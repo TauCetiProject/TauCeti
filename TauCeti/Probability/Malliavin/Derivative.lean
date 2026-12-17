@@ -1,0 +1,384 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+public import TauCeti.Probability.Malliavin.Cylinder
+import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+import TauCeti.Probability.Malliavin.Exponential
+
+/-!
+# The Malliavin derivative and the Sobolev space `𝔻^{1,2}`
+
+Let `W : H → Ω → ℝ` be an isonormal Gaussian process. On a smooth cylinder functional
+`F = f (W h₁, …, W hₙ)`, with `f` smooth with derivatives of polynomial growth, the Malliavin
+derivative is the gradient `DF = ∑ᵢ ∂ᵢ f (W h₁, …, W hₙ) hᵢ` (`TauCeti.cylinderGrad`). This file
+closes that operator: for complete `H`, the closure in `L²(P) × L²(P; H)` of the span of the
+pairs `(F, DF)` is the graph of a function, its domain is the Sobolev space `𝔻^{1,2}`, and the
+function is the Malliavin derivative `D : 𝔻^{1,2} → L²(P; H)`. Gaussian integration by parts
+passes to the closure, so `E⟪DF, h⟫ = E[F W h]` on all of `𝔻^{1,2}`.
+
+## Main definitions
+
+* `TauCeti.smoothGraph W P`: the pairs `(F, DF)` of `L²` classes of smooth cylinder functionals
+  and their gradients.
+* `TauCeti.malliavinGraph W P`: the closure of the span of `TauCeti.smoothGraph W P`.
+* `TauCeti.sobolev12 W P`: the Sobolev space `𝔻^{1,2}`, the first projection of the graph.
+* `TauCeti.malliavinDeriv W P F`: the Malliavin derivative of `F ∈ 𝔻^{1,2}`, and `0` outside
+  `𝔻^{1,2}`.
+
+## Main results
+
+The closability results and everything derived from them (uniqueness of the derivative, the
+derivative of a cylinder functional, linearity, measurability of `DF`) assume `[CompleteSpace H]`.
+
+* `TauCeti.IsIsonormal.malliavinGraph_closable`: if `(0, G)` lies in the closed graph then
+  `G = 0`, so the closed graph is the graph of a function.
+* `TauCeti.IsIsonormal.mem_malliavinGraph_iff`: `(F, G)` lies in the closed graph exactly when
+  `F ∈ 𝔻^{1,2}` and `DF = G`.
+* `TauCeti.IsIsonormal.mem_sobolev12_of_ae_eq` and
+  `TauCeti.IsIsonormal.malliavinDeriv_ae_eq_cylinderGrad`: a smooth cylinder functional lies in
+  `𝔻^{1,2}`, and its derivative is the gradient formula, whatever profile represents it.
+* `TauCeti.IsIsonormal.integral_mul_inner_malliavinDeriv`: product integration by parts,
+  `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]` for `F ∈ 𝔻^{1,2}` and a smooth cylinder functional `G`.
+* `TauCeti.IsIsonormal.integral_inner_malliavinDeriv`: `E⟪DF, h⟫ = E[F W h]` for `F ∈ 𝔻^{1,2}`.
+* `TauCeti.IsIsonormal.malliavinDeriv_add`, `TauCeti.IsIsonormal.malliavinDeriv_smul` and
+  `TauCeti.IsIsonormal.malliavinDeriv_sum`: the derivative is linear on `𝔻^{1,2}`.
+* `TauCeti.IsIsonormal.sobolev12_le_gaussianL2` and `TauCeti.IsIsonormal.malliavinDeriv_mem_lpMeas`:
+  `F` and `DF` are functionals of `W`.
+
+## Implementation notes
+
+The product integration-by-parts formula for smooth cylinder functionals
+(`TauCeti.IsIsonormal.integral_mul_inner_cylinderGrad`) says that, for each smooth cylinder `G`
+and each `h`, a continuous linear functional on `L²(P) × L²(P; H)` vanishes on the smooth graph;
+it then vanishes on the closed graph. At `(0, G')` this gives `E[G ⟪G', h⟫] = 0` for every smooth
+cylinder `G`, in particular for every power `(W k) ^ n`. Since the closed graph consists of
+functionals of `W`, polynomials are total
+(`TauCeti.IsIsonormal.ae_eq_zero_of_forall_integral_mul_pow_eq_zero`), so every coordinate
+`⟪G', h⟫` vanishes, and so does `G'`, being almost surely separably valued. Completeness of `H` is
+used for the measurability of the limits in `L²(P; H)` and to represent dual vectors by inner
+products. Nualart argues through the density of bounded smooth cylinder functionals instead.
+
+Closability says that the closed graph satisfies the hypothesis of Mathlib's
+`Submodule.toLinearPMap`, which would make it a partially defined linear map. The derivative is
+instead a total function on `L²(P)` with value `0` outside `𝔻^{1,2}`, so that statements about it
+need no domain coercions; its linearity on `𝔻^{1,2}` is `TauCeti.IsIsonormal.malliavinDeriv_add`,
+`TauCeti.IsIsonormal.malliavinDeriv_smul` and their consequences for `0`, negation, subtraction
+and finite sums.
+
+## References
+
+* D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer, 2006,
+  Proposition 1.2.1, p. 26, and the definition of `𝔻^{1,2}`, p. 27.
+* I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge University
+  Press, 2012, Proposition 2.3.4, p. 29, and Remark 2.3.6, p. 30.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory
+open scoped RealInnerProductSpace ENNReal
+
+namespace TauCeti
+
+variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
+
+/-- The **smooth graph**: the pairs `(F, DF)` in `L²(P) × L²(P; H)` where `F` is the class of a
+smooth cylinder functional `f (W k₁, …, W kₙ)`, with `f` smooth with derivatives of polynomial
+growth, and `DF` is the class of its gradient `∑ᵢ ∂ᵢ f (W k₁, …, W kₙ) kᵢ`. -/
+def smoothGraph (W : H → Ω → ℝ) (P : Measure Ω) : Set (Lp ℝ 2 P × Lp H 2 P) :=
+  {x | ∃ (n : ℕ) (k : Fin n → H) (f : EuclideanSpace ℝ (Fin n) → ℝ), f.HasTemperateGrowth ∧
+    x.1 =ᵐ[P] (fun ω ↦ f (wVec W k ω)) ∧ x.2 =ᵐ[P] cylinderGrad W k f}
+
+/-- Membership in the smooth graph. -/
+theorem mem_smoothGraph_iff {x : Lp ℝ 2 P × Lp H 2 P} :
+    x ∈ smoothGraph W P ↔ ∃ (n : ℕ) (k : Fin n → H) (f : EuclideanSpace ℝ (Fin n) → ℝ),
+      f.HasTemperateGrowth ∧ x.1 =ᵐ[P] (fun ω ↦ f (wVec W k ω)) ∧
+        x.2 =ᵐ[P] cylinderGrad W k f :=
+  Iff.rfl
+
+/-- The **graph of the Malliavin derivative**: the closure in `L²(P) × L²(P; H)` of the span of
+the smooth graph. For an isonormal process on a complete `H` it is the graph of a function
+(`TauCeti.IsIsonormal.malliavinGraph_closable`). -/
+noncomputable def malliavinGraph (W : H → Ω → ℝ) (P : Measure Ω) :
+    Submodule ℝ (Lp ℝ 2 P × Lp H 2 P) :=
+  (Submodule.span ℝ (smoothGraph W P)).topologicalClosure
+
+/-- The **Sobolev space** `𝔻^{1,2}`: the classes `F` such that `(F, G)` lies in the graph of the
+Malliavin derivative for some `G`. -/
+noncomputable def sobolev12 (W : H → Ω → ℝ) (P : Measure Ω) : Submodule ℝ (Lp ℝ 2 P) :=
+  (malliavinGraph W P).map (LinearMap.fst ℝ _ _)
+
+open Classical in
+/-- The **Malliavin derivative** `DF ∈ L²(P; H)` of `F ∈ 𝔻^{1,2}`, read off the graph
+`TauCeti.malliavinGraph W P`, and `0` outside `𝔻^{1,2}`. -/
+noncomputable def malliavinDeriv (W : H → Ω → ℝ) (P : Measure Ω) (F : Lp ℝ 2 P) : Lp H 2 P :=
+  if h : ∃ G, (F, G) ∈ malliavinGraph W P then h.choose else 0
+
+/-- The smooth graph lies in the graph of the Malliavin derivative. -/
+theorem smoothGraph_subset_malliavinGraph : smoothGraph W P ⊆ malliavinGraph W P :=
+  Submodule.subset_span.trans (Submodule.le_topologicalClosure _)
+
+/-- The graph of the Malliavin derivative is closed. -/
+theorem isClosed_malliavinGraph : IsClosed (malliavinGraph W P : Set (Lp ℝ 2 P × Lp H 2 P)) :=
+  Submodule.isClosed_topologicalClosure _
+
+/-- The graph of the Malliavin derivative is contained in every closed submodule containing the
+smooth graph. -/
+theorem malliavinGraph_le {S : Submodule ℝ (Lp ℝ 2 P × Lp H 2 P)} (hS : smoothGraph W P ⊆ S)
+    (hSc : IsClosed (S : Set (Lp ℝ 2 P × Lp H 2 P))) : malliavinGraph W P ≤ S :=
+  Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 hS) hSc
+
+/-- `F ∈ 𝔻^{1,2}` exactly when `(F, G)` lies in the graph of the Malliavin derivative for
+some `G`. -/
+theorem mem_sobolev12_iff_exists_mem_malliavinGraph {F : Lp ℝ 2 P} :
+    F ∈ sobolev12 W P ↔ ∃ G, (F, G) ∈ malliavinGraph W P := by
+  simp [sobolev12]
+
+/-- For `F ∈ 𝔻^{1,2}`, the pair `(F, DF)` lies in the graph of the Malliavin derivative. -/
+theorem mk_malliavinDeriv_mem_malliavinGraph {F : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) :
+    (F, malliavinDeriv W P F) ∈ malliavinGraph W P := by
+  have h := mem_sobolev12_iff_exists_mem_malliavinGraph.1 hF
+  simpa only [malliavinDeriv, h, dite_true] using h.choose_spec
+
+/-- Outside `𝔻^{1,2}` the Malliavin derivative is `0`. -/
+theorem malliavinDeriv_of_notMem {F : Lp ℝ 2 P} (hF : F ∉ sobolev12 W P) :
+    malliavinDeriv W P F = 0 := by
+  simp only [malliavinDeriv, mem_sobolev12_iff_exists_mem_malliavinGraph.not.1 hF, dite_false]
+
+namespace IsIsonormal
+
+/-- A smooth cylinder functional and its gradient lie in the smooth graph. -/
+theorem mk_mem_smoothGraph (hW : IsIsonormal W P) {n : ℕ} (k : Fin n → H)
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : f.HasTemperateGrowth) {F : Lp ℝ 2 P}
+    (hF : F =ᵐ[P] fun ω ↦ f (wVec W k ω)) :
+    (F, (hW.memLp_cylinderGrad k hf (p := 2) ENNReal.ofNat_ne_top).toLp (cylinderGrad W k f)) ∈
+      smoothGraph W P :=
+  ⟨n, k, f, hf, hF, (hW.memLp_cylinderGrad k hf (p := 2) ENNReal.ofNat_ne_top).coeFn_toLp⟩
+
+/-- A smooth cylinder functional lies in `𝔻^{1,2}`. -/
+theorem mem_sobolev12_of_ae_eq (hW : IsIsonormal W P) {n : ℕ} (k : Fin n → H)
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : f.HasTemperateGrowth) {F : Lp ℝ 2 P}
+    (hF : F =ᵐ[P] fun ω ↦ f (wVec W k ω)) : F ∈ sobolev12 W P :=
+  mem_sobolev12_iff_exists_mem_malliavinGraph.2
+    ⟨_, smoothGraph_subset_malliavinGraph (hW.mk_mem_smoothGraph k hf hF)⟩
+
+/-- **Product integration by parts on the closed graph.** For `(F, G)` in the graph of the
+Malliavin derivative and a smooth cylinder functional `g (W l₁, …, W lₘ)`,
+`E[g ⟪G, h⟫] = E[-F ⟪Dg, h⟫ + F g W h]`. -/
+private theorem integral_mul_inner_of_mem_malliavinGraph {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (hW : IsIsonormal W P) (l : κ → H) {g : EuclideanSpace ℝ κ → ℝ}
+    (hg : g.HasTemperateGrowth) (h : H) {x : Lp ℝ 2 P × Lp H 2 P}
+    (hx : x ∈ malliavinGraph W P) :
+    ∫ ω, g (wVec W l ω) * ⟪x.2 ω, h⟫ ∂P =
+      ∫ ω, -(x.1 ω * ⟪cylinderGrad W l g ω, h⟫) + x.1 ω * g (wVec W l ω) * W h ω ∂P := by
+  have hg4 := hW.memLp_comp_wVec_of_hasTemperateGrowth l hg (p := 4) (by norm_num)
+  have hW4 : MemLp (W h) 4 P :=
+    (hW.hasLaw h).memLp_comp (memLp_id_gaussianReal' (4 : ℝ≥0∞) (by norm_num))
+  have hA : MemLp (fun ω ↦ g (wVec W l ω) • h) 2 P :=
+    (hW.memLp_comp_wVec_of_hasTemperateGrowth l hg (p := 2) ENNReal.ofNat_ne_top).smul
+      (memLp_top_const h)
+  have hB : MemLp (fun ω ↦ g (wVec W l ω) * W h ω - ⟪cylinderGrad W l g ω, h⟫) 2 P :=
+    (hg4.mul hW4).sub (hW.memLp_inner_cylinderGrad l hg h ENNReal.ofNat_ne_top)
+  -- The functional `x ↦ E[g ⟪x.2, h⟫] - E[x.1 (g W h - ⟪Dg, h⟫)]`.
+  let Λ : Lp ℝ 2 P × Lp H 2 P →L[ℝ] ℝ :=
+    (innerSL ℝ (hA.toLp _)).comp (ContinuousLinearMap.snd ℝ _ _) -
+      (innerSL ℝ (hB.toLp _)).comp (ContinuousLinearMap.fst ℝ _ _)
+  have hΛ (y : Lp ℝ 2 P × Lp H 2 P) : Λ y =
+      ∫ ω, g (wVec W l ω) * ⟪y.2 ω, h⟫ ∂P - ∫ ω, -(y.1 ω * ⟪cylinderGrad W l g ω, h⟫) +
+        y.1 ω * g (wVec W l ω) * W h ω ∂P := by
+    simp only [Λ, sub_apply, ContinuousLinearMap.comp_apply,
+      innerSL_apply_apply, ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', L2.inner_def]
+    congr 1
+    · refine integral_congr_ae ?_
+      filter_upwards [hA.coeFn_toLp] with ω hω
+      rw [hω, real_inner_smul_left, real_inner_comm]
+    · refine integral_congr_ae ?_
+      filter_upwards [hB.coeFn_toLp] with ω hω
+      rw [hω, Real.inner_apply]
+      ring
+  -- `Λ` vanishes on the smooth graph by product integration by parts, hence on its closure.
+  have hker : malliavinGraph W P ≤ LinearMap.ker (Λ : Lp ℝ 2 P × Lp H 2 P →ₗ[ℝ] ℝ) := by
+    refine malliavinGraph_le (fun y hy ↦ ?_) (ContinuousLinearMap.isClosed_ker Λ)
+    obtain ⟨n, k, f, hf, h₁, h₂⟩ := hy
+    rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hΛ, sub_eq_zero]
+    calc ∫ ω, g (wVec W l ω) * ⟪y.2 ω, h⟫ ∂P
+        = ∫ ω, g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ ∂P :=
+          integral_congr_ae (by filter_upwards [h₂] with ω hω; rw [hω])
+      _ = ∫ ω, -(f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) +
+          f (wVec W k ω) * g (wVec W l ω) * W h ω ∂P :=
+          hW.integral_mul_inner_cylinderGrad k l hf hg h
+      _ = _ := integral_congr_ae (by filter_upwards [h₁] with ω hω; rw [hω])
+  exact sub_eq_zero.1 ((hΛ x).symm.trans (hker hx))
+
+/-- **Product integration by parts on `𝔻^{1,2}`.** For `F ∈ 𝔻^{1,2}` and a smooth cylinder
+functional `G = g (W l₁, …, W lₘ)` with profile of temperate growth,
+`E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`. -/
+theorem integral_mul_inner_malliavinDeriv {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hW : IsIsonormal W P) (l : κ → H) {g : EuclideanSpace ℝ κ → ℝ} (hg : g.HasTemperateGrowth)
+    (h : H) {F : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) :
+    ∫ ω, g (wVec W l ω) * ⟪malliavinDeriv W P F ω, h⟫ ∂P =
+      ∫ ω, -(F ω * ⟪cylinderGrad W l g ω, h⟫) + F ω * g (wVec W l ω) * W h ω ∂P :=
+  hW.integral_mul_inner_of_mem_malliavinGraph l hg h (mk_malliavinDeriv_mem_malliavinGraph hF)
+
+/-- **Gaussian integration by parts on `𝔻^{1,2}`.** For `F ∈ 𝔻^{1,2}` and every `h`,
+`E⟪DF, h⟫ = E[F W h]`. -/
+theorem integral_inner_malliavinDeriv (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) (h : H) :
+    ∫ ω, ⟪malliavinDeriv W P F ω, h⟫ ∂P = ∫ ω, F ω * W h ω ∂P := by
+  simpa [cylinderGrad_def] using hW.integral_mul_inner_malliavinDeriv (κ := Fin 0) Fin.elim0
+    (g := fun _ ↦ 1) (Function.HasTemperateGrowth.const 1) h hF
+
+/-- The first component of a pair in the graph of the Malliavin derivative is a functional
+of `W`. -/
+private theorem fst_mem_gaussianL2_of_mem_malliavinGraph (hW : IsIsonormal W P)
+    {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) : x.1 ∈ gaussianL2 W P := by
+  refine malliavinGraph_le (S := (gaussianL2 W P).comap (LinearMap.fst ℝ _ _)) (fun y hy ↦ ?_)
+    ((isClosed_gaussianL2 hW.isonormalSigma_le).preimage continuous_fst) hx
+  obtain ⟨n, k, f, hf, h₁, -⟩ := hy
+  exact mem_gaussianL2_iff.2 <| AEStronglyMeasurable.congr
+    (hf.1.continuous.measurable.comp (measurable_isonormalSigma_wVec W k)).aestronglyMeasurable
+    h₁.symm
+
+/-- For complete `H`, the second component of a pair in the graph of the Malliavin derivative
+is a functional of `W`. -/
+private theorem snd_mem_lpMeas_of_mem_malliavinGraph [CompleteSpace H] (hW : IsIsonormal W P)
+    {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) :
+    x.2 ∈ lpMeas H ℝ (isonormalSigma W) 2 P := by
+  refine malliavinGraph_le (S := (lpMeas H ℝ (isonormalSigma W) 2 P).comap (LinearMap.snd ℝ _ _))
+    (fun y hy ↦ ?_) ((isClosed_lpMeas hW.isonormalSigma_le).preimage continuous_snd) hx
+  obtain ⟨n, k, f, hf, -, h₂⟩ := hy
+  have hcont : Continuous fun v : EuclideanSpace ℝ (Fin n) ↦
+      ∑ i, fderiv ℝ f v (EuclideanSpace.single i 1) • k i := by
+    have := hf.1.continuous_fderiv (by simp)
+    fun_prop
+  rw [funext (cylinderGrad_def W k f)] at h₂
+  exact (mem_lpMeas_iff_aestronglyMeasurable (𝕜 := ℝ)).2 <| AEStronglyMeasurable.congr
+    (hcont.comp_stronglyMeasurable
+      (measurable_isonormalSigma_wVec W k).stronglyMeasurable).aestronglyMeasurable h₂.symm
+
+/-- `𝔻^{1,2}` consists of functionals of `W`. -/
+theorem sobolev12_le_gaussianL2 (hW : IsIsonormal W P) : sobolev12 W P ≤ gaussianL2 W P := by
+  rintro _ ⟨x, hx, rfl⟩
+  exact hW.fst_mem_gaussianL2_of_mem_malliavinGraph hx
+
+/-- For complete `H`, the Malliavin derivative is a functional of `W`. -/
+theorem malliavinDeriv_mem_lpMeas [CompleteSpace H] (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
+    malliavinDeriv W P F ∈ lpMeas H ℝ (isonormalSigma W) 2 P := by
+  by_cases hF : F ∈ sobolev12 W P
+  · exact hW.snd_mem_lpMeas_of_mem_malliavinGraph (mk_malliavinDeriv_mem_malliavinGraph hF)
+  · rw [malliavinDeriv_of_notMem hF]
+    exact zero_mem _
+
+/-- **Closability of the Malliavin derivative.** For an isonormal process on a complete `H`, if
+`(0, G)` lies in the closure of the span of the smooth graph, `TauCeti.malliavinGraph W P`, then
+`G = 0`: this closure is the graph of a function. -/
+theorem malliavinGraph_closable [CompleteSpace H] (hW : IsIsonormal W P) {G : Lp H 2 P}
+    (hG : (0, G) ∈ malliavinGraph W P) : G = 0 := by
+  have := hW.isProbabilityMeasure
+  have hGσ : AEStronglyMeasurable[isonormalSigma W] G P :=
+    mem_lpMeas_iff_aestronglyMeasurable.1 (hW.snd_mem_lpMeas_of_mem_malliavinGraph hG)
+  -- Each coordinate `⟪h, G⟫` is orthogonal to every power `(W k) ^ n`, hence vanishes.
+  have hcoord (h : H) : (fun ω ↦ ⟪h, G ω⟫) =ᵐ[P] 0 := by
+    refine hW.ae_eq_zero_of_forall_integral_mul_pow_eq_zero
+      (AEStronglyMeasurable.inner (m := isonormalSigma W) aestronglyMeasurable_const hGσ)
+      ((Lp.memLp G).const_inner h) fun k n ↦ ?_
+    have hibp := hW.integral_mul_inner_of_mem_malliavinGraph ![k]
+      ((EuclideanSpace.proj (0 : Fin 1) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ).hasTemperateGrowth.pow
+        n) h hG
+    -- The right-hand side vanishes: the representative of the class `0` is the zero function
+    -- (`MeasureTheory.AEEqFun.coeFn_zero_eq`), so the integrand is `0` at every point.
+    have hzero := hibp.trans <| integral_eq_zero_of_ae <| .of_forall fun ω ↦ by simp
+    simpa [mul_comm, real_inner_comm] using hzero
+  -- An almost surely separably valued random variable with vanishing coordinates vanishes.
+  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+  obtain ⟨t, ht, hGt⟩ := (Lp.aestronglyMeasurable G).isSeparable_ae_range
+  refine ae_eq_zero_of_forall_dual_of_isSeparable ℝ ht (fun c ↦ ?_) hGt
+  simpa only [InnerProductSpace.toDual_symm_apply] using
+    hcoord ((InnerProductSpace.toDual ℝ H).symm c)
+
+/-- For an isonormal process on a complete `H`, the Malliavin derivative of `F` is the unique
+`G` with `(F, G)` in the closed graph. -/
+theorem malliavinDeriv_eq_of_mem_malliavinGraph [CompleteSpace H] (hW : IsIsonormal W P)
+    {F : Lp ℝ 2 P} {G : Lp H 2 P} (hFG : (F, G) ∈ malliavinGraph W P) :
+    malliavinDeriv W P F = G := by
+  have h := (malliavinGraph W P).sub_mem
+    (mk_malliavinDeriv_mem_malliavinGraph
+      (mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨G, hFG⟩)) hFG
+  rw [Prod.mk_sub_mk, sub_self] at h
+  exact sub_eq_zero.1 (hW.malliavinGraph_closable h)
+
+/-- For an isonormal process on a complete `H`, `(F, G)` lies in the graph of the Malliavin
+derivative exactly when `F ∈ 𝔻^{1,2}` and `DF = G`. -/
+theorem mem_malliavinGraph_iff [CompleteSpace H] (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    {G : Lp H 2 P} :
+    (F, G) ∈ malliavinGraph W P ↔ F ∈ sobolev12 W P ∧ malliavinDeriv W P F = G :=
+  ⟨fun h ↦ ⟨mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨G, h⟩,
+      hW.malliavinDeriv_eq_of_mem_malliavinGraph h⟩,
+    fun ⟨hF, hG⟩ ↦ hG ▸ mk_malliavinDeriv_mem_malliavinGraph hF⟩
+
+/-- **The derivative of a smooth cylinder functional.** For an isonormal process on a complete
+`H`, the Malliavin derivative of the class of `f (W k₁, …, W kₙ)` is its gradient
+`∑ᵢ ∂ᵢ f (W k₁, …, W kₙ) kᵢ`, whatever profile `f` represents the class. -/
+theorem malliavinDeriv_ae_eq_cylinderGrad [CompleteSpace H] (hW : IsIsonormal W P) {n : ℕ}
+    (k : Fin n → H) {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : f.HasTemperateGrowth)
+    {F : Lp ℝ 2 P} (hF : F =ᵐ[P] fun ω ↦ f (wVec W k ω)) :
+    malliavinDeriv W P F =ᵐ[P] cylinderGrad W k f := by
+  rw [hW.malliavinDeriv_eq_of_mem_malliavinGraph
+    (smoothGraph_subset_malliavinGraph (hW.mk_mem_smoothGraph k hf hF))]
+  exact MemLp.coeFn_toLp _
+
+/-- The Malliavin derivative is additive on `𝔻^{1,2}`. -/
+theorem malliavinDeriv_add [CompleteSpace H] (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) (hG : G ∈ sobolev12 W P) :
+    malliavinDeriv W P (F + G) = malliavinDeriv W P F + malliavinDeriv W P G :=
+  hW.malliavinDeriv_eq_of_mem_malliavinGraph (by
+    simpa using add_mem (mk_malliavinDeriv_mem_malliavinGraph hF)
+      (mk_malliavinDeriv_mem_malliavinGraph hG))
+
+/-- The Malliavin derivative commutes with scalar multiplication on `𝔻^{1,2}`. -/
+theorem malliavinDeriv_smul [CompleteSpace H] (hW : IsIsonormal W P) (c : ℝ) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) : malliavinDeriv W P (c • F) = c • malliavinDeriv W P F :=
+  hW.malliavinDeriv_eq_of_mem_malliavinGraph (by
+    simpa using (malliavinGraph W P).smul_mem c (mk_malliavinDeriv_mem_malliavinGraph hF))
+
+/-- The Malliavin derivative of `0` is `0`. -/
+@[simp]
+theorem malliavinDeriv_zero [CompleteSpace H] (hW : IsIsonormal W P) :
+    malliavinDeriv W P 0 = 0 :=
+  hW.malliavinDeriv_eq_of_mem_malliavinGraph (zero_mem _)
+
+/-- The Malliavin derivative commutes with negation on `𝔻^{1,2}`. -/
+theorem malliavinDeriv_neg [CompleteSpace H] (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) : malliavinDeriv W P (-F) = -malliavinDeriv W P F :=
+  hW.malliavinDeriv_eq_of_mem_malliavinGraph (by
+    simpa using neg_mem (mk_malliavinDeriv_mem_malliavinGraph hF))
+
+/-- The Malliavin derivative commutes with subtraction on `𝔻^{1,2}`. -/
+theorem malliavinDeriv_sub [CompleteSpace H] (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) (hG : G ∈ sobolev12 W P) :
+    malliavinDeriv W P (F - G) = malliavinDeriv W P F - malliavinDeriv W P G :=
+  hW.malliavinDeriv_eq_of_mem_malliavinGraph (by
+    simpa using sub_mem (mk_malliavinDeriv_mem_malliavinGraph hF)
+      (mk_malliavinDeriv_mem_malliavinGraph hG))
+
+/-- The Malliavin derivative of a finite sum of elements of `𝔻^{1,2}` is the sum of their
+derivatives. -/
+theorem malliavinDeriv_sum [CompleteSpace H] (hW : IsIsonormal W P) {ι : Type*} (s : Finset ι)
+    {F : ι → Lp ℝ 2 P} (hF : ∀ i ∈ s, F i ∈ sobolev12 W P) :
+    malliavinDeriv W P (∑ i ∈ s, F i) = ∑ i ∈ s, malliavinDeriv W P (F i) := by
+  refine hW.malliavinDeriv_eq_of_mem_malliavinGraph ?_
+  have h := sum_mem fun i hi ↦ mk_malliavinDeriv_mem_malliavinGraph (hF i hi)
+  rwa [← prod_mk_sum] at h
+
+end IsIsonormal
+
+end TauCeti

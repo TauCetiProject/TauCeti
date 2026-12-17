@@ -424,7 +424,7 @@ theorem _root_.DenseRange.weightedMap_one_weight (hφ : DenseRange φ) (hφc : C
   simp only [weightMul_one_weight, OpenAddSubgroup.mem_toAddSubgroup, ← sub_eq_add_neg,
     AddSubgroupClass.coe_sub, map_sub, coe_weightedMap, MvPowerSeries.coeff_map,
     coe_weightedPolynomialHom, MvPolynomial.coeff_coe, p, MvPolynomial.coeff_sum,
-    MvPolynomial.coeff_monomial, Finset.sum_ite_eq']
+    MvPolynomial.coeff_monomial, Finset.sum_ite_eq]
   split_ifs with hν
   · exact ha ν
   · rw [map_zero, zero_sub, neg_mem_iff]

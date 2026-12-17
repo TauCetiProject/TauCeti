@@ -61,13 +61,19 @@ Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹`
 * `MeasureTheory.integral_norm_lt_of_eLpNorm_one_lt_ofReal` — transfers
   `eLpNorm f 1 μ < ENNReal.ofReal η` to `∫ x, ‖f x‖ ∂μ < η` with no extra hypotheses.
 
+Convergence of scalar integrals of powers of pointwise norms gives convergence of the `Lᵖ`
+norm of scalar multiples of composed functions
+(`MeasureTheory.tendsto_lpNorm_smul_comp_of_tendsto_integral`). This applies to arbitrary
+measures and index filters and requires only eventual strong measurability of the products.
+
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
 `(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
 
 public section
 
-open scoped ENNReal InnerProductSpace
+open Filter
+open scoped ENNReal InnerProductSpace Topology
 
 namespace MeasureTheory
 
@@ -276,5 +282,36 @@ The hypothesis `f ∈ L^q(μ)` is needed because `lpNorm f q μ` is `0` off `L^q
 theorem lpNorm_le_lpNorm_of_exponent_le [IsProbabilityMeasure μ] {f : α → F} {q : ℝ≥0∞}
     (hpq : p ≤ q) (hf : MemLp f q μ) : lpNorm f p μ ≤ lpNorm f q μ :=
   ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le hpq)
+
+/-- Convergence of scalar norm-power integrals to the product of the factor integrals gives
+convergence of the `Lᵖ` norm of a scalar multiple of a composed function to the product of the
+factor norms. Only eventual strong measurability of the products is required. -/
+theorem tendsto_lpNorm_smul_comp_of_tendsto_integral {α β ι 𝕜 X : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [NormedField 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {μ : Measure α} {ν : Measure β} {l : Filter ι}
+    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {w : α → 𝕜} {f : β → X} {φ : ι → α → β}
+    (hw : AEStronglyMeasurable w μ) (hf : AEStronglyMeasurable f ν)
+    (hm : ∀ᶠ i in l, AEStronglyMeasurable (fun x ↦ w x • f (φ i x)) μ)
+    (hlim : Tendsto (fun i ↦ ∫ x, ‖w x‖ ^ p.toReal * ‖f (φ i x)‖ ^ p.toReal ∂μ) l
+      (𝓝 ((∫ z, ‖f z‖ ^ p.toReal ∂ν) * ∫ x, ‖w x‖ ^ p.toReal ∂μ))) :
+    Tendsto (fun i ↦ lpNorm (fun x ↦ w x • f (φ i x)) p μ) l
+      (𝓝 (lpNorm w p μ * lpNorm f p ν)) := by
+  have hroot := (Real.continuous_rpow_const (q := p.toReal⁻¹) (by positivity)).tendsto
+    ((∫ z, ‖f z‖ ^ p.toReal ∂ν) * ∫ x, ‖w x‖ ^ p.toReal ∂μ) |>.comp hlim
+  have hvalue : ((∫ z, ‖f z‖ ^ p.toReal ∂ν) * ∫ x, ‖w x‖ ^ p.toReal ∂μ) ^ p.toReal⁻¹ =
+      lpNorm w p μ * lpNorm f p ν := by
+    rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hw,
+      lpNorm_eq_integral_norm_rpow_toReal hp0 hp hf,
+      Real.mul_rpow (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
+        (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
+    exact mul_comm _ _
+  rw [hvalue] at hroot
+  apply hroot.congr'
+  filter_upwards [hm] with i hi
+  simp only [Function.comp_apply]
+  rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hi]
+  congr 1
+  exact integral_congr_ae (.of_forall fun x ↦ by
+    simp only [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)])
 
 end MeasureTheory

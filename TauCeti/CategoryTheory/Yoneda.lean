@@ -40,7 +40,15 @@ equivalence sends a morphism to its universe lift.
 For a functor `Y : C ⥤ Type w` corepresented by `A`, natural transformations from `Y` to any
 functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
-standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
+standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts. In particular an
+endomorphism `g` of `A` induces the endomorphism of `Y` that precomposes with `g`
+(`CategoryTheory.Functor.CorepresentableBy.precompEndo`); its classifying morphism is `g`
+(`CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_precompEndo_app_homEquiv_id`), and it
+sends `𝟙 A` to `𝟙 Y` and reverses composition
+(`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
+`CategoryTheory.Functor.CorepresentableBy.precompEndo_comp`).
+The comparison isomorphism between two corepresenting objects classifies, under the first
+corepresentation, the universal element of the second.
 
 A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
 `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
@@ -67,9 +75,17 @@ corepresented by its algebra.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
-  corepresentation of a functor to types.
+  corepresentation of a functor to types, and
+  `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
+  `g : A ⟶ A` precomposes with `g`.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
+  two corepresenting objects classifies the universal element of the second.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
   `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
+* `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
+  `φ.obj A'` along a fully faithful functor `φ` gives a functor corepresented by `A'`.
+* `CategoryTheory.uliftCoyoneda_naturality_down`: a natural transformation `Y ⟶ Hom(R, -)` assigns
+  to the image of a point along `g` the morphism it assigns to the point, followed by `g`.
 
 ## References
 
@@ -266,6 +282,54 @@ lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
 
+/-- The endomorphism of a functor `Y` corepresented by `A` induced by `g : A ⟶ A`: the natural
+transformation that the Yoneda bijection `e.natTransEquiv Y` attaches to the element of `Y(A)`
+given by `g`. The element of `Y(c)` given by a morphism `k : A ⟶ c` goes to the one given by
+`g ≫ k` (`CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`). -/
+def precompEndo (g : A ⟶ A) : Y ⟶ Y :=
+  (e.natTransEquiv Y).symm (e.homEquiv g)
+
+/-- The Yoneda bijection `e.natTransEquiv Y` sends `e.precompEndo g` to the element of `Y(A)` given
+by `g`. -/
+lemma natTransEquiv_precompEndo (g : A ⟶ A) :
+    e.natTransEquiv Y (e.precompEndo g) = e.homEquiv g :=
+  (e.natTransEquiv Y).apply_symm_apply _
+
+/-- The morphism `A ⟶ A` classifying `e.precompEndo g`, given by the image of the universal element
+`e.homEquiv (𝟙 A)`, is `g`. -/
+lemma homEquiv_symm_precompEndo_app_homEquiv_id (g : A ⟶ A) :
+    e.homEquiv.symm ((e.precompEndo g).app A (e.homEquiv (𝟙 A))) = g :=
+  (congrArg e.homEquiv.symm (e.natTransEquiv_precompEndo g)).trans (e.homEquiv.symm_apply_apply g)
+
+/-- `e.precompEndo g` precomposes with `g` the morphism that an element represents. -/
+@[simp]
+lemma precompEndo_app_apply (g : A ⟶ A) (c : C) (y : Y.obj c) :
+    (e.precompEndo g).app c y = e.homEquiv (g ≫ e.homEquiv.symm y) :=
+  (e.natTransEquiv_symm_apply_app Y _ y).trans (e.homEquiv_comp _ _).symm
+
+/-- Precomposition with the identity is the identity. -/
+@[simp]
+lemma precompEndo_id : e.precompEndo (𝟙 A) = 𝟙 Y := by
+  ext c y
+  simp
+
+/-- Precomposition with `g ≫ g'` first precomposes with `g'`, then with `g`. -/
+lemma precompEndo_comp (g g' : A ⟶ A) :
+    e.precompEndo (g ≫ g') = e.precompEndo g' ≫ e.precompEndo g := by
+  ext c y
+  simp
+
+/-- The isomorphism between two corepresenting objects of `Y` classifies, under the first
+corepresentation, the universal element of the second. -/
+-- top-down (`↓`): bottom-up, `simp` first rewrites the comparison isomorphism by
+-- `uniqueUpToIso_hom` into a coyoneda preimage, after which this lemma no longer matches
+@[simp↓]
+theorem homEquiv_uniqueUpToIso_hom {A' : C} (e' : Y.CorepresentableBy A') :
+    e.homEquiv (e.uniqueUpToIso e').hom = e'.homEquiv (𝟙 A') := by
+  rw [uniqueUpToIso_hom, Coyoneda.fullyFaithful_preimage]
+  -- the preimage under coyoneda is the image of `𝟙 A'` under `e.homEquiv.symm ∘ e'.homEquiv`
+  exact e.homEquiv.apply_symm_apply _
+
 /-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
 theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
     (g : X ⟶ A) :
@@ -302,4 +366,36 @@ lemma opOpCompYonedaObj_homEquiv (X Y : C) :
     (opOpCompYonedaObj X).homEquiv (Y := Y) = Quiver.Hom.opEquiv :=
   (rfl)
 
+/-- Restriction along a fully faithful functor `φ : C' ⥤ C` preserves corepresentations: if `Y` is
+corepresented by `φ.obj A'`, then `φ ⋙ Y` is corepresented by `A'`, since morphisms out of `A'` are
+the morphisms out of `φ.obj A'` between objects in the image of `φ`. -/
+def whiskerLeft {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful) {A' : C'}
+    (e : Y.CorepresentableBy (φ.obj A')) : (φ ⋙ Y).CorepresentableBy A' where
+  homEquiv := hφ.homEquiv.trans e.homEquiv
+  homEquiv_comp g f := by simp [e.homEquiv_comp]
+
+/-- The restricted corepresentation classifies a morphism by its image under `φ`. The coercion
+is taken with values in `Y.obj (φ.obj c)`, the `simp`-normal form of `(φ ⋙ Y).obj c`, so that
+the left-hand side is in `simp`-normal form. -/
+@[simp]
+lemma whiskerLeft_homEquiv {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful)
+    {A' : C'} (e : Y.CorepresentableBy (φ.obj A')) {c : C'} (f : A' ⟶ c) :
+    DFunLike.coe (F := (A' ⟶ c) ≃ Y.obj (φ.obj c)) (e.whiskerLeft hφ).homEquiv f =
+      e.homEquiv (φ.map f) :=
+  (rfl)
+
 end CategoryTheory.Functor.CorepresentableBy
+
+namespace CategoryTheory
+
+/-- A natural transformation `s : Y ⟶ Hom(R, -)` (universe-lifted) assigns to the image of a point
+`y ∈ Y(B)` along `g : B ⟶ B'` the morphism `R ⟶ B` it assigns to `y`, followed by `g`. Not a
+`simp` lemma: `simp` proves it from `NatTrans.naturality_apply` and the `simp` lemmas for
+`uliftCoyoneda`. -/
+lemma uliftCoyoneda_naturality_down {C : Type u} [Category.{v} C] {R : C}
+    {Y : C ⥤ Type (max w v)} (s : Y ⟶ uliftCoyoneda.{w}.obj (Opposite.op R)) {B B' : C}
+    (g : B ⟶ B') (y : Y.obj B) :
+    (s.app B' (Y.map g y)).down = (s.app B y).down ≫ g :=
+  congrArg ULift.down (NatTrans.naturality_apply s g y)
+
+end CategoryTheory

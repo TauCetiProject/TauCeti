@@ -22,6 +22,17 @@ namespace Submodule
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
+/-- Pairing with `x` after projection onto `K` vanishes identically exactly when
+`x` is orthogonal to `K`. -/
+@[simp]
+theorem innerSL_comp_starProjection_eq_zero_iff (K : Submodule 𝕜 E)
+    [K.HasOrthogonalProjection] {x : E} :
+    (innerSL 𝕜 x).comp K.starProjection = 0 ↔ x ∈ Kᗮ := by
+  rw [ContinuousLinearMap.ext_iff, ← K.starProjection_apply_eq_zero_iff]
+  simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, zero_apply,
+    ← inner_starProjection_left_eq_right]
+  exact ⟨fun h ↦ inner_self_eq_zero.mp (h _), fun h y ↦ by rw [h, inner_zero_left]⟩
+
 /-- The norm of the projection of `x` onto `K` is at most `c` exactly when the inner product
 with `x` has norm at most `c ‖u‖` for every `u ∈ K`. -/
 theorem norm_starProjection_le_iff_forall_norm_inner_le (K : Submodule 𝕜 E)
