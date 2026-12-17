@@ -130,21 +130,17 @@ theorem exact_subtype_quotientRangeToRange (hfg : g ∘ₗ f = 0) :
   rw [exact_iff, Submodule.range_subtype, ker_quotientRangeToRange]
 
 /-- For a complex `M₁ → M₂ → M₃`, the map `M₂ ⧸ range f → M₃` induced by `g` stays injective after
-base change to `S` exactly when the homology of the base-changed complex vanishes. -/
+base change to `S` exactly when the homology of the base-changed complex vanishes. This is the case
+`P = S` of `LinearMap.exact_lTensor_iff_injective_lTensor_liftQ`. -/
 theorem injective_baseChange_liftQ_iff (hfg : g ∘ₗ f = 0) :
     Function.Injective (((range f).liftQ g (range_le_ker_iff.2 hfg)).baseChange S) ↔
       Subsingleton ((ker (g.baseChange S)).map (range (f.baseChange S)).mkQ) := by
-  set ψ := (range f).liftQ g (range_le_ker_iff.2 hfg)
   have hle : range (f.baseChange S) ≤ ker (g.baseChange S) :=
     range_le_ker_iff.2 (by rw [← baseChange_comp, hfg, baseChange_zero])
-  have hcomp : ψ.baseChange S ∘ₗ (f.cokernelBaseChangeEquiv (S := S)).symm.toLinearMap =
-      (range (f.baseChange S)).liftQ (g.baseChange S) hle := by
-    refine Submodule.linearMap_qext _ ?_
-    rw [Submodule.liftQ_mkQ, comp_assoc]
-    exact liftQ_baseChange_comp_cokernelBaseChangeEquiv_symm hfg
-  rw [← Submodule.ker_liftQ _ _ hle, Submodule.subsingleton_iff_eq_bot, ← hcomp, ker_eq_bot,
-    coe_comp, LinearEquiv.coe_toLinearMap]
-  exact (EquivLike.injective_comp _ _).symm
+  refine (exact_lTensor_iff_injective_lTensor_liftQ S (range_le_ker_iff.2 hfg)).symm.trans <|
+    (exact_iff (f := f.baseChange S) (g := g.baseChange S)).trans ?_
+  rw [Submodule.subsingleton_iff_eq_bot, ← le_ker_iff_map, Submodule.ker_mkQ]
+  exact ⟨le_of_eq, fun h ↦ le_antisymm h hle⟩
 
 /-- Homology is flat when the cokernel of the incoming map and the image of the outgoing map are
 flat. -/
