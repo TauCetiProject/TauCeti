@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -53,6 +54,8 @@ are read off from this formula, the inverse chart having an invertible derivativ
   the chain rule for maps given in homogeneous coordinates.
 * `Projectivization.isInvertible_mfderiv_affineChart_symm`: the inverse of each standard affine
   chart has an invertible derivative.
+* `Projectivization.injective_mfderiv_affineChart_comp`: reading a map to projective space in a
+  standard affine chart preserves injectivity of its derivative.
 
 ## References
 
@@ -319,5 +322,34 @@ theorem surjective_mfderiv_iff_of_eventually_eq_mk
   exact key _
 
 end HomogeneousCoordinates
+
+/-! ### Maps read in a standard affine chart -/
+
+section AffineChart
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  {f : M → ℙ 𝕜 (Fin (n + 1) → 𝕜)} {x : M} {i : Fin (n + 1)}
+
+/-- **Reading a map in an affine chart preserves injectivity of its derivative.** If a map `f`
+to projective space is differentiable at `x`, with `f x` in the standard affine open at `i`, and
+its derivative at `x` is injective, then so is the derivative of its affine coordinates
+`affineChart i ∘ f` at `x`. -/
+theorem injective_mfderiv_affineChart_comp (hf : MDifferentiableAt I 𝓘(𝕜, Fin n → 𝕜) f x)
+    (hx : f x ∈ affineOpen i) (hinj : Injective (mfderiv I 𝓘(𝕜, Fin n → 𝕜) f x)) :
+    Injective (mfderiv I 𝓘(𝕜, Fin n → 𝕜) (affineChart i ∘ f) x) := by
+  have hc : MDifferentiableAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (affineChart i) (f x) :=
+    ((contMDiffOn_affineChart i 1).contMDiffAt ((isOpen_affineOpen i).mem_nhds hx))
+      |>.mdifferentiableAt one_ne_zero
+  -- Near `x`, `f` lands in the affine open, where it is the inverse chart after its coordinates.
+  have heq : f =ᶠ[𝓝 x] (affineChart i).symm ∘ (affineChart i ∘ f) := by
+    filter_upwards [hf.continuousAt.preimage_mem_nhds ((isOpen_affineOpen i).mem_nhds hx)]
+      with y hy
+    exact ((affineChart i).left_inv (by rwa [affineChart_source])).symm
+  rw [heq.mfderiv_eq] at hinj
+  exact TauCeti.injective_mfderiv_of_injective_mfderiv_comp
+    ((contMDiff_affineChart_symm i 1 _).mdifferentiableAt one_ne_zero) (hc.comp x hf) hinj
+
+end AffineChart
 
 end Projectivization
