@@ -21,22 +21,41 @@ public section
 
 namespace ConjClasses
 
-/-- The centralizer orders of the conjugacy classes of `G`, sorted in nondecreasing order. -/
-noncomputable def centralizerOrders (G : Type*) [Group G] [Finite G] : List ℕ := by
+/-- The conjugacy-class-indexed centralizer orders before sorting. -/
+noncomputable def unsortedCentralizerOrders (G : Type*) [Group G] [Finite G] : List ℕ := by
   let _ := Fintype.ofFinite (ConjClasses G)
-  exact (Finset.univ.toList.map fun C : ConjClasses G ↦
-    Nat.card (Subgroup.centralizer {C.out})).mergeSort (· ≤ ·)
+  exact Finset.univ.toList.map fun C : ConjClasses G ↦
+    Nat.card (Subgroup.centralizer {C.out})
+
+/-- The centralizer orders of the conjugacy classes of `G`, sorted in nondecreasing order. -/
+noncomputable def centralizerOrders (G : Type*) [Group G] [Finite G] : List ℕ :=
+  (unsortedCentralizerOrders G).mergeSort (· ≤ ·)
 
 /-- Sorting preserves the conjugacy-class-indexed list of centralizer orders, including repeated
 values from distinct conjugacy classes. -/
-theorem centralizerOrders_perm (G : Type*) [Group G] [Finite G] :
-    (centralizerOrders G).Perm
-      (by
-        let _ := Fintype.ofFinite (ConjClasses G)
-        exact Finset.univ.toList.map fun C : ConjClasses G ↦
-          Nat.card (Subgroup.centralizer {C.out})) := by
-  classical
+theorem centralizerOrders_perm_unsorted (G : Type*) [Group G] [Finite G] :
+    (centralizerOrders G).Perm (unsortedCentralizerOrders G) := by
   exact List.mergeSort_perm _ _
+
+/-- The unsorted list agrees, up to permutation, with the list obtained from any chosen finite
+enumeration of the conjugacy classes. -/
+theorem unsortedCentralizerOrders_perm (G : Type*) [Group G] [Finite G]
+    [Fintype (ConjClasses G)] :
+    (unsortedCentralizerOrders G).Perm
+      (Finset.univ.toList.map fun C : ConjClasses G ↦
+        Nat.card (Subgroup.centralizer {C.out})) := by
+  classical
+  rw [unsortedCentralizerOrders]
+  exact List.Perm.map _ (Finset.perm_toList.mpr (Finset.ext fun _ ↦ by simp))
+
+/-- Sorting preserves the list obtained from any chosen finite enumeration of the conjugacy
+classes. -/
+theorem centralizerOrders_perm (G : Type*) [Group G] [Finite G]
+    [Fintype (ConjClasses G)] :
+    (centralizerOrders G).Perm
+      (Finset.univ.toList.map fun C : ConjClasses G ↦
+        Nat.card (Subgroup.centralizer {C.out})) :=
+  (centralizerOrders_perm_unsorted G).trans (unsortedCentralizerOrders_perm G)
 
 theorem sortedLE_centralizerOrders (G : Type*) [Group G] [Finite G] :
     (centralizerOrders G).SortedLE := by
@@ -52,15 +71,45 @@ theorem monotone_get_centralizerOrders (G : Type*) [Group G] [Finite G] :
 theorem length_centralizerOrders (G : Type*) [Group G] [Finite G] :
     (centralizerOrders G).length = Nat.card (ConjClasses G) := by
   classical
-  let _ := Fintype.ofFinite (ConjClasses G)
-  rw [centralizerOrders, List.length_mergeSort, List.length_map, Finset.length_toList,
-    Finset.card_univ, Fintype.card_eq_nat_card]
+  rw [centralizerOrders, List.length_mergeSort, unsortedCentralizerOrders]
+  simp [Fintype.card_eq_nat_card]
 
 theorem mem_centralizerOrders_iff {G : Type*} [Group G] [Finite G] {d : ℕ} :
     d ∈ centralizerOrders G ↔
       ∃ C : ConjClasses G, d = Nat.card (Subgroup.centralizer {C.out}) := by
   classical
-  simp [centralizerOrders, eq_comm]
+  simp [centralizerOrders, unsortedCentralizerOrders, eq_comm]
+
+/-- Summing a function of the sorted centralizer orders is the same as summing it over the
+conjugacy classes, including multiplicities. -/
+@[simp]
+theorem sum_map_centralizerOrders {G : Type*} [Group G] [Finite G]
+    [Fintype (ConjClasses G)] {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
+    ((centralizerOrders G).map f).sum =
+      ∑ C : ConjClasses G, f (Nat.card (Subgroup.centralizer {C.out})) := by
+  rw [((centralizerOrders_perm G).map f).sum_eq]
+  simp
+
+/-- The multiplicity of `d` in the sorted centralizer-order list is the number of conjugacy
+classes whose chosen representative has centralizer order `d`. -/
+@[simp]
+theorem count_centralizerOrders {G : Type*} [Group G] [Finite G]
+    (d : ℕ) :
+    (centralizerOrders G).count d =
+      Nat.card {C : ConjClasses G // Nat.card (Subgroup.centralizer {C.out}) = d} := by
+  classical
+  let _ := Fintype.ofFinite (ConjClasses G)
+  rw [(centralizerOrders_perm G).count_eq]
+  let g := fun C : ConjClasses G ↦ Nat.card (Subgroup.centralizer {C.out})
+  let l := (Finset.univ : Finset (ConjClasses G)).toList
+  calc
+    (l.map g).count d = l.countP (fun C ↦ g C = d) := by
+      simp only [List.count, List.countP_map]
+      congr 1
+    _ = (l.toFinset.filter fun C ↦ g C = d).card :=
+      (Finset.nodup_toList _).card_eq_countP.symm
+    _ = Nat.card {C : ConjClasses G // Nat.card (Subgroup.centralizer {C.out}) = d} := by
+      simp [l, g, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 theorem pos_of_mem_centralizerOrders {G : Type*} [Group G] [Finite G] {d : ℕ}
     (hd : d ∈ centralizerOrders G) : 0 < d := by
@@ -70,7 +119,7 @@ theorem pos_of_mem_centralizerOrders {G : Type*} [Group G] [Finite G] {d : ℕ}
 theorem le_natCard_of_mem_centralizerOrders {G : Type*} [Group G] [Finite G] {d : ℕ}
     (hd : d ∈ centralizerOrders G) : d ≤ Nat.card G := by
   obtain ⟨C, rfl⟩ := mem_centralizerOrders_iff.mp hd
-  exact Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+  exact Subgroup.card_le_card_group _
 
 theorem natCard_mem_centralizerOrders (G : Type*) [Group G] [Finite G] :
     Nat.card G ∈ centralizerOrders G := by
