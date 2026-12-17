@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
+import TauCeti.LinearAlgebra.LinearIndependent.Rat
 import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
 
 /-!
@@ -51,6 +52,9 @@ coefficients and pairwise distinct frequencies is not identically zero.
   `TauCeti.eq_zero_of_sum_mul_prod_pow_mul_cexp_eq_zero`: linear independence over `ℂ` of
   multivariate exponential monomials `(∏ v, z v ^ τ k v) * exp (∑ v, w k v * z v)` with pairwise
   distinct `(exponent, frequency)` pairs.
+* `TauCeti.sum_mul_prod_pow_mul_cexp_ne_zero`: a nonzero complex combination of exponential
+  monomials whose frequencies are natural combinations of `ℚ`-linearly independent generators,
+  with pairwise distinct `(exponent, multiplier)` pairs, is not identically zero.
 
 ## References
 
@@ -234,5 +238,25 @@ theorem eq_zero_of_sum_mul_prod_pow_mul_cexp_eq_zero {ι κ : Type*} [Fintype ι
   funext z
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
   exact hc z
+
+/-- **Nonvanishing.** A complex combination of the exponential monomials
+`z ^ τ_λ exp ((t_λ x) · z)`, with pairwise distinct pairs `(τ_λ, t_λ)` and `ℚ`-linearly
+independent `xᵢ`, is not identically zero unless all its coefficients vanish. No common bound on
+the exponents and multipliers is assumed. -/
+theorem sum_mul_prod_pow_mul_cexp_ne_zero {ι κ Λ : Type*} [Fintype ι] [Fintype κ] [Fintype Λ]
+    {τ : Λ → ι → ℕ} {t : Λ → κ → ℕ} (hτt : Function.Injective fun a ↦ (τ a, t a))
+    {x : κ → ι → ℂ} (hx : LinearIndependent ℚ x) {p : Λ → ℂ} (hp : p ≠ 0) :
+    (fun z : ι → ℂ ↦ ∑ a, p a * ((∏ v, z v ^ τ a v) *
+      Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v))) ≠ 0 := by
+  intro hF
+  apply hp
+  -- The frequencies `t_λ x` determine the multipliers `t_λ`.
+  have hinj : Set.InjOn (fun a ↦ (τ a, fun v ↦ ∑ i, (t a i : ℂ) * x i v))
+      (univ : Finset Λ) := fun a _ b _ hab ↦
+    hτt (Prod.ext (Prod.ext_iff.1 hab).1 (hx.sum_nsmul_injective (funext fun v ↦ by
+      simpa only [Finset.sum_apply, Pi.smul_apply, nsmul_eq_mul, Pi.mul_apply,
+        Pi.natCast_apply] using congrFun (Prod.ext_iff.1 hab).2 v)))
+  funext a
+  exact eq_zero_of_sum_mul_prod_pow_mul_cexp_eq_zero hinj (fun z ↦ congrFun hF z) a (mem_univ a)
 
 end TauCeti

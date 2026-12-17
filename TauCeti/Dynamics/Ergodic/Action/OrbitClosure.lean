@@ -46,7 +46,7 @@ omit [SecondCountableTopology G] in
 /-- Almost everywhere, suppose some closed candidate has closed orbit through `x`
 and has orbit through the test point inside the closure of `U • x`.
 If almost every closed candidate contains `U`, one recovers the full closure. -/
-theorem exists_orbit_eq_closure_of_ae_le [TopologicalSpace X] [MulAction G X]
+theorem exists_closure_orbit_eq_orbit_of_ae_le [TopologicalSpace X] [MulAction G X]
     [NeZero μ] (x : X)
     (hc : ∀ᵐ y ∂μ, ∃ J, C y J ∧ IsClosed (J : Set G) ∧ IsClosed (orbit J x) ∧
       orbit J y ⊆ _root_.closure (orbit U x))
@@ -63,13 +63,13 @@ theorem exists_orbit_eq_closure_of_ae_le [TopologicalSpace X] [MulAction G X]
 
 /-- For any set that generates a group containing `U`, separate membership tests
 and closed candidate orbits identify an orbit that equals the orbit closure. -/
-theorem exists_orbit_eq_closure_of_ae_mem [TopologicalSpace X] [MulAction G X]
+theorem exists_closure_orbit_eq_orbit_of_ae_mem [TopologicalSpace X] [MulAction G X]
     [NeZero μ] {S : Set G} (hU : U ≤ Subgroup.closure S) (x : X)
     (hc : ∀ᵐ y ∂μ, ∃ J, C y J ∧ IsClosed (J : Set G) ∧ IsClosed (orbit J x) ∧
       orbit J y ⊆ _root_.closure (orbit U x))
     (h : ∀ g ∈ S, ∀ᵐ y ∂μ, ∀ J, C y J → g ∈ J) :
     ∃ y J, C y J ∧ U ≤ J ∧ IsClosed (J : Set G) ∧ _root_.closure (orbit U x) = orbit J x := by
-  refine exists_orbit_eq_closure_of_ae_le x hc ?_
+  refine exists_closure_orbit_eq_orbit_of_ae_le x hc ?_
   filter_upwards [ae_closure_le_of_forall_ae_mem h] with y hy J hJ hj
   exact hU.trans (hy J hJ hj)
 
@@ -93,13 +93,13 @@ variable [TopologicalSpace X] [MulAction G X]
 initial point is closed and whose orbit through the test point lies in the orbit
 closure. Separate tests along each generating flow give one candidate that
 contains the full subgroup and realizes the orbit closure. -/
-theorem exists_orbit_eq_closure [NeZero μ] (hU : GeneratedByFlows U P) (x : X)
+theorem exists_closure_orbit_eq_orbit [NeZero μ] (hU : GeneratedByFlows U P) (x : X)
     (hc : ∀ᵐ y ∂μ, ∃ J, C y J ∧ IsClosed (J : Set G) ∧ IsClosed (orbit J x) ∧
       orbit J y ⊆ _root_.closure (orbit U x))
     (h : ∀ u : ℝ → G, Continuous u → u 0 = 1 → (∀ s t, u (s + t) = u s * u t) →
       (∀ t, u t ∈ U ∧ P (u t)) → ∀ t, ∀ᵐ y ∂μ, ∀ J, C y J → u t ∈ J) :
     ∃ y J, C y J ∧ U ≤ J ∧ IsClosed (J : Set G) ∧ _root_.closure (orbit U x) = orbit J x := by
-  exact exists_orbit_eq_closure_of_ae_le x hc (hU.ae_le_of_forall_ae_mem h)
+  exact exists_closure_orbit_eq_orbit_of_ae_le x hc (hU.ae_le_of_forall_ae_mem h)
 
 end GeneratedByFlows
 
