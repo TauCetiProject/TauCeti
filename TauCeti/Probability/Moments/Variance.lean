@@ -171,6 +171,13 @@ end MeasureTheory.AEStronglyMeasurable
 
 namespace ProbabilityTheory
 
+/-- Dividing extended variance by a positive constant scales the centered integrand. -/
+theorem evariance_div_eq_lintegral {α : Type*} [MeasurableSpace α]
+    (p : Measure α) (f : α → ℝ) {a : ℝ≥0} (ha : a ≠ 0) :
+    evariance f p / a = ∫⁻ x, (a : ℝ≥0∞)⁻¹ * ‖f x - ∫ y, f y ∂p‖ₑ ^ 2 ∂p := by
+  rw [evariance, div_eq_mul_inv, mul_comm, lintegral_const_mul' _ _
+    (ENNReal.inv_ne_top.mpr (ENNReal.coe_ne_zero.mpr ha))]
+
 /-- For `f ∈ L²(μ)` on a finite measure space, the variance of `f` equals
 `‖f - Lp.const 2 μ (∫ x, f x ∂μ)‖ ^ 2`. -/
 theorem variance_eq_norm_sub_const_sq {α : Type*} [MeasurableSpace α] {μ : Measure α}
