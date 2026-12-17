@@ -57,7 +57,8 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
   neighbourhood by it.
 * `MultiDiGraph.count_neighbourhoodAsMultiset`, `MultiDiGraph.count_neighbourhoodOfSetAsMultiset`:
   the multiplicities in the multiset neighbourhoods are the entries of the adjacency matrix and
-  their sums over the vertex set.
+  their sums over the vertex set; `MultiDiGraph.mem_neighbourhoodAsMultiset` and
+  `MultiDiGraph.mem_neighbourhoodOfSetAsMultiset` give their members.
 * `SimpleGraph.toMultiDiGraph_adjacencyMatrix`, `SimpleGraph.toMultiDiGraph_outDegree`,
   `SimpleGraph.toMultiDiGraph_inDegree`, `SimpleGraph.toMultiDiGraph_isRegularOfDegree`: the
   multidigraph of a simple graph has the same adjacency matrix and degrees.
@@ -282,6 +283,12 @@ theorem toFinset_neighbourhoodAsMultiset (v : V) :
     (G.neighbourhoodAsMultiset v).toFinset = G.neighbourhood v := by
   simp [neighbourhoodAsMultiset, neighbourhood, Finset.image]
 
+/-- The members of the multiset neighbourhood are the neighbours. -/
+@[simp]
+theorem mem_neighbourhoodAsMultiset {v w : V} :
+    w ∈ G.neighbourhoodAsMultiset v ↔ w ∈ G.neighbourhood v := by
+  rw [← Multiset.mem_toFinset, toFinset_neighbourhoodAsMultiset]
+
 /-- A vertex has at most as many distinct neighbours as outgoing edges. -/
 theorem card_neighbourhood_le_outDegree (v : V) : #(G.neighbourhood v) ≤ G.outDegree v :=
   card_image_le
@@ -299,7 +306,13 @@ neighbourhood. -/
 theorem toFinset_neighbourhoodOfSetAsMultiset (vs : Finset V) :
     (G.neighbourhoodOfSetAsMultiset vs).toFinset = G.neighbourhoodOfSet vs := by
   ext w
-  simp [neighbourhoodOfSetAsMultiset, ← toFinset_neighbourhoodAsMultiset]
+  simp [neighbourhoodOfSetAsMultiset]
+
+/-- The members of the multiset neighbourhood of a vertex set are its neighbours. -/
+@[simp]
+theorem mem_neighbourhoodOfSetAsMultiset {vs : Finset V} {w : V} :
+    w ∈ G.neighbourhoodOfSetAsMultiset vs ↔ w ∈ G.neighbourhoodOfSet vs := by
+  rw [← Multiset.mem_toFinset, toFinset_neighbourhoodOfSetAsMultiset]
 
 /-- A vertex set has at most as many distinct neighbours as outgoing edges. -/
 theorem card_neighbourhoodOfSet_le (vs : Finset V) :
