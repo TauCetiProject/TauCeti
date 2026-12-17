@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Stieltjes
 import TauCeti.MeasureTheory.Integral.LayerCake
 
@@ -86,44 +86,6 @@ theorem ConvexOrderLE.integral_le (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ}
     ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν :=
   h.2.2 φ hφ hφμ hφν
 
-/-- The hinge `x ↦ (x - t)⁺` is convex. -/
-private theorem convexOn_max_sub_zero (t : ℝ) : ConvexOn ℝ univ fun x : ℝ ↦ max (x - t) 0 :=
-  ((convexOn_id convex_univ).add_const (-t)).sup (convexOn_const 0 convex_univ) |>.congr
-    fun x _ ↦ by simp only [Pi.sup_apply, Pi.add_apply, id_eq, sub_eq_add_neg]
-
-/-- The lower integral of `(x - t)⁺` is the real one, for a law with a finite first moment. -/
-private theorem lintegral_ofReal_sub_eq [IsFiniteMeasure μ] (hμ : Integrable id μ) (t : ℝ) :
-    ∫⁻ x, ENNReal.ofReal (x - t) ∂μ = ENNReal.ofReal (∫ x, max (x - t) 0 ∂μ) := by
-  rw [ofReal_integral_eq_lintegral_ofReal (hμ.max_sub_zero (measure_ne_top _ _))
-    (ae_of_all _ fun _ ↦ le_max_right _ _)]
-  simp [ENNReal.ofReal_max]
-
-/-- The hinge `x ↦ (t - x)⁺` is integrable for a finite measure with a finite first moment. -/
-private theorem integrable_max_sub_zero' [IsFiniteMeasure μ] (hμ : Integrable id μ) (t : ℝ) :
-    Integrable (fun x : ℝ ↦ max (t - x) 0) μ :=
-  ((integrable_const t).sub hμ).pos_part
-
-/-- Against a probability law with a finite first moment, `∫ (t - x)⁺ = ∫ (x - t)⁺ - (m - t)`,
-where `m` is the mean. -/
-private theorem integral_max_sub_zero_swap [IsProbabilityMeasure μ] (hμ : Integrable id μ)
-    (t : ℝ) : ∫ x, max (t - x) 0 ∂μ = ∫ x, max (x - t) 0 ∂μ - (∫ x, x ∂μ - t) := by
-  have hid : Integrable (fun x : ℝ ↦ x) μ := hμ
-  have hlin : Integrable (fun x : ℝ ↦ x - t) μ := hid.sub (integrable_const t)
-  have hsplit : ∀ x : ℝ, max (t - x) 0 = max (x - t) 0 - (x - t) := fun x ↦ by
-    have h := max_zero_sub_max_neg_zero_eq_self (x - t)
-    rw [neg_sub] at h
-    linarith
-  simp_rw [hsplit]
-  rw [integral_sub (hμ.max_sub_zero (measure_ne_top _ _)) hlin, integral_sub hid
-    (integrable_const t), integral_const, probReal_univ, one_smul]
-
-/-- The lower integral of `(t - x)⁺` is the real one, for a law with a finite first moment. -/
-private theorem lintegral_ofReal_sub_eq' [IsFiniteMeasure μ] (hμ : Integrable id μ) (t : ℝ) :
-    ∫⁻ x, ENNReal.ofReal (t - x) ∂μ = ENNReal.ofReal (∫ x, max (t - x) 0 ∂μ) := by
-  rw [ofReal_integral_eq_lintegral_ofReal (integrable_max_sub_zero' hμ t)
-    (ae_of_all _ fun _ ↦ le_max_right _ _)]
-  simp [ENNReal.ofReal_max]
-
 /-- Integrating Taylor's formula for a convex `φ` against two probability laws with the same mean
 and ordered stop-loss transforms: the gaps between `φ` and its tangent line at `a` have ordered
 lower integrals. -/
@@ -151,12 +113,18 @@ private theorem lintegral_ofReal_sub_le_of_stopLoss [IsProbabilityMeasure μ]
     rw [lintegral_add_left hA]
     congr 1
     exacts [lintegral_lintegral_swap h₁.aemeasurable, lintegral_lintegral_swap h₂.aemeasurable]
+  have hint_sub : ∀ {κ : Measure ℝ} [IsFiniteMeasure κ], Integrable id κ → ∀ t : ℝ,
+      Integrable (fun x : ℝ ↦ x - t) κ := fun hκ t ↦ hκ.sub (integrable_const t)
+  have hint_sub' : ∀ {κ : Measure ℝ} [IsFiniteMeasure κ], Integrable id κ → ∀ t : ℝ,
+      Integrable (fun x : ℝ ↦ t - x) κ := fun hκ t ↦ (integrable_const t).sub hκ
   rw [hswap μ, hswap ν]
   refine add_le_add (lintegral_mono fun t ↦ ?_) (lintegral_mono fun t ↦ ?_)
-  · rw [lintegral_ofReal_sub_eq hμ, lintegral_ofReal_sub_eq hν]
+  · rw [(hint_sub hμ t).lintegral_ofReal_eq_ofReal_integral_max_zero,
+      (hint_sub hν t).lintegral_ofReal_eq_ofReal_integral_max_zero]
     exact ENNReal.ofReal_le_ofReal (hstop t)
-  · rw [lintegral_ofReal_sub_eq' hμ, lintegral_ofReal_sub_eq' hν,
-      integral_max_sub_zero_swap hμ, integral_max_sub_zero_swap hν, hmean]
+  · rw [(hint_sub' hμ t).lintegral_ofReal_eq_ofReal_integral_max_zero,
+      (hint_sub' hν t).lintegral_ofReal_eq_ofReal_integral_max_zero,
+      hμ.integral_max_const_sub_zero, hν.integral_max_const_sub_zero, hmean]
     exact ENNReal.ofReal_le_ofReal (by linarith [hstop t])
 
 /-- The stop-loss conditions control every convex function integrable under the larger law: it is
@@ -219,8 +187,8 @@ theorem convexOrderLE_iff_stopLoss [IsProbabilityMeasure μ] [IsProbabilityMeasu
   · have hneg := h.integral_le (φ := fun x ↦ -x) (concaveOn_id convex_univ).neg h.1.neg h.2.1.neg
     rw [integral_neg, integral_neg] at hneg
     exact neg_le_neg_iff.1 hneg
-  · exact h.integral_le (convexOn_max_sub_zero t) (h.1.max_sub_zero (measure_ne_top _ _))
-      (h.2.1.max_sub_zero (measure_ne_top _ _))
+  · exact h.integral_le (convexOn_max_sub_zero convex_univ t)
+      (h.1.max_sub_zero (measure_ne_top _ _)) (h.2.1.max_sub_zero (measure_ne_top _ _))
 
 /-- **The convex order controls every convex function integrable under the larger law.** If
 `μ ≤cx ν` and the convex `φ` is integrable under `ν`, then it is integrable under `μ` and
@@ -243,8 +211,9 @@ theorem convexOrderLE_iff_abs_sub [IsProbabilityMeasure μ] [IsProbabilityMeasur
     have hsplit : ∀ x : ℝ, |x - t| = max (x - t) 0 + max (t - x) 0 := fun x ↦ by
       rw [← neg_sub x t, max_zero_add_max_neg_zero_eq_abs_self]
     simp_rw [hsplit]
-    rw [integral_add (hκ.max_sub_zero (measure_ne_top _ _)) (integrable_max_sub_zero' hκ t),
-      integral_max_sub_zero_swap hκ]
+    have hint : Integrable (fun x : ℝ ↦ t - x) κ := (integrable_const t).sub hκ
+    rw [integral_add (hκ.max_sub_zero (measure_ne_top _ _)) hint.pos_part,
+      hκ.integral_max_const_sub_zero]
     ring
   rw [convexOrderLE_iff_stopLoss]
   refine ⟨fun ⟨hμ, hν, hmean, hstop⟩ ↦ ⟨hμ, hν, hmean, fun t ↦ ?_⟩,
@@ -255,72 +224,38 @@ theorem convexOrderLE_iff_abs_sub [IsProbabilityMeasure μ] [IsProbabilityMeasur
     rw [habs μ hμ, habs ν hν, hmean] at this
     linarith
 
-/-- The difference quotients `(π(t) - π(t + h)) / h` of the stop-loss transform `π` of a finite
-measure with a finite first moment converge to the mass of `(t, ∞)` as `h = 1 / (n + 1) → 0`:
-the ramps `(n + 1) ((x - t)⁺ - (x - t - 1 / (n + 1))⁺)` are bounded by `1` and converge to the
-indicator of `(t, ∞)`. -/
-private theorem tendsto_mul_sub_integral_max_sub_zero [IsFiniteMeasure μ]
-    (hμ : Integrable id μ) (t : ℝ) :
-    Tendsto (fun n : ℕ ↦ (n + 1 : ℝ) * (∫ x, max (x - t) 0 ∂μ -
-      ∫ x, max (x - (t + 1 / (n + 1))) 0 ∂μ)) atTop (𝓝 (μ.real (Ioi t))) := by
-  have hF : ∀ n : ℕ, (n + 1 : ℝ) * (∫ x, max (x - t) 0 ∂μ -
-      ∫ x, max (x - (t + 1 / (n + 1))) 0 ∂μ) =
-        ∫ x, (n + 1 : ℝ) * (max (x - t) 0 - max (x - (t + 1 / (n + 1))) 0) ∂μ := fun n ↦ by
-    rw [integral_const_mul, integral_sub (hμ.max_sub_zero (measure_ne_top _ _))
-      (hμ.max_sub_zero (measure_ne_top _ _))]
-  simp_rw [hF, ← integral_indicator_one measurableSet_Ioi]
-  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1) (fun n ↦ by fun_prop)
-    (integrable_const 1) (fun n ↦ ae_of_all _ fun x ↦ ?_) (ae_of_all _ fun x ↦ ?_)
-  · have hn : (0 : ℝ) < n + 1 := by positivity
-    have hramp := abs_max_sub_max_le_abs (x - t) (x - (t + 1 / (n + 1))) 0
-    have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
-    rw [show x - t - (x - (t + 1 / (n + 1))) = 1 / (n + 1) by ring, abs_of_pos hpos] at hramp
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos hn]
-    calc (n + 1 : ℝ) * |max (x - t) 0 - max (x - (t + 1 / (n + 1))) 0|
-        ≤ (n + 1) * (1 / (n + 1)) := mul_le_mul_of_nonneg_left hramp hn.le
-      _ = 1 := by field_simp
-  · rcases le_or_gt x t with hxt | hxt
-    · rw [indicator_of_notMem (show x ∉ Ioi t from not_lt.2 hxt)]
-      refine tendsto_const_nhds.congr fun n ↦ ?_
-      rw [max_eq_right (sub_nonpos.2 hxt), max_eq_right (sub_nonpos.2 (hxt.trans
-        (le_add_of_nonneg_right (by positivity)))), sub_self, mul_zero]
-    · rw [indicator_of_mem (show x ∈ Ioi t from hxt), Pi.one_apply]
-      obtain ⟨N, hN⟩ := exists_nat_one_div_lt (sub_pos.2 hxt)
-      refine tendsto_const_nhds.congr' (eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩)
-      have hle : 1 / ((n : ℝ) + 1) ≤ x - t := (Nat.one_div_le_one_div hn).trans hN.le
-      dsimp only
-      rw [max_eq_left (sub_nonneg.2 hxt.le), max_eq_left (by linarith)]
-      field_simp
-      ring
-
 /-- **The stop-loss transform determines the law.** Two finite measures on `ℝ` with a finite
-first moment and the same stop-loss transform `t ↦ ∫ (x - t)⁺` are equal: the mass of `(t, ∞)` is
-the limit of the difference quotients `(π(t) - π(t + h)) / h` as `h → 0⁺`. -/
+first moment and the same stop-loss transform `t ↦ ∫ (x - t)⁺` are equal. -/
 theorem eq_of_forall_integral_max_sub_zero_eq [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hμ : Integrable id μ) (hν : Integrable id ν)
     (h : ∀ t : ℝ, ∫ x, max (x - t) 0 ∂μ = ∫ x, max (x - t) 0 ∂ν) : μ = ν := by
+  -- The mass of `(t, ∞)` is the limit of the difference quotients of the stop-loss transform.
   have hIoi : ∀ t : ℝ, μ (Ioi t) = ν (Ioi t) := fun t ↦ by
     refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
-    refine tendsto_nhds_unique ((tendsto_mul_sub_integral_max_sub_zero hμ t).congr fun n ↦ ?_)
-      (tendsto_mul_sub_integral_max_sub_zero hν t)
+    refine tendsto_nhds_unique ((hμ.tendsto_mul_sub_integral_max_sub_zero t).congr fun n ↦ ?_)
+      (hν.tendsto_mul_sub_integral_max_sub_zero t)
     rw [h t, h (t + 1 / (n + 1))]
   refine Measure.ext_of_Ioc μ ν fun a b hab ↦ ?_
   rw [← Ioi_sdiff_Ioi, measure_sdiff (Ioi_subset_Ioi hab.le) measurableSet_Ioi.nullMeasurableSet
     (measure_ne_top _ _), measure_sdiff (Ioi_subset_Ioi hab.le)
     measurableSet_Ioi.nullMeasurableSet (measure_ne_top _ _), hIoi a, hIoi b]
 
-/-- The convex order is antisymmetric on probability laws: by the stop-loss characterisation, two
-laws below each other have the same stop-loss transform, which determines the law. -/
+/-- The convex order is reflexive on measures with a finite first moment. -/
+theorem convexOrderLE_refl (hμ : Integrable id μ) : ConvexOrderLE μ μ :=
+  ⟨hμ, hμ, fun _ _ _ _ ↦ le_rfl⟩
+
+/-- The convex order is antisymmetric on probability laws. -/
 theorem ConvexOrderLE.antisymm [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμν : ConvexOrderLE μ ν) (hνμ : ConvexOrderLE ν μ) : μ = ν :=
+  -- Two laws below each other have the same stop-loss transform, which determines the law.
   eq_of_forall_integral_max_sub_zero_eq hμν.1 hμν.2.1 fun t ↦
     le_antisymm ((convexOrderLE_iff_stopLoss.1 hμν).2.2.2 t)
       ((convexOrderLE_iff_stopLoss.1 hνμ).2.2.2 t)
 
-/-- The convex order is transitive. Integrability through the middle law comes from
-`TauCeti.ConvexOrderLE.integrable_and_integral_le`. -/
+/-- The convex order is transitive on probability laws. -/
 theorem ConvexOrderLE.trans [IsProbabilityMeasure ν] [IsProbabilityMeasure ρ]
     (hμν : ConvexOrderLE μ ν) (hνρ : ConvexOrderLE ν ρ) : ConvexOrderLE μ ρ := by
+  -- Integrability through the middle law comes from `ConvexOrderLE.integrable_and_integral_le`.
   refine ⟨hμν.1, hνρ.2.1, fun φ hφ hφμ hφρ ↦ ?_⟩
   obtain ⟨hφν, hle⟩ := hνρ.integrable_and_integral_le hφ hφρ
   exact (hμν.integral_le hφ hφμ hφν).trans hle
@@ -331,7 +266,7 @@ theorem convexOrderLE_dirac_integral [IsProbabilityMeasure μ] (hμ : Integrable
     ConvexOrderLE (Measure.dirac (∫ x, x ∂μ)) μ := by
   refine ⟨integrable_dirac (by simp), hμ, fun φ hφ _ hφμ ↦ ?_⟩
   rw [integral_dirac]
-  exact hφ.map_integral_le (continuousOn_univ.2 (continuousOn_univ.1
-    (hφ.continuousOn isOpen_univ))) isClosed_univ (ae_of_all _ fun _ ↦ mem_univ _) hμ hφμ
+  exact hφ.map_integral_le (hφ.continuousOn isOpen_univ) isClosed_univ
+    (ae_of_all _ fun _ ↦ mem_univ _) hμ hφμ
 
 end TauCeti

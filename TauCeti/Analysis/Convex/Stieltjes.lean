@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -31,6 +31,8 @@ characterised by stop-loss transforms.
 
 * `ConvexOn.rightDerivStieltjes`: the right derivative of a convex `φ : ℝ → ℝ` as a Stieltjes
   function.
+* `ConvexOn.integral_rightDerivStieltjes`: the fundamental theorem of calculus
+  `∫ s in a..b, D s = φ b - φ a`.
 * `ConvexOn.ofReal_sub_eq_lintegral_rightDerivStieltjes`: Taylor's formula above, for the gap
   between `φ` and its tangent line at `a`, as an identity of lower integrals.
 
@@ -62,7 +64,7 @@ theorem rightDerivStieltjes_apply (hφ : ConvexOn ℝ univ φ) (x : ℝ) :
 
 /-- The fundamental theorem of calculus for a convex function on the whole line, with the right
 derivative as derivative. -/
-private theorem integral_rightDerivStieltjes (hφ : ConvexOn ℝ univ φ) {a b : ℝ} (hab : a ≤ b) :
+theorem integral_rightDerivStieltjes (hφ : ConvexOn ℝ univ φ) {a b : ℝ} (hab : a ≤ b) :
     ∫ s in a..b, hφ.rightDerivStieltjes s = φ b - φ a :=
   intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hab
     ((hφ.continuousOn isOpen_univ).mono (subset_univ _))

@@ -152,6 +152,12 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   integrability criteria for positive real-power moments.
 * `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
   formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
+* `MeasureTheory.Integrable.integral_max_const_sub_zero` — for a probability law with a finite
+  first moment, `∫ (t - x)⁺` is the stop-loss transform `∫ (x - t)⁺` corrected by the mean;
+* `MeasureTheory.Integrable.tendsto_mul_sub_integral_max_sub_zero` — the difference quotients of
+  the stop-loss transform converge to the tail mass `ρ.real (Ioi t)`;
+* `MeasureTheory.Integrable.lintegral_ofReal_eq_ofReal_integral_max_zero` — the lower integral of
+  `ENNReal.ofReal ∘ f` is the integral of `f⁺` for an integrable real function `f`;
 * `MeasureTheory.integrable_max_neg_sub_iff`,
   `MeasureTheory.Integrable.mul_measureReal_Iic_le_integral_max_neg_sub_sub` and
   `MeasureTheory.Integrable.integral_max_neg_sub_sub_le_mul_measureReal_Iio` — for a finite
@@ -1308,6 +1314,69 @@ theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
   have hm : Measurable fun s ↦ ρ (Ioi (t + s)) :=
     Antitone.measurable fun a b hab ↦ measure_mono (Ioi_subset_Ioi (by linarith))
   exact integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin.ne
+
+/-- The lower integral of `ENNReal.ofReal ∘ f` is the integral of the positive part `f⁺`, for an
+integrable real function `f`. -/
+theorem lintegral_ofReal_eq_ofReal_integral_max_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ) :
+    ∫⁻ x, ENNReal.ofReal (f x) ∂μ = ENNReal.ofReal (∫ x, max (f x) 0 ∂μ) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hf.pos_part (ae_of_all _ fun _ ↦ le_max_right _ _)]
+  simp [ENNReal.ofReal_max]
+
+/-- Against a probability law with a finite first moment, `∫ (t - x)⁺ = ∫ (x - t)⁺ - (m - t)`,
+where `m` is the mean. -/
+theorem integral_max_const_sub_zero {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    (hρ : Integrable id ρ) (t : ℝ) :
+    ∫ x, max (t - x) 0 ∂ρ = ∫ x, max (x - t) 0 ∂ρ - (∫ x, x ∂ρ - t) := by
+  have hid : Integrable (fun x : ℝ ↦ x) ρ := hρ
+  have hlin : Integrable (fun x : ℝ ↦ x - t) ρ := hid.sub (integrable_const t)
+  have hsplit : ∀ x : ℝ, max (t - x) 0 = max (x - t) 0 - (x - t) := fun x ↦ by
+    have h := max_zero_sub_max_neg_zero_eq_self (x - t)
+    rw [neg_sub] at h
+    linarith
+  simp_rw [hsplit]
+  rw [integral_sub (hρ.max_sub_zero (measure_ne_top _ _)) hlin, integral_sub hid
+    (integrable_const t), integral_const, probReal_univ, one_smul]
+
+open Filter Topology in
+/-- **The tail mass as a derivative of the stop-loss transform.** For a finite measure on `ℝ`
+with a finite first moment, the difference quotients `(π(t) - π(t + h)) / h` of the stop-loss
+transform `π(t) = ∫ (x - t)⁺` converge to the mass of `(t, ∞)` as `h = 1 / (n + 1) → 0`. -/
+theorem tendsto_mul_sub_integral_max_sub_zero {ρ : Measure ℝ} [IsFiniteMeasure ρ]
+    (hρ : Integrable id ρ) (t : ℝ) :
+    Tendsto (fun n : ℕ ↦ (n + 1 : ℝ) * (∫ x, max (x - t) 0 ∂ρ -
+      ∫ x, max (x - (t + 1 / (n + 1))) 0 ∂ρ)) atTop (𝓝 (ρ.real (Ioi t))) := by
+  -- The ramps `(n + 1) ((x - t)⁺ - (x - t - 1 / (n + 1))⁺)` are bounded by `1` and converge to
+  -- the indicator of `(t, ∞)`.
+  have hF : ∀ n : ℕ, (n + 1 : ℝ) * (∫ x, max (x - t) 0 ∂ρ -
+      ∫ x, max (x - (t + 1 / (n + 1))) 0 ∂ρ) =
+        ∫ x, (n + 1 : ℝ) * (max (x - t) 0 - max (x - (t + 1 / (n + 1))) 0) ∂ρ := fun n ↦ by
+    rw [integral_const_mul, integral_sub (hρ.max_sub_zero (measure_ne_top _ _))
+      (hρ.max_sub_zero (measure_ne_top _ _))]
+  simp_rw [hF, ← integral_indicator_one measurableSet_Ioi]
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1) (fun n ↦ by fun_prop)
+    (integrable_const 1) (fun n ↦ ae_of_all _ fun x ↦ ?_) (ae_of_all _ fun x ↦ ?_)
+  · have hn : (0 : ℝ) < n + 1 := by positivity
+    have hramp := abs_max_sub_max_le_abs (x - t) (x - (t + 1 / (n + 1))) 0
+    have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+    rw [show x - t - (x - (t + 1 / (n + 1))) = 1 / (n + 1) by ring, abs_of_pos hpos] at hramp
+    rw [Real.norm_eq_abs, abs_mul, abs_of_pos hn]
+    calc (n + 1 : ℝ) * |max (x - t) 0 - max (x - (t + 1 / (n + 1))) 0|
+        ≤ (n + 1) * (1 / (n + 1)) := mul_le_mul_of_nonneg_left hramp hn.le
+      _ = 1 := by field_simp
+  · rcases le_or_gt x t with hxt | hxt
+    · rw [indicator_of_notMem (show x ∉ Ioi t from not_lt.2 hxt)]
+      refine tendsto_const_nhds.congr fun n ↦ ?_
+      rw [max_eq_right (sub_nonpos.2 hxt), max_eq_right (sub_nonpos.2 (hxt.trans
+        (le_add_of_nonneg_right (by positivity)))), sub_self, mul_zero]
+    · rw [indicator_of_mem (show x ∈ Ioi t from hxt), Pi.one_apply]
+      obtain ⟨N, hN⟩ := exists_nat_one_div_lt (sub_pos.2 hxt)
+      refine tendsto_const_nhds.congr' (eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩)
+      have hle : 1 / ((n : ℝ) + 1) ≤ x - t := (Nat.one_div_le_one_div hn).trans hN.le
+      dsimp only
+      rw [max_eq_left (sub_nonneg.2 hxt.le), max_eq_left (by linarith)]
+      field_simp
+      ring
 
 end MeasureTheory.Integrable
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.PermutationOrbit
 
 /-!
@@ -169,10 +170,7 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
     simpa [sum_neg_distrib] using h (fun t ↦ -t) (concaveOn_id convex_univ).neg
   · -- The largest sums of `i` coordinates are tested by `t ↦ max (t - c) 0` at a suitable `c`.
     obtain ⟨c, hc⟩ := exists_sum_max_sub_add_eq_maxSubsetSum i y
-    -- The pointwise supremum `(id - c) ⊔ 0` is `t ↦ max (t - c) 0` by definition.
-    have hφ : ConvexOn ℝ Set.univ fun t : ℝ ↦ max (t - c) 0 :=
-      ((convexOn_id convex_univ).sub (concaveOn_const c convex_univ)).sup
-        (convexOn_const 0 convex_univ)
+    have hφ : ConvexOn ℝ Set.univ fun t : ℝ ↦ max (t - c) 0 := convexOn_max_sub_zero convex_univ c
     calc maxSubsetSum i x ≤ ∑ j, max (x j - c) 0 + (i : ℕ) • c :=
           maxSubsetSum_le_sum_max_sub_add i x c
       _ ≤ ∑ j, max (y j - c) 0 + (i : ℕ) • c := by

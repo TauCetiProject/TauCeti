@@ -119,11 +119,11 @@ theorem add_rightDeriv_mul_sub_le (hφ : ConvexOn ℝ I φ) {x y : ℝ} (hx : x 
       (sub_pos.2 hyx).le
     linarith
 
-/-- The right derivative of a convex function is right-continuous at interior points: it is the
-infimum of the slopes `slope φ x z` over `z > x`, and each of these slopes is a limit of slopes
-`slope φ y z ≥ derivWithin φ (Ioi y) y` as `y` decreases to `x`. -/
+/-- The right derivative of a convex function is right-continuous at interior points. -/
 theorem continuousWithinAt_rightDeriv (hφ : ConvexOn ℝ I φ) {x : ℝ} (hx : x ∈ interior I) :
     ContinuousWithinAt (fun y ↦ derivWithin φ (Ioi y) y) (Ici x) x := by
+  -- The right derivative at `x` is the infimum of the slopes `slope φ x z` over `z > x`, and each
+  -- of these slopes is a limit of slopes `slope φ y z ≥ derivWithin φ (Ioi y) y` as `y ↓ x`.
   have hxI : ∀ᶠ y in 𝓝[≥] x, y ∈ interior I :=
     nhdsWithin_le_nhds (isOpen_interior.mem_nhds hx)
   refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun c hc ↦ ?_⟩
