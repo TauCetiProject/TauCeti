@@ -9,7 +9,13 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.Semireal
 
 /-!
-# Subrings and additive torsion in formally real rings
+# Positivity criteria, subrings and additive torsion in formally real rings
+
+An additive map strictly positive on squares of nonzero elements certifies formal reality
+when left addition in the codomain is monotone (`IsFormallyReal.of_map_mul_self_pos`).
+Indeed, the map is strictly positive on every nonempty sum of such squares
+(`IsSumNonzeroSq.map_pos`). In particular, a trace that is strictly positive on squares
+of nonzero elements witnesses formal reality.
 
 Formal reality pulls back along an injective ring homomorphism, even if it does not preserve
 the unit. In particular this applies to individual factors of a product of rings.
@@ -22,7 +28,28 @@ natural numbers (`HasUniqueDiv.of_isFormallyReal`), so it is additively torsion-
 
 public section
 
+/-- An additive map positive on squares of nonzero elements is positive on every nonempty
+sum of such squares when left addition in the codomain is monotone. -/
+theorem IsSumNonzeroSq.map_pos {R M F : Type*} [Add R] [Zero R] [Mul R]
+    [AddZeroClass M] [Preorder M] [AddLeftMono M] [FunLike F R M] [AddHomClass F R M]
+    {s : R} (hs : IsSumNonzeroSq s) (f : F) (hf : ∀ x : R, x ≠ 0 → 0 < f (x * x)) :
+    0 < f s := by
+  induction hs with
+  | sq ha => exact hf _ ha
+  | sq_add ha _ ih =>
+    rw [map_add]
+    exact Left.add_pos_of_pos_of_nonneg (hf _ ha) ih.le
+
 namespace IsFormallyReal
+
+/-- If left addition in the codomain is monotone, an additive functional strictly positive
+on squares of nonzero elements witnesses formal reality. -/
+theorem of_map_mul_self_pos {R M F : Type*} [AddCommMonoid R] [Mul R]
+    [AddZeroClass M] [Preorder M] [AddLeftMono M]
+    [FunLike F R M] [AddMonoidHomClass F R M] (f : F) (hf : ∀ x : R, x ≠ 0 → 0 < f (x * x)) :
+    IsFormallyReal R where
+  not_isSumNonzeroSq_zero h := by
+    simpa only [map_zero, lt_self_iff_false] using h.map_pos f hf
 
 variable {R : Type*} [NonUnitalNonAssocSemiring R] [IsFormallyReal R]
 
