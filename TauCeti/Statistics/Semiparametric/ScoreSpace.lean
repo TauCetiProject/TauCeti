@@ -361,6 +361,41 @@ theorem efficientInformationMatrix_add_of_mem_tangentSpace {P : Measure X} {ι :
     efficientInformationMatrix P N (fun i ↦ ℓ i + g i) = efficientInformationMatrix P N ℓ := by
   simp only [efficientInformationMatrix_def, efficientScore_add_of_mem_tangentSpace N _ (hg _)]
 
+/-- The efficient score of `ℓ j` pairs with a score `∑ i, a i • ℓ i + g`, where `g` lies in the
+nuisance tangent space, as the `j`-th entry of the efficient information matrix applied to `a`. -/
+theorem inner_efficientScore_sum_smul_add {P : Measure X} {ι : Type*} [Fintype ι]
+    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) (a : ι → ℝ) {g : Lp ℝ 2 P}
+    (hg : g ∈ tangentSpace P N) (j : ι) :
+    ⟪efficientScore P N (ℓ j), ∑ i, a i • ℓ i + g⟫_ℝ =
+      (efficientInformationMatrix P N ℓ).mulVec a j := by
+  rw [← efficientScore_efficientScore N (ℓ j), efficientScore_def,
+    Submodule.inner_starProjection_left_eq_right, ← efficientScore_def,
+    efficientScore_add_of_mem_tangentSpace N _ hg]
+  simp [Matrix.mulVec_apply_eq_sum, inner_sum, real_inner_smul_right, mul_comm]
+
+/-- When the efficient information matrix `I_eff` is positive definite, the combination
+`∑ l, I_eff⁻¹ j l • ℓ_eff l` of efficient scores recovers the `j`-th coefficient of a score
+`∑ i, a i • ℓ i + g` with `g` in the nuisance tangent space. -/
+theorem inner_sum_inv_smul_efficientScore {P : Measure X} {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P)
+    (hI : (efficientInformationMatrix P N ℓ).PosDef) (a : ι → ℝ) {g : Lp ℝ 2 P}
+    (hg : g ∈ tangentSpace P N) (j : ι) :
+    ⟪∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l),
+      ∑ i, a i • ℓ i + g⟫_ℝ = a j := by
+  have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hI.isUnit
+  simp_rw [sum_inner, real_inner_smul_left, inner_efficientScore_sum_smul_add N ℓ a hg,
+    ← Matrix.mulVec_apply_eq_sum]
+  rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
+
+/-- The efficient score of an element of a tangent set `T` relative to nuisance scores `N` lies
+in the tangent space of `T ∪ N`. -/
+theorem efficientScore_mem_tangentSpace_union {P : Measure X} {T : Set (Lp ℝ 2 P)}
+    (N : Set (Lp ℝ 2 P)) {f : Lp ℝ 2 P} (hf : f ∈ T) :
+    efficientScore P N f ∈ tangentSpace P (T ∪ N) := by
+  rw [efficientScore_eq_sub_starProjection, ← ClosedSubmodule.mem_toSubmodule_iff]
+  exact Submodule.sub_mem _ (mem_tangentSpace_of_mem (Or.inl hf))
+    (tangentSpace_mono subset_union_right (Submodule.starProjection_apply_mem _ f))
+
 /-- With no nuisance scores, the efficient information matrix equals `informationMatrix P ℓ`. -/
 @[simp]
 theorem efficientInformationMatrix_empty {P : Measure X} {ι : Type*} (ℓ : ι → Lp ℝ 2 P) :
