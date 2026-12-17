@@ -23,6 +23,10 @@ the empty family of summands.
 On the complex projective line this identifies the actual tensor bundle
 `(𝒪(-3) ⊕ 𝒪) ⊗ 𝒪(m)` with `𝒪(m - 3) ⊕ 𝒪(m)`.
 
+This adapts the fibre equivalence `Projectivization.twistTensorEquiv` and the chart proof
+`Projectivization.inCoordinates_twistTensorEquiv` in `LineBundle/Tensor.lean` from two lines
+to a split bundle and a line.
+
 ## References
 
 * Griffiths and Harris, *Principles of Algebraic Geometry*, Ch. 0 §5 (tensor transitions).
@@ -101,17 +105,8 @@ theorem inCoordinates_twistSumTensorEquiv {x₀ x : ℙ 𝕜 (Fin (n + 1) → �
   have hL : x ∈ (trivializationAt 𝕜 (twistCore m).Fiber x₀).baseSet := by
     simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt,
       twistSumCore_trivializationAt_baseSet, twistSumCore_indexAt] using hx
-  have hT : x ∈ (trivializationAt (ProjectiveTensor 𝕜 (ι → 𝕜) 𝕜)
-      (fun y ↦ (twistSumCore k).Fiber y ⊗[𝕜] (twistCore m).Fiber y) x₀).baseSet := by
-    rw [tensorProduct_trivializationAt_baseSet]
-    exact ⟨hS, hL⟩
   ext u v i
-  rw [ContinuousLinearMap.inCoordinates_eq hT hx]
-  simp only [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
-    Trivialization.symm_continuousLinearEquivAt_eq, Trivialization.coe_continuousLinearEquivAt_eq,
-    Trivialization.symmL_apply _ hT]
-  rw [tensorProduct_trivializationAt_symm_apply_tmul hS hL,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) (e := _) hx]
+  rw [inCoordinates_apply_tmul hS hL hx]
   refine (congrFun (trivializationAt_twistSumTensorEquiv_tmul k m hx
     ((trivializationAt (ι → 𝕜) (twistSumCore k).Fiber x₀).symm x u)
     ((trivializationAt 𝕜 (twistCore m).Fiber x₀).symm x v)) i).trans ?_
