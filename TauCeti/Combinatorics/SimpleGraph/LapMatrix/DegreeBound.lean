@@ -19,7 +19,7 @@ import TauCeti.Data.Matrix.DotProduct
 
 Let `G` be a finite simple graph with Laplacian eigenvalues `ν₁ ≥ ν₂ ≥ ⋯`, and let `Z` be a set of
 `m` vertices. Let `h` be the number of connected components of the subgraph induced on `Z` that
-have an edge leaving `Z`. Then
+have an edge leaving `Z` (`SimpleGraph.componentsAdjCompl`). Then
 
 `h + ∑_{z ∈ Z} d(z) ≤ ν₁ + ⋯ + νₘ`
 
@@ -30,7 +30,8 @@ proper `Z`, and taking for `Z` the `m` vertices of largest degree gives Grone's 
 `1 + d₁ + ⋯ + dₘ ≤ ν₁ + ⋯ + νₘ` for `1 ≤ m < n`
 (`SimpleGraph.Preconnected.one_add_sum_degree_le`). The term `h` cannot be replaced by the number
 of all components of the induced subgraph: for `Z` the whole vertex set both sums are twice the
-number of edges.
+number of edges. The prefix sum of length one is the largest eigenvalue
+(`SimpleGraph.prefixSum_one_lapEigenvalues`).
 
 ## Proof outline
 
@@ -62,67 +63,79 @@ open Finset Matrix
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] {G : SimpleGraph V} {Z : Finset V}
+variable {V : Type*} {G : SimpleGraph V}
 
-/-- The vertices of a component of the subgraph induced on `Z`, as a set of vertices of `G`. -/
-private noncomputable def componentVerts (c : (G.induce (Z : Set V)).ConnectedComponent) :
-    Finset V :=
-  (Subtype.val '' c.supp).toFinite.toFinset
+variable (G) in
+/-- The components of the subgraph induced on `s` that have an edge to a vertex outside `s`. -/
+def componentsAdjCompl (s : Set V) : Set (G.induce s).ConnectedComponent :=
+  {c | ∃ v : s, (G.induce s).connectedComponentMk v = c ∧ ∃ w ∉ s, G.Adj v w}
 
-private theorem mem_componentVerts {c : (G.induce (Z : Set V)).ConnectedComponent} {v : V} :
-    v ∈ componentVerts c ↔ v ∈ Subtype.val '' c.supp :=
-  Set.Finite.mem_toFinset _
+theorem mem_componentsAdjCompl {s : Set V} {c : (G.induce s).ConnectedComponent} :
+    c ∈ G.componentsAdjCompl s ↔
+      ∃ v : s, (G.induce s).connectedComponentMk v = c ∧ ∃ w ∉ s, G.Adj v w :=
+  Iff.rfl
 
-private theorem componentVerts_subset (c : (G.induce (Z : Set V)).ConnectedComponent) :
-    componentVerts c ⊆ Z := fun _ hv ↦
-  mem_coe.mp (Subtype.coe_image_subset _ _ (mem_componentVerts.mp hv))
+section Finite
 
-variable [DecidableRel G.Adj]
+variable [Finite V] {Z : Finset V}
+
+private theorem vertsFinset_subset (c : (G.induce (Z : Set V)).ConnectedComponent) :
+    c.vertsFinset ⊆ Z :=
+  coe_subset.mp c.coe_vertsFinset_subset
 
 /-- A vertex of `Z` outside a component `c` of the induced subgraph has no neighbour in `c`. -/
-private theorem card_filter_adj_componentVerts_eq_zero
+private theorem card_filter_adj_vertsFinset_eq_zero [DecidableRel G.Adj]
     {c : (G.induce (Z : Set V)).ConnectedComponent} {v : V} (hvZ : v ∈ Z)
-    (hv : v ∉ componentVerts c) : #{w ∈ componentVerts c | G.Adj v w} = 0 := by
-  refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun w hw hvw ↦ hv ?_)
-  exact mem_componentVerts.mpr
-    (ConnectedComponent.mem_image_val_supp_of_adj (mem_componentVerts.mp hw) hvw.symm hvZ)
+    (hv : v ∉ c.vertsFinset) : #{w ∈ c.vertsFinset | G.Adj v w} = 0 :=
+  card_eq_zero.mpr (filter_eq_empty_iff.mpr fun _ hw ↦
+    ConnectedComponent.not_adj_of_mem_vertsFinset (mem_coe.mpr hvZ) hv hw)
 
-variable [DecidableEq V]
+end Finite
+
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj] {Z : Finset V}
+
+variable (G) in
+/-- The prefix sum of length one of the Laplacian eigenvalues is the largest eigenvalue. -/
+theorem prefixSum_one_lapEigenvalues [Nonempty V] :
+    TauCeti.prefixSum 1 G.lapEigenvalues = G.largestLapEigenvalue := by
+  rw [← zero_add 1, TauCeti.prefixSum_succ Fintype.card_pos, TauCeti.prefixSum_zero, zero_add,
+    largestLapEigenvalue_def]
+
 
 /-- The indicator vectors of two components of an induced subgraph are orthogonal for the
 Laplacian form. -/
-private theorem indicator_componentVerts_dotProduct_mulVec_eq_zero
+private theorem indicator_vertsFinset_dotProduct_mulVec_eq_zero
     {c d : (G.induce (Z : Set V)).ConnectedComponent} (hcd : c ≠ d) :
-    (componentVerts c : Set V).indicator 1 ⬝ᵥ
-      (G.lapMatrix ℝ *ᵥ (componentVerts d : Set V).indicator 1) = 0 := by
+    (c.vertsFinset : Set V).indicator 1 ⬝ᵥ
+      (G.lapMatrix ℝ *ᵥ (d.vertsFinset : Set V).indicator 1) = 0 := by
   rw [indicator_one_dotProduct]
   refine sum_eq_zero fun v hv ↦ ?_
-  have hvd : v ∉ componentVerts d := fun h ↦
-    hcd (ConnectedComponent.eq_of_mem_image_val_supp (mem_componentVerts.mp hv)
-      (mem_componentVerts.mp h))
+  have hvd : v ∉ d.vertsFinset := fun h ↦
+    hcd (ConnectedComponent.eq_of_mem_image_val_supp (ConnectedComponent.mem_vertsFinset.mp hv)
+      (ConnectedComponent.mem_vertsFinset.mp h))
   rw [G.lapMatrix_mulVec_indicator_apply_of_notMem hvd,
-    card_filter_adj_componentVerts_eq_zero (componentVerts_subset c hv) hvd, Nat.cast_zero,
+    card_filter_adj_vertsFinset_eq_zero (vertsFinset_subset c hv) hvd, Nat.cast_zero,
     neg_zero]
 
 /-- The Laplacian form at the indicator vector of a component of the induced subgraph counts the
 edges from outside `Z` to the component. -/
-private theorem indicator_componentVerts_dotProduct_mulVec_self
+private theorem indicator_vertsFinset_dotProduct_mulVec_self
     (c : (G.induce (Z : Set V)).ConnectedComponent) :
-    (componentVerts c : Set V).indicator 1 ⬝ᵥ
-        (G.lapMatrix ℝ *ᵥ (componentVerts c : Set V).indicator 1) =
-      ∑ v ∈ Zᶜ, (#{w ∈ componentVerts c | G.Adj v w} : ℝ) := by
+    (c.vertsFinset : Set V).indicator 1 ⬝ᵥ
+        (G.lapMatrix ℝ *ᵥ (c.vertsFinset : Set V).indicator 1) =
+      ∑ v ∈ Zᶜ, (#{w ∈ c.vertsFinset | G.Adj v w} : ℝ) := by
   rw [dotProduct_mulVec_lapMatrix_indicator, card_interedges_comm, card_interedges_eq_sum,
     Nat.cast_sum]
-  refine (sum_subset (compl_subset_compl.mpr (componentVerts_subset c)) fun v hv hvZ ↦ ?_).symm
-  rw [card_filter_adj_componentVerts_eq_zero (by simpa using hvZ) (mem_compl.mp hv),
+  refine (sum_subset (compl_subset_compl.mpr (vertsFinset_subset c)) fun v hv hvZ ↦ ?_).symm
+  rw [card_filter_adj_vertsFinset_eq_zero (by simpa using hvZ) (mem_compl.mp hv),
     Nat.cast_zero]
 
 /-- A component of the induced subgraph with an edge leaving `Z` contributes at least one. -/
 private theorem one_le_sum_compl_sq_div {c : (G.induce (Z : Set V)).ConnectedComponent} {v w : V}
-    (hv : v ∈ componentVerts c) (hw : w ∉ Z) (hvw : G.Adj v w) :
-    1 ≤ ∑ u ∈ Zᶜ, (#{x ∈ componentVerts c | G.Adj u x} : ℝ) ^ 2 /
-      ∑ u ∈ Zᶜ, (#{x ∈ componentVerts c | G.Adj u x} : ℝ) := by
-  have hpos : 0 < ∑ u ∈ Zᶜ, (#{x ∈ componentVerts c | G.Adj u x} : ℝ) :=
+    (hv : v ∈ c.vertsFinset) (hw : w ∉ Z) (hvw : G.Adj v w) :
+    1 ≤ ∑ u ∈ Zᶜ, (#{x ∈ c.vertsFinset | G.Adj u x} : ℝ) ^ 2 /
+      ∑ u ∈ Zᶜ, (#{x ∈ c.vertsFinset | G.Adj u x} : ℝ) := by
+  have hpos : 0 < ∑ u ∈ Zᶜ, (#{x ∈ c.vertsFinset | G.Adj u x} : ℝ) :=
     sum_pos' (fun _ _ ↦ Nat.cast_nonneg _) ⟨w, mem_compl.mpr hw,
       Nat.cast_pos.mpr (card_pos.mpr ⟨v, mem_filter.mpr ⟨hv, hvw.symm⟩⟩)⟩
   rw [← sum_div, one_le_div hpos]
@@ -135,29 +148,27 @@ number of components of the subgraph induced on `Z` that have an edge to a verte
 the sum of the degrees of the vertices of `Z`, is at most the sum of the `#Z` largest Laplacian
 eigenvalues. -/
 theorem card_add_sum_degree_le (Z : Finset V) :
-    (Nat.card {c : (G.induce (Z : Set V)).ConnectedComponent //
-        ∃ v : (Z : Set V), (G.induce (Z : Set V)).connectedComponentMk v = c ∧
-          ∃ w ∉ Z, G.Adj v w} : ℝ) + ∑ z ∈ Z, (G.degree z : ℝ) ≤
+    ((G.componentsAdjCompl (Z : Set V)).ncard : ℝ) + ∑ z ∈ Z, (G.degree z : ℝ) ≤
       TauCeti.prefixSum #Z G.lapEigenvalues := by
-  set ι := {c : (G.induce (Z : Set V)).ConnectedComponent //
-    ∃ v : (Z : Set V), (G.induce (Z : Set V)).connectedComponentMk v = c ∧ ∃ w ∉ Z, G.Adj v w}
+  set ι := G.componentsAdjCompl (Z : Set V)
   have := Fintype.ofFinite ι
   have h := (G.posSemidef_lapMatrix ℝ).sum_re_diag_add_sum_compl_le_prefixSum_eigenvalues₀ Z
-    (f := fun c : ι ↦ (componentVerts c.val : Set V).indicator 1)
-    (fun c v hv ↦ Set.indicator_of_notMem (fun h ↦ hv (componentVerts_subset c.val h)) _)
+    (f := fun c : ι ↦ (c.val.vertsFinset : Set V).indicator 1)
+    (fun c v hv ↦ Set.indicator_of_notMem (fun h ↦ hv (vertsFinset_subset c.val h)) _)
     (fun c d hcd ↦ by
-      simpa using indicator_componentVerts_dotProduct_mulVec_eq_zero (Subtype.coe_ne_coe.mpr hcd))
+      simpa using indicator_vertsFinset_dotProduct_mulVec_eq_zero (Subtype.coe_ne_coe.mpr hcd))
   simp only [RCLike.re_to_real, lapMatrix_apply_self, star_trivial,
-    indicator_componentVerts_dotProduct_mulVec_self] at h
+    indicator_vertsFinset_dotProduct_mulVec_self] at h
   rw [add_comm, lapEigenvalues_def]
   refine (add_le_add_right ?_ _).trans h
-  rw [sum_comm, Nat.card_eq_fintype_card, ← card_univ, ← nsmul_one]
+  rw [sum_comm, ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, ← card_univ, ← nsmul_one]
   refine card_nsmul_le_sum _ _ _ fun ⟨c, ⟨v, hvZ⟩, hvc, w, hw, hvw⟩ _ ↦ ?_
-  have hv : v ∈ componentVerts c :=
-    mem_componentVerts.mpr (ConnectedComponent.mem_image_val_supp_iff.mpr ⟨hvZ, hvc⟩)
+  have hv : v ∈ c.vertsFinset :=
+    ConnectedComponent.mem_vertsFinset.mpr
+      (ConnectedComponent.mem_image_val_supp_iff.mpr ⟨hvZ, hvc⟩)
   refine (one_le_sum_compl_sq_div hv hw hvw).trans_eq (sum_congr rfl fun u hu ↦ ?_)
   rw [G.lapMatrix_mulVec_indicator_apply_of_notMem
-      fun h ↦ mem_compl.mp hu (componentVerts_subset c h), norm_neg, Real.norm_natCast]
+      fun h ↦ mem_compl.mp hu (vertsFinset_subset c h), norm_neg, Real.norm_natCast]
 
 variable {G}
 
@@ -166,10 +177,8 @@ of the vertices of `Z` is at most the sum of the `#Z` largest Laplacian eigenval
 theorem one_add_sum_degree_le_of_adj {v w : V} (hv : v ∈ Z) (hw : w ∉ Z) (hvw : G.Adj v w) :
     1 + ∑ z ∈ Z, (G.degree z : ℝ) ≤ TauCeti.prefixSum #Z G.lapEigenvalues := by
   refine (add_le_add_left ?_ _).trans (G.card_add_sum_degree_le Z)
-  have : Nonempty {c : (G.induce (Z : Set V)).ConnectedComponent //
-      ∃ v : (Z : Set V), (G.induce (Z : Set V)).connectedComponentMk v = c ∧
-        ∃ w ∉ Z, G.Adj v w} := ⟨⟨_, ⟨v, hv⟩, rfl, w, hw, hvw⟩⟩
-  exact mod_cast Nat.one_le_iff_ne_zero.mpr Nat.card_pos.ne'
+  have : (G.componentsAdjCompl (Z : Set V)).Nonempty := ⟨_, ⟨v, hv⟩, rfl, w, hw, hvw⟩
+  exact mod_cast this.ncard_pos (Set.toFinite _)
 
 /-- **Grone's inequality** for connected graphs: for every nonempty proper set `Z` of vertices, one
 plus the sum of the degrees of the vertices of `Z` is at most the sum of the `#Z` largest Laplacian

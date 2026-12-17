@@ -33,10 +33,8 @@ example : 1 + ∑ z ∈ ({1} : Finset (Fin 3)), ((pathGraph 3).degree z : ℝ) =
     (ne_bot_iff_exists_adj.mpr ⟨0, 1, by decide⟩)
   have hdeg : ∀ x y, (pathGraph 3).Adj x y →
       (pathGraph 3).degree x + (pathGraph 3).degree y = 1 + (pathGraph 3).degree 1 := by decide
-  rw [card_singleton, sum_singleton]
-  refine (le_of_eq ?_).trans (h.trans (mod_cast (hdeg x y hxy).le))
-  rw [largestLapEigenvalue_def]
-  exact TauCeti.prefixSum_one (n := 2) (pathGraph 3).lapEigenvalues
+  rw [card_singleton, sum_singleton, prefixSum_one_lapEigenvalues]
+  exact h.trans (mod_cast (hdeg x y hxy).le)
 
 -- On the whole vertex set, the degree sum is the sum of all the Laplacian eigenvalues.
 example {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
