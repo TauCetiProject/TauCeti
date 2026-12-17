@@ -82,24 +82,23 @@ private theorem finite_and_exists_pos_forall_mem_ball (hT : IsCompact T) (hFc : 
       have hint := (hreg t htT ht).1
       ⟨hint, (hF.contDiffAt (isOpen_interior.mem_nhds hint)).hasStrictFDerivAt_fderiv one_ne_zero,
         hinv t htT ht⟩
-  -- The points satisfying the regularity hypothesis form an open set `O`, so `F` maps the rest of
-  -- the compact set `T` to a compact set, which misses `u`.
+  -- The points satisfying the regularity hypothesis form an open set `O`, which contains every
+  -- solution in `T`; so the solutions in `T` of `F t = v`, for `v` near `u`, also lie in `O`.
   set O := interior T ∩ g ⁻¹' (frontier B)ᶜ ∩
     (interior T ∩ fderiv ℝ F ⁻¹' {L : E →L[ℝ] E | L.det ≠ 0})
   have hO : IsOpen O :=
     ((hg.mono interior_subset).isOpen_inter_preimage isOpen_interior
       isClosed_frontier.isOpen_compl).inter
       (isOpen_inter_preimage_fderiv_det_ne_zero isOpen_interior hF)
-  have hrest : (F '' (T \ O))ᶜ ∈ 𝓝 u :=
-    ((hT.diff hO).image_of_continuousOn (hFc.mono sdiff_subset)).isClosed.compl_mem_nhds
-      fun ⟨t, ⟨htT, htO⟩, ht⟩ ↦
-        have h := hreg t htT ht
-        htO ⟨⟨h.1, h.2.1⟩, h.1, h.2.2⟩
-  obtain ⟨ε₀, hε₀, hball⟩ := Metric.mem_nhds_iff.1 (hcount.and hrest)
+  obtain ⟨N, hN, hNO⟩ := hT.exists_mem_nhds_inter_preimage_subset_of_forall_eq hFc hO
+    fun t htT ht ↦
+      have h := hreg t htT ht
+      ⟨⟨h.1, h.2.1⟩, h.1, h.2.2⟩
+  obtain ⟨ε₀, hε₀, hball⟩ := Metric.mem_nhds_iff.1 (hcount.and hN)
   refine ⟨hfin, ε₀, hε₀, fun v hv ↦ ⟨?_, fun t htT ht ↦ ?_⟩⟩
   · have hfinB : {t ∈ T | F t = u ∧ g t ∈ B}.Finite := hfin.subset fun t ht ↦ ⟨ht.1, ht.2.1⟩
     rw [(hball hv).1, hfinB.cast_ncard_eq]
-  · have htO : t ∈ O := by_contra fun htO ↦ (hball hv).2 ⟨t, ⟨htT, htO⟩, ht⟩
+  · have htO : t ∈ O := hNO ⟨htT, mem_preimage.2 (ht ▸ (hball hv).2)⟩
     exact ⟨htO.1.1, htO.1.2, htO.2.2⟩
 
 end Stability

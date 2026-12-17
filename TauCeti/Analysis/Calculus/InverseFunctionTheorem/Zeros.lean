@@ -533,20 +533,20 @@ theorem eventually_encard_inter_preimage_singleton_eq (hK : IsCompact K) (hf : C
   have hWU (x : E) : U x ⊆ W x := inter_subset_left.trans interior_subset
   have hUn (x : E) (hx : x ∈ Z) : U x ∈ 𝓝 x :=
     inter_mem (interior_mem_nhds.2 (hWn x hx)) ((hV x).2.mem_nhds (hV x).1)
-  -- Off the sets `U x` and the interior of `Sᶜ`, the compact rest of `K` is mapped away from `y`.
-  have hK' : (f '' (K \ (interior Sᶜ ∪ ⋃ x ∈ Z, U x)))ᶜ ∈ 𝓝 y :=
-    ((hK.diff (isOpen_interior.union (isOpen_biUnion fun x _ ↦
-      isOpen_interior.inter (hV x).2))).image_of_continuousOn
-        (hf.mono sdiff_subset)).isClosed.compl_mem_nhds fun ⟨t, ⟨htK, htU⟩, hft⟩ ↦ htU <|
-          (hS t ⟨htK, hft⟩).elim (fun h ↦ .inr (mem_biUnion ⟨mem_of_mem_nhds h, hft⟩
-            (mem_of_mem_nhds (hUn t ⟨mem_of_mem_nhds h, hft⟩))))
-            fun h ↦ .inl (mem_interior_iff_mem_nhds.2 h)
-  filter_upwards [hK', hZ.eventually_all.2 fun x hx ↦ hWim x hx _ (hUn x hx)] with v hvK hvU
+  -- Solutions in `K` lie in `interior Sᶜ` or some `U x`; so do those of `f t = v`, `v` near `y`.
+  have hcover (t : E) (htK : t ∈ K) (hft : f t = y) : t ∈ interior Sᶜ ∪ ⋃ x ∈ Z, U x := by
+    rcases hS t ⟨htK, hft⟩ with h | h
+    · have htZ : t ∈ Z := ⟨mem_of_mem_nhds h, hft⟩
+      exact .inr (mem_biUnion htZ (mem_of_mem_nhds (hUn t htZ)))
+    · exact .inl (mem_interior_iff_mem_nhds.2 h)
+  obtain ⟨N, hN, hNU⟩ := hK.exists_mem_nhds_inter_preimage_subset_of_forall_eq hf
+    (isOpen_interior.union (isOpen_biUnion fun x _ ↦ isOpen_interior.inter (hV x).2)) hcover
+  filter_upwards [hN, hZ.eventually_all.2 fun x hx ↦ hWim x hx _ (hUn x hx)] with v hvN hvU
   refine Set.encard_inter_preimage_singleton_eq_of_cover (fun x hx ↦ (hWU x).trans (hWS x hx))
     (fun x hx ↦ (hWi x hx).mono (hWU x)) (hVd.mono fun x ↦ inter_subset_right) hvU
-    fun t htS htv ↦ by_contra fun h ↦ hvK ⟨t, ⟨hSK htS, fun h' ↦ h'.elim
-      (fun hi ↦ interior_subset hi htS) fun hU ↦ h ?_⟩, htv⟩
-  simpa only [mem_iUnion, exists_prop] using hU
+    fun t htS htv ↦ ?_
+  simpa only [mem_iUnion, exists_prop] using
+    (hNU ⟨hSK htS, mem_preimage.2 (htv ▸ hvN)⟩).resolve_left fun hi ↦ interior_subset hi htS
 
 /-- **The number of marked solutions is locally constant near a regular level.** Let `f` and the
 mark `g` be continuous on the compact set `K`, and let `B` be a set of marks. Suppose that no
