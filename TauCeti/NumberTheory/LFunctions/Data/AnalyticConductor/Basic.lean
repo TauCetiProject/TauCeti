@@ -74,6 +74,16 @@ theorem one_le_analyticConductorAt (d : AnalyticLFunctionData) (s : ℂ) :
   have hpow : (1 : ℝ) ≤ 3 ^ d.degree := one_le_pow₀ (by norm_num)
   exact (one_le_mul_of_one_le_of_one_le hN hpow).trans (d.conductor_mul_three_pow_degree_le s)
 
+/-- In positive degree the analytic conductor is at least three. -/
+theorem three_le_analyticConductorAt (d : AnalyticLFunctionData) (hn : d.degree ≠ 0) (s : ℂ) :
+    3 ≤ d.analyticConductorAt s := by
+  have hN : (1 : ℝ) ≤ d.conductor := by
+    exact_mod_cast d.conductor.pos
+  have h3 : (3 : ℝ) ≤ 3 ^ d.degree := le_self_pow₀ (by norm_num) hn
+  calc (3 : ℝ) = 1 * 3 := (one_mul 3).symm
+    _ ≤ (d.conductor : ℝ) * 3 ^ d.degree := mul_le_mul hN h3 (by norm_num) (by positivity)
+    _ ≤ d.analyticConductorAt s := d.conductor_mul_three_pow_degree_le s
+
 /-- In particular the analytic conductor never vanishes. -/
 theorem analyticConductorAt_pos (d : AnalyticLFunctionData) (s : ℂ) :
     0 < d.analyticConductorAt s :=

@@ -65,6 +65,8 @@ because `A` is separated.
   pushforward along the quotient morphism `A ⟶ A ⧸ 𝔪_A ^ (m + 1)`.
 * `TauCeti.Deformation.ContinuousLift.ext_of_truncation`: a continuous lift is determined by its
   truncations.
+* `TauCeti.Deformation.ContinuousLift.map_truncationHom_truncation`: truncation commutes with
+  pushforward along morphisms of `\hat{C}_Λ`.
 
 ## References
 
@@ -190,14 +192,10 @@ def map (f : A ⟶ B) (ρ : ContinuousLift ρbar A) : ContinuousLift ρbar B whe
     (GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left)).comp ρ.toMonoidHom
   isLocallyConstant_map_mk' m := by
     -- Morphisms of `\hat{C}_Λ` are local, so they preserve the powers of the maximal ideals.
-    have hf : (maximalIdeal A.obj.left ^ (m + 1)).map
-        (f.hom.left.hom : A.obj.left →+* B.obj.left) ≤ maximalIdeal B.obj.left ^ (m + 1) := by
-      rw [Ideal.map_pow]
-      exact Ideal.pow_right_mono (map_maximalIdeal_le _) (m + 1)
     have h : maximalIdeal A.obj.left ^ (m + 1) ≤ RingHom.ker
         ((Ideal.Quotient.mk (maximalIdeal B.obj.left ^ (m + 1))).comp
-          (f.hom.left.hom : A.obj.left →+* B.obj.left)) := fun a ha ↦
-      Ideal.Quotient.eq_zero_iff_mem.mpr (hf (Ideal.mem_map_of_mem _ ha))
+          (f.hom.left.hom : A.obj.left →+* B.obj.left)) := fun _ ha ↦
+      Ideal.Quotient.eq_zero_iff_mem.mpr (CompleteLocalAlg.map_mem_maximalIdeal_pow f le_rfl ha)
     simpa only [GeneralLinearGroup.map_comp, MonoidHom.comp_apply, coe_toMonoidHom] using
       ρ.isLocallyConstant_map_of_pow_le_ker _ h
   map_augmentation_comp' := MonoidHom.ext fun g ↦ by simp
@@ -318,6 +316,17 @@ theorem map_toTruncation (ρ : ContinuousLift ρbar A) (m : ℕ) :
   ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by
     rw [Lift.equivContinuousLift_apply, truncation_apply, map_apply, GeneralLinearGroup.map_apply]
     exact A.toTruncation_hom_left_hom_apply m (ρ g i j)
+
+/-- The truncations of a continuous lift and of its pushforward along a morphism `f : A ⟶ B` are
+related by the morphism `truncationHom f h` of truncations induced by `f`. -/
+@[simp]
+theorem map_truncationHom_truncation {B : CompleteLocalAlg Λ k} (ρ : ContinuousLift ρbar A)
+    (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
+    Lift.map (CompleteLocalAlg.truncationHom f h) (ρ.truncation m) = (ρ.map f).truncation m' :=
+  Lift.ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by
+    rw [Lift.map_apply, GeneralLinearGroup.map_apply, truncation_apply, truncation_apply, map_apply,
+      GeneralLinearGroup.map_apply]
+    exact CompleteLocalAlg.truncationHom_hom_left_hom_mk f h (ρ g i j)
 
 /-- A continuous lift is determined by its truncations, as `A` is separated for the `𝔪_A`-adic
 topology. -/

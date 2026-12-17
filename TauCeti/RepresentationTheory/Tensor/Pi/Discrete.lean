@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+public import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 
 /-!
@@ -37,9 +38,20 @@ applies to tensor powers carried by a type synonym rather than a bundled `Discre
 * `TauCeti.DiscreteRep.piTensorProductReindex`: reindexing the factors along an equivalence, as an
   intertwining map. The two index types may live in different universes, as when a family indexed
   by double cosets is enumerated by a finite type.
+* `TauCeti.DiscreteRep.piTensorProductSubsingletonEquiv`: a tensor product with a single factor is
+  equivalent to that factor.
 
 ## Main results
 
+* `TauCeti.DiscreteRep.piTensorProduct_ρ_reindex`,
+  `TauCeti.DiscreteRep.subsingletonEquiv_piTensorProduct_ρ` and
+  `TauCeti.DiscreteRep.piTensorProduct_ρ_subsingletonEquiv_symm`: reindexing the factors and the
+  identification of a tensor product with its single factor are equivariant.
+* `TauCeti.DiscreteRep.isIso_piTensorProductReindex`: over index types in one universe, reindexing
+  the factors is an isomorphism.
+* `TauCeti.toSmoothDiscrete_map_piTensorProductReindex_hom_hom_apply` and
+  `TauCeti.toSmoothDiscrete_map_mkIso_piTensorProductSubsingletonEquiv_hom_hom_apply`: these maps,
+  as morphisms of smooth discrete coefficients, act by the underlying linear equivalences.
 * `Representation.isLocallyConstant_piTensorProduct_apply`: the orbit maps of a finite tensor
   product of discrete modules with continuous orbit maps are locally constant.
 -/
@@ -175,4 +187,106 @@ noncomputable def piTensorProductReindex {κ : Type*} [Finite κ] (A : ι → Di
       (PiTensorProduct.reindex R (fun i ↦ (A i).V) e).toLinearMap :=
   (rfl)
 
+/-- Reindexing the tensor factors is equivariant. -/
+theorem piTensorProduct_ρ_reindex {κ : Type*} [Finite κ] (A : ι → DiscreteRep.{u, v, w} R G)
+    (e : ι ≃ κ) (g : G) (z : ⨂[R] i, (A i).V) :
+    (piTensorProduct fun k ↦ A (e.symm k)).ρ g (PiTensorProduct.reindex R (fun i ↦ (A i).V) e z) =
+      PiTensorProduct.reindex R (fun i ↦ (A i).V) e ((piTensorProduct A).ρ g z) :=
+  (Representation.IntertwiningMap.isIntertwining _ _ (piTensorProductReindex A e) g z).symm
+
+/-- When the two index types live in the same universe, reindexing the tensor factors is an
+isomorphism of discrete representations. -/
+instance isIso_piTensorProductReindex {κ : Type x} [Finite κ] (A : ι → DiscreteRep.{u, v, w} R G)
+    (e : ι ≃ κ) :
+    IsIso (C := DiscreteRep.{u, v, max u w x} R G) (X := piTensorProduct A)
+      (Y := piTensorProduct fun k ↦ A (e.symm k)) (piTensorProductReindex A e) := by
+  let E : (piTensorProduct A).ρ.Equiv (piTensorProduct fun k ↦ A (e.symm k)).ρ :=
+    .mk (PiTensorProduct.reindex R (fun i ↦ (A i).V) e) (piTensorProductReindex A e).isIntertwining'
+  have h : (mkIso E).hom = piTensorProductReindex A e := mkIso_hom E
+  rw [← h]
+  exact (mkIso E).isIso_hom
+
+/-- On a tensor product of discrete representations with a single factor `i₀`,
+`PiTensorProduct.subsingletonEquiv` is an equivalence of representations with that factor. Like
+`TauCeti.DiscreteRep.piTensorProductReindex`, it is stated for the underlying representations,
+because the tensor product lives in a universe that also records the scalars and the index type. -/
+noncomputable def piTensorProductSubsingletonEquiv [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) :
+    (piTensorProduct A).ρ.Equiv (A i₀).ρ :=
+  .mk (PiTensorProduct.subsingletonEquiv i₀) fun g ↦ LinearMap.ext fun z ↦
+    (congrArg (PiTensorProduct.subsingletonEquiv i₀) (piTensorProduct_ρ_apply A g z)).trans
+      (PiTensorProduct.subsingletonEquiv_map i₀ _ z)
+
+/-- The single-factor equivalence is `PiTensorProduct.subsingletonEquiv`. -/
+@[simp] theorem piTensorProductSubsingletonEquiv_apply [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) (z : ⨂[R] i, (A i).V) :
+    piTensorProductSubsingletonEquiv A i₀ z = PiTensorProduct.subsingletonEquiv i₀ z :=
+  (rfl)
+
+/-- The inverse of the single-factor equivalence is the inverse of
+`PiTensorProduct.subsingletonEquiv`. -/
+@[simp] theorem piTensorProductSubsingletonEquiv_symm_apply [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) (a : (A i₀).V) :
+    (piTensorProductSubsingletonEquiv A i₀).symm a =
+      (PiTensorProduct.subsingletonEquiv i₀).symm a :=
+  (rfl)
+
+/-- On a tensor product with a single factor `i₀`, the identification with that factor is
+equivariant. -/
+theorem subsingletonEquiv_piTensorProduct_ρ [Subsingleton ι] (A : ι → DiscreteRep.{u, v, w} R G)
+    (i₀ : ι) (g : G) (z : ⨂[R] i, (A i).V) :
+    PiTensorProduct.subsingletonEquiv i₀ ((piTensorProduct A).ρ g z) =
+      (A i₀).ρ g (PiTensorProduct.subsingletonEquiv i₀ z) :=
+  Representation.IntertwiningMap.isIntertwining _ _
+    (piTensorProductSubsingletonEquiv A i₀).toIntertwiningMap g z
+
+/-- On a tensor product with a single factor `i₀`, the inverse of the identification with that
+factor is equivariant. -/
+theorem piTensorProduct_ρ_subsingletonEquiv_symm [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) (g : G) (a : (A i₀).V) :
+    (piTensorProduct A).ρ g ((PiTensorProduct.subsingletonEquiv i₀).symm a) =
+      (PiTensorProduct.subsingletonEquiv i₀).symm ((A i₀).ρ g a) :=
+  (Representation.IntertwiningMap.isIntertwining _ _
+    (piTensorProductSubsingletonEquiv A i₀).symm.toIntertwiningMap g a).symm
+
 end TauCeti.DiscreteRep
+
+namespace TauCeti
+
+variable {R : Type u} [CommRing R] [TopologicalSpace R] [DiscreteTopology R]
+  {G : Type v} [Monoid G] [TopologicalSpace G] {ι : Type x} [Finite ι]
+
+/-- As a morphism of smooth discrete coefficients, reindexing the tensor factors is
+`PiTensorProduct.reindex`. -/
+theorem toSmoothDiscrete_map_piTensorProductReindex_hom_hom_apply {κ : Type x} [Finite κ]
+    (A : ι → DiscreteRep.{u, v, w} R G) (e : ι ≃ κ)
+    (z : ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct A)).obj.V) :
+    ((toSmoothDiscrete R G).map (DiscreteRep.piTensorProductReindex A e :
+        DiscreteRep.piTensorProduct A ⟶ DiscreteRep.piTensorProduct fun k ↦ A (e.symm k))).hom.hom
+        z =
+      PiTensorProduct.reindex R (fun i ↦ (A i).V) e z :=
+  (rfl)
+
+/-- As a morphism of smooth discrete coefficients, the identification of a tensor product with its
+single factor `i₀` is `PiTensorProduct.subsingletonEquiv`. -/
+theorem toSmoothDiscrete_map_mkIso_piTensorProductSubsingletonEquiv_hom_hom_apply [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, max u w x} R G) (i₀ : ι)
+    (z : ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct A)).obj.V) :
+    ((toSmoothDiscrete R G).map
+        (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv A i₀)).hom).hom.hom z =
+      PiTensorProduct.subsingletonEquiv i₀ z := by
+  rw [DiscreteRep.mkIso_hom]
+  rfl
+
+/-- As a morphism of smooth discrete coefficients, the inverse of the identification of a tensor
+product with its single factor `i₀` is the inverse of `PiTensorProduct.subsingletonEquiv`. -/
+theorem toSmoothDiscrete_map_mkIso_piTensorProductSubsingletonEquiv_inv_hom_apply [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, max u w x} R G) (i₀ : ι)
+    (a : ((toSmoothDiscrete R G).obj (A i₀)).obj.V) :
+    ((toSmoothDiscrete R G).map
+        (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv A i₀)).inv).hom.hom a =
+      (PiTensorProduct.subsingletonEquiv (R := R) (s := fun i ↦ (A i).V) i₀).symm a := by
+  rw [DiscreteRep.mkIso_inv]
+  rfl
+
+end TauCeti

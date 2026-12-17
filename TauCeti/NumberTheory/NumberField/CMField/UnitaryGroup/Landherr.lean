@@ -23,10 +23,21 @@ Comparing the frame of `V` with that of `TauCeti.FramedHermitianSpace.signed` gi
 with `X* J X = diag(s)`, and Landherr's theorem in matrix form
 (`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`) gives a rational one.
 
+This is the case of Landherr's theorem for CM fields with these roots of unity. Landherr's theorem
+itself, the Hasse principle for hermitian spaces over a quadratic extension of number fields, has
+no condition on roots of unity, and `V` and `W` are isometric at every place of the maximal real
+subfield `E⁺`; so the conclusion holds over every CM field, which is not proved here. The roots of
+unity enter the proof twice: they give the finite idele `ν` with `conj ν * ν = -1` from which
+`TauCeti.FramedHermitianSpace.signed` is built
+(`NumberField.IsCMField.exists_star_mul_self_eq_neg_one`), and they make `E / E⁺` unramified at
+every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), which the matrix
+form uses to find local norms.
+
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`: **Landherr's theorem** for spaces
-  with an adelic frame of the same signs.
+  with an adelic frame of the same signs, over a CM field containing a primitive fourth and a
+  primitive seventh root of unity.
 
 ## Provenance
 
@@ -38,6 +49,9 @@ Copyright 2026 Anthropic, PBC). There the field contains a primitive `5040`-th r
 
 * W. Landherr, *Äquivalenz Hermitescher Formen über einem beliebigen algebraischen Zahlkörper*,
   Abh. Math. Sem. Univ. Hamburg 11 (1936), 245–248.
+* M. Kirschmer, *Definite quadratic and hermitian forms with small class number*, Habilitation,
+  RWTH Aachen University (2016), Theorem 2.4.1: hermitian spaces over a quadratic extension of a
+  number field are isometric if and only if they are isometric at every place.
 -/
 
 public section
@@ -67,10 +81,12 @@ private theorem exists_conjTranspose_mul_gram_mul_eq (V W : FramedHermitianSpace
   · simpa [Matrix.mul_apply, Prod.fst_sum, star_eq_conjTranspose] using congrFun₂ h₁ i j
   · simpa [Matrix.mul_apply, Prod.snd_sum, star_eq_conjTranspose] using congrFun₂ h₂ i j
 
-/-- **Landherr's theorem for spaces with an adelic frame.** Let `E` be a CM field containing a
-primitive fourth and a primitive seventh root of unity. Two hermitian spaces `V = (J, x)` and
-`W = (J', x')` over `E` with adelic frames of the same signs `s` are isometric over `E`: there is
-`a ∈ GL_n(E)` with `a* J a = J'`. -/
+/-- **Landherr's theorem for spaces with an adelic frame**, for CM fields with fourth and seventh
+roots of unity. Let `E` be a CM field containing a primitive fourth and a primitive seventh root of
+unity. Two hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic frames of the same
+signs `s` are isometric over `E`: there is `a ∈ GL_n(E)` with `a* J a = J'`. Landherr's theorem
+gives the same conclusion over every CM field, which is not proved here: the roots of unity are a
+hypothesis of this proof, not of Landherr's theorem (see the module documentation). -/
 theorem exists_star_mul_gram_mul_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) (V W : FramedHermitianSpace E s) :
     ∃ a : GL ι E, star (a : Matrix ι ι E) * V.gram * a = W.gram := by
