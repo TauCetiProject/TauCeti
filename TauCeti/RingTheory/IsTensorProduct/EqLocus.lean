@@ -226,8 +226,8 @@ theorem map_id_apply_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [Comm
   have hrange : x ∈ (algebraMap S (S ⊗[K] R)).range ↔ ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
     simp only [RingHom.mem_range, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
       RingHom.id_apply]
-  rw [← hrange, ← hfixed, RingHom.mem_eqLocus, Algebra.algebraMap_self_apply,
-    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, eq_comm]
+  rw [← hrange, ← hfixed]
+  simp [RingHom.mem_eqLocus, eq_comm]
 
 /-- If `S` is flat over `K`, `K → R` is injective, every fixed element of `φ` comes from `K`,
 and every idempotent of `S` is `0` or `1`, then every idempotent fixed by the induced map on
