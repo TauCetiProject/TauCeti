@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Bimodule
-import TauCeti.Algebra.TensorProduct.Enveloping
+public import TauCeti.Algebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.RelationBlocks
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -54,19 +53,20 @@ theorem mem_leftRelationBlock_iff_range (z : BalancedTensorProduct k A V V ⊗[k
   rw [leftRelationBlock_eq_span]
   constructor
   · intro hz
-    refine Submodule.span_induction_tensorProduct_enveloping hz ?_ (Submodule.zero_mem _)
+    refine Submodule.span_induction_on_tensorProduct_enveloping hz ?_ (Submodule.zero_mem _)
       (fun _ _ ↦ Submodule.add_mem _)
     rintro _ ⟨x, hx, rfl⟩ a b c d
     have h := Subbimodule.smul_mem R a (Subbimodule.smul_mem' R (op c) hx)
-    refine ⟨⟨_, h⟩ ⊗ₜ[k] (b * d), ?_⟩
+    refine ⟨⟨_, (Subbimodule.mem_restrictScalars_toSubmodule k).2 h⟩ ⊗ₜ[k] (b * d), ?_⟩
     simp [TensorProduct.Algebra.smul_def, smul_eq_mul_unop]
   · rintro ⟨t, rfl⟩
     induction t using TensorProduct.inductionOn with
     | add u v hu hv => rw [map_add]; exact Submodule.add_mem _ hu hv
     | tmul x b =>
+      have hx := (Subbimodule.mem_restrictScalars_toSubmodule k).1 x.property
       simpa [leftRelationBlock_eq_span] using
         Subbimodule.smul_mem (leftRelationBlock (B := B) R) ((1 : A) ⊗ₜ[k] b)
-          (tmul_one_mem_leftRelationBlock R x.property)
+          (tmul_one_mem_leftRelationBlock R hx)
 
 /-- The coefficients in the right factor of a left block tensor all belong to `R`,
 and under projectivity this characterises the block. -/
@@ -77,7 +77,7 @@ theorem mem_leftRelationBlock_iff_tensorComponent [Module.Projective k B]
   let : AddCommGroup B := Module.addCommMonoidToAddCommGroup k
   rw [mem_leftRelationBlock_iff_range, LinearMap.rTensor_def,
     Submodule.tensor_mem_range_iff_forall_tensorComponent_mem]
-  rfl
+  exact forall_congr' fun _ ↦ Subbimodule.mem_restrictScalars_toSubmodule k
 
 end Left
 
@@ -95,19 +95,20 @@ theorem mem_rightRelationBlock_iff_range (z : A ⊗[k] BalancedTensorProduct k B
   rw [rightRelationBlock_eq_span]
   constructor
   · intro hz
-    refine Submodule.span_induction_tensorProduct_enveloping hz ?_ (Submodule.zero_mem _)
+    refine Submodule.span_induction_on_tensorProduct_enveloping hz ?_ (Submodule.zero_mem _)
       (fun _ _ ↦ Submodule.add_mem _)
     rintro _ ⟨x, hx, rfl⟩ a b c d
     have h := Subbimodule.smul_mem P b (Subbimodule.smul_mem' P (op d) hx)
-    refine ⟨(a * c) ⊗ₜ[k] ⟨_, h⟩, ?_⟩
+    refine ⟨(a * c) ⊗ₜ[k] ⟨_, (Subbimodule.mem_restrictScalars_toSubmodule k).2 h⟩, ?_⟩
     simp [TensorProduct.Algebra.smul_def, smul_eq_mul_unop]
   · rintro ⟨t, rfl⟩
     induction t using TensorProduct.inductionOn with
     | add u v hu hv => rw [map_add]; exact Submodule.add_mem _ hu hv
     | tmul a x =>
+      have hx := (Subbimodule.mem_restrictScalars_toSubmodule k).1 x.property
       simpa [rightRelationBlock_eq_span] using
         Subbimodule.smul_mem (rightRelationBlock (A := A) P) (a ⊗ₜ[k] (1 : B))
-          (one_tmul_mem_rightRelationBlock P x.property)
+          (one_tmul_mem_rightRelationBlock P hx)
 
 /-- The coefficients in the left factor of a right block tensor all belong to `P`,
 and under projectivity this characterises the block. -/
@@ -119,7 +120,7 @@ theorem mem_rightRelationBlock_iff_tensorComponent [Module.Projective k A]
   rw [mem_rightRelationBlock_iff_range, ← LinearMap.comm_comp_rTensor_comp_comm_eq,
     LinearMap.range_comp, Submodule.mem_map_equiv, LinearEquiv.range_comp, TensorProduct.comm_symm,
     LinearMap.rTensor_def, Submodule.tensor_mem_range_iff_forall_tensorComponent_mem]
-  rfl
+  exact forall_congr' fun _ ↦ Subbimodule.mem_restrictScalars_toSubmodule k
 
 end Right
 
