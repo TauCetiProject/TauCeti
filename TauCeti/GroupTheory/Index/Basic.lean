@@ -635,6 +635,12 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
     rwa [← Nat.cast_mul, S.card_mul_index]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
 
+/-- If a subgroup has invertible order in a semiring, so does every smaller subgroup. -/
+theorem isUnit_natCard_of_le {k G : Type*} [Semiring k] [Group G] {H K : Subgroup G}
+    (h : H ≤ K) (hK : IsUnit (Nat.card K : k)) : IsUnit (Nat.card H : k) := by
+  rw [← Nat.card_congr (Subgroup.subgroupOfEquivOfLe h).toEquiv]
+  exact isUnit_natCard_subgroup _ hK
+
 end TauCeti
 
 namespace Subgroup
