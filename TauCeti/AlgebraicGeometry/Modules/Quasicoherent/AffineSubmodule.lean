@@ -78,6 +78,12 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
   open `U`, the sections of the quotient are `Γ(M, U) ⧸ N(U)`.
 * `D₁ ⊓ D₂` for `D₁ D₂ : M.AffineSubmoduleData`: the intersection, with
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.submodule_inf`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.submoduleOf U V`: the inverse image of
+  `U` along the inclusion of `V` into `M`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.inclusion U V h`: the inclusion of the
+  sheaf of `U` into the sheaf of `V` when `U` is contained in `V` on every affine open.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sectionsSubquotientEquiv U V W`: over
+  an affine open `W`, the sections of the subquotient are `V(W) / (V(W) ∩ U(W))`.
 
 ## Main results
 
@@ -98,6 +104,10 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`: the
   submodule determined by `D₁ ⊓ D₂` is the intersection of those determined by `D₁` and `D₂`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_submoduleOf`: on any open,
+  taking sections commutes with the inverse image along the inclusion of `V`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.shortExact_subquotient`: for nested
+  families the sequence `0 ⟶ U ⟶ V ⟶ V/U ⟶ 0` is exact.
 -/
 
 public section
@@ -527,6 +537,13 @@ def submoduleOf : V.sheaf.AffineSubmoduleData where
 @[simp] theorem submodule_submoduleOf (W : X.affineOpens) :
     (U.submoduleOf V).submodule W = (U.submodule W).comap (V.ι.appₗ W) :=
   (rfl)
+
+/-- Over any open the sections of the inverse image are the inverse image of the sections. -/
+@[simp] theorem sections_submoduleOf (W : X.Opens) :
+    (U.submoduleOf V).sections W = (U.sections W).comap (V.ι.appₗ W) := by
+  ext s
+  simp only [mem_sections_iff, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
+    Hom.naturality_apply]
 
 /-- Sections of the subquotient `V / (V ∩ U)` on an affine open. -/
 def sectionsSubquotientEquiv (W : X.affineOpens) :
