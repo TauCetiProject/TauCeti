@@ -13,13 +13,14 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 /-!
 # Finite coproducts of commutative Hopf algebras
 
-Over a commutative ring, commutative Hopf algebras have finite coproducts.
-The base ring is initial, so it represents the coproduct of any empty family.
+Over a commutative ring, commutative Hopf algebras in the base-ring universe have
+finite coproducts. The base ring is initial, so it represents the coproduct of
+any empty family in this category.
 
 ## Main results
 
-* `CommHopfAlgCat.instHasFiniteCoproducts` provides finite coproducts.
-* `CommHopfAlgCat.isInitialSelf` identifies the base ring as an initial object.
+* `TauCeti.CommHopfAlgCat.instHasFiniteCoproducts` provides finite coproducts.
+* `TauCeti.CommHopfAlgCat.isInitialSelf` identifies the base ring as an initial object.
 
 ## References
 
@@ -31,26 +32,30 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Opposite
 
-namespace CommHopfAlgCat
+namespace TauCeti.CommHopfAlgCat
 
 universe u
 
-/-- `CommHopfAlgCat R` has finite coproducts. -/
+/-- `CommHopfAlgCat R` has finite coproducts in the base-ring universe. -/
 instance instHasFiniteCoproducts (R : Type u) [CommRing R] :
     HasFiniteCoproducts (CommHopfAlgCat.{u} R) where
   out n := by
-    let : HasFiniteProducts (Grp (CommAlgCat.{u} R)ᵒᵖ) := ⟨fun k => by
-      let : HasLimitsOfShape (Discrete (Fin k)) (CommAlgCat.{u} R)ᵒᵖ :=
-        hasLimitsOfShape_opposite_iff.mpr inferInstance
-      infer_instance⟩
-    let := hasFiniteCoproducts_opposite (C := Grp (CommAlgCat.{u} R)ᵒᵖ)
-    exact Adjunction.hasColimitsOfShape_of_equivalence
-      (commHopfAlgCatEquivCogrpCommAlgCat R).functor
+    have transfer {C : Type _} [Category C]
+        (e : CommHopfAlgCat.{u} R ≌ Cᵒᵖ) (h : HasFiniteProducts C) :
+        HasColimitsOfShape (Discrete (Fin n)) (CommHopfAlgCat.{u} R) := by
+      let _ := h
+      let _ := hasFiniteCoproducts_opposite (C := C)
+      exact Adjunction.hasColimitsOfShape_of_equivalence e.functor
+    -- Infer the group category with the Cartesian structure used by the equivalence.
+    refine transfer (commHopfAlgCatEquivCogrpCommAlgCat R) ⟨fun k => ?_⟩
+    let _ : HasLimitsOfShape (Discrete (Fin k)) (CommAlgCat.{u} R)ᵒᵖ :=
+      hasLimitsOfShape_opposite_iff.mpr inferInstance
+    infer_instance
 
 /-- The base ring is initial in the category of commutative Hopf algebras over it. -/
 noncomputable def isInitialSelf (R : Type u) [CommRing R] :
-    IsInitial (of R R : CommHopfAlgCat.{u} R) :=
-  IsInitial.ofUniqueHom (fun A => ofHom (Bialgebra.unitBialgHom R A))
+    IsInitial (CommHopfAlgCat.of R R : CommHopfAlgCat.{u} R) :=
+  IsInitial.ofUniqueHom (fun A => CommHopfAlgCat.ofHom (Bialgebra.unitBialgHom R A))
     (fun _ _ => CommHopfAlgCat.hom_ext BialgHom.ext_of_ring)
 
-end CommHopfAlgCat
+end TauCeti.CommHopfAlgCat
