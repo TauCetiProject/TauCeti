@@ -92,7 +92,8 @@ an integral combination of the `p_μ`.
   send the monomial of the multiplicity vector of `μ` to `e_μ`, `h_μ` and `p_μ`.
 * `TauCeti.SymmetricFunction.esymmPartBasis_apply`,
   `TauCeti.SymmetricFunction.hsymmPartBasis_apply`, `TauCeti.SymmetricFunction.psumPartBasis_apply`:
-  the vectors of the multiplicative bases.
+  the vectors of the multiplicative bases; `TauCeti.SymmetricFunction.hsymmPartBasis_eq_prod`:
+  `h_μ = ∏ᵢ h_(aᵢ)` for the exponent vector `a` of the row lengths of `μ`.
 * `TauCeti.SymmetricFunction.omega_of_stableEsymmPart`,
   `TauCeti.SymmetricFunction.omega_of_stableHsymmPart`, `TauCeti.stableOmega_stableEsymmPart`,
   `TauCeti.stableOmega_stableHsymmPart`: `ω(e_μ) = h_μ` and `ω(h_μ) = e_μ`, in `Λ_R` and in degree
@@ -100,6 +101,9 @@ an integral combination of the `p_μ`.
   basis `(h_μ)`.
 * `TauCeti.SymmetricFunction.hallInner_omega_omega`, `TauCeti.stableHallInner_stableOmega`: `ω` is
   an isometry of the Hall inner product.
+* `TauCeti.SymmetricFunction.hallInner_omega_left`: `⟨ω f, g⟩ = ⟨f, ω g⟩`.
+* `TauCeti.SymmetricFunction.hallInner_map`: changing the coefficients commutes with the Hall inner
+  product.
 * `TauCeti.stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur`,
   `TauCeti.stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur`: `h_μ = ∑_λ K_{λμ} s_λ`
   and `e_μ = ∑_λ K_{λᵗμ} s_λ`; `TauCeti.stableSchurBasis_repr_stableHsymmPart`,
@@ -361,6 +365,15 @@ theorem hsymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
     hsymmPartBasis R μ = of _ μ.1 (stableHsymmPart R μ.2) := by
   simp [hsymmPartBasis, hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
+/-- **The complete homogeneous basis vector `h_μ` is a product of complete homogeneous symmetric
+functions**: `h_μ = ∏ᵢ h_(aᵢ)` for the exponent vector `a` of the row lengths of `μ`. -/
+theorem hsymmPartBasis_eq_prod (μ : Σ n : ℕ, n.Partition) :
+    hsymmPartBasis R μ = ∏ i, of _ (rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2) i)
+      (stableHsymm R (rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2) i)) := by
+  rw [hsymmPartBasis_apply,
+    prod_of_stableHsymm R _ (degree_rowLenWeight_ofPartition μ.2 μ.2.card_parts_le),
+    weightPartition_rowLenWeight μ.2 μ.2.card_parts_le]
+
 variable {R}
 
 /-- **Pairing with `∏ᵢ h_(aᵢ)` reads off a coefficient**: for an exponent vector `a` on the
@@ -407,6 +420,22 @@ theorem hallInner_omega_omega (x y : SymmetricFunction R) :
     simp only [LinearMap.compl₁₂_apply, AlgEquiv.toLinearMap_apply, hω, hallInner_schurBasis,
       hinj.eq_iff]
   exact LinearMap.congr_fun₂ h x y
+
+/-- **`ω` is self-adjoint for the Hall inner product**: `⟨ω x, y⟩ = ⟨x, ω y⟩`, since `ω` is an
+isometric involution. -/
+theorem hallInner_omega_left (x y : SymmetricFunction R) :
+    hallInner R (omega R x) y = hallInner R x (omega R y) := by
+  rw [← hallInner_omega_omega, omega_omega]
+
+/-- **Changing the coefficients commutes with the Hall inner product**:
+`⟨f_* x, f_* y⟩ = f ⟨x, y⟩` for a ring homomorphism `f : R →+* S`. -/
+@[simp]
+theorem hallInner_map {S : Type*} [CommRing S] (f : R →+* S) (x y : SymmetricFunction R) :
+    hallInner S (map f x) (map f y) = f (hallInner R x y) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of n g => simp [hallInner_of_left, stableHallInner_apply, map_sum]
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
 
 end SymmetricFunction
 
