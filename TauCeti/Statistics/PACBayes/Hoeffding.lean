@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Statistics.PACBayes.Risk
-import TauCeti.Probability.Concentration.SubgaussianTail
 
 /-!
 # Hoeffding's exponential moment bound for the empirical risk
@@ -23,8 +22,6 @@ By Fubini's theorem the first bound also holds for the average of the exponentia
 probability measure on hypotheses fixed before the sample; this averaged bound feeds the oracle
 inequality in expectation for the Gibbs posterior,
 `TauCeti.PACBayes.integral_risk_gibbsPosterior_le`.
-The same sub-Gaussian bound gives the two-sided tail `2 exp (-2 n ε²)` of the deviation,
-`TauCeti.PACBayes.measureReal_abs_empiricalRisk_sub_risk_ge_le`.
 
 The proof combines Hoeffding's lemma `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` for each
 coordinate of the sample, the independence of the coordinates under the product law
@@ -94,23 +91,6 @@ theorem hasSubgaussianMGF_risk_sub_empiricalRisk (hn : n ≠ 0) (hm : AEMeasurab
       (Measure.pi fun _ : Fin n ↦ P) :=
   (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb).neg.congr
     (ae_of_all _ fun _ ↦ by simp)
-
-/-- **Hoeffding's inequality for the empirical risk**, two-sided tail. For a loss with values in
-`[0, 1]` at `θ` and a sample of size `n` drawn from the product of `P`, the empirical risk deviates
-from the risk by at least `ε ≥ 0` with probability at most `2 exp (-2 n ε²)`. For `n = 0` the bound
-is `2`. -/
-theorem measureReal_abs_empiricalRisk_sub_risk_ge_le (hm : AEMeasurable (ℓ θ) P)
-    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) {ε : ℝ} (hε : 0 ≤ ε) :
-    (Measure.pi fun _ : Fin n ↦ P).real {S | ε ≤ |empiricalRisk ℓ S θ - risk P ℓ θ|} ≤
-      2 * exp (-(2 * n * ε ^ 2)) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact measureReal_le_one.trans (by norm_num)
-  · have h := hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb
-    refine (h.measureReal_abs_ge_le hε).trans_eq ?_
-    congr 2
-    push_cast
-    field_simp
-    ring
 
 /-- A real random variable with a sub-Gaussian moment generating function of parameter `1 / (4n)`
 has exponential moments `E exp (β X) ≤ exp (β² / (8n))`. -/

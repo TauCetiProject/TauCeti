@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Order.Filter.AtTopBot.Defs
 
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Order.Filter.Finite
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
 
@@ -46,6 +48,8 @@ differences along a unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_
 * `ZMod.val_sub_natCast`: `(k - a).val = k.val - a + N * #{i < a | i ≡ k}` for `N ≠ 0`.
 * `ZMod.val_add_one_mul_div_eq_or`: advancing `k : ZMod N` to `k + 1` in `k.val * (L / N)` either
   adds `L / N` or adds `L / N - L`.
+* `Set.Finite.eventually_forall_grid_notMem_of_prime`: in a characteristic-zero division semiring,
+  grids of sufficiently large prime size avoid any finite set missing zero.
 * `Function.Periodic.apply_add_val_add_one_mul_div`,
   `Function.Periodic.apply_add_val_sub_one_mul_div`: stepping `k : ZMod N` by `±1` inside an
   `L`-periodic function evaluated at `s₀ + k.val * (L / N)` shifts the argument by `±L / N`.
@@ -130,6 +134,36 @@ theorem val_add_one_mul_div_eq_or {𝕜 : Type*} [DivisionSemiring 𝕜] {N : �
         _ = (k.val : 𝕜) * (L / N) + L / N := add_one_mul _ _
 
 end ZMod
+
+open Filter Set in
+/-- All sufficiently large prime grids avoid any given finite set missing zero.
+A nonzero point of a grid of size `N` cannot occur on a prime grid of size greater
+than `N`, since its reduced denominator as a fraction of the period divides `N`. -/
+theorem Set.Finite.eventually_forall_grid_notMem_of_prime {K : Type*} [DivisionSemiring K]
+    [CharZero K] {s : Set K} (hs : s.Finite) (h0 : 0 ∉ s) (T : K) :
+    ∀ᶠ p : ℕ in atTop, p.Prime → ∀ k : ZMod p, T * k.val / p ∉ s := by
+  suffices h : ∀ᶠ p : ℕ in atTop, ∀ x ∈ s, p.Prime → ∀ k : ZMod p, T * k.val / p ≠ x from
+    h.mono fun p hp hprime k hk ↦ hp _ hk hprime k rfl
+  refine hs.eventually_all.2 fun x hx ↦ ?_
+  have hx₀ : x ≠ 0 := ne_of_mem_of_not_mem hx h0
+  by_cases h : ∃ (N : ℕ) (j : ZMod N), T * j.val / N = x
+  · obtain ⟨N, j, hj⟩ := h
+    obtain ⟨hm, hN⟩ := div_ne_zero_iff.mp (hj.trans_ne hx₀)
+    have hT := (mul_ne_zero_iff.mp hm).1
+    filter_upwards [eventually_gt_atTop N] with p hp
+    intro hprime k hk
+    have : NeZero p := ⟨hprime.ne_zero⟩
+    have heq := ((Nat.cast_commute p (N : K)).div_eq_div_iff
+      (Nat.cast_ne_zero.mpr hprime.ne_zero) hN).mp (hk.trans hj.symm)
+    rw [mul_assoc, mul_assoc, mul_right_inj' hT] at heq
+    have hmul : k.val * N = j.val * p := by exact_mod_cast heq
+    have hd : p ∣ k.val * N := hmul ▸ dvd_mul_left p j.val
+    have hk₀ := (hprime.dvd_mul.mp hd).resolve_right (Nat.not_dvd_of_pos_of_lt
+      (Nat.pos_of_ne_zero (Nat.cast_ne_zero.mp hN)) hp)
+    have hz := Nat.eq_zero_of_dvd_of_lt hk₀ k.val_lt
+    exact hx₀ (by simp [← hk, hz])
+  · push Not at h
+    exact Eventually.of_forall fun p _ ↦ h p
 
 namespace Function
 
