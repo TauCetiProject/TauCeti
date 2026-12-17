@@ -80,9 +80,6 @@ private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q 
   let G : ℝ → X := fun t ↦ w (Real.exp (-t))
   let Gₙ : ℕ → ℝ → X := fun n t ↦
     (Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w (Real.exp (-t))
-  have hemb : MeasurableEmbedding fun t : ℝ ↦ Real.exp (-t) :=
-    (Real.continuous_exp.measurableEmbedding Real.exp_injective).comp
-      (Homeomorph.neg ℝ).measurableEmbedding
   have hG : MemLp G p volume := hf.comp_measurePreserving measurePreserving_exp_neg
   have hGₙ (n : ℕ) : MemLp (Gₙ n) p volume :=
     (MemLp.indicator measurableSet_Icc.nullMeasurableSet hf).comp_measurePreserving
@@ -93,10 +90,8 @@ private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q 
       isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top (by positivity) _).ne
     have hi : IntegrableOn w (Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)) multHaar :=
       (hf.restrict _).integrable Fact.out
-    have hwi : Integrable ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w) multHaar :=
-      hi.integrable_indicator measurableSet_Icc
-    rw [← map_volume_exp_neg, hemb.integrable_map_iff] at hwi
-    exact hwi
+    exact measurePreserving_exp_neg.integrable_comp_of_integrable
+      (hi.integrable_indicator measurableSet_Icc)
   -- Apply the bounded Fourier operator to the convergent logarithmic truncations.
   obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
   have hlim := U.continuous.tendsto (hG.toLp G) |>.comp (tendsto_log_truncations hf hp)
