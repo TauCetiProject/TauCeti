@@ -134,6 +134,14 @@ theorem exists_hensel_step (m : R) {f g h s t : R[X]}
     linear_combination (1 - C m * β) * hβ
   · rw [natDegree_divByMonic _ hh', hd, hdeg, Nat.add_sub_cancel]
 
+/-- A Bézout relation `s g + t h ≡ 1` modulo `m` survives replacing `g` and `h` by polynomials
+congruent to them modulo `m`. -/
+private theorem C_dvd_mul_add_mul_sub_one_of_dvd_sub {g h g' h' s t : R[X]}
+    (hst : C m ∣ s * g + t * h - 1) (hg : C m ∣ g' - g) (hh : C m ∣ h' - h) :
+    C m ∣ s * g' + t * h' - 1 := by
+  convert dvd_add hst (dvd_add (hg.mul_left s) (hh.mul_left t)) using 1
+  ring
+
 /-- **Hensel lifting over a commutative ring**: if `f ≡ g h` and `s g + t h ≡ 1` modulo `m`, with
 `h` monic, then for every `k` there are `gₖ ≡ g` and `hₖ ≡ h` modulo `m` with `f ≡ gₖ hₖ` modulo
 `m ^ k`, `hₖ` monic and `deg hₖ = deg h`. The degree of `gₖ` may exceed that of `g`. -/
@@ -147,9 +155,7 @@ theorem exists_hensel_lift {f g h s t : R[X]} (hfgh : C m ∣ f - g * h)
   | zero => exact ⟨g, h, by simpa using hfgh, by simp, by simp, hh, rfl⟩
   | succ k ih =>
     obtain ⟨gₖ, hₖ, hf, hg, hh', hm, hd⟩ := ih
-    have hst' : C m ∣ s * gₖ + t * hₖ - 1 := by
-      convert dvd_add hst (dvd_add (hg.mul_left s) (hh'.mul_left t)) using 1
-      ring
+    have hst' : C m ∣ s * gₖ + t * hₖ - 1 := C_dvd_mul_add_mul_sub_one_of_dvd_sub hst hg hh'
     have hmk : m ∣ m ^ (k + 1) := dvd_pow_self m k.succ_ne_zero
     have hCmk : C m ∣ C (m ^ (k + 1)) := _root_.map_dvd C hmk
     obtain ⟨g', h', hf', hg'', hh'', hm', hd'⟩ := exists_hensel_step_aux hmk hf hst' hm
@@ -314,9 +320,7 @@ theorem hensel_lift_int_unique {f g h : ℤ[X]}
     (h₂f : C ((p : ℤ) ^ k) ∣ f - g₂ * h₂) (h₂h : C (p : ℤ) ∣ h₂ - h) (h₂m : h₂.Monic) :
     C ((p : ℤ) ^ k) ∣ g₁ - g₂ ∧ C ((p : ℤ) ^ k) ∣ h₁ - h₂ := by
   obtain ⟨s, t, hst⟩ := isCoprime_map_intCastRingHom_zmod_iff.1 hcop
-  have hst' : C (p : ℤ) ∣ s * g₁ + t * h₂ - 1 := by
-    convert dvd_add hst (dvd_add (h₁g.mul_left s) (h₂h.mul_left t)) using 1
-    ring
+  have hst' : C (p : ℤ) ∣ s * g₁ + t * h₂ - 1 := C_dvd_mul_add_mul_sub_one_of_dvd_sub hst h₁g h₂h
   exact hensel_lift_unique hst' (by simpa using dvd_sub h₁h h₂h) h₁m h₂m
     (by simpa using dvd_sub h₂f h₁f)
 

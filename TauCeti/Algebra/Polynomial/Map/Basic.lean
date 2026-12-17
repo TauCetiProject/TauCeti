@@ -78,18 +78,15 @@ end Multiplicity
 
 /-- Let `f : R →+* S` be surjective, with the multiples of `m` as its kernel. The images of `g` and
 `h` in `S[X]` are coprime exactly when `s g + t h ≡ 1` modulo `m` for some `s` and `t`. -/
-theorem isCoprime_map_iff_exists_C_dvd {R S : Type*} [Ring R] [CommSemiring S] {f : R →+* S}
+theorem isCoprime_map_iff_exists_C_dvd {R S : Type*} [Ring R] [CommRing S] {f : R →+* S}
     (hf : Function.Surjective f) {m : R} (hm : ∀ a, f a = 0 ↔ m ∣ a) {g h : R[X]} :
     IsCoprime (g.map f) (h.map f) ↔ ∃ s t : R[X], C m ∣ s * g + t * h - 1 := by
   have hdvd (p : R[X]) : C m ∣ p - 1 ↔ p.map f = 1 := by
     have h0 : C m ∣ p - 1 ↔ (p - 1).map f = 0 := by
+      -- `Polynomial.ext_iff` is deprecated in favour of `AddMonoidAlgebra.ext_iff`
       simp only [C_dvd_iff_dvd_coeff, AddMonoidAlgebra.ext_iff, DFunLike.ext_iff, coeff_map,
         coeff_zero, hm]
-    rw [h0]
-    constructor <;> intro hp
-    · rw [← sub_add_cancel p 1, Polynomial.map_add, hp, zero_add, Polynomial.map_one]
-    · rw [sub_eq_add_neg, Polynomial.map_add, hp, ← Polynomial.map_one f, ← Polynomial.map_add,
-        add_neg_cancel, Polynomial.map_zero]
+    rw [h0, Polynomial.map_sub, Polynomial.map_one, sub_eq_zero]
   simp only [IsCoprime, hdvd, Polynomial.map_add, Polynomial.map_mul,
     (map_surjective f hf).exists]
 
