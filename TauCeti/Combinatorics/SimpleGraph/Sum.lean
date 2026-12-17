@@ -14,7 +14,8 @@ import TauCeti.Combinatorics.SimpleGraph.Subgraph
 /-!
 # Disjoint sums of graphs
 
-Gaps in Mathlib's `SimpleGraph.sum` API.
+Gaps in Mathlib's `SimpleGraph.sum` API, and the decidability of adjacency in Mathlib's complete
+bipartite graph, the other graph on `V ⊕ W`.
 
 `SimpleGraph.sum` has no `DecidableRel` instance in Mathlib. Consequently, even when adjacency in
 both summands is decidable, `(G ⊕g H).edgeFinset` is not expressible without supplying an
@@ -43,9 +44,15 @@ The supremum of graphs mapped by `Function.Embedding.sigmaMk` gives an indexed d
 union. Its adjacency is the original adjacency within each fiber, and there are no edges
 between different fibers. This form supports decompositions such as deletion of a path-tree root.
 
+Adjacency in Mathlib's complete bipartite graph `completeBipartiteGraph V W` is decidable by
+`SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj`, so its degrees and adjacency matrix are
+defined without further instances. The supremum of the two graphs is the join of `G` and `H`.
+
 ## Main results
 
 * `TauCeti.instDecidableRelSumAdj` — adjacency in a disjoint sum is decidable;
+* `SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj` — adjacency in a complete bipartite graph
+  is decidable;
 * `SimpleGraph.sum_le_iff` — a graph contains a disjoint sum exactly when its two sides contain the
   summands;
 * `TauCeti.sum_bot_bot` — a disjoint sum of edgeless graphs is edgeless;
@@ -77,6 +84,12 @@ instance instDecidableRelSumAdj (G : SimpleGraph V) (H : SimpleGraph W)
   | .inr u, .inr v => ‹DecidableRel H.Adj› u v
   | .inl _, .inr _ => isFalse (by simp)
   | .inr _, .inl _ => isFalse (by simp)
+
+/-- Adjacency in the complete bipartite graph `completeBipartiteGraph V W` is decidable: two
+vertices are adjacent when one lies in `V` and the other in `W`. -/
+instance _root_.SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj :
+    DecidableRel (completeBipartiteGraph V W).Adj := fun v w ↦
+  inferInstanceAs (Decidable (v.isLeft ∧ w.isRight ∨ v.isRight ∧ w.isLeft))
 
 /-- A graph on `V ⊕ W` contains the disjoint sum `G ⊕g H` exactly when its restrictions to the two
 sides contain `G` and `H`: the sum has no edges across the sides. -/
