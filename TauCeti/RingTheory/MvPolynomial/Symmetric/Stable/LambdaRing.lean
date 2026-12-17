@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+public import TauCeti.RingTheory.LambdaRing.Graded.Basic
 public import TauCeti.RingTheory.LambdaRing.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra
 
 /-!
 # The λ-operations on the symmetric functions over a pre-λ ring
@@ -36,6 +38,10 @@ specializations embed `Λ_A` into their product. In particular the structure on 
 structure on `Λ_A` is the only special one for which the inclusion of the scalars is a morphism and
 `λⁿ e₁ = eₙ`.
 
+The λ-operations scale degrees: `λⁿ` of a symmetric function of degree `m` has degree `n m`, as in
+every finite alphabet. Hence they are local in the degree: the component of degree `d` of `λⁿ f`
+only depends on the components of `f` of degree at most `d`.
+
 Write `ψ_n` for the substitution of `xᵢⁿ` for `xᵢ`. It commutes with the λ-operations, since in
 every finite alphabet it sends monomials to monomials and fixes the coefficients. The Adams
 operations of `Λ_A` are `ψⁿ (a f) = ψⁿ(a) ψ_n(f)` for `a` in `A` and `f` with integer coefficients,
@@ -60,6 +66,10 @@ and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the
 * `TauCeti.PreLambdaStructure.specialization_symmetricFunction_lambda`: the λ-operations are
   computed in every finite alphabet.
 * `TauCeti.PreLambdaStructure.eq_symmetricFunction`: uniqueness.
+* `TauCeti.PreLambdaStructure.symmetricFunction_lambda_mem_summand`: `λⁿ` sends the symmetric
+  functions of degree `m` to those of degree `n m`.
+* `TauCeti.PreLambdaStructure.isDegreeLocal_symmetricFunction`: the component of degree `d` of
+  `λⁿ f` only depends on the components of `f` of degree at most `d`.
 * `TauCeti.PreLambdaStructure.symmetricFunction_lambda_of_stableEsymm_one`: `λⁿ e₁ = eₙ`.
 * `TauCeti.PreLambdaStructure.isSpecial_symmetricFunction`,
   `TauCeti.PreLambdaStructure.isSpecial_symmetricFunction_iff`: the structure on `Λ_A` is special
@@ -82,7 +92,8 @@ and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the
 * The specialness of the structure on `Λ_ℤ` was first formalized in
   [Tau Ceti PR #59279](https://github.com/TauCetiProject/TauCeti/pull/59279), also by embedding the
   symmetric functions into the product of the polynomial rings; the proof here adapts it to pre-λ
-  structures on the coefficients.
+  structures on the coefficients. The scaling of degrees and the locality in the degree were first
+  formalized there too, over `ℤ`.
 -/
 
 public noncomputable section
@@ -180,6 +191,26 @@ theorem coe_symmetricFunctionHomOfSpecialization {R : Type*} [CommRing R]
     (h : ∀ d x, specialization B d (φ x) = ψ d x) :
     ⇑(symmetricFunctionHomOfSpecialization φ ψ h) = φ :=
   (rfl)
+
+/-! ### Degrees -/
+
+/-- **`λⁿ` scales degrees by `n`**: it sends the symmetric functions of degree `m` to symmetric
+functions of degree `n * m`. -/
+theorem symmetricFunction_lambda_mem_summand {m : ℕ} {f : SymmetricFunction A}
+    (hf : f ∈ DirectSum.summand A (fun k => stableSymmetricSubmodule A k) m) (n : ℕ) :
+    (symmetricFunction Λ).lambda n f ∈
+      DirectSum.summand A (fun k => stableSymmetricSubmodule A k) (n * m) := by
+  rw [mem_summand_iff_forall_isHomogeneous_specialization] at hf ⊢
+  intro d
+  rw [specialization_symmetricFunction_lambda]
+  exact (hf d).mvPolynomial_lambda n
+
+/-- **The λ-operations on the symmetric functions are local in the degree**: the component of degree
+`d` of `λⁿ f` only depends on the components of `f` of degree at most `d`. -/
+theorem isDegreeLocal_symmetricFunction :
+    (symmetricFunction Λ).IsDegreeLocal
+      (DirectSum.summand A fun k => stableSymmetricSubmodule A k) :=
+  isDegreeLocal_of_lambda_mem _ fun n _ _ _ hf => symmetricFunction_lambda_mem_summand Λ hf n
 
 /-! ### Scalars and change of coefficients -/
 
