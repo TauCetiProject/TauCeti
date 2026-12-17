@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-public import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
+public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Symplectic.Manifold.AreaHom
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.Perfect
 
@@ -38,7 +37,8 @@ function. This file supplies that area for the actual embedded curves.
   `J`-holomorphic immersion, the integral `∫_Σ u^* σ` over the complex-oriented surface is
   positive (`TauCeti.EmbeddedPseudoholomorphicCurve.integralTopForm_mpullback_pos`). Here `σ` need
   not be closed.
-* **Periods are minus integrals.** The period of a closed two-form `β` on the class of the curve,
+* **Periods are minus integrals.** The area of the curve class for a closed two-form `β` is
+  `∫_Σ u^* β` (`TauCeti.EmbeddedPseudoholomorphicCurve.areaHom_homologyClass`). Its period,
   read with integer chain coefficients (`TauCeti.uliftIntHomologyIso`), is
   `⟨[β], u_*[Σ]⟩ = -∫_Σ u^* β` (`TauCeti.EmbeddedPseudoholomorphicCurve.`
   `closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm`).
@@ -152,6 +152,18 @@ theorem integralTopForm_mpullback_pos {σ : SmoothTwoForm I X} (hσ : SmoothTwoF
 
 variable [T2Space X] [SigmaCompactSpace X]
 
+/-- The area of an embedded curve class is the integral of the pulled-back form over the
+parametrizing surface with its complex orientation. -/
+theorem areaHom_homologyClass (β : closedForms I X 2) :
+    areaHom β C.homologyClass =
+      integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        (mpullback 𝓘(ℝ, ℂ) I C.toFun β.val.val) := by
+  have hc : C.toContinuousMap = ⟨C.toFun, C.contMDiff.continuous⟩ := by
+    ext; simp
+  rw [homologyClass_def, complexHomologicalOrientation_def, hc]
+  exact areaHom_mapFundamentalClass Complex.finrank_real_complex _ C.contMDiff β
+
 /-- **Periods on the class of an embedded curve are minus integrals.** For every embedded
 pseudoholomorphic curve `u : Σ → X` and every closed two-form `β` on `X`, the period of `β` on the
 class `u_*[Σ]`, read with integer chain coefficients, is `-∫_Σ u^* β` over `Σ` with its complex
@@ -162,13 +174,7 @@ theorem closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm
       -integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) I C.toFun β.val.val) := by
-  have hc : (⟨C.toFun, C.contMDiff.continuous⟩ : C(C.carrier, X)) = C.toContinuousMap := by
-    ext; simp
-  rw [← closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
-    Complex.finrank_real_complex _ C.contMDiff β, homologyClass_def, uliftIntHomologyIso_hom,
-    complexHomologicalOrientation_def,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map, hc]
-  exact congrArg _ (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _)
+  rw [← neg_eq_iff_eq_neg, ← areaHom_apply, areaHom_homologyClass]
 
 /-- **Embedded curve classes are curve classes, after one sign.** For every embedded
 pseudoholomorphic curve `C`, minus its class `[C]`, read with integer coefficients, is a curve

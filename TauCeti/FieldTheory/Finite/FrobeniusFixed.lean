@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
@@ -467,6 +468,17 @@ theorem FiniteField.exists_natCast_eq_of_pow_eq_self {L : Type*} [CommRing L] [I
       (by rwa [Nat.card_zmod])
   refine ⟨m.val, m.val_lt, ?_⟩
   rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
+
+/-- In a field of prime order, every element can be cancelled by adding fewer than
+the field order many copies of any chosen nonzero element. -/
+theorem FiniteField.exists_lt_add_mul_eq_zero {F : Type*} [Field F] [Fintype F]
+    (hp : (Fintype.card F).Prime) (x : F)
+    {a : F} (ha : a ≠ 0) : ∃ m < Fintype.card F, x + (m : F) * a = 0 := by
+  let : Fact (Fintype.card F).Prime := ⟨hp⟩
+  let : CharP F (Fintype.card F) := charP_of_card_eq_prime rfl
+  obtain ⟨m, hlt, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp.ne_zero
+    (_root_.FiniteField.pow_card (-x / a))
+  exact ⟨m, hlt, by rw [hm, div_mul_cancel₀ _ ha, add_neg_cancel]⟩
 
 /-- **The roots of `X ^ p - X` modulo a prime ideal are the integers.** If `I` is a prime ideal
 of `R` such that `R ⧸ I` has characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent
