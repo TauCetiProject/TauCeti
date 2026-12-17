@@ -45,11 +45,11 @@ vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
 (`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
 `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
 and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
-connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). When exactly one eigenvalue
-lies below a Laplacian eigenvalue `c`, the algebraic connectivity equals `c`
-(`SimpleGraph.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`, with the
-algebraic-connectivity case
-`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
+connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). If `c` is a Laplacian
+eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the eigenvalue at index
+`n - 1 - j` (`SimpleGraph.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`); at
+`j = 1` this gives `a(G) = c`
+(`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
@@ -272,6 +272,17 @@ theorem algebraicConnectivity_of_lt_two (h : Fintype.card V < 2) :
     G.algebraicConnectivity = 0 :=
   dite_eq_right (by omega)
 
+/-- A Laplacian eigenvalue keeps the below-count under the vertex count: the index at `c`
+itself is not counted. -/
+theorem card_filter_lapEigenvalues_lt_lt_card_of_mem_lapSpectrum {c : ℝ}
+    (hc : c ∈ G.lapSpectrum) : #{i | G.lapEigenvalues i < c} < Fintype.card V := by
+  rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
+  obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
+  have hge1 : 1 ≤ #{i | c ≤ G.lapEigenvalues i} :=
+    Finset.card_pos.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩⟩
+  have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
+  omega
+
 /-- **The eigenvalue at a prescribed position from a below-count.** If `c` is a Laplacian
 eigenvalue of `G` and exactly `j` sorted eigenvalues lie strictly below `c`, then `c` is
 the eigenvalue at index `n - 1 - j`, the `(j+1)`-th smallest. -/
@@ -279,10 +290,9 @@ theorem lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt
     {c : ℝ} {j : ℕ} (hc : c ∈ G.lapSpectrum)
     (hcount : #{i | G.lapEigenvalues i < c} = j) (hj : j < Fintype.card V) :
     G.lapEigenvalues ⟨Fintype.card V - 1 - j, by omega⟩ = c := by
+  have hj' := G.card_filter_lapEigenvalues_lt_lt_card_of_mem_lapSpectrum hc
   rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc
   obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc
-  have hge1 : 1 ≤ #{i | c ≤ G.lapEigenvalues i} :=
-    Finset.card_pos.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩⟩
   have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
   apply le_antisymm
   · by_contra h
@@ -324,13 +334,10 @@ theorem algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one
     {c : ℝ} (hc : c ∈ G.lapSpectrum)
     (hcount : #{i | G.lapEigenvalues i < c} = 1) :
     G.algebraicConnectivity = c := by
-  have hc' := hc
-  rw [G.lapSpectrum_eq_map_lapEigenvalues] at hc'
-  obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hc'
-  have hge1 : 1 ≤ #{i | c ≤ G.lapEigenvalues i} :=
-    Finset.card_pos.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ k, hk.ge⟩⟩
-  have hsum := G.card_filter_lapEigenvalues_ge_add_lt c
-  rw [G.algebraicConnectivity_of_two_le (by omega)]
+  have h2 : 2 ≤ Fintype.card V := by
+    have hlt := G.card_filter_lapEigenvalues_lt_lt_card_of_mem_lapSpectrum hc
+    omega
+  rw [G.algebraicConnectivity_of_two_le h2]
   exact G.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt hc hcount (by omega)
 
 theorem algebraicConnectivity_nonneg : 0 ≤ G.algebraicConnectivity := by
