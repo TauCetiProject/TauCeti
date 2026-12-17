@@ -49,7 +49,10 @@ no element of the form `a ^ (2 * m) + s` is a real prime ideal. No noetherian hy
 * `Ideal.isReal_realRadical`, `Ideal.realRadical_le_iff`: the real radical is the least real ideal
   containing the given one.
 * `Ideal.mem_realRadical_iff`: the description of the members of the real radical.
-* `Ideal.realRadical_eq_self_iff`: an ideal equals its real radical exactly when it is real.
+* `Ideal.realRadical_eq_self_iff`, `Ideal.IsReal.realRadical_eq`: an ideal equals its real
+  radical exactly when it is real.
+* `Ideal.realRadical_mono`, `Ideal.realRadical_realRadical`: the real radical is a monotone and
+  idempotent operation on ideals.
 * `Ideal.realRadical_eq_sInf`: the real radical is the intersection of the real primes containing
   the ideal.
 
@@ -130,6 +133,24 @@ theorem realRadical_le_iff (hJ : J.IsReal) : I.realRadical ≤ J ↔ I ≤ J :=
 theorem realRadical_eq_self_iff : I.realRadical = I ↔ I.IsReal :=
   ⟨fun h ↦ h ▸ I.isReal_realRadical,
     fun h ↦ le_antisymm ((realRadical_le_iff h).2 le_rfl) I.le_realRadical⟩
+
+/-- A real ideal is its own real radical. -/
+theorem IsReal.realRadical_eq (hI : I.IsReal) : I.realRadical = I :=
+  realRadical_eq_self_iff.2 hI
+
+/-- The real radical is monotone. -/
+theorem realRadical_mono (h : I ≤ J) : I.realRadical ≤ J.realRadical :=
+  (realRadical_le_iff J.isReal_realRadical).2 (h.trans J.le_realRadical)
+
+/-- The real radical is idempotent. -/
+@[simp]
+theorem realRadical_realRadical (I : Ideal A) : I.realRadical.realRadical = I.realRadical :=
+  I.isReal_realRadical.realRadical_eq
+
+/-- The real radical of the unit ideal is the unit ideal. -/
+@[simp]
+theorem realRadical_top : (⊤ : Ideal A).realRadical = ⊤ :=
+  isReal_top.realRadical_eq
 
 end Semiring
 
@@ -250,8 +271,8 @@ theorem isReal_iff_isFormallyReal_quotient {A : Type*} [Ring A] (I : Ideal A) [I
     rw [← Quotient.eq_zero_iff_mem, ← h]
     simp only [map_add, map_mul, map_sum, hc, sq]
   · rw [← Quotient.eq_zero_iff_mem, map_add, map_pow, sq] at h
-    exact Quotient.eq_zero_iff_mem.1 <| IsFormallyReal.eq_zero_of_mul_self_eq_zero <|
-      IsFormallyReal.eq_zero_of_add_right (.mul_self _) (hs.map (Quotient.mk I)) h
+    exact Quotient.eq_zero_iff_mem.1 <|
+      IsFormallyReal.eq_zero_of_mul_self_add (hs.map (Quotient.mk I)) h
 
 section CommRing
 

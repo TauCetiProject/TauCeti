@@ -55,8 +55,7 @@ theorem IsLocalization.isFormallyReal {R : Type*} [CommSemiring R] [IsFormallyRe
     simp only [mul_zero, Fin.sum_univ_succ, mul_add, Finset.mul_sum] at this
     rw [← this]
     exact congrArg₂ _ (by ring) (Finset.sum_congr rfl fun i _ ↦ by ring)
-  have h0 := IsFormallyReal.eq_zero_of_mul_self_eq_zero <|
-    IsFormallyReal.eq_zero_of_add_right (.mul_self _) (.sum_mul_self _ _) hR
+  have h0 := IsFormallyReal.eq_zero_of_mul_self_add (.sum_mul_self _ _) hR
   have h1 : algebraMap R S (r 0) = 0 := (IsLocalization.map_eq_zero_iff M S _).2 ⟨e, h0⟩
   rw [hr, Fin.cons_zero, Algebra.smul_def] at h1
   exact (IsLocalization.map_units S d).mul_right_eq_zero.1 h1
@@ -67,8 +66,8 @@ theorem IsFractionRing.isFormallyReal_iff (R K : Type*) [CommSemiring R] [CommSe
     [Algebra R K] [IsFractionRing R K] : IsFormallyReal R ↔ IsFormallyReal K := by
   refine ⟨fun _ ↦ IsLocalization.isFormallyReal (nonZeroDivisors R) K, fun _ ↦
     .of_eq_zero_of_mul_self_add fun {s a} hs h ↦ ?_⟩
-  have ha : algebraMap R K a = 0 := IsFormallyReal.eq_zero_of_mul_self_eq_zero <|
-    IsFormallyReal.eq_zero_of_add_right (.mul_self _) (hs.map (algebraMap R K)) <| by
+  have ha : algebraMap R K a = 0 :=
+    IsFormallyReal.eq_zero_of_mul_self_add (hs.map (algebraMap R K)) <| by
       rw [← map_mul, ← map_add, h, map_zero]
   obtain ⟨c, hc⟩ := (IsLocalization.map_eq_zero_iff (nonZeroDivisors R) K a).1 ha
   exact (mul_left_mem_nonZeroDivisors_eq_zero_iff c.property).1 hc
