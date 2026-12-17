@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Determinants of projected endomorphisms
@@ -16,6 +17,7 @@ determinant by the determinant of the restriction. The preservation hypothesis
 defines the restriction in each formula. The projected determinant itself is
 defined on all endomorphisms. The same formula holds for left
 composition if the endomorphism also commutes with the projection.
+Nonvanishing for every retraction detects invariance.
 -/
 
 public section
@@ -62,5 +64,40 @@ theorem blockDet_comp_left {A : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D)
   rw [blockDet_def, blockDet_def, ← LinearMap.det_comp]
   congr 1
   exact LinearMap.ext fun v ↦ h _
+
+section Detection
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {D : Submodule K V}
+
+/-- A point outside a subspace lies in the kernel of some retraction onto it. -/
+theorem _root_.Submodule.exists_retraction_killing {x : V} (hx : x ∉ D) :
+    ∃ π : V →ₗ[K] D, π.comp D.subtype = LinearMap.id ∧ π x = 0 := by
+  obtain ⟨f, hf, hker⟩ := Submodule.exists_le_ker_of_notMem hx
+  obtain ⟨q, hq⟩ := D.subtype.exists_leftInverse_of_injective D.ker_subtype
+  let π := q - f.smulRight ((f x)⁻¹ • q x)
+  refine ⟨π, ?_, ?_⟩
+  · apply LinearMap.ext
+    intro y
+    have h0 : f y.val = 0 := hker y.property
+    have h1 : q y.val = y := LinearMap.congr_fun hq y
+    simp [π, h0, h1]
+  · simp [π, smul_inv_smul₀ hf]
+
+/-- Nonzero projected determinants for all retractions imply invariance. -/
+theorem mapsTo_of_forall_blockDet_ne_zero [FiniteDimensional K D] {A : Module.End K V}
+    (h : ∀ π : V →ₗ[K] D, π.comp D.subtype = LinearMap.id → blockDet π A ≠ 0) :
+    ∀ x ∈ D, A x ∈ D := by
+  intro x hx
+  by_contra hn
+  obtain ⟨π, hπ, h0⟩ := Submodule.exists_retraction_killing hn
+  apply h π hπ
+  rw [blockDet_def, LinearMap.det_eq_zero_iff_ker_ne_bot]
+  intro hk
+  have hm : (⟨x, hx⟩ : D) ∈ LinearMap.ker (π.comp (A.comp D.subtype)) := h0
+  rw [hk, Submodule.mem_bot] at hm
+  have hz : x = 0 := congrArg Subtype.val hm
+  exact hn (by rw [hz, map_zero]; exact D.zero_mem)
+
+end Detection
 
 end LinearMap
