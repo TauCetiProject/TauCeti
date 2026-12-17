@@ -265,8 +265,7 @@ theorem starProjection_congr {K₁ K₂ : Submodule 𝕜 E} [K₁.HasOrthogonalP
 to the complement of `Z` inside `V`. -/
 theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {Z V : Submodule 𝕜 E}
-    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection]
-    (hZ : Z ≤ V) {x : E} :
+    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection] (hZ : Z ≤ V) {x : E} :
     Z.starProjection x = V.starProjection x ↔ x ∈ (V ⊓ Zᗮ)ᗮ := by
   constructor
   · intro h
@@ -1334,8 +1333,7 @@ theorem normalPart_def (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalP
 /-- The canonical normal part operation `Δ ↦ Θ.normalPart Δ` is idempotent. -/
 @[simp]
 theorem normalPart_normalPart (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] :
-    Θ.normalPart (Θ.normalPart Δ) = Θ.normalPart Δ := by
+    [(ker Θ).HasOrthogonalProjection] : Θ.normalPart (Θ.normalPart Δ) = Θ.normalPart Δ := by
   simp only [normalPart_def]
   exact (range Θ)ᗮ.starProjection_comp_comp_starProjection_idem (ker Θ) Δ
 
@@ -1427,8 +1425,11 @@ theorem comp_starProjection_orthogonal_ker_of_ker_le {G : Type*} [AddCommMonoid 
 complement of its kernel does not change it. -/
 @[simp]
 theorem comp_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthogonalProjection] :
-    u ∘L u.kerᗮ.starProjection = u :=
-  u.comp_starProjection_orthogonal_ker_of_ker_le u le_rfl
+    u ∘L u.kerᗮ.starProjection = u := u.comp_starProjection_orthogonal_ker_of_ker_le u le_rfl
+
+/-- A continuous linear map takes the same value at `x` and at its projection onto `(ker u)ᗮ`. -/
+theorem apply_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthogonalProjection]
+    (x : E) : u (u.kerᗮ.starProjection x) = u x := congr($(u.comp_starProjection_orthogonal_ker) x)
 
 end ContinuousLinearMap
 
