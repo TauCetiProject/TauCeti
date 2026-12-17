@@ -14,7 +14,10 @@ public import TauCeti.Combinatorics.Network.Walk
 This file develops two operations on indexed families of directed walks. Memberwise
 `ArrowWalk.extractPath` preserves arrow-disjointness, vertex-disjointness and internal
 disjointness. Memberwise composition preserves arrow-disjointness when corresponding distinct
-members of the two families are compatible.
+members of the two families are compatible. We also prove weak duality by counting the walks
+that meet each vertex of a separator. The separator's weight bounds the size of any
+vertex-capacitated packing. Requiring at most one walk through each nonterminal is equivalent
+to pairwise internal disjointness.
 
 Subfamilies need no special API: restriction along an injective map is the general theorem
 `Pairwise.comp_of_injective`. Trimming families between terminal sets is developed in
