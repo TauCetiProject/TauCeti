@@ -104,45 +104,6 @@ variable {E F H G M N : Type*}
 variable [IsManifold I ∞ M] [IsManifold K ∞ N] {α : TauCeti.SmoothForm I M ℝ 1}
   {β : TauCeti.SmoothForm K N ℝ 1}
 
-namespace TauCeti.SmoothForm
-
-/-- **First-order data on an open subset: the values.** Let `f : M → N` be smooth on an open
-subset `U` of `M`, and let `y ∈ U` with `β(df_y v) = c α(v)` for every tangent vector `v`. Then
-the pullback of `β` along the restriction of `f` to `U` is `c` times the restriction of `α`
-at `y`. -/
-theorem coe_mpullback_comp_subtypeVal_apply_eq_smul {U : Opens M} {f : M → N}
-    (hf : ContMDiff I K ∞ (f ∘ (Subtype.val : U → M))) {y : U} {c : ℝ}
-    (h : ∀ v : TangentSpace I (y : M), β.val (f y) ![mfderiv I K f y v] = c * α.val y ![v]) :
-    (mpullback _ hf β).val y =
-      c • (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y := by
-  rw [coe_mpullback_comp_subtypeVal_apply, coe_mpullback_subtype_val_apply]
-  ext u
-  have hu : u = ![u 0] := funext fun j ↦ by rw [Subsingleton.elim j 0]; rfl
-  rw [hu, TauCeti.mpullback_apply_one, h]
-  -- Both sides are `c * α_y (u 0)`, read on the tangent spaces of `U` and of `M`.
-  rfl
-
-/-- **First-order data on an open subset: the exterior derivatives.** Let `f : M → N` be smooth on
-an open subset `U` of `M`, and let `y ∈ U` with `dβ(df_y v, df_y w) = c dα(v, w)` for `v` and `w`
-in `ker α_y`. Then the same holds at `y` for the pullback of `β` along the restriction of `f` to
-`U` and the restriction of `α`. -/
-theorem mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul {U : Opens M} {f : M → N}
-    (hf : ContMDiff I K ∞ (f ∘ (Subtype.val : U → M))) {y : U} {c : ℝ}
-    (h : ∀ v ∈ RoughForm.ker α.val y, ∀ w ∈ RoughForm.ker α.val y,
-      mextDeriv β.val (f y) ![mfderiv I K f y v, mfderiv I K f y w] =
-        c * mextDeriv α.val y ![v, w])
-    {v w : TangentSpace I y}
-    (hv : v ∈ RoughForm.ker (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y)
-    (hw : w ∈ RoughForm.ker (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y) :
-    mextDeriv (mpullback _ hf β).val y ![v, w] =
-      c * mextDeriv (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y ![v, w] := by
-  rw [RoughForm.mem_ker, coe_mpullback_subtype_val_apply] at hv hw
-  rw [mextDeriv_mpullback_comp_subtypeVal_apply_two, mextDeriv_mpullback_apply_two]
-  simpa only [Manifold.mfderiv_subtype_val_apply, Function.comp_apply] using
-    h v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
-
-end TauCeti.SmoothForm
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
 namespace PartialDiffeomorph
