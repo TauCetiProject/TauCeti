@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
+public import TauCeti.AlgebraicTopology.Sphere.Zero
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.Quotient
 public import TauCeti.Topology.Constructions.ReducedSuspension
@@ -48,6 +49,11 @@ the composite
 is the cube map of `Iⁿ⁺¹`, with the interval coordinate last
 (`TauCeti.sphereReducedSuspensionHomeomorph_mk` and `TauCeti.sphereSuspensionMap_cubeToSphere`).
 
+For `n = 0` the cube `I⁰` is a point and does not cover `S⁰`, so the same identification is
+made directly (`TauCeti.zeroSphereReducedSuspensionHomeomorph`): the suspension map of the
+zero-sphere (`TauCeti.zeroSphereSuspensionMap`) collapses the segment over the north pole and
+runs the segment over the other point of `S⁰` once around `S¹` along the cube map of `I¹`.
+
 Through this homeomorphism, maps out of `Sⁿ⁺¹` are maps out of the reduced suspension of `Sⁿ`,
 as needed to compare the loop space of `Sⁿ⁺¹` with the James construction on `Sⁿ`, whose
 homology is the tensor algebra on the reduced homology of `Sⁿ` (Bott–Samelson).
@@ -63,6 +69,10 @@ homology is the tensor algebra on the reduced homology of `Sⁿ` (Bott–Samelso
   `TauCeti.sphereReducedSuspensionHomeomorph_basepoint`.
 * `TauCeti.eq_sphereReducedSuspensionHomeomorph`: it is the only map from `ΣSⁿ` reading the cube
   maps with the interval coordinate last.
+* `TauCeti.zeroSphereSuspensionMap` and `TauCeti.zeroSphereReducedSuspensionHomeomorph`: the
+  suspension map `S⁰ × I → S¹` and the homeomorphism `ΣS⁰ ≃ₜ S¹`, with
+  `TauCeti.zeroSphereReducedSuspensionHomeomorph_mk` and
+  `TauCeti.zeroSphereReducedSuspensionHomeomorph_basepoint`.
 
 ## References
 
@@ -241,5 +251,131 @@ theorem eq_sphereReducedSuspensionHomeomorph [NeZero n]
   obtain ⟨⟨x, t⟩, rfl⟩ := ReducedSuspension.mk_surjective z
   obtain ⟨y, rfl⟩ := cubeToSphere_surjective n x
   rw [hg, sphereReducedSuspensionHomeomorph_mk, sphereSuspensionMap_cubeToSphere]
+
+/-! ### The zero-sphere -/
+
+/-- A point of the zero-sphere other than the north pole is its antipode, so any two such points
+are equal. -/
+private lemma eq_of_ne_sphereNorthPole_zero {x x' : sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1}
+    (hx : x ≠ sphereNorthPole 0) (hx' : x' ≠ sphereNorthPole 0) : x = x' := by
+  have key (y : sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1) (hy : y ≠ sphereNorthPole 0) :
+      (y : EuclideanSpace ℝ (Fin (0 + 1))) = -(sphereNorthPole 0 : EuclideanSpace ℝ (Fin 1)) := by
+    have hy' := (sphere_eq_pair_of_finrank_eq_one finrank_euclideanSpace_fin
+      (sphereNorthPole 0).property).subset y.property
+    exact hy'.resolve_left fun h ↦ hy (Subtype.ext h)
+  exact Subtype.ext ((key x hx).trans (key x' hx').symm)
+
+/-- The point of `I¹` with coordinate `t` lies on the boundary exactly when `t` is an endpoint. -/
+private lemma const_mem_cubeBoundary_fin_one_iff {t : I} :
+    (fun _ ↦ t : I^(Fin 1)) ∈ Cube.boundary (Fin 1) ↔ t = 0 ∨ t = 1 := by
+  simp [Cube.boundary]
+
+/-- The **suspension map of the zero-sphere** `S⁰ × I → S¹`: the segment over the north pole of
+`S⁰` goes to the north pole of `S¹`, and the segment over the other point runs once around the
+circle along the cube map of `I¹`. -/
+def zeroSphereSuspensionMap :
+    C(sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1 × I,
+      sphere (0 : EuclideanSpace ℝ (Fin (0 + 1 + 1))) 1) where
+  toFun p := if p.1 = sphereNorthPole 0 then sphereNorthPole 1 else cubeToSphere 1 fun _ ↦ p.2
+  continuous_toFun := by
+    have := discreteTopology_sphere_of_finrank_eq_one
+      (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 0 + 1)) 0 1
+    refine continuous_prod_of_discrete_left.2 fun x ↦ ?_
+    by_cases h : x = sphereNorthPole 0
+    · simpa only [h, ↓reduceIte] using continuous_const
+    · simp only [h, ↓reduceIte]
+      fun_prop
+
+/-- The suspension map of the zero-sphere collapses exactly the locus `S⁰ × ∂I ∪ {e_last} × I`, to
+the north pole. -/
+theorem zeroSphereSuspensionMap_eq_sphereNorthPole_iff
+    {p : sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1 × I} :
+    zeroSphereSuspensionMap p = sphereNorthPole 1 ↔
+      p.1 = sphereNorthPole 0 ∨ p.2 = 0 ∨ p.2 = 1 := by
+  by_cases h : p.1 = sphereNorthPole 0
+  · simp [zeroSphereSuspensionMap, h]
+  · simp [zeroSphereSuspensionMap, h, cubeToSphere_eq_sphereNorthPole_iff,
+      const_mem_cubeBoundary_fin_one_iff]
+
+/-- The suspension map of the zero-sphere identifies two points exactly when they are equal or
+both lie on the locus `S⁰ × ∂I ∪ {e_last} × I`. -/
+theorem zeroSphereSuspensionMap_eq_zeroSphereSuspensionMap_iff
+    {p p' : sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1 × I} :
+    zeroSphereSuspensionMap p = zeroSphereSuspensionMap p' ↔
+      p = p' ∨ (p.1 = sphereNorthPole 0 ∨ p.2 = 0 ∨ p.2 = 1) ∧
+        (p'.1 = sphereNorthPole 0 ∨ p'.2 = 0 ∨ p'.2 = 1) := by
+  rw [← zeroSphereSuspensionMap_eq_sphereNorthPole_iff,
+    ← zeroSphereSuspensionMap_eq_sphereNorthPole_iff]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hn : zeroSphereSuspensionMap p = sphereNorthPole 1
+    · exact Or.inr ⟨hn, h ▸ hn⟩
+    · -- Off the collapsed locus both points lie over the south pole, and the cube map of `I¹` is
+      -- injective off the boundary.
+      have hn' : ¬zeroSphereSuspensionMap p' = sphereNorthPole 1 := h ▸ hn
+      rw [zeroSphereSuspensionMap_eq_sphereNorthPole_iff, not_or] at hn hn'
+      obtain ⟨x, t⟩ := p
+      obtain ⟨x', t'⟩ := p'
+      obtain rfl := eq_of_ne_sphereNorthPole_zero hn.1 hn'.1
+      simp only [zeroSphereSuspensionMap, ContinuousMap.coe_mk, hn.1, ↓reduceIte,
+        cubeToSphere_eq_cubeToSphere_iff, const_mem_cubeBoundary_fin_one_iff] at h
+      rcases h with h | ⟨h, -⟩
+      · exact Or.inl (Prod.ext rfl (congrFun h 0))
+      · exact absurd h hn.2
+  · rintro (rfl | ⟨h, h'⟩)
+    · rfl
+    · rw [h, h']
+
+/-- The suspension map of the zero-sphere is surjective. -/
+theorem zeroSphereSuspensionMap_surjective : Function.Surjective zeroSphereSuspensionMap := by
+  intro z
+  by_cases hz : z = sphereNorthPole 1
+  · exact ⟨(sphereNorthPole 0, 0), zeroSphereSuspensionMap_eq_sphereNorthPole_iff.2 (Or.inl rfl)
+      |>.trans hz.symm⟩
+  · obtain ⟨y, rfl⟩ := exists_cubeToSphere_eq_of_ne hz
+    have hs : -sphereNorthPole 0 ≠ sphereNorthPole 0 :=
+      (ne_neg_of_mem_unit_sphere ℝ (sphereNorthPole 0)).symm
+    refine ⟨(-sphereNorthPole 0, y 0), ?_⟩
+    simp only [zeroSphereSuspensionMap, ContinuousMap.coe_mk, hs, ↓reduceIte]
+    exact congrArg (cubeToSphere 1) (funext fun i ↦ by rw [Subsingleton.elim i 0])
+
+/-- **The reduced suspension of `S⁰` is `S¹`.** The reduced suspension
+`ΣS⁰ = (S⁰ × I) / (S⁰ × ∂I ∪ {e_last} × I)` is homeomorphic to `S¹` by the map induced by
+`TauCeti.zeroSphereSuspensionMap`, sending the basepoint to the north pole. This is the case
+`n = 0` of `TauCeti.sphereReducedSuspensionHomeomorph`, where `S⁰` is not a quotient of a cube. -/
+def zeroSphereReducedSuspensionHomeomorph :
+    ReducedSuspension (sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1) (sphereNorthPole 0) ≃ₜ
+      sphere (0 : EuclideanSpace ℝ (Fin (0 + 1 + 1))) 1 :=
+  (ReducedSuspension.homeomorphOrdinaryPairQuotient _ _).trans <|
+    TopPair.ordinaryPairQuotientHomeomorph (reducedSuspensionPair _ (sphereNorthPole 0))
+      (Y := TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (0 + 1 + 1))) 1))
+      (TopCat.ofHom zeroSphereSuspensionMap) (sphereNorthPole 1)
+      (fun _ ↦ by
+        rw [TopPair.range_ofSubset_map]
+        exact zeroSphereSuspensionMap_eq_sphereNorthPole_iff.trans
+          mem_reducedSuspensionLocus.symm)
+      (fun _ _ hp h ↦ by
+        rw [TopPair.range_ofSubset_map] at hp
+        exact (zeroSphereSuspensionMap_eq_zeroSphereSuspensionMap_iff.1 h).resolve_right
+          fun h' ↦ hp (mem_reducedSuspensionLocus.2 h'.1))
+      (fun z _ ↦ zeroSphereSuspensionMap_surjective z)
+
+/-- The homeomorphism `ΣS⁰ ≃ₜ S¹` sends `[x, t]` to the image of `(x, t)` under the suspension
+map of the zero-sphere. -/
+@[simp]
+theorem zeroSphereReducedSuspensionHomeomorph_mk
+    (p : sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1 × I) :
+    zeroSphereReducedSuspensionHomeomorph (ReducedSuspension.mk p) = zeroSphereSuspensionMap p := by
+  rw [zeroSphereReducedSuspensionHomeomorph, Homeomorph.trans_apply,
+    ReducedSuspension.homeomorphOrdinaryPairQuotient_mk]
+  exact TopPair.ordinaryPairQuotientHomeomorph_π (reducedSuspensionPair _ (sphereNorthPole 0))
+    (f := TopCat.ofHom zeroSphereSuspensionMap) _ _ _ p
+
+/-- The homeomorphism `ΣS⁰ ≃ₜ S¹` sends the basepoint to the north pole. -/
+@[simp]
+theorem zeroSphereReducedSuspensionHomeomorph_basepoint :
+    zeroSphereReducedSuspensionHomeomorph ReducedSuspension.basepoint = sphereNorthPole 1 := by
+  rw [zeroSphereReducedSuspensionHomeomorph, Homeomorph.trans_apply,
+    ReducedSuspension.homeomorphOrdinaryPairQuotient_basepoint]
+  exact TopPair.ordinaryPairQuotientHomeomorph_basepoint _ _ _ _
 
 end TauCeti
