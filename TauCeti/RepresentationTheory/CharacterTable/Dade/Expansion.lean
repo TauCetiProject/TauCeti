@@ -9,7 +9,8 @@ public import TauCeti.RepresentationTheory.CharacterTable.Dade.Isometry
 public import TauCeti.RepresentationTheory.CharacterTable.Dade.Subsets
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.Algebra.Group.Pointwise.Set.Card
-import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
+import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.GroupTheory.GroupAction.Orbit.ConjSet
 import TauCeti.GroupTheory.SemidirectProduct.CyclicCoset
 import TauCeti.RepresentationTheory.Induction.VirtualCharacter
 
@@ -130,16 +131,6 @@ private theorem DadeDatum.sum_cosetAvg [CharZero k] (hD : DadeDatum L A H) {a : 
     (x : G) :
     ∑ B : Set G with (B.Nonempty ∧ B ⊆ A) ∧ a ∈ normalizer B,
       (-1) ^ (B.ncard + 1) * cosetAvg k x (dadeKernel H B) a = cosetAvg k x (H a) a := by
-  have hnorm {B : Set G} : a ∈ normalizer B ↔ ∀ b, b ∈ B ↔ a * b * a⁻¹ ∈ B :=
-    mem_set_normalizer_iff
-  have haa (b : G) : a * b * a⁻¹ = a ↔ b = a := by
-    rw [mul_inv_eq_iff_eq_mul, mul_right_inj]
-  have hins {B : Set G} (hB : a ∈ normalizer B) : a ∈ normalizer (insert a B) :=
-    hnorm.2 fun b => by rw [Set.mem_insert_iff, Set.mem_insert_iff, haa, hnorm.1 hB b]
-  have hdel {B : Set G} (hB : a ∈ normalizer B) : a ∈ normalizer (B \ {a}) :=
-    hnorm.2 fun b => by
-      rw [Set.mem_sdiff, Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_singleton_iff, haa,
-        hnorm.1 hB b]
   have hterm {B : Set G} (hne : B.Nonempty) (hB : B ⊆ A) (haB : a ∈ normalizer B) (hnot : a ∉ B) :
       (-1) ^ (B.ncard + 1) * cosetAvg k x (dadeKernel H B) a +
         (-1) ^ ((insert a B).ncard + 1) * cosetAvg k x (dadeKernel H (insert a B)) a = 0 := by
@@ -148,7 +139,7 @@ private theorem DadeDatum.sum_cosetAvg [CharZero k] (hD : DadeDatum L A H) {a : 
   have hnonempty {B : Set G} (h : a ∈ B) (hBa : B ≠ {a}) : (B \ {a}).Nonempty :=
     Set.sdiff_nonempty.2 fun hs => hBa (Set.Subset.antisymm hs (Set.singleton_subset_iff.2 h))
   rw [← Finset.add_sum_erase _ _ (a := ({a} : Set G)) (by
-    simp [ha, hnorm, haa])]
+    simp [ha, mem_set_normalizer_iff, mul_inv_eq_iff_eq_mul])]
   simp only [Set.ncard_singleton, dadeKernel_singleton]
   rw [Finset.sum_involution (fun B _ => if a ∈ B then B \ {a} else insert a B), add_zero]
   · norm_num
@@ -156,7 +147,8 @@ private theorem DadeDatum.sum_cosetAvg [CharZero k] (hD : DadeDatum L A H) {a : 
     simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and] at hB
     obtain ⟨hBa, ⟨hne, hBA⟩, haB⟩ := hB
     split_ifs with h
-    · have := hterm (hnonempty h hBa) (Set.sdiff_subset.trans hBA) (hdel haB) (by simp)
+    · have := hterm (hnonempty h hBa) (Set.sdiff_subset.trans hBA)
+        (mem_normalizer_sdiff_singleton haB (Commute.refl a)) (by simp)
       rwa [Set.insert_sdiff_singleton, Set.insert_eq_of_mem h, add_comm] at this
     · exact hterm hne hBA haB h
   · intro B _ _ h
@@ -167,9 +159,11 @@ private theorem DadeDatum.sum_cosetAvg [CharZero k] (hD : DadeDatum L A H) {a : 
     simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
     obtain ⟨hBa, ⟨hne, hBA⟩, haB⟩ := hB
     split_ifs with h
-    · refine ⟨fun h' => ?_, ⟨hnonempty h hBa, Set.sdiff_subset.trans hBA⟩, hdel haB⟩
+    · refine ⟨fun h' => ?_, ⟨hnonempty h hBa, Set.sdiff_subset.trans hBA⟩,
+        mem_normalizer_sdiff_singleton haB (Commute.refl a)⟩
       exact (h'.ge (Set.mem_singleton a)).2 rfl
-    · refine ⟨fun h' => ?_, ⟨Set.insert_nonempty _ _, Set.insert_subset ha hBA⟩, hins haB⟩
+    · refine ⟨fun h' => ?_, ⟨Set.insert_nonempty _ _, Set.insert_subset ha hBA⟩,
+        mem_normalizer_insert haB (Commute.refl a)⟩
       obtain ⟨b, hb⟩ := hne
       have hba : b = a := h'.le (Set.mem_insert_of_mem a hb)
       exact h (hba ▸ hb)
@@ -343,58 +337,9 @@ private theorem DadeDatum.localValue_conj_smul (hD : DadeDatum L A H) (hB : B �
   refine Finset.sum_congr rfl fun m _ => ?_
   have hmem : (l : G) * m * (l : G)⁻¹ ∈ normalizer (MulAut.conj (l : G) • B) ↔
       (m : G) ∈ normalizer B := by
-    -- The pointwise action of `MulAut G` on sets is by images.
-    have hnorm {g : G} {S : Set G} : g ∈ normalizer S ↔ MulAut.conj g • S = S :=
-      mem_normalizer_iff_conj_image_eq
-    rw [hnorm, hnorm, smul_smul, ← map_mul,
-      inv_mul_cancel_right, map_mul, mul_smul, smul_left_cancel_iff]
+    simpa using smul_mem_normalizer_smul_iff (g := (m : G)) (S := B) (MulAut.conj (l : G))
   simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, MulAut.conj_apply, coe_mul, coe_inv, hmem,
-    hD.dadeKernel_conj_smul hB l.property, cosetAvg_conj]
-  rw [show f.val (l * m * l⁻¹) = f.val m from ClassFunction.apply_conj ..]
-
-/-- The conjugation action of `L` on the subsets of `G`. It is not an instance, since `L` also acts
-on them by left multiplication. -/
-private abbrev conjSetAction (L : Subgroup G) : MulAction L (Set G) :=
-  MulAction.compHom (Set G) ((MulAut.conj (G := G)).comp L.subtype)
-
-omit [Fintype G] in
-/-- Two sets are in the same orbit of `conjSetAction L` when an element of `L` conjugates one to
-the other. -/
-private theorem orbitRel_conjSetAction_iff {B C : Set G} :
-    letI := conjSetAction L
-    MulAction.orbitRel L (Set G) B C ↔ ∃ l ∈ L, MulAut.conj l • C = B := by
-  -- These shadow the pointwise action by left multiplication.
-  let act := conjSetAction L
-  let := act.toSMul
-  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists]
-  simp only [MulAction.compHom_smul_def, MonoidHom.comp_apply, subtype_apply, exists_prop]
-
-open Classical in
-/-- Summing over the `L`-conjugates of `C` a function constant on them: there are `|L : N_L(C)|`
-of them. This is `TauCeti.MulAction.sum_smul_eq_natCard_stabilizer_nsmul` for the conjugation
-action of `L` on sets. -/
-private theorem natCard_mul_eq_sum_conj (C : Set G) {F : Set G → k}
-    (hF : ∀ l : L, F (MulAut.conj (l : G) • C) = F C) :
-    (Nat.card L : k) * F C = Nat.card (L ⊓ normalizer C : Subgroup G) *
-      ∑ B : Set G with ∃ l ∈ L, MulAut.conj l • C = B, F B := by
-  -- These shadow the pointwise action by left multiplication.
-  let act := conjSetAction L
-  let := act.toSMul
-  have hstab : MulAction.stabilizer L C = (L ⊓ normalizer C).subgroupOf L := by
-    ext l
-    rw [MulAction.mem_stabilizer_iff, mem_subgroupOf, mem_inf, and_iff_right l.property]
-    -- The action of `L` on sets is by images under conjugation.
-    exact mem_normalizer_iff_conj_image_eq.symm
-  have h := MulAction.sum_smul_eq_natCard_stabilizer_nsmul (G := L) F C
-  rw [hstab, Nat.card_congr (subgroupOfEquivOfLe inf_le_left).toEquiv, nsmul_eq_mul,
-    finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)] at h
-  simp only [MulAction.compHom_smul_def, MonoidHom.comp_apply, subtype_apply, hF, Finset.sum_const,
-    Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul] at h
-  rw [h]
-  congr 1
-  refine Finset.sum_congr (Finset.ext fun B => ?_) fun _ _ => rfl
-  rw [Set.Finite.mem_toFinset, ← MulAction.orbitRel_apply, orbitRel_conjSetAction_iff,
-    Finset.mem_filter_univ]
+    hD.dadeKernel_conj_smul hB l.property, cosetAvg_conj, ClassFunction.apply_conj]
 
 /-- **The Dade map as a signed sum of inductions** (Peterfalvi (2.10)). Let `R` be a set of
 representatives of the `L`-conjugacy classes of nonempty subsets of `A`. For `f ∈ CF(L, A)`, the
@@ -423,8 +368,9 @@ theorem DadeDatum.dadeMap_eq_sum {G : Type*} [Group G] [Finite G] {k : Type*} [F
     obtain ⟨hne, hCA⟩ := hRA C C.property
     have hN : (Nat.card (L ⊓ normalizer C.val : Subgroup G) : k) ≠ 0 :=
       Nat.cast_ne_zero.2 Nat.card_pos.ne'
-    have h := natCard_mul_eq_sum_conj (L := L) C.val (F := F) fun l => by
-      simp only [F, Set.ncard_smul_set, hD.localValue_conj_smul hCA]
+    have h := natCard_nsmul_eq_finsum_conj_smul (L := L) C.val (F := F) fun l hl => by
+      simp only [F, Set.ncard_smul_set, hD.localValue_conj_smul hCA f.val x ⟨l, hl⟩]
+    rw [finsum_mem_eq_toFinset_sum, Set.toFinset_ofPred, nsmul_eq_mul, nsmul_eq_mul] at h
     refine mul_left_cancel₀ hN (Eq.trans ?_ h)
     rw [AddSubgroupClass.coe_zsmul, Pi.smul_apply, indClassFunction_apply, zsmul_eq_mul]
     simp only [F, ← hD.natCard_mul_indClassFun hCA hne]
