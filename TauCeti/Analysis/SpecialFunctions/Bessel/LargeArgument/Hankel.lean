@@ -99,13 +99,6 @@ private theorem two_div_pi_mul_I_mul_cpow_half (ν : ℂ) :
   rw [h4]
   field_simp
 
-/-- For `z` off the cut, `arg (2/(πz)) = -arg z`. -/
-private theorem arg_two_div_pi_mul {z : ℂ} (hz : arg z ≠ π) : arg (2 / (π * z)) = -arg z := by
-  have h : (2 : ℂ) / (π * z) = ((2 / π : ℝ) : ℂ) * z⁻¹ := by
-    push_cast
-    rw [div_mul_eq_div_div, div_eq_mul_inv]
-  rw [h, arg_ofReal_mul (by positivity), arg_inv, ite_eq_right hz]
-
 /-! ### The expansions -/
 
 /-- **Hankel's expansion of `H⁽¹⁾_ν`** (DLMF 10.17.5): for every complex order `ν`, every `δ > 0`
@@ -134,7 +127,7 @@ theorem isBigO_hankelH1_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
   · filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
       mem_inf_of_right (mem_principal_self _)] with z hz0 ⟨hz, hzπ⟩
     have hroot := pi_div_two_mul_mul_cpow_half (u := -I) (v := I) (z := z) (by simp) (by
-      rw [arg_I, arg_two_div_pi_mul hzπ]
+      rw [arg_I, ← div_div, ← ofReal_ofNat, ← ofReal_div, arg_ofReal_div _ (by positivity) hzπ]
       exact ⟨by linarith [(arg_le_pi z).lt_of_ne hzπ], by linarith⟩)
     have hsum : ∑ k ∈ Finset.range N, hankelCoeff ν k / (-I * z) ^ k =
         ∑ k ∈ Finset.range N, I ^ k * hankelCoeff ν k / z ^ k :=
@@ -177,7 +170,7 @@ theorem isBigO_hankelH2_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
       linarith [neg_pi_lt_arg z]
     have hroot : (2 / (π * conj z)) ^ (1 / 2 : ℂ) = conj ((2 / (π * z)) ^ (1 / 2 : ℂ)) := by
       have h := cpow_conj (2 / (π * conj z)) (1 / 2) (by
-        rw [arg_two_div_pi_mul hz']
+        rw [← div_div, ← ofReal_ofNat, ← ofReal_div, arg_ofReal_div _ (by positivity) hz']
         linarith [neg_pi_lt_arg (conj z)])
       simpa [map_ofNat] using h
     rw [Function.comp_apply, hankelH1_conj ν (hπ hz), hexp, hroot, ← norm_conj (hankelH2 ν z - _)]
