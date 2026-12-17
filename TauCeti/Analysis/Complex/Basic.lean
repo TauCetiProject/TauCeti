@@ -1055,4 +1055,4 @@ theorem LinearIsometry.norm_map_I {E : Type*} [SeminormedAddCommGroup E] [Module
 for every real `t`, both sides being `0` for `t = 0`. -/
 theorem Real.neg_one_div_I_mul (t : ℝ) :
     -1 / (Complex.I * (t : ℂ)) = Complex.I * ↑t⁻¹ := by
-  rw [Complex.ofReal_inv, neg_div, one_div, mul_inv, Complex.inv_I, neg_mul, neg_neg]
+  simp [div_eq_mul_inv, mul_comm]

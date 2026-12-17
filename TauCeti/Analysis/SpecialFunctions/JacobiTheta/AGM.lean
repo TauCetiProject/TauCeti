@@ -78,26 +78,22 @@ theorem _root_.Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mu
         ((jacobiThetaFour 0 (I * s)).re ^ 2).toNNReal =
       agm ((jacobiThetaThree 0 (I * ↑(2 * s))).re ^ 2).toNNReal
         ((jacobiThetaFour 0 (I * ↑(2 * s))).re ^ 2).toNNReal := by
-  obtain ⟨a, ha⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaThree_zero_I_mul s)
-  obtain ⟨b, hb⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaFour_zero_I_mul s)
-  obtain ⟨a', ha'⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaThree_zero_I_mul (2 * s))
-  obtain ⟨b', hb'⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaFour_zero_I_mul (2 * s))
   have e : 2 * (I * s) = I * ((2 * s : ℝ) : ℂ) := by push_cast; ring
   have hA := jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq (I * s)
   have hG := jacobiThetaThree_zero_mul_jacobiThetaFour_zero (I * s)
-  rw [e, ha, hb, ha'] at hA
-  rw [e, ha, hb, hb'] at hG
-  have hA' : a ^ 2 + b ^ 2 = 2 * a' ^ 2 := by exact_mod_cast hA
-  have hG' : a * b = b' ^ 2 := by exact_mod_cast hG
-  simp only [ha, hb, ha', hb', ofReal_re]
+  rw [e, ← Real.ofReal_re_jacobiThetaThree_zero_I_mul s,
+    ← Real.ofReal_re_jacobiThetaFour_zero_I_mul s,
+    ← Real.ofReal_re_jacobiThetaThree_zero_I_mul (2 * s)] at hA
+  rw [e, ← Real.ofReal_re_jacobiThetaThree_zero_I_mul s,
+    ← Real.ofReal_re_jacobiThetaFour_zero_I_mul s,
+    ← Real.ofReal_re_jacobiThetaFour_zero_I_mul (2 * s)] at hG
+  norm_cast at hA hG
   rw [NNReal.agm_eq_agm_gm_am, NNReal.agm_comm]
   congr 1 <;> apply NNReal.eq
   · simp only [NNReal.coe_div, NNReal.coe_add, NNReal.coe_ofNat,
       _root_.Real.coe_toNNReal _ (sq_nonneg _)]
     linarith
-  · rw [_root_.Real.coe_sqrt, NNReal.coe_mul, _root_.Real.coe_toNNReal _ (sq_nonneg _),
-      _root_.Real.coe_toNNReal _ (sq_nonneg _), _root_.Real.coe_toNNReal _ (sq_nonneg _),
-      ← mul_pow, hG', _root_.Real.sqrt_sq (sq_nonneg _)]
+  · simp [_root_.Real.coe_toNNReal _ (sq_nonneg _), ← mul_pow, hG, _root_.Real.sqrt_sq_eq_abs]
 
 /-- **The AGM of the theta constants**: `M(θ₃²(0|it), θ₄²(0|it)) = 1` for `t > 0`. One AGM
 step maps the pair at `it` to the pair at `2it`, and both theta constants tend to `1` as
@@ -155,15 +151,13 @@ theorem legendreK_thetaModulus_I_mul_re {t : ℝ} (ht : 0 < t) :
 `exp(-π K(k′)/K(k))`. -/
 theorem legendreK_thetaComplModulus_div_legendreK_thetaModulus {t : ℝ} (ht : 0 < t) :
     legendreK (thetaComplModulus (I * t)).re / legendreK (thetaModulus (I * t)).re = t := by
-  obtain ⟨a, ha⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaThree_zero_I_mul t)
-  obtain ⟨a', ha'⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaThree_zero_I_mul t⁻¹)
   have h := Real.jacobiThetaThree_zero_I_mul_inv_sq t
+  rw [← Real.ofReal_re_jacobiThetaThree_zero_I_mul t⁻¹,
+    ← Real.ofReal_re_jacobiThetaThree_zero_I_mul t] at h
+  norm_cast at h
   have ha₁ := one_le_jacobiThetaThree_zero_I_mul_re ht
-  rw [ha, ha'] at h
-  have h' : a' ^ 2 = t * a ^ 2 := by exact_mod_cast h
   rw [← Real.thetaModulus_I_mul_inv, legendreK_thetaModulus_I_mul_re (inv_pos.2 ht),
-    legendreK_thetaModulus_I_mul_re ht, ha, ha', ofReal_re, ofReal_re, h']
-  rw [ha, ofReal_re] at ha₁
+    legendreK_thetaModulus_I_mul_re ht, h]
   field_simp
 
 /-- **Jacobi's formula** `K(k) = (π/2) θ₃²(0|it)` and `K(k′) = t K(k)` for `t > 0`, with
@@ -175,7 +169,7 @@ theorem legendreK_thetaModulus {t : ℝ} (ht : 0 < t) :
   refine ⟨?_, ?_⟩
   · rw [legendreK_thetaModulus_I_mul_re ht]
     push_cast
-    rw [conj_eq_iff_re.1 (Real.conj_jacobiThetaThree_zero_I_mul t)]
+    rw [Real.ofReal_re_jacobiThetaThree_zero_I_mul]
   · have h := legendreK_thetaComplModulus_div_legendreK_thetaModulus ht
     have := Real.thetaModulus_I_mul_re_lt_one t
     rwa [div_eq_iff (legendreK_pos (by nlinarith [thetaModulus_I_mul_re_pos ht])).ne'] at h
@@ -209,7 +203,7 @@ theorem existsUnique_thetaModulus_eq {k : ℝ} (hk₀ : 0 < k) (hk₁ : k < 1) :
   obtain ⟨u, hu₀, hgu⟩ := hgc.surjOn_Icc (mem_Ioi.2 (inv_pos.2 hs)) hs ⟨hinv.le, hs₁.le⟩
   rw [mem_Ioi] at hu₀
   have hku : thetaModulus (I * ↑u⁻¹) = k := by
-    rw [Real.thetaModulus_I_mul_inv, ← conj_eq_iff_re.1 (Real.conj_thetaComplModulus_I_mul u)]
+    rw [Real.thetaModulus_I_mul_inv, ← Real.ofReal_re_thetaComplModulus_I_mul]
     exact congrArg _ hgu
   exact ⟨u⁻¹, ⟨inv_pos.2 hu₀, hku⟩, fun t ⟨ht, hkt⟩ ↦ by
     rw [key t ht hkt, key _ (inv_pos.2 hu₀) hku]⟩

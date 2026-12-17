@@ -24,7 +24,9 @@ maps `it` to `i/t` and interchanges `k` and `k′`.
 
 * `Real.conj_jacobiThetaThree_zero_I_mul`, `Real.conj_jacobiThetaFour_zero_I_mul`,
   `Real.conj_thetaModulus_I_mul`, `Real.conj_thetaComplModulus_I_mul`: the theta constants
-  and the moduli are real on the imaginary axis.
+  and the moduli are real on the imaginary axis; `Real.ofReal_re_jacobiThetaThree_zero_I_mul`,
+  `Real.ofReal_re_jacobiThetaFour_zero_I_mul`, `Real.ofReal_re_thetaModulus_I_mul`,
+  `Real.ofReal_re_thetaComplModulus_I_mul`: the same in the form `((f (it)).re : ℂ) = f (it)`.
 * `TauCeti.one_le_jacobiThetaThree_zero_I_mul_re`, `TauCeti.jacobiThetaFour_zero_I_mul_re_pos`:
   `1 ≤ θ₃(0|it)` and `0 < θ₄(0|it)` for `t > 0`.
 * `Real.thetaModulus_I_mul_inv`, `Real.thetaComplModulus_I_mul_inv`: `k(i/t) = k′(it)` and
@@ -61,6 +63,16 @@ namespace TauCeti
   rw [← jacobiThetaFour_conj]
   simp
 
+/-- `θ₃(0|it)` is the complex number of its real part, for real `t`. -/
+@[simp] theorem _root_.Real.ofReal_re_jacobiThetaThree_zero_I_mul (t : ℝ) :
+    ((jacobiThetaThree 0 (I * t)).re : ℂ) = jacobiThetaThree 0 (I * t) :=
+  conj_eq_iff_re.1 (Real.conj_jacobiThetaThree_zero_I_mul t)
+
+/-- `θ₄(0|it)` is the complex number of its real part, for real `t`. -/
+@[simp] theorem _root_.Real.ofReal_re_jacobiThetaFour_zero_I_mul (t : ℝ) :
+    ((jacobiThetaFour 0 (I * t)).re : ℂ) = jacobiThetaFour 0 (I * t) :=
+  conj_eq_iff_re.1 (Real.conj_jacobiThetaFour_zero_I_mul t)
+
 /-- `1 ≤ θ₃(0|it)` for `t > 0`: every term of `θ₃(0|it) = 1 + 2 ∑_{n≥1} e^{-πn²t}` is
 positive. -/
 theorem one_le_jacobiThetaThree_zero_I_mul_re {t : ℝ} (ht : 0 < t) :
@@ -86,6 +98,11 @@ theorem jacobiThetaFour_zero_I_mul_re_pos {t : ℝ} (ht : 0 < t) :
   simp only [thetaComplModulus_def, map_div₀, map_pow, Real.conj_jacobiThetaFour_zero_I_mul,
     Real.conj_jacobiThetaThree_zero_I_mul]
 
+/-- `k′(it)` is the complex number of its real part, for real `t`. -/
+@[simp] theorem _root_.Real.ofReal_re_thetaComplModulus_I_mul (t : ℝ) :
+    ((thetaComplModulus (I * t)).re : ℂ) = thetaComplModulus (I * t) :=
+  conj_eq_iff_re.1 (Real.conj_thetaComplModulus_I_mul t)
+
 /-- Inversion on the imaginary axis: `k(i/t) = k′(it)`, for every real `t`. -/
 theorem _root_.Real.thetaModulus_I_mul_inv (t : ℝ) :
     thetaModulus (I * ↑t⁻¹) = thetaComplModulus (I * t) := by
@@ -101,21 +118,27 @@ theorem _root_.Real.thetaComplModulus_I_mul_inv (t : ℝ) :
     conj (thetaModulus (I * t)) = thetaModulus (I * t) := by
   rw [← Real.thetaComplModulus_I_mul_inv, Real.conj_thetaComplModulus_I_mul]
 
+/-- `k(it)` is the complex number of its real part, for real `t`. -/
+@[simp] theorem _root_.Real.ofReal_re_thetaModulus_I_mul (t : ℝ) :
+    ((thetaModulus (I * t)).re : ℂ) = thetaModulus (I * t) :=
+  conj_eq_iff_re.1 (Real.conj_thetaModulus_I_mul t)
+
 /-- Inversion of `θ₃` on the imaginary axis: `θ₃²(0|i/t) = t θ₃²(0|it)`, for every real `t`. -/
 theorem _root_.Real.jacobiThetaThree_zero_I_mul_inv_sq (t : ℝ) :
     jacobiThetaThree 0 (I * ↑t⁻¹) ^ 2 = t * jacobiThetaThree 0 (I * t) ^ 2 := by
   rw [← Real.neg_one_div_I_mul, jacobiThetaThree_zero_neg_inv, mul_pow, one_div,
-    cpow_ofNat_inv_pow, ← mul_assoc (-I), neg_mul, I_mul_I, neg_neg, one_mul]
+    cpow_ofNat_inv_pow]
+  ring_nf
+  simp
 
 /-- The complementary modulus on the imaginary axis as a quotient of real theta constants:
 `k′(it) = θ₄²(0|it)/θ₃²(0|it)`. -/
 theorem _root_.Real.thetaComplModulus_I_mul_re (t : ℝ) :
     (thetaComplModulus (I * t)).re =
       (jacobiThetaFour 0 (I * t)).re ^ 2 / (jacobiThetaThree 0 (I * t)).re ^ 2 := by
-  obtain ⟨a, ha⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaThree_zero_I_mul t)
-  obtain ⟨b, hb⟩ := conj_eq_iff_real.1 (Real.conj_jacobiThetaFour_zero_I_mul t)
-  rw [thetaComplModulus_def, ha, hb, ← ofReal_pow, ← ofReal_pow, ← ofReal_div, ofReal_re,
-    ofReal_re, ofReal_re]
+  rw [thetaComplModulus_def, ← Real.ofReal_re_jacobiThetaFour_zero_I_mul t,
+    ← Real.ofReal_re_jacobiThetaThree_zero_I_mul t]
+  norm_cast
 
 /-- `0 < k′(it)` for `t > 0`. -/
 theorem thetaComplModulus_I_mul_re_pos {t : ℝ} (ht : 0 < t) :
@@ -134,8 +157,7 @@ theorem thetaModulus_I_mul_re_pos {t : ℝ} (ht : 0 < t) : 0 < (thetaModulus (I 
 @[simp] theorem thetaModulus_I_mul_re_sq_add_thetaComplModulus_I_mul_re_sq {t : ℝ} (ht : 0 < t) :
     (thetaModulus (I * t)).re ^ 2 + (thetaComplModulus (I * t)).re ^ 2 = 1 := by
   have h := thetaModulus_sq_add_thetaComplModulus_sq (τ := I * t) (by simpa using ht)
-  rw [← conj_eq_iff_re.1 (Real.conj_thetaModulus_I_mul t),
-    ← conj_eq_iff_re.1 (Real.conj_thetaComplModulus_I_mul t)] at h
+  rw [← Real.ofReal_re_thetaModulus_I_mul t, ← Real.ofReal_re_thetaComplModulus_I_mul t] at h
   exact_mod_cast h
 
 /-- `k(it) < 1` for every real `t` (for `t ≤ 0` the junk value is `0`). -/

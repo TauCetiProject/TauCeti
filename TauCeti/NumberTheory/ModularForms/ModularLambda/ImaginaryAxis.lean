@@ -13,7 +13,8 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 /-!
 # Modular lambda on the imaginary axis
 
-The value `λ(it)` is real for every real `t` (`Real.conj_modularLambda_I_mul`), since `η`
+The value `λ(it)` is real for every real `t` (`Real.conj_modularLambda_I_mul`, and in the form
+`((λ(it)).re : ℂ) = λ(it)`, `Real.ofReal_re_modularLambda_I_mul`), since `η`
 commutes with conjugation up to the reflection `z ↦ -conj z`, which fixes `it`. For `t > 0`,
 the identity `λ(it) = k(it)²` places `λ(it)` in the real interval `(0, 1)`.
 The function is continuous for `t > 0` and tends to `1` at zero and to `0` at infinity.
@@ -31,11 +32,16 @@ namespace TauCeti.ModularForm
     conj (modularLambda (I * t)) = modularLambda (I * t) := by
   simp [modularLambda_def, conj_eta, map_ofNat, mul_left_comm (2 : ℂ), neg_div]
 
+/-- `λ(it)` is the complex number of its real part, for real `t`. -/
+@[simp] theorem _root_.Real.ofReal_re_modularLambda_I_mul (t : ℝ) :
+    ((modularLambda (I * t)).re : ℂ) = modularLambda (I * t) :=
+  conj_eq_iff_re.1 (Real.conj_modularLambda_I_mul t)
+
 /-- The real part of `λ(it)` lies strictly between zero and one for `t > 0`. -/
 theorem modularLambda_I_mul_re_mem_Ioo {t : ℝ} (ht : 0 < t) :
     (modularLambda (I * t)).re ∈ Ioo (0 : ℝ) 1 := by
   rw [modularLambda_eq_thetaModulus_sq (by simpa using ht),
-    ← conj_eq_iff_re.1 (Real.conj_thetaModulus_I_mul t), ← ofReal_pow, ofReal_re]
+    ← Real.ofReal_re_thetaModulus_I_mul, ← ofReal_pow, ofReal_re]
   have hk := thetaModulus_I_mul_re_pos ht
   exact ⟨pow_pos hk _, pow_lt_one₀ hk.le t.thetaModulus_I_mul_re_lt_one (by decide)⟩
 
