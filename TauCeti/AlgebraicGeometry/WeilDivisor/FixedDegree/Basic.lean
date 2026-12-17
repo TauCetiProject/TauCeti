@@ -259,7 +259,7 @@ lemma pushforward_ofFinsupp (f : X → Y) (m : X →₀ ℕ) (hm : m.sum (fun _ 
   ext y
   rw [coe_pushforward, coe_ofFinsupp, coe_ofFinsupp, WeilDivisor.coeff_pushforward,
     WeilDivisor.coeff_ofFinsupp]
-  simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_ite]
+  simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_ite, @eq_comm _ y]
 
 /-- The multiplicity function of a pushforward is the pushed-forward multiplicity function. -/
 @[simp]

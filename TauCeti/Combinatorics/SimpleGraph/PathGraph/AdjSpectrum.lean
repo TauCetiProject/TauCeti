@@ -39,6 +39,11 @@ exhaust the spectrum.
   `2 cos (π / (n + 1))`.
 - `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
   ratio.
+- `SimpleGraph.le_two_mul_cos_two_pi_div_pathGraph_of_mem_adjSpectrum_of_lt_largestEigenvalue` :
+  for `[Nonempty (Fin N)]`, every eigenvalue of `A(P_N)` strictly below `λ₁(P_N)` is at most
+  `2 cos (2π / (N + 1))`.
+- `SimpleGraph.two_mul_cos_two_pi_div_mem_adjSpectrum_pathGraph` : for `2 ≤ N`, that bound is
+  attained: `2 cos (2π / (N + 1))` is the `j = 1` eigenvalue of `A(P_N)`.
 
 ## References
 
@@ -183,5 +188,40 @@ theorem largestEigenvalue_pathGraph_four : (pathGraph 4).largestEigenvalue = Rea
   rw [largestEigenvalue_pathGraph, Real.goldenRatio]
   norm_num [cos_pi_div_five]
   ring
+
+/-- Every eigenvalue of `A(P_N)` strictly below `λ₁(P_N)` is at most
+`2 cos (2π / (N + 1))`. -/
+theorem le_two_mul_cos_two_pi_div_pathGraph_of_mem_adjSpectrum_of_lt_largestEigenvalue {N : ℕ}
+    [Nonempty (Fin N)] {μ : ℝ} (hμ : μ ∈ (pathGraph N).adjSpectrum)
+    (hlt : μ < (pathGraph N).largestEigenvalue) :
+    μ ≤ 2 * cos (2 * π / (N + 1)) := by
+  rw [adjSpectrum_pathGraph] at hμ
+  obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
+  have hj_lt : j < N := Multiset.mem_range.1 hj
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · rw [largestEigenvalue_pathGraph] at hlt
+    simp at hlt
+  · -- The ordering step is the strict antitonicity of the path parametrization.
+    have h1N : (1 : ℕ) ≤ N := by omega
+    have hle : (fun k : ℕ => 2 * cos (π * ((k : ℝ) + 1) / ((N : ℝ) + 1))) j ≤
+        (fun k : ℕ => 2 * cos (π * ((k : ℝ) + 1) / ((N : ℝ) + 1))) 1 :=
+      (TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div N).antitoneOn h1N hj_lt.le hj0
+    simp only [] at hle
+    have e : π * (((1 : ℕ) : ℝ) + 1) / ((N : ℝ) + 1) = 2 * π / ((N : ℝ) + 1) := by
+      push_cast
+      ring
+    rw [e] at hle
+    exact hle
+
+/-- For `2 ≤ N`, the second-level bound is attained: `2 cos (2π / (N + 1))` is the `j = 1`
+eigenvalue of `A(P_N)`. -/
+theorem two_mul_cos_two_pi_div_mem_adjSpectrum_pathGraph {N : ℕ} (hN : 2 ≤ N) :
+    2 * cos (2 * π / ((N : ℝ) + 1)) ∈ (pathGraph N).adjSpectrum := by
+  rw [adjSpectrum_pathGraph]
+  refine Multiset.mem_map.2 ⟨1, Multiset.mem_range.2 (by omega : 1 < N), ?_⟩
+  have e : (2 : ℝ) * π / ((N : ℝ) + 1) = π * (((1 : ℕ) : ℝ) + 1) / ((N : ℝ) + 1) := by
+    push_cast
+    ring
+  rw [e]
 
 end SimpleGraph

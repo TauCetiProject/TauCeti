@@ -254,7 +254,7 @@ private theorem coe_ofContMDiffSection_smul_chartSection {i : Fin A.n} {ψ : M �
     A.sectionChartData_coord_ae_eq μ i s, hu l, Wkp.value_contDiffOnSMulL_ae _ _ _ k _ (u l),
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y h₁ h₂ h₃ h₄ hy
   refine (h₁.trans ?_).trans h₄.symm
-  rw [h₂, h₃, hs, A.coord_fun_smul i ψ _ hy, coord_chartSection f hy, map_smul, Finsupp.smul_apply,
+  rw [h₂, h₃, hs, A.coord_fun_smul i ψ _ hy, coord_chartSection f hy, map_smul, smul_apply,
     smul_eq_mul]
 
 omit [T2Space M] in

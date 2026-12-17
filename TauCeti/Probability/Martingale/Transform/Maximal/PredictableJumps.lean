@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Transform.Maximal.Lp
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+import TauCeti.Probability.Martingale.PaleyWalsh.JumpNorm
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 /-!
@@ -136,12 +137,8 @@ theorem eLpNorm_iSup_transform_le (hF : IsPaleyWalshFiltration μ F r)
           eLpNorm (fun ω ↦ ⨆ j ∈ Icc 0 (n : ℤ), ‖f j ω‖ₑ) p μ := by
   have := hF.iIndepFun.isProbabilityMeasure
   refine hf.martingaleOnCover.eLpNorm_iSup_transform_le_of_predictable_norm
-    hq₀ hq hp₀ hp hK hLK hg hg₀ hgv hvL fun j hj ↦ ?_
-  have hj₀ : 0 ≤ j - 1 := by have := (mem_Ioc.mp hj).1; omega
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le hj₀
-  have hsucc : ((k + 1 : ℕ) : ℤ) = j := by omega
-  rw [hk, ← hsucc]
-  exact hF.aestronglyMeasurable_norm_sub hf k
+    hq₀ hq hp₀ hp hK hLK hg hg₀ hgv hvL fun j hj ↦
+      (hF.binaryFiltrationThrough n).aestronglyMeasurable_norm_sub hf (mem_Ioc.mp hj).2
 
 omit [SigmaFiniteFiltration μ F] in
 /-- On a binary filtration, a weak Hardy bound at `q` controls the terminal transform

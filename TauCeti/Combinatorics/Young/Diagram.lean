@@ -23,7 +23,9 @@ Mathlib's `YoungDiagram.rowLens` records the lengths of the rows of a Young diag
 counts the cells of a diagram row by row: the first `k` row lengths sum to the number of cells
 lying in the first `k` rows, whether those lengths are summed as
 `∑ i ∈ Finset.range k, μ.rowLen i` or as `(μ.rowLens.take k).sum`, and each further row adds
-its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`).  Read as a multiset, the row
+its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`).  A linear relation between
+the rows of several diagrams sums to one between their sizes
+(`YoungDiagram.card_add_card_add_rowLen_zero_eq`).  Read as a multiset, the row
 lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens`), so sums and
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
@@ -191,6 +193,23 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   rw [sum_range_rowLen_eq_card_filter_fst]
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
+
+/-- **The sizes of Young diagrams with a linear relation between their rows, shifted by one.** If
+`μ_(i+1) + ρ_i = ν_i + ν'_(i+1)` for every `i`, then summing over `i` gives
+`(|μ| - μ_0) + |ρ| = |ν| + (|ν'| - ν'_0)`, stated here without subtraction. -/
+theorem card_add_card_add_rowLen_zero_eq {μ ρ ν ν' : YoungDiagram}
+    (h : ∀ i, μ.rowLen (i + 1) + ρ.rowLen i = ν.rowLen i + ν'.rowLen (i + 1)) :
+    μ.card + ρ.card + ν'.rowLen 0 = ν.card + ν'.card + μ.rowLen 0 := by
+  obtain ⟨n, hμ, hρ, hν, hν'⟩ :
+      ∃ n, μ.colLen 0 ≤ n ∧ ρ.colLen 0 ≤ n ∧ ν.colLen 0 ≤ n ∧ ν'.colLen 0 ≤ n :=
+    ⟨μ.colLen 0 + ρ.colLen 0 + ν.colLen 0 + ν'.colLen 0, by omega, by omega, by omega, by omega⟩
+  have hsum := Finset.sum_congr (rfl : Finset.range n = _) fun i _ => h i
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← ρ.card_eq_sum_range_rowLen hρ,
+    ← ν.card_eq_sum_range_rowLen hν] at hsum
+  rw [μ.card_eq_sum_range_rowLen (hμ.trans n.le_succ),
+    ν'.card_eq_sum_range_rowLen (hν'.trans n.le_succ), Finset.sum_range_succ',
+    Finset.sum_range_succ']
+  omega
 
 /-- The sum of the column lengths of a Young diagram over any `k ≥ μ.rowLen 0` equals `μ.card`. -/
 theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k) :

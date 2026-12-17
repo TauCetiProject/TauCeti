@@ -96,7 +96,7 @@ theorem toMatrix_mem_of_toMatrix_mem_of_surjective (A : Subalgebra k (G → k))
         (congr_fun (LinearMap.toMatrix_mulVec_repr b b (ρ g) w) p).symm
     rw [LinearMap.toMatrix_apply, hfg]
     conv_lhs => rw [← b.sum_repr (ρ g w)]
-    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
+    simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, hexp]
     refine Finset.sum_congr rfl fun p _ => ?_
     rw [Finset.sum_mul]
