@@ -36,8 +36,10 @@ object `D y` as the image of `iⁿ` (`TauCeti.ExactCouple.imageSubobject_iPow`).
 As in `TauCeti.ExactCouple`, maps take as argument a proof of the equation between their source and
 target indices. The objects of `X.iterate 0` and `X.iterate (n + 1)` are, by definition, those of
 `X` and of the derived couple of `X.iterate n` (`TauCeti.ExactCouple.iterate_zero_E`,
-`TauCeti.ExactCouple.iterate_succ`), and those of the pages are the objects `E` of the iterated
-derived couples (`TauCeti.ExactCouple.spectralSequence_page_X`). Several proofs are therefore
+`TauCeti.ExactCouple.iterate_succ`), the maps `i` and `k` of `X.iterate 0` are those of `X`
+(`TauCeti.ExactCouple.iterate_zero_i`, `TauCeti.ExactCouple.iterate_zero_k`), and the objects of
+the pages are the objects `E` of the iterated derived couples
+(`TauCeti.ExactCouple.spectralSequence_page_X`). Several proofs are therefore
 composed as terms, which are checked up to these definitional equalities; the inductive steps are
 first stated for a single couple, where no such identification is needed.
 
@@ -206,7 +208,7 @@ lemma iteratePresentation_π_comp_k (n : ℕ) ⦃y z : κ⦄ (h : y + c = z) :
       (X.iteratePresentation y n).Z.arrow ≫ X.k h := by
   induction n with
   | zero =>
-    rw [iterateDι_zero]
+    rw [iterate_zero_k, iterateDι_zero]
     exact (congrArg ((SubquotientPresentation.refl (X.E y)).π ≫ ·) (comp_id (X.k h))).trans
       (congrArg (· ≫ X.k h) SubquotientPresentation.π_refl)
   | succ n ih =>
@@ -377,7 +379,7 @@ theorem isGLB_spectralSequence_cyclesSubobject ⦃y z : κ⦄ (h : y + c = z)
       X.spectralSequence.cyclesSubobject y r.val r.property) =
       (Subobject.pullback (X.k h)).obj '' Set.range fun n : ℕ ↦
         imageSubobject (X.iPow n (sub_add_cancel z (n • a))) := by
-    rw [← Set.range_comp, ← (Int.surjective_natCast_add 1).range_comp]
+    rw [← Set.range_comp, ← (Int.natCast_add_surjective 1).range_comp]
     exact congrArg Set.range (funext fun n ↦ X.spectralSequence_cyclesSubobject rfl h _)
   exact hrange ▸ (Subobject.existsPullbackAdj (X.k h)).gc.isGLB_u_image hS
 
@@ -393,7 +395,7 @@ theorem isLUB_spectralSequence_boundariesSubobject ⦃x y : κ⦄ (h : x + b = y
       X.spectralSequence.boundariesSubobject y r.val r.property) =
       (Subobject.exists (X.j h)).obj '' Set.range fun n : ℕ ↦
         kernelSubobject (X.iPow n (rfl : x + n • a = _)) := by
-    rw [← Set.range_comp, ← (Int.surjective_natCast_add 1).range_comp]
+    rw [← Set.range_comp, ← (Int.natCast_add_surjective 1).range_comp]
     exact congrArg Set.range (funext fun n ↦ X.spectralSequence_boundariesSubobject rfl h _)
   exact hrange ▸ (Subobject.existsPullbackAdj (X.j h)).gc.isLUB_l_image hS
 

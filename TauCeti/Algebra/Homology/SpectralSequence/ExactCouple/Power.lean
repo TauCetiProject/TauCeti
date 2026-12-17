@@ -24,6 +24,14 @@ As in `TauCeti.ExactCouple`, maps take as argument a proof of the equation betwe
 target indices. The composite `iⁿ⁺¹` is `iⁿ` followed by `i`, through the intermediate index
 `x + n • a`.
 
+The couple `X.iterate 0` is `X` with its degree of `j` rewritten (`TauCeti.ExactCouple.ofDegreeEq`),
+so its objects `D` and maps `i` and `k` are by definition those of `X`
+(`TauCeti.ExactCouple.iterate_zero_D`, `TauCeti.ExactCouple.iterate_zero_i`,
+`TauCeti.ExactCouple.iterate_zero_k`). The cases `n = 0` of the inductions rewrite with these
+lemmas and with the cases `n = 0` of the definitions; the remaining identities, such as
+`X.i h ≫ 𝟙 (X.D y) = 𝟙 (X.D x) ≫ X.i h`, are then checked up to the definitional equality
+`(X.iterate 0).D = X.D`.
+
 ## Main declarations
 
 * `TauCeti.ExactCouple.iPow`: the composites `iⁿ`.
@@ -145,7 +153,9 @@ lemma iterateDι_succ (n : ℕ) (y : κ) :
 
 instance (n : ℕ) (y : κ) : Mono (X.iterateDι n y) := by
   induction n with
-  | zero => exact inferInstanceAs (Mono (𝟙 (X.D y)))
+  | zero =>
+    rw [iterateDι_zero]
+    exact inferInstanceAs (Mono (𝟙 (X.D y)))
   | succ n ih => exact mono_comp ((X.iterate n).derivedDι y) (X.iterateDι n y)
 
 /-- The map `i` of the iterated derived couples is the restriction of `i`. -/
@@ -153,7 +163,9 @@ instance (n : ℕ) (y : κ) : Mono (X.iterateDι n y) := by
 lemma iterate_i_comp_iterateDι (n : ℕ) ⦃x y : κ⦄ (h : x + a = y) :
     (X.iterate n).i h ≫ X.iterateDι n y = X.iterateDι n x ≫ X.i h := by
   induction n with
-  | zero => exact (comp_id _).trans (id_comp _).symm
+  | zero =>
+    rw [iterate_zero_i, iterateDι_zero, iterateDι_zero]
+    exact (comp_id _).trans (id_comp _).symm
   | succ n ih =>
     exact ((X.iterate n).derivedI_ι_assoc h _).trans
       ((congrArg (_ ≫ ·) ih).trans (assoc _ _ _).symm)
@@ -180,7 +192,9 @@ lemma toIterateD_succ (n : ℕ) ⦃x y z : κ⦄ (hxz : x + (n + 1) • a = z) (
 
 instance (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) : Epi (X.toIterateD n h) := by
   induction n generalizing y with
-  | zero => exact inferInstanceAs (Epi (eqToHom (congrArg X.D (by simpa using h))))
+  | zero =>
+    rw [toIterateD_zero]
+    exact inferInstanceAs (Epi (eqToHom (congrArg X.D (by simpa using h))))
   | succ n ih =>
     have hy : x + n • a + a = y := by rw [← h, succ_nsmul, add_assoc]
     rw [X.toIterateD_succ n h rfl hy]
@@ -191,7 +205,9 @@ instance (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) : Epi (X.toIterateD n h)
 lemma toIterateD_comp_iterateDι (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) :
     X.toIterateD n h ≫ X.iterateDι n y = X.iPow n h := by
   induction n generalizing y with
-  | zero => exact comp_id _
+  | zero =>
+    rw [toIterateD_zero, iterateDι_zero, iPow_zero]
+    exact comp_id _
   | succ n ih =>
     have hy : x + n • a + a = y := by rw [← h, succ_nsmul, add_assoc]
     rw [X.iPow_succ n h rfl hy, ← ih rfl, assoc, ← iterate_i_comp_iterateDι,
