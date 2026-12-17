@@ -16,6 +16,8 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
@@ -31,6 +33,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 
 ## Main results
 
+* `LinearIndependent.exists_det_submatrix_ne_zero` selects a nonzero maximal minor from
+  finitely many independent rows over a nontrivial commutative ring, with arbitrary columns.
 * `Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero`: over an integral domain, the
   rows are linearly independent exactly when some maximal minor is nonzero.
 * `Matrix.exists_det_submatrix_ne_zero_of_linearIndepOn`: over a field, for a matrix with
@@ -45,10 +49,17 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   kernel dimension of a matrix over a field (in general, and with independent rows).
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
+* `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
+  rank.
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
 * `Matrix.rank_map`: the rank is unchanged by a homomorphism of fields applied to the entries.
+* `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
+  the product `A D` has the rank of `A`.
+* `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
+  size `t` invertible over some field, such as `ZMod p`, has rank at least `t` over every field of
+  characteristic zero.
 * `Matrix.ker_mulVecLin_transpose_mul_diagonal_mul` and
   `Matrix.rank_transpose_mul_diagonal_mul`: positive diagonal weights preserve the kernel and
   rank of a Gram matrix over a linearly ordered ring and field, respectively.
@@ -103,6 +114,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
+* `Matrix.rank_eq_zero_iff`: over a field, a matrix has rank zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -251,17 +263,22 @@ theorem exists_det_submatrix_ne_zero_of_linearIndepOn {K : Type*} [Field K] {A :
   exact ((isUnit_iff_isUnit_det _).1
     (linearIndependent_col_iff_isUnit.1 (hBli.comp e e.injective))).ne_zero
 
-/-- The field case of `Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero`: a family
-of independent columns of the size of the row rank exists. -/
-private theorem linearIndependent_row_iff_exists_det_submatrix_ne_zero_of_field {K : Type*}
-    [Field K] {A : Matrix m n K} :
-    LinearIndependent K A.row ↔ ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
-  · obtain ⟨e, -, he⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn h (linearIndepOn_empty K _)
-    exact ⟨e, he⟩
-  · -- The rows of the square submatrix are the rows of `A` restricted to the columns `e`.
-    exact LinearIndependent.of_comp (LinearMap.funLeft K K e)
-      (linearIndependent_rows_of_det_ne_zero he)
+/-- Over a nontrivial commutative ring, a finite family of independent rows has a nonzero
+maximal minor, even if the set of columns is infinite. -/
+theorem _root_.LinearIndependent.exists_det_submatrix_ne_zero {m n R : Type*} [Fintype m]
+    [DecidableEq m] [CommRing R] [Nontrivial R] {A : Matrix m n R}
+    (h : LinearIndependent R A.row) : ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
+  obtain ⟨N, hN, hcol⟩ := exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero
+    (Set.range A.col) fun t ht ↦ by
+      apply vecMul_injective_iff.mpr h
+      simp only [zero_vecMul]
+      exact funext fun j ↦ ht _ ⟨j, rfl⟩
+  choose g hg using hcol
+  have he : A.submatrix id g = N := by
+    ext i j
+    exact congrFun (hg j) i
+  rw [← he] at hN
+  exact ⟨⟨g, injective_col_indices_of_det_submatrix_ne_zero hN⟩, hN⟩
 
 omit [Fintype m] [DecidableEq m] in
 /-- The rows of a matrix over `R` are linearly independent over a domain `S` containing `R`
@@ -277,10 +294,19 @@ maximal minor is nonzero. -/
 theorem linearIndependent_row_iff_exists_det_submatrix_ne_zero [CommRing R] [IsDomain R]
     {A : Matrix m n R} :
     LinearIndependent R A.row ↔ ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
+  refine ⟨fun h ↦ h.exists_det_submatrix_ne_zero, fun ⟨e, he⟩ ↦ ?_⟩
+  -- Over the fraction field, the selected columns restrict the rows to an invertible matrix.
   let K := FractionRing R
-  rw [← linearIndependent_map_algebraMap_row_iff (S := K),
-    linearIndependent_row_iff_exists_det_submatrix_ne_zero_of_field]
-  simp only [det_submatrix_map_ne_zero_iff (IsFractionRing.injective R K)]
+  let B := A.map (algebraMap R K)
+  have hdet : (B.submatrix id e).det ≠ 0 :=
+    (det_submatrix_map_ne_zero_iff (IsFractionRing.injective R K)).mpr he
+  have hrow : LinearMap.funLeft K K e ∘ B.row = (B.submatrix id e).row := by
+    ext i j
+    simp
+  apply (linearIndependent_map_algebraMap_row_iff (S := K)).mp
+  apply LinearIndependent.of_comp (LinearMap.funLeft K K e)
+  rw [hrow]
+  exact linearIndependent_rows_of_det_ne_zero hdet
 
 omit [Fintype m] [DecidableEq m] in
 /-- **Row independence lifts along a ring homomorphism of domains.** If the rows of `A.map f` are
@@ -332,6 +358,34 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero {K : Type*} [Field K] [Finite m
   simp only [not_exists, ne_eq, not_not]
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- Mapping the entries of a matrix into a field can only decrease its rank compared to a
+field-valued coefficient map with a smaller kernel. -/
+theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Field L]
+    [Finite m] [Finite n] (A : Matrix m n R) (f : R →+* K) (g : R →+* L)
+    (hker : RingHom.ker g ≤ RingHom.ker f) : (A.map f).rank ≤ (A.map g).rank := by
+  refine rank_le_iff_forall_det_submatrix_eq_zero.mpr fun r c => ?_
+  have h := rank_le_iff_forall_det_submatrix_eq_zero.mp le_rfl r c
+  rw [← g.map_det_submatrix] at h
+  rw [← f.map_det_submatrix]
+  exact RingHom.mem_ker.mp (hker (RingHom.mem_ker.mpr h))
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- **Integer rank witnesses.** If a square submatrix of size `t` of an integer matrix becomes
+invertible over some field `S`, for instance `ZMod p` for a prime `p`, then the matrix has rank at
+least `t` over every field of characteristic zero. -/
+theorem le_rank_map_intCast_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Finite m] [Finite n] (A : Matrix m n ℤ) {t : ℕ} (e : Fin t → m) (c : Fin t → n)
+    (h : IsUnit ((A.map (Int.castRingHom S)).submatrix e c)) :
+    t ≤ (A.map (Int.castRingHom K)).rank :=
+  calc t = ((A.map (Int.castRingHom S)).submatrix e c).rank := by
+        rw [rank_of_isUnit _ h, Fintype.card_fin]
+    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le _ _ _
+    _ ≤ (A.map (Int.castRingHom K)).rank := by
+      refine rank_map_le_rank_map_of_ker_le _ _ _ ?_
+      rw [(RingHom.injective_iff_ker_eq_bot _).1 (Int.cast_injective (α := K))]
+      exact bot_le
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- The rank of a matrix over a field is unchanged by applying a homomorphism to another field to
 its entries, since the images of its minors are the minors of its image. -/
 theorem rank_map {K L : Type*} [Field K] [Field L] [Finite m] [Finite n] (A : Matrix m n K)
@@ -356,6 +410,17 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
     Module.finrank K (LinearMap.ker A.mulVecLin) = Fintype.card ι - A.rank := by
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
+  omega
+
+/-- Over a field, two matrices with the same column index type (possibly different row types)
+and the same kernel have the same rank. -/
+theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
+    {B : Matrix m' ι K} (h : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin) :
+    A.rank = B.rank := by
+  have hA := A.finrank_ker_mulVecLin
+  rw [h, B.finrank_ker_mulVecLin] at hA
+  have := A.rank_le_card_width
+  have := B.rank_le_card_width
   omega
 
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
@@ -518,6 +583,14 @@ theorem rank_left_factor_eq {ι : Type*} [Fintype ι]
 
 end ExactRankFactorization
 
+/-- If `D` is an inner inverse of `A` (`A D A = A`), then `A D` has the rank of `A`. -/
+theorem rank_mul_eq_left_of_mul_mul_eq_self {R m n : Type*} [CommSemiring R]
+    [StrongRankCondition R] [Fintype m] [Fintype n] {A : Matrix m n R} {D : Matrix n m R}
+    (h : A * D * A = A) : (A * D).rank = A.rank := by
+  refine (rank_mul_le_left _ _).antisymm ?_
+  conv_lhs => rw [← h]
+  exact rank_mul_le_left _ _
+
 /-- Over a commutative semiring with the strong rank condition, the cardinal rank of a finite sum of
 outer products `vecMulVec (u i) (v i)` is at most the number of terms, with no finiteness assumption
 on the row or column index types. -/
@@ -564,6 +637,14 @@ theorem rank_mul_eq_right_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDoma
     [Fintype r] [Finite o] (A : Matrix m r R) (B : Matrix r o R)
     (hA : A.rank = Fintype.card r) : (A * B).rank = B.rank := by
   apply le_antisymm (rank_mul_le_right A B)
+  have h := rank_mul_ge A B
+  omega
+
+/-- Right multiplication by a full-row-rank matrix preserves matrix rank. -/
+theorem rank_mul_eq_left_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDomain R]
+    [Fintype r] [Finite o] (A : Matrix m r R) (B : Matrix r o R)
+    (hB : B.rank = Fintype.card r) : (A * B).rank = A.rank := by
+  apply le_antisymm (rank_mul_le_left A B)
   have h := rank_mul_ge A B
   omega
 
@@ -715,6 +796,13 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
+
+/-- Over a field, a matrix has rank zero exactly when it is zero. -/
+@[simp]
+theorem rank_eq_zero_iff {A : Matrix m n K} : A.rank = 0 ↔ A = 0 := by
+  have := Fintype.ofFinite n
+  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
+    ← mulVecLin_zero, mulVecLin_inj]
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/

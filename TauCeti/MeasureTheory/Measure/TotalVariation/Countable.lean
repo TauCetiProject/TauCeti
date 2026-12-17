@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -42,8 +43,6 @@ probability measures is at most two, not one.
   `Σ_x (μ {x} - ν {x}) ^ 2 / ν {x}`, when `ν` charges every point;
 * `MeasureTheory.tendsto_tvDist_of_tendsto_measureReal_singleton`: on a finite type, convergence
   of every singleton mass gives convergence in total variation;
-* `MeasureTheory.measureReal_singleton_false`: on `Bool`, the mass at `false` is the total mass
-  minus the mass at `true`;
 * `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
   mass, the distance is twice the difference of the masses at `true`;
 * `MeasureTheory.iSup_measure_sub_eq_tsum_singleton`,
@@ -103,6 +102,20 @@ theorem tvDist_eq_tsum_abs_singleton :
 
 end TotalVariation
 
+/-- For a finite measure on `ℕ`, the masses of the points `k + m` add up to at most the mass of
+`Set.Ici m`. This bounds the tail of the singleton series of `tvDist_eq_tsum_abs_singleton`. -/
+theorem tsum_measureReal_singleton_add_le (μ : Measure ℕ) [IsFiniteMeasure μ] (m : ℕ) :
+    ∑' k, μ.real {k + m} ≤ μ.real (Set.Ici m) := by
+  refine Real.tsum_le_of_sum_range_le (fun _ => measureReal_nonneg) fun n => ?_
+  calc ∑ k ∈ Finset.range n, μ.real {k + m}
+      = μ.real ↑((Finset.range n).map (addRightEmbedding m)) := by
+        rw [← sum_measureReal_singleton, Finset.sum_map]
+        simp only [addRightEmbedding_apply]
+    _ ≤ μ.real (Set.Ici m) := by
+        refine measureReal_mono fun x hx => ?_
+        obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
+        simp
+
 /-- On a finite type, the squared total variation distance is at most the cardinality times the
 sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to
 `tvDist_eq_tsum_abs_singleton`. -/
@@ -136,12 +149,6 @@ theorem tendsto_tvDist_of_tendsto_measureReal_singleton {α ι : Type*} [Measura
   cases nonempty_fintype α
   simp_rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
   simpa using tendsto_finsetSum Finset.univ fun x _ ↦ ((h x).sub_const (ν.real {x})).abs
-
-/-- On `Bool`, the mass of a finite measure at `false` is its total mass minus its mass at
-`true`. -/
-theorem measureReal_singleton_false {μ : Measure Bool} [IsFiniteMeasure μ] :
-    μ.real {false} = μ.real Set.univ - μ.real {true} := by
-  rw [← measureReal_compl (measurableSet_singleton true), Bool.compl_singleton, Bool.not_true]
 
 /-- On `Bool`, the total variation distance between two finite measures of the same total mass
 (e.g. two probability measures) is twice the absolute difference of their masses at `true`. -/

@@ -18,6 +18,9 @@ continuously differentiable fixed-coefficient form. The pointwise and on-set for
 local hypotheses needed by later constructions, while the global theorem is the cochain-map law
 used by de Rham cohomology; in particular pullback preserves closed forms
 (`TauCeti.IsSmoothForm.mextDeriv_mpullback_eq_zero`).
+If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back to
+`d(-p)` (`TauCeti.mpullback_neg_eq_mextDeriv_ofFunction_neg`), as when the primitive of a
+symplectic form `σ = -dθ` is taken to be `-θ`.
 
 For a map from a subset `s` of a normed space, such as a cylinder `s ×ˢ Icc 0 1` or a simplex,
 the within-set pullback commutes with the flat exterior derivative within `s`
@@ -60,7 +63,8 @@ theorem mpullback_mextDeriv_ofFunction_apply {f : M → M'} {x : M} (hf : MDiffe
       mextDeriv (RoughForm.ofFunction I (g ∘ f)) x := by
   ext v
   simp only [mpullback_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   rw [mfderiv_comp x hg hf]
   -- `NormedSpace.fromTangentSpace` is the identity of `F`
   rfl
@@ -74,13 +78,21 @@ theorem mpullback_mextDeriv_ofFunction {f : M → M'} (hf : MDifferentiable I I'
   ext x : 1
   exact mpullback_mextDeriv_ofFunction_apply (hf x) (hg _)
 
+/-- If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back
+to `d(-p)`: pullback is linear, and `d(-p) = -dp`. -/
+theorem mpullback_neg_eq_mextDeriv_ofFunction_neg {θ : RoughForm I' M' F 1} {f : M → M'}
+    {p : M → F} (h : mpullback I I' f θ = mextDeriv (RoughForm.ofFunction I p)) :
+    mpullback I I' f (-θ) = mextDeriv (RoughForm.ofFunction I fun x ↦ -p x) := by
+  rw [map_neg, h, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
+
 /-- The pullback of the coordinate one-form `dz` of the real line along a real function `h` is
 the differential `dh`. -/
 theorem SmoothForm.mpullback_realLineCoordForm (h : M → ℝ) :
     TauCeti.mpullback I 𝓘(ℝ) h realLineCoordForm.val = mextDeriv (RoughForm.ofFunction I h) := by
   ext x v
   rw [TauCeti.mpullback_apply, realLineCoordForm_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 variable [IsManifold I 2 M] [IsManifold I' 2 M']
 

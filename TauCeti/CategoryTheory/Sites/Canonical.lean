@@ -22,6 +22,11 @@ sections of the sheaf represented by `X` are the morphisms from a terminal objec
 
 The morphism of represented sheaves induced by a morphism whose singleton sieve is covering is
 locally surjective (`CategoryTheory.Sheaf.isLocallySurjective_uliftYoneda_map_of_mem`).
+
+Represented presheaves are separated, so morphisms into `X` that agree on a covering sieve are
+equal (`CategoryTheory.GrothendieckTopology.hom_ext_of_mem`), and their restrictions to a slice
+are sheaves for the induced topology
+(`CategoryTheory.GrothendieckTopology.isSheaf_over_forget_op_comp_yoneda_obj`).
 -/
 
 public section
@@ -74,6 +79,20 @@ lemma uliftYonedaOverObjEquiv_map (X : C) {T : C} {U U' : (Over T)ᵒᵖ} (f : U
     J.uliftYonedaOverObjEquiv X U' (((J.uliftYoneda.{w}.obj X).over T).obj.map f x) =
       f.unop.left ≫ J.uliftYonedaOverObjEquiv X U x :=
   (rfl)
+
+/-- For a subcanonical topology, two morphisms `T ⟶ X` that agree on a covering sieve of `T` are
+equal: the presheaf represented by `X` is separated. -/
+theorem hom_ext_of_mem {T X : C} {y y' : T ⟶ X} {S : Sieve T} (hS : S ∈ J T)
+    (h : ∀ ⦃Z : C⦄ (g : Z ⟶ T), S g → g ≫ y = g ≫ y') : y = y' :=
+  ((Subcanonical.isSheaf_of_isRepresentable (J := J)
+    (CategoryTheory.yoneda.obj X)).isSeparated S hS).ext fun _ g hg ↦ h g hg
+
+/-- For a subcanonical topology `J`, the presheaf `V ↦ (V.left ⟶ X)` of points of `X` on the slice
+over `U` is a sheaf for the induced topology `J.over U`. -/
+theorem isSheaf_over_forget_op_comp_yoneda_obj (U X : C) :
+    Presieve.IsSheaf (J.over U) ((Over.forget U).op ⋙ CategoryTheory.yoneda.obj X) :=
+  (isSheaf_iff_isSheaf_of_type _ _).1
+    ((Over.forget U).op_comp_isSheaf (J.over U) J (J.yoneda.obj X))
 
 end CategoryTheory.GrothendieckTopology
 

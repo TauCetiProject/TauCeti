@@ -100,11 +100,11 @@ theorem exists_contMDiff_eq_add_sum_kernelComp [SecondCountableTopology M] {κ :
     conv_lhs => rw [hs₁]
     simp_rw [add_assoc, ← Finset.sum_add_distrib, ← kernelComp_sum_right, ← kernelComp_add_right,
       ← hs₂]
-  rw [hs, ContinuousMap.coe_add, ContinuousMap.coe_add, ContinuousMap.coe_sum,
-    ContinuousMap.coe_sum]
+  rw [hs, FunLike.coe_add, FunLike.coe_add, FunLike.coe_sum,
+    FunLike.coe_sum]
   refine ((ha k l).add (contMDiff_finsetSum' fun j _ ↦
     contMDiff_kernelComp μ (ha k j) (ha j l))).add (contMDiff_finsetSum' fun j _ ↦ ?_)
-  rw [ContinuousMap.coe_sum]
+  rw [FunLike.coe_sum]
   exact contMDiff_finsetSum' fun i _ ↦ contMDiff_kernelComp_kernelComp μ (ha k j) (ha i l) _
 
 end TauCeti

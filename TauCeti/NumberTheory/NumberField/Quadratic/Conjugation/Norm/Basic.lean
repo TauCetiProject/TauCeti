@@ -25,9 +25,10 @@ consequence `mul_ringOfIntegersQuadraticConj_unit_eq_one_or_neg_one` for a unit 
 norm is a unit of `ℤ`.  The dictionary between the two ways of writing a norm condition is
 `norm_eq_intCast_iff_mul_ringOfIntegersQuadraticConj_eq_intCast`: `N(x) = n` iff `x σx = n`.
 
-The proof runs through the relative ideal norm: `I · σI` has the same relative norm as
-`(Ideal.relNorm ℤ I).map (algebraMap ℤ (𝓞 K))` and contains it, hence equals it, and that
-extension of a principal `ℤ`-ideal is principal.  The zero ideal needs no separate treatment.
+The proof runs through the relative ideal norm: since `N(x) = x · σx`, the case `τ = (id, σ)` of
+`Ideal.prod_map_algEquiv_eq_map_relNorm` identifies `I · σI` with
+`(Ideal.relNorm ℤ I).map (algebraMap ℤ (𝓞 K))`, and that extension of a principal `ℤ`-ideal is
+principal.  The zero ideal needs no separate treatment.
 
 See D. A. Cox, *Primes of the Form x² + ny²*, and F. Lemmermeyer, *Reciprocity Laws*, for the
 classical genus theory this norm-principality underlies.
@@ -124,47 +125,37 @@ private noncomputable def ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ 
 ring homomorphism. -/
 private theorem map_ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (J : Ideal (𝓞 K)) :
-    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen) J =
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) J :=
+    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen : 𝓞 K →+* 𝓞 K) J =
+      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) J :=
   rfl
 
-/-- The extension of the norm ideal of `J` is contained in `J · σJ`. -/
-private theorem map_relNorm_le_mul_map_ringOfIntegersQuadraticConj
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (J : Ideal (𝓞 K)) :
-    Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ J) ≤
-      J * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) J := by
-  -- Each generator of the extension is `N(x) = x · σx` for some `x ∈ J`.
-  rw [Ideal.map_relNorm, Ideal.span_le]
-  rintro _ ⟨x, hx, rfl⟩
-  rw [Function.comp_apply, algebraMap_intNorm_eq hmin hgen]
-  exact Ideal.mul_mem_mul hx (Ideal.mem_map_of_mem _ hx)
+/-- The `ℤ`-algebra form `ringOfIntegersQuadraticConjₐ` applies as quadratic conjugation. -/
+@[simp] private theorem ringOfIntegersQuadraticConjₐ_apply (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (x : 𝓞 K) :
+    ringOfIntegersQuadraticConjₐ hmin hgen x = ringOfIntegersQuadraticConj hmin hgen x :=
+  rfl
 
 /-- **The norm-ideal identity.** For quadratic conjugation `σ = ringOfIntegersQuadraticConj`, the
 product `I · σI` is the extension to `𝓞 K` of the relative norm ideal `relNorm ℤ I`. -/
 @[simp] theorem mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : Ideal (𝓞 K)) :
-    I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I
+    I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I
       = Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ I) := by
-  -- Conjugation preserves the relative norm, so `σI` and `I` have equal relative norm.
-  have hreln : Ideal.relNorm ℤ (Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I) =
-      Ideal.relNorm ℤ I := by
-    rw [← map_ringOfIntegersQuadraticConjₐ hmin hgen I,
-      Ideal.relNorm_map_algEquiv (ringOfIntegersQuadraticConjₐ hmin hgen) I]
-  -- Hence both `(relNorm I) 𝓞 K` and `I · σI` have relative norm `(relNorm I)²`.
-  have hnorm : Ideal.relNorm ℤ (Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ I)) =
-      Ideal.relNorm ℤ (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I) := by
-    rw [Ideal.relNorm_algebraMap, finrank_int_eq_two hmin hgen,
-      map_mul (Ideal.relNorm ℤ), hreln, ← sq]
-  -- With the containment `(relNorm I) 𝓞 K ≤ I · σI`, equal relative norms force equality.
-  exact (Ideal.eq_of_le_of_relNorm_eq
-    (map_relNorm_le_mul_map_ringOfIntegersQuadraticConj hmin hgen I) hnorm).symm
+  -- the case `τ = (id, σ)` of the conjugate-product identity, since `N(x) = x · σx`
+  have h := Ideal.prod_map_algEquiv_eq_map_relNorm (s := Finset.univ)
+    (τ := ![AlgEquiv.refl, ringOfIntegersQuadraticConjₐ hmin hgen])
+    (by rw [Finset.card_univ, Fintype.card_fin, finrank_int_eq_two hmin hgen])
+    (fun x ↦ by
+      rw [Fin.prod_univ_two, algebraMap_intNorm_eq hmin hgen]
+      simp) I
+  simpa [Fin.prod_univ_two, map_ringOfIntegersQuadraticConjₐ] using h
 
 /-- **Norm-principality (Lemma A).** For quadratic conjugation `σ = ringOfIntegersQuadraticConj`,
 the product `I · σI` is a principal ideal, for every ideal `I` of `𝓞 K`. This is the
 genus-theoretic hypothesis fed to `mulEquiv_ringOfIntegersQuadraticConj_apply_eq_inv`. -/
 theorem isPrincipal_mul_map_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : Ideal (𝓞 K)) :
-    (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I).IsPrincipal := by
+    (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I).IsPrincipal := by
   -- `I · σI` is the extension of the principal `ℤ`-ideal `relNorm ℤ I`, hence principal.
   rw [mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm hmin hgen I]
   have : (Ideal.relNorm ℤ I).IsPrincipal := IsPrincipalIdealRing.principal _

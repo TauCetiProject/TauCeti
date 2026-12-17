@@ -22,7 +22,9 @@ and commute with the diagonal embeddings. Their composition laws give the Galois
 finite adele ring and on the full adele ring, with the discrete topology on the finite automorphism
 group; the former is the finite component of the latter. Transport of finite adeles preserves the
 integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`),
-inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`.
+inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`. Transport along
+automorphisms of `K` and `L` compatible with `K → L` commutes with the extension of adeles
+(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`).
 
 Place by place, a field isomorphism `e : K ≃+* L` carries a finite place `w` of `K` to the finite
 place `e w` of `L`, the unique finite place with `|e x|_{e w} = |x|_w` for `x ∈ K`
@@ -34,8 +36,10 @@ transport carries the indicator of a set `S` of finite places to the indicator o
 places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
-structure induced by the field isomorphism. In particular, it preserves the restricted-product
-condition, rather than merely permuting the ambient unrestricted product.
+structure induced by the field isomorphism (for the finite adeles,
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension`). In particular, it
+preserves the restricted-product condition, rather than merely permuting the ambient unrestricted
+product.
 
 ## References
 
@@ -208,6 +212,17 @@ theorem continuous_finiteAdeleEquiv (e : K ≃+* L) : Continuous (finiteAdeleEqu
 theorem finiteAdeleEquiv_algebraMap (e : K ≃+* L) (x : K) :
     finiteAdeleEquiv K L e (algebraMap K _ x) = algebraMap L _ (e x) :=
   finiteMap_algebraMap K L e x
+
+/-- **Transport is the adelic extension along the isomorphism.** With the algebra structure
+`e.toRingHom.toAlgebra`, the forward ring homomorphism of `finiteAdeleEquiv K L e` is
+`finiteAdeleExtension (𝓞 K) K (𝓞 L) L`. -/
+theorem finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension (e : K ≃+* L) :
+    letI := e.toRingHom.toAlgebra
+    (finiteAdeleEquiv K L e : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L) =
+      finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+  -- The forward map of `finiteAdeleEquiv` is `finiteMap`, defined as this extension; `(rfl)`
+  -- proves it inside this module without exposing `finiteMap`.
+  (rfl)
 
 /-- The inverse transport of finite adeles is transport along the inverse field isomorphism. -/
 @[simp]
@@ -528,27 +543,38 @@ theorem adeleGaloisAction_fst (σ : L ≃ₐ[K] L) (a : AdeleRing (𝓞 L) L) :
     (adeleGaloisAction K L σ a).1 = infiniteAdeleGaloisAction K L σ a.1 :=
   (rfl)
 
+/-- **Transport commutes with extension of adeles.** If ring automorphisms `e` of `K` and `f` of
+`L` are compatible with `K → L`, then transporting the extension of an adele `a` along `f` is
+extending the transport of `a` along `e`. -/
+theorem adeleEquiv_adeleExtension [NumberField K] {e : K ≃+* K} {f : L ≃+* L}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K L (e x)) (a : AdeleRing (𝓞 K) K) :
+    adeleEquiv L L f (adeleExtension (𝓞 K) K (𝓞 L) L a) =
+      adeleExtension (𝓞 K) K (𝓞 L) L (adeleEquiv K K e a) := by
+  refine RingHom.congr_fun (AdeleRing.ringHom_ext (𝓞 K) K
+    (f := (adeleEquiv L L f).toRingHom.comp (adeleExtension (𝓞 K) K (𝓞 L) L))
+    (g := (adeleExtension (𝓞 K) K (𝓞 L) L).comp (adeleEquiv K K e).toRingHom)
+    ((continuous_adeleEquiv L L f).comp (continuous_adeleExtension ..))
+    ((continuous_adeleExtension ..).comp (continuous_adeleEquiv K K e)) (fun x ↦ ?_)
+    fun b h₁ h₂ ↦ ?_) a
+  · simp [adeleEquiv_algebraMap, adeleExtension_algebraMap, hef]
+  · refine Prod.ext ?_ ?_ <;> simp [adeleEquiv_fst, adeleEquiv_snd, h₁, h₂]
+
 /-- The Galois action fixes every adele extended from the base field, not only principal adeles. -/
 @[simp]
 theorem adeleGaloisAction_adeleExtension [NumberField K] (σ : L ≃ₐ[K] L) (a : AdeleRing (𝓞 K) K) :
     adeleGaloisAction K L σ (adeleExtension (𝓞 K) K (𝓞 L) L a) =
       adeleExtension (𝓞 K) K (𝓞 L) L a := by
-  have hi := eq_infiniteAdeleExtension_of_continuous K L
-    (f := (infiniteAdeleEquiv L L σ.toRingEquiv).toRingHom.comp (infiniteAdeleExtension K L))
-    ((continuous_infiniteAdeleEquiv L L σ.toRingEquiv).comp
-      (continuous_infiniteAdeleExtension K L))
-    (fun x ↦ by simp)
-  have hf := eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L
-    (f := (finiteAdeleEquiv L L σ.toRingEquiv).toRingHom.comp
-      (finiteAdeleExtension (𝓞 K) K (𝓞 L) L))
-    ((continuous_finiteAdeleEquiv L L σ.toRingEquiv).comp
-      (continuous_finiteAdeleExtension (𝓞 K) K (𝓞 L) L))
-    (fun x ↦ by simp)
-  apply Prod.ext
-  · simp only [adeleGaloisAction_apply, adeleEquiv_fst, adeleExtension_fst]
-    exact RingHom.congr_fun hi a.1
-  · simp only [adeleGaloisAction_apply, adeleEquiv_snd, adeleExtension_snd]
-    exact RingHom.congr_fun hf a.2
+  rw [adeleGaloisAction_apply, adeleEquiv_adeleExtension K L (e := .refl K) σ.commutes,
+    adeleEquiv_refl, RingEquiv.refl_apply]
+
+/-- The Galois action fixes every finite adele extended from the base field. -/
+theorem finiteAdeleGaloisAction_finiteAdeleExtension [NumberField K] (σ : L ≃ₐ[K] L)
+    (a : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleGaloisAction K L σ (finiteAdeleExtension (𝓞 K) K (𝓞 L) L a) =
+      finiteAdeleExtension (𝓞 K) K (𝓞 L) L a := by
+  -- The finite component of `adeleGaloisAction_adeleExtension`.
+  simpa only [adeleGaloisAction_snd, adeleExtension_snd] using
+    congrArg Prod.snd (adeleGaloisAction_adeleExtension K L σ (0, a))
 
 /-- Every automorphism acts continuously on full adeles. -/
 @[continuity, fun_prop]

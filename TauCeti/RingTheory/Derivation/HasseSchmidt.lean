@@ -43,6 +43,8 @@ which makes the components of index `k > 0` vanish on the image of `R`.
 * `TauCeti.HasseSchmidtDerivation R A B n`: the Hasse–Schmidt derivations of order `n : ℕ∞` from
   `A` to `B` over `R`.
 * `TauCeti.HasseSchmidtDerivation.zerothAlgHom`: the component `D 0`, an `R`-algebra map.
+* `TauCeti.HasseSchmidtDerivation.equivAlgHom`: Hasse–Schmidt derivations of order zero are the
+  `R`-algebra maps `A → B`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`: Hasse–Schmidt derivations of infinite
   order are the `R`-algebra maps `A → B⟦u⟧`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`: Hasse–Schmidt derivations of order `m`
@@ -268,6 +270,37 @@ theorem _root_.AlgHom.compHasseSchmidtDerivation_apply {B' : Type*} [CommRing B'
 
 end Basic
 
+/-! ### Order zero: algebra maps -/
+
+/-- **Hasse–Schmidt derivations of order zero are the `R`-algebra maps `A → B`**, through
+`D ↦ D 0`; the algebra map `f` gives the derivation with `D 0 = f` and `D k = 0` for `k > 0`. -/
+def equivAlgHom : HasseSchmidtDerivation R A B 0 ≃ (A →ₐ[R] B) where
+  toFun := zerothAlgHom
+  invFun f :=
+    { toFun
+        | 0 => f.toLinearMap
+        | _ + 1 => 0
+      zeroth_map_one' := by simp
+      leibniz' k hk a b := by
+        obtain rfl : k = 0 := by exact_mod_cast nonpos_iff_eq_zero.1 hk
+        simp
+      eq_zero_of_lt' k hk := by
+        cases k with
+        | zero => exact absurd hk (lt_irrefl 0)
+        | succ k => simp }
+  left_inv D := by
+    ext (_ | k) a
+    · simp
+    · exact (D.apply_apply_eq_zero_of_lt (by exact_mod_cast k.succ_pos) a).symm
+  right_inv f := AlgHom.ext fun a ↦ by simp
+
+@[simp]
+theorem equivAlgHom_apply (D : HasseSchmidtDerivation R A B 0) (a : A) :
+    equivAlgHom D a = D 0 a := (rfl)
+
+@[simp]
+theorem equivAlgHom_symm_apply_zero (f : A →ₐ[R] B) (a : A) : equivAlgHom.symm f 0 a = f a := (rfl)
+
 /-! ### Infinite order: arcs -/
 
 /-- **Hasse–Schmidt derivations of infinite order are the `R`-algebra maps `A → B⟦u⟧`**, the
@@ -329,7 +362,7 @@ private noncomputable def jetPolynomial (D : HasseSchmidtDerivation R A B m) (a 
 private theorem coeff_jetPolynomial (D : HasseSchmidtDerivation R A B m) (a : A) (k : ℕ) :
     (jetPolynomial D a).coeff k = D k a := by
   rw [jetPolynomial, finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq',
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq,
     Finset.mem_range]
   split_ifs with hk
   · rfl

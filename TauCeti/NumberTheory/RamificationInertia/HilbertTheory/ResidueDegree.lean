@@ -50,7 +50,7 @@ variable (A K L : Type*) {B : Type*} [CommRing A] [CommRing B] [Field K] [Field 
   [Algebra A B] [Algebra K L] [FiniteDimensional K L] [MulSemiringAction Gal(L/K) B]
   [IsGaloisGroup Gal(L/K) A B] (P : Ideal B)
 
-variable (D : Type*) [Field D] [Algebra D L] [IsDecompositionField K L P D]
+variable (D : Type*) [Field D] [Algebra D L] [IsGaloisGroup (MulAction.stabilizer Gal(L/K) P) D L]
 
 omit [FiniteDimensional K L] in
 include K P in
@@ -76,7 +76,7 @@ theorem IsDecompositionField.finrank_eq_ncard_primesOver [IsGalois K L]
   exact mul_left_injective₀ Module.finrank_pos.ne'
     ((Module.finrank_mul_finrank K D L).trans h.symm)
 
-variable (E : Type*) [Field E] [Algebra E L] [IsInertiaField K L P E]
+variable (E : Type*) [Field E] [Algebra E L] [IsGaloisGroup (Ideal.inertia Gal(L/K) P) E L]
 
 omit [FiniteDimensional K L] in
 include K P in
@@ -92,8 +92,9 @@ theorem IsInertiaField.finrank_eq_ramificationIdx_mul_finInsepDegree [IsDomain A
 omit [FiniteDimensional K L] in
 include K P in
 /-- When the residue extension at `P` is separable, the degree above the inertia field is the
-ramification index. This is Mathlib's `IsInertiaField.rank_left` with separability assumed only at
-`P` rather than at every prime over `P.under A`, and with `B` not required to be Dedekind. -/
+ramification index. This is Mathlib's `Ideal.IsInertiaRing.finrank_top` with separability assumed
+only at `P` rather than at every prime over `P.under A`, and with `B` not required to be
+Dedekind. -/
 theorem IsInertiaField.finrank_eq_ramificationIdx [IsDomain A] [IsDomain B] [Module.Finite A B]
     [Module.Flat A B] [P.IsMaximal] [Algebra.IsSeparable (A ⧸ P.under A) (B ⧸ P)] :
     Module.finrank E L = P.ramificationIdx A := by
@@ -122,7 +123,8 @@ variable (A K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L]
   [Algebra A K] [IsFractionRing A K] [Algebra A L] [IsScalarTower A K L] [Algebra B L]
   [IsScalarTower A B L] [IsFractionRing B L] [MulSemiringAction Gal(L/K) B]
   [SMulDistribClass Gal(L/K) B L]
-  (D 𝓞D : Type*) [Field D] [Algebra D L] [IsDecompositionField K L P D] [CommRing 𝓞D]
+  (D 𝓞D : Type*) [Field D] [Algebra D L]
+  [IsGaloisGroup (MulAction.stabilizer Gal(L/K) P) D L] [CommRing 𝓞D]
   [Algebra 𝓞D D] [IsFractionRing 𝓞D D] [Algebra 𝓞D B] [Algebra 𝓞D L]
   [IsScalarTower 𝓞D D L] [IsScalarTower 𝓞D B L]
   [IsGalois K L] [IsDedekindDomain A]

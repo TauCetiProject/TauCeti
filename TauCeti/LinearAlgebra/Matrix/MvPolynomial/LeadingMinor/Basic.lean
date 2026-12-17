@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
@@ -76,6 +77,10 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   `TauCeti.mvPolynomialMatrixRep_leadingMinorProd_of_unitriangular` (both unipotent
   radicals fix `Δ_λ`) and `TauCeti.mvPolynomialMatrixRep_diagGL_leadingMinorProd` (the torus acts
   through the weight `(-c, c)`) are the two halves of this statement.
+* `TauCeti.aeval_leadingMinorProd_mul_mul`: the same weight property for the values of `Δ_λ`
+  at matrices with entries in a commutative `R`-algebra, with its one-sided forms
+  `TauCeti.aeval_leadingMinorProd_mul_of_isLowerTriangular` and
+  `TauCeti.aeval_leadingMinorProd_mul_of_isUpperTriangular`.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
 * `TauCeti.monic_rename_toLex_leadingMinorProd` and
   `TauCeti.degree_rename_toLex_leadingMinorProd`: for the row-major lexicographic order, `Δ_λ` is
@@ -109,7 +114,7 @@ theorem mvPolynomialSubst_mvPolynomialMinor_of_isLowerTriangular_of_isUpperTrian
       (∏ j with p j, A j j * B j j) • mvPolynomialMinor R (Subtype.val : {j // p j} → ι)
         Subtype.val := by
   have hp' : ∀ ⦃i j⦄, id j ≤ id i → p i → p j := hp
-  have hval : StrictMono (Subtype.val : {j // p j} → ι) := Subtype.strictMono_coe _
+  have hval : StrictMono (Subtype.val : {j // p j} → ι) := Subtype.val_strictMono _
   rw [mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map,
     mvPolynomialX_map_mvPolynomialSubst, ← toSquareBlockProp_eq_submatrix _ p,
     det_toSquareBlockProp_mul_mul (b := id) (hA.map C) (hB.map C) hp']
@@ -294,10 +299,11 @@ theorem leadingMinorProd_leadingMinorExponent_one :
         le_sup (f := (1 : ι → ℕ)) (mem_filter.2 ⟨mem_univ t, (ht a).lt_of_ne hat⟩)
       rw [leadingMinorExponent_def, Pi.one_apply, Nat.sub_eq_zero_of_le hle, pow_zero]
 
-/-- Collecting, for each `j`, the factors `x j` from the products over initial segments. -/
-@[to_additive /-- Collecting, for each `j`, the summands `x j` from the sums over initial
-segments. -/]
-private theorem prod_prod_le_pow_eq_prod_pow_leadingMinorWeight {M : Type*} [CommMonoid M]
+/-- In a product of products over initial segments, each `x j` occurs with exponent
+`leadingMinorWeight m j`, the sum of `m a` over the segments ending at `a ≥ j`. -/
+@[to_additive /-- In a sum of sums over initial segments, each `x j` is counted with multiplicity
+`leadingMinorWeight m j`, the sum of `m a` over the segments ending at `a ≥ j`. -/]
+theorem prod_prod_le_pow_eq_prod_pow_leadingMinorWeight {M : Type*} [CommMonoid M]
     (x : ι → M) (m : ι → ℕ) :
     ∏ a, (∏ j with j ≤ a, x j) ^ m a = ∏ j, x j ^ leadingMinorWeight m j :=
   calc ∏ a, (∏ j with j ≤ a, x j) ^ m a = ∏ a, ∏ j with j ≤ a, x j ^ m a := by
@@ -318,6 +324,41 @@ theorem mvPolynomialSubst_leadingMinorProd {A B : Matrix ι ι R} (hA : A.IsLowe
   refine prod_congr rfl fun a _ ↦ ?_
   rw [map_pow, mvPolynomialSubst_mvPolynomialMinor_of_isLowerTriangular_of_isUpperTriangular hA hB
     fun _ _ hji hi ↦ hji.trans hi, smul_eq_C_mul, mul_pow, map_pow]
+
+/-- **Products of leading principal minors at a product of matrices.** For a lower triangular
+`L` and an upper triangular `U` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`L * Z * U` is `∏ⱼ (L j j * U j j) ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_mul {S : Type*} [CommRing S] [Algebra R S]
+    {L U : Matrix ι ι S} (hL : L.IsLowerTriangular) (hU : U.IsUpperTriangular) (Z : Matrix ι ι S)
+    (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (L * Z * U) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, (L j j * U j j) ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  -- Evaluate the substitution identity over `S` at `Z`; `Δ_λ` has integer coefficients.
+  have h := congr(aeval (fun ij : ι × ι ↦ Z ij.1 ij.2)
+    $(mvPolynomialSubst_leadingMinorProd hL hU m))
+  rw [← map_leadingMinorProd (algebraMap R S)] at h
+  simpa [-map_leadingMinorProd, aeval_mvPolynomialSubst, aeval_map_algebraMap] using h
+
+/-- **Products of leading principal minors at a product with a lower triangular left factor.**
+For a lower triangular `L` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`L * Z` is `∏ⱼ L j j ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_of_isLowerTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {L : Matrix ι ι S} (hL : L.IsLowerTriangular) (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (L * Z) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, L j j ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  simpa using aeval_leadingMinorProd_mul_mul (R := R) hL blockTriangular_one Z m
+
+/-- **Products of leading principal minors at a product with an upper triangular right factor.**
+For an upper triangular `U` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`Z * U` is `∏ⱼ U j j ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_of_isUpperTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {U : Matrix ι ι S} (hU : U.IsUpperTriangular) (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (Z * U) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, U j j ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  simpa using aeval_leadingMinorProd_mul_mul (R := R) blockTriangular_one hU Z m
 
 /-- **The highest weight vectors `Δ_λ`.** For `g₁` lower triangular and `g₂` upper triangular,
 `(g₁, g₂) • Δ_λ = ∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ • Δ_λ`. -/
@@ -345,11 +386,14 @@ theorem mvPolynomialMatrixRep_leadingMinorProd_of_unitriangular {g : GL ι R × 
 /-- **The torus weight of `Δ_λ`.** The diagonal torus acts on `Δ_λ` through the weight
 `(-c, c)`: `(diag t₁, diag t₂) • Δ_λ = ∏ⱼ (t₁ⱼ⁻¹ t₂ⱼ) ^ cⱼ • Δ_λ`. -/
 theorem mvPolynomialMatrixRep_diagGL_leadingMinorProd (t₁ t₂ : ι → Rˣ) (m : ι → ℕ) :
-    mvPolynomialMatrixRep R ι (diagGL t₁, diagGL t₂) (leadingMinorProd R m) =
+    mvPolynomialMatrixRep R ι (GeneralLinearGroup.diagonal t₁,
+        GeneralLinearGroup.diagonal t₂) (leadingMinorProd R m) =
       (∏ j, (((t₁ j)⁻¹ * t₂ j : Rˣ) : R) ^ leadingMinorWeight m j) • leadingMinorProd R m := by
-  rw [mvPolynomialMatrixRep_leadingMinorProd (by rw [diagGL_coe]; exact blockTriangular_diagonal _)
-    (by rw [diagGL_coe]; exact blockTriangular_diagonal _), ← map_inv diagGL t₁]
-  simp only [diagGL_apply, ite_true, Pi.inv_apply, Units.val_mul]
+  rw [mvPolynomialMatrixRep_leadingMinorProd
+      (by rw [GeneralLinearGroup.coe_diagonal_apply]; exact blockTriangular_diagonal _)
+    (by rw [GeneralLinearGroup.coe_diagonal_apply]; exact blockTriangular_diagonal _),
+        ← map_inv GeneralLinearGroup.diagonal t₁]
+  simp only [GeneralLinearGroup.coe_diagonal_apply_apply, ite_true, Pi.inv_apply, Units.val_mul]
 
 /-- **`Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.** -/
 theorem isHomogeneous_leadingMinorProd (m : ι → ℕ) :
@@ -370,14 +414,14 @@ linear order; `convert` identifies it with the one used in `leadingMinorProd`. -
 
 private theorem monic_rename_toLex_mvPolynomialMinor_le (a : ι) : lex.Monic (rename toLex
     (mvPolynomialMinor R (Subtype.val : {j // j ≤ a} → ι) Subtype.val)) := by
-  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.strictMono_coe _
+  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.val_strictMono _
   convert monic_rename_toLex_mvPolynomialMinor R hval hval
 
 private theorem degree_rename_toLex_mvPolynomialMinor_le [Nontrivial R] (a : ι) :
     lex.degree (rename toLex (mvPolynomialMinor R (Subtype.val : {j // j ≤ a} → ι) Subtype.val)) =
       ∑ j with j ≤ a, Finsupp.single (toLex (j, j)) 1 := by
   rw [sum_subtype (p := fun j ↦ j ≤ a) (F := inferInstance) _ (by simp)]
-  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.strictMono_coe _
+  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.val_strictMono _
   convert degree_rename_toLex_mvPolynomialMinor R hval hval
 
 /-- For the row-major lexicographic order on the variables, `Δ_λ` is monic. -/

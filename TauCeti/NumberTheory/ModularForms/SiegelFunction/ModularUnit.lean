@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
@@ -361,10 +362,10 @@ def siegelUnitExponents : AddSubgroup ((Fin 2 → ℤ) →₀ ℤ) where
     have ha := forall_mem_union_support_not_dvd hm hm'
     have h := ((isSiegelUnitData_support_iff Finset.subset_union_left ha).mp hm).add
       ((isSiegelUnitData_support_iff Finset.subset_union_right ha).mp hm')
-    rw [← Finsupp.coe_add] at h
+    rw [← FunLike.coe_add] at h
     exact (isSiegelUnitData_support_iff Finsupp.support_add ha).mpr h
   neg_mem' {m} hm := by
-    rw [Set.mem_ofPred_eq, Finsupp.support_neg, Finsupp.coe_neg, isSiegelUnitData_neg_iff]
+    rw [Set.mem_ofPred_eq, Finsupp.support_neg, FunLike.coe_neg, isSiegelUnitData_neg_iff]
     exact hm
 
 /-- A family `m : ℤ² →₀ ℤ` lies in the exponent group of level `N` exactly when it satisfies the
@@ -417,7 +418,7 @@ open Classical in
 def siegelMeromorphicFunction (N : ℕ) [NeZero N] (s : Finset ι) (a : ι → Fin 2 → ℤ)
     (m : ι → ℤ) : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
   if h : IsSiegelUnitData N s a m then
-    meromorphicFunctionOfGammaInvariant
+    (Gamma N).meromorphicFunctionOfInvariant
       (fun τ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i)
       (mdifferentiable_prod_siegelFunction h.not_dvd)
       (fun _ hγ τ ↦ prod_siegelFunction_div_zpow_smul_of_mem_Gamma s a m h.dvd_sum_sq₀
@@ -433,7 +434,7 @@ theorem siegelMeromorphicFunction_ofQuotient_mk (h : IsSiegelUnitData N s a m) (
     siegelMeromorphicFunction N s a m (ofQuotient (Quotient.mk _ τ)) =
       (∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i : ℂ) := by
   rw [siegelMeromorphicFunction, dite_eq_left_of_eq_true (eq_true h),
-    meromorphicFunctionOfGammaInvariant_ofQuotient_mk]
+    Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk]
 
 /-- The finite part of the Siegel modular unit at the orbit of `τ` is
 `∏ g_{aᵢ/N}(τ)^{mᵢ}`. -/
@@ -634,14 +635,14 @@ def siegelUnitHom : Multiplicative (siegelUnitExponents N) →*
     m.toAdd) (siegelMeromorphicFunction_ne_zero (mem_siegelUnitExponents.mp m.toAdd.property))
   map_one' := Units.ext <| by
     simpa only [Units.val_mk0, toAdd_one, ZeroMemClass.coe_zero, Finsupp.support_zero,
-      Finsupp.coe_zero, Units.val_one] using siegelMeromorphicFunction_zero (by simp)
+      FunLike.coe_zero, Units.val_one] using siegelMeromorphicFunction_zero (by simp)
   map_mul' m m' := Units.ext <| by
     classical
     have hm := mem_siegelUnitExponents.mp m.toAdd.property
     have hm' := mem_siegelUnitExponents.mp m'.toAdd.property
     have ha := forall_mem_union_support_not_dvd hm hm'
     simp only [Units.val_mk0, Units.val_mul, toAdd_mul, AddSubgroup.coe_add]
-    rw [siegelMeromorphicFunction_support_eq Finsupp.support_add ha, Finsupp.coe_add,
+    rw [siegelMeromorphicFunction_support_eq Finsupp.support_add ha, FunLike.coe_add,
       siegelMeromorphicFunction_add
         ((isSiegelUnitData_support_iff Finset.subset_union_left ha).mp hm),
       ← siegelMeromorphicFunction_support_eq Finset.subset_union_left ha,
@@ -677,7 +678,7 @@ theorem coe_siegelUnitHom_ofAdd_sum_single (h : IsSiegelUnitData N s a m) :
   classical
   set M := ∑ i ∈ s, Finsupp.single (a i) (m i)
   have hM (r : Fin 2 → ℤ) : M r = ∑ i ∈ s with a i = r, m i := by
-    simp only [M, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_filter]
+    simp only [M, sum_apply, Finsupp.single_apply, Finset.sum_filter, eq_comm]
   refine meromorphicFunction_ext fun τ ↦ ?_
   rw [siegelUnitHom_ofAdd_ofQuotient_mk, siegelMeromorphicFunction_ofQuotient_mk h, Finsupp.prod]
   refine congrArg _ ?_

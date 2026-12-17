@@ -21,8 +21,10 @@ This file provides the purely algebraic core of this formalism, independent of c
 
 * `TauCeti.IsStickelbergerSystem`: the predicate that a twisting character `ϑ`, a list of
   exponents, and a family `Θ_Q` form a Stickelberger system for a base element `g₀` at which `ϑ`
-  is nontrivial, with `TauCeti.IsStickelbergerSystem.twistChar_ne_one` and the multi-place norm
-  relation `TauCeti.IsStickelbergerSystem.evalMonoidAlgebra_element_union`.
+  is nontrivial, with `TauCeti.IsStickelbergerSystem.twistChar_ne_one`, the multi-place norm
+  relation `TauCeti.IsStickelbergerSystem.evalMonoidAlgebra_element_union` and the norm relation at
+  one place for the trivial character,
+  `TauCeti.IsStickelbergerSystem.evalMonoidAlgebra_element_singleton`.
 
 The trivial-character evaluations of `Θ_Q` lie in the image of `algebraMap O K` by
 `TauCeti.evalMonoidAlgebra_const_one_mem_range`.
@@ -100,6 +102,18 @@ theorem evalMonoidAlgebra_element_union
       haux ψ (hMod_mono Finset.subset_union_left hψ) (φ v) hφv
     rw [hinsert, Finset.prod_insert hv,
       ih hdisj' (hAux_anti (Finset.subset_insert _ _) haux) hφ', mul_assoc, mul_comm (∏ _ ∈ _, _)]
+
+/-- **Norm relation at one place.** For a place `P₀` with `IsAux {P₀}` and Frobenius element `φ`,
+at which the trivial character has modulus `∅`, `1(Θ_{P₀}) = 1(Θ_∅) * Eul(ϑ(φ), q(P₀))`. -/
+theorem evalMonoidAlgebra_element_singleton
+    (h : IsStickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀ twistChar exponents element)
+    {P₀ : ι} {φ : G} (hAux : IsAux {P₀}) (hMod : HasModulus ∅ 1) (hφ : IsFrob P₀ φ) :
+    evalMonoidAlgebra (lift {P₀}) (1 : G →* K) (element {P₀}) =
+      evalMonoidAlgebra (lift ∅) (1 : G →* K) (element ∅) *
+        symmetricEulerFactor exponents (twistChar φ : K) (q P₀) := by
+  have h_rel := h.evalMonoidAlgebra_element_insert ∅ P₀ (Finset.notMem_empty P₀)
+    (by simpa using hAux) 1 hMod φ hφ
+  rwa [MonoidHom.one_apply, mul_one, insert_empty_eq] at h_rel
 
 end IsStickelbergerSystem
 

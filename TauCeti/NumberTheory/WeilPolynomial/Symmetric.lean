@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.WeilPolynomial.Lift
 public import TauCeti.RingTheory.Polynomial.Dickson
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -32,8 +33,11 @@ symmetric `P`.
   `TauCeti.IsWeilSymmetric.coeff_zero_of_monic`: a monic symmetric `P` has constant term `q ^ g`.
 * `TauCeti.IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`: for `0 < q`, symmetric `P` and `x * y = q`
   in a commutative ring, `P(x) = x ^ g * h_P(x + y)`.
-* `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, the polynomial identity
-  `P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`.
+* `TauCeti.IsWeilSymmetric.pow_mul_aeval_eq`: for symmetric `P` and `x * y = q`,
+  `x ^ (2 g) * P(y) = q ^ g * P(x)`; for `0 < q` this is `P(T) = T ^ (2 g) * P(q / T) / q ^ g`.
+* `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, `P` is the Weil lift
+  `TauCeti.weilLift q g h_P`, the polynomial `T ^ g * h_P(T + q / T)` with the powers of `T`
+  cleared.
 * `TauCeti.monic_realWeilPolynomial`, `TauCeti.natDegree_realWeilPolynomial`: if the coefficient
   of `X ^ (2 g)` in `P` is `1` (for instance, `P` is monic of degree `2 g`), then `h_P` is monic of
   degree `g`.
@@ -178,13 +182,29 @@ theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq 
   rw [mul_add, mul_sum]
   ring
 
+/-- **The functional equation in evaluated form**: for a symmetric polynomial `P` of genus `g`
+and `x * y = q` in a commutative ring, `x ^ (2 g) * P(y) = q ^ g * P(x)`. With `y = q / x`, for
+instance `x = X` in `RatFunc ℚ`, this is `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. -/
+theorem IsWeilSymmetric.pow_mul_aeval_eq {A : Type*} [CommRing A] (hP : IsWeilSymmetric q g P)
+    {x y : A} (hxy : x * y = q) : x ^ (2 * g) * aeval y P = (q : A) ^ g * aeval x P := by
+  rw [aeval_eq_sum_range, aeval_eq_sum_range, hP.natDegree_eq, mul_sum, mul_sum]
+  -- match the term `a_j y ^ j` on the left with the term `a_{2g-j} x ^ (2g-j)` on the right
+  conv_rhs => rw [← sum_range_reflect]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ 2 * g := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hc : (q : A) ^ j * (P.coeff j : A) = (q : A) ^ g * (P.coeff (2 * g - j) : A) := by
+    exact_mod_cast congrArg (Int.cast : ℤ → A) (hP.pow_mul_coeff hj)
+  have hp : x ^ j * y ^ j = (q : A) ^ j := by rw [← mul_pow, hxy]
+  rw [Nat.add_sub_cancel, ← pow_sub_mul_pow x hj]
+  simp only [zsmul_eq_mul]
+  linear_combination ((P.coeff j : A) * x ^ (2 * g - j)) * hp + x ^ (2 * g - j) * hc
+
 /-- **The defining identity of the real Weil polynomial**, as a polynomial identity: for `0 < q`
-and `P` symmetric of genus `g`,
-`P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`. This is
-`P(T) = T ^ g * h_P(T + q / T)` with the powers of `T` cleared. -/
+and `P` symmetric of genus `g`, `P` is the Weil lift
+`weilLift q g h_P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`,
+that is `P(T) = T ^ g * h_P(T + q / T)` with the powers of `T` cleared. -/
 theorem realWeilPolynomial_spec (hq : 0 < q) (hP : IsWeilSymmetric q g P) :
-    P = ∑ i ∈ range (g + 1),
-      C ((realWeilPolynomial q g P).coeff i) * (X ^ 2 + C (q : ℤ)) ^ i * X ^ (g - i) := by
+    P = weilLift (q : ℤ) g (realWeilPolynomial q g P) := by
   refine Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
     (eq_of_infinite_eval_eq _ _ (Set.Infinite.mono (fun x (hx : x ∈ ({0}ᶜ : Set ℚ)) ↦ ?_)
       (Set.finite_singleton (0 : ℚ)).infinite_compl))
@@ -192,13 +212,7 @@ theorem realWeilPolynomial_spec (hq : 0 < q) (hP : IsWeilSymmetric q g P) :
     ⟨q / x, mul_div_cancel₀ _ (Set.mem_compl_singleton_iff.1 hx)⟩
   -- both sides take the value `x ^ g * h_P(x + y)` at `x`
   simp only [Set.mem_ofPred_eq, eval_map_algebraMap]
-  rw [hP.aeval_eq_pow_mul_aeval_add hq hxy, aeval_eq_sum_range' (n := g + 1)
-    (Nat.lt_succ_of_le (natDegree_realWeilPolynomial_le q g P)), mul_sum, map_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hi : i ≤ g := Nat.lt_succ_iff.1 (mem_range.1 hi)
-  simp only [map_mul, map_pow, map_add, aeval_X, aeval_C, algebraMap_int_eq, Int.coe_castRingHom,
-    map_natCast, zsmul_eq_mul]
-  rw [← pow_sub_mul_pow x hi, ← hxy, show x ^ 2 + x * y = x * (x + y) by ring, mul_pow]
-  ring
+  rw [hP.aeval_eq_pow_mul_aeval_add hq hxy, aeval_weilLift (natDegree_realWeilPolynomial_le q g P)
+    (by rw [hxy, map_natCast])]
 
 end TauCeti

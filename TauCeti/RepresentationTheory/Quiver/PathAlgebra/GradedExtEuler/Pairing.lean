@@ -65,9 +65,6 @@ theorem isGradedEulerAdmissibleOn_gradedFiniteModules :
     finite_hom_of_module_finite_pathAlgebra k Q inferInstance
   refine (isGradedEulerAdmissibleOn_gradedFiniteModules_iff
     (isExhaustiveGradedSimpleFamily_gradedVertexSimple k Q)).2 fun i j ↦ ?_
-  have : Module.Finite (pathAlgebra k Q) (gradedVertexSimple k Q j) :=
-    gradedFiniteModules_iff.1 (gradedFiniteModules_gradedVertexSimple k Q j)
-  have : Module.Finite k (gradedVertexSimple k Q j) := Module.Finite.trans (pathAlgebra k Q) _
   exact isGradedEulerAdmissible_gradedVertexSimple k Q i _
 
 /-- The categorical q-Euler form on `G₀^gr(mod kQ)`, q-antilinear in the first argument
@@ -144,7 +141,7 @@ theorem gradedExtEulerForm_eq_sum
     intro i _
     apply Finset.sum_congr rfl
     intro j _
-    simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv]
     ring
 

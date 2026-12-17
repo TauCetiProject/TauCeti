@@ -70,7 +70,7 @@ private theorem exists_proper_smooth_connected_of_not_isSolvable
   have hDN : D ≤ N := (le_vanishingIdeal_iff S D).mpr le_rfl
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   refine ⟨N.identityComponent, ?_, N.smooth_identityComponent,
     N.geometricallyConnected_identityComponent, ?_⟩
   · intro hP

@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -18,12 +19,14 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 # The Rademacher distribution
 
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
-This file gives its masses and support, cumulative distribution and quantile, natural moments,
-and moment- and characteristic-function formulas, and shows that a variable with this law is
-almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
-probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
-integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
-and characteristic function to random variables with this law.
+This file gives its masses and support, its classical self-convolution
+`¼ δ₋₂ + ½ δ₀ + ¼ δ₂` (`rademacherMeasure_conv_rademacherMeasure`), cumulative distribution and
+quantile, natural moments, and moment- and characteristic-function formulas, and shows that a
+variable with this law is almost surely `±1`, so it agrees with an independent almost surely `±1`
+variable with probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer
+the integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
+and characteristic function to random variables with this law, and record that such a variable
+takes each value `±1` with probability `1 / 2`.
 `HasKWiseIndepSigns` packages Rademacher marginals with bounded-subfamily independence,
 and `HasKWiseIndepSigns.indepFun_of_two_le` gives independence of distinct signs.
 Under `HasKWiseIndepSigns` of order `m`, `HasKWiseIndepSigns.integral_multiset_prod` computes the
@@ -80,6 +83,23 @@ theorem rademacherMeasure_map_neg :
 /-- The Rademacher law is invariant under negation. -/
 instance : rademacherMeasure.IsNegInvariant :=
   ⟨by simpa [Measure.neg_def] using rademacherMeasure_map_neg⟩
+
+/-- The classical convolution of two Rademacher laws `β = (δ₋₁ + δ₁) / 2` is the atomic law
+`β ∗ β = ¼ δ₋₂ + ½ δ₀ + ¼ δ₂`. -/
+theorem rademacherMeasure_conv_rademacherMeasure :
+    rademacherMeasure ∗ rademacherMeasure =
+      (1 / 4 : ℝ≥0) • Measure.dirac (-2 : ℝ) + (1 / 2 : ℝ≥0) • Measure.dirac 0 +
+        (1 / 4 : ℝ≥0) • Measure.dirac 2 := by
+  -- Split the middle atom so that both sides are sums of quarter-weighted Dirac masses.
+  have h0 : (1 / 2 : ℝ≥0) • Measure.dirac (0 : ℝ) =
+      (1 / 4 : ℝ≥0) • Measure.dirac 0 + (1 / 4 : ℝ≥0) • Measure.dirac 0 := by
+    rw [← add_smul]
+    norm_num
+  rw [h0, rademacherMeasure_eq]
+  simp only [ENNReal.smul_def, Measure.conv_add, Measure.add_conv, Measure.conv_smul_left,
+    Measure.conv_smul_right, Measure.dirac_conv_dirac, smul_add, smul_smul, ← ENNReal.coe_mul]
+  norm_num
+  abel
 
 /-- Integration against the Rademacher law is the average of evaluation at `-1` and `1`. -/
 theorem integral_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -376,6 +396,33 @@ theorem integral_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [Norm
   rw [← Function.comp_def (f := f),
     hX.integral_comp (TauCeti.Probability.integrable_rademacherMeasure f).1,
     TauCeti.Probability.integral_rademacherMeasure]
+
+/-- A Rademacher random variable takes each of the values `±1` with probability `1 / 2`. -/
+theorem measure_preimage_singleton_of_rademacherMeasure (hX : HasLaw X rademacherMeasure P)
+    {c : ℝ} (hc : c = 1 ∨ c = -1) :
+    P (X ⁻¹' {c}) = 2⁻¹ := by
+  rw [← Measure.map_apply_of_aemeasurable hX.aemeasurable (measurableSet_singleton c),
+    hX.map_eq, TauCeti.Probability.rademacherMeasure_singleton]
+  rcases hc with rfl | rfl <;> norm_num
+
+/-- A Rademacher random variable takes one of the two values `±c` for `c = ±1`, so the parts of a
+measurable set `A` where it equals `c` and `-c` together have the measure of `A`. -/
+theorem measure_inter_add_measure_inter_neg_of_rademacherMeasure
+    (hX : HasLaw X rademacherMeasure P) {A : Set Omega} (hA : MeasurableSet A) {c : ℝ}
+    (hc : c = 1 ∨ c = -1) :
+    P (A ∩ {omega | X omega = c}) + P (A ∩ {omega | X omega = -c}) = P A := by
+  have hdisj : Disjoint (A ∩ {omega | X omega = c}) (A ∩ {omega | X omega = -c}) :=
+    Set.disjoint_left.2 fun omega h₁ h₂ ↦ by
+      have := h₁.2.symm.trans h₂.2
+      rcases hc with h | h <;> rw [h] at this <;> norm_num at this
+  have hnull : NullMeasurableSet (A ∩ {omega | X omega = -c}) P :=
+    hA.nullMeasurableSet.inter (hX.aemeasurable.nullMeasurable (measurableSet_singleton _))
+  have hpm := ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hX.map_eq
+  rw [← measure_union₀ hnull hdisj.aedisjoint,
+    ← Set.inter_union_distrib_left,
+    measure_inter_conull (measure_eq_zero_iff_ae_notMem.2 (hpm.mono fun omega hω ↦ ?_))]
+  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_not]
+  rcases hc with rfl | rfl <;> rcases hω with h | h <;> simp [h]
 
 /-- The natural raw moments of a Rademacher random variable alternate between zero and one. -/
 theorem integral_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :

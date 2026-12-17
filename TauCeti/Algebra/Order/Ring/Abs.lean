@@ -32,8 +32,9 @@ Two integers whose casts into a strictly ordered ring are closer than
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
 Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
-(`TauCeti.abs_add_mul_le`). In a commutative ring, a symmetric `2 × 2` matrix with diagonal
-entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
+(`TauCeti.abs_add_mul_le`). Every element `c` has a sign `ε` with `ε² = 1` and `ε c = |c|`
+(`TauCeti.exists_sq_eq_one_mul_eq_abs`). In a commutative ring, a symmetric `2 × 2` matrix with
+diagonal entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
 `(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
 since it is its diagonal part plus `b` times the swap of the two coordinates. Everything else is
 stated for any linearly ordered ring, commutative or not.
@@ -42,6 +43,14 @@ stated for any linearly ordered ring, commutative or not.
 public section
 
 namespace TauCeti
+
+/-- Every element of a linearly ordered ring has a sign whose product with it is its
+absolute value, including at zero. -/
+theorem exists_sq_eq_one_mul_eq_abs {R : Type*} [Ring R] [LinearOrder R] (c : R) :
+    ∃ ε : R, ε ^ 2 = 1 ∧ ε * c = |c| := by
+  rcases abs_choice c with h | h
+  · exact ⟨1, by simp, by simpa using h.symm⟩
+  · exact ⟨-1, by simp, by simpa using h.symm⟩
 
 variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
@@ -54,6 +63,14 @@ theorem nonneg_of_abs_le_mul {a b : R} (h : |a| ≤ a * b) (hb : 0 ≤ b) : 0 �
 `u = (-1) ^ k` is the sign of `y`. -/
 theorem abs_eq_mul_of_abs_eq_one {u y : R} (hu : |u| = 1) (h : 0 ≤ u * y) : |y| = u * y := by
   rw [← abs_of_nonneg h, abs_mul, hu, one_mul]
+
+/-- When two terms have nonpositive product, the absolute value of their sum is the
+absolute difference of their magnitudes. -/
+theorem abs_add_eq_abs_abs_sub_abs_of_mul_nonpos {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {x y : R} (h : x * y ≤ 0) : |x + y| = |(|x| - |y|)| := by
+  rcases mul_nonpos_iff.mp h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · rw [abs_of_nonneg hx, abs_of_nonpos hy, sub_neg_eq_add]
+  · rw [abs_of_nonpos hx, abs_of_nonneg hy, ← neg_add', abs_neg]
 
 /-- If `|d| ≤ |c| * x`, the absolute value of `c * x - d` is determined by the sign of `c`. -/
 theorem abs_mul_sub_eq_of_abs_le {c d x : R} (h : |d| ≤ |c| * x) :

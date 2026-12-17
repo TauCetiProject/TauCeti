@@ -103,6 +103,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.toGL_neg_one`, `Matrix.SpecialLinearGroup.neg_one_eq_one_iff` and
   `Matrix.SpecialLinearGroup.neg_one_eq_one_iff_dvd_two`: `-I` of `SL(n, R)` is `-I` of
   `GL(n, R)`, and it equals `I` exactly when `-1 = 1` in `R`; in `SL(2, ℤ/Nℤ)`, when `N ∣ 2`.
+  `Matrix.SpecialLinearGroup.neg_one_eq_one_iff_two_mem` is the form modulo an ideal: in
+  `SL(n, R ⧸ I)`, when `2 ∈ I`.
 * `Matrix.SpecialLinearGroup.toGL_neg`: likewise `toGL (-g) = -toGL g`.
 * `Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: right multiplication of row vectors
   by `g` is inverted by `g⁻¹`.
@@ -976,19 +978,26 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
   ext A
   simp only [mem_ker_map_quotientMk_iff, Submodule.mem_top, implies_true, Subgroup.mem_top]
 
+/-- `-I = I` in `SL(n, R ⧸ I)`, for a nonempty index type, exactly when `2 ∈ I`. -/
+theorem neg_one_eq_one_iff_two_mem [Nonempty n] [Fact (Even (Fintype.card n))] (I : Ideal R) :
+    (-1 : SpecialLinearGroup n (R ⧸ I)) = 1 ↔ (2 : R) ∈ I := by
+  rw [neg_one_eq_one_iff, neg_eq_iff_add_eq_zero, one_add_one_eq_two,
+    ← Ideal.Quotient.eq_zero_iff_mem, map_ofNat]
+
 /-- A ring isomorphism `e` carries the kernel of special linear reduction modulo `I` to the
 kernel of reduction modulo `I.map e`. -/
 @[simp] theorem _root_.RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
     (e : R ≃+* S) (I : Ideal R) :
     ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
       (map (n := n) (Ideal.Quotient.mk (I.map e))).ker := by
-  let q := Ideal.quotientEquiv I (I.map e) e rfl
+  let q := Ideal.quotientEquiv I (I.map (e : R →+* S)) e rfl
   have hq : (q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map e)) =
       (Ideal.Quotient.mk I).comp (e.symm : S →+* R) := by
     exact Ideal.quotientMap_comp_mk (Ideal.map_comap_of_equiv e).le
   have hcomm :
       (map (n := n) (Ideal.Quotient.mk I)).comp (mapEquiv n e).symm =
-        ((mapEquiv n q).symm : _ →* _).comp (map (n := n) (Ideal.Quotient.mk (I.map e))) := by
+        ((mapEquiv n q).symm : _ →* _).comp
+          (map (n := n) (Ideal.Quotient.mk (I.map (e : R →+* S)))) := by
     simp only [symm_mapEquiv, toMonoidHom_mapEquiv, map_comp_map, hq]
   simpa only [MonoidHom.ker_comp_mulEquiv, MulEquiv.symm_symm, toMonoidHom_mapEquiv,
     MonoidHom.ker_mulEquiv_comp] using congrArg MonoidHom.ker hcomm

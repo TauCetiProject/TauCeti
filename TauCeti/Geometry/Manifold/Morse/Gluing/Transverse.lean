@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
+import TauCeti.Geometry.Manifold.Morse.Gluing.EntranceGraph
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -1091,33 +1092,11 @@ private theorem IsMorseSmale.exists_centerGluingArc {hX : IsAdaptedPseudoGradien
   -- Near `y₁` the box coordinates are those of the entrance face.
   obtain ⟨hnear₁, hκ₁⟩ := hX.eventually_of_morseBox_entranceFace φ hε hερ
     (fun w hw hwρ ↦ (hloc w hw hwρ).1) hy₁φ hy₁s hy₁f
-  -- The trace of `W^u(p)` on the entrance face, near `y₁`.
-  obtain ⟨F₁, ι₁, ψ', hι₁0, hι₁, hι₁s, hψ, hψ', hexh₁⟩ :=
-    h.exists_unstableSet_level_param hf hpq φ hy₁ hy₁φ (hnear₁.mono fun w hw ↦ hw.2.2.2.2.1)
-  have hψ₀ : Φ (ι₁ 0) = WithLp.toLp 2 ((Φ y₁).fst, 0) := by
-    rw [hι₁0]
-    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hy₁s))
-  set U₁ : Set F₁ := {z | (ι₁ z ∈ φ.toChart.source ∧ 0 < ‖(Φ (ι₁ z)).fst‖ ∧
-    ‖(Φ (ι₁ z)).fst‖ < 2 * ε ∧ ‖(Φ (ι₁ z)).snd‖ < ε ∧
-    (ι₁ z ∈ hX.flow.stableSet q ↔ (Φ (ι₁ z)).snd = 0)) ∧ ι₁ z ∈ hX.flow.unstableSet p}
-  have hU₁ : U₁ ∈ 𝓝 0 := by
-    have h₁ := hι₁.tendsto.eventually (p := fun w ↦ w ∈ φ.toChart.source ∧
-      0 < ‖(Φ w).fst‖ ∧ ‖(Φ w).fst‖ < 2 * ε ∧ ‖(Φ w).snd‖ < ε ∧
-      (w ∈ hX.flow.stableSet q ↔ (Φ w).snd = 0)) (by rw [hι₁0]; exact hnear₁)
-    filter_upwards [h₁, hι₁s] with z hz hz' using ⟨hz, hz'.1⟩
-  obtain ⟨δg, hδg, Kg, g, hg, hg₀, hgpts, hgexh⟩ :=
-    exists_splitQuadraticFlow_splitEntryTime_eq_graph hψ hψ' hψ₀ hy₁f hε hU₁
-  -- Points of the graph of `g` lie in `W^u(p)`.
+  -- The trace of `W^u(p)` on the entrance face, near `y₁`, and its points lie in `W^u(p)`.
+  obtain ⟨δg, hδg, Kg, g, hg, hg₀, hgpts, hgraph⟩ :=
+    h.exists_entranceFace_graph hf hpq φ hφ hε hε₂ hy₁ hy₁φ hy₁s hy₁f hnear₁
   have hgu : ∀ v ∈ Metric.closedBall 0 δg,
-      Ψ (WithLp.toLp 2 (g v, v)) ∈ hX.flow.unstableSet p := by
-    intro v hv
-    obtain ⟨-, z, ⟨⟨hzs, -, hzf, hzn, -⟩, hzu⟩, hz⟩ := hgpts v hv
-    have h : Ψ (WithLp.toLp 2 (g v, v)) =
-        hX.flow (splitEntryTime ε (Φ (ι₁ z))) (ι₁ z) := by
-      rw [← hz]
-      exact (hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hzs hzf hzn).symm
-    rw [h]
-    exact (Flow.apply_mem_unstableSet_iff _ _).2 hzu
+      Ψ (WithLp.toLp 2 (g v, v)) ∈ hX.flow.unstableSet p := fun v hv ↦ (hgpts v hv).2
   -- Near the centre, the points of the box lie below the level `c`.
   obtain ⟨ρc, hρc, hlowc⟩ :=
     φ.exists_pos_forall_norm_lt_apply_lt hX.mdifferentiable.continuous.continuousAt hqc
@@ -1150,7 +1129,8 @@ private theorem IsMorseSmale.exists_centerGluingArc {hX : IsAdaptedPseudoGradien
     (by rw [mul_comm]; exact hKk.le) (by rw [mul_comm]; exact hK)
   have hbr : ((WithLp.toLp 2 (g 0, 0), 0) : WithLp 2 (({i // φ.weight i = 1} → ℝ) ×
       ({i // ¬φ.weight i = 1} → ℝ)) × _) = (Φ y₁, Φ q) := by
-    rw [hg₀, hΦq, ← hψ₀, hι₁0]
+    rw [hΦq]
+    exact congrArg (·, 0) hg₀.symm
   rw [hbr] at he₀ hcl
   -- The pairs, read on `M`.
   have hpair (z) (hz : z ∈ splitCenterBallGluingPairs ε r₀ g k) :=
@@ -1204,12 +1184,6 @@ private theorem IsMorseSmale.exists_centerGluingArc {hX : IsAdaptedPseudoGradien
   · -- A trajectory from `p` near the broken one enters the box once, through the graph of `g`, and
     -- meets `Z` near `q` on the graph of `k`: its entrance point and that point form a gluing
     -- pair at the centre, of small parameter.
-    have hgraph : ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.unstableSet p → f w = f y₁ →
-        (splitQuadraticFlow (splitEntryTime ε (Φ w)) (Φ w)).fst =
-          g (splitQuadraticFlow (splitEntryTime ε (Φ w)) (Φ w)).snd := by
-      filter_upwards [hexh₁ _ hgexh] with w hw hwu hwf
-      obtain ⟨z, hzg, rfl⟩ := hw hwu hwf
-      exact hzg
     filter_upwards [hX.eventually_mem_splitCenterBallGluingPairs hpq' (by linarith [hfa₁.2]) φ hφ
       hε hε₂ hρ (fun w hw hwρ ↦ (hloc w hw hwρ).2.2) hr₀ hr₀₁.le hn
       (hnear₁.mono fun w hw ↦ ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1⟩) hκ₁ hgraph hkexh]

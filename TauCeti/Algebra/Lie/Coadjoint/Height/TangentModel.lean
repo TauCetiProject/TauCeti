@@ -60,7 +60,7 @@ orbit whose differential is the quotient coordinate.
   `TauCeti.IsRootPlaneDecomposition.finrank_quotient_lieAnnihilator`: the stabilizer and the
   dimension of the orbit.
 * `TauCeti.IsRootPlaneDecomposition.mem_of_lie_eq_zero`: the centralizer of an element of `t` at
-  which no root vanishes is `t`.
+  which no root of a nonzero plane vanishes is `t`.
 * `TauCeti.IsRootPlaneDecomposition.finrank_radical_liftHeightHessian`,
   `TauCeti.IsRootPlaneDecomposition.nondegenerate_liftHeightHessian_iff`: nullity and
   nondegeneracy of the Hessian on the tangent model.
@@ -159,45 +159,66 @@ namespace IsRootPlaneDecomposition
 
 section Domain
 
-variable {R L ι : Type*} [CommRing R] [PartialOrder R] [IsDomain R] [LieRing L] [LieAlgebra R L]
-  [Fintype ι] {B : LinearMap.BilinForm R L} {t : Submodule R L} {α : ι → Dual R t}
+variable {R L ι : Type*} [CommRing R] [PartialOrder R] [LieRing L] [LieAlgebra R L]
+  {B : LinearMap.BilinForm R L} {t : Submodule R L} {α : ι → Dual R t}
   {E : ι → Submodule R L} {J : (i : ι) → Module.End R (E i)}
 
-omit [IsDomain R] in
 /-- The planes indexed by the complement of `s` span `L` together with `t` and the planes indexed
 by `s`. -/
-private theorem codisjoint_biSup_compl [DecidableEq ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (s : Finset ι) : Codisjoint (t ⊔ ⨆ i ∈ s, E i) (⨆ i ∈ sᶜ, E i) := by
+private theorem codisjoint_biSup_compl [Fintype ι] [DecidableEq ι]
+    (hD : IsRootPlaneDecomposition B t α E J) (s : Finset ι) :
+    Codisjoint (t ⊔ ⨆ i ∈ s, E i) (⨆ i ∈ sᶜ, E i) := by
   have hsplit : ⨆ i, E i = (⨆ i ∈ s, E i) ⊔ ⨆ i ∈ sᶜ, E i := by
     rw [← Finset.iSup_union, Finset.union_compl]
     simp
   rw [codisjoint_iff, sup_assoc, ← hsplit, hD.sup_eq_top]
 
+variable [NoZeroDivisors R]
+
+/-- A sum of vectors in planes moved by `X` can commute with `X` only if it vanishes. -/
+private theorem eq_zero_of_mem_biSup_of_lie_eq_zero
+    (hD : IsRootPlaneDecomposition B t α E J) {s : Finset ι} {X : t}
+    (hX : ∀ i ∈ s, E i ≠ ⊥ → α i X ≠ 0) {v : L} (hv : v ∈ ⨆ i ∈ s, E i)
+    (h : ⁅v, (X : L)⁆ = 0) : v = 0 := by
+  obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E v).mp hv
+  rw [sum_lie] at h
+  have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero E).mp hD.iSupIndep s
+    (fun i ↦ ⁅(a i : L), (X : L)⁆) (fun i _ ↦ by
+      rw [(hD.isRootPlane i).lie_left]
+      exact neg_mem (Submodule.smul_mem _ _ (J i (a i)).property)) h
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  by_cases hE : E i = ⊥
+  · exact (Submodule.mem_bot R).mp (hE.le (a i).property)
+  have he := (hD.isRootPlane i).apply_lie_lie_self X (a i) (a i)
+  rw [hzero i hi, map_zero] at he
+  exact hD.eq_zero_of_apply_self_eq_zero (a i).property
+    ((mul_eq_zero.mp he.symm).resolve_left (pow_ne_zero _ (hX i hi hE)))
+
+/-- **The centralizer of a regular element.** Suppose no root of a nonzero plane vanishes
+at `X ∈ t`. Then every element commuting with `X` lies in `t`. The bracket with `X` preserves
+each plane, so independence of the planes forces each component to commute with `X` separately.
+The form need not be invariant or separating. -/
+theorem mem_of_lie_eq_zero (hD : IsRootPlaneDecomposition B t α E J)
+    {X : t} (hX : ∀ i, E i ≠ ⊥ → α i X ≠ 0) {q : L} (h : ⁅(X : L), q⁆ = 0) : q ∈ t := by
+  have hq : q ∈ t ⊔ ⨆ i, E i := hD.sup_eq_top.ge Submodule.mem_top
+  obtain ⟨H, hH, v, hv, rfl⟩ := Submodule.mem_sup.mp hq
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hv
+  rw [lie_add, hD.lie_eq_zero X.property hH, zero_add, ← lie_skew, neg_eq_zero] at h
+  rwa [hD.eq_zero_of_mem_biSup_of_lie_eq_zero (fun i _ ↦ hX i) hs h, add_zero]
+
+variable [Fintype ι]
+
 /-- The planes `E_i` with `α_i(p) ≠ 0` meet the stabilizer of `ν = B p` only in `0`, for a
 separating invariant form and `p ∈ t`. -/
-private theorem disjoint_biSup_lieAnnihilator [DecidableEq R] [DecidableEq ι]
+theorem disjoint_biSup_lieAnnihilator [DecidableEq R] [DecidableEq ι]
     (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
     (p : t) :
     Disjoint (⨆ i ∈ ({i | α i p = 0} : Finset ι)ᶜ, E i)
       (lieAnnihilator R L (B p)).toSubmodule := by
-  set s : Finset ι := {i | α i p = 0}
-  refine Submodule.disjoint_def.mpr fun x hxA hxN ↦ ?_
-  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E x).mp hxA
+  refine Submodule.disjoint_def.mpr fun x hxA hxN ↦
+    hD.eq_zero_of_mem_biSup_of_lie_eq_zero (X := p) (fun i hi _ ↦ by simpa using hi) hxA ?_
   rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff] at hxN
-  have hlie : ∑ i ∈ sᶜ, ⁅(μ i : L), (p : L)⁆ = 0 := by
-    rw [← sum_lie]
-    exact hsep _ fun y ↦ by rw [hxN, LinearMap.zero_apply]
-  -- Each bracket `⁅μ i, p⁆ = -α_i(p) J μ i` lies in `E i`, so independence kills each of them.
-  have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero E).mp hD.iSupIndep sᶜ
-    (fun i ↦ ⁅(μ i : L), (p : L)⁆) (fun i _ ↦ by
-      rw [(hD.isRootPlane i).lie_left]
-      exact neg_mem (Submodule.smul_mem _ _ (J i (μ i)).property)) hlie
-  refine Finset.sum_eq_zero fun i hi ↦ ?_
-  have hmem : (μ i : L) ∈ lieAnnihilator R L (B p) := by
-    rw [hB.mem_lieAnnihilator_iff, hzero i hi, map_zero]
-  rcases ((hD.isRootPlane i).mem_lieAnnihilator_iff hB hsep p (μ i)).mp hmem with h | h
-  · exact absurd h (by simpa [s] using hi)
-  · simp [h]
+  exact hsep _ fun y ↦ by rw [hxN, LinearMap.zero_apply]
 
 /-- **The stabilizer in a root-plane decomposition.** For a separating invariant form and
 `p ∈ t`, the stabilizer of `ν = B p` is `t` together with the root planes whose roots vanish at
@@ -218,21 +239,6 @@ theorem lieAnnihilator_eq [DecidableEq R] (hD : IsRootPlaneDecomposition B t α 
     _ = t ⊔ ⨆ i ∈ s, E i := by
         rw [sup_inf_assoc_of_le _ hle, (hD.disjoint_biSup_lieAnnihilator hB hsep p).eq_bot,
           sup_bot_eq]
-
-omit [Fintype ι] in
-/-- **The centralizer of a regular element.** For a separating invariant form and `X ∈ t` at
-which no root vanishes, every element of `L` commuting with `X` lies in `t`: the stabilizer of
-`B X` is `t` (`TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`). -/
-theorem mem_of_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) {X : t} (hX : ∀ i, α i X ≠ 0) {q : L}
-    (h : ⁅(X : L), q⁆ = 0) : q ∈ t := by
-  classical
-  have := Fintype.ofFinite ι
-  have hmem : q ∈ (lieAnnihilator R L (B X)).toSubmodule := by
-    rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff, ← lie_skew, h, neg_zero,
-      map_zero]
-  rw [hD.lieAnnihilator_eq hB hsep X] at hmem
-  simpa [hX] using hmem
 
 /-- The planes `E_i` with `α_i(p) ≠ 0` are a complement of the stabilizer of `ν = B p`, for a
 separating invariant form and `p ∈ t`. -/

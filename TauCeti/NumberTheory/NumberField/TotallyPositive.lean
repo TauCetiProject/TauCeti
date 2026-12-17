@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Totally positive elements of a number field
@@ -78,6 +79,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
   so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
   (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
+* `Submodule.multiplierUnits`: the totally positive multiplier units `U_M⁺` of a `ℤ`-submodule
+  `M` of `K`, the totally positive units `u` with `u M = M`, with membership criterion
+  `Submodule.mem_multiplierUnits`.
 -/
 
 public section
@@ -113,6 +117,19 @@ theorem IsTotallyPositive.map {L : Type*} [Field L] (f : K →+* L) {x : K}
   have h := (isTotallyPositive_iff.mp hx) (w.comap f) (hw.comap f)
   rw [InfinitePlace.embedding_of_isReal_comap] at h
   simpa only [RingHom.comp_apply] using h
+
+/-- An element whose image in an algebraic extension `L` has positive real part at every infinite
+place of `L` is totally positive: every real place lies below a place of `L`, whose embedding
+extends its real embedding. -/
+theorem IsTotallyPositive.of_forall_re_pos {L : Type*} [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] {x : K}
+    (hx : ∀ v : InfinitePlace L, 0 < (v.embedding (algebraMap K L x)).re) :
+    IsTotallyPositive x := by
+  refine isTotallyPositive_iff.2 fun w hw ↦ ?_
+  obtain ⟨v, rfl⟩ := InfinitePlace.comap_surjective (k := K) (K := L) w
+  rw [← Complex.ofReal_re (embedding_of_isReal hw x), embedding_of_isReal_apply,
+    InfinitePlace.comap_embedding_of_isReal _ hw, RingHom.comp_apply]
+  exact hx v
 
 /-- Totally positive elements are closed under multiplication: a product of positives is positive at
 each real place. -/
@@ -461,3 +478,28 @@ instance finiteIndex_totallyPositiveIntegerUnits :
   infer_instance
 
 end NumberField
+
+/-! ### The totally positive multiplier units of a submodule -/
+
+open scoped Pointwise
+
+namespace Submodule
+
+variable {K : Type*} [Field K]
+
+/-- The **totally positive multiplier units** `U_M⁺` of a `ℤ`-submodule `M` of a field `K`: the
+totally positive units `u` of `K` with `u M = M`. -/
+noncomputable def multiplierUnits (M : Submodule ℤ K) : Subgroup Kˣ :=
+  NumberField.totallyPositiveUnits ⊓ MulAction.stabilizer Kˣ (M : Set K)
+
+/-- A unit `u` lies in `U_M⁺` exactly when it is totally positive and multiplication by `u`
+preserves membership in `M`. -/
+@[simp]
+theorem mem_multiplierUnits {M : Submodule ℤ K} {u : Kˣ} :
+    u ∈ M.multiplierUnits ↔
+      NumberField.IsTotallyPositive (u : K) ∧ ∀ m : K, m ∈ M ↔ (u : K) * m ∈ M := by
+  rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
+    TauCeti.mem_stabilizer_set_units_iff]
+  simp only [SetLike.mem_coe]
+
+end Submodule

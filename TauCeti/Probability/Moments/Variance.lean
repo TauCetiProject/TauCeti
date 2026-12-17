@@ -23,9 +23,10 @@ import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -94,6 +95,8 @@ deviation `√Var[X]`.
 * `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
   probability space with measurable singletons and no atom of full mass, some real function has
   nonzero variance.
+* `MeasureTheory.Measure.variance_bool`: under a probability measure `π` on `Bool`, the variance
+  of `f` is `π {false} π {true} (f false - f true)²`.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -566,6 +569,21 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   linarith
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+variable (π : Measure Bool)
+
+/-- The variance of a function on `Bool` under a probability measure is
+`π {false} π {true} (f false - f true)²`. -/
+theorem variance_bool [IsProbabilityMeasure π] (f : Bool → ℝ) :
+    Var[f; π] = π.real {false} * π.real {true} * (f false - f true) ^ 2 := by
+  rw [TauCeti.variance_fintype, integral_fintype Integrable.of_finite]
+  simp only [Fintype.sum_bool, smul_eq_mul]
+  rw [probReal_singleton_true_eq_one_sub]
+  ring
+
+end MeasureTheory.Measure
 
 namespace MeasureTheory.MeasurePreserving
 

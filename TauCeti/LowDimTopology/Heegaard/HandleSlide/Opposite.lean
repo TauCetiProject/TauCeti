@@ -516,6 +516,22 @@ theorem isDomainBetween_oppositeHandleSlide_iff
     (isDomainBetween_handleSlide_iff h).trans <|
       and_congr_right' <| isDomainBetween_reverseAlpha _ _
 
+/-- The `α`- and `β`-parts of the boundary of a domain of the new diagram are cycles exactly when
+the domain is the transport of its restriction to the old regions and the parts of that restriction
+are cycles in the old diagram. -/
+theorem arcBoundary_oppositeHandleSlide_eq_zero_iff
+    {Q : Region ⊕
+      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ} :
+    ((H.oppositeHandleSlide h).alphaArcBoundary ((H.oppositeHandleSlide h).alphaBoundary Q) = 0 ∧
+        (H.oppositeHandleSlide h).betaArcBoundary ((H.oppositeHandleSlide h).betaBoundary Q) = 0) ↔
+      Q = (H.reverseAlpha {H.alpha c}).handleSlideDomain a c (Q ∘ Sum.inl) ∧
+        H.alphaArcBoundary (H.alphaBoundary (Q ∘ Sum.inl)) = 0 ∧
+          H.betaArcBoundary (H.betaBoundary (Q ∘ Sum.inl)) = 0 := by
+  rw [oppositeHandleSlide_def, alphaArcBoundary_reverseAlpha_alphaBoundary,
+    betaBoundary_reverseAlpha, betaArcBoundary_reverseAlpha, arcBoundary_handleSlide_eq_zero_iff h,
+    alphaArcBoundary_reverseAlpha_alphaBoundary, betaBoundary_reverseAlpha,
+    betaArcBoundary_reverseAlpha]
+
 variable (h) in
 /-- The new diagram has the periodic domains of the handle slide of the reversed diagram. -/
 @[simp]
