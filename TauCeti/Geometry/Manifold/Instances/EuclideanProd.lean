@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.Algebra.Structures
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
+public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 
 /-!
@@ -38,6 +39,17 @@ so the general results on changes of model along diffeomorphisms apply to them. 
 charts of the maximal atlases of `M` and `N` lies in the maximal atlas of `M × N`
 (`OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas`), and the product `(x, y) ↦ f x g y` of
 smooth real functions is smooth for these charts (`ContMDiffMap.prodEuclideanMul`).
+
+The structural maps of products are diffeomorphisms for these charts. The swap
+`TauCeti.prodEuclideanComm r : M × N ≃ N × M` goes from the atlas on `𝕜ⁿ⁺ᵐ` to the one on `𝕜ᵐ⁺ⁿ`,
+and the reassociation `TauCeti.prodEuclideanAssoc r : (M × N) × P ≃ M × (N × P)` from the atlas on
+`𝕜⁽ⁿ⁺ᵐ⁾⁺ᵏ` to the one on `𝕜ⁿ⁺⁽ᵐ⁺ᵏ⁾`; each is the native product diffeomorphism
+(`Diffeomorph.prodComm`, `Diffeomorph.prodAssocOfModels`) conjugated by
+`TauCeti.prodEuclideanDiffeomorph`. The identity law
+`TauCeti.prodEuclideanUnique r : M × O ≃ M`, for a one-point space `O` charted on `𝕜⁰`, goes from
+the atlas on `𝕜ⁿ⁺⁰` to the atlas of `M`: it is `TauCeti.prodEuclideanDiffeomorph` followed by the
+projection `Diffeomorph.prodUniqueOfModels`. Their underlying maps are `Prod.swap`,
+`Equiv.prodAssoc` and `Prod.fst`.
 
 `TauCeti.prodEuclideanChartedSpace` is a definition rather than an instance, so that the Euclidean
 model can be chosen explicitly alongside Mathlib's product model.
@@ -227,6 +239,89 @@ theorem contMDiff_prodMk_right_prodEuclideanChartedSpace {r : ℕ∞ω} (a : M) 
   have h := (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
     r).symm.contMDiff.comp ((contMDiff_const (c := a)).prodMk contMDiff_id)
   rwa [coe_prodEuclideanDiffeomorph_symm] at h
+
+/-! ### Laws of the Euclidean product charts -/
+
+section Laws
+
+variable {k : ℕ} {P : Type*} [TopologicalSpace P] [ChartedSpace (EuclideanSpace 𝕜 (Fin k)) P]
+
+attribute [local instance] prodEuclideanChartedSpace
+
+/-- **Block permutation of the Euclidean product charts.** The swap `M × N → N × M` is a `C^r`
+diffeomorphism from the Euclidean product atlas on `𝕜ⁿ⁺ᵐ` to the one on `𝕜ᵐ⁺ⁿ`. -/
+noncomputable def prodEuclideanComm (r : ℕ∞ω) :
+    (M × N) ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (m + n)))⟯
+      (N × M) :=
+  ((prodEuclideanDiffeomorph r).trans (Diffeomorph.prodComm _ _ M N r)).trans
+    (prodEuclideanDiffeomorph r).symm
+
+@[simp]
+theorem coe_prodEuclideanComm (r : ℕ∞ω) :
+    ⇑(prodEuclideanComm (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r) = Prod.swap := by
+  simp [prodEuclideanComm, Diffeomorph.coe_trans]
+
+/-- The inverse of the block permutation is the block permutation of the swapped product. -/
+@[simp]
+theorem prodEuclideanComm_symm (r : ℕ∞ω) :
+    (prodEuclideanComm (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).symm =
+      prodEuclideanComm r :=
+  Diffeomorph.ext fun _ ↦ (prodEuclideanComm r).toEquiv.symm_apply_eq.2 (by simp)
+
+/-- **Associativity of the Euclidean product charts.** The reassociation
+`(M × N) × P → M × (N × P)` is a `C^r` diffeomorphism from the Euclidean product atlas on
+`𝕜⁽ⁿ⁺ᵐ⁾⁺ᵏ` to the one on `𝕜ⁿ⁺⁽ᵐ⁺ᵏ⁾`. -/
+noncomputable def prodEuclideanAssoc (r : ℕ∞ω) :
+    ((M × N) × P) ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m + k))),
+      𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + (m + k))))⟯ (M × (N × P)) :=
+  ((((prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n + m) (m := k) (M := M × N) (N := P) r).trans
+    ((prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).prodCongrOfModels
+      (Diffeomorph.refl 𝓘(𝕜, EuclideanSpace 𝕜 (Fin k)) P r))).trans
+      (Diffeomorph.prodAssocOfModels 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))
+        𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin k)) M N P r)).trans
+        (Diffeomorph.prodCongrOfModels (Diffeomorph.refl 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) M r)
+          (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := m) (m := k) (M := N) (N := P) r).symm)).trans
+    (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m + k) (M := M) (N := N × P) r).symm
+
+@[simp]
+theorem coe_prodEuclideanAssoc (r : ℕ∞ω) :
+    ⇑(prodEuclideanAssoc (𝕜 := 𝕜) (n := n) (m := m) (k := k) (M := M) (N := N) (P := P) r) =
+      Equiv.prodAssoc M N P := by
+  ext ⟨⟨x, y⟩, z⟩ <;>
+    simp [prodEuclideanAssoc, Diffeomorph.coe_trans]
+
+variable {O : Type*} [TopologicalSpace O] [ChartedSpace (EuclideanSpace 𝕜 (Fin 0)) O] [Unique O]
+
+/-- The inverse of the reassociation is `(Equiv.prodAssoc M N P).symm`. -/
+@[simp]
+theorem coe_prodEuclideanAssoc_symm (r : ℕ∞ω) :
+    ⇑(prodEuclideanAssoc (𝕜 := 𝕜) (n := n) (m := m) (k := k) (M := M) (N := N) (P := P) r).symm =
+      (Equiv.prodAssoc M N P).symm := by
+  funext x
+  exact (prodEuclideanAssoc r).toEquiv.symm_apply_eq.2 (by simp)
+
+/-- **Identity law of the Euclidean product charts.** For a one-point space `O` charted on `𝕜⁰`,
+the projection `M × O → M` is a `C^r` diffeomorphism from the Euclidean product atlas on `𝕜ⁿ⁺⁰`
+to the atlas of `M`. -/
+noncomputable def prodEuclideanUnique (r : ℕ∞ω) :
+    (M × O) ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + 0))), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))⟯ M :=
+  (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := 0) (M := M) (N := O) r).trans
+    (Diffeomorph.prodUniqueOfModels _ _ M O r)
+
+@[simp]
+theorem coe_prodEuclideanUnique (r : ℕ∞ω) :
+    ⇑(prodEuclideanUnique (𝕜 := 𝕜) (n := n) (M := M) (O := O) r) = Prod.fst := by
+  rw [prodEuclideanUnique, Diffeomorph.coe_trans, coe_prodEuclideanDiffeomorph, Function.comp_id]
+  exact funext (Diffeomorph.prodUniqueOfModels_apply _ _ M O r)
+
+/-- The inverse of the identity law is the inclusion `x ↦ (x, default)`. -/
+@[simp]
+theorem coe_prodEuclideanUnique_symm (r : ℕ∞ω) :
+    ⇑(prodEuclideanUnique (𝕜 := 𝕜) (n := n) (M := M) (O := O) r).symm = fun x ↦ (x, default) := by
+  funext x
+  exact (prodEuclideanUnique r).toEquiv.symm_apply_eq.2 (by simp)
+
+end Laws
 
 end TauCeti
 
