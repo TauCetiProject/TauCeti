@@ -7,17 +7,20 @@ module
 
 public import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
 public import TauCeti.Analysis.Fourier.Torus.Projection
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Analysis.InnerProductSpace.PiL2.CompactSupport
+import TauCeti.MeasureTheory.Function.Lp.Norm.Convergence
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Periodic averaging with compact windows
 
 Compactly supported continuous windows average arbitrary integrable torus inputs to their
-Haar mean. A bound uniform in the dilation follows by covering the window support with unit
-lattice cells. This bound permits approximation in the torus integral norm, without a bounded
-or continuous representative of the periodic input. Applying the scalar result to powers of
-norms gives the corresponding Bochner `Lᵖ` limit used in Fourier multiplier transference.
+Haar mean multiplied by the integral of the window. A bound uniform in the dilation follows by
+covering the window support with unit lattice cells. This bound permits approximation in the
+torus integral norm, without a bounded or continuous representative of the periodic input.
+Applying the scalar result to powers of norms gives the corresponding Bochner `Lᵖ` limit used
+in Fourier multiplier transference.
 
 ## References
 
@@ -36,7 +39,8 @@ open _root_.UnitAddTorus
 
 variable {d : Type*} [Fintype d]
 
-private theorem lintegral_scaled_window_mul_comp_proj_le {k : EuclideanSpace ℝ d → ℝ}
+private theorem lintegral_scaled_window_mul_comp_proj_le
+    {E : Type*} [NormedAddCommGroup E] {k : EuclideanSpace ℝ d → E}
     (B M : ℝ≥0) (hk : ∀ x, ‖k x‖ ≤ B)
     (hs : ∀ x, (∃ i, (M : ℝ) < |x i|) → k x = 0)
     (H : UnitAddTorus d → ℝ≥0∞) {R : ℝ} (hRp : 0 < R)
@@ -75,7 +79,8 @@ private theorem lintegral_scaled_window_mul_comp_proj_le {k : EuclideanSpace ℝ
 /-- A bounded window supported in a fixed box gives a uniform integral bound for rapidly
 oscillating nonnegative periodic functions. No measurability of the periodic function is needed
 for this lower-integral estimate. -/
-theorem lintegral_window_mul_comp_proj_smul_le {k : EuclideanSpace ℝ d → ℝ}
+theorem lintegral_window_mul_comp_proj_smul_le
+    {E : Type*} [NormedAddCommGroup E] {k : EuclideanSpace ℝ d → E}
     (B M : ℝ≥0) (hk : ∀ x, ‖k x‖ ≤ B)
     (hs : ∀ x, (∃ i, (M : ℝ) < |x i|) → k x = 0)
     (H : UnitAddTorus d → ℝ≥0∞) {R : ℝ} (hR : 1 ≤ R) :
@@ -97,12 +102,10 @@ theorem lintegral_window_mul_comp_proj_smul_le {k : EuclideanSpace ℝ d → ℝ
   have hF := lintegral_scaled_window_mul_comp_proj_le B M hk hs H hRp N hN
   have hscale : (∫⁻ x, ‖k x‖ₑ * H (proj (R • x))) =
       ENNReal.ofReal (R⁻¹ ^ Fintype.card d) * ∫⁻ y, F y := by
-    have he := measurableEmbedding_const_smul₀ (α := EuclideanSpace ℝ d) hRp.ne'
     have heq : (fun x ↦ F (R • x)) = fun x ↦ ‖k x‖ₑ * H (proj (R • x)) := by
       ext x
       simp only [F, inv_smul_smul₀ hRp.ne']
-    rw [← heq, ← he.lintegral_map, Measure.map_addHaar_smul volume hRp.ne',
-      lintegral_smul_measure, smul_eq_mul, finrank_euclideanSpace,
+    rw [← heq, Measure.lintegral_comp_smul volume F hRp.ne', finrank_euclideanSpace,
       abs_of_pos (inv_pos.mpr (pow_pos hRp _)), inv_pow]
   have hpow : ENNReal.ofReal (R⁻¹ ^ Fintype.card d) * (2 * N : ℝ≥0∞) ^ Fintype.card d ≤
       ENNReal.ofReal (2 * ((M : ℝ) + 2)) ^ Fintype.card d := by
@@ -154,16 +157,13 @@ private theorem exists_window_bounds [Finite d] {k : EuclideanSpace ℝ d → �
       ∀ x, (∃ i, (M : ℝ) < |x i|) → k x = 0 := by
   let := Fintype.ofFinite d
   obtain ⟨B, hB, hb⟩ := (hc.isCompact_range hk).isBounded.exists_pos_norm_le
-  obtain ⟨M, hM, hm⟩ := hc.exists_pos_le_norm
+  obtain ⟨M, hM, hm⟩ := hc.exists_pos_eq_zero_of_lt_abs_apply
   refine ⟨⟨B, hB.le⟩, ⟨M, hM.le⟩, fun x ↦ hb _ ⟨x, rfl⟩, ?_⟩
-  rintro x ⟨i, hi⟩
-  have hcoord : |x i| ≤ ‖x‖ := by
-    simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x i
-  exact hm x (hi.le.trans hcoord)
+  exact hm
 
 /-- A compactly supported continuous real window averages every integrable periodic function
-to its Haar mean as the dilation tends to infinity. -/
-theorem tendsto_integral_comp_proj_smul_mul_of_hasCompactSupport
+to its Haar mean multiplied by the window integral as the dilation tends to infinity. -/
+theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
     {k : EuclideanSpace ℝ d → ℝ} (hk : Continuous k) (hc : HasCompactSupport k)
     {g : UnitAddTorus d → ℝ} (hg : Integrable g) :
     Tendsto (fun R : ℝ ↦ ∫ x, k x * g (proj (R • x))) atTop
@@ -197,11 +197,10 @@ theorem tendsto_integral_comp_proj_smul_mul_of_hasCompactSupport
     rw [← sub_mul, norm_mul, norm_sub_rev, ← integral_sub hg hai]
     exact mul_le_mul ((norm_integral_le_integral_norm _).trans hga)
       (norm_integral_le_integral_norm _) (norm_nonneg _) hδ.le
-  have ht := norm_add₃_le
-    (a := (∫ x, k x * g (proj (R • x))) - ∫ x, k x * a (proj (R • x)))
-    (b := (∫ x, k x * a (proj (R • x))) - (∫ z, a z) * ∫ x, k x)
-    (c := (∫ z, a z) * (∫ x, k x) - (∫ z, g z) * ∫ x, k x)
-  simp only [sub_add_sub_cancel, ← dist_eq_norm] at ht he hm
+  have ht := dist_triangle4
+    (∫ x, k x * g (proj (R • x))) (∫ x, k x * a (proj (R • x)))
+    ((∫ z, a z) * ∫ x, k x) ((∫ z, g z) * ∫ x, k x)
+  rw [← dist_eq_norm] at he hm
   have hmid' : dist (∫ x, k x * a (proj (R • x))) ((∫ z, a z) * ∫ x, k x) < ε / 3 := by
     have hproj (x : EuclideanSpace ℝ d) : proj x = fun i ↦ (x i : UnitAddCircle) :=
       funext (proj_apply x)
@@ -212,7 +211,7 @@ theorem tendsto_integral_comp_proj_smul_mul_of_hasCompactSupport
 /-- A compact continuous window makes the lift of any Bochner `Lᵖ` torus function belong to
 Euclidean `Lᵖ`, after any nonzero real dilation. -/
 theorem memLp_window_smul_comp_proj_of_hasCompactSupport
-    {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : Continuous w) (hc : HasCompactSupport w)
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) {R : ℝ} (hR : R ≠ 0) :
@@ -223,10 +222,8 @@ theorem memLp_window_smul_comp_proj_of_hasCompactSupport
     hw.aestronglyMeasurable.smul (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
   let k : EuclideanSpace ℝ d → ℝ := fun x ↦ ‖w (R⁻¹ • x)‖ ^ p.toReal
   have hk : Continuous k := by fun_prop
-  have hkc : HasCompactSupport k := by
-    simpa only [Function.comp_def] using
-      ((hc.comp_smul (inv_ne_zero hR)).comp_left (g := fun z : 𝕜 ↦ ‖z‖ ^ p.toReal)
-        (by simp [Real.zero_rpow (ENNReal.toReal_pos hp0 hp).ne']))
+  have hkc : HasCompactSupport k :=
+    (hc.comp_smul (inv_ne_zero hR)).norm.rpow_const (ENNReal.toReal_pos hp0 hp).ne'
   obtain ⟨B, M, hb, hs⟩ := exists_window_bounds hk hkc
   have hi := (integrable_window_mul_and_integral_norm_le hk B M hb hs
     (hf.integrable_norm_rpow hp0 hp) (R := 1) le_rfl).1.comp_smul hR
@@ -239,47 +236,28 @@ theorem memLp_window_smul_comp_proj_of_hasCompactSupport
 has asymptotic norm equal to the product of the window norm and the torus norm. The exponent
 may be any finite positive value, and the fibre need not be complete. -/
 theorem tendsto_lpNorm_window_smul_comp_proj_of_hasCompactSupport
-    {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : Continuous w) (hc : HasCompactSupport w)
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
     Tendsto (fun R : ℝ ↦ lpNorm (fun x ↦ w x • f (proj (R • x))) p volume) atTop
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have hwmem : MemLp w p volume := hw.memLp_of_hasCompactSupport hc
   have hpc : p.toReal ≠ 0 := (ENNReal.toReal_pos hp0 hp).ne'
-  have hkc : HasCompactSupport (fun x ↦ ‖w x‖ ^ p.toReal) := by
-    simpa only [Function.comp_def] using
-      (hc.comp_left (g := fun z : 𝕜 ↦ ‖z‖ ^ p.toReal) (by simp [Real.zero_rpow hpc]))
-  have hlim := tendsto_integral_comp_proj_smul_mul_of_hasCompactSupport
+  have hkc : HasCompactSupport (fun x ↦ ‖w x‖ ^ p.toReal) := hc.norm.rpow_const hpc
+  have hlim := tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
     (by fun_prop : Continuous (fun x ↦ ‖w x‖ ^ p.toReal)) hkc
     (hf.integrable_norm_rpow hp0 hp)
-  have hroot := (Real.continuous_rpow_const (q := p.toReal⁻¹) (by positivity)).tendsto
-    ((∫ z, ‖f z‖ ^ p.toReal) * ∫ x, ‖w x‖ ^ p.toReal) |>.comp hlim
-  have hvalue : ((∫ z, ‖f z‖ ^ p.toReal) * ∫ x, ‖w x‖ ^ p.toReal) ^ p.toReal⁻¹ =
-      lpNorm w p volume * lpNorm f p volume := by
-    rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hwmem.aestronglyMeasurable,
-      lpNorm_eq_integral_norm_rpow_toReal hp0 hp hf.aestronglyMeasurable,
-      Real.mul_rpow (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
-        (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
-    exact mul_comm _ _
-  rw [hvalue] at hroot
-  apply hroot.congr'
+  apply tendsto_lpNorm_smul_comp_of_tendsto_integral hp0 hp hw.aestronglyMeasurable
+    hf.aestronglyMeasurable _ hlim
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-  have hq := (quasiMeasurePreserving_proj (d := d)).comp
-    (Measure.quasiMeasurePreserving_smul volume (zero_lt_one.trans_le hR).ne')
-  have hm : AEStronglyMeasurable (fun x ↦ w x • f (proj (R • x))) volume :=
-    hw.aestronglyMeasurable.smul (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
-  simp only [Function.comp_apply]
-  rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hm]
-  congr 1
-  apply integral_congr_ae
-  exact .of_forall fun x ↦ by
-    simp only [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
+  exact (memLp_window_smul_comp_proj_of_hasCompactSupport hp0 hp hw hc hf
+    (zero_lt_one.trans_le hR).ne').aestronglyMeasurable
 
 /-- The normalized periodic averaging limit for arbitrary Bochner `Lᵖ` torus inputs and
-compactly supported continuous windows. The cutoffs shrink through all positive real scales. -/
+compactly supported continuous windows. The dilation parameter tends to zero through positive
+reals, so the spatial window expands. -/
 theorem tendsto_rpow_mul_lpNorm_window_smul_of_hasCompactSupport
-    {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : Continuous w) (hc : HasCompactSupport w)
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
