@@ -52,7 +52,7 @@ theorem explicitIso_map2
     [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] [ContinuousSMul H N] (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (x : DiscreteH2 G M) :
-    (dsimp% only (_root_.ContinuousCohomology.map φ
+    (dsimp% only (_root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 2
         ((explicitH2IsoContinuousCohomology G M).hom x))) =
       (explicitH2IsoContinuousCohomology H N).hom
