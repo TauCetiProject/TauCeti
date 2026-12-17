@@ -296,6 +296,11 @@ theorem mainAngle_nonneg (θ : ℝ) : 0 ≤ G.mainAngle θ := by
   rw [mainAngle_def]
   positivity
 
+/-- On an empty vertex type the projection of the all-ones vector onto an eigenspace vanishes. -/
+theorem starProjection_adjEigenspace_onesVec_of_isEmpty [IsEmpty V] :
+    (G.adjEigenspace θ).starProjection onesVec = 0 :=
+  Subsingleton.elim _ _
+
 variable (G) in
 /-- The squared norm of the projection of the all-ones vector onto the `θ`-eigenspace is
 `n β_θ²`. -/
@@ -303,14 +308,17 @@ theorem card_mul_mainAngle_sq (θ : ℝ) :
     Fintype.card V * G.mainAngle θ ^ 2 = ‖(G.adjEigenspace θ).starProjection onesVec‖ ^ 2 := by
   rw [mainAngle_def, div_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
   rcases isEmpty_or_nonempty V with hV | hV
-  · rw [Subsingleton.elim ((G.adjEigenspace θ).starProjection onesVec) 0]
-    simp
+  · simp [starProjection_adjEigenspace_onesVec_of_isEmpty]
   · field_simp
 
 /-- The main angle of `θ` vanishes exactly when `θ` is not a main eigenvalue. -/
 theorem mainAngle_eq_zero_iff : G.mainAngle θ = 0 ↔ ¬ G.IsMainEigenvalue θ := by
-  simpa [mainAngle_def, isMainEigenvalue_iff_starProjection_ne_zero, Fintype.card_eq_zero_iff]
-    using fun (_ : IsEmpty V) ↦ Subsingleton.elim ((G.adjEigenspace θ).starProjection onesVec) 0
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [mainAngle_def, isMainEigenvalue_iff_starProjection_ne_zero,
+      starProjection_adjEigenspace_onesVec_of_isEmpty]
+  · rw [mainAngle_def, div_eq_zero_iff,
+      or_iff_left (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)).ne', norm_eq_zero,
+      isMainEigenvalue_iff_starProjection_ne_zero, not_not]
 
 /-- The main angle of `θ` is positive exactly when `θ` is a main eigenvalue. -/
 theorem mainAngle_pos_iff : 0 < G.mainAngle θ ↔ G.IsMainEigenvalue θ := by
