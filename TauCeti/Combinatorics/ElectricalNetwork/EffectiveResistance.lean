@@ -68,6 +68,8 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.voltage_nonneg` and
   `TauCeti.ElectricalNetwork.voltage_le_effResistance`: the voltage takes its values in
   `[0, R(a ↔ z)]`.
+* `SimpleGraph.laplacian_unitNetwork`: the Laplacian of the unit network of a simple graph `G` is
+  `G.lapMatrix ℝ`.
 
 ## References
 
@@ -459,3 +461,17 @@ theorem voltage_le_effResistance (a z x : V) : N.voltage a z x ≤ N.effResistan
   · exact hxb.trans ((N.voltage_apply_right _ _).trans_le (N.effResistance_nonneg _ _))
 
 end TauCeti.ElectricalNetwork
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The Laplacian of the unit network of `G` is the Laplacian matrix `G.lapMatrix ℝ` of `G`. -/
+@[simp]
+theorem laplacian_unitNetwork : G.unitNetwork.laplacian = G.lapMatrix ℝ := by
+  have h : of G.unitNetwork.cond = G.adjMatrix ℝ := by
+    ext x y
+    simp [adjMatrix_apply]
+  rw [TauCeti.ElectricalNetwork.laplacian_def, h, laplacian_adjMatrix]
+
+end SimpleGraph

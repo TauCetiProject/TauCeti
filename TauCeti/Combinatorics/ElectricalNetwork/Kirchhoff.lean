@@ -30,10 +30,6 @@ of its nonzero eigenvalues. On a connected graph this gives the **Kirchhoff inde
 `∑ a, ∑ z, R(a ↔ z) = 2 n ∑ 1 / νᵢ`, the sum over the nonzero Laplacian eigenvalues `νᵢ`; summed
 over unordered pairs, `Kf(G) = n ∑ 1 / νᵢ`.
 
-## Main definitions
-
-* `SimpleGraph.unitNetwork`: the electrical network of a simple graph with unit conductances.
-
 ## Main results
 
 * `TauCeti.ElectricalNetwork.moorePenroseInverse_laplacian_mulVec_one`: `L⁺ 𝟙 = 0`.
@@ -41,7 +37,6 @@ over unordered pairs, `Kf(G) = n ∑ 1 / νᵢ`.
   network, `R(a ↔ z) = (δ_a - δ_z) ⬝ᵥ L⁺ (δ_a - δ_z)`.
 * `TauCeti.ElectricalNetwork.sum_effResistance_eq_mul_trace`: on a preconnected network, the sum
   of the effective resistances over ordered pairs of vertices is `2 n tr L⁺`.
-* `SimpleGraph.laplacian_unitNetwork`: the Laplacian of the unit network is `G.lapMatrix ℝ`.
 * `SimpleGraph.sum_effResistance_eq`: the Kirchhoff index formula.
 
 ## References
@@ -61,6 +56,7 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [Fintype V] [DecidableEq V] (N : ElectricalNetwork V)
 
 /-- The Moore–Penrose inverse of the Laplacian vanishes on constant potentials: `L⁺ 𝟙 = 0`. -/
+@[simp]
 theorem moorePenroseInverse_laplacian_mulVec_one :
     N.laplacian.moorePenroseInverse *ᵥ 1 = 0 := by
   have hL := N.posSemidef_laplacian
@@ -111,44 +107,7 @@ end TauCeti.ElectricalNetwork
 
 namespace SimpleGraph
 
-variable {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- The electrical network of a simple graph with unit conductances: the conductance between `x`
-and `y` is `1` when they are adjacent and `0` otherwise. -/
-def unitNetwork : TauCeti.ElectricalNetwork V where
-  cond x y := if G.Adj x y then 1 else 0
-  symm x y := by simp only [G.adj_comm]
-  nonneg x y := by split_ifs <;> norm_num
-
-/-- The conductance of the unit network is `1` on the edges of the graph and `0` elsewhere. -/
-@[simp]
-theorem unitNetwork_cond (x y : V) : G.unitNetwork.cond x y = if G.Adj x y then 1 else 0 := (rfl)
-
-/-- The graph of the unit network of `G` is `G`. -/
-@[simp]
-theorem graph_unitNetwork : G.unitNetwork.graph = G := by
-  ext x y
-  simp only [TauCeti.ElectricalNetwork.graph_adj, unitNetwork_cond]
-  split_ifs with h
-  · simp [h, h.ne]
-  · simp [h]
-
-variable [Fintype V]
-
-/-- The weight of a vertex in the unit network of `G` is its degree in `G`. -/
-@[simp]
-theorem weight_unitNetwork (x : V) : G.unitNetwork.weight x = G.degree x := by
-  simp [TauCeti.ElectricalNetwork.weight_def, G.degree_eq_sum_if_adj (R := ℝ) x]
-
-variable [DecidableEq V]
-
-/-- The Laplacian of the unit network of `G` is the Laplacian matrix `G.lapMatrix ℝ` of `G`. -/
-@[simp]
-theorem laplacian_unitNetwork : G.unitNetwork.laplacian = G.lapMatrix ℝ := by
-  have h : of G.unitNetwork.cond = G.adjMatrix ℝ := by
-    ext x y
-    simp [adjMatrix_apply]
-  rw [TauCeti.ElectricalNetwork.laplacian_def, h, laplacian_adjMatrix]
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- **The Kirchhoff index formula**: on a connected graph on `n` vertices, the sum of the effective
 resistances `R(a ↔ z)` of the unit network over all ordered pairs of vertices is `2 n ∑ 1 / νᵢ`,
