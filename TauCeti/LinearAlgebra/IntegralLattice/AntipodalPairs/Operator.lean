@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.ModTwo
 
 /-!
-# The rank-one operator of a class of short vectors modulo twice a lattice
+# The operator `v ⊗ v` of a class of short vectors modulo twice a lattice
 
 A vector `v` of a rational space with a symmetric bilinear form `B` gives the endomorphism
 `x ↦ B(v, x) v`, the symmetric square `v ⊗ v` read as a self-adjoint operator. It does not change
@@ -20,9 +20,12 @@ residue modulo `2L` differ by sign as soon as `n` is less than twice every nonze
 norm `n` depends only on the class of the vector in `L / 2L`.
 
 This file defines the operator `TauCeti.IntegralLattice.normClassOperator` of a class of `L / 2L`
-represented by a vector of norm `n`; it is zero on the other classes. The operator is
-self-adjoint, has trace `n` and square `n` times itself, and the trace of its product with an
-endomorphism `A` is `B(v, A v)`.
+represented by a vector of norm `n`; it is zero on the other classes. The operator has rank at
+most one, is self-adjoint and has square `n` times itself. Its trace is `n` when the class has a
+representative of norm `n`, and zero otherwise; so for `n ≠ 0` the operator is zero exactly on
+the classes without a representative of norm `n`. Below twice the minimum, the trace of the
+product of an endomorphism `A` with the operator of the class of a vector `v` of norm `n` is
+`B(v, A v)`.
 
 For the Leech lattice and `n = 4` these are the operators `λ_r ⊗ λ_r` of Conway's construction
 of the Griess algebra, indexed by the classes of the minimal vectors in `Λ / 2Λ`.
@@ -34,9 +37,12 @@ of the Griess algebra, indexed by the classes of the minimal vectors in `Λ / 2�
 * `TauCeti.IntegralLattice.normClassOperator_mk`: below twice the minimum, the operator of the
   class of `v` is `x ↦ B(v, x) v` for every vector `v` of norm `n`.
 * `TauCeti.IntegralLattice.isSelfAdjoint_normClassOperator`,
-  `TauCeti.IntegralLattice.normClassOperator_mul_self`,
-  `TauCeti.IntegralLattice.trace_normClassOperator`: the operator is self-adjoint, its square is
-  `n` times itself and its trace is `n`.
+  `TauCeti.IntegralLattice.normClassOperator_mul_self`: the operator is self-adjoint and its
+  square is `n` times itself.
+* `TauCeti.IntegralLattice.trace_normClassOperator`: the operator of a class with a
+  representative of norm `n` has trace `n`.
+* `TauCeti.IntegralLattice.normClassOperator_eq_zero_iff`: for `n ≠ 0` the operator of a class
+  is zero exactly when the class has no representative of norm `n`.
 * `TauCeti.IntegralLattice.trace_mul_normClassOperator_mk`: the trace of the product of an
   endomorphism `A` with the operator of the class of `v` is `B(v, A v)`.
 
@@ -53,11 +59,13 @@ namespace TauCeti.IntegralLattice
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : IntegralLattice V)
 
 open Classical in
-/-- The **rank-one operator of a class modulo `2L`** represented by a vector `v` of norm `n`: the
+/-- The **operator `v ⊗ v` of a class modulo `2L`** represented by a vector `v` of norm `n`: the
 endomorphism `x ↦ B(v, x) v` of the ambient rational space, for the form `B` of the lattice. The
 vector `v` is a chosen representative of norm `n`; below twice the minimum of the lattice the
 operator does not depend on the choice (`TauCeti.IntegralLattice.normClassOperator_mk`). The
-operator of a class that has no representative of norm `n` is zero. -/
+operator of a class that has no representative of norm `n` is zero. So the operator has rank at
+most one, and for `n ≠ 0` it is not zero exactly when the class has a representative of norm `n`
+(`TauCeti.IntegralLattice.normClassOperator_eq_zero_iff`). -/
 noncomputable def normClassOperator (n : ℚ) (c : QuotSMulTop (2 : ℤ) L) : Module.End ℚ V :=
   if h : c ∈ L.normClassesModTwo n then
     (L.form ((L.mem_normClassesModTwo.mp h).choose : V)).smulRight
@@ -120,6 +128,13 @@ theorem trace_normClassOperator (h : c ∈ L.normClassesModTwo n) :
   have := L.finiteDimensional
   obtain ⟨v, hv, -, hP⟩ := exists_normClassOperator_eq h
   rw [hP, LinearMap.trace_smulRight, ← mem_vectorsOfNorm.mp hv, norm_apply]
+
+/-- For `n ≠ 0` the operator of a class modulo `2L` is zero exactly when the class has no
+representative of norm `n`. -/
+theorem normClassOperator_eq_zero_iff (hn : n ≠ 0) :
+    L.normClassOperator n c = 0 ↔ c ∉ L.normClassesModTwo n := by
+  refine ⟨fun h hc ↦ hn ?_, normClassOperator_of_notMem⟩
+  rw [← trace_normClassOperator hc, h, map_zero]
 
 /-- When `n` is less than twice every nonzero norm of the lattice, the trace of the product of an
 endomorphism `A` with the operator of the class of a vector `v` of norm `n` is `B(v, A v)`. -/
