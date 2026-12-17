@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Polar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # The divergence theorem on spherical shells
@@ -103,10 +104,8 @@ private lemma integral_divergence_ball_sdiff_closedBall_of_contDiffAt_closedBall
   have hr₂ : 0 ≤ r₂ := by linarith [dist_nonneg (x := c₁) (y := c₂)]
   have hint₂ : IntegrableOn (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E))
       (ball c₂ r₂) :=
-    (ContinuousOn.integrableOn_compact (isCompact_closedBall c₂ r₂) fun x hx ↦
-      (((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ)).continuous_of_finiteDimensional
-        |>.continuousAt.comp ((hW x hx).fderiv_right (m := 0) (by norm_num)).continuousAt
-        ).continuousWithinAt).mono_set ball_subset_closedBall
+    ((continuousOn_trace_fderiv hW).integrableOn_compact
+      (isCompact_closedBall c₂ r₂)).mono_set ball_subset_closedBall
   have hae : (ball c₂ r₂ \ closedBall c₁ r₁ : Set E) =ᵐ[volume] ball c₂ r₂ \ ball c₁ r₁ :=
     ae_eq_set_sdiff .rfl (Measure.addHaar_closedBall_ae_eq_ball volume c₁ r₁)
   rw [setIntegral_congr_set hae,
@@ -135,7 +134,9 @@ theorem integral_divergence_ball_sdiff_closedBall_of_add_dist_le {c₁ c₂ : E}
       setIntegral_eq_zero_of_forall_eq_zero fun x _ ↦ by simp [Subsingleton.elim x c]
     rw [h1, setIntegral_empty, hs, hs, sub_zero]
   have : Nontrivial E := not_subsingleton_iff_nontrivial.1 hE
-  obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_closedBall_of_sdiff (k := 1) (by simp) hV
+  obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_of_isClosed_inter (k := 1) (by simp)
+    isClosed_closedBall isOpen_ball.isClosed_compl hV
+  simp only [Set.mem_compl_iff, mem_ball, not_lt] at hWV
   have hVW : ∫ x in ball c₂ r₂ \ closedBall c₁ r₁,
         LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) =
       ∫ x in ball c₂ r₂ \ closedBall c₁ r₁,

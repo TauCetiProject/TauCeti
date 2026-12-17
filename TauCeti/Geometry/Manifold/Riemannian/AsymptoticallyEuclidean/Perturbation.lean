@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -33,7 +35,7 @@ This file establishes the perturbation step in the proof of coordinate invarianc
   shells.
 * `TauCeti.tendsto_normalizedCoordinateFlux_pullback_id_add_sub`: for metric coefficients `g` with
   `g_ij - δ_ij = O₂(|x| ^ (-t))` (`t > 0`) and a perturbation `ψ(x) = x + e(x)` with
-  `e = O₂(|x| ^ σ)` (`σ < 1`, `σ - t - 2 < 1 - n`, `2 σ - 3 < 1 - n`), pulling `g` back along `ψ`
+  `e = O₂(|x| ^ σ)` (`σ - t - 2 < 1 - n`, `2 σ - 3 < 1 - n`), pulling `g` back along `ψ`
   (`TauCeti.coordinatePullback (fun z ↦ z + e z) g`) changes the normalized ADM flux by `o(1)` as
   `r → ∞`.
 
@@ -202,7 +204,7 @@ private lemma setIntegral_Ioo_mul_setIntegral_sphere_fderiv_add_fderiv_eq_zero
   have hr₁0 : 0 < r₁ := by linarith
   have hmem_closed {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closedBall 0 r₂ \ ball 0 r₁) :
       r - δ ≤ ‖x‖ ∧ ‖x‖ ≤ r + δ :=
-    ⟨by linarith [show r₁ ≤ ‖x‖ by simpa [mem_ball_zero_iff] using hx.2],
+    ⟨le_trans (by linarith : r - δ ≤ r₁) (by simpa [mem_ball_zero_iff] using hx.2),
       by linarith [mem_closedBall_zero_iff.1 hx.1]⟩
   have hmem_open {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ ball 0 r₂ \ closedBall 0 r₁) :
       r₁ < ‖x‖ ∧ ‖x‖ < r₂ :=
@@ -217,7 +219,7 @@ private lemma setIntegral_Ioo_mul_setIntegral_sphere_fderiv_add_fderiv_eq_zero
         coordinateFluxIntegrand h x ∂μHE[n - 1] =
       ∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁,
         ‖x‖ * coordinateFluxIntegrand h x := by
-    have hp := setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo_sphere hr₁0 hc
+    have hp := setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo_sphere hr₁0.le hc
     simp only [finrank_euclideanSpace_fin] at hp
     rw [hp]
     refine setIntegral_congr_fun measurableSet_Ioo fun s _ ↦ ?_
@@ -317,76 +319,33 @@ private lemma pullback_id_add_sub_symDeriv_eq {g : EuclideanSpace ℝ (Fin n) �
     ite_mul, one_mul, zero_mul, Finset.sum_ite_eq]
   ring
 
-/-- Differentiability near infinity of `y ↦ g (y + e y) k l`. -/
-private lemma eventually_differentiableAt_comp_id_add {t σ : ℝ}
+/-- The perturbed coefficients retain their first-order symbol bounds. -/
+private lemma isSymbolAtInfinity_comp_id_add_sub {t σ : ℝ}
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     {e : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) (hσ1 : σ < 1) (k l : Fin n) :
-    ∀ᶠ x in cobounded _, DifferentiableAt ℝ (fun y ↦ g (y + e y) k l) x := by
-  filter_upwards [(he.tendsto_id_add_cobounded hσ1).eventually
-      ((hg k l).eventually_differentiableAt one_le_two),
-    he.eventually_differentiableAt one_le_two] with x hgx hex
-  have h1 : DifferentiableAt ℝ (fun y ↦ g y k l) (x + e x) := by
-    simpa using hgx.add_const ((1 : Matrix (Fin n) (Fin n) ℝ) k l)
-  exact (h1.hasFDerivAt.comp x ((hasFDerivAt_id x).add hex.hasFDerivAt)).differentiableAt
-
-/-- Derivative decay of each linear and quadratic remainder term for `pullback (id + e) g`. -/
-private lemma isLittleO_fderiv_pullback_id_add_terms {t σ : ℝ}
-    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
-    {e : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (ht : 0 < t) (hσ1 : σ < 1)
-    (hσt : σ - t - 2 < 1 - (n : ℝ)) (hσ2 : 2 * σ - 3 < 1 - (n : ℝ))
-    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
-    (he : IsSymbolAtInfinity 2 σ e) (k l p q : Fin n) :
-    (fderiv ℝ (fun y ↦ (g (y + e y) k l - (1 : Matrix (Fin n) (Fin n) ℝ) k l) *
-        fderiv ℝ (fun z ↦ e z p) y (EuclideanSpace.single q 1)) =o[cobounded _]
-        fun x ↦ ‖x‖ ^ (1 - (n : ℝ))) ∧
-      (fderiv ℝ (fun y ↦ g (y + e y) k l *
-          fderiv ℝ (fun z ↦ e z k) y (EuclideanSpace.single p 1) *
-          fderiv ℝ (fun z ↦ e z l) y (EuclideanSpace.single q 1)) =o[cobounded _]
-        fun x ↦ ‖x‖ ^ (1 - (n : ℝ))) := by
-  have hΘ := he.isTheta_norm_id_add hσ1
+    IsSymbolAtInfinity 1 (-t) fun x ↦ g (x + e x) k l - (1 : Matrix (Fin n) (Fin n) ℝ) k l := by
   have hlim := he.tendsto_id_add_cobounded hσ1
-  have hde (a b : Fin n) : IsSymbolAtInfinity 1 (σ - 1)
-      fun x ↦ fderiv ℝ (fun z ↦ e z a) x (EuclideanSpace.single b 1) :=
-    IsSymbolAtInfinity.fderiv_apply (he.continuousLinearMap_comp (EuclideanSpace.proj (𝕜 := ℝ) a))
-      (EuclideanSpace.single b 1)
-  have hgψ_diff := eventually_differentiableAt_comp_id_add hg he hσ1
-  have hgψ_sub0 :
-      (fun x ↦ g (x + e x) k l - (1 : Matrix (Fin n) (Fin n) ℝ) k l) =O[cobounded _]
-        fun x ↦ ‖x‖ ^ (-t) :=
-    ((hg k l).isBigO.comp_tendsto hlim).trans
+  have hΘ := he.isTheta_norm_id_add hσ1
+  have hC : ∀ᶠ x in cobounded _, ContDiffAt ℝ 1
+      (fun y ↦ g (y + e y) k l - (1 : Matrix (Fin n) (Fin n) ℝ) k l) x := by
+    filter_upwards [hlim.eventually (hg k l).eventually_contDiffAt, he.eventually_contDiffAt]
+      with x hgx hex
+    exact (hgx.comp x (contDiffAt_id.add hex)).of_le (m := 1) (by norm_num)
+  refine (isSymbolAtInfinity_add_one_iff (k := 0)).2 ⟨hC, ?_, ?_⟩
+  · exact ((hg k l).isBigO.comp_tendsto hlim).trans
       (hΘ.rpow (r := -t) (.of_forall fun _ ↦ norm_nonneg _)
         (.of_forall fun _ ↦ norm_nonneg _)).isBigO
-  have hgψ_d : fderiv ℝ (fun y ↦ g (y + e y) k l) =O[cobounded _] fun x ↦ ‖x‖ ^ (-t - 1) :=
+  have hd : fderiv ℝ (fun y ↦ g (y + e y) k l) =O[cobounded _] fun x ↦ ‖x‖ ^ (-t - 1) :=
     ((((hg k l).isBigO_fderiv_comp_id_add_sub he hσ1).trans
       (isBigO_norm_rpow_norm_rpow_cobounded (by linarith))).add
       (hg k l).fderiv_of_sub.isBigO).congr_left fun _ ↦ sub_add_cancel _ _
-  have hgψ0 : (fun x ↦ g (x + e x) k l) =O[cobounded _] fun x ↦ ‖x‖ ^ (0 : ℝ) :=
-    ((hgψ_sub0.trans (isBigO_norm_rpow_norm_rpow_cobounded (by linarith : -t ≤ 0))).add
-      ((isBigO_const_one ℝ ((1 : Matrix (Fin n) (Fin n) ℝ) k l) (cobounded _)).congr_right
-        fun x ↦ (Real.rpow_zero ‖x‖).symm)).congr_left fun _ ↦ sub_add_cancel _ _
-  refine ⟨(isBigO_fderiv_mul_rpow ((hgψ_diff k l).mono fun _ h ↦ h.sub_const _)
-    ((hde p q).eventually_differentiableAt le_rfl) hgψ_sub0
-    (by simpa [fderiv_sub_const_fun] using hgψ_d) (hde p q).isBigO
-    (hde p q).fderiv.isBigO).trans_isLittleO
-    (isLittleO_norm_rpow_norm_rpow_cobounded (by linarith)), ?_⟩
-  have hp0 : (fun y ↦ g (y + e y) k l *
-      fderiv ℝ (fun z ↦ e z k) y (EuclideanSpace.single p 1)) =O[cobounded _]
-      fun x ↦ ‖x‖ ^ (σ - 1) :=
-    (hgψ0.mul (hde k p).isBigO).congr_right fun x ↦ by simp
-  have hp1 : fderiv ℝ (fun y ↦ g (y + e y) k l *
-      fderiv ℝ (fun z ↦ e z k) y (EuclideanSpace.single p 1)) =O[cobounded _]
-      fun x ↦ ‖x‖ ^ (σ - 1 - 1) :=
-    (isBigO_fderiv_mul_rpow (hgψ_diff k l) ((hde k p).eventually_differentiableAt le_rfl)
-      hgψ0 (hgψ_d.trans (isBigO_norm_rpow_norm_rpow_cobounded (by linarith)))
-      (hde k p).isBigO (hde k p).fderiv.isBigO).congr_right fun x ↦ by congr 1; ring
-  exact (isBigO_fderiv_mul_rpow
-    ((hgψ_diff k l).and ((hde k p).eventually_differentiableAt le_rfl) |>.mono
-      fun _ h ↦ h.1.mul h.2)
-    ((hde l q).eventually_differentiableAt le_rfl) hp0 hp1 (hde l q).isBigO
-    (hde l q).fderiv.isBigO).trans_isLittleO
-    (isLittleO_norm_rpow_norm_rpow_cobounded (by linarith))
+  refine isSymbolAtInfinity_iff.2 ⟨hC.mono fun _ hx ↦ hx.fderiv_right (by norm_num), ?_⟩
+  intro j hj
+  obtain rfl := Nat.eq_zero_of_le_zero hj
+  apply isBigO_iteratedFDeriv_zero_iff.2
+  simpa [fderiv_sub_const_fun] using hd
 
 /-- Eventual differentiability and derivative decay of the quadratic remainder in
 `pullback (id + e) g - symDeriv e - g(id + e)`. -/
@@ -409,46 +368,23 @@ private lemma isLittleO_fderiv_pullback_id_add_rem {t σ : ℝ}
   intro rem
   have hde (p q : Fin n) : IsSymbolAtInfinity 1 (σ - 1)
       fun x ↦ fderiv ℝ (fun z ↦ e z p) x (EuclideanSpace.single q 1) :=
-    IsSymbolAtInfinity.fderiv_apply (he.continuousLinearMap_comp (EuclideanSpace.proj (𝕜 := ℝ) p))
-      (EuclideanSpace.single q 1)
-  have hdiff_ev :=
-    (eventually_all.2 fun k ↦ eventually_all.2 fun l ↦
-      eventually_differentiableAt_comp_id_add hg he hσ1 k l).and
-    (eventually_all.2 fun p ↦ eventually_all.2 fun q ↦
-      (hde p q).eventually_differentiableAt le_rfl)
-  refine ⟨hdiff_ev.mono fun x ⟨hgx, hdx⟩ ↦ ?_, ?_⟩
-  · exact ((DifferentiableAt.fun_sum fun k _ ↦
-        ((hgx k j).sub_const ((1 : Matrix (Fin n) (Fin n) ℝ) k j)).fun_mul (hdx k i)).fun_add
-      (DifferentiableAt.fun_sum fun l _ ↦
-        ((hgx i l).sub_const ((1 : Matrix (Fin n) (Fin n) ℝ) i l)).fun_mul (hdx l j))).fun_add
-      (DifferentiableAt.fun_sum fun k _ ↦ DifferentiableAt.fun_sum fun l _ ↦
-        ((hgx k l).fun_mul (hdx k i)).fun_mul (hdx l j))
-  · have hterms := isLittleO_fderiv_pullback_id_add_terms ht hσ1 hσt hσ2 hg he
-    have htot := ((IsLittleO.fun_sum (s := Finset.univ) fun k _ ↦ (hterms k j k i).1).add
-      (IsLittleO.fun_sum (s := Finset.univ) fun l _ ↦ (hterms i l l j).1)).add
-      (IsLittleO.fun_sum (s := Finset.univ) fun k _ ↦
-        IsLittleO.fun_sum (s := Finset.univ) fun l _ ↦ (hterms k l i j).2)
-    refine htot.congr' (hdiff_ev.mono fun x ⟨hgx, hdx⟩ ↦ ?_) EventuallyEq.rfl
-    have hd1 (k : Fin n) : DifferentiableAt ℝ (fun y ↦ (g (y + e y) k j -
-        (1 : Matrix (Fin n) (Fin n) ℝ) k j) *
-        fderiv ℝ (fun z ↦ e z k) y (EuclideanSpace.single i 1)) x :=
-      ((hgx k j).sub_const ((1 : Matrix (Fin n) (Fin n) ℝ) k j)).fun_mul (hdx k i)
-    have hd2 (l : Fin n) : DifferentiableAt ℝ (fun y ↦ (g (y + e y) i l -
-        (1 : Matrix (Fin n) (Fin n) ℝ) i l) *
-        fderiv ℝ (fun z ↦ e z l) y (EuclideanSpace.single j 1)) x :=
-      ((hgx i l).sub_const ((1 : Matrix (Fin n) (Fin n) ℝ) i l)).fun_mul (hdx l j)
-    have hd3 (k l : Fin n) : DifferentiableAt ℝ (fun y ↦ g (y + e y) k l *
-        fderiv ℝ (fun z ↦ e z k) y (EuclideanSpace.single i 1) *
-        fderiv ℝ (fun z ↦ e z l) y (EuclideanSpace.single j 1)) x :=
-      ((hgx k l).fun_mul (hdx k i)).fun_mul (hdx l j)
-    rw [fderiv_fun_add ((DifferentiableAt.fun_sum fun k _ ↦ hd1 k).fun_add
-        (DifferentiableAt.fun_sum fun l _ ↦ hd2 l))
-        (DifferentiableAt.fun_sum fun k _ ↦ DifferentiableAt.fun_sum fun l _ ↦ hd3 k l),
-      fderiv_fun_add (DifferentiableAt.fun_sum fun k _ ↦ hd1 k)
-        (DifferentiableAt.fun_sum fun l _ ↦ hd2 l),
-      fderiv_fun_sum fun k _ ↦ hd1 k, fderiv_fun_sum fun l _ ↦ hd2 l,
-      fderiv_fun_sum fun k _ ↦ DifferentiableAt.fun_sum fun l _ ↦ hd3 k l]
-    simp_rw [fderiv_fun_sum fun l _ ↦ hd3 _ l]
+    IsSymbolAlong.fderiv_apply (n := 1)
+      (he.continuousLinearMap_comp (EuclideanSpace.proj (𝕜 := ℝ) p)) (EuclideanSpace.single q 1)
+  have hsub := isSymbolAtInfinity_comp_id_add_sub hg he hσ1
+  have hfull (k l : Fin n) : IsSymbolAtInfinity 1 0 fun x ↦ g (x + e x) k l := by
+    simpa [IsSymbolAtInfinity] using ((hsub k l).mono (neg_nonpos.2 ht.le)).add
+      (isSymbolAlong_const ((1 : Matrix (Fin n) (Fin n) ℝ) k l))
+  have hrem : IsSymbolAtInfinity 1 (max (-t + (σ - 1)) (0 + (σ - 1) + (σ - 1))) rem := by
+    apply IsSymbolAlong.add
+    · apply IsSymbolAtInfinity.mono _ (le_max_left _ _)
+      exact (IsSymbolAlong.sum fun k _ ↦ (hsub k j).mul (hde k i)).add
+        (IsSymbolAlong.sum fun l _ ↦ (hsub i l).mul (hde l j))
+    · apply IsSymbolAtInfinity.mono _ (le_max_right _ _)
+      exact IsSymbolAlong.sum fun k _ ↦ IsSymbolAlong.sum fun l _ ↦
+        ((hfull k l).mul (hde k i)).mul (hde l j)
+  exact ⟨hrem.eventually_differentiableAt le_rfl, hrem.fderiv.isBigO.trans_isLittleO
+    (isLittleO_norm_rpow_norm_rpow_cobounded (sub_lt_iff_lt_add.2
+      (max_lt (by linarith) (by linarith))))⟩
 
 /-- Derivative decay of the difference `(pullback (id + e) g - symDeriv e) - g`: its derivative is
 `o(‖x‖ ^ (1 - n))`. -/
@@ -470,9 +406,10 @@ private lemma isLittleO_fderiv_pullback_id_add_sub {t σ : ℝ}
   filter_upwards [Metric.eventually_cobounded_eventually_nhds.2
     ((he.eventually_differentiableAt one_le_two).mono fun y hey ↦
       pullback_id_add_sub_symDeriv_eq (g := g) hey i j),
-    eventually_differentiableAt_comp_id_add hg he hσ1 i j, hdrem]
+    (isSymbolAtInfinity_comp_id_add_sub hg he hσ1 i j).eventually_contDiffAt_of_sub,
+    hdrem]
     with x hEqx hgx hdremx
-  rw [Filter.EventuallyEq.fderiv_eq hEqx, fderiv_fun_add hgx hdremx]
+  rw [Filter.EventuallyEq.fderiv_eq hEqx, fderiv_fun_add (hgx.differentiableAt (by simp)) hdremx]
   abel
 
 /-- Decay of the difference of flux densities for `pullback (id + e) g - symDeriv e` vs `g`. -/
@@ -560,12 +497,12 @@ private lemma normalizedCoordinateFlux_pullback_id_add_sub_eq
     ← integral_sub hig1h hig]
 
 /-- **Invariance of the ADM flux under asymptotic perturbations of the identity.** Let `g` satisfy
-`g_ij - δ_ij = O₂(‖x‖ ^ (-t))` with `t > 0`, and let `e = O₂(‖x‖ ^ σ)` with `σ < 1`,
+`g_ij - δ_ij = O₂(‖x‖ ^ (-t))` with `t > 0`, and let `e = O₂(‖x‖ ^ σ)` with
 `σ - t - 2 < 1 - n`, and `2 σ - 3 < 1 - n`. Then the pullback of `g` along `ψ(x) = x + e(x)` has
 normalized ADM flux differing from that of `g` by `o(1)` as `r → ∞`. -/
 theorem tendsto_normalizedCoordinateFlux_pullback_id_add_sub {t σ : ℝ}
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
-    {e : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (ht : 0 < t) (hσ1 : σ < 1)
+    {e : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (ht : 0 < t)
     (hσt : σ - t - 2 < 1 - (n : ℝ)) (hσ2 : 2 * σ - 3 < 1 - (n : ℝ))
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) :
@@ -573,6 +510,8 @@ theorem tendsto_normalizedCoordinateFlux_pullback_id_add_sub {t σ : ℝ}
       normalizedCoordinateFlux g r) atTop (𝓝 0) := by
   by_cases hn : n < 2
   · simp [normalizedCoordinateFlux_eq_zero_of_lt_two _ hn]
+  have hn₂ : (2 : ℝ) ≤ n := by exact_mod_cast le_of_not_gt hn
+  have hσ1 : σ < 1 := by linarith
   let g₁ := coordinatePullback (fun z ↦ z + e z) g
   let h : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦
     fderiv ℝ (fun z ↦ e z j) x (EuclideanSpace.single i 1) +

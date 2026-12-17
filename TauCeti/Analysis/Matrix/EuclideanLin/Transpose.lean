@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -68,23 +69,18 @@ theorem norm_toEuclideanLin_sq_sub_norm_sq (L : Matrix m n 𝕜) (u : EuclideanS
     LinearMap.id_apply, inner_self_eq_norm_sq, h, inner_re_symm]
 
 /-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l`, then
-`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ n`. -/
+`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ m`. -/
 theorem inner_toEuclideanCLM_eq_of_pullback
-    {M₁ M₂ : Matrix n n ℝ} {L : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n}
+    {M₁ : Matrix m m ℝ} {M₂ : Matrix n n ℝ}
+    {L : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ n}
     (h : ∀ i j, M₁ i j =
       ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
-    (u v : EuclideanSpace ℝ n) :
+    (u v : EuclideanSpace ℝ m) :
     ⟪toEuclideanCLM (𝕜 := ℝ) M₁ u, v⟫_ℝ = ⟪toEuclideanCLM (𝕜 := ℝ) M₂ (L u), L v⟫_ℝ := by
-  simp only [PiLp.inner_apply, ofLp_toEuclideanCLM, RCLike.inner_apply, conj_trivial,
-    Matrix.mulVec, dotProduct]
-  have hquad (M : Matrix n n ℝ) (a b : EuclideanSpace ℝ n) :
-      ∑ i, b i * ∑ j, M i j * a j = ∑ i, ∑ j, M i j * b i * a j := by
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [real_inner_comm, real_inner_comm (L v) _, inner_toEuclideanCLM, inner_toEuclideanCLM,
+    ← Matrix.toBilin'_apply', ← Matrix.toBilin'_apply',
+    Matrix.toBilin'_apply, Matrix.toBilin'_apply]
   have hsum := L.toLinearMap.sum_mul_apply_mul_apply M₂ v u
-  simp only [ContinuousLinearMap.coe_coe] at hsum
-  rw [hquad M₁ u v, hquad M₂ (L u) (L v), hsum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [h i j]
+  simpa only [ContinuousLinearMap.coe_coe, h, mul_comm, mul_left_comm, mul_assoc] using hsum.symm
 
 end Matrix

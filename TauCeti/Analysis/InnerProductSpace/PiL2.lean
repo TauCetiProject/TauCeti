@@ -22,6 +22,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
 # Fibrewise sums of Euclidean coordinates
@@ -144,9 +145,7 @@ Borel measurable structure on the scalar field.
   projections and orthogonal complements under a linear isometry equivalence into `PiLp 2 F`.
 * `LinearIsometryEquiv.sum_apply_single_mul_apply_single`: row orthogonality of the matrix of a
   real linear isometric equivalence on `EuclideanSpace`.
-* `LinearMap.apply_eq_sum_smul_apply_single`, `LinearMap.apply_apply_eq_sum_mul_apply_single`, and
-  `LinearMap.sum_mul_apply_mul_apply`: expanding a linear map and a bilinear coordinate sum on
-  `EuclideanSpace` in the standard basis.
+* `LinearIsometryEquiv.sum_contract_orthog`: orthogonal contraction of a three-tensor.
 * `LinearIsometry.cons`: a linear isometry `ψ : 𝕜ⁿ → W` with a unit vector `t` orthogonal to its
   range put first, the linear isometry `𝕜ⁿ⁺¹ → W`, `v ↦ v₀ t + ψ (v₁, …, vₙ)`.
 -/
@@ -1316,60 +1315,60 @@ theorem sum_apply_single_mul_apply_single {ι : Type*} [Fintype ι] [DecidableEq
   simpa [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
     PiLp.single_apply, eq_comm] using h
 
+/-- Orthogonal contraction of a 3-tensor `F r s t` against row-orthonormal factors `a r i * a s i`
+and the rotated radial vector `a t j * (x j / ‖x‖)`. -/
+theorem sum_contract_orthog {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι)
+    (x : EuclideanSpace ℝ ι) (F : ι → ι → ι → ℝ) :
+    ∑ j, (∑ i, ∑ r, ∑ s, ∑ t,
+        F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
+          A (EuclideanSpace.single j 1) t) * (x j / ‖x‖) =
+      ∑ t, (∑ r, F r r t) * (A x t / ‖x‖) := by
+  simp_rw [Finset.sum_mul]
+  have hreidx : ∑ j, ∑ i, ∑ r, ∑ s, ∑ t,
+        F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
+          A (EuclideanSpace.single j 1) t * (x j / ‖x‖) =
+      ∑ rst : (ι × ι) × ι, ∑ ji : ι × ι,
+        F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
+          A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
+          (x ji.1 / ‖x‖) := by
+    calc ∑ j, ∑ i, ∑ r, ∑ s, ∑ t,
+            F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
+              A (EuclideanSpace.single j 1) t * (x j / ‖x‖)
+        = ∑ ji : ι × ι, ∑ rst : (ι × ι) × ι,
+            F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
+              A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
+              (x ji.1 / ‖x‖) := by
+          rw [Fintype.sum_prod_type]
+          refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
+      _ = _ := Finset.sum_comm
+  have hinner (rst : (ι × ι) × ι) :
+      ∑ ji : ι × ι, F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
+          A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
+          (x ji.1 / ‖x‖) =
+        if rst.1.1 = rst.1.2 then F rst.1.1 rst.1.2 rst.2 * (A x rst.2 / ‖x‖) else 0 := by
+    rw [Fintype.sum_prod_type]
+    have hfac (j i : ι) : F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single i 1) rst.1.1 *
+        A (EuclideanSpace.single i 1) rst.1.2 * A (EuclideanSpace.single j 1) rst.2 *
+        (x j / ‖x‖) =
+        (F rst.1.1 rst.1.2 rst.2 * (A (EuclideanSpace.single j 1) rst.2 * x j / ‖x‖)) *
+          (A (EuclideanSpace.single i 1) rst.1.1 * A (EuclideanSpace.single i 1) rst.1.2) := by ring
+    simp_rw [hfac, ← Finset.mul_sum, A.sum_apply_single_mul_apply_single]
+    rw [← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_div]
+    have hAx : ∑ j, A (EuclideanSpace.single j 1) rst.2 * x j = A x rst.2 := by
+      simpa [mul_comm] using
+        (A.toLinearMap.apply_apply_eq_sum_mul_apply_single x rst.2).symm
+    rw [hAx]
+    split_ifs <;> ring
+  rw [hreidx]
+  simp_rw [hinner]
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  rw [Fintype.sum_prod_type]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
 end LinearIsometryEquiv
-
-namespace LinearMap
-
-/-- Expanding a linear map on `EuclideanSpace` in the standard basis:
-`L x = ∑ j, x j • L (EuclideanSpace.single j 1)`. -/
-theorem apply_eq_sum_smul_apply_single {𝕜 ι F : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
-    [AddCommGroup F] [Module 𝕜 F] (L : EuclideanSpace 𝕜 ι →ₗ[𝕜] F) (x : EuclideanSpace 𝕜 ι) :
-    L x = ∑ j, x j • L (EuclideanSpace.single j 1) := by
-  have hx : x = ∑ j, x j • EuclideanSpace.single j (1 : 𝕜) := by
-    simpa using ((EuclideanSpace.basisFun ι 𝕜).sum_repr x).symm
-  conv_lhs => rw [hx, map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ map_smul L (x j) _
-
-/-- Coordinatewise expansion of a linear map between Euclidean spaces in the standard basis:
-`(L x) l = ∑ j, x j * L (EuclideanSpace.single j 1) l`. -/
-theorem apply_apply_eq_sum_mul_apply_single {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
-    (L : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 κ) (x : EuclideanSpace 𝕜 ι) (l : κ) :
-    L x l = ∑ j, x j * L (EuclideanSpace.single j 1) l := by
-  rw [L.apply_eq_sum_smul_apply_single x]
-  simp [smul_eq_mul]
-
-/-- Expanding a bilinear coordinate sum `∑ k, ∑ l, M k l * (L v) k * (L w) l` in the standard
-basis of `EuclideanSpace`. -/
-theorem sum_mul_apply_mul_apply {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq m]
-    (L : EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 n) (M : n → n → 𝕜)
-    (v w : EuclideanSpace 𝕜 m) :
-    ∑ k, ∑ l, M k l * (L v) k * (L w) l =
-      ∑ p, ∑ q, (∑ k, ∑ l, M k l * L (EuclideanSpace.single p 1) k *
-        L (EuclideanSpace.single q 1) l) * v p * w q := by
-  have h1 (k l : n) : M k l * (L v) k * (L w) l =
-      ∑ p, ∑ q, M k l * L (EuclideanSpace.single p 1) k *
-        L (EuclideanSpace.single q 1) l * v p * w q := by
-    rw [L.apply_apply_eq_sum_mul_apply_single v k, L.apply_apply_eq_sum_mul_apply_single w l]
-    simp only [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
-  simp_rw [h1, Finset.sum_mul]
-  calc ∑ k, ∑ l, ∑ p, ∑ q, M k l * L (EuclideanSpace.single p 1) k *
-          L (EuclideanSpace.single q 1) l * v p * w q
-      = ∑ kl : n × n, ∑ pq : m × m, M kl.1 kl.2 * L (EuclideanSpace.single pq.1 1) kl.1 *
-          L (EuclideanSpace.single pq.2 1) kl.2 * v pq.1 * w pq.2 := by
-        rw [Fintype.sum_prod_type]
-        exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by
-          rw [Fintype.sum_prod_type]
-    _ = ∑ pq : m × m, ∑ kl : n × n, M kl.1 kl.2 * L (EuclideanSpace.single pq.1 1) kl.1 *
-          L (EuclideanSpace.single pq.2 1) kl.2 * v pq.1 * w pq.2 := Finset.sum_comm
-    _ = ∑ p, ∑ q, ∑ k, ∑ l, M k l * L (EuclideanSpace.single p 1) k *
-          L (EuclideanSpace.single q 1) l * v p * w q := by
-        rw [Fintype.sum_prod_type]
-        exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
-          rw [Fintype.sum_prod_type]
-
-end LinearMap
 
 namespace LinearIsometry
 

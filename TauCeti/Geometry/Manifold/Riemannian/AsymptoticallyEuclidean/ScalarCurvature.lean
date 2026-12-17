@@ -147,9 +147,7 @@ near infinity. -/
 private lemma eventually_contDiffAt_of_isSymbolAtInfinity {ℓ : ℝ}
     (hg : ∀ i j, IsSymbolAtInfinity 2 ℓ fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
     ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x := by
-  refine eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ ?_
-  filter_upwards [(hg i j).eventually_contDiffAt] with x hx
-  simpa using hx.add (contDiffAt_const (c := (1 : Matrix (Fin n) (Fin n) ℝ) i j))
+  exact eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hg i j).eventually_contDiffAt_of_sub
 
 /-- Coefficients decaying to `δ_ij` have Gram matrices tending to the identity. -/
 private lemma tendsto_matrix_of_of_isSymbolAtInfinity (ht : 0 < t)
@@ -236,6 +234,30 @@ theorem integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvatu
   rw [cobounded_eq_cocompact] at hO hm hint ⊢
   exact hO.integrableAtFilter hm hint
 
+/-- Integrability of scalar curvature transfers to its linearization when the quadratic
+remainder is integrable by decay. -/
+theorem integrableAtFilter_linearizedScalarCurvature (ht : 0 < t)
+    (htn : (n : ℝ) < 2 * t + 2)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
+    IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _) := by
+  have h := hS.sub
+    (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
+  exact h.congr (Eventually.of_forall fun x ↦ sub_sub_cancel _ _)
+
+/-- Eventual regularity and integrability of the linearized scalar curvature suffice for
+convergence of the normalized flux. -/
+theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter_linearizedScalarCurvature
+    (hg : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
+    (hint : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _)) :
+    ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
+  obtain ⟨s, hs, hL⟩ := hint
+  obtain ⟨R, -, hR⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
+      (inter_mem hs hg)
+  exact exists_tendsto_normalizedCoordinateFlux_of_integrableOn
+    (fun i j x hx ↦ ((hR hx).2 i j).contDiffWithinAt) (hL.mono_set fun x hx ↦ (hR hx).1)
+
 /-- **Existence of the mass.** If the metric coefficients satisfy `g_ij - δ_ij = O₂(|x|^(-t))`
 with `t > 0` and `2t + 2 > n`, and their coordinate scalar curvature is integrable at infinity,
 then the normalized ADM flux converges as the radius tends to infinity. -/
@@ -244,17 +266,9 @@ theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter (ht : 0 < 
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
     ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
-  -- The linearized scalar curvature is the coordinate scalar curvature minus the remainder.
-  obtain ⟨s, hs, hL⟩ : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _) := by
-    have h := hS.sub
-      (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
-    rwa [show coordinateScalarCurvature g - _ = linearizedScalarCurvature g from
-      funext fun x ↦ sub_sub_cancel _ _] at h
-  obtain ⟨R, -, hR⟩ :=
-    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
-      (inter_mem hs (eventually_contDiffAt_of_isSymbolAtInfinity hg))
-  exact exists_tendsto_normalizedCoordinateFlux_of_integrableOn
-    (fun i j x hx ↦ ((hR hx).2 i j).contDiffWithinAt) (hL.mono_set fun x hx ↦ (hR hx).1)
+  exact exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter_linearizedScalarCurvature
+    (eventually_contDiffAt_of_isSymbolAtInfinity hg)
+    (integrableAtFilter_linearizedScalarCurvature ht htn hg hS)
 
 end Decay
 

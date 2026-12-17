@@ -150,6 +150,16 @@ protected theorem fderiv (hf : IsSymbolAlong l (n + 1) ℓ f) :
     rw [show ℓ - 1 - (j : ℝ) = ℓ - (j + 1 : ℕ) by push_cast; ring]
     exact h.of_norm_left
 
+/-- Subtracting a constant does not affect eventual regularity along the filter. -/
+theorem eventually_contDiffAt_of_sub {c : F} (hf : IsSymbolAlong l n ℓ fun x ↦ f x - c) :
+    ∀ᶠ x in l, ContDiffAt ℝ n f x :=
+  hf.eventually_contDiffAt.mono fun _ hx ↦ by simpa using hx.add (contDiffAt_const (c := c))
+
+/-- Taking a directional derivative lowers the symbol order and regularity by one. -/
+theorem fderiv_apply (hf : IsSymbolAlong l (n + 1) ℓ f) (v : E) :
+    IsSymbolAlong l n (ℓ - 1) fun x ↦ fderiv ℝ f x v :=
+  hf.fderiv.continuousLinearMap_comp (ContinuousLinearMap.apply ℝ F v)
+
 end IsSymbolAlong
 
 variable {l : Filter E} {n : ℕ∞} {ℓ m : ℝ}

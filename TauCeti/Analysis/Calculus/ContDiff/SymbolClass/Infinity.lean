@@ -54,7 +54,7 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   linear isometric equivalence (`IsSymbolAtInfinity.comp_linearIsometryEquiv`) preserves regularity
   and order;
 * **directional derivatives**: applying `fderiv` to a fixed direction lowers order and regularity by
-  one (`IsSymbolAtInfinity.fderiv_apply`);
+  one (`IsSymbolAlong.fderiv_apply`);
 * **perturbations of the identity**: for `e = O_k(‖x‖ ^ σ)` with `σ < 1`, `e = o(id)`
   (`IsSymbolAtInfinity.isLittleO_id`), `‖e x‖ ≤ ‖x‖ / 2` near infinity
   (`IsSymbolAtInfinity.eventually_norm_le_half`), `‖x + e x‖ =Θ ‖x‖`
@@ -62,10 +62,7 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   (`IsSymbolAtInfinity.tendsto_id_add_cobounded`), and for `f - c = O₂(‖x‖ ^ ℓ)` both
   `fderiv ℝ f (x + e x) - fderiv ℝ f x` (`IsSymbolAtInfinity.isBigO_fderiv_id_add_sub_fderiv`) and
   `fderiv ℝ (fun y ↦ f (y + e y)) x - fderiv ℝ f x`
-  (`IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub`) are `O(‖x‖ ^ (σ + ℓ - 2))`;
-* **product derivative bounds**: for differentiable real functions `u = O(‖x‖ ^ α)` and
-  `v = O(‖x‖ ^ β)` with matching derivative bounds, `fderiv ℝ (u * v) = O(‖x‖ ^ (α + β - 1))`
-  (`TauCeti.isBigO_fderiv_mul_rpow`).
+  (`IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub`) are `O(‖x‖ ^ (σ + ℓ - 2))`.
 
 The bounds are only asked for along the cobounded filter: they concern large `‖x‖` and say nothing
 about a bounded region. The order `ℓ` is any real number, and the regularity `k` is finite, as
@@ -168,11 +165,6 @@ protected theorem fderiv (hf : IsSymbolAtInfinity (k + 1) ℓ f) :
 theorem fderiv_of_sub {c : F} (hf : IsSymbolAtInfinity (k + 1) ℓ fun x ↦ f x - c) :
     IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) := by
   simpa only [fderiv_sub_const_fun] using hf.fderiv
-
-/-- If `f - c` is a symbol of regularity `k` at infinity, then `f` is `Cᵏ` near infinity. -/
-theorem eventually_contDiffAt_of_sub {c : F} (hf : IsSymbolAtInfinity k ℓ fun x ↦ f x - c) :
-    ∀ᶠ x in cobounded E, ContDiffAt ℝ k f x :=
-  hf.eventually_contDiffAt.mono fun _ hx ↦ by simpa using hx.add (contDiffAt_const (c := c))
 
 /-- A symbol of regularity at least one at infinity is differentiable near infinity. -/
 theorem eventually_differentiableAt (hf : IsSymbolAtInfinity k ℓ f) (hk : 1 ≤ k) :
@@ -376,14 +368,7 @@ theorem IsSymbolAtInfinity.comp_linearIsometryEquiv {k : ℕ} {ℓ : ℝ} {f : E
   · exact (A.norm_iteratedFDeriv_comp_right f x j).symm
   · simp [A.norm_map]
 
-/-! ### Directional derivatives, perturbations, and product derivative bounds -/
-
-/-- Directional derivatives of a symbol of order `ℓ` and regularity `k + 1` at infinity are symbols
-of order `ℓ - 1` and regularity `k`. -/
-theorem IsSymbolAtInfinity.fderiv_apply {k : ℕ} {ℓ : ℝ} {f : E → F}
-    (hf : IsSymbolAtInfinity (k + 1 : ℕ) ℓ f) (v : E) :
-    IsSymbolAtInfinity k (ℓ - 1) fun x ↦ fderiv ℝ f x v :=
-  hf.fderiv.continuousLinearMap_comp (ContinuousLinearMap.apply ℝ F v)
+/-! ### Perturbations of the identity -/
 
 /-- A symbol of order `σ < 1` at infinity is `o(x)` as `x → ∞`. -/
 theorem IsSymbolAtInfinity.isLittleO_id {k : ℕ} {σ : ℝ} {e : E → F}
@@ -490,28 +475,5 @@ theorem IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub {k : ℕ} {ℓ σ : ℝ
     hfx'.hasFDerivAt.comp x ((hasFDerivAt_id x).add hex.hasFDerivAt)
   rw [hcomp.fderiv, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id]
   abel
-
-/-- Product-rule derivative estimate at infinity for two real-valued functions. -/
-theorem isBigO_fderiv_mul_rpow {u v : E → ℝ} {α β : ℝ}
-    (hud : ∀ᶠ x in cobounded E, DifferentiableAt ℝ u x)
-    (hvd : ∀ᶠ x in cobounded E, DifferentiableAt ℝ v x)
-    (hu0 : u =O[cobounded E] fun x ↦ ‖x‖ ^ α)
-    (hu1 : fderiv ℝ u =O[cobounded E] fun x ↦ ‖x‖ ^ (α - 1))
-    (hv0 : v =O[cobounded E] fun x ↦ ‖x‖ ^ β)
-    (hv1 : fderiv ℝ v =O[cobounded E] fun x ↦ ‖x‖ ^ (β - 1)) :
-    fderiv ℝ (fun x ↦ u x * v x) =O[cobounded E] fun x ↦ ‖x‖ ^ (α + β - 1) := by
-  have h1 : (fun x ↦ u x • fderiv ℝ v x) =O[cobounded E] fun x ↦ ‖x‖ ^ (α + β - 1) :=
-    (hu0.smul hv1).trans_eventuallyEq <|
-      (norm_rpow_mul_eventuallyEq_cobounded α (β - 1)).mono fun _ hx ↦ by
-        dsimp only at hx ⊢
-        rw [smul_eq_mul, hx]; congr 1; ring
-  have h2 : (fun x ↦ v x • fderiv ℝ u x) =O[cobounded E] fun x ↦ ‖x‖ ^ (α + β - 1) :=
-    (hv0.smul hu1).trans_eventuallyEq <|
-      (norm_rpow_mul_eventuallyEq_cobounded β (α - 1)).mono fun _ hx ↦ by
-        dsimp only at hx ⊢
-        rw [smul_eq_mul, hx]; congr 1; ring
-  refine (h1.add h2).congr' ?_ EventuallyEq.rfl
-  filter_upwards [hud, hvd] with x hu hv
-  exact (fderiv_fun_mul hu hv).symm
 
 end TauCeti

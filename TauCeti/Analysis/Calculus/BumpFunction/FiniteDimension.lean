@@ -217,37 +217,10 @@ theorem exists_contDiffAt_closedBall_eventuallyEq [FiniteDimensional ℝ E] {n :
     {c : E} {r : ℝ} (hf : ∀ x ∈ sphere c r, ContDiffAt ℝ n f x) :
     ∃ g : E → F, (∀ x ∈ closedBall c r, ContDiffAt ℝ n g x) ∧
       ∀ x ∉ ball c r, g =ᶠ[nhds x] f := by
-  rcases le_or_gt r 0 with hr | hr
-  · -- A closed ball of nonpositive radius lies in its sphere.
-    refine ⟨f, fun x hx ↦ hf x (mem_sphere.2 ?_), fun x _ ↦ .rfl⟩
-    exact le_antisymm (mem_closedBall.1 hx) (hr.trans dist_nonneg)
-  -- The points of the closed ball at which `f` is not `C^n` lie in a smaller concentric ball.
-  have hU : IsOpen {x | ContDiffAt ℝ n f x} :=
-    isOpen_iff_mem_nhds.2 fun x hx ↦ hx.eventually (by simp)
-  obtain ⟨r', hr'r, hK⟩ := exists_lt_subset_ball (isClosed_closedBall.sdiff hU) fun x hx ↦
-    mem_ball.2 <| (mem_closedBall.1 hx.1).lt_of_ne fun h ↦ hx.2 (hf x (mem_sphere.2 h))
-  set a := max r' (r / 2)
-  have ha : 0 < a := lt_max_of_lt_right (half_pos hr)
-  have har : a < r := max_lt hr'r (half_lt_self hr)
-  let χ : ContDiffBump c := ⟨a, (a + r) / 2, ha, by linarith⟩
-  refine ⟨fun x ↦ (1 - χ x) • f x, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · rcases lt_or_ge (dist x c) a with h | h
-    · -- Deep inside the ball the cut-off function vanishes.
-      refine contDiffAt_const (c := (0 : F)).congr_of_eventuallyEq ?_
-      filter_upwards [isOpen_ball.mem_nhds (mem_ball.2 h)] with y hy
-      rw [χ.one_of_mem_closedBall (ball_subset_closedBall hy), sub_self, zero_smul]
-    · -- Elsewhere in the closed ball `f` is `C^n`.
-      have hfx : ContDiffAt ℝ n f x := by
-        by_contra hfx
-        exact (mem_ball.1 (ball_subset_ball (le_max_left r' (r / 2)) (hK ⟨hx, hfx⟩))).not_ge h
-      exact (contDiffAt_const.sub χ.contDiffAt).smul hfx
-  · -- Outside the ball the bump vanishes.
-    have hx' : (a + r) / 2 < dist x c := by
-      rw [mem_ball, not_lt] at hx
-      linarith
-    filter_upwards [(isOpen_lt continuous_const (continuous_id.dist continuous_const)).mem_nhds
-      hx'] with y hy
-    rw [χ.zero_of_le_dist (x := y) hy.le, sub_zero, one_smul]
+  apply exists_contDiffAt_of_isClosed_inter (k := n) (by simp) isClosed_closedBall
+    isOpen_ball.isClosed_compl
+  rw [← Set.sdiff_eq, closedBall_sdiff_ball]
+  exact hf
 
 /-- **Cutting off a family.** Let `f p`, for `p` near `p₀` in a finite-dimensional space, be
 functions on a finite-dimensional space which are `C^n`, `n ≠ 0`, in `(p, x)` at every point of

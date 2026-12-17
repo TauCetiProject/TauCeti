@@ -9,10 +9,12 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
+import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
 # Asymptotically Euclidean ends
@@ -131,6 +133,43 @@ theorem pullbackMetricCoeff_apply (φ : EuclideanSpace ℝ (Fin n) → M)
       inner ℝ (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x (EuclideanSpace.basisFun (Fin n) ℝ i))
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x (EuclideanSpace.basisFun (Fin n) ℝ j)) :=
   (rfl)
+
+/-- Reparametrizing a chart pulls back its metric coefficients by the coordinate derivative. -/
+theorem pullbackMetricCoeff_comp_of_differentiableAt {φ : EuclideanSpace ℝ (Fin n) → M}
+    {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
+    (hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x))
+    (hψ : DifferentiableAt ℝ ψ x) :
+    pullbackMetricCoeff I (φ ∘ ψ) x = coordinatePullback ψ (pullbackMetricCoeff I φ) x := by
+  have hmd (v : EuclideanSpace ℝ (Fin n)) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ ψ) x v =
+        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x) (fderiv ℝ ψ x v) := by
+    rw [mfderiv_comp x hφ
+      hψ.mdifferentiableAt, mfderiv_eq_fderiv]
+    -- `TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n))` is definitionally `EuclideanSpace ℝ (Fin n)`.
+    exact ContinuousLinearMap.comp_apply _ _ v
+  have hvec (p : Fin n) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ ψ) x (EuclideanSpace.basisFun (Fin n) ℝ p) =
+        ∑ k, (fderiv ℝ ψ x (EuclideanSpace.single p 1) k) •
+          mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
+            (EuclideanSpace.basisFun (Fin n) ℝ k) := by
+    let L : EuclideanSpace ℝ (Fin n) →L[ℝ] TangentSpace I (φ (ψ x)) :=
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
+    rw [hmd]
+    simp_rw [EuclideanSpace.basisFun_apply]
+    -- Identify `TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (ψ x)` with `EuclideanSpace ℝ (Fin n)`
+    -- so `LinearMap.apply_eq_sum_smul_apply_single` applies to `L.toLinearMap`.
+    change L.toLinearMap (fderiv ℝ ψ x (EuclideanSpace.single p 1)) =
+      ∑ k, (fderiv ℝ ψ x (EuclideanSpace.single p 1) k) • L (EuclideanSpace.single k 1)
+    rw [L.toLinearMap.apply_eq_sum_smul_apply_single]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [ContinuousLinearMap.coe_coe]
+  ext i j
+  rw [pullbackMetricCoeff_apply,
+    coordinatePullback_apply ψ (pullbackMetricCoeff I φ) x i j, hvec i, hvec j, sum_inner]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [inner_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [real_inner_smul_left, real_inner_smul_right, ← pullbackMetricCoeff_apply]
+  ring
 
 /-- The squared length of the image of a vector `v` under the differential of `φ` is the quadratic
 form of the pulled-back metric coefficients: `‖dφ_x v‖² = Σᵢⱼ g_ij(x) vᵢ vⱼ`. -/

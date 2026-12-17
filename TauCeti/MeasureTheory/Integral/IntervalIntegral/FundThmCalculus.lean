@@ -201,8 +201,9 @@ theorem eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero {E : Type*} [NormedAd
     (hf : ContinuousOn f (Set.Icc (r - δ) (r + δ)))
     (hzero : ∀ r₁ r₂, r - δ < r₁ → r₁ ≤ r₂ → r₂ < r + δ → ∫ s in Set.Ioo r₁ r₂, f s = 0) :
     f r = 0 := by
+  have hleft : r - δ ≤ r - δ / 2 := by linarith
   have hderiv : HasDerivAt (fun _ : ℝ ↦ (0 : E)) (f r) r :=
-    (hf.mono (Icc_subset_Icc_left (show r - δ ≤ r - δ / 2 by linarith)))
+    (hf.mono (Icc_subset_Icc_left hleft))
       |>.hasDerivAt_of_eq_add_integral ⟨by linarith, by linarith⟩ fun t ht ↦ by
         rw [_root_.intervalIntegral.integral_of_le ht.1.le,
           MeasureTheory.integral_Ioc_eq_integral_Ioo,

@@ -497,15 +497,15 @@ theorem continuousOn_setIntegral_sphere {φ : E → F} {r₁ r₂ : ℝ} (hr₁ 
   have hs0 : 0 < s := hr₁.trans_le hs.1
   simpa using setIntegral_sphere_eq_smul_integral_toSphere (0 : E) hs0 φ
 
-/-- On a spherical shell `r₁ < ‖x‖ < r₂` with `0 < r₁`, the integral of an integrable function `φ`
+/-- On a spherical shell `r₁ < ‖x‖ < r₂` with `0 ≤ r₁`, the integral of an integrable function `φ`
 is the interval integral over `(r₁, r₂)` of its sphere integrals against `(n - 1)`-dimensional
 Hausdorff measure. -/
 theorem setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo_sphere [Nontrivial E] {φ : E → F}
-    {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hφ : IntegrableOn φ (ball (0 : E) r₂ \ closedBall 0 r₁)) :
+    {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hφ : IntegrableOn φ (ball (0 : E) r₂ \ closedBall 0 r₁)) :
     ∫ x in ball (0 : E) r₂ \ closedBall 0 r₁, φ x =
       ∫ s in Ioo r₁ r₂, ∫ y in sphere (0 : E) s, φ y ∂μHE[finrank ℝ E - 1] := by
-  rw [setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo hr₁.le hφ]
+  rw [setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo hr₁ hφ]
   refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
-  simpa using (setIntegral_sphere_eq_smul_integral_toSphere (0 : E) (hr₁.trans hs.1) φ).symm
+  simpa using (setIntegral_sphere_eq_smul_integral_toSphere (0 : E) (hr₁.trans_lt hs.1) φ).symm
 
 end TauCeti
