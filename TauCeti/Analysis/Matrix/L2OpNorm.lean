@@ -63,8 +63,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   multiplication by a star projection does not increase the operator norm.
 * `Matrix.l2_opNorm_diagonal_le` and `Matrix.l2_opNorm_pow_le`: bounds for diagonal matrices and
   for powers, also for empty index types.
-* `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
-  increase the operator norm.
+* `Matrix.l2_opNorm_submatrix_le` and `Matrix.l2_opNorm_submatrix_one_le`: restricting rows and
+  columns along injective maps does not increase the operator norm; in particular, a submatrix of
+  the identity along injective maps has operator norm at most one.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -269,17 +270,38 @@ theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {
   (l2_opNorm_mul X P).trans <|
     mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜))
 
-/-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
-at most one: its rows are orthonormal. -/
-private theorem l2_opNorm_one_submatrix_id_le {m : Type*} [Fintype m]
-    {e : m → n} (he : Function.Injective e) : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 := by
+omit [Fintype n] in
+/-- Selecting rows and columns of the identity along injective maps gives a matrix of `ℓ²` operator
+norm at most one. -/
+theorem l2_opNorm_submatrix_one_le {l o : Type*} [Fintype l] [Fintype o] [DecidableEq o]
+    {e : l → n} {f : o → n} (he : Function.Injective e) (hf : Function.Injective f) :
+    ‖(1 : Matrix n n 𝕜).submatrix e f‖ ≤ 1 := by
   classical
-  have h1 : (1 : Matrix n n 𝕜).submatrix e id * ((1 : Matrix n n 𝕜).submatrix e id)ᴴ = 1 := by
-    rw [conjTranspose_submatrix, conjTranspose_one,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.mul_one, submatrix_one _ he]
-  have h := l2_opNorm_mul_conjTranspose_self ((1 : Matrix n n 𝕜).submatrix e id)
-  rw [h1] at h
-  nlinarith [l2_opNorm_one_le (n := m) (𝕜 := 𝕜), norm_nonneg ((1 : Matrix n n 𝕜).submatrix e id)]
+  set A : Matrix l o 𝕜 := (1 : Matrix n n 𝕜).submatrix e f
+  have hAA : A * Aᴴ = diagonal fun i ↦ if ∃ j, e i = f j then (1 : 𝕜) else 0 := by
+    ext i i'
+    by_cases hii' : i = i'
+    · subst hii'
+      by_cases hex : ∃ j, e i = f j
+      · obtain ⟨j₀, hj₀⟩ := hex
+        simp [A, Matrix.mul_apply, Matrix.one_apply, hj₀, hf.eq_iff]
+      · simp only [A, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, Matrix.one_apply,
+          diagonal_apply_eq, hex, ↓reduceIte]
+        exact Finset.sum_eq_zero fun j _ ↦ by
+          have hne : e i ≠ f j := fun h ↦ hex ⟨j, h⟩
+          simp [hne]
+    · simp only [A, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, Matrix.one_apply,
+        diagonal_apply_ne _ hii']
+      exact Finset.sum_eq_zero fun j _ ↦ by
+        by_cases h1 : e i = f j
+        · have h2 : e i' ≠ f j := fun h2 ↦ hii' (he (h1.trans h2.symm))
+          simp [h1, h2]
+        · simp [h1]
+  have hle : ‖A * Aᴴ‖ ≤ 1 := by
+    rw [hAA]
+    exact l2_opNorm_diagonal_le zero_le_one fun i ↦ by split_ifs <;> simp
+  rw [l2_opNorm_mul_conjTranspose_self] at hle
+  nlinarith [norm_nonneg A]
 
 /-- Restricting the rows and columns of a matrix along injective maps does not increase its `ℓ²`
 operator norm. In particular every block of a block matrix has norm at most that of the whole
@@ -300,7 +322,8 @@ theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype 
     _ ≤ 1 * ‖A‖ * 1 := by
       rw [l2_opNorm_conjTranspose]
       gcongr
-      exacts [l2_opNorm_one_submatrix_id_le he, l2_opNorm_one_submatrix_id_le hf]
+      exacts [l2_opNorm_submatrix_one_le he Function.injective_id,
+        l2_opNorm_submatrix_one_le hf Function.injective_id]
     _ = ‖A‖ := by ring
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the

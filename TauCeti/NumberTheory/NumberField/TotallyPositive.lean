@@ -11,9 +11,11 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Totally positive elements of a number field
@@ -40,8 +42,7 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
 * `NumberField.IsTotallyPositive`: strict positivity at every real place, with
   `isTotallyPositive_iff` its introduction/elimination form.
 * `NumberField.isTotallyPositive_iff_forall_ringHom`: the same condition over all ring
-  homomorphisms `K →+* ℝ`, and `NumberField.isTotallyPositive_iff_of_finrank_eq_two`: in a
-  quadratic field it is enough to test two distinct ones.
+  homomorphisms `K →+* ℝ`.
 * `NumberField.isTotallyPositive_one`, `IsTotallyPositive.mul`, `IsTotallyPositive.inv`,
   `IsTotallyPositive.map`, `isTotallyPositive_sq`: the multiplicative and functorial structure,
   including that nonzero squares are totally positive.
@@ -81,6 +82,10 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
   so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
   (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
+* `Submodule.multiplierUnits`: the totally positive multiplier units `U_M⁺` of a `ℤ`-submodule
+  `M` of `K`, the totally positive units `u` with `u M = M`, with membership criteria
+  `Submodule.mem_multiplierUnits` and `Submodule.mem_multiplierUnits_iff_smul_eq`. They do not
+  change when `M` is rescaled (`Submodule.multiplierUnits_smul`).
 -/
 
 public section
@@ -248,28 +253,6 @@ vacuous real-place hypotheses in totally-positive statements: `IsTotallyPositive
   ext u; simp
 
 variable [NumberField K]
-
-/-- In a quadratic field with distinct real embeddings `v₁` and `v₂`, an element is totally
-positive exactly when its images under `v₁` and `v₂` are positive: there are no other real
-embeddings. -/
-theorem isTotallyPositive_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {v₁ v₂ : K →+* ℝ}
-    (hv : v₁ ≠ v₂) {x : K} : IsTotallyPositive x ↔ 0 < v₁ x ∧ 0 < v₂ x := by
-  classical
-  refine ⟨fun hx ↦ ⟨isTotallyPositive_iff_forall_ringHom.1 hx v₁,
-    isTotallyPositive_iff_forall_ringHom.1 hx v₂⟩, fun ⟨h₁, h₂⟩ ↦
-    isTotallyPositive_iff_forall_ringHom.2 fun σ ↦ ?_⟩
-  have hinj : Function.Injective fun τ : K →+* ℝ ↦ Complex.ofRealHom.comp τ := fun τ τ' h ↦
-    RingHom.ext fun y ↦ Complex.ofReal_injective (RingHom.congr_fun h y)
-  -- The three complex embeddings induced by `v₁`, `v₂` and `σ` cannot be distinct.
-  have hcard := Finset.card_le_univ
-    ({Complex.ofRealHom.comp v₁, Complex.ofRealHom.comp v₂, Complex.ofRealHom.comp σ} :
-      Finset (K →+* ℂ))
-  rw [Embeddings.card, hK] at hcard
-  by_contra hσ
-  have hσ₁ : v₁ ≠ σ := by rintro rfl; exact hσ h₁
-  have hσ₂ : v₂ ≠ σ := by rintro rfl; exact hσ h₂
-  rw [Finset.card_eq_three.2 ⟨_, _, _, hinj.ne hv, hinj.ne hσ₁, hinj.ne hσ₂, rfl⟩] at hcard
-  omega
 
 /-- The subgroup of **totally positive integer units** of `(𝓞 K)ˣ`: the preimage of
 `totallyPositiveUnits` under the inclusion `(𝓞 K)ˣ → Kˣ`, i.e. the integer units whose image in `K`
@@ -507,3 +490,42 @@ instance finiteIndex_totallyPositiveIntegerUnits :
   infer_instance
 
 end NumberField
+
+/-! ### The totally positive multiplier units of a submodule -/
+
+open scoped Pointwise
+
+namespace Submodule
+
+variable {K : Type*} [Field K]
+
+/-- The **totally positive multiplier units** `U_M⁺` of a `ℤ`-submodule `M` of a field `K`: the
+totally positive units `u` of `K` with `u M = M`. -/
+noncomputable def multiplierUnits (M : Submodule ℤ K) : Subgroup Kˣ :=
+  NumberField.totallyPositiveUnits ⊓ MulAction.stabilizer Kˣ (M : Set K)
+
+/-- A unit `u` lies in `U_M⁺` exactly when it is totally positive and multiplication by `u`
+preserves membership in `M`. -/
+@[simp]
+theorem mem_multiplierUnits {M : Submodule ℤ K} {u : Kˣ} :
+    u ∈ M.multiplierUnits ↔
+      NumberField.IsTotallyPositive (u : K) ∧ ∀ m : K, m ∈ M ↔ (u : K) * m ∈ M := by
+  rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
+    TauCeti.mem_stabilizer_set_units_iff]
+  simp only [SetLike.mem_coe]
+
+/-- A unit `u` lies in `U_M⁺` exactly when it is totally positive and `u M = M`. -/
+theorem mem_multiplierUnits_iff_smul_eq {M : Submodule ℤ K} {u : Kˣ} :
+    u ∈ M.multiplierUnits ↔ NumberField.IsTotallyPositive (u : K) ∧ u • M = M := by
+  rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
+    MulAction.mem_stabilizer_iff, Units.smul_def, Units.smul_def, ← coe_pointwise_smul,
+    SetLike.coe_set_eq]
+
+/-- Scaling a submodule does not change its totally positive multiplier units. -/
+@[simp]
+theorem multiplierUnits_smul (a : Kˣ) (M : Submodule ℤ K) :
+    (a • M).multiplierUnits = M.multiplierUnits := by
+  rw [multiplierUnits, multiplierUnits, Units.smul_def, coe_pointwise_smul, ← Units.smul_def,
+    MulAction.stabilizer_smul_eq_right]
+
+end Submodule

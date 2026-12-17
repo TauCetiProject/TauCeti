@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.List.Rotate
-public import Mathlib.LinearAlgebra.Span.Defs
-public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Quadratic
+public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
@@ -40,8 +36,9 @@ and any two consecutive ones generate `M`. When `x / y` is reduced and `y` is po
 embeddings, the points `A_j` descend strictly at `v₁` and ascend strictly at `v₂`, and no point
 of `M` which is positive at both embeddings lies strictly below the corner `(v₁ A_{j-1}, v₂ A_j)`.
 If the stream is periodic, it follows that every positive point of `M` that is the second vector
-of a reduced basis is some `A_j` times a power of the product `P_d` over one period, and that the
-quotients of any two reduced bases of `M` lie in the same periodic orbit.
+of a reduced basis is some `A_j` times a power of the product `P_d` over one period (the
+multiplier `TauCeti.HirzebruchJung.hjMultiplier` of `x / y`), and that the quotients of any two
+reduced bases of `M` lie in the same periodic orbit.
 
 For a real quadratic field `F`, with `v₁` and `v₂` its two real embeddings, the points `A_j` span
 the rays of the cone decomposition that resolves a cusp of a Hilbert modular surface with
@@ -51,8 +48,6 @@ translation lattice `M`, and the period is the cycle of its self-intersection nu
 
 * `TauCeti.HirzebruchJung.IsOriented`: a pair `(x, y)` is positively oriented for `(v₁, v₂)`.
 * `TauCeti.HirzebruchJung.hjQuotientProd`: the product `P_j = w₁ ⋯ w_j` of complete quotients.
-* `TauCeti.HirzebruchJung.IsReduced.periodUnit`: the product of the complete quotients over one
-  period, as a unit of `F`.
 
 ## Main statements
 
@@ -124,15 +119,21 @@ theorem hjQuotientProd_add (v₁ : F →+* ℝ) (w : F) (i j : ℕ) :
       hjQuotientProd v₁ w i * hjQuotientProd v₁ (hjStream v₁ w i) j := by
   simp only [hjQuotientProd_def, Finset.prod_range_add, ← hjStream_add, add_assoc]
 
-/-- Over `n` periods the product of the complete quotients is the `n`-th power of the product
-over one period. -/
+/-- Over one period the product of the complete quotients is the multiplier. -/
+@[simp]
+theorem hjQuotientProd_length_hjPeriod (v₁ : F →+* ℝ) (w : F) :
+    hjQuotientProd v₁ w (hjPeriod v₁ w).length = hjMultiplier v₁ w := by
+  rw [hjQuotientProd_def, hjMultiplier_def, length_hjPeriod]
+
+/-- Over `n` periods the product of the complete quotients is the `n`-th power of the
+multiplier. -/
 theorem hjQuotientProd_mul_length_hjPeriod (v₁ : F →+* ℝ) (w : F) (n : ℕ) :
-    hjQuotientProd v₁ w (n * (hjPeriod v₁ w).length) =
-      hjQuotientProd v₁ w (hjPeriod v₁ w).length ^ n := by
+    hjQuotientProd v₁ w (n * (hjPeriod v₁ w).length) = hjMultiplier v₁ w ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [add_one_mul, hjQuotientProd_add, hjStream_mul_length_hjPeriod, ih, pow_succ]
+    rw [add_one_mul, hjQuotientProd_add, hjStream_mul_length_hjPeriod, ih,
+      hjQuotientProd_length_hjPeriod, pow_succ]
 
 theorem hjQuotientProd_ne_zero (hw : w ∉ range ((↑) : ℚ → F)) (j : ℕ) :
     hjQuotientProd v₁ w j ≠ 0 := by
@@ -212,14 +213,15 @@ theorem inv_hjQuotientProd_add_inv_hjQuotientProd (hw : w ∉ range ((↑) : ℚ
   rw [h₂]
   ring
 
-private theorem span_pair_intCast_mul_sub (b : ℤ) (x y : F) :
-    span ℤ {y, b * y - x} = span ℤ {x, y} := by
-  refine le_antisymm (span_le.2 ?_) (span_le.2 ?_) <;>
-    rintro _ (rfl | rfl) <;> rw [SetLike.mem_coe, mem_span_pair]
-  · exact ⟨0, 1, by simp⟩
-  · exact ⟨-1, b, by simp [sub_eq_neg_add]⟩
-  · exact ⟨b, -1, by simp⟩
-  · exact ⟨1, 0, by simp⟩
+/-- Membership in a rescaled lattice, in the order of generators used for `ℤ + ℤ w`. -/
+private theorem mem_span_mul_pair_iff {c : F} (hc : c ≠ 0) (a m : F) :
+    m ∈ span ℤ {c * a, c} ↔ c⁻¹ * m ∈ span ℤ {1, a} := by
+  simp only [mem_span_pair, zsmul_eq_mul, mul_one]
+  constructor
+  · rintro ⟨p, q, rfl⟩
+    exact ⟨q, p, by field_simp; ring⟩
+  · rintro ⟨p, q, h⟩
+    exact ⟨q, p, by rw [← mul_inv_cancel_left₀ hc m, ← h]; ring⟩
 
 /-- **The stream is a change of basis.** For irrational `x / y` with complete quotients `w_j` and
 `P_j = w₁ ⋯ w_j`, the pair `(y w_j / P_j, y / P_j)`, whose quotient is `w_j`, generates the same
@@ -230,11 +232,12 @@ theorem span_hjStream_div_hjQuotientProd (hw : x / y ∉ range ((↑) : ℚ → 
   have hy : y ≠ 0 := by
     rintro rfl
     exact hw ⟨0, by simp⟩
-  induction j with
-  | zero => simp [mul_div_cancel₀ x hy]
-  | succ j ih =>
-    obtain ⟨h₁, h₂⟩ := step_div_hjQuotientProd (v₁ := v₁) hw y j
-    rw [h₁, h₂, span_pair_intCast_mul_sub, ih]
+  have hP := hjQuotientProd_ne_zero (v₁ := v₁) hw j
+  ext m
+  have hm : (y / hjQuotientProd v₁ (x / y) j)⁻¹ * m = hjQuotientProd v₁ (x / y) j * (y⁻¹ * m) := by
+    rw [inv_div, div_eq_mul_inv, mul_assoc]
+  rw [mul_div_right_comm, mem_span_mul_pair_iff (div_ne_zero hy hP), hm, hjQuotientProd_def,
+    prod_hjStream_mul_mem_span_iff hw, ← mem_span_mul_pair_iff hy, mul_div_cancel₀ x hy]
 
 /-- The change of basis of `TauCeti.HirzebruchJung.span_hjStream_div_hjQuotientProd` preserves
 orientation. -/
@@ -268,34 +271,17 @@ theorem IsOriented.exists_isReduced_span_eq (h : IsOriented v₁ v₂ x y) {A B 
 
 theorem IsReduced.one_le_map_hjQuotientProd (h : IsReduced v₁ v₂ w) (j : ℕ) :
     1 ≤ v₁ (hjQuotientProd v₁ w j) := by
-  rw [hjQuotientProd_def, map_prod]
-  exact Finset.one_le_prod₀ fun i _ => (isReduced_iff.1 (isReduced_hjStream h _)).1.le
+  rw [hjQuotientProd_def]
+  cases j with
+  | zero => simp
+  | succ j => exact (isReduced_iff.1 (h.isReduced_prod_hjStream j)).1.le
 
 theorem IsReduced.map_hjQuotientProd_pos (h : IsReduced v₁ v₂ w) (j : ℕ) :
     0 < v₂ (hjQuotientProd v₁ w j) := by
-  rw [hjQuotientProd_def, map_prod]
-  exact Finset.prod_pos fun i _ => (isReduced_iff.1 (isReduced_hjStream h _)).2.1
-
-/-- The product of the complete quotients of a reduced `w` over one period, as a unit of `F`. It
-is `1` if `w` is not periodic. -/
-noncomputable def IsReduced.periodUnit (h : IsReduced v₁ v₂ w) : Fˣ :=
-  Units.mk0 (hjQuotientProd v₁ w (hjPeriod v₁ w).length)
-    (hjQuotientProd_ne_zero h.notMem_range_ratCast _)
-
-@[simp]
-theorem IsReduced.val_periodUnit (h : IsReduced v₁ v₂ w) :
-    (h.periodUnit : F) = hjQuotientProd v₁ w (hjPeriod v₁ w).length := (rfl)
-
-theorem IsReduced.one_lt_map_periodUnit (h : IsReduced v₁ v₂ w)
-    (hw : w ∈ periodicPts (hjStep v₁)) : 1 < v₁ h.periodUnit := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (minimalPeriod_pos_of_mem_periodicPts hw).ne'
-  rw [h.val_periodUnit, length_hjPeriod, hd, Nat.succ_eq_add_one, hjQuotientProd_succ, map_mul]
-  exact one_lt_mul_of_le_of_lt (h.one_le_map_hjQuotientProd d)
-    (isReduced_iff.1 (isReduced_hjStream h _)).1
-
-theorem IsReduced.map_periodUnit_pos (h : IsReduced v₁ v₂ w) : 0 < v₂ h.periodUnit := by
-  rw [h.val_periodUnit]
-  exact h.map_hjQuotientProd_pos _
+  rw [hjQuotientProd_def]
+  cases j with
+  | zero => simp
+  | succ j => exact (h.isReduced_prod_hjStream j).pos_right
 
 /-! ### Uniqueness of reduced bases -/
 
@@ -379,10 +365,10 @@ private theorem exists_hjStream_eq_of_le (h : IsReduced v₁ v₂ (x / y)) (h₁
   have hy : y ≠ 0 := (map_ne_zero v₁).1 h₁.ne'
   -- The points `y / P_j` tend to `0` at `v₁`, so some step of the stream passes below `y'`.
   have hex : ∃ j, v₁ (y / hjQuotientProd v₁ (x / y) j) < v₁ y' := by
-    have hε := h.one_lt_map_periodUnit hper
+    have hε := (isReduced_iff.1 (h.isReduced_hjMultiplier hper)).1
     obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (v₁ y / v₁ y') hε
     refine ⟨m * (hjPeriod v₁ (x / y)).length, ?_⟩
-    rw [hjQuotientProd_mul_length_hjPeriod, ← h.val_periodUnit, map_div₀, map_pow,
+    rw [hjQuotientProd_mul_length_hjPeriod, map_div₀, map_pow,
       div_lt_comm₀ (by positivity) h₁']
     exact hm
   obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := Nat.exists_eq_succ_of_ne_zero fun h₀ => by
@@ -405,41 +391,41 @@ private theorem exists_hjStream_eq_of_le (h : IsReduced v₁ v₂ (x / y)) (h₁
     (by rwa [hq, ← hjStream_succ, div_div, ← hjQuotientProd_succ])
   exact ⟨j, by rw [hx', hy', hq], hy'⟩
 
-/-- Multiplication by the product of the complete quotients over one period preserves the subgroup
-generated by `x` and `y`. -/
-theorem IsReduced.span_periodUnit_pow_mul (h : IsReduced v₁ v₂ (x / y)) (n : ℕ) :
-    span ℤ {(h.periodUnit : F) ^ n * x, (h.periodUnit : F) ^ n * y} = span ℤ {x, y} := by
+/-- Multiplication by a power of the multiplier of `x / y` preserves the subgroup generated by
+`x` and `y`. -/
+theorem IsReduced.span_hjMultiplier_pow_mul (h : IsReduced v₁ v₂ (x / y)) (n : ℕ) :
+    span ℤ {hjMultiplier v₁ (x / y) ^ n * x, hjMultiplier v₁ (x / y) ^ n * y} = span ℤ {x, y} := by
   have hirr := h.notMem_range_ratCast
   have hy : y ≠ 0 := by
     rintro rfl
     exact hirr ⟨0, by simp⟩
-  have hε : (h.periodUnit : F) ^ n ≠ 0 := pow_ne_zero n h.periodUnit.ne_zero
-  have hq : (h.periodUnit : F) ^ n * x / ((h.periodUnit : F) ^ n * y) = x / y :=
+  have hε : hjMultiplier v₁ (x / y) ^ n ≠ 0 := pow_ne_zero n h.hjMultiplier_ne_zero
+  have hq : hjMultiplier v₁ (x / y) ^ n * x / (hjMultiplier v₁ (x / y) ^ n * y) = x / y :=
     mul_div_mul_left x y hε
   have := span_hjStream_div_hjQuotientProd (v₁ := v₁) (by rwa [hq])
-    (n * (hjPeriod v₁ (x / y)).length) (x := (h.periodUnit : F) ^ n * x)
-  rw [hq, hjStream_mul_length_hjPeriod, hjQuotientProd_mul_length_hjPeriod, ← h.val_periodUnit,
+    (n * (hjPeriod v₁ (x / y)).length) (x := hjMultiplier v₁ (x / y) ^ n * x)
+  rw [hq, hjStream_mul_length_hjPeriod, hjQuotientProd_mul_length_hjPeriod,
     mul_assoc, mul_div_cancel_left₀ _ hε, mul_div_cancel_left₀ _ hε, mul_div_cancel₀ x hy] at this
   exact this.symm
 
 /-- **Uniqueness of reduced bases.** Let `(x, y)` and `(x', y')` generate the same subgroup of
 `F`, with `x / y` and `x' / y'` reduced and `y`, `y'` positive at both embeddings, and let `x / y`
-be periodic with product `ε` of complete quotients over one period. Then `x' / y'` is the
+be periodic with multiplier `ε`. Then `x' / y'` is the
 complete quotient `w_j` of `x / y` for some `j`, and `y' = ε ^ n * y / (w₁ ⋯ w_j)` for some `n`. -/
 theorem IsReduced.exists_hjStream_eq_of_span_eq (h : IsReduced v₁ v₂ (x / y)) (h₁ : 0 < v₁ y)
     (h₂ : 0 < v₂ y) (hper : x / y ∈ periodicPts (hjStep v₁)) (h' : IsReduced v₁ v₂ (x' / y'))
     (h₁' : 0 < v₁ y') (h₂' : 0 < v₂ y') (hspan : span ℤ {x', y'} = span ℤ {x, y}) :
     ∃ j n : ℕ, x' / y' = hjStream v₁ (x / y) j ∧
-      y' = (h.periodUnit : F) ^ n * y / hjQuotientProd v₁ (x / y) j := by
-  have hε := h.one_lt_map_periodUnit hper
-  have hε₂ := h.map_periodUnit_pos
+      y' = hjMultiplier v₁ (x / y) ^ n * y / hjQuotientProd v₁ (x / y) j := by
+  have hε := (isReduced_iff.1 (h.isReduced_hjMultiplier hper)).1
+  have hε₂ := (h.isReduced_hjMultiplier hper).pos_right
   -- Scaling `(x, y)` by a power of `ε` preserves the subgroup and achieves `v₁ y' ≤ v₁ y`.
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (v₁ y' / v₁ y) hε
-  have hq : (h.periodUnit : F) ^ n * x / ((h.periodUnit : F) ^ n * y) = x / y :=
-    mul_div_mul_left x y (pow_ne_zero n h.periodUnit.ne_zero)
+  have hq : hjMultiplier v₁ (x / y) ^ n * x / (hjMultiplier v₁ (x / y) ^ n * y) = x / y :=
+    mul_div_mul_left x y (pow_ne_zero n h.hjMultiplier_ne_zero)
   obtain ⟨j, hj, hy'⟩ := exists_hjStream_eq_of_le (v₂ := v₂) (by rwa [hq])
     (by rw [map_mul, map_pow]; positivity) (by rw [map_mul, map_pow]; positivity) (by rwa [hq])
-    h' h₁' h₂' (hspan.trans (h.span_periodUnit_pow_mul n).symm)
+    h' h₁' h₂' (hspan.trans (h.span_hjMultiplier_pow_mul n).symm)
     (by rw [map_mul, map_pow]; exact ((div_lt_iff₀ h₁).1 hn).le)
   rw [hq] at hj hy'
   exact ⟨j, n, hj, hy'⟩
@@ -455,13 +441,12 @@ private theorem exists_pos_of_isOriented (ho : IsOriented v₁ v₂ x y)
     rw [← span_neg {x, y}]
     simp [Set.neg_insert]
 
-/-- **The period is an invariant of the lattice.** Two oriented pairs that generate the same
-subgroup of `F` and have reduced quotients have the same Hirzebruch–Jung period up to cyclic
-rotation, provided one of the quotients is periodic. Over a real quadratic field the last
-hypothesis always holds, by `TauCeti.HirzebruchJung.IsReduced.mem_periodicPts`. -/
-theorem IsOriented.isRotated_hjPeriod (ho : IsOriented v₁ v₂ x y) (h : IsReduced v₁ v₂ (x / y))
-    (hper : x / y ∈ periodicPts (hjStep v₁)) (ho' : IsOriented v₁ v₂ x' y')
-    (h' : IsReduced v₁ v₂ (x' / y')) (hspan : span ℤ {x', y'} = span ℤ {x, y}) :
+/-- The case of `TauCeti.HirzebruchJung.IsOriented.isRotated_hjPeriod` in which the first quotient
+is periodic. -/
+private theorem isRotated_hjPeriod_of_mem_periodicPts (ho : IsOriented v₁ v₂ x y)
+    (h : IsReduced v₁ v₂ (x / y)) (hper : x / y ∈ periodicPts (hjStep v₁))
+    (ho' : IsOriented v₁ v₂ x' y') (h' : IsReduced v₁ v₂ (x' / y'))
+    (hspan : span ℤ {x', y'} = span ℤ {x, y}) :
     hjPeriod v₁ (x / y) ~r hjPeriod v₁ (x' / y') := by
   obtain ⟨a, b, hab, hspan₁, hb₁, hb₂⟩ := exists_pos_of_isOriented ho h
   obtain ⟨a', b', hab', hspan₂, hb₁', hb₂'⟩ := exists_pos_of_isOriented ho' h'
@@ -470,5 +455,20 @@ theorem IsOriented.isRotated_hjPeriod (ho : IsOriented v₁ v₂ x y) (h : IsRed
   obtain ⟨j, -, hj, -⟩ := h.exists_hjStream_eq_of_span_eq hb₁ hb₂ hper h' hb₁' hb₂'
     (hspan₂.trans (hspan.trans hspan₁.symm))
   exact ⟨j, by rw [hj, hjPeriod_hjStream hper]⟩
+
+/-- **The period is an invariant of the lattice.** Two oriented pairs that generate the same
+subgroup of `F` and have reduced quotients have the same Hirzebruch–Jung period up to cyclic
+rotation. If neither quotient is periodic, both periods are empty; over a real quadratic field
+every reduced quotient is periodic, by
+`TauCeti.HirzebruchJung.IsReduced.mem_periodicPts_of_finrank_le_two`. -/
+theorem IsOriented.isRotated_hjPeriod (ho : IsOriented v₁ v₂ x y) (h : IsReduced v₁ v₂ (x / y))
+    (ho' : IsOriented v₁ v₂ x' y') (h' : IsReduced v₁ v₂ (x' / y'))
+    (hspan : span ℤ {x', y'} = span ℤ {x, y}) :
+    hjPeriod v₁ (x / y) ~r hjPeriod v₁ (x' / y') := by
+  by_cases hper : x / y ∈ periodicPts (hjStep v₁)
+  · exact isRotated_hjPeriod_of_mem_periodicPts ho h hper ho' h' hspan
+  by_cases hper' : x' / y' ∈ periodicPts (hjStep v₁)
+  · exact (isRotated_hjPeriod_of_mem_periodicPts ho' h' hper' ho h hspan.symm).symm
+  · rw [hjPeriod_eq_nil_iff.2 hper, hjPeriod_eq_nil_iff.2 hper']
 
 end TauCeti.HirzebruchJung
