@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.VonMisesFisher.Moments
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Distributions.VonMisesFisher.Support
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
@@ -92,21 +93,15 @@ theorem iteratedDeriv_two_cgf_inner_uniformSphereMeasure_pos (m : sphere (0 : E)
   rw [← variance_tilted_mul (by simp [integrableExpSet_inner_uniformSphereMeasure]),
     uniformSphereMeasure_tilted_mul_inner]
   refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
-  set μ := vonMisesFisherNaturalMeasure (t • (m : E))
-  set c := ∫ x : sphere (0 : E) 1, ⟪(m : E), (x : E)⟫ ∂μ
-  have hnull : μ {x | ⟪(m : E), (x : E)⟫ ≠ c} = 0 :=
-    ae_iff.1 (ae_eq_integral_of_variance_eq_zero
-      (memLp_inner_vonMisesFisherNaturalMeasure _ _ 2) h0)
+  -- The observable is a.e. equal to its mean `c`, hence equal to `c` everywhere since the law has
+  -- full support; but it takes the values `1` at `m` and `-1` at `-m`.
+  have h := Measure.eqOn_support_of_ae_eq (by fun_prop) continuous_const
+    (ae_eq_integral_of_variance_eq_zero (memLp_inner_vonMisesFisherNaturalMeasure _ _ 2) h0)
   have hm : ⟪(m : E), (m : E)⟫ = 1 := inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
-  -- The observable takes the values `1` at `m` and `-1` at `-m`, so it differs from `c` at one
-  -- of them, and the set where it does is open.
-  obtain ⟨x, hx⟩ : ∃ x : sphere (0 : E) 1, ⟪(m : E), (x : E)⟫ ≠ c := by
-    by_cases h : (1 : ℝ) = c
-    · exact ⟨-m, by rw [coe_neg_sphere, inner_neg_right, hm, ← h]; norm_num⟩
-    · exact ⟨m, by rwa [hm]⟩
-  have hopen : IsOpen {x : sphere (0 : E) 1 | ⟪(m : E), (x : E)⟫ ≠ c} :=
-    isOpen_ne_fun (by fun_prop) continuous_const
-  exact ((Measure.mem_support_iff_forall x).1 (by simp [μ]) _ (hopen.mem_nhds hx)).ne' hnull
+  have h1 := h (x := m) (by simp)
+  have h2 := h (x := -m) (by simp)
+  simp only [coe_neg_sphere, inner_neg_right, hm] at h1 h2
+  linarith
 
 /-- The derivative of the cumulant generating function of `⟪m, ·⟫` under the uniform sphere law
 is strictly increasing on `ℝ`. -/
