@@ -724,10 +724,12 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glu
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c : ℝ, 0 < c ∧ ∀ t,
-            preglueEndDetLineEquiv ω q hHv hJq (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv hvB
+            preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q) hHv hJq
+                (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ' h'
                 t =
-              c • preglueEndDetLineEquiv ω q hHv hJq (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv
+              c • preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q) hHv
+                hJq (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv
                 hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ h t := by
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
@@ -853,11 +855,13 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c : ℝ, 0 < c ∧ ∀ t,
-            preglueEndDetLineEquiv ω q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
+            preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q)
+                (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
                 (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq (J := J) (Ks := Ks)
                 (Kt := Kt) (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ' h' t =
-              c • preglueEndDetLineEquiv ω q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
+              c • preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q)
+                (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
                 (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq (J := J) (Ks := Ks)
                 (Kt := Kt) (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ h t := by
