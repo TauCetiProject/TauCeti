@@ -7,18 +7,21 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.AbsSinSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
+import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Finite bounds for the logarithmic trigonometric series
 
 The series `∑ cos (j x) / j` and `∑ sin (j x) / j` are the real and imaginary parts of
-`-log (1 - exp (x i))`. This file proves two finite estimates on their truncations, due to
+`-log (1 - exp (x i))`. This file proves three finite estimates for their truncations, due to
 Pomerance, which enter the Fourier-analytic proofs of explicit Pólya–Vinogradov inequalities.
 
 * `Real.neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div`: for every real `x` and `n`,
@@ -28,6 +31,10 @@ Pomerance, which enter the Fourier-analytic proofs of explicit Pólya–Vinograd
   `R_n(x) = (π - x) / 2 - ∑_{j=1}^n sin (j x) / j` of the sawtooth series at the points
   `x = 2π a / q`, `1 ≤ a < q`, have absolute values summing
   to less than `(2q / π) log (4q / π) / (n + 1)` (Pomerance's Lemma 4).
+* `Real.sum_Icc_abs_sin_mul_div_lt`: for every real `x` and `n`,
+  `∑_{j=1}^n |sin (j x)| / j < (2 / π) log n + (2 / π) (γ + log 2 + 3 / n)` (Pomerance's
+  Lemma 3), with `γ` the Euler–Mascheroni constant. It bounds the main term of the Fourier
+  expansion of a character interval sum.
 
 ## Implementation notes
 
@@ -38,12 +45,16 @@ from the closed form `-log (2 sin (x / 2))` of the series and the truncation bou
 in `[1, 2n]` by Jordan's inequality, the sum is at least `-log 2 + log t - t / (n + 1)`, and this
 concave function of `t` is smallest at an endpoint of `[1, 2n]`. Lemma 4 sums the pointwise
 truncation bound `Real.abs_sub_sum_Icc_sin_mul_div_le` against the cosecant-sum bound
-`Real.sum_inv_sin_pi_mul_div_lt`.
+`Real.sum_inv_sin_pi_mul_div_lt`. Lemma 3 follows Pomerance: each `|sin (j x)|` is replaced by
+its Fourier series `2 / π - (4 / π) ∑_{m ≥ 1} cos (2 m j x) / (4 m² - 1)`
+(`Real.hasSum_cos_two_mul_div_four_mul_sq_sub_one`), Lemma 2 bounds every resulting cosine sum
+below, the weights `1 / (4 m² - 1)` sum to `1 / 2`, and `H_n < log n + γ + 1 / n`
+(`TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`).
 
 ## References
 
 * C. Pomerance, *Remarks on the Pólya–Vinogradov inequality*, Integers 11 (2011), 531–542,
-  Lemmas 2 and 4.
+  Lemmas 2, 3 and 4.
 -/
 
 public section
@@ -172,5 +183,59 @@ theorem sum_abs_sub_sum_Icc_sin_mul_div_lt {q : ℕ} (hq : 0 < q) (n : ℕ) :
         exact h.trans_eq (by rw [mul_comm (n + 1 : ℝ), ← div_div, one_div])
     _ = (∑ a ∈ Ico 1 q, (sin (π * a / q))⁻¹) / (n + 1) := by rw [sum_div]
     _ < _ := div_lt_div_of_pos_right (sum_inv_sin_pi_mul_div_lt hq) (by positivity)
+
+/-- The main step of Pomerance's Lemma 3: expanding each `|sin (j x)|` in its Fourier series
+`2 / π - (4 / π) ∑_m cos (2 m j x) / (4 m² - 1)` and bounding every cosine sum
+`∑_j cos (j · 2 m x) / j` below by Lemma 2 gives
+`π ∑_{j=1}^n |sin (j x)| / j ≤ 2 (H_n + log 2 + 2 / n)`, since the weights `1 / (4 m² - 1)`
+sum to `1 / 2`. -/
+private theorem pi_mul_sum_Icc_abs_sin_mul_div_le (x : ℝ) (n : ℕ) :
+    π * ∑ j ∈ Icc 1 n, |sin (j * x)| / j ≤ 2 * (∑ j ∈ Icc 1 n, (j : ℝ)⁻¹ + log 2 + 2 / n) := by
+  have h₀ := (hasSum_cos_two_mul_div_four_mul_sq_sub_one 0).mul_right (-log 2 - 2 / n)
+  simp only [mul_zero, cos_zero, sin_zero, abs_zero, sub_zero] at h₀
+  have h₁ := hasSum_sum fun j (_ : j ∈ Icc 1 n) ↦
+    (hasSum_cos_two_mul_div_four_mul_sq_sub_one (j * x)).div_const (j : ℝ)
+  have hval : ∑ j ∈ Icc 1 n, (1 / 2 - π / 4 * |sin (j * x)|) / j =
+      (∑ j ∈ Icc 1 n, (j : ℝ)⁻¹) / 2 - π / 4 * ∑ j ∈ Icc 1 n, |sin (j * x)| / j := by
+    rw [mul_sum, sum_div, ← sum_sub_distrib]
+    refine sum_congr rfl fun j _ ↦ ?_
+    ring
+  -- Lemma 2 at `2 (m + 1) x`, weighted by `1 / (4 (m + 1)² - 1) > 0`.
+  have hterm (m : ℕ) : 1 / (4 * (m + 1) ^ 2 - 1) * (-log 2 - 2 / n) ≤
+      ∑ j ∈ Icc 1 n, cos (2 * (m + 1) * (j * x)) / (4 * (m + 1) ^ 2 - 1) / j := by
+    have hpos : (0 : ℝ) < 4 * (m + 1) ^ 2 - 1 := by nlinarith [m.cast_nonneg (α := ℝ)]
+    have hL2 := (neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div (2 * (m + 1) * x) n).le
+    calc 1 / (4 * (m + 1) ^ 2 - 1) * (-log 2 - 2 / n)
+        = (-log 2 - 2 / n) / (4 * (m + 1) ^ 2 - 1) := by ring
+      _ ≤ (∑ j ∈ Icc 1 n, cos (j * (2 * (m + 1) * x)) / j) / (4 * (m + 1) ^ 2 - 1) := by
+        gcongr
+      _ = _ := by
+        rw [sum_div]
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [show (j : ℝ) * (2 * (m + 1) * x) = 2 * (m + 1) * (j * x) by ring]
+        ring
+  have hle := hasSum_le hterm h₀ h₁
+  rw [hval] at hle
+  linarith
+
+/-- **Pomerance's Lemma 3.** For every real `x` and every `n`,
+`∑_{j=1}^n |sin (j x)| / j < (2 / π) log n + (2 / π) (γ + log 2 + 3 / n)`, where `γ` is the
+Euler–Mascheroni constant. For `n = 0` the sum vanishes and the right side is
+`(2 / π) (γ + log 2) > 0`. -/
+theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
+    ∑ j ∈ Icc 1 n, |sin (j * x)| / j <
+      2 / π * log n + 2 / π * (eulerMascheroniConstant + log 2 + 3 / n) := by
+  have hH : ∑ j ∈ Icc 1 n, (j : ℝ)⁻¹ < log n + eulerMascheroniConstant + 1 / n := by
+    have h := TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv n
+    rw [harmonic_eq_sum_Icc] at h
+    push_cast at h
+    rwa [one_div]
+  calc ∑ j ∈ Icc 1 n, |sin (j * x)| / j
+        ≤ 2 / π * (∑ j ∈ Icc 1 n, (j : ℝ)⁻¹ + log 2 + 2 / n) := by
+        rw [div_mul_eq_mul_div, le_div_iff₀ pi_pos, mul_comm]
+        exact pi_mul_sum_Icc_abs_sin_mul_div_le x n
+    _ < 2 / π * (log n + eulerMascheroniConstant + 1 / n + log 2 + 2 / n) := by
+        gcongr
+    _ = _ := by ring
 
 end Real
