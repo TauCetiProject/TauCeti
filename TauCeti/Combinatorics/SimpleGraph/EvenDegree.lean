@@ -68,6 +68,14 @@ theorem Walk.IsTrail.even_degree_deleteEdges_iff {u : V} {c : G.Walk u u} (hc : 
   rw [← degree_deleteEdges_add_degree_fromEdgeSet c.edgeSet_subset_edgeSet, Nat.even_add]
   exact (iff_true_right (hc.even_degree_fromEdgeSet v)).symm
 
+/-- Deleting the edges of a walk with at least one edge strictly decreases the number of edges
+of a graph with finitely many edges. -/
+private theorem ncard_edgeSet_deleteEdges_lt [Finite G.edgeSet] {u v : V} {c : G.Walk u v}
+    (hc : ¬c.Nil) : (G.deleteEdges c.edgeSet).edgeSet.ncard < G.edgeSet.ncard := by
+  rw [edgeSet_deleteEdges]
+  exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty
+    (Set.ne_empty_iff_nonempty.mp (Walk.edgeSet_eq_empty.not.mpr hc)))
+
 /-- A cycle partition of `G.deleteEdges c.edgeSet` together with the edge set of the cycle `c`
 is a cycle partition of `G`. -/
 private theorem exists_cycle_partition_of_deleteEdges {u : V} {c : G.Walk u u}
@@ -130,11 +138,7 @@ theorem forall_even_degree_iff_exists_cycle_partition [Fintype V] (G : SimpleGra
         (∀ D ∈ C, ∃ (v : V) (d : (G.deleteEdges c.edgeSet).Walk v v),
           d.IsCycle ∧ d.edgeSet = D) ∧
         C.PairwiseDisjoint id ∧ ⋃₀ C = (G.deleteEdges c.edgeSet).edgeSet := by
-    have hlt : (G.deleteEdges c.edgeSet).edgeSet.ncard < n := by
-      rw [← hn, edgeSet_deleteEdges]
-      exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty
-        (Set.ne_empty_iff_nonempty.mp (Walk.edgeSet_eq_empty.not.mpr hc.not_nil)))
-    rw [← ih _ hlt _ rfl]
+    rw [← ih _ (hn ▸ ncard_edgeSet_deleteEdges_lt hc.not_nil) _ rfl]
     exact forall_congr' fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).symm
   constructor
   · intro h
@@ -173,24 +177,18 @@ theorem exists_isCycle_odd_countP_edges_of_forall_even_degree {R : Set (Sym2 V)}
     Fintype.ofFinite _
   have hcR : (c.edgeSet ∩ R).ncard = c.edges.countP (· ∈ R) := by
     classical
-    have : c.edgeSet ∩ R = ↑(c.edges.filter (· ∈ R)).toFinset := by
-      ext e
-      simp [Walk.mem_edgeSet]
-    rw [this, Set.ncard_coe_finset, List.toFinset_card_of_nodup (hc.edges_nodup.filter _),
-      List.countP_eq_length_filter]
+    have : c.edgeSet ∩ R = ↑(c.edges.toFinset.filter (· ∈ R)) := by
+      rw [← Walk.coe_edges_toFinset, Finset.coe_filter]
+      rfl
+    rw [this, Set.ncard_coe_finset, hc.edges_nodup.card_eq_countP]
   have hsplit : (G.edgeSet ∩ R).ncard =
       ((G.deleteEdges c.edgeSet).edgeSet ∩ R).ncard + (c.edgeSet ∩ R).ncard := by
-    rw [edgeSet_deleteEdges, ← Set.ncard_union_eq
-      (Set.disjoint_sdiff_left.mono Set.inter_subset_left Set.inter_subset_left)
-      ((G.edgeSet.toFinite.sdiff).inter_of_left R) ((G.edgeSet.toFinite.subset
-        c.edgeSet_subset_edgeSet).inter_of_left R), ← Set.union_inter_distrib_right,
-      Set.sdiff_union_of_subset c.edgeSet_subset_edgeSet]
-  have hlt : (G.deleteEdges c.edgeSet).edgeSet.ncard < n := by
-    rw [← hn, edgeSet_deleteEdges]
-    exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty
-      (Set.ne_empty_iff_nonempty.mp (Walk.edgeSet_eq_empty.not.mpr hc.not_nil)))
+    rw [edgeSet_deleteEdges, Set.inter_sdiff_distrib_right]
+    exact (Set.ncard_sdiff_add_ncard_of_subset
+      (Set.inter_subset_inter_left R c.edgeSet_subset_edgeSet)).symm
   rw [hsplit, hcR] at hR
-  obtain ⟨v, d, hd, hdR⟩ := ih _ hlt (fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).2 (h v))
+  obtain ⟨v, d, hd, hdR⟩ := ih _ (hn ▸ ncard_edgeSet_deleteEdges_lt hc.not_nil)
+    (fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).2 (h v))
     ((Nat.odd_add.1 hR).2 (Nat.not_odd_iff_even.1 hodd)) rfl
   exact ⟨v, d.mapLe hsub, hd.mapLe hsub, by rwa [Walk.edges_mapLe_eq_edges]⟩
 

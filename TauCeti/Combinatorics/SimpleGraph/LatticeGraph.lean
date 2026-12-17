@@ -124,7 +124,8 @@ theorem latticeGraph_comap_extend {d' : ℕ} {σ : Fin d → Fin d'} (hσ : Func
   simp only [comap_adj, latticeGraph_adj, h,
     sum_extend_zero_of_injective _ hσ fun _ => mem_univ _]
 
-private theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
+/-- The `2d` points `x + eᵢ` and `x - eᵢ`, indexed by `Fin d ⊕ Fin d`, are pairwise distinct. -/
+theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
     Function.Injective (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
   -- Compare coordinate `i`. Two points `x ± eᵢ`, `x ± eⱼ` with the same sign agree there only if
   -- `i = j`, and points of opposite signs never agree there: `x i + 1 ≠ x i - [j = i]`.
