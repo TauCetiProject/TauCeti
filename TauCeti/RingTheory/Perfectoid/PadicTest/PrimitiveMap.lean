@@ -245,9 +245,9 @@ theorem tiltAlgHom_primitiveMap [Fact ¬IsUnit (p : R)] [Algebra (ZMod p) (PreTi
   | tmul a x =>
     simp only [primitiveMap_tmul, map_mul, AlgHom.commutes, Algebra.TensorProduct.map_tmul,
       AlgHom.id_apply]
-    rw [← AlgHom.coe_toRingHom, coe_tiltAlgHom, map_locallyConstantToTiltRing]
+    rw [tiltAlgHom_apply, map_locallyConstantToTiltRing]
     -- `LocallyConstant.comapₐ (ZMod p) φ x` is definitionally `x.comap φ`.
     rfl
-  | add z₁ z₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
+  | add z₁ z₂ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
 
 end TauCeti.PadicTest

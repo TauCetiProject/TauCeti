@@ -202,13 +202,8 @@ theorem mem_periodLattice_sphericalPendulum_rotation (hU : U ≤ sphericalPendul
     α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
   obtain ⟨y, hy⟩ := (mem_sphericalPendulumRegularValues_iff.1 (hU b.property)).1
-  refine mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy ?_ hα
-  rw [SmoothTwoForm.IsSymplectic.mem_hamiltonianFlowStabilizer]
-  have h : (![0, 2 * π] : Fin 2 → ℝ) = Pi.single 1 (2 * π) := by
-    ext i
-    fin_cases i <;> simp
-  rw [h]
-  exact sphericalPendulumFlowAction_single_one_two_mul_pi_apply y
+  exact mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy
+    (mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation y) hα
 
 /-- **The period lattice off the axis.** At a regular value `b = (h, j)` with `j ≠ 0`, the
 covector `γ₂ : w ↦ (T(h, j), -Θ(h, j)) ⬝ᵥ w` lies in the period lattice: the energy flow for the
@@ -222,11 +217,10 @@ theorem mem_periodLattice_sphericalPendulum_period (hU : U ≤ sphericalPendulum
     α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
   obtain ⟨y, hy⟩ := (mem_sphericalPendulumRegularValues_iff.1 (hU b.property)).1
-  refine mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy ?_ hα
-  rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem
-    (mem_sphericalPendulumTurningPointDomain_of_mem_sphericalPendulumRegularValues
-      (hU b.property) hb) ((sphericalPendulumEnergyMomentumVec_eq_iff y _).1 hy)]
-  exact AddSubgroup.subset_closure (mem_insert _ _)
+  exact mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy
+    (mem_hamiltonianFlowStabilizer_sphericalPendulum_period
+      (mem_sphericalPendulumTurningPointDomain_of_mem_sphericalPendulumRegularValues
+        (hU b.property) hb) ((sphericalPendulumEnergyMomentumVec_eq_iff y _).1 hy)) hα
 
 /-- **Periods pass to limits.** Let `v t` be a period of a state `y t` of the spherical pendulum,
 eventually along a nontrivial filter, with `v t → v₀` and `F (y t) → c₀`. Then `v₀` is a period

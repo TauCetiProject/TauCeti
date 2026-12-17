@@ -79,7 +79,8 @@ variable {R ι : Type*} [Ring R] (d : Module.End R (ι →₀ R)) (x y : ι)
 
 /-- The homotopy `z ↦ ⟨z, y⟩ u⁻¹ x` of Gaussian elimination, where `u = ⟨d x, y⟩`. -/
 noncomputable def gaussianEliminationHomotopy : Module.End R (ι →₀ R) :=
-  (toSpanSingleton R R (d (Finsupp.single x 1) y)⁻¹ʳ ∘ₗ lapply y).smulRight (Finsupp.single x 1)
+  (toSpanSingleton R R (d (Finsupp.single x 1) y)⁻¹ʳ ∘ₗ
+    FunLike.evalLinearMap R (ι →₀ R) y).smulRight (Finsupp.single x 1)
 
 /-- The **reduced differential** of Gaussian elimination at the pair `x, y`: on the free module
 on the generators other than `x` and `y`, it is `w ↦ d w - ⟨d w, y⟩ u⁻¹ d x`, where
@@ -103,8 +104,8 @@ theorem gaussianElimination_apply (w : ({x, y}ᶜ : Set ι) →₀ R) (j : ({x, 
       d (w.mapDomain (↑)) j -
         d (w.mapDomain (↑)) y * (d (Finsupp.single x 1) y)⁻¹ʳ * d (Finsupp.single x 1) j := by
   simp only [gaussianElimination, comp_apply, LinearMap.sub_apply, lmapDomain_apply,
-    lsubtypeDomain_apply, subtypeDomain_apply, Finsupp.sub_apply,
-    gaussianEliminationHomotopy_apply, map_smul, Finsupp.smul_apply, smul_eq_mul, mul_assoc]
+    lsubtypeDomain_apply, subtypeDomain_apply, sub_apply,
+    gaussianEliminationHomotopy_apply, map_smul, smul_apply, smul_eq_mul, mul_assoc]
 
 /-- The coefficients of the reduced differential are the **Schur complements**
 `⟨d i, j⟩ - ⟨d i, y⟩ u⁻¹ ⟨d x, j⟩` of `u = ⟨d x, y⟩`. -/
@@ -190,7 +191,7 @@ private theorem complement_apply_right (z : ι →₀ R) : complement d x y z y 
   have hx : (Finsupp.single x 1 : ι →₀ R) y = 0 := single_eq_of_ne' hxy
   rw [complement_apply, gaussianEliminationHomotopy_apply, gaussianEliminationHomotopy_apply,
     map_smul]
-  simp only [Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul, hx, mul_zero, mul_assoc,
+  simp only [sub_apply, smul_apply, smul_eq_mul, hx, mul_zero, mul_assoc,
     Ring.inverse_mul_cancel _ hu, mul_one, sub_self]
 
 include hxy hu in

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Algebra.Order.Star.Real
@@ -34,7 +35,8 @@ is the spectral gap.
 Each eigenvalue is integral over `ℤ` (`SimpleGraph.isIntegral_adjEigenvalues`), and the product
 of their absolute values is the absolute value of the determinant of the adjacency matrix
 (`SimpleGraph.abs_det_adjMatrix`).
-The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
+The eigenvalues sum to zero, their squares sum to twice the number of edges, and their cubes sum to
+six times the number of triangles (`SimpleGraph.sum_adjEigenvalues_pow_three`). Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
 characterizing membership in the corresponding eigenspace. The Rayleigh bound at the all-ones
@@ -155,6 +157,13 @@ theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFins
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
   simpa using htrace
+
+/-- The sum of the cubed adjacency eigenvalues is six times the number of triangles. -/
+theorem sum_adjEigenvalues_pow_three :
+    ∑ i, G.adjEigenvalues i ^ 3 = 6 * (#(G.cliqueFinset 3) : ℝ) := by
+  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow,
+    G.trace_adjMatrix_pow_three]
+  simp
 
 /-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
 values of the adjacency eigenvalues. -/
@@ -369,6 +378,14 @@ theorem dotProduct_mulVec_adjMatrix_le [Nonempty V] (x : V → ℝ) :
     x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ G.largestEigenvalue * (x ⬝ᵥ x) := by
   simpa only [G.largestEigenvalue_def, G.adjEigenvalues_def, star_trivial, RCLike.re_to_real]
     using ((G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
+
+/-- Some unit vector `x` attains the upper Rayleigh bound: the adjacency quadratic form at `x`
+equals the largest eigenvalue. -/
+theorem exists_dotProduct_self_eq_one_and_dotProduct_mulVec_eq_largestEigenvalue [Nonempty V] :
+    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) = G.largestEigenvalue := by
+  obtain ⟨x, hx1, hx⟩ :=
+    G.exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
+  exact ⟨x, hx1, by rw [hx, dotProduct_smul, hx1, smul_eq_mul, mul_one, largestEigenvalue_def]⟩
 
 /-- If `G ≤ H` on a nonempty finite vertex type, the absolute value of each adjacency eigenvalue
 of `G` is bounded by the largest adjacency eigenvalue of `H`. -/

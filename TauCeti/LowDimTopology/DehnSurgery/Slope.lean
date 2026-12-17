@@ -45,6 +45,8 @@ the `ℚ ∪ {∞}` bijection through any framing's coordinate isomorphism.
 
 * `TauCeti.IsPrimitive v`: the class `v : M` is primitive, i.e. some `ℤ`-functional sends it to `1`.
 * `TauCeti.Slope M`: primitive classes in `M` modulo the sign action `v ↦ -v` (basis-free).
+* `TauCeti.Slope.lift`: a function of primitive classes invariant under `v ↦ -v`, descended to
+  slopes.
 * `TauCeti.Slope.congr`: transport of `Slope` along a `ℤ`-linear equivalence.
 * `TauCeti.slopeValue v`: the value `p / q ∈ ℚ ∪ {∞}` of a class `v = (p, q) : ℤ × ℤ`, being `∞`
   when `q = 0`.
@@ -152,6 +154,26 @@ primitive. -/
 theorem induction_on {C : Slope M → Prop} (s : Slope M)
     (h : ∀ (v : M) (hv : IsPrimitive v), C (mk v hv)) : C s :=
   Quotient.inductionOn s fun v => h v.val v.property
+
+/-- A function of primitive classes that is invariant under the sign action `v ↦ -v` descends to
+slopes. -/
+def lift {α : Sort*} (f : ∀ v : M, IsPrimitive v → α)
+    (hf : ∀ (v : M) (hv : IsPrimitive v), f (-v) hv.neg = f v hv) : Slope M → α :=
+  Quotient.lift (fun v => f v.val v.property) fun a b h => by
+    obtain ⟨a, ha⟩ := a
+    obtain ⟨b, hb⟩ := b
+    rcases h with h | h
+    · subst h
+      rfl
+    · subst h
+      exact hf b hb
+
+/-- The descended function takes the value of `f` on the slope of a primitive class. -/
+@[simp]
+theorem lift_mk {α : Sort*} (f : ∀ v : M, IsPrimitive v → α)
+    (hf : ∀ (v : M) (hv : IsPrimitive v), f (-v) hv.neg = f v hv) (v : M) (hv : IsPrimitive v) :
+    lift f hf (mk v hv) = f v hv :=
+  (rfl)
 
 variable [Module ℤ M] [Module ℤ N]
 
@@ -475,8 +497,14 @@ theorem isPrimitive_basis_one : IsPrimitive (T.basis 1) :=
 /-- The meridian slope `μ = basis 0` of the framing. -/
 noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) T.isPrimitive_basis_zero
 
+/-- The meridian slope is the slope of the first basis vector `μ` of the framing. -/
+theorem meridian_def : T.meridian = Slope.mk (T.basis 0) T.isPrimitive_basis_zero := (rfl)
+
 /-- The longitude slope `λ = basis 1` of the framing. -/
 noncomputable def longitude : Slope T.H := Slope.mk (T.basis 1) T.isPrimitive_basis_one
+
+/-- The longitude slope is the slope of the second basis vector `λ` of the framing. -/
+theorem longitude_def : T.longitude = Slope.mk (T.basis 1) T.isPrimitive_basis_one := (rfl)
 
 /-- The framing-dependent value `p / q ∈ ℚ ∪ {∞}` of a slope: the ratio of its `(μ, λ)`-coordinates.
 Different framings give different values, which is why this is an operation of the framing rather

@@ -258,7 +258,6 @@ theorem IsSmoothVertex.exists_coord [DecidableEq ι] (hi : IsIntegralLattice i)
     rw [← hB ⟨k, hk⟩]
     simp only [w, dite_eq_left hj, LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply,
       Module.Basis.repr_self, Finsupp.single_apply, Subtype.mk.injEq]
-    exact if_congr eq_comm rfl rfl
   refine ⟨w, hw, fun x ↦ ContinuousLinearMap.coe_injective (B.ext fun k ↦ ?_)⟩
   obtain ⟨k, hk⟩ := k
   simp only [ContinuousLinearMap.coe_coe, add_apply,

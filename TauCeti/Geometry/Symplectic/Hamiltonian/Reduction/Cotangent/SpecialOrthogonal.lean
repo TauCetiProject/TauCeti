@@ -154,7 +154,7 @@ private theorem finrank_cotangentModel :
   simp [finrank_prod, ContinuousLinearMap.dual_finrank_eq]
 
 /-- A point where the moment map does not vanish has nonzero angular momentum. -/
-private theorem cotangentAngularMomentum_ne_zero {z : T*ℝ³} (hz : momentMap I₃ SO₃ z ≠ 0) :
+theorem cotangentAngularMomentum_ne_zero {z : T*ℝ³} (hz : momentMap I₃ SO₃ z ≠ 0) :
     cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) ≠ 0 := fun h0 ↦
   hz (by rw [momentMap_specialOrthogonalGroup_eq, h0, map_zero])
 
