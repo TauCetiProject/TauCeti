@@ -28,8 +28,10 @@ form a graded ring with unit the class of `e` (`LinearMap.cohomologyGRing`), and
 `R`-algebra (`LinearMap.cohomologyGAlgebra`), so that Mathlib's instances on direct sums make
 `⨁ i, H^i` an `R`-algebra in which `of i [a] * of j [b] = of (i + j) [μ a b]`
 (`LinearMap.cohomologyGRing_of_mk_mul_of_mk`) and `1 = of 0 [e]`
-(`LinearMap.cohomologyGRing_one`). If `μ a b - (-1)^(i j) μ b a` is a coboundary for cocycles
-`a` and `b` of degrees `i` and `j`, the ring is graded commutative
+(`LinearMap.cohomologyGRing_one`). Powers are left powers: `of i [a] ^ k * of j [b]` is
+`of (k i + j) [(μ a)^k b]`, the class of `μ a (μ a (⋯ (μ a b)))`
+(`LinearMap.cohomologyGRing_of_mk_pow_mul_of_mk`). If `μ a b - (-1)^(i j) μ b a` is a coboundary
+for cocycles `a` and `b` of degrees `i` and `j`, the ring is graded commutative
 (`LinearMap.cohomologyGRing_of_mul_of_comm`).
 
 A degree-preserving linear map `f` commuting with the endomorphisms, which intertwines two such
@@ -124,6 +126,18 @@ include hdeg hL in
 theorem apply_mem_cocycles_add {i j : ℤ} {a b : M} (ha : a ∈ D.cocycles G i)
     (hb : b ∈ D.cocycles G j) : μ a b ∈ D.cocycles G (i + j) :=
   apply_mem_cocycles μ (apply_mem_add_zero μ hdeg) hL (add_zero _) ha hb
+
+include hdeg hL in
+/-- Multiplying a cocycle `b` of degree `j` on the left `k` times by a cocycle `a` of degree `i`
+gives a cocycle `(μ a)^k b` of degree `k i + j`. -/
+theorem pow_apply_mem_cocycles {i j : ℤ} {a b : M} (ha : a ∈ D.cocycles G i)
+    (hb : b ∈ D.cocycles G j) (k : ℕ) : (μ a ^ k) b ∈ D.cocycles G (k * i + j) := by
+  induction k with
+  | zero => simpa only [pow_zero, one_apply_eq_self, Nat.cast_zero,
+      zero_mul, zero_add] using hb
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, add_one_mul, add_comm _ i, add_assoc]
+    exact apply_mem_cocycles_add μ hdeg hL ha ih
 
 /-- **The product on cohomology of a product of degree zero.** A bilinear map of degree zero
 obeying the Leibniz rule induces a bilinear map `H^i × H^j → H^(i + j)` on degree-wise
@@ -221,6 +235,31 @@ theorem cohomologyGRing_one :
       of (fun i ↦ D.cohomology G i) 0 (Submodule.Quotient.mk ⟨e, he⟩) := by
   let := cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc
   rw [one_def, cohomologyGRing_gOne]
+
+/-- **Powers in the cohomology ring are left powers.** For cocycles `a` and `b` of degrees `i` and
+`j`, the product `[a]^k [b]` in the cohomology ring is the class of the cocycle
+`(μ a)^k b = μ a (μ a (⋯ (μ a b)))`, of degree `k i + j`. The chain-level product need not be
+associative, so this is the bracketing that the power computes. -/
+theorem cohomologyGRing_of_mk_pow_mul_of_mk {i j : ℤ} (a : D.cocycles G i) (b : D.cocycles G j)
+    (k : ℕ) :
+    letI := cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc
+    of (fun i ↦ D.cohomology G i) i (Submodule.Quotient.mk a) ^ k *
+        of (fun i ↦ D.cohomology G i) j (Submodule.Quotient.mk b) =
+      of (fun i ↦ D.cohomology G i) (k * i + j)
+        (Submodule.Quotient.mk
+          ⟨(μ a ^ k) b, pow_apply_mem_cocycles μ hdeg hL a.property b.property k⟩) := by
+  let := cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc
+  induction k with
+  | zero =>
+    rw [pow_zero, one_mul]
+    refine of_eq_of_gradedMonoid_eq (gradedMonoid_mk_cohomology_mk_eq (by simp) ?_)
+    simp
+  | succ k ih =>
+    rw [pow_succ']
+    refine (mul_assoc (G := ⨁ i, D.cohomology G i) _ _ _).trans ?_
+    rw [ih, cohomologyGRing_of_mk_mul_of_mk]
+    refine of_eq_of_gradedMonoid_eq (gradedMonoid_mk_cohomology_mk_eq (by push_cast; ring) ?_)
+    simp [pow_succ']
 
 /-- Multiplying on the left by a scalar multiple `r • [e]` of the unit is scalar multiplication by
 `r`, as elements of the graded monoid of cohomology classes. -/
