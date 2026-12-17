@@ -10,6 +10,8 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp.Congr
 import TauCeti.Geometry.Manifold.Morse.Gluing.BoxCrossing
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
+import TauCeti.Topology.Compactness.InjOnChart
+import TauCeti.Topology.ContinuousOn.Dense
 
 /-!
 # A corner chart near a twice-broken Morse trajectory, read on three levels
@@ -87,24 +89,6 @@ section Model
 variable {Eₛ Eᵤ : Type*} [NormedAddCommGroup Eₛ] [NormedSpace ℝ Eₛ] [NormedAddCommGroup Eᵤ]
   [NormedSpace ℝ Eᵤ] {ε : ℝ} {z : WithLp 2 (Eₛ × Eᵤ)}
 
-/-- **Entrance and exit determine each other.** The exit point `a` and the entrance point `b` of an
-orbit of the split flow off the coordinate planes satisfy `a.fst = r • b.fst` and
-`b.snd = r • a.snd` with `r = ‖a.fst‖ / ε`. -/
-private theorem splitExit_eq_smul_splitEntry (hε : 0 < ε) (hz₁ : z.fst ≠ 0) (hz₂ : z.snd ≠ 0) :
-    (splitQuadraticFlow (splitExitTime ε z) z).fst ≠ 0 ∧
-      (splitQuadraticFlow (splitExitTime ε z) z).fst =
-        (‖(splitQuadraticFlow (splitExitTime ε z) z).fst‖ / ε) •
-          (splitQuadraticFlow (splitEntryTime ε z) z).fst ∧
-      (splitQuadraticFlow (splitEntryTime ε z) z).snd =
-        (‖(splitQuadraticFlow (splitExitTime ε z) z).fst‖ / ε) •
-          (splitQuadraticFlow (splitExitTime ε z) z).snd := by
-  have _ := norm_pos_iff.2 hz₁
-  have h₂ := norm_pos_iff.2 hz₂
-  rw [splitQuadraticFlow_splitExitTime hε hz₂, splitQuadraticFlow_splitEntryTime hε hz₁]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, norm_smul, Real.norm_of_nonneg (div_pos h₂ hε).le,
-    smul_smul]
-  refine ⟨smul_ne_zero (div_pos h₂ hε).ne' hz₁, ?_, ?_⟩ <;> congr 1 <;> field_simp
-
 /-- **The time from the exit face to a level.** There is a continuous function `τ` with `τ 0 = 0`
 such that flowing a point `(x, y)` with `‖x‖ = r ‖y‖` for the time `τ r` brings `‖x‖² - ‖y‖²` to
 the value `-‖y‖²`. -/
@@ -131,95 +115,7 @@ private theorem exists_continuous_exp_sub_exp_eq_neg_one :
 
 end Model
 
-/-! ### Two general facts on limits -/
-
-/-- A map `Ψ` continuous and injective on a compact set `C` detects convergence in `C`. -/
-private theorem tendsto_of_injOn_of_isCompact {X Y α : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [T2Space Y] {C : Set X} (hC : IsCompact C) {Ψ : X → Y}
-    (hΨ : ContinuousOn Ψ C) (hinj : InjOn Ψ C) {l : Filter α} {t : α → X} {y : X} (hy : y ∈ C)
-    (ht : ∀ᶠ a in l, t a ∈ C) (hlim : Tendsto (fun a ↦ Ψ (t a)) l (𝓝 (Ψ y))) :
-    Tendsto t l (𝓝 y) := by
-  refine hC.tendsto_nhds_of_unique_mapClusterPt ht fun y' hy' hcl ↦ hinj hy' hy ?_
-  -- Along a filter finer than `l`, `t` tends to `y'` inside `C`, so `Ψ ∘ t` tends to `Ψ y'`.
-  obtain ⟨u, hu, hty'⟩ := mapClusterPt_iff_ultrafilter.1 hcl
-  refine tendsto_nhds_unique ?_ (hlim.mono_left hu)
-  exact (hΨ y' hy').tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hty', hu ht⟩)
-
-/-- An equality of two maps on `G` in an open set `W` is valid on the closure of `G` in `W`, if the
-maps are continuous there. -/
-private theorem eqOn_closure_inter_of_isOpen {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [T2Space Y] {G W : Set X} (hW : IsOpen W) {F F' : X → Y}
-    (hF : ContinuousOn F (closure G ∩ W)) (hF' : ContinuousOn F' (closure G ∩ W))
-    (h : EqOn F F' (G ∩ W)) : EqOn F F' (closure G ∩ W) :=
-  h.of_subset_closure hF hF' (inter_subset_inter_left _ subset_closure) hW.closure_inter
-
-/-- **A chart of a closure from a reading in a closed set.** Let `Ψ` be continuous and injective on
-the closure of `G ∪ {y}` in a compact neighbourhood `K` of `y`, and let `e : P ≃ₜ D` be a
-homeomorphism onto a closed set with `e z₀ = Ψ y`. If `Ψ` maps the points of `G` near `y` into `D`
-and every `s` near `z₀` along a filter `l` is the parameter `e⁻¹ (Ψ m)` of a point `m` of `G` in
-`K`, then `y` lies in the closure of `G`, and `Ξ = e⁻¹ ∘ Ψ` is a continuous injective map on the
-closure of `G` in an open set `V ∋ y`, as small as we like, and every `s` near `z₀` along `l` is
-the value of `Ξ` at a point of `G` tending to `y` as `s` tends to `z₀`. -/
-private theorem exists_chart_closure_of_reading {X Y Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] {G K : Set X} {y : X}
-    {Ψ : X → Y} (hK : K ∈ 𝓝 y) (hKc : IsCompact K)
-    (hΨ : ContinuousOn Ψ (closure (insert y G) ∩ K)) (hinj : InjOn Ψ (closure (insert y G) ∩ K))
-    {P : Set Z} {D : Set Y} (hD : IsClosed D) (e : P ≃ₜ D) (z₀ : P) (hz₀ : (e z₀ : Y) = Ψ y)
-    (hGD : ∀ᶠ m in 𝓝 y, m ∈ G → Ψ m ∈ D) {l : Filter Z} [l.NeBot] (hl : l ≤ 𝓝 (z₀ : Z))
-    (hreal : ∀ᶠ s in l, ∃ m ∈ G ∩ K, ∃ hs : s ∈ P, Ψ m = e ⟨s, hs⟩) {W : Set X} (hW : W ∈ 𝓝 y) :
-    y ∈ closure G ∧ ∃ V ⊆ W, IsOpen V ∧ y ∈ V ∧ ∃ Ξ : X → Z,
-      ContinuousOn Ξ (closure G ∩ V) ∧ InjOn Ξ (closure G ∩ V) ∧ Ξ y = z₀ ∧
-      (∀ m ∈ closure G ∩ V, ∃ hm : Ψ m ∈ D, Ξ m = e.symm ⟨Ψ m, hm⟩) ∧
-      ∃ t : Z → X, Tendsto t l (𝓝 y) ∧ ∀ᶠ s in l, t s ∈ G ∧ Ξ (t s) = s := by
-  classical
-  have hyC : y ∈ closure (insert y G) ∩ K := ⟨subset_closure (mem_insert y G), mem_of_mem_nhds hK⟩
-  have : Nonempty X := ⟨y⟩
-  obtain ⟨t, ht⟩ := Filter.skolem.1 hreal
-  -- The points with parameter `s` converge to `y` as `s` tends to `z₀`.
-  have hlP : map (Subtype.val : P → Z) (comap Subtype.val l) = l := by
-    rw [map_comap, Subtype.range_coe, inf_eq_left, le_principal_iff]
-    exact ht.mono fun s hs ↦ hs.2.1
-  have hlim : Tendsto (fun s ↦ Ψ (t s)) l (𝓝 (Ψ y)) := by
-    rw [← hlP, tendsto_map'_iff, ← hz₀]
-    have hle : comap (Subtype.val : P → Z) l ≤ 𝓝 z₀ := by
-      rw [nhds_subtype_eq_comap]
-      exact comap_mono hl
-    refine Tendsto.congr' ?_
-      (((continuous_subtypeVal.comp e.continuous).tendsto z₀).mono_left hle)
-    have h : ∀ᶠ s : P in comap Subtype.val l, t s ∈ G ∩ K ∧ ∃ hs : (s : Z) ∈ P,
-      Ψ (t s) = e ⟨s, hs⟩ := tendsto_comap.eventually ht
-    exact h.mono fun s hs ↦ hs.2.2.symm
-  have hsub : G ∩ K ⊆ closure (insert y G) ∩ K :=
-    inter_subset_inter_left _ ((subset_insert y G).trans subset_closure)
-  have htlim : Tendsto t l (𝓝 y) := tendsto_of_injOn_of_isCompact
-    (hKc.inter_left isClosed_closure) hΨ hinj hyC (ht.mono fun s hs ↦ hsub hs.1) hlim
-  have hy : y ∈ closure G := mem_closure_of_tendsto htlim (ht.mono fun s hs ↦ hs.1.1)
-  obtain ⟨V, hVK, hV, hyV⟩ := mem_nhds_iff.1 (inter_mem hW (inter_mem hK hGD))
-  have hsub' : closure G ∩ V ⊆ closure (insert y G) ∩ K :=
-    inter_subset_inter (closure_mono (subset_insert y G)) fun m hm ↦ (hVK hm).2.1
-  -- The reading maps the closure of `G` in `V` into the closed set `D`.
-  have hmem : ∀ m ∈ closure G ∩ V, Ψ m ∈ D := fun m hm ↦ by
-    have h := ((hΨ.mono hsub') m hm).mono (inter_subset_inter_left V subset_closure)
-    exact hD.closure_eq ▸ h.mem_closure (hV.closure_inter hm)
-      fun m' hm' ↦ (hVK hm'.2).2.2 hm'.1
-  set Ξ : X → Z := fun m ↦ if hm : Ψ m ∈ D then e.symm ⟨Ψ m, hm⟩ else z₀
-  have hΞ {m : X} (hm : Ψ m ∈ D) : Ξ m = e.symm ⟨Ψ m, hm⟩ := dite_eq_left hm
-  refine ⟨hy, V, fun m hm ↦ (hVK hm).1, hV, hyV, Ξ, ?_, ?_, ?_, fun m hm ↦ ⟨hmem m hm, hΞ _⟩, ?_⟩
-  · rw [continuousOn_iff_continuous_domRestrict]
-    have h : Continuous fun m : ↑(closure G ∩ V) ↦ (e.symm ⟨Ψ m, hmem m m.property⟩ : Z) :=
-      continuous_subtypeVal.comp (e.symm.continuous.comp
-        ((continuousOn_iff_continuous_domRestrict.1 (hΨ.mono hsub')).subtype_mk _))
-    exact h.congr fun m ↦ (hΞ (hmem m m.property)).symm
-  · intro m hm m' hm' hmm'
-    rw [hΞ (hmem m hm), hΞ (hmem m' hm')] at hmm'
-    exact hinj (hsub' hm) (hsub' hm')
-      (congrArg Subtype.val (e.symm.injective (Subtype.ext hmm')))
-  · have h : Ψ y ∈ D := hz₀ ▸ (e z₀).property
-    rw [hΞ h]
-    exact congrArg Subtype.val (e.symm_apply_eq.2 (Subtype.ext hz₀.symm))
-  · refine ⟨t, htlim, ht.mono fun s ⟨hsG, hs, hse⟩ ↦ ⟨hsG.1, ?_⟩⟩
-    rw [hΞ (hse ▸ (e _).property)]
-    exact congrArg Subtype.val (e.symm_apply_eq.2 (Subtype.ext hse : _ = e ⟨s, hs⟩))
+/-! ### Reordering a corner chart -/
 
 /-- **Reordering the coordinates of a corner chart.** A map `Ξ` into `ℝ × (ℝ × F)`, continuous and
 injective on a set `C`, whose first two coordinates are nonnegative on `C` and vanish where `R` and
@@ -257,8 +153,6 @@ private theorem exists_reorder_chart {X F : Type*} [TopologicalSpace X] [Topolog
     rw [hms]
     exact Prod.ext (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)) rfl
 
-/-! ### Crossing one box -/
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
@@ -267,81 +161,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 variable {hX : IsAdaptedPseudoGradient f X}
-
-/-- **A trajectory near a broken one crosses the box.** Let `y` and `y'` be points of the stable and
-of the unstable plane of a Morse chart `φ` at `q`, other than `q`, in the box of radius `ε`. For
-points `m.1` near `y` and `m.2` near `y'` of one trajectory from `p` to `r`, with `q` distinct from
-both, the split coordinates of `m.1` are nonzero, and the model passage map of the box joins the
-entrance point of the model orbit of `m.1` to the exit point of the model orbit of `m.2`. -/
-private theorem eventually_splitPassage_eq {p q r : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
-    (hpq : p ≠ q) (hqr : q ≠ r) (hpr : p ≠ r) {y y' : M} (hyφ : y ∈ φ.toChart.source)
-    (hloc : ∀ᶠ w in 𝓝 y, (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0 → w ∈ hX.flow.stableSet q)
-    (hysnd : (φ.splitCoord (φ.coord (φ.toChart y))).snd = 0)
-    (hyfst : (φ.splitCoord (φ.coord (φ.toChart y))).fst ≠ 0)
-    (hyε : ‖(φ.splitCoord (φ.coord (φ.toChart y))).fst‖ ≤ ε) (hy'φ : y' ∈ φ.toChart.source)
-    (hloc' : ∀ᶠ w in 𝓝 y', (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0 →
-      w ∈ hX.flow.unstableSet q)
-    (hy'fst : (φ.splitCoord (φ.coord (φ.toChart y'))).fst = 0)
-    (hy'snd : (φ.splitCoord (φ.coord (φ.toChart y'))).snd ≠ 0)
-    (hy'ε : ‖(φ.splitCoord (φ.coord (φ.toChart y'))).snd‖ ≤ ε) :
-    ∀ᶠ m : M × M in 𝓝 (y, y'), m.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r →
-      ∀ t, hX.flow t m.1 = m.2 →
-        (φ.splitCoord (φ.coord (φ.toChart m.1))).fst ≠ 0 ∧
-        (φ.splitCoord (φ.coord (φ.toChart m.1))).snd ≠ 0 ∧
-        splitPassage ε (splitQuadraticFlow
-            (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m.1))))
-            (φ.splitCoord (φ.coord (φ.toChart m.1)))) =
-          splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m.2))))
-            (φ.splitCoord (φ.coord (φ.toChart m.2))) := by
-  have hnorm {w : M} (hw : w ∈ φ.toChart.source) :
-      ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖) w ∧
-        ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) w :=
-    ⟨(WithLp.continuous_fst 2 _ _).norm.continuousAt.comp
-        (φ.continuousAt_splitCoord_coord_toChart hw),
-      (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
-        (φ.continuousAt_splitCoord_coord_toChart hw)⟩
-  have hsrc {w : M} (hw : w ∈ φ.toChart.source) : ∀ᶠ w' in 𝓝 w, w' ∈ φ.toChart.source :=
-    φ.toChart.open_source.mem_nhds hw
-  have hη : 0 < ε / (Module.finrank ℝ E + 1) := by positivity
-  -- Near `y` and near `y'`, the bounds under which an orbit crosses the box once.
-  have h₁ : ∀ᶠ w in 𝓝 y, w ∈ φ.toChart.source ∧
-      0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
-        ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ / ε < ε / (Module.finrank ℝ E + 1) :=
-    (hsrc hyφ).and <|
-      ((hnorm hyφ).1.eventually (lt_mem_nhds (norm_pos_iff.2 hyfst))).and <|
-      ((hnorm hyφ).1.eventually (gt_mem_nhds (by linarith))).and <|
-      ((hnorm hyφ).2.eventually (gt_mem_nhds (by beta_reduce; rwa [hysnd, norm_zero]))).and <|
-      (((hnorm hyφ).1.mul (hnorm hyφ).2).div_const ε).eventually
-        (gt_mem_nhds (by simpa [hysnd] using hη))
-  have h₂ : ∀ᶠ w in 𝓝 y', w ∈ φ.toChart.source ∧
-      0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
-        ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ / ε < ε / (Module.finrank ℝ E + 1) :=
-    (hsrc hy'φ).and <|
-      ((hnorm hy'φ).2.eventually (lt_mem_nhds (norm_pos_iff.2 hy'snd))).and <|
-      ((hnorm hy'φ).2.eventually (gt_mem_nhds (by linarith))).and <|
-      ((hnorm hy'φ).1.eventually (gt_mem_nhds (by beta_reduce; rwa [hy'fst, norm_zero]))).and <|
-      (((hnorm hy'φ).1.mul (hnorm hy'φ).2).div_const ε).eventually
-        (gt_mem_nhds (by simpa [hy'fst] using hη))
-  filter_upwards [(h₁.and hloc).prodMk_nhds (h₂.and hloc')]
-  rintro ⟨m, m'⟩ ⟨⟨⟨hmφ, hf, hf', hs, hκ⟩, hl⟩, ⟨hm'φ, hs₂, hs₂', hf₂, hκ₂⟩, hl'⟩ hm t ht
-  -- The trajectory goes from `p` to `r`, so it avoids the stable and unstable sets of `q`.
-  have hm0 : (φ.splitCoord (φ.coord (φ.toChart m))).snd ≠ 0 := fun h0 ↦
-    (Flow.disjoint_stableSet hqr).ne_of_mem (hl h0) hm.2 rfl
-  have hm'0 : (φ.splitCoord (φ.coord (φ.toChart m'))).fst ≠ 0 := fun h0 ↦
-    (Flow.disjoint_unstableSet hpq).ne_of_mem
-      (ht ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hm.1) (hl' h0) rfl
-  exact ⟨norm_pos_iff.1 hf, hm0, (hX.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div φ hφ hε
-    hε₂ hmφ (norm_pos_iff.1 hf) hf' hm0 hs hm'φ (norm_pos_iff.1 hs₂) hs₂' hm'0 hf₂ hκ hκ₂
-    (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpr hm) ht).2⟩
 
 /-! ### The reading of three points of a trajectory in the two boxes -/
 
@@ -593,9 +412,9 @@ private theorem eventually_relations_fst :
   have hn₂ := (PiLp.norm_ofLp_le (φ₁.euclideanSplitCoord y₂).snd).trans B.norm₂.le
   rw [φ₁.fst_euclideanSplitCoord] at hf₁ hn₁
   rw [φ₁.snd_euclideanSplitCoord] at hs₂ hn₂
-  have hc := eventually_splitPassage_eq φ₁ B.linear₁ B.ε_pos B.box₁ B.pq₁ B.q₁q₃ B.pq₃ B.source₁
-    (B.local₁.mono fun _ h ↦ h.2) B.snd₁ (fun h ↦ hf₁ (by rw [h, WithLp.toLp_zero])) hn₁ B.source₂
-    (B.local₂.mono fun _ h ↦ h.2) B.fst₂ (fun h ↦ hs₂ (by rw [h, WithLp.toLp_zero])) hn₂
+  have hc := hX.eventually_splitPassage_eq φ₁ B.linear₁ B.ε_pos B.box₁ B.pq₁ B.q₁q₃ B.pq₃
+    B.source₁ (B.local₁.mono fun _ h ↦ h.2) B.snd₁ (fun h ↦ hf₁ (by rw [h, WithLp.toLp_zero])) hn₁
+    B.source₂ (B.local₂.mono fun _ h ↦ h.2) B.fst₂ (fun h ↦ hs₂ (by rw [h, WithLp.toLp_zero])) hn₂
   have hp : Tendsto (fun m : M × M × M ↦ (m.1, m.2.1)) (𝓝 (y₁, y₂, y₄)) (𝓝 (y₁, y₂)) :=
     Continuous.tendsto' (by fun_prop) _ _ rfl
   filter_upwards [hp.eventually hc] with m hm
@@ -631,9 +450,10 @@ private theorem eventually_relations_snd :
       (hX.secondBoxEntry φ₁ φ₂ δ T (euclideanExit φ₁ ε m.2.1)).snd ≠ 0 ∧
       splitPassage δ (hX.secondBoxEntry φ₁ φ₂ δ T (euclideanExit φ₁ ε m.2.1)) =
         boxExit φ₂ δ m.2.2 := by
-  have hc := eventually_splitPassage_eq φ₂ B.linear₂ B.δ_pos B.box₂ B.pq₂ B.q₂q₃ B.pq₃ B.source₃
-    (B.local₃.mono fun _ h ↦ h.2) B.snd₃ (norm_ne_zero_iff.1 (B.norm₃.trans_ne B.δ_pos.ne'))
-    B.norm₃.le B.source₄ (B.local₄.mono fun _ h ↦ h.2) B.fst₄
+  have hc := hX.eventually_splitPassage_eq φ₂ B.linear₂ B.δ_pos B.box₂ B.pq₂ B.q₂q₃ B.pq₃
+    B.source₃ (B.local₃.mono fun _ h ↦ h.2) B.snd₃
+    (norm_ne_zero_iff.1 (B.norm₃.trans_ne B.δ_pos.ne')) B.norm₃.le B.source₄
+    (B.local₄.mono fun _ h ↦ h.2) B.fst₄
     (norm_ne_zero_iff.1 (B.norm₄.trans_ne B.δ_pos.ne')) B.norm₄.le
   have hp : Tendsto (fun m : M × M × M ↦ m.2.1) (𝓝 (y₁, y₂, y₄)) (𝓝 y₂) :=
     Continuous.tendsto' (by fun_prop) _ _ rfl
@@ -891,21 +711,21 @@ private theorem forall_mem_closure_insert_levelTriples (hf : Continuous f) {s₀
     continuousOn_of_forall_continuousAt fun m hm ↦ (hW hm).1.1.2.1.2.2.2.1
   have hb₂ := (WithLp.continuous_snd 2 _ _).comp_continuousOn hb
   -- The relations hold at the broken trajectory and at the points of the trajectories near it.
-  have hsnd := eqOn_closure_inter_of_isOpen hWo (hb₂.mono inter_subset_right)
-    ((((WithLp.continuous_fst 2 _ _).comp_continuousOn ha).norm.div_const ε).smul
-      ((WithLp.continuous_snd 2 _ _).comp_continuousOn ha) |>.mono inter_subset_right)
+  have hsnd := Set.EqOn.closure_inter_of_isOpen
     (G := insert (y₁, y₂, y₄) (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄))) (by
       rintro m ⟨rfl | hm, hmW⟩
       · simp [hb₀, B.euclideanExit₂, B.fst_euclideanSplitCoord₂,
           -MorseChart.fst_euclideanSplitCoord]
-      · exact ((hW hmW).1.2 hm).2.2)
-  have hfst := eqOn_closure_inter_of_isOpen hWo
-    (((WithLp.continuous_fst 2 _ _).comp_continuousOn hb).mono inter_subset_right)
-    ((hg.comp hb₂ fun m hm ↦ mem_closedBall_zero_iff.2 (hW hm).2.1.le).mono inter_subset_right)
+      · exact ((hW hmW).1.2 hm).2.2) hWo (hb₂.mono inter_subset_right)
+    ((((WithLp.continuous_fst 2 _ _).comp_continuousOn ha).norm.div_const ε).smul
+      ((WithLp.continuous_snd 2 _ _).comp_continuousOn ha) |>.mono inter_subset_right)
+  have hfst := Set.EqOn.closure_inter_of_isOpen
     (G := insert (y₁, y₂, y₄) (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄))) (by
       rintro m ⟨rfl | hm, hmW⟩
       · simp only [Function.comp_apply, B.euclideanEntry₁, B.snd_euclideanSplitCoord₁, hg₀]
-      · exact (hW hmW).2.2 hm.1.1 hm.2.2.2.1)
+      · exact (hW hmW).2.2 hm.1.1 hm.2.2.2.1) hWo
+    (((WithLp.continuous_fst 2 _ _).comp_continuousOn hb).mono inter_subset_right)
+    ((hg.comp hb₂ fun m hm ↦ mem_closedBall_zero_iff.2 (hW hm).2.1.le).mono inter_subset_right)
   have hlev : closure (insert (y₁, y₂, y₄) (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄))) ⊆
       {m | f m.1 = f y₁ ∧ f m.2.1 = f y₂ ∧ f m.2.2 = f y₄} :=
     closure_minimal (insert_subset ⟨rfl, rfl, rfl⟩ fun m hm ↦ hm.2.2.2)
@@ -1166,18 +986,18 @@ private theorem exists_cornerChart (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ,
   -- Near the broken trajectory, the second parameter of a level triple is `‖a.fst‖ / ε`.
   have hfst : EqOn (fun m ↦ (Ξ m).2.1) (fun m ↦ ‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε)
       (closure (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄)) ∩ W) := by
-    refine eqOn_closure_inter_of_isOpen hW
-      ((continuous_fst.comp continuous_snd).comp_continuousOn hΞc) ?_ fun m ⟨hmG, hmW⟩ ↦ ?_
-    · exact (((WithLp.continuous_fst 2 _ _).comp_continuousOn (continuousOn_of_forall_continuousAt
-        fun m hm ↦ (hWV hm).2.1.2.1.2.2.2.1)).norm.div_const ε).mono inter_subset_right
+    refine Set.EqOn.closure_inter_of_isOpen (fun m ⟨hmG, hmW⟩ ↦ ?_) hW
+      ((continuous_fst.comp continuous_snd).comp_continuousOn hΞc) ?_
     · obtain ⟨hm, hΞm⟩ := hΞe m ⟨subset_closure hmG, hmW⟩
       exact (congrArg (fun z ↦ z.2.1) hΞm).trans ((hWV hmW).1 hmG).2
+    · exact (((WithLp.continuous_fst 2 _ _).comp_continuousOn (continuousOn_of_forall_continuousAt
+        fun m hm ↦ (hWV hm).2.1.2.1.2.2.2.1)).norm.div_const ε).mono inter_subset_right
   refine ⟨W, hW, hyW, exists_reorder_chart hΞc hΞi hΞ₀ (fun m hm ↦ ?_) (fun m hm ↦ ?_) hμ hΞμ⟩
   · obtain ⟨hmD, hΞm⟩ := hΞe m hm
     rw [hΞm, hco, div_eq_zero_iff, or_iff_left B.δ_pos.ne', norm_eq_zero, (hWV hm.2).2.2.2]
     exact ⟨div_nonneg (norm_nonneg _) B.δ_pos.le, Iff.rfl⟩
-  · rw [show (Ξ m).2.1 = _ from hfst hm, div_eq_zero_iff, or_iff_left B.ε_pos.ne', norm_eq_zero,
-      (hWV hm.2).2.2.1]
+  · have hΞm : (Ξ m).2.1 = ‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε := hfst hm
+    rw [hΞm, div_eq_zero_iff, or_iff_left B.ε_pos.ne', norm_eq_zero, (hWV hm.2).2.2.1]
     exact ⟨div_nonneg (norm_nonneg _) B.ε_pos.le, Iff.rfl⟩
 
 end TwiceBrokenBoxes

@@ -424,7 +424,8 @@ theorem exists_homeomorph_closure_biUnion_splitGluingPairs [CompleteSpace Eᵤ]
   · rw [← himage p hp] at hx
     obtain ⟨r, hr, hrx⟩ := hx
     have hmem : (r, p) ∈ Icc 0 r₀ ×ˢ S := ⟨Ioc_subset_Icc_self hr, hp⟩
-    rw [show x = e ⟨(r, p), hmem⟩ from Subtype.ext hrx.symm, e.symm_apply_apply]
+    have hx' : x = e ⟨(r, p), hmem⟩ := Subtype.ext hrx.symm
+    rw [hx', e.symm_apply_apply]
 
 /-- The local compactified gluing space is a closed interval. Its inverse gluing coordinate
 is the expanding entrance norm divided by the box radius, and parameter zero is the broken

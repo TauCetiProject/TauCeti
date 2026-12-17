@@ -577,8 +577,6 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
     (hz₂y : manifoldMorseIndex 𝓘(ℝ, E) f z₂ = manifoldMorseIndex 𝓘(ℝ, E) f y + n + 1)
     {a : hX.morseBrokenTrajectorySpace c x z₁} {r : hX.morseBrokenTrajectorySpace c z₁ z₂}
     {b : hX.morseBrokenTrajectorySpace c z₂ y}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁)
-    (hr : r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂)
     (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c z₂ y) :
     ∃ (O : Set (hX.morseBrokenTrajectorySpace c x y)) (δ : ℝ)
       (χ : O ≃ₜ cornerBall (Fin 2) (EuclideanSpace ℝ (Fin n)) δ),
@@ -589,6 +587,11 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
           ∃ i, (χ w : (Fin 2 → ℝ) × EuclideanSpace ℝ (Fin n)).1 i = 0 := by
   set w₀ := hX.morseBrokenTrajectorySpaceComp hc x z₁ y
     (a, hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b))
+  -- In index difference one, the trajectories `a` and `r` are unbroken.
+  have ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁ := by
+    simp [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxz₁.le]
+  have hr : r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂ := by
+    simp [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hz₁z₂.le]
   have hxz₁' := (mem_morseBrokenTrajectorySpace.1 a.property).1
   have hz₁z₂' := (mem_morseBrokenTrajectorySpace.1 r.property).1
   have hz₂y' := (mem_morseBrokenTrajectorySpace.1 b.property).1
@@ -657,8 +660,6 @@ theorem exists_isCollar_morseBrokenTrajectorySpaceComp_morseBrokenTrajectorySpac
     (hz₁z₂ : manifoldMorseIndex 𝓘(ℝ, E) f z₁ = manifoldMorseIndex 𝓘(ℝ, E) f z₂ + 1)
     {a : hX.morseBrokenTrajectorySpace c x z₁} {r : hX.morseBrokenTrajectorySpace c z₁ z₂}
     {b : hX.morseBrokenTrajectorySpace c z₂ y}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁)
-    (hr : r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂)
     (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c z₂ y)
     {w : hX.morseBrokenTrajectorySpaceBoundary c x y}
     (hw : hX.morseBrokenTrajectorySpaceComp hc x z₁ y
@@ -671,9 +672,10 @@ theorem exists_isCollar_morseBrokenTrajectorySpaceComp_morseBrokenTrajectorySpac
   have hz₂y := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
   obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := h.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace hf
     hc hdense (n := manifoldMorseIndex 𝓘(ℝ, E) f z₂ - manifoldMorseIndex 𝓘(ℝ, E) f y - 1) hxz₁
-    hz₁z₂ (by omega) ha hr hb
+    hz₁z₂ (by omega) hb
   obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_cornerBall χ hχ
-  exact ⟨_, hO.preimage continuous_subtypeVal, show w.val ∈ O from hw ▸ hwO, col, hcol, hpos⟩
+  have hwO' : w.val ∈ O := hw ▸ hwO
+  exact ⟨_, hO.preimage continuous_subtypeVal, hwO', col, hcol, hpos⟩
 
 include hf hc hdense in
 /-- **In index difference at most three, the boundary of a trajectory space is collared.** Let `X`
@@ -693,10 +695,10 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_three (h : hX.Is
   · exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x y) h₂
   refine h.isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior hf hc hdense
     fun w hw ↦ ?_
-  obtain ⟨z₁, z₂, a, r, b, hxz₁, hz₁z₂, -, ha, hr, hb, hab⟩ :=
+  obtain ⟨z₁, z₂, a, r, b, hxz₁, hz₁z₂, -, -, -, hb, hab⟩ :=
     h.exists_morseBrokenTrajectorySpaceComp_eq_of_eq_add_three hf hc h₃ hw
   exact h.exists_isCollar_morseBrokenTrajectorySpaceComp_morseBrokenTrajectorySpaceComp hf hc
-    hdense hxz₁ hz₁z₂ ha hr hb hab
+    hdense hxz₁ hz₁z₂ hb hab
 
 end IsMorseSmale
 

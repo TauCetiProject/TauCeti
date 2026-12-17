@@ -66,6 +66,8 @@ the `L²` product norm carried by `WithLp 2` plays no role.
   point of an orbit.
 * `TauCeti.splitEntryTime`, `TauCeti.splitExitTime`: the entry and exit times, characterized by
   `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`.
+* `TauCeti.splitExit_eq_smul_splitEntry`: the exit point `a` and the entrance point `b` of an orbit
+  determine each other, `a.fst = r • b.fst` and `b.snd = r • a.snd` with `r = ‖a.fst‖ / ε`.
 * `TauCeti.splitPassage`: the passage map from the entrance face to the exit face.
 * `TauCeti.fst_splitPassage`, `TauCeti.snd_splitPassage`, `TauCeti.norm_fst_splitPassage`: its
   explicit form, and `TauCeti.fst_splitPassage_symm`, `TauCeti.snd_splitPassage_symm`,
@@ -302,6 +304,24 @@ theorem norm_snd_splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst �
   have h := norm_fst_mul_norm_snd_splitQuadraticFlow (splitEntryTime ε z) z
   rw [norm_fst_splitQuadraticFlow_splitEntryTime hε hz] at h
   rw [eq_div_iff hε.ne', mul_comm, h]
+
+/-- **Entrance and exit determine each other.** The exit point `a` and the entrance point `b` of an
+orbit of the split flow off the coordinate planes satisfy `a.fst = r • b.fst` and
+`b.snd = r • a.snd` with `r = ‖a.fst‖ / ε`. -/
+theorem splitExit_eq_smul_splitEntry (hε : 0 < ε) (hz₁ : z.fst ≠ 0) (hz₂ : z.snd ≠ 0) :
+    (splitQuadraticFlow (splitExitTime ε z) z).fst ≠ 0 ∧
+      (splitQuadraticFlow (splitExitTime ε z) z).fst =
+        (‖(splitQuadraticFlow (splitExitTime ε z) z).fst‖ / ε) •
+          (splitQuadraticFlow (splitEntryTime ε z) z).fst ∧
+      (splitQuadraticFlow (splitEntryTime ε z) z).snd =
+        (‖(splitQuadraticFlow (splitExitTime ε z) z).fst‖ / ε) •
+          (splitQuadraticFlow (splitExitTime ε z) z).snd := by
+  have _ := norm_pos_iff.2 hz₁
+  have h₂ := norm_pos_iff.2 hz₂
+  rw [splitQuadraticFlow_splitExitTime hε hz₂, splitQuadraticFlow_splitEntryTime hε hz₁]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, norm_smul, Real.norm_of_nonneg (div_pos h₂ hε).le,
+    smul_smul]
+  refine ⟨smul_ne_zero (div_pos h₂ hε).ne' hz₁, ?_, ?_⟩ <;> congr 1 <;> field_simp
 
 /-! ### The passage map -/
 
