@@ -230,8 +230,8 @@ theorem exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepre
         ↥(QuotientGroup.mk '' {w : T.normalizerQuotient |
           2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
             Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ))) := by
-  obtain ⟨W, _, _, _, hfin, h, c, -⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
+  obtain ⟨W, _, _, _, hfin, h, c, -⟩ :=
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply
       (fun i _ ↦ hX i)).exists_finite_cwComplex_homotopyEquiv
   exact ⟨W, _, ‹_›, ‹_›, hfin, ⟨h⟩, fun m ↦ ⟨(c m).trans
     (hD.criticalPointsManifoldMorseIndexEquivQuotientStabilizer hT hB hsep hF ht μ hX m)⟩⟩
@@ -261,8 +261,7 @@ theorem
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
           Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ)) →₀
         ℤ)) := by
-  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep (fun i _ ↦ hX i))
+  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i))
     |>.nonempty_singularHomology_int_linearEquiv_finsupp_of_forall_ne_add_one
       (forall_manifoldMorseIndex_ne_add_one_of_even fun _ ↦
         Module.Dual.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply _) m
@@ -294,8 +293,7 @@ theorem
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
           Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ)) →
         A)) := by
-  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep (fun i _ ↦ hX i))
+  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i))
     |>.nonempty_singularCohomology_int_linearEquiv_pi_of_forall_ne_add_one
       (forall_manifoldMorseIndex_ne_add_one_of_even fun _ ↦
         Module.Dual.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply _) A m

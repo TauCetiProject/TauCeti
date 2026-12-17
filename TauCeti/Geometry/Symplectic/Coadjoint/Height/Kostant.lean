@@ -145,7 +145,6 @@ orbit of `B (e μ)`. -/
 theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft)
     (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
@@ -163,7 +162,7 @@ theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
     (Module.Dual.contMDiff_orbitMap_coadjointRepresentation_apply _ (X : GroupLieAlgebra I G)
       ).continuous.continuousOn
   have hcrit : y₀ ∈ range (normalizerQuotientToCoadjointOrbit B hB μ) := by
-    rw [← hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB hsep ht μ hX]
+    rw [← hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB ht μ hX]
     exact hy₀.mem_criticalPoints BoundarylessManifold.isInteriorPoint
   obtain ⟨w, rfl⟩ := hcrit
   refine ⟨w, fun y ↦ ?_⟩
@@ -249,9 +248,6 @@ theorem domRestrict_coadjointRepresentation_mem_convexHull [CompactSpace G]
           BoundarylessManifold.isInteriorPoint
             (T.weylAdjointRepresentation (I := I) w μ))).domRestrict t) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hsep : B.SeparatingLeft := fun a ha ↦ by
-    by_contra h
-    exact (hpos a h).ne' (ha a)
   obtain ⟨r, α, F, J, hD, -, X₀, hX₀⟩ := hT.exists_isRootPlaneDecomposition hBs hpos
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) ht
   -- The regular elements of `t`, at which no root vanishes, are dense: `t` is a finite-dimensional
@@ -272,7 +268,7 @@ theorem domRestrict_coadjointRepresentation_mem_convexHull [CompactSpace G]
     (fun X ↦ (Module.Dual.contMDiff_orbitMap_coadjointRepresentation_apply _
       (X : GroupLieAlgebra I G)).continuous.continuousOn) hdense fun X hX ↦ by
       obtain ⟨w, hw⟩ := hD.exists_forall_orbitMap_coadjointRepresentation_apply_le
-        hT.isTorus hB hsep ht.le μ fun k _ ↦ by simpa using hX k
+        hT.isTorus hB ht.le μ fun k _ ↦ by simpa using hX k
       refine ⟨_, mem_range_self w, ?_⟩
       rw [LinearMap.domRestrict_apply, LinearMap.domRestrict_apply,
         orbitMap_normalizerQuotientToCoadjointOrbit]

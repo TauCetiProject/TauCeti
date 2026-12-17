@@ -16,7 +16,8 @@ coadjoint orbit of `ν ∈ 𝔤*` with orbit map `μ : O → 𝔤*`, and let `f_
 `X ∈ 𝔤`. For an invariant bilinear form `B` on `𝔤` and `μ x = B q`, the Morse index of `f_X` at a
 critical point `x` is the negative index of the height Hessian
 `h_(q,X)(A, C) = -B(⁅A, q⁆, ⁅C, X⁆)` (`LinearMap.BilinForm.heightHessian`) and, for a
-separating `B`, `x` is nondegenerate exactly when the kernel of `h_(q,X)` is the centralizer of `q`
+possibly degenerate `B`, `x` is nondegenerate exactly when the kernel of `h_(q,X)` is the
+infinitesimal stabilizer of `B q`
 (`TauCeti.Geometry.Symplectic.Coadjoint.Height.InvariantForm`). This file evaluates these
 statements in a root-plane decomposition.
 
@@ -36,12 +37,16 @@ namespace `TauCeti.IsRootPlaneDecomposition`:
   `2 #{i | α_i(q) ≠ 0}`
   (`finrank_quotientModelSpace_stabilizer_coadjointRepresentation_eq_two_mul_card`).
 
-For a **regular** `X ∈ t`, meaning `α_i(X) ≠ 0` whenever `E_i ≠ ⊥`, and a separating form, the
-critical points of `f_X` are the points of the orbit lying over `t`
-(`mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem`,
-`criticalPoints_eq_preimage_orbitMap_coadjointRepresentation`), and every one of them is
-nondegenerate, so `f_X` is a Morse function on every coadjoint orbit
-(`isMorse_orbitMap_coadjointRepresentation_apply`). This is the index
+For a **regular** `X ∈ t`, meaning `α_i(X) ≠ 0` whenever `E_i ≠ ⊥`, the critical points of
+`f_X` are exactly the points whose covectors vanish on the sum of the planes
+(`criticalPoints_eq_preimage_dualAnnihilator`). Such a covector has no nonzero infinitesimal
+orbit direction fixed by `X`, so `f_X` is Morse on every coadjoint orbit, with no invariance or
+separation assumption on `B` (`isMorse_orbitMap_coadjointRepresentation_apply`).
+
+For invariant `B`, a point with covector `B q` is critical exactly when `q ∈ t`
+(`mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem`). When `B` is also
+separating, every covector has this form
+(`criticalPoints_eq_preimage_orbitMap_coadjointRepresentation`). This gives the index
 formula behind Bott's computation of the homology of flag manifolds and, more generally, of the
 coadjoint orbits of compact Lie groups.
 
@@ -50,9 +55,9 @@ coadjoint orbits of compact Lie groups.
 * `manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_two_mul_card`, in the namespace
   `TauCeti.IsRootPlaneDecomposition`: the Morse index at a torus point counts the root planes
   with `α_i(q) α_i(X) > 0`.
-* `criticalPoints_eq_preimage_orbitMap_coadjointRepresentation`, in the namespace
-  `TauCeti.IsRootPlaneDecomposition`: the critical set of the height of a regular element of `t`
-  is the part of the orbit lying over `t`.
+* `criticalPoints_eq_preimage_dualAnnihilator`, in the namespace
+  `TauCeti.IsRootPlaneDecomposition`: the critical covectors of a regular height vanish on
+  the root planes.
 * `isMorse_orbitMap_coadjointRepresentation_apply`, in the namespace
   `TauCeti.IsRootPlaneDecomposition`: the height of a regular element of `t` is a Morse function
   on every coadjoint orbit.
@@ -136,20 +141,37 @@ theorem finrank_quotientModelSpace_stabilizer_coadjointRepresentation_eq_two_mul
     Finset.sum_const, smul_eq_mul, mul_comm]
 
 /-- **Nondegenerate critical points of a height at a torus point.** In a root-plane decomposition
-of `𝔤` for a separating invariant form `B`, if `μ x = B q` with `q ∈ t`, then for `X ∈ t` the point
+of `𝔤` for an invariant form `B`, if `μ x = B q` with `q ∈ t`, then for `X ∈ t` the point
 `x` is a nondegenerate critical point of the height `f_X` exactly when `α_i(X) ≠ 0` for every
 nonzero plane with `α_i(q) ≠ 0`. -/
 theorem isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff
     (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) {q : t}
-    (hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q) :
+    {q : t} (hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q) :
     IsManifoldNondegenerateCriticalPoint
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) x ↔
       ∀ i, F i ≠ ⊥ → α i q ≠ 0 → α i X ≠ 0 := by
+  have hker : (lieAnnihilator ℝ (GroupLieAlgebra I G) (B q)).toSubmodule =
+      LinearMap.ker (LieAlgebra.ad ℝ (GroupLieAlgebra I G) q) := by
+    ext ξ
+    rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff, hD.apply_lie_eq_zero_iff,
+      LinearMap.mem_ker, LieAlgebra.ad_apply, ← lie_skew, neg_eq_zero]
   rw [Dual.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff_ker
-      hB hsep hq (hD.lie_eq_zero X.property q.property),
-    hD.ker_heightHessian_eq_ker_ad_iff]
+      hB hq (by rw [hB.lie_apply_eq, hD.lie_eq_zero X.property q.property, map_zero]),
+    hker, hD.ker_heightHessian_eq_ker_ad_iff]
+
+/-- **The common critical set of regular heights.** A point of the orbit is critical precisely
+when its covector vanishes on all root planes. -/
+theorem criticalPoints_eq_preimage_dualAnnihilator
+    (hD : IsRootPlaneDecomposition B t α F J) (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
+    criticalPoints
+        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
+        (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) =
+      (coadjointRepresentation ℝ I G).orbitMap ν ⁻¹' (⨆ i, F i).dualAnnihilator := by
+  ext x
+  rw [ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff,
+    hD.lie_eq_zero_iff_mem_dualAnnihilator_iSup hX]
+  rfl
 
 /-- **The critical points of a regular height.** Let `B` be invariant, possibly degenerate, and
 let `α_i(X) ≠ 0` for every nonzero plane. If `μ x = B q`, then `x` is a critical point of the
@@ -162,15 +184,9 @@ theorem mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) ↔
       q ∈ t := by
-  rw [ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff, hq, hB.lie_apply_eq]
-  refine ⟨fun h ↦ hD.mem_of_lie_eq_zero hX ?_, fun h ↦ by
-    rw [hD.lie_eq_zero X.property h, map_zero]⟩
-  -- The Hessian at X detects the centralizer even if B is degenerate on t.
-  rw [← LieAlgebra.ad_apply ℝ, ← LinearMap.mem_ker,
-    ← (hD.ker_heightHessian_eq_ker_ad_iff X X).mpr (fun _ _ ↦ id), LinearMap.mem_ker]
-  ext y
-  rw [LinearMap.BilinForm.heightHessian_apply, ← lie_skew, map_neg, h]
-  simp
+  rw [ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff, hq, hB.lie_apply_eq,
+    ← lie_skew, map_neg, neg_eq_zero, hD.apply_lie_eq_zero_iff, ← lie_skew, neg_eq_zero]
+  exact ⟨hD.mem_of_lie_eq_zero hX, hD.lie_eq_zero X.property⟩
 
 /-- **The critical set of a regular height.** In a root-plane decomposition of `𝔤` for a
 separating invariant form `B`, let `α_i(X) ≠ 0` for every nonzero plane. Then the
@@ -185,39 +201,41 @@ theorem criticalPoints_eq_preimage_orbitMap_coadjointRepresentation
       (coadjointRepresentation ℝ I G).orbitMap ν ⁻¹' (B '' (t : Set (GroupLieAlgebra I G))) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   ext x
-  obtain ⟨q, hq⟩ := (B.toDual (.ofSeparatingLeft hsep)).surjective
+  let q := (B.toDual (.ofSeparatingLeft hsep)).symm
     ((coadjointRepresentation ℝ I G).orbitMap ν x)
-  change B q = _ at hq
-  rw [hD.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem hB hX hq.symm,
-    Set.mem_preimage, ← hq, hsep.injective.mem_set_image, SetLike.mem_coe]
+  have hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q := by
+    ext η
+    simp [q]
+  rw [hD.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem hB hX hq,
+    Set.mem_preimage, hq, hsep.injective.mem_set_image, SetLike.mem_coe]
 
 /-- **Nondegeneracy at a critical point of a regular height.** In a root-plane decomposition of
-`𝔤` for a separating invariant form `B`, let `α_i(X) ≠ 0` for every nonzero plane. Then every
-critical point of the height `f_X` on every coadjoint orbit is nondegenerate. -/
+`𝔤`, let `α_i(X) ≠ 0` for every nonzero plane. Then every critical point of the height `f_X`
+on every coadjoint orbit is nondegenerate. -/
 theorem isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0)
+    (hD : IsRootPlaneDecomposition B t α F J) (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0)
     (hx : x ∈ criticalPoints
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)) :
     IsManifoldNondegenerateCriticalPoint
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) x := by
-  rw [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX] at hx
-  obtain ⟨q, hq, heq⟩ := hx
-  exact (hD.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff
-    hB hsep (q := ⟨q, hq⟩) heq.symm).mpr fun i hi _ ↦ hX i hi
+  rw [ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff] at hx
+  refine (Dual.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff
+    hx).mpr fun ξ hξ ↦ (hD.lie_lie_dual_eq_zero_iff hX hx ξ).mp ?_
+  ext η
+  rw [Dual.lie_apply, Dual.lie_apply, ← lie_skew ξ, map_neg, hξ]
+  simp
 
 /-- **The height of a regular element of `t` is a Morse function.** In a root-plane decomposition of
-`𝔤` for a separating invariant form `B`, if no root of a nonzero plane vanishes at `X ∈ t`, the
-height `f_X` is a Morse function on every coadjoint orbit. -/
+`𝔤`, if no root of a nonzero plane vanishes at `X ∈ t`, the height `f_X` is a Morse function
+on every coadjoint orbit. -/
 theorem isMorse_orbitMap_coadjointRepresentation_apply
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
+    (hD : IsRootPlaneDecomposition B t α F J) (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
     IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
       fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X :=
   isMorseOn_univ.1 <| isMorseOn_iff_criticalPoints.2
     ⟨(ν.isEquivariantMomentMap_coadjointOrbitForm.contMDiff X).contMDiffOn, fun _ _ hx ↦
-      hD.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply hB hsep hX hx⟩
+      hD.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply hX hx⟩
 
 end TauCeti.IsRootPlaneDecomposition

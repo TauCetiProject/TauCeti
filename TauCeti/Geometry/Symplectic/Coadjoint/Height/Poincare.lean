@@ -134,8 +134,7 @@ theorem card_stabilizer_mul_bettiNumber_quotient_stabilizer_coadjointRepresentat
       {w : T.normalizerQuotient |
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = j}.ncard := by
   rw [Module.Dual.bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard _ k
-    (hD.isMorse_orbitMap_coadjointRepresentation_apply
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep (fun i _ ↦ hX i)) j]
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)) j]
   set M := 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
     (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint μ))))
@@ -183,8 +182,7 @@ theorem bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
           BoundarylessManifold.isInteriorPoint μ))) (2 * j) =
       {p : t | p ∈ Set.range (weylOrbitPoint ht μ) ∧ #{i | 0 < α i p * α i X} = j}.ncard := by
   rw [Module.Dual.bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard _ k
-    (hD.isMorse_orbitMap_coadjointRepresentation_apply
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep (fun i _ ↦ hX i)) (2 * j)]
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)) (2 * j)]
   -- Both sets are compared through their injective images in `𝔤*`: the orbit map on the
   -- coadjoint orbit, and `p ↦ B p` on `t`.
   have hBt : Injective fun p : t ↦ B p :=
@@ -192,7 +190,7 @@ theorem bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
   rw [← Set.ncard_image_of_injective _ ((coadjointRepresentation ℝ I G).orbitMap_injective _),
     ← Set.ncard_image_of_injective _ hBt,
     hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit
-      hT hB hsep ht.le μ (fun i _ ↦ hX i)]
+      hT hB ht.le μ (fun i _ ↦ hX i)]
   congr 1
   ext ν
   constructor
@@ -271,8 +269,7 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index
           BoundarylessManifold.isInteriorPoint μ))) =
       ((T.weylAdjointRepresentation (I := I)).stabilizer μ).index := by
   rw [Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard _
-    (hD.isMorse_orbitMap_coadjointRepresentation_apply
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX),
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply hX),
     ← Nat.card_coe_set_eq,
     hD.card_criticalPoints_orbitMap_coadjointRepresentation hT hB hsep ht μ hX]
 

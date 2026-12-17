@@ -159,9 +159,6 @@ theorem isMorse_orbitMap_unitaryGroupTorusPoint {x : ι → ℝ} (hx : Function.
       fun y ↦ (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix ι ι ℂ))
         (unitary (Matrix ι ι ℂ))).orbitMap ν y (unitaryGroupTorusPoint x) :=
   isRootPlaneDecomposition_unitaryGroupTraceForm.isMorse_orbitMap_coadjointRepresentation_apply
-    (Lie.lieInvariant_of_isInvariantForm_adjointRepresentation
-      isInvariantForm_unitaryGroupTraceForm)
-    separatingLeft_unitaryGroupTraceForm
     (fun i _ ↦ unitaryGroupRoot_unitaryGroupTorusPoint_ne_zero hx i)
 
 omit [Fintype ι] in

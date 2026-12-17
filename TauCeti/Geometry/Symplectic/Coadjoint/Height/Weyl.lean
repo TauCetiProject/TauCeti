@@ -61,6 +61,9 @@ holds for it
 `TauCeti.IsRootPlaneDecomposition.weylQuotientEquivCriticalPoints`), and then the Morse index of
 `f_X` at the critical point `[n_w]` is `2 #{i | α_i(w μ) α_i(X) > 0}`
 (`manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card`, in the same namespace).
+For a root-plane decomposition the critical set still equals the range of the Weyl group points
+when the invariant form is degenerate. In that case different Weyl orbit points may give the
+same covector.
 
 ## Main definitions
 
@@ -68,8 +71,8 @@ holds for it
   `B (e μ)` represented by a Weyl group element `w`.
 * `TauCeti.Lie.weylQuotientEquivCriticalPoints`: for a regular height, the bijection
   `W / W_μ ≃ Crit(f_X)`.
-* `TauCeti.IsRootPlaneDecomposition.weylQuotientEquivCriticalPoints`: the same bijection for an
-  `X` at which no root of a root-plane decomposition vanishes.
+* `TauCeti.IsRootPlaneDecomposition.weylQuotientEquivCriticalPoints`: the same bijection for a
+  torus whose Lie algebra contains `t` and an `X ∈ t` at which no root of a nonzero plane vanishes.
 * `TauCeti.Lie.weylOrbitPoint`: the point `e (w μ)` of the Weyl orbit of `μ`, read in the image
   `t` of `𝔱`.
 
@@ -492,12 +495,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **The critical points of a regular height in a root-plane decomposition.** Suppose the
 Lie algebra of the torus `T` contains `t`, and no root of a nonzero plane vanishes at `X ∈ t`.
-Then `T` is maximal and the critical points of the height `f_X` on the coadjoint orbit of
+Then the critical points of the height `f_X` on the coadjoint orbit of
 `B (e μ)` are exactly the Weyl group points `[n_w]`. -/
 theorem criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit [CompactSpace G]
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft)
     (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
@@ -510,10 +512,27 @@ theorem criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit [CompactSpace
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y X) =
       Set.range (normalizerQuotientToCoadjointOrbit B hB μ) := by
   have hmax := hD.isMaximalTorus_of_forall_apply_ne_zero hT ht hX
-  have hDX := LieEquiv.apply_symm_apply (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I)
-    (G := G) BoundarylessManifold.isInteriorPoint) X
-  rw [← TauCeti.Lie.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hmax hB hsep μ
-    fun _ ↦ hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX hDX, hDX]
+  have hBinv := lieInvariant_of_isInvariantForm_adjointRepresentation hB
+  ext x
+  constructor
+  · intro hx
+    induction x using QuotientGroup.induction_on with | H g =>
+    have hq := orbitMap_coadjointRepresentation_bilinForm_mk hB μ g
+    obtain ⟨Y, hY, heq⟩ := Submodule.mem_map.mp (ht
+      ((hD.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem hBinv hX hq).mp hx))
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at heq
+    obtain ⟨w, hw⟩ := (hmax.exists_weylAdjointRepresentation_eq_iff μ ⟨Y, hY⟩).mpr
+      ⟨g, ((LieEquiv.injective _) heq).symm⟩
+    refine ⟨w, (coadjointRepresentation ℝ I G).orbitMap_injective _ ?_⟩
+    rw [orbitMap_normalizerQuotientToCoadjointOrbit, hw, hq]
+    exact congrArg B heq
+  · rintro ⟨w, rfl⟩
+    obtain ⟨D, hDmem, hDX⟩ := Submodule.mem_map.mp (ht X.property)
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at hDX
+    rw [Module.Dual.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff,
+      orbitMap_normalizerQuotientToCoadjointOrbit, hBinv.lie_apply_eq, ← hDX,
+      ← LieEquiv.map_lie, lie_eq_zero_of_mem_lieSubalgebraOfSubgroup hDmem
+        (T.weylAdjointRepresentation (I := I) w μ).property, map_zero, map_zero]
 
 /-- **The Weyl indexing of the critical points of a regular height in a root-plane
 decomposition.** Suppose the Lie algebra of the torus `T` contains `t`, and no root of a nonzero

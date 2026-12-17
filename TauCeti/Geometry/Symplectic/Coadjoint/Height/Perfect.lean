@@ -113,9 +113,9 @@ theorem exists_isMorse_orbitMap_coadjointRepresentation_apply [CompactSpace G] :
     ∃ X : GroupLieAlgebra I G,
       IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X := by
-  obtain ⟨B, t, r, α, F, J, hD, -, hB, hsep, X, hX⟩ :=
+  obtain ⟨B, t, r, α, F, J, hD, -, -, -, X, hX⟩ :=
     TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra (I := I) (G := G)
-  exact ⟨X, hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep (fun i _ ↦ hX i)⟩
+  exact ⟨X, hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)⟩
 
 /-! ### Perfection and Betti numbers -/
 

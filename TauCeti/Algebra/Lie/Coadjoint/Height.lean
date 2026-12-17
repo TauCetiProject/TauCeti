@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 /-!
 # Critical points and Hessians of heights on coadjoint orbits
 
-Let `L` be a Lie algebra with an invariant bilinear form `B`, so that `p ↦ B p` identifies the
-adjoint orbit of `p ∈ L` with the coadjoint orbit of `B p`. For `X ∈ L` the **height**
+Let `L` be a Lie algebra with an invariant bilinear form `B`, so that `p ↦ B p` maps the
+adjoint orbit of `p ∈ L` onto the coadjoint orbit of `B p`. For `X ∈ L` the **height**
 `f_X = B(·, X)` restricts to the orbit. Its tangent vectors at `p` are the values `q_p A = ⁅A, p⁆`
 of the orbit derivative, and the derivative of `f_X` at `p` in the direction `q_p A` is
 `B(⁅A, p⁆, X)`. So `p` is a critical point of `f_X` on its orbit exactly when `⁅X, p⁆ = 0`, for a
@@ -113,6 +113,9 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
   form of a torus point is nondegenerate on the planes of the roots not vanishing at it.
 * `TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`: the image of `ad p` is the sum of the
   planes of the roots not vanishing at `p`.
+* `TauCeti.IsRootPlaneDecomposition.lie_eq_zero_iff_mem_dualAnnihilator_iSup`,
+  `TauCeti.IsRootPlaneDecomposition.lie_lie_dual_eq_zero_iff`: a regular element fixes the
+  covectors vanishing on the planes, and fixes no nonzero orbit direction there.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`: the covectors of `t` vanish
   on every sum of planes of nonzero roots.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator`,
@@ -264,6 +267,15 @@ theorem iSupIndep (hD : IsRootPlaneDecomposition B t α E J) : iSupIndep E :=
   B.iSupIndep_of_restrict_separatingRight (fun _ _ hij _ hv _ hw ↦ hD.apply_eq_zero hij hv hw)
     fun _ v hv ↦ Subtype.ext (hD.eq_zero_of_apply_self_eq_zero v.property (hv v))
 
+/-- Removing the zero planes leaves a root-plane decomposition with the same base. -/
+theorem subtype_ne_bot (hD : IsRootPlaneDecomposition B t α E J) :
+    IsRootPlaneDecomposition B t (fun i : {i // E i ≠ ⊥} ↦ α i) (fun i ↦ E i) (fun i ↦ J i) where
+  isRootPlane i := hD.isRootPlane i
+  le_orthogonal h := hD.le_orthogonal (fun e ↦ h (Subtype.ext e))
+  pos i := hD.pos i
+  lie_eq_zero := hD.lie_eq_zero
+  sup_eq_top := by rw [iSup_ne_bot_subtype, hD.sup_eq_top]
+
 /-- **Transport of a root-plane decomposition along a Lie algebra isomorphism.** If `e : L ≃ L'`
 carries the form `B` to `B'`, then the images `e(t)` and `e(E_i)` form a root-plane decomposition
 of `L'` for `B'`, with roots `α_i ∘ e⁻¹` and rotations `e ∘ J_i ∘ e⁻¹`. -/
@@ -401,7 +413,7 @@ theorem toQuadraticMap_heightHessian_add_sum (hD : IsRootPlaneDecomposition B t 
 
 /-- **Nondegenerate critical points of a height.** The kernel of the Hessian `h_(p,X)` is
 the centralizer of `p` exactly when `α_i(X) ≠ 0` on every nonzero plane with `α_i(p) ≠ 0`.
-Only finitely many planes are needed to express each vector. -/
+The index type may be infinite and the coefficient ring need only have no zero divisors. -/
 theorem ker_heightHessian_eq_ker_ad_iff [NoZeroDivisors R]
     (hD : IsRootPlaneDecomposition B t α E J) (p X : t) :
     LinearMap.ker (B.heightHessian p X) = LinearMap.ker (LieAlgebra.ad R L p) ↔
@@ -445,6 +457,16 @@ theorem ker_heightHessian_eq_ker_ad_iff [NoZeroDivisors R]
     have hval := LinearMap.congr_fun (LinearMap.mem_ker.mp hx) (a i : L)
     simp [hD.lie_eq_zero hH p.property, hD.apply_lie_lie_of_mem p X (a _).property (a i).property,
       hi, hp, hX i hE hp, (hD.pos i (a i).property hne).ne'] at hval
+
+/-- In a root-plane decomposition, `B` detects brackets with an element of `t` even when
+the form is degenerate. The Hessian at `p` of its own height has kernel the centralizer of `p`. -/
+theorem apply_lie_eq_zero_iff [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (p : t) (ξ : L) : B ⁅ξ, (p : L)⁆ = 0 ↔ ⁅ξ, (p : L)⁆ = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  rw [← lie_skew, neg_eq_zero, ← LieAlgebra.ad_apply R, ← LinearMap.mem_ker,
+    ← (hD.ker_heightHessian_eq_ker_ad_iff p p).mpr (fun _ _ ↦ id), LinearMap.mem_ker]
+  ext y
+  simp [h]
 
 /-- **The covectors of `t` vanish on the planes of nonzero roots.** In a root-plane decomposition,
 for an invariant form `B` and a set `s` of indices whose roots are nonzero, the covector `B p` of
@@ -525,24 +547,63 @@ variable {K L : Type*} [Field K] [PartialOrder K] [LieRing L] [LieAlgebra K L] {
 /-- **The image of `ad p` is the sum of the planes of the roots not vanishing at `p`.** In a
 root-plane decomposition, `⁅p, L⁆ = ⨆ {E_i | α_i(p) ≠ 0}` for `p ∈ t`: the bracket with `p` kills
 `t` and acts on `E_i` by `α_i(p) J_i`, and `J_i` is invertible. -/
-theorem range_ad_eq_biSup [Finite ι] (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
+theorem range_ad_eq_biSup (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
     LinearMap.range (LieAlgebra.ad K L p) = ⨆ i ∈ {i | α i p ≠ 0}, E i := by
-  have := Fintype.ofFinite ι
   refine le_antisymm ?_ (iSup₂_le fun i hi v hv ↦ LinearMap.mem_range.2 ?_)
-  · rintro _ ⟨x, rfl⟩
-    obtain ⟨H, hH, a, rfl⟩ := hD.exists_eq_add_sum x
-    rw [LieAlgebra.ad_apply, lie_add, hD.lie_eq_zero p.property hH, zero_add, lie_sum]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [(hD.isRootPlane i).lie_apply p (a i)]
+  · rw [← Submodule.map_top, ← hD.sup_eq_top, Submodule.map_le_iff_le_comap]
+    refine sup_le (fun H hH ↦ ?_) (iSup_le fun i v hv ↦ ?_)
+    · rw [Submodule.mem_comap, LieAlgebra.ad_apply, hD.lie_eq_zero p.property hH]
+      exact Submodule.zero_mem _
+    rw [Submodule.mem_comap, LieAlgebra.ad_apply, (hD.isRootPlane i).lie_apply p ⟨v, hv⟩]
     by_cases hi : α i p = 0
     · rw [hi, zero_smul]
       exact Submodule.zero_mem _
     · exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi
-        (Submodule.smul_mem _ _ (J i (a i)).property))
+        (Submodule.smul_mem _ _ (J i ⟨v, hv⟩).property))
   · -- `v = ⁅p, -α_i(p)⁻¹ J_i v⁆`, since `J_i² = -1`.
     refine ⟨-(α i p)⁻¹ • (J i ⟨v, hv⟩ : L), ?_⟩
     simp [lie_smul, (hD.isRootPlane i).lie_apply, (hD.isRootPlane i).apply_apply, smul_smul,
       inv_mul_cancel₀ hi]
+
+/-- A covector is fixed infinitesimally by `p` exactly when it vanishes on the planes moved
+by `p`. -/
+theorem lie_eq_zero_iff_mem_dualAnnihilator_biSup (hD : IsRootPlaneDecomposition B t α E J)
+    (p : t) (ν : Dual K L) :
+    ⁅(p : L), ν⁆ = 0 ↔ ν ∈ (⨆ i ∈ {i | α i p ≠ 0}, E i).dualAnnihilator := by
+  rw [← hD.range_ad_eq_biSup, Submodule.mem_dualAnnihilator, LinearMap.ext_iff]
+  simp [Module.Dual.lie_apply]
+
+/-- The covectors fixed infinitesimally by a regular element of `t` are precisely those
+vanishing on the sum of the root planes. -/
+theorem lie_eq_zero_iff_mem_dualAnnihilator_iSup (hD : IsRootPlaneDecomposition B t α E J)
+    {p : t} (hp : ∀ i, E i ≠ ⊥ → α i p ≠ 0) (ν : Dual K L) :
+    ⁅(p : L), ν⁆ = 0 ↔ ν ∈ (⨆ i, E i).dualAnnihilator := by
+  rw [hD.lie_eq_zero_iff_mem_dualAnnihilator_biSup]
+  have heq : (⨆ i ∈ {i | α i p ≠ 0}, E i) = ⨆ i, E i := by
+    refine le_antisymm (iSup₂_le fun i _ ↦ le_iSup E i) (iSup_le fun i ↦ ?_)
+    by_cases hi : E i = ⊥
+    · exact hi.le.trans bot_le
+    exact le_biSup E (show i ∈ {i | α i p ≠ 0} from hp i hi)
+  rw [heq]
+
+/-- At a covector fixed by a regular element `p`, the only infinitesimal orbit direction
+fixed by `p` is zero. A fixed direction vanishes on all planes, and every orbit direction
+vanishes on `t` because all of `t` fixes the covector. -/
+theorem lie_lie_dual_eq_zero_iff (hD : IsRootPlaneDecomposition B t α E J)
+    {p : t} (hp : ∀ i, E i ≠ ⊥ → α i p ≠ 0) {ν : Dual K L} (hν : ⁅(p : L), ν⁆ = 0)
+    (ξ : L) : ⁅(p : L), ⁅ξ, ν⁆⁆ = 0 ↔ ⁅ξ, ν⁆ = 0 := by
+  rw [hD.lie_eq_zero_iff_mem_dualAnnihilator_iSup hp] at hν ⊢
+  refine ⟨fun h ↦ ?_, fun h ↦ h.symm ▸ Submodule.zero_mem _⟩
+  have ht : ⁅ξ, ν⁆ ∈ t.dualAnnihilator := by
+    refine (Submodule.mem_dualAnnihilator _).mpr fun H hH ↦ ?_
+    have hfix : ⁅H, ν⁆ = 0 :=
+      (hD.lie_eq_zero_iff_mem_dualAnnihilator_biSup ⟨H, hH⟩ ν).mpr
+        (Submodule.dualAnnihilator_anti (iSup₂_le fun i _ ↦ le_iSup E i) hν)
+    rw [Module.Dual.lie_apply, ← lie_skew, map_neg, ← Module.Dual.lie_apply, hfix]
+    simp
+  have hmem : ⁅ξ, ν⁆ ∈ t.dualAnnihilator ⊓ (⨆ i, E i).dualAnnihilator := ⟨ht, h⟩
+  rwa [← Submodule.dualAnnihilator_sup_eq, hD.sup_eq_top, Submodule.dualAnnihilator_top,
+    Submodule.mem_bot] at hmem
 
 end IsRootPlaneDecomposition
 
