@@ -168,19 +168,6 @@ theorem fourierInv_add (hf : Integrable f) (hg : Integrable g) : 𝓕⁻ (f + g)
   VectorFourier.fourierIntegral_add (L := -innerₗ V) Real.continuous_fourierChar
     continuous_inner.neg hf hg
 
-/-- The inverse Fourier integral of a finite sum of integrable functions is the sum of their
-inverse Fourier integrals. -/
-theorem fourierInv_finsetSum {ι : Type*} (s : Finset ι) {g : ι → V → E}
-    (hg : ∀ i ∈ s, Integrable (g i)) :
-    𝓕⁻ (∑ i ∈ s, g i) = ∑ i ∈ s, 𝓕⁻ (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => ext x; simp [Real.fourierInv_eq]
-  | insert i s hi ih =>
-    have hs : ∀ j ∈ s, Integrable (g j) := fun j hj ↦ hg j (Finset.mem_insert_of_mem hj)
-    rw [Finset.sum_insert hi, Finset.sum_insert hi,
-      (hg i (Finset.mem_insert_self i s)).fourierInv_add (integrable_finsetSum' s hs), ih hs]
-
 /-- An integrable function times a measurable phase `𝐞 (φ x)` is integrable, since the phase has
 norm one. -/
 theorem fourierChar_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {a : α → E}

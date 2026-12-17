@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Randomized
+import TauCeti.Analysis.Fourier.FinsetSum
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
