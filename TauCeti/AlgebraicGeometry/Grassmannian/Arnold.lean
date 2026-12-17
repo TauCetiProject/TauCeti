@@ -28,6 +28,16 @@ of them meet when the base ring is nontrivial.
 * `Module.Grassmannian.iSup_preimage_opensRange_chartι_piecewise_eq_top` gives the cover.
 * `Module.Grassmannian.exists_section_mem_chartι_piecewise_of_toMatrix_eq_J` constructs
   a single section that factors through every one of these opens.
+
+## References
+
+* V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Chapter 8,
+  theorem following Figure 175, for transversality to a coordinate Lagrangian over the reals.
+  The proof over fields is the project's own argument (Mordell–Lawrence–Venkatesh roadmap §3.5).
+* Mordell–Lawrence–Venkatesh roadmap §3.7, for the common section spanned by the sums
+  of paired basis vectors.
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  §6, proof of Lemma 6.2, for the application of the Lagrangian Grassmannian dimension formula.
 -/
 
 public section
@@ -51,27 +61,14 @@ theorem iSup_preimage_opensRange_chartι_piecewise_eq_top {e f : Fin d → M}
     (⨆ I : Set (Fin d), (schemeIsotropicLocus d B).subschemeι ⁻¹ᵁ
       (chartι R (I.piecewise e f)).opensRange) = ⊤ := by
   refine eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ?_
-  let Z := (schemeIsotropicLocus d B).subscheme
-  let K : Type u := IsLocalRing.ResidueField (Z.presheaf.stalk x)
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective
-    (Z.fromSpecResidueField x ≫ (schemeIsotropicLocus d B).subschemeι ≫ toSpec R M d)
-  let alg : Algebra R K := φ.hom.toAlgebra
-  let p := (schemeIsotropicLocusHomEquiv d B K).symm ⟨Z.fromSpecResidueField x, hφ.symm⟩
+  obtain ⟨K, _, _, N, _, hN, hpx⟩ := exists_field_point_le_orthogonal x
   let v : M → K ⊗[R] M := fun y ↦ (1 : K) ⊗ₜ[R] y
   have hv (y z) : B.baseChange K (v y) (v z) = algebraMap R K (B y z) :=
     B.baseChange_one_tmul_one_tmul y z
   obtain ⟨I, hI⟩ := LinearMap.BilinForm.exists_isCompl_span_piecewise
-    (e := v ∘ e) (f := v ∘ f) p.property (by simp)
+    (e := v ∘ e) (f := v ∘ f) hN (by simp)
     (by intro i j; simp [hv, he]) (by intro i j hij; simp [hv, hef i j hij])
     (by intro i; simpa [hv] using ((hpair i).map (algebraMap R K)).ne_zero)
-  have hp : toSchemeHom p.val =
-      Z.fromSpecResidueField x ≫ (schemeIsotropicLocus d B).subschemeι :=
-    toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (A := K) B
-      ⟨Z.fromSpecResidueField x, hφ.symm⟩
-  have hpx : toSchemeHom p.val (default : Spec (.of K)) =
-      (schemeIsotropicLocus d B).subschemeι x := by
-    rw [hp]
-    exact congrArg (schemeIsotropicLocus d B).subschemeι (Z.fromSpecResidueField_apply x _)
   refine ⟨I, ?_⟩
   rw [Scheme.Hom.mem_preimage, ← hpx, toSchemeHom_apply_mem_opensRange_chartι_iff,
     mem_chart_iff_sup_eq_top]

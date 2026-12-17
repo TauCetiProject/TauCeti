@@ -14,6 +14,16 @@ For a basis indexed by two copies of `Fin d`, the graph of the identity is trans
 to every coordinate submodule spanned by choosing one vector from each pair. The sign
 convention for `chartBasisEquiv` means this graph has matrix `-1` in the chart at the second
 half of the basis.
+
+## References
+
+* V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Chapter 8,
+  theorem following Figure 175, for transversality to a coordinate Lagrangian over the reals.
+  The proof over fields is the project's own argument (Mordell–Lawrence–Venkatesh roadmap §3.5).
+* Mordell–Lawrence–Venkatesh roadmap §3.7, for the common section spanned by the sums
+  of paired basis vectors.
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  §6, proof of Lemma 6.2, for the application of the Lagrangian Grassmannian dimension formula.
 -/
 
 public section
