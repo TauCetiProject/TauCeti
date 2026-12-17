@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
-public import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
+import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
@@ -45,8 +45,8 @@ Hilbert–Schmidt norm `|∂bar L|² = ∑ᵢ |∂bar L (bᵢ)|² = 2 ‖∂bar 
 
 **The symbol as a `(0,1)`-covector.** The vector `g₁ + J p` is the one whose `(0,1)`-dual
 `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` (`TauCeti.AlmostComplexStructure.zeroOneFlat`) is `2 ∂bar L`. So for
-every `v` with `v♭ = 2 ∂bar L`, `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀`
-(`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`). This is a pointwise
+every `v` dual to the real part of `2 ∂bar L`, `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀`
+(`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re`). This is a pointwise
 statement on the model space. It is the model of reading the Dirac symbol on `α u₀` as `2 ∂bar_a α`
 through the identification `W⁻ = Λ^(0,1)`, `c(v) u₀ ↦ v♭`, of
 `TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv`; the corresponding
@@ -75,8 +75,8 @@ negative part of the slice measures of the cutoff current.
 
 * `TauCeti.SeibergWitten.norm_sum_smul_ι_apply_of_cliffordProjection_apply_eq_self`:
   `‖∑ᵢ L(bᵢ) c(bᵢ) u₀‖ = 2 ‖∂bar L‖ ‖u₀‖`.
-* `TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`:
-  `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀` when `v♭ = 2 ∂bar L`.
+* `TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re`:
+  `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀` when `v` is dual to the real part of `2 ∂bar L`.
 * `TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`: the
   Dirac equation determines `‖∂bar L‖`.
 * `TauCeti.SeibergWitten.norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero` and
@@ -156,21 +156,16 @@ theorem two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero
   rw [← norm_sum_smul_ι_apply_of_cliffordProjection_apply_eq_self hQ hJ b h₁ h₂ hρ hψ hD,
     eq_neg_of_add_eq_zero_left hdirac, norm_neg]
 
-omit h₁ h₂ in
 include hQ hJ in
-/-- **On the canonical eigenspace the Dirac symbol is Clifford multiplication by the vector dual to
-`2 ∂bar L`.** If `P_α ψ = ψ` and `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` is twice the complex-antilinear part of
-a real-linear `L : V → ℂ`, `v♭ w = L w + i L (J w)`, then in every orthonormal basis
-`∑ᵢ L(bᵢ) c(bᵢ) ψ = c(v) ψ`. -/
-theorem sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq {ψ : positiveHalfSpinors o ρ}
+/-- If `P_α ψ = ψ` and `v` is dual to the real part of `2 ∂bar L`, then the Dirac symbol
+`∑ᵢ L(bᵢ) c(bᵢ) ψ` is `c(v) ψ` in every orthonormal basis. -/
+theorem sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re {ψ : positiveHalfSpinors o ρ}
     (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ) (L : V →L[ℝ] ℂ) {v : V}
-    (hv : ∀ w, J.zeroOneFlat v w = L w + Complex.I * L (J w)) :
+    (hv : ∀ w, ⟪v, w⟫ = (L w + Complex.I * L (J w)).re) :
     ∑ i, L (b i) • ρ (ι Q (b i)) ψ = ρ (ι Q v) ψ :=
   -- Clifford multiplication on `ψ` is complex linear for `J`.
-  AlmostComplexStructure.sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq hJ b
-    { toFun w := ρ (ι Q w) ψ
-      map_add' w w' := by simp
-      map_smul' r w := by simp }
+  AlmostComplexStructure.sum_smul_apply_eq_apply_of_inner_eq_re hJ b
+    ((ρ.toLinearMap.comp (ι Q)).flip (ψ : W))
     (ι_apply_apply_of_cliffordProjection_apply_eq_self hQ hJ hψ) L hv
 
 end Orthogonal

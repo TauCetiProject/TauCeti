@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.Quotient
+public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.FieldTheory.Galois.Abelian.Compositum
 import TauCeti.FieldTheory.Galois.Basic
@@ -69,6 +70,10 @@ lifting arguments.
   compositum `K ⊔ A` only in `K`. More generally
   (`IntermediateField.mem_fixingSubgroup_of_le_cocycleField_of_le_sup`), restriction to any
   common subextension of `K_x` and `K ⊔ A` factors through the largest such trivial quotient.
+* `IntermediateField.cocycleField_inf_eq_bot_or_eq_lift_layer_one`: for a `ℤ_p`-extension `K'` of
+  `K` inside `Ω` and `V` killed by `p`, `K_x ∩ K'` is either `K` or the first layer of `K' / K`.
+  More generally (`IntermediateField.exists_eq_lift_layer_of_le_cocycleField`), if `pⁿ` kills `V`,
+  every common subextension of `K_x` and `K'` is one of the first `n + 1` layers.
 
 ## References
 
@@ -407,5 +412,43 @@ theorem cocycleField_inf_extendScalars_sup_eq_bot [IsGalois K Ω] [Normal F K] [
     K.cocycleField hV x ⊓ extendScalars (le_sup_left : K ≤ K ⊔ A) = ⊥ :=
   K.eq_bot_of_le_cocycleField_of_le_sup hV A x hx inf_le_left
     ((le_extendScalars_iff _ _).1 inf_le_right)
+
+/-! ### Intersection with a `ℤ_p`-extension -/
+
+variable {p : ℕ} [Fact p.Prime] {K' : IntermediateField K Ω}
+
+/-- **A common subextension of a cocycle field and a `ℤ_p`-extension is a layer.** Let `Ω / K` be
+normal, let `K' ⊆ Ω` be a `ℤ_p`-extension of `K` and let `pⁿ` kill `V`. Then every extension of
+`K` inside both `K_x` and `K'` is the `m`-th layer of `K' / K` for some `m ≤ n`. -/
+theorem exists_eq_lift_layer_of_le_cocycleField [Normal K Ω] (E : ZpExtension p K K') {n : ℕ}
+    (hn : ∀ v : V, p ^ n • v = 0) (x : H1 Gal(Ω/F) V) {L : IntermediateField K Ω}
+    (hLx : L ≤ K.cocycleField hV x) (hL : L ≤ K') :
+    ∃ m ≤ n, L = lift (E.layer m) := by
+  have := E.isGalois
+  -- The Galois group of `L` is killed by `pⁿ`: lift `σ ∈ Gal(K'/K)` to `τ ∈ Gal(Ω/K)`; then
+  -- `σ ^ pⁿ` is the restriction of `τ ^ pⁿ`, which fixes `K_x`.
+  have hle : restrict hL ≤ E.layer n := E.le_layer_iff.mpr fun σ ↦ by
+    obtain ⟨τ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective Ω σ
+    refine (mem_fixingSubgroup_iff _ _).mpr fun y hy ↦ Subtype.ext ?_
+    rw [← map_pow, AlgEquiv.restrictNormalHom_apply]
+    exact (mem_fixingSubgroup_iff _ _).mp (K.pow_mem_fixingSubgroup_cocycleField hV hn x τ) y
+      (hLx ((mem_restrict hL y).mp hy))
+  obtain ⟨m, hm, h⟩ := E.le_layer_iff_exists_eq.mp hle
+  exact ⟨m, hm, by rw [← h, lift_restrict]⟩
+
+/-- **The first layer of a `ℤ_p`-extension in a cocycle field.** Let `Ω / K` be normal, let
+`K' ⊆ Ω` be a `ℤ_p`-extension of `K` and let `p` kill `V`. Then `K_x ∩ K'` is either `K` or the
+first layer `K₁` of `K' / K`, the unique subextension of degree `p`
+(`TauCeti.ZpExtension.layer_eq_iff_finrank_eq`). For `p` odd and `K` a number field containing
+`μ_p`, the cyclotomic extension `K(μ_{p^∞})` is a `ℤ_p`-extension of `K` whose first layer is
+`K(μ_{p^{D+1}})`, for `D` maximal with `μ_{p^D} ⊆ K`. -/
+theorem cocycleField_inf_eq_bot_or_eq_lift_layer_one [Normal K Ω] (E : ZpExtension p K K')
+    (hp : ∀ v : V, p • v = 0) (x : H1 Gal(Ω/F) V) :
+    K.cocycleField hV x ⊓ K' = ⊥ ∨ K.cocycleField hV x ⊓ K' = lift (E.layer 1) := by
+  obtain ⟨m, hm, h⟩ := K.exists_eq_lift_layer_of_le_cocycleField hV E (n := 1)
+    (by simpa using hp) x inf_le_left inf_le_right
+  interval_cases m
+  · exact .inl (by rw [h, E.layer_zero, lift_bot])
+  · exact .inr h
 
 end IntermediateField

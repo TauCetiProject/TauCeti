@@ -44,6 +44,8 @@ translates `g · 𝔤 = 𝔤 · g`.
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
   subgroup, membership in its Lie algebra is that exponential line staying inside the subgroup.
+* `Subgroup.eventually_exists_expUnit_of_isClosed` shows that each element of a closed
+  subgroup near one is the exponential of an element of its linear Lie algebra.
 * `Subgroup.star_mem_linearLieAlgebra`: the exponential-line set of a subgroup is invariant under
   a star that preserves the subgroup.
 * `Subgroup.star_mem_linearLieSubalgebra`: the same for the Lie algebra of a closed subgroup.
@@ -210,6 +212,24 @@ theorem mem_linearLieSubalgebra_iff (hG : IsClosed (G : Set Rˣ)) :
     x ∈ G.linearLieSubalgebra ↔ x ∈ G.linearLieAlgebra := by
   rw [mem_linearLieSubalgebra]
   exact TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hG x
+
+open Filter Topology in
+/-- Every element of a closed subgroup near the identity is the
+exponential of a member of its linear Lie algebra. -/
+theorem eventually_exists_expUnit_of_isClosed (K : Subgroup Rˣ)
+    (hK : IsClosed (K : Set Rˣ)) :
+    ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
+  obtain ⟨s, hs, h⟩ :=
+    TauCeti.Lie.exists_mem_nhds_one_iff_exists_mem_lieSubalgebraOfSubgroup_and_lieExp_eq_of_isClosed
+      (I := 𝓘(ℝ, R)) hK
+  have ht : Tendsto (Subtype.val : K → Rˣ) (𝓝 1) (𝓝 1) := continuous_subtypeVal.continuousAt
+  filter_upwards [ht hs] with u hu
+  obtain ⟨X, hx, he⟩ := (h u.val hu).mp u.property
+  refine ⟨unitsLieAlgebraEquiv X, ?_, ?_⟩
+  · rw [← Subgroup.mem_linearLieSubalgebra_iff hK, Subgroup.mem_linearLieSubalgebra,
+      TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_apply, LinearEquiv.symm_apply_apply]
+    exact hx
+  · rwa [← lieExp_eq_expUnit]
 
 /-- For a closed subgroup, the transported Lie subalgebra has the exponential-line set as its
 carrier. -/

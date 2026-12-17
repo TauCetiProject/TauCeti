@@ -35,7 +35,7 @@ variable {H : Type*} [TopologicalSpace H] [MeasurableSpace H] [Inv H]
 one takes `m` to be a left Haar measure. The stability results need no invariance. -/
 structure IsTemperedFoelner [Mul H] [One H] (m : Measure H) (F : ℕ → Set H)
     (C : ℝ≥0∞) : Prop where
-  compact : ∀ j, IsCompact (F j)
+  isCompact : ∀ j, IsCompact (F j)
   measurableSet : ∀ j, MeasurableSet (F j)
   pos : ∀ j, 0 < m (F j)
   measure_lt_top : ∀ j, m (F j) < ∞
@@ -53,7 +53,7 @@ variable [Mul H] [One H] {m : Measure H} {F : ℕ → Set H} {C c : ℝ≥0∞}
 /-- A subsequence has the same tempering constant. -/
 theorem comp_strictMono (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
     IsTemperedFoelner m (F ∘ φ) C where
-  compact j := h.compact (φ j)
+  isCompact j := h.isCompact (φ j)
   measurableSet j := h.measurableSet (φ j)
   pos j := h.pos (φ j)
   measure_lt_top j := h.measure_lt_top (φ j)
@@ -72,7 +72,7 @@ theorem tail (h : IsTemperedFoelner m F C) (n : ℕ) :
 /-- A positive finite change of scale preserves the bound and the Følner ratios. -/
 theorem smul_measure (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
     IsTemperedFoelner (c • m) F C where
-  compact := h.compact
+  isCompact := h.isCompact
   measurableSet := h.measurableSet
   pos j := by
     rw [smul_apply, smul_eq_mul]
@@ -102,7 +102,7 @@ In particular this applies to the counting measure of a finite group. -/
 theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m]
     [IsFiniteMeasure m] :
     IsTemperedFoelner m (fun _ ↦ Set.univ) 1 where
-  compact _ := isCompact_univ
+  isCompact _ := isCompact_univ
   measurableSet _ := MeasurableSet.univ
   pos _ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr (NeZero.ne m))
   measure_lt_top _ := MeasureTheory.measure_lt_top _ _
