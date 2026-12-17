@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
-import TauCeti.NumberTheory.ArithmeticFunction.FinMulAntidiag
 
 /-!
 # The hyperbolic cross
