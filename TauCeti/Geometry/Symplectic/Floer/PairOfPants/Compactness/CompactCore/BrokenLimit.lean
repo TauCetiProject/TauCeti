@@ -28,8 +28,9 @@ all asymptotic to the same orbit `x_q` of `H_q` at each end `q` and of topologic
   `C¹` solution `v` of the Floer equation of `K + δ_{p₀}` and `J_{p₀}` on `S \ Z`.
 * **The chains of levels.** Along each end `q`, read in its positive end chart `φ'_q`, a chain of
   Floer cylinders `w i` of the end data `H'_q(t) dt` and `J_q(t)` breaks off at heights escaping
-  along the end and drifting apart, with no energy lost between them, each level carrying energy at
-  least `δ'_q`; the levels run between orbits `γ 0, …, γ m` of `H'_q`.
+  along the end and drifting apart, each level carrying energy at least `δ'_q`; the levels run
+  between orbits `γ 0, …, γ m` of `H'_q`. No level is missed: far out along the end and away from
+  all the heights, every window of length `ℓ_q` eventually carries energy less than `δ'_q`.
 * **The matching.** The chain along `q` starts at the end orbit of `v` at `q`, and ends at the
   orbit `t ↦ x_q(±t)` of `H'_q`, the common asymptotic orbit of the solutions read in `φ'_q`.
 
@@ -57,8 +58,8 @@ gives at `t = 0` the convergence in the positive end chart which the chains of l
 
 The bubble trees at the points of `Z` and at the bubbling points of the levels
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Bubble`) are not joined to
-this configuration here, and neither is the energy carried by the necks between `v` and the first
-levels.
+this configuration here, and the energy carried by the necks, between `v` and the first levels as
+well as between consecutive levels, is not accounted for.
 
 ## Main results
 
@@ -92,58 +93,6 @@ variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {B : Puncture → ℝ}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I ⊤ M]
-  [CompactSpace M] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
-/-- The core-perturbed data `K + δ_p` as one-forms on `ℂ`, whose `ds` and `dt` components are
-those of `K + δ_p` in the real coordinates of `S`, and which for `p ∈ A` are `H_q(t) dt` beyond the
-height `2` of every end `q`, when every `δ_p` with `p ∈ A` vanishes off a set `D` on which every
-signed longitudinal end coordinate is at most `1`. -/
-private theorem exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture
-    {δs δt : P → ℝ × ℝ → M → ℝ} {A : Set P} {D : Set (ℝ × ℝ)}
-    (hcore : ∀ z ∈ D, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
-    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
-    ∃ K : P → ℂ → M → ℂ →L[ℝ] ℝ,
-      (∀ p z x, K p (equivRealProdCLM.symm z) x 1 =
-        pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs p z x) ∧
-      (∀ p z x, K p (equivRealProdCLM.symm z) x Complex.I =
-        pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt p z x) ∧
-      ∀ p ∈ A, ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
-        K p w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + (δs p (equivRealProdCLM w) x • reCLM +
-      δt p (equivRealProdCLM w) x • imCLM), fun _ _ _ ↦ by simp, fun _ _ _ ↦ by simp,
-    fun p hp q _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
-      (fun z hz ↦ hcore z hz q) (hs p hp) (ht p hp) hw x⟩
-
-omit [I.Boundaryless] [FiniteDimensional ℝ F] [FiniteDimensional ℝ P] in
-/-- Over a compact window `A × D'` of parameters and points of `S`, the pushforwards through `e`
-of the Hamiltonian vector fields of both components of the core-perturbed datum are bounded by one
-constant, uniformly in the target point. -/
-private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_le_and_le
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {δs δt : P → ℝ × ℝ → M → ℝ}
-    (hδs : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun q : (P × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
-    (hδt : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun q : (P × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {A : Set P} {D' : Set (ℝ × ℝ)} (hA : IsCompact A)
-    (hD' : IsCompact D') (hD'S : D' ⊆ thricePuncturedSphereReal) :
-    ∃ L, ∀ p ∈ A, ∀ z ∈ D', ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1 + δs p z y) x)‖ ≤ L ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y Complex.I + δt p z y)
-          x)‖ ≤ L := by
-  have hAS : ∀ r ∈ A ×ˢ D', r.2 ∈ thricePuncturedSphereReal := fun r hr ↦ hD'S hr.2
-  obtain ⟨Ls, hLs⟩ :=
-    hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hH hHs
-      hδs he (hA.prod hD') hAS 1
-  obtain ⟨Lt, hLt⟩ :=
-    hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hH hHs
-      hδt he (hA.prod hD') hAS Complex.I
-  exact ⟨max Ls Lt, fun p hp z hz x ↦ ⟨(hLs (p, z) ⟨hp, hz⟩ x).trans (le_max_left _ _),
-    (hLt (p, z) ⟨hp, hz⟩ x).trans (le_max_right _ _)⟩⟩
 
 /-- **Pairs of pants with core perturbations converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` with an analytic atlas, let `K` be the
@@ -322,8 +271,8 @@ theorem
           hHs hδt W Complex.I α) hJt hJc
       (fun D' hD' hD'S ↦ by
         simpa only [hK1, hKI] using
-          exists_forall_norm_mvfderiv_hamiltonianVectorField_le_and_le hω hH
-            (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
+          exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le_and_le
+            hω hH (fun q ↦ (hHs q).of_le (by norm_num)) (hδs.of_le (by norm_num))
             (hδt.of_le (by norm_num)) he hA hD' hD'S)
       (fun p hp q w x hw ↦ hKH p hp q w x ((le_max_right _ _).trans hw)) hH hHs
       (fun p hp q s t x hs' ↦ hJe p hp q s t x ((le_max_left _ _).trans hs')) he he_inj hde hnd
