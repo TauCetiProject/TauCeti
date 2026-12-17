@@ -19,13 +19,18 @@ import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Data.Nat.Pairing.Square
 
 /-!
-# Strong laws of large numbers
+# Laws of large numbers
 
 Mathlib's `ProbabilityTheory.strong_law_ae` takes a sequence of pairwise independent, identically
-distributed, integrable random variables on an abstract probability space. The canonical carrier of
-such a sequence is the countable power `Measure.infinitePi fun _ : ℕ => Q` with its coordinate maps,
-and this file specializes the strong law to it. It also states the strong law for the sample
-mean `TauCeti.finiteMean` and proves the infinite-mean extension for
+distributed, integrable random variables on an abstract probability space. We apply it to an
+i.i.d. sequence with common law `P` (`TauCeti.IsIndependentIdenticallyDistributed`). For a
+`P`-integrable statistic `s` with values in a real Banach space, the sample means converge almost
+surely to `∫ s dP`. For real-valued `s`, we also prove convergence in measure to the same limit.
+The strong law on the canonical model is the special case where the sequence consists of the
+coordinate maps of `Measure.infinitePi fun _ : ℕ => P`.
+
+We also state the strong law for the sample mean `TauCeti.finiteMean` and prove the
+infinite-mean extension for
 real variables whose positive part has infinite mean and whose negative part has finite mean: their
 averages tend almost surely to infinity. This form permits inverting sums in renewal and occupation
 limit theorems without a finite-mean hypothesis. For real variables of nonzero mean, the partial
