@@ -12,6 +12,7 @@ import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Levy.Transforms
 
@@ -93,8 +94,8 @@ theorem firstPassageKernel_ofReal (a : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     firstPassageKernel a t =
       ((a / (2 * √π) * t ^ (-(3 / 2 : ℝ)) * Real.exp (-a ^ 2 / (4 * t)) : ℝ) : ℂ) := by
   rw [firstPassageKernel_def]
-  push_cast [ofReal_cpow ht]
-  with_reducible rfl
+  simp only [ofReal_mul, ofReal_div, ofReal_neg, ofReal_pow, ofReal_ofNat, ofReal_exp,
+    ofReal_cpow ht]
 
 /-- For real `a ≥ 0` the first-passage kernel is, on `[0, ∞)`, the density of the Lévy law with
 location `0` and scale `a² / 2`. -/
@@ -102,9 +103,9 @@ theorem firstPassageKernel_ofReal_eq_levyPDFReal {a t : ℝ} (ha : 0 ≤ a) (ht 
     firstPassageKernel a t = Probability.levyPDFReal 0 (a ^ 2 / 2) t := by
   rcases ht.eq_or_lt with rfl | ht
   · simp
+  have hvar : a ^ 2 / 2 / (2 * π) = (a / 2) ^ 2 / π := by ring
   have hsqrt : √(a ^ 2 / 2 / (2 * π)) = a / (2 * √π) := by
-    rw [show a ^ 2 / 2 / (2 * π) = (a / 2) ^ 2 / π by ring, Real.sqrt_div (sq_nonneg _),
-      Real.sqrt_sq (by positivity), div_div]
+    rw [hvar, Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (by positivity), div_div]
   have hexp : -(a ^ 2 / 2) / (2 * t) = -a ^ 2 / (4 * t) := by ring
   rw [firstPassageKernel_ofReal a ht.le, Probability.levyPDFReal_of_lt ht, hsqrt, sub_zero, hexp]
 
@@ -114,10 +115,8 @@ private theorem norm_cpow_mul_cexp (w : ℂ) {t : ℝ} (ht : 0 ≤ t) :
       t ^ (-(3 / 2 : ℝ)) * Real.exp (-w.re / (4 * t)) := by
   rcases ht.eq_or_lt with rfl | ht
   · norm_num
-  have hre : (-w / (4 * t)).re = -w.re / (4 * t) := by
-    rw [← neg_re, ← div_ofReal_re]
-    push_cast
-    with_reducible rfl
+  have h4 : (4 : ℂ) * t = ((4 * t : ℝ) : ℂ) := by rw [ofReal_mul, ofReal_ofNat]
+  have hre : (-w / (4 * t)).re = -w.re / (4 * t) := by rw [h4, div_ofReal_re, neg_re]
   rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, norm_exp, hre]
   norm_num
 
@@ -136,10 +135,8 @@ private theorem exists_norm_firstPassageKernel_le {a : ℂ} (ha : 0 < (a ^ 2).re
   rcases ht.eq_or_lt with rfl | ht
   · simp
   have hexp : Real.exp (-c / (4 * t)) ≤ 32 / c ^ 2 * t ^ 2 := by
-    calc Real.exp (-c / (4 * t)) = (Real.exp (c / (4 * t)))⁻¹ := by rw [neg_div, Real.exp_neg]
-      _ ≤ ((c / (4 * t)) ^ 2 / (2 : ℕ).factorial)⁻¹ := by
-        gcongr
-        exact Real.pow_div_factorial_le_exp _ (by positivity) 2
+    calc Real.exp (-c / (4 * t)) = Real.exp (-(c / (4 * t))) := by rw [neg_div]
+      _ ≤ (2 : ℕ).factorial / (c / (4 * t)) ^ 2 := exp_neg_le_factorial_div_pow (by positivity) 2
       _ = 32 / c ^ 2 * t ^ 2 := by
         rw [Nat.factorial_two]
         field_simp
@@ -313,18 +310,15 @@ principal square root. In particular `∫₀^∞ ψ_a = 1`. -/
 theorem hasLaplace_firstPassageKernel {a s : ℂ} (ha : 0 < (a ^ 2).re) (ha' : 0 < a.re)
     (hs : 0 ≤ s.re) :
     HasLaplace (firstPassageKernel a) s (cexp (-(a * s ^ (1 / 2 : ℂ)))) := by
-  have hroot : (a ^ 2) ^ (1 / 2 : ℂ) = a := by
-    have h := abs_lt.mp (abs_arg_lt_pi_div_two_iff.mpr (Or.inl ha'))
-    simpa using pow_cpow_nat_inv (x := a) (n := 2) (by simpa using h.1) (by simpa using h.2.le)
-  have hfun (t : ℝ) : cexp (-s * t) • firstPassageKernel a t = a / (2 * (√π : ℂ)) *
-      (cexp (-s * t) • ((t : ℂ) ^ (-(3 / 2 : ℂ)) * cexp (-a ^ 2 / (4 * t)))) := by
-    simp only [firstPassageKernel_def, smul_eq_mul]
-    ring
-  refine HasLaplace.intro ?_ ?_
-  · simpa only [hfun] using (integrable_integrand hs ha).const_mul _
-  · have h := normalizedTransform_eq hs ha
-    rw [normalizedTransform, hroot] at h
-    simpa only [hfun, integral_const_mul] using h
+  have hroot : (a ^ 2) ^ (1 / 2 : ℂ) = a := by simpa only [one_div] using sq_cpow_two_inv ha'
+  -- `ψ_a` is `a / (2√π)` times the integrand of `normalizedTransform`
+  have hf : (a / (2 * (√π : ℂ))) • (fun t : ℝ ↦ (t : ℂ) ^ (-(3 / 2 : ℂ)) *
+      cexp (-a ^ 2 / (4 * t))) = firstPassageKernel a :=
+    funext fun t ↦ by rw [Pi.smul_apply, smul_eq_mul, firstPassageKernel_def, mul_assoc]
+  have h := normalizedTransform_eq hs ha
+  rw [normalizedTransform, hroot] at h
+  have hL := (integrable_integrand hs ha).hasLaplace.const_smul (a / (2 * (√π : ℂ)))
+  rwa [hf, smul_eq_mul, h] at hL
 
 /-! ### The convolution semigroup -/
 
@@ -355,12 +349,11 @@ private theorem fourier_indicator_firstPassageKernel {a : ℂ} (ha : 0 < (a ^ 2)
   rw [← (hasLaplace_firstPassageKernel ha ha' (s := 2 * π * ξ * I) (by simp)).integral_eq,
     Real.fourier_real_eq_integral_exp_smul, ← integral_indicator measurableSet_Ioi]
   congr 1 with t
-  by_cases ht : t ∈ Ioi 0
-  · rw [indicator_of_mem ht, indicator_of_mem ht]
-    congr 2
-    push_cast
-    ring
-  · rw [indicator_of_notMem ht, indicator_of_notMem ht, smul_zero]
+  rw [indicator_smul_apply]
+  -- the phases agree: `e^{-2πi t ξ} = e^{-(2πi ξ) t}`
+  congr 2
+  push_cast
+  ring
 
 /-- **The convolution semigroup of first-passage kernels.** For `a` and `b` in the sector
 `Re z² > 0`, `Re z > 0`, which contains the positive reals, `ψ_a ∗ ψ_b = ψ_{a+b}` on `[0, ∞)`;
