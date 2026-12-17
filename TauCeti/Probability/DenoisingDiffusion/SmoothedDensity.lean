@@ -79,6 +79,10 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.smoothedDensity_multivariateGaussian` and
   `TauCeti.Probability.noisyScore_multivariateGaussian`: for `μ₀ = N(m, S)`, `p` is the density of
   `N(c • m, c² S + s² • 1)` and the score is `-(c² S + s² • 1)⁻¹ (y - c • m)`.
+* `TauCeti.Probability.integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg` and
+  `TauCeti.Probability.smoothedDensity_smul_dirac_add_dirac_neg`: for the symmetric two-point
+  measure `a • (δ_{x₀} + δ_{-x₀})`, Gaussian-weighted integrals and the smoothed density in closed
+  form.
 
 ## References
 
@@ -580,5 +584,46 @@ theorem noisyScore_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix 
   rw [noisyScore_apply, smoothedDensity_multivariateGaussian m hS hs]
   exact (hasGradientAt_log_multivariateGaussianPDFReal
     ((hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)) (c • m) y).gradient
+
+/-! ### A symmetric two-point law -/
+
+section TwoPoint
+
+open scoped RealInnerProductSpace
+
+/-- Against the symmetric two-point measure `a • (δ_{x₀} + δ_{-x₀})`, an integral weighted by the
+Gaussian kernel `φ_{s²}(y - c • x)` is `a φ_{s²}(y + c • x₀)` times the combination
+`exp (c ⟪x₀, y⟫ / s²)² • f x₀ + f (-x₀)` of the values at the two atoms. -/
+theorem integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (a : ℝ≥0∞)
+    (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) (f : EuclideanSpace ℝ ι → E) :
+    ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • f x
+        ∂(a • (Measure.dirac x₀ + Measure.dirac (-x₀))) =
+      (a.toReal * multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀)) •
+        (Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 • f x₀ + f (-x₀)) := by
+  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
+    (by positivity : 0 < s ^ 2) y (c • x₀)
+  have he : Real.exp (2 * ⟪y, c • x₀⟫ / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
+    rw [← Real.exp_natCast_mul, real_inner_smul_right, real_inner_comm]
+    congr 1
+    push_cast
+    ring
+  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
+    integral_dirac]
+  rw [smul_neg, sub_neg_eq_add, hE, he]
+  module
+
+/-- The smoothed density of the symmetric two-point measure `a • (δ_{x₀} + δ_{-x₀})` is
+`a φ_{s²}(y + c • x₀) (exp (c ⟪x₀, y⟫ / s²)² + 1)`. -/
+theorem smoothedDensity_smul_dirac_add_dirac_neg (a : ℝ≥0∞) (x₀ : EuclideanSpace ℝ ι)
+    (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
+      a.toReal * multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) *
+        (Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 + 1) := by
+  simpa only [smoothedDensity_apply, smul_eq_mul, mul_one] using
+    integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg (c := c) a x₀ hs y
+      fun _ ↦ (1 : ℝ)
+
+end TwoPoint
 
 end TauCeti.Probability
