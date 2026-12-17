@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.MaassForms.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
@@ -168,10 +169,6 @@ private theorem differentiableAt_of_contDiffOn {G : ℂ → ℂ} {n : WithTop �
   (hG.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds (mem_upperHalfPlaneSet x hy))).differentiableAt
     hn
 
-private theorem contDiffOn_fderiv_apply {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet)
-    (v : ℂ) : ContDiffOn ℝ 1 (fun p ↦ fderiv ℝ G p v) upperHalfPlaneSet :=
-  (hG.fderiv_of_isOpen isOpen_upperHalfPlaneSet (m := 1) (by norm_num)).clm_apply contDiffOn_const
-
 /-- The integrand `(t, x) ↦ e(-νx/w) G(x + it)` of the modes is `Cⁿ` on `t > 0`. -/
 private theorem contDiffOn_cexp_mul_comp_add_mul_I {G : ℂ → ℂ} {n : WithTop ℕ∞}
     (hG : ContDiffOn ℝ n G upperHalfPlaneSet) (ν w : ℝ) :
@@ -248,7 +245,8 @@ private theorem integral_cexp_mul_fderiv_fderiv_one {G : ℂ → ℂ}
   exact integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt hw
     (fun x ↦ hasDerivAt_comp_ofReal_add (differentiableAt_of_contDiffOn two_ne_zero hG x hy))
     (fun x ↦ hasDerivAt_comp_ofReal_add
-      (differentiableAt_of_contDiffOn one_ne_zero (contDiffOn_fderiv_apply hG 1) x hy))
+      (differentiableAt_of_contDiffOn one_ne_zero
+        (hG.fderiv_apply_of_isOpen isOpen_upperHalfPlaneSet (m := 1) (by norm_num) 1) x hy))
     (continuous_comp_ofReal_add
       (hG.continuousOn_fderiv_fderiv_apply isOpen_upperHalfPlaneSet 1) hy) hper0 hper'0
 
@@ -278,7 +276,9 @@ private theorem deriv_deriv_lineMode {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G 
     (hasDerivAt_integral_cexp_mul (hG.of_le (by norm_num)) ν w 0 w ht).const_mul _
   have hm2 : HasDerivAt (fun t : ℝ ↦ (w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ G (x + t * I) I)
       ((w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ (fun q ↦ fderiv ℝ G q I) (x + y * I) I) y :=
-    (hasDerivAt_integral_cexp_mul (contDiffOn_fderiv_apply hG I) ν w 0 w hy).const_mul _
+    (hasDerivAt_integral_cexp_mul
+      (hG.fderiv_apply_of_isOpen isOpen_upperHalfPlaneSet (m := 1) (by norm_num) I) ν w 0 w
+      hy).const_mul _
   have hderiv : deriv (lineMode G w ν) =ᶠ[𝓝 y]
       fun t : ℝ ↦ (w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ G (x + t * I) I := by
     filter_upwards [Ioi_mem_nhds hy] with t ht using (hm1 t ht).deriv
