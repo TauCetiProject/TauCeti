@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
+import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexEvaluation
 
 /-!
 # Subcomplexes transported along isomorphisms, and the empty subcomplex
@@ -24,6 +25,10 @@ so results about subfunctors of type-valued functors apply to subcomplexes.
 
 The empty subcomplex `⊥` has no simplices, so it is not `Nonempty`; for instance, slices and
 coslices over a diagram restricted to `⊥` are the whole simplicial set.
+
+A simplicial set covered by a family of subcomplexes is their union, so maps out of it are
+determined by their restrictions to the members of the family; when the family is an increasing
+sequence, compatible maps out of its members glue to a map out of the simplicial set.
 
 ## Main results
 
@@ -44,6 +49,9 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
+* `SSet.Subcomplex.hom_ext_of_iSup_eq_top`, `SSet.Subcomplex.exists_ι_comp_eq_of_iSup_eq_top`:
+  maps out of a simplicial set covered by subcomplexes, respectively by an increasing sequence of
+  subcomplexes, are determined by, respectively glued from, their restrictions.
 -/
 
 public section
@@ -175,5 +183,35 @@ lemma homOfLE_fromPreimage (A : X.Subcomplex) (p : Y ⟶ X)
 @[simp]
 lemma not_nonempty_bot : ¬ ((⊥ : X.Subcomplex) : SSet.{u}).Nonempty :=
   (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
+
+/-- Maps out of a simplicial set covered by a family of subcomplexes are determined by their
+restrictions to the members of the family. -/
+lemma hom_ext_of_iSup_eq_top {ι : Sort*} {A : ι → X.Subcomplex} (hA : ⨆ i, A i = ⊤)
+    {f g : X ⟶ Y} (h : ∀ i, (A i).ι ≫ f = (A i).ι ≫ g) : f = g := by
+  ext m x
+  have hx : x ∈ (⨆ i, A i).obj m := by rw [hA]; trivial
+  rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hx
+  obtain ⟨i, hi⟩ := hx
+  exact ConcreteCategory.congr_hom (congr_app (h i) m) ⟨x, hi⟩
+
+/-- Maps out of the members of an increasing sequence of subcomplexes covering a simplicial set,
+compatible with the inclusions, glue to a map out of the simplicial set. -/
+lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, A n = ⊤)
+    (f : ∀ n, (A n : SSet.{u}) ⟶ Y)
+    (hf : ∀ n, homOfLE (A.monotone n.le_succ) ≫ f (n + 1) = f n) :
+    ∃ g : X ⟶ Y, ∀ n, (A n).ι ≫ g = f n := by
+  have hf' (a b : ℕ) (hab : a ≤ b) : homOfLE (A.monotone hab) ≫ f b = f a := by
+    induction b, hab using Nat.le_induction with
+    | base => rw [homOfLE_refl, Category.id_comp]
+    | succ b hab ih => rw [← ih, ← hf b, homOfLE_comp_assoc]
+  -- The sequence is a filtered diagram of subcomplexes with union `⊤`, a colimit in `SSet`.
+  let c := Preorder.colimitCoconeOfIsLUB A.monotone.functor (pt := ⊤)
+    (by rw [← hA]; exact isLUB_iSup)
+  let hc := Limits.isColimitOfPreserves Subcomplex.toSSetFunctor c.isColimit
+  let s : Limits.Cocone (A.monotone.functor ⋙ Subcomplex.toSSetFunctor) :=
+    { pt := Y
+      ι := { app := f
+             naturality := fun a b φ ↦ (hf' a b (leOfHom φ)).trans (Category.comp_id _).symm } }
+  exact ⟨(topIso X).inv ≫ hc.desc s, fun n ↦ (Category.assoc _ _ _).symm.trans (hc.fac s n)⟩
 
 end SSet.Subcomplex
