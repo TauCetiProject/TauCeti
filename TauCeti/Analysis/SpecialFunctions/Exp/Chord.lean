@@ -20,8 +20,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
-* `Real.chord_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at
-  most `1`.
+* `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
+  at most `1`.
 * `Real.exists_chord_exp_mul`: for all real `c₁`, `c₂` there is an affine function above
   `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 
@@ -75,7 +75,7 @@ theorem exp_mul_sub_one_lt_div_mul {b t s : ℝ} (hb : b ≠ 0) (ht : 0 < t) (ht
 exponential: `e^{ta}` lies below the chord of `exp` between `0` and `t b`
 (`Real.exp_mul_le_add_mul` on `[0, b]`); `b ≤ 0` reflects to `[-b, -a]` at `-t`, the value is
 symmetric in `a` and `b`, and for `a = b` it is `0 / 0 = 0`. -/
-theorem chord_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
+theorem chord_exp_mul_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
   have key : ∀ {a b : ℝ}, 0 ≤ a → a < b → ∀ t : ℝ,
       (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
@@ -84,12 +84,13 @@ theorem chord_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
     have h := exp_mul_le_add_mul hb ⟨ha, hlt.le⟩ t
     rw [div_le_one (sub_pos.2 hlt)]
     simp only [mul_zero, exp_zero, zero_mul, sub_zero, mul_one, div_self hb.ne'] at h
-    have hscaled : b * (1 + (exp (t * b) - 1) / b * a) = b + (exp (t * b) - 1) * a := by
-      field_simp
-    linarith [mul_le_mul_of_nonneg_left h hb.le]
+    have hscaled := mul_le_mul_of_nonneg_left h hb.le
+    rw [mul_add, mul_one, ← mul_assoc, mul_div_cancel₀ _ hb.ne', sub_mul, one_mul,
+      mul_comm (exp (t * b)) a] at hscaled
+    linarith
   wlog hle : a ≤ b generalizing a b
   · have h := this (a := b) (b := a) (by rwa [mul_comm]) (not_le.1 hle).le
-    rwa [← neg_sub b a, div_neg, ← neg_div, neg_sub] at h
+    rwa [← neg_div_neg_eq, neg_sub, neg_sub] at h
   rcases hle.eq_or_lt with rfl | hlt
   · simp
   rcases le_or_gt 0 a with ha | ha
