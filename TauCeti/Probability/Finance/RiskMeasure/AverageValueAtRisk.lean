@@ -268,14 +268,39 @@ section Dual
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
+/-- An integrable function under `P` is integrable under every `Q` with `t • Q ≤ P`, `t > 0`. -/
+private theorem integrable_of_ofReal_smul_le {Q : Measure Ω} {f : Ω → ℝ} (h0 : 0 < t)
+    (hQ : ENNReal.ofReal t • Q ≤ P) (hf : Integrable f P) : Integrable f Q :=
+  (integrable_smul_measure (ENNReal.ofReal_pos.2 h0).ne' ENNReal.ofReal_ne_top).1
+    (hf.mono_measure hQ)
+
+/-- Average Value at Risk at level one of the law of `X` is the expected loss `E_P[-X]`. -/
+private theorem averageValueAtRisk_map_one [IsProbabilityMeasure P] (hX : AEMeasurable X P) :
+    averageValueAtRisk (P.map X) 1 = ∫ ω, -X ω ∂P := by
+  have := (Measure.isProbabilityMeasure_map_iff hX).2 ‹_›
+  rw [averageValueAtRisk_one,
+    integral_map hX (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x) _), integral_neg]
+
+/-- The Rockafellar–Uryasev formula `isLeast_averageValueAtRisk` for the law of an integrable
+position `X`, with the integrals pulled back to `Ω`. -/
+private theorem isLeast_averageValueAtRisk_map [IsProbabilityMeasure P] (hX : Integrable X P)
+    (h0 : 0 < t) (h1 : t < 1) :
+    IsLeast (range fun z : ℝ ↦ z + t⁻¹ * ∫ ω, max (-X ω - z) 0 ∂P)
+        (averageValueAtRisk (P.map X) t) ∧
+      {z : ℝ | z + t⁻¹ * ∫ ω, max (-X ω - z) 0 ∂P = averageValueAtRisk (P.map X) t} =
+        Icc (valueAtRisk (P.map X) t) (-(P.map X).quantile t) := by
+  have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 ‹_›
+  have e (z : ℝ) : ∫ x, max (-x - z) 0 ∂(P.map X) = ∫ ω, max (-X ω - z) 0 ∂P :=
+    integral_map hX.aemeasurable (by fun_prop)
+  simpa only [e] using isLeast_averageValueAtRisk _
+    ((integrable_map_measure (by fun_prop) hX.aemeasurable).2 hX.neg.pos_part) h0 h1
+
 /-- The weak duality bound: if `t • Q ≤ P` for a probability measure `Q` and a level `t > 0`,
 then `E_Q[-X] ≤ z + t⁻¹ E_P[(-X - z)⁺]` for every `z`. -/
 private theorem integral_neg_le_add_integral_max [IsFiniteMeasure P] (hX : Integrable X P)
     (h0 : 0 < t) {Q : Measure Ω} [IsProbabilityMeasure Q] (hQ : ENNReal.ofReal t • Q ≤ P) (z : ℝ) :
     ∫ ω, -X ω ∂Q ≤ z + t⁻¹ * ∫ ω, max (-X ω - z) 0 ∂P := by
-  have hc0 : ENNReal.ofReal t ≠ 0 := by simpa using h0
-  have hXQ : Integrable X Q :=
-    (integrable_smul_measure hc0 ENNReal.ofReal_ne_top).1 (hX.mono_measure hQ)
+  have hXQ : Integrable X Q := integrable_of_ofReal_smul_le h0 hQ hX
   -- `E_Q[(-X - z)⁺] ≤ t⁻¹ E_P[(-X - z)⁺]`, since `t • Q ≤ P`.
   have hmono := integral_mono_measure hQ (ae_of_all _ fun ω ↦ le_max_right (-X ω - z) 0)
     (hX.neg.sub (integrable_const z)).pos_part
@@ -298,19 +323,14 @@ for `t ≤ 1`. -/
 theorem integral_neg_le_averageValueAtRisk [IsProbabilityMeasure P] (hX : Integrable X P)
     (h0 : 0 < t) {Q : Measure Ω} [IsProbabilityMeasure Q] (hQ : ENNReal.ofReal t • Q ≤ P) :
     ∫ ω, -X ω ∂Q ≤ averageValueAtRisk (P.map X) t := by
-  have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 ‹_›
   rcases lt_or_ge t 1 with h1 | h1
-  · obtain ⟨z, hz⟩ := (isLeast_averageValueAtRisk _
-      ((integrable_map_measure (by fun_prop) hX.aemeasurable).2 hX.neg.pos_part) h0 h1).1.1
-    dsimp only at hz
-    rw [← hz, integral_map hX.aemeasurable (by fun_prop)]
+  · obtain ⟨z, hz⟩ := (isLeast_averageValueAtRisk_map hX h0 h1).1.1
+    rw [← hz]
     exact integral_neg_le_add_integral_max hX h0 hQ z
   · -- The mass of `t • Q` gives `t ≤ 1`, so `t = 1` and `Q ≤ P` forces `Q = P`.
     obtain rfl : t = 1 := le_antisymm (by simpa using hQ univ) h1
     rw [ENNReal.ofReal_one, one_smul] at hQ
-    rw [Measure.eq_of_le_of_isProbabilityMeasure hQ, averageValueAtRisk_one,
-      integral_map hX.aemeasurable (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x) _),
-      integral_neg]
+    rw [Measure.eq_of_le_of_isProbabilityMeasure hQ, averageValueAtRisk_map_one hX.aemeasurable]
 
 /-- If `a ≤ t ≤ a + b` with `0 ≤ b`, then `a + κ b = t` for some `κ ∈ [0, 1]`. -/
 private theorem exists_mem_Icc_add_mul_eq {a b : ℝ} (hb : 0 ≤ b) (ha : a ≤ t) (hab : t ≤ a + b) :
@@ -360,14 +380,16 @@ private theorem exists_smul_le_integral_sub_eq [IsFiniteMeasure P] {Y : Ω → �
   -- The atom `B` does not contribute, since `q - Y = 0` there.
   have hf : Integrable (fun ω ↦ q - Y ω) P := (integrable_const q).sub hYi
   have hB0 : ∫ ω in B, (q - Y ω) ∂P = 0 :=
-    setIntegral_eq_zero_of_forall_eq_zero fun ω hω ↦ by simp [show Y ω = q from hω]
+    setIntegral_eq_zero_of_forall_eq_zero fun ω hω ↦ by
+      simp [Set.mem_singleton_iff.1 (Set.mem_preimage.1 hω)]
   have hA' : ∫ ω in A, (q - Y ω) ∂P = ∫ ω, max (q - Y ω) 0 ∂P := by
     rw [← integral_indicator hA]
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
     dsimp only
     by_cases h : Y ω < q
-    · rw [indicator_of_mem (show ω ∈ A from h), max_eq_left (sub_nonneg.2 h.le)]
-    · rw [indicator_of_notMem (show ω ∉ A from h), max_eq_right (sub_nonpos.2 (not_lt.1 h))]
+    · rw [indicator_of_mem (Set.mem_preimage.2 h), max_eq_left (sub_nonneg.2 h.le)]
+    · rw [indicator_of_notMem (fun hA ↦ h (Set.mem_preimage.1 hA)),
+        max_eq_right (sub_nonpos.2 (not_lt.1 h))]
   rw [ProbabilityMeasure.coe_mk, integral_smul_measure, integral_add_measure hf.restrict
     (hf.restrict.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, hB0, hA',
     ENNReal.toReal_inv, ENNReal.toReal_ofReal h0.le]
@@ -392,25 +414,22 @@ private theorem exists_integral_neg_eq_averageValueAtRisk [IsProbabilityMeasure 
   set q := (P.map Y).upperQuantile t
   have ha : P.real (Y ⁻¹' Iio q) ≤ t := by
     rw [← map_measureReal_apply hY measurableSet_Iio]
-    exact (Measure.le_upperQuantile_iff _ h0 h1).1 le_rfl
+    exact Measure.measureReal_Iio_upperQuantile_le _ h0
   have hab : t ≤ P.real (Y ⁻¹' Iio q) + P.real (Y ⁻¹' {q}) := by
     rw [← map_measureReal_apply hY measurableSet_Iio,
       ← map_measureReal_apply hY (measurableSet_singleton q),
       ← measureReal_union (disjoint_singleton_right.2 (lt_irrefl q)) (measurableSet_singleton q),
-      Iio_union_right, ← cdf_eq_real, ← Measure.quantile_le_iff _ h0 h1]
-    exact Measure.quantile_le_upperQuantile _ h0 h1
+      Iio_union_right, ← cdf_eq_real]
+    exact Measure.le_cdf_upperQuantile _ h1
   obtain ⟨Q, hQ, hQint⟩ := exists_smul_le_integral_sub_eq hY hYi h0 ha hab
   refine ⟨Q, hQ, ?_⟩
-  have hc0 : ENNReal.ofReal t ≠ 0 := by simpa using h0
   have hQP : (Q : Measure Ω) ≪ P :=
-    (Measure.absolutelyContinuous_smul hc0).trans (Measure.absolutelyContinuous_of_le hQ)
-  have hYQ : Integrable Y Q :=
-    (integrable_smul_measure hc0 ENNReal.ofReal_ne_top).1 (hYi.mono_measure hQ)
+    (Measure.absolutelyContinuous_smul (ENNReal.ofReal_pos.2 h0).ne').trans
+      (Measure.absolutelyContinuous_of_le hQ)
+  have hYQ : Integrable Y Q := integrable_of_ofReal_smul_le h0 hQ hYi
   -- At `z = VaR_t = -q` the Rockafellar–Uryasev function takes the value `AVaR_t`.
   have hV := valueAtRisk_mem_Icc (P.map Y) h0 h1
-  rw [← (isLeast_averageValueAtRisk _ ((integrable_map_measure (by fun_prop)
-    hY.aemeasurable).2 hYi.neg.pos_part) h0 h1).2, mem_ofPred_eq,
-    integral_map hY.aemeasurable (by fun_prop), valueAtRisk_def] at hV
+  rw [← (isLeast_averageValueAtRisk_map hYi h0 h1).2, mem_ofPred_eq, valueAtRisk_def] at hV
   simp only [neg_sub_neg] at hV
   have hXQ : ∫ ω, -X ω ∂(Q : Measure Ω) = ∫ ω, -Y ω ∂(Q : Measure Ω) := by
     refine integral_congr_ae ?_
@@ -433,11 +452,7 @@ theorem isGreatest_integral_averageValueAtRisk [IsProbabilityMeasure P] (hX : In
     · exact exists_integral_neg_eq_averageValueAtRisk hX h0 h1
     · have hP : ENNReal.ofReal 1 • ((⟨P, ‹_›⟩ : ProbabilityMeasure Ω) : Measure Ω) ≤ P := by simp
       refine ⟨⟨P, ‹_›⟩, hP, ?_⟩
-      dsimp only
-      have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 ‹_›
-      rw [averageValueAtRisk_one, ProbabilityMeasure.coe_mk,
-        integral_map hX.aemeasurable (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x) _),
-        integral_neg]
+      exact (averageValueAtRisk_map_one hX.aemeasurable).symm
   · rintro _ ⟨Q, hQ, rfl⟩
     exact integral_neg_le_averageValueAtRisk hX h0 hQ
 
