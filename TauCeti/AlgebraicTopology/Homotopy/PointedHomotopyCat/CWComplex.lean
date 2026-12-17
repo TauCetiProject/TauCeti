@@ -23,7 +23,7 @@ Hausdorff and carries a classical CW structure on the whole space in which its b
 the choice of cells plays no role in the homotopy category. The property is invariant under
 homeomorphisms preserving the basepoints
 (`TauCeti.BasedTopologicalSpace.isPointedCW_of_homeomorph`), and such a homeomorphism is an
-isomorphism of `TauCeti.PointedCWHomotopyCat` (`TauCeti.PointedCWHomotopyCat.isoOfHomeomorph`).
+isomorphism of `TauCeti.PointedCWHomotopyCat` (`TauCeti.PointedCWHomotopyCat.isoOfHomeo`).
 
 The full subcategory of the pointed homotopy category on these spaces is
 `TauCeti.PointedCWHomotopyCat`. It is the domain of reduced cohomology theories, and it is closed
@@ -194,7 +194,7 @@ lemma homMk_eq_homMk_iff {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
   ObjectProperty.hom_ext_iff.trans (PointedHomotopyCat.quotient_map_eq_iff f g)
 
 /-- The isomorphism of pointed CW complexes given by a homeomorphism preserving the basepoints. -/
-def isoOfHomeomorph {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X} {hY : isPointedCW Y}
+def isoOfHomeo {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X} {hY : isPointedCW Y}
     (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) : of X hX ≅ of Y hY where
   hom := homMk ⟨⟨e, e.continuous⟩, he⟩
   inv := homMk ⟨⟨e.symm, e.symm.continuous⟩, e.symm_apply_eq.2 he.symm⟩
@@ -206,15 +206,15 @@ def isoOfHomeomorph {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X} {hY :
     exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun _ ↦ by simp))
 
 @[simp]
-lemma isoOfHomeomorph_hom {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
+lemma isoOfHomeo_hom {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
     {hY : isPointedCW Y} (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) :
-    (isoOfHomeomorph (hX := hX) (hY := hY) e he).hom = homMk ⟨⟨e, e.continuous⟩, he⟩ :=
+    (isoOfHomeo (hX := hX) (hY := hY) e he).hom = homMk ⟨⟨e, e.continuous⟩, he⟩ :=
   (rfl)
 
 @[simp]
-lemma isoOfHomeomorph_inv {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
+lemma isoOfHomeo_inv {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
     {hY : isPointedCW Y} (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) :
-    (isoOfHomeomorph (hX := hX) (hY := hY) e he).inv =
+    (isoOfHomeo (hX := hX) (hY := hY) e he).inv =
       homMk ⟨⟨e.symm, e.symm.continuous⟩, e.symm_apply_eq.2 he.symm⟩ :=
   (rfl)
 

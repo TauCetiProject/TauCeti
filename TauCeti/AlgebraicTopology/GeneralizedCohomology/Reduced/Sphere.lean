@@ -64,6 +64,12 @@ lemma sphereSuspensionIso_hom (m : ℤ) (r : ℕ) :
       (E.E (m + 1)).map (reducedSuspensionSphereIso r).inv.op :=
   (rfl)
 
+/-- The inverse map of `TauCeti.ReducedCohomologyTheory.sphereSuspensionIso`. -/
+lemma sphereSuspensionIso_inv (m : ℤ) (r : ℕ) :
+    (E.sphereSuspensionIso m r).inv = (E.E (m + 1)).map (reducedSuspensionSphereIso r).hom.op ≫
+      (E.suspensionIso m).inv.app (op (sphere r)) :=
+  (rfl)
+
 /-- **Suspension identifies the reduced cohomology of spheres.** For integers `n` and `m` with
 `m + r = n`, applying the suspension isomorphism `r` times identifies `Eⁿ(Sʳ)` with `Eᵐ(S⁰)`. -/
 def sphereIso : (r : ℕ) → {n m : ℤ} → m + r = n →

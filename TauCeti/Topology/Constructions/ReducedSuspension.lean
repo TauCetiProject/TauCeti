@@ -337,6 +337,11 @@ theorem mapHomeomorph_mk (e : X ≃ₜ Y) (he : e x₀ = y₀) (p : X × I) :
   map_mk ⟨e, e.continuous⟩ he p
 
 @[simp]
+theorem mapHomeomorph_symm (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    (mapHomeomorph e he).symm = mapHomeomorph e.symm (e.symm_apply_eq.2 he.symm) :=
+  (rfl)
+
+@[simp]
 theorem mapHomeomorph_basepoint (e : X ≃ₜ Y) (he : e x₀ = y₀) :
     mapHomeomorph e he (basepoint : ReducedSuspension X x₀) = basepoint :=
   map_basepoint ⟨e, e.continuous⟩ he

@@ -16,18 +16,19 @@ public import TauCeti.Topology.CWComplex.Classical.ULift
 
 The **pointed sphere** `Sⁿ` (`TauCeti.BasedTopologicalSpace.sphere n`) is Mathlib's `n`-sphere
 `TopCat.sphere n`, the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))` lifted to an arbitrary
-universe, based at its north pole `e_last` (`TauCeti.sphereNorthPole`). It is a pointed CW complex
-(`TauCeti.BasedTopologicalSpace.isPointedCW_sphere`): the sphere has a CW structure with one
-`0`-cell, at a pole, and one `n`-cell (`TauCeti.sphereSpaceCWComplex`), and a homeomorphism of
+universe, based at its north pole `e_last` (`TauCeti.sphereNorthPole`). The homeomorphism
+`TauCeti.BasedTopologicalSpace.sphereHomeomorph` lowers it back to the unit sphere. It is a pointed
+CW complex (`TauCeti.BasedTopologicalSpace.isPointedCW_sphere`): the sphere has a CW structure with
+one `0`-cell, at a pole, and one `n`-cell (`TauCeti.sphereSpaceCWComplex`), and a homeomorphism of
 the sphere moving that pole to the north pole carries it to a CW structure in which the north pole
 is a `0`-cell.
 
 In the pointed homotopy category of pointed CW complexes, the reduced suspension of `Sⁿ` is
 `Sⁿ⁺¹` (`TauCeti.PointedCWHomotopyCat.reducedSuspensionSphereIso`), for every `n ≥ 0`, through
-the homeomorphisms `ΣSⁿ ≃ₜ Sⁿ⁺¹` of `TauCeti.sphereReducedSuspensionHomeomorph` (for `n ≥ 1`) and
-`TauCeti.zeroSphereReducedSuspensionHomeomorph` (for `n = 0`). Iterating the suspension
-isomorphisms of a reduced cohomology theory along these isomorphisms computes its values on
-spheres from its values on `S⁰`.
+the based homeomorphism `TauCeti.BasedTopologicalSpace.reducedSuspensionSphereHomeomorph`, the
+homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of unit spheres `TauCeti.sphereSuspensionHomeomorph` lifted to the
+pointed spheres. Iterating the suspension isomorphisms of a reduced cohomology theory along these
+isomorphisms computes its values on spheres from its values on `S⁰`.
 
 ## References
 
@@ -42,6 +43,7 @@ noncomputable section
 universe u
 
 open CategoryTheory Metric Set Topology Topology.RelCWComplex
+open scoped unitInterval
 
 namespace TauCeti
 
@@ -50,7 +52,22 @@ namespace BasedTopologicalSpace
 /-- The **pointed `n`-sphere**: Mathlib's `n`-sphere `TopCat.sphere n`, the unit sphere of
 `EuclideanSpace ℝ (Fin (n + 1))` lifted to the universe `u`, based at its north pole. -/
 abbrev sphere (n : ℕ) : BasedTopologicalSpace.{u} :=
+  -- `TopCat.sphere n` is by definition `ULift (Metric.sphere …)`, so the basepoint is a lift.
   ⟨TopCat.sphere.{u} n, ⟨sphereNorthPole n⟩⟩
+
+/-- The pointed `n`-sphere is homeomorphic to the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))`:
+its carrier `TopCat.sphere n` is by definition the universe lift of that sphere, and this is the
+lowering homeomorphism. -/
+def sphereHomeomorph (n : ℕ) :
+    (sphere.{u} n).carrier ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
+  Homeomorph.ulift
+
+/-- The homeomorphism `TauCeti.BasedTopologicalSpace.sphereHomeomorph` sends the basepoint to the
+north pole. -/
+@[simp]
+lemma sphereHomeomorph_basepoint (n : ℕ) :
+    sphereHomeomorph.{u} n (sphere n).basepoint = sphereNorthPole n :=
+  (rfl)
 
 /-- The lift of the sphere to the universe `u`, based at the `0`-cell of
 `TauCeti.sphereSpaceCWComplex`, is a pointed CW complex. -/
@@ -76,7 +93,34 @@ lemma isPointedCW_sphere (n : ℕ) : isPointedCW (sphere.{u} n) := by
   obtain ⟨r, hr⟩ := Sphere.exists_homeomorph_apply_eq
     (spherePolePoint (Fintype.card_fin (n + 1))) (sphereNorthPole n)
   exact isPointedCW_of_homeomorph (isPointedCW_sphere_spherePolePoint n)
-    (Homeomorph.ulift.trans (r.trans Homeomorph.ulift.symm)) (congrArg ULift.up hr)
+    (Homeomorph.ulift.trans (r.trans (sphereHomeomorph n).symm))
+    ((sphereHomeomorph n).symm_apply_eq.2 (hr.trans (sphereHomeomorph_basepoint.{u} n).symm))
+
+/-- The based homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of pointed spheres, for every `n ≥ 0`: the homeomorphism
+`TauCeti.sphereSuspensionHomeomorph` of the unit spheres, transported along
+`TauCeti.BasedTopologicalSpace.sphereHomeomorph`. -/
+def reducedSuspensionSphereHomeomorph (n : ℕ) :
+    (reducedSuspension.obj (sphere.{u} n)).carrier ≃ₜ (sphere.{u} (n + 1)).carrier :=
+  (ReducedSuspension.mapHomeomorph (sphereHomeomorph n) (sphereHomeomorph_basepoint n)).trans
+    ((sphereSuspensionHomeomorph n).trans (sphereHomeomorph (n + 1)).symm)
+
+/-- The homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of pointed spheres sends `[x, t]` to the image of `(x, t)`
+under `TauCeti.sphereSuspensionHomeomorph`. -/
+lemma reducedSuspensionSphereHomeomorph_mk (n : ℕ) (p : (sphere.{u} n).carrier × I) :
+    reducedSuspensionSphereHomeomorph n (ReducedSuspension.mk p) =
+      (sphereHomeomorph (n + 1)).symm
+        (sphereSuspensionHomeomorph n (ReducedSuspension.mk (sphereHomeomorph n p.1, p.2))) := by
+  rw [reducedSuspensionSphereHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    ReducedSuspension.mapHomeomorph_mk]
+
+/-- The homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of pointed spheres preserves the basepoints. -/
+@[simp]
+lemma reducedSuspensionSphereHomeomorph_basepoint (n : ℕ) :
+    reducedSuspensionSphereHomeomorph.{u} n ReducedSuspension.basepoint =
+      (sphere (n + 1)).basepoint :=
+  (sphereHomeomorph (n + 1)).symm_apply_eq.2 <|
+    ((congrArg (sphereSuspensionHomeomorph n) (ReducedSuspension.mapHomeomorph_basepoint _ _)).trans
+      (sphereSuspensionHomeomorph_basepoint n)).trans (sphereHomeomorph_basepoint.{u} (n + 1)).symm
 
 end BasedTopologicalSpace
 
@@ -88,37 +132,30 @@ open BasedTopologicalSpace
 abbrev sphere (n : ℕ) : PointedCWHomotopyCat.{u} :=
   of (BasedTopologicalSpace.sphere n) (isPointedCW_sphere n)
 
-/-- The homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of the unit spheres, for every `n`. -/
-private def sphereSuspensionHomeomorph : (n : ℕ) →
-    ReducedSuspension (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) ≃ₜ
-      Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1
-  | 0 => zeroSphereReducedSuspensionHomeomorph
-  | n + 1 => sphereReducedSuspensionHomeomorph (n + 1)
-
-private lemma sphereSuspensionHomeomorph_basepoint : (n : ℕ) →
-    sphereSuspensionHomeomorph n ReducedSuspension.basepoint = sphereNorthPole (n + 1)
-  | 0 => zeroSphereReducedSuspensionHomeomorph_basepoint
-  | _ + 1 => sphereReducedSuspensionHomeomorph_basepoint
-
-/-- The homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of the unit spheres lifted to the universe `u`. -/
-private def uliftSphereSuspensionHomeomorph (n : ℕ) :
-    ReducedSuspension (ULift.{u} (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))
-        ⟨sphereNorthPole n⟩ ≃ₜ
-      ULift.{u} (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) :=
-  (ReducedSuspension.mapHomeomorph Homeomorph.ulift rfl).trans
-    ((sphereSuspensionHomeomorph n).trans Homeomorph.ulift.symm)
-
-private lemma uliftSphereSuspensionHomeomorph_basepoint (n : ℕ) :
-    uliftSphereSuspensionHomeomorph.{u} n ReducedSuspension.basepoint = ⟨sphereNorthPole (n + 1)⟩ :=
-  congrArg ULift.up <| (congrArg (sphereSuspensionHomeomorph n)
-    (ReducedSuspension.mapHomeomorph_basepoint _ _)).trans (sphereSuspensionHomeomorph_basepoint n)
-
 /-- **The reduced suspension of `Sⁿ` is `Sⁿ⁺¹`** in the pointed homotopy category of pointed CW
 complexes, for every `n ≥ 0`. It is the class of the based homeomorphism
-`ΣSⁿ ≃ₜ Sⁿ⁺¹` sending `[x, t]` to the image of `(x, t)` under the suspension map
-(`TauCeti.sphereSuspensionMap`, or `TauCeti.zeroSphereSuspensionMap` for `n = 0`). -/
+`TauCeti.BasedTopologicalSpace.reducedSuspensionSphereHomeomorph`, sending `[x, t]` to the image of
+`(x, t)` under the suspension map (`TauCeti.sphereSuspensionMap`, or
+`TauCeti.zeroSphereSuspensionMap` for `n = 0`). -/
 def reducedSuspensionSphereIso (n : ℕ) : reducedSuspension.obj (sphere.{u} n) ≅ sphere (n + 1) :=
-  isoOfHomeomorph (uliftSphereSuspensionHomeomorph n) (uliftSphereSuspensionHomeomorph_basepoint n)
+  isoOfHomeo (reducedSuspensionSphereHomeomorph n) (reducedSuspensionSphereHomeomorph_basepoint n)
+
+@[simp]
+lemma reducedSuspensionSphereIso_hom (n : ℕ) :
+    (reducedSuspensionSphereIso.{u} n).hom =
+      homMk ⟨⟨reducedSuspensionSphereHomeomorph n,
+        (reducedSuspensionSphereHomeomorph n).continuous⟩,
+        reducedSuspensionSphereHomeomorph_basepoint n⟩ :=
+  isoOfHomeo_hom _ _
+
+@[simp]
+lemma reducedSuspensionSphereIso_inv (n : ℕ) :
+    (reducedSuspensionSphereIso.{u} n).inv =
+      homMk ⟨⟨(reducedSuspensionSphereHomeomorph n).symm,
+        (reducedSuspensionSphereHomeomorph n).symm.continuous⟩,
+        (reducedSuspensionSphereHomeomorph n).symm_apply_eq.2
+          (reducedSuspensionSphereHomeomorph_basepoint n).symm⟩ :=
+  isoOfHomeo_inv _ _
 
 end PointedCWHomotopyCat
 
