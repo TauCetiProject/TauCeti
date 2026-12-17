@@ -13,6 +13,8 @@ public import TauCeti.Combinatorics.Young.BetaNumbers
 public import TauCeti.Combinatorics.Young.Corner
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.Data.Finset.Card
+import TauCeti.Data.Finset.Image
 
 /-!
 # Rim hooks of a Young diagram
@@ -58,6 +60,7 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
 
 * `YoungDiagram.IsRimHook`: the skew shape `μ / ν` is a rim hook.  As in
   `YoungDiagram.InterlacedBy`, the ambient shape is written first.
+* `YoungDiagram.RemovesHook`: removal of a rim hook of a specified size.
 * `YoungDiagram.rimHookRows`: the rows met by `μ / ν`.
 * `YoungDiagram.rimHookHeight`: one less than the number of rows met by `μ / ν`.
 
@@ -78,6 +81,8 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
   `YoungDiagram.IsRimHook.betaNumber_eq_betaNumber_succ` describing the other beta-numbers.
 * `YoungDiagram.IsRimHook.card_filter_betaNumber`: the height of a rim hook is the number of
   beta-numbers of `μ` that the moved bead jumps over.
+* `YoungDiagram.removesHook_iff_betaSet`: removing a rim hook of size `p` moves one bead
+  from `x + p` to a gap at `x` when the display covers the rows of the outer diagram.
 * `YoungDiagram.IsRimHook.update_betaNumber_eq_comp_cycleIcc`: the beta-numbers of `ν` with the
   bead of the bottom row raised are those of `μ`, rearranged by the cycle of the rows the hook
   meets, whose sign is `(-1)` to the height.
@@ -672,5 +677,77 @@ theorem exists_isRimHook_rimHookRows_eq_Icc {s : ℕ} (hν : ν.colLen 0 ≤ r) 
   have hcard := hrim.card_add_betaNumber hμrows hjr
   rw [betaNumber_def, hμ, hg_a] at hcard
   omega
+
+/-! ## Moving one bead -/
+
+open Finset Relation
+
+variable {p x : ℕ}
+
+/-- A single removal of a rim hook of size `p`, from `μ` to `ν`. -/
+structure RemovesHook (p : ℕ) (μ ν : YoungDiagram) : Prop where
+  /-- The removed cells form a rim hook. -/
+  isRimHook : μ.IsRimHook ν
+  /-- The hook has size `p`. -/
+  card_eq : μ.card = ν.card + p
+
+/-- A rim hook is nonempty, so there is no removal of size zero. -/
+@[simp] theorem not_removesHook_zero : ¬ RemovesHook 0 μ ν := fun h ↦
+  h.isRimHook.card_lt.ne' (h.card_eq.trans (Nat.add_zero _))
+
+/-- Adding the rim hook with bottom row `b < r` raises the bead of that row by the hook size. -/
+theorem IsRimHook.betaSet_eq_insert_erase (h : μ.IsRimHook ν)
+    (hab : μ.rimHookRows ν = Icc a b) (hb : b < r) :
+    μ.betaSet r = insert (ν.betaNumber r b + (μ.card - ν.card))
+      ((ν.betaSet r).erase (ν.betaNumber r b)) := by
+  have heq := congrArg (fun g : Fin r → ℕ ↦ univ.image g)
+    (h.update_betaNumber_eq_comp_cycleIcc hab hb)
+  simpa only [betaSet_def, ← image_image, image_univ_equiv,
+    image_univ_update _ _ (ν.strictAnti_betaNumber r).injective] using heq.symm
+
+/-- If `r` covers every row of `μ`, removing a rim hook of size `p` gives exactly the diagrams
+`ν` with at most `r` rows obtained by moving a bead from `x + p` to a gap at `x`. -/
+theorem removesHook_iff_betaSet (hμ : μ.colLen 0 ≤ r) :
+    RemovesHook p μ ν ↔ ν.colLen 0 ≤ r ∧ ∃ x ∈ ν.betaSet r, x + p ∉ ν.betaSet r ∧
+      μ.betaSet r = insert (x + p) ((ν.betaSet r).erase x) := by
+  constructor
+  · rintro ⟨h, hc⟩
+    obtain ⟨a, b, _, hab⟩ := h.exists_rimHookRows_eq_Icc
+    have hb := (h.lt_colLen_of_rimHookRows_eq_Icc hab).trans_le hμ
+    refine ⟨(colLen_le_of_le h.le 0).trans hμ, ν.betaNumber r b,
+      mem_betaSet.mpr ⟨⟨b, hb⟩, rfl⟩, ?_, ?_⟩
+    · intro hx
+      obtain ⟨i, hi⟩ := mem_betaSet.mp hx
+      exact h.betaNumber_ne_betaNumber_add hab i.isLt hb (by
+        simpa only [hc, Nat.add_sub_cancel_left] using hi)
+    · simpa only [hc, Nat.add_sub_cancel_left] using h.betaSet_eq_insert_erase hab hb
+  · rintro ⟨hν, x, hx, hfree, heq⟩
+    obtain ⟨j, rfl⟩ := mem_betaSet.mp hx
+    obtain ⟨τ, h, hτ, hc, a, hab⟩ := exists_isRimHook_rimHookRows_eq_Icc (s := p) hν j.isLt
+      fun i hi he ↦ hfree (mem_betaSet.mpr ⟨⟨i, hi⟩, he⟩)
+    have he : μ = τ := eq_of_betaSet_eq hμ hτ (by
+      rw [heq, h.betaSet_eq_insert_erase hab j.isLt, hc, Nat.add_sub_cancel_left])
+    exact he.symm ▸ (⟨h, hc⟩ : RemovesHook p τ ν)
+
+/-- When `r` covers all rows of `μ`, every bead with a gap one level below it can be
+lowered by removing a rim hook. -/
+theorem exists_removesHook_of_mem_betaSet (hμ : μ.colLen 0 ≤ r) (hx : x + p ∈ μ.betaSet r)
+    (hgap : x ∉ μ.betaSet r) : ∃ ν, RemovesHook p μ ν ∧
+      ν.betaSet r = insert x ((μ.betaSet r).erase (x + p)) := by
+  let s := insert x ((μ.betaSet r).erase (x + p))
+  have hs : s.card = r := (card_insert_erase hx hgap).trans (card_betaSet μ r)
+  obtain ⟨ν, hν, he⟩ := s.exists_youngDiagram_betaSet_eq
+  rw [hs] at hν he
+  refine ⟨ν, (removesHook_iff_betaSet hμ).mpr ⟨hν, ?_⟩, he⟩
+  rw [he]
+  refine ⟨x, mem_insert_self .., ?_, ?_⟩
+  · grind
+  · rw [erase_insert (by grind), insert_erase hx]
+
+/-- Any sequence of hook removals leaves a subdiagram. -/
+theorem _root_.Relation.ReflTransGen.le_of_removesHook (h : ReflTransGen (RemovesHook p) μ ν) :
+    ν ≤ μ :=
+  reflTransGen_le_of_le (r := (· ≥ ·)) (r' := RemovesHook p)
+    (fun _ _ step ↦ step.isRimHook.le) _ _ h
 
 end YoungDiagram

@@ -41,6 +41,8 @@ measure of `U(A)` and assemble them column by column.
   made on compact subsets of open sets, where a neighbourhood of the identity in `GL` moves the
   compact set only inside the open set; it extends to all sets because every measure on `U(A)` is
   inner regular for compact subsets of open sets, and the Haar measure `μ^c` is outer regular.
+  For a rectangular tuple `R` with `Rᴴ J R = A`, the same lower bound holds on its column span
+  for the Gram map of `J`, using the image of Lebesgue measure under `X ↦ R * X`.
 * **Appending columns.** If `m` is below the Gram fiber at `E₁` and `m'` fixes the columns of
   `E₁`, while the law of `g E₂` under `m'` is below the fiber measure of `Y ↦ (E₁ᴴ A Y, Yᴴ A Y)`,
   then `m ∗ m'` is below the Gram fiber at every `E` whose columns are those of `E₁` and `E₂` in
@@ -54,6 +56,8 @@ measure of `U(A)` and assemble them column by column.
 * `Matrix.unitaryGroupOf.le_smul_cayleyMeasure_of_isLeFiberMeasure`,
   `Matrix.unitaryGroupOf.isLeFiberMeasure_map_smul_cayleyMeasure`: measures below the Gram fiber
   at `1` and the Cayley measure; `..._inv_two_pow_...` for a Hermitian involution.
+* `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_mul_cayleyMeasure`: the Cayley measure bound
+  on the column span of a tuple with invertible Gram matrix.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gramBlocks_mconv`: appending columns, in Gram block
   coordinates.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_mconv`: appending columns, for the Gram matrix of
@@ -62,7 +66,15 @@ measure of `U(A)` and assemble them column by column.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv`: appending one standard basis
   vector to a tuple of standard basis vectors.
 
+## Provenance
+
+The Gram bound on the span of a tuple adapts `New.RealPlace.leFibreMeasure_definiteCols`
+from [ShortProof], extending the case of `J`-orthonormal columns to invertible Gram matrices.
+
 ## References
+
+* [ShortProof]: grh-lean, `grh/src/Lib/DiscreteSeries/Bessel/FrameFibre.lean`, commit
+  `72fead1` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 * A. Weil, *Sur la formule de Siegel dans la théorie des groupes classiques*, Acta Math. 113
   (1965), 1–87 (fiber measures).
@@ -271,6 +283,31 @@ theorem isLeFiberMeasure_map_inv_two_pow_smul_cayleyMeasure (hA : A.IsHermitian)
         fun g ↦ (g.val : Matrix (Fin r) (Fin r) ℂ)) := by
   simpa only [inv_two_pow_mul_enorm_det_pow_of_mul_self_eq_one hAA] using
     isLeFiberMeasure_map_smul_cayleyMeasure hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩
+
+omit [DecidableEq n] in
+/-- The Gram fiber bound on the span of a tuple `R` with invertible Gram matrix `A = Rᴴ J R`.
+Give tuples in that span the image of Lebesgue measure under `X ↦ R * X`. The orbit of `R`
+under right multiplication by `U(A)`, with the Cayley measure scaled by
+`(2 ^ r |det A| ^ (2 r))⁻¹`, lies below the Gram fiber at `R`. -/
+theorem isLeFiberMeasure_gram_mul_cayleyMeasure {J : Matrix n n ℂ} (hJ : J.IsHermitian)
+    {R : Matrix n (Fin r) ℂ} (hR : Rᴴ * J * R = A) (hA' : IsUnit A) :
+    IsLeFiberMeasure (volume.map fun X : Matrix (Fin r) (Fin r) ℂ ↦ R * X)
+      (hermitianLebesgue r) hJ.gram (hJ.gram R)
+      (((2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ • cayleyMeasure A (skewHermitianLebesgue r)).map
+        fun g ↦ R * (g.val : Matrix (Fin r) (Fin r) ℂ)) := by
+  have hA : A.IsHermitian := hR ▸ isHermitian_conjTranspose_mul_mul R hJ
+  let φ := fun X : Matrix (Fin r) (Fin r) ℂ ↦ R * X
+  have hφ : Continuous φ := continuous_const.matrix_mul continuous_id
+  have hgram : hJ.gram ∘ φ = hA.gram := by
+    funext X
+    apply Subtype.ext
+    simp only [Function.comp_apply, φ, IsHermitian.coe_gram, conjTranspose_mul, ← hR,
+      Matrix.mul_assoc]
+  have h := isLeFiberMeasure_map_smul_cayleyMeasure hA hA'
+  simp only [← hgram, Function.comp_apply, φ, Matrix.mul_one] at h
+  have hmap := h.map hφ.measurable hφ hJ.measurable_gram
+  rw [Measure.map_map hφ.measurable continuous_val.measurable] at hmap
+  exact hmap
 
 end Bases
 

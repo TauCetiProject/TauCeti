@@ -73,9 +73,8 @@ variable {U V W : C}
 The body is exposed because the sheaf of the restriction is, by definition, the restriction of
 the sheaf, and its sections are acted on as sections of `P`; statements about the restriction
 apply the action of `P` to them. -/
-@[expose] def overMapPullback (a : V ⟶ U) : Torsor (G.over U) ⥤ Torsor (G.over V) where
-  obj P := P.restrict (J.over V) (Over.map a)
-  map φ := restrictMap (J.over V) (Over.map a) φ
+@[expose] def overMapPullback (a : V ⟶ U) : Torsor (G.over U) ⥤ Torsor (G.over V) :=
+  restrictFunctor (J.over V) (Over.map a) (G.over U)
 
 /-- The sheaf of the restriction of a torsor is the restriction of its sheaf. -/
 @[simp]
