@@ -72,8 +72,11 @@ theorem _root_.ContDiffOn.planarVerticalPrimitive {n : ℕ∞}
     rintro ⟨z, s⟩ ⟨hz, hs⟩
     refine Complex.re_add_mul_I_mem_ball hz (t := a.im + (z.im - a.im) * s) ?_
     rw [← segment_eq_uIcc]
-    simpa [AffineMap.lineMap_apply_ring', mul_comm, add_comm] using
-      lineMap_mem_segment ℝ a.im z.im hs
+    have hline : a.im + (z.im - a.im) * s = AffineMap.lineMap a.im z.im s := by
+      rw [AffineMap.lineMap_apply_ring']
+      ring
+    rw [hline]
+    exact lineMap_mem_segment ℝ a.im z.im hs
   have hh : ContDiff ℝ n (fun z : ℂ ↦ z.im - a.im) :=
     Complex.imCLM.contDiff.sub contDiff_const
   refine (hh.contDiffOn.smul hi).congr fun z _ ↦ ?_
