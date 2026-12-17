@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
-# Linearity of Lebesgue integrals of `ENNReal.ofReal` finite sums
+# Addition in Lebesgue integrals
 
 For almost everywhere measurable, almost everywhere nonnegative real functions `f i`, the map
 `ENNReal.ofReal` commutes almost everywhere with finite sums and nonnegative scalar multiples, so
@@ -17,6 +18,9 @@ summands have the form `(g i x).toReal` for almost everywhere finite `ℝ≥0∞
 `g i`, this recovers `∑ i ∈ s, ENNReal.ofReal (c i) * ∫⁻ x, g i x ∂μ`.
 
 ## Main statements
+
+* `TauCeti.setLIntegral_Ioc_add_const`: adding a constant over `(a, t]` adds the length times
+  the constant to the integral.
 
 * `TauCeti.lintegral_ofReal_finsetSum`: `∫⁻ x, ENNReal.ofReal (∑ i ∈ s, f i x) ∂μ` equals
   `∑ i ∈ s, ∫⁻ x, ENNReal.ofReal (f i x) ∂μ` for almost everywhere measurable, almost everywhere
@@ -36,6 +40,12 @@ namespace TauCeti
 
 open MeasureTheory
 open scoped ENNReal
+
+/-- Integrating a constant shift over `(a, t]` adds the length times the constant. -/
+theorem setLIntegral_Ioc_add_const (g : ℝ → ℝ≥0∞) (c : ℝ≥0∞) (a t : ℝ) :
+    ∫⁻ s in Set.Ioc a t, (g s + c) = (∫⁻ s in Set.Ioc a t, g s) + ENNReal.ofReal (t - a) * c := by
+  simp only [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc,
+    mul_comm]
 
 variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α} {s : Finset ι}
 

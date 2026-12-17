@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 -- Proof-only: Minkowski's inequality for series of step functions.
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # The decreasing rearrangement of a function on a measure space
@@ -865,12 +865,6 @@ theorem integratedDecreasingRearrangement_eq_zero_iff (ht : 0 < t) :
     exact μ.integratedDecreasingRearrangement_zero_left t
 
 /-! ### The `K`-functional of `(L¹, L∞)` -/
-
-/-- Integrating a constant shift over `(a, t]` adds the length times the constant. -/
-private theorem setLIntegral_Ioc_add_const (g : ℝ → ℝ≥0∞) (c : ℝ≥0∞) (a t : ℝ) :
-    ∫⁻ s in Set.Ioc a t, (g s + c) = (∫⁻ s in Set.Ioc a t, g s) + ENNReal.ofReal (t - a) * c := by
-  simp only [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc,
-    mul_comm]
 
 /-- For every level `c`, `∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
 theorem integratedDecreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
