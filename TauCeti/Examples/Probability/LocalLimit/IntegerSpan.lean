@@ -79,8 +79,8 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
   · rw [Measure.map_apply_of_aemeasurable hτ MeasurableSet.of_discrete]
     refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 h.ae_exists_odd_hittingAfter_eq)
     rintro ⟨n, ⟨r, rfl⟩, hτ⟩
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, hτ] at hω
-    rw [← WithTop.coe_natCast, Nat.cast_id, WithTop.untopD_coe] at hω
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, hτ, Nat.cast_withTop,
+      WithTop.untopD_coe] at hω
     exact hω ⟨r, by push_cast; ring⟩
   · have h1 := hpt 1 one_ne_zero
     simp only [Nat.cast_one] at h1

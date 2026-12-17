@@ -127,8 +127,8 @@ theorem IsSimpleRandomWalk.measure_hittingAfter_eq_eq_zero_of_even (h : IsSimple
     {n : ℕ} (hn : Even n) : P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = n} = 0 := by
   refine measure_mono_null (fun ω hω ↦ ?_) (t := {ω | partialSum ξ n ω = 1})
     (h.measure_partialSum_eq_eq_zero_of_odd_add ((Int.even_natCast n).2 hn).add_one)
-  rw [Set.mem_ofPred_eq, ← WithTop.coe_natCast, Nat.cast_id] at hω
-  exact (hittingAfter_eq_iff.1 hω).2.1
+  rw [Set.mem_ofPred_eq] at hω
+  exact (hittingAfter_eq_natCast_iff.1 hω).2.1
 
 /-- The first time at which the simple random walk reaches `1` is finite and odd almost
 surely. -/
@@ -150,9 +150,8 @@ theorem IsSimpleRandomWalk.measure_hittingAfter_eq_one_eq_inv_two (h : IsSimpleR
   have hset : {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = 1} =
       {ω | partialSum ξ 1 ω = 1} := by
     ext ω
-    simp only [Set.mem_ofPred_eq]
-    rw [← WithTop.coe_one, hittingAfter_eq_iff]
-    simp
+    simpa using hittingAfter_eq_natCast_iff (u := partialSum ξ) (s := {1}) (m := 0) (n := 1)
+      (ω := ω)
   rw [hset, h.measure_partialSum_eq]
   norm_num
 
@@ -166,8 +165,11 @@ theorem IsSimpleRandomWalk.measure_hittingAfter_eq_three_eq_inv_eight
         {v : Fin 3 → ℤ | v 0 ≠ 1 ∧ v 0 + v 1 ≠ 1 ∧ v 0 + v 1 + v 2 = 1}} := by
     ext ω
     simp only [Set.mem_ofPred_eq]
-    rw [← Nat.cast_ofNat (R := WithTop ℕ) (n := 3), ← WithTop.coe_natCast, Nat.cast_id,
-      hittingAfter_eq_iff]
+    have hiff : Function.hittingAfter (partialSum ξ · ω) {1} 0 = 3 ↔
+        0 ≤ 3 ∧ partialSum ξ 3 ω ∈ ({1} : Set ℤ) ∧
+          ∀ i ∈ Set.Ico 0 3, partialSum ξ i ω ∉ ({1} : Set ℤ) :=
+      mod_cast hittingAfter_eq_natCast_iff (n := 3)
+    rw [hiff]
     simp only [Nat.zero_le, true_and, Set.mem_Ico, Set.mem_singleton_iff, partialSum_apply,
       Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Fin.isValue,
       Fin.val_zero, Fin.val_one, Fin.val_two]
