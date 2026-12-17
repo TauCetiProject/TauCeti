@@ -74,9 +74,9 @@ theorem augmentationIdeal_baseChange :
     induction z using TensorProduct.inductionOn with
     | tmul s a => simp
     | add z w hz hw => simp only [map_add, hz, hw]
-  ext x
-  simpa [_root_.Bialgebra.TensorProduct.counitAlgHom_def, RingHom.mem_ker] using
-    congrArg (fun f : S ⊗[R] A →+* S ⊗[R] R => f x = 0) h
+  rw [_root_.Bialgebra.TensorProduct.counitAlgHom_def, AlgHom.comp_toRingHom,
+    AlgEquiv.toAlgHom_toRingHom, ← AlgEquiv.toRingEquiv_toRingHom, RingHom.ker_equiv_comp]
+  exact congrArg RingHom.ker h
 
 /-- The base change of the universal displacement satisfies the Leibniz rule for the action of
 `S ⊗[R] A` on `S ⊗[R] CotangentSpace R A` through the counit. -/
