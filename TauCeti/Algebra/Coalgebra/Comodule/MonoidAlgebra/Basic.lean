@@ -73,9 +73,10 @@ weight vectors is a weight vector whose weight is the product of their weights.
   `g`-weight submodule by multiplication by its value at the group-like element `single g 1`.
 * `TauCeti.Comodule.tmul_mem_weightSpace_tensor`: a tensor product of weight vectors of weights
   `g` and `h` is a weight vector of weight `g * h`.
-* `TauCeti.Comodule.weightSpace_tensor_eq_iSup_mul`: the `g`-weight space of `V ⊗ W` is spanned
-  by the tensor products of the `h`- and `k`-weight spaces with `h * k = g`.
-* `TauCeti.Comodule.weightSpace_tensor_eq_iSup`: for a group `G`, the same with `k = h⁻¹ * g`.
+* `TauCeti.Comodule.weightSpace_tensor_eq_iSup_mul`: for a monoid, the `g`-weight space of the
+  diagonal tensor coaction is spanned by tensors of weights `h` and `k` with `h * k = g`.
+* `TauCeti.Comodule.weightSpace_tensor_eq_iSup`: for a group, the second weight is `h⁻¹ * g`.
+  This gives the representation-side weight formula for split-torus Satake convolution.
 * `TauCeti.Comodule.matrixCoefficient_of_mem_weightSpace`: the matrix coefficients of a vector of
   weight `g` are multiples of `g`.
 * `TauCeti.Comodule.Hom.map_mem_weightSpace`: a comodule morphism preserves the weight
@@ -204,7 +205,7 @@ theorem tensorComponent_monoidCoeff_comul (g : G) (a : MonoidAlgebra R G) :
   simpa only [LinearMap.comp_apply, LinearMap.smulRight_apply, monoidCoeff_apply] using
     LinearMap.congr_fun h a
 
-/-- Contracting the last leg of the comultiplication on a tensor with `R[G]` leaves
+/-- Contracting the last leg of the comultiplication of a tensor with `R[G]` leaves
 its coefficient tensored with the corresponding group-like basis vector. -/
 @[simp]
 theorem tensorComponent_monoidCoeff_comul_lTensor (g : G)
@@ -557,7 +558,7 @@ theorem ofMapWeightSpace_toLinearMap (f : V →ₗ[R] W)
     (ofMapWeightSpace f hf).toLinearMap = f :=
   (rfl)
 
-/-- A comodule morphism over a monoid algebra commutes with every weight projection. -/
+/-- A comodule morphism over `R[G]` commutes with every weight projection. -/
 @[simp]
 theorem map_weightProj (f : Hom R (MonoidAlgebra R G) V W) (g : G) (v : V) :
     f (weightProj R G V g v) = weightProj R G W g (f v) := by
@@ -733,52 +734,55 @@ theorem tmul_mem_weightSpace_tensor {g h : G} {v : V} {w : W}
   rw [mem_weightSpace, tensor_coact, tensorCoact_tmul, mem_weightSpace.mp hv, mem_weightSpace.mp hw]
   simp [MonoidAlgebra.single_mul_single]
 
-/-- **The weight spaces of a tensor product.** For the diagonal coaction on `V ⊗ W`, the
-`g`-weight space is spanned by the tensors of an `h`-weight vector and a `k`-weight vector with
-`h * k = g`. -/
+variable (R G V W)
+
+/-- For a monoid `G`, the `g`-weight space of the diagonal tensor coaction is spanned by
+pure tensors of vectors of weights `h` and `k` satisfying `h * k = g`. -/
 theorem weightSpace_tensor_eq_iSup_mul (g : G) :
     weightSpace R G (V ⊗[R] W) g =
-      ⨆ (h : G) (k : G) (_ : h * k = g), Submodule.map₂ (TensorProduct.mk R V W)
-        (weightSpace R G V h) (weightSpace R G W k) := by
-  refine le_antisymm ?_ (iSup₂_le fun h k => iSup_le fun hk => Submodule.map₂_le.2
-    fun v hv w hw => hk ▸ tmul_mem_weightSpace_tensor hv hw)
-  rw [← range_weightProj, LinearMap.range_le_iff_comap, eq_top_iff,
-    ← TensorProduct.map₂_mk_top_top_eq_top, ← iSup_weightSpace_eq_top R G V,
-    ← iSup_weightSpace_eq_top R G W, Submodule.map₂_iSup_left]
-  refine iSup_le fun h => ?_
-  rw [Submodule.map₂_iSup_right]
-  refine iSup_le fun k => Submodule.map₂_le.2 fun v hv w hw => Submodule.mem_comap.2 ?_
-  have hvw := tmul_mem_weightSpace_tensor hv hw
-  by_cases hk : h * k = g
-  · rw [TensorProduct.mk_apply, weightProj_of_mem (hk ▸ hvw)]
-    exact Submodule.mem_iSup_of_mem h <| Submodule.mem_iSup_of_mem k <|
-      Submodule.mem_iSup_of_mem hk <| Submodule.apply_mem_map₂ _ hv hw
-  · rw [TensorProduct.mk_apply, weightProj_of_mem_of_ne (Ne.symm hk) hvw]
-    exact Submodule.zero_mem _
+      ⨆ (h k : G) (_ : h * k = g),
+        Submodule.map₂ (TensorProduct.mk R V W) (weightSpace R G V h)
+          (weightSpace R G W k) := by
+  refine le_antisymm ?_ ?_
+  · rw [← range_weightProj R G (V ⊗[R] W) g, LinearMap.range_eq_map,
+      Submodule.map_le_iff_le_comap, ← TensorProduct.map₂_mk_top_top_eq_top R V W,
+      ← iSup_weightSpace_eq_top R G V, ← iSup_weightSpace_eq_top R G W,
+      Submodule.map₂_iSup_left]
+    refine iSup_le fun h ↦ ?_
+    rw [Submodule.map₂_iSup_right]
+    refine iSup_le fun k ↦ Submodule.map₂_le.mpr fun v hv w hw ↦ ?_
+    rw [Submodule.mem_comap, TensorProduct.mk_apply]
+    have ht := tmul_mem_weightSpace_tensor hv hw
+    by_cases he : h * k = g
+    · rw [← he, weightProj_of_mem ht]
+      refine Submodule.mem_iSup_of_mem h (Submodule.mem_iSup_of_mem k
+        (Submodule.mem_iSup_of_mem rfl ?_))
+      simpa only [TensorProduct.mk_apply] using
+        Submodule.apply_mem_map₂ (TensorProduct.mk R V W) hv hw
+    · rw [weightProj_of_mem_of_ne (Ne.symm he) ht]
+      exact Submodule.zero_mem _
+  · refine iSup_le fun h ↦ iSup_le fun k ↦ iSup_le fun he ↦ ?_
+    refine Submodule.map₂_le.mpr fun v hv w hw ↦ ?_
+    rw [TensorProduct.mk_apply, ← he]
+    exact tmul_mem_weightSpace_tensor hv hw
 
 end Tensor
 
 section TensorGroup
 
 variable [Group G] [Comodule R (MonoidAlgebra R G) V]
-variable {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R (MonoidAlgebra R G) W]
+variable (W : Type*) [AddCommMonoid W] [Module R W] [Comodule R (MonoidAlgebra R G) W]
 
 attribute [local instance] Comodule.tensor
 
-variable {R G V}
-
-/-- **The weight spaces of a tensor product, group version.** For a group `G` and the diagonal
-coaction on `V ⊗ W`, the `g`-weight space is spanned by the tensors of an `h`-weight vector and an
-`h⁻¹ * g`-weight vector. -/
+/-- For a group `G`, the `g`-weight space of the diagonal tensor coaction is spanned by
+pure tensors of vectors of weights `h` and `h⁻¹ * g`. -/
 theorem weightSpace_tensor_eq_iSup (g : G) :
     weightSpace R G (V ⊗[R] W) g =
       ⨆ h : G, Submodule.map₂ (TensorProduct.mk R V W) (weightSpace R G V h)
         (weightSpace R G W (h⁻¹ * g)) := by
   rw [weightSpace_tensor_eq_iSup_mul]
-  refine le_antisymm (iSup₂_le fun h k => iSup_le fun hk => ?_)
-    (iSup_le fun h => le_iSup₂_of_le h (h⁻¹ * g) (le_iSup_of_le (mul_inv_cancel_left h g) le_rfl))
-  refine le_iSup_of_le h ?_
-  rw [← hk, inv_mul_cancel_left]
+  simp only [← eq_inv_mul_iff_mul_eq, iSup_iSup_eq_left]
 
 end TensorGroup
 
@@ -854,7 +858,7 @@ theorem exists_basis_mem_weightSpace [FiniteDimensional k V] :
     (isInternal_weightSpace k G V).collectedBasis_mem _⟩
 
 /-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
-dimension of the `g`-weight space is the number of basis vectors of weight `g`. -/
+dimension of the `g`-weight space is the number of basis vectors of that weight. -/
 theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
     (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
     finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
