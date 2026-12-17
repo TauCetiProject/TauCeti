@@ -18,6 +18,7 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 import TauCeti.NumberTheory.GaussSum.Trigonometric
 import TauCeti.NumberTheory.Harmonic.Remainder
+import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
 # Pomerance's Pólya–Vinogradov inequality
@@ -37,7 +38,7 @@ cancellations use the trigonometric Gauss sum identities in `MulChar`.
 
 public section
 
-open Finset Real
+open DiscreteConvolution Finset Real
 
 namespace DirichletCharacter
 
@@ -46,10 +47,10 @@ variable {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
 private noncomputable def angle (t : ZMod q) : ℝ := 2 * π * t.val / q
 
 private noncomputable def potential (χ : DirichletCharacter ℂ q) (t : ZMod q) : ℂ :=
-  ∑ a : ZMod q, χ a * (↑((π - angle (t - a)) / 2) : ℂ)
+  addRingConvolution χ (fun u ↦ ↑((π - angle u) / 2)) t
 
 private noncomputable def wave (χ : DirichletCharacter ℂ q) (t : ZMod q) (j : ℕ) : ℂ :=
-  ∑ a : ZMod q, χ a * sin (j * angle (t - a))
+  addRingConvolution χ (fun u ↦ ↑(sin (j * angle u))) t
 
 private theorem potential_sub (hχ : χ ≠ 1) (t : ZMod q) :
     potential χ t - potential χ (t - 1) = π * χ t := by
@@ -60,7 +61,7 @@ private theorem potential_sub (hχ : χ ≠ 1) (t : ZMod q) :
     have hq : (q : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne q
     unfold angle
     split_ifs with hu <;> simp [hu] at h ⊢ <;> field_simp <;> linarith
-  unfold potential
+  simp only [potential, addRingConvolution_eq_tsum_neg_add, tsum_fintype, neg_add_eq_sub]
   rw [← sum_sub_distrib]
   simp_rw [sub_right_comm t 1, ← mul_sub, ← Complex.ofReal_sub, hstep, sub_eq_zero]
   simp only [Complex.ofReal_sub, apply_ite Complex.ofReal, Complex.ofReal_zero, mul_sub,
@@ -82,8 +83,8 @@ private theorem norm_potential_sub_sum_wave_lt (χ : DirichletCharacter ℂ q)
     ∑ j ∈ Icc 1 n, sin (j * (2 * π * a / q)) / j
   have heq : potential χ t - ∑ j ∈ Icc 1 n, wave χ t j / j =
       ∑ a : ZMod q, χ a * r (t - a).val := by
-    unfold potential wave
-    simp_rw [sum_div]
+    simp only [potential, wave, addRingConvolution_eq_tsum_neg_add, tsum_fintype, neg_add_eq_sub,
+      sum_div]
     rw [sum_comm (s := Icc 1 n)]
     simp [r, angle, Complex.ofReal_sum, mul_sub, mul_sum, sum_sub_distrib, mul_div_assoc]
   rw [heq]
@@ -113,7 +114,7 @@ private theorem wave_eq (χ : DirichletCharacter ℂ q) (t : ZMod q) (j : ℕ) :
     wave χ t j =
       (sin (j * angle t) : ℂ) * (∑ a : ZMod q, χ a * (ZMod.stdAddChar ((j : ZMod q) * a)).re) -
       (cos (j * angle t) : ℂ) * (∑ a : ZMod q, χ a * (ZMod.stdAddChar ((j : ZMod q) * a)).im) := by
-  unfold wave
+  simp only [wave, addRingConvolution_eq_tsum_neg_add, tsum_fintype, neg_add_eq_sub]
   rw [mul_sum, mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun a _ ↦ ?_
   rw [← Complex.exp_ofReal_mul_I_im, ← stdAddChar_mul_eq_exp_angle, mul_sub, sub_eq_add_neg]
