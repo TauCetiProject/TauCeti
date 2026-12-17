@@ -25,7 +25,8 @@ read in the positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`) of an 
 As `R → ∞` the sphere breaks into the pair of pants, three PSS planes and the Floer cylinders that
 the necks carry between them. A single Floer cylinder read at chosen heights along a neck is in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck`; this file finds the
-whole chain of them, with no energy lost between consecutive levels, along every neck at once.
+whole chain of them along every neck at once, with no energy concentrating elsewhere in the neck:
+every window of length `ℓ` away from the heights carries energy less than `δ`.
 
 * `exists_pos_forall_exists_strictMono_levels_cappedComparison_neck`: for solutions `uₖ` of the
   family for parameters `Rₖ → ∞`, of symplectic area at most `A`, the readings `uₖ ∘ φ'_q` along
