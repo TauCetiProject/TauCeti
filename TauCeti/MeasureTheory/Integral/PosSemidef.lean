@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Topology.UnitInterval
-import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -218,6 +218,7 @@ theorem one_sub_setIntegral_mul_star (hφ : ∀ i, MemLp (φ i) 2 μ)
 
 variable [Fintype ι]
 
+open scoped MatrixOrder in
 /-- For a finite orthonormal family, the eigenvalues of the Gram matrix `[∫_B φᵢ conj φⱼ dμ]` over
 a set `B` lie in `[0, 1]`. -/
 theorem eigenvalues_setIntegral_mul_star_mem_unitInterval (hφ : ∀ i, MemLp (φ i) 2 μ)
@@ -226,20 +227,11 @@ theorem eigenvalues_setIntegral_mul_star_mem_unitInterval (hφ : ∀ i, MemLp (�
     (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k ∈ I := by
   set hG := isHermitian_integral_mul_star (μ.restrict B) φ
   refine ⟨(posSemidef_integral_mul_star fun i ↦ (hφ i).restrict B).eigenvalues_nonneg k, ?_⟩
-  -- `1 - G_B` is positive semidefinite, and its quadratic form at a unit eigenvector of `G_B`
-  -- with eigenvalue `λ` is `1 - λ`
-  have hpsd := posSemidef_integral_mul_star (μ := μ.restrict Bᶜ) fun i ↦ (hφ i).restrict Bᶜ
-  rw [← one_sub_setIntegral_mul_star hφ horth hB] at hpsd
-  set v := hG.eigenvectorBasis k
-  have hv : star ⇑v ⬝ᵥ ⇑v = 1 := by
-    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K,
-      hG.eigenvectorBasis.orthonormal.1 k]
-    simp
-  have h := hpsd.dotProduct_mulVec_nonneg v
-  rw [sub_mulVec, one_mulVec, dotProduct_sub, hv] at h
-  have h' := RCLike.nonneg_iff.1 h
-  rw [map_sub, RCLike.one_re, ← hG.eigenvalues_eq k] at h'
-  linarith [h'.1]
+  -- `G_B ≤ 1` in the Loewner order, since `1 - G_B` is the Gram matrix over `Bᶜ`
+  have hle : of (fun i j ↦ ∫ x in B, φ i x * star (φ j x) ∂μ) ≤ 1 := by
+    rw [le_iff, one_sub_setIntegral_mul_star hφ horth hB]
+    exact posSemidef_integral_mul_star fun i ↦ (hφ i).restrict Bᶜ
+  exact (CFC.le_one_iff _ hG.isSelfAdjoint).1 hle _ (hG.eigenvalues_mem_spectrum_real k)
 
 end GramMatrix
 
