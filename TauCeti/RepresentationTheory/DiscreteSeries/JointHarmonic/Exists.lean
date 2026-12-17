@@ -125,23 +125,6 @@ theorem exists_isMatchedPair_of_fockRelWeight_ne_zero
     exact absurd (le_antisymm h_nonpos h_nonneg) h_ne
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- The lowest `K`-type is dominant: on rows of one sign the relative weight is
-antitone in `l`. -/
-private theorem fockRelWeight_le_of_sign_eq (hm : IsMatching gap s t γ' γ l m)
-    {a b : I} (hab : s a = s b) (hlt : l b < l a) :
-    fockRelWeight s t γ l b ≤ fockRelWeight s t γ l a := by
-  have hpar : ∀ x y : I, Even (l x - l y) := by
-    intro x y
-    obtain ⟨k, hk⟩ := hm.left.parity x
-    obtain ⟨k', hk'⟩ := hm.left.parity y
-    exact ⟨k - k', by omega⟩
-  have h := isKDominant_iff.1 (isKDominant_lowestKType s hm.left.injective hpar) a b hab
-    (by simpa using hlt)
-  have hcard : #{c : I' | s b ≠ t c} = #{c : I' | s a ≠ t c} := by rw [hab]
-  simp only [fockRelWeight_def]
-  omega
-
-omit [DecidableEq I] [DecidableEq I'] in
 /-- **Rows further out are matched.** Let the parameters `l` of the rows and `m` of the
 columns match, with `card I - card I' ≤ gap`. Let the row `r` be matched with the column
 `c` and have nonzero relative weight. A row `r'` of the same sign that lies further out in
@@ -157,7 +140,7 @@ theorem exists_isMatchedPair_of_outer
   classical
   have h_dom : ∀ a b : I, s a = s b → l b < l a →
       fockRelWeight s t γ l b ≤ fockRelWeight s t γ l a :=
-    fun a b hab hlt ↦ hm.fockRelWeight_le_of_sign_eq hab hlt
+    fun a b hab hlt ↦ hm.left.fockRelWeight_le_of_sign_eq hab hlt
   obtain ⟨c₀, h_pair₀, h_sign₀⟩ := hm.exists_isMatchedPair_of_fockRelWeight_ne_zero hgap h_ne
   obtain rfl : c = c₀ := (h_pair₀.right_eq_of_isMatchedPair hm.right.injective h_pair).symm
   -- The signed relative weight moves monotonically in the direction of its sign.

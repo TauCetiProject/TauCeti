@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
@@ -44,6 +45,8 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
 
 * `TauCeti.two_mul_fockRelWeight`, `TauCeti.DiscreteSeries.HasGap.two_mul_fockRelWeight`: twice
   the relative weight as the shifted entry plus sums of signs.
+* `TauCeti.DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq`: on rows of one sign, the
+  relative weight is antitone in `l`.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
 * `TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg`: when the gap is at least
@@ -115,6 +118,23 @@ theorem DiscreteSeries.HasGap.two_mul_fockRelWeight (hg : HasGap gap ε l) (r : 
     2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
       ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign - ∑ c, (ε r : ℤ) * ε' c :=
   TauCeti.two_mul_fockRelWeight hg.injective r (hg.parity r)
+
+/-- **The relative weight is antitone in `l` on rows of one sign.** For a `HasGap`
+parameter, if the rows `a` and `b` carry the same sign and `l b < l a`, then the relative
+weight at `b` is at most the relative weight at `a`: the lowest `K`-type is dominant. -/
+theorem DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq (hg : HasGap gap ε l)
+    {a b : I} (hab : ε a = ε b) (hlt : l b < l a) :
+    fockRelWeight ε ε' γ l b ≤ fockRelWeight ε ε' γ l a := by
+  have hpar : ∀ x y : I, Even (l x - l y) := by
+    intro x y
+    obtain ⟨k, hk⟩ := hg.parity x
+    obtain ⟨k', hk'⟩ := hg.parity y
+    exact ⟨k - k', by omega⟩
+  have h := isKDominant_iff.1 (isKDominant_lowestKType ε hg.injective hpar) a b hab
+    (by simpa using hlt)
+  have hcard : #{c : I' | ε b ≠ ε' c} = #{c : I' | ε a ≠ ε' c} := by rw [hab]
+  simp only [fockRelWeight_def]
+  omega
 
 namespace DiscreteSeries.IsMatching
 
