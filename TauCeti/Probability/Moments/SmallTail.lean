@@ -23,8 +23,8 @@ The scalar first-moment estimate is also recorded separately.
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Corollary 6.2.9. The dependence on the moment comparison constant in this estimate is
-  `K ^ q * √η`.
+  Corollary 6.2.9. The printed statement uses `K * √η` with the condition `η < 1 / K²`.
+  The corrected dependence used here is `K ^ q * √η`, with `K ^ q * √η < 1`.
 -/
 
 public section
