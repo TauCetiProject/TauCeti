@@ -130,8 +130,11 @@ variable [HasSolidNorm E]
 
 /-- The Riesz–Kantorovich positive part. On a nonnegative vector `x` it is the supremum of
 `φ y` over `0 ≤ y ≤ x`. It computes the lattice positive part. -/
-noncomputable def rkPosPart (φ : LatticeDual E) : LatticeDual E :=
+private noncomputable def rkPosPart (φ : LatticeDual E) : LatticeDual E :=
   toStrongDual.symm (toStrongDual φ).posPart.toContinuousLinearMap
+
+private theorem rkPosPart_eq (f : LatticeDual E) :
+    rkPosPart f = toStrongDual.symm (toStrongDual f).posPart.toContinuousLinearMap := rfl
 
 private theorem coe_posPart (f : LatticeDual E) (x : E) :
     (toStrongDual f).posPart x = rkPosPart f x := by
@@ -171,33 +174,33 @@ private theorem rkPosPart_apply_le_of_le {f h : LatticeDual E}
 of `f y + g (x - y)` over `0 ≤ y ≤ x`. -/
 noncomputable instance instLattice : Lattice (LatticeDual E) := by
   exact {
-    sup f g := g + rkPosPart (f - g)
+    sup f g := g + toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
     le_sup_left f g x hx := by
       have h := le_rkPosPart_apply (f - g) hx le_rfl
       simp only [sub_apply] at h
-      simp only [add_apply]
+      simp only [← rkPosPart_eq, add_apply]
       linarith
     le_sup_right f g x hx := by
-      simp only [add_apply]
+      simp only [← rkPosPart_eq, add_apply]
       linarith [rkPosPart_apply_nonneg (f - g) hx]
     sup_le f g h hf hg x hx := by
       have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hg)
         (sub_le_sub_right hf g) hx
       simp only [sub_apply] at hb
-      simp only [add_apply]
+      simp only [← rkPosPart_eq, add_apply]
       linarith
-    inf f g := f - rkPosPart (f - g)
+    inf f g := f - toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
     inf_le_left f g x hx := by
-      simp only [sub_apply]
+      simp only [← rkPosPart_eq, sub_apply]
       linarith [rkPosPart_apply_nonneg (f - g) hx]
     inf_le_right f g x hx := by
       have h := le_rkPosPart_apply (f - g) hx le_rfl
-      simp only [sub_apply] at h ⊢
+      simp only [← rkPosPart_eq, sub_apply] at h ⊢
       linarith
     le_inf h f g hf hg x hx := by
       have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hf)
         (sub_le_sub_left hg f) hx
-      simp only [sub_apply] at hb ⊢
+      simp only [← rkPosPart_eq, sub_apply] at hb ⊢
       linarith
   }
 
@@ -290,8 +293,7 @@ theorem inf_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
 /-- The dual modulus is the interval supremum of the signed split evaluations. -/
 theorem abs_apply_of_nonneg (f : LatticeDual E) {x : E} (hx : 0 ≤ x) :
     |f| x = sSup ((fun y ↦ f y - f (x - y)) '' Icc 0 x) := by
-  -- In the lattice, the modulus is the supremum of the functional and its negation.
-  change (f ⊔ -f) x = _
+  rw [abs]
   simpa only [neg_apply, sub_eq_add_neg] using sup_apply_of_nonneg f (-f) hx
 
 /-! ### The solid norm -/
