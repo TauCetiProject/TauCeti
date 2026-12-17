@@ -190,6 +190,7 @@ private theorem vectorExtensionPointsMulEquiv_apply (A : CommAlgCat.{u} R)
 
 /-- The vector component of a point of the vector extension is its restriction to `Sym P`, in
 tensor coordinates. -/
+@[simp]
 theorem vectorExtensionPointsMulEquiv_left (A : CommAlgCat.{u} R)
     (x : WithConv (D.vectorExtension P c hc hc₁ →ₐ[R] A)) :
     (D.vectorExtensionPointsMulEquiv P c hc hc₁ A x).left =
@@ -201,6 +202,7 @@ theorem vectorExtensionPointsMulEquiv_left (A : CommAlgCat.{u} R)
 
 /-- The component in the quotient of a point of the vector extension is its restriction
 to `D`. -/
+@[simp]
 theorem vectorExtensionPointsMulEquiv_right (A : CommAlgCat.{u} R)
     (x : WithConv (D.vectorExtension P c hc hc₁ →ₐ[R] A)) :
     (D.vectorExtensionPointsMulEquiv P c hc hc₁ A x).right =
@@ -349,6 +351,7 @@ theorem vectorExtensionSection_comp_vectorExtensionRightHom :
 
 /-- On points, the regular section is the canonical section `g ↦ (1, g)` of the twisted
 product. -/
+@[simp]
 theorem vectorExtensionPointsMulEquiv_toConv_comp_vectorExtensionSection (A : CommAlgCat.{u} R)
     (g : WithConv (D →ₐ[R] A)) :
     D.vectorExtensionPointsMulEquiv P c hc hc₁ A

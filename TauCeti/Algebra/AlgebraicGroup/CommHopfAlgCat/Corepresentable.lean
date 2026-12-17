@@ -119,6 +119,7 @@ theorem Functor.commHopfAlgCatOfCorepresentableByPointsMulEquiv_apply (A : CommA
 
 /-- The inverse of the points isomorphism sends an element of `F(A)` to the algebra
 homomorphism it classifies. -/
+@[simp]
 theorem Functor.ofConv_commHopfAlgCatOfCorepresentableByPointsMulEquiv_symm_apply
     (A : CommAlgCat.{u} R) (y : F.obj A) :
     ((F.commHopfAlgCatOfCorepresentableByPointsMulEquiv e A).symm y).ofConv =
