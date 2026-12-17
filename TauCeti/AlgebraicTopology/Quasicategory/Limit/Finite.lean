@@ -44,7 +44,7 @@ private lemma exists_isColimit_point [C.Quasicategory] (p : Δ[0] ⟶ C) :
   let e := cosliceModelIso x
   exact ⟨_, (isColimit_iff _).2 ((isInitialVertex_cosliceModelVertex x).map_iso e.symm)⟩
 
-/-- Every diagram indexed by a standard simplex has a colimit. -/
+/-- Every diagram in a quasicategory indexed by a standard simplex has a colimit. -/
 theorem exists_isColimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C) :
     ∃ c, IsColimit p c := by
   cases n with
@@ -168,7 +168,7 @@ private lemma isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
   exact h₁.symm.trans ((coslice.isColimit_iff_isColimit_coprod_targets_of_isInitialVertex
     ((isInitialVertex_iff_isTerminalVertex_op _).2 hs) d).trans h₂)
 
-/-- If the source `0` of the cospan `q` is a terminal vertex of `C`, then the source of the
+/-- If the apex `2` of the cospan `q` is a terminal vertex of `C`, then the apex `0` of the
 corresponding span `s` in `Cᵒᵖ` is a terminal vertex of `Cᵒᵖᵒᵖ`. -/
 private lemma isTerminalVertex_op_op_of_isTerminalVertex {q : (Λ[2, 2] : SSet.{u}) ⟶ C}
     {s : (Λ[2, 0] : SSet.{u}) ⟶ C.op}
@@ -187,8 +187,8 @@ private lemma isTerminalVertex_op_op_of_isTerminalVertex {q : (Λ[2, 2] : SSet.{
       stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q := by
     simp only [Functor.map_comp, ← Category.assoc, hv, ← hs]
     simp [E]
-  -- The vertex of `C` at the source of the cospan `q` is the image under `E` of the vertex of
-  -- `Cᵒᵖᵒᵖ` at the source of the span `s`.
+  -- The vertex of `C` at the apex of the cospan `q` is the image under `E` of the vertex of
+  -- `Cᵒᵖᵒᵖ` at the apex of the span `s`.
   have hvertex : yonedaEquiv (stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q) =
       E.hom.app _ (opObjEquiv.symm (yonedaEquiv (v ≫ s))) := by
     rw [← hw, ← Category.assoc, yonedaEquiv_comp,
