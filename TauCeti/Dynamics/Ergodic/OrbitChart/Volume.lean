@@ -12,17 +12,25 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 /-!
 # Volume bounds for orbit charts
 
-The chart sends a parameter `z` to the point `f z • y`. Write `D` for the closed ball of radius
-`r` and `E` for the closed ball of radius `K * r`. The coordinate laws in `HasChartBounds`
-hold on `E`, and products of parameters in `D` stay in `E`.
+A chart `f` takes parameters in a seminormed additive group `E` to elements of a group `G`.
+For an action of `G` on `X` and a point `y` in `X`, the orbit chart sends `z` to `f z • y`.
+The patch over a parameter set `A` is its image under this orbit chart.
 
-For a measure-preserving family acting continuously in the parameter and the point,
-the two estimates compare the mass of a patch over `A ⊆ D` with its parameter volume.
+All parameter balls are closed and centered at zero. The coordinate laws in `HasChartBounds`
+hold on the ball of radius `K * r`. The coordinate product of two parameters in the ball of
+radius `r` lies in the ball of radius `K * r`.
+
+The volume estimates use the maximum norm on `ι → ℝ` for finite `ι`. They assume that `X` is
+Hausdorff with measurable open sets, that `(z, x) ↦ f z • x` is continuous and that each
+`x ↦ f z • x` preserves the s-finite measure `μ`. For `A ⊆ closedBall 0 r`, they compare the
+mass of the patch over `A` with the volume of `A`.
 
 * `HasChartBounds.volume_mul_measure_image_closedBall_le` gives a lower bound using the mass
-  over `D`. It requires a Lebesgue measurable `A` and local injectivity of `f`.
+  over the ball of radius `r`. It assumes that `A` is Lebesgue measurable and that `f` is
+  injective on the ball of radius `K * (K * r)`.
 * `HasChartBounds.measure_image_mul_volume_closedBall_le` gives an upper bound using the mass
-  over `E`. It works for arbitrary `A` and requires local injectivity of the orbit chart.
+  over the ball of radius `K * r`. It allows arbitrary `A ⊆ closedBall 0 r` and assumes that
+  the orbit chart is injective on the ball of radius `K * (K * r)`.
 
 ## References
 
@@ -39,9 +47,10 @@ namespace MeasureTheory
 
 variable {G X : Type*} [Group G]
 
-/-- A chart with coordinate product `p` on the closed ball of radius `K * r`.
-The ball contains the radius-`r` ball. The product is Lipschitz in the first argument
-and has norm at most `K` times the larger input norm. -/
+/-- Local laws and bounds for a group-valued chart `f` with coordinate product `p`.
+The radii satisfy `r ≤ K * r`. For `v` and `w` in the closed ball of radius `K * r` about zero,
+`f (-v) = (f v)⁻¹`, `f (p v w) = f v * f w` and `‖p v w‖ ≤ K * max ‖v‖ ‖w‖`.
+For each such `w`, the map `v ↦ p v w` is `K`-Lipschitz on that ball. -/
 structure HasChartBounds {E : Type*} [SeminormedAddGroup E] (f : E → G) (p : E → E → E)
     (K : ℝ≥0) (r : ℝ) : Prop where
   le_mul : r ≤ K * r
@@ -71,7 +80,8 @@ private theorem outer_subset :
     closedBall (0 : E) (K * r) ⊆ closedBall 0 (K * (K * r)) :=
   closedBall_subset_closedBall (mul_le_mul_of_nonneg_left h.le_mul K.coe_nonneg)
 
-/-- A product of two points in a smaller ball lies in the ball scaled by `K`. -/
+/-- For `s ≤ K * r`, the coordinate product of two parameters in the closed ball of radius `s`
+about zero lies in the closed ball of radius `K * s` about zero. -/
 theorem prod_mem_closedBall {s : ℝ} (hs : s ≤ K * r) {v w : E}
     (hv : v ∈ closedBall 0 s) (hw : w ∈ closedBall 0 s) :
     p v w ∈ closedBall 0 (K * s) := by
@@ -89,13 +99,14 @@ private theorem prod_neg_cancel_right (hi : InjOn f (closedBall 0 (K * (K * r)))
 
 variable [MulAction G X] {y : X}
 
-/-- Right multiplication by the inverse coordinate cancels the second action. -/
+/-- For `a` and `v` in the closed ball of radius `K * r` about zero, acting by `f v` and then
+by `f (p a (-v))` has the same effect as acting by `f a`. -/
 theorem smul_smul_prod_neg {a v : E} (ha : a ∈ closedBall 0 (K * r))
     (hv : v ∈ closedBall 0 (K * r)) (x : X) : f (p a (-v)) • (f v • x) = f a • x := by
   rw [h.prod ha (by simpa using hv), h.inv hv, mul_smul, inv_smul_smul]
 
-/-- If a parameter in the radius-`r` ball sends `x` into the patch over `A`, then `x`
-lies in the patch over the radius-`K * r` ball. -/
+/-- Suppose `A ⊆ closedBall 0 r` and `z ∈ closedBall 0 r`. If `f z • x` lies in the patch
+over `A` at `y`, then `x` lies in the patch over `closedBall 0 (K * r)` at `y`. -/
 theorem mem_image_of_smul_mem {A : Set E} (had : A ⊆ closedBall 0 r)
     {x : X} {z : E} (hz : z ∈ closedBall 0 r)
     (hzx : f z • x ∈ (fun a ↦ f a • y) '' A) :
@@ -154,7 +165,7 @@ theorem volume_mul_measure_image_closedBall_le
 
 /-- Upper mass bound for the patch over an arbitrary parameter set `A` in the radius-`r` ball.
 The orbit chart `z ↦ f z • y` must be injective on the radius-`K * (K * r)` ball.
-The mass of the patch and the volume of `A` are both outer measures. -/
+The bound uses the outer measure of the patch and the outer volume of `A`. -/
 theorem measure_image_mul_volume_closedBall_le
     (hi : InjOn (fun z ↦ f z • y) (closedBall 0 (K * (K * r))))
     (had : A ⊆ closedBall 0 r) :
