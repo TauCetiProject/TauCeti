@@ -33,10 +33,11 @@ open scoped Pointwise
 namespace MeasureTheory.IsTightMeasureSet
 
 /-- If `S - 2 • X i` has the law of `S` for every `i` and that law is tight, then the laws
-of `X i - S` are uniformly tight. The target need not be complete or separable, and the
-underlying measure need not be finite. -/
+of `X i - S` are uniformly tight. The target may be any Hausdorff topological real vector
+space, and the underlying measure need not be finite. -/
 theorem range_map_sub_of_reflected_law {Ω E ι : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} {S : Ω → E} {X : ι → Ω → E}
     (ht : IsTightMeasureSet {μ.map S})
     (hX : ∀ i, AEMeasurable (fun ω ↦ X i ω - S ω) μ)
