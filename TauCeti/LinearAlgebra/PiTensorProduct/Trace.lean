@@ -28,9 +28,10 @@ tensor products `⨂[R] i : ι, M i` and `⨂[R] _ : ι, M` of free modules over
 `R`, without requiring finite-rank hypotheses on the factors.
 
 For a pure permutation of tensor factors, the composite around each cycle is the identity of
-`M`. Its trace is `N = Module.finrank R M`, so the trace of the permutation is `N ^ c(σ)`, where
-`c(σ) = Multiset.card σ.fullCycleType` counts all cycles, including fixed points. In infinite
-rank `N` is zero by convention, but the empty tensor power still has trace `1`.
+`M`. By `LinearMap.trace_id_eq_finrank` its trace is `N = Module.finrank R M`, so the trace of
+the permutation is `N ^ c(σ)`, where `c(σ) = Multiset.card σ.fullCycleType` counts all cycles,
+including fixed points. In infinite rank `N` is zero by convention, but the empty tensor power
+still has trace `1`.
 
 ## Main results
 
@@ -257,13 +258,7 @@ number of cycles of `σ`, fixed points included. -/
 theorem trace_reindex [Module.Free R M] (σ : Equiv.Perm ι) :
     LinearMap.trace R _ (reindex R (fun _ : ι => M) σ).toLinearMap =
       (finrank R M : R) ^ Multiset.card σ.fullCycleType := by
-  have htr : LinearMap.trace R M LinearMap.id = (finrank R M : R) := by
-    by_cases hb : ∃ s : Finset M, Nonempty (Basis s R M)
-    · have := Module.Finite.of_basis hb.choose_spec.some
-      exact LinearMap.trace_id_eq_finrank
-    simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
-      finrank_eq_zero_of_not_exists_basis_finset hb]
-  simpa [htr, σ.fullCycleType_eq_map_card_orbit] using
+  simpa [σ.fullCycleType_eq_map_card_orbit] using
     LinearMap.trace_piTensorProduct_map_comp_reindex (R := R) (M := M) (fun _ ↦ LinearMap.id) σ
 
 end PiTensorProduct
