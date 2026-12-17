@@ -89,6 +89,16 @@ theorem isOrientedAtlas_setOf_isOrientationPreservingAt_of_det_neg
     have hrev := (R.isOrientationReversingAt_modelHomeomorph_iff hR μ o.card_eq (c x)).2 hdet
     exact hrev.comp hr
 
+omit [IsManifold I n M] in
+private theorem orientable_iff_exists_atlas_of_positive_charts
+    (h : ∀ (o : Manifold.Orientation I M (Fin (Module.finrank ℝ E)))
+      (μ : Orientation ℝ E (Fin (Module.finrank ℝ E))),
+      IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
+        ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x}) :
+    Orientable I M ↔ ∃ A : Set (OpenPartialHomeomorph M H), IsOrientedAtlas I n A := by
+  refine ⟨fun ⟨⟨o⟩⟩ ↦ ?_, fun ⟨_, hA⟩ ↦ hA.orientable⟩
+  exact ⟨_, h o (Module.finBasis ℝ E).orientation⟩
+
 end Model
 
 section HalfSpace
@@ -120,10 +130,9 @@ variable (M) in
 it admits an oriented atlas of the same regularity. -/
 theorem orientable_iff_exists_atlas_halfSpace (hd : 1 < d) :
     Orientable (𝓡∂ d) M ↔ ∃ A : Set (OpenPartialHomeomorph M (EuclideanHalfSpace d)),
-      IsOrientedAtlas (𝓡∂ d) n A := by
-  refine ⟨fun ⟨⟨o⟩⟩ ↦ ?_, fun ⟨_, hA⟩ ↦ hA.orientable⟩
-  exact ⟨_, isOrientedAtlas_setOf_isOrientationPreservingAt_halfSpace n o
-    (Module.finBasis ℝ _).orientation hd⟩
+      IsOrientedAtlas (𝓡∂ d) n A :=
+  orientable_iff_exists_atlas_of_positive_charts n fun o μ ↦
+    isOrientedAtlas_setOf_isOrientationPreservingAt_halfSpace n o μ hd
 
 end HalfSpace
 
@@ -167,10 +176,9 @@ variable (M) in
 it admits an oriented atlas of the same regularity. -/
 theorem orientable_iff_exists_atlas_quadrant (hd : 1 < d) :
     Orientable (𝓡c d) M ↔ ∃ A : Set (OpenPartialHomeomorph M (EuclideanQuadrant d)),
-      IsOrientedAtlas (𝓡c d) n A := by
-  refine ⟨fun ⟨⟨o⟩⟩ ↦ ?_, fun ⟨_, hA⟩ ↦ hA.orientable⟩
-  exact ⟨_, isOrientedAtlas_setOf_isOrientationPreservingAt_quadrant n o
-    (Module.finBasis ℝ _).orientation hd⟩
+      IsOrientedAtlas (𝓡c d) n A :=
+  orientable_iff_exists_atlas_of_positive_charts n fun o μ ↦
+    isOrientedAtlas_setOf_isOrientationPreservingAt_quadrant n o μ hd
 
 end Quadrant
 
@@ -227,10 +235,10 @@ theorem not_isOrientedAtlas_Icc {a b : ℝ} [hab : Fact (a < b)]
   have hr := hA.orientationAt_orientation_of_mem_boundary μ hι (x := ⊤) Icc_isBoundaryPoint_top
   rcases (hA.orientation μ hι).eq_or_eq_neg (Manifold.Orientation.interval a b) with h | h
   · rw [h, orientationAt_interval] at hr
-    simp at hr
+    simp only [Icc.coe_top, lt_self_iff_false, ↓reduceIte] at hr
     exact Module.Ray.ne_neg_self μ hr.symm
   · rw [h, orientationAt_neg, orientationAt_interval] at hl
-    simp [hab.out] at hl
+    simp only [Icc.coe_bot, hab.out, ↓reduceIte] at hl
     exact Module.Ray.ne_neg_self μ hl.symm
 
 end HalfLine
