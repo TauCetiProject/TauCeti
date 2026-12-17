@@ -57,7 +57,8 @@ there this is `TauCeti.hallInner_hsymmPart_msymm`. Applying the isometry `ω` gi
 
 More generally, pairing with `h_μ` reads off the coordinate at `m_μ`, and for any exponent vector
 `a` on an alphabet `Fin d`, pairing with `∏ᵢ h_(aᵢ)` reads off the coefficient of `x^a` in the
-specialization to `Fin d`.
+specialization to `Fin d`. In particular `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number, cast to the
+coefficient ring `R`, of matrices of natural numbers with row sums `a` and column sums `b`.
 
 The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
 an integral combination of the `p_μ`.
@@ -128,6 +129,9 @@ an integral combination of the `p_μ`.
   `∏ᵢ h_(aᵢ) = h_μ` with `μ` the partition of the exponents of `a`.
 * `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm`: `⟨∏ᵢ h_(aᵢ), x⟩` is the coefficient
   of `x^a` in the specialization of `x` to `Fin d`.
+* `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm_prod_of_stableHsymm`:
+  `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number, cast to `R`, of matrices of natural numbers with row sums
+  `a` and column sums `b`, for any finite types of rows and columns.
 
 ## References
 
@@ -384,6 +388,28 @@ theorem hallInner_prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (x : Symm
       (specialization R d x).coeff a := by
   rw [prod_of_stableHsymm R a rfl, hallInner_of_left, stableHallInner_stableHsymmPart_left,
     coeff_specialization, monomialBasis_repr_apply]
+
+/-- **The Hall inner product of two products of complete homogeneous symmetric functions counts
+matrices**: `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number, cast to the coefficient ring `R`, of matrices of
+natural numbers whose `i`-th row sums to `aᵢ` and whose `j`-th column sums to `bⱼ`. It is `0` when
+the totals of `a` and `b` differ. -/
+theorem hallInner_prod_of_stableHsymm_prod_of_stableHsymm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (a : ι → ℕ) (b : κ → ℕ) :
+    hallInner R (∏ i, (of _ (a i) (stableHsymm R (a i)) : SymmetricFunction R))
+        (∏ j, (of _ (b j) (stableHsymm R (b j)) : SymmetricFunction R)) =
+      ((marginMatrices a b).card : R) := by
+  -- Label the columns by `Fin e`, and read `b` as an exponent vector `t` on that alphabet.
+  let e := (Fintype.equivFin κ).symm
+  obtain ⟨t, ht⟩ : ∃ t : Fin (Fintype.card κ) →₀ ℕ, ⇑t = b ∘ e :=
+    ⟨Finsupp.equivFunOnFinite.symm _, Finsupp.coe_equivFunOnFinite_symm _⟩
+  have hb : ∏ j, (of _ (b j) (stableHsymm R (b j)) : SymmetricFunction R) =
+      ∏ k, of _ (t k) (stableHsymm R (t k)) := by
+    rw [← Equiv.prod_comp e, ht]
+    simp only [Function.comp_apply]
+  rw [hb, hallInner_comm, hallInner_prod_of_stableHsymm, map_prod]
+  simp only [specialization_of, coe_stableSymmetricProj_stableHsymm]
+  rw [coeff_prod_hsymm, ht, ← card_marginMatrices_comp_equiv (Equiv.refl ι) e, Equiv.coe_refl,
+    Function.comp_id]
 
 /-- **`ω(e_μ) = h_μ`.** -/
 @[simp]
