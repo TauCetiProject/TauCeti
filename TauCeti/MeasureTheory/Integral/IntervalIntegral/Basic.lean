@@ -27,6 +27,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions.
+* `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
+  `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`; `TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos`: it is strictly increasing
@@ -115,6 +117,21 @@ public section
 
 open MeasureTheory Set
 open scoped ComplexConjugate
+
+/-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
+even if the integrand has a jump there. -/
+theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : MonotoneOn f (uIcc a b)) : f a * (b - a) ≤ ∫ t in a..b, f t := by
+  have hi : IntervalIntegrable f volume a b := hf.intervalIntegrable
+  rw [mul_comm, ← smul_eq_mul, ← intervalIntegral.integral_const]
+  rcases le_total a b with h | h
+  · rw [uIcc_of_le h] at hf
+    exact intervalIntegral.integral_mono_on h intervalIntegrable_const hi
+      fun _ ht ↦ hf (left_mem_Icc.mpr h) ht ht.1
+  · rw [uIcc_of_ge h] at hf
+    rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
+    exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
+      fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
 
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
