@@ -45,8 +45,9 @@ of the same rank, hence bijective.
   canonical image belongs to the extended range, for a faithfully flat coefficient algebra.
 * `Submodule.baseChange_subtype_injective_of_isComplemented`: the inclusion of a complemented
   submodule stays injective after extension of scalars.
-* `LinearMap.baseChange_injective_of_isComplemented`: so does every injective linear map with
-  complemented range.
+* `LinearMap.lTensor_injective_of_isComplemented`,
+  `LinearMap.baseChange_injective_of_isComplemented`: so does every injective linear map with
+  complemented range, after tensoring with any module.
 * `Submodule.rank_baseChange_of_isComplemented`, `Submodule.finrank_baseChange_of_isComplemented`:
   extension of scalars to a nontrivial commutative coefficient algebra preserves the rank of a free
   complemented submodule.
@@ -137,16 +138,24 @@ section Complemented
 
 variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
+/-- An injective linear map with complemented range stays injective after tensoring with any
+module: the projection onto its range along a complement gives it a left inverse, and so does the
+tensor product of that projection. -/
+theorem lTensor_injective_of_isComplemented {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : M →ₗ[R] N) (hf : Function.Injective f) (hc : IsComplemented (range f)) :
+    Function.Injective (f.lTensor P) := by
+  obtain ⟨C, hC⟩ := hc
+  refine injective_of_comp_eq_id _ ((linearProjOfIsCompl C f hf hC).lTensor P) ?_
+  rw [← lTensor_comp, show linearProjOfIsCompl C f hf hC ∘ₗ f = id from
+    LinearMap.ext (linearProjOfIsCompl_apply_left C f hf hC), lTensor_id]
+
 /-- An injective linear map with complemented range stays injective after extension of scalars,
 for every coefficient algebra: it is an isomorphism onto a direct summand of its target. -/
 theorem baseChange_injective_of_isComplemented [Semiring A] [Algebra R A] (f : M →ₗ[R] N)
     (hf : Function.Injective f) (hc : IsComplemented (range f)) :
     Function.Injective (f.baseChange A) := by
-  have hfe : f = (range f).subtype ∘ₗ (LinearEquiv.ofInjective f hf).toLinearMap :=
-    LinearMap.ext fun x => (LinearEquiv.ofInjective_apply f (h := hf) x).symm
-  rw [hfe, baseChange_comp, coe_comp, ← LinearEquiv.coe_baseChange]
-  exact ((range f).baseChange_subtype_injective_of_isComplemented hc).comp
-    (LinearEquiv.injective _)
+  rw [baseChange_eq_lTensor]
+  exact f.lTensor_injective_of_isComplemented hf hc
 
 /-- **The rank of a map with free split range is invariant under extension of scalars.** If the
 range of a linear map `f` is a free direct summand of its target, then `f.baseChange A` has the
