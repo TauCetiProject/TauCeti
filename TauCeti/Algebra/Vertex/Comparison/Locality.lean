@@ -57,7 +57,6 @@ variable [Zero M]
 
 @[simp]
 theorem reindex_zero : reindex (0 : FormalDistribution M) = 0 := by
-  simp only [reindex]
   rfl
 
 /-- Vanishing is preserved and reflected by the full index dictionary. -/
@@ -105,7 +104,7 @@ theorem reindex_exponentMulSub_iterate (N : ℕ) (c : FormalDistribution M) :
       (FormalDistribution.mulSub ^ N) (reindex c) := by
   have h : Function.Semiconj (reindex (M := M)) exponentMulSub
       FormalDistribution.mulSub := reindex_exponentMulSub
-  simpa only [FunLike.coe_pow_eq_iterate] using h.iterate_right N c
+  simpa only [pow_apply_eq_iterate] using h.iterate_right N c
 
 end AddCommGroup
 
