@@ -42,8 +42,9 @@ constant unchanged and works at every exponent, including `∞`; it therefore gl
 on disjoint measurable pieces without a loss depending on the number of pieces.
 
 For the real-valued norm `lpNorm`, monotonicity in the measure needs `f ∈ Lᵖ(μ)`, since
-`lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, if `ψ = 1` on `t`,
-the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
+`lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, on the subsets of
+a set on which `f ∈ Lᵖ`, it is monotone in the subset (`MeasureTheory.lpNorm_restrict_mono_set`),
+and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
 (`MeasureTheory.lpNorm_restrict_le_lpNorm_smul`).
 
 ## Main declarations
@@ -51,6 +52,7 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
 * `MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`: scaled comparisons pass to a countable
   sum of measures, with no loss in the constant.
 * `MeasureTheory.lpNorm_mono_measure`: monotonicity of `lpNorm` in the measure.
+* `MeasureTheory.lpNorm_restrict_mono_set`: monotonicity of `lpNorm` in the set.
 * `MeasureTheory.lpNorm_restrict_le_lpNorm_smul`: comparing `lpNorm` across a cutoff.
 * `MeasureTheory.eLpNorm_add_measure_le`: subadditivity in the measure.
 * `MeasureTheory.eLpNorm_add_measure_rpow_le`: the `p`-th power of the `Lᵖ` seminorm is
@@ -152,6 +154,13 @@ theorem lpNorm_mono_measure {E : Type*} [NormedAddCommGroup E] {f : α → E} (h
     (hνμ : ν ≤ μ) :
     lpNorm f p ν ≤ lpNorm f p μ :=
   ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hνμ)
+
+/-- **Monotonicity of `lpNorm` in the set.** If `f ∈ Lᵖ(μ|_Ω)` and `s ⊆ t ⊆ Ω`, then the `Lᵖ`
+norm of `f` on `s` is at most its `Lᵖ` norm on `t`. -/
+theorem lpNorm_restrict_mono_set {E : Type*} [NormedAddCommGroup E] {f : α → E} {s t Ω : Set α}
+    (hf : MemLp f p (μ.restrict Ω)) (htΩ : t ⊆ Ω) (hst : s ⊆ t) :
+    lpNorm f p (μ.restrict s) ≤ lpNorm f p (μ.restrict t) :=
+  lpNorm_mono_measure (hf.mono_measure (μ.restrict_mono_set htΩ)) (μ.restrict_mono_set hst)
 
 /-- **Comparing `lpNorm` across a cutoff.** If `ψ = 1` on a measurable set `t` and
 `ψ • f ∈ Lᵖ(μ)`, then the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`. -/
