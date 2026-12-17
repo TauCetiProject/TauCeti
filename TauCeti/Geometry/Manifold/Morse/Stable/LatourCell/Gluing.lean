@@ -44,9 +44,9 @@ below `f x`, respectively `f z`. Let `a₁` be the point of `a` on `c j₀` and 
 of `y` on `c j₂`. The pairs of points on these two levels of the trajectories from `x` to `r`
 accumulate at `(a₁, y₂)` along a half-open arc `γ`
 (`IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`), and near `(a₁, y₂)`
-nothing else of their closure is found. At depth `s > 0` and level `v`, the glued half-trajectory
-is the unbroken one ending on the level `v` of the trajectory of `γ s`; at depth `0` it is
-`a ⋆ b_v`.
+neither `(a₁, y₂)` nor any of these unbroken pairs lies off the arc. At depth `s > 0` and level
+`v`, the glued half-trajectory is the unbroken one ending on the level `v` of the trajectory of
+`γ s`; at depth `0` it is `a ⋆ b_v`.
 
 These glued half-trajectories are all the points of `Ū(x)` near the arc. A point of `Ū(x)` is a
 limit of unbroken ones, so its readings on `c j₀` and `c j₂` lie on the compact arc as soon as they
@@ -301,7 +301,8 @@ trajectory from `z` to `r` on a level `c j₂` below `f z`, and a level `c j₀`
 above every critical value below `f x`, respectively `f z`; a continuous path `γ` of pairs on these
 levels, injective on `[0, s₁]`, starting at the broken pair of `a` and `y₂` and made of unbroken
 pairs from `x` to `r` at positive depth; and an open window `W` of pairs ending in `W^s(r)`, which
-contains the path before `s₁` and meets the compactified space of trajectory pairs only along it. -/
+contains the path before `s₁` and meets the broken pair `γ 0` and the unbroken pairs only along it.
+-/
 private structure IsGluingArc {x z : criticalPoints 𝓘(ℝ, E) f}
     (a : hX.morseBrokenTrajectorySpace c x z) (r : criticalPoints 𝓘(ℝ, E) f)
     (j₀ j₂ : c ⁻¹' Iio (f x)) (y₂ : M) (s₁ : ℝ) (γ : ℝ → M × M) (W : Set (M × M)) : Prop where
@@ -396,12 +397,12 @@ variable {hX} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
 
 include h hf in
 /-- **Near the broken pair, the readings of the Latour cell lie on the gluing arc.** Let `W` be an
-open set of pairs whose second points lie in `W^s(r)`, in which every pair of the compactified
-space of trajectory pairs from `x` to `r` on the levels `c j₀` and `c j₂` lies on the arc `γ`
-before `s₁`. Then so do the readings on these levels of every point of the Latour cell of `x`
-ending below `c j₂` whose readings lie in `W`. For an unbroken point this is the definition of `W`,
-and every point of the Latour cell is a limit of unbroken ones, whose readings stay on the compact
-arc. -/
+open set of pairs whose second points lie in `W^s(r)`, in which the broken pair `γ 0` and every
+unbroken trajectory pair from `x` to `r` on the levels `c j₀` and `c j₂` lie on the arc `γ` before
+`s₁`. Then so do the readings on these levels of every point of the Latour cell of `x` ending
+below `c j₂` whose readings lie in `W`. For an unbroken point this is the definition of `W`, and
+every point of the Latour cell is a limit of unbroken ones, whose readings stay on the compact arc.
+-/
 private theorem exists_mem_Ico_eq_readings [Countable ι]
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x r : criticalPoints 𝓘(ℝ, E) f}
     {j₀ j₂ : c ⁻¹' Iio (f x)} (h₂₀ : c j₂ < c j₀) {s₁ : ℝ} {γ : ℝ → M × M}
@@ -618,10 +619,11 @@ private theorem exists_homeomorph_Ico_prod_ball_gluedRecord (G : hX.IsGluingArc 
 include h hf in
 /-- **The glued half-trajectories form a local collar.** Given a gluing arc `γ` of a broken
 trajectory from `x` through `z` to `r`, read on the levels `c j₀` and `c j₂`, and an open set `W` in
-which it is the only part of the compactified space of trajectory pairs, the boundary of the Latour
-cell of `x` has a local collar at the glued half-trajectory of depth `0` on a level `v₀` between
-`f r` and `c j₂`: the half-ball chart of `exists_homeomorph_Ico_prod_ball_gluedRecord` pushes the
-boundary into the cell along the depth (`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`). -/
+which it meets the broken pair `γ 0` and the unbroken trajectory pairs only along the arc, the
+boundary of the Latour cell of `x` has a local collar at the glued half-trajectory of depth `0` on
+a level `v₀` between `f r` and `c j₂`: the half-ball chart of
+`exists_homeomorph_Ico_prod_ball_gluedRecord` pushes the boundary into the cell along the depth
+(`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`). -/
 private theorem exists_isCollar_gluedRecord (G : hX.IsGluingArc a r j₀ j₂ y₂ s₁ γ W)
     (hdense : Ioo (f z) (f x) ⊆ closure (range c)) {v₀ : ℝ} (hv₀ : v₀ ∈ Ioo (f r) (c j₂)) :
     ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
@@ -687,7 +689,7 @@ private theorem exists_isCollar_gluedRecord_of_mem [Countable ι]
     hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords hrec _
   -- The gluing arc at the broken trajectory through `a₁` and `y₂`.
   obtain ⟨s₁, γ, W, hs₁, hγ, hγi, hγ₀, hγS, hW, hγW, hWγ⟩ :=
-    h.exists_gluingPath hf hxz hzr ha₁ hy₂
+    h.exists_path_of_mem_unstableSet_inter_stableSet hf hxz hzr ha₁ hy₂
   rw [hfa₁, hfy₂] at hγS hWγ
   have hγr (s : ℝ) (hs : s ∈ Icc 0 s₁) : (γ s).2 ∈ hX.flow.stableSet r := by
     rcases hs.1.eq_or_lt with rfl | hs0

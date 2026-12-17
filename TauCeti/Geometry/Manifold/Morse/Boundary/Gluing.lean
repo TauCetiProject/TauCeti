@@ -48,9 +48,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   broken pairs.
 * `exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`: a half-open chart among the
   trajectory pairs and a specified broken pair.
-* `exists_gluingPath`: the same half-open chart read as a continuous path of trajectory pairs,
-  injective on `[0, s₁]` and starting at the broken pair, with an open window in which it is the
-  only part of the compactified space.
+* `exists_path_of_mem_unstableSet_inter_stableSet`: the same half-open chart read as a continuous
+  path of trajectory pairs, injective on `[0, s₁]` and starting at the broken pair, with an open
+  window whose only points among the broken pair and the unbroken pairs lie on the path.
 * `exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs`: every broken pair has a
   neighbourhood in the compactified space homeomorphic to a half-open interval `[0, δ)`.
 * `isCollared_closure_diff_morseTrajectoryPairs`: the broken pairs have a collar in the
@@ -234,9 +234,9 @@ include h hf in
 through the points `a₁` and `a₂`, the half-open gluing arc of
 `IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet` is read here as a continuous
 path `γ` of trajectory pairs, injective on `[0, s₁]` and starting at the broken pair, together with
-an open set `W` around the broken pair in which the arc on `[0, s₁)` is the only part of the
-compactified space of trajectory pairs. -/
-theorem exists_gluingPath {p q r a₁ a₂ : M}
+an open set `W` around the broken pair whose only points among the broken pair `(a₁, a₂)` and the
+unbroken trajectory pairs are those of the arc on `[0, s₁)`. -/
+theorem exists_path_of_mem_unstableSet_inter_stableSet {p q r a₁ a₂ : M}
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
     (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
     (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
@@ -284,7 +284,7 @@ theorem exists_gluingPath {p q r a₁ a₂ : M}
       ⟨_, by simpa only [mem_ofPred_eq, hγs (hs₁δ (Ico_subset_Icc_self hs))] using hs.2, rfl⟩
     rw [← hW₂e] at this
     exact this
-  · -- A pair of the compactified space in `W` lies on the arc before `s₁`.
+  · -- The broken pair or an unbroken pair in `W` lies on the arc before `s₁`.
     have hwN : w ∈ N := hW₁N ⟨hw.1, hwS⟩
     have : (⟨w, hwN⟩ : N) ∈ Subtype.val ⁻¹' W₂ := hw.2
     rw [hW₂e] at this
