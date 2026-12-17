@@ -456,7 +456,8 @@ private theorem preglueAffineEnd_eventuallyEq_movingEndChart_of_associativity (h
   cases e with
   | none =>
     rw [movingEndChart_none]
-    exact equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ hζ i
+    exact equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+      (by linarith) i
   | some j =>
     rw [movingEndChart_some]
     exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha j)
