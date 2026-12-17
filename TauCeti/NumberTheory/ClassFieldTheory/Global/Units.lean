@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacePermutation.Archimedean
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
 import TauCeti.Algebra.Module.ZLattice.BaseChange
-import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Lattice
 
 /-!

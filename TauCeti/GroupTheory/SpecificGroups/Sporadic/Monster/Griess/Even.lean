@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements.Operator
 import TauCeti.Algebra.MonoidAlgebra.Basic
-import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
 
 /-!
 # The even part of the Griess algebra

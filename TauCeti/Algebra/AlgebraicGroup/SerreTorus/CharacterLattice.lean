@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The character lattice of the Serre torus of a CM field

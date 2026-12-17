@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
-import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Pulling coefficients of a monoid algebra back along a map

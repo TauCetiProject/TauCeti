@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Module
-import TauCeti.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.Defs
+public import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Counting and normalized convolution on a finite group
@@ -25,35 +25,6 @@ of the group algebra to the counting convolution (`MonoidAlgebra.coeffFunLinearE
 public section
 
 open scoped BigOperators MonoidAlgebra
-
-namespace MonoidAlgebra
-
-variable (R : Type*) {S M : Type*} [Semiring R] [Semiring S] [Module R S] [Finite M]
-
-/-- The monoid algebra `S[M]` of a finite type `M` as the functions on `M`: an element corresponds
-to the function of its coefficients, and a function `f` to the element with the coefficient
-`f m` at `m`. The equivalence is linear over every semiring `R` acting on `S`, as is
-`MonoidAlgebra.coeffLinearEquiv`. For `R = S` it is the coordinate equivalence
-`(MonoidAlgebra.basis M S).equivFun` of the standard basis. -/
-noncomputable def coeffFunLinearEquiv : S[M] ≃ₗ[R] (M → S) :=
-  coeffLinearEquiv R ≪≫ₗ Finsupp.linearEquivFunOnFinite R S M
-
-variable {R}
-
-/-- The function of an element of the monoid algebra of a finite type takes the coefficient at
-`m` as its value at `m`. -/
-@[simp]
-theorem coeffFunLinearEquiv_apply (x : S[M]) (m : M) : coeffFunLinearEquiv R x m = x.coeff m :=
-  (rfl)
-
-/-- The element of the monoid algebra of a finite type with a given function of coefficients
-has the coefficient `f m` at `m`. -/
-@[simp]
-theorem coeff_coeffFunLinearEquiv_symm_apply (f : M → S) (m : M) :
-    ((coeffFunLinearEquiv R).symm f).coeff m = f m :=
-  (rfl)
-
-end MonoidAlgebra
 
 namespace TauCeti
 
@@ -86,8 +57,10 @@ theorem _root_.MonoidAlgebra.coeffFunLinearEquiv_mul {R : Type*} [Semiring R] [S
     [Module R A] (a b : A[G]) :
     MonoidAlgebra.coeffFunLinearEquiv R (a * b) =
       countingConvolution (MonoidAlgebra.coeffFunLinearEquiv R a)
-        (MonoidAlgebra.coeffFunLinearEquiv R b) :=
-  funext fun x ↦ MonoidAlgebra.coeff_mul_eq_countingConvolution a b x
+        (MonoidAlgebra.coeffFunLinearEquiv R b) := by
+  funext x
+  simp only [MonoidAlgebra.coeffFunLinearEquiv_apply,
+    MonoidAlgebra.coeff_mul_eq_countingConvolution, countingConvolution_apply]
 
 /-- The counting convolution of two point masses is the point mass at the product, with the
 product of the values. -/

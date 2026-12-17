@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.RepresentationTheory.CharacterTable.Completeness
-import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The Fourier transform of a finite group algebra

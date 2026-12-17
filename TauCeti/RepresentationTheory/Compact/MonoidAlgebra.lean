@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.Convolution
 public import TauCeti.RepresentationTheory.Compact.Finite
-import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Finite group algebras as probability-Haar convolution algebras
