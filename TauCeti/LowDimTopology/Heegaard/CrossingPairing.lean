@@ -30,12 +30,15 @@ be read along the other family, with the opposite sign
 (`TauCeti.HeegaardRegionSystem.crossingPairing_eq_neg`). The intersection numbers of Heegaard
 triple and quadruple diagrams are instances of this pairing. Their point measures, the average
 multiplicity of a domain at the four corners at a crossing, are instances of
-`TauCeti.HeegaardRegionSystem.crossingPointMeasure`.
+`TauCeti.HeegaardRegionSystem.crossingPointMeasure`, and the point measures of their generators
+are instances of `TauCeti.HeegaardRegionSystem.sumPointMeasure`.
 
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.crossingPointMeasure`: the corner-averaged multiplicity of a
   domain at the crossings, Sarkar's point measure.
+* `TauCeti.HeegaardRegionSystem.sumPointMeasure`: the sum of a point measure over a family of
+  points, such as the points of a generator.
 * `TauCeti.HeegaardRegionSystem.crossingPairing`: the corner-averaged intersection number of the
   boundary parts of two domains on two families, read along the second family.
 
@@ -81,6 +84,25 @@ theorem crossingPointMeasure_apply (next : Equiv.Perm B) (left right : B → R) 
     crossingPointMeasure next left right ι D p = ((D (left (next.symm (ι p))) +
       D (right (next.symm (ι p))) + (D (left (ι p)) + D (right (ι p))) : ℤ) : ℚ) / 4 :=
   (rfl)
+
+/-- The point measure `n_x(D) = ∑ᵢ m(D)(xᵢ)` of a family of points `x : Fin n → P`, such as the
+points of a generator, for a point measure `m`. -/
+def sumPointMeasure {n : ℕ} (m : (R → ℤ) →+ P → ℚ) (x : Fin n → P) : (R → ℤ) →+ ℚ where
+  toFun D := ∑ i, m D (x i)
+  map_zero' := by simp
+  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+
+@[simp]
+theorem sumPointMeasure_apply {n : ℕ} (m : (R → ℤ) →+ P → ℚ) (x : Fin n → P) (D : R → ℤ) :
+    sumPointMeasure m x D = ∑ i, m D (x i) :=
+  (rfl)
+
+/-- When the whole surface has point measure one everywhere, it has point measure `n` at a family
+of `n` points. -/
+theorem sumPointMeasure_one {n : ℕ} {m : (R → ℤ) →+ P → ℚ} (hm : m 1 = 1) (x : Fin n → P) :
+    sumPointMeasure m x 1 = n := by
+  simp only [sumPointMeasure_apply, hm, Pi.one_apply, sum_const, card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one]
 
 variable [Fintype P]
 

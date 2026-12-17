@@ -214,55 +214,52 @@ theorem alphaGammaPointMeasure_one : T.alphaGammaPointMeasure 1 = 1 := by
   simp only [alphaGammaPointMeasure_apply, Pi.one_apply]
   norm_num
 
-/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a generator `x` of `(Σ, α, β)`. -/
-def alphaBetaGeneratorPointMeasure (x : T.alphaBeta.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, T.alphaBetaPointMeasure D (T.alphaBeta.point x i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a generator `x` of `(Σ, α, β)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def alphaBetaGeneratorPointMeasure (x : T.alphaBeta.Generator) : (Region → ℤ) →+ ℚ :=
+  HeegaardRegionSystem.sumPointMeasure T.alphaBetaPointMeasure (T.alphaBeta.point x)
 
-/-- The point measure `n_y(D) = ∑ᵢ n_{yᵢ}(D)` of a generator `y` of `(Σ, β, γ)`. -/
-def betaGammaGeneratorPointMeasure (y : T.betaGamma.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, T.betaGammaPointMeasure D (T.betaGamma.point y i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_y(D) = ∑ᵢ n_{yᵢ}(D)` of a generator `y` of `(Σ, β, γ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def betaGammaGeneratorPointMeasure (y : T.betaGamma.Generator) : (Region → ℤ) →+ ℚ :=
+  HeegaardRegionSystem.sumPointMeasure T.betaGammaPointMeasure (T.betaGamma.point y)
 
-/-- The point measure `n_w(D) = ∑ᵢ n_{wᵢ}(D)` of a generator `w` of `(Σ, α, γ)`. -/
-def alphaGammaGeneratorPointMeasure (w : T.alphaGamma.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, T.alphaGammaPointMeasure D (T.alphaGamma.point w i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_w(D) = ∑ᵢ n_{wᵢ}(D)` of a generator `w` of `(Σ, α, γ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def alphaGammaGeneratorPointMeasure (w : T.alphaGamma.Generator) : (Region → ℤ) →+ ℚ :=
+  HeegaardRegionSystem.sumPointMeasure T.alphaGammaPointMeasure (T.alphaGamma.point w)
 
 @[simp]
 theorem alphaBetaGeneratorPointMeasure_apply (x : T.alphaBeta.Generator) (D : Region → ℤ) :
     T.alphaBetaGeneratorPointMeasure x D = ∑ i, T.alphaBetaPointMeasure D (T.alphaBeta.point x i) :=
-  (rfl)
+  HeegaardRegionSystem.sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem betaGammaGeneratorPointMeasure_apply (y : T.betaGamma.Generator) (D : Region → ℤ) :
     T.betaGammaGeneratorPointMeasure y D =
       ∑ i, T.betaGammaPointMeasure D (T.betaGamma.point y i) :=
-  (rfl)
+  HeegaardRegionSystem.sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem alphaGammaGeneratorPointMeasure_apply (w : T.alphaGamma.Generator) (D : Region → ℤ) :
     T.alphaGammaGeneratorPointMeasure w D =
       ∑ i, T.alphaGammaPointMeasure D (T.alphaGamma.point w i) :=
-  (rfl)
+  HeegaardRegionSystem.sumPointMeasure_apply _ _ D
 
 /-- The point measure of the whole surface at a generator of `(Σ, α, β)` is `n`. -/
 theorem alphaBetaGeneratorPointMeasure_one (x : T.alphaBeta.Generator) :
-    T.alphaBetaGeneratorPointMeasure x 1 = n := by
-  simp
+    T.alphaBetaGeneratorPointMeasure x 1 = n :=
+  HeegaardRegionSystem.sumPointMeasure_one T.alphaBetaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, β, γ)` is `n`. -/
 theorem betaGammaGeneratorPointMeasure_one (y : T.betaGamma.Generator) :
-    T.betaGammaGeneratorPointMeasure y 1 = n := by
-  simp
+    T.betaGammaGeneratorPointMeasure y 1 = n :=
+  HeegaardRegionSystem.sumPointMeasure_one T.betaGammaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, α, γ)` is `n`. -/
 theorem alphaGammaGeneratorPointMeasure_one (w : T.alphaGamma.Generator) :
-    T.alphaGammaGeneratorPointMeasure w 1 = n := by
-  simp
+    T.alphaGammaGeneratorPointMeasure w 1 = n :=
+  HeegaardRegionSystem.sumPointMeasure_one T.alphaGammaPointMeasure_one _
 
 end PointMeasure
 

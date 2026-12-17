@@ -127,8 +127,11 @@ theorem IsRectangleDomain.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u Y - Q.alphaBetaGeneratorPointMeasure x Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq (isRectangleDomain_iff.mp hD).1 Y
+  rw [← Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq (isRectangleDomain_iff.mp hD).1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply, alphaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `β`-edge of a rectangle domain: the boundary of the
 `β`-part of `∂D` runs from `y` to `x`, so for every domain `Y`,
@@ -139,8 +142,11 @@ theorem IsRectangleDomain.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_betaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `γ`-edge of a rectangle domain: the boundary of the
 `γ`-part of `∂D` runs from `v` to `y`, so for every domain `Y`,
@@ -151,8 +157,11 @@ theorem IsRectangleDomain.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    betaGammaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `δ`-edge of a rectangle domain: the boundary of the
 `δ`-part of `∂D` runs from `u` to `v`, so for every domain `Y`,
@@ -163,8 +172,11 @@ theorem IsRectangleDomain.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.2.2 Y
+  rw [← Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.2.2 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaDeltaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `α`-edge of a triangle domain of `(α, β, γ)`: the
 boundary of the `α`-part of `∂D` runs from `x` to `w`, so for every domain `Y`,
@@ -175,9 +187,12 @@ theorem IsAlphaBetaGammaTriangleDomain.alphaGammaGeneratorPointMeasure_sub
     Q.alphaGammaGeneratorPointMeasure w Y - Q.alphaBetaGeneratorPointMeasure x Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
-      (isAlphaBetaGammaTriangleDomain_iff.mp hD).1 Y
+  rw [← Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
+      (isAlphaBetaGammaTriangleDomain_iff.mp hD).1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply, alphaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `β`-edge of a triangle domain of `(α, β, γ)`: the
 boundary of the `β`-part of `∂D` runs from `y` to `x`, so for every domain `Y`,
@@ -188,9 +203,12 @@ theorem IsAlphaBetaGammaTriangleDomain.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
-      (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `γ`-edge of a triangle domain of `(α, β, γ)`: the
 boundary of the `γ`-part of `∂D` runs from `w` to `y`, so for every domain `Y`,
@@ -201,9 +219,12 @@ theorem IsAlphaBetaGammaTriangleDomain.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y Y - Q.alphaGammaGeneratorPointMeasure w Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
-      (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
+      (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaGammaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `α`-edge of a triangle domain of `(α, γ, δ)`: the
 boundary of the `α`-part of `∂D` runs from `w` to `u`, so for every domain `Y`,
@@ -214,9 +235,12 @@ theorem IsAlphaGammaDeltaTriangleDomain.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u Y - Q.alphaGammaGeneratorPointMeasure w Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
-      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).1 Y
+  rw [← Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
+      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaDeltaGeneratorPointMeasure_apply, alphaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `γ`-edge of a triangle domain of `(α, γ, δ)`: the
 boundary of the `γ`-part of `∂D` runs from `v` to `w`, so for every domain `Y`,
@@ -227,9 +251,12 @@ theorem IsAlphaGammaDeltaTriangleDomain.alphaGammaGeneratorPointMeasure_sub
     Q.alphaGammaGeneratorPointMeasure w Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
-      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
+      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaGammaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `δ`-edge of a triangle domain of `(α, γ, δ)`: the
 boundary of the `δ`-part of `∂D` runs from `u` to `v`, so for every domain `Y`,
@@ -240,9 +267,12 @@ theorem IsAlphaGammaDeltaTriangleDomain.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
-      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.2 Y
+  rw [← Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
+      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.2 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaDeltaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `α`-edge of a triangle domain of `(α, β, δ)`: the
 boundary of the `α`-part of `∂D` runs from `x` to `u`, so for every domain `Y`,
@@ -253,9 +283,12 @@ theorem IsAlphaBetaDeltaTriangleDomain.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u Y - Q.alphaBetaGeneratorPointMeasure x Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
-      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).1 Y
+  rw [← Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
+      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply, alphaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `β`-edge of a triangle domain of `(α, β, δ)`: the
 boundary of the `β`-part of `∂D` runs from `t` to `x`, so for every domain `Y`,
@@ -266,9 +299,12 @@ theorem IsAlphaBetaDeltaTriangleDomain.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.betaDeltaGeneratorPointMeasure t Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
-      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply, betaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `δ`-edge of a triangle domain of `(α, β, δ)`: the
 boundary of the `δ`-part of `∂D` runs from `u` to `t`, so for every domain `Y`,
@@ -279,9 +315,12 @@ theorem IsAlphaBetaDeltaTriangleDomain.betaDeltaGeneratorPointMeasure_sub
     Q.betaDeltaGeneratorPointMeasure t Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
-      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.2.2 Y
+  rw [← Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
+      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.2.2 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaDeltaGeneratorPointMeasure_apply, betaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `β`-edge of a triangle domain of `(β, γ, δ)`: the
 boundary of the `β`-part of `∂D` runs from `y` to `t`, so for every domain `Y`,
@@ -292,9 +331,12 @@ theorem IsBetaGammaDeltaTriangleDomain.betaDeltaGeneratorPointMeasure_sub
     Q.betaDeltaGeneratorPointMeasure t Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
-      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    betaDeltaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `γ`-edge of a triangle domain of `(β, γ, δ)`: the
 boundary of the `γ`-part of `∂D` runs from `v` to `y`, so for every domain `Y`,
@@ -305,9 +347,12 @@ theorem IsBetaGammaDeltaTriangleDomain.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
-      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
+      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.1 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    betaGammaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity along the `δ`-edge of a triangle domain of `(β, γ, δ)`: the
 boundary of the `δ`-part of `∂D` runs from `t` to `v`, so for every domain `Y`,
@@ -318,9 +363,12 @@ theorem IsBetaGammaDeltaTriangleDomain.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v Y - Q.betaDeltaGeneratorPointMeasure t Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
-    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
-      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.2 Y
+  rw [← Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
+      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.2 Y]
+  simp only [Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero, neg_mul, zero_mul,
+    sum_neg_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    betaDeltaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity for a disk domain `D` from `x` to `x'` in `(Σ, α, β)`: the
 boundary of the `β`-part of `∂D` runs from `x'` to `x`, so for every domain `Y`,
@@ -331,9 +379,12 @@ theorem IsAlphaBetaDomainBetween.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.alphaBetaGeneratorPointMeasure x' Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
-    Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
-      ((isAlphaBetaDomainBetween_iff.mp hD).2.1.trans (congrArg _ Sum.elim_zero_zero.symm)) Y
+  rw [← Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      ((isAlphaBetaDomainBetween_iff.mp hD).2.1.trans (congrArg _ Sum.elim_zero_zero.symm)) Y]
+  simp only [Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero, sub_mul, zero_mul,
+    sum_sub_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaBetaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity for a disk domain `D` from `y` to `y'` in `(Σ, β, γ)`: the
 boundary of the `β`-part of `∂D` runs from `y` to `y'`, so for every domain `Y`,
@@ -344,8 +395,11 @@ theorem IsBetaGammaDomainBetween.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y' Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
-    Q.sum_mul_pointMeasure_of_betaArcBoundary_eq (isBetaGammaDomainBetween_iff.mp hD).2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_betaArcBoundary_eq (isBetaGammaDomainBetween_iff.mp hD).2.1 Y]
+  simp only [Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero, sub_mul, zero_mul,
+    sum_sub_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    betaGammaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity for a disk domain `D` from `v` to `v'` in `(Σ, γ, δ)`: the
 boundary of the `γ`-part of `∂D` runs from `v` to `v'`, so for every domain `Y`,
@@ -356,8 +410,11 @@ theorem IsGammaDeltaDomainBetween.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v' Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
-    Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq (isGammaDeltaDomainBetween_iff.mp hD).2.2.1 Y
+  rw [← Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq (isGammaDeltaDomainBetween_iff.mp hD).2.2.1 Y]
+  simp only [Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero, sub_mul, zero_mul,
+    sum_sub_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    gammaDeltaGeneratorPointMeasure_apply]
+  ring
 
 /-- Sarkar's point measure identity for a disk domain `D` from `u` to `u'` in `(Σ, α, δ)`: the
 boundary of the `α`-part of `∂D` runs from `u` to `u'`, so for every domain `Y`,
@@ -368,8 +425,11 @@ theorem IsAlphaDeltaDomainBetween.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u' Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
-    Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq (isAlphaDeltaDomainBetween_iff.mp hD).1 Y
+  rw [← Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq (isAlphaDeltaDomainBetween_iff.mp hD).1 Y]
+  simp only [Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero, sub_mul, zero_mul,
+    sum_sub_distrib, sum_const_zero, HeegaardIntersectionSystem.sum_generatorChain_mul,
+    alphaDeltaGeneratorPointMeasure_apply]
+  ring
 
 end PointMeasureIdentity
 

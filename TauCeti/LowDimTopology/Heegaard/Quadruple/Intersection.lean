@@ -79,7 +79,7 @@ public section
 open Finset
 open TauCeti.HeegaardRegionSystem (crossingPairing crossingPairing_apply crossingPairing_eq_neg
   crossingPairing_eq_zero_of_left crossingPairing_eq_zero_of_right crossingPointMeasure
-  crossingPointMeasure_apply
+  crossingPointMeasure_apply sumPointMeasure sumPointMeasure_apply sumPointMeasure_one
   sum_mul_cornerSum_div_four)
 
 namespace TauCeti
@@ -257,104 +257,98 @@ theorem gammaDeltaPointMeasure_one : Q.gammaDeltaPointMeasure 1 = 1 := by
   simp only [gammaDeltaPointMeasure_apply, Pi.one_apply]
   norm_num
 
-/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a generator `x` of `(Σ, α, β)`. -/
-def alphaBetaGeneratorPointMeasure (x : Q.alphaBeta.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, Q.alphaBetaPointMeasure D (Q.alphaBeta.point x i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a generator `x` of `(Σ, α, β)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def alphaBetaGeneratorPointMeasure (x : Q.alphaBeta.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure Q.alphaBetaPointMeasure (Q.alphaBeta.point x)
 
-/-- The point measure `n_w(D) = ∑ᵢ n_{wᵢ}(D)` of a generator `w` of `(Σ, α, γ)`. -/
-def alphaGammaGeneratorPointMeasure (w : Q.alphaGamma.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, Q.alphaGammaPointMeasure D (Q.alphaGamma.point w i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_w(D) = ∑ᵢ n_{wᵢ}(D)` of a generator `w` of `(Σ, α, γ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def alphaGammaGeneratorPointMeasure (w : Q.alphaGamma.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure Q.alphaGammaPointMeasure (Q.alphaGamma.point w)
 
-/-- The point measure `n_u(D) = ∑ᵢ n_{uᵢ}(D)` of a generator `u` of `(Σ, α, δ)`. -/
-def alphaDeltaGeneratorPointMeasure (u : Q.alphaDelta.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, Q.alphaDeltaPointMeasure D (Q.alphaDelta.point u i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_u(D) = ∑ᵢ n_{uᵢ}(D)` of a generator `u` of `(Σ, α, δ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def alphaDeltaGeneratorPointMeasure (u : Q.alphaDelta.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure Q.alphaDeltaPointMeasure (Q.alphaDelta.point u)
 
-/-- The point measure `n_y(D) = ∑ᵢ n_{yᵢ}(D)` of a generator `y` of `(Σ, β, γ)`. -/
-def betaGammaGeneratorPointMeasure (y : Q.betaGamma.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, Q.betaGammaPointMeasure D (Q.betaGamma.point y i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_y(D) = ∑ᵢ n_{yᵢ}(D)` of a generator `y` of `(Σ, β, γ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def betaGammaGeneratorPointMeasure (y : Q.betaGamma.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure Q.betaGammaPointMeasure (Q.betaGamma.point y)
 
-/-- The point measure `n_t(D) = ∑ᵢ n_{tᵢ}(D)` of a generator `t` of `(Σ, β, δ)`. -/
-def betaDeltaGeneratorPointMeasure (t : Q.betaDelta.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, Q.betaDeltaPointMeasure D (Q.betaDelta.point t i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_t(D) = ∑ᵢ n_{tᵢ}(D)` of a generator `t` of `(Σ, β, δ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def betaDeltaGeneratorPointMeasure (t : Q.betaDelta.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure Q.betaDeltaPointMeasure (Q.betaDelta.point t)
 
-/-- The point measure `n_v(D) = ∑ᵢ n_{vᵢ}(D)` of a generator `v` of `(Σ, γ, δ)`. -/
-def gammaDeltaGeneratorPointMeasure (v : Q.gammaDelta.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, Q.gammaDeltaPointMeasure D (Q.gammaDelta.point v i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_v(D) = ∑ᵢ n_{vᵢ}(D)` of a generator `v` of `(Σ, γ, δ)`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def gammaDeltaGeneratorPointMeasure (v : Q.gammaDelta.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure Q.gammaDeltaPointMeasure (Q.gammaDelta.point v)
 
 @[simp]
 theorem alphaBetaGeneratorPointMeasure_apply (x : Q.alphaBeta.Generator) (D : Region → ℤ) :
     Q.alphaBetaGeneratorPointMeasure x D = ∑ i, Q.alphaBetaPointMeasure D (Q.alphaBeta.point x i) :=
-  (rfl)
+  sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem alphaGammaGeneratorPointMeasure_apply (w : Q.alphaGamma.Generator) (D : Region → ℤ) :
     Q.alphaGammaGeneratorPointMeasure w D =
       ∑ i, Q.alphaGammaPointMeasure D (Q.alphaGamma.point w i) :=
-  (rfl)
+  sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem alphaDeltaGeneratorPointMeasure_apply (u : Q.alphaDelta.Generator) (D : Region → ℤ) :
     Q.alphaDeltaGeneratorPointMeasure u D =
       ∑ i, Q.alphaDeltaPointMeasure D (Q.alphaDelta.point u i) :=
-  (rfl)
+  sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem betaGammaGeneratorPointMeasure_apply (y : Q.betaGamma.Generator) (D : Region → ℤ) :
     Q.betaGammaGeneratorPointMeasure y D = ∑ i, Q.betaGammaPointMeasure D (Q.betaGamma.point y i) :=
-  (rfl)
+  sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem betaDeltaGeneratorPointMeasure_apply (t : Q.betaDelta.Generator) (D : Region → ℤ) :
     Q.betaDeltaGeneratorPointMeasure t D = ∑ i, Q.betaDeltaPointMeasure D (Q.betaDelta.point t i) :=
-  (rfl)
+  sumPointMeasure_apply _ _ D
 
 @[simp]
 theorem gammaDeltaGeneratorPointMeasure_apply (v : Q.gammaDelta.Generator) (D : Region → ℤ) :
     Q.gammaDeltaGeneratorPointMeasure v D =
       ∑ i, Q.gammaDeltaPointMeasure D (Q.gammaDelta.point v i) :=
-  (rfl)
+  sumPointMeasure_apply _ _ D
 
 /-- The point measure of the whole surface at a generator of `(Σ, α, β)` is `n`. -/
 theorem alphaBetaGeneratorPointMeasure_one (x : Q.alphaBeta.Generator) :
-    Q.alphaBetaGeneratorPointMeasure x 1 = n := by
-  simp
+    Q.alphaBetaGeneratorPointMeasure x 1 = n :=
+  sumPointMeasure_one Q.alphaBetaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, α, γ)` is `n`. -/
 theorem alphaGammaGeneratorPointMeasure_one (w : Q.alphaGamma.Generator) :
-    Q.alphaGammaGeneratorPointMeasure w 1 = n := by
-  simp
+    Q.alphaGammaGeneratorPointMeasure w 1 = n :=
+  sumPointMeasure_one Q.alphaGammaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, α, δ)` is `n`. -/
 theorem alphaDeltaGeneratorPointMeasure_one (u : Q.alphaDelta.Generator) :
-    Q.alphaDeltaGeneratorPointMeasure u 1 = n := by
-  simp
+    Q.alphaDeltaGeneratorPointMeasure u 1 = n :=
+  sumPointMeasure_one Q.alphaDeltaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, β, γ)` is `n`. -/
 theorem betaGammaGeneratorPointMeasure_one (y : Q.betaGamma.Generator) :
-    Q.betaGammaGeneratorPointMeasure y 1 = n := by
-  simp
+    Q.betaGammaGeneratorPointMeasure y 1 = n :=
+  sumPointMeasure_one Q.betaGammaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, β, δ)` is `n`. -/
 theorem betaDeltaGeneratorPointMeasure_one (t : Q.betaDelta.Generator) :
-    Q.betaDeltaGeneratorPointMeasure t 1 = n := by
-  simp
+    Q.betaDeltaGeneratorPointMeasure t 1 = n :=
+  sumPointMeasure_one Q.betaDeltaPointMeasure_one _
 
 /-- The point measure of the whole surface at a generator of `(Σ, γ, δ)` is `n`. -/
 theorem gammaDeltaGeneratorPointMeasure_one (v : Q.gammaDelta.Generator) :
-    Q.gammaDeltaGeneratorPointMeasure v 1 = n := by
-  simp
+    Q.gammaDeltaGeneratorPointMeasure v 1 = n :=
+  sumPointMeasure_one Q.gammaDeltaPointMeasure_one _
 
 end PointMeasure
 
