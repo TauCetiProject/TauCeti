@@ -41,7 +41,7 @@ namespace `ContinuousMap`, so that they can be used with dot notation (`g.vervaa
   is a nonnegative path vanishing at `0` and `1`.
 * `TauCeti.measurable_firstArgmin`, `TauCeti.measurable_vervaat`: the first minimum time and the
   Vervaat transform are Borel measurable on all of `C(I, ℝ)`.
-* `TauCeti.tendsto_cyclicShift_vervaat`, `TauCeti.continuousAt_vervaat_of_driftCorrected`: the
+* `TauCeti.tendsto_cyclicShift_vervaat`, `TauCeti.continuousAt_vervaat_of_unique_min`: the
   Vervaat transform is continuous at every path `g` whose drift-corrected path attains its minimum
   over `[0, 1)` at a single time; more precisely, cyclic shifts of paths `h → g` at approximate
   minimum times of the drift-corrected paths converge to `vervaat g`.
@@ -110,7 +110,7 @@ end ContinuousMap
 namespace TauCeti
 
 /-- A path taking the same value at `0` and `1` is its own drift-corrected path. -/
-@[simp] theorem driftCorrected_of_apply_zero_eq_apply_one {g : C(I, ℝ)} (hg : g 0 = g 1) :
+@[simp] theorem driftCorrected_eq_self_of_apply_zero_eq_apply_one {g : C(I, ℝ)} (hg : g 0 = g 1) :
     driftCorrected g = g := by
   ext s
   simp [hg]
@@ -348,7 +348,7 @@ theorem tendsto_cyclicShift_vervaat {g : C(I, ℝ)}
 /-- **Continuity of the Vervaat transform at paths whose drift-corrected path has a unique
 minimum**: at every path `g` whose drift-corrected path attains its minimum over `[0, 1)` at a
 single time. -/
-theorem continuousAt_vervaat_of_driftCorrected {g : C(I, ℝ)}
+theorem continuousAt_vervaat_of_unique_min {g : C(I, ℝ)}
     (hmin : {s : I | (s : ℝ) < 1 ∧
       ∀ t, driftCorrected g s ≤ driftCorrected g t}.Subsingleton) : ContinuousAt vervaat g :=
   tendsto_cyclicShift_vervaat hmin tendsto_id tendsto_const_nhds
@@ -359,7 +359,7 @@ theorem continuousAt_vervaat_of_driftCorrected {g : C(I, ℝ)}
 every path `g` with `g 0 = g 1` that attains its minimum over `[0, 1)` at a single time. -/
 theorem continuousAt_vervaat {g : C(I, ℝ)} (hg : g 0 = g 1)
     (hmin : {s : I | (s : ℝ) < 1 ∧ ∀ t, g s ≤ g t}.Subsingleton) : ContinuousAt vervaat g :=
-  continuousAt_vervaat_of_driftCorrected <| by
-    rwa [driftCorrected_of_apply_zero_eq_apply_one hg]
+  continuousAt_vervaat_of_unique_min <| by
+    rwa [driftCorrected_eq_self_of_apply_zero_eq_apply_one hg]
 
 end TauCeti
