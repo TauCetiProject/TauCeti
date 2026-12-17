@@ -37,6 +37,8 @@ reads as a section of `E` with a pole of order at most `n + 1` at `x`.
   for `n = ω` over `𝓘(ℂ)` they are holomorphic.
 * `TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`: in the charts at `x`,
   the reading divides coordinates by the `(n + 1)`-th power of the centred chart coordinate.
+* `TauCeti.exists_contMDiff_iteratedPointTwist_of_pole`: a section with a pole of order at most
+  `m + 1` lifts to a section of `E((m + 1) x)`.
 * `TauCeti.contMDiffAt_iteratedPointTwistDiv_section`: off `x`, the reading of a `C^n` section is
   `C^n`.
 
@@ -49,8 +51,8 @@ public section
 
 noncomputable section
 
-open Bundle
-open scoped Manifold ContDiff
+open Bundle Filter
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -119,12 +121,17 @@ theorem iteratedPointTwistDiv_succ_apply (x : X) (n : ℕ) (z : X) (w : F) :
 
 variable {F E}
 
+/-- Off `x`, reading a vector of `E((n + 1) x)` as a vector of `E` is bijective. -/
+theorem iteratedPointTwistDiv_bijective {x z : X} (h : z ≠ x) (n : ℕ) :
+    Function.Bijective (iteratedPointTwistDiv F E x n z) := by
+  induction n with
+  | zero => exact pointTwistDiv_bijective_of_ne h
+  | succ n ih => exact ih.comp (pointTwistDiv_bijective_of_ne h)
+
 /-- Off `x`, reading a vector of `E((n + 1) x)` as a vector of `E` is injective. -/
 theorem iteratedPointTwistDiv_injective {x z : X} (h : z ≠ x) (n : ℕ) :
-    Function.Injective (iteratedPointTwistDiv F E x n z) := by
-  induction n with
-  | zero => exact (pointTwistDiv_bijective_of_ne h).1
-  | succ n ih => exact ih.comp (pointTwistDiv_bijective_of_ne h).1
+    Function.Injective (iteratedPointTwistDiv F E x n z) :=
+  (iteratedPointTwistDiv_bijective h n).1
 
 /-- Off `x`, in the charts at `x`, a vector of `E((n + 1) x)` reads as the `(n + 1)`-th power of
 the centred chart coordinate times its image under `TauCeti.iteratedPointTwistDiv`. -/
@@ -150,16 +157,70 @@ theorem pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv {x z : X
 
 variable {n : ℕ∞ω}
 
+/-- Away from the twisting point the reading preserves and reflects regularity. -/
+theorem contMDiffAt_iteratedPointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x) {m : ℕ}
+    {τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z} :
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) z₀ ↔
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
+      (fun z ↦ TotalSpace.mk' F z (iteratedPointTwistDiv F E x m z (τ z))) z₀ := by
+  induction m with
+  | zero => exact contMDiffAt_pointTwist_section_iff_of_ne h
+  | succ m ih => exact (contMDiffAt_pointTwist_section_iff_of_ne h).trans ih
+
 /-- Off `x`, reading a section of `E((m + 1) x)` as a section of `E` preserves smoothness:
 `TauCeti.iteratedPointTwistDiv` of a section that is `C^n` at `z₀ ≠ x` is `C^n` at `z₀`. -/
 theorem contMDiffAt_iteratedPointTwistDiv_section {x z₀ : X} (h : z₀ ≠ x) {m : ℕ}
     {τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z}
     (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) z₀) :
     ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
-      (fun z ↦ TotalSpace.mk' F z (iteratedPointTwistDiv F E x m z (τ z))) z₀ := by
-  induction m with
-  | zero => exact (contMDiffAt_pointTwist_section_iff_of_ne h).1 hτ
-  | succ m ih => exact ih ((contMDiffAt_pointTwist_section_iff_of_ne h).1 hτ)
+      (fun z ↦ TotalSpace.mk' F z (iteratedPointTwistDiv F E x m z (τ z))) z₀ :=
+  (contMDiffAt_iteratedPointTwist_section_iff_of_ne h).1 hτ
+
+/-- A section smooth off `x` with pole of order at most `m + 1` lifts to a smooth section of
+`E((m + 1) x)`. The pole bound asks only that the product with the corresponding power of the
+centred coordinate extend smoothly across `x`. The original value at `x` is immaterial. -/
+theorem exists_contMDiff_iteratedPointTwist_of_pole {x : X} {m : ℕ} {σ ρ : ∀ z, E z}
+    (hσ : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) {x}ᶜ)
+    (hρ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (ρ z)) x)
+    (hρσ : ∀ᶠ z in 𝓝[≠] x, ρ z = pointTwistCoord x z ^ (m + 1) • σ z) :
+    ∃ τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z,
+      ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) ∧
+      ∀ z, z ≠ x → iteratedPointTwistDiv F E x m z (τ z) = σ z := by
+  classical
+  have : T1Space X := ChartedSpace.t1Space ℂ X
+  let T := iteratedPointTwistCore F E x m
+  let e := trivializationAt F E x
+  let τ : ∀ z, T.Fiber z := fun z ↦ if h : z = x then (e ⟨x, ρ x⟩).2
+    else ((iteratedPointTwistDiv_bijective (F := F) (E := E) h m).2 (σ z)).choose
+  have ht (z : X) (h : z ≠ x) : iteratedPointTwistDiv F E x m z (τ z) = σ z := by
+    rw [show τ z = _ from dite_eq_right h]
+    exact ((iteratedPointTwistDiv_bijective h m).2 (σ z)).choose_spec
+  refine ⟨τ, fun z ↦ ?_, ht⟩
+  by_cases hz : z = x
+  · subst z
+    rw [contMDiffAt_section_iff] at hρ ⊢
+    refine hρ.congr_of_eventuallyEq ?_
+    rw [EventuallyEq, ← nhdsNE_sup_pure, eventually_sup]
+    constructor
+    · filter_upwards [hρσ, self_mem_nhdsWithin,
+        mem_nhdsWithin_of_mem_nhds ((trivializationAt F T.Fiber x).open_baseSet.mem_nhds
+          (mem_baseSet_trivializationAt F T.Fiber x))] with z he hn hb
+      have hz : z ≠ x := hn
+      refine (pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv hb hz
+        (τ z)).symm.trans ?_
+      rw [ht z hz, he]
+      unfold T at hb
+      rw [iteratedPointTwistCore_trivializationAt_baseSet] at hb
+      rw [← (trivializationAt F E x).continuousLinearMapAt_apply_of_mem ℂ hb.1, ← map_smul,
+        (trivializationAt F E x).continuousLinearMapAt_apply_of_mem ℂ hb.1]
+    · change (trivializationAt F T.Fiber x ⟨x, τ x⟩).2 = (e ⟨x, ρ x⟩).2
+      rw [show τ x = _ from dite_eq_left rfl]
+      exact (congrArg Prod.snd (T.localTrivAt_apply_mk x (e ⟨x, ρ x⟩).2) :
+        _ = ((x, (e ⟨x, ρ x⟩).2) : X × F).2)
+  · apply (contMDiffAt_iteratedPointTwist_section_iff_of_ne hz).2
+    refine (hσ.contMDiffAt (isOpen_compl_singleton.mem_nhds hz)).congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_compl_singleton.mem_nhds hz] with y hy
+    rw [ht y hy]
 
 variable [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
 
