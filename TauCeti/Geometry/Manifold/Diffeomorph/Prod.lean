@@ -137,6 +137,28 @@ theorem prodAssocOfModels_symm_apply (p : M × (N × M')) :
 
 end prodAssocOfModels
 
+section prodUniqueOfModels
+
+variable (I J M N n) [Unique N]
+
+/-- The projection `M × N → M` onto the first factor, when the second factor is a single point, as
+a diffeomorphism; the models of the two factors are independent. -/
+def prodUniqueOfModels : (M × N) ≃ₘ^n⟮I.prod J, I⟯ M where
+  toEquiv := Equiv.prodUnique M N
+  contMDiff_toFun := contMDiff_fst
+  contMDiff_invFun := contMDiff_id.prodMk contMDiff_const
+
+/-- The projection onto the first factor sends `(x, y)` to `x`. -/
+@[simp]
+theorem prodUniqueOfModels_apply (p : M × N) : prodUniqueOfModels I J M N n p = p.1 := (rfl)
+
+/-- The inverse of the projection sends `x` to `(x, default)`. -/
+@[simp]
+theorem prodUniqueOfModels_symm_apply (x : M) :
+    (prodUniqueOfModels I J M N n).symm x = (x, default) := (rfl)
+
+end prodUniqueOfModels
+
 section prodAssocSymmSelf
 
 variable (𝕜 E F E' n)
