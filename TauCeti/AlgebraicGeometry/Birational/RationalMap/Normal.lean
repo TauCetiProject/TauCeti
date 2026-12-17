@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Birational.PartialIso
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Birational.RationalMap.PartialIsoOver
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
@@ -27,9 +25,9 @@ The relative maximal representative `f.toPartialMapOver` is therefore defined on
 (`AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver`), and on a normal
 Noetherian surface this indeterminacy locus is a finite set of closed points.
 
-When `f` arises from an `S`-isomorphism `φ : U' ≅ U` between dense opens `U' ⊆ X'` and `U ⊆ X`
-with `X'` also separated over `S` and `X` irreducible, the inverse `φ⁻¹ : U ⟶ U'` forces the
-extension `φExt : V' ⟶ X` to satisfy `φExt⁻¹(U) = U'`, equivalently
+When `f` arises from an `S`-isomorphism `φ : U' ≅ U` between a nonempty (hence dense) open
+`U' ⊆ X'` and an open `U ⊆ X`, with `X'` also separated over `S`, the inverse `φ⁻¹ : U ⟶ U'`
+forces the extension `φExt : V' ⟶ X` to satisfy `φExt⁻¹(U) = U'`, equivalently
 `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and to restrict to an isomorphism `φExt⁻¹(U) ≅ U`
 (`exists_extension_of_iso_of_nonempty_opens`).
 This extension lemma is used to pull back logarithmic forms between proper normal crossing
@@ -191,14 +189,14 @@ section InteriorIso
 variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
 
 /-- **Extension of an interior isomorphism across codimension two** (Deligne *Théorie de Hodge II*
-(3.2.5) (ii); Hacking–Keel Remark 2-2): given an `S`-isomorphism `e : U' ≅ U` between nonempty
-opens of `X'` and `X`, with `X'` locally Noetherian normal integral and separated over `S`, and `X`
-irreducible, universally closed, locally of finite type and separated over `S`, `e` extends to an
+(3.2.5) (ii); Hacking–Keel Remark 2-2): given an `S`-isomorphism `e : U' ≅ U` between a nonempty
+open of `X'` and an open of `X`, with `X'` locally Noetherian normal integral and separated over
+`S`, and `X` universally closed, locally of finite type and separated over `S`, `e` extends to an
 `S`-morphism `φExt : V' ⟶ X` on an open `V' ≥ U'` whose complement has codimension at least two,
 such that `φExt⁻¹(U) = V'.ι⁻¹(U')`, `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and `φExt ∣_ U` is an
 isomorphism. -/
 theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoetherian X']
-    [IsNormalScheme X'] [IsSeparated sX'] [IrreducibleSpace X] [UniversallyClosed sX]
+    [IsNormalScheme X'] [IsSeparated sX'] [UniversallyClosed sX]
     [LocallyOfFiniteType sX] [IsSeparated sX] {U' : X'.Opens}
     (hU' : (U' : Set X').Nonempty) {U : X.Opens}
     (e : U'.toScheme ≅ U.toScheme) (he : e.hom ≫ U.ι ≫ sX = U'.ι ≫ sX') :
@@ -209,23 +207,23 @@ theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoet
       φExt ⁻¹ᵁ U = V'.ι ⁻¹ᵁ U' ∧
       φExt.base ⁻¹' (U : Set X)ᶜ = V'.ι.base ⁻¹' (U' : Set X')ᶜ ∧
       IsIso (φExt ∣_ U) := by
-  have hU : (U : Set X).Nonempty := by
-    obtain ⟨x, hx⟩ := hU'
-    exact ⟨_, (e.hom ⟨x, hx⟩).property⟩
-  let φ : X'.PartialIso X :=
-    ⟨U', U'.isOpen.dense hU', U, U.isOpen.dense hU, e⟩
-  -- The projections of the partial isomorphism constructed above reduce to `e`, `U'` and `U`.
-  have hφ : φ.IsOver sX' sX := he
-  have := hφ.toRationalMap
-  set P := φ.toRationalMap.toPartialMapOver sX' sX
-  have hUV : U' ≤ P.domain := φ.source_le_toPartialMapOver_domain sX' sX hφ
-  refine ⟨P.domain, hUV, P.hom, fun x hx ↦ ?_, P.over sX' sX, ?_,
-    φ.preimage_target_toPartialMapOver sX' sX hφ,
-    φ.preimage_compl_target_toPartialMapOver sX' sX hφ,
-    φ.isIso_morphismRestrict_toPartialMapOver sX' sX hφ⟩
-  · exact φ.toRationalMap.two_le_coheight_of_notMem_domainOver
-      ((φ.toRationalMap.toPartialMapOver_domain sX' sX) ▸ hx)
-  · exact φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ
+  -- Only the source `U'` needs to be dense, so `e` is used as an `S`-partial map `X' ⤏ X`.
+  let g : X'.PartialMap X := ⟨U', U'.isOpen.dense hU', e.hom ≫ U.ι⟩
+  have : g.IsOver sX' sX := ⟨(Category.assoc _ _ _).trans he⟩
+  set P := g.toRationalMap.toPartialMapOver sX' sX
+  have hUV : U' ≤ P.domain :=
+    (g.le_domainOver_toRationalMap sX' sX).trans_eq
+      (g.toRationalMap.toPartialMapOver_domain sX' sX).symm
+  have hext : X'.homOfLE hUV ≫ P.hom = e.hom ≫ U.ι :=
+    g.homOfLE_comp_toPartialMapOver_hom sX' sX rfl hUV
+  have hψ : e.inv ≫ U'.ι ≫ sX' = U.ι ≫ sX := by rw [← he, e.inv_hom_id_assoc]
+  refine ⟨P.domain, hUV, P.hom, fun x hx ↦ ?_, P.over sX' sX, hext,
+    preimage_eq_of_comp_eq_id sX' sX g.dense_domain hUV hψ e.hom_inv_id (P.over sX' sX) hext,
+    preimage_compl_eq_of_comp_eq_id sX' sX g.dense_domain hUV hψ e.hom_inv_id (P.over sX' sX)
+      hext,
+    isIso_morphismRestrict_of_extends_isIso sX' sX g.dense_domain hUV (P.over sX' sX) hext⟩
+  exact g.toRationalMap.two_le_coheight_of_notMem_domainOver
+    ((g.toRationalMap.toPartialMapOver_domain sX' sX) ▸ hx)
 
 end InteriorIso
 
