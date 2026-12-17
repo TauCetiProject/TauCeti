@@ -189,6 +189,8 @@ section Closure
 variable (F) in
 /-- The structure sheaf is finite locally free. -/
 theorem isFiniteLocallyFree_structureSheaf : (structureSheaf F).IsFiniteLocallyFree :=
+  -- By definition `(structureSheaf F).obj x = 𝟙_ (ModuleCat A)`, and the monoidal unit of
+  -- `ModuleCat A` is `ModuleCat.of A A`, so `inferInstanceAs` reads off the instances for `A`.
   ⟨fun {A} _ ↦ inferInstanceAs (_root_.Module.Finite A A),
     fun {A} _ ↦ inferInstanceAs (_root_.Module.Projective A A)⟩
 
