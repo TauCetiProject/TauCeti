@@ -63,7 +63,7 @@ variable {S A : Type*} [Fintype A]
 
 /-- The **softmax policy** `π_θ s = softmax (θ s)` of a table of scores `θ : S → A → ℝ`, so
 `π_θ (a | s) = exp θ(s, a) / ∑ b, exp θ(s, b)`. It is a policy when `A` is nonempty
-(`TauCeti.MDP.isPolicy_softmaxPolicy`). -/
+(`TauCeti.MDP.isChannel_softmaxPolicy`). -/
 def softmaxPolicy (θ : S → A → ℝ) : S → A → ℝ :=
   fun s ↦ softmax (θ s)
 
@@ -76,7 +76,7 @@ theorem softmaxPolicy_pos (θ : S → A → ℝ) (s : S) (a : A) : 0 < softmaxPo
   softmax_pos (θ s) a
 
 /-- When `A` is nonempty, the softmax policy is a policy. -/
-theorem isPolicy_softmaxPolicy [Nonempty A] (θ : S → A → ℝ) : IsPolicy (softmaxPolicy θ) where
+theorem isChannel_softmaxPolicy [Nonempty A] (θ : S → A → ℝ) : IsChannel (softmaxPolicy θ) where
   nonneg s a := (softmaxPolicy_pos θ s a).le
   sum_eq_one s := sum_softmax (θ s)
 
@@ -135,7 +135,7 @@ private theorem isUnit_one_sub_smul_transMatrix_softmaxPolicy (hγ : γ < 1) (θ
       ext s s'
       simp
     simp [h0]
-  · exact isUnit_one_sub_smul_transMatrix hγ (isPolicy_softmaxPolicy θ)
+  · exact isUnit_one_sub_smul_transMatrix hγ (isChannel_softmaxPolicy θ)
 
 /-- The softmax Jacobian centres the Q-function at its mean, which is the value: for `γ < 1`, the
 `(J h)`-weighted sum of `Q^{π_θ} s`, with `J` the softmax Jacobian at `θ s`, is the
@@ -146,7 +146,7 @@ private theorem sum_softmaxJacobian_mulVec_mul_policyQ [DecidableEq A] (hγ : γ
       ∑ a, h s a * softmaxPolicy θ s a * M.advantage γ (softmaxPolicy θ) s a := by
   cases isEmpty_or_nonempty A
   · simp
-  have hV := sum_mul_policyQ_eq_policyValue (M := M) hγ (isPolicy_softmaxPolicy θ) s
+  have hV := sum_mul_policyQ_eq_policyValue (M := M) hγ (isChannel_softmaxPolicy θ) s
   have hc := sum_softmaxJacobian_mulVec_smul (softmax (θ s)) (h s) (M.policyQ γ (softmaxPolicy θ) s)
   simp only [smul_eq_mul, softmaxPolicy_apply] at hc hV ⊢
   rw [hc, hV]
@@ -246,6 +246,6 @@ theorem sum_softmaxGrad (hγ : γ < 1) (μ : S → ℝ) (θ : S → A → ℝ) (
   cases isEmpty_or_nonempty A
   · simp
   simp only [softmaxGrad_apply hγ, mul_assoc, ← Finset.sum_div, ← Finset.mul_sum,
-    sum_mul_advantage_eq_zero hγ (isPolicy_softmaxPolicy θ) s, mul_zero, zero_div]
+    sum_mul_advantage_eq_zero hγ (isChannel_softmaxPolicy θ) s, mul_zero, zero_div]
 
 end TauCeti.MDP

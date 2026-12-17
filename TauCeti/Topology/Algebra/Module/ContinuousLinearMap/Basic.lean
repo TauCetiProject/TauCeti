@@ -40,6 +40,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   for a continuous semilinear equivalence `e`.
 * `ContinuousLinearMap.cancel_right`: precomposition with a surjective continuous semilinear map
   is injective.
+* `Function.Surjective.clm_comp_ne_zero`: precomposition with a surjective continuous semilinear
+  map preserves nonvanishing.
 * `ContinuousLinearMap.range_toLinearMap_eq_bot`: for a surjective scalar ring homomorphism, a
   continuous semilinear map is zero exactly when the submodule range of its underlying semilinear
   map is `⊥`.
@@ -55,6 +57,7 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
   `f * f = 1` is involutive.
+* `ContinuousLinearMap.pow_two_mul_eq_comp`: `f ^ (2 * n) = fⁿ ∘ fⁿ`.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
@@ -104,6 +107,12 @@ exactly when `f = f'`. This is `LinearMap.cancel_right` for continuous semilinea
 theorem cancel_right {g : M₁ →SL[σ₁₂] M₂} {f f' : M₂ →SL[σ₂₄] M₄}
     (hg : Function.Surjective g) : f.comp g = f'.comp g ↔ f = f' :=
   ⟨fun h ↦ ext <| hg.forall.2 fun x ↦ congr($h x), fun h ↦ h ▸ rfl⟩
+
+/-- A nonzero continuous semilinear map remains nonzero after precomposition with a
+surjective continuous semilinear map. -/
+theorem _root_.Function.Surjective.clm_comp_ne_zero {g : M₁ →SL[σ₁₂] M₂}
+    (hg : Function.Surjective g) {f : M₂ →SL[σ₂₄] M₄} (hf : f ≠ 0) : f.comp g ≠ 0 := by
+  simpa only [zero_comp] using mt (cancel_right (f := f) (f' := 0) hg).mp hf
 
 /-- A continuous semilinear map `f`, along a surjective scalar ring homomorphism `σ₁₂`, is the
 zero map exactly when the submodule range of its underlying semilinear map is `⊥`. Surjectivity of
@@ -157,6 +166,10 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
 theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
     Function.Involutive f :=
   fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+
+/-- The `2 n`-th power of a continuous linear endomorphism `f` is the composite `fⁿ ∘ fⁿ`. -/
+theorem pow_two_mul_eq_comp (f : M₁ →L[R₁] M₁) (n : ℕ) : f ^ (2 * n) = (f ^ n) ∘L (f ^ n) := by
+  rw [two_mul, pow_add, mul_def]
 
 /-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
 image of the kernel of `T` under `f`. -/
