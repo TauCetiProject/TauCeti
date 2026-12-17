@@ -68,7 +68,7 @@ theorem exists_subsum_eq_zero_of_coset_subset_unitEquation (hH : H ≠ ⊥)
     simpa only [Finsupp.linearCombination_single, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, MonoidHom.one_apply] using hsum u
   have hzero : ∑ i with χ i = χ j, c i = 0 := by
-    simpa [Finsupp.finsetSum_apply, Finsupp.single_apply, Ne.symm hj', sum_filter] using
+    simpa [sum_apply, Finsupp.single_apply, Ne.symm hj', sum_filter, @eq_comm _ (χ j)] using
       congrArg (fun l : (H →* R) →₀ R ↦ l (χ j)) hcoeff
   refine ⟨univ.filter (fun i ↦ χ i = χ j), ⟨j, by simp⟩, ?_⟩
   rintro _ ⟨u, hu, rfl⟩

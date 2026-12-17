@@ -463,6 +463,83 @@ theorem seminormalPiEquiv_seminormalPathIdempotent_eq_single
   · ext a b
     simp [h, diagonal_apply]
 
+/-- If the seminormal action of `T_i` has the vector of the tableau `t` as an eigenvector, then
+`T_i` acts on the path idempotent of `t` from the left by the same eigenvalue. -/
+theorem T_mul_seminormalPathIdempotent_of_seminormalRep
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) (i : Fin (n - 1))
+    (σ : K)
+    (h : seminormalRep q (YoungDiagram.ofPartition t.1)
+        (fun d hd hdμ ↦ hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition t.1)))
+        (T q (Fin.cast (by rw [YoungDiagram.card_ofPartition]) i)) (Pi.single t.2 1) =
+      σ • Pi.single t.2 1) :
+    T q i * seminormalPathIdempotent hn t = σ • seminormalPathIdempotent hn t := by
+  classical
+  obtain ⟨μ, t⟩ := t
+  apply (seminormalPiEquiv hn).injective
+  funext ν
+  ext U V
+  rw [map_mul, map_smul, Pi.mul_apply, Pi.smul_apply, seminormalPiEquiv_seminormalPathIdempotent,
+    seminormalPiEquiv_apply hn (T q i), cast_T, Matrix.mul_diagonal, Matrix.smul_apply,
+    Matrix.diagonal_apply]
+  by_cases hV : (⟨ν, V⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) =
+      ⟨μ, t⟩
+  · obtain ⟨rfl, hV⟩ := Sigma.mk.inj_iff.mp hV
+    obtain rfl := eq_of_heq hV
+    rw [ite_eq_left rfl, mul_one, LinearMap.toMatrixAlgEquiv'_apply, h]
+    by_cases hU : U = V
+    · subst hU
+      simp
+    · simp [hU]
+  · rw [ite_eq_right hV, mul_zero]
+    by_cases hUV : U = V
+    · subst hUV
+      simp [hV]
+    · simp [hUV]
+
+/-- If the labels `i` and `i + 1` lie in one column of the tableau `t`, then `T_i` acts on the
+path idempotent of `t` from the left by `-q⁻¹`. -/
+theorem T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_colIndex
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
+    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
+      levelParabolicSet (colIndex t.2.toTableau)) :
+    T q i * seminormalPathIdempotent hn t = (-(↑q⁻¹ : K)) • seminormalPathIdempotent hn t :=
+  T_mul_seminormalPathIdempotent_of_seminormalRep hn t i _
+    (seminormalRep_T_single_of_mem_levelParabolicSet_colIndex t.2 hi)
+
+/-- If the labels `i` and `i + 1` lie in one row of the tableau `t`, then `T_i` acts on the path
+idempotent of `t` from the left by `q`. -/
+theorem T_mul_seminormalPathIdempotent_of_mem_levelParabolicSet_rowIndex
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) {i : Fin (n - 1)}
+    (hi : Fin.cast (by rw [YoungDiagram.card_ofPartition]) i ∈
+      levelParabolicSet (rowIndex t.2.toTableau)) :
+    T q i * seminormalPathIdempotent hn t = (q : K) • seminormalPathIdempotent hn t :=
+  T_mul_seminormalPathIdempotent_of_seminormalRep hn t i _
+    (seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex t.2 hi)
+
+/-- Two path idempotents of the same shape generate the same two-sided ideal: each is a product
+`a * e_t * b` of the other with algebra elements, the preimages of the matrix units of the split
+block exchanging the two tableaux. -/
+theorem exists_mul_seminormalPathIdempotent_mul_eq
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    {t u : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)}
+    (h : t.1 = u.1) :
+    ∃ a b : TypeAHeckeAlgebra K q n,
+      a * seminormalPathIdempotent hn t * b = seminormalPathIdempotent hn u := by
+  classical
+  obtain ⟨μ, t⟩ := t
+  obtain ⟨ν, u⟩ := u
+  obtain rfl : μ = ν := h
+  refine ⟨(seminormalPiEquiv hn).symm (Pi.single μ (Matrix.single u t 1)),
+    (seminormalPiEquiv hn).symm (Pi.single μ (Matrix.single t u 1)), ?_⟩
+  apply (seminormalPiEquiv hn).injective
+  rw [map_mul, map_mul, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply,
+    seminormalPiEquiv_seminormalPathIdempotent_eq_single,
+    seminormalPiEquiv_seminormalPathIdempotent_eq_single, ← Pi.single_mul, ← Pi.single_mul,
+    Matrix.single_mul_single_same, Matrix.single_mul_single_same, mul_one, mul_one]
+
 /-- The image of a path idempotent acts on a seminormal vector by retaining only its selected
 tableau coordinate. -/
 @[simp↓]

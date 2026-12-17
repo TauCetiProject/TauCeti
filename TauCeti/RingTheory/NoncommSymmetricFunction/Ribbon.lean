@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Grading
 
 /-!
@@ -81,6 +80,7 @@ theorem ribbon_def {n : ℕ} (α : Composition n) :
       (-1 : R) ^ (α.length - β.length) • hsymmComposition R β := (rfl)
 
 /-- `R_α` lies in degree `n` for `α` a composition of `n`. -/
+@[simp]
 theorem ribbon_mem_homogeneousSubmodule {n : ℕ} (α : Composition n) :
     ribbon R α ∈ homogeneousSubmodule R n :=
   Submodule.sum_mem _ fun β _ => Submodule.smul_mem _ _
