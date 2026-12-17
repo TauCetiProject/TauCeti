@@ -54,6 +54,10 @@ the first step of Riemann–Roch for arbitrary holomorphic line bundles (Forster
 * `TauCeti.holomorphicSectionCechCohomology.finiteDimensional_one_pointTwist_iff` and
   `finrank_one_pointTwist_le` (in `TauCeti.holomorphicSectionCechCohomology`): finiteness of `H¹`
   does not change under a point twist, and `h¹` does not increase.
+* `TauCeti.holomorphicSectionCechCohomology.eventually_surjective_sectionEval_iteratedPointTwist`:
+  if the model fibre is complete and the initial first cohomology is finite-dimensional,
+  the maps on first cohomology eventually become bijective, so evaluation at the twisting
+  point is eventually surjective.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_pointTwist_euler_characteristic`:
   `h⁰(V(p)) - h¹(V(p)) = h⁰(V) - h¹(V) + dim F`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_iteratedPointTwist_euler_characteristic`:
@@ -169,6 +173,63 @@ theorem finrank_one_pointTwist_le [CompleteSpace F]
     finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) ≤
       finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) :=
   LinearMap.finrank_le_finrank_of_surjective (pointTwistMap_one_surjective F V p)
+
+/-- A prescribed leading coefficient lifts to a global section for every value precisely
+when the point twist kills no classes in first cohomology. -/
+theorem sectionEval_pointTwist_surjective_iff [CompleteSpace F] :
+    Function.Surjective
+        (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) ↔
+      Function.Injective (pointTwistMap F V p 1) :=
+  (LinearMap.surjective_iff_eq_zero_of_exact
+    (exact_sectionEval_pointTwistConnecting F V p)).trans
+    (LinearMap.injective_iff_eq_zero_of_exact
+      (exact_pointTwistConnecting_pointTwistMap F V p)).symm
+
+/-- **Stabilization of first cohomology.** Once the nonincreasing dimensions reach their
+minimum, every further point twist induces an isomorphism on first cohomology. -/
+theorem eventually_bijective_pointTwistMap_one [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    ∀ᶠ n in Filter.atTop, Function.Bijective
+      (pointTwistMap F (iteratedPointTwistCore F V p n).Fiber p 1) := by
+  have hfin (n : ℕ) : FiniteDimensional ℂ
+      (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) := by
+    induction n with
+    | zero =>
+      rw [iteratedPointTwistCore_zero]
+      exact Module.Finite.of_surjective _ (pointTwistMap_one_surjective F V p)
+    | succ n ih =>
+      rw [iteratedPointTwistCore_succ]
+      exact Module.Finite.of_surjective _ (pointTwistMap_one_surjective F _ p)
+  let d (n : ℕ) := finrank ℂ
+    (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1)
+  have hd : Antitone d := antitone_nat_of_succ_le fun n ↦ by
+    unfold d
+    rw [iteratedPointTwistCore_succ]
+    exact finrank_one_pointTwist_le F _ p
+  obtain ⟨m, hm⟩ := Nat.sInf_mem (Set.range_nonempty d)
+  refine Filter.eventually_atTop.2 ⟨m, fun n hn ↦ ?_⟩
+  have he : d n = d (n + 1) :=
+    le_antisymm ((hd hn).trans (hm.le.trans (Nat.sInf_le (Set.mem_range_self _))))
+      (hd (Nat.le_succ n))
+  unfold d at he
+  rw [iteratedPointTwistCore_succ] at he
+  have hs := pointTwistMap_one_surjective F (iteratedPointTwistCore F V p n).Fiber p
+  have := Module.Finite.of_surjective _ hs
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank he).2 hs, hs⟩
+
+/-- **Prescribing a leading coefficient.** In every sufficiently high twist at a fixed
+point, global holomorphic sections generate the fibre at that point. -/
+theorem eventually_surjective_sectionEval_iteratedPointTwist [CompleteSpace F]
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    ∀ᶠ n in Filter.atTop, Function.Surjective
+      (sectionEval 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber ⊤ p (Opens.mem_top p)) := by
+  obtain ⟨m, hm⟩ := Filter.eventually_atTop.1 (eventually_bijective_pointTwistMap_one F V p)
+  refine Filter.eventually_atTop.2 ⟨m + 1, fun n hn ↦ ?_⟩
+  cases n with
+  | zero => omega
+  | succ n =>
+    rw [iteratedPointTwistCore_succ, sectionEval_pointTwist_surjective_iff]
+    exact (hm n (Nat.le_of_succ_le_succ hn)).1
 
 /-! ### Dimensions -/
 
