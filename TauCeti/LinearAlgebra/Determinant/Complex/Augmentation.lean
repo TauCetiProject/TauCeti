@@ -312,11 +312,8 @@ theorem complexAugmentationSign_restrictScalars_comp (ψ : V ≃ₗ[ℂ] V')
       o.complexAugmentationSign g := by
   -- The two augmented maps differ by the isomorphism `1 × ψ` of their targets.
   have hb : Function.Bijective (f.prod ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g)) ↔
-      Function.Bijective (f.prod g) := by
-    have hcomp : f.prod ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) =
-        ((LinearEquiv.refl ℝ N).prodCongr (ψ.restrictScalars ℝ)).toLinearMap ∘ₗ f.prod g := by
-      ext <;> simp
-    rw [hcomp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
+      Function.Bijective (f.prod g) :=
+    LinearMap.bijective_prod_comp_iff f g (ψ.restrictScalars ℝ)
   by_cases h : Function.Bijective (f.prod g)
   · induction o using Module.Ray.ind with | h x hx => ?_
     -- The image of `x` for the conditions `ψ ∘ g` is the image of the one for `g` under `ψ`,
