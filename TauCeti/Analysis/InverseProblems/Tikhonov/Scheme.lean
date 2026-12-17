@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InverseProblems.RegularizationScheme
 public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
-import TauCeti.Analysis.InverseProblems.Tikhonov.Saturation
 
 /-!
 # Tikhonov regularization is a regularization scheme
@@ -18,15 +17,13 @@ in the domain of the generalized inverse `K†`. Neither injectivity nor compact
 assumed.
 
 The exact-data error `R_α K x - x` has norm at most `‖x‖`, and at most `√α ‖z‖ / 2` when
-`x = K* z`. Since the range of `K*` is dense in `(ker K)ᗮ`, the error tends to `0` for every
-`x ∈ (ker K)ᗮ`. With the bound `‖R_α‖ ≤ 1 / (2 √α)`, an a priori choice `α(δ) → 0⁺` with
-`δ² / α(δ) → 0` is regular.
+`x = K* z` (`ContinuousLinearMap.norm_tikhonov_sub_le_norm` and
+`ContinuousLinearMap.norm_tikhonov_sub_le_of_adjoint_eq`, in `Tikhonov/Basic.lean`). Since the
+range of `K*` is dense in `(ker K)ᗮ`, the error tends to `0` for every `x ∈ (ker K)ᗮ`. With the
+bound `‖R_α‖ ≤ 1 / (2 √α)`, an a priori choice `α(δ) → 0⁺` with `δ² / α(δ) → 0` is regular.
 
 ## Main statements
 
-* `TauCeti.norm_tikhonov_sub_le_norm`: `‖R_α K x - x‖ ≤ ‖x‖` for `α ≥ 0`.
-* `TauCeti.norm_tikhonov_sub_le_of_adjoint_eq`: `‖R_α K x - x‖ ≤ √α ‖z‖ / 2` for `x = K* z` and
-  `α > 0`.
 * `TauCeti.tendsto_tikhonov_apply`: `R_α K x → x` as `α → 0⁺`, for `x ∈ (ker K)ᗮ`.
 * `TauCeti.isRegularizationScheme_tikhonov`: `α ↦ R_α` is a regularization scheme as `α → 0⁺`.
 * `TauCeti.isRegularParameterChoice_tikhonov`: an a priori choice `α(δ) > 0` with `α(δ) → 0` and
@@ -49,42 +46,7 @@ variable {𝕜 X Y : Type*} [RCLike 𝕜]
 
 namespace TauCeti
 
-variable (K : X →L[𝕜] Y)
-
-/-- The exact-data error of Tikhonov regularization is at most the datum: `‖R_α K x - x‖ ≤ ‖x‖`
-for `α ≥ 0`. -/
-theorem norm_tikhonov_sub_le_norm {α : ℝ} (hα : 0 ≤ α) (x : X) :
-    ‖tikhonov K α (K x) - x‖ ≤ ‖x‖ := by
-  by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
-  swap
-  · -- `R_α = 0` when `α I + K* K` is not invertible.
-    simp [tikhonov_def, Ring.inverse_non_unit _ hA]
-  rcases hα.eq_or_lt with rfl | hα
-  · -- For `α = 0` and `K* K` invertible, `R_0 K x = x`.
-    rw [← eq_tikhonov_of_smul_add_adjoint_apply_eq K hA (x := x) (by simp), sub_self, norm_zero]
-    exact norm_nonneg x
-  have h := K.mul_norm_le_of_smul_add_adjoint_apply_eq (smul_add_adjoint_apply_tikhonov_sub K hA x)
-  rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_pos hα] at h
-  exact le_of_mul_le_mul_left h hα
-
-/-- **The rate `O(√α)` in the range of `K*`.** For `x = K* z` and `α > 0`,
-`‖R_α K x - x‖ ≤ √α ‖z‖ / 2`. -/
-theorem norm_tikhonov_sub_le_of_adjoint_eq {α : ℝ} (hα : 0 < α) {x : X} {z : Y}
-    (hx : adjoint K z = x) : ‖tikhonov K α (K x) - x‖ ≤ √α * ‖z‖ / 2 := by
-  have hA := (tikhonov_spec K hα z).1
-  -- The error solves the normal equation with datum `-α z`, so it is `-α R_α z`.
-  have he : tikhonov K α (K x) - x = tikhonov K α (-((α : 𝕜) • z)) :=
-    eq_tikhonov_of_smul_add_adjoint_apply_eq K hA (by
-      rw [smul_add_adjoint_apply_tikhonov_sub K hA, map_neg, map_smul, hx])
-  calc ‖tikhonov K α (K x) - x‖ ≤ 1 / (2 * √α) * (α * ‖z‖) := by
-        rw [he]
-        refine ((tikhonov K α).le_of_opNorm_le (norm_tikhonov_le K hα).2 _).trans_eq ?_
-        rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_pos hα]
-    _ = √α * ‖z‖ / 2 := by
-        field_simp
-        rw [Real.sq_sqrt hα.le]
-
-variable {K}
+variable {K : X →L[𝕜] Y}
 
 /-- **Convergence for exact data.** For every `x` orthogonal to the kernel of `K`, `R_α K x → x`
 as `α → 0⁺`. -/
@@ -101,8 +63,8 @@ theorem tendsto_tikhonov_apply {x : X} (hx : x ∈ (LinearMap.ker (K : X →ₗ[
     have : Continuous fun α : ℝ ↦ √α * ‖z‖ / 2 := by fun_prop
     simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   filter_upwards [hlim.eventually_lt_const (half_pos hε), self_mem_nhdsWithin] with α hα hα0
-  have h1 := norm_tikhonov_sub_le_norm K (le_of_lt hα0) (x - adjoint K z)
-  have h2 := norm_tikhonov_sub_le_of_adjoint_eq K hα0 (rfl : adjoint K z = adjoint K z)
+  have h1 := K.norm_tikhonov_sub_le_norm (le_of_lt hα0) (x - adjoint K z)
+  have h2 := K.norm_tikhonov_sub_le_of_adjoint_eq hα0 (rfl : adjoint K z = adjoint K z)
   have hsplit : tikhonov K α (K x) - x =
       (tikhonov K α (K (x - adjoint K z)) - (x - adjoint K z)) +
         (tikhonov K α (K (adjoint K z)) - adjoint K z) := by
