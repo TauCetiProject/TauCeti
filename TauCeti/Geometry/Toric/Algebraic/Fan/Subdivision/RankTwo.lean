@@ -16,26 +16,28 @@ import TauCeti.Geometry.Convex.Cone.Basis
 /-!
 # Star subdivisions and common refinements of rank-two regular fans
 
-In dimension two, every regular cone is spanned by an integral basis `(e₀, e₁)` of the lattice.
+In rank two, every two-dimensional regular cone is spanned by an integral basis `(e₀, e₁)` of the
+lattice.
 Star subdividing a two-dimensional regular cone along its interior replaces `{e₀, e₁}` by the two
 regular cones `{e₀, e₀ + e₁}` and `{e₀ + e₁, e₁}` meeting along the new ray `e₀ + e₁`.
 
 This file builds the two-dimensional star-subdivision API:
 
-* **Star subdivision steps (`TauCeti.Toric.Fan.IsStarSubdivisionStep` and
-  `TauCeti.Toric.Fan.isStarSubdivisionStep_iff`)**: elementary steps consisting of star
+* **Two-dimensional star subdivision steps (`TauCeti.Toric.Fan.IsTwoDimStarSubdivisionStep` and
+  `TauCeti.Toric.Fan.isTwoDimStarSubdivisionStep_iff`)**: elementary steps consisting of star
   subdivision along a two-dimensional cone of a regular fan, preserving regularity and fan
   support, with `TauCeti.Toric.Fan.hull_basis_pair_mem_starSubdivisionAlong_cones` showing that
   the two subdivided cones and the new ray belong to the star subdivision.
-* **Single-ray insertion (`TauCeti.Toric.Fan.exists_reflTransGen_isStarSubdivisionStep_ray_mem`)**:
+* **Single-ray insertion
+  (`TauCeti.Toric.Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_ray_mem`)**:
   every primitive lattice vector in the support of a rank-two regular fan appears as a ray after
   finitely many star subdivisions along two-dimensional cones.
 * **Subdivision from rays (`TauCeti.Toric.Fan.isSubdivision_of_support_eq_of_ray_subset`)**:
   a rank-two regular fan with the same support as another regular fan and containing all of its
   rays subdivides it.
 * **Common regular refinement
-  (`TauCeti.Toric.Fan.exists_reflTransGen_isStarSubdivisionStep_isSubdivision` and
-  `TauCeti.Toric.Fan.IsComplete.exists_reflTransGen_isStarSubdivisionStep_isSubdivision`)**:
+  (`TauCeti.Toric.Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_isSubdivision` and
+  `TauCeti.Toric.Fan.IsComplete.exists_reflTransGen_isTwoDimStarSubdivisionStep_isSubdivision`)**:
   any two rank-two regular fans with the same support (in particular any two complete regular fans)
   admit a common regular refinement obtained from the first by finitely many two-dimensional star
   subdivisions.
@@ -151,71 +153,76 @@ theorem Fan.hull_basis_pair_mem_starSubdivisionAlong_cones
 
 end RankTwoCones
 
-/-! ### Star subdivision steps and single-ray insertion -/
+/-! ### Two-dimensional star subdivision steps and single-ray insertion -/
 
 section StarStep
 
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
-/-- `Φ.IsStarSubdivisionStep Ψ` holds when `Φ` is obtained from the regular fan `Ψ` by star
+/-- `Φ.IsTwoDimStarSubdivisionStep Ψ` holds when `Φ` is obtained from the regular fan `Ψ` by star
 subdivision along a two-dimensional cone of `Ψ`. -/
-def Fan.IsStarSubdivisionStep (Φ Ψ : Fan i) : Prop :=
+def Fan.IsTwoDimStarSubdivisionStep (Φ Ψ : Fan i) : Prop :=
   ∃ (hΨ : Ψ.IsRegular) (σ : PointedCone ℝ V) (hσ : σ ∈ Ψ.cones),
     Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 2 ∧ Φ = Ψ.starSubdivisionAlong hΨ hσ
 
-/-- `Φ.IsStarSubdivisionStep Ψ` holds exactly when `Ψ` is regular and `Φ` is its star
+/-- `Φ.IsTwoDimStarSubdivisionStep Ψ` holds exactly when `Ψ` is regular and `Φ` is its star
 subdivision along a two-dimensional cone of `Ψ`. -/
-theorem Fan.isStarSubdivisionStep_iff {Φ Ψ : Fan i} :
-    Φ.IsStarSubdivisionStep Ψ ↔
+theorem Fan.isTwoDimStarSubdivisionStep_iff {Φ Ψ : Fan i} :
+    Φ.IsTwoDimStarSubdivisionStep Ψ ↔
       ∃ (hΨ : Ψ.IsRegular) (σ : PointedCone ℝ V) (hσ : σ ∈ Ψ.cones),
         Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 2 ∧
           Φ = Ψ.starSubdivisionAlong hΨ hσ :=
   Iff.rfl
 
-/-- Star subdivision along a two-dimensional cone of a regular fan is a star subdivision step. -/
-theorem Fan.isStarSubdivisionStep_starSubdivisionAlong {Ψ : Fan i} (hΨ : Ψ.IsRegular)
+/-- Star subdivision along a two-dimensional cone of a regular fan is a two-dimensional star
+subdivision step. -/
+theorem Fan.isTwoDimStarSubdivisionStep_starSubdivisionAlong {Ψ : Fan i} (hΨ : Ψ.IsRegular)
     {σ : PointedCone ℝ V} (hσ : σ ∈ Ψ.cones)
     (hdim : Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 2) :
-    (Ψ.starSubdivisionAlong hΨ hσ).IsStarSubdivisionStep Ψ :=
+    (Ψ.starSubdivisionAlong hΨ hσ).IsTwoDimStarSubdivisionStep Ψ :=
   ⟨hΨ, σ, hσ, hdim, rfl⟩
 
 /-- A two-dimensional star subdivision of a regular fan is regular. -/
-theorem Fan.IsStarSubdivisionStep.isRegular {Φ Ψ : Fan i} (h : Fan.IsStarSubdivisionStep Φ Ψ) :
+theorem Fan.IsTwoDimStarSubdivisionStep.isRegular {Φ Ψ : Fan i}
+    (h : Fan.IsTwoDimStarSubdivisionStep Φ Ψ) :
     Φ.IsRegular := by
-  obtain ⟨hΨ, σ, hσ, _, rfl⟩ := Fan.isStarSubdivisionStep_iff.1 h
+  obtain ⟨hΨ, σ, hσ, _, rfl⟩ := Fan.isTwoDimStarSubdivisionStep_iff.1 h
   exact Ψ.isRegular_starSubdivisionAlong hΨ hσ
 
 /-- A two-dimensional star subdivision of a regular fan subdivides that fan. -/
-theorem Fan.IsStarSubdivisionStep.isSubdivision {Φ Ψ : Fan i} (h : Fan.IsStarSubdivisionStep Φ Ψ) :
+theorem Fan.IsTwoDimStarSubdivisionStep.isSubdivision {Φ Ψ : Fan i}
+    (h : Fan.IsTwoDimStarSubdivisionStep Φ Ψ) :
     Φ.IsSubdivision Ψ := by
-  obtain ⟨hΨ, σ, hσ, hdim, rfl⟩ := Fan.isStarSubdivisionStep_iff.1 h
+  obtain ⟨hΨ, σ, hσ, hdim, rfl⟩ := Fan.isTwoDimStarSubdivisionStep_iff.1 h
   have _ := Ψ.lattice.finiteDimensional
   exact Ψ.starSubdivisionAlong_isSubdivision hΨ hσ fun hbot ↦
     (by decide : (2 : ℕ) ≠ 0) (hdim.symm.trans (PointedCone.finrank_span_coe_eq_zero_iff.2 hbot))
 
 /-- A two-dimensional star subdivision preserves the support of the fan. -/
-theorem Fan.IsStarSubdivisionStep.support_eq {Φ Ψ : Fan i} (h : Fan.IsStarSubdivisionStep Φ Ψ) :
+theorem Fan.IsTwoDimStarSubdivisionStep.support_eq {Φ Ψ : Fan i}
+    (h : Fan.IsTwoDimStarSubdivisionStep Φ Ψ) :
     Φ.support = Ψ.support :=
   h.isSubdivision.support_eq
 
 /-- Iterated two-dimensional star subdivisions of a regular fan remain regular. -/
-theorem Fan.isRegular_of_reflTransGen_isStarSubdivisionStep {Φ Ψ : Fan i}
-    (h : Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ Ψ) (hΨ : Ψ.IsRegular) : Φ.IsRegular := by
+theorem Fan.isRegular_of_reflTransGen_isTwoDimStarSubdivisionStep {Φ Ψ : Fan i}
+    (h : Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ Ψ) (hΨ : Ψ.IsRegular) :
+    Φ.IsRegular := by
   induction h using Relation.ReflTransGen.head_induction_on with
   | refl => exact hΨ
   | head hstep _ _ => exact hstep.isRegular
 
 /-- Iterated two-dimensional star subdivisions subdivide the initial fan. -/
-theorem Fan.isSubdivision_of_reflTransGen_isStarSubdivisionStep {Φ Ψ : Fan i}
-    (h : Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ Ψ) : Φ.IsSubdivision Ψ := by
+theorem Fan.isSubdivision_of_reflTransGen_isTwoDimStarSubdivisionStep {Φ Ψ : Fan i}
+    (h : Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ Ψ) : Φ.IsSubdivision Ψ := by
   induction h using Relation.ReflTransGen.head_induction_on with
   | refl => exact Fan.IsSubdivision.refl _
   | head hstep _ ih => exact hstep.isSubdivision.trans ih
 
 /-- Iterated two-dimensional star subdivisions preserve the support of the fan. -/
-theorem Fan.support_eq_of_reflTransGen_isStarSubdivisionStep {Φ Ψ : Fan i}
-    (h : Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ Ψ) : Φ.support = Ψ.support :=
-  (Fan.isSubdivision_of_reflTransGen_isStarSubdivisionStep h).support_eq
+theorem Fan.support_eq_of_reflTransGen_isTwoDimStarSubdivisionStep {Φ Ψ : Fan i}
+    (h : Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ Ψ) : Φ.support = Ψ.support :=
+  (Fan.isSubdivision_of_reflTransGen_isTwoDimStarSubdivisionStep h).support_eq
 
 private theorem basis_transvection_apply_mem_hull (hi : IsIntegralLattice i)
     (b : Module.Basis (Fin 2) ℤ N) {w : N} (h0 : 0 < b.repr w 0)
@@ -241,7 +248,7 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
     (b : Module.Basis (Fin 2) ℤ N) {τ : PointedCone ℝ V} (_ : τ ∈ Φ.cones)
     (_ : τ = PointedCone.hull ℝ {i (b 0), i (b 1)}) (_ : i w ∈ τ)
     (_ : (b.repr w 0).toNat + (b.repr w 1).toNat = n),
-    ∃ Φ', Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ' Φ ∧
+    ∃ Φ', Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ' Φ ∧
       PointedCone.hull ℝ {i w} ∈ Φ'.cones := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -262,15 +269,15 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
       exact ⟨Φ, .refl, (by simpa [hc1, hcop] using hsum_w.symm : w = b 0) ▸
         Φ.mem_of_isFaceOf hτ (hτ_eq ▸ isFaceOf_hull_basis_singleton Φ.lattice b 0)⟩
     obtain ⟨h0c, h1c, hrayc⟩ := Φ.hull_basis_pair_mem_starSubdivisionAlong_cones hΦ hτ b hτ_eq
-    have hstep : Fan.IsStarSubdivisionStep (Φ.starSubdivisionAlong hΦ hτ) Φ :=
-      Fan.isStarSubdivisionStep_starSubdivisionAlong hΦ hτ
+    have hstep : Fan.IsTwoDimStarSubdivisionStep (Φ.starSubdivisionAlong hΦ hτ) Φ :=
+      Fan.isTwoDimStarSubdivisionStep_starSubdivisionAlong hΦ hτ
         (hτ_eq ▸ finrank_span_hull_basis_eq_two Φ.lattice b)
     have hdesc (b₀ : Module.Basis (Fin 2) ℤ N)
         (h₁ : PointedCone.hull ℝ {i (b₀ 0 + b₀ 1), i (b₀ 1)} ∈
           (Φ.starSubdivisionAlong hΦ hτ).cones)
         (h0 : 0 < b₀.repr w 0) (hlt : (b₀.repr w 0).toNat < (b₀.repr w 1).toNat)
         (hsum : (b₀.repr w 0).toNat + (b₀.repr w 1).toNat = n) :
-        ∃ Φ', Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ' Φ ∧
+        ∃ Φ', Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ' Φ ∧
           PointedCone.hull ℝ {i w} ∈ Φ'.cones := by
       obtain ⟨b', hb'cone, hw', hlt_n⟩ := basis_transvection_apply_mem_hull Φ.lattice b₀ h0 hlt
       obtain ⟨Φ', hΦ', hray'⟩ := ih _ (hsum ▸ hlt_n) _ hstep.isRegular b' (hb'cone ▸ h₁) rfl hw' rfl
@@ -290,9 +297,9 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
 
 /-- Every primitive lattice vector in the support of a rank-two regular fan appears as a ray
 after finitely many star subdivisions along two-dimensional cones. -/
-theorem Fan.exists_reflTransGen_isStarSubdivisionStep_ray_mem (hrank : Module.finrank ℤ N = 2)
+theorem Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_ray_mem (hrank : Module.finrank ℤ N = 2)
     {Φ : Fan i} (hΦ : Φ.IsRegular) {w : N} (hw : IsPrimitive w) (hmem : i w ∈ Φ.support) :
-    ∃ Φ', Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ' Φ ∧
+    ∃ Φ', Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ' Φ ∧
       PointedCone.hull ℝ {i w} ∈ Φ'.cones := by
   obtain ⟨τ, hτ, hwτ⟩ := Φ.mem_support.1 hmem
   have _ := Φ.lattice.finiteDimensional
@@ -517,48 +524,50 @@ theorem Fan.isSubdivision_of_support_eq_of_ray_subset (hrank : Module.finrank �
 
 /-- Any two rank-two regular fans with equal support admit a common regular refinement obtained
 from the first by finitely many two-dimensional star subdivisions. -/
-theorem Fan.exists_reflTransGen_isStarSubdivisionStep_isSubdivision
+theorem Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_isSubdivision
     (hrank : Module.finrank ℤ N = 2) {Φ₁ Φ₂ : Fan i} (hΦ₁ : Φ₁.IsRegular) (hΦ₂ : Φ₂.IsRegular)
     (hsupp : Φ₁.support = Φ₂.support) :
-    ∃ Φ₃ : Fan i, Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ₃ Φ₁ ∧ Φ₃.IsSubdivision Φ₂ := by
+    ∃ Φ₃ : Fan i, Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ₃ Φ₁ ∧
+      Φ₃.IsSubdivision Φ₂ := by
   have _ := Φ₂.lattice.free
   have _ := Φ₂.lattice.finite
   let _ : Fintype Φ₂.Ray := Fintype.ofFinite _
   have hind : ∀ s : Finset Φ₂.Ray,
-      ∃ Φ' : Fan i, Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ' Φ₁ ∧
+      ∃ Φ' : Fan i, Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ' Φ₁ ∧
         ∀ ρ ∈ s, ρ.toCone.val ∈ Φ'.cones := by
     intro s
     induction s using Finset.induction_on with
     | empty => exact ⟨Φ₁, Relation.ReflTransGen.refl, fun _ h ↦ by simp at h⟩
     | @insert ρ s _ ih =>
       obtain ⟨Φ', hrt, hmem⟩ := ih
-      have hΦ' := Fan.isRegular_of_reflTransGen_isStarSubdivisionStep hrt hΦ₁
+      have hΦ' := Fan.isRegular_of_reflTransGen_isTwoDimStarSubdivisionStep hrt hΦ₁
       have hsupp_ρ : i ρ.primitiveGenerator ∈ Φ'.support := by
-        rw [Fan.support_eq_of_reflTransGen_isStarSubdivisionStep hrt, hsupp]
+        rw [Fan.support_eq_of_reflTransGen_isTwoDimStarSubdivisionStep hrt, hsupp]
         exact Φ₂.subset_support ρ.toCone.property ρ.primitiveGenerator_mem
-      obtain ⟨Φ'', hrt', hray''⟩ := Fan.exists_reflTransGen_isStarSubdivisionStep_ray_mem
+      obtain ⟨Φ'', hrt', hray''⟩ := Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_ray_mem
         hrank hΦ' ρ.primitiveGenerator_isPrimitive hsupp_ρ
       refine ⟨Φ'', hrt'.trans hrt, fun ρ' hρ' ↦ ?_⟩
       rcases Finset.mem_insert.1 hρ' with rfl | hρ's
       · rwa [ρ'.toCone_eq_hull_primitiveGenerator]
-      · exact (Fan.isSubdivision_of_reflTransGen_isStarSubdivisionStep hrt').ray_mem_cones
+      · exact (Fan.isSubdivision_of_reflTransGen_isTwoDimStarSubdivisionStep hrt').ray_mem_cones
           ⟨⟨ρ'.toCone.val, hmem ρ' hρ's⟩, ρ'.property⟩
   obtain ⟨Φ₃, hrt, hrays⟩ := hind Finset.univ
   exact ⟨Φ₃, hrt, Fan.isSubdivision_of_support_eq_of_ray_subset hrank
-    (Fan.isRegular_of_reflTransGen_isStarSubdivisionStep hrt hΦ₁) hΦ₂
-    ((Fan.support_eq_of_reflTransGen_isStarSubdivisionStep hrt).trans hsupp)
+    (Fan.isRegular_of_reflTransGen_isTwoDimStarSubdivisionStep hrt hΦ₁) hΦ₂
+    ((Fan.support_eq_of_reflTransGen_isTwoDimStarSubdivisionStep hrt).trans hsupp)
     fun ρ ↦ hrays ρ (Finset.mem_univ ρ)⟩
 
 /-- Any two rank-two complete regular fans admit a common regular refinement obtained from the
 first by finitely many two-dimensional star subdivisions. -/
-theorem Fan.IsComplete.exists_reflTransGen_isStarSubdivisionStep_isSubdivision
+theorem Fan.IsComplete.exists_reflTransGen_isTwoDimStarSubdivisionStep_isSubdivision
     (hrank : Module.finrank ℤ N = 2) {Φ₁ Φ₂ : Fan i} (hΦ₁ : Φ₁.IsRegular) (hΦ₂ : Φ₂.IsRegular)
     (hc₁ : Φ₁.IsComplete) (hc₂ : Φ₂.IsComplete) :
-    ∃ Φ₃ : Fan i, Relation.ReflTransGen Fan.IsStarSubdivisionStep Φ₃ Φ₁ ∧ Φ₃.IsSubdivision Φ₂ := by
+    ∃ Φ₃ : Fan i, Relation.ReflTransGen Fan.IsTwoDimStarSubdivisionStep Φ₃ Φ₁ ∧
+      Φ₃.IsSubdivision Φ₂ := by
   have hsupp : Φ₁.support = Φ₂.support := Set.ext fun x ↦ by
     rw [Φ₁.mem_support, Φ₂.mem_support]
     exact iff_of_true (Φ₁.isComplete_iff.1 hc₁ x) (Φ₂.isComplete_iff.1 hc₂ x)
-  exact Fan.exists_reflTransGen_isStarSubdivisionStep_isSubdivision hrank hΦ₁ hΦ₂ hsupp
+  exact Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_isSubdivision hrank hΦ₁ hΦ₂ hsupp
 
 end CommonRefinement
 
