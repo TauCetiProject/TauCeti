@@ -10,7 +10,7 @@ public import TauCeti.Statistics.Spatial.Kriging.ClosedForm
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
 import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The restricted likelihood of a Gaussian linear model
@@ -32,8 +32,6 @@ likelihood estimation (REML) of the parameters of `S` does not depend on the cho
 
 ## Main results
 
-* `TauCeti.inv_dotProduct_contrast_eq`: the quadratic form of the contrasts `Aᵀy` for `AᵀSA` is
-  the quadratic form of the generalized least-squares residual for `S`.
 * `TauCeti.log_pdf_contrast_eq_remlLogLik`: the log-density of the contrasts, with the constant
   `-((n - q)/2) log 2π - ½ log det (AᵀA) + ½ log det (𝐗ᵀ𝐗)`.
 * `TauCeti.exists_log_pdf_contrast_eq_add`: two matrices of contrasts give log-densities which
@@ -85,37 +83,6 @@ theorem remlLogLik_def (S : Matrix ι ι ℝ) (X : Matrix ι κ ℝ) (y : ι →
 section Contrast
 
 variable {X : Matrix ι κ ℝ} {A : Matrix ι μ ℝ} {S : Matrix ι ι ℝ}
-
-/-- **The quadratic form of the contrasts.** For `𝐗` of full column rank `q` and `n - q`
-independent contrasts `A`, the quadratic form of the inverse of `AᵀSA` at the contrasts `Aᵀy` is
-the quadratic form of `S⁻¹` at the generalized least-squares residual of `y`. -/
-theorem inv_dotProduct_contrast_eq (hX : Function.Injective X.mulVec) (hA : Aᵀ * X = 0)
-    (hAr : Function.Injective A.mulVec) (hcard : Fintype.card μ + Fintype.card κ = Fintype.card ι)
-    (hS : S.PosDef) (y : ι → ℝ) :
-    (Aᵀ *ᵥ y) ⬝ᵥ ((Aᵀ * S * A)⁻¹ *ᵥ (Aᵀ *ᵥ y)) =
-      (y - X *ᵥ (glsMatrix S X *ᵥ y)) ⬝ᵥ (S⁻¹ *ᵥ (y - X *ᵥ (glsMatrix S X *ᵥ y))) := by
-  have hSu : IsUnit S.det := (isUnit_iff_isUnit_det _).1 hS.isUnit
-  have hASA : IsUnit (Aᵀ * S * A).det := (isUnit_iff_isUnit_det _).1 (by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using
-      (hS.conjTranspose_mul_mul_same hAr).isUnit)
-  set r := y - X *ᵥ (glsMatrix S X *ᵥ y) with hr
-  -- the residual `r` has the same contrasts as `y`
-  have hAy : Aᵀ *ᵥ y = Aᵀ *ᵥ r := by
-    rw [hr, mulVec_sub, mulVec_mulVec, hA, zero_mulVec, sub_zero]
-  -- `S⁻¹ r` is orthogonal to the columns of `𝐗`, hence in the range of `A`
-  obtain ⟨c, hc⟩ : ∃ c, A *ᵥ c = S⁻¹ *ᵥ r := by
-    have hker := ker_mulVecLin_eq_span_of_dotProduct_eq_zero (x := A.col) (A := Xᵀ) hcard
-      (mulVec_injective_iff.1 hAr) (mulVec_injective_iff.1 hX)
-      fun i j ↦ congrFun (congrFun hA i) j
-    have hmem : S⁻¹ *ᵥ r ∈ LinearMap.ker Xᵀ.mulVecLin :=
-      transpose_mulVec_inv_mulVec_gls_residual (hS.isUnit_det_transpose_mul_inv_mul hX) y
-    rwa [hker, ← range_mulVecLin] at hmem
-  have hrc : r = S *ᵥ (A *ᵥ c) := by
-    rw [hc, mulVec_mulVec, mul_nonsing_inv _ hSu, one_mulVec]
-  have hArc : Aᵀ *ᵥ r = (Aᵀ * S * A) *ᵥ c := by
-    rw [hrc, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
-  rw [hAy, ← hc, hArc, mulVec_mulVec, nonsing_inv_mul _ hASA, one_mulVec, ← hArc,
-    ← dotProduct_transpose_mulVec, dotProduct_comm]
 
 /-- **The restricted likelihood is the likelihood of the contrasts**: for `𝐗` of full column rank
 `q` and `n - q` independent contrasts `A` (`Aᵀ𝐗 = 0`, `A` injective), the log-density of `Aᵀy`
@@ -255,24 +222,6 @@ end Scale
 
 section IID
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The column of ones on a nonempty index type has full column rank. -/
-private theorem injective_mulVec_one [Nonempty ι] :
-    Function.Injective (Matrix.of fun (_ : ι) (_ : Fin 1) ↦ (1 : ℝ)).mulVec := by
-  intro v w h
-  ext j
-  simpa [mulVec, dotProduct, Subsingleton.elim j 0] using
-    congrFun h (Classical.arbitrary ι)
-
-/-- For the identity covariance matrix and a constant mean, the generalized least-squares estimate
-is the sample mean. -/
-theorem glsMatrix_one_one_mulVec (y : ι → ℝ) :
-    glsMatrix 1 (Matrix.of fun (_ : ι) (_ : Fin 1) ↦ (1 : ℝ)) *ᵥ y =
-      fun _ ↦ (∑ j, y j) / Fintype.card ι := by
-  ext i
-  simp [glsMatrix_def, inv_subsingleton, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-    Finset.mul_sum, div_eq_inv_mul, Subsingleton.elim i 0]
-
 /-- The quadratic form of the residual of independent data with a common mean is the sum of the
 squared deviations from the sample mean. -/
 private theorem residual_one_one_dotProduct (y : ι → ℝ) :
@@ -312,7 +261,8 @@ theorem remlLogLik_iid_lt (y : ι → ℝ) (hy : ∃ i j, y i ≠ y j) {s : ℝ}
     have hz k := sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h k (Finset.mem_univ k)))
     rw [hz i, hz j]
   simpa only [Fintype.card_fin, Nat.cast_one] using
-    remlLogLik_smul_lt .one injective_mulVec_one (residual_one_one_dotProduct y) hQ0 hs
+    remlLogLik_smul_lt .one (mulVec_injective_const_one (n := Fin 1))
+      (residual_one_one_dotProduct y) hQ0 hs
       (by simpa only [Fintype.card_fin, Nat.cast_one] using hne)
 
 /-- **Constant data**: for at least two equal observations, the restricted log-likelihood of `s I`
@@ -324,7 +274,7 @@ theorem tendsto_remlLogLik_iid_const [Nontrivial ι] (a : ℝ) :
     ext i
     simp [mulVec, dotProduct]
   rw [h]
-  exact tendsto_remlLogLik_smul_mulVec .one injective_mulVec_one
+  exact tendsto_remlLogLik_smul_mulVec .one (mulVec_injective_const_one (n := Fin 1))
     (by simpa using Fintype.one_lt_card) _
 
 end IID
