@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.OrbitSpace
 import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
+import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -196,12 +197,10 @@ theorem mem_lieSubalgebraOfSubgroup_of_lie_eq_zero (hD : IsRootPlaneDecompositio
       BoundarylessManifold.isInteriorPoint D = X)
     {Y : LeftInvariantDerivation I G} (hY : ⁅D, Y⁆ = 0) :
     Y ∈ lieSubalgebraOfSubgroup (I := I) T := by
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  have hYt := hD.mem_of_lie_eq_zero hX (q := e Y)
+  have hYt := hD.mem_of_lie_eq_zero hX (q := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (I := I) (G := G) BoundarylessManifold.isInteriorPoint Y)
     (by rw [← hDX, ← LieEquiv.map_lie, hY, map_zero])
-  rw [← e.symm_apply_apply Y]
-  exact (Submodule.mem_map_equiv _).mp (ht hYt)
+  simpa only [LieEquiv.symm_apply_apply] using mem_map_lieSubalgebraOfSubgroup_iff.mp (ht hYt)
 
 /-- **A torus containing a regular element of a root-plane decomposition is maximal.**
 Suppose `t` lies in the tangent Lie algebra of a torus `T`, and no root of a nonzero plane
@@ -219,12 +218,9 @@ theorem isMaximalTorus_of_forall_apply_ne_zero
   refine le_of_lieSubalgebraOfSubgroup_le (I := I) hS.isClosed hS.isConnected.isPreconnected
     hT.isClosed ?_
   intro Y hY
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  have hDmem : e.symm X ∈ lieSubalgebraOfSubgroup (I := I) T :=
-    (Submodule.mem_map_equiv _).mp (ht X.property)
-  exact hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX (e.apply_symm_apply X)
-    (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup (lieSubalgebraOfSubgroup_mono hle hDmem) hY)
+  have hXT := mem_map_lieSubalgebraOfSubgroup_iff.mp (ht X.property)
+  exact hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX (LieEquiv.apply_symm_apply _ _)
+    (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup (lieSubalgebraOfSubgroup_mono hle hXT) hY)
 
 end Maximality
 

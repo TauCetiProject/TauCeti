@@ -513,8 +513,6 @@ theorem criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit [CompactSpace
       Set.range (normalizerQuotientToCoadjointOrbit B hB μ) := by
   have hmax := hD.isMaximalTorus_of_forall_apply_ne_zero hT ht hX
   have hBinv := lieInvariant_of_isInvariantForm_adjointRepresentation hB
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
   ext x
   constructor
   · intro hx
@@ -523,20 +521,20 @@ theorem criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit [CompactSpace
     have htAd := (hD.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem
       hBinv hX hq).mp hx
     have hAd : Ad (I := I) g μ ∈ lieSubalgebraOfSubgroup (I := I) T := by
-      rw [← e.symm_apply_apply (Ad (I := I) g μ)]
-      exact (Submodule.mem_map_equiv _).mp (ht htAd)
+      simpa only [LieEquiv.symm_apply_apply] using
+        mem_map_lieSubalgebraOfSubgroup_iff.mp (ht htAd)
     obtain ⟨w, hw⟩ := (hmax.exists_weylAdjointRepresentation_eq_iff μ ⟨_, hAd⟩).mpr ⟨g, rfl⟩
     refine ⟨w, (coadjointRepresentation ℝ I G).orbitMap_injective _ ?_⟩
     rw [orbitMap_normalizerQuotientToCoadjointOrbit, hw, hq]
   · rintro ⟨w, rfl⟩
-    have hXT : e.symm X ∈ lieSubalgebraOfSubgroup (I := I) T :=
-      (Submodule.mem_map_equiv _).mp (ht X.property)
+    have hXT := mem_map_lieSubalgebraOfSubgroup_iff.mp (ht X.property)
     have hcomm := lie_eq_zero_of_mem_lieSubalgebraOfSubgroup hXT
       (T.weylAdjointRepresentation (I := I) w μ).property
     rw [Module.Dual.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff,
       orbitMap_normalizerQuotientToCoadjointOrbit, hBinv.lie_apply_eq]
-    simpa only [Function.comp_apply, LieEquiv.map_lie, LieEquiv.apply_symm_apply, map_zero]
-      using congrArg (B ∘ e) hcomm
+    simpa only [LieEquiv.map_lie, LieEquiv.apply_symm_apply, map_zero] using
+      congrArg (fun D ↦ B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint D)) hcomm
 
 /-- **Weyl indexing of the critical points of a regular height in a root-plane decomposition.**
 Let `T` be a torus of a compact Lie group and `B` an `Ad`-invariant form with trivial left radical.
