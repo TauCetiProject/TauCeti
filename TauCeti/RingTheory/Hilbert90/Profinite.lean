@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import TauCeti.RingTheory.ProfiniteRing
 import Mathlib.Algebra.BigOperators.Pi
@@ -24,6 +25,12 @@ statements of `TauCeti.RingTheory.Hilbert90.TameLevel` from Artinian and finite 
   if a unit `x ≡ 1 [mod m]` has orbit product `1`, then `x * σ g = g` for a unit `g ≡ 1 [mod m]`.
 * `TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing`: a `σ`-fixed
   unit `x ≡ 1 [mod m]` is the orbit product of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 [mod m]`.
+
+Along a ring homomorphism `f : R →+* K` semiconjugating `σ` to `θ`, the last statement gives local
+norms: `f x` is the `θ`-orbit product of `f z`
+(`TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_semiconj`), and of a unit `y`
+of `K` with `v (y - 1) ≤ v (f m)` for a valuation `v` at most `1` on the image of `f`
+(`TauCeti.TameHilbert90.IsTameAtLevel.exists_valuation_sub_one_le_prod_range_pow_eq_of_semiconj`).
 
 As applications, `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` splits a unit `ξ` fixed
 by commuting endomorphisms `θ` (of finite order, with an element of trace `1`) and `ρ` (an
@@ -55,6 +62,16 @@ each quotient gives a solution over the product of the quotients, and the ring h
   `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` follows the Hilbert 90 step in
   `New.exists_isTwistedRoot_of_charpoly_eq` in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
   of the same commit (Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+## Provenance
+
+* `TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_semiconj` and
+  `TauCeti.TameHilbert90.IsTameAtLevel.exists_valuation_sub_one_le_prod_range_pow_eq_of_semiconj`
+  are adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  `New.exists_local_norm_eq` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean`. They port
+  the approach of @weiwensangsang,
+  [Tau Ceti PR #54301](https://github.com/TauCetiProject/TauCeti/pull/54301).
 -/
 
 public section
@@ -207,6 +224,34 @@ theorem IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing (h_tame : IsTa
           funext N
           rw [Finset.prod_apply, hz N]
       _ = x := ultralimRingHom_mk _
+
+/-- **Transport along a semiconjugacy.** If `f : R →+* K` semiconjugates `σ` to `θ`, then in
+`exists_prod_range_pow_eq_of_isProfiniteRing` the image `f x` is the `θ`-orbit product of the image
+`f z` of the unit `z`. -/
+theorem IsTameAtLevel.exists_prod_range_pow_eq_of_semiconj {K : Type*} [CommSemiring K]
+    (h_tame : IsTameAtLevel σ p m) {x : Rˣ} (hσx : σ x = x) (hx_one : m ∣ (x : R) - 1)
+    {f : R →+* K} {θ : K →+* K} (h : Function.Semiconj f σ θ) :
+    ∃ z : Rˣ, m ∣ (z : R) - 1 ∧ m ∣ ((z⁻¹ : Rˣ) : R) - 1 ∧
+      ∏ i ∈ range p, (θ ^ i) (f z) = f x := by
+  obtain ⟨z, hz_one, hz_inv, hz⟩ := h_tame.exists_prod_range_pow_eq_of_isProfiniteRing hσx hx_one
+  refine ⟨z, hz_one, hz_inv, ?_⟩
+  simpa only [map_prod, RingHom.coe_pow, (h.iterate_right _).eq] using congrArg f hz
+
+/-- **Local norms close to `1`.** If moreover `v` is a valuation on `K` that is at most `1` on the
+image of `f`, then `f x` is the `θ`-orbit product of a unit `y` of `K` with `v (y - 1) ≤ v (f m)`.
+When `v (f m) < 1`, this gives local norms of the shape of the hypothesis `h_norms` of
+`TauCeti.exists_iwahoriMatchingPolynomial`. -/
+theorem IsTameAtLevel.exists_valuation_sub_one_le_prod_range_pow_eq_of_semiconj {K Γ₀ : Type*}
+    [CommRing K] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation K Γ₀)
+    (h_tame : IsTameAtLevel σ p m) {x : Rˣ} (hσx : σ x = x) (hx_one : m ∣ (x : R) - 1)
+    {f : R →+* K} (hf : ∀ r, v (f r) ≤ 1) {θ : K →+* K} (h : Function.Semiconj f σ θ) :
+    ∃ y : Kˣ, v ((y : K) - 1) ≤ v (f m) ∧ ∏ i ∈ range p, (θ ^ i) (y : K) = f x := by
+  obtain ⟨z, ⟨b, hb⟩, -, hz⟩ := h_tame.exists_prod_range_pow_eq_of_semiconj hσx hx_one h
+  obtain ⟨y, hy⟩ := z.isUnit.map f
+  refine ⟨y, ?_, hy ▸ hz⟩
+  calc v ((y : K) - 1) = v (f m) * v (f b) := by
+        rw [hy, ← map_one f, ← map_sub, hb, map_mul, map_mul]
+    _ ≤ v (f m) := mul_le_of_le_one_right' (hf b)
 
 /-- **Norms along an involution of a fixed subring.** Let `θ` and `ρ` be commuting ring
 endomorphisms of a profinite commutative ring `R`, with `θ ^ p = 1`, an element `e` of trace

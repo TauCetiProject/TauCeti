@@ -33,6 +33,8 @@ compared.
 * `TauCeti.norm_fst_sq_add_norm_snd_sq_weightReindex`: it preserves the squared radius.
 * `TauCeti.weightReindex_weightRotation`, `TauCeti.weightReindex_torusRotation`: it intertwines
   the rotations by `θ` and `θ ∘ e.symm`.
+* `TauCeti.trans_weightReindex_trans_apply`: conjugated by linear equivalences `S₁` and `S₂` out
+  of the weight models, it intertwines the maps that `S₁` and `S₂` carry the matched rotations to.
 * `TauCeti.weightMomentMap_weightReindex`: it intertwines the moment maps of `α` and
   `α ∘ e.symm`.
 -/
@@ -106,6 +108,21 @@ angle. -/
 theorem weightReindex_weightRotation (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     weightReindex e (weightRotation θ x) = weightRotation (θ ∘ e.symm) (weightReindex e x) := by
   ext k <;> simp
+
+/-- **Relabelling weight coordinates.** Let `S₁ : ℂ^ι ≃ V₁` and `S₂ : ℂ^κ ≃ V₂` carry the
+rotations by angles `θ₁` and `θ₂` to maps `ρ₁` and `ρ₂`. If `e : ι ≃ κ` matches the angles,
+then `S₂ ∘ e ∘ S₁⁻¹` intertwines `ρ₁` and `ρ₂`. -/
+theorem trans_weightReindex_trans_apply {V₁ V₂ : Type*} [AddCommGroup V₁] [Module ℝ V₁]
+    [AddCommGroup V₂] [Module ℝ V₂] (S₁ : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ≃ₗ[ℝ] V₁)
+    (S₂ : (EuclideanSpace ℝ κ × EuclideanSpace ℝ κ) ≃ₗ[ℝ] V₂) {θ₁ : ι → ℝ} {θ₂ : κ → ℝ}
+    (hθ : θ₁ ∘ e.symm = θ₂) {ρ₁ : V₁ → V₁} {ρ₂ : V₂ → V₂}
+    (hρ₁ : ∀ z, S₁ (weightRotation θ₁ z) = ρ₁ (S₁ z))
+    (hρ₂ : ∀ z, S₂ (weightRotation θ₂ z) = ρ₂ (S₂ z)) (v : V₁) :
+    (S₁.symm ≪≫ₗ (weightReindex e).toLinearEquiv ≪≫ₗ S₂) (ρ₁ v) =
+      ρ₂ ((S₁.symm ≪≫ₗ (weightReindex e).toLinearEquiv ≪≫ₗ S₂) v) := by
+  obtain ⟨z, rfl⟩ := S₁.surjective v
+  simp only [LinearEquiv.trans_apply, ← hρ₁, LinearEquiv.symm_apply_apply,
+    ContinuousLinearEquiv.coe_toLinearEquiv, weightReindex_weightRotation, hθ, hρ₂]
 
 /-- **Reindexing intertwines the torus rotations**: rotating `ℂ^ι` by `θ ∈ (ℝ / 2πℤ)^ι` and then
 reindexing along `e` is rotating the reindexed point by the relabelled angles `θ ∘ e.symm`. -/

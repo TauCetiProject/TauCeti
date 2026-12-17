@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Subalgebras of polynomial rings under extension of scalars
@@ -21,8 +24,15 @@ coefficient of a polynomial in the `K`-span of `map (algebraMap k K) '' V`, for 
 `V` of `MvPolynomial σ k`, gives an element of `V`. Over a field `k` and for a nontrivial `K`,
 choosing `ℓ` with `ℓ 1 = 1` shows that the extension of `A` contracts back to `A`.
 
+Linear independence survives extension of scalars along a flat algebra: a family of polynomials
+linearly independent over `k` stays linearly independent over `K` once its coefficients are mapped
+to `K`, since `MvPolynomial σ K` is the base change `K ⊗[k] MvPolynomial σ k`. For instance
+integer polynomials independent over `ℤ` are independent over `ℂ`.
+
 ## Main results
 
+* `LinearIndependent.mvPolynomial_map_algebraMap`: linear independence is preserved by mapping
+  coefficients along a flat algebra.
 * `MvPolynomial.exists_mem_forall_coeff_eq_of_mem_span_image_map`: the coordinate argument.
 * `MvPolynomial.toSubmodule_adjoin_image_map`: as a `K`-module, the extension of `A` is spanned
   by the images of the elements of `A`.
@@ -36,6 +46,20 @@ public section
 namespace MvPolynomial
 
 variable {σ k K : Type*}
+
+/-- **Linear independence under flat extension of scalars.** Polynomials over `k` that are linearly
+independent over `k` stay linearly independent over a flat `k`-algebra `K` once their coefficients
+are mapped to `K`. -/
+theorem _root_.LinearIndependent.mvPolynomial_map_algebraMap {ι : Type*} [CommSemiring k]
+    [CommSemiring K] [Algebra k K] [Module.Flat k K] {F : ι → MvPolynomial σ k}
+    (hF : LinearIndependent k F) :
+    LinearIndependent K fun i ↦ map (algebraMap k K) (F i) := by
+  -- The base change `K ⊗[k] MvPolynomial σ k ≃ MvPolynomial σ K` sends `1 ⊗ f` to
+  -- `map (algebraMap k K) f`.
+  simpa [Function.comp_def, algebraTensorAlgEquiv_tmul] using
+    (Module.Flat.linearIndependent_one_tmul (S := K) hF).map_injOn
+      (algebraTensorAlgEquiv k K).toLinearEquiv.toLinearMap
+      (algebraTensorAlgEquiv k K).injective.injOn
 
 section CommSemiring
 

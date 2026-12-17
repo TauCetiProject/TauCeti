@@ -114,6 +114,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
+* `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
+  nonconstant curve is not constant near the chart image of any point.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
   pseudoholomorphic map are discrete.
 * `TauCeti.setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic`: the critical points of a
@@ -289,8 +291,10 @@ theorem eq_of_isPseudoholomorphic_of_eventually_eq [PreconnectedSpace S]
   exact hlc.apply_eq_of_preconnectedSpace x x₀
 
 /-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface has, in the charts at
-any point, a coordinate expression that is not constant on the chart ball. -/
-private theorem exists_ne_of_isPseudoholomorphic [PreconnectedSpace S]
+any point `x`, a coordinate expression that is not constant on any open neighbourhood `B` of the
+chart image of `x` mapped into the target chart: it takes a value other than its value at `x`
+somewhere on `B`. -/
+theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : IsOpen B)
     (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
@@ -350,7 +354,8 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
     have hJx := hJ _ hxB
     rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hJx
     have hdisc := setOf_ne_mem_codiscreteWithin_of_cauchyRiemann hJx.1.exists_lipschitzOnWith
-      hJx.2 hBo hBc hcd hCR (exists_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
+      hJx.2 hBo hBc hcd hCR
+      (exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
     filter_upwards [eventually_nhdsNE_of_extChartAt
       (hBo.inter_mem_nhdsNE_of_mem_codiscreteWithin hdisc hxB)] with x' ⟨hs, _, hx'⟩ hux'
     apply hx'
@@ -367,7 +372,8 @@ theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [Preconnecte
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
   obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
-  obtain ⟨z, hz, hzne⟩ := exists_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
+  obtain ⟨z, hz, hzne⟩ :=
+    exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
     (fun z hz ↦ (hJ z hz).1) (fun z hz ↦ (hJ z hz).2) hcd hCR
     ⟨z, hz, _, hxB, by rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]⟩

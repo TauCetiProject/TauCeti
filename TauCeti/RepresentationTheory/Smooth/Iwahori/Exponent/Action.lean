@@ -26,7 +26,8 @@ factoring any `k ∈ Iw` into its integral unit diagonal and an element of `I₁
   `ξ` is trivial on integral unit diagonals (the unramified case).
 * `IsExponent.smul_eq_self_of_mem_invariants_map_iwahori`: `ξ` acts trivially on `ℓ v` along
   integral unit diagonals (for `v ∈ V^{Iw}`).
-* `IsExponent.map_apply_diagGL_of_valuation_eq`: `ℓ (ρ (diagGL t) v) = ξ (diagGL t) • ℓ v` on all
+* `IsExponent.map_apply_diagGL_of_valuation_eq`:
+  `ℓ (ρ (GeneralLinearGroup.diagonal t) v) = ξ (GeneralLinearGroup.diagonal t) • ℓ v` on all
   `v` whenever all entries `t i` have the same valuation.
 
 ## References
@@ -71,12 +72,12 @@ theorem IsExponent.map_apply_of_mem_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ 
   obtain ⟨g, hg, rfl⟩ := hk
   have hd_eq (i : m) : (d i : 𝒪) = (g : Matrix m m 𝒪) i i :=
     Subtype.ext (by simpa [GeneralLinearGroup.map_apply] using hd i)
-  have hu_mem : (TauCeti.diagGL d)⁻¹ * g ∈ TauCeti.iwahoriOne m 𝒪 :=
+  have hu_mem : (GeneralLinearGroup.diagonal d)⁻¹ * g ∈ TauCeti.iwahoriOne m 𝒪 :=
     (TauCeti.inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg).mpr fun i ↦ by
       simp [hd_eq i]
   have hfac : GeneralLinearGroup.map (algebraMap 𝒪 K) g =
       (𝒪.unitDiag d : GL m K) *
-        GeneralLinearGroup.map (algebraMap 𝒪 K) ((TauCeti.diagGL d)⁻¹ * g) := by
+        GeneralLinearGroup.map (algebraMap 𝒪 K) ((GeneralLinearGroup.diagonal d)⁻¹ * g) := by
     rw [ValuationSubring.unitDiag_coe, ← TauCeti.map_diagGL (algebraMap 𝒪 K) d, ← map_mul,
       mul_inv_cancel_left]
   rw [hfac, map_mul, mul_apply_eq_comp]
@@ -120,7 +121,7 @@ theorem IsExponent.map_smoothAverage_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ
     (fun k ↦ hℓ.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one hξ k.property v)
 
 /-- On an `Iw`-invariant vector `v` (in particular any spherical vector), every integral unit
-diagonal matrix `diagGL d` satisfies `ξ (𝒪.unitDiag d) • ℓ v = ℓ v`. -/
+diagonal matrix `GeneralLinearGroup.diagonal d` satisfies `ξ (𝒪.unitDiag d) • ℓ v = ℓ v`. -/
 theorem IsExponent.smul_eq_self_of_mem_invariants_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
     {v : V} (hv : v ∈ invariants (ρ.comp
       ((TauCeti.iwahori m (Valued.v (R := K)).valuationSubring).map
@@ -130,21 +131,23 @@ theorem IsExponent.smul_eq_self_of_mem_invariants_map_iwahori (hℓ : ρ.IsExpon
   have hmem : ((Valued.v (R := K)).valuationSubring.unitDiag d : GL m K) ∈
       (TauCeti.iwahori m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)) :=
-    ⟨TauCeti.diagGL d, TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup d,
+    ⟨GeneralLinearGroup.diagonal d, TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup d,
       by rw [ValuationSubring.unitDiag_coe, TauCeti.map_diagGL]⟩
   rw [← hℓ.map_apply_of_mem_map_iwahori hmem (fun i ↦ by simp) v]
   exact congrArg ℓ (hv ⟨_, hmem⟩)
 
-/-- A pro-`p` Iwahori exponent `ℓ` satisfies `ℓ (ρ (diagGL t) v) = ξ t • ℓ v` on every vector `v`
+/-- A pro-`p` Iwahori exponent `ℓ` satisfies `ℓ (ρ (GeneralLinearGroup.diagonal t) v) = ξ t • ℓ v`
+on every vector `v`
 whenever all entries `t i` have the same valuation. -/
 theorem IsExponent.map_apply_diagGL_of_valuation_eq (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
     {t : m → Kˣ} (ht : ∀ i j : m, Valued.v (t i : K) = Valued.v (t j : K)) (v : V) :
-    ℓ (ρ (TauCeti.diagGL t) v) =
-      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦
+    ℓ (ρ (GeneralLinearGroup.diagonal t) v) =
+      ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
+          fun i j _ ↦
         (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).le_iff_le.mp
           (ht i j).le⟩ • ℓ v := by
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  refine hℓ.map_apply_of_conj_mem (t := ⟨TauCeti.diagGL t, _⟩) (fun c hc ↦ ?_) v
+  refine hℓ.map_apply_of_conj_mem (t := ⟨GeneralLinearGroup.diagonal t, _⟩) (fun c hc ↦ ?_) v
   have hnorm := TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff.mpr fun i j ↦
     le_antisymm (heq.le_iff_le.mp (ht i j).le) (heq.le_iff_le.mp (ht j i).le)
   exact (Subgroup.mem_normalizer_iff.mp hnorm c).mp hc

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ExteriorPower
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.StalkRank
-public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.LocallyConstant
 public import Mathlib.RingTheory.PicardGroup
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
@@ -48,11 +47,21 @@ locally constant integer functions on `Spec R`, is a morphism to the pointwise b
 structure, because the rank of `⋀ⁿ P` at a prime `𝔭` is `(rank_𝔭 P choose n)`
 (`exteriorPower.rankAtStalk_eq_choose`).
 
+The rank section `H(R) →+* K₀(R)`, which sends the characteristic function `χ_U` of a clopen set
+`U` to the class of the projective module `P_U`, is a morphism in the other direction, so it is a
+λ-section of the rank. The characteristic functions generate `H(R)` additively, and `χ_U` and
+`[P_U]` are line elements: `χ_U` takes the values `0` and `1`, and `P_U` has rank at most one at
+every prime. The Adams operations `ψᵏ`, `k ≥ 1`, of the pointwise binomial structure are the
+identity, so `ψᵏ` fixes every class in the image of the rank section: this image has Adams weight
+zero.
+
 ## Main definitions
 
 * `TauCeti.FiniteProjectiveModules.exteriorLambda R`: the exterior pre-λ structure on `K₀(R)`.
 * `TauCeti.FiniteProjectiveModules.rankLambdaHom R`: the rank, as a morphism from the exterior
   pre-λ structure to the pointwise binomial structure on `LocallyConstant (PrimeSpectrum R) ℤ`.
+* `TauCeti.FiniteProjectiveModules.rankSectionLambdaHom R`: the rank section, as a morphism from
+  the pointwise binomial structure to the exterior pre-λ structure.
 * `RingHom.finiteProjectiveModulesExteriorLambdaHom f`: extension of scalars along
   `f : R →+* S`, as a morphism of exterior pre-λ structures.
 
@@ -70,6 +79,10 @@ structure, because the rank of `⋀ⁿ P` at a prime `𝔭` is `(rank_𝔭 P cho
   module of rank at most one at every prime is a line element; so are the class of an invertible
   module (`TauCeti.FiniteProjectiveModules.isLine_exteriorLambda_of_invertible`) and `1`
   (`TauCeti.FiniteProjectiveModules.isLine_exteriorLambda_one`).
+* `TauCeti.FiniteProjectiveModules.rankLambdaHom_comp_rankSectionLambdaHom`: the rank section is a
+  λ-section of the rank.
+* `TauCeti.FiniteProjectiveModules.adams_rankSection`: `ψᵏ (rankSection f) = rankSection f` for
+  `k ≥ 1`.
 
 ## References
 
@@ -283,6 +296,46 @@ def rankLambdaHom : PreLambdaHom (exteriorLambda R)
 @[simp]
 theorem coe_rankLambdaHom : ⇑(rankLambdaHom R) = rank R :=
   PreLambdaHom.coe_ofClosure _ _ _
+
+/-! ### The rank section -/
+
+/-- **The rank section is a λ-section.** The rank section `H(R) →+* K₀(R)`, which sends the
+characteristic function of a clopen set `U` to the class of the projective module `P_U`, is a
+morphism from the pointwise binomial structure to the exterior pre-λ structure. The
+characteristic functions generate `H(R)` additively, and `χ_U` and `[P_U]` are line elements. -/
+def rankSectionLambdaHom :
+    PreLambdaHom ((PreLambdaStructure.binomial ℤ).locallyConstant (PrimeSpectrum R))
+      (exteriorLambda R) :=
+  PreLambdaHom.ofClosure (rankSection R) LocallyConstant.closure_range_charFn <| by
+    rintro _ ⟨U, rfl⟩
+    -- `P_U` has rank `χ_U`, which is at most one at every prime.
+    have hP (p : PrimeSpectrum R) :
+        Module.rankAtStalk (R := R) (clopenProjective R U).obj p ≤ 1 := by
+      have h := LocallyConstant.congr_fun (rank_of_clopenProjective R U) p
+      rw [rank_of, LocallyConstant.coe_charFn] at h
+      by_cases hp : p ∈ (U : Set (PrimeSpectrum R)) <;> simp [hp] at h <;> omega
+    rw [(PreLambdaStructure.isLine_locallyConstant_charFn PreLambdaStructure.isLine_binomial_one
+        U.isClopen).totalSeries_eq, rankSection_charFn,
+      (isLine_exteriorLambda_of_rankAtStalk_le_one hP).totalSeries_eq]
+    simp [rankSection_charFn]
+
+@[simp]
+theorem coe_rankSectionLambdaHom : ⇑(rankSectionLambdaHom R) = rankSection R :=
+  PreLambdaHom.coe_ofClosure _ _ _
+
+/-- The rank section is a section of the rank, as morphisms of pre-λ structures. -/
+theorem rankLambdaHom_comp_rankSectionLambdaHom :
+    (rankLambdaHom R).comp (rankSectionLambdaHom R) = PreLambdaHom.id _ :=
+  PreLambdaHom.ext fun f ↦ by simp
+
+/-- **The rank section has Adams weight zero.** For `k ≥ 1`, the Adams operation `ψᵏ` of the
+exterior structure fixes `rankSection f`, because `ψᵏ` is the identity of the pointwise binomial
+structure. -/
+@[simp]
+theorem adams_rankSection {k : ℕ} (hk : k ≠ 0) (f : LocallyConstant (PrimeSpectrum R) ℤ) :
+    (exteriorLambda R).adams k (rankSection R f) = rankSection R f := by
+  rw [← coe_rankSectionLambdaHom, ← PreLambdaHom.map_adams,
+    PreLambdaStructure.binomial_locallyConstant_adams_apply hk]
 
 end FiniteProjectiveModules
 

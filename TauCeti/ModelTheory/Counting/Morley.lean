@@ -334,18 +334,18 @@ theorem IsThinOnNatModels.countable_quotient_isoSetoidOn_iff_bounded
   hρ.countable_isoClasses_iff_bounded h.bfScattered_modelsOf
 
 /-- If `φ` has fewer than continuum many models on `ℕ` up to isomorphism, then `φ` is thin on `ℕ`.
-No countability assumption on the branching index `ι` is required. -/
-theorem isThinOnNatModels_of_mk_quotient_lt_continuum [∀ n, Countable (L.Relations n)]
+Neither the vocabulary nor the branching index `ι` needs to be countable. -/
+theorem isThinOnNatModels_of_mk_quotient_lt_continuum
     {φ : L.SentenceInf ι} (h : #(Quotient (isoSetoidOn ℕ φ)) < 𝔠) :
     IsThinOnNatModels φ :=
-  isThinOnNatModels_iff.2 fun hP => h.not_ge hP.hasCantorAntichainOn.continuum_le_mk_quotient_comap
+  isThinOnNatModels_iff.2 fun hP => h.not_ge hP.continuum_le_mk_quotient_comap
 
 /-- If `φ` has fewer than continuum many countable models in total, it has no perfect set of
 pairwise non-isomorphic countable models at any tier. -/
-theorem not_hasPerfectlyManyCountableModels_of_lt_continuum [∀ n, Countable (L.Relations n)]
+theorem not_hasPerfectlyManyCountableModels_of_lt_continuum
     {φ : L.SentenceInf ι} (h : countableModelCount φ < 𝔠) :
     ¬ HasPerfectlyManyCountableModels φ :=
-  fun hP => h.ne hP.countableModelCount_eq
+  fun hP => h.not_ge hP.continuum_le_countableModelCount
 
 /-- If an infinitary sentence with countable branching has fewer than continuum many models on `ℕ`
 up to isomorphism, its model class on `ℕ` is back-and-forth scattered. -/

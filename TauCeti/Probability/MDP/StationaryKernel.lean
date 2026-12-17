@@ -156,7 +156,7 @@ theorem coe_value_eq_policyValue {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A
   have hw : M.bellmanEval γ π w = w := by
     refine lp.ext ?_
     rw [coe_bellmanEval_eq_meanReward_add_mulVec, hw']
-    exact (policyValue_eq_meanReward_add hγ (isPolicy_toReal π)).symm
+    exact (policyValue_eq_meanReward_add hγ (isChannel_toReal π)).symm
   rw [← (M.bellmanEval_eq_self_iff hγ π).1 hw, hw']
 
 /-- On a finite state space and for `γ < 1`, the value of `π` is the sum of its discounted mean
@@ -164,7 +164,7 @@ rewards after `k` steps: `V^π = ∑ₖ γ ^ k (P^π) ^ k r^π`. -/
 theorem hasSum_value {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) :
     HasSum (fun k ↦ (γ : ℝ) ^ k • (M.transMatrix (fun s a ↦ (π s a).toReal) ^ k *ᵥ
       M.meanReward (fun s a ↦ (π s a).toReal))) ⇑(M.value γ π) :=
-  M.coe_value_eq_policyValue hγ π ▸ hasSum_policyValue hγ (isPolicy_toReal π)
+  M.coe_value_eq_policyValue hγ π ▸ hasSum_policyValue hγ (isChannel_toReal π)
 
 end Finite
 

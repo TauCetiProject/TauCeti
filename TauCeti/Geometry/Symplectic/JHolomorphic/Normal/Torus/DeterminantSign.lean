@@ -167,6 +167,34 @@ theorem torusCanonicalDetLineOrientation_def (hp : 1 < p) (hp_top : p ≠ ⊤) :
         (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top) :=
   (rfl)
 
+/-- **The canonical orientation read from `∂bar`.** The canonical orientation of the normal
+operator `∂bar + ν + μ conj` of a torus, built from the complex-linear reference `∂bar + ν`, is
+also the canonical orientation built from the reference `∂bar`: both references are complex linear
+and differ from the operator by compact operators
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`). -/
+theorem torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    torusCanonicalDetLineOrientation A hν hμ hp hp_top =
+      (isComplexLinearMap_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) contMDiff_const
+        p).canonicalDetLineOrientation
+        (isFredholm_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
+          contMDiff_const p hp hp_top)
+        (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A hν p hμ
+          contMDiff_const contMDiff_const hp_top) := by
+  rw [torusCanonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.canonicalDetLineOrientation_congr
+    (J := SobolevSection.almostComplexStructure A volume p 1)
+    (J' := zeroOneSobolevSections.almostComplexStructure A volume p 0)
+    SobolevSection.continuous_almostComplexStructure
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) contMDiff_const p)
+    (isFredholm_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
+      contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A hν p hμ
+      contMDiff_const contMDiff_const hp_top)
+
 variable {A hν hμ}
 
 /-- **The canonical orientation of the normal operator of a torus is its canonical orientation as

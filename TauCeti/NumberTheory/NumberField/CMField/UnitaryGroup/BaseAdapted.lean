@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
@@ -25,6 +26,13 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.adelicLevi_fst_mul_adelicFrames_fst`,
+  `TauCeti.IsotropicSplitting.adelicLevi_snd_mul_adelicFrames_snd`: the adelic Levi element
+  `m(a, g₀)` acts on the adelic frames by `diag((a⁻¹)*, a, g₀)`.
+* `TauCeti.IsotropicSplitting.frame_fst_hyperbolic_mul_adelicLevi_fst`,
+  `TauCeti.IsotropicSplitting.frame_snd_hyperbolic_mul_adelicLevi_snd`: for the hyperbolic
+  splitting of `H_p` over a space of rank zero, the frame `x_H` of `H_p` satisfies
+  `x_H m(a, 1) = diag((a⁻¹)*, a) x_H`.
 * `TauCeti.IsotropicSplitting.isBaseAdapted_hyperbolic`: the hyperbolic splitting of the hyperbolic
   space `H_p` over a space of rank zero, with `l` the first and `k` the second copy of `p`, is
   base-adapted.
@@ -201,6 +209,22 @@ theorem adelicFrames_snd (V : FramedHermitianSpace E s) (V₀ : FramedHermitianS
           (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
   simp only [adelicFrames, cols, finiteSplitting_l, finiteSplitting_k, finiteSplitting_ι,
     Matrix.coe_units_inv, Matrix.mul_assoc]
+
+/-- The archimedean component of the adelic frames of `D` is the columns `(l, k, ι)` of
+`D.infiniteSplitting`, side by side. -/
+theorem adelicFrames_fst_eq_fromCols_infiniteSplitting (V : FramedHermitianSpace E s)
+    (V₀ : FramedHermitianSpace E s₀) (D : IsotropicSplitting V.gram V₀.gram p) :
+    (adelicFrames V V₀ D).1 =
+      fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι :=
+  (rfl)
+
+/-- The finite component of the adelic frames of `D` is the columns `(l, k, ι)` of
+`D.finiteSplitting`, side by side. -/
+theorem adelicFrames_snd_eq_fromCols_finiteSplitting (V : FramedHermitianSpace E s)
+    (V₀ : FramedHermitianSpace E s₀) (D : IsotropicSplitting V.gram V₀.gram p) :
+    (adelicFrames V V₀ D).2 =
+      fromCols (fromCols D.finiteSplitting.l D.finiteSplitting.k) D.finiteSplitting.ι :=
+  (rfl)
 
 /-- A splitting `D` of the Gram matrix of `V` over that of `V₀` is **base-adapted** if its adelic
 frames `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` are orthonormal at the infinite places and integral at the finite
@@ -527,6 +551,83 @@ theorem splitOff_copy_comp_removePlanes_copy
   · simpa only [comp_k, copy_k, copy_ι] using congrArg IsotropicSplitting.k h
   · simpa only [comp_l, copy_l, copy_ι] using congrArg IsotropicSplitting.l h
   · simpa only [comp_ι, copy_ι] using congrArg IsotropicSplitting.ι h
+
+/-! ### Levi elements on the adelic frames -/
+
+section Levi
+
+variable {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p)
+
+/-- The archimedean component of the adelic Levi element `m(a, g₀)` acts on the archimedean
+adelic frames `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` by `diag((a_∞⁻¹)*, a_∞, g₀_∞)`. -/
+theorem adelicLevi_fst_mul_adelicFrames_fst
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    ((D.adelicLevi x).val.1 : Matrix n n (InfiniteAdeleRing E)) * (adelicFrames V V₀ D).1 =
+      (adelicFrames V V₀ D).1 * fromBlocks (fromBlocks (↑x.1.1⁻¹ : Matrix p p _)ᴴ 0 0
+        (x.1.1 : Matrix p p _)) 0 0
+        ((x.2.val.1 : GL n₀ (InfiniteAdeleRing E)) : Matrix n₀ n₀ _) := by
+  simp only [adelicFrames_fst_eq_fromCols_infiniteSplitting, adelicLevi_fst, mul_fromCols,
+    levi_mul_l, levi_mul_k, levi_mul_ι, fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero,
+    zero_add, adelicUnitaryGroup.coe_infinitePart, Matrix.coe_units_inv]
+
+/-- The finite component of the adelic Levi element `m(a, g₀)` acts on the finite adelic frames
+`(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` by `diag((a_f⁻¹)*, a_f, g₀_f)`. -/
+theorem adelicLevi_snd_mul_adelicFrames_snd
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    ((D.adelicLevi x).val.2 : Matrix n n 𝔸ᶠ[E]) * (adelicFrames V V₀ D).2 =
+      (adelicFrames V V₀ D).2 * fromBlocks (fromBlocks (↑x.1.2⁻¹ : Matrix p p _)ᴴ 0 0
+        (x.1.2 : Matrix p p _)) 0 0 ((x.2.val.2 : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ _) := by
+  simp only [adelicFrames_snd_eq_fromCols_finiteSplitting, adelicLevi_snd, mul_fromCols,
+    levi_mul_l, levi_mul_k, levi_mul_ι, fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero,
+    zero_add, adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply,
+    Matrix.coe_units_inv]
+
+end Levi
+
+section HyperbolicLevi
+
+variable {m₀ : Type*} [Fintype m₀] [DecidableEq m₀] [IsEmpty m₀] {t₀ : m₀ → ℤˣ}
+  (U₀ : FramedHermitianSpace E t₀)
+
+/-- For the hyperbolic splitting of `H_p` over an empty core, the archimedean frame `x_H` of `H_p`
+intertwines the Levi element `m(a, 1)` with `diag((a⁻¹)*, a)`: `x_H m(a, 1) = diag((a⁻¹)*, a) x_H`.
+-/
+theorem frame_fst_hyperbolic_mul_adelicLevi_fst
+    (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    ((FramedHermitianSpace.hyperbolic p hc hε).frame.1 :
+        Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) *
+      ((((IsotropicSplitting.hyperbolic p U₀.gram).copy
+        (FramedHermitianSpace.gram_hyperbolic p hc hε) rfl).adelicLevi (a, 1)).val.1 :
+        Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) =
+      fromBlocks (↑a.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ 0 0
+        (a.1 : Matrix p p (InfiniteAdeleRing E)) *
+        ((FramedHermitianSpace.hyperbolic p hc hε).frame.1 :
+          Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) := by
+  have h := adelicLevi_fst_mul_adelicFrames_fst
+    ((IsotropicSplitting.hyperbolic p U₀.gram).copy
+      (FramedHermitianSpace.gram_hyperbolic p hc hε) rfl) (a, 1)
+  rw [adelicFrames_hyperbolic] at h
+  exact mul_eq_of_mul_submatrix_sumEmpty h
+
+/-- For the hyperbolic splitting of `H_p` over an empty core, the finite frame `x_H` of `H_p`
+intertwines the Levi element `m(a, 1)` with `diag((a⁻¹)*, a)`: `x_H m(a, 1) = diag((a⁻¹)*, a) x_H`.
+-/
+theorem frame_snd_hyperbolic_mul_adelicLevi_snd
+    (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    ((FramedHermitianSpace.hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) *
+      ((((IsotropicSplitting.hyperbolic p U₀.gram).copy
+        (FramedHermitianSpace.gram_hyperbolic p hc hε) rfl).adelicLevi (a, 1)).val.2 :
+        Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
+      fromBlocks (↑a.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ 0 0 (a.2 : Matrix p p 𝔸ᶠ[E]) *
+        ((FramedHermitianSpace.hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) := by
+  have h := adelicLevi_snd_mul_adelicFrames_snd
+    ((IsotropicSplitting.hyperbolic p U₀.gram).copy
+      (FramedHermitianSpace.gram_hyperbolic p hc hε) rfl) (a, 1)
+  rw [adelicFrames_hyperbolic] at h
+  exact mul_eq_of_mul_submatrix_sumEmpty h
+
+end HyperbolicLevi
 
 variable (hcO : c ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
   (hεO : ε ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)

@@ -49,7 +49,7 @@ theorem peterWeylBlockAveraging_apply_eq_integral (model : IrrepModel 𝕜 G)
       ∫ g, ContRepresentation.isotypicKernel model.rep model.continuous_rep g •
         leftRegularLp 𝕜 G g f ∂haarProb G := by
   rw [peterWeylBlockAveraging_def, convolutionOperator_apply_eq_integral_leftRegularLp]
-  simp only [ContinuousMap.smul_apply, ContinuousMap.star_apply, smul_eq_mul,
+  simp only [smul_apply, ContinuousMap.star_apply, smul_eq_mul,
     ContRepresentation.isotypicKernel_apply, finrank_euclideanSpace_fin]
 
 variable [IsAlgClosed 𝕜] {ι : Type*} {models : ι → IrrepModel 𝕜 G}

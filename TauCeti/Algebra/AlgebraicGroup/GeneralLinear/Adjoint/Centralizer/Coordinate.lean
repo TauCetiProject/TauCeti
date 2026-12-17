@@ -45,12 +45,12 @@ private theorem map_centralizerIdeal_le_ker_iff
     (f : coordinateHopfAlgebra k n →ₐ[k] A) :
     (Matrix.centralizerIdeal (cotangentDualMatrixEquiv x)).map
         (((coordinateHopfAlgebraAlgEquiv k n).toAlgHom.comp
-          (coordinateRingMap k n)).toRingHom) ≤ RingHom.ker f ↔
-      (centralizerHopfIdeal (coordinateHopfAlgebra k n) x).toIdeal ≤ RingHom.ker f := by
+          (coordinateRingMap k n)).toRingHom) ≤ RingHom.ker (f : coordinateHopfAlgebra k n →+* A) ↔
+      (centralizerHopfIdeal (coordinateHopfAlgebra k n) x).toIdeal ≤
+        RingHom.ker (f : coordinateHopfAlgebra k n →+* A) := by
   -- Express the pulled-back kernel using the bundled composite algebra homomorphism.
-  rw [Ideal.map_le_iff_le_comap, AlgHom.ker_coe, RingHom.comap_ker,
-    AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom, ← AlgHom.ker_coe,
-    Matrix.centralizerIdeal_le_ker_iff, ← AlgHom.ker_coe,
+  rw [Ideal.map_le_iff_le_comap, RingHom.comap_ker, AlgHom.toRingHom_eq_coe,
+    ← AlgHom.comp_toRingHom, Matrix.centralizerIdeal_le_ker_iff,
     centralizerHopfIdeal_le_ker_iff_commute x (toConv f)]
   have hM : (Matrix.mvPolynomialX (Fin n) (Fin n) k).map
         (f.comp ((coordinateHopfAlgebraAlgEquiv k n).toAlgHom.comp
@@ -74,13 +74,11 @@ theorem centralizerHopfIdeal_toIdeal_eq_map_centralizerIdeal
           (cotangentDualMatrixEquiv x)).map
             (((coordinateHopfAlgebraAlgEquiv k n).toAlgHom.comp
               (coordinateRingMap k n)).toRingHom)))).mp
-    simpa only [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
-      h (by rw [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker])
+    simpa only [Ideal.Quotient.mkₐ_ker] using h (by rw [Ideal.Quotient.mkₐ_ker])
   · have h := (map_centralizerIdeal_le_ker_iff x
         (Ideal.Quotient.mkₐ k
           (centralizerHopfIdeal (coordinateHopfAlgebra k n) x).toIdeal)).mpr
-    simpa only [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
-      h (by rw [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker])
+    simpa only [Ideal.Quotient.mkₐ_ker] using h (by rw [Ideal.Quotient.mkₐ_ker])
 
 /-- Each entry of the generic commutator `YA - AY` lies in the Hopf ideal of the centralizer
 of `A` in `GLₙ`, where `Y` is the generic matrix of `GLₙ`. -/

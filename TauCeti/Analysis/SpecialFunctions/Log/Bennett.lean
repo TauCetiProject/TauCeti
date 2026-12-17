@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
@@ -70,6 +71,19 @@ theorem bennettH_nonneg {u : ℝ} (hu : -1 ≤ u) : 0 ≤ u.bennettH := by
 /-- Bennett's function is the Kullback–Leibler integrand `x log x + 1 - x` at `x = 1 + u`. -/
 theorem bennettH_eq_klFun (u : ℝ) : u.bennettH = InformationTheory.klFun (1 + u) := by
   rw [bennettH_def, InformationTheory.klFun_apply]
+  ring
+
+/-- The Poisson Chernoff expression is the exponential of a scaled Bennett rate function.
+This includes the endpoint `t = 0`, where both sides equal `exp (-m)`. -/
+theorem rpow_mul_exp_eq_exp_neg_mul_bennettH {m t : ℝ} (hm : 0 < m) (ht : 0 ≤ t) :
+    (m / t) ^ t * exp (t - m) = exp (-(m * bennettH ((t - m) / m))) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [bennettH_def, hm.ne']
+  have hratio : 1 + (t - m) / m = t / m := by field_simp; ring
+  rw [rpow_def_of_pos (div_pos hm ht), ← exp_add, bennettH_def, hratio,
+    log_div hm.ne' ht.ne', log_div ht.ne' hm.ne']
+  congr 1
+  field_simp
   ring
 
 /-- **Fenchel–Young inequality for Bennett's function.** For `u ≥ -1` and every real `t`,

@@ -223,7 +223,7 @@ theorem involution_charTwist_involution (κ : Γ →ₜ* Rˣ) (x : completedGrou
     eq_charTwist κ⁻¹ ((continuous_involution R).comp
       ((continuous_charTwist κ).comp (continuous_involution R))) fun γ ↦ by
         simp only [φ, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply, involution_of,
-          charTwist_of, map_inv, map_smul, inv_inv, ContinuousMonoidHom.inv_apply]
+          charTwist_of, map_inv, map_smul, inv_inv, inv_apply]
   exact congr($hφ x)
 
 end InvolutionCharTwist

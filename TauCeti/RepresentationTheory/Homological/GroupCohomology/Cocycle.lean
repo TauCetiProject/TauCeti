@@ -24,6 +24,8 @@ representation:
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
 * `groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`: a `1`-cocycle vanishing at
   `γ` and at `φ⁻¹ * γ * φ` takes a value at `φ` fixed by `γ`.
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_apply_conj_eq_zero`: a `1`-cocycle vanishing at
+  `s⁻¹ * g * s` vanishes at `g` when `g` fixes its value at `s`.
 * `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
   for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
@@ -68,8 +70,9 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
-  product, by the product rule. Hence `Z¹(G, A)` is a finite module when `G` is finitely
-  generated and `A` is a finite module over a Noetherian ring (an instance).
+  product, by the product rule. Hence `Z¹(G, A)`, and its quotient `H¹(G, A)`, are finite
+  modules when `G` is finitely generated and `A` is a finite module over a Noetherian ring
+  (instances).
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -81,6 +84,10 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
   `f`, as a homomorphism to the permutations of the representation, and
   `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
+* `groupCohomology.H1π_d₀₁ToCocycles₁` and `groupCohomology.H1π_sub_d₀₁ToCocycles₁`: a coboundary
+  has class `0`, so subtracting one does not change the class of a cocycle;
+  `groupCohomology.H1π_eq_zero_iff_exists_forall`: a cocycle has class `0` exactly when it is
+  `g ↦ ρ g v - v` for some `v`.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -115,6 +122,16 @@ theorem IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero {G M : Type*} [Group G]
   have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc φ γ
   rw [hconj, smul_zero, hγ, add_zero] at h
   exact sub_eq_zero.mp h.symm
+
+/-- If a `1`-cocycle vanishes at `s⁻¹ * g * s` and `g` fixes `c s`, then `c g = 0`: vanishing is
+transported along a conjugation that fixes the value at the conjugating element. The scalar
+multiplication need only preserve zero. -/
+theorem IsCocycle₁.apply_eq_zero_of_apply_conj_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {g s : G}
+    (hconj : c (s⁻¹ * g * s) = 0) (hg : g • c s = c s) : c g = 0 := by
+  have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc s g
+  rw [hconj, smul_zero, hg, sub_self, zero_add] at h
+  exact h.symm
 
 /-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
 its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/
@@ -343,6 +360,24 @@ theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
     d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
   (rfl)
 
+/-- The class of the coboundary `g ↦ ρ g v - v` is `0`. -/
+@[simp]
+theorem H1π_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : H1π A (d₀₁ToCocycles₁ A v) = 0 :=
+  (H1π_eq_zero_iff _).2 ⟨v, (coe_d₀₁ToCocycles₁ v).symm⟩
+
+/-- A one-cocycle `c` has class `0` exactly when `c g = ρ g v - v` for one `v` and every `g`. -/
+theorem H1π_eq_zero_iff_exists_forall {A : Rep.{u} k G} (c : cocycles₁ A) :
+    H1π A c = 0 ↔ ∃ v : A, ∀ g, A.ρ g v - v = c g := by
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv⟩ ↦
+    (H1π_eq_zero_iff c).2 ⟨v, funext fun g ↦ (d₀₁_hom_apply A v g).trans (hv g)⟩⟩
+  obtain ⟨v, hv⟩ := (H1π_eq_zero_iff c).1 h
+  exact ⟨v, fun g ↦ (d₀₁_hom_apply A v g).symm.trans (congrFun hv g)⟩
+
+/-- Subtracting a coboundary does not change the class of a cocycle. -/
+theorem H1π_sub_d₀₁ToCocycles₁ {A : Rep.{u} k G} (c : cocycles₁ A) (v : A) :
+    H1π A (c - d₀₁ToCocycles₁ A v) = H1π A c := by
+  rw [map_sub, H1π_d₀₁ToCocycles₁, sub_zero]
+
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)
     {f f' : cocycles₁ A} (h : ∀ g ∈ s, f g = f' g) : f = f' := by
@@ -364,6 +399,12 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
       map_smul' _ _ := rfl }
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
+
+/-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
+over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
+    Module.Finite k (H1 A) :=
+  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :

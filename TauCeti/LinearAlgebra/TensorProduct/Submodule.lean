@@ -38,7 +38,9 @@ The product of tensor products of submodules is the tensor product of their prod
 (`Submodule.map_mem_baseChange`), and for an algebra map
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
-`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`).
+`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
+consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
+(`LinearMap.surjective_of_one_tmul_mem_range`).
 -/
 
 public section
@@ -252,3 +254,19 @@ theorem span_one_tmul_eq_top {R A M ι : Type*} [CommSemiring R] [Semiring A] [A
   rwa [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at h
 
 end TauCeti
+
+namespace LinearMap
+
+/-- A `B`-linear map into `B ⊗[F] V` whose range contains every pure tensor `1 ⊗ v` is
+surjective. -/
+theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
+    [Semiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [AddCommMonoid M] [Module B M]
+    (f : M →ₗ[B] B ⊗[F] V) (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range f) :
+    Function.Surjective f := by
+  have htop : Submodule.span B (Set.range fun v : V ↦ (1 : B) ⊗ₜ[F] v) = ⊤ :=
+    TauCeti.span_one_tmul_eq_top (R := F) (A := B) (X := (_root_.id : V → V))
+      (by rw [Set.range_id, Submodule.span_univ])
+  rw [← LinearMap.range_eq_top, ← top_le_iff, ← htop]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr h)
+
+end LinearMap

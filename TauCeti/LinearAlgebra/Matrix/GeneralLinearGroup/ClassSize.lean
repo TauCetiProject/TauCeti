@@ -74,7 +74,7 @@ variable {F : Type*} [Field F] [Fintype F]
 
 /-- **The class of a split regular semisimple element of `GL₂(𝔽_q)` has `q (q + 1)` elements**:
 an element whose characteristic polynomial has two distinct roots `a ≠ b` in `F` is conjugate to
-`diagGL ![a, b]`. -/
+`GeneralLinearGroup.diagonal ![a, b]`. -/
 theorem ncard_carrier_mk_of_trace_eq_add_of_det_eq_mul {g : GL (Fin 2) F} {a b : F}
     (hab : a ≠ b) (htrace : (g : Matrix (Fin 2) (Fin 2) F).trace = a + b)
     (hdet : (g : Matrix (Fin 2) (Fin 2) F).det = a * b) :

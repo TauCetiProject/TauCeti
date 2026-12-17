@@ -51,7 +51,7 @@ theorem _root_.BialgHom.centralizerHopfIdeal_le_ker_iff_apply_eq_zero_of_coordin
     {A : Type w} [CommRing A] [Algebra R A]
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (BialgHom.centralizerHopfIdeal π).toIdeal ≤
-        RingHom.ker g.ofConv ↔
+        RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) ↔
       ∀ i j, e i ≠ e j → (pointsMulEquiv n g : Matrix (Fin n) (Fin n) A) i j = 0 := by
   classical
   let B := A ⊗[R] MonoidAlgebra R X
@@ -112,7 +112,7 @@ theorem _root_.BialgHom.centralizerHopfIdeal_le_ker_iff_isDiag_of_coordinates
     {A : Type w} [CommRing A] [Algebra R A]
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (BialgHom.centralizerHopfIdeal π).toIdeal ≤
-        RingHom.ker g.ofConv ↔
+        RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) ↔
       (pointsMulEquiv n g : Matrix (Fin n) (Fin n) A).IsDiag := by
   rw [BialgHom.centralizerHopfIdeal_le_ker_iff_apply_eq_zero_of_coordinates π e hπ]
   exact ⟨fun h i j hij ↦ h i j (he.ne hij),
@@ -125,7 +125,7 @@ theorem centralizerHopfIdeal_weightTorus_le_ker_iff_apply_eq_zero
     {A : Type w} [CommRing A] [Algebra R A]
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (BialgHom.centralizerHopfIdeal (weightTorusCoordinateBialgHom (S := R) wt)).toIdeal ≤
-        RingHom.ker g.ofConv ↔
+        RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) ↔
       ∀ i j, wt i ≠ wt j → (pointsMulEquiv n g : Matrix (Fin n) (Fin n) A) i j = 0 := by
   classical
   rw [BialgHom.centralizerHopfIdeal_le_ker_iff_apply_eq_zero_of_coordinates
@@ -141,7 +141,7 @@ theorem centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag
     {A : Type w} [CommRing A] [Algebra R A]
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (BialgHom.centralizerHopfIdeal (weightTorusCoordinateBialgHom (S := R) wt)).toIdeal ≤
-        RingHom.ker g.ofConv ↔
+        RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) ↔
       (pointsMulEquiv n g : Matrix (Fin n) (Fin n) A).IsDiag := by
   classical
   exact BialgHom.centralizerHopfIdeal_le_ker_iff_isDiag_of_coordinates
@@ -166,7 +166,8 @@ theorem _root_.BialgHom.mem_centralizerPointsSubgroup_iff_isDiag_of_comp
   have h := BialgHom.centralizerHopfIdeal_comp_le_ker_iff ρ hρ π g
   rw [hcomp, centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag _ hwt] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
+    RingHom.coe_coe] using h.symm
 
 /-- The schematic centralizer of a multiplicity-free weight torus in a closed matrix subgroup
 is the inverse image of the ambient diagonal torus, over every value algebra. -/

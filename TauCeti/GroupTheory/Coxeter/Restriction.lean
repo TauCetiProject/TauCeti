@@ -77,6 +77,18 @@ theorem simple_mem_parabolic_iff (cs : CoxeterSystem M W) {J : Set B} {i : B} :
   rw [wordProd_singleton] at hω
   exact cs.simple_injective hω ▸ hωJ j (List.mem_singleton_self j)
 
+/-- Every left descent of an element of `cs.parabolic J` has its index in `J`. -/
+theorem mem_of_isLeftDescent_of_mem_parabolic (cs : CoxeterSystem M W) {J : Set B} {w : W}
+    (hw : w ∈ cs.parabolic J) {i : B} (hi : cs.IsLeftDescent w i) : i ∈ J :=
+  cs.simple_mem_parabolic_iff.mp (cs.simple_mem_parabolic_of_isLeftDescent hw hi)
+
+/-- An element of `W_I` has minimal length in its coset modulo `W_J` when the two sets
+of nodes are disjoint. -/
+theorem isMinimalCosetRep_of_mem_parabolic_of_disjoint (cs : CoxeterSystem M W) {I J : Set B}
+    {u : W} (hu : u ∈ cs.parabolic I) (hIJ : Disjoint I J) : cs.IsMinimalCosetRep J u := by
+  refine cs.isMinimalCosetRep_iff.mpr fun j hj hd ↦ Set.disjoint_left.mp hIJ ?_ hj
+  exact cs.mem_of_isLeftDescent_of_mem_parabolic (inv_mem hu) (cs.isLeftDescent_inv_iff.mpr hd)
+
 variable (cs : CoxeterSystem M W) (cs' : CoxeterSystem M' W') {f : B → B'}
 
 variable {cs'} (hf : ∀ i j, M i j = M' (f i) (f j))

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Restricted.Toral
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Characteristic
@@ -41,6 +42,10 @@ endomorphisms of the `k`-module `∏_U Γ(X, U)`, a restricted Lie algebra under
 
 This is the structure used to produce `p`-closed vector fields (`D^[p] = 0` or `D^[p] = D`) on a
 proper scheme with a nonzero vector field, in the theory of inseparable quotients of surfaces.
+Over an algebraically closed field of characteristic `p`, whenever the vector fields form a nonzero
+finite-dimensional space, for instance on a proper scheme with a nonzero vector field, some nonzero
+vector field is of additive type, `D^[p] = 0`, or of multiplicative type, `D^[p] = D`
+(`AlgebraicGeometry.Scheme.VectorField.exists_ne_zero_pPow_eq_zero_or_pPow_eq_self`).
 
 ## Main declarations
 
@@ -57,6 +62,9 @@ proper scheme with a nonzero vector field, in the theory of inseparable quotient
   structure in characteristic `p`.
 * `AlgebraicGeometry.Scheme.VectorField.appRestrictedLieHom`: restriction to an open with ring of
   sections of characteristic `p` is a morphism of restricted Lie algebras.
+* `AlgebraicGeometry.Scheme.VectorField.exists_ne_zero_pPow_eq_zero_or_pPow_eq_self`: a nonzero
+  vector field of additive or multiplicative type, when the vector fields are finite-dimensional
+  over an algebraically closed field (Rudakov–Šafarevič).
 
 ## References
 
@@ -65,7 +73,7 @@ proper scheme with a nonzero vector field, in the theory of inseparable quotient
 * G. Hochschild, *Simple algebras with purely inseparable splitting fields of exponent 1*,
   Trans. Amer. Math. Soc. **79** (1955), 477--489.
 * A. N. Rudakov and I. R. Šafarevič, *Inseparable morphisms of algebraic surfaces*, Math. USSR
-  Izv. **10** (1976), 1205--1237, §1.
+  Izv. **10** (1976), 1205--1237, §1, Lemma 1 and its Corollary.
 -/
 
 public section
@@ -407,3 +415,22 @@ end PPow
 end VectorField
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.VectorField
+
+open TauCeti.AlgebraicGeometry
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  (p : ℕ) [Fact p.Prime] [CharP k p] [SchemeCharP X p]
+
+/-- **Vector fields of additive or multiplicative type** (Rudakov–Šafarevič). Over an
+algebraically closed field `k` of characteristic `p`, if the global vector fields on `X` form a
+nonzero finite-dimensional `k`-vector space, then some nonzero vector field `D` satisfies
+`D^[p] = 0` or `D^[p] = D`. -/
+theorem exists_ne_zero_pPow_eq_zero_or_pPow_eq_self [FiniteDimensional k (X.VectorField k)]
+    [Nontrivial (X.VectorField k)] :
+    ∃ D : X.VectorField k, D ≠ 0 ∧ (D.pPow p = 0 ∨ D.pPow p = D) := by
+  simpa using TauCeti.RestrictedLieAlgebra.exists_ne_zero_pMap_eq_zero_or_pMap_eq_self
+    (k := k) (L := X.VectorField k) (p := p)
+
+end AlgebraicGeometry.Scheme.VectorField

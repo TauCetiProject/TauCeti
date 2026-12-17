@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -45,12 +46,16 @@ a combination of the gradients of the equations.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.conjTranspose_mul_self_fromRows_add_eq`, `Matrix.conjTranspose_mul_self_fromRows_add`:
+  replacing pairs of rows by their sums adds the cross term to the Gram matrix.
 * `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
   column spans of `x` and `y`.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
   `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
 * `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
   `L` with `P F = 0`, of complementary sizes, then every `u` with `P u = 0` is `F (L u)`.
+* `Matrix.exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks`: `F` has a left inverse if
+  a Gram matrix of `(F | p)` with an added block has a unit determinant.
 * `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
 -/
@@ -82,6 +87,28 @@ theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R)
   ext (i | i) j <;> rfl
 
 end Add
+
+/-- **Replacing pairs of rows by their sums.** The Gram matrix of the matrix with rows `U + W`
+and `V` is the Gram matrix of the matrix with rows `U`, `W` and `V` plus the cross term
+`Uᴴ W + Wᴴ U`. -/
+theorem conjTranspose_mul_self_fromRows_add_eq {R ι κ m : Type*} [Semiring R] [StarRing R]
+    [Fintype ι] [Fintype κ] (U W : Matrix ι m R) (V : Matrix κ m R) :
+    (fromRows (U + W) V)ᴴ * fromRows (U + W) V =
+      (fromRows (fromRows U W) V)ᴴ * fromRows (fromRows U W) V + (Uᴴ * W + Wᴴ * U) := by
+  simp only [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows,
+    conjTranspose_add, Matrix.add_mul, Matrix.mul_add]
+  abel
+
+/-- If the Gram matrix of the matrix with rows `U`, `W` and `V` is `M • 1`, and the cross term
+`Uᴴ W + Wᴴ U` is `c • 1`, then the matrix with rows `U + W` and `V` has Gram matrix
+`(M + c) • 1`. For the embeddings of a family of vectors this is the replacement of pairs of
+members of a tight frame by their sums. -/
+theorem conjTranspose_mul_self_fromRows_add {R ι κ m : Type*} [Semiring R] [StarRing R]
+    [Fintype ι] [Fintype κ] [DecidableEq m] (U W : Matrix ι m R) (V : Matrix κ m R) {M c : R}
+    (hframe : (fromRows (fromRows U W) V)ᴴ * fromRows (fromRows U W) V = M • 1)
+    (hcross : Uᴴ * W + Wᴴ * U = c • 1) :
+    (fromRows (U + W) V)ᴴ * fromRows (U + W) V = (M + c) • 1 := by
+  rw [conjTranspose_mul_self_fromRows_add_eq, hframe, hcross, add_smul]
 
 /-- The column span of `fromCols x y` is the supremum of the column spans of `x` and `y`. -/
 @[simp]
@@ -154,6 +181,24 @@ theorem eq_mulVec_mulVec_of_mulVec_eq_zero {A ν β α : Type*} [Ring A] [IsStab
   calc u
     _ = ((B - F * L * B) * P + F * L) *ᵥ u := by rw [h', one_mulVec]
     _ = F *ᵥ (L *ᵥ u) := by simp [add_mulVec, ← mulVec_mulVec, hu]
+
+/-- **A left inverse of a frame from a Gram determinant with an added block.** If the matrix
+`R (F | p) + (0 b; 0 d)`, which changes only the columns of `p`, has a unit determinant, then `F`
+has a left inverse. In particular this holds for the Gram matrix `(F | p)ᴴ J (F | p)` with `d`
+added on the diagonal of the block of `p`. -/
+theorem exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks {A ν α ρ : Type*} [CommRing A]
+    [Fintype ν] [Fintype α] [DecidableEq α] [Fintype ρ] [DecidableEq ρ] {F : Matrix ν α A}
+    {p : Matrix ν ρ A} {R : Matrix (α ⊕ ρ) ν A} {b : Matrix α ρ A} {d : Matrix ρ ρ A}
+    (h : IsUnit (det (R * fromCols F p + fromBlocks 0 b 0 d))) :
+    ∃ L : Matrix α ν A, L * F = 1 := by
+  set N := R * fromCols F p + fromBlocks 0 b 0 d
+  -- the columns `α` of `N` are `R F`, so the block `α × α` of `N⁻¹ N = 1` is `N⁻¹_{α, ·} R F`
+  have hN : N.submatrix id Sum.inl = R * F := by
+    ext i j
+    rcases i with i | i <;> simp [N, Matrix.mul_apply]
+  refine ⟨N⁻¹.submatrix Sum.inl id * R, ?_⟩
+  rw [Matrix.mul_assoc, ← hN, ← submatrix_mul _ _ _ _ _ Function.bijective_id, nonsing_inv_mul N h,
+    submatrix_one _ Sum.inl_injective]
 
 section Field
 

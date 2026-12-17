@@ -305,6 +305,7 @@ private lemma isIso_singularHomologyMap_cubeToEuclidean (k : ℕ) :
     rw [sub_zero, hval, hx] at h
     -- `g` is `TopCat.ofHom ρ.toFun`, which evaluates to `ρ` by definition.
     change (ρ.toFun (TopPair.Hom.snd (cubeToEuclidean.{u} (m := m)) x) : E) = _
+    refine (coe_complSingletonHomotopyEquivSphere_apply (0 : E) _).trans ?_
     simpa [norm_smul, abs_of_pos hc, smul_smul, hc.ne'] using h
   have hsnd (n : ℕ) : IsIso (SSet.homologyMap
       (TopCat.toSSet.map (TopPair.Hom.snd (cubeToEuclidean.{u} (m := m)))) R n) := by

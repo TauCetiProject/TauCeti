@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- `TauCeti.diagGL` occurs in the statements below.
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 -- Non-public: the determinants of the levels of `GL₂` over a commutative ring, used only in the
@@ -81,13 +81,13 @@ variable {K}
 
 /-- For a unit `u` of the integral adeles, `diag(u, 1)` lies in `K₁(N)`. -/
 theorem integralGL_diagGL_mem_level1 (N : Ideal R) (u : (integralAdeles R K)ˣ) :
-    integralGL K (Fin 2) (diagGL ![u, 1]) ∈ level1 K N := by
+    integralGL K (Fin 2) (GeneralLinearGroup.diagonal ![u, 1]) ∈ level1 K N := by
   rw [level1_def]
   exact Subgroup.mem_map_of_mem _ (GL2K1.diagGL_mem _ u)
 
 /-- For a unit `u` of the integral adeles, `diag(u, 1)` lies in `K₀(N)`. -/
 theorem integralGL_diagGL_mem_level0 (N : Ideal R) (u : (integralAdeles R K)ˣ) :
-    integralGL K (Fin 2) (diagGL ![u, 1]) ∈ level0 K N :=
+    integralGL K (Fin 2) (GeneralLinearGroup.diagonal ![u, 1]) ∈ level0 K N :=
   level1_le_level0 K N (integralGL_diagGL_mem_level1 N u)
 
 end IsDedekindDomain.FiniteAdeleRing

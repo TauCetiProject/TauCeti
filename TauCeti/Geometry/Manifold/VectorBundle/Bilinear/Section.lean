@@ -31,8 +31,9 @@ The construction uses Mathlib's `ContMDiffSection` of the iterated hom bundle. I
 coordinates transposition is the fixed continuous linear isometry
 `ContinuousLinearMap.flipₗᵢ`; in particular preservation of regularity is valid in boundary
 charts as well.
-These constructions need no compactness or finite-dimensionality. The fibres are topological
-vector spaces isomorphic to the normed model fibre and need not carry chosen norms.
+The pairing, flip and composition constructions need no compactness or finite-dimensionality.
+The fibres are topological vector spaces isomorphic to the normed model fibre and need not carry
+chosen norms.
 
 Conversely, when the model fibre is finite-dimensional, a field of bilinear maps is `C^n` as soon
 as it pairs `C^n` sections to `C^n` functions

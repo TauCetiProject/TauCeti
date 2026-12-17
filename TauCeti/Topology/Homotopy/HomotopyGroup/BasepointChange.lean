@@ -452,6 +452,18 @@ theorem map_homotopyGroupTransport_of_homotopic {Y : Type*} [TopologicalSpace Y]
   rw [← homotopyGroupEquivOfPath_apply, map_homotopyGroupEquivOfPath,
     homotopyGroupEquivOfPath_apply, homotopyGroupTransport_congr h, Path.cast_rfl_rfl]
 
+/-- Transport after the map induced by a continuous map does not depend on how the image of the
+base point is named. If `f₁ = f₂` send `x` to `y₁` and to `y₂`, with `y₂ = y₁`, then the image of
+`a` under `f₂`, transported along `γ` recast to start at `y₂`, is the image of `a` under `f₁`
+transported along `γ`. -/
+theorem homotopyGroupTransport_cast_map {Y : Type*} [TopologicalSpace Y] {f₁ f₂ : C(X, Y)}
+    (hf : f₁ = f₂) {y₁ y₂ z : Y} (h₁ : f₁ x = y₁) (h₂ : f₂ x = y₂) (γ : Path y₁ z)
+    (hy : y₂ = y₁) (a : HomotopyGroup N X x) :
+    homotopyGroupTransport (γ.cast hy rfl) (HomotopyGroup.map f₂ h₂ a) =
+      homotopyGroupTransport γ (HomotopyGroup.map f₁ h₁ a) := by
+  subst hf h₁ h₂
+  rw [Path.cast_rfl_rfl]
+
 omit [Fintype N] in
 /-- Whether a continuous map induces a bijection on homotopy groups does not depend on the base
 point within a path component. -/

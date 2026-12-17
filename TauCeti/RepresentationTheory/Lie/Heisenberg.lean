@@ -51,14 +51,15 @@ noncomputable abbrev heisenbergAugmentationQuotient := U ⧸ I ^ 3
 
 /-- The defining matrix representation kills the cube of the augmentation ideal. -/
 theorem heisenberg_augmentation_cube_le_ker_lift_incl :
-    I ^ 3 ≤ RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift R (heisenberg R).incl) := by
+    I ^ 3 ≤ RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift R (heisenberg R).incl :
+      U →+* Matrix (Fin 3) (Fin 3) R) := by
   rw [UniversalEnvelopingAlgebra.augmentation_toIdeal_pow_eq_span_range_ι_pow, Ideal.span_le]
   intro u hu
   rw [pow_succ, pow_two, Set.mem_mul] at hu
   obtain ⟨v, hv, w, ⟨c, rfl⟩, rfl⟩ := hu
   obtain ⟨s, ⟨a, rfl⟩, t, ⟨b, rfl⟩, rfl⟩ := Set.mem_mul.mp hv
   simp only [SetLike.mem_coe, RingHom.mem_ker, map_mul]
-  simp only [_root_.UniversalEnvelopingAlgebra.lift_ι_apply]
+  simp only [RingHom.coe_coe, _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
   exact mul_mul_heisenberg_eq_zero R a b c
 
 /-- The canonical Heisenberg generators remain injective modulo the cube of the augmentation
@@ -70,7 +71,7 @@ theorem heisenberg_quotient_ι_injective :
   have hmem := Ideal.Quotient.eq.mp h
   have hzero := heisenberg_augmentation_cube_le_ker_lift_incl R hmem
   rw [RingHom.mem_ker, map_sub] at hzero
-  simp only [_root_.UniversalEnvelopingAlgebra.lift_ι_apply] at hzero
+  simp only [RingHom.coe_coe, _root_.UniversalEnvelopingAlgebra.lift_ι_apply] at hzero
   exact Subtype.ext (sub_eq_zero.mp hzero)
 
 /-- The truncated enveloping algebra is module-finite, over any commutative coefficient ring. -/

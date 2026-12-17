@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Coordinates
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.RootSystem.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
@@ -57,6 +58,10 @@ unique factorization on every cell and across `D.extendedElementarySubgroup K`.
 * `TauCeti.DynkinType.ChevalleyDatum.existsUnique_mul_mul_eq_of_mem_bruhatCell` and
   `TauCeti.DynkinType.ChevalleyDatum.existsUnique_bruhatNormalForm`: Steinberg's sharp Bruhat
   normal form on each cell and on `D.extendedElementarySubgroup K`.
+* `TauCeti.DynkinType.ChevalleyDatum.titsSystem_bruhatCell_mk_eq_mul` and
+  `TauCeti.DynkinType.ChevalleyDatum.disjoint_inversionPoints_subgroupOf_map_subgroupB_conj`:
+  the sharp normal form `B n B = U_w n B`, with `U_w ∩ n B n⁻¹ = 1`, for the cells of
+  `D.titsSystem K`.
 
 ## References
 
@@ -105,6 +110,26 @@ theorem rootSubgroupPoints_mem_inversionPoints
     (u : Multiplicative A) :
     D.rootSubgroupPoints γ A u ∈ D.inversionPoints A w :=
   D.rootSubgroupPoints_mem_subsystemPoints A hγ u
+
+/-- Ring maps preserve every inversion subgroup. -/
+theorem map_inversionPoints_le {A : Type v} {B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    (D.inversionPoints A w).map ((D.pointsPresentation A).map (D.pointsPresentation B) f) ≤
+      D.inversionPoints B w := by
+  rw [inversionPoints_def, inversionPoints_def]
+  exact D.map_subsystemPoints_le _ f
+
+/-- A ring homomorphism maps every inversion subgroup, inside the extended elementary subgroup,
+into the inversion subgroup of the same Weyl element. -/
+theorem extendedElementaryMap_mem_inversionPoints_subgroupOf {A : Type v} {B : Type*}
+    [CommRing A] [CommRing B] (f : A →+* B) (w : (t.simplyConnectedRootDatum ht).weylGroup)
+    {u : D.extendedElementarySubgroup A}
+    (hu : u ∈ (D.inversionPoints A w).subgroupOf (D.extendedElementarySubgroup A)) :
+    D.extendedElementaryMap f u ∈
+      (D.inversionPoints B w).subgroupOf (D.extendedElementarySubgroup B) := by
+  rw [Subgroup.mem_subgroupOf] at hu ⊢
+  rw [coe_extendedElementaryMap]
+  exact D.map_inversionPoints_le f w (Subgroup.mem_map_of_mem _ hu)
 
 /-- The actual character-lattice torus normalizes every inversion subgroup. -/
 theorem range_torusPoints_le_normalizer_inversionPoints
@@ -446,6 +471,76 @@ theorem existsUnique_bruhatNormalForm
   exact Prod.ext rfl (Prod.ext
     (congrArg (fun x => (x.1 : D.points K)) hp)
     (congrArg (fun x => (x.2 : D.points K)) hp))
+
+/-! ### The sharp normal form in the Tits system -/
+
+/-- Inside the extended elementary subgroup, every inversion subgroup lies in the Borel subgroup
+of `D.titsSystem K`. -/
+theorem inversionPoints_subgroupOf_le_titsSystem_subgroupB
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    (D.inversionPoints K w).subgroupOf (D.extendedElementarySubgroup K) ≤
+      (D.titsSystem K).subgroupB := by
+  rw [titsSystem_subgroupB]
+  exact Subgroup.subgroupOf_mono _
+    ((D.inversionPoints_le_positivePoints K w).trans (D.positivePoints_le_borelSubgroup K))
+
+open scoped Pointwise in
+/-- **Sharp normal form of a Bruhat cell of `D.titsSystem K`:** the cell of `n` is the set of
+products `u * n * b` with `u` in the inversion subgroup of the Weyl element represented by `n` and
+`b` in the Borel subgroup. -/
+theorem titsSystem_bruhatCell_mk_eq_mul (n : (D.titsSystem K).subgroupN) :
+    (D.titsSystem K).bruhatCell (QuotientGroup.mk n) =
+      (((D.inversionPoints K (D.weylProjection K (D.titsSubgroupNMulEquiv K n))).subgroupOf
+          (D.extendedElementarySubgroup K) : Subgroup (D.extendedElementarySubgroup K)) :
+        Set (D.extendedElementarySubgroup K)) *
+          ({(n : D.extendedElementarySubgroup K)} : Set (D.extendedElementarySubgroup K)) *
+        ((D.titsSystem K).subgroupB : Set (D.extendedElementarySubgroup K)) := by
+  refine Set.Subset.antisymm (fun x hx ↦ ?_) ?_
+  · rw [TitsSystem.bruhatCell_mk, titsSystem_subgroupB, Subgroup.mem_doubleCoset_subgroupOf_iff
+      (D.borelSubgroup_le_extendedElementarySubgroup K)] at hx
+    have hx' : (x : D.points K) ∈
+        D.bruhatCell K (D.weylProjection K (D.titsSubgroupNMulEquiv K n)) := by
+      rw [D.bruhatCell_weylProjection, coe_titsSubgroupNMulEquiv]
+      exact hx
+    obtain ⟨⟨u, b⟩, hub, -⟩ := D.existsUnique_mul_mul_eq_of_mem_bruhatCell K _ hx'
+    have huE : (u : D.points K) ∈ D.extendedElementarySubgroup K :=
+      D.borelSubgroup_le_extendedElementarySubgroup K (D.positivePoints_le_borelSubgroup K
+        (D.inversionPoints_le_positivePoints K _ u.property))
+    have hbE : (b : D.points K) ∈ D.extendedElementarySubgroup K :=
+      D.borelSubgroup_le_extendedElementarySubgroup K b.property
+    refine Set.mem_mul.mpr ⟨⟨u, huE⟩ * n, Set.mul_mem_mul ?_ (Set.mem_singleton _), ⟨b, hbE⟩, ?_,
+      Subtype.ext ?_⟩
+    · exact Subgroup.mem_subgroupOf.mpr u.property
+    · rw [titsSystem_subgroupB]
+      exact Subgroup.mem_subgroupOf.mpr b.property
+    · rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hub, coe_titsSubgroupNMulEquiv]
+  · rw [TitsSystem.bruhatCell_mk, DoubleCoset.doubleCoset]
+    exact Set.mul_subset_mul_right (Set.mul_subset_mul_right
+      (D.inversionPoints_subgroupOf_le_titsSystem_subgroupB K _))
+
+/-- Inside the extended elementary subgroup, the inversion subgroup of the Weyl element
+represented by `n` meets the conjugate of the Borel subgroup by `n` trivially. -/
+theorem disjoint_inversionPoints_subgroupOf_map_subgroupB_conj
+    (n : (D.titsSystem K).subgroupN) :
+    Disjoint
+      ((D.inversionPoints K (D.weylProjection K (D.titsSubgroupNMulEquiv K n))).subgroupOf
+        (D.extendedElementarySubgroup K))
+      ((D.titsSystem K).subgroupB.map
+        (MulAut.conj (n : D.extendedElementarySubgroup K)).toMonoidHom) := by
+  have hdisj : Disjoint (D.inversionPoints K (D.weylProjection K (D.titsSubgroupNMulEquiv K n)))
+      ((D.borelSubgroup K).map
+        (MulAut.conj (D.titsSubgroupNMulEquiv K n : D.points K)).toMonoidHom) :=
+    (Subgroup.disjoint_map (MulAut.conj _).injective
+      (disjoint_iff.mpr (D.negativePoints_inf_borelSubgroup_eq_bot K))).mono_left
+        (D.inversionPoints_le_map_negativePoints_conj K _)
+  rw [Subgroup.disjoint_def]
+  intro x hxU hxB
+  obtain ⟨b, hb, rfl⟩ := Subgroup.mem_map.mp hxB
+  rw [titsSystem_subgroupB] at hb
+  refine Subtype.ext (Subgroup.disjoint_def.mp hdisj (Subgroup.mem_subgroupOf.mp hxU)
+    ⟨(b : D.points K), Subgroup.mem_subgroupOf.mp hb, ?_⟩)
+  rw [coe_titsSubgroupNMulEquiv, MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, MulAut.conj_apply, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
 
 end Field
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.UnitEquation.SmallSolutions.SUnit
+public import TauCeti.NumberTheory.UnitEquation.SmallSolutions.Algebraic
 
 import TauCeti.NumberTheory.UnitEquation.Degenerate
 import TauCeti.NumberTheory.UnitEquation.PerturbedConstants
@@ -13,15 +13,15 @@ import TauCeti.NumberTheory.UnitEquation.PerturbedConstants
 /-!
 # Subspace covers for the small-height regime of perturbed unit equations
 
-Let `q₀ = exp ((4 n) ^ (3 n))`. For a group of tuples of `S`-units of rank at most `r` over a
-number field, the small-height perturbed solutions lie in finitely many proper subspaces.
+Let `q₀ = exp ((4 n) ^ (3 n))`. For `n ≥ 2` and a group of `n`-tuples of units of rank at most `r`
+over a number field, the small-height perturbed solutions lie in finitely many proper subspaces.
 The cover uses at most `2 ^ n` subsum hyperplanes for the degenerate solutions and at most
 `⌊(16 n³ q₀) ^ r⌋` times the largest nondegenerate solution count on a translated hyperplane
 for the other solutions. Each translated equation is restricted to scalar-sum height below
 `1 / q₀`, so all its counts are bounded by the same finite Northcott sublevel set.
 
 The count comes from
-`TauCeti.NumberField.SUnit.encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le`.
+`TauCeti.encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le`.
 The cover bound retains the actual counts over the number field. Proposition 11.1 of ESS02
 would replace the largest count by a bound depending only on `n`.
 
@@ -34,41 +34,40 @@ would replace the largest count by a bound depending only on `n`.
 
 public section
 
-open Height IsDedekindDomain NumberField
+open Height NumberField
 
-namespace TauCeti.NumberField.SUnit
+namespace TauCeti
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The small-height perturbed solutions over a number field lie in a finite set of proper
-subspaces. For `q₀ = exp ((4 n) ^ (3 n))`, the size is bounded by `2 ^ n` plus
+/-- For `n ≥ 2`, the small-height perturbed solutions over a number field lie in a finite set
+of proper subspaces. For `q₀ = exp ((4 n) ^ (3 n))`, the size is bounded by `2 ^ n` plus
 `⌊(16 n³ q₀) ^ r⌋` times the supremum, over `b ∈ Γ`, of the nondegenerate solution counts for
 `∑ aᵢ bᵢ wᵢ = 1` with scalar-sum height below `1 / q₀`. -/
-theorem exists_finset_submodule_of_small_height {n r : ℕ} (hn : 2 ≤ n)
-    {S : Finset (HeightOneSpectrum (𝓞 K))}
-    {Γ : Subgroup (Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)}
+theorem exists_finset_submodule_of_absoluteLogHeightAff_le {n r : ℕ} (hn : 2 ≤ n)
+    {Γ : Subgroup (Fin n → Kˣ)}
     (hr : Module.rank ℤ (Additive Γ) ≤ r) {a : Fin n → K} (ha : ∀ i, a i ≠ 0) :
     let q := Real.exp ((4 * n : ℝ) ^ (3 * n))
     ∃ T : Finset (Submodule K (Fin n → K)),
       (T.card : ℕ∞) ≤ 2 ^ n + ⌊(16 * n ^ 3 * q) ^ r⌋₊ *
         (⨆ b ∈ Γ, {w : Fin n → K |
-          IsNondegenerateSolution (a * fun i ↦ ((b i : Kˣ) : K)) w ∧
+          IsNondegenerateSolution (a * fun i ↦ (b i : K)) w ∧
             scalarSumHeight w < 1 / q}.encard) ∧
       (∀ V ∈ T, V ≠ ⊤) ∧
       ∀ x ∈ Γ, ∀ z : Fin n → K,
-        absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) ≤ 4 * n * Real.log n →
+        absoluteLogHeightAff (fun i ↦ (x i : K)) ≤ 4 * n * Real.log n →
         absoluteLogHeightAff z ≤ (n : ℝ)⁻¹ * Real.exp (-((5 * n : ℝ) ^ (3 * n))) *
-          (1 + absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K))) →
-        ∑ i, a i * (((x i : Kˣ) : K) * z i) = 1 →
-        ∃ V ∈ T, (fun i ↦ ((x i : Kˣ) : K) * z i) ∈ V := by
+          (1 + absoluteLogHeightAff (fun i ↦ (x i : K))) →
+        ∑ i, a i * ((x i : K) * z i) = 1 →
+        ∃ V ∈ T, (fun i ↦ (x i : K) * z i) ∈ V := by
   classical
   intro q
   have hq : 1 ≤ q := Real.one_le_exp (by positivity)
   let A : Set (Fin n → K) := {y | IsNondegenerateSolution a y ∧ ∃ x ∈ Γ, ∃ z : Fin n → K,
-    absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) ≤ 4 * n * Real.log n ∧
-    scalarSumHeight z < 1 / (2 * q) ∧ y = (fun i ↦ ((x i : Kˣ) : K)) * z}
+    absoluteLogHeightAff (fun i ↦ (x i : K)) ≤ 4 * n * Real.log n ∧
+    scalarSumHeight z < 1 / (2 * q) ∧ y = (fun i ↦ (x i : K)) * z}
   have hA : A.encard ≤ _ :=
-    encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le S hr hq a
+    encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le hr hq a
   -- The same finite product of scalar sublevel sets bounds every translated count.
   let W : Set (Fin n → K) := {w | ∀ i, logHeight₁ (w i) ≤ 1 / q * Module.finrank ℚ K}
   have hW : W.Finite := Set.Finite.pi' fun _ ↦ Northcott.finite_le _
@@ -96,14 +95,14 @@ theorem exists_finset_submodule_of_small_height {n r : ℕ} (hn : 2 ≤ n)
     obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hVL
     exact (span_lt_top_of_ncard_lt_finrank (Set.finite_singleton y)
       (by simpa using Nat.lt_of_succ_le hn)).ne
-  · by_cases hy : IsNondegenerateSolution a (fun i ↦ ((x i : Kˣ) : K) * z i)
+  · by_cases hy : IsNondegenerateSolution a (fun i ↦ (x i : K) * z i)
     · have hz' := scalarSumHeight_lt_of_absoluteLogHeightAff_le
         (fun i ↦ Algebra.IsAlgebraic.isAlgebraic (z i)) hxheight hz
-      have hyA : (fun i ↦ ((x i : Kˣ) : K) * z i) ∈ A :=
+      have hyA : (fun i ↦ (x i : K) * z i) ∈ A :=
         ⟨hy, x, hx, z, hxheight, by simpa only [one_div] using hz', rfl⟩
       exact ⟨_, Finset.mem_union_right _ (Finset.mem_image_of_mem _ (hAf.mem_toFinset.mpr hyA)),
         Submodule.subset_span (Set.mem_singleton _)⟩
     · obtain ⟨V, hV, hyV⟩ := hDcover _ hsum hy
       exact ⟨V, Finset.mem_union_left _ hV, hyV⟩
 
-end TauCeti.NumberField.SUnit
+end TauCeti

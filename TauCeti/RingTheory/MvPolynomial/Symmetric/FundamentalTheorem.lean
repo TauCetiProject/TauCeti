@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -57,6 +58,9 @@ symmetric functions `e₁(p), …, eₙ(p)` of every family `p : Fin n → K`.
 * `MvPolynomial.isWeightedHomogeneous_esymmAlgEquiv_symm`: the expression of a degree-`m`
   homogeneous symmetric polynomial in `e₁, …, eₙ` is weighted homogeneous of weight `m` for weights
   `i ↦ i + 1`.
+* `MvPolynomial.isNoetherianRing_symmetricSubalgebra`: in finitely many variables over a
+  Noetherian ring, the symmetric polynomials form a Noetherian ring, being a polynomial ring in
+  `e₁, …, eₙ`.
 -/
 
 public section
@@ -145,5 +149,13 @@ theorem isWeightedHomogeneous_esymmAlgEquiv_symm {σ R : Type*} [Fintype σ] [Co
       ((esymmAlgEquiv σ R hn).symm p) = (p : MvPolynomial σ R) := by
     rw [← esymmAlgHom_apply, ← esymmAlgEquiv_apply σ R hn, AlgEquiv.apply_symm_apply]
   rwa [happly]
+
+/-- Symmetric polynomials in finitely many variables over a Noetherian ring form a Noetherian
+ring: by the fundamental theorem they are a polynomial ring in the elementary symmetric
+polynomials. -/
+instance isNoetherianRing_symmetricSubalgebra {σ R : Type*} [Finite σ] [CommRing R]
+    [IsNoetherianRing R] : IsNoetherianRing (symmetricSubalgebra σ R) :=
+  have := Fintype.ofFinite σ
+  isNoetherianRing_of_ringEquiv _ (esymmAlgEquiv σ R rfl).toRingEquiv
 
 end MvPolynomial

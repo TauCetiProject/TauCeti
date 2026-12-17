@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
-public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The hyperbolic plane
@@ -49,6 +50,8 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
 * `QuadraticForm.apply_smul_add_smul_of_polar_eq_one`,
   `QuadraticForm.polar_smul_add_smul_of_polar_eq_one`: in the basis of such a pair, the form reads
   `x y` and its polar form `x y' + y x'`.
+* `QuadraticMap.eq_sum_polar_smul_add_polar_smul`: in any characteristic, a hyperbolic basis of
+  the polar form gives coordinates by pairing against the opposite half of the basis.
 * `QuadraticForm.equivalent_binaryQuadraticForm_zero_of_polar_eq_one`: in every characteristic,
   a plane containing such a pair is isometric to the `xy`-plane `TauCeti.binaryQuadraticForm K 0 0`.
 * `QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`,
@@ -373,6 +376,28 @@ theorem _root_.QuadraticForm.polar_smul_add_smul_of_polar_eq_one {R M : Type*} [
   simp [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right, polar_self,
     polar_comm Q f e, he, hf, hef]
   ring
+
+/-- In a finite-dimensional space, a full set of hyperbolic pairs for the polar form
+gives coordinates by pairing against the opposite half. This works in any characteristic.
+In characteristic two the vectors need not be isotropic for `Q`. -/
+theorem _root_.QuadraticMap.eq_sum_polar_smul_add_polar_smul {ι : Type*}
+    [Fintype ι] [DecidableEq ι] [FiniteDimensional K V] {Q : QuadraticForm K V} {x y : ι → V}
+    (hxy : ∀ i j, polar Q (x i) (y j) = if i = j then 1 else 0)
+    (hxx : ∀ i j, polar Q (x i) (x j) = 0) (hyy : ∀ i j, polar Q (y i) (y j) = 0)
+    (hn : Module.finrank K V = 2 * Fintype.card ι) (u : V) :
+    u = ∑ i, (polar Q u (y i) • x i + polar Q u (x i) • y i) := by
+  have h := LinearMap.eq_sum_apply_smul (B := Q.polarBilin) (v := Sum.elim x y)
+    (w := Sum.elim y x) (fun a b ↦ by
+      rw [polarBilin_apply_apply]
+      rcases a with i | i <;> rcases b with j | j
+      · simp [hxy]
+      · simp [hxx]
+      · simp [hyy]
+      · rw [Sum.elim_inr, Sum.elim_inr, polar_comm, hxy]
+        simp [eq_comm])
+    (by simp [hn, two_mul]) u
+  simp only [polarBilin_apply_apply] at h
+  rwa [Fintype.sum_sum_type, ← Finset.sum_add_distrib] at h
 
 /-- **A hyperbolic pair spans a plane**: on a two-dimensional space, isotropic vectors `e, f`
 with `polar Q e f = 1` span the whole space, in every characteristic. -/

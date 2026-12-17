@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Family
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
@@ -68,6 +69,10 @@ does not depend on `L`. The curvature of the neck itself vanishes, as the datum 
   `TauCeti.SmoothTwoForm.hamiltonianCurvature_perturbationPullback_plumbedPerturbation`: away
   from the collars where the two data are glued, the curvature of the glued datum, or of its
   pullback along the plumbing chart, is the curvature of the corresponding pair-of-pants datum.
+* `TauCeti.SmoothTwoForm.hamiltonianCurvature_plumbedPerturbation_add`: for `L ≥ 2` the glued
+  datum vanishes on the core of the receiving pair of pants
+  (`TauCeti.Floer.plumbedPerturbation_symm_eq_zero_of_forall_le`), so adding a perturbation
+  supported there adds its curvature, with no Poisson-bracket cross term.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_le`: for
   `L > 4`, the integrated curvature of the glued datum along any map into a manifold is at most
   the sum of bounds for the six end Hamiltonians of the two pairs of pants, uniformly in `L`;
@@ -121,6 +126,17 @@ open TauCeti.Complex (realChart realChart_apply contDiff_realChart realChart_inj
 namespace TauCeti.Floer
 
 variable {M : Type*} {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
+
+/-- **The components of the plumbed perturbation vanish on the core.** For a plumbing into an end
+`q ≠ ∞` with neck length `L ≥ 2`, at a point `z` in the real coordinates of the receiving pair of
+pants whose signed longitudinal coordinate is at most `1` on every end, each component of the
+plumbed perturbation is the zero function of the target point. -/
+theorem plumbedPerturbation_symm_eq_zero_of_forall_le (hq : q ≠ inf) (hL : 2 ≤ L) {z : ℝ × ℝ}
+    (hz : ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1) (v : ℂ) :
+    (fun x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x v) = 0 := by
+  funext x
+  simp [plumbedPerturbation_eq_zero_of_forall_le hq hL
+    (fun r ↦ (fst_positiveEndCoord r z).symm.trans_le (hz r)) x]
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
@@ -317,6 +333,30 @@ theorem hamiltonianCurvature_plumbedPerturbation_of_re_endCoord_lt (ω : SmoothT
   exact ω.hamiltonianCurvature_congr_of_eventuallyEq
     (hP.mono fun z' hz' ↦ funext fun x ↦ by simp only [hz'])
     (hP.mono fun z' hz' ↦ funext fun x ↦ by simp only [hz'])
+
+/-- **The curvature of a core-perturbed plumbed datum splits.** For a plumbing into an end `q ≠ ∞`
+with neck length `L ≥ 2`, if the components of `δ` vanish off a closed set `D` contained in an open
+set `U` on which the signed longitudinal coordinate of every end of the receiving pair of pants is
+at most `1`, then the curvature of the plumbed datum plus `δ` is the curvature of the plumbed datum
+plus that of `δ`: the two data have disjoint supports in the domain, so their Poisson bracket
+vanishes. -/
+theorem hamiltonianCurvature_plumbedPerturbation_add (ω : SmoothTwoForm I M) (hq : q ≠ inf)
+    (hL : 2 ≤ L) {δs δt : ℝ × ℝ → M → ℝ} {D U : Set (ℝ × ℝ)} (hD : IsClosed D) (hU : IsOpen U)
+    (hDU : D ⊆ U) (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) (z : ℝ × ℝ) (x : M) :
+    ω.hamiltonianCurvature
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I +
+          δt z x) z x =
+      ω.hamiltonianCurvature
+          (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
+          z x +
+        ω.hamiltonianCurvature δs δt z x :=
+  ω.hamiltonianCurvature_add_of_eq_zero_on hD hU hDU
+    (fun z hz ↦ plumbedPerturbation_symm_eq_zero_of_forall_le hq hL (hcore z hz) 1)
+    (fun z hz ↦ plumbedPerturbation_symm_eq_zero_of_forall_le hq hL (hcore z hz) Complex.I)
+    hs ht z x
 
 /-- Off the collar `Re z ≤ 2 - L` of the end at `∞` of the inserted pair of pants, the curvature of
 the pullback of the plumbed perturbation along the plumbing chart is the curvature of the

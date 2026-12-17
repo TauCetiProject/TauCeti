@@ -77,6 +77,21 @@ theorem isMarkovRandomField_smul_iff {c : ℝ≥0} (hc : c ≠ 0) :
     ENNReal.mul_eq_top, ENNReal.coe_ne_top, false_and, or_false, not_false_eq_true,
     true_and]
 
+/-- **One-site Markov exchange.** For a Markov random field with nonzero finite normalizers
+on the two fibres at site `i`, if `u` and `x` agree at the neighbours of `i`, then
+`π(u with u_i := a) π(x) = π(x with x_i := a) π(u with u_i := x_i)`. -/
+theorem IsMarkovRandomField.apply_update_mul_apply (hG : IsMarkovRandomField ρ G π)
+    {i : S} {u x : ∀ i, E i} (h : ∀ j, G.Adj i j → u j = x j)
+    (hZu : siteNormalizer ρ π i u ≠ 0 ∧ siteNormalizer ρ π i u ≠ ∞)
+    (hZx : siteNormalizer ρ π i x ≠ 0 ∧ siteNormalizer ρ π i x ≠ ∞) (a : E i) :
+    π (Function.update u i a) * π x =
+      π (Function.update x i a) * π (Function.update u i (x i)) := by
+  have hfc : fullConditional ρ π i x =
+      fullConditional ρ (fun w ↦ π (Function.update u i (w i))) i x := by
+    rw [← isMarkovRandomField_iff.1 hG i u x h hZu.1 hZu.2 hZx.1 hZx.2]
+    exact fullConditional_congr fun y ↦ by simp
+  simpa using mul_eq_mul_of_fullConditional_eq hZx.1 hZx.2 hfc a
+
 /-- On two fibres with proper normalizers, where the density is positive at the two compared
 points of the first fibre, the difference of logarithms at site `i` depends only on the
 neighbours of `i`. -/

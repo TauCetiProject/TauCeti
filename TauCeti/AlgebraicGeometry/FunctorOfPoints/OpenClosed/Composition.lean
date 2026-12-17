@@ -29,6 +29,8 @@ subfunctors are closed, and open subfunctors of open subfunctors are open.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.image_ι`,
   `TauCeti.FunctorOfPoints.IsOpenSubfunctor.image_ι`: closed in closed is closed, and open in open
   is open.
+* `TauCeti.FunctorOfPoints.IsOpenImmersion.id`, `TauCeti.FunctorOfPoints.IsOpenImmersion.comp`:
+  identities and composites of open immersions are open immersions.
 
 ## References
 
@@ -95,7 +97,7 @@ theorem IsClosedSubfunctor.image_ι {G : Subfunctor F} (hG : IsClosedSubfunctor 
       (G.toFunctor.map ψ.op.op ⟨_, hx⟩).val = F.map (q ≫ ψ).op.op x :=
     congrArg Subtype.val (G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _) hx)
   have hIK : I ≤ J.comap q.hom := fun a ha ↦ by
-    rw [Ideal.mem_comap, quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
+    rw [Ideal.mem_comap, RingHom.coe_coe, quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
     exact J.zero_mem
   constructor
   · rintro ⟨y, hy, hyx⟩
@@ -110,7 +112,7 @@ theorem IsClosedSubfunctor.image_ι {G : Subfunctor F} (hG : IsClosedSubfunctor 
       ⟨_, quotientMk_comp_quotientLift φ fun a ha ↦ hφ a (hIK ha)⟩
     refine ⟨G.toFunctor.map ψ.op.op ⟨_, hx⟩, (hJ B ψ).2 fun b hb ↦ ?_, hval ψ⟩
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-    have := hφ a (by rw [Ideal.mem_comap, quotientMk_apply]; exact hb)
+    have := hφ a (by rw [Ideal.mem_comap, RingHom.coe_coe, quotientMk_apply]; exact hb)
     rwa [CommAlgCat.hom_comp, AlgHom.comp_apply, quotientMk_apply] at this
 
 /-! ### Open subfunctors of open subfunctors -/
@@ -129,15 +131,15 @@ variable {G : Subfunctor F} {H : Subfunctor G.toFunctor} {A : CommAlgCat.{u} R}
 ideal along `φ`. -/
 private theorem image_ι_mp
     (hI : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤)
+      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤)
     (hkey : ∀ (f : I) {C : CommAlgCat.{u} R} (ψ : A ⟶ C) (hu : IsUnit (ψ.hom f))
       (hyG : F.map ψ.op.op x ∈ G.obj (op (op C))),
       (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) ∈ H.obj (op (op C)) ↔
-        (J f).map (awayLift (f : A) ψ hu).hom = ⊤)
+        (J f).map ((awayLift (f : A) ψ hu).hom : Localization.Away (f : A) →+* C) = ⊤)
     (hJT : ∀ f : I, J f ≤ (Ideal.span T).map (algebraMap A (Localization.Away (f : A))))
     {B : CommAlgCat.{u} R} (φ : A ⟶ B) (hyG : F.map φ.op.op x ∈ G.obj (op (op B)))
     (hy : (⟨_, hyG⟩ : G.toFunctor.obj (op (op B))) ∈ H.obj (op (op B))) :
-    (Ideal.span T).map φ.hom = ⊤ := by
+    (Ideal.span T).map (φ.hom : A →+* B) = ⊤ := by
   refine Ideal.eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top
     (s := φ.hom '' I) ((hI B φ).1 hyG) ?_
   rintro _ ⟨f, hf, rfl⟩
@@ -150,11 +152,12 @@ private theorem image_ι_mp
   have hz := H.map (principalLocalizationMap B (φ.hom f)).op.op hy
   rw [Set.mem_preimage, G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _), hkey ⟨f, hf⟩ ψ hu] at hz
   rw [← map_principalLocalizationMap_hom, Ideal.map_mapₐ, ← CommAlgCat.hom_comp, eq_top_iff, ← hz]
-  calc (J ⟨f, hf⟩).map (awayLift f ψ hu).hom
-      ≤ ((Ideal.span T).map (principalLocalizationMap A f).hom).map (awayLift f ψ hu).hom := by
+  calc (J ⟨f, hf⟩).map (RingHomClass.toRingHom (awayLift f ψ hu).hom)
+      ≤ ((Ideal.span T).map (RingHomClass.toRingHom (principalLocalizationMap A f).hom)).map
+          (RingHomClass.toRingHom (awayLift f ψ hu).hom) := by
         rw [map_principalLocalizationMap_hom]
         exact Ideal.map_mono (hJT ⟨f, hf⟩)
-    _ = (Ideal.span T).map ψ.hom := by
+    _ = (Ideal.span T).map (RingHomClass.toRingHom ψ.hom) := by
         rw [Ideal.map_mapₐ, ← CommAlgCat.hom_comp, principalLocalizationMap_awayLift]
 
 /-- If `(T)` maps onto the unit ideal along `φ`, then the restriction of `x` along `φ` lies in
@@ -163,16 +166,16 @@ private theorem image_ι_mpr (hH : IsOpenSubfunctor H)
     (hkey : ∀ (f : I) {C : CommAlgCat.{u} R} (ψ : A ⟶ C) (hu : IsUnit (ψ.hom f))
       (hyG : F.map ψ.op.op x ∈ G.obj (op (op C))),
       (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) ∈ H.obj (op (op C)) ↔
-        (J f).map (awayLift (f : A) ψ hu).hom = ⊤)
+        (J f).map ((awayLift (f : A) ψ hu).hom : Localization.Away (f : A) →+* C) = ⊤)
     (hT : ∀ t ∈ T, ∃ (f : I) (c : A), algebraMap A _ c ∈ J f ∧ t = f * c)
     {B : CommAlgCat.{u} R} (φ : A ⟶ B) (hyG : F.map φ.op.op x ∈ G.obj (op (op B)))
-    (h : (Ideal.span T).map φ.hom = ⊤) :
+    (h : (Ideal.span T).map (φ.hom : A →+* B) = ⊤) :
     (⟨_, hyG⟩ : G.toFunctor.obj (op (op B))) ∈ H.obj (op (op B)) := by
   obtain ⟨Jy, hJy⟩ := (isOpenSubfunctor_iff H).1 hH B ⟨_, hyG⟩
   -- `Jy` is the unit ideal: it is so over `B[1/φ (f c)]` for each generator `f c` of `(T)`.
   have hJytop : Jy = ⊤ := by
     refine Ideal.eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top
-      (s := φ.hom '' T) (by rwa [← Ideal.map_span]) ?_
+      (s := φ.hom '' T) (by simpa only [Ideal.map_span, RingHom.coe_coe] using h) ?_
     rintro _ ⟨t, ht, rfl⟩
     obtain ⟨f, c, hc, rfl⟩ := hT t ht
     let ψ := φ ≫ principalLocalizationMap B (φ.hom (f * c))
@@ -183,7 +186,7 @@ private theorem image_ι_mpr (hH : IsOpenSubfunctor H)
     have hu : IsUnit (ψ.hom f) := isUnit_of_mul_isUnit_left hg
     have hmem := (hkey f ψ hu (G.map_mem_of_comp_eq (op_op_comp _ _) hyG)).2 <|
       Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hc) <| by
-        rw [← principalLocalizationMap_apply, ← CommAlgCat.comp_apply,
+        rw [RingHom.coe_coe, ← principalLocalizationMap_apply, ← CommAlgCat.comp_apply,
           principalLocalizationMap_awayLift]
         exact isUnit_of_mul_isUnit_right hg
     rw [← map_principalLocalizationMap_hom, ← hJy,
@@ -216,7 +219,7 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
   have hkey (f : I) {C : CommAlgCat.{u} R} (ψ : A ⟶ C) (hu : IsUnit (ψ.hom f))
       (hyG : F.map ψ.op.op x ∈ G.obj (op (op C))) :
       (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) ∈ H.obj (op (op C)) ↔
-        (J f).map (awayLift (f : A) ψ hu).hom = ⊤ := by
+        (J f).map ((awayLift (f : A) ψ hu).hom : Localization.Away (f : A) →+* C) = ⊤ := by
     have e : (⟨_, hyG⟩ : G.toFunctor.obj (op (op C))) =
         G.toFunctor.map (awayLift (f : A) ψ hu).op.op ⟨_, hxf f⟩ := by
       rw [G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _)]
@@ -240,5 +243,37 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
   · have hyG : F.map φ.op.op x ∈ G.obj (op (op B)) :=
       (hI B φ).2 (top_le_iff.1 (h.ge.trans (Ideal.map_mono hTI)))
     exact ⟨_, image_ι_mpr hH hkey (fun t ht ↦ ht) φ hyG h, rfl⟩
+
+/-- The identity of a presheaf is an open immersion: its range is all of `F`. -/
+theorem IsOpenImmersion.id : IsOpenImmersion (𝟙 F) where
+  injective _ _ _ h := h
+  isOpenSubfunctor_range := by
+    rw [Subfunctor.range_id]
+    exact isOpenSubfunctor_top
+
+/-- A composite of open immersions is an open immersion. The open immersion `p` identifies `F'`
+with the open subfunctor `range p` of `F`, and the range of `q ≫ p` with the open subfunctor of
+`range p` corresponding to `range q`, which is open in `F` by `IsOpenSubfunctor.image_ι`. -/
+theorem IsOpenImmersion.comp {F' F'' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {q : F'' ⟶ F'}
+    {p : F' ⟶ F} (hq : IsOpenImmersion q) (hp : IsOpenImmersion p) :
+    IsOpenImmersion (q ≫ p) where
+  injective X _ _ h :=
+    hq.injective X (hp.injective X (by simpa only [NatTrans.comp_app_apply] using h))
+  isOpenSubfunctor_range := by
+    have := hp.mono
+    let e : F' ≅ (Subfunctor.range p).toFunctor := asIso (Subfunctor.toRange p)
+    have h : ((Subfunctor.range q).preimage e.inv).image (Subfunctor.range p).ι =
+        Subfunctor.range (q ≫ p) := by
+      ext X x
+      simp only [Subfunctor.image_obj, Subfunctor.preimage_obj, Subfunctor.range_obj,
+        Set.mem_image, Set.mem_preimage, Set.mem_range, NatTrans.comp_app_apply]
+      constructor
+      · rintro ⟨y, ⟨z, hz⟩, rfl⟩
+        refine ⟨z, ?_⟩
+        rw [hz, ← Subfunctor.toRange_app_val]
+        exact congrArg (fun y ↦ (Subfunctor.range p).ι.app X y) (e.inv_hom_id_app_apply X y)
+      · rintro ⟨z, rfl⟩
+        exact ⟨e.hom.app X (q.app X z), ⟨z, (e.hom_inv_id_app_apply X _).symm⟩, rfl⟩
+    exact h ▸ hp.isOpenSubfunctor_range.image_ι (hq.isOpenSubfunctor_range.preimage e.inv)
 
 end TauCeti.FunctorOfPoints

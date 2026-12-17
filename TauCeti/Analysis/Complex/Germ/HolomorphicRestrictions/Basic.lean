@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RealDeriv
 public import TauCeti.Topology.ContinuousMap.Polynomial
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Topology.Perfect
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Restrictions to a set of functions holomorphic near it

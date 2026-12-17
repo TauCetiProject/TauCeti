@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Fibers
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Castelnuovo
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
 
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
@@ -23,10 +25,17 @@ If the target is locally of finite type over the base, it forms a model with tha
 identification. Properness passes to this model. If the source is regular, regularity
 of the target needs to be checked only at the centre.
 
+Combined with Castelnuovo's contraction
+(`IsExceptionalCurveOfFirstKind.exists_contraction_of_isAmple`),
+this contracts an exceptional curve of the first kind in the special fibre of an integral, regular,
+proper model carrying an ample line bundle, to a regular proper model
+(`TauCeti.Model.exists_hom_isContraction_of_isExceptionalCurveOfFirstKind`).
+
 ## References
 
 * [The Stacks Project, Lemmas 54.16.4](https://stacks.math.columbia.edu/tag/0C2L) and
   [54.16.8](https://stacks.math.columbia.edu/tag/0C2M).
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.3.2, Castelnuovo's criterion.
 -/
 
 public section
@@ -133,5 +142,40 @@ theorem isRegular_total_ofContraction [IsRegular M.total]
     IsRegular (M.ofContraction f g w hc).total := by
   have := LocallyOfFiniteType.isLocallyNoetherian g
   exact f.isRegular_of_isRegularLocalRing_of_mem_centre h
+
+omit f g [IsContraction f] [LocallyOfFiniteType g] in
+/-- **Castelnuovo's contraction of models.** Let `M` be an integral, regular, proper model over a
+discrete valuation ring whose total space carries an ample line bundle, and let `E` be an
+exceptional curve of the first kind lying in the special fibre. Then there is a morphism of models
+`φ : M ⟶ M'` to a regular proper model `M'` which is a contraction, with centre a single closed
+point `q` whose scheme-theoretic fibre is `E`; in particular `φ` is an isomorphism away from
+`E`. -/
+theorem exists_hom_isContraction_of_isExceptionalCurveOfFirstKind [M.IsProper]
+    [IsIntegral M.total] [IsRegular M.total] {E : M.total.IdealSheafData}
+    (hE : E.IsExceptionalCurveOfFirstKind)
+    (hEs : (E.support : Set M.total) ⊆ M.toBase ⁻¹' {IsLocalRing.closedPoint R})
+    {a : LineBundleClass M.total} (ha : a.IsAmple) :
+    ∃ (M' : Model R K C toK) (φ : M ⟶ M') (q : M'.total),
+      M'.IsProper ∧ IsRegular M'.total ∧ IsContraction φ.hom ∧
+      IsClosed ({q} : Set M'.total) ∧ φ.hom.centre = {q} ∧
+      (M'.total.fromSpecResidueField q).ker.comap φ.hom = E := by
+  obtain ⟨Y, c, g, q, hcon, _, w, hq, hc, hfib, hreg, -⟩ :=
+    hE.exists_contraction_of_isAmple M.toBase ha
+  -- The curve lies over the closed point of `R`, and it is the fibre over `q`.
+  have := hE.isIntegral_subscheme
+  obtain ⟨x, hx⟩ : (E.support : Set M.total).Nonempty := by
+    rw [← E.range_subschemeι]
+    exact Set.range_nonempty _
+  have hcx : c x = q := by
+    rwa [← hfib, Scheme.Hom.coe_support_comap_ker_fromSpecResidueField c hq] at hx
+  have hcentre : c.centre ⊆ g ⁻¹' {IsLocalRing.closedPoint R} := by
+    rw [hc, Set.singleton_subset_iff, Set.mem_preimage, ← hcx, ← Scheme.Hom.comp_apply, w]
+    exact hEs hx
+  refine ⟨M.ofContraction c g w hcentre, M.contractionHom c g w hcentre, q,
+    M.isProper_ofContraction c g w hcentre, M.isRegular_total_ofContraction c g w hcentre ?_,
+    by rwa [contractionHom_hom], hq, hc, hfib⟩
+  rintro y hy
+  rw [hc, Set.mem_singleton_iff] at hy
+  exact hy ▸ hreg
 
 end TauCeti.Model

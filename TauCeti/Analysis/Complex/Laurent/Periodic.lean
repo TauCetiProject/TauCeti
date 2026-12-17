@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.Laurent.Series
 import TauCeti.Analysis.Complex.Laurent.Expansion
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 
 /-!

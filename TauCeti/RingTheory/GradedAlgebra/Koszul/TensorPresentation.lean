@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 
 /-!
 # The relative tensor algebra on the degree-one piece
@@ -55,6 +55,14 @@ abbrev degreeOneTensorGenerator : G.piece 1 →ₗ[k] G.degreeOneTensorAlgebra :
 def degreeOneTensorEval : G.degreeOneTensorAlgebra →ₐ[k] A :=
   RelativeTensorAlgebra.lift (S := G.piece 0) (SetLike.GradeZero.subalgebra G.piece).val
     (G.piece 1).subtype (fun _ _ => rfl) (fun _ _ => rfl)
+
+/-- Tensor evaluation is the relative tensor lift of the degree-zero and degree-one inclusions. -/
+theorem degreeOneTensorEval_eq_lift :
+    G.degreeOneTensorEval =
+      (RelativeTensorAlgebra.lift (S := G.piece 0) (SetLike.GradeZero.subalgebra G.piece).val
+        (G.piece 1).subtype (fun _ _ => rfl) (fun _ _ => rfl) :
+          G.degreeOneTensorAlgebra →ₐ[k] A) := by
+  rfl
 
 /-- Evaluation on tensor length zero agrees with the inclusion of the base. -/
 @[simp] theorem degreeOneTensorEval_base (s : G.piece 0) :

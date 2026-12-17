@@ -75,8 +75,9 @@ theorem coeff_smul_eq_single_of_isGroupLikeElem (hx : IsGroupLikeElem R x) (g : 
   classical
   apply coeff_injective
   ext h
-  rw [coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_mul_coeff_of_isGroupLikeElem hx,
+  rw [coeff_smul, _root_.smul_apply, smul_eq_mul, coeff_mul_coeff_of_isGroupLikeElem hx,
     coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- A group-like element has a coefficient outside every proper ideal, since its coefficients sum
 to its counit `1`. -/
@@ -137,7 +138,7 @@ theorem exists_smul_bialgHom_single_eq [Monoid.FG G]
         have key : (c a * c b) • F (single (a * b) 1) = single (ψ a * ψ b) (c a * c b) := by
           rw [hmul, map_mul, ← smul_mul_smul_comm, hsmul, hsmul, single_mul_single]
         have hcoeff := congrArg (fun y ↦ y.coeff (ψ a * ψ b)) key
-        simp only [coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_single,
+        simp only [coeff_smul, _root_.smul_apply, smul_eq_mul, coeff_single,
           Finsupp.single_eq_same] at hcoeff
         exact (hp.mem_or_mem (hcoeff ▸ p.mul_mem_left _ hmem)).elim (hψ a) (hψ b) }
   -- The element `r` is the product of the coefficients `c g` over a finite generating set.

@@ -72,7 +72,8 @@ theorem centralizer_diagonalTorus (u : Rˣ) (hu : u ≠ u⁻¹) :
   have hmatrix := congrArg
     (fun g : GLSymplecticFin m R =>
       ((g : GL (Fin (m + m)) R) : Matrix (Fin (m + m)) (Fin (m + m)) R)) hcomm
-  simp only [Subgroup.coe_mul, Units.val_mul, coe_diagonal, diagGL_coe] at hmatrix
+  simp only [Subgroup.coe_mul, Units.val_mul, coe_diagonal,
+      GeneralLinearGroup.coe_diagonal_apply] at hmatrix
   exact apply_eq_zero_of_commute_diagonal hmatrix (fun h => ht (Units.ext h))
 
 /-- If the domain has a unit different from its inverse, every commutative subgroup containing

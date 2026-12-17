@@ -356,6 +356,12 @@ theorem eq_complexify_iff (T : X →L[ℝ] Y) (S : Complexification X →L[ℂ] 
   rw [← coe_inj, coe_complexify, LinearMap.eq_complexify_iff]
   simp only [coe_coe]
 
+/-- Complexification preserves and reflects injectivity. -/
+@[simp]
+theorem injective_complexify_iff (T : X →L[ℝ] Y) :
+    Function.Injective T.complexify ↔ Function.Injective T := by
+  rw [← coe_coe, coe_complexify, LinearMap.injective_complexify_iff, coe_coe]
+
 /-- Complexification preserves the operator norm. -/
 @[simp]
 theorem norm_complexify (T : X →L[ℝ] Y) : ‖T.complexify‖ = ‖T‖ := by

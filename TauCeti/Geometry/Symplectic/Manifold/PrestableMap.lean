@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Basic
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
-import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 
 /-!
 # Prestable pseudoholomorphic maps on nodal curves
@@ -118,11 +116,9 @@ theorem isPrestableMap_ofComplexManifold_iff {F : Type*} [NormedAddCommGroup F] 
     [IsManifold 𝓘(ℂ, F) ∞ Z] {v : (Σ i, C i) → Z} :
     IsPrestableMap (SmoothAlmostComplexStructure.ofComplexManifold F Z) d v ↔
       (∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, F) fun z : C i ↦ v ⟨i, z⟩) ∧
-        ∀ f, v (fstPoint d f) = v (sndPoint d f) := by
-  refine ⟨fun hv ↦ ⟨fun i ↦ isPseudoholomorphic_ofComplexManifold_iff.mp (hv.isPseudoholomorphic i),
-    hv.apply_fstPoint⟩, fun ⟨hv, hf⟩ ↦ ⟨fun i ↦ ?_,
+        ∀ f, v (fstPoint d f) = v (sndPoint d f) :=
+  ⟨fun hv ↦ ⟨fun i ↦ isPseudoholomorphic_ofComplexManifold_iff.mp (hv.isPseudoholomorphic i),
+    hv.apply_fstPoint⟩, fun ⟨hv, hf⟩ ↦ ⟨fun i ↦ (hv i).contMDiff_real,
       fun i ↦ isPseudoholomorphic_ofComplexManifold_iff.mpr (hv i), hf⟩⟩
-  simpa only [modelWithCornersSelf_restrictScalars] using
-    ((hv i).contMDiff (n := ∞)).restrictScalars ℝ
 
 end TauCeti

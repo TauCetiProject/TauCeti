@@ -198,7 +198,6 @@ def prodThomPairPuncturedSingularCohomologyEquiv (e : F ≃L[ℝ] EuclideanSpace
 
 /-- The decomposition `TauCeti.prodThomPairPuncturedSingularCohomologyEquiv` sends `(b, c)` to
 `π^* b + σ ⌣ π^* c`. -/
-@[simp]
 theorem prodThomPairPuncturedSingularCohomologyEquiv_apply
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1))) (n m : ℕ) (h : n + d = m)
     (bc : (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{w} k)) k M m ×
@@ -294,7 +293,6 @@ section Naturality
 variable {B' : Type w} [TopologicalSpace B'] (g : C(B, B'))
 
 /-- The class `σ` of `TauCeti.prodThomPairPuncturedClass` is natural in the base. -/
-@[simp]
 theorem singularCohomologyMap_snd_prodThomPairMap_prodThomPairPuncturedClass
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1))) :
     TopCat.singularCohomologyMap (TopPair.Hom.snd (prodThomPairMap F g)) d
