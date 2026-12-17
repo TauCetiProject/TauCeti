@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import Mathlib.Analysis.Convex.Integral
+import TauCeti.Analysis.SpecialFunctions.Integrals.CosinePower
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
@@ -55,31 +56,7 @@ open scoped ENNReal NNReal Real
 
 namespace TauCeti
 
-/-! ### Period averages of `exp (-c (1 - cos u))` -/
-
-/-- The integral over a period of `exp (-c (1 - cos u))` tends to `0` as `c → ∞`. -/
-private theorem tendsto_integral_exp_neg_mul_one_sub_cos :
-    Tendsto (fun c : ℝ ↦ ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u)))) atTop
-      (𝓝 0) := by
-  suffices h : Tendsto (fun c : ℝ ↦ ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u)))) atTop
-      (𝓝 (∫ _ in (0 : ℝ)..2 * π, (0 : ℝ))) by
-    rwa [intervalIntegral.integral_zero] at h
-  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
-    (Eventually.of_forall fun c ↦ ?_) ?_ intervalIntegrable_const ?_
-  · exact (by fun_prop : Continuous fun u ↦
-      Real.exp (-(c * (1 - Real.cos u)))).aestronglyMeasurable
-  · filter_upwards [eventually_ge_atTop 0] with c hc
-    refine ae_of_all _ fun u _ ↦ ?_
-    rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
-    exact mul_nonneg hc (sub_nonneg.2 (Real.cos_le_one u))
-  · -- Off the null set `{2 π}` the cosine is less than `1`.
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (2 * π))] with u hu hmem
-    rw [uIoc_of_le Real.two_pi_pos.le] at hmem
-    have hcos : 0 < 1 - Real.cos u := by
-      refine sub_pos.2 ((Real.cos_le_one u).lt_of_ne fun h ↦ hmem.1.ne' ?_)
-      exact (Real.cos_eq_one_iff_of_lt_of_lt (by linarith [hmem.1, Real.pi_pos])
-        (hmem.2.lt_of_ne hu)).1 h
-    exact Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.atTop_mul_const hcos)
+/-! ### Time averages of `exp (-c (1 - cos (t x)))` -/
 
 /-- For a probability measure `ρ` with no atom at `0`, the averages over `t ∈ [0, T]` of
 `∫ exp (-c (1 - cos (t x))) dρ(x)` tend to the period average of `exp (-c (1 - cos u))`. -/
@@ -122,11 +99,15 @@ private theorem tendsto_average_integral_exp_neg_mul_one_sub_cos (ρ : Measure �
     have hper : Function.Periodic (fun t ↦ Real.exp (-(c * (1 - Real.cos (t * x)))))
         (2 * π / x) := fun t ↦ by
       simp only [add_mul, div_mul_cancel₀ _ hx, Real.cos_add_two_pi]
-    have h := hper.tendsto_inv_smul_intervalIntegral (div_ne_zero Real.two_pi_pos.ne' hx)
-    rw [intervalIntegral.integral_comp_mul_right (fun u ↦ Real.exp (-(c * (1 - Real.cos u)))) hx,
-      zero_mul, div_mul_cancel₀ _ hx, smul_smul, inv_div, div_mul_eq_mul_div, mul_inv_cancel₀ hx,
-      one_div, smul_eq_mul] at h
-    exact h
+    have hx₀ : x ≠ 0 := mem_compl_singleton_iff.1 hx
+    have hlim : (2 * π / x)⁻¹ •
+          ∫ t in (0 : ℝ)..2 * π / x, Real.exp (-(c * (1 - Real.cos (t * x)))) =
+        (2 * π)⁻¹ * ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u))) := by
+      rw [intervalIntegral.integral_comp_mul_right (fun u ↦ Real.exp (-(c * (1 - Real.cos u)))) hx₀,
+        zero_mul, div_mul_cancel₀ _ hx₀, smul_eq_mul, smul_eq_mul]
+      field_simp
+    rw [← hlim]
+    exact hper.tendsto_inv_smul_intervalIntegral (div_ne_zero Real.two_pi_pos.ne' hx₀)
 
 namespace HasLevyTriplet
 
@@ -211,8 +192,8 @@ private theorem norm_charFun_sq_le_integral_cond (h : HasLevyTriplet μ T) {A : 
   refine hexp.trans (convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ
     (ae_of_all _ fun _ ↦ mem_univ _) (hint.const_mul _).neg ?_)
   refine Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun x ↦ ?_)
-  rw [Function.comp_apply, Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
-  exact mul_nonneg (by positivity) (hnonneg x)
+  rw [Function.comp_apply]
+  exact norm_exp_neg_mul_one_sub_cos_le_one (by positivity) _
 
 end HasLevyTriplet
 
@@ -269,9 +250,8 @@ theorem measure_singleton_eq_zero_of_levyMeasure_univ_eq_top (h : HasLevyTriplet
   refine intervalIntegral.integral_mono_on hR.le (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable ?_ _ _) fun t _ ↦ h.norm_charFun_sq_le_integral_cond hA₀ hA t
   refine continuous_of_dominated (bound := fun _ ↦ 1) (fun t ↦ by fun_prop)
-    (fun t ↦ ae_of_all _ fun x ↦ ?_) (integrable_const 1) (ae_of_all _ fun x ↦ by fun_prop)
-  rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
-  exact mul_nonneg (by positivity) (sub_nonneg.2 (Real.cos_le_one _))
+    (fun t ↦ ae_of_all _ fun x ↦ norm_exp_neg_mul_one_sub_cos_le_one (by positivity) _)
+    (integrable_const 1) (ae_of_all _ fun x ↦ by fun_prop)
 
 /-- **Doeblin's criterion.** A law with Lévy–Khintchine triplet `(b, σ², ν)` has no atoms if and
 only if `σ² > 0` or `ν` is infinite. -/

@@ -102,9 +102,9 @@ theorem conj_levyIntegrand (t x : ℝ) :
   simp [hexp]
 
 /-- The real part of the Lévy–Khintchine integrand is `cos (t x) - 1`. -/
+@[simp]
 theorem re_levyIntegrand (t x : ℝ) : (levyIntegrand t x).re = Real.cos (t * x) - 1 := by
-  rw [levyIntegrand_def, ← ofReal_mul, ← ofReal_mul, sub_re, sub_re, exp_ofReal_mul_I_re, one_re,
-    re_ofReal_mul, I_re, mul_zero, sub_zero]
+  simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
 
 /-- The Lévy–Khintchine integrand is Borel measurable in the jump size. -/
 @[fun_prop]
@@ -283,8 +283,7 @@ theorem exponent_sub_add_div_two (T : LevyTriplet) (t h : ℝ) :
 the real part of `-levyIntegrand t`. -/
 theorem integrable_one_sub_cos_mul (T : LevyTriplet) (t : ℝ) :
     Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure :=
-  (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ by
-    simp [re_levyIntegrand])
+  (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ by simp)
 
 /-- **The real part of the exponent** is `-(σ² t² / 2 + ∫ (1 - cos (t x)) dν(x))`; the drift and the
 truncation do not enter. -/
@@ -294,14 +293,10 @@ theorem re_exponent (T : LevyTriplet) (t : ℝ) :
   have hint : (∫ x, levyIntegrand t x ∂T.levyMeasure).re =
       -∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure := by
     rw [← integral_neg, ← RCLike.re_eq_complex_re, ← integral_re (T.integrable_levyIntegrand t)]
-    simp [re_levyIntegrand]
+    simp
   have hgauss : (T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2).re =
       -(T.gaussVar * t ^ 2 / 2) := by
-    have : (T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2) =
-        ((-(T.gaussVar * t ^ 2 / 2) : ℝ) : ℂ) + ((T.drift * t : ℝ) : ℂ) * I := by
-      push_cast
-      ring
-    rw [this, add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
+    simp [← ofReal_pow]
   rw [exponent_def, add_re, hint, hgauss, neg_add]
 
 end LevyTriplet
