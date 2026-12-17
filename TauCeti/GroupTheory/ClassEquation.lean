@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.ClassEquation
 public import TauCeti.Algebra.Group.Conj
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # The class equation for a list of nonconjugate elements
@@ -50,6 +51,8 @@ listing elements. Two reductions replace such a listing.
   `List.index_centralizer_eq_of_card_le_sum`: lower bounds on the class sizes of a pairwise
   nonconjugate list that sum to at least the order of the group give the mass criterion, and are
   then the exact class sizes.
+* `ConjClasses.sum_inv_natCard_centralizer_out_eq_one`: the reciprocals of the centralizer orders
+  of chosen conjugacy-class representatives sum to one.
 -/
 
 public section
@@ -134,3 +137,37 @@ theorem index_centralizer_eq_of_card_le_sum [Finite G] (l : List G)
   exact (hlt.trans_le (l.sum_index_centralizer_le_card hl)).not_ge hsum
 
 end List
+
+namespace ConjClasses
+
+/-- **The reciprocal-centralizer class equation.** The sum, over all conjugacy classes of a
+finite group, of the reciprocal of the order of the centralizer of the chosen representative is
+one. -/
+theorem sum_inv_natCard_centralizer_out_eq_one (G : Type*) [Group G] [Finite G] :
+    ∑ᶠ C : ConjClasses G, (Nat.card (Subgroup.centralizer {C.out}) : ℚ)⁻¹ = 1 := by
+  classical
+  let _ := Fintype.ofFinite G
+  let _ := Fintype.ofFinite (ConjClasses G)
+  rw [finsum_eq_sum_of_fintype]
+  have hcardG : (Nat.card G : ℚ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
+  have hunitG : IsUnit (Nat.card G : ℚ) := isUnit_iff_ne_zero.2 hcardG
+  calc
+    ∑ C : ConjClasses G, (Nat.card (Subgroup.centralizer {C.out}) : ℚ)⁻¹ =
+        ∑ C : ConjClasses G, (C.carrier.ncard : ℚ) / Nat.card G := by
+      apply Finset.sum_congr rfl
+      intro C _
+      have hindex : C.carrier.ncard = (Subgroup.centralizer {C.out}).index :=
+        calc
+          C.carrier.ncard = (ConjClasses.mk C.out).carrier.ncard :=
+            congrArg (fun D : ConjClasses G ↦ D.carrier.ncard) (ConjClasses.mk_out C).symm
+          _ = (Subgroup.centralizer {C.out}).index := ConjClasses.ncard_carrier_mk C.out
+      rw [← Subgroup.inv_natCard_mul_index (Subgroup.centralizer {C.out}) hunitG,
+        ← hindex, div_eq_mul_inv, mul_comm]
+    _ = (∑ C : ConjClasses G, (C.carrier.ncard : ℚ)) / Nat.card G := by
+      simp only [div_eq_mul_inv, Finset.sum_mul]
+    _ = 1 := by
+      rw [← Nat.cast_sum, show ∑ C : ConjClasses G, C.carrier.ncard = Nat.card G by
+        simpa [finsum_eq_sum_of_fintype] using Group.sum_card_conj_classes_eq_card G,
+        div_self hcardG]
+
+end ConjClasses
