@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Equivalence
+public import TauCeti.RepresentationTheory.FDRep.Equivalence
 public import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.OfModule
@@ -100,8 +100,9 @@ noncomputable def _root_.FDRep.tensorProjObj (V : FDRep k G) [Module.Projective 
     Module.Finite.of_restrictScalars_finite k k[G] _
   have : Projective (Rep.of ρP) := (Rep.projective_iff_moduleProjective (Rep.of ρP)).mpr
     (Module.Projective.of_equiv P.projObjToFDRepAsModuleEquiv.symm)
-  have hproj : Module.Projective k[G] (ρV.tprod ρP).asModule :=
-    (Rep.projective_iff_moduleProjective (Rep.of ρV ⊗ Rep.of ρP)).mp inferInstance
+  have hproj : Module.Projective k[G] (ρV.tprod ρP).asModule := by
+    have h := (Rep.projective_iff_moduleProjective (Rep.of ρV ⊗ Rep.of ρP)).mp inferInstance
+    rwa [Rep.tensor_ρ] at h
   exact ⟨ModuleCat.of k[G] (ρV.tprod ρP).asModule,
     finiteProjectiveModules_iff.mpr ⟨hfin, hproj⟩⟩
 
@@ -166,20 +167,97 @@ instance instAdditiveProjToFDRepFunctor : (projToFDRepFunctor (k := k) (G := G))
 
 end ProjToFDRepFunctor
 
+section TensorComparison
+
+variable {k G : Type u} [CommRing k] [Monoid G]
+
+/-- The `k[G]`-module obtained from a tensor product of finite-dimensional representations
+by forgetting to `Rep` and passing to group-algebra modules is the module of the diagonal
+tensor representation: `FDRep.forget₂_obj_tensor` identifies the forgotten tensor product
+with the tensor product of the forgotten representations, and `FDRep.forget₂_obj` then
+reads the result as the module of `Representation.tprod`. This is the shared module
+comparison behind both projective tensor functors. -/
+theorem fdRepTensor_toModuleMonoidAlgebra_obj (V W : FDRep k G) :
+    (Rep.toModuleMonoidAlgebra.{u, u, u}.obj
+      ((forget₂ (FDRep k G) (Rep.{u} k G)).obj (V ⊗ W))) =
+      ModuleCat.of k[G] (Representation.tprod V.ρ W.ρ).asModule := by
+  rw [FDRep.forget₂_obj_tensor, FDRep.forget₂_obj, FDRep.forget₂_obj]
+  rfl
+
+end TensorComparison
+
 section TensorProjFunctors
 
-variable {k G : Type u} [Field k] [Group G] [Finite G]
+variable {k G : Type u} [CommRing k] [Group G] [Finite G]
 
 /-- The module underlying the composite tensor functor at `V` is the module named by
-`FDRep.tensorProjObj_obj`: the composite computes the same tensor product of
-representations, and `FDRep.tensorProjObj_obj` identifies its module with that of
-`V.tensorProjObj P`. -/
+`FDRep.tensorProjObj_obj`: by `TauCeti.fdRepTensor_toModuleMonoidAlgebra_obj` the
+composite computes the module of the diagonal tensor representation, and
+`FDRep.tensorProjObj_obj` identifies that module with the module of `V.tensorProjObj P`. -/
 theorem fdRepTensorRightProjFunctor_obj_eq
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) (V : FDRep k G) :
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) (V : FDRep k G)
+    [Module.Projective k V] :
     ((tensorRight P.projObjToFDRep ⋙
       forget₂ (FDRep k G) (Rep.{u} k G) ⋙
         Rep.toModuleMonoidAlgebra.{u, u, u}).obj V) = (V.tensorProjObj P).obj :=
-  (Eq.refl _).trans (FDRep.tensorProjObj_obj V P).symm
+  (fdRepTensor_toModuleMonoidAlgebra_obj V P.projObjToFDRep).trans
+    (FDRep.tensorProjObj_obj V P).symm
+
+/-- The module underlying the composite tensor functor at `P` is the module named by
+`FDRep.tensorProjObj_obj`: by `TauCeti.fdRepTensor_toModuleMonoidAlgebra_obj` the
+composite computes the module of the diagonal tensor representation, and
+`FDRep.tensorProjObj_obj` identifies that module with the module of `V.tensorProjObj P`. -/
+theorem fdRepTensorLeftProjFunctor_obj_eq (V : FDRep k G) [Module.Projective k V]
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    ((projToFDRepFunctor ⋙ tensorLeft V ⋙
+      forget₂ (FDRep k G) (Rep.{u} k G) ⋙
+        Rep.toModuleMonoidAlgebra.{u, u, u}).obj P) = (V.tensorProjObj P).obj :=
+  (fdRepTensor_toModuleMonoidAlgebra_obj V P.projObjToFDRep).trans
+    (FDRep.tensorProjObj_obj V P).symm
+
+/-- Diagonal tensor product with a fixed finite-dimensional representation `V`, as a
+functor from finitely generated projective `k[G]`-modules to themselves. -/
+noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) [Module.Projective k V] :
+    (finiteProjectiveModules k[G]).FullSubcategory ⥤
+      (finiteProjectiveModules k[G]).FullSubcategory :=
+  (finiteProjectiveModules k[G]).lift
+    (projToFDRepFunctor ⋙ tensorLeft V ⋙
+      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u})
+    fun P ↦ (fdRepTensorLeftProjFunctor_obj_eq V P).symm ▸ (V.tensorProjObj P).property
+
+instance instAdditiveFdRepTensorLeftProjFunctor (V : FDRep k G) [Module.Projective k V] :
+    (fdRepTensorLeftProjFunctor V).Additive := by
+  have : (fdRepTensorLeftProjFunctor V ⋙ (finiteProjectiveModules k[G]).ι).Additive :=
+    inferInstanceAs (projToFDRepFunctor ⋙ tensorLeft V ⋙
+      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u}).Additive
+  exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[G]).ι
+
+/-- Composing `TauCeti.fdRepTensorLeftProjFunctor V` with the inclusion of finitely
+generated projective modules into all finitely generated modules recovers the composite
+of the conversion functor, diagonal tensoring on the left, forgetting to `Rep`, and
+passing to group-algebra modules, since the functor is defined as the lift of that
+composite. -/
+noncomputable def fdRepTensorLeftProjFunctorCompιIso (V : FDRep k G) [Module.Projective k V] :
+    fdRepTensorLeftProjFunctor V ⋙ (finiteProjectiveModules k[G]).ι ≅
+      projToFDRepFunctor ⋙ tensorLeft V ⋙
+        forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u} :=
+  ObjectProperty.liftCompιIso _ _ _
+
+/-- The object of `TauCeti.fdRepTensorLeftProjFunctor V` at `P` is `V.tensorProjObj P`: the
+two are built from the same tensor product of representations, and
+`FDRep.tensorProjObj_obj` names the underlying module. -/
+noncomputable def fdRepTensorLeftProjFunctorObjIso (V : FDRep k G) [Module.Projective k V]
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    (fdRepTensorLeftProjFunctor V).obj P ≅ V.tensorProjObj P :=
+  ObjectProperty.isoMk _ (eqToIso
+    (fdRepTensorLeftProjFunctor_obj_eq V P :
+      ((fdRepTensorLeftProjFunctor V).obj P).obj = (V.tensorProjObj P).obj))
+
+end TensorProjFunctors
+
+section TensorProjFunctorsField
+
+variable {k G : Type u} [Field k] [Group G] [Finite G]
 
 /-- Diagonal tensor product with a fixed finitely generated projective `k[G]`-module `P`,
 as a functor from finite-dimensional representations to finitely generated projective
@@ -221,44 +299,8 @@ noncomputable def fdRepTensorRightProjFunctorObjIso
     (fdRepTensorRightProjFunctor_obj_eq P V :
       ((fdRepTensorRightProjFunctor P).obj V).obj = (V.tensorProjObj P).obj))
 
-/-- The module underlying the composite tensor functor at `P` is the module named by
-`FDRep.tensorProjObj_obj`: the composite computes the same tensor product of
-representations, and `FDRep.tensorProjObj_obj` identifies its module with that of
-`V.tensorProjObj P`. -/
-theorem fdRepTensorLeftProjFunctor_obj_eq (V : FDRep k G)
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    ((projToFDRepFunctor ⋙ tensorLeft V ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙
-        Rep.toModuleMonoidAlgebra.{u, u, u}).obj P) = (V.tensorProjObj P).obj :=
-  (Eq.refl _).trans (FDRep.tensorProjObj_obj V P).symm
+end TensorProjFunctorsField
 
-/-- Diagonal tensor product with a fixed finite-dimensional representation `V`, as a
-functor from finitely generated projective `k[G]`-modules to themselves. -/
-noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) :
-    (finiteProjectiveModules k[G]).FullSubcategory ⥤
-      (finiteProjectiveModules k[G]).FullSubcategory :=
-  (finiteProjectiveModules k[G]).lift
-    (projToFDRepFunctor ⋙ tensorLeft V ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u})
-    fun P ↦ (fdRepTensorLeftProjFunctor_obj_eq V P).symm ▸ (V.tensorProjObj P).property
 
-instance instAdditiveFdRepTensorLeftProjFunctor (V : FDRep k G) :
-    (fdRepTensorLeftProjFunctor V).Additive := by
-  have : (fdRepTensorLeftProjFunctor V ⋙ (finiteProjectiveModules k[G]).ι).Additive :=
-    inferInstanceAs (projToFDRepFunctor ⋙ tensorLeft V ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u}).Additive
-  exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[G]).ι
-
-/-- The object of `TauCeti.fdRepTensorLeftProjFunctor V` at `P` is `V.tensorProjObj P`: the
-two are built from the same tensor product of representations, and
-`FDRep.tensorProjObj_obj` names the underlying module. -/
-noncomputable def fdRepTensorLeftProjFunctorObjIso (V : FDRep k G)
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    (fdRepTensorLeftProjFunctor V).obj P ≅ V.tensorProjObj P :=
-  ObjectProperty.isoMk _ (eqToIso
-    (fdRepTensorLeftProjFunctor_obj_eq V P :
-      ((fdRepTensorLeftProjFunctor V).obj P).obj = (V.tensorProjObj P).obj))
-
-end TensorProjFunctors
 
 end TauCeti

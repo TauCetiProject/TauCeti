@@ -87,25 +87,42 @@ section DiagonalTensorModule
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
 
-/-- Tensoring with a fixed finitely generated projective module on the representation
-side preserves conflations: a short exact sequence of representations stays short exact
-after tensoring with `P.projObjToFDRep`, and the equivalence to finitely generated
-modules carries it to a conflation of finitely generated projective modules. -/
-private theorem isConflationExact_fdRepTensorRightProjFunctor
+/-- Tensoring with a fixed representation on the right and then passing along
+`TauCeti.fdRepEquivalence` preserves conflations: this is the monoidal exactness of the
+abelian structure on representations composed with the exactness of the equivalence. -/
+private theorem isConflationExact_tensorRight_fdRepEquivalence
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     (ExactStructure.abelian (FDRep k G)).IsConflationExact
-      (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorRightProjFunctor P) where
-  map_conflation {S} hS := by
-    rw [ExactStructure.abelian_conflation] at hS
+      (finiteModulesExactStructure k[G])
+      ((tensorRight P.projObjToFDRep) ⋙ (fdRepEquivalence k G).functor) :=
+  (ExactStructure.IsMonoidal.isConflationExact_tensorRight P.projObjToFDRep).comp
+    (isConflationExact_fdRepEquivalence_functor k G)
+
+/-- Tensoring with a fixed finitely generated projective module on the representation
+side preserves conflations: a conflation of representations stays a conflation after
+tensoring with `P.projObjToFDRep`, and the equivalence to finitely generated modules
+carries it to a conflation of finitely generated projective modules. -/
+theorem isConflationExact_fdRepTensorRightProjFunctor
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    (ExactStructure.abelian (FDRep k G)).IsConflationExact
+      (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorRightProjFunctor P) :=
+  ⟨fun {S} hS ↦ by
     rw [finiteProjectiveModulesExactStructure_conflation_iff, ← ShortComplex.map_comp]
-    have h1 := FDRep.shortExact_map_tensorRight hS P.projObjToFDRep
-    have h2 := (isConflationExact_fdRepEquivalence_functor k G).map_conflation
-      ((ExactStructure.abelian_conflation _).mpr h1)
+    have h2 := (isConflationExact_tensorRight_fdRepEquivalence P).map_conflation hS
     rw [finiteModulesExactStructure_conflation_iff, ← ShortComplex.map_comp] at h2
     exact ShortComplex.shortExact_of_iso
       (((S.map (tensorRight P.projObjToFDRep)).mapNatIso
         (eqToIso (fdRepEquivalence_functor_comp_ι k G))).trans
-        (S.mapNatIso (fdRepTensorRightProjFunctorCompιIso P).symm)) h2
+        (S.mapNatIso (fdRepTensorRightProjFunctorCompιIso P).symm)) h2⟩
+
+/-- Tensoring with a fixed finite-dimensional representation preserves conflations of
+finitely generated projective modules: every conflation of projective modules splits,
+and every additive functor preserves split conflations. -/
+theorem isConflationExact_fdRepTensorLeftProjFunctor (V : FDRep k G) :
+    (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
+      (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorLeftProjFunctor V) := by
+  rw [finiteProjectiveModulesExactStructure_eq_split]
+  exact ExactStructure.isConflationExact_split _
 
 private noncomputable def fdRepProjBiadditiveInvariant :
     ExactK0.BiadditiveInvariant (ExactStructure.abelian (FDRep k G))
@@ -117,21 +134,16 @@ private noncomputable def fdRepProjBiadditiveInvariant :
       ((ExactK0.of_congr.{u} ((fdRepTensorRightProjFunctor P).mapIso e)).trans
         (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P V')))
   map_conflation₂ V {S} hS := by
-    have hexact : (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
-        (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorLeftProjFunctor V) := by
-      rw [finiteProjectiveModulesExactStructure_eq_split]
-      exact ExactStructure.isConflationExact_split _
-    have h := ExactK0.of_conflation.{u} (hexact.map_conflation hS)
+    have h := ExactK0.of_conflation.{u}
+      ((isConflationExact_fdRepTensorLeftProjFunctor V).map_conflation hS)
     rw [ShortComplex.map_X₂, ShortComplex.map_X₁, ShortComplex.map_X₃] at h
     rw [ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₂),
       ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₁),
       ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₃)] at h
     exact h
   map_conflation₁ {S} hS P := by
-    have hexact : (ExactStructure.abelian (FDRep k G)).IsConflationExact
-        (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorRightProjFunctor P) :=
-      isConflationExact_fdRepTensorRightProjFunctor P
-    have h := ExactK0.of_conflation.{u} (hexact.map_conflation hS)
+    have h := ExactK0.of_conflation.{u}
+      ((isConflationExact_fdRepTensorRightProjFunctor P).map_conflation hS)
     rw [ShortComplex.map_X₂, ShortComplex.map_X₁, ShortComplex.map_X₃] at h
     rw [ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₂),
       ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₁),
@@ -175,9 +187,16 @@ theorem groupAlgebraProjSMulHom_one
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
   let ρP := P.projObjToFDRep.ρ
   let U : FDRep k G := 𝟙_ (FDRep k G)
+  let eUnit : _root_.Representation.Equiv U.ρ (_root_.Representation.trivial k G k) :=
+    _root_.Representation.Equiv.mk (LinearEquiv.refl k _)
+      fun g ↦ by
+        have hU : U.ρ g = LinearMap.id := FDRep.tensorUnit_ρ g
+        rw [hU]
+        rfl
   let e2 : (_root_.Representation.tprod U.ρ ρP).asModule ≃ₗ[k[G]] P.obj :=
     (TauCeti.Representation.asModuleLinearEquivOfEquiv
-      (_root_.Representation.TensorProduct.lid k ρP)).trans
+      ((_root_.Representation.Equiv.tprod eUnit (.refl ρP)).trans
+        (_root_.Representation.TensorProduct.lid k ρP))).trans
       P.projObjToFDRepAsModuleEquiv
   exact ExactK0.of_congr.{u} (ObjectProperty.isoMk _
     (eqToIso (FDRep.tensorProjObj_obj U P) ≪≫ e2.toModuleIso))
@@ -212,8 +231,9 @@ theorem groupAlgebraProjSMulHom_mul
   let VW : FDRep k G := V ⊗ W
   let eAssoc : (_root_.Representation.tprod VW.ρ ρP).Equiv
       (_root_.Representation.tprod V.ρ ρWP) :=
-    (_root_.Representation.TensorProduct.assoc V.ρ W.ρ ρP).trans
-      (_root_.Representation.Equiv.tprod (.refl V.ρ) eWP.symm)
+    ((_root_.Representation.Equiv.tprod (FDRep.tprodEquiv V W) (.refl ρP)).trans
+      ((_root_.Representation.TensorProduct.assoc V.ρ W.ρ ρP).trans
+        (_root_.Representation.Equiv.tprod (.refl V.ρ) eWP.symm)))
   exact ExactK0.of_congr.{u} (ObjectProperty.isoMk _
     (eqToIso (FDRep.tensorProjObj_obj VW P) ≪≫
       (TauCeti.Representation.asModuleLinearEquivOfEquiv eAssoc).toModuleIso ≪≫
@@ -300,7 +320,10 @@ theorem cartanMap_smul (x : ExactK0.{u} (finiteModulesExactStructure k[G]))
     ObjectProperty.FullSubcategory.cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep,
     ← fdRepK0RingEquiv_of V, ← map_mul,
     ExactK0.of_mul_of, fdRepK0RingEquiv_of]
-  exact ExactK0.of_congr (ObjectProperty.isoMk _ (eqToIso (FDRep.tensorProjObj_obj V P)))
+  exact ExactK0.of_congr (ObjectProperty.isoMk _
+    (eqToIso (FDRep.tensorProjObj_obj V P) ≪≫
+      (TauCeti.Representation.asModuleLinearEquivOfEquiv
+        (FDRep.tprodEquiv V P.projObjToFDRep)).symm.toModuleIso))
 
 variable (k G) in
 /-- `cartanMap k[G]` bundled as a `G₀(k[G])`-linear map `K₀(proj k[G]) →ₗ[G₀(k[G])] G₀(k[G])`. -/

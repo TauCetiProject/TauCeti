@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtendScalars
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.KZeroRestrictScalars
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction

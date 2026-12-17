@@ -224,34 +224,23 @@ theorem balancedExtensionEquivIndAsModule_symm_mk_one
   apply (balancedExtensionEquivIndAsModule k φ M).injective
   rw [LinearEquiv.apply_symm_apply, balancedExtensionEquivIndAsModule_tmul, one_smul]
 
-/-- Inverse action of `TauCeti.balancedExtensionEquivIndAsModule` on a general generator
-of the induced representation: the element named by `Representation.IndV.mk φ ρ g m`,
-transported to its module form, goes to the balanced tensor of `m` with the monomial
-`single g⁻¹ 1`. The statement is written in the simp-normal form of that generator:
-`Representation.IndV.mk` is defined as the `Coinvariants.mk` below (the same documented
-identification the identity-generator rule's predecessor used), and the `IndV.mk` form
-itself is not in simp normal form. The proof applies the equivalence and reduces, via
-`balancedExtensionEquivIndAsModule_tmul` and `indMkOne_apply`, to the action of `g⁻¹` on
-the identity generator, which `Representation.ind_mk` evaluates. -/
-@[simp, grind =]
-theorem balancedExtensionEquivIndAsModule_symm_indMk
+/-- The computation of the inverse of `TauCeti.balancedExtensionEquivIndAsModule` on a
+general generator of the induced representation, stated on the module form of the generator:
+the named module comparison `(Representation.ind φ).asModuleEquiv` transports
+`Representation.IndV.mk φ ρ g m` to the induced module. The proof applies the equivalence
+and reduces, via `balancedExtensionEquivIndAsModule_tmul` and `indMkOne_apply`, to the action
+of `g⁻¹` on the identity generator, which `Representation.ind_mk` evaluates; every step goes
+through the named comparisons `Representation.asModuleEquiv` and
+`Representation.asAlgebraHom_single_one`, with no definitional unfolding of the generator. -/
+private theorem balancedExtensionEquivIndAsModule_symm_asModuleEquiv_indMk
     {H : Type u} [Group H] (φ : H →* G) (M : Type u) [AddCommGroup M] [Module k M]
     [Module k[H] M] [IsScalarTower k k[H] M] (g : G) (m : M) :
     (balancedExtensionEquivIndAsModule k φ M).symm
-        (show ((_root_.Representation.ofModule' (k := k) (G := H) M).ind φ).asModule from
-          _root_.Representation.Coinvariants.mk
-            (_root_.Representation.tprod
-              ((_root_.Representation.leftRegular k G).comp φ)
-              (_root_.Representation.ofModule' (k := k) (G := H) M))
-            (MonoidAlgebra.single g 1 ⊗ₜ[k] m)) =
+        (((_root_.Representation.ofModule' (k := k) (G := H) M).ind φ).asModuleEquiv.symm
+          (_root_.Representation.IndV.mk φ
+            (_root_.Representation.ofModule' (k := k) (G := H) M) g m)) =
       BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
         (MonoidAlgebra.single g⁻¹ 1) m := by
-  change (balancedExtensionEquivIndAsModule k φ M).symm
-      (((_root_.Representation.ofModule' (k := k) (G := H) M).ind φ).asModuleEquiv.symm
-        (_root_.Representation.IndV.mk φ
-          (_root_.Representation.ofModule' (k := k) (G := H) M) g m)) =
-    BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
-      (MonoidAlgebra.single g⁻¹ 1) m
   apply (balancedExtensionEquivIndAsModule k φ M).injective
   rw [LinearEquiv.apply_symm_apply, balancedExtensionEquivIndAsModule_tmul, indMkOne_apply]
   apply (((_root_.Representation.ofModule' (k := k) (G := H) M).ind φ).asModuleEquiv).injective
@@ -259,5 +248,24 @@ theorem balancedExtensionEquivIndAsModule_symm_indMk
     _root_.Representation.asAlgebraHom_single_one]
   simp only [LinearEquiv.apply_symm_apply, _root_.Representation.ind_mk, one_mul,
     inv_inv]
+
+/-- Inverse action of `TauCeti.balancedExtensionEquivIndAsModule` on a general generator
+of the induced representation: the generator `Representation.IndV.mk φ ρ g m`, transported
+to the induced module by the named comparison
+`(Representation.ind φ).asModuleEquiv.symm`, goes to the balanced tensor of `m` with the
+monomial `single g⁻¹ 1`. The rule is `@[simp↓]` so that it fires on the generator before
+post-order simplification can unfold `Representation.IndV.mk` to its coinvariants
+presentation. -/
+@[simp↓, grind =]
+theorem balancedExtensionEquivIndAsModule_symm_indMk
+    {H : Type u} [Group H] (φ : H →* G) (M : Type u) [AddCommGroup M] [Module k M]
+    [Module k[H] M] [IsScalarTower k k[H] M] (g : G) (m : M) :
+    (balancedExtensionEquivIndAsModule k φ M).symm
+        (((_root_.Representation.ofModule' (k := k) (G := H) M).ind φ).asModuleEquiv.symm
+          (_root_.Representation.IndV.mk φ
+            (_root_.Representation.ofModule' (k := k) (G := H) M) g m)) =
+      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
+        (MonoidAlgebra.single g⁻¹ 1) m :=
+  balancedExtensionEquivIndAsModule_symm_asModuleEquiv_indMk k φ M g m
 
 end TauCeti

@@ -8,15 +8,12 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveBasis
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 
-import TauCeti.Algebra.Module.ProjectiveCover.Existence
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
-import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
-import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
 # Families of projective covers of simple modules
 
-Over an Artinian ring `A`, the labelled projective covers supplied by
+Over a semiperfect ring `A`, the labelled projective covers supplied by
 `TauCeti.LabelledCovers.exists_fin` bundle into matched indexed families of indecomposable
 projectives and of simple modules over the same `Fin n`, together with their cover maps, the
 input to the projective-simple basis and Cartan matrix API.
@@ -29,7 +26,7 @@ released under the Apache 2.0 license (its first section only).
 ## Main declarations
 
 - `TauCeti.exists_exhaustiveProjectiveSimpleSystem`: existence of matched exhaustive families and
-  projective cover maps over an Artinian ring, bundled from
+  projective cover maps over a semiperfect ring, bundled from
   `TauCeti.LabelledCovers.exists_fin`.
 -/
 
@@ -39,10 +36,10 @@ namespace TauCeti
 
 universe u
 
-/-- An Artinian ring has exhaustive, pairwise nonisomorphic families of indecomposable
+/-- A semiperfect ring has exhaustive, pairwise nonisomorphic families of indecomposable
 projectives and of simple modules, indexed by the same `Fin n`, together with projective cover
 maps `π i : (P i).obj →ₗ[A] (S i).obj` matching the two families index by index. -/
-theorem exists_exhaustiveProjectiveSimpleSystem (A : Type u) [Ring A] [IsArtinianRing A] :
+theorem exists_exhaustiveProjectiveSimpleSystem (A : Type u) [Ring A] [IsSemiperfectRing A] :
     ∃ (n : ℕ) (P : Fin n → (finiteProjectiveModules A).FullSubcategory)
       (S : Fin n → FGModuleCat.{u} A) (_ : ∀ i, IsSimpleModule A (S i))
       (π : ∀ i, (P i).obj →ₗ[A] (S i).obj) (_ : ∀ i, IsProjectiveCover (π i)),
