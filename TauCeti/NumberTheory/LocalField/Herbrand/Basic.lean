@@ -99,7 +99,8 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
   `G^{φ(u)} = G_u`, and `G^v = G_{i+1}` on `(φ(i), φ(i + 1)]`.
 * `TauCeti.LocalFieldsRamification.inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top`:
   `ψ(u) = u` when `G^u = Gal(L/K)`.
-* `LocalFieldsRamification.lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top`:
+* `lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top`, in the namespace
+  `TauCeti.LocalFieldsRamification`:
   `G_{⌈u⌉₊} = Gal(L/K)` when `G^u = Gal(L/K)` and `u ≥ 0`.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_antitone`: the upper filtration
   decreases, and each `G^v` is normal.
