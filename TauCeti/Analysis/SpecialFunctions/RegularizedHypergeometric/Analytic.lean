@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Complex.AnalyticTsum
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
@@ -39,6 +38,8 @@ regularized Kummer function `₁F₁`, of `₁F₂(1; b₁, b₂; x)` and of Gau
 * `Complex.analyticOnNhd_uncurry_regularizedHGFun`: for `p ≤ q + 1`,
   `(α, β, z) ↦ regularizedHGFun (univ.val.map α) (univ.val.map β) z` is analytic on
   `(Fin p → ℂ) × (Fin q → ℂ) × ℂ` where `‖z‖ < 1`, and everywhere when `p ≤ q`.
+* `AnalyticAt.regularizedHGFun_map_univ`: the same for parameter vectors and argument given by
+  analytic maps.
 
 ## References
 
@@ -55,25 +56,6 @@ open scoped Nat
 namespace Complex
 
 variable {p q : ℕ}
-
-/-- The coefficients of the regularized hypergeometric series with parameter vectors `α` and `β`,
-as finite products: `(α₁)ₙ ⋯ (α_p)ₙ / (n! Γ(β₁ + n) ⋯ Γ(β_q + n))`. -/
-private theorem regularizedHGFunCoeff_map_univ (α : Fin p → ℂ) (β : Fin q → ℂ) (n : ℕ) :
-    regularizedHGFunCoeff (univ.val.map α) (univ.val.map β) n =
-      (∏ i, (ascPochhammer ℂ n).eval (α i)) * ((n ! : ℂ)⁻¹ * ∏ j, (Gamma (β j + n))⁻¹) := by
-  simp only [regularizedHGFunCoeff, Multiset.map_map, Function.comp_def, prod_map_val,
-    div_eq_mul_inv, mul_inv, prod_inv_distrib]
-
-/-- Each term of the regularized hypergeometric series is entire in the parameter vectors and the
-argument. -/
-private theorem differentiable_regularizedHGFunCoeff_map_univ_mul_pow (n : ℕ) :
-    Differentiable ℂ fun x : (Fin p → ℂ) × (Fin q → ℂ) × ℂ =>
-      regularizedHGFunCoeff (univ.val.map x.1) (univ.val.map x.2.1) n * x.2.2 ^ n := by
-  simp only [regularizedHGFunCoeff_map_univ]
-  have hΓ (j : Fin q) : Differentiable ℂ fun x : (Fin p → ℂ) × (Fin q → ℂ) × ℂ =>
-      (Gamma (x.2.1 j + n))⁻¹ :=
-    differentiable_one_div_Gamma.comp (by fun_prop)
-  fun_prop
 
 /-- The norm of the term of index `k` of the majorant series, with `p` upper parameters `N` and
 `q` lower parameters `1`, at a point `r ≥ 0`: `((N)ₖ)ᵖ rᵏ / (k!)^(q + 1)`. -/
@@ -185,5 +167,15 @@ theorem analyticOnNhd_uncurry_regularizedHGFun (h : p ≤ q + 1) :
     (fun i => by linarith [hy₁ i]) (fun j => by linarith [hy₂ j]) (fun j => hCΓ _ ?_) hz
   rw [mem_closedBall_zero_iff]
   linarith [hy₂ j]
+
+/-- The regularized hypergeometric series with parameter vectors `f w` and `g w` and argument
+`h w`, for maps `f`, `g` and `h` analytic at `x`, is analytic at `x` provided `p ≤ q + 1` and, when
+`p = q + 1`, `‖h x‖ < 1`. -/
+theorem _root_.AnalyticAt.regularizedHGFun_map_univ {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : E → Fin p → ℂ} {g : E → Fin q → ℂ} {h : E → ℂ} {x : E}
+    (hpq : p ≤ q + 1) (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g x) (hh : AnalyticAt ℂ h x)
+    (hx : p = q + 1 → ‖h x‖ < 1) :
+    AnalyticAt ℂ (fun w => regularizedHGFun (univ.val.map (f w)) (univ.val.map (g w)) (h w)) x :=
+  (analyticOnNhd_uncurry_regularizedHGFun hpq _ hx).comp (hf.prod (hg.prod hh))
 
 end Complex

@@ -46,17 +46,12 @@ namespace Complex
 parameters `b₁`, `b₂` and the argument `x`, at every point of `ℂ × ℂ × ℂ`. -/
 theorem analyticAt_uncurry_regularizedHGFun_one_pair (p : ℂ × ℂ × ℂ) :
     AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => regularizedHGFun {1} {q.1, q.2.1} q.2.2) p := by
-  have h : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => (![q.1, q.2.1] : Fin 2 → ℂ)) p :=
-    AnalyticAt.pi fun i => by
-      fin_cases i
-      · exact analyticAt_fst
-      · exact analyticAt_fst.comp analyticAt_snd
   -- The `p = 1`, `q = 2` case of the joint holomorphy of the generalized series.
-  refine ((analyticOnNhd_uncurry_regularizedHGFun (p := 1) (by omega) _ (by simp)).comp
-    ((analyticAt_const (v := ![1])).prod (h.prod (analyticAt_snd.comp analyticAt_snd)))).congr
-    (Eventually.of_forall fun q => ?_)
-  simp only [Function.comp_apply, Fin.univ_val_map]
-  simp [List.ofFn_succ, Multiset.insert_eq_cons, ← Multiset.cons_coe]
+  refine (AnalyticAt.regularizedHGFun_map_univ (f := fun _ => ![1])
+    (g := fun q : ℂ × ℂ × ℂ => ![q.1, q.2.1]) (by omega) analyticAt_const
+    (.pi (Fin.forall_fin_two.2 ⟨analyticAt_fst, analyticAt_fst.comp analyticAt_snd⟩))
+    (analyticAt_snd.comp analyticAt_snd) (by simp)).congr
+    (Eventually.of_forall fun q => by simp [← Multiset.cons_coe])
 
 /-- `𝐅₁₂(b₁, b₂; x)` composed with three functions analytic at `y` is analytic at `y`. -/
 @[fun_prop]

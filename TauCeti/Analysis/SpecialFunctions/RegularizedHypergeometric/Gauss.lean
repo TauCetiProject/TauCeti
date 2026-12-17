@@ -31,6 +31,8 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
 
 ## Main results
 
+* `Complex.regularizedGaussHGFun_eq_regularizedHGFun` — `𝐅(a, b; c; ·)` is
+  `Complex.regularizedHGFun {a, b} {c}`.
 * `Complex.hasSum_regularizedGaussHGFun`, `Complex.summable_norm_regularizedGaussHGFun` —
   the power series of `regularizedGaussHGFun a b c` converges to it (and absolutely) on the open
   unit disk `‖z‖ < 1`.
@@ -89,13 +91,19 @@ open scoped Nat Topology ENNReal
 
 namespace Complex
 
+/-- The regularized Gauss function is the generalized regularized hypergeometric function with
+upper parameters `{a, b}` and lower parameter `{c}`. -/
+theorem regularizedGaussHGFun_eq_regularizedHGFun (a b c : ℂ) :
+    regularizedGaussHGFun a b c = regularizedHGFun {a, b} {c} := by
+  ext z
+  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, regularizedHGFun]
+
 open scoped ComplexConjugate in
 /-- Conjugating the parameters and argument conjugates the regularized Gauss series. -/
 theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
     regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
       conj (regularizedGaussHGFun a b c z) := by
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun,
-    regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedGaussHGFun_eq_regularizedHGFun]
   simpa using regularizedHGFun_map_conj {a, b} {c} z
 
 private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
@@ -107,7 +115,7 @@ to `regularizedGaussHGFun a b c z`. -/
 theorem hasSum_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun n : ℕ => (regularizedGaussHGFunSeries a b c).coeff n * z ^ n)
       (regularizedGaussHGFun a b c z) := by
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedGaussHGFunSeries]
   simpa only [regularizedHGFunSeries_coeff] using
     hasSum_regularizedHGFun_of_card_eq_add_one (a := {a, b}) (b := {c})
       (by rw [Multiset.card_pair, Multiset.card_singleton]) hz
@@ -134,10 +142,7 @@ theorem hasFPowerSeriesOnBall_regularizedGaussHGFun (a b c : ℂ) :
 point of the open unit disk. -/
 theorem analyticAt_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
     AnalyticAt ℂ (regularizedGaussHGFun a b c) z := by
-  have hfun : regularizedGaussHGFun a b c = regularizedHGFun {a, b} {c} := by
-    ext w
-    rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, regularizedHGFun]
-  rw [hfun]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun]
   exact analyticAt_regularizedHGFun_of_card_eq_add_one (a := {a, b}) (b := {c})
     (by rw [Multiset.card_pair, Multiset.card_singleton]) hz
 
@@ -166,7 +171,7 @@ complex parameters `a`, `b`, `c`. -/
 @[simp]
 theorem regularizedGaussHGFun_zero (a b c : ℂ) :
     regularizedGaussHGFun a b c 0 = (Gamma c)⁻¹ := by
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun, regularizedHGFun_zero]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedHGFun_zero]
   simp [regularizedHGFunCoeff]
 
 /-- Off the poles of `Γ`, the regularized and the ordinary Gauss hypergeometric functions differ
@@ -190,7 +195,7 @@ theorem regularizedGaussHGFun_neg_natCast_eq_sum (b c z : ℂ) (n : ℕ) :
       ∑ k ∈ Finset.range (n + 1),
         (ascPochhammer ℂ k).eval (-(n : ℂ)) * (ascPochhammer ℂ k).eval b /
           (k ! * Gamma (c + k)) * z ^ k := by
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun]
   simpa only [regularizedHGFunCoeff_pair_singleton, coeff_regularizedGaussHGFunSeries] using
     regularizedHGFun_eq_sum_range_of_neg_natCast_mem (a := {-(n : ℂ), b}) (b := {c}) (by simp) z
 
@@ -211,8 +216,7 @@ every complex argument `z`. -/
 @[simp]
 theorem regularizedGaussHGFun_zero_left (b c z : ℂ) :
     regularizedGaussHGFun 0 b c z = (Gamma c)⁻¹ := by
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun,
-    regularizedHGFun_of_zero_mem (by simp)]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedHGFun_of_zero_mem (by simp)]
   simp
 
 /-- With second upper parameter `0`, `regularizedGaussHGFun a 0 c z` reduces to `(Gamma c)⁻¹` at
@@ -227,7 +231,7 @@ hypergeometric series converges to `regularizedGaussHGFun (-n) b c z` at every c
 theorem hasSum_regularizedGaussHGFun_neg_natCast (b c z : ℂ) (n : ℕ) :
     HasSum (fun k : ℕ => (regularizedGaussHGFunSeries (-n) b c).coeff k * z ^ k)
       (regularizedGaussHGFun (-n) b c z) := by
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedGaussHGFunSeries]
   simpa only [regularizedHGFunSeries_coeff] using
     hasSum_regularizedHGFun_of_neg_natCast_mem (a := {-(n : ℂ), b}) (b := {c}) (n := n)
       (by simp) z
@@ -504,22 +508,14 @@ point where `‖z‖ < 1`. -/
 theorem analyticAt_uncurry_regularizedGaussHGFun {p : ℂ × ℂ × ℂ × ℂ} (hp : ‖p.2.2.2‖ < 1) :
     AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ × ℂ =>
       regularizedGaussHGFun q.1 q.2.1 q.2.2.1 q.2.2.2) p := by
-  have h₁ : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ × ℂ => (![q.1, q.2.1] : Fin 2 → ℂ)) p :=
-    AnalyticAt.pi fun i => by
-      fin_cases i
-      · exact analyticAt_fst
-      · exact analyticAt_fst.comp analyticAt_snd
-  have h₂ : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ × ℂ => (![q.2.2.1] : Fin 1 → ℂ)) p :=
-    AnalyticAt.pi fun i => by
-      fin_cases i
-      exact analyticAt_fst.comp (analyticAt_snd.comp analyticAt_snd)
   -- The `p = 2`, `q = 1` case of the joint holomorphy of the generalized series.
-  refine ((analyticOnNhd_uncurry_regularizedHGFun le_rfl _ fun _ => hp).comp
-    (h₁.prod (h₂.prod (analyticAt_snd.comp (analyticAt_snd.comp analyticAt_snd))))).congr
-    (Eventually.of_forall fun q => ?_)
-  simp only [Function.comp_apply, Fin.univ_val_map]
-  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
-  simp [List.ofFn_succ, Multiset.insert_eq_cons, ← Multiset.cons_coe]
+  refine (AnalyticAt.regularizedHGFun_map_univ (f := fun q : ℂ × ℂ × ℂ × ℂ => ![q.1, q.2.1])
+    (g := fun q => ![q.2.2.1]) le_rfl
+    (.pi (Fin.forall_fin_two.2 ⟨analyticAt_fst, analyticAt_fst.comp analyticAt_snd⟩))
+    (.pi (Fin.forall_fin_one.2 (analyticAt_fst.comp (analyticAt_snd.comp analyticAt_snd))))
+    (analyticAt_snd.comp (analyticAt_snd.comp analyticAt_snd)) fun _ => hp).congr
+    (Eventually.of_forall fun q => by
+      simp [regularizedGaussHGFun_eq_regularizedHGFun, ← Multiset.cons_coe])
 
 /-- `Complex.regularizedGaussHGFun` composed with four analytic functions is analytic wherever the
 fourth function takes values in the open unit disk. -/

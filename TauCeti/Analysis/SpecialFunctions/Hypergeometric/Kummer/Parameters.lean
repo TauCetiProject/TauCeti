@@ -51,16 +51,12 @@ namespace Complex
 argument. -/
 theorem differentiable_regularizedHGFun_singleton :
     Differentiable ℂ fun p : ℂ × ℂ × ℂ => regularizedHGFun {p.1} {p.2.1} p.2.2 := fun p => by
-  have hv {f : ℂ × ℂ × ℂ → ℂ} (hf : AnalyticAt ℂ f p) :
-      AnalyticAt ℂ (fun q => (![f q] : Fin 1 → ℂ)) p :=
-    AnalyticAt.pi fun i => by fin_cases i; exact hf
   -- The `p = q = 1` case of the joint holomorphy of the generalized series.
-  refine (((analyticOnNhd_uncurry_regularizedHGFun (p := 1) (q := 1) (by omega) _ (by simp)).comp
-    ((hv analyticAt_fst).prod ((hv (analyticAt_fst.comp analyticAt_snd)).prod
-      (analyticAt_snd.comp analyticAt_snd)))).congr
-    (Eventually.of_forall fun q => ?_)).differentiableAt
-  simp only [Function.comp_apply, Fin.univ_val_map]
-  simp [List.ofFn_succ, ← Multiset.cons_coe]
+  refine ((AnalyticAt.regularizedHGFun_map_univ (f := fun q : ℂ × ℂ × ℂ => ![q.1])
+    (g := fun q => ![q.2.1]) (by omega) (.pi (Fin.forall_fin_one.2 analyticAt_fst))
+    (.pi (Fin.forall_fin_one.2 (analyticAt_fst.comp analyticAt_snd)))
+    (analyticAt_snd.comp analyticAt_snd) (by simp)).congr
+    (Eventually.of_forall fun q => by simp)).differentiableAt
 
 /-- The regularized Kummer function `𝐌(a, b, z)` is jointly continuous in the parameters and the
 argument. -/

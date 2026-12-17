@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.AnalyticTsum
@@ -85,6 +86,10 @@ with no condition on the lower parameters.
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
+* `Complex.regularizedHGFunCoeff_map_univ`,
+  `Complex.differentiable_regularizedHGFunCoeff_map_univ_mul_pow` — for parameter vectors
+  `α : Fin p → ℂ` and `β : Fin q → ℂ`, the coefficients as finite products, and each term of the
+  series is entire in `(α, β, z)`.
 * `Complex.regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add` — for `k ≤ n`, the `k`-th coefficient
   with the lower `Γ`-factors taken at `x + n`, `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, for all parameters.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
@@ -274,6 +279,26 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
   ring
+
+/-- The coefficients of the regularized hypergeometric series with parameter vectors `α` and `β`,
+as finite products: `(α₁)ₙ ⋯ (α_p)ₙ / (n! Γ(β₁ + n) ⋯ Γ(β_q + n))`. -/
+theorem regularizedHGFunCoeff_map_univ {p q : ℕ} (α : Fin p → ℂ) (β : Fin q → ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (Finset.univ.val.map α) (Finset.univ.val.map β) n =
+      (∏ i, (ascPochhammer ℂ n).eval (α i)) * ((n ! : ℂ)⁻¹ * ∏ j, (Gamma (β j + n))⁻¹) := by
+  simp only [regularizedHGFunCoeff, Multiset.map_map, Function.comp_def, Finset.prod_map_val,
+    div_eq_mul_inv, mul_inv, Finset.prod_inv_distrib]
+
+/-- Each term of the regularized hypergeometric series is entire in the parameter vectors and the
+argument. -/
+theorem differentiable_regularizedHGFunCoeff_map_univ_mul_pow {p q : ℕ} (n : ℕ) :
+    Differentiable ℂ fun x : (Fin p → ℂ) × (Fin q → ℂ) × ℂ =>
+      regularizedHGFunCoeff (Finset.univ.val.map x.1) (Finset.univ.val.map x.2.1) n *
+        x.2.2 ^ n := by
+  simp only [regularizedHGFunCoeff_map_univ]
+  have hΓ (j : Fin q) : Differentiable ℂ fun x : (Fin p → ℂ) × (Fin q → ℂ) × ℂ =>
+      (Gamma (x.2.1 j + n))⁻¹ :=
+    differentiable_one_div_Gamma.comp (by fun_prop)
+  fun_prop
 
 /-- For `k ≤ n`, the `k`-th coefficient of the regularized hypergeometric series with the lower
 `Γ`-factors taken at `x + n`: `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, by
