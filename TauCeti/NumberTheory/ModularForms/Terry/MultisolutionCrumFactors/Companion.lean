@@ -96,9 +96,33 @@ theorem companionMatrix_differentiableOn {r : ℕ} (R : SerreOperator (r + 1)) (
   apply Fin.lastCases
     (motive := fun i ↦ DifferentiableOn ℂ
       (fun z ↦ (e.symm (companionMatrix R k z)) i) V)
-  · simp [e, companionMatrix]; fun_prop
+  · suffices DifferentiableOn ℂ
+        (fun z ↦
+          (∑ j : Fin (r + 1),
+              (-(2 * Real.pi * Complex.I) *
+                  R.coeff j.castSucc (UpperHalfPlane.ofComplex z)) •
+                (ContinuousLinearMap.proj j :
+                  (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) +
+            ((2 * Real.pi * Complex.I) *
+                (((k : ℂ) + 2 * r) * 12⁻¹) *
+                  EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) •
+              (ContinuousLinearMap.proj (Fin.last r) :
+                (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) V by
+      simpa [e, companionMatrix]
+    fun_prop
   · intro j
-    simp [e, companionMatrix]; fun_prop
+    suffices DifferentiableOn ℂ
+        (fun z ↦
+          (2 * Real.pi * Complex.I) •
+              (ContinuousLinearMap.proj j.succ :
+                (Fin (r + 1) → ℂ) →L[ℂ] ℂ) +
+            ((2 * Real.pi * Complex.I) *
+                (((k : ℂ) + 2 * (j : ℕ)) * 12⁻¹) *
+                  EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) •
+              (ContinuousLinearMap.proj j.castSucc :
+                (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) V by
+      simpa [e, companionMatrix]
+    fun_prop
 
 /-- A holomorphic forcing term gives a holomorphic companion forcing vector. -/
 theorem companionForcing_differentiableOn {r : ℕ} (q : ℍ → ℂ) {V : Set ℂ}
