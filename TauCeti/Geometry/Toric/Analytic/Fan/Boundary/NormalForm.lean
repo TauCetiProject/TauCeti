@@ -142,7 +142,7 @@ theorem exists_partialDiffeomorph_analyticBoundaryComponent_normalForm
     rwa [Φ.analyticAffineChartPartialDiffeomorph_target hΦ σ hB κ g n] at hy'
   have hxe : x ∈ e.source := by
     obtain ⟨x', -, rfl⟩ := (Φ.analyticConeOrbit_def hΦ σ).subset hxσ
-    simp [e, C, D, P, BoundarylessManifold.isInteriorPoint, coe_coneChartedSpace_chartAt]
+    simp [e, C, D, P, coe_coneChartedSpace_chartAt]
   -- Step 3: the components through `x` are those of the rays of `σ`, and the coordinate of a ray
   -- vanishes exactly on its component.
   refine ⟨{ρ | ρ.toCone ≤ σ}, (Φ.rayEquiv σ).toEmbedding.trans

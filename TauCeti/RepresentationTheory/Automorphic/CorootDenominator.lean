@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Module.ZLattice.Prod.Splitting
+public import TauCeti.LinearAlgebra.Basis.Submodule
+public import TauCeti.LinearAlgebra.Span.Range
+import TauCeti.Data.Finset.Equiv
+import TauCeti.LinearAlgebra.Basis.Block
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -22,6 +27,17 @@ the splitting coefficient multiplying the two reciprocal denominators. Applying 
 particular chamber requires identifying its coroot rays with those in the concatenation.
 Reindexing and rescaling by positive factors do not affect the result.
 
+`b.arthurThetaReduced μ i ξ` omits the evaluation at `b i` but keeps the full lattice covolume.
+For a chamber indexed by a finite set of walls, the two product formulas in wall
+coordinates use one coefficient for both the full and the reduced product. The coefficient
+contains all the signed conversion factors from the chosen equations to coroot evaluations,
+including the factor at the deleted wall.
+
+For imaginary parameters, `LinearIndependent.arthurNormalization` combines the powers
+of the imaginary unit with the inverse covolume on the span of the selected coroots.
+The ratio of full to partial normalizations cancels the scaling of the remaining rays
+in `Module.Basis.arthurNormalization_div_mul_prod`.
+
 ## References
 
 * James Arthur, *An Introduction to the Trace Formula*, Clay Mathematics Proceedings 4
@@ -35,7 +51,11 @@ open MeasureTheory Submodule ZLattice
 namespace Module.Basis
 
 variable {ι κ E K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [Field K] [Algebra ℝ K] [Fintype ι] (b : Basis ι ℝ E) (μ : Measure E)
+  [BorelSpace E] [Field K] [Algebra ℝ K]
+
+section Full
+
+variable [Fintype ι] (b : Basis ι ℝ E) (μ : Measure E)
 
 section Invariant
 
@@ -141,4 +161,226 @@ theorem arthurTheta_map_prodEquivOfIsCompl [Fintype κ] {p q : Submodule ℝ E}
     div_mul_div_comm, ← div_mul_eq_div_div]
   simp [prod_apply, mul_comm]
 
+end Full
+
+open Finset
+
+section Reduced
+
+variable [Fintype ι] [DecidableEq ι]
+  (b : Basis ι ℝ E) (μ : Measure E) [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+  (i : ι) (ξ : E →ₗ[ℝ] K)
+
+/-- Arthur's denominator with evaluation at the coroot `b i` omitted from the product.
+This is defined on the wall itself, where division by that evaluation would lose information. -/
+def arthurThetaReduced : K :=
+  (∏ k ∈ univ.erase i, ξ (b k)) / algebraMap ℝ K (μ.addHaarScalarFactor b.addHaar : ℝ)
+
+theorem arthurThetaReduced_def :
+    b.arthurThetaReduced μ i ξ =
+      (∏ k ∈ univ.erase i, ξ (b k)) / algebraMap ℝ K (μ.addHaarScalarFactor b.addHaar : ℝ) :=
+  (rfl)
+
+/-- The deleted factor times the reduced denominator recovers the original denominator. -/
+theorem arthurTheta_eq_mul_arthurThetaReduced :
+    b.arthurTheta μ ξ = ξ (b i) * b.arthurThetaReduced μ i ξ := by
+  rw [arthurTheta_def, arthurThetaReduced_def, ← mul_div_assoc,
+    ← mul_prod_erase _ _ (mem_univ i)]
+
+/-- The lattice used to normalize the reduced product still contains all the coroots. -/
+theorem arthurThetaReduced_eq_prod_div_covolume :
+    b.arthurThetaReduced μ i ξ =
+      (∏ k ∈ univ.erase i, ξ (b k)) / algebraMap ℝ K (covolume (span ℤ (Set.range b)) μ) := by
+  rw [arthurThetaReduced_def, covolume_span_eq_addHaarScalarFactor]
+
+/-- Reordering the coroots transports the deleted index. -/
+@[simp] theorem arthurThetaReduced_reindex [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (j : κ) :
+    (b.reindex e).arthurThetaReduced μ j ξ = b.arthurThetaReduced μ (e.symm j) ξ := by
+  simp only [arthurThetaReduced_def, addHaar_reindex]
+  exact congrArg (· / _) (prod_equiv e.symm (by simp) fun k _ ↦ by rw [reindex_apply])
+
+/-- In rank one the reduced denominator is the reciprocal covolume, even at zero. -/
+@[simp] theorem arthurThetaReduced_of_subsingleton [Subsingleton ι] :
+    b.arthurThetaReduced μ i ξ = (algebraMap ℝ K (covolume (span ℤ {b i}) μ))⁻¹ := by
+  have : Nonempty ι := ⟨i⟩
+  have hempty : univ.erase i = ∅ := by
+    ext k
+    simp [Subsingleton.elim k i]
+  rw [arthurThetaReduced_eq_prod_div_covolume, hempty, prod_empty, one_div,
+    Set.range_eq_singleton (f := b) (fun k ↦ congrArg b (Subsingleton.elim k i))]
+
+/-- After deletion only the other walls are zeros. -/
+@[simp] theorem arthurThetaReduced_eq_zero_iff [NeZero μ] :
+    b.arthurThetaReduced μ i ξ = 0 ↔ ∃ k, k ≠ i ∧ ξ (b k) = 0 := by
+  have := b.finiteDimensional_of_finite
+  have : μ.IsAddHaarMeasure := .mk
+  rw [arthurThetaReduced_eq_prod_div_covolume]
+  simp [div_eq_zero_iff, prod_eq_zero_iff, covolume_ne_zero]
+
+end Reduced
+
+section WallCoordinates
+
+variable {W : Type*} {s : Finset W} (b : Basis s ℝ E) (μ : Measure E)
+  [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ] (ξ : E →ₗ[ℝ] K) {a : s → K} {x : W → K}
+
+/-- Express the denominator using one equation per wall. Here `x` lists their values at
+the spectral parameter, and `a` converts these values into evaluations on coroots. -/
+theorem arthurTheta_eq_mul_prod_of_apply_eq_mul (h : ∀ k, ξ (b k) = a k * x k) :
+    b.arthurTheta μ ξ =
+      ((∏ k, a k) / algebraMap ℝ K (covolume (span ℤ (Set.range b)) μ)) * ∏ k ∈ s, x k := by
+  simp_rw [arthurTheta_eq_prod_div_covolume, h, prod_mul_distrib, prod_coe_sort,
+    div_mul_eq_mul_div]
+
+/-- Delete the common wall equation, retaining its conversion factor. This formula needs
+no relation at `i` and applies even where other equations also vanish. -/
+theorem mul_arthurThetaReduced_eq_mul_prod_erase_of_apply_eq_mul [DecidableEq W] (i : s)
+    (h : ∀ k, k ≠ i → ξ (b k) = a k * x k) :
+    a i * b.arthurThetaReduced μ i ξ =
+      ((∏ k, a k) / algebraMap ℝ K (covolume (span ℤ (Set.range b)) μ)) *
+        ∏ k ∈ s.erase i.val, x k := by
+  have hp : ∏ k ∈ univ.erase i, ξ (b k) = ∏ k ∈ univ.erase i, a k * x k :=
+    prod_congr rfl fun k hk ↦ h k (mem_erase.mp hk).1
+  rw [arthurThetaReduced_eq_prod_div_covolume, hp, prod_mul_distrib, ← mul_div_assoc,
+    ← mul_assoc, mul_prod_erase _ a (mem_univ i), div_mul_eq_mul_div, ← prod_erase_attach x i,
+    attach_eq_univ]
+
+end WallCoordinates
+
 end Module.Basis
+
+open Finset Module
+
+-- A fixed Haar measure is needed only on finite-dimensional subspaces, even if
+-- the ambient parameter space is infinite-dimensional.
+attribute [local instance] Module.Finite.span_range
+
+section Normalization
+
+variable {E ι κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {W : Submodule ℝ E}
+  {v : ι → E}
+
+namespace LinearIndependent
+
+/-- The imaginary unit factors and inverse lattice covolume in the denominator for
+the coroots in `s`. The measure lives on their span. -/
+def arthurNormalization {s : Finset ι} (hs : LinearIndependent ℝ (v ∘ (Subtype.val : ↥s → ι)))
+    (μ : Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι))))) [μ.IsAddHaarMeasure] : ℂˣ :=
+  let b := Basis.span hs
+  Units.mk0 (Complex.I ^ #s / (covolume (span ℤ (Set.range b)) μ : ℂ))
+    (div_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
+      (Complex.ofReal_ne_zero.mpr (covolume_ne_zero _ _)))
+
+/-- Scalar formula for the normalization, with one imaginary unit per coroot. -/
+theorem coe_arthurNormalization {s : Finset ι}
+    (hs : LinearIndependent ℝ (v ∘ (Subtype.val : ↥s → ι)))
+    (μ : Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι))))) [μ.IsAddHaarMeasure] :
+    (hs.arthurNormalization μ : ℂ) = Complex.I ^ #s /
+      (covolume (span ℤ (Set.range (Basis.span hs))) μ : ℂ) := (rfl)
+
+end LinearIndependent
+
+variable (μ : ∀ U : Submodule ℝ E, Measure U)
+
+/-- Compute the normalization using any basis of the same set of coroots in the
+ambient space. This transports the lattice and the fixed measure together. -/
+theorem LinearIndependent.arthurNormalization_eq_of_range {s : Finset ι}
+    (hs : LinearIndependent ℝ (v ∘ (Subtype.val : ↥s → ι)))
+    [(μ (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι))))).IsAddHaarMeasure] (a : Basis κ ℝ W)
+    (ha : Set.range (W.subtype ∘ a) = v '' (s : Set ι)) :
+    (hs.arthurNormalization (μ _) : ℂ) =
+      Complex.I ^ #s / (covolume (span ℤ (Set.range a)) (μ W) : ℂ) := by
+  have hW : span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι))) = W := by
+    rw [Set.range_comp, Subtype.range_coe, ← ha]
+    exact a.span_range_coe
+  subst W
+  let b := Basis.span hs
+  have hab : Set.range a = Set.range b := by
+    apply Subtype.val_injective.image_injective
+    rw [← Set.range_comp, ← Set.range_comp]
+    refine ha.trans ?_
+    rw [← (Subtype.range_coe (s := (s : Set ι))), ← Set.range_comp]
+    congr 1
+    funext i
+    exact (Basis.coe_span_apply _ _).symm
+  rw [hab, hs.coe_arthurNormalization]
+
+namespace Module.Basis
+
+variable [hμ : ∀ (U : Submodule ℝ E) [FiniteDimensional ℝ U], (μ U).IsAddHaarMeasure]
+  (b : Basis ι ℝ W) (c : Basis κ ℝ W) (e : ι ≃ κ) {r : ι → ℝ} {t s : Finset ι}
+  [Fintype ι] [DecidableEq ι]
+
+/-- The change of the partial normalization for a set `s` of coroots when the remaining
+coroots change diagonally modulo their span. The determinant of the full change of basis
+is taken after matching the indices. The absolute value allows either orientation. -/
+theorem arthurNormalization_mul_abs_det
+    (h : ∀ i, c (e i) - r i • b i ∈ span ℝ (b '' (s : Set ι))) :
+    ((c.linearIndependent_coe_basis.comp (Subtype.val : ↥(s.map e.toEmbedding) → κ)
+        Subtype.val_injective).arthurNormalization (μ _) : ℂ) *
+        ↑|b.det (c.reindex e.symm)| =
+      ((b.linearIndependent_coe_basis.comp (Subtype.val : ↥s → ι)
+        Subtype.val_injective).arthurNormalization (μ _) : ℂ) * ↑|∏ i ∈ sᶜ, r i| := by
+  -- Compute both partial covolumes in the same normal space.
+  let V := span ℝ (Set.range ((fun i ↦ (b i : E)) ∘ (Subtype.val : ↥s → ι)))
+  have hV : V ≤ W := span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (b i).property)
+  let a := Basis.span (b.linearIndependent_coe_basis.comp
+    (Subtype.val : ↥s → ι) Subtype.val_injective)
+  have hc := c.linearIndependent_coe_basis.comp (e ∘ (Subtype.val : ↥s → ι))
+    (e.injective.comp Subtype.val_injective)
+  let a' : Basis s ℝ V := Basis.ofSpanEq hc (hc.span_range_eq_of_mem_span fun i ↦ by
+    rw [Set.range_comp, Subtype.range_coe, Function.comp_apply, Function.comp_apply]
+    exact W.coe_mem_span_image_of_sub_smul_mem_span_image i.property (h i))
+  have ha (i : s) : inclusion hV (a i) = b i := Subtype.ext (Basis.coe_span_apply _ _)
+  have ha' (i : s) : inclusion hV (a' i) = c (e i) := by
+    ext
+    simp [a']
+  have hra : Set.range (V.subtype ∘ a) = (fun i ↦ (b i : E)) '' (s : Set ι) := by
+    have he : V.subtype ∘ a = (fun i ↦ (b i : E)) ∘ (Subtype.val : ↥s → ι) :=
+      funext fun i ↦ congrArg Subtype.val (ha i)
+    rw [he, Set.range_comp, Subtype.range_coe]
+  have hra' : Set.range (V.subtype ∘ a') =
+      (fun i ↦ (c i : E)) '' (s.map e.toEmbedding : Set κ) := by
+    have he : V.subtype ∘ a' = ((fun i ↦ (c i : E)) ∘ e) ∘ (Subtype.val : ↥s → ι) :=
+      funext fun i ↦ congrArg Subtype.val (ha' i)
+    rw [he, image_coe_map _ e.toEmbedding, Equiv.coe_toEmbedding]
+  -- The determinant on this space is the block shared by the two changes of lattice.
+  have hd : b.det (c.reindex e.symm) = a.det a' * ∏ i ∈ sᶜ, r i :=
+    b.det_eq_det_mul_prod_of_sub_smul_mem_span_image a (inclusion hV) ha
+      (fun i ↦ by simpa only [reindex_apply, Equiv.symm_symm] using ha' i)
+      (fun i _ ↦ by simpa only [reindex_apply, Equiv.symm_symm] using h i)
+  rw [LinearIndependent.arthurNormalization_eq_of_range μ _ a' hra',
+    LinearIndependent.arthurNormalization_eq_of_range μ _ a hra, card_map,
+    covolume_span_eq_abs_det_mul a, hd, abs_mul, Complex.ofReal_mul, Complex.ofReal_mul]
+  have hn := Complex.ofReal_ne_zero.mpr (abs_ne_zero.mpr (a.isUnit_det a').ne_zero)
+  rw [div_mul_eq_div_div, ← mul_assoc, div_mul_eq_mul_div, div_mul_cancel₀ _ hn]
+
+variable [Fintype κ] [DecidableEq κ]
+
+/-- The ratio of full to partial normalizations changes by the inverse product of the
+scalings of the remaining coroots when that product is positive. -/
+theorem arthurNormalization_div_mul_prod
+    (h : ∀ i, c (e i) - r i • b i ∈ span ℝ (b '' (↑(tᶜ) : Set ι)))
+    (hr : 0 < ∏ i ∈ t, r i) :
+    ((c.linearIndependent_coe_basis.comp (Subtype.val : ↥(univ : Finset κ) → κ)
+        Subtype.val_injective).arthurNormalization (μ _) : ℂ) /
+        (c.linearIndependent_coe_basis.comp (Subtype.val : ↥((e.finsetCongr t)ᶜ) → κ)
+        Subtype.val_injective).arthurNormalization (μ _) *
+        ↑(∏ i ∈ t, r i) =
+      ((b.linearIndependent_coe_basis.comp (Subtype.val : ↥(univ : Finset ι) → ι)
+        Subtype.val_injective).arthurNormalization (μ _) : ℂ) /
+        (b.linearIndependent_coe_basis.comp (Subtype.val : ↥(tᶜ) → ι)
+        Subtype.val_injective).arthurNormalization (μ _) := by
+  have hfull := b.arthurNormalization_mul_abs_det μ (hμ := hμ) c e (s := univ) (r := r)
+    (by simp [b.span_eq])
+  have hp := b.arthurNormalization_mul_abs_det μ (hμ := hμ) c e h
+  rw [Finset.map_univ_equiv, compl_univ, prod_empty, abs_one, Complex.ofReal_one, mul_one] at hfull
+  rw [compl_compl, abs_of_pos hr, ← e.compl_finsetCongr] at hp
+  have hd := Complex.ofReal_ne_zero.mpr (abs_ne_zero.mpr (b.isUnit_det (c.reindex e.symm)).ne_zero)
+  rw [← mul_div_mul_right _ _ hd, hfull, hp, div_mul_eq_div_div,
+    div_mul_cancel₀ _ (Complex.ofReal_ne_zero.mpr hr.ne')]
+
+end Module.Basis
+
+end Normalization

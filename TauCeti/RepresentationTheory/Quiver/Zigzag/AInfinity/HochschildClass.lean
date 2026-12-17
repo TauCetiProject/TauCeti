@@ -864,8 +864,8 @@ private theorem sum_mul_single_rotate_zigzagBacktrackWalk (a : Matrix G.Dart G.D
         (fun t ↦ zigzagBacktrackWalk G e.symm d (t + 1)) = if d = d₀ ∧ e = e₀ then 1 else 0 := by
     rw [Finsupp.single_apply]
     refine if_congr ⟨fun h ↦ ⟨?_, ?_⟩, ?_⟩ rfl rfl
-    · simpa [zigzagBacktrackWalk_def] using (congrFun h 1).symm
-    · simpa [zigzagBacktrackWalk_def] using (congrFun h 3).symm
+    · simpa [zigzagBacktrackWalk_def] using congrFun h 1
+    · simpa [zigzagBacktrackWalk_def] using congrFun h 3
     · rintro ⟨rfl, rfl⟩
       rfl
   have h₁ (d e : G.Dart) :
@@ -873,8 +873,8 @@ private theorem sum_mul_single_rotate_zigzagBacktrackWalk (a : Matrix G.Dart G.D
         (zigzagBacktrackWalk G e.symm d) = 0 := by
     rw [Finsupp.single_apply, ite_eq_right_iff]
     intro h'
-    have h0 : e₀.symm = e := by simpa [zigzagBacktrackWalk_def] using congrFun h' 0
-    have h1 : d₀ = e.symm := by simpa [zigzagBacktrackWalk_def] using congrFun h' 1
+    have h0 : e₀.symm = e := by simpa [zigzagBacktrackWalk_def] using (congrFun h' 0).symm
+    have h1 : d₀ = e.symm := by simpa [zigzagBacktrackWalk_def] using (congrFun h' 1).symm
     exact (h (by rw [h1, ← h0, SimpleGraph.Dart.symm_symm])).elim
   simp [h₀, h₁, ite_and]
 

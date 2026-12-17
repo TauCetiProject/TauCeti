@@ -30,7 +30,9 @@ The product of independent square-integrable variables in a normed ring whose op
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
 Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
 measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
-`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
+`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`). For independent real
+variables under any measure, if `exp (b (Y + Z)²)` is integrable then so is `exp (c Y²)` for every
+`c < b` (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
@@ -39,6 +41,8 @@ and integrable, vanishing mixed second moments
 `star W ⬝ᵥ A *ᵥ W` is integrable with expectation `∑ i, A i i * E[‖W i‖ ^ 2]`
 (`TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_integral_eq_zero` and
 `TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun`).
+The integral of a measurable function of two independent variables is the iterated integral
+against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -225,6 +229,35 @@ theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCo
   ext ω
   simp
 
+/-- If `Y` and `Z` are independent real variables and `exp (b (Y + Z)²)` is integrable, then
+`exp (c Y²)` is integrable for every `c < b`: a square-exponential moment of a sum passes to its
+independent summands, at any smaller rate. No finiteness of the measure is needed: the product of
+the independent factors `exp (c Y²)` and `exp (-b c Z² / (b - c))` is dominated by
+`exp (b (Y + Z)²)`, so Mathlib's `ProbabilityTheory.IndepFun.integrable_left_of_integrable_op`
+applies. -/
+theorem integrable_exp_mul_sq_left_of_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {Y Z : Ω → ℝ} (h : Y ⟂ᵢ[μ] Z) (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {b c : ℝ}
+    (hYZ : Integrable (fun ω ↦ Real.exp (b * (Y ω + Z ω) ^ 2)) μ) (hcb : c < b) :
+    Integrable (fun ω ↦ Real.exp (c * Y ω ^ 2)) μ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · exact integrable_zero_measure
+  set d := b - (b - c)⁻¹ * b ^ 2
+  have hbc : 0 < b - c := sub_pos.2 hcb
+  -- `c y² + d z² ≤ b (y + z)²` is weighted Young's inequality `-2 b y z ≤ ε y² + ε⁻¹ (b z)²`
+  -- with weight `ε = b - c`.
+  have hle (y z : ℝ) : c * y ^ 2 + d * z ^ 2 ≤ b * (y + z) ^ 2 := by
+    simp only [d]
+    linear_combination two_mul_le_add_mul_sq (a := y) (b := -(b * z)) hbc
+  refine (h.comp (φ := fun y ↦ Real.exp (c * y ^ 2)) (ψ := fun z ↦ Real.exp (d * z ^ 2))
+    (by fun_prop) (by fun_prop)).integrable_left_of_integrable_op (· * ·) 1 one_ne_zero
+    (fun x y ↦ by simp) ?_ (by fun_prop) (by fun_prop) ?_
+  · refine hYZ.mono (by fun_prop) (.of_forall fun ω ↦ ?_)
+    simp only [Function.comp_apply, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
+    exact Real.exp_le_exp.2 (hle _ _)
+  · intro h0
+    obtain ⟨ω, hω⟩ := (h0.and (ae_of_all μ fun _ ↦ trivial)).exists
+    exact (Real.exp_pos _).ne' hω.1
+
 /-- For independent variables, the totalized Bochner integral of the squared product norm is
 the product of the squared-norm integrals. For square-integrable variables these are their
 finite second absolute moments. -/
@@ -277,6 +310,17 @@ theorem integrable_and_integral_norm_comp_prodMk_le_of_sections {Ω α β E : Ty
     (hmap ▸ hi), ?_⟩
   rw [← integral_map (hX.prodMk hY) hf.norm.aestronglyMeasurable, hmap, integral_prod _ hi.norm]
   exact integral_mono_ae hg' hg (hsection'.mono fun _ hx ↦ hx.2)
+
+/-- The integral of a measurable function of two independent random variables is the iterated
+integral against their laws. -/
+theorem lintegral_comp_prodMk_eq_lintegral_lintegral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {G : α × β → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω, G (X ω, Y ω) ∂P = ∫⁻ x, ∫⁻ y, G (x, y) ∂P.map Y ∂P.map X := by
+  rw [← lintegral_map' hG.aemeasurable (hX.prodMk hY), hXY.map_prod_eq_prod_map_map hX hY,
+    lintegral_prod _ hG.aemeasurable]
 
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/

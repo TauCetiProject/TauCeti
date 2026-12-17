@@ -12,7 +12,7 @@ import TauCeti.RingTheory.FiniteType.FiniteRange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -162,7 +162,7 @@ theorem centralizerHopfIdeal_le_identityComponent_normalizerHopfIdeal
   let N := normalizerHopfIdeal π hπ
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   let _ := N.smooth_identityComponent
   let _ : IsReduced (FiniteTypeCommHopfAlgCat.quotient H N.identityComponent) :=
     isReduced_of_smooth k _

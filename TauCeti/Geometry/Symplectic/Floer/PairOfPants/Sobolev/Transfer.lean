@@ -262,16 +262,15 @@ theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (h�
     |>.aestronglyMeasurable) B (ae_of_all _ fun ζ ↦ by
       simpa using hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
 
-/-- The jet coefficient of the transfer along an end chart is bounded by `2πB + 2πB + 2B` if
-`|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the center `c_q` of the
-end. -/
-theorem norm_transferCoeff_positiveEndBandChart_le_of_bound (q : Puncture) {β : ℝ × ℝ → ℝ}
+/-- The jet coefficient of the transfer along an end chart, for any weight `ρ`, is bounded by
+`2πB + 2πB + 2B` if `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the
+center `c_q` of the end. -/
+theorem norm_transferCoeff_positiveEndBandChart_le_of_bound (q : Puncture) {ρ β : ℝ × ℝ → ℝ}
     {B : ℝ}
     (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
-      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
-        (√(cylindricalWeight z) * |β z|) ≤ B ∧
+      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * (√(ρ z) * |β z|) ≤ B ∧
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ β z‖ ≤ B) (ζ : ℝ × ℝ) :
-    ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β ζ‖ ≤
+    ‖(positiveEndBandChart q).transferCoeff (V := V) ρ β ζ‖ ≤
       2 * π * B + 2 * π * B + 2 * B := by
   obtain ⟨h₁, h₂, h₃⟩ := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
   refine ((positiveEndBandChart q).norm_transferCoeff_le _ _ ζ).trans ?_
@@ -469,7 +468,7 @@ theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff (q : Puncture) {
 /-- The bounds on the end cutoffs required by the transfer along the end chart, uniformly in the
 height `T ≥ 1`, with an explicit constant. -/
 private theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition x‖ ≤ L) (q : Puncture)
-    {T : ℝ} (hT : 1 ≤ T) {z : ℝ × ℝ} (hc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
+    {T : ℝ} (hT : 1 ≤ T) (z : ℝ × ℝ) :
     |endCutoff q T z| ≤ 3 + L * (2 * ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ * 3) ∧
       ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
           (√(cylindricalWeight z) * |endCutoff q T z|) ≤
@@ -482,23 +481,17 @@ private theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition
   have h1 := smoothTransition.abs_le_one
     (endA q + endB q T * ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ^ 2)
   refine ⟨by unfold endCutoff; linarith, ?_, ?_⟩
-  · by_cases h0 : endCutoff q T z = 0
-    · rw [h0, abs_zero, mul_zero, mul_zero]
-      positivity
-    -- On its support the cutoff lives on the part `s ≥ 0` of the end, where `|w - c_q|² ρ ≤ 5`.
-    have hzt : z ∈ tsupport (endCutoff q T) := subset_tsupport _ h0
-    have hs := sub_one_lt_fst_positiveEndCoord_of_mem_tsupport q hzt hc
-    have hρ := norm_sub_endCenter_sq_mul_cylindricalWeight_le q
-      (mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT hzt hc) (by linarith)
-    have hsq : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * √(cylindricalWeight z) ≤ 3 := by
-      rw [← Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_mul (sq_nonneg _)]
-      exact Real.sqrt_le_iff.2 ⟨by norm_num, by linarith⟩
-    calc ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
-          (√(cylindricalWeight z) * |endCutoff q T z|)
-        = ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * √(cylindricalWeight z) *
-            |endCutoff q T z| := by ring
-      _ ≤ 3 * 1 := mul_le_mul hsq (by unfold endCutoff; exact h1) (abs_nonneg _) (by norm_num)
-      _ ≤ _ := by linarith
+  · -- On its support the cutoff lives on the part `s ≥ 0` of the end, where `|w - c_q|² ρ ≤ 5`.
+    have h5 := norm_sub_mul_sqrt_mul_le (ρ := cylindricalWeight) (p := q.endCenter) (K := 5)
+      (fun y ↦ by rw [abs_of_nonneg (endCutoff_nonneg q T y)]; exact endCutoff_le_one q T y)
+      (fun y hy hyc ↦ by
+        have hyt : y ∈ tsupport (endCutoff q T) := subset_tsupport _ hy
+        have hs := sub_one_lt_fst_positiveEndCoord_of_mem_tsupport q hyt hyc
+        rw [mul_comm]
+        exact norm_sub_endCenter_sq_mul_cylindricalWeight_le q
+          (mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT hyt hyc) (by linarith)) z
+    have h3 : √5 ≤ 3 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+    linarith
   · have hw : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤
         2 * L * (1 + |endA q|) * ‖Φ‖ :=
       smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_comp_le hL Φ q.endCenter
@@ -582,7 +575,7 @@ theorem exists_endCutoff_bound (q : Puncture) :
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤ B := by
   obtain ⟨L, hL⟩ := smoothTransition.exists_forall_norm_deriv_le
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
-  exact ⟨_, by positivity, fun _ hT _ hc ↦ endCutoff_bound hL q hT hc⟩
+  exact ⟨_, by positivity, fun _ hT z _ ↦ endCutoff_bound hL q hT z⟩
 
 /-- The jet coefficients of the transfers along an end chart with the end cutoffs at the heights
 `T ≥ 1` are bounded, uniformly in `T`. -/
