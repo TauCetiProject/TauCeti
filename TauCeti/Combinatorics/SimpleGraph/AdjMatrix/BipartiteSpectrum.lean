@@ -225,7 +225,8 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
   constructor
   · intro hb
     have hx0 : x ≠ 0 := fun h ↦ (hx (Classical.arbitrary V)).ne' (congrFun h _)
-    exact hb.neg_mem_spectrum_adjMatrix (K := ℝ) (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨x, hx0, hAx⟩)
+    exact hb.neg_mem_spectrum_adjMatrix (K := ℝ)
+      (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨x, hx0, hAx⟩)
   · intro hspec
     rcases subsingleton_or_nontrivial V with hV | hV
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
