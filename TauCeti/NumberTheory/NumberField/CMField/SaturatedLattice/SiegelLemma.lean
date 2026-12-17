@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Short vectors in lattices with an orthogonal rational frame
