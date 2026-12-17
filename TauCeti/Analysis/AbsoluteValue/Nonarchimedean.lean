@@ -222,12 +222,12 @@ which is bounded by `1` on the image of `R` is bounded by `1` on every element i
 
 This is the absolute-value analogue of the forward implication of Mathlib's
 `Valuation.Integers.isIntegral_iff_v_le_one`, and the case of absolute values of
-`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`. Mathlib's
+`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le`. Mathlib's
 `IsNonarchimedean.apply_le_one_of_isIntegral` is the special case of real-valued absolute values on
 a nontrivial commutative ring. -/
 theorem apply_le_one_of_isIntegral (hv : IsNonarchimedean v)
     (h : ∀ r : R, v (algebraMap R F r) ≤ 1) {x : F} (hx : IsIntegral R x) : v x ≤ 1 :=
-  hv.apply_le_one_of_isIntegral_of_isPowMul v.nonneg (fun a b ↦ (v.map_mul a b).le)
+  hv.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le v.nonneg (fun a b ↦ (v.map_mul a b).le)
     (MulHomClass.isPowMul v) h hx
 
 /-- A nonarchimedean absolute value is bounded by `1` on every element integral over `ℤ`. -/
