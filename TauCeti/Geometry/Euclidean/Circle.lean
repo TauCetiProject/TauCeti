@@ -70,6 +70,16 @@ theorem circleSphereHomeomorph_coe (t : ℝ) :
   rw [coe_circleSphereHomeomorph, WithLp.ext_iff, Complex.orthonormalBasisOneI_repr_apply, ht]
   simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
 
+/-- Adding half a turn to the angle gives the antipodal unit vector. -/
+@[simp]
+theorem circleSphereHomeomorph_add_pi (ψ : AddCircle (2 * π)) :
+    (circleSphereHomeomorph (ψ + (π : AddCircle (2 * π))) : EuclideanSpace ℝ (Fin 2)) =
+      -(circleSphereHomeomorph ψ : EuclideanSpace ℝ (Fin 2)) := by
+  induction ψ using QuotientAddGroup.induction_on with | H ψ =>
+  rw [← AddCircle.coe_add, circleSphereHomeomorph_coe, circleSphereHomeomorph_coe]
+  ext i
+  fin_cases i <;> simp
+
 /-- The inner product of the two parametrized directions is the cosine of their angle difference. -/
 @[simp]
 theorem inner_circleSphereHomeomorph (a b : AddCircle (2 * π)) :
