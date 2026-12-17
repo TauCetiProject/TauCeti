@@ -86,7 +86,7 @@ private theorem norm_inv_smul_sub_le {δ : ℝ} {C r : ℝ≥0}
 
 /-- **Existence at points of Hölder continuity.** If `f` is in `Lᵖ`, `1 ≤ p < ∞`, and is Hölder
 continuous of some positive order on a ball around `x`, then the principal value exists at `x` and
-is the integral of the odd difference quotient. -/
+is `π⁻¹` times the integral of the odd difference quotient. -/
 theorem hasHilbertTransformAt_of_holderOnWith {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hf : MemLp f p) {δ : ℝ} (hδ : 0 < δ) {C r : ℝ≥0} (hr : 0 < r)
     (hH : HolderOnWith C r f (Metric.ball x δ)) :
