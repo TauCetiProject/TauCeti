@@ -31,7 +31,8 @@ down, with no condition on `A` (`Ideal.under_mem_minimalPrimes`).
   zero divisors, then so does its contraction to `A`.
 * `Ideal.under_mem_minimalPrimes_of_isTorsionFree`: the minimal primes of a torsion-free algebra
   over a reduced ring with finitely many minimal primes contract to minimal primes.
-* `Ideal.under_eq_bot_of_mem_minimalPrimes`: over a domain they contract to zero.
+* `Ideal.under_eq_bot_of_mem_minimalPrimes_of_isTorsionFree`: over a domain they contract to
+  zero.
 * `Ideal.under_mem_minimalPrimes_of_isIntegral_of_isTorsionFree`: they also contract to minimal
   primes of every intermediate ring that is integral over the base.
 * `TauCeti.isTorsionFree_iff_forall_under_mem_minimalPrimes`: a reduced algebra over a reduced
@@ -71,8 +72,8 @@ theorem under_mem_minimalPrimes_of_isTorsionFree [IsReduced A] (hfin : (minimalP
     (disjoint_nonZeroDivisors_under (disjoint_nonZeroDivisors_of_mem_minimalPrimes hq))
 
 /-- Every minimal prime of a torsion-free algebra over a domain lies over the zero ideal. -/
-theorem under_eq_bot_of_mem_minimalPrimes [IsDomain A] [Module.IsTorsionFree A T] {q : Ideal T}
-    (hq : q ∈ minimalPrimes T) : q.under A = ⊥ := by
+theorem under_eq_bot_of_mem_minimalPrimes_of_isTorsionFree [IsDomain A] [Module.IsTorsionFree A T]
+    {q : Ideal T} (hq : q ∈ minimalPrimes T) : q.under A = ⊥ := by
   simpa [IsDomain.minimalPrimes_eq_singleton_bot] using
     under_mem_minimalPrimes_of_isTorsionFree (minimalPrimes A).toFinite hq
 

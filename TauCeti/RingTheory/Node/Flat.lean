@@ -206,9 +206,8 @@ theorem isPureDimensional_primeSpectrum :
   have := (monic_quadratic c).free_adjoinRoot
   have := (monic_quadratic c).finite_adjoinRoot
   have hX : IsPureDimensional 1 (PrimeSpectrum k[X]) := by
-    rw [isPureDimensional_primeSpectrum_iff_ringKrullDim_eq,
-      Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, zero_add,
-      Nat.cast_one]
+    rw [isPureDimensional_primeSpectrum_iff_ringKrullDim_eq]
+    simp [Polynomial.ringKrullDim_of_isNoetherianRing]
   -- The minimal primes lie over the minimal prime of `k[s]`, by going down.
   exact (hX.of_isIntegral (T := AdjoinRoot (quadratic c)) fun _ ↦
     Ideal.under_mem_minimalPrimes).homeomorph

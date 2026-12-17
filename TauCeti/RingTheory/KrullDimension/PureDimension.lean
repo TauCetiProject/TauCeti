@@ -11,8 +11,6 @@ import TauCeti.RingTheory.Finiteness.Action
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.Ideal.MinimalPrime.TorsionFree
 import TauCeti.RingTheory.KrullDimension.Integral
-import TauCeti.RingTheory.Spectrum.Prime.Topology
-import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Pure dimension of spectra and of supports
@@ -23,14 +21,17 @@ of `T` lies over a minimal prime of `A`. This holds if `T` is flat over `A`
 finitely many minimal primes (`Ideal.under_mem_minimalPrimes_of_isTorsionFree`). Then every
 irreducible component `V(q)` of `Spec T` maps onto the irreducible component `V(q ∩ A)` of
 `Spec A`, since the map is closed, and has the same dimension, since `T ⧸ q` is integral over
-`A ⧸ (q ∩ A)`. So `Spec T` is pure of dimension `d` if `Spec A` is.
+`A ⧸ (q ∩ A)`. So `Spec T` is pure of dimension `d` if `Spec A` is. Conversely, pure dimension
+descends along every faithful integral algebra, with no condition on minimal primes, since every
+minimal prime of `A` is the contraction of a minimal prime of `T`.
 
 The main application is to a commutative `A`-algebra `T` acting on a finite torsion-free
 `A`-module `M`, with no finiteness condition on `T` itself. The quotient of `T` by the annihilator
 of `M` embeds in the endomorphisms of `M` over `A`, so it is torsion-free, and integral by the
-Cayley–Hamilton theorem. Its spectrum is the support of `M` in `Spec T`. So the support is pure of
-the dimension of `Spec A`, and each of its irreducible components maps onto an irreducible
-component of `Spec A`, hence onto all of `Spec A` if `A` is a domain.
+Cayley–Hamilton theorem. Its spectrum is the support of `M` in `Spec T`
+(`Module.quotientAnnihilatorHomeomorphSupport`). So the support is pure of the dimension of
+`Spec A`, and each of its irreducible components maps onto an irreducible component of `Spec A`,
+hence onto all of `Spec A` if `A` is a domain.
 
 ## Main results
 
@@ -38,8 +39,10 @@ component of `Spec A`, hence onto all of `Spec A` if `A` is a domain.
   `TauCeti.IsPureDimensional.of_isIntegral`: for an integral algebra whose minimal primes lie over
   minimal primes, irreducible components map onto irreducible components, and pure dimension
   passes from the base to the algebra.
-* `TauCeti.isPureDimensional_primeSpectrum_iff_of_isIntegral`: it also descends to the base if the
-  algebra is faithful.
+* `TauCeti.IsPureDimensional.of_isIntegral_of_faithfulSMul`: pure dimension descends along a
+  faithful integral algebra.
+* `TauCeti.isPureDimensional_primeSpectrum_iff_of_isIntegral`: both directions together, for a
+  faithful integral algebra whose minimal primes lie over minimal primes.
 * `TauCeti.IsPureDimensional.of_isIntegral_of_isTorsionFree`: pure dimension passes to torsion-free
   integral algebras over a reduced ring with finitely many minimal primes.
 * `Module.under_mem_minimalPrimes_of_mem_minimalPrimes_annihilator`: the minimal primes over the
@@ -82,13 +85,6 @@ theorem PrimeSpectrum.image_comap_mem_irreducibleComponents_of_isIntegral [Algeb
 
 namespace TauCeti
 
-/-- The spectrum of a domain, and more generally an irreducible spectrum, is pure of dimension `d`
-exactly when the ring has Krull dimension `d`. -/
-theorem isPureDimensional_primeSpectrum_iff_ringKrullDim_eq {R : Type*} [CommRing R]
-    [IrreducibleSpace (PrimeSpectrum R)] {d : ℕ} :
-    IsPureDimensional d (PrimeSpectrum R) ↔ ringKrullDim R = d := by
-  rw [isPureDimensional_iff_topologicalKrullDim_eq, topologicalKrullDim_eq_ringKrullDim]
-
 /-- **Pure dimension along an integral algebra.** Let `T` be an integral `A`-algebra whose minimal
 primes lie over minimal primes of `A`. If `Spec A` is pure of dimension `d`, then so is
 `Spec T`. -/
@@ -109,17 +105,25 @@ theorem IsPureDimensional.of_isIntegral_of_isTorsionFree [IsReduced A] [Algebra.
     (hfin : (minimalPrimes A).Finite) : IsPureDimensional d (PrimeSpectrum T) :=
   hA.of_isIntegral fun _ ↦ Ideal.under_mem_minimalPrimes_of_isTorsionFree hfin
 
+/-- **Pure dimension descends along a faithful integral algebra.** Let `T` be a faithful integral
+`A`-algebra. If `Spec T` is pure of dimension `d`, then so is `Spec A`: every minimal prime of `A`
+is the contraction of a minimal prime of `T`. -/
+theorem IsPureDimensional.of_isIntegral_of_faithfulSMul [Algebra.IsIntegral A T]
+    [FaithfulSMul A T] {d : ℕ} (hT : IsPureDimensional d (PrimeSpectrum T)) :
+    IsPureDimensional d (PrimeSpectrum A) :=
+  isPureDimensional_primeSpectrum_iff.mpr fun p hp ↦ by
+    obtain ⟨q, hq, rfl⟩ := Ideal.exists_minimalPrimes_comap_eq (I := (⊥ : Ideal T))
+      (algebraMap A T) p
+      (by rwa [Ideal.comap_bot_of_injective _ (FaithfulSMul.algebraMap_injective A T)])
+    exact (ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := A ⧸ q.under A)
+      (S := T ⧸ q)).symm.trans (isPureDimensional_primeSpectrum_iff.mp hT q hq)
+
 /-- Let `T` be a faithful integral `A`-algebra whose minimal primes lie over minimal primes of `A`.
 Then `Spec T` is pure of dimension `d` if and only if `Spec A` is. -/
 theorem isPureDimensional_primeSpectrum_iff_of_isIntegral [Algebra.IsIntegral A T]
     [FaithfulSMul A T] {d : ℕ} (h : ∀ q ∈ minimalPrimes T, q.under A ∈ minimalPrimes A) :
-    IsPureDimensional d (PrimeSpectrum T) ↔ IsPureDimensional d (PrimeSpectrum A) := by
-  refine ⟨fun hT ↦ isPureDimensional_primeSpectrum_iff.mpr fun p hp ↦ ?_, fun hA ↦
-    hA.of_isIntegral h⟩
-  obtain ⟨q, hq, rfl⟩ := Ideal.exists_minimalPrimes_comap_eq (I := (⊥ : Ideal T)) (algebraMap A T) p
-    (by rwa [Ideal.comap_bot_of_injective _ (FaithfulSMul.algebraMap_injective A T)])
-  exact (ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := A ⧸ q.under A) (S := T ⧸ q)).symm.trans
-    (isPureDimensional_primeSpectrum_iff.mp hT q hq)
+    IsPureDimensional d (PrimeSpectrum T) ↔ IsPureDimensional d (PrimeSpectrum A) :=
+  ⟨fun hT ↦ hT.of_isIntegral_of_faithfulSMul, fun hA ↦ hA.of_isIntegral h⟩
 
 end TauCeti
 
@@ -143,23 +147,6 @@ theorem under_mem_minimalPrimes_of_mem_minimalPrimes_annihilator [IsReduced A]
   obtain ⟨p, hp, rfl⟩ := hq
   exact Ideal.under_mem_minimalPrimes_of_isTorsionFree (T := T ⧸ annihilator T M) hfin hp
 
-variable (A T M) in
-/-- The support of a module finite over `A` is the spectrum of the quotient of `T` by its
-annihilator. -/
-private noncomputable def quotientAnnihilatorHomeomorphSupport [Module.Finite A M] :
-    PrimeSpectrum (T ⧸ annihilator T M) ≃ₜ support T M :=
-  have : Module.Finite T M := .of_restrictScalars_finite A T M
-  (quotientHomeomorphZeroLocus _).trans (.setCongr support_eq_zeroLocus.symm)
-
-/-- The homeomorphism is compatible with the maps to the spectrum of `A`. -/
-private theorem comap_quotientAnnihilatorHomeomorphSupport [Module.Finite A M]
-    (x : PrimeSpectrum (T ⧸ annihilator T M)) :
-    comap (algebraMap A T) (quotientAnnihilatorHomeomorphSupport A T M x) =
-      comap (algebraMap A _) x := by
-  rw [quotientAnnihilatorHomeomorphSupport, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
-    quotientHomeomorphZeroLocus_apply_coe, IsScalarTower.algebraMap_eq A T (T ⧸ annihilator T M),
-    comap_comp_apply, Ideal.Quotient.algebraMap_eq]
-
 /-- **The support of a finite torsion-free module is pure-dimensional.** Let `A` be a reduced ring
 with finitely many minimal primes, for instance a reduced Noetherian ring, and let an `A`-algebra
 `T` act on a finite torsion-free `A`-module `M`. If `Spec A` is pure of dimension `d`, then so is
@@ -167,10 +154,11 @@ the support of `M` in `Spec T`. -/
 theorem isPureDimensional_support [IsReduced A] (hfin : (minimalPrimes A).Finite)
     [Module.Finite A M] [IsTorsionFree A M] {d : ℕ} (hA : IsPureDimensional d (PrimeSpectrum A)) :
     IsPureDimensional d (support T M) := by
+  have : Module.Finite T M := .of_restrictScalars_finite A T M
   have := isTorsionFree_quotient_annihilator A T M
   have := isIntegral_quotient_annihilator A T M
   exact (hA.of_isIntegral_of_isTorsionFree (T := T ⧸ annihilator T M) hfin).homeomorph
-    (quotientAnnihilatorHomeomorphSupport A T M)
+    (quotientAnnihilatorHomeomorphSupport T M)
 
 /-- **Components of the support map onto components.** Let `A` be a reduced ring with finitely many
 minimal primes, and let an `A`-algebra `T` act on a finite torsion-free `A`-module `M`. Then every
@@ -181,9 +169,10 @@ theorem image_comap_mem_irreducibleComponents [IsReduced A]
     {Z : Set (support T M)} (hZ : Z ∈ irreducibleComponents (support T M)) :
     (fun p : support T M ↦ comap (algebraMap A T) p) '' Z ∈
       irreducibleComponents (PrimeSpectrum A) := by
+  have : Module.Finite T M := .of_restrictScalars_finite A T M
   have := isTorsionFree_quotient_annihilator A T M
   have := isIntegral_quotient_annihilator A T M
-  let e := quotientAnnihilatorHomeomorphSupport A T M
+  let e := quotientAnnihilatorHomeomorphSupport T M
   have h := image_comap_mem_irreducibleComponents_of_isIntegral (A := A)
     (T := T ⧸ annihilator T M) (fun _ ↦ Ideal.under_mem_minimalPrimes_of_isTorsionFree hfin)
     (preimage_mem_irreducibleComponents hZ e.isOpenEmbedding (by simpa using hZ.1.nonempty))
