@@ -25,14 +25,15 @@ admissibility from `H`, by describing its periodic domains.
   periodic domain of `H`
   (`TauCeti.HeegaardRegionSystem.comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains_iff`).
 * **Restriction.** Conversely the restriction of a triply periodic domain to the regions of `H` is
-  a periodic domain of `H` (`TauCeti.HeegaardRegionSystem.comp_inl_mem_periodicDomains`): its
-  `α`-boundary is that of the triply periodic domain, and its `β`-boundary along `βⱼ` collects the
-  multiplicities of both `βⱼ` and `γⱼ` in the boundary.
+  a periodic domain of `H`
+  (`comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple`): its `α`-boundary is
+  that of the triply periodic domain, and its `β`-boundary along `βⱼ` collects the multiplicities
+  of both `βⱼ` and `γⱼ` in the boundary.
 * **Decomposition.** Every triply periodic domain `P` is the periodic domain of `H` it restricts
   to, read in the triple, plus `cⱼ` copies of the thin annulus between `βⱼ` and `γⱼ`, where `cⱼ`
   is the multiplicity of `γⱼ` in `∂P`
-  (`TauCeti.HeegaardRegionSystem.eq_comp_add_sum_of_mem_triplyPeriodicDomains`). So every triply
-  periodic domain is a sum of doubly periodic domains
+  (`TauCeti.HeegaardRegionSystem.eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple`). So
+  every triply periodic domain is a sum of doubly periodic domains
   (`TauCeti.HeegaardRegionSystem.pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains`).
 * **Weak admissibility.** The thin annulus between `βⱼ` and `γⱼ` has multiplicity `-1` on the
   bigon of the finger and `1` on the other pieces, so it has both signs. Hence the push-off triple
@@ -52,10 +53,10 @@ admissibility from `H`, by describing its periodic domains.
 
 * `TauCeti.HeegaardRegionSystem.comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains_iff`:
   the periodic domains of `H` are the periodic domains of `(α, β)` in the triple.
-* `TauCeti.HeegaardRegionSystem.comp_inl_mem_periodicDomains`: triply periodic domains restrict to
-  periodic domains of `H`.
-* `TauCeti.HeegaardRegionSystem.eq_comp_add_sum_of_mem_triplyPeriodicDomains`: the decomposition
-  of a triply periodic domain into a periodic domain of `H` and thin annuli.
+* `comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple`:
+  triply periodic domains restrict to periodic domains of `H`.
+* `TauCeti.HeegaardRegionSystem.eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple`:
+  the decomposition of a triply periodic domain into a periodic domain of `H` and thin annuli.
 * `TauCeti.HeegaardRegionSystem.pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains`:
   every triply periodic domain of the push-off triple is a sum of doubly periodic domains.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_pushOffTriple_iff`: the push-off triple is weakly
@@ -191,6 +192,40 @@ private theorem comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains {D : Re
 
 end Region
 
+/-! ### The thin annuli -/
+
+section Annulus
+
+variable (c : Fin n → ℤ)
+
+/-- A sum of thin annuli between the `β`- and the `γ`-curves vanishes on the regions of `H`. -/
+theorem sum_smul_pushOffStrip_sub_pushOffBigon_inl (r : Region) :
+    (∑ j, c j • (H.pushOffStrip j - pushOffBigon Point Region j)) (.inl r) = 0 := by
+  simp
+
+/-- On a piece starting at a point `q` of `α ∩ β`, a sum of thin annuli has the coefficient of the
+annulus along the `β`-curve through `q`. -/
+theorem sum_smul_pushOffStrip_sub_pushOffBigon_inr_inl (q : Point) :
+    (∑ j, c j • (H.pushOffStrip j - pushOffBigon Point Region j)) (.inr (.inl q)) =
+      c (H.beta q) := by
+  simp
+
+/-- On the bigon of the finger of `γⱼ`, a sum of thin annuli has minus the coefficient of the
+`j`-th annulus. -/
+theorem sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_zero (j : Fin n) :
+    (∑ i, c i • (H.pushOffStrip i - pushOffBigon Point Region i)) (.inr (.inr (j, 0))) =
+      -c j := by
+  simp
+
+/-- On the piece starting at `θⱼ¹`, a sum of thin annuli has the coefficient of the `j`-th
+annulus. -/
+theorem sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one (j : Fin n) :
+    (∑ i, c i • (H.pushOffStrip i - pushOffBigon Point Region i)) (.inr (.inr (j, 1))) =
+      c j := by
+  simp
+
+end Annulus
+
 /-! ### Restriction of triply periodic domains -/
 
 section Restriction
@@ -202,7 +237,8 @@ variable {p : Fin n → Point} {hp : ∀ j, H.beta (p j) = j}
 restricts to a periodic domain of `H`: its `α`-boundary is that of the triply periodic domain, and
 its `β`-boundary along `βⱼ` is the sum of the multiplicities of `βⱼ` and `γⱼ` in the boundary of
 the triply periodic domain. -/
-theorem comp_inl_mem_periodicDomains (hP : P ∈ (H.pushOffTriple p hp).triplyPeriodicDomains) :
+theorem comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple
+    (hP : P ∈ (H.pushOffTriple p hp).triplyPeriodicDomains) :
     P ∘ Sum.inl ∈ H.periodicDomains := by
   obtain ⟨hz, ⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩⟩ :=
     HeegaardTripleRegionSystem.mem_triplyPeriodicDomains_iff_exists_curves.1 hP
@@ -224,14 +260,14 @@ theorem comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains_iff {D : Region
       D ∈ H.periodicDomains := by
   refine ⟨fun h => ?_, comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains⟩
   simpa [Function.comp_assoc] using
-    comp_inl_mem_periodicDomains
+    comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple
       (HeegaardTripleRegionSystem.alphaBetaPeriodicDomains_le_triplyPeriodicDomains h)
 
 /-- **The decomposition of a triply periodic domain** `P` of the push-off triple: `P` is the
 periodic domain of `H` it restricts to, read in the triple, plus `cⱼ` copies of the thin annulus
 between `βⱼ` and `γⱼ` for every `j`, where `cⱼ` is the multiplicity of `γⱼ` in `∂P`, read on the
 `γ`-arc starting at `θⱼ¹`. -/
-theorem eq_comp_add_sum_of_mem_triplyPeriodicDomains
+theorem eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple
     (hP : P ∈ (H.pushOffTriple p hp).triplyPeriodicDomains) :
     P = (P ∘ Sum.inl) ∘ H.pushOffAlphaBetaRegion p +
       ∑ j, (H.pushOffTriple p hp).gammaBoundary P (.inl (j, 1)) •
@@ -244,29 +280,22 @@ theorem eq_comp_add_sum_of_mem_triplyPeriodicDomains
     pushOffTriple_gammaLeft_inl_one, pushOffTriple_gammaRight_inl_one, Sum.elim_inl,
     pushOffTriple_betaGamma_beta] at hc₀ hc₁
   funext x
-  simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
-    Function.comp_apply, HeegaardTripleRegionSystem.gammaBoundary_apply,
-    pushOffTriple_gammaLeft_inl_one, pushOffTriple_gammaRight_inl_one]
+  rw [Pi.add_apply]
   rcases x with r | q | ⟨j, k⟩
-  · simp
+  · rw [sum_smul_pushOffStrip_sub_pushOffBigon_inl]
+    simp
   · have hq := hc (.inr q)
     simp only [pushOffTriple_gammaLeft_inr, pushOffTriple_gammaRight_inr, Sum.elim_inr,
       pushOffTriple_alphaGamma_beta] at hq
-    simp only [pushOffAlphaBetaRegion_inr_inl, pushOffStrip_inr_inl, pushOffBigon_inr_inl,
-      sub_zero, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    rw [sum_smul_pushOffStrip_sub_pushOffBigon_inr_inl]
+    simp
     linarith [hc₁ (H.beta q)]
   · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl
-    · have := hc₁ j
-      have h₀ := hc₀ j
-      simp only [pushOffAlphaBetaRegion_inr_inr_zero, pushOffStrip_inr_inr, pushOffBigon_inr_inr,
-        Prod.mk.injEq, zero_ne_one, and_false, ite_false, zero_sub, mul_neg, mul_ite, mul_one,
-        mul_zero, Finset.sum_neg_distrib, and_true, Finset.sum_ite_eq, Finset.mem_univ,
-        ite_true] at this h₀ ⊢
-      linarith
-    · simp only [pushOffAlphaBetaRegion_inr_inr_one, pushOffStrip_inr_inr, pushOffBigon_inr_inr,
-        Prod.mk.injEq, one_ne_zero, and_false, ite_false, sub_zero, mul_ite, mul_one, mul_zero,
-        and_true, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-      ring
+    · rw [sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_zero]
+      simp
+      linarith [hc₀ j, hc₁ j]
+    · rw [sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one]
+      simp
 
 /-- **Every triply periodic domain of the push-off triple is a sum of doubly periodic domains**:
 a periodic domain of `(α, β)` plus thin annuli between the `β`- and the `γ`-curves, which are
@@ -276,9 +305,10 @@ theorem pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains :
       (H.pushOffTriple p hp).triplyPeriodicDomains := by
   refine le_antisymm HeegaardTripleRegionSystem.doublyPeriodicDomains_le_triplyPeriodicDomains
     fun P hP => ?_
-  rw [eq_comp_add_sum_of_mem_triplyPeriodicDomains hP]
+  rw [eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple hP]
   exact add_mem (HeegaardTripleRegionSystem.alphaBetaPeriodicDomains_le_doublyPeriodicDomains
-    (comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains (comp_inl_mem_periodicDomains hP)))
+    (comp_pushOffAlphaBetaRegion_mem_alphaBetaPeriodicDomains
+      (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP)))
     (sum_mem fun j _ => zsmul_mem
       (HeegaardTripleRegionSystem.betaGammaPeriodicDomains_le_doublyPeriodicDomains
         (pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains j)) _)
@@ -309,19 +339,18 @@ theorem weaklyAdmissible_pushOffTriple_iff :
   · intro h P hP hnonneg
     rw [pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains] at hP
     have hinl : P ∘ Sum.inl = 0 :=
-      h _ (comp_inl_mem_periodicDomains hP) fun r => hnonneg (.inl r)
-    have hdec := eq_comp_add_sum_of_mem_triplyPeriodicDomains hP
+      h _ (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP) fun r =>
+        hnonneg (.inl r)
+    have hdec := eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple hP
     rw [hinl] at hdec
     -- The coefficient of the `j`-th annulus is the multiplicity of `P` on the piece starting at
     -- `θⱼ¹` and minus that on the bigon starting at `θⱼ⁰`, so it vanishes.
     have hc (j : Fin n) : (H.pushOffTriple p hp).gammaBoundary P (.inl (j, 1)) = 0 := by
       have h₀ := congrFun hdec (.inr (.inr (j, 0)))
       have h₁ := congrFun hdec (.inr (.inr (j, 1)))
-      simp only [Pi.add_apply, Function.comp_apply, Pi.zero_apply, zero_add, Finset.sum_apply,
-        Pi.smul_apply, Pi.sub_apply, smul_eq_mul, pushOffStrip_inr_inr, pushOffBigon_inr_inr,
-        Prod.mk.injEq, zero_ne_one, one_ne_zero, and_false, and_true, ite_false, zero_sub,
-        sub_zero, mul_neg, mul_ite, mul_one, mul_zero, Finset.sum_neg_distrib,
-        Finset.sum_ite_eq, Finset.mem_univ, ite_true] at h₀ h₁
+      simp only [Pi.add_apply, Function.comp_apply, Pi.zero_apply, zero_add,
+        sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_zero,
+        sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one] at h₀ h₁
       have hn₀ : 0 ≤ P (.inr (.inr (j, 0))) := hnonneg _
       have hn₁ : 0 ≤ P (.inr (.inr (j, 1))) := hnonneg _
       linarith
