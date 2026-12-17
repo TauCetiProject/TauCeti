@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Integral.Bind
 
 A function of the Ising configurations is *local* when it depends on the spins at finitely many
 sites. Local functions are closed under negation, addition and subtraction, are integrable against
-every finite measure, and their integrals converge along measures that converge on the cylinder
-events. These are the observables on which the plus and minus states are defined and compared.
+every finite measure, and their integrals converge along measures that converge on cylinder events
+to a finite measure. These observables are used to compare the plus and minus states.
 
 ## Main definitions
 
@@ -26,7 +26,7 @@ events. These are the observables on which the plus and minus states are defined
 * `TauCeti.isLocal_indicator_plusOn`: the indicator of the event that the spins in a finite set are
   all `+1` is local.
 * `TauCeti.IsLocal.tendsto_integral`: integrals of local functions converge along measures that
-  converge on the cylinder events.
+  converge on cylinder events to a finite measure.
 * `TauCeti.IsLocal.integrable_integral_isingKernel`: the kernel expectations of a local function
   are integrable in the boundary condition.
 -/
@@ -82,8 +82,8 @@ theorem IsLocal.integrable (hf : IsLocal f) (ρ : Measure (IsingConfig d)) [IsFi
   obtain ⟨Λ, hΛ⟩ := hf
   exact integrable_of_forall_eq hΛ ρ
 
-/-- Integrals of a local function converge along measures whose masses of cylinder events
-converge. -/
+/-- Integrals of a local function converge along measures whose cylinder masses converge to those
+of a finite measure. -/
 theorem IsLocal.tendsto_integral (hf : IsLocal f) {ι : Type*} {l : Filter ι}
     {ρ : ι → Measure (IsingConfig d)} {μ : Measure (IsingConfig d)} [IsFiniteMeasure μ]
     (h : ∀ A ∈ measurableCylinders (fun _ : Site d ↦ Bool),

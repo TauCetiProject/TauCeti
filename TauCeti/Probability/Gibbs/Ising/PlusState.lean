@@ -27,19 +27,19 @@ translations, because the Ising specification is translation equivariant. The gl
 field `-h` with the flipped boundary condition, hence the plus state at `h` to the minus state at
 `-h`.
 
-Every Ising Gibbs measure `ν` lies between the minus and the plus states on local functions
-nondecreasing in the spins: by the DLR equations, `ν(f)` is an average of the kernel
+For `β ≥ 0`, every Ising Gibbs measure `ν` lies between the minus and plus states on local
+functions nondecreasing in the spins. By the DLR equations, `ν(f)` is an average of the kernel
 expectations, which lie between those with the minus and plus boundary conditions by the
 monotonicity in the boundary condition (`TauCeti.isingKernel_mono_boundary`). This bracketing
 makes the plus state extremal among the Gibbs measures: if it is a proper convex combination of
 two Gibbs measures, both give each event `plusOn A` at most, hence exactly, its mass.
-In dimension `d ≥ 1` a translation-invariant event agrees almost surely with a tail event, since
+For `d ≥ 1`, a measurable translation-invariant event agrees almost surely with a tail event, since
 the translations move every finite set of sites off every finite set, and an extremal Gibbs measure
-is trivial on the tail events, so the plus state is ergodic.
+is trivial on the tail events, so for `β ≥ 0` the plus state is ergodic.
 
 Here a measure is the plus state when the kernels with the plus boundary condition converge to
 it on every cylinder event along every sequence of finite volumes tending to the whole lattice.
-In `ℤ^d` the order of the spins is that of `Bool`, with `false` the spin `+1`, so functions
+The physical spin order reverses the order on `Bool`, with `false` the spin `+1`, so functions
 nondecreasing in the spins are the antitone functions of the configuration.
 
 ## Main definitions
@@ -57,12 +57,12 @@ nondecreasing in the spins are the antitone functions of the configuration.
 * `TauCeti.IsPlusState.isMinusState_map_spinFlip`: the spin flip maps the plus state at field `h`
   to the minus state at field `-h`; `TauCeti.IsMinusState.isPlusState_map_spinFlip` is the
   same statement for the minus state.
-* `TauCeti.IsIsingGibbs.integral_between`: every Ising Gibbs measure lies between the minus and
-  the plus states on nondecreasing local functions.
-* `TauCeti.IsPlusState.mem_extremePoints_gibbsMeasures`: the plus state is extremal among the
-  Ising Gibbs measures.
-* `TauCeti.IsPlusState.measure_eq_zero_or_one`: for `d ≥ 1` the plus state is ergodic: every
-  translation-invariant event has measure `0` or `1`.
+* `TauCeti.IsIsingGibbs.integral_between`: for `β ≥ 0`, every Ising Gibbs measure lies between the
+  minus and plus states on nondecreasing local functions.
+* `TauCeti.IsPlusState.mem_extremePoints_gibbsMeasures`: for `β ≥ 0`, the plus state is extremal
+  among the Ising Gibbs measures.
+* `TauCeti.IsPlusState.measure_eq_zero_or_one`: for `β ≥ 0` and `d ≥ 1`, every translation-invariant
+  measurable event has measure `0` or `1` in the plus state.
 
 ## References
 
@@ -336,15 +336,16 @@ private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)
         integral_mono (hloc.integrable_integral_isingKernel _ _) (integrable_const _) (hle (Λ n))
     _ = ∫ x, f x ∂isingKernel d β h (Λ n) ξ := by simp
 
-/-- **The plus state bounds the Gibbs measures from above.** Every Ising Gibbs measure gives a
-local function nondecreasing in the spins at most its expectation in the plus state. -/
+/-- For `β ≥ 0`, the plus state maximizes the expectation of each local function nondecreasing
+in the spins among Ising Gibbs measures. -/
 theorem IsIsingGibbs.integral_le_of_isPlusState (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsPlusState d β h μ) (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
     (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ :=
   integral_le_of_isingKernelLimit (ξ := plusConfig d) hμ.2 hν hloc fun Λ ω ↦
     isingKernel_mono_boundary hβ h Λ (plusConfig_le ω) hf
 
-/-- **The minus state bounds the Gibbs measures from below.** -/
+/-- For `β ≥ 0`, the minus state minimizes the expectation of each local function nondecreasing
+in the spins among Ising Gibbs measures. -/
 theorem IsIsingGibbs.le_integral_of_isMinusState (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsMinusState d β h μ) (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
     (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν := by
@@ -353,15 +354,15 @@ theorem IsIsingGibbs.le_integral_of_isMinusState (hβ : 0 ≤ β) {μ ν : Measu
   rw [integral_neg', integral_neg', neg_le_neg_iff]
   exact isingKernel_mono_boundary hβ h Λ (le_minusConfig ω) hf
 
-/-- **Bracketing by the plus and minus states.** Every Ising Gibbs measure lies between the
-minus and the plus states on local functions nondecreasing in the spins. -/
+/-- For `β ≥ 0`, every Ising Gibbs measure lies between the minus and plus states
+on local functions nondecreasing in the spins. -/
 theorem IsIsingGibbs.integral_between (hβ : 0 ≤ β) (h : ℝ)
     {μp μm ν : Measure (IsingConfig d)} (hp : IsPlusState d β h μp) (hm : IsMinusState d β h μm)
     (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ} (hf : Antitone f) (hloc : IsLocal f) :
     ∫ x, f x ∂μm ≤ ∫ x, f x ∂ν ∧ ∫ x, f x ∂ν ≤ ∫ x, f x ∂μp :=
   ⟨hν.le_integral_of_isMinusState hβ hm hf hloc, hν.integral_le_of_isPlusState hβ hp hf hloc⟩
 
-/-- Every Ising Gibbs measure gives the event `plusOn A` at most its mass in the plus state. -/
+/-- For `β ≥ 0`, the plus state maximizes the mass of `plusOn A` among Ising Gibbs measures. -/
 theorem IsIsingGibbs.measure_plusOn_le (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsPlusState d β h μ) (hν : IsIsingGibbs d β h ν) (A : Finset (Site d)) :
     ν (plusOn A) ≤ μ (plusOn A) := by
@@ -398,12 +399,12 @@ theorem IsPlusState.mem_extremePoints_gibbsMeasures (hβ : 0 ≤ β) (h : ℝ)
     ENNReal.eq_of_convex_combination_eq ha hab (measure_ne_top _ _)
       (hν₁.measure_plusOn_le hβ hμ A) (hν₂.measure_plusOn_le hβ hμ A) (by simp)
 
-/-- **Ergodicity of the plus state.** For `d ≥ 1` and `β ≥ 0`, every translation-invariant
-measurable event has plus-state measure `0` or `1`: it agrees almost surely with a tail event, and
-the plus state is extremal, hence trivial on the tail events. -/
-theorem IsPlusState.measure_eq_zero_or_one [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
+/-- **Ergodicity of the plus state.** For `d ≥ 1` and `β ≥ 0`, every null-measurable
+event invariant under translations up to null sets has plus-state measure `0` or `1`. It agrees
+almost surely with a tail event, and the extremal plus state is trivial on tail events. -/
+theorem IsPlusState.measure_eq_zero_or_one_of_ae_eq [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
     {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) {A : Set (IsingConfig d)}
-    (hA : MeasurableSet A) (hinv : ∀ a : Site d, translate a ⁻¹' A = A) :
+    (hA : NullMeasurableSet A μ) (hinv : ∀ a : Site d, translate a ⁻¹' A =ᵐ[μ] A) :
     μ A = 0 ∨ μ A = 1 := by
   have := hμ.isProbabilityMeasure
   have hsmul (g : Multiplicative (Site d)) : (g • · : IsingConfig d → IsingConfig d) =
@@ -416,11 +417,19 @@ theorem IsPlusState.measure_eq_zero_or_one [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
   have hmove := Probability.exists_forall_smul_notMem_of_proper
     (Probability.finite_setOf_exists_multiplicative_smul_mem (Λ := Site d))
   obtain ⟨T, hT, hTA⟩ := Subshift.exists_forall_measurableSet_exterior_ae_eq (μ := μ) hmove
-    hA.nullMeasurableSet fun g ↦ by rw [hsmul, hinv]
+    hA fun g ↦ by rw [hsmul]; exact hinv _
   rw [← measure_congr hTA]
   exact (Specification.mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one
     (isIsingGibbs_iff_mem_gibbsMeasures.1 hμ.isIsingGibbs)).1
     (hμ.mem_extremePoints_gibbsMeasures hβ h _ fun Λ ↦ by
       rw [isingKernel_eq_gibbsSpecification_kernel]) T hT
+
+/-- For `d ≥ 1` and `β ≥ 0`, every translation-invariant measurable event has plus-state
+measure `0` or `1`. -/
+theorem IsPlusState.measure_eq_zero_or_one [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
+    {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) {A : Set (IsingConfig d)}
+    (hA : MeasurableSet A) (hinv : ∀ a : Site d, translate a ⁻¹' A = A) :
+    μ A = 0 ∨ μ A = 1 :=
+  hμ.measure_eq_zero_or_one_of_ae_eq hβ h hA.nullMeasurableSet fun a ↦ by rw [hinv]
 
 end TauCeti

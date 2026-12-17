@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Subshift
 import TauCeti.Data.Finset.Pi
@@ -21,7 +20,7 @@ values depend only on the coordinates in a finite set `Λ ⊆ I` factors through
 countable alphabet with measurable singletons it is therefore strongly measurable. For a finite
 alphabet it is bounded, and integrable against every finite measure when singletons are measurable.
 Its integral over the full shift is then a finite sum over the patterns on `Λ`, and converges along
-measures that converge on the cylinder events.
+measures that converge on cylinder events to a finite measure.
 
 ## Main results
 
@@ -29,7 +28,7 @@ measures that converge on the cylinder events.
   `TauCeti.integrable_of_forall_eq`: such a function is bounded, strongly measurable and
   integrable.
 * `TauCeti.tendsto_integral_of_forall_eq`: its integrals converge along measures that converge on
-  the cylinder events.
+  cylinder events to a finite measure.
 * `TauCeti.Subshift.integral_eq_sum_of_forall_eq`: on the full shift its integral is the sum of its
   values weighted by the masses of the cylinder events of a single pattern.
 -/
@@ -74,7 +73,7 @@ theorem integrable_of_forall_eq [Finite S] {f : X → E}
     ((Finset.measurable_restrict Λ).comp measurable_subtypeVal)
 
 /-- Integrals of a function of finitely many coordinates over a finite alphabet converge along
-measures whose masses of cylinder events converge. -/
+measures whose cylinder masses converge to those of a finite measure. -/
 theorem tendsto_integral_of_forall_eq [Finite S] {f : X → ℝ}
     (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') {ι : Type*} {l : Filter ι}
     {ρ : ι → Measure X} {μ : Measure X} [IsFiniteMeasure μ]

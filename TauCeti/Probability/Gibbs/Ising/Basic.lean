@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 public import TauCeti.Probability.Gibbs.Potential.FKG
 import Mathlib.Logic.Equiv.Bool
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -242,7 +241,7 @@ theorem preimage_spinFlip_fullShift_cylinder_true (A : Finset (Site d)) :
   ext ω
   simp [SymbolicDynamics.FullShift.mem_cylinder]
 
-/-- The events `plusOn A` are down-sets: lowering spins keeps them `+1`. -/
+/-- Lowering the Boolean configuration raises the physical spins, so `plusOn A` is a down-set. -/
 theorem mem_plusOn_of_le {A : Finset (Site d)} {ω ω' : IsingConfig d} (hωω' : ω ≤ ω')
     (hω' : ω' ∈ plusOn A) : ω ∈ plusOn A := fun i hi ↦ by
   have := Subtype.coe_le_coe.2 hωω' i
