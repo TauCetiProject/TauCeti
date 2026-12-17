@@ -94,14 +94,14 @@ commutative group becomes a slice model of the weight model:
   `K` acting through continuous characters `χⱼ : K → S¹` with weights `βⱼ ∈ 𝔨*`,
   `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`. Then the fibre map is the slice model of the weight model,
 
-  `f (a, z) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`
+  `f (a, z) = ν + a ∘ P + ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`
 
   (`TauCeti.CotangentBundle.localModelMap_eq_add_weightMomentMap`), so that
   `μ_Y [g, a, z] = ν + a ∘ P + μ_{β ∘ R}(z)`, and the stabilizer of `[g, a, z]`, when `K` acts
   trivially on `𝔪*`, is the set of `k ∈ K` with `χⱼ(k) = 1` for every coordinate `zⱼ ≠ 0`
   (`TauCeti.CotangentBundle.mem_stabilizer_mk_iff_of_isMulCommutative`). On any slice `V`, read
   through linear symplectic coordinates `L : V → ℂ^ι` intertwining the actions, the fibre map is
-  `f (a, v) = ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`
+  `f (a, v) = ν + a ∘ P + ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`
   (`TauCeti.CotangentBundle.localModelMap_eq_add_weightMomentMap_of_continuousLinearMap`).
 * **Convexity charts and local cones.** Let `j : 𝔪 → 𝔤` satisfy `P ∘ j = id` and `R ∘ j = 0`, as
   for complements `𝔤 = 𝔨 ⊕ j(𝔪)`. Then the annihilator-type subspace `A = {a ∘ P}` of `𝔤*` meets
@@ -111,7 +111,7 @@ commutative group becomes a slice model of the weight model:
   of the zero section lies in arbitrarily small convexity charts of `μ_Y`
   (`TauCeti.CotangentBundle.exists_isConvexChart_balancedProductInducedMomentMap`), and at every
   point `[g, a, z]` of `Y`, `μ_Y` maps its neighbourhood filter onto that of its value within the
-  local cone `ν + A + cone{-βⱼ ∘ R}`
+  local cone `ν + A + cone{βⱼ ∘ R}`
   (`TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap`).
 * **Transport to a Hamiltonian space.** Through an equivariant chart `Φ` from a `G`-space `M` onto
   an open subset of `Y` carrying the moment map `μ` of `M` to `μ_Y`, as provided by the local
@@ -134,15 +134,15 @@ commutative group becomes a slice model of the weight model:
 The local cones can also be read on the fibre map itself, under hypotheses on `P` and `R` stated
 on the Lie algebra `𝔨` of `K` rather than on a section `j`. Let `P` vanish on `𝔨` and `R`
 restrict to the identity of `𝔨`. Then the fibre map maps the neighbourhoods of every point onto
-the neighbourhoods of its value within the local cone `ν + {a ∘ P} + cone{-βⱼ ∘ R}`
+the neighbourhoods of its value within the local cone `ν + {a ∘ P} + cone{βⱼ ∘ R}`
 (`TauCeti.CotangentBundle.map_localModelMap_nhds`), and so does the moment map of `Y` at every
 class `[g, a, z]` (`TauCeti.CotangentBundle.map_balancedProductInducedMomentMap_nhds`). When `P`
 vanishes exactly on `𝔨`, the covectors `a ∘ P` form the annihilator `𝔨^⊥`, and the local cone
-`ν + 𝔨^⊥ + cone{-βⱼ ∘ R}` consists of the covectors `η` with `(η - ν)|_𝔨` in the cone spanned by
-the negative weights `-βⱼ`
+`ν + 𝔨^⊥ + cone{βⱼ ∘ R}` consists of the covectors `η` with `(η - ν)|_𝔨` in the cone spanned by
+the weights `βⱼ`
 (`TauCeti.CotangentBundle.vadd_range_comp_add_range_weightMomentMap`): the local cone of Hilgert,
 Neeb and Plank. At a fixed point, where `K = G` and `𝔨^⊥ = 0`, the model is the weight model
-`ν - ½ Σⱼ |zⱼ|² αⱼ` itself (`TauCeti.CotangentBundle.fixedPointModelMap_eq_add_weightMomentMap`,
+`ν + ½ Σⱼ |zⱼ|² αⱼ` itself (`TauCeti.CotangentBundle.fixedPointModelMap_eq_add_weightMomentMap`,
 `TauCeti.CotangentBundle.map_fixedPointModelMap_nhds`).
 
 ## Main results
@@ -372,7 +372,7 @@ theorem exists_partialDiffeomorph_localModelMap_eq_of_isMulCommutative
       (fun x y ↦ by
         simp only [e', LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
           LinearEquiv.refl_apply, LinearEquiv.uniqueProd_apply]
-        rw [he, hν, add_zero])
+        rw [he, hν, sub_zero])
       (fun m ↦ by simpa [e'] using he𝔪 m)
       (fun q ↦ by simp [e', Subsingleton.elim q 0])
       (fun k a v ↦ by simpa [e', h𝔪K] using heK k a v)
@@ -449,7 +449,7 @@ variable [CompleteSpace F] [T2Space K] (ν P R) in
 `L : V → ℂ^ι` be a continuous linear map carrying the slice form `ω_V` to the standard symplectic
 form and the action of `K` on `V` to the action through characters `χⱼ` with real weights `βⱼ`,
 `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`. Then the fibre map `f (a, v) = ν + a ∘ P + μ_V(v) ∘ R` of the local
-model `G ×_K (𝔪* × V)` is the slice model `ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`. -/
+model `G ×_K (𝔪* × V)` is the slice model `ν + a ∘ P + ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`. -/
 theorem localModelMap_eq_add_weightMomentMap_of_continuousLinearMap
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction K V]
     [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] {ωV : SymplecticForm V}
@@ -472,7 +472,7 @@ variable [CompleteSpace F] [T2Space K] (ν P R) in
 /-- **The fibre map of the local model in weight coordinates.** Let `K` act on `ℂ^ι` through
 characters `χⱼ` with real weights `βⱼ`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`. Then the fibre map
 `f (a, z) = ν + a ∘ P + μ_V(z) ∘ R` of the local model `G ×_K (𝔪* × ℂ^ι)`, for the standard
-symplectic form of `ℂ^ι`, is the slice model `ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`. -/
+symplectic form of `ℂ^ι`, is the slice model `ν + a ∘ P + ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`. -/
 theorem localModelMap_eq_add_weightMomentMap
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -516,7 +516,7 @@ variable {M : Type*} [TopologicalSpace M] {μ : M → Module.Dual ℝ (GroupLieA
 /-- **The moment map in weight coordinates near an orbit.** Let `Φ` carry the moment map `μ` of a
 `G`-space to the moment map of the local model `G ×_K (𝔪* × ℂ^ι)` of a commutative group, with `K`
 acting on `ℂ^ι` through characters with real weights `βⱼ`. At a point `x` of the source of `Φ`
-with `Φ x = [g, a, z]`, the moment map is `μ x = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`. -/
+with `Φ x = [g, a, z]`, the moment map is `μ x = ν + a ∘ P + ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`. -/
 theorem apply_eq_add_weightMomentMap_of_balancedProductInducedMomentMap_eq
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -574,8 +574,8 @@ variable [ContMDiffSMul 𝓘(ℝ, F)
 /-- **The local cone of the local model of a commutative group.** Let `K` act on `ℂ^ι` through
 characters with real weights `βⱼ`, and let `j : 𝔪 → 𝔤` satisfy `P ∘ j = id` and `R ∘ j = 0`.
 Then the moment map of `G ×_K (𝔪* × ℂ^ι)`, read in `𝔤*`, maps the neighbourhood filter of every
-point `[g, a, z]` onto the neighbourhood filter of its value `ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`
-within the local cone `ν + {b ∘ P} + cone{-βⱼ ∘ R}`. -/
+point `[g, a, z]` onto the neighbourhood filter of its value `ν + a ∘ P + ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`
+within the local cone `ν + {b ∘ P} + cone{βⱼ ∘ R}`. -/
 theorem map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -678,7 +678,7 @@ omit [I.Boundaryless] in
 map of the local model `G ×_K (𝔪* × ℂ^ι)` of a commutative group, with `K` acting on `ℂ^ι` through
 characters with real weights `βⱼ`, and let `j : 𝔪 → 𝔤` satisfy `P ∘ j = id` and `R ∘ j = 0`. Then
 at every point `x` of the source of `Φ`, `μ`, read in `𝔤*`, maps the neighbourhood filter of `x`
-onto the neighbourhood filter of `μ x` within the local cone `ν + {b ∘ P} + cone{-βⱼ ∘ R}`. -/
+onto the neighbourhood filter of `μ x` within the local cone `ν + {b ∘ P} + cone{βⱼ ∘ R}`. -/
 theorem map_nhds_eq_nhdsWithin_vadd_of_balancedProductInducedMomentMap_eq
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -712,7 +712,7 @@ the moment map of the local model `G ×_K (𝔪* × ℂ^ι)` of a commutative gr
 `ℂ^ι` through characters with real weights `βⱼ`, and let `j : 𝔪 → 𝔤` satisfy `P ∘ j = id` and
 `R ∘ j = 0`. Then at every point `x` of the source of `Φ` sent to the zero section, `μ`, read in
 `𝔤*`, maps the neighbourhood filter of `x` onto the neighbourhood filter of `μ x` within the local
-cone `μ x + {b ∘ P} + cone{-βⱼ ∘ R}` with vertex `μ x`. -/
+cone `μ x + {b ∘ P} + cone{βⱼ ∘ R}` with vertex `μ x`. -/
 theorem map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -729,7 +729,7 @@ theorem map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq
   have hμx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = ν + a.comp P := by
     rw [apply_eq_add_weightMomentMap_of_balancedProductInducedMomentMap_eq hχ hβ hΦμ hx hΦx,
       weightMomentMap_zero, add_zero, LinearMap.toContinuousLinearMap_coe]
-  -- Translating by `a ∘ P ∈ {b ∘ P}` does not move `{b ∘ P} + cone{-βⱼ ∘ R}`.
+  -- Translating by `a ∘ P ∈ {b ∘ P}` does not move `{b ∘ P} + cone{βⱼ ∘ R}`.
   rw [map_nhds_eq_nhdsWithin_vadd_of_balancedProductInducedMomentMap_eq hχ hβ hj hRj hΦμ hx, hμx,
     add_vadd, ← vadd_add_assoc (a.comp P), ← ContinuousLinearMap.coe_range_precomp,
     vadd_coe_set (⟨a, rfl⟩ : a.comp P ∈
@@ -758,8 +758,8 @@ variable {ι : Type*}
 variable [FiniteDimensional ℝ E] [Fintype ι] in
 /-- **The local cone of a torus slice.** If `P` vanishes exactly on the Lie algebra `𝔨` of `K`, and
 `R` restricts to the identity of `𝔨`, then the covectors `a ∘ P` form the annihilator `𝔨^⊥`, and
-the local cone `ν + 𝔨^⊥ + cone{-βⱼ ∘ R}` consists of the covectors `η` whose restriction
-`(η - ν)|_𝔨` lies in the cone `cone{-βⱼ}` spanned by the negative weights. This is the local cone
+the local cone `ν + 𝔨^⊥ + cone{βⱼ ∘ R}` consists of the covectors `η` whose restriction
+`(η - ν)|_𝔨` lies in the cone `cone{βⱼ}` spanned by the weights. This is the local cone
 of Hilgert, Neeb and Plank. -/
 theorem vadd_range_comp_add_range_weightMomentMap
     (hker : ∀ ξ, P ξ = 0 → ∃ κ, K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ = ξ)
@@ -800,7 +800,7 @@ variable [FiniteDimensional ℝ E] [CompleteSpace F] [LieGroup 𝓘(ℝ, F) ∞ 
   [T2Space K] {C : Type*} [FunLike C K Circle] {χ : ι → C} {β : ι → StrongDual ℝ F}
 
 /-- **The fibre map of a torus slice takes values in the local cone**
-`ν + {a ∘ P} + cone{-βⱼ ∘ R}`. -/
+`ν + {a ∘ P} + cone{βⱼ ∘ R}`. -/
 theorem localModelMap_mem_vadd_add_range_weightMomentMap
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun j ↦ Complex.arg (χ j k : ℂ)) z)
     (hβ : ∀ j (κ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -814,9 +814,9 @@ theorem localModelMap_mem_vadd_add_range_weightMomentMap
 
 /-- **The fibre map of a torus slice is open onto its local cone.** Let `K` act on `ℂ^ι` through
 characters `χⱼ` with real weights `βⱼ`, let `P` vanish on the Lie algebra `𝔨` of `K` and let `R`
-restrict to the identity of `𝔨`. Then the fibre map `f(a, z) = ν + a ∘ P - ½ Σⱼ |zⱼ|² βⱼ ∘ R`
+restrict to the identity of `𝔨`. Then the fibre map `f(a, z) = ν + a ∘ P + ½ Σⱼ |zⱼ|² βⱼ ∘ R`
 sends every neighbourhood of a point `y` onto a neighbourhood of `f(y)` within the local cone
-`ν + {a ∘ P} + cone{-βⱼ ∘ R}`. -/
+`ν + {a ∘ P} + cone{βⱼ ∘ R}`. -/
 theorem image_localModelMap_mem_nhdsWithin
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun j ↦ Complex.arg (χ j k : ℂ)) z)
     (hβ : ∀ j (κ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -868,7 +868,7 @@ theorem image_localModelMap_mem_nhdsWithin
 /-- **The image germ of the fibre map of a torus slice.** Under the hypotheses of
 `TauCeti.CotangentBundle.image_localModelMap_mem_nhdsWithin`, the fibre map maps the
 neighbourhood filter of `y` onto the neighbourhood filter of `f(y)` within the local cone
-`ν + {a ∘ P} + cone{-βⱼ ∘ R}`. -/
+`ν + {a ∘ P} + cone{βⱼ ∘ R}`. -/
 theorem map_localModelMap_nhds
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun j ↦ Complex.arg (χ j k : ℂ)) z)
     (hβ : ∀ j (κ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -896,7 +896,7 @@ variable [LieGroup I ∞ G] [IsMulCommutative G] [DistribMulAction K (StrongDual
 
 /-- **The momentum map of the local model of a torus.** For commutative `G` and `K` acting on the
 slice `ℂ^ι` through characters `χⱼ` with real weights `βⱼ`, the momentum map of
-`Y = G ×_K (𝔪* × ℂ^ι)` is `[g, a, z] ↦ ν + a ∘ P - ½ Σⱼ |zⱼ|² βⱼ ∘ R`, constant along the
+`Y = G ×_K (𝔪* × ℂ^ι)` is `[g, a, z] ↦ ν + a ∘ P + ½ Σⱼ |zⱼ|² βⱼ ∘ R`, constant along the
 orbits. -/
 theorem balancedProductInducedMomentMap_mk_eq_add_weightMomentMap
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun j ↦ Complex.arg (χ j k : ℂ)) z)
@@ -915,8 +915,8 @@ let `K` act on the slice `ℂ^ι` through characters `χⱼ` with real weights `
 the Lie algebra `𝔨` of `K` and let `R` restrict to the identity of `𝔨`. Then the momentum map of
 `Y = G ×_K (𝔪* × ℂ^ι)`, read in the continuous dual `𝔤*`, maps the neighbourhood filter of
 `[g, y]` onto the neighbourhood filter of its value `f(y)` within the local cone
-`ν + {a ∘ P} + cone{-βⱼ ∘ R}`. When `P` vanishes exactly on `𝔨`, this cone is
-`ν + 𝔨^⊥ + cone{-βⱼ ∘ R}` (`TauCeti.CotangentBundle.vadd_range_comp_add_range_weightMomentMap`). -/
+`ν + {a ∘ P} + cone{βⱼ ∘ R}`. When `P` vanishes exactly on `𝔨`, this cone is
+`ν + 𝔨^⊥ + cone{βⱼ ∘ R}` (`TauCeti.CotangentBundle.vadd_range_comp_add_range_weightMomentMap`). -/
 theorem map_balancedProductInducedMomentMap_nhds
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun j ↦ Complex.arg (χ j k : ℂ)) z)
     (hβ : ∀ j (κ : GroupLieAlgebra 𝓘(ℝ, F) K),
@@ -981,7 +981,7 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryles
 
 /-- **The model at a fixed point is the weight model.** If `G` acts on `ℂ^ι` through characters
 `χⱼ` with real weights `αⱼ`, then the fibre map `z ↦ ν + μ_V(z)` of the model `G ×_G ℂ^ι` at a
-fixed point is `ν - ½ Σⱼ |zⱼ|² αⱼ`. -/
+fixed point is `ν + ½ Σⱼ |zⱼ|² αⱼ`. -/
 theorem fixedPointModelMap_eq_add_weightMomentMap
     (hχ : ∀ (g : G) z, g • z = weightRotation (fun j ↦ Complex.arg (χ j g : ℂ)) z)
     (hα : ∀ j (ξ : GroupLieAlgebra I G), χ j (mulInvariantExp (I := I) ξ) = Circle.exp (α j ξ))
@@ -993,7 +993,7 @@ theorem fixedPointModelMap_eq_add_weightMomentMap
 
 /-- **The image germ at a fixed point.** If `G` acts on `ℂ^ι` through characters `χⱼ` with real
 weights `αⱼ`, then the fibre map of the model at a fixed point maps the neighbourhood filter of `z`
-onto the neighbourhood filter of its value within `ν + cone{-αⱼ}`: here `K = G` and `𝔨^⊥ = 0`. -/
+onto the neighbourhood filter of its value within `ν + cone{αⱼ}`: here `K = G` and `𝔨^⊥ = 0`. -/
 theorem map_fixedPointModelMap_nhds
     (hχ : ∀ (g : G) z, g • z = weightRotation (fun j ↦ Complex.arg (χ j g : ℂ)) z)
     (hα : ∀ j (ξ : GroupLieAlgebra I G), χ j (mulInvariantExp (I := I) ξ) = Circle.exp (α j ξ))

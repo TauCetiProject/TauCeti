@@ -39,7 +39,7 @@ applies once its hypotheses are checked for the family.
 * **The energy bound.** Read a solution `u` in the coordinates `(s, t)` of the end at `0`, with
   asymptotic loops `x₀` as `s → ∞` and `x_∞` as `s → -∞`. Uniformly in `L > 4`, its Floer energy
   over every measurable part of the capped plane is at most the change of capped action
-  `∫ (u ∘ φ_0)^*ω + ∫₀¹ H_0(t, x₀(t)) dt - ∫₀¹ H_∞(t, x_∞(t)) dt` plus `B_1 + (B_0 + B_1 + B_∞)`
+  `∫ (u ∘ φ_0)^*ω - ∫₀¹ H_0(t, x₀(t)) dt + ∫₀¹ H_∞(t, x_∞(t)) dt` plus `B_1 + (B_0 + B_1 + B_∞)`
   (`IsNondegenerate.setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le` in the
   namespace `TauCeti.SmoothTwoForm`), and it is integrable there
   (`TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf`). Only
@@ -128,7 +128,7 @@ structures `J_{Lₖ}(z, u)`, with `Lₖ ∈ C`. Read `uₖ` in the coordinates `
 and suppose that its loops converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as `s → -∞`, that
 its area density in these coordinates is integrable over the strip `ℝ × [0, 1]`, and that the change
 of capped action
-`∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`, and let
+`∫ (uₖ ∘ φ_0)^*ω - ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt + ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`, and let
 `Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `L₀ ∈ C` of the neck lengths `L_{φ n}`
 and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + Bb 1 + ∑ r, Bb r` such that, along `φ`, every disc
 about a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly
@@ -174,8 +174,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+        (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ L₀ ∈ C, Tendsto (fun n ↦ L (φ n)) atTop (𝓝 L₀) ∧
         ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + Bb one + ∑ r, Bb r ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
@@ -295,8 +295,8 @@ theorem
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ σ ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+        (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ L₀ ∈ C, Tendsto (fun n ↦ L (φ n)) atTop (𝓝 L₀) ∧
         ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + Bb one + ∑ r, Bb r ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, σ.floerEnergyDensity

@@ -158,7 +158,7 @@ private theorem mfderiv_smul_sphere_fundamentalVectorField (x : S²) (g : SO₃)
 /-- **The orbit map of `x₀` pulls `r σ` back to the left-invariant Kirillov form of `ν_(r x₀)`.**
 On the generators `ξ_G, η_G` of left multiplication at `g`, both forms take the value
 `ν_(r g x₀)(⁅ξ, η⁆)`: the left-hand side because `r σ` is the KKS form on rotations, the right-hand
-side because `g ↦ Ad*_g ν` is an equivariant moment map of the Kirillov form. -/
+side because `g ↦ -Ad*_g ν` is an equivariant moment map of the Kirillov form. -/
 private theorem mpullback_smul_sphere_smul_sphereAreaForm (r : ℝ) (x₀ : S²) :
     SmoothForm.mpullback (fun g : SO₃ ↦ g • x₀) (ContMDiffSMul.contMDiff_smul_const x₀)
         (r • sphereAreaForm) =
@@ -168,7 +168,7 @@ private theorem mpullback_smul_sphere_smul_sphereAreaForm (r : ℝ) (x₀ : S²)
   obtain ⟨ξ, rfl⟩ := (bijective_mulRightInvariantVectorField (I := I₃) g).2 v
   obtain ⟨η, rfl⟩ := (bijective_mulRightInvariantVectorField (I := I₃) g).2 w
   dsimp only
-  -- The Kirillov form side: `g ↦ Ad*_g ν` is an equivariant moment map, so its cocycle vanishes,
+  -- The Kirillov form side: `g ↦ -Ad*_g ν` is an equivariant moment map, so its cocycle vanishes,
   -- and its value is `ν_(r g x₀)(⁅ξ, η⁆)`.
   have hK := SmoothTwoForm.momentCocycle_eq_zero_iff.1 ((specialOrthogonalThreeDualEquiv
     (r • ofLp (x₀ : ℝ³))).isEquivariantMomentMap_leftInvariantKirillovForm.momentCocycle_eq_zero
@@ -188,7 +188,8 @@ private theorem mpullback_smul_sphere_smul_sphereAreaForm (r : ℝ) (x₀ : S²)
       mfderiv_smul_sphere_fundamentalVectorField, mfderiv_smul_sphere_fundamentalVectorField,
       SmoothForm.eval₂_smul, smul_eq_mul, mul_eval₂_sphereAreaForm_sphereRotationAction,
       Dual.kksForm_mk, ofLp_coe_smul_sphere]
-  rw [hσ, hK, specialOrthogonalThreeDualEquiv_apply_eq_comp, LinearMap.comp_apply,
+  rw [hσ, hK, LinearMap.neg_apply, neg_neg, specialOrthogonalThreeDualEquiv_apply_eq_comp,
+    LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, LieEquiv.map_lie]
 
 /-! ### The coadjoint orbit as the sphere -/

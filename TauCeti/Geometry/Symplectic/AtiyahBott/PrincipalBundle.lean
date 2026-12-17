@@ -75,7 +75,9 @@ zero by Stokes' theorem on the closed surface. Hence
 `⟨μ(A + t b), ξ⟩ = ⟨μ(A), ξ⟩ + t Ω(ξ_A, b) + (t² / 2) ∫_Σ κ([b ∧ b], ξ)`
 (`TauCeti.PrincipalBundle.atiyahBottMoment_add_smul`), and the derivative at `t = 0` is the moment
 map equation `ι_(ξ_A) Ω = dμ_ξ` in directional form
-(`TauCeti.PrincipalBundle.hasDerivAt_atiyahBottMoment_add_smul`). Besides the invariance of `κ`
+(`TauCeti.PrincipalBundle.hasDerivAt_atiyahBottMoment_add_smul`). In the
+convention `ι_(ξ_M) σ = -d⟨μ, ξ⟩` of `TauCeti.SmoothTwoForm.IsMomentMap`, `μ` is a moment map for
+`-Ω`, and `-μ` one for `Ω`. Besides the invariance of `κ`
 under the adjoint action, this uses its symmetry and the infinitesimal invariance
 `κ([u, v], w) = κ(u, [v, w])` that it implies
 (`TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`).

@@ -99,7 +99,7 @@ smooth almost complex structure. There is a threshold `δ > 0` with the followin
 Let `uₖ` be smooth maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0`
 for the structures `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge
 pointwise to loops `xₖ q` as `R → ∞`, whose symplectic area densities are integrable over `S`, and
-whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are
+whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are
 a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with
 `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, a map `v` and masses `m` such that, along `φ`, the conclusions of
 the energy theorem
@@ -157,7 +157,7 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_pantsContinuation
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ C, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), ↑Z ⊆ thricePuncturedSphereReal ∧

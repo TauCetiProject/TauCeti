@@ -27,10 +27,10 @@ through the variation from `γ_s` to `γ_{s₀}`, then through `Γ`. The area te
 therefore that of `γ_{s₀}` plus the area swept out by the variation between `s` and `s₀`, and
 this gives the **first variation formula**
 
-`d/ds 𝒜_H(γ_s) = ∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
+`d/ds 𝒜_H(γ_s) = -∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_referenceAction`), for Hamiltonian vector
-fields `ι_{X_{H_t}} σ = dH_t`. It has the same form as for the action of contractible loops
+fields `ι_{X_{H_t}} σ = -dH_t`. It has the same form as for the action of contractible loops
 (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction`), and it is the case
 `f = id` of the first variation formula of the action of `f`-seamed paths
 (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_seamedReferenceAction`), through
@@ -88,13 +88,13 @@ variable [FiniteDimensional ℝ E]
 two-form vanishing on tori, `H` a jointly `C¹` time-dependent Hamiltonian and `w` a smooth
 variation through loops, `1`-periodic in `t`, whose loop `w (s₀, ·)` is joined to the reference loop
 `γ₀` by a smooth cylinder. Then the action of the loops `w (s, ·)` relative to `γ₀` has derivative
-`∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
+`-∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
 theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_referenceAction (h : σ.IsNondegenerate)
     (hT : VanishesOnTori σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w) (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z)
     {s₀ : ℝ} (hcyl : ∃ u, IsSmoothCylinder I (fun t ↦ w (s₀, t)) γ₀ u) :
     HasDerivAt (fun s ↦ σ.referenceAction H γ₀ fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.val (w (s₀, t))
+      (-∫ t in 0..1, σ.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ := by
   simp only [← seamedReferenceAction_id]
@@ -129,7 +129,7 @@ private theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_referenceAction_zero
     (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w) (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z)
     (h0 : ∀ t, w (0, t) = γ t) :
     HasDerivAt (fun s ↦ σ.referenceAction H γ₀ fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.val (w (0, t))
+      (-∫ t in 0..1, σ.val (w (0, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (0, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (1, 0)]) 0 :=
   h.hasDerivAt_referenceAction hT hH hwc hper (funext h0 ▸ hcyl)
@@ -163,8 +163,8 @@ theorem SmoothTwoForm.IsReferenceActionCritical.mem_periodicSolutions [I.Boundar
     γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1 :=
   h.mem_periodicSolutions_of_forall_integral_eq_zero hH hP (n := ⊤) le_top hc.contMDiff
     hc.apply_add_one fun _ hwc hper h0 ↦
-      (h.hasDerivAt_referenceAction_zero hT hH hc.exists_isSmoothCylinder hwc hper h0).unique
-        (hc.hasDerivAt hwc hper h0)
+      neg_eq_zero.1 ((h.hasDerivAt_referenceAction_zero hT hH hc.exists_isSmoothCylinder hwc hper
+        h0).unique (hc.hasDerivAt hwc hper h0))
 
 /-- **The critical points of the action relative to a reference loop are the `1`-periodic
 orbits.** Let `σ` be a nondegenerate two-form vanishing on tori on a manifold without boundary

@@ -16,10 +16,10 @@ Let `σ` be a two-form on `M`, `ℏ` a real number and `∇` a connection on the
 `M × ℂ` which is compatible with the standard real fibre metric. Such a connection commutes with
 multiplication by `i` and satisfies `d⟪s, t⟫ = ⟪∇s, t⟫ + ⟪s, ∇t⟫` for the Hermitian metric
 `⟪z, w⟫ = conj z w` (`CovariantDerivative.IsMetricCompatible.mvfderiv_inner_complex`). For a real
-function `f`, the prequantum operator `Q_f s = iℏ ∇_{X_f} s + f s`
+function `f`, the prequantum operator `Q_f s = -iℏ ∇_{X_f} s + f s`
 (`TauCeti.SmoothTwoForm.prequantumOperator`) then satisfies the pointwise identity
 
-`⟪s, Q_f t⟫ = ⟪Q_f s, t⟫ + iℏ d⟪s, t⟫(X_f)`
+`⟪s, Q_f t⟫ = ⟪Q_f s, t⟫ - iℏ d⟪s, t⟫(X_f)`
 
 (`TauCeti.SmoothTwoForm.inner_prequantumOperator_right`). If `σ` is symplectic and `M` is a
 Hausdorff Lindelöf manifold without boundary, Hamiltonian vector fields are divergence-free for the
@@ -71,12 +71,12 @@ theorem IsSymplectic.integral_inner_prequantumOperator_left (hσ : σ.IsSymplect
   set μ := σ.liouvilleMeasure n
   have hg : ContMDiff I 𝓘(ℝ, ℂ) 1 fun x ↦ inner ℂ (s x) (t x) :=
     contDiff_inner.contMDiff.comp (hs.prodMk_space ht)
-  -- The correction term `iℏ d⟪s, t⟫(X_f)` is integrable with integral zero.
+  -- The correction term `-iℏ d⟪s, t⟫(X_f)` is integrable with integral zero.
   have hc := (hσ.isNondegenerate.integrable_mvfderiv_hamiltonianVectorField (n := n)
-    (hf.of_le (by simp)) hg hst).const_mul (Complex.I * ℏ)
+    (hf.of_le (by simp)) hg hst).const_mul (-Complex.I * ℏ)
   have h0 := hσ.integral_mvfderiv_hamiltonianVectorField_eq_zero (n := n) hf hg hst
   simp_rw [σ.inner_prequantumOperator_right cov ℏ hcov (hs.mdifferentiableAt one_ne_zero)
-    (ht.mdifferentiableAt one_ne_zero)]
+    (ht.mdifferentiableAt one_ne_zero), sub_eq_add_neg, ← neg_mul]
   by_cases ha : Integrable (fun x ↦ inner ℂ (σ.prequantumOperator cov ℏ f s x) (t x)) μ
   · rw [integral_add ha hc, integral_const_mul, h0, mul_zero, add_zero]
   · exact (integral_undef ha).trans

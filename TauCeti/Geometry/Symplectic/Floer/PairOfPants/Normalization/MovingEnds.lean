@@ -281,7 +281,7 @@ theorem setIntegral_hamiltonianCurvature_puncturedSpherePerturbation_const (ω :
     (fun _ ↦ tendsto_const_nhds) (by rw [hE]; exact integrableOn_zero)
     (by rw [hA]; exact integrableOn_zero)
   rw [hE, hA] at hid
-  simp only [integral_zero', zero_add] at hid
+  simp only [integral_zero'] at hid
   linarith
 
 /-- **Normalizing the Hamiltonians shifts the integrated curvature.** Along a map whose curvature

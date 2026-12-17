@@ -26,7 +26,7 @@ The covector `⟨1, ·⟩ = ⟨diag(1, …, 1), ·⟩` is fixed by the coadjoint
 `μ^⊥(L) = ⟨1, ·⟩ - μ(L) = ⟨Π_(L^⊥), ·⟩`
 
 (`TauCeti.ComplexProjectiveSpace.unitaryOrthogonalMomentMap`), where `μ(L) = ⟨Π_L, ·⟩` is the
-moment map of the unitary action on `CPⁿ` for `-2π ω_FS`
+moment map of the unitary action on `CPⁿ` for `+2π ω_FS`
 (`TauCeti.ComplexProjectiveSpace.unitaryMomentMap`), is again coadjoint equivariant and injective.
 
 * **The orbit.** `μ^⊥` sends the base point `[e₀]` to `⟨diag(0, 1, …, 1), ·⟩`
@@ -39,13 +39,13 @@ moment map of the unitary action on `CPⁿ` for `-2π ω_FS`
   (`TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian`), unitarily equivariantly. Composing with
   the passage `P ↦ 1 - P` to orthogonal complements (`Euclidean.grassmannianOrthogonalHomeomorph`)
   identifies `CPⁿ` with the Grassmannian `G(ℂⁿ⁺¹, n)` of hyperplanes, and under this
-  identification `μ^⊥` is the inclusion moment map `W ↦ ⟨Π_W, ·⟩` of the orbit of rank-`n`
+  identification `μ^⊥` is the inclusion `W ↦ ⟨Π_W, ·⟩` of the orbit of rank-`n`
   projectors (`Euclidean.grassmannian.unitaryCovector`):
   `μ^⊥(L) = ⟨Π_(L^⊥), ·⟩`
   (`unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian`, in the namespace
   `TauCeti.ComplexProjectiveSpace`).
-* **The symplectic form.** Since `μ` is a moment map for `-2π ω_FS`, its negative shifted by the
-  invariant covector `⟨1, ·⟩` is a moment map for `+2π ω_FS`. Read on the Lie algebra of the Lie
+* **The symplectic form.** Since `μ` is a moment map for `+2π ω_FS`, its negative shifted by the
+  invariant covector `⟨1, ·⟩` is a moment map for `-2π ω_FS`. Read on the Lie algebra of the Lie
   group `U(n + 1)` (`TauCeti.ComplexProjectiveSpace.unitaryGroupOrthogonalMomentMap`), it is a
   coadjoint-equivariant moment map
   (`TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap`). By
@@ -53,7 +53,8 @@ moment map of the unitary action on `CPⁿ` for `-2π ω_FS`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph`), the map
   `[g] ↦ g • [e₀]` is a diffeomorphism from the homogeneous coadjoint orbit through
   `⟨diag(0, 1, …, 1), ·⟩` onto `CPⁿ` which pulls `+2π ω_FS` back to the Kirillov–Kostant–Souriau
-  form (`exists_diffeomorph_mpullback_two_pi_smul_eq_coadjointOrbitForm`, in the namespace
+  form, of which the inclusion of the orbit is minus a moment map
+  (`exists_diffeomorph_mpullback_two_pi_smul_eq_coadjointOrbitForm`, in the namespace
   `TauCeti.ComplexProjectiveSpace`).
 
 The sign is opposite to that of the line orbit through `⟨diag(1, 0, …, 0), ·⟩`, which is `CPⁿ`
@@ -68,7 +69,7 @@ covectors differ by the invariant `⟨1, ·⟩` and a sign.
 * `unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian`: `μ^⊥(L)` is the
   covector of the hyperplane `L^⊥`.
 * `TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap`: `μ^⊥` is
-  a coadjoint-equivariant moment map of the Lie group `U(n + 1)` for `+2π ω_FS`.
+  a coadjoint-equivariant moment map of the Lie group `U(n + 1)` for `-2π ω_FS`.
 * `exists_diffeomorph_mpullback_two_pi_smul_eq_coadjointOrbitForm`: `CPⁿ` with `+2π ω_FS` is the
   coadjoint orbit through `diag(0, 1, …, 1)` with its KKS form.
 
@@ -167,7 +168,7 @@ theorem stabilizer_unitaryCoadjointRepresentation_unitaryOrthogonalMomentMap
 
 /-! ### Lines and hyperplanes as points of Grassmannians -/
 
-/-- **The moment map is the inclusion moment map of the line orbit**: the moment covector
+/-- **The moment map is the inclusion of the line orbit**: the moment covector
 `μ(L) = ⟨Π_L, ·⟩` of a line is the covector of the point `Π_L` of `G(ℂⁿ⁺¹, 1)`. -/
 @[simp]
 theorem unitaryCovector_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
@@ -178,9 +179,9 @@ theorem unitaryCovector_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
 
 /-- **The orthogonal moment covector of `L` is the covector of the hyperplane `L^⊥`**: passing
 from the point `Π_L` of `G(ℂⁿ⁺¹, 1)` to the orthogonal complement `Π_(L^⊥) = 1 - Π_L` in
-`G(ℂⁿ⁺¹, n)`, the inclusion moment map of the orbit of rank-`n` projectors gives
+`G(ℂⁿ⁺¹, n)`, the inclusion of the orbit of rank-`n` projectors gives
 `⟨Π_(L^⊥), ·⟩ = μ^⊥(L)`. So `L ↦ L^⊥`, a homeomorphism `CPⁿ ≃ₜ G(ℂⁿ⁺¹, n)`, intertwines `μ^⊥`
-with the inclusion moment map of the Grassmannian of hyperplanes. -/
+with the inclusion of the Grassmannian of hyperplanes. -/
 theorem unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian
     (h : 1 + n = finrank ℂ (EuclideanSpace ℂ (Fin (n + 1)))) (x : ComplexProjectiveSpace n) :
     Euclidean.grassmannian.unitaryCovector
@@ -221,7 +222,7 @@ variable (n) in
 `μ^⊥(L) = ⟨Π_(L^⊥), ·⟩` (`TauCeti.ComplexProjectiveSpace.unitaryOrthogonalMomentMap`), read on the
 Lie algebra of the Lie group `U(n + 1)` through its identification
 `TauCeti.unitaryLieAlgebraEquiv` with the skew-Hermitian matrices. It is a coadjoint-equivariant
-moment map of the action `A • [y] = [A y]` for `+2π ω_FS`
+moment map of the action `A • [y] = [A y]` for `-2π ω_FS`
 (`TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap`). -/
 def unitaryGroupOrthogonalMomentMap (x : ComplexProjectiveSpace n) :
     Dual ℝ (GroupLieAlgebra (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
@@ -247,17 +248,17 @@ theorem unitaryGroupOrthogonalMomentMap_injective :
 
 /-- **The group-level orthogonal moment map of `U(n + 1)` on `CPⁿ`.** The orthogonal moment map
 `μ^⊥ = ⟨1, ·⟩ - μ`, read on the Lie algebra of the Lie group `U(n + 1)`, is a coadjoint-equivariant
-moment map of the action `A • [y] = [A y]` for the symplectic form `+2π ω_FS`: the negative of the
-moment map `μ` for `-2π ω_FS`, shifted by the coadjoint-invariant covector `⟨1, ·⟩`. -/
+moment map of the action `A • [y] = [A y]` for the symplectic form `-2π ω_FS`: the negative of the
+moment map `μ` for `+2π ω_FS`, shifted by the coadjoint-invariant covector `⟨1, ·⟩`. -/
 theorem isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap :
-    ((2 * Real.pi) • fubiniStudyForm n).IsEquivariantMomentMap
+    ((-(2 * Real.pi)) • fubiniStudyForm n).IsEquivariantMomentMap
       (unitaryGroupOrthogonalMomentMap n) := by
   -- The covector `⟨1, ·⟩`, read on the Lie algebra of the Lie group, is coadjoint invariant.
   have hν (g : unitaryGroup (Fin (n + 1)) ℂ) :=
     mem_stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_iff (s := 1) (U := g) |>.2
       (by simp)
   convert (isEquivariantMomentMap_unitaryGroupMomentMap (n := n)).neg.add_const hν using 1
-  · module
+  · exact neg_smul (R := ℝ) (2 * Real.pi) (fubiniStudyForm n)
   · ext x ξ
     simp [unitaryOrthogonalMomentMap_def, neg_add_eq_sub]
 
@@ -291,8 +292,10 @@ theorem exists_diffeomorph_mpullback_two_pi_smul_eq_coadjointOrbitForm :
       unitaryGroupOrthogonalMomentMap_injective (basePoint n)
       (orbitTangent_fundamental_unitaryGroup _),
     isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap.coadjointOrbitDiffeomorph_mk _ _ _,
-    SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm
-      isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap _ _ _,
+    by rw [show (2 * Real.pi) • fubiniStudyForm n = -((-(2 * Real.pi)) • fubiniStudyForm n) from
+        (neg_eq_iff_eq_neg.2 (neg_smul (R := ℝ) (2 * Real.pi) (fubiniStudyForm n))).symm, map_neg,
+      SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm
+        isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap, neg_neg],
     isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap.apply_coadjointOrbitDiffeomorph _ _ _⟩
 
 end LieGroup

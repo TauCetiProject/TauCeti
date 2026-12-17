@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 /-!
 # The reduced symplectic form of a level of a moment map
 
-Let `μ : M → 𝔤*` be a moment map, in the convention `ι_{Z_M} σ = d⟨μ, Z⟩`, for a symplectic form
+Let `μ : M → 𝔤*` be a moment map, in the convention `ι_{Z_M} σ = -d⟨μ, Z⟩`, for a symplectic form
 `σ` on `M`, and let `c ∈ 𝔤*` with coadjoint stabilizer `𝔤_c = {Z | ⁅Z, c⁆ = 0}`. The
 Marsden–Weinstein–Meyer theorem says that the restriction of `σ` to the level `μ⁻¹(c)` descends to
 a symplectic form on the quotient of the level by the stabilizer `G_c`. This file proves the
@@ -23,7 +23,7 @@ constructed:
 
 * a manifold `Z` with a smooth map `i : Z → M` into the level, `μ ∘ i = c`, whose tangent images
   are the tangent spaces `ker dμ` of the level, and along which the cocycle
-  `σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` of `μ` vanishes;
+  `σ(Z_M, Z'_M) + μ_{⁅Z, Z'⁆}` of `μ` vanishes;
 * a surjective smooth submersion `p : Z → Q` whose vertical tangent vectors are those sent by
   `di` into the stabilizer orbit directions `𝔤_c · i(z)`;
 * an action of `K` on `Z` by smooth maps over `p`, transitive on the fibres of `p` and preserving
@@ -36,7 +36,7 @@ pieces of levels with their tangent descriptions.
 
 The form `i^* σ` is closed, and it is basic for `p`
 (`TauCeti.SmoothTwoForm.IsMomentMap.isBasic_mpullback`): the vertical vectors of `p` are null
-directions of `i^* σ`, because `σ(Z_M, u) = ⟨dμ u, Z⟩` vanishes for `u` tangent to the level, and
+directions of `i^* σ`, because `σ(Z_M, u) = -⟨dμ u, Z⟩` vanishes for `u` tangent to the level, and
 `K` compares the points of a fibre. Its null directions are exactly the vertical directions of `p`,
 since the null directions of `σ` on `ker dμ` are `𝔤_c · i(z)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback`). So its descent is the
@@ -104,7 +104,7 @@ moment map `μ`, in the sense that its tangent images lie in `ker dμ`, and let 
 differentiable map whose vertical tangent vectors are sent by `di` into the orbit directions
 `𝔤 · i(z)`. If `K` acts on `Z` by smooth maps over `p`, transitively on the fibres of `p` and
 preserving `i^* σ`, then `i^* σ` is basic for `p`. The vertical vectors are null directions of
-`i^* σ` because `σ(Z_M, u) = ⟨dμ u, Z⟩` vanishes for `u` tangent to the level. -/
+`i^* σ` because `σ(Z_M, u) = -⟨dμ u, Z⟩` vanishes for `u` tangent to the level. -/
 theorem isBasic_mpullback {K : Type*} [SMul K Z] (h : σ.IsMomentMap a μ) (hi : ContMDiff J I ∞ i)
     (hrange : ∀ z, LinearMap.range (mfderiv J I i z).toLinearMap ≤
       LinearMap.ker (h.differential (i z)))
@@ -121,12 +121,12 @@ theorem isBasic_mpullback {K : Type*} [SMul K Z] (h : σ.IsMomentMap a μ) (hi :
     (fun z z' hzz' ↦ .inr (hfib z z' hzz')) (fun z u hu ↦ ?_)
     fun k ↦ by simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val (hinv k)
   -- A vertical vector `u` is sent by `di` to an orbit direction `Z_M`, and `σ(Z_M, di w)` is
-  -- `⟨dμ (di w), Z⟩ = 0`.
+  -- `-⟨dμ (di w), Z⟩ = 0`.
   refine LinearMap.mem_ker.2 (LinearMap.ext fun w ↦ ?_)
   obtain ⟨Z, hZ⟩ := (a.mem_orbitTangent_iff _).1 (hker z hu)
   rw [ContinuousLinearMap.coe_coe] at hZ
-  rw [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, ← hZ,
-    ← h.differential_apply_eq_eval₂, LinearMap.zero_apply]
+  rw [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, ← hZ, h.eval₂_apply,
+    ← h.differential_apply, LinearMap.zero_apply, neg_eq_zero]
   exact LinearMap.congr_fun (hrange z ⟨w, rfl⟩) Z
 
 /-- **The reduced symplectic form.** Let `σ` be a symplectic form on `M` with a moment map `μ`,

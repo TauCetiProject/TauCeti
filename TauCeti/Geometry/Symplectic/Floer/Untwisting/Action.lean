@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Untwisting.Basic
 # Areas, caps and actions under untwisting by the Hamiltonian flow
 
 Let `σ` be a symplectic form on a finite-dimensional boundaryless manifold `M`, `H : ℝ → M → ℝ` a
-`C²` time-dependent Hamiltonian whose Hamiltonian vector fields `ι_{X_{H t}} σ = d(H t)` have a
+`C²` time-dependent Hamiltonian whose Hamiltonian vector fields `ι_{X_{H t}} σ = -d(H t)` have a
 complete suspension, and `φ_t = φ_{0, t}` its time-dependent flow from time `0`. Moving a map
 `v : ℝ × ℝ → M` by the flow gives
 
@@ -25,13 +25,13 @@ which turns solutions of the unperturbed Cauchy–Riemann equation with the seam
 the smooth cylinders and caps, the area conditions and the action functionals along this
 dictionary.
 
-* **Area.** Since the flow is symplectic and `σ(·, X_{H t}) = -d(H t)`, the area of `w` over
-  `[a, b] × [0, 1]` is that of `v` minus the change of the Hamiltonian term between the loops at
+* **Area.** Since the flow is symplectic and `σ(·, X_{H t}) = d(H t)`, the area of `w` over
+  `[a, b] × [0, 1]` is that of `v` plus the change of the Hamiltonian term between the loops at
   `s = a` and `s = b`:
-  `∫ w^* σ = ∫ v^* σ - ∫₀¹ H(t, w(b, t)) dt + ∫₀¹ H(t, w(a, t)) dt`
+  `∫ w^* σ = ∫ v^* σ + ∫₀¹ H(t, w(b, t)) dt - ∫₀¹ H(t, w(a, t)) dt`
   (`TauCeti.SmoothTwoForm.IsSymplectic.rectangleIntegral_timeDependentFlowOf`). Hence the action of
-  the loop `w(0, ·)` measured against `w` is the area of `v` minus the Hamiltonian term of the far
-  end, `𝒜_H(w(0, ·), w) = ∫ v^* σ - ∫₀¹ H(t, w(1, t)) dt`
+  the loop `w(0, ·)` measured against `w` is minus the area of `v` minus the Hamiltonian term of the
+  far end, `𝒜_H(w(0, ·), w) = -∫ v^* σ - ∫₀¹ H(t, w(1, t)) dt`
   (`TauCeti.SmoothTwoForm.IsSymplectic.cylinderAction_timeDependentFlowOf`).
 * **Cylinders.** Since moving a map by the flow preserves and reflects smoothness
   (`TauCeti.contMDiff_timeDependentFlowOf_comp_iff`), the map `w` is a smooth cylinder from
@@ -51,8 +51,8 @@ dictionary.
   is the action of the loop `φ ∘ γ` for `H` relative to `φ ∘ γ₀`, up to the constant
   `∫₀¹ H(t, φ_t(γ₀ t)) dt` fixed by the reference
   (`TauCeti.SmoothTwoForm.IsSymplectic.seamedReferenceAction_eq_referenceAction_add`). In the
-  contractible sector the action of the loop `φ ∘ γ`, measured against caps, is the area of a
-  seamed cylinder from `γ` to the backward trajectory of the endpoint `p` of the cap, minus
+  contractible sector the action of the loop `φ ∘ γ`, measured against caps, is minus the area of
+  a seamed cylinder from `γ` to the backward trajectory of the endpoint `p` of the cap, minus
   `∫₀¹ H(t, p) dt`
   (`TauCeti.SmoothTwoForm.IsSymplectic.contractibleAction_timeDependentFlowOf`).
 
@@ -175,15 +175,15 @@ include hσ hH hc hX
 /-- **The area of an untwisted map.** For a symplectic form `σ`, a `C²` Hamiltonian `H` whose
 Hamiltonian vector fields have a complete suspension and a `C¹` map `v`, the map
 `w(s, t) = φ_t (v(s, t))`, with `φ_t = φ_{r, t}` the flow from any initial time `r`, has area
-`∫ w^* σ = ∫ v^* σ - ∫₀¹ H(t, w(b, t)) dt + ∫₀¹ H(t, w(a, t)) dt` over `[a, b] × [0, 1]`. -/
+`∫ w^* σ = ∫ v^* σ + ∫₀¹ H(t, w(b, t)) dt - ∫₀¹ H(t, w(a, t)) dt` over `[a, b] × [0, 1]`. -/
 theorem rectangleIntegral_timeDependentFlowOf (r : ℝ) {v : ℝ × ℝ → M}
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) {a b : ℝ} (hab : a ≤ b) :
     rectangleIntegral σ.val
         (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r z.2 (v z))
         (a, 0) (b, 1) =
-      rectangleIntegral σ.val v (a, 0) (b, 1) -
+      rectangleIntegral σ.val v (a, 0) (b, 1) +
           (∫ t in 0..1, H t
-            (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t (v (b, t)))) +
+            (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t (v (b, t)))) -
         ∫ t in 0..1, H t
           (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t (v (a, t))) := by
   set w : ℝ × ℝ → M :=
@@ -209,14 +209,14 @@ theorem rectangleIntegral_timeDependentFlowOf (r : ℝ) {v : ℝ × ℝ → M}
 
 /-- **The action of an untwisted map.** For `w(s, t) = φ_t (v(s, t))` as in
 `TauCeti.SmoothTwoForm.IsSymplectic.rectangleIntegral_timeDependentFlowOf`, the action of the loop
-`w(0, ·)` measured against `w` is the area of `v` over the unit square minus the Hamiltonian term
-of the loop `w(1, ·)` at the far end:
-`𝒜_H(w(0, ·), w) = ∫ v^* σ - ∫₀¹ H(t, w(1, t)) dt`. -/
+`w(0, ·)` measured against `w` is minus the area of `v` over the unit square minus the Hamiltonian
+term of the loop `w(1, ·)` at the far end:
+`𝒜_H(w(0, ·), w) = -∫ v^* σ - ∫₀¹ H(t, w(1, t)) dt`. -/
 theorem cylinderAction_timeDependentFlowOf (r : ℝ) {v : ℝ × ℝ → M}
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) :
     cylinderAction σ.val H
         (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r z.2 (v z)) =
-      rectangleIntegral σ.val v (0, 0) (1, 1) -
+      -rectangleIntegral σ.val v (0, 0) (1, 1) -
         ∫ t in 0..1, H t
           (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t (v (1, t))) := by
   rw [cylinderAction_def,
@@ -322,8 +322,8 @@ theorem seamedReferenceAction_eq_referenceAction_add (hT : VanishesOnTori σ.val
 spheres, `H` a `C²` Hamiltonian with smooth Hamiltonian vector fields whose suspension is
 complete, `φ_t = φ_{0, t}` its flow and `ψ⁻¹ = φ_{1, 0}`. If `v` is a smooth `ψ⁻¹`-seamed cylinder
 from `γ` to the backward trajectory `t ↦ φ_t⁻¹(p)` of a point `p`, then the action of the loop
-`φ ∘ γ`, measured against caps, is the area of `v` minus `∫₀¹ H(t, p) dt`: the untwisting of `v`
-is a cap of `φ ∘ γ` ending at `p`. -/
+`φ ∘ γ`, measured against caps, is minus the area of `v` minus `∫₀¹ H(t, p) dt`: the untwisting of
+`v` is a cap of `φ ∘ γ` ending at `p`. -/
 theorem contractibleAction_timeDependentFlowOf (hS : VanishesOnSpheres σ.val) {γ : ℝ → M}
     {v : ℝ × ℝ → M} {p : M}
     (hv : IsSmoothSeamedCylinder I
@@ -331,7 +331,7 @@ theorem contractibleAction_timeDependentFlowOf (hS : VanishesOnSpheres σ.val) {
       (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) t 0 p) v) :
     σ.contractibleAction H
         (fun t ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 t (γ t)) =
-      rectangleIntegral σ.val v (0, 0) (1, 1) - ∫ t in 0..1, H t p := by
+      -rectangleIntegral σ.val v (0, 0) (1, 1) - ∫ t in 0..1, H t p := by
   have hX₁ := hX.of_le (m := 1) (by simp)
   have hw := (isSmoothCylinder_timeDependentFlowOf_const_iff hc hX p).mpr hv
   rw [contractibleAction_eq hS hw,

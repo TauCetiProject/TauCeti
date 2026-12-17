@@ -135,8 +135,8 @@ private theorem toContinuousLinearMap_comp_adjointContinuousLinearMap
 variable (h𝔪 : Disjoint ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule
     𝔪.toSubmodule)
   (h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔪.toSubmodule =
-    (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule)
-  (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule 𝔮.toSubmodule)
+    (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule)
+  (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule 𝔮.toSubmodule)
 include h𝔪 h𝔪' h𝔮
 
 /-- The splitting `𝔤 = (𝔤_p ⊕ 𝔪) ⊕ 𝔮` gives `𝔤 = 𝔪 ⊕ (𝔤_p ⊕ 𝔮)`. -/
@@ -219,12 +219,12 @@ theorem apply_lie_modelSubmoduleEquiv_eq_zero (m : modelSubmodule (I := I) 𝔪.
     (ζ : GroupLieAlgebra I G) :
     μ p ⁅(modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G), ζ⁆ = 0 := by
   have hm : (modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G) ∈
-      (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule := by
+      (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule := by
     rw [← h𝔪']
     exact Submodule.mem_sup_right (modelSubmoduleEquiv 𝔪.toSubmodule m).property
-  exact (Module.Dual.kirillovForm_apply _ _ _).symm.trans
-    ((μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
-      ((LieSubalgebra.mem_toSubmodule _).1 hm) ζ)
+  have h := (-μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
+    ((LieSubalgebra.mem_toSubmodule _).1 hm) ζ
+  rwa [Module.Dual.kirillovForm_apply, LinearMap.neg_apply, neg_eq_zero] at h
 
 /-- **`P` is equivariant** for the adjoint action of the stabilizer of `p`: the summands `𝔪` and
 `𝔤_p ⊕ 𝔮` are invariant. -/
@@ -364,8 +364,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 variable (h𝔪 : Disjoint ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule
     𝔪.toSubmodule)
   (h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔪.toSubmodule =
-    (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule)
-  (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule 𝔮.toSubmodule)
+    (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule)
+  (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule 𝔮.toSubmodule)
 include h𝔪 h𝔪' h𝔮
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F (stabilizer G p)]
@@ -386,7 +386,7 @@ omit [I.Boundaryless] [IM.Boundaryless] [T2Space M] in
 include hμ in
 /-- **The equivariant linear normal form in the coordinates of the local model.** Some linear
 isomorphism `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` carries the model form
-`b(m) - a(m') + μ(p) ⁅q, q'⁆ + ω_V(u, w)` to `σ_p`, sends `(m, 0, 0, 0)` to `m_M(p)` and
+`b(m) - a(m') - μ(p) ⁅q, q'⁆ + ω_V(u, w)` to `σ_p`, sends `(m, 0, 0, 0)` to `m_M(p)` and
 `(0, 0, q, 0)` to `q_M(p)`, and intertwines the actions of `G_p` on the fibre directions. -/
 theorem exists_linearEquiv_symplecticSlice :
     haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
@@ -394,7 +394,7 @@ theorem exists_linearEquiv_symplecticSlice :
     ∃ e : ((modelSubmodule (I := I) 𝔪.toSubmodule ×
           Dual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) ×
         (𝔮.toSubmodule × SymplecticSliceModule I G hσ p)) ≃ₗ[ℝ] TangentSpace IM p,
-      (∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
+      (∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 -
         μ p ⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ +
         SymplecticSliceModule.symplecticForm hσ x.2.2 y.2.2) ∧
       (∀ m : modelSubmodule (I := I) 𝔪.toSubmodule, e ((m, 0), (0, 0)) =
@@ -412,30 +412,34 @@ theorem exists_linearEquiv_symplecticSlice :
     hσ.exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice
       (fun g _ ↦ hσG g) (hμ.momentCocycle_eq_zero p)
       (ProperSMul.isCompact_stabilizer p) h𝔪 h𝔪' h𝔮
-  -- The linear normal form, evaluated: `σ_p(e x, e y) = b(m) - a(m') + ν ⁅q, q'⁆ + ω_V(u, w)`.
+  -- The linear normal form, evaluated: `σ_p(e x, e y) = a(m') - b(m) - ν ⁅q, q'⁆ + ω_V(u, w)`.
   have he' (x y : (𝔪.toSubmodule × Dual ℝ 𝔪.toSubmodule) × (𝔮.toSubmodule ×
       hσ.SymplecticSlice (InfinitesimalAction.fundamental I G IM M) p)) :
-      σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
+      σ.eval₂ p (e x) (e y) = x.1.2 y.1.1 - y.1.2 x.1.1 -
         μ p ⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ +
         (hσ.symplecticFormAt p).reduction ((hσ.symplecticFormAt p).orthogonal
           ((InfinitesimalAction.fundamental I G IM M).orbitTangent p)) x.2.2 y.2.2 := by
     have h := he.apply x y
     simp only [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, SymplecticForm.prod_apply,
-      cotangentSymplecticForm_apply, Module.Dual.kirillovSymplecticForm_apply] at h
-    rw [h, add_assoc]
-  -- Read `𝔪` in the model space through `modelSubmoduleEquiv`, its dual through the dual map,
-  -- and the slice module as the symplectic slice through `SymplecticSliceModule.linearEquiv`.
-  let D := (modelSubmoduleEquiv (I := I) 𝔪.toSubmodule).symm.dualMap
+      cotangentSymplecticForm_apply, Module.Dual.kirillovSymplecticForm_apply,
+      LinearMap.neg_apply] at h
+    rw [h, sub_eq_add_neg _ (μ p _), add_assoc]
+  -- Read `𝔪` in the model space through `modelSubmoduleEquiv`, its dual through minus the dual
+  -- map, which turns the cotangent part `a(m') - b(m)` into the `b(m) - a(m')` of the model, and
+  -- the slice module as the symplectic slice through `SymplecticSliceModule.linearEquiv`.
+  let D := (modelSubmoduleEquiv (I := I) 𝔪.toSubmodule).symm.dualMap.trans (LinearEquiv.neg ℝ)
   let e' := (((modelSubmoduleEquiv 𝔪.toSubmodule).prodCongr D).prodCongr
     ((LinearEquiv.refl ℝ 𝔮.toSubmodule).prodCongr (SymplecticSliceModule.linearEquiv hσ))).trans e
   have he'_apply : ∀ z, e' z = e ((modelSubmoduleEquiv 𝔪.toSubmodule z.1.1, D z.1.2),
       (z.2.1, SymplecticSliceModule.linearEquiv hσ z.2.2)) := fun _ ↦ rfl
   have hD (b : Dual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
       (m : modelSubmodule (I := I) 𝔪.toSubmodule) :
-      D b (modelSubmoduleEquiv 𝔪.toSubmodule m) = b m := by
-    rw [LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply]
+      D b (modelSubmoduleEquiv 𝔪.toSubmodule m) = -b m := by
+    rw [LinearEquiv.trans_apply, LinearEquiv.neg_apply, LinearMap.neg_apply,
+      LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply]
   refine ⟨e', fun x y ↦ ?_, fun m ↦ ?_, fun q ↦ ?_, fun k a v ↦ ?_⟩
   · rw [he'_apply, he'_apply, he', SymplecticSliceModule.symplecticForm_apply, hD, hD]
+    ring
   · rw [he'_apply]
     dsimp only
     rw [map_zero, map_zero, he𝔪]
@@ -445,7 +449,13 @@ theorem exists_linearEquiv_symplecticSlice :
     exact he𝔮 q
   rw [he'_apply, he'_apply]
   dsimp only
-  rw [SymplecticSliceModule.linearEquiv_smul, map_zero, Lie.dualMap_strongDualCoadjointAction_smul]
+  have hDk : D ((k • a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :
+      modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ) =
+      -(modelSubmoduleEquiv (I := I) 𝔪.toSubmodule).symm.dualMap
+        ((k • a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :
+          modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ) := rfl
+  rw [SymplecticSliceModule.linearEquiv_smul, map_zero, hDk,
+    Lie.dualMap_strongDualCoadjointAction_smul, ← map_neg]
   have h := heK k ((0, D (a : modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ)),
     (0, SymplecticSliceModule.linearEquiv hσ v))
   simp only [Representation.prod_apply_apply, map_zero, MonoidHom.comp_apply,

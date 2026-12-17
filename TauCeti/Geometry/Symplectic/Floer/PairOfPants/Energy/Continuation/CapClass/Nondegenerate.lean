@@ -32,16 +32,16 @@ complex structures tamed by `ω`, `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_
 are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * **the energy identity**
-  `E(u) = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_{K_L}(u)`,
+  `E(u) = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∫_S R_{K_L}(u)`,
   for integrable energy
   (`integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_action_of_cylindrical`),
   where `A_H` is the capped action `TauCeti.Floer.SphericalCapClass.action` and
   `a((κ₀ ⊔_u κ₁) -ᵥ κ)` the area of the class of `u` relative to the three cap classes;
-* **the action bound** `-∑ q, (B_q + D_q) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) +
+* **the action bound** `-∑ q, (B_q + D_q) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) +
   a((κ₀ ⊔_u κ₁) -ᵥ κ)`
-  (`neg_sum_le_action_add_action_sub_action_of_pairOfPantsContinuationPerturbation_of_cylindrical`);
+  (`neg_sum_le_action_sub_action_sub_action_of_pairOfPantsContinuationPerturbation_of_cylindrical`);
 * **the energy cutoff**: the energy of `u` over every region `Ω ⊆ S` is at most
-  `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∑ q, (B_q + D_q)`
+  `A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∑ q, (B_q + D_q)`
 (`setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_action_add_of_cylindrical`).
 
 The last two need no hypothesis on the energy of `u`, and their constant `∑ q, (B_q + D_q)` bounds
@@ -86,8 +86,8 @@ variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
 
-/-- **The energy identity of a Floer pair of pants with continuation necks and nondegenerate ends
-at cap classes of its asymptotic orbits.** Let `ω` be a closed nondegenerate two-form on a compact
+/-- **The energy identity of a Floer pair of pants with continuation necks and nondegenerate ends at
+cap classes of its asymptotic orbits.** Let `ω` be a closed nondegenerate two-form on a compact
 manifold `M`, and `a` a homomorphism on `H₂(M; ℤ)` which is the integral of `ω` on spherical
 classes. Let `K_L` be the pair-of-pants perturbation with continuation necks at the positions `L_q`
 from period-one `C¹` inner Hamiltonians `G_q` to outer Hamiltonians `H_q`. Let `u` be a smooth
@@ -95,10 +95,10 @@ solution of `(du - X_{K_L})^{0,1} = 0` on `S` whose energy density and symplecti
 integrable over `S`, whose loops along the input ends `0`, `1` and the output end converge to loops
 `γ₀`, `γ₁` and `γ`, and whose ends are cylindrical and nondegenerate in symplectic charts beyond a
 height `s₀ ≥ 2 + ∑ q, |L_q|`, as in
-`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`. Then for cap classes
-`κ₀`, `κ₁`, `κ` of these loops the energy of `u` is the capped actions of the inputs, for the outer
-Hamiltonians, minus that of the output, plus the area of the class of `u` relative to the three cap
-classes, minus the integrated curvature of `K_L`. -/
+`integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_cylindrical`. Then for cap classes
+`κ₀`, `κ₁`, `κ` of these loops the energy of `u` is the capped action of the output, for the outer
+Hamiltonians, minus those of the inputs, plus the area of the class of `u` relative to the three cap
+classes, plus the integrated curvature of `K_L`. -/
 theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_action_of_cylindrical
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
@@ -164,14 +164,14 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_actio
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
-          -ᵥ κ) -
+          -ᵥ κ) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦
             pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
@@ -180,7 +180,7 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_actio
               Complex.I)
           z (u z) :=
   -- The datum is `C¹` on `S × M` and equal to `H_q(t) dt` beyond the height `2 + ∑ q, |L_q|`.
-  hω.integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical (H := H)
+  hω.integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_cylindrical (H := H)
     (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH hHs
     hu hfloer hE hA
@@ -191,12 +191,12 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_actio
 
 /-- **The energy cutoff of a Floer pair of pants with continuation necks and nondegenerate ends at
 cap classes of its asymptotic orbits.** Under the hypotheses of
-`integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_action_of_cylindrical`,
-without integrability of the energy density, let the almost complex structures `J z` be tamed by
-`ω`, and let `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`. Then the energy of `u` over every region
-`Ω ⊆ S` is at most the capped actions of the inputs, for the outer Hamiltonians, minus that of the
-output, plus the area of the class of `u` relative to the three cap classes, plus
-`∑ q, (B_q + D_q)`, whatever the neck positions. -/
+`integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_action_of_cylindrical`, without
+integrability of the energy density, let the almost complex structures `J z` be tamed by `ω`, and
+let `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`. Then the energy of `u` over every region `Ω ⊆ S`
+is at most the capped action of the output, for the outer Hamiltonians, minus those of the inputs,
+plus the area of the class of `u` relative to the three cap classes, plus `∑ q, (B_q + D_q)`,
+whatever the neck positions. -/
 theorem
   setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_action_add_of_cylindrical
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
@@ -262,16 +262,16 @@ theorem
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + ∑ q, (B q + D q) :=
-  -- The integrated curvature of `K_L` along `u` is at least `-∑ q, (B_q + D_q)`.
-  hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical (H := H)
+  -- The integrated curvature of `K_L` along `u` is at most `∑ q, (B_q + D_q)`.
+  hω.setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical (H := H)
     (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH hHs
     hu hfloer hA
@@ -280,17 +280,17 @@ theorem
     hs₀ hY huY hJq hJt φ hYφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hYW hΛ hnd hγ₀ hγ₁ hγ ha₀ ha₁
     ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
-      hGs hHs hGB hHB hD L u _)).1 hJ hΩ
+      hGs hHs hGB hHB hD L u _)).2 hJ hΩ
 
 /-- **The action bound of a Floer pair of pants with continuation necks and nondegenerate ends at
 cap classes of its asymptotic orbits.** Under the hypotheses of
 `setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_action_add_of_cylindrical`,
-the capped actions of the inputs, for the outer Hamiltonians, minus that of the output, plus the
+the capped action of the output, for the outer Hamiltonians, minus those of the inputs, plus the
 area of the class of `u` relative to the three cap classes, is at least `-∑ q, (B_q + D_q)`,
 whatever the neck positions. For fixed cap classes of the asymptotic orbits this bounds below the
 area of the class of every solution of the family between them. -/
 theorem
-  neg_sum_le_action_add_action_sub_action_of_pairOfPantsContinuationPerturbation_of_cylindrical
+  neg_sum_le_action_sub_action_sub_action_of_pairOfPantsContinuationPerturbation_of_cylindrical
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -349,16 +349,16 @@ theorem
     (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z)) :
     -∑ q, (B q + D q) ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) :=
-  -- The integrated curvature of `K_L` along `u` is at least `-∑ q, (B_q + D_q)`.
-  hω.neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical (H := H)
+  -- The integrated curvature of `K_L` along `u` is at most `∑ q, (B_q + D_q)`.
+  hω.neg_le_action_sub_action_sub_action_of_isComplexLinearMap_of_cylindrical (H := H)
     (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH hHs
     hu hfloer hA
@@ -367,6 +367,6 @@ theorem
     hs₀ hY huY hJq hJt φ hYφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hYW hΛ hnd hγ₀ hγ₁ hγ ha₀ ha₁
     ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
-      hGs hHs hGB hHB hD L u _)).1 hJ
+      hGs hHs hGB hHB hD L u _)).2 hJ
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.RealDeriv
@@ -22,7 +23,6 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
-import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -39,8 +39,8 @@ cotangent bundle of the universal cover of the punctured plane, the lifts of the
 **The phase space.** The exponential `ζ ↦ exp ζ` is the universal covering of the punctured plane
 `ℂ ∖ {0} = ℝ² ∖ {0}`. Its cotangent bundle is identified with `ℂ × ℂ`, a point `(ζ, p)` being the
 covector at `ζ` that is the pullback of the momentum `p ∈ ℝ²` at `exp ζ`. In these coordinates
-the canonical symplectic form is the pullback of the standard symplectic form
-`ω₀ = dq₁ ∧ dp₁ + dq₂ ∧ dp₂` of `T*ℝ² = ℂ × ℂ` along the covering map
+the canonical symplectic form is the pullback of the canonical symplectic form
+`dp₁ ∧ dq₁ + dp₂ ∧ dq₂` of `T*ℝ² = ℂ × ℂ` (`TauCeti.canSymplecticForm`) along the covering map
 `(ζ, p) ↦ (exp ζ, p)` (`TauCeti.Examples.CommutingFlow.expCover`). We take this pulled-back form
 `TauCeti.Examples.CommutingFlow.expCoverForm` as the definition; it is symplectic
 (`TauCeti.Examples.CommutingFlow.isSymplectic_expCoverForm`), since the differential of the
@@ -136,21 +136,21 @@ theorem bijective_mfderiv_expCover (x : ℂ × ℂ) :
     simp [← mul_assoc, ← exp_add]
 
 /-- The canonical symplectic form of the cotangent bundle of the universal cover of the punctured
-plane, in the coordinates `(ζ, p)`: the pullback of the standard symplectic form of `ℂ × ℂ` along
+plane, in the coordinates `(ζ, p)`: the pullback of the canonical symplectic form of `ℂ × ℂ` along
 the covering map `(ζ, p) ↦ (exp ζ, p)`. -/
 def expCoverForm : SmoothTwoForm 𝓘(ℝ, ℂ × ℂ) (ℂ × ℂ) :=
-  SmoothForm.mpullback expCover contMDiff_expCover (stdSymplecticForm (V := ℂ)).constSmooth
+  SmoothForm.mpullback expCover contMDiff_expCover (canSymplecticForm (V := ℂ)).constSmooth
 
-/-- The pulled-back form evaluates as the standard symplectic form on the images of the vectors. -/
+/-- The pulled-back form evaluates as the canonical symplectic form on the images of the vectors. -/
 theorem eval₂_expCoverForm (x : ℂ × ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ × ℂ) x) :
     SmoothBundleForm.eval₂ expCoverForm x v w =
-      stdSymplecticForm ((exp x.1 * v.1, v.2) : ℂ × ℂ) (exp x.1 * w.1, w.2) := by
+      canSymplecticForm ((exp x.1 * v.1, v.2) : ℂ × ℂ) (exp x.1 * w.1, w.2) := by
   rw [expCoverForm, SmoothForm.eval₂_mpullback, mfderiv_expCover_apply, mfderiv_expCover_apply,
     SymplecticForm.constSmooth_apply]
 
 /-- The canonical form of the cotangent bundle of the universal cover is symplectic. -/
 theorem isSymplectic_expCoverForm : expCoverForm.IsSymplectic := by
-  have h₀ := SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := ℂ))
+  have h₀ := SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := ℂ))
   -- `IsNondegenerate` is not exposed, so pass through its characterisation by kernels.
   refine ⟨h₀.isClosed.mpullback _ _,
     SmoothTwoForm.isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot.2 fun x ↦ ?_⟩
@@ -168,13 +168,13 @@ theorem hamiltonianVectorField_expCoverForm_inner_snd (c : ℂ) (x : ℂ × ℂ)
   -- The covering map carries `X_⟪c, p⟫` to the constant field `(c, 0)` downstairs, and so does it
   -- carry `(c exp(-ζ), 0)`; its differential is injective.
   have h := isSymplectic_expCoverForm.isNondegenerate.mfderiv_hamiltonianVectorField_comp
-    (SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := ℂ))).isNondegenerate
+    (SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := ℂ))).isNondegenerate
     contMDiff_expCover rfl (bijective_mfderiv_expCover x).2
     (g := fun y : ℂ × ℂ ↦ ⟪c, y.2⟫_ℝ)
     ((ContDiff.inner ℝ contDiff_const contDiff_snd).contMDiff.mdifferentiableAt
       (n := 1) one_ne_zero)
   rw [SymplecticForm.hamiltonianVectorField_constSmooth,
-    stdSymplecticForm_hamiltonianVectorField_inner_snd] at h
+    canSymplecticForm_hamiltonianVectorField_inner_snd] at h
   refine (bijective_mfderiv_expCover x).1 (h.trans ?_)
   symm
   refine (mfderiv_expCover_apply x _).trans (Prod.ext ?_ rfl)

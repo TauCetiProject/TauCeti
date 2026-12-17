@@ -24,9 +24,9 @@ coadjoint orbit through `ν` with `ν Z = r` is the plane `{μ | μ Z = r}`, and
 to translations and the generators to constant vector fields. This file completes the plane model
 with the momentum map and the infinitesimal action.
 
-**The momentum map.** In the coordinates `(p, q)`, the orbit map `[g] ↦ Ad*_g ν`, which is the
-coadjoint-equivariant momentum map of the KKS form, becomes the inclusion `(p, q) ↦ (p, q, r)` of
-the plane into `𝔫*` (`TauCeti.Nil.coadjointOrbitPlaneMomentMap`,
+**The momentum map.** In the coordinates `(p, q)`, the orbit map `[g] ↦ Ad*_g ν`, minus which is
+the coadjoint-equivariant momentum map of the KKS form, becomes the inclusion `(p, q) ↦ (p, q, r)`
+of the plane into `𝔫*` (`TauCeti.Nil.coadjointOrbitPlaneMomentMap`,
 `TauCeti.Nil.coadjointOrbitPlaneMomentMap_coadjointOrbitPlaneDiffeomorph`): the functional with
 value `p s + q t + r u` on `ξ = (s, t, u)`.
 
@@ -38,18 +38,19 @@ map intertwines these translations with the coadjoint action:
 depends only on `(x, y)`, so the centre `{(0, 0, z)}` of `Nil` acts trivially.
 
 **The infinitesimal action.** For `r ≠ 0`, the components of the momentum map
-`(p, q) ↦ p s + q t + r u` close under the Poisson bracket of `dp ∧ dq / r`:
-`{μ_ξ, μ_η} = μ_⁅ξ, η⁆ = r (s t' - t s')`. They therefore generate an infinitesimal action of `𝔫`
+`(p, q) ↦ -(p s + q t + r u)` close under the Poisson bracket of `dp ∧ dq / r`:
+`{μ_ξ, μ_η} = -μ_⁅ξ, η⁆ = r (s t' - t s')`. They therefore generate an infinitesimal action of `𝔫`
 on the plane (`TauCeti.Nil.coadjointOrbitPlaneAction`), in which `ξ = (s, t, u)` generates the
 constant vector field `(r t, -r s)`
 (`TauCeti.Nil.fromTangentSpace_coadjointOrbitPlaneAction_apply`), the infinitesimal translation of
-the group action. The map `(p, q) ↦ (p, q, r)` is a momentum map of this action for
-`dp ∧ dq / r` (`TauCeti.Nil.isMomentMap_coadjointOrbitPlaneMomentMap`), and it is infinitesimally
-equivariant: its cocycle vanishes (`TauCeti.Nil.momentCocycle_coadjointOrbitPlaneAction`). The
-plane coordinates carry the generators of the coadjoint orbit to this action
+the group action. The map `(p, q) ↦ -(p, q, r)` is a momentum map of this action for
+`dp ∧ dq / r` (`TauCeti.Nil.isMomentMap_neg_coadjointOrbitPlaneMomentMap`), and it is
+infinitesimally equivariant: its cocycle vanishes
+(`TauCeti.Nil.momentCocycle_coadjointOrbitPlaneAction`). The plane coordinates carry the generators
+of the coadjoint orbit to this action
 (`TauCeti.Nil.mfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField`, from
 `TauCeti.Nil.mvfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField`), so the plane model
-`(ℝ × ℝ, dp ∧ dq / r, (p, q) ↦ (p, q, r))` is the coadjoint orbit with its KKS form and momentum
+`(ℝ × ℝ, dp ∧ dq / r, (p, q) ↦ -(p, q, r))` is the coadjoint orbit with its KKS form and momentum
 map.
 
 The translations of the plane alone, an abelian Lie algebra, have the Heisenberg cocycle
@@ -69,10 +70,10 @@ Heisenberg Lie algebra is the central extension of `ℝ²` by this cocycle, and 
 
 * `TauCeti.Nil.coadjointOrbitPlaneMomentMap_coadjointOrbitPlaneDiffeomorph`: in the plane
   coordinates, the orbit map is `(p, q) ↦ (p, q, r)`.
-* `TauCeti.Nil.coadjointRepresentation_apply_coadjointOrbitPlaneMomentMap`: the momentum map
+* `TauCeti.Nil.coadjointRepresentation_apply_coadjointOrbitPlaneMomentMap`: the orbit map
   intertwines the translations of the plane with the coadjoint action.
-* `TauCeti.Nil.isMomentMap_coadjointOrbitPlaneMomentMap`,
-  `TauCeti.Nil.momentCocycle_coadjointOrbitPlaneAction`: `(p, q) ↦ (p, q, r)` is an infinitesimally
+* `TauCeti.Nil.isMomentMap_neg_coadjointOrbitPlaneMomentMap`,
+  `TauCeti.Nil.momentCocycle_coadjointOrbitPlaneAction`: `(p, q) ↦ -(p, q, r)` is an infinitesimally
   equivariant momentum map of the plane action for `dp ∧ dq / r`.
 * `TauCeti.Nil.mfderiv_coadjointOrbitPlaneDiffeomorph_fundamentalVectorField`: the plane
   coordinates carry the generators of the coadjoint orbit to the plane action.
@@ -100,16 +101,16 @@ local notation "R3" => ℝ × ℝ × ℝ
 
 variable (r : ℝ)
 
-/-- **The momentum map of a coadjoint orbit of Nil in the plane coordinates**: the map
-`(p, q) ↦ (p, q, r)` of the plane into the dual of the Lie algebra of Nil, sending `(p, q)` to
-the functional with value `p s + q t + r u` on `ξ = (s, t, u)`. For `r ≠ 0` it is the orbit map of
-the coadjoint orbit through any `ν` with `ν Z = r`, read in the coordinates `(p, q) = (μ X, μ Y)`
+/-- **The orbit map of a coadjoint orbit of Nil in the plane coordinates**, minus its momentum map:
+the map `(p, q) ↦ (p, q, r)` of the plane into the dual of the Lie algebra of Nil, sending `(p, q)`
+to the functional with value `p s + q t + r u` on `ξ = (s, t, u)`. For `r ≠ 0` it is the orbit map
+of the coadjoint orbit through any `ν` with `ν Z = r`, read in the coordinates `(p, q) = (μ X, μ Y)`
 (`TauCeti.Nil.coadjointOrbitPlaneMomentMap_coadjointOrbitPlaneDiffeomorph`). -/
 def coadjointOrbitPlaneMomentMap (c : ℝ × ℝ) : Dual ℝ (GroupLieAlgebra 𝓘(ℝ, R3) Nil) :=
   (LinearMap.mulLeft ℝ c.1).coprod ((LinearMap.mulLeft ℝ c.2).coprod (LinearMap.mulLeft ℝ r)) ∘ₗ
     (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) : GroupLieAlgebra 𝓘(ℝ, R3) Nil →ₗ[ℝ] R3)
 
-/-- The momentum map `(p, q) ↦ (p, q, r)` takes the value `p s + q t + r u` on
+/-- The orbit map `(p, q) ↦ (p, q, r)` takes the value `p s + q t + r u` on
 `ξ = (s, t, u)`. -/
 @[simp]
 theorem coadjointOrbitPlaneMomentMap_apply (c : ℝ × ℝ) (ξ : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
@@ -119,7 +120,7 @@ theorem coadjointOrbitPlaneMomentMap_apply (c : ℝ × ℝ) (ξ : GroupLieAlgebr
         r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.2 := by
   simp [coadjointOrbitPlaneMomentMap, LinearMap.coprod_apply, LinearMap.mulLeft_apply, add_assoc]
 
-/-- **The momentum map in the plane coordinates is equivariant.** The coadjoint action of
+/-- **The orbit map in the plane coordinates is equivariant.** The coadjoint action of
 `g = (x, y, z)` moves `(p, q, r)` to `(p + r y, q - r x, r)`. -/
 theorem coadjointRepresentation_apply_coadjointOrbitPlaneMomentMap (g : Nil) (c : ℝ × ℝ) :
     Lie.coadjointRepresentation ℝ 𝓘(ℝ, R3) Nil g (coadjointOrbitPlaneMomentMap r c) =
@@ -130,7 +131,7 @@ theorem coadjointRepresentation_apply_coadjointOrbitPlaneMomentMap (g : Nil) (c 
       coadjointRepresentation_apply_lieAlgebraEquiv_symm_heisenbergZ] <;>
     simp
 
-/-- **Every functional is the momentum map at its own coordinates**: `ν = (ν X, ν Y, ν Z)`. -/
+/-- **Every functional is the orbit map at its own coordinates**: `ν = (ν X, ν Y, ν Z)`. -/
 @[simp]
 theorem coadjointOrbitPlaneMomentMap_eq_self (ν : Dual ℝ (GroupLieAlgebra 𝓘(ℝ, R3) Nil)) :
     coadjointOrbitPlaneMomentMap (ν (lieAlgebraEquiv.symm (heisenbergZ ℝ)))
@@ -165,41 +166,42 @@ private theorem isSymplectic_inv_smul_constSmooth (hr : r ≠ 0) :
   (SymplecticForm.isSymplectic_constSmooth _).smul _ (inv_ne_zero hr)
 
 variable (r) in
-/-- The components of the momentum map are smooth: they are affine. -/
-private theorem contMDiff_coadjointOrbitPlaneMomentMap_apply
+/-- The components of the momentum map `(p, q) ↦ -(p, q, r)` are smooth: they are affine. -/
+private theorem contMDiff_neg_coadjointOrbitPlaneMomentMap_apply
     (ξ : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) ∞ fun c ↦ coadjointOrbitPlaneMomentMap r c ξ := by
-  simp only [coadjointOrbitPlaneMomentMap_apply]
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) ∞ fun c ↦ (-coadjointOrbitPlaneMomentMap r c) ξ := by
+  simp only [LinearMap.neg_apply, coadjointOrbitPlaneMomentMap_apply]
   exact contMDiff_iff_contDiff.2 (by fun_prop)
 
-/-- The component `(p, q) ↦ p s + q t + r u` of the momentum map has the constant Hamiltonian
+/-- The component `(p, q) ↦ -(p s + q t + r u)` of the momentum map has the constant Hamiltonian
 vector field `(t, -s)` for the form `dp ∧ dq`. -/
-private theorem hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply
+private theorem hamiltonianVectorField_neg_coadjointOrbitPlaneMomentMap_apply
     (ξ : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
     (stdSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
-        (fun c ↦ coadjointOrbitPlaneMomentMap r c ξ) =
+        (fun c ↦ (-coadjointOrbitPlaneMomentMap r c) ξ) =
       fun c ↦ (NormedSpace.fromTangentSpace c).symm
         ((tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
           -(tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1) := by
-  -- The component is `ω₀((t, -s), ·) + r u` for the standard form `ω₀ = dp ∧ dq`.
-  have hμ : (fun c ↦ coadjointOrbitPlaneMomentMap r c ξ) = fun c ↦
-      stdSymplecticForm ((tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
-          -(tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1) c +
-        r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.2 := by
+  -- The component is `ω₀((-t, s), ·) - r u` for the standard form `ω₀ = dp ∧ dq`.
+  have hμ : (fun c ↦ (-coadjointOrbitPlaneMomentMap r c) ξ) = fun c ↦
+      stdSymplecticForm (-(tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
+          (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1) c +
+        -(r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.2) := by
     funext c
-    rw [coadjointOrbitPlaneMomentMap_apply, stdSymplecticForm_real_apply]
+    rw [LinearMap.neg_apply, coadjointOrbitPlaneMomentMap_apply, stdSymplecticForm_real_apply]
     ring
   funext c
   rw [hμ, SmoothTwoForm.hamiltonianVectorField_add_const,
     SymplecticForm.hamiltonianVectorField_constSmooth,
-    SymplecticForm.hamiltonianVectorField_apply_left, NormedSpace.fromTangentSpace_symm_apply]
+    SymplecticForm.hamiltonianVectorField_apply_left, NormedSpace.fromTangentSpace_symm_apply,
+    Prod.neg_mk, neg_neg]
 
-/-- The component `(p, q) ↦ p s + q t + r u` of the momentum map has the constant Hamiltonian
+/-- The component `(p, q) ↦ -(p s + q t + r u)` of the momentum map has the constant Hamiltonian
 vector field `(r t, -r s)` for the form `dp ∧ dq / r`. -/
-private theorem hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply
+private theorem hamiltonianVectorField_inv_smul_neg_coadjointOrbitPlaneMomentMap_apply
     (ξ : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
     (r⁻¹ • (stdSymplecticForm (V := ℝ)).constSmooth).hamiltonianVectorField
-        (fun c ↦ coadjointOrbitPlaneMomentMap r c ξ) =
+        (fun c ↦ (-coadjointOrbitPlaneMomentMap r c) ξ) =
       fun c ↦ (NormedSpace.fromTangentSpace c).symm
         (r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
           -(r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1)) := by
@@ -211,26 +213,26 @@ private theorem hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_app
       ContinuousLinearMap.inverse_zero]
     simp only [zero_apply, zero_mul, neg_zero, Prod.mk_zero_zero, map_zero]
   rw [(SymplecticForm.isNondegenerate_constSmooth _).hamiltonianVectorField_smul (inv_ne_zero hr),
-    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply, inv_inv]
+    hamiltonianVectorField_neg_coadjointOrbitPlaneMomentMap_apply, inv_inv]
   funext c
   apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) c).injective
   simp
 
-/-- The components of the momentum map close under the Poisson bracket of `dp ∧ dq / r`:
-`{μ_ξ, μ_η} = μ_⁅ξ, η⁆`, both sides being the constant `r (s t' - t s')`. -/
-private theorem poissonBracket_coadjointOrbitPlaneMomentMap_apply
+/-- The components of the momentum map `μ = -(p, q, r)` close under the Poisson bracket of
+`dp ∧ dq / r`: `{μ_ξ, μ_η} = -μ_⁅ξ, η⁆`, both sides being the constant `r (s t' - t s')`. -/
+private theorem poissonBracket_neg_coadjointOrbitPlaneMomentMap_apply
     (ξ η : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
     (r⁻¹ • (stdSymplecticForm (V := ℝ)).constSmooth).poissonBracket
-        (fun c ↦ coadjointOrbitPlaneMomentMap r c ξ)
-        (fun c ↦ coadjointOrbitPlaneMomentMap r c η) =
-      fun c ↦ coadjointOrbitPlaneMomentMap r c ⁅ξ, η⁆ := by
+        (fun c ↦ (-coadjointOrbitPlaneMomentMap r c) ξ)
+        (fun c ↦ (-coadjointOrbitPlaneMomentMap r c) η) =
+      fun c ↦ -(-coadjointOrbitPlaneMomentMap r c) ⁅ξ, η⁆ := by
   funext c
   rcases eq_or_ne r 0 with rfl | hr
   · -- For `r = 0` the form vanishes, and so do both sides.
     simp [SmoothTwoForm.poissonBracket_def]
   rw [SmoothTwoForm.poissonBracket_def,
-    hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply,
-    hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply, SmoothForm.eval₂_smul,
+    hamiltonianVectorField_inv_smul_neg_coadjointOrbitPlaneMomentMap_apply,
+    hamiltonianVectorField_inv_smul_neg_coadjointOrbitPlaneMomentMap_apply, SmoothForm.eval₂_smul,
     eval₂_constSmooth_stdSymplecticForm]
   simp [tangentSpaceCastModel_lie, NormedSpace.fromTangentSpace_symm_apply]
   field_simp
@@ -238,15 +240,15 @@ private theorem poissonBracket_coadjointOrbitPlaneMomentMap_apply
 
 /-- **The action of the Lie algebra of Nil on the plane `μ Z = r`.** For `r ≠ 0`, the
 infinitesimal action of the Lie algebra of Nil on `ℝ × ℝ` generated by the components of the
-momentum map `(p, q) ↦ (p, q, r)` for the form `dp ∧ dq / r`, so that this map is its momentum map
-(`TauCeti.Nil.isMomentMap_coadjointOrbitPlaneMomentMap`). The element `ξ = (s, t, u)` generates
-the constant vector field `(r t, -r s)`
+momentum map `(p, q) ↦ -(p, q, r)` for the form `dp ∧ dq / r`, so that this map is its momentum
+map (`TauCeti.Nil.isMomentMap_neg_coadjointOrbitPlaneMomentMap`). The element `ξ = (s, t, u)`
+generates the constant vector field `(r t, -r s)`
 (`TauCeti.Nil.fromTangentSpace_coadjointOrbitPlaneAction_apply`). -/
 def coadjointOrbitPlaneAction (hr : r ≠ 0) :
     InfinitesimalAction (GroupLieAlgebra 𝓘(ℝ, R3) Nil) 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) :=
-  (isSymplectic_inv_smul_constSmooth hr).comomentAction (coadjointOrbitPlaneMomentMap r)
-    (contMDiff_coadjointOrbitPlaneMomentMap_apply r)
-    poissonBracket_coadjointOrbitPlaneMomentMap_apply
+  (isSymplectic_inv_smul_constSmooth hr).comomentAction (fun c ↦ -coadjointOrbitPlaneMomentMap r c)
+    (contMDiff_neg_coadjointOrbitPlaneMomentMap_apply r)
+    poissonBracket_neg_coadjointOrbitPlaneMomentMap_apply
 
 /-- **The plane action is by constant vector fields**: `ξ = (s, t, u)` generates the constant
 field `(r t, -r s)`, the infinitesimal translation of the action of Nil on the plane
@@ -258,15 +260,16 @@ theorem fromTangentSpace_coadjointOrbitPlaneAction_apply (hr : r ≠ 0)
       (r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
         -(r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1)) := by
   rw [coadjointOrbitPlaneAction, SmoothTwoForm.IsSymplectic.comomentAction_apply,
-    hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply,
+    hamiltonianVectorField_inv_smul_neg_coadjointOrbitPlaneMomentMap_apply,
     ContinuousLinearEquiv.apply_symm_apply]
 
-/-- **`(p, q) ↦ (p, q, r)` is a momentum map of the plane action.** For `r ≠ 0`, the inclusion of
-the plane `μ Z = r` into the dual of the Lie algebra of Nil is a momentum map of the action
-`ξ ↦ (r t, -r s)` for the form `dp ∧ dq / r`. -/
-theorem isMomentMap_coadjointOrbitPlaneMomentMap (hr : r ≠ 0) :
+/-- **`(p, q) ↦ -(p, q, r)` is a momentum map of the plane action.** For `r ≠ 0`, minus the
+inclusion of the plane `μ Z = r` into the dual of the Lie algebra of Nil is a momentum map of the
+action `ξ ↦ (r t, -r s)` for the form `dp ∧ dq / r`, as minus the orbit map is for a coadjoint
+orbit (`Module.Dual.isEquivariantMomentMap_coadjointOrbitForm`). -/
+theorem isMomentMap_neg_coadjointOrbitPlaneMomentMap (hr : r ≠ 0) :
     (r⁻¹ • (stdSymplecticForm (V := ℝ)).constSmooth).IsMomentMap (coadjointOrbitPlaneAction hr)
-      (coadjointOrbitPlaneMomentMap r) :=
+      (fun c ↦ -coadjointOrbitPlaneMomentMap r c) :=
   (isSymplectic_inv_smul_constSmooth hr).isMomentMap_comomentAction _ _ _
 
 /-- **The momentum map of the plane action is infinitesimally equivariant**: its cocycle
@@ -274,7 +277,7 @@ theorem isMomentMap_coadjointOrbitPlaneMomentMap (hr : r ≠ 0) :
 have the nonzero Heisenberg cocycle (`TauCeti.SymplecticForm.momentCocycle_translation`). -/
 theorem momentCocycle_coadjointOrbitPlaneAction (hr : r ≠ 0) (c : ℝ × ℝ) :
     (r⁻¹ • (stdSymplecticForm (V := ℝ)).constSmooth).momentCocycle (coadjointOrbitPlaneAction hr)
-      (coadjointOrbitPlaneMomentMap r) c = 0 :=
+      (fun c ↦ -coadjointOrbitPlaneMomentMap r c) c = 0 :=
   (isSymplectic_inv_smul_constSmooth hr).momentCocycle_comomentAction _ _ _ c
 
 /-- **The plane coordinates carry the generators of a coadjoint orbit of Nil to the plane

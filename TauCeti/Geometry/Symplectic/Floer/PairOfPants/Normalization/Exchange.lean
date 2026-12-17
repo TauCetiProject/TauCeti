@@ -21,7 +21,7 @@ Floer equation. This file shows how the energy identity of the input-exchange fa
 the pair of pants `S = ℂ ∖ {0, 1}` with which graded commutativity of the pair-of-pants product is
 proved,
 
-`E(u) = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_{K_c}(u)`
+`E(u) = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_{K_c}(u)`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation`), absorbs
 such a change of normalization on its three ends, for a manifold target `M` with a two-form `ω`,

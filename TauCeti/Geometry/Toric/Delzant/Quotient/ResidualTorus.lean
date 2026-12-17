@@ -195,7 +195,7 @@ theorem vadd_eq_self_iff_mem_faceSubtorus
   obtain ⟨θ, rfl⟩ := AddCircle.exists_pi_coe_eq θ'
   induction q using DelzantQuotient.inductionOn with | h x
   rw [facetTorusHom_vadd, vadd_mk, mk_eq_mk_iff,
-    ← exists_weightRotation_neg_apply_eq_iff_mem_faceSubtorus_activeSet
+    ← exists_weightRotation_apply_eq_iff_mem_faceSubtorus_activeSet
       fun j ↦ (reducedMomentMap_mk_apply hβ x j).symm]
   -- On the level, both sides say that `θ` moves `x` as an element of the kernel torus does.
   simp only [Subtype.ext_iff, coe_vadd_delzantLevel, torusRotation_coe]

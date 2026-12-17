@@ -274,7 +274,7 @@ variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M] {σ : SmoothTwoF
 
 /-- **Compactly supported time-dependent Hamiltonian flows are in `Ham_c`.** Let `σ` be closed,
 and let `X_t` be a time-dependent Hamiltonian vector field of a smooth `K_t = K (·, t)`,
-`ι_{X_t} σ = dK_t` for `t ∈ [0, 1]`. If `X` and `K` vanish outside one compact set `L`, then the
+`ι_{X_t} σ = -dK_t` for `t ∈ [0, 1]`. If `X` and `K` vanish outside one compact set `L`, then the
 time-one map of the flow of `X` lies in the compactly supported Hamiltonian group of `σ`. -/
 theorem final_timeDependentFlowDiffeotopy_mem_compactHamiltonianGroup (hσ : σ.IsClosed)
     (hK : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ K)
@@ -303,7 +303,7 @@ variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M] {σ : SmoothTwoF
 
 /-- **Compactly supported autonomous Hamiltonian flows are in `Ham_c`.** Let `σ` be closed and
 nondegenerate, and let `X` be a smooth Hamiltonian vector field of a smooth compactly supported
-function `f`, `ι_X σ = df`. Then running the flow of `X` for any duration `a` gives an element of
+function `f`, `ι_X σ = -df`. Then running the flow of `X` for any duration `a` gives an element of
 the compactly supported Hamiltonian group of `σ`: the flow fixes every point outside the support
 of `f`, where `X` vanishes, and `(x, t) ↦ a f(x)` is a Hamiltonian of it vanishing there too. -/
 theorem final_globalFlowDiffeotopy_mem_compactHamiltonianGroup (hσ : σ.IsClosed)

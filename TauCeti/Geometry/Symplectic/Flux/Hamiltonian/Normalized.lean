@@ -46,7 +46,7 @@ over every connected component at every time,
   Hamiltonians (`TauCeti.SmoothForm.mem_hamiltonianGroup_iff_exists_hasNormalizedHamiltonian`).
 
 The normalization is stated for `F`, read along the motion. In terms of the time-dependent
-Hamiltonian `H_t = F_t ∘ φ_t⁻¹`, for which `ι_{X_t} σ = dH_t`, it is the same condition as soon as
+Hamiltonian `H_t = F_t ∘ φ_t⁻¹`, for which `ι_{X_t} σ = -dH_t`, it is the same condition as soon as
 every `φ_t` preserves `μ`, as symplectomorphisms preserve the Liouville measure
 (`Homeomorph.measurePreserving_liouvilleMeasure`): each `φ_t` maps
 every connected component onto itself
@@ -243,7 +243,7 @@ theorem setIntegral_connectedComponent_comp_timeSlice {n : ℕ∞ω} {Φ : Diffe
 
 /-- **The normalization of the time-dependent Hamiltonian.** If every map `φ_t` preserves `μ`,
 then `F` is a normalized Hamiltonian of `φ_t` exactly when it is a Hamiltonian and the
-time-dependent Hamiltonian `H_t = F_t ∘ φ_t⁻¹`, with `ι_{X_t} σ = dH_t`, has integral zero over
+time-dependent Hamiltonian `H_t = F_t ∘ φ_t⁻¹`, with `ι_{X_t} σ = -dH_t`, has integral zero over
 every connected component at every time. -/
 theorem hasNormalizedHamiltonian_iff_setIntegral_connectedComponent_symm
     (hμ : ∀ t, MeasurePreserving (Φ.timeSlice t) μ μ) :

@@ -18,7 +18,7 @@ Let `σ` be a nondegenerate two-form on a manifold `M` modelled on a finite-dime
 let `c(M) = TauCeti.minCriticalCount I M` be the least number of critical points of a smooth real
 function on `M`, counted in `ℕ∞` and minimized over all smooth functions, Morse or not.
 The time-one map of a time-dependent Hamiltonian `H : ℝ → M → ℝ` is
-`φ_H = timeDependentFlowOf X_H 0 1`, where `X_H(t, x) = X_{H t}(x)` and `ι_{X_{H t}} σ = d(H t)`.
+`φ_H = timeDependentFlowOf X_H 0 1`, where `X_H(t, x) = X_{H t}(x)` and `ι_{X_{H t}} σ = -d(H t)`.
 
 The **degenerate Arnold comparison** for a map `φ` asserts that if `φ` is the time-one map of a
 smooth Hamiltonian isotopy, then `φ` has at least `c(M)` fixed points, each fixed point counted

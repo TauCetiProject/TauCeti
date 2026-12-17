@@ -21,7 +21,7 @@ lift. Unqualified names below are in
 * **The translation is `(θ, a) ↦ (θ, a + 1)`.** It adds `dθ` to every covector, so it sends the
   covector `a dθ` at `θ` to `(a + 1) dθ` at `θ`
   (`vectorBundleTranslateDiffeomorph_timeForm_mk`).
-* **It is a symplectomorphism.** It preserves the canonical symplectic form `ω = -dλ`, since `dθ`
+* **It is a symplectomorphism.** It preserves the canonical symplectic form `ω = dλ`, since `dθ`
   is closed (`mpullback_vectorBundleTranslateDiffeomorph_timeForm_symplecticForm`).
 * **It is not a cotangent lift.** It does not preserve the Liouville form `λ`, since `dθ` is not
   zero (`mpullback_vectorBundleTranslateDiffeomorph_timeForm_liouvilleForm_ne`). Cotangent lifts

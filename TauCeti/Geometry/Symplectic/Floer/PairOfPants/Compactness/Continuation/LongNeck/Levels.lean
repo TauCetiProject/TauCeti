@@ -127,7 +127,7 @@ private theorem floerBand_pantsContinuation_inner (h₀ : σ.Compatible J₀)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) :
     (∀ z ∈ Ioo 2 (L q) ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((J₁ q (q.endSign * z.2)).almostComplexStructureAt ((u ∘ positiveEndChart q) z))
@@ -191,7 +191,7 @@ private theorem floerHalfCylinder_pantsContinuation_outer (h₀ : σ.Compatible 
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) :
     (∀ z : ℝ × ℝ, 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((J₂ q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q (z + (L q, 0)))))
@@ -311,7 +311,7 @@ theorem exists_pos_forall_exists_strictMono_levels_pantsContinuation_inner
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ τ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ τ j n - τ i n) atTop atTop) ∧
@@ -466,7 +466,7 @@ theorem exists_pos_forall_exists_strictMono_levels_pantsContinuation_outer
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∀ ⦃x₁ : ℝ → M⦄, x₁ ∈ periodicSolutions
         (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
@@ -785,7 +785,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∀ ⦃x₁ : Puncture → ℝ → M⦄,
       (∀ q, x₁ q ∈ periodicSolutions

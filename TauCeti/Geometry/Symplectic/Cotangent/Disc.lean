@@ -16,8 +16,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # Holomorphic discs with boundary on an exact cotangent graph
 
-In a linear cotangent space, the symplectic area of a disc is minus the boundary integral
-of the Liouville form, with the convention `ω = -dλ`. On the graph of `dh`, the boundary
+In a linear cotangent space, the symplectic area of a disc is the boundary integral of the
+Liouville form, with the convention `ω = dλ`. On the graph of `dh`, the boundary
 integral is the integral of `d(h ∘ π ∘ u)`, and therefore vanishes. Positivity of area for
 a tame holomorphic curve then forces the disc to be constant, including its boundary.
 The target almost complex structure may vary; neither compatibility nor regularity of that
@@ -49,14 +49,14 @@ open scoped Real
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 variable {u : ℂ → V × StrongDual ℝ V} {z₀ : ℂ} {r : ℝ}
 
-/-- The symplectic area of a `C²` cotangent-valued disc equals minus the Liouville integral
-around its counterclockwise boundary. -/
+/-- The symplectic area of a `C²` cotangent-valued disc equals the Liouville integral around its
+counterclockwise boundary. -/
 theorem integral_strongDualCotangentSymplecticForm_disc (hr : 0 ≤ r)
     (hu : ∀ z ∈ closedBall z₀ r, ContDiffAt ℝ 2 u z) :
     (∫ z in closedBall z₀ r, strongDualCotangentSymplecticForm
       (fderiv ℝ u z 1) (fderiv ℝ u z I)) =
-      -(∫ θ in -π..π, cotangentLiouvilleForm (u (circleMap z₀ r θ))
-        (fun _ ↦ deriv (fun θ ↦ u (circleMap z₀ r θ)) θ)) := by
+      ∫ θ in -π..π, cotangentLiouvilleForm (u (circleMap z₀ r θ))
+        (fun _ ↦ deriv (fun θ ↦ u (circleMap z₀ r θ)) θ) := by
   let B : (V × StrongDual ℝ V) →L[ℝ] (V × StrongDual ℝ V) →L[ℝ] ℝ :=
     (ContinuousLinearMap.id ℝ (StrongDual ℝ V)).bilinearComp
       (ContinuousLinearMap.snd ℝ V (StrongDual ℝ V)) (ContinuousLinearMap.fst ℝ V (StrongDual ℝ V))
@@ -73,12 +73,7 @@ theorem integral_strongDualCotangentSymplecticForm_disc (hr : 0 ≤ r)
   simp only [hset, hB, circleMap_zero_radius, Function.const_apply, zero_mul,
     Prod.fst_zero, map_zero, intervalIntegral.integral_zero, sub_zero] at hgreen
   simp only [cotangentLiouvilleForm_apply, hd, strongDualCotangentSymplecticForm_apply]
-  have hneg := congrArg Neg.neg hgreen
-  rw [← integral_neg] at hneg
-  convert hneg using 1
-  apply setIntegral_congr_fun measurableSet_closedBall
-  intro z _
-  ring
+  exact hgreen
 
 /-- A `C²` disc whose boundary lies on the graph of `dh` has zero symplectic area. Only
 boundary differentiability of `h` is required. -/
@@ -122,8 +117,8 @@ theorem exists_eqOn_const_of_isJHolomorphicAt_differential_graph
     have hone : ContinuousAt (fun z ↦ fderiv ℝ u z 1) z := hd.clm_apply continuousAt_const
     have hI : ContinuousAt (fun z ↦ fderiv ℝ u z I) z := hd.clm_apply continuousAt_const
     simp only [strongDualCotangentSymplecticForm_apply]
-    exact ((hI.snd.clm_apply hone.fst).sub
-      (hone.snd.clm_apply hI.fst)).continuousWithinAt
+    exact ((hone.snd.clm_apply hI.fst).sub
+      (hI.snd.clm_apply hone.fst)).continuousWithinAt
   have hsets : ball z₀ r =ᵐ[volume] closedBall z₀ r :=
     ae_eq_of_subset_of_measure_ge ball_subset_closedBall
       (Measure.addHaar_closedBall_eq_addHaar_ball volume z₀ r).le

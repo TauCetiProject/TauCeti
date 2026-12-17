@@ -71,7 +71,7 @@ namespace TauCeti
 
 /-- **Nonconstant periodic orbits of a radial Hamiltonian wind around the centre.** Let `γ` be a
 `T`-periodic solution, `T > 0`, of Hamilton's equations of the radial Hamiltonian
-`-G(‖w - p‖²) / 2` (`TauCeti.radialHamiltonian`) on the complex line, whose vector field is
+`G(‖w - p‖²) / 2` (`TauCeti.radialHamiltonian`) on the complex line, whose vector field is
 globally Lipschitz. If the loop `ℝ / Tℤ → W` that `γ` traces is null-homotopic in a set `W` not
 containing `p`, then `γ` is constant. -/
 theorem eq_of_periodic_of_nullhomotopic_radialHamiltonian {G : ℝ → ℝ} {p : ℂ} {K : NNReal}
@@ -140,7 +140,7 @@ variable {a b c : ℝ} (φ : ContDiffBump c)
 
 /-- The radial bump of height `N`, `w ↦ N φ(‖w - p‖²)`, as a radial Hamiltonian. -/
 private theorem radialHamiltonian_bump (p : ℂ) (N : ℝ) :
-    radialHamiltonian (fun s ↦ -(2 * N * φ s)) p = fun w ↦ N * φ (‖w - p‖ ^ 2) := by
+    radialHamiltonian (fun s ↦ 2 * N * φ s) p = fun w ↦ N * φ (‖w - p‖ ^ 2) := by
   funext w
   rw [radialHamiltonian_apply]
   ring
@@ -151,18 +151,18 @@ private theorem radialHamiltonian_bump (p : ℂ) (N : ℝ) :
 private theorem isContractibleHZAdmissible_radialBump (hφ : Metric.closedBall c φ.rOut ⊆ Ioo a b)
     (ha : 0 ≤ a) {N : ℝ} (hN : 0 ≤ N) {p : ℂ} {W : Set ℂ} (hW : p ∉ W) :
     stdComplexSymplecticForm.constSmooth.IsContractibleHZAdmissible W
-      ((fun w ↦ ‖w - p‖ ^ 2) ⁻¹' Ioo a b) (radialHamiltonian (fun s ↦ -(2 * N * φ s)) p) := by
+      ((fun w ↦ ‖w - p‖ ^ 2) ⁻¹' Ioo a b) (radialHamiltonian (fun s ↦ 2 * N * φ s) p) := by
   have hEc : Continuous fun w : ℂ ↦ ‖w - p‖ ^ 2 := by fun_prop
   rw [Real.closedBall_eq_Icc] at hφ
   have hlo : a < c - φ.rOut := (hφ ⟨le_rfl, by linarith [φ.rOut_pos]⟩).1
-  have hG (n : ℕ∞) : ContDiff ℝ n fun s ↦ -(2 * N * φ s) :=
-    (contDiff_const.mul φ.contDiff).neg
+  have hG (n : ℕ∞) : ContDiff ℝ n fun s ↦ 2 * N * φ s :=
+    contDiff_const.mul φ.contDiff
   have hφ0 {s : ℝ} (hs : s ∉ Ioo (c - φ.rOut) (c + φ.rOut)) : φ s = 0 := by
     rwa [← notMem_support, φ.support_eq, Real.ball_eq_Ioo]
-  have hG0 (s : ℝ) (hs : c + φ.rOut ≤ s) : -(2 * N * φ s) = 0 := by
-    rw [hφ0 fun h ↦ by linarith [h.2], mul_zero, neg_zero]
+  have hG0 (s : ℝ) (hs : c + φ.rOut ≤ s) : 2 * N * φ s = 0 := by
+    rw [hφ0 fun h ↦ by linarith [h.2], mul_zero]
   obtain ⟨K, hX⟩ := exists_lipschitzWith_hamiltonianVectorField_radialHamiltonian (hG 2) hG0 p
-  have hK : tsupport (radialHamiltonian (fun s ↦ -(2 * N * φ s)) p) ⊆
+  have hK : tsupport (radialHamiltonian (fun s ↦ 2 * N * φ s) p) ⊆
       (fun w ↦ ‖w - p‖ ^ 2) ⁻¹' Icc (c - φ.rOut) (c + φ.rOut) := by
     rw [radialHamiltonian_bump]
     exact tsupport_mul_subset_right.trans ((tsupport_comp_subset_preimage φ hEc).trans
@@ -204,7 +204,7 @@ private theorem isContractibleHZAdmissible_radialBump (hφ : Metric.closedBall c
 /-- The maximum of the radial bump of height `N ≥ 0` is `N`, when the centre of `φ` is
 nonnegative. -/
 private theorem iSup_radialHamiltonian_bump (hc : 0 ≤ c) (p : ℂ) {N : ℝ} (hN : 0 ≤ N) :
-    ⨆ w, radialHamiltonian (fun s ↦ -(2 * N * φ s)) p w = N := by
+    ⨆ w, radialHamiltonian (fun s ↦ 2 * N * φ s) p w = N := by
   simp only [radialHamiltonian_bump]
   refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt
     (fun _ ↦ mul_le_of_le_one_right hN φ.le_one) fun w hw ↦ ⟨p + (√c : ℂ), ?_⟩

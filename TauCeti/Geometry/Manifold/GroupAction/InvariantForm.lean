@@ -26,8 +26,8 @@ every fundamental vector field:
 `L_{ξ_M} α = 0` (`TauCeti.mlieDerivForm_fundamentalVectorField_eq_zero`).
 
 This is the infinitesimal form of invariance. For instance, it turns an action preserving a
-primitive `λ` of a symplectic form `ω = -dλ` into the moment map identity
-`d (λ(ξ_M)) = ι_{ξ_M} ω`, through Cartan's formula `L_{ξ_M} λ = ι_{ξ_M} dλ + d (λ(ξ_M))`.
+primitive `λ` of a symplectic form `ω = dλ` into the moment map identity
+`ι_{ξ_M} ω = -d (λ(ξ_M))`, through Cartan's formula `L_{ξ_M} λ = ι_{ξ_M} dλ + d (λ(ξ_M))`.
 
 An invariant form that moreover vanishes as soon as one of its arguments is an orbit direction
 `ξ_M(x)` does not see the group coordinate of a map at all. If two maps `f₁, f₂ : P → M` are

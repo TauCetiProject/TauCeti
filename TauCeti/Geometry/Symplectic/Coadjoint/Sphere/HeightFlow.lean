@@ -22,16 +22,17 @@ import TauCeti.LinearAlgebra.CrossProduct
 Let `S² ⊂ ℝ³` be the unit sphere with its area form `σ_x(v, w) = x ⬝ (v × w)`
 (`TauCeti.sphereAreaForm`), and for a point `v ∈ S²` and `a ∈ ℝ` let `H = a h_v` be the rescaled
 height `H(y) = a ⟪y, v⟫` (`TauCeti.sphereHeight`). Its Hamiltonian vector field, for the
-convention `ι_{X_H} σ = dH`, is the rotation field `x ↦ a v × x`
+convention `ι_{X_H} σ = -dH`, is the rotation field `x ↦ x × a v = -a v × x`
 (`TauCeti.mvfderiv_hamiltonianVectorField_sphereAreaForm`). This file integrates it: the
-Hamiltonian flow of `H` turns the sphere about the axis `v` at angular speed `a`, and its time-`t`
-map is the rotation of angle `a t` given by Rodrigues' formula (`TauCeti.rodriguesRotation`)
+Hamiltonian flow of `H` turns the sphere about the axis `v` at angular velocity `-a`, and its
+time-`t` map is the rotation of angle `-a t` given by Rodrigues' formula
+(`TauCeti.rodriguesRotation`)
 
-`φₜ(x) = x + sin (a t) (v × x) + (1 - cos (a t)) (v × (v × x))`
+`φₜ(x) = x - sin (a t) (v × x) + (1 - cos (a t)) (v × (v × x))`
 
 (`TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`). As the Hamiltonian does not
 depend on time, its time-dependent flow from time `s` to time `t` is the same rotation, of angle
-`a (t - s)` (`TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`).
+`-a (t - s)` (`TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`).
 
 So the fixed points of `φₜ` are read off the angle. A point is fixed by `φₜ` exactly when
 `cos (a t) = 1` or the point is one of the poles `±v`
@@ -61,7 +62,7 @@ diffeomorphisms and the critical points of functions on `S²`, whose least numbe
 ## Main results
 
 * `TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`: the Hamiltonian flow of
-  `a h_v` is the rotation about `v` of angle `a t`, by Rodrigues' formula.
+  `a h_v` is the rotation about `v` of angle `-a t`, by Rodrigues' formula.
 * `TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`: its time-dependent flow
   is the same rotation.
 * `TauCeti.flowOf_hamiltonianVectorField_mul_sphereHeight_eq_self_iff`: its fixed points are the
@@ -163,33 +164,34 @@ private theorem hasDerivAt_rotationCurve (a : ℝ) (v x : S²) (t : ℝ) :
   unfold rotationCurve
   exact h
 
-/-- The rotation of `x` about `v` at angular speed `a` is an integral curve of the Hamiltonian
-vector field of `a h_v`: in `ℝ³` it solves `c' = (a v) × c`, which is the Hamiltonian vector field
-read through the inclusion of the sphere. -/
+/-- The rotation of `x` about `v` at angular velocity `-a` is an integral curve of the Hamiltonian
+vector field of `a h_v`: in `ℝ³` it solves `c' = (-a v) × c = c × (a v)`, which is the Hamiltonian
+vector field read through the inclusion of the sphere. -/
 private theorem isMIntegralCurve_rotationCurve (a : ℝ) (v x : S²) :
-    IsMIntegralCurve (codRestrict (rotationCurve a v x) S² (rotationCurve_mem_sphere a v x))
+    IsMIntegralCurve (codRestrict (rotationCurve (-a) v x) S² (rotationCurve_mem_sphere (-a) v x))
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) := by
-  refine isMIntegralCurve_codRestrict_sphere (contDiff_rotationCurve a v x)
-    (rotationCurve_mem_sphere a v x) fun t ↦ ?_
-  rw [mul_sphereHeight_eq, mvfderiv_hamiltonianVectorField_sphereAreaForm, Subtype.coe_mk]
-  exact hasDerivAt_rotationCurve a v x t
+  refine isMIntegralCurve_codRestrict_sphere (contDiff_rotationCurve (-a) v x)
+    (rotationCurve_mem_sphere (-a) v x) fun t ↦ ?_
+  rw [mul_sphereHeight_eq, mvfderiv_hamiltonianVectorField_sphereAreaForm, Subtype.coe_mk,
+    ← neg_cross, ← LinearMap.neg_apply, ← map_neg, ← neg_smul]
+  exact hasDerivAt_rotationCurve (-a) v x t
 
 /-- **The Hamiltonian flow of a height of `S²` is a rotation.** For the area form of `S²`, the
-time-`t` map of the Hamiltonian flow of `a h_v`, `h_v(y) = ⟪y, v⟫`, is the rotation of angle `a t`
+time-`t` map of the Hamiltonian flow of `a h_v`, `h_v(y) = ⟪y, v⟫`, is the rotation of angle `-a t`
 about the axis `v`, given by Rodrigues' formula. -/
 theorem ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v x : S²) (t : ℝ) :
     ofLp ((flowOf (I := 𝓡 2)
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) t x : S²) : ℝ³) =
-      rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) := by
-  conv_lhs => rw [← codRestrict_rotationCurve_zero a v x]
+      rodriguesRotation (ofLp (v : ℝ³)) (-(a * t)) (ofLp (x : ℝ³)) := by
+  conv_lhs => rw [← codRestrict_rotationCurve_zero (-a) v x]
   rw [flowOf_eq_of_isMIntegralCurve (I := 𝓡 2)
     (contMDiff_hamiltonianVectorField_mul_sphereHeight a v)
     (isMIntegralCurve_rotationCurve a v x) t,
-    val_codRestrict_apply, ofLp_rotationCurve]
+    val_codRestrict_apply, ofLp_rotationCurve, neg_mul]
 
 /-- The flow of `a h_v` is the time-independent case of its time-dependent Hamiltonian flow: the
 evolution from time `s` to time `t` is the time-`(t - s)` map, the rotation of angle
-`a (t - s)`. -/
+`-a (t - s)`. -/
 theorem timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v : S²) (s t : ℝ) :
     timeDependentFlowOf (I := 𝓡 2)
         (fun _ ↦ sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) s t =
@@ -199,7 +201,7 @@ theorem timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v
   have hmem : (t - s, x) ∈ flowDomain
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) :=
     mem_flowDomain.2 ((isMIntegralCurve_rotationCurve a v x).maximalIntegralCurveInterval_eq_univ
-      (codRestrict_rotationCurve_zero a v x) ▸ mem_univ _)
+      (codRestrict_rotationCurve_zero (-a) v x) ▸ mem_univ _)
   exact (timeDependentFlowOf_const_eq_flowOf_of_mem
     (contMDiff_hamiltonianVectorField_mul_sphereHeight a v) hmem).2
 
@@ -218,7 +220,7 @@ theorem flowOf_hamiltonianVectorField_mul_sphereHeight_eq_self_iff {a t : ℝ} {
       (ofLp_injective 2).eq_iff]
   rw [Subtype.ext_iff, ← (ofLp_injective 2).eq_iff,
     ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight, rodriguesRotation_eq_self_iff hv,
-    cross_eq_zero_iff_eq_or_eq_neg (hv.trans hx.symm), hpole]
+    cos_neg, cross_eq_zero_iff_eq_or_eq_neg (hv.trans hx.symm), hpole]
 
 /-- A rotation of `S²` of angle `a t` with `cos (a t) ≠ 1` fixes exactly the poles `±v`. -/
 theorem fixedPoints_flowOf_hamiltonianVectorField_mul_sphereHeight {a t : ℝ} (v : S²)

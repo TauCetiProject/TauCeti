@@ -54,7 +54,7 @@ vector-space energy identity `TauCeti.SymplecticForm.integral_floerEnergyDensity
   the integral of any pointwise curvature bound over the original rectangle, uniformly in `L`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_neckStretch_sub_le`:
   consequently, for a nondegenerate form, the Floer energy over the stretched rectangle differs
-  from its topological part (symplectic area plus boundary term) by at most that same constant,
+  from its topological part (symplectic area minus boundary term) by at most that same constant,
   for every neck length.
 * `TauCeti.SymplecticForm.hamiltonianCurvature_neckStretch`,
   `TauCeti.SymplecticForm.integral_abs_hamiltonianCurvature_neckStretch_le`,
@@ -356,7 +356,7 @@ theorem integral_abs_hamiltonianCurvature_neckStretch_le (ω : SmoothTwoForm I M
 manifold. Under the hypotheses of `integral_abs_hamiltonianCurvature_neckStretch_le`, for `C¹`
 perturbation data and a map `u` that is `C¹` near the stretched rectangle, and if the energy density
 and the curvature of the stretched datum along `u` are integrable over the stretched rectangle, the
-Floer energy of `u` for the stretched datum differs from its symplectic area plus the boundary
+Floer energy of `u` for the stretched datum differs from its symplectic area minus the boundary
 integral of the pulled-back stretched one-form by at most `∫ M₀` over the original rectangle, for
 every neck length `L ≥ 0`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_neckStretch_sub_le [FiniteDimensional ℝ E]
@@ -377,7 +377,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_neckStretch_sub_le [Fini
         ω.floerEnergyDensity (neckStretch c L Ks) (neckStretch c L Kt) u z) -
       ((∫ z in Icc a (b.1 + L, b.2), (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ s in a.1..b.1 + L, neckStretch c L Ks (s, a.2) (u (s, a.2))) +
           (∫ t in a.2..b.2, neckStretch c L Kt (b.1 + L, t) (u (b.1 + L, t))) -
           (∫ s in a.1..b.1 + L, neckStretch c L Ks (s, b.2) (u (s, b.2))) -
@@ -391,7 +391,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_neckStretch_sub_le [Fini
     (contMDiff_uncurry_neckStretch hL hKs' hKsd).contMDiffOn
     (contMDiff_uncurry_neckStretch hL hKt hKtd).contMDiffOn hab' habU hE hR]
   dsimp only
-  rw [sub_sub_cancel_left, abs_neg]
+  rw [add_sub_cancel_left]
   exact abs_integral_le_integral_abs.trans
     (ω.integral_abs_hamiltonianCurvature_neckStretch_le hL hKs hKt u hac hcb hM hMi)
 
@@ -440,7 +440,7 @@ theorem integral_abs_hamiltonianCurvature_neckStretch_le (ω : SymplecticForm V)
 /-- **Uniform energy estimate for neck-stretching.** Under the hypotheses of
 `integral_abs_hamiltonianCurvature_neckStretch_le`, for `C¹` perturbation data and a map `u` that
 is `C¹` near the stretched rectangle, the Floer energy of `u` for the stretched datum differs from
-its symplectic area plus the boundary integral of the pulled-back stretched one-form by at most
+its symplectic area minus the boundary integral of the pulled-back stretched one-form by at most
 `∫ M` over the original rectangle, for every neck length `L ≥ 0`. -/
 theorem abs_integral_floerEnergyDensity_neckStretch_sub_le (ω : SymplecticForm V) (hL : 0 ≤ L)
     (hKs : ∀ᶠ s in 𝓝 c, ∀ t, Ks (s, t) = 0) (hKt : ∀ᶠ s in 𝓝 c, ∀ t, Kt (s, t) = Kt (c, t))
@@ -452,7 +452,7 @@ theorem abs_integral_floerEnergyDensity_neckStretch_sub_le (ω : SymplecticForm 
     |(∫ z in Icc a (b.1 + L, b.2),
         ω.floerEnergyDensity (neckStretch c L Ks) (neckStretch c L Kt) u z) -
       ((∫ z in Icc a (b.1 + L, b.2),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ((∫ s in a.1..b.1 + L, neckStretch c L Ks (s, a.2) (u (s, a.2))) +
           (∫ t in a.2..b.2, neckStretch c L Kt (b.1 + L, t) (u (b.1 + L, t))) -
           (∫ s in a.1..b.1 + L, neckStretch c L Ks (s, b.2) (u (s, b.2))) -
@@ -465,7 +465,7 @@ theorem abs_integral_floerEnergyDensity_neckStretch_sub_le (ω : SymplecticForm 
   rw [ω.integral_floerEnergyDensity hU hu (contDiff_uncurry_neckStretch hL hKs' hKsd).contDiffOn
     (contDiff_uncurry_neckStretch hL hKt hKtd).contDiffOn hab' habU]
   dsimp only
-  rw [sub_sub_cancel_left, abs_neg]
+  rw [add_sub_cancel_left]
   exact abs_integral_le_integral_abs.trans
     (ω.integral_abs_hamiltonianCurvature_neckStretch_le hL hKs hKt u hac hcb hM hMi)
 

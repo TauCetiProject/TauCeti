@@ -53,7 +53,7 @@ with the diffeomorphism `Φ : G ×_{G_c} μ⁻¹(c) ≃ W_O`, `[g, z] ↦ (g •
 `e ∘ π_W ∘ Φ = q_Y`, the projection `[g, z] ↦ [z]` of the balanced product. Finally, for a
 symplectic `σ` preserved by `G`, there is a unique symplectic form `η` on `W_O ⧸ G` with
 
-`π_W^* η = pr_M^* σ - pr_O^* ω_KKS`,
+`π_W^* η = pr_M^* σ + pr_O^* ω_KKS`,
 
 for the two projections `pr_M` and `pr_O` of `W_O ⊆ M × O` and the Kirillov–Kostant–Souriau form
 `ω_KKS` on `O`. So `W_O ⧸ G` with this form is the orbit-reduced space of `μ⁻¹(O)`. The proof
@@ -77,7 +77,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 * `orbitFiberProductQuotientDiffeomorph_mk`, `orbitFiberProductQuotientDiffeomorph_symm_mk`: the
   formulas `e [(x, g G_c)] = [g⁻¹ • x]` and `e⁻¹ [z] = [(z, G_c)]`.
 * `orbitFiberProductQuotientDiffeomorph_mk_orbitFiberProductDiffeomorph`: `e ∘ π_W ∘ Φ = q_Y`.
-* `existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_sub`: existence and
+* `existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_add`: existence and
   uniqueness of the reduced form on `W_O ⧸ G`.
 
 ## References
@@ -425,14 +425,14 @@ let `c` be a regular value of `μ`, and let the coadjoint stabilizer `G_c` act f
 `μ⁻¹(c)`. Then the quotient `W_O ⧸ G` of the orbit fibre product carries a unique symplectic
 form `η` with
 
-`π_W^* η = pr_M^* σ - pr_O^* ω_KKS`
+`π_W^* η = pr_M^* σ + pr_O^* ω_KKS`
 
 on `W_O`, for the quotient map `π_W`, the two projections `pr_M (x, o) = x` and `pr_O (x, o) = o`,
 and the Kirillov–Kostant–Souriau form `ω_KKS` on `O = G ⧸ G_c`. The proof constructs `η` as the
 pullback along the diffeomorphism `e : W_O ⧸ G ≃ μ⁻¹(c) ⧸ G_c`, for some embedded Lie subgroup
 structure on the closed subgroup `G_c`, of the form on `μ⁻¹(c) ⧸ G_c` characterized in
-`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub`. -/
-theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_sub
+`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add`. -/
+theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_add
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
@@ -449,7 +449,7 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_sub
         SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b)))
             (h.isSubmersion_quotientMk_orbitFiberProduct hreg b).contMDiff η =
           SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.1)
-              (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ -
+              (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ +
             SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
               (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
               c.coadjointOrbitForm := by
@@ -471,7 +471,7 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_sub
       h.orbitFiberProductProj c b :=
     funext (h.orbitFiberProductQuotientDiffeomorph_quotientMk hreg b rfl d)
   obtain ⟨η₀, ⟨hη₀, hη₀q⟩, -⟩ :=
-    h.existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub hreg rfl d b hσ hG
+    h.existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add hreg rfl d b hσ hG
   refine ⟨SmoothForm.mpullback e e.contMDiff η₀,
     ⟨(e.isLocalDiffeomorph.isSymplectic_mpullback_iff e.surjective).2 hη₀, ?_⟩,
     fun η hη ↦ ?_⟩

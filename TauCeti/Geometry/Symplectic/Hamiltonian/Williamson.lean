@@ -202,7 +202,7 @@ theorem apply_apply_nonneg_of_hamiltonianEndEquiv_symm_eq_sum_smul_elliptic
     {ν : Fin n → ℝ} (hA : ω.hamiltonianEndEquiv.symm A = ∑ k, ν k • elliptic b k)
     (hν : ∀ k, 0 ≤ ν k) (v : V) : 0 ≤ ω ((A : Module.End ℝ V) v) v := by
   have h := ω.hamiltonianEndEquiv_symm_apply_apply A v
-  rw [hA, linearMomentMap_apply] at h
+  rw [hA, linearMomentMap_apply, ← neg_div, ω.neg_eq] at h
   have hsum : (∑ k, ν k • elliptic b k) v = ∑ k, ν k * elliptic b k v := by simp
   have hnonneg : 0 ≤ ∑ k, ν k * elliptic b k v := Finset.sum_nonneg fun k _ ↦
     mul_nonneg (hν k) (by rw [elliptic_apply]; positivity)

@@ -172,9 +172,10 @@ theorem exists_contDiff_isHamiltonianVectorField_eulerianField_sub_sum (σ : clo
     exact (b.sum_repr _).symm
   rw [SmoothTwoForm.interiorClass_apply, deRhamCohomology.mk_eq_zero_iff] at hclass
   obtain ⟨f, hf, hdf⟩ := exists_contMDiff_mextDeriv_eq_of_mem_exactForms I hclass
-  refine ⟨f, hf, ?_⟩
+  refine ⟨-f, hf.neg, ?_⟩
   convert SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.2
-    ((SmoothTwoForm.coe_interiorₗ _).symm.trans hdf.symm) using 1
+    ((SmoothTwoForm.coe_interiorₗ _).symm.trans (hdf.symm.trans (by
+      rw [RoughForm.ofFunction_neg, mextDeriv_neg, neg_neg]))) using 1
   funext x
   simp [V, Z, Finset.sum_apply]
 

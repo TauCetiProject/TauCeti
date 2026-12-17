@@ -38,7 +38,7 @@ integral curve of `X_{H_a}` meeting `{r ≤ R₀}` is constant, and a `1`-period
 `{r > R₀}` lies on a level `c > R₀`, where `T = a σ(c) ∈ (0, a]` is the period of a closed orbit of
 `X_r`, that is, of the Reeb flow of the boundary of `W`
 (`TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff_reebVectorField`), and
-its action `-∫_γ α - ∫₀¹ H_a(γ(t)) dt` is at least `R₀ T`, because the profile of `H_a` is convex
+its action `∫_γ α - ∫₀¹ H_a(γ(t)) dt` is at least `R₀ T`, because the profile of `H_a` is convex
 and vanishes at `R₀`. Consequently:
 
 * **Action windows.** If `ε < R₀ T` for every period `T ∈ (0, a]` of a closed orbit of `X_r`, every
@@ -51,7 +51,7 @@ and vanishes at `R₀`. Consequently:
 
 The constant orbits of `H_a` fill the whole region `{r ≤ R₀}`, so they are degenerate. The orbits
 of a Hamiltonian that is a `C²`-small function on a truncation `{r ≤ R₀}` and radial beyond it are
-treated by `IsLiouvilleCompletion.exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt`
+treated by `IsLiouvilleCompletion.exists_pos_forall_eq_const_or_pathIntegral_sub_integral_gt`
 in `TauCeti.Geometry.Symplectic.Liouville.OrbitAction`.
 
 ## Main definitions
@@ -81,10 +81,10 @@ In the namespace `TauCeti.IsLiouvilleCompletion`:
   `a σ X_r` on the cylindrical end and vanishes on `{r ≤ R₀}`.
 * `apply_eq_of_isMIntegralCurve_liouvilleSlopeHamiltonian`: its orbits meeting `{r ≤ R₀}` are
   constant.
-* `exists_periodic_and_mul_le_neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian`: a
+* `exists_periodic_and_mul_le_pathIntegral_sub_integral_liouvilleSlopeHamiltonian`: a
   `1`-periodic orbit meeting `{r > R₀}` gives a closed orbit of `X_r` of period `T ∈ (0, a]`, and
   has action at least `R₀ T`.
-* `neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian_eq_zero_or_gt`: the action windows.
+* `pathIntegral_sub_integral_liouvilleSlopeHamiltonian_eq_zero_or_gt`: the action windows.
 * `liouvilleRadialCoordinate_lt_of_isMIntegralCurve_liouvilleSlopeHamiltonian`: the confinement of
   the `1`-periodic orbits when the slope is not a period.
 
@@ -351,7 +351,7 @@ there is `T ∈ (0, a]` that is the period of a closed orbit of `X_r` on any giv
 and the action of `γ` is at least `R₀ T`. The number `T` is `a σ(c)` for the level `c` of `γ`,
 with `σ = smoothTransition ((r - R₀) / (R - R₀))`, and the bound holds because the profile of the
 slope Hamiltonian is convex and vanishes at `R₀`. -/
-theorem exists_periodic_and_mul_le_neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian
+theorem exists_periodic_and_mul_le_pathIntegral_sub_integral_liouvilleSlopeHamiltonian
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀)
     (hR : R₀ < R) (ha : 0 < a)
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField (liouvilleSlopeHamiltonian Z W R₀ R a)))
@@ -360,14 +360,14 @@ theorem exists_periodic_and_mul_le_neg_pathIntegral_sub_integral_liouvilleSlopeH
     ∃ T, 0 < T ∧ T ≤ a ∧ (∃ δ : ℝ → M,
       IsMIntegralCurve δ (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)) ∧
         Periodic δ T ∧ ∀ t, liouvilleRadialCoordinate Z W (δ t) = c') ∧
-      R₀ * T ≤ -pathIntegral α.val γ 0 1 -
+      R₀ * T ≤ pathIntegral α.val γ 0 1 -
         ∫ t in 0..1, liouvilleSlopeHamiltonian Z W R₀ R a (γ t) := by
   set σ := Real.smoothTransition ((liouvilleRadialCoordinate Z W (γ t₀) - R₀) / (R - R₀))
   have hσ : 0 < σ := Real.smoothTransition.pos_of_pos (div_pos (sub_pos.2 ht₀) (sub_pos.2 hR))
   refine ⟨a * σ, mul_pos ha hσ, mul_le_of_le_one_right ha.le (Real.smoothTransition.le_one _),
     h.exists_periodic_of_isMIntegralCurve_liouvilleSlopeHamiltonian hZ h₁ hR ha.ne' hγ hγ1 ht₀
       hc', ?_⟩
-  have := h.mul_deriv_sub_le_neg_pathIntegral_sub_integral hZ h₁.le
+  have := h.mul_deriv_sub_le_pathIntegral_sub_integral hZ h₁.le
     (fun _ _ ↦ congrFun liouvilleSlopeHamiltonian_eq_comp _)
     differentiable_liouvilleSlopeProfile.differentiableOn
     ((convexOn_liouvilleSlopeProfile hR.le ha.le).subset (subset_univ _) (convex_Ici _)) hγ ht₀
@@ -378,7 +378,7 @@ period `T ∈ (0, a]` of a closed orbit of `X_r` on some level `c' > 1`, that is
 of the boundary of `W`. Then every `1`-periodic orbit of the Hamiltonian vector field of the slope
 Hamiltonian of slope `a > 0` is either constant, with action `0`, or has action greater than
 `ε`. -/
-theorem neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian_eq_zero_or_gt
+theorem pathIntegral_sub_integral_liouvilleSlopeHamiltonian_eq_zero_or_gt
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀)
     (hR : R₀ < R) (ha : 0 < a) {ε c' : ℝ} (hc' : 1 < c')
     (hper : ∀ T, 0 < T → T ≤ a → (∃ δ : ℝ → M,
@@ -387,12 +387,12 @@ theorem neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian_eq_zero_or_gt
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField (liouvilleSlopeHamiltonian Z W R₀ R a)))
     (hγ1 : Periodic γ 1) :
     ((∀ t, γ t = γ 0) ∧
-        -pathIntegral α.val γ 0 1 - ∫ t in 0..1, liouvilleSlopeHamiltonian Z W R₀ R a (γ t) = 0) ∨
-      ε < -pathIntegral α.val γ 0 1 - ∫ t in 0..1, liouvilleSlopeHamiltonian Z W R₀ R a (γ t) := by
+        pathIntegral α.val γ 0 1 - ∫ t in 0..1, liouvilleSlopeHamiltonian Z W R₀ R a (γ t) = 0) ∨
+      ε < pathIntegral α.val γ 0 1 - ∫ t in 0..1, liouvilleSlopeHamiltonian Z W R₀ R a (γ t) := by
   by_cases hend : ∃ t₀, R₀ < liouvilleRadialCoordinate Z W (γ t₀)
   · obtain ⟨t₀, ht₀⟩ := hend
     obtain ⟨T, hT, hTa, hδ, hle⟩ :=
-      h.exists_periodic_and_mul_le_neg_pathIntegral_sub_integral_liouvilleSlopeHamiltonian hZ h₁
+      h.exists_periodic_and_mul_le_pathIntegral_sub_integral_liouvilleSlopeHamiltonian hZ h₁
         hR ha hγ hγ1 ht₀ hc'
     exact Or.inr ((hper T hT hTa hδ).trans_le hle)
   · -- The orbit stays in `{r ≤ R₀}`, so it is constant at a zero of the Hamiltonian.

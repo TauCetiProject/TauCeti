@@ -17,7 +17,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 
 Let `σ` be a symplectic form on a boundaryless manifold `M`, and let `F : M → (ι → ℝ)` be a smooth
 family of pairwise Poisson-commuting functions with complete Hamiltonian vector fields, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Their flows generate an action
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Their flows generate an action
 `v • y` of `ι → ℝ` on `M` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction`), whose
 stabilizer `Λ_y` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowStabilizer`) is the group of
 **periods** of `y`.

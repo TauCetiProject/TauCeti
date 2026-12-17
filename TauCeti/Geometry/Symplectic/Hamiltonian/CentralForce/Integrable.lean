@@ -29,7 +29,7 @@ radial momentum vanishes, `⟪q, p⟫ = 0`, and `U'(‖q‖) = L² / (m ‖q‖�
 `U_ℓ(r) = ℓ² / (2 m r²) + U(r)` of the reduced radial motion, these are the points with `p_r = 0`
 and `U_ℓ'(‖q‖) = 0` for `ℓ = L(q, p)`: the points of the circular orbits. At such a point the
 Hamiltonian vector field of `H` is `L / (m ‖q‖²)` times that of `L`
-(`TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul`), so circular
+(`TauCeti.canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul`), so circular
 orbits are relative equilibria of the rotational symmetry; equivalently `dH = (L / (m ‖q‖²)) dL`
 there (`TauCeti.fderiv_centralForceHamiltonian_eq_smul`), so the differential of `F` has rank one,
 with image the line spanned by `(L / (m ‖q‖²), 1)`
@@ -47,7 +47,7 @@ completely integrable system there (`TauCeti.isIntegrableSystem_centralForceEner
 * `TauCeti.centralForceEnergyMomentumMap`: the energy–momentum map `(H, L)`.
 * `TauCeti.isRegularPoint_centralForceEnergyMomentumMap_iff`: `H` and `L` are independent at
   `(q, p)` with `q ≠ 0` unless `⟪q, p⟫ = 0` and `U'(‖q‖) = L² / (m ‖q‖³)`.
-* `TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul`: on circular
+* `TauCeti.canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul`: on circular
   orbits `X_H = (L / (m ‖q‖²)) X_L`.
 * `TauCeti.fderiv_centralForceHamiltonian_eq_smul`: on circular orbits `dH = (L / (m ‖q‖²)) dL`.
 * `TauCeti.range_fderiv_centralForceEnergyMomentumMap`: at the critical points off the collision
@@ -58,7 +58,7 @@ completely integrable system there (`TauCeti.isIntegrableSystem_centralForceEner
   smooth on the punctured phase space as its potential is on `r > 0`.
 * `TauCeti.coe_smul_puncturedPhaseSpace`: a group acting linearly on `V` acts on the punctured
   phase space by acting on positions and momenta alike, smoothly if it acts smoothly on `V`.
-* `TauCeti.stdSymplecticForm_poissonBracket_comp_centralForceEnergyMomentumMap`: the functions
+* `TauCeti.canSymplecticForm_poissonBracket_comp_centralForceEnergyMomentumMap`: the functions
   `ℓ ∘ (H, L)` pairwise Poisson-commute.
 * `TauCeti.poissonBracket_centralForceEnergyMomentumMap_comp_subtypeVal`: `H` and `L`
   Poisson-commute on every open set avoiding the collision set.
@@ -312,17 +312,17 @@ theorem isRegularPoint_centralForceEnergyMomentumMap_iff {m : ℝ} (hm : m ≠ 0
 field of the angular momentum, the infinitesimal rotation of the plane, multiplied by the angular
 velocity `L / (m ‖q‖²)`: there the motion is tangent to the rotation of the circle of radius
 `‖q‖`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul
+theorem canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul
     [FiniteDimensional ℝ V] {m : ℝ} {U : ℝ → ℝ} {U' : ℝ} {x : V × V}
     (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : U' = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x =
+    (canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x =
       (angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2)) •
-        (stdSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1)) x := by
+        (canSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1)) x := by
   obtain ⟨q, p⟩ := x
   obtain ⟨hvq, hvp⟩ := smul_eq_smul_of_circular b hq h0 hU'
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU hq,
-    stdSymplecticForm_hamiltonianVectorField_angularMomentum]
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU hq,
+    canSymplecticForm_hamiltonianVectorField_angularMomentum]
   dsimp only
   rw [hvq, hvp, Prod.smul_mk, ← smul_neg, neg_sub]
 
@@ -336,9 +336,11 @@ theorem fderiv_centralForceHamiltonian_eq_smul [FiniteDimensional ℝ V] {m : �
       (angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2)) •
         fderiv ℝ (angularMomentum (b 0) (b 1)) x := by
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [smul_apply, ← SymplecticForm.apply_hamiltonianVectorField (stdSymplecticForm (V := V)),
-    ← SymplecticForm.apply_hamiltonianVectorField (stdSymplecticForm (V := V)),
-    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul b hU hq h0 hU']
+  rw [smul_apply, ← neg_neg (fderiv ℝ (centralForceHamiltonian m U) x v),
+    ← neg_neg (fderiv ℝ (angularMomentum (b 0) (b 1)) x v),
+    ← SymplecticForm.apply_hamiltonianVectorField (canSymplecticForm (V := V)),
+    ← SymplecticForm.apply_hamiltonianVectorField (canSymplecticForm (V := V)),
+    canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul b hU hq h0 hU']
   simp
 
 /-- Away from the collision set, the differential of the energy–momentum map has the components
@@ -482,13 +484,13 @@ theorem dense_setOf_inner_ne_zero :
 
 /-- **The energy–momentum map is involutive.** For any two linear functionals `ℓ, ℓ'` on `ℝ²`,
 the functions `ℓ ∘ (H, L)` and `ℓ' ∘ (H, L)` Poisson-commute at every point, since `{H, L} = 0`. -/
-theorem stdSymplecticForm_poissonBracket_comp_centralForceEnergyMomentumMap
+theorem canSymplecticForm_poissonBracket_comp_centralForceEnergyMomentumMap
     [FiniteDimensional ℝ V] (m : ℝ) (U : ℝ → ℝ) (ℓ ℓ' : (Fin 2 → ℝ) →L[ℝ] ℝ) (x : V × V) :
-    (stdSymplecticForm (V := V)).poissonBracket (ℓ ∘ centralForceEnergyMomentumMap b m U)
+    (canSymplecticForm (V := V)).poissonBracket (ℓ ∘ centralForceEnergyMomentumMap b m U)
       (ℓ' ∘ centralForceEnergyMomentumMap b m U) x = 0 := by
   rw [centralForceEnergyMomentumMap_def, comp_energyMomentumMap, comp_energyMomentumMap,
     SymplecticForm.poissonBracket_comb,
-    stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, mul_zero]
+    canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, mul_zero]
 
 /-- The energy and the angular momentum Poisson-commute on every open set of `V × V`, with the
 restriction of the standard symplectic form. -/
@@ -496,11 +498,11 @@ private theorem poissonBracket_centralForceHamiltonian_angularMomentum_comp_subt
     [FiniteDimensional ℝ V] {m : ℝ} {U : ℝ → ℝ} {W : TopologicalSpace.Opens (V × V)} (x : W) :
     SmoothTwoForm.poissonBracket
       (SmoothForm.mpullback (Subtype.val : W → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m U ∘ Subtype.val) (angularMomentum (b 0) (b 1) ∘ Subtype.val)
       x = 0 := by
   rw [SmoothTwoForm.poissonBracket_comp_subtype_val, SymplecticForm.poissonBracket_constSmooth]
-  exact stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum (b 0) (b 1)
+  exact canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum (b 0) (b 1)
 
 /-- **The energy and the angular momentum Poisson-commute on open sets.** On every open set of
 `V × V`, with the restriction of the standard symplectic form, the components of the
@@ -509,7 +511,7 @@ theorem poissonBracket_centralForceEnergyMomentumMap_comp_subtypeVal [FiniteDime
     {m : ℝ} {U : ℝ → ℝ} {W : TopologicalSpace.Opens (V × V)} (i j : Fin 2) (x : W) :
     SmoothTwoForm.poissonBracket
       (SmoothForm.mpullback (Subtype.val : W → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (fun y ↦ (centralForceEnergyMomentumMap b m U ∘ Subtype.val) y i)
       (fun y ↦ (centralForceEnergyMomentumMap b m U ∘ Subtype.val) y j) x = 0 := by
   rw [centralForceEnergyMomentumMap_def, energyMomentumMap_comp]
@@ -525,7 +527,7 @@ theorem isIntegrableSystem_centralForceEnergyMomentumMap [FiniteDimensional ℝ 
     (hm : m ≠ 0) {U : ℝ → ℝ} (hU : ContDiffOn ℝ ∞ U (Ioi 0)) :
     SmoothTwoForm.IsIntegrableSystem
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceEnergyMomentumMap b m U ∘ Subtype.val) := by
   -- Points with nonzero radial momentum are regular, and they are dense.
   have hreg : Dense {x : puncturedPhaseSpace V | IsRegularPoint 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ)

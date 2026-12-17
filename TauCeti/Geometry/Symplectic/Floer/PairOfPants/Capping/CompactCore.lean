@@ -37,9 +37,9 @@ perturbations keep the properties of `K_L` on which the energy estimates of the 
   `single_inf_add`), and its integrated absolute value is at most that of `K_L`, bounded by
   `B_q + B₀ + B₁ + B_∞` when `|H_r| ≤ B_r` whatever the neck length `L > 4`, plus that of `δ`
   (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le`). So
-  when that of `δ` is at most `C`, the integral of the curvature over every region is at least
-  `-(B_q + B₀ + B₁ + B_∞ + C)` (`SmoothTwoForm.neg_add_sum_add_le_setIntegral_`
-  `hamiltonianCurvature_plumbedPerturbation_single_inf_add`).
+  when that of `δ` is at most `C`, the integral of the curvature over every region is at most
+  `B_q + B₀ + B₁ + B_∞ + C`
+  (`SmoothTwoForm.setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le`).
   For a jointly `C¹` family `δ_p` with a common compact support, over a compact parameter set,
   `SmoothTwoForm.IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact`
   bounds the second term uniformly in the parameter, so the allowance is uniform over the family
@@ -146,26 +146,27 @@ theorem lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_
     (ω.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs hL hB u)
     le_rfl
 
-/-- **The integrated curvature of a core-perturbed capping datum is bounded below.** Under the
+/-- **The integrated curvature of a core-perturbed capping datum is bounded above.** Under the
 hypotheses of
 `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le`, if the
 integral of `|R_δ(u)|` is at most `C ≥ 0`, then over every region `Ω` the integral of the curvature
-of `K_L + δ` along `u` is at least `-(B_q + B₀ + B₁ + B_∞ + C)`. -/
-theorem neg_add_sum_add_le_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add
+of `K_L + δ` along `u` is at most `B_q + B₀ + B₁ + B_∞ + C`. -/
+theorem setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le
     (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
     (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L) (hD : IsClosed D) (hU : IsOpen U)
     (hDU : D ⊆ U) (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {u : ℝ × ℝ → M} {C : ℝ} (hC₀ : 0 ≤ C)
     (hC : ∫⁻ z, ‖ω.hamiltonianCurvature δs δt z (u z)‖ₑ ≤ ENNReal.ofReal C) (Ω : Set (ℝ × ℝ)) :
-    -(B q + ∑ r, B r + C) ≤ ∫ z in Ω, ω.hamiltonianCurvature
+    ∫ z in Ω, ω.hamiltonianCurvature
       (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
         (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
       (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) := by
+        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) ≤
+      B q + ∑ r, B r + C := by
   have hBC : 0 ≤ B q + ∑ r, B r := add_nonneg ((abs_nonneg _).trans (hB q 0 (u 0)))
     (Finset.sum_nonneg fun r _ ↦ (abs_nonneg _).trans (hB r 0 (u 0)))
-  refine neg_le_of_abs_le ?_
+  refine (le_abs_self _).trans ?_
   rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg hBC hC₀), ← Real.eNorm_eq_ofReal_abs,
     ENNReal.ofReal_add hBC hC₀]
   exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans

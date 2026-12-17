@@ -18,9 +18,9 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 # The canonical symplectic form on a continuous-dual cotangent space
 
 For a real normed space `V`, the continuous-dual cotangent model `V × StrongDual ℝ V` carries
-the canonical symplectic form
+the canonical symplectic form `dp ∧ dq`,
 
-`ω((v, α), (w, β)) = β(v) - α(w)`.
+`ω((v, α), (w, β)) = α(w) - β(v)`.
 
 The form is obtained by restricting `TauCeti.cotangentSymplecticForm` along the coercion of the
 continuous dual into the algebraic dual, which is why the two models agree by construction; only
@@ -70,7 +70,7 @@ private def strongDualCotangentBilinForm :
 
 @[simp]
 private lemma strongDualCotangentBilinForm_apply (x y : V × StrongDual ℝ V) :
-    strongDualCotangentBilinForm x y = y.2 x.1 - x.2 y.1 := by
+    strongDualCotangentBilinForm x y = x.2 y.1 - y.2 x.1 := by
   simp [strongDualCotangentBilinForm]
 
 private lemma strongDualCotangentBilinForm_isAlt :
@@ -105,21 +105,27 @@ noncomputable def strongDualCotangentSymplecticForm :
 /-- The canonical symplectic form on the continuous-dual model has the usual evaluation formula. -/
 @[simp]
 lemma strongDualCotangentSymplecticForm_apply (x y : V × StrongDual ℝ V) :
-    strongDualCotangentSymplecticForm x y = y.2 x.1 - x.2 y.1 := by
+    strongDualCotangentSymplecticForm x y = x.2 y.1 - y.2 x.1 := by
   exact strongDualCotangentBilinForm_apply x y
 
+/-- On `T*ℝ`, the canonical symplectic form `dp ∧ dq` pairs the momentum direction
+`∂_p = (0, 1)` with the position direction `∂_q = (1, 0)` to `1`: `ω(∂_p, ∂_q) = 1`. -/
+theorem strongDualCotangentSymplecticForm_real_dp_dq :
+    strongDualCotangentSymplecticForm ((0 : ℝ), (1 : StrongDual ℝ ℝ)) (1, 0) = 1 := by
+  simp
+
 variable (V) in
-/-- The canonical symplectic form `((q, α), (q', β)) ↦ β(q) - α(q')` on `V × V*` as a continuous
+/-- The canonical symplectic form `((q, α), (q', β)) ↦ α(q') - β(q)` on `V × V*` as a continuous
 bilinear map. Its underlying bilinear form is `TauCeti.strongDualCotangentSymplecticForm`. -/
 def strongDualCotangentSymplecticFormL :
     (V × StrongDual ℝ V) →L[ℝ] (V × StrongDual ℝ V) →L[ℝ] ℝ :=
   LinearMap.mkContinuous₂ strongDualCotangentBilinForm 2 fun x y ↦ by
     rw [strongDualCotangentBilinForm_apply]
-    calc ‖y.2 x.1 - x.2 y.1‖ ≤ ‖y.2‖ * ‖x.1‖ + ‖x.2‖ * ‖y.1‖ :=
-          (norm_sub_le _ _).trans (add_le_add (y.2.le_opNorm _) (x.2.le_opNorm _))
-      _ ≤ ‖y‖ * ‖x‖ + ‖x‖ * ‖y‖ := by
+    calc ‖x.2 y.1 - y.2 x.1‖ ≤ ‖x.2‖ * ‖y.1‖ + ‖y.2‖ * ‖x.1‖ :=
+          (norm_sub_le _ _).trans (add_le_add (x.2.le_opNorm _) (y.2.le_opNorm _))
+      _ ≤ ‖x‖ * ‖y‖ + ‖y‖ * ‖x‖ := by
           gcongr
-          exacts [norm_snd_le y, norm_fst_le x, norm_snd_le x, norm_fst_le y]
+          exacts [norm_snd_le x, norm_fst_le y, norm_snd_le y, norm_fst_le x]
       _ = 2 * ‖x‖ * ‖y‖ := by ring
 
 @[simp]
@@ -135,24 +141,25 @@ theorem strongDualCotangentSymplecticFormL_apply_self (x : V × StrongDual ℝ V
 
 /-- **The canonical form on `V × V*` is strongly nondegenerate exactly when `V` is reflexive**:
 its flat map is onto the continuous dual exactly when the inclusion of `V` into its double dual
-is. A form `ℓ` is `ω(x, ·)` for `x = (q, -ℓ ∘ inl)` as soon as `ℓ ∘ inr` is evaluation at `q`,
-and conversely `ω((q, α), (0, ·))` is evaluation at `q`. -/
+is. A form `ℓ` is `ω(x, ·)` for `x = (-q, ℓ ∘ inl)` as soon as `ℓ ∘ inr` is evaluation at `q`,
+and conversely `-ω((q, α), (0, ·))` is evaluation at `q`. -/
 theorem surjective_strongDualCotangentSymplecticFormL_iff :
     Function.Surjective (strongDualCotangentSymplecticFormL V) ↔
       Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ V) := by
   refine ⟨fun h Ψ ↦ ?_, fun h ℓ ↦ ?_⟩
-  · -- The form `(q', β) ↦ Ψ β` is `ω((q, α), ·)`; testing on `(0, β)` gives `β q = Ψ β`.
-    obtain ⟨x, hx⟩ := h (Ψ.comp (ContinuousLinearMap.snd ℝ V (StrongDual ℝ V)))
+  · -- The form `(q', β) ↦ -Ψ β` is `ω((q, α), ·)`; testing on `(0, β)` gives `β q = Ψ β`.
+    obtain ⟨x, hx⟩ := h ((-Ψ).comp (ContinuousLinearMap.snd ℝ V (StrongDual ℝ V)))
     refine ⟨x.1, ContinuousLinearMap.ext fun β ↦ ?_⟩
     simpa using congrArg (fun φ ↦ φ ((0 : V), β)) hx
   · -- Write `ℓ (q', β) = a q' + Ψ β` and take `q` with `Ψ = ev_q`.
     obtain ⟨q, hq⟩ := h (ℓ.comp (ContinuousLinearMap.inr ℝ V (StrongDual ℝ V)))
-    refine ⟨(q, -ℓ.comp (ContinuousLinearMap.inl ℝ V (StrongDual ℝ V))),
+    refine ⟨(-q, ℓ.comp (ContinuousLinearMap.inl ℝ V (StrongDual ℝ V))),
       ContinuousLinearMap.ext fun y ↦ ?_⟩
     have hβ := congrArg (fun Φ ↦ Φ y.2) hq
     simp only [NormedSpace.dual_def, ContinuousLinearMap.coe_comp, Function.comp_apply,
       ContinuousLinearMap.inr_apply] at hβ
-    rw [strongDualCotangentSymplecticFormL_apply, strongDualCotangentSymplecticForm_apply, hβ]
+    rw [strongDualCotangentSymplecticFormL_apply, strongDualCotangentSymplecticForm_apply, map_neg,
+      sub_neg_eq_add, hβ]
     simp [← map_add]
 
 /-- The zero section in the normed linear cotangent space `V × StrongDual ℝ V`. -/

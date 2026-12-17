@@ -287,8 +287,8 @@ theorem exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_cap
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+        (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ L₀ ∈ C, Tendsto (fun n ↦ L (φ n)) atTop (𝓝 L₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
         ↑Z ⊆ {z | equivRealProdCLM.symm z ≠ 0} ∧

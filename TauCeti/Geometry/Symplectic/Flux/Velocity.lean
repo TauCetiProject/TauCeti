@@ -16,7 +16,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 # Velocity fields of symplectic isotopies modulo Hamiltonian vector fields
 
 Let `σ` be a two-form on a manifold `M`. A vector field `X` is Hamiltonian for `σ` when
-`ι_X σ = df` for a function `f` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField`). For a closed
+`ι_X σ = -df` for a function `f` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField`). For a closed
 `σ` and a symplectic vector field `X`, one whose contraction `ι_X σ` is closed, this says that the
 de Rham class `[ι_X σ]` vanishes. This file computes velocity fields `X_t = (∂ₜ φ_t) ∘ φ_t⁻¹` of
 diffeotopies (`TauCeti.Diffeotopy.velocity`) modulo such fields, the computations by which an
@@ -26,7 +26,7 @@ are homotopic to Hamiltonian isotopies.
 * **Pushforward by a diffeomorphism isotopic to the identity.** If the final diffeomorphism `φ₁`
   of a smooth diffeotopy preserves `σ` and `Y` is a smooth symplectic vector field, then the
   pushforward `(φ₁)_* Y` differs from `Y` by a Hamiltonian vector field of a smooth function
-  (`TauCeti.Diffeotopy.exists_eval₂_mfderiv_final_eq_add`). Indeed
+  (`TauCeti.Diffeotopy.exists_eval₂_mfderiv_final_eq_sub`). Indeed
   `ι_((φ₁)_* Y) σ = (φ₁⁻¹)^* ι_Y σ`, and pullback along `φ₁⁻¹`, the final diffeomorphism of the
   inverse diffeotopy, is the identity on de Rham cohomology
   (`TauCeti.Diffeotopy.mpullback_final_sub_mem_exactForms`).
@@ -44,9 +44,9 @@ Hamiltonians on `t`.
 
 ## Main results
 
-* `TauCeti.Diffeotopy.eval₂_mfderiv_final_eq_add_of_mextDeriv_eq`: `(φ₁)_* Y - Y` is the
-  Hamiltonian vector field of every primitive of `(φ₁⁻¹)^* ι_Y σ - ι_Y σ`.
-* `TauCeti.Diffeotopy.exists_eval₂_mfderiv_final_eq_add`: `(φ₁)_* Y - Y` is Hamiltonian.
+* `TauCeti.Diffeotopy.eval₂_mfderiv_final_eq_sub_of_mextDeriv_eq`: `(φ₁)_* Y - Y` is the
+  Hamiltonian vector field of every primitive of `ι_Y σ - (φ₁⁻¹)^* ι_Y σ`.
+* `TauCeti.Diffeotopy.exists_eval₂_mfderiv_final_eq_sub`: `(φ₁)_* Y - Y` is Hamiltonian.
 * `TauCeti.Diffeotopy.isHamiltonianVectorField_velocity_trans_sub_sub`: velocity fields of
   composites modulo Hamiltonian vector fields.
 * `TauCeti.Diffeotopy.isHamiltonianVectorField_velocity_trans_symm`: the velocity field of
@@ -77,19 +77,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M}
 
 /-- **Pushforward by a symplectomorphism, given a primitive.** If the final diffeomorphism `φ₁` of
-a smooth diffeotopy preserves `σ`, `Y` is a smooth vector field and `df = (φ₁⁻¹)^* ι_Y σ - ι_Y σ`,
+a smooth diffeotopy preserves `σ`, `Y` is a smooth vector field and `df = ι_Y σ - (φ₁⁻¹)^* ι_Y σ`,
 then the pushforward `(φ₁)_* Y` differs from `Y` by the Hamiltonian vector field of `f`:
-`σ(dφ₁ (Y z), v) = σ(Y (φ₁ z), v) + df(v)` for every tangent vector `v` at `φ₁ z`. -/
-theorem eval₂_mfderiv_final_eq_add_of_mextDeriv_eq (Φ : Diffeotopy I ∞ M)
+`σ(dφ₁ (Y z), v) = σ(Y (φ₁ z), v) - df(v)` for every tangent vector `v` at `φ₁ z`. -/
+theorem eval₂_mfderiv_final_eq_sub_of_mextDeriv_eq (Φ : Diffeotopy I ∞ M)
     (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ)
     {Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} {f : M → ℝ}
     (hdf : mextDeriv (RoughForm.ofFunction I f) =
-      ((SmoothForm.mpullback Φ.final.symm Φ.final.symm.contMDiff (σ.interiorₗ Y) -
-        σ.interiorₗ Y : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1))
+      ((σ.interiorₗ Y - SmoothForm.mpullback Φ.final.symm Φ.final.symm.contMDiff
+        (σ.interiorₗ Y) : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1))
     (z : M) (v : TangentSpace I (Φ.final z)) :
     SmoothBundleForm.eval₂ σ (Φ.final z) (mfderiv I I Φ.final z (Y z)) v =
-      SmoothBundleForm.eval₂ σ (Φ.final z) (Y (Φ.final z)) v + mvfderiv I f (Φ.final z) v := by
-  -- Evaluating `df = (φ₁⁻¹)^* ι_Y σ - ι_Y σ` at `φ₁ z` on `v`.
+      SmoothBundleForm.eval₂ σ (Φ.final z) (Y (Φ.final z)) v - mvfderiv I f (Φ.final z) v := by
+  -- Evaluating `df = ι_Y σ - (φ₁⁻¹)^* ι_Y σ` at `φ₁ z` on `v`.
   have h := congrArg (fun (β : RoughForm I M ℝ 1) ↦ β (Φ.final z) ![v]) hdf
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
     Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
@@ -114,13 +114,13 @@ theorem eval₂_mfderiv_final_eq_add_of_mextDeriv_eq (Φ : Diffeotopy I ∞ M)
 /-- **Pushforward by a symplectomorphism isotopic to the identity.** If the final diffeomorphism
 `φ₁` of a smooth diffeotopy preserves `σ` and `Y` is a smooth symplectic vector field, then the
 pushforward `(φ₁)_* Y` differs from `Y` by the Hamiltonian vector field of a smooth function `f`:
-`σ(dφ₁ (Y z), v) = σ(Y (φ₁ z), v) + df(v)` for every tangent vector `v` at `φ₁ z`. -/
-theorem exists_eval₂_mfderiv_final_eq_add (Φ : Diffeotopy I ∞ M)
+`σ(dφ₁ (Y z), v) = σ(Y (φ₁ z), v) - df(v)` for every tangent vector `v` at `φ₁ z`. -/
+theorem exists_eval₂_mfderiv_final_eq_sub (Φ : Diffeotopy I ∞ M)
     (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ)
     {Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (hY : Y ∈ σ.symplecticVectorFields) :
     ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ ∀ (z : M) (v : TangentSpace I (Φ.final z)),
       SmoothBundleForm.eval₂ σ (Φ.final z) (mfderiv I I Φ.final z (Y z)) v =
-        SmoothBundleForm.eval₂ σ (Φ.final z) (Y (Φ.final z)) v +
+        SmoothBundleForm.eval₂ σ (Φ.final z) (Y (Φ.final z)) v -
           mvfderiv I f (Φ.final z) v := by
   have hβ : σ.interiorₗ Y ∈ closedForms I M 1 := by
     rw [mem_closedForms, SmoothTwoForm.coe_interiorₗ]
@@ -128,8 +128,9 @@ theorem exists_eval₂_mfderiv_final_eq_add (Φ : Diffeotopy I ∞ M)
   -- Pullback along `φ₁⁻¹`, the final map of the inverse diffeotopy, changes `ι_Y σ` by `df`.
   have hex := Φ.symm.mpullback_final_sub_mem_exactForms ⟨σ.interiorₗ Y, hβ⟩
   rw [final_symm] at hex
+  rw [← neg_mem_iff, neg_sub] at hex
   obtain ⟨f, hf, hdf⟩ := exists_contMDiff_mextDeriv_eq_of_mem_exactForms I hex
-  exact ⟨f, hf, Φ.eval₂_mfderiv_final_eq_add_of_mextDeriv_eq hΦ hdf⟩
+  exact ⟨f, hf, Φ.eval₂_mfderiv_final_eq_sub_of_mextDeriv_eq hΦ hdf⟩
 
 /-- **Velocity fields of composites modulo Hamiltonian vector fields.** Let `ψ_t` preserve `σ` at
 time `t`, and let `Z` be a vector field whose pushforward `(ψ_t)_* Z` differs from `Z` by the
@@ -142,7 +143,7 @@ theorem isHamiltonianVectorField_velocity_trans_sub_sub (Φ Ψ : Diffeotopy I �
     (hΦ : σ.IsHamiltonianVectorField f fun x ↦ Φ.velocity t x - Z x)
     (hZ : ∀ (z : M) (v : TangentSpace I (Ψ.timeSlice t z)),
       SmoothBundleForm.eval₂ σ (Ψ.timeSlice t z) (mfderiv I I (Ψ.timeSlice t) z (Z z)) v =
-        SmoothBundleForm.eval₂ σ (Ψ.timeSlice t z) (Z (Ψ.timeSlice t z)) v +
+        SmoothBundleForm.eval₂ σ (Ψ.timeSlice t z) (Z (Ψ.timeSlice t z)) v -
           mvfderiv I g (Ψ.timeSlice t z) v) :
     σ.IsHamiltonianVectorField (fun x ↦ f ((Ψ.timeSlice t).symm x) + g x)
       fun x ↦ (Φ.trans Ψ).velocity t x - Ψ.velocity t x - Z x := by
@@ -173,7 +174,7 @@ theorem isHamiltonianVectorField_velocity_trans_sub_sub (Φ Ψ : Diffeotopy I �
     SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ by
       obtain ⟨z, rfl⟩ : ∃ z, Ψ.timeSlice t z = x :=
         ⟨(Ψ.timeSlice t).symm x, (Ψ.timeSlice t).apply_symm_apply x⟩
-      rw [hrest, SmoothBundleForm.eval₂_sub_left, hZ z v, add_sub_cancel_left]
+      rw [hrest, SmoothBundleForm.eval₂_sub_left, hZ z v, sub_sub_cancel_left]
   have hsum := h₁.add h₂ (hf.comp ((Ψ.timeSlice t).symm.mdifferentiable (by simp))) hg
   rwa [add_sub_cancel] at hsum
 

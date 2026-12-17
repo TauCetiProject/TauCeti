@@ -21,7 +21,7 @@ according to the reduced Hamiltonian
 on the half-plane `r > 0` of `ℝ × ℝ` with its standard symplectic form
 (`TauCeti.centralForceHamiltonian m (TauCeti.effectivePotential m ℓ U)`). Its equilibria are the
 points `(r₀, 0)` with `r₀` a critical point of the effective potential `U_ℓ`
-(`stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff`):
+(`canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff`):
 the circular orbits of radius `r₀`. This file classifies them at the extrema of `U_ℓ`.
 
 * **Minima are Lyapunov stable.** For `m > 0`, a strict local minimum `r₀ > 0` of `U_ℓ` makes
@@ -111,7 +111,7 @@ theorem eventually_forall_mem_of_strictLocalMin_effectivePotential (hm : 0 < m) 
     (hmin : ∀ᶠ r in 𝓝[≠] r₀, effectivePotential m ℓ U r₀ < effectivePotential m ℓ U r)
     {W : Set (ℝ × ℝ)} (hW : W ∈ 𝓝 ((r₀, 0) : ℝ × ℝ)) :
     ∀ᶠ y in 𝓝 ((r₀, 0) : ℝ × ℝ), ∀ (γ : ℝ → ℝ × ℝ) (T : Set ℝ), IsOpen T → IsPreconnected T →
-      (∀ t ∈ T, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (∀ t ∈ T, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t) →
       (∀ t ∈ T, 0 < (γ t).1) → (∀ t ∈ T, DifferentiableAt ℝ U (γ t).1) →
       ∀ t₀ ∈ T, γ t₀ = y → ∀ t ∈ T, γ t ∈ W := by
@@ -122,7 +122,7 @@ theorem eventually_forall_mem_of_strictLocalMin_effectivePotential (hm : 0 < m) 
       ((eventually_gt_nhds hr₀).and hU)
     filter_upwards [hfst] with y ⟨hy, hUy⟩
     exact continuousAt_centralForceHamiltonian_effectivePotential hy hUy y.2
-  filter_upwards [(stdSymplecticForm (V := ℝ)).eventually_forall_mem_of_strictLocalMin hcont
+  filter_upwards [(canSymplecticForm (V := ℝ)).eventually_forall_mem_of_strictLocalMin hcont
     (fun y (hy : ContinuousAt _ y) ↦ hy.continuousWithinAt)
     (eventually_centralForceHamiltonian_effectivePotential_lt hm hr₀ hmin) hW]
     with y hy γ T hT hT' hγ hpos hUγ
@@ -140,7 +140,7 @@ theorem eventually_forall_mem_of_deriv_effectivePotential_eq_zero_of_pos (hm : 0
     (ha : HasDerivAt (deriv (effectivePotential m ℓ U)) a r₀) (ha₀ : 0 < a)
     {W : Set (ℝ × ℝ)} (hW : W ∈ 𝓝 ((r₀, 0) : ℝ × ℝ)) :
     ∀ᶠ y in 𝓝 ((r₀, 0) : ℝ × ℝ), ∀ (γ : ℝ → ℝ × ℝ) (T : Set ℝ), IsOpen T → IsPreconnected T →
-      (∀ t ∈ T, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (∀ t ∈ T, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t) →
       (∀ t ∈ T, 0 < (γ t).1) → (∀ t ∈ T, DifferentiableAt ℝ U (γ t).1) →
       ∀ t₀ ∈ T, γ t₀ = y → ∀ t ∈ T, γ t ∈ W := by
@@ -159,7 +159,7 @@ reduced Hamiltonian vector field `X(r, p_r) = (p_r / m, -U_ℓ'(r))` has derivat
 theorem hasFDerivAt_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
     {r₀ a : ℝ} (hr₀ : 0 < r₀) (hU : ∀ᶠ r in 𝓝 r₀, DifferentiableAt ℝ U r)
     (ha : HasDerivAt (deriv (effectivePotential m ℓ U)) a r₀) (p_r : ℝ) :
-    HasFDerivAt ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    HasFDerivAt ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)))
       ((m⁻¹ • ContinuousLinearMap.snd ℝ ℝ ℝ).prod (-(a • ContinuousLinearMap.fst ℝ ℝ ℝ)))
       (r₀, p_r) := by
@@ -171,7 +171,7 @@ theorem hasFDerivAt_hamiltonianVectorField_centralForceHamiltonian_effectivePote
   -- Near `(r₀, p_r)`, Hamilton's equations read `r' = p_r / m`, `p_r' = -U_ℓ'(r)`.
   filter_upwards [(continuous_fst.tendsto ((r₀, p_r) : ℝ × ℝ)).eventually
     ((eventually_gt_nhds hr₀).and hU)] with ⟨r, p⟩ ⟨hr, hUr⟩
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
     hUr.hasDerivAt hr]
   simp only [Pi.neg_apply]
   rw [(hasDerivAt_effectivePotential hUr.hasDerivAt hr.ne').deriv]
@@ -184,9 +184,9 @@ field satisfies `A² = -(U_ℓ''(r₀) / m)`. -/
 theorem fderiv_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_comp_self
     {r₀ a : ℝ} (hr₀ : 0 < r₀) (hU : ∀ᶠ r in 𝓝 r₀, DifferentiableAt ℝ U r)
     (ha : HasDerivAt (deriv (effectivePotential m ℓ U)) a r₀) (p_r : ℝ) :
-    (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U))) (r₀, p_r)).comp
-      (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U))) (r₀, p_r)) =
       -(a / m) • ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
   rw [(hasFDerivAt_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
@@ -201,7 +201,7 @@ it is an elliptic equilibrium. -/
 theorem not_hasEigenvalue_fderiv_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
     {r₀ a : ℝ} (hr₀ : 0 < r₀) (hU : ∀ᶠ r in 𝓝 r₀, DifferentiableAt ℝ U r)
     (ha : HasDerivAt (deriv (effectivePotential m ℓ U)) a r₀) (ham : 0 < a / m) (p_r μ : ℝ) :
-    ¬ Module.End.HasEigenvalue (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    ¬ Module.End.HasEigenvalue (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U))) (r₀, p_r) :
           Module.End ℝ (ℝ × ℝ)) μ := by
   intro hμ
@@ -226,7 +226,7 @@ theorem hasEigenvector_fderiv_hamiltonianVectorField_centralForceHamiltonian_eff
     {r₀ a : ℝ} (hr₀ : 0 < r₀) (hU : ∀ᶠ r in 𝓝 r₀, DifferentiableAt ℝ U r)
     (ha : HasDerivAt (deriv (effectivePotential m ℓ U)) a r₀) (hm : m ≠ 0) (p_r : ℝ)
     {κ : ℝ} (hκ : κ ^ 2 = -(a / m)) :
-    Module.End.HasEigenvector (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    Module.End.HasEigenvector (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U))) (r₀, p_r) :
           Module.End ℝ (ℝ × ℝ)) κ (1, m * κ) := by
   rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe,

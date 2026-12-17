@@ -28,9 +28,9 @@ is an open interval around `0` whose length varies with `s`. On this domain:
 
 * `Φ` pulls `α` back to the symplectization form `eᵗ ι^* α`
   (`TauCeti.mpullback_flowOf_comp_apply_eq_symplectization`), and `dα` back to `d(eᵗ ι^* α)`
-  (`TauCeti.mpullback_flowOf_comp_mextDeriv_apply`). In the convention `ω = -dλ` of an exact
-  symplectic manifold, whose Liouville field satisfies `ι_Z ω = -λ`, this says
-  `Φ^*(-λ) = eᵗ (-λ)|_S` and `Φ^* ω = d(eᵗ (-λ)|_S)`, taking `α = -λ`.
+  (`TauCeti.mpullback_flowOf_comp_mextDeriv_apply`). For an exact symplectic
+  manifold with `ω = dλ`, whose Liouville field satisfies `ι_Z ω = λ`, this says
+  `Φ^* λ = eᵗ λ|_S` and `Φ^* ω = d(eᵗ λ|_S)`, taking `α = λ`.
 * If `ι^* α` is a contact form, then `Φ` pulls `dα` back to the symplectic form `d(eᵗ ι^* α)`, so
   its differential is injective at every point of `D` (`TauCeti.injective_mfderiv_flowOf_comp`).
   When `S` has one dimension less than `M`, `Φ` is therefore a local diffeomorphism at every point
@@ -388,8 +388,8 @@ which pulls `α` back to `eᵗ ι^* α` and `σ` back to the symplectic form `d(
 local flow map `(t, s) ↦ φₜ(ι s)` of `Z`
 (`TauCeti.exists_continuous_pos_partialDiffeomorph_flowOf_comp`).
 
-In the convention `ω = -dλ` of an exact symplectic manifold, with `α = -λ`, this says that `Φ`
-pulls `-λ` back to `eᵗ (-λ)|_S` and `ω` back to `d(eᵗ (-λ)|_S)`. -/
+For an exact symplectic manifold with `ω = dλ` and `α = λ`, this says that `Φ` pulls `λ` back to
+`eᵗ λ|_S` and `ω` back to `d(eᵗ λ|_S)`. -/
 theorem
     IsRestrictedContactType.exists_continuous_pos_partialDiffeomorph_mpullback_eq_symplectization
     [IsManifold J ∞ S] [Nonempty S] [FiniteDimensional ℝ E'] [J.Boundaryless]

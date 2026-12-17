@@ -15,7 +15,7 @@ import TauCeti.Topology.FiberBundle.Separation
 # Periodic orbits of functions of the actions on `T*Tⁿ`
 
 Let `p > 0`, let `Tⁿ = ι → AddCircle p` be the torus and `I = (I_j)` the actions of its cotangent
-bundle (`TauCeti.CotangentBundle.torusActions`), with the canonical symplectic form `ω = -dλ`. A
+bundle (`TauCeti.CotangentBundle.torusActions`), with the canonical symplectic form `ω = dλ`. A
 Hamiltonian `H = h(I)` that depends on the actions alone moves the covector `κ(θ, I)` linearly on
 its invariant torus, with the frequencies `a = ∇h(I)`, `a_j = ∂h/∂I_j`
 (`TauCeti.CotangentBundle.isMIntegralCurve_actionAngleCover_add_smul`). This file describes the
@@ -47,12 +47,12 @@ which the symplectic homology of `T*Tⁿ` is computed, are of this kind.
 * The integral of the Liouville form `λ = ∑ j, I_j dθ_j` along an orbit, minus the integral of `H`,
   is the time elapsed times `⟨I, ∇h(I)⟩ - h(I)`
   (`TauCeti.CotangentBundle.pathIntegral_sub_integral_of_isMIntegralCurve`). For a `1`-periodic
-  orbit this is its Hamiltonian action `∫_γ λ - ∫₀¹ H(γ t) dt`, the action for which the
-  differential of a Floer complex decreases the action; for convex `h` it is the Legendre transform
+  orbit this is its Hamiltonian action `∫_γ λ - ∫₀¹ H(γ t) dt`, the action that
+  increases along Floer cylinders; for convex `h` it is the Legendre transform
   of `h` at the frequencies `∇h(I)`. For a function `h(I) = φ(|I|)` of the Euclidean norm of the
   actions it reads `c φ'(c) - φ(c)` on the level `|I| = c`, which is the action of the orbits of a
   radial Hamiltonian on any Liouville completion
-  (`TauCeti.IsLiouvilleCompletion.neg_pathIntegral_sub_integral_of_isMIntegralCurve`).
+  (`TauCeti.IsLiouvilleCompletion.pathIntegral_sub_integral_of_isMIntegralCurve`).
 
 For the cotangent bundle `T*S¹` of the circle (`ι` a singleton) and a strictly convex `h`, the
 `1`-periodic orbits winding `m` times around the circle are the points of the single circle

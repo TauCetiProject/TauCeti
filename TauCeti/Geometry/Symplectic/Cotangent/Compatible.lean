@@ -14,11 +14,12 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 # A compatible almost complex structure on a cotangent space
 
 A finite-dimensional real inner product space `V` is canonically identified with its algebraic
-dual by the Riesz map `v ↦ ⟪v, ·⟫`. Applying this identification to the second factor transports
-the standard compatible triple on `V × V` to the linear cotangent space
+dual by the Riesz map `v ↦ ⟪v, ·⟫`. Reading `V × V` as momenta and positions `(p, q)`, as in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Standard`, the identification `(p, q) ↦ (q, p♭)`
+transports the standard compatible triple on `V × V` to the linear cotangent space
 `V × Module.Dual ℝ V`. The resulting almost complex structure is
 
-`J(v, α) = (-α♯, v♭)`.
+`J(v, α) = (α♯, -v♭)`.
 
 This supplies the pointwise compatible geometry of the cotangent-bundle model used in exact
 Lagrangian Floer homology. In particular, the zero section and a cotangent fiber are maximal
@@ -28,9 +29,9 @@ totally real for this structure as well as Lagrangian for the canonical symplect
 
 * `TauCeti.cotangentRieszEquiv`: the inner-product identification `V ≃ₗ[ℝ] Module.Dual ℝ V`.
 * `TauCeti.cotangentModelEquiv`: the induced identification
-  `V × V ≃ₗ[ℝ] V × Module.Dual ℝ V`.
+  `V × V ≃ₗ[ℝ] V × Module.Dual ℝ V`, `(p, q) ↦ (q, p♭)`.
 * `TauCeti.cotangentAlmostComplexStructure`: the transported product almost complex structure,
-  with formula `J(v, α) = (-α♯, v♭)`.
+  with formula `J(v, α) = (α♯, -v♭)`.
 * `TauCeti.cotangentSymplecticForm_compatible_almostComplexStructure`: compatibility with the
   canonical cotangent symplectic form.
 * `TauCeti.SymplecticForm.isMaximalTotallyReal_cotangentZeroSection` and
@@ -39,7 +40,7 @@ totally real for this structure as well as Lagrangian for the canonical symplect
 
 The construction and sign convention follow McDuff--Salamon,
 *J-holomorphic Curves and Symplectic Topology*, Sections 2.1 and 3.3. The canonical cotangent
-form is the convention `ω = -dλ` already fixed in `Cotangent.Basic`.
+form is the convention `ω = dλ` already fixed in `Cotangent.Basic`.
 -/
 
 public section
@@ -68,23 +69,24 @@ lemma cotangentRieszEquiv_symm_apply (α : Module.Dual ℝ V) (v : V) :
     ⟪(cotangentRieszEquiv (V := V)).symm α, v⟫_ℝ = α v := by
   exact InnerProductSpace.toDual_symm_apply
 
-/-- Identify the standard doubled model `V × V` with the linear cotangent space by applying the
-Riesz equivalence in the second coordinate. -/
+/-- Identify the standard doubled model `V × V` of momenta and positions `(p, q)` with the linear
+cotangent space, sending `(p, q)` to the position `q` and the covector `p♭`. -/
 noncomputable def cotangentModelEquiv :
     (V × V) ≃ₗ[ℝ] (V × Module.Dual ℝ V) :=
-  (LinearEquiv.refl ℝ V).prodCongr (cotangentRieszEquiv (V := V))
+  (LinearEquiv.prodComm ℝ V V).trans
+    ((LinearEquiv.refl ℝ V).prodCongr (cotangentRieszEquiv (V := V)))
 
-/-- The cotangent-model equivalence sends `(v, w)` to `(v, w♭)`. -/
+/-- The cotangent-model equivalence sends `(p, q)` to `(q, p♭)`. -/
 @[simp]
 lemma cotangentModelEquiv_apply (v : V × V) :
     cotangentModelEquiv (V := V) v =
-      (v.1, cotangentRieszEquiv (V := V) v.2) := (rfl)
+      (v.2, cotangentRieszEquiv (V := V) v.1) := (rfl)
 
-/-- The inverse cotangent-model equivalence sends `(v, α)` to `(v, α♯)`. -/
+/-- The inverse cotangent-model equivalence sends `(q, α)` to `(α♯, q)`. -/
 @[simp]
 lemma cotangentModelEquiv_symm_apply (x : V × Module.Dual ℝ V) :
     (cotangentModelEquiv (V := V)).symm x =
-      (x.1, (cotangentRieszEquiv (V := V)).symm x.2) := (rfl)
+      ((cotangentRieszEquiv (V := V)).symm x.2, x.1) := (rfl)
 
 /-- The Riesz identification is a symplectomorphism from the standard doubled model to the
 canonical linear cotangent space. -/
@@ -96,17 +98,17 @@ lemma isSymplectomorphism_cotangentModelEquiv :
   simp [real_inner_comm]
 
 /-- The canonical almost complex structure on a finite-dimensional linear cotangent space,
-obtained by transporting `J(v, w) = (-w, v)` through the Riesz identification. -/
+obtained by transporting `J(p, q) = (-q, p)` through the Riesz identification. -/
 noncomputable def cotangentAlmostComplexStructure :
     AlmostComplexStructure (V × Module.Dual ℝ V) :=
   (AlmostComplexStructure.product V).transport (cotangentModelEquiv (V := V))
 
 /-- The canonical cotangent almost complex structure has formula
-`J(v, α) = (-α♯, v♭)`. -/
+`J(v, α) = (α♯, -v♭)`. -/
 @[simp]
 lemma cotangentAlmostComplexStructure_apply (x : V × Module.Dual ℝ V) :
     cotangentAlmostComplexStructure x =
-      (-(cotangentRieszEquiv (V := V)).symm x.2, cotangentRieszEquiv (V := V) x.1) := by
+      ((cotangentRieszEquiv (V := V)).symm x.2, -cotangentRieszEquiv (V := V) x.1) := by
   simp [cotangentAlmostComplexStructure, AlmostComplexStructure.product_apply]
 
 /-- The canonical cotangent symplectic form is invariant under the canonical cotangent almost
@@ -149,7 +151,7 @@ lemma cotangentSymplecticForm_associatedBilinForm_almostComplexStructure
       ⟪x.1, y.1⟫_ℝ +
         ⟪(cotangentRieszEquiv (V := V)).symm x.2,
           (cotangentRieszEquiv (V := V)).symm y.2⟫_ℝ := by
-  simp [SymplecticForm.associatedBilinForm_apply, real_inner_comm]
+  simp [SymplecticForm.associatedBilinForm_apply, real_inner_comm, add_comm]
 
 namespace SymplecticForm
 

@@ -36,7 +36,7 @@ It pulls `ω_Δ` back to the standard form, so it carries the Liouville measure 
 measure on `W` (`OpenPartialHomeomorph.map_symm_volume_restrict_target`). In the chart the moment
 map is the weight model translated to `v`, `w ↦ v + Σ_k ½ |w_k|² ε_k` for the edge basis `ε`
 dual to the active normals, which pushes Lebesgue measure to `(2π)ⁿ` times the Haar measure of `ε`
-on the cone `v + Σ_k ℝ_(≥0) ε_k` (`Module.Basis.map_volume_weightMomentMap_neg`). That Haar
+on the cone `v + Σ_k ℝ_(≥0) ε_k` (`Module.Basis.map_volume_weightMomentMap`). That Haar
 measure is the lattice-normalized one, since the active normals form a lattice basis, and on `O_v`
 the cone agrees with `Δ`. The sets `O_v` cover `Δ`, as the facets active at a point of `Δ` are
 active at some vertex, and both measures vanish off `Δ`.
@@ -128,22 +128,22 @@ private theorem map_add_dualMeasure_restrict_cone [Finite ι]
   · exact (hy j hj).le
 
 omit [Fintype ι] [FiniteDimensional ℝ V] in
-/-- **The weight model at a smooth vertex.** The weight model with the negated edge basis as
+/-- **The weight model at a smooth vertex.** The weight model with the edge basis as
 weights, translated to the vertex `v`, pushes Lebesgue measure on `ℂ^A` to `(2π)^|A|` times the
 translate to `v` of the lattice-normalized measure on the cone of the edge basis. -/
 private theorem map_volume_add_weightMomentMap [Finite ι]
     [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] :
     (volume : Measure (EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
         EuclideanSpace ℝ (activeSet (facetPairing i u) c v))).map
-        (fun w ↦ v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) =
+        (fun w ↦ v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) =
       ENNReal.ofReal (2 * π) ^ Fintype.card (activeSet (facetPairing i u) c v) •
         (hi.dualMeasure.restrict {y | ∀ k, 0 ≤ (hv.edgeBasis hi).repr y k}).map (v + ·) := by
-  have hcomp : (fun w ↦ v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) =
-      (v + ·) ∘ weightMomentMap (-⇑(hv.edgeBasis hi)) := by
+  have hcomp : (fun w ↦ v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) =
+      (v + ·) ∘ weightMomentMap (⇑(hv.edgeBasis hi)) := by
     funext w
-    rw [Function.comp_apply, Pi.neg_def]
+    rfl
   rw [hcomp, ← Measure.map_map (measurable_const_add v) (continuous_weightMomentMap _).measurable,
-    Module.Basis.map_volume_weightMomentMap_neg, hv.addHaar_edgeBasis,
+    Module.Basis.map_volume_weightMomentMap, hv.addHaar_edgeBasis,
     Measure.map_smul _ (measurable_const_add v).aemeasurable]
 
 include hv hvP in
@@ -173,7 +173,7 @@ private theorem map_liouvilleMeasure_restrict_vertexStar
   set O := vertexStar i u c v
   set m : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v) → StrongDual ℝ V :=
-    weightMomentMap fun k ↦ -hv.edgeBasis hi k
+    weightMomentMap fun k ↦ hv.edgeBasis hi k
   have hO : MeasurableSet O := isOpen_vertexStar.measurableSet
   have hμ : Measurable (reducedMomentMap (u := u) (c := c) hβ) :=
     (continuous_reducedMomentMap hβ).measurable

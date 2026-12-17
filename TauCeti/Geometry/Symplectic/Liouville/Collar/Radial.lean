@@ -32,7 +32,7 @@ boundary. For a Hamiltonian that is a function `φ ∘ ρ` on `U`, its orbits me
 compact, hence closed, levels of `ρ`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.mem_and_apply_eq_of_isMIntegralCurve`), and an orbit on
 the level `c` has action `c φ'(c) - φ(c)`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_of_isMIntegralCurve`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.pathIntegral_sub_integral_of_isMIntegralCurve`).
 This is the computation behind the Viterbo transfer map `SH_*(W) → SH_*(V)` of a Liouville
 subdomain `V ⊆ W`: it is defined through Hamiltonians on the completion of `W` that are functions
 of the radial coordinate of a collar of `∂V` inside `W`, rising steeply across the collar, whose

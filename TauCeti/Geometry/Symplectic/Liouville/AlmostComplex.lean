@@ -29,27 +29,27 @@ complex structures of contact type at infinity.
 This file shows that they exist, relative to a prescribed structure on a compact region. Given a
 smooth almost complex structure `J₀` compatible with `ω` and `1 < R < R'`, there is a smooth
 compatible `J` which equals `J₀` on `{r ≤ R}` and is of contact type on `{r ≥ R'}`, where moreover
-`J Z = -X_r` for the Hamiltonian vector field `X_r` of `r`
+`J Z = X_r` for the Hamiltonian vector field `X_r` of `r`
 (`TauCeti.IsLiouvilleCompletion.exists_compatible_eq_and_mvfderiv_apply_eq_neg`). In particular,
 on a σ-compact completion there is, for every `R > 1`, a compatible `J` of contact type on
 `{r > R}` (`TauCeti.IsLiouvilleCompletion.exists_compatible_mvfderiv_apply_eq_neg`). The structure
 `J` is not claimed to be invariant under the Liouville flow.
 
-On the end, `dr(Z) = r`, `α(Z) = 0`, `dr(X_r) = 0` and `α(X_r) = -r`, so `Z` and `X_r` span a plane
+On the end, `dr(Z) = r`, `α(Z) = 0`, `dr(X_r) = 0` and `α(X_r) = r`, so `Z` and `X_r` span a plane
 whose `ω`-orthogonal complement is `ker α ∩ ker dr`. Let `g₀ = ω(·, J₀ ·)`, let `ψ` be a smooth
 transition from `0` on `r ≤ R` to `1` on `r ≥ R'`, and put `w = ψ(r) / r` and
-`P = id - w dr ⊗ Z + w α ⊗ X_r`. The bilinear forms
+`P = id - w dr ⊗ Z - w α ⊗ X_r`. The bilinear forms
 
   `g(u, v) = g₀(P u, P v) + w² (dr(u) dr(v) + α(u) α(v))`
 
 form a smooth Riemannian metric, equal to `g₀` on `{r ≤ R}`. On `{r ≥ R'}`, `P` projects onto
-`ker α ∩ ker dr` along `Z` and `X_r`, and `g(Z, v) = dr(v) / r`, `g(X_r, v) = -α(v) / r`. The
+`ker α ∩ ker dr` along `Z` and `X_r`, and `g(Z, v) = dr(v) / r`, `g(X_r, v) = α(v) / r`. The
 structure `J` is the polar normalization of `ω` for `g`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.polarComplexStructure`). On `{r ≤ R}` it is `J₀`, the
 polar normalization for the metric of `J₀`. On `{r ≥ R'}` the operator of `ω` for `g` sends `Z` to
-`-r X_r` and `X_r` to `r Z`, so `J Z = -X_r`
-(`TauCeti.SymplecticForm.polarComplexStructure_apply_eq_neg`), and since `J` is orthogonal,
-`dr(J v) = r g(Z, J v) = r g(X_r, v) = -α(v)`.
+`r X_r` and `X_r` to `-r Z`, so `J Z = X_r`
+(`TauCeti.SymplecticForm.polarComplexStructure_apply_eq_neg`, applied to `-X_r`), and since `J` is
+orthogonal, `dr(J v) = r g(Z, J v) = -r g(X_r, v) = -α(v)`.
 
 ## Main results
 
@@ -120,23 +120,23 @@ private theorem contMDiff_contactWeight (h : IsLiouvilleCompletion ω α W)
   exact hr.comp_contMDiffAt (h.contMDiffAt_liouvilleRadialCoordinate hZ hx)
 
 variable (ω α Z W R R') in
-/-- The endomorphism `u ↦ u - w dr(u) Z + w α(u) X_r` of the tangent spaces, for the weight `w` of
+/-- The endomorphism `u ↦ u - w dr(u) Z - w α(u) X_r` of the tangent spaces, for the weight `w` of
 `contactWeight`. Where `w = 1 / r`, it projects onto `ker α ∩ ker dr` along `Z` and `X_r`; where
 `w = 0`, it is the identity. -/
 private noncomputable def contactProjection (x : M) :
     TangentSpace I x →L[ℝ] TangentSpace I x :=
   ContinuousLinearMap.id ℝ (TangentSpace I x) -
-    (contactWeight Z W R R' x • mvfderiv I (liouvilleRadialCoordinate Z W) x).smulRight (Z x) +
+    (contactWeight Z W R R' x • mvfderiv I (liouvilleRadialCoordinate Z W) x).smulRight (Z x) -
     (SmoothForm.degreeOneEquiv α x).smulRight
       (contactWeight Z W R R' x • ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 private theorem contactProjection_apply (x : M) (u : TangentSpace I x) :
     contactProjection ω α W Z R R' x u = u -
-      (contactWeight Z W R R' x * mvfderiv I (liouvilleRadialCoordinate Z W) x u) • Z x +
+      (contactWeight Z W R R' x * mvfderiv I (liouvilleRadialCoordinate Z W) x u) • Z x -
       (contactWeight Z W R R' x * α.val x ![u]) •
         ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x := by
-  simp only [contactProjection, add_apply, sub_apply, ContinuousLinearMap.id_apply,
+  simp only [contactProjection, sub_apply, ContinuousLinearMap.id_apply,
     ContinuousLinearMap.smulRight_apply, smul_apply, SmoothForm.degreeOneEquiv_apply_apply_vec,
     smul_smul]
   rw [smul_eq_mul, mul_comm (α.val x ![u])]
@@ -232,7 +232,7 @@ private theorem contMDiff_contactBilin (h : IsLiouvilleCompletion ω α W)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
         (contactProjection ω α W Z R R' x)) :=
     fun x ↦ ((contMDiff_id_endomorphism x).sub_section
-      ((ha x).clm_bundle_smulRight (hZs x))).add_section ((hα x).clm_bundle_smulRight (hY x))
+      ((ha x).clm_bundle_smulRight (hZs x))).sub_section ((hα x).clm_bundle_smulRight (hY x))
   exact fun x ↦ (((g₀.contMDiff x).bilinearComp_bundle (hP x)).add_section
     ((ha x).clm_bundle_smulRight (ha x))).add_section ((hb x).clm_bundle_smulRight (hb x))
 
@@ -251,7 +251,7 @@ private noncomputable def contactMetric (h : IsLiouvilleCompletion ω α W)
   contMDiff := h.contMDiff_contactBilin hZ hR hRR' g₀
 
 /-- Where `r ≥ R'`, the bilinear form `contactBilin` pairs `Z` with `v` to `dr(v) / r` and `X_r`
-with `v` to `-α(v) / r`. -/
+with `v` to `α(v) / r`. -/
 private theorem contactBilin_apply_of_ge (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 < R) (hRR' : R < R')
     (g₀ : ContMDiffRiemannianMetric I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)) {x : M}
@@ -260,31 +260,31 @@ private theorem contactBilin_apply_of_ge (h : IsLiouvilleCompletion ω α W)
         (liouvilleRadialCoordinate Z W x)⁻¹ * mvfderiv I (liouvilleRadialCoordinate Z W) x v ∧
       contactBilin ω α W Z R R' g₀ x
           (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x) v =
-        -((liouvilleRadialCoordinate Z W x)⁻¹ * α.val x ![v]) := by
+        (liouvilleRadialCoordinate Z W x)⁻¹ * α.val x ![v] := by
   set r := liouvilleRadialCoordinate Z W
   set X := ω.hamiltonianVectorField r x
   have hxW : x ∉ W := (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (by linarith)
   have hr : r x ≠ 0 := (liouvilleRadialCoordinate_pos Z W x).ne'
   have hw := contactWeight_of_ge (Z := Z) (W := W) hRR' hx
-  -- `dr(Z) = r`, `α(Z) = 0`, `dr(X_r) = 0` and `α(X_r) = -r`.
+  -- `dr(Z) = r`, `α(Z) = 0`, `dr(X_r) = 0` and `α(X_r) = r`.
   have hdZ : mvfderiv I r x (Z x) = r x := h.mvfderiv_liouvilleRadialCoordinate_apply hZ hxW
   have hαZ : α.val x ![Z x] = 0 := by
     rw [← hZ, RoughForm.interior_apply, ← SmoothBundleForm.eval₂_apply,
       SmoothBundleForm.eval₂_self]
   have hdX : mvfderiv I r x X = 0 :=
     (h.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField r).mvfderiv_apply_self x
-  have hαX : α.val x ![X] = -r x := h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ hxW
+  have hαX : α.val x ![X] = r x := h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ hxW
   -- The projection kills both `Z` and `X_r`.
   have hPZ : contactProjection ω α W Z R R' x (Z x) = 0 := by
     rw [contactProjection_apply, hw, hdZ, hαZ, inv_mul_cancel₀ hr]
     simp
   have hPX : contactProjection ω α W Z R R' x X = 0 := by
-    rw [contactProjection_apply, hw, hdX, hαX, mul_neg, inv_mul_cancel₀ hr]
+    rw [contactProjection_apply, hw, hdX, hαX, inv_mul_cancel₀ hr]
     simp [X, r]
   constructor
   · rw [contactBilin_apply, hPZ, hw, hdZ, hαZ, inv_mul_cancel₀ hr]
     simp [r]
-  · rw [contactBilin_apply, hPX, hw, hdX, hαX, mul_neg, inv_mul_cancel₀ hr]
+  · rw [contactBilin_apply, hPX, hw, hdX, hαX, inv_mul_cancel₀ hr]
     simp [r]
 
 section Polar
@@ -315,40 +315,40 @@ private theorem polarComplexStructure_apply_of_le (hRR' : R < R')
     exact hω.symplecticFormAt_apply x u _
 
 /-- If the metric of `M` is `contactBilin`, the polar normalization `J` of `ω` is of contact type
-on `{r ≥ R'}`: there `J Z = -X_r` and `dr ∘ J = -α`. -/
+on `{r ≥ R'}`: there `J Z = X_r` and `dr ∘ J = -α`. -/
 private theorem polarComplexStructure_apply_of_ge (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 < R) (hRR' : R < R')
     (g₀ : ContMDiffRiemannianMetric I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x))
     (hinner : ∀ x (u v : TangentSpace I x), ⟪u, v⟫ = contactBilin ω α W Z R R' g₀ x u v)
     {x : M} (hx : R' ≤ liouvilleRadialCoordinate Z W x) :
     h.isNondegenerate.polarComplexStructure x (Z x) =
-        -ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x ∧
+        ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x ∧
       ∀ v, mvfderiv I (liouvilleRadialCoordinate Z W) x
         (h.isNondegenerate.polarComplexStructure x v) = -α.val x ![v] := by
   have hω := h.isNondegenerate
   have hρ := liouvilleRadialCoordinate_pos Z W x
   have hb := h.contactBilin_apply_of_ge hZ hR hRR' g₀ hx
-  -- The operator of `ω_x` for the metric sends `Z` to `-r X_r` and `X_r` to `r Z`.
+  -- The operator of `ω_x` for the metric sends `Z` to `r X_r` and `-X_r` to `r Z`.
   have hz (w : TangentSpace I x) : hω.symplecticFormAt x (Z x) w =
       -(liouvilleRadialCoordinate Z W x *
-        ⟪ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x, w⟫) := by
-    rw [hinner, (hb w).2, SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply,
+        ⟪-ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x, w⟫) := by
+    rw [inner_neg_left, hinner, (hb w).2, SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply,
       SmoothBundleForm.eval₂_apply, ← hZ, RoughForm.interior_apply]
     field_simp
   have hX (w : TangentSpace I x) :
-      hω.symplecticFormAt x (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x) w =
+      hω.symplecticFormAt x (-ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x) w =
         liouvilleRadialCoordinate Z W x * ⟪Z x, w⟫ := by
     rw [hinner, (hb w).1, SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply,
-      hω.eval₂_hamiltonianVectorField]
+      SmoothBundleForm.eval₂_neg_left, hω.eval₂_hamiltonianVectorField, neg_neg]
     field_simp
   refine ⟨?_, fun v ↦ ?_⟩
-  · rw [hω.polarComplexStructure_apply]
+  · rw [hω.polarComplexStructure_apply, ← neg_neg (ω.hamiltonianVectorField _ x)]
     exact (hω.symplecticFormAt x).polarComplexStructure_apply_eq_neg hρ hz hX
-  · -- `dr(J v) = r ⟪Z, J v⟫ = r ⟪X_r, v⟫ = -α(v)`.
+  · -- `dr(J v) = r ⟪Z, J v⟫ = -r ⟪X_r, v⟫ = -α(v)`.
     have h₁ := (hb (hω.polarComplexStructure x v)).1
     rw [← hinner, hω.polarComplexStructure_apply,
-      (hω.symplecticFormAt x).inner_polarComplexStructure_apply_eq hρ hz hX v, hinner,
-      (hb v).2] at h₁
+      (hω.symplecticFormAt x).inner_polarComplexStructure_apply_eq hρ hz hX v, inner_neg_left,
+      hinner, (hb v).2] at h₁
     field_simp at h₁
     rw [hω.polarComplexStructure_apply]
     linarith
@@ -359,7 +359,7 @@ end Polar
 be the radial coordinate of a completion of the Liouville domain `W`, and let `J₀` be a smooth
 almost complex structure compatible with `ω`. For `1 < R < R'` there is a smooth almost complex
 structure `J` compatible with `ω` which equals `J₀` on `{r ≤ R}` and is of contact type on
-`{r ≥ R'}`: there `dr ∘ J = -α`, and `J` sends the Liouville field `Z` to `-X_r`, minus the
+`{r ≥ R'}`: there `dr ∘ J = -α`, and `J` sends the Liouville field `Z` to `X_r`, the
 Hamiltonian vector field of `r`. -/
 theorem exists_compatible_eq_and_mvfderiv_apply_eq_neg (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {J₀ : SmoothAlmostComplexStructure I M}
@@ -367,7 +367,7 @@ theorem exists_compatible_eq_and_mvfderiv_apply_eq_neg (h : IsLiouvilleCompletio
     ∃ J : SmoothAlmostComplexStructure I M, ω.Compatible J ∧
       (∀ x, liouvilleRadialCoordinate Z W x ≤ R → ∀ v, J x v = J₀ x v) ∧
       (∀ x, R' ≤ liouvilleRadialCoordinate Z W x →
-        J x (Z x) = -ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x) ∧
+        J x (Z x) = ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x) ∧
       ∀ x, R' ≤ liouvilleRadialCoordinate Z W x → ∀ v,
         mvfderiv I (liouvilleRadialCoordinate Z W) x (J x v) = -α.val x ![v] := by
   -- `J` is the polar normalization of `ω` for the metric `contactMetric`.

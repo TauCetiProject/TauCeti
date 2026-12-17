@@ -17,15 +17,16 @@ public import TauCeti.Geometry.Symplectic.Prod.Basic
 
 Let `(V, ω)` be a finite-dimensional real symplectic vector space. A quadratic form `Q` on `V`,
 viewed as a Hamiltonian, has a linear Hamiltonian vector field: with the convention
-`ι_{X_H} ω = dH` and `dQ_v = polar Q v`, it is `v ↦ A_Q v` for the endomorphism `A_Q`
+`ι_{X_H} ω = -dH` and `dQ_v = polar Q v`, it is `v ↦ -A_Q v` for the endomorphism `A_Q`
 (`TauCeti.SymplecticForm.hamiltonianEnd ω Q`) characterized by
 
 `ω (A_Q v) w = polar Q v w`.
 
 Since `polar Q` is symmetric and `ω` is alternating, `A_Q` is skew-adjoint for `ω`, that is it
 lies in the symplectic Lie algebra `sp(V, ω)`, Mathlib's `skewAdjointLieSubalgebra ω`. Conversely
-every skew-adjoint `A` is `A_Q` for the quadratic form `v ↦ ω (A v) v / 2`, the component `μ_A` of
-the moment map of the linear action of `sp(V, ω)` (`TauCeti.SymplecticForm.linearMomentMap`).
+every skew-adjoint `A` is `A_Q` for the quadratic form `v ↦ ω (A v) v / 2`, minus the component
+`μ_A` of the moment map of the linear action of `sp(V, ω)`
+(`TauCeti.SymplecticForm.linearMomentMap`).
 This identifies quadratic forms with `sp(V, ω)` (`TauCeti.SymplecticForm.hamiltonianEndEquiv`).
 
 Under this identification the Poisson bracket of quadratic Hamiltonians,
@@ -33,14 +34,14 @@ Under this identification the Poisson bracket of quadratic Hamiltonians,
 commutator: `A_{Q, R} = ⁅A_Q, A_R⁆`. In particular two quadratic Hamiltonians Poisson-commute
 exactly when their Hamiltonian endomorphisms commute.
 
-For a `C²` Hamiltonian `H`, the linearization of its Hamiltonian vector field at any point is the
-Hamiltonian endomorphism of its quadratic Taylor term `½ Hess H`. If two `C²` functions `F`, `G`
-are critical at `x` and Poisson-commute on a neighbourhood of `x`, then the quadratic Hamiltonians
-`½ Hess F` and `½ Hess G` Poisson-commute, so the linearizations of `X_F` and `X_G` at `x`
-commute. Thus, at a common critical point of a family of pairwise Poisson-commuting functions, the
-Hamiltonian endomorphisms of their Hessians pairwise commute in `sp(V, ω)`. This is the linear
-data on which Williamson's classification of nondegenerate critical points of integrable systems
-operates.
+For a `C²` Hamiltonian `H`, the linearization of its Hamiltonian vector field at any point is
+minus the Hamiltonian endomorphism of its quadratic Taylor term `½ Hess H`. If two `C²` functions
+`F`, `G` are critical at `x` and Poisson-commute on a neighbourhood of `x`, then the quadratic
+Hamiltonians `½ Hess F` and `½ Hess G` Poisson-commute, so the linearizations of `X_F` and `X_G`
+at `x` commute. Thus, at a common critical point of a family of pairwise Poisson-commuting
+functions, the Hamiltonian endomorphisms of their Hessians pairwise commute in `sp(V, ω)`. This is
+the linear data on which Williamson's classification of nondegenerate critical points of
+integrable systems operates.
 
 On a direct sum `(V₁ × V₂, ω₁ ⊕ ω₂)` the direct sum `Q₁ ⊕ Q₂` of quadratic forms has Hamiltonian
 endomorphism `A_{Q₁} × A_{Q₂}`, and the Poisson bracket is computed summandwise. Conversely, a
@@ -64,7 +65,7 @@ quadratic form whose Hamiltonian endomorphism preserves both summands is a direc
 * `TauCeti.SymplecticForm.hamiltonianEnd_mem_skewAdjointLieSubalgebra`: `A_Q ∈ sp(V, ω)`.
 * `TauCeti.SymplecticForm.ker_hamiltonianEnd`: the kernel of `A_Q` is the radical of `Q`.
 * `TauCeti.SymplecticForm.hamiltonianEndEquiv_symm_apply_apply`: the inverse equivalence sends `A`
-  to the linear moment map component `μ_A`.
+  to minus the linear moment map component `μ_A`.
 * `TauCeti.SymplecticForm.hamiltonianEnd_quadraticPoissonBracket`: `A_{Q, R} = ⁅A_Q, A_R⁆`.
 * `TauCeti.SymplecticForm.quadraticPoissonBracket_eq_zero_iff`: `{Q, R} = 0` exactly when `A_Q`
   and `A_R` commute.
@@ -120,8 +121,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V)
 
 /-- The **Hamiltonian endomorphism** `A_Q` of a quadratic form `Q`, the unique endomorphism with
-`ω (A_Q v) w = polar Q v w`. Viewing `Q` as a Hamiltonian, `A_Q` is its Hamiltonian vector
-field, under the convention `ι_{X_H} ω = dH`. -/
+`ω (A_Q v) w = polar Q v w`. Viewing `Q` as a Hamiltonian, `-A_Q` is its Hamiltonian vector
+field, under the convention `ι_{X_H} ω = -dH`. -/
 def hamiltonianEnd : QuadraticForm ℝ V →ₗ[ℝ] Module.End ℝ V where
   toFun Q := LinearMap.BilinForm.symmCompOfNondegenerate (QuadraticMap.polarBilin Q) ω.toBilinForm
     ω.nondegenerate
@@ -236,12 +237,12 @@ theorem coe_hamiltonianEndEquiv_apply (Q : QuadraticForm ℝ V) :
     (ω.hamiltonianEndEquiv Q : Module.End ℝ V) = ω.hamiltonianEnd Q :=
   (rfl)
 
-/-- The inverse of `hamiltonianEndEquiv` sends `A` to the moment map component
-`μ_A(v) = ω (A v) v / 2` of the linear action. -/
+/-- The inverse of `hamiltonianEndEquiv` sends `A` to minus the moment map component
+`μ_A(v) = ω (v, A v) / 2` of the linear action. -/
 @[simp]
 theorem hamiltonianEndEquiv_symm_apply_apply (A : skewAdjointLieSubalgebra ω.toBilinForm)
-    (v : V) : ω.hamiltonianEndEquiv.symm A v = ω.linearMomentMap v A := by
-  rw [linearMomentMap_apply, ← quadraticFormOfSkewAdjoint_apply,
+    (v : V) : ω.hamiltonianEndEquiv.symm A v = -ω.linearMomentMap v A := by
+  rw [linearMomentMap_apply, ← neg_div, ω.neg_eq, ← quadraticFormOfSkewAdjoint_apply,
     ω.hamiltonianEndEquiv.symm_apply_eq.2
       (Subtype.ext (ω.hamiltonianEnd_quadraticFormOfSkewAdjoint A).symm)]
 
@@ -446,13 +447,13 @@ section Analytic
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V)
 
-/-- The Hamiltonian vector field of a quadratic Hamiltonian `Q` is the linear vector field `A_Q`.
+/-- The Hamiltonian vector field of a quadratic Hamiltonian `Q` is the linear vector field `-A_Q`.
 -/
 theorem hamiltonianVectorField_quadraticForm (Q : QuadraticForm ℝ V) :
-    ω.hamiltonianVectorField Q = ω.hamiltonianEnd Q := by
+    ω.hamiltonianVectorField Q = ⇑(-ω.hamiltonianEnd Q) := by
   funext x
   refine ((ω.eq_hamiltonianVectorField_iff Q x _).2 fun v ↦ ?_).symm
-  rw [apply_hamiltonianEnd, Q.fderiv_apply]
+  simp only [LinearMap.neg_apply, LinearMap.map_neg₂, apply_hamiltonianEnd, Q.fderiv_apply]
 
 /-- The Poisson bracket of the quadratic functions `Q` and `R` is their quadratic Poisson
 bracket. -/
@@ -460,16 +461,18 @@ theorem poissonBracket_quadraticForm (Q R : QuadraticForm ℝ V) :
     ω.poissonBracket Q R = ω.quadraticPoissonBracket Q R := by
   funext x
   simp only [poissonBracket_def, hamiltonianVectorField_quadraticForm,
-    quadraticPoissonBracket_apply]
+    quadraticPoissonBracket_apply, LinearMap.neg_apply, LinearMap.map_neg₂, ω.apply_neg, neg_neg]
 
-/-- **The linearization of a Hamiltonian vector field** at `x` is the Hamiltonian endomorphism of
-the quadratic Taylor term `½ Hess H(x)` of the Hamiltonian. -/
+/-- **The linearization of a Hamiltonian vector field** at `x` is minus the Hamiltonian
+endomorphism of the quadratic Taylor term `½ Hess H(x)` of the Hamiltonian. -/
 theorem fderiv_hamiltonianVectorField {H : V → ℝ} {x : V} (hH : ContDiffAt ℝ 2 H x) :
     (fderiv ℝ (ω.hamiltonianVectorField H) x : Module.End ℝ V) =
-      ω.hamiltonianEnd ((2⁻¹ : ℝ) • hessianQuadraticForm H x) := by
+      -ω.hamiltonianEnd ((2⁻¹ : ℝ) • hessianQuadraticForm H x) := by
   have hd := (hH.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
-  refine ω.eq_hamiltonianEnd_iff.2 fun v w ↦ ?_
-  rw [ContinuousLinearMap.coe_coe, ω.apply_fderiv_hamiltonianVectorField hd, QuadraticMap.polar]
+  refine neg_eq_iff_eq_neg.1 (ω.eq_hamiltonianEnd_iff.2 fun v w ↦ ?_)
+  simp only [LinearMap.neg_apply, ContinuousLinearMap.coe_coe, LinearMap.map_neg₂,
+    ω.apply_fderiv_hamiltonianVectorField hd, neg_neg]
+  rw [QuadraticMap.polar]
   simp only [smul_apply, hessianQuadraticForm_apply, map_add, add_apply, smul_eq_mul]
   rw [hH.isSymmSndFDerivAt (by norm_num [minSmoothness_of_isRCLikeNormedField]) w v]
   ring
@@ -483,13 +486,13 @@ private theorem tendsto_inv_smul_hamiltonianVectorField {H : V → ℝ} {x : V}
   have hd := (hH.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have hX : DifferentiableAt ℝ (ω.hamiltonianVectorField H) x := by
     have hdef : ω.hamiltonianVectorField H =
-        fun y ↦ ω.toBilinForm.toContinuousBilinearMap.inverse (fderiv ℝ H y) :=
+        fun y ↦ -ω.toBilinForm.toContinuousBilinearMap.inverse (fderiv ℝ H y) :=
       funext (hamiltonianVectorField_def ω H)
     rw [hdef]
     exact (ω.toBilinForm.toContinuousBilinearMap.inverse.hasFDerivAt.comp x
-      hd.hasFDerivAt).differentiableAt
+      hd.hasFDerivAt).neg.differentiableAt
   have hX0 : ω.hamiltonianVectorField H x = 0 := by
-    rw [hamiltonianVectorField_def, hx, map_zero]
+    rw [hamiltonianVectorField_def, hx, map_zero, neg_zero]
   have hray : HasDerivAt (fun t : ℝ ↦ x + t • w) w 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add x
   simpa [Function.comp_def, hX0] using
@@ -504,9 +507,11 @@ theorem quadraticPoissonBracket_hessianQuadraticForm_eq_zero {F G : V → ℝ} {
     ω.quadraticPoissonBracket ((2⁻¹ : ℝ) • hessianQuadraticForm F x)
       ((2⁻¹ : ℝ) • hessianQuadraticForm G x) = 0 := by
   ext w
-  rw [zero_apply, quadraticPoissonBracket_apply, ← fderiv_hamiltonianVectorField ω hF,
-    ← fderiv_hamiltonianVectorField ω hG, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.coe_coe]
+  rw [zero_apply, quadraticPoissonBracket_apply,
+    ← neg_neg (ω.hamiltonianEnd ((2⁻¹ : ℝ) • hessianQuadraticForm F x)),
+    ← neg_neg (ω.hamiltonianEnd ((2⁻¹ : ℝ) • hessianQuadraticForm G x)),
+    ← fderiv_hamiltonianVectorField ω hF, ← fderiv_hamiltonianVectorField ω hG]
+  simp only [LinearMap.neg_apply, map_neg, neg_neg, ContinuousLinearMap.coe_coe]
   -- Along the ray `x + t w`, `t⁻² {F, G}(x + t w) = ω (t⁻¹ X_F) (t⁻¹ X_G)` tends to
   -- `ω (dX_F w) (dX_G w)`, while it vanishes for small `t ≠ 0`.
   have hlim := (ω.toBilinForm.toContinuousBilinearMap.continuous₂.tendsto _).comp
@@ -530,14 +535,15 @@ theorem commute_fderiv_hamiltonianVectorField {F G : V → ℝ} {x : V} (hF : Co
       (fderiv ℝ (ω.hamiltonianVectorField G) x) := by
   have h := (ω.quadraticPoissonBracket_eq_zero_iff).1
     (ω.quadraticPoissonBracket_hessianQuadraticForm_eq_zero hF hG hFx hGx hFG)
-  rw [← fderiv_hamiltonianVectorField ω hF, ← fderiv_hamiltonianVectorField ω hG] at h
+  have h' := h.neg_left.neg_right
+  rw [← fderiv_hamiltonianVectorField ω hF, ← fderiv_hamiltonianVectorField ω hG] at h'
   refine (commute_iff_eq _ _).2 (ContinuousLinearMap.ext fun v ↦ ?_)
-  simpa using LinearMap.congr_fun h.eq v
+  simpa using LinearMap.congr_fun h'.eq v
 
 /-- **The Hamiltonian vector of a commuting function lies in the radical of the Hessian.** If `f`
 is `C²` and critical at `x`, and `H` is `C²` at `x` and Poisson-commutes with `f` on a
 neighbourhood of `x`, then the Hessian of `f` at `x` pairs `X_H(x)` with every vector to zero.
-Indeed `df(X_H) = -{H, f}` vanishes near `x`, and its derivative at `x` is
+Indeed `df(X_H) = {H, f}` vanishes near `x`, and its derivative at `x` is
 `v ↦ D²f_x(v, X_H(x))` because `df_x = 0`. -/
 theorem polar_hessianQuadraticForm_hamiltonianVectorField_eq_zero {f H : V → ℝ} {x : V}
     (hf : ContDiffAt ℝ 2 f x) (hfx : fderiv ℝ f x = 0) (hH : ContDiffAt ℝ 2 H x)
@@ -547,16 +553,16 @@ theorem polar_hessianQuadraticForm_hamiltonianVectorField_eq_zero {f H : V → �
   have hdH := (hH.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have hX : DifferentiableAt ℝ (ω.hamiltonianVectorField H) x := by
     have hdef : ω.hamiltonianVectorField H =
-        fun y ↦ ω.toBilinForm.toContinuousBilinearMap.inverse (fderiv ℝ H y) :=
+        fun y ↦ -ω.toBilinForm.toContinuousBilinearMap.inverse (fderiv ℝ H y) :=
       funext (hamiltonianVectorField_def ω H)
     rw [hdef]
     exact (ω.toBilinForm.toContinuousBilinearMap.inverse.hasFDerivAt.comp x
-      hdH.hasFDerivAt).differentiableAt
-  -- The function `y ↦ df_y (X_H y) = -{H, f}(y)` vanishes near `x`.
+      hdH.hasFDerivAt).neg.differentiableAt
+  -- The function `y ↦ df_y (X_H y) = {H, f}(y)` vanishes near `x`.
   have hzero : (fun y ↦ fderiv ℝ f y (ω.hamiltonianVectorField H y)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
     filter_upwards [hHf] with y hy
-    rw [← apply_hamiltonianVectorField, ← neg_eq_zero, ω.neg_eq]
-    simpa [poissonBracket_def] using hy
+    rw [← poissonBracket_eq_fderiv]
+    exact hy
   have hderiv := hdf.hasFDerivAt.clm_apply hX.hasFDerivAt
   rw [hzero.hasFDerivAt_iff, hfx, ContinuousLinearMap.zero_comp, zero_add] at hderiv
   have h0 := congr($((hasFDerivAt_const (0 : ℝ) x).unique hderiv) v)

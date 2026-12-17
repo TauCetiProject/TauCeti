@@ -21,12 +21,12 @@ with moment map `μ`, and let `p` be a fixed point. The weight normal form
 `p` onto a round ball `‖q‖² + ‖p‖² < r` of `ℂⁿ`, in which `g` acts by `zₖ ↦ χₖ(g) zₖ`, the
 fundamental vector fields are those of the weight model, and
 
-`μ = μ(p) - ½ Σₖ (qₖ² + pₖ²) αₖ`
+`μ = μ(p) + ½ Σₖ (qₖ² + pₖ²) αₖ`
 
 for the weights `αₖ` of the characters `χₖ`. This file reads the local properties of the weight
 model (`TauCeti.weightMomentMap`) on `M` through such a chart.
 
-* **The local moment cone.** On the chart, `μ` takes values in `μ(p) - cone{αₖ}`, and it sends
+* **The local moment cone.** On the chart, `μ` takes values in `μ(p) + cone{αₖ}`, and it sends
   every neighbourhood of a point `x` of the chart onto a neighbourhood of `μ(x)` in this cone. So
   the germ of `μ` at `x` is the germ of the cone at `μ(x)`: `μ` maps the neighbourhood filter of
   `x` onto that of `μ(x)` within the cone
@@ -52,7 +52,7 @@ and `TauCeti.finrank_range_weightInfinitesimalAction`.
 Applied to the weight normal form, they give, at every fixed point `p`, arbitrarily small
 `G`-invariant convexity charts of `μ` containing `p`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart_subset`), and the germ of the image of
-`μ` at `p` is that of the cone `μ(p) - cone{αₖ}`
+`μ` at `p` is that of the cone `μ(p) + cone{αₖ}`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_map_nhds_eq_nhdsWithin_vadd_hull`). These are the local
 data that the local-to-global principle (`IsProperMap.convex_range_of_isConvexChart`) consumes at
 fixed points in the convexity theorem of Atiyah and Guillemin–Sternberg. Since `μ` takes values in
@@ -87,7 +87,7 @@ variable {X : Type*} [TopologicalSpace X] {ι : Type*} [Fintype ι]
   {f : X → StrongDual ℝ 𝔱} {ν : StrongDual ℝ 𝔱}
 
 /-- A map that is the weight model moment map read through a chart `e`, up to the constant `ν`,
-takes values in the cone `ν - cone{α_i}` on the source of `e`. -/
+takes values in the cone `ν + cone{α_i}` on the source of `e`. -/
 theorem mapsTo_source_vadd_range_weightMomentMap
     (hf : ∀ x ∈ e.source, f x = ν + weightMomentMap α (e x)) :
     MapsTo f e.source (ν +ᵥ range (weightMomentMap α)) := fun x hx ↦ by
@@ -96,7 +96,7 @@ theorem mapsTo_source_vadd_range_weightMomentMap
 
 /-- **Local openness onto the moment cone.** A map that is the weight model moment map read through
 a chart `e`, up to the constant `ν`, sends every neighbourhood of a point `x` of the source of `e`
-onto a neighbourhood of its value at `x` in the cone `ν - cone{α_i}`. -/
+onto a neighbourhood of its value at `x` in the cone `ν + cone{α_i}`. -/
 theorem image_mem_nhdsWithin_vadd_range_weightMomentMap
     (hf : ∀ x ∈ e.source, f x = ν + weightMomentMap α (e x)) {x : X} (hx : x ∈ e.source)
     {N : Set X} (hN : N ∈ 𝓝 x) :
@@ -117,7 +117,7 @@ theorem image_mem_nhdsWithin_vadd_range_weightMomentMap
 
 /-- **The germ of the image is the moment cone.** A map that is the weight model moment map read
 through a chart `e`, up to the constant `ν`, maps the neighbourhood filter of a point `x` of the
-source of `e` onto the neighbourhood filter of its value at `x` within the cone `ν - cone{α_i}`.
+source of `e` onto the neighbourhood filter of its value at `x` within the cone `ν + cone{α_i}`.
 -/
 theorem map_nhds_eq_nhdsWithin_vadd_range_weightMomentMap
     (hf : ∀ x ∈ e.source, f x = ν + weightMomentMap α (e x)) {x : X} (hx : x ∈ e.source) :
@@ -346,7 +346,7 @@ smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary,
 with moment map `μ`, and let `p` be a fixed point. Then there are continuous characters
 `χₖ : G → S¹`, with real weights `αₖ ∈ 𝔤*` determined by `χₖ (exp ξ) = e^{i αₖ(ξ)}`, such that `μ`,
 read in the continuous dual `𝔤*`, maps the neighbourhood filter of `p` onto the neighbourhood
-filter of `μ(p)` within the cone `μ(p) - cone{αₖ}`. In other words, near `p` the image of `μ` lies
+filter of `μ(p)` within the cone `μ(p) + cone{αₖ}`. In other words, near `p` the image of `μ` lies
 in this cone, and `μ` maps every neighbourhood of `p` onto a neighbourhood of `μ(p)` in it. -/
 theorem exists_map_nhds_eq_nhdsWithin_vadd_hull
     (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
@@ -357,7 +357,7 @@ theorem exists_map_nhds_eq_nhdsWithin_vadd_hull
       (∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ)) ∧
       map (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) (𝓝 p) =
         𝓝[(LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) +ᵥ
-          (PointedCone.hull ℝ (range (-α)) : Set (StrongDual ℝ E))]
+          (PointedCone.hull ℝ (range α) : Set (StrongDual ℝ E))]
           ((LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E)) := by
   obtain ⟨n, χ, α, chart, r, hα, -, hpchart, -, -, -, -, -, -, hμchart⟩ :=
     hμ.exists_weightModelChart hσ hG hp

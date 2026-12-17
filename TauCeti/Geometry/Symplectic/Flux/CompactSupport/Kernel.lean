@@ -160,8 +160,9 @@ theorem exists_hasCompactSupport_isHamiltonianVectorField_eulerianField
     (compactlySupportedDeRhamCohomology.mk_eq_zero_iff I 1 ⟨_, hβ⟩).1 (Subsingleton.elim _ _)
   obtain ⟨G, hG, hGc, hdG⟩ :=
     exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I hexact
-  exact ⟨G, hG, hGc, SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.2
-    ((SmoothTwoForm.coe_interiorₗ _).symm.trans hdG.symm)⟩
+  refine ⟨-G, hG.neg, hGc.neg, SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.2
+    ((SmoothTwoForm.coe_interiorₗ _).symm.trans (hdG.symm.trans ?_))⟩
+  rw [RoughForm.ofFunction_neg, mextDeriv_neg, neg_neg]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A compactly supported Hamiltonian `G` of a vector field `X` vanishing outside `K` vanishes
@@ -176,9 +177,8 @@ private theorem eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport
     G x = 0 := by
   refine hG.eqOn_zero_compl_of_hasCompactSupport hGc hL hLc (fun y hy ↦ ?_) hx
   refine mvfderiv_eq_zero_iff.1 (ContinuousLinearMap.ext fun v ↦ ?_)
-  rw [← SmoothTwoForm.isHamiltonianVectorField_iff.1 hGX y v, hX y fun hyK ↦ hy (hKL hyK),
-    SmoothBundleForm.eval₂_zero_left]
-  exact (zero_apply (F := _ →L[ℝ] ℝ) v).symm
+  rw [zero_apply, ← neg_eq_zero, ← SmoothTwoForm.isHamiltonianVectorField_iff.1 hGX y v,
+    hX y fun hyK ↦ hy (hKL hyK), SmoothBundleForm.eval₂_zero_left]
 
 end
 

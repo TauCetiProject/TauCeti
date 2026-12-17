@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cosphere.Symplectizat
 # The punctured contact line of the unit cosphere bundle and the punctured cotangent bundle
 
 Let `M` be a smooth Riemannian manifold without boundary, with cotangent bundle `T*M`, Liouville
-form `λ = p dq` and canonical symplectic form `ω = -dλ`. The unit cosphere bundle `S*M` carries
+form `λ = p dq` and canonical symplectic form `ω = dλ`. The unit cosphere bundle `S*M` carries
 the contact form `α_b = -λ|S*M` and its negative `α_g = λ|S*M`, which define the same contact
 structure `ξ` (`TauCeti.CotangentBundle.isContactDistribution_cosphereContactDistribution`) with
 opposite coorientations. The intrinsic symplectization of `ξ` is the punctured annihilator line
@@ -26,19 +26,19 @@ This file identifies each half with the punctured cotangent bundle `T*M ∖ 0`
 
 * On the half of the positive multiples of `α_b`, the radial map
   `TauCeti.CotangentBundle.cosphereContactLineDiffeomorph` pulls `-λ` back to `θ`
-  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_neg_liouvilleForm`) and
-  hence the canonical form `ω` back to `dθ`
-  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_symplecticForm`). So it is
-  an exact symplectomorphism onto `(T*M ∖ 0, ω)`, carrying the primitive `θ` to the primitive
-  `-λ` of the convention `ω = -dλ`.
+  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_neg_liouvilleForm`), so it
+  pulls `ω` back to `-dθ` and is anti-symplectic
+  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_neg_symplecticForm`).
 * On the other half, of the positive multiples of `α_g = -α_b`, the radial map
   `TauCeti.CotangentBundle.cosphereContactLineNegDiffeomorph` pulls `λ` back to `θ`
-  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_liouvilleForm`), so it
-  pulls `ω` back to `-dθ` and is anti-symplectic
-  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_neg_symplecticForm`).
+  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_liouvilleForm`) and
+  hence the canonical form `ω` back to `dθ`
+  (`TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_symplecticForm`). So it is
+  an exact symplectomorphism onto `(T*M ∖ 0, ω)`, carrying the primitive `θ` to the primitive
+  `λ` of the convention `ω = dλ`.
 
-The punctured contact line keeps both halves, and only the half chosen by the canonical boundary
-form `α_b` is symplectomorphic to `(T*M ∖ 0, ω)` by the radial map. Each radial map is the
+The punctured contact line keeps both halves, and only the half chosen by `α_g` is
+symplectomorphic to `(T*M ∖ 0, ω)` by the radial map. Each radial map is the
 composite of the inverse of the contact-form trivialization `(t, z) ↦ eᵗ α_z` of `ξ⁰`
 (`TauCeti.SmoothForm.symplectizationAnnihilatorDiffeomorph`), which pulls `θ` back to `eᵗ α`,
 with the radial diffeomorphism `ℝ × S*M ≃ T*M ∖ 0`, `(t, z) ↦ eᵗ z`
@@ -59,11 +59,11 @@ All statements assume `S*M` nonempty, as the manifold structure of the annihilat
 ## Main results
 
 * `TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_neg_liouvilleForm`,
-  `TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_symplecticForm`: the radial
-  map of the `α_b` half pulls `-λ` back to `θ` and `ω` back to `dθ`.
+  `TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_neg_symplecticForm`: the
+  radial map of the `α_b` half pulls `-λ` back to `θ` and `-ω` back to `dθ`.
 * `TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_liouvilleForm`,
-  `TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_neg_symplecticForm`: the
-  radial map of the `α_g` half pulls `λ` back to `θ` and `-ω` back to `dθ`.
+  `TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_symplecticForm`: the radial
+  map of the `α_g` half pulls `λ` back to `θ` and `ω` back to `dθ`.
 
 ## References
 
@@ -169,12 +169,12 @@ local instance :
 /-! ### The half of the boundary form `α_b` -/
 
 variable (I M) in
-/-- **The radial symplectomorphism of the punctured contact line of `S*M`.** The half of the
+/-- **The radial anti-symplectomorphism of the punctured contact line of `S*M`.** The half of the
 punctured annihilator line `ξ⁰ ∖ 0` of the contact structure of the unit cosphere bundle consisting
 of the positive multiples `r (α_b)_z` of `α_b = -λ|S*M` is diffeomorphic to the punctured cotangent
 bundle `T*M ∖ 0` by the radial map `r (α_b)_z ↦ r z`. It pulls `-λ` back to the tautological
-one-form `θ` and `ω` back to `dθ`
-(`TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_symplecticForm`). -/
+one-form `θ` and `-ω` back to `dθ`
+(`TauCeti.CotangentBundle.mpullback_cosphereContactLineDiffeomorph_neg_symplecticForm`). -/
 def cosphereContactLineDiffeomorph :
     (SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator
         (kerDistribution_mpullback_neg_liouvilleForm_cosphereBundle I M)
@@ -230,14 +230,14 @@ theorem mpullback_cosphereContactLineDiffeomorph_neg_liouvilleForm :
       (isContactDistribution_cosphereContactDistribution I M),
     SmoothForm.mpullback_symm_mpullback]
 
-/-- **The radial map is symplectic.** The radial diffeomorphism from the `α_b` half of the
-punctured contact line of `S*M` onto `T*M ∖ 0` pulls the canonical symplectic form `ω = -dλ` back
-to the symplectic form `dθ` of the punctured contact line. -/
-theorem mpullback_cosphereContactLineDiffeomorph_symplecticForm :
+/-- **The radial map is anti-symplectic.** The radial diffeomorphism from the `α_b` half of the
+punctured contact line of `S*M` onto `T*M ∖ 0` pulls `-ω = -dλ` back to the symplectic form `dθ`
+of the punctured contact line, so it pulls `ω` back to `-dθ`. -/
+theorem mpullback_cosphereContactLineDiffeomorph_neg_symplecticForm :
     SmoothForm.mpullback (cosphereContactLineDiffeomorph I M)
         (cosphereContactLineDiffeomorph I M).contMDiff
         (SmoothForm.mpullback (Subtype.val : punctured I M → CotangentBundle I M)
-          contMDiff_subtypeVal (symplecticForm I M)) =
+          contMDiff_subtypeVal (-symplecticForm I M)) =
       SmoothForm.mpullback
         (Subtype.val : (SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator
           (kerDistribution_mpullback_neg_liouvilleForm_cosphereBundle I M)
@@ -246,19 +246,19 @@ theorem mpullback_cosphereContactLineDiffeomorph_symplecticForm :
         contMDiff_subtypeVal
         (mextDerivₗ (𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ).prod 𝓘(ℝ, Fin 1 → ℝ)) 1
           (isContactDistribution_cosphereContactDistribution I M).annihilatorLiouvilleForm) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, ← map_neg, ← SmoothForm.mextDerivₗ_mpullback,
+  rw [symplecticForm_eq_mextDerivₗ, ← map_neg, ← SmoothForm.mextDerivₗ_mpullback,
     ← SmoothForm.mextDerivₗ_mpullback, mpullback_cosphereContactLineDiffeomorph_neg_liouvilleForm,
     SmoothForm.mextDerivₗ_mpullback]
 
 /-! ### The half of the opposite form `α_g` -/
 
 variable (I M) in
-/-- **The radial anti-symplectomorphism of the punctured contact line of `S*M`.** The half of the
+/-- **The radial symplectomorphism of the punctured contact line of `S*M`.** The half of the
 punctured annihilator line `ξ⁰ ∖ 0` of the contact structure of the unit cosphere bundle consisting
 of the positive multiples `r (α_g)_z` of `α_g = λ|S*M` is diffeomorphic to the punctured cotangent
 bundle `T*M ∖ 0` by the radial map `r (α_g)_z ↦ r z`. It pulls `λ` back to the tautological one-form
-`θ` and `-ω` back to `dθ`
-(`TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_neg_symplecticForm`). -/
+`θ` and `ω` back to `dθ`
+(`TauCeti.CotangentBundle.mpullback_cosphereContactLineNegDiffeomorph_symplecticForm`). -/
 def cosphereContactLineNegDiffeomorph :
     (SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator
         (kerDistribution_mpullback_liouvilleForm_cosphereBundle I M)
@@ -314,14 +314,14 @@ theorem mpullback_cosphereContactLineNegDiffeomorph_liouvilleForm :
       (isContactDistribution_cosphereContactDistribution I M),
     SmoothForm.mpullback_symm_mpullback]
 
-/-- **The opposite radial map is anti-symplectic.** The radial diffeomorphism from the `α_g` half
-of the punctured contact line of `S*M` onto `T*M ∖ 0` pulls `-ω = dλ` back to the symplectic form
-`dθ` of the punctured contact line, so it pulls `ω` back to `-dθ`. -/
-theorem mpullback_cosphereContactLineNegDiffeomorph_neg_symplecticForm :
+/-- **The opposite radial map is symplectic.** The radial diffeomorphism from the `α_g` half of
+the punctured contact line of `S*M` onto `T*M ∖ 0` pulls the canonical symplectic form `ω = dλ`
+back to the symplectic form `dθ` of the punctured contact line. -/
+theorem mpullback_cosphereContactLineNegDiffeomorph_symplecticForm :
     SmoothForm.mpullback (cosphereContactLineNegDiffeomorph I M)
         (cosphereContactLineNegDiffeomorph I M).contMDiff
         (SmoothForm.mpullback (Subtype.val : punctured I M → CotangentBundle I M)
-          contMDiff_subtypeVal (-symplecticForm I M)) =
+          contMDiff_subtypeVal (symplecticForm I M)) =
       SmoothForm.mpullback
         (Subtype.val : (SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator
           (kerDistribution_mpullback_liouvilleForm_cosphereBundle I M)
@@ -330,7 +330,7 @@ theorem mpullback_cosphereContactLineNegDiffeomorph_neg_symplecticForm :
         contMDiff_subtypeVal
         (mextDerivₗ (𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ).prod 𝓘(ℝ, Fin 1 → ℝ)) 1
           (isContactDistribution_cosphereContactDistribution I M).annihilatorLiouvilleForm) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, neg_neg, ← SmoothForm.mextDerivₗ_mpullback,
+  rw [symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
     ← SmoothForm.mextDerivₗ_mpullback, mpullback_cosphereContactLineNegDiffeomorph_liouvilleForm,
     SmoothForm.mextDerivₗ_mpullback]
 

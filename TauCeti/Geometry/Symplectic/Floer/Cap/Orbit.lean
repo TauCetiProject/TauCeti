@@ -35,22 +35,23 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   (`TauCeti.Floer.exists_isSmoothBasedCap_iff`).
 * **Cap classes with the orientation of discs.** The raw caps of a loop are oriented from the loop
   to their centre, and the torsor `TauCeti.Floer.SphericalCapClass ω c γ` glues a class `B` at the
-  centre with that orientation, which lowers the capped action by the area of `B`
+  centre with that orientation, which raises the capped action by the area of `B`
   (`TauCeti.Floer.SphericalCapClass.action_vadd`). Capped Floer theory glues `B` to the disc
-  oriented from its centre to the loop, which raises the action by the area of `B` and the grading
-  by `2 c₁(B)`; this is the convention of the product of class-indexed counts, whose Floer Novikov
-  ring is `TauCeti.Floer.NovikovRing`. The cap classes of the orbit `x` with this orientation are
-  `TauCeti.Floer.OrbitCapClass ω c x`: the same classes, with `B +ᵥ q` the recapping `(-B) +ᵥ q`
-  of `SphericalCapClass` (`TauCeti.Floer.OrbitCapClass.toSphericalCapClass_vadd`). They form a
+  oriented from its centre to the loop, which raises the Hamiltonian action `A_H` by the area of
+  `B` and the grading by `2 c₁(B)`; this is the convention of the product of class-indexed
+  counts, whose Floer Novikov ring is `TauCeti.Floer.NovikovRing`. The cap classes of the orbit
+  `x` with this orientation are `TauCeti.Floer.OrbitCapClass ω c x`: the same classes, with
+  `B +ᵥ q` the recapping `(-B) +ᵥ q` of `SphericalCapClass`
+  (`TauCeti.Floer.OrbitCapClass.toSphericalCapClass_vadd`). They form a
   torsor under the spherical period group `Γ`.
 * **Capped orbits and their action.** The capped orbits are
   `TauCeti.Floer.CappedOrbit ω c X = Σ x, OrbitCapClass ω c x`. For a closed `C¹` two-form `σ`
   whose integral over spheres is `ω` of their Hurewicz classes, and a Hamiltonian `Ham`, the
-  capped action `TauCeti.Floer.CappedOrbit.action` is the capped action of the cap class
-  (`TauCeti.Floer.SphericalCapClass.action`). On the cap class of a smooth based cap `u` it is the
-  capped action `∫ D^* σ + ∫₀¹ Ham(t, x(t)) dt` of the disc `D` swept by `u` from its centre to `x`
-  (`TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`), and it obeys the recapping law
-  `A(B +ᵥ q) = A(q) + ω(B)` (`TauCeti.Floer.CappedOrbit.action_vadd`). This is the equivariance
+  action `TauCeti.Floer.CappedOrbit.action` is the Hamiltonian action `A_H`, minus the capped
+  action of the cap class (`TauCeti.Floer.SphericalCapClass.action`). On the cap class of a smooth
+  based cap `u` it is `∫ D^* σ - ∫₀¹ Ham(t, x(t)) dt` for the disc `D` swept by `u` from its
+  centre to `x` (`TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`), and it obeys the recapping
+  law `A(B +ᵥ q) = A(q) + ω(B)` (`TauCeti.Floer.CappedOrbit.action_vadd`). This is the equivariance
   `F ⟨x, B +ᵥ q⟩ = F ⟨x, q⟩ - (-area) B` of a potential for the periods `-area` under which the
   completed combinations of capped orbits, `NovikovModule R (CappedOrbit.action …)`, are a module
   over the Floer Novikov ring, free on any choice of reference caps when there are finitely many
@@ -79,12 +80,12 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   (`TauCeti.SymplecticForm.conleyZehnderIndex`), which reads paths in bases in which the
   symplectic form has the matrix `J`. In the complex coordinates of `ℂⁿ`, where the grading of
   capped orbits is written `μ = -CZ`, the index has the opposite sign
-  (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`). So with the index
+  (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`). So with the index
   of this file the grading `μ` is `+CZ`. It has the normalization of the grading: it is
-  `ind_p(F) - n` on the one-periodic orbits of a small multiple of a Morse function `F`
-  (`exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub` in the namespace
+  `n - ind_p(F)` on the one-periodic orbits of a small multiple of a Morse function `F`
+  (`exists_pos_forall_conleyZehnderIndex_eq_sub_manifoldMorseIndex` in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`). It also has its recapping law: gluing `B` raises it
-  by `2 c₁(B)` and the action by the area of `B`
+  by `2 c₁(B)` and the Hamiltonian action by the area of `B`
   (`TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`, `TauCeti.Floer.CappedOrbit.action_vadd`).
 * **Reflected capped orbits.** For the reflected field `X' t = -X (1 - t)`, the field of the
   reflected Hamiltonian `H∨ t = -H (1 - t)`, a capped orbit `⟨x, q⟩` of `X` reflects to the capped
@@ -106,7 +107,7 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 
 * `TauCeti.Floer.OrbitCapClass`: the cap classes of the orbit, with the orientation of discs.
 * `TauCeti.Floer.CappedOrbit`: the capped contractible orbits.
-* `TauCeti.Floer.CappedOrbit.action`: the capped action of a capped orbit.
+* `TauCeti.Floer.CappedOrbit.action`: the Hamiltonian action of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex`: the Conley–Zehnder index of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.grading`: the integer grading of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.reflect`: the reflected capped orbit, for the reflected field.
@@ -117,7 +118,7 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   smooth based cap.
 * `TauCeti.Floer.CappedOrbit.action_vadd`: the recapping law of the capped action.
 * `TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`: the action of the class of a smooth cap is
-  the capped action of its disc.
+  minus the capped action of its disc.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`: the recapping law of the Conley–Zehnder
   index.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_mk_homotopyClass`: the index of the class of a
@@ -253,27 +254,28 @@ variable {ω c} [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ :
 
 /-- The **capped action** of a capped orbit `⟨x, q⟩`, for a closed `C¹` two-form `σ` whose
 integral over spheres is `ω` of their Hurewicz classes (`hω`) and a time-dependent Hamiltonian
-`Ham`: the capped action `∫ D^* σ + ∫₀¹ Ham(t, x(t)) dt` of the discs `D` of the class `q`
-(`TauCeti.Floer.SphericalCapClass.action`, characterized by
+`Ham`: the Hamiltonian action `A_H = ∫ D^* σ - ∫₀¹ Ham(t, x(t)) dt` of the discs `D` of the class
+`q`, swept from their centre to `x`, which is minus the capped action
+`TauCeti.Floer.SphericalCapClass.action` (characterized by
 `TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`). -/
 def action (p : CappedOrbit ω c X) : ℝ :=
-  SphericalCapClass.action hσ hdσ (hω (p.1.val 0)) Ham (exists_isSmoothBasedCap_orbitLoop hX p.1)
+  -SphericalCapClass.action hσ hdσ (hω (p.1.val 0)) Ham (exists_isSmoothBasedCap_orbitLoop hX p.1)
     (OrbitCapClass.toSphericalCapClass p.2)
 
-/-- The action of a capped orbit is the action of its cap class
+/-- The action of a capped orbit is minus the action of its cap class
 (`TauCeti.Floer.SphericalCapClass.action`). -/
 theorem action_def (p : CappedOrbit ω c X) :
-    action hX hσ hdσ hω Ham p = SphericalCapClass.action hσ hdσ (hω (p.1.val 0)) Ham
+    action hX hσ hdσ hω Ham p = -SphericalCapClass.action hσ hdσ (hω (p.1.val 0)) Ham
       (exists_isSmoothBasedCap_orbitLoop hX p.1) (OrbitCapClass.toSphericalCapClass p.2) :=
   (rfl)
 
 /-- **The action of a smooth cap.** On the cap class of a smooth based cap `u` of the orbit `x`,
-the action is the capped action of `x` with the disc swept by `u` from its centre to `x`. -/
+the action is minus the capped action of `x` with the disc swept by `u` from its centre to `x`. -/
 theorem action_mk_homotopyClass {x : contractiblePeriodicSolutions X 1} {u : ℝ × ℝ → M}
     (hu : IsSmoothBasedCap I (orbitLoop x) u) :
     action hX hσ hdσ hω Ham
         ⟨x, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.mk ω c hu.homotopyClass)⟩ =
-      cappedLoopAction σ Ham (fun t ↦ u (0, t)) (u ∘ Prod.map (fun s ↦ 1 - s) id) := by
+      -cappedLoopAction σ Ham (fun t ↦ u (0, t)) (u ∘ Prod.map (fun s ↦ 1 - s) id) := by
   rw [action_def, Equiv.apply_symm_apply, SphericalCapClass.action_mk,
     ← RawCap.action_homotopyClass hσ hdσ Ham hu]
 
@@ -282,7 +284,9 @@ actions by its area. -/
 theorem action_sub_action (x : contractiblePeriodicSolutions X 1) (q' q : OrbitCapClass ω c x) :
     action hX hσ hdσ hω Ham ⟨x, q'⟩ - action hX hσ hdσ hω Ham ⟨x, q⟩ =
       PeriodGroup.area _ _ (q' -ᵥ q) := by
-  rw [action_def, action_def, SphericalCapClass.action_sub_action, OrbitCapClass.vsub_def, map_neg]
+  rw [action_def, action_def, OrbitCapClass.vsub_def, map_neg,
+    ← SphericalCapClass.action_sub_action (hω _) Ham (exists_isSmoothBasedCap_orbitLoop hX x)]
+  ring
 
 variable [PathConnectedSpace M]
 
@@ -296,7 +300,7 @@ theorem action_vadd (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriod
     action hX hσ hdσ hω Ham ⟨x, B +ᵥ q⟩ =
       action hX hσ hdσ hω Ham ⟨x, q⟩ + PeriodGroup.area _ _ B := by
   rw [action_def, action_def, OrbitCapClass.toSphericalCapClass_vadd,
-    SphericalCapClass.action_vadd, map_neg, neg_neg, add_comm]
+    SphericalCapClass.action_vadd, map_neg, neg_add, neg_neg, add_comm]
 
 end CappedOrbit
 
@@ -372,7 +376,7 @@ theorem eq_iff_action_eq_and_conleyZehnderIndex_eq [CompactSpace M]
     q' = q ↔ action hX hα hdα hω Ham ⟨x, q'⟩ = action hX hα hdα hω Ham ⟨x, q⟩ ∧
       conleyZehnderIndex hX hσ hXH hHam hc ⟨x, q'⟩ =
         conleyZehnderIndex hX hσ hXH hHam hc ⟨x, q⟩ := by
-  rw [action_def, action_def, conleyZehnderIndex_def, conleyZehnderIndex_def,
+  rw [action_def, action_def, neg_inj, conleyZehnderIndex_def, conleyZehnderIndex_def,
     ← SphericalCapClass.eq_iff_action_eq_and_conleyZehnderIndex_eq, Equiv.apply_eq_iff_eq]
 
 /-- The **grading** of a capped orbit: the nearest integer to its Conley–Zehnder index
@@ -443,7 +447,7 @@ theorem eq_iff_action_eq_and_grading_eq [CompactSpace M]
     {x : contractiblePeriodicSolutions X 1} {q' q : OrbitCapClass ω c x} :
     q' = q ↔ action hX hα hdα hω Ham ⟨x, q'⟩ = action hX hα hdα hω Ham ⟨x, q⟩ ∧
       grading hX hσ hXH hHam hc ⟨x, q'⟩ = grading hX hσ hXH hHam hc ⟨x, q⟩ := by
-  rw [action_def, action_def, grading_def, grading_def,
+  rw [action_def, action_def, neg_inj, grading_def, grading_def,
     ← SphericalCapClass.eq_iff_action_eq_and_grading_eq, Equiv.apply_eq_iff_eq]
 
 variable [PathConnectedSpace M]

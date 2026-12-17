@@ -15,26 +15,26 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 Let `ω` be a smooth two-form on a manifold `M` and let `K = K_s ds + K_t dt` be a Hamiltonian
 perturbation whose components `K_s, K_t : (ℝ × ℝ) × M → ℝ` are smooth on the product. Gromov's
-taming form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` of the graph construction is given pointwise, on one
+taming form `Ω_c = pr₂^* ω - dK + c ds ∧ dt` of the graph construction is given pointwise, on one
 tangent space at a time, by `TauCeti.SmoothTwoForm.floerGraphForm`. This file assembles it into a
 smooth two-form on the product manifold `(ℝ × ℝ) × M` and shows that it is closed exactly when `ω`
 is. Compactness for unperturbed pseudoholomorphic curves applies to the graphs of Floer solutions
 through a closed two-form taming Gromov's almost complex structure; this is that form.
 
 * `TauCeti.SmoothTwoForm.floerGraphPrimitive K_s K_t c` is the one-form
-  `λ_c = K_s ds + K_t dt + c s dt` on `(ℝ × ℝ) × M`
-  (`TauCeti.SmoothTwoForm.floerGraphPrimitive_apply`), a primitive of `dK + c ds ∧ dt`
+  `λ_c = K_s ds + K_t dt - c s dt` on `(ℝ × ℝ) × M`
+  (`TauCeti.SmoothTwoForm.floerGraphPrimitive_apply`), a primitive of `dK - c ds ∧ dt`
   (`TauCeti.SmoothTwoForm.mextDerivₗ_floerGraphPrimitive_apply`).
 * `TauCeti.SmoothTwoForm.floerGraphTwoForm ω K_s K_t c` is the smooth two-form
-  `Ω_c = pr₂^* ω + dλ_c` (`TauCeti.SmoothTwoForm.floerGraphTwoForm_def`). At every point it is
+  `Ω_c = pr₂^* ω - dλ_c` (`TauCeti.SmoothTwoForm.floerGraphTwoForm_def`). At every point it is
   Gromov's taming form (`TauCeti.SmoothTwoForm.eval₂_floerGraphTwoForm`), so the pointwise results
   of `TauCeti.Geometry.Symplectic.Floer.Graph.Manifold` apply to it: it tames Gromov's almost
-  complex structure wherever `ω` tames `J` and `c + R_K > 0`, and on a graph it is the Floer energy
-  density plus `c + R_K`.
+  complex structure wherever `ω` tames `J` and `c - R_K > 0`, and on a graph it is the Floer energy
+  density plus `c - R_K`.
 * `Ω_c` differs from `pr₂^* ω` by an exact form, so it is closed exactly when `ω` is
   (`TauCeti.SmoothTwoForm.isClosed_floerGraphTwoForm_iff`).
 * For a fibrewise nondegenerate `ω` and a smooth map `u : ℝ × ℝ → M`, the pullback of `Ω_c` along
-  the graph of `u` takes the value `e(u) + c + R_K` on `(∂_s, ∂_t)`, where `e(u)` is the Floer
+  the graph of `u` takes the value `e(u) + c - R_K` on `(∂_s, ∂_t)`, where `e(u)` is the Floer
   energy density (`TauCeti.SmoothTwoForm.IsNondegenerate.eval₂_mpullback_graph_floerGraphTwoForm`).
 
 ## References
@@ -97,60 +97,61 @@ private theorem mvfderiv_eq_fderiv_add_mvfderiv
 
 variable [IsManifold I (⊤ : ℕ∞) M]
 
-/-- The one-form `λ_c = K_s ds + K_t dt + c s dt` on `(ℝ × ℝ) × M`, for smooth functions `K_s` and
-`K_t` on the product: the Hamiltonian perturbation `K = K_s ds + K_t dt` plus `c s dt`. Its
-exterior derivative is `dK + c ds ∧ dt`. -/
+/-- The one-form `λ_c = K_s ds + K_t dt - c s dt` on `(ℝ × ℝ) × M`, for smooth functions `K_s` and
+`K_t` on the product: the Hamiltonian perturbation `K = K_s ds + K_t dt` minus `c s dt`. Its
+exterior derivative is `dK - c ds ∧ dt`. -/
 def floerGraphPrimitive (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × ℝ).prod I, (ℝ × ℝ) × M; ℝ⟯) (c : ℝ) :
     SmoothForm (𝓘(ℝ, ℝ × ℝ).prod I) ((ℝ × ℝ) × M) ℝ 1 :=
   funSMulₗ Ks (mextDerivₗ _ 0 (ofFunction coordS)) +
-    funSMulₗ Kt (mextDerivₗ _ 0 (ofFunction coordT)) +
+    funSMulₗ Kt (mextDerivₗ _ 0 (ofFunction coordT)) -
       c • funSMulₗ coordS (mextDerivₗ _ 0 (ofFunction coordT))
 
 /-- The one-form `λ_c` sends a tangent vector `((a, b), v)` at `p` to
-`K_s(p) a + (K_t(p) + c s) b`, where `s` is the first domain coordinate of `p`. -/
+`K_s(p) a + (K_t(p) - c s) b`, where `s` is the first domain coordinate of `p`. -/
 @[simp]
 theorem floerGraphPrimitive_apply (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × ℝ).prod I, (ℝ × ℝ) × M; ℝ⟯)
     (c : ℝ) (p : (ℝ × ℝ) × M) (ζ : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod I) p) :
-    (floerGraphPrimitive Ks Kt c).val p ![ζ] = Ks p * ζ.1.1 + (Kt p + c * p.1.1) * ζ.1.2 := by
-  simp only [floerGraphPrimitive, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
-    Pi.smul_apply, coe_funSMulₗ, _root_.add_apply,
+    (floerGraphPrimitive Ks Kt c).val p ![ζ] = Ks p * ζ.1.1 + (Kt p - c * p.1.1) * ζ.1.2 := by
+  simp only [floerGraphPrimitive, Submodule.coe_add, Submodule.coe_sub, Submodule.coe_smul,
+    Pi.add_apply, Pi.sub_apply, Pi.smul_apply, _root_.sub_apply, coe_funSMulₗ, _root_.add_apply,
     _root_.smul_apply, smul_eq_mul, mextDerivₗ_zero_apply, ofFunction_apply_zero]
   rw [mvfderiv_coordS, mvfderiv_coordT]
   simp only [coordS, ContMDiffMap.coeFn_mk]
   ring
 
-/-- **Gromov's taming form** `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × M`, as a smooth
+/-- **Gromov's taming form** `Ω_c = pr₂^* ω - dK + c ds ∧ dt` on `(ℝ × ℝ) × M`, as a smooth
 two-form, for a two-form `ω` on `M` and a Hamiltonian perturbation `K = K_s ds + K_t dt` with
-components smooth on the product. It is `pr₂^* ω + dλ_c` for the one-form
-`λ_c = K_s ds + K_t dt + c s dt` (`TauCeti.SmoothTwoForm.floerGraphPrimitive`), and at every point
+components smooth on the product. It is `pr₂^* ω - dλ_c` for the one-form
+`λ_c = K_s ds + K_t dt - c s dt` (`TauCeti.SmoothTwoForm.floerGraphPrimitive`), and at every point
 it is the form `TauCeti.SmoothTwoForm.floerGraphForm`
 (`TauCeti.SmoothTwoForm.eval₂_floerGraphTwoForm`). -/
 def floerGraphTwoForm (ω : SmoothTwoForm I M)
     (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × ℝ).prod I, (ℝ × ℝ) × M; ℝ⟯) (c : ℝ) :
     SmoothTwoForm (𝓘(ℝ, ℝ × ℝ).prod I) ((ℝ × ℝ) × M) :=
-  SmoothForm.mpullback Prod.snd contMDiff_snd ω + mextDerivₗ _ 1 (floerGraphPrimitive Ks Kt c)
+  SmoothForm.mpullback Prod.snd contMDiff_snd ω - mextDerivₗ _ 1 (floerGraphPrimitive Ks Kt c)
 
-/-- Gromov's taming form is the pullback of `ω` plus the exterior derivative of `λ_c`. -/
+/-- Gromov's taming form is the pullback of `ω` minus the exterior derivative of `λ_c`. -/
 theorem floerGraphTwoForm_def (ω : SmoothTwoForm I M)
     (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × ℝ).prod I, (ℝ × ℝ) × M; ℝ⟯) (c : ℝ) :
     ω.floerGraphTwoForm Ks Kt c =
-      SmoothForm.mpullback Prod.snd contMDiff_snd ω +
+      SmoothForm.mpullback Prod.snd contMDiff_snd ω -
         mextDerivₗ _ 1 (floerGraphPrimitive Ks Kt c) :=
   (rfl)
 
-/-- The exterior derivative `dλ_c = dK + c ds ∧ dt` of the one-form `λ_c`, evaluated on a pair of
+/-- The exterior derivative `dλ_c = dK - c ds ∧ dt` of the one-form `λ_c`, evaluated on a pair of
 tangent vectors `ζ = ((a, b), v)` and `ζ' = ((a', b'), v')`: it is
-`dK_s(ζ) a' + dK_t(ζ) b' - (dK_s(ζ') a + dK_t(ζ') b) + c (a b' - b a')`. -/
+`dK_s(ζ) a' + dK_t(ζ) b' - (dK_s(ζ') a + dK_t(ζ') b) - c (a b' - b a')`. -/
 theorem mextDerivₗ_floerGraphPrimitive_apply
     (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × ℝ).prod I, (ℝ × ℝ) × M; ℝ⟯) (c : ℝ) (p : (ℝ × ℝ) × M)
     (ζ ζ' : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod I) p) :
     (mextDerivₗ _ 1 (floerGraphPrimitive Ks Kt c)).val p ![ζ, ζ'] =
       mvfderiv _ Ks p ζ * ζ'.1.1 + mvfderiv _ Kt p ζ * ζ'.1.2 -
-          (mvfderiv _ Ks p ζ' * ζ.1.1 + mvfderiv _ Kt p ζ' * ζ.1.2) +
+          (mvfderiv _ Ks p ζ' * ζ.1.1 + mvfderiv _ Kt p ζ' * ζ.1.2) -
         c * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) := by
   -- `simp` matches the Leibniz lemma in `λ_c` only once its manifold is fixed to `(ℝ × ℝ) × M`.
-  simp only [floerGraphPrimitive, map_add, map_smul, Submodule.coe_add, Submodule.coe_smul,
-    Pi.add_apply, Pi.smul_apply, _root_.add_apply,
+  simp only [floerGraphPrimitive, map_add, map_sub, map_smul, Submodule.coe_add,
+    Submodule.coe_sub, Submodule.coe_smul, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+    _root_.add_apply, _root_.sub_apply,
     _root_.smul_apply, smul_eq_mul,
     mextDerivₗ_funSMulₗ_mextDerivₗ_ofFunction_apply (I := 𝓘(ℝ, ℝ × ℝ).prod I) (M := (ℝ × ℝ) × M),
     mvfderiv_coordS, mvfderiv_coordT]
@@ -164,7 +165,7 @@ theorem eval₂_floerGraphTwoForm (ω : SmoothTwoForm I M)
     (ζ ζ' : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod I) p) :
     SmoothBundleForm.eval₂ (ω.floerGraphTwoForm Ks Kt c) p ζ ζ' =
       ω.floerGraphForm (fun z x ↦ Ks (z, x)) (fun z x ↦ Kt (z, x)) c p ζ ζ' := by
-  rw [floerGraphTwoForm_def, SmoothBundleForm.eval₂_add, eval₂_mpullback_snd,
+  rw [floerGraphTwoForm_def, SmoothBundleForm.eval₂_sub, eval₂_mpullback_snd,
     SmoothBundleForm.eval₂_apply (mextDerivₗ _ 1 _), mextDerivₗ_floerGraphPrimitive_apply]
   refine Eq.trans ?_ (floerGraphForm_def ω _ _ c p ζ ζ').symm
   simp only [mvfderiv_eq_fderiv_add_mvfderiv, Manifold.tangentSpaceProdEquiv_apply]
@@ -180,13 +181,13 @@ theorem isClosed_floerGraphTwoForm_iff {ω : SmoothTwoForm I M}
     (fun x ↦ ⟨((0 : ℝ × ℝ), x), rfl⟩) fun p v ↦ ⟨((0 : ℝ × ℝ), v), by
       -- `ContinuousLinearMap.snd` reads the second component of a product tangent vector.
       rw [mfderiv_snd]; rfl⟩]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.add (isClosed_mextDerivₗ _)⟩
-  have h' := h.sub (isClosed_mextDerivₗ (floerGraphPrimitive Ks Kt c))
-  rwa [floerGraphTwoForm_def, add_sub_cancel_right] at h'
+  refine ⟨fun h ↦ ?_, fun h ↦ h.sub (isClosed_mextDerivₗ _)⟩
+  have h' := h.add (isClosed_mextDerivₗ (floerGraphPrimitive Ks Kt c))
+  rwa [floerGraphTwoForm_def, sub_add_cancel] at h'
 
 /-- **The energy of a graph, through the smooth taming form.** For a smooth map `u : ℝ × ℝ → M`,
 the pullback of `Ω_c` along the graph `w ↦ (w, u w)` evaluates on the coordinate vectors `∂_s`,
-`∂_t` to the Floer energy density of `u` plus `c + R_K(z, u z)`. -/
+`∂_t` to the Floer energy density of `u` plus `c - R_K(z, u z)`. -/
 theorem IsNondegenerate.eval₂_mpullback_graph_floerGraphTwoForm [FiniteDimensional ℝ E]
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × ℝ).prod I, (ℝ × ℝ) × M; ℝ⟯) (c : ℝ) {u : ℝ × ℝ → M}
@@ -195,7 +196,7 @@ theorem IsNondegenerate.eval₂_mpullback_graph_floerGraphTwoForm [FiniteDimensi
         (SmoothForm.mpullback (fun w ↦ (w, u w)) (contMDiff_id.prodMk hu)
           (ω.floerGraphTwoForm Ks Kt c)) z stdComplexLineReal stdComplexLineImag =
       ω.floerEnergyDensity (fun z x ↦ Ks (z, x)) (fun z x ↦ Kt (z, x)) u z +
-        (c + ω.hamiltonianCurvature (fun z x ↦ Ks (z, x)) (fun z x ↦ Kt (z, x)) z (u z)) := by
+        (c - ω.hamiltonianCurvature (fun z x ↦ Ks (z, x)) (fun z x ↦ Kt (z, x)) z (u z)) := by
   have hu' : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z := (hu z).mdifferentiableAt (by simp)
   refine ((eval₂_mpullback _ _ _ _ _ _).trans (eval₂_floerGraphTwoForm _ _ _ _ _ _ _)).trans ?_
   -- The derivative of the graph sends a domain vector `v` to `(v, du v)`.

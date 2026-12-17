@@ -30,7 +30,7 @@ in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration`), and the torus
 of a closed coframe is the model example
 (`TauCeti.CotangentBundle.LatticeQuotient.isLagrangianTorusFibration_proj`).
 
-With the conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`, the functions pulled
+With the conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`, the functions pulled
 back from the base generate the vertical motions:
 
 * for a Lagrangian fibration `dim M = 2 dim B` (`IsLagrangianFibration.two_mul_finrank`);
@@ -187,8 +187,8 @@ theorem mfderiv_hamiltonianVectorField_comp_eq_zero [FiniteDimensional ℝ E] {g
 theorem poissonBracket_comp_eq_zero [FiniteDimensional ℝ E] {g k : B → ℝ} {x : M}
     (hg : MDifferentiableAt J 𝓘(ℝ) g (π x)) (hk : MDifferentiableAt J 𝓘(ℝ) k (π x)) :
     σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 := by
-  rw [σ.poissonBracket_eq_mvfderiv, mvfderiv_comp_apply x hg (h.mdifferentiableAt x),
-    h.mfderiv_hamiltonianVectorField_comp_eq_zero hk, map_zero]
+  rw [σ.poissonBracket_eq_mvfderiv, mvfderiv_comp_apply x hk (h.mdifferentiableAt x),
+    h.mfderiv_hamiltonianVectorField_comp_eq_zero hg, map_zero]
 
 /-- The components of a family `κ ∘ π` of functions pulled back from the base Poisson-commute at
 `x` when `κ` is differentiable at `π x`. -/

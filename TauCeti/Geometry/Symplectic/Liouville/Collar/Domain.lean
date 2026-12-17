@@ -38,22 +38,19 @@ of `W` at every negative time and outside `W` at every positive time at which it
 ## Sign conventions
 
 These are the conventions `ω = dα` and `ι_Z ω = α` of Liouville domains in Floer theory, as in
-Barraud, Damian, Humilière and Oancea. In the convention `ω = -dλ` of an exact symplectic
-manifold, used for the canonical form of a cotangent bundle, the Liouville field satisfies
-`ι_Z ω = -λ`. The primitive of the Liouville domain is then `α = -λ`, its boundary contact form is
-`-λ|∂W`, with the same Reeb field, since it is the same form, and the collar identity reads
-`Φ^* (-λ) = eᵗ (-λ)|∂W`. For the unit codisc bundle `D*Q` of a compact Riemannian manifold `Q`,
-which is a Liouville domain for the primitive `-λ`
-(`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`), the boundary form is
-`α_b = -λ|S*Q`. Its collar is the radial diffeomorphism `(t, z) ↦ eᵗ z`, defined for all `t`,
-which pulls `-λ` back to `eᵗ α_b`
-(`TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_neg_liouvilleForm`) and lands
+Barraud, Damian, Humilière and Oancea. They are also those of the canonical form `ω = dλ` of a
+cotangent bundle, with `α = λ`. The unit codisc bundle `D*Q` of a compact Riemannian manifold `Q`
+is a Liouville domain for the primitive `λ`
+(`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`), with boundary form
+`α_g = λ|S*Q`. Its collar is the radial diffeomorphism `(t, z) ↦ eᵗ z`, defined for all `t`,
+which pulls `λ` back to `eᵗ α_g`
+(`TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_liouvilleForm`) and lands
 in `D*Q` exactly at the times `t ≤ 0`
 (`TauCeti.CotangentBundle.coe_cosphereSymplectizationDiffeomorph_mem_codiscBundle_iff`). The
-opposite form `λ|S*Q` is also a contact form, but with the opposite Reeb field
+opposite form `-λ|S*Q` is also a contact form, but with the opposite Reeb field
 (`TauCeti.CotangentBundle.mfderiv_coe_reebVectorField_neg_cosphereBundle`), and no set is a
-Liouville domain for the primitive `λ`
-(`TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`).
+Liouville domain for the primitive `-λ`
+(`TauCeti.CotangentBundle.not_isLiouvilleDomain_neg_liouvilleForm`).
 
 ## Main results
 
@@ -98,8 +95,8 @@ one dimension less. Then for some `ε > 0` the local flow map `Φ(t, s) = φₜ(
 `d(eᵗ ι^* α)`. The trajectory of each `ι s` is defined on `(-ε, ε)`. The point `Φ(t, s)` lies in
 `W` exactly when `t ≤ 0`, and in the interior of `W` exactly when `t < 0`.
 
-In the convention `ω = -dλ`, where the Liouville field satisfies `ι_Z ω = -λ`, the primitive is
-`α = -λ`, and `Φ` pulls `-λ` back to `eᵗ (-λ)|_S`. -/
+For an exact symplectic form `ω = dλ`, the primitive is `α = λ`, and `Φ` pulls `λ` back to
+`eᵗ λ|_S`. -/
 theorem exists_pos_partialDiffeomorph_mpullback_eq_symplectization [Nonempty S] [CompactSpace S]
     (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
     (hι : ContMDiff J I (⊤ : ℕ∞) ι)

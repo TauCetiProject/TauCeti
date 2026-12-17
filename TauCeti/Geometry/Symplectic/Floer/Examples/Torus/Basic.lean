@@ -18,17 +18,17 @@ cosine Morse function `x ↦ ∑ i, cos (2π xᵢ / pᵢ)`, which has `(2 m choo
 Morse index `j` (`TauCeti.criticalCount_torusCos`). For small `ε > 0` the contractible
 `1`-periodic orbits of the autonomous Hamiltonian `ε f` are the constant orbits at the critical
 points of `f`, and the orbit at a critical point of index `j`, capped by the constant disc, has
-grading `j - m`
-(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`). Counting
+grading `m - j`
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_sub_manifoldMorseIndex`). Counting
 these orbits by grading
 (`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`), `ε f` has
-exactly `(2 m choose j)` constant capped orbits of grading `j - m`
+exactly `(2 m choose j)` constant capped orbits of grading `m - j`
 (`TauCeti.Floer.exists_pos_forall_encard_grading_const_torusCos`), the Betti number `b_j(T)`: the
-generators of grading `k` of the Floer complex of `ε f` are as many as the rank of `H_(k + m)(T)`,
-the rank that the isomorphism `FH_k(ε f) ≅ H_(k + m)(T)` gives to its homology.
+generators of grading `k` of the Floer complex of `ε f` are as many as the rank of `H_(m - k)(T)`,
+the rank that the isomorphism `FH_k(ε f) ≅ H_(m - k)(T)` gives to its homology.
 
 On the two-torus (`m = 1`) the four critical points of `f`, one minimum, two saddles and one
-maximum, give generators of gradings `-1`, `0`, `0` and `1`
+maximum, give generators of gradings `1`, `0`, `0` and `-1`
 (`TauCeti.Floer.exists_pos_forall_encard_grading_const_torusCos_of_card_eq_one`), matching
 `H_0(T²)`, `H_1(T²)` and `H_2(T²)` of ranks `1`, `2` and `1`. The torus is symplectically
 aspherical, so its capped Floer theory has trivial period group and these integer gradings are
@@ -37,7 +37,7 @@ not identified with one another by recapping.
 ## Main results
 
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_torusCos`: for small `ε > 0`, `ε f` has
-  `(2 m choose j)` constant capped orbits of grading `j - m`.
+  `(2 m choose j)` constant capped orbits of grading `m - j`.
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_torusCos_of_card_eq_one`: on the two-torus,
   `1`, `2` and `1` of gradings `-1`, `0` and `1`.
 
@@ -69,7 +69,7 @@ variable {ι : Type} [Fintype ι] (p : ι ⊕ ι → ℝ) [∀ i, Fact (0 < p i)
 `T = ∀ i : ι ⊕ ι, AddCircle (p i)` of dimension `2 m` with its standard symplectic form, there is
 `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of the autonomous
 Hamiltonian `Ham t = ε • torusCos p`, the contractible `1`-periodic orbits of `X` capped by the
-constant disc with grading `j - m` are `(2 m choose j)` in number, the Betti number `b_j(T)`. -/
+constant disc with grading `m - j` are `(2 m choose j)` in number, the Betti number `b_j(T)`. -/
 theorem exists_pos_forall_encard_grading_const_torusCos :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
       ∀ {X : ℝ → (x : ∀ i, AddCircle (p i)) →
@@ -84,7 +84,7 @@ theorem exists_pos_forall_encard_grading_const_torusCos :
         (∀ t, Ham t = ε • torusCos p) → ∀ j : ℕ,
         {x : contractiblePeriodicSolutions X 1 | ∃ hx : ∀ t, x.val t = x.val 0,
           CappedOrbit.grading hX (isSymplectic_torusSymplecticForm p) hXH hHam hc
-            ⟨x, OrbitCapClass.const ω c hx⟩ = (j : ℤ) - Fintype.card ι}.encard =
+            ⟨x, OrbitCapClass.const ω c hx⟩ = (Fintype.card ι : ℤ) - j}.encard =
           (Fintype.card (ι ⊕ ι)).choose j := by
   obtain ⟨ε₀, hε₀, h⟩ := CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount
     (isSymplectic_torusSymplecticForm p) hc (isMorse_torusCos p)
@@ -100,7 +100,7 @@ theorem exists_pos_forall_encard_grading_const_torusCos :
 symplectic two-torus, for `ι` with a single element, there is `ε₀ > 0` such that for
 `0 < ε ≤ ε₀` the Hamiltonian `ε • torusCos p` has, capped by the constant disc, one contractible
 `1`-periodic orbit of grading `-1`, two of grading `0` and one of grading `1`: the ranks of
-`H_0(T²)`, `H_1(T²)` and `H_2(T²)`. -/
+`H_2(T²)`, `H_1(T²)` and `H_0(T²)`. -/
 theorem exists_pos_forall_encard_grading_const_torusCos_of_card_eq_one
     (hι : Fintype.card ι = 1) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
@@ -128,8 +128,8 @@ theorem exists_pos_forall_encard_grading_const_torusCos_of_card_eq_one
   have hj := h ε hε hεle hX hXH hHam hHamε
   simp only [Fintype.card_sum, hι] at hj
   refine ⟨?_, ?_, ?_⟩
-  · simpa using hj 0
-  · simpa using hj 1
   · simpa using hj 2
+  · simpa using hj 1
+  · simpa using hj 0
 
 end TauCeti.Floer

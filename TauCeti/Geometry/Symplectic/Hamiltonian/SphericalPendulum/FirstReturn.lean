@@ -108,11 +108,11 @@ theorem isIntegralCurveOn_angularMomentum_of_isMIntegralCurveOn
       fun y ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
         (y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) s) :
     IsIntegralCurveOn (fun t ↦ (β t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)))
-      (fun _ ↦ (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
+      (fun _ ↦ (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
         (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1))) s :=
   TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn.1 <|
     hβ.map_of_mfderiv_eq (f := Subtype.val)
-      (W := fun x ↦ (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
+      (W := fun x ↦ (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
         (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)) x)
       (fun t _ ↦ (isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff
         (β t)).mdifferentiableAt (by simp))
@@ -150,9 +150,9 @@ theorem horizontal_eq_exp_mul_and_apply_two_eq_of_isMIntegralCurveOn_angularMome
     hs.ofReal_apply_add_ofReal_apply_mul_I_eq_exp_mul_and_apply_two_eq
       (v := fun t ↦ (β t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).2)
       (fun t ht ↦ ?_) ha hb⟩
-  · simpa [Function.comp_def, stdSymplecticForm_hamiltonianVectorField_angularMomentum] using
+  · simpa [Function.comp_def, canSymplecticForm_hamiltonianVectorField_angularMomentum] using
       (ContinuousLinearMap.fst ℝ _ _).hasFDerivAt.comp_hasDerivWithinAt t (hx t ht)
-  · simpa [Function.comp_def, stdSymplecticForm_hamiltonianVectorField_angularMomentum] using
+  · simpa [Function.comp_def, canSymplecticForm_hamiltonianVectorField_angularMomentum] using
       (ContinuousLinearMap.snd ℝ _ _).hasFDerivAt.comp_hasDerivWithinAt t (hx t ht)
 
 /-- Along a motion of the spherical pendulum, at a time `t` off the poles, the horizontal direction

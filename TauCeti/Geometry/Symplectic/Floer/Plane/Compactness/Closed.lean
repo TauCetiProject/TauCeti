@@ -36,10 +36,10 @@ once its hypotheses are checked for the plane.
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`). The almost
   complex structures read in the charts are assumed `C²`.
 * **The energy bound.** If the capped actions of the end loops of `u`, each capped by the disc of
-  the plane that it bounds, converge to `a` with `ε a ≤ A`, then the energy of `u` is at most
+  the plane that it bounds, converge to `a` with `-ε a ≤ A`, then the energy of `u` is at most
   `A + B` (`IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le` in the
   namespace `TauCeti.SmoothTwoForm`), and `A + B ≥ 0`
-  (`IsNondegenerate.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation`).
+  (`IsNondegenerate.endSign_mul_le_of_tendsto_cappedLoopAction_pssPlanePerturbation`).
 * **Along the end.** Read in the end coordinates `ℓ(s, t) = exp (2π (s + i t))` of the positive
   plane, a translated end `vₖ(z) = uₖ(ℓ(z + (Rₖ, 0)))` solves the cylindrical Floer equation for
   the datum `ε H(ε t) dt`, with energy at most that of `uₖ`
@@ -59,7 +59,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation`: on a
   compact window `D` of the plane, a sequence of solutions whose limiting capped end actions `aₖ`
-  satisfy `ε aₖ ≤ A` has a subsequence converging off a finite set `Z` of bubbling points, with
+  satisfy `-ε aₖ ≤ A` has a subsequence converging off a finite set `Z` of bubbling points, with
   `#Z * δ ≤ A + B` for a threshold `δ > 0` depending only on the data and `D`.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_realChart_positive_add`:
   the same for the translated ends of solutions of energy at most `E`, on a compact window of the
@@ -146,7 +146,7 @@ pushforwards through `e` of the Hamiltonian vector fields of the two components 
 following property. Let `uₖ` be `C³` solutions of `(du - X_K)^{0,1} = 0` on the plane for
 `J(z, u)`, whose end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc
 `uₖ ∘ endDisc R` of the plane that it bounds, have capped actions converging to `aₖ` as `R → ∞`,
-with `ε aₖ ≤ A`, and let `Ω ⊆ D` be open. Then there are a subsequence `φ` and a finite set
+with `-ε aₖ ≤ A`, and let `Ω ⊆ D` be open. Then there are a subsequence `φ` and a finite set
 `Z ⊆ Ω` with `#Z * δ ≤ A + B` such that, along `φ`, every disc about a point of `Z` eventually
 carries energy at least `δ`, the energy densities are uniformly bounded on every compact subset of
 `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous map `v`, locally uniformly after
@@ -173,7 +173,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧
         Z.card * δ ≤ A + B ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity

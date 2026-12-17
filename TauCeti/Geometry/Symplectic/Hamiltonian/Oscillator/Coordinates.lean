@@ -18,9 +18,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 For positive mass and frequency, the positive-action cylinder is diffeomorphic to the
 punctured phase plane. The angular coordinate is the actual circle `AddCircle (2 * π)`, with its
 quotient smooth structure; it is not a choice of a discontinuous real argument.
-The diffeomorphism pulls `dq ∧ dp` back to `dθ ∧ dI`, with `dθ` the time form of the
-period-`2π` circle, and carries the Hamiltonian to `ν I`. Its inverse is the circle-valued angle
-and the positive action `H / ν`.
+The diffeomorphism pulls the canonical form `dp ∧ dq` back to `dI ∧ dθ`, with `dθ` the time form
+of the period-`2π` circle, and carries the Hamiltonian to `ν I`. Its inverse is the circle-valued
+angle and the positive action `H / ν`.
 
 The construction uses the action–angle formulas and inverse identities of
 `TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.ActionAngle`.
@@ -263,7 +263,7 @@ private theorem mfderiv_oscillatorCoordinates_apply (θ J : ℝ) (hJ : 0 < J)
   exact (Manifold.mfderiv_comp_subtype_val_apply v).trans
     (DFunLike.congr_fun (mfderiv_oscillatorCylinderMap_coe (m := m) (ν := ν) θ J hJ) v)
 
-/-- On the positive-action cylinder the oscillator map pulls `dq ∧ dp` back to `dθ ∧ dI`,
+/-- On the positive-action cylinder the oscillator map pulls `dp ∧ dq` back to `dI ∧ dθ`,
 where `dθ` is the time form of the period-`2π` circle. -/
 private theorem eval₂_mpullback_oscillatorCylinderMap (hm : 0 < m) (hν : 0 < ν)
     {y : AddCircle (2 * π) × ℝ} (hy : y ∈ oscillatorActionCylinder)
@@ -271,30 +271,27 @@ private theorem eval₂_mpullback_oscillatorCylinderMap (hm : 0 < m) (hν : 0 < 
     SmoothBundleForm.eval₂
       (SmoothForm.mpullback (fun z : oscillatorActionCylinder ↦ oscillatorCylinderMap m ν z)
         ((contMDiffOn_oscillatorCylinderMap).comp_contMDiff contMDiff_subtypeVal
-          (fun z ↦ z.property)) (stdSymplecticForm (V := ℝ)).constSmooth)
-      ⟨y, hy⟩ v w = v.1 * w.2 - w.1 * v.2 := by
+          (fun z ↦ z.property)) (canSymplecticForm (V := ℝ)).constSmooth)
+      ⟨y, hy⟩ v w = v.2 * w.1 - v.1 * w.2 := by
   obtain ⟨a, J⟩ := y
   obtain ⟨θ, rfl⟩ := QuotientAddGroup.mk_surjective a
   refine (SmoothForm.eval₂_mpullback _ _ _ _ v w).trans ?_
   simp only [SymplecticForm.constSmooth_apply, mfderiv_oscillatorCoordinates_apply θ J hy]
-  have hstd (v w : ℝ × ℝ) :
-      (stdSymplecticForm (V := ℝ)) v w = v.1 * w.2 - w.1 * v.2 := by
-    simp only [stdSymplecticForm_apply, RCLike.inner_apply, RCLike.conj_to_real]
-    ring
-  exact (stdSymplecticForm_fderiv_oscillatorActionAngle hm hν (y := (θ, J)) hy v w).trans (hstd v w)
+  exact (canSymplecticForm_fderiv_oscillatorActionAngle hm hν (y := (θ, J)) hy v w).trans
+    (canSymplecticForm_real_apply v w)
 
 /-- The global oscillator diffeomorphism is symplectic: its pullback of the phase-plane form
-is the wedge of the positive angular time form and the differential of the action coordinate. -/
+is the wedge of the differential of the action coordinate and the positive angular time form. -/
 @[simp]
 theorem mpullback_oscillatorActionAngleDiffeomorph (hm : 0 < m) (hν : 0 < ν) :
     SmoothForm.mpullback (oscillatorActionAngleDiffeomorph hm hν)
         (oscillatorActionAngleDiffeomorph hm hν).contMDiff
         (SmoothForm.mpullback (Subtype.val : oscillatorPuncturedPlane → ℝ × ℝ)
-          contMDiff_subtypeVal (stdSymplecticForm (V := ℝ)).constSmooth) =
+          contMDiff_subtypeVal (canSymplecticForm (V := ℝ)).constSmooth) =
       SmoothForm.mpullback (Subtype.val : oscillatorActionCylinder → AddCircle (2 * π) × ℝ)
         contMDiff_subtypeVal
-        (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm (2 * π)))
-          (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm)) := by
+        (SmoothForm.wedge (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm)
+          (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm (2 * π)))) := by
   have hcomp : (Subtype.val : oscillatorPuncturedPlane → ℝ × ℝ) ∘
       oscillatorActionAngleDiffeomorph hm hν =
       fun z : oscillatorActionCylinder ↦ oscillatorCylinderMap m ν z := by
@@ -308,11 +305,12 @@ theorem mpullback_oscillatorActionAngleDiffeomorph (hm : 0 < m) (hν : 0 < ν) :
   symm
   have h := SmoothForm.eval₂_mpullback (Subtype.val : oscillatorActionCylinder →
     AddCircle (2 * π) × ℝ) contMDiff_subtypeVal
-    (SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm (2 * π)))
-      (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm)) y v w
+    (SmoothForm.wedge (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm)
+      (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm (2 * π)))) y v w
   rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe] at h
-  exact h.trans ((AddCircle.eval₂_wedge_timeForm_realLineCoordForm (2 * π) y
-    (Manifold.tangentSpaceOpenEquiv y v) (Manifold.tangentSpaceOpenEquiv y w)).trans
-      (by simp only [Manifold.tangentSpaceOpenEquiv_apply]))
+  refine h.trans ((AddCircle.eval₂_wedge_realLineCoordForm_timeForm (2 * π) y
+    (Manifold.tangentSpaceOpenEquiv y v) (Manifold.tangentSpaceOpenEquiv y w)).trans ?_)
+  simp only [Manifold.tangentSpaceOpenEquiv_apply]
+  ring
 
 end TauCeti

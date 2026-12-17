@@ -17,7 +17,7 @@ Let `v` be a Floer PSS plane in a closed symplectic manifold `(M, ω)`: a smooth
 `(dv - X_K)^{0,1} = 0` on the plane, for the perturbation `K` of a PSS plane `p` of end sign
 `ε = ±1` built from a Hamiltonian `H`. The energy identity, the energy cutoff and the action bound
 of a PSS plane at cap classes of its asymptotic loop
-(`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`, in the
+(`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action`, in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, like the theorems below) hold for maps whose end
 loops `t ↦ v(φ(ε s + i t))`, for the end lift `φ(z) = exp (2π ε z)`, converge in `C¹`, through a
 chart of `M`, to a smooth loop. The PSS maps and the unit of the pair-of-pants product count Floer
@@ -42,14 +42,14 @@ does not change the distance of the derivative to that of a stationary cylinder
 
 **The energy at cap classes.** Let `γ` be the loop to which the end loops converge, `u` the cap
 class of the plane (`TauCeti.Floer.PSSPlane.capClass`) and `κ` any cap class of `γ`. The energy is
-`E(v) = ε (A_H(γ, κ) + a(κ -ᵥ u)) - ∫ R_K(v)`, where `A_H` is the capped action
+`E(v) = ε (a(κ -ᵥ u) - A_H(γ, κ)) + ∫ R_K(v)`, where `A_H` is the capped action
 `TauCeti.Floer.SphericalCapClass.action` and `a(κ -ᵥ u)` the area of the class in which the plane
-is counted relative to `κ`. With `|H| ≤ B` the energy is at most `ε (A_H(γ, κ) + a(κ -ᵥ u)) + B`,
+is counted relative to `κ`. With `|H| ≤ B` the energy is at most `ε (a(κ -ᵥ u) - A_H(γ, κ)) + B`,
 and if moreover the almost complex structures are tamed by `ω` on the whole plane, then
-`-B ≤ ε (A_H(γ, κ) + a(κ -ᵥ u))`. These three statements are, in order,
-`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area_of_cylindrical`,
-`integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add_of_cylindrical`
-and `neg_le_endSign_mul_action_add_area_pssPlanePerturbation_of_cylindrical`.
+`-B ≤ ε (a(κ -ᵥ u) - A_H(γ, κ))`. These three statements are, in order,
+`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action_of_cylindrical`,
+`integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_area_sub_action_add_of_cylindrical`
+and `neg_le_endSign_mul_area_sub_action_pssPlanePerturbation_of_cylindrical`.
 
 These are the support and compactness bounds of the PSS counts at the cap classes indexing them,
 for Floer planes at nondegenerate orbits, as
@@ -117,7 +117,7 @@ eventually
 `‖φ(ℓ_s(t)) - ξ(t)‖ + ‖d(φ ∘ ℓ)(s, t) - dt ⊗ ξ'(t)‖ ≤ ε'`
 
 for every `t`. These are the end hypotheses of the energy identity of a PSS plane at cap classes,
-`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`. -/
+`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action`. -/
 theorem exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap
     (hω : ω.IsNondegenerate) (p : PSSPlane) (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
     {J : ℝ → (y : M) → AlmostComplexStructure (TangentSpace I y)}
@@ -246,13 +246,13 @@ chart `φ`, for a structure cylindrical there, and that, read in `φ`, `H` is a 
 `exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap`. Then for every cap
 class `κ` of `γ`
 
-`∫ E = ε (A_H(γ, κ) + a(κ -ᵥ u)) - ∫ R_K(v)`,
+`∫ E = ε (a(κ -ᵥ u) - A_H(γ, κ)) + ∫ R_K(v)`,
 
 where `ε` is the sign of the end of `p`, `A_H(γ, κ)` is the capped action
 `TauCeti.Floer.SphericalCapClass.action` and `u` is the cap class of the plane
 (`TauCeti.Floer.PSSPlane.capClass`). -/
 theorem
-    integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area_of_cylindrical
+    integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action_of_cylindrical
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
@@ -292,25 +292,25 @@ theorem
     ∫ z, ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v z =
-      p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
-        PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) -
+      p.endSign * (PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ) -
+        SphericalCapClass.action hσ hdσ ha H h κ) +
       ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (v z) := by
   obtain ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩ :=
     exists_endHypotheses_of_cylindrical hω hv hE hB hvB hJq hJt hfloer φ hBφ hφ hHH' hH' hH'per
       hJJ' hW hJ' hJ'per hBW hL hnd
-  exact hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area hH hHs
+  exact hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action hH hHs
     hv hγ hξ hξp hξφ hsrc hconv ha h hE hA κ
 
 /-- **The energy cutoff of a Floer PSS plane with a nondegenerate end at cap classes of its
 asymptotic loop.** Under the hypotheses of
-`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area_of_cylindrical`,
-if `|H| ≤ B'` then the energy of `v` is at most `ε (A_H(γ, κ) + a(κ -ᵥ u)) + B'`, where `u` is the
+`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action_of_cylindrical`,
+if `|H| ≤ B'` then the energy of `v` is at most `ε (a(κ -ᵥ u) - A_H(γ, κ)) + B'`, where `u` is the
 cap class of the plane: bounding the capped action of the orbit and the area of the class in which
 the plane is counted bounds its energy. -/
 theorem
-  integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add_of_cylindrical
+  integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_area_sub_action_add_of_cylindrical
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
@@ -350,26 +350,26 @@ theorem
     ∫ z, ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v z ≤
-      p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
-        PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) + B' := by
+      p.endSign * (PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ) -
+        SphericalCapClass.action hσ hdσ ha H h κ) + B' := by
   obtain ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩ :=
     exists_endHypotheses_of_cylindrical hω hv hE hB hvB hJq hJt hfloer φ hBφ hφ hHH' hH' hH'per
       hJJ' hW hJ' hJ'per hBW hL hnd
-  exact hω.integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add hH
+  exact hω.integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_area_sub_action_add hH
     hHs hv hγ hξ hξp hξφ hsrc hconv ha h hE hA hB' κ
 
 /-- **The capped action bound of a Floer PSS plane with a nondegenerate end at cap classes of its
 asymptotic loop.** Under the hypotheses of
-`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area_of_cylindrical`,
+`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action_of_cylindrical`,
 with `|H| ≤ B'`, if `v` solves the Floer equation on the whole plane for almost complex structures
 `J(z)` tamed by `ω`, then
 
-`-B' ≤ ε (A_H(γ, κ) + a(κ -ᵥ u))`,
+`-B' ≤ ε (a(κ -ᵥ u) - A_H(γ, κ))`,
 
 where `u` is the cap class of the plane. On the negative plane, `ε = -1`, this bounds the area
 `a(κ -ᵥ u)` of the class in which the plane is counted relative to the reference cap class `κ` by
 `B' - A_H(γ, κ)`; on the positive plane it bounds it below by `-B' - A_H(γ, κ)`. -/
-theorem neg_le_endSign_mul_action_add_area_pssPlanePerturbation_of_cylindrical
+theorem neg_le_endSign_mul_area_sub_action_pssPlanePerturbation_of_cylindrical
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
@@ -406,12 +406,12 @@ theorem neg_le_endSign_mul_action_add_area_pssPlanePerturbation_of_cylindrical
       (∀ t, HasDerivAt x (ω₀.hamiltonianVectorField (H' t) (x t)) t) → (∀ t, x t ∈ φ '' B) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω₀.timeDependentHamiltonianFlow H' hL 0 1) (x 0))
     {B' : ℝ} (hB' : ∀ t x, |H t x| ≤ B') (κ : SphericalCapClass a c γ) :
-    -B' ≤ p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
-      PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) := by
+    -B' ≤ p.endSign * (PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ) -
+      SphericalCapClass.action hσ hdσ ha H h κ) := by
   obtain ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩ :=
     exists_endHypotheses_of_cylindrical hω hv hE hB hvB hJq hJt (fun z _ ↦ hfloer z) φ hBφ hφ
       hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL hnd
-  exact hω.neg_le_endSign_mul_action_add_area_pssPlanePerturbation hH hHs hv hγ hξ hξp hξφ hsrc
+  exact hω.neg_le_endSign_mul_area_sub_action_pssPlanePerturbation hH hHs hv hγ hξ hξp hξφ hsrc
     hconv ha h hE hA hB' hJ hfloer κ
 
 end CapClass

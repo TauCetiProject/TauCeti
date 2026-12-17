@@ -41,7 +41,7 @@ Since `ψ` is the time-one map of a Hamiltonian flow it preserves the area form
 (`TauCeti.SymplecticForm.apply_fderiv_hamiltonianFlow`), so `φ ∘ ψ` is area preserving whenever
 `φ` is.
 
-The Hamiltonian is a sum of radial twists `w ↦ -θ i G(‖w - p i‖²) / 2`
+The Hamiltonian is a sum of radial twists `w ↦ θ i G(‖w - p i‖²) / 2`
 (`TauCeti.radialHamiltonian`) for a smooth profile `G` equal to the identity near `0` and
 vanishing on `[r² / 9, ∞)` (`TauCeti.exists_contDiff_cutoff_id`). Their supports are disjoint, so
 the time-one map of the sum is the rotation by the angle `θ i` near `p i` and the identity near the
@@ -154,8 +154,7 @@ theorem exists_hamiltonianFlow_eventuallyEq_rotation {ι : Type*} [Finite ι] {p
     (hHc.of_le (by simp)) hHs, fun hX ↦ ⟨fun i ↦ ?_, fun w hw ↦ ?_, fun D hD hθD ↦
       ⟨fun w ↦ ?_, fun w ↦ ?_⟩⟩⟩
   · -- Far from all the `p i` every twist vanishes.
-    rw [radialHamiltonian_apply, hGR i _ (by nlinarith [hw i, norm_nonneg (w - p i)]), neg_zero,
-      zero_div]
+    rw [radialHamiltonian_apply, hGR i _ (by nlinarith [hw i, norm_nonneg (w - p i)]), zero_div]
   · -- Near `p i` the time-one map is that of the `i`-th twist alone, a rotation by `θ i`.
     have hball : ∀ᶠ w in 𝓝 (p i), ‖w - p i‖ ^ 2 < r ^ 2 / 9 := by
       have : Continuous fun w : ℂ ↦ ‖w - p i‖ ^ 2 := by fun_prop

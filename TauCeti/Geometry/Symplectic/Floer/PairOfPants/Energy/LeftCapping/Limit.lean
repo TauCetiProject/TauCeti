@@ -30,7 +30,7 @@ the family for a map whose energy density is integrable, from the limits `h_1` a
 terms
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation_of_tendsto`),
 and, by its form for pointwise converging end loops and bounded Hamiltonians, that the energy
-differs from the area plus the end terms by at most a constant uniform in `c` and `L`. The
+differs from the area minus the end terms by at most a constant uniform in `c` and `L`. The
 integrability of the energy density is a hypothesis there. For a solution of the Floer equation it
 is a consequence: the energy density is nonnegative, hence integrable over `S` under the
 convergence of the end terms
@@ -38,14 +38,14 @@ convergence of the end terms
 file draws the consequences for such a solution, with no integrability hypothesis on its energy
 density, no convergence of its end loops and no bound on the Hamiltonians:
 
-`E(u) = ∫_S u^*ω + h_1 - h_∞ - ∫_S R_{K_c}(u)`
+`E(u) = ∫_S u^*ω - h_1 + h_∞ + ∫_S R_{K_c}(u)`
 
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_eq`).
 When `|H_q| ≤ B_q`, the integral of the absolute value of the curvature is at most
 `B_0 + (B_0 + B_1 + B_∞)`
 (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`), so
 
-`E(u) ≤ ∫_S u^*ω + h_1 - h_∞ + (B_0 + (B_0 + B_1 + B_∞))`,
+`E(u) ≤ ∫_S u^*ω - h_1 + h_∞ + (B_0 + (B_0 + B_1 + B_∞))`,
 
 uniformly in `c ∈ [0, 1]` and in the neck length
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_le`). This
@@ -53,10 +53,10 @@ is the energy bound with which Gromov–Floer compactness applies to the solutio
 family, which therefore need not be assumed of finite energy. In the other direction, since the
 energy is nonnegative,
 
-`-(B_0 + (B_0 + B_1 + B_∞)) ≤ ∫_S u^*ω + h_1 - h_∞`
+`-(B_0 + (B_0 + B_1 + B_∞)) ≤ ∫_S u^*ω - h_1 + h_∞`
 
 (in the namespace `TauCeti.SmoothTwoForm`,
-`IsNondegenerate.neg_add_sum_le_integral_add_sub_of_tendsto_cappedExchangePerturbation`).
+`IsNondegenerate.neg_add_sum_le_integral_sub_add_of_tendsto_cappedExchangePerturbation`).
 Once the area is expressed through the actions of capped orbits and the class of the solution,
 this is the lower bound on the valuation of the output monomials of the left unit homotopy on a
 closed symplectic manifold.
@@ -104,7 +104,7 @@ over `S`, and that the Hamiltonian terms `∫₀¹ H_1(t, u(φ_1(R + i t))) dt` 
 input end at `1` and `∫₀¹ H_∞(t, u(c + φ_∞(-R + i t))) dt` along the circles of the recentred
 output end converge to `h_1` and `h_∞` as `R → ∞`. Then the energy of `u` over `S` is
 
-`E(u) = ∫_S u^*ω + h_1 - h_∞ - ∫_S R_{K_c}(u)`.
+`E(u) = ∫_S u^*ω - h_1 + h_∞ + ∫_S R_{K_c}(u)`.
 
 In particular the energy is finite. Neither the integrability of the energy density, nor the
 convergence of the end loops, nor a bound on the Hamiltonians is assumed. -/
@@ -133,8 +133,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_
           Complex.I) u z) =
       ENNReal.ofReal ((∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        h₁ - hinf -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        h₁ + hinf +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
@@ -153,7 +153,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_
 the limits of its end terms.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_eq`, if
 `|H_q| ≤ B_q`, then the energy of `u` over `S` is at most
-`∫_S u^*ω + h_1 - h_∞ + (B_0 + (B_0 + B_1 + B_∞))`, uniformly in `c ∈ [0, 1]` and in the neck
+`∫_S u^*ω - h_1 + h_∞ + (B_0 + (B_0 + B_1 + B_∞))`, uniformly in `c ∈ [0, 1]` and in the neck
 length `L`. -/
 theorem IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -180,24 +180,24 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_
           Complex.I) u z) ≤
       ENNReal.ofReal ((∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        h₁ - hinf + (B zero + ∑ q, B q)) := by
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        h₁ + hinf + (B zero + ∑ q, B q)) := by
   rw [hω.lintegral_floerEnergyDensity_cappedExchangePerturbation_eq hH hHs hL hc₀ hc₁ hu hJ hfloer
     hA hh₁ hhinf]
   exact ENNReal.ofReal_le_ofReal (by linarith [(abs_le.1
     (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hB hL hc₀ hc₁
-      u thricePuncturedSphereReal)).1])
+      u thricePuncturedSphereReal)).2])
 
 /-- **The topological energy along the input-exchange family capped at `0` is bounded below, for a
 manifold target, from the limits of its end terms.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_cappedExchangePerturbation_eq`, if
 `|H_q| ≤ B_q`, then
 
-`-(B_0 + (B_0 + B_1 + B_∞)) ≤ ∫_S u^*ω + h_1 - h_∞`,
+`-(B_0 + (B_0 + B_1 + B_∞)) ≤ ∫_S u^*ω - h_1 + h_∞`,
 
 uniformly in `c ∈ [0, 1]` and in the neck length `L`. Neither the integrability of the energy
 density nor the convergence of the end loops is assumed. -/
-theorem IsNondegenerate.neg_add_sum_le_integral_add_sub_of_tendsto_cappedExchangePerturbation
+theorem IsNondegenerate.neg_add_sum_le_integral_sub_add_of_tendsto_cappedExchangePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
     (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
@@ -219,8 +219,8 @@ theorem IsNondegenerate.neg_add_sum_le_integral_add_sub_of_tendsto_cappedExchang
     -(B zero + ∑ q, B q) ≤
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        h₁ - hinf := by
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        h₁ + hinf := by
   have he (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
     floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet he
@@ -228,7 +228,7 @@ theorem IsNondegenerate.neg_add_sum_le_integral_add_sub_of_tendsto_cappedExchang
     hhinf (hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation hH hHs hL hc₀ hc₁ hu hh₁
       hhinf he hA) hA] at hpos
   linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs
-    hB hL hc₀ hc₁ u thricePuncturedSphereReal)).1]
+    hB hL hc₀ hc₁ u thricePuncturedSphereReal)).2]
 
 end SmoothTwoForm
 

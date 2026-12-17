@@ -35,7 +35,7 @@ off a one-periodic orbit at its end:
   (`SymplecticForm.exists_periodic_hasDerivAt_tendstoUniformly_pssPlanePerturbation`);
 * hence, for the perturbation of a PSS plane and a `C²` solution on the whole plane with finite
   energy, for almost complex structures tamed by `ω` on the whole plane, the energy is
-  `E(u) = ε A_H(x) - ∫_ℂ R_𝔎(u)`
+  `E(u) = ε A_H(x) + ∫_ℂ R_𝔎(u)`
   (`exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_pssPlanePerturbation_eq` in
   `TauCeti.SymplecticForm`).
 
@@ -435,7 +435,7 @@ orbit `x` of the Hamiltonian vector field, the uniform limit of the loops `ℓ_R
 along some `R_n → ∞`, where `φ` is the end lift `p.cylindricalEndLift` and `ε = p.endSign`, such
 that the actions `A_H(ℓ_R)` tend to `A_H(x)` as `R → ∞` and
 
-`E(u) = ε A_H(x) - ∫_ℂ R_𝔎(u)`. -/
+`E(u) = ε A_H(x) + ∫_ℂ R_𝔎(u)`. -/
 theorem exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_pssPlanePerturbation_eq
     (p : PSSPlane) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 2 u)
     (hK : IsCompact K) {r : ℝ}
@@ -461,7 +461,7 @@ theorem exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_pssPlanePerturba
       ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-        ENNReal.ofReal (p.endSign * ω.hamiltonianAction H x - ∫ z, ω.hamiltonianCurvature
+        ENNReal.ofReal (p.endSign * ω.hamiltonianAction H x + ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
   obtain ⟨x, hxper, hx, hux, hA⟩ :=

@@ -34,7 +34,7 @@ equation**
 `a = -Γ(v, v)` (`TauCeti.eulerLagrange_kineticLagrangian_iff`).
 
 In the same way a vector `X = (v, a)` at `(q, v)` solving the Lagrangian equation
-`ω(dFL X, dFL W) = dE_L(W)` for every `W` has `a = -Γ(v, v)`
+`ω(dFL X, dFL W) = -dE_L(W)` for every `W` has `a = -Γ(v, v)`
 (`TauCeti.snd_eq_neg_christoffelSecondKind_of_symplecticForm`): this is the coordinate form of the
 Lagrangian vector field of `L`, which is therefore the geodesic spray.
 
@@ -154,7 +154,7 @@ theorem eulerLagrange_kineticLagrangian_iff [FiniteDimensional ℝ E]
 
 /-- **The Lagrangian vector field of the kinetic Lagrangian, pointwise.** Let `g` be `C²` at `q`,
 symmetric near `q` and nondegenerate at `q`, and let `X` be a vector at `x = (q, v)` with base
-component `X.1 = v` solving the Lagrangian equation `ω(dFL X, dFL W) = dE_L(W)` for every `W`, for
+component `X.1 = v` solving the Lagrangian equation `ω(dFL X, dFL W) = -dE_L(W)` for every `W`, for
 the kinetic Lagrangian `L(q, v) = g_q(v, v) / 2`. Then its velocity component is given by the
 geodesic equation: `X.2 = -Γ(v, v)`. -/
 theorem snd_eq_neg_christoffelSecondKind_of_symplecticForm [FiniteDimensional ℝ E] {x X : E × E}
@@ -163,7 +163,7 @@ theorem snd_eq_neg_christoffelSecondKind_of_symplecticForm [FiniteDimensional �
     (hX : ∀ W, strongDualCotangentSymplecticForm
       (fderiv ℝ (linearLegendreMap (kineticLagrangian g)) x X)
       (fderiv ℝ (linearLegendreMap (kineticLagrangian g)) x W) =
-        fderiv ℝ (fun y ↦ (linearLegendreMap (kineticLagrangian g) y).2 y.2 -
+        -fderiv ℝ (fun y ↦ (linearLegendreMap (kineticLagrangian g) y).2 y.2 -
           kineticLagrangian g y) x W) :
     X.2 = -christoffelSecondKind g x.1 x.2 x.2 := by
   -- Along the straight line through `x` in the direction `X`, the Euler–Lagrange equation holds at

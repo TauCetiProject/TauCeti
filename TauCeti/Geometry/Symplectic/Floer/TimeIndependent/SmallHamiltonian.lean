@@ -24,14 +24,14 @@ import TauCeti.Geometry.Symplectic.CompatibleMetric
 # Floer cylinders and strips of small autonomous Hamiltonians are time-independent
 
 Let `(V, ω)` be a symplectic vector space whose inner product is the metric `g = ω(·, J ·)` of a
-constant compatible almost complex structure `J`, and let `H : V → ℝ` be an autonomous
-Hamiltonian. For the cylindrical perturbation `K = H dt` the Floer equation reads
-`∂s u + J (∂t u - X_H(u)) = 0`. Its solutions that do not depend on `t` are the gradient lines of
-`H` (`TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Basic`). This file proves a converse,
-both for cylinders and for strips: a solution whose derivative is small relative to the
-Hamiltonian is independent of `t`, and so is a gradient line. This is the analytic step behind
-the identification of the Floer cylinders of a small Morse Hamiltonian, and of the Floer strips
-between a Lagrangian and its image under a small Hamiltonian, with gradient trajectories.
+constant compatible almost complex structure `J`, and let `H : V → ℝ` be an autonomous Hamiltonian.
+For the cylindrical perturbation `K = H dt` the Floer equation reads `∂s u + J (∂t u - X_H(u)) = 0`.
+Its solutions that do not depend on `t` are the negative gradient lines of `H`
+(`TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Basic`). This file proves a converse, both for
+cylinders and for strips: a solution whose derivative is small relative to the Hamiltonian is
+independent of `t`, and so is a gradient line. This is the analytic step behind the identification
+of the Floer cylinders of a small Morse Hamiltonian, and of the Floer strips between a Lagrangian
+and its image under a small Hamiltonian, with gradient trajectories.
 
 The smallness condition couples `H` and the solution. Let `H` be `C³` with `‖dX_H‖ ≤ a` and
 `‖d²X_H‖ ≤ c` everywhere, and let `u` be `C³` with `‖du‖ ≤ M`.
@@ -39,15 +39,15 @@ The smallness condition couples `H` and the solution. Let `H` be `C³` with `‖
 * **Cylinders.** If `u` has period one in `t`, `a < 2π` and `c M < 2 (2π - a)²`, then
   `u(s, t) = u(s, 0)`
   (`TauCeti.SymplecticForm.eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv`), and
-  `γ(s) = u(s, 0)` solves `γ' = ∇H(γ)`
-  (`TauCeti.SymplecticForm.hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv`).
+  `γ(s) = u(s, 0)` solves `γ' = -∇H(γ)`
+  (`TauCeti.SymplecticForm.hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv`).
 * **Strips.** Let `L` be an isotropic subspace, for instance a Lagrangian one, along which the
   gradient of `H` is tangent to `L`. If `u` solves the Floer equation on the strip `ℝ × [0, 1]`
   with boundary values `u(s, 0), u(s, 1) ∈ L`, `a < π` and `c M < 2 (π - a)²`, then
   `u(s, t) = u(s, 0)` on the strip
   (`TauCeti.SymplecticForm.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic`),
-  and `γ(s) = u(s, 0)` is again a gradient line in `L`
-  (`SymplecticForm.hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic`).
+  and `γ(s) = u(s, 0)` is again a negative gradient line in `L`
+  (`SymplecticForm.hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic`).
   In the cotangent model `V × V` with the zero section `L = V × {0}` and `H(q, p) = h(q)`, the
   gradient `(∇h(q), 0)` is tangent to `L`. This is the setting of Floer's comparison of the Floer
   complex of the zero section and its image under the time-one flow of `X_H`, the graph of `-dh`,
@@ -55,9 +55,9 @@ The smallness condition couples `H` and the solution. Let `H` be `C³` with `‖
 
 No finite energy, limits at the ends or nondegeneracy are assumed.
 
-**The argument.** Differentiating the Floer equation in `t`, the derivative `ξ = ∂t u` solves
-the linearized equation `∂s ξ = -J ∂t ξ + S ξ` with `S = J dX_H(u)`. Since `J X_H` is the
-gradient of `H`, the operator `S` is the Hessian of `H` along `u`, so it is symmetric, and `J` is
+**The argument.** Differentiating the Floer equation in `t`, the derivative `ξ = ∂t u` solves the
+linearized equation `∂s ξ = -J ∂t ξ + S ξ` with `S = J dX_H(u)`. Since `J X_H` is minus the gradient
+of `H`, the operator `S` is minus the Hessian of `H` along `u`, so it is symmetric, and `J` is
 skew-adjoint. The slice energy `f(s) = ∫₀¹ ‖ξ(s, t)‖² dt` then satisfies
 
 `f'' = 4 ∫₀¹ ‖∂s ξ‖² + 2 ∫₀¹ ⟪ξ, (∂s S) ξ⟫ + 2 [⟪J ξ, ∂s ξ⟫]₀¹`,
@@ -511,9 +511,9 @@ theorem eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv (hg : ∀ v w, ω v (J
 
 /-- **Floer cylinders of a small autonomous Hamiltonian are gradient lines.** Under the hypotheses
 of `TauCeti.SymplecticForm.eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv`, the curve
-`γ(s) = u(s, 0)` is an upward gradient line of `H`, `γ' = ∇H(γ)`, for the metric `ω(·, J ·)`. That
+`γ(s) = u(s, 0)` is a downward gradient line of `H`, `γ' = -∇H(γ)`, for the metric `ω(·, J ·)`. That
 `u(s, t) = γ(s)` is `TauCeti.SymplecticForm.eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv`. -/
-theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv
+theorem hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hH : ContDiff ℝ 3 H)
     (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
     (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c)
@@ -522,7 +522,7 @@ theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun _ ↦ H) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M) (s : ℝ) :
-    HasDerivAt (fun s ↦ u (s, 0)) (∇ H (u (s, 0))) s := by
+    HasDerivAt (fun s ↦ u (s, 0)) (-∇ H (u (s, 0))) s := by
   have hmain := eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv hg hH ha hc ha2π hcM hu hper
     hfl hM
   have hγ : Differentiable ℝ fun s ↦ u (s, 0) :=
@@ -531,7 +531,7 @@ theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv
   rw [hmain] at h
   have hd := (isComplexLinearMap_perturbedFDeriv_comp_fst_iff (γ := fun s ↦ u (s, 0))
     (z := (s, 0)) (hγ s)).1 h
-  rw [apply_hamiltonianVectorField_eq_gradient hg] at hd
+  rw [apply_hamiltonianVectorField_eq_neg_gradient hg] at hd
   exact hd ▸ (hγ s).hasDerivAt
 
 end Main
@@ -575,12 +575,12 @@ private theorem apply_fderiv_apply_mem (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun _ ↦ H) u (s, t) : ℝ × ℝ →ₗ[ℝ] V)) :
     J (fderiv ℝ u (s, t) (0, 1)) ∈ L := by
   have he := fderiv_apply_real_eq hfl
-  rw [apply_hamiltonianVectorField_eq_gradient hg] at he
-  have hJ : J (fderiv ℝ u (s, t) (0, 1)) = ∇ H (u (s, t)) - fderiv ℝ u (s, t) (1, 0) := by
+  rw [apply_hamiltonianVectorField_eq_neg_gradient hg] at he
+  have hJ : J (fderiv ℝ u (s, t) (0, 1)) = -∇ H (u (s, t)) - fderiv ℝ u (s, t) (1, 0) := by
     rw [he]
     abel
   rw [hJ]
-  simpa using L.sub_mem (hHL _ (hut s))
+  simpa using L.sub_mem (L.neg_mem (hHL _ (hut s)))
     ((hasDerivAt_slice_left (hu (s, t))).hasFDerivAt.apply_mem_of_eventually_sub_mem
       L.isClosed_of_finiteDimensional (.of_forall fun y ↦ L.sub_mem (hut y) (hut s)) 1)
 
@@ -679,9 +679,9 @@ theorem eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
 
 /-- **Floer strips of a small autonomous Hamiltonian are gradient lines.** Under the hypotheses of
 `TauCeti.SymplecticForm.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic`, the
-boundary curve `γ(s) = u(s, 0)`, which lies in `L`, is an upward gradient line of `H`,
-`γ' = ∇H(γ)`, for the metric `ω(·, J ·)`. -/
-theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
+boundary curve `γ(s) = u(s, 0)`, which lies in `L`, is a downward gradient line of `H`,
+`γ' = -∇H(γ)`, for the metric `ω(·, J ·)`. -/
+theorem hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL : ω.IsIsotropic L) (hH : ContDiff ℝ 3 H)
     (hHL : ∀ x ∈ L, ∇ H x ∈ L) (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
     (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c)
@@ -691,7 +691,7 @@ theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun _ ↦ H) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hM : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ‖fderiv ℝ u z‖ ≤ M) (s : ℝ) :
-    HasDerivAt (fun s ↦ u (s, 0)) (∇ H (u (s, 0))) s := by
+    HasDerivAt (fun s ↦ u (s, 0)) (-∇ H (u (s, 0))) s := by
   have hmain := eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic hg hL hH hHL
     ha hc haπ hcM hu hu0 hu1 hfl hM
   have hud : Differentiable ℝ u := hu.differentiable (by norm_num)
@@ -704,7 +704,7 @@ theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
         (fun t ht ↦ hmain (x := (s, t)) ht) rfl
     exact (uniqueDiffOn_Icc zero_lt_one 0 ⟨le_rfl, zero_le_one⟩).eq_deriv _ h₁ h₂
   have he := fderiv_apply_real_eq (hfl (s, 0) ⟨le_rfl, zero_le_one⟩)
-  rw [hξ₀, map_zero, neg_zero, zero_add, apply_hamiltonianVectorField_eq_gradient hg] at he
+  rw [hξ₀, map_zero, neg_zero, zero_add, apply_hamiltonianVectorField_eq_neg_gradient hg] at he
   exact he ▸ hasDerivAt_slice_left (hud (s, 0))
 
 end Strip

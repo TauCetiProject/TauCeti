@@ -25,7 +25,7 @@ parameters, for a symplectic vector space target `(V, ω)`, in the plane chart `
 The input is the energy bound on the truncations `Σ_R` of the sphere
 (`SymplecticForm.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le`):
 for `|H i| ≤ B i` and `|Hout| ≤ Bout`, the Floer energy over `Σ_R` differs from its topological
-part, the symplectic area over `Σ_R` plus `β(R - 1)` times the Hamiltonian terms of the boundary
+part, the symplectic area over `Σ_R` minus `β(R - 1)` times the Hamiltonian terms of the boundary
 circles, by at most `∑ i, B i + Bout`, whatever the configuration. For a solution of the Floer
 equation on `Σ_R` with tame almost complex structures the energy density is nonnegative, so the
 energy over any part of `Σ_R` is at most the topological part plus `∑ i, B i + Bout`
@@ -91,7 +91,7 @@ truncation `Σ_R` of the configuration `(c p, a p)`, for some `R ≥ 1`.
 There is a threshold `δ > 0` with the following property. Let `uₖ` be maps of the plane chart
 `ℝ × ℝ ≅ ℂ`, `C³` off the centers `c pₖ i`, solving the Floer equation `(du - X_{K_{pₖ}})^{0,1} = 0`
 for `J_{pₖ}(z, u)` on `Σ_R`, with `pₖ ∈ C`, with `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`, and whose
-topological energy on `Σ_R`, the symplectic area plus `β(R - 1)` times the Hamiltonian terms of the
+topological energy on `Σ_R`, the symplectic area minus `β(R - 1)` times the Hamiltonian terms of the
 boundary circles, is at most `A`. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of `p_{φ n}`, a
 finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ i, B i + Bout`, and a continuous `v : Ω \ Z → K` such that
 along `φ` every disc about a point of `Z` eventually carries Floer energy at least `δ`, the
@@ -127,7 +127,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_pu
               (equivRealProdCLM.symm z) x I) (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ k, MapsTo (u k) Ω K) →
       (∀ k, (∫ z in equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation (c (p k)) (a (p k)) R,
-          ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) +
+          ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u k (equivRealProdCLM
             (c (p k) i + a (p k) i * Puncture.zero.cylindricalEndLift (↑R + ↑t * I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u k (equivRealProdCLM
@@ -226,7 +226,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_as
       (∀ k, MapsTo (u k) Ω K) →
       (∀ k, (∫ z in equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation
             (associativityCenter f (τ k)) (associativityScale f (τ k)) R,
-          ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) +
+          ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u k (equivRealProdCLM
             (associativityCenter f (τ k) i + associativityScale f (τ k) i *
               Puncture.zero.cylindricalEndLift (↑R + ↑t * I))))) -

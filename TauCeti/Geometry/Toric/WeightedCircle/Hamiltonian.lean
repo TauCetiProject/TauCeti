@@ -34,18 +34,18 @@ does not clash with the action of the circle by scalar multiplication. With the 
 * **Moment map.** An element `ξ` of the Lie algebra of the circle acts by the vector field
   `(z₁, z₂) ↦ (a ζ z₁, b ζ z₂)`, where `ζ = ι_* ξ ∈ ℂ` for the inclusion `ι : Circle → ℂ`
   (`TauCeti.Toric.WeightedPlane.equivProd_fundamentalLinearMap_apply`). Hence, with the conventions
-  `d⟨μ, ξ⟩ = ι_(ξ_M) ω`, the action is Hamiltonian
+  `ι_(ξ_M) ω = -d⟨μ, ξ⟩`, the action is Hamiltonian
   (`TauCeti.Toric.WeightedPlane.hamiltonianTorusData_momentMap`) with moment map
 
-  `μ(z) = -((a |z₁|² + b |z₂|²) / 2) ψ₀`
+  `μ(z) = ((a |z₁|² + b |z₂|²) / 2) ψ₀`
 
   (`TauCeti.Toric.WeightedPlane.momentMap`), which is therefore coadjoint-equivariant
   (`TauCeti.Toric.WeightedPlane.isEquivariantMomentMap_momentMap`), where `ψ₀(ξ) = Im (ι_* ξ)` is
   the functional `TauCeti.imCircleLieAlgebra`. For `a = b = 1` this is the diagonal circle action
   whose reduced spaces are complex projective spaces.
-* **Levels.** The level of `-ε ψ₀` is the ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε`
+* **Levels.** The level of `ε ψ₀` is the ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε`
   (`TauCeti.Toric.WeightedPlane.levelHomeomorph`), equivariantly for the coadjoint stabilizer
-  `G_c` of `c = -ε ψ₀`, which is the whole circle since the coadjoint action of a commutative group
+  `G_c` of `c = ε ψ₀`, which is the whole circle since the coadjoint action of a commutative group
   is trivial.
 * **Local freeness and regularity.** For positive weights, the stabilizer of every nonzero point is
   finite (`TauCeti.Toric.WeightedPlane.finite_stabilizer`), so every positive value `ε > 0` is a
@@ -213,21 +213,21 @@ theorem equivProd_fundamentalLinearMap_apply (ξ : GroupLieAlgebra (𝓡 1) Circ
   ext <;> simp <;> ring
 
 variable (a b) in
-/-- The moment map `z ↦ -((a |z₁|² + b |z₂|²) / 2) ψ₀` of the weighted circle action, where
+/-- The moment map `z ↦ ((a |z₁|² + b |z₂|²) / 2) ψ₀` of the weighted circle action, where
 `ψ₀(ξ) = Im (ι_* ξ)` is the functional `TauCeti.imCircleLieAlgebra` on the Lie algebra of the
 circle. -/
 def momentMap (z : WeightedPlane a b) : Module.Dual ℝ (GroupLieAlgebra (𝓡 1) Circle) :=
-  (-((a * ‖(equivProd a b z).1‖ ^ 2 + b * ‖(equivProd a b z).2‖ ^ 2) / 2)) • imCircleLieAlgebra
+  ((a * ‖(equivProd a b z).1‖ ^ 2 + b * ‖(equivProd a b z).2‖ ^ 2) / 2) • imCircleLieAlgebra
 
 theorem momentMap_apply (z : WeightedPlane a b) :
     momentMap a b z =
-      (-((a * ‖(equivProd a b z).1‖ ^ 2 + b * ‖(equivProd a b z).2‖ ^ 2) / 2)) •
+      ((a * ‖(equivProd a b z).1‖ ^ 2 + b * ‖(equivProd a b z).2‖ ^ 2) / 2) •
         imCircleLieAlgebra :=
   (rfl)
 
 /-- **The moment map of the weighted circle action.** The quadratic moment map
-`μ(z)(ξ) = ½ ω(ξ_V z, z)` of the weighted circle action is
-`z ↦ -((a |z₁|² + b |z₂|²) / 2) ψ₀`. -/
+`μ(z)(ξ) = ½ ω(z, ξ_V z)` of the weighted circle action is
+`z ↦ ((a |z₁|² + b |z₂|²) / 2) ψ₀`. -/
 theorem linearActionMomentMap_eq_momentMap :
     (symplecticForm a b).linearActionMomentMap (𝓡 1) Circle = momentMap a b := by
   ext z ξ
@@ -235,16 +235,16 @@ theorem linearActionMomentMap_eq_momentMap :
     equivProd_fundamentalLinearMap_apply, momentMap_apply, LinearMap.smul_apply, smul_eq_mul,
     imCircleLieAlgebra_apply]
   generalize mvfderiv (𝓡 1) (fun u : Circle ↦ (u : ℂ)) 1 ξ = ζ
-  -- `ω₀(c w, w) = ‖w‖² Im (conj c)` for the area form `ω₀` of `ℂ`.
-  have key (c w : ℂ) : stdComplexSymplecticForm (c * w) w = -(‖w‖ ^ 2 * c.im) := by
-    simpa using stdComplexSymplecticForm_mul_right c 1 w
+  -- `ω₀(w, c w) = ‖w‖² Im c` for the area form `ω₀` of `ℂ`.
+  have key (c w : ℂ) : stdComplexSymplecticForm w (c * w) = ‖w‖ ^ 2 * c.im := by
+    simpa using stdComplexSymplecticForm_mul_right 1 c w
   rw [key, key]
   simp only [mul_im, natCast_re, natCast_im, zero_mul, add_zero]
   ring
 
 /-- **The weighted circle action is Hamiltonian.** The circle acting on the weighted plane by the
 weighted rotations is a Hamiltonian circle action for `ω = dx₁ ∧ dy₁ + dx₂ ∧ dy₂`, with moment map
-`z ↦ -((a |z₁|² + b |z₂|²) / 2) ψ₀`. -/
+`z ↦ ((a |z₁|² + b |z₂|²) / 2) ψ₀`. -/
 theorem hamiltonianTorusData_momentMap :
     (symplecticForm a b).constSmooth.HamiltonianTorusData (momentMap a b) := by
   rw [← linearActionMomentMap_eq_momentMap]
@@ -317,10 +317,10 @@ section Level
 
 variable {ε : ℝ}
 
-/-- **The levels are ellipsoids.** A point lies on the level of `-ε ψ₀` exactly when it lies on the
+/-- **The levels are ellipsoids.** A point lies on the level of `ε ψ₀` exactly when it lies on the
 ellipsoid `a |z₁|² + b |z₂|² = 2 ε`. -/
 theorem mem_levelSubMulAction_iff {z : WeightedPlane a b} :
-    z ∈ (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra) ↔
+    z ∈ (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra) ↔
       equivProd a b z ∈ weightedEllipsoid a b ε := by
   rw [(isEquivariantMomentMap_momentMap a b).mem_levelSubMulAction, momentMap_apply,
     mem_weightedEllipsoid]
@@ -331,9 +331,9 @@ theorem mem_levelSubMulAction_iff {z : WeightedPlane a b} :
     ring_nf
 
 /-- **Points of a positive level are nonzero**: for `ε > 0` the origin does not lie on the level
-of `-ε ψ₀`. -/
+of `ε ψ₀`. -/
 theorem ne_zero_of_mem_levelSubMulAction (hε : 0 < ε)
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     (x : WeightedPlane a b) ≠ 0 := fun h₀ ↦ by
   have := mem_weightedEllipsoid.1 (mem_levelSubMulAction_iff.1 x.property)
   rw [h₀, map_zero] at this
@@ -341,23 +341,23 @@ theorem ne_zero_of_mem_levelSubMulAction (hε : 0 < ε)
   linarith
 
 /-- **The positive values are regular values** for positive weights: for `ε > 0` the differential
-of the moment map is onto at every point of the level of `-ε ψ₀`. -/
+of the moment map is onto at every point of the level of `ε ψ₀`. -/
 theorem differential_surjective_of_apply_eq (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε) :
-    ∀ z, momentMap a b z = (-ε) • imCircleLieAlgebra →
+    ∀ z, momentMap a b z = ε • imCircleLieAlgebra →
       Surjective ((isEquivariantMomentMap_momentMap a b).differential z) :=
   fun z hz ↦ differential_surjective_of_ne_zero ha hb (ne_zero_of_mem_levelSubMulAction hε
     ⟨z, (isEquivariantMomentMap_momentMap a b).mem_levelSubMulAction.2 hz⟩)
 
 variable (a b ε) in
-/-- The level of `-ε ψ₀` is the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`. -/
+/-- The level of `ε ψ₀` is the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`. -/
 def levelHomeomorph :
-    (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra) ≃ₜ
+    (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra) ≃ₜ
       weightedEllipsoid a b ε :=
   (equivProd a b).toHomeomorph.subtype fun _ ↦ mem_levelSubMulAction_iff
 
 @[simp]
 theorem coe_levelHomeomorph_apply
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     (levelHomeomorph a b ε x : ℂ × ℂ) = equivProd a b x :=
   (rfl)
 
@@ -370,24 +370,24 @@ theorem coe_levelHomeomorph_symm_apply (y : weightedEllipsoid a b ε) :
 acts on the level through its inclusion into the circle. -/
 @[simp]
 theorem levelHomeomorph_smul
-    (g : (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (g : (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     levelHomeomorph a b ε (g • x) = (g : Circle) • levelHomeomorph a b ε x :=
   Subtype.ext <| by
     rw [coe_levelHomeomorph_apply, SubMulAction.val_smul, Subgroup.smul_def, equivProd_smul,
       coe_smul_weightedEllipsoid, coe_levelHomeomorph_apply]
 
 /-- **The stabilizers on a level are those on the ellipsoid.** The stabilizer of a point of the
-level in the coadjoint stabilizer of `-ε ψ₀` has as many elements as the stabilizer of the
+level in the coadjoint stabilizer of `ε ψ₀` has as many elements as the stabilizer of the
 corresponding point of the ellipsoid in the circle. -/
 theorem natCard_stabilizer_levelSubMulAction
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     Nat.card (MulAction.stabilizer
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra)) x) =
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra)) x) =
       Nat.card (MulAction.stabilizer Circle (levelHomeomorph a b ε x)) := by
   -- The coadjoint action of the commutative circle is trivial, so `G_c` is the whole circle.
   have hle : MulAction.stabilizer Circle (x : WeightedPlane a b) ≤
-      (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra) :=
+      (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra) :=
     fun u _ ↦ Representation.mem_stabilizer_of_isTrivial _ u _
   have heq : MulAction.stabilizer Circle (x : WeightedPlane a b) =
       MulAction.stabilizer Circle (levelHomeomorph a b ε x) :=
@@ -396,13 +396,13 @@ theorem natCard_stabilizer_levelSubMulAction
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe hle).toEquiv, heq]
 
 /-- **Equal weights give ineffective isotropy.** For equal weights `a = b` and `ε > 0`,
-every point of the level of `-ε ψ₀` has a stabilizer of order `a` in the coadjoint stabilizer, so
+every point of the level of `ε ψ₀` has a stabilizer of order `a` in the coadjoint stabilizer, so
 the isotropy is nontrivial at every point once `a ≥ 2`. For `a = b = 2` every stabilizer has
 order 2. -/
 theorem natCard_stabilizer_levelSubMulAction_of_eq (hab : a = b) (hε : 0 < ε)
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     Nat.card (MulAction.stabilizer
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra)) x) =
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra)) x) =
       a := by
   subst hab
   rw [natCard_stabilizer_levelSubMulAction]
@@ -422,12 +422,12 @@ theorem natCard_stabilizer_levelSubMulAction_of_eq (hab : a = b) (hε : 0 < ε)
 
 variable (a b ε) in
 /-- **The reduced space is the orbit space of the ellipsoid.** The orbit space of the level of
-`-ε ψ₀` under its coadjoint stabilizer is homeomorphic to the orbit space of the ellipsoid
+`ε ψ₀` under its coadjoint stabilizer is homeomorphic to the orbit space of the ellipsoid
 `a |z₁|² + b |z₂|² = 2 ε` under the weighted circle action. -/
 def levelQuotientHomeomorph :
     MulAction.orbitRel.Quotient
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) ≃ₜ
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) ≃ₜ
       MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε) :=
   Homeomorph.Quotient.congr (levelHomeomorph a b ε) fun x y ↦ by
     simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
@@ -439,33 +439,33 @@ def levelQuotientHomeomorph :
 
 @[simp]
 theorem levelQuotientHomeomorph_mk
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     levelQuotientHomeomorph a b ε (Quotient.mk _ x) = Quotient.mk _ (levelHomeomorph a b ε x) :=
   (rfl)
 
 /-- **The weighted reduced space is a sphere.** For coprime positive weights and `ε > 0`, the
-orbit space of the level of `-ε ψ₀` under its coadjoint stabilizer is homeomorphic to the complex
+orbit space of the level of `ε ψ₀` under its coadjoint stabilizer is homeomorphic to the complex
 projective line, through the weighted Hopf map `z ↦ [z₁ ^ b : z₂ ^ a]`. It is the underlying space
 of the weighted projective line: the points over `[1 : 0]` and `[0 : 1]` have stabilizers of
 orders `a` and `b`, which this homeomorphism does not record. -/
 def reducedSpaceHomeomorph (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (hε : 0 < ε) :
     MulAction.orbitRel.Quotient
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) ≃ₜ
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) ≃ₜ
       ℙ ℂ (Fin 2 → ℂ) :=
   (levelQuotientHomeomorph a b ε).trans (weightedOrbitHomeomorph ha hb hab hε)
 
 @[simp]
 theorem reducedSpaceHomeomorph_mk (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (hε : 0 < ε)
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     reducedSpaceHomeomorph ha hb hab hε (Quotient.mk _ x) =
       weightedHopf hε (levelHomeomorph a b ε x) := by
   rw [reducedSpaceHomeomorph, Homeomorph.trans_apply, levelQuotientHomeomorph_mk,
     weightedOrbitHomeomorph_mk]
 
 /-- **Orbifold charts of the weighted reduced space.** For positive weights and `ε > 0`, every
-point `x` of the level of `-ε ψ₀` has a finite stabilizer `K` in the coadjoint stabilizer `G_c`
-and a slice `s : V → μ⁻¹(-ε ψ₀)` through `x`, defined on an open neighbourhood `U` of `0`, such
+point `x` of the level of `ε ψ₀` has a finite stabilizer `K` in the coadjoint stabilizer `G_c`
+and a slice `s : V → μ⁻¹(ε ψ₀)` through `x`, defined on an open neighbourhood `U` of `0`, such
 that `v ↦ [s v]` is an open map of `U` into the reduced space, two points of `U` lie in one orbit
 only through elements of `K`, and the level form pulls back along `s` to a symplectic form on `U`.
 Every element of `K` is retained, including any acting trivially; for equal weights every such
@@ -475,8 +475,8 @@ theorem exists_slice_isSymplectic_mpullback (ha : 0 < a) (hb : 0 < b) (hε : 0 <
       Module.finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = n)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (d : Lie.EmbeddedLieSubgroupData (𝓡 1)
-      ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra)) F)
-    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
+      ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra)) F)
+    (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)) :
     letI := d.chartedSpace
     letI := (isEquivariantMomentMap_momentMap a b).levelSubMulActionChartedSpace _
       (differential_surjective_of_apply_eq ha hb hε) hn
@@ -489,18 +489,18 @@ theorem exists_slice_isSymplectic_mpullback (ha : 0 < a) (hb : 0 < b) (hε : 0 <
       ((isEquivariantMomentMap_momentMap a b).isSmoothEmbedding_coe_levelSubMulAction
         (differential_surjective_of_apply_eq ha hb hε) hn)
     Finite (MulAction.stabilizer
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra)) x) ∧
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra)) x) ∧
     ∃ (V : Submodule ℝ (Fin n → ℝ))
-      (s : V → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+      (s : V → (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
       (U : TopologicalSpace.Opens V)
       (hs : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, WeightedPlane a b) ∞ (fun v : U ↦ (s v : WeightedPlane a b))),
       (0 : V) ∈ U ∧ s 0 = x ∧
       (∀ (g : (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer
-          ((-ε) • imCircleLieAlgebra)), ∀ v ∈ U, ∀ w ∈ U, g • s v = s w →
+          (ε • imCircleLieAlgebra)), ∀ v ∈ U, ∀ w ∈ U, g • s v = s w →
         g ∈ MulAction.stabilizer _ x) ∧
       IsOpenMap (fun v : U ↦ Quotient.mk (MulAction.orbitRel
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)))
         (s v)) ∧
       SmoothTwoForm.IsSymplectic (SmoothForm.mpullback _ hs (symplecticForm a b).constSmooth) := by
   obtain ⟨hK, V, _, s, U, _, hs, -, -, -, h0, hs0, -, -, -, horb, -, hopen, hsymp, -⟩ :=

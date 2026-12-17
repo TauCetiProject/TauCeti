@@ -33,13 +33,13 @@ is an action of the circle `ℝ / 2πℤ`: these are the diagonal circle actions
 general real weights it need not factor through any circle. This file shows that these maps are
 symplectomorphisms of the Fubini–Study form `ω_FS`
 (`TauCeti.ComplexProjectiveSpace.projectivizationFubiniStudyForm`), and that, for the
-symplectic form `2π ω_FS` and the convention `ι_{X_f} σ = df`, the velocity `X` of the action at
+symplectic form `2π ω_FS` and the convention `ι_{X_f} σ = -df`, the velocity `X` of the action at
 `t = 0` (`TauCeti.ComplexProjectiveSpace.projectiveDiagonalVectorField`) is the Hamiltonian vector
 field of the moment function
 
-`[z] ↦ -(∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²`,
+`[z] ↦ (∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²`,
 
-the function `TauCeti.projectiveMomentFunction ℂ (-k)`. For integer weights these are the moment
+the function `TauCeti.projectiveMomentFunction ℂ k`. For integer weights these are the moment
 maps of the diagonal circle actions on projective spaces and on their products, and of their
 restrictions to invariant complex submanifolds, such as the blown-up plane.
 
@@ -51,9 +51,8 @@ of the diagonal unitary matrix `diag(e^{i kⱼ t})` (`TauCeti.unitaryTorusHom`),
 a unit vector `y`, the velocity of `t ↦ [diag(e^{i kⱼ t}) y]` is the image under the Hopf
 projection of the velocity `X y` of `t ↦ diag(e^{i kⱼ t}) y` on the sphere, where `X = diag(i kⱼ)`
 is skew-Hermitian; this is the generator of the infinitesimal unitary action, the Hamiltonian vector
-field of `μ_X([y]) = Im ⟪y, X y⟫ = ∑ⱼ kⱼ |yⱼ|²` for `-2π ω_FS`
-(`TauCeti.ComplexProjectiveSpace.isMomentMap_unitaryMomentMap`). Changing the sign of the form
-changes the sign of the Hamiltonian.
+field of `μ_X([y]) = Im ⟪y, X y⟫ = ∑ⱼ kⱼ |yⱼ|²` for `2π ω_FS`
+(`TauCeti.ComplexProjectiveSpace.isMomentMap_unitaryMomentMap`).
 
 ## Main declarations
 
@@ -76,7 +75,7 @@ changes the sign of the Hamiltonian.
 * `TauCeti.ComplexProjectiveSpace.projectiveDiagonalVectorField`: the velocity of the action at
   `t = 0`.
 * `TauCeti.ComplexProjectiveSpace.isHamiltonianVectorField_projectiveDiagonalVectorField`: it is the
-  Hamiltonian vector field of `TauCeti.projectiveMomentFunction ℂ (-k)` for `2π ω_FS`.
+  Hamiltonian vector field of `TauCeti.projectiveMomentFunction ℂ k` for `2π ω_FS`.
 
 ## References
 
@@ -283,19 +282,18 @@ private theorem unitaryMomentMap_mk_unitaryTorusLieMap (k : Fin (n + 1) → ℝ)
       ∑ j, k j * ‖(y : EuclideanSpace ℂ (Fin (n + 1))) j‖ ^ 2 := by
   rw [apply_unitaryTorusLieMap, unitaryTorusRestriction_unitaryMomentMap_mk]
 
-/-- The moment function `TauCeti.projectiveMomentFunction ℂ (-k)` is `-μ_X`, read on the
+/-- The moment function `TauCeti.projectiveMomentFunction ℂ k` is `μ_X`, read on the
 projectivization, for `X = diag(i kⱼ)`. -/
-private theorem projectiveMomentFunction_neg_eq (k : Fin (n + 1) → ℝ) :
-    projectiveMomentFunction ℂ (-k) =
-      (fun q ↦ -unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k)) ∘
+private theorem projectiveMomentFunction_eq (k : Fin (n + 1) → ℝ) :
+    projectiveMomentFunction ℂ k =
+      (fun q ↦ unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k)) ∘
         (homeomorphProjectivization n).symm := by
   funext p
   obtain ⟨y, rfl⟩ := (homeomorphProjectivization n).surjective.comp (mk_surjective n) p
   rw [Function.comp_apply, Function.comp_apply, Homeomorph.symm_apply_apply,
     unitaryMomentMap_mk_unitaryTorusLieMap,
     ← Function.comp_apply (f := projectiveMomentFunction ℂ _), ← momentFunction_def,
-    momentFunction_mk, ← Finset.sum_neg_distrib]
-  simp only [Pi.neg_apply, neg_mul]
+    momentFunction_mk]
 
 /-- The orbit of a unit vector under the diagonal unitary matrices, a smooth curve in the sphere
 with velocity `diag(i kⱼ) y` at `t = 0`. -/
@@ -378,24 +376,17 @@ private theorem mfderiv_symm_projectiveDiagonalVectorField (k : Fin (n + 1) → 
 
 /-- **The diagonal action is Hamiltonian.** For the symplectic form `2π ω_FS`, the velocity
 of the diagonal action with weights `k` is the Hamiltonian vector field of the moment function
-`[z] ↦ -(∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²`: `ι_X (2π ω_FS) = d(-(∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²)`. -/
+`[z] ↦ (∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²`: `ι_X (2π ω_FS) = -d((∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²)`. -/
 theorem isHamiltonianVectorField_projectiveDiagonalVectorField (k : Fin (n + 1) → ℝ) :
     ((2 * Real.pi) • projectivizationFubiniStudyForm n).IsHamiltonianVectorField
-      (projectiveMomentFunction ℂ (-k)) (projectiveDiagonalVectorField k) := by
+      (projectiveMomentFunction ℂ k) (projectiveDiagonalVectorField k) := by
   -- For `2π ω_FS` on `CPⁿ` the generator of `X = diag(i kⱼ)` is the Hamiltonian vector field
-  -- of `-μ_X`, since `μ` is a moment map for `-2π ω_FS`.
-  have hY : ((2 * Real.pi) • fubiniStudyForm n).IsHamiltonianVectorField
-      (fun q ↦ -unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k))
-      (unitaryAction n (unitaryTorusLieMap (Fin (n + 1)) k)) := by
-    have h := (isMomentMap_unitaryMomentMap (n := n)).neg.isHamiltonianVectorField
-      (unitaryTorusLieMap (Fin (n + 1)) k)
-    -- Rewrite the form `-(-(2π) • ω_FS)` as `2π • ω_FS`.
-    rw [← neg_one_smul ℝ ((-(2 * Real.pi)) • fubiniStudyForm n), smul_smul, neg_one_mul,
-      neg_neg] at h
-    simpa only [LinearMap.neg_apply] using h
+  -- of `μ_X`.
+  have hY := (isMomentMap_unitaryMomentMap (n := n)).isHamiltonianVectorField
+    (unitaryTorusLieMap (Fin (n + 1)) k)
   rw [projectivizationFubiniStudyForm_def, ← SmoothForm.mpullback_smul,
-    projectiveMomentFunction_neg_eq]
-  exact hY.mpullback _ (fun p ↦ ((contMDiff_unitaryMomentMap_apply _).neg _).mdifferentiableAt
+    projectiveMomentFunction_eq]
+  exact hY.mpullback _ (fun p ↦ (contMDiff_unitaryMomentMap_apply _ _).mdifferentiableAt
     (by simp)) (mfderiv_symm_projectiveDiagonalVectorField k)
 
 end TauCeti.ComplexProjectiveSpace

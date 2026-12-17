@@ -20,7 +20,7 @@ tautological, or Liouville, one-form
 This file constructs that differential form and proves the sign convention already used by
 `TauCeti.cotangentSymplecticForm`:
 
-`strongDualCotangentSymplecticForm = -dλ`.
+`strongDualCotangentSymplecticForm = dλ`.
 
 Thus the canonical symplectic form on the linear cotangent model is exact. This is the linear
 (vector-space) model for the exact cotangent-bundle geometry used in Lagrangian Floer homology;
@@ -36,11 +36,9 @@ nothing in this file assumes finite dimension. The construction follows McDuff--
 * `TauCeti.contDiff_cotangentLiouvilleForm`: smoothness of the form-valued map, from which
   `TauCeti.differentiable_cotangentLiouvilleForm` and
   `TauCeti.differentiableAt_cotangentLiouvilleForm` follow.
-* `TauCeti.extDeriv_cotangentLiouvilleForm_apply`: the coordinate formula for the exterior
-  derivative.
-* `TauCeti.neg_extDeriv_cotangentLiouvilleForm`: the exactness identity `ω = -dλ`, as an equality
-  of alternating two-forms, and `TauCeti.neg_extDeriv_cotangentLiouvilleForm_apply`, its
-  evaluation on a pair of tangent vectors.
+* `TauCeti.extDeriv_cotangentLiouvilleForm`: the exactness identity `ω = dλ`, as an equality of
+  alternating two-forms, and `TauCeti.extDeriv_cotangentLiouvilleForm_apply`, its evaluation on a
+  pair of tangent vectors.
 * `ContinuousLinearEquiv.cotangentLiouvilleForm_cotangent`: the cotangent lift of a continuous
   linear equivalence preserves the Liouville forms.
 -/
@@ -123,14 +121,14 @@ private lemma hasFDerivAt_cotangentLiouvilleForm_apply
   rw [hfun]
   exact L.hasFDerivAt
 
-/-- Coordinate formula for the exterior derivative of the Liouville form, evaluated on two
-tangent vectors: `dλ_x(v, w) = δp_v(δq_w) - δp_w(δq_v)`. -/
+/-- The exterior derivative of the Liouville form, evaluated on two tangent vectors, is the
+canonical cotangent symplectic form, `dλ = ω`: in coordinates
+`dλ_x(v, w) = δp_v(δq_w) - δp_w(δq_v)` (`TauCeti.strongDualCotangentSymplecticForm_apply`). -/
 @[simp]
 lemma extDeriv_cotangentLiouvilleForm_apply (x : V × StrongDual ℝ V)
     (v : Fin 2 → V × StrongDual ℝ V) :
-    extDeriv cotangentLiouvilleForm x v =
-      (v 0).2 (v 1).1 - (v 1).2 (v 0).1 := by
-  rw [extDeriv_apply]
+    extDeriv cotangentLiouvilleForm x v = strongDualCotangentSymplecticForm (v 0) (v 1) := by
+  rw [strongDualCotangentSymplecticForm_apply, extDeriv_apply]
   · rw [Fin.sum_univ_two]
     simp only [Fin.isValue, Fin.val_zero, pow_zero, one_smul,
       Fin.val_one, pow_one, neg_smul, one_smul]
@@ -139,21 +137,11 @@ lemma extDeriv_cotangentLiouvilleForm_apply (x : V × StrongDual ℝ V)
     simp [Fin.removeNth, sub_eq_add_neg]
   · exact differentiableAt_cotangentLiouvilleForm x
 
-/-- The canonical cotangent symplectic form is minus the exterior derivative of the Liouville
-form, with the identity stated in the direction of the convention `ω = -dλ`. -/
-lemma neg_extDeriv_cotangentLiouvilleForm_apply (x : V × StrongDual ℝ V)
-    (v : Fin 2 → V × StrongDual ℝ V) :
-    -extDeriv cotangentLiouvilleForm x v =
-      strongDualCotangentSymplecticForm (v 0) (v 1) := by
-  rw [extDeriv_cotangentLiouvilleForm_apply,
-    strongDualCotangentSymplecticForm_apply]
-  ring
-
-/-- **Exactness of the canonical cotangent symplectic form.** At every base point, minus the
-exterior derivative of the Liouville form is `TauCeti.strongDualCotangentSymplecticForm`, as an
-equality of alternating two-forms on the tangent space. This is the convention `ω = -dλ`. -/
-lemma neg_extDeriv_cotangentLiouvilleForm (x : V × StrongDual ℝ V) :
-    -(extDeriv cotangentLiouvilleForm x).toAlternatingMap =
+/-- **Exactness of the canonical cotangent symplectic form.** At every base point, the exterior
+derivative of the Liouville form is `TauCeti.strongDualCotangentSymplecticForm`, as an equality of
+alternating two-forms on the tangent space. This is the convention `ω = dλ`. -/
+lemma extDeriv_cotangentLiouvilleForm (x : V × StrongDual ℝ V) :
+    (extDeriv cotangentLiouvilleForm x).toAlternatingMap =
       (strongDualCotangentSymplecticForm (V := V)).isAlt.toAlternatingMap := by
   ext v
   -- `SymplecticForm.isAlt` is stated for `LinearMap.BilinForm.IsAlt`, so the evaluation lemma is

@@ -48,7 +48,7 @@ the Fredholm equivalence and the equality of indices are proved in a unitary tri
   vanishes is `D x` for some `x`
   (`TauCeti.SymplecticForm.ker_sliceAverageLp_le_range_floerSobolevOperator`). This is the method of
   continuity (`ContinuousLinearMap.surjective_iff_of_forall_norm_le_lineMap`) on the nonzero modes,
-  along the segment of Hamiltonians `(1 - τ) H + τ Q` from `H` to `Q(y) = (π / 2) ‖y‖²`. Along it
+  along the segment of Hamiltonians `(1 - τ) H + τ Q` from `H` to `Q(y) = -(π / 2) ‖y‖²`. Along it
   `‖dX(γ(s))‖` stays at most `max a π < 2π`, so the gap estimate on the nonzero modes
   (`mul_sq_norm_le_mul_sq_norm_floerSobolevOperator_of_sliceAverageL_eq_zero`) holds uniformly.
   At `τ = 1` the operator is `∂s + i ∂t - π`, the stationary cylinder operator over the orbit `0`
@@ -72,13 +72,13 @@ the Fredholm equivalence and the equality of indices are proved in a unitary tri
   indices (`WeakDerivStep.index_trajectoryOperator_eq_finrank_pointSpectralSubspace_sub_finrank`),
   and so is that of `D` (`index_floerSobolevOperator_eq_finrank_pointSpectralSubspace_sub_finrank`,
   in the namespace `TauCeti.SymplecticForm`): it is `dim E⁻(H₋, p₋) - dim E⁻(H₊, p₊)`, where
-  `E⁻(G, p)` is the sum of the eigenspaces of `-i dX_G(p)`, the negative of the Hessian of `G` at
-  `p`, at negative eigenvalues.
+  `E⁻(G, p)` is the sum of the eigenspaces of `-i dX_G(p)`, the Hessian of `G` at `p`, at negative
+  eigenvalues; so for nondegenerate critical points it is the difference of their Morse indices.
 
-So along a time-independent Floer cylinder of a `C²`-small autonomous Hamiltonian, a gradient line,
-in a unitary trivialization (`ω = Im ⟪·, ·⟫`, `J = i`), both the Fredholm index of the linearized
-Floer operator and its surjectivity, the regularity of the Floer cylinder, are those of the
-gradient line as a Morse trajectory.
+So along a time-independent Floer cylinder of a `C²`-small autonomous Hamiltonian, a negative
+gradient line, in a unitary trivialization (`ω = Im ⟪·, ·⟫`, `J = i`), both the Fredholm index of
+the linearized Floer operator and its surjectivity, the regularity of the Floer cylinder, are those
+of the gradient line as a Morse trajectory.
 
 ## References
 
@@ -253,20 +253,20 @@ private theorem norm_le_mul_norm_floerSobolevOperator_of_sliceAverageL_eq_zero
   linarith
 
 /-- Along the segment `(1 - τ) H_s + τ Q`, `τ ∈ [0, 1]`, from Hamiltonians `H_s` with
-`‖dX_{H_s}(γ(s))‖ ≤ a` to `Q(y) = (π / 2) ‖y‖²`, the linearized vector fields along `γ` have norm
+`‖dX_{H_s}(γ(s))‖ ≤ a` to `Q(y) = -(π / 2) ‖y‖²`, the linearized vector fields along `γ` have norm
 at most `max a π`. -/
 private theorem norm_fderiv_hamiltonianVectorField_segment_le (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     {H : ℝ → V → ℝ} {γ : ℝ → V} (hH : ContDiff ℝ 2 (Function.uncurry H)) {a : ℝ}
     (haγ : ∀ s, ‖fderiv ℝ (ω.hamiltonianVectorField (H s)) (γ s)‖ ≤ a) {τ : ℝ}
     (hτ : τ ∈ Icc (0 : ℝ) 1) (s : ℝ) :
-    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ (1 - τ) * H s y + τ * (π / 2 * ‖y‖ ^ 2))
+    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ (1 - τ) * H s y + τ * (-π / 2 * ‖y‖ ^ 2))
       (γ s)‖ ≤ max a π := by
   have hHs : ContDiff ℝ 2 (H s) := hH.comp (contDiff_const.prodMk contDiff_id)
   refine (ω.norm_fderiv_hamiltonianVectorField_const_mul_add_const_mul_le hHs
     (contDiff_const.mul (contDiff_norm_sq ℝ)) _ _ _).trans ?_
-  have hQ : ‖fderiv ℝ (ω.hamiltonianVectorField fun y : V ↦ π / 2 * ‖y‖ ^ 2) (γ s)‖ ≤ π :=
-    (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg π (γ s)).trans_eq
-      (abs_of_pos pi_pos)
+  have hQ : ‖fderiv ℝ (ω.hamiltonianVectorField fun y : V ↦ -π / 2 * ‖y‖ ^ 2) (γ s)‖ ≤ π :=
+    (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg (-π) (γ s)).trans_eq
+      (by rw [abs_neg, abs_of_pos pi_pos])
   rw [abs_of_nonneg (sub_nonneg.2 hτ.2), abs_of_nonneg hτ.1]
   nlinarith [le_max_left a π, le_max_right a π, hτ.1, hτ.2,
     mul_le_mul_of_nonneg_left (haγ s) (sub_nonneg.2 hτ.2), mul_le_mul_of_nonneg_left hQ hτ.1]
@@ -274,7 +274,7 @@ private theorem norm_fderiv_hamiltonianVectorField_segment_le (hg : ∀ v w, ω 
 /-- **The method of continuity on the nonzero modes.** Let the inner product of `V` be the metric
 `ω(·, J ·)`, let `H_s` be jointly `C²` Hamiltonians depending on `s` and `γ` a continuous curve with
 `‖dX_{H_s}(γ(s))‖ ≤ a < 2π`. If the linearized operator of the quadratic Hamiltonian
-`Q(y) = (π / 2) ‖y‖²` along `(s, t) ↦ γ(s)` is bijective, then every section of `L²` whose slice
+`Q(y) = -(π / 2) ‖y‖²` along `(s, t) ↦ γ(s)` is bijective, then every section of `L²` whose slice
 average vanishes lies in the range of the linearized operator of `H_s`. Along the segment
 `(1 - τ) H + τ Q` the gap estimate on the nonzero modes is uniform, with `max a π` in place of
 `a`. -/
@@ -285,16 +285,16 @@ private theorem ker_sliceAverageLp_le_range_floerSobolevOperator_of_bijective
     (haγ : ∀ s, ‖fderiv ℝ (ω.hamiltonianVectorField (H s)) (γ s)‖ ≤ a)
     (hQ : Function.Bijective (ω.floerSobolevOperator 2
       (fun _ _ ↦ J.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun _ ↦ fun y ↦ π / 2 * ‖y‖ ^ 2) (fun z ↦ γ z.1))) :
+      (fun _ ↦ fun y ↦ -π / 2 * ‖y‖ ^ 2) (fun z ↦ γ z.1))) :
     (sliceAverageLp : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure).ker ≤
       (ω.floerSobolevOperator 2 (fun _ _ ↦ J.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun z ↦ H z.1) (fun z ↦ γ z.1)).range := by
-  set Q : V → ℝ := fun y ↦ π / 2 * ‖y‖ ^ 2
+  set Q : V → ℝ := fun y ↦ -π / 2 * ‖y‖ ^ 2
   have hQ₂ : ContDiff ℝ 2 Q := contDiff_const.mul (contDiff_norm_sq ℝ)
   have hQ₂' : ContDiff ℝ 2 (Function.uncurry fun (_ : ℝ) ↦ Q) := hQ₂.comp contDiff_snd
   have hQγ (s : ℝ) : ‖fderiv ℝ (ω.hamiltonianVectorField Q) (γ s)‖ ≤ π :=
-    (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg π (γ s)).trans_eq
-      (abs_of_pos pi_pos)
+    (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg (-π) (γ s)).trans_eq
+      (by rw [abs_neg, abs_of_pos pi_pos])
   set b := max a π
   have hb : b < 2 * π := max_lt ha (by linarith [pi_pos])
   -- The nonzero modes of `W^{1,2}`, as `L²` jets, and of `L²`. Every operator of the segment, the
@@ -350,7 +350,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {γ : ℝ → F}
   {A : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ))}
 
-/-- **The linearized operator of the quadratic Hamiltonian.** For `Q(y) = (π / 2) ‖y‖²` and any
+/-- **The linearized operator of the quadratic Hamiltonian.** For `Q(y) = -(π / 2) ‖y‖²` and any
 curve `γ`, the Sobolev realization of the linearized operator along `(s, t) ↦ γ(s)` is the
 stationary cylinder operator `∂s + i ∂t - π` over the orbit `0` of `Q`. Its return map is
 `exp (-π i) = -1`, so it is an isomorphism `W^{1,2} ≃ L²`. -/
@@ -358,13 +358,13 @@ private theorem bijective_floerSobolevOperator_quadratic (hω : ∀ v w, ω v w 
     (γ : ℝ → F) :
     Function.Bijective (ω.floerSobolevOperator 2
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun _ ↦ fun y ↦ π / 2 * ‖y‖ ^ 2) (fun z ↦ γ z.1)) := by
+      (fun _ _ ↦ 0) (fun _ ↦ fun y ↦ -π / 2 * ‖y‖ ^ 2) (fun z ↦ γ z.1)) := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   set Jc := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
   set B : F →L[ℝ] F := -π • Jc
-  have hX := hamiltonianVectorField_div_two_mul_norm_sq (ω.apply_ofComplexModule_eq_inner hω) π
+  have hX := hamiltonianVectorField_div_two_mul_norm_sq (ω.apply_ofComplexModule_eq_inner hω) (-π)
   have hcoeff : ω.floerJetCoeff (fun _ _ ↦ Jc) (fun _ _ ↦ 0)
-      (fun _ ↦ fun y ↦ π / 2 * ‖y‖ ^ 2) (fun z ↦ γ z.1) =
+      (fun _ ↦ fun y ↦ -π / 2 * ‖y‖ ^ 2) (fun z ↦ γ z.1) =
       Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun _ ↦ B := by
     funext z
     rw [floerJetCoeff_const_eq, hX, ContinuousLinearMap.fderiv]
@@ -620,7 +620,7 @@ theorem tendsto_neg_comp_fderiv_hamiltonianVectorField_comp
       (hl.mono fun s hs ↦ by simp only [Function.comp_apply, hs])
 
 /-- If `ω = Im ⟪·, ·⟫` and `G` is `C²` at `p`, then the operator `-i dX_G(p)` is symmetric for the
-real inner product `Re ⟪·, ·⟫`: it is the negative of the Hessian of `G` at `p`. -/
+real inner product `Re ⟪·, ·⟫`: it is the Hessian of `G` at `p`. -/
 theorem isSymmetric_neg_comp_fderiv_hamiltonianVectorField
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) {G : F → ℝ} {p : F} (hG : ContDiffAt ℝ 2 G p) :
     let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
@@ -640,9 +640,9 @@ near `+∞`, and let `γ` be a continuous curve with `‖dX_{H_s}(γ(s))‖ ≤ 
 converging to `p₋` at `-∞` and to `p₊` at `+∞`, where `dX_{H₋}(p₋)` and `dX_{H₊}(p₊)` are
 injective. Then the Sobolev realization of the linearized operator of `K = H_s dt` along
 `(s, t) ↦ γ(s)` has index `dim E⁻(H₋, p₋) - dim E⁻(H₊, p₊)`, where `E⁻(G, p)` is the sum of the
-eigenspaces at negative eigenvalues of `-i dX_G(p)`, the negative of the Hessian of `G` at `p` for
-the metric `Re ⟪·, ·⟫`. For an autonomous Hamiltonian, `H₋ = H₊ = H`, the cylinder is a gradient
-line of `H` when `γ' = ∇H(γ)`, but `γ` need not be one. -/
+eigenspaces at negative eigenvalues of `-i dX_G(p)`, the Hessian of `G` at `p` for the metric
+`Re ⟪·, ·⟫`. For an autonomous Hamiltonian, `H₋ = H₊ = H`, the cylinder is a negative gradient
+line of `H` when `γ' = -∇H(γ)`, but `γ` need not be one. -/
 theorem index_floerSobolevOperator_eq_finrank_pointSpectralSubspace_sub_finrank
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ 2 (Function.uncurry H))
     (hγ : Continuous γ) {a : ℝ} (ha : a < 2 * π)
@@ -677,7 +677,7 @@ theorem index_floerSobolevOperator_eq_finrank_pointSpectralSubspace_sub_finrank
       rw [norm_neg]
       exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left (haγ s) (norm_nonneg _)))
   rw [index_floerSobolevOperator_eq_index_trajectoryOperator hω hH hγ ha haγ hAL.coeFn_toLp]
-  -- `B_G(p)` is the negative of the Hessian, symmetric for the real inner product.
+  -- `B_G(p)` is the Hessian, symmetric for the real inner product.
   have hsym {G : F → ℝ} (hG : ContDiff ℝ 2 G) (p : F) :
       ((B G p : F →L[ℝ] F) : F →ₗ[ℝ] F).IsSymmetric :=
     isSymmetric_neg_comp_fderiv_hamiltonianVectorField hω hG.contDiffAt

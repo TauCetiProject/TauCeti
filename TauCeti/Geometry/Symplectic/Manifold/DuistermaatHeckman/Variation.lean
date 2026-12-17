@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 # The Duistermaat–Heckman variation of reduced forms along a homotopy of levels
 
 Let `σ` be a closed two-form on a manifold `M` and let `μ : M → 𝔤*` be a moment map of an
-infinitesimal action `Z ↦ Z_M` of a Lie algebra `𝔤`, so that `ι_{Z_M} σ = d μ_Z`. Duistermaat and
+infinitesimal action `Z ↦ Z_M` of a Lie algebra `𝔤`, so that `ι_{Z_M} σ = -d μ_Z`. Duistermaat and
 Heckman compare the reduced forms at two values `c₀` and `c₁` by moving the level `μ⁻¹(c₀)` to the
 level `μ⁻¹(c₁)`. This file proves the form-level identity behind that comparison.
 
@@ -33,12 +33,12 @@ on `P`, the homotopy operator (`TauCeti.homotopyOperator`) of `Φ^* σ`, then ha
 properties.
 
 * **Normalization.** On the vector field `Y` it takes the constant value
-  `η (Y) = -(c₁ - c₀)(Z)`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`, stated at one
+  `η (Y) = (c₁ - c₀)(Z)`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq`, stated at one
   point `p` for any tangent vector that `Φ` carries to `Z_M` at every time). Indeed the
-  integrand is `σ (dΦ ∂_t, Z_M) = -d μ_Z (dΦ ∂_t) = -(c₁ - c₀)(Z)` at every time. The underlying
+  integrand is `σ (dΦ ∂_t, Z_M) = d μ_Z (dΦ ∂_t) = (c₁ - c₀)(Z)` at every time. The underlying
   statement for a single Hamiltonian function `f` with `f ∘ Φ = a + t b` is
-  `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.homotopyOperator_mpullback_apply_eq_neg`.
+  `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.homotopyOperator_mpullback_apply_eq`.
 * **Variation.** Its exterior derivative is the difference of the forms induced on `P` by the two
   end slices, `d η = Φ_1^* σ - Φ_0^* σ`, by the homotopy formula for closed forms
   (`TauCeti.mextDeriv_homotopyOperator_mpullback`). So if a map `π : P → B` identifies the
@@ -53,24 +53,24 @@ properties.
   homotopy operator proved with it). For an equivariant `Φ` and a group acting by
   symplectomorphisms, `η` is invariant.
 
-For a circle (`𝔤 = ℝ`) and `c₁ ≠ c₀`, the rescaled form `α = η / (c₁ - c₀)` is thus an invariant
+For a circle (`𝔤 = ℝ`) and `c₁ ≠ c₀`, the rescaled form `α = η / (c₀ - c₁)` is thus an invariant
 one-form with `α (ξ_P) = -1` on the left fundamental field of the generator, that is, a connection
 for the right action `z · g = g⁻¹ z` with `α (ξ^right) = 1`, and the variation reads
-`ω₁ - ω₀ = (c₁ - c₀) F` for its curvature `F`, with `π^* F = d α`. For a torus the same
-normalization makes `η` the pairing `⟨c₁ - c₀, α⟩` with a `𝔱`-valued connection on the vertical
+`ω₁ - ω₀ = (c₀ - c₁) F` for its curvature `F`, with `π^* F = d α`. For a torus the same
+normalization makes `η` the pairing `⟨c₀ - c₁, α⟩` with a `𝔱`-valued connection on the vertical
 vectors. This is the form-level identity behind the Duistermaat–Heckman variation
-`[ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [F]⟩`, with the sign fixed by the convention `ι_{Z_M} σ = d μ_Z`.
+`[ω_{c₁}] = [ω_{c₀}] + ⟨c₀ - c₁, [F]⟩`, with the sign fixed by the convention `ι_{Z_M} σ = -d μ_Z`.
 The homotopy `Φ` is an input here: its construction from horizontal transport over a chamber of
 regular values, and the identification of `[F]` with a Chern class independent of the connection,
 are not part of this file. Neither nondegeneracy of `σ` nor compactness of `P` is used.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.homotopyOperator_mpullback_apply_eq_neg`: for a
-  Hamiltonian `f` growing linearly with slope `b` along `Φ`, `h (Φ^* σ) (v) = -b` on a tangent
+* `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.homotopyOperator_mpullback_apply_eq`: for a
+  Hamiltonian `f` growing linearly with slope `b` along `Φ`, `h (Φ^* σ) (v) = b` on a tangent
   vector `v` carried to the Hamiltonian vector field.
-* `TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`: for a moment map
-  moving linearly from `c₀` to `c₁`, `h (Φ^* σ) (v) = -(c₁ - c₀)(Z)` on a tangent vector `v`
+* `TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq`: for a moment map
+  moving linearly from `c₀` to `c₁`, `h (Φ^* σ) (v) = (c₁ - c₀)(Z)` on a tangent vector `v`
   carried to `Z_M`.
 * `TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`: the variation
   `π^* (ω₁ - ω₀) = d (h (Φ^* σ))` of forms induced through `π` by the end slices.
@@ -107,24 +107,24 @@ variable {σ : SmoothTwoForm I M}
 namespace IsHamiltonianVectorField
 
 /-- **The homotopy operator on a Hamiltonian vector field.** Let `X` be a Hamiltonian vector field
-of a function `f` for a two-form `σ`, `ι_X σ = d f`, and let `Φ : P × [0, 1] → M` be a smooth
+of a function `f` for a two-form `σ`, `ι_X σ = -d f`, and let `Φ : P × [0, 1] → M` be a smooth
 homotopy along which `f` grows linearly, `f (Φ (p, t)) = a + t b`. If `f` is differentiable along
 the path `t ↦ Φ (p, t)` and `Φ` carries a tangent vector `v` at `p` to `X` at every time, then the
-one-form `h (Φ^* σ)` takes the value `-b` on `v`: its integrand `σ (dΦ ∂_t, X) = -d f (dΦ ∂_t)` is
-`-b` at every time. -/
-theorem homotopyOperator_mpullback_apply_eq_neg {f : M → ℝ} {X : (x : M) → TangentSpace I x}
+one-form `h (Φ^* σ)` takes the value `b` on `v`: its integrand `σ (dΦ ∂_t, X) = d f (dΦ ∂_t)` is
+`b` at every time. -/
+theorem homotopyOperator_mpullback_apply_eq {f : M → ℝ} {X : (x : M) → TangentSpace I x}
     (hX : σ.IsHamiltonianVectorField f X) (hΦ : ContMDiff (J.prod (𝓡∂ 1)) I ∞ Φ) {a b : ℝ}
     (hfΦ : ∀ p t, f (Φ (p, t)) = a + (t : ℝ) * b) {p : P}
     (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (Φ (p, t))) {v : TangentSpace J p}
     (hv : ∀ t, mfderiv (J.prod (𝓡∂ 1)) I Φ (p, t) (v, 0) = X (Φ (p, t))) :
-    homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val p ![v] = -b := by
+    homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val p ![v] = b := by
   refine (homotopyOperator_apply_apply
     ((SmoothForm.mpullback Φ hΦ σ).isSmoothForm.of_le (by simp)) p ![v]).trans ?_
-  -- The integrand is `-b` at every time.
+  -- The integrand is `b` at every time.
   have key (t : Icc (0 : ℝ) 1) :
       (SmoothForm.mpullback Φ hΦ σ).val (p, t)
           (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
-            fun i ↦ ((![v] i : E), (0 : EuclideanSpace ℝ (Fin 1)))) = -b := by
+            fun i ↦ ((![v] i : E), (0 : EuclideanSpace ℝ (Fin 1)))) = b := by
     set w : TangentSpace (J.prod (𝓡∂ 1)) (p, t) := ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
     have hΦd : MDifferentiableAt (J.prod (𝓡∂ 1)) I Φ (p, t) :=
       (hΦ.mdifferentiable (by simp)) (p, t)
@@ -139,7 +139,7 @@ theorem homotopyOperator_mpullback_apply_eq_neg {f : M → ℝ} {X : (x : M) →
       rw [← mvfderiv_comp_apply (p, t) (hf t) hΦd, hfΦ', mvfderiv_comp_snd_apply]
       exact haff.mvfderiv_comp_subtypeVal_Icc_one
     rw [SmoothForm.mpullback_apply]
-    -- The integrand is `σ (dΦ ∂_t, X) = -σ (X, dΦ ∂_t) = -d f (dΦ ∂_t)`.
+    -- The integrand is `σ (dΦ ∂_t, X) = -σ (X, dΦ ∂_t) = d f (dΦ ∂_t)`.
     have hvec : (fun i ↦ mfderiv (J.prod (𝓡∂ 1)) I Φ (p, t)
         (Matrix.vecCons w (fun i ↦ ((![v] i : E), (0 : EuclideanSpace ℝ (Fin 1)))) i)) =
           ![mfderiv (J.prod (𝓡∂ 1)) I Φ (p, t) w, X (Φ (p, t))] := by
@@ -148,8 +148,8 @@ theorem homotopyOperator_mpullback_apply_eq_neg {f : M → ℝ} {X : (x : M) →
       · rfl
       · exact hv t
     rw [hvec, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hX, hslope]
-  refine (intervalIntegral.integral_congr (g := fun _ ↦ -b) fun t _ ↦ key _).trans ?_
+      isHamiltonianVectorField_iff.1 hX, neg_neg, hslope]
+  refine (intervalIntegral.integral_congr (g := fun _ ↦ b) fun t _ ↦ key _).trans ?_
   simp
 
 end IsHamiltonianVectorField
@@ -163,15 +163,15 @@ variable {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] {a : InfinitesimalA
 moment map for `σ`, and let `Φ : P × [0, 1] → M` be a smooth homotopy along which `μ` moves
 linearly from `c₀` to `c₁`, `μ (Φ (p, t)) = c₀ + t (c₁ - c₀)`. If `Φ` carries a tangent vector `v`
 at `p` to the fundamental vector field `Z_M` at every time, then the one-form `h (Φ^* σ)` takes
-the value `-(c₁ - c₀)(Z)` on `v`. For a free action, with `v` the value at `p` of the fundamental
+the value `(c₁ - c₀)(Z)` on `v`. For a free action, with `v` the value at `p` of the fundamental
 vector field of `Z` on `P`, this is the normalization `α (Z_P) = -Z` of a connection `α` with
-`h (Φ^* σ) = ⟨c₁ - c₀, α⟩` on vertical vectors. -/
-theorem homotopyOperator_mpullback_apply_eq_neg (h : σ.IsMomentMap a μ)
+`h (Φ^* σ) = ⟨c₀ - c₁, α⟩` on vertical vectors. -/
+theorem homotopyOperator_mpullback_apply_eq (h : σ.IsMomentMap a μ)
     (hΦ : ContMDiff (J.prod (𝓡∂ 1)) I ∞ Φ) {c₀ c₁ : Module.Dual ℝ 𝔤}
     (hμ : ∀ p t, μ (Φ (p, t)) = c₀ + (t : ℝ) • (c₁ - c₀)) {Z : 𝔤} {p : P} {v : TangentSpace J p}
     (hv : ∀ t, mfderiv (J.prod (𝓡∂ 1)) I Φ (p, t) (v, 0) = a Z (Φ (p, t))) :
-    homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val p ![v] = -(c₁ - c₀) Z :=
-  (h.isHamiltonianVectorField Z).homotopyOperator_mpullback_apply_eq_neg hΦ (a := c₀ Z)
+    homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val p ![v] = (c₁ - c₀) Z :=
+  (h.isHamiltonianVectorField Z).homotopyOperator_mpullback_apply_eq hΦ (a := c₀ Z)
     (fun p t ↦ by simp [hμ p t]) (fun t ↦ h.mdifferentiableAt Z _) hv
 
 end IsMomentMap
@@ -191,7 +191,7 @@ reduced forms of two levels identified with `B` through the end slices `Φ_0` an
 pullback of their difference is the exterior derivative of the homotopy operator of `Φ^* σ`:
 `π^* (ω₁ - ω₀) = d (h (Φ^* σ))`. For the reduced symplectic forms, `k = 1`, the one-form
 `h (Φ^* σ)` is normalized on the fundamental vector fields by
-`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`. -/
+`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq`. -/
 theorem mpullback_sub_eq_mextDeriv_homotopyOperator {k : ℕ} {σ : SmoothForm I M ℝ (k + 1)}
     (hσ : σ.IsClosed) (hΦ : ContMDiff (J.prod (𝓡∂ 1)) I ∞ Φ) {π : P → B} (hπ : ContMDiff J K ∞ π)
     {ω₀ ω₁ : SmoothForm K B ℝ (k + 1)}

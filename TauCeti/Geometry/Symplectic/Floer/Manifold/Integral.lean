@@ -15,24 +15,24 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 # Integrated Floer energy identities for manifold targets
 
 Integrating the pointwise Floer energy identity
-`ω(du - X_K) = ω(du) + d(K(u)) - R_K(u)`
+`ω(du - X_K) = ω(du) - d(K(u)) + R_K(u)`
 (`SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq`) over a rectangle `[a₁, b₁] × [a₂, b₂]` of
 the domain gives
 
-`∫ ω(du - X_K) = ∫ u^* ω + ∮ K(u) - ∫ R_K(u)`
+`∫ ω(du - X_K) = ∫ u^* ω - ∮ K(u) + ∫ R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity`). The exterior derivative `d(K(u))`
 is a function on the domain alone, so the divergence theorem applies to it whatever the target.
 The integrability of the energy density and of `R_K(u)` is assumed, and that of the area density
 follows. If `K(u)` has compact support in the plane, the boundary term disappears and the energy
-over the whole plane is `∫ u^* ω - ∫ R_K(u)`
+over the whole plane is `∫ u^* ω + ∫ R_K(u)`
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_hasCompactSupport`). More generally,
 when the perturbation data themselves vanish outside a compact set and `u` is only `C¹` near that
-set, the energy over every region containing it is `∫ u^* ω - ∫ R_K(u)`
+set, the energy over every region containing it is `∫ u^* ω + ∫ R_K(u)`
 (`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero`). Since
-`d(K(u))` is linear in `K`, the energy plus the integrated curvature over a compact region only
+`d(K(u))` is linear in `K`, the energy minus the integrated curvature over a compact region only
 depends on the data near its boundary: two data that agree outside the region give the same value
-(`IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`).
+(`IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`).
 
 This file also records the integrability of the area and energy densities over compact sets,
 monotonicity of the energy in the domain for Floer solutions under tamed structures, shrinking an
@@ -46,7 +46,7 @@ symplectic vector spaces.
   identity on the plane for a compactly supported perturbation.
 * `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero`: for
   perturbation data vanishing outside a compact set, the energy over any region containing that
-  set is `∫ u^* ω - ∫ R_K(u)`, with no boundary term; the vector-space case is
+  set is `∫ u^* ω + ∫ R_K(u)`, with no boundary term; the vector-space case is
   `SymplecticForm.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero`.
 * `SmoothTwoForm.integrableOn_eval₂_mfderiv`: the symplectic area density of a `C¹` map is
   integrable over compact subsets of its domain.
@@ -54,15 +54,15 @@ symplectic vector spaces.
   and `K` are `C¹`, the energy density is integrable whenever the curvature is.
 * `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_mono_set`: on a solution for
   tamed structures the energy over a region is at most the energy over any larger region.
-* `IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`:
-  changing the perturbation data inside a compact region `D` does not change the energy plus the
+* `IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`:
+  changing the perturbation data inside a compact region `D` does not change the energy minus the
   integrated curvature over `D`; the vector-space case is
-  `SymplecticForm.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`.
+  `SymplecticForm.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`.
   Over the whole plane, when the energy densities and curvatures are integrable, the same holds
-  for the energy plus the integrated curvature over the plane
-  (`IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`).
-* `SmoothTwoForm.integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero`: where the
-  perturbation data vanish the energy is the area, so energy minus area plus integrated curvature
+  for the energy minus the integrated curvature over the plane
+  (`IsNondegenerate.integral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`).
+* `SmoothTwoForm.integral_floerEnergyDensity_sub_sub_eq_of_eventuallyEq_zero`: where the
+  perturbation data vanish the energy is the area, so energy minus area minus integrated curvature
   does not change when a region is shrunk to the part where the data live.
 
 ## References
@@ -87,8 +87,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 data `K = K_s ds + K_t dt` be `C¹` over an open neighbourhood `U` of a rectangle
 `[a₁, b₁] × [a₂, b₂]`, for a nondegenerate two-form on a finite-dimensional manifold. If the
 energy density and the curvature `R_K(u)` are integrable over the rectangle, then the energy over
-the rectangle is the symplectic area `∫ u^* ω`, plus the integral of the pulled-back one-form
-`K(u) = K_s(u) ds + K_t(u) dt` over the positively oriented boundary, minus the integral of
+the rectangle is the symplectic area `∫ u^* ω`, minus the integral of the pulled-back one-form
+`K(u) = K_s(u) ds + K_t(u) dt` over the positively oriented boundary, plus the integral of
 `R_K(u)`. Closedness of the two-form is not used. -/
 theorem IsNondegenerate.integral_floerEnergyDensity [FiniteDimensional ℝ E]
     (hω : ω.IsNondegenerate) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
@@ -101,10 +101,10 @@ theorem IsNondegenerate.integral_floerEnergyDensity [FiniteDimensional ℝ E]
     ∫ z in Icc a b, ω.floerEnergyDensity Ks Kt u z =
       (∫ z in Icc a b, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ s in a.1..b.1, Ks (s, a.2) (u (s, a.2))) + (∫ t in a.2..b.2, Kt (b.1, t) (u (b.1, t))) -
           (∫ s in a.1..b.1, Ks (s, b.2) (u (s, b.2))) -
-          ∫ t in a.2..b.2, Kt (a.1, t) (u (a.1, t))) -
+          ∫ t in a.2..b.2, Kt (a.1, t) (u (a.1, t))) +
         ∫ z in Icc a b, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The pulled-back components `K_s(u)` and `K_t(u)` are `C¹` functions on the domain, to which
   -- Green's theorem applies.
@@ -121,9 +121,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity [FiniteDimensional ℝ E]
   -- The pointwise energy identity on the rectangle.
   have hpt : ∀ z ∈ Icc a b, ω.floerEnergyDensity Ks Kt u z =
       (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
-          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) -
+          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) +
         ω.hamiltonianCurvature Ks Kt z (u z) := by
     intro z hz
     have hzU := habU hz
@@ -136,24 +136,24 @@ theorem IsNondegenerate.integral_floerEnergyDensity [FiniteDimensional ℝ E]
   have harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (Icc a b) := by
-    refine ((hE.sub hderiv).add hR).congr_fun (fun z hz ↦ ?_) measurableSet_Icc
+    refine ((hE.add hderiv).sub hR).congr_fun (fun z hz ↦ ?_) measurableSet_Icc
     simp only [Pi.add_apply, Pi.sub_apply, hpt z hz]
     ring
   have hsum : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
           fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag)) (Icc a b) :=
-    harea.add hderiv
-  rw [setIntegral_congr_fun measurableSet_Icc hpt, integral_sub hsum hR,
-    integral_add harea hderiv, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    harea.sub hderiv
+  rw [setIntegral_congr_fun measurableSet_Icc hpt, integral_add hsum hR,
+    integral_sub harea hderiv, stdComplexLineReal_eq, stdComplexLineImag_eq,
     integral_fderiv_sub_fderiv_Icc hU hg hf hab habU]
 
 /-- **The energy identity on the plane, for a compactly supported perturbation.** Let `u` and the
 perturbation data `K = K_s ds + K_t dt` be `C¹` on the whole plane, for a nondegenerate two-form
 on a finite-dimensional manifold, and suppose that the pulled-back one-form
 `K(u) = K_s(u) ds + K_t(u) dt` has compact support. If the energy density and the curvature
-`R_K(u)` are integrable over the plane, then the energy is the symplectic area `∫ u^* ω` minus the
+`R_K(u)` are integrable over the plane, then the energy is the symplectic area `∫ u^* ω` plus the
 integral of `R_K(u)`: the exterior derivative `d(K(u))` integrates to zero. This applies to
 perturbation data on a closed surface that vanish near a point, written in the plane chart of the
 complement of that point. -/
@@ -166,7 +166,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_of_hasCompactSupport
     (hR : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) :
     ∫ z, ω.floerEnergyDensity Ks Kt u z =
       (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∫ z, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The pulled-back components `K_s(u)` and `K_t(u)` are compactly supported `C¹` functions on
   -- the plane, so the integrals of their partial derivatives vanish.
@@ -185,9 +185,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_of_hasCompactSupport
   -- The pointwise energy identity.
   have hpt (z : ℝ × ℝ) : ω.floerEnergyDensity Ks Kt u z =
       (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
-          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) -
+          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) +
         ω.hamiltonianCurvature Ks Kt z (u z) :=
     hω.floerEnergyDensity_eq ((hu z).mdifferentiableAt one_ne_zero)
       ((hKs _).mdifferentiableAt one_ne_zero) ((hKt _).mdifferentiableAt one_ne_zero)
@@ -195,20 +195,20 @@ theorem IsNondegenerate.integral_floerEnergyDensity_of_hasCompactSupport
   have harea : Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) :=
-    ((hE.sub hdK).add hR).congr (Filter.Eventually.of_forall fun z ↦ by
+    ((hE.add hdK).sub hR).congr (Filter.Eventually.of_forall fun z ↦ by
       simp only [Pi.add_apply, Pi.sub_apply, hpt z]
       ring)
   have hsum : Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
-          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) := harea.add hdK
-  rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_sub hsum hR,
-    integral_add harea hdK, hderiv, add_zero]
+          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) := harea.sub hdK
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_add hsum hR,
+    integral_sub harea hdK, hderiv, sub_zero]
 
 open Filter Topology
 
-/-- The pointwise energy identity `E = u^* ω + d(K(u)) - R_K(u)` holds at every point of the
+/-- The pointwise energy identity `E = u^* ω - d(K(u)) + R_K(u)` holds at every point of the
 domain, if the data vanish outside a closed set `C` and `u` and `K` are `C¹` over an open
 neighbourhood of `C`: off `C` every perturbation term vanishes. -/
 private theorem IsNondegenerate.floerEnergyDensity_eq_of_forall_notMem_eq_zero
@@ -219,9 +219,9 @@ private theorem IsNondegenerate.floerEnergyDensity_eq_of_forall_notMem_eq_zero
     (hC : IsClosed C) (hCU : C ⊆ U) (hKsC : ∀ z ∉ C, Ks z = 0) (hKtC : ∀ z ∉ C, Kt z = 0)
     (z : ℝ × ℝ) : ω.floerEnergyDensity Ks Kt u z =
       (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
-          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) -
+          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) +
         ω.hamiltonianCurvature Ks Kt z (u z) := by
   by_cases hz : z ∈ C
   · have hzU := hCU hz
@@ -247,7 +247,7 @@ Let the perturbation data `K = K_s ds + K_t dt` vanish outside a compact set `C`
 and let `u` and `K` be `C¹` over an open neighbourhood `U` of `C`, for a nondegenerate two-form on
 a finite-dimensional manifold. Then for every set `D ⊇ C` over which the energy density
 and the curvature `R_K(u)` are integrable, the energy over `D` is the symplectic area `∫_D u^* ω`
-minus the integral of `R_K(u)`: the exterior derivative `d(K(u))` is compactly supported, so the
+plus the integral of `R_K(u)`: the exterior derivative `d(K(u))` is compactly supported, so the
 boundary term of the energy identity vanishes. Closedness of the two-form is not used. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) {U C D : Set (ℝ × ℝ)} (hU : IsOpen U)
@@ -260,7 +260,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
     ∫ z in D, ω.floerEnergyDensity Ks Kt u z =
       (∫ z in D, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∫ z in D, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- Each pulled-back component `K(u)` is `C¹` on the whole domain, with support in `C`.
   have hcomp {K : ℝ × ℝ → M → ℝ}
@@ -295,15 +295,15 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
   have harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) D := by
-    refine ((hE.sub hdi.integrableOn).add hR).congr (Filter.Eventually.of_forall fun z ↦ ?_)
+    refine ((hE.add hdi.integrableOn).sub hR).congr (Filter.Eventually.of_forall fun z ↦ ?_)
     simp only [Pi.add_apply, Pi.sub_apply, hpt z, hd]
     ring
   have hsum : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) + d z) D :=
-    harea.add hdi.integrableOn
-  rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_sub hsum hR,
-    integral_add harea hdi.integrableOn, hdD, add_zero]
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) - d z) D :=
+    harea.sub hdi.integrableOn
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_add hsum hR,
+    integral_sub harea hdi.integrableOn, hdD, sub_zero]
 
 /-- **The area density is integrable over compact sets.** If `u` is `C¹` on an open set `U`, then
 over a compact set `C ⊆ U` the two-form evaluated on the derivatives of `u` along two fixed
@@ -340,7 +340,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity [FiniteDimensional ℝ E
       contMDiffOn_iff_contDiffOn.mp (hK.comp (contMDiffOn_id.prodMk hu) hmem)
     exact (((hKu.continuousOn_fderiv_of_isOpen hU le_rfl).clm_apply continuousOn_const).mono
       hTU).integrableOn_compact hT
-  refine ((harea.add ((hd hKt stdComplexLineReal).sub (hd hKs stdComplexLineImag))).sub
+  refine ((harea.sub ((hd hKt stdComplexLineReal).sub (hd hKs stdComplexLineImag))).add
     hR).congr_fun (fun z hz ↦ ?_) hT.isClosed.measurableSet
   have hzU := hTU hz
   have hmd {K : ℝ × ℝ → M → ℝ}
@@ -372,15 +372,15 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_mono_set (hω : ω.IsNond
 perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be `C¹` over an open set `U`
 of the domain, for a nondegenerate two-form on a finite-dimensional manifold, and let `D ⊆ U` be
 compact. If `K` and `K'` agree at every point of `U` outside `D`, and the energy densities and the
-curvatures along `u` are integrable over `D`, then the energy plus the integrated curvature over
+curvatures along `u` are integrable over `D`, then the energy minus the integrated curvature over
 `D` is the same for both data:
 
-`∫_D E_K(u) + ∫_D R_K(u) = ∫_D E_{K'}(u) + ∫_D R_{K'}(u)`.
+`∫_D E_K(u) - ∫_D R_K(u) = ∫_D E_{K'}(u) - ∫_D R_{K'}(u)`.
 
 By the pointwise energy identity the difference of the two sides is the integral of the exterior
 derivative `d((K - K')(u))`, and `(K - K')(u)` is supported in `D`. In particular the boundary
 term of the energy identity over `D` only sees the datum near the boundary of `D`. -/
-theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+theorem IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) {Ks' Kt' : ℝ × ℝ → M → ℝ}
     {U D : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
     (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (U ×ˢ univ))
@@ -392,9 +392,9 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
     (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) D)
     (hE' : IntegrableOn (ω.floerEnergyDensity Ks' Kt' u) D)
     (hR' : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks' Kt' z (u z)) D) :
-    (∫ z in D, ω.floerEnergyDensity Ks Kt u z) +
+    (∫ z in D, ω.floerEnergyDensity Ks Kt u z) -
         ∫ z in D, ω.hamiltonianCurvature Ks Kt z (u z) =
-      (∫ z in D, ω.floerEnergyDensity Ks' Kt' u z) +
+      (∫ z in D, ω.floerEnergyDensity Ks' Kt' u z) -
         ∫ z in D, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
   have hmem : MapsTo (fun w ↦ (w, u w)) U (U ×ˢ univ) := fun _ hz ↦ ⟨hz, mem_univ _⟩
   have hpull {K : ℝ × ℝ → M → ℝ}
@@ -437,10 +437,10 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
     (integrable_fderiv_apply_of_hasCompactSupport hfs hfsc _)
   have hdD : ∫ z in D, d z = 0 :=
     setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero hft hftc hfts hfs hfsc hfss _ _
-  -- On `D`, by the pointwise energy identity for both data, the energy plus the curvature
-  -- changes by this exterior derivative.
-  have hpt : ∀ z ∈ D, ω.floerEnergyDensity Ks Kt u z + ω.hamiltonianCurvature Ks Kt z (u z) =
-      ω.floerEnergyDensity Ks' Kt' u z + ω.hamiltonianCurvature Ks' Kt' z (u z) + d z := by
+  -- On `D`, by the pointwise energy identity for both data, the energy minus the curvature
+  -- changes by minus this exterior derivative.
+  have hpt : ∀ z ∈ D, ω.floerEnergyDensity Ks Kt u z - ω.hamiltonianCurvature Ks Kt z (u z) =
+      ω.floerEnergyDensity Ks' Kt' u z - ω.hamiltonianCurvature Ks' Kt' z (u z) - d z := by
     intro z hz
     have hzU := hDU hz
     have hzU' : (z, u z) ∈ U ×ˢ (univ : Set M) := hmem hzU
@@ -467,22 +467,22 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
     beta_reduce
     rw [hfd Kt Kt' hKt hKt' (hftl z hzU), hfd Ks Ks' hKs hKs' (hfsl z hzU)]
     ring
-  rw [← integral_add hE hR, ← integral_add hE' hR', setIntegral_congr_fun hD.measurableSet hpt,
-    integral_add (f := fun z ↦ ω.floerEnergyDensity Ks' Kt' u z +
-      ω.hamiltonianCurvature Ks' Kt' z (u z)) (hE'.add hR') hdi.integrableOn, hdD, add_zero]
+  rw [← integral_sub hE hR, ← integral_sub hE' hR', setIntegral_congr_fun hD.measurableSet hpt,
+    integral_sub (f := fun z ↦ ω.floerEnergyDensity Ks' Kt' u z -
+      ω.hamiltonianCurvature Ks' Kt' z (u z)) (hE'.sub hR') hdi.integrableOn, hdD, sub_zero]
 
 /-- **Changing the perturbation inside a compact region, over the whole plane, for a manifold
 target.** Let `u` and two perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be
 `C¹` over an open set `U` of the domain, for a nondegenerate two-form on a finite-dimensional
 manifold, and let `D ⊆ U` be compact. If `K` and `K'` agree at every point outside `D`, and the
-energy densities and the curvatures along `u` are integrable, then the energy plus the integrated
+energy densities and the curvatures along `u` are integrable, then the energy minus the integrated
 curvature over the plane is the same for both data:
 
-`∫ E_K(u) + ∫ R_K(u) = ∫ E_{K'}(u) + ∫ R_{K'}(u)`.
+`∫ E_K(u) - ∫ R_K(u) = ∫ E_{K'}(u) - ∫ R_{K'}(u)`.
 
 Off `D` both densities agree pointwise, and over `D` this is
-`IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`. -/
-theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+`IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) {Ks' Kt' : ℝ × ℝ → M → ℝ}
     {U D : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
     (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (U ×ˢ univ))
@@ -494,8 +494,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_
     (hR : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z))
     (hE' : Integrable (ω.floerEnergyDensity Ks' Kt' u))
     (hR' : Integrable fun z ↦ ω.hamiltonianCurvature Ks' Kt' z (u z)) :
-    (∫ z, ω.floerEnergyDensity Ks Kt u z) + ∫ z, ω.hamiltonianCurvature Ks Kt z (u z) =
-      (∫ z, ω.floerEnergyDensity Ks' Kt' u z) + ∫ z, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
+    (∫ z, ω.floerEnergyDensity Ks Kt u z) - ∫ z, ω.hamiltonianCurvature Ks Kt z (u z) =
+      (∫ z, ω.floerEnergyDensity Ks' Kt' u z) - ∫ z, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
   have hDc : IsOpen Dᶜ := hD.isClosed.isOpen_compl
   -- Off `D` the data agree near every point, so the energy densities and the curvatures agree.
   have hEc : ∫ z in Dᶜ, ω.floerEnergyDensity Ks Kt u z =
@@ -509,15 +509,15 @@ theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_
         (eventually_of_mem (hDc.mem_nhds hz) ht)]
   linarith [integral_add_compl hD.measurableSet hE, integral_add_compl hD.measurableSet hR,
     integral_add_compl hD.measurableSet hE', integral_add_compl hD.measurableSet hR',
-    hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn hU hu hKs hKt hKs' hKt'
+    hω.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn hU hu hKs hKt hKs' hKt'
       hD hDU (hs.mono fun _ hz ↦ hz.2) (ht.mono fun _ hz ↦ hz.2) hE.integrableOn hR.integrableOn
       hE'.integrableOn hR'.integrableOn]
 
 /-- **Shrinking to where the datum lives, for a manifold target.** Let `T ⊆ D` with `D`
 measurable, and let `K_s` and `K_t` vanish near every point of `D \ T`. If the energy density, the
 symplectic area density and the curvature `R_K(u)` are integrable over `D`, then the Floer energy
-minus the symplectic area plus the integrated curvature is the same over `D` as over `T`. -/
-theorem integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero {D T : Set (ℝ × ℝ)}
+minus the symplectic area minus the integrated curvature is the same over `D` as over `T`. -/
+theorem integral_floerEnergyDensity_sub_sub_eq_of_eventuallyEq_zero {D T : Set (ℝ × ℝ)}
     (hD : MeasurableSet D) (hTD : T ⊆ D) (hKsD : ∀ z ∈ D \ T, Ks =ᶠ[𝓝 z] 0)
     (hKtD : ∀ z ∈ D \ T, Kt =ᶠ[𝓝 z] 0) (hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) D)
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
@@ -526,17 +526,17 @@ theorem integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero {D T : Set (
     (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) D) :
     (∫ z in D, ω.floerEnergyDensity Ks Kt u z) -
       (∫ z in D, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
       (∫ z in D, ω.hamiltonianCurvature Ks Kt z (u z)) =
     (∫ z in T, ω.floerEnergyDensity Ks Kt u z) -
       (∫ z in T, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
       ∫ z in T, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- Off `T` the datum vanishes, so the energy is the area and the curvature vanishes.
   have hzero (z : ℝ × ℝ) (hz : z ∈ D \ T) :
       ω.floerEnergyDensity Ks Kt u z -
         (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         ω.hamiltonianCurvature Ks Kt z (u z) = 0 := by
     have hKs' : Ks =ᶠ[𝓝 z] fun _ _ ↦ 0 := hKsD z hz
     have hKt' : Kt =ᶠ[𝓝 z] fun _ _ ↦ 0 := hKtD z hz
@@ -544,9 +544,9 @@ theorem integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero {D T : Set (
     simp [floerEnergyDensity_def, hKs'.self_of_nhds, hKt'.self_of_nhds,
       hamiltonianVectorField_const]
   have h := setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (μ := volume) hD hTD hzero
-  have e₁ := integral_add (hE.sub hA) hR
+  have e₁ := integral_sub (hE.sub hA) hR
   have e₂ := integral_sub hE hA
-  have e₃ := integral_add ((hE.mono_set hTD).sub (hA.mono_set hTD)) (hR.mono_set hTD)
+  have e₃ := integral_sub ((hE.mono_set hTD).sub (hA.mono_set hTD)) (hR.mono_set hTD)
   have e₄ := integral_sub (hE.mono_set hTD) (hA.mono_set hTD)
   simp only [Pi.sub_apply] at e₁ e₃
   linarith
@@ -561,7 +561,7 @@ open Filter Topology in
 /-- **The energy identity for compactly supported perturbation data.** Let the perturbation data
 `K = K_s ds + K_t dt` vanish outside a compact set `C` of the domain, and let `u` and `K` be `C¹`
 over an open neighbourhood `U` of `C`. Then for every measurable set `D ⊇ C` over which the energy
-density is integrable, the energy over `D` is the symplectic area `∫_D u^* ω` minus the integral of
+density is integrable, the energy over `D` is the symplectic area `∫_D u^* ω` plus the integral of
 the curvature `R_K(u)`. This is the constant-form case of
 `TauCeti.SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero`; the
 curvature is continuous here, so its integrability is automatic. -/
@@ -572,7 +572,7 @@ theorem setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero (ω : Symplectic
     (hKsC : ∀ z ∉ C, Ks z = 0) (hKtC : ∀ z ∉ C, Kt z = 0) (hD : MeasurableSet D) (hCD : C ⊆ D)
     (hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) D) :
     ∫ z in D, ω.floerEnergyDensity Ks Kt u z =
-      (∫ z in D, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+      (∫ z in D, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         ∫ z in D, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The curvature is continuous on `U` and vanishes off the compact set `C ⊆ U`.
   have hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) D := by
@@ -600,29 +600,29 @@ theorem setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero (ω : Symplectic
 open SmoothTwoForm in
 /-- **Changing the perturbation inside a compact region.** Let `u` and two perturbation data `K`
 and `K'` be `C¹` over an open set `U` of the domain, and let `D ⊆ U` be compact. If `K` and `K'`
-agree at every point of `U` outside `D`, then the energy plus the integrated curvature over `D` is
+agree at every point of `U` outside `D`, then the energy minus the integrated curvature over `D` is
 the same for both data:
 
-`∫_D E_K(u) + ∫_D R_K(u) = ∫_D E_{K'}(u) + ∫_D R_{K'}(u)`.
+`∫_D E_K(u) - ∫_D R_K(u) = ∫_D E_{K'}(u) - ∫_D R_{K'}(u)`.
 
 This is the constant-form case of
-`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`;
+`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`;
 all four integrands are continuous on `U`, so their integrability over `D` is automatic. -/
-theorem setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn (ω : SymplecticForm V)
+theorem setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn (ω : SymplecticForm V)
     {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {U D : Set (ℝ × ℝ)} (hU : IsOpen U)
     (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
     (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ))
     (hKs' : ContDiffOn ℝ 1 (uncurry Ks') (U ×ˢ univ))
     (hKt' : ContDiffOn ℝ 1 (uncurry Kt') (U ×ˢ univ)) (hD : IsCompact D) (hDU : D ⊆ U)
     (hs : EqOn Ks Ks' (U \ D)) (ht : EqOn Kt Kt' (U \ D)) :
-    (∫ z in D, ω.floerEnergyDensity Ks Kt u z) +
+    (∫ z in D, ω.floerEnergyDensity Ks Kt u z) -
         ∫ z in D, ω.hamiltonianCurvature Ks Kt z (u z) =
-      (∫ z in D, ω.floerEnergyDensity Ks' Kt' u z) +
+      (∫ z in D, ω.floerEnergyDensity Ks' Kt' u z) -
         ∫ z in D, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
   -- The energy densities and the curvatures are continuous on `U`, hence integrable over `D`.
   have hint {f : ℝ × ℝ → ℝ} (hf : ContinuousOn f U) : IntegrableOn f D :=
     (hf.mono hDU).integrableOn_compact hD
-  have h := IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+  have h := IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn
     (isNondegenerate_constSmooth ω) hU (contMDiffOn_iff_contDiffOn.mpr hu)
     (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKs))
     (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKt))

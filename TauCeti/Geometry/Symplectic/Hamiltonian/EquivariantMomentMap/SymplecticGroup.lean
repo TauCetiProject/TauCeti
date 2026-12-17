@@ -28,9 +28,9 @@ it is coadjoint-equivariant at group level.
 * **The moment map.** The quadratic moment map of the action
   (`TauCeti.SymplecticForm.linearActionMomentMap`) is
 
-  `μ(v)(ξ) = ½ ω(A v, v)`, `A = dι(ξ)`
+  `μ(v)(ξ) = ½ ω(v, A v)`, `A = dι(ξ)`
 
-  (`TauCeti.linearActionMomentMap_symplecticGroup_apply`): the moment map `μ_A(v) = ½ ω(A v, v)`
+  (`TauCeti.linearActionMomentMap_symplecticGroup_apply`): the moment map `μ_A(v) = ½ ω(v, A v)`
   of the symplectic Lie algebra, read on the Lie algebra of the group. It is a
   coadjoint-equivariant group-level moment map
   (`TauCeti.isEquivariantMomentMap_linearActionMomentMap_symplecticGroup`).
@@ -48,7 +48,7 @@ it is coadjoint-equivariant at group level.
 * `TauCeti.isEquivariantMomentMap_linearActionMomentMap_symplecticGroup`: the moment map of the
   linear action of `Sp(2n, ℝ)` on `(Fin n ⊕ Fin n → ℝ, ω)` is coadjoint-equivariant.
 * `TauCeti.linearActionMomentMap_symplecticGroup_apply`,
-  `TauCeti.linearActionMomentMap_symplecticGroup_smul_apply`: the formulas `½ ω(A v, v)` and
+  `TauCeti.linearActionMomentMap_symplecticGroup_smul_apply`: the formulas `½ ω(v, A v)` and
   `μ(g v)(A) = μ(v)(g⁻¹ A g)`.
 
 ## References
@@ -112,21 +112,21 @@ theorem mvfderiv_val_symplecticGroup_mem_sp
     stdSumSymplecticForm_smul_smul ξ
 
 /-- **The moment map of the linear symplectic group.** For the linear action of `Sp(2n, ℝ)` on
-`(Fin n ⊕ Fin n → ℝ, ω)`, the quadratic moment map is `μ(v)(ξ) = ½ ω(A v, v)` for the matrix
+`(Fin n ⊕ Fin n → ℝ, ω)`, the quadratic moment map is `μ(v)(ξ) = ½ ω(v, A v)` for the matrix
 `A = dι(ξ) ∈ sp (Fin n) ℝ`. -/
 theorem linearActionMomentMap_symplecticGroup_apply (v : Fin n ⊕ Fin n → ℝ)
     (ξ : GroupLieAlgebra 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ) (symplecticGroup (Fin n) ℝ)) :
     (stdSumSymplecticForm n).linearActionMomentMap 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ)
         (symplecticGroup (Fin n) ℝ) v ξ =
-      stdSumSymplecticForm n (mvfderiv 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ)
+      stdSumSymplecticForm n v (mvfderiv 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ)
         (fun g : symplecticGroup (Fin n) ℝ ↦ (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ))
-        1 ξ *ᵥ v) v / 2 := by
+        1 ξ *ᵥ v) / 2 := by
   rw [SymplecticForm.linearActionMomentMap_apply, fundamentalLinearMap_symplecticGroup,
     Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
 variable (n) in
 /-- **The moment map of the linear symplectic group is equivariant.** The quadratic moment map
-`μ(v)(ξ) = ½ ω(dι(ξ) v, v)` of the linear action of `Sp(2n, ℝ)` on `(Fin n ⊕ Fin n → ℝ, ω)` is a
+`μ(v)(ξ) = ½ ω(v, dι(ξ) v)` of the linear action of `Sp(2n, ℝ)` on `(Fin n ⊕ Fin n → ℝ, ω)` is a
 coadjoint-equivariant group-level moment map: `μ(g v) = Ad*_g μ(v)`. -/
 theorem isEquivariantMomentMap_linearActionMomentMap_symplecticGroup :
     (stdSumSymplecticForm n).constSmooth.IsEquivariantMomentMap
@@ -137,19 +137,19 @@ theorem isEquivariantMomentMap_linearActionMomentMap_symplecticGroup :
 
 /-- **Coadjoint equivariance in matrices.** For the linear action of `Sp(2n, ℝ)` on
 `(Fin n ⊕ Fin n → ℝ, ω)`, the moment map satisfies `μ(g v)(A) = μ(v)(g⁻¹ A g)` for `A = dι(ξ)`:
-`½ ω(A g v, g v) = ½ ω(g⁻¹ A g v, v)`, because `g` preserves `ω`. -/
+`½ ω(g v, A g v) = ½ ω(v, g⁻¹ A g v)`, because `g` preserves `ω`. -/
 theorem linearActionMomentMap_symplecticGroup_smul_apply (g : symplecticGroup (Fin n) ℝ)
     (v : Fin n ⊕ Fin n → ℝ)
     (ξ : GroupLieAlgebra 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ) (symplecticGroup (Fin n) ℝ)) :
     (stdSumSymplecticForm n).linearActionMomentMap 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ)
         (symplecticGroup (Fin n) ℝ) (g • v) ξ =
-      stdSumSymplecticForm n
+      stdSumSymplecticForm n v
         ((((g⁻¹ : symplecticGroup (Fin n) ℝ) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) *
           mvfderiv 𝓘(ℝ, Lie.SymplecticGroupModel (Fin n) ℝ)
             (fun g : symplecticGroup (Fin n) ℝ ↦ (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ))
             1 ξ *
-          (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) *ᵥ v) v / 2 := by
-  -- Apply `g⁻¹`, which preserves `ω`, to both arguments of `ω(A (g v), g v)`.
+          (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) *ᵥ v) / 2 := by
+  -- Apply `g⁻¹`, which preserves `ω`, to both arguments of `ω(g v, A (g v))`.
   rw [linearActionMomentMap_symplecticGroup_apply, ← stdSumSymplecticForm_smul_smul g⁻¹,
     inv_smul_smul]
   simp only [Submonoid.smul_def, smul_eq_mulVec, mulVec_mulVec, Matrix.mul_assoc]

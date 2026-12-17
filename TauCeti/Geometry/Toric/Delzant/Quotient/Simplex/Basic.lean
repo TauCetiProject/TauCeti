@@ -148,11 +148,11 @@ private theorem mk_eq_mk_iff_mk_complexEuclideanEquivRealProd_symm_eq (ha : 0 < 
     rintro ⟨θ, hθ, rfl⟩
     choose t ht using fun o ↦ QuotientAddGroup.mk_surjective (θ o)
     obtain rfl : (fun o ↦ (t o : AddCircle (2 * π))) = θ := funext ht
-    refine ⟨Real.cos (-t none) + Real.sin (-t none) * I, funext fun o ↦ ?_⟩
+    refine ⟨Real.cos (t none) + Real.sin (t none) * I, funext fun o ↦ ?_⟩
     have hrot : torusRotation (fun o ↦ (t o : AddCircle (2 * π))) =
-        weightRotation (fun _ ↦ -t none) := by
+        weightRotation (fun _ ↦ t none) := by
       rw [show (fun o ↦ (t o : AddCircle (2 * π))) = fun _ ↦ (t none : AddCircle (2 * π)) from
-        funext (mem_ker_facetTorusHom_simplex_iff.1 hθ), torusRotation_coe, Pi.neg_def]
+        funext (mem_ker_facetTorusHom_simplex_iff.1 hθ), torusRotation_coe]
     rw [coe_vadd_delzantLevel, hrot, complexEuclideanEquivRealProd_symm_weightRotation_apply,
       Pi.smul_apply, smul_eq_mul]
   · -- A scalar relating two points of the same sphere has modulus one, so it is `e^(iφ)`.
@@ -165,12 +165,11 @@ private theorem mk_eq_mk_iff_mk_complexEuclideanEquivRealProd_symm_eq (ha : 0 < 
         have : (‖c‖ ^ 2 - 1) * (2 * a) = 0 := by linarith
         exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right (by positivity))
       nlinarith [norm_nonneg c]
-    refine ⟨fun _ ↦ ((-Complex.arg c : ℝ) : AddCircle (2 * π)),
+    refine ⟨fun _ ↦ ((Complex.arg c : ℝ) : AddCircle (2 * π)),
       mem_ker_facetTorusHom_simplex_iff.2 fun _ ↦ rfl,
       Subtype.ext ((complexEuclideanEquivRealProd _).symm.injective (PiLp.ext fun o ↦ ?_))⟩
-    rw [coe_vadd_delzantLevel, torusRotation_coe]
-    simp only [Pi.neg_def, neg_neg]
-    rw [complexEuclideanEquivRealProd_symm_weightRotation_apply]
+    rw [coe_vadd_delzantLevel, torusRotation_coe,
+      complexEuclideanEquivRealProd_symm_weightRotation_apply]
     have hcexp : (Real.cos (Complex.arg c) + Real.sin (Complex.arg c) * I : ℂ) = c := by
       simpa [hnorm] using Complex.norm_mul_cos_add_sin_mul_I c
     rw [hcexp, ← congrFun hc o, Pi.smul_apply, smul_eq_mul]

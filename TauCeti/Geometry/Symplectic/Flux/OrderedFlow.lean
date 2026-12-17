@@ -44,7 +44,7 @@ weighted by the derivatives of the time functions: at every time `t` the velocit
 By induction on the number of fields, the velocity field of `ψ^(Y 0)_(A 0 t) ∘ ψ'_t` is
 `A 0'(t) Y 0 + (ψ^(Y 0)_(A 0 t))_* X'_t`, and pushing a symplectic vector field forward by a
 symplectomorphism isotopic to the identity changes it by a Hamiltonian vector field
-(`TauCeti.Diffeotopy.exists_eval₂_mfderiv_final_eq_add`). The same induction keeps the Hamiltonians
+(`TauCeti.Diffeotopy.exists_eval₂_mfderiv_final_eq_sub`). The same induction keeps the Hamiltonians
 in any class of functions containing `0`, stable under sums and under composition with
 diffeomorphisms, and respected by these pushforwards
 (`exists_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub_of_eval₂`); this is how
@@ -284,7 +284,7 @@ theorem exists_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub
         SmoothBundleForm.eval₂ σ _
             (mfderiv I I (globalFlowDiffeotopy le_top (Y i).contMDiff (hc i) s).final z (Z z)) v =
           SmoothBundleForm.eval₂ σ _
-              (Z ((globalFlowDiffeotopy le_top (Y i).contMDiff (hc i) s).final z)) v +
+              (Z ((globalFlowDiffeotopy le_top (Y i).contMDiff (hc i) s).final z)) v -
             mvfderiv I g ((globalFlowDiffeotopy le_top (Y i).contMDiff (hc i) s).final z) v) :
     ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ P f ∧ σ.IsHamiltonianVectorField f fun x ↦
       (orderedGlobalFlowDiffeotopy le_top (fun i ↦ Y i) (fun i ↦ (Y i).contMDiff) hc A hA
@@ -341,7 +341,7 @@ theorem exists_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub
     exists_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub_of_eval₂ hσ hY hc A
       hA hA₀ t (P := fun _ ↦ True) trivial (fun _ _ ↦ trivial) (fun _ _ ↦ trivial)
       fun _ _ hΦ _ hZ _ ↦
-        (exists_eval₂_mfderiv_final_eq_add _ hΦ hZ).imp fun _ h ↦ ⟨h.1, trivial, h.2⟩
+        (exists_eval₂_mfderiv_final_eq_sub _ hΦ hZ).imp fun _ h ↦ ⟨h.1, trivial, h.2⟩
   exact ⟨f, hf, hfX⟩
 
 /-- **Correcting an isotopy by an ordered symplectic flow.** Let `σ` be a closed two-form, `Y i`

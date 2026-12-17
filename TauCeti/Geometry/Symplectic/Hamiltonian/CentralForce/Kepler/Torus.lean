@@ -351,7 +351,7 @@ private theorem poissonBracket_centralForceEnergyMomentumMap_keplerBoundPhaseSpa
     [FiniteDimensional ℝ V] (i j : Fin 2) (x : keplerBoundPhaseSpace b m κ) :
     SmoothTwoForm.poissonBracket
       (SmoothForm.mpullback (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)
-        contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth)
+        contMDiff_subtypeVal (canSymplecticForm (V := V)).constSmooth)
       (fun y ↦ (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘ Subtype.val) y i)
       (fun y ↦ (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘ Subtype.val) y j) x = 0 :=
   poissonBracket_centralForceEnergyMomentumMap_comp_subtypeVal b i j x
@@ -363,10 +363,10 @@ theorem isCompleteVectorField_hamiltonianVectorField_keplerBoundPhaseSpace
     [FiniteDimensional ℝ V] (hm : 0 < m) (hκ : 0 < κ) (i : Fin 2) :
     IsCompleteVectorField (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : keplerBoundPhaseSpace b m κ → V × V)
-        contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth)
+        contMDiff_subtypeVal (canSymplecticForm (V := V)).constSmooth)
       fun y ↦ (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘ Subtype.val) y i) := by
   have hσ := (SymplecticForm.isNondegenerate_constSmooth
-    (stdSymplecticForm (V := V))).mpullback_subtype_val (keplerBoundPhaseSpace b m κ)
+    (canSymplecticForm (V := V))).mpullback_subtype_val (keplerBoundPhaseSpace b m κ)
   have hFi (j : Fin 2) := contMDiff_pi_module_iff.1
     (contMDiff_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b (m := m) (κ := κ)) j
   -- Both integrals are first integrals of each other, so the curves stay in compact levels.

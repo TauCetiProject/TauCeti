@@ -32,7 +32,7 @@ realization of the dual of the kernel bundle of `σ` inside `T*Q`. On its total 
 `Ω = π^* σ + ι^* ω`
 
 (`TauCeti.CotangentBundle.coisotropicModelForm`), where `π : D⁰ → Q` is the projection,
-`ι : D⁰ → T*Q` the inclusion and `ω = -dλ` the canonical symplectic form of `T*Q`. This file
+`ι : D⁰ → T*Q` the inclusion and `ω = dλ` the canonical symplectic form of `T*Q`. This file
 proves that, when `D` is complementary to `ker σ`, `Ω` is nondegenerate near the zero section, and
 symplectic there when `σ` is closed, that the zero section pulls `Ω` back to `σ`, and that the
 tangent spaces of the zero section are coisotropic for it: this is the model of Gotay's
@@ -42,13 +42,14 @@ coisotropic embedding theorem.
   `TauCeti.Bundle.zeroSectionTangentEquiv`, the inclusion `ι` has differential `(v, a) ↦ (v, a)`
   in the preferred chart of `T*Q` at the zero covector
   (`TauCeti.CotangentBundle.mfderiv_annihilatorInclusion_zeroSection`), so
-  `Ω((v, a), (v', a')) = σ(v, v') + a'(v) - a(v')`
+  `Ω((v, a), (v', a')) = σ(v, v') + a(v') - a'(v)`
   (`TauCeti.CotangentBundle.eval₂_coisotropicModelForm_zeroSection`).
 * A covector `a ∈ D⁰_q` satisfies `a(v) = a(P v)` for the projection `P` onto `ker σ_q` along
-  `D_q`. Restricting `a` to `ker σ_q` therefore carries `Ω` at the zero covector over `q` to the
-  linear coisotropic model `LinearMap.BilinForm.IsAlt.coisotropicModel` of `σ_q` on
-  `T_q Q × (ker σ_q)*` (`TauCeti.CotangentBundle.exists_linearEquiv_coisotropicModel`). Hence
-  `Ω` is nondegenerate along the zero section
+  `D_q`. Sending `a` to minus its restriction to `ker σ_q` therefore carries `Ω` at the zero
+  covector over `q` to the linear coisotropic model `LinearMap.BilinForm.IsAlt.coisotropicModel`
+  of `σ_q` on `T_q Q × (ker σ_q)*`
+  (`TauCeti.CotangentBundle.exists_linearEquiv_coisotropicModel`). Hence `Ω` is nondegenerate along
+  the zero section
   (`TauCeti.CotangentBundle.nondegenerate_bilinFormAt_coisotropicModelForm_zeroSection`), and the
   zero section is coisotropic: the `Ω`-orthogonal of its tangent space is the image of
   `ker σ_q`
@@ -154,17 +155,17 @@ theorem eval₂_coisotropicModelForm (z : N) (u u' : TangentSpace (I.prod 𝓘(�
 
 /-- **The coisotropic model form along the zero section.** In the splitting
 `T_(0_q) D⁰ ≅ T_q Q × D⁰_q`, the model form pairs `(v, a)` with `(v', a')` to
-`σ(v, v') + a'(v) - a(v')`. -/
+`σ(v, v') + a(v') - a'(v)`. -/
 theorem eval₂_coisotropicModelForm_zeroSection (q : Q)
     (u u' : TangentSpace (I.prod 𝓘(ℝ, F)) (zeroSection F (fun x ↦ annihilatorSpace I D x) q)) :
     SmoothBundleForm.eval₂ (coisotropicModelForm σ hι)
         (zeroSection F (fun x ↦ annihilatorSpace I D x) q) u u' =
       SmoothBundleForm.eval₂ σ q (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u).1
           (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u').1 +
-        ((TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u').2 : TangentSpace I q →L[ℝ] ℝ)
-          (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u).1 -
         ((TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u).2 : TangentSpace I q →L[ℝ] ℝ)
-          (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u').1 := by
+          (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u').1 -
+        ((TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u').2 : TangentSpace I q →L[ℝ] ℝ)
+          (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) q u).1 := by
   have hπ (w : TangentSpace (I.prod 𝓘(ℝ, F)) (zeroSection F (fun x ↦ annihilatorSpace I D x) q)) :
       mfderiv (I.prod 𝓘(ℝ, F)) I (π F fun x ↦ annihilatorSpace I D x)
         (zeroSection F (fun x ↦ annihilatorSpace I D x) q) w =
@@ -219,9 +220,10 @@ variable [FiniteDimensional ℝ E]
 
 /-- **The coisotropic model form at the zero section is the linear coisotropic model.** If `D q`
 is complementary to the kernel `K` of `σ_q`, the tangent space of the annihilator bundle at the
-zero covector over `q` is linearly isomorphic to `T_q Q × K*`, carrying the model form to the
-linear coisotropic model `LinearMap.BilinForm.IsAlt.coisotropicModel` of `σ_q` for the projection
-onto `K` along `D q`, and the differential of the zero section to the inclusion `v ↦ (v, 0)`. -/
+zero covector over `q` is linearly isomorphic to `T_q Q × K*` (a covector `a` going to `-a|_K`),
+carrying the model form to the linear coisotropic model
+`LinearMap.BilinForm.IsAlt.coisotropicModel` of `σ_q` for the projection onto `K` along `D q`, and
+the differential of the zero section to the inclusion `v ↦ (v, 0)`. -/
 theorem exists_linearEquiv_coisotropicModel (q : Q)
     (hq : IsCompl (D q) (LinearMap.ker (σ.bilinFormAt q))) :
     ∃ e : TangentSpace (I.prod 𝓘(ℝ, F)) (zeroSection F (fun x ↦ annihilatorSpace I D x) q) ≃ₗ[ℝ]
@@ -255,15 +257,18 @@ theorem exists_linearEquiv_coisotropicModel (q : Q)
     · rw [← hP, ← hρ, ha, LinearMap.zero_apply, ZeroMemClass.coe_zero, zero_apply]
     · simp [P, (Submodule.projectionOnto_apply_eq_zero_iff hq.symm).mpr hv]
     · simp [hρ, P]
+  -- The sign matches `ω = dλ`, which pairs `(v, a)` with `(v', a')` to `a(v') - a'(v)`, with the
+  -- linear model, which pairs them to `a'(P v) - a(P v')`.
   let e := (Bundle.zeroSectionTangentEquiv (I := I) (F := F) (V := fun x ↦ annihilatorSpace I D x)
     q).toLinearEquiv.trans ((LinearEquiv.refl ℝ (TangentSpace I q)).prodCongr
-      (LinearEquiv.ofBijective ρ hρbij))
+      ((LinearEquiv.ofBijective ρ hρbij).trans (LinearEquiv.neg ℝ)))
   refine ⟨e, fun u u' ↦ ?_, fun v ↦ ?_⟩
   · rw [eval₂_coisotropicModelForm_zeroSection, LinearMap.BilinForm.IsAlt.coisotropicModel_apply]
     simp only [e, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
       LinearEquiv.ofBijective_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      SmoothForm.bilinFormAt_apply]
+      SmoothForm.bilinFormAt_apply, LinearEquiv.neg_apply, LinearMap.neg_apply]
     rw [hρ, hρ, hP, hP]
+    ring
   · simp [e]
 
 /-- **The coisotropic model form is nondegenerate along the zero section** wherever `D q` is
@@ -456,7 +461,7 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless]
 two-form on `Q` is the whole tangent bundle, so its only complementary distribution is `D = 0`,
 of rank `0`, and the fibres of the annihilator bundle `D⁰ = (ker 0)*` are the whole cotangent
 spaces. The inclusion `ι : D⁰ → T*Q` is then a diffeomorphism, and the coisotropic model form of
-`0` is the pullback along it of the canonical symplectic form `ω = -dλ` of `T*Q`. So for a
+`0` is the pullback along it of the canonical symplectic form `ω = dλ` of `T*Q`. So for a
 Lagrangian submanifold, on which the induced form vanishes, the coisotropic model is the
 cotangent model of Weinstein's neighbourhood theorem. -/
 theorem exists_diffeomorph_coisotropicModelForm_zero :

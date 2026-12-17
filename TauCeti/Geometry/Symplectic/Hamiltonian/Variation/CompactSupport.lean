@@ -60,8 +60,9 @@ theorem tsupport_hamiltonianVectorField_uncurry_subset {P : Type*} [TopologicalS
     (ω : SymplecticForm V) (K : P → V → ℝ) :
     tsupport (fun w : P × V ↦ ω.hamiltonianVectorField (K w.1) w.2) ⊆ tsupport (uncurry K) := by
   simp only [hamiltonianVectorField_def]
-  exact (tsupport_comp_subset (g := ω.toBilinForm.toContinuousBilinearMap.inverse) (map_zero _)
-    fun w : P × V ↦ fderiv ℝ (K w.1) w.2).trans (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) K)
+  exact (tsupport_comp_subset (g := fun v ↦ -ω.toBilinForm.toContinuousBilinearMap.inverse v)
+    (by simp) fun w : P × V ↦ fderiv ℝ (K w.1) w.2).trans
+      (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) K)
 
 /-- The target derivatives `dX_{K(a)}(y)` of the Hamiltonian vector fields of a family `K` of
 Hamiltonians vanish outside the topological support of `(a, y) ↦ K a y`. -/

@@ -45,7 +45,7 @@ On the nonzero modes `D` is bounded below with a constant depending only on `2π
 quadratic Hamiltonian `ε ‖y‖²` by the segment `(1 - τ) ε ‖y‖² + τ H_s`: for small `ε > 0` every
 member keeps `‖dX‖ ≤ max a (1 / 2) < 2π` along `γ`, so the restrictions of the operators to the
 nonzero modes form a continuous family bounded below with one constant along the segment. At
-`τ = 0` the coefficient `-2ε J` is constant and the constant orbit at `0` is nondegenerate, so the
+`τ = 0` the coefficient `2ε J` is constant and the constant orbit at `0` is nondegenerate, so the
 operator is invertible
 (`isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible` in the namespace
 `TauCeti.SymplecticForm`) and its restriction is onto. Hence every restriction is onto
@@ -72,7 +72,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {J : AlmostComplexStructure V} {H : ℝ → V → ℝ} {γ : ℝ → V}
 
 /-- The linearized operator of the quadratic Hamiltonian `ε ‖y‖²` has the constant coefficient
-`-2ε J`, whatever the curve; when `ε ≠ 0` and `2 |ε| ‖J‖ < log 2` it is invertible. -/
+`2ε J`, whatever the curve; when `ε ≠ 0` and `2 |ε| ‖J‖ < log 2` it is invertible. -/
 private theorem isInvertible_floerSobolevOperator_const_mul_norm_sq
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
     [FiniteDimensional ℂ F] {Φ : F ≃L[ℝ] V} (hΦ : ∀ v, Φ (Complex.I • v) = J (Φ v))
@@ -81,11 +81,11 @@ private theorem isInvertible_floerSobolevOperator_const_mul_norm_sq
     (ω.floerSobolevOperator 2 (fun _ _ ↦ J.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun _ y ↦ ε * ‖y‖ ^ 2) u).IsInvertible := by
   set Jc := J.toLinearMap.toContinuousLinearMap
-  have hX : ω.hamiltonianVectorField (fun y ↦ ε * ‖y‖ ^ 2) = ⇑((ε * -2) • Jc) := by
+  have hX : ω.hamiltonianVectorField (fun y ↦ ε * ‖y‖ ^ 2) = ⇑((ε * 2) • Jc) := by
     funext y
     rw [hamiltonianVectorField_const_mul, hamiltonianVectorField_norm_sq hg]
     simp [Jc, smul_smul]
-  have hL : LipschitzWith ‖(ε * -2) • Jc‖₊
+  have hL : LipschitzWith ‖(ε * 2) • Jc‖₊
       (ω.timeDependentHamiltonianSuspension fun _ y ↦ ε * ‖y‖ ^ 2) :=
     ω.lipschitzWith_timeDependentHamiltonianSuspension_const _ (by rw [hX]; exact lipschitzWith _)
   have hF : ContDiff ℝ 2 (fun y : V ↦ ‖y‖ ^ 2) := contDiff_norm_sq ℝ
@@ -111,17 +111,17 @@ private theorem isInvertible_floerSobolevOperator_const_mul_norm_sq
   simp only [hX, ContinuousLinearMap.fderiv]
 
 /-- Along the segment `(1 - τ) ε ‖y‖² + τ G` of Hamiltonians, the derivative of the Hamiltonian
-vector field is the affine combination `(1 - τ) (-2ε J) + τ dX_G`. -/
+vector field is the affine combination `(1 - τ) (2ε J) + τ dX_G`. -/
 private theorem fderiv_hamiltonianVectorField_lineMap (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     {G : V → ℝ} (hG : ContDiff ℝ 2 G) (ε τ : ℝ) (y : V) :
     fderiv ℝ (ω.hamiltonianVectorField fun y ↦ (1 - τ) * (ε * ‖y‖ ^ 2) + τ * G y) y =
-      (1 - τ) • (ε * -2) • J.toLinearMap.toContinuousLinearMap +
+      (1 - τ) • (ε * 2) • J.toLinearMap.toContinuousLinearMap +
         τ • fderiv ℝ (ω.hamiltonianVectorField G) y := by
   set Jc := J.toLinearMap.toContinuousLinearMap
   have hXH : Differentiable ℝ (ω.hamiltonianVectorField G) :=
     (ω.contDiff_hamiltonianVectorField (n := 1) hG).differentiable one_ne_zero
   have hX : (ω.hamiltonianVectorField fun y ↦ (1 - τ) * (ε * ‖y‖ ^ 2) + τ * G y) =
-      fun y ↦ (1 - τ) • ((ε * -2) • Jc) y + τ • ω.hamiltonianVectorField G y := by
+      fun y ↦ (1 - τ) • ((ε * 2) • Jc) y + τ • ω.hamiltonianVectorField G y := by
     funext z
     rw [ω.hamiltonianVectorField_const_mul_add_const_mul
       ((contDiff_const.mul (contDiff_norm_sq ℝ)).differentiable two_ne_zero z)
@@ -129,7 +129,7 @@ private theorem fderiv_hamiltonianVectorField_lineMap (hg : ∀ v w, ω v (J w) 
       hamiltonianVectorField_norm_sq hg]
     simp [Jc, smul_smul]
   rw [hX]
-  exact (((((ε * -2) • Jc).hasFDerivAt (x := y)).const_smul (1 - τ)).add
+  exact (((((ε * 2) • Jc).hasFDerivAt (x := y)).const_smul (1 - τ)).add
     ((hXH y).hasFDerivAt.const_smul τ)).fderiv
 
 /-- The derivative of the Hamiltonian vector field along the segment of Hamiltonians is bounded by
@@ -138,7 +138,7 @@ private theorem norm_fderiv_hamiltonianVectorField_lineMap_le (hg : ∀ v w, ω 
     (hH : ContDiff ℝ 2 (Function.uncurry H)) {a : ℝ}
     (haγ : ∀ s, ‖fderiv ℝ (ω.hamiltonianVectorField (H s)) (γ s)‖ ≤ a) (ε τ s : ℝ) :
     ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ (1 - τ) * (ε * ‖y‖ ^ 2) + τ * H s y) (γ s)‖ ≤
-      |1 - τ| * ‖(ε * -2) • J.toLinearMap.toContinuousLinearMap‖ + |τ| * a := by
+      |1 - τ| * ‖(ε * 2) • J.toLinearMap.toContinuousLinearMap‖ + |τ| * a := by
   rw [fderiv_hamiltonianVectorField_lineMap hg (G := H s)
     (hH.comp (contDiff_const.prodMk contDiff_id))]
   refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
@@ -193,8 +193,8 @@ private theorem mul_norm_le_mul_norm_segmentOperator (hg : ∀ v w, ω v (J w) =
     {x : H1 V} (hx : sliceAverageL x = 0) :
     (2 * π - max a (1 / 2)) * ‖x‖ ≤ (2 * π + 1) * ‖segmentOperator ω J H γ ε τ x‖ := by
   have hb : max a (1 / 2) < 2 * π := max_lt ha (by linarith [two_le_pi])
-  have hQ : ‖(ε * -2) • J.toLinearMap.toContinuousLinearMap‖ ≤ max a (1 / 2) := by
-    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_neg, abs_two]
+  have hQ : ‖(ε * 2) • J.toLinearMap.toContinuousLinearMap‖ ≤ max a (1 / 2) := by
+    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_two]
     refine le_trans ?_ (le_max_right _ _)
     linarith
   have hbound : ∀ s, ‖fderiv ℝ (ω.hamiltonianVectorField

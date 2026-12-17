@@ -179,7 +179,7 @@ torus fibration onto `U` for the restriction of the standard symplectic form: a 
 with connected Lagrangian fibres. -/
 theorem isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler (hm : 0 < m) (hκ : 0 < κ)
     {U : Opens (Fin 2 → ℝ)} (hU : U ≤ keplerBoundRegularValues m κ) :
-    (((SymplecticForm.isNondegenerate_constSmooth (stdSymplecticForm (V := V))
+    (((SymplecticForm.isNondegenerate_constSmooth (canSymplecticForm (V := V))
       ).mpullback_subtype_val (puncturedPhaseSpace V)).mpullback_subtype_val
       (U.comap ⟨_, (isIntegrableSystem_centralForceEnergyMomentumMap b hm.ne'
         (contDiffOn_kepler_potential κ)).contMDiff.continuous⟩)).IsLagrangianTorusFibration

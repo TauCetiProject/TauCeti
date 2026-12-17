@@ -22,7 +22,7 @@ signature (`TauCeti.Manifold.ContMDiffNondegenerateMetric`), and let
 `L(v) = ½ g(v, v)` be its kinetic Lagrangian (`TauCeti.mechanicalLagrangian g 0`). Its Legendre
 map `FL(v) = g(v, ·)` pulls the canonical symplectic form of `T*M` back to the Cartan two-form
 `ω_L` on `TM`, and the *Lagrangian vector field* is the Hamiltonian vector field `X_E` of the energy
-`E_L(v) = ½ g(v, v)` for `ω_L`, with `ι_(X_E) ω_L = dE_L`.
+`E_L(v) = ½ g(v, v)` for `ω_L`, with `ι_(X_E) ω_L = -dE_L`.
 
 This file proves that `X_E` is the spray of the Levi-Civita connection of `g`: read in the chart
 of `TM` at a tangent vector `v` at `x`, it is
@@ -34,9 +34,9 @@ where `Γ` is the Christoffel map of any Levi-Civita connection of `g` in the tr
 namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric` like the other results on `g`).
 The computation takes place in the chart at `v`, where `FL(q, u) = (q, G(q) u)` and
 `E_L(q, u) = ½ G(q)(u, u)` for the chart metric `G`. The canonical form gives
-`ω_L((a, b), (a', b')) = (G b' + DG(a') u)(a) - (G b + DG(a) u)(a')` at `(q, u)`, and metric
+`ω_L((a, b), (a', b')) = (G b + DG(a) u)(a') - (G b' + DG(a') u)(a)` at `(q, u)`, and metric
 compatibility in coordinates, `DG(a)(v, w) = G(Γ(v, a), w) + G(v, Γ(w, a))`, together with the
-symmetry of `G` and of `Γ` (torsion freeness) turns `ω_L((u, -Γ(u, u)), ·)` into `dE_L`
+symmetry of `G` and of `Γ` (torsion freeness) turns `ω_L((u, -Γ(u, u)), ·)` into `-dE_L`
 (`IsLeviCivitaConnection.eval₂_cartanTwoForm_mechanicalLagrangian_zero`).
 This pointwise identity holds at boundary and corner points as well; identifying `X_E` itself uses
 the nondegeneracy of `ω_L`, which is known on boundaryless tangent bundles.
@@ -237,7 +237,7 @@ open Module in
 energy.** For the kinetic Lagrangian `L(v) = ½ g(v, v)` of a nondegenerate metric `g` and a
 Levi-Civita connection of `g`, the vector `(v, -Γ_x(v, v))` at a tangent vector `v` at `x`, read in
 the chart of `TM` at `v` with `Γ` the Christoffel map in the trivialization at `x`, satisfies
-`ω_L((v, -Γ_x(v, v)), Y) = dE_L(Y)` for the Cartan two-form `ω_L` and the energy `E_L`. -/
+`ω_L((v, -Γ_x(v, v)), Y) = -dE_L(Y)` for the Cartan two-form `ω_L` and the energy `E_L`. -/
 theorem IsLeviCivitaConnection.eval₂_cartanTwoForm_mechanicalLagrangian_zero
     (hcov : g.IsLeviCivitaConnection cov)
     {ι : Type*} [Fintype ι] (basis : Basis ι ℝ E) (z : TangentBundle I M)
@@ -247,7 +247,7 @@ theorem IsLeviCivitaConnection.eval₂_cartanTwoForm_mechanicalLagrangian_zero
         ((z.snd, -christoffelMap basis (cov.isCovariantDerivativeOn
           (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.snd z.snd) :
           TangentSpace I.tangent z) Y =
-      mvfderiv I.tangent (lagrangianEnergy (mechanicalLagrangian g 0)) z Y := by
+      -mvfderiv I.tangent (lagrangianEnergy (mechanicalLagrangian g 0)) z Y := by
   obtain ⟨a, b⟩ := Y
   -- Abbreviations for the chart data at the base point `x`: the chart metric `G` at the chart
   -- image of `x`, its derivative `DG`, the fibre coordinate `u` and the Christoffel map `Γ`.

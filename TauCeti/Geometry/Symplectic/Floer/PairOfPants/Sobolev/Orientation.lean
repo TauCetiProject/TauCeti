@@ -60,7 +60,7 @@ again the case `c = 0` of the statements for a recentred output end
 (`detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_congr`,
 `detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_eq_map`), which move
 the map into the data: the operator along `u + d(μ, ·)` is that along `u` of the data read at the
-target point moved by `d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`
+target point moved by `d(μ, z)`, with `K_t` corrected by `ω(∂t d(μ, z), ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`).
 
 ## Main results

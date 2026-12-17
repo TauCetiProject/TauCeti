@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 # The frontier condition at the fixed piece of a linear symplectic representation
 
 Let a group `K` act smoothly and linearly on a finite-dimensional real symplectic vector space
-`(V, ω)` by linear symplectomorphisms, with quadratic momentum map `μ(v)(ξ) = ½ ω(ξ_V v, v)`
+`(V, ω)` by linear symplectomorphisms, with quadratic momentum map `μ(v)(ξ) = ½ ω(v, ξ_V v)`
 (`TauCeti.SymplecticForm.linearActionMomentMap`). This is the local model of singular reduction:
 for a proper Hamiltonian action of `G` and a point `p` with stabilizer `K = G_p`, a neighbourhood
 of the image of `p` in the reduced space is isomorphic to a neighbourhood of the image of `0` in

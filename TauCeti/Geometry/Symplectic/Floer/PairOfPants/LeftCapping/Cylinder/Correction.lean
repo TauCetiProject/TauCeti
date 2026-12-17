@@ -32,7 +32,7 @@ family whose ends move.
 
 **The correction.** The derivative of `φ'_1` at a point sent to `z` is multiplication by the
 complex number `a(z) = -2π (z - 1)`. Let `c(z) = (a₁ F(u)(z) - a₂ J F(u)(z)) / |a(z)|²`, so that
-`(a₁ + a₂ J) c = F(u)`, and add to `K_s` and `K_t` the Hamiltonians `ω(a₁ c, ·)` and `ω(a₂ c, ·)`,
+`(a₁ + a₂ J) c = F(u)`, and add to `K_s` and `K_t` the Hamiltonians `ω(-a₁ c, ·)` and `ω(-a₂ c, ·)`,
 linear in the target point and supported in `K`. Then:
 
 * `u` solves the Floer equation of the corrected data on the whole capped surface
@@ -41,11 +41,11 @@ linear in the target point and supported in `K`. Then:
   zeroth-order term `ρ^(-1/2) (dJ(u) ·) (a₂ c)`, which is bounded on `K`
   (`TauCeti.SymplecticForm.floerLinearizationCoeff_add_apply_left`), so `D_u` changes by a compact
   operator (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_eqOn`);
-* read through `φ'_1`, the correction is the Hamiltonian `ω(|a|² c, ·)` added to the component of
+* read through `φ'_1`, the correction is the Hamiltonian `ω(-|a|² c, ·)` added to the component of
   the perturbation along `∂s` alone: its component along `∂t` is
-  `-a₂ ω(a₁ c, ·) + a₁ ω(a₂ c, ·) = 0`. A Hamiltonian linear in the target point added to `K_s` does
-  not change the linearized operator, so the operators on the cylinder of the corrected data and of
-  the data coincide.
+  `-a₂ ω(-a₁ c, ·) + a₁ ω(-a₂ c, ·) = 0`. A Hamiltonian linear in the target point added to `K_s`
+  does not change the linearized operator, so the operators on the cylinder of the corrected data
+  and of the data coincide.
 
 ## Main results
 
@@ -104,15 +104,15 @@ private def correction (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks K
       (chartCoeff z).2 • (J z (u z)).toLinearMap.toContinuousLinearMap (ω.floerOperator
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z))
 
-/-- The corrected perturbation `K_s + ω(a₁ c, ·)`. -/
+/-- The corrected perturbation `K_s + ω(-a₁ c, ·)`. -/
 private def correctedKs (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ)
     (u : ℝ × ℝ → V) : ℝ × ℝ → V → ℝ :=
-  fun z y ↦ Ks z y + ω ((chartCoeff z).1 • ω.correction J Ks Kt u z) y
+  fun z y ↦ Ks z y + ω (-(chartCoeff z).1 • ω.correction J Ks Kt u z) y
 
-/-- The corrected perturbation `K_t + ω(a₂ c, ·)`. -/
+/-- The corrected perturbation `K_t + ω(-a₂ c, ·)`. -/
 private def correctedKt (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ)
     (u : ℝ × ℝ → V) : ℝ × ℝ → V → ℝ :=
-  fun z y ↦ Kt z y + ω ((chartCoeff z).2 • ω.correction J Ks Kt u z) y
+  fun z y ↦ Kt z y + ω (-(chartCoeff z).2 • ω.correction J Ks Kt u z) y
 
 /-- On the capped surface the derivative of the chart does not vanish. -/
 private theorem chartCoeff_sq_add_sq_ne_zero {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
@@ -136,8 +136,8 @@ private theorem floerOperator_corrected_eq_zero {z : ℝ × ℝ} (hz : z ∈ cap
     ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (ω.correctedKs J Ks Kt u) (ω.correctedKt J Ks Kt u) u z = 0 := by
   have h := ω.floerOperator_add_apply_left (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u
-    (fun z ↦ (chartCoeff z).1 • ω.correction J Ks Kt u z)
-    (fun z ↦ (chartCoeff z).2 • ω.correction J Ks Kt u z) hKs hKt
+    (fun z ↦ -(chartCoeff z).1 • ω.correction J Ks Kt u z)
+    (fun z ↦ -(chartCoeff z).2 • ω.correction J Ks Kt u z) hKs hKt
   refine h.trans ?_
   simp only [correction, LinearMap.coe_toContinuousLinearMap', map_smul]
   set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z
@@ -188,13 +188,13 @@ private theorem floerConformalJetCoeff_corrected {z : ℝ × ℝ} (hKs : ContDif
         ω.correctionCoeff J Ks Kt u z := by
   have h := ω.floerLinearizationCoeff_add_apply_left
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u
-    (fun z ↦ (chartCoeff z).1 • ω.correction J Ks Kt u z)
-    (fun z ↦ (chartCoeff z).2 • ω.correction J Ks Kt u z)
+    (fun z ↦ -(chartCoeff z).1 • ω.correction J Ks Kt u z)
+    (fun z ↦ -(chartCoeff z).2 • ω.correction J Ks Kt u z)
     (.of_forall fun y ↦ (hKs.differentiable (by norm_num)) y)
     (.of_forall fun y ↦ (hKt.differentiable (by norm_num)) y)
   unfold correctedKs correctedKt
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, h]
-  ext v <;> simp [firstOrderJetCoeff_apply, correctionCoeff, smul_sub]
+  ext v <;> simp [firstOrderJetCoeff_apply, correctionCoeff, sub_eq_add_neg]
 
 private theorem continuous_chartCoeff_fst : Continuous fun z : ℝ × ℝ ↦ (chartCoeff z).1 := by
   unfold chartCoeff; fun_prop
@@ -289,12 +289,12 @@ private theorem perturbationPullback_corrected_stdComplexLineImag :
   ring
 
 /-- Read through `φ'_1`, the correction adds to the component of the perturbation along `∂s` the
-linear Hamiltonian `ω((a₁² + a₂²) c, ·)`. -/
+linear Hamiltonian `ω(-(a₁² + a₂²) c, ·)`. -/
 private theorem perturbationPullback_corrected_stdComplexLineReal :
     perturbationPullback (positiveEndChart one) (ω.correctedKs J Ks Kt u) (ω.correctedKt J Ks Kt u)
         stdComplexLineReal =
       fun ζ y ↦ perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal ζ y +
-        ω (((chartCoeff (positiveEndChart one ζ)).1 ^ 2 +
+        ω (-((chartCoeff (positiveEndChart one ζ)).1 ^ 2 +
           (chartCoeff (positiveEndChart one ζ)).2 ^ 2) •
             ω.correction J Ks Kt u (positiveEndChart one ζ)) y := by
   funext ζ y
@@ -344,7 +344,7 @@ private theorem floerSobolevOperator_perturbationPullback_corrected
   congr 2
   funext ζ
   rw [floerJetCoeff_def, floerJetCoeff_def, ω.floerLinearizationCoeff_add_apply_left _ _ _ _
-    (hd stdComplexLineReal ζ) (hd stdComplexLineImag ζ), map_zero, sub_zero]
+    (hd stdComplexLineReal ζ) (hd stdComplexLineImag ζ), map_zero, add_zero]
 
 /-! ### Fredholm property and index -/
 

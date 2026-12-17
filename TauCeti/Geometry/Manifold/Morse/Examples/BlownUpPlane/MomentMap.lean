@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
-# The height of the blown-up plane is the moment map of its circle action
+# The height of the blown-up plane is minus the moment map of its circle action
 
 The plane blown up at `[0 : 1 : 0]` is the incidence surface
 
@@ -25,21 +25,24 @@ it by
 `t • ([z₀ : z₁ : z₂], [w₀ : w₁]) = ([e^{it} z₀ : z₁ : e^{-it} z₂], [e^{it} w₀ : e^{-it} w₁])`
 
 (`TauCeti.projectiveBlownUpPlaneCircleDiffeomorph`). This file shows, for every real `ε`, that
-this action preserves `Ω_ε` and that, with the convention `ι_{X_f} Ω = df`, the circle-invariant
-height
+this action preserves `Ω_ε` and that, with the convention `ι_{X_f} Ω = -df`, the negative of the
+circle-invariant height
 
 `f = -(|z₀|² - |z₂|²) / (|z₀|² + |z₁|² + |z₂|²) - ε (|w₀|² - |w₁|²) / (|w₀|² + |w₁|²)`
 
 (`TauCeti.projectiveBlownUpPlaneHeight ε`) is its moment map: the velocity `X` of the action at
-`t = 0` (`TauCeti.projectiveBlownUpPlaneCircleVectorField`) satisfies `ι_X Ω_ε = df`. The factor
+`t = 0` (`TauCeti.projectiveBlownUpPlaneCircleVectorField`) satisfies `ι_X Ω_ε = df`, so `X` is the
+Hamiltonian vector field of `-f`. The factor
 `2π` and the parametrization `t ↦ e^{it}` of the circle are exactly the normalization under which
 this holds with no further constant.
 
 On `ℂP² × ℂP¹` the action is the product of the diagonal circle actions with weights `(1, 0, -1)`
 and `(1, -1)` (`TauCeti.projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction`),
-whose velocities are the Hamiltonian vector fields, for `2π ω_FS`, of the two terms of the height
+whose velocities are the Hamiltonian vector fields, for `2π ω_FS`, of the negatives of the two
+terms of the height
 (`TauCeti.ComplexProjectiveSpace.isHamiltonianVectorField_projectiveDiagonalVectorField`). The
-product field is therefore the Hamiltonian vector field of the ambient height for the ambient form
+product field is therefore the Hamiltonian vector field of minus the ambient height for the ambient
+form
 `2π (pr₁^* ω_FS + ε pr₂^* ω_FS)`. Since `B` is invariant, the inclusion of `B` carries the
 velocity of the action on `B` to that product field
 (`TauCeti.mfderiv_subtypeVal_projectiveBlownUpPlaneCircleVectorField`), and both statements
@@ -51,7 +54,7 @@ restrict to `B`.
   the circle action preserves `Ω_ε`.
 * `TauCeti.projectiveBlownUpPlaneCircleVectorField`: the velocity of the circle action.
 * `TauCeti.isHamiltonianVectorField_projectiveBlownUpPlaneCircleVectorField`: it is the
-  Hamiltonian vector field of the height, `ι_X Ω_ε = df`.
+  Hamiltonian vector field of minus the height, `ι_X Ω_ε = df`.
 
 ## References
 
@@ -186,52 +189,63 @@ theorem mfderiv_subtypeVal_projectiveBlownUpPlaneCircleVectorField (x : projecti
       (Manifold.tangentSpaceProdEquiv_apply _ _)).trans
         (Manifold.tangentSpaceProdEquiv_apply _ _).symm))
 
-/-- The ambient height `-(|z₀|² - |z₂|²) / ∑ⱼ |zⱼ|² - ε (|w₀|² - |w₁|²) / ∑ⱼ |wⱼ|²` on
-`ℂP² × ℂP¹` has the pair of the velocities of the diagonal circle actions as Hamiltonian vector
+/-- Changing the sign of the weights changes the sign of the moment function. -/
+private theorem projectiveMomentFunction_neg_apply {m : ℕ} (w : Fin (m + 1) → ℝ)
+    (p : ℙ ℂ (Fin (m + 1) → ℂ)) :
+    projectiveMomentFunction ℂ (-w) p = -projectiveMomentFunction ℂ w p := by
+  induction p using Projectivization.ind with
+  | h v hv =>
+    rw [projectiveMomentFunction_mk, projectiveMomentFunction_mk, ← neg_div,
+      ← Finset.sum_neg_distrib]
+    simp only [Pi.neg_apply, neg_mul]
+
+/-- Minus the ambient height, `(|z₀|² - |z₂|²) / ∑ⱼ |zⱼ|² + ε (|w₀|² - |w₁|²) / ∑ⱼ |wⱼ|²` on
+`ℂP² × ℂP¹`, has the pair of the velocities of the diagonal circle actions as Hamiltonian vector
 field, for the ambient form `2π (pr₁^* ω_FS + ε pr₂^* ω_FS)`. -/
 private theorem isHamiltonianVectorField_projectiveBlownUpPlaneAmbientForm (ε : ℝ) :
     (projectiveBlownUpPlaneAmbientForm ε).IsHamiltonianVectorField
-      (fun p ↦ projectiveMomentFunction ℂ ![-1, 0, 1] p.1 +
-        ε * projectiveMomentFunction ℂ ![-1, 1] p.2)
+      (fun p ↦ projectiveMomentFunction ℂ ![1, 0, -1] p.1 +
+        ε * projectiveMomentFunction ℂ ![1, -1] p.2)
       (Manifold.prodVectorField (projectiveDiagonalVectorField ![1, 0, -1])
         (projectiveDiagonalVectorField ![1, -1])) := by
-  have hw₂ : (-![1, 0, -1] : Fin 3 → ℝ) = ![-1, 0, 1] := by
-    funext i; fin_cases i <;> simp
-  have hw₁ : (-![1, -1] : Fin 2 → ℝ) = ![-1, 1] := by
-    funext i; fin_cases i <;> simp
   have h₂ := isHamiltonianVectorField_projectiveDiagonalVectorField (n := 2) ![1, 0, -1]
   have h₁ := isHamiltonianVectorField_projectiveDiagonalVectorField (n := 1) ![1, -1]
-  rw [hw₂] at h₂
-  rw [hw₁] at h₁
   have hform : projectiveBlownUpPlaneAmbientForm ε =
       ((2 * Real.pi) • projectivizationFubiniStudyForm 2).prod
         (ε • ((2 * Real.pi) • projectivizationFubiniStudyForm 1)) := by
     simp only [projectiveBlownUpPlaneAmbientForm_def, SmoothTwoForm.prod_def, smul_add,
       SmoothForm.mpullback_smul, smul_comm ε]
   rw [hform]
-  have hM₂ : ContMDiff 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ) ∞ (projectiveMomentFunction ℂ ![-1, 0, 1]) :=
+  have hM₂ : ContMDiff 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ) ∞ (projectiveMomentFunction ℂ ![1, 0, -1]) :=
     contMDiff_projectiveMomentFunction _
-  have hM₁ : ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ) ∞ (ε • projectiveMomentFunction ℂ ![-1, 1]) :=
+  have hM₁ : ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ) ∞ (ε • projectiveMomentFunction ℂ ![1, -1]) :=
     (contMDiff_projectiveMomentFunction _).const_smul ε
   -- Rescaling the form on `ℂP¹` by `ε` rescales its Hamiltonian by `ε`.
   exact h₂.prod (h₁.smul_form ε) (hM₂.mdifferentiable (by simp)) (hM₁.mdifferentiable (by simp))
 
-/-- **The height is the moment map of the circle action on the blown-up plane.** For every real
-`ε`, the velocity `X` of the circle action is the Hamiltonian vector field of the height `f` for
-the Kähler form `Ω_ε`: `ι_X Ω_ε = df`. -/
+/-- **Minus the height is the moment map of the circle action on the blown-up plane.** For every
+real `ε`, the velocity `X` of the circle action is the Hamiltonian vector field of `-f`, for the
+height `f` and the Kähler form `Ω_ε`: `ι_X Ω_ε = df`. -/
 theorem isHamiltonianVectorField_projectiveBlownUpPlaneCircleVectorField (ε : ℝ) :
     (projectiveBlownUpPlaneKahlerForm ε).IsHamiltonianVectorField
-      (projectiveBlownUpPlaneHeight ε) projectiveBlownUpPlaneCircleVectorField := by
+      (-projectiveBlownUpPlaneHeight ε) projectiveBlownUpPlaneCircleVectorField := by
   have hval := (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real ∞).contMDiff
   have hg : ContMDiff (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) 𝓘(ℝ) ∞
-      (fun p : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ) ↦ projectiveMomentFunction ℂ ![-1, 0, 1] p.1 +
-        ε * projectiveMomentFunction ℂ ![-1, 1] p.2) :=
+      (fun p : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ) ↦ projectiveMomentFunction ℂ ![1, 0, -1] p.1 +
+        ε * projectiveMomentFunction ℂ ![1, -1] p.2) :=
     ((contMDiff_projectiveMomentFunction _).comp contMDiff_fst).add
       (contMDiff_const.mul ((contMDiff_projectiveMomentFunction _).comp contMDiff_snd))
-  have hf : projectiveBlownUpPlaneHeight ε =
-      (fun p : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ) ↦ projectiveMomentFunction ℂ ![-1, 0, 1] p.1 +
-        ε * projectiveMomentFunction ℂ ![-1, 1] p.2) ∘ Subtype.val :=
-    funext projectiveBlownUpPlaneHeight_def
+  have hw₂ : (-![1, 0, -1] : Fin 3 → ℝ) = ![-1, 0, 1] := by
+    funext i; fin_cases i <;> simp
+  have hw₁ : (-![1, -1] : Fin 2 → ℝ) = ![-1, 1] := by
+    funext i; fin_cases i <;> simp
+  have hf : -projectiveBlownUpPlaneHeight ε =
+      (fun p : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ) ↦ projectiveMomentFunction ℂ ![1, 0, -1] p.1 +
+        ε * projectiveMomentFunction ℂ ![1, -1] p.2) ∘ Subtype.val := by
+    funext x
+    rw [Pi.neg_apply, projectiveBlownUpPlaneHeight_def, ← hw₂, ← hw₁,
+      projectiveMomentFunction_neg_apply, projectiveMomentFunction_neg_apply, Function.comp_apply]
+    ring
   rw [projectiveBlownUpPlaneKahlerForm_def, hf]
   exact (isHamiltonianVectorField_projectiveBlownUpPlaneAmbientForm ε).mpullback hval
     (fun _ ↦ (hg _).mdifferentiableAt (by simp))

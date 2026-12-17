@@ -45,7 +45,7 @@ chart `k ↦ θ_k`, with values in the `C^∞` maps `M → T*M`, sends the ident
 (`Diffeomorph.diagonalChart_id`) and is continuous at every map close enough to the identity
 (`Diffeomorph.eventually_continuousAt_diagonalChart`). The one-form is unique
 (`Diffeomorph.eq_of_symm_section_mem_graph`), and when `k` is a diffeomorphism and `φ` pulls
-`ω = -dλ` back to `pr₂^* σ - pr₁^* σ`, it is closed exactly when `k` preserves `σ`
+`ω = dλ` back to `pr₂^* σ - pr₁^* σ`, it is closed exactly when `k` preserves `σ`
 (`Diffeomorph.mpullback_eq_iff_isClosed_of_symm_section_eq_graph`).
 
 **The inverse chart.** For a map `S : M → T*M` near the zero section, `S` has values in `V`, and

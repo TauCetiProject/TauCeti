@@ -59,7 +59,7 @@ closed symplectic manifold, the energy bound of the family (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le`) says that, whatever
 the neck positions, the Floer energy over `S` exceeds the topological energy
-`∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`, the symplectic area plus the outer Hamiltonian terms at
+`∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`, the symplectic area plus the outer Hamiltonian terms at
 the asymptotic orbits `x_q`, by at most `∑ q, (B_q + Δ_q)`. The data `K_L` are smooth jointly in
 the neck positions, the domain point and the target point of `M`, so the Hamiltonians read in a
 symplectic chart `φ : M ⊇ U → V`, such as a Darboux chart, are `C³` in `(p, z, y)`. The
@@ -349,7 +349,7 @@ for a compact `D ⊆ S`. There is a threshold `δ > 0` with the following proper
 maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the structures
 `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to loops
 `xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, whose topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and with `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`;
+`∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and with `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`;
 finiteness of their energy is not assumed. Then there are a subsequence `ψ`, a limit `p₀ ∈ C` of
 `p_{ψ n}`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, and a map `v`, continuous on
 `Ω \ Z` with values in `K`, such that along `ψ` every disc about a point of `Z` eventually carries
@@ -395,7 +395,7 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       (∀ k, MapsTo (u k) Ω K) →
       ∃ (ψ : ℕ → ℕ) (p₀ : P) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧ p₀ ∈ C ∧

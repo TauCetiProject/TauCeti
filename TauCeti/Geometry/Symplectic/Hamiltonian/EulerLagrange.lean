@@ -40,7 +40,7 @@ of `H`, which is `(δq, δp) ↦ -∂_q L(q, w) δq + δp(w)`
 (`TauCeti.hasFDerivAt_legendreHamiltonian`). These results, and energy conservation below, hold
 for an arbitrary real normed space `E`. The Hamiltonian vector field and the trajectory results
 that follow assume in addition that `E` is finite-dimensional, as the Hamiltonian vector field
-API on `E × E'` does. With the convention `ι_{X_H} ω = dH`, the Hamiltonian vector field of `H` is
+API on `E × E'` does. With the convention `ι_{X_H} ω = -dH`, the Hamiltonian vector field of `H` is
 therefore
 
 `X_H(q, p) = (w(q, p), ∂_q L(q, w(q, p)))`
@@ -79,7 +79,7 @@ is in `TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.TimeDependent`.
 
 The Euler–Lagrange equations also come directly from the Lagrangian side. Let `X` be a vector
 at `(q, v)` with base component `v`. It solves the Lagrangian equation
-`ω(dFL X, dFL W) = dE_L(W)` for every `W`, that is `ι_X (FL^* ω) = dE_L`, exactly when the
+`ω(dFL X, dFL W) = -dE_L(W)` for every `W`, that is `ι_X (FL^* ω) = -dE_L`, exactly when the
 momentum changes along `X` by the force, `d(∂_v L)(X) = ∂_q L(q, v)`
 (`TauCeti.symplecticForm_fderiv_linearLegendreMap_apply_eq_iff`): pairing with a horizontal
 direction `(b, 0)`, the mixed second derivatives of `L` occur on both sides and cancel. So a curve
@@ -253,7 +253,7 @@ theorem energy_eq_of_eulerLagrange {L : E × E → ℝ} {q v : ℝ → E}
 
 /-! ### The Lagrangian vector field
 
-The Lagrangian vector field `X` of `L` solves `ι_X (FL^* ω) = dE_L` for the energy
+The Lagrangian vector field `X` of `L` solves `ι_X (FL^* ω) = -dE_L` for the energy
 `E_L(q, v) = ∂_v L(q, v)(v) - L(q, v)`. In bundle charts of a tangent bundle this is the equation
 satisfied by the Lagrangian vector field of a Lagrangian on a manifold. -/
 
@@ -273,13 +273,13 @@ theorem differentiableAt_linearLegendreMap {L : E × E → ℝ} {x : E × E}
 
 /-- **The Lagrangian equation is the force law, pointwise.** Let `L` be `C²` at `x = (q, v)` and
 let `X` be a vector with base component `X.1 = v`. Then `X` solves the Lagrangian equation
-`ω(dFL X, dFL W) = dE_L(W)` for every `W`, where `ω` is the canonical symplectic form of `E × E'`,
+`ω(dFL X, dFL W) = -dE_L(W)` for every `W`, where `ω` is the canonical symplectic form of `E × E'`,
 exactly when the momentum changes along `X` by the force: `d(∂_v L)(X) = ∂_q L(q, v)`. -/
 theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_iff {L : E × E → ℝ} {x X : E × E}
     (hL : ContDiffAt ℝ 2 L x) (hX₁ : X.1 = x.2) :
     (∀ W, strongDualCotangentSymplecticForm (fderiv ℝ (linearLegendreMap L) x X)
       (fderiv ℝ (linearLegendreMap L) x W) =
-        fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) x W) ↔
+        -fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) x W) ↔
       (fderiv ℝ (linearLegendreMap L) x X).2 = fderiv ℝ (fun q ↦ L (q, x.2)) x.1 := by
   have hF : DifferentiableAt ℝ (fun y ↦ (linearLegendreMap L y).2) x :=
     (differentiableAt_linearLegendreMap hL).snd
@@ -319,14 +319,14 @@ theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_iff {L : E × E → ℝ
 
 /-- **Integral curves of the Lagrangian vector field satisfy the Euler–Lagrange equation.** Let
 `L` be `C²` at `(q t, v t)`, and let the curve `s ↦ (q s, v s)` have velocity `X` at `t`, where
-`X.1 = v t` and `X` solves the Lagrangian equation `ω(dFL X, dFL W) = dE_L(W)` for every `W`. Then
+`X.1 = v t` and `X` solves the Lagrangian equation `ω(dFL X, dFL W) = -dE_L(W)` for every `W`. Then
 `q'(t) = v(t)` and `d/dt ∂_v L(q, v) = ∂_q L(q, v)` at `t`. -/
 theorem eulerLagrange_of_hasDerivAt_of_symplecticForm {L : E × E → ℝ} {q v : ℝ → E} {X : E × E}
     {t : ℝ} (hL : ContDiffAt ℝ 2 L (q t, v t)) (hγ : HasDerivAt (fun s ↦ (q s, v s)) X t)
     (hX₁ : X.1 = v t)
     (hX : ∀ W, strongDualCotangentSymplecticForm (fderiv ℝ (linearLegendreMap L) (q t, v t) X)
       (fderiv ℝ (linearLegendreMap L) (q t, v t) W) =
-        fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W) :
+        -fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W) :
     HasDerivAt q (v t) t ∧
       HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L (q s, u)) (v s))
         (fderiv ℝ (fun y ↦ L (y, v t)) (q t)) t := by
@@ -340,7 +340,7 @@ theorem eulerLagrange_of_hasDerivAt_of_symplecticForm {L : E × E → ℝ} {q v 
 /-- **Solutions of the Euler–Lagrange equation solve the Lagrangian equation.** Let `L` be `C²` at
 `(q t, v t)`, and let the curve `s ↦ (q s, v s)` have velocity `X` at `t`. If `q'(t) = v(t)` and
 `d/dt ∂_v L(q, v) = ∂_q L(q, v)` at `t`, then `X.1 = v t` and `X` solves the Lagrangian equation
-`ω(dFL X, dFL W) = dE_L(W)` for every `W`. This is the converse of
+`ω(dFL X, dFL W) = -dE_L(W)` for every `W`. This is the converse of
 `TauCeti.eulerLagrange_of_hasDerivAt_of_symplecticForm`. -/
 theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange {L : E × E → ℝ}
     {q v : ℝ → E} {X : E × E} {t : ℝ} (hL : ContDiffAt ℝ 2 L (q t, v t))
@@ -350,7 +350,7 @@ theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange {L : E
     X.1 = v t ∧ ∀ W, strongDualCotangentSymplecticForm
         (fderiv ℝ (linearLegendreMap L) (q t, v t) X)
         (fderiv ℝ (linearLegendreMap L) (q t, v t) W) =
-      fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W := by
+      -fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W := by
   have hX₁ : X.1 = v t := HasDerivAt.unique hγ.fst hq
   -- The momentum along the curve is the second component of its Legendre lift.
   have h : HasDerivAt (fun s ↦ linearLegendreMap L (q s, v s))

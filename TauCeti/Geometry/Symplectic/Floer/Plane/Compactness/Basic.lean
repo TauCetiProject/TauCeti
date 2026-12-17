@@ -47,9 +47,12 @@ plane. This file proves the resulting interior part of Gromov–Floer compactnes
   (`exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pssPlanePerturbation` in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
+For a manifold target the capped action `TauCeti.cappedLoopAction` enters the energy identity with
+the opposite sign: the energy is at most `-ε a + B`, and the hypothesis is `-ε aₖ ≤ A`.
 Both statements hold for the positive and for the negative plane. Since `ε a ≥ -B` for every
-solution, the bound `A + B` on the energy is nonnegative. On a manifold, the energy density of a
-`C¹` solution is moreover integrable over the plane, with integral at most `A + B`:
+solution in a vector space, and `ε a ≤ B` for every solution in a manifold, the bound `A + B` on the
+energy is nonnegative. On a manifold, the energy density of a `C¹` solution is moreover integrable
+over the plane, with integral at most `A + B`:
 `SmoothTwoForm.IsNondegenerate.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le`.
 Windows that move off to `∞` along the end, where Floer cylinders break off, are treated in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End`. In a closed manifold, with no
@@ -187,7 +190,7 @@ given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and let `J(z, x)` 
 tangent spaces of `M` tamed by `ω`. Let `u` be a `C¹` solution of `(du - X_K)^{0,1} = 0` on the
 plane for `J(z, u)` whose end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc
 `u ∘ endDisc R` of the plane that it bounds, have capped actions converging to `a` as `R → ∞`, with
-`ε a ≤ A`. Then the energy density of `u` is integrable over the plane, with integral at most
+`-ε a ≤ A`. Then the energy density of `u` is integrable over the plane, with integral at most
 `A + B`. -/
 theorem integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
@@ -200,7 +203,7 @@ theorem integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le
     {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
         (𝓝 a))
-    (hA : p.endSign * a ≤ A) :
+    (hA : -(p.endSign * a) ≤ A) :
     Integrable (ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u) ∧
     ∫ z, ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
@@ -237,7 +240,7 @@ points.** Let `K` be the perturbation of a PSS plane `p` with end sign `ε`, giv
 `D × φ(C)`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions
 of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops along the circles
 `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it bounds, have
-capped actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
+capped actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
 `Ω ⊆ D`. Then there are a subsequence `ψ`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B`, and a map
 `v`, continuous on `Ω \ Z` with values in `C`, such that along `ψ` every disc about a point of `Z`
 eventually carries energy at least `δ`, the differentials of the coordinate maps `φ ∘ u_{ψ n}` are
@@ -266,7 +269,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pssPlanePe
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) → (∀ k, MapsTo (u k) Ω C) →
+      (∀ k, -(p.endSign * a k) ≤ A) → (∀ k, MapsTo (u k) Ω C) →
       ∃ (ψ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧
         ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + B ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity

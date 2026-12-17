@@ -24,7 +24,7 @@ Let `ω` be a two-form on a compact boundaryless manifold `M` that is weakly exa
 every sphere vanishing (`TauCeti.IsWeaklyExact`), as for the symplectic form of a closed
 symplectically aspherical manifold, and let `H` be a Hamiltonian of period one in time. The action
 of a contractible loop `γ` is `A_H(γ) = ∫ w^* ω - ∫₀¹ H(t, γ(t)) dt` for any cap `w` of `γ`
-(`TauCeti.contractibleLoopAction`), and along a Floer cylinder it decreases by the energy
+(`TauCeti.contractibleLoopAction`), and along a Floer cylinder it increases by the energy
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_contractibleLoopAction_sub`).
 
 A sequence of Floer cylinders of bounded energy can break: its energy may split into pieces that

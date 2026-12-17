@@ -23,18 +23,18 @@ Piunikhin–Salamon–Schwarz maps, or a constant `ρ ∈ [0, 1]`, as in a one-p
 `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity` turns curvature bounds into
 energy bounds, so such a family needs a curvature bound that is uniform in the cutoff.
 
-The curvature `R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` is not linear in `K`: its derivative part is
+The curvature `R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}` is not linear in `K`: its derivative part is
 linear and its Poisson bracket part is quadratic. For a smooth two-form `ω` on a manifold, such as
 a closed symplectic manifold, and a cutoff `β` this gives
 
-`R_{βK} = β R_K + (β - β²) {K_s, K_t} + (∂_s β) K_t - (∂_t β) K_s`
+`R_{βK} = β R_K - (β - β²) {K_s, K_t} + (∂_s β) K_t - (∂_t β) K_s`
 
 (`SmoothTwoForm.hamiltonianCurvature_mul`), and for a constant `ρ` the last two terms vanish
 (`SmoothTwoForm.hamiltonianCurvature_const_mul`). Since `0 ≤ ρ - ρ² ≤ 1/4` for `ρ ∈ [0, 1]`, the
 curvature of `ρ K` is bounded by `|R_K| + |{K_s, K_t}| / 4` for every `ρ ∈ [0, 1]`, including the
 cutoff-zero end `ρ = 0` where the perturbation and its curvature vanish. Hence the integrated
 curvature and the defect between the Floer energy of `ρ K` and its topological part (symplectic
-area plus `ρ` times the boundary integral of `K(u)`) are bounded uniformly along the whole family.
+area minus `ρ` times the boundary integral of `K(u)`) are bounded uniformly along the whole family.
 For a nondegenerate form the energy estimate assumes the integrability hypotheses of the energy
 identity on a manifold.
 
@@ -84,10 +84,10 @@ section Scaling
 
 /-- **Curvature of a scaled perturbation.** For a smooth two-form `ω` on a manifold, scaling the
 perturbation `K = K_s ds + K_t dt` by a constant `ρ` gives curvature
-`R_{ρK} = ρ R_K + (ρ - ρ²) {K_s, K_t}`. -/
+`R_{ρK} = ρ R_K - (ρ - ρ²) {K_s, K_t}`. -/
 theorem hamiltonianCurvature_const_mul (ω : SmoothTwoForm I M) (ρ : ℝ) (z : ℝ × ℝ) (x : M) :
     ω.hamiltonianCurvature (fun w y ↦ ρ * Ks w y) (fun w y ↦ ρ * Kt w y) z x =
-      ρ * ω.hamiltonianCurvature Ks Kt z x + (ρ - ρ ^ 2) * ω.poissonBracket (Ks z) (Kt z) x := by
+      ρ * ω.hamiltonianCurvature Ks Kt z x - (ρ - ρ ^ 2) * ω.poissonBracket (Ks z) (Kt z) x := by
   have h (K : ℝ × ℝ → M → ℝ) : (fun w ↦ ρ * K w x) = ρ • fun w ↦ K w x := by
     ext
     simp
@@ -107,7 +107,7 @@ theorem abs_hamiltonianCurvature_const_mul_le (ω : SmoothTwoForm I M) {ρ : ℝ
       |ω.hamiltonianCurvature Ks Kt z x| + |ω.poissonBracket (Ks z) (Kt z) x| / 4 := by
   obtain ⟨h₀, h₁⟩ := hρ
   rw [hamiltonianCurvature_const_mul]
-  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · rw [abs_mul, abs_of_nonneg h₀]
     exact mul_le_of_le_one_left (abs_nonneg _) h₁
   · rw [abs_mul, abs_of_nonneg (by nlinarith)]
@@ -134,7 +134,7 @@ manifold, let `K` and the map `u` be `C¹` over an open neighbourhood `U` of the
 `[a₁, b₁] × [a₂, b₂]`, and let `M₀` and `P` bound `|R_K|` and `|{K_s, K_t}|` along `u` over the
 rectangle. Then for every `ρ ∈ [0, 1]` for which the energy density and the curvature of `ρ K`
 along `u` are integrable over the rectangle, the Floer energy of `u` for `ρ K` differs from its
-symplectic area plus `ρ` times the boundary integral of the pulled-back one-form `K(u)` by at most
+symplectic area minus `ρ` times the boundary integral of the pulled-back one-form `K(u)` by at most
 `∫ (M₀ + P / 4)` over the rectangle. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_const_mul_sub_le [FiniteDimensional ℝ E]
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) {ρ : ℝ} (hρ : ρ ∈ Icc (0 : ℝ) 1)
@@ -153,7 +153,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_const_mul_sub_le [Finite
         ω.floerEnergyDensity (fun w y ↦ ρ * Ks w y) (fun w y ↦ ρ * Kt w y) u z) -
       ((∫ z in Icc a b, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ρ * ((∫ s in a.1..b.1, Ks (s, a.2) (u (s, a.2))) +
           (∫ t in a.2..b.2, Kt (b.1, t) (u (b.1, t))) -
           (∫ s in a.1..b.1, Ks (s, b.2) (u (s, b.2))) -
@@ -165,8 +165,8 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_const_mul_sub_le [Finite
     contMDiffOn_const.mul hK
   rw [hω.integral_floerEnergyDensity hU hu (hK hKs) (hK hKt) hab habU hE hR]
   simp only [intervalIntegral.integral_const_mul]
-  rw [show ∀ A B₁ B₂ B₃ B₄ I : ℝ, A + (ρ * B₁ + ρ * B₂ - ρ * B₃ - ρ * B₄) - I -
-      (A + ρ * (B₁ + B₂ - B₃ - B₄)) = -I by intros; ring, abs_neg]
+  rw [show ∀ A B₁ B₂ B₃ B₄ I : ℝ, A - (ρ * B₁ + ρ * B₂ - ρ * B₃ - ρ * B₄) + I -
+      (A - ρ * (B₁ + B₂ - B₃ - B₄)) = I by intros; ring]
   exact abs_integral_le_integral_abs.trans
     (ω.integral_abs_hamiltonianCurvature_const_mul_le hρ u measurableSet_Icc hM hP hMi hPi)
 
@@ -176,12 +176,12 @@ section Cutoff
 
 /-- **Curvature of a cut-off perturbation.** For a smooth two-form `ω` on a manifold, multiplying
 the perturbation `K = K_s ds + K_t dt` by a function `β` on the domain gives curvature
-`R_{βK} = β R_K + (β - β²) {K_s, K_t} + (∂_s β) K_t - (∂_t β) K_s`. -/
+`R_{βK} = β R_K - (β - β²) {K_s, K_t} + (∂_s β) K_t - (∂_t β) K_s`. -/
 theorem hamiltonianCurvature_mul (ω : SmoothTwoForm I M) {β : ℝ × ℝ → ℝ} {z : ℝ × ℝ} {x : M}
     (hβ : DifferentiableAt ℝ β z) (hKs : DifferentiableAt ℝ (fun w ↦ Ks w x) z)
     (hKt : DifferentiableAt ℝ (fun w ↦ Kt w x) z) :
     ω.hamiltonianCurvature (fun w y ↦ β w * Ks w y) (fun w y ↦ β w * Kt w y) z x =
-      β z * ω.hamiltonianCurvature Ks Kt z x +
+      β z * ω.hamiltonianCurvature Ks Kt z x -
           (β z - β z ^ 2) * ω.poissonBracket (Ks z) (Kt z) x +
         fderiv ℝ β z stdComplexLineReal * Kt z x - fderiv ℝ β z stdComplexLineImag * Ks z x := by
   have hb (f : M → ℝ) : (fun y ↦ β z * f y) = β z • f := by
@@ -206,9 +206,9 @@ theorem abs_hamiltonianCurvature_mul_le (ω : SmoothTwoForm I M) {β : ℝ × �
   have h := ω.abs_hamiltonianCurvature_const_mul_le (Ks := Ks) (Kt := Kt) hβz z x
   rw [hamiltonianCurvature_const_mul] at h
   rw [ω.hamiltonianCurvature_mul hβ hKs hKt, ← abs_mul, ← abs_mul]
-  have h₁ := abs_add_le (β z * ω.hamiltonianCurvature Ks Kt z x +
+  have h₁ := abs_add_le (β z * ω.hamiltonianCurvature Ks Kt z x -
     (β z - β z ^ 2) * ω.poissonBracket (Ks z) (Kt z) x) (fderiv ℝ β z stdComplexLineReal * Kt z x)
-  have h₂ := abs_sub (β z * ω.hamiltonianCurvature Ks Kt z x +
+  have h₂ := abs_sub (β z * ω.hamiltonianCurvature Ks Kt z x -
     (β z - β z ^ 2) * ω.poissonBracket (Ks z) (Kt z) x + fderiv ℝ β z stdComplexLineReal * Kt z x)
     (fderiv ℝ β z stdComplexLineImag * Ks z x)
   linarith
@@ -230,10 +230,10 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 section Scaling
 
 /-- **Curvature of a scaled perturbation.** Scaling the perturbation `K = K_s ds + K_t dt` by a
-constant `ρ` gives curvature `R_{ρK} = ρ R_K + (ρ - ρ²) {K_s, K_t}`. -/
+constant `ρ` gives curvature `R_{ρK} = ρ R_K - (ρ - ρ²) {K_s, K_t}`. -/
 theorem hamiltonianCurvature_const_mul (ω : SymplecticForm V) (ρ : ℝ) (z : ℝ × ℝ) (x : V) :
     ω.hamiltonianCurvature (fun w y ↦ ρ * Ks w y) (fun w y ↦ ρ * Kt w y) z x =
-      ρ * ω.hamiltonianCurvature Ks Kt z x + (ρ - ρ ^ 2) * ω.poissonBracket (Ks z) (Kt z) x := by
+      ρ * ω.hamiltonianCurvature Ks Kt z x - (ρ - ρ ^ 2) * ω.poissonBracket (Ks z) (Kt z) x := by
   simpa only [hamiltonianCurvature_constSmooth, poissonBracket_constSmooth] using
     ω.constSmooth.hamiltonianCurvature_const_mul ρ z x
 
@@ -265,7 +265,7 @@ theorem integral_abs_hamiltonianCurvature_const_mul_le (ω : SymplecticForm V) {
 /-- **Uniform energy estimate for scaled perturbations.** Let `K` and the map `u` be `C¹` over an
 open neighbourhood `U` of the rectangle `[a₁, b₁] × [a₂, b₂]`, and let `M` and `P` bound `|R_K|`
 and `|{K_s, K_t}|` along `u` over the rectangle. Then for every `ρ ∈ [0, 1]`, the Floer energy of
-`u` for the perturbation `ρ K` differs from its symplectic area plus `ρ` times the boundary
+`u` for the perturbation `ρ K` differs from its symplectic area minus `ρ` times the boundary
 integral of the pulled-back one-form `K(u)` by at most `∫ (M + P / 4)` over the rectangle. -/
 theorem abs_integral_floerEnergyDensity_const_mul_sub_le (ω : SymplecticForm V) {ρ : ℝ}
     (hρ : ρ ∈ Icc (0 : ℝ) 1) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {u : ℝ × ℝ → V}
@@ -278,7 +278,7 @@ theorem abs_integral_floerEnergyDensity_const_mul_sub_le (ω : SymplecticForm V)
     |(∫ z in Icc a b,
         ω.floerEnergyDensity (fun w y ↦ ρ * Ks w y) (fun w y ↦ ρ * Kt w y) u z) -
       ((∫ z in Icc a b,
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ρ * ((∫ s in a.1..b.1, Ks (s, a.2) (u (s, a.2))) +
           (∫ t in a.2..b.2, Kt (b.1, t) (u (b.1, t))) -
           (∫ s in a.1..b.1, Ks (s, b.2) (u (s, b.2))) -
@@ -287,8 +287,8 @@ theorem abs_integral_floerEnergyDensity_const_mul_sub_le (ω : SymplecticForm V)
   rw [ω.integral_floerEnergyDensity hU hu (contDiffOn_const.mul hKs) (contDiffOn_const.mul hKt) hab
     habU]
   simp only [intervalIntegral.integral_const_mul]
-  rw [show ∀ A B₁ B₂ B₃ B₄ I : ℝ, A + (ρ * B₁ + ρ * B₂ - ρ * B₃ - ρ * B₄) - I -
-      (A + ρ * (B₁ + B₂ - B₃ - B₄)) = -I by intros; ring, abs_neg]
+  rw [show ∀ A B₁ B₂ B₃ B₄ I : ℝ, A - (ρ * B₁ + ρ * B₂ - ρ * B₃ - ρ * B₄) + I -
+      (A - ρ * (B₁ + B₂ - B₃ - B₄)) = I by intros; ring]
   exact abs_integral_le_integral_abs.trans
     (ω.integral_abs_hamiltonianCurvature_const_mul_le hρ u measurableSet_Icc hM hP hMi hPi)
 
@@ -298,12 +298,12 @@ section Cutoff
 
 /-- **Curvature of a cut-off perturbation.** Multiplying the perturbation `K = K_s ds + K_t dt` by
 a function `β` on the domain gives curvature
-`R_{βK} = β R_K + (β - β²) {K_s, K_t} + (∂_s β) K_t - (∂_t β) K_s`. -/
+`R_{βK} = β R_K - (β - β²) {K_s, K_t} + (∂_s β) K_t - (∂_t β) K_s`. -/
 theorem hamiltonianCurvature_mul (ω : SymplecticForm V) {β : ℝ × ℝ → ℝ} {z : ℝ × ℝ} {x : V}
     (hβ : DifferentiableAt ℝ β z) (hKs : DifferentiableAt ℝ (fun w ↦ Ks w x) z)
     (hKt : DifferentiableAt ℝ (fun w ↦ Kt w x) z) :
     ω.hamiltonianCurvature (fun w y ↦ β w * Ks w y) (fun w y ↦ β w * Kt w y) z x =
-      β z * ω.hamiltonianCurvature Ks Kt z x +
+      β z * ω.hamiltonianCurvature Ks Kt z x -
           (β z - β z ^ 2) * ω.poissonBracket (Ks z) (Kt z) x +
         fderiv ℝ β z stdComplexLineReal * Kt z x - fderiv ℝ β z stdComplexLineImag * Ks z x := by
   simpa only [hamiltonianCurvature_constSmooth, poissonBracket_constSmooth] using

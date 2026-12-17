@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `L₀, L₁ ⊆ V` isotropic subspaces,
 for instance Lagrangian ones. A strip `u : ℝ × [0, 1] → V` with `u(s, 0) ∈ L₀` and `u(s, 1) ∈ L₁`
 has paths `γ_s = u(s, ·)` from `L₀` to `L₁`, and the action of such a path for a time-dependent
-Hamiltonian `H` is `A_H(γ) = ½ ∫₀¹ ω(γ, γ') dt + ∫₀¹ H(t, γ(t)) dt`
+Hamiltonian `H` is `A_H(γ) = ½ ∫₀¹ ω(γ, γ') dt - ∫₀¹ H(t, γ(t)) dt`
 (`TauCeti.SymplecticForm.hamiltonianAction`). The primitive `λₓ(v) = ½ ω(x, v)` of `ω` vanishes
 on `L₀ × L₀` and on `L₁ × L₁`, so along the two horizontal sides of a rectangle
 `[a, b] × [0, 1]`, where `u` and `∂_s u` lie in `L₀` or in `L₁`, Green's formula for `λ` has no
@@ -30,8 +30,8 @@ the horizontal sides cancel instead because they are glued.
 * The energy identities of `TauCeti.Geometry.Symplectic.Floer.Action` that only ask the two
   horizontal sides to contribute equally to the area therefore apply to such strips. For the
   perturbation `K = H_{(s, t)} dt`, the Floer energy of `u` over the rectangle is
-  `A_{H(b, ·)}(γ_b) - A_{H(a, ·)}(γ_a) - ∫ (∂_s H)(u)`
-  (`integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq`).
+  `A_{H(b, ·)}(γ_b) - A_{H(a, ·)}(γ_a) + ∫ (∂_s H)(u)`
+  (`integral_floerEnergyDensity_eq_hamiltonianAction_sub_add_integral_of_integral_eq`).
   Over the whole strip, for a solution of the Floer equation `∂_s u + J (∂_t u - X_H(u)) = 0`
   with tame `J` whose actions converge at the two ends, the energy is the difference of the
   limiting actions
@@ -40,9 +40,9 @@ the horizontal sides cancel instead because they are glued.
   `X_{H_t}(p) = 0`, for instance, when `L₀ = L₁ = L`, a critical point on `L` of an autonomous
   `H` whose gradient is tangent to `L`. If
   the paths `γ_s` converge in `C¹` to constant paths `p₀` and `p₁` as `s → -∞` and `s → ∞`, the
-  energy of the strip is `∫₀¹ H(t, p₁) dt - ∫₀¹ H(t, p₀) dt`
+  energy of the strip is `∫₀¹ H(t, p₀) dt - ∫₀¹ H(t, p₁) dt`
   (`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic`).
-  For the autonomous Hamiltonian `ε H` this is `ε (H(p₁) - H(p₀))`, at most `|ε|` times the
+  For the autonomous Hamiltonian `ε H` this is `ε (H(p₀) - H(p₁))`, at most `|ε|` times the
   oscillation of `H` over the image of the strip, which is how the strips counted by the Floer
   complex of a `C²`-small Hamiltonian deformation are shown to have small energy.
 * The integrals of the primitive `ω(γ, γ')` along the two horizontal sides of such a strip both
@@ -122,7 +122,7 @@ Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`
 Suppose that the paths `t ↦ u(s, t)` converge in `C¹` on `[0, 1]` to the constant path at `p₀` as
 `s → -∞` and to the constant path at `p₁` as `s → ∞`: they converge uniformly on `[0, 1]`, and
 their derivatives converge uniformly on `[0, 1]` to `0`. Then the energy of `u` is
-`∫₀¹ H(t, p₁) dt - ∫₀¹ H(t, p₀) dt`. -/
+`∫₀¹ H(t, p₀) dt - ∫₀¹ H(t, p₁) dt`. -/
 theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
     {J : ℝ × ℝ → AlmostComplexStructure V}
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z)) (hL₀ : ω.IsIsotropic L₀)
@@ -141,7 +141,7 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
       (Icc 0 1)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal ((∫ t in (0 : ℝ)..1, H t p₁) - ∫ t in (0 : ℝ)..1, H t p₀) := by
+      ENNReal.ofReal ((∫ t in (0 : ℝ)..1, H t p₀) - ∫ t in (0 : ℝ)..1, H t p₁) := by
   -- Each path `t ↦ u(s, t)` is `C²` on an open set containing `[0, 1]`.
   have hslice (s : ℝ) : ContinuousOn (fun t ↦ u (s, t)) (Icc 0 1) ∧
       ContinuousOn (deriv fun t ↦ u (s, t)) (Icc 0 1) :=
@@ -152,7 +152,7 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
       (h : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ p) l (Icc 0 1))
       (h' : TendstoUniformlyOn (fun s t ↦ deriv (fun t ↦ u (s, t)) t) (fun _ ↦ 0) l (Icc 0 1)) :
       Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
-        (𝓝 (∫ t in (0 : ℝ)..1, H t p)) := by
+        (𝓝 (-∫ t in (0 : ℝ)..1, H t p)) := by
     have h'' : TendstoUniformlyOn (fun s ↦ deriv (fun t ↦ u (s, t))) (deriv fun _ ↦ p) l
         (Icc 0 1) := by
       rwa [deriv_const']
@@ -161,6 +161,7 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
         (Eventually.of_forall fun s ↦ (hslice s).1) (Eventually.of_forall fun s ↦ (hslice s).2)
         h h''
   -- Along the two horizontal sides, in the isotropic `L₀` and `L₁`, the primitive vanishes.
+  rw [← neg_sub_neg]
   refine ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_of_integral_eq hJ hH hU hu
     hRU (fun a b hab ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ hab
       (fun s _ ↦ hu0 s) fun s _ ↦ hu1 s) (fun z hz ↦ ?_) (hlim hbot hbot') (hlim htop htop')

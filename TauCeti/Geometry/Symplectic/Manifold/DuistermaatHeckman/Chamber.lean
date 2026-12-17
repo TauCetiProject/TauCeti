@@ -63,9 +63,9 @@ over a cover of `μ⁻¹(C)` by saturations of sections.
 
 For `r = 0` the reduced spaces are points, and the theorem recovers the density `2π` of the
 height function on the sphere over the open interval of heights
-(`TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_height`) and of the reversed circle action on
-`ℂ` over the positive values, for which `μ⁻¹[0, R]` has area `2πR`
-(`Module.Basis.duistermaatHeckmanMeasure_weightMomentMap_neg`).
+(`TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_height`) and of the circle action on `ℂ` over
+the positive values, for which `μ⁻¹[0, R]` has area `2πR`
+(`Module.Basis.duistermaatHeckmanMeasure_weightMomentMap`).
 
 When `μ` is proper and the levels are connected, the Liouville volumes of the reduced spaces
 `P ⧸ G` of presentations `P` of the levels are given by one polynomial over a star-shaped set of

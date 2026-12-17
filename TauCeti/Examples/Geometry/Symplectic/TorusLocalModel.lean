@@ -18,9 +18,9 @@ with `𝔱 = ℝ`: at a pole through the fixed-point model
 
 **A pole.** A pole is a fixed point: the stabilizer is the whole circle, `𝔨^⊥ = 0`, and the slice
 is `ℂ`, on which the circle acts through a character of weight `1` at one pole (and `-1` at the
-other). The model is the weight model `z ↦ ν - ½ |z|²`
+other). The model is the weight model `z ↦ ν + ½ |z|²`
 (`TauCeti.CotangentBundle.fixedPointModelMap_eq_add_weightMomentMap`), whose image is the
-half-line `η ≤ ν` (`TauCeti.Examples.TorusLocalModel.vadd_range_weightMomentMap_id`). So the model
+half-line `η ≥ ν` (`TauCeti.Examples.TorusLocalModel.vadd_range_weightMomentMap_id`). So the model
 maps the neighbourhoods of `0` onto the neighbourhoods of `ν` in that half-line
 (`TauCeti.Examples.TorusLocalModel.map_fixedPointModelMap_nhds_zero_of_weight_one`).
 
@@ -47,21 +47,21 @@ open CotangentBundle
 /-! ### A pole: one weight -/
 
 /-- **The image of the weight model with weight `1`** on `ℂ`, translated by `ν ∈ ℝ*`, is the
-half-line `η ≤ ν`: the value at `z` is `ν - ½ |z|²`. -/
+half-line `η ≥ ν`: the value at `z` is `ν + ½ |z|²`. -/
 theorem vadd_range_weightMomentMap_id (ν : StrongDual ℝ ℝ) :
-    ν +ᵥ range (weightMomentMap fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = {η | η 1 ≤ ν 1} := by
+    ν +ᵥ range (weightMomentMap fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = {η | ν 1 ≤ η 1} := by
   ext η
-  rw [mem_ofPred_eq (p := fun η : StrongDual ℝ ℝ ↦ η 1 ≤ ν 1), mem_vadd_set_iff_neg_vadd_mem,
+  rw [mem_ofPred_eq (p := fun η : StrongDual ℝ ℝ ↦ ν 1 ≤ η 1), mem_vadd_set_iff_neg_vadd_mem,
     vadd_eq_add, neg_add_eq_sub]
   refine ⟨fun ⟨z, hz⟩ ↦ ?_, fun h ↦ ?_⟩
-  · -- The value at `1` is `-½ |z|² ≤ 0`.
+  · -- The value at `1` is `½ |z|² ≥ 0`.
     have h := DFunLike.congr_fun hz 1
     simp only [weightMomentMap_apply, ContinuousLinearMap.id_apply, Finset.univ_unique,
       Finset.sum_singleton, one_mul, sub_apply] at h
     linarith [show 0 ≤ z.1.ofLp default ^ 2 + z.2.ofLp default ^ 2 by positivity]
-  · -- Realize `η - ν = -c`, `c ≥ 0`, by the coordinate `z = √(2c)`.
-    refine ⟨(WithLp.toLp 2 fun _ ↦ √(2 * (ν 1 - η 1)), 0), ContinuousLinearMap.ext_ring ?_⟩
-    have hc : 0 ≤ 2 * (ν 1 - η 1) := by linarith
+  · -- Realize `η - ν = c`, `c ≥ 0`, by the coordinate `z = √(2c)`.
+    refine ⟨(WithLp.toLp 2 fun _ ↦ √(2 * (η 1 - ν 1)), 0), ContinuousLinearMap.ext_ring ?_⟩
+    have hc : 0 ≤ 2 * (η 1 - ν 1) := by linarith
     simp only [weightMomentMap_apply, ContinuousLinearMap.id_apply, Finset.univ_unique,
       Finset.sum_singleton, one_mul, sub_apply, PiLp.zero_apply, Real.sq_sqrt hc]
     ring
@@ -79,14 +79,14 @@ variable [I.Boundaryless] [T2Space G]
   {C : Type*} [FunLike C G Circle]
 
 /-- **The model at a pole.** Let a Lie group `G` with Lie algebra `ℝ`, such as the circle, act on
-`ℂ` through a character `χ` of weight `1`, `χ (exp ξ) = e^{iξ}`. Then the model `z ↦ ν - ½ |z|²` at
+`ℂ` through a character `χ` of weight `1`, `χ (exp ξ) = e^{iξ}`. Then the model `z ↦ ν + ½ |z|²` at
 a fixed point maps the neighbourhoods of `0` onto the neighbourhoods of `ν` in the half-line
-`η ≤ ν`. -/
+`η ≥ ν`. -/
 theorem map_fixedPointModelMap_nhds_zero_of_weight_one (ν : StrongDual ℝ ℝ) {χ : C}
     (hχ : ∀ (g : G) z, g • z = weightRotation (fun _ : Unit ↦ Complex.arg (χ g : ℂ)) z)
     (hα : ∀ ξ : GroupLieAlgebra I G, χ (mulInvariantExp (I := I) ξ) = Circle.exp ξ) :
     map (fixedPointModelMap I G stdSymplecticForm ν)
-        (𝓝 (0 : EuclideanSpace ℝ Unit × EuclideanSpace ℝ Unit)) = 𝓝[{η | η 1 ≤ ν 1}] ν := by
+        (𝓝 (0 : EuclideanSpace ℝ Unit × EuclideanSpace ℝ Unit)) = 𝓝[{η | ν 1 ≤ η 1}] ν := by
   have hα' (j : Unit) (ξ : GroupLieAlgebra I G) :
       (fun _ : Unit ↦ χ) j (mulInvariantExp (I := I) ξ) =
         Circle.exp ((fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) j ξ) :=

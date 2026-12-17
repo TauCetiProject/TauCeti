@@ -21,7 +21,7 @@ Let a Lie group `G`, with Lie algebra `𝔤 = GroupLieAlgebra IG G`, act smoothl
 manifold `M`. Its cotangent lift `g • (x, p) = (g • x, p ∘ (dg_x)⁻¹)`
 (`TauCeti.CotangentBundle.instMulAction`) is a smooth action on `T*M`
 (`TauCeti.CotangentBundle.instContMDiffSMul`) preserving the Liouville form `λ` and the canonical
-symplectic form `ω = -dλ`. This file proves that it is Hamiltonian, with the moment map
+symplectic form `ω = dλ`. This file proves that it is Hamiltonian, with the moment map
 
 `⟨μ(x, p), ξ⟩ = p(ξ_M(x))` (`TauCeti.CotangentBundle.momentMap`),
 
@@ -33,7 +33,7 @@ the pairing of the covector `p` with the fundamental vector field `ξ_M` of `ξ`
   `⟨μ, ξ⟩ = λ(ξ_{T*M})` (`TauCeti.CotangentBundle.liouvilleForm_apply_fundamentalVectorField`).
 * Since `G` preserves `λ`, its fundamental vector fields annihilate `λ`, `L_{ξ_{T*M}} λ = 0`
   (`TauCeti.CotangentBundle.mlieDerivForm_fundamentalVectorField_liouvilleForm`), and Cartan's
-  formula turns this into the moment map identity `d⟨μ, ξ⟩ = ι_{ξ_{T*M}} ω`.
+  formula turns this into the moment map identity `ι_{ξ_{T*M}} ω = -d⟨μ, ξ⟩`.
 * The moment map is equivariant for the coadjoint action, `μ(g • z) = Ad*_g μ(z)`
   (`TauCeti.CotangentBundle.momentMap_smul`), because `dg⁻¹` carries `ξ_M` to `(Ad_{g⁻¹} ξ)_M`.
 
@@ -257,7 +257,7 @@ theorem mlieDerivForm_fundamentalVectorField_liouvilleForm (ξ : GroupLieAlgebra
 
 /-- **The cotangent-lifted action is Hamiltonian.** The map `⟨μ(x, p), ξ⟩ = p(ξ_M(x))` is a
 coadjoint-equivariant moment map of the cotangent lift of a smooth action of a Lie group, for the
-canonical symplectic form `ω = -dλ` of the cotangent bundle: `d⟨μ, ξ⟩ = ι_{ξ_{T*M}} ω`. -/
+canonical symplectic form `ω = dλ` of the cotangent bundle: `ι_{ξ_{T*M}} ω = -d⟨μ, ξ⟩`. -/
 theorem isEquivariantMomentMap_momentMap :
     (symplecticForm I M).IsEquivariantMomentMap (momentMap IG G) where
   contMDiff := contMDiff_momentMap_apply
@@ -266,7 +266,7 @@ theorem isEquivariantMomentMap_momentMap :
     have hX : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).tangent
         fun z ↦ (⟨z, X z⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)) :=
       (contMDiff_fundamentalVectorField (m := 1) (n := ∞) (by simp) ξ).mdifferentiable one_ne_zero
-    -- Cartan's formula: `0 = L_X λ = ι_X dλ + d(λ(X))`, and `ι_X dλ = -ι_X ω`.
+    -- Cartan's formula: `0 = L_X λ = ι_X dλ + d(λ(X))`, and `ι_X dλ = ι_X ω`.
     have hcartan := SmoothForm.mlieDerivForm_eq_interior_mextDeriv_add hX
       (φ := liouvilleForm I M)
     rw [mlieDerivForm_fundamentalVectorField_liouvilleForm, eq_comm, add_eq_zero_iff_eq_neg']
@@ -278,10 +278,7 @@ theorem isEquivariantMomentMap_momentMap :
       rw [RoughForm.interior_apply, Subsingleton.elim v ![], RoughForm.ofFunction_apply]
       exact liouvilleForm_apply_fundamentalVectorField ξ z
     rw [SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq,
-      InfinitesimalAction.fundamental_apply, ← hlam, hcartan, symplecticForm_eq_neg_mextDeriv]
-    funext z
-    ext v
-    simp [RoughForm.interior_apply, X]
+      InfinitesimalAction.fundamental_apply, ← mextDeriv_liouvilleForm, ← hlam, hcartan, neg_neg]
   apply_smul := momentMap_smul
 
 end Equivariant

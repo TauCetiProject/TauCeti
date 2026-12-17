@@ -31,7 +31,7 @@ centers `c_i`, with integrable energy and area densities, and whose loops along 
 `t ↦ u(c_i + a_i φ₀(R + i t))` and the output end `t ↦ u(φ_∞(-R + i t))` converge pointwise to
 loops `x i` and `xout` as `R → ∞`,
 
-`∫ E = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) - ∫ R_{K_τ}(u)`
+`∫ E = ∫ u^*ω - (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) + ∫ R_{K_τ}(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation`), at every
 `τ`. Since the integrated curvature of the family is at most `∑ i, B i + Bout + 2 (BG + BG')`
@@ -40,7 +40,7 @@ energy differs from its topological part by at most that constant, uniformly in 
 (`SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le`),
 and for a solution of the Floer equation with tame almost complex structures the topological part
 is at least its negative
-(`SmoothTwoForm.IsNondegenerate.neg_sum_add_le_integral_add_of_associativityPerturbation`). For
+(`SmoothTwoForm.IsNondegenerate.neg_sum_add_le_integral_sub_of_associativityPerturbation`). For
 such a solution finite energy is a consequence, not a hypothesis: a nonnegative energy density is
 integrable as soon as the area density is, by the energy bounds on the truncations of the sphere
 with moving input ends and of the plumbed sphere
@@ -71,7 +71,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   the area density is, for every member of the family.
 * `IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap`:
   in particular the energy density of a Floer solution for tame structures is integrable.
-* `IsNondegenerate.neg_sum_add_le_integral_add_of_associativityPerturbation`: the lower bound on
+* `IsNondegenerate.neg_sum_add_le_integral_sub_of_associativityPerturbation`: the lower bound on
   the topological energy of a Floer solution, which needs no finite-energy hypothesis.
 
 ## References
@@ -138,8 +138,8 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturb
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) +
         ∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, ω.hamiltonianCurvature
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
@@ -203,8 +203,8 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturb
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) +
         ∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, ω.hamiltonianCurvature
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
@@ -257,7 +257,7 @@ Floer energy density and symplectic area density integrable there. Suppose the l
 `x i`, and the loops `t ↦ u(φ_∞(-R + i t))` along the circles of the output end converge pointwise
 to a loop `xout`, as `R → ∞`. Then
 
-`∫ E = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) - ∫ R_{K_τ}(u)`,
+`∫ E = ∫ u^*ω - (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) + ∫ R_{K_τ}(u)`,
 
 the integrals over the sphere minus its punctures, at every `τ`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation
@@ -297,8 +297,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) +
         ∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, ω.hamiltonianCurvature
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
@@ -322,7 +322,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation
 
 /-- **The energy bound along the associativity family, for a manifold target.** Under the
 hypotheses of `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation`,
-the Floer energy differs from the symplectic area plus the Hamiltonian terms at the asymptotic
+the Floer energy differs from the symplectic area minus the Hamiltonian terms at the asymptotic
 loops by at most `∑ i, B i + Bout + 2 (BG + BG')`, uniformly in `τ` and in the neck length
 `L > 4`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le
@@ -359,15 +359,14 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_associativityPerturbatio
         (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z) -
-      (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      ((∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t))| ≤
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)))| ≤
       ∑ i, B i + Bout + 2 * (BG + BG') := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
   rw [hω.integral_floerEnergyDensity_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
-    hL τ hB hBout hBG hBG' hu hx hxout hE hA, hsub, abs_neg]
+    hL τ hB hBout hBG hBG' hu hx hxout hE hA, add_sub_cancel_left]
   exact ω.abs_setIntegral_hamiltonianCurvature_associativityPerturbation_le hH hHs hHout hHouts hG
     hGs hG' hG's hL τ hB hBout hBG hBG' u _
 
@@ -576,9 +575,9 @@ punctures for the member `K` of the associativity family at `τ` and almost comp
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation` other than
 the integrability of the energy density, which follows
 (`IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`). Since its
-energy is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic loops is at
+energy is nonnegative, its symplectic area minus the Hamiltonian terms at the asymptotic loops is at
 least `-(∑ i, B i + Bout + 2 (BG + BG'))`, whatever `τ` and the neck length `L > 4`. -/
-theorem IsNondegenerate.neg_sum_add_le_integral_add_of_associativityPerturbation
+theorem IsNondegenerate.neg_sum_add_le_integral_sub_of_associativityPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
@@ -617,7 +616,7 @@ theorem IsNondegenerate.neg_sum_add_le_integral_add_of_associativityPerturbation
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) := by
   have hE₀ := setIntegral_nonneg (μ := volume)
     (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet fun z hz ↦

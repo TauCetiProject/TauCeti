@@ -27,14 +27,14 @@ covering map `TauCeti.CotangentBundle.actionAngleCover`. It is jointly smooth in
 covector (`TauCeti.CotangentBundle.contMDiff_translateAngles`).
 
 For a fixed `s` it is the cotangent lift of the translation of the torus by `s`, so it preserves
-the canonical symplectic form `ω = ∑ j, dθ_j ∧ dI_j`. When `s` varies, it does not: for tangent
+the canonical symplectic form `ω = ∑ j, dI_j ∧ dθ_j`. When `s` varies, it does not: for tangent
 vectors `(u, ζ)` and `(u', ζ')` of `Tⁿ × T*Tⁿ`,
 
-`ω(dT (u, ζ), dT (u', ζ')) = ω(ζ, ζ') + u ⬝ᵥ dI(ζ') - u' ⬝ᵥ dI(ζ)`
+`ω(dT (u, ζ), dT (u', ζ')) = ω(ζ, ζ') + u' ⬝ᵥ dI(ζ) - u ⬝ᵥ dI(ζ')`
 
 (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_translateAngles`). Hence, for smooth maps
 `Φ : N → T*Tⁿ` and `t : N → Tⁿ`, the map `y ↦ T(t(y), Φ(y))` pulls `ω` back to
-`Φ^* ω + ∑ j, dt_j ∧ d(I_j ∘ Φ)`
+`Φ^* ω + ∑ j, d(I_j ∘ Φ) ∧ dt_j`
 (`TauCeti.CotangentBundle.eval₂_mpullback_translateAngles_symplecticForm`), so it pulls `ω` back
 to the same form as `Φ` exactly when the angle gauge `t` is closed relative to the actions of `Φ`,
 `dt(v) ⬝ᵥ d(I ∘ Φ)(w) = dt(w) ⬝ᵥ d(I ∘ Φ)(v)`
@@ -257,7 +257,7 @@ theorem contMDiff_translateAngles :
 `(u, ζ)` and `(u', ζ')` of `Tⁿ × T*Tⁿ` at `(s, z)`, the differential `dT` of
 `(s, z) ↦ translateAngles p s z` satisfies
 
-`ω(dT (u, ζ), dT (u', ζ')) = ω(ζ, ζ') + u ⬝ᵥ dI(ζ') - u' ⬝ᵥ dI(ζ)`,
+`ω(dT (u, ζ), dT (u', ζ')) = ω(ζ, ζ') + u' ⬝ᵥ dI(ζ) - u ⬝ᵥ dI(ζ')`,
 
 where `dI` is the differential of the actions at `z`. -/
 theorem eval₂_symplecticForm_mfderiv_translateAngles [DecidableEq ι]
@@ -278,10 +278,10 @@ theorem eval₂_symplecticForm_mfderiv_translateAngles [DecidableEq ι]
           (fun x ↦ translateAngles p x.1 x.2) x U') =
       SmoothBundleForm.eval₂
           (symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) x.2 U.2 U'.2 +
-        U.1 ⬝ᵥ mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          𝓘(ℝ, ι → ℝ) (torusActions p) x.2 U'.2 -
         U'.1 ⬝ᵥ mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          𝓘(ℝ, ι → ℝ) (torusActions p) x.2 U.2 := by
+          𝓘(ℝ, ι → ℝ) (torusActions p) x.2 U.2 -
+        U.1 ⬝ᵥ mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
+          𝓘(ℝ, ι → ℝ) (torusActions p) x.2 U'.2 := by
   -- Write the point as `([t], κ y)` and the tangent vectors as images under `id × dκ`.
   obtain ⟨s, z⟩ := x
   obtain ⟨t, rfl⟩ := Surjective.piMap (fun _ ↦ QuotientAddGroup.mk_surjective) s
@@ -330,7 +330,7 @@ variable {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topologica
 
 /-- **The pullback of the canonical form along a map with translated angles.** For smooth maps
 `Φ : N → T*Tⁿ` and `t : N → Tⁿ`, the map `y ↦ T(t(y), Φ(y))` pulls `ω` back to
-`Φ^* ω + ∑ j, dt_j ∧ d(I_j ∘ Φ)`. -/
+`Φ^* ω + ∑ j, d(I_j ∘ Φ) ∧ dt_j`. -/
 theorem eval₂_mpullback_translateAngles_symplecticForm
     (ht : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ t)
     (hΦ : ContMDiff J ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
@@ -340,10 +340,10 @@ theorem eval₂_mpullback_translateAngles_symplecticForm
         (symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))) y v w =
       SmoothBundleForm.eval₂ (SmoothForm.mpullback Φ hΦ
           (symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))) y v w +
-        mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) t y v ⬝ᵥ
-            mfderiv J 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y w -
         mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) t y w ⬝ᵥ
-            mfderiv J 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y v := by
+            mfderiv J 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y v -
+        mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) t y v ⬝ᵥ
+            mfderiv J 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y w := by
   have hty := (ht y).mdifferentiableAt (by simp)
   have hΦy := (hΦ y).mdifferentiableAt (by simp)
   have hI (u : TangentSpace J y) :
@@ -374,7 +374,7 @@ theorem eval₂_mpullback_translateAngles_symplecticForm
 /-- **Translating the angles by a closed gauge keeps the pulled-back form.** For smooth maps
 `Φ : N → T*Tⁿ` and `t : N → Tⁿ`, the map `y ↦ T(t(y), Φ(y))` pulls the canonical form back to
 the same form as `Φ` exactly when `t` is closed relative to the actions `I ∘ Φ`:
-`dt(v) ⬝ᵥ d(I ∘ Φ)(w) = dt(w) ⬝ᵥ d(I ∘ Φ)(v)`, that is `∑ j, dt_j ∧ d(I_j ∘ Φ) = 0`. -/
+`dt(v) ⬝ᵥ d(I ∘ Φ)(w) = dt(w) ⬝ᵥ d(I ∘ Φ)(v)`, that is `∑ j, d(I_j ∘ Φ) ∧ dt_j = 0`. -/
 theorem mpullback_translateAngles_symplecticForm_eq_iff
     (ht : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ t)
     (hΦ : ContMDiff J ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ) :
@@ -390,7 +390,7 @@ theorem mpullback_translateAngles_symplecticForm_eq_iff
   rw [SmoothBundleForm.ext_eval₂_iff]
   refine forall₃_congr fun y v w ↦ ?_
   rw [eval₂_mpullback_translateAngles_symplecticForm p ht hΦ, add_sub_assoc, add_eq_left,
-    sub_eq_zero]
+    sub_eq_zero, eq_comm]
 
 /-- **Translating the angles of a local diffeomorphism by a closed gauge.** If `Φ : N → T*Tⁿ` is a
 local diffeomorphism and `t : N → Tⁿ` is smooth and closed relative to the actions

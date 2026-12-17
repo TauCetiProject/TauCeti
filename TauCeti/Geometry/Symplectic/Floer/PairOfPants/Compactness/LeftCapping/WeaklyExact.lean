@@ -124,8 +124,8 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_cappedExchange_ne_one_of_is
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
-        (∫ t in (0 : ℝ)..1, H one t (x₁ k t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf k t)) ≤ A) :
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
+        (∫ t in (0 : ℝ)..1, H one t (x₁ k t)) + (∫ t in (0 : ℝ)..1, H inf t (xinf k t)) ≤ A) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c₀ ∈ C, Tendsto (fun n ↦ c (φ n)) atTop (𝓝 c₀) ∧
       ∃ v : ℝ × ℝ → M,
         ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {z | equivRealProdCLM.symm z ≠ 1} ∧

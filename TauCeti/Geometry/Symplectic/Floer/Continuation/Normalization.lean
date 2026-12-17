@@ -21,10 +21,10 @@ A continuation cylinder from `H₀` to `H₁` solves the Floer equation for the 
 (`TauCeti.Floer.linearHomotopy`), whose curvature is the `s`-derivative `∂_s H`. For a manifold
 target the energy identity reads
 
-`E(u) = A_{H(a, ·)}(γ_a, w # v) - A_{H(b, ·)}(γ_b, v) - ∫∫ ∂_s H(s, t, u(s, t))`
+`E(u) = A_{H(b, ·)}(γ_b, v) - A_{H(a, ·)}(γ_a, w # v) + ∫∫ ∂_s H(s, t, u(s, t))`
 
 over `[a, b] × [0, 1]`
-(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cylinderAction_sub_sub_integral`).
+(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cylinderAction_sub_add_integral`).
 The linear homotopy is additive in its two end Hamiltonians, so normalizing them by `c₀` and `c₁`
 adds the linear homotopy of `c₀` and `c₁`, which does not depend on the target point
 (`TauCeti.Floer.linearHomotopy_add_const`). Consequently:

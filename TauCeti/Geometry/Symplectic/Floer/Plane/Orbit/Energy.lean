@@ -20,34 +20,34 @@ period-one `C¹` Hamiltonian `H` on a finite-dimensional manifold `M` with a non
 `ε s = R` of the end, where `φ(z) = exp (2π ε z)` is the end lift, and `D_R` for the disc
 `‖w‖ ≤ exp (2πR)` that this circle bounds. On each disc, for `R ≥ 2`, the energy of `u` is
 
-`∫_{D_R} E = ∫_{D_R} u^*ω + ε ∫₀¹ H(t, ℓ_R(t)) dt - ∫_ℂ R_K(u)`
+`∫_{D_R} E = ∫_{D_R} u^*ω - ε ∫₀¹ H(t, ℓ_R(t)) dt + ∫_ℂ R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`), and
-the right-hand side is `ε` times the capped action `A_H(ℓ_R, u ∘ endDisc R)` of the loop, capped by
-the disc of the plane that it bounds, minus the integrated curvature
+the right-hand side is `-ε` times the capped action `A_H(ℓ_R, u ∘ endDisc R)` of the loop, capped
+by the disc of the plane that it bounds, plus the integrated curvature
 (`integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction` in
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
 This file passes to the limit `R → ∞`.
 
 * **The capped end actions converge.** If the energy density of `u` is integrable over the plane,
-  the capped actions `A_H(ℓ_R, u ∘ endDisc R)` converge as `R → ∞`, to `ε (∫ E + ∫ R_K(u))`
+  the capped actions `A_H(ℓ_R, u ∘ endDisc R)` converge as `R → ∞`, to `ε (-∫ E + ∫ R_K(u))`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_cappedLoopAction_pssPlanePerturbation`). No
   equation is needed: the discs `D_R` exhaust the plane.
 * **The energy at the asymptotic loop.** If moreover the area density `u^*ω` is integrable over the
   plane, and the loops `ℓ_{R_i}` converge pointwise to a loop `x` along some `R_i → ∞` with
   `|H(t, ℓ_{R_i}(t))| ≤ B` for `t ∈ [0, 1]`, then
-  `∫ E = ∫ u^*ω + ε ∫₀¹ H(t, x(t)) dt - ∫ R_K(u)`
+  `∫ E = ∫ u^*ω - ε ∫₀¹ H(t, x(t)) dt + ∫ R_K(u)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation`), and
-  the capped end actions converge to the capped action `ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt` of `x`, capped
-  by the whole plane
+  the capped end actions converge to the capped action `-ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt` of `x`,
+  capped by the whole plane
   (`IsNondegenerate.tendsto_cappedLoopAction_pssPlanePerturbation_of_tendsto` in
   `TauCeti.SmoothTwoForm`). For a solution of the Floer equation with almost complex structures
-  tamed by `ω` and `|H| ≤ B` everywhere, the energy is nonnegative, so `ε` times this capped action
-  is bounded below:
-  `-B ≤ ∫ u^*ω + ε ∫₀¹ H(t, x(t)) dt`
-  (`neg_le_integral_add_endSign_mul_intervalIntegral_pssPlanePerturbation` in
+  tamed by `ω` and `|H| ≤ B` everywhere, the energy is nonnegative, so `-ε` times this capped
+  action is bounded below:
+  `-B ≤ ∫ u^*ω - ε ∫₀¹ H(t, x(t)) dt`
+  (`neg_le_integral_sub_endSign_mul_intervalIntegral_pssPlanePerturbation` in
   `TauCeti.SmoothTwoForm.IsNondegenerate`). On the negative plane, which caps an output orbit, this
-  says that the capped action of the output is at most `B`.
+  says that the capped action of the output is at least `-B`.
 * **For finite-energy planes.** A finite-energy solution of the Floer equation with image in a
   compact set breaks off a one-periodic orbit `x` at its end, along some sequence of radii
   (`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isCompact` in
@@ -99,7 +99,7 @@ of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimension
 nondegenerate two-form `ω`, and let `u` be a `C¹` map whose Floer energy density is integrable over
 the plane. Then the capped actions `A_H(ℓ_R, u ∘ endDisc R)` of the loops
 `ℓ_R(t) = u(φ(ε R + i t))`, each capped by the disc of the plane that it bounds, converge as
-`R → ∞` to `ε (∫ E + ∫ R_K(u))`. Here `ε` is the sign of the end of the plane and
+`R → ∞` to `ε (-∫ E + ∫ R_K(u))`. Here `ε` is the sign of the end of the plane and
 `φ(z) = exp (2π ε z)` is the end lift. -/
 theorem tendsto_cappedLoopAction_pssPlanePerturbation (hω : ω.IsNondegenerate)
     (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
@@ -109,21 +109,22 @@ theorem tendsto_cappedLoopAction_pssPlanePerturbation (hω : ω.IsNondegenerate)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)) :
     Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
-      (𝓝 (p.endSign * ((∫ z, ω.floerEnergyDensity
+      (𝓝 (p.endSign * (-(∫ z, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z
           (u z)))) := by
-  -- On `D_R`, `R ≥ 2`, the energy is `ε` times the capped action minus the curvature, so the
-  -- capped action is `ε` times the energy over `D_R` plus the curvature, and `ε² = 1`.
+  -- On `D_R`, `R ≥ 2`, the energy is `-ε` times the capped action plus the curvature, so the
+  -- capped action is `ε` times minus the energy over `D_R` plus the curvature, and `ε² = 1`.
   refine ((((aecover_closedBall_exp tendsto_id).integral_tendsto_of_countably_generated
-    hE).add_const _).const_mul p.endSign).congr' ?_
+    hE).neg.add_const _).const_mul p.endSign).congr' ?_
   filter_upwards [eventually_ge_atTop 2] with R hR
   rw [id,
     hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction
-      hH hHs hu hR, sub_add_cancel, ← mul_assoc, endSign_mul_endSign, one_mul]
+      hH hHs hu hR, neg_add, neg_neg, neg_add_cancel_right, ← mul_assoc, endSign_mul_endSign,
+    one_mul]
 
 /-- **The energy identity of a PSS plane in a manifold at its asymptotic loop.** Let `K` be the
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional
@@ -132,7 +133,7 @@ and symplectic area density are integrable over the plane. If along a countably 
 `R i → ∞` and the loops `ℓ_{R i}(t) = u(φ(ε R i + i t))` converge pointwise to a loop `x`, with
 `|H(t, ℓ_{R i}(t))| ≤ B` for `t ∈ [0, 1]` eventually, then
 
-`∫ E = ∫ u^*ω + ε ∫₀¹ H(t, x(t)) dt - ∫ R_K(u)`
+`∫ E = ∫ u^*ω - ε ∫₀¹ H(t, x(t)) dt + ∫ R_K(u)`
 
 over the plane. Here `ε` is the sign of the end of the plane and `φ(z) = exp (2π ε z)` is the end
 lift. The loops need only converge along sequences, as they do at the end of a finite-energy PSS
@@ -155,8 +156,8 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation {ι : Type*} (hω : ω.
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        p.endSign * (∫ t in 0..1, H t (x t)) -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        p.endSign * (∫ t in 0..1, H t (x t)) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -172,8 +173,8 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation {ι : Type*} (hω : ω.
         (hi t (Ioc_subset_Icc_self (by rwa [uIoc_of_le zero_le_one] at ht)))) fun t _ ↦ hx t
   -- Both sides are limits of the two sides of the identity on the discs `D_{R i}`, `R i ≥ 2`.
   refine tendsto_nhds_unique (hcover.integral_tendsto_of_countably_generated hE) ?_
-  refine (((hcover.integral_tendsto_of_countably_generated hA).add
-    (hloop.const_mul p.endSign)).sub_const _).congr' ?_
+  refine (((hcover.integral_tendsto_of_countably_generated hA).sub
+    (hloop.const_mul p.endSign)).add_const _).congr' ?_
   filter_upwards [hR.eventually_ge_atTop 2] with i hi
   rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall hH hHs hu (by linarith),
     smoothTransition.one_of_one_le (by linarith), mul_one,
@@ -185,7 +186,7 @@ loop.** Under the hypotheses of
 `A_H(ℓ_R, u ∘ endDisc R)` of the loops `ℓ_R(t) = u(φ(ε R + i t))`, each capped by the disc of the
 plane that it bounds, converge as `R → ∞` to
 
-`ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt`,
+`-ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt`,
 
 the capped action of the asymptotic loop `x` capped by the whole plane, oriented as the end of the
 plane. -/
@@ -206,13 +207,13 @@ theorem tendsto_cappedLoopAction_pssPlanePerturbation_of_tendsto {ι : Type*}
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) :
     Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
-      (𝓝 (p.endSign * (∫ z, (SmoothBundleForm.eval₂ ω (u z)
+      (𝓝 (-(p.endSign * ∫ z, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∫ t in 0..1, H t (x t))) := by
   convert hω.tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hu hE using 2
-  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation hH hHs hu hR hx hB hE hA, sub_add_cancel,
-    mul_add, ← mul_assoc, endSign_mul_endSign, one_mul]
+  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation hH hHs hu hR hx hB hE hA]
+  linear_combination -(∫ t in 0..1, H t (x t)) * p.endSign_mul_endSign
 
 /-- **The capped action bound at the asymptotic loop of a PSS plane.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation`, with `|H| ≤ B`
@@ -220,12 +221,12 @@ everywhere, if `u` solves the Floer equation `(du - X_K)^{0,1} = 0` on the plane
 structures `J(z)` tamed by `ω`, then its energy is nonnegative and its integrated curvature is at
 most `B`, so
 
-`-B ≤ ∫ u^*ω + ε ∫₀¹ H(t, x(t)) dt`.
+`-B ≤ ∫ u^*ω - ε ∫₀¹ H(t, x(t)) dt`.
 
-This is `ε` times the capped action of `x` capped by the plane: on the negative plane the capped
-action of its output loop is at most `B`, and on the positive plane that of its input loop is at
-least `-B`. -/
-theorem neg_le_integral_add_endSign_mul_intervalIntegral_pssPlanePerturbation {ι : Type*}
+This is `-ε` times the capped action of `x` capped by the plane: on the negative plane the capped
+action of its output loop is at least `-B`, and on the positive plane that of its input loop is at
+most `B`. -/
+theorem neg_le_integral_sub_endSign_mul_intervalIntegral_pssPlanePerturbation {ι : Type*}
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
@@ -245,13 +246,14 @@ theorem neg_le_integral_add_endSign_mul_intervalIntegral_pssPlanePerturbation {�
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) :
     -B ≤ (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
       p.endSign * ∫ t in 0..1, H t (x t) := by
-  -- `-B ≤ ε a` for the limit `a` of the capped end actions, and `ε² = 1`.
-  have := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hJ
+  -- `ε a ≤ B` for the limit `a` of the capped end actions, and `ε² = 1`.
+  have := hω.endSign_mul_le_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hJ
     hfloer (hω.tendsto_cappedLoopAction_pssPlanePerturbation_of_tendsto hH hHs hu hR hx
       (Eventually.of_forall fun _ _ _ ↦ hB _ _) hE hA)
-  rwa [mul_add, ← mul_assoc, endSign_mul_endSign, one_mul] at this
+  rw [mul_add, mul_neg, ← mul_assoc, endSign_mul_endSign, one_mul] at this
+  linarith
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {e : M → F}
 
@@ -265,11 +267,11 @@ over the plane. Let `e : M → F` be a `C¹` map into a finite-dimensional norme
 uniformly tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J(z) v)` with `c > 0`. Then there is a
 one-periodic orbit `x` of the Hamiltonian vector field in `K` at which
 
-`∫ E = ∫ u^*ω + ε ∫₀¹ H(t, x(t)) dt - ∫ R_𝔎(u)`,
+`∫ E = ∫ u^*ω - ε ∫₀¹ H(t, x(t)) dt + ∫ R_𝔎(u)`,
 
 and the capped actions `A_H(ℓ_R, u ∘ endDisc R)` of the loops `ℓ_R(t) = u(φ(ε R + i t))`, each
 capped by the disc of the plane that it bounds, converge as `R → ∞` to the capped action
-`ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt` of `x` capped by the plane. Here `ε` is the sign of the end of the
+`-ε ∫ u^*ω + ∫₀¹ H(t, x(t)) dt` of `x` capped by the plane. Here `ε` is the sign of the end of the
 plane and `φ(z) = exp (2π ε z)` is the end lift. -/
 theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pssPlanePerturbation_eq
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
@@ -293,15 +295,15 @@ theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pssPlanePerturb
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
         (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          p.endSign * (∫ t in 0..1, H t (x t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          p.endSign * (∫ t in 0..1, H t (x t)) +
           ∫ z, ω.hamiltonianCurvature
             (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z
             (u z) ∧
       Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
-        (𝓝 (p.endSign * (∫ z, (SmoothBundleForm.eval₂ ω (u z)
+        (𝓝 (-(p.endSign * ∫ z, (SmoothBundleForm.eval₂ ω (u z)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
           ∫ t in 0..1, H t (x t))) := by

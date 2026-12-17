@@ -20,7 +20,7 @@ Let `ω = dα` be a nondegenerate exact two-form on a finite-dimensional manifol
 exact Lagrangian maps with primitives `f₀` and `f₁`. A path `γ` from `L₀ = i₀(N₀)` to
 `L₁ = i₁(N₁)` has the action
 
-`A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt + f₁(y₁) - f₀(y₀)`
+`A_H(γ) = ∫_γ α - ∫₀¹ H(t, γ(t)) dt - f₁(y₁) + f₀(y₀)`
 
 of `TauCeti.lagrangianPathAction`, where `γ(0) = i₀(y₀)` and `γ(1) = i₁(y₁)`. A **variation
 through paths from `L₀` to `L₁`** is a `C²` map `w : ℝ × ℝ → M` whose paths `γ_s = w(s, ·)` start
@@ -31,18 +31,18 @@ file computes the derivative in `s` of `A_H(γ_s)`, with the endpoint data `c₀
   change by the area swept by the variation plus the line integrals of `α` along the two sides.
   The sides lie in the Lagrangians, where `α` is exact, so these are exactly the changes of `f₀`
   and `f₁`, which the action subtracts. Hence the primitives part of the action has derivative
-  `-∫₀¹ ω(∂_s w, ∂_t w) dt`.
+  `∫₀¹ ω(∂_s w, ∂_t w) dt`.
 * Differentiating under the integral sign, the Hamiltonian term has derivative
   `-∫₀¹ dH_t(∂_s w) dt`.
-* For Hamiltonian vector fields `ι_{X_{H_t}} ω = dH_t`, the two combine into the **first variation
+* For Hamiltonian vector fields `ι_{X_{H_t}} ω = -dH_t`, the two combine into the **first variation
   formula**
-  `d/ds A_H(γ_s) = ∫₀¹ ω(∂_t w - X_{H_t}(w), ∂_s w) dt`
+  `d/ds A_H(γ_s) = -∫₀¹ ω(∂_t w - X_{H_t}(w), ∂_s w) dt`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_lagrangianPathAction`).
 
 For a metric `ω(·, J ·)` of an `ω`-compatible `J` the integrand is the inner product of
-`J(∂_t w - X_H)` with `∂_s w`, so `J(∂_t γ - X_H(γ))` is the gradient of the action and its
-negative gradient flow is the Floer equation `∂_s u + J(∂_t u - X_H(u)) = 0`, along which
-`TauCeti.Geometry.Symplectic.Floer.StripAction` computes the energy.
+`J(∂_t w - X_H)` with `∂_s w`, so `-J(∂_t γ - X_H(γ))` is the gradient of the action and its
+gradient flow is the Floer equation `∂_s u + J(∂_t u - X_H(u)) = 0`, along which the action
+increases and `TauCeti.Geometry.Symplectic.Floer.StripAction` computes the energy.
 
 A path is a **critical point of the action** (`TauCeti.IsLagrangianPathActionCritical`) when it is
 a `C²` path from `i₀(y₀)` to `i₁(y₁)` and the derivative at `s = 0` of `A_H(γ_s)` vanishes for every
@@ -144,7 +144,7 @@ private theorem hasDerivAt_lagrangianPathAction_of_pathIntegral (hω : ω.IsNond
     (h₀ : ∀ s, pathIntegral α.val (fun s ↦ w (s, 0)) s₀ s = f₀ (c₀ s) - f₀ (c₀ s₀))
     (h₁ : ∀ s, pathIntegral α.val (fun s ↦ w (s, 1)) s₀ s = f₁ (c₁ s) - f₁ (c₁ s₀)) :
     HasDerivAt (fun s ↦ lagrangianPathAction α.val f₀ f₁ H (fun t ↦ w (s, t)) (c₀ s) (c₁ s))
-      (∫ t in 0..1, ω.val (w (s₀, t))
+      (-∫ t in 0..1, ω.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - ω.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ := by
   have hω₀ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
@@ -160,7 +160,7 @@ private theorem hasDerivAt_lagrangianPathAction_of_pathIntegral (hω : ω.IsNond
     rwa [hα, rectangleIntegral_def, h₀, h₁] at h
   have hfun : (fun s ↦ lagrangianPathAction α.val f₀ f₁ H (fun t ↦ w (s, t)) (c₀ s) (c₁ s)) =
       fun s ↦ (lagrangianPathAction α.val f₀ f₁ H (fun t ↦ w (s₀, t)) (c₀ s₀) (c₁ s₀) +
-        ∫ t in 0..1, H t (w (s₀, t))) - (∫ x in s₀..s, g x) - ∫ t in 0..1, H t (w (s, t)) := by
+        ∫ t in 0..1, H t (w (s₀, t))) + (∫ x in s₀..s, g x) - ∫ t in 0..1, H t (w (s, t)) := by
     funext s
     rw [hstokes, lagrangianPathAction_def, lagrangianPathAction_def]
     ring
@@ -170,14 +170,14 @@ private theorem hasDerivAt_lagrangianPathAction_of_pathIntegral (hω : ω.IsNond
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1)] :=
     intervalIntegral.integral_congr fun t _ ↦ mpullback_apply_pair w ω.val (s₀, t) (1, 0) (0, 1)
   exact hω.hasDerivAt_sub_intervalIntegral hH hw₁
-    (hg₀ ▸ (hg.integral_hasStrictDerivAt s₀ s₀).hasDerivAt.const_sub _)
+    (hg₀ ▸ (hg.integral_hasStrictDerivAt s₀ s₀).hasDerivAt.const_add _)
 
 /-- **The first variation of the action of paths between exact Lagrangians.** Let `ω = dα` be a
 nondegenerate exact two-form on a finite-dimensional manifold, `H` a jointly `C¹` time-dependent
 Hamiltonian, and `w` a `C²` variation through paths from `L₀` to `L₁`: its sides are
 `w(s, 0) = i₀(c₀(s))` and `w(s, 1) = i₁(c₁(s))` for `C¹` curves `c₀` and `c₁`, where
 `i₀^* α = d f₀` and `i₁^* α = d f₁`. Then the action of the paths `w (s, ·)` has derivative
-`∫₀¹ ω(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
+`-∫₀¹ ω(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
 theorem hasDerivAt_lagrangianPathAction (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
     {i₀ : N₀ → M} (hi₀ : MDifferentiable I₀ I i₀) (hf₀ : ContMDiff I₀ 𝓘(ℝ) 1 f₀)
@@ -188,7 +188,7 @@ theorem hasDerivAt_lagrangianPathAction (hω : ω.IsNondegenerate) (hα : mextDe
     (hc₁ : ContMDiff 𝓘(ℝ, ℝ) I₁ 1 c₁) (hw₀ : ∀ s, w (s, 0) = i₀ (c₀ s))
     (hw₁ : ∀ s, w (s, 1) = i₁ (c₁ s)) (s₀ : ℝ) :
     HasDerivAt (fun s ↦ lagrangianPathAction α.val f₀ f₁ H (fun t ↦ w (s, t)) (c₀ s) (c₁ s))
-      (∫ t in 0..1, ω.val (w (s₀, t))
+      (-∫ t in 0..1, ω.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - ω.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ :=
   -- the sides lie in the Lagrangians, where the line integrals of `α` are changes of primitives
@@ -218,8 +218,8 @@ theorem isLagrangianPathActionCritical (hω : ω.IsNondegenerate) (hα : mextDer
   hasDerivAt w c₀ c₁ hw hc₀ hc₁ hw₀ hw₁ hwγ _ _ := by
     convert hω.hasDerivAt_lagrangianPathAction hα hH hw hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hw₀ hw₁ 0
       using 1
+    rw [eq_comm, neg_eq_zero]
     refine (intervalIntegral.integral_congr fun t ht ↦ ?_).trans intervalIntegral.integral_zero
-      |>.symm
     rw [uIcc_of_le zero_le_one] at ht
     -- along the chord, `∂_t w (0, t) = γ'(t) = X_{H_t}(γ(t))`
     have hγw : (fun t ↦ w (0, t)) = γ := funext hwγ
@@ -277,7 +277,8 @@ private theorem _root_.TauCeti.IsLagrangianPathActionCritical.integral_mul_apply
     (fun s ↦ by rw [hend s 0 h0J, hc.apply_zero]) (fun s ↦ by rw [hend s 1 h1J, hc.apply_one])
     (Manifold.sinChartVariation_zero hJ) rfl rfl
   exact (intervalIntegral.integral_congr fun t _ ↦ (SmoothTwoForm.apply_mfderiv_sinChartVariation
-    (σ := ω) (n := 2) (by norm_num) hJo hJ hT hφ hφJ hc.contMDiff t).symm).trans (hd.unique hd')
+    (σ := ω) (n := 2) (by norm_num) hJo hJ hT hφ hφJ hc.contMDiff t).symm).trans
+    (neg_eq_zero.1 (hd.unique hd'))
 
 /-- **Critical points of the action are Hamiltonian chords.** Let `ω = dα` be a nondegenerate
 exact two-form on a manifold without boundary modelled on a finite-dimensional space, and `H` a

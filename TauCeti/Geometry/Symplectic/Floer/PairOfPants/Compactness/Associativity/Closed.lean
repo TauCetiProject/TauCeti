@@ -44,7 +44,7 @@ whose hypotheses are checked for the family as follows.
   any part of the sphere is at most its total energy, and by the energy identity of the family
   (`SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le`)
   this is at most its topological energy
-  `∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` plus
+  `∫ uₖ^*ω - ∑ i, ∫₀¹ H_i(t, xₖ i t) dt + ∫₀¹ Hout(t, xoutₖ t) dt` plus
   `∑ i, B i + Bout + 2 (BG + BG')`, for bounds `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G| ≤ BG` and
   `|G'| ≤ BG'`, whatever `τ`. When `ω` is closed (for instance symplectic), the topological
   energy is fixed for solutions in a fixed class between fixed capped orbits; this file assumes
@@ -115,7 +115,7 @@ most `b` there. There is a threshold `δ > 0` with the following property. Let `
 from the sphere minus the punctures of the configuration at `τₖ ∈ C` into `M` solving the Floer
 equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose loops along the
 input ends converge pointwise to loops `xₖ i` and along the output end to a loop `xoutₖ`, and
-whose topological energy `∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at
+whose topological energy `∫ uₖ^*ω - ∑ i, ∫₀¹ H_i(t, xₖ i t) dt + ∫₀¹ Hout(t, xoutₖ t) dt` is at
 most `A`. Finite energy is not assumed: the energy densities are nonnegative, hence integrable
 (`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`).
 Let `Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters
@@ -176,7 +176,7 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
       (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x k i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout k t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧

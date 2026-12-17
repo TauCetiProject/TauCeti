@@ -15,8 +15,8 @@ public import TauCeti.Geometry.Symplectic.Liouville.Graph.Region
 # Liouville graphs over the unit cosphere bundle
 
 Let `M` be a Riemannian manifold without boundary, with cotangent bundle `T*M`, canonical symplectic
-form `ω = -dλ` and unit codisc and cosphere bundles `D*M = {‖p‖ ≤ 1}` and `S*M = {‖p‖ = 1}`. The
-radial field `Z = p ∂_p` is the Liouville field of the primitive `-λ`, its flow is the fibre
+form `ω = dλ` and unit codisc and cosphere bundles `D*M = {‖p‖ ≤ 1}` and `S*M = {‖p‖ = 1}`. The
+radial field `Z = p ∂_p` is the Liouville field of the primitive `λ`, its flow is the fibre
 dilation `ψ_t(p) = eᵗ p`, and for compact `M` the cotangent bundle is the completion of the
 Liouville domain `D*M` (`TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`), with radial
 coordinate `r = ‖p‖` on its cylindrical end
@@ -41,7 +41,7 @@ bounded by the graph is the sublevel set `{K < 1}`, which contains `D*M`
 the general defining function `r / f` of the graph
 (`TauCeti.CotangentBundle.liouvilleGraphFunction_codiscBundle`).
 
-The graph pulls `-λ` back to the contact form `f · (-λ|S*M)`
+The graph pulls `λ` back to the contact form `f · (λ|S*M)`
 (`TauCeti.mpullback_liouvilleGraph_apply`), and the Hamiltonian vector field of `K` has a
 `T`-periodic orbit on its level `1` exactly when this contact form has a `T`-periodic Reeb orbit
 (`TauCeti.CotangentBundle.exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff`). These
@@ -49,12 +49,12 @@ hypersurfaces are in general not cosphere bundles: the graph of `f` is the cosph
 radius `c` exactly when `f` is the constant `c`
 (`TauCeti.CotangentBundle.range_liouvilleGraph_vectorBundleEulerField_cosphereBundle_eq_iff`). So
 the contact-type step from almost existence to existence, applied to the cosphere bundles, the
-levels of the kinetic energy, only reaches the constant multiples of `-λ|S*M`. The graphs of all
-smooth `f > 1` reach every contact form `β` on `S*M` defining the contact structure of `-λ|S*M`,
+levels of the kinetic energy, only reaches the constant multiples of `λ|S*M`. The graphs of all
+smooth `f > 1` reach every contact form `β` on `S*M` defining the contact structure of `λ|S*M`,
 with either coorientation: a contractible closed characteristic on a suitable graph `{K = 1}` gives
 a closed Reeb orbit of `β` contractible in `T*M`
 (`exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBundle` in
-`TauCeti.CotangentBundle`). For instance `λ|S*M = -(-λ|S*M)` defines the same contact structure, and
+`TauCeti.CotangentBundle`). For instance `-λ|S*M = -(λ|S*M)` defines the same contact structure, and
 after rescaling by `-2` it is reached through `f = 2`, whose graph is the cosphere bundle of radius
 `2`.
 
@@ -77,7 +77,7 @@ after rescaling by `-2` it is reached through `f = 2`, whose graph is the cosphe
 * `TauCeti.CotangentBundle.liouvilleGraphFunction_codiscBundle`: outside `D*M`, `K` is the
   defining function `r / f` of the graph.
 * `TauCeti.CotangentBundle.exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff`: the
-  level `{K = 1}` carries a `T`-periodic Hamiltonian orbit exactly when `f · (-λ|S*M)` has a
+  level `{K = 1}` carries a `T`-periodic Hamiltonian orbit exactly when `f · (λ|S*M)` has a
   `T`-periodic Reeb orbit.
 * `exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBundle` in
   `TauCeti.CotangentBundle`: every contact form defining the contact structure of `S*M` is reached
@@ -388,16 +388,16 @@ theorem liouvilleGraphFunction_codiscBundle [Nonempty (cosphereBundle I M)]
   have hz0 : z.snd ≠ 0 := (norm_pos_iff (a := z.snd)).1 hzpos
   have hF := (isLiouvilleCompletion_codiscBundle (I := I) (M := M)).liouvilleGraphFunction_flowOf
     (f := f)
-    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg coe_mem_frontier_codiscBundle
+    symplecticForm_interior_vectorBundleEulerField coe_mem_frontier_codiscBundle
     Subtype.val_injective
     (Real.log_pos hz) ⟨normalize z, normalize_mem_cosphereBundle hz0⟩
   rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hF
   rw [hF, cosphereGraphFunction_of_snd_ne_zero hz0]
 
-/-- **Closed Reeb orbits of `f · (-λ|S*M)` and closed characteristics of `K = 1`.** Let `f > 1` be
+/-- **Closed Reeb orbits of `f · (λ|S*M)` and closed characteristics of `K = 1`.** Let `f > 1` be
 smooth on the unit cosphere bundle. The Hamiltonian vector field of `K(z) = ‖z‖ / f(z / ‖z‖)` has
 a `T`-periodic orbit on the level `K = 1` exactly when the Reeb vector field of the contact form
-`j^*(-λ) = f · (-λ|S*M)` has a `T`-periodic orbit, where `j` is the Liouville graph of `f`
+`j^*λ = f · (λ|S*M)` has a `T`-periodic orbit, where `j` is the Liouville graph of `f`
 (`TauCeti.mpullback_liouvilleGraph_apply`). -/
 theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
     [Nonempty (cosphereBundle I M)]
@@ -409,11 +409,11 @@ theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
       ∃ γ : ℝ → cosphereBundle I M, IsMIntegralCurve γ (SmoothForm.mpullback
         (liouvilleGraph (vectorBundleEulerField I) (Subtype.val : cosphereBundle I M → _) f)
         (contMDiff_liouvilleGraph_vectorBundleEulerField_cosphereBundle hf
-          fun s ↦ (one_pos.trans (hf₁ s)).ne') (-liouvilleForm I M)).reebVectorField ∧
+          fun s ↦ (one_pos.trans (hf₁ s)).ne') (liouvilleForm I M)).reebVectorField ∧
         Periodic γ T := by
   have h := isLiouvilleCompletion_codiscBundle (I := I) (M := M)
   rw [← h.exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
-    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+    symplecticForm_interior_vectorBundleEulerField
     isSmoothEmbedding_coe_cosphereBundle.contMDiff
     (isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp))
     Subtype.val_injective (Subtype.range_coe.trans frontier_codiscBundle.symm)
@@ -432,7 +432,7 @@ theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
       (hx : liouvilleGraphFunction (vectorBundleEulerField I) (codiscBundle I M)
         (Subtype.val : cosphereBundle I M → _) f x = 1) : x ∉ codiscBundle I M := fun hxW ↦
     (h.liouvilleGraphFunction_lt_one_of_mem
-      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hf₁ hxW).ne hx
+      symplecticForm_interior_vectorBundleEulerField hf₁ hxW).ne hx
   refine ⟨fun ⟨δ, hδ, hper, hlev⟩ ↦ ⟨δ, ?_, hper, fun τ ↦ ?_⟩,
     fun ⟨δ, hδ, hper, hlev⟩ ↦ ⟨δ, ?_, hper, fun τ ↦ ?_⟩⟩
   · exact (isMIntegralCurve_congr_vectorField fun τ ↦
@@ -444,14 +444,14 @@ theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
 
 /-- **Corollary E of Barraud–Damian–Humilière–Oancea on the unit cosphere bundle, from the
 closed characteristics of the graphs.** Let `M` be a compact Riemannian manifold without boundary
-and `β` a smooth one-form on its unit cosphere bundle with the same kernel as `-λ|S*M`. Thus `β`
+and `β` a smooth one-form on its unit cosphere bundle with the same kernel as `λ|S*M`. Thus `β`
 is contact, with either coorientation. There is a smooth `f > 1` on `S*M` such that if the
 hypersurface `{z | ‖z‖ = f(z / ‖z‖)}`, the level `1` of `K(z) = ‖z‖ / f(z / ‖z‖)`, is the regular
 level `K'⁻¹(c)` of a `C²` function `K'` and carries a closed characteristic contractible in some
 set, then `β` has a closed Reeb orbit `γ` whose loop in `S*M`, run at another speed, is
 contractible in `T*M`.
 
-The contact-type step reaches only the constant multiples of `-λ|S*M`, whose graphs are the
+The contact-type step reaches only the constant multiples of `λ|S*M`, whose graphs are the
 cosphere bundles of other radii
 (`TauCeti.CotangentBundle.range_liouvilleGraph_vectorBundleEulerField_cosphereBundle_eq_iff`);
 the graphs of functions that are not constant reach every other contact form defining the same
@@ -459,7 +459,7 @@ contact structure. -/
 theorem exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBundle
     {β : SmoothForm 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) (cosphereBundle I M) ℝ 1}
     (hker : β.kerDistribution = (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → _)
-      isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).kerDistribution) :
+      isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm I M)).kerDistribution) :
     ∃ f : cosphereBundle I M → ℝ,
       ContMDiff 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) 𝓘(ℝ) ∞ f ∧ (∀ s, 1 < f s) ∧
       ∀ {K : CotangentBundle I M → ℝ} {c : ℝ} {V : Set (CotangentBundle I M)},
@@ -480,7 +480,7 @@ theorem exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBun
     exact isEmptyElim s
   obtain ⟨f, hf, hf₁, hE⟩ :=
     isLiouvilleDomain_codiscBundle.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField
-      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+      symplecticForm_interior_vectorBundleEulerField
       isCompleteVectorField_vectorBundleEulerField isSmoothEmbedding_coe_cosphereBundle.contMDiff
       Subtype.val_injective
       (isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp))

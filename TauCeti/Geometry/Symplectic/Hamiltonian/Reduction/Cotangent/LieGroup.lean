@@ -18,22 +18,22 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 
 Let `G` be a real Lie group with finite-dimensional boundaryless model and Lie algebra `𝔤`, acting
 on its cotangent bundle `T*G` by the cotangent lift of left multiplication, with canonical form
-`ω = -dλ` and moment map `μ`; in the left trivialization `T*G ≃ G × 𝔤*`, `(g, a) ↦ g • a`, the
+`ω = dλ` and moment map `μ`; in the left trivialization `T*G ≃ G × 𝔤*`, `(g, a) ↦ g • a`, the
 moment map is `μ(g, a) = Ad*_g a` (`TauCeti.CotangentBundle.momentMap_leftTrivialization`). The
 action is free and proper and every value of `μ` is regular, so for every `c ∈ 𝔤*`, coadjoint-fixed
 or not, the Marsden–Weinstein–Meyer theorem makes `T*G //_c G = μ⁻¹(c) / G_c` a symplectic
 manifold. This file identifies it with the coadjoint orbit of `c`:
 
-`T*G //_c G ≅ (G ⧸ G_c, -ω_c)`,
+`T*G //_c G ≅ (G ⧸ G_c, ω_c)`,
 
 where `G ⧸ G_c` is the homogeneous coadjoint orbit and `ω_c` its Kirillov–Kostant–Souriau form
 (`TauCeti.CotangentBundle.reducedSpaceCoadjointOrbitDiffeomorph`). The diffeomorphism sends the
 orbit of a covector `z ∈ μ⁻¹(c)` over `g` to the coset of `g⁻¹`; under the orbit map
 `[k] ↦ Ad*_k c` this is the point `Ad*_{g⁻¹} c = a` of the orbit, the left-trivialized value of `z`
 (`TauCeti.CotangentBundle.orbitMap_reducedSpaceCoadjointOrbitDiffeomorph_mk`).
-The sign is forced: in the conventions `ι_(ξ_M) ω = d⟨μ, ξ⟩` and `(Ad*_g ν)(ξ) = ν(Ad_{g⁻¹} ξ)`,
-the reduced form is the opposite of the KKS form
-(`TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm`).
+In the conventions `ι_(ξ_M) ω = -d⟨μ, ξ⟩` and `(Ad*_g ν)(ξ) = ν(Ad_{g⁻¹} ξ)`, the reduced form is
+the KKS form itself, without a sign
+(`TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_coadjointOrbitForm`).
 This is the case `Q = G` of cotangent reduction at values that are not coadjoint-invariant, where
 the orbit space `Q ⧸ G` is a point and the coadjoint orbit bundle over it is the orbit itself.
 
@@ -43,17 +43,17 @@ The proof computes in the left trivialization.
   (`TauCeti.CotangentBundle.fundamentalVectorField_leftTrivialization`). So a tangent vector
   `(v, α)` lies in `ker dμ`, the vectors `ω`-orthogonal to all fundamental vectors, exactly when
   `α ζ = a ⁅θ v, ζ⁆` for every `ζ`, where `θ = d(L_{g⁻¹})_g`. On two such vectors the formula
-  `ω((v, α), (w, β)) = β (θ v) - α (θ w) + a ⁅θ v, θ w⁆`
+  `ω((v, α), (w, β)) = α (θ w) - β (θ v) - a ⁅θ v, θ w⁆`
   (`TauCeti.CotangentBundle.eval₂_mpullback_leftTrivialization_symplecticForm`) becomes
-  `-a ⁅θ v, θ w⁆`.
+  `a ⁅θ v, θ w⁆`.
 * **Inversion.** The derivative of inversion satisfies `θ_{g⁻¹}(d(inv)_g v) = -Ad_g (θ_g v)`
   (`TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`), so the left-invariant Kirillov form `σ_c` of `c`,
   pulled back along `z ↦ π(z)⁻¹`, pairs the same vectors to
   `c ⁅Ad_g θ v, Ad_g θ w⁆ = (Ad*_{g⁻¹} c) ⁅θ v, θ w⁆ = a ⁅θ v, θ w⁆`, since `Ad*_g a = c`. Hence `ω`
-  is minus this pullback on `ker dμ`
-  (`TauCeti.CotangentBundle.eval₂_symplecticForm_eq_neg_of_differential_eq_zero`).
+  is this pullback on `ker dμ`
+  (`TauCeti.CotangentBundle.eval₂_symplecticForm_eq_of_differential_eq_zero`).
 * **Recognition.** Since `σ_c` is the pullback of `ω_c` along `G → G ⧸ G_c`, the map
-  `z ↦ [π(z)⁻¹]` from the level to `G ⧸ G_c` pulls `-ω_c` back to the restriction of `ω`. It is
+  `z ↦ [π(z)⁻¹]` from the level to `G ⧸ G_c` pulls `ω_c` back to the restriction of `ω`. It is
   onto (`TauCeti.CotangentBundle.exists_momentMap_eq_and_proj_eq`), its fibres are the
   `G_c`-orbits, because a covector of `T*G` is determined by its base point and its moment map
   (`TauCeti.CotangentBundle.eq_of_proj_eq_of_momentMap_eq`), and both sides have dimension
@@ -68,14 +68,14 @@ The proof computes in the left trivialization.
 
 ## Main results
 
-* `TauCeti.CotangentBundle.eval₂_symplecticForm_eq_neg_of_differential_eq_zero`: on `ker dμ` at a
-  point of `μ⁻¹(c)`, the canonical form is minus the pullback of `σ_c` along `z ↦ π(z)⁻¹`.
+* `TauCeti.CotangentBundle.eval₂_symplecticForm_eq_of_differential_eq_zero`: on `ker dμ` at a
+  point of `μ⁻¹(c)`, the canonical form is the pullback of `σ_c` along `z ↦ π(z)⁻¹`.
 * `TauCeti.CotangentBundle.reducedSpaceCoadjointOrbitDiffeomorph_mk`: the diffeomorphism sends the
   orbit of `z` to the coset of `π(z)⁻¹`.
 * `TauCeti.CotangentBundle.orbitMap_reducedSpaceCoadjointOrbitDiffeomorph_mk`: followed by the
   orbit map into `𝔤*`, it sends the orbit of `z` to the left-trivialized value of `z`.
-* `TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm`:
-  it pulls `-ω_c` back to the reduced symplectic form.
+* `TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_coadjointOrbitForm`:
+  it pulls `ω_c` back to the reduced symplectic form.
 * `TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`: the reduced
   space at `c` is a point exactly when `c` is coadjoint-fixed; in particular `T*G //₀ G` is a
   point.
@@ -132,16 +132,16 @@ private theorem apply_eq_of_forall_eval₂_eq_zero (p : G × (E →L[ℝ] ℝ))
     mfderiv_inv_mul_mulInvariantVectorField] at h
   -- The dual component of `(ξ^R, 0)` is the zero functional, typed on the cotangent fibre of the
   -- model; `zero_apply` does not match it there, so its value `0` is restated by `change`.
-  change v.2 ζ - 0 + Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ) ζ
+  change 0 - v.2 ζ - Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ) ζ
     (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) = 0 at h
   have hs := LinearMap.IsAlt.neg
     (Module.Dual.isAlt_kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ)) ζ
     (mfderiv I I (p.1⁻¹ * ·) p.1 v.1)
-  linear_combination h + hs
+  linear_combination -h + hs
 
 /-- In the left trivialization, on two tangent vectors `(v, α)` and `(w, β)` at `(g, a)` that are
-`ω`-orthogonal to all fundamental vectors, the canonical form is `-a ⁅θ v, θ w⁆`. -/
-private theorem eval₂_eq_neg_kirillovForm_of_forall_eval₂_eq_zero (p : G × (E →L[ℝ] ℝ))
+`ω`-orthogonal to all fundamental vectors, the canonical form is `a ⁅θ v, θ w⁆`. -/
+private theorem eval₂_eq_kirillovForm_of_forall_eval₂_eq_zero (p : G × (E →L[ℝ] ℝ))
     (v w : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) p)
     (hv : ∀ ξ : GroupLieAlgebra I G,
       (SmoothForm.mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff
@@ -153,7 +153,7 @@ private theorem eval₂_eq_neg_kirillovForm_of_forall_eval₂_eq_zero (p : G × 
           ((mulRightInvariantVectorField ξ p.1, 0) : E × (E →L[ℝ] ℝ)) w = 0) :
     (SmoothForm.mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff
       (symplecticForm I G)).eval₂ p v w =
-      -Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ)
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ)
         (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   rw [eval₂_mpullback_leftTrivialization_symplecticForm]
@@ -162,7 +162,7 @@ private theorem eval₂_eq_neg_kirillovForm_of_forall_eval₂_eq_zero (p : G × 
   have hs := LinearMap.IsAlt.neg
     (Module.Dual.isAlt_kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ))
     (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) (mfderiv I I (p.1⁻¹ * ·) p.1 w.1)
-  linear_combination hw' - hv' - hs
+  linear_combination hv' - hw' + hs
 
 /-- In the left trivialization, a tangent vector in `ker dμ` is `ω`-orthogonal to the fundamental
 vectors `(ξ^R(g), 0)`. -/
@@ -176,7 +176,8 @@ private theorem eval₂_eq_zero_of_differential_eq_zero
         ((mulRightInvariantVectorField ξ p.1, 0) : E × (E →L[ℝ] ℝ)) u = 0 := by
   refine (SmoothForm.eval₂_mpullback _ _ _ p _ u).trans ?_
   rw [← fundamentalVectorField_leftTrivialization, ← InfinitesimalAction.fundamental_apply,
-    ← h.differential_apply_eq_eval₂, hu, LinearMap.zero_apply]
+    SmoothBundleForm.eval₂_swap, ← h.differential_apply_eq_eval₂, hu, LinearMap.zero_apply,
+    neg_zero]
 
 omit [FiniteDimensional ℝ E] in
 /-- Inversion of the base point, `z ↦ π(z)⁻¹`, is a smooth map `T*G → G`. -/
@@ -185,14 +186,14 @@ private theorem contMDiff_inv_proj :
   (contMDiff_inv I ∞).comp (Bundle.contMDiff_proj _)
 
 /-- **The canonical form on a level of `T*G`.** For the cotangent lift of left multiplication, at
-a covector `z` with `μ(z) = c` the canonical symplectic form `ω` agrees on `ker dμ_z` with minus
+a covector `z` with `μ(z) = c` the canonical symplectic form `ω` agrees on `ker dμ_z` with
 the pullback of the left-invariant Kirillov form `σ_c` of `c` along `z ↦ π(z)⁻¹`. -/
-theorem eval₂_symplecticForm_eq_neg_of_differential_eq_zero
+theorem eval₂_symplecticForm_eq_of_differential_eq_zero
     (h : (symplecticForm I G).IsEquivariantMomentMap (momentMap I G)) {z : CotangentBundle I G}
     (hz : momentMap I G z = c) {V W : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
     (hV : h.differential z V = 0) (hW : h.differential z W = 0) :
     (symplecticForm I G).eval₂ z V W =
-      -(SmoothForm.mpullback (fun z : CotangentBundle I G ↦ z.proj⁻¹)
+      (SmoothForm.mpullback (fun z : CotangentBundle I G ↦ z.proj⁻¹)
         ((contMDiff_inv I ∞).comp (Bundle.contMDiff_proj _))
         c.leftInvariantKirillovForm).eval₂ z V W := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
@@ -216,7 +217,7 @@ theorem eval₂_symplecticForm_eq_neg_of_differential_eq_zero
   rw [← SmoothForm.eval₂_mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff
       (symplecticForm I G),
     ← SmoothForm.eval₂_mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff,
-    eval₂_eq_neg_kirillovForm_of_forall_eval₂_eq_zero p v w
+    eval₂_eq_kirillovForm_of_forall_eval₂_eq_zero p v w
       (eval₂_eq_zero_of_differential_eq_zero h hV) (eval₂_eq_zero_of_differential_eq_zero h hW),
     SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_congr _ ((contMDiff_inv I ∞).comp contMDiff_fst) hfun,
@@ -231,8 +232,8 @@ theorem eval₂_symplecticForm_eq_neg_of_differential_eq_zero
   erw [← adjointContinuousLinearMap_lie]
   -- `c (Ad_g ⁅θ v, θ w⁆) = (Ad*_g a) (Ad_g ⁅θ v, θ w⁆) = a ⁅θ v, θ w⁆`, as `μ(z) = Ad*_g a = c`.
   rw [← hz, momentMap_leftTrivialization]
-  refine congrArg Neg.neg ((Module.Dual.kirillovForm_apply (L := GroupLieAlgebra I G) _ _ _).trans
-    (Eq.trans ?_ (Lie.coadjointRepresentation_apply _ _ _).symm))
+  refine (Module.Dual.kirillovForm_apply (L := GroupLieAlgebra I G) _ _ _).trans
+    (Eq.trans ?_ (Lie.coadjointRepresentation_apply _ _ _).symm)
   rw [adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
 
 omit [FiniteDimensional ℝ E] in
@@ -275,12 +276,12 @@ private theorem contMDiff_quotientMk_inv_proj :
   exact ((c.isSubmersion_quotientMk_stabilizer_coadjointRepresentation.contMDiff.comp
     contMDiff_inv_proj).comp (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff :)
 
-/-- The map `z ↦ [π(z)⁻¹]` pulls minus the KKS form of `G ⧸ G_c` back to the restriction of the
+/-- The map `z ↦ [π(z)⁻¹]` pulls the KKS form of `G ⧸ G_c` back to the restriction of the
 canonical symplectic form to the level `μ⁻¹(c)`. -/
-private theorem mpullback_quotientMk_inv_proj_neg_coadjointOrbitForm :
+private theorem mpullback_quotientMk_inv_proj_coadjointOrbitForm :
     letI := h.levelSubMulActionChartedSpace c hreg hn
     haveI := h.isManifold_levelSubMulAction hreg hn
-    SmoothForm.mpullback _ (contMDiff_quotientMk_inv_proj hreg hn) (-c.coadjointOrbitForm) =
+    SmoothForm.mpullback _ (contMDiff_quotientMk_inv_proj hreg hn) c.coadjointOrbitForm =
       SmoothForm.mpullback Subtype.val
         (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff (symplecticForm I G) := by
   let := h.levelSubMulActionChartedSpace c hreg hn
@@ -290,7 +291,7 @@ private theorem mpullback_quotientMk_inv_proj_neg_coadjointOrbitForm :
   rw [SmoothForm.mpullback_congr (contMDiff_quotientMk_inv_proj hreg hn)
       ((hq.comp contMDiff_inv_proj).comp hi) rfl,
     ← SmoothForm.mpullback_mpullback _ _ hi (hq.comp contMDiff_inv_proj),
-    ← SmoothForm.mpullback_mpullback _ _ contMDiff_inv_proj hq, map_neg,
+    ← SmoothForm.mpullback_mpullback _ _ contMDiff_inv_proj hq,
     c.mpullback_quotientMk_coadjointOrbitForm]
   refine SmoothBundleForm.ext_eval₂ fun z v w ↦ ?_
   -- The level is tangent to `ker dμ`.
@@ -298,14 +299,14 @@ private theorem mpullback_quotientMk_inv_proj_neg_coadjointOrbitForm :
       h.differential z (mfderiv 𝓘(ℝ, Fin n → ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Subtype.val z u) = 0 :=
     LinearMap.mem_ker.1 (h.range_mfderiv_coe_levelSubMulAction hreg hn z ▸
       LinearMap.mem_range_self _ u)
-  rw [SmoothForm.eval₂_mpullback Subtype.val, SmoothForm.eval₂_mpullback Subtype.val, map_neg,
-    SmoothBundleForm.eval₂_neg, eval₂_symplecticForm_eq_neg_of_differential_eq_zero h
+  rw [SmoothForm.eval₂_mpullback Subtype.val, SmoothForm.eval₂_mpullback Subtype.val,
+    eval₂_symplecticForm_eq_of_differential_eq_zero h
       (h.mem_levelSubMulAction.1 z.property) (hker v) (hker w)]
 
 /-- The map `z ↦ [π(z)⁻¹]` on the level descends to a diffeomorphism from the reduced space onto
 the coadjoint orbit `G ⧸ G_c`, by the recognition of reduced spaces
 `TauCeti.SmoothTwoForm.exists_diffeomorph_comp_eq_and_mpullback_eq`: it is onto, its fibres are the
-`G_c`-orbits, it pulls minus the KKS form back to the restriction of the canonical form, and both
+`G_c`-orbits, it pulls the KKS form back to the restriction of the canonical form, and both
 sides have dimension `dim 𝔤 - dim 𝔤_c`. -/
 private theorem exists_diffeomorph_quotientMk_eq_inv_proj :
     haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
@@ -329,7 +330,7 @@ private theorem exists_diffeomorph_quotientMk_eq_inv_proj :
   refine (SmoothTwoForm.exists_diffeomorph_comp_eq_and_mpullback_eq
     (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d) Quotient.mk_surjective
     hηs.isNondegenerate (contMDiff_quotientMk_inv_proj hreg hn) (fun w ↦ ?_) (fun z z' ↦ ?_) ?_
-    ((mpullback_quotientMk_inv_proj_neg_coadjointOrbitForm hreg hn).trans hη.symm)).imp
+    ((mpullback_quotientMk_inv_proj_coadjointOrbitForm hreg hn).trans hη.symm)).imp
     fun Φ hΦ z ↦ congrFun hΦ.1 z
   · induction w using QuotientGroup.induction_on with | H g => ?_
     obtain ⟨z, hz, hzg⟩ := exists_momentMap_eq_and_proj_eq c g⁻¹
@@ -359,9 +360,9 @@ multiplication of a Lie group `G` on `T*G`, the Marsden–Weinstein–Meyer redu
 `T*G //_c G = μ⁻¹(c) / G_c` at any `c ∈ 𝔤*`, with the atlas of the Marsden–Weinstein–Meyer
 theorem, is diffeomorphic to the coadjoint orbit `G ⧸ G_c` of `c`. The diffeomorphism sends the
 orbit of a covector `z` in `μ⁻¹(c)` to the coset of `π(z)⁻¹`
-(`TauCeti.CotangentBundle.reducedSpaceCoadjointOrbitDiffeomorph_mk`), and it carries minus the
+(`TauCeti.CotangentBundle.reducedSpaceCoadjointOrbitDiffeomorph_mk`), and it carries the
 Kirillov–Kostant–Souriau form of the orbit to the reduced symplectic form
-(`TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm`).
+(`TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_coadjointOrbitForm`).
 
 The hypotheses `h` and `hreg` are those of the atlas: they hold by
 `TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap` and
@@ -389,13 +390,13 @@ theorem reducedSpaceCoadjointOrbitDiffeomorph_mk (z : h.levelSubMulAction c) :
   (exists_diffeomorph_quotientMk_eq_inv_proj hreg hn d).choose_spec z
 
 /-- **Cotangent reduction of a Lie group: the symplectic forms.** The diffeomorphism
-`μ⁻¹(c) / G_c ≅ G ⧸ G_c` pulls minus the Kirillov–Kostant–Souriau form `ω_c` of the coadjoint orbit
+`μ⁻¹(c) / G_c ≅ G ⧸ G_c` pulls the Kirillov–Kostant–Souriau form `ω_c` of the coadjoint orbit
 back to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the
 reduced space with `π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level
 into `T*G` (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback` in
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So the reduced space of `T*G` by the cotangent lift
-of left multiplication is the coadjoint orbit with the opposite of its KKS form. -/
-theorem mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm :
+of left multiplication is the coadjoint orbit with its KKS form. -/
+theorem mpullback_reducedSpaceCoadjointOrbitDiffeomorph_coadjointOrbitForm :
     haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
     haveI := properSMul (IG := I) (G := G) (I := I) (M := G)
     letI := h.levelSubMulActionChartedSpace c hreg hn
@@ -409,7 +410,7 @@ theorem mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm :
           SmoothForm.mpullback Subtype.val
             (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff (symplecticForm I G) →
         SmoothForm.mpullback (reducedSpaceCoadjointOrbitDiffeomorph h hreg hn d)
-            (reducedSpaceCoadjointOrbitDiffeomorph h hreg hn d).contMDiff (-c.coadjointOrbitForm) =
+            (reducedSpaceCoadjointOrbitDiffeomorph h hreg hn d).contMDiff c.coadjointOrbitForm =
           η := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have := properSMul (IG := I) (G := G) (I := I) (M := G)
@@ -425,7 +426,7 @@ theorem mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm :
     (hp.surjective_mfderiv (by simp)) (((SmoothForm.mpullback_mpullback _ _ _
       (reducedSpaceCoadjointOrbitDiffeomorph h hreg hn d).contMDiff _).trans ?_).trans hη.symm)
   refine (SmoothForm.mpullback_congr _ (contMDiff_quotientMk_inv_proj hreg hn) ?_ _).trans
-    (mpullback_quotientMk_inv_proj_neg_coadjointOrbitForm hreg hn)
+    (mpullback_quotientMk_inv_proj_coadjointOrbitForm hreg hn)
   exact funext (reducedSpaceCoadjointOrbitDiffeomorph_mk hreg hn d)
 
 /-- **The point of the coadjoint orbit.** Under the orbit map `[k] ↦ Ad*_k c`, the diffeomorphism
@@ -508,7 +509,7 @@ instance : Subsingleton (MulAction.orbitRel.Quotient
 
 /-- **The zero level of `T*G` is isotropic.** For the cotangent lift of left multiplication, the
 canonical symplectic form `ω` restricts to zero on the level `μ⁻¹(0)`, with the atlas of a regular
-level: on `ker dμ` it is minus the pullback of the Kirillov form of `0`, which vanishes. -/
+level: on `ker dμ` it is the pullback of the Kirillov form of `0`, which vanishes. -/
 theorem mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero [I.Boundaryless] {n : ℕ}
     (hreg : ∀ z, momentMap I G z = 0 → Surjective (h.differential z))
     (hn : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra I G) = n) :
@@ -522,7 +523,7 @@ theorem mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero [I.Boundaryl
   have hker := h.toIsMomentMap.differential_mfderiv_eq_zero (J := 𝓘(ℝ, Fin n → ℝ))
     fun y : h.levelSubMulAction 0 ↦ h.mem_levelSubMulAction.1 y.property
   refine SmoothBundleForm.ext_eval₂ fun y u v ↦ ?_
-  rw [SmoothForm.eval₂_mpullback, eval₂_symplecticForm_eq_neg_of_differential_eq_zero h
+  rw [SmoothForm.eval₂_mpullback, eval₂_symplecticForm_eq_of_differential_eq_zero h
     (h.mem_levelSubMulAction.1 y.property) (hker y u) (hker y v),
     Module.Dual.leftInvariantKirillovForm_zero]
   simp [SmoothBundleForm.eval₂_apply]

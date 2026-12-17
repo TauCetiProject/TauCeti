@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Module.CompactQuotient
 
 Let `σ` be a symplectic form on a `2n`-dimensional boundaryless manifold `M` and let
 `F : M → (ι → ℝ)` be `n` smooth, pairwise Poisson-commuting functions whose Hamiltonian vector
-fields are complete, with the conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`.
+fields are complete, with the conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`.
 
 The Hamiltonian flow action identifies a regular connected component `L` of a common level
 with the quotient of `ι → ℝ` by its discrete stabilizer `Λ`

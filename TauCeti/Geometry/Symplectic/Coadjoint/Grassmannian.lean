@@ -21,7 +21,7 @@ Hermitian, so it gives the covector
 
 `μ(V) = ⟨Π_V, ·⟩ : X ↦ -i tr(Π_V X)`
 
-on `𝔲(n)` (`Euclidean.grassmannian.unitaryCovector`). This is the inclusion moment map of the
+on `𝔲(n)` (`Euclidean.grassmannian.unitaryCovector`). This is the inclusion into `𝔲(n)*` of the
 coadjoint orbit of rank-`k` projectors. This file shows that `μ` identifies `G(ℂⁿ, k)` with that
 orbit. For lines, the corresponding statement on the projective space `CPⁿ⁻¹` is in
 `TauCeti.Geometry.Symplectic.Coadjoint.ComplexProjectiveSpace`.
@@ -98,7 +98,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
 
 /-- The covector `μ(V) = ⟨Π_V, ·⟩`, `X ↦ -i tr(Π_V X)`, on `𝔲(n)` of a point `Π_V` of the
 Grassmannian `G(ℂⁿ, k)`, where `Π_V` is read as a Hermitian matrix in the standard basis. It is
-the inclusion moment map of the coadjoint orbit of rank-`k` projectors, onto which it maps
+the inclusion of the coadjoint orbit of rank-`k` projectors, onto which it maps
 `G(ℂⁿ, k)` bijectively (`Euclidean.grassmannian.unitaryCovector_injective`,
 `Euclidean.grassmannian.range_unitaryCovector`). -/
 def unitaryCovector (P : grassmannian ℂ (EuclideanSpace ℂ ι) k) :

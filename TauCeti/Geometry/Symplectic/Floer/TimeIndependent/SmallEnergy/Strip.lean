@@ -40,24 +40,24 @@ half. Finally `∂t u = J ∂s u + ε X_H(u)` is bounded on `K`.
 
 **Time independence.** If moreover `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c` everywhere, there are `ε₀ > 0`
 and `δ > 0` such that for `|ε| ≤ ε₀` every such strip of energy at most `δ` is independent of `t`
-on the strip, and `γ(s) = u(s, 0)` is an upward gradient line of `ε H` in `L`
+on the strip, and `γ(s) = u(s, 0)` is a downward gradient line of `ε H` in `L`
 (`exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of_isIsotropic`).
 The bound `M` does not depend on `ε`, so the smallness condition `|ε| c M < 2 (π - |ε| a)²` of
 `TauCeti.SymplecticForm.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic` holds
 for small `ε`.
 
 **Strips between constant chords.** A strip of `ε H` whose paths `u(s, ·)` converge in `C¹` to
-constant paths at points `p₀` and `p₁` as `s → -∞` and `s → ∞` has energy `ε (H(p₁) - H(p₀))`
+constant paths at points `p₀` and `p₁` as `s → -∞` and `s → ∞` has energy `ε (H(p₀) - H(p₁))`
 (`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic`).
 Both points lie in `K`, so this is at most `2 |ε| sup_K |H|`, below `δ` for small `ε`. Hence for
-small `ε` every such strip is a time-independent gradient line, with no energy bound assumed
-(`exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic`).
+small `ε` every such strip is a time-independent negative gradient line, with no energy bound
+assumed (`exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic`).
 
 This is the strip counterpart of
 `TauCeti.Geometry.Symplectic.Floer.TimeIndependent.SmallEnergy.Basic`, and the step of Floer's
 comparison of the Floer complex of `L` and its image under the time-one flow of a `C²`-small
 Hamiltonian with the Morse complex that identifies the strips between constant chords with
-gradient lines.
+negative gradient lines.
 
 ## References
 
@@ -172,7 +172,8 @@ private theorem exists_ball_subset_ball_and_inter_ball_subset_strip {r₀ : ℝ}
 
 /-- The constant structure `J` and the one-form `oneForm` satisfy the boundary conditions of the
 boundary mean-value inequality along an isotropic `L` to which the gradient of `H` is tangent:
-`J` maps `L` into `Lᗮ`, and `X(x) i - J X(x) 1 = X_H(x) ∈ Lᗮ` for `x ∈ L`. -/
+`J` maps `L` into `Lᗮ`, and `X(x) i - J X(x) 1 = X_H(x) ∈ Lᗮ` for `x ∈ L`, since
+`J X_H(x) = -∇H(x) ∈ L`. -/
 private theorem inner_apply_eq_zero_and_inner_oneForm_eq_zero (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hL : ω.IsIsotropic L) (hHL : ∀ x ∈ L, ∇ H x ∈ L) :
     (∀ x ∈ (L : Set V) ∩ univ, ∀ v ∈ L, ∀ w ∈ L,
@@ -184,8 +185,8 @@ private theorem inner_apply_eq_zero_and_inner_oneForm_eq_zero (hg : ∀ v w, ω 
     simp [AlmostComplexStructure.apply_apply, isIsotropic_iff.1 hL v hv w hw]
   · simp only [ContinuousLinearMap.smulRight_apply, imCLM_apply, I_im, one_im, one_smul,
       zero_smul, map_zero, sub_zero]
-    rw [← hg, apply_hamiltonianVectorField_eq_gradient hg]
-    exact isIsotropic_iff.1 hL v hv _ (hHL x hx.1)
+    rw [← hg, apply_hamiltonianVectorField_eq_neg_gradient hg]
+    exact isIsotropic_iff.1 hL v hv _ (L.neg_mem (hHL x hx.1))
 
 /-- **The a priori bound on the lower half of the strip.** In the complex coordinate, there are
 `δ > 0` and `M` such that every solution `w` of `∂ₜw - ε X(w) i = J (∂ₛw - ε X(w) 1)` on the strip
@@ -369,15 +370,15 @@ theorem exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le_o
   exact (fderiv ℝ u z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one.trans
     (add_le_add hs ht)
 
-/-- **Floer strips of small energy for a small Hamiltonian are time-independent gradient lines.**
-Let the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almost complex
-structure `J`, let `L` be an isotropic subspace, let `H` be a `C³` autonomous Hamiltonian whose
-gradient is tangent to `L` along `L`, with `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c` everywhere, and let
-`K ⊆ V` be compact. There are `ε₀ > 0` and `δ > 0` with the following property, for every `ε`
-with `|ε| ≤ ε₀`. Let `u` be a `C³` map which on the strip `ℝ × [0, 1]` solves the Floer equation
-`∂s u + J (∂t u - ε X_H(u)) = 0` of `ε H dt`, with boundary values `u(s, 0), u(s, 1) ∈ L`, image
-of the strip in `K` and Floer energy at most `δ` over the strip. Then `u(s, t) = u(s, 0)` on the
-strip, and `γ(s) = u(s, 0)` solves `γ' = ∇(ε H)(γ)`. -/
+/-- **Floer strips of small energy for a small Hamiltonian are time-independent negative gradient
+lines.** Let the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almost
+complex structure `J`, let `L` be an isotropic subspace, let `H` be a `C³` autonomous Hamiltonian
+whose gradient is tangent to `L` along `L`, with `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c` everywhere, and let
+`K ⊆ V` be compact. There are `ε₀ > 0` and `δ > 0` with the following property, for every `ε` with
+`|ε| ≤ ε₀`. Let `u` be a `C³` map which on the strip `ℝ × [0, 1]` solves the Floer equation
+`∂s u + J (∂t u - ε X_H(u)) = 0` of `ε H dt`, with boundary values `u(s, 0), u(s, 1) ∈ L`, image of
+the strip in `K` and Floer energy at most `δ` over the strip. Then `u(s, t) = u(s, 0)` on the
+strip, and `γ(s) = u(s, 0)` solves `γ' = -∇(ε H)(γ)`. -/
 theorem exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of_isIsotropic
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL : ω.IsIsotropic L) (hH : ContDiff ℝ 3 H)
     (hHL : ∀ x ∈ L, ∇ H x ∈ L) {a c : ℝ}
@@ -394,7 +395,7 @@ theorem exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ x ↦ ε * H x) u z) ≤
         ENNReal.ofReal δ →
       EqOn u (fun z ↦ u (z.1, 0)) {z | z.2 ∈ Icc (0 : ℝ) 1} ∧
-        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
+        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (-∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
   obtain ⟨δ, hδ, M, hM⟩ :=
     exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le_of_isIsotropic hg hL hH
       hHL hK
@@ -421,8 +422,8 @@ theorem exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of
   have hc' := norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le hc ε
   -- The gradient of `ε H` is `ε ∇H`, tangent to `L` along `L`.
   have hHL' : ∀ x ∈ L, ∇ (fun x ↦ ε * H x) x ∈ L := fun x hx ↦ by
-    rw [← apply_hamiltonianVectorField_eq_gradient hg, hX, Pi.smul_apply, map_smul,
-      apply_hamiltonianVectorField_eq_gradient hg]
+    rw [← neg_neg (∇ (fun x ↦ ε * H x) x), ← apply_hamiltonianVectorField_eq_neg_gradient hg, hX,
+      Pi.smul_apply, map_smul, apply_hamiltonianVectorField_eq_neg_gradient hg, smul_neg, neg_neg]
     exact L.smul_mem ε (hHL x hx)
   have hM' : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ‖fderiv ℝ u z‖ ≤ M' := fun z hz ↦
     (hM (abs_le.1 hε1) hu hu0 hu1 hfl huK hE z hz).trans (le_max_left _ _)
@@ -433,19 +434,19 @@ theorem exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of
   have hH' : ContDiff ℝ 3 (fun x ↦ ε * H x) := contDiff_const.mul hH
   exact ⟨eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic hg hL hH' hHL' ha' hc'
       hπ hsmall hu hu0 hu1 hfl hM',
-    hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic hg hL hH' hHL' ha'
+    hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic hg hL hH' hHL' ha'
       hc' hπ hsmall hu hu0 hu1 hfl hM'⟩
 
-/-- **Floer strips between constant chords for a small Hamiltonian are time-independent gradient
-lines.** Let the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almost
-complex structure `J`, let `L` be an isotropic subspace, let `H` be a `C³` autonomous Hamiltonian
-whose gradient is tangent to `L` along `L`, with `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c` everywhere, and let
-`K ⊆ V` be compact. There is `ε₀ > 0` with the following property, for every `ε` with
-`|ε| ≤ ε₀`. Let `u` be a `C³` map which on the strip `ℝ × [0, 1]` solves the Floer equation
+/-- **Floer strips between constant chords for a small Hamiltonian are time-independent negative
+gradient lines.** Let the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible
+almost complex structure `J`, let `L` be an isotropic subspace, let `H` be a `C³` autonomous
+Hamiltonian whose gradient is tangent to `L` along `L`, with `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c`
+everywhere, and let `K ⊆ V` be compact. There is `ε₀ > 0` with the following property, for every `ε`
+with `|ε| ≤ ε₀`. Let `u` be a `C³` map which on the strip `ℝ × [0, 1]` solves the Floer equation
 `∂s u + J (∂t u - ε X_H(u)) = 0` of `ε H dt`, with boundary values `u(s, 0), u(s, 1) ∈ L` and image
 of the strip in `K`, and whose paths `t ↦ u(s, t)` converge in `C¹` on `[0, 1]` to the constant
 paths at points `p₀` and `p₁` as `s → -∞` and `s → ∞`. Then `u(s, t) = u(s, 0)` on the strip, and
-`γ(s) = u(s, 0)` solves `γ' = ∇(ε H)(γ)`. -/
+`γ(s) = u(s, 0)` solves `γ' = -∇(ε H)(γ)`. -/
 theorem exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL : ω.IsIsotropic L) (hH : ContDiff ℝ 3 H)
     (hHL : ∀ x ∈ L, ∇ H x ∈ L) {a c : ℝ}
@@ -463,7 +464,7 @@ theorem exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic
       TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ p₁) atTop (Icc 0 1) →
       TendstoUniformlyOn (fun s t ↦ deriv (fun t ↦ u (s, t)) t) (fun _ ↦ 0) atTop (Icc 0 1) →
       EqOn u (fun z ↦ u (z.1, 0)) {z | z.2 ∈ Icc (0 : ℝ) 1} ∧
-        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
+        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (-∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
   obtain ⟨ε₀, hε₀, δ, hδ, h⟩ :=
     exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of_isIsotropic hg hL hH
       hHL ha hc hK
@@ -480,7 +481,7 @@ theorem exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic
     rw [← Real.norm_eq_abs]
     exact hB p <| hK.isClosed.mem_of_tendsto (hp.tendsto_at ⟨le_rfl, zero_le_one⟩)
       (Eventually.of_forall fun s ↦ huK (s, 0) ⟨le_rfl, zero_le_one⟩)
-  -- The energy of the strip is `ε (H(p₁) - H(p₀))`.
+  -- The energy of the strip is `ε (H(p₀) - H(p₁))`.
   rw [lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
     (H := fun _ x ↦ ε * H x) (J := fun _ ↦ J) (fun _ _ ↦ hJ) hL hL
     ((contDiff_const.mul (hH.comp contDiff_snd)).of_le (by norm_num)) isOpen_univ
@@ -490,11 +491,11 @@ theorem exists_pos_forall_eqOn_comp_fst_of_tendstoUniformlyOn_of_isIsotropic
   refine ENNReal.ofReal_le_ofReal ?_
   have hε' : |ε| * (2 * |B| + 1) ≤ δ :=
     (le_div_iff₀ (by positivity)).1 (hε.trans (min_le_right _ _))
-  calc ε * H p₁ - ε * H p₀ ≤ |ε * (H p₁ - H p₀)| := by rw [mul_sub]; exact le_abs_self _
-    _ = |ε| * |H p₁ - H p₀| := abs_mul _ _
+  calc ε * H p₀ - ε * H p₁ ≤ |ε * (H p₀ - H p₁)| := by rw [mul_sub]; exact le_abs_self _
+    _ = |ε| * |H p₀ - H p₁| := abs_mul _ _
     _ ≤ |ε| * (2 * |B| + 1) := by
       gcongr
-      have := abs_sub (H p₁) (H p₀)
+      have := abs_sub (H p₀) (H p₁)
       linarith [hmem h₀, hmem h₁, le_abs_self B]
     _ ≤ δ := hε'
 

@@ -244,7 +244,7 @@ theorem hamiltonianCurvature_perturbationPullback (ω : SmoothTwoForm I M)
       stdComplexLineReal_eq, stdComplexLineImag_eq]
     exact ω.eval₂_smul_add_smul_det _ (fderiv ℝ φ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) _ _
   rw [hamiltonianCurvature_def, hamiltonianCurvature_def]
-  linear_combination fderiv_perturbationPullback_sub_fderiv_perturbationPullback hφ hKs hKt -
+  linear_combination fderiv_perturbationPullback_sub_fderiv_perturbationPullback hφ hKs hKt +
     hbracket
 
 end Pullback

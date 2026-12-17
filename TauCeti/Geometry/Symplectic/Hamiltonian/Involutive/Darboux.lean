@@ -22,12 +22,13 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive.Extension
 # Darboux charts in which commuting functions are the momenta
 
 Let `σ` be a symplectic form on a manifold `M` of dimension `2n`, with the conventions
-`ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`, and let `F = (F₁, …, Fₙ) : M → ℝⁿ` be smooth,
+`ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`, and let
+`F = (F₁, …, Fₙ) : M → ℝⁿ` be smooth,
 with pairwise Poisson-commuting components near a point `x` and independent differentials at `x`.
 This file proves the case `k = n` of the **Carathéodory–Jacobi–Lie theorem**: near `x` there are
 Darboux coordinates `(q, p)` with momenta `p = F`. Precisely, there is a smooth partial
 diffeomorphism `chart` from `M` to `(ι → ℝ) × (ι → ℝ)` with `chart x = (0, F x)`, second component
-`F`, and pulling `∑ᵢ dqᵢ ∧ dpᵢ` back to `σ`
+`F`, and pulling `∑ᵢ dpᵢ ∧ dqᵢ` back to `σ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_snd_eq`). No compactness of the levels of
 `F` and no completeness of the Hamiltonian vector fields is needed, in contrast with the local
 action-angle coordinates near a compact regular level.
@@ -46,14 +47,14 @@ chart sends `X_{F_i}` to the constant vector `(e_i, 0)`.
 The proof has two steps.
 
 * **A flow box.** The Hamiltonian vector fields `X_{Fᵢ}` commute near `x`, since
-  `[X_{Fᵢ}, X_{Fⱼ}] = -X_{{Fᵢ, Fⱼ}}`, and they are independent at `x`. A chart `φ` straightening
+  `[X_{Fᵢ}, X_{Fⱼ}] = X_{{Fᵢ, Fⱼ}}`, and they are independent at `x`. A chart `φ` straightening
   them to constant vectors `uᵢ`, followed by a linear form `T` with `T uᵢ = eᵢ`, gives the map
   `y ↦ (T(φ y), F y)`. Its differential sends `X_{Fᵢ}` to `(eᵢ, 0)`, because `dFⱼ(X_{Fᵢ}) =
-  {Fⱼ, Fᵢ} = 0`, and it is injective at `x` because `ker dF_x` is spanned by the `X_{Fᵢ}(x)`. By the
+  {Fᵢ, Fⱼ} = 0`, and it is injective at `x` because `ker dF_x` is spanned by the `X_{Fᵢ}(x)`. By the
   inverse function theorem it is a partial diffeomorphism (`TauCeti.SmoothTwoForm.IsSymplectic.`
   `exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteriorPoint`).
 * **A shear.** In this flow box, `σ` becomes a closed two-form `μ` on `(ι → ℝ) × (ι → ℝ)` with
-  `μ(∂_{tᵢ}, ·) = dcᵢ`, which is `∑ᵢ d(tᵢ + aᵢ(c)) ∧ dcᵢ` near the image of `x`
+  `μ(∂_{tᵢ}, ·) = -dcᵢ`, which is `∑ᵢ dcᵢ ∧ d(tᵢ + aᵢ(c))` near the image of `x`
   (`TauCeti.exists_apply_eq_sum_of_apply_inl_single_eq_snd`). Composing with the shear
   `(t, c) ↦ (t - t₀ + a(c), c)` gives the Darboux chart.
 
@@ -197,11 +198,11 @@ theorem exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteri
   congr 1
   funext k
   rw [mvfderiv_apply_apply (hFd y), ← σ.poissonBracket_eq_mvfderiv]
-  exact interior_subset hyU.2 k i
+  exact interior_subset hyU.2 i k
 
 include hσ in
 /-- **Composing a flow box with a shear.** If a partial diffeomorphism `Φ` defined near `x` has
-second component `F` and pulls `∑ᵢ d(tᵢ + aᵢ(c)) ∧ dcᵢ` back to `σ` near `x`, with `a` vanishing at
+second component `F` and pulls `∑ᵢ dcᵢ ∧ d(tᵢ + aᵢ(c))` back to `σ` near `x`, with `a` vanishing at
 `(Φ x).2`, then the shear `(t, c) ↦ (t - (Φ x).1 + a(c), c)` after `Φ` is a Darboux chart near
 `x` with momenta `F`, sending `x` to `(0, F x)`. -/
 private theorem exists_darbouxChart_of_shear (hx : I.IsInteriorPoint x)
@@ -211,9 +212,9 @@ private theorem exists_darbouxChart_of_shear (hx : I.IsInteriorPoint x)
     {a : (ι → ℝ) → ι → ℝ} (ha0 : a (Φ x).2 = 0) (ha : ContDiffOn ℝ ∞ a (Metric.ball (Φ x).2 r))
     (hform : ∀ y ∈ Φ.source, Φ y ∈ Metric.ball (Φ x) r → ∀ v w : TangentSpace I y,
       SmoothBundleForm.eval₂ σ y v w = ∑ i,
-        (((mvfderiv I Φ y v).1 i + fderiv ℝ a (Φ y).2 (mvfderiv I Φ y v).2 i) *
-          (mvfderiv I Φ y w).2 i - ((mvfderiv I Φ y w).1 i +
-            fderiv ℝ a (Φ y).2 (mvfderiv I Φ y w).2 i) * (mvfderiv I Φ y v).2 i)) :
+        ((mvfderiv I Φ y v).2 i * ((mvfderiv I Φ y w).1 i +
+          fderiv ℝ a (Φ y).2 (mvfderiv I Φ y w).2 i) - (mvfderiv I Φ y w).2 i *
+            ((mvfderiv I Φ y v).1 i + fderiv ℝ a (Φ y).2 (mvfderiv I Φ y v).2 i))) :
     ∃ chart : PartialDiffeomorph I 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) M ((ι → ℝ) × (ι → ℝ)) ∞,
       x ∈ chart.source ∧ chart x = (0, F x) ∧ (∀ y ∈ chart.source, (chart y).2 = F y) ∧
         σ.IsDarbouxChart chart := by
@@ -228,10 +229,10 @@ private theorem exists_darbouxChart_of_shear (hx : I.IsInteriorPoint x)
   have hSo : IsOpen S :=
     Φ.contMDiffOn_toFun.continuousOn.isOpen_inter_preimage Φ.open_source Metric.isOpen_ball
   have hxS : x ∈ S := ⟨hxΦ, Metric.mem_ball_self hr⟩
-  -- The pullback of the standard form along `χ ∘ Φ` is `σ` on `S`.
+  -- The pullback of the canonical form along `χ ∘ Φ` is `σ` on `S`.
   have hform' {y : M} (hy : y ∈ S) (v w : TangentSpace I y) : SmoothBundleForm.eval₂ σ y v w =
-      ∑ i, ((mvfderiv I (χ ∘ Φ) y v).1 i * (mvfderiv I (χ ∘ Φ) y w).2 i -
-        (mvfderiv I (χ ∘ Φ) y w).1 i * (mvfderiv I (χ ∘ Φ) y v).2 i) := by
+      ∑ i, ((mvfderiv I (χ ∘ Φ) y v).2 i * (mvfderiv I (χ ∘ Φ) y w).1 i -
+        (mvfderiv I (χ ∘ Φ) y w).2 i * (mvfderiv I (χ ∘ Φ) y v).1 i) := by
     have had := (ha.differentiableOn (by simp) _ (hball hy.2)).differentiableAt
       (Metric.isOpen_ball.mem_nhds (hball hy.2))
     have hχd := (hχs.differentiableOn (by simp) _ hy.2).differentiableAt
@@ -266,7 +267,7 @@ symplectic form on a manifold of dimension `2n` and let `F : M → (ι → ℝ)`
 smooth, with components Poisson-commuting near an interior point `x` and with independent
 differentials at `x`. Then there are Darboux coordinates near `x` whose momenta are the `Fᵢ`: a
 smooth partial diffeomorphism `chart` from `M` to `(ι → ℝ) × (ι → ℝ)` with `chart x = (0, F x)`
-and second component `F`, pulling the standard form `∑ᵢ dqᵢ ∧ dpᵢ` back to `σ`. -/
+and second component `F`, pulling the canonical form `∑ᵢ dpᵢ ∧ dqᵢ` back to `σ`. -/
 theorem exists_darbouxChart_snd_eq_of_isInteriorPoint (hx : I.IsInteriorPoint x)
     (hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (hdim : 2 * Fintype.card ι = finrank ℝ E) :
     ∃ chart : PartialDiffeomorph I 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) M ((ι → ℝ) × (ι → ℝ)) ∞,
@@ -282,7 +283,7 @@ theorem exists_darbouxChart_snd_eq_of_isInteriorPoint (hx : I.IsInteriorPoint x)
     have heq : (fun z ↦ (Φ z).2) =ᶠ[𝓝 y] F :=
       eventuallyEq_of_mem (Φ.open_source.mem_nhds hy) fun z hz ↦ (hΦ z hz).1
     rw [← (Φ.mdifferentiableAt (by simp) hy).mvfderiv_snd_apply, heq.mvfderiv_eq]
-  -- In the flow box, `σ` is a closed two-form `μ` with `μ(∂_{tᵢ}, ·) = dcᵢ`.
+  -- In the flow box, `σ` is a closed two-form `μ` with `μ(∂_{tᵢ}, ·) = -dcᵢ`.
   obtain ⟨μ, hμdef⟩ : ∃ μ : (ι → ℝ) × (ι → ℝ) → ((ι → ℝ) × (ι → ℝ)) [⋀^Fin 2]→L[ℝ] ℝ,
       μ = mpullbackWithin 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I Φ.symm Φ.target σ.val := ⟨_, rfl⟩
   have hμs : ContDiffOn ℝ ∞ μ Φ.target := by
@@ -298,18 +299,24 @@ theorem exists_darbouxChart_snd_eq_of_isInteriorPoint (hx : I.IsInteriorPoint x)
     congr 1
     rw [funext_iff, Fin.forall_fin_two]
     exact ⟨rfl, rfl⟩
-  have hμh : ∀ p ∈ Φ.target, ∀ i v, μ p ![(Pi.single i 1, 0), v] = v.2 i := by
+  have hμh : ∀ p ∈ Φ.target, ∀ i v, (-μ) p ![(Pi.single i 1, 0), v] = v.2 i := by
     intro p hp i v
     obtain ⟨y, hy, rfl⟩ : ∃ y ∈ Φ.source, Φ y = p := ⟨_, Φ.map_target hp, Φ.right_inv hp⟩
     obtain ⟨w, rfl⟩ := (Φ.bijective_mvfderiv (by simp) hy).2 v
-    rw [← (hΦ y hy).2 i, hpull hy,
+    rw [Pi.neg_apply, neg_apply, ← (hΦ y hy).2 i, hpull hy,
       hσ.isNondegenerate.eval₂_hamiltonianVectorField (F · i) y w, hsnd hy,
-      mvfderiv_apply_apply (hF.mdifferentiableAt (by simp))]
-  -- There, `σ` is `∑ᵢ d(tᵢ + aᵢ(c)) ∧ dcᵢ`; a shear gives the Darboux chart.
+      mvfderiv_apply_apply (hF.mdifferentiableAt (by simp)), neg_neg]
+  -- There, `-σ` is `∑ᵢ d(tᵢ + aᵢ(c)) ∧ dcᵢ`; a shear gives the Darboux chart.
   obtain ⟨r, hr, -, a, ha0, ha, hμa⟩ :=
-    exists_apply_eq_sum_of_apply_inl_single_eq_snd Φ.open_target (Φ.map_source hxΦ) hμs hμc hμh
-  exact exists_darbouxChart_of_shear hσ hx hdim Φ hxΦ (fun y hy ↦ (hΦ y hy).1) hr ha0 ha
-    fun y hy hyr v w ↦ by rw [← hpull hy, hμa _ hyr]
+    exists_apply_eq_sum_of_apply_inl_single_eq_snd Φ.open_target (Φ.map_source hxΦ) hμs.neg
+      (fun p hp ↦ by rw [show (fun q ↦ -μ q) = -μ from rfl, extDeriv_neg, hμc p hp, neg_zero])
+      hμh
+  refine exists_darbouxChart_of_shear hσ hx hdim Φ hxΦ (fun y hy ↦ (hΦ y hy).1) hr ha0 ha
+    fun y hy hyr v w ↦ ?_
+  have h := hμa _ hyr (mvfderiv I Φ y v) (mvfderiv I Φ y w)
+  rw [neg_apply, neg_eq_iff_eq_neg] at h
+  rw [← hpull hy, h, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 include hσ hF hcomm in
 /-- **The Carathéodory–Jacobi–Lie theorem for `n` functions.** On a boundaryless symplectic
@@ -317,7 +324,7 @@ manifold of dimension `2n`, let `F : M → (ι → ℝ)`, with `n` components, b
 Poisson-commuting near `x` and with independent differentials at `x`. Then there are Darboux
 coordinates near `x` whose momenta are the `Fᵢ`: a smooth partial diffeomorphism `chart` from `M`
 to `(ι → ℝ) × (ι → ℝ)` with `chart x = (0, F x)` and second component `F`, pulling the standard form
-`∑ᵢ dqᵢ ∧ dpᵢ` back to `σ`. -/
+`∑ᵢ dpᵢ ∧ dqᵢ` back to `σ`. -/
 theorem exists_darbouxChart_snd_eq [BoundarylessManifold I M]
     (hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (hdim : 2 * Fintype.card ι = finrank ℝ E) :
     ∃ chart : PartialDiffeomorph I 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) M ((ι → ℝ) × (ι → ℝ)) ∞,
@@ -329,7 +336,7 @@ theorem exists_darbouxChart_snd_eq [BoundarylessManifold I M]
 omit [FiniteDimensional ℝ E] in
 /-- **In a Darboux chart, the Hamiltonian vector field of a momentum is the conjugate coordinate
 field.** Let `chart` be a smooth partial diffeomorphism from `M` to `(ι → ℝ) × (ι → ℝ)` pulling the
-standard form `∑ᵢ dqᵢ ∧ dpᵢ` back to `σ` at a point `y` of its source. If a function `f` agrees
+canonical form `∑ᵢ dpᵢ ∧ dqᵢ` back to `σ` at a point `y` of its source. If a function `f` agrees
 near `y` with the momentum `p_j`, then the Hamiltonian vector field of `f` at `y` is sent to
 `(e_j, 0)`: in the chart, `X_f = ∂/∂q_j`. -/
 theorem _root_.PartialDiffeomorph.mvfderiv_hamiltonianVectorField_eq_of_eval₂_eq
@@ -337,10 +344,16 @@ theorem _root_.PartialDiffeomorph.mvfderiv_hamiltonianVectorField_eq_of_eval₂_
     (chart : PartialDiffeomorph I 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) M ((ι → ℝ) × (ι → ℝ)) ∞) {y : M}
     (hy : y ∈ chart.source)
     (hform : ∀ v w : TangentSpace I y, SmoothBundleForm.eval₂ σ y v w =
-      ∑ i, ((mvfderiv I chart y v).1 i * (mvfderiv I chart y w).2 i -
-        (mvfderiv I chart y w).1 i * (mvfderiv I chart y v).2 i))
+      ∑ i, ((mvfderiv I chart y v).2 i * (mvfderiv I chart y w).1 i -
+        (mvfderiv I chart y w).2 i * (mvfderiv I chart y v).1 i))
     {f : M → ℝ} {j : ι} (hf : f =ᶠ[𝓝 y] fun z ↦ (chart z).2 j) :
     mvfderiv I chart y (σ.hamiltonianVectorField f y) = (Pi.single j 1, 0) := by
+  have hform' (v w : TangentSpace I y) :
+      ∑ i, ((mvfderiv I chart y v).1 i * (mvfderiv I chart y w).2 i -
+        (mvfderiv I chart y w).1 i * (mvfderiv I chart y v).2 i) =
+        -SmoothBundleForm.eval₂ σ y v w := by
+    rw [hform, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
   have hbij := chart.bijective_mvfderiv (by simp) hy
   -- The differential of the chart identifies `E` with the finite-dimensional model space.
   have : FiniteDimensional ℝ E :=
@@ -353,12 +366,13 @@ theorem _root_.PartialDiffeomorph.mvfderiv_hamiltonianVectorField_eq_of_eval₂_
     obtain ⟨w, rfl⟩ := hbij.2 b
     have h0 : SmoothBundleForm.eval₂ σ y v w = 0 := by
       simpa only [SmoothForm.bilinFormAt_apply] using hv w
-    rw [← hform, h0, map_zero]
+    rw [hform', h0, neg_zero, map_zero]
     simp
   -- Pairing `X_f` with `w` gives `df(w)`, the `p_j`-component of `d chart w`.
   refine eq_of_forall_sum_mul_sub_mul_eq fun b ↦ ?_
   obtain ⟨w, rfl⟩ := hbij.2 b
-  rw [← hform, ← flat_apply, hamiltonianVectorField_def, hinv.self_apply_inverse, hf.mvfderiv_eq]
+  rw [hform', ← flat_apply, hamiltonianVectorField_def, map_neg, neg_apply,
+    neg_neg, hinv.self_apply_inverse, hf.mvfderiv_eq]
   have hp : mvfderiv I (fun z ↦ (chart z).2 j) y w = (mvfderiv I chart y w).2 j :=
     -- The momentum `fun z ↦ (chart z).2 j` is `proj j ∘ snd ∘ chart` by definition.
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j).comp
@@ -372,7 +386,7 @@ dimension `2n`, let `F₁, …, F_k` be smooth functions, `k ≤ n`, which pairw
 `x` and have independent differentials at `x`. Then they are the first `k` momenta of Darboux
 coordinates near `x`: there is a smooth partial diffeomorphism `chart` from `M` to
 `(Fin n → ℝ) × (Fin n → ℝ)`, with `x` in its source and `(chart x).1 = 0`, whose momentum
-coordinates `p_i` for `i < k` are the `F_i`, and which pulls the standard form `∑ᵢ dqᵢ ∧ dpᵢ`
+coordinates `p_i` for `i < k` are the `F_i`, and which pulls the canonical form `∑ᵢ dpᵢ ∧ dqᵢ`
 back to `σ`. The conjugate coordinates `q_i` are canonical: in the chart, the Hamiltonian vector
 field of each `F_i` is the coordinate field `∂/∂q_i`. -/
 theorem exists_darbouxChart_castLE_eq [BoundarylessManifold I M] [T2Space M] {n k : ℕ}

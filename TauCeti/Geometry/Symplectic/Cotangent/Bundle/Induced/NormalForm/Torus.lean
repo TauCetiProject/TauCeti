@@ -41,12 +41,12 @@ on the linear normal form.
   coordinates the
   fibre map of the model is the slice model of the weight model,
 
-  `ν + a ∘ P + μ_V(v) ∘ R = ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`,
+  `ν + a ∘ P + μ_V(v) ∘ R = ν + a ∘ P + ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`,
 
   and `k ∈ K` fixes `v` exactly when `χⱼ(k) = 1` for every coordinate `(L v)ⱼ ≠ 0`
   (`exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap`).
 
-Together, near the orbit of `p` the moment map is `μ(x) = ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)` and
+Together, near the orbit of `p` the moment map is `μ(x) = ν + a ∘ P + ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)` and
 the stabilizer of `x` is `{k ∈ K | χⱼ(k) = 1 whenever (L v)ⱼ ≠ 0}`, where `Φ x = [g, a, v]`: the
 local form of a torus moment map from which its local convexity and the description of its orbit
 types near `p` are read off (Guillemin–Sternberg, Marle).
@@ -57,13 +57,13 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
   homeomorphism `[g, a, v] ↦ [g, a, L v]` of balanced products
   (`TauCeti.BalancedProduct.congrRight`) gives a `G`-equivariant chart from a neighbourhood of the
   orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` through the
-  characters `χⱼ`, in which `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the stabilizer of `x` is
+  characters `χⱼ`, in which `μ(x) = ν + a ∘ P + ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the stabilizer of `x` is
   read off the nonzero coordinates `zⱼ`. This is the model of
   `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus`, so its convexity charts and local
   cones transport to `M`.
 * **Local convexity.** For the same characters and weights, the point `p` lies in a convexity
   chart of `μ`, and `μ` maps the neighbourhoods of `p` onto the neighbourhoods of `μ(p)` within the
-  local cone `{η | (η - μ(p))|_𝔨 ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank
+  local cone `{η | (η - μ(p))|_𝔨 ∈ cone{βⱼ}}` of Hilgert, Neeb and Plank
   (`exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`).
 
 The global convexity of moment maps of proper torus actions, read off these convexity charts, is in
@@ -149,15 +149,15 @@ and `Φ p = [1, 0, 0]`, such that a point `x` with `Φ x = [g, a, v]` has moment
 representation. -/
 theorem exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative
     (hσc : σ.IsClosed) :
-    -- The general normal form asks for `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}` and a complement `𝔮` of `𝔤_{μ(p)}`;
-    -- for commutative `G`, `𝔤_{μ(p)} = 𝔤` and `𝔮 = 0`.
+    -- The general normal form asks for `𝔤_p ⊕ 𝔪 = 𝔤_{-μ(p)}` and a complement `𝔮` of
+    -- `𝔤_{-μ(p)}`; for commutative `G`, `𝔤_{-μ(p)} = 𝔤` and `𝔮 = 0`.
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
-    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
-      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
+    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule = ⊤ :=
+      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (-μ p))
     have h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
-        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule :=
+        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule :=
       h𝔪.sup_eq_top.trans h𝔤.symm
-    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
+    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule
         (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
           (stabilizer G p).subtype)).toSubmodule :=
       h𝔤 ▸ isCompl_top_bot
@@ -222,7 +222,7 @@ real weights `βⱼ`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, and linear symplectic 
 the symplectic slice `V` at `p`, in which `k ∈ K` acts by `zⱼ ↦ χⱼ(k) zⱼ`, such that:
 
 * for all `ν`, `P` and `R`, the fibre map of the local model is the slice model of the weight
-  model, `ν + a ∘ P + μ_V(v) ∘ R = ν + a ∘ P - ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`; this applies to the
+  model, `ν + a ∘ P + μ_V(v) ∘ R = ν + a ∘ P + ½ Σⱼ |(L v)ⱼ|² (βⱼ ∘ R)`; this applies to the
   moment value `ν = μ(p)` and the slice projections `P` and `R` of the normal form;
 * `k ∈ K` fixes `v ∈ V` exactly when `χⱼ(k) = 1` for every coordinate `(L v)ⱼ ≠ 0`. -/
 theorem exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap :
@@ -276,12 +276,12 @@ include hσ hσG hμ in
 the local model in weight coordinates, before its convexity chart and local cone are read off. -/
 private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
-    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
-      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
+    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule = ⊤ :=
+      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (-μ p))
     have h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
-        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule :=
+        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule :=
       h𝔪.sup_eq_top.trans h𝔤.symm
-    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
+    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule
         (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
           (stabilizer G p).subtype)).toSubmodule :=
       h𝔤 ▸ isCompl_top_bot
@@ -367,13 +367,13 @@ of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `z
 
 * a point `x` with `Φ x = [g, a, z]` has moment value and stabilizer
 
-  `μ(x) = μ(p) + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`,  `G_x = {k ∈ K | χⱼ(k) = 1 whenever zⱼ ≠ 0}`,
+  `μ(x) = μ(p) + a ∘ P + ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`,  `G_x = {k ∈ K | χⱼ(k) = 1 whenever zⱼ ≠ 0}`,
 
   for the slice projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨`;
 * `p` lies in a convexity chart of `μ`, read in the continuous dual `𝔤*`;
 * `μ`, read in `𝔤*`, maps the neighbourhood filter of `p` onto the neighbourhood filter of `μ(p)`
-  within the local cone `{η ∈ 𝔤* | (η - μ(p)) ∘ ι ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank, for
-  the same weights `βⱼ`: the image of the weight model `μ_β` is the cone spanned by the `-βⱼ`
+  within the local cone `{η ∈ 𝔤* | (η - μ(p)) ∘ ι ∈ cone{βⱼ}}` of Hilgert, Neeb and Plank, for
+  the same weights `βⱼ`: the image of the weight model `μ_β` is the cone spanned by the `βⱼ`
   (`TauCeti.range_weightMomentMap`).
 
 The chart `Φ` is only a homeomorphism; it is not shown to be symplectic. Neither `G` nor `M` need
@@ -381,12 +381,12 @@ be compact. -/
 theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
     (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
-    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
-      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
+    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule = ⊤ :=
+      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (-μ p))
     have h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
-        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule :=
+        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule :=
       h𝔪.sup_eq_top.trans h𝔤.symm
-    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
+    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p)).toSubmodule
         (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
           (stabilizer G p).subtype)).toSubmodule :=
       h𝔤 ▸ isCompl_top_bot

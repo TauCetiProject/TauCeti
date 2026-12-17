@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 # Almost existence near the unit cosphere bundle and contractible closed geodesics
 
 Let `M` be a Riemannian manifold without boundary, with cotangent bundle `T*M`, canonical
-symplectic form `ω = -dλ` and kinetic energy `K(q, p) = ‖p‖² / 2`
+symplectic form `ω = dλ` and kinetic energy `K(q, p) = ‖p‖² / 2`
 (`TauCeti.CotangentBundle.kineticEnergy`). The unit cosphere bundle `S*M` is the level `K = 1/2`
 (`TauCeti.CotangentBundle.kineticEnergy_eq_half_iff_mem_cosphereBundle`), and the Hamiltonian flow
 of `K` is the cogeodesic flow. Below, names without a namespace are in `TauCeti.CotangentBundle`.

@@ -14,10 +14,10 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 /-!
 # Almost existence for the harmonic oscillator
 
-On the standard symplectic plane, the energy `H(q, p) = (q² + p²) / 2` of the unit harmonic
-oscillator has the circles of radius `√(2c)` as its positive levels. Each of them is a closed
-characteristic: the oscillator evolution `t ↦ φ_t(√(2c), 0)` runs around it with period `2π`,
-and its loop is contractible in any convex set containing the circle
+On the phase plane with its canonical symplectic form, the energy `H(q, p) = (q² + p²) / 2` of
+the unit harmonic oscillator has the circles of radius `√(2c)` as its positive levels. Each of
+them is a closed characteristic: the oscillator evolution `t ↦ φ_t(√(2c), 0)` runs around it with
+period `2π`, and its loop is contractible in any convex set containing the circle
 (`TauCeti.hasContractibleClosedCharacteristic_oscillator`). So every positive level has the
 contractible almost existence property in every convex set containing the nearby levels, indeed
 with a closed characteristic on every nearby level
@@ -47,12 +47,12 @@ namespace TauCeti
 variable {W : Set (ℝ × ℝ)} {c : ℝ}
 
 /-- **Closed characteristics of the harmonic oscillator.** For `c > 0`, the level `c` of the
-oscillator energy `(q² + p²) / 2` on the standard symplectic plane carries a closed
-characteristic contractible in every convex set `W` containing the level, traced by the oscillator
-evolution with period `2π`. -/
+oscillator energy `(q² + p²) / 2` on the phase plane with its canonical symplectic form carries
+a closed characteristic contractible in every convex set `W` containing the level, traced by the
+oscillator evolution with period `2π`. -/
 theorem hasContractibleClosedCharacteristic_oscillator (hW : Convex ℝ W) (hc : 0 < c)
     (hcW : {x : ℝ × ℝ | (x.1 ^ 2 + x.2 ^ 2) / 2 = c} ⊆ W) :
-    (stdSymplecticForm (V := ℝ)).constSmooth.HasContractibleClosedCharacteristic W
+    (canSymplecticForm (V := ℝ)).constSmooth.HasContractibleClosedCharacteristic W
       (fun x ↦ (x.1 ^ 2 + x.2 ^ 2) / 2) c := by
   set r := √(2 * c)
   have hr : 0 < r := Real.sqrt_pos.2 (by positivity)
@@ -74,7 +74,7 @@ theorem hasContractibleClosedCharacteristic_oscillator (hW : Convex ℝ W) (hc :
   refine ⟨2 * Real.pi, γ, by positivity, fun t ↦ ?_, hper, ⟨Real.pi, ?_⟩, hlev,
     ⟨hδ.lift, continuous_coinduced_dom.2 (hcont.subtype_mk _)⟩, ?_, fun t ↦ by simp [δ]⟩
   · rw [SymplecticForm.hamiltonianVectorField_constSmooth,
-      stdSymplecticForm_hamiltonianVectorField_oscillator]
+      canSymplecticForm_hamiltonianVectorField_oscillator]
     exact hasMFDerivAt_iff_hasFDerivAt.2 (hasDerivAt_oscillatorEvolution t (r, 0)).hasFDerivAt
   · simp only [γ, oscillatorEvolution_apply, Real.cos_pi, Real.sin_pi, Real.cos_zero,
       Real.sin_zero]
@@ -86,12 +86,12 @@ theorem hasContractibleClosedCharacteristic_oscillator (hW : Convex ℝ W) (hc :
       ⟨hδ.lift, continuous_coinduced_dom.2 (hcont.subtype_mk _)⟩
 
 /-- **Almost existence for the harmonic oscillator.** For `c > 0`, the level `c` of the
-oscillator energy `(q² + p²) / 2` on the standard symplectic plane has the contractible almost
-existence property in every convex set `W` containing the levels below `2c`: every level in
-`(0, 2c)` carries a closed characteristic contractible in `W`. -/
+oscillator energy `(q² + p²) / 2` on the phase plane with its canonical symplectic form has the
+contractible almost existence property in every convex set `W` containing the levels below `2c`:
+every level in `(0, 2c)` carries a closed characteristic contractible in `W`. -/
 theorem hasContractibleAlmostExistence_oscillator (hW : Convex ℝ W) (hc : 0 < c)
     (hcW : {x : ℝ × ℝ | (x.1 ^ 2 + x.2 ^ 2) / 2 < 2 * c} ⊆ W) :
-    (stdSymplecticForm (V := ℝ)).constSmooth.HasContractibleAlmostExistence W
+    (canSymplecticForm (V := ℝ)).constSmooth.HasContractibleAlmostExistence W
       (fun x ↦ (x.1 ^ 2 + x.2 ^ 2) / 2) c := by
   rw [SmoothTwoForm.hasContractibleAlmostExistence_iff]
   refine ⟨c, hc, Filter.Eventually.of_forall fun c' hc' _ ↦ ?_⟩

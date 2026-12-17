@@ -17,7 +17,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
 # Extending involutive families of independent functions
 
 Let `σ` be a symplectic form on a boundaryless Hausdorff manifold `M` of dimension `2n`, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. A family `F = (F₁, …, F_k)` of
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. A family `F = (F₁, …, F_k)` of
 smooth functions which pairwise Poisson-commute near a point `x`, and whose differentials are
 independent at `x`, has at most `n` members
 (`TauCeti.SmoothTwoForm.IsNondegenerate.two_mul_card_le_finrank`). This file proves that the
@@ -36,7 +36,7 @@ independent at `x`
 chart `φ` around `x` straightens all of them at once: `dφ(X_i) = u_i` for constant vectors `u_i`
 (`TauCeti.exists_chart_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero`). A function
 `g = ℓ ∘ φ`, for a linear form `ℓ` vanishing on every `u_i`, then satisfies
-`{F_i, g} = -dg(X_i) = -ℓ(u_i) = 0` on the domain of `φ`. The `X_i(x)` span a subspace of
+`{F_i, g} = dg(X_i) = ℓ(u_i) = 0` on the domain of `φ`. The `X_i(x)` span a subspace of
 dimension `k` of `ker dF_x`, which has dimension `2n - k > k` when `k < n`. So there is a vector
 `w ∈ ker dF_x` outside that span
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_ker_mfderiv_notMem_span`), and `ℓ` can be
@@ -132,9 +132,8 @@ theorem exists_poissonBracket_eventuallyEq_zero_mvfderiv_eq_one {ι : Type*} [Fi
       ((e.contMDiffAt_extend he hye).mdifferentiableAt (by simp))]
   refine ⟨g, g.contMDiff, fun i ↦ ?_, ?_⟩
   · filter_upwards [hdg, e.open_source.mem_nhds hxe] with y hy hye
-    rw [poissonBracket_eq_neg_mvfderiv, hy, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply, heu y hye i,
-      hℓu i, neg_zero]
+    rw [poissonBracket_eq_mvfderiv, hy, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, heu y hye i, hℓu i]
   · rw [hdg.self_of_nhds, hℓ_apply, inv_mul_cancel₀ hfw]
 
 /-- **Extending an involutive family by one function.** On a symplectic manifold of dimension

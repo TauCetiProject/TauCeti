@@ -97,7 +97,7 @@ theorem IsNondegenerate.contMDiff_hamiltonianCurvature_family (hω : ω.IsNondeg
       fun z ↦ hK'.contMDiffAt.fderiv_right le_rfl
     exact (hd.comp ((contMDiff_fst.fst.prodMk contMDiff_snd).prodMk
       contMDiff_fst.snd)).clm_apply contMDiff_const
-  exact (((hD Kt hKt _).sub (hD Ks hKs _)).sub
+  exact (((hD Kt hKt _).sub (hD Ks hKs _)).add
     (hω.contMDiff_poissonBracket_uncurry hn (f := fun p : N × (ℝ × ℝ) ↦ Ks p.1 p.2)
       (g := fun p : N × (ℝ × ℝ) ↦ Kt p.1 p.2) hKs hKt)).congr fun _ ↦
     hamiltonianCurvature_def _ _ _ _ _

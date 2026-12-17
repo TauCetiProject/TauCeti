@@ -86,11 +86,11 @@ private theorem hasDerivAt_coe_coe_of_isMIntegralCurve {W : Opens (puncturedPhas
     (hγ : IsMIntegralCurve γ (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : W → puncturedPhaseSpace V) contMDiff_subtypeVal
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth))
+          (canSymplecticForm (V := V)).constSmooth))
       (fun y ↦ f (y : puncturedPhaseSpace V)))) (t : ℝ) :
     HasDerivAt (fun s ↦ ((γ s : puncturedPhaseSpace V) : V × V))
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField f (γ t : puncturedPhaseSpace V)) t :=
-  (stdSymplecticForm (V := V)).hasDerivAt_coe_of_isMIntegralCurve
+      ((canSymplecticForm (V := V)).hamiltonianVectorField f (γ t : puncturedPhaseSpace V)) t :=
+  (canSymplecticForm (V := V)).hasDerivAt_coe_of_isMIntegralCurve
     (isMIntegralCurve_iff_isMIntegralCurveOn.2
       ((hγ.isMIntegralCurveOn univ).coe_of_hamiltonianVectorField_mpullback_subtype_val
         (f := f ∘ Subtype.val))) t
@@ -102,7 +102,7 @@ exactly when `s` is a whole multiple of the Kepler period `2π √(m / κ) a^(3/
 `E = -κ / (2a)` of `X` and `θ` is a whole multiple of `2π`. -/
 private theorem kepler_apply_eq_rotation_iff [Fact (Module.finrank ℝ V = 2)] (hm : 0 < m)
     (hκ : 0 < κ) {o : Orientation ℝ V (Fin 2)} (hb : b.toBasis.orientation = o) {η : ℝ → V × V}
-    (hη : ∀ t, HasDerivAt η ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hη : ∀ t, HasDerivAt η ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (η t)) t)
     (hηq : ∀ t, (η t).1 ≠ 0) {X : V × V} (hX : X.1 ≠ 0)
     (hXc : centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) X ∈ keplerBoundRegularValues m κ)
@@ -161,7 +161,7 @@ private theorem mem_hamiltonianFlowStabilizer_kepler_iff (hm : 0 < m) (hκ : 0 <
     {σ : SmoothTwoForm 𝓘(ℝ, V × V) W}
     (hσeq : σ = SmoothForm.mpullback (Subtype.val : W → puncturedPhaseSpace V)
       contMDiff_subtypeVal (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V)
-        contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth))
+        contMDiff_subtypeVal (canSymplecticForm (V := V)).constSmooth))
     (hσ : σ.IsSymplectic) {F : W → Fin 2 → ℝ}
     (hFeq : F = fun y : W ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)
       ((y : puncturedPhaseSpace V) : V × V))
@@ -180,7 +180,7 @@ private theorem mem_hamiltonianFlowStabilizer_kepler_iff (hm : 0 < m) (hκ : 0 <
   have hcurve (i : Fin 2) (z : W) (t : ℝ) : HasDerivAt
       (fun s ↦ (((hσ.hamiltonianFlowAction hF hcomm hc (Pi.single i s)).toMul z :
         puncturedPhaseSpace V) : V × V))
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((canSymplecticForm (V := V)).hamiltonianVectorField
         (fun w ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) w i)
         (((hσ.hamiltonianFlowAction hF hcomm hc (Pi.single i t)).toMul z :
           puncturedPhaseSpace V) : V × V)) t := by
@@ -199,7 +199,7 @@ private theorem mem_hamiltonianFlowStabilizer_kepler_iff (hm : 0 < m) (hκ : 0 <
   set y := (hσ.hamiltonianFlowAction hF hcomm hc (Pi.single 1 (v 1))).toMul x with hy
   set η : ℝ → V × V := fun s ↦ (((hσ.hamiltonianFlowAction hF hcomm hc (Pi.single 0 s)).toMul y :
     puncturedPhaseSpace V) : V × V) with hηdef
-  have hη (t : ℝ) : HasDerivAt η ((stdSymplecticForm (V := V)).hamiltonianVectorField
+  have hη (t : ℝ) : HasDerivAt η ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (η t)) t := by
     simpa using hcurve 0 y t
   have hηq (t : ℝ) : (η t).1 ≠ 0 := mem_puncturedPhaseSpace.1
@@ -227,7 +227,7 @@ coefficient of `dℓ` is a whole multiple of `2π`. -/
 theorem mem_periodLattice_kepler_iff (hm : 0 < m) (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)}
     (hU : U ≤ keplerBoundRegularValues m κ) (c : U) {α : (Fin 2 → ℝ) →L[ℝ] ℝ} :
     α ∈ (isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU).periodLattice
-        ((((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
+        ((((SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := V))
           ).mpullback_subtype_val _).mpullback_subtype_val _).isClosed) c ↔
       (∃ j : ℤ, α (Pi.single 0 1) =
         j * (2 * π * √(m / κ) * (κ / (-2 * (c : Fin 2 → ℝ) 0)) ^ (3 / 2 : ℝ))) ∧
@@ -258,7 +258,7 @@ and `2π dℓ`, for the Kepler period `T(E) = 2π √(m / κ) a^(3/2)`, `a = κ 
 theorem periodLattice_kepler_eq_closure (hm : 0 < m) (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)}
     (hU : U ≤ keplerBoundRegularValues m κ) (c : U) :
     (isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU).periodLattice
-        ((((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
+        ((((SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := V))
           ).mpullback_subtype_val _).mpullback_subtype_val _).isClosed) c =
       AddSubgroup.closure
         {(2 * π * √(m / κ) * (κ / (-2 * (c : Fin 2 → ℝ) 0)) ^ (3 / 2 : ℝ)) •
@@ -285,7 +285,7 @@ differentials form a basis of every period lattice. -/
 theorem periodLattice_kepler_eq_closure_fderiv (hm : 0 < m) (hκ : 0 < κ)
     {U : Opens (Fin 2 → ℝ)} (hU : U ≤ keplerBoundRegularValues m κ) (c : U) :
     (isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU).periodLattice
-        ((((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
+        ((((SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := V))
           ).mpullback_subtype_val _).mpullback_subtype_val _).isClosed) c =
       AddSubgroup.closure
         {(2 * π) • fderiv ℝ (fun c : Fin 2 → ℝ ↦ κ * √(m / (-2 * c 0)) - |c 1|) c,

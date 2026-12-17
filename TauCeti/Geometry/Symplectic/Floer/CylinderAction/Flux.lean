@@ -34,9 +34,8 @@ of the area density and the flux density; in particular it is continuous whateve
 of `J` (`TauCeti.continuousOn_apply_apply_self`). Over a rectangle `[a₁, b₁] × [a₂, b₂]` the energy
 is therefore minus the area `∫ u^* σ` minus the flux `∫ ∫ θ_t(∂_s u) ds dt`
 (`TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`); on the strip
-`[s₀, s₁] × [0, 1]` it is minus the action with a flux term `TauCeti.cylinderFluxAction` of the
-cylinder `u` rescaled to `[0, 1] × [0, 1]`
-(`TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`).
+`[s₀, s₁] × [0, 1]` it is the action with a flux term `TauCeti.cylinderFluxAction` of the cylinder
+`u` rescaled to `[0, 1] × [0, 1]` (`TauCeti.setIntegral_apply_apply_self_eq_cylinderFluxAction`).
 No closedness or nondegeneracy of `σ` and no relation between `σ` and `J` are needed for these
 identities.
 
@@ -45,14 +44,14 @@ The positivity of `σ(J ·, ·)` is the tameness `σ(v, J' v) ≥ 0` of `J' = -J
 of `TauCeti.Geometry.Symplectic.Floer.CylinderAction` for tame structures. The two conventions are
 exchanged by this reflection, which also exchanges the input and output ends.
 
-The action with a flux term of a cylinder is the integral of the action one-form `Y_X` along its
-paths `u (s, ·)`, from `s = 0` to `s = 1`. The identity over the strip therefore says that the
+The action with a flux term of a cylinder is minus the integral of the action one-form `Y_X` along
+its paths `u (s, ·)`, from `s = 0` to `s = 1`. The identity over the strip therefore says that the
 energy of a Floer cylinder is minus the integral of `Y_X` along the flow line from `u (s₀, ·)` to
 `u (s₁, ·)`: it is the drop of a primitive of `Y_X` from the input end to the output end. In
-particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
-(`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`). When `σ(J ·, ·)` is positive definite,
-the energy density is continuous and vanishes only where `∂_s u` does, so a Floer cylinder of zero
-energy over a nondegenerate rectangle does not depend on `s` there
+particular, when `σ(J ·, ·)` is nonnegative the action with a flux term of the rescaled cylinder is
+nonnegative (`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonneg`). When `σ(J ·, ·)` is positive
+definite, the energy density is continuous and vanishes only where `∂_s u` does, so a Floer cylinder
+of zero energy over a nondegenerate rectangle does not depend on `s` there
 (`TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`).
 
 ## Main results
@@ -62,10 +61,10 @@ energy over a nondegenerate rectangle does not depend on `s` there
 * `TauCeti.continuousOn_apply_apply_self`: the energy density of a Floer cylinder is continuous.
 * `TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`: the energy over a rectangle
   is minus the area minus the flux.
-* `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`: the energy over a strip is
-  minus the action with a flux term of the rescaled cylinder.
-* `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`: the integral of the action one-form
-  along a Floer cylinder is nonpositive.
+* `TauCeti.setIntegral_apply_apply_self_eq_cylinderFluxAction`: the energy over a strip is the
+  action with a flux term of the rescaled cylinder.
+* `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonneg`: the integral of the action one-form
+  along a Floer cylinder is nonpositive, so the action with a flux term is nonnegative.
 * `TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`: a Floer cylinder of zero energy over
   a nondegenerate rectangle does not depend on `s` there, when `σ(J ·, ·)` is positive definite.
 
@@ -285,10 +284,10 @@ theorem apply_eq_of_setIntegral_apply_apply_self_eq_zero [T2Space M] (hσ : IsSm
   exact (hconst ⟨hz.1.1, hz.2.1⟩).trans (hconst ⟨le_rfl, hab₁.le⟩).symm
 
 /-- **The energy of a Floer cylinder with a flux term over a strip.** If a `C¹` map `u` solves the
-Floer equation `∂_s u + J (∂_t u - X_t(u)) = 0` on `[s₀, s₁] × [0, 1]`, its energy there is minus
-the action with a flux term, for `θ_t = ι_(X_t) σ`, of `u` restricted to the strip and rescaled to
+Floer equation `∂_s u + J (∂_t u - X_t(u)) = 0` on `[s₀, s₁] × [0, 1]`, its energy there is the
+action with a flux term, for `θ_t = ι_(X_t) σ`, of `u` restricted to the strip and rescaled to
 `[0, 1] × [0, 1]`. -/
-theorem setIntegral_apply_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothForm I 0 σ)
+theorem setIntegral_apply_apply_self_eq_cylinderFluxAction (hσ : IsSmoothForm I 0 σ)
     (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
@@ -300,21 +299,22 @@ theorem setIntegral_apply_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothFo
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0) :
     ∫ z in Icc (s₀, 0) (s₁, 1), σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
-      -cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
+      cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
         (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
   rw [setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hu J hJ,
     cylinderFluxAction_comp_prodMap_affine hσ
       (fun t ht ↦ isSmoothForm_of_contMDiffAt_family
         (θ := fun t ↦ RoughForm.interior (X t) σ) fun x ↦ hθ x t ht) hu]
+  ring
 
 /-- **The action one-form integrates to a nonpositive number along a Floer cylinder.** Under the
-hypotheses of `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`, if moreover
+hypotheses of `TauCeti.setIntegral_apply_apply_self_eq_cylinderFluxAction`, if moreover
 `σ(J z v, v) ≥ 0` for every tangent vector `v` at `u z` and every `z` in the strip, as for
 structures `J` for which `σ(J ·, ·)` is a metric, then the action with a flux term of the
-rescaled cylinder, the integral of `Y_X` along the paths `u (s, ·)` from `s = s₀` to `s = s₁`, is
-nonpositive. -/
-theorem cylinderFluxAction_comp_prodMap_affine_nonpos (hσ : IsSmoothForm I 0 σ)
+rescaled cylinder, minus the integral of `Y_X` along the paths `u (s, ·)` from `s = s₀` to
+`s = s₁`, is nonnegative. -/
+theorem cylinderFluxAction_comp_prodMap_affine_nonneg (hσ : IsSmoothForm I 0 σ)
     (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
@@ -326,13 +326,10 @@ theorem cylinderFluxAction_comp_prodMap_affine_nonpos (hσ : IsSmoothForm I 0 σ
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
     (hpos : ∀ z ∈ Icc (s₀, 0) (s₁, 1), ∀ v : TangentSpace I (u z),
       0 ≤ σ (u z) ![J z v, v]) :
-    cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
-      (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) ≤ 0 := by
-  have hE := setIntegral_apply_apply_self_eq_neg_cylinderFluxAction hσ hθ hu hs J hJ
-  have h : 0 ≤ ∫ z in Icc (s₀, 0) (s₁, 1), σ (u z)
-      ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] :=
-    setIntegral_nonneg measurableSet_Icc fun z hz ↦ hpos z hz _
-  linarith
+    0 ≤ cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
+      (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
+  rw [← setIntegral_apply_apply_self_eq_cylinderFluxAction hσ hθ hu hs J hJ]
+  exact setIntegral_nonneg measurableSet_Icc fun z hz ↦ hpos z hz _
 
 end Rectangle
 

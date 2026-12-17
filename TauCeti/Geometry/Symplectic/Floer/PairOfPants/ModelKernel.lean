@@ -20,7 +20,7 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 Let `F` be a finite-dimensional complex inner product space, with the symplectic form
 `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`) and the complex structure `i`. Put on the three
-ends `q` of the pair of pants `S = ℂ ∖ {0, 1}` the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, with
+ends `q` of the pair of pants `S = ℂ ∖ {0, 1}` the quadratic Hamiltonians `-(c_q / 2) ‖y‖²`, with
 vector fields `-c_q i y`. The constant map `0` of `S` solves the Floer equation of the
 pair-of-pants perturbation `TauCeti.Floer.pairOfPantsPerturbation` of these Hamiltonians, and for
 `c_q ∉ 2πℤ` its asymptotic orbits, the origin at each end, are nondegenerate. This file proves
@@ -84,11 +84,11 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-! ### The weight conjugating the model operator to the Cauchy–Riemann operator -/
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The pair-of-pants perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on a tangent
+/-- The pair-of-pants perturbation of the Hamiltonians `-(c_q / 2) ‖y‖²`, evaluated on a tangent
 vector `v` of `S`, is `a ‖y‖²` for a scalar `a` depending on the point of `S`. -/
 private theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v : ℂ) :
-    (fun y : F ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
-      (∑ q, smoothTransition (q.endSign * (q.endCoord w).re - 1) * (c q / 2) *
+    (fun y : F ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
+      (∑ q, smoothTransition (q.endSign * (q.endCoord w).re - 1) * (-c q / 2) *
         q.endAngularForm w v) * ‖y‖ ^ 2 := by
   funext y
   simp only [pairOfPantsPerturbation_def, FunLike.coe_sum, Finset.sum_apply,
@@ -199,10 +199,10 @@ private abbrev modelComplexStructure : ℝ × ℝ → F → F →L[ℝ] F :=
   fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The pair-of-pants perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on the tangent
+/-- The pair-of-pants perturbation of the Hamiltonians `-(c_q / 2) ‖y‖²`, evaluated on the tangent
 vector `v` of `S`, in the real coordinates of `ℂ`. -/
 private abbrev modelPerturbation (c : Puncture → ℝ) (v : ℂ) : ℝ × ℝ → F → ℝ :=
-  fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
+  fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The model perturbation at a point of `S` is `a ‖y‖²` for a scalar `a` depending on the
@@ -210,7 +210,7 @@ point. -/
 private theorem modelPerturbation_apply (c : Puncture → ℝ) (v : ℂ) (z : ℝ × ℝ) :
     modelPerturbation (F := F) c v z = fun y ↦
       (∑ q, smoothTransition (q.endSign * (q.endCoord (equivRealProdCLM.symm z)).re - 1) *
-        (c q / 2) * q.endAngularForm (equivRealProdCLM.symm z) v) * ‖y‖ ^ 2 :=
+        (-c q / 2) * q.endAngularForm (equivRealProdCLM.symm z) v) * ‖y‖ ^ 2 :=
   pairOfPantsPerturbation_div_two_mul_norm_sq c _ v
 
 variable (F) in
@@ -222,12 +222,12 @@ private abbrev modelOperator (c : Puncture → ℝ) :=
     (fun _ ↦ 0)
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The model perturbation on the tangent vector `v` is `-(dg(i v) / 2) ‖y‖²`, for the derivative
+/-- The model perturbation on the tangent vector `v` is `(dg(i v) / 2) ‖y‖²`, for the derivative
 `dg = ∑ q, c_q β(±s_q - 1) ds_q` of the exponent: the angular form `dt_q(v) = -ds_q(i v)` of the
-end `q` carries the term `c_q β(±s_q - 1) / 2` of the perturbation. -/
+end `q` carries the term `-c_q β(±s_q - 1) / 2` of the perturbation. -/
 private theorem modelPerturbation_eq_modelSlope (c : Puncture → ℝ) (v : ℂ) :
     modelPerturbation (F := F) c v =
-      fun z y ↦ -modelSlope c (equivRealProdCLM.symm z) (I * v) / 2 * ‖y‖ ^ 2 := by
+      fun z y ↦ modelSlope c (equivRealProdCLM.symm z) (I * v) / 2 * ‖y‖ ^ 2 := by
   funext z
   rw [modelPerturbation_apply]
   funext y
@@ -235,7 +235,7 @@ private theorem modelPerturbation_eq_modelSlope (c : Puncture → ℝ) (v : ℂ)
   simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply',
     reCLM_apply, smul_eq_mul, endAngularForm_apply, mul_left_comm _ I, I_mul_re,
-    ← Finset.sum_neg_distrib, Finset.sum_div]
+    Finset.sum_div]
   exact Finset.sum_congr rfl fun q _ ↦ by ring
 
 /-- **The zeroth-order coefficient of the model operator.** Along the constant map `0` it is
@@ -247,7 +247,7 @@ private theorem floerLinearizationCoeff_eq_modelSlope (c : Puncture → ℝ) (z 
         modelSlope c (equivRealProdCLM.symm z) I • (I • v)) := by
   rw [floerLinearizationCoeff_mul_norm_sq (congrFun (modelPerturbation_eq_modelSlope c 1) z)
     (congrFun (modelPerturbation_eq_modelSlope c I) z)]
-  simp only [mul_one, I_mul_I, map_neg, neg_neg]
+  simp only [mul_one, I_mul_I, map_neg]
   module
 
 omit [FiniteDimensional ℂ F] in
@@ -257,13 +257,13 @@ private theorem contDiffAt_uncurry_modelPerturbation (c : Puncture → ℝ) (v :
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
     ContDiffAt ℝ n (uncurry (modelPerturbation c v)) (z, x) := by
   have hP := contDiffAt_pairOfPantsPerturbation_prod (n := n)
-    (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
-    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ c q) contDiff_const) hz x
+    (H := fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
+    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -c q) contDiff_const) hz x
   have hm : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × F ↦ (equivRealProdCLM.symm p.1, p.2)) (z, x) :=
     ((equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).contDiff.comp contDiff_fst).prodMk
       contDiff_snd |>.contDiffAt
   have h2 := ContDiffAt.comp (g := fun p : ℂ × F ↦ pairOfPantsPerturbation
-      (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) p.1 p.2) (z, x) hP hm
+      (fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) p.1 p.2) (z, x) hP hm
   exact (ContinuousLinearMap.apply ℝ ℝ v).contDiff.contDiffAt.comp (z, x) h2
 
 /-- The constant map `0` is a solution for the model data: its perturbed derivative vanishes. -/
@@ -271,7 +271,7 @@ private theorem perturbedFDeriv_model (c : Puncture → ℝ) (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c 1) (modelPerturbation c I)
       (fun _ ↦ 0) z = 0 := by
   have h (v : ℂ) : (imInnerSymplecticForm F).hamiltonianVectorField
-      (fun y ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (fun y ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) y v) 0 = 0 := by
     rw [pairOfPantsPerturbation_div_two_mul_norm_sq,
       hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
@@ -282,10 +282,10 @@ private theorem perturbedFDeriv_model (c : Puncture → ℝ) (z : ℝ × ℝ) :
 /-- Along the constant orbit `0`, the slice defect of the end Hamiltonian vanishes. -/
 private theorem sliceDefect_model (c : Puncture → ℝ) (q : Puncture) (ζ : ℝ × ℝ) :
     sliceDefect (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-      (positiveEndHamiltonian (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) q t))
+      (positiveEndHamiltonian (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2) q t))
       ((fun _ ↦ (0 : F)) ∘ positiveEndChart q) ζ = 0 := by
-  have hH : positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q =
-      fun _ y ↦ q.endSign * c q / 2 * ‖y‖ ^ 2 := by
+  have hH : positiveEndHamiltonian (fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) q =
+      fun _ y ↦ -(q.endSign * c q) / 2 * ‖y‖ ^ 2 := by
     funext t y
     rw [positiveEndHamiltonian_apply]
     ring
@@ -299,8 +299,8 @@ private theorem memLp_floerConformalJetCoeff_model (c : Puncture → ℝ) :
       modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
       (volume.restrict thricePuncturedSphereReal) :=
   memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
-    (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
-    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ c q) contDiff_const)
+    (H := fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
+    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -c q) contDiff_const)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
     (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
     (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) contDiffOn_const
@@ -360,15 +360,15 @@ private theorem eqOn_zero_of_modelSlope {c : Puncture → ℝ} (hc₀ : -(2 * π
 complex inner product space with the symplectic form `Im ⟪·, ·⟫` and the complex structure `i`. If
 `c_q ≥ -2π` on the input ends at `0` and `1` and `c_q ≤ 0` on the output end at `∞`, the
 realization `D : W^{1,2}_0(S, F) → L²(S, F)` of the linearized operator of the pair-of-pants
-perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, along the constant map `0`, is injective. -/
+perturbation of the Hamiltonians `-(c_q / 2) ‖y‖²`, along the constant map `0`, is injective. -/
 theorem injective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
     {c : Puncture → ℝ} (hc₀ : -(2 * π) ≤ c zero) (hc₁ : -(2 * π) ≤ c one) (hc : c inf ≤ 0) :
     Injective ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   -- The statement spells out the private abbreviation `modelOperator F c`.

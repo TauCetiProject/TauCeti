@@ -44,8 +44,8 @@ orbits are these discs followed by `u` along the whole end, and the capped actio
 * **The energy identity.** If the Floer energy density and the symplectic area density of `u` are
   integrable over `S`, then
 
-  `∫_S E = A_{H_0}(x_0, D₀ ⋆ u|_0) + A_{H_1}(x_1, D₁ ⋆ u|_1) - A_{H_∞}(x_∞, D ⋆ u|_∞)
-    - ∫_S R_{K_c}(u)`
+  `∫_S E = A_{H_∞}(x_∞, D ⋆ u|_∞) - A_{H_0}(x_0, D₀ ⋆ u|_0) - A_{H_1}(x_1, D₁ ⋆ u|_1)
+    + ∫_S R_{K_c}(u)`
 
   for the disc `D` glued from `D₀` and `D₁` along `u`
   (`IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asymptoticCappedAction`
@@ -57,12 +57,12 @@ orbits are these discs followed by `u` along the whole end, and the capped actio
   (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop` in
   `TauCeti.SmoothTwoForm`) and nonnegative, and its integrated curvature is at most
   `B₀ + B₁ + B_∞` in absolute value, so:
-  - the action of the output, capped by the cap glued from the caps of the inputs, is at most the
-    sum of the capped actions of the inputs plus `B₀ + B₁ + B_∞`
+  - the action of the output, capped by the cap glued from the caps of the inputs, is at least the
+    sum of the capped actions of the inputs minus `B₀ + B₁ + B_∞`
     (`IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_exchangePerturbation`
     in `TauCeti.SmoothTwoForm`), the action bound behind the support of the coefficients of the
     commutativity homotopy;
-  - the energy is at most the capped actions of the inputs minus that of the output plus
+  - the energy is at most the capped action of the output minus those of the inputs plus
     `B₀ + B₁ + B_∞`
   (`IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_le_asymptoticCappedAction_add`
     in `TauCeti.SmoothTwoForm`), the energy cutoff behind the compactness of the moduli spaces of
@@ -175,9 +175,9 @@ integrable over `S`, and whose loops `t ↦ u(φ_q(R + i t))` along the circles 
 `q ∈ {0, 1}` and `t ↦ u(c + φ_∞(-R + i t))` along the circles of the recentred output end converge
 pointwise to loops `x_q` as `R → ∞`. Let `D₀` and `D₁` be `C¹` maps of the plane which end at
 `s = 1` at the loops of `u` along the input ends `0` and `1` at height `0` and share their seam.
-Then the energy of `u` is the asymptotic capped actions of the inputs `x₀`, `x₁`, capped by `D₀` and
-`D₁` followed by `u` along their ends, minus that of the output `x_∞`, capped by the disc glued
-from `D₀` and `D₁` along `u` followed by `u` along the output end, minus the integrated
+Then the energy of `u` is the asymptotic capped action of the output `x_∞`, capped by the disc
+glued from `D₀` and `D₁` along `u` followed by `u` along the output end, minus those of the inputs
+`x₀`, `x₁`, capped by `D₀` and `D₁` followed by `u` along their ends, plus the integrated
 curvature. For `c = 0` this is
 `IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_eq_asymptoticCappedAction`.
 -/
@@ -204,9 +204,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      asymptoticCappedAction ω.val (H zero) u zero D₀ (x zero) +
-        asymptoticCappedAction ω.val (H one) u one D₁ (x one) -
-        asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) (x inf) -
+      asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) (x inf) -
+        asymptoticCappedAction ω.val (H zero) u zero D₀ (x zero) -
+        asymptoticCappedAction ω.val (H one) u one D₁ (x one) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -245,8 +245,8 @@ hypotheses of
 without integrability of the energy density, let `u` solve the Floer equation
 `(du - X_{K_c})^{0,1} = 0` on `S` for almost complex structures `J z` on the tangent spaces
 `T_{u(z)} M` tamed by the two-form. Since the energy is nonnegative and the integrated curvature is
-at most `B₀ + B₁ + B_∞` in absolute value, the asymptotic capped actions of the inputs minus that of
-the output, capped by the disc glued from the input caps along `u`, is at least
+at most `B₀ + B₁ + B_∞` in absolute value, the asymptotic capped action of the output, capped by
+the disc glued from the input caps along `u`, minus those of the inputs is at least
 `-(B₀ + B₁ + B_∞)`, uniformly in `c`. -/
 theorem IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_exchangePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -273,9 +273,9 @@ theorem IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
     -∑ q, B q ≤
-      asymptoticCappedAction ω.val (H zero) u zero D₀ (x zero) +
-        asymptoticCappedAction ω.val (H one) u one D₁ (x one) -
-        asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) (x inf) := by
+      asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) (x inf) -
+        asymptoticCappedAction ω.val (H zero) u zero D₀ (x zero) -
+        asymptoticCappedAction ω.val (H one) u one D₁ (x one) := by
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   rw [hω.integral_floerEnergyDensity_exchangePerturbation_eq_asymptoticCappedAction hH hHs hB hc₀
@@ -283,12 +283,12 @@ theorem IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_
     (hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs hB hc₀ hc₁
       hu hx hxinf hA hJ hfloer) hA] at hpos
   linarith [(abs_le.1 (abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB
-    hc₀ hc₁ u thricePuncturedSphereReal)).1]
+    hc₀ hc₁ u thricePuncturedSphereReal)).2]
 
 /-- **The energy cutoff along the input-exchange family.** Under the hypotheses of
 `IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_exchangePerturbation`,
-the energy of the Floer solution `u` is at most the asymptotic capped actions of the inputs minus
-that of the output, capped by the disc glued from the input caps along `u`, plus
+the energy of the Floer solution `u` is at most the asymptotic capped action of the output, capped
+by the disc glued from the input caps along `u`, minus those of the inputs, plus
 `B₀ + B₁ + B_∞`, uniformly in `c`. -/
 theorem
     IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_le_asymptoticCappedAction_add
@@ -318,16 +318,16 @@ theorem
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
-      asymptoticCappedAction ω.val (H zero) u zero D₀ (x zero) +
-        asymptoticCappedAction ω.val (H one) u one D₁ (x one) -
-        asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) (x inf) +
+      asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) (x inf) -
+        asymptoticCappedAction ω.val (H zero) u zero D₀ (x zero) -
+        asymptoticCappedAction ω.val (H one) u one D₁ (x one) +
         ∑ q, B q := by
   rw [hω.integral_floerEnergyDensity_exchangePerturbation_eq_asymptoticCappedAction hH hHs hB hc₀
     hc₁ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hxinf
     (hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs hB hc₀ hc₁
       hu hx hxinf hA hJ hfloer) hA]
   linarith [(abs_le.1 (abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB
-    hc₀ hc₁ u thricePuncturedSphereReal)).1]
+    hc₀ hc₁ u thricePuncturedSphereReal)).2]
 
 end SmoothTwoForm
 

@@ -31,8 +31,8 @@ On the open set `r > 0` (`TauCeti.polarCanonicalCylinder`) this map is a diffeom
 punctured phase space `{(q, p) | q ≠ 0}` (`TauCeti.polarCanonicalDiffeomorph`), whose inverse sends
 `(q, p)` to its length `‖q‖`, its radial momentum `⟪q, p⟫ / ‖q‖`, the circle-valued polar angle of
 `q` and its angular momentum. These are global canonical coordinates, including across the angle
-seam: the diffeomorphism pulls the standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` back to the product
-form `dr ∧ dp_r + dθ ∧ dL`, where `dθ` is the time form of the period-`2π` circle
+seam: the diffeomorphism pulls the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ` back to the product
+form `dp_r ∧ dr + dL ∧ dθ`, where `dθ` is the time form of the period-`2π` circle
 (`TauCeti.mpullback_polarCanonicalDiffeomorph`), and the Liouville form `⟪p, dq⟫` back to
 `p_r dr + L dθ` (`TauCeti.inner_snd_polarCanonicalDiffeomorph_mfderiv_fst`). In them a central-force
 Hamiltonian is `p_r² / (2m) + U_L(r)`, with the effective potential `U_L`
@@ -60,9 +60,9 @@ are the momenta conjugate to `r` and `θ`: the values of the covector `p` on the
 * `TauCeti.contMDiffOn_polarCylinderMap`, `TauCeti.isLocalDiffeomorphAt_polarCylinderMap`: the
   parametrization is smooth on `r ≠ 0` and a local diffeomorphism there.
 * `TauCeti.coe_polarCanonicalDiffeomorph_symm_apply`: the inverse coordinates.
-* `TauCeti.mpullback_polarCanonicalDiffeomorph`: `ω₀ = dr ∧ dp_r + dθ ∧ dL`.
-* `TauCeti.mpullback_stdSymplecticForm_of_angularMomentum_eq`: on a level of the angular momentum,
-  `ω₀` pulls back to `dr ∧ dp_r` along the radial projection.
+* `TauCeti.mpullback_polarCanonicalDiffeomorph`: `ω = dp_r ∧ dr + dL ∧ dθ`.
+* `TauCeti.mpullback_canSymplecticForm_of_angularMomentum_eq`: on a level of the angular momentum,
+  `ω` pulls back to `dp_r ∧ dr` along the radial projection.
 * `TauCeti.inner_snd_polarCanonicalDiffeomorph_mfderiv_fst`: `⟪p, dq⟫ = p_r dr + L dθ`.
 * `TauCeti.centralForceHamiltonian_polarCanonicalDiffeomorph`: `H = p_r² / (2m) + U_L(r)`.
 * `TauCeti.fst_polarCanonicalDiffeomorph`: the coordinates cover the polar coordinates of the
@@ -375,20 +375,20 @@ theorem contMDiff_radialProjection_comp_subtypeVal :
 variable [FiniteDimensional ℝ V]
 
 /-- **Global polar canonical coordinates are symplectic.** The polar canonical diffeomorphism pulls
-the standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` of the punctured phase space back to the product
-form `dr ∧ dp_r + dθ ∧ dL` on the cylinder `r > 0`, where `dθ` is the time form of the circle
+the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ` of the punctured phase space back to the product
+form `dp_r ∧ dr + dL ∧ dθ` on the cylinder `r > 0`, where `dθ` is the time form of the circle
 `AddCircle (2 * π)` and `dL` the coordinate form of the real line. -/
 theorem mpullback_polarCanonicalDiffeomorph :
     SmoothForm.mpullback (polarCanonicalDiffeomorph b) (polarCanonicalDiffeomorph b).contMDiff
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth) =
+          (canSymplecticForm (V := V)).constSmooth) =
       SmoothForm.mpullback
         (Subtype.val : polarCanonicalCylinder → (ℝ × ℝ) × (AddCircle (2 * π) × ℝ))
         contMDiff_subtypeVal
-        (SmoothTwoForm.prod (stdSymplecticForm (V := ℝ)).constSmooth
+        (SmoothTwoForm.prod (canSymplecticForm (V := ℝ)).constSmooth
           (SmoothForm.wedge
-            (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm (2 * π)))
-            (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm))) := by
+            (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm)
+            (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm (2 * π))))) := by
   have hcomp : (Subtype.val : puncturedPhaseSpace V → V × V) ∘ polarCanonicalDiffeomorph b =
       fun z : polarCanonicalCylinder ↦ (polarCanonicalDiffeomorph b z : V × V) := rfl
   rw [← LinearMap.comp_apply, ← SmoothForm.mpullback_comp]
@@ -400,37 +400,37 @@ theorem mpullback_polarCanonicalDiffeomorph :
     ContinuousLinearEquiv.coe_coe, SymplecticForm.fromTangentSpace_constSmooth_apply,
     NormedSpace.fromTangentSpace_apply]
   simp only [mfderiv_polarCylinderMap_subtype_apply b θ L hr]
-  refine (stdSymplecticForm_fderiv_polarCanonical (b.norm_eq_one 0) (b.norm_eq_one 1)
+  refine (canSymplecticForm_fderiv_polarCanonical (b.norm_eq_one 0) (b.norm_eq_one 1)
     (b.inner_eq_zero (by decide)) (x := (rp, (θ, L))) (mem_polarCanonicalCylinder.1 hr).ne'
     v w).trans ?_
   refine (SymplecticForm.prod_apply _ _ (v : (ℝ × ℝ) × (ℝ × ℝ)) w).trans ?_
-  simp only [SmoothTwoForm.eval₂_prod, AddCircle.eval₂_wedge_timeForm_realLineCoordForm,
+  simp only [SmoothTwoForm.eval₂_prod, AddCircle.eval₂_wedge_realLineCoordForm_timeForm,
     SymplecticForm.fromTangentSpace_constSmooth_apply, NormedSpace.fromTangentSpace_apply]
   -- The tangent-space equivalences retype `v` and `w`, so only `rw` can remove them.
   rw [Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply,
     Manifold.tangentSpaceOpenEquiv_apply, Manifold.tangentSpaceOpenEquiv_apply]
-  simp only [stdSymplecticForm_apply, RCLike.inner_apply, conj_trivial]
+  simp only [canSymplecticForm_apply, RCLike.inner_apply, conj_trivial]
   ring
 
-/-- **On a level of the angular momentum, the standard form is `dr ∧ dp_r`.** Let `b` be an
+/-- **On a level of the angular momentum, the canonical form is `dp_r ∧ dr`.** Let `b` be an
 orthonormal basis of a plane `V` and `f` a smooth map into the punctured phase space
 `{(q, p) | q ≠ 0}` along which the angular momentum `q₁ p₂ - q₂ p₁` in the basis `b` is constant.
-Then `f` pulls the standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` back to the pullback of the area
-form `dr ∧ dp_r` of `ℝ × ℝ` along the radius and radial momentum `(‖q‖, ⟪q, p⟫ / ‖q‖)` of `f`. -/
-theorem mpullback_stdSymplecticForm_of_angularMomentum_eq {EZ HZ Z : Type*}
+Then `f` pulls the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ` back to the pullback of the area
+form `dp_r ∧ dr` of `ℝ × ℝ` along the radius and radial momentum `(‖q‖, ⟪q, p⟫ / ‖q‖)` of `f`. -/
+theorem mpullback_canSymplecticForm_of_angularMomentum_eq {EZ HZ Z : Type*}
     [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
     {IZ : ModelWithCorners ℝ EZ HZ} [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞ Z]
     {f : Z → puncturedPhaseSpace V} (hf : ContMDiff IZ 𝓘(ℝ, V × V) ∞ f) {ℓ : ℝ}
     (hℓ : ∀ z, angularMomentum (b 0) (b 1) (f z : V × V) = ℓ) :
     SmoothForm.mpullback f hf (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V)
-        contMDiff_subtypeVal (SymplecticForm.constSmooth (stdSymplecticForm (V := V)))) =
+        contMDiff_subtypeVal (SymplecticForm.constSmooth (canSymplecticForm (V := V)))) =
       SmoothForm.mpullback ((radialProjection ∘ Subtype.val) ∘ f)
         (contMDiff_radialProjection_comp_subtypeVal.comp hf)
-        (SymplecticForm.constSmooth (stdSymplecticForm (V := ℝ))) := by
+        (SymplecticForm.constSmooth (canSymplecticForm (V := ℝ))) := by
   set φ := polarCanonicalDiffeomorph b
   have hG : ContMDiff IZ (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ).prod 𝓘(ℝ))) ∞ (Subtype.val ∘ φ.symm ∘ f) :=
     contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp hf)
-  -- In polar canonical coordinates, `ω₀ = dr ∧ dp_r + dθ ∧ dL`.
+  -- In polar canonical coordinates, `ω = dp_r ∧ dr + dL ∧ dθ`.
   rw [← SmoothForm.mpullback_symm_eq_of_mpullback_eq (mpullback_polarCanonicalDiffeomorph b),
     SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback, SmoothTwoForm.prod_def,
     map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
@@ -443,7 +443,7 @@ theorem mpullback_stdSymplecticForm_of_angularMomentum_eq {EZ HZ Z : Type*}
         simp only [comp_apply, φ, coe_polarCanonicalDiffeomorph_symm_apply, hℓ])]
     exact Subtype.ext (by
       rw [SmoothForm.coe_mpullback, TauCeti.mpullback_const one_ne_zero, ZeroMemClass.coe_zero])
-  rw [hL, map_zero, add_zero]
+  rw [hL, map_zero, LinearMap.zero_apply, add_zero]
   -- The coordinates `(r, p_r)` are the radial projection.
   refine SmoothForm.mpullback_congr _ _ (funext fun z ↦ ?_) _
   simp only [comp_apply, coe_polarCanonicalDiffeomorph_symm_apply]

@@ -194,7 +194,7 @@ omit [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] [FiniteDimensional �
 tamed by `ω`, with `|H_i| ≤ B_i`, `|Hout| ≤ Bout`, `|G| ≤ BG` and `|G'| ≤ BG'`, whose loops
 converge pointwise along each input end `i` to a loop `x_i` and along the output end to a loop
 `x_∞`, whose symplectic area density is integrable, and whose topological energy
-`∫ u^*ω + ∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, x_∞(t)) dt` is at most `A`. Then its Floer energy
+`∫ u^*ω - ∑ i, ∫₀¹ H_i(t, x_i(t)) dt + ∫₀¹ Hout(t, x_∞(t)) dt` is at most `A`. Then its Floer energy
 is at most `A + ∑ i, B i + Bout + 2 (BG + BG')`, which is nonnegative, and its ends converge at
 `t = 0`, after applying a continuous `e`, in the form of the chain theorem
 `exists_pos_forall_exists_strictMono_forall_levels_associativityPerturbation`: to `x_i(0)` along
@@ -236,7 +236,7 @@ private theorem zero_le_and_lintegral_le_and_tendsto_associativity (hω : ω.IsN
     {A : ℝ} (htop : (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
         (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤ A)
     (he : Continuous e) :
     0 ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
@@ -262,7 +262,7 @@ private theorem zero_le_and_lintegral_le_and_tendsto_associativity (hω : ω.IsN
     hGs hG' hG's hL τ hB hBout hBG hBG' hu h0 harea
   have hle := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH
     hHs hHout hHouts hG hGs hG' hG's hL τ hB hBout hBG hBG' hu hx hxout hint harea)).2
-  rw [sub_sub, sub_le_iff_le_add] at hle
+  rw [sub_le_iff_le_add] at hle
   have hE := (hle.trans (add_le_add le_rfl htop)).trans_eq (add_comm _ _)
   refine ⟨(setIntegral_nonneg hS h0).trans hE, ?_, fun i ↦ ?_, ?_⟩
   · rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem hS h0)]
@@ -557,7 +557,7 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_ass
       (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∀ ⦃τ₀ : ℝ⦄, τ₀ ∈ C →
@@ -733,7 +733,7 @@ Let `uₖ` be smooth solutions of the Floer equation of `K_{τₖ}` for `J_{τ�
 `τₖ ∈ C`, whose loops converge pointwise along each input end `i` to a one-periodic orbit `x_i` of
 `H_i` and along the output end to a one-periodic orbit `x_∞` of `Hout`, whose symplectic area
 densities are integrable off the punctures, and whose topological energy
-`∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, x_∞(t)) dt` is at most `A`. Write
+`∫ uₖ^*ω - ∑ i, ∫₀¹ H_i(t, x_i(t)) dt + ∫₀¹ Hout(t, x_∞(t)) dt` is at most `A`. Write
 `E₀ = A + ∑ i, B_i + Bout + 2 (BG + BG')`. Then along a subsequence `φ`:
 
 * the parameters converge to some `τ₀ ∈ C`, and the solutions converge, locally uniformly after
@@ -785,7 +785,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_associativityPert
       (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧
@@ -1076,7 +1076,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_associativit
       (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧

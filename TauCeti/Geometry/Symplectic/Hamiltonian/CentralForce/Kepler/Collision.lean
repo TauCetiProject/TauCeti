@@ -108,7 +108,7 @@ nondegenerate. -/
 private theorem isNondegenerate_puncturedPhaseSpace :
     SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback
       (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-      (stdSymplecticForm (V := V)).constSmooth) :=
+      (canSymplecticForm (V := V)).constSmooth) :=
   (SymplecticForm.isNondegenerate_constSmooth _).mpullback_subtype_val _
 
 /-- The Kepler Hamiltonian vector field on the punctured phase space is `C¹`. -/
@@ -116,7 +116,7 @@ private theorem contMDiff_hamiltonianVectorField_kepler :
     ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, V × V).tangent 1
       (fun y ↦ (⟨y, SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val) y⟩ :
         TangentBundle 𝓘(ℝ, V × V) (puncturedPhaseSpace V))) :=
   isNondegenerate_puncturedPhaseSpace.contMDiff_hamiltonianVectorField (n := 1) (by simp)
@@ -146,7 +146,7 @@ bound `TauCeti.sq_sub_inner_sq_div_le_norm_fst_of_hasDerivAt_kepler`, and the mo
 bounded, by energy conservation. -/
 private theorem exists_pos_forall_le_norm_fst_and_norm_snd_le_kepler (hm : 0 < m) (hκ : 0 < κ)
     {J : Set ℝ} (hJ : IsPreconnected J) (h0 : (0 : ℝ) ∈ J) {η : ℝ → V × V}
-    (hη : ∀ t ∈ J, HasDerivAt η ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hη : ∀ t ∈ J, HasDerivAt η ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m (fun r ↦ -κ / r)) (η t)) t)
     (hq : ∀ t ∈ J, (η t).1 ≠ 0)
     (hℓ : ‖(η 0).1‖ ^ 2 * ‖(η 0).2‖ ^ 2 - ⟪(η 0).1, (η 0).2⟫_ℝ ^ 2 ≠ 0) :
@@ -172,7 +172,7 @@ of `exists_pos_forall_le_norm_fst_and_norm_snd_le_kepler`, over each bounded tim
 bounded speed. -/
 private theorem exists_isCompact_forall_mem_of_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ)
     {J : Set ℝ} (hJ : IsPreconnected J) (h0 : (0 : ℝ) ∈ J) {η : ℝ → V × V}
-    (hη : ∀ t ∈ J, HasDerivAt η ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hη : ∀ t ∈ J, HasDerivAt η ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m (fun r ↦ -κ / r)) (η t)) t)
     (hq : ∀ t ∈ J, (η t).1 ≠ 0)
     (hℓ : ‖(η 0).1‖ ^ 2 * ‖(η 0).2‖ ^ 2 - ⟪(η 0).1, (η 0).2⟫_ℝ ^ 2 ≠ 0) (T : ℝ) :
@@ -182,7 +182,7 @@ private theorem exists_isCompact_forall_mem_of_hasDerivAt_kepler (hm : 0 < m) (h
   -- The position moves at speed at most `P / m`.
   have hv (t : ℝ) (ht : t ∈ J) : HasDerivAt (fun s ↦ (η s).1) (m⁻¹ • (η t).2) t := by
     have h := hη t ht
-    rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian
+    rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian
       (hasDerivAt_kepler_potential κ (norm_ne_zero_iff.2 (hq t ht))) (hq t ht)] at h
     exact (hasFDerivAt_fst (𝕜 := ℝ) (p := η t)).comp_hasDerivAt t h
   refine ⟨(Metric.closedBall 0 (‖(η 0).1‖ + P / m * |T|) ×ˢ Metric.closedBall 0 P) ∩
@@ -211,18 +211,18 @@ space, positions and momenta solve Hamilton's equations in `V × V`. -/
 private theorem hasDerivAt_coe_maximalIntegralCurve_kepler (x : puncturedPhaseSpace V) {t : ℝ}
     (ht : t ∈ maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) :
     HasDerivAt (fun s ↦ ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V)
-          contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth)
+          contMDiff_subtypeVal (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x s :
           puncturedPhaseSpace V) : V × V))
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m (fun r ↦ -κ / r))
         ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
           (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V)
-            contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth)
+            contMDiff_subtypeVal (canSymplecticForm (V := V)).constSmooth)
           (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
             puncturedPhaseSpace V) : V × V)) t := by
   -- The inclusion carries the restricted Hamiltonian vector field to the ambient one.
@@ -239,7 +239,7 @@ avoids the collision set `q = 0`. -/
 private theorem fst_maximalIntegralCurve_kepler_ne_zero (x : puncturedPhaseSpace V) (t : ℝ) :
     ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
         puncturedPhaseSpace V) : V × V).1 ≠ 0 :=
   mem_puncturedPhaseSpace.1 (maximalIntegralCurve _ x t).property
@@ -251,7 +251,7 @@ private theorem differentiableAt_kepler_potential_maximalIntegralCurve (x : punc
     DifferentiableAt ℝ (fun r ↦ -κ / r) ‖((maximalIntegralCurve
       (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
           puncturedPhaseSpace V) : V × V).1‖ :=
   (hasDerivAt_kepler_potential κ
@@ -265,7 +265,7 @@ theorem maximalIntegralCurveInterval_hamiltonianVectorField_kepler_eq_univ (hm :
     (hx : ‖(x : V × V).1‖ ^ 2 * ‖(x : V × V).2‖ ^ 2 - ⟪(x : V × V).1, (x : V × V).2⟫_ℝ ^ 2 ≠ 0) :
     maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x = univ := by
   have hv := contMDiff_hamiltonianVectorField_kepler (V := V) (m := m) (κ := κ)
   have h0 := zero_mem_maximalIntegralCurveInterval (x := x) hv.contMDiffAt
@@ -286,7 +286,7 @@ collides. -/
 theorem exists_hasDerivAt_kepler_of_sq_sub_inner_sq_ne_zero (hm : 0 < m) (hκ : 0 < κ)
     {x : V × V} (hx : ‖x.1‖ ^ 2 * ‖x.2‖ ^ 2 - ⟪x.1, x.2⟫_ℝ ^ 2 ≠ 0) :
     ∃ γ : ℝ → V × V, γ 0 = x ∧ (∀ t, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t)) t) ∧ ∀ t, (γ t).1 ≠ 0 := by
   have hq : x.1 ≠ 0 := by
     rintro h
@@ -295,7 +295,7 @@ theorem exists_hasDerivAt_kepler_of_sq_sub_inner_sq_ne_zero (hm : 0 < m) (hκ : 
   have huniv := maximalIntegralCurveInterval_hamiltonianVectorField_kepler_eq_univ hm hκ x' hx
   exact ⟨fun t ↦ ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
     (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-      (stdSymplecticForm (V := V)).constSmooth)
+      (canSymplecticForm (V := V)).constSmooth)
     (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x' t :
       puncturedPhaseSpace V) : V × V), by simp [x', maximalIntegralCurve_zero],
     fun t ↦ hasDerivAt_coe_maximalIntegralCurve_kepler x' (huniv ▸ mem_univ t),
@@ -310,7 +310,7 @@ theorem maximalIntegralCurveInterval_hamiltonianVectorField_kepler_eq_univ_iff (
     (hκ : 0 < κ) (x : puncturedPhaseSpace V) :
     maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x = univ ↔
       ‖(x : V × V).1‖ ^ 2 * ‖(x : V × V).2‖ ^ 2 - ⟪(x : V × V).1, (x : V × V).2⟫_ℝ ^ 2 ≠ 0 := by
   refine ⟨fun h ↦ ?_, maximalIntegralCurveInterval_hamiltonianVectorField_kepler_eq_univ hm hκ x⟩
@@ -336,7 +336,7 @@ theorem maximalIntegralCurveInterval_hamiltonianVectorField_kepler_eq_univ_iff_a
     (b : OrthonormalBasis (Fin 2) ℝ V) (hm : 0 < m) (hκ : 0 < κ) (x : puncturedPhaseSpace V) :
     maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x = univ ↔
       angularMomentum (b 0) (b 1) x ≠ 0 := by
   rw [maximalIntegralCurveInterval_hamiltonianVectorField_kepler_eq_univ_iff hm hκ,
@@ -349,7 +349,7 @@ theorem not_isCompleteVectorField_hamiltonianVectorField_kepler [Nontrivial V] (
     (hκ : 0 < κ) :
     ¬ IsCompleteVectorField (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) := by
   intro h
   obtain ⟨q, hq⟩ := exists_ne (0 : V)
@@ -364,7 +364,7 @@ theorem not_isCompleteVectorField_hamiltonianVectorField_kepler [Nontrivial V] (
 vector field of `H_0(r, p_r) = p_r² / (2m) - κ / r`, staying in the half-line `r > 0`. If its
 energy `E = H_0(ρ(a))` is negative, then `r(t) ≤ κ / (-E)`. -/
 private theorem fst_le_div_neg_of_hasDerivAt_kepler (hm : 0 < m) {ρ : ℝ → ℝ × ℝ} {a t : ℝ}
-    (hρ : ∀ s ∈ Icc a t, HasDerivAt ρ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hρ : ∀ s ∈ Icc a t, HasDerivAt ρ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r)) (ρ s)) s)
     (hr : ∀ s ∈ Icc a t, 0 < (ρ s).1) (ht : a ≤ t)
     (hE : centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r) (ρ a) < 0) :
@@ -390,7 +390,7 @@ of the Kepler motion with zero angular momentum, `H_0(r, p_r) = p_r² / (2m) - �
 the half-line `r > 0`. Then its energy is nonnegative. -/
 theorem centralForceHamiltonian_effectivePotential_kepler_nonneg_of_forall_hasDerivAt
     (hm : 0 < m) (hκ : 0 < κ) {ρ : ℝ → ℝ × ℝ} {a : ℝ}
-    (hρ : ∀ t ∈ Ici a, HasDerivAt ρ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hρ : ∀ t ∈ Ici a, HasDerivAt ρ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r)) (ρ t)) t)
     (hr : ∀ t ∈ Ici a, 0 < (ρ t).1) :
     0 ≤ centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r) (ρ a) := by
@@ -438,7 +438,7 @@ Hamilton's equations for the Kepler Hamiltonian `H(q, p) = ‖p‖² / (2m) - κ
 cannot avoid the collision set at all later times. -/
 theorem centralForceHamiltonian_kepler_nonneg_of_forall_hasDerivAt (hm : 0 < m) (hκ : 0 < κ)
     {γ : ℝ → V × V} {a : ℝ}
-    (hγ : ∀ t ∈ Ici a, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Ici a, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t)) t)
     (hq : ∀ t ∈ Ici a, (γ t).1 ≠ 0)
     (hℓ : ‖(γ a).1‖ ^ 2 * ‖(γ a).2‖ ^ 2 - ⟪(γ a).1, (γ a).2⟫_ℝ ^ 2 = 0) :
@@ -460,7 +460,7 @@ field of `H_0(r, p_r) = p_r² / (2m) - κ / r`, staying in the half-line `r > 0`
 and the radial momentum is strictly decreasing, since `p_r' = -κ / r² < 0`. -/
 private theorem hasDerivAt_fst_and_strictAntiOn_snd_kepler (hκ : 0 < κ) {ρ : ℝ → ℝ × ℝ}
     {a b : ℝ}
-    (hρ : ∀ t ∈ Ico a b, HasDerivAt ρ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hρ : ∀ t ∈ Ico a b, HasDerivAt ρ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r)) (ρ t)) t)
     (hr : ∀ t ∈ Ico a b, 0 < (ρ t).1) :
     (∀ t ∈ Ico a b, HasDerivAt (fun s ↦ (ρ s).1) ((ρ t).2 / m) t) ∧
@@ -486,7 +486,7 @@ in a band `[δ, R]` with `δ > 0`. The radial momentum decreases, so the radius 
 then decreases, and it grows at most at its initial rate. -/
 private theorem exists_forall_mem_Icc_of_frequently_le_kepler (hm : 0 < m) (hκ : 0 < κ)
     {ρ : ℝ → ℝ × ℝ} {a b : ℝ} (hab : a < b)
-    (hρ : ∀ t ∈ Ico a b, HasDerivAt ρ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hρ : ∀ t ∈ Ico a b, HasDerivAt ρ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r)) (ρ t)) t)
     (hr : ∀ t ∈ Ico a b, 0 < (ρ t).1) {ε : ℝ} (hε : 0 < ε)
     (hfreq : ∃ᶠ t in 𝓝[<] b, ε ≤ (ρ t).1) :
@@ -541,18 +541,18 @@ private theorem exists_isCompact_forall_maximalIntegralCurve_mem_kepler (hm : 0 
     (hκ : 0 < κ) (x : puncturedPhaseSpace V) {S : Set ℝ}
     (hS : S ⊆ maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x)
     {δ R : ℝ} (hδ : 0 < δ)
     (hband : ∀ t ∈ S, ‖((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
         puncturedPhaseSpace V) : V × V).1‖ ∈ Icc δ R) :
     ∃ K : Set (puncturedPhaseSpace V), IsCompact K ∧ ∀ t ∈ S,
       maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t ∈ K := by
   have hv := contMDiff_hamiltonianVectorField_kepler (V := V) (m := m) (κ := κ)
   have h0 := zero_mem_maximalIntegralCurveInterval (x := x) hv.contMDiffAt
@@ -585,23 +585,23 @@ private theorem hasDerivAt_radialProjection_maximalIntegralCurve_kepler (hm : 0 
     (hκ : 0 < κ) (x : puncturedPhaseSpace V)
     (hI : maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x ≠ univ) :
     ∀ t ∈ maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x,
     HasDerivAt (fun s ↦ radialProjection ((maximalIntegralCurve
       (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x s :
           puncturedPhaseSpace V) : V × V))
-      ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m 0 fun r ↦ -κ / r))
         (radialProjection ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
           (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-            (stdSymplecticForm (V := V)).constSmooth)
+            (canSymplecticForm (V := V)).constSmooth)
           (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
             puncturedPhaseSpace V) : V × V))) t := by
   have h0 := zero_mem_maximalIntegralCurveInterval (x := x)
@@ -626,11 +626,11 @@ theorem tendsto_fst_maximalIntegralCurve_kepler_nhdsLT (hm : 0 < m) (hκ : 0 < �
     (x : puncturedPhaseSpace V) {b : ℝ}
     (hb : IsLUB (maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) b) :
     Tendsto (fun t ↦ ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
         puncturedPhaseSpace V) : V × V).1) (𝓝[<] b) (𝓝 0) := by
   have hv := contMDiff_hamiltonianVectorField_kepler (V := V) (m := m) (κ := κ)
@@ -667,11 +667,11 @@ theorem tendsto_fst_maximalIntegralCurve_kepler_nhdsGT (hm : 0 < m) (hκ : 0 < �
     (x : puncturedPhaseSpace V) {a : ℝ}
     (ha : IsGLB (maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) a) :
     Tendsto (fun t ↦ ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
         puncturedPhaseSpace V) : V × V).1) (𝓝[>] a) (𝓝 0) := by
   have hv := contMDiff_hamiltonianVectorField_kepler (V := V) (m := m) (κ := κ)
@@ -721,25 +721,25 @@ theorem exists_tendsto_fst_maximalIntegralCurve_kepler (hm : 0 < m) (hκ : 0 < �
     (hℓ : ‖(x : V × V).1‖ ^ 2 * ‖(x : V × V).2‖ ^ 2 - ⟪(x : V × V).1, (x : V × V).2⟫_ℝ ^ 2 = 0) :
     (∃ b, IsLUB (maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) b ∧
       Tendsto (fun t ↦ ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
           puncturedPhaseSpace V) : V × V).1) (𝓝[<] b) (𝓝 0)) ∨
     ∃ a, IsGLB (maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) a ∧
       Tendsto (fun t ↦ ((maximalIntegralCurve (SmoothTwoForm.hamiltonianVectorField
         (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-          (stdSymplecticForm (V := V)).constSmooth)
+          (canSymplecticForm (V := V)).constSmooth)
         (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x t :
           puncturedPhaseSpace V) : V × V).1) (𝓝[>] a) (𝓝 0) := by
   set X := SmoothTwoForm.hamiltonianVectorField
     (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-      (stdSymplecticForm (V := V)).constSmooth)
+      (canSymplecticForm (V := V)).constSmooth)
     (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)
   have h0 := zero_mem_maximalIntegralCurveInterval (x := x)
     (contMDiff_hamiltonianVectorField_kepler (V := V) (m := m) (κ := κ)).contMDiffAt
@@ -766,15 +766,15 @@ theorem bddAbove_and_bddBelow_maximalIntegralCurveInterval_kepler (hm : 0 < m) (
     (hE : centralForceHamiltonian m (fun r ↦ -κ / r) (x : V × V) < 0) :
     BddAbove (maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) ∧
     BddBelow (maximalIntegralCurveInterval (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)) x) := by
   set X := SmoothTwoForm.hamiltonianVectorField
     (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-      (stdSymplecticForm (V := V)).constSmooth)
+      (canSymplecticForm (V := V)).constSmooth)
     (centralForceHamiltonian m (fun r ↦ -κ / r) ∘ Subtype.val)
   have h0 := zero_mem_maximalIntegralCurveInterval (x := x)
     (contMDiff_hamiltonianVectorField_kepler (V := V) (m := m) (κ := κ)).contMDiffAt

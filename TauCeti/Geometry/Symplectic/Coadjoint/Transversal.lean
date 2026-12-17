@@ -79,7 +79,7 @@ theorem eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem
       φ x - ν ∈ S → φ x = ν := by
   have : Fintype κ := @Fintype.ofFinite κ (Module.Finite.finite_basis b)
   set x₀ : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν := QuotientGroup.mk 1
-  have hμ := ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+  have hμ := ν.isMomentMap_neg_coadjointOrbitForm
   -- Covectors read in the basis `b`.
   let c : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] κ → ℝ :=
     LinearMap.pi fun i ↦ Module.Dual.eval ℝ (GroupLieAlgebra I G) (b i)

@@ -13,12 +13,12 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 Let `K = K_s ds + K_t dt` be a Hamiltonian perturbation one-form on a domain with coordinates
 `(s, t)`, and `δK = δK_s ds + δK_t dt` a variation of it. The curvature
-`R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` is quadratic in `K` through the Poisson bracket, so
+`R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}` is quadratic in `K` through the Poisson bracket, so
 
-`R_{K + δK} = R_K + R_{δK} - {K_s, δK_t} - {δK_s, K_t}`
+`R_{K + δK} = R_K + R_{δK} + {K_s, δK_t} + {δK_s, K_t}`
 
 (`TauCeti.SmoothTwoForm.hamiltonianCurvature_add`). Equivalently, the change
-`R_{K + δK} - R_K = (∂_s δK_t - ∂_t δK_s) - {K_s, δK_t} - {δK_s, K_t} - {δK_s, δK_t}` is the domain
+`R_{K + δK} - R_K = (∂_s δK_t - ∂_t δK_s) + {K_s, δK_t} + {δK_s, K_t} + {δK_s, δK_t}` is the domain
 curl of `δK`, two brackets linear in `δK`, and one bracket quadratic in `δK`.
 
 For a symplectic vector space target a Poisson bracket is bounded by `‖ω♭⁻¹‖ ‖dF‖ ‖dG‖`
@@ -79,7 +79,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 of the sum `K + δK` of two Hamiltonian one-forms `K = K_s ds + K_t dt` and
 `δK = δK_s ds + δK_t dt` is
 
-`R_{K + δK} = R_K + R_{δK} - {K_s, δK_t} - {δK_s, K_t}`.
+`R_{K + δK} = R_K + R_{δK} + {K_s, δK_t} + {δK_s, K_t}`.
 
 The components are assumed differentiable in the domain variable at `z` and in the target
 variable at `x`. -/
@@ -90,8 +90,8 @@ theorem hamiltonianCurvature_add (ω : SmoothTwoForm I M) {Ks Kt δs δt : ℝ �
     (hKs' : MDifferentiableAt I 𝓘(ℝ) (Ks z) x) (hKt' : MDifferentiableAt I 𝓘(ℝ) (Kt z) x)
     (hδs' : MDifferentiableAt I 𝓘(ℝ) (δs z) x) (hδt' : MDifferentiableAt I 𝓘(ℝ) (δt z) x) :
     ω.hamiltonianCurvature (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) z x =
-      ω.hamiltonianCurvature Ks Kt z x + ω.hamiltonianCurvature δs δt z x -
-        ω.poissonBracket (Ks z) (δt z) x - ω.poissonBracket (δs z) (Kt z) x := by
+      ω.hamiltonianCurvature Ks Kt z x + ω.hamiltonianCurvature δs δt z x +
+        ω.poissonBracket (Ks z) (δt z) x + ω.poissonBracket (δs z) (Kt z) x := by
   -- The target slices of the sums are the pointwise sums `Ks z + δs z` and `Kt z + δt z`.
   have hs : (fun y ↦ Ks z y + δs z y) = Ks z + δs z := rfl
   have ht : (fun y ↦ Kt z y + δt z y) = Kt z + δt z := rfl
@@ -111,7 +111,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- **The curvature of a varied perturbation.** For a symplectic vector space, the curvature of
 the sum `K + δK` of two Hamiltonian one-forms `K = K_s ds + K_t dt` and `δK = δK_s ds + δK_t dt` is
 
-`R_{K + δK} = R_K + R_{δK} - {K_s, δK_t} - {δK_s, K_t}`.
+`R_{K + δK} = R_K + R_{δK} + {K_s, δK_t} + {δK_s, K_t}`.
 
 The components are assumed differentiable in the domain variable at `z` and in the target
 variable at `x`. -/
@@ -121,8 +121,8 @@ theorem hamiltonianCurvature_add (ω : SymplecticForm V) {z : ℝ × ℝ} {x : V
     (hKs' : DifferentiableAt ℝ (Ks z) x) (hKt' : DifferentiableAt ℝ (Kt z) x)
     (hδs' : DifferentiableAt ℝ (δs z) x) (hδt' : DifferentiableAt ℝ (δt z) x) :
     ω.hamiltonianCurvature (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) z x =
-      ω.hamiltonianCurvature Ks Kt z x + ω.hamiltonianCurvature δs δt z x -
-        ω.poissonBracket (Ks z) (δt z) x - ω.poissonBracket (δs z) (Kt z) x := by
+      ω.hamiltonianCurvature Ks Kt z x + ω.hamiltonianCurvature δs δt z x +
+        ω.poissonBracket (Ks z) (δt z) x + ω.poissonBracket (δs z) (Kt z) x := by
   simpa only [hamiltonianCurvature_constSmooth, poissonBracket_constSmooth] using
     ω.constSmooth.hamiltonianCurvature_add hKs hKt hδs hδt hKs'.mdifferentiableAt
       hKt'.mdifferentiableAt hδs'.mdifferentiableAt hδt'.mdifferentiableAt
@@ -147,8 +147,8 @@ theorem abs_hamiltonianCurvature_add_sub_le (ω : SymplecticForm V) {z : ℝ × 
         ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ (δs z) x‖ *
           ‖fderiv ℝ (δt z) x‖ := by
   calc _ = |(fderiv ℝ (fun w ↦ δt w x) z stdComplexLineReal -
-          fderiv ℝ (fun w ↦ δs w x) z stdComplexLineImag) - ω.poissonBracket (Ks z) (δt z) x -
-          ω.poissonBracket (δs z) (Kt z) x - ω.poissonBracket (δs z) (δt z) x| := by
+          fderiv ℝ (fun w ↦ δs w x) z stdComplexLineImag) + ω.poissonBracket (Ks z) (δt z) x +
+          ω.poissonBracket (δs z) (Kt z) x + ω.poissonBracket (δs z) (δt z) x| := by
         rw [ω.hamiltonianCurvature_add hKs hKt hδs hδt hKs' hKt' hδs' hδt',
           hamiltonianCurvature_def ω δs δt]
         congr 1
@@ -156,9 +156,10 @@ theorem abs_hamiltonianCurvature_add_sub_le (ω : SymplecticForm V) {z : ℝ × 
     -- The triangle inequality, once for each bracket.
     _ ≤ |fderiv ℝ (fun w ↦ δt w x) z stdComplexLineReal -
           fderiv ℝ (fun w ↦ δs w x) z stdComplexLineImag| + |ω.poissonBracket (Ks z) (δt z) x| +
-          |ω.poissonBracket (δs z) (Kt z) x| + |ω.poissonBracket (δs z) (δt z) x| :=
-        (abs_sub _ _).trans <| add_le_add_left ((abs_sub _ _).trans <|
-          add_le_add_left (abs_sub _ _) _) _
+          |ω.poissonBracket (δs z) (Kt z) x| + |ω.poissonBracket (δs z) (δt z) x| := by
+        refine (abs_add_le _ _).trans ?_
+        gcongr
+        exact (abs_add_le _ _).trans (by gcongr; exact abs_add_le _ _)
     _ ≤ _ := by gcongr <;> exact ω.abs_poissonBracket_le _ _ _
 
 /-- The pointwise bound of `abs_hamiltonianCurvature_add_sub_le` in terms of a bound `g z` on the

@@ -35,13 +35,13 @@ an orbit off `U` is constant, since the Hamiltonian is locally constant there
 profile be convex and nondecreasing on `[a, c₀]` and concave and nondecreasing on `[c₀, b]`, and let
 `l` be a threshold with `-φ b < l < -φ a` that the action bounds of the two bends clear at the
 periods of the closed orbits of `X_ρ` on the levels of `U`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_eq_or_gt_of_convexOn`,
-`TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_eq_or_lt_of_concaveOn`). Then
-the action `-∫_γ α - ∫₀¹ F(γ(t)) dt` of a `1`-periodic orbit `γ` is greater than `l` exactly when
+(`TauCeti.SmoothTwoForm.IsNondegenerate.pathIntegral_sub_integral_eq_or_gt_of_convexOn`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.pathIntegral_sub_integral_eq_or_lt_of_concaveOn`). Then
+the action `∫_γ α - ∫₀¹ F(γ(t)) dt` of a `1`-periodic orbit `γ` is greater than `l` exactly when
 `γ` lies in the inner region `(V \ U) ∪ {x ∈ U | ρ x ≤ c₀}`, and less than `l` exactly when it lies
 outside it
-(`TauCeti.SmoothTwoForm.IsNondegenerate.lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff`,
-`TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_stepHamiltonian_lt_iff`). This
+(`TauCeti.SmoothTwoForm.IsNondegenerate.lt_pathIntegral_sub_integral_stepHamiltonian_iff`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.pathIntegral_sub_integral_stepHamiltonian_lt_iff`). This
 separation of the generators by action lets the action filtration of the Floer complex of the step
 Hamiltonian split off the generators in the inner region `(V \ U) ∪ {x ∈ U | ρ x ≤ c₀}`, which
 approximates `V` when `c₀` is close to `1`, as the Viterbo transfer map requires.
@@ -57,8 +57,8 @@ approximates `V` when `c₀` is close to `1`, as the Viterbo transfer map requir
   domain carries smooth step Hamiltonians.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.apply_eq_of_isMIntegralCurve_stepHamiltonian`: the orbits
   of the step Hamiltonian off the collar are constant.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff`,
-  `TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_stepHamiltonian_lt_iff`: the
+* `TauCeti.SmoothTwoForm.IsNondegenerate.lt_pathIntegral_sub_integral_stepHamiltonian_iff`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.pathIntegral_sub_integral_stepHamiltonian_lt_iff`: the
   action of a `1`-periodic orbit is above the threshold exactly in the inner region, and below it
   exactly outside.
 
@@ -282,17 +282,17 @@ private theorem lt_and_mem_or_lt_and_notMem_stepHamiltonian (hω : ω.IsNondegen
     (hla : l < -φ a) (hlb : -φ b < l)
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField (stepHamiltonian φ a b V U ρ)))
     (hγ1 : Periodic γ 1) :
-    (l < -pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) ∧
+    (l < pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) ∧
         γ 0 ∈ V \ U ∪ {y | y ∈ U ∧ ρ y ≤ c₀}) ∨
-      (-pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) < l ∧
+      (pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) < l ∧
         γ 0 ∉ V \ U ∪ {y | y ∈ U ∧ ρ y ≤ c₀}) := by
   set F := stepHamiltonian φ a b V U ρ
   by_cases h0 : γ 0 ∈ U
   · set c := ρ (γ 0)
     -- On a level where the profile is locally constant, the orbit has action `-φ(c)`.
     have hflat (hd : deriv φ c = 0) :
-        -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) = -φ c := by
-      rw [hω.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hU hρ hρZ eqOn_stepHamiltonian hφ
+        pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) = -φ c := by
+      rw [hω.pathIntegral_sub_integral_of_isMIntegralCurve hZ hU hρ hρZ eqOn_stepHamiltonian hφ
         hγ h0 (hlev _), hd, mul_zero, zero_sub]
     have hnotMem : γ 0 ∉ V \ U ∪ {y | y ∈ U ∧ ρ y ≤ c₀} ↔ c₀ < c := by
       simp [h0, c]
@@ -305,14 +305,14 @@ private theorem lt_and_mem_or_lt_and_notMem_stepHamiltonian (hω : ω.IsNondegen
     rcases le_or_gt c c₀ with hcc₀ | hc₀c
     · -- The lower bend.
       refine Or.inl ⟨?_, Or.inr ⟨h0, hcc₀⟩⟩
-      rcases hω.neg_pathIntegral_sub_integral_eq_or_gt_of_convexOn hZ hU hρ hρZ
+      rcases hω.pathIntegral_sub_integral_eq_or_gt_of_convexOn hZ hU hρ hρZ
         eqOn_stepHamiltonian hφ hac₀ hφcv hφmv hlow hγ hγ1 h0 (hlev _) ⟨hac, hcc₀⟩ with h | h
       · exact h.2 ▸ hla
       · exact h
     rcases le_or_gt c b with hcb | hbc
     · -- The upper bend.
       refine Or.inr ⟨?_, hnotMem.2 hc₀c⟩
-      rcases hω.neg_pathIntegral_sub_integral_eq_or_lt_of_concaveOn hZ hU hρ hρZ
+      rcases hω.pathIntegral_sub_integral_eq_or_lt_of_concaveOn hZ hU hρ hρZ
         eqOn_stepHamiltonian hφ hc₀b hφcc hφmc hup hγ hγ1 h0 (hlev _) ⟨hc₀c.le, hcb⟩ with h | h
       · exact h.2 ▸ hlb
       · exact h
@@ -325,7 +325,7 @@ private theorem lt_and_mem_or_lt_and_notMem_stepHamiltonian (hω : ω.IsNondegen
     have hconst : γ = fun _ ↦ γ 0 := funext fun t ↦
       hω.apply_eq_of_isMIntegralCurve_stepHamiltonian hU hρ hφ hlev hφa hφb ha hb hV hfr hUV hK hγ
         h0 t
-    have haction : -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) = -F (γ 0) := by
+    have haction : pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) = -F (γ 0) := by
       rw [hconst]
       simp
     rw [haction]
@@ -347,7 +347,7 @@ level `c ∈ [a, c₀]`, and `b φ'(c) - φ(b) < l` for every level `c ∈ [c₀
 and `U` carries a `φ'(c)`-periodic orbit of `X_ρ`. Then a `1`-periodic orbit `γ` of the step
 Hamiltonian has action greater than `l` exactly when it lies in the inner region
 `(V \ U) ∪ {x ∈ U | ρ x ≤ c₀}`. -/
-theorem lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff (hω : ω.IsNondegenerate)
+theorem lt_pathIntegral_sub_integral_stepHamiltonian_iff (hω : ω.IsNondegenerate)
     (hU : IsOpen U) (hρ : ∀ y ∈ U, MDifferentiableAt I 𝓘(ℝ) ρ y)
     (hρZ : ∀ y ∈ U, mvfderiv I ρ y (Z y) = ρ y) (hφ : ∀ y ∈ U, DifferentiableAt ℝ φ (ρ y))
     (hlev : ∀ c, IsClosed {y | y ∈ U ∧ ρ y = c}) (hφa : ∀ r ≤ a, φ r = φ a)
@@ -365,7 +365,7 @@ theorem lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff (hω : ω.IsNondege
     (hla : l < -φ a) (hlb : -φ b < l)
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField (stepHamiltonian φ a b V U ρ)))
     (hγ1 : Periodic γ 1) :
-    l < -pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) ↔
+    l < pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) ↔
       γ 0 ∈ V \ U ∪ {y | y ∈ U ∧ ρ y ≤ c₀} := by
   rcases lt_and_mem_or_lt_and_notMem_stepHamiltonian hZ hω hU hρ hρZ hφ hlev hφa hφb ha hb hV hfr
     hUV hK hac₀ hc₀b hφcv hφmv hφcc hφmc hlow hup hla hlb hγ hγ1 with h | h
@@ -375,11 +375,11 @@ theorem lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff (hω : ω.IsNondege
 include hZ in
 /-- **The orbits of the step Hamiltonian with action below the threshold are those outside the
 inner region.** Under the hypotheses of
-`TauCeti.SmoothTwoForm.IsNondegenerate.lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff`, a
+`TauCeti.SmoothTwoForm.IsNondegenerate.lt_pathIntegral_sub_integral_stepHamiltonian_iff`, a
 `1`-periodic orbit `γ` of the step Hamiltonian has action less than `l` exactly when it lies outside
 the inner region `(V \ U) ∪ {x ∈ U | ρ x ≤ c₀}`. In particular no `1`-periodic orbit has action
 `l`. -/
-theorem neg_pathIntegral_sub_integral_stepHamiltonian_lt_iff (hω : ω.IsNondegenerate)
+theorem pathIntegral_sub_integral_stepHamiltonian_lt_iff (hω : ω.IsNondegenerate)
     (hU : IsOpen U) (hρ : ∀ y ∈ U, MDifferentiableAt I 𝓘(ℝ) ρ y)
     (hρZ : ∀ y ∈ U, mvfderiv I ρ y (Z y) = ρ y) (hφ : ∀ y ∈ U, DifferentiableAt ℝ φ (ρ y))
     (hlev : ∀ c, IsClosed {y | y ∈ U ∧ ρ y = c}) (hφa : ∀ r ≤ a, φ r = φ a)
@@ -397,7 +397,7 @@ theorem neg_pathIntegral_sub_integral_stepHamiltonian_lt_iff (hω : ω.IsNondege
     (hla : l < -φ a) (hlb : -φ b < l)
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField (stepHamiltonian φ a b V U ρ)))
     (hγ1 : Periodic γ 1) :
-    -pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) < l ↔
+    pathIntegral α.val γ 0 1 - ∫ t in 0..1, stepHamiltonian φ a b V U ρ (γ t) < l ↔
       γ 0 ∉ V \ U ∪ {y | y ∈ U ∧ ρ y ≤ c₀} := by
   rcases lt_and_mem_or_lt_and_notMem_stepHamiltonian hZ hω hU hρ hρZ hφ hlev hφa hφb ha hb hV hfr
     hUV hK hac₀ hc₀b hφcv hφmv hφcc hφmc hlow hup hla hlb hγ hγ1 with h | h

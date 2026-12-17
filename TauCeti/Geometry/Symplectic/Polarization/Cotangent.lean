@@ -16,14 +16,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 # The vertical polarization of a cotangent bundle
 
 Let `π : T*M → M` be the cotangent bundle of a manifold `M` modelled on a finite-dimensional space,
-with its canonical symplectic form `ω = -dλ`, where `λ` is the Liouville form. The **vertical
+with its canonical symplectic form `ω = dλ`, where `λ` is the Liouville form. The **vertical
 distribution** `z ↦ ker dπ_z` of tangent vectors to the fibres is a real polarization of `ω`
 (`TauCeti.CotangentBundle.isRealPolarization_ker_mfderiv_proj`): its fibres are Lagrangian, it is
 the smooth kernel distribution of the submersion `π`, and it is involutive as the kernel
 distribution of a smooth map. This is the Schrödinger, or vertical, polarization of geometric
 quantization of a cotangent bundle.
 
-Since `ω = -dλ` is exact, the trivial complex line on `T*M` with the connection `∇ = d + iλ/ℏ`
+Since `ω = dλ` is exact, the trivial complex line on `T*M` with the connection `∇ = d - iλ/ℏ`
 (`TauCeti.exactPrequantumConnection`) is a prequantum line. The Liouville form vanishes on vertical
 vectors (`TauCeti.CotangentBundle.liouvilleForm_apply_eq_zero_of_mem_ker`), so along the vertical
 polarization `∇` is the ordinary derivative. As the fibres are vector spaces, hence connected, the
@@ -67,7 +67,7 @@ section Connection
 
 variable [IsManifold I 2 M]
 
-/-- On vertical vectors, the connection `d + iλ/ℏ` of the exact prequantum line of `T*M` is the
+/-- On vertical vectors, the connection `d - iλ/ℏ` of the exact prequantum line of `T*M` is the
 ordinary derivative. -/
 theorem exactPrequantumConnection_liouvilleForm_apply_of_mem_ker (ℏ : ℝ)
     (s : CotangentBundle I M → ℂ) {z : CotangentBundle I M}
@@ -77,7 +77,7 @@ theorem exactPrequantumConnection_liouvilleForm_apply_of_mem_ker (ℏ : ℝ)
     exactPrequantumConnection (liouvilleForm I M) ℏ s z v =
       mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v := by
   rw [exactPrequantumConnection_apply, liouvilleForm_apply_eq_zero_of_mem_ker hv, zero_div,
-    zero_smul, add_zero]
+    zero_smul, sub_zero]
 
 /-- The pullback `φ ∘ π` of a differentiable function `φ` on the base is a polarized section of the
 exact prequantum line of `T*M` along the vertical polarization. -/
@@ -133,7 +133,7 @@ theorem apply_eq_apply_zeroSection_of_isPolarizedSection [FiniteDimensional ℝ 
 variable [FiniteDimensional ℝ E]
 
 /-- **Polarized sections of the vertical polarization are functions on the base.** A
-differentiable section `s` of the exact prequantum line `d + iλ/ℏ` of `T*M` is polarized along the
+differentiable section `s` of the exact prequantum line `d - iλ/ℏ` of `T*M` is polarized along the
 vertical polarization exactly when it is the pullback `φ ∘ π` of a function `φ` on `M`. -/
 theorem isPolarizedSection_iff_exists_comp_proj (ℏ : ℝ)
     {s : CotangentBundle I M → ℂ} (hs : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℂ) s) :
@@ -150,7 +150,7 @@ theorem isPolarizedSection_iff_exists_comp_proj (ℏ : ℝ)
     ((Bundle.contMDiff_zeroSection (n := 1) _ _).mdifferentiableAt one_ne_zero)
 
 /-- **Polarized `Cⁿ` sections are `Cⁿ` functions on the base.** For `1 ≤ n`, a `Cⁿ` section `s`
-of the exact prequantum line `d + iλ/ℏ` of `T*M` is polarized along the vertical polarization
+of the exact prequantum line `d - iλ/ℏ` of `T*M` is polarized along the vertical polarization
 exactly when it is the pullback `φ ∘ π` of a `Cⁿ` function `φ` on `M`. -/
 theorem isPolarizedSection_iff_exists_contMDiff_comp_proj (ℏ : ℝ)
     {n : ℕ∞} (hn : 1 ≤ n) {s : CotangentBundle I M → ℂ}

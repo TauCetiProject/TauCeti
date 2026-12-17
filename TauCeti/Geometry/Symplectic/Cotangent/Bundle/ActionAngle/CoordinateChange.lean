@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 Let `σ` be a symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 and let `p > 0`. Action–angle coordinates on `B × Tⁿ` are a local diffeomorphism
-`Φ : M → T*(ι → ℝ/pℤ)` pulling the canonical form `ω = ∑ j, dθ_j ∧ dI_j` back to `σ`, with actions
+`Φ : M → T*(ι → ℝ/pℤ)` pulling the canonical form `ω = ∑ j, dI_j ∧ dθ_j` back to `σ`, with actions
 `I ∘ Φ = a ∘ π`, injective on each fibre of `π`. Global action–angle coordinates are injective on
 all of `M`. Over a preconnected base, two such charts differ by an integral affine change of
 the actions and an angle gauge `g`, smooth modulo `p ℤ^ι` and closed in the new actions,
@@ -36,7 +36,7 @@ fibration with compact fibres, and it uses the gauge only on the image of the fi
   (`Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle`),
   with the same actions, and it is injective when `Φ` is
   (`IsLagrangianFibration.injective_translateAngles_of_actionAngle`). The closedness
-  condition is necessary: the translated chart pulls `ω` back to `σ + ∑ j, d(G_j ∘ π) ∧ d(a_j ∘ π)`
+  condition is necessary: the translated chart pulls `ω` back to `σ + ∑ j, d(a_j ∘ π) ∧ d(G_j ∘ π)`
   (`TauCeti.CotangentBundle.eval₂_mpullback_translateAngles_symplecticForm`). The class
   `G = [∇S ∘ a]` of the gradient of a smooth function `S` of the actions is closed, by the symmetry
   of the Hessian.

@@ -28,7 +28,7 @@ classes of the four asymptotic orbits, through the class of a solution `u` relat
 terms, as `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass` does for one pair of
 pants:
 
-`∫_{Σ_L} E = A(γ₁, κ₁) + A(γ₂, κ₂) + A(γ₃, κ₃) - A(γ, κ) + a((κ₁, κ₂, κ₃)_u -ᵥ κ) - ∫_{Σ_L} R_K(u)`,
+`∫_{Σ_L} E = A(γ, κ) - A(γ₁, κ₁) - A(γ₂, κ₂) - A(γ₃, κ₃) + a((κ₁, κ₂, κ₃)_u -ᵥ κ) + ∫_{Σ_L} R_K(u)`,
 
 for the plumbed perturbation `K = TauCeti.Floer.plumbedPerturbation Ha Hb q L` on a closed
 symplectic manifold, where `A` is the capped action `TauCeti.Floer.SphericalCapClass.action` for
@@ -44,12 +44,12 @@ The right-hand side does not change when one of the cap classes is recapped.
   (`TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral`) this
   gives the identity above
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_zero_eq_`
-  `action_add_action_add_action_sub_action` and its `_one_` form).
+  `action_sub_action_sub_action_sub_action` and its `_one_` form).
 * **The action bound.** For a Floer solution with almost complex structures tamed by `ω`, the energy
   is nonnegative and the integrated curvature is bounded by the bounds `Ba`, `Bb` of the
   Hamiltonians, whatever the neck length, so the combination of capped actions and the area of the
   class of `u` is at least `-(∑ p, Ba p + ∑ p, Bb p)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.neg_sum_add_sum_le_action_add_action_add_action_sub_`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.neg_sum_add_sum_le_action_sub_action_sub_action_sub_`
   `action_of_plumbedPerturbation_zero` and its `_one` form). This is the lower bound on the area of
   the classes of the broken compositions between given capped orbits behind the support of their
   counts.
@@ -212,8 +212,8 @@ along the inputs of the inserted pair of pants and along the other input and the
 receiving one converge in `C¹` to `γ₁`, `γ₂`, `γ₃` and `γ`. Then for cap classes `κ₁`, `κ₂`, `κ₃`,
 `κ` of these loops
 
-`∫ E = A_{Ha 0}(γ₁, κ₁) + A_{Ha 1}(γ₂, κ₂) + A_{Hb 1}(γ₃, κ₃) - A_{Hb ∞}(γ, κ)
-  + a((κ₁, κ₂, κ₃)_u -ᵥ κ) - ∫ R_K(u)`,
+`∫ E = A_{Hb ∞}(γ, κ) - A_{Ha 0}(γ₁, κ₁) - A_{Ha 1}(γ₂, κ₂) - A_{Hb 1}(γ₃, κ₃)
+  + a((κ₁, κ₂, κ₃)_u -ᵥ κ) + ∫ R_K(u)`,
 
 where `A` is the capped action `TauCeti.Floer.SphericalCapClass.action`, `(κ₁, κ₂, κ₃)_u` the cap
 class of `γ` glued from `κ₁`, `κ₂`, `κ₃` along the seamed four-holed sphere of `u`
@@ -222,7 +222,7 @@ class of `γ` glued from `κ₁`, `κ₂`, `κ₃` along the seamed four-holed s
 energy identity of the composition `(x₁ x₂) x₃` of the pair-of-pants product, at the cap classes
 indexing its counts. -/
 theorem
-    integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_add_action_add_action_sub_action
+    integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_sub_action_sub_action_sub_action
     (hω : ω.IsNondegenerate) {Ha Hb : Puncture → ℝ → M → ℝ}
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
     (hHas : ∀ p, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha p)))
@@ -317,10 +317,10 @@ theorem
           (fun z x ↦ plumbedPerturbation Ha Hb zero L (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ plumbedPerturbation Ha Hb zero L (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z =
-      SphericalCapClass.action hσ hdσ (ha y₁) (Ha zero) hc₁ κ₁ +
-        SphericalCapClass.action hσ hdσ (ha y₂) (Ha one) hc₂ κ₂ +
-        SphericalCapClass.action hσ hdσ (ha y₃) (Hb one) hc₃ κ₃ -
-        SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ +
+      SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ -
+        SphericalCapClass.action hσ hdσ (ha y₁) (Ha zero) hc₁ κ₁ -
+        SphericalCapClass.action hσ hdσ (ha y₂) (Ha one) hc₂ κ₂ -
+        SphericalCapClass.action hσ hdσ (ha y₃) (Hb one) hc₃ κ₃ +
         PeriodGroup.area _ _ (SphericalCapClass.glue₃
           (plumbedSphereHomLeft hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
           (SphericalCapClass.transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL
@@ -328,7 +328,7 @@ theorem
           (SphericalCapClass.transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL
             (by decide) hγ₂).trans (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) κ₂)
           (SphericalCapClass.transport (plumbedReceivingSeam hu.continuousOn (by decide) hL
-            (by decide) (by decide) hγ₃ hγ) κ₃) -ᵥ κ) -
+            (by decide) (by decide) hγ₃ hγ) κ₃) -ᵥ κ) +
         ∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1},
@@ -353,15 +353,15 @@ theorem
   simp only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] at key
   rw [key, Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub
     (Finset.mem_univ _), Puncture.sum_univ, Puncture.sum_univ, ← SphericalCapClass.area_sub_area
-    (ha y) h, SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
-    SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add, harea]
+    (ha y) h, SphericalCapClass.action_eq_area_add, SphericalCapClass.action_eq_area_add,
+    SphericalCapClass.action_eq_area_add, SphericalCapClass.action_eq_area_add, harea]
   -- The loops read at the fractional part of the time have the Hamiltonian terms of the loops.
   simp only [endSign_zero, endSign_one, endSign_inf, Path.intervalIntegral_extend_fract]
   ring
 
 /-- **The energy identity of the sphere plumbed at the input `1`, at cap classes of its asymptotic
 orbits.** This is
-`integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_add_action_add_action_sub_action`
+`integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_sub_action_sub_action_sub_action`
 for the composition `x₁ (x₂ x₃)`: the output end of a pair of pants with Hamiltonians `Ha` is
 plumbed into the input `1` of one with Hamiltonians `Hb`, `Hb 1 = Ha ∞`, under the hypotheses of
 `TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomRight_eq_add_setIntegral`, so that the
@@ -369,13 +369,13 @@ loop `γ₁` of the input `0` of the receiving pair of pants has the Hamiltonian
 `γ₂`, `γ₃` of the inputs of the inserted one have `Ha 0`, `Ha 1`. For cap classes `κ₁`, `κ₂`,
 `κ₃`, `κ` of `γ₁`, `γ₂`, `γ₃`, `γ`,
 
-`∫ E = A_{Hb 0}(γ₁, κ₁) + A_{Ha 0}(γ₂, κ₂) + A_{Ha 1}(γ₃, κ₃) - A_{Hb ∞}(γ, κ)
-  + a((κ₁, κ₂, κ₃)_u -ᵥ κ) - ∫ R_K(u)`,
+`∫ E = A_{Hb ∞}(γ, κ) - A_{Hb 0}(γ₁, κ₁) - A_{Ha 0}(γ₂, κ₂) - A_{Ha 1}(γ₃, κ₃)
+  + a((κ₁, κ₂, κ₃)_u -ᵥ κ) + ∫ R_K(u)`,
 
 with the cap classes glued along the seamed four-holed sphere `TauCeti.Floer.plumbedSphereHomRight`
 of `u`. -/
 theorem
-    integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_add_action_add_action_sub_action
+    integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_sub_action_sub_action_sub_action
     (hω : ω.IsNondegenerate) {Ha Hb : Puncture → ℝ → M → ℝ}
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
     (hHas : ∀ p, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha p)))
@@ -470,10 +470,10 @@ theorem
           (fun z x ↦ plumbedPerturbation Ha Hb one L (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ plumbedPerturbation Ha Hb one L (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z =
-      SphericalCapClass.action hσ hdσ (ha y₁) (Hb zero) hc₁ κ₁ +
-        SphericalCapClass.action hσ hdσ (ha y₂) (Ha zero) hc₂ κ₂ +
-        SphericalCapClass.action hσ hdσ (ha y₃) (Ha one) hc₃ κ₃ -
-        SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ +
+      SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ -
+        SphericalCapClass.action hσ hdσ (ha y₁) (Hb zero) hc₁ κ₁ -
+        SphericalCapClass.action hσ hdσ (ha y₂) (Ha zero) hc₂ κ₂ -
+        SphericalCapClass.action hσ hdσ (ha y₃) (Ha one) hc₃ κ₃ +
         PeriodGroup.area _ _ (SphericalCapClass.glue₃
           (plumbedSphereHomRight hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
           (SphericalCapClass.transport (plumbedReceivingSeam hu.continuousOn (by decide) hL
@@ -481,7 +481,7 @@ theorem
           (SphericalCapClass.transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL
             (by decide) hγ₂).trans (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) κ₂)
           (SphericalCapClass.transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL
-            (by decide) hγ₃).trans (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) κ₃) -ᵥ κ) -
+            (by decide) hγ₃).trans (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) κ₃) -ᵥ κ) +
         ∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ one.plumbingMap L 1},
@@ -506,8 +506,8 @@ theorem
   simp only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] at key
   rw [key, Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub
     (Finset.mem_univ _), Puncture.sum_univ, Puncture.sum_univ, ← SphericalCapClass.area_sub_area
-    (ha y) h, SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
-    SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add, harea]
+    (ha y) h, SphericalCapClass.action_eq_area_add, SphericalCapClass.action_eq_area_add,
+    SphericalCapClass.action_eq_area_add, SphericalCapClass.action_eq_area_add, harea]
   -- The loops read at the fractional part of the time have the Hamiltonian terms of the loops.
   simp only [endSign_zero, endSign_one, endSign_inf, Path.intervalIntegral_extend_fract]
   ring
@@ -515,18 +515,18 @@ theorem
 /-- **The action bound on the sphere plumbed at the input `0`, at cap classes.** Let `u` solve the
 Floer equation `(du - X_K)^{0,1} = 0` on the plumbed sphere for almost complex structures `J z` on
 the tangent spaces `T_{u(z)} M` tamed by `ω`, under the hypotheses of
-`integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_add_action_add_action_sub_action`
+`integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_sub_action_sub_action_sub_action`
 other than the integrability of the energy density, which follows. If `|Ha p| ≤ Ba p` and
 `|Hb p| ≤ Bb p`, then
 
-`-(∑ p, Ba p + ∑ p, Bb p) ≤ A_{Ha 0}(γ₁, κ₁) + A_{Ha 1}(γ₂, κ₂) + A_{Hb 1}(γ₃, κ₃) - A_{Hb ∞}(γ, κ)
+`-(∑ p, Ba p + ∑ p, Bb p) ≤ A_{Hb ∞}(γ, κ) - A_{Ha 0}(γ₁, κ₁) - A_{Ha 1}(γ₂, κ₂) - A_{Hb 1}(γ₃, κ₃)
   + a((κ₁, κ₂, κ₃)_u -ᵥ κ)`,
 
 whatever the neck length `L > 4`: the energy is nonnegative and the integrated curvature is at
 most the constant. This is the lower bound on the area of the classes of Floer solutions between
 given capped orbits behind the support of the counts of the composition `(x₁ x₂) x₃`. -/
 theorem
-    neg_sum_add_sum_le_action_add_action_add_action_sub_action_of_plumbedPerturbation_zero
+    neg_sum_add_sum_le_action_sub_action_sub_action_sub_action_of_plumbedPerturbation_zero
     (hω : ω.IsNondegenerate) {Ha Hb : Puncture → ℝ → M → ℝ}
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
     (hHas : ∀ p, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha p)))
@@ -623,10 +623,10 @@ theorem
           (fun z x ↦ plumbedPerturbation Ha Hb zero L (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
     -(∑ p, Ba p + ∑ p, Bb p) ≤
-      SphericalCapClass.action hσ hdσ (ha y₁) (Ha zero) hc₁ κ₁ +
-        SphericalCapClass.action hσ hdσ (ha y₂) (Ha one) hc₂ κ₂ +
-        SphericalCapClass.action hσ hdσ (ha y₃) (Hb one) hc₃ κ₃ -
-        SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ +
+      SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ -
+        SphericalCapClass.action hσ hdσ (ha y₁) (Ha zero) hc₁ κ₁ -
+        SphericalCapClass.action hσ hdσ (ha y₂) (Ha one) hc₂ κ₂ -
+        SphericalCapClass.action hσ hdσ (ha y₃) (Hb one) hc₃ κ₃ +
         PeriodGroup.area _ _ (SphericalCapClass.glue₃
           (plumbedSphereHomLeft hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
           (SphericalCapClass.transport ((plumbedInsertedSeam hu.continuousOn (by decide) hL
@@ -642,29 +642,29 @@ theorem
     (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have hpos := setIntegral_nonneg (μ := volume) (isOpen_plumbedSphere zero L).measurableSet he
   have key :=
-    integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_add_action_add_action_sub_action
+    integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_sub_action_sub_action_sub_action
       hω hHa hHb hHas hHbs hab hL hu hA hE hγ₁ hγ₂ hγ₃ hγ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ₂ hξp₂ hξΦ₂
       hsrc₂ hconv₂ hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hξ hξp hξΦ hsrc hconv hneck ha hc₁ hc₂ hc₃ h hn hI₀₁
       hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃ κ
   have hR := (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le (q := zero)
     (by decide) hHa hHb hHas hHbs hab hL hBa hBb u
     {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-      Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1})).1
+      Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1})).2
   linarith
 
 /-- **The action bound on the sphere plumbed at the input `1`, at cap classes.** This is
-`neg_sum_add_sum_le_action_add_action_add_action_sub_action_of_plumbedPerturbation_zero`
+`neg_sum_add_sum_le_action_sub_action_sub_action_sub_action_of_plumbedPerturbation_zero`
 for the composition `x₁ (x₂ x₃)`: for a Floer solution `u` with tame almost complex structures,
 under the hypotheses of
-`integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_add_action_add_action_sub_action`
+`integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_sub_action_sub_action_sub_action`
 other than the integrability of the energy density,
 
-`-(∑ p, Ba p + ∑ p, Bb p) ≤ A_{Hb 0}(γ₁, κ₁) + A_{Ha 0}(γ₂, κ₂) + A_{Ha 1}(γ₃, κ₃) - A_{Hb ∞}(γ, κ)
+`-(∑ p, Ba p + ∑ p, Bb p) ≤ A_{Hb ∞}(γ, κ) - A_{Hb 0}(γ₁, κ₁) - A_{Ha 0}(γ₂, κ₂) - A_{Ha 1}(γ₃, κ₃)
   + a((κ₁, κ₂, κ₃)_u -ᵥ κ)`,
 
 whatever the neck length `L > 4`. -/
 theorem
-    neg_sum_add_sum_le_action_add_action_add_action_sub_action_of_plumbedPerturbation_one
+    neg_sum_add_sum_le_action_sub_action_sub_action_sub_action_of_plumbedPerturbation_one
     (hω : ω.IsNondegenerate) {Ha Hb : Puncture → ℝ → M → ℝ}
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
     (hHas : ∀ p, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha p)))
@@ -761,10 +761,10 @@ theorem
           (fun z x ↦ plumbedPerturbation Ha Hb one L (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
     -(∑ p, Ba p + ∑ p, Bb p) ≤
-      SphericalCapClass.action hσ hdσ (ha y₁) (Hb zero) hc₁ κ₁ +
-        SphericalCapClass.action hσ hdσ (ha y₂) (Ha zero) hc₂ κ₂ +
-        SphericalCapClass.action hσ hdσ (ha y₃) (Ha one) hc₃ κ₃ -
-        SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ +
+      SphericalCapClass.action hσ hdσ (ha y) (Hb inf) h κ -
+        SphericalCapClass.action hσ hdσ (ha y₁) (Hb zero) hc₁ κ₁ -
+        SphericalCapClass.action hσ hdσ (ha y₂) (Ha zero) hc₂ κ₂ -
+        SphericalCapClass.action hσ hdσ (ha y₃) (Ha one) hc₃ κ₃ +
         PeriodGroup.area _ _ (SphericalCapClass.glue₃
           (plumbedSphereHomRight hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ)
           (SphericalCapClass.transport (plumbedReceivingSeam hu.continuousOn (by decide) hL
@@ -781,14 +781,14 @@ theorem
     (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have hpos := setIntegral_nonneg (μ := volume) (isOpen_plumbedSphere one L).measurableSet he
   have key :=
-    integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_add_action_add_action_sub_action
+    integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_sub_action_sub_action_sub_action
       hω hHa hHb hHas hHbs hab hL hu hA hE hγ₁ hγ₂ hγ₃ hγ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ₂ hξp₂ hξΦ₂
       hsrc₂ hconv₂ hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hξ hξp hξΦ hsrc hconv hneck ha hc₁ hc₂ hc₃ h hn hI₀₁
       hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃ κ
   have hR := (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le (q := one)
     (by decide) hHa hHb hHas hHbs hab hL hBa hBb u
     {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-      Complex.equivRealProdCLM.symm z ≠ one.plumbingMap L 1})).1
+      Complex.equivRealProdCLM.symm z ≠ one.plumbingMap L 1})).2
   linarith
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

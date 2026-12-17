@@ -17,7 +17,8 @@ Let `G` be a real Lie group with finite-dimensional boundaryless model and Lie a
 Kirillov–Kostant–Souriau form `ω` (`Module.Dual.coadjointOrbitForm`) and the orbit map
 `μ : O → 𝔤*`, `[g] ↦ Ad*_g ν` (`Representation.orbitMap` of `coadjointRepresentation ℝ I G`).
 For `X ∈ 𝔤` the **height** `f_X = ⟨μ, X⟩` is a smooth function on `O`, and since `μ` is a moment
-map, `df_X = ι_(X_O) ω`,
+map of `-ω` (`Module.Dual.isMomentMap_neg_coadjointOrbitForm`; `-μ` is the moment map of `ω`),
+`df_X = ι_(X_O) ω`,
 where `ξ_O` is the generator of `ξ` for the action of `G` on `O` by left multiplication.
 
 This file computes the critical points of `f_X` and its Hessian there, on the actual orbit
@@ -107,8 +108,8 @@ theorem isotropy_fundamental_eq_lieAnnihilator_orbitMap_coadjointRepresentation
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)).isotropy x =
       lieAnnihilator ℝ (GroupLieAlgebra I G) ((coadjointRepresentation ℝ I G).orbitMap ν x) := by
-  have h := ν.isEquivariantMomentMap_coadjointOrbitForm
-  have hc := h.momentCocycle_eq_zero x
+  have h := ν.isMomentMap_neg_coadjointOrbitForm
+  have hc := ν.momentCocycle_neg_coadjointOrbitForm_eq_zero x
   refine le_antisymm (SmoothTwoForm.isotropy_le_lieAnnihilator_of_momentCocycle_eq_zero hc)
     fun ξ hξ ↦ ?_
   -- The differential of the orbit map is injective and sends `ξ_O x` to `⁅ξ, μ x⁆ = 0`.
@@ -139,8 +140,8 @@ theorem mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff (X : Group
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) ↔
       ⁅X, (coadjointRepresentation ℝ I G).orbitMap ν x⁆ = 0 := by
-  rw [ν.isEquivariantMomentMap_coadjointOrbitForm.mem_criticalPoints_iff_mem_isotropy
-      (ν.isSymplectic_coadjointOrbitForm.isNondegenerate.nondegenerate_bilinFormAt x),
+  rw [ν.isMomentMap_neg_coadjointOrbitForm.mem_criticalPoints_iff_mem_isotropy
+      (ν.isSymplectic_neg_coadjointOrbitForm.isNondegenerate.nondegenerate_bilinFormAt x),
     isotropy_fundamental_eq_lieAnnihilator_orbitMap_coadjointRepresentation, mem_lieAnnihilator]
 
 /-- **The critical set of a height on a coadjoint orbit** is
@@ -169,11 +170,12 @@ theorem criticalHessian_orbitMap_coadjointRepresentation_apply_fundamentalVector
         (fundamentalVectorField
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) η x) =
       (coadjointRepresentation ℝ I G).orbitMap ν x ⁅⁅X, η⁆, ξ⁆ := by
-  have h := ν.isEquivariantMomentMap_coadjointOrbitForm
+  -- The orbit map is a moment map of `-ω_ν`.
+  have h := ν.isMomentMap_neg_coadjointOrbitForm
   simpa only [InfinitesimalAction.fundamental_apply] using
-    h.criticalHessian_apply_apply_eq_lie_lie ν.isSymplectic_coadjointOrbitForm.isClosed
+    h.criticalHessian_apply_apply_eq_lie_lie ν.isSymplectic_neg_coadjointOrbitForm.isClosed
       ((ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff X x).2 hx)
-      (h.momentCocycle_eq_zero x) ξ η
+      (ν.momentCocycle_neg_coadjointOrbitForm_eq_zero x) ξ η
 
 /-- **Nondegenerate critical points of a height on a coadjoint orbit.** A critical point `x` of
 `f_X = ⟨μ, X⟩` is nondegenerate exactly when every `ξ` with `μ(x)(⁅⁅X, η⁆, ξ⁆) = 0` for all `η`

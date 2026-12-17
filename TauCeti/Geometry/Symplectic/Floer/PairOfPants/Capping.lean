@@ -227,10 +227,10 @@ negative plane perturbation of a period-one `C¹` Hamiltonian `H` on a finite-di
 `M` with a nondegenerate two-form `ω`, with components `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)`
 in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a `C¹` map into `M`. For `R ≥ 1`,
 over the disc `‖w‖ ≤ 2 exp (2πR)`, bounded by the circle `s = -R` of the end, the Floer energy of
-`u` is its symplectic area, minus `β(R - 1)` times the integral of `H(t)` along the boundary
-circle, minus the integrated curvature:
+`u` is its symplectic area, plus `β(R - 1)` times the integral of `H(t)` along the boundary
+circle, plus the integrated curvature:
 
-`∫_{D_R} E = ∫_{D_R} u^*ω - β(R - 1) ∫₀¹ H(t, u(φ(-R + i t))) dt - ∫_{D_R} R_K(u)`.
+`∫_{D_R} E = ∫_{D_R} u^*ω + β(R - 1) ∫₀¹ H(t, u(φ(-R + i t))) dt + ∫_{D_R} R_K(u)`.
 
 Here `u^*ω` is the intrinsic area density on `T_{u(z)} M`, `φ` is the end lift `z ↦ 2 exp (-2πz)`
 and `β = smoothTransition`, so `β(R - 1) = 1` for `R ≥ 2`. The energy, area and curvature densities
@@ -246,9 +246,9 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall
           u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
-          H t (u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I))))) -
+          H t (u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)),
           ω.hamiltonianCurvature
             (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -300,13 +300,13 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall
     ω.integrableOn_eval₂_mfderiv isOpen_univ hu.contMDiffOn hD (subset_univ D) _ _
   have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn (hK 1) (hK Complex.I)
     hD (subset_univ D) hRi
-  have h := integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero
+  have h := integral_floerEnergyDensity_sub_sub_eq_of_eventuallyEq_zero
     hD.isClosed.measurableSet hTD (hK₀ 1) (hK₀ Complex.I) hE hA hRi
   linarith
 
 /-- **The energy bound on discs of the negative plane, for a manifold target.** If `|H| ≤ B`,
 then for every `R ≥ 1` the Floer energy over the disc `‖w‖ ≤ 2 exp (2πR)` differs from the
-symplectic area minus the Hamiltonian boundary term by at most `B`, uniformly in `R`. -/
+symplectic area plus the Hamiltonian boundary term by at most `B`, uniformly in `R`. -/
 theorem abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_sub_le
     [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
@@ -318,13 +318,12 @@ theorem abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_sub
           u z) -
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
           H t (u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I)))))| ≤
       B := by
-  have hsub (a b c : ℝ) : a - b - c - a + b = -c := by ring
-  rw [hω.integral_floerEnergyDensity_negativePlanePerturbation_closedBall hH hHs hu hR, hsub,
-    abs_neg]
+  have hsub (a b c : ℝ) : a + b + c - a - b = c := by ring
+  rw [hω.integral_floerEnergyDensity_negativePlanePerturbation_closedBall hH hHs hu hR, hsub]
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0 (u 0))
   rw [← ENNReal.ofReal_le_ofReal_iff hB₀, ← Real.eNorm_eq_ofReal_abs]
   exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
@@ -336,10 +335,10 @@ positive plane perturbation of a period-one `C¹` Hamiltonian `H` on a finite-di
 in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a map into `M` which is `C¹` on
 `ℂ ∖ {0}`. For `R ≥ 1` and `ρ ≥ exp (-2π) / 2`, over the closed annulus
 `A = {exp (-2πR) / 2 ≤ ‖w‖ ≤ ρ}`, whose inner boundary is the circle `s = R` of the input end at
-`0`, the Floer energy of `u` is its symplectic area, plus `β(R - 1)` times the integral of `H(t)`
-along the inner boundary circle, minus the integrated curvature:
+`0`, the Floer energy of `u` is its symplectic area, minus `β(R - 1)` times the integral of `H(t)`
+along the inner boundary circle, plus the integrated curvature:
 
-`∫_A E = ∫_A u^*ω + β(R - 1) ∫₀¹ H(t, u(φ(R + i t))) dt - ∫_A R_K(u)`.
+`∫_A E = ∫_A u^*ω - β(R - 1) ∫₀¹ H(t, u(φ(R + i t))) dt + ∫_A R_K(u)`.
 
 Here `u^*ω` is the intrinsic area density on `T_{u(z)} M`, `φ` is the end lift
 `z ↦ exp (-2πz) / 2` and `β = smoothTransition`, so `β(R - 1) = 1` for `R ≥ 2`. The perturbation
@@ -360,9 +359,9 @@ theorem integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_b
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           (Metric.closedBall 0 ρ \ Metric.ball 0 (Real.exp (-(2 * π * R)) / 2)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
-          H t (u (Complex.equivRealProdCLM (zero.cylindricalEndLift (R + t * Complex.I))))) -
+          H t (u (Complex.equivRealProdCLM (zero.cylindricalEndLift (R + t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           (Metric.closedBall 0 ρ \ Metric.ball 0 (Real.exp (-(2 * π * R)) / 2)),
           ω.hamiltonianCurvature
@@ -435,15 +434,15 @@ theorem integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_b
     ω.integrableOn_eval₂_mfderiv hP hu (hDc.union hTc) hDP _ _
   have hE := hω.integrableOn_floerEnergyDensity hP hu (hK 1) (hK Complex.I) (hDc.union hTc) hDP
     hRi
-  have h₁ := integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero hm subset_union_right
+  have h₁ := integral_floerEnergyDensity_sub_sub_eq_of_eventuallyEq_zero hm subset_union_right
     (fun z hz => hK₀ 1 (hDT hz)) (fun z hz => hK₀ Complex.I (hDT hz)) hE hA hRi
-  have h₂ := integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero hm subset_union_left
+  have h₂ := integral_floerEnergyDensity_sub_sub_eq_of_eventuallyEq_zero hm subset_union_left
     (fun z hz => hK₀ 1 (hTD hz)) (fun z hz => hK₀ Complex.I (hTD hz)) hE hA hRi
   linarith
 
 /-- **The energy bound on annuli of the positive plane, for a manifold target.** If `|H| ≤ B`,
 then for every `R ≥ 1` and `ρ ≥ exp (-2π) / 2` the Floer energy over the annulus
-`exp (-2πR) / 2 ≤ ‖w‖ ≤ ρ` differs from the symplectic area plus the Hamiltonian boundary term by
+`exp (-2πR) / 2 ≤ ‖w‖ ≤ ρ` differs from the symplectic area minus the Hamiltonian boundary term by
 at most `B`, uniformly in `R` and `ρ`. -/
 theorem abs_integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_ball_sub_le
     [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hH : Periodic H 1)
@@ -459,13 +458,13 @@ theorem abs_integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdi
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           (Metric.closedBall 0 ρ \ Metric.ball 0 (Real.exp (-(2 * π * R)) / 2)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
           H t (u (Complex.equivRealProdCLM (zero.cylindricalEndLift (R + t * Complex.I)))))| ≤
       B := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
   rw [hω.integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_ball hH hHs hu hR
-    hρ, hsub, abs_neg]
+    hρ, hsub]
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0 (u 0))
   rw [← ENNReal.ofReal_le_ofReal_iff hB₀, ← Real.eNorm_eq_ofReal_abs]
   exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
@@ -593,10 +592,10 @@ theorem lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le (ω : 
 perturbation of a period-one `C¹` Hamiltonian `H`, with components `K_s(z) = K(z)(1)` and
 `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a `C¹` map. For
 `R ≥ 1`, over the disc `‖w‖ ≤ 2 exp (2πR)`, bounded by the circle `s = -R` of the end, the Floer
-energy of `u` is its symplectic area, minus `β(R - 1)` times the integral of `H(t)` along the
-boundary circle, minus the integrated curvature:
+energy of `u` is its symplectic area, plus `β(R - 1)` times the integral of `H(t)` along the
+boundary circle, plus the integrated curvature:
 
-`∫_{D_R} E = ∫_{D_R} u^*ω - β(R - 1) ∫₀¹ H(t, u(φ(-R + i t))) dt - ∫_{D_R} R_K(u)`.
+`∫_{D_R} E = ∫_{D_R} u^*ω + β(R - 1) ∫₀¹ H(t, u(φ(-R + i t))) dt + ∫_{D_R} R_K(u)`.
 
 Here `φ` is the end lift `z ↦ 2 exp (-2πz)` and `β = smoothTransition`, so `β(R - 1) = 1` for
 `R ≥ 2`. This is the constant-form case of
@@ -610,9 +609,9 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall (ω : S
           (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
-          H t (u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I))))) -
+          H t (u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)),
           ω.hamiltonianCurvature
             (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -625,7 +624,7 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall (ω : S
       hH (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) hu.contMDiff hR
 
 /-- **The energy bound on discs of the negative plane.** If `|H| ≤ B`, then for every `R ≥ 1` the
-Floer energy over the disc `‖w‖ ≤ 2 exp (2πR)` differs from the symplectic area minus the
+Floer energy over the disc `‖w‖ ≤ 2 exp (2πR)` differs from the symplectic area plus the
 Hamiltonian boundary term by at most `B`, uniformly in `R`. -/
 theorem abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_sub_le
     (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {B : ℝ}
@@ -636,7 +635,7 @@ theorem abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_sub
           (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z) -
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
           H t (u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I)))))| ≤
       B := by
@@ -685,10 +684,10 @@ perturbation of a period-one `C¹` Hamiltonian `H`, with components `K_s(z) = K(
 `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a map which is
 `C¹` on `ℂ ∖ {0}`. For `R ≥ 1` and `ρ ≥ exp (-2π) / 2`, over the closed annulus
 `A = {exp (-2πR) / 2 ≤ ‖w‖ ≤ ρ}`, whose inner boundary is the circle `s = R` of the input end at
-`0`, the Floer energy of `u` is its symplectic area, plus `β(R - 1)` times the integral of `H(t)`
-along the inner boundary circle, minus the integrated curvature:
+`0`, the Floer energy of `u` is its symplectic area, minus `β(R - 1)` times the integral of `H(t)`
+along the inner boundary circle, plus the integrated curvature:
 
-`∫_A E = ∫_A u^*ω + β(R - 1) ∫₀¹ H(t, u(φ(R + i t))) dt - ∫_A R_K(u)`.
+`∫_A E = ∫_A u^*ω - β(R - 1) ∫₀¹ H(t, u(φ(R + i t))) dt + ∫_A R_K(u)`.
 
 Here `φ` is the end lift `z ↦ exp (-2πz) / 2` and `β = smoothTransition`, so `β(R - 1) = 1` for
 `R ≥ 2`. The perturbation vanishes where `‖w‖ ≥ exp (-2π) / 2`, so the outer radius `ρ` only
@@ -707,9 +706,9 @@ theorem integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_b
           u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           (Metric.closedBall 0 ρ \ Metric.ball 0 (Real.exp (-(2 * π * R)) / 2)),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
-          H t (u (Complex.equivRealProdCLM (zero.cylindricalEndLift (R + t * Complex.I))))) -
+          H t (u (Complex.equivRealProdCLM (zero.cylindricalEndLift (R + t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           (Metric.closedBall 0 ρ \ Metric.ball 0 (Real.exp (-(2 * π * R)) / 2)),
           ω.hamiltonianCurvature
@@ -725,7 +724,7 @@ theorem integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_b
 
 /-- **The energy bound on annuli of the positive plane.** If `|H| ≤ B`, then for every `R ≥ 1`
 and `ρ ≥ exp (-2π) / 2` the Floer energy over the annulus `exp (-2πR) / 2 ≤ ‖w‖ ≤ ρ` differs from
-the symplectic area plus the Hamiltonian boundary term by at most `B`, uniformly in `R` and
+the symplectic area minus the Hamiltonian boundary term by at most `B`, uniformly in `R` and
 `ρ`. -/
 theorem abs_integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_ball_sub_le
     (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {B : ℝ}
@@ -740,7 +739,7 @@ theorem abs_integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdi
           u z) -
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           (Metric.closedBall 0 ρ \ Metric.ball 0 (Real.exp (-(2 * π * R)) / 2)),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
           H t (u (Complex.equivRealProdCLM (zero.cylindricalEndLift (R + t * Complex.I)))))| ≤
       B := by

@@ -45,10 +45,11 @@ pants this is the formula
 associativity family the correction is `-2n`.
 
 **Changing the ends one at a time.** Start from the quadratic model, the Hamiltonians
-`(-π / 2) ‖y‖²` on every end, along the constant map `0`: its operator is Fredholm of index `0`
+`(π / 2) ‖y‖²` on every end, that is `-(b / 2) ‖y‖²` for the slope `b = -π`, along the constant
+map `0`: its operator is Fredholm of index `0`
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq`), and
 the origin has Conley–Zehnder index `n` as an orbit of an input Hamiltonian and `-n` as an orbit of
-the output end Hamiltonian `(π / 2) ‖y‖²`
+the output end Hamiltonian `(-π / 2) ‖y‖²`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`). Changing the output Hamiltonian to
 `Hout`, and then the input Hamiltonians to `H i` one at a time, adds at each step the difference
 of the Conley–Zehnder indices of the new and the old end orbit
@@ -104,39 +105,39 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-! ### The model ends -/
 
 omit [FiniteDimensional ℂ F] in
-/-- The model Hamiltonian `(-π / 2) ‖y‖²` is jointly smooth. -/
+/-- The model Hamiltonian `-(-π / 2) ‖y‖² = (π / 2) ‖y‖²`, of slope `-π`, is jointly smooth. -/
 private theorem contDiff_uncurry_model {n : WithTop ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) :=
+    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ -(-π) / 2 * ‖y‖ ^ 2) :=
   contDiff_uncurry_mul_norm_sq ℂ _
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The output end Hamiltonian `t ↦ -(-π / 2) ‖y‖²` of the model is `(π / 2) ‖y‖²`. -/
+/-- The output end Hamiltonian `t ↦ -(π / 2) ‖y‖²` of the model is `(-π / 2) ‖y‖²`. -/
 private theorem neg_model_output :
-    (fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) (-t) y) =
-      fun _ y ↦ π / 2 * ‖y‖ ^ 2 := by
+    (fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ -(-π) / 2 * ‖y‖ ^ 2) (-t) y) =
+      fun _ y ↦ -π / 2 * ‖y‖ ^ 2 := by
   funext t y
   ring
 
-/-- The origin, as an orbit of the input model Hamiltonian `(-π / 2) ‖y‖²`, has Conley–Zehnder
+/-- The origin, as an orbit of the input model Hamiltonian `(π / 2) ‖y‖²`, has Conley–Zehnder
 index `n`. -/
 private theorem orbitConleyZehnderIndex_model_input
-    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2)) :
+    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ -(-π) / 2 * ‖y‖ ^ 2)) :
     (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = Module.finrank ℂ F := by
-  rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1)
+  rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
     ⟨by push_cast; linarith [pi_pos], by push_cast; linarith [pi_pos]⟩]
   push_cast
   ring
 
-/-- The origin, as an orbit of the output end Hamiltonian `t ↦ -(-π / 2) ‖y‖²` of the model, has
+/-- The origin, as an orbit of the output end Hamiltonian `t ↦ -(π / 2) ‖y‖²` of the model, has
 Conley–Zehnder index `-n`. -/
 private theorem orbitConleyZehnderIndex_model_output
     (hH : ContDiff ℝ 2 (uncurry fun (t : ℝ) (y : F) ↦
-      -(fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) (-t) y)) :
+      -(fun (_ : ℝ) (y : F) ↦ -(-π) / 2 * ‖y‖ ^ 2) (-t) y)) :
     (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = -(Module.finrank ℂ F : ℝ) := by
-  rw [orbitConleyZehnderIndex_congr _ hH continuous_const (contDiff_uncurry_mul_norm_sq ℂ (π / 2))
-    continuous_const neg_model_output rfl, orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
+  rw [orbitConleyZehnderIndex_congr _ hH continuous_const (contDiff_uncurry_mul_norm_sq ℂ (-π / 2))
+    continuous_const neg_model_output rfl, orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1)
     ⟨by push_cast; linarith [pi_pos], by push_cast; linarith [pi_pos]⟩]
   push_cast
   ring
@@ -174,7 +175,7 @@ private abbrev movingEndsOperator (c a : ι → ℂ) (H : ι → ℝ → F → �
     (fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y I) u
 
 /-- **Changing the output end of the model.** Starting from the quadratic model with the
-Hamiltonians `(-π / 2) ‖y‖²` along the constant map `0`, change the output Hamiltonian to `Hout`.
+Hamiltonians `(π / 2) ‖y‖²` along the constant map `0`, change the output Hamiltonian to `Hout`.
 There is a map `w`, `C³` on `U`, whose input ends are `0` and whose output end is the orbit `y_∞`
 beyond a height, along which the operator of the new data with the structure `i` is Fredholm, of
 index `CZ(-Hout(-·), y_∞) + n`. -/
@@ -194,10 +195,10 @@ private theorem exists_isFredholm_and_index_model_update_output (ha : ∀ i, a i
     ∃ w : ℝ × ℝ → F, ContDiffOn ℝ 3 w {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠ c j} ∧
       ∃ T ≥ 2, (∀ i (ζ : ℝ × ℝ), T ≤ ζ.1 → w (movingEndChart c a (some i) ζ) = 0) ∧
       (∀ ζ : ℝ × ℝ, T ≤ ζ.1 → w (positiveEndChart inf ζ) = yout ζ.2) ∧
-      MemLp (movingEndsCoeff c a (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) Hout w) ∞
+      MemLp (movingEndsCoeff c a (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) Hout w) ∞
         (volume.restrict {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠ c j}) ∧
-      (movingEndsOperator c a (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) Hout w).IsFredholm ∧
-      ((movingEndsOperator c a (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) Hout w).index : ℝ) =
+      (movingEndsOperator c a (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) Hout w).IsFredholm ∧
+      ((movingEndsOperator c a (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) Hout w).index : ℝ) =
         (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -Hout (-t) y)
             (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
             (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) +
@@ -209,7 +210,7 @@ private theorem exists_isFredholm_and_index_model_update_output (ha : ∀ i, a i
       (fun _ ↦ hb') hb'
   obtain ⟨w, hw, hwu, T, hT, hwy, hM, hF, hind⟩ :=
     exists_isFredholm_and_index_floerConformalSobolevOperator_movingEnds_update_inf_eq ha hsep hout
-      (H := fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) (G := fun _ y ↦ -π / 2 * ‖y‖ ^ 2)
+      (H := fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) (G := fun _ y ↦ -(-π) / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ rfl) (fun _ ↦ contDiff_uncurry_model) (fun _ ↦ rfl) contDiff_uncurry_model hHout
       hHouts hXG hXout hxG (fun _ ↦ rfl) hndG hyout hyoutp hndout contDiffOn_const le_rfl
       (fun _ _ ↦ rfl)
@@ -231,13 +232,13 @@ private theorem exists_isFredholm_and_index_model_update_output (ha : ∀ i, a i
 
 omit [FiniteDimensional ℂ F] [Fintype ι] in
 variable [DecidableEq ι] in
-/-- The Hamiltonians `H i` on the ends in `s` and the model `(-π / 2) ‖y‖²` on the others are of
+/-- The Hamiltonians `H i` on the ends in `s` and the model `(π / 2) ‖y‖²` on the others are of
 period one and jointly `C³` when the `H i` are. -/
 private theorem periodic_and_contDiff_piecewise_model {H : ι → ℝ → F → ℝ}
     (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i))) (s : Finset ι)
     (j : ι) :
-    Periodic (s.piecewise H (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) j) 1 ∧
-      ContDiff ℝ 3 (uncurry (s.piecewise H (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) j)) := by
+    Periodic (s.piecewise H (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) j) 1 ∧
+      ContDiff ℝ 3 (uncurry (s.piecewise H (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) j)) := by
   by_cases hj : j ∈ s
   · rw [Finset.piecewise_eq_of_mem _ _ _ hj]
     exact ⟨hH j, hHs j⟩
@@ -278,10 +279,10 @@ private theorem exists_isFredholm_and_index_piecewise_movingEnds (ha : ∀ i, a 
       ∃ T ≥ 2, (∀ i (ζ : ℝ × ℝ), T ≤ ζ.1 →
         w (movingEndChart c a (some i) ζ) = s.piecewise y (fun _ _ ↦ 0) i ζ.2) ∧
       (∀ ζ : ℝ × ℝ, T ≤ ζ.1 → w (positiveEndChart inf ζ) = yout ζ.2) ∧
-      MemLp (movingEndsCoeff c a (s.piecewise H fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) Hout w) ∞
+      MemLp (movingEndsCoeff c a (s.piecewise H fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) Hout w) ∞
         (volume.restrict {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠ c j}) ∧
-      (movingEndsOperator c a (s.piecewise H fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) Hout w).IsFredholm ∧
-      ((movingEndsOperator c a (s.piecewise H fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) Hout w).index : ℝ) =
+      (movingEndsOperator c a (s.piecewise H fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) Hout w).IsFredholm ∧
+      ((movingEndsOperator c a (s.piecewise H fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) Hout w).index : ℝ) =
         ∑ i ∈ s, ((imInnerSymplecticForm F).orbitConleyZehnderIndex
             ((hHs i).of_le (by norm_num))
             (continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt) -
@@ -300,7 +301,7 @@ private theorem exists_isFredholm_and_index_piecewise_movingEnds (ha : ∀ i, a 
   | insert i s hi ih =>
     obtain ⟨w, hw, T, hT, hwx, hwy, hM, hF, hind⟩ := ih
     -- At the end `i` the current Hamiltonian is the model, with the orbit `0`.
-    have hGi : s.piecewise H (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) i = fun _ y ↦ -π / 2 * ‖y‖ ^ 2 :=
+    have hGi : s.piecewise H (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) i = fun _ y ↦ -(-π) / 2 * ‖y‖ ^ 2 :=
       Finset.piecewise_eq_of_notMem _ _ _ hi
     have hb' : ∀ k : ℤ, -π ≠ 2 * π * k := ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1)
       ⟨by push_cast; linarith [pi_pos], by push_cast; linarith [pi_pos]⟩
@@ -309,7 +310,7 @@ private theorem exists_isFredholm_and_index_piecewise_movingEnds (ha : ∀ i, a 
         (fun _ ↦ hb') hb'
     have hXG : LipschitzWith (Λm i)
         ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-          (s.piecewise H (fun _ _ y ↦ -π / 2 * ‖y‖ ^ 2) i)) := by
+          (s.piecewise H (fun _ _ y ↦ -(-π) / 2 * ‖y‖ ^ 2) i)) := by
       rw [hGi]
       exact hXm i
     have hGs (j : ι) := (periodic_and_contDiff_piecewise_model hH hHs s j).2

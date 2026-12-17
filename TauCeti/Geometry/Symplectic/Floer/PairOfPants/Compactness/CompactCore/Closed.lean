@@ -35,7 +35,7 @@ applies once its hypotheses are checked for the family.
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
 * **The energy bound.** Since `M` is compact, the whole of `M` is a compact target window for the
   core, so there is a constant `c ≥ 0` such that, uniformly in `p ∈ A`, the Floer energy over `S`
-  exceeds the topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most
+  exceeds the topological energy `∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most
   `B₀ + B₁ + B_∞ + c`
   (`IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPerturbation_add_sub_le` in
   the namespace `TauCeti.SmoothTwoForm`). The energy density is integrable once the area density
@@ -198,7 +198,7 @@ vector fields of the two components of `K + δ_p` at most `L` there. There are a
 a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps from `S` to `M` solving
 `(du - X_{K + δ_{pₖ}})^{0,1} = 0` for the structures `J_{pₖ}(z, u)`, with `pₖ ∈ A`, whose end loops
 `uₖ(φ_q(±R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose symplectic area densities
-are integrable over `S`, and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt`
+are integrable over `S`, and whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt`
 is at most `E`, and let `Ω ⊆ D'` be open. Then there are a subsequence `φ`, a limit `p₀ ∈ A` of the
 parameters `p_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ E + B₀ + B₁ + B_∞ + c` such that, along
 `φ`, every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities
@@ -247,7 +247,7 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ E) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ A, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ E + ((∑ q, B q) + c) ∧
@@ -305,7 +305,7 @@ uniformly tame with respect to `e`. There are a constant `c ≥ 0` and a thresho
 following property. Let `uₖ` be `C³` maps from `S` to `M` solving `(du - X_{K + δ_{pₖ}})^{0,1} = 0`
 for the structures `J_{pₖ}(z, u)`, with `pₖ ∈ A`, whose end loops `uₖ(φ_q(±R + i t))` converge
 pointwise to loops `xₖ q` as `R → ∞`, whose symplectic area densities are integrable over `S`, and
-whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `E`. Then there are
+whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `E`. Then there are
 a subsequence `φ`, a limit `p₀ ∈ A` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with
 `#Z * δ ≤ E + B₀ + B₁ + B_∞ + c` and a map `v : S \ Z → M`, continuous, such that along `φ` every
 disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
@@ -349,7 +349,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPertur
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ E) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ A, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), ↑Z ⊆ thricePuncturedSphereReal ∧

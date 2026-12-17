@@ -17,7 +17,7 @@ import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 
 Let `i : N →+ V` be an integral lattice and `(u, c)` the facet presentation of a Delzant polytope
 `Δ = {y | c_j ≤ ⟨y, u_j⟩}`, with level `Z ⊆ ℂ^ι`, kernel torus `N_Δ ⊆ (ℝ / 2πℤ)^ι` acting on `Z`
-through the rotations `z_j ↦ exp(-i θ_j) z_j`, Delzant quotient `M_Δ = Z / N_Δ`, projection
+through the rotations `z_j ↦ exp(i θ_j) z_j`, Delzant quotient `M_Δ = Z / N_Δ`, projection
 `π : Z → M_Δ` and symplectic form `ω_Δ` (`TauCeti.Toric.IsDelzant.delzantQuotientSymplecticForm`),
 characterized by `π^* ω_Δ = i^* ω` for the standard form `ω` of `ℂ^ι`. This file computes the de
 Rham class of `ω_Δ` in terms of the facets:
@@ -28,14 +28,14 @@ Rham class of `ω_Δ` in terms of the facets:
 curvature form of a connection of the `j`-th facet.
 
 * **Facet connection forms.** The kernel torus acts on the coordinate `z_j` through the facet
-  character `χ_j(θ) = exp(-i θ_j)`. A connection form of the facet `j`
+  character `χ_j(θ) = exp(i θ_j)`. A connection form of the facet `j`
   (`TauCeti.Toric.IsDelzant.IsFacetConnectionForm`) is a one-form `a` on `Z`, invariant under
   `N_Δ`, pairing the fundamental vector field `ξ_Z` of each `ξ` in the Lie algebra of `N_Δ` with
-  `-t_j`, where `t ∈ 𝔫 = ker β_ℝ` are the angle velocities of `ξ`
+  `t_j`, where `t ∈ 𝔫 = ker β_ℝ` are the angle velocities of `ξ`
   (`TauCeti.Toric.facetAngleVelocity`); this is the differential of
   `χ_j` divided by `i`. Such forms exist
   (`TauCeti.Toric.IsDelzant.exists_isFacetConnectionForm`): pair a connection form of the
-  principal `N_Δ`-bundle `Z → M_Δ` with the covector `ξ ↦ t_j`.
+  principal `N_Δ`-bundle `Z → M_Δ` with the covector `ξ ↦ -t_j`.
 * **Curvature forms.** For a facet connection form `a`, Cartan's formula shows that `da` kills the
   orbit directions, so `da = π^* F` for a unique closed two-form `F` on `M_Δ`
   (`IsFacetConnectionForm.existsUnique_mpullback_delzantQuotientMk_eq_mextDerivₗ`, in the
@@ -45,7 +45,7 @@ curvature form of a connection of the `j`-th facet.
   (`TauCeti.Toric.IsDelzant.IsFacetConnectionForm.deRhamCohomology_mk_eq`).
 * **The symplectic class.** On `ℂ^ι` the radial Liouville form `λ_z(v) = ω(z, v) / 2` satisfies
   `dλ = ω` and is invariant under the rotations. On the level it pairs `ξ_Z` with
-  `-Σ_j t_j |z_j|² / 2 = Σ_j c_j t_j`, since the moment map `Σ_j t_j (|z_j|² / 2 + c_j)` of `t ∈ 𝔫`
+  `Σ_j t_j |z_j|² / 2 = -Σ_j c_j t_j`, since the moment map `Σ_j t_j (|z_j|² / 2 + c_j)` of `t ∈ 𝔫`
   vanishes on `Z`. So `λ + Σ_j c_j a_j` kills the orbit directions and descends to a one-form `γ`
   on `M_Δ`, and comparing pullbacks along `π` gives
   `ω_Δ = -Σ_j c_j F_j + dγ`
@@ -156,9 +156,9 @@ theorem mem_closedForms_of_mpullback_delzantQuotientMk_eq_mextDerivₗ
 
 /-- **Connection forms of a facet.** A one-form `a` on the level `Z` is a connection form for the
 facet `j` when it is invariant under the kernel torus `N_Δ` and pairs the fundamental vector field
-`ξ_Z` of each `ξ` in the Lie algebra of `N_Δ` with `-t_j`, where `t ∈ ℝ^ι` are the angle velocities
+`ξ_Z` of each `ξ` in the Lie algebra of `N_Δ` with `t_j`, where `t ∈ ℝ^ι` are the angle velocities
 of `ξ` in the torus `(ℝ / 2πℤ)^ι`. Since `N_Δ` acts on the coordinate `z_j` through the facet
-character `χ_j(θ) = exp(-i θ_j)`, whose differential is `-i t_j`, such forms correspond to the
+character `χ_j(θ) = exp(i θ_j)`, whose differential is `i t_j`, such forms correspond to the
 connections of the facet line `L_j = Z ×_{χ_j} ℂ`; that correspondence is not used here. -/
 structure IsFacetConnectionForm (j : ι)
     (a : letI := hΔ.delzantLevelChartedSpace hi
@@ -172,17 +172,17 @@ structure IsFacetConnectionForm (j : ι)
     haveI := hΔ.contMDiffSMul_kernelTorus hi
     ∀ g : kernelTorus i u, SmoothForm.mpullback (fun z : delzantLevel i u c ↦ g • z)
       (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) g) a = a
-  /-- A facet connection form pairs `ξ_Z` with minus the `j`-th angle velocity of `ξ`. -/
+  /-- A facet connection form pairs `ξ_Z` with the `j`-th angle velocity of `ξ`. -/
   apply_fundamentalVectorField : letI := hΔ.delzantLevelChartedSpace hi
     letI := (kernelTorusData i u hi).chartedSpace
     haveI := (kernelTorusData i u hi).lieGroup
     haveI := hΔ.contMDiffSMul_kernelTorus hi
     ∀ z ξ, a.val z ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
       (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] =
-      -facetAngleVelocity u hi j ξ
+      facetAngleVelocity u hi j ξ
 
 /-- **Facet connection forms exist.** Every facet has a connection form, for instance the pairing
-of the covector `ξ ↦ t_j` with a connection form of the principal `N_Δ`-bundle `Z → M_Δ`, read
+of the covector `ξ ↦ -t_j` with a connection form of the principal `N_Δ`-bundle `Z → M_Δ`, read
 on `Z`. -/
 theorem exists_isFacetConnectionForm (j : ι) :
     letI := hΔ.delzantLevelChartedSpace hi
@@ -203,10 +203,10 @@ theorem exists_isFacetConnectionForm (j : ι) :
     ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg
     (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u)
     (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (M := delzantLevel i u c)
-    (facetAngleVelocity u hi j)
+    (-facetAngleVelocity u hi j)
   -- The kernel torus is commutative, so its coadjoint action fixes the angle velocity.
   exact ⟨a, fun g ↦ hinv g (Representation.mem_stabilizer.2 (by
-    simp [coadjointRepresentation_eq_one])), fun z ξ ↦ ha z ξ⟩
+    simp [coadjointRepresentation_eq_one])), fun z ξ ↦ by rw [ha z ξ, LinearMap.neg_apply, neg_neg]⟩
 
 /-- **The curvature form of a facet connection.** For a connection form `a` of a facet, `da` is the
 pullback along `π : Z → M_Δ` of a unique two-form on `M_Δ`, the curvature form of `a`. -/
@@ -235,26 +235,26 @@ theorem IsFacetConnectionForm.existsUnique_mpullback_delzantQuotientMk_eq_mextDe
     DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
     (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
-    (c := -facetAngleVelocity u hi j)
+    (c := facetAngleVelocity u hi j)
     ha.mpullback_smul fun z ξ ↦ ha.apply_fundamentalVectorField z ξ
 
 /-! ### The Liouville form of the level -/
 
 omit [FiniteDimensional ℝ V] hΔ hi in
 /-- On the level, the radial primitive `λ_z(v) = ω(z, v) / 2` of `ℂ^ι` pairs the generator of the
-rotations by the angles `t ∈ 𝔫` with `Σ_j c_j t_j`: it is `-Σ_j t_j |z_j|² / 2`, and the moment map
+rotations by the angles `t ∈ 𝔫` with `-Σ_j c_j t_j`: it is `Σ_j t_j |z_j|² / 2`, and the moment map
 `Σ_j t_j (|z_j|² / 2 + c_j)` vanishes on the level. -/
-private theorem two_inv_mul_stdSymplecticForm_weightGenerator_neg (z : delzantLevel i u c)
+private theorem two_inv_mul_stdSymplecticForm_weightGenerator (z : delzantLevel i u c)
     {t : ι → ℝ} (ht : t ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
     2⁻¹ * stdSymplecticForm (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-      (weightGenerator (-t) z) = ∑ j, c j * t j := by
+      (weightGenerator t z) = -∑ j, c j * t j := by
   have hz := mem_delzantLevel.1 z.property t ht
   rw [delzantMomentMap_apply] at hz
   simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
-    weightGenerator_apply_fst, weightGenerator_apply_snd, Pi.neg_apply] at hz ⊢
-  -- The identity holds termwise, against minus the vanishing moment map `hz`.
-  linear_combination (norm := skip) -hz
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, add_zero]
+    weightGenerator_apply_fst, weightGenerator_apply_snd] at hz ⊢
+  -- The identity holds termwise, against the vanishing moment map `hz`.
+  linear_combination (norm := skip) hz
+  simp only [neg_add_eq_sub, Finset.mul_sum, add_zero, ← Finset.sum_sub_distrib]
   exact Finset.sum_eq_zero fun j _ ↦ by ring
 
 /-- The Liouville form of the level is invariant under the kernel torus, which acts on `ℂ^ι` by
@@ -280,7 +280,7 @@ private theorem mpullback_smul_mpullback_coe_radialPrimitive (g : kernelTorus i 
     stdSymplecticForm.mpullback_radialPrimitive R (stdSymplecticForm_torusRotation _)]
 
 /-- The Liouville form of the level pairs the fundamental vector field `ξ_Z` of the kernel torus
-with `Σ_j c_j t_j`, where `t` are the angle velocities of `ξ`. -/
+with `-Σ_j c_j t_j`, where `t` are the angle velocities of `ξ`. -/
 private theorem mpullback_coe_radialPrimitive_apply_fundamentalVectorField
     (z : delzantLevel i u c) (ξ : letI := (kernelTorusData i u hi).chartedSpace
       GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :
@@ -293,7 +293,7 @@ private theorem mpullback_coe_radialPrimitive_apply_fundamentalVectorField
         (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.radialPrimitive).val z
         ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
           (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] =
-      ∑ j, c j * facetAngleVelocity u hi j ξ := by
+      -∑ j, c j * facetAngleVelocity u hi j ξ := by
   let _ := hΔ.delzantLevelChartedSpace hi
   let _ := (kernelTorusData i u hi).chartedSpace
   have := (kernelTorusData i u hi).lieGroup
@@ -302,7 +302,7 @@ private theorem mpullback_coe_radialPrimitive_apply_fundamentalVectorField
   rw [SmoothForm.mpullback_apply_one, SymplecticForm.radialPrimitive_apply,
     Toric.mfderiv_coe_fundamentalVectorField _ _ hi z ξ]
   simp only [facetAngleVelocity_apply]
-  exact two_inv_mul_stdSymplecticForm_weightGenerator_neg z (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
+  exact two_inv_mul_stdSymplecticForm_weightGenerator z (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
 
 /-! ### The symplectic form by facet curvatures -/
 
@@ -344,12 +344,12 @@ theorem exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ
     ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.radialPrimitive with hθ
   -- `-Σ_j c_j a_j` and the Liouville form `λ` of the level are invariant and both pair `ξ_Z` with
-  -- `Σ_j c_j t_j`; their exterior derivatives are the pullbacks of `-Σ_j c_j F_j` and of `ω_Δ`.
+  -- `-Σ_j c_j t_j`; their exterior derivatives are the pullbacks of `-Σ_j c_j F_j` and of `ω_Δ`.
   obtain ⟨γ, -, hγ⟩ := hπ.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
     DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
     (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := -∑ j, c j • a j) (α' := θ)
-    (c := ∑ j, c j • facetAngleVelocity u hi j)
+    (c := -∑ j, c j • facetAngleVelocity u hi j)
     (fun g ↦ by simp only [map_neg, map_sum, map_smul, (ha _).mpullback_smul g])
     (hΔ.mpullback_smul_mpullback_coe_radialPrimitive hi)
     (fun z ξ ↦ by simp [(ha _).apply_fundamentalVectorField])
@@ -480,7 +480,7 @@ theorem IsFacetConnectionForm.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ {j
     DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
     (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
-    (c := -facetAngleVelocity u hi j)
+    (c := facetAngleVelocity u hi j)
     ha.mpullback_smul ha'.mpullback_smul (fun z ξ ↦ ha.apply_fundamentalVectorField z ξ)
     (fun z ξ ↦ ha'.apply_fundamentalVectorField z ξ) hF hF'
 

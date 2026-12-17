@@ -64,7 +64,7 @@ transport around a loop of data and maps is trivial
 (`detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_eq_map`). Moving the
 map is moving the data (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`):
 the operator along `u + d(μ, ·)` is that along `u` of the data read at the target point moved by
-`d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`. Where `d(μ, ·)` vanishes, in particular far
+`d(μ, z)`, with `K_t` corrected by `ω(∂t d(μ, z), ·)`. Where `d(μ, ·)` vanishes, in particular far
 out on the ends, the moved data are the original data, so the two paths of operators are paths of
 operators along `u` for moved paths of data with the same end data, and transport along paths of
 operators which agree on the interval of transport agrees
@@ -410,7 +410,7 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_recentered_eq_
 `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path of data equal to the end data beyond the height `R₁` of the
 input ends and of the output end recentred at `c`, and `d` a family of maps, jointly `C³`, with
 every `d(μ, ·)` vanishing beyond the height `R₀` of these ends. Along `u`, the data read at the
-target point moved by `d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`, have the operators of
+target point moved by `d(μ, z)`, with `K_t` corrected by `ω(∂t d(μ, z), ·)`, have the operators of
 the original data along `u + d(μ, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`). They are the original
 data beyond the height `max R₁ (max R₀ 0 + 1)` of these ends, and they are as regular and as
@@ -551,7 +551,7 @@ operator at `b`, once the determinant lines of the equal operators of the two pa
 Moving the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`): along `u + d(μ, ·)` the
 operator is that along `u` of the data read at the target point moved by `d(μ, z)`, with `K_t`
-corrected by `-ω(∂t d(μ, z), ·)`. So this is the statement along `u` for the two moved paths of
+corrected by `ω(∂t d(μ, z), ·)`. So this is the statement along `u` for the two moved paths of
 data. -/
 theorem detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_congr
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)

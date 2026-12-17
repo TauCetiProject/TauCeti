@@ -79,7 +79,7 @@ with every frozen structure `J_c(z, ·)`, `c ∈ C`, `z ∈ S`, a smooth almost 
 smooth solutions of
 `(du - X_{K_{cₖ}})^{0,1} = 0` on `S` for `J_{cₖ}(z, u)` and parameters `cₖ ∈ C`, whose input loops
 and recentred output loops converge pointwise to loops `xₖ q`, whose symplectic area densities are
-integrable over `S`, and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at
+integrable over `S`, and whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at
 most `A`. Then no bubbling occurs: there are a subsequence `φ`, a limit parameter `c₀ ∈ C` of the
 `c_{φ n}` and a map `v` such that, along `φ`,
 
@@ -126,7 +126,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_exchange_of_isWeaklyExact
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c₀ ∈ C, Tendsto (fun n ↦ c (φ n)) atTop (𝓝 c₀) ∧
       ∃ v : ℝ × ℝ → M,

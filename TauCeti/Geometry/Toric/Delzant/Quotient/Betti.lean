@@ -43,9 +43,9 @@ number is `b_(2n)(M_Δ) = 1`
 (`TauCeti.Toric.IsDelzant.vertexDarbouxChart`), with coordinates `w ∈ ℂ^A`, the moment map is the
 translated weight model `μ_Δ = v + Σ_k ½ |w_k|² ε_k`
 (`TauCeti.Toric.DelzantQuotient.add_weightMomentMap_vertexChart`). So the component
-`f = ⟨μ_Δ, x⟩` is the constant `v(x)` plus the weight-model component with weights `-ε_k`, and the
+`f = ⟨μ_Δ, x⟩` is the constant `v(x)` plus the weight-model component with weights `ε_k`, and the
 Morse indices of weight-model components
-(`TauCeti.manifoldMorseIndex_eq_two_mul_ncard_pos_of_weightMomentMap`) show that `f` has Morse
+(`TauCeti.manifoldMorseIndex_eq_two_mul_ncard_neg_of_weightMomentMap`) show that `f` has Morse
 index `2 #{k | ε_k(x) < 0}` at the point over `v`
 (`TauCeti.Toric.IsDelzant.manifoldMorseIndex_vertexChart_symm_zero`).
 
@@ -138,12 +138,12 @@ variable [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c) (hi : IsIntegralLatti
   (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
 
 /-- In the Darboux chart at a smooth vertex `v`, the component `⟨μ_Δ, x⟩` of the moment map is
-the constant `v(x)` plus the weight-model component with the weights `-ε_k`, for the edge basis
+the constant `v(x)` plus the weight-model component with the weights `ε_k`, for the edge basis
 `ε` at `v`. -/
 private theorem reducedMomentMap_apply_eq_weightMomentMap (x : V) :
     letI := hΔ.delzantQuotientChartedSpace hi
     ∀ q ∈ (hΔ.vertexDarbouxChart hi hv hvP).source, reducedMomentMap hβ q x =
-      v x + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) (hΔ.vertexDarbouxChart hi hv hvP q) x :=
+      v x + weightMomentMap (fun k ↦ hv.edgeBasis hi k) (hΔ.vertexDarbouxChart hi hv hvP q) x :=
   fun q hq ↦ by
     rw [vertexDarbouxChart_source] at hq
     rw [← add_weightMomentMap_vertexChart hv hi hvP hq, add_apply,
@@ -181,10 +181,9 @@ theorem manifoldMorseIndex_vertexChart_symm_zero (x : V) :
       2 * {k | hv.edgeBasis hi k x < 0}.ncard := by
   let _ := hΔ.delzantQuotientChartedSpace hi
   have h0 := hΔ.vertexChart_symm_zero_mem_vertexDarbouxChart_source hi hv hvP
-  rw [manifoldMorseIndex_eq_two_mul_ncard_pos_of_weightMomentMap
+  exact manifoldMorseIndex_eq_two_mul_ncard_neg_of_weightMomentMap
     (hΔ.reducedMomentMap_apply_eq_weightMomentMap hi hv hvP hβ x) h0
-    (hΔ.vertexChart_symm_zero_mem_criticalPoints hi hv hvP hβ x)]
-  simp only [neg_apply, neg_pos]
+    (hΔ.vertexChart_symm_zero_mem_criticalPoints hi hv hvP hβ x)
 
 /-- **Critical points near a vertex.** If no edge vector at a smooth vertex `v` vanishes on `x`,
 then the only critical point of `⟨μ_Δ, x⟩` in the chart at `v` is the point over `v`, and it is
@@ -205,8 +204,7 @@ theorem eq_vertexChart_symm_zero_and_isManifoldNondegenerateCriticalPoint {x : V
   have hf := hΔ.reducedMomentMap_apply_eq_weightMomentMap hi hv hvP hβ x
   have hq' : q ∈ (hΔ.vertexDarbouxChart hi hv hvP).source := by
     rwa [vertexDarbouxChart_source]
-  have hne : ∀ k, (-hv.edgeBasis hi k) x ≠ 0 := fun k ↦ by
-    simpa only [neg_apply, neg_ne_zero] using hx k
+  have hne : ∀ k, hv.edgeBasis hi k x ≠ 0 := hx
   refine ⟨?_, (isManifoldNondegenerateCriticalPoint_iff_forall_ne_zero_of_weightMomentMap hf hq'
     hcrit).2 hne⟩
   -- In the chart, the model generator vanishes only at the origin.

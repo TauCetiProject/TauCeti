@@ -21,7 +21,7 @@ Let `h : M → N` be a smooth diffeomorphism and `T*h : T*M → T*N` its cotange
 
 Indeed `T*h` covers `h`, so `dπ_N ∘ d(T*h) = dh ∘ dπ_M`, and the lifted covector pairs with
 `dh (dπ_M v)` as the original covector pairs with `dπ_M v`. Since exterior differentiation commutes
-with pullback, the canonical symplectic forms `ω = -dλ` are preserved as well:
+with pullback, the canonical symplectic forms `ω = dλ` are preserved as well:
 
 `(T*h)^* ω_N = ω_M` (`Diffeomorph.mpullback_cotangent_symplecticForm`).
 
@@ -90,7 +90,7 @@ form of `T*M`. -/
 theorem mpullback_cotangent_symplecticForm [IsManifold I ∞ M] [IsManifold J ∞ N] :
     SmoothForm.mpullback hf.cotangent hf.contMDiff_cotangent (symplecticForm J N) =
       symplecticForm I M := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg,
+  rw [symplecticForm_eq_mextDerivₗ, symplecticForm_eq_mextDerivₗ,
     ← SmoothForm.mextDerivₗ_mpullback, mpullback_cotangent_liouvilleForm]
 
 end IsLocalDiffeomorph

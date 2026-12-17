@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import Mathlib.Algebra.Lie.Cochain
 
+import TauCeti.Algebra.Lie.Cochain
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -28,9 +29,9 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 Let `σ` be a two-form on a manifold `M` and let `a : Z ↦ Z_M` be an infinitesimal action of a real
 Lie algebra `𝔤` on `M` (`TauCeti.InfinitesimalAction`). A **moment map** of `a` is a map
 `μ : M → 𝔤*` whose components `μ_Z = ⟨μ, Z⟩` are smooth functions with Hamiltonian vector fields
-`Z_M`, in the convention `ι_{X_f} σ = df`:
+`Z_M`, in the convention `ι_{X_f} σ = -df`:
 
-`ι_{Z_M} σ = d⟨μ, Z⟩` for every `Z ∈ 𝔤`
+`ι_{Z_M} σ = -d⟨μ, Z⟩` for every `Z ∈ 𝔤`
 
 (`TauCeti.SmoothTwoForm.IsMomentMap`). No equivariance is required, so this is the infinitesimal
 notion; for the fundamental vector fields of a group action, coadjoint equivariance is a separate
@@ -59,7 +60,7 @@ This file proves the basic laws of moment maps:
   (`TauCeti.SmoothTwoForm.IsMomentMap.forall_isMomentMap_exists_eq_add_iff_preconnectedSpace`).
   On two disjoint copies of a manifold, the map equal to `μ` on the first copy and to `μ + ν`
   with `ν ≠ 0` on the second is a moment map but no constant shift of `μ`;
-* the sign in `ι_{Z_M} σ = d⟨μ, Z⟩` cannot be reversed: `-μ` is a moment map of the same action
+* the sign in `ι_{Z_M} σ = -d⟨μ, Z⟩` cannot be reversed: `-μ` is a moment map of the same action
   only when `σ` annihilates every `Z_M`
   (`TauCeti.SmoothTwoForm.IsMomentMap.isMomentMap_neg_iff_forall_eval₂_eq_zero`), so only for
   the zero action when `σ` is nondegenerate
@@ -70,17 +71,18 @@ This file proves the basic laws of moment maps:
   (`TauCeti.SmoothTwoForm.isMomentMap_neg_iff`);
 * a moment map is compared with a model Hamiltonian `Q` on a symplectic vector space `(V, ω)`
   through a map `f : M → V` pulling `ω` back to `σ`: where `f` sends `Z_M` to `X` and
-  `dQ = ω(X, ·)`, the component `μ_Z` and `Q ∘ f` have the same differential
+  `dQ = -ω(X, ·)`, the component `μ_Z` and `Q ∘ f` have the same differential
   (`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_sub_comp_eq_zero`);
 * for a nondegenerate form on a finite-dimensional manifold, `Z_M` is the Hamiltonian vector field
   of `μ_Z`, the Poisson bracket with `μ_Z` is the derivative along `Z_M`, so `{μ_Z, μ_Z'}` is
   `σ(Z_M, Z'_M)`, and **Noether's theorem** holds: the derivative of a function along `Z_M`
   vanishes exactly when it Poisson-commutes with `μ_Z`;
-* for a closed nondegenerate form, `{μ_Z, μ_Z'}` has Hamiltonian vector field `(⁅Z, Z'⁆)_M`
+* for a closed nondegenerate form, `{μ_Z, μ_Z'}` has Hamiltonian vector field `-(⁅Z, Z'⁆)_M`,
+  since `Z ↦ Z_M` reverses brackets
   (`TauCeti.SmoothTwoForm.IsMomentMap.hamiltonianVectorField_poissonBracket`).
 
 The **differential** `dμ_x : T_x M → 𝔤*` of a moment map
-(`TauCeti.SmoothTwoForm.IsMomentMap.differential`) satisfies `⟨dμ_x(v), Z⟩ = σ(Z_M x, v)`. Hence its
+(`TauCeti.SmoothTwoForm.IsMomentMap.differential`) satisfies `⟨dμ_x(v), Z⟩ = σ(v, Z_M x)`. Hence its
 kernel is the `σ`-orthogonal `(𝔤 · x)^σ` of the orbit tangent space
 (`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential`) and, where `σ` is nondegenerate on a
 finite-dimensional manifold, its image is the annihilator `𝔤_x^0` of the isotropy algebra
@@ -104,33 +106,34 @@ maps related along maps `i : Z → M` and `p : Z → Q` by `ν' ∘ p = ν ∘ i
 (`TauCeti.SmoothTwoForm.IsMomentMap.differential_mfderiv_eq_of_comp_eq`).
 
 The failure of a moment map to be infinitesimally equivariant is measured by its **cocycle**, the
-Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
+Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) + μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
 in the trivial module `ℝ` (`TauCeti.SmoothTwoForm.momentCocycle`). For a nondegenerate form it is
-`{μ_Z, μ_Z'} - μ_{⁅Z, Z'⁆}`. A constant shift `μ + ν` changes it by the coboundary `d ν`, and it is
-compatible with restriction of the action. For a closed form, `d(σ(Z_M, Z'_M)) = dμ_{⁅Z, Z'⁆}`
+`{μ_Z, μ_Z'} + μ_{⁅Z, Z'⁆}`. A constant shift `μ + ν` changes it by minus the coboundary `d ν`, and
+it is compatible with restriction of the action. For a closed form,
+`d(σ(Z_M, Z'_M)) = -dμ_{⁅Z, Z'⁆}`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_eval₂`), so the cocycle is constant on a preconnected
 manifold (`TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_eq`), and it is a Lie algebra
 `2`-cocycle (`TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_mem_twoCocycle`). The cocycle
-vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = μ(x)(⁅Z, Z'⁆)` for all `Z, Z'`
+vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = -μ(x)(⁅Z, Z'⁆)` for all `Z, Z'`
 (`TauCeti.SmoothTwoForm.momentCocycle_eq_zero_iff`). Then the isotropy algebra `𝔤_x` lies in the
 coadjoint stabilizer of `μ(x)`, whether or not `μ` is a moment map
 (`TauCeti.SmoothTwoForm.isotropy_le_lieAnnihilator_of_momentCocycle_eq_zero`), and for a moment
 map `dμ_x(Z_M x) = ⁅Z, μ(x)⁆`. For a nondegenerate form, if moreover `μ(x)` is coadjoint-fixed,
 the components of `μ` pairwise Poisson-commute at `x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero`). More generally, where the cocycle
-vanishes the moment map is a Poisson map to `𝔤*` with its positive Lie–Poisson structure: functions
+vanishes the moment map is a Poisson map to `𝔤*` with its negative Lie–Poisson structure: functions
 `f` and `g` whose differentials at `x` are `⟨dμ_x(·), Z⟩` and `⟨dμ_x(·), Z'⟩` have Hamiltonian
-vectors `Z_M x` and `Z'_M x`, and `{f, g}(x) = μ(x)(⁅Z, Z'⁆)`
+vectors `Z_M x` and `Z'_M x`, and `{f, g}(x) = -μ(x)(⁅Z, Z'⁆)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_apply_lie_of_mvfderiv_eq`).
 
 The first example is the linear action of the symplectic Lie algebra `sp(V, ω)`, the skew-adjoint
 endomorphisms of a finite-dimensional symplectic vector space `(V, ω)`, by the vector fields
-`x ↦ A x`. Its moment map is `μ_A(x) = ½ ω(A x, x)`
+`x ↦ A x`. Its moment map is `μ_A(x) = ½ ω(x, A x)`
 (`TauCeti.SymplecticForm.isMomentMap_linearMomentMap`), and it is infinitesimally equivariant:
-`{μ_A, μ_B} = μ_{⁅A, B⁆}` (`TauCeti.SymplecticForm.poissonBracket_linearMomentMap`).
+`{μ_A, μ_B} = -μ_{⁅A, B⁆}` (`TauCeti.SymplecticForm.poissonBracket_linearMomentMap`).
 
 The second example is the action of an abelian Lie algebra `𝔤` on `(V, ω)` by the translations
-generated by a linear map `τ : 𝔤 → V`. Its moment map is `μ_Z(x) = ω(τ Z, x)`
+generated by a linear map `τ : 𝔤 → V`. Its moment map is `μ_Z(x) = ω(x, τ Z)`
 (`TauCeti.SymplecticForm.isMomentMap_translationMomentMap`), and every moment map of this action
 has the **Heisenberg cocycle** `c(Z, Z') = ω(τ Z, τ Z')`
 (`TauCeti.SymplecticForm.momentCocycle_translation`), so none is infinitesimally equivariant unless
@@ -141,13 +144,13 @@ has the **Heisenberg cocycle** `c(Z, Z') = ω(τ Z, τ Z')`
 * `TauCeti.SmoothTwoForm.IsMomentMap σ a μ`: `μ` is a moment map of the infinitesimal action `a`
   for `σ`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.differential`: the differential `dμ_x : T_x M → 𝔤*`.
-* `TauCeti.SmoothTwoForm.momentCocycle σ a μ x`: the cocycle `σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` at `x`,
+* `TauCeti.SmoothTwoForm.momentCocycle σ a μ x`: the cocycle `σ(Z_M, Z'_M) + μ_{⁅Z, Z'⁆}` at `x`,
   a `2`-cochain of `𝔤` with trivial coefficients.
-* `TauCeti.SymplecticForm.linearMomentMap ω`: the moment map `μ_A(x) = ½ ω(A x, x)` of the linear
-  action of `sp(V, ω)`. Its components are quadratic forms with polarization `ω(A x, y)`
+* `TauCeti.SymplecticForm.linearMomentMap ω`: the moment map `μ_A(x) = ½ ω(x, A x)` of the linear
+  action of `sp(V, ω)`. Its components are quadratic forms with polarization `ω(y, A x)`
   (`TauCeti.SymplecticForm.linearMomentMap_add`), so the moment equation holds along every line
   without any topology on `V` (`TauCeti.SymplecticForm.hasDerivAt_linearMomentMap_add_smul`).
-* `TauCeti.SymplecticForm.translationMomentMap ω τ`: the moment map `μ_Z(x) = ω(τ Z, x)` of a
+* `TauCeti.SymplecticForm.translationMomentMap ω τ`: the moment map `μ_Z(x) = ω(x, τ Z)` of a
   translation action.
 
 ## References
@@ -180,7 +183,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- `μ : M → 𝔤*` is a **moment map** of the infinitesimal action `a : Z ↦ Z_M` for the two-form
 `σ` when every component `μ_Z = fun x ↦ μ x Z` is smooth and has Hamiltonian vector field `Z_M`:
-`ι_{Z_M} σ = d μ_Z`. -/
+`ι_{Z_M} σ = -d μ_Z`. -/
 structure IsMomentMap (σ : SmoothTwoForm I M) (a : InfinitesimalAction 𝔤 I M)
     (μ : M → Module.Dual ℝ 𝔤) : Prop where
   /-- Each component of a moment map is smooth. -/
@@ -207,9 +210,9 @@ theorem isMomentMap_zero_const (ν : Module.Dual ℝ 𝔤) : σ.IsMomentMap 0 fu
 
 namespace IsMomentMap
 
-/-- The defining identity of a moment map: `σ(Z_M x, v) = d μ_Z (v)`. -/
+/-- The defining identity of a moment map: `σ(Z_M x, v) = -d μ_Z (v)`. -/
 theorem eval₂_apply (h : σ.IsMomentMap a μ) (Z : 𝔤) (x : M) (v : TangentSpace I x) :
-    SmoothBundleForm.eval₂ σ x (a Z x) v = mvfderiv I (fun y ↦ μ y Z) x v :=
+    SmoothBundleForm.eval₂ σ x (a Z x) v = -mvfderiv I (fun y ↦ μ y Z) x v :=
   isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField Z) x v
 
 /-- The components of a moment map are differentiable. -/
@@ -266,7 +269,7 @@ theorem neg (h : σ.IsMomentMap a μ) : (-σ).IsMomentMap a fun x ↦ -μ x wher
     exact (h.contMDiff Z).neg
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
     simp only [LinearMap.neg_apply]
-    rw [mvfderiv_fun_neg, SmoothBundleForm.eval₂_neg, h.eval₂_apply, _root_.neg_apply]
+    rw [mvfderiv_fun_neg, SmoothBundleForm.eval₂_neg, h.eval₂_apply, _root_.neg_apply, neg_neg]
 
 /-- A real multiple `c • μ` of a moment map for `σ` is a moment map of the same action for the
 form `c • σ`. -/
@@ -277,7 +280,7 @@ theorem smul (h : σ.IsMomentMap a μ) (c : ℝ) : (c • σ).IsMomentMap a fun 
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
     simp only [LinearMap.smul_apply]
     rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, SmoothForm.eval₂_smul, h.eval₂_apply,
-      _root_.smul_apply]
+      _root_.smul_apply, smul_eq_mul, smul_eq_mul, mul_neg]
 
 /-- **Restriction of moment maps.** Along a Lie algebra homomorphism `f : 𝔥 → 𝔤`, for instance the
 inclusion of a Lie subalgebra, a moment map `μ` of `a` gives the moment map `x ↦ μ x ∘ f` of the
@@ -336,7 +339,7 @@ theorem mfderiv_comp_sub_eq_zero {E' H' N : Type*} [NormedAddCommGroup E'] [Norm
     (h'.mdifferentiableAt Z (φ x)).comp x hφ
   rw [← mvfderiv_eq_zero_iff, mvfderiv_fun_sub hcomp (h.mdifferentiableAt Z x), sub_eq_zero]
   ext v
-  rw [← h.eval₂_apply, ← hφσ, hφa, h'.eval₂_apply]
+  rw [← neg_inj, ← h.eval₂_apply, ← hφσ, hφa, h'.eval₂_apply, neg_inj]
   exact mvfderiv_comp_apply (g := fun z ↦ μ' z Z) x (h'.mdifferentiableAt Z (φ x)) hφ v
 
 /-- Two moment maps of the same action have components differing by functions with vanishing
@@ -348,7 +351,7 @@ theorem mfderiv_sub_eq_zero (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ'
 
 /-- **Comparing a moment map with a model Hamiltonian.** Let `f : M → V` be differentiable at `x`
 and pull a symplectic form `ω₀` on `V` back to `σ` at `x`, let `f` send `Z_M(x)` to `X`, and let
-`Q : V → ℝ` be differentiable at `f x` with differential `ω₀(X, ·)`. Then the component `μ_Z` of a
+`Q : V → ℝ` be differentiable at `f x` with differential `-ω₀(X, ·)`. Then the component `μ_Z` of a
 moment map and `Q ∘ f` have the same differential at `x`. -/
 theorem mfderiv_sub_comp_eq_zero (h : σ.IsMomentMap a μ) {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] {ω₀ : SymplecticForm V} {f : M → V} {x : M}
@@ -356,15 +359,16 @@ theorem mfderiv_sub_comp_eq_zero (h : σ.IsMomentMap a μ) {V : Type*} [NormedAd
     (hform : ∀ v w : TangentSpace I x,
       σ.eval₂ x v w = ω₀ (mvfderiv I f x v) (mvfderiv I f x w))
     {Z : 𝔤} {X : V} (hgen : mfderiv I 𝓘(ℝ, V) f x (a Z x) = X) {Q : V → ℝ}
-    (hQ : DifferentiableAt ℝ Q (f x)) (hdQ : ∀ u, fderiv ℝ Q (f x) u = ω₀ X u) :
+    (hQ : DifferentiableAt ℝ Q (f x)) (hdQ : ∀ u, fderiv ℝ Q (f x) u = -ω₀ X u) :
     MDifferentiableAt I 𝓘(ℝ) ((fun y ↦ μ y Z) - Q ∘ f) x ∧
       mfderiv I 𝓘(ℝ) ((fun y ↦ μ y Z) - Q ∘ f) x = 0 := by
   have hQf : MDifferentiableAt I 𝓘(ℝ) (Q ∘ f) x := hQ.comp_mdifferentiableAt hf
   refine ⟨(h.mdifferentiableAt Z x).sub hQf, ContinuousLinearMap.ext fun v ↦ ?_⟩
-  have hμv : mvfderiv I (fun y ↦ μ y Z) x v = ω₀ X (mvfderiv I f x v) := by
-    rw [← h.eval₂_apply, hform, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (a Z x),
+  have hμv : mvfderiv I (fun y ↦ μ y Z) x v = -ω₀ X (mvfderiv I f x v) := by
+    rw [← neg_neg (mvfderiv I (fun y ↦ μ y Z) x v), ← h.eval₂_apply, hform,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (a Z x),
       NormedSpace.fromTangentSpace_apply, hgen]
-  have hQv : mvfderiv I (Q ∘ f) x v = ω₀ X (mvfderiv I f x v) := by
+  have hQv : mvfderiv I (Q ∘ f) x v = -ω₀ X (mvfderiv I f x v) := by
     rw [mvfderiv_comp_apply_of_differentiableAt hQ hf, hdQ]
   have hsub := DFunLike.congr_fun (mvfderiv_sub (h.mdifferentiableAt Z x) hQf) v
   rw [sub_apply, hμv, hQv, sub_self] at hsub
@@ -438,7 +442,7 @@ theorem forall_isMomentMap_exists_eq_add_iff_preconnectedSpace [Nontrivial 𝔤]
 
 /-- **The opposite sign of a moment map.** If `μ` is a moment map, then `-μ` is a moment map of the
 same action exactly when `σ` annihilates every generated vector field: `σ(Z_M x, v) = 0` for all
-`Z`, `x` and `v`. Indeed `ι_{Z_M} σ` is both `d μ_Z` and `d (-μ_Z) = -d μ_Z`. -/
+`Z`, `x` and `v`. Indeed `ι_{Z_M} σ` is both `-d μ_Z` and `-d (-μ_Z) = d μ_Z`. -/
 theorem isMomentMap_neg_iff_forall_eval₂_eq_zero (h : σ.IsMomentMap a μ) :
     (σ.IsMomentMap a fun x ↦ -μ x) ↔
       ∀ Z x (v : TangentSpace I x), SmoothBundleForm.eval₂ σ x (a Z x) v = 0 := by
@@ -451,7 +455,8 @@ theorem isMomentMap_neg_iff_forall_eval₂_eq_zero (h : σ.IsMomentMap a μ) :
     exact (h.contMDiff Z).neg
   · intro x v
     simp only [LinearMap.neg_apply]
-    rw [mvfderiv_fun_neg, _root_.neg_apply, ← h.eval₂_apply, h0, neg_zero]
+    rw [mvfderiv_fun_neg, _root_.neg_apply, neg_neg, ← neg_eq_iff_eq_neg.2 (h.eval₂_apply Z x v),
+      h0, neg_zero]
 
 /-- **For a nondegenerate form, the opposite sign of a moment map is a moment map only of the zero
 action.** If `μ` is a moment map for a nondegenerate `σ`, then `-μ` is a moment map of the same
@@ -488,19 +493,19 @@ theorem hamiltonianVectorField_eq (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegen
     σ.hamiltonianVectorField (fun x ↦ μ x Z) = a Z :=
   (hσ.isHamiltonianVectorField_iff_eq.1 (h.isHamiltonianVectorField Z)).symm
 
-/-- The Poisson bracket `{f, μ_Z}` is the derivative of `f` along the generated vector field
-`Z_M`. -/
-theorem poissonBracket_eq_mvfderiv (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) (f : M → ℝ)
-    (Z : 𝔤) (x : M) :
-    σ.poissonBracket f (fun y ↦ μ y Z) x = mvfderiv I f x (a Z x) := by
-  rw [σ.poissonBracket_eq_mvfderiv, h.hamiltonianVectorField_eq hσ]
-
-/-- The Poisson bracket `{μ_Z, f}` is minus the derivative of `f` along the generated vector field
+/-- The Poisson bracket `{f, μ_Z}` is minus the derivative of `f` along the generated vector field
 `Z_M`. -/
 theorem poissonBracket_eq_neg_mvfderiv (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) (f : M → ℝ)
     (Z : 𝔤) (x : M) :
-    σ.poissonBracket (fun y ↦ μ y Z) f x = -mvfderiv I f x (a Z x) := by
-  rw [← neg_poissonBracket, h.poissonBracket_eq_mvfderiv hσ]
+    σ.poissonBracket f (fun y ↦ μ y Z) x = -mvfderiv I f x (a Z x) := by
+  rw [σ.poissonBracket_eq_neg_mvfderiv, h.hamiltonianVectorField_eq hσ]
+
+/-- The Poisson bracket `{μ_Z, f}` is the derivative of `f` along the generated vector field
+`Z_M`. -/
+theorem poissonBracket_eq_mvfderiv (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) (f : M → ℝ)
+    (Z : 𝔤) (x : M) :
+    σ.poissonBracket (fun y ↦ μ y Z) f x = mvfderiv I f x (a Z x) := by
+  rw [σ.poissonBracket_eq_mvfderiv, h.hamiltonianVectorField_eq hσ]
 
 /-- The Poisson bracket of two components of a moment map is the form evaluated on the generated
 vector fields: `{μ_Z, μ_Z'} = σ(Z_M, Z'_M)`. -/
@@ -508,23 +513,25 @@ theorem poissonBracket_eq_eval₂ (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegen
     (x : M) :
     σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x =
       SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) := by
-  rw [h.poissonBracket_eq_mvfderiv hσ, h.eval₂_apply]
+  rw [h.poissonBracket_eq_neg_mvfderiv hσ, h.eval₂_apply]
 
 /-- **Noether's theorem.** The derivative of a function `f` along the generated vector field `Z_M`
 vanishes exactly when `f` Poisson-commutes with the component `μ_Z` of a moment map. -/
 theorem poissonBracket_eq_zero_iff (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate)
     (f : M → ℝ) (Z : 𝔤) :
     σ.poissonBracket (fun y ↦ μ y Z) f = 0 ↔ ∀ x, mvfderiv I f x (a Z x) = 0 := by
-  simp only [funext_iff, Pi.zero_apply, h.poissonBracket_eq_neg_mvfderiv hσ, neg_eq_zero]
+  simp only [funext_iff, Pi.zero_apply, h.poissonBracket_eq_mvfderiv hσ]
 
 /-- For a closed nondegenerate form, the Poisson bracket `{μ_Z, μ_Z'}` of two components of a
-moment map has Hamiltonian vector field `(⁅Z, Z'⁆)_M`, the same as the component `μ_{⁅Z, Z'⁆}`. -/
+moment map has Hamiltonian vector field `-(⁅Z, Z'⁆)_M`, the same as the component
+`-μ_{⁅Z, Z'⁆}`: `f ↦ X_f` is a Lie algebra homomorphism, while `Z ↦ Z_M` reverses brackets. -/
 theorem hamiltonianVectorField_poissonBracket (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate)
     (hσc : σ.IsClosed) (Z Z' : 𝔤) :
-    σ.hamiltonianVectorField (σ.poissonBracket (fun x ↦ μ x Z) (fun x ↦ μ x Z')) = a ⁅Z, Z'⁆ := by
+    σ.hamiltonianVectorField (σ.poissonBracket (fun x ↦ μ x Z) (fun x ↦ μ x Z')) =
+      -a ⁅Z, Z'⁆ := by
   rw [hσ.hamiltonianVectorField_poissonBracket hσc ((h.contMDiff Z).of_le (by simp))
     ((h.contMDiff Z').of_le (by simp)), h.hamiltonianVectorField_eq hσ,
-    h.hamiltonianVectorField_eq hσ, a.map_lie]
+    h.hamiltonianVectorField_eq hσ, a.map_lie, neg_neg]
 
 end Nondegenerate
 
@@ -537,31 +544,33 @@ def differential (h : σ.IsMomentMap a μ) (x : M) : TangentSpace I x →ₗ[ℝ
   LinearMap.mk₂ ℝ (fun v Z ↦ mvfderiv I (fun y ↦ μ y Z) x v)
     (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_smul _ _ _)
     (fun v Z Z' ↦ by
-      rw [← h.eval₂_apply, ← h.eval₂_apply, ← h.eval₂_apply, map_add, Pi.add_apply,
-        SmoothBundleForm.eval₂_add_left])
+      have e (W : 𝔤) : mvfderiv I (fun y ↦ μ y W) x v = -SmoothBundleForm.eval₂ σ x (a W x) v := by
+        rw [h.eval₂_apply, neg_neg]
+      rw [e, e, e, map_add, Pi.add_apply, SmoothBundleForm.eval₂_add_left, neg_add])
     (fun c v Z ↦ by
-      rw [← h.eval₂_apply, ← h.eval₂_apply, map_smul, Pi.smul_apply,
-        SmoothBundleForm.eval₂_smul_left])
+      have e (W : 𝔤) : mvfderiv I (fun y ↦ μ y W) x v = -SmoothBundleForm.eval₂ σ x (a W x) v := by
+        rw [h.eval₂_apply, neg_neg]
+      rw [e, e, map_smul, Pi.smul_apply, SmoothBundleForm.eval₂_smul_left, smul_neg])
 
 @[simp]
 theorem differential_apply (h : σ.IsMomentMap a μ) (x : M) (v : TangentSpace I x) (Z : 𝔤) :
     h.differential x v Z = mvfderiv I (fun y ↦ μ y Z) x v :=
   (rfl)
 
-/-- The **moment-map differential identity**: `⟨dμ_x(v), Z⟩ = σ(Z_M x, v)`. -/
+/-- The **moment-map differential identity**: `⟨dμ_x(v), Z⟩ = σ(v, Z_M x)`. -/
 theorem differential_apply_eq_eval₂ (h : σ.IsMomentMap a μ) (x : M) (v : TangentSpace I x)
-    (Z : 𝔤) : h.differential x v Z = SmoothBundleForm.eval₂ σ x (a Z x) v :=
-  (h.eval₂_apply Z x v).symm
+    (Z : 𝔤) : h.differential x v Z = SmoothBundleForm.eval₂ σ x v (a Z x) := by
+  rw [SmoothBundleForm.eval₂_swap, h.eval₂_apply, neg_neg, differential_apply]
 
 /-- The differential of a moment map at `x` is the transpose of the orbit map `Z ↦ Z_M(x)`
-composed with the contraction `v ↦ σ(·, v)` of the form. -/
+composed with the contraction `v ↦ σ(v, ·)` of the form. -/
 theorem differential_eq (h : σ.IsMomentMap a μ) (x : M) :
-    h.differential x = (a.eval x).dualMap ∘ₗ (σ.bilinFormAt x).flip := by
+    h.differential x = (a.eval x).dualMap ∘ₗ σ.bilinFormAt x := by
   ext v Z
   simp [h.differential_apply_eq_eval₂]
 
 /-- Two moment maps of the same action have the same differential, since both differentials are
-computed by the moment-map identity `⟨dμ_x(v), Z⟩ = σ(Z_M x, v)`. -/
+computed by the moment-map identity `⟨dμ_x(v), Z⟩ = σ(v, Z_M x)`. -/
 theorem differential_eq_differential (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ') :
     h.differential = h'.differential := by
   funext x
@@ -628,7 +637,8 @@ theorem ker_differential (h : σ.IsMomentMap a μ) (x : M) :
   ext v
   simp only [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff, LinearMap.ext_iff,
     InfinitesimalAction.mem_orbitTangent_iff, forall_exists_index, forall_apply_eq_imp_iff,
-    SmoothForm.bilinFormAt_apply, h.differential_apply_eq_eval₂, LinearMap.zero_apply]
+    SmoothForm.bilinFormAt_apply, h.differential_apply_eq_eval₂, LinearMap.zero_apply,
+    SmoothBundleForm.eval₂_swap σ x v, neg_eq_zero]
 
 /-- A tangent vector `v` lies in the `σ_x`-orthogonal of the orbit directions `S · x` of a
 subspace `S` of `𝔤` exactly when `dμ_x(v)` vanishes on `S`: the subspace version of
@@ -639,15 +649,15 @@ theorem mem_orthogonal_map_eval_iff (h : σ.IsMomentMap a μ) (hσ : σ.IsNondeg
       ∀ Z ∈ S, h.differential x v Z = 0 := by
   simp only [SymplecticForm.mem_orthogonal_iff, Submodule.mem_map, forall_exists_index, and_imp,
     forall_apply_eq_imp_iff₂, IsNondegenerate.symplecticFormAt_apply,
-    InfinitesimalAction.eval_apply, h.differential_apply_eq_eval₂]
+    InfinitesimalAction.eval_apply, h.differential_apply_eq_eval₂,
+    SmoothBundleForm.eval₂_swap σ x v, neg_eq_zero]
 
 /-- The differential of a moment map along a Hamiltonian vector field `X` of `f`:
 `⟨dμ_x(X x), Z⟩ = -df_x(Z_M x)`. -/
 theorem differential_apply_of_isHamiltonianVectorField (h : σ.IsMomentMap a μ) {f : M → ℝ}
     {X : (x : M) → TangentSpace I x} (hX : σ.IsHamiltonianVectorField f X) (x : M) (Z : 𝔤) :
     h.differential x (X x) Z = -mvfderiv I f x (a Z x) := by
-  rw [h.differential_apply_eq_eval₂, SmoothBundleForm.eval₂_swap,
-    isHamiltonianVectorField_iff.1 hX x (a Z x)]
+  rw [h.differential_apply_eq_eval₂, isHamiltonianVectorField_iff.1 hX x (a Z x)]
 
 /-- **Noether's theorem at a point.** A Hamiltonian vector field `X` of `f` is tangent to the
 level of a moment map at `x`, `X x ∈ ker dμ_x`, exactly when the derivative of `f` at `x` vanishes
@@ -678,8 +688,8 @@ the image of the transpose of the orbit map `Z ↦ Z_M(x)`. -/
 theorem range_differential_eq_range_dualMap [FiniteDimensional ℝ E] (h : σ.IsMomentMap a μ)
     {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate) :
     LinearMap.range (h.differential x) = LinearMap.range (a.eval x).dualMap := by
-  have : LinearMap.range (σ.bilinFormAt x).flip = ⊤ :=
-    LinearMap.range_eq_top.2 ((σ.bilinFormAt x).flip.toDual hσ.flip).surjective
+  have : LinearMap.range (σ.bilinFormAt x) = ⊤ :=
+    LinearMap.range_eq_top.2 ((σ.bilinFormAt x).toDual hσ).surjective
   rw [h.differential_eq, LinearMap.range_comp, this, Submodule.map_top]
 
 /-- The image of the differential of a moment map at a point where the form is nondegenerate is
@@ -726,54 +736,56 @@ theorem isMomentMap_neg_iff : (-σ).IsMomentMap a μ ↔ σ.IsMomentMap a fun x 
 /-! ### The cocycle of a moment map -/
 
 /-- The **cocycle** at `x : M` of a map `μ : M → 𝔤*` for the infinitesimal action `a : Z ↦ Z_M`:
-the Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M x, Z'_M x) - μ(x)(⁅Z, Z'⁆)` on `𝔤` with values in the
-trivial module `ℝ`. For a moment map of a nondegenerate form it is `{μ_Z, μ_Z'} - μ_{⁅Z, Z'⁆}`
+the Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M x, Z'_M x) + μ(x)(⁅Z, Z'⁆)` on `𝔤` with values in the
+trivial module `ℝ`. For a moment map of a nondegenerate form it is `{μ_Z, μ_Z'} + μ_{⁅Z, Z'⁆}`
 (`TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_apply_eq_poissonBracket`), so it vanishes
 exactly when `μ` is infinitesimally equivariant. -/
 def momentCocycle (σ : SmoothTwoForm I M) (a : InfinitesimalAction 𝔤 I M)
     (μ : M → Module.Dual ℝ 𝔤) (x : M) :
     LieModule.Cohomology.twoCochain ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) where
-  val := ((σ.bilinFormAt x).compl₁₂ (a.eval x) (a.eval x) -
+  val := ((σ.bilinFormAt x).compl₁₂ (a.eval x) (a.eval x) +
     (LieModule.toEnd ℝ 𝔤 𝔤 : 𝔤 →ₗ[ℝ] Module.End ℝ 𝔤).compr₂ (μ x)).compr₂
       (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm.toLinearMap
   property := LieModule.Cohomology.mem_twoCochain_iff.2 fun Z ↦ by
-    simp only [LinearMap.compr₂_apply, LinearMap.sub_apply, LinearMap.compl₁₂_apply,
+    simp only [LinearMap.compr₂_apply, LinearMap.add_apply, LinearMap.compl₁₂_apply,
       SmoothForm.isAlt_bilinFormAt σ x _, LieHom.coe_toLinearMap, LieModule.toEnd_apply_apply,
-      lie_self, map_zero, sub_self]
+      lie_self, map_zero, add_zero]
 
 @[simp]
 theorem momentCocycle_apply (σ : SmoothTwoForm I M) (a : InfinitesimalAction 𝔤 I M)
     (μ : M → Module.Dual ℝ 𝔤) (x : M) (Z Z' : 𝔤) :
     σ.momentCocycle a μ x Z Z' = (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm
-      (SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) - μ x ⁅Z, Z'⁆) := by
+      (SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) + μ x ⁅Z, Z'⁆) := by
   simp only [momentCocycle, ← LieModule.Cohomology.twoCochain_val_apply, LinearMap.compr₂_apply,
-    LinearMap.sub_apply, LinearMap.compl₁₂_apply, InfinitesimalAction.eval_apply,
+    LinearMap.add_apply, LinearMap.compl₁₂_apply, InfinitesimalAction.eval_apply,
     SmoothForm.bilinFormAt_apply, LieHom.coe_toLinearMap, LieModule.toEnd_apply_apply,
     LinearEquiv.coe_toLinearMap]
 
-/-- The cocycle of `μ` vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = μ(x)(⁅Z, Z'⁆)` for all
+/-- The cocycle of `μ` vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = -μ(x)(⁅Z, Z'⁆)` for all
 `Z, Z'`: the pointwise infinitesimal-equivariance condition. -/
 theorem momentCocycle_eq_zero_iff {x : M} : σ.momentCocycle a μ x = 0 ↔
-    ∀ Z Z' : 𝔤, SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) = μ x ⁅Z, Z'⁆ := by
+    ∀ Z Z' : 𝔤, SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) = -μ x ⁅Z, Z'⁆ := by
   refine ⟨fun hc Z Z' ↦ ?_, fun hc ↦ DFunLike.ext _ _ fun Z ↦ LinearMap.ext fun Z' ↦ ?_⟩
   · have h0 := congr($hc Z Z')
     rwa [momentCocycle_apply, ← LieModule.Cohomology.twoCochain_val_apply, ZeroMemClass.coe_zero,
-      LinearMap.zero_apply, LinearMap.zero_apply, LinearEquiv.map_eq_zero_iff, sub_eq_zero] at h0
-  · rw [momentCocycle_apply, hc, sub_self, map_zero, ← LieModule.Cohomology.twoCochain_val_apply,
-      ZeroMemClass.coe_zero, LinearMap.zero_apply, LinearMap.zero_apply]
+      LinearMap.zero_apply, LinearMap.zero_apply, LinearEquiv.map_eq_zero_iff,
+      add_eq_zero_iff_eq_neg] at h0
+  · rw [momentCocycle_apply, hc, neg_add_cancel, map_zero,
+      ← LieModule.Cohomology.twoCochain_val_apply, ZeroMemClass.coe_zero,
+      LinearMap.zero_apply, LinearMap.zero_apply]
 
-/-- Shifting `μ` by a constant `ν ∈ 𝔤*` changes its cocycle by the coboundary `d ν`, which is
-`(Z, Z') ↦ -ν(⁅Z, Z'⁆)`. -/
+/-- Shifting `μ` by a constant `ν ∈ 𝔤*` changes its cocycle by minus the coboundary `d ν`, which
+is `(Z, Z') ↦ -ν(⁅Z, Z'⁆)`. -/
 theorem momentCocycle_add_const (σ : SmoothTwoForm I M) (a : InfinitesimalAction 𝔤 I M)
     (μ : M → Module.Dual ℝ 𝔤) (ν : Module.Dual ℝ 𝔤) (x : M) :
-    σ.momentCocycle a (fun y ↦ μ y + ν) x = σ.momentCocycle a μ x +
+    σ.momentCocycle a (fun y ↦ μ y + ν) x = σ.momentCocycle a μ x -
       LieModule.Cohomology.d₁₂ ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)
         ((TrivialLieModule.equiv ℝ 𝔤 ℝ).symm.toLinearMap ∘ₗ ν) := by
   refine DFunLike.ext _ _ fun Z ↦ LinearMap.ext fun Z' ↦ ?_
-  simp only [momentCocycle_apply, LieModule.Cohomology.add_apply_apply,
+  simp only [momentCocycle_apply, LieModule.Cohomology.sub_apply_apply,
     LieModule.Cohomology.d₁₂_apply_apply_ofTrivial, LinearMap.add_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap]
-  rw [← map_neg, ← map_add]
+  rw [← map_neg, ← map_sub]
   congr 1
   ring
 
@@ -784,7 +796,7 @@ theorem momentCocycle_neg (σ : SmoothTwoForm I M) (a : InfinitesimalAction 𝔤
   refine DFunLike.ext _ _ fun Z ↦ LinearMap.ext fun Z' ↦ ?_
   rw [← neg_one_smul ℝ (σ.momentCocycle a μ x), LieModule.Cohomology.smul_apply_apply,
     neg_one_smul, momentCocycle_apply, momentCocycle_apply, SmoothBundleForm.eval₂_neg,
-    LinearMap.neg_apply, neg_sub_neg, ← neg_sub, map_neg]
+    LinearMap.neg_apply, ← neg_add, map_neg]
 
 /-- The cocycle of the restriction of `μ` along a Lie algebra homomorphism `f : 𝔥 → 𝔤` is the
 pullback of the cocycle of `μ` along `f`. -/
@@ -805,23 +817,24 @@ private theorem mdifferentiableAt_eval₂ (σ : SmoothTwoForm I M) (a : Infinite
       fun i ↦ by fin_cases i <;> exact (a.contMDiff _ x).mdifferentiableAt (by simp)
 
 /-- If the cocycle of `μ` vanishes at `x`, the isotropy algebra `𝔤_x` is contained in the
-coadjoint stabilizer of `μ(x)`: for `Z_M x = 0`, `μ(x)(⁅Z, Z'⁆) = σ(Z_M x, Z'_M x) = 0` for all
+coadjoint stabilizer of `μ(x)`: for `Z_M x = 0`, `μ(x)(⁅Z, Z'⁆) = -σ(Z_M x, Z'_M x) = 0` for all
 `Z'`. No moment map identity is needed. -/
 theorem isotropy_le_lieAnnihilator_of_momentCocycle_eq_zero {x : M}
     (hc : σ.momentCocycle a μ x = 0) : a.isotropy x ≤ lieAnnihilator ℝ 𝔤 (μ x) := fun Z hZ ↦ by
   rw [mem_lieAnnihilator]
   ext Z'
-  rw [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, ← momentCocycle_eq_zero_iff.1 hc,
-    (a.mem_isotropy_iff x).1 hZ, SmoothBundleForm.eval₂_zero_left]
+  rw [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, ← neg_eq_zero,
+    ← momentCocycle_eq_zero_iff.1 hc, (a.mem_isotropy_iff x).1 hZ,
+    SmoothBundleForm.eval₂_zero_left]
 
 namespace IsMomentMap
 
 /-- For a nondegenerate form on a finite-dimensional manifold, the cocycle of a moment map is
-`c(Z, Z') = {μ_Z, μ_Z'} - μ_{⁅Z, Z'⁆}`. -/
+`c(Z, Z') = {μ_Z, μ_Z'} + μ_{⁅Z, Z'⁆}`. -/
 theorem momentCocycle_apply_eq_poissonBracket [FiniteDimensional ℝ E] (h : σ.IsMomentMap a μ)
     (hσ : σ.IsNondegenerate) (Z Z' : 𝔤) (x : M) :
     σ.momentCocycle a μ x Z Z' = (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm
-      (σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x - μ x ⁅Z, Z'⁆) := by
+      (σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x + μ x ⁅Z, Z'⁆) := by
   rw [momentCocycle_apply, h.poissonBracket_eq_eval₂ hσ]
 
 /-- **Components of a moment map Poisson-commute** at a point where the cocycle of the moment map
@@ -832,15 +845,14 @@ theorem poissonBracket_eq_zero [FiniteDimensional ℝ E] (h : σ.IsMomentMap a �
     (hμ : lieAnnihilator ℝ 𝔤 (μ x) = ⊤) (Z Z' : 𝔤) :
     σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x = 0 := by
   rw [h.poissonBracket_eq_eval₂ hσ, momentCocycle_eq_zero_iff.1 hc,
-    apply_lie_eq_zero_of_lieAnnihilator_eq_top hμ]
+    apply_lie_eq_zero_of_lieAnnihilator_eq_top hμ, neg_zero]
 
 /-- If the cocycle of a moment map vanishes at `x`, its differential carries the generated vector
 `Z_M x` to the coadjoint action of `Z` on `μ(x)`: `dμ_x(Z_M x) = ⁅Z, μ(x)⁆`. -/
 theorem differential_apply_of_momentCocycle_eq_zero (h : σ.IsMomentMap a μ) {x : M}
     (hc : σ.momentCocycle a μ x = 0) (Z : 𝔤) : h.differential x (a Z x) = ⁅Z, μ x⁆ := by
   ext Z'
-  rw [differential_apply_eq_eval₂, momentCocycle_eq_zero_iff.1 hc, Module.Dual.lie_apply,
-    ← lie_skew, map_neg]
+  rw [differential_apply_eq_eval₂, momentCocycle_eq_zero_iff.1 hc, Module.Dual.lie_apply]
 
 /-- **Hamiltonian vector fields of functions of a moment map.** For a nondegenerate form on a
 finite-dimensional manifold, if the differential of `f` at `x` is `v ↦ ⟨dμ_x(v), Z⟩`, as for the
@@ -850,22 +862,23 @@ theorem hamiltonianVectorField_apply_eq_of_mvfderiv_eq [FiniteDimensional ℝ E]
     (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) {f : M → ℝ} {x : M} {Z : 𝔤}
     (hf : ∀ v, mvfderiv I f x v = h.differential x v Z) :
     σ.hamiltonianVectorField f x = a Z x := by
-  -- Both vectors have flat `df_x`, by the moment map identity `⟨dμ_x(v), Z⟩ = σ(Z_M x, v)`.
+  -- Both vectors have flat `-df_x`, by the moment map identity `⟨dμ_x(v), Z⟩ = σ(v, Z_M x)`.
   refine (hσ.isInvertible_flat x).injective (ContinuousLinearMap.ext fun v ↦ ?_)
-  rw [hσ.flat_hamiltonianVectorField, flat_apply, hf, h.differential_apply_eq_eval₂]
+  rw [hσ.flat_hamiltonianVectorField, neg_apply, flat_apply, hf, h.differential_apply_eq_eval₂,
+    SmoothBundleForm.eval₂_swap σ x v, neg_neg]
 
 /-- **A moment map is a Poisson map where its cocycle vanishes.** For a nondegenerate form on a
 finite-dimensional manifold, let the cocycle of `μ` vanish at `x`, and let the differentials of `f`
 and `g` at `x` be `v ↦ ⟨dμ_x(v), Z⟩` and `v ↦ ⟨dμ_x(v), Z'⟩`, as for the composites `F ∘ μ` and
 `G ∘ μ` of functions on `𝔤*` with derivatives `Z` and `Z'` at `μ(x)`. Then
-`{f, g}(x) = μ(x)(⁅Z, Z'⁆)`, the positive Lie–Poisson bracket `{F, G}(ν) = ν ⁅dF_ν, dG_ν⁆` of `F`
-and `G` at `μ(x)`. For the components `f = μ_Z` and `g = μ_Z'` this is `{μ_Z, μ_Z'} = μ_{⁅Z, Z'⁆}`
-at `x`. -/
+`{f, g}(x) = -μ(x)(⁅Z, Z'⁆)`, the negative Lie–Poisson bracket `{F, G}(ν) = -ν ⁅dF_ν, dG_ν⁆` of
+`F` and `G` at `μ(x)`. For the components `f = μ_Z` and `g = μ_Z'` this is
+`{μ_Z, μ_Z'} = -μ_{⁅Z, Z'⁆}` at `x`. -/
 theorem poissonBracket_eq_apply_lie_of_mvfderiv_eq [FiniteDimensional ℝ E]
     (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) {f g : M → ℝ} {x : M} {Z Z' : 𝔤}
     (hc : σ.momentCocycle a μ x = 0) (hf : ∀ v, mvfderiv I f x v = h.differential x v Z)
     (hg : ∀ v, mvfderiv I g x v = h.differential x v Z') :
-    σ.poissonBracket f g x = μ x ⁅Z, Z'⁆ := by
+    σ.poissonBracket f g x = -μ x ⁅Z, Z'⁆ := by
   rw [poissonBracket_def, h.hamiltonianVectorField_apply_eq_of_mvfderiv_eq hσ hf,
     h.hamiltonianVectorField_apply_eq_of_mvfderiv_eq hσ hg, momentCocycle_eq_zero_iff.1 hc]
 
@@ -873,18 +886,19 @@ section Closed
 
 variable [CompleteSpace E]
 
-/-- For a closed form, the differential of `σ(Z_M, Z'_M)` is the differential of the component
-`μ_{⁅Z, Z'⁆}` of a moment map: the cocycle `σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` is locally constant. -/
+/-- For a closed form, the differential of `σ(Z_M, Z'_M)` is minus the differential of the
+component `μ_{⁅Z, Z'⁆}` of a moment map: the cocycle `σ(Z_M, Z'_M) + μ_{⁅Z, Z'⁆}` is locally
+constant. -/
 theorem mvfderiv_eval₂ (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed) (Z Z' : 𝔤) (x : M) :
     mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (a Z y) (a Z' y)) x =
-      mvfderiv I (fun y ↦ μ y ⁅Z, Z'⁆) x := by
+      -mvfderiv I (fun y ↦ μ y ⁅Z, Z'⁆) x := by
   ext v
   have h2 : (2 : WithTop ℕ∞) ≤ ∞ := by simp
   rw [(h.isHamiltonianVectorField Z).mvfderiv_eval₂ hσ (h.isHamiltonianVectorField Z')
       ((h.contMDiff Z).of_le h2 x) ((h.contMDiff Z').of_le h2 x)
       ((a.contMDiff Z x).mdifferentiableAt (by simp))
       ((a.contMDiff Z' x).mdifferentiableAt (by simp)),
-    ← h.eval₂_apply, a.map_lie, Pi.neg_apply, SmoothBundleForm.eval₂_neg_left]
+    _root_.neg_apply, ← h.eval₂_apply, a.map_lie, Pi.neg_apply, SmoothBundleForm.eval₂_neg_left]
 
 /-- **The cocycle of a moment map is constant** on a preconnected manifold, for a closed form. -/
 theorem momentCocycle_eq [PreconnectedSpace M] (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed)
@@ -893,19 +907,19 @@ theorem momentCocycle_eq [PreconnectedSpace M] (h : σ.IsMomentMap a μ) (hσ : 
   rw [momentCocycle_apply, momentCocycle_apply]
   congr 1
   refine MDifferentiable.apply_eq_of_mfderiv_eq_zero
-    (f := fun y ↦ SmoothBundleForm.eval₂ σ y (a Z y) (a Z' y) - μ y ⁅Z, Z'⁆)
-    (fun y ↦ (mdifferentiableAt_eval₂ σ a Z Z' y).sub (h.mdifferentiableAt _ y))
+    (f := fun y ↦ SmoothBundleForm.eval₂ σ y (a Z y) (a Z' y) + μ y ⁅Z, Z'⁆)
+    (fun y ↦ (mdifferentiableAt_eval₂ σ a Z Z' y).add (h.mdifferentiableAt _ y))
     (fun y ↦ mvfderiv_eq_zero_iff.1 ?_) x x'
-  rw [mvfderiv_fun_sub (mdifferentiableAt_eval₂ σ a Z Z' y) (h.mdifferentiableAt _ y),
-    h.mvfderiv_eval₂ hσ, sub_self]
+  rw [mvfderiv_fun_add (mdifferentiableAt_eval₂ σ a Z Z' y) (h.mdifferentiableAt _ y),
+    h.mvfderiv_eval₂ hσ, neg_add_cancel]
 
 /-- The cyclic form `c(⁅X, Y⁆, Z) + c(⁅Y, Z⁆, X) + c(⁅Z, X⁆, Y) = 0` of the cocycle identity, for
 the real values of the cocycle. -/
-private theorem eval₂_sub_lie_add (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed) (X Y Z : 𝔤)
+private theorem eval₂_add_lie_add (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed) (X Y Z : 𝔤)
     (x : M) :
-    (SmoothBundleForm.eval₂ σ x (a ⁅X, Y⁆ x) (a Z x) - μ x ⁅⁅X, Y⁆, Z⁆) +
-      (SmoothBundleForm.eval₂ σ x (a ⁅Y, Z⁆ x) (a X x) - μ x ⁅⁅Y, Z⁆, X⁆) +
-      (SmoothBundleForm.eval₂ σ x (a ⁅Z, X⁆ x) (a Y x) - μ x ⁅⁅Z, X⁆, Y⁆) = 0 := by
+    (SmoothBundleForm.eval₂ σ x (a ⁅X, Y⁆ x) (a Z x) + μ x ⁅⁅X, Y⁆, Z⁆) +
+      (SmoothBundleForm.eval₂ σ x (a ⁅Y, Z⁆ x) (a X x) + μ x ⁅⁅Y, Z⁆, X⁆) +
+      (SmoothBundleForm.eval₂ σ x (a ⁅Z, X⁆ x) (a Y x) + μ x ⁅⁅Z, X⁆, Y⁆) = 0 := by
   have hb (A B : 𝔤) : VectorField.mlieBracket I (a A) (a B) x = -a ⁅A, B⁆ x := by
     rw [a.map_lie, Pi.neg_apply, neg_neg]
   -- Evaluate `dσ(X_M, Y_M, Z_M) = 0` by the invariant formula; every term is a pairing
@@ -914,13 +928,13 @@ private theorem eval₂_sub_lie_add (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed
     ((a.contMDiff X x).mdifferentiableAt (by simp)) ((a.contMDiff Y x).mdifferentiableAt (by simp))
     ((a.contMDiff Z x).mdifferentiableAt (by simp))
   rw [(SmoothForm.isClosed_def σ).1 hσ] at hd
-  simp only [← SmoothBundleForm.eval₂_apply, h.mvfderiv_eval₂ hσ, ← h.eval₂_apply, hb,
-    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, FunLike.coe_zero] at hd
+  simp only [← SmoothBundleForm.eval₂_apply, h.mvfderiv_eval₂ hσ, _root_.neg_apply,
+    ← h.eval₂_apply, hb, SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, FunLike.coe_zero] at hd
   simp only [← lie_skew X Z, map_neg, Pi.neg_apply, SmoothBundleForm.eval₂_neg_left] at hd
   have hj : μ x ⁅X, ⁅Y, Z⁆⁆ + μ x ⁅Y, ⁅Z, X⁆⁆ + μ x ⁅Z, ⁅X, Y⁆⁆ = 0 := by
     rw [← map_add, ← map_add, lie_jacobi, map_zero]
   simp only [← lie_skew ⁅X, Y⁆ Z, ← lie_skew ⁅Y, Z⁆ X, ← lie_skew ⁅Z, X⁆ Y, map_neg]
-  linear_combination -hd / 2 + hj
+  linear_combination -hd / 2 - hj
 
 /-- **The cocycle identity.** For a closed form, the cocycle of a moment map is a Lie algebra
 `2`-cocycle with values in the trivial module `ℝ`. -/
@@ -938,7 +952,7 @@ theorem momentCocycle_mem_twoCocycle (h : σ.IsMomentMap a μ) (hσ : σ.IsClose
     rw [SmoothBundleForm.eval₂_swap σ x (a Y x), ← lie_skew Z X, map_neg, Pi.neg_apply,
       SmoothBundleForm.eval₂_neg_left]
   rw [e₁, e₂, e₃, SmoothBundleForm.eval₂_swap σ x (a X x)]
-  linear_combination -h.eval₂_sub_lie_add hσ X Y Z x
+  linear_combination -h.eval₂_add_lie_add hσ X Y Z x
 
 end Closed
 
@@ -956,26 +970,27 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] (ω : SymplecticForm V)
 
 /-- The **moment map of the linear symplectic action**: for a symplectic vector space `(V, ω)`,
 the skew-adjoint endomorphisms `A ∈ sp(V, ω)` act by the vector fields `x ↦ A x`, and
-`μ_A(x) = ½ ω(A x, x)`. -/
+`μ_A(x) = ½ ω(x, A x)`. -/
 def linearMomentMap (x : V) : Module.Dual ℝ (skewAdjointLieSubalgebra ω.toBilinForm) where
-  toFun A := ω ((A : Module.End ℝ V) x) x / 2
+  toFun A := ω x ((A : Module.End ℝ V) x) / 2
   map_add' A B := by simp [add_div]
   map_smul' c A := by simp [mul_div_assoc]
 
 @[simp]
 theorem linearMomentMap_apply (x : V) (A : skewAdjointLieSubalgebra ω.toBilinForm) :
-    ω.linearMomentMap x A = ω ((A : Module.End ℝ V) x) x / 2 :=
+    ω.linearMomentMap x A = ω x ((A : Module.End ℝ V) x) / 2 :=
   (rfl)
 
 /-- **Polarization of the linear moment map.** Each component `μ_A` is a quadratic form with
-polarization `ω(A x, y)`: `μ_A(x + y) = μ_A(x) + ω(A x, y) + μ_A(y)`, since skew-adjointness of `A`
-and skew-symmetry of `ω` give `ω(A y, x) = ω(A x, y)`. -/
+polarization `ω(y, A x)`: `μ_A(x + y) = μ_A(x) + ω(y, A x) + μ_A(y)`, since skew-adjointness of `A`
+and skew-symmetry of `ω` give `ω(x, A y) = ω(y, A x)`. -/
 theorem linearMomentMap_add (x y : V) (A : skewAdjointLieSubalgebra ω.toBilinForm) :
     ω.linearMomentMap (x + y) A =
-      ω.linearMomentMap x A + ω ((A : Module.End ℝ V) x) y + ω.linearMomentMap y A := by
-  have hskew : ω.toBilinForm ((A : Module.End ℝ V) y) x =
-      ω.toBilinForm ((A : Module.End ℝ V) x) y :=
-    (skewAdjointLieSubalgebra.apply_left A y x).trans (ω.neg_eq y _)
+      ω.linearMomentMap x A + ω y ((A : Module.End ℝ V) x) + ω.linearMomentMap y A := by
+  have hskew : ω.toBilinForm x ((A : Module.End ℝ V) y) =
+      ω.toBilinForm y ((A : Module.End ℝ V) x) := by
+    rw [← ω.isAlt.neg_eq ((A : Module.End ℝ V) y) x, skewAdjointLieSubalgebra.apply_left A y x,
+      neg_neg]
   simp only [linearMomentMap_apply, map_add, LinearMap.add_apply, hskew]
   ring
 
@@ -986,27 +1001,27 @@ theorem linearMomentMap_smul (c : ℝ) (x : V) (A : skewAdjointLieSubalgebra ω.
   ring
 
 /-- **The moment equation along lines.** The derivative of `μ_A` at `x` in the direction `y` is
-`ω(A x, y)`. No topology on `V` is needed: along the line `t ↦ x + t y` the component `μ_A` is the
-quadratic polynomial `μ_A(x) + t ω(A x, y) + t² μ_A(y)`. -/
+`ω(y, A x)`. No topology on `V` is needed: along the line `t ↦ x + t y` the component `μ_A` is the
+quadratic polynomial `μ_A(x) + t ω(y, A x) + t² μ_A(y)`. -/
 theorem hasDerivAt_linearMomentMap_add_smul (x y : V) (A : skewAdjointLieSubalgebra ω.toBilinForm) :
-    HasDerivAt (fun t : ℝ ↦ ω.linearMomentMap (x + t • y) A) (ω ((A : Module.End ℝ V) x) y) 0 := by
-  have h := (((hasDerivAt_id (0 : ℝ)).mul_const (ω ((A : Module.End ℝ V) x) y)).const_add
+    HasDerivAt (fun t : ℝ ↦ ω.linearMomentMap (x + t • y) A) (ω y ((A : Module.End ℝ V) x)) 0 := by
+  have h := (((hasDerivAt_id (0 : ℝ)).mul_const (ω y ((A : Module.End ℝ V) x))).const_add
     (ω.linearMomentMap x A)).add (((hasDerivAt_id (0 : ℝ)).pow 2).mul_const (ω.linearMomentMap y A))
   refine (h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ ?_)).congr_deriv (by simp)
   rw [linearMomentMap_add, linearMomentMap_smul]
-  simp only [Pi.add_apply, Pi.pow_apply, id_eq, map_smul, smul_eq_mul]
+  simp only [Pi.add_apply, Pi.pow_apply, id_eq, map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 variable {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (τ : 𝔤 →ₗ[ℝ] V)
 
 /-- The **moment map of a translation action**: an abelian Lie algebra `𝔤` acting on a symplectic
 vector space `(V, ω)` by the constant vector fields `x ↦ τ Z` has the moment map
-`μ_Z(x) = ω(τ Z, x)`. -/
+`μ_Z(x) = ω(x, τ Z)`. -/
 def translationMomentMap (x : V) : Module.Dual ℝ 𝔤 :=
-  ω.toBilinForm.flip x ∘ₗ τ
+  ω.toBilinForm x ∘ₗ τ
 
 @[simp]
 theorem translationMomentMap_apply (x : V) (Z : 𝔤) :
-    ω.translationMomentMap τ x Z = ω (τ Z) x :=
+    ω.translationMomentMap τ x Z = ω x (τ Z) :=
   (rfl)
 
 end Algebraic
@@ -1014,18 +1029,18 @@ end Algebraic
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (ω : SymplecticForm V)
   [FiniteDimensional ℝ V]
 
-/-- The component `μ_A` is the continuous bilinear expression `y ↦ ω(A y, y) / 2`. -/
+/-- The component `μ_A` is the continuous bilinear expression `y ↦ ω(y, A y) / 2`. -/
 private theorem linearMomentMap_eq_comp (A : skewAdjointLieSubalgebra ω.toBilinForm) :
     (fun y ↦ ω.linearMomentMap y A) = fun y ↦
-      (ω.toBilinForm.toContinuousBilinearMap.comp
+      (ω.toBilinForm.toContinuousBilinearMap.flip.comp
         (LinearMap.toContinuousLinearMap (A : Module.End ℝ V))) y y * 2⁻¹ := by
   funext y
   simp [div_eq_mul_inv]
 
-/-- The derivative of the moment map component `μ_A(x) = ½ ω(A x, x)` is `v ↦ ω(A x, v)`. -/
+/-- The derivative of the moment map component `μ_A(x) = ½ ω(x, A x)` is `v ↦ ω(v, A x)`. -/
 theorem fderiv_linearMomentMap_apply (A : skewAdjointLieSubalgebra ω.toBilinForm) (x v : V) :
-    fderiv ℝ (fun y ↦ ω.linearMomentMap y A) x v = ω ((A : Module.End ℝ V) x) v := by
-  let B := ω.toBilinForm.toContinuousBilinearMap
+    fderiv ℝ (fun y ↦ ω.linearMomentMap y A) x v = ω v ((A : Module.End ℝ V) x) := by
+  let B := ω.toBilinForm.toContinuousBilinearMap.flip
   let A' := LinearMap.toContinuousLinearMap (A : Module.End ℝ V)
   have hd : HasFDerivAt (fun y ↦ (B.comp A') y y)
       (((B.comp A') x).comp (ContinuousLinearMap.id ℝ V) + (B.comp A').flip x) x :=
@@ -1036,13 +1051,13 @@ theorem fderiv_linearMomentMap_apply (A : skewAdjointLieSubalgebra ω.toBilinFor
     Pi.smul_apply, Pi.add_apply, Function.comp_apply, id_eq,
     LinearMap.toContinuousBilinearMap_apply, LinearMap.coe_toContinuousLinearMap', B, A',
     smul_eq_mul]
-  -- Skew-adjointness and skew-symmetry turn `ω(A v, x)` into `ω(A x, v)`.
-  rw [skewAdjointLieSubalgebra.apply_left A v x, ← ω.isAlt.neg_eq ((A : Module.End ℝ V) x) v,
+  -- Skew-adjointness and skew-symmetry turn `ω(x, A v)` into `ω(v, A x)`.
+  rw [← ω.isAlt.neg_eq ((A : Module.End ℝ V) v) x, skewAdjointLieSubalgebra.apply_left A v x,
     neg_neg]
   ring
 
 /-- **The moment map of the linear symplectic action.** On a finite-dimensional symplectic vector
-space `(V, ω)`, `μ_A(x) = ½ ω(A x, x)` is a moment map of the action of `sp(V, ω)` by the linear
+space `(V, ω)`, `μ_A(x) = ½ ω(x, A x)` is a moment map of the action of `sp(V, ω)` by the linear
 vector fields `x ↦ A x`. -/
 theorem isMomentMap_linearMomentMap :
     ω.constSmooth.IsMomentMap
@@ -1058,43 +1073,50 @@ theorem isMomentMap_linearMomentMap :
     simp only [InfinitesimalAction.comp_apply, LieSubalgebra.coe_incl,
       InfinitesimalAction.linear_apply]
     rw [ContinuousLinearEquiv.coe_coe, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x v,
-      NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x ((A : Module.End ℝ V) x)]
+      NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x ((A : Module.End ℝ V) x),
+      ω.isAlt.neg_eq v ((A : Module.End ℝ V) x)]
 
-/-- **The linear moment map is infinitesimally equivariant**: the moment map `μ_A(x) = ½ ω(A x, x)`
-intertwines the Lie bracket of `sp(V, ω)` with the Poisson bracket,
-`{μ_A, μ_B} = μ_{⁅A, B⁆}`. -/
+/-- **The linear moment map is infinitesimally equivariant**: the moment map `μ_A(x) = ½ ω(x, A x)`
+intertwines the Lie bracket of `sp(V, ω)` with the negative Poisson bracket,
+`{μ_A, μ_B} = -μ_{⁅A, B⁆}`. -/
 theorem poissonBracket_linearMomentMap (A B : skewAdjointLieSubalgebra ω.toBilinForm) (x : V) :
     ω.constSmooth.poissonBracket (fun y ↦ ω.linearMomentMap y A)
-      (fun y ↦ ω.linearMomentMap y B) x = ω.linearMomentMap x ⁅A, B⁆ := by
+      (fun y ↦ ω.linearMomentMap y B) x = -ω.linearMomentMap x ⁅A, B⁆ := by
   rw [(ω.isMomentMap_linearMomentMap).poissonBracket_eq_eval₂ (isNondegenerate_constSmooth ω)]
   simp only [InfinitesimalAction.comp_apply, LieSubalgebra.coe_incl,
     InfinitesimalAction.linear_apply, constSmooth_apply, linearMomentMap_apply,
     LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, LinearMap.sub_apply,
     mul_apply_eq_comp, map_sub]
-  rw [skewAdjointLieSubalgebra.apply_left A ((B : Module.End ℝ V) x) x,
-    skewAdjointLieSubalgebra.apply_left B ((A : Module.End ℝ V) x) x,
-    ← ω.isAlt.neg_eq ((A : Module.End ℝ V) x) ((B : Module.End ℝ V) x)]
+  have h₁ : ω.toBilinForm x ((A : Module.End ℝ V) ((B : Module.End ℝ V) x)) =
+      -ω.toBilinForm ((A : Module.End ℝ V) x) ((B : Module.End ℝ V) x) := by
+    rw [skewAdjointLieSubalgebra.apply_left A x, neg_neg]
+  have h₂ : ω.toBilinForm x ((B : Module.End ℝ V) ((A : Module.End ℝ V) x)) =
+      ω.toBilinForm ((A : Module.End ℝ V) x) ((B : Module.End ℝ V) x) := by
+    rw [← ω.isAlt.neg_eq ((B : Module.End ℝ V) x), skewAdjointLieSubalgebra.apply_left B x,
+      neg_neg]
+  rw [h₁, h₂]
   ring
 
 section Translation
 
 variable {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] [IsLieAbelian 𝔤] (τ : 𝔤 →ₗ[ℝ] V)
 
-/-- On a finite-dimensional symplectic vector space `(V, ω)`, `μ_Z(x) = ω(τ Z, x)` is a moment map
+/-- On a finite-dimensional symplectic vector space `(V, ω)`, `μ_Z(x) = ω(x, τ Z)` is a moment map
 of the action of an abelian Lie algebra by the translations generated by `τ`. -/
 theorem isMomentMap_translationMomentMap :
     ω.constSmooth.IsMomentMap (InfinitesimalAction.translation τ) (ω.translationMomentMap τ) where
   contMDiff Z := contMDiff_iff_contDiff.2 (LinearMap.toContinuousLinearMap
-    (ω.toBilinForm (τ Z))).contDiff
+    (ω.toBilinForm.flip (τ Z))).contDiff
   isHamiltonianVectorField Z := SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ by
     have hμ : (fun y ↦ ω.translationMomentMap τ y Z) =
-        LinearMap.toContinuousLinearMap (ω.toBilinForm (τ Z)) := by
+        LinearMap.toContinuousLinearMap (ω.toBilinForm.flip (τ Z)) := by
       ext y
       simp
     rw [mvfderiv_eq_fderiv, hμ, ContinuousLinearMap.fderiv, fromTangentSpace_constSmooth_apply,
       InfinitesimalAction.translation_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x v,
       NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x (τ Z), LinearMap.coe_toContinuousLinearMap']
+    exact (ω.isAlt.neg_eq (v : V) (τ Z)).symm
 
 /-- **The Heisenberg cocycle.** For the translations of a symplectic vector space `(V, ω)`
 generated by `τ : 𝔤 → V`, the cocycle of every map `μ : V → 𝔤*` is
@@ -1103,7 +1125,7 @@ this action is infinitesimally equivariant only when `ω` vanishes on the image 
 theorem momentCocycle_translation (μ : V → Module.Dual ℝ 𝔤) (x : V) (Z Z' : 𝔤) :
     ω.constSmooth.momentCocycle (InfinitesimalAction.translation τ) μ x Z Z' =
       (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm (ω (τ Z) (τ Z')) := by
-  rw [SmoothTwoForm.momentCocycle_apply, trivial_lie_zero, map_zero, sub_zero,
+  rw [SmoothTwoForm.momentCocycle_apply, trivial_lie_zero, map_zero, add_zero,
     InfinitesimalAction.translation_apply, InfinitesimalAction.translation_apply,
     ω.constSmooth_apply x (τ Z) (τ Z')]
 

@@ -13,10 +13,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 # Examples: the coordinates of `ℝ⁴` as integrals
 
 On `ℝ⁴ = (ℝ × ℝ) × (ℝ × ℝ)`, with coordinates `((q₁, p₁), (q₂, p₂))` and the symplectic form
-`ω = dq₁ ∧ dp₁ + dq₂ ∧ dp₂`
-(`TauCeti.Examples.HamiltonianVectorField.prodStdSymplecticForm`), the Hamiltonian vector fields
-of the first coordinates are `X_{q₁} = -∂_{p₁}` and `X_{p₁} = ∂_{q₁}`, and `{q₁, p₁} = 1`
-(`poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst`, in the namespace
+`ω = dp₁ ∧ dq₁ + dp₂ ∧ dq₂`
+(`TauCeti.Examples.HamiltonianVectorField.prodCanSymplecticForm`), the Hamiltonian vector fields
+of the first coordinates are `X_{q₁} = -∂_{p₁}` and `X_{p₁} = ∂_{q₁}`, and `{p₁, q₁} = 1`
+(`poissonBracket_prodCanSymplecticForm_snd_comp_fst_fst_comp_fst`, in the namespace
 `TauCeti.Examples.HamiltonianVectorField`). These coordinates show that two hypotheses of the
 theory of integrable systems cannot be dropped. All declarations of this file are in the namespace
 `TauCeti.Examples.IntegrableSystem`.
@@ -87,8 +87,8 @@ theorem contMDiff_firstPosition : ContMDiff 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, Fin 1 �
 
 /-- The single integral `q₁` Poisson-commutes with itself. -/
 theorem poissonBracket_firstPosition (i j : Fin 1) (x : ℝ⁴) :
-    prodStdSymplecticForm.poissonBracket (firstPosition · i) (firstPosition · j) x = 0 :=
-  prodStdSymplecticForm.poissonBracket_self _ x
+    prodCanSymplecticForm.poissonBracket (firstPosition · i) (firstPosition · j) x = 0 :=
+  prodCanSymplecticForm.poissonBracket_self _ x
 
 /-- **The position `q₁` is regular everywhere**: its differential never vanishes. -/
 theorem isRegularPoint_firstPosition (x : ℝ⁴) :
@@ -101,45 +101,45 @@ theorem isRegularPoint_firstPosition (x : ℝ⁴) :
 `ℝ⁴` is smooth, involutive and regular everywhere, but an integrable system on `ℝ⁴` needs two
 integrals. -/
 theorem not_isIntegrableSystem_firstPosition :
-    ¬ prodStdSymplecticForm.IsIntegrableSystem firstPosition := fun h ↦ by
+    ¬ prodCanSymplecticForm.IsIntegrableSystem firstPosition := fun h ↦ by
   have := h.two_mul_card_eq_finrank
   simp at this
 
 /-- The Hamiltonian vector field `X_{q₁} = -∂_{p₁}` is tangent to the levels of `q₁`. -/
 theorem hamiltonianVectorField_firstPosition_mem_ker_mfderiv (x : ℝ⁴) :
-    prodStdSymplecticForm.hamiltonianVectorField (firstPosition · 0) x ∈
+    prodCanSymplecticForm.hamiltonianVectorField (firstPosition · 0) x ∈
       (mfderiv 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, Fin 1 → ℝ) firstPosition x).ker :=
   (SmoothTwoForm.hamiltonianVectorField_mem_ker_mfderiv_iff
-    (contMDiff_firstPosition.mdifferentiableAt (by simp)) (σ := prodStdSymplecticForm) 0).2
+    (contMDiff_firstPosition.mdifferentiableAt (by simp)) (σ := prodCanSymplecticForm) 0).2
     fun i ↦ poissonBracket_firstPosition i 0 x
 
 /-- **The symplectic complement of the levels of `q₁`** is the line spanned by
 `X_{q₁} = -∂_{p₁}`. -/
 theorem orthogonal_ker_mfderiv_firstPosition (x : ℝ⁴) :
-    (isNondegenerate_prodStdSymplecticForm.symplecticFormAt x).orthogonal
+    (isNondegenerate_prodCanSymplecticForm.symplecticFormAt x).orthogonal
         (mfderiv 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, Fin 1 → ℝ) firstPosition x).ker =
       ℝ ∙ (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
-  rw [isNondegenerate_prodStdSymplecticForm.orthogonal_ker_mfderiv
+  rw [isNondegenerate_prodCanSymplecticForm.orthogonal_ker_mfderiv
     (contMDiff_firstPosition.mdifferentiableAt (by simp)), Set.range_unique]
   simp only [firstPosition_apply]
-  rw [hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst]
+  rw [hamiltonianVectorField_prodCanSymplecticForm_fst_comp_fst]
   -- The constant field evaluated at `x` is `-∂_{p₁}`, and the tangent space
   -- `TangentSpace 𝓘(ℝ, ℝ⁴) x` is `ℝ⁴` itself, so both sides are the same span.
   rfl
 
 /-- **The levels of `q₁` are coisotropic.** -/
 theorem isCoisotropic_ker_mfderiv_firstPosition (x : ℝ⁴) :
-    (isNondegenerate_prodStdSymplecticForm.symplecticFormAt x).IsCoisotropic
+    (isNondegenerate_prodCanSymplecticForm.symplecticFormAt x).IsCoisotropic
       (mfderiv 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, Fin 1 → ℝ) firstPosition x).ker :=
-  (isNondegenerate_prodStdSymplecticForm.isCoisotropic_ker_mfderiv_iff
+  (isNondegenerate_prodCanSymplecticForm.isCoisotropic_ker_mfderiv_iff
     (contMDiff_firstPosition.mdifferentiableAt (by simp))).2
     fun i j ↦ poissonBracket_firstPosition i j x
 
 /-- **The levels of `q₁` are not Lagrangian**: they are three-dimensional in `ℝ⁴`. -/
 theorem not_isLagrangian_ker_mfderiv_firstPosition (x : ℝ⁴) :
-    ¬ (isNondegenerate_prodStdSymplecticForm.symplecticFormAt x).IsLagrangian
+    ¬ (isNondegenerate_prodCanSymplecticForm.symplecticFormAt x).IsLagrangian
       (mfderiv 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, Fin 1 → ℝ) firstPosition x).ker := by
-  rw [isNondegenerate_prodStdSymplecticForm.isLagrangian_ker_mfderiv_iff
+  rw [isNondegenerate_prodCanSymplecticForm.isLagrangian_ker_mfderiv_iff
     (isRegularPoint_firstPosition x) fun i j ↦ poissonBracket_firstPosition i j x]
   simp
 
@@ -183,15 +183,16 @@ theorem isRegularPoint_firstPair (x : ℝ⁴) :
 
 /-- **`q₁` and `p₁` are never both momenta of a Darboux chart.** If, on the source of a Darboux
 chart of `ℝ⁴` containing a point, `q₁` is the momentum `pᵢ`, then `p₁` is not the momentum `pⱼ`:
-momenta Poisson-commute, while `{q₁, p₁} = 1`. -/
+momenta Poisson-commute, while `{p₁, q₁} = 1`. -/
 theorem not_eqOn_snd_comp_fst_of_eqOn_fst_comp_fst {ι : Type*} [Fintype ι]
     {chart : PartialDiffeomorph 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) ℝ⁴ ((ι → ℝ) × (ι → ℝ)) ∞}
-    (hform : prodStdSymplecticForm.IsDarbouxChart chart) {x : ℝ⁴} (hx : x ∈ chart.source)
+    (hform : prodCanSymplecticForm.IsDarbouxChart chart) {x : ℝ⁴} (hx : x ∈ chart.source)
     {i j : ι} (hq : EqOn (fun y : ℝ⁴ ↦ y.1.1) (fun z ↦ (chart z).2 i) chart.source) :
     ¬ EqOn (fun y : ℝ⁴ ↦ y.1.2) (fun z ↦ (chart z).2 j) chart.source := fun hp ↦ by
   have h := hform.poissonBracket_eq_zero_of_eqOn_snd hq hp hx
-  rw [poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst] at h
-  exact one_ne_zero h
+  rw [← SmoothTwoForm.neg_poissonBracket,
+    poissonBracket_prodCanSymplecticForm_snd_comp_fst_fst_comp_fst] at h
+  exact one_ne_zero (neg_eq_zero.1 h)
 
 /-- **The commuting hypothesis of the Carathéodory–Jacobi–Lie theorem is not removable.** The
 functions `(q₁, p₁)` on `ℝ⁴` are smooth with independent differentials everywhere
@@ -200,7 +201,7 @@ theorem not_exists_isDarbouxChart_snd_eq_firstPair (x : ℝ⁴) :
     ¬ ∃ chart : PartialDiffeomorph 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, (Fin 2 → ℝ) × (Fin 2 → ℝ)) ℝ⁴
         ((Fin 2 → ℝ) × (Fin 2 → ℝ)) ∞,
       x ∈ chart.source ∧ (∀ y ∈ chart.source, ∀ i, (chart y).2 i = firstPair y i) ∧
-        prodStdSymplecticForm.IsDarbouxChart chart := by
+        prodCanSymplecticForm.IsDarbouxChart chart := by
   rintro ⟨chart, hx, hsnd, hform⟩
   exact not_eqOn_snd_comp_fst_of_eqOn_fst_comp_fst hform hx (i := 0) (j := 1)
     (fun y hy ↦ ((hsnd y hy 0).trans (firstPair_zero y)).symm)

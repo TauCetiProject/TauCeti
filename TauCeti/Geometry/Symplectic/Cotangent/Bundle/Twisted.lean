@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 /-!
 # Twisted cotangent bundles
 
-A two-form `β` on a manifold `M` twists the canonical symplectic form `ω = -dλ` of the cotangent
+A two-form `β` on a manifold `M` twists the canonical symplectic form `ω = dλ` of the cotangent
 bundle `T*M` by the *magnetic term* `π^*β`, where `π : T*M → M` is the projection. The result is
 the **twisted symplectic form**
 
@@ -37,7 +37,7 @@ Since `π^*` is injective and commutes with `d`, the form `ω_β` is closed, hen
 when `β` is closed (`TauCeti.CotangentBundle.isSymplectic_twistedSymplecticForm_iff`).
 
 Fibre translations change the magnetic term by exact forms. Translating the fibres by a one-form
-`α`, `p ↦ p + α_x`, pulls `ω_β` back to `ω_(β - dα)`
+`α`, `p ↦ p + α_x`, pulls `ω_β` back to `ω_(β + dα)`
 (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_twistedSymplecticForm`). So
 cohomologous magnetic terms give symplectomorphic twisted cotangent bundles, and the translation
 realizing this covers the identity of `M`. Unlike an exact magnetic term, a closed `β` which is not
@@ -45,8 +45,8 @@ exact cannot be removed in this way. In cotangent reduction this is the effect o
 the principal connection.
 
 Sections detect the class of `β`. The section `s_α` of `T*M` defined by a one-form `α` pulls `ω_β`
-back to `β - dα` (`TauCeti.CotangentBundle.mpullback_section_twistedSymplecticForm`), so on a
-finite-dimensional manifold it is a Lagrangian map for `ω_β` exactly when `dα = β`
+back to `β + dα` (`TauCeti.CotangentBundle.mpullback_section_twistedSymplecticForm`), so on a
+finite-dimensional manifold it is a Lagrangian map for `ω_β` exactly when `dα = -β`
 (`TauCeti.CotangentBundle.isLagrangianMap_section_twistedSymplecticForm_iff`). Hence `ω_β` admits a
 Lagrangian section exactly when `β` is exact
 (`TauCeti.CotangentBundle.exists_isLagrangianMap_section_twistedSymplecticForm_iff`); in
@@ -61,9 +61,9 @@ particular, the zero section is Lagrangian only when `β = 0`.
 * `TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_proj_twistedSymplecticForm`: the fibres are
   Lagrangian for `ω_β`.
 * `TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_twistedSymplecticForm`:
-  translation by `α` pulls `ω_β` back to `ω_(β - dα)`.
+  translation by `α` pulls `ω_β` back to `ω_(β + dα)`.
 * `TauCeti.CotangentBundle.isLagrangianMap_section_twistedSymplecticForm_iff`: the graph of `α` is
-  Lagrangian for `ω_β` exactly when `dα = β`.
+  Lagrangian for `ω_β` exactly when `dα = -β`.
 * `TauCeti.CotangentBundle.exists_isLagrangianMap_section_twistedSymplecticForm_iff`: `ω_β` has a
   Lagrangian section exactly when `β` is exact.
 
@@ -226,15 +226,15 @@ theorem isSymplectic_twistedSymplecticForm {β : SmoothTwoForm I M} (hβ : β.Is
 
 /-- **Fibre translation changes the magnetic term by an exact form.** Translating the fibres of
 the cotangent bundle by a one-form `α` pulls the twisted symplectic form `ω_β` back to
-`ω_(β - dα)`. So for closed `β` the translation is a symplectomorphism from
-`(T*M, ω_(β - dα))` to `(T*M, ω_β)`, covering the identity of `M`: cohomologous magnetic terms
+`ω_(β + dα)`. So for closed `β` the translation is a symplectomorphism from
+`(T*M, ω_(β + dα))` to `(T*M, ω_β)`, covering the identity of `M`: cohomologous magnetic terms
 give symplectomorphic twisted cotangent bundles. -/
 theorem mpullback_vectorBundleTranslateDiffeomorph_twistedSymplecticForm (α : SmoothForm I M ℝ 1)
     (β : SmoothTwoForm I M) :
     SmoothForm.mpullback _
         (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
           (SmoothForm.degreeOneEquiv α).contMDiff).contMDiff (twistedSymplecticForm β) =
-      twistedSymplecticForm (β - mextDerivₗ I 1 α) := by
+      twistedSymplecticForm (β + mextDerivₗ I 1 α) := by
   rw [twistedSymplecticForm_def, map_add, mpullback_vectorBundleTranslateDiffeomorph_symplecticForm,
     SmoothForm.mpullback_mpullback]
   -- The translation covers the identity of `M`.
@@ -242,15 +242,15 @@ theorem mpullback_vectorBundleTranslateDiffeomorph_twistedSymplecticForm (α : S
       vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
         (SmoothForm.degreeOneEquiv α).contMDiff = TotalSpace.proj :=
     funext fun p ↦ by rw [Function.comp_apply, vectorBundleTranslateDiffeomorph_apply]
-  simp only [hproj, twistedSymplecticForm_def, map_sub]
+  simp only [hproj, twistedSymplecticForm_def, map_add]
   abel
 
-/-- **A section pulls the twisted symplectic form back to `β - dα`.** The section of the
-cotangent bundle defined by a smooth one-form `α` pulls `ω + π^*β` back to `β - dα`. -/
+/-- **A section pulls the twisted symplectic form back to `β + dα`.** The section of the
+cotangent bundle defined by a smooth one-form `α` pulls `ω + π^*β` back to `β + dα`. -/
 theorem mpullback_section_twistedSymplecticForm (α : SmoothForm I M ℝ 1) (β : SmoothTwoForm I M) :
     SmoothForm.mpullback (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x))
       (SmoothForm.degreeOneEquiv α).contMDiff (twistedSymplecticForm β) =
-        β - mextDerivₗ I 1 α := by
+        β + mextDerivₗ I 1 α := by
   rw [twistedSymplecticForm_def, map_add, mpullback_symplecticForm, SmoothForm.mpullback_mpullback]
   -- The projection is a left inverse of the section.
   have hproj : (TotalSpace.proj : CotangentBundle I M → M) ∘
@@ -259,26 +259,26 @@ theorem mpullback_section_twistedSymplecticForm (α : SmoothForm I M ℝ 1) (β 
   simp only [hproj, SmoothForm.mpullback_id, LinearMap.id_apply]
   abel
 
-/-- **The graph of a one-form is isotropic for `ω_β` exactly when `dα = β`.** -/
+/-- **The graph of a one-form is isotropic for `ω_β` exactly when `dα = -β`.** -/
 theorem isIsotropicMap_section_twistedSymplecticForm_iff (α : SmoothForm I M ℝ 1)
     (β : SmoothTwoForm I M) :
     (isNondegenerate_twistedSymplecticForm β).IsIsotropicMap I
         (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x)) ↔
-      mextDerivₗ I 1 α = β := by
+      mextDerivₗ I 1 α = -β := by
   rw [SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero
       (SmoothForm.degreeOneEquiv α).contMDiff, mpullback_section_twistedSymplecticForm,
-    sub_eq_zero, eq_comm]
+    add_comm, add_eq_zero_iff_eq_neg]
 
 variable [FiniteDimensional ℝ E]
 
-/-- **The graph of a one-form is Lagrangian for `ω_β` exactly when `dα = β`.** On a
+/-- **The graph of a one-form is Lagrangian for `ω_β` exactly when `dα = -β`.** On a
 finite-dimensional manifold, the section of the cotangent bundle defined by a smooth one-form `α`
-is a Lagrangian map for the twisted symplectic form `ω + π^*β` if and only if `dα = β`. -/
+is a Lagrangian map for the twisted symplectic form `ω + π^*β` if and only if `dα = -β`. -/
 theorem isLagrangianMap_section_twistedSymplecticForm_iff (α : SmoothForm I M ℝ 1)
     (β : SmoothTwoForm I M) :
     (isNondegenerate_twistedSymplecticForm β).IsLagrangianMap I
         (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x)) ↔
-      mextDerivₗ I 1 α = β := by
+      mextDerivₗ I 1 α = -β := by
   rw [isLagrangianMap_section_iff_isIsotropicMap, isIsotropicMap_section_twistedSymplecticForm_iff]
 
 /-- **A twisted cotangent bundle has a Lagrangian section exactly when the magnetic term is
@@ -288,8 +288,11 @@ for `β = 0`. -/
 theorem exists_isLagrangianMap_section_twistedSymplecticForm_iff (β : SmoothTwoForm I M) :
     (∃ α : SmoothForm I M ℝ 1, (isNondegenerate_twistedSymplecticForm β).IsLagrangianMap I
         (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x))) ↔
-      ∃ α : SmoothForm I M ℝ 1, mextDerivₗ I 1 α = β :=
-  exists_congr fun α ↦ isLagrangianMap_section_twistedSymplecticForm_iff α β
+      ∃ α : SmoothForm I M ℝ 1, mextDerivₗ I 1 α = β := by
+  simp only [isLagrangianMap_section_twistedSymplecticForm_iff]
+  -- Replace `α` by `-α`.
+  refine ⟨fun ⟨α, hα⟩ ↦ ⟨-α, by rw [map_neg, hα, neg_neg]⟩,
+    fun ⟨α, hα⟩ ↦ ⟨-α, by rw [map_neg, hα]⟩⟩
 
 end CotangentBundle
 

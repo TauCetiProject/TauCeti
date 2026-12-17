@@ -24,10 +24,10 @@ graded algebra of coefficients is concentrated in cohomological degrees `≤ 0`.
 may then be any differential graded right module over it.
 
 The generators of the Floer complex of `a ‖z‖²` are its one-periodic orbits, graded by the Floer
-degree `-CZ`, minus the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`).
+degree `CZ`, the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`).
 This is the homological grading in which the constant orbit at a critical point `p` of a small
 Hamiltonian has degree `n - ind_p`
-(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank`), and the Floer
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_finrank_sub_morseIndex`), and the Floer
 complex of a small `C²` Hamiltonian `H` is the Morse complex of `-H` shifted by `n`. A
 continuation system (`TauCeti.ContinuationSystem`) over a preorder `ι` is **graded by the
 Hamiltonians `a i ‖z‖²`** (`TauCeti.ContinuationSystem.IsGradedByMulNormSq`) when every generator
@@ -36,7 +36,7 @@ index. The twisting cocycles and the continuation cocycles are arbitrary: the co
 every choice of them, so in particular for the Floer counts.
 
 * **The generators.** For a slope `a ∉ π ℤ` the only one-periodic orbit of `a ‖z‖²` is the
-  constant orbit at the origin, whose Conley–Zehnder index is `-n (2 ⌊a / π⌋ + 1)`
+  constant orbit at the origin, whose Conley–Zehnder index is `n (2 ⌊a / π⌋ + 1)`
   (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_periodic`). So in a graded system every
   generator at `i` has index `n (2 ⌊a i / π⌋ + 1)`
   (`TauCeti.ContinuationSystem.IsGradedByMulNormSq.ind_eq`), which rises by `2 n` each time the
@@ -118,14 +118,14 @@ variable (G) in
 /-- A continuation system `S` over `ι` is **graded by the Hamiltonians `a i ‖z‖²`** on `G`, for
 slopes `a : ι → ℝ`, when every generator `p` at `i` comes with a one-periodic orbit `γ` of the
 quadratic Hamiltonian `a i ‖z‖²`, for the symplectic form `Im ⟪·, ·⟫_ℂ`, and the index of `p` is
-the Floer degree `-CZ(γ)` of that orbit. These are the generators and the grading of the Floer
+the Floer degree `CZ(γ)` of that orbit. These are the generators and the grading of the Floer
 complexes whose direct limit over the slopes is the symplectic homology of the ball; the twisting
 and continuation cocycles of `S` are not constrained. -/
 def IsGradedByMulNormSq (S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι) (a : ι → ℝ) : Prop :=
   ∀ i (p : S.P i), ∃ (γ : ℝ → G) (hγ : ∀ t, HasDerivAt γ
       ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a i * ‖y‖ ^ 2) (γ t)) t),
     Periodic γ 1 ∧
-      (S.ind i p : ℝ) = -(imInnerSymplecticForm G).orbitConleyZehnderIndex
+      (S.ind i p : ℝ) = (imInnerSymplecticForm G).orbitConleyZehnderIndex
         (contDiff_uncurry_mul_norm_sq ℂ (a i))
         (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt)
 
@@ -135,7 +135,7 @@ theorem isGradedByMulNormSq_iff (S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h
       ∀ i (p : S.P i), ∃ (γ : ℝ → G) (hγ : ∀ t, HasDerivAt γ
           ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a i * ‖y‖ ^ 2) (γ t)) t),
         Periodic γ 1 ∧
-          (S.ind i p : ℝ) = -(imInnerSymplecticForm G).orbitConleyZehnderIndex
+          (S.ind i p : ℝ) = (imInnerSymplecticForm G).orbitConleyZehnderIndex
             (contDiff_uncurry_mul_norm_sq ℂ (a i))
             (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt) :=
   Iff.rfl
@@ -150,7 +150,7 @@ variable {S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι} {a : ι → ℝ}
 theorem ind_eq (hS : S.IsGradedByMulNormSq G a) {i : ι} (ha : ∀ k : ℤ, a i ≠ k * Real.pi)
     (p : S.P i) : S.ind i p = finrank ℂ G * (2 * ⌊a i / Real.pi⌋ + 1) := by
   obtain ⟨γ, hγ, hper, hind⟩ := hS i p
-  rw [orbitConleyZehnderIndex_mul_norm_sq_of_periodic ha _ hγ hper, neg_mul, neg_neg] at hind
+  rw [orbitConleyZehnderIndex_mul_norm_sq_of_periodic ha _ hγ hper] at hind
   exact_mod_cast hind
 
 /-- **The index rises across a multiple of `π`.** In a continuation system graded by the

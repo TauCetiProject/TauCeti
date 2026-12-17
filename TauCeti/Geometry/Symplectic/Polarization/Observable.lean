@@ -160,12 +160,11 @@ theorem PreservesDistribution.poissonBracket (hσ : σ.IsSymplectic) (hfs : Cont
     (ContMDiffAt.mlieBracket_vectorField (m := ⊤) (n := ⊤) (hZ y) (hYat hy)
       (by simp)).contMDiffWithinAt
   rw [hσ.isNondegenerate.hamiltonianVectorField_poissonBracket hσ.isClosed (hfs.of_le (by simp))
-    (hgs.of_le (by simp)), mlieBracket_neg_left]
+    (hgs.of_le (by simp))]
   have hJ := leibniz_identity_mlieBracket_apply (I := I) ((hXf x).of_le (by simp))
     ((hXg x).of_le (by simp)) ((hYat hx).of_le (by simp))
   rw [eq_sub_of_add_eq hJ.symm]
-  exact neg_mem (sub_mem (hf hU (hbr hXg) (hg hU hY hYP) x hx)
-    (hg hU (hbr hXf) (hf hU hY hYP) x hx))
+  exact sub_mem (hf hU (hbr hXg) (hg hU hY hYP) x hx) (hg hU (hbr hXf) (hf hU hY hYP) x hx)
 
 /-! ### The Lie algebra of observables -/
 

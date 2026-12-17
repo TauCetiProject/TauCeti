@@ -27,7 +27,7 @@ the symplectization form of `ι^* λ` (`TauCeti.CotangentBundle.mpullback_expSMu
 As `λ` is tautological, `ι_α` therefore pulls `λ` back to the symplectization form `θ = eᵗ α`
 (`TauCeti.SmoothForm.mpullback_symplectizationToCotangent_liouvilleForm`), so `θ` is the
 tautological form `θ_(t, x)(v) = eᵗ α_x (dπ v)` of the covectors in its image. Hence it pulls the
-canonical symplectic form `ω = -dλ` back to `-dθ`, and this is nondegenerate exactly when `α` is
+canonical symplectic form `ω = dλ` back to `dθ`, and this is nondegenerate exactly when `α` is
 a contact form (`TauCeti.SmoothForm.isNondegenerate_mpullback_symplectizationToCotangent_iff`). In
 particular, for a contact form `α` the map `ι_α` is an immersion whose tangent images are
 symplectic subspaces of `T*M`
@@ -63,9 +63,9 @@ these lifts preserve `θ`, including for coorientation-reversing contactomorphis
 
 * `TauCeti.CotangentBundle.mpullback_expSMul_liouvilleForm`,
   `TauCeti.CotangentBundle.mpullback_expSMul_symplecticForm`: `(t, y) ↦ eᵗ ι(y)` pulls `λ` and
-  `ω` back to `eᵗ ι^* λ` and `d(eᵗ ι^* (-λ))`.
+  `ω` back to `eᵗ ι^* λ` and `d(eᵗ ι^* λ)`.
 * `TauCeti.SmoothForm.mpullback_symplectizationToCotangent_liouvilleForm`: `ι_α^* λ = eᵗ α`.
-* `TauCeti.SmoothForm.mpullback_symplectizationToCotangent_symplecticForm`: `ι_α^* ω = -d(eᵗ α)`.
+* `TauCeti.SmoothForm.mpullback_symplectizationToCotangent_symplecticForm`: `ι_α^* ω = d(eᵗ α)`.
 * `TauCeti.SmoothForm.isNondegenerate_mpullback_symplectizationToCotangent_iff`: `ι_α^* ω` is
   nondegenerate exactly when `α` is a contact form.
 * `TauCeti.SmoothForm.mem_range_symplectizationToCotangent_or_neg_iff`: the images of `ι_α` and
@@ -140,24 +140,24 @@ theorem mpullback_expSMul_neg_liouvilleForm
       (SmoothForm.mpullback ι hι (-liouvilleForm I M)).symplectization := by
   rw [map_neg, map_neg, mpullback_expSMul_liouvilleForm, SmoothForm.symplectization_neg]
 
-/-- The map `(t, y) ↦ eᵗ ι(y)` pulls `ω = -dλ` back to the exterior derivative of the
-symplectization form of `ι^* (-λ)`. -/
+/-- The map `(t, y) ↦ eᵗ ι(y)` pulls `ω = dλ` back to the exterior derivative of the
+symplectization form of `ι^* λ`. -/
 theorem mpullback_expSMul_symplecticForm (hι : ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ι) :
     SmoothForm.mpullback (expSMul ι) (contMDiff_expSMul hι) (symplecticForm I M) =
       mextDerivₗ (𝓘(ℝ).prod J) 1
-        (SmoothForm.mpullback ι hι (-liouvilleForm I M)).symplectization := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, ← map_neg, ← SmoothForm.mextDerivₗ_mpullback,
-    mpullback_expSMul_neg_liouvilleForm]
+        (SmoothForm.mpullback ι hι (liouvilleForm I M)).symplectization := by
+  rw [symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
+    mpullback_expSMul_liouvilleForm]
 
-/-- The map `(t, y) ↦ eᵗ ι(y)` pulls `-ω = dλ` back to the exterior derivative of the
-symplectization form of `ι^* λ`. -/
+/-- The map `(t, y) ↦ eᵗ ι(y)` pulls `-ω = -dλ` back to the exterior derivative of the
+symplectization form of `ι^* (-λ)`. -/
 theorem mpullback_expSMul_neg_symplecticForm
     (hι : ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ι) :
     SmoothForm.mpullback (expSMul ι) (contMDiff_expSMul hι) (-symplecticForm I M) =
       mextDerivₗ (𝓘(ℝ).prod J) 1
-        (SmoothForm.mpullback ι hι (liouvilleForm I M)).symplectization := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, neg_neg, ← SmoothForm.mextDerivₗ_mpullback,
-    mpullback_expSMul_liouvilleForm]
+        (SmoothForm.mpullback ι hι (-liouvilleForm I M)).symplectization := by
+  rw [symplecticForm_eq_mextDerivₗ, ← map_neg, ← SmoothForm.mextDerivₗ_mpullback,
+    mpullback_expSMul_neg_liouvilleForm]
 
 end CotangentBundle
 
@@ -210,13 +210,13 @@ theorem mpullback_symplectizationToCotangent_liouvilleForm (α : SmoothForm I M 
   simp only [symplectizationToCotangent_eq_expSMul, CotangentBundle.mpullback_expSMul_liouvilleForm
     (degreeOneEquiv α).contMDiff, CotangentBundle.mpullback_liouvilleForm]
 
-/-- The map `(t, x) ↦ eᵗ α_x` pulls the canonical symplectic form `ω = -dλ` of `T*M` back to
-`-d(eᵗ α)`. -/
+/-- The map `(t, x) ↦ eᵗ α_x` pulls the canonical symplectic form `ω = dλ` of `T*M` back to
+`d(eᵗ α)`. -/
 theorem mpullback_symplectizationToCotangent_symplecticForm (α : SmoothForm I M ℝ 1) :
     mpullback α.symplectizationToCotangent α.contMDiff_symplectizationToCotangent
         (CotangentBundle.symplecticForm I M) =
-      -mextDerivₗ (𝓘(ℝ).prod I) 1 α.symplectization := by
-  rw [CotangentBundle.symplecticForm_eq_neg_mextDerivₗ, map_neg, ← mextDerivₗ_mpullback,
+      mextDerivₗ (𝓘(ℝ).prod I) 1 α.symplectization := by
+  rw [CotangentBundle.symplecticForm_eq_mextDerivₗ, ← mextDerivₗ_mpullback,
     mpullback_symplectizationToCotangent_liouvilleForm]
 
 /-- The map `(t, x) ↦ eᵗ α_x` pulls the canonical symplectic form of `T*M` back to a nondegenerate
@@ -227,8 +227,7 @@ theorem isNondegenerate_mpullback_symplectizationToCotangent_iff {α : SmoothFor
           (CotangentBundle.symplecticForm I M)) ↔
       α.IsContactForm := by
   rw [mpullback_symplectizationToCotangent_symplecticForm,
-    ← isNondegenerate_mextDerivₗ_symplectization_iff]
-  exact ⟨fun h ↦ by simpa using h.neg, fun h ↦ h.neg⟩
+    isNondegenerate_mextDerivₗ_symplectization_iff]
 
 /-- The map `(t, x) ↦ eᵗ α_x` pulls the canonical symplectic form of `T*M` back to a symplectic
 form exactly when `α` is a contact form. -/
@@ -237,7 +236,7 @@ theorem isSymplectic_mpullback_symplectizationToCotangent_iff {α : SmoothForm I
         (mpullback α.symplectizationToCotangent α.contMDiff_symplectizationToCotangent
           (CotangentBundle.symplecticForm I M)) ↔
       α.IsContactForm := by
-  rw [mpullback_symplectizationToCotangent_symplecticForm, SmoothTwoForm.isSymplectic_neg_iff,
+  rw [mpullback_symplectizationToCotangent_symplecticForm,
     isSymplectic_mextDerivₗ_symplectization_iff]
 
 /-- For a contact form `α`, the map `(t, x) ↦ eᵗ α_x` is an immersion. -/

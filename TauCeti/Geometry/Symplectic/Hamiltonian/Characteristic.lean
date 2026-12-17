@@ -18,7 +18,7 @@ Let `σ` be a nondegenerate two-form on a manifold `M` modelled on a finite-dime
 let `S = f⁻¹(c)` be a regular level of a function `f : M → ℝ`, a hypersurface whose tangent space
 at `x` is `ker df_x` (`TauCeti.range_mfderiv_coe_regularLevel`). The restriction of `σ` to
 `T_x S` has a one-dimensional kernel `T_x S ∩ (T_x S)^σ`, the **characteristic line** of `S` at
-`x`; these lines form the characteristic foliation of `S`. With the convention `ι_{X_f} σ = df`:
+`x`; these lines form the characteristic foliation of `S`. With the convention `ι_{X_f} σ = -df`:
 
 * the symplectic complement of `ker df_x` is the line spanned by the Hamiltonian vector `X_f(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mfderiv_eq_span_singleton`), and since
@@ -93,7 +93,7 @@ theorem orthogonal_ker_mfderiv_eq_span_singleton :
     symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, LinearMap.mem_ker,
     ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The two zeros are those of `ℝ` and of its tangent space at `f x`, which is `ℝ`.
-  rfl
+  exact neg_eq_zero.symm
 
 /-- **The characteristic line of a level.** The kernel of `σ` restricted to `ker df_x` is the line
 spanned by the Hamiltonian vector `X_f(x)`. At a regular point `x`, `ker df_x` is the tangent space
@@ -110,7 +110,7 @@ theorem hamiltonianVectorField_ne_zero (hx : IsRegularPoint I 𝓘(ℝ) f x) :
     σ.hamiltonianVectorField f x ≠ 0 := by
   intro h0
   refine isRegularPoint_iff_mvfderiv_ne_zero.1 hx ?_
-  rw [← hσ.flat_hamiltonianVectorField, h0, map_zero]
+  rw [← neg_eq_zero, ← hσ.flat_hamiltonianVectorField, h0, map_zero]
 
 /-! ### Two defining functions of one hypersurface -/
 

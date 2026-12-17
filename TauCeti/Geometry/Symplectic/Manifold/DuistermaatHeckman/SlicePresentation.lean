@@ -40,13 +40,13 @@ levels to these presentations.
   `L₁ ⧸ G` built from corresponding slices, every label being kept, including those acting
   trivially on the slices. The reduced form of `L₁` on this common presentation is
   `(ι₁ ∘ e ∘ s)^* σ`, that of `L₀` is `(ι₀ ∘ s)^* σ`.
-* **The variation.** If `c₁ - c₀` is fixed by the coadjoint action, as for every value of a torus,
+* **The variation.** If `c₀ - c₁` is fixed by the coadjoint action, as for every value of a torus,
   then for every connection form `A` on `L₀`, `A(ξ_{L₀}) = -ξ` and `(g • ·)^* A = Ad(g) ∘ A`,
 
-  `(ι₁ ∘ e ∘ s)^* σ = (ι₀ ∘ s)^* σ + ⟨c₁ - c₀, d (s^* A)⟩ + d β`
+  `(ι₁ ∘ e ∘ s)^* σ = (ι₀ ∘ s)^* σ + ⟨c₀ - c₁, d (s^* A)⟩ + d β`
 
   for an invariant one-form `β` of the presentation, and the curvature term
-  `⟨c₁ - c₀, d (s^* A)⟩` is an invariant form of the presentation as well
+  `⟨c₀ - c₁, d (s^* A)⟩` is an invariant form of the presentation as well
   (`exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mextDerivₗ`).
 
 The declarations named without a namespace above are in the namespace
@@ -55,7 +55,7 @@ The declarations named without a namespace above are in the namespace
 
 All the forms in the variation identity are invariant forms of the slice presentation, and
 `β` is one too, so this is the identity
-`[ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [F]⟩` in the cohomology of the complex of invariant forms of the
+`[ω_{c₁}] = [ω_{c₀}] + ⟨c₀ - c₁, [F]⟩` in the cohomology of the complex of invariant forms of the
 slice presentation of the open subset `G • s(X) / G` of the reduced space, with `F` the curvature
 read on the slices; for a torus `F = d A`. On the principal bundle `X × G` of the presentation the
 form `s^* A` is the restriction of the slice connection `TauCeti.sliceConnectionForm` to the unit
@@ -120,7 +120,7 @@ two-form `σ`, with a `G`-invariant moment map `μ` for the fundamental vector f
 when read in the continuous dual `𝔤*`. Let the segment `[c₀, c₁]` lie in an open set `U` of values
 over which every point is a regular point of `μ`, and let the levels `L_i = μ⁻¹(c_i)` carry
 manifold structures for which their inclusions `ι_i` are equivariant smooth embeddings. Suppose
-`c₁ - c₀` is fixed by the coadjoint action, as for every value of a torus. The action on the levels
+`c₀ - c₁` is fixed by the coadjoint action, as for every value of a torus. The action on the levels
 need not be free.
 
 Then there is a `G`-equivariant diffeomorphism `e : L₀ ≃ L₁`, joined to the inclusion of `L₀` by a
@@ -128,10 +128,10 @@ smooth equivariant homotopy `Φ : L₀ × [0, 1] → M` through the levels,
 `μ (Φ (z, t)) = c₀ + t (c₁ - c₀)`, with the following property. Let `A`
 be a `𝔤`-valued one-form on `L₀` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_{L₀}) = -ξ`, and let
 `s : X → L₀`, on any manifold `X`, be a family of slices: its slice map `(g, x) ↦ g • s x` is a
-smooth local diffeomorphism `G × X → L₀`. Then the curvature term `⟨c₁ - c₀, d (s^* A)⟩` is an
+smooth local diffeomorphism `G × X → L₀`. Then the curvature term `⟨c₀ - c₁, d (s^* A)⟩` is an
 invariant form of the slice presentation along `s`, and
 
-`(ι₁ ∘ e ∘ s)^* σ = (ι₀ ∘ s)^* σ + ⟨c₁ - c₀, d (s^* A)⟩ + d β`
+`(ι₁ ∘ e ∘ s)^* σ = (ι₀ ∘ s)^* σ + ⟨c₀ - c₁, d (s^* A)⟩ + d β`
 
 for an invariant one-form `β` of that presentation. The reduced forms `(ι₀ ∘ s)^* σ` and
 `(ι₁ ∘ e ∘ s)^* σ` are invariant forms of the presentation by
@@ -156,7 +156,7 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
       ((g • z : {x : M // μ x = c₀}) : M) = g • (z : M))
     (hG₁ : ∀ (g : G) (z : {x : M // μ x = c₁}),
       ((g • z : {x : M // μ x = c₁}) : M) = g • (z : M))
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c₁) = c₀ - c₁) :
     ∃ (e : {x : M // μ x = c₀} ≃ₘ⟮I', I'⟯ {x : M // μ x = c₁})
       (_ : ∀ (g : G) z, e (g • z) = g • e z),
       (∃ Φ : {x : M // μ x = c₀} × Icc (0 : ℝ) 1 → M, ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Φ ∧
@@ -182,7 +182,7 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
               fun x : X ↦ ActionCategory.objEquiv G _ (s x))) :=
             (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
               hs.isLocalHomeomorph).isManifold_chartedSpaceComap
-          SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+          SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
               (mextDerivₗ J' 1 (SmoothForm.mpullback s
                 (contMDiff_of_contMDiff_smul_slice hs.contMDiff) A)) ∈
             TauCeti.Quiver.invariantForms J' J'
@@ -198,7 +198,7 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
                   (contMDiff_of_contMDiff_smul_slice hs.contMDiff))) σ =
               SmoothForm.mpullback (fun x ↦ (s x : M))
                   (h₀.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ +
-                SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+                SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
                   (mextDerivₗ J' 1 (SmoothForm.mpullback s
                     (contMDiff_of_contMDiff_smul_slice hs.contMDiff) A)) +
                 mextDerivₗ J' 1 β := by
@@ -217,7 +217,7 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
   -- Pull the variation on the level `L₀` back along the slices.
   have heq : SmoothForm.mpullback (fun x ↦ (e (s x) : M)) (h₁.contMDiff.comp (e.contMDiff.comp hs'))
         σ = SmoothForm.mpullback (fun x ↦ (s x : M)) (h₀.contMDiff.comp hs') σ +
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
           (mextDerivₗ J' 1 (SmoothForm.mpullback s hs' A)) +
         mextDerivₗ J' 1 (SmoothForm.mpullback s hs' β) := by
     simpa only [map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mapCoeff,
@@ -241,7 +241,7 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
     (fun g z ↦ by simp only [he, hG₁]) (fun z ↦ (e z).property) hs
   refine ⟨?_, _, hβmem, heq⟩
   -- The curvature term is the difference of invariant forms.
-  have hcurv : SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+  have hcurv : SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
         (mextDerivₗ J' 1 (SmoothForm.mpullback s hs' A)) =
       SmoothForm.mpullback (fun x ↦ (e (s x) : M)) (h₁.contMDiff.comp (e.contMDiff.comp hs')) σ -
         SmoothForm.mpullback (fun x ↦ (s x : M)) (h₀.contMDiff.comp hs') σ -

@@ -43,9 +43,9 @@ the critical loops of the action relative to a reference loop in
 
 * **The first variation formula.** Along a smooth variation `w` through `f`-seamed paths,
   `w (s, 1) = f (w (s, 0))`, the action relative to `γ₀` has derivative
-  `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
+  `-∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_seamedReferenceAction`), for Hamiltonian
-  vector fields `ι_{X_{H_t}} σ = dH_t`, exactly as for loops: the area swept out by the variation
+  vector fields `ι_{X_{H_t}} σ = -dH_t`, exactly as for loops: the area swept out by the variation
   is the only part of the action that moves.
 * **Critical points.** A smooth seamed path joined to `γ₀` by a seamed cylinder is a critical point
   of the action (`TauCeti.SmoothTwoForm.IsSeamedReferenceActionCritical`) exactly when it solves
@@ -120,23 +120,23 @@ variable [FiniteDimensional ℝ E]
 vanishing on `f`-seamed tori, `H` a jointly `C¹` time-dependent Hamiltonian and `w` a smooth
 variation through `f`-seamed paths, `w (s, 1) = f (w (s, 0))`, whose path `w (s₀, ·)` is joined
 to the reference path `γ₀` by a smooth `f`-seamed cylinder. Then the action of the paths
-`w (s, ·)` relative to `γ₀` has derivative `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all
+`w (s, ·)` relative to `γ₀` has derivative `-∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all
 terms taken at `(s₀, t)`. -/
 theorem IsNondegenerate.hasDerivAt_seamedReferenceAction (h : σ.IsNondegenerate)
     (hT : VanishesOnSeamedTori f σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w) (hseam : ∀ s, w (s, 1) = f (w (s, 0))) {s₀ : ℝ}
     (hcyl : ∃ u, IsSmoothSeamedCylinder I f (fun t ↦ w (s₀, t)) γ₀ u) :
     HasDerivAt (fun s ↦ σ.seamedReferenceAction f H γ₀ fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.val (w (s₀, t))
+      (-∫ t in 0..1, σ.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ := by
   obtain ⟨u, hu⟩ := hcyl
   have hσ : IsSmoothForm I 0 σ.val := σ.isSmoothForm.of_le (by simp)
   have hw1 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w := hwc.of_le (by simp)
-  -- the area term of the action of `w (s, ·)` is the area swept from `s` to `s₀` plus the area
+  -- the area term of the action of `w (s, ·)` is minus the area swept from `s` to `s₀` and the area
   -- of `u`
   have heq : (fun s ↦ σ.seamedReferenceAction f H γ₀ fun t ↦ w (s, t)) = fun s ↦
-      (rectangleIntegral σ.val (w ∘ Prod.map (fun r ↦ s + (s₀ - s) * r) id) (0, 0) (1, 1) +
+      (-rectangleIntegral σ.val (w ∘ Prod.map (fun r ↦ s + (s₀ - s) * r) id) (0, 0) (1, 1) -
         rectangleIntegral σ.val u (0, 0) (1, 1)) - ∫ t in 0..1, H t (w (s, t)) := by
     funext s
     -- the path `w (s, ·)` is joined to `γ₀` through the variation from `s` to `s₀`, then `u`
@@ -151,7 +151,8 @@ theorem IsNondegenerate.hasDerivAt_seamedReferenceAction (h : σ.IsNondegenerate
     ring
   rw [heq]
   exact h.hasDerivAt_sub_intervalIntegral hH hw1
-    ((hasDerivAt_rectangleIntegral_comp_prodMap_affine hσ hw1 s₀ 0 1).add_const _)
+    (((hasDerivAt_rectangleIntegral_comp_prodMap_affine hσ hw1 s₀ 0 1).neg.sub_const _).congr_deriv
+      (neg_neg _))
 
 /-! ### Critical points of the seamed action -/
 
@@ -185,7 +186,7 @@ private theorem IsNondegenerate.hasDerivAt_seamedReferenceAction_zero (h : σ.Is
     (hcyl : ∃ u, IsSmoothSeamedCylinder I f γ γ₀ u) (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w)
     (hseam : ∀ s, w (s, 1) = f (w (s, 0))) (h0 : ∀ t, w (0, t) = γ t) :
     HasDerivAt (fun s ↦ σ.seamedReferenceAction f H γ₀ fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.val (w (0, t))
+      (-∫ t in 0..1, σ.val (w (0, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (0, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (1, 0)]) 0 :=
   h.hasDerivAt_seamedReferenceAction hT hH hwc hseam (funext h0 ▸ hcyl)
@@ -204,9 +205,9 @@ theorem IsNondegenerate.isSeamedReferenceActionCritical (h : σ.IsNondegenerate)
   exists_isSmoothSeamedCylinder := hcyl
   hasDerivAt w hwc hw h0 := by
     convert h.hasDerivAt_seamedReferenceAction_zero hT hH hcyl hwc hw h0 using 1
-    exact (σ.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero
+    rw [σ.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero
       (fun t ht ↦ hsol t (by rwa [uIoo_of_le zero_le_one] at ht))
-      (fun t ↦ (hwc (0, t)).mdifferentiableAt (by simp)) h0).symm
+      (fun t ↦ (hwc (0, t)).mdifferentiableAt (by simp)) h0, neg_zero]
 
 /-- **Seamed solutions are critical.** For a nondegenerate two-form vanishing on `f`-seamed tori
 and a jointly `C¹` Hamiltonian, a smooth seamed solution of `X_H` with seam `f` joined to `γ₀` by a
@@ -248,8 +249,8 @@ private theorem IsSeamedReferenceActionCritical.integral_mul_apply_eq_zero [I.Bo
   -- the first-variation integrand along the chart variation is `φ g`
   exact (intervalIntegral.integral_congr fun t _ ↦ (σ.apply_mfderiv_sinChartVariation
     (n := ⊤) le_top hJo hJ hTJ hφ hφJ hc.contMDiff t).symm).trans
-    ((h.hasDerivAt_seamedReferenceAction_zero hT hH hc.exists_isSmoothSeamedCylinder hwc hseam
-      h0).unique (hc.hasDerivAt hwc hseam h0))
+    (neg_eq_zero.1 ((h.hasDerivAt_seamedReferenceAction_zero hT hH
+      hc.exists_isSmoothSeamedCylinder hwc hseam h0).unique (hc.hasDerivAt hwc hseam h0)))
 
 /-- **Critical points of the seamed action solve the Hamiltonian equation.** Let `σ` be a
 nondegenerate two-form vanishing on `f`-seamed tori on a manifold without boundary modelled on a

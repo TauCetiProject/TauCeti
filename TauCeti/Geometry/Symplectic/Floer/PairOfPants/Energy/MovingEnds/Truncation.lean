@@ -31,8 +31,8 @@ the disc `‖w‖ ≤ 2 exp (2π)`, and the scales are nonzero. For `R ≥ 1` th
 on an open set containing `Σ_R`, into a finite-dimensional manifold with a nondegenerate
 two-form `ω`,
 
-`∫_{Σ_R} E = ∫_{Σ_R} u^*ω + β(R - 1) (∑ i, ∫₀¹ H_i(t, u(φ_i(R + i t))) dt -`
-`  ∫₀¹ Hout(t, u(φ_∞(-R + i t))) dt) - ∫_{Σ_R} R_K(u)`,
+`∫_{Σ_R} E = ∫_{Σ_R} u^*ω - β(R - 1) (∑ i, ∫₀¹ H_i(t, u(φ_i(R + i t))) dt -`
+`  ∫₀¹ Hout(t, u(φ_∞(-R + i t))) dt) + ∫_{Σ_R} R_K(u)`,
 
 where `φ_i(z) = c i + a i φ₀(z)` is the end lift of the input `i`, `φ_∞` that of the output, and
 `β = smoothTransition`, so the boundary factor equals one for `R ≥ 2`.
@@ -495,9 +495,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePertu
           Complex.I) u z =
       (∫ z in φ '' (Icc a₁ b₁ ×ˢ Ico (-1 / 2 : ℝ) (-1 / 2 + 1)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (P b₁ * (∫ t in (-1 / 2 : ℝ)..-1 / 2 + 1, Hφ t (u (φ (b₁, t)))) -
-          P a₁ * ∫ t in (-1 / 2 : ℝ)..-1 / 2 + 1, Hφ t (u (φ (a₁, t)))) -
+          P a₁ * ∫ t in (-1 / 2 : ℝ)..-1 / 2 + 1, Hφ t (u (φ (a₁, t)))) +
         ∫ z in φ '' (Icc a₁ b₁ ×ˢ Ico (-1 / 2 : ℝ) (-1 / 2 + 1)),
           ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -528,9 +528,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePertu
           Complex.I) u z =
       (∫ z in movingEndPiece c a R (some i),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
-          (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
+          (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) +
         ∫ z in movingEndPiece c a R (some i), ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
@@ -581,9 +581,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePertu
           Complex.I) u z =
       (∫ z in movingEndPiece c a R none,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
-          (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) -
+          (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) +
         ∫ z in movingEndPiece c a R none, ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
@@ -654,9 +654,9 @@ manifold with a nondegenerate two-form, and of the output end at `∞` with the 
 Hamiltonian `Hout`. Write its components in the global coordinate `z = s + i t` of `ℂ` as
 `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)`. Suppose the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise
 disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, and let `u` be `C¹` on an open set `V` containing
-the truncation `Σ_R`, `R ≥ 1`. Then the Floer energy over `Σ_R` is the symplectic area, plus
+the truncation `Σ_R`, `R ≥ 1`. Then the Floer energy over `Σ_R` is the symplectic area, minus
 `β(R - 1)` times the integrals of the input Hamiltonians along the circles `s = R` of the input
-ends minus that of the output Hamiltonian along the circle `s = -R` of the output end, minus the
+ends minus that of the output Hamiltonian along the circle `s = -R` of the output end, plus the
 integrated curvature. The densities are integrable over `Σ_R` automatically, and nothing is assumed
 about `u` off `V`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation
@@ -674,11 +674,11 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation_
           Complex.I) u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
-            (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) -
+            (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -761,9 +761,9 @@ space target.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation`,
 for period-one `C¹` Hamiltonians on a symplectic vector space and a map `u` which is `C¹` on an
 open set containing the truncation `Σ_R`, `R ≥ 1`, the Floer energy over `Σ_R` is the symplectic
-area, plus `β(R - 1)` times the integrals of the input Hamiltonians along the circles `s = R` of
+area, minus `β(R - 1)` times the integrals of the input Hamiltonians along the circles `s = R` of
 the input ends minus that of the output Hamiltonian along the circle `s = -R` of the output end,
-minus the integrated curvature. This is the special case of a constant form. -/
+plus the integrated curvature. This is the special case of a constant form. -/
 theorem integral_floerEnergyDensity_puncturedSpherePerturbation_truncation
     (ω : SymplecticForm V) (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
     (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
@@ -777,11 +777,11 @@ theorem integral_floerEnergyDensity_puncturedSpherePerturbation_truncation
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * Puncture.zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
-            (Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) -
+            (Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)

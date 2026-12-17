@@ -35,9 +35,9 @@ in the namespace `TauCeti.CotangentBundle`). That is, the angular momentum `L = 
 (`TauCeti.cotangentPlanarAngularMomentum`), times the coordinate `ξ ↦ A₁₀` of the Lie algebra of
 `SO(2)`, is the coadjoint-equivariant moment map of the cotangent lift to `T*(ℝ² ∖ {0})` of the
 rotations of the punctured plane (`isEquivariantMomentMap_cotangentPlanarAngularMomentum_smul`, in
-the namespace `TauCeti.CotangentBundle`): `dL = ι_X ω` for the generator `X` of the lifted
-rotations with `A = J`. The sign is that of the conventions `d⟨μ, ξ⟩ = ι_(ξ_{T*Q}) ω` and
-`ω = -dλ`.
+the namespace `TauCeti.CotangentBundle`): `dL = -ι_X ω` for the generator `X` of the lifted
+rotations with `A = J`. The sign is that of the conventions `d⟨μ, ξ⟩ = -ι_(ξ_{T*Q}) ω` and
+`ω = dλ`.
 
 ## Main results
 

@@ -14,7 +14,7 @@ Let `u, w` be an orthonormal pair in a real inner product space `V`, with polar 
 `e_r = cos θ u + sin θ w` and `e_θ = -sin θ u + cos θ w`. The cotangent lift of polar coordinates
 `TauCeti.polarCanonical` writes a momentum as `p = p_r e_r + (L / r) e_θ` and pairs the angle `θ`
 with the angular momentum `L`: the coordinates `(r, θ, p_r, L)` are canonical
-(`TauCeti.stdSymplecticForm_fderiv_polarCanonical`). This file checks that the tangential
+(`TauCeti.canSymplecticForm_fderiv_polarCanonical`). This file checks that the tangential
 component `p_θ = L / r` of the momentum, the other natural candidate, is *not* the momentum
 conjugate to `θ`.
 
@@ -28,13 +28,13 @@ At every point, including `r = 0`, where it is still smooth:
   (`TauCeti.Examples.CentralForce.inner_snd_polarTangential_fderiv_fst`), not to
   `p_r dr + p_θ dθ`;
 * it pulls the standard form `ω₀ = Σ dqᵢ ∧ dpᵢ` back to `dr ∧ dp_r + dθ ∧ d(r p_θ)`
-  (`TauCeti.Examples.CentralForce.stdSymplecticForm_fderiv_polarTangential`);
+  (`TauCeti.Examples.CentralForce.canSymplecticForm_fderiv_polarTangential`);
 * so this pullback is the standard form `dr ∧ dp_r + dθ ∧ dp_θ` of the two coordinate planes
   exactly at the points with `r = 1` and `p_θ = 0`
-  (`TauCeti.Examples.CentralForce.stdSymplecticForm_fderiv_polarTangential_eq_iff`).
+  (`TauCeti.Examples.CentralForce.canSymplecticForm_fderiv_polarTangential_eq_iff`).
 
 Whatever the vectors `u` and `w`, the pullback is the standard form at the points of no nonempty
-open set (`TauCeti.Examples.CentralForce.not_forall_stdSymplecticForm_fderiv_polarTangential_eq`):
+open set (`TauCeti.Examples.CentralForce.not_forall_canSymplecticForm_fderiv_polarTangential_eq`):
 pairing the directions of `θ` and `p_θ` gives `r ‖e_θ‖² = 1`, which fails at one of two points
 differing only in `r`. So `(r, θ, p_r, p_θ)` is a canonical chart on no open set.
 
@@ -113,11 +113,11 @@ theorem fderiv_polarTangential_apply (u w : V) (x δ : (ℝ × ℝ) × (ℝ × �
 nonempty open set of coordinates `(r, p_r, θ, p_θ)` does the parametrization by the tangential
 momentum pull the standard form `ω₀` of `V × V` back to the standard form
 `dr ∧ dp_r + dθ ∧ dp_θ` of the coordinate planes. -/
-theorem not_forall_stdSymplecticForm_fderiv_polarTangential_eq (u w : V)
+theorem not_forall_canSymplecticForm_fderiv_polarTangential_eq (u w : V)
     {U : Set ((ℝ × ℝ) × (ℝ × ℝ))} (hU : IsOpen U) (hne : U.Nonempty) :
-    ¬ ∀ x ∈ U, ∀ δ δ', stdSymplecticForm (fderiv ℝ (polarTangential u w) x δ)
+    ¬ ∀ x ∈ U, ∀ δ δ', canSymplecticForm (fderiv ℝ (polarTangential u w) x δ)
         (fderiv ℝ (polarTangential u w) x δ') =
-      ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))) δ δ' := by
+      ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ))) δ δ' := by
   intro h
   -- Pairing the angle direction with the direction of `p_θ` gives `r ‖e_θ‖² = 1` on `U`, which
   -- fails at one of two points of `U` differing only in the radius.
@@ -170,29 +170,29 @@ theorem inner_snd_polarTangential_fderiv_fst (x δ : (ℝ × ℝ) × (ℝ × ℝ
 point, the parametrization by the tangential momentum pulls the standard form `ω₀ = Σ dqᵢ ∧ dpᵢ`
 of `V × V` back to the standard form of the canonical planes `(r, p_r)` and `(θ, L)`, evaluated on
 the derivatives `((δr, δp_r), (δθ, p_θ δr + r δp_θ))` of `(r, p_r, θ, L = r p_θ)`. -/
-theorem stdSymplecticForm_fderiv_polarTangential (x δ δ' : (ℝ × ℝ) × (ℝ × ℝ)) :
-    stdSymplecticForm (fderiv ℝ (polarTangential u w) x δ)
+theorem canSymplecticForm_fderiv_polarTangential (x δ δ' : (ℝ × ℝ) × (ℝ × ℝ)) :
+    canSymplecticForm (fderiv ℝ (polarTangential u w) x δ)
         (fderiv ℝ (polarTangential u w) x δ') =
-      ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ)))
+      ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ)))
         (δ.1, (δ.2.1, x.2.2 * δ.1.1 + x.1.1 * δ.2.2))
         (δ'.1, (δ'.2.1, x.2.2 * δ'.1.1 + x.1.1 * δ'.2.2)) := by
-  rw [stdSymplecticForm_apply, fderiv_polarTangential_apply, fderiv_polarTangential_apply,
+  rw [canSymplecticForm_apply, fderiv_polarTangential_apply, fderiv_polarTangential_apply,
     inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw,
     inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw, SymplecticForm.prod_apply,
-    stdSymplecticForm_real_apply, stdSymplecticForm_real_apply]
+    canSymplecticForm_real_apply, canSymplecticForm_real_apply]
   ring
 
 /-- **The tangential coordinates are canonical only where `r = 1` and `p_θ = 0`.** The
 parametrization by the tangential momentum pulls the standard form `ω₀` of `V × V` back to the
 standard form `dr ∧ dp_r + dθ ∧ dp_θ` of the coordinate planes `(r, p_r)` and `(θ, p_θ)` at a point
 exactly when `r = 1` and `p_θ = 0` there. -/
-theorem stdSymplecticForm_fderiv_polarTangential_eq_iff (x : (ℝ × ℝ) × (ℝ × ℝ)) :
-    (∀ δ δ', stdSymplecticForm (fderiv ℝ (polarTangential u w) x δ)
+theorem canSymplecticForm_fderiv_polarTangential_eq_iff (x : (ℝ × ℝ) × (ℝ × ℝ)) :
+    (∀ δ δ', canSymplecticForm (fderiv ℝ (polarTangential u w) x δ)
         (fderiv ℝ (polarTangential u w) x δ') =
-      ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))) δ δ') ↔
+      ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ))) δ δ') ↔
       x.1.1 = 1 ∧ x.2.2 = 0 := by
-  simp only [stdSymplecticForm_fderiv_polarTangential hu hw huw, SymplecticForm.prod_apply,
-    stdSymplecticForm_real_apply]
+  simp only [canSymplecticForm_fderiv_polarTangential hu hw huw, SymplecticForm.prod_apply,
+    canSymplecticForm_real_apply]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ δ δ' ↦ by rw [h₁, h₂]; ring⟩
   · -- Pair the angle direction with the direction of `p_θ`.
     simpa using h ((0, 0), (1, 0)) ((0, 0), (0, 1))

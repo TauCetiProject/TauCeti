@@ -56,7 +56,7 @@ compact set `K`, with zero compactly supported flux.
   times `A i t`. Pushing a compactly supported symplectic vector field forward by a diffeomorphism
   isotopic to the identity with compact support changes it by the Hamiltonian vector field of a
   compactly supported function
-  (`TauCeti.Diffeotopy.exists_hasCompactSupport_eval₂_mfderiv_final_eq_add`), because such a
+  (`TauCeti.Diffeotopy.exists_hasCompactSupport_eval₂_mfderiv_final_eq_sub`), because such a
   diffeomorphism acts trivially on `H¹_c(M)`
   (`TauCeti.Diffeotopy.mpullback_final_sub_mem_exactCompactlySupportedForms`). So the velocity
   fields of the corrected isotopy `ψ_t⁻¹ ∘ φ_t` have compactly supported Hamiltonians at every time,
@@ -222,8 +222,8 @@ theorem exists_contDiff_hasCompactSupport_isHamiltonianVectorField_eulerianField
   rw [compactlySupportedDeRhamCohomology.mk_eq_zero_iff, hval] at hclass
   obtain ⟨f, hf, hfc, hdf⟩ :=
     exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I hclass
-  refine ⟨f, hf, hfc, SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.2 ?_⟩
-  rw [hdf, SmoothTwoForm.coe_interiorₗ]
+  refine ⟨-f, hf.neg, hfc.neg, SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.2 ?_⟩
+  rw [RoughForm.ofFunction_neg, mextDeriv_neg, neg_neg, hdf, SmoothTwoForm.coe_interiorₗ]
   congr 1
   funext x
   simp [Z, Finset.sum_apply, a]

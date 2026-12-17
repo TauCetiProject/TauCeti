@@ -111,12 +111,12 @@ theorem nonempty_singularHomology_sublevelPair_orbitMap_coadjointRepresentation_
   have : SecondCountableTopology (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
     ChartedSpace.secondCountable_of_sigmaCompact
       (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) _
-  -- The height is a component of the moment map `μ` of the coadjoint orbit, for its
-  -- Kirillov–Kostant–Souriau form, which `G` preserves.
-  have hμ := ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+  -- The height is a component of the orbit map `μ` of the coadjoint orbit, a moment map of minus
+  -- its Kirillov–Kostant–Souriau form, which `G` preserves.
+  have hμ := ν.isMomentMap_neg_coadjointOrbitForm
   exact hμ.nonempty_singularHomology_sublevelPair_iso_sigma
-    ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-    (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hi K hac hcb
+    ν.isSymplectic_neg_coadjointOrbitForm.isNondegenerate
+    (fun g ↦ (ν.isSymplecticMap_smul_neg_coadjointOrbitForm g).apply) hi K hac hcb
     (isClosed_Icc.preimage hi.contMDiff.continuous).isCompact hcrit n
 
 end Module.Dual

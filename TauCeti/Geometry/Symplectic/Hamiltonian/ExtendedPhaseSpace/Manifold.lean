@@ -16,11 +16,11 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 # The extended phase space of a time-dependent Hamiltonian on a manifold
 
 Let `(M, σ)` be a manifold with a two-form, symplectic in the main results, and let
-`H : ℝ → M → ℝ` be a time-dependent Hamiltonian, with the conventions `ι_{X_f} σ = df` and
-`{f, g} = σ(X_f, X_g) = df(X_g)`. The **extended phase space** of `M` is `M × T*ℝ`, where the
+`H : ℝ → M → ℝ` be a time-dependent Hamiltonian, with the conventions `ι_{X_f} σ = -df` and
+`{f, g} = σ(X_f, X_g) = dg(X_f)`. The **extended phase space** of `M` is `M × T*ℝ`, where the
 cotangent bundle `T*ℝ = ℝ × ℝ` of the time axis has coordinates the time `t` and its conjugate
-momentum `e` and carries the form `dt ∧ de`. Its two-form is the product
-`σ ⊕ (dt ∧ de)` (`TauCeti.SmoothTwoForm.extended`), which is symplectic when `σ` is. For the
+momentum `e` and carries the canonical form `de ∧ dt`. Its two-form is the product
+`σ ⊕ (de ∧ dt)` (`TauCeti.SmoothTwoForm.extended`), which is symplectic when `σ` is. For the
 cotangent bundle `M = T*Q` of a configuration manifold this is the phase space `T*(Q × ℝ)` of
 time-dependent mechanics: `TauCeti.CotangentBundle.prodDiffeomorph` splits `T*(Q × ℝ)`
 symplectically as `T*Q × T*ℝ`, and here `T*ℝ` is written in its global coordinates `(t, e)`. The
@@ -54,15 +54,15 @@ vector field, and the momentum `e` of the time absorbs the change of energy:
   solves the nonautonomous equation
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasMFDerivAt_fst_of_hasMFDerivAt_extended`).
 
-A time-dependent function `F(t, x)` is an autonomous function on the extended phase space, and its
-Poisson bracket with `K` there is `∂_t F + {F_t, H_t}`
+A time-dependent function `F(t, x)` is an autonomous function on the extended phase space, and the
+Poisson bracket of `K` with it there is `∂_t F + {H_t, F_t}`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_extendedHamiltonian`). This is the rate of
 change of `F` along every solution of the nonautonomous equation
 (`TauCeti.SmoothTwoForm.hasDerivAt_apply_of_hasMFDerivAt`). On a Hausdorff
 boundaryless finite-dimensional manifold, for a jointly `C²` Hamiltonian, it characterises the
 conserved quantities of the maximal time-dependent Hamiltonian flow
 `TauCeti.timeDependentFlowOf`: `F` is constant along the flow wherever the flow is defined exactly
-when `∂_t F + {F_t, H_t} = 0`
+when `∂_t F + {H_t, F_t} = 0`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.forall_apply_timeDependentFlowOf_eq_iff`). No completeness
 of the flow is assumed.
 
@@ -187,26 +187,26 @@ namespace SmoothTwoForm
 
 variable [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
 
-/-- The two-form `σ ⊕ (dt ∧ de)` of the **extended phase space** `M × T*ℝ` of `(M, σ)`, where the
+/-- The two-form `σ ⊕ (de ∧ dt)` of the **extended phase space** `M × T*ℝ` of `(M, σ)`, where the
 coordinates `(t, e)` of `T*ℝ = ℝ × ℝ` are the time and its conjugate momentum. -/
 noncomputable def extended (σ : SmoothTwoForm I M) :
     SmoothTwoForm (I.prod 𝓘(ℝ, ℝ × ℝ)) (M × (ℝ × ℝ)) :=
-  σ.prod (stdSymplecticForm (V := ℝ)).constSmooth
+  σ.prod (canSymplecticForm (V := ℝ)).constSmooth
 
-/-- The form of the extended phase space is the product of `σ` with the standard symplectic form
-of the plane of the time and its conjugate momentum. -/
+/-- The form of the extended phase space is the product of `σ` with the canonical symplectic form
+`de ∧ dt` of the plane of the time and its conjugate momentum. -/
 theorem extended_def (σ : SmoothTwoForm I M) :
-    σ.extended = σ.prod (stdSymplecticForm (V := ℝ)).constSmooth :=
+    σ.extended = σ.prod (canSymplecticForm (V := ℝ)).constSmooth :=
   (rfl)
 
 /-- The form of the extended phase space evaluates on the components of tangent vectors as
-`σ(v₁, w₁) + (δt_v δe_w - δe_v δt_w)`. -/
+`σ(v₁, w₁) + (δe_v δt_w - δt_v δe_w)`. -/
 theorem eval₂_extended (σ : SmoothTwoForm I M) (p : M × (ℝ × ℝ))
     (v w : TangentSpace (I.prod 𝓘(ℝ, ℝ × ℝ)) p) :
-    σ.extended.eval₂ p v w = σ.eval₂ p.1 v.1 w.1 + (v.2.1 * w.2.2 - v.2.2 * w.2.1) := by
+    σ.extended.eval₂ p v w = σ.eval₂ p.1 v.1 w.1 + (v.2.2 * w.2.1 - v.2.1 * w.2.2) := by
   rw [extended_def, eval₂_prod, Manifold.tangentSpaceProdEquiv_apply,
     Manifold.tangentSpaceProdEquiv_apply, SymplecticForm.fromTangentSpace_constSmooth_apply,
-    stdSymplecticForm_apply, NormedSpace.fromTangentSpace_apply,
+    canSymplecticForm_apply, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply]
   simp only [RCLike.inner_apply, conj_trivial]
   ring
@@ -232,7 +232,7 @@ theorem IsHamiltonianVectorField.extended {H : ℝ → M → ℝ} {X : ℝ → (
   rw [isHamiltonianVectorField_iff]
   rintro ⟨x, t, e⟩ w
   refine (eval₂_extended σ _ _ w).trans
-    (Eq.trans ?_ (mvfderiv_extendedHamiltonian_apply (hH (t, x)) w).symm)
+    (Eq.trans ?_ (congrArg Neg.neg (mvfderiv_extendedHamiltonian_apply (hH (t, x)) w).symm))
   simp only [extendedVectorField_fst, extendedVectorField_snd_fst, extendedVectorField_snd_snd]
   linear_combination isHamiltonianVectorField_iff.1 (hX t) x w.1
 
@@ -249,7 +249,7 @@ theorem IsNondegenerate.hamiltonianVectorField_extendedHamiltonian [FiniteDimens
   rw [hσ.extended.flat_hamiltonianVectorField]
   refine ContinuousLinearMap.ext fun w ↦ (flat_apply _ _ _ w).trans ?_
   refine (eval₂_extended σ _ _ w).trans
-    (Eq.trans ?_ (mvfderiv_extendedHamiltonian_apply hH w).symm)
+    (Eq.trans ?_ (congrArg Neg.neg (mvfderiv_extendedHamiltonian_apply hH w).symm))
   simp only [extendedVectorField_fst, extendedVectorField_snd_fst, extendedVectorField_snd_snd]
   linear_combination hσ.eval₂_hamiltonianVectorField (H t) x w.1
 
@@ -301,13 +301,13 @@ theorem IsHamiltonianVectorField.isMIntegralCurve_extended {H : ℝ → M → �
 
 /-- **The rate of change of a time-dependent function along a solution.** If the curve `γ` solves
 the nonautonomous equation `γ' = X_{H_s}(γ)` at time `s` and `F` is differentiable at
-`(s, γ s)`, then `u ↦ F(u, γ u)` has derivative `∂_t F + {F_s, H_s}` at `s`. -/
+`(s, γ s)`, then `u ↦ F(u, γ u)` has derivative `∂_t F + {H_s, F_s}` at `s`. -/
 theorem hasDerivAt_apply_of_hasMFDerivAt {F H : ℝ → M → ℝ} {γ : ℝ → M} {s : ℝ}
     (hF : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ) (uncurry F) (s, γ s))
     (hγ : HasMFDerivAt 𝓘(ℝ) I γ s
       ((1 : ℝ →L[ℝ] ℝ).smulRight (σ.hamiltonianVectorField (H s) (γ s)))) :
     HasDerivAt (fun u ↦ F u (γ u))
-      (deriv (fun u ↦ F u (γ s)) s + σ.poissonBracket (F s) (H s) (γ s)) s := by
+      (deriv (fun u ↦ F u (γ s)) s + σ.poissonBracket (H s) (F s) (γ s)) s := by
   rw [σ.poissonBracket_eq_mvfderiv]
   exact hγ.hasDerivAt_comp_graph hF
 
@@ -346,12 +346,13 @@ theorem hasDerivAt_time_of_hasMFDerivAt_extended {H : ℝ → M → ℝ} {y : �
 
 /-- **The Poisson bracket with the extended Hamiltonian.** A time-dependent function `F(t, x)`,
 read as the function `(x, t, e) ↦ F(t, x)` on the extended phase space, has Poisson bracket
-`∂_t F + {F_t, H_t}` with the extended Hamiltonian, where `F` and `H` are differentiable. -/
+`∂_t F + {H_t, F_t}` with the extended Hamiltonian, which comes first, where `F` and `H` are
+differentiable. -/
 theorem poissonBracket_extendedHamiltonian {F H : ℝ → M → ℝ} {t : ℝ} {x : M}
     (hF : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ) (uncurry F) (t, x))
     (hH : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ) (uncurry H) (t, x)) (e : ℝ) :
-    σ.extended.poissonBracket (fun y ↦ F y.2.1 y.1) (extendedHamiltonian H) (x, (t, e)) =
-      deriv (fun s ↦ F s x) t + σ.poissonBracket (F t) (H t) x := by
+    σ.extended.poissonBracket (extendedHamiltonian H) (fun y ↦ F y.2.1 y.1) (x, (t, e)) =
+      deriv (fun s ↦ F s x) t + σ.poissonBracket (H t) (F t) x := by
   -- `F` read on the extended phase space is the extended Hamiltonian of `F` minus the momentum.
   have hFK : (fun y : M × (ℝ × ℝ) ↦ F y.2.1 y.1) = fun y ↦ extendedHamiltonian F y - y.2.2 :=
     funext fun y ↦ by rw [extendedHamiltonian_apply, add_sub_cancel_left]
@@ -369,22 +370,22 @@ theorem poissonBracket_extendedHamiltonian {F H : ℝ → M → ℝ} {t : ℝ} {
 finite-dimensional manifold with a nondegenerate form, let `H` be a jointly `C²` time-dependent
 Hamiltonian, with maximal time-dependent flow `φ_{s,t}` of `X_{H_t}`, and let `F` be a jointly
 differentiable time-dependent function. Then `F(t, φ_{s,t} x) = F(s, x)` wherever the flow is
-defined exactly when `∂_t F + {F_t, H_t} = 0`. -/
+defined exactly when `∂_t F + {H_t, F_t} = 0`. -/
 theorem forall_apply_timeDependentFlowOf_eq_iff [T2Space M] [BoundarylessManifold I M]
     {F H : ℝ → M → ℝ} (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hF : MDifferentiable (𝓘(ℝ).prod I) 𝓘(ℝ) (uncurry F)) :
     (∀ s t x, ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ σ.hamiltonianVectorField (H u)) →
         F t (timeDependentFlowOf (fun u ↦ σ.hamiltonianVectorField (H u)) s t x) = F s x) ↔
-      ∀ t x, deriv (fun s ↦ F s x) t + σ.poissonBracket (F t) (H t) x = 0 := by
+      ∀ t x, deriv (fun s ↦ F s x) t + σ.poissonBracket (H t) (F t) x = 0 := by
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ σ.hamiltonianVectorField (H u)
   have hX : ContMDiff (𝓘(ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) :=
     hσ.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) hH
-  -- Along the flow from `(s, x)`, `F` changes at the rate `∂_t F + {F_t, H_t}`.
+  -- Along the flow from `(s, x)`, `F` changes at the rate `∂_t F + {H_t, F_t}`.
   have hrate : ∀ {s u : ℝ} {x : M}, ((s, u), x) ∈ timeDependentFlowDomain X →
       HasDerivAt (fun r ↦ F r (timeDependentFlowOf X s r x))
         (deriv (fun r ↦ F r (timeDependentFlowOf X s u x)) u +
-          σ.poissonBracket (F u) (H u) (timeDependentFlowOf X s u x)) u :=
+          σ.poissonBracket (H u) (F u) (timeDependentFlowOf X s u x)) u :=
     fun h ↦ hasDerivAt_apply_of_hasMFDerivAt (hF _) (hasMFDerivAt_timeDependentFlowOf hX h)
   constructor
   · intro hcons t x

@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.MomentMap
 Let a Lie group `G`, with Lie algebra `𝔤`, act smoothly on a manifold `Q`, and let
 `⟨μ(q, p), ξ⟩ = p(ξ_Q(q))` be the moment map of the cotangent-lifted action on `T*Q`
 (`TauCeti.CotangentBundle.momentMap`). Translating the fibres of `T*Q` by a one-form `α`,
-`τ_α (q, p) = (q, p + α_q)`, changes the canonical form `ω = -dλ` to `ω - π^* dα`
+`τ_α (q, p) = (q, p + α_q)`, changes the canonical form `ω = dλ` to `ω + π^* dα`
 (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm`). This file
 records how it moves the moment map:
 

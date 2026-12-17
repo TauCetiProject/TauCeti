@@ -20,11 +20,11 @@ import TauCeti.Analysis.Normed.MulAction
 /-!
 # Hopf reduction: the reduced spaces of `ℂ²` by the diagonal circle
 
-Give `ℂ²` its Kähler form `Ω(v, w) = Im ⟪v, w⟫_ℂ`, which in the coordinates `z_j = q_j + i p_j` is
-`dq₀ ∧ dp₀ + dq₁ ∧ dp₁`. The statements below take any symplectic form `Ω` with this formula, such
+Give `ℂ²` its Kähler form `Ω(v, w) = Im ⟪v, w⟫_ℂ`, which in the coordinates `z_j = p_j + i q_j` is
+`dp₀ ∧ dq₀ + dp₁ ∧ dq₁`. The statements below take any symplectic form `Ω` with this formula, such
 as `(AlmostComplexStructure.ofComplexModule ℂ²).symplecticForm`, `⟪i v, w⟫_ℝ`. The diagonal circle
-action `z ↦ e^(-iθ) z` is Hamiltonian with moment map `μ(z) = ‖z‖² / 2`
-(`TauCeti.hamiltonianVectorField_half_norm_sq_eq_neg_I_smul`). This file computes its
+action `z ↦ e^(iθ) z` is Hamiltonian with moment map `μ(z) = ‖z‖² / 2`
+(`TauCeti.hamiltonianVectorField_half_norm_sq_eq_I_smul`). This file computes its
 symplectic reductions. For `c > 0` the level `μ⁻¹(c)` is the sphere of radius `√(2c)`, which
 `z ↦ √(2c) z` parametrizes by the unit sphere `S³`
 (`TauCeti.range_sqrt_two_mul_smul_coe_sphere_eq_setOf_half_norm_sq_eq`), and the quotient of the
@@ -63,7 +63,7 @@ reflection of `ℝ³`, and reduces `Ω` to `-(c / 2) σ`.
   `4 Im ⟪·, ·⟫_ℂ`.
 * `TauCeti.range_sqrt_two_mul_smul_coe_sphere_eq_setOf_half_norm_sq_eq`: `z ↦ √(2c) z`
   parametrizes the level `‖x‖² / 2 = c`.
-* `TauCeti.hamiltonianVectorField_half_norm_sq_eq_neg_I_smul`: `‖x‖² / 2` is the moment map of the
+* `TauCeti.hamiltonianVectorField_half_norm_sq_eq_I_smul`: `‖x‖² / 2` is the moment map of the
   diagonal circle action.
 * `TauCeti.mpullback_sqrt_two_mul_smul_coe_sphere_constSmooth_eq_mpullback_hopfMap`: the reduced
   form of the level `c` is `(c / 2) σ`.
@@ -180,14 +180,14 @@ theorem mfderiv_hopfMap_eq_zero_iff (z : S³) (v : TangentSpace (𝓡 3) z) :
 
 /-! ### The reduced space of a level -/
 
-/-- **`‖x‖² / 2` generates the reversed diagonal rotation.** For a symplectic form `Ω` on
-`EuclideanSpace ℂ ι` with `Ω(v, w) = Im ⟪v, w⟫_ℂ`, and the convention `ι_(X_H) Ω = dH`, the
-Hamiltonian vector field of `‖x‖² / 2` is `-i x`, the generator of the circle action
-`x ↦ e^(-iθ) x`. So `‖x‖² / 2` is the moment map of that action. -/
-theorem hamiltonianVectorField_half_norm_sq_eq_neg_I_smul {ι : Type*} [Fintype ι]
+/-- **`‖x‖² / 2` generates the diagonal rotation.** For a symplectic form `Ω` on
+`EuclideanSpace ℂ ι` with `Ω(v, w) = Im ⟪v, w⟫_ℂ`, and the convention `ι_(X_H) Ω = -dH`, the
+Hamiltonian vector field of `‖x‖² / 2` is `i x`, the generator of the circle action
+`x ↦ e^(iθ) x`. So `‖x‖² / 2` is the moment map of that action. -/
+theorem hamiltonianVectorField_half_norm_sq_eq_I_smul {ι : Type*} [Fintype ι]
     {Ω : SymplecticForm (EuclideanSpace ℂ ι)} (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im)
     (x : EuclideanSpace ℂ ι) :
-    Ω.hamiltonianVectorField (fun y ↦ ‖y‖ ^ 2 / 2) x = -(I • x) := by
+    Ω.hamiltonianVectorField (fun y ↦ ‖y‖ ^ 2 / 2) x = I • x := by
   have hg : ∀ v w, Ω v (AlmostComplexStructure.ofComplexModule _ w) = ⟪v, w⟫_ℝ := fun v w ↦ by
     rw [AlmostComplexStructure.ofComplexModule_apply, hΩ, inner_smul_right,
       EuclideanSpace.real_inner_eq_re_inner]

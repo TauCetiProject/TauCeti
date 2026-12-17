@@ -24,7 +24,7 @@ written as a map of the plane chart `ℂ ≅ ℝ × ℝ` of the complement of `�
 `K(u)` has compact support in the plane. Its exterior derivative therefore integrates to zero, and
 the Floer energy of `u` for `K` is
 
-`E(u) = ∫ u^* ω - ∫ R_K(u)`
+`E(u) = ∫ u^* ω + ∫ R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedPerturbation`), for a map into
 a manifold with a nondegenerate two-form. Here `∫ u^* ω` is the symplectic area of the map `u`,
@@ -42,15 +42,15 @@ unperturbed problem on the three-pole sphere
 The identity is local: the datum vanishes outside the compact truncation `S_{L + 3}` of the pair
 of pants, so it suffices that `u` be `C¹` near `S_{L + 3}`, for instance a map defined on the pair
 of pants itself, and the energy over every measurable region `D ⊇ S_{L + 3}` is
-`∫_D u^* ω - ∫_D R_K(u)`
+`∫_D u^* ω + ∫_D R_K(u)`
 (`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_cappedPerturbation`, and
 `SymplecticForm.setIntegral_floerEnergyDensity_cappedPerturbation` for a vector space target).
 
 For a solution of the Floer equation `(du - X_K)^{0,1} = 0` with tame almost complex structures
-the energy is nonnegative, so `∫ R_K(u) ≤ ∫ u^* ω`
-(`SmoothTwoForm.IsNondegenerate.integral_hamiltonianCurvature_cappedPerturbation_le`): a map whose
-area is below its integrated curvature is not a solution. For closed `ω` and a solution extending
-to the sphere in the class `A`, the bound reads `∫ R_K(u) ≤ ω(A)`.
+the energy is nonnegative, so `-∫ R_K(u) ≤ ∫ u^* ω`
+(`SmoothTwoForm.IsNondegenerate.neg_integral_hamiltonianCurvature_cappedPerturbation_le`): a map
+whose area is below minus its integrated curvature is not a solution. For closed `ω` and a
+solution extending to the sphere in the class `A`, the bound reads `-∫ R_K(u) ≤ ω(A)`.
 
 For a manifold target the integrated curvature of `K_R`, `R ≥ 0`, is at most
 `2 (B₀ + B₁ + B_∞)` for bounds `|H_q| ≤ B_q` of the end Hamiltonians
@@ -98,8 +98,8 @@ and in a closed manifold, in the namespace `SmoothTwoForm.IsNondegenerate`,
   any region containing the truncation, for maps that are `C¹` near it.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbation`: the
   energy identity along the comparison family.
-* `SmoothTwoForm.IsNondegenerate.integral_hamiltonianCurvature_cappedPerturbation_le`: the area of
-  a solution bounds its integrated curvature.
+* `SmoothTwoForm.IsNondegenerate.neg_integral_hamiltonianCurvature_cappedPerturbation_le`: the
+  area of a solution bounds minus its integrated curvature.
 * `SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff`,
   `SymplecticForm.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff`: finite energy
   is finite area along the comparison family.
@@ -157,7 +157,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 with scaling factor `a` and neck length `L`, built from period-one `C¹` Hamiltonians `H_q`, with
 components `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`.
 For a `C¹` map `u` of the plane into a manifold with a nondegenerate two-form, whose energy density
-and curvature term `R_K(u)` are integrable, the energy of `u` is its symplectic area minus the
+and curvature term `R_K(u)` are integrable, the energy of `u` is its symplectic area plus the
 integral of `R_K(u)`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_cappedPerturbation [FiniteDimensional ℝ E]
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -173,7 +173,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedPerturbation [FiniteDi
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -192,7 +192,7 @@ Let `u` be `C¹` over an open neighbourhood `U` of the truncation `S_{L + 3}`. T
 set `D ⊇ S_{L + 3}` over which the energy density and the curvature `R_K(u)` are
 integrable,
 
-`∫_D E = ∫_D u^* ω - ∫_D R_K(u)`. -/
+`∫_D E = ∫_D u^* ω + ∫_D R_K(u)`. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedPerturbation [FiniteDimensional ℝ E]
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (a L : ℝ)
@@ -212,7 +212,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedPerturbation [Finit
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z in D, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∫ z in D, ω.hamiltonianCurvature
           (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -226,7 +226,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedPerturbation [Finit
     hTD hE hR
 
 /-- **The energy identity along the comparison family.** For every `R`, the energy of a map of the
-plane for the datum `K_R` of the comparison family is its symplectic area minus the integral of
+plane for the datum `K_R` of the comparison family is its symplectic area plus the integral of
 `R_{K_R}(u)`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbation
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -245,7 +245,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbation
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
       (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x
@@ -308,10 +308,11 @@ theorem floerEnergyDensity_cappedComparisonPerturbation_zero (ω : SmoothTwoForm
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) := by
   simp
 
-/-- **The area of a solution bounds its integrated curvature.** If `u` solves the Floer equation
-`(du - X_K)^{0,1} = 0` for the capped perturbation, with almost complex structures `J z` tamed by
-the two-form, then the integral of `R_K(u)` is at most the symplectic area of `u`. -/
-theorem IsNondegenerate.integral_hamiltonianCurvature_cappedPerturbation_le
+/-- **The area of a solution bounds minus its integrated curvature.** If `u` solves the Floer
+equation `(du - X_K)^{0,1} = 0` for the capped perturbation, with almost complex structures `J z`
+tamed by the two-form, then minus the integral of `R_K(u)` is at most the symplectic area of
+`u`. -/
+theorem IsNondegenerate.neg_integral_hamiltonianCurvature_cappedPerturbation_le
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (a L : ℝ)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
@@ -327,7 +328,7 @@ theorem IsNondegenerate.integral_hamiltonianCurvature_cappedPerturbation_le
     (hR : Integrable fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) :
-    ∫ z, ω.hamiltonianCurvature
+    -∫ z, ω.hamiltonianCurvature
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z) ≤
@@ -371,7 +372,7 @@ theorem IsNondegenerate.abs_setIntegral_floerEnergyDensity_cappedComparisonPertu
   have hid := hω.setIntegral_floerEnergyDensity_cappedPerturbation hH hHs
     (comparisonCutoff R) (comparisonNeckLength R) hU hTU hu hTD hE hR
   rw [← cappedComparisonPerturbation_def] at hid
-  rw [hid, sub_sub_cancel_left, abs_neg]
+  rw [hid, add_sub_cancel_left]
   exact ω.abs_setIntegral_hamiltonianCurvature_cappedComparisonPerturbation_le hH hHs hB hR₀ u D
 
 /-- For a `C¹` map into a manifold, with integrable energy and curvature, the energy of every
@@ -486,7 +487,7 @@ vector space target.** Let `K` be the capped perturbation with scaling factor `a
 over an open neighbourhood `U` of the truncation `S_{L + 3}`. Then for every measurable set
 `D ⊇ S_{L + 3}` over which the energy density is integrable,
 
-`∫_D E = ∫_D u^* ω - ∫_D R_K(u)`. -/
+`∫_D E = ∫_D u^* ω + ∫_D R_K(u)`. -/
 theorem setIntegral_floerEnergyDensity_cappedPerturbation (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) (a L : ℝ)
     {U D : Set (ℝ × ℝ)} (hU : IsOpen U)
@@ -499,7 +500,7 @@ theorem setIntegral_floerEnergyDensity_cappedPerturbation (ω : SymplecticForm V
     ∫ z in D, ω.floerEnergyDensity
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      (∫ z in D, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+      (∫ z in D, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         ∫ z in D, ω.hamiltonianCurvature
           (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedPerturbation a L H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -534,7 +535,7 @@ theorem integrable_floerEnergyDensity_cappedComparisonPerturbation_iff (ω : Sym
 /-- **The energy identity along the comparison family, for a vector space target.** For every
 member `K_R` of the comparison family, built from period-one `C¹` Hamiltonians on a symplectic
 vector space, and every `C¹` map `u` of finite energy, the energy over the whole plane is
-`∫ u^* ω - ∫ R_{K_R}(u)`. The curvature term is integrable automatically. -/
+`∫ u^* ω + ∫ R_{K_R}(u)`. The curvature term is integrable automatically. -/
 theorem integral_floerEnergyDensity_cappedComparisonPerturbation (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) (R : ℝ)
     (hu : ContDiff ℝ 1 u)
@@ -546,7 +547,7 @@ theorem integral_floerEnergyDensity_cappedComparisonPerturbation (ω : Symplecti
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z =
-      (∫ z, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+      (∫ z, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x
@@ -583,7 +584,7 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le
       hR₀ u univ
   simp only [Measure.restrict_univ, hamiltonianCurvature_constSmooth] at hbound
   rw [ω.integral_floerEnergyDensity_cappedComparisonPerturbation hH hHs R hu hE,
-    sub_sub_cancel_left, abs_neg]
+    add_sub_cancel_left]
   exact hbound
 
 /-- **The energy of the comparison family on any region.** For a symplectic vector space target,

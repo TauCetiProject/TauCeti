@@ -22,9 +22,9 @@ the unstable manifolds.
 
 The auxiliary Morse comparison complex is the integral Morse complex `MC_*(f, X; R)` shifted by `n`,
 `M_i = MC_{i+n}`, with the integral Morse differential: a critical point `p` of Morse index `j` has
-the Floer degree `j - n`, the degree `μ = ind - n` of the constant orbit at `p` of a `C²`-small
-multiple of `f`
-(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`). In the
+the Floer degree `j - n`, the degree `μ = n - (2n - j)` of the constant orbit at `p` of a
+`C²`-small multiple of `-f`, which has Morse index `2n - j` at `p`
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_sub_manifoldMorseIndex`). In the
 cochain degrees `n - μ` of the PSS comparisons, `p` therefore sits in degree `2n - ind p`, and the
 matrix is the signed Morse matrix `TauCeti.IsAdaptedPseudoGradient.signedMorseMatrix`. The
 results below hold for any degree `d - ind p`, so `d = 2n` gives the comparison complex. The

@@ -23,11 +23,11 @@ ways.
   orbit-reduced space, identified with `μ⁻¹(c) ⧸ G_c` by
   `e [(z, g G_c)] = [g⁻¹ • z]`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductQuotientDiffeomorph`), and
-  its reduced form `η` is characterized by `π_W^* η = pr_M^* ω - pr_O^* ω_KKS` on `W_O`
-  (`existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_sub`, in the namespace
+  its reduced form `η` is characterized by `π_W^* η = pr_M^* ω + pr_O^* ω_KKS` on `W_O`
+  (`existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_add`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
 * **The Sternberg model.** The pullback of `T*(Q ⧸ G)` to the associated coadjoint-orbit bundle
-  `Q ×_G O → Q ⧸ G`, with the Sternberg form, the restriction of `pr₁^* ω + pr₂^* β`, where `β` is
+  `Q ×_G O → Q ⧸ G`, with the Sternberg form, the restriction of `pr₁^* ω - pr₂^* β`, where `β` is
   the two-form on `Q ×_G O` whose pullback along `q ↦ [q, G_c]` is `dα`, for a `G_c`-invariant
   one-form `α` on `Q` pairing every fundamental vector field with `-c`
   (`TauCeti.CotangentBundle.associatedBundleReducedSpaceDiffeomorph`).
@@ -47,7 +47,7 @@ associated-bundle diffeomorphism. Its geometry is read off on the orbit model it
   `g⁻¹ • z + α = p' ∘ dρ` at `g⁻¹ • π z`
   (`TauCeti.CotangentBundle.orbitFiberProductReducedSpaceDiffeomorph_mk`);
 * it pulls the Sternberg form back, along the quotient map `π_W : W_O → W_O ⧸ G`, to the
-  orbit-reduction form `pr_M^* ω - pr_O^* ω_KKS` of `μ⁻¹(O)`, for the canonical form `ω` of `T*Q`
+  orbit-reduction form `pr_M^* ω + pr_O^* ω_KKS` of `μ⁻¹(O)`, for the canonical form `ω` of `T*Q`
   and the Kirillov–Kostant–Souriau form `ω_KKS` of `O`
   (`mpullback_orbitFiberProductReducedSpaceDiffeomorph_quotientMk_prod_symplecticForm`, in the
   namespace `TauCeti.CotangentBundle`). Pullback along the surjective submersion `π_W` is injective
@@ -56,8 +56,8 @@ associated-bundle diffeomorphism. Its geometry is read off on the orbit model it
   the reduced form `η` of `W_O ⧸ G`.
 
 So the reduced space of cotangent reduction at a value that need not be coadjoint-invariant is the
-Sternberg space of the coadjoint-orbit bundle through the orbit model, the form `ω - μ^* ω_KKS` on
-`μ⁻¹(O)` becoming the minimal-coupling form `pr₁^* ω + pr₂^* β`. As for the associated-bundle
+Sternberg space of the coadjoint-orbit bundle through the orbit model, the form `ω + μ^* ω_KKS` on
+`μ⁻¹(O)` becoming the minimal-coupling form `pr₁^* ω - pr₂^* β`. As for the associated-bundle
 picture, the statements take as arguments the data `h`, `hreg`, `n` and `d` from which the
 Marsden–Weinstein–Meyer theorem builds the atlas of the reduced space, and a basis `b` of `𝔤`
 in which the orbit fibre product is cut out.
@@ -74,7 +74,7 @@ in which the orbit fibre product is cut out.
 * `TauCeti.CotangentBundle.proj_orbitFiberProductReducedSpaceDiffeomorph_quotientMk`: the base
   point of the image of `[(z, o)]` is `[π z, o]`.
 * `mpullback_orbitFiberProductReducedSpaceDiffeomorph_quotientMk_prod_symplecticForm`: the
-  Sternberg form pulls back to `pr_M^* ω - pr_O^* ω_KKS` on the orbit fibre product.
+  Sternberg form pulls back to `pr_M^* ω + pr_O^* ω_KKS` on the orbit fibre product.
 
 ## References
 
@@ -344,17 +344,17 @@ private theorem mpullback_comp_quotientMk_orbitFiberProductReducedSpaceDiffeomor
 the two-form on `Q ×_G O` whose pullback along `q ↦ [q, G_c]` is `dα`
 (`Subgroup.existsUnique_mpullback_balancedProductMk_eq_mextDerivₗ`). The diffeomorphism
 `W_O ⧸ G ≃ T*(Q ⧸ G) ×_{Q ⧸ G} (Q ×_G O)`, composed with the quotient map `π_W : W_O → W_O ⧸ G`,
-pulls the Sternberg form, the restriction of `pr₁^* ω + pr₂^* β` along
+pulls the Sternberg form, the restriction of `pr₁^* ω - pr₂^* β` along
 `w ↦ (Bundle.Pullback.lift p w, w.proj)` for the bundle projection `p : Q ×_G O → Q ⧸ G`, back to
 the orbit-reduction form
 
-`pr_M^* ω - pr_O^* ω_KKS`
+`pr_M^* ω + pr_O^* ω_KKS`
 
 on `W_O`, for the canonical symplectic form `ω` of `T*Q`, the Kirillov–Kostant–Souriau form
 `ω_KKS` of `O` and the two projections `pr_M (z, o) = z` and `pr_O (z, o) = o`. This is the
-equation `π_W^* η = pr_M^* ω - pr_O^* ω_KKS` characterizing the reduced form `η` of the
+equation `π_W^* η = pr_M^* ω + pr_O^* ω_KKS` characterizing the reduced form `η` of the
 orbit-reduced space `W_O ⧸ G`
-(`existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_sub`, in the namespace
+(`existsUnique_isSymplectic_mpullback_quotientMk_orbitFiberProduct_eq_add`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), for the pullback of the Sternberg form along the
 diffeomorphism. -/
 theorem mpullback_orbitFiberProductReducedSpaceDiffeomorph_quotientMk_prod_symplecticForm :
@@ -402,11 +402,11 @@ theorem mpullback_orbitFiberProductReducedSpaceDiffeomorph_quotientMk_prod_sympl
                     (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff).prodMk
                   (contMDiff_proj _))
                 (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
-                  (MulAction.orbitRel.Quotient G Q)) β)) =
+                  (MulAction.orbitRel.Quotient G Q)) (-β))) =
         SmoothForm.mpullback
               (fun p : OrbitFiberProduct (momentMap IG G : CotangentBundle I Q → _) c b ↦ p.val.1)
               (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
-              (symplecticForm I Q) -
+              (symplecticForm I Q) +
             SmoothForm.mpullback
               (fun p : OrbitFiberProduct (momentMap IG G : CotangentBundle I Q → _) c b ↦ p.val.2)
               (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
@@ -437,7 +437,7 @@ theorem mpullback_orbitFiberProductReducedSpaceDiffeomorph_quotientMk_prod_sympl
   intro β hβ
   obtain ⟨η, ⟨-, hη⟩, -⟩ := h.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback hreg
     hn d isSymplectic_symplecticForm mpullback_smul_symplecticForm
-  refine Eq.trans ?_ ((h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub hreg
+  refine Eq.trans ?_ ((h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_add hreg
     hn d b mpullback_smul_symplecticForm η).1 hη)
   have hD := mpullback_associatedBundleReducedSpaceDiffeomorph_prod_symplecticForm (h := h)
     (hαinv := hαinv) (hα := hα) hreg hn d hβ η hη

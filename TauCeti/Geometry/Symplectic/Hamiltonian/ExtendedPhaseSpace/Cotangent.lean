@@ -15,11 +15,11 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 Let `Q` be a configuration manifold. The phase space of time-dependent mechanics on `Q` is the
 cotangent bundle `T*(Q × ℝ)` of the extended configuration space, with its canonical symplectic
-form `ω = -dλ`. A covector `z` at `(q, t)` has a component `z|_Q` along `Q` and the momentum
+form `ω = dλ`. A covector `z` at `(q, t)` has a component `z|_Q` along `Q` and the momentum
 `p_t = z(0, ∂_t)` conjugate to the time. This file identifies it with the model
 `T*Q × T*ℝ = T*Q × (ℝ × ℝ)` of
 `TauCeti.Geometry.Symplectic.Hamiltonian.ExtendedPhaseSpace.Manifold`, whose last two coordinates
-are the time `t` and its conjugate momentum `e`, with the form `ω_Q ⊕ (dt ∧ de)`
+are the time `t` and its conjugate momentum `e`, with the form `ω_Q ⊕ (de ∧ dt)`
 (`TauCeti.SmoothTwoForm.extended`).
 
 The diffeomorphism
@@ -29,7 +29,7 @@ The diffeomorphism
 (`TauCeti.CotangentBundle.prodRealDiffeomorph`) is the splitting
 `T*(Q × ℝ) ≃ T*Q × T*ℝ` of `TauCeti.CotangentBundle.prodDiffeomorph` followed by the global
 coordinates `T*ℝ ≃ ℝ × ℝ`, `(t, p) ↦ (t, p 1)` (`TauCeti.CotangentBundle.lineDiffeomorph`). It is
-a symplectomorphism: it pulls `ω_Q ⊕ (dt ∧ de)` back to the canonical symplectic form of
+a symplectomorphism: it pulls `ω_Q ⊕ (de ∧ dt)` back to the canonical symplectic form of
 `T*(Q × ℝ)` (`TauCeti.CotangentBundle.mpullback_prodRealDiffeomorph_extended`). So no sign or
 normalisation changes between the coordinate model and the intrinsic phase space.
 
@@ -45,7 +45,7 @@ on `T*(Q × ℝ)` (`TauCeti.CotangentBundle.extendedHamiltonian_prodRealDiffeomo
   nonautonomous Hamilton equations, in which the time advances at unit speed and `p_t` absorbs the
   change of energy;
 * a time-dependent function `F(t, q, p)` on `T*Q`, read on `T*(Q × ℝ)`, has Poisson bracket
-  `∂_t F + {F_t, H_t}` with `p_t + H`
+  `∂_t F + {H_t, F_t}` with `p_t + H`, which comes first
   (`TauCeti.CotangentBundle.poissonBracket_extendedHamiltonian_prodRealDiffeomorph`), the
   quantity whose vanishing characterises the conserved quantities of the time-dependent flow
   (`TauCeti.SmoothTwoForm.IsNondegenerate.forall_apply_timeDependentFlowOf_eq_iff`);
@@ -172,7 +172,7 @@ theorem prodRealDiffeomorph_symm_snd_apply (w : CotangentBundle I Q × (ℝ × �
   exact congrArg (w.1.snd v.1 + ·) (smul_eq_mul v.2 w.2.2)
 
 /-- **The extended phase space is the cotangent bundle of `Q × ℝ`.** The diffeomorphism
-`T*(Q × ℝ) ≃ T*Q × (ℝ × ℝ)` pulls the form `ω_Q ⊕ (dt ∧ de)` of the extended phase space back to
+`T*(Q × ℝ) ≃ T*Q × (ℝ × ℝ)` pulls the form `ω_Q ⊕ (de ∧ dt)` of the extended phase space back to
 the canonical symplectic form of `T*(Q × ℝ)`. -/
 @[simp]
 theorem mpullback_prodRealDiffeomorph_extended :
@@ -235,8 +235,8 @@ theorem mfderiv_prodRealDiffeomorph_hamiltonianVectorField {H : ℝ → Cotangen
     hσ.hamiltonianVectorField_extendedHamiltonian hH']
 
 /-- **Time-dependent functions on the extended phase space.** A time-dependent function `F` on
-`T*Q`, read on `T*(Q × ℝ)` as `z ↦ F(t, z|_Q)`, has Poisson bracket `∂_t F + {F_t, H_t}` with the
-Hamiltonian `p_t + H(t, z|_Q)`, where `F` and `H` are differentiable. -/
+`T*Q`, read on `T*(Q × ℝ)` as `z ↦ F(t, z|_Q)`, has Poisson bracket `∂_t F + {H_t, F_t}` with the
+Hamiltonian `p_t + H(t, z|_Q)`, which comes first, where `F` and `H` are differentiable. -/
 theorem poissonBracket_extendedHamiltonian_prodRealDiffeomorph
     {F H : ℝ → CotangentBundle I Q → ℝ} {z : CotangentBundle (I.prod 𝓘(ℝ)) (Q × ℝ)}
     (hF : MDifferentiableAt (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) (uncurry F)
@@ -244,10 +244,10 @@ theorem poissonBracket_extendedHamiltonian_prodRealDiffeomorph
     (hH : MDifferentiableAt (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) (uncurry H)
       (z.proj.2, (prodDiffeomorph I 𝓘(ℝ) Q ℝ z).1)) :
     (symplecticForm (I.prod 𝓘(ℝ)) (Q × ℝ)).poissonBracket
-        (fun w ↦ F w.proj.2 (prodDiffeomorph I 𝓘(ℝ) Q ℝ w).1)
-        (extendedHamiltonian H ∘ prodRealDiffeomorph I Q) z =
+        (extendedHamiltonian H ∘ prodRealDiffeomorph I Q)
+        (fun w ↦ F w.proj.2 (prodDiffeomorph I 𝓘(ℝ) Q ℝ w).1) z =
       deriv (fun s ↦ F s (prodDiffeomorph I 𝓘(ℝ) Q ℝ z).1) z.proj.2 +
-        (symplecticForm I Q).poissonBracket (F z.proj.2) (H z.proj.2)
+        (symplecticForm I Q).poissonBracket (H z.proj.2) (F z.proj.2)
           (prodDiffeomorph I 𝓘(ℝ) Q ℝ z).1 := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := Q)).isNondegenerate
   -- Both functions are read on the model `T*Q × (ℝ × ℝ)` and composed with
@@ -268,8 +268,8 @@ theorem poissonBracket_extendedHamiltonian_prodRealDiffeomorph
   rw [← comp_prodRealDiffeomorph]
   refine ((isSymplectic_symplecticForm (I := I.prod 𝓘(ℝ)) (M := Q × ℝ)).isNondegenerate
     |>.poissonBracket_comp hσ.extended (prodRealDiffeomorph I Q).contMDiff
-      mpullback_prodRealDiffeomorph_extended (surjective_mfderiv_prodRealDiffeomorph z) hF'
-      (mdifferentiableAt_extendedHamiltonian hH')).trans ?_
+      mpullback_prodRealDiffeomorph_extended (surjective_mfderiv_prodRealDiffeomorph z)
+      (mdifferentiableAt_extendedHamiltonian hH') hF').trans ?_
   rw [hσ.poissonBracket_extendedHamiltonian hF₀ hH', prodRealDiffeomorph_snd_fst,
     prodRealDiffeomorph_fst]
 

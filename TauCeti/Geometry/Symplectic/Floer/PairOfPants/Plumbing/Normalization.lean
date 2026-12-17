@@ -217,7 +217,7 @@ theorem setIntegral_hamiltonianCurvature_plumbedPerturbation_const (ω : Symplec
     (fun _ _ _ ↦ tendsto_const_nhds) (fun _ _ _ ↦ tendsto_const_nhds)
     (by rw [hE]; exact integrableOn_zero) (by rw [hA]; exact integrableOn_zero)
   rw [hE, hA] at h
-  simp only [integral_zero', zero_add, hamiltonianCurvature_constSmooth] at h
+  simp only [integral_zero', hamiltonianCurvature_constSmooth] at h
   -- The curvature does not depend on the target point, so it is the same along `u` and `0`.
   have hu : (fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ plumbedPerturbation (fun r t (_ : V) ↦ ca r t) (fun r t (_ : V) ↦ cb r t) q L

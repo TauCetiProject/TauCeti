@@ -36,7 +36,7 @@ by `χ_k(g)` (`TauCeti.characterRotationAction`), that is by the rotation
   symplectic action (`TauCeti.hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation`,
   an instance of `TauCeti.SymplecticForm.hamiltonianTorusData_linearActionMomentMap`). That moment
   map is the
-  moment map of the weight model, `μ(q, p) = -½ Σ_k (q_k² + p_k²) α_k` (`TauCeti.weightMomentMap`)
+  moment map of the weight model, `μ(q, p) = ½ Σ_k (q_k² + p_k²) α_k` (`TauCeti.weightMomentMap`)
   (`TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`,
   `TauCeti.toContinuousLinearMap_linearActionMomentMap`).
 * **Its automorphisms are moment twists.** If the weights map `𝔤` onto `ℝ^ι`, then every smooth
@@ -270,8 +270,8 @@ omit [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
 /-- **The quadratic moment map in weight coordinates.** Let `G` act linearly and smoothly on a
 symplectic space `(V, ω_V)`, and let `L : V → ℂ^ι` be a continuous linear map carrying `ω_V` to the
 standard symplectic form and the action of `g` to the rotation `zₖ ↦ χₖ(g) zₖ` through characters
-with real weights `α_k`. Then the quadratic moment map `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` of `V` is the
-moment map of the weight model at `L v`, `-½ Σ_k |(L v)_k|² α_k`. -/
+with real weights `α_k`. Then the quadratic moment map `μ_V(v)(ξ) = ½ ω_V(v, ξ_V v)` of `V` is the
+moment map of the weight model at `L v`, `½ Σ_k |(L v)_k|² α_k`. -/
 theorem linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
     [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V] {ωV : SymplecticForm V}
@@ -289,8 +289,8 @@ theorem linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinear
   ring
 
 /-- **The moment map of the action through characters is the moment map of the weight model.** The
-quadratic moment map `μ(z)(ξ) = ½ ω(ξ_V z, z)` of the linear action of `G` on `(ℂ^ι, ω)` through
-characters with real weights `α_k` is `weightMomentMap α`, `-½ Σ_k (q_k² + p_k²) α_k`. -/
+quadratic moment map `μ(z)(ξ) = ½ ω(z, ξ_V z)` of the linear action of `G` on `(ℂ^ι, ω)` through
+characters with real weights `α_k` is `weightMomentMap α`, `½ Σ_k (q_k² + p_k²) α_k`. -/
 theorem linearActionMomentMap_apply_eq_weightMomentMap_apply
     (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))

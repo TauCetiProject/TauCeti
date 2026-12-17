@@ -15,7 +15,7 @@ import TauCeti.Analysis.Normed.Operator.Exponential
 # Nondegenerate constant orbits of small autonomous Hamiltonians
 
 Let `(V, ω)` be a symplectic vector space and `F : V → ℝ` a `C²` function, with the convention
-`ι_{X_F} ω = dF`. A critical point `p` of `F` is a rest point of the Hamiltonian vector field
+`ι_{X_F} ω = -dF`. A critical point `p` of `F` is a rest point of the Hamiltonian vector field
 `X_{εF} = ε X_F` for every `ε`, so its orbit is constant and `p` is a fixed point of every time map
 of the Hamiltonian evolution of the autonomous Hamiltonian `εF`. This file decides when this fixed
 point is nondegenerate, which is the nondegeneracy required of the generators of a Hamiltonian
@@ -49,7 +49,7 @@ nondegenerate critical point of `F`
 is the step of the comparison between Hamiltonian Floer theory and Morse theory for a `C²`-small
 Morse Hamiltonian `εF` which shows that the constant orbits at the critical points are admissible
 generators. That the constant orbits are the only one-periodic orbits is a separate statement
-(Yorke's period bound). The Conley–Zehnder index of these generators, `n - ind(F)` in the
+(Yorke's period bound). The Conley–Zehnder index of these generators, `ind(F) - n` in the
 coordinates of `ℂⁿ`, is computed in
 `TauCeti.Geometry.Symplectic.Hamiltonian.ConstantOrbit.ConleyZehnder`.
 

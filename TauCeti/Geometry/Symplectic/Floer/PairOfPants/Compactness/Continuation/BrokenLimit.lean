@@ -146,7 +146,7 @@ private theorem integrableOn_and_setIntegral_le_and_tendsto_pantsContinuation
           u z).toLinearMap)
     {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
       ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A)
     (he : Continuous e) :
     IntegrableOn (ω.floerEnergyDensity
@@ -184,7 +184,7 @@ Whitney embedding. Then there are a height `T ≥ T₀` and constants `δ > 0`, 
 Let `uₖ` be smooth solutions on `S` of the Floer equation of `K_{L(pₖ)}` for `J_{pₖ}(z, u)`, with
 `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to a one-periodic orbit `x_q` of
 `H_q` as `R → ∞`, the same for every `k`, whose symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, x_q t) dt` is at most `A`. Then along a
+and whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, x_q t) dt` is at most `A`. Then along a
 subsequence `φ`:
 
 * the parameters converge to some `p₀ ∈ C`, and the solutions converge, locally uniformly after
@@ -254,7 +254,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ C, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), ↑Z ⊆ thricePuncturedSphereReal ∧
@@ -436,7 +436,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ C, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), ↑Z ⊆ thricePuncturedSphereReal ∧

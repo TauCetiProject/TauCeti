@@ -150,9 +150,9 @@ section Kernel
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G] (ω : SymplecticForm E) {F : E → G} {x : E}
 
-/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `ℓ (dF_x v)`. -/
+/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `-ℓ (dF_x v)`. -/
 theorem apply_hamiltonianVectorField_comp (ℓ : G →L[ℝ] ℝ) (hF : DifferentiableAt ℝ F x) (v : E) :
-    ω (ω.hamiltonianVectorField (ℓ ∘ F) x) v = ℓ (fderiv ℝ F x v) := by
+    ω (ω.hamiltonianVectorField (ℓ ∘ F) x) v = -ℓ (fderiv ℝ F x v) := by
   rw [apply_hamiltonianVectorField, fderiv_comp x ℓ.differentiableAt hF, ContinuousLinearMap.fderiv,
     ContinuousLinearMap.comp_apply]
 
@@ -165,7 +165,7 @@ theorem orthogonal_span_hamiltonianVectorField_comp (hF : DifferentiableAt ℝ F
   ext v
   rw [mem_orthogonal_span_iff, Set.forall_mem_range, LinearMap.mem_ker,
     ContinuousLinearMap.coe_coe]
-  simp only [apply_hamiltonianVectorField_comp ω _ hF]
+  simp only [apply_hamiltonianVectorField_comp ω _ hF, neg_eq_zero]
   exact ⟨SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ), fun h ℓ ↦ by rw [h, map_zero]⟩
 
 /-- **The symplectic complement of `ker dF_x`** is spanned by the Hamiltonian vectors
@@ -182,11 +182,12 @@ theorem isCoisotropic_ker_fderiv_iff (hF : DifferentiableAt ℝ F x) :
   rw [isCoisotropic_iff_le, orthogonal_ker_fderiv ω hF, Submodule.span_le, Set.range_subset_iff]
   refine forall_congr' fun ℓ' ↦ ?_
   rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  -- `{ℓ' ∘ F, ℓ ∘ F}(x) = -ℓ (dF_x X_{ℓ' ∘ F}(x))`.
+  -- `{ℓ' ∘ F, ℓ ∘ F}(x) = ℓ (dF_x X_{ℓ' ∘ F}(x))`.
   have hbr : ∀ ℓ : G →L[ℝ] ℝ, ω.poissonBracket (ℓ' ∘ F) (ℓ ∘ F) x =
-      -ℓ (fderiv ℝ F x (ω.hamiltonianVectorField (ℓ' ∘ F) x)) := fun ℓ ↦ by
-    rw [poissonBracket_def, ← apply_hamiltonianVectorField_comp ω ℓ hF, ω.neg_eq]
-  simp only [hbr, neg_eq_zero]
+      ℓ (fderiv ℝ F x (ω.hamiltonianVectorField (ℓ' ∘ F) x)) := fun ℓ ↦ by
+    rw [← neg_poissonBracket, poissonBracket_def, apply_hamiltonianVectorField_comp ω ℓ hF,
+      neg_neg]
+  simp only [hbr]
   exact ⟨fun h ℓ ↦ by rw [h, map_zero], SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)⟩
 
 /-- **Functions of Poisson-commuting components Poisson-commute.** If the components `F_i` of
@@ -198,20 +199,21 @@ theorem poissonBracket_comp_eq_zero {ι : Type*} [Finite ι] {F : E → ι → �
   have := Fintype.ofFinite ι
   have hproj (i : ι) : ContinuousLinearMap.proj (R := ℝ) i ∘ F = (F · i) :=
     funext fun y ↦ ContinuousLinearMap.proj_apply i (F y)
-  -- `dF_x X_{ℓ' ∘ F}(x)` has components `{F_i, ℓ' ∘ F}(x)`.
+  -- `dF_x X_{ℓ' ∘ F}(x)` has components `-{F_i, ℓ' ∘ F}(x)`.
   have hcomp (ℓ' : (ι → ℝ) →L[ℝ] ℝ) (i : ι) :
       fderiv ℝ F x (ω.hamiltonianVectorField (ℓ' ∘ F) x) i =
-        ω.poissonBracket (F · i) (ℓ' ∘ F) x := by
+        -ω.poissonBracket (F · i) (ℓ' ∘ F) x := by
     rw [poissonBracket_def, ← hproj, apply_hamiltonianVectorField_comp ω _ hF,
-      ContinuousLinearMap.proj_apply]
+      ContinuousLinearMap.proj_apply, neg_neg]
   -- Each `X_{F_j}(x)` lies in `ker dF_x`, hence so does each `X_{ℓ' ∘ F}(x)`.
   have hX (ℓ' : (ι → ℝ) →L[ℝ] ℝ) : fderiv ℝ F x (ω.hamiltonianVectorField (ℓ' ∘ F) x) = 0 := by
     have hXj (j : ι) : fderiv ℝ F x (ω.hamiltonianVectorField (F · j) x) = 0 :=
-      funext fun i ↦ by rw [← hproj j, hcomp, hproj, hcomm, Pi.zero_apply]
+      funext fun i ↦ by rw [← hproj j, hcomp, hproj, hcomm, neg_zero, Pi.zero_apply]
     funext i
     rw [hcomp, ← neg_poissonBracket, poissonBracket_def,
-      apply_hamiltonianVectorField_comp ω _ hF, hXj, map_zero, neg_zero, Pi.zero_apply]
-  rw [poissonBracket_def, apply_hamiltonianVectorField_comp ω _ hF, hX, map_zero]
+      apply_hamiltonianVectorField_comp ω _ hF, hXj, map_zero, neg_zero, neg_zero, neg_zero,
+      Pi.zero_apply]
+  rw [poissonBracket_def, apply_hamiltonianVectorField_comp ω _ hF, hX, map_zero, neg_zero]
 
 /-- **Functions of Poisson-commuting components Poisson-commute near a point.** If `F : E → (ι → ℝ)`
 is differentiable near `x` and its components `F_i` pairwise Poisson-commute near `x`, then so do

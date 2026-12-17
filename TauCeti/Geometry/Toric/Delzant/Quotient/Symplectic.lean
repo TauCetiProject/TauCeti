@@ -35,7 +35,7 @@ Both are identified with the orbit directions `𝔫 · x` of the kernel torus
   exactly those carried by the inclusion into `𝔫 · x`
   (`TauCeti.Toric.IsDelzant.ker_mfderiv_delzantQuotientMk_eq_comap`, in
   `TauCeti.Geometry.Toric.Delzant.Quotient.Manifold`).
-* **The null directions of `i^* ω`.** By the moment map equation `ω(t_M(x), v) = d⟨μ, t⟩_x(v)`
+* **The null directions of `i^* ω`.** By the moment map equation `ω(t_M(x), v) = -d⟨μ, t⟩_x(v)`
   (`TauCeti.Toric.hamiltonianVectorField_delzantMomentMap`),
   the tangent space `ker dμ_𝔫` of the level is the symplectic orthogonal of `𝔫 · x`
   (`TauCeti.Toric.ker_fderiv_delzantMomentMap_comp`). So the null directions of `i^* ω` at `x`
@@ -118,22 +118,23 @@ theorem ker_fderiv_delzantMomentMap_comp (x : EuclideanSpace ℝ ι × Euclidean
     change _ = fderiv ℝ (fun y ↦ f y t) x v
     rw [fderiv_clm_apply hf (differentiableAt_const t)]
     simp
-  -- The moment map equation `ω(t_M(x), v) = d⟨μ, t⟩_x(v)`.
+  -- The moment map equation `ω(t_M(x), v) = -d⟨μ, t⟩_x(v)`.
   have hmom (t : ι → ℝ) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-      stdSymplecticForm (weightGenerator (-t) x) v =
-        fderiv ℝ (fun y ↦ delzantMomentMap c y t) x v := by
-    rw [← hamiltonianVectorField_delzantMomentMap, SymplecticForm.apply_hamiltonianVectorField]
+      stdSymplecticForm (weightGenerator t x) v =
+        -fderiv ℝ (fun y ↦ delzantMomentMap c y t) x v := by
+    rw [← hamiltonianVectorField_delzantMomentMap (c := c),
+      SymplecticForm.apply_hamiltonianVectorField]
   ext v
   rw [LinearMap.mem_ker, SymplecticForm.mem_orthogonal_iff]
   simp only [mem_kernelTorusOrbitTangent, forall_exists_index, and_imp]
   constructor
   · rintro h _ t ht rfl
     have h' : fderiv ℝ f x v ⟨t, ht⟩ = 0 := congrArg (fun L ↦ L ⟨t, ht⟩) h
-    exact (hmom t v).trans ((hcomp ⟨t, ht⟩ v).symm.trans h')
+    exact (hmom t v).trans (neg_eq_zero.2 ((hcomp ⟨t, ht⟩ v).symm.trans h'))
   · intro h
     ext t
-    exact (hcomp t v).trans ((hmom t v).symm.trans
-      (h _ t t.property rfl))
+    exact (hcomp t v).trans (neg_eq_zero.1 ((hmom t v).symm.trans
+      (h _ t t.property rfl)))
 
 variable [FiniteDimensional ℝ V]
 

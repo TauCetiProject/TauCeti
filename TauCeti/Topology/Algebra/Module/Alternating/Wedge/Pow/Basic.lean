@@ -52,9 +52,10 @@ normalized powers `ω ^ (r + m) / (r + m)!` and `ω ^ r / r!` agree
 (`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`). Nothing is assumed about
 the pairings `ω(pᵢ, pⱼ)` and `ω(pᵢ, kₗ)`. This is the pointwise content of the symplectic volume
 in coordinates adapted to a Hamiltonian torus action: the orbit directions `qᵢ` are isotropic, pair
-with the directions `pᵢ` of a section of the moment map by `δᵢⱼ`, and vanish against the
-directions `kₗ` along a level, so the symplectic volume factors as the volume of the angle–action
-pairs times the reduced volume of the `kₗ`.
+with the directions `pᵢ` of a section of the moment map by `-δᵢⱼ`, and vanish against the
+directions `kₗ` along a level, so up to the sign `(-1)ᵐ` the symplectic volume factors as the volume
+of the angle–action pairs times the reduced volume of the `kₗ`
+(`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append_eq_mul_prod`).
 
 ## Main definitions
 
@@ -81,14 +82,16 @@ pairs times the reduced volume of the `kₗ`.
   `ω ^ (n + m)` on `m` diagonal pairs followed by `n` further pairs of vectors.
 * `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv`: the value of `ω ^ (n + m)` on
   `m` standard pairs followed by `n` further pairs of vectors.
-* `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv`: the same for the
+* `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`,
+  `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv`: the same for the
   normalized powers `ω ^ k / k!`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_append_eq_mul_prod`: the `(r + m)`-th power of a
   two-form on `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` followed by `2r` vectors on which the `qᵢ`
   vanish takes the value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_append`: the value of `ω ^ (r + m)` on `m`
   standard pairs followed by `2r` vectors on which the `qᵢ` vanish.
-* `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`: the same for the
+* `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append_eq_mul_prod`,
+  `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`: the same for the
   normalized powers.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`: the `m`-th power of a
   two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`.
@@ -369,6 +372,30 @@ theorem wedgePow_add_apply_finProdFinEquiv (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {n 
         (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)))) := by
   simpa using wedgePow_add_apply_finProdFinEquiv_eq_mul_prod ω b 1 h₀₀ (by simpa using h₀₁)
 
+/-- **The normalized power on diagonal pairs followed by further pairs.** Under the hypotheses of
+`ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`, the volume form
+`ω ^ (n + m) / (n + m)!` takes on all the pairs the value `∏ᵢ cᵢ` times the value of `ω ^ n / n!` on
+the last `n` pairs. -/
+theorem inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv_eq_mul_prod
+    (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {n m : ℕ} (b : Fin (n + m) × Fin 2 → E) (c : Fin m → ℝ)
+    (h₀₀ : ∀ i j : Fin (n + m), (i : ℕ) < m → ω ![b (i, 0), b (j, 0)] = 0)
+    (h₀₁ : ∀ i j : Fin (n + m), (hi : (i : ℕ) < m) →
+      ω ![b (i, 0), b (j, 1)] = if i = j then c ⟨i, hi⟩ else 0) :
+    ((n + m).factorial : ℝ)⁻¹ * wedgePow ω (n + m)
+        (fun r ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 (n + m)) r))) =
+      (∏ i, c i) * ((n.factorial : ℝ)⁻¹ * wedgePow ω n (fun r ↦ b (Prod.map
+        (fun j : Fin n ↦ (⟨m + j, by omega⟩ : Fin (n + m))) id
+        (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r))))) := by
+  rw [wedgePow_add_apply_finProdFinEquiv_eq_mul_prod ω b c h₀₀ h₀₁]
+  -- `(n + m)! = (n + m)! / n! * n!`, read as `descFactorial`.
+  have h := Nat.factorial_mul_descFactorial (Nat.le_add_left m n)
+  rw [Nat.add_sub_cancel] at h
+  have hD : ((n + m).descFactorial m : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 fun h ↦ by simp [Nat.descFactorial_eq_zero_iff_lt] at h
+  rw [← h]
+  push_cast
+  field_simp
+
 /-- **The normalized power on standard pairs followed by further pairs.** Under the hypotheses of
 `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv`, the volume form
 `ω ^ (n + m) / (n + m)!` takes on all the pairs the value of `ω ^ n / n!` on the last `n` pairs. -/
@@ -382,15 +409,8 @@ theorem inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv (ω : E [⋀^Fin 2]
       (n.factorial : ℝ)⁻¹ * wedgePow ω n (fun r ↦ b (Prod.map
         (fun j : Fin n ↦ (⟨m + j, by omega⟩ : Fin (n + m))) id
         (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)))) := by
-  rw [wedgePow_add_apply_finProdFinEquiv ω b h₀₀ h₀₁, ← mul_assoc]
-  congr 1
-  -- `(n + m)! = (n + m)! / n! * n!`, read as `descFactorial`.
-  have h := Nat.factorial_mul_descFactorial (Nat.le_add_left m n)
-  rw [Nat.add_sub_cancel] at h
-  have hn : (n.factorial : ℝ) ≠ 0 := by positivity
-  rw [← h]
-  push_cast
-  field_simp
+  simpa using
+    inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv_eq_mul_prod ω b 1 h₀₀ (by simpa using h₀₁)
 
 /-- **The power of a two-form on diagonal pairs followed by a block.** If vectors
 `qᵢ = b (i, 0)` and `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, and
@@ -464,6 +484,28 @@ theorem wedgePow_add_apply_append (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {m r : ℕ}
       (Fin.cast (by omega) t)) = (r + m).descFactorial m * wedgePow ω r k := by
   simpa using wedgePow_add_apply_append_eq_mul_prod ω b 1 k h₀₀ (by simpa using h₀₁) hk
 
+/-- **The normalized power of a two-form on diagonal pairs followed by a block.** Under the
+hypotheses of `ContinuousAlternatingMap.wedgePow_add_apply_append_eq_mul_prod`, the normalized power
+`ω ^ (r + m) / (r + m)!` takes the value `(∏ᵢ cᵢ) ω ^ r (k) / r!` on
+`(q₀, p₀, …, q_{m-1}, p_{m-1}, k₁, …, k_{2r})`. -/
+theorem inv_factorial_mul_wedgePow_add_apply_append_eq_mul_prod (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {m r : ℕ}
+    (b : Fin m × Fin 2 → E) (c : Fin m → ℝ) (k : Fin (2 * r) → E)
+    (h₀₀ : ∀ i j, ω ![b (i, 0), b (j, 0)] = 0)
+    (h₀₁ : ∀ i j, ω ![b (i, 0), b (j, 1)] = if i = j then c i else 0)
+    (hk : ∀ i l, ω ![b (i, 0), k l] = 0) :
+    ((r + m).factorial : ℝ)⁻¹ * wedgePow ω (r + m) (fun t ↦ Fin.append
+      (fun t' ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) t'))) k
+      (Fin.cast (by omega) t)) = (∏ i, c i) * ((r.factorial : ℝ)⁻¹ * wedgePow ω r k) := by
+  rw [wedgePow_add_apply_append_eq_mul_prod ω b c k h₀₀ h₀₁ hk]
+  -- `(r + m)! = r! · (r + m)! / r!`, the descending factorial of `r + m` with `m` factors.
+  have h := Nat.factorial_mul_descFactorial (Nat.le_add_left m r)
+  rw [Nat.add_sub_cancel] at h
+  have hD : ((r + m).descFactorial m : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 fun h ↦ by simp [Nat.descFactorial_eq_zero_iff_lt] at h
+  rw [← h]
+  push_cast
+  field_simp
+
 /-- **The normalized power of a two-form on standard pairs followed by a block.** Under the
 hypotheses of `ContinuousAlternatingMap.wedgePow_add_apply_append`, the normalized power
 `ω ^ (r + m) / (r + m)!` takes the value `ω ^ r (k) / r!` on
@@ -475,16 +517,8 @@ theorem inv_factorial_mul_wedgePow_add_apply_append (ω : E [⋀^Fin 2]→L[ℝ]
     ((r + m).factorial : ℝ)⁻¹ * wedgePow ω (r + m) (fun t ↦ Fin.append
       (fun t' ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) t'))) k
       (Fin.cast (by omega) t)) = (r.factorial : ℝ)⁻¹ * wedgePow ω r k := by
-  rw [wedgePow_add_apply_append ω b k h₀₀ h₀₁ hk, ← mul_assoc]
-  congr 1
-  -- `(r + m)! = r! · (r + m)! / r!`, the descending factorial of `r + m` with `m` factors.
-  have hfac : ((r + m).factorial : ℝ) = r.factorial * (r + m).descFactorial m := by
-    have h := Nat.factorial_mul_descFactorial (Nat.le_add_left m r)
-    rw [Nat.add_sub_cancel] at h
-    exact_mod_cast h.symm
-  have hD : ((r + m).descFactorial m : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.2 fun h ↦ by simp [Nat.descFactorial_eq_zero_iff_lt] at h
-  rw [hfac, mul_inv, mul_assoc, inv_mul_cancel₀ hD, mul_one]
+  simpa using
+    inv_factorial_mul_wedgePow_add_apply_append_eq_mul_prod ω b 1 k h₀₀ (by simpa using h₀₁) hk
 
 /-- **The value of the top power on diagonal pairs.** If vectors `qᵢ = b (i, 0)` and
 `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, then the `m`-th wedge power of

@@ -15,7 +15,7 @@ public import TauCeti.Topology.Algebra.GroupAction.FixedSummand
 # The reduced space of a linear symplectic representation splits off its fixed vectors
 
 Let a Lie group `K` act smoothly and linearly on a finite-dimensional real symplectic vector space
-`(V, ω)` by linear symplectomorphisms, with quadratic moment map `μ(v)(ξ) = ½ ω(ξ_V v, v)`
+`(V, ω)` by linear symplectomorphisms, with quadratic moment map `μ(v)(ξ) = ½ ω(v, ξ_V v)`
 (`TauCeti.SymplecticForm.linearActionMomentMap`). Its reduced space at `0` is the orbit space
 `μ⁻¹(0) / K`, written as the orbit space of the preimage of the coadjoint orbit `{0}`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction`). This is the local model
@@ -105,7 +105,7 @@ variable (I) in
 include hω in
 /-- The **zero level of the normal representation**: the vectors of the symplectic complement
 `(V^K)^ω` of the fixed vectors at which the quadratic momentum map
-`μ(v)(ξ) = ½ ω(ξ_V v, v)` vanishes, as a `K`-invariant subset of `V`. -/
+`μ(v)(ξ) = ½ ω(v, ξ_V v)` vanishes, as a `K`-invariant subset of `V`. -/
 def normalZeroLevel : SubMulAction K V where
   carrier := {v | linearActionMomentMap I K ω v = 0 ∧
     v ∈ ω.orthogonal (Representation.ofDistribMulAction ℝ K V).invariants}

@@ -46,14 +46,14 @@ discs followed by `u` along the whole end, and their capped actions are
   (`TauCeti.Floer.setIntegral_pos_fst_positiveEndCoord_zero_eq_neg_rectangleIntegral`), since that
   part of `S` is the punctured disc `0 < ‖w‖ < 1/2`
   (`TauCeti.Floer.thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_zero`). So the capped
-  action at the capped puncture, where the datum vanishes, is the area `ω(D₀) - ω(u ∘ endDisc)` of
-  the sphere glued from `D₀` and the cone of `u`, and it vanishes when `D₀` is that cone on the
-  unit square (`TauCeti.rectangleIntegral_congr`).
+  action at the capped puncture, where the datum vanishes, is minus the area
+  `ω(D₀) - ω(u ∘ endDisc)` of the sphere glued from `D₀` and the cone of `u`, and it vanishes when
+  `D₀` is that cone on the unit square (`TauCeti.rectangleIntegral_congr`).
 * **The energy identity.** If the Floer energy density and the symplectic area density of `u`
   are integrable over `S`, then
 
-  `∫_S E = (ω(D₀) - ω(u ∘ endDisc)) + A_{H_1}(x_1, D₁ ⋆ u|_1) - A_{H_∞}(x_∞, D ⋆ u|_∞)
-    - ∫_S R_{K_c}(u)`
+  `∫_S E = A_{H_∞}(x_∞, D ⋆ u|_∞) - A_{H_1}(x_1, D₁ ⋆ u|_1) + (ω(D₀) - ω(u ∘ endDisc))
+    + ∫_S R_{K_c}(u)`
 
   (`integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction` in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, like the theorems below). It combines the
@@ -65,12 +65,12 @@ discs followed by `u` along the whole end, and their capped actions are
   almost complex structures tamed by `ω`, with `|H_q| ≤ B_q` and with integrable symplectic area
   density over `S`. Its energy is then integrable and nonnegative, and its integrated curvature
   is at most `B_0 + (B_0 + B_1 + B_∞)` in absolute value, so:
-  - the action of the output, capped by the cap glued from `D₀` and `D₁`, is at most the capped
-    action of the input plus the sphere area and `B_0 + (B_0 + B_1 + B_∞)`
+  - the action of the output, capped by the cap glued from `D₀` and `D₁`, is at least the capped
+    action of the input minus the sphere area and `B_0 + (B_0 + B_1 + B_∞)`
     (`neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_cappedExchangePerturbation`), the
     action bound behind the support of the coefficients of the left unit homotopy;
-  - the energy is at most the sphere area plus the capped action of the input minus that of the
-    output plus `B_0 + (B_0 + B_1 + B_∞)`
+  - the energy is at most the capped action of the output minus that of the input plus the sphere
+    area and `B_0 + (B_0 + B_1 + B_∞)`
     (`integral_floerEnergyDensity_cappedExchangePerturbation_le_asymptoticCappedAction_add`), the
     energy cutoff behind the compactness of the moduli spaces of the family contributing below a
     given action level.
@@ -176,11 +176,11 @@ loops `t ↦ u(φ_1(R + i t))` along the input end at `1` and `t ↦ u(c + φ_�
 recentred output end converge pointwise to loops `x₁` and `x_∞` as `R → ∞`, and whose Floer energy
 density for `K_c` and symplectic area density are integrable over `S`. Let `D₀` and `D₁` be `C¹`
 maps of the plane which end at `s = 1` at the loops of `u` along the circles at height `0` of the
-ends at `0` and `1` and share their seam. Then the energy of `u` is the area of the sphere glued
+ends at `0` and `1` and share their seam. Then the energy of `u` is the asymptotic capped action of
+`x_∞`, capped by the disc glued from `D₀` and `D₁` along `u` followed by `u` along the output end,
+minus that of `x₁`, capped by `D₁` followed by `u` along its end, plus the area of the sphere glued
 from `D₀` and the cone `u ∘ endDisc` of `u` over the circle `s = 0` of the end at `0`, plus the
-asymptotic capped action of `x₁`, capped by `D₁` followed by `u` along its end, minus that of `x_∞`,
-capped by the disc glued from `D₀` and `D₁` along `u` followed by `u` along the output end, minus
-the integrated curvature. -/
+integrated curvature. -/
 theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
@@ -205,11 +205,11 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCapp
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z =
-      (rectangleIntegral ω.val D₀ (0, 0) (1, 1) -
+      asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) xinf -
+        asymptoticCappedAction ω.val (H one) u one D₁ x₁ +
+        (rectangleIntegral ω.val D₀ (0, 0) (1, 1) -
           rectangleIntegral ω.val (u ∘ PSSPlane.negative.endDisc (-(Real.log 2 / (2 * π))))
             (0, 0) (1, 1)) +
-        asymptoticCappedAction ω.val (H one) u one D₁ x₁ -
-        asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) xinf -
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
@@ -221,7 +221,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCapp
       thricePuncturedSphereReal := by
     simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
   have hφ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  -- The energy is the area plus the Hamiltonian terms at the asymptotic orbits minus the
+  -- The energy is the area minus the Hamiltonian terms at the asymptotic orbits plus the
   -- curvature; the area is that of the caps carried out along the ends, and the area beyond the
   -- height `0` of the end at `0` is minus that of the cone of `u`.
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation hH hHs hB hL hc₀ hc₁ huS hx₁ hxinf
@@ -238,10 +238,10 @@ below.** Under the hypotheses of
 without integrability of the energy density, let `u` solve the Floer equation
 `(du - X_{K_c})^{0,1} = 0` on `S` for almost complex structures `J z` on the tangent spaces
 `T_{u(z)} M` tamed by the two-form. Since the energy is nonnegative and the integrated curvature is
-at most `B_0 + (B_0 + B_1 + B_∞)` in absolute value, the area of the sphere glued from `D₀` and the
-cone of `u` plus the asymptotic capped action of the input minus that of the output, capped by the
-disc glued from `D₀` and `D₁` along `u`, is at least `-(B_0 + (B_0 + B_1 + B_∞))`, uniformly in `c`
-and in the neck length `L`. -/
+at most `B_0 + (B_0 + B_1 + B_∞)` in absolute value, the asymptotic capped action of the output,
+capped by the disc glued from `D₀` and `D₁` along `u`, minus that of the input plus the area of the
+sphere glued from `D₀` and the cone of `u` is at least `-(B_0 + (B_0 + B_1 + B_∞))`, uniformly in
+`c` and in the neck length `L`. -/
 theorem neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_cappedExchangePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
@@ -267,11 +267,11 @@ theorem neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_cappedExchangePe
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z).toLinearMap) :
     -(B zero + ∑ q, B q) ≤
-      (rectangleIntegral ω.val D₀ (0, 0) (1, 1) -
+      asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) xinf -
+        asymptoticCappedAction ω.val (H one) u one D₁ x₁ +
+        (rectangleIntegral ω.val D₀ (0, 0) (1, 1) -
           rectangleIntegral ω.val (u ∘ PSSPlane.negative.endDisc (-(Real.log 2 / (2 * π))))
-            (0, 0) (1, 1)) +
-        asymptoticCappedAction ω.val (H one) u one D₁ x₁ -
-        asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) xinf := by
+            (0, 0) (1, 1)) := by
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction hH hHs
@@ -280,15 +280,15 @@ theorem neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_cappedExchangePe
       hc₀ hc₁ (hu.mono thricePuncturedSphereReal_subset_cappedDomain)
       hx₁ hxinf hA hJ hfloer) hA] at hpos
   linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs
-    hB hL hc₀ hc₁ u thricePuncturedSphereReal)).1]
+    hB hL hc₀ hc₁ u thricePuncturedSphereReal)).2]
 
 /-- **The energy cutoff along the input-exchange family capped at `0`, at its capped asymptotic
 orbits.** Under the hypotheses of
 `neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_cappedExchangePerturbation`, the energy
-of the Floer solution `u` is at most the area of the sphere glued from `D₀` and the cone of `u`,
-plus the asymptotic capped action of the input minus that of the output, capped by the
-disc glued from `D₀` and `D₁` along `u`, plus `B_0 + (B_0 + B_1 + B_∞)`, uniformly in `c` and in
-the neck length `L`. So an upper bound on the capped actions bounds the energy. -/
+of the Floer solution `u` is at most the asymptotic capped action of the output, capped by the
+disc glued from `D₀` and `D₁` along `u`, minus that of the input, plus the area of the sphere glued
+from `D₀` and the cone of `u` and `B_0 + (B_0 + B_1 + B_∞)`, uniformly in `c` and in the neck
+length `L`. So a bound on the capped actions bounds the energy. -/
 theorem integral_floerEnergyDensity_cappedExchangePerturbation_le_asymptoticCappedAction_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
@@ -317,11 +317,11 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_le_asymptoticCapp
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z ≤
-      (rectangleIntegral ω.val D₀ (0, 0) (1, 1) -
+      asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) xinf -
+        asymptoticCappedAction ω.val (H one) u one D₁ x₁ +
+        (rectangleIntegral ω.val D₀ (0, 0) (1, 1) -
           rectangleIntegral ω.val (u ∘ PSSPlane.negative.endDisc (-(Real.log 2 / (2 * π))))
             (0, 0) (1, 1)) +
-        asymptoticCappedAction ω.val (H one) u one D₁ x₁ -
-        asymptoticCappedAction ω.val (H inf) u inf (pairOfPantsGluedDisc D₀ D₁ u) xinf +
         (B zero + ∑ q, B q) := by
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction hH hHs
     hB hL hc₀ hc₁ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx₁ hxinf
@@ -329,7 +329,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_le_asymptoticCapp
       hc₀ hc₁ (hu.mono thricePuncturedSphereReal_subset_cappedDomain)
       hx₁ hxinf hA hJ hfloer) hA]
   linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs
-    hB hL hc₀ hc₁ u thricePuncturedSphereReal)).1]
+    hB hL hc₀ hc₁ u thricePuncturedSphereReal)).2]
 
 end SmoothTwoForm.IsNondegenerate
 

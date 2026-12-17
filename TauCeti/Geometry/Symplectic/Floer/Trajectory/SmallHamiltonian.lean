@@ -18,11 +18,11 @@ uniformly tame almost complex structures `J z`. When `F` is a Morse function and
 these are the cylinders whose counts are compared with the Morse trajectories of `F`.
 
 This file shows that for `ε` small, depending only on `ω`, `F` and `K`, the limiting actions at
-the two ends of every finite-energy Floer trajectory of `ε F` with loops in `K` are `ε F(x₀)` and
-`ε F(x₁)` for rest points `x₀`, `x₁ ∈ K` of the Hamiltonian vector field of `ε F`, that is,
+the two ends of every finite-energy Floer trajectory of `ε F` with loops in `K` are `-ε F(x₀)` and
+`-ε F(x₁)` for rest points `x₀`, `x₁ ∈ K` of the Hamiltonian vector field of `ε F`, that is,
 critical points of `F` when `ε ≠ 0`, and that its energy is
 
-`E(u) = ε (F(x₁) - F(x₀))`
+`E(u) = ε (F(x₀) - F(x₁))`
 
 (`TauCeti.SymplecticForm.exists_pos_forall_lintegral_floerEnergyDensity_const_mul_eq`). In
 particular the energy of such trajectories is at most `|ε|` times the oscillation of `F` on `K`,
@@ -35,7 +35,7 @@ realized by `1`-periodic orbits in `K`, and its energy is the difference of thei
 (`TauCeti.SymplecticForm.exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_eq`). The
 `1`-periodic orbits of `ε F` in `K` are constant once `ε` is small
 (`TauCeti.SymplecticForm.exists_pos_forall_eq_const_of_periodic_hamiltonianVectorField_const_mul`,
-by Yorke's period bound). The action of the constant loop at `x` is `ε F(x)`
+by Yorke's period bound). The action of the constant loop at `x` is `-ε F(x)`
 (`TauCeti.SymplecticForm.hamiltonianAction_const`).
 
 On a closed manifold the corresponding statement about the `1`-periodic orbits of `ε F` is
@@ -46,9 +46,9 @@ space, the local model of a symplectic manifold.
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_pos_forall_lintegral_floerEnergyDensity_const_mul_eq`: for small
-  `ε`, the loop actions of a finite-energy Floer trajectory of `ε F` in `K` tend to `ε F(x₀)` and
-  `ε F(x₁)` for rest points `x₀`, `x₁` of the field of `ε F`, and its energy is
-  `ε (F(x₁) - F(x₀))`.
+  `ε`, the loop actions of a finite-energy Floer trajectory of `ε F` in `K` tend to `-ε F(x₀)` and
+  `-ε F(x₁)` for rest points `x₀`, `x₁` of the field of `ε F`, and its energy is
+  `ε (F(x₀) - F(x₁))`.
 * `TauCeti.SymplecticForm.exists_pos_forall_lintegral_floerEnergyDensity_const_mul_le`: for every
   `δ > 0` and small `ε`, such trajectories have energy at most `δ`.
 
@@ -77,8 +77,8 @@ function and `K` a compact set. There is `ε₀ > 0` such that for `|ε| < ε₀
 Let `u` be a `C²` solution of the Floer equation `∂_s u + J (∂_t u - ε X_F(u)) = 0` on
 `ℝ × [0, 1]`, with `1`-periodic loops in `K`, uniformly tame almost complex structures and finite
 energy. Then there are rest points `x₀`, `x₁ ∈ K` of the Hamiltonian vector field of `ε F` (for
-`ε ≠ 0`, critical points of `F`) such that the actions of the loops of `u` tend to `ε F(x₀)` as
-`s → -∞` and to `ε F(x₁)` as `s → ∞`, and the energy of `u` is `ε (F(x₁) - F(x₀))`. -/
+`ε ≠ 0`, critical points of `F`) such that the actions of the loops of `u` tend to `-ε F(x₀)` as
+`s → -∞` and to `-ε F(x₁)` as `s → ∞`, and the energy of `u` is `ε (F(x₀) - F(x₁))`. -/
 theorem exists_pos_forall_lintegral_floerEnergyDensity_const_mul_eq (hF : ContDiff ℝ 2 F)
     (hK : IsCompact K) :
     ∃ ε₀ > (0 : ℝ), ∀ ⦃ε : ℝ⦄, |ε| < ε₀ → ∀ ⦃u : ℝ × ℝ → V⦄
@@ -94,12 +94,12 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_const_mul_eq (hF : ContDi
       ∃ x₀ ∈ K, ∃ x₁ ∈ K, ω.hamiltonianVectorField (fun x ↦ ε * F x) x₀ = 0 ∧
         ω.hamiltonianVectorField (fun x ↦ ε * F x) x₁ = 0 ∧
         Tendsto (fun s ↦ ω.hamiltonianAction (fun _ x ↦ ε * F x) (fun t ↦ u (s, t))) atBot
-          (𝓝 (ε * F x₀)) ∧
+          (𝓝 (-(ε * F x₀))) ∧
         Tendsto (fun s ↦ ω.hamiltonianAction (fun _ x ↦ ε * F x) (fun t ↦ u (s, t))) atTop
-          (𝓝 (ε * F x₁)) ∧
+          (𝓝 (-(ε * F x₁))) ∧
         ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ x ↦ ε * F x) u z) =
-          ENNReal.ofReal (ε * (F x₁ - F x₀)) := by
+          ENNReal.ofReal (ε * (F x₀ - F x₁)) := by
   obtain ⟨ε₀, hε₀, hconst⟩ :=
     exists_pos_forall_eq_const_of_periodic_hamiltonianVectorField_const_mul (ω := ω) hF
       hK.isBounded
@@ -118,14 +118,14 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_const_mul_eq (hF : ContDi
     have h0 := hx 0
     rw [h] at h0
     exact h0.unique (hasDerivAt_const _ _)
-  -- ... and the action of the constant loop at `p` is `ε F(p)`.
+  -- ... and the action of the constant loop at `p` is `-ε F(p)`.
   have haction {x : ℝ → V} (h : x = fun _ ↦ x 0) :
-      ω.hamiltonianAction (fun _ y ↦ ε * F y) x = ε * F (x 0) := by
+      ω.hamiltonianAction (fun _ y ↦ ε * F y) x = -(ε * F (x 0)) := by
     rw [h]
     simp
   rw [haction h₀] at hbot
   rw [haction h₁] at htop
-  rw [haction h₀, haction h₁, ← mul_sub] at hEeq
+  rw [haction h₀, haction h₁, neg_sub_neg, ← mul_sub] at hEeq
   exact ⟨x₀ 0, hx₀K 0, x₁ 0, hx₁K 0, hzero hx₀ h₀, hzero hx₁ h₁, hbot, htop, hEeq⟩
 
 /-- **Floer trajectories of small autonomous Hamiltonians have small energy.** Let `F` be a `C²`
@@ -157,12 +157,12 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_const_mul_le (hF : ContDi
     henergy (hε.trans_le (min_le_left _ _)) hu hper huK hc hJc hJM hfloer hE
   rw [hEeq]
   refine ENNReal.ofReal_le_ofReal ?_
-  -- `ε (F(x₁) - F(x₀)) ≤ |ε| (|F(x₁)| + |F(x₀)|) ≤ |ε| (2 |B| + 1) ≤ δ`.
+  -- `ε (F(x₀) - F(x₁)) ≤ |ε| (|F(x₀)| + |F(x₁)|) ≤ |ε| (2 |B| + 1) ≤ δ`.
   have hεδ : |ε| * (2 * |B| + 1) < δ :=
     (lt_div_iff₀ (by positivity)).1 (hε.trans_le (min_le_right _ _))
   have hF₀ : |F x₀| ≤ |B| := (Real.norm_eq_abs _ ▸ hB x₀ hx₀).trans (le_abs_self B)
   have hF₁ : |F x₁| ≤ |B| := (Real.norm_eq_abs _ ▸ hB x₁ hx₁).trans (le_abs_self B)
-  calc ε * (F x₁ - F x₀) ≤ |ε| * (|F x₁| + |F x₀|) :=
+  calc ε * (F x₀ - F x₁) ≤ |ε| * (|F x₀| + |F x₁|) :=
         (le_abs_self _).trans ((abs_mul _ _).trans_le
           (mul_le_mul_of_nonneg_left (abs_sub _ _) (abs_nonneg ε)))
     _ ≤ |ε| * (2 * |B| + 1) := mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg ε)

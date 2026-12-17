@@ -25,7 +25,7 @@ need not be exact, the symplectic area `∫ u^*ω` stays a separate term: if on 
 integrals `∫₀¹ H_q(t, u(φ_q(s, t))) dt` tend to `h_q` as the signed longitudinal coordinate
 `±s → ∞`, then
 
-`E(u) = ∫ u^*ω + h₀ + h₁ - h_∞ - ∫_S R_K(u)`,
+`E(u) = ∫ u^*ω - h₀ - h₁ + h_∞ + ∫_S R_K(u)`,
 
 where `E(u)` is the integral of the Floer energy density and `R_K` is the curvature of `K`. It
 holds when the energy density, the area density, and the curvature term are integrable, and also
@@ -101,9 +101,9 @@ private theorem contDiffOn_perturbation_comp
     (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).comp
       (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩
 
-/-- On `S`, the energy density plus the curvature is the symplectic area density plus the
+/-- On `S`, the energy density minus the curvature is the symplectic area density minus the
 exterior derivative `∂_s(K_t(u)) - ∂_t(K_s(u))` of the one-form `K(u)`. -/
-private theorem IsNondegenerate.floerEnergyDensity_add_hamiltonianCurvature_eq
+private theorem IsNondegenerate.floerEnergyDensity_sub_hamiltonianCurvature_eq
     [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
@@ -111,12 +111,12 @@ private theorem IsNondegenerate.floerEnergyDensity_add_hamiltonianCurvature_eq
     (hz : z ∈ thricePuncturedSphereReal) :
     ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z +
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z -
       ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) =
       (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) -
         (fderiv ℝ (fun w ↦ K (Complex.equivRealProdCLM.symm w) (u w) Complex.I) z
             stdComplexLineReal -
           fderiv ℝ (fun w ↦ K (Complex.equivRealProdCLM.symm w) (u w) 1) z stdComplexLineImag) := by
@@ -174,7 +174,7 @@ private theorem integral_truncationCutoff_mul_exteriorDeriv_eq
 
 /-- **Integration by parts against the cutoff, for a manifold target.** The energy density,
 weighted by the cutoff at height `T`, is integrable, and its integral is the weighted symplectic
-area, minus the integral of `dχ ∧ K(u)`, minus the weighted curvature. -/
+area, plus the integral of `dχ ∧ K(u)`, plus the weighted curvature. -/
 private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity_eq
     [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
@@ -191,8 +191,8 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
         (∫ z, truncationCutoff T z *
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
-          (∫ z, boundaryForm K u T z) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (∫ z, boundaryForm K u T z) +
           ∫ z, truncationCutoff T z * ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -217,27 +217,27 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
   have hχd' : Integrable fun z ↦ χ z * dT z - χ z * dS z :=
     (integrable_truncationCutoff_mul_fderiv T (contDiffOn_perturbation_comp hK hu Complex.I) _).sub
       (integrable_truncationCutoff_mul_fderiv T (contDiffOn_perturbation_comp hK hu 1) _)
-  have hχad : Integrable fun z ↦ χ z * a z + (χ z * dT z - χ z * dS z) := hχa.add hχd'
+  have hχad : Integrable fun z ↦ χ z * a z - (χ z * dT z - χ z * dS z) := hχa.sub hχd'
   have hχr : Integrable fun z ↦ χ z * r z :=
     hR.bdd_mul (c := 1) (contDiff_truncationCutoff T (n := 1)).continuous.aestronglyMeasurable
       (ae_of_all _ fun z ↦ by
         rw [Real.norm_of_nonneg (truncationCutoff_mem_Icc T z).1]
         exact (truncationCutoff_mem_Icc T z).2)
-  -- Pointwise, the weighted energy density is the weighted area, plus the weighted exterior
-  -- derivative of `K(u)`, minus the weighted curvature; off `S` the cutoff vanishes.
+  -- Pointwise, the weighted energy density is the weighted area, minus the weighted exterior
+  -- derivative of `K(u)`, plus the weighted curvature; off `S` the cutoff vanishes.
   have hpt : (fun z ↦ χ z * ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-      fun z ↦ χ z * a z + (χ z * dT z - χ z * dS z) - χ z * r z := by
+      fun z ↦ χ z * a z - (χ z * dT z - χ z * dS z) + χ z * r z := by
     funext z
     by_cases hz : z ∈ thricePuncturedSphereReal
-    · linear_combination χ z * hω.floerEnergyDensity_add_hamiltonianCurvature_eq hK hu hz
+    · linear_combination χ z * hω.floerEnergyDensity_sub_hamiltonianCurvature_eq hK hu hz
     · have h0 : χ z = 0 := image_eq_zero_of_notMem_tsupport fun h ↦
         hz (mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff h)
       simp [h0]
   rw [hpt]
-  refine ⟨hχad.sub hχr, ?_⟩
-  rw [integral_sub hχad hχr, integral_add hχa hχd', hparts]
+  refine ⟨hχad.add hχr, ?_⟩
+  rw [integral_add hχad hχr, integral_sub hχa hχd', hparts]
   ring
 
 end Parts
@@ -316,8 +316,8 @@ private theorem integral_image_endChart_boundaryForm
 
 /-- **The truncated energy identity, for a manifold target.** For `T ≥ 2` with `K = H_q dt`
 beyond height `T₀ ≤ T`, the energy density weighted by the cutoff at height `T` integrates to the
-weighted symplectic area, plus the signed sum over the three ends of the integrals
-`h_q(s) = ∫₀¹ H_q(t, u(φ_q(s, t))) dt` averaged against `β'(±s - T)`, minus the weighted
+weighted symplectic area, minus the signed sum over the three ends of the integrals
+`h_q(s) = ∫₀¹ H_q(t, u(φ_q(s, t))) dt` averaged against `β'(±s - T)`, plus the weighted
 curvature. -/
 private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity_eq_sum
     [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
@@ -336,9 +336,9 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z, truncationCutoff T z *
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (∑ q, q.endSign * ∫ s, deriv smoothTransition (q.endSign * s - T) *
-          ∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))) -
+          ∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))) +
         ∫ z, truncationCutoff T z * ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -389,7 +389,7 @@ closed symplectic manifold. Let `K` be a perturbation datum on `S = ℂ ∖ {0, 
 Hamiltonians `H_q`. Let `u` be a map which is `C¹` on `S`, whose Floer energy density, symplectic
 area density and curvature term `R_K(u)` are integrable. If on each end `q` the integrals
 `∫₀¹ H_q(t, u(φ_q(s, t))) dt` tend to `h_q` as `±s → ∞`, then
-`∫ E = ∫ u^*ω + h₀ + h₁ - h_∞ - ∫ R_K(u)`. Below the height `T₀` the datum is only required to be
+`∫ E = ∫ u^*ω - h₀ - h₁ + h_∞ + ∫ R_K(u)`. Below the height `T₀` the datum is only required to be
 `C¹`, as for the pair of pants with continuation necks or with compactly supported variations. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm
     (hω : ω.IsNondegenerate)
@@ -415,16 +415,16 @@ theorem IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ∑ q, q.endSign * h q -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ∑ q, q.endSign * h q +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   -- Both sides are the limits as `T → ∞` of the two sides of the truncated identity, the
   -- weighted integrals converging by dominated convergence.
   refine tendsto_nhds_unique (tendsto_integral_truncationCutoff_mul hE) ?_
-  refine ((((tendsto_integral_truncationCutoff_mul hA).add
-    (tendsto_sum_integral_deriv_smoothTransition_mul hK hKH hH hu hh)).sub
+  refine ((((tendsto_integral_truncationCutoff_mul hA).sub
+    (tendsto_sum_integral_deriv_smoothTransition_mul hK hKH hH hu hh)).add
       (tendsto_integral_truncationCutoff_mul hR))).congr' ?_
   filter_upwards [eventually_ge_atTop (max 2 T₀)] with T hT
   exact (hω.integral_truncationCutoff_mul_floerEnergyDensity_eq_sum hK hKH hH hu hR
@@ -436,7 +436,7 @@ hypotheses of
 that the Floer energy density of `u` is nonnegative on `S`, as it is for a solution of the Floer
 equation with tamed almost complex structures. Then no integrability of the energy density is
 needed: the energy of `u`, as a Lebesgue integral, is
-`E = ∫ u^*ω + h₀ + h₁ - h_∞ - ∫ R_K(u)`, and in particular it is finite. -/
+`E = ∫ u^*ω - h₀ - h₁ + h_∞ + ∫ R_K(u)`, and in particular it is finite. -/
 theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm
     (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
@@ -462,8 +462,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularFor
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
       ENNReal.ofReal ((∫ z, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ∑ q, q.endSign * h q -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ∑ q, q.endSign * h q +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
@@ -477,8 +477,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularFor
       hK hKH hH hu hR (by linarith [n.cast_nonneg (α := ℝ), le_max_left 2 T₀])
       (by linarith [n.cast_nonneg (α := ℝ), le_max_right 2 T₀])]
   exact (ENNReal.continuous_ofReal.tendsto _).comp
-    ((((tendsto_integral_truncationCutoff_mul hA).comp hT).add
-      ((tendsto_sum_integral_deriv_smoothTransition_mul hK hKH hH hu hh).comp hT)).sub
+    ((((tendsto_integral_truncationCutoff_mul hA).comp hT).sub
+      ((tendsto_sum_integral_deriv_smoothTransition_mul hK hKH hH hu hh).comp hT)).add
       ((tendsto_integral_truncationCutoff_mul hR).comp hT))
 
 /-- **A nonnegative energy density is integrable, for a manifold target.** Under the hypotheses of
@@ -625,8 +625,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_le_of_eq_smul_endAngularFor
   rw [hω.integral_truncationCutoff_mul_floerEnergyDensity_eq_sum (T := n + max 2 T₀) hK hKH hH hu hR
     (by linarith [n.cast_nonneg (α := ℝ), le_max_left 2 T₀])
     (by linarith [n.cast_nonneg (α := ℝ), le_max_right 2 T₀])]
-  refine (le_norm_self _).trans ((norm_sub_le _ _).trans (add_le_add
-    ((norm_add_le _ _).trans (add_le_add
+  refine (le_norm_self _).trans ((norm_add_le _ _).trans (add_le_add
+    ((norm_sub_le _ _).trans (add_le_add
       (norm_integral_truncationCutoff_mul_le hA (n + max 2 T₀))
       ((norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ hbnd_end n q))))
     (norm_integral_truncationCutoff_mul_le hR (n + max 2 T₀))))

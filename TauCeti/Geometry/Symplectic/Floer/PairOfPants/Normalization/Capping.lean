@@ -705,7 +705,7 @@ theorem setIntegral_hamiltonianCurvature_cappedExchangePerturbation_const (ω : 
     (fun _ ↦ tendsto_const_nhds) (by rw [hE]; exact integrableOn_zero)
     (by rw [hA]; exact integrableOn_zero)
   rw [hE, hA] at h
-  simp only [integral_zero', zero_add] at h
+  simp only [integral_zero'] at h
   linarith
 
 /-- **Normalizing the Hamiltonians shifts the integrated curvature of the input-exchange family

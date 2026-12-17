@@ -17,18 +17,18 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 # Variations of loops and the variational principle for periodic orbits
 
 Let `σ` be a nondegenerate two-form on a manifold `M` modelled on a finite-dimensional space and
-`H : ℝ → M → ℝ` a time-dependent Hamiltonian, with Hamiltonian vector fields `ι_{X_{H_t}} σ = dH_t`.
-A **variation through loops** is a map `w : ℝ × ℝ → M`, `1`-periodic in its second coordinate
-`t`; its loops are `γ_s = w (s, ·)`. An action functional on loops has the form
-`A_H(γ) = a(γ) - ∫₀¹ H(t, γ(t)) dt`, whose area term `a` is the integral of `σ` over a surface
-attached to the loop: a cap for contractible loops
-(`TauCeti.contractibleLoopAction`), a cylinder to a reference loop on all free loops
-(`TauCeti.SmoothTwoForm.referenceAction`). In either case moving the loop changes the area term by
-the area swept out by the variation, and this file collects what follows from that alone.
+`H : ℝ → M → ℝ` a time-dependent Hamiltonian, with Hamiltonian vector fields
+`ι_{X_{H_t}} σ = -dH_t`. A **variation through loops** is a map `w : ℝ × ℝ → M`, `1`-periodic in its
+second coordinate `t`; its loops are `γ_s = w (s, ·)`. An action functional on loops has the form
+`A_H(γ) = a(γ) - ∫₀¹ H(t, γ(t)) dt`, whose area term `a` is minus the integral of `σ` over a surface
+attached to the loop: a cap for contractible loops (`TauCeti.contractibleLoopAction`), a cylinder to
+a reference loop on all free loops (`TauCeti.SmoothTwoForm.referenceAction`). In either case moving
+the loop changes the area term by the area swept out by the variation, and this file collects what
+follows from that alone.
 
 * **The first variation formula.** If the area term of the loops `w (s, ·)` has derivative
-  `-∫₀¹ σ(∂_s w, ∂_t w) dt` at `s₀`, then
-  `d/ds A_H(γ_s) = ∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
+  `∫₀¹ σ(∂_s w, ∂_t w) dt` at `s₀`, then
+  `d/ds A_H(γ_s) = -∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_sub_intervalIntegral`).
 * **Orbits are critical.** Along a variation of a solution `γ` of `γ' = X_{H_t}(γ)`, such as a
   `1`-periodic orbit of `X_H`, the integrand vanishes at `s = 0`
@@ -207,12 +207,13 @@ theorem exists_pos_apply_and_eventually_add_smul_mem_target [I.Boundaryless]
 variable [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
 include h
 
-/-- Pairing `a - X_f` with `b` under `σ`: `σ(a - X_f, b) = -σ(b, a) - df(b)`. This is the
+/-- Pairing `a - X_f` with `b` under `σ`: `σ(a - X_f, b) = -σ(b, a) + df(b)`. This is the
 integrand of the first variation of the action functional. -/
 theorem apply_sub_hamiltonianVectorField (f : M → ℝ) (x : M) (a b : TangentSpace I x) :
-    σ.val x ![a - σ.hamiltonianVectorField f x, b] = -σ.val x ![b, a] - mvfderiv I f x b := by
+    σ.val x ![a - σ.hamiltonianVectorField f x, b] = -σ.val x ![b, a] + mvfderiv I f x b := by
   rw [← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply, ← flat_apply, map_sub,
-    sub_apply, flat_apply, flat_apply, h.eval₂_hamiltonianVectorField, SmoothBundleForm.eval₂_swap]
+    sub_apply, flat_apply, flat_apply, h.eval₂_hamiltonianVectorField, SmoothBundleForm.eval₂_swap,
+    sub_neg_eq_add]
 
 /-- For a jointly `C¹` time-dependent Hamiltonian `H` and a `C¹` map `w` of the plane, the
 integrand `t ↦ σ(∂_t w - X_{H_t}(w), ∂_s w)` of the first variation of an action functional,
@@ -224,7 +225,7 @@ theorem continuous_apply_sub_hamiltonianVectorField {H : ℝ → M → ℝ}
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)] :=
   ((((σ.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hw (1, 0) (0, 1)).comp
-    (continuous_const.prodMk continuous_id)).neg.sub
+    (continuous_const.prodMk continuous_id)).neg.add
     (Manifold.continuous_mvfderiv_apply_mfderiv hH hw s₀)).congr fun t ↦
     (h.apply_sub_hamiltonianVectorField (H t) (w (s₀, t)) _ _).symm
 
@@ -262,26 +263,27 @@ namespace SmoothTwoForm.IsNondegenerate
 /-- **The first variation of an action functional.** Let `σ` be a nondegenerate two-form, `H` a
 jointly `C¹` time-dependent Hamiltonian and `w` a `C¹` map of the plane. If a function `A`, the
 area term of an action functional along the loops `w (s, ·)`, has at `s₀` the derivative
-`-∫₀¹ σ(∂_s w, ∂_t w) dt` of the area swept out by these loops, then
-`A(s) - ∫₀¹ H(t, w(s, t)) dt` has derivative `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with
-all terms taken at `(s₀, t)`. -/
+`∫₀¹ σ(∂_s w, ∂_t w) dt`, minus that of the area swept out by these loops, then
+`A(s) - ∫₀¹ H(t, w(s, t)) dt` has derivative `-∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`,
+with all terms taken at `(s₀, t)`. -/
 theorem hasDerivAt_sub_intervalIntegral (h : σ.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w)
     {A : ℝ → ℝ} {s₀ : ℝ}
-    (hA : HasDerivAt A (-∫ t in 0..1, σ.val (w (s₀, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0),
+    (hA : HasDerivAt A (∫ t in 0..1, σ.val (w (s₀, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1)]) s₀) :
     HasDerivAt (fun s ↦ A s - ∫ t in 0..1, H t (w (s, t)))
-      (∫ t in 0..1, σ.val (w (s₀, t))
+      (-∫ t in 0..1, σ.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ := by
   have hσ : IsSmoothForm I 0 σ.val := σ.isSmoothForm.of_le (by simp)
   convert hA.sub (Manifold.hasDerivAt_intervalIntegral_apply_comp hH hwc s₀ 0 1) using 1
   rw [← intervalIntegral.integral_neg]
-  refine (intervalIntegral.integral_congr fun t _ ↦
-    h.apply_sub_hamiltonianVectorField (H t) (w (s₀, t)) _ _).trans ?_
+  refine (intervalIntegral.integral_congr fun t _ ↦ by
+    rw [h.apply_sub_hamiltonianVectorField (H t) (w (s₀, t)), neg_add, neg_neg,
+      ← sub_eq_add_neg]).trans ?_
   exact intervalIntegral.integral_sub
     (((hσ.continuous_apply_mfderiv hwc (1, 0) (0, 1)).comp
-      (continuous_const.prodMk continuous_id)).neg.intervalIntegrable _ _)
+      (continuous_const.prodMk continuous_id)).intervalIntegrable _ _)
     ((Manifold.continuous_mvfderiv_apply_mfderiv hH hwc s₀).intervalIntegrable _ _)
 
 end SmoothTwoForm.IsNondegenerate

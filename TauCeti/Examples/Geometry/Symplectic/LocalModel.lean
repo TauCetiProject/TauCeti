@@ -13,26 +13,26 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Circl
 
 Near the orbit of a point `p` with stabilizer `H` and momentum value `ν`, a proper Hamiltonian
 action of a Lie group `G` is modelled on `Y = G ×_H (𝔪* × V)`, with the two-form `Ω` descended
-from `-d⟨f, θ⟩ + pr^* ω_V` on `G × (𝔪* × V)`, where `θ` is the left Maurer–Cartan form and
+from `d⟨f, θ⟩ + pr^* ω_V` on `G × (𝔪* × V)`, where `θ` is the left Maurer–Cartan form and
 `f(a, v) = ν + a + μ_V(v)` (`TauCeti.CotangentBundle.balancedProductInducedForm`). This file
 checks the two extreme cases of the model.
 
 **Trivial stabilizer, the cotangent bundle.** For `H` trivial and `ν = 0`, the coadjoint
 stabilizer is `K = G`, so `𝔪 = 𝔤`, `𝔮 = 0` and `V = 0`: the model is `Y = G × 𝔤*`, with fibre map
 `f = id`, the primitive `λ = ⟨η, θ⟩` (`TauCeti.CotangentBundle.inducedLiouvilleForm`) and
-`Ω = -dλ`, the canonical form of `T*G` in the left trivialization
+`Ω = dλ`, the canonical form of `T*G` in the left trivialization
 (`TauCeti.CotangentBundle.inducedForm_id_zero`). At `(1, η)` the Maurer–Cartan form is the
 identity, and on tangent vectors `(ξ, a)` and `(ζ, b)`
 
 `dλ((ξ, a), (ζ, b)) = a(ζ) - b(ξ) - η ⁅ξ, ζ⁆`
 
 (`TauCeti.Examples.LocalModel.eval₂_mextDerivₗ_inducedLiouvilleForm_id_one`), so at `(1, 0)` the
-form `Ω = -dλ` is `b(ξ) - a(ζ)`
+form `Ω = dλ` is `a(ζ) - b(ξ)`
 (`TauCeti.Examples.LocalModel.eval₂_inducedForm_id_one_zero`), the pairing of `𝔪 = 𝔤` with `𝔪*`.
 Translating the fibre of `T*G` by a covector `ν`, that is taking the fibre map `η ↦ ν + η`, adds
-through the term `⟨ν, θ⟩` of the primitive the Kirillov–Kostant–Souriau term `ν ⁅ξ, ζ⁆`:
+through the term `⟨ν, θ⟩` of the primitive the Kirillov–Kostant–Souriau term `-ν ⁅ξ, ζ⁆`:
 
-`Ω((ξ, a), (ζ, b)) = b(ξ) - a(ζ) + ν ⁅ξ, ζ⁆` at `(1, 0)`
+`Ω((ξ, a), (ζ, b)) = a(ζ) - b(ξ) - ν ⁅ξ, ζ⁆` at `(1, 0)`
 
 (`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one_zero`, the case `η = 0` of
 `TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one`). For `ν ≠ 0` this translated
@@ -41,7 +41,7 @@ is `G_ν`, and the model is `G × (𝔤_ν* × V)`.
 
 **Full stabilizer, the quadratic model.** At a fixed point `p`, `H = K = G` and `𝔪 = 𝔮 = 0`. Let
 `G` act linearly on a symplectic vector space `(V, ω_V)` by linear symplectomorphisms, with
-quadratic momentum map `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)`
+quadratic momentum map `μ_V(v)(ξ) = ½ ω_V(v, ξ_V v)`
 (`TauCeti.SymplecticForm.linearActionMomentMap`), and let `ν ∈ 𝔤*` be fixed by the coadjoint
 action. The model is the balanced product `Y = G ×_G V` with fibre map `v ↦ ν + μ_V(v)`
 (`TauCeti.CotangentBundle.fixedPointModelMap`), for the subgroup `K` of `G` that is all of
@@ -55,7 +55,7 @@ compactness of `G` is used; at a fixed point of a proper action the stabilizer `
 
 For the circle acting on `V = ℂ` by `e^{it}`, with `ω(v, w) = Im (conj v w)`, the quadratic
 momentum map on the generator of `t ↦ e^{it}` is
-`μ_V(z) = ½ ω(i z, z) = -½ |z|²`
+`μ_V(z) = ½ ω(z, i z) = ½ |z|²`
 (`TauCeti.Examples.LocalModel.linearActionMomentMap_circle_complex`), the momentum map of the
 circle acting on `ℂ` (`TauCeti.imInnerSymplecticForm_linearActionMomentMap_circle`).
 
@@ -104,7 +104,7 @@ private theorem eval₂_inducedForm_one_of_mvfderiv {f : (E →L[ℝ] ℝ) → E
     (hd : ∀ u : TangentSpace 𝓘(ℝ, E →L[ℝ] ℝ) η, mvfderiv 𝓘(ℝ, E →L[ℝ] ℝ) f η u = u)
     (v w : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ((1 : G), η)) :
     (inducedForm I G (0 : SmoothTwoForm 𝓘(ℝ, E →L[ℝ] ℝ) (E →L[ℝ] ℝ)) hf).eval₂ (1, η) v w =
-      (w.2 : E →L[ℝ] ℝ) v.1 - (v.2 : E →L[ℝ] ℝ) w.1 +
+      (v.2 : E →L[ℝ] ℝ) w.1 - (w.2 : E →L[ℝ] ℝ) v.1 -
         f η (⁅show GroupLieAlgebra I G from v.1, show GroupLieAlgebra I G from w.1⁆ :
           GroupLieAlgebra I G) := by
   -- The tangent space at `(1, η)` is a product only up to unfolding, so we avoid rewriting. For
@@ -114,43 +114,43 @@ private theorem eval₂_inducedForm_one_of_mvfderiv {f : (E →L[ℝ] ℝ) → E
   refine (eval₂_inducedForm_one hf η v w).trans ?_
   refine (congrArg₂ (· + ·) rfl (SmoothBundleForm.eval₂_zero η v.2 w.2)).trans
     ((add_zero _).trans ?_)
-  exact congrArg₂ (· + ·)
-    (congrArg₂ (· - ·) (congrArg (· v.1) (hd w.2)) (congrArg (· w.1) (hd v.2)))
+  exact congrArg₂ (· - ·)
+    (congrArg₂ (· - ·) (congrArg (· w.1) (hd v.2)) (congrArg (· v.1) (hd w.2)))
     (Module.Dual.kirillovForm_apply _ _ _)
 
 /-- **The translated cotangent bundle.** The induced form on `G × 𝔤*` for the fibre map
-`η ↦ ν + η` pairs `(ξ, a)` and `(ζ, b)` at `(1, η)` to `b(ξ) - a(ζ) + (ν + η) ⁅ξ, ζ⁆`. -/
+`η ↦ ν + η` pairs `(ξ, a)` and `(ζ, b)` at `(1, η)` to `a(ζ) - b(ξ) - (ν + η) ⁅ξ, ζ⁆`. -/
 theorem eval₂_inducedForm_const_add_one (ν η : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgebra I G)
     (a b : E →L[ℝ] ℝ) :
     (inducedForm I G (0 : SmoothTwoForm 𝓘(ℝ, E →L[ℝ] ℝ) (E →L[ℝ] ℝ))
         (contMDiff_const_add ν)).eval₂ ((1 : G), η) (ξ, a) (ζ, b) =
-      b ξ - a ζ + (ν + η) (⁅ξ, ζ⁆ : GroupLieAlgebra I G) :=
+      a ζ - b ξ - (ν + η) (⁅ξ, ζ⁆ : GroupLieAlgebra I G) :=
   eval₂_inducedForm_one_of_mvfderiv _ η (fun u ↦ by
     rw [mvfderiv_const_add, mvfderiv_eq_fderiv_apply, fderiv_fun_id]
     exact ContinuousLinearMap.id_apply _) (ξ, a) (ζ, b)
 
 /-- **The KKS term of a translation.** At `(1, 0)`, the induced form on `G × 𝔤*` for the fibre map
-`η ↦ ν + η` is `b(ξ) - a(ζ) + ν ⁅ξ, ζ⁆`: the term `⟨ν, θ⟩` of the primitive contributes
-`ν ⁅ξ, ζ⁆`. -/
+`η ↦ ν + η` is `a(ζ) - b(ξ) - ν ⁅ξ, ζ⁆`: the term `⟨ν, θ⟩` of the primitive contributes
+`-ν ⁅ξ, ζ⁆`. -/
 theorem eval₂_inducedForm_const_add_one_zero (ν : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgebra I G)
     (a b : E →L[ℝ] ℝ) :
     (inducedForm I G (0 : SmoothTwoForm 𝓘(ℝ, E →L[ℝ] ℝ) (E →L[ℝ] ℝ))
         (contMDiff_const_add ν)).eval₂ ((1 : G), (0 : E →L[ℝ] ℝ)) (ξ, a) (ζ, b) =
-      b ξ - a ζ + ν (⁅ξ, ζ⁆ : GroupLieAlgebra I G) := by
+      a ζ - b ξ - ν (⁅ξ, ζ⁆ : GroupLieAlgebra I G) := by
   rw [eval₂_inducedForm_const_add_one, add_zero]
 
 /-- **The cotangent bundle at the identity.** For the fibre map `id`, the induced form at `(1, η)`
-pairs `(ξ, a)` and `(ζ, b)` to `b(ξ) - a(ζ) + η ⁅ξ, ζ⁆`. -/
+pairs `(ξ, a)` and `(ζ, b)` to `a(ζ) - b(ξ) - η ⁅ξ, ζ⁆`. -/
 theorem eval₂_inducedForm_id_one (η : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgebra I G) (a b : E →L[ℝ] ℝ) :
     (inducedForm I G (0 : SmoothTwoForm 𝓘(ℝ, E →L[ℝ] ℝ) (E →L[ℝ] ℝ)) contMDiff_id).eval₂
         ((1 : G), η) (ξ, a) (ζ, b) =
-      b ξ - a ζ + η (⁅ξ, ζ⁆ : GroupLieAlgebra I G) :=
+      a ζ - b ξ - η (⁅ξ, ζ⁆ : GroupLieAlgebra I G) :=
   eval₂_inducedForm_one_of_mvfderiv _ η (fun u ↦ by
     rw [mvfderiv_eq_fderiv_apply, fderiv_id]
     exact ContinuousLinearMap.id_apply _) (ξ, a) (ζ, b)
 
 /-- **The differential of the primitive `λ = ⟨η, θ⟩`.** At `(1, η)` it pairs `(ξ, a)` and `(ζ, b)`
-to `a(ζ) - b(ξ) - η ⁅ξ, ζ⁆`: with `σ = 0` the induced form is `-dλ`. -/
+to `a(ζ) - b(ξ) - η ⁅ξ, ζ⁆`: with `σ = 0` the induced form is `dλ`. -/
 theorem eval₂_mextDerivₗ_inducedLiouvilleForm_id_one (η : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgebra I G)
     (a b : E →L[ℝ] ℝ) :
     (mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (inducedLiouvilleForm I G contMDiff_id)).eval₂
@@ -158,19 +158,16 @@ theorem eval₂_mextDerivₗ_inducedLiouvilleForm_id_one (η : E →L[ℝ] ℝ) 
       a ζ - b ξ - η (⁅ξ, ζ⁆ : GroupLieAlgebra I G) := by
   have h := eval₂_inducedForm_id_one (I := I) (G := G) η ξ ζ a b
   rw [inducedForm_def, map_zero, add_zero] at h
-  have hneg := SmoothBundleForm.eval₂_neg
-    (mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (inducedLiouvilleForm I G contMDiff_id))
-    ((1 : G), η) (ξ, a) (ζ, b)
-  linear_combination hneg - h
+  exact h
 
-/-- **The cotangent bundle at the base point.** At `(1, 0)`, the form `Ω = -dλ` of the model
-`G × 𝔤*` with trivial stabilizer and `ν = 0` is `b(ξ) - a(ζ)`, the pairing of `𝔤` with `𝔤*`. -/
+/-- **The cotangent bundle at the base point.** At `(1, 0)`, the form `Ω = dλ` of the model
+`G × 𝔤*` with trivial stabilizer and `ν = 0` is `a(ζ) - b(ξ)`, the pairing of `𝔤*` with `𝔤`. -/
 theorem eval₂_inducedForm_id_one_zero (ξ ζ : GroupLieAlgebra I G) (a b : E →L[ℝ] ℝ) :
     (inducedForm I G (0 : SmoothTwoForm 𝓘(ℝ, E →L[ℝ] ℝ) (E →L[ℝ] ℝ)) contMDiff_id).eval₂
         ((1 : G), (0 : E →L[ℝ] ℝ)) (ξ, a) (ζ, b) =
-      b ξ - a ζ := by
+      a ζ - b ξ := by
   rw [eval₂_inducedForm_id_one]
-  exact add_zero _
+  exact sub_zero _
 
 end Cotangent
 
@@ -248,12 +245,12 @@ end FixedPoint
 open Complex in
 /-- **The quadratic model of the circle acting on `ℂ`.** On the generator `ξ` of `t ↦ e^{it}`, the
 quadratic momentum map of the circle acting on `(ℂ, Im (conj v w))` is
-`μ_V(z)(ξ) = ½ ω(i z, z) = -½ |z|²`. -/
+`μ_V(z)(ξ) = ½ ω(z, i z) = ½ |z|²`. -/
 theorem linearActionMomentMap_circle_complex (z : ℂ) {ξ : GroupLieAlgebra (𝓡 1) Circle}
     (hξ : mvfderiv (𝓡 1) (fun w : Circle ↦ (w : ℂ)) 1 ξ = I) :
     (imInnerSymplecticForm ℂ).linearActionMomentMap (𝓡 1) Circle z ξ =
-        imInnerSymplecticForm ℂ (I * z) z / 2 ∧
-      (imInnerSymplecticForm ℂ).linearActionMomentMap (𝓡 1) Circle z ξ = -(‖z‖ ^ 2 / 2) := by
+        imInnerSymplecticForm ℂ z (I * z) / 2 ∧
+      (imInnerSymplecticForm ℂ).linearActionMomentMap (𝓡 1) Circle z ξ = ‖z‖ ^ 2 / 2 := by
   refine ⟨?_, ?_⟩
   · rw [SymplecticForm.linearActionMomentMap_apply, fundamentalLinearMap_circle_apply, hξ,
       smul_eq_mul]

@@ -14,7 +14,7 @@ public import TauCeti.Topology.Algebra.GroupAction.OpenCone
 # The reduced space of a linear symplectic representation is a cone
 
 Let a compact Lie group `K` act linearly by symplectomorphisms on a finite-dimensional real
-symplectic vector space `(V, ω)`, with quadratic moment map `μ(v)(ξ) = ½ ω(ξ_V v, v)`
+symplectic vector space `(V, ω)`, with quadratic moment map `μ(v)(ξ) = ½ ω(v, ξ_V v)`
 (`TauCeti.SymplecticForm.linearActionMomentMap`). This is the local model of singular symplectic
 reduction at a point of the zero level: by the Marle–Guillemin–Sternberg normal form, a
 neighbourhood of an orbit in a singular reduced space is modelled on the reduced space

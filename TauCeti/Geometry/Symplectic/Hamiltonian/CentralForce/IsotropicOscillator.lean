@@ -20,14 +20,14 @@ frequency `ν` is the central force with potential `U(r) = m ν² r² / 2`, with
 `H(q, p) = ‖p‖² / (2m) + m ν² ‖q‖² / 2` on the phase space `V × V`. Unlike a general central
 force, it is smooth on the whole phase space, including the collision set `q = 0`, and Hamilton's
 equations `q' = p / m`, `p' = -m ν² q` hold everywhere
-(`TauCeti.stdSymplecticForm_hamiltonianVectorField_isotropicOscillator`).
+(`TauCeti.canSymplecticForm_hamiltonianVectorField_isotropicOscillator`).
 
 For `m ν ≠ 0` they are solved by the linear evolution
 
 `q(t) = cos (ν t) q + sin (ν t) / (m ν) p`,  `p(t) = -m ν sin (ν t) q + cos (ν t) p`
 
 (`TauCeti.isotropicOscillatorEvolution`), which is jointly smooth in time and initial point,
-satisfies the flow law, preserves the standard symplectic form, the energy and the squared angular
+satisfies the flow law, preserves the canonical symplectic form, the energy and the squared angular
 momentum `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²`, and is the only solution: every integral curve of the
 Hamiltonian vector field defined for all times is an orbit of it
 (`TauCeti.eq_isotropicOscillatorEvolution_of_hasDerivAt`). In finite dimension it is therefore the
@@ -51,7 +51,7 @@ half the period of the orbit, are computed in
 
 ## Main declarations
 
-* `TauCeti.stdSymplecticForm_hamiltonianVectorField_isotropicOscillator`: Hamilton's equations.
+* `TauCeti.canSymplecticForm_hamiltonianVectorField_isotropicOscillator`: Hamilton's equations.
 * `TauCeti.isotropicOscillatorVelocity m ν`: the Hamiltonian vector field as a continuous linear
   map, globally Lipschitz (`TauCeti.lipschitzWith_hamiltonianVectorField_isotropicOscillator`).
 * `TauCeti.isotropicOscillatorEvolution m ν t`: the time-`t` evolution.
@@ -60,7 +60,7 @@ half the period of the orbit, are computed in
   of the evolution.
 * `TauCeti.hamiltonianFlow_isotropicOscillator`: the evolution is the Hamiltonian flow.
 * `TauCeti.isotropicOscillatorEvolution_add`: the flow law.
-* `TauCeti.stdSymplecticForm_isotropicOscillatorEvolution`: the evolution is symplectic.
+* `TauCeti.canSymplecticForm_isotropicOscillatorEvolution`: the evolution is symplectic.
 * `TauCeti.centralForceHamiltonian_isotropicOscillatorEvolution`,
   `TauCeti.sq_sub_inner_sq_isotropicOscillatorEvolution`: conservation of energy and of `ℓ²`.
 * `TauCeti.periodic_isotropicOscillatorEvolution`,
@@ -168,15 +168,15 @@ private theorem det_isotropicOscillatorEvolution (hm : m ≠ 0) (hν : ν ≠ 0)
   field_simp
   linear_combination Real.cos_sq_add_sin_sq (ν * t)
 
-/-- The evolution preserves the standard symplectic form of `V × V`. -/
-theorem stdSymplecticForm_isotropicOscillatorEvolution (hm : m ≠ 0) (hν : ν ≠ 0) (t : ℝ)
+/-- The evolution preserves the canonical symplectic form of `V × V`. -/
+theorem canSymplecticForm_isotropicOscillatorEvolution (hm : m ≠ 0) (hν : ν ≠ 0) (t : ℝ)
     (u w : V × V) :
-    stdSymplecticForm (isotropicOscillatorEvolution m ν t u)
-        (isotropicOscillatorEvolution m ν t w) = stdSymplecticForm u w := by
+    canSymplecticForm (isotropicOscillatorEvolution m ν t u)
+        (isotropicOscillatorEvolution m ν t w) = canSymplecticForm u w := by
   have hdet := det_isotropicOscillatorEvolution hm hν t
-  simp only [stdSymplecticForm_apply, isotropicOscillatorEvolution_apply, inner_add_left,
+  simp only [canSymplecticForm_apply, isotropicOscillatorEvolution_apply, inner_add_left,
     inner_add_right, real_inner_smul_left, real_inner_smul_right]
-  linear_combination (⟪u.1, w.2⟫_ℝ - ⟪u.2, w.1⟫_ℝ) * hdet
+  linear_combination (⟪u.2, w.1⟫_ℝ - ⟪u.1, w.2⟫_ℝ) * hdet
 
 /-- The evolution preserves the squared angular momentum `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²`, at every
 point of the phase space, including the collision set. -/
@@ -294,10 +294,10 @@ variable [FiniteDimensional ℝ V]
 
 /-- **Hamilton's equations of the isotropic oscillator** `H(q, p) = ‖p‖² / (2m) + m ν² ‖q‖² / 2`:
 `q' = p / m` and `p' = -m ν² q`. Unlike the general central-force formula
-`TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian`, this holds at every
+`TauCeti.canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian`, this holds at every
 point, including the collision set `q = 0`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_isotropicOscillator (m ν : ℝ) (x : V × V) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField
+theorem canSymplecticForm_hamiltonianVectorField_isotropicOscillator (m ν : ℝ) (x : V × V) :
+    (canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2) x =
       isotropicOscillatorVelocity m ν x := by
   have hH : HasFDerivAt (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2 : V × V → ℝ)
@@ -310,20 +310,20 @@ theorem stdSymplecticForm_hamiltonianVectorField_isotropicOscillator (m ν : ℝ
       simp only [centralForceHamiltonian_apply, div_eq_mul_inv, Pi.add_apply]
     · simp
       ring
-  simpa using stdSymplecticForm_hamiltonianVectorField hH
+  simpa using canSymplecticForm_hamiltonianVectorField hH
 
 /-- The Hamiltonian vector field of the isotropic oscillator is the continuous linear map
 `TauCeti.isotropicOscillatorVelocity`. -/
 theorem hamiltonianVectorField_isotropicOscillator (m ν : ℝ) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField
+    (canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2) =
       ⇑(isotropicOscillatorVelocity (V := V) m ν) :=
-  funext fun x ↦ stdSymplecticForm_hamiltonianVectorField_isotropicOscillator m ν x
+  funext fun x ↦ canSymplecticForm_hamiltonianVectorField_isotropicOscillator m ν x
 
 /-- The Hamiltonian vector field of the isotropic oscillator is globally Lipschitz, being linear. -/
 theorem lipschitzWith_hamiltonianVectorField_isotropicOscillator (m ν : ℝ) :
     LipschitzWith ‖isotropicOscillatorVelocity (V := V) m ν‖₊
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) := by
   rw [hamiltonianVectorField_isotropicOscillator]
   exact ContinuousLinearMap.lipschitzWith _
@@ -332,7 +332,7 @@ theorem lipschitzWith_hamiltonianVectorField_isotropicOscillator (m ν : ℝ) :
 integral curve of its Hamiltonian vector field through `x`. -/
 theorem hasDerivAt_isotropicOscillatorEvolution (hm : m ≠ 0) (hν : ν ≠ 0) (x : V × V) (t : ℝ) :
     HasDerivAt (fun s ↦ isotropicOscillatorEvolution m ν s x)
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)
         (isotropicOscillatorEvolution m ν t x)) t := by
   have hlin : HasDerivAt (fun s ↦ ν * s) ν t := by simpa using (hasDerivAt_id t).const_mul ν
@@ -344,7 +344,7 @@ theorem hasDerivAt_isotropicOscillatorEvolution (hm : m ≠ 0) (hν : ν ≠ 0) 
       (Real.cos (ν * s) • x.1 + (Real.sin (ν * s) / (m * ν)) • x.2,
         (-(m * ν * Real.sin (ν * s))) • x.1 + Real.cos (ν * s) • x.2) :=
     funext fun s ↦ isotropicOscillatorEvolution_apply m ν s x
-  rw [stdSymplecticForm_hamiltonianVectorField_isotropicOscillator, hfun]
+  rw [canSymplecticForm_hamiltonianVectorField_isotropicOscillator, hfun]
   refine HasDerivAt.congr_deriv h ?_
   simp only [isotropicOscillatorVelocity_apply, isotropicOscillatorEvolution_apply, Prod.mk.injEq,
     smul_add, smul_smul]
@@ -354,7 +354,7 @@ theorem hasDerivAt_isotropicOscillatorEvolution (hm : m ≠ 0) (hν : ν ≠ 0) 
 isotropic oscillator defined for all times is an orbit of the evolution:
 `γ t = Φ_(t - t₀)(γ t₀)` for all `t₀` and `t`. -/
 theorem eq_isotropicOscillatorEvolution_of_hasDerivAt (hm : m ≠ 0) (hν : ν ≠ 0) {γ : ℝ → V × V}
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2) (γ t)) t) (t₀ t : ℝ) :
     γ t = isotropicOscillatorEvolution m ν (t - t₀) (γ t₀) := by
   -- The Hamiltonian vector field is a continuous linear map, so it is globally Lipschitz and the
@@ -372,10 +372,10 @@ theorem eq_isotropicOscillatorEvolution_of_hasDerivAt (hm : m ≠ 0) (hν : ν �
 
 /-- The Hamiltonian flow of the isotropic oscillator is its explicit evolution. -/
 theorem hamiltonianFlow_isotropicOscillator (hm : m ≠ 0) (hν : ν ≠ 0) {K : NNReal}
-    (hX : LipschitzWith K ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hX : LipschitzWith K ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)))
     (t : ℝ) (x : V × V) :
-    (stdSymplecticForm (V := V)).hamiltonianFlow
+    (canSymplecticForm (V := V)).hamiltonianFlow
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2) hX t x =
       isotropicOscillatorEvolution m ν t x := by
   have h := eq_flowOfLipschitz hX (γ := fun s ↦ isotropicOscillatorEvolution m ν s x)

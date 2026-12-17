@@ -35,7 +35,7 @@ these are `a` and `χ(S²) = 2`, up to the orientation of the generator.
   simply connected, so any two caps differ by recapping with a unique element of `Γ`, which is a
   multiple `k • σ` of the sphere. When `ω [S²] ≠ 0` or `c [S²] ≠ 0` the integer `k` is unique too
   (`SphericalCapClass.existsUnique_zsmul_sphereGenerator_vadd_eq`); when both vanish, `Γ` is
-  trivial and every `k` works. Recapping with `k • σ` lowers the action by `k ω [S²]`
+  trivial and every `k` works. Recapping with `k • σ` raises the action by `k ω [S²]`
   (`SphericalCapClass.action_vadd`) and shifts the grading by `2 k c [S²]`. When `ω [S²] ≠ 0`
   the area is injective on `Γ`
   (`SphericalPeriodGroup.area_injective_of_area_sphereGenerator_ne_zero`), so a cap class is

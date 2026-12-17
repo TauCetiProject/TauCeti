@@ -162,7 +162,13 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
       (fun _ hq ↦ CotangentBundle.sliceIsotropyProjection_apply_eq_zero h𝔪 h𝔪' h𝔮 hι hrange
         (Submodule.mem_sup_right hq))
       (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-      (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪') h𝔮.codisjoint hO
+      (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪')
+      -- The complement `𝔮` is taken to the annihilator of `-μ(p)`, which is that of `μ(p)`.
+      (by
+        have h : lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ p) =
+            lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p) := by
+          ext; simp [lie_neg]
+        exact h ▸ h𝔮.codisjoint) hO
       e he he𝔪 he𝔮 heK
   exact ⟨_, _, hρ.compactSpace_orbitRelQuotient_link
     (SymplecticForm.isClosed_normalZeroLevel _ hω), χ, hχp, hχ⟩

@@ -12,14 +12,14 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 /-!
 # Hamiltonian vector fields under rescaling and linear symplectomorphisms
 
-Our Hamiltonian vector fields follow the convention `ω(X_H, ·) = dH`
+Our Hamiltonian vector fields follow the convention `ω(X_H, ·) = -dH`
 (`TauCeti.SymplecticForm.hamiltonianVectorField`). This file records how they change when the
 symplectic form is rescaled, and how linear symplectomorphisms carry them.
 
 * **Rescaling.** For `c ≠ 0`, the Hamiltonian vector field of `H` for `c • ω` is `c⁻¹ • X_H`
   (`TauCeti.SymplecticForm.hamiltonianVectorField_rescale`). For `c = -1` this compares the two
   sign conventions for Hamiltonian vector fields in use in the literature: the field `X` with
-  `ω(X, ·) = -dH` is the field of `-H` in our convention, and also the field of `H` for `-ω`
+  `ω(X, ·) = dH` is the field of `-H` in our convention, and also the field of `H` for `-ω`
   (`TauCeti.SymplecticForm.hamiltonianVectorField_rescale_neg_one`).
 * **Naturality.** A linear symplectomorphism `e : (V, ω₁) → (W, ω₂)` carries the Hamiltonian
   vector field of `H` at `x` to the Hamiltonian vector field of `H ∘ e⁻¹` at `e x`
@@ -58,7 +58,7 @@ theorem hamiltonianVectorField_rescale (ω : SymplecticForm V) {c : ℝ} (hc : c
   simp [hc]
 
 /-- **The two sign conventions for Hamiltonian vector fields.** The field `X` with
-`ω(X, ·) = -dH`, which is the Hamiltonian vector field of `H` in the opposite sign convention, is
+`ω(X, ·) = dH`, which is the Hamiltonian vector field of `H` in the opposite sign convention, is
 the Hamiltonian vector field of `H` for the form `-ω` and the Hamiltonian vector field of `-H`
 for `ω` in ours. -/
 theorem hamiltonianVectorField_rescale_neg_one (ω : SymplecticForm V) (H : V → ℝ) (x : V) :
@@ -66,9 +66,9 @@ theorem hamiltonianVectorField_rescale_neg_one (ω : SymplecticForm V) (H : V �
       ω.hamiltonianVectorField (-H) x := by
   rw [hamiltonianVectorField_rescale, hamiltonianVectorField_neg, inv_neg, inv_one, neg_one_smul]
 
-/-- The Hamiltonian vector field of `-H` is the field `X` with `ω(X, ·) = -dH`. -/
+/-- The Hamiltonian vector field of `-H` is the field `X` with `ω(X, ·) = dH`. -/
 theorem eq_hamiltonianVectorField_neg_iff (ω : SymplecticForm V) (H : V → ℝ) (x u : V) :
-    u = ω.hamiltonianVectorField (-H) x ↔ ∀ v, ω u v = -fderiv ℝ H x v := by
+    u = ω.hamiltonianVectorField (-H) x ↔ ∀ v, ω u v = fderiv ℝ H x v := by
   rw [eq_hamiltonianVectorField_iff]
   simp [fderiv_neg]
 
@@ -84,7 +84,7 @@ theorem IsSymplectomorphism.map_hamiltonianVectorField (he : IsSymplectomorphism
     e (ω₁.hamiltonianVectorField H x) = ω₂.hamiltonianVectorField (H ∘ e.symm) (e x) := by
   rw [eq_hamiltonianVectorField_iff]
   intro w
-  -- Both sides are `dH(x)(e⁻¹ w)`: the left one by invariance of the forms, the right one by
+  -- Both sides are `-dH(x)(e⁻¹ w)`: the left one by invariance of the forms, the right one by
   -- the chain rule for the continuous linear equivalence `e⁻¹`.
   have hfd := (e.symm.toContinuousLinearEquiv).comp_right_fderiv (f := H) (x := e x)
   rw [LinearEquiv.coe_toContinuousLinearEquiv'] at hfd

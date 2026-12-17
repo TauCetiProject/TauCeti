@@ -15,7 +15,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.CommutingFlow
 
 Let `σ` be a nondegenerate two-form on a finite-dimensional boundaryless manifold `M`, and let
 `H : ℝ → M → ℝ` be a jointly `C³` time-dependent Hamiltonian, with Hamiltonian vector fields
-`X_{H_t}` (`ι_{X_{H_t}} σ = d(H t)`) and time-dependent Hamiltonian flow
+`X_{H_t}` (`ι_{X_{H_t}} σ = -d(H t)`) and time-dependent Hamiltonian flow
 `φ_{s,t} = TauCeti.timeDependentFlowOf X_H s t`. For a torsion-free connection `∇` on `TM`, the
 linearized Hamiltonian flow `V(t) = dφ_{s,t}(x) v` along the trajectory `t ↦ φ_{s,t}(x)` solves
 

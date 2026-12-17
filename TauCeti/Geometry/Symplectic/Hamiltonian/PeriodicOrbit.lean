@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 Let `σ` be a nondegenerate two-form on a finite-dimensional manifold `M` and `H : ℝ → M → ℝ` a
 time-dependent Hamiltonian, `1`-periodic in time, `H (t + 1) = H t`. Its vector field is
-`X_H(t, x) = X_{H t}(x)`, with `ι_{X_{H t}} σ = d(H t)`, and the **1-periodic orbits** of `H` are
+`X_H(t, x) = X_{H t}(x)`, with `ι_{X_{H t}} σ = -d(H t)`, and the **1-periodic orbits** of `H` are
 the `1`-periodic solutions of `X_H`,
 `TauCeti.periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1`. When `H` is jointly
 `C²`, the field `X_H` is jointly `C¹`

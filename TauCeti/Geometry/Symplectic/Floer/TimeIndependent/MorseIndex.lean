@@ -29,7 +29,7 @@ point `p₋` of `H₋` to the constant orbit at a critical point `p₊` of `H₊
 `(J, K_s, K_t)` with compatible almost complex structures which equal the Floer data of `H₋` near
 `-∞` and those of `H₊` near `+∞`, such as continuation data from `H₋` to `H₊`:
 
-`ind D_u = ind_{p₊}(H₊) - ind_{p₋}(H₋)`
+`ind D_u = ind_{p₋}(H₋) - ind_{p₊}(H₊)`
 
 (`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_morseIndex_sub_morseIndex`), where
 `ind_p(H)` is the Morse index (`TauCeti.morseIndex`). The hypotheses are that the two constant
@@ -48,9 +48,9 @@ difference `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehn
 is the Conley–Zehnder index of `p₊` for `H₊` minus that of `p₋` for `H₋`: in the grading
 `μ = CZ` of the generators, the index is `μ(p₊) - μ(p₋)`. Under the bounds the two formulas agree:
 on a space of complex dimension `n`, the constant orbit at a nondegenerate critical point `p` of a
-Hamiltonian `H` with `‖dX_H(p)‖ < 2π` has Conley–Zehnder index `CZ(p) = ind_p(H) - n`
-(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank`), read in
-symplectic bases in which `ω` has the matrix `J`.
+Hamiltonian `H` with `‖dX_H(p)‖ < 2π` has Conley–Zehnder index `CZ(p) = n - ind_p(H)`
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_finrank_sub_morseIndex`), read in
+symplectic bases in which `ω` has the matrix `J`, so `CZ(p₊) - CZ(p₋) = ind_{p₋} - ind_{p₊}`.
 
 The proof of the Morse-index formula compares `D_u` with the operator along the time-independent
 cylinder `(s, t) ↦ γ(s)` over the path `γ(s) = p₋ + ψ(s) (p₊ - p₋)`
@@ -73,18 +73,17 @@ Hamiltonians
   sum of the eigenspaces of `-i dX_G(p)` at negative eigenvalues
   (`index_floerSobolevOperator_eq_finrank_pointSpectralSubspace_sub_finrank`, in the namespace
   `TauCeti.SymplecticForm`).
-* For the metric `Re ⟪·, ·⟫`, `i dX_G(p)` is the Hessian of `G` at `p`
-  (`TauCeti.SymplecticForm.apply_fderiv_hamiltonianVectorField_eq_hessianOperator`), so `E⁻(G, p)`
-  is the positive spectral subspace of the Hessian, of dimension `2n - ind_p(G)` at a
-  nondegenerate critical point
-  (`TauCeti.SymplecticForm.finrank_pointSpectralSubspace_add_morseIndex`).
+* For the metric `Re ⟪·, ·⟫`, `-i dX_G(p)` is the Hessian of `G` at `p`
+  (`TauCeti.SymplecticForm.neg_comp_fderiv_hamiltonianVectorField_eq_hessianOperator`), so
+  `E⁻(G, p)` is the negative spectral subspace of the Hessian, the unstable linear subspace, of
+  dimension `ind_p(G)` (`TauCeti.ContDiffAt.finrank_unstableLinearSubspace`).
   A nondegenerate constant orbit sits at a nondegenerate critical point
   (`TauCeti.SymplecticForm.isNondegenerateCriticalPoint_of_isNondegenerateFixedPt'`).
 
 So the index of a Floer cylinder between the constant orbits of small Hamiltonians is the
 difference of the Morse indices; for a single Hamiltonian it is the expected dimension of the
-space of gradient lines of `H` from `p₋` to `p₊`: a time-independent solution satisfies
-`γ' = ∇H`, and rises from `p₋` to `p₊`.
+space of negative gradient lines of `H` from `p₋` to `p₊`: a time-independent solution satisfies
+`γ' = -∇H`, and descends from `p₋` to `p₊`.
 
 ## References
 
@@ -185,7 +184,7 @@ private theorem fderiv_hamiltonianVectorField_comparisonHamiltonian (hHm : ContD
 
 /-- Along the time-independent cylinder `(s, t) ↦ γ(s)` over the path `γ` from `p₋` to `p₊` along
 the segment, the operator of the data `(i, 0, K)` of the comparison Hamiltonians has index
-`ind_{p₊}(H₊) - ind_{p₋}(H₋)`, if `‖dX_{H₋}(p₋)‖ < 2π` and `‖dX_{H₊}(p₊)‖ < 2π`. -/
+`ind_{p₋}(H₋) - ind_{p₊}(H₊)`, if `‖dX_{H₋}(p₋)‖ < 2π` and `‖dX_{H₊}(p₊)‖ < 2π`. -/
 private theorem index_floerSobolevOperator_comparisonHamiltonian
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hHm : ContDiff ℝ 2 Hm) (hHp : ContDiff ℝ 2 Hp)
     (ham : ‖fderiv ℝ (ω.hamiltonianVectorField Hm) pm‖ < 2 * Real.pi)
@@ -195,7 +194,7 @@ private theorem index_floerSobolevOperator_comparisonHamiltonian
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun z ↦ comparisonHamiltonian Hm Hp pm pp z.1)
         (fun z ↦ smoothSegmentPath pm pp z.1)).index =
-      (morseIndex Hp pp : ℤ) - morseIndex Hm pm := by
+      (morseIndex Hm pm : ℤ) - morseIndex Hp pp := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hg := ω.apply_ofComplexModule_eq_inner hω
   set a := max ‖fderiv ℝ (ω.hamiltonianVectorField Hm) pm‖
@@ -219,9 +218,16 @@ private theorem index_floerSobolevOperator_comparisonHamiltonian
     (tendsto_smoothSegmentPath_atBot pm pp) (tendsto_smoothSegmentPath_atTop pm pp)
     (injective_fderiv_hamiltonianVectorField_of_isNondegenerateCriticalPoint hg hpm)
     (injective_fderiv_hamiltonianVectorField_of_isNondegenerateCriticalPoint hg hpp)]
-  have hm := finrank_pointSpectralSubspace_add_morseIndex hg hpm
-  have hp := finrank_pointSpectralSubspace_add_morseIndex hg hpp
-  omega
+  -- `-i dX_G(p)` is the Hessian of `G`, whose negative spectral subspace has dimension `ind_p(G)`.
+  have hd {G : F → ℝ} (hG : ContDiff ℝ 2 G) (p : F) :
+      Module.finrank ℝ (Module.End.pointSpectralSubspace
+        ((-((AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
+          (fderiv ℝ (ω.hamiltonianVectorField G) p)) : F →L[ℝ] F) : F →ₗ[ℝ] F) (Iio 0)) =
+        morseIndex G p := by
+    rw [neg_comp_fderiv_hamiltonianVectorField_eq_hessianOperator hg,
+      ← hG.contDiffAt.unstableLinearSubspace_eq_pointSpectralSubspace,
+      hG.contDiffAt.finrank_unstableLinearSubspace]
+  rw [hd hHm, hd hHp]
 
 /-- **The index of the linearized Floer operator between critical points.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, and let
@@ -234,7 +240,7 @@ whole cylinder, compatible with `ω` and cylindrical near the ends with the Hami
 loops converge uniformly to `p₋` at `-∞` and to `p₊` at `+∞`, with slice defects
 `∂t u - X_{H±}(u)` tending uniformly to zero there. Then the realization
 `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer operator has index
-`ind_{p₊}(H₊) - ind_{p₋}(H₋)`, a difference of Morse indices. It is Fredholm by
+`ind_{p₋}(H₋) - ind_{p₊}(H₊)`, a difference of Morse indices. It is Fredholm by
 `TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`. -/
 theorem index_floerSobolevOperator_eq_morseIndex_sub_morseIndex
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hHm : ContDiff ℝ 3 Hm) (hHp : ContDiff ℝ 3 Hp)
@@ -261,7 +267,7 @@ theorem index_floerSobolevOperator_eq_morseIndex_sub_morseIndex
     (hδp : TendstoUniformlyOn
       (fun s t ↦ sliceDefect (fun _ ↦ ω.hamiltonianVectorField Hp) u (s, t)) 0 atTop (Icc 0 1)) :
     (ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
-      u).index = (morseIndex Hp pp : ℤ) - morseIndex Hm pm := by
+      u).index = (morseIndex Hm pm : ℤ) - morseIndex Hp pp := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hHm₂ : ContDiff ℝ 2 Hm := hHm.of_le (by norm_num)
   have hHp₂ : ContDiff ℝ 2 Hp := hHp.of_le (by norm_num)

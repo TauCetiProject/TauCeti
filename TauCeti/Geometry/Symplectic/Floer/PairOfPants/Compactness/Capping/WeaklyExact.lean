@@ -78,7 +78,7 @@ injective `C¹` map into a normed space, such as the Whitney embedding. Let `u�
 of `(du - X_{K_{Lₖ}})^{0,1} = 0` on `S₀` for `J_{Lₖ}(z, u)` and `Lₖ ∈ C`, whose loops in the
 coordinates `(s, t)` of the end at `0` converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as
 `s → -∞`, with area density in these coordinates integrable over the strip `ℝ × [0, 1]` and change
-of capped action `∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` at most
+of capped action `∫ (uₖ ∘ φ_0)^*ω - ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt + ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` at most
 `A`. Then no bubbling occurs: there are a subsequence `φ`, a limit `L₀ ∈ C` of the `L_{φ n}` and a
 map `v` such that, along `φ`,
 
@@ -123,8 +123,8 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_capping_ne_zero_of_isWeakly
       (univ ×ˢ Icc 0 1))
     (hA : ∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-      (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) :
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+      (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ L₀ ∈ C, Tendsto (fun n ↦ L (φ n)) atTop (𝓝 L₀) ∧
       ∃ v : ℝ × ℝ → M,
         ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {z | equivRealProdCLM.symm z ≠ 0} ∧

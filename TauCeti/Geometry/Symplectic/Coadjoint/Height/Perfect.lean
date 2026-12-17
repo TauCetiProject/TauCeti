@@ -134,9 +134,9 @@ theorem even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply
       (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) x) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  exact ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap.even_manifoldMorseIndex
-    ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-    (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hx
+  exact ν.isMomentMap_neg_coadjointOrbitForm.even_manifoldMorseIndex
+    ν.isSymplectic_neg_coadjointOrbitForm.isNondegenerate
+    (fun g ↦ (ν.isSymplecticMap_smul_neg_coadjointOrbitForm g).apply) hx
 
 variable (k : Type u) [DivisionRing k]
 
@@ -151,9 +151,9 @@ theorem isPerfectMorse_orbitMap_coadjointRepresentation_apply
       fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  exact ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap.isPerfectMorse
-    ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-    (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) k hX
+  exact ν.isMomentMap_neg_coadjointOrbitForm.isPerfectMorse
+    ν.isSymplectic_neg_coadjointOrbitForm.isNondegenerate
+    (fun g ↦ (ν.isSymplecticMap_smul_neg_coadjointOrbitForm g).apply) k hX
 
 /-- **Betti numbers of a coadjoint orbit count critical points.** For a Morse height `f_X` on a
 coadjoint orbit `O` of a compact Lie group, the Betti number `bⱼ(O; k)` is the number of critical

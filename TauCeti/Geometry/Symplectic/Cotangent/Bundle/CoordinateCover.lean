@@ -23,13 +23,13 @@ the functions `κ_j`.
 * The covector `Ψ(c, x)` evaluates a tangent vector `u` at `x` as `c ⬝ᵥ dκ u`
   (`TauCeti.CotangentBundle.coordinateCover_snd_apply`), and where `dκ_x` is bijective every
   covector at `x` is `Ψ(c, x)` for some `c` (`TauCeti.CotangentBundle.exists_coordinateCover_eq`).
-* `Ψ` is smooth, and it pulls the canonical symplectic form `ω = -dλ` back to `∑ j, dκ_j ∧ dc_j`
+* `Ψ` is smooth, and it pulls the canonical symplectic form `ω = dλ` back to `∑ j, dc_j ∧ dκ_j`
   (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_coordinateCover`).
 * Where `dκ_x` is bijective, `Ψ` is a local diffeomorphism at `(c, x)`
   (`TauCeti.CotangentBundle.isLocalDiffeomorphAt_coordinateCover`).
 
 So local coordinates `κ` on `B` give the coordinates `(c, κ)` on `T*B` in which
-`ω = ∑ j, dκ_j ∧ dc_j`, the canonical coordinates of the cotangent bundle.
+`ω = ∑ j, dc_j ∧ dκ_j`, the canonical coordinates of the cotangent bundle.
 
 ## Implementation notes
 
@@ -161,14 +161,14 @@ private theorem hasMFDerivAt_anglesActions (hκ : ContMDiff J 𝓘(ℝ, ι → �
   exact ⟨h₁.1.prodMk h₂.1, h₁.2.prodMk h₂.2⟩
 
 /-- **The canonical form in the coordinates of `κ`.** The cover `(c, x) ↦ ∑ j, c_j dκ_j` pulls the
-canonical symplectic form `ω = -dλ` of `T*B` back to `∑ j, dκ_j ∧ dc_j`, which takes the value
-`w' ⬝ᵥ dκ u - w ⬝ᵥ dκ u'` on `(w, u), (w', u')`. -/
+canonical symplectic form `ω = dλ` of `T*B` back to `∑ j, dc_j ∧ dκ_j`, which takes the value
+`w ⬝ᵥ dκ u' - w' ⬝ᵥ dκ u` on `(w, u), (w', u')`. -/
 theorem eval₂_symplecticForm_mfderiv_coordinateCover (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ κ)
     (q : (ι → ℝ) × B) (v v' : TangentSpace (𝓘(ℝ, ι → ℝ).prod J) q) :
     SmoothBundleForm.eval₂ (symplecticForm J B) (coordinateCover J κ q)
         (mfderiv (𝓘(ℝ, ι → ℝ).prod J) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (coordinateCover J κ) q v)
         (mfderiv (𝓘(ℝ, ι → ℝ).prod J) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (coordinateCover J κ) q v') =
-      v'.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v.2 - v.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v'.2 := by
+      v.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v'.2 - v'.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v.2 := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   have hΞ := contMDiff_anglesActions hκ
   have hT := contMDiff_actionAngleCover (ι := ι) 1
@@ -187,7 +187,7 @@ theorem eval₂_symplecticForm_mfderiv_coordinateCover (hκ : ContMDiff J 𝓘(�
     -- has second component `w`, and `(dκ u)_j` is its `j`-th first component, by definition of
     -- `ContinuousLinearMap.prod`, `fst` and `snd`.
     rfl
-  -- `ω = -dλ`, and `d` commutes with both pullbacks.
+  -- `ω = dλ`, and `d` commutes with both pullbacks.
   have hB := SmoothForm.mextDeriv_mpullback_apply_two (coordinateCover J κ)
     (contMDiff_coordinateCover hκ) (liouvilleForm J B) q v v'
   have hTq := SmoothForm.mextDeriv_mpullback_apply_two _ (hT.comp hΞ)
@@ -204,18 +204,16 @@ theorem eval₂_symplecticForm_mfderiv_coordinateCover (hκ : ContMDiff J 𝓘(�
   have hω := eval₂_symplecticForm_mfderiv_actionAngleCover (ι := ι) 1 (anglesActions κ q)
     (mfderiv (𝓘(ℝ, ι → ℝ).prod J) 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (anglesActions κ) q v)
     (mfderiv (𝓘(ℝ, ι → ℝ).prod J) 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (anglesActions κ) q v')
-  rw [← hG, ← hG, SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv,
-    Pi.neg_apply, _root_.neg_apply] at hω
-  rw [SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv, Pi.neg_apply,
-    _root_.neg_apply, ← hB]
-  -- `hω` is the value of `-dλ` after the second map; read it with `(w, u) ↦ (dκ u, w)`.
-  refine (congrArg Neg.neg ?_).trans (hω.trans ?_)
+  rw [← hG, ← hG, SmoothBundleForm.eval₂_apply, ← mextDeriv_liouvilleForm] at hω
+  rw [SmoothBundleForm.eval₂_apply, ← mextDeriv_liouvilleForm, ← hB]
+  -- `hω` is the value of `dλ` after the second map; read it with `(w, u) ↦ (dκ u, w)`.
+  refine (?_ : _ = _).trans (hω.trans ?_)
   · -- The base points `(f ∘ g) q` and `f (g q)` agree by definition.
     rfl
   rw [(hasMFDerivAt_anglesActions hκ q).mfderiv]
   simp only [dotProduct, ← Finset.sum_sub_distrib]
   -- The derivative `(w, u) ↦ (dκ u, w)` has these coordinates by definition.
-  exact Finset.sum_congr rfl fun j _ ↦ congrArg₂ (· - ·) (mul_comm _ _) (mul_comm _ _)
+  exact Finset.sum_congr rfl fun j _ ↦ rfl
 
 /-- If `w' ⬝ᵥ D u - w ⬝ᵥ D u'` vanishes for all `(w', u')`, for a bijective map `D` with `D 0 = 0`,
 then `w = 0` and `u = 0`. -/
@@ -247,6 +245,7 @@ theorem isLocalDiffeomorphAt_coordinateCover [FiniteDimensional ℝ F] [Boundary
       w' ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v.2 - v.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 u' = 0 := by
     have := eval₂_symplecticForm_mfderiv_coordinateCover hκ q v (w', u')
     rw [hv, SmoothBundleForm.eval₂_zero_left] at this
+    rw [← neg_eq_zero, neg_sub]
     exact this.symm
   obtain ⟨h₁, h₂⟩ := eq_zero_of_forall_dotProduct_sub_eq_zero hq (map_zero _) H
   exact Prod.ext h₁ h₂

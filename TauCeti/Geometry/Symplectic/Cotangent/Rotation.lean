@@ -26,8 +26,8 @@ the restriction along `so(n) → gl(n)` of the moment map `TauCeti.cotangentMome
 cotangent-lifted action of all of `gl(n)` (`TauCeti.rotationMomentMap_eq_comp`). Hence:
 
 * `μ` is a moment map of the cotangent-lifted rotation action for the canonical form
-  `ω = Σ dqᵢ ∧ dpᵢ` (`TauCeti.isMomentMap_rotationMomentMap`);
-* it is infinitesimally equivariant, `{μ_A, μ_B} = μ_⁅A, B⁆`
+  `ω = Σ dpᵢ ∧ dqᵢ` (`TauCeti.isMomentMap_rotationMomentMap`);
+* it is infinitesimally equivariant, `{μ_A, μ_B} = -μ_⁅A, B⁆`
   (`TauCeti.poissonBracket_rotationMomentMap`).
 
 The same pairing `p(ξ_V q)` is the moment map `TauCeti.CotangentBundle.momentMap` of the cotangent
@@ -63,12 +63,12 @@ is read as a vector by the dot product: by the scalar triple product,
 `TauCeti.cotangentMomentMap_crossProduct`). The same identification, stated along the matrix
 inclusion `so (Fin 3) ℝ → gl(3)`, is `TauCeti.cotangentMomentMap_comp_eq_soThreeDualEquiv_cross`,
 with the moment map property `TauCeti.isMomentMap_soThreeDualEquiv_cross`. The sign is that of the
-conventions `d⟨μ, ξ⟩ = ι_(ξ_M) ω` and `ω = Σ dqᵢ ∧ dpᵢ`: the opposite pairing `q(ξ p)` gives
+conventions `-d⟨μ, ξ⟩ = ι_(ξ_M) ω` and `ω = Σ dpᵢ ∧ dqᵢ`: the opposite pairing `q(ξ p)` gives
 `p ⨯₃ q`, which is not a moment map (`TauCeti.not_isMomentMap_soThreeDualEquiv_cross_swap`). In
 every dimension `n ≥ 2` the negative `A ↦ -p(A q)` of the rotation moment map fails to be one
 (`TauCeti.not_isMomentMap_neg_rotationMomentMap`), since the rotation moment map is not constant.
 The equivariance of the rotation moment map becomes the Poisson relations of angular momentum,
-`{ξ ⬝ᵥ L, η ⬝ᵥ L} = (ξ ⨯₃ η) ⬝ᵥ L`
+`{ξ ⬝ᵥ L, η ⬝ᵥ L} = -(ξ ⨯₃ η) ⬝ᵥ L`
 (`TauCeti.poissonBracket_dotProduct_cotangentAngularMomentum`).
 
 The same holds at group level for the orthogonal group `O(3)` of Euclidean three-space
@@ -111,7 +111,7 @@ triple product `p(u ⨯₃ q) = ⟪u, q ⨯₃ p⟫` (`TauCeti.CotangentBundle.i
 * `TauCeti.not_isMomentMap_soThreeDualEquiv_cross_swap`: the opposite pairing `p ⨯₃ q` is not a
   moment map.
 * `TauCeti.cotangentAngularMomentum_surjective`: every vector of `ℝ³` is an angular momentum.
-* `TauCeti.poissonBracket_dotProduct_cotangentAngularMomentum`: `{ξ ⬝ᵥ L, η ⬝ᵥ L} = (ξ ⨯₃ η) ⬝ᵥ L`.
+* `TauCeti.poissonBracket_dotProduct_cotangentAngularMomentum`: `{ξ ⬝ᵥ L, η ⬝ᵥ L} = -(ξ ⨯₃ η) ⬝ᵥ L`.
 * `TauCeti.rotationMomentMap_fin_two`: in dimension two, `⟨μ(q, p), A⟩ = A₁₀ (q₀ p₁ - q₁ p₀)`.
 * `TauCeti.CotangentBundle.momentMap_unitary_apply_eq_inner_angularMomentum`: the moment map of the
   cotangent-lifted action of `O(3)` on `T*ℝ³` is the angular momentum.
@@ -165,7 +165,7 @@ theorem rotationMomentMap_eq_comp (x : (n → ℝ) × StrongDual ℝ (n → ℝ)
   (rfl)
 
 /-- **The moment map of the cotangent-lifted rotations.** On `ℝⁿ × (ℝⁿ)*` with the canonical form
-`ω = Σ dqᵢ ∧ dpᵢ`, `⟨μ(q, p), A⟩ = p(A q)` is a moment map of the action of `so(n)` by the
+`ω = Σ dpᵢ ∧ dqᵢ`, `⟨μ(q, p), A⟩ = p(A q)` is a moment map of the action of `so(n)` by the
 cotangent-lifted vector fields `(q, p) ↦ (A q, -(p ∘ A))`. -/
 theorem isMomentMap_rotationMomentMap :
     (strongDualCotangentSymplecticForm (V := n → ℝ)).constSmooth.IsMomentMap
@@ -173,17 +173,17 @@ theorem isMomentMap_rotationMomentMap :
       (rotationMomentMap n) :=
   isMomentMap_cotangentMomentMap.comp (LieModule.toEnd ℝ (so n ℝ) (n → ℝ))
 
-/-- **The rotation moment map is infinitesimally equivariant**: `{μ_A, μ_B} = μ_⁅A, B⁆`. -/
+/-- **The rotation moment map is infinitesimally equivariant**: `{μ_A, μ_B} = -μ_⁅A, B⁆`. -/
 theorem poissonBracket_rotationMomentMap (A B : so n ℝ) (x : (n → ℝ) × StrongDual ℝ (n → ℝ)) :
     (strongDualCotangentSymplecticForm (V := n → ℝ)).constSmooth.poissonBracket
       (fun y ↦ rotationMomentMap n y A) (fun y ↦ rotationMomentMap n y B) x =
-      rotationMomentMap n x ⁅A, B⁆ := by
+      -rotationMomentMap n x ⁅A, B⁆ := by
   simp only [rotationMomentMap_eq_comp, LinearMap.comp_apply, LieHom.coe_toLinearMap,
     poissonBracket_cotangentMomentMap, LieHom.map_lie]
 
 /-- **The opposite sign is not a moment map of the cotangent-lifted rotations.** For `n` with at
 least two elements, `(q, p) ↦ (A ↦ -p(A q))` is not a moment map of the cotangent-lifted rotation
-action for `ω = Σ dqᵢ ∧ dpᵢ`. On the connected space `ℝⁿ × (ℝⁿ)*` the negative of a moment map is
+action for `ω = Σ dpᵢ ∧ dqᵢ`. On the connected space `ℝⁿ × (ℝⁿ)*` the negative of a moment map is
 one only if the moment map is constant, and `⟨μ(eⱼ, eᵢ*), E_(i j) - E_(j i)⟩ = 1` for `i ≠ j`
 while `μ(0, 0) = 0`. -/
 theorem not_isMomentMap_neg_rotationMomentMap [Nontrivial n] :
@@ -354,7 +354,7 @@ theorem rotationMomentMap_eq_soThreeDualEquiv_cotangentAngularMomentum
 
 /-- **The opposite pairing does not give a moment map.** On `ℝ³ × (ℝ³)*`, the map
 `(q, p) ↦ ν_(p ⨯₃ q)`, with `p` read as the vector of its values on the standard basis, is not a
-moment map of the cotangent-lifted rotations for `ω = Σ dqᵢ ∧ dpᵢ`. It is the negative of the
+moment map of the cotangent-lifted rotations for `ω = Σ dpᵢ ∧ dqᵢ`. It is the negative of the
 angular momentum `ν_(q ⨯₃ p)`, which is the moment map
 (`TauCeti.rotationMomentMap_eq_soThreeDualEquiv_cotangentAngularMomentum`). -/
 theorem not_isMomentMap_soThreeDualEquiv_cross_swap :
@@ -375,13 +375,13 @@ theorem not_isMomentMap_soThreeDualEquiv_cross_swap :
   exact not_isMomentMap_neg_rotationMomentMap
 
 /-- **The Poisson brackets of angular momentum.** The components `ξ ⬝ᵥ L` of the angular momentum
-`L = q ⨯₃ p` close under the Poisson bracket of `ℝ³ × (ℝ³)*` into the cross product:
-`{ξ ⬝ᵥ L, η ⬝ᵥ L} = (ξ ⨯₃ η) ⬝ᵥ L`. -/
+`L = q ⨯₃ p` close under the Poisson bracket of `ℝ³ × (ℝ³)*` into minus the cross product:
+`{ξ ⬝ᵥ L, η ⬝ᵥ L} = -(ξ ⨯₃ η) ⬝ᵥ L`. -/
 theorem poissonBracket_dotProduct_cotangentAngularMomentum (ξ η : Fin 3 → ℝ)
     (x : (Fin 3 → ℝ) × StrongDual ℝ (Fin 3 → ℝ)) :
     (strongDualCotangentSymplecticForm (V := Fin 3 → ℝ)).constSmooth.poissonBracket
       (fun y ↦ ξ ⬝ᵥ cotangentAngularMomentum y) (fun y ↦ η ⬝ᵥ cotangentAngularMomentum y) x =
-      (ξ ⨯₃ η) ⬝ᵥ cotangentAngularMomentum x := by
+      -((ξ ⨯₃ η) ⬝ᵥ cotangentAngularMomentum x) := by
   simp only [← rotationMomentMap_soThreeEquiv, poissonBracket_rotationMomentMap, lie_soThreeEquiv]
 
 end AngularMomentum

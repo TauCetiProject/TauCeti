@@ -27,7 +27,7 @@ convergence of the end-loop integrals
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm`, this makes
 the Floer energy density integrable on `S` and gives
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt - ∫_S R_K(u)`
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt + ∫_S R_K(u)`
 
 at the asymptotic (or contractible asymptotic) `1`-periodic orbits `y_q`, both for general
 perturbations that are cylindrical on the ends
@@ -118,8 +118,8 @@ private theorem lintegral_ne_top_and_integral_of_tendsto
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
           (∫ z in thricePuncturedSphereReal,
               (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-                (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-            (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+                (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
             ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
               (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
               (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -161,7 +161,7 @@ every `1`-periodic orbit of `H_q` in `B` is isolated at `t = 0` among `1`-period
 in `B`. Then `u` automatically has finite and integrable Floer energy on `S`, the end loops
 `t ↦ u(φ_q(±s, t))` converge as `s → ∞` to `1`-periodic orbits `y_q` of `H_q` in `B`, and
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt - ∫_S R_K(u)`. -/
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt + ∫_S R_K(u)`. -/
 theorem
     exists_mem_periodicSolutions_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isolated
     (hω : ω.IsNondegenerate)
@@ -211,8 +211,8 @@ theorem
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -280,8 +280,8 @@ theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_of_eq_smul_endA
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
@@ -337,8 +337,8 @@ theorem
           u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -396,8 +396,8 @@ theorem
           u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -449,8 +449,8 @@ theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPert
           u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -519,8 +519,8 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -590,8 +590,8 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
@@ -650,8 +650,8 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbatio
           u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -709,8 +709,8 @@ theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbatio
           u z =
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+          (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t)) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)

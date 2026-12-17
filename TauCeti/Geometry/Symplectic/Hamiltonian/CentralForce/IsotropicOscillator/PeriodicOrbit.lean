@@ -98,7 +98,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 form on `V × V` and read as a time-dependent field, is jointly smooth in time and position. -/
 theorem contMDiff_hamiltonianVectorField_isotropicOscillator (m ν : ℝ) {n : WithTop ℕ∞} :
     ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, V × V)) 𝓘(ℝ, V × V).tangent n
-      (fun p : ℝ × (V × V) ↦ (⟨p.2, (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+      (fun p : ℝ × (V × V) ↦ (⟨p.2, (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2) p.2⟩ :
           TangentBundle 𝓘(ℝ, V × V) (V × V))) := by
   simp_rw [SymplecticForm.hamiltonianVectorField_constSmooth,
@@ -112,7 +112,7 @@ private theorem hasMFDerivAt_of_eq_isotropicOscillatorEvolution (hm : m ≠ 0) (
     {γ : ℝ → V × V} {s : ℝ} {x : V × V}
     (hγ : ∀ u, γ u = isotropicOscillatorEvolution m ν (u - s) x) (u : ℝ) :
     HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, V × V) γ u
-      ((1 : ℝ →L[ℝ] ℝ).smulRight ((stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+      ((1 : ℝ →L[ℝ] ℝ).smulRight ((canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2) (γ u))) := by
   have h := ((hasDerivAt_isotropicOscillatorEvolution hm hν x (u - s)).comp_sub_const u s)
     |>.congr_of_eventuallyEq (.of_forall hγ)
@@ -125,7 +125,7 @@ Hamiltonian vector field of the isotropic oscillator, from time `s` to time `t`,
 evolution for the time `t - s`. -/
 theorem timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator (hm : m ≠ 0) (hν : ν ≠ 0)
     (s t : ℝ) (x : V × V) :
-    timeDependentFlowOf (fun _ ↦ (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+    timeDependentFlowOf (fun _ ↦ (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t x =
       isotropicOscillatorEvolution m ν (t - s) x := by
   simpa using timeDependentFlowOf_eq_of_forall_hasMFDerivAt
@@ -140,7 +140,7 @@ is the orbit of its starting point `γ 0` under the evolution, and either `γ 0`
 `0` or `T` is a multiple of the period `2π / ν`. -/
 theorem mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff (hm : m ≠ 0)
     (hν : ν ≠ 0) {T : ℝ} {γ : ℝ → V × V} :
-    γ ∈ periodicSolutions (fun _ ↦ (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+    γ ∈ periodicSolutions (fun _ ↦ (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) T ↔
       γ = (fun t ↦ isotropicOscillatorEvolution m ν t (γ 0)) ∧
         (γ 0 = 0 ∨ T ∈ AddSubgroup.zmultiples (2 * π / ν)) := by
@@ -172,7 +172,7 @@ solution of the Hamiltonian vector field of the isotropic oscillator is the cons
 `0`. -/
 theorem periodicSolutions_hamiltonianVectorField_isotropicOscillator (hm : m ≠ 0) (hν : ν ≠ 0)
     {T : ℝ} (hT : T ∉ AddSubgroup.zmultiples (2 * π / ν)) :
-    periodicSolutions (fun _ ↦ (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+    periodicSolutions (fun _ ↦ (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) T = {fun _ ↦ 0} := by
   ext γ
   rw [mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff hm hν,
@@ -190,7 +190,7 @@ equilibrium `0` or `T` is a multiple of the period `2π / ν`. -/
 theorem isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff
     (hm : m ≠ 0) (hν : ν ≠ 0) (s t : ℝ) {x : V × V} :
     IsFixedPt (timeDependentFlowOf (fun _ ↦
-        (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+        (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t) x ↔
       x = 0 ∨ t - s ∈ AddSubgroup.zmultiples (2 * π / ν) := by
   rw [IsFixedPt, timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator hm hν]
@@ -205,7 +205,7 @@ eigenvalue `1`. -/
 theorem isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator
     (hm : m ≠ 0) (hν : ν ≠ 0) {s t : ℝ} (h : t - s ∉ AddSubgroup.zmultiples (2 * π / ν)) :
     IsNondegenerateFixedPt 𝓘(ℝ, V × V) (timeDependentFlowOf (fun _ ↦
-        (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+        (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t) 0 := by
   have hflow :=
     funext (timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator (V := V) hm hν s t)
@@ -227,7 +227,7 @@ degenerate. -/
 theorem isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff
     [Nontrivial V] (hm : m ≠ 0) (hν : ν ≠ 0) {s t : ℝ} {x : V × V} :
     IsNondegenerateFixedPt 𝓘(ℝ, V × V) (timeDependentFlowOf (fun _ ↦
-        (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+        (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           (centralForceHamiltonian m fun r ↦ m * ν ^ 2 * r ^ 2 / 2)) s t) x ↔
       x = 0 ∧ t - s ∉ AddSubgroup.zmultiples (2 * π / ν) := by
   refine ⟨fun hx ↦ ?_, fun ⟨hx, h⟩ ↦ hx ▸
@@ -263,7 +263,7 @@ theorem centralForceHamiltonian_one_one :
 of `(‖q‖² + ‖p‖²) / 2` on `V × V`, the isotropic oscillator of unit mass and unit frequency, is the
 rotation of period `2π`, so its only `1`-periodic solution is the constant curve at `0`. -/
 theorem periodicSolutions_hamiltonianVectorField_unitOscillator :
-    periodicSolutions (fun _ ↦ (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+    periodicSolutions (fun _ ↦ (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
         fun x ↦ (‖x.1‖ ^ 2 + ‖x.2‖ ^ 2) / 2) 1 = {fun _ ↦ 0} := by
   rw [← centralForceHamiltonian_one_one]
   refine periodicSolutions_hamiltonianVectorField_isotropicOscillator one_ne_zero one_ne_zero
@@ -277,7 +277,7 @@ a nondegenerate fixed point of the time-one map of the Hamiltonian flow of `(‖
 `V × V`, the rotation through the angle `1`. -/
 theorem isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_unitOscillator :
     IsNondegenerateFixedPt 𝓘(ℝ, V × V) (timeDependentFlowOf (fun _ ↦
-        (stdSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
+        (canSymplecticForm (V := V)).constSmooth.hamiltonianVectorField
           fun x ↦ (‖x.1‖ ^ 2 + ‖x.2‖ ^ 2) / 2) 0 1) 0 := by
   rw [← centralForceHamiltonian_one_one]
   refine isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator
@@ -292,7 +292,7 @@ coordinate `z = q + i p` of the plane `ℝ × ℝ`, the time-`t` map of the Hami
 `z ↦ e^{-it} z`. -/
 theorem timeDependentFlowOf_hamiltonianVectorField_unitOscillator_complex (t : ℝ) (z : ℂ) :
     Complex.equivRealProd.symm (timeDependentFlowOf (fun _ ↦
-        (stdSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
+        (canSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
           fun x ↦ (‖x.1‖ ^ 2 + ‖x.2‖ ^ 2) / 2) 0 t (Complex.equivRealProd z)) =
       Complex.exp (-(t * Complex.I)) * z := by
   rw [← centralForceHamiltonian_one_one,

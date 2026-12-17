@@ -24,11 +24,11 @@ Floer operator along the time-independent cylinder `(s, t) ↦ γ(s)`,
 declarations below are in the namespace `TauCeti.SymplecticForm`.
 
 * **A weight slope is a quadratic Hamiltonian.** For `Q(y) = (δ / 2) ‖y‖²`, where the inner
-  product is the metric `ω(·, J ·)`, the Hamiltonian vector field is `X_Q = -δ J`, so
-  `-J dX_{H + Q} = -J dX_H - δ`
+  product is the metric `ω(·, J ·)`, the Hamiltonian vector field is `X_Q = δ J`, so
+  `-J dX_{H + Q} = -J dX_H + δ`
   (`neg_comp_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq`). Hence `D - c(s)` is the
-  linearized operator of the Hamiltonians `H_s + (c(s) / 2) ‖·‖²` along the same cylinder
-  (`floerWeightedSobolevOperator_eq_floerSobolevOperator_add_div_two_mul_norm_sq`, in
+  linearized operator of the Hamiltonians `H_s - (c(s) / 2) ‖·‖²` along the same cylinder
+  (`floerWeightedSobolevOperator_eq_floerSobolevOperator_sub_div_two_mul_norm_sq`, in
   `TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization`). The curve `γ` need not be a solution
   for either family.
 * **Fredholm property and index.** In a unitary trivialization, where `V = F` is a complex inner
@@ -91,7 +91,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- The reduction of the weighted operator to the weight-crossing theorems. Under the hypotheses
 of `index_floerWeightedSobolevOperator_eq_finrank_pointSpectralSubspace_sub_finrank`, the weighted
-operator `D - c` is the unweighted operator of `H_s + (c(s) / 2) ‖·‖²`, whose zero-mode comparison
+operator `D - c` is the unweighted operator of `H_s - (c(s) / 2) ‖·‖²`, whose zero-mode comparison
 is the trajectory operator of `s ↦ A(s) - c(s)` with `A(s) = -i dX_{H_s}(γ(s))`. That operator is
 Fredholm of index `n_{< δ₋}(A(p₋)) - n_{< δ₊}(A(p₊))`, so `D - c` is too. -/
 private theorem isFredholm_floerWeightedSobolevOperator_and_index_eq
@@ -128,20 +128,25 @@ private theorem isFredholm_floerWeightedSobolevOperator_and_index_eq
   have hH₁ (s : ℝ) : Differentiable ℝ (H s) := (hHs s).differentiable two_ne_zero
   have hX (s : ℝ) : Differentiable ℝ (ω.hamiltonianVectorField (H s)) :=
     (ω.contDiff_hamiltonianVectorField (n := 1) (hHs s)).differentiable one_ne_zero
-  -- The shifted family `H_s + (c(s) / 2) ‖·‖²` is jointly `C²`, with `‖dX(γ(s))‖ ≤ a < 2π`.
-  have hH' : ContDiff ℝ 2 (Function.uncurry fun s (x : F) ↦ H s x + c s / 2 * ‖x‖ ^ 2) :=
-    hH.add (((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq ℝ).comp contDiff_snd))
+  -- The shifted family `H_s - (c(s) / 2) ‖·‖²` is jointly `C²`, with `‖dX(γ(s))‖ ≤ a < 2π`.
+  have hH' : ContDiff ℝ 2 (Function.uncurry fun s (x : F) ↦ H s x - c s / 2 * ‖x‖ ^ 2) :=
+    hH.sub (((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq ℝ).comp contDiff_snd))
+  have hf (s : ℝ) : (fun x ↦ H s x - c s / 2 * ‖x‖ ^ 2) = fun x ↦ H s x + -c s / 2 * ‖x‖ ^ 2 := by
+    funext x; ring
   have haγ' (s : ℝ) :
-      ‖fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H s x + c s / 2 * ‖x‖ ^ 2) (γ s)‖ ≤ a :=
-    (norm_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq_le hg (hH₁ s) (hX s _)
-      (c s)).trans (haγ s)
+      ‖fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H s x - c s / 2 * ‖x‖ ^ 2) (γ s)‖ ≤ a := by
+    rw [hf]
+    refine (norm_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq_le hg (hH₁ s) (hX s _)
+      (-c s)).trans ?_
+    rw [abs_neg]
+    exact haγ s
   -- `A(s) = -i dX_{H_s}(γ(s))` is continuous, and `A(s) - c(s)` is bounded.
   set A : ℝ → F →L[ℝ] F := fun s ↦ -(Jc.comp (fderiv ℝ (ω.hamiltonianVectorField (H s)) (γ s)))
   have hAc : Continuous A := continuous_neg_comp_fderiv_hamiltonianVectorField_comp hH hγ
   have hshift (s : ℝ) : A s - c s • ContinuousLinearMap.id ℝ F =
-      -(Jc.comp (fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H s x + c s / 2 * ‖x‖ ^ 2) (γ s))) :=
-    (neg_comp_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq hg (hH₁ s) (hX s _)
-      (c s)).symm
+      -(Jc.comp (fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H s x - c s / 2 * ‖x‖ ^ 2) (γ s))) := by
+    rw [hf, neg_comp_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq hg (hH₁ s) (hX s _)
+      (-c s), neg_smul, sub_eq_add_neg]
   have hBL : MemLp (fun s ↦ A s - c s • ContinuousLinearMap.id ℝ F) ∞
       (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)) :=
     memLp_top_of_bound (hAc.sub (hc.continuous.smul continuous_const)).aestronglyMeasurable
@@ -149,7 +154,7 @@ private theorem isFredholm_floerWeightedSobolevOperator_and_index_eq
         rw [hshift, norm_neg]
         exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left (haγ' s) (norm_nonneg _)))
   have hB := hBL.coeFn_toLp.trans (.of_eq (funext hshift))
-  rw [floerWeightedSobolevOperator_eq_floerSobolevOperator_add_div_two_mul_norm_sq hg
+  rw [floerWeightedSobolevOperator_eq_floerSobolevOperator_sub_div_two_mul_norm_sq hg
       (fun z ↦ hH₁ z.1) (fun z ↦ hX z.1 _) c,
     isFredholm_floerSobolevOperator_iff_isFredholm_trajectoryOperator hω hH' hγ ha haγ' hB,
     index_floerSobolevOperator_eq_index_trajectoryOperator hω hH' hγ ha haγ' hB]

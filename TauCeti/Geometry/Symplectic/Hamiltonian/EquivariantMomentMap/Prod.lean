@@ -52,7 +52,7 @@ Two Hamiltonian actions on the same manifold combine in the same way. Let `G` an
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.prod_of_smul_eq_smul_smul`): the fundamental vector
 field of `(ξ, ξ')` is `ξ_M + ξ'_M` (`TauCeti.fundamentalVectorField_eq_add_of_smul_eq_smul_smul`).
 The invariance hypotheses cannot be dropped: the translations of `ℝ²` along the two axes commute
-and have the moment maps `p` and `-q` for `dq ∧ dp`, but neither is invariant under the other
+and have the moment maps `-p` and `q` for `dq ∧ dp`, but neither is invariant under the other
 translation, and the translation action of `ℝ²` has no equivariant moment map. This is the
 Hamiltonian action of a product group used to compare reduction by `G × G'` with reduction by `G`
 followed by reduction by `G'`.

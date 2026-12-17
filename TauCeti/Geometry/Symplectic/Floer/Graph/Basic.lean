@@ -82,7 +82,7 @@ window `D × K`, one scale does this uniformly, and the rescaled structure is th
 taken within a set, as on a half-disc
 (`TauCeti.Floer.setIntegral_norm_fderivWithin_toLp_smul_prodMk_sq`).
 
-For a constant `c`, consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, where
+For a constant `c`, consider the two-form `Ω_c = pr₂^* ω - dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, where
 `K` is read as the one-form `K_s ds + K_t dt` on the product
 (`TauCeti.Floer.perturbationOneForm`) and `dK` is its exterior derivative. Since `dK` is
 exact and the other two terms are constant, `Ω_c` is closed (for `C²` perturbations,
@@ -90,12 +90,12 @@ exact and the other two terms are constant, `Ω_c` is closed (for `C²` perturba
 are recorded by `TauCeti.SymplecticForm.floerGraphForm`, and the curvature `R_K` of
 `TauCeti.Geometry.Symplectic.Floer.Energy` measures how far it is from a split form:
 
-`Ω_c((ξ, v), (ξ', v')) = ω(v - X_K ξ, v' - X_K ξ') + (c + R_K) (ds ∧ dt)(ξ, ξ')`
+`Ω_c((ξ, v), (ξ', v')) = ω(v - X_K ξ, v' - X_K ξ') + (c - R_K) (ds ∧ dt)(ξ, ξ')`
 
 (`TauCeti.SymplecticForm.floerGraphForm_eq`). Consequently `Ω_c` is the skew product of
-`(c + R_K) ds ∧ dt` and `ω` along `X_K`, and it tames `J_K` wherever `c + R_K > 0` and `ω` tames
+`(c - R_K) ds ∧ dt` and `ω` along `X_K`, and it tames `J_K` wherever `c - R_K > 0` and `ω` tames
 `J` (`TauCeti.SymplecticForm.floerGraphForm_floerGraphAlmostComplex_pos`). On a graph,
-`Ω_c(∂_s Γ_u, ∂_t Γ_u)` is the Floer energy density plus `c + R_K`
+`Ω_c(∂_s Γ_u, ∂_t Γ_u)` is the Floer energy density plus `c - R_K`
 (`TauCeti.SymplecticForm.floerGraphForm_graph`). On a domain of finite area and with bounded
 curvature, a large constant `c` therefore makes the `Ω_c`-energy of the graph the Floer energy
 plus a bounded term. This is how compactness for pseudoholomorphic curves applies to solutions
@@ -263,29 +263,29 @@ section TamingForm
 
 variable {Ks Kt : ℝ × ℝ → V → ℝ} {p : (ℝ × ℝ) × V}
 
-/-- **Gromov's taming form** `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, evaluated at the
+/-- **Gromov's taming form** `Ω_c = pr₂^* ω - dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, evaluated at the
 point `p` on the tangent vectors `ζ` and `ζ'`. Here `dK` is the exterior derivative of the
 perturbation one-form `TauCeti.Floer.perturbationOneForm`. -/
 noncomputable def floerGraphForm (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ) (c : ℝ)
     (p ζ ζ' : (ℝ × ℝ) × V) : ℝ :=
-  ω ζ.2 ζ'.2 + extDeriv (perturbationOneForm Ks Kt) p ![ζ, ζ'] +
+  ω ζ.2 ζ'.2 - extDeriv (perturbationOneForm Ks Kt) p ![ζ, ζ'] +
     c * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1)
 
 omit [FiniteDimensional ℝ V] in
 theorem floerGraphForm_def (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ) (c : ℝ)
     (p ζ ζ' : (ℝ × ℝ) × V) :
     ω.floerGraphForm Ks Kt c p ζ ζ' =
-      ω ζ.2 ζ'.2 + extDeriv (perturbationOneForm Ks Kt) p ![ζ, ζ'] +
+      ω ζ.2 ζ'.2 - extDeriv (perturbationOneForm Ks Kt) p ![ζ, ζ'] +
         c * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) :=
   (rfl)
 
 /-- The derivative of a perturbation component on the product splits into its domain derivative
-and the contraction of its Hamiltonian vector field. -/
+and minus the contraction of its Hamiltonian vector field. -/
 private theorem fderiv_uncurry_apply (ω : SymplecticForm V) {K : ℝ × ℝ → V → ℝ}
     (hK : DifferentiableAt ℝ (uncurry K) p) (ζ : (ℝ × ℝ) × V) :
     fderiv ℝ (uncurry K) p ζ =
       ζ.1.1 * fderiv ℝ (fun w ↦ K w p.2) p.1 stdComplexLineReal +
-        ζ.1.2 * fderiv ℝ (fun w ↦ K w p.2) p.1 stdComplexLineImag +
+        ζ.1.2 * fderiv ℝ (fun w ↦ K w p.2) p.1 stdComplexLineImag -
           ω (ω.hamiltonianVectorField (K p.1) p.2) ζ.2 := by
   obtain ⟨z, x⟩ := p
   obtain ⟨ξ, v⟩ := ζ
@@ -298,23 +298,23 @@ private theorem fderiv_uncurry_apply (ω : SymplecticForm V) {K : ℝ × ℝ →
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
   have hcoord := (fderiv ℝ (fun w ↦ K w x) z : (ℝ × ℝ) →ₗ[ℝ] ℝ).apply_stdComplexLine ξ
   simp only [ContinuousLinearMap.coe_coe, smul_eq_mul] at hcoord
-  rw [hsplit, ← hleft, ← hright, apply_hamiltonianVectorField, hcoord]
+  rw [hsplit, ← hleft, ← hright, apply_hamiltonianVectorField, hcoord, sub_eq_add_neg, neg_neg]
 
 /-- The algebra behind the curvature identity for Gromov's taming form, shared by its vector-space
 and manifold versions. For vectors `X_s`, `X_t` and the one-form `X(a, b) = a X_s + b X_t`, the
-value `ω(v - X ξ, v' - X ξ')` plus `c + R` times `(ds ∧ dt)(ξ, ξ')`, where
-`R = D_ts - D_st - ω(X_s, X_t)`, expands to `ω(v, v')` plus the coordinate expression of `dK` for
+value `ω(v - X ξ, v' - X ξ')` plus `c - R` times `(ds ∧ dt)(ξ, ξ')`, where
+`R = D_ts - D_st + ω(X_s, X_t)`, expands to `ω(v, v')` minus the coordinate expression of `dK` for
 `K = K_s ds + K_t dt` plus `c (ds ∧ dt)(ξ, ξ')`. Here `D_ss`, `D_st`, `D_ts`, `D_tt` stand for the
 domain derivatives `∂_s K_s`, `∂_t K_s`, `∂_s K_t`, `∂_t K_t`, and the target derivatives of `K_s`
-and `K_t` are the contractions `ω(X_s, ·)` and `ω(X_t, ·)`. -/
+and `K_t` are the contractions `-ω(X_s, ·)` and `-ω(X_t, ·)`. -/
 theorem apply_sub_smul_add_smul_add_mul {W : Type*} [AddCommGroup W] [Module ℝ W]
     (ω : SymplecticForm W) (Xs Xt v v' : W) (ξ ξ' : ℝ × ℝ) (Dss Dst Dts Dtt c : ℝ) :
     ω (v - (ξ.1 • Xs + ξ.2 • Xt)) (v' - (ξ'.1 • Xs + ξ'.2 • Xt)) +
-        (c + (Dts - Dst - ω Xs Xt)) * (ξ.1 * ξ'.2 - ξ.2 * ξ'.1) =
-      ω v v' +
-          ((ξ.1 * Dss + ξ.2 * Dst + ω Xs v) * ξ'.1 + (ξ.1 * Dts + ξ.2 * Dtt + ω Xt v) * ξ'.2 -
-            ((ξ'.1 * Dss + ξ'.2 * Dst + ω Xs v') * ξ.1 +
-              (ξ'.1 * Dts + ξ'.2 * Dtt + ω Xt v') * ξ.2)) +
+        (c - (Dts - Dst + ω Xs Xt)) * (ξ.1 * ξ'.2 - ξ.2 * ξ'.1) =
+      ω v v' -
+          ((ξ.1 * Dss + ξ.2 * Dst - ω Xs v) * ξ'.1 + (ξ.1 * Dts + ξ.2 * Dtt - ω Xt v) * ξ'.2 -
+            ((ξ'.1 * Dss + ξ'.2 * Dst - ω Xs v') * ξ.1 +
+              (ξ'.1 * Dts + ξ'.2 * Dtt - ω Xt v') * ξ.2)) +
         c * (ξ.1 * ξ'.2 - ξ.2 * ξ'.1) := by
   simp only [map_sub, map_add, map_smul, LinearMap.sub_apply, LinearMap.add_apply,
     LinearMap.smul_apply, smul_eq_mul]
@@ -327,25 +327,25 @@ theorem apply_sub_smul_add_smul_add_mul {W : Type*} [AddCommGroup W] [Module ℝ
     ξ.2 * ξ'.1 * hXts
 
 /-- **The curvature identity for Gromov's taming form.** At `p = (z, x)`, the form
-`Ω_c = pr₂^* ω + dK + c ds ∧ dt` evaluates to `ω(v - X_K ξ, v' - X_K ξ')` plus `c + R_K(z, x)`
+`Ω_c = pr₂^* ω - dK + c ds ∧ dt` evaluates to `ω(v - X_K ξ, v' - X_K ξ')` plus `c - R_K(z, x)`
 times `(ds ∧ dt)(ξ, ξ')`, on tangent vectors `(ξ, v)` and `(ξ', v')`. -/
 theorem floerGraphForm_eq (ω : SymplecticForm V) (hKs : DifferentiableAt ℝ (uncurry Ks) p)
     (hKt : DifferentiableAt ℝ (uncurry Kt) p) (c : ℝ) (ζ ζ' : (ℝ × ℝ) × V) :
     ω.floerGraphForm Ks Kt c p ζ ζ' =
       ω (ζ.2 - ω.hamiltonianOneForm Ks Kt p.1 p.2 ζ.1)
           (ζ'.2 - ω.hamiltonianOneForm Ks Kt p.1 p.2 ζ'.1) +
-        (c + ω.hamiltonianCurvature Ks Kt p.1 p.2) * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) := by
+        (c - ω.hamiltonianCurvature Ks Kt p.1 p.2) * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) := by
   rw [floerGraphForm_def, extDeriv_perturbationOneForm_apply hKs hKt,
     fderiv_uncurry_apply ω hKs, fderiv_uncurry_apply ω hKs, fderiv_uncurry_apply ω hKt,
     fderiv_uncurry_apply ω hKt, hamiltonianCurvature_def, poissonBracket_def]
   simp only [hamiltonianOneForm_apply]
   exact (ω.apply_sub_smul_add_smul_add_mul _ _ _ _ _ _ _ _ _ _ _).symm
 
-/-- Where `c + R_K ≠ 0`, Gromov's taming form at `p = (z, x)` is the skew product of
-`(c + R_K(z, x)) ds ∧ dt` and `ω` along the Hamiltonian one-form `X_K(z, x)`. -/
+/-- Where `c - R_K ≠ 0`, Gromov's taming form at `p = (z, x)` is the skew product of
+`(c - R_K(z, x)) ds ∧ dt` and `ω` along the Hamiltonian one-form `X_K(z, x)`. -/
 theorem floerGraphForm_eq_skewProd (ω : SymplecticForm V) (hKs : DifferentiableAt ℝ (uncurry Ks) p)
     (hKt : DifferentiableAt ℝ (uncurry Kt) p) {c : ℝ}
-    (hc : c + ω.hamiltonianCurvature Ks Kt p.1 p.2 ≠ 0) (ζ ζ' : (ℝ × ℝ) × V) :
+    (hc : c - ω.hamiltonianCurvature Ks Kt p.1 p.2 ≠ 0) (ζ ζ' : (ℝ × ℝ) × V) :
     ω.floerGraphForm Ks Kt c p ζ ζ' =
       ((stdSymplecticForm (V := ℝ)).rescale _ hc).skewProd ω
         (ω.hamiltonianOneForm Ks Kt p.1 p.2 : ℝ × ℝ →ₗ[ℝ] V) ζ ζ' := by
@@ -354,24 +354,24 @@ theorem floerGraphForm_eq_skewProd (ω : SymplecticForm V) (hKs : Differentiable
   ring
 
 /-- **Gromov's taming form tames Gromov's almost complex structure** at every point
-`p = (z, x)` where `ω` tames `J(z, x)` and `c + R_K(z, x) > 0`. -/
+`p = (z, x)` where `ω` tames `J(z, x)` and `c - R_K(z, x) > 0`. -/
 theorem floerGraphForm_floerGraphAlmostComplex_pos (ω : SymplecticForm V)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} (hKs : DifferentiableAt ℝ (uncurry Ks) p)
     (hKt : DifferentiableAt ℝ (uncurry Kt) p) (hJ : ω.Tames (J p.1 p.2)) {c : ℝ}
-    (hc : 0 < c + ω.hamiltonianCurvature Ks Kt p.1 p.2) {ζ : (ℝ × ℝ) × V} (hζ : ζ ≠ 0) :
+    (hc : 0 < c - ω.hamiltonianCurvature Ks Kt p.1 p.2) {ζ : (ℝ × ℝ) × V} (hζ : ζ ≠ 0) :
     0 < ω.floerGraphForm Ks Kt c p ζ (ω.floerGraphAlmostComplex J Ks Kt p ζ) := by
   rw [floerGraphForm_eq_skewProd ω hKs hKt hc.ne', floerGraphAlmostComplex_def]
   exact skewProd_tames (stdSymplecticForm_tames_product.rescale_of_pos hc) hJ _ ζ hζ
 
 /-- **The energy of a graph.** On the coordinate derivatives `∂_s Γ_u = (1, ∂_s u)` and
 `∂_t Γ_u = (i, ∂_t u)` of the graph `Γ_u(w) = (w, u w)`, Gromov's taming form evaluates to the Floer
-energy density of `u` plus `c + R_K(z, u z)`. -/
+energy density of `u` plus `c - R_K(z, u z)`. -/
 theorem floerGraphForm_graph (ω : SymplecticForm V) {u : ℝ × ℝ → V} {z : ℝ × ℝ}
     (hKs : DifferentiableAt ℝ (uncurry Ks) (z, u z))
     (hKt : DifferentiableAt ℝ (uncurry Kt) (z, u z)) (c : ℝ) :
     ω.floerGraphForm Ks Kt c (z, u z) (stdComplexLineReal, fderiv ℝ u z stdComplexLineReal)
         (stdComplexLineImag, fderiv ℝ u z stdComplexLineImag) =
-      ω.floerEnergyDensity Ks Kt u z + (c + ω.hamiltonianCurvature Ks Kt z (u z)) := by
+      ω.floerEnergyDensity Ks Kt u z + (c - ω.hamiltonianCurvature Ks Kt z (u z)) := by
   rw [floerGraphForm_eq ω hKs hKt, floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag]
   simp [stdComplexLineReal, stdComplexLineImag]

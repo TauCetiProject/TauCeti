@@ -25,11 +25,11 @@ and let `b : ξ ↦ ξ_Q` be an infinitesimal action on `Q` related to `a` throu
 and `z`, some tangent vector `Y` of `Z` at `z` satisfies `di Y = ξ_M(i z)` and `dp Y = ξ_Q(p z)`.
 If `ν ∘ i = ν' ∘ p` and `p` is surjective with surjective differentials, then
 
-`ι_{ξ_Q} η = d⟨ν', ξ⟩`
+`ι_{ξ_Q} η = -d⟨ν', ξ⟩`
 
 on `Q`, that is, `ν'` is a moment map of `b` for `η`
 (`TauCeti.SmoothTwoForm.IsMomentMap.of_mpullback_eq`): both sides evaluate on `dp v` to
-`σ(ξ_M(i z), di v) = d⟨ν ∘ i, ξ⟩(v)`. The **moment cocycle** `σ(ξ_M, ζ_M) - ν_{⁅ξ, ζ⁆}` of `ν`
+`σ(ξ_M(i z), di v) = -d⟨ν ∘ i, ξ⟩(v)`. The **moment cocycle** `σ(ξ_M, ζ_M) - ν_{⁅ξ, ζ⁆}` of `ν`
 descends in the same way (`TauCeti.SmoothTwoForm.momentCocycle_eq_of_mpullback_eq`), so the
 reduced moment map is infinitesimally equivariant wherever `ν` is along `i`.
 

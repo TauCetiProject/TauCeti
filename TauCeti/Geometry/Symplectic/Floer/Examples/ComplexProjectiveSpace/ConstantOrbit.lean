@@ -22,24 +22,24 @@ even index `0, 2, …, 2n` and none of odd index
 contractible `1`-periodic orbits of the autonomous Hamiltonian `ε f` are the constant orbits at
 these `n + 1` critical points
 (`TauCeti.Floer.exists_pos_forall_encard_contractiblePeriodicSolutions_momentFunction`), and the
-orbit at a critical point of index `j`, capped by the constant disc, has grading `j - n`
-(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`). Counting
+orbit at a critical point of index `j`, capped by the constant disc, has grading `n - j`
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_sub_manifoldMorseIndex`). Counting
 these orbits by grading
 (`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`), `ε f` has
-exactly one constant capped orbit in each of the gradings `-n, -n + 2, …, n`, and none in the
-other gradings `≥ -n` (`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`).
+exactly one constant capped orbit in each of the gradings `n, n - 2, …, -n`, and none in the
+other gradings `≤ n` (`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`).
 
 Recapping the constant orbit at a critical point by a class `B` of the period group raises its
 grading by the even degree `2 c₁(B)` (`TauCeti.Floer.CappedOrbit.grading_vadd`), so these gradings
 determine those of all the capped orbits of `ε f`. For `n = 1`, on the two-sphere, the two
-constant orbits capped by the constant disc have gradings `-1` and `1`
+constant orbits capped by the constant disc have gradings `1` and `-1`
 (`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction_one`).
 
 ## Main results
 
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`: for small `ε > 0`, `ε f`
-  has one constant capped orbit of grading `j - n` for every even `j ≤ 2 n`, and none of grading
-  `j - n` for any other `j : ℕ`.
+  has one constant capped orbit of grading `n - j` for every even `j ≤ 2 n`, and none of grading
+  `n - j` for any other `j : ℕ`.
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction_one`: on `CP¹`, one
   constant capped orbit of grading `-1`, one of grading `1`, and none of grading `0`.
 * `TauCeti.Floer.exists_pos_forall_encard_contractiblePeriodicSolutions_momentFunction`: for small
@@ -74,7 +74,7 @@ variable {n : ℕ} {w : Fin (n + 1) → ℝ}
 with its Fubini–Study form, for pairwise distinct weights `w`, there is `ε₀ > 0` such that for
 `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of the autonomous Hamiltonian
 `Ham t = ε • momentFunction w`, the contractible `1`-periodic orbits of `X` capped by the constant
-disc with grading `j - n` are one in number when `j` is even and at most `2 n`, and there are none
+disc with grading `n - j` are one in number when `j` is even and at most `2 n`, and there are none
 otherwise. -/
 theorem exists_pos_forall_encard_grading_const_momentFunction (hw : Injective w) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
@@ -89,7 +89,7 @@ theorem exists_pos_forall_encard_grading_const_momentFunction (hw : Injective w)
         (∀ t, Ham t = ε • momentFunction w) → ∀ j : ℕ,
         {x : contractiblePeriodicSolutions X 1 | ∃ hx : ∀ t, x.val t = x.val 0,
           CappedOrbit.grading hX isSymplectic_fubiniStudyForm hXH hHam hc
-            ⟨x, OrbitCapClass.const ω c hx⟩ = (j : ℤ) - n}.encard =
+            ⟨x, OrbitCapClass.const ω c hx⟩ = (n : ℤ) - j}.encard =
           if Even j ∧ j ≤ 2 * n then 1 else 0 := by
   obtain ⟨ε₀, hε₀, h⟩ := CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount
     isSymplectic_fubiniStudyForm hc (isMorse_momentFunction hw)
@@ -103,7 +103,7 @@ theorem exists_pos_forall_encard_grading_const_momentFunction (hw : Injective w)
 /-- **The graded generators of a small Morse Hamiltonian on the two-sphere `CP¹`.** For distinct
 weights `w`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` the Hamiltonian `ε • momentFunction w`
 has, capped by the constant disc, one contractible `1`-periodic orbit of grading `-1`, at the
-minimum, one of grading `1`, at the maximum, and none of grading `0`. -/
+maximum, one of grading `1`, at the minimum, and none of grading `0`. -/
 theorem exists_pos_forall_encard_grading_const_momentFunction_one {w : Fin 2 → ℝ}
     (hw : Injective w)
     {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
@@ -135,9 +135,9 @@ theorem exists_pos_forall_encard_grading_const_momentFunction_one {w : Fin 2 →
   refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε ↦ ?_⟩
   have hj := h ε hε hεle hX hXH hHam hHamε
   refine ⟨?_, ?_, ?_⟩
-  · simpa using hj 0
-  · simpa using hj 1
   · simpa using hj 2
+  · simpa using hj 1
+  · simpa using hj 0
 
 /-- **The number of orbits of a small Morse Hamiltonian on `CPⁿ`.** For pairwise distinct
 weights `w`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of

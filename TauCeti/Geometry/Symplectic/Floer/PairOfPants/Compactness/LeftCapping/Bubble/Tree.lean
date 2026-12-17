@@ -170,7 +170,7 @@ Let `uₖ` be smooth maps from `S₁` to `M` solving the Floer equation `(du - X
 there for `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input end at `1` and along the
 output end recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable area
 densities over `S = ℂ ∖ {0, 1}` and topological energy
-`∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ t) dt - ∫₀¹ H_∞(t, x_∞ₖ t) dt` at most `A`. Write
+`∫_S uₖ^*ω - ∫₀¹ H_1(t, x₁ₖ t) dt + ∫₀¹ H_∞(t, x_∞ₖ t) dt` at most `A`. Write
 `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the
 parameters `c_{φ n}`, a finite set `Z ⊆ S₁` with `#Z * δ ≤ E₀`, a map `v` and masses `m` such
 that
@@ -223,8 +223,8 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_cappedExchange_ne_one
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
-          (∫ t in (0 : ℝ)..1, H one t (x₁ k t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf k t)) ≤
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
+          (∫ t in (0 : ℝ)..1, H one t (x₁ k t)) + (∫ t in (0 : ℝ)..1, H inf t (xinf k t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c₀ ∈ C, Tendsto (fun n ↦ c (φ n)) atTop (𝓝 c₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),

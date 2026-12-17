@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.CommutingFlow
 
 Let `σ` be a two-form on a finite-dimensional boundaryless manifold `M`, `H : ℝ → M → ℝ` a
 time-dependent Hamiltonian with Hamiltonian vector fields `X_H(t) = X_{H t}`,
-`ι_{X_{H t}} σ = d(H t)`, and `φ_t = timeDependentFlowOf X_H s t` its time-dependent flow from a
+`ι_{X_{H t}} σ = -d(H t)`, and `φ_t = timeDependentFlowOf X_H s t` its time-dependent flow from a
 fixed initial time `s`, assumed defined for all times. For a map `v : ℝ × ℝ → M` put
 
 `w(s', t) = φ_t (v(s', t))`.

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.Mul
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ModelSpace
-public import TauCeti.Geometry.Symplectic.Cotangent.SignConvention
+public import TauCeti.Geometry.Symplectic.Cotangent.Hamilton
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 # Hamilton's equations on the cotangent bundle of a normed space
 
 Let `E` be a finite-dimensional real normed space. Its cotangent bundle `T*E`, with the canonical
-symplectic form `ω = -dλ` (`TauCeti.CotangentBundle.symplecticForm`), is globally the linear
+symplectic form `ω = dλ` (`TauCeti.CotangentBundle.symplecticForm`), is globally the linear
 cotangent space `E × E'` through `(q, p) ↦ (q, p)`
 (`TauCeti.CotangentBundle.modelSpaceDiffeomorph`), and this diffeomorphism carries `ω` to the
 constant form `TauCeti.strongDualCotangentSymplecticForm`. This file transports the Hamiltonian
@@ -152,14 +152,14 @@ theorem mfderiv_lineDiffeomorph_symplecticForm_hamiltonianVectorField_comp_lineD
       (lineDiffeomorph ℝ z)) :
     mfderiv (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) 𝓘(ℝ, ℝ × ℝ) (lineDiffeomorph ℝ) z
         ((symplecticForm 𝓘(ℝ) ℝ).hamiltonianVectorField (h ∘ lineDiffeomorph ℝ) z) = (b, -a) := by
-  -- `lineDiffeomorph` carries `ω` to the standard area form, so Hamiltonian vector fields are
+  -- `lineDiffeomorph` carries `ω` to the canonical area form, so Hamiltonian vector fields are
   -- natural along it.
   rw [isSymplectic_symplecticForm.isNondegenerate.mfderiv_hamiltonianVectorField_comp
-    (SymplecticForm.isNondegenerate_constSmooth stdSymplecticForm) (lineDiffeomorph ℝ).contMDiff
+    (SymplecticForm.isNondegenerate_constSmooth canSymplecticForm) (lineDiffeomorph ℝ).contMDiff
     mpullback_lineDiffeomorph_constSmooth
     ((lineDiffeomorph ℝ).isInvertible_mfderiv (x := z) (by simp)).surjective
     hh.differentiableAt.mdifferentiableAt, SymplecticForm.hamiltonianVectorField_constSmooth]
-  refine stdSymplecticForm_hamiltonianVectorField (hh.congr_fderiv ?_)
+  refine canSymplecticForm_hamiltonianVectorField (hh.congr_fderiv ?_)
   ext <;> simp [mul_comm]
 
 variable {m : ℝ} {V : ℝ → ℝ}

@@ -19,7 +19,7 @@ positive multiples preserve tameness and compatibility.
 This comparison allows the linear rescaling API to apply directly to tangent images of immersed
 or embedded submanifolds, including when the scale is negative.
 
-Primitives scale by the same constant, with the convention `σ = -dθ`.
+Primitives scale by the same constant, with the convention `σ = dθ`.
 
 The conventions follow McDuff--Salamon, *Introduction to Symplectic Topology*, Section 3.4.
 -/
@@ -104,9 +104,9 @@ theorem IsNondegenerate.symplecticFormAt_smul (hσ : σ.IsNondegenerate) (c : �
 
 /-- Constant rescaling preserves the convention relating a symplectic form and its chosen
 primitive, including negative scale factors. -/
-theorem smul_eq_neg_mextDerivₗ (θ : SmoothForm I M ℝ 1)
-    (hθ : σ = -mextDerivₗ I 1 θ) (c : ℝ) :
-    c • σ = -mextDerivₗ I 1 (c • θ) := by
-  rw [hθ, map_smul, smul_neg]
+theorem smul_eq_mextDerivₗ (θ : SmoothForm I M ℝ 1)
+    (hθ : σ = mextDerivₗ I 1 θ) (c : ℝ) :
+    c • σ = mextDerivₗ I 1 (c • θ) := by
+  rw [hθ, map_smul]
 
 end TauCeti.SmoothTwoForm

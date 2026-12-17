@@ -27,7 +27,7 @@ function `g` with values in a normed space,
 `∫ dg(X_f) dμ = 0`
 
 (`TauCeti.SmoothTwoForm.IsSymplectic.integral_mvfderiv_hamiltonianVectorField_eq_zero`), where
-`X_f` is the Hamiltonian vector field of `f`, normalized by `ι_{X_f} σ = df`. Equivalently, the
+`X_f` is the Hamiltonian vector field of `f`, normalized by `ι_{X_f} σ = -df`. Equivalently, the
 Poisson bracket of any smooth function with a compactly supported one has integral zero
 (`TauCeti.SmoothTwoForm.IsSymplectic.integral_poissonBracket_eq_zero`). So `X_f` has divergence
 zero for `μ`, and the derivative `g ↦ dg(X_f)` is skew-symmetric on compactly supported functions,
@@ -157,13 +157,12 @@ theorem integral_mvfderiv_hamiltonianVectorField_eq_zero (hσ : σ.IsSymplectic)
 
 /-- **Poisson brackets with compactly supported functions have integral zero.** For a symplectic
 form `σ` on a manifold without boundary, a smooth function `f` and a compactly supported `C¹`
-function `g`, the Poisson bracket `{f, g} = df(X_g)` has integral zero for the Liouville
+function `g`, the Poisson bracket `{f, g} = dg(X_f)` has integral zero for the Liouville
 measure. -/
 theorem integral_poissonBracket_eq_zero (hσ : σ.IsSymplectic) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) 1 g) (hgc : HasCompactSupport g) :
     ∫ x, σ.poissonBracket f g x ∂σ.liouvilleMeasure n = 0 := by
-  have h := hσ.integral_mvfderiv_hamiltonianVectorField_eq_zero (n := n) hf hg hgc
-  simp_rw [← poissonBracket_eq_mvfderiv] at h
-  simp_rw [← neg_poissonBracket σ f g, integral_neg, h, neg_zero]
+  simp_rw [poissonBracket_eq_mvfderiv]
+  exact hσ.integral_mvfderiv_hamiltonianVectorField_eq_zero hf hg hgc
 
 end TauCeti.SmoothTwoForm.IsSymplectic

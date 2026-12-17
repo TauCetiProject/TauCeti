@@ -24,7 +24,7 @@ file studies the real Cauchy–Riemann operator
 kernel against a cokernel that the linear gluing of Cauchy–Riemann operators has to account for.
 
 * **A linearized Floer operator.** `∂s + i ∂t - c(s)` is the Sobolev realization of the linearized
-  Floer operator of the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` for the symplectic form
+  Floer operator of the Hamiltonians `H_s(y) = -(c(s) / 2) ‖y‖²` for the symplectic form
   `Im ⟪·, ·⟫` and the complex structure `i`, along any map of the cylinder
   (`TauCeti.CylinderSobolev.floerSobolevOperator_div_two_mul_norm_sq`). The comparison of the
   linearized operator along a time-independent cylinder with its zero Fourier mode
@@ -156,26 +156,26 @@ end NormedSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The linearized Hamiltonian vector field of the quadratic Hamiltonian `y ↦ (c / 2) ‖y‖²` for
+/-- The linearized Hamiltonian vector field of the quadratic Hamiltonian `y ↦ -(c / 2) ‖y‖²` for
 `Im ⟪·, ·⟫`, composed with `-i`, is `-c`. -/
 private theorem neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq (c : ℝ) (y : F) :
     -((AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
-      (fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ c / 2 * ‖y‖ ^ 2) y)) =
+      (fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -c / 2 * ‖y‖ ^ 2) y)) =
       -c • ContinuousLinearMap.id ℝ F := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [SymplecticForm.hamiltonianVectorField_div_two_mul_norm_sq
-    imInnerSymplecticForm_apply_ofComplexModule_eq_inner c, ContinuousLinearMap.fderiv]
+    imInnerSymplecticForm_apply_ofComplexModule_eq_inner (-c), ContinuousLinearMap.fderiv]
   ext v
   simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul]
 
 /-- **The coefficient field of `∂s + i ∂t - c(s)` on jets.** For the symplectic form `Im ⟪·, ·⟫`,
-the complex structure `i` and the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²`, the coefficient field of
+the complex structure `i` and the Hamiltonians `H_s(y) = -(c(s) / 2) ‖y‖²`, the coefficient field of
 the linearized Floer operator on jets, along any map `u` of the cylinder, is that of
 `∂s + i ∂t - c(s)`, whatever `u` is. -/
 theorem floerJetCoeff_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × ℝ → F) (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).floerJetCoeff
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun z y ↦ c z.1 / 2 * ‖y‖ ^ 2) u z =
+        (fun _ _ ↦ 0) (fun z y ↦ -c z.1 / 2 * ‖y‖ ^ 2) u z =
       firstOrderJetCoeff
         (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
         (-c z.1 • ContinuousLinearMap.id ℝ F) := by
@@ -183,14 +183,14 @@ theorem floerJetCoeff_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × ℝ → 
     neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq]
 
 /-- **`∂s + i ∂t - c(s)` is a linearized Floer operator.** The Sobolev realization of the
-linearized Floer operator of the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` for the symplectic form
+linearized Floer operator of the Hamiltonians `H_s(y) = -(c(s) / 2) ‖y‖²` for the symplectic form
 `Im ⟪·, ·⟫` and the complex structure `i`, along any map `u` of the cylinder, is
 `∂s + i ∂t - c(s)`: the Hamiltonian vector field of `H_s` is `-c(s) i`, whose linearization does not
 depend on the point. -/
 theorem floerSobolevOperator_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × ℝ → F) :
     (imInnerSymplecticForm F).floerSobolevOperator 2
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun z y ↦ c z.1 / 2 * ‖y‖ ^ 2) u =
+        (fun _ _ ↦ 0) (fun z y ↦ -c z.1 / 2 * ‖y‖ ^ 2) u =
       scalarCauchyRiemannOperator F c := by
   rw [SymplecticForm.floerSobolevOperator_def, scalarCauchyRiemannOperator_def]
   congr 2
@@ -200,7 +200,7 @@ theorem floerSobolevOperator_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × �
 /-! ### Comparison with the zero mode -/
 
 /-- The `L∞` class of `s ↦ -c(s) • id` is the coefficient `s ↦ -i dX_{H_s}(0)` of the Morse
-operator of the quadratic Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²`. -/
+operator of the quadratic Hamiltonians `H_s(y) = -(c(s) / 2) ‖y‖²`. -/
 private theorem ae_eq_neg_comp_fderiv_hamiltonianVectorField {c : ℝ → ℝ}
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
@@ -208,19 +208,19 @@ private theorem ae_eq_neg_comp_fderiv_hamiltonianVectorField {c : ℝ → ℝ}
     ⇑AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
       -((AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
         (fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField
-          fun y ↦ c s / 2 * ‖y‖ ^ 2) 0)) := by
+          fun y ↦ -c s / 2 * ‖y‖ ^ 2) 0)) := by
   filter_upwards [hAL] with s hs
   rw [hs, neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq]
 
 /-- If `|c(s)| ≤ a`, the linearized Hamiltonian vector fields of the quadratic Hamiltonians
-`H_s(y) = (c(s) / 2) ‖y‖²` for `Im ⟪·, ·⟫` have norm at most `a`. -/
+`H_s(y) = -(c(s) / 2) ‖y‖²` for `Im ⟪·, ·⟫` have norm at most `a`. -/
 private theorem norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le {c : ℝ → ℝ}
     {a : ℝ} (hca : ∀ s, |c s| ≤ a) (s : ℝ) (y : F) :
-    ‖fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ c s / 2 * ‖y‖ ^ 2) y‖ ≤
+    ‖fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -c s / 2 * ‖y‖ ^ 2) y‖ ≤
       a := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   exact (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le
-    imInnerSymplecticForm_apply_ofComplexModule_eq_inner _ _).trans (hca s)
+    imInnerSymplecticForm_apply_ofComplexModule_eq_inner _ _).trans ((abs_neg _).trans_le (hca s))
 
 variable {c : ℝ → ℝ} {a : ℝ}
   {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
@@ -239,9 +239,9 @@ theorem ker_scalarCauchyRiemannOperator_eq_map_zeroModeL (hc : ContDiff ℝ 2 c)
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.ker_floerSobolevOperator_eq_map_zeroModeL
-    (H := fun s y ↦ c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0)
+    (H := fun s y ↦ -c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0)
     imInnerSymplecticForm_apply_ofComplexModule_eq_inner
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc) continuous_const ha
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc.neg) continuous_const ha
     (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le hca · _)
     (ae_eq_neg_comp_fderiv_hamiltonianVectorField hAL)
 
@@ -257,8 +257,8 @@ theorem scalarCauchyRiemannOperator_zeroModeL (hc : ContDiff ℝ 2 c) (hca : ∀
       zeroModeLp F (WeakDerivStep.trajectoryOperator AL u) := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
-  exact floerSobolevOperator_zeroModeL (H := fun s y ↦ c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0)
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc) continuous_const
+  exact floerSobolevOperator_zeroModeL (H := fun s y ↦ -c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0)
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc.neg) continuous_const
     (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le hca · _)
     (ae_eq_neg_comp_fderiv_hamiltonianVectorField hAL) u
 
@@ -275,8 +275,8 @@ theorem surjective_scalarCauchyRiemannOperator_iff_surjective_trajectoryOperator
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact surjective_floerSobolevOperator_iff_surjective_trajectoryOperator
-    (H := fun s y ↦ c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0) imInnerSymplecticForm_apply
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc) continuous_const ha
+    (H := fun s y ↦ -c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0) imInnerSymplecticForm_apply
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc.neg) continuous_const ha
     (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le hca · _)
     (ae_eq_neg_comp_fderiv_hamiltonianVectorField hAL)
 
@@ -292,8 +292,8 @@ theorem isFredholm_scalarCauchyRiemannOperator_iff_isFredholm_trajectoryOperator
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.isFredholm_floerSobolevOperator_iff_isFredholm_trajectoryOperator
-    (H := fun s y ↦ c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0) imInnerSymplecticForm_apply
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc) continuous_const ha
+    (H := fun s y ↦ -c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0) imInnerSymplecticForm_apply
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc.neg) continuous_const ha
     (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le hca · _)
     (ae_eq_neg_comp_fderiv_hamiltonianVectorField hAL)
 
@@ -309,8 +309,8 @@ theorem index_scalarCauchyRiemannOperator_eq_index_trajectoryOperator
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.index_floerSobolevOperator_eq_index_trajectoryOperator
-    (H := fun s y ↦ c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0) imInnerSymplecticForm_apply
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc) continuous_const ha
+    (H := fun s y ↦ -c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0) imInnerSymplecticForm_apply
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc.neg) continuous_const ha
     (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le hca · _)
     (ae_eq_neg_comp_fderiv_hamiltonianVectorField hAL)
 
@@ -327,9 +327,9 @@ theorem mul_sq_norm_le_mul_sq_norm_scalarCauchyRiemannOperator_of_sliceAverageL_
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.mul_sq_norm_le_mul_sq_norm_floerSobolevOperator_of_sliceAverageL_eq_zero
-    (H := fun s y ↦ c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0)
+    (H := fun s y ↦ -c s / 2 * ‖y‖ ^ 2) (γ := fun _ ↦ 0)
     imInnerSymplecticForm_apply_ofComplexModule_eq_inner
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc) continuous_const ha
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ hc.neg) continuous_const ha
     (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le_of_abs_le hca · _) hx
 
 /-! ### The tanh pieces -/

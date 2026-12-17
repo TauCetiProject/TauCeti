@@ -66,7 +66,7 @@ when only the loops `γ i` are known to be contractible.
 * `TauCeti.IsWeaklyExact.tendsto_capArea_of_isCap`: for a continuous weakly exact form, the cap
   areas of loops converging in `C¹` to a loop with a cap converge to its cap area.
 * `TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap`: the same for the contractible
-  action `A_H(γ) = ∫ u^* ω - ∫₀¹ H(t, γ(t)) dt` of a continuous Hamiltonian.
+  action `A_H(γ) = -∫ u^* ω - ∫₀¹ H(t, γ(t)) dt` of a continuous Hamiltonian.
 
 ## References
 
@@ -488,7 +488,7 @@ theorem IsWeaklyExact.tendsto_capArea_of_isCap (hφ : IsSmoothForm I 0 φ) (hw :
 /-- **Actions of loops converging in `C¹`.** Let `φ` be a continuous weakly exact two-form on a
 Hausdorff boundaryless manifold modelled on a finite-dimensional space, and `Ham` a continuous
 time-dependent Hamiltonian. If the `C²`, `1`-periodic loops `γ i` converge in `C¹` to a loop `x`
-with a cap, then their actions `A_Ham(γ i) = capArea φ (γ i) - ∫₀¹ Ham(t, γ i t) dt` tend to the
+with a cap, then their actions `A_Ham(γ i) = -capArea φ (γ i) - ∫₀¹ Ham(t, γ i t) dt` tend to the
 action of `x`. -/
 theorem IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap {φ : RoughForm I M ℝ 2}
     (hφ : IsSmoothForm I 0 φ) (hw : IsWeaklyExact φ) {Ham : ℝ → M → ℝ}
@@ -501,7 +501,7 @@ theorem IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap {φ : RoughForm I 
     Tendsto (fun i ↦ contractibleLoopAction φ Ham (γ i)) l
       (𝓝 (contractibleLoopAction φ Ham x)) := by
   simp only [contractibleLoopAction_def]
-  refine (hw.tendsto_capArea_of_isCap hφ hv hγ hlim).sub ?_
+  refine (hw.tendsto_capArea_of_isCap hφ hv hγ hlim).neg.sub ?_
   -- The Hamiltonian terms converge with the points.
   rw [← uIcc_of_le zero_le_one] at hlim
   exact tendsto_intervalIntegral_comp_of_tendsto_prod hHam

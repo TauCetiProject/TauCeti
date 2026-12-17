@@ -36,11 +36,11 @@ reads `CZ(Ψ) = μ(Gr Ψ, Δ)`, with a plus sign
 sign comes from the convention of
 `TauCeti.SymplecticForm.conleyZehnderIndex`, which reads `ω` in bases in which it has the matrix
 `Matrix.J`. In such a basis the constant orbit at a nondegenerate critical point `p` of a small
-Hamiltonian `εF` with `ι_{X_F} ω = dF` has index `ind_p(F) - n`
-(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`), while it has
-index `n - ind_p(F)` in bases in which `ω` has the matrix `-J`, the coordinates of `ℂⁿ`
-(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`). The index of
-`(V, ω)` normalized by `n - ind_p(F)` is therefore `TauCeti.SymplecticForm.conleyZehnderIndex` of
+Hamiltonian `εF` with `ι_{X_F} ω = -dF` has index `n - ind_p(F)`
+(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`), while it has
+index `ind_p(F) - n` in bases in which `ω` has the matrix `-J`, the coordinates of `ℂⁿ`
+(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`). The index of
+`(V, ω)` normalized by `ind_p(F) - n` is therefore `TauCeti.SymplecticForm.conleyZehnderIndex` of
 `(V, -ω)`, which is minus the index of `(V, ω)`
 (`TauCeti.SymplecticForm.conleyZehnderIndex_rescale_neg_one`). It is `-μ(Gr Ψ, Δ)` in `(-ω) ⊕ ω`
 (`conleyZehnderIndex_rescale_neg_one_eq_neg_pairMaslovIndex_ofNeg_graphLagrangianPath`),
@@ -323,7 +323,7 @@ theorem conleyZehnderIndex_rescale_neg_one {A B : V →L[ℝ] V} (Ψ : Path A B)
     conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath]
 
 /-- **The Conley–Zehnder index of `-ω` in `(-ω) ⊕ ω`.** For a path `Ψ` of linear maps preserving
-`ω`, the Conley–Zehnder index of `(V, -ω)`, the index normalized by `n - ind_p(F)` described in the
+`ω`, the Conley–Zehnder index of `(V, -ω)`, the index normalized by `ind_p(F) - n` described in the
 module docstring, is `CZ(Ψ) = -μ(Gr Ψ, Δ)`, where `μ` is the Robbin–Salamon index of the path of
 graphs of `Ψ` relative to the constant diagonal in `(V × V, (-ω) ⊕ ω)`. -/
 theorem conleyZehnderIndex_rescale_neg_one_eq_neg_pairMaslovIndex_ofNeg_graphLagrangianPath

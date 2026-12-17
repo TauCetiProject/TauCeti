@@ -12,9 +12,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 # Complex orientations of the normal bundles of heights on coadjoint orbits
 
 Let `G` be a compact Lie group with Lie algebra `𝔤`, let `ν ∈ 𝔤*`, and let `O = G ⧸ G_ν` be its
-coadjoint orbit, with the Kirillov–Kostant–Souriau form and the orbit map `Φ : O → 𝔤*`, a momentum
-map for the action of `G`. For `X ∈ 𝔤` the height `f_X = ⟨Φ, X⟩` is a component of `Φ`, so it is
-a Morse–Bott function. When `X` is not regular its critical submanifolds have positive dimension.
+coadjoint orbit, with the Kirillov–Kostant–Souriau form `ω` and the orbit map `Φ : O → 𝔤*`, a
+momentum map of `-ω` for the action of `G` (`Module.Dual.isMomentMap_neg_coadjointOrbitForm`).
+For `X ∈ 𝔤` the height `f_X = ⟨Φ, X⟩` is a component of `Φ`, so it is a Morse–Bott function.
+When `X` is not regular its critical submanifolds have positive dimension.
 Let `T` be a maximal torus with Lie algebra `𝔱`, let `B` be an `Ad`-invariant bilinear form on `𝔤`
 with trivial left radical, and suppose `ν = B (e μ)` for some `μ ∈ 𝔱`, where `e : 𝔱 → 𝔤` is the
 inclusion. For `X ∈ 𝔱` the critical submanifolds are the orbits `Z_G(X) · [n_w]` of the Weyl group
@@ -24,7 +25,7 @@ points under the adjoint stabilizer of `X`, indexed by the double coset space `W
 This file orients the normal bundles of the critical submanifolds of `f_X`, for every `X`. Let
 `i : S → O` be a nondegenerate critical submanifold of `f_X` along which `f_X` and `-f_X` have
 constant indices `r` and `r'`. A `G`-invariant almost complex structure `K` on `O` compatible with
-the Kirillov–Kostant–Souriau form exists, and it preserves the Hessian of `f_X` along the critical
+`-ω` exists, and it preserves the Hessian of `f_X` along the critical
 set (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`). So `K`
 induces complex structures on the negative normal bundle `ν⁻`, of rank `r`, and on the positive
 normal bundle `ν⁺`, of rank `r'`, relative to the normal metric of a `K`-invariant metric
@@ -115,12 +116,12 @@ theorem exists_nonempty_negativeNormalBundleOrientation_orbitMap_coadjointRepres
         (ν.contMDiff_orbitMap_coadjointRepresentation_apply X) hdim g hr) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- The height is a component of the momentum map `Φ` of the coadjoint orbit, for its
+  -- The height is a component of the momentum map `Φ` of the coadjoint orbit, for minus its
   -- Kirillov–Kostant–Souriau form, which `G` preserves.
-  exact ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+  exact ν.isMomentMap_neg_coadjointOrbitForm
     |>.exists_nonempty_negativeNormalBundleOrientation
-      ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-      (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hn hi₀ hdim hr
+      ν.isSymplectic_neg_coadjointOrbitForm.isNondegenerate
+      (fun g ↦ (ν.isSymplecticMap_smul_neg_coadjointOrbitForm g).apply) hn hi₀ hdim hr
 
 /-- **The positive normal bundles of heights on coadjoint orbits are orientable.** Let `G` be a
 compact Lie group, `ν ∈ 𝔤*` and `X ∈ 𝔤`, not necessarily regular, and let `i` be a nondegenerate
@@ -139,11 +140,11 @@ theorem exists_nonempty_positiveNormalBundleOrientation_orbitMap_coadjointRepres
         (ν.contMDiff_orbitMap_coadjointRepresentation_apply X) hdim g hr') := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- The height is a component of the momentum map `Φ` of the coadjoint orbit, for its
+  -- The height is a component of the momentum map `Φ` of the coadjoint orbit, for minus its
   -- Kirillov–Kostant–Souriau form, which `G` preserves.
-  exact ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+  exact ν.isMomentMap_neg_coadjointOrbitForm
     |>.exists_nonempty_positiveNormalBundleOrientation
-      ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-      (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hn hi₀ hdim hr'
+      ν.isSymplectic_neg_coadjointOrbitForm.isNondegenerate
+      (fun g ↦ (ν.isSymplecticMap_smul_neg_coadjointOrbitForm g).apply) hn hi₀ hdim hr'
 
 end Module.Dual

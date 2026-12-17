@@ -278,7 +278,7 @@ theorem mpullback_zeroReducedSpaceDiffeomorph_symplecticForm :
   have := mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm (h := h)
     (hαinv := fun _ ↦ map_zero _) (hα := fun _ _ ↦ by simp) hreg hn d
     (by rw [map_zero, map_zero]) η hη
-  rwa [twistedSymplecticForm_zero] at this
+  rwa [neg_zero, twistedSymplecticForm_zero] at this
 
 /-- **Cotangent bundle reduction at zero: the tautological forms.** Along the orbit projection
 `π : μ⁻¹(0) → μ⁻¹(0) / G_0`, the diffeomorphism `μ⁻¹(0) / G_0 ≅ T*(Q ⧸ G)` pulls the Liouville form
@@ -411,7 +411,7 @@ theorem mpullback_orbitSubmersionReducedSpaceDiffeomorph_symplecticForm :
   have := mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplecticForm (h := h)
     (hαinv := fun _ ↦ map_zero _) (hα := fun _ _ ↦ by simp) hreg hn d hρ hρsurj hfib
     (by rw [map_zero, map_zero]) η hη
-  rwa [twistedSymplecticForm_zero] at this
+  rwa [neg_zero, twistedSymplecticForm_zero] at this
 
 /-- **Cotangent reduction along an orbit submersion: the tautological forms.** Along the orbit
 projection `π : μ⁻¹(0) → T*Q //₀ G`, the diffeomorphism `T*Q //₀ G ≅ T*B` pulls the Liouville form

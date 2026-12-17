@@ -13,9 +13,9 @@ public import TauCeti.Geometry.Toric.WeightedCircle.Hamiltonian
 
 Let `a` and `b` be positive integers. The circle acts on `ℂ²` by the weighted rotations
 `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)`, a Hamiltonian action on the weighted plane
-`TauCeti.Toric.WeightedPlane a b` with moment map `μ(z) = -((a |z₁|² + b |z₂|²) / 2) ψ₀`
+`TauCeti.Toric.WeightedPlane a b` with moment map `μ(z) = ((a |z₁|² + b |z₂|²) / 2) ψ₀`
 (`TauCeti.Toric.WeightedPlane.isEquivariantMomentMap_momentMap`). For `ε > 0` the level
-`Z = μ⁻¹(-ε ψ₀)` is the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`, a regular level on which the circle
+`Z = μ⁻¹(ε ψ₀)` is the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`, a regular level on which the circle
 acts with finite stabilizers: of order `gcd(a, b)` off the two coordinate axes, `a` on the axis
 `z₂ = 0` and `b` on the axis `z₁ = 0`. The reduced space `Z / S¹`, the weighted projective line
 `ℙ(a, b)` for coprime weights, is therefore an orbifold, and for weights with a common factor its
@@ -49,7 +49,7 @@ isotropy groups of the presentation.
   whole level `Z`: the presentation keeps the elements acting trivially on the slices, which an
   effective quotient would discard.
 
-The coadjoint stabilizer `G_c` of the value `c = -ε ψ₀` is the whole circle, since the coadjoint
+The coadjoint stabilizer `G_c` of the value `c = ε ψ₀` is the whole circle, since the coadjoint
 action of a commutative group is trivial; as in
 `TauCeti.Toric.WeightedPlane.exists_slice_isSymplectic_mpullback`, its Lie group structure is
 supplied as an embedded Lie subgroup structure `d` of the circle.
@@ -82,7 +82,7 @@ variable {a b : ℕ} {ε : ℝ}
 /-! ### The slice presentation -/
 
 /-- **The weighted reduced space has a proper étale slice presentation with a symplectic form.**
-For positive weights and `ε > 0`, give the coadjoint stabilizer `G_c` of `c = -ε ψ₀` the Lie group
+For positive weights and `ε > 0`, give the coadjoint stabilizer `G_c` of `c = ε ψ₀` the Lie group
 structure `d`. For any model space `F'` with `dim F' + dim G_c = dim μ⁻¹(c)` there are a countable
 set `S` of points of the level, open sets `U z ⊆ F'` for `z ∈ S` and a map `s` from
 `Σ z : S, U z` to the level such that:
@@ -99,7 +99,7 @@ theorem exists_isLocalDiffeomorph_smul_sigma_isSymplectic_mpullback (ha : 0 < a)
     (hn : finrank ℝ (WeightedPlane a b) - finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = n)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (d : Lie.EmbeddedLieSubgroupData (𝓡 1)
-      ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra)) F)
+      ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra)) F)
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
     (hF' : finrank ℝ F' + finrank ℝ F = n) :
     letI := d.chartedSpace
@@ -114,16 +114,16 @@ theorem exists_isLocalDiffeomorph_smul_sigma_isSymplectic_mpullback (ha : 0 < a)
       ((isEquivariantMomentMap_momentMap a b).isSmoothEmbedding_coe_levelSubMulAction
         (differential_surjective_of_apply_eq ha hb hε) hn)
     haveI := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
-      (G := (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
+      (G := (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
     ∃ (S : Set ((isEquivariantMomentMap_momentMap a b).levelSubMulAction
-        ((-ε) • imCircleLieAlgebra))) (_ : S.Countable) (U : S → Opens F')
+        (ε • imCircleLieAlgebra))) (_ : S.Countable) (U : S → Opens F')
       (s : (Σ z : S, U z) →
-        (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+        (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
       (hs : IsLocalDiffeomorph (𝓘(ℝ, F).prod 𝓘(ℝ, F')) 𝓘(ℝ, Fin n → ℝ) ∞
         (fun p : (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer
-          ((-ε) • imCircleLieAlgebra) × (Σ z : S, U z) ↦ p.1 • s p.2)),
+          (ε • imCircleLieAlgebra) × (Σ z : S, U z) ↦ p.1 • s p.2)),
       (∀ y, ∃ (u : (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer
-          ((-ε) • imCircleLieAlgebra)) (x : Σ z : S, U z), u • s x = y) ∧
+          (ε • imCircleLieAlgebra)) (x : Σ z : S, U z), u • s x = y) ∧
       SmoothTwoForm.IsSymplectic (SmoothForm.mpullback (fun x ↦ (s x : WeightedPlane a b))
         (((isEquivariantMomentMap_momentMap a b).isSmoothEmbedding_coe_levelSubMulAction
           (differential_surjective_of_apply_eq ha hb hε) hn).contMDiff.comp
@@ -133,17 +133,17 @@ theorem exists_isLocalDiffeomorph_smul_sigma_isSymplectic_mpullback (ha : 0 < a)
           hs.isLocalHomeomorph).chartedSpaceComap (H := F')
       letI : IsManifold 𝓘(ℝ, F') ∞ (Quiver.Total (InducedCategory
           (ActionCategory ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer
-            ((-ε) • imCircleLieAlgebra))
+            (ε • imCircleLieAlgebra))
             ((isEquivariantMomentMap_momentMap a b).levelSubMulAction
-              ((-ε) • imCircleLieAlgebra)))
+              (ε • imCircleLieAlgebra)))
           fun x : Σ z : S, U z ↦ ActionCategory.objEquiv _ _ (s x))) :=
         (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
           hs.isLocalHomeomorph).isManifold_chartedSpaceComap
       IsProperEtaleGroupoid 𝓘(ℝ, F') 𝓘(ℝ, F') (InducedCategory
           (ActionCategory ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer
-            ((-ε) • imCircleLieAlgebra))
+            (ε • imCircleLieAlgebra))
             ((isEquivariantMomentMap_momentMap a b).levelSubMulAction
-              ((-ε) • imCircleLieAlgebra)))
+              (ε • imCircleLieAlgebra)))
           fun x : Σ z : S, U z ↦ ActionCategory.objEquiv _ _ (s x)) ∧
         SmoothForm.mpullback (fun x ↦ (s x : WeightedPlane a b))
             (((isEquivariantMomentMap_momentMap a b).isSmoothEmbedding_coe_levelSubMulAction
@@ -164,9 +164,9 @@ theorem exists_isLocalDiffeomorph_smul_sigma_isSymplectic_mpullback (ha : 0 < a)
   have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
     (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
   have := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
-    (G := (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
+    (G := (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
   -- The circle acts properly on the plane, so `G_c` acts properly on the level.
-  have := h.properSMul_levelSubMulAction (c := (-ε) • imCircleLieAlgebra)
+  have := h.properSMul_levelSubMulAction (c := ε • imCircleLieAlgebra)
   -- Every point of a positive level is nonzero, so it has a finite, hence discrete, stabilizer.
   obtain ⟨S, hS, U, s, hs, hcover⟩ :=
     h.exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer hreg hn d
@@ -186,71 +186,71 @@ theorem exists_isLocalDiffeomorph_smul_sigma_isSymplectic_mpullback (ha : 0 < a)
 /-! ### Isotropy groups of the presentation -/
 
 /-- **The isotropy groups of the presentation are the stabilizers on the ellipsoid.** For any map
-`s` into the level of `-ε ψ₀`, the automorphism group of an object `x` of the pullback of the action
-groupoid `G_c ⋉ μ⁻¹(-ε ψ₀)` along `s` has as many elements as the stabilizer in the circle of the
+`s` into the level of `ε ψ₀`, the automorphism group of an object `x` of the pullback of the action
+groupoid `G_c ⋉ μ⁻¹(ε ψ₀)` along `s` has as many elements as the stabilizer in the circle of the
 point of the ellipsoid `a |z₁|² + b |z₂|² = 2 ε` corresponding to `s x`. -/
 theorem natCard_aut_inducedCategory {X : Type*}
-    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
     (x : X) :
     Nat.card (Aut (C := InducedCategory (ActionCategory
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) =
       Nat.card (MulAction.stabilizer Circle (levelHomeomorph a b ε (s x))) := by
   rw [← Nat.card_congr (ActionCategory.stabilizerMulEquivAutInducedCategory _ s x).toEquiv,
     natCard_stabilizer_levelSubMulAction]
 
 /-- **Off the axes the isotropy has order `gcd(a, b)`.** For an object `x` of the pullback of
-`G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level, if both coordinates of `s x` are nonzero, the
+`G_c ⋉ μ⁻¹(ε ψ₀)` along a map `s` into the level, if both coordinates of `s x` are nonzero, the
 automorphism group of `x` has `gcd(a, b)` elements; it is trivial for coprime weights. -/
 theorem natCard_aut_inducedCategory_of_ne_zero (hab : a.gcd b ≠ 0) {X : Type*}
-    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
     {x : X} (h₁ : (equivProd a b (s x)).1 ≠ 0) (h₂ : (equivProd a b (s x)).2 ≠ 0) :
     Nat.card (Aut (C := InducedCategory (ActionCategory
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = a.gcd b := by
   rw [natCard_aut_inducedCategory]
   exact natCard_stabilizer_weightedEllipsoid_of_ne_zero hab (by rwa [coe_levelHomeomorph_apply])
     (by rwa [coe_levelHomeomorph_apply])
 
 /-- **On the axis `z₂ = 0` the isotropy has order `a`.** For an object `x` of the pullback of
-`G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level, if the first coordinate of `s x` is nonzero and
+`G_c ⋉ μ⁻¹(ε ψ₀)` along a map `s` into the level, if the first coordinate of `s x` is nonzero and
 the second vanishes, the automorphism group of `x` has `a` elements. -/
 theorem natCard_aut_inducedCategory_of_snd_eq_zero (ha : 0 < a) {X : Type*}
-    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
     {x : X} (h₁ : (equivProd a b (s x)).1 ≠ 0) (h₂ : (equivProd a b (s x)).2 = 0) :
     Nat.card (Aut (C := InducedCategory (ActionCategory
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = a := by
   rw [natCard_aut_inducedCategory]
   exact natCard_stabilizer_weightedEllipsoid_of_snd_eq_zero ha
     (by rwa [coe_levelHomeomorph_apply]) (by rwa [coe_levelHomeomorph_apply])
 
 /-- **On the axis `z₁ = 0` the isotropy has order `b`.** For an object `x` of the pullback of
-`G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level, if the first coordinate of `s x` vanishes and
+`G_c ⋉ μ⁻¹(ε ψ₀)` along a map `s` into the level, if the first coordinate of `s x` vanishes and
 the second is nonzero, the automorphism group of `x` has `b` elements. -/
 theorem natCard_aut_inducedCategory_of_fst_eq_zero (hb : 0 < b) {X : Type*}
-    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
     {x : X} (h₁ : (equivProd a b (s x)).1 = 0) (h₂ : (equivProd a b (s x)).2 ≠ 0) :
     Nat.card (Aut (C := InducedCategory (ActionCategory
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = b := by
   rw [natCard_aut_inducedCategory]
   exact natCard_stabilizer_weightedEllipsoid_of_fst_eq_zero hb
     (by rwa [coe_levelHomeomorph_apply]) (by rwa [coe_levelHomeomorph_apply])
 
 /-- **Equal weights give ineffective isotropy at every object.** For equal weights `a = b` and
-`ε > 0`, every object of the pullback of `G_c ⋉ μ⁻¹(-ε ψ₀)` along a map `s` into the level has
+`ε > 0`, every object of the pullback of `G_c ⋉ μ⁻¹(ε ψ₀)` along a map `s` into the level has
 exactly `a` automorphisms. For the weights `(2, 2)` every object has two automorphisms. -/
 theorem natCard_aut_inducedCategory_of_eq (hab : a = b) (hε : 0 < ε) {X : Type*}
-    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra))
+    (s : X → (isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra))
     (x : X) :
     Nat.card (Aut (C := InducedCategory (ActionCategory
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
-        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ε • imCircleLieAlgebra))
+        ((isEquivariantMomentMap_momentMap a b).levelSubMulAction (ε • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = a := by
   rw [← Nat.card_congr (ActionCategory.stabilizerMulEquivAutInducedCategory _ s x).toEquiv]
   exact natCard_stabilizer_levelSubMulAction_of_eq hab hε (s x)

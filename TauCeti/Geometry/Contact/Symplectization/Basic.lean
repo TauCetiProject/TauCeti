@@ -36,9 +36,9 @@ The two-form `dθ` is symplectic exactly when `α` is a contact form
 nondegeneracy is, at each point, the linear algebra of
 `Module.Dual.isContact_iff_nondegenerate_symplectizationForm`.
 
-With the conventions `ω = -dλ` for exact symplectic manifolds and `ι_Z ω = -λ` for their Liouville
+With the conventions `ω = dλ` for exact symplectic manifolds and `ι_Z ω = λ` for their Liouville
 fields, the symplectization of a contact form is the exact symplectic manifold
-`(ℝ × M, ω = dθ)` with primitive `λ = -θ`. Its Liouville field is the unit vector field `∂_t` along
+`(ℝ × M, ω = dθ)` with primitive `λ = θ`. Its Liouville field is the unit vector field `∂_t` along
 the real factor: `ι_(∂_t) dθ = θ`
 (`TauCeti.SmoothForm.interior_mextDeriv_symplectization`), so `∂_t` is a Liouville vector field of
 `dθ` (`TauCeti.SmoothForm.isLiouvilleVectorField_symplectization`).

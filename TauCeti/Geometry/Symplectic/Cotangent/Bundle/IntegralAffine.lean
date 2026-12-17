@@ -17,7 +17,7 @@ Let `p > 0` and let `Tⁿ = ι → AddCircle p` be the torus with angle coordina
 time forms `dθ_i` (`TauCeti.torusTimeForm`). Its cotangent bundle `T*Tⁿ` is the model of
 action–angle coordinates: a covector `ξ` over `θ` has actions `I_i = ξ(e_i)`, the values of `ξ` on
 the coordinate vectors, the Liouville form is `λ = ∑ I_i dθ_i`, and the canonical symplectic form is
-`ω = -dλ = ∑ dθ_i ∧ dI_i`.
+`ω = dλ = ∑ dI_i ∧ dθ_i`.
 
 The angle coordinates of an action–angle chart depend on a choice of basis of the period lattice,
 and the actions on that basis and on an additive constant. This file shows that the corresponding

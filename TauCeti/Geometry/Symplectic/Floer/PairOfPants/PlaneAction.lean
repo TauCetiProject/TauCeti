@@ -23,10 +23,10 @@ pole disc and is `H(t) dt` on the part `-s ≥ 2` of the end at `∞`, whose end
 for its loop along the circle `-s = R` of the end; this circle bounds the disc
 `D_R = {‖w‖ ≤ 2 exp (2πR)}`. This file rewrites the energy identity of the negative plane on
 discs (`SymplecticForm.integral_floerEnergyDensity_negativePlanePerturbation_closedBall`) with the
-Hamiltonian action `A_H(x) = a(x) + ∫₀¹ H(t, x(t)) dt`
+Hamiltonian action `A_H(x) = a(x) - ∫₀¹ H(t, x(t)) dt`
 (`TauCeti.SymplecticForm.hamiltonianAction`): for `R ≥ 2`,
 
-`∫_{D_R} E = -A_H(ℓ_R) - ∫_ℂ R_K(u)`
+`∫_{D_R} E = -A_H(ℓ_R) + ∫_ℂ R_K(u)`
 
 (`integral_floerEnergyDensity_negativePlanePerturbation_closedBall_eq_neg_hamiltonianAction`). The
 symplectic area of `u` over `D_R` is minus the loop area of `ℓ_R`, by Stokes' formula on a disc
@@ -40,7 +40,7 @@ by `ω` the energy density is nonnegative, so if `|H| ≤ B` the action of every
 If the actions `A_H(ℓ_R)` converge to `a` as `R → ∞`, the energy of the solution over the whole
 plane is
 
-`E(u) = -a - ∫_ℂ R_K(u)`
+`E(u) = -a + ∫_ℂ R_K(u)`
 
 (`SymplecticForm.lintegral_floerEnergyDensity_negativePlanePerturbation_eq`), hence at most
 `B - a`, and `a ≤ B` (`SymplecticForm.le_of_tendsto_hamiltonianAction_negativePlanePerturbation`).
@@ -180,9 +180,9 @@ the negative plane perturbation of a period-one `C¹` Hamiltonian `H`, with comp
 `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let
 `u` be a `C²` map. For `R ≥ 2`, the Floer energy of `u` over the disc `‖w‖ ≤ 2 exp (2πR)` bounded
 by the circle `-s = R` of the end is minus the Hamiltonian action of the loop
-`ℓ_R(t) = u(φ(-R + i t))` along that circle, minus the integrated curvature over the plane:
+`ℓ_R(t) = u(φ(-R + i t))` along that circle, plus the integrated curvature over the plane:
 
-`∫_{D_R} E = -A_H(ℓ_R) - ∫_ℂ R_K(u)`. -/
+`∫_{D_R} E = -A_H(ℓ_R) + ∫_ℂ R_K(u)`. -/
 theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall_eq_neg_hamiltonianAction
     (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {u : ℝ × ℝ → V}
     (hu : ContDiff ℝ 2 u) {R : ℝ} (hR : 2 ≤ R) :
@@ -192,7 +192,7 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall_eq_neg_
           (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z =
       -ω.hamiltonianAction H
-          (fun t ↦ u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I)))) -
+          (fun t ↦ u (Complex.equivRealProdCLM (inf.cylindricalEndLift (-R + t * Complex.I)))) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -220,7 +220,7 @@ theorem abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_add
       B := by
   rw [integral_floerEnergyDensity_negativePlanePerturbation_closedBall_eq_neg_hamiltonianAction ω
       hH hHs hu hR,
-    show ∀ x y : ℝ, -x - y + x = -y from fun _ _ ↦ by ring, abs_neg]
+    show ∀ x y : ℝ, -x + y + x = y from fun _ _ ↦ by ring]
   exact abs_integral_hamiltonianCurvature_le ω hH hHs hB u
 
 /-- **The action bound for negative planes.** Let `K` be the negative plane perturbation of a
@@ -258,7 +258,7 @@ period-one `C¹` Hamiltonian `H`, and let `u` be a `C²` map which solves the Fl
 actions of the loops `ℓ_R(t) = u(φ(-R + i t))` along the circles `-s = R` of the end converge to
 `a` as `R → ∞`, then the energy of `u` is
 
-`E(u) = -a - ∫_ℂ R_K(u)`. -/
+`E(u) = -a + ∫_ℂ R_K(u)`. -/
 theorem lintegral_floerEnergyDensity_negativePlanePerturbation_eq (ω : SymplecticForm V)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
     {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
@@ -274,7 +274,7 @@ theorem lintegral_floerEnergyDensity_negativePlanePerturbation_eq (ω : Symplect
         (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z) =
-      ENNReal.ofReal (-a - ∫ z, ω.hamiltonianCurvature
+      ENNReal.ofReal (-a + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z)) := by
@@ -326,7 +326,7 @@ theorem lintegral_floerEnergyDensity_negativePlanePerturbation_eq (ω : Symplect
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ) + 2) atTop atTop :=
     tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
   refine (ENNReal.continuous_ofReal.tendsto _).comp
-    (((ha.comp hn).neg.sub_const _).congr fun n ↦ ?_)
+    (((ha.comp hn).neg.add_const _).congr fun n ↦ ?_)
   exact (integral_floerEnergyDensity_negativePlanePerturbation_closedBall_eq_neg_hamiltonianAction ω
     hH hHs hu (R := n + 2) (by linarith [n.cast_nonneg (α := ℝ)])).symm
 
@@ -351,7 +351,7 @@ theorem lintegral_floerEnergyDensity_negativePlanePerturbation_le (ω : Symplect
         u z) ≤ ENNReal.ofReal (B - a) := by
   rw [lintegral_floerEnergyDensity_negativePlanePerturbation_eq ω hH hHs hu hJ hfloer ha]
   refine ENNReal.ofReal_le_ofReal ?_
-  linarith [neg_abs_le (∫ z, ω.hamiltonianCurvature
+  linarith [le_abs_self (∫ z, ω.hamiltonianCurvature
       (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)), abs_integral_hamiltonianCurvature_le ω hH hHs hB u]

@@ -17,7 +17,7 @@ and let `K` be the perturbation `TauCeti.Floer.PSSPlane.perturbation` of a PSS p
 sign `ε`, given by a period-one `C³` Hamiltonian `H` with `|H| ≤ B`, together with structures
 `J(z, x)` tamed by `ω`, `C²` in the charts of `M` and independent of the radial coordinate far out
 on the end. Smooth solutions `uₖ : ℂ → M` of `(du - X_K)^{0,1} = 0` whose capped end actions `aₖ`
-satisfy `ε aₖ ≤ A` have a subsequence converging in `C¹` off a finite set `Z` of bubbling points
+satisfy `-ε aₖ ≤ A` have a subsequence converging in `C¹` off a finite set `Z` of bubbling points
 to a PSS plane `v` of finite energy, and every `z ∈ Z` carries a mass `m z ≥ δ`, the energy lost
 there, with `∫_{ℂ \ Z} ρ(v) + ∑ m z ≤ A + B` (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -94,7 +94,7 @@ structures on the tangent spaces of `M`, tamed by `ω` and `C²` read in the cha
 
 Let `uₖ` be smooth solutions of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops,
 each capped by the disc of the plane that it bounds, have capped actions converging to `aₖ` with
-`ε aₖ ≤ A`, and let a finite set `Z` of the plane, at whose points every frozen structure `J(z, ·)`
+`-ε aₖ ≤ A`, and let a finite set `Z` of the plane, at whose points every frozen structure `J(z, ·)`
 is a smooth almost complex structure, carry masses `m z > 0`: for small `r > 0`, the
 energies of `uₖ` over `B_r(z)` converge to `m z + ∫_{B_r(z) \ {z}} f` for a function `f`
 integrable off `Z`, as at the bubbling points of Gromov–Floer compactness, where `f` is the energy
@@ -118,7 +118,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
     (ha : ∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
         (𝓝 (a k)))
-    (hA : ∀ k, p.endSign * a k ≤ A) {m f : ℝ × ℝ → ℝ}
+    (hA : ∀ k, -(p.endSign * a k) ≤ A) {m f : ℝ × ℝ → ℝ}
     (hf : IntegrableOn f (↑Z)ᶜ)
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r, ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
@@ -154,7 +154,7 @@ threshold `δ > 0` with the following property.
 
 Let `uₖ` be smooth solutions of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops
 along the circles `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it
-bounds, have capped actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then there are a
+bounds, have capped actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then there are a
 subsequence `φ`, a finite set `Z` of the plane, a map `v` and masses `m` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
@@ -187,7 +187,7 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_pssPlanePerturba
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)

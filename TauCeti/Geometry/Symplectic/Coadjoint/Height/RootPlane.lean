@@ -235,7 +235,7 @@ theorem isMorse_orbitMap_coadjointRepresentation_apply
     IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
       fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X :=
   isMorseOn_univ.1 <| isMorseOn_iff_criticalPoints.2
-    ⟨(ν.isEquivariantMomentMap_coadjointOrbitForm.contMDiff X).contMDiffOn, fun _ _ hx ↦
+    ⟨(ν.contMDiff_orbitMap_coadjointRepresentation_apply X).contMDiffOn, fun _ _ hx ↦
       hD.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply hX hx⟩
 
 end TauCeti.IsRootPlaneDecomposition

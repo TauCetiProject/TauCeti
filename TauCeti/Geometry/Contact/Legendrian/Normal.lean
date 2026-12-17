@@ -20,18 +20,18 @@ Let `α` be a contact form on a manifold `N` of dimension `2 k + 1`, and let `f 
 smooth embedding which is a Legendrian immersion for the contact structure `ker α`, so that `M`
 has dimension `k`. At each point `x` of `M`, an ambient tangent vector `v` at `f x` gives the pair
 
-`(dα_(f x)(df_x ·, v), α_(f x)(v)) ∈ T_x^* M × ℝ`
+`(dα_(f x)(v, df_x ·), α_(f x)(v)) ∈ T_x^* M × ℝ`
 
 (`TauCeti.SmoothEmbedding.contactPairing`). It vanishes exactly when `v` is tangent to the
 embedded Legendrian submanifold
 (`TauCeti.SmoothEmbedding.contactPairing_eq_zero_iff_mem_tangentRange`): if `α(v) = 0` then `v`
-lies in the contact hyperplane, and if moreover `dα(df ·, v) = 0` then `v` is Levi-orthogonal to
+lies in the contact hyperplane, and if moreover `dα(v, df ·) = 0` then `v` is Levi-orthogonal to
 the tangent image, which is maximal isotropic for the Levi form. So the pair descends to an
 injective map on the normal space `T_(f x) N ⧸ df_x(T_x M)`, which is bijective because both sides
 have dimension `k + 1`. This gives the fibrewise isomorphism
 (`TauCeti.SmoothEmbedding.normalSpaceEquivOfIsLegendrianImmersion`)
 
-`T_(f x) N ⧸ df_x(T_x M) ≃ T_x^* M × ℝ`, `[v] ↦ (dα(df ·, v), α(v))`.
+`T_(f x) N ⧸ df_x(T_x M) ≃ T_x^* M × ℝ`, `[v] ↦ (dα(v, df ·), α(v))`.
 
 The second factor is spanned by the class of the Reeb vector field, which corresponds to `(0, 1)`
 (`TauCeti.SmoothEmbedding.normalSpaceEquivOfIsLegendrianImmersion_normalClass_reebVectorField`),
@@ -45,7 +45,7 @@ neighbourhood, this identifies a neighbourhood of a Legendrian submanifold with 
 the zero section of `J¹M` to first order, the linear input of the Legendrian neighbourhood theorem.
 It is the contact counterpart of the identification of the normal bundle of a Lagrangian embedding
 with its cotangent bundle (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfIsLagrangianMap`),
-whose pairing covector `σ(df ·, v)` is reused here for `σ = dα`. Both are instances of the
+whose pairing covector `σ(v, df ·)` is reused here for `σ = dα`. Both are instances of the
 identification of a normal bundle by a smooth family of maps with kernels the tangent ranges
 (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfKer`).
 
@@ -77,14 +77,14 @@ variable {E F P H G M N : Type*}
   {n m : ℕ∞ω} {α : SmoothForm J N ℝ 1}
   (f : SmoothEmbedding I J n M N)
 
-/-- The pair `(dα_(f x)(df_x ·, v), α_(f x)(v))` attached to an ambient tangent vector `v` at
+/-- The pair `(dα_(f x)(v, df_x ·), α_(f x)(v))` attached to an ambient tangent vector `v` at
 `f x`, as a continuous linear function of `v` with values in `T_x^* M × ℝ`. Its first component is
 the pairing covector of the two-form `dα`. -/
 def contactPairing (α : SmoothForm J N ℝ 1) (x : M) :
     TangentSpace J (f x) →L[ℝ] (TangentSpace I x →L[ℝ] ℝ) × ℝ :=
   (f.pairingCovector (mextDerivₗ J 1 α) x).prod (degreeOneEquiv α (f x))
 
-/-- The first component of the contact pairing of `v` is the covector `dα(df ·, v)`. -/
+/-- The first component of the contact pairing of `v` is the covector `dα(v, df ·)`. -/
 @[simp]
 theorem contactPairing_apply_fst (α : SmoothForm J N ℝ 1) (x : M) (v : TangentSpace J (f x)) :
     (f.contactPairing α x v).1 = f.pairingCovector (mextDerivₗ J 1 α) x v :=
@@ -96,15 +96,15 @@ theorem contactPairing_apply_snd (α : SmoothForm J N ℝ 1) (x : M) (v : Tangen
     (f.contactPairing α x v).2 = α.val (f x) ![v] := by
   simp [contactPairing]
 
-/-- The first component of the contact pairing of `v` evaluates on `u` as `dα(df u, v)`. -/
+/-- The first component of the contact pairing of `v` evaluates on `u` as `dα(v, df u)`. -/
 theorem contactPairing_apply_fst_apply (α : SmoothForm J N ℝ 1) (x : M)
     (v : TangentSpace J (f x)) (u : TangentSpace I x) :
-    (f.contactPairing α x v).1 u = mextDeriv α.val (f x) ![mfderiv I J f x u, v] := by
+    (f.contactPairing α x v).1 u = mextDeriv α.val (f x) ![v, mfderiv I J f x u] := by
   rw [contactPairing_apply_fst, pairingCovector_apply_apply, SmoothBundleForm.eval₂_apply,
     mextDerivₗ_apply]
 
 /-- **The contact pairings depend smoothly on the ambient tangent vector.** For a `C^n` embedding
-with `m + 1 ≤ n` and `m + 1 ≤ ∞`, the map `⟨x, v⟩ ↦ ⟨x, (dα_(f x)(df_x ·, v), α_(f x)(v))⟩` from
+with `m + 1 ≤ n` and `m + 1 ≤ ∞`, the map `⟨x, v⟩ ↦ ⟨x, (dα_(f x)(v, df_x ·), α_(f x)(v))⟩` from
 the pullback of the ambient tangent bundle to the direct sum of the cotangent bundle `T^* M` and
 the trivial line bundle is `C^m`. -/
 theorem contMDiff_contactPairing [IsManifold I 1 M] (α : SmoothForm J N ℝ 1) (hm : m + 1 ≤ n)
@@ -139,7 +139,7 @@ theorem contMDiff_contactPairing [IsManifold I 1 M] (α : SmoothForm J N ℝ 1) 
 variable [CompleteSpace F] [FiniteDimensional ℝ F] [IsManifold I 2 M]
 
 /-- **The contact pairing detects tangency to a Legendrian submanifold.** For an embedding which
-is a Legendrian immersion for `ker α`, the pair `(dα(df ·, v), α(v))` vanishes exactly when `v` is
+is a Legendrian immersion for `ker α`, the pair `(dα(v, df ·), α(v))` vanishes exactly when `v` is
 tangent to the image. -/
 theorem contactPairing_eq_zero_iff_mem_tangentRange
     (hf : IsLegendrianImmersion I α.kerDistribution f) (hn : n ≠ 0) (x : M)
@@ -157,7 +157,7 @@ theorem contactPairing_eq_zero_iff_mem_tangentRange
       LinearMap.ker_eq_bot.1 <| Submodule.ker_liftQ_eq_bot _ _ _ (kerDistribution_def α (f x)).ge
     refine hinj ?_
     rw [map_zero, liftQ_distributionLeviForm_kerDistribution (hf.isContactForm.apply_ne_zero _),
-      mextDeriv_apply_swap, ← contactPairing_apply_fst_apply, hdα, zero_apply, neg_zero]
+      ← contactPairing_apply_fst_apply, hdα, zero_apply]
   · rintro ⟨u', rfl⟩
     refine ⟨ContinuousLinearMap.ext fun u ↦ ?_, mem_kerDistribution.1
       (hf.isHorizontalMap.mfderiv_mem x u')⟩
@@ -180,7 +180,7 @@ theorem finrank_prod_eq_sub_of_isLegendrianImmersion [FiniteDimensional ℝ E] {
 
 /-- **The normal space of a Legendrian embedding is `T_x^* M × ℝ`.** For an embedding which is a
 Legendrian immersion for the kernel of a contact form `α`, the normal class `[v]` of an ambient
-tangent vector `v` at `f x` corresponds to the pair `(dα_(f x)(df_x ·, v), α_(f x)(v))`. -/
+tangent vector `v` at `f x` corresponds to the pair `(dα_(f x)(v, df_x ·), α_(f x)(v))`. -/
 def normalSpaceEquivOfIsLegendrianImmersion (hf : IsLegendrianImmersion I α.kerDistribution f)
     (hn : n ≠ 0) (x : M) :
     f.isImmersion.NormalSpace x hn ≃L[ℝ] (TangentSpace I x →L[ℝ] ℝ) × ℝ :=
@@ -191,7 +191,7 @@ def normalSpaceEquivOfIsLegendrianImmersion (hf : IsLegendrianImmersion I α.ker
     exact (finrank_prod_eq_sub_of_isLegendrianImmersion hf).symm
 
 /-- The normal class `[v]` of an ambient tangent vector at `f x` corresponds to the pair
-`(dα(df ·, v), α(v))`. -/
+`(dα(v, df ·), α(v))`. -/
 @[simp]
 theorem normalSpaceEquivOfIsLegendrianImmersion_normalClass
     (hf : IsLegendrianImmersion I α.kerDistribution f) (hn : n ≠ 0) (x : M)
@@ -201,7 +201,7 @@ theorem normalSpaceEquivOfIsLegendrianImmersion_normalClass
   haveI : FiniteDimensional ℝ E := f.isImmersion.finiteDimensional_tangentSpace x hn
   f.isImmersion.normalSpaceEquivOfKer_normalClass x hn _ _ _ v
 
-/-- The pair `(dα(df ·, v), α(v))` corresponds to the normal class `[v]`. -/
+/-- The pair `(dα(v, df ·), α(v))` corresponds to the normal class `[v]`. -/
 @[simp]
 theorem normalSpaceEquivOfIsLegendrianImmersion_symm_contactPairing
     (hf : IsLegendrianImmersion I α.kerDistribution f) (hn : n ≠ 0) (x : M)
@@ -221,7 +221,7 @@ theorem normalSpaceEquivOfIsLegendrianImmersion_normalClass_reebVectorField
   rw [normalSpaceEquivOfIsLegendrianImmersion_normalClass, Prod.ext_iff, contactPairing_apply_snd,
     hα.apply_reebVectorField]
   refine ⟨ContinuousLinearMap.ext fun u ↦ ?_, rfl⟩
-  rw [contactPairing_apply_fst_apply, hα.mextDeriv_reebVectorField_right, zero_apply]
+  rw [contactPairing_apply_fst_apply, hα.mextDeriv_reebVectorField_left, zero_apply]
 
 /-- The pair `(0, 1)` corresponds to the normal class of the Reeb vector field of `α` at `f x`. -/
 theorem normalSpaceEquivOfIsLegendrianImmersion_symm_zero_one
@@ -261,7 +261,7 @@ theorem contMDiff_normalSpaceEquivOfIsLegendrianImmersion
 embedding which is a Legendrian immersion for the kernel of a contact form `α`, with `m + 1 ≤ n`
 and `m + 1 ≤ ∞`, the intrinsic normal bundle, with model fibre `P` of the codimension, is
 `C^m`-diffeomorphic to `T^* M × ℝ` over the identity of `M`, by
-`[v] ↦ (dα(df ·, v), α(v))` on each fibre. -/
+`[v] ↦ (dα(v, df ·), α(v))` on each fibre. -/
 def normalBundleDiffeomorphOfIsLegendrianImmersion
     (hf : IsLegendrianImmersion I α.kerDistribution f) (hn : n ≠ 0) (hm : m + 1 ≤ n)
     (hm' : m + 1 ≤ ∞) (hdim : finrank ℝ P = finrank ℝ F - finrank ℝ E) :
@@ -318,7 +318,7 @@ theorem normalBundleDiffeomorphOfIsLegendrianImmersion_symm_apply
     normalBundleDiffeomorphOfKer_symm_apply]
   rfl
 
-/-- The diffeomorphism sends the normal class `[v]` at `x` to the covector `dα(df ·, v)` at `x`
+/-- The diffeomorphism sends the normal class `[v]` at `x` to the covector `dα(v, df ·)` at `x`
 together with `α(v)`. -/
 theorem normalBundleDiffeomorphOfIsLegendrianImmersion_normalClass
     (hf : IsLegendrianImmersion I α.kerDistribution f) (hn : n ≠ 0) (hm : m + 1 ≤ n)

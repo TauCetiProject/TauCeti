@@ -14,7 +14,7 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 /-!
 # Smoothness of the rotation torus action
 
-The rotation `z_j ↦ exp(-i θ_j) z_j` of `ℂ^ι` by angles `θ ∈ (ℝ / 2πℤ)^ι`
+The rotation `z_j ↦ exp(i θ_j) z_j` of `ℂ^ι` by angles `θ ∈ (ℝ / 2πℤ)^ι`
 (`TauCeti.torusRotation`) is jointly smooth in the angles and the point, for the smooth structure
 of the torus `(ℝ / 2πℤ)^ι` as a finite product of circles
 (`TauCeti.contMDiff_torusRotation`). In the real coordinates `z_j = q_j + i p_j` its entries are
@@ -25,7 +25,7 @@ This makes the rotation torus, and its closed subgroups, act smoothly on `ℂ^ι
 invariant submanifolds of `ℂ^ι`, such as the levels used in Delzant's construction.
 
 The differential at `0` of the orbit map `θ ↦ θ • z`, read in the angle coordinates `ℝ^ι` of the
-torus, sends `τ` to the infinitesimal rotation `weightGenerator (-τ) z`
+torus, sends `τ` to the infinitesimal rotation `weightGenerator τ z`
 (`TauCeti.mfderiv_torusRotation_zero`): these are the fundamental vector fields of the action.
 -/
 
@@ -40,7 +40,7 @@ variable {ι : Type*} [Fintype ι]
 
 local instance weightModelSmoothTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-- **The rotation torus acts smoothly.** The rotation `z_j ↦ exp(-i θ_j) z_j` of `ℂ^ι` is jointly
+/-- **The rotation torus acts smoothly.** The rotation `z_j ↦ exp(i θ_j) z_j` of `ℂ^ι` is jointly
 smooth in the angles `θ ∈ (ℝ / 2πℤ)^ι` and the point. -/
 theorem contMDiff_torusRotation :
     ContMDiff ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
@@ -69,9 +69,9 @@ theorem contMDiff_torusRotation :
   have hfun : (fun p : (ι → AddCircle (2 * π)) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
       torusRotation p.1 p.2) = fun p ↦
       (WithLp.toLp 2 fun j ↦
-          cos_periodic.lift (p.1 j) * p.2.1 j + sin_periodic.lift (p.1 j) * p.2.2 j,
+          cos_periodic.lift (p.1 j) * p.2.1 j - sin_periodic.lift (p.1 j) * p.2.2 j,
         WithLp.toLp 2 fun j ↦
-          -(sin_periodic.lift (p.1 j) * p.2.1 j) + cos_periodic.lift (p.1 j) * p.2.2 j) := by
+          sin_periodic.lift (p.1 j) * p.2.1 j + cos_periodic.lift (p.1 j) * p.2.2 j) := by
     funext p
     ext j
     · exact torusRotation_apply_fst p.1 p.2 j
@@ -80,22 +80,22 @@ theorem contMDiff_torusRotation :
   rw [hfun]
   refine ContMDiff.prodMk_space (htoLp.comp (contMDiff_pi_module_iff.2 fun j ↦ ?_))
     (htoLp.comp (contMDiff_pi_module_iff.2 fun j ↦ ?_))
-  · exact ((hcos.comp (hθ j)).mul (hq j)).add ((hsin.comp (hθ j)).mul (hp j))
-  · exact ((hsin.comp (hθ j)).mul (hq j)).neg.add ((hcos.comp (hθ j)).mul (hp j))
+  · exact ((hcos.comp (hθ j)).mul (hq j)).sub ((hsin.comp (hθ j)).mul (hp j))
+  · exact ((hsin.comp (hθ j)).mul (hq j)).add ((hcos.comp (hθ j)).mul (hp j))
 
 /-- **The fundamental vector fields of the rotation torus.** The differential at `0` of the orbit
 map `θ ↦ θ • z` of the rotation torus, read in the angle coordinates `ℝ^ι` of the torus
-`(ℝ / 2πℤ)^ι`, sends `τ` to the infinitesimal rotation `z_j ↦ -i τ_j z_j`. -/
+`(ℝ / 2πℤ)^ι`, sends `τ` to the infinitesimal rotation `z_j ↦ i τ_j z_j`. -/
 theorem mfderiv_torusRotation_zero (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (τ : ι → ℝ) :
     mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-      (fun θ : ι → AddCircle (2 * π) ↦ torusRotation θ z) 0 τ = weightGenerator (-τ) z := by
+      (fun θ : ι → AddCircle (2 * π) ↦ torusRotation θ z) 0 τ = weightGenerator τ z := by
   set F := fun θ : ι → AddCircle (2 * π) ↦ torusRotation θ z
   have hF : ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ F :=
     contMDiff_torusRotation.comp (contMDiff_id.prodMk contMDiff_const)
   -- Through the covering map `ℝ^ι → (ℝ / 2πℤ)^ι`, whose differential is the identity, the orbit
-  -- map is `t ↦ weightRotation (-t) z`.
-  set g := fun t : ι → ℝ ↦ weightRotation (-t) z
+  -- map is `t ↦ weightRotation t z`.
+  set g := fun t : ι → ℝ ↦ weightRotation t z
   have hg : (F ∘ fun t : ι → ℝ ↦ fun j ↦ (t j : AddCircle (2 * π))) = g :=
     funext fun t ↦ congrArg (· z) (torusRotation_coe t)
   have hc0 : (fun j ↦ ((0 : ι → ℝ) j : AddCircle (2 * π))) = 0 := funext fun _ ↦ rfl
@@ -113,13 +113,13 @@ theorem mfderiv_torusRotation_zero (z : EuclideanSpace ℝ ι × EuclideanSpace 
       ((hasDerivAt_id (0 : ℝ)).smul_const τ) (by simp)
     rw [one_smul] at h
     exact h
-  have hrot : HasDerivAt (fun s : ℝ ↦ g (s • τ)) (weightGenerator (-τ) z) 0 := by
-    have h := hasDerivAt_weightRotation_smul (-τ) z 0
+  have hrot : HasDerivAt (fun s : ℝ ↦ g (s • τ)) (weightGenerator τ z) 0 := by
+    have h := hasDerivAt_weightRotation_smul τ z 0
     rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at h
-    exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [g, smul_neg])
+    exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ by simp [g])
   have h : mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) F
-        (fun j ↦ ((0 : ι → ℝ) j : AddCircle (2 * π))) τ = weightGenerator (-τ) z := by
+        (fun j ↦ ((0 : ι → ℝ) j : AddCircle (2 * π))) τ = weightGenerator τ z := by
     rw [← hline.unique hrot]
     -- The derivative of the covering map is the identity of `ℝ^ι`.
     exact congrArg (fun L ↦ L τ) (hmf.trans (ContinuousLinearMap.comp_id

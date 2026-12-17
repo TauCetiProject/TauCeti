@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
 /-!
 # Hamiltonian images of exact Lagrangian maps
 
-Let `σ` be a nondegenerate two-form on `M` with primitive `θ`, `σ = -dθ`. A Hamiltonian
+Let `σ` be a nondegenerate two-form on `M` with primitive `θ`, `σ = dθ`. A Hamiltonian
 diffeomorphism `φ ∈ Ham(M, σ)` preserves `σ` and pulls `θ` back to `θ + dg` for a smooth function
 `g` on `M` (`TauCeti.SmoothForm.mpullback_sub_mem_exactForms_of_mem_hamiltonianGroup`). So it
 carries exact Lagrangian maps to exact Lagrangian maps: for every smooth `f : N → M`, the image
@@ -35,7 +35,7 @@ Lagrangian maps `φ_t ∘ f` whose primitives form one smooth function on `N × 
 `h` (`IsExactLagrangianMap.exists_timeSlice_comp_of_hasHamiltonian`). These moving primitives are
 what the action of a moving exact Lagrangian `φ_t(L)` is computed from, for instance in the energy
 identity of continuation strips with boundary on a Hamiltonian isotopy
-(`TauCeti.Geometry.Symplectic.Floer.StripAction.HamiltonianIsotopy`). Only `σ = -dθ` is used
+(`TauCeti.Geometry.Symplectic.Floer.StripAction.HamiltonianIsotopy`). Only `σ = dθ` is used
 here, not that `φ_t` preserves `σ`: this follows from `φ_t^* θ = θ + d g_t`.
 
 In exact Lagrangian Floer theory the generators of the complex of an exact Lagrangian `L` and its
@@ -104,26 +104,26 @@ private theorem isExactLagrangianMap_comp_iff_of_mextDeriv_eq
   φ.isExactLagrangianMap_comp_iff (SmoothForm.mpullback_eq_of_mem_hamiltonianGroup hφ) hg
     (by rw [hdg, Submodule.coe_sub, SmoothForm.coe_mpullback, add_sub_cancel]) hf
 
-/-- **Hamiltonian images of exact Lagrangian maps.** Let `σ = -dθ` and let `φ` be a Hamiltonian
+/-- **Hamiltonian images of exact Lagrangian maps.** Let `σ = dθ` and let `φ` be a Hamiltonian
 diffeomorphism of `σ`. There is a smooth function `g` on `M` such that, for every smooth map
 `f : N → M`, the image `φ ∘ f` is an exact Lagrangian map with primitive `h + g ∘ f` exactly when
 `f` is an exact Lagrangian map with primitive `h`. -/
 theorem exists_forall_isExactLagrangianMap_comp_iff_of_mem_hamiltonianGroup
-    (hθ : σ = -mextDerivₗ I 1 θ) (hφ : φ ∈ SmoothForm.hamiltonianGroup σ) :
+    (hθ : σ = mextDerivₗ I 1 θ) (hφ : φ ∈ SmoothForm.hamiltonianGroup σ) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ g ∧ ∀ {f : N → M} {h : N → ℝ}, ContMDiff J I ∞ f →
       (hσ.IsExactLagrangianMap J θ (φ ∘ f) (h + g ∘ f) ↔ hσ.IsExactLagrangianMap J θ f h) := by
   obtain ⟨g, hg, hdg⟩ := exists_contMDiff_mextDeriv_eq_of_mem_exactForms I
     (SmoothForm.mpullback_sub_mem_exactForms_of_mem_hamiltonianGroup hθ hφ)
   exact ⟨g, hg, isExactLagrangianMap_comp_iff_of_mextDeriv_eq hφ hg hdg⟩
 
-/-- **Compactly supported Hamiltonian images of exact Lagrangian maps.** Let `σ = -dθ` and let `φ`
+/-- **Compactly supported Hamiltonian images of exact Lagrangian maps.** Let `σ = dθ` and let `φ`
 be a compactly supported Hamiltonian diffeomorphism of `σ`. There is a smooth compactly supported
 function `g` on `M` such that, for every smooth map `f : N → M`, the image `φ ∘ f` is an exact
 Lagrangian map with primitive `h + g ∘ f` exactly when `f` is an exact Lagrangian map with
 primitive `h`. In particular the two primitives agree at every point that `f` maps outside the
 support of `g`. -/
 theorem exists_forall_isExactLagrangianMap_comp_iff_of_mem_compactHamiltonianGroup [R1Space M]
-    (hθ : σ = -mextDerivₗ I 1 θ) (hφ : φ ∈ SmoothForm.compactHamiltonianGroup σ) :
+    (hθ : σ = mextDerivₗ I 1 θ) (hφ : φ ∈ SmoothForm.compactHamiltonianGroup σ) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ g ∧ HasCompactSupport g ∧
       ∀ {f : N → M} {h : N → ℝ}, ContMDiff J I ∞ f →
         (hσ.IsExactLagrangianMap J θ (φ ∘ f) (h + g ∘ f) ↔ hσ.IsExactLagrangianMap J θ f h) := by
@@ -134,13 +134,13 @@ theorem exists_forall_isExactLagrangianMap_comp_iff_of_mem_compactHamiltonianGro
   exact ⟨g, hg, hgc, isExactLagrangianMap_comp_iff_of_mextDeriv_eq
     (SmoothForm.compactHamiltonianGroup_le_hamiltonianGroup hφ) hg hdg⟩
 
-/-- **The Hamiltonian image of an exact Lagrangian map is exact Lagrangian.** If `σ = -dθ`, `φ` is
+/-- **The Hamiltonian image of an exact Lagrangian map is exact Lagrangian.** If `σ = dθ`, `φ` is
 a Hamiltonian diffeomorphism of `σ` and the smooth map `f` is an exact Lagrangian map with
 primitive `h`, then `φ ∘ f` is an exact Lagrangian map with primitive `h + g ∘ f` for a smooth
 function `g` on `M`. A choice of `g` that works for every `f` at once is given by
 `exists_forall_isExactLagrangianMap_comp_iff_of_mem_hamiltonianGroup`. -/
 theorem IsExactLagrangianMap.exists_comp_of_mem_hamiltonianGroup {f : N → M} {h : N → ℝ}
-    (hL : hσ.IsExactLagrangianMap J θ f h) (hf : ContMDiff J I ∞ f) (hθ : σ = -mextDerivₗ I 1 θ)
+    (hL : hσ.IsExactLagrangianMap J θ f h) (hf : ContMDiff J I ∞ f) (hθ : σ = mextDerivₗ I 1 θ)
     (hφ : φ ∈ SmoothForm.hamiltonianGroup σ) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ g ∧ hσ.IsExactLagrangianMap J θ (φ ∘ f) (h + g ∘ f) := by
   obtain ⟨g, hg, hφf⟩ :=
@@ -154,7 +154,7 @@ section Isotopy
 
 variable {Φ : Diffeotopy I ∞ M} {F : M × unitInterval → ℝ}
 
-/-- **Hamiltonian isotopies of exact Lagrangian maps, at every time.** Let `σ = -dθ` and let the
+/-- **Hamiltonian isotopies of exact Lagrangian maps, at every time.** Let `σ = dθ` and let the
 diffeotopy `φ_t` have a Hamiltonian `F` for `σ`, read along the motion. There is a smooth function
 `g` on the cylinder `M × [0, 1]` such that, for every time `t` and every smooth map `f : N → M`,
 the image `φ_t ∘ f` is an exact Lagrangian map with primitive `h + g (·, t) ∘ f` exactly when `f`
@@ -162,7 +162,7 @@ is an exact Lagrangian map with primitive `h`. The function `g` vanishes at time
 time over each point which no `φ_t` moves and at which `F` vanishes at every time. It is
 `g (x, t) = ∫₀ᵗ (θ(X_u (φ_u x)) - F (x, u)) du` for the velocity field `X_u` of the isotopy. -/
 theorem exists_forall_isExactLagrangianMap_timeSlice_comp_iff_of_hasHamiltonian
-    (hθ : σ = -mextDerivₗ I 1 θ) (hΦ : Φ.HasHamiltonian σ F) :
+    (hθ : σ = mextDerivₗ I 1 θ) (hΦ : Φ.HasHamiltonian σ F) :
     ∃ g : M × unitInterval → ℝ, ContMDiff (I.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ g ∧ (∀ x, g (x, 0) = 0) ∧
       (∀ x, (∀ t, Φ (t, x) = x) → (∀ t, F (x, t) = 0) → ∀ t, g (x, t) = 0) ∧
       (∀ t {f : N → M} {h : N → ℝ}, ContMDiff J I ∞ f →
@@ -189,17 +189,17 @@ theorem exists_forall_isExactLagrangianMap_timeSlice_comp_iff_of_hasHamiltonian
       θ.val + mextDeriv (RoughForm.ofFunction I fun x ↦ g.val (x, t) 0) := by
     rw [← SmoothForm.coe_mpullback ψ ψ.contMDiff, hg t, Submodule.coe_add, mextDerivₗ_apply,
       hslice]
-  -- `φ_t` changes `θ` by an exact form, so it preserves `σ = -dθ`.
+  -- `φ_t` changes `θ` by an exact form, so it preserves `σ = dθ`.
   have hψσ : SmoothForm.mpullback ψ ψ.contMDiff σ = σ := by
     have hdd : mextDerivₗ I 1 (mextDerivₗ I 0
         (SmoothForm.mpullback (fun x ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const) g)) = 0 :=
       LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 0) _
     have hdθ := congrArg (mextDerivₗ I 1) (hg t)
     rw [SmoothForm.mextDerivₗ_mpullback, map_add, hdd, add_zero] at hdθ
-    rw [hθ, map_neg, hdθ]
+    rw [hθ, hdθ]
   exact ψ.isExactLagrangianMap_comp_iff hψσ hgt hψθ hf
 
-/-- **Moving primitives along a Hamiltonian isotopy.** Let `σ = -dθ`, let the diffeotopy `φ_t`
+/-- **Moving primitives along a Hamiltonian isotopy.** Let `σ = dθ`, let the diffeotopy `φ_t`
 have a Hamiltonian `F` for `σ`, read along the motion, and let the smooth map `f` be an exact
 Lagrangian map with primitive `h`. Then there is a smooth function `k` on `N × [0, 1]` with
 `k (·, 0) = h` such that every `φ_t ∘ f` is an exact Lagrangian map with primitive `k (·, t)`.
@@ -208,7 +208,7 @@ It can be chosen equal to `h` at every time over each point `y` such that no `φ
 `k (y, t) = h y + ∫₀ᵗ (θ(X_u (φ_u (f y))) - F (f y, u)) du` for the velocity field `X_u` of the
 isotopy. -/
 theorem IsExactLagrangianMap.exists_timeSlice_comp_of_hasHamiltonian {f : N → M} {h : N → ℝ}
-    (hL : hσ.IsExactLagrangianMap J θ f h) (hf : ContMDiff J I ∞ f) (hθ : σ = -mextDerivₗ I 1 θ)
+    (hL : hσ.IsExactLagrangianMap J θ f h) (hf : ContMDiff J I ∞ f) (hθ : σ = mextDerivₗ I 1 θ)
     (hΦ : Φ.HasHamiltonian σ F) :
     ∃ k : N × unitInterval → ℝ, ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ k ∧ (∀ y, k (y, 0) = h y) ∧
       (∀ y, (∀ t, Φ (t, f y) = f y) → (∀ t, F (f y, t) = 0) → ∀ t, k (y, t) = h y) ∧

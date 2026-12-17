@@ -46,18 +46,18 @@ made for a map `ρ : Q → B` with the properties of the orbit projection that t
   one-form `α` that is not invariant, moving the covector by `g` amounts to replacing `α` by
   `(g • ·)^* α` (`TauCeti.CotangentBundle.magneticReductionMap_smul_eq_mpullback`).
 * **The reduced form.** The fibre translation pulls the canonical symplectic form `ω_Q` back to
-  `ω_Q - π^* dα`, so along a smooth family `f` in `μ⁻¹(ν)`,
-  `(Φ ∘ f)^* ω_B = f^* ω_Q - (π ∘ f)^* dα`
+  `ω_Q + π^* dα`, so along a smooth family `f` in `μ⁻¹(ν)`,
+  `(Φ ∘ f)^* ω_B = f^* ω_Q + (π ∘ f)^* dα`
   (`TauCeti.CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm`). The **magnetic
   term** `dα` is invariant and vanishes on the orbit directions, so it is the pullback `ρ^* β` of a
   unique closed two-form `β` on `Q ⧸ G`
   (`ProperSMul.existsUnique_mpullback_quotientMk_eq_mextDerivₗ`,
   `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mextDerivₗ`). For `α = ⟨ν, A⟩` it is the
   `ν`-component of the curvature of `A`, since `ν` vanishes on brackets. Then
-  `(Φ ∘ f)^* (ω_B + π_B^* β) = f^* ω_Q`
-  (`TauCeti.CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback`):
+  `(Φ ∘ f)^* (ω_B - π_B^* β) = f^* ω_Q`
+  (`TauCeti.CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback`):
   the form that descends to the reduced space `μ⁻¹(ν) ⧸ G` is the pullback along `Φ` of the
-  twisted form `ω_B + π_B^* β` of `T*(Q ⧸ G)`.
+  twisted form `ω_B - π_B^* β` of `T*(Q ⧸ G)`.
 * **Change of connection.** If `α'` is a second such one-form, then `α' - α` descends to a
   unique one-form `γ` on `Q ⧸ G` (`ProperSMul.existsUnique_mpullback_quotientMk_eq_sub`), and on
   `μ⁻¹(ν)` the magnetic reduction maps differ by the fibre translation by `γ`, `Φ' = τ_γ ∘ Φ`
@@ -65,7 +65,7 @@ made for a map `ρ : Q → B` with the properties of the orbit projection that t
   `ProperSMul.exists_mpullback_quotientMk_eq_sub_and_magneticReductionMap_eq`). Accordingly
   `dα' = dα + ρ^* dγ`, so the magnetic term changes from `β` to `β + dγ`
   (`ProperSMul.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ`), while the translation
-  pulls `ω_B` back to `ω_B - π_B^* dγ`
+  pulls `ω_B` back to `ω_B + π_B^* dγ`
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm`).
 
 For the orbit projection of a free proper action all the hypotheses on `ρ` hold, and the results
@@ -279,14 +279,14 @@ theorem contMDiff_magneticReductionMap_comp (hρ : IsSubmersion I IB ∞ ρ)
 /-- **The magnetic reduction map and the canonical symplectic forms.** For a smooth submersion `ρ`
 with boundaryless source and a smooth family `f` of covectors `p` at `q` such that `p + α_q`
 vanishes on the vertical tangent vectors of `ρ`, the magnetic reduction map pulls the canonical
-symplectic form of `T*B` back along `f` to `f^* ω_Q - (π ∘ f)^* dα`. -/
+symplectic form of `T*B` back along `f` to `f^* ω_Q + (π ∘ f)^* dα`. -/
 theorem mpullback_magneticReductionMap_comp_symplecticForm [IsManifold IX ∞ X]
     (hρ : IsSubmersion I IB ∞ ρ) {f : X → CotangentBundle I Q}
     (hf : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f)
     (hz : ∀ x v, mfderiv I IB ρ (f x).proj v = 0 → (f x).snd v + α.val (f x).proj ![v] = 0) :
     SmoothForm.mpullback (magneticReductionMap I IB ρ α ∘ f)
         (contMDiff_magneticReductionMap_comp hρ hf hz le_rfl) (symplecticForm IB B) =
-      SmoothForm.mpullback f hf (symplecticForm I Q) -
+      SmoothForm.mpullback f hf (symplecticForm I Q) +
         SmoothForm.mpullback (fun x ↦ (f x).proj) ((contMDiff_proj _).comp hf)
           (mextDerivₗ I 1 α) := by
   have hτ := (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
@@ -305,7 +305,7 @@ theorem mpullback_magneticReductionMap_comp_symplecticForm [IsManifold IX ∞ X]
   rw [SmoothForm.mpullback_congr _ (contMDiff_reductionMap_comp hρ (hτ.comp hf) hzτ le_rfl) hΦ,
     mpullback_reductionMap_comp_symplecticForm hρ (hτ.comp hf) hzτ,
     ← SmoothForm.mpullback_mpullback f _ hf hτ,
-    mpullback_vectorBundleTranslateDiffeomorph_symplecticForm, map_sub,
+    mpullback_vectorBundleTranslateDiffeomorph_symplecticForm, map_add,
     SmoothForm.mpullback_mpullback]
   -- `π ∘ f` is the family of base points `x ↦ (f x).proj`.
   exact congrArg _ (SmoothForm.mpullback_congr _ _ rfl _)
@@ -313,24 +313,24 @@ theorem mpullback_magneticReductionMap_comp_symplecticForm [IsManifold IX ∞ X]
 /-- **The reduced form of magnetic cotangent reduction.** Let `ρ` be a smooth submersion with
 boundaryless source and let `β` be a two-form on `B` with `ρ^* β = dα`. Along a smooth family `f`
 of covectors `p` at `q` such that `p + α_q` vanishes on the vertical tangent vectors of `ρ`, the
-magnetic reduction map pulls the twisted form `ω_B + π_B^* β` of `T*B` back to the canonical
+magnetic reduction map pulls the twisted form `ω_B - π_B^* β` of `T*B` back to the canonical
 symplectic form of `T*Q`. -/
-theorem mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback [IsManifold IX ∞ X]
+theorem mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback [IsManifold IX ∞ X]
     (hρ : IsSubmersion I IB ∞ ρ) {β : SmoothForm IB B ℝ 2}
     (hβ : SmoothForm.mpullback ρ hρ.contMDiff β = mextDerivₗ I 1 α)
     {f : X → CotangentBundle I Q} (hf : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f)
     (hz : ∀ x v, mfderiv I IB ρ (f x).proj v = 0 → (f x).snd v + α.val (f x).proj ![v] = 0) :
     SmoothForm.mpullback (magneticReductionMap I IB ρ α ∘ f)
         (contMDiff_magneticReductionMap_comp hρ hf hz le_rfl)
-        (symplecticForm IB B +
+        (symplecticForm IB B -
           SmoothForm.mpullback (TotalSpace.proj : CotangentBundle IB B → B) (contMDiff_proj _) β) =
       SmoothForm.mpullback f hf (symplecticForm I Q) := by
-  rw [map_add, mpullback_magneticReductionMap_comp_symplecticForm hρ hf hz,
+  rw [map_sub, mpullback_magneticReductionMap_comp_symplecticForm hρ hf hz,
     SmoothForm.mpullback_mpullback_of_comp_eq (contMDiff_magneticReductionMap_comp hρ hf hz le_rfl)
       (contMDiff_proj _) ((contMDiff_proj _).comp hf) hρ.contMDiff
       (funext fun x ↦ proj_magneticReductionMap (f x)), hβ]
   -- The twisted term `(π ∘ f)^* dα` cancels the magnetic correction.
-  exact sub_add_cancel _ _
+  exact add_sub_cancel_right _ _
 
 end Smooth
 
@@ -541,9 +541,9 @@ variable {EX HX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [Topologic
 /-- **Magnetic cotangent reduction: the reduced form.** For a free proper action, a one-form `α`
 pairing every fundamental vector field with `-ν`, and a two-form `β` on `Q ⧸ G` whose pullback
 along the orbit projection is `dα`, the magnetic reduction map to `T*(Q ⧸ G)` is smooth along every
-smooth family `f` of covectors in the level `μ⁻¹(ν)`, and pulls the twisted form `ω + π^* β` of
+smooth family `f` of covectors in the level `μ⁻¹(ν)`, and pulls the twisted form `ω - π^* β` of
 `T*(Q ⧸ G)` back to the canonical symplectic form of `T*Q`. -/
-theorem mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback_quotientMk
+theorem mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback_quotientMk
     (hα : ∀ x ξ, α.val x ![fundamentalVectorField I ξ x] = -ν ξ) :
     letI := orbitRelQuotientChartedSpace IG G I Q
     ∀ {β : SmoothForm 𝓘(ℝ, QuotientModelSpace EG E) (MulAction.orbitRel.Quotient G Q) ℝ 2},
@@ -557,12 +557,12 @@ theorem mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback_quotien
             (contMDiff_magneticReductionMap_comp isSubmersion_quotientMk hf
               (fun x ↦ (momentMap_eq_iff_of_ker_eq (ker_mfderiv_quotientMk _) hα).1 (hz x))
               le_rfl)
-            (symplecticForm 𝓘(ℝ, QuotientModelSpace EG E) (MulAction.orbitRel.Quotient G Q) +
+            (symplecticForm 𝓘(ℝ, QuotientModelSpace EG E) (MulAction.orbitRel.Quotient G Q) -
               SmoothForm.mpullback TotalSpace.proj (contMDiff_proj _) β) =
           SmoothForm.mpullback f hf (symplecticForm I Q) := by
   let _ := orbitRelQuotientChartedSpace IG G I Q
   intro β hβ f hf hz
-  exact CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback
+  exact CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback
     isSubmersion_quotientMk hβ hf
     fun x ↦ (momentMap_eq_iff_of_ker_eq (ker_mfderiv_quotientMk _) hα).1 (hz x)
 

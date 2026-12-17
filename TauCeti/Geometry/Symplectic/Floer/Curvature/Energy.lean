@@ -17,7 +17,7 @@ Transversality for Floer problems on punctured surfaces perturbs a given Hamilto
 pants or of a sphere with moving input ends. This file computes how such a perturbation changes
 the energy of a map `u` which is `C¹` on `U`:
 
-`∫_S E_{K + δ}(u) = ∫_S E_K(u) - ∫ R_δ(u)`
+`∫_S E_{K + δ}(u) = ∫_S E_K(u) + ∫ R_δ(u)`
 
 for every set `S ⊇ D` over which the energy density for `K` is integrable
 (`TauCeti.SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_add_of_eq_zero_on`), where
@@ -27,13 +27,13 @@ integrable over `S` exactly when the one for `K` is
 
 Off `D` the two densities agree, since the energy density at a point only depends on the values of
 the one-form there. Over `U` the one-form `K` is zero and `K + δ` is `δ`, so both are `C¹` there,
-and since they agree near the boundary of `D`, the energy plus the integrated curvature over `D` is
+and since they agree near the boundary of `D`, the energy minus the integrated curvature over `D` is
 the same for both
-(`IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`, in the
+(`IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`, in the
 namespace `TauCeti.SmoothTwoForm`). The curvature of `K` vanishes on `U`, and the curvature of
 `K + δ` is the sum of the curvatures of `K` and `δ`
 (`TauCeti.SmoothTwoForm.hamiltonianCurvature_add_of_eq_zero_on`), so the energy over `D` changes by
-minus the integrated curvature of `δ`. So the energy identity of `K` passes to `K + δ` with the
+the integrated curvature of `δ`. So the energy identity of `K` passes to `K + δ` with the
 curvature of `K + δ` in place of that of `K`. The uniform curvature bound of compactly supported
 families (`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact`, in the
 namespace `TauCeti.SmoothTwoForm`) then makes the energy bounds of `K` uniform over a compact family
@@ -44,7 +44,7 @@ of such perturbations.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_add_iff_of_eq_zero_on`:
   the energy density for `K + δ` is integrable over a set exactly when the one for `K` is.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_add_of_eq_zero_on`: the
-  energy for `K + δ` is the energy for `K` minus the integrated curvature of `δ`.
+  energy for `K + δ` is the energy for `K` plus the integrated curvature of `δ`.
 
 ## References
 
@@ -66,9 +66,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- The change `E_{K + δ}(u) - E_K(u)` of the energy density, for `δ` supported in a compact set
 `D` inside an open set `U` on which `K` vanishes and `u` is `C¹`, vanishes off `D`, is integrable,
-and has integral `-∫ R_δ(u)`. Over `D` both data are `C¹`, and the comparison of energies of data
+and has integral `∫ R_δ(u)`. Over `D` both data are `C¹`, and the comparison of energies of data
 agreeing near the boundary of `D`
-(`IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`) turns the
+(`IsNondegenerate.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`) turns the
 change of energy into the change of curvature, which is the curvature of `δ`. -/
 private theorem IsNondegenerate.integrable_floerEnergyDensity_add_sub_of_eq_zero_on
     (hω : ω.IsNondegenerate) (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
@@ -82,7 +82,7 @@ private theorem IsNondegenerate.integrable_floerEnergyDensity_add_sub_of_eq_zero
       ω.floerEnergyDensity (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) u z -
         ω.floerEnergyDensity Ks Kt u z) ∧
     (∫ z, (ω.floerEnergyDensity (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) u z -
-        ω.floerEnergyDensity Ks Kt u z)) = -∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
+        ω.floerEnergyDensity Ks Kt u z)) = ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
   have hDm : MeasurableSet D := hD.isClosed.measurableSet
   -- Over `U` the datum `K` is zero and `K + δ` is `δ`, so both are `C¹` there.
   have hzero {Kc : ℝ × ℝ → M → ℝ} (hK : ∀ z ∈ U, Kc z = 0) :
@@ -115,8 +115,8 @@ private theorem IsNondegenerate.integrable_floerEnergyDensity_add_sub_of_eq_zero
         ω.floerEnergyDensity Ks Kt u z = 0 := fun z hz ↦ by
     rw [ω.floerEnergyDensity_congr_perturbation (Ks' := Ks) (Kt' := Kt) u
       (by funext y; simp [hs z hz]) (by funext y; simp [ht z hz]), sub_self]
-  -- Over `D`, the energy plus the integrated curvature is the same for `K` and `K + δ`.
-  have hcomp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn hU hu
+  -- Over `D`, the energy minus the integrated curvature is the same for `K` and `K + δ`.
+  have hcomp := hω.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn hU hu
     (hzero hKs) (hzero hKt) (hadd hKs hδs) (hadd hKt hδt) hD hDU
     (fun z hz ↦ by funext y; simp [hs z hz.2]) (fun z hz ↦ by funext y; simp [ht z hz.2])
     hEKD hRKD hEKδD hRKδD
@@ -156,13 +156,13 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_add_iff_of_eq_zero_on
     fun h ↦ (h.add hd).congr (ae_of_all _ fun z ↦ ?_)⟩ <;>
   simp only [Pi.sub_apply, Pi.add_apply] <;> ring
 
-/-- **A perturbation supported in the zero region of a one-form changes the energy by minus its
+/-- **A perturbation supported in the zero region of a one-form changes the energy by its
 integrated curvature.** For a nondegenerate two-form on a finite-dimensional manifold, let
 `δ = δ_s ds + δ_t dt` be a jointly `C¹` Hamiltonian one-form supported in a compact set `D`,
 inside an open set `U` on which the one-form `K = K_s ds + K_t dt` vanishes, and let `u` be `C¹`
 on `U`. For a set `S ⊇ D` over which the Floer energy density of `u` for `K` is integrable,
 
-`∫_S E_{K + δ}(u) = ∫_S E_K(u) - ∫ R_δ(u)`.
+`∫_S E_{K + δ}(u) = ∫_S E_K(u) + ∫ R_δ(u)`.
 
 So any energy identity for `K` over `S` holds for `K + δ`, with the curvature of `δ` added to the
 curvature term. -/
@@ -173,14 +173,14 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_of_eq_zero_on
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
     {S : Set (ℝ × ℝ)} (hDS : D ⊆ S) (hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) S) :
     ∫ z in S, ω.floerEnergyDensity (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) u z =
-      (∫ z in S, ω.floerEnergyDensity Ks Kt u z) - ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
+      (∫ z in S, ω.floerEnergyDensity Ks Kt u z) + ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
   obtain ⟨hzero, -, hint⟩ :=
     hω.integrable_floerEnergyDensity_add_sub_of_eq_zero_on hδs hδt hD hU hDU hKs hKt hs ht hu
   -- The change of the energy density vanishes off `D ⊆ S`, so its integral over `S` is its
   -- integral over the plane.
   have hS : ∫ z in S, (ω.floerEnergyDensity (fun w y ↦ Ks w y + δs w y)
       (fun w y ↦ Kt w y + δt w y) u z - ω.floerEnergyDensity Ks Kt u z) =
-      -∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
+      ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ hzero z fun h ↦ hz (hDS h),
       hint]
   rw [integral_sub ((integrableOn_floerEnergyDensity_add_iff_of_eq_zero_on hω hδs hδt hD hU hDU

@@ -92,11 +92,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M} {a : InfinitesimalAction 𝔤 I M} {μ : M → Module.Dual ℝ 𝔤}
 
 /-- A zero of `Z_M` is a critical point of the component `μ^Z = ⟨μ, Z⟩`, since
-`dμ^Z_x = σ(Z_M x, ·)`. No nondegeneracy of `σ` is needed. -/
+`dμ^Z_x = -σ(Z_M x, ·)`. No nondegeneracy of `σ` is needed. -/
 theorem mem_criticalPoints_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : 𝔤} (hx : a Z x = 0) :
     x ∈ criticalPoints I (fun y ↦ μ y Z) :=
   mem_criticalPoints.2 <| ContinuousLinearMap.ext fun v ↦ by
-    rw [← h.eval₂_apply, hx, SmoothBundleForm.eval₂_zero_left, zero_apply]
+    rw [zero_apply, ← neg_eq_zero, ← h.eval₂_apply, hx, SmoothBundleForm.eval₂_zero_left]
 
 /-- A moment map component `μ^Z` has zero derivative at every zero of `Z_M`. -/
 theorem hasMFDerivAt_zero_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : 𝔤} (hx : a Z x = 0) :
@@ -110,7 +110,7 @@ theorem mem_criticalPoints_iff (h : σ.IsMomentMap a μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (Z : 𝔤) :
     x ∈ criticalPoints I (fun y ↦ μ y Z) ↔ a Z x = 0 := by
   refine ⟨fun hx ↦ hσ.1 _ fun v ↦ ?_, h.mem_criticalPoints_of_eq_zero⟩
-  rw [SmoothForm.bilinFormAt_apply, h.eval₂_apply, mem_criticalPoints.1 hx, zero_apply]
+  rw [SmoothForm.bilinFormAt_apply, h.eval₂_apply, mem_criticalPoints.1 hx, zero_apply, neg_zero]
 
 /-- At a point where `σ` is nondegenerate, `x` is a critical point of `μ^Z` exactly when `Z`
 lies in the isotropy algebra `𝔤_x`. -/
@@ -248,7 +248,7 @@ closed form on a compact connected manifold without boundary, the cocycle
 theorem momentCocycle_eq_zero_of_isLieAbelian (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed)
     (x : M) : σ.momentCocycle a μ x = 0 := by
   -- The cocycle is constant, and at a maximum `p` of `μ_Z` it is
-  -- `σ_p(Z_M, Z'_M) = dμ_Z(Z'_M) = 0`.
+  -- `σ_p(Z_M, Z'_M) = -dμ_Z(Z'_M) = 0`.
   have : Nonempty M := ⟨x⟩
   refine momentCocycle_eq_zero_iff.2 fun Z Z' ↦ ?_
   obtain ⟨p, -, hp⟩ :=
@@ -257,7 +257,7 @@ theorem momentCocycle_eq_zero_of_isLieAbelian (h : σ.IsMomentMap a μ) (hσ : �
     mem_criticalPoints.1 (hp.mem_criticalPoints BoundarylessManifold.isInteriorPoint)
   have hc := congr($(h.momentCocycle_eq hσ x p) Z Z')
   simp only [momentCocycle_apply, EmbeddingLike.apply_eq_iff_eq, trivial_lie_zero, map_zero,
-    sub_zero] at hc
+    add_zero] at hc
   rw [hc, h.eval₂_apply, hcrit, trivial_lie_zero, map_zero, zero_apply]
 
 end Abelian

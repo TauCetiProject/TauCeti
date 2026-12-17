@@ -441,16 +441,16 @@ private theorem fluxForm_torusShearDiffeotopy_eq_smul_mpullback :
   -- `c (g(x i) (w 0) i)`, by the definitions of `curryLeft`, `proj` and scalar multiplication.
   exact (congrArg (g (x i) * ·) (hβ (w 0))).trans (mul_left_comm _ _ _)
 
-/-- A shear has the Hamiltonian `(x, t) ↦ c G(x i)`, read along the motion, for a primitive `G` of
-`(g - m) dt` on the `i`-th circle with `c m = 0`. -/
+/-- A shear has the Hamiltonian `(x, t) ↦ -c G(x i)`, read along the motion, for a primitive `G`
+of `(g - m) dt` on the `i`-th circle with `c m = 0`. -/
 private theorem hasHamiltonian_torusShearDiffeotopy {G : AddCircle (p i) → ℝ}
     (hG : ContMDiff 𝓘(ℝ) 𝓘(ℝ, ℝ) ∞ G) {m : ℝ}
     (hdG : mextDeriv (RoughForm.ofFunction 𝓘(ℝ) G) =
       (SmoothForm.funSMulₗ g (AddCircle.timeForm (p i)) - m • AddCircle.timeForm (p i)).val)
     (hcm : c * m = 0) :
-    (torusShearDiffeotopy p v hv g).HasHamiltonian σ.val fun q ↦ c * G (q.1 i) := by
-  refine Diffeotopy.hasHamiltonian_iff.2 ⟨contMDiff_const.mul
-    (hG.comp (contMDiff_apply.comp contMDiff_fst)), fun q w ↦ ?_⟩
+    (torusShearDiffeotopy p v hv g).HasHamiltonian σ.val fun q ↦ -(c * G (q.1 i)) := by
+  refine Diffeotopy.hasHamiltonian_iff.2 ⟨(contMDiff_const.mul
+    (hG.comp (contMDiff_apply.comp contMDiff_fst))).neg, fun q w ↦ ?_⟩
   obtain ⟨x, t⟩ := q
   -- The derivative of `G` at `x i` is multiplication by `g(x i) - m`.
   have hGd : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ) G (x i) ((1 : ℝ →L[ℝ] ℝ).smulRight (g (x i) - m)) := by
@@ -466,18 +466,18 @@ private theorem hasHamiltonian_torusShearDiffeotopy {G : AddCircle (p i) → ℝ
     exact (show ∀ a b r : ℝ, a * r - b * r = r * (a - b) by intros; ring) (g (x i)) m u
   have happ := TauCeti.hasMFDerivAt_apply (I := fun _ : ι ↦ 𝓘(ℝ)) (M := fun k ↦ AddCircle (p k)) i x
   have hF : HasMFDerivAt ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod (𝓡∂ 1)) 𝓘(ℝ)
-      (fun q : (∀ k, AddCircle (p k)) × unitInterval ↦ c * G (q.1 i)) (x, t)
-      (c • (((1 : ℝ →L[ℝ] ℝ).smulRight (g (x i) - m)).comp (ContinuousLinearMap.proj i)).comp
-        (ContinuousLinearMap.fst ℝ (ι → ℝ) (EuclideanSpace ℝ (Fin 1)))) :=
-    ((hGd.comp x happ).comp (x, t) (hasMFDerivAt_fst (x, t))).const_smul c
+      (fun q : (∀ k, AddCircle (p k)) × unitInterval ↦ -(c * G (q.1 i))) (x, t)
+      (-(c • (((1 : ℝ →L[ℝ] ℝ).smulRight (g (x i) - m)).comp (ContinuousLinearMap.proj i)).comp
+        (ContinuousLinearMap.fst ℝ (ι → ℝ) (EuclideanSpace ℝ (Fin 1))))) :=
+    (((hGd.comp x happ).comp (x, t) (hasMFDerivAt_fst (x, t))).const_smul c).neg
   rw [TauCeti.mpullback_apply]
   -- The two vectors are the velocity and the image of `w`.
   refine (congrArg (σ.val.val _) (funext fun k ↦ by fin_cases k <;> rfl)).trans
     ((apply_mfderiv_cylinderMap_torusShearDiffeotopy p hv g hσ x t w).trans
-      (Eq.trans ?_ (DFunLike.congr_fun hF.mfderiv (w, 0)).symm))
+      (Eq.trans ?_ (congrArg Neg.neg (DFunLike.congr_fun hF.mfderiv (w, 0))).symm))
   rw [hβ]
-  -- Both sides are real numbers: the right side is `c ((w i) (g(x i) - m))`.
-  exact (show ∀ a b r : ℝ, c * b = 0 → a * (c * r) = c * (r * (a - b)) by
+  -- Both sides are real numbers: the right side is minus `-c ((w i) (g(x i) - m))`.
+  exact (show ∀ a b r : ℝ, c * b = 0 → a * (c * r) = -(-(c * (r * (a - b)))) by
     intro a b r h; linear_combination r * h) (g (x i)) m (w i) hcm
 
 /-- **The flux of a shear.** Let `σ` be a closed two-form on the torus with constant coefficients
@@ -522,7 +522,7 @@ theorem isHamiltonian_torusShearDiffeotopy_iff :
     rcases mul_eq_zero.1 (h0.resolve_right (torusTimeForm_notMem_exactForms p i)) with h | h
     · exact .inl h
     · exact .inr ((mul_eq_zero.1 h).resolve_left hpi)
-  · -- The Hamiltonian is `c G(x i)` for a primitive `G` of `g - ⨍ g` on the `i`-th circle.
+  · -- The Hamiltonian is `-c G(x i)` for a primitive `G` of `g - ⨍ g` on the `i`-th circle.
     intro h
     obtain ⟨G, hG, hdG⟩ := exists_contMDiff_mextDeriv_eq_of_mem_exactForms 𝓘(ℝ)
       (AddCircle.funSMulₗ_timeForm_sub_smul_timeForm_mem_exactForms g)

@@ -22,10 +22,10 @@ caps.
 * Differentiating under the integral sign,
   `d/ds ∫₀¹ H(t, γ_s(t)) dt = ∫₀¹ dH_t(∂_s w) dt` for a jointly `C¹` Hamiltonian
   (`TauCeti.Manifold.hasDerivAt_intervalIntegral_apply_comp`).
-* For a nondegenerate `σ` with Hamiltonian vector fields `ι_{X_{H_t}} σ = dH_t`, the two combine
+* For a nondegenerate `σ` with Hamiltonian vector fields `ι_{X_{H_t}} σ = -dH_t`, the two combine
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_sub_intervalIntegral`) into the **first
   variation formula**
-  `d/ds A_H(γ_s) = ∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
+  `d/ds A_H(γ_s) = -∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction`).
 
 If one loop of a variation through loops has a cap, all of them do
@@ -130,18 +130,19 @@ variable [IsManifold I ∞ M] [FiniteDimensional ℝ E] {σ : SmoothTwoForm I M}
 /-- **The first variation of the action functional.** Let `σ` be a nondegenerate weakly exact
 two-form, `H` a jointly `C¹` time-dependent Hamiltonian and `w` a `C²` variation through loops,
 `1`-periodic in `t`, whose loop `w (s₀, ·)` has a cap. Then the action of the loops `w (s, ·)` has
-derivative `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
+derivative `-∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
 theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction (h : σ.IsNondegenerate)
     (hw : IsWeaklyExact σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w) (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z)
     {s₀ : ℝ} (hcap : ∃ u, IsCap I u fun t ↦ w (s₀, t)) :
     HasDerivAt (fun s ↦ contractibleLoopAction σ.val H fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.val (w (s₀, t))
+      (-∫ t in 0..1, σ.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ := by
   simp only [contractibleLoopAction_def]
   exact h.hasDerivAt_sub_intervalIntegral hH (hwc.of_le one_le_two)
-    (hw.hasDerivAt_capArea (σ.isSmoothForm.of_le (by simp)) hwc hper hcap)
+    ((hw.hasDerivAt_capArea (σ.isSmoothForm.of_le (by simp)) hwc hper hcap).neg.congr_deriv
+      (neg_neg _))
 
 /-- **The action along a variation is differentiable.** For a nondegenerate weakly exact two-form
 `σ`, a jointly `C¹` Hamiltonian `H` and a `C²` variation `w` through loops one of whose loops has a
@@ -206,7 +207,7 @@ private theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction_
     {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
     (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) (h0 : ∀ t, w (0, t) = γ t) :
     HasDerivAt (fun s ↦ contractibleLoopAction σ.val H fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.val (w (0, t))
+      (-∫ t in 0..1, σ.val (w (0, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (0, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (1, 0)]) 0 :=
   h.hasDerivAt_contractibleLoopAction hw hH hwc hper (funext h0 ▸ hcap)
@@ -224,9 +225,9 @@ theorem SmoothTwoForm.IsNondegenerate.isContractibleLoopActionCritical (h : σ.I
   exists_isCap := hcap
   hasDerivAt w hwc hper h0 := by
     convert h.hasDerivAt_contractibleLoopAction_zero hw hH hcap hwc hper h0 using 1
-    exact (σ.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero
+    rw [σ.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero
       (fun t _ ↦ (mem_periodicSolutions.mp horbit).1 t)
-      (fun t ↦ (hwc (0, t)).mdifferentiableAt two_ne_zero) h0).symm
+      (fun t ↦ (hwc (0, t)).mdifferentiableAt two_ne_zero) h0, neg_zero]
 
 /-- **Critical points of the action are `1`-periodic orbits.** Let `σ` be a nondegenerate weakly
 exact two-form on a manifold without boundary modelled on a finite-dimensional space, and `H` a
@@ -239,8 +240,8 @@ theorem IsContractibleLoopActionCritical.mem_periodicSolutions [I.Boundaryless]
     γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1 :=
   h.mem_periodicSolutions_of_forall_integral_eq_zero hH hP (n := 2) (by norm_num)
     hc.contMDiff hc.apply_add_one fun _ hwc hper h0 ↦
-      (h.hasDerivAt_contractibleLoopAction_zero hw hH hc.exists_isCap hwc hper h0).unique
-        (hc.hasDerivAt hwc hper h0)
+      neg_eq_zero.1 ((h.hasDerivAt_contractibleLoopAction_zero hw hH hc.exists_isCap hwc hper
+        h0).unique (hc.hasDerivAt hwc hper h0))
 
 /-- **The critical points of the action are the `1`-periodic orbits.** Let `σ` be a
 nondegenerate weakly exact two-form on a manifold without boundary modelled on a

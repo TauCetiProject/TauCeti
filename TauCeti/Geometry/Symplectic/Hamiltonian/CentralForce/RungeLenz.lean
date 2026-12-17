@@ -17,7 +17,7 @@ independence follows by evaluating differentials on the rotation field: this fie
 the energy and angular momentum but rotates the Runge–Lenz vector.
 
 The existing conservation theorem
-`stdSymplecticForm_poissonBracket_inner_rungeLenz` supplies the first-integral property.
+`canSymplecticForm_poissonBracket_inner_rungeLenz` supplies the first-integral property.
 Here `exists_linearIndependent_fderiv_kepler_of_rungeLenz_ne_zero` supplies independence
 wherever the Runge–Lenz
 vector is nonzero, and `dense_setOf_exists_linearIndependent_fderiv_kepler` gives density.
@@ -81,12 +81,12 @@ private theorem fderiv_inner_rungeLenz_hamiltonianVectorField_angularMomentum
     [FiniteDimensional ℝ V] {m κ : ℝ} {x : V × V} :
     fderiv ℝ (fun y ↦ ⟪rungeLenz m κ y, ⟪rungeLenz m κ x, b 0⟫_ℝ • b 1 -
         ⟪rungeLenz m κ x, b 1⟫_ℝ • b 0⟫_ℝ) x
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1)) x) =
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1)) x) =
     ‖rungeLenz m κ x‖ ^ 2 := by
   set A := rungeLenz m κ x
   set e := ⟪A, b 0⟫_ℝ • b 1 - ⟪A, b 1⟫_ℝ • b 0
   rw [← SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_poissonBracket_inner_rungeLenz_angularMomentum m κ (b 0) (b 1) e]
+    canSymplecticForm_poissonBracket_angularMomentum_inner_rungeLenz m κ (b 0) (b 1) e]
   have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 :=
     orthonormal_iff_ite.1 b.orthonormal
   have hnorm : ‖A‖ ^ 2 = ⟪A, b 0⟫_ℝ ^ 2 + ⟪A, b 1⟫_ℝ ^ 2 := by
@@ -116,14 +116,14 @@ theorem exists_linearIndependent_fderiv_kepler_of_rungeLenz_ne_zero
   let H : V × V → ℝ := centralForceHamiltonian m (fun r ↦ -κ / r)
   let L := angularMomentum (b 0) (b 1)
   let G := fun y ↦ ⟪rungeLenz m κ y, e⟫_ℝ
-  let R := (stdSymplecticForm (V := V)).hamiltonianVectorField L x
+  let R := (canSymplecticForm (V := V)).hamiltonianVectorField L x
   have hU := hasDerivAt_kepler_potential κ (norm_ne_zero_iff.2 hq)
   have hH := hasFDerivAt_centralForceHamiltonian (m := m) hU hq
   have hL := hasFDerivAt_angularMomentum (b 0) (b 1) x
   -- Rotation kills the first two integrals and detects the component of `A` along its rotation.
   have hHrot : fderiv ℝ H x R = 0 := by
-    rw [← SymplecticForm.poissonBracket_eq_fderiv]
-    exact stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum _ _
+    rw [← neg_eq_zero, ← SymplecticForm.poissonBracket_eq_neg_fderiv]
+    exact canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum _ _
   have hLrot : fderiv ℝ L x R = 0 := by
     rw [← SymplecticForm.poissonBracket_eq_fderiv]
     exact SymplecticForm.poissonBracket_self _ _ _

@@ -20,7 +20,7 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
 symplectic form `ω = Im ⟪·, ·⟫` and the complex structure `i`. For `c ∈ ℝ` the quadratic
-Hamiltonian `(c / 2) ‖y‖²` has the Hamiltonian vector field `-c i y`, whose flow turns `F` by the
+Hamiltonian `-(c / 2) ‖y‖²` has the Hamiltonian vector field `-c i y`, whose flow turns `F` by the
 angle `-c t`. For `c ∉ 2π ℤ` its only one-periodic orbit is the constant orbit at the origin,
 which is nondegenerate, of Conley–Zehnder index `-n (2 ⌊c / 2π⌋ + 1)`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq`). This file computes the index of the linearized
@@ -29,7 +29,7 @@ Floer operator between two such orbits, at every pair of non-resonant rates `c�
 `ind D_u = 2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋) = CZ(c₊) - CZ(c₋)`
 
 for any compatible Floer data cylindrical near the ends with the end Hamiltonians
-`(c± / 2) ‖y‖²` and any map `u` asymptotic to the origin at both ends
+`-(c± / 2) ‖y‖²` and any map `u` asymptotic to the origin at both ends
 (`TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq`).
 Equivalently, the Cauchy–Riemann operator `∂s + i ∂t - c(s)` on `W^{1,2}(ℝ × S¹, F)`, with `c`
 equal to `c₋` near `-∞` and to `c₊` near `+∞`, has index `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`
@@ -53,13 +53,13 @@ shifting `c` by `2π k`: reading `∂s + i ∂t - c(s)` in the loop of frames `t
 * `TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator_add_two_pi_mul_intCast`: the index of
   `∂s + i ∂t - c(s)` does not change when `c` is shifted by a multiple of `2π`.
 * `TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq`: the index of the
-  linearized Floer operator between the origins of `(c₋ / 2) ‖y‖²` and `(c₊ / 2) ‖y‖²` is
+  linearized Floer operator between the origins of `-(c₋ / 2) ‖y‖²` and `-(c₊ / 2) ‖y‖²` is
   `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`.
 * `TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`: the index of `∂s + i ∂t - c(s)`,
   which is Fredholm (`TauCeti.CylinderSobolev.isFredholm_scalarCauchyRiemannOperator`).
 * `isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq`, in the
-  namespace `TauCeti.SymplecticForm`: along `0`, the continuation cylinder from `(a / 2) ‖y‖²` to
-  `(b / 2) ‖y‖²` is Fredholm of index `2 n (⌊a / 2π⌋ - ⌊b / 2π⌋)`.
+  namespace `TauCeti.SymplecticForm`: along `0`, the continuation cylinder from `-(a / 2) ‖y‖²` to
+  `-(b / 2) ‖y‖²` is Fredholm of index `2 n (⌊a / 2π⌋ - ⌊b / 2π⌋)`.
 
 ## References
 
@@ -184,15 +184,20 @@ section Quadratic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The data `(i, 0, (c(s) / 2) ‖y‖²)` of a coefficient `c` equal to `c₋` for `s ≤ -R` and to
-`c₊` for `s ≥ R` are cylindrical near the ends, with the Hamiltonians `(c± / 2) ‖y‖²`. -/
+/-- A rate `c ∉ 2π ℤ` has `-c ∉ 2π ℤ`. -/
+private theorem neg_ne_two_mul_pi_mul {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) (k : ℤ) :
+    -c ≠ 2 * π * k :=
+  fun hk ↦ hc (-k) (by push_cast; linarith)
+
+/-- The data `(i, 0, -(c(s) / 2) ‖y‖²)` of a coefficient `c` equal to `c₋` for `s ≤ -R` and to
+`c₊` for `s ≥ R` are cylindrical near the ends, with the Hamiltonians `-(c± / 2) ‖y‖²`. -/
 private theorem isCylindricalNearEnds_div_two_mul_norm_sq {c : ℝ → ℝ} (hc : ContDiff ℝ 2 c)
     {cm cp R : ℝ} (hcm : ∀ s ≤ -R, c s = cm) (hcp : ∀ s, R ≤ s → c s = cp) (v : ℝ × ℝ → F) :
     Floer.IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ 0) (fun z y ↦ c z.1 / 2 * ‖y‖ ^ 2)
+      (fun _ _ ↦ 0) (fun z y ↦ -c z.1 / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ y ↦ cm / 2 * ‖y‖ ^ 2)
-      (fun _ y ↦ cp / 2 * ‖y‖ ^ 2) R v where
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ y ↦ -cm / 2 * ‖y‖ ^ 2)
+      (fun _ y ↦ -cp / 2 * ‖y‖ ^ 2) R v where
   almostComplex_eq_of_le_neg _ _ := rfl
   almostComplex_eq_of_le _ _ := rfl
   hamiltonianS_eq_zero _ _ := rfl
@@ -201,25 +206,25 @@ private theorem isCylindricalNearEnds_div_two_mul_norm_sq {c : ℝ → ℝ} (hc 
   contDiffAt_almostComplex _ := contDiffAt_const
   contDiffAt_hamiltonianS _ := contDiffAt_const
   contDiffAt_hamiltonianT _ :=
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ c z.1)
-      (hc.comp contDiff_fst)).contDiffAt
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ -c z.1)
+      (hc.comp contDiff_fst).neg).contDiffAt
 
-/-- The constant map at the origin has vanishing slice defects for `(c / 2) ‖y‖²`. -/
+/-- The constant map at the origin has vanishing slice defects for `-(c / 2) ‖y‖²`. -/
 private theorem tendstoUniformlyOn_sliceDefect_const_zero (c : ℝ) (l : Filter ℝ) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ c / 2 * ‖y‖ ^ 2)
+      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -c / 2 * ‖y‖ ^ 2)
       (fun _ ↦ 0) (s, t)) 0 l (Icc 0 1) := by
   have h := sliceDefect_comp_snd_eq_zero
-    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (c / 2))
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (-c / 2))
   simp only [h]
   exact tendstoUniformlyOn_const _ _ _
 
 /-- **The index of the linearized Floer operator between quadratic Hamiltonians.** Let `F` be a
 finite-dimensional complex inner product space of complex dimension `n`, with the symplectic form
 `Im ⟪·, ·⟫`, and let `c₋, c₊ ∉ 2π ℤ`, so that the origin is a nondegenerate constant orbit of the
-quadratic Hamiltonians `(c± / 2) ‖y‖²`. Let the Floer data `(J, K_s, K_t)` be `C¹` (with `C²`
+quadratic Hamiltonians `-(c± / 2) ‖y‖²`. Let the Floer data `(J, K_s, K_t)` be `C¹` (with `C²`
 Hamiltonians) on the whole cylinder, compatible with `Im ⟪·, ·⟫` and cylindrical near the ends with
-the Hamiltonian `(c₋ / 2) ‖y‖²` at `-∞` and `(c₊ / 2) ‖y‖²` at `+∞`, and let `u` be a `C¹` map
+the Hamiltonian `-(c₋ / 2) ‖y‖²` at `-∞` and `-(c₊ / 2) ‖y‖²` at `+∞`, and let `u` be a `C¹` map
 whose loops converge uniformly to the origin at both ends, with slice defects tending uniformly to
 zero there. Then the realization `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized
 Floer operator has index `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`. It is Fredholm by
@@ -228,18 +233,18 @@ theorem index_floerSobolevOperator_div_two_mul_norm_sq {cm cp : ℝ}
     (hcm : ∀ k : ℤ, cm ≠ 2 * π * k) (hcp : ∀ k : ℤ, cp ≠ 2 * π * k)
     {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
     {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp (fun _ y ↦ cm / 2 * ‖y‖ ^ 2)
-      (fun _ y ↦ cp / 2 * ‖y‖ ^ 2) R u)
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp (fun _ y ↦ -cm / 2 * ‖y‖ ^ 2)
+      (fun _ y ↦ -cp / 2 * ‖y‖ ^ 2) R u)
     (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
     (hJc : ∀ z y, (imInnerSymplecticForm F).Compatible (J z y)) (hu : ContDiff ℝ 1 u)
     (hum : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ 0) atBot (Icc 0 1))
     (hδm : TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ cm / 2 * ‖y‖ ^ 2) u
+      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -cm / 2 * ‖y‖ ^ 2) u
         (s, t)) 0 atBot (Icc 0 1))
     (hup : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ 0) atTop (Icc 0 1))
     (hδp : TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ cp / 2 * ‖y‖ ^ 2) u
+      (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -cp / 2 * ‖y‖ ^ 2) u
         (s, t)) 0 atTop (Icc 0 1)) :
     ((imInnerSymplecticForm F).floerSobolevOperator 2
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
@@ -247,22 +252,31 @@ theorem index_floerSobolevOperator_div_two_mul_norm_sq {cm cp : ℝ}
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hpm (c : ℝ) : fderiv ℝ (fun y : F ↦ c / 2 * ‖y‖ ^ 2) 0 = 0 := by
     simpa using ((hasStrictFDerivAt_norm_sq (0 : F)).hasFDerivAt.const_mul (c / 2)).fderiv
-  have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
-  have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
+  have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-cm / 2)
+  have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-cp / 2)
   have h := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_fderiv_eq_zero
     (ω := imInnerSymplecticForm F) imInnerSymplecticForm_apply
-    (contDiff_div_two_mul_norm_sq ℂ cm) (contDiff_div_two_mul_norm_sq ℂ cp) hXm hXp
-    (hpm cm) (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXm hcm)
-    (hpm cp) (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXp hcp)
+    (contDiff_div_two_mul_norm_sq ℂ (-cm)) (contDiff_div_two_mul_norm_sq ℂ (-cp)) hXm hXp
+    (hpm (-cm))
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXm
+      (neg_ne_two_mul_pi_mul hcm))
+    (hpm (-cp))
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXp
+      (neg_ne_two_mul_pi_mul hcp))
     hcyl hJ hKs hKt hJc hu hum hδm hup hδp
-  -- The Conley–Zehnder index of the origin of `(c / 2) ‖y‖²` is `-n (2 ⌊c / 2π⌋ + 1)`.
+  -- The Conley–Zehnder index of the origin of `-(c / 2) ‖y‖²` is `-n (2 ⌊c / 2π⌋ + 1)`.
   have hCZ (c : ℝ) :=
-    orbitConleyZehnderIndex_mul_norm_sq (G := F) (c / 2)
-      ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
+    orbitConleyZehnderIndex_mul_norm_sq (G := F) (-c / 2)
+      ((contDiff_div_two_mul_norm_sq ℂ (-c)).comp contDiff_snd)
+  have hfl (c : ℝ) (hc : ∀ k : ℤ, c ≠ 2 * π * k) :
+      ⌊-c / 2 / π⌋ + ⌈-c / 2 / π⌉ = -(2 * ⌊c / (2 * π)⌋ + 1) := by
+    rw [neg_div, neg_div, Int.floor_neg, Int.ceil_neg, div_div,
+      ceil_div_eq_floor_div_add_one two_pi_pos.ne' hc]
+    ring
   have em := hCZ cm
   have ep := hCZ cp
-  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcm] at em
-  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcp] at ep
+  rw [hfl cm hcm] at em
+  rw [hfl cp hcp] at ep
   have key : (((imInnerSymplecticForm F).floerSobolevOperator 2
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) =
       ((2 * finrank ℂ F * (⌊cm / (2 * π)⌋ - ⌊cp / (2 * π)⌋) : ℤ) : ℝ) := by
@@ -297,8 +311,8 @@ theorem index_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff ℝ 2
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq hcm' hcp' hcyl
     contDiff_const contDiff_const
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ c z.1)
-      (hc.comp contDiff_fst))
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ -c z.1)
+      (hc.comp contDiff_fst).neg)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
@@ -318,22 +332,24 @@ theorem isFredholm_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff 
   have hcyl := SymplecticForm.isCylindricalNearEnds_div_two_mul_norm_sq (F := F) hc
     (R := max (-a) b) (fun s hs ↦ ha s (by linarith [le_max_left (-a) b]))
     (fun s hs ↦ hb s ((le_max_right _ _).trans hs)) fun _ ↦ 0
-  have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
-  have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
+  have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-cm / 2)
+  have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-cp / 2)
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible _
     imInnerSymplecticForm_apply hcyl contDiff_const contDiff_const
-    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ c z.1)
-      (hc.comp contDiff_fst))
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ -c z.1)
+      (hc.comp contDiff_fst).neg)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
-    hXm ((contDiff_div_two_mul_norm_sq ℂ cm).comp contDiff_snd) (fun _ ↦ rfl)
-    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (cm / 2)) (fun _ ↦ rfl)
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXm hcm')
+    hXm ((contDiff_div_two_mul_norm_sq ℂ (-cm)).comp contDiff_snd) (fun _ ↦ rfl)
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (-cm / 2)) (fun _ ↦ rfl)
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXm
+      (SymplecticForm.neg_ne_two_mul_pi_mul hcm'))
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
-    hXp ((contDiff_div_two_mul_norm_sq ℂ cp).comp contDiff_snd) (fun _ ↦ rfl)
-    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (cp / 2)) (fun _ ↦ rfl)
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXp hcp')
+    hXp ((contDiff_div_two_mul_norm_sq ℂ (-cp)).comp contDiff_snd) (fun _ ↦ rfl)
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (-cp / 2)) (fun _ ↦ rfl)
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXp
+      (SymplecticForm.neg_ne_two_mul_pi_mul hcp'))
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
 
@@ -347,21 +363,31 @@ open Floer
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
+/-- The continuation homotopy from `-(a / 2) ‖y‖²` to `-(b / 2) ‖y‖²` is
+`-((a + β(s) (b - a)) / 2) ‖y‖²`. -/
+private theorem continuationHomotopy_neg_div_two_mul_norm_sq (a b : ℝ) :
+    continuationHomotopy (fun (_ : ℝ) (y : F) ↦ -a / 2 * ‖y‖ ^ 2) (fun _ y ↦ -b / 2 * ‖y‖ ^ 2) =
+      fun z y ↦ -(a + smoothTransition z.1 * (b - a)) / 2 * ‖y‖ ^ 2 := by
+  rw [continuationHomotopy_div_two_mul_norm_sq]
+  funext z y
+  ring
+
 /-- **The continuation cylinder between quadratic Hamiltonians.** For `a, b ∉ 2πℤ`, the
 realization `W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized operator of the continuation
-homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²`, along the constant map `0`, is Fredholm of index
+homotopy from `-(a / 2) ‖y‖²` to `-(b / 2) ‖y‖²`, along the constant map `0`, is Fredholm of index
 `2 n (⌊a / 2π⌋ - ⌊b / 2π⌋)`. -/
 theorem isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq
     {a b : ℝ} (ha : ∀ k : ℤ, a ≠ 2 * π * k) (hb : ∀ k : ℤ, b ≠ 2 * π * k) :
     ((imInnerSymplecticForm F).floerSobolevOperator 2
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0)
-      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
+      (continuationHomotopy (fun _ y ↦ -a / 2 * ‖y‖ ^ 2) (fun _ y ↦ -b / 2 * ‖y‖ ^ 2))
       (fun _ ↦ 0)).IsFredholm ∧
     ((imInnerSymplecticForm F).floerSobolevOperator 2
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0)
-      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
+      (continuationHomotopy (fun _ y ↦ -a / 2 * ‖y‖ ^ 2) (fun _ y ↦ -b / 2 * ‖y‖ ^ 2))
       (fun _ ↦ 0)).index = 2 * finrank ℂ F * (⌊a / (2 * π)⌋ - ⌊b / (2 * π)⌋) := by
   have hc : ContDiff ℝ 2 fun s ↦ a + smoothTransition s * (b - a) :=
     contDiff_const.add (smoothTransition.contDiff.mul contDiff_const)
@@ -371,7 +397,7 @@ theorem isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_m
   have hp : ∀ᶠ s in atTop, a + smoothTransition s * (b - a) = b := by
     filter_upwards [eventually_ge_atTop 1] with s hs
     simp [smoothTransition.one_of_one_le hs]
-  rw [continuationHomotopy_div_two_mul_norm_sq,
+  rw [continuationHomotopy_neg_div_two_mul_norm_sq,
     CylinderSobolev.floerSobolevOperator_div_two_mul_norm_sq
       (fun s ↦ a + smoothTransition s * (b - a))]
   exact ⟨CylinderSobolev.isFredholm_scalarCauchyRiemannOperator hc hm hp ha hb,
@@ -384,11 +410,11 @@ theorem norm_floerJetCoeff_continuationHomotopy_div_two_mul_norm_sq_le (a b : �
     ‖(imInnerSymplecticForm F).floerJetCoeff
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0)
-      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
+      (continuationHomotopy (fun _ y ↦ -a / 2 * ‖y‖ ^ 2) (fun _ y ↦ -b / 2 * ‖y‖ ^ 2))
       (fun _ ↦ 0) ζ‖ ≤
       1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖ +
         (|a| + |b|) := by
-  rw [continuationHomotopy_div_two_mul_norm_sq,
+  rw [continuationHomotopy_neg_div_two_mul_norm_sq,
     CylinderSobolev.floerJetCoeff_div_two_mul_norm_sq (fun s ↦ a + smoothTransition s * (b - a))]
   refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add le_rfl ?_)
   have h0 := smoothTransition.nonneg ζ.1

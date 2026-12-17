@@ -79,7 +79,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 private theorem isNondegeneratePoint_centralForceEnergyMomentumMap_iff_of_deriv_eq (hm : m ≠ 0)
     (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
-    stdSymplecticForm.IsNondegeneratePoint (centralForceEnergyMomentumMap b m U) x ↔
+    canSymplecticForm.IsNondegeneratePoint (centralForceEnergyMomentumMap b m U) x ↔
       iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ ≠ 0 :=
   isNondegeneratePoint_centralForceEnergyMomentumMap_iff b hm hq hU h0
     ((deriv_effectivePotential_eq_zero_iff (hU.differentiableAt two_ne_zero)
@@ -92,22 +92,22 @@ private theorem hasWilliamsonTypeAt_centralForceEnergyMomentumMap_of_forall_eq_m
     (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3))
     (hnd : iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ ≠ 0)
-    {B : Fin 1 → QuadraticForm ℝ ((stdSymplecticForm (V := V)).ReducedSpace
+    {B : Fin 1 → QuadraticForm ℝ ((canSymplecticForm (V := V)).ReducedSpace
       (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker)} {ν : ℝ} (hν : ν ≠ 0)
     (hH : ∀ u : (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker,
       hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
         angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x u =
           ν * B 0 (Submodule.Quotient.mk u))
     {kₑ kₕ k_f : ℕ}
-    (hP : ((stdSymplecticForm (V := V)).reduction _).HasWilliamsonType B kₑ kₕ k_f) :
-    stdSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x kₑ kₕ k_f := by
+    (hP : ((canSymplecticForm (V := V)).reduction _).HasWilliamsonType B kₑ kₕ k_f) :
+    canSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x kₑ kₕ k_f := by
   have hUd : HasDerivAt U (deriv U ‖x.1‖) ‖x.1‖ := (hU.differentiableAt two_ne_zero).hasDerivAt
   have hnd' :=
     (isNondegeneratePoint_centralForceEnergyMomentumMap_iff_of_deriv_eq b hm hU hq h0 hU').2 hnd
   -- Each transversal Hessian is the multiple `ℓ(1, 0) ν` of `B 0`.
   have hfam (ℓ : {ℓ : (Fin 2 → ℝ) →L[ℝ] ℝ //
       ℓ.comp (fderiv ℝ (centralForceEnergyMomentumMap b m U) x) = 0}) (hQ) :
-      stdSymplecticForm.reducedQuadraticForm (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker
+      canSymplecticForm.reducedQuadraticForm (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker
         (hessianQuadraticForm (ℓ.val ∘ centralForceEnergyMomentumMap b m U) x) hQ =
           (ℓ.val (Pi.single 0 1) * ν) • B 0 := by
     ext y
@@ -146,7 +146,7 @@ theorem hasWilliamsonTypeAt_centralForceEnergyMomentumMap_one_zero_zero (hm : 0 
     (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3))
     (hmin : 0 < iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖) :
-    stdSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 1 0 0 := by
+    canSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 1 0 0 := by
   obtain ⟨e, ν, he, hν, hH⟩ :=
     exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_elliptic b hm
       hU hq h0 hU' hmin
@@ -162,7 +162,7 @@ theorem hasWilliamsonTypeAt_centralForceEnergyMomentumMap_zero_one_zero (hm : 0 
     (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3))
     (hmax : iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ < 0) :
-    stdSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 0 1 0 := by
+    canSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 0 1 0 := by
   obtain ⟨e, ν, he, hν, hH⟩ :=
     exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_hyperbolic b hm
       hU hq h0 hU' hmax
@@ -175,7 +175,7 @@ has Williamson type `(1, 0, 0)` exactly when `U_L''(‖q‖) > 0`. -/
 theorem hasWilliamsonTypeAt_centralForceEnergyMomentumMap_one_zero_zero_iff (hm : 0 < m)
     (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
-    stdSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 1 0 0 ↔
+    canSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 1 0 0 ↔
       0 < iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ := by
   refine ⟨fun h ↦ ?_,
     hasWilliamsonTypeAt_centralForceEnergyMomentumMap_one_zero_zero b hm hU hq h0 hU'⟩
@@ -194,7 +194,7 @@ has Williamson type `(0, 1, 0)` exactly when `U_L''(‖q‖) < 0`. -/
 theorem hasWilliamsonTypeAt_centralForceEnergyMomentumMap_zero_one_zero_iff (hm : 0 < m)
     (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
-    stdSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 0 1 0 ↔
+    canSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentumMap b m U) x 0 1 0 ↔
       iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ < 0 := by
   refine ⟨fun h ↦ ?_,
     hasWilliamsonTypeAt_centralForceEnergyMomentumMap_zero_one_zero b hm hU hq h0 hU'⟩

@@ -43,8 +43,8 @@ is equivariant for the affine action `ν ↦ Ad*_g ν + θ(g)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.apply_smul_eq_add_momentDefect`).
 
 The derivative of the defect at the identity is the Lie algebra cocycle
-`c(ξ, η) = σ(ξ_M, η_M) - μ_{⁅ξ, η⁆}` of `μ` (`TauCeti.SmoothTwoForm.momentCocycle`):
-`(dθ_1 η)(ξ) = c(ξ, η)` (`TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentDefect_one`). Combined
+`c(ξ, η) = σ(ξ_M, η_M) + μ_{⁅ξ, η⁆}` of `μ` (`TauCeti.SmoothTwoForm.momentCocycle`), up to sign:
+`(dθ_1 η)(ξ) = -c(ξ, η)` (`TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentDefect_one`). Combined
 with the cocycle identity, this shows that for an action by symplectomorphisms of a preconnected
 manifold, infinitesimal equivariance (vanishing of `c`) makes the defect constant on each connected
 component of `G` (`TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_of_mem_connectedComponent`), so
@@ -126,7 +126,7 @@ nondegenerate form every component of the moment map Poisson-commutes with the i
   theorem**, Poisson form: for a nondegenerate form, every component of a moment map
   Poisson-commutes with an invariant function.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentDefect_one`: the derivative of the defect at
-  the identity is the moment cocycle.
+  the identity is minus the moment cocycle.
 * `TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_eq_zero_of_eventually_apply_smul`: a moment map
   that is equivariant under all elements near the identity has vanishing cocycle.
 * `TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_of_mem_connectedComponent`,
@@ -167,7 +167,7 @@ nondegenerate form every component of the moment map Poisson-commutes with the i
 * `TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`: for `g`
   acting by a symplectomorphism and wherever the moment cocycle vanishes at `x`, the pointwise
   identity
-  `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ_x(w), ξ⟩ - ⟨dμ_x(v), η⟩ + σ(v, w)`,
+  `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = -μ(x) ⁅ξ, η⁆ - ⟨dμ_x(w), ξ⟩ + ⟨dμ_x(v), η⟩ + σ(v, w)`,
   the computation behind the shifting identity of orbit reduction.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.differential_surjective_smul_iff`: `dμ_{g • x}` is
   surjective exactly when `dμ_x` is, and
@@ -505,7 +505,7 @@ namespace IsMomentMap
 
 /-- **The shifting identity at a point.** Let `g` act by a symplectomorphism. Then for
 `ξ, η ∈ 𝔤` and `v, w ∈ T_x M`,
-`σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ_x(w), ξ⟩ - ⟨dμ_x(v), η⟩ + σ(v, w)`:
+`σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = -μ(x) ⁅ξ, η⁆ - ⟨dμ_x(w), ξ⟩ + ⟨dμ_x(v), η⟩ + σ(v, w)`:
 the orbit directions pair through the Kirillov form of `μ(x)`, and pair with `v` and `w` through
 `dμ_x`, so they are `σ`-orthogonal to the level of `μ`. Only the vanishing of the moment cocycle at
 `x` is needed, not equivariance of `μ`. -/
@@ -518,19 +518,19 @@ theorem eval₂_mfderiv_smul_add_fundamentalVectorField
     σ.eval₂ (g • x)
         (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' ξ x + v))
         (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' η x + w)) =
-      μ x ⁅ξ, η⁆ + h.differential x w ξ - h.differential x v η + σ.eval₂ x v w := by
-  -- The cross terms are `⟨dμ_x w, ξ⟩` and `-⟨dμ_x v, η⟩`.
-  have hcross (ζ : GroupLieAlgebra I G) (u : TangentSpace I' x) :
-      σ.eval₂ x (fundamentalVectorField I' ζ x) u = h.differential x u ζ := by
+      -μ x ⁅ξ, η⁆ - h.differential x w ξ + h.differential x v η + σ.eval₂ x v w := by
+  -- The cross terms are `-⟨dμ_x w, ξ⟩` and `⟨dμ_x v, η⟩`.
+  have hcross (u : TangentSpace I' x) (ζ : GroupLieAlgebra I G) :
+      σ.eval₂ x u (fundamentalVectorField I' ζ x) = h.differential x u ζ := by
     rw [← InfinitesimalAction.fundamental_apply, ← h.differential_apply_eq_eval₂]
   have horbit : σ.eval₂ x (fundamentalVectorField I' ξ x) (fundamentalVectorField I' η x) =
-      μ x ⁅ξ, η⁆ := by
+      -μ x ⁅ξ, η⁆ := by
     simpa only [InfinitesimalAction.fundamental_apply] using
       momentCocycle_eq_zero_iff.1 hc ξ η
   rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) g), hg,
     SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
-    SmoothBundleForm.eval₂_add_right, horbit, hcross ξ w,
-    SmoothBundleForm.eval₂_swap σ x v, hcross η v]
+    SmoothBundleForm.eval₂_add_right, horbit, SmoothBundleForm.eval₂_swap σ x _ w, hcross w ξ,
+    hcross v η]
   ring
 
 end IsMomentMap
@@ -557,19 +557,19 @@ private theorem contMDiff_momentDefect_apply
 
 /-- **The derivative of the defect is the moment cocycle.** For a moment map `μ` of the action by
 fundamental vector fields, the derivative at the identity of `g ↦ θ(g, x)(ξ)` in the direction `η`
-is the cocycle `c(ξ, η) = σ(ξ_M x, η_M x) - μ(x)(⁅ξ, η⁆)` of `μ` at `x`. -/
+is minus the cocycle `c(ξ, η) = σ(ξ_M x, η_M x) + μ(x)(⁅ξ, η⁆)` of `μ` at `x`. -/
 theorem mvfderiv_momentDefect_one (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (x : M) (ξ η : GroupLieAlgebra I G) :
     mvfderiv I (fun g : G ↦ momentDefect μ g x ξ) 1 η =
-      TrivialLieModule.equiv ℝ _ ℝ
+      -TrivialLieModule.equiv ℝ _ ℝ
         (σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x ξ η) := by
   have horbit : MDifferentiableAt I I' (fun g : G ↦ g • x) 1 :=
     (ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero
-  -- The derivative of `g ↦ μ (g • x) ξ` is `dμ_ξ (η_M x) = σ(ξ_M x, η_M x)`.
+  -- The derivative of `g ↦ μ (g • x) ξ` is `dμ_ξ (η_M x) = -σ(ξ_M x, η_M x)`.
   have h₁ : mvfderiv I (fun g : G ↦ μ (g • x) ξ) 1 η =
-      SmoothBundleForm.eval₂ σ x (fundamentalVectorField I' ξ x)
+      -SmoothBundleForm.eval₂ σ x (fundamentalVectorField I' ξ x)
         (fundamentalVectorField I' η x) := by
-    rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (M := M), h.eval₂_apply,
+    rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (M := M), h.eval₂_apply, neg_neg,
       fundamentalVectorField_apply]
     exact mvfderiv_comp_apply_of_eq (g := fun y : M ↦ μ y ξ) (f := fun g : G ↦ g • x) 1
       (h.mdifferentiableAt ξ x) horbit (one_smul G x) η
@@ -582,7 +582,7 @@ theorem mvfderiv_momentDefect_one (h : σ.IsMomentMap (InfinitesimalAction.funda
   -- The derivative of `g ↦ (Ad*_g (μ x)) ξ` is `μ x ⁅ξ, η⁆`.
   rw [mvfderiv_fun_sub hd₁ hd₂, sub_apply, h₁, Lie.mvfderiv_coadjointRepresentation_apply_one,
     momentCocycle_apply, LinearEquiv.apply_symm_apply, InfinitesimalAction.fundamental_apply,
-    InfinitesimalAction.fundamental_apply]
+    InfinitesimalAction.fundamental_apply, neg_add']
 
 /-- **Equivariance near the identity kills the cocycle.** If a moment map `μ` of the action by
 fundamental vector fields satisfies `μ (g • x) = Ad*_g (μ x)` for all `g` in a neighbourhood of the
@@ -598,8 +598,9 @@ theorem momentCocycle_eq_zero_of_eventually_apply_smul
       dsimp only
       rw [momentDefect_eq_zero_iff.2 hg, LinearMap.zero_apply]
   have hd := h.mvfderiv_momentDefect_one x ξ η
-  rw [hθ.mvfderiv_eq, mvfderiv_const, momentCocycle_apply, LinearEquiv.apply_symm_apply] at hd
-  exact sub_eq_zero.1 (by simpa using hd.symm)
+  rw [hθ.mvfderiv_eq, mvfderiv_const, momentCocycle_apply, LinearEquiv.apply_symm_apply,
+    zero_apply, zero_eq_neg] at hd
+  exact eq_neg_of_add_eq_zero_left hd
 
 /-- **The defect at a point is constant on the connected components of the group.** Let `G` act by
 symplectomorphisms of a manifold `M`, connected or not, and let `μ` be a moment map of the action
@@ -642,7 +643,7 @@ theorem momentDefect_eq_of_momentCocycle_eq_zero_of_mem_connectedComponent
     mvfderiv_eq_zero_iff.2 h₁, zero_add, h.mvfderiv_momentDefect_one, hc,
     ← LieModule.Cohomology.twoCochain_val_apply]
   -- The zero two-cochain, read as a bilinear map, vanishes.
-  simp only [ZeroMemClass.coe_zero, LinearMap.zero_apply, map_zero, zero_apply]
+  simp only [ZeroMemClass.coe_zero, LinearMap.zero_apply, map_zero, neg_zero, zero_apply]
 
 /-- **The defect is constant on the connected components of the group.** Let `G` act by
 symplectomorphisms of a preconnected manifold, and let `μ` be a moment map of the action by

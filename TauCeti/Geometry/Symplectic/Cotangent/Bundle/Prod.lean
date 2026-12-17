@@ -23,7 +23,7 @@ Liouville forms of the factors, pulled back along the two projections:
 Indeed `Φ` covers the identity of `M × N`, so the projections of `T*M` and `T*N` composed with
 `pr₁ ∘ Φ` and `pr₂ ∘ Φ` are the components of the projection of `T*(M × N)`; and a covector on the
 product evaluates a tangent vector as the sum of its two restrictions evaluated on the components.
-Since exterior differentiation commutes with pullback, the canonical symplectic form `ω = -dλ` of
+Since exterior differentiation commutes with pullback, the canonical symplectic form `ω = dλ` of
 the product is the product form (`TauCeti.SmoothTwoForm.prod`) of the canonical symplectic forms
 of the factors:
 
@@ -149,22 +149,22 @@ section Symplectic
 
 variable [IsManifold I ∞ M] [IsManifold J ∞ N]
 
-/-- The pullback of the canonical symplectic form along a smooth map is minus the exterior
-derivative of the pullback of the Liouville form. -/
-private theorem mpullback_symplecticForm_eq_neg {X EX HX : Type*} [NormedAddCommGroup EX]
+/-- The pullback of the canonical symplectic form along a smooth map is the exterior derivative of
+the pullback of the Liouville form. -/
+private theorem mpullback_symplecticForm_eq_mextDerivₗ {X EX HX : Type*} [NormedAddCommGroup EX]
     [NormedSpace ℝ EX] [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X]
     [ChartedSpace HX X] [IsManifold IX ∞ X] (f : X → CotangentBundle I M)
     (hf : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f) :
     SmoothForm.mpullback f hf (symplecticForm I M) =
-      -mextDerivₗ IX 1 (SmoothForm.mpullback f hf (liouvilleForm I M)) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, SmoothForm.mextDerivₗ_mpullback]
+      mextDerivₗ IX 1 (SmoothForm.mpullback f hf (liouvilleForm I M)) := by
+  rw [symplecticForm_eq_mextDerivₗ, SmoothForm.mextDerivₗ_mpullback]
 
-/-- On `T*M × T*N`, the sum of the pulled-back canonical symplectic forms is minus the exterior
+/-- On `T*M × T*N`, the sum of the pulled-back canonical symplectic forms is the exterior
 derivative of the sum of the pulled-back Liouville forms. -/
 private theorem add_mpullback_symplecticForm :
     SmoothForm.mpullback Prod.fst contMDiff_fst (symplecticForm I M) +
         SmoothForm.mpullback Prod.snd contMDiff_snd (symplecticForm J N) =
-      -mextDerivₗ ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod (J.prod 𝓘(ℝ, F →L[ℝ] ℝ))) 1
+      mextDerivₗ ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod (J.prod 𝓘(ℝ, F →L[ℝ] ℝ))) 1
         (SmoothForm.mpullback Prod.fst contMDiff_fst (liouvilleForm I M) +
           SmoothForm.mpullback Prod.snd contMDiff_snd (liouvilleForm J N)) := by
   have hfst : ContMDiff ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)))
@@ -174,9 +174,8 @@ private theorem add_mpullback_symplecticForm :
       (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (Prod.snd : CotangentBundle I M × CotangentBundle J N → _) :=
     contMDiff_snd
   -- Term-mode steps: rewriting inside these large form types is expensive.
-  exact (congrArg₂ (· + ·) (mpullback_symplecticForm_eq_neg (I := I) (M := M) _ hfst)
-    (mpullback_symplecticForm_eq_neg (I := J) (M := N) _ hsnd)).trans
-    ((neg_add _ _).symm.trans (congrArg Neg.neg (map_add _ _ _).symm))
+  exact (congrArg₂ (· + ·) (mpullback_symplecticForm_eq_mextDerivₗ (I := I) (M := M) _ hfst)
+    (mpullback_symplecticForm_eq_mextDerivₗ (I := J) (M := N) _ hsnd)).trans (map_add _ _ _).symm
 
 /-- **The canonical symplectic form of a product is the product of the canonical symplectic forms
 of the factors.** The identification `T*(M × N) ≃ T*M × T*N` pulls the product form
@@ -189,17 +188,17 @@ theorem mpullback_prodDiffeomorph_symplecticForm :
   -- Exterior differentiation commutes with pullback, so this follows from the Liouville identity.
   exact (congrArg _ ((SmoothTwoForm.prod_def _ _).trans
       (add_mpullback_symplecticForm (I := I) (J := J) (M := M) (N := N)))).trans
-    ((map_neg _ _).trans (congrArg Neg.neg ((SmoothForm.mextDerivₗ_mpullback _ _ 1 _).symm.trans
+    ((SmoothForm.mextDerivₗ_mpullback _ _ 1 _).symm.trans
       (congrArg _ (mpullback_prodDiffeomorph_liouvilleForm (I := I) (J := J) (M := M)
-        (N := N)))))) |>.trans symplecticForm_eq_neg_mextDerivₗ.symm
+        (N := N)))) |>.trans symplecticForm_eq_mextDerivₗ.symm
 
 variable (I M J N) in
 /-- **A primitive of the twisted product of cotangent bundles.** On `T*M × T*N`, the twisted
-product `pr₁^* ω_M - pr₂^* ω_N` of the canonical symplectic forms is `-dθ` for the one-form
+product `pr₁^* ω_M - pr₂^* ω_N` of the canonical symplectic forms is `dθ` for the one-form
 `θ = pr₁^* λ_M - pr₂^* λ_N`. -/
 theorem twistedProd_symplecticForm :
     SmoothTwoForm.twistedProd (symplecticForm I M) (symplecticForm J N) =
-      -mextDerivₗ ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod (J.prod 𝓘(ℝ, F →L[ℝ] ℝ))) 1
+      mextDerivₗ ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod (J.prod 𝓘(ℝ, F →L[ℝ] ℝ))) 1
         (SmoothForm.mpullback Prod.fst contMDiff_fst (liouvilleForm I M) -
           SmoothForm.mpullback Prod.snd contMDiff_snd (liouvilleForm J N)) := by
   have hfst : ContMDiff ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)))
@@ -210,9 +209,9 @@ theorem twistedProd_symplecticForm :
     contMDiff_snd
   -- Term-mode steps: rewriting inside these large form types is expensive.
   exact (SmoothTwoForm.twistedProd_def _ _).trans
-    ((congrArg₂ (· - ·) (mpullback_symplecticForm_eq_neg (I := I) (M := M) _ hfst)
-      (mpullback_symplecticForm_eq_neg (I := J) (M := N) _ hsnd)).trans
-    ((neg_sub_neg _ _).trans ((neg_sub _ _).symm.trans (congrArg Neg.neg (map_sub _ _ _).symm))))
+    ((congrArg₂ (· - ·) (mpullback_symplecticForm_eq_mextDerivₗ (I := I) (M := M) _ hfst)
+      (mpullback_symplecticForm_eq_mextDerivₗ (I := J) (M := N) _ hsnd)).trans
+    (map_sub _ _ _).symm)
 
 end Symplectic
 

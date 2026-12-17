@@ -34,7 +34,7 @@ The integral `∫ w^* φ` of a two-form `φ` over a cylinder is `TauCeti.rectang
 For an arbitrary two-form `ω` and a time-dependent Hamiltonian `H : ℝ → M → ℝ`, the **action of
 the capped loop** `(γ, u)`, where `u` is a cap of `γ = u (0, ·)`, is
 
-`A_H(γ, u) = ∫ u^* ω - ∫₀¹ H(t, γ(t)) dt`,
+`A_H(γ, u) = -∫ u^* ω - ∫₀¹ H(t, γ(t)) dt`,
 
 the action `TauCeti.cylinderAction ω H u` of `γ` measured against `u`. Its gluing, recapping and
 homotopy laws are proved in `TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic`; in general it
@@ -53,7 +53,7 @@ is weakly exact (`TauCeti.IsWeaklyExact.mpullback`).
 
 For a weakly exact two-form `ω`, the **action** of a loop `γ` admitting a cap `u` is
 
-`A_H(γ) = ∫ u^* ω - ∫₀¹ H(t, γ(t)) dt`
+`A_H(γ) = -∫ u^* ω - ∫₀¹ H(t, γ(t)) dt`
 
 (`TauCeti.contractibleLoopAction`), with `u` running from `γ` to the constant loop. It is the
 capped action for any cap (`TauCeti.IsWeaklyExact.contractibleLoopAction_eq`); conversely, a
@@ -65,9 +65,9 @@ is identified with the action difference of its ends. A constant loop at `x` has
 action `-∫₀¹ H(t, x) dt` (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`), which is
 `-H₀(x)` for an autonomous Hamiltonian `H₀`
 (`TauCeti.IsWeaklyExact.contractibleLoopAction_const_autonomous`). For an exact form `ω = dλ` it is
-`A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.contractibleLoopAction_mextDeriv`). These signs
-are chosen so that, with the convention `ι_{X_H} ω = dH` for Hamiltonian vector fields, the first
-variation of the action is `dA_H(γ) ξ = ∫₀¹ ω(γ' - X_H(γ), ξ) dt`, whose zeros for a
+`A_H(γ) = ∫_γ λ - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.contractibleLoopAction_mextDeriv`). These signs
+are chosen so that, with the convention `ι_{X_H} ω = -dH` for Hamiltonian vector fields, the first
+variation of the action is `dA_H(γ) ξ = -∫₀¹ ω(γ' - X_H(γ), ξ) dt`, whose zeros for a
 nondegenerate `ω` are the `1`-periodic orbits of `X_H`; this variational formula and the
 characterization of the critical loops are proved in
 `TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation`.
@@ -463,15 +463,15 @@ end Exact
 /-! ### The action functional -/
 
 /-- The **Hamiltonian action** of a loop `γ`, for a two-form `ω` and a time-dependent Hamiltonian
-`H`: `A_H(γ) = capArea ω γ - ∫₀¹ H(t, γ(t)) dt`. Its area term is the cap area
+`H`: `A_H(γ) = -capArea ω γ - ∫₀¹ H(t, γ(t)) dt`. Its area term is the cap area
 `TauCeti.capArea ω γ`, the integral of `ω` over a chosen cap of `γ`, which does not depend on the
 cap when `ω` is continuous and weakly exact, and is `0` for a loop without a cap. For the action
 of a loop with a given cap `u`, see `TauCeti.cylinderAction ω H u`. -/
 def contractibleLoopAction (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ) (γ : ℝ → M) : ℝ :=
-  capArea ω γ - ∫ t in 0..1, H t (γ t)
+  -capArea ω γ - ∫ t in 0..1, H t (γ t)
 
 theorem contractibleLoopAction_def (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ) (γ : ℝ → M) :
-    contractibleLoopAction ω H γ = capArea ω γ - ∫ t in 0..1, H t (γ t) :=
+    contractibleLoopAction ω H γ = -capArea ω γ - ∫ t in 0..1, H t (γ t) :=
   (rfl)
 
 section Continuous
@@ -479,7 +479,7 @@ section Continuous
 variable [IsManifold I 1 M] {ω : RoughForm I M ℝ 2}
 
 /-- For a continuous weakly exact form, the action of a loop is the capped action
-`A_H(γ, u) = ∫ u^* ω - ∫₀¹ H(t, γ(t)) dt` for any of its caps `u`. -/
+`A_H(γ, u) = -∫ u^* ω - ∫₀¹ H(t, γ(t)) dt` for any of its caps `u`. -/
 theorem IsWeaklyExact.contractibleLoopAction_eq (hω : IsSmoothForm I 0 ω) (hw : IsWeaklyExact ω)
     (H : ℝ → M → ℝ) {u : ℝ × ℝ → M} {γ : ℝ → M} (hu : IsCap I u γ) :
     contractibleLoopAction ω H γ = cylinderAction ω H u := by
@@ -502,14 +502,14 @@ theorem isWeaklyExact_iff_forall_cylinderAction_eq (hω : IsSmoothForm I 0 ω)
     linarith
 
 /-- **The action difference along a cylinder.** For a continuous weakly exact form and a cylinder
-`w` from `γ₀` to a loop `γ₁` with a cap, the action decreases from `γ₀` to `γ₁` by the area of `w`
-minus the change of the Hamiltonian term:
-`A_H(γ₀) - A_H(γ₁) = ∫ w^* ω - ∫₀¹ H(t, γ₀(t)) dt + ∫₀¹ H(t, γ₁(t)) dt`. -/
+`w` from `γ₀` to a loop `γ₁` with a cap, the action increases from `γ₀` to `γ₁` by the area of `w`
+plus the change of the Hamiltonian term:
+`A_H(γ₀) - A_H(γ₁) = -∫ w^* ω - ∫₀¹ H(t, γ₀(t)) dt + ∫₀¹ H(t, γ₁(t)) dt`. -/
 theorem IsWeaklyExact.contractibleLoopAction_sub (hω : IsSmoothForm I 0 ω) (hw : IsWeaklyExact ω)
     (H : ℝ → M → ℝ) {w v : ℝ × ℝ → M} {γ₀ γ₁ : ℝ → M} (hwc : IsLoopCylinder I w γ₀ γ₁)
     (hv : IsCap I v γ₁) :
     contractibleLoopAction ω H γ₀ - contractibleLoopAction ω H γ₁ =
-      rectangleIntegral ω w (0, 0) (1, 1) - (∫ t in 0..1, H t (γ₀ t)) +
+      -rectangleIntegral ω w (0, 0) (1, 1) - (∫ t in 0..1, H t (γ₀ t)) +
         ∫ t in 0..1, H t (γ₁ t) := by
   rw [contractibleLoopAction_def, contractibleLoopAction_def,
     hw.capArea_eq_rectangleIntegral_add hω hwc hv]
@@ -521,7 +521,7 @@ omit [IsManifold I 1 M] in
 theorem IsWeaklyExact.contractibleLoopAction_const
     (hw : IsWeaklyExact ω) (H : ℝ → M → ℝ) (x : M) :
     contractibleLoopAction ω H (fun _ ↦ x) = -∫ t in 0..1, H t x := by
-  rw [contractibleLoopAction_def, hw.capArea_const, zero_sub]
+  rw [contractibleLoopAction_def, hw.capArea_const, neg_zero, zero_sub]
 
 omit [IsManifold I 1 M] in
 /-- For a weakly exact form, the action of the constant loop at `x` for an autonomous Hamiltonian
@@ -534,10 +534,10 @@ theorem IsWeaklyExact.contractibleLoopAction_const_autonomous {Ham₀ : M → �
 end Continuous
 
 /-- For an exact form `ω = dθ`, the action of a loop `γ` with a cap is
-`A_H(γ) = -∫_γ θ - ∫₀¹ H(t, γ(t)) dt`. -/
+`A_H(γ) = ∫_γ θ - ∫₀¹ H(t, γ(t)) dt`. -/
 theorem contractibleLoopAction_mextDeriv [IsManifold I 2 M] {θ : RoughForm I M ℝ 1}
     (hθ : IsSmoothForm I 1 θ) (H : ℝ → M → ℝ) {u : ℝ × ℝ → M} {γ : ℝ → M} (hu : IsCap I u γ) :
-    contractibleLoopAction (mextDeriv θ) H γ = -pathIntegral θ γ 0 1 - ∫ t in 0..1, H t (γ t) := by
-  rw [contractibleLoopAction_def, capArea_mextDeriv hθ hu]
+    contractibleLoopAction (mextDeriv θ) H γ = pathIntegral θ γ 0 1 - ∫ t in 0..1, H t (γ t) := by
+  rw [contractibleLoopAction_def, capArea_mextDeriv hθ hu, neg_neg]
 
 end TauCeti

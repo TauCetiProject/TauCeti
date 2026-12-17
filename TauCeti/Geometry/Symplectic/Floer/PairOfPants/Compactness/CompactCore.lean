@@ -52,7 +52,7 @@ in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Its two inputs are th
 bound for a manifold target
 (`IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPerturbation_add_sub_le` in the
 namespace `TauCeti.SmoothTwoForm`), which bounds the energy by the topological energy
-`∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B_0 + B_1 + B_∞ + C`, and the compactness theorem in
+`∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B_0 + B_1 + B_∞ + C`, and the compactness theorem in
 a symplectic chart over a compact parameter window
 (`exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), which applies because the data `K + δ_p` read in the
@@ -277,7 +277,7 @@ points of `C`, and let `J'` be the family `J` read in the chart,
 `δ > 0` with the following property. Let `uₖ` be `C³` solutions of `(du - X_{K + δ_{pₖ}})^{0,1} = 0`
 on `S` for `J_{pₖ}(z, u)`, with parameters `pₖ ∈ A`, whose end loops converge pointwise to loops
 `xₖ(q)`, with integrable area density and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ E`, with `uₖ(D) ⊆ Q` and `uₖ(Ω) ⊆ C` for an open
+`∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ E`, with `uₖ(D) ⊆ Q` and `uₖ(Ω) ⊆ C` for an open
 `Ω ⊆ D'`. Then there are a subsequence `ψ`, a limit `p₀ ∈ A` of `p_{ψ n}`, a finite set `Z ⊆ Ω`
 with `#Z * δ ≤ E + B₀ + B₁ + B_∞ + c`, and a map `v`, continuous on `Ω \ Z` with values in `C`,
 such that along `ψ` every disc about a point of `Z` eventually carries energy at least `δ`, the
@@ -327,7 +327,7 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ E) →
       (∀ k, ∀ z ∈ D, u k z ∈ Q) → (∀ k, MapsTo (u k) Ω C) →
       ∃ (ψ : ℕ → ℕ) (p₀ : P) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧ p₀ ∈ A ∧

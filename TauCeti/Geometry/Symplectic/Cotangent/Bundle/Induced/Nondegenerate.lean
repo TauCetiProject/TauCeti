@@ -14,14 +14,14 @@ public import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 Let `K` be a closed subgroup of a finite-dimensional real Lie group `G`, acting smoothly on a
 manifold `N` with a `K`-invariant two-form `σ`, and let `f : N → 𝔤*` be `K`-equivariant with
-`𝔨`-components a moment map. The form `Ω = -d⟨f, θ⟩ + pr₂^* σ` descends to the balanced product
+`𝔨`-components a moment map. The form `Ω = d⟨f, θ⟩ + pr₂^* σ` descends to the balanced product
 `G ×_K N` (`TauCeti.CotangentBundle.balancedProductInducedForm`). This file decides when the
 descended form is nondegenerate at the base point `[1, n]`, and, since it is `G`-invariant, along
 the whole `G`-orbit of `[1, n]`.
 
 At `(1, n)` the induced form pairs `(ξ, u)` and `(ζ, w)` in `𝔤 × T_n N` to
 
-`B_n((ξ, u), (ζ, w)) = df_n(w)(ξ) - df_n(u)(ζ) + f(n) ⁅ξ, ζ⁆ + σ_n(u, w)`
+`B_n((ξ, u), (ζ, w)) = df_n(u)(ζ) - df_n(w)(ξ) - f(n) ⁅ξ, ζ⁆ + σ_n(u, w)`
 
 (`TauCeti.CotangentBundle.eval₂_balancedProductInducedForm_mfderiv_one`). Its null space always
 contains the orbit directions `(-ι κ, κ_N(n))` of `κ ∈ 𝔨`, which span the kernel of the
@@ -48,7 +48,7 @@ to `𝔤` along the same splitting. At the `H`-fixed base point `n = (0, 0)`, th
 moment map has zero differential, so `df_n(a, v)(ξ) = a(P ξ)` and `σ_n = ω_V`, and `B_n` becomes
 the model tensor
 
-`B_n((ξ, a, v), (ζ, b, w)) = b(P ξ) - a(P ζ) + ν ⁅ξ, ζ⁆ + ω_V(v, w)`.
+`B_n((ξ, a, v), (ζ, b, w)) = a(P ζ) - b(P ξ) - ν ⁅ξ, ζ⁆ + ω_V(v, w)`.
 
 Its null space is `𝔥 × 0 × 0` (`Module.Dual.forall_kirillovForm_add_eq_zero_iff`): pairing with
 `(0, b, 0)` and `(0, 0, w)` forces `P ξ = 0` and `v = 0`, pairing with `(ζ, 0, 0)` for `ζ ∈ 𝔨_ν`
@@ -130,7 +130,7 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [IN.Boundaryless] [T2Space N]
 /-- **Nondegeneracy of the induced form at `[1, n]`.** The induced form on `G ×_K N` is
 nondegenerate at `[1, n]` exactly when every `(ξ, u) ∈ 𝔤 × T_n N` that is null for
 
-`B_n((ξ, u), (ζ, w)) = df_n(w)(ξ) - df_n(u)(ζ) + f(n) ⁅ξ, ζ⁆ + σ_n(u, w)`
+`B_n((ξ, u), (ζ, w)) = df_n(u)(ζ) - df_n(w)(ξ) - f(n) ⁅ξ, ζ⁆ + σ_n(u, w)`
 
 is an orbit direction `(-ι κ, κ_N(n))` of some `κ ∈ 𝔨`. -/
 theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_one_iff (n : N) :
@@ -142,7 +142,7 @@ theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_one_iff (n : N) 
           (K.toRightTranslation 1, n))).Nondegenerate ↔
       ∀ (ξ : GroupLieAlgebra I G) (u : TangentSpace IN n),
         (∀ (ζ : GroupLieAlgebra I G) (w : TangentSpace IN n),
-          mvfderiv IN f n w ξ - mvfderiv IN f n u ζ +
+          mvfderiv IN f n u ζ - mvfderiv IN f n w ξ -
             Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f n : E →ₗ[ℝ] ℝ) ξ ζ +
             σ.eval₂ n u w = 0) →
         ∃ κ : GroupLieAlgebra 𝓘(ℝ, F) K,
@@ -171,7 +171,7 @@ theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_one_iff (n : N) 
         (balancedProductInducedForm I G σ hf hfK hσK hμ)).bilinFormAt
           (K.toRightTranslation 1, n)) ↔
         ∀ (ζ : GroupLieAlgebra I G) (w : TangentSpace IN n),
-          mvfderiv IN f n w v.1 - mvfderiv IN f n v.2 ζ +
+          mvfderiv IN f n v.2 ζ - mvfderiv IN f n w v.1 -
             Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f n : E →ₗ[ℝ] ℝ) v.1 ζ +
             σ.eval₂ n v.2 w = 0 := by
     simp only [LinearMap.mem_ker, LinearMap.ext_iff, SmoothForm.bilinFormAt_apply,
@@ -203,7 +203,7 @@ theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_one_iff_of_foral
           (K.toRightTranslation 1, n))).Nondegenerate ↔
       ∀ (ξ : GroupLieAlgebra I G) (u : TangentSpace IN n),
         (∀ (ζ : GroupLieAlgebra I G) (w : TangentSpace IN n),
-          mvfderiv IN f n w ξ - mvfderiv IN f n u ζ +
+          mvfderiv IN f n u ζ - mvfderiv IN f n w ξ -
             Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f n : E →ₗ[ℝ] ℝ) ξ ζ +
             σ.eval₂ n u w = 0) →
         u = 0 ∧ ∃ κ : GroupLieAlgebra 𝓘(ℝ, F) K, K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ = ξ := by
@@ -255,7 +255,7 @@ nondegenerate at every point `[g, n]`. -/
 theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk {n : N}
     (hn : ∀ (ξ : GroupLieAlgebra I G) (u : TangentSpace IN n),
       (∀ (ζ : GroupLieAlgebra I G) (w : TangentSpace IN n),
-        mvfderiv IN f n w ξ - mvfderiv IN f n u ζ +
+        mvfderiv IN f n u ζ - mvfderiv IN f n w ξ -
           Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f n : E →ₗ[ℝ] ℝ) ξ ζ +
           σ.eval₂ n u w = 0) →
       ∃ κ : GroupLieAlgebra 𝓘(ℝ, F) K,
@@ -326,13 +326,15 @@ theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_of_dual_prod
     ((balancedProductInducedForm I G σ hf hfK hσK hμ).bilinFormAt
         (BalancedProduct.mk K (K.toRightTranslation g) n)).Nondegenerate := by
   refine nondegenerate_bilinFormAt_balancedProductInducedForm_mk (fun ξ u hξu ↦ ?_) g
-  -- Read the radical condition in the coordinates `𝔤 × P* × V`.
+  -- Read the radical condition in the coordinates `𝔤 × P* × V`. Pairing with `(ζ, b, -w)` gives
+  -- minus the tensor of `Module.Dual.forall_kirillovForm_add_eq_zero_iff` at `(ζ, b, w)`.
   obtain ⟨hstab, hπξ, ha, hu⟩ := (Module.Dual.forall_kirillovForm_add_eq_zero_iff ν hβ hπ ξ
     (e u).1 (e u).2).1 fun ζ b w ↦ by
-      have h := hξu ζ (e.symm (b, w))
-      rw [hD (e.symm (b, w)) ξ, hD u ζ, hσ u (e.symm (b, w)), LinearEquiv.apply_symm_apply] at h
+      have h := hξu ζ (e.symm (b, -w))
+      rw [hD (e.symm (b, -w)) ξ, hD u ζ, hσ u (e.symm (b, -w)), LinearEquiv.apply_symm_apply,
+        map_neg] at h
       subst hfn
-      exact h
+      linear_combination -h
   have hu₀ : u = 0 := e.map_eq_zero_iff.1 (Prod.ext ha hu)
   obtain ⟨κ, hκ⟩ := hker ξ hstab hπξ
   -- `(ξ, 0)` is the orbit direction of `-κ`.
@@ -345,7 +347,7 @@ for a two-form `β` on `V` with trivial left radical. Suppose that `P` maps the 
 stabilizer `𝔨_ν = {ξ | ν ⁅ξ, ·⁆ = 0}` onto `𝔪`, and that every `ξ ∈ 𝔨_ν` with `P ξ = 0` lies in the
 image of `𝔨`. Then the induced form on `G ×_K N` is nondegenerate at `[1, n]`: on
 `𝔤 × 𝔪* × V` the form `B_n` is the model tensor
-`((ξ, a, v), (ζ, b, w)) ↦ b(P ξ) - a(P ζ) + ν ⁅ξ, ζ⁆ + β(v, w)`, whose null space is
+`((ξ, a, v), (ζ, b, w)) ↦ a(P ζ) - b(P ξ) - ν ⁅ξ, ζ⁆ + β(v, w)`, whose null space is
 `(𝔨_ν ∩ ker P) × 0 × 0`. -/
 theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_one {n : N}
     (hn : ∀ k : K, k • n = n) {𝔪 V : Type*} [AddCommGroup 𝔪] [Module ℝ 𝔪] [AddCommGroup V]

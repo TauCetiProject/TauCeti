@@ -18,7 +18,7 @@ changing it by such a function changes its action by the time average. This file
 energy identity of the pair of pants with continuation necks
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`)
 
-`E(u) = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_K(u)`
+`E(u) = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_K(u)`
 
 absorbs a change of normalization of its inner Hamiltonians `G_q` and of its outer Hamiltonians
 `H_q`, for a manifold target `M` with a two-form `ω`, such as a closed symplectic manifold, and
@@ -271,7 +271,7 @@ private theorem setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturba
       linarith [le_abs_self (L q), Finset.single_le_sum (fun r _ ↦ abs_nonneg (L r))
         (Finset.mem_univ q)])
   rw [hE, hA] at hid
-  simp only [integral_zero', zero_add] at hid
+  simp only [integral_zero'] at hid
   linarith
 
 /-- **The integrated curvature of a normalization.** For period-one `C¹` functions `c_q`, `d_q` of

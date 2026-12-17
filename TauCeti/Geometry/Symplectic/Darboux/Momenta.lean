@@ -34,7 +34,7 @@ nondegenerate (`TauCeti.eq_of_forall_sum_mul_sub_mul_eq`).
 This is the local model behind the Carathéodory–Jacobi–Lie theorem: for Poisson-commuting
 functions `F₁, …, Fₙ` with independent differentials on a `2n`-dimensional symplectic manifold,
 the Hamiltonian vector fields `X_{Fᵢ}` can be straightened to the coordinate fields `∂_{tᵢ}`, and
-then `ι_{X_{Fᵢ}} σ = dFᵢ` is the hypothesis above with `c = F`.
+then `ι_{X_{Fᵢ}} σ = -dFᵢ` is the hypothesis above with `c = F`.
 
 The proof has three steps.
 

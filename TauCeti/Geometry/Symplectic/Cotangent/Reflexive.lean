@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 For a real normed space `V`, the canonical symplectic form
 
-`ω((q, α), (q', β)) = β(q) - α(q')`
+`ω((q, α), (q', β)) = α(q') - β(q)`
 
 on `V × V*`, with `V* = StrongDual ℝ V` (`TauCeti.strongDualCotangentSymplecticForm`), is a
 continuous bilinear form (`TauCeti.strongDualCotangentSymplecticFormL`), hence a constant smooth
@@ -45,11 +45,12 @@ the bracket `{f, g} = ω(X_f, X_g)` of
 `TauCeti.SmoothTwoForm.poissonBracket` vanishes identically
 (`TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm_eq_zero`,
 `TauCeti.poissonBracket_strongDualCotangentSmoothForm_eq_zero`). Yet linear functions do have
-Hamiltonian vector fields: the constant field `(b, -a)` satisfies `ι_X ω = df` for
+Hamiltonian vector fields: the constant field `(b, -a)` satisfies `ι_X ω = -df` for
 `f(q, α) = a(q) + α(b)` (`TauCeti.isHamiltonianVectorField_strongDualCotangentSmoothForm`), in
 every normed space. In particular the position coordinate `f(q, α) = a(q)` has the Hamiltonian
 vector field `(0, -a)`, the momentum coordinate `g(q, α) = α(b)` has `(b, 0)`, and these fields
-pair to `ω((0, -a), (b, 0)) = a(b)`, the canonical relation between position and momentum. So on a
+pair to `ω((b, 0), (0, -a)) = a(b)`, the canonical relation `{p, q} = 1` between momentum and
+position. So on a
 non-reflexive space, statements about `X_f` that ignore strong nondegeneracy are false, and
 statements that hold for weakly nondegenerate forms must be made for the predicate
 `TauCeti.SmoothTwoForm.IsHamiltonianVectorField`: `X_f` is not a Hamiltonian vector field of `f`
@@ -133,8 +134,8 @@ of the model manifold with `V × V*`. -/
 theorem flat_strongDualCotangentSmoothForm_apply (x : V × StrongDual ℝ V)
     (v w : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
     (strongDualCotangentSmoothForm V).flat x v w =
-      (fromTangentSpace x w).2 (fromTangentSpace x v).1 -
-        (fromTangentSpace x v).2 (fromTangentSpace x w).1 := by
+      (fromTangentSpace x v).2 (fromTangentSpace x w).1 -
+        (fromTangentSpace x w).2 (fromTangentSpace x v).1 := by
   rw [SmoothTwoForm.flat_apply, eval₂_strongDualCotangentSmoothForm,
     strongDualCotangentSymplecticForm_apply]
 
@@ -173,14 +174,14 @@ theorem mem_range_flat_strongDualCotangentSmoothForm_iff {x : V × StrongDual �
       ∃ q : V, ∀ β : StrongDual ℝ V, φ ((fromTangentSpace x).symm (0, β)) = β q := by
   constructor
   · rintro ⟨v, rfl⟩
-    refine ⟨(fromTangentSpace x v).1, fun β ↦ ?_⟩
+    refine ⟨-(fromTangentSpace x v).1, fun β ↦ ?_⟩
     simp
   · rintro ⟨q, hq⟩
-    -- `φ(q', β) = φ(q', 0) + φ(0, β) = a(q') + β(q)`, which is `ω((q, -a), (q', β))`.
+    -- `φ(q', β) = φ(q', 0) + φ(0, β) = a(q') + β(q)`, which is `ω((-q, a), (q', β))`.
     let a : StrongDual ℝ V :=
       φ.comp ((fromTangentSpace x).symm.toContinuousLinearMap.comp
         (ContinuousLinearMap.inl ℝ V (StrongDual ℝ V)))
-    refine ⟨(fromTangentSpace x).symm (q, -a), ContinuousLinearMap.ext fun w ↦ ?_⟩
+    refine ⟨(fromTangentSpace x).symm (-q, a), ContinuousLinearMap.ext fun w ↦ ?_⟩
     have hw : w = (fromTangentSpace x).symm ((fromTangentSpace x w).1, 0) +
         (fromTangentSpace x).symm (0, (fromTangentSpace x w).2) := by
       rw [← map_add]
@@ -225,7 +226,7 @@ theorem isInvertible_flat_strongDualCotangentSmoothForm_iff (x : V × StrongDual
 
 /-- **Hamiltonian vector fields of linear functions.** For every normed space `V`, the constant
 vector field `(b, -a)` on `V × V*` is a Hamiltonian vector field of the linear function
-`(q, α) ↦ a(q) + α(b)` for the canonical form: `ω((b, -a), (q', β)) = β(b) + a(q')`. -/
+`(q, α) ↦ a(q) + α(b)` for the canonical form: `ω((b, -a), (q', β)) = -(a(q') + β(b))`. -/
 theorem isHamiltonianVectorField_strongDualCotangentSmoothForm (a : StrongDual ℝ V) (b : V) :
     (strongDualCotangentSmoothForm V).IsHamiltonianVectorField (fun x ↦ a x.1 + x.2 b)
       fun x ↦ (fromTangentSpace x).symm (b, -a) := by
@@ -238,14 +239,15 @@ theorem isHamiltonianVectorField_strongDualCotangentSmoothForm (a : StrongDual �
   refine SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ ?_
   obtain ⟨w, rfl⟩ := (fromTangentSpace x).symm.surjective v
   rw [hL, mvfderiv_eq_fderiv, L.fderiv]
-  simp [hLw, add_comm]
+  simp [hLw, sub_eq_add_neg, add_comm]
 
-/-- The Hamiltonian vector fields `(0, -a)` of the position coordinate `(q, α) ↦ a(q)` and
-`(b, 0)` of the momentum coordinate `(q, α) ↦ α(b)` pair under the canonical form to `a(b)`. -/
-theorem eval₂_strongDualCotangentSmoothForm_position_momentum (x : V × StrongDual ℝ V)
+/-- The Hamiltonian vector fields `(b, 0)` of the momentum coordinate `(q, α) ↦ α(b)` and
+`(0, -a)` of the position coordinate `(q, α) ↦ a(q)` pair under the canonical form to `a(b)`:
+the canonical relation `{p, q} = 1`. -/
+theorem eval₂_strongDualCotangentSmoothForm_momentum_position (x : V × StrongDual ℝ V)
     (a : StrongDual ℝ V) (b : V) :
     SmoothBundleForm.eval₂ (strongDualCotangentSmoothForm V) x
-      ((fromTangentSpace x).symm (0, -a)) ((fromTangentSpace x).symm (b, 0)) = a b := by
+      ((fromTangentSpace x).symm (b, 0)) ((fromTangentSpace x).symm (0, -a)) = a b := by
   simp
 
 /-- On a non-reflexive space, **the field `(ω♭)⁻¹ df` is zero for every function `f`**: no flat
@@ -258,8 +260,8 @@ theorem hamiltonianVectorField_strongDualCotangentSmoothForm_eq_zero
 
 /-- On a non-reflexive space, **the Poisson bracket `ω(X_f, X_g)` of the fields `(ω♭)⁻¹ df` and
 `(ω♭)⁻¹ dg` vanishes for all functions `f` and `g`**, although the Hamiltonian vector fields of
-the position and momentum coordinates pair to their canonical relation
-(`TauCeti.eval₂_strongDualCotangentSmoothForm_position_momentum`). -/
+the momentum and position coordinates pair to their canonical relation
+(`TauCeti.eval₂_strongDualCotangentSmoothForm_momentum_position`). -/
 theorem poissonBracket_strongDualCotangentSmoothForm_eq_zero
     (hV : ¬ Surjective (inclusionInDoubleDual ℝ V)) (f g : V × StrongDual ℝ V → ℝ) :
     (strongDualCotangentSmoothForm V).poissonBracket f g = 0 :=

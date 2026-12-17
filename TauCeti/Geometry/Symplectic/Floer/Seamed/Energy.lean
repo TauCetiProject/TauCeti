@@ -26,8 +26,8 @@ paths. Its periods are the period character `P_X` of the swept tori, so in gener
 primitive on the space of seamed paths, only on the torus-class cover
 `TauCeti.Floer.TorusClassCover γ₀` of the path component of a seamed path `γ₀`. There the action
 with a flux term `TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverFluxAction` is a function
-on each fibre, the action `∫ σ + ∫₀¹ ∫₀¹ θ_t(∂_s w) ds dt` of any smooth reference cylinder `w` to
-`γ₀` at the point of `w`. Measured against cylinders to `γ₀`, it is a primitive of `-Y_X`.
+on each fibre, the action `-∫ σ - ∫₀¹ ∫₀¹ θ_t(∂_s w) ds dt` of any smooth reference cylinder `w`
+to `γ₀` at the point of `w`. Measured against cylinders to `γ₀`, it is a primitive of `Y_X`.
 
 This file proves the energy identity of a Floer cylinder in this form. Let `u` restricted to
 `[s₀, s₁] × [0, 1]` run from the seamed path `γ = u (s₀, ·)` to `γ' = u (s₁, ·)`, and let `e₊`
@@ -38,12 +38,12 @@ of `u` in front of `w` gives a reference cylinder from `γ` to `γ₀`
 (`TauCeti.Floer.IsSmoothReferenceCylinder.toUniversalCover_rectangleTrans`): `e₋` and `e₊` are
 the lifts of the ends of the flow line through the cover. Then
 
-`∫_{[s₀, s₁] × [0, 1]} σ(J ∂_s u, ∂_s u) = A_X(e₊) - A_X(e₋)`
+`∫_{[s₀, s₁] × [0, 1]} σ(J ∂_s u, ∂_s u) = A_X(e₋) - A_X(e₊)`
 
 (`TauCeti.Floer.setIntegral_apply_apply_self_eq_torusClassCoverFluxAction_sub`). For the
-primitive `-A_X` of `Y_X` this is the energy identity `E = (-A_X)(e₋) - (-A_X)(e₊)` of the formal
-negative gradient flow, from the input end to the output end. When `σ(J ·, ·)` is nonnegative the
-action therefore does not decrease from the input to the output
+primitive `A_X` of `Y_X` this is the energy identity `E = A_X(e₋) - A_X(e₊)` of the formal negative
+gradient flow, the drop of `A_X` from the input end to the output end. When `σ(J ·, ·)` is
+nonnegative the action therefore does not increase from the input to the output
 (`TauCeti.Floer.torusClassCoverFluxAction_le_torusClassCoverFluxAction`).
 
 A Floer cylinder that is periodic in `s`, `u (s + T, t) = u (s, t)` for a period `T ≥ 0`, is a
@@ -73,7 +73,7 @@ always exists (`TauCeti.SeamedPath.exists_genLoop_apply_eq_of_apply_add`).
   seamed Floer cylinder over a strip is the difference of the actions with a flux term of the lifts
   of its ends to the torus-class cover.
 * `TauCeti.Floer.torusClassCoverFluxAction_le_torusClassCoverFluxAction`: for nonnegative energy
-  density, the action of the lift of the input end is at most that of the output end.
+  density, the action of the lift of the output end is at most that of the input end.
 * `TauCeti.Floer.setIntegral_apply_apply_self_eq_neg_periodCharacter`: the energy of a periodic
   seamed Floer cylinder over one period is minus the period character of its torus class.
 * `TauCeti.Floer.periodCharacter_torusClassHom_nonpos`,
@@ -121,7 +121,7 @@ seamed path `γ = u (s₀, ·)` to `γ' = u (s₁, ·)`, and solving the Floer e
 `∂_s u + J (∂_t u - X_t(u)) = 0` on `[s₀, s₁] × [0, 1]`. Let `w` be a smooth reference cylinder
 from `γ'` to `γ₀`, with point `e₊` on the torus-class cover, and `e₋` the point of the glued
 reference cylinder from `γ` that runs through `u` and then through `w`, the lift of `γ` along the
-flow line. Then the energy `∫ σ(J ∂_s u, ∂_s u)` over `[s₀, s₁] × [0, 1]` is `A_X(e₊) - A_X(e₋)`,
+flow line. Then the energy `∫ σ(J ∂_s u, ∂_s u)` over `[s₀, s₁] × [0, 1]` is `A_X(e₋) - A_X(e₊)`,
 for the action with a flux term `A_X` on the fibres over `γ'` and over `γ`, defined from any smooth
 reference cylinders `r'` and `r`. -/
 theorem setIntegral_apply_apply_self_eq_torusClassCoverFluxAction_sub
@@ -142,28 +142,28 @@ theorem setIntegral_apply_apply_self_eq_torusClassCoverFluxAction_sub
     (hr' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ' γ₀ r') :
     ∫ z in Icc (s₀, 0) (s₁, 1), σ.val (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
-      hr'.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
-          hw.toTorusClassCover -
-        hr.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
+      hr.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
           ((isSmoothReferenceCylinder_comp_prodMap_affine hu hseam h₀ h₁).rectangleTrans
-            hw).toTorusClassCover := by
+            hw).toTorusClassCover -
+        hr'.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
+          hw.toTorusClassCover := by
   have hv := isSmoothReferenceCylinder_comp_prodMap_affine hu hseam h₀ h₁
   have hσ₀ : IsSmoothForm I 0 σ.val := σ.isSmoothForm.of_le (by simp)
   have hX₀ (x : M) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := (hX x t ht).of_le zero_le_one
-  -- The energy is minus the action of the rescaled strip, and the action of the glued cylinder is
-  -- the action of the strip plus that of `w`.
-  rw [setIntegral_apply_apply_self_eq_neg_cylinderFluxAction hσ₀ hX₀ (hu.of_le (by simp)) hs J hJ,
+  -- The energy is the action of the rescaled strip, and the action of the glued cylinder is the
+  -- action of the strip plus that of `w`.
+  rw [setIntegral_apply_apply_self_eq_cylinderFluxAction hσ₀ hX₀ (hu.of_le (by simp)) hs J hJ,
     hr'.torusClassCoverFluxAction_toTorusClassCover hσ hσc hX hXc hw,
     hr.torusClassCoverFluxAction_toTorusClassCover hσ hσc hX hXc (hv.rectangleTrans hw),
     cylinderFluxAction_rectangleTrans hσ₀ hX₀ (hv.contMDiff.of_le (by simp))
       (hw.contMDiff.of_le (by simp)) (hv.apply_one_eq_apply_zero hw)]
   ring
 
-/-- **The action increases along a seamed Floer cylinder.** Under the hypotheses of
+/-- **The action decreases along a seamed Floer cylinder.** Under the hypotheses of
 `TauCeti.Floer.setIntegral_apply_apply_self_eq_torusClassCoverFluxAction_sub`, if moreover
 `σ(J z v, v) ≥ 0` for every tangent vector `v` at `u z` and every `z` in the strip, as for
-structures `J` for which `σ(J ·, ·)` is a metric, then the action with a flux term of the lift `e₋`
-of the input end is at most that of the lift `e₊` of the output end. -/
+structures `J` for which `σ(J ·, ·)` is a metric, then the action with a flux term of the lift `e₊`
+of the output end is at most that of the lift `e₋` of the input end. -/
 theorem torusClassCoverFluxAction_le_torusClassCoverFluxAction
     (hX : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
@@ -181,11 +181,11 @@ theorem torusClassCoverFluxAction_le_torusClassCoverFluxAction
     (hw : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ' γ₀ w)
     (hr : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ r)
     (hr' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ' γ₀ r') :
-    hr.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
+    hr'.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
+        hw.toTorusClassCover ≤
+      hr.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
         ((isSmoothReferenceCylinder_comp_prodMap_affine hu hseam h₀ h₁).rectangleTrans
-          hw).toTorusClassCover ≤
-      hr'.torusClassCoverFluxAction hσ hσc (fun t ↦ RoughForm.interior (X t) σ.val)
-        hw.toTorusClassCover := by
+          hw).toTorusClassCover := by
   have hE := setIntegral_apply_apply_self_eq_torusClassCoverFluxAction_sub hσ hσc hX hXc hu hseam
     hs h₀ h₁ J hJ hw hr hr'
   have h : 0 ≤ ∫ z in Icc (s₀, 0) (s₁, 1), σ.val (u z)
@@ -230,14 +230,16 @@ theorem setIntegral_apply_apply_self_eq_neg_periodCharacter
         (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) := by
   have hσ₀ : IsSmoothForm I 0 σ.val := σ.isSmoothForm.of_le (by simp)
   have hX₀ (x : M) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := (hX x t ht).of_le zero_le_one
-  -- The energy is minus the action of the strip rescaled to `v (s, t) = u (T s, t)`. This is a
-  -- `1`-periodic smooth seamed map tracing the loop `p`, whose period character is that action.
-  rw [setIntegral_apply_apply_self_eq_neg_cylinderFluxAction hσ₀ hX₀ (hu.of_le (by simp)) hT J hJ,
+  -- The energy is the action of the strip rescaled to `v (s, t) = u (T s, t)`. This is a
+  -- `1`-periodic smooth seamed map tracing the loop `p`, whose period character is minus that
+  -- action.
+  rw [setIntegral_apply_apply_self_eq_cylinderFluxAction hσ₀ hX₀ (hu.of_le (by simp)) hT J hJ,
     SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom hσ hσc
       (hu.comp (contMDiff_prodMap_affine 0 T)) (fun s t ↦ by simp [hseam])
       (fun s t ↦ by simp [mul_add, hper]) p (fun s t ↦ (hp s t).trans (by simp)) hX hXc,
     cylinderFluxAction_def]
   simp only [pathIntegral_def]
+  ring
 
 /-- **The period character is nonpositive on a periodic seamed Floer cylinder.** Under the
 hypotheses of `TauCeti.Floer.setIntegral_apply_apply_self_eq_neg_periodCharacter`, if moreover

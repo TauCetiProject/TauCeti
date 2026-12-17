@@ -36,7 +36,7 @@ differentials of `S` (`TauCeti.exists_isSmoothEmbedding_connectedComponentIn_fix
 `V_z` is a symplectic subspace of `(T_z M, σ_z)`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectic_fixedTangentSubspace`). For a generic `ξ`,
 one whose one-parameter subgroup is dense in `G`, the component `μ^ξ` attains its maximum on `Z` at
-some `z`. There `dμ^ξ_z = σ_z(ξ_M z, ·)` vanishes on `V_z` (Fermat's theorem on the manifold `Z`).
+some `z`. There `dμ^ξ_z = -σ_z(ξ_M z, ·)` vanishes on `V_z` (Fermat's theorem on the manifold `Z`).
 Since `G` is commutative, `ξ_M z` is fixed by the differentials of `S`
 (`TauCeti.fundamentalVectorField_mem_fixedTangentSubspace`), so it lies in the symplectic
 subspace `V_z` and pairs to zero with all of it, hence vanishes. So `z` is a critical point of
@@ -142,7 +142,7 @@ theorem mem_convexHull_image_connectedComponentIn_inter_fixedPoints
     obtain ⟨u, hu⟩ := (hrange ⟨z, hzZ⟩).ge hw
     rw [← InfinitesimalAction.fundamental_apply, h.eval₂_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hu]
-    exact congrArg (· u) hcrit
+    exact neg_eq_zero.2 (congrArg (· u) hcrit)
   -- Since `G` is commutative, `ξ_M z` lies in the fixed tangent subspace, which is symplectic, so
   -- `ξ_M z` vanishes.
   refine Submodule.disjoint_def.1 (SymplecticForm.isSymplectic_iff_disjoint.1 <|

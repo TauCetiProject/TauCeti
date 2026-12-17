@@ -20,7 +20,7 @@ and let `a : B → ℝ^ι` be a smooth map whose differentials, scaled by `p`, f
 `α i = p • d a_i` of `T*B`. These are the period one-forms of a lattice `Λ ⊂ T*B` which are exact,
 with the global *developing map* `a`. The quotient `T*B/Λ`
 (`TauCeti.CotangentBundle.LatticeQuotient α hα`) is the regular Lagrangian torus fibration of this
-lattice, with the symplectic form descended from `ω = -dλ`. This file constructs global
+lattice, with the symplectic form descended from `ω = dλ`. This file constructs global
 action–angle coordinates on it.
 
 A covector `ξ` over `x` has coordinates `c(ξ)` in the frame, `ξ = ∑ i, c_i(ξ) α_i x`. Write
@@ -44,13 +44,13 @@ developing map, `Φ(z)(e_i) = a_i(π z)` (`torusActions_actionAngleChart`), and:
 
 So when the developing map is injective, `Φ`, an open map as a local diffeomorphism, is a
 symplectomorphism of `T*B/Λ` onto the open subset of `T*Tⁿ` of covectors with actions in
-`a(B) ⊆ ℝ^ι`, in which `ω = ∑ j, dθ_j ∧ dI_j` and the projection `T*B/Λ → B` reads `I = a`. When
+`a(B) ⊆ ℝ^ι`, in which `ω = ∑ j, dI_j ∧ dθ_j` and the projection `T*B/Λ → B` reads `I = a`. When
 `a` is not injective, neither is `Φ`: two points of `B` with the same value of `a` give distinct
 fibres of `T*B/Λ` with the same image.
 
 The symplectic identity is proved on the cover `ℝ^ι × B → T*B`, `(c, x) ↦ ∑ i, c_i α_i x`. There
 the Liouville forms are related by `Ψ^* λ = G^* λ + d (p c ⬝ a)`, where `Ψ` is this cover and
-`G(c, x) = κ(-p c, a(x))`, so the canonical forms `ω = -dλ` agree after pullback.
+`G(c, x) = κ(-p c, a(x))`, so the canonical forms `ω = dλ` agree after pullback.
 
 ## Main definitions
 
@@ -337,11 +337,11 @@ private theorem mpullback_frameCover_symplecticForm (ha : ContMDiff I 𝓘(ℝ, 
         (contMDiff_actionAngleCover_comp p ha)
         (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
           (ι → AddCircle p)) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg, map_neg,
+  rw [symplecticForm_eq_mextDerivₗ, symplecticForm_eq_mextDerivₗ,
     ← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_frameCover_liouvilleForm ha hαa, map_add]
   -- The exact term `d (d f)` vanishes.
-  refine congrArg Neg.neg (add_eq_left.2 ?_)
+  refine add_eq_left.2 ?_
   exact (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 (SmoothForm.isClosed_mextDerivₗ _)
 
 /-- Every class in `T*B/Λ` is the class of `∑ j, c_j α_j x` for some `(c, x)`. -/
@@ -511,7 +511,7 @@ theorem isLocalDiffeomorph_actionAngleChart (ha : ContMDiff I 𝓘(ℝ, ι → �
   exact h.of_comp_right (isLocalDiffeomorph_mk_comp_frameCover hα ha hαa x)
 
 /-- **The action–angle chart is symplectic**: it pulls the canonical symplectic form
-`ω = ∑ j, dθ_j ∧ dI_j` of `T*Tⁿ` back to the symplectic form of `T*B/Λ`. -/
+`ω = ∑ j, dI_j ∧ dθ_j` of `T*Tⁿ` back to the symplectic form of `T*B/Λ`. -/
 theorem mpullback_actionAngleChart_symplecticForm (ha : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ a)
     (hαa : ∀ i x v, SmoothForm.degreeOneEquiv (α i) x v = p * mfderiv I 𝓘(ℝ, ι → ℝ) a x v i) :
     SmoothForm.mpullback (actionAngleChart hα p a) (contMDiff_actionAngleChart hα ha hαa)

@@ -40,23 +40,23 @@ the coordinate vectors, and then `ξ = ∑ j, I_j dθ_j`. This file studies the 
   (`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`).
 * `κ` is smooth, and it pulls the Liouville form `λ` back to `∑ j, I_j dθ_j`
   (`TauCeti.CotangentBundle.mpullback_liouvilleForm_actionAngleCover_apply`) and the canonical
-  symplectic form `ω = -dλ` back to `∑ j, dθ_j ∧ dI_j`
+  symplectic form `ω = dλ` back to `∑ j, dI_j ∧ dθ_j`
   (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_actionAngleCover`). In particular the
   covectors with zero angles over any smooth family of actions pull `ω` back to zero
   (`TauCeti.CotangentBundle.mpullback_actionAngleCover_zero_comp_symplecticForm`).
-* Since `∑ j, dθ_j ∧ dI_j` is nondegenerate, `κ` is a local diffeomorphism
+* Since `∑ j, dI_j ∧ dθ_j` is nondegenerate, `κ` is a local diffeomorphism
   (`TauCeti.CotangentBundle.isLocalDiffeomorph_actionAngleCover`). Hence the action map is smooth
   (`TauCeti.CotangentBundle.contMDiff_torusActions`), since its composite with `κ` is the
   projection `(θ, I) ↦ I`, and a submersion
   (`TauCeti.CotangentBundle.surjective_mfderiv_torusActions`).
-* Hence, without lifting the angles, `ω(ξ, η) = dθ(ξ) ⬝ᵥ dI(η) - dθ(η) ⬝ᵥ dI(ξ)` for the
+* Hence, without lifting the angles, `ω(ξ, η) = dI(ξ) ⬝ᵥ dθ(η) - dI(η) ⬝ᵥ dθ(ξ)` for the
   differentials `dθ` of the projection to the torus and `dI` of the actions
   (`TauCeti.CotangentBundle.eval₂_symplecticForm_eq_dotProduct_sub`).
 * Every covector is `κ(θ, I)` with angles in the fundamental domain `[0, p)^ι`
   (`TauCeti.CotangentBundle.exists_mem_pi_Ico_actionAngleCover_eq`), so the action map is proper
   (`TauCeti.CotangentBundle.isProperMap_torusActions`).
 
-So `(θ mod p, I)` are global coordinates on `T*Tⁿ` in which `ω = ∑ j, dθ_j ∧ dI_j`. These are the
+So `(θ mod p, I)` are global coordinates on `T*Tⁿ` in which `ω = ∑ j, dI_j ∧ dθ_j`. These are the
 coordinates in which the Liouville–Arnold theorem states its normal form near a compact regular
 level of an integrable system.
 
@@ -305,9 +305,9 @@ private theorem extDeriv_actionAngleLiouville_apply (x v w : (ι → ℝ) × (ι
   simp [Fin.removeNth, sub_eq_add_neg, Finset.sum_add_distrib, mul_comm]
 
 /-- **The symplectic form in action–angle coordinates.** The action–angle covering map pulls the
-canonical symplectic form `ω = -dλ` of the cotangent bundle of the torus back to
-`∑ j, dθ_j ∧ dI_j`: on tangent vectors `(a, b)` and `(a', b')` it takes the value
-`∑ j, (a_j * b'_j - a'_j * b_j)`. -/
+canonical symplectic form `ω = dλ` of the cotangent bundle of the torus back to
+`∑ j, dI_j ∧ dθ_j`: on tangent vectors `(a, b)` and `(a', b')` it takes the value
+`∑ j, (b_j * a'_j - b'_j * a_j)`. -/
 theorem eval₂_symplecticForm_mfderiv_actionAngleCover (x : (ι → ℝ) × (ι → ℝ))
     (v w : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
     SmoothBundleForm.eval₂
@@ -319,7 +319,7 @@ theorem eval₂_symplecticForm_mfderiv_actionAngleCover (x : (ι → ℝ) × (ι
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
           ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
           (actionAngleCover p) x w) =
-      ∑ j, (v.1 j * w.2 j - w.1 j * v.2 j) := by
+      ∑ j, (v.2 j * w.1 j - w.2 j * v.1 j) := by
   have hκ := contMDiff_actionAngleCover (ι := ι) p
   -- The pulled-back Liouville form is the linear form `∑ j, I_j dθ_j`.
   have hpull : (SmoothForm.mpullback (actionAngleCover p) hκ
@@ -329,18 +329,15 @@ theorem eval₂_symplecticForm_mfderiv_actionAngleCover (x : (ι → ℝ) × (ι
     ext u
     rw [SmoothForm.coe_mpullback, mpullback_liouvilleForm_actionAngleCover_apply]
     exact (actionAngleLiouvilleCLM_apply y u).symm
-  -- `ω = -dλ`, and `d` commutes with the pullback along `κ`.
+  -- `ω = dλ`, and `d` commutes with the pullback along `κ`.
   have h := SmoothForm.mextDeriv_mpullback_apply_two (actionAngleCover p) hκ
     (liouvilleForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) x v w
   rw [hpull, mextDeriv_eq_extDeriv] at h
-  rw [SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv, Pi.neg_apply,
-    _root_.neg_apply, ← h]
-  refine (congrArg Neg.neg (extDeriv_actionAngleLiouville_apply x v w)).trans ?_
-  rw [← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [SmoothBundleForm.eval₂_apply, ← mextDeriv_liouvilleForm, ← h]
+  exact extDeriv_actionAngleLiouville_apply x v w
 
 /-- **The action–angle covering map is a local diffeomorphism.** Its pullback
-`∑ j, dθ_j ∧ dI_j` of the canonical symplectic form is nondegenerate, so its differential is
+`∑ j, dI_j ∧ dθ_j` of the canonical symplectic form is nondegenerate, so its differential is
 injective, between spaces of the same dimension. -/
 theorem isLocalDiffeomorph_actionAngleCover :
     IsLocalDiffeomorph 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
@@ -352,12 +349,15 @@ theorem isLocalDiffeomorph_actionAngleCover :
     isOpen_univ (Set.mem_univ x) BoundarylessManifold.isInteriorPoint (by simp)
     ((injective_iff_map_eq_zero _).2 fun v hv ↦ ?_)
     (by simp only [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq])
-  -- A vector killed by the differential pairs to zero with every vector under `∑ dθ_j ∧ dI_j`.
+  -- A vector killed by the differential pairs to zero with every vector under `∑ dI_j ∧ dθ_j`.
   have h (w : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
-      ∑ j, (v.1 j * w.2 j - w.1 j * v.2 j) = 0 :=
-    (eval₂_symplecticForm_mfderiv_actionAngleCover p x v w).symm.trans (by
-      rw [hv, eval₂_symplecticForm]
-      exact LinearMap.map_zero₂ _ _)
+      ∑ j, (v.1 j * w.2 j - w.1 j * v.2 j) = 0 := by
+    have h0 : ∑ j, (v.2 j * w.1 j - w.2 j * v.1 j) = 0 :=
+      (eval₂_symplecticForm_mfderiv_actionAngleCover p x v w).symm.trans (by
+        rw [hv, eval₂_symplecticForm]
+        exact LinearMap.map_zero₂ _ _)
+    rw [← neg_eq_zero, ← h0, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
   exact eq_of_forall_sum_mul_sub_mul_eq (c := (0 : (ι → ℝ) × (ι → ℝ))) fun w ↦ by
     simpa using h w
 
@@ -369,7 +369,7 @@ variable {F H' B : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topologica
 
 /-- **The zero angles are Lagrangian.** For a smooth family of actions `a : B → ℝ^ι`, the map
 `b ↦ κ(0, a(b))` to the covectors with zero angles pulls the canonical symplectic form back to
-zero: along `θ = 0` the form `∑ j, dθ_j ∧ dI_j` vanishes. -/
+zero: along `θ = 0` the form `∑ j, dI_j ∧ dθ_j` vanishes. -/
 theorem mpullback_actionAngleCover_zero_comp_symplecticForm (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ a) :
     SmoothForm.mpullback (actionAngleCover p ∘ fun b ↦ ((0 : ι → ℝ), a b))
       ((contMDiff_actionAngleCover p).comp (contMDiff_const.prodMk_space ha))
@@ -448,22 +448,22 @@ theorem mfderiv_torusActions_mfderiv_actionAngleCover [DecidableEq ι] (x : (ι 
     w).trans (congrFun ContinuousLinearMap.coe_snd' w)
 
 /-- **The canonical symplectic form in angle and action differentials.** On the cotangent bundle
-of the torus, `ω(ξ, η) = dθ(ξ) ⬝ᵥ dI(η) - dθ(η) ⬝ᵥ dI(ξ)`, where `dθ` is the differential of the
+of the torus, `ω(ξ, η) = dI(ξ) ⬝ᵥ dθ(η) - dI(η) ⬝ᵥ dθ(ξ)`, where `dθ` is the differential of the
 projection to the torus and `dI` that of the actions (`TauCeti.CotangentBundle.torusActions`).
-This is `ω = ∑ j, dθ_j ∧ dI_j` read without choosing real lifts of the angles. -/
+This is `ω = ∑ j, dI_j ∧ dθ_j` read without choosing real lifts of the angles. -/
 theorem eval₂_symplecticForm_eq_dotProduct_sub [DecidableEq ι]
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
     (ξ η : TangentSpace ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) z) :
     SmoothBundleForm.eval₂
         (symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) z ξ η =
       mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj z ξ ⬝ᵥ
+          𝓘(ℝ, ι → ℝ) (torusActions p) z ξ ⬝ᵥ
         mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          𝓘(ℝ, ι → ℝ) (torusActions p) z η -
+          (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj z η -
       mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj z η ⬝ᵥ
+          𝓘(ℝ, ι → ℝ) (torusActions p) z η ⬝ᵥ
         mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          𝓘(ℝ, ι → ℝ) (torusActions p) z ξ := by
+          (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj z ξ := by
   -- Write `z = κ(x)` and the tangent vectors as images of vectors `u`, `u'` under `dκ`.
   obtain ⟨x, rfl⟩ := surjective_actionAngleCover p z
   have hinv := (isLocalDiffeomorph_actionAngleCover (ι := ι) p).isInvertible_mfderiv (by simp) x

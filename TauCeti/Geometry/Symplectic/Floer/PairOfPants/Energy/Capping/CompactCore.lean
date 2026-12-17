@@ -28,21 +28,21 @@ height `L` of each end and smooth on `S × M`
 with a closed nondegenerate two-form, for maps whose loops along the three ends converge in `C¹`
 through charts:
 
-* **The energy identity.** `E(u) = A₀(γ₀, κ₀) + A₁(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) -
+* **The energy identity.** `E(u) = A_{H_∞}(γ, κ) - A₀(γ₀, κ₀) - A₁(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) +
   ∫_S R_{K_L + δ}(u)`, where `A_r` is the capped action `TauCeti.Floer.SphericalCapClass.action`
   for the Hamiltonian `update H q 0 r`
-  (`integral_floerEnergyDensity_plumbedPerturbation_single_inf_add_eq_action_add_action_sub_action`,
+  (`integral_floerEnergyDensity_plumbedPerturbation_single_inf_add_eq_action_sub_action_sub_action`,
   in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 For a Floer solution `u` of `K_L + δ` with almost complex structures tamed by the form, with
 `|H_r| ≤ B_r` and `∫ |R_δ(u)| ≤ C`:
 
 * **The energy cutoff.** The energy of `u` over every region `Ω ⊆ S` is at most
-  `A₀(γ₀, κ₀) + A₁(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B_q + B₀ + B₁ + B_∞ + C`
-  (`setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_single_inf_add`).
-* **The action bound.** `-(B_q + B₀ + B₁ + B_∞ + C) ≤ A₀(γ₀, κ₀) + A₁(γ₁, κ₁) - A_{H_∞}(γ, κ) +
+  `A_{H_∞}(γ, κ) - A₀(γ₀, κ₀) - A₁(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B_q + B₀ + B₁ + B_∞ + C`
+  (`setIntegral_le_action_sub_action_sub_action_add_of_plumbedPerturbation_single_inf_add`).
+* **The action bound.** `-(B_q + B₀ + B₁ + B_∞ + C) ≤ A_{H_∞}(γ, κ) - A₀(γ₀, κ₀) - A₁(γ₁, κ₁) +
   a((κ₀ ⊔_u κ₁) -ᵥ κ)`
-  (`neg_add_sum_add_le_action_add_action_sub_action_of_plumbedPerturbation_single_inf_add`).
+  (`neg_add_sum_add_le_action_sub_action_sub_action_of_plumbedPerturbation_single_inf_add`).
 
 The constant `B_q + B₀ + B₁ + B_∞` does not depend on the neck length `L > 4`. For a jointly `C¹`
 family of perturbations `δ_p` with a common compact support, over a compact set of parameters, one
@@ -151,12 +151,12 @@ length `L > 4`, and add a `C¹` perturbation `δ` whose components vanish off a 
 contained in an open set `U` on which the signed longitudinal coordinate of every end is at most
 `1`. Let `u` be a smooth map of `S` whose energy density for `K_L + δ` and symplectic area density
 are integrable over `S`, and whose loops along the ends `0`, `1` and `∞` converge, in `C¹` through
-charts, to loops `γ₀`, `γ₁` and `γ`. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops the
-energy of `u` is the capped actions of the inputs, for the end Hamiltonians `update H q 0`, minus
-that of the output, plus the area of the class of `u` relative to the three cap classes, minus the
-integrated curvature of `K_L + δ`. -/
+charts, to loops `γ₀`, `γ₁` and `γ`. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops the energy
+of `u` is the capped action of the output, for the end Hamiltonians `update H q 0`, minus those of
+the inputs, plus the area of the class of `u` relative to the three cap classes, plus the integrated
+curvature of `K_L + δ`. -/
 theorem
-    integral_floerEnergyDensity_plumbedPerturbation_single_inf_add_eq_action_add_action_sub_action
+    integral_floerEnergyDensity_plumbedPerturbation_single_inf_add_eq_action_sub_action_sub_action
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hL : 4 < L)
     (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
@@ -211,14 +211,14 @@ theorem
           (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
           (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u z =
-      SphericalCapClass.action hσ hdσ ha₀ (update H q 0 .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (update H q 0 .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (update H q 0 .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (update H q 0 .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
-          -ᵥ κ) -
+          -ᵥ κ) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
             (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
@@ -233,22 +233,21 @@ theorem
   rw [← hKs, ← hKt] at hE ⊢
   -- `K_L + δ` is `C¹` on `S × M` and equal to `(update H q 0)_r(t) dt` beyond the height `L` of
   -- each end, and the output Hamiltonian is `H_∞`.
-  have e := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hHp hHc hu hE hA
+  have e := hω.integral_floerEnergyDensity_eq_action_sub_action_sub_action hK hKH hHp hHc hu hE hA
     hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀
     ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
   rwa [update_of_ne hq.symm] at e
 
-/-- **The energy cutoff of a core-perturbed capping datum at cap classes.** Under the hypotheses
-of
-`integral_floerEnergyDensity_plumbedPerturbation_single_inf_add_eq_action_add_action_sub_action`,
+/-- **The energy cutoff of a core-perturbed capping datum at cap classes.** Under the hypotheses of
+`integral_floerEnergyDensity_plumbedPerturbation_single_inf_add_eq_action_sub_action_sub_action`,
 without integrability of the energy density, let `u` solve the Floer equation
 `(du - X_{K_L + δ})^{0,1} = 0` on `S` for almost complex structures `J z` on the tangent spaces
-`T_{u(z)} M` tamed by `ω`, let `|H_r| ≤ B_r`, and let the integral of `|R_δ(u)|` be at most
-`C ≥ 0`. Then the energy of `u` over every region `Ω ⊆ S` is at most the capped actions of the
-inputs, for the end Hamiltonians `update H q 0`, minus that of the output, plus the area of the
-class of `u` relative to the three cap classes, plus `B_q + B₀ + B₁ + B_∞ + C`, whatever the neck
-length `L > 4`. -/
-theorem setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_single_inf_add
+`T_{u(z)} M` tamed by `ω`, let `|H_r| ≤ B_r`, and let the integral of `|R_δ(u)|` be at most `C ≥ 0`.
+Then the energy of `u` over every region `Ω ⊆ S` is at most the capped action of the output, for the
+end Hamiltonians `update H q 0`, minus those of the inputs, plus the area of the class of `u`
+relative to the three cap classes, plus `B_q + B₀ + B₁ + B_∞ + C`, whatever the neck length
+`L > 4`. -/
+theorem setIntegral_le_action_sub_action_sub_action_add_of_plumbedPerturbation_single_inf_add
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
     (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L)
@@ -311,17 +310,17 @@ theorem setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_s
           (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
           (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u z ≤
-      SphericalCapClass.action hσ hdσ ha₀ (update H q 0 .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (update H q 0 .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (update H q 0 .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (update H q 0 .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + (B q + ∑ r, B r + C) := by
-  -- The integrated curvature of `K_L + δ` along `u` is at least `-(B_q + B₀ + B₁ + B_∞ + C)`.
+  -- The integrated curvature of `K_L + δ` along `u` is at most `B_q + B₀ + B₁ + B_∞ + C`.
   have hRC :=
-    ω.neg_add_sum_add_le_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add hq hH
+    ω.setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le hq hH
       hHs hB hL hD.isClosed hU hDU hcore hs ht hC₀ hC thricePuncturedSphereReal
   -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
@@ -330,19 +329,19 @@ theorem setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_s
   obtain ⟨hKs, hKt, hK, hKH, hHp, hHc, hR⟩ := hω.plumbedPerturbation_single_inf_add_aux hq hH hHs
     hL hδs hδt hD hU hDU hcore hs ht hu.continuousOn hKdef
   rw [← hKs, ← hKt] at hfloer hRC ⊢
-  have e := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hHp hHc hu
+  have e := hω.setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add hK hKH hHp hHc hu
     hA hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀
     ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hRC hJ hfloer hΩ
   rwa [update_of_ne hq.symm] at e
 
 /-- **The action bound of a core-perturbed capping datum at cap classes.** Under the hypotheses of
-`setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_single_inf_add`, the capped
-actions of the inputs, for the end Hamiltonians `update H q 0`, minus that of the output, plus the
+`setIntegral_le_action_sub_action_sub_action_add_of_plumbedPerturbation_single_inf_add`, the capped
+action of the output, for the end Hamiltonians `update H q 0`, minus those of the inputs, plus the
 area of the class of `u` relative to the three cap classes, is at least
 `-(B_q + B₀ + B₁ + B_∞ + C)`, whatever the neck length `L > 4`. This is the lower bound on the area
-of the classes of the perturbed capping family between given capped orbits behind the support of
-its counts. -/
-theorem neg_add_sum_add_le_action_add_action_sub_action_of_plumbedPerturbation_single_inf_add
+of the classes of the perturbed capping family between given capped orbits behind the support of its
+counts. -/
+theorem neg_add_sum_add_le_action_sub_action_sub_action_of_plumbedPerturbation_single_inf_add
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
     (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L)
@@ -400,16 +399,16 @@ theorem neg_add_sum_add_le_action_add_action_sub_action_of_plumbedPerturbation_s
           (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
             (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u z).toLinearMap) :
     -(B q + ∑ r, B r + C) ≤
-      SphericalCapClass.action hσ hdσ ha₀ (update H q 0 .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (update H q 0 .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (update H q 0 .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (update H q 0 .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
   -- The energy over the empty set vanishes.
-  have hcut := setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_single_inf_add
+  have hcut := setIntegral_le_action_sub_action_sub_action_add_of_plumbedPerturbation_single_inf_add
     hω hq hH hHs hB hL hδs hδt hD hU hDU hcore hs ht hu hA hC₀ hC hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀
     hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
     hJ hfloer (empty_subset _)

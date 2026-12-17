@@ -318,8 +318,9 @@ theorem IsWeaklyExact.tendsto_contractibleLoopAction (hω : IsSmoothForm I 0 ω)
     Tendsto (fun i ↦ contractibleLoopAction ω (Ham i) (γ i)) l
       (𝓝 (contractibleLoopAction ω Ham₀ fun _ ↦ x)) := by
   rw [hw.contractibleLoopAction_const, ← zero_sub]
-  exact ((hw.tendsto_capArea_nhds_zero hω hx hK).sub hHam).congr fun i ↦
-    (contractibleLoopAction_def _ _ _).symm
+  have h0 := (hw.tendsto_capArea_nhds_zero hω hx hK).neg
+  rw [neg_zero] at h0
+  exact (h0.sub hHam).congr fun i ↦ (contractibleLoopAction_def _ _ _).symm
 
 end Action
 

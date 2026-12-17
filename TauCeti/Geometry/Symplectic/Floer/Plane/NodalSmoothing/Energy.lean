@@ -35,12 +35,12 @@ for a profile of bounded variation
   `2 ∫₀¹ B` (`TauCeti.Floer.setIntegral_abs_fderiv_linearHomotopy_nodalSmoothingCoeff_le`),
   whatever the gluing parameter and the length of the rectangle.
 * **Energy.** On a manifold with a nondegenerate two-form, the Floer energy of a map over
-  `[a, b] × [0, 1]` is at most the drop of the capped action plus `2 ∫₀¹ B`
+  `[a, b] × [0, 1]` is at most the increase of the capped action plus `2 ∫₀¹ B`
   (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_nodalSmoothingCoeff_le`, in the
   namespace `TauCeti`). If the rectangle reaches the two ends `s ≤ c - 2` and `s ≥ 2` of the
   cylinder, where `κ = 1` and the datum is `H(t) dt`, then along a solution with almost complex
-  structures tamed by the form the capped action for `H` at `s = b` exceeds that at `s = a`, with
-  the cap carried along the cylinder, by at most `2 ∫₀¹ B`
+  structures tamed by the form the capped action for `H` at `s = a`, with the cap carried along
+  the cylinder, exceeds that at `s = b` by at most `2 ∫₀¹ B`
   (`SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_of_nodalSmoothingCoeff`, in
   the namespace `TauCeti`).
 
@@ -184,7 +184,7 @@ nondegenerate two-form on a finite-dimensional manifold, `H` a `C¹` time-depend
 `[a, b] × [0, 1]` for a function `B` integrable on `[0, 1]`. For every neck parameter `c`, and the
 Hamiltonian `G(s, t) = κ(c, s) H(t)` of the cylinder smoothing the nodal pair with gluing parameter
 `τ = exp (2π c)`, the Floer energy of `u` over the rectangle is at most
-`A_{G(a, ·)}(γ_a, w # v) - A_{G(b, ·)}(γ_b, v) + 2 ∫₀¹ B`, where `γ_a = u(a, ·)`,
+`A_{G(b, ·)}(γ_b, v) - A_{G(a, ·)}(γ_a, w # v) + 2 ∫₀¹ B`, where `γ_a = u(a, ·)`,
 `γ_b = u(b, ·)`, `A` is the capped action `TauCeti.cylinderAction` and `w # v` glues `u`,
 rescaled from `[a, b]` to `[0, 1]`, to `v`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_nodalSmoothingCoeff_le
@@ -194,9 +194,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_nodalSmoothingCoeff_le
     (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H z.2 (u z)| ≤ B z.2) :
     ∫ z in Icc a b ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (linearHomotopy (nodalSmoothingCoeff c) 0 H) u z ≤
-      cylinderAction ω.val (fun t ↦ linearHomotopy (nodalSmoothingCoeff c) 0 H (a, t))
-          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) -
-        cylinderAction ω.val (fun t ↦ linearHomotopy (nodalSmoothingCoeff c) 0 H (b, t)) v +
+      cylinderAction ω.val (fun t ↦ linearHomotopy (nodalSmoothingCoeff c) 0 H (b, t)) v -
+        cylinderAction ω.val (fun t ↦ linearHomotopy (nodalSmoothingCoeff c) 0 H (a, t))
+          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
         2 * ∫ t in Icc 0 1, B t := by
   have h := hω.integral_floerEnergyDensity_linearHomotopy_le_of_abs_le (H₀ := 0) contMDiff_const
     hH (contDiff_nodalSmoothingCoeff_right c) hu hab hv hv₀ hB fun z hz ↦ by simpa using hHB z hz
@@ -208,7 +208,7 @@ Under the hypotheses of
 rectangle reach the two ends of the cylinder, `a ≤ c - 2` and `2 ≤ b`, where the coefficient is `1`
 and the datum is `H(t) dt`. If `u` solves the Floer equation `∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0`
 of the smoothing cylinder on `[a, b] × [0, 1]`, with almost complex structures `J z` on `T_{u z} M`
-tamed by `ω`, then `A_H(γ_b, v) ≤ A_H(γ_a, w # v) + 2 ∫₀¹ B`, for the capped action
+tamed by `ω`, then `A_H(γ_a, w # v) ≤ A_H(γ_b, v) + 2 ∫₀¹ B`, for the capped action
 `TauCeti.cylinderAction`. The constant `2 ∫₀¹ B` does not depend on the gluing parameter. -/
 theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_nodalSmoothingCoeff
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {c : ℝ}
@@ -221,8 +221,8 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_nodalSmoothingCo
         ω.hamiltonianVectorField (linearHomotopy (nodalSmoothingCoeff c) 0 H z) (u z)) = 0)
     {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
     (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H z.2 (u z)| ≤ B z.2) :
-    cylinderAction ω.val H v ≤
-      cylinderAction ω.val H (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
+    cylinderAction ω.val H (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction ω.val H v +
         2 * ∫ t in Icc 0 1, B t := by
   have h := hω.cylinderAction_le_cylinderAction_add_of_linearHomotopy_of_abs_le (H₀ := 0)
     contMDiff_const hH (contDiff_nodalSmoothingCoeff_right c) hu hab hv hv₀ J hJ hfloer hB

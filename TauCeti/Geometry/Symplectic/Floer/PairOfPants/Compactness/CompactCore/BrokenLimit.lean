@@ -174,7 +174,7 @@ private theorem exists_oneForm_and_energy_le_pairOfPantsPerturbation_add
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ E) →
       (∀ k, ∀ z ∈ thricePuncturedSphereReal,
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p k) z (u k z))
@@ -250,7 +250,7 @@ Whitney embedding. Then there are constants `c ≥ 0` and `δ > 0`, and `δ'_q >
 Let `uₖ` be smooth solutions on `S` of `(du - X_{K + δ_{pₖ}})^{0,1} = 0` for `J_{pₖ}(z, u)`, with
 `pₖ ∈ A`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to a one-periodic orbit `x_q` of
 `H_q` as `R → ∞`, the same for every `k`, whose symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, x_q t) dt` is at most `E`. Then along a
+and whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, x_q t) dt` is at most `E`. Then along a
 subsequence `φ`:
 
 * the parameters converge to some `p₀ ∈ A`, and the solutions converge, locally uniformly after
@@ -321,7 +321,7 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ E) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ A, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), ↑Z ⊆ thricePuncturedSphereReal ∧
@@ -423,7 +423,7 @@ smooth almost complex structure. Then there are constants `c ≥ 0` and `δ > 0`
 Let `uₖ` be smooth solutions on `S` of `(du - X_{K + δ_{pₖ}})^{0,1} = 0` for `J_{pₖ}(z, u)`, with
 `pₖ ∈ A`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to a one-periodic orbit `x_q` of
 `H_q` as `R → ∞`, the same for every `k`, whose symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, x_q t) dt` is at most `E`. Then along
+and whose topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, x_q t) dt` is at most `E`. Then along
 one subsequence `φ` the conclusions of
 `exists_pos_forall_exists_strictMono_levels_and_tendsto_pairOfPantsPerturbation_add` hold: the
 parameters converge to some `p₀ ∈ A`, the solutions converge off a finite set `Z ⊆ S` to a
@@ -491,7 +491,7 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ E) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ A, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),

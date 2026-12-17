@@ -24,7 +24,7 @@ import TauCeti.Topology.Order.Interval.Basic
 # Hamiltonian flows are symplectic, and Poisson-commuting flows commute
 
 Let `σ` be a smooth two-form on a finite-dimensional boundaryless manifold `M`, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`.
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`.
 
 If `σ` is closed, the flow `ψ` of a complete `C¹` vector field `X` with closed contraction
 `ι_X σ` preserves it, `ψₜ^* σ = σ`, because Cartan's formula gives `L_X σ = d(ι_X σ) = 0`
@@ -96,10 +96,10 @@ needs no completeness on `M`: there `t • v` moves the points of `V` along the 
 (`IsSymplectic.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val`).
 More generally, for maps
 `h : N → (ι → ℝ)` and `g : N → M` the map `n ↦ h n • g n` pulls `σ` back to
-`g^* σ + ∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)`
+`g^* σ + ∑ᵢ d(Fᵢ ∘ g) ∧ dhᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`), since each `h n`
 acts by a symplectomorphism preserving `F` and the `X_{Fᵢ}` are pairwise `σ`-orthogonal. For a
-section `s` of `F`, moving `s` by `h` thus changes `s^* σ` by the exact form `∑ᵢ dhᵢ ∧ dcᵢ`
+section `s` of `F`, moving `s` by `h` thus changes `s^* σ` by the exact form `∑ᵢ dcᵢ ∧ dhᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section`). For a
 completely integrable system `F` (`TauCeti.SmoothTwoForm.IsIntegrableSystem`) that is a proper
 map, the completeness hypothesis holds
@@ -158,9 +158,9 @@ connected regular fibre with a torus.
   flow of `v ⬝ᵥ F` for time `t`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_hamiltonianFlowAction_comp` and
   `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`: the derivative of
-  a map `n ↦ h n • g n`, and its pullback `(h • g)^* σ = g^* σ + ∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)`.
+  a map `n ↦ h n • g n`, and its pullback `(h • g)^* σ = g^* σ + ∑ᵢ d(Fᵢ ∘ g) ∧ dhᵢ`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section`: moving a
-  section `s` of `F` by `h` adds `∑ᵢ dhᵢ ∧ dcᵢ` to `s^* σ`.
+  section `s` of `F` by `h` adds `∑ᵢ dcᵢ ∧ dhᵢ` to `s^* σ`.
 
 ## References
 
@@ -234,13 +234,14 @@ variable [I.Boundaryless]
 
 /-- **Hamiltonian flows are symplectic.** For a closed two-form `σ`, the flow `ψ` of a complete
 `C¹` Hamiltonian vector field of a `C²` function satisfies `ψₜ^* σ = σ` for every time `t`, since
-`ι_X σ = df` is closed. No nondegeneracy is needed. -/
+`ι_X σ = -df` is closed. No nondegeneracy is needed. -/
 theorem IsHamiltonianVectorField.mpullback_globalFlow (hX : σ.IsHamiltonianVectorField f X)
     (hσ : σ.IsClosed) (hf : ContMDiff I 𝓘(ℝ) 2 f) (hc : IsCompleteVectorField X)
     (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (t : ℝ) :
     TauCeti.mpullback I I (globalFlow X hv hc t) σ.val = σ.val :=
   TauCeti.mpullback_globalFlow_of_mextDeriv_interior_eq_zero hc hv hσ
-    (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) t
+    (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_neg,
+      mextDeriv_mextDeriv_ofFunction hf, neg_zero]) t
 
 omit [BoundarylessManifold I M] in
 /-- **Local Hamiltonian flows are symplectic.** For a closed two-form `σ` and a `C¹` Hamiltonian
@@ -253,13 +254,14 @@ theorem IsHamiltonianVectorField.mpullback_flowOf_apply (hX : σ.IsHamiltonianVe
     (hx : (t, x) ∈ flowDomain X) :
     TauCeti.mpullback I I (flowOf X t) σ.val x = σ.val x :=
   TauCeti.mpullback_flowOf_apply_of_mextDeriv_interior_eq_zero hv hσ
-    (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) hx
+    (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_neg,
+      mextDeriv_mextDeriv_ofFunction hf, neg_zero]) hx
 
 omit [BoundarylessManifold I M] in
 /-- **Time-dependent Hamiltonian flows are symplectic, where they are defined.** Let `σ` be a
 closed two-form and `X` a jointly `C¹` time-dependent vector field such that, at every time `u`
 between `s` and `t`, `X u` is a Hamiltonian vector field of a `C²` function `H u`. If the flow from
-`(s, x)` is defined up to time `t`, then `(φ_{s,t}^* σ)ₓ = σₓ`, since every `ι_{X u} σ = d(H u)` is
+`(s, x)` is defined up to time `t`, then `(φ_{s,t}^* σ)ₓ = σₓ`, since every `ι_{X u} σ = -d(H u)` is
 closed. Neither completeness nor nondegeneracy is needed. -/
 theorem mpullback_timeDependentFlowOf_apply_of_isHamiltonianVectorField {H : ℝ → M → ℝ}
     {X : ℝ → (x : M) → TangentSpace I x} {s t : ℝ}
@@ -272,8 +274,8 @@ theorem mpullback_timeDependentFlowOf_apply_of_isHamiltonianVectorField {H : ℝ
   TauCeti.mpullback_timeDependentFlowOf_apply_of_mextDeriv_interior_eq_zero hv σ.mdifferentiable
     ((SmoothForm.isClosed_def σ).1 hσ)
     (fun u hu ↦ by
-      rw [isHamiltonianVectorField_iff_interior_eq.1 (hX u hu),
-        mextDeriv_mextDeriv_ofFunction (hH u hu)])
+      rw [isHamiltonianVectorField_iff_interior_eq.1 (hX u hu), mextDeriv_neg,
+        mextDeriv_mextDeriv_ofFunction (hH u hu), neg_zero])
     h
 
 omit [BoundarylessManifold I M] in
@@ -300,7 +302,7 @@ omit [BoundarylessManifold I M] in
 /-- **Time-dependent Hamiltonian flows are symplectic.** For a closed two-form `σ` and a jointly
 `C¹` time-dependent vector field `X` with complete suspension, such that each `X t` is a
 Hamiltonian vector field of a `C²` function `H t`, the time-dependent flow satisfies
-`φ_{s,t}^* σ = σ` for all times `s` and `t`, since every `ι_{X t} σ = d(H t)` is closed. No
+`φ_{s,t}^* σ = σ` for all times `s` and `t`, since every `ι_{X t} σ = -d(H t)` is closed. No
 nondegeneracy is needed. -/
 theorem mpullback_timeDependentFlowOf_of_isHamiltonianVectorField {H : ℝ → M → ℝ}
     {X : ℝ → (x : M) → TangentSpace I x} (hX : ∀ t, σ.IsHamiltonianVectorField (H t) (X t))
@@ -422,7 +424,7 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
     have h := IsMIntegralCurveOn.apply_eq_of_mvfderiv_apply_eq_zero
       ((isMIntegralCurveOn_flowOf hv1 y).mono (uIcc_subset_setOf_mem_flowDomain hy))
       isPreconnected_uIcc (fun u hu ↦ hg _ (hyW hu))
-      (fun u hu ↦ by rw [← poissonBracket_eq_mvfderiv]; exact hfg _ (hyW hu))
+      (fun u hu ↦ by rw [← neg_eq_zero, ← poissonBracket_eq_neg_mvfderiv]; exact hfg _ (hyW hu))
       Set.left_mem_uIcc Set.right_mem_uIcc
     rwa [flowOf_zero] at h
   have hdg (v : TangentSpace I x) : mvfderiv I g (φ x) (D v) = mvfderiv I g x v := by
@@ -965,10 +967,10 @@ theorem mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N → M} 
 maps `h : N → (ι → ℝ)` and `g : N → M`, differentiable at `n`, the map `n ↦ h n • g n` pulls `σ`
 back to
 
-`(h • g)^* σ = g^* σ + ∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)`.
+`(h • g)^* σ = g^* σ + ∑ᵢ d(Fᵢ ∘ g) ∧ dhᵢ`.
 
 This holds because each `h n` acts by a symplectomorphism preserving `F`, while
-`σ(X_{Fᵢ}, X_{Fⱼ}) = {Fᵢ, Fⱼ} = 0` and `σ(X_{Fᵢ}, w) = dFᵢ(w)`. -/
+`σ(X_{Fᵢ}, X_{Fⱼ}) = {Fᵢ, Fⱼ} = 0` and `σ(X_{Fᵢ}, w) = -dFᵢ(w)`. -/
 theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N → M} {n : N}
     (hh : MDifferentiableAt I' 𝓘(ℝ, ι → ℝ) h n) (hg : MDifferentiableAt I' I g n)
     (ξ ξ' : TangentSpace I' n) :
@@ -976,8 +978,8 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N
         (mfderiv I' I (fun n ↦ (hσ.hamiltonianFlowAction hF hcomm hc (h n)).toMul (g n)) n ξ)
         (mfderiv I' I (fun n ↦ (hσ.hamiltonianFlowAction hF hcomm hc (h n)).toMul (g n)) n ξ') =
       SmoothBundleForm.eval₂ σ (g n) (mfderiv I' I g n ξ) (mfderiv I' I g n ξ') +
-        (mfderiv I' 𝓘(ℝ, ι → ℝ) h n ξ ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) (F ∘ g) n ξ' -
-          mfderiv I' 𝓘(ℝ, ι → ℝ) h n ξ' ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) (F ∘ g) n ξ) := by
+        (mfderiv I' 𝓘(ℝ, ι → ℝ) h n ξ' ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) (F ∘ g) n ξ -
+          mfderiv I' 𝓘(ℝ, ι → ℝ) h n ξ ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) (F ∘ g) n ξ') := by
   have hFd (z : M) : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F z := hF.mdifferentiableAt (by simp)
   rw [hσ.mfderiv_hamiltonianFlowAction_comp hF hcomm hc hh hg,
     hσ.mfderiv_hamiltonianFlowAction_comp hF hcomm hc hh hg, mfderiv_comp_apply n (hFd _) hg,
@@ -986,9 +988,9 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N
   set y := g n
   set B : LinearMap.BilinForm ℝ (TangentSpace I (φ y)) := SmoothForm.bilinFormAt σ (φ y) with hB
   have hφd : MDifferentiableAt I I φ y := φ.contMDiff.mdifferentiableAt (by simp)
-  -- `σ(X_{Fᵢ}, w) = dFᵢ(w)`, `σ(w, X_{Fᵢ}) = -dFᵢ(w)` and `σ(X_{Fᵢ}, X_{Fⱼ}) = {Fᵢ, Fⱼ} = 0`.
+  -- `σ(X_{Fᵢ}, w) = -dFᵢ(w)`, `σ(w, X_{Fᵢ}) = dFᵢ(w)` and `σ(X_{Fᵢ}, X_{Fⱼ}) = {Fᵢ, Fⱼ} = 0`.
   have hXv (i : ι) (w : TangentSpace I (φ y)) :
-      B (σ.hamiltonianVectorField (F · i) (φ y)) w = mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i := by
+      B (σ.hamiltonianVectorField (F · i) (φ y)) w = -mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i := by
     rw [hB, SmoothForm.bilinFormAt_apply, hσ.isNondegenerate.eval₂_hamiltonianVectorField,
       mvfderiv_apply (hFd _) i]
     simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
@@ -996,9 +998,9 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N
     -- off the `i`-th coordinate of the derivative.
     rfl
   have hvX (i : ι) (w : TangentSpace I (φ y)) :
-      B w (σ.hamiltonianVectorField (F · i) (φ y)) = -mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i := by
-    rw [← hXv, hB, SmoothForm.bilinFormAt_apply, SmoothForm.bilinFormAt_apply,
-      SmoothBundleForm.eval₂_swap]
+      B w (σ.hamiltonianVectorField (F · i) (φ y)) = mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i := by
+    rw [← neg_neg (mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i), ← hXv, hB, SmoothForm.bilinFormAt_apply,
+      SmoothForm.bilinFormAt_apply, SmoothBundleForm.eval₂_swap]
   have hXX (i j : ι) :
       B (σ.hamiltonianVectorField (F · i) (φ y)) (σ.hamiltonianVectorField (F · j) (φ y)) = 0 := by
     rw [hB, SmoothForm.bilinFormAt_apply, ← poissonBracket_def]
@@ -1023,7 +1025,7 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N
 map `c ↦ h c • s c`, which is again a section of `F`
 (`TauCeti.SmoothTwoForm.IsSymplectic.apply_hamiltonianFlowAction`), pulls `σ` back to
 
-`(h • s)^* σ = s^* σ + ∑ᵢ dhᵢ ∧ dcᵢ`. -/
+`(h • s)^* σ = s^* σ + ∑ᵢ dcᵢ ∧ dhᵢ`. -/
 theorem eval₂_mfderiv_hamiltonianFlowAction_section {s : (ι → ℝ) → M} {h : (ι → ℝ) → ι → ℝ}
     {c : ι → ℝ} (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s c) (hFs : ∀ᶠ c' in 𝓝 c, F (s c') = c')
     (hh : DifferentiableAt ℝ h c) (b b' : ι → ℝ) :
@@ -1034,7 +1036,7 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_section {s : (ι → ℝ) → M} {
           c b') =
       SmoothBundleForm.eval₂ σ (s c) (mfderiv 𝓘(ℝ, ι → ℝ) I s c b)
           (mfderiv 𝓘(ℝ, ι → ℝ) I s c b') +
-        (fderiv ℝ h c b ⬝ᵥ b' - fderiv ℝ h c b' ⬝ᵥ b) := by
+        (fderiv ℝ h c b' ⬝ᵥ b - fderiv ℝ h c b ⬝ᵥ b') := by
   -- `F ∘ s` is the identity near `c`, and `h` is a map between vector spaces.
   have hFs' (w : ι → ℝ) : mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (F ∘ s) c w = w := by
     exact congrArg (fun L ↦ L w) ((hasFDerivAt_id (𝕜 := ℝ) c).congr_of_eventuallyEq

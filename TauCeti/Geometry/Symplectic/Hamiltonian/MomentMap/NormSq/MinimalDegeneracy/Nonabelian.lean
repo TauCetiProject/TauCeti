@@ -43,10 +43,10 @@ adjoint action, so its closed one-parameter subgroup `T_ξ` lies in the centre o
 adjoint stabilizer of `ξ` is the centralizer of `T_ξ`
 (`TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer_closedOneParameterSubgroup`). It is
 a torus, and it fixes `x₀`, where `ξ_M` vanishes because `x₀` is critical. In its weight chart at
-`x₀`, with coordinates `z_k = (q_k, p_k)`, the component `μ^ξ` is `μ^ξ(x₀) - ½ Σ_k a_k |z_k|²` for
+`x₀`, with coordinates `z_k = (q_k, p_k)`, the component `μ^ξ` is `μ^ξ(x₀) + ½ Σ_k a_k |z_k|²` for
 real weights `a_k`, and the elements of `T_ξ` act by rotations of the planes `z_k` with speeds
 `a_k`. Let `Σ` be the set of points whose
-coordinates of positive weight vanish.
+coordinates of negative weight vanish.
 
 * **The minimum on `Σ`.** Expanding, `f = ‖μ - β‖² + 2 μ^ξ - ‖β‖²`, with `‖μ - β‖² ≥ 0`, and
   `μ^ξ ≥ μ^ξ(x₀)` on `Σ`. So `f ≥ f(x₀)` on `Σ`, with equality exactly when `μ = β` and the
@@ -56,7 +56,7 @@ coordinates of positive weight vanish.
   `μ y = β`, which `T_ξ` fixes, the half-turn of a plane of nonzero weight then shows that the
   derivative of `μ` vanishes on that plane. The Hessian of `f` at `y` is
   `w ↦ 2 ⟨dμ w, K dμ w⟩ + 2 Hess μ^ξ (w)`, positive semidefinite on the tangent space of `Σ` and
-  negative definite on the planes of positive weight. These two subspaces are complementary, so
+  negative definite on the planes of negative weight. These two subspaces are complementary, so
   the tangent space of `Σ` has dimension `dim M - ind_y f`.
 
 The critical points of `f` near `x₀` must also have moment value `β`. This is a hypothesis of the
@@ -315,7 +315,7 @@ omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G]
 /-- **The Hessian of `‖μ‖²` in a central weight chart.** In a chart reading the component
 `μ^{K β}`, for `β = μ x₀`, as `μ^{K β}(x₀)` plus the weight model `μ_α^1`, the Hessian of
 `‖μ‖² = ⟨μ, K μ⟩` at a point `y` with `μ y = β` is `w ↦ 2 ⟨D, K D⟩ + 2 μ_α^1''(w)`, where
-`D = d(μ ∘ ψ⁻¹)(w)` and `μ_α^1''(w) = -Σ_k α_k(1) (w_{q,k}² + w_{p,k}²)`. -/
+`D = d(μ ∘ ψ⁻¹)(w)` and `μ_α^1''(w) = Σ_k α_k(1) (w_{q,k}² + w_{p,k}²)`. -/
 private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivariantMomentMap μ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν)) {x₀ : M} {n : ℕ}
@@ -328,7 +328,7 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
       2 * (fderiv ℝ (fun z ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) : StrongDual ℝ E))
           (ψ y) w : E →ₗ[ℝ] ℝ) (K (fderiv ℝ (fun z ↦
             (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) : StrongDual ℝ E)) (ψ y) w :
-              E →ₗ[ℝ] ℝ)) -
+              E →ₗ[ℝ] ℝ)) +
         2 * ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) := by
   set m := fun z ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) : StrongDual ℝ E)
   set b := Module.finBasis ℝ (GroupLieAlgebra I G)
@@ -356,7 +356,7 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
   have hC (X : E) : ContDiffAt ℝ 2 (fun z ↦ m z X - m (ψ y) X) (ψ y) :=
     (hm.clm_apply contDiffAt_const).sub contDiffAt_const
   have h2 : hessianQuadraticForm (fun z ↦ c + 2 * weightMomentMap α z 1) (ψ y) w =
-      2 * -∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) := by
+      2 * ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) := by
     rw [hessianQuadraticForm_const_add,
       show (fun z ↦ 2 * weightMomentMap α z 1) = (2 : ℝ) • fun z ↦ weightMomentMap α z 1 by
         funext z
@@ -377,7 +377,7 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- **The minimum property in a central weight chart.** In a chart reading `μ^{K β}`, for
 `β = μ x₀`, as `μ^{K β}(x₀)` plus the weight model `μ_α^1`, let `Σ` be the set of points whose
-coordinates of positive weight vanish. At a point `y` of the chart, `‖μ‖²` is at least `‖μ‖²(x₀)`
+coordinates of negative weight vanish. At a point `y` of the chart, `‖μ‖²` is at least `‖μ‖²(x₀)`
 when `ψ y ∈ Σ`; and if `μ y = β` whenever `y` is critical, then `y` is critical exactly when
 `ψ y ∈ Σ` and `‖μ‖²(y) = ‖μ‖²(x₀)`. -/
 private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMomentMap μ)
@@ -388,10 +388,10 @@ private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMo
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞} {α : Fin n → StrongDual ℝ ℝ}
     (hψ : ∀ y ∈ ψ.source, μ y (K (μ x₀)) = μ x₀ (K (μ x₀)) + weightMomentMap α (ψ y) 1)
     {y : M} (hy : y ∈ ψ.source) :
-    (ψ y ∈ coordSubmodule {k | ¬0 < α k 1} → momentNormSq μ K x₀ ≤ momentNormSq μ K y) ∧
+    (ψ y ∈ coordSubmodule {k | ¬α k 1 < 0} → momentNormSq μ K x₀ ≤ momentNormSq μ K y) ∧
       ((mvfderiv I' (momentNormSq μ K) y = 0 → μ y = μ x₀) →
         (mvfderiv I' (momentNormSq μ K) y = 0 ↔
-          ψ y ∈ coordSubmodule {k | ¬0 < α k 1} ∧
+          ψ y ∈ coordSubmodule {k | ¬α k 1 < 0} ∧
             momentNormSq μ K y = momentNormSq μ K x₀)) := by
   set β := μ x₀
   -- `‖μ‖² = ‖μ - β‖² + 2 μ^{K β} - ‖β‖²`, with `‖μ - β‖² ≥ 0`.
@@ -419,7 +419,7 @@ private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMo
     refine ⟨mem_coordSubmodule.2 fun k hk ↦ mem_coordSubmodule.1 hz k ?_,
       by rw [momentNormSq_apply, hμ, hfx₀]⟩
     simp only [mem_ofPred_eq, not_not] at hk ⊢
-    exact hk.ne'
+    exact hk.ne
   · -- `‖μ‖²(y) = ‖β‖²` forces `‖μ - β‖² = 0` and `μ_α^1 = 0` at `ψ y`.
     obtain ⟨hw0, hw⟩ := weightMomentMap_nonneg_and_eq_zero_iff hS
     have hH0 : (μ y - β) (K (μ y - β)) = 0 := by linarith [hfc]
@@ -431,7 +431,7 @@ private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMo
 
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- In a central weight chart, at a point `y` with `μ y = μ x₀`, the Hessian of `‖μ‖² ∘ ψ⁻¹` is
-positive semidefinite on the vectors whose coordinates of positive weight vanish. -/
+positive semidefinite on the vectors whose coordinates of negative weight vanish. -/
 private theorem hessianQuadraticForm_nonneg_of_mem_coordSubmodule (h : σ.IsEquivariantMomentMap μ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
@@ -441,29 +441,29 @@ private theorem hessianQuadraticForm_nonneg_of_mem_coordSubmodule (h : σ.IsEqui
     (hψ : ∀ y ∈ ψ.source, μ y (K (μ x₀)) = μ x₀ (K (μ x₀)) + weightMomentMap α (ψ y) 1)
     {y : M} (hy : y ∈ ψ.source) (hμ : μ y = μ x₀)
     {w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
-    (hw : w ∈ coordSubmodule {k | ¬0 < α k 1}) :
+    (hw : w ∈ coordSubmodule {k | ¬α k 1 < 0}) :
     0 ≤ hessianQuadraticForm (momentNormSq μ K ∘ ψ.symm) (ψ y) w := by
   rw [hessianQuadraticForm_momentNormSq_comp_symm h hK hψ hy hμ]
   set D := fderiv ℝ (fun z ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) :
     StrongDual ℝ E)) (ψ y) w
-  -- `⟨D, K D⟩ ≥ 0`, and every term `α_k(1) |w_k|²` is nonpositive on these vectors.
+  -- `⟨D, K D⟩ ≥ 0`, and every term `α_k(1) |w_k|²` is nonnegative on these vectors.
   have h1 : 0 ≤ (D : E →ₗ[ℝ] ℝ) (K (D : E →ₗ[ℝ] ℝ)) := by
     by_cases hD : (D : E →ₗ[ℝ] ℝ) = 0
     · -- `K` takes `0 : E →ₗ[ℝ] ℝ` through `GroupLieAlgebra I G = E`, which blocks `simp`.
       rw [hD]
       exact (LinearMap.zero_apply _).ge
     · exact (hKpos _ hD).le
-  have h2 : ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) ≤ 0 := Finset.sum_nonpos fun k _ ↦ by
-    by_cases hk : 0 < α k 1
+  have h2 : 0 ≤ ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) := Finset.sum_nonneg fun k _ ↦ by
+    by_cases hk : α k 1 < 0
     · obtain ⟨h1, h2⟩ := mem_coordSubmodule.1 hw k (by simpa using hk)
       simp [h1, h2]
-    · exact mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hk) (by positivity)
+    · exact mul_nonneg (not_lt.1 hk) (by positivity)
   linarith
 
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- In a central weight chart with rotations as in `fderiv_eq_zero_of_mem_coordSubmodule`, at a
 point `y` with `μ y = μ x₀` whose coordinates of nonzero weight vanish, the Hessian of
-`‖μ‖² ∘ ψ⁻¹` is negative definite on the vectors supported on the coordinates of positive
+`‖μ‖² ∘ ψ⁻¹` is negative definite on the vectors supported on the coordinates of negative
 weight. -/
 private theorem posDef_restrict_neg_hessianQuadraticForm (h : σ.IsEquivariantMomentMap μ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
@@ -477,31 +477,33 @@ private theorem posDef_restrict_neg_hessianQuadraticForm (h : σ.IsEquivariantMo
     {y : M} (hy : y ∈ ψ.source) (hμ : μ y = μ x₀)
     (hz0 : ψ y ∈ coordSubmodule {k | α k 1 = 0}) :
     ((-hessianQuadraticForm (momentNormSq μ K ∘ ψ.symm) (ψ y)).restrict
-      (coordSubmodule {k | ¬0 < α k 1}ᶜ)).PosDef := fun w hw ↦ by
+      (coordSubmodule {k | ¬α k 1 < 0}ᶜ)).PosDef := fun w hw ↦ by
   obtain ⟨w, hwN⟩ := w
   -- The derivative of `μ ∘ ψ⁻¹` vanishes on `w`, which is supported on nonzero weights.
   have hw' : w ∈ coordSubmodule {k | α k 1 = 0}ᶜ := mem_coordSubmodule.2 fun k hk ↦
-    mem_coordSubmodule.1 hwN k fun hk' ↦ hk (by simpa using (ne_of_gt (by simpa using hk')))
+    mem_coordSubmodule.1 hwN k fun hk' ↦ hk (by simpa using (ne_of_lt (by simpa using hk')))
   rw [QuadraticMap.restrict_apply, neg_apply, hessianQuadraticForm_momentNormSq_comp_symm h hK hψ hy
     hμ, fderiv_eq_zero_of_mem_coordSubmodule h hrot (ψ.map_source hy) hz0 hw',
     ContinuousLinearMap.toLinearMap_zero]
-  -- Some coordinate of `w`, necessarily of positive weight, is nonzero.
+  -- Some coordinate of `w`, necessarily of negative weight, is nonzero.
   obtain ⟨k, hk⟩ : ∃ k, w.1 k ≠ 0 ∨ w.2 k ≠ 0 := by
     by_contra hcon
     push Not at hcon
     exact hw (Subtype.ext (Prod.ext (PiLp.ext fun k ↦ (hcon k).1)
       (PiLp.ext fun k ↦ (hcon k).2)))
-  have hαk : 0 < α k 1 := by
+  have hαk : α k 1 < 0 := by
     by_contra hk'
     have := mem_coordSubmodule.1 hwN k (by simpa using hk')
     tauto
-  have hpos : 0 < ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) :=
+  have hpos : 0 < ∑ k, -(α k 1 * (w.1 k ^ 2 + w.2 k ^ 2)) :=
     Finset.sum_pos' (fun j _ ↦ by
-      by_cases hj : 0 < α j 1
-      · positivity
+      by_cases hj : α j 1 < 0
+      · exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hj.le (by positivity))
       · obtain ⟨h1, h2⟩ := mem_coordSubmodule.1 hwN j (by simpa using hj)
         simp [h1, h2])
-      ⟨k, Finset.mem_univ _, mul_pos hαk (by rcases hk with hk | hk <;> positivity)⟩
+      ⟨k, Finset.mem_univ _,
+        neg_pos.2 (mul_neg_of_neg_of_pos hαk (by rcases hk with hk | hk <;> positivity))⟩
+  rw [Finset.sum_neg_distrib] at hpos
   -- `K` takes `0 : E →ₗ[ℝ] ℝ` through `GroupLieAlgebra I G = E`, which blocks `simp`.
   have h0 : (0 : E →ₗ[ℝ] ℝ) (K (0 : E →ₗ[ℝ] ℝ)) = 0 := LinearMap.zero_apply _
   rw [h0]
@@ -512,7 +514,7 @@ omit [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 `μ^{K β}`, for `β = μ x₀`, as `μ^{K β}(x₀)` plus the weight model `μ_α^1`, with rotations as in
 `fderiv_eq_zero_of_mem_coordSubmodule`, let `y` be a critical point of `‖μ‖²` in the chart with
 `μ y = β`. The critical Hessian at `y` is positive semidefinite on the preimage `K_y` under `dψ_y`
-of the vectors whose coordinates of positive weight vanish, and `dim K_y + ind_y ‖μ‖² = dim M`. -/
+of the vectors whose coordinates of negative weight vanish, and `dim K_y + ind_y ‖μ‖² = dim M`. -/
 private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
     (hσ : σ.IsNondegenerate) (h : σ.IsEquivariantMomentMap μ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
@@ -525,9 +527,9 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
       ∀ y ∈ ψ.source, ∃ y' ∈ ψ.source, ψ y' = weightRotation θ (ψ y) ∧ μ y' = μ y)
     {y : M} (hy : y ∈ ψ.source) (hc : mvfderiv I' (momentNormSq μ K) y = 0)
     (hμ : μ y = μ x₀) :
-    (∀ v : TangentSpace I' y, mvfderiv I' ψ y v ∈ coordSubmodule {k | ¬0 < α k 1} →
+    (∀ v : TangentSpace I' y, mvfderiv I' ψ y v ∈ coordSubmodule {k | ¬α k 1 < 0} →
         0 ≤ criticalHessian I' (momentNormSq μ K) y v v) ∧
-      finrank ℝ ((coordSubmodule {k | ¬0 < α k 1}).comap (mvfderiv I' ψ y :
+      finrank ℝ ((coordSubmodule {k | ¬α k 1 < 0}).comap (mvfderiv I' ψ y :
           TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) +
         manifoldMorseIndex I' (momentNormSq μ K) y = finrank ℝ E' := by
   have hn : (∞ : WithTop ℕ∞) ≠ 0 := by simp
@@ -542,7 +544,7 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
   refine ⟨fun v hv ↦ (criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm (by simp) hy hf
     hc v).symm ▸ hessianQuadraticForm_nonneg_of_mem_coordSubmodule h hK hKpos hψ hy hμ hv, ?_⟩
   -- `dψ_y` is a linear isomorphism, so `K_y` has the dimension of the vectors whose coordinates
-  -- of positive weight vanish; the Hessian is positive semidefinite there and negative definite on
+  -- of negative weight vanish; the Hessian is positive semidefinite there and negative definite on
   -- their complement, which has dimension the Morse index.
   set Lψ : TangentSpace I' y ≃ₗ[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
     LinearEquiv.ofBijective (mvfderiv I' ψ y : TangentSpace I' y →ₗ[ℝ] _)
@@ -554,11 +556,11 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
     manifoldMorseIndex_eq_morseIndex_comp_symm (by simp) hy hf hc, morseIndex_def,
     ← sigPos_neg, QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
-      (isCompl_coordSubmodule {k | ¬0 < α k 1}).symm
+      (isCompl_coordSubmodule {k | ¬α k 1 < 0}).symm
       (posDef_restrict_neg_hessianQuadraticForm h hK hψ hrot hy hμ hz0)
       fun w hw ↦ by
         simpa using hessianQuadraticForm_nonneg_of_mem_coordSubmodule h hK hKpos hψ hy hμ hw,
-    Submodule.finrank_add_eq_of_isCompl (isCompl_coordSubmodule {k | ¬0 < α k 1})]
+    Submodule.finrank_add_eq_of_isCompl (isCompl_coordSubmodule {k | ¬α k 1 < 0})]
   exact Lψ.finrank_eq.symm
 
 /-- **Minimal degeneracy of the norm square of a nonabelian moment map at a central value.** Let a
@@ -607,13 +609,13 @@ theorem exists_minimizingManifold_momentNormSq_of_adjoint_eq (h : σ.IsEquivaria
     (hσ.isNondegenerate.nondegenerate_bilinFormAt x₀)).1 (mem_criticalPoints.2 hx₀)
   obtain ⟨n, ψ, α, hx₀ψ, -, hψ, hrot⟩ := h.exists_weightChart_of_adjoint_eq hσ hG hξ hx₀'
   -- `Ψ` is `ψ` read in a Euclidean space through `e`, and `S` corresponds to the vectors whose
-  -- coordinates of positive weight vanish.
+  -- coordinates of negative weight vanish.
   set e : (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃L[ℝ]
       EuclideanSpace ℝ (Fin (finrank ℝ (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) :=
     ContinuousLinearEquiv.ofFinrankEq (by simp)
-  set S := (coordSubmodule {k | ¬0 < α k 1}).comap e.symm.toLinearEquiv.toLinearMap
+  set S := (coordSubmodule {k | ¬α k 1 < 0}).comap e.symm.toLinearEquiv.toLinearMap
   have hmem (z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-      e z ∈ S ↔ z ∈ coordSubmodule {k | ¬0 < α k 1} := by
+      e z ∈ S ↔ z ∈ coordSubmodule {k | ¬α k 1 < 0} := by
     simp [S]
   have hsrc : ∀ᶠ y in 𝓝 x₀, y ∈ ψ.source := ψ.open_source.mem_nhds hx₀ψ
   -- The differential of `Ψ = e ∘ ψ` is `e ∘ dψ`.
@@ -636,7 +638,7 @@ theorem exists_minimizingManifold_momentNormSq_of_adjoint_eq (h : σ.IsEquivaria
       hσ.isNondegenerate h hK hKpos hψ hrot hy hc (hly hc)
     refine ⟨fun v hv ↦ h1 v ((hmem _).1 (hDy v ▸ hv)), ?_⟩
     have hKy : S.comap (mvfderiv I' (fun x ↦ e (ψ x)) y : TangentSpace I' y →ₗ[ℝ] _) =
-        (coordSubmodule {k | ¬0 < α k 1}).comap (mvfderiv I' ψ y : TangentSpace I' y →ₗ[ℝ]
+        (coordSubmodule {k | ¬α k 1 < 0}).comap (mvfderiv I' ψ y : TangentSpace I' y →ₗ[ℝ]
           EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) := by
       ext v
       simp only [Submodule.mem_comap, ContinuousLinearMap.coe_coe, hDy, hmem]

@@ -28,10 +28,10 @@ and the constant path at `x` has action `h₀(π x) - h₁(π x)` (`TauCeti.cota
 The paths `t ↦ u(s, t)` of a strip `u : ℝ × [0, 1] → V × V'` with `u(s, 0) ∈ L₀` and
 `u(s, 1) ∈ L₁` are paths from `L₀` to `L₁`.
 
-The main result is that the symplectic area of such a strip over `[a, b] × [0, 1]` is the drop of
-the action between the two ends
+The main result is that the symplectic area of such a strip over `[a, b] × [0, 1]` is the gain
+of the action between the two ends
 (`TauCeti.integral_strongDualCotangentSymplecticForm_eq_cotangentAction_sub`), with the
-convention `ω = -dλ` of `TauCeti.strongDualCotangentSymplecticForm`. This is Green's formula
+convention `ω = dλ` of `TauCeti.strongDualCotangentSymplecticForm`. This is Green's formula
 (`ContinuousLinearMap.integral_bilinear_fderiv_sub_prod_Icc`) for `u^*λ`: the boundary integrals
 along the two vertical sides are the action integrals, and those along the horizontal sides
 integrate the exact restrictions of `λ` to `L₀` and `L₁`
@@ -39,7 +39,7 @@ integrate the exact restrictions of `λ` to `L₀` and `L₁`
 
 For a strip that is holomorphic for an almost complex structure `J` tamed by `ω`, the normalized
 energy density is the area density, so the energy of the strip over `[a, b] × [0, 1]` equals the
-action drop (`TauCeti.stdComplexLineEnergy_eq_cotangentAction_sub`), the action decreases along
+action gain (`TauCeti.stdComplexLineEnergy_eq_cotangentAction_sub`), the action increases along
 the strip (`TauCeti.cotangentAction_le_cotangentAction`), and a strip whose actions converge at
 both ends has energy equal to the difference of the limits
 (`TauCeti.stdComplexLineEnergy_eq_of_tendsto_cotangentAction`). The theorem is stated for the
@@ -49,7 +49,7 @@ uniformly to zero, and `h₀`, `h₁` are continuous at `π x₋` and `π x₊`,
 `TauCeti.tendsto_cotangentAction_of_tendstoUniformlyOn` computes those limits as the critical
 values `A(x₋)` and `A(x₊)`. Thus `TauCeti.stdComplexLineEnergy_eq_of_tendstoUniformlyOn` gives the
 energy identity of Lagrangian Floer theory for exact Lagrangians,
-`E(u) = A(x₋) - A(x₊)`, which bounds the energy of every such strip connecting two given
+`E(u) = A(x₊) - A(x₋)`, which bounds the energy of every such strip connecting two given
 intersection points.
 
 ## Main declarations
@@ -58,7 +58,7 @@ intersection points.
 * `TauCeti.integral_cotangentLiouvilleForm_differential_graph`: along a path in `graph dh`, the
   Liouville form integrates to the change of `h`.
 * `TauCeti.integral_strongDualCotangentSymplecticForm_eq_cotangentAction_sub`: the symplectic
-  area of a strip with boundary on the two graphs is the drop of its action.
+  area of a strip with boundary on the two graphs is the gain of its action.
 * `TauCeti.stdComplexLineEnergy_eq_cotangentAction_sub`: the energy identity for holomorphic
   strips over a rectangle.
 * `TauCeti.stdComplexLineEnergy_eq_of_tendsto_cotangentAction`: the energy identity for a whole
@@ -180,10 +180,10 @@ theorem integral_cotangentLiouvilleForm_differential_graph {σ σ' : ℝ → V �
 
 variable {u : ℝ × ℝ → V × StrongDual ℝ V} {h₀ h₁ : V → ℝ} {a b : ℝ}
 
-/-- **The symplectic area of a strip is the drop of its action.** Let `u` be `C²` near the
+/-- **The symplectic area of a strip is the gain of its action.** Let `u` be `C²` near the
 rectangle `[a, b] × [0, 1]`, with its bottom side `t = 0` in the graph of `dh₀` and its top side
 `t = 1` in the graph of `dh₁`. Then the integral of `ω(∂s u, ∂t u)` over the rectangle is the
-action of the path `t ↦ u(a, t)` minus that of `t ↦ u(b, t)`. -/
+action of the path `t ↦ u(b, t)` minus that of `t ↦ u(a, t)`. -/
 theorem integral_strongDualCotangentSymplecticForm_eq_cotangentAction_sub (hab : a ≤ b)
     (hu : ∀ z ∈ Icc a b ×ˢ Icc 0 1, ContDiffAt ℝ 2 u z)
     (hh₀ : ∀ s ∈ Icc a b, DifferentiableAt ℝ h₀ (u (s, 0)).1)
@@ -192,7 +192,7 @@ theorem integral_strongDualCotangentSymplecticForm_eq_cotangentAction_sub (hab :
     (hu₁ : ∀ s ∈ Icc a b, (u (s, 1)).2 = fderiv ℝ h₁ (u (s, 1)).1) :
     ∫ z in Icc a b ×ˢ Icc 0 1, strongDualCotangentSymplecticForm
         (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) =
-      cotangentAction h₀ h₁ (fun t ↦ u (a, t)) - cotangentAction h₀ h₁ (fun t ↦ u (b, t)) := by
+      cotangentAction h₀ h₁ (fun t ↦ u (b, t)) - cotangentAction h₀ h₁ (fun t ↦ u (a, t)) := by
   -- the Liouville form as a continuous bilinear map, `B x v = λ_x(v)`
   let B : (V × StrongDual ℝ V) →L[ℝ] (V × StrongDual ℝ V) →L[ℝ] ℝ :=
     (ContinuousLinearMap.id ℝ (StrongDual ℝ V)).bilinearComp
@@ -241,10 +241,10 @@ theorem integral_strongDualCotangentSymplecticForm_eq_cotangentAction_sub (hab :
   rw [← Icc_prod_Icc, hre, him] at hgreen
   have hω : ∀ z, strongDualCotangentSymplecticForm (fderiv ℝ u z stdComplexLineReal)
       (fderiv ℝ u z stdComplexLineImag) =
-        -(B (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) -
-          B (fderiv ℝ u z stdComplexLineImag) (fderiv ℝ u z stdComplexLineReal)) := fun z ↦ by
+        B (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) -
+          B (fderiv ℝ u z stdComplexLineImag) (fderiv ℝ u z stdComplexLineReal) := fun z ↦ by
     simp [B]
-  simp only [hω, integral_neg, hgreen, hvert a ⟨le_rfl, hab⟩, hvert b ⟨hab, le_rfl⟩,
+  simp only [hω, hgreen, hvert a ⟨le_rfl, hab⟩, hvert b ⟨hab, le_rfl⟩,
     hhor ⟨zero_le_one, le_rfl⟩ hh₁ hu₁, hhor ⟨le_rfl, zero_le_one⟩ hh₀ hu₀, cotangentAction]
   ring
 
@@ -253,7 +253,7 @@ variable {J : AlmostComplexStructure (V × StrongDual ℝ V)}
 /-- **The energy identity for a holomorphic strip over a rectangle.** Let `u` be `C²` near
 `[a, b] × [0, 1]` and holomorphic there for an almost complex structure `J` tamed by `ω`, with its
 bottom side in the graph of `dh₀` and its top side in the graph of `dh₁`. Then the energy of `u`
-over the rectangle is the action of `t ↦ u(a, t)` minus that of `t ↦ u(b, t)`. -/
+over the rectangle is the action of `t ↦ u(b, t)` minus that of `t ↦ u(a, t)`. -/
 theorem stdComplexLineEnergy_eq_cotangentAction_sub
     (hω : strongDualCotangentSymplecticForm.Tames J) (hab : a ≤ b)
     (hu : ∀ z ∈ Icc a b ×ˢ Icc 0 1, ContDiffAt ℝ 2 u z)
@@ -266,7 +266,7 @@ theorem stdComplexLineEnergy_eq_cotangentAction_sub
     strongDualCotangentSymplecticForm.stdComplexLineEnergy J
         (fun z ↦ (fderiv ℝ u z).toLinearMap) (volume.restrict (Icc a b ×ˢ Icc 0 1)) =
       ENNReal.ofReal
-        (cotangentAction h₀ h₁ (fun t ↦ u (a, t)) - cotangentAction h₀ h₁ (fun t ↦ u (b, t))) := by
+        (cotangentAction h₀ h₁ (fun t ↦ u (b, t)) - cotangentAction h₀ h₁ (fun t ↦ u (a, t))) := by
   have hR : MeasurableSet (Icc a b ×ˢ Icc (0 : ℝ) 1) := measurableSet_Icc.prod measurableSet_Icc
   have hnn : ∀ z ∈ Icc a b ×ˢ Icc 0 1, 0 ≤ strongDualCotangentSymplecticForm
       (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) := fun z hz ↦ by
@@ -288,9 +288,9 @@ theorem stdComplexLineEnergy_eq_cotangentAction_sub
       (hcont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
       (ae_restrict_of_forall_mem hR hnn)]
 
-/-- **The action decreases along a holomorphic strip.** Under the hypotheses of
-`TauCeti.stdComplexLineEnergy_eq_cotangentAction_sub`, the action of `t ↦ u(b, t)` is at most
-that of `t ↦ u(a, t)`. -/
+/-- **The action increases along a holomorphic strip.** Under the hypotheses of
+`TauCeti.stdComplexLineEnergy_eq_cotangentAction_sub`, the action of `t ↦ u(a, t)` is at most
+that of `t ↦ u(b, t)`. -/
 theorem cotangentAction_le_cotangentAction
     (hω : strongDualCotangentSymplecticForm.Tames J) (hab : a ≤ b)
     (hu : ∀ z ∈ Icc a b ×ˢ Icc 0 1, ContDiffAt ℝ 2 u z)
@@ -300,7 +300,7 @@ theorem cotangentAction_le_cotangentAction
     (hh₁ : ∀ s ∈ Icc a b, DifferentiableAt ℝ h₁ (u (s, 1)).1)
     (hu₀ : ∀ s ∈ Icc a b, (u (s, 0)).2 = fderiv ℝ h₀ (u (s, 0)).1)
     (hu₁ : ∀ s ∈ Icc a b, (u (s, 1)).2 = fderiv ℝ h₁ (u (s, 1)).1) :
-    cotangentAction h₀ h₁ (fun t ↦ u (b, t)) ≤ cotangentAction h₀ h₁ (fun t ↦ u (a, t)) := by
+    cotangentAction h₀ h₁ (fun t ↦ u (a, t)) ≤ cotangentAction h₀ h₁ (fun t ↦ u (b, t)) := by
   have h := integral_strongDualCotangentSymplecticForm_eq_cotangentAction_sub hab hu hh₀ hh₁ hu₀ hu₁
   have hnn : ∀ z ∈ Icc a b ×ˢ Icc 0 1, 0 ≤ strongDualCotangentSymplecticForm
       (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) := fun z hz ↦ by
@@ -313,7 +313,7 @@ theorem cotangentAction_le_cotangentAction
 `ℝ × [0, 1]` and holomorphic there for an almost complex structure `J` tamed by `ω`, with
 `u(s, 0)` in the graph of `dh₀` and `u(s, 1)` in the graph of `dh₁`. If the actions of the paths
 `t ↦ u(s, t)` tend to `A₁` as `s → -∞` and to `A₂` as `s → ∞`, then the energy of `u` is
-`A₁ - A₂`. If the paths `t ↦ u(s, t)` converge as `s → ∓∞` to the constant paths at
+`A₂ - A₁`. If the paths `t ↦ u(s, t)` converge as `s → ∓∞` to the constant paths at
 intersection points `x₋` and `x₊`, uniformly together with their `t`-derivatives, and `h₀` and
 `h₁` are continuous at `π x₋` and `π x₊`, then `A₁` and `A₂` are the critical values
 `h₀(π x₋) - h₁(π x₋)` and `h₀(π x₊) - h₁(π x₊)` of the action; this theorem assumes only the
@@ -330,14 +330,14 @@ theorem stdComplexLineEnergy_eq_of_tendsto_cotangentAction
     (htop : Tendsto (fun s ↦ cotangentAction h₀ h₁ (fun t ↦ u (s, t))) atTop (𝓝 A₂)) :
     strongDualCotangentSymplecticForm.stdComplexLineEnergy J
         (fun z ↦ (fderiv ℝ u z).toLinearMap) (volume.restrict ((univ : Set ℝ) ×ˢ Icc 0 1)) =
-      ENNReal.ofReal (A₁ - A₂) := by
-  -- exhaust the strip by the rectangles `[-n, n] × [0, 1]`, on which `-A` increases by the energy
+      ENNReal.ofReal (A₂ - A₁) := by
+  -- exhaust the strip by the rectangles `[-n, n] × [0, 1]`, on which `A` increases by the energy
   have hRsub (n : ℕ) : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) le_rfl
-  rw [SymplecticForm.stdComplexLineEnergy_def, ← neg_sub_neg]
+  rw [SymplecticForm.stdComplexLineEnergy_def]
   refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (F := fun s ↦
-    -cotangentAction h₀ h₁ (fun t ↦ u (s, t))) (fun n ↦ ?_) hbot.neg htop.neg
-  rw [neg_sub_neg, ← SymplecticForm.stdComplexLineEnergy_def]
+    cotangentAction h₀ h₁ (fun t ↦ u (s, t))) (fun n ↦ ?_) hbot htop
+  rw [← SymplecticForm.stdComplexLineEnergy_def]
   exact stdComplexLineEnergy_eq_cotangentAction_sub hω (neg_le_self n.cast_nonneg)
     (fun z hz ↦ hu z (hRsub n hz)) (fun z hz ↦ hJ z (hRsub n hz)) (fun s _ ↦ hh₀ s)
     (fun s _ ↦ hh₁ s) (fun s _ ↦ hu₀ s) (fun s _ ↦ hu₁ s)
@@ -346,8 +346,8 @@ theorem stdComplexLineEnergy_eq_of_tendsto_cotangentAction
 Suppose a holomorphic strip with boundary on the exact graphs of `dh₀` and `dh₁` converges in the
 path direction, uniformly to constant paths at `x₀` and `x₁` as the strip coordinate tends to
 `-∞` and `+∞`, with the base components of its path derivatives tending uniformly to zero on
-`(0, 1]`. Then its energy is the difference between `h₀ - h₁` at the base points of `x₀` and
-`x₁`.
+`(0, 1]`. Then its energy is the difference between `h₀ - h₁` at the base points of `x₁` and
+`x₀`.
 
 In Floer applications the boundary conditions and asymptotic convergence make `x₀` and `x₁`
 intersection points of the two exact graphs. The statement needs only continuity of the two
@@ -373,7 +373,7 @@ theorem stdComplexLineEnergy_eq_of_tendstoUniformlyOn
     strongDualCotangentSymplecticForm.stdComplexLineEnergy J
         (fun z ↦ (fderiv ℝ u z).toLinearMap)
         (volume.restrict ((univ : Set ℝ) ×ˢ Icc 0 1)) =
-      ENNReal.ofReal ((h₀ x₀.1 - h₁ x₀.1) - (h₀ x₁.1 - h₁ x₁.1)) := by
+      ENNReal.ofReal ((h₀ x₁.1 - h₁ x₁.1) - (h₀ x₀.1 - h₁ x₀.1)) := by
   apply stdComplexLineEnergy_eq_of_tendsto_cotangentAction hω hu hJ hh₀ hh₁ hu₀ hu₁
   · exact tendsto_cotangentAction_of_tendstoUniformlyOn hbot hbot' hh₀neg hh₁neg
   · exact tendsto_cotangentAction_of_tendstoUniformlyOn htop htop' hh₀pos hh₁pos

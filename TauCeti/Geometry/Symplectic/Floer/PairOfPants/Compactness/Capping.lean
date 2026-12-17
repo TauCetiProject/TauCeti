@@ -87,7 +87,7 @@ of loops are not defined on `M`; their role is played by the change of capped ac
 solution `u` in the coordinates `(s, t)` of the end at `0`, with asymptotic loops `x₀` as `s → ∞`
 and `x_∞` as `s → -∞`. In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, its Floer energy
 over every measurable subset of the capped plane is at most
-`∫ (u ∘ φ_0)^*ω + ∫₀¹ H_0(t, x₀(t)) dt - ∫₀¹ H_∞(t, x_∞(t)) dt + B_1 + (B_0 + B_1 + B_∞)`
+`∫ (u ∘ φ_0)^*ω - ∫₀¹ H_0(t, x₀(t)) dt + ∫₀¹ H_∞(t, x_∞(t)) dt + B_1 + (B_0 + B_1 + B_∞)`
 (`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le`), whose first three terms are
 the capped action of the input minus that of the output, for caps related by `u`. The
 compactness theorem over a compact parameter window in a symplectic chart `φ : M ⊇ U → V`, such
@@ -525,7 +525,7 @@ pair of pants with Hamiltonians `Hb`, with `Lₖ ∈ C`. Read `uₖ` in the coor
 end at `0`, and suppose that its loops converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as
 `s → -∞`, that its area density in these coordinates is integrable over the strip `ℝ × [0, 1]`, that
 the change of capped action
-`∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`, and that
+`∫ (uₖ ∘ φ_0)^*ω - ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt + ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`, and that
 `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`. Then there are a subsequence `ψ`, a limit `L₀ ∈ C` of `L_{ψ n}`,
 a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + Bb 1 + ∑ r, Bb r`, and a map `v`, continuous on `Ω \ Z`
 with values in `K`, such that along `ψ` every disc about a point of `Z` eventually carries Floer
@@ -570,8 +570,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+        (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
       (∀ k, MapsTo (u k) Ω K) →
       ∃ (ψ : ℕ → ℕ) (L₀ : ℝ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧ L₀ ∈ C ∧
         Tendsto (fun n ↦ L (ψ n)) atTop (𝓝 L₀) ∧ ↑Z ⊆ Ω ∧

@@ -30,7 +30,7 @@ in the coordinates of `S` and of `S'` respectively, the second after the change 
 along `ψ`. The two cut loops along the middle of the neck are the same loop, by the
 gluing law of the end lifts, and they carry the same Hamiltonian `Hb q = Ha ∞`, with opposite
 signs: an input of `S` and the output of `S'`. So their actions cancel, and the energy over `Σ_R`
-is the signed sum of the actions of the four boundary loops of `Σ_R` minus the integrated
+is the signed sum of the actions of the four boundary loops of `Σ_R` plus the integrated
 curvature. With the curvature bound
 `TauCeti.SymplecticForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_le`, the energy
 differs from this sum by at most the six end bounds, uniformly in `L` and `R`, and for solutions of
@@ -187,7 +187,7 @@ private theorem integral_floerEnergyDensity_plumbedPerturbation_receiving (ω : 
           (fun t ↦ u (Complex.equivRealProdCLM
             (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) +
         ω.hamiltonianAction (Hb q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(L / 2) + ↑t * Complex.I)))) -
+          (q.cylindricalEndLift (↑(L / 2) + ↑t * Complex.I)))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
             {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2},
           ω.hamiltonianCurvature
@@ -257,7 +257,7 @@ private theorem integral_floerEnergyDensity_plumbedPerturbation_inserted (ω : S
           (fun t ↦ u (Complex.equivRealProdCLM
             (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I)))))) -
         ω.hamiltonianAction (Hb q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(L / 2) + ↑t * Complex.I)))) -
+          (q.cylindricalEndLift (↑(L / 2) + ↑t * Complex.I)))) +
         ∫ z in realChart (q.plumbingMap L) '' (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
             {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}),
           ω.hamiltonianCurvature
@@ -315,9 +315,9 @@ period-one `C¹` Hamiltonians `Hb`, along a neck of length `L > 4`, where `Hb q 
 `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)`. Let `u` be a map which is `C²` on the four-punctured
 sphere `ℂ ∖ {0, 1, ψ(1)}`. For `R ≥ L / 2` the Floer energy of `u` over the truncated plumbed
 sphere `Σ_R = q.plumbedTruncation L R` is the signed sum of the Hamiltonian actions of its four
-boundary loops, minus the integrated curvature:
+boundary loops, plus the integrated curvature:
 
-`∫_{Σ_R} E = ∑_{r ≠ q} ±A_{Hb r}(ℓ_r) + ∑_{r ≠ ∞} A_{Ha r}(ψ ∘ ℓ'_r) - ∫_{Σ_R} R_K(u)`.
+`∫_{Σ_R} E = ∑_{r ≠ q} ±A_{Hb r}(ℓ_r) + ∑_{r ≠ ∞} A_{Ha r}(ψ ∘ ℓ'_r) + ∫_{Σ_R} R_K(u)`.
 
 Here `ℓ_r(t) = u(φ_r(±R + i t))` are the loops along the circles `±s = R` of the two remaining ends
 of the receiving pair of pants, and `(ψ ∘ ℓ'_r)(t) = u(ψ(φ_r(R + i t)))` are the images under the
@@ -340,7 +340,7 @@ theorem integral_floerEnergyDensity_plumbedTruncation_eq_sum_hamiltonianAction
             (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) +
         (∑ r ∈ Finset.univ.erase inf, ω.hamiltonianAction (Ha r)
           (fun t ↦ u (Complex.equivRealProdCLM
-            (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I)))))) -
+            (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I)))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R, ω.hamiltonianCurvature
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -409,7 +409,7 @@ theorem abs_integral_floerEnergyDensity_plumbedTruncation_sub_sum_le
             (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I))))))| ≤
       ∑ r, Ba r + ∑ r, Bb r := by
   rw [integral_floerEnergyDensity_plumbedTruncation_eq_sum_hamiltonianAction ω hq hHa hHb hHas
-    hHbs hab hL hR hu, sub_sub_cancel_left, abs_neg]
+    hHbs hab hL hR hu, add_sub_cancel_left]
   exact ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le hq hHa hHb hHas hHbs hab hL
     hBa hBb u _
 

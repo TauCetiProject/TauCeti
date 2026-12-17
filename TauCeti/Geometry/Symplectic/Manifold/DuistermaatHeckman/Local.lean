@@ -31,27 +31,27 @@ coordinates in which the Duistermaat–Heckman measure `μ_* |σᴺ / N!|` is co
 orbits, the moment value `c`, and a slice of the reduced space `μ⁻¹(c) / G`.
 
 **The pairing with the orbits.** Since the orbits are isotropic and `μ ∘ Φ_s` is the projection to
-`c`, an orbit direction pairs with every vector by its action component:
+`c`, an orbit direction pairs with every vector by minus its action component:
 
-`σ(Y_M, dΦ_s(Z, b, w)) = b Y`
+`σ(Y_M, dΦ_s(Z, b, w)) = -b Y`
 
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_fundamentalVectorField_mfderiv_torusAngleMap`),
 and `dΦ_s(Y, 0, 0) = Y_M` (`TauCeti.mfderiv_torusAngleMap_inl`). So in these coordinates `σ` is
-`∑ᵢ dXᵢ ∧ dcᵢ + β` for a two-form `β` with no `dXᵢ` component.
+`∑ᵢ dcᵢ ∧ dXᵢ + β` for a two-form `β` with no `dXᵢ` component.
 
 **The volume form.** Let `Rᵢ ∈ 𝔤` and `Dⱼ ∈ 𝔤*` be dual bases, `Dⱼ Rᵢ = δᵢⱼ`, of dimension `m`,
 and `t` a family of `n` pairs of vectors of `F`. On the frame consisting of the pairs
 `(Rᵢ, 0, 0), (0, Dᵢ, 0)` followed by the pairs `(0, 0, t)` (`TauCeti.torusSliceFrame`), the
-pullback of the symplectic volume form `σ ^ (n + m) / (n + m)!` is the value on `t` of the volume
-form `σ ^ n / n!` pulled back along the slice `y ↦ s (c, y)`:
+pullback of the symplectic volume form `σ ^ (n + m) / (n + m)!` is `(-1)ᵐ` times the value on `t`
+of the volume form `σ ^ n / n!` pulled back along the slice `y ↦ s (c, y)`:
 
-`(Φ_s^* (σ ^ (n + m) / (n + m)!))(R, D, t) = (s(c, ·)^* (σ ^ n / n!))(t)`
+`(Φ_s^* (σ ^ (n + m) / (n + m)!))(R, D, t) = (-1)ᵐ (s(c, ·)^* (σ ^ n / n!))(t)`
 
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.volumeForm_mfderiv_torusSliceFrame`). Only the pairs
-`dXᵢ ∧ dcᵢ` and the slice part of `β` contribute to the top power
-(`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv`), and `G`
-preserves `σ`. The pullback along the slice is the reduced symplectic form of `μ⁻¹(c) / G` read in
-the slice, since the reduced form pulls back to the restriction of `σ` to the level.
+`dcᵢ ∧ dXᵢ` and the slice part of `β` contribute to the top power
+(`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`), and
+`G` preserves `σ`. The pullback along the slice is the reduced symplectic form of `μ⁻¹(c) / G` read
+in the slice, since the reduced form pulls back to the restriction of `σ` to the level.
 
 **The measure.** For bases `R` of `𝔤`, `D` of `𝔤*` and `t` of `F`, the frame is a basis of
 `𝔤 × 𝔤* × F` (`TauCeti.torusSliceBasis`). On an open set `W` of coordinates on which `Φ_s` is
@@ -66,7 +66,7 @@ the density does not depend on the angles, integrating out a box of angles of vo
 Fubini step not carried out here, leaves the density `v` times the reduced symplectic volume of
 the slice. For
 `F = 0` and `n = 0` the slice is a point, and the frame is the standard frame of the angle
-coordinates of a symplectic toric manifold, on which the volume form takes the value `1`.
+coordinates of a symplectic toric manifold, on which the volume form takes the value `(-1)ᵐ`.
 
 ## Main definitions
 
@@ -79,7 +79,7 @@ coordinates of a symplectic toric manifold, on which the volume form takes the v
 ## Main results
 
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.volumeForm_mfderiv_torusSliceFrame`: the symplectic
-  volume form in angle–slice coordinates is the volume form of the slice.
+  volume form in angle–slice coordinates is `(-1)ᵐ` times the volume form of the slice.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_withDensity_restrict_torusAngleMap`: the
   Liouville measure in angle–slice coordinates.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_restrict_liouvilleMeasure_image_torusAngleMap`:
@@ -282,8 +282,9 @@ variable {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra 
 /-- **The symplectic volume form in angle–slice coordinates.** Let `s` be a family of sections of
 the moment map over an open set `U`, let `Rᵢ ∈ 𝔤` and `Dⱼ ∈ 𝔤*` be dual, `Dⱼ Rᵢ = δᵢⱼ`, and let
 `t` be `n` pairs of vectors of `F`. At `(X, (c, y))` with `(c, y) ∈ U`, the volume form
-`σ ^ (n + m) / (n + m)!` takes on the image of the angle–slice frame the value on `t` of the
-volume form `σ ^ n / n!` pulled back along the slice `y ↦ s (c, y)`, the slice density. -/
+`σ ^ (n + m) / (n + m)!` takes on the image of the angle–slice frame `(-1)ᵐ` times the value on
+`t` of the volume form `σ ^ n / n!` pulled back along the slice `y ↦ s (c, y)`, the slice
+density. -/
 theorem volumeForm_mfderiv_torusSliceFrame (h : σ.HamiltonianTorusData μ) (hU : IsOpen U)
     (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × F) I' ∞ s U)
     (hμs : ∀ q ∈ U, (LinearMap.toContinuousLinearMap (μ (s q)) : StrongDual ℝ E) = q.1)
@@ -293,27 +294,26 @@ theorem volumeForm_mfderiv_torusSliceFrame (h : σ.HamiltonianTorusData μ) (hU 
     (σ.volumeForm (n + m)).val (torusAngleMap I G s (X, (c, y)))
         (fun r ↦ mfderiv 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (torusAngleMap I G s) (X, (c, y))
           (torusSliceFrame R D t (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 (n + m)) r)))) =
-      σ.sliceDensity s t (X, (c, y)) := by
+      (-1) ^ m * σ.sliceDensity s t (X, (c, y)) := by
   set x := torusAngleMap I G s (X, (c, y))
   set g := mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G)
   set L := mfderiv 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (torusAngleMap I G s) (X, (c, y))
-  -- The angle vectors pair with every frame vector by its action component.
+  -- The angle vectors pair with every frame vector by minus its action component.
   have hpair (i : Fin (n + m)) (hi : (i : ℕ) < m) (v : E × (StrongDual ℝ E × F)) :
-      σ.val x ![L (torusSliceFrame R D t (i, 0)), L v] = v.2.1 (R ⟨i, hi⟩) := by
+      σ.val x ![L (torusSliceFrame R D t (i, 0)), L v] = -v.2.1 (R ⟨i, hi⟩) := by
     rw [torusSliceFrame_zero R D t hi, mfderiv_torusAngleMap_inl hU hs hq,
       ← SmoothBundleForm.eval₂_apply]
     exact h.eval₂_fundamentalVectorField_mfderiv_torusAngleMap hU hs hμs hq X _ v
   have h₀₀ (i j : Fin (n + m)) (hi : (i : ℕ) < m) :
       σ.val x ![L (torusSliceFrame R D t (i, 0)), L (torusSliceFrame R D t (j, 0))] = 0 := by
-    rw [hpair i hi, torusSliceFrame_snd_fst]
-    simp
+    simp [hpair i hi, torusSliceFrame_snd_fst]
   have h₀₁ (i j : Fin (n + m)) (hi : (i : ℕ) < m) :
       σ.val x ![L (torusSliceFrame R D t (i, 0)), L (torusSliceFrame R D t (j, 1))] =
-        if i = j then 1 else 0 := by
+        if i = j then -1 else 0 := by
     rw [hpair i hi, torusSliceFrame_snd_fst]
     by_cases hj : (j : ℕ) < m
     · simp only [hj, dite_true, Fin.one_eq_zero_iff, OfNat.ofNat_ne_one, ite_false, hRD]
-      exact if_congr (by simp [Fin.ext_iff]) rfl rfl
+      simp [neg_ite, Fin.ext_iff]
     · have hij : i ≠ j := fun hij ↦ hj (hij ▸ hi)
       simp [hj, hij]
   -- `g` preserves `σ`, hence its volume forms.
@@ -332,9 +332,10 @@ theorem volumeForm_mfderiv_torusSliceFrame (h : σ.HamiltonianTorusData μ) (hU 
     rw [mfderiv_torusAngleMap_inr hU hs hq]
     exact congrArg _ (congrArg (fun A ↦ A w) hsι.mfderiv).symm
   rw [SmoothTwoForm.volumeForm_apply, smul_apply, smul_eq_mul,
-    ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv _
-      (fun ij ↦ L (torusSliceFrame R D t ij)) h₀₀ h₀₁]
-  refine Eq.trans ?_ (σ.sliceDensity_apply s t X c y).symm
+    ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv_eq_mul_prod _
+      (fun ij ↦ L (torusSliceFrame R D t ij)) (fun _ ↦ -1) h₀₀ (fun i j hi ↦ h₀₁ i j hi),
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  refine congrArg _ (Eq.trans ?_ (σ.sliceDensity_apply s t X c y).symm)
   rw [← congrFun hvol (s (c, y))]
   refine Eq.trans ?_ (TauCeti.mpullback_apply _ _ (s (c, y)) _).symm
   rw [SmoothTwoForm.volumeForm_apply, smul_apply, smul_eq_mul]
@@ -374,8 +375,10 @@ theorem map_withDensity_restrict_torusAngleMap {m n : ℕ} [Fact (finrank ℝ E'
       hU hs (hWU p hp) p.1).mdifferentiableWithinAt) hinj, restrict_withDensity hWo.measurableSet]
   refine congrArg _ (withDensity_congr_ae ((ae_restrict_iff' hWo.measurableSet).2
     (Filter.Eventually.of_forall fun ⟨X, c, y⟩ hp ↦ ?_)))
+  -- The sign `(-1)ᵐ` of the volume form disappears in the absolute value.
   simp_rw [torusSliceBasis_apply,
-    h.volumeForm_mfderiv_torusSliceFrame hU hs hμs R D hRD t (hWU _ hp)]
+    h.volumeForm_mfderiv_torusSliceFrame hU hs hμs R D hRD t (hWU _ hp), abs_mul,
+    abs_neg_one_pow, one_mul]
 
 /-- **The local Duistermaat–Heckman formula.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_withDensity_restrict_torusAngleMap`, the image

@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # The strict Legendrian neighbourhood theorem
@@ -41,14 +42,14 @@ closedness of its image is assumed.
 The proof follows Kriegl and Michor.
 
 * **First-order identification.** The normal bundle of `ι` is identified with `T^* Λ × ℝ` by
-  `[v] ↦ (dα(dι ·, v), α(v))`
-  (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfIsLegendrianImmersion`), and composing its
-  inverse with the normal exponential for an auxiliary metric gives a partial diffeomorphism `Ψ`
-  from `J¹Λ` to `M` with `Ψ(0_q, 0) = ι q`. Along the zero section its differential sends
-  `((u, 0), 0)` to `dι u` and `((0, p), c)` to a vector `v` with `α(v) = c` and
-  `dα(dι ·, v) = p`. Hence `Ψ^* α` and `dz - λ` take the same value at the zero section, and their
-  exterior derivatives agree on every pair of vectors one of which is tangent to the zero section.
-  They may differ on pairs of vertical vectors.
+  `[v] ↦ (dα(v, dι ·), α(v))`
+  (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfIsLegendrianImmersion`), and composing the
+  fibrewise negation `(ξ, z) ↦ (-ξ, z)` of `J¹Λ`, its inverse and the normal exponential for an
+  auxiliary metric gives a partial diffeomorphism `Ψ` from `J¹Λ` to `M` with `Ψ(0_q, 0) = ι q`.
+  Along the zero section its differential sends `((u, 0), 0)` to `dι u` and `((0, p), c)` to a
+  vector `v` with `α(v) = c` and `dα(dι ·, v) = p`. Hence `Ψ^* α` and `dz - λ` take the same
+  value at the zero section, and their exterior derivatives agree on every pair of vectors one of
+  which is tangent to the zero section. They may differ on pairs of vertical vectors.
 * **Contactness of the interpolation.** The zero section is Legendrian for both forms, so its
   tangent space is a coisotropic subspace of the common hyperplane `ker (dz - λ)`, and the
   agreement above keeps every interpolation `(1 - t) (dz - λ) + t Ψ^* α` contact along the zero
@@ -120,6 +121,24 @@ variable (I) in
 /-- The point `(0_q, 0)` of the one-jet space `J¹Λ = T^* Λ × ℝ` over `q`. -/
 private abbrev jetZero (q : Λ) : CotangentBundle I Λ × ℝ :=
   (zeroSection (E →L[ℝ] ℝ) (fun x : Λ ↦ TangentSpace I x →L[ℝ] ℝ) q, 0)
+
+variable (Λ I) in
+/-- The fibrewise negation `(ξ, z) ↦ (-ξ, z)` of the one-jet space `J¹Λ = T^* Λ × ℝ`. -/
+private def jetNeg : (CotangentBundle I Λ × ℝ) ≃ₘ^∞⟮(I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ),
+    (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)⟯ (CotangentBundle I Λ × ℝ) :=
+  (vectorBundleScalarDiffeomorph (F := E →L[ℝ] ℝ)
+    (V := fun x : Λ ↦ TangentSpace I x →L[ℝ] ℝ) (I := I) (n := ∞) (fun _ : Λ ↦ (-1 : ℝ))
+    contMDiff_const fun _ ↦ by norm_num).prodCongr (Diffeomorph.refl 𝓘(ℝ) ℝ ∞)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+private theorem jetNeg_apply (z : CotangentBundle I Λ × ℝ) :
+    jetNeg Λ I z = (⟨z.1.proj, (-1 : ℝ) • z.1.snd⟩, z.2) :=
+  Prod.ext (vectorBundleScalarDiffeomorph_apply _ _ _ z.1) rfl
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The fibrewise negation fixes the zero section. -/
+private theorem jetNeg_jetZero (q : Λ) : jetNeg Λ I (jetZero I q) = jetZero I q :=
+  (jetNeg_apply _).trans (congrArg (fun p ↦ (TotalSpace.mk' _ q p, (0 : ℝ))) (smul_zero _))
 
 /-- The first-order conditions on `Ψ : J¹Λ → M` at `(0_q, 0)` relative to `ι : Λ → M` and a
 one-form `α` on `M`: the differential of `Ψ` sends `((u, 0), 0)` to `dι u`, and `Ψ^* α`
@@ -295,16 +314,17 @@ private theorem mfderiv_jetZeroSection_eq {ι : Λ → M} {Ψ : CotangentBundle 
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [J.Boundaryless] [T2Space M]
   [SecondCountableTopology M] in
-/-- A tangent vector at `ι q` representing the normal class that the Legendrian identification
-sends to `(p, c)` has `α`-value `c` and pairs with `dι u` under `dα` to `p u`. -/
+/-- A tangent vector `v` at `ι q` representing the normal class that the Legendrian identification
+sends to `(p, c)` has `α`-value `c` and `dα(v, dι u) = p u`. -/
 private theorem apply_normalRepresentative {ι : SmoothEmbedding I J ∞ Λ M}
     (hι : IsLegendrianImmersion I α.kerDistribution ι) (hn : (∞ : ℕ∞ω) ≠ 0)
     [RiemannianBundle (fun y : M ↦ TangentSpace J y)] {q : Λ}
     (p : TangentSpace I q →L[ℝ] ℝ) (c : ℝ) :
     α.val (ι q) ![ι.normalRepresentative q hn
         ((ι.normalSpaceEquivOfIsLegendrianImmersion hι hn q).symm (p, c))] = c ∧
-      ∀ u, mextDeriv α.val (ι q) ![mfderiv I J ι q u, ι.normalRepresentative q hn
-        ((ι.normalSpaceEquivOfIsLegendrianImmersion hι hn q).symm (p, c))] = p u := by
+      ∀ u, mextDeriv α.val (ι q) ![ι.normalRepresentative q hn
+        ((ι.normalSpaceEquivOfIsLegendrianImmersion hι hn q).symm (p, c)), mfderiv I J ι q u] =
+          p u := by
   have hN : ι.contactPairing α q (ι.normalRepresentative q hn
       ((ι.normalSpaceEquivOfIsLegendrianImmersion hι hn q).symm (p, c))) = (p, c) := by
     rw [← ι.normalSpaceEquivOfIsLegendrianImmersion_normalClass hι hn,
@@ -318,7 +338,7 @@ section, with `Ψ(0_q, 0) = ι q`, which satisfies the first-order conditions at
 differential at `(0_q, 0)` sends `((u, 0), 0)` to `dι u`, `Ψ^* α` evaluates a tangent vector `w` at
 `(0_q, 0)` to `w₂`, and `dα(dι u, dΨ w) = w₁₂ u`. It is the normal exponential for an auxiliary
 metric, read through the identification of the normal bundle with `T^* Λ × ℝ` by
-`[v] ↦ (dα(dι ·, v), α(v))`. -/
+`[v] ↦ (dα(v, dι ·), α(v))`, precomposed with the fibrewise negation of `J¹Λ`. -/
 private theorem exists_partialDiffeomorph_jet [Nonempty Λ] (ι : SmoothEmbedding I J ∞ Λ M)
     (hι : IsLegendrianImmersion I α.kerDistribution ι) :
     ∃ Ψ : PartialDiffeomorph ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) J
@@ -339,32 +359,37 @@ private theorem exists_partialDiffeomorph_jet [Nonempty Λ] (ι : SmoothEmbeddin
   let := ι.normalSpaceVectorBundle hn hdim
   obtain ⟨Φ, hΦ0, -, -, -, hΦ⟩ := ι.exists_partialDiffeomorph_normalExp_subset hn hm
     (by norm_cast) hdim isOpen_univ (subset_univ _)
-  -- `Ψ` is the normal exponential, read through `J¹Λ ≃ T^* Λ × ℝ ≃ ν(ι)`.
+  -- `Ψ` is the normal exponential, read through `J¹Λ ≃ J¹Λ ≃ T^* Λ × ℝ ≃ ν(ι)`, where the first
+  -- map negates the covector: the identification pairs `[v]` with `dα(v, dι ·)`, while `dz - λ`
+  -- needs `dα(dι ·, v)`.
   set D := ι.normalBundleDiffeomorphOfIsLegendrianImmersion hι hn hm hm hdim with hD
   have hD0 (q : Λ) :
-      D.symm (jetZero I q) = zeroSection _ (fun x ↦ ι.isImmersion.NormalSpace x hn) q := by
-    rw [hD, normalBundleDiffeomorphOfIsLegendrianImmersion_symm_apply]
+      D.symm (jetNeg Λ I (jetZero I q)) =
+        zeroSection _ (fun x ↦ ι.isImmersion.NormalSpace x hn) q := by
+    rw [jetNeg_jetZero, hD, normalBundleDiffeomorphOfIsLegendrianImmersion_symm_apply]
     exact congrArg (TotalSpace.mk' _ q) (map_zero _)
-  set Ψ := D.symm.toPartialDiffeomorph.trans Φ with hΨ
-  have hΨfun : ⇑Ψ = ι.normalExp hn ∘ D.symm := by
-    rw [hΨ, PartialDiffeomorph.coe_trans, hΦ, Diffeomorph.coe_toPartialDiffeomorph]
+  set Ψ := ((jetNeg Λ I).trans D.symm).toPartialDiffeomorph.trans Φ with hΨ
+  have hΨfun : ⇑Ψ = ι.normalExp hn ∘ D.symm ∘ jetNeg Λ I := by
+    rw [hΨ, PartialDiffeomorph.coe_trans, hΦ, Diffeomorph.coe_toPartialDiffeomorph,
+      Diffeomorph.coe_trans]
   have hsrc (q : Λ) : jetZero I q ∈ Ψ.source := by
     rw [hΨ, PartialDiffeomorph.trans_source]
     exact ⟨by simp, by simpa [hD0] using hΦ0 q⟩
   have hval (q : Λ) : Ψ (jetZero I q) = ι q := by
-    rw [hΨfun, Function.comp_apply, hD0, normalExp_zeroSection]
+    rw [hΨfun, Function.comp_apply, Function.comp_apply, hD0, normalExp_zeroSection]
   -- Along a vertical line, `Ψ` is the normal exponential along a line of a normal space.
   have hver (q : Λ) : IsJetVerticalFirstOrder ι α Ψ q := by
     intro p c
-    set v := (ι.normalSpaceEquivOfIsLegendrianImmersion hι hn q).symm (p, c) with hv
+    set v := (ι.normalSpaceEquivOfIsLegendrianImmersion hι hn q).symm (-p, c) with hv
     have key := mfderiv_jetLine_eq_normalRepresentative ι hn hdim p c v
       (Ψ.mdifferentiableAt hn (hsrc q)) (hΦ ▸ Φ.mdifferentiableAt hn (hΦ0 q)) (by
         funext t
-        simp only [hΨfun, Function.comp_apply, hD,
+        simp only [hΨfun, Function.comp_apply, jetNeg_apply, hD,
           normalBundleDiffeomorphOfIsLegendrianImmersion_symm_apply, hv, ← map_smul, Prod.smul_mk,
-          smul_eq_mul])
+          smul_eq_mul, smul_neg, neg_smul, one_smul])
     rw [key, hv]
-    exact apply_normalRepresentative hι hn p c
+    obtain ⟨hα, hdα⟩ := apply_normalRepresentative hι hn (-p) c
+    exact ⟨hα, fun u ↦ by rw [mextDeriv_apply_swap, hdα, neg_apply, neg_neg]⟩
   have hhor (q : Λ) := mfderiv_jetZeroSection_eq hval (Ψ.mdifferentiableAt hn (hsrc q))
   exact ⟨Ψ, hsrc, hval, fun q ↦ isJetFirstOrder_of_mfderiv hι (hhor q) (hver q)⟩
 

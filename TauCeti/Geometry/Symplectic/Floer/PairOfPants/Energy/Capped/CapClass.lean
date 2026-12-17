@@ -46,8 +46,8 @@ Combined with the energy identity on the capped three-pole sphere
 closed nondegenerate two-form `ω` on a compact manifold, under the same integrability hypothesis
 on the area density and smooth-based-cap hypothesis on the input loops, and every `R`:
 
-* **The energy identity at the class.** `E(u) = a(A) - ∫ R_{K_R}(u)`
-  (`integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub`, in the namespace
+* **The energy identity at the class.** `E(u) = a(A) + ∫ R_{K_R}(u)`
+  (`integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_add`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`): no actions appear, since all three ends are capped.
 
 For a Floer solution `u` of the comparison family with almost complex structures tamed by `ω`,
@@ -208,8 +208,8 @@ period-one `C¹` Hamiltonians. Let `u` be a smooth map of the plane, `C¹` at th
 chart `w ↦ w⁻¹` with the value `y` there, whose symplectic area density is integrable, and whose
 input loops at height `0` have smooth based caps (`h₀`, `h₁`). Then for every `R` the energy of
 `u` for the datum `K_R` of the comparison family is the area of the class `A` of `u` relative to
-the trivial caps at its poles minus the integrated curvature: `E(u) = a(A) - ∫ R_{K_R}(u)`. -/
-theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub
+the trivial caps at its poles plus the integrated curvature: `E(u) = a(A) + ∫ R_{K_R}(u)`. -/
+theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (R : ℝ)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
@@ -231,7 +231,7 @@ theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
       PeriodGroup.area _ _ (threePoleSphereClass a c hu.continuous
-          (tendsto_cocompact_of_continuousAt_update_realChart_inv hy.continuousAt)) -
+          (tendsto_cocompact_of_continuousAt_update_realChart_inv hy.continuousAt)) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x
@@ -243,7 +243,7 @@ theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub
     area_threePoleSphereClass_eq_integral_eval₂ hu hy hA ha₀ ha₁ ha h₀ h₁]
 
 /-- **The classes of solutions of the comparison family are bounded below.** Under the hypotheses of
-`integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub`, with `|H_q| ≤ B_q` and
+`integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_add`, with `|H_q| ≤ B_q` and
 `R ≥ 0`, if `u` solves the Floer equation `(du - X_{K_R})^{0,1} = 0` for almost complex structures
 tamed by `ω`, then the area of its class relative to the trivial caps at its poles is at least
 `-2 (B₀ + B₁ + B_∞)`. The bound does not depend on `R`. -/
@@ -281,7 +281,7 @@ theorem neg_two_mul_sum_le_area_threePoleSphereClass_of_cappedComparisonPerturba
       (hω.integrable_hamiltonianCurvature_cappedComparisonPerturbation hH hHs R hu.continuous)
 
 /-- **The energy cutoff of the comparison family at the class of its members.** Under the
-hypotheses of `integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub`, with
+hypotheses of `integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_add`, with
 `|H_q| ≤ B_q` and `R ≥ 0`, if `u` solves the Floer equation `(du - X_{K_R})^{0,1} = 0` for almost
 complex structures tamed by `ω`, then its energy over every region `D` is at most the area of its
 class relative to the trivial caps at its poles plus `2 (B₀ + B₁ + B_∞)`. The bound does not depend

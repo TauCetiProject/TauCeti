@@ -18,7 +18,7 @@ and give the same Floer equation. Their actions differ by the time average of `c
 (`TauCeti.SymplecticForm.hamiltonianAction_add_const`, and `TauCeti.cappedLoopAction_add_const`
 for capped loops in a manifold). This file shows how the energy identity of the pair of pants
 
-`E(u) = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_K(u)`
+`E(u) = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_K(u)`
 
 absorbs such a change of normalization on its three ends, for a manifold target `M` with a
 two-form `ω`, such as a closed symplectic manifold, and for a symplectic vector space target.

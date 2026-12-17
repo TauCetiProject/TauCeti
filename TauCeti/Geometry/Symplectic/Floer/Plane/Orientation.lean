@@ -61,7 +61,7 @@ around a loop of data and maps is trivial
 map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): the operator
 along `u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, z)`, with
-`K_t` corrected by `-ω(∂t d(μ, z), ·)`. These moved data are as regular along `u` as the original
+`K_t` corrected by `ω(∂t d(μ, z), ·)`. These moved data are as regular along `u` as the original
 data along `u + d(μ, ·)`, because `d` is `C³`, and they are the data of the PSS plane on the end,
 where `d` vanishes. The moved Hamiltonians are in general not those of a PSS
 plane over the disc, which is why the statement for paths of data allows any Hamiltonians there.
@@ -481,7 +481,7 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_eq_ma
 `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path of Floer data on the plane and `d` a family of maps, `C³`
 at every `(μ, z)` with `μ ∈ I`, with every such `d(μ, ·)` vanishing on the end `‖w‖ > r`. Along
 `u`, for `μ ∈ I`, the data read at the target point moved by `d(μ, z)`, with `K_t` corrected by
-`-ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
+`ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). They are the
 original data on the end, and they are as regular along `u` as the original data along
 `u + d(μ, ·)`: these are the hypotheses of
@@ -508,7 +508,7 @@ private theorem pssPlane_moved (ω : SymplecticForm V) {H : ℝ → V → ℝ}
       (J q.1 (q.2 + d q.1)).toLinearMap.toContinuousLinearMap) ((μ, z), u z)) ∧
     (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)) ((μ, z), u z)) ∧
     (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 2 (uncurry fun p y ↦
-      Kt p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)
+      Kt p (y + d p) + ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)
         ((μ, z), u z)) ∧
     (∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       (fun y ↦ J (μ, z) (y + d (μ, z))) =
@@ -516,7 +516,7 @@ private theorem pssPlane_moved (ω : SymplecticForm V) {H : ℝ → V → ℝ}
     (∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       (fun y ↦ Ks (μ, z) (y + d (μ, z))) =
           (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
-        (fun y ↦ Kt (μ, z) (y + d (μ, z)) -
+        (fun y ↦ Kt (μ, z) (y + d (μ, z)) +
           ω (fderiv ℝ (fun w ↦ d (μ, w)) z stdComplexLineImag) y) =
           fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) ∧
     (∀ μ ∈ I, ω.floerConformalSobolevOperator univ cylindricalWeight
@@ -525,7 +525,7 @@ private theorem pssPlane_moved (ω : SymplecticForm V) {H : ℝ → V → ℝ}
       ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J (μ, z) (y + d (μ, z))).toLinearMap.toContinuousLinearMap)
         (fun z y ↦ Ks (μ, z) (y + d (μ, z)))
-        (fun z y ↦ Kt (μ, z) (y + d (μ, z)) -
+        (fun z y ↦ Kt (μ, z) (y + d (μ, z)) +
           ω (fderiv ℝ (fun w ↦ d (μ, w)) z stdComplexLineImag) y) u) := by
   have hEo : IsOpen {z : ℝ × ℝ | r < ‖Complex.equivRealProdCLM.symm z‖} :=
     isOpen_lt continuous_const (by fun_prop)
@@ -545,7 +545,7 @@ private theorem pssPlane_moved (ω : SymplecticForm V) {H : ℝ → V → ℝ}
   · simp only [(hd₀ μ hμ z hz).1, add_zero]
     exact hJr μ hμ z hz
   · simp only [(hd₀ μ hμ z hz).1, (hd₀ μ hμ z hz).2, add_zero, zero_apply, map_zero,
-      LinearMap.zero_apply, sub_zero]
+      LinearMap.zero_apply]
     exact hKr μ hμ z hz
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
     refine ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right MeasurableSet.univ _ _ _
@@ -575,7 +575,7 @@ of the two paths at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq
 Moving the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): along
 `u + d(μ, ·)` the operator is that along `u` of the data read at the target point moved by
-`d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`. So this is the statement along `u` for
+`d(μ, z)`, with `K_t` corrected by `ω(∂t d(μ, z), ·)`. So this is the statement along `u` for
 the two moved paths of data. -/
 theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_add_congr
     (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H))

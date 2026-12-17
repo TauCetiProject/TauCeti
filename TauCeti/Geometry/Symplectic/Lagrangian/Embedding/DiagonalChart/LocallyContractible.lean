@@ -19,7 +19,7 @@ import TauCeti.Topology.Algebra.Group.LocallyContractible
 
 Let `M` be a compact manifold with a two-form `σ`, and let `φ : U ≃ V` be a Weinstein chart of the
 diagonal: a chart from an open neighbourhood of the diagonal of `M × M` to an open neighbourhood of
-the zero section of `T*M`, sending `(x, x)` to the zero covector at `x` and pulling `ω = -dλ` back
+the zero section of `T*M`, sending `(x, x)` to the zero covector at `x` and pulling `ω = dλ` back
 to `pr₂^* σ - pr₁^* σ`. Through the chart `Diffeomorph.diagonalChart` and its inverse
 `Diffeomorph.diagonalChartSymm`, a diffeomorphism `g` near the identity preserving `σ` is read as a
 closed one-form `θ_g`. The multiples `t θ_g`, `t ∈ [0, 1]`, are closed, so their inverse charts

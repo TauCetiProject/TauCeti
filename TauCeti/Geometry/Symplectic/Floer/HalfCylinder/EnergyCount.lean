@@ -32,10 +32,10 @@ energy statements from the action `A_H` of contractible loops (`TauCeti.contract
 as `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EnergyCount` does for Floer cylinders.
 All results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
-* **The energy of an end is the drop of the action.** Over a rectangle `[c, d] × [0, 1]` beyond
-  the height `b`, the energy of `u` is `A_H(u(c, ·)) - A_H(u(d, ·))`
+* **The energy of an end is the increase of the action.** Over a rectangle `[c, d] × [0, 1]`
+  beyond the height `b`, the energy of `u` is `A_H(u(d, ·)) - A_H(u(c, ·))`
   (`setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn`), and
-  over `[c, ∞) × [0, 1]` it is `A_H(u(c, ·)) - L` when the actions tend to `L` along the end
+  over `[c, ∞) × [0, 1]` it is `L - A_H(u(c, ·))` when the actions tend to `L` along the end
   (`setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction_of_contMDiffOn`).
   The first is the identity for Floer cylinders
   (`IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub` in
@@ -54,17 +54,17 @@ All results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 * **No energy is lost along a neck whose action gap closes.** Let the `u_k` converge to `v` on the
   half-cylinder and their translates at heights `R_k → ∞` to a level `g`. If the actions of the
   loops of `v` tend to `a'` along the end, those of `g` tend to `a''` as `s → -∞`, and
-  `a' ≤ a''`, then for every `δ > 0` there is `ρ` such that the energy of `u_k` over
+  `a'' ≤ a'`, then for every `δ > 0` there is `ρ` such that the energy of `u_k` over
   `(ρ, R_k - ρ) × [0, 1]` is eventually less than `δ`
   (`forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocallyUniformlyOn`):
-  it is `A_H(u_k(ρ, ·)) - A_H(u_k(R_k - ρ, ·))`, which tends to `A_H(v(ρ, ·)) - A_H(g(-ρ, ·))` and
-  then to `a' - a'' ≤ 0`. The same holds between two levels at heights `σ_k` and `σ'_k` with
+  it is `A_H(u_k(R_k - ρ, ·)) - A_H(u_k(ρ, ·))`, which tends to `A_H(g(-ρ, ·)) - A_H(v(ρ, ·))` and
+  then to `a'' - a' ≤ 0`. The same holds between two levels at heights `σ_k` and `σ'_k` with
   `σ'_k - σ_k → ∞` (`forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_contMDiffOn`).
 * **No energy is lost beyond a level, or along the whole end, whose action reaches that of the
   ends.** If the actions of every `u_k` tend to `a₁` along the end, and those of the level `g` tend
-  to at most `a₁` as `s → ∞`, no energy is lost over `(R_k + ρ, ∞) × [0, 1]`
+  to at least `a₁` as `s → ∞`, no energy is lost over `(R_k + ρ, ∞) × [0, 1]`
   (`forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_add_lt_of_contMDiffOn`); if those of
-  the limit `v` tend to at most `a₁` along the end, none is lost over `(ρ, ∞) × [0, 1]`
+  the limit `v` tend to at least `a₁` along the end, none is lost over `(ρ, ∞) × [0, 1]`
   (`forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_lt_of_tendstoLocallyUniformlyOn`).
 
 For the readings `u_k ∘ φ'_q` of Floer pairs of pants, with the end Hamiltonian
@@ -101,12 +101,12 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-! ### The energy of an end -/
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **The energy of a Floer half-cylinder over a rectangle is the drop of the action.** Let `ω` be
-a nondegenerate weakly exact two-form on a finite-dimensional manifold, `H` a `C¹` Hamiltonian and
-`J_t` almost complex structures tamed by `ω`. Let `u` be a map of period one in `t`, `C²` on the
+/-- **The energy of a Floer half-cylinder over a rectangle is the increase of the action.** Let `ω`
+be a nondegenerate weakly exact two-form on a finite-dimensional manifold, `H` a `C¹` Hamiltonian
+and `J_t` almost complex structures tamed by `ω`. Let `u` be a map of period one in `t`, `C²` on the
 half-cylinder `s > a`, one loop of which beyond `a` has a cap, solving the Floer equation of
 `H_t dt` and `J_t` on `[c, d] × [0, 1]` for `a < c ≤ d`. Then the energy of `u` over
-`[c, d] × [0, 1]` is `A_H(u(c, ·)) - A_H(u(d, ·))`. -/
+`[c, d] × [0, 1]` is `A_H(u(d, ·)) - A_H(u(c, ·))`. -/
 theorem setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
@@ -117,8 +117,8 @@ theorem setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_o
       (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) :
     ∫⁻ z in Icc c d ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u (c, t)) -
-        contractibleLoopAction ω.val H fun t ↦ u (d, t)) := by
+      ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u (d, t)) -
+        contractibleLoopAction ω.val H fun t ↦ u (c, t)) := by
   obtain ⟨m, ham, hmc⟩ := exists_between hac
   obtain ⟨u', hu', hper', h⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod ham hu hper
   have hgerm {z : ℝ × ℝ} (hz : c ≤ z.1) : u' =ᶠ[𝓝 z] u :=
@@ -138,11 +138,11 @@ theorem setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_o
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm hz.1.1)]
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **The energy of a Floer half-cylinder beyond a height is the drop of the action.** Under the
+/-- **The energy of a Floer half-cylinder beyond a height is the increase of the action.** Under the
 hypotheses of
 `setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn`, with the
 Floer equation on `[c, ∞) × [0, 1]`, if the actions of the loops `u(s, ·)` tend to `L` as `s → ∞`,
-then the energy of `u` over `[c, ∞) × [0, 1]` is `A_H(u(c, ·)) - L`. -/
+then the energy of `u` over `[c, ∞) × [0, 1]` is `L - A_H(u(c, ·))`. -/
 theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction_of_contMDiffOn
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
@@ -154,22 +154,21 @@ theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction
     (hL : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L)) :
     ∫⁻ z in Ici c ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal ((contractibleLoopAction ω.val H fun t ↦ u (c, t)) - L) := by
+      ENNReal.ofReal (L - contractibleLoopAction ω.val H fun t ↦ u (c, t)) := by
   set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
-  -- On each rectangle `[c, c + n] × [0, 1]` the energy is the drop of the action; these
+  -- On each rectangle `[c, c + n] × [0, 1]` the energy is the increase of the action; these
   -- rectangles exhaust the half-strip.
   have hE (n : ℕ) : ∫⁻ z in Icc c (c + n) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (-A (c + n) - -A c) := by
-    rw [neg_sub_neg]
-    exact setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn hω
+      ENNReal.ofReal (A (c + n) - A c) :=
+    setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn hω
       hωe hH hJt hu hper hcap hac (le_add_of_nonneg_right n.cast_nonneg)
       fun z hz ↦ hfl z ⟨hz.1.1, hz.2⟩
-  rw [setLIntegral_Ici_prod_eq_ofReal_of_tendsto hE hL.neg, sub_neg_eq_add, neg_add_eq_sub]
+  exact setLIntegral_Ici_prod_eq_ofReal_of_tendsto hE hL
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The energy of a Floer half-cylinder over a window `(c, d) × [0, 1]` beyond the heights `a` and
-`b` is less than `δ` when the action drops by less than `δ` across it. -/
+`b` is less than `δ` when the action increases by less than `δ` across it. -/
 private theorem lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_sub_lt
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
@@ -179,8 +178,8 @@ private theorem lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_su
       (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
     (hcap : ∃ s₀ > a, ∃ w, IsCap I w fun t ↦ u (s₀, t)) {c d δ : ℝ} (hac : a < c) (hbc : b ≤ c)
     (hcd : c ≤ d) (hδ : 0 < δ)
-    (h : (contractibleLoopAction ω.val H fun t ↦ u (c, t)) -
-      (contractibleLoopAction ω.val H fun t ↦ u (d, t)) < δ) :
+    (h : (contractibleLoopAction ω.val H fun t ↦ u (d, t)) -
+      (contractibleLoopAction ω.val H fun t ↦ u (c, t)) < δ) :
     ∫⁻ z in Ioo c d ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
         ENNReal.ofReal δ := by
@@ -194,7 +193,7 @@ private theorem lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_su
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The energy of a Floer half-cylinder over `(c, ∞) × [0, 1]` beyond the heights `a` and `b` is
-less than `δ` when the action drops by less than `δ` from `c` to its limit `L` as `s → ∞`. -/
+less than `δ` when the action increases by less than `δ` from `c` to its limit `L` as `s → ∞`. -/
 private theorem lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_sub_lt
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
@@ -205,7 +204,7 @@ private theorem lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_su
     (hcap : ∃ s₀ > a, ∃ w, IsCap I w fun t ↦ u (s₀, t)) {L : ℝ}
     (hL : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L))
     {c δ : ℝ} (hac : a < c) (hbc : b ≤ c) (hδ : 0 < δ)
-    (h : (contractibleLoopAction ω.val H fun t ↦ u (c, t)) - L < δ) :
+    (h : L - (contractibleLoopAction ω.val H fun t ↦ u (c, t)) < δ) :
     ∫⁻ z in Ioi c ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
         ENNReal.ofReal δ := by
@@ -257,7 +256,7 @@ half-cylinder `s > a`, with a capped loop beyond `a`, solving the Floer equation
 given by the compactness theorems: locally uniformly after an injective continuous map `e` into a
 Hausdorff uniform space, with their derivatives converging locally uniformly in every extended
 chart. If the actions of the loops of `v` tend to `a'` as `s → ∞`, those of `g` tend to `a''` as
-`s → -∞`, and `a' ≤ a''`, then no energy is lost along the neck: for every `δ > 0` there is `ρ`
+`s → -∞`, and `a'' ≤ a'`, then no energy is lost along the neck: for every `δ > 0` there is `ρ`
 such that the energy of `u_k` over `(ρ, R_k - ρ) × [0, 1]` is less than `δ` for all large `k`. -/
 theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocallyUniformlyOn
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -282,31 +281,31 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoL
     {a' a'' : ℝ}
     (ha' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ v (s, t)) atTop (𝓝 a'))
     (ha'' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g (s, t)) atBot (𝓝 a''))
-    (haa : a' ≤ a'') :
+    (haa : a'' ≤ a') :
     ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioo ρ (R k - ρ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
-  -- The energy over the window is the drop `A_H(u_k(ρ, ·)) - A_H(u_k(R_k - ρ, ·))` of the
-  -- action, which tends to `A_H(v(ρ, ·)) - A_H(g(-ρ, ·))` as `k → ∞`, and then to `a' - a'' ≤ 0`
+  -- The energy over the window is the increase `A_H(u_k(R_k - ρ, ·)) - A_H(u_k(ρ, ·))` of the
+  -- action, which tends to `A_H(g(-ρ, ·)) - A_H(v(ρ, ·))` as `k → ∞`, and then to `a'' - a' ≤ 0`
   -- as `ρ → ∞`.
   intro δ hδ
   -- A height `ρ`, beyond `a` and `b`, at which `v` and `g` are within `δ / 2` of the limits of
   -- their actions.
   obtain ⟨ρ, ⟨hρv, hρg⟩, hρb, hρa⟩ := (((ha'.eventually
-    (gt_mem_nhds (show a' < a' + δ / 2 by linarith))).and
+    (lt_mem_nhds (show a' - δ / 2 < a' by linarith))).and
       ((ha''.comp tendsto_neg_atTop_atBot).eventually
-        (lt_mem_nhds (show a'' - δ / 2 < a'' by linarith)))).and
+        (gt_mem_nhds (show a'' < a'' + δ / 2 by linarith)))).and
     ((eventually_ge_atTop b).and (eventually_gt_atTop a))).exists
   refine ⟨ρ, ?_⟩
   have h₁ := tendsto_contractibleLoopAction_of_contMDiffOn hωe hH.continuous he he_inj hu hper hcap
     hv hvper hvconv hvd hρa
   have h₂ := (exists_isCap_and_tendsto_contractibleLoopAction_add_of_contMDiffOn hωe
     hH.continuous he he_inj hu hper hcap hR hg hgper hgconv hgd (-ρ)).2
-  have hlt : (contractibleLoopAction ω.val H fun t ↦ v (ρ, t)) -
-      (contractibleLoopAction ω.val H fun t ↦ g (-ρ, t)) < δ := by
+  have hlt : (contractibleLoopAction ω.val H fun t ↦ g (-ρ, t)) -
+      (contractibleLoopAction ω.val H fun t ↦ v (ρ, t)) < δ := by
     simp only [comp_apply] at hρg
     linarith
-  filter_upwards [(h₁.sub h₂).eventually (gt_mem_nhds hlt), hR.eventually_ge_atTop (2 * ρ)]
+  filter_upwards [(h₂.sub h₁).eventually (gt_mem_nhds hlt), hR.eventually_ge_atTop (2 * ρ)]
     with k hk hkR
   rw [sub_eq_add_neg]
   exact lintegral_floerEnergyDensity_Ioo_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
@@ -317,7 +316,7 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoL
 maps `u_k`, let `σ_k → ∞` and `σ'_k - σ_k → ∞`, and suppose that the translates `u_k(· + σ_k, ·)`
 and `u_k(· + σ'_k, ·)` converge to `C²` maps `g` and `g'` of period one in `t`, in the form given by
 the compactness theorems. If the actions of the loops of `g` tend to `a'` as `s → ∞`, those of `g'`
-tend to `a''` as `s → -∞`, and `a' ≤ a''`, then no energy is lost along the neck: for every
+tend to `a''` as `s → -∞`, and `a'' ≤ a'`, then no energy is lost along the neck: for every
 `δ > 0` there is `ρ` such that the energy of `u_k` over `(σ_k + ρ, σ'_k - ρ) × [0, 1]` is less than
 `δ` for all large `k`. -/
 theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_contMDiffOn
@@ -344,18 +343,18 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_contMDiffOn
     {a' a'' : ℝ}
     (ha' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g (s, t)) atTop (𝓝 a'))
     (ha'' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g' (s, t)) atBot (𝓝 a''))
-    (haa : a' ≤ a'') :
+    (haa : a'' ≤ a') :
     ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioo (σ k + ρ) (σ' k - ρ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
-  -- The energy over the window is the drop `A_H(u_k(σ_k + ρ, ·)) - A_H(u_k(σ'_k - ρ, ·))` of the
-  -- action, which tends to `A_H(g(ρ, ·)) - A_H(g'(-ρ, ·))` as `k → ∞`, and then to `a' - a'' ≤ 0`
-  -- as `ρ → ∞`.
+  -- The energy over the window is the increase `A_H(u_k(σ'_k - ρ, ·)) - A_H(u_k(σ_k + ρ, ·))` of
+  -- the action, which tends to `A_H(g'(-ρ, ·)) - A_H(g(ρ, ·))` as `k → ∞`, and then to
+  -- `a'' - a' ≤ 0` as `ρ → ∞`.
   intro δ hδ
   -- A margin `ρ` at which the levels are within `δ / 2` of the limits of their actions.
-  obtain ⟨ρ, hρ, hρ'⟩ := ((ha'.eventually (gt_mem_nhds (show a' < a' + δ / 2 by linarith))).and
+  obtain ⟨ρ, hρ, hρ'⟩ := ((ha'.eventually (lt_mem_nhds (show a' - δ / 2 < a' by linarith))).and
     ((ha''.comp tendsto_neg_atTop_atBot).eventually
-      (lt_mem_nhds (show a'' - δ / 2 < a'' by linarith)))).exists
+      (gt_mem_nhds (show a'' < a'' + δ / 2 by linarith)))).exists
   refine ⟨ρ, ?_⟩
   have h₁ := (exists_isCap_and_tendsto_contractibleLoopAction_add_of_contMDiffOn hωe
     hH.continuous he he_inj hu hper hcap hσ₀ hg hgper hconv hd ρ).2
@@ -363,11 +362,11 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_contMDiffOn
     simpa using hσ₀.atTop_add_atTop hσ
   have h₂ := (exists_isCap_and_tendsto_contractibleLoopAction_add_of_contMDiffOn hωe
     hH.continuous he he_inj hu hper hcap hσ'₀ hg' hg'per hconv' hd' (-ρ)).2
-  have hlt : (contractibleLoopAction ω.val H fun t ↦ g (ρ, t)) -
-      (contractibleLoopAction ω.val H fun t ↦ g' (-ρ, t)) < δ := by
+  have hlt : (contractibleLoopAction ω.val H fun t ↦ g' (-ρ, t)) -
+      (contractibleLoopAction ω.val H fun t ↦ g (ρ, t)) < δ := by
     simp only [comp_apply] at hρ'
     linarith
-  filter_upwards [(h₁.sub h₂).eventually (gt_mem_nhds hlt), hσ.eventually_ge_atTop (2 * ρ),
+  filter_upwards [(h₂.sub h₁).eventually (gt_mem_nhds hlt), hσ.eventually_ge_atTop (2 * ρ),
     hσ₀.eventually (eventually_gt_atTop (max a b - ρ))] with k hk hkσ hkσ₀
   have hab : max a b < σ k + ρ := by linarith
   rw [sub_eq_add_neg (σ' k)]
@@ -380,7 +379,7 @@ of `forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocal
 the maps `u_k`, suppose that the actions of the loops of every `u_k` tend to `a₁` as `s → ∞`, and
 that the translates `u_k(· + R_k, ·)`, for heights `R_k → ∞`, converge to a `C²` map `g` of period
 one in `t` in the form given by the compactness theorems. If the actions of the loops of `g` tend to
-`a'` as `s → ∞` and `a' ≤ a₁`, then no energy is lost beyond the level: for every `δ > 0` there is
+`a'` as `s → ∞` and `a₁ ≤ a'`, then no energy is lost beyond the level: for every `δ > 0` there is
 `ρ` such that the energy of `u_k` over `(R_k + ρ, ∞) × [0, 1]` is less than `δ` for all large
 `k`. -/
 theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_add_lt_of_contMDiffOn
@@ -401,19 +400,19 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_add_lt_of_cont
       (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (R k, 0))))
       (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source))
     {a' : ℝ} (ha' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g (s, t)) atTop (𝓝 a'))
-    (ha'₁ : a' ≤ a₁) :
+    (ha'₁ : a₁ ≤ a') :
     ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioi (R k + ρ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
-  -- The energy above `R_k + ρ` is `A_H(u_k(R_k + ρ, ·)) - a₁`, which tends to
-  -- `A_H(g(ρ, ·)) - a₁` as `k → ∞`, and then to `a' - a₁ ≤ 0` as `ρ → ∞`.
+  -- The energy above `R_k + ρ` is `a₁ - A_H(u_k(R_k + ρ, ·))`, which tends to
+  -- `a₁ - A_H(g(ρ, ·))` as `k → ∞`, and then to `a₁ - a' ≤ 0` as `ρ → ∞`.
   intro δ hδ
   -- A margin `ρ` at which the level is within `δ` of the limit of its action.
-  obtain ⟨ρ, hρ⟩ := (ha'.eventually (gt_mem_nhds (show a' < a₁ + δ by linarith))).exists
+  obtain ⟨ρ, hρ⟩ := (ha'.eventually (lt_mem_nhds (show a₁ - δ < a' by linarith))).exists
   refine ⟨ρ, ?_⟩
   have h₁ := (exists_isCap_and_tendsto_contractibleLoopAction_add_of_contMDiffOn hωe
     hH.continuous he he_inj hu hper hcap hR hg hgper hconv hd ρ).2
-  filter_upwards [h₁.eventually (gt_mem_nhds hρ),
+  filter_upwards [h₁.eventually (lt_mem_nhds hρ),
     hR.eventually (eventually_gt_atTop (max a b - ρ))] with k hk hkR
   have hab : max a b < R k + ρ := by linarith
   exact lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
@@ -424,7 +423,7 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_add_lt_of_cont
 of `forall_exists_eventually_lintegral_floerEnergyDensity_Ioo_lt_of_tendstoLocallyUniformlyOn` on
 the maps `u_k` and their limit `v` on the half-cylinder, suppose that the actions of the loops of
 every `u_k` tend to `a₁` as `s → ∞`. If the actions of the loops of `v` tend to `a'` as `s → ∞` and
-`a' ≤ a₁`, then no energy is lost along the end: for every `δ > 0` there is `ρ` such that the
+`a₁ ≤ a'`, then no energy is lost along the end: for every `δ > 0` there is `ρ` such that the
 energy of `u_k` over `(ρ, ∞) × [0, 1]` is less than `δ` for all large `k`. -/
 theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_lt_of_tendstoLocallyUniformlyOn
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -443,20 +442,20 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_lt_of_tendstoL
     (hvd : ∀ α, TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I α ∘ u k))
       (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ioi a ×ˢ univ) ∩ v ⁻¹' (extChartAt I α).source))
     {a' : ℝ} (ha' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ v (s, t)) atTop (𝓝 a'))
-    (ha'₁ : a' ≤ a₁) :
+    (ha'₁ : a₁ ≤ a') :
     ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioi ρ ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
-  -- The energy above `ρ` is `A_H(u_k(ρ, ·)) - a₁`, which tends to `A_H(v(ρ, ·)) - a₁` as
-  -- `k → ∞`, and then to `a' - a₁ ≤ 0` as `ρ → ∞`.
+  -- The energy above `ρ` is `a₁ - A_H(u_k(ρ, ·))`, which tends to `a₁ - A_H(v(ρ, ·))` as
+  -- `k → ∞`, and then to `a₁ - a' ≤ 0` as `ρ → ∞`.
   intro δ hδ
   -- A height `ρ`, beyond `a` and `b`, at which `v` is within `δ` of the limit of its action.
-  obtain ⟨ρ, hρ, hρb, hρa⟩ := ((ha'.eventually (gt_mem_nhds (show a' < a₁ + δ by linarith))).and
+  obtain ⟨ρ, hρ, hρb, hρa⟩ := ((ha'.eventually (lt_mem_nhds (show a₁ - δ < a' by linarith))).and
     ((eventually_ge_atTop b).and (eventually_gt_atTop a))).exists
   refine ⟨ρ, ?_⟩
   have h₁ := tendsto_contractibleLoopAction_of_contMDiffOn hωe hH.continuous he he_inj hu hper hcap
     hv hvper hvconv hvd hρa
-  filter_upwards [h₁.eventually (gt_mem_nhds hρ)] with k hk
+  filter_upwards [h₁.eventually (lt_mem_nhds hρ)] with k hk
   exact lintegral_floerEnergyDensity_Ioi_lt_of_contractibleLoopAction_sub_lt hω hωe hH hJt (hu k)
     (hper k) (hfl k) (hcap k) (hu₁ k) hρa hρb hδ (by linarith)
 

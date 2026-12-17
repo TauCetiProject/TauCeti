@@ -14,9 +14,9 @@ import TauCeti.Topology.FiberBundle.Separation
 # The Reeb flow of the unit cosphere bundle is the cogeodesic flow
 
 Let `M` be a Riemannian manifold without boundary, with cotangent bundle `T*M`, Liouville form
-`λ = p dq` and canonical symplectic form `ω = -dλ`. The **kinetic energy** of a covector is
+`λ = p dq` and canonical symplectic form `ω = dλ`. The **kinetic energy** of a covector is
 `K(q, p) = ‖p‖² / 2` (`TauCeti.CotangentBundle.kineticEnergy`), where `‖p‖` is the norm of `p` for
-the metric. Its Hamiltonian vector field `X_K`, with `ι_(X_K) ω = dK`, generates the
+the metric. Its Hamiltonian vector field `X_K`, with `ι_(X_K) ω = -dK`, generates the
 **cogeodesic flow**: in canonical coordinates it reads `dq/dt = p♯`, `dp/dt = -∂_q K`.
 
 The unit cosphere bundle `S*M = {‖p‖ = 1}` is the level `K = 1/2`. It carries the two contact
@@ -35,7 +35,7 @@ The proof applies `TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_reebVectorField
 (`TauCeti.CotangentBundle.mvfderiv_kineticEnergy`), so on `S*M` its kernel is the tangent space of
 `S*M`. And `K` is homogeneous of degree two in the fibres, so the Euler field `Z = p ∂_p` satisfies
 `dK(Z) = 2K = ‖p‖²` (`TauCeti.CotangentBundle.mvfderiv_kineticEnergy_vectorBundleEulerField`).
-Since `ι_Z ω = -λ`, this gives `λ(X_K) = ω(X_K, Z) = dK(Z) = ‖p‖²`
+Since `ι_Z ω = λ`, this gives `λ(X_K) = ω(Z, X_K) = dK(Z) = ‖p‖²`
 (`TauCeti.CotangentBundle.liouvilleForm_hamiltonianVectorField_kineticEnergy`), which is `1` on
 `S*M`: the Reeb normalization `α_g(R) = 1` holds for `X_K` itself, with no rescaling.
 
@@ -178,13 +178,12 @@ variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ 
 theorem liouvilleForm_hamiltonianVectorField_kineticEnergy (z : CotangentBundle I M) :
     (liouvilleForm I M).val z ![(symplecticForm I M).hamiltonianVectorField (kineticEnergy I M) z] =
       ‖z.snd‖ ^ 2 := by
-  -- Since `ι_Z ω = -λ`, `(-λ)(X_K) = -dK(Z)`.
+  -- Since `ι_Z ω = λ`, `λ(X_K) = dK(Z)`.
   have h := isSymplectic_symplecticForm.isNondegenerate.apply_hamiltonianVectorField_of_interior_eq
-    (α := -liouvilleForm I M) (z := vectorBundleEulerField I z)
-    (fun v ↦ by rw [Submodule.coe_neg, ← symplecticForm_interior_vectorBundleEulerField,
+    (α := liouvilleForm I M) (z := vectorBundleEulerField I z)
+    (fun v ↦ by rw [← symplecticForm_interior_vectorBundleEulerField,
       RoughForm.interior_apply]) (kineticEnergy I M)
-  rwa [Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_inj,
-    mvfderiv_kineticEnergy_vectorBundleEulerField] at h
+  rwa [mvfderiv_kineticEnergy_vectorBundleEulerField] at h
 
 end Liouville
 
@@ -209,7 +208,7 @@ theorem mfderiv_coe_reebVectorField_cosphereBundle (z : cosphereBundle I M) :
   rw [isSymplectic_symplecticForm.isNondegenerate.mfderiv_reebVectorField_mpullback _
     isContactForm_mpullback_liouvilleForm_cosphereBundle ?_ ?_,
     hlam, inv_one, one_smul]
-  · rw [symplecticForm_eq_neg_mextDeriv, Pi.neg_apply, neg_neg]
+  · rw [mextDeriv_liouvilleForm]
   · rw [range_mfderiv_coe_cosphereBundle, mvfderiv_kineticEnergy (snd_ne_zero_of_mem_cosphereBundle
       z.property), hz, one_smul]
     ext v

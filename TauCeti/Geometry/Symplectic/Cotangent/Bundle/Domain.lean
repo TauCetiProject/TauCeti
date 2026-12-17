@@ -16,15 +16,15 @@ import TauCeti.Topology.FiberBundle.Separation
 
 Let `M` be a compact smooth Riemannian manifold without boundary, with cotangent bundle
 `T*M = TauCeti.CotangentBundle I M`, Liouville form `λ = p dq` and canonical symplectic form
-`ω = -dλ`, which is nondegenerate (`TauCeti.CotangentBundle.isSymplectic_symplecticForm`). The
+`ω = dλ`, which is nondegenerate (`TauCeti.CotangentBundle.isSymplectic_symplecticForm`). The
 radial field `Z = p ∂_p`, the Euler vector field of the bundle, is the Liouville field of the
-primitive `-λ` of `ω` (`TauCeti.CotangentBundle.symplecticForm_interior_vectorBundleEulerField`).
+primitive `λ` of `ω` (`TauCeti.CotangentBundle.symplecticForm_interior_vectorBundleEulerField`).
 
 The unit codisc bundle `D*M = {‖p‖ ≤ 1}` is compact, and it is the sublevel set of the norm of
 covectors, which is continuous on `T*M` and smooth off the zero section. Along the fibre ray
 `t ↦ t • z` the norm is `t ↦ |t| ‖z.2‖`, so the differential of the norm sends `Z` to `‖z.2‖`
 (`TauCeti.CotangentBundle.mfderiv_norm_snd_vectorBundleEulerField`), which is `1 > 0` on the unit
-cosphere bundle `S*M = {‖p‖ = 1}`. Hence `(D*M, -λ)` is a Liouville domain in `(T*M, ω)` with
+cosphere bundle `S*M = {‖p‖ = 1}`. Hence `(D*M, λ)` is a Liouville domain in `(T*M, ω)` with
 Liouville field `p ∂_p` (`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`). It is the
 Liouville domain on which the symplectic homology and the capacities of cotangent bundles are
 computed; its boundary is `S*M` (`TauCeti.CotangentBundle.frontier_codiscBundle`), of restricted
@@ -42,11 +42,11 @@ the cylindrical end is the norm of the covector
 
 Nearby choices of primitive, base or subset do not give Liouville domains:
 
-* the primitive `λ` itself has differential `-ω`, so no set is a Liouville domain for `ω` with
-  the primitive `λ` (`TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`);
+* the one-form `-λ` has differential `-ω`, so no set is a Liouville domain for `ω` with
+  primitive `-λ` (`TauCeti.CotangentBundle.not_isLiouvilleDomain_neg_liouvilleForm`);
 * since `D*M` is compact exactly when `M` is, the codisc bundle of a noncompact manifold, such as
   `ℝ`, is not a Liouville domain (`TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`);
-* the backward flow `p ↦ e^(-t) p` of `p ∂_p` preserves every Liouville domain `W` for `-λ`, so
+* the backward flow `p ↦ e^(-t) p` of `p ∂_p` preserves every Liouville domain `W` for `λ`, so
   `W` is star-shaped in the fibres and contains the zero covector below each of its points
   (`TauCeti.CotangentBundle.mk_smul_mem_of_isLiouvilleDomain`). Hence no nonempty set of nonzero
   covectors is such a Liouville domain
@@ -58,7 +58,7 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 ## Main results
 
 * `TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`: `D*M` is a Liouville domain for the
-  canonical symplectic form, with primitive `-λ`.
+  canonical symplectic form, with primitive `λ`.
 * `TauCeti.CotangentBundle.frontier_codiscBundle`: the boundary of `D*M` is `S*M`.
 * `TauCeti.CotangentBundle.isLiouvilleDomain_setOf_norm_snd_le`,
   `TauCeti.CotangentBundle.frontier_setOf_norm_snd_le`: the same for the codisc bundle
@@ -66,15 +66,15 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 * `TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`: `T*M` is its completion.
 * `TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`: the radial coordinate of the
   completion is the norm of covectors outside `D*M`.
-* `TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`: `λ` is the primitive of no
+* `TauCeti.CotangentBundle.not_isLiouvilleDomain_neg_liouvilleForm`: `-λ` is the primitive of no
   Liouville domain for `ω`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`: the codisc bundle of a noncompact
   manifold is not a Liouville domain.
-* `TauCeti.CotangentBundle.mk_smul_mem_of_isLiouvilleDomain`: a Liouville domain for `-λ` is
+* `TauCeti.CotangentBundle.mk_smul_mem_of_isLiouvilleDomain`: a Liouville domain for `λ` is
   star-shaped in the fibres.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_of_forall_snd_ne_zero`,
   `TauCeti.CotangentBundle.not_isLiouvilleDomain_shell`: sets of nonzero covectors, such as shells,
-  are not Liouville domains for `-λ`.
+  are not Liouville domains for `λ`.
 
 ## References
 
@@ -118,18 +118,18 @@ theorem mvfderiv_norm_snd_vectorBundleEulerField_pos {z : CotangentBundle I M}
 
 /-- **The unit codisc bundle is a Liouville domain.** For a compact smooth Riemannian manifold
 `M` without boundary, the unit codisc bundle `D*M` is a Liouville domain in `T*M` for the
-canonical symplectic form `ω = -dλ`, with primitive `-λ`: its Liouville field, the radial field
+canonical symplectic form `ω = dλ`, with primitive `λ`: its Liouville field, the radial field
 `p ∂_p`, points strictly outwards along the unit cosphere bundle, the level `‖p‖ = 1` of the norm
 of covectors. -/
 theorem isLiouvilleDomain_codiscBundle [CompactSpace M] :
-    IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) (codiscBundle I M) where
+    IsLiouvilleDomain (symplecticForm I M) (liouvilleForm I M) (codiscBundle I M) where
   isNondegenerate := isSymplectic_symplecticForm.isNondegenerate
-  mextDeriv_eq := mextDeriv_neg_liouvilleForm
+  mextDeriv_eq := mextDeriv_liouvilleForm
   isCompact := isCompact_codiscBundle
   subset_interior := by simp [ModelWithCorners.interior_eq_univ]
   exists_liouville_outward :=
     ⟨vectorBundleEulerField I, contMDiff_vectorBundleEulerField,
-      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg, fun z ↦ ‖z.snd‖, 1,
+      symplecticForm_interior_vectorBundleEulerField, fun z ↦ ‖z.snd‖, 1,
       continuous_norm_snd, Set.ext fun _ ↦ mem_codiscBundle, fun z hz ↦
         ⟨contMDiffAt_norm_snd_of_mem_cosphereBundle z hz,
           mvfderiv_norm_snd_vectorBundleEulerField_pos hz⟩⟩
@@ -162,12 +162,12 @@ Riemannian manifold `M` without boundary, `T*M` is a completion of the Liouville
 flow `p ↦ e^t p` of its Liouville field `p ∂_p` is defined for all time, and carries every
 covector into `D*M`. -/
 theorem isLiouvilleCompletion_codiscBundle [CompactSpace M] [T2Space M] :
-    IsLiouvilleCompletion (symplecticForm I M) (-liouvilleForm I M) (codiscBundle I M) where
+    IsLiouvilleCompletion (symplecticForm I M) (liouvilleForm I M) (codiscBundle I M) where
   toIsLiouvilleDomain := isLiouvilleDomain_codiscBundle
   exists_isCompleteVectorField := by
     have hc := isCompleteVectorField_vectorBundleEulerField (I := I)
       (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (F := E →L[ℝ] ℝ)
-    refine ⟨vectorBundleEulerField I, symplecticForm_interior_vectorBundleEulerField_eq_coe_neg, hc,
+    refine ⟨vectorBundleEulerField I, symplecticForm_interior_vectorBundleEulerField, hc,
       fun z ↦ ⟨-‖z.snd‖, ?_⟩⟩
     -- The flow line of `z` is the fibre ray `t ↦ e^t z`.
     rw [flowOf_vectorBundleEulerField, mem_codiscBundle, norm_smul_snd,
@@ -184,13 +184,13 @@ theorem norm_snd_flowOf_vectorBundleEulerField [T2Space M] (t : ℝ) (z : Cotang
 
 /-- **The codisc bundle of radius `c > 0` is a Liouville domain.** For a compact smooth Riemannian
 manifold `M` without boundary, the closed codisc bundle `{‖p‖ ≤ c}` is a Liouville domain for the
-canonical form and the primitive `-λ`: it is the preimage of the unit codisc bundle under the
+canonical form and the primitive `λ`: it is the preimage of the unit codisc bundle under the
 radial flow at time `-log c`. -/
 theorem isLiouvilleDomain_setOf_norm_snd_le [CompactSpace M] [T2Space M] {c : ℝ} (hc : 0 < c) :
-    IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M)
+    IsLiouvilleDomain (symplecticForm I M) (liouvilleForm I M)
       {z : CotangentBundle I M | ‖z.snd‖ ≤ c} := by
   have h := (isLiouvilleDomain_codiscBundle (I := I) (M := M)).preimage_flowOf
-    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+    symplecticForm_interior_vectorBundleEulerField
     isCompleteVectorField_vectorBundleEulerField (-Real.log c)
   convert h using 1
   ext z
@@ -207,14 +207,14 @@ theorem liouvilleRadialCoordinate_codiscBundle [CompactSpace M] [T2Space M]
   rcases le_or_gt ‖z.snd‖ 1 with hz | hz
   · rw [max_eq_left hz]
     exact (h.liouvilleRadialCoordinate_eq_one_iff
-      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg).2 (mem_codiscBundle.2 hz)
+      symplecticForm_interior_vectorBundleEulerField).2 (mem_codiscBundle.2 hz)
   have hzpos : 0 < ‖z.snd‖ := zero_lt_one.trans hz
   have hs : normalize z ∈ frontier (codiscBundle I M) :=
     coe_mem_frontier_codiscBundle
       ⟨_, normalize_mem_cosphereBundle ((norm_pos_iff (a := z.snd)).1 hzpos)⟩
   -- `z` is the time-`log ‖z‖` image of the unit covector `z / ‖z‖` under the flow `p ↦ e^t p`.
   have hr := h.liouvilleRadialCoordinate_flowOf
-    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hs (Real.log_nonneg hz.le)
+    symplecticForm_interior_vectorBundleEulerField hs (Real.log_nonneg hz.le)
   rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hr
   rw [hr, max_eq_right hz.le]
 
@@ -233,28 +233,26 @@ theorem not_isLiouvilleDomain_codiscBundle [FiniteDimensional ℝ E]
     ¬ IsLiouvilleDomain ω α (codiscBundle I M) := fun h ↦
   not_compactSpace_iff.2 ‹_› (isCompact_codiscBundle_iff.1 h.isCompact)
 
-/-- **The Liouville form itself is not the primitive of a Liouville domain.** For a nonempty
-manifold of positive dimension, no set is a Liouville domain for the canonical form `ω = -dλ` with
-the primitive `λ`: its differential is `-ω`. The vector field `Z` with `ι_Z ω = λ` is `-p ∂_p`,
+/-- **The negated Liouville form is not the primitive of a Liouville domain.** For a nonempty
+manifold of positive dimension, no set is a Liouville domain for the canonical form `ω = dλ` with
+the primitive `-λ`: its differential is `-ω`. The vector field `Z` with `ι_Z ω = -λ` is `-p ∂_p`,
 which points into the unit codisc bundle. -/
-theorem not_isLiouvilleDomain_liouvilleForm [Nonempty M] [Nontrivial E]
+theorem not_isLiouvilleDomain_neg_liouvilleForm [Nonempty M] [Nontrivial E]
     (W : Set (CotangentBundle I M)) :
-    ¬ IsLiouvilleDomain (symplecticForm I M) (liouvilleForm I M) W := by
+    ¬ IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) W := by
   have : Nonempty (CotangentBundle I M) := ⟨⟨Classical.arbitrary M, 0⟩⟩
-  have := not_isLiouvilleDomain_neg_of_mextDeriv_eq (α := -liouvilleForm I M)
-    (ω := symplecticForm I M)
-    mextDeriv_neg_liouvilleForm W
-  rwa [neg_neg] at this
+  exact not_isLiouvilleDomain_neg_of_mextDeriv_eq (α := liouvilleForm I M)
+    (ω := symplecticForm I M) mextDeriv_liouvilleForm W
 
 variable [I.Boundaryless] [T2Space M]
 
-/-- **A Liouville domain for `-λ` is star-shaped in the fibres.** If `W ⊆ T*M` is a Liouville domain
-for the canonical form `ω = -dλ` with the primitive `-λ`, then with every covector `z` it contains
+/-- **A Liouville domain for `λ` is star-shaped in the fibres.** If `W ⊆ T*M` is a Liouville domain
+for the canonical form `ω = dλ` with the primitive `λ`, then with every covector `z` it contains
 `s • z` for `0 ≤ s ≤ 1`, in particular the zero covector over the same point. The Liouville field
 is `p ∂_p`, whose flow `p ↦ e^t p` is complete, and the backward flow preserves a Liouville
 domain. -/
 theorem mk_smul_mem_of_isLiouvilleDomain {W : Set (CotangentBundle I M)}
-    (h : IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) W)
+    (h : IsLiouvilleDomain (symplecticForm I M) (liouvilleForm I M) W)
     {z : CotangentBundle I M} (hz : z ∈ W) {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     (⟨z.proj, s • z.snd⟩ : CotangentBundle I M) ∈ W := by
   have hc := isCompleteVectorField_vectorBundleEulerField (I := I)
@@ -262,7 +260,7 @@ theorem mk_smul_mem_of_isLiouvilleDomain {W : Set (CotangentBundle I M)}
   -- For `s > 0`, the covector `s • z` is `z` flowed backwards for the time `-log s ≥ 0`.
   have hpos : ∀ s : ℝ, 0 < s → s ≤ 1 → (⟨z.proj, s • z.snd⟩ : CotangentBundle I M) ∈ W :=
     fun s hs hs₁ ↦ by
-      have := h.flowOf_neg_mem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hc hz
+      have := h.flowOf_neg_mem symplecticForm_interior_vectorBundleEulerField hc hz
         (t := -Real.log s) (neg_nonneg.2 (Real.log_nonpos hs.le hs₁))
       rwa [neg_neg, flowOf_vectorBundleEulerField, Real.exp_log hs] at this
   rcases hs₀.lt_or_eq with hs | rfl
@@ -274,23 +272,23 @@ theorem mk_smul_mem_of_isLiouvilleDomain {W : Set (CotangentBundle I M)}
     (hcont.continuousAt.tendsto.mono_left nhdsWithin_le_nhds : Filter.Tendsto _ (𝓝[>] (0 : ℝ)) _) ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with s hs using hpos s hs.1 hs.2.le
 
-/-- **A Liouville domain for `-λ` meets the zero section**: a nonempty set of nonzero covectors is
-not a Liouville domain for the canonical form with the primitive `-λ`. This applies to every shell
+/-- **A Liouville domain for `λ` meets the zero section**: a nonempty set of nonzero covectors is
+not a Liouville domain for the canonical form with the primitive `λ`. This applies to every shell
 `{a ≤ ‖p‖ ≤ b}` with `0 < a ≤ b`, and to every finite union of such shells. For `a < b`, the
 Liouville field `p ∂_p` points into the shell along its inner boundary `‖p‖ = a`. -/
 theorem not_isLiouvilleDomain_of_forall_snd_ne_zero {W : Set (CotangentBundle I M)}
     (hW : W.Nonempty) (h₀ : ∀ z ∈ W, z.snd ≠ 0) :
-    ¬ IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) W := fun h ↦ by
+    ¬ IsLiouvilleDomain (symplecticForm I M) (liouvilleForm I M) W := fun h ↦ by
   obtain ⟨z, hz⟩ := hW
   simpa using h₀ _ (mk_smul_mem_of_isLiouvilleDomain h hz le_rfl zero_le_one)
 
 /-- **A shell of covectors is not a Liouville domain.** For a nonempty manifold of positive
 dimension and `0 < a ≤ b`, the shell `{a ≤ ‖p‖ ≤ b}` in `T*M` is not a Liouville domain for the
-canonical form with the primitive `-λ`. For `a < b`, the Liouville field `p ∂_p` is transverse to
+canonical form with the primitive `λ`. For `a < b`, the Liouville field `p ∂_p` is transverse to
 both of its boundary components, but it points into the shell along the inner one `‖p‖ = a`. -/
 theorem not_isLiouvilleDomain_shell [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [Nonempty M] [Nontrivial E] {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    ¬ IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M)
+    ¬ IsLiouvilleDomain (symplecticForm I M) (liouvilleForm I M)
       {z : CotangentBundle I M | a ≤ ‖z.snd‖ ∧ ‖z.snd‖ ≤ b} := by
   refine not_isLiouvilleDomain_of_forall_snd_ne_zero ?_ fun z hz h0 ↦ ?_
   · obtain ⟨z, hz⟩ := exists_norm_snd_eq (I := I) (M := M) ha.le

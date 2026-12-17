@@ -36,8 +36,8 @@ the orbit.
   identity: `α_ν(X^L_ξ) = ν ξ` for the left-invariant vector field `X^L_ξ` of `ξ`. It is the
   smooth left-invariant extension `TauCeti.leftInvariantSmoothForm` of `ν`
   (`Module.Dual.leftInvariantForm_eq_leftInvariantSmoothForm`).
-* `Module.Dual.leftInvariantKirillovForm ν` is the two-form `σ_ν = -dα_ν`, which is also the
-  pullback of the canonical symplectic form `ω = -dλ` of `T*G` along the section.
+* `Module.Dual.leftInvariantKirillovForm ν` is the two-form `σ_ν = -dα_ν`, which is also minus
+  the pullback of the canonical symplectic form `ω = dλ` of `T*G` along the section.
 
 By the invariant formula for the exterior derivative and the bracket of left-invariant vector
 fields, `σ_ν(X^L_ξ, X^L_η) = ν ⁅ξ, η⁆` everywhere. So `σ_ν` is the left-invariant extension of the
@@ -53,11 +53,12 @@ the coadjoint orbit appear on `G` as follows.
 * **Invariance.** Left translations preserve `σ_ν`, and right translation by `h` carries
   `σ_ν` to `σ_{Ad*_h ν}`; in particular right translations by elements of the stabilizer `G_ν`
   preserve `σ_ν`.
-* **Moment map.** For the action of `G` on itself by left multiplication, the orbit map
-  `g ↦ Ad*_g ν` is a coadjoint-equivariant moment map of `σ_ν`
-  (`Module.Dual.isEquivariantMomentMap_leftInvariantKirillovForm`). It is the composite of the
-  section with the cotangent moment map of the lifted action; on the orbit it is the statement
-  that the inclusion of the orbit into `𝔤*` is a moment map for the KKS form.
+* **Moment map.** For the action of `G` on itself by left multiplication, the negated orbit map
+  `g ↦ -Ad*_g ν` is a coadjoint-equivariant moment map of `σ_ν`, in the convention
+  `ι_{ξ_M} σ = -d⟨μ, ξ⟩` (`Module.Dual.isEquivariantMomentMap_leftInvariantKirillovForm`). The
+  orbit map itself is the composite of the section with the cotangent moment map of the lifted
+  action, a moment map for the pullback `-σ_ν` of `ω`; on the orbit it is the statement that the
+  negated inclusion of the orbit into `𝔤*` is a moment map for the KKS form.
 * **Naturality.** The forms depend additively on `ν` (`Module.Dual.leftInvariantForm_add`,
   `Module.Dual.leftInvariantKirillovForm_add`) and vanish at `ν = 0`
   (`Module.Dual.leftInvariantForm_zero`, `Module.Dual.leftInvariantKirillovForm_zero`), and a
@@ -246,13 +247,13 @@ theorem leftInvariantKirillovForm_def :
     ν.leftInvariantKirillovForm = -mextDerivₗ I 1 ν.leftInvariantForm :=
   (rfl)
 
-/-- The left-invariant Kirillov form of `ν` is the pullback of the canonical symplectic form of
-`T*G` along the left-invariant covector field of `ν`. -/
-theorem leftInvariantKirillovForm_eq_mpullback_symplecticForm :
-    ν.leftInvariantKirillovForm = SmoothForm.mpullback ν.leftInvariantCovector
+/-- The left-invariant Kirillov form of `ν` is minus the pullback of the canonical symplectic form
+`ω = dλ` of `T*G` along the left-invariant covector field of `ν`. -/
+theorem leftInvariantKirillovForm_eq_neg_mpullback_symplecticForm :
+    ν.leftInvariantKirillovForm = -SmoothForm.mpullback ν.leftInvariantCovector
       ν.contMDiff_leftInvariantCovector (CotangentBundle.symplecticForm I G) := by
   rw [leftInvariantKirillovForm, leftInvariantForm, SmoothForm.mextDerivₗ_mpullback,
-    CotangentBundle.symplecticForm_eq_neg_mextDerivₗ, map_neg]
+    CotangentBundle.symplecticForm_eq_mextDerivₗ]
 
 /-- The left-invariant Kirillov form is closed. -/
 theorem isClosed_leftInvariantKirillovForm : ν.leftInvariantKirillovForm.IsClosed :=
@@ -267,13 +268,14 @@ theorem bilinFormAt_leftInvariantKirillovForm_apply (g : G) (v w : TangentSpace 
   set a : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from ν)
   have hs : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun x : G ↦ (x, a) :=
     contMDiff_id.prodMk contMDiff_const
-  -- `σ_ν` is the left-trivialized symplectic form of `T*G` restricted to the slice `G × {ν}`.
-  have hσ : ν.leftInvariantKirillovForm = SmoothForm.mpullback (fun x : G ↦ (x, a)) hs
+  -- `σ_ν` is minus the left-trivialized symplectic form of `T*G` restricted to the slice
+  -- `G × {ν}`.
+  have hσ : ν.leftInvariantKirillovForm = -SmoothForm.mpullback (fun x : G ↦ (x, a)) hs
       (SmoothForm.mpullback (CotangentBundle.leftTrivialization I G)
         (CotangentBundle.leftTrivialization I G).contMDiff
         (CotangentBundle.symplecticForm I G)) := by
     rw [SmoothForm.mpullback_mpullback]
-    exact ν.leftInvariantKirillovForm_eq_mpullback_symplecticForm
+    exact ν.leftInvariantKirillovForm_eq_neg_mpullback_symplecticForm
   -- The slice has derivative `ContinuousLinearMap.inl`, i.e. `v ↦ (v, 0)`. The product tangent
   -- fibre is only definitionally the pair of factor fibres, so `ContinuousLinearMap.inl_apply`
   -- does not rewrite and the components are read off by `rfl`.
@@ -285,14 +287,15 @@ theorem bilinFormAt_leftInvariantKirillovForm_apply (g : G) (v w : TangentSpace 
       (mfderiv I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun x : G ↦ (x, a)) g u).2 = 0 := by
     rw [mfderiv_prod_left]
     rfl
-  rw [SmoothForm.bilinFormAt_apply, hσ, SmoothForm.eval₂_mpullback]
+  rw [SmoothForm.bilinFormAt_apply, hσ, SmoothBundleForm.eval₂_neg, SmoothForm.eval₂_mpullback,
+    neg_eq_iff_eq_neg]
   refine (CotangentBundle.eval₂_mpullback_leftTrivialization_symplecticForm (g, a) _ _).trans ?_
   rw [hd₁, hd₁, hd₂, hd₂]
   -- The dual components of `(v, 0)` and `(w, 0)` vanish, and `a` is `ν` as a continuous functional.
   -- Both are definitional, but the zero functional is applied to translates typed in tangent
   -- spaces of `G`, which `ContinuousLinearMap.zero_apply` does not match.
-  change (0 : ℝ) - 0 + ν.kirillovForm (mfderiv I I (g⁻¹ * ·) g v) (mfderiv I I (g⁻¹ * ·) g w) = _
-  rw [sub_self, zero_add]
+  change (0 : ℝ) - 0 - ν.kirillovForm (mfderiv I I (g⁻¹ * ·) g v) (mfderiv I I (g⁻¹ * ·) g w) = _
+  rw [sub_self, zero_sub]
 
 /-- The left-invariant Kirillov form of `ν` pairs the left-invariant vector fields of `ξ` and `η`
 to the constant `ν ⁅ξ, η⁆`. -/
@@ -370,19 +373,20 @@ theorem mpullback_mul_right_leftInvariantKirillovForm_of_mem_stabilizer {h : G}
       ν.leftInvariantKirillovForm := by
   rw [mpullback_mul_right_leftInvariantKirillovForm, Representation.mem_stabilizer.mp hh]
 
-/-- **The coadjoint orbit map is a moment map for the left-invariant Kirillov form.** For the action
-of `G` on itself by left multiplication, `g ↦ Ad*_g ν` is a coadjoint-equivariant moment map of
-the left-invariant Kirillov form of `ν`. -/
+/-- **The negated coadjoint orbit map is a moment map for the left-invariant Kirillov form.** For
+the action of `G` on itself by left multiplication, `g ↦ -Ad*_g ν` is a coadjoint-equivariant moment
+map of the left-invariant Kirillov form of `ν`, which is minus the pullback of the canonical form
+of `T*G`. -/
 theorem isEquivariantMomentMap_leftInvariantKirillovForm [T2Space G] [I.Boundaryless] :
     ν.leftInvariantKirillovForm.IsEquivariantMomentMap
-      fun g : G ↦ coadjointRepresentation ℝ I G g ν := by
+      fun g : G ↦ -coadjointRepresentation ℝ I G g ν := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   -- Pull the cotangent moment map of the lifted action back along the equivariant section.
   have h := (CotangentBundle.isEquivariantMomentMap_momentMap (IG := I) (G := G) (I := I)
     (M := G)).mpullback ν.contMDiff_leftInvariantCovector
       (fun g y ↦ ν.leftInvariantCovector_mul g y)
-  rw [leftInvariantKirillovForm_eq_mpullback_symplecticForm]
-  convert h using 1
+  rw [leftInvariantKirillovForm_eq_neg_mpullback_symplecticForm]
+  convert h.neg using 1
   funext g
   rw [Function.comp_apply, momentMap_leftInvariantCovector]
 

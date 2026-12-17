@@ -14,13 +14,13 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 Let a compact Lie group `G`, not necessarily commutative or connected, act smoothly on a
 finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map
-`μ : M → 𝔤*` (`d⟨μ, ξ⟩ = ι_{ξ_M} σ`), and let `p` be a fixed point of the action. At `p` the
+`μ : M → 𝔤*` (`ι_{ξ_M} σ = -d⟨μ, ξ⟩`), and let `p` be a fixed point of the action. At `p` the
 isotropy algebra is all of `𝔤` (`TauCeti.isotropy_fundamental_eq_top_of_forall_smul_eq`), and
 `ξ ∈ 𝔤` acts on `(T_p M, σ_p)` by the generator `A_ξ ∈ sp(T_p M, σ_p)` of the one-parameter group
 `t ↦ d(exp (t ξ))_p` (`TauCeti.isotropyLinearization`,
 `TauCeti.SmoothTwoForm.IsNondegenerate.isotropySkewAdjoint`). Its quadratic moment map is
 
-`μ_V(v)(ξ) = ½ σ_p(A_ξ v, v)`,
+`μ_V(v)(ξ) = ½ σ_p(v, A_ξ v)`,
 
 the linear symplectic moment map `TauCeti.SymplecticForm.linearMomentMap` composed with `ξ ↦ A_ξ`.
 
@@ -44,7 +44,7 @@ The chart is the equivariant Darboux chart, whose source is connected
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_equivariant_darbouxChart`).
 Differentiating `chart (exp (t ξ) • x) = d(exp (t ξ))_p (chart x)` at `t = 0` shows that the chart
 sends `ξ_M` to `A_ξ` (`TauCeti.mfderiv_fundamentalVectorField_eq_isotropyLinearization`). Both
-`μ^ξ` and `μ_V^ξ ∘ chart` then have differential `σ_p(A_ξ (chart x), d chart_x ·)`
+`μ^ξ` and `μ_V^ξ ∘ chart` then have differential `σ_p(d chart_x ·, A_ξ (chart x))`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_sub_comp_eq_zero`), so their difference is constant on
 the connected source, and it vanishes at `p`. Equivariance of `μ` is not used.
 
@@ -91,7 +91,7 @@ omit [T2Space G] [BoundarylessManifold I G] [I'.Boundaryless] [T2Space M] [I.Bou
 /-- Let a chart with preconnected source pull a constant symplectic form `ω` back to `σ` and send
 `ξ_M` to the linear vector field of some `A ∈ sp(E', ω)`. Then on its source the component
 `μ^ξ` of a moment map is its value at the point `y` sent to `0` plus the quadratic Hamiltonian
-`½ ω(A chart(·), chart(·))`. -/
+`½ ω(chart(·), A chart(·))`. -/
 private theorem apply_eq_add_linearMomentMap
     (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     {chart : PartialDiffeomorph I' 𝓘(ℝ, E') M E' ∞} (hsrc : IsPreconnected chart.source)
@@ -113,7 +113,7 @@ private theorem apply_eq_add_linearMomentMap
       MDifferentiableAt I' 𝓘(ℝ) F z ∧ mfderiv I' 𝓘(ℝ) F z = 0 :=
     hμ.mfderiv_sub_comp_eq_zero (chart.mdifferentiableAt (by simp) hz) (hform z hz)
       (by rw [InfinitesimalAction.fundamental_apply]; exact hgen z hz) (hQ _)
-      (ωₚ.fderiv_linearMomentMap_apply A _)
+      fun u ↦ by rw [ωₚ.fderiv_linearMomentMap_apply, SymplecticForm.neg_eq]
   have h : F x = F y := MDifferentiableOn.apply_eq_of_mfderiv_eq_zero
     (fun w hw ↦ (hF hw).1.mdifferentiableWithinAt) chart.open_source hsrc (fun w hw ↦ (hF hw).2)
     hx hy
@@ -133,7 +133,7 @@ finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `�
 * its differential sends the fundamental vector field `ξ_M` to `A_ξ`, the generator of
   `t ↦ d(exp (t ξ))_p`;
 * `μ = μ(p) + μ_V ∘ chart` on its source, for the quadratic moment map
-  `μ_V(v)(ξ) = ½ σ_p(A_ξ v, v)` of the isotropy representation.
+  `μ_V(v)(ξ) = ½ σ_p(v, A_ξ v)` of the isotropy representation.
 
 At `p` every `ξ` lies in the isotropy algebra (`isotropy_fundamental_eq_top_of_forall_smul_eq`). -/
 theorem exists_quadraticModelChart

@@ -16,11 +16,11 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 Let the unit circle `S¹ = Circle ⊆ ℂ` act on `ℂ` by multiplication, `g • z = g z`, preserving the
 symplectic form `ω = Im ⟪·, ·⟫_ℂ = dx ∧ dy` (`TauCeti.imInnerSymplecticForm`). Its group-level
-moment map is `μ(z) = -½ |z|² ψ₀` (`TauCeti.Examples.CircleLevel.isEquivariantMomentMap`, the
+moment map is `μ(z) = ½ |z|² ψ₀` (`TauCeti.Examples.CircleLevel.isEquivariantMomentMap`, the
 case `E = ℂ` of `TauCeti.hamiltonianTorusData_circle`), where `ψ₀(ξ) = Im (ι_* ξ)` is the
 functional on the Lie algebra of the circle that takes the value `1` on the generator of
 `t ↦ exp (t i)` (`TauCeti.imCircleLieAlgebra`). This file checks the shared level data of
-symplectic reduction on the level `S = μ⁻¹(c)` at `c = -½ ψ₀`, the smallest example in which all
+symplectic reduction on the level `S = μ⁻¹(c)` at `c = ½ ψ₀`, the smallest example in which all
 of it is visible.
 
 * **The level is the unit circle.** `μ(z) = c` exactly when `|z| = 1`
@@ -89,13 +89,13 @@ namespace TauCeti.Examples.CircleLevel
 abbrev planeForm : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ :=
   (imInnerSymplecticForm ℂ).constSmooth
 
-/-- The moment map `μ(z) = -½ |z|² ψ₀` of the circle acting on `ℂ` by multiplication. -/
+/-- The moment map `μ(z) = ½ |z|² ψ₀` of the circle acting on `ℂ` by multiplication. -/
 abbrev momentMap (z : ℂ) : Dual ℝ (GroupLieAlgebra (𝓡 1) Circle) :=
-  (-(‖z‖ ^ 2 / 2)) • imCircleLieAlgebra
+  (‖z‖ ^ 2 / 2) • imCircleLieAlgebra
 
-/-- The value `c = -½ ψ₀` of the moment map. -/
+/-- The value `c = ½ ψ₀` of the moment map. -/
 abbrev c₀ : Dual ℝ (GroupLieAlgebra (𝓡 1) Circle) :=
-  (-(1 / 2 : ℝ)) • imCircleLieAlgebra
+  (1 / 2 : ℝ) • imCircleLieAlgebra
 
 /-- The infinitesimal action of the Lie algebra of the circle on `ℂ` by fundamental vector
 fields. -/
@@ -106,14 +106,14 @@ abbrev circleAction : InfinitesimalAction (GroupLieAlgebra (𝓡 1) Circle) 𝓘
 abbrev inclusion (w : Circle) : ℂ :=
   w
 
-/-- The moment map `μ(z) = -½ |z|² ψ₀` is a coadjoint-equivariant group-level moment map of the
+/-- The moment map `μ(z) = ½ |z|² ψ₀` is a coadjoint-equivariant group-level moment map of the
 circle acting on `(ℂ, ω)`. -/
 theorem isEquivariantMomentMap : planeForm.IsEquivariantMomentMap momentMap :=
   hamiltonianTorusData_circle.toIsEquivariantMomentMap
 
 /-! ### The level is the unit circle -/
 
-/-- **The level of `c = -½ ψ₀` is the unit circle**: `μ(z) = c` exactly when `|z| = 1`. -/
+/-- **The level of `c = ½ ψ₀` is the unit circle**: `μ(z) = c` exactly when `|z| = 1`. -/
 @[simp]
 theorem momentMap_eq_c₀_iff {z : ℂ} : momentMap z = c₀ ↔ ‖z‖ = 1 := by
   have h := mem_levelSubMulAction_circle_iff (h := isEquivariantMomentMap) (r := 1) (z := z)

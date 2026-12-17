@@ -19,7 +19,7 @@ smooth embedding parametrizing them.
 
 For an exact Lagrangian map with `f*θ = dh`, scaling the ambient primitive to `c • θ` scales its
 specified primitive function to `c • h`. Both implications hold for every nonzero real `c`;
-positivity is unnecessary. The ambient identity `σ = -dθ` scales in the same way, as recorded in
+positivity is unnecessary. The ambient identity `σ = dθ` scales in the same way, as recorded in
 `TauCeti.Geometry.Symplectic.Manifold.Rescale`.
 
 The conventions follow McDuff--Salamon, *Introduction to Symplectic Topology*, Section 3.4.

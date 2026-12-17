@@ -13,13 +13,13 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 
 Let `σ` be a symplectic form on a boundaryless manifold `M`, and let `F : M → (ι → ℝ)` be a smooth
 family of pairwise Poisson-commuting functions with complete Hamiltonian vector fields, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Their flows generate an action
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Their flows generate an action
 `v • y` of `ι → ℝ` on `M` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction`).
 
 Action-angle coordinates are built from an isotropic section `s` of `F`, periods `λ⁽ⁱ⁾` along it
 and action variables `A`, `dAᵢ = (2π)⁻¹ ∑ⱼ λ⁽ⁱ⁾ⱼ dcⱼ`, through the angle map
 `Ψ(θ, c) = (∑ᵢ (θᵢ / 2π) λ⁽ⁱ⁾(c)) • s(c)` (`TauCeti.SmoothTwoForm.IsSymplectic.angleMap`), which
-pulls `σ` back to `∑ᵢ dθᵢ ∧ dAᵢ`. Along a fixed section these data are unique up to integral affine
+pulls `σ` back to `∑ᵢ dAᵢ ∧ dθᵢ`. Along a fixed section these data are unique up to integral affine
 changes `(θ, I) ↦ (P⁻ᵀ θ, P I + b)`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_eq_mulVec_add_and_angleMap_eq`). This file accounts for
 the choice of the section, which contributes the second ambiguity, the **angle gauge**
@@ -32,7 +32,7 @@ continuous, injectively parametrized family of lattices over `U` is exactly the 
 `s c` at each `c`. Then every `Cⁿ` section through the same orbits is `h • s` for a `Cⁿ` map `h`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_contDiffOn_hamiltonianFlowAction_section_eq`, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.SectionLift`). Moving `s` by `h` changes
-`s^* σ` by `∑ᵢ dhᵢ ∧ dcᵢ`
+`s^* σ` by `∑ᵢ dcᵢ ∧ dhᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section`). So for an
 isotropic `s`, the moved section is isotropic exactly when the one-form `∑ᵢ hᵢ dcᵢ` is closed
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero_iff`). On
@@ -125,6 +125,7 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero_iff
       ∀ b b' : ι → ℝ, fderiv ℝ h c b ⬝ᵥ b' = fderiv ℝ h c b' ⬝ᵥ b := by
   simp only [hσ.eval₂_mfderiv_hamiltonianFlowAction_section hF hcomm hc hs hFs hh, hL, zero_add,
     sub_eq_zero]
+  exact forall₂_congr fun _ _ ↦ eq_comm
 
 /-- **A move between isotropic sections is a gradient.** Let `s` be an isotropic differentiable
 section of `F` over an open set `D`, star-convex with respect to `c₀`, and let `h` be a `Cʳ` map

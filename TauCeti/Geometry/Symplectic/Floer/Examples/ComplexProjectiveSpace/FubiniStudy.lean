@@ -67,7 +67,7 @@ tangent bundle with an almost complex structure tamed by `ω_FS`
   `q^(k L)`, for `L` the class of the coordinate line, to `X^k`
   (`TauCeti.Floer.NovikovRing.toLaurentSeries_coefficientComparison_lineSquare_single`). For
   `k = 1` this is `q^L ↦ X`, the coefficient of the quantum relation `x^(m+1) = q^L` of `CPᵐ`.
-* **Recapping at a line.** Recapping a cap class of a loop in `CPᵐ` by `k • ℓ` lowers its capped
+* **Recapping at a line.** Recapping a cap class of a loop in `CPᵐ` by `k • ℓ` raises its capped
   action for `ω_FS` by exactly `k`
   (`TauCeti.Floer.SphericalCapClass.action_zsmul_projectiveSpaceGenerator_fubiniStudyForm_vadd`);
   in particular a cap class is determined by its capped action
@@ -85,7 +85,7 @@ there for the Riemann sphere `OnePoint ℂ` and its own Fubini–Study form.
 * `TauCeti.Floer.NovikovRing.toLaurentSeries_coefficientComparison_lineSquare_single`: the
   comparison `q^A ↦ e^(-A)` sends `q^(k L)` to the Laurent monomial `X^k`.
 * `TauCeti.Floer.SphericalCapClass.action_zsmul_projectiveSpaceGenerator_fubiniStudyForm_vadd`:
-  recapping by `k` lines lowers the capped action by `k`.
+  recapping by `k` lines raises the capped action by `k`.
 
 ## References
 
@@ -394,14 +394,14 @@ theorem action_injective_projectiveSpace_fubiniStudyForm
   action_injective _ Ham h area_injective_projectiveSpace_fubiniStudyForm
 
 /-- **The action of recapping at a line.** For every time-dependent Hamiltonian, recapping a cap
-class of a loop in `CPⁿ⁺¹` by `k` lines lowers its capped action for the Fubini–Study form by
+class of a loop in `CPⁿ⁺¹` by `k` lines raises its capped action for the Fubini–Study form by
 exactly `k`. -/
 theorem action_zsmul_projectiveSpaceGenerator_fubiniStudyForm_vadd
     (Ham : ℝ → ComplexProjectiveSpace (n + 1) → ℝ)
     (h : ∃ u, IsSmoothBasedCap 𝓘(ℝ, Fin (n + 1) → ℂ) γ u) (k : ℤ)
     (q : SphericalCapClass ω_FS c₁_FS γ) :
     action _ _ (homologySphereIntegralHom_hurewiczIntHom _ _ x) Ham h (k • ℓ +ᵥ q) =
-      -k + action _ _ (homologySphereIntegralHom_hurewiczIntHom _ _ x) Ham h q := by
+      k + action _ _ (homologySphereIntegralHom_hurewiczIntHom _ _ x) Ham h q := by
   rw [action_vadd, map_zsmul, area_projectiveSpaceGenerator_fubiniStudyForm, zsmul_eq_mul,
     mul_one]
 

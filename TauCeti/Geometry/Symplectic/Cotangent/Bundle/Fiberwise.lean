@@ -17,12 +17,12 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 
 This file records how two families of fibre-preserving diffeomorphisms of the cotangent bundle
 `T*M = TauCeti.CotangentBundle I M` act on its Liouville form `λ` and on its canonical symplectic
-form `ω = -dλ`. Both cover the identity of `M`, and both are instances of general vector-bundle
+form `ω = dλ`. Both cover the identity of `M`, and both are instances of general vector-bundle
 constructions.
 
 * The **fibre translation** by a smooth one-form `α` on `M`, `τ_α(p) = p + α_x` for a covector `p`
   over `x`: this is `TauCeti.vectorBundleTranslateDiffeomorph` for the section of `T*M` defined by
-  `α`. It satisfies `τ_α^*λ = λ + π^*α` and `τ_α^*ω = ω - π^*dα`, where `π : T*M → M` is the
+  `α`. It satisfies `τ_α^*λ = λ + π^*α` and `τ_α^*ω = ω + π^*dα`, where `π : T*M → M` is the
   bundle projection. Hence `τ_α` preserves `ω` exactly when `α` is closed
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_eq_self_iff`),
   and preserves `λ` exactly when `α = 0`
@@ -50,7 +50,7 @@ closed nonzero one-form is a symplectomorphism that is not a cotangent lift.
 
 The cotangent projection pulls forms back injectively, because it has the zero section as a
 smooth right inverse (`TauCeti.SmoothForm.mpullback_proj_injective`); this turns the identity
-`τ_α^*ω = ω - π^*dα` into the closedness criterion.
+`τ_α^*ω = ω + π^*dα` into the closedness criterion.
 These maps are the global versions of the linear-model maps `TauCeti.cotangentFiberNeg` and
 `TauCeti.cotangentFiberTranslate`; the latter translates by `-σ`, following the magnetic
 convention, whereas `τ_α` translates by `+α`.
@@ -149,17 +149,17 @@ section Symplectic
 variable [IsManifold I ∞ M]
 
 /-- **Fibre translation shifts the canonical symplectic form.** Translating the fibres of the
-cotangent bundle by a one-form `α` pulls the canonical symplectic form back to `ω - π^*dα`. -/
+cotangent bundle by a one-form `α` pulls the canonical symplectic form back to `ω + π^*dα`. -/
 theorem mpullback_vectorBundleTranslateDiffeomorph_symplecticForm (α : SmoothForm I M ℝ 1) :
     SmoothForm.mpullback _
         (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
           (SmoothForm.degreeOneEquiv α).contMDiff).contMDiff (symplecticForm I M) =
-      symplecticForm I M -
+      symplecticForm I M +
         SmoothForm.mpullback (TotalSpace.proj : CotangentBundle I M → M) (contMDiff_proj _)
           (mextDerivₗ I 1 α) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
+  rw [symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_vectorBundleTranslateDiffeomorph_liouvilleForm, map_add,
-    SmoothForm.mextDerivₗ_mpullback, neg_add, sub_eq_add_neg]
+    SmoothForm.mextDerivₗ_mpullback]
 
 /-- **Fibre dilation rescales the canonical symplectic form.** Multiplying the fibres of the
 cotangent bundle by a nonzero real number `c` pulls the canonical symplectic form back to `c • ω`.
@@ -170,8 +170,8 @@ theorem mpullback_vectorBundleScalarDiffeomorph_symplecticForm {c : ℝ} (hc : c
           (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
           (fun _ ↦ c) (contMDiff_const (n := ∞)) fun _ ↦ hc).contMDiff (symplecticForm I M) =
       c • symplecticForm I M := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
-    mpullback_vectorBundleScalarDiffeomorph_liouvilleForm hc, map_smul, smul_neg]
+  rw [symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
+    mpullback_vectorBundleScalarDiffeomorph_liouvilleForm hc, map_smul]
 
 variable (I M) in
 /-- The fibre dilation `(q, p) ↦ (q, c • p)` of the cotangent bundle by a nonzero real number `c`:
@@ -238,7 +238,7 @@ theorem mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_eq_self_iff
         (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
           (SmoothForm.degreeOneEquiv α).contMDiff).contMDiff (symplecticForm I M) =
       symplecticForm I M ↔ α.IsClosed := by
-  rw [mpullback_vectorBundleTranslateDiffeomorph_symplecticForm, sub_eq_self,
+  rw [mpullback_vectorBundleTranslateDiffeomorph_symplecticForm, add_eq_left,
     map_eq_zero_iff _ SmoothForm.mpullback_proj_injective, SmoothForm.isClosed_def,
     ← mextDerivₗ_apply I 1 α, ZeroMemClass.coe_eq_zero]
 

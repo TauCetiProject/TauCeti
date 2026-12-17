@@ -169,7 +169,7 @@ variable {γ : ℝ → ℝ × ℝ} {t₁ t₂ : ℝ}
 /-- The hypotheses shared by the time and angle formulas along one leg of the radial motion give
 the change of variables from time to radius with `|p_r| = |p_r|(r)`. -/
 private theorem leg_data (hm : 0 < m) (ht : t₁ ≤ t₂)
-    (hγ : ∀ t ∈ Icc t₁ t₂, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Icc t₁ t₂, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ∈ Icc t₁ t₂, 0 < (γ t).1) (hU : ∀ t ∈ Icc t₁ t₂, DifferentiableAt ℝ U (γ t).1)
     (hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₁) = E)
@@ -209,7 +209,7 @@ elapsed time is
 
 `t₂ - t₁ = ∫_{r₁}^{r₂} m dr / |p_r| = ∫_{r₁}^{r₂} dr / √((2 / m) (E - U_ℓ(r)))`. -/
 theorem sub_eq_integral_div_absRadialMomentum (hm : 0 < m) (ht : t₁ ≤ t₂)
-    (hγ : ∀ t ∈ Icc t₁ t₂, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Icc t₁ t₂, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ∈ Icc t₁ t₂, 0 < (γ t).1) (hU : ∀ t ∈ Icc t₁ t₂, DifferentiableAt ℝ U (γ t).1)
     (hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₁) = E)
@@ -229,7 +229,7 @@ theorem sub_eq_integral_div_absRadialMomentum (hm : 0 < m) (ht : t₁ ≤ t₂)
 
 `θ(t₂) - θ(t₁) = ∫_{r₁}^{r₂} ℓ dr / (r² |p_r|)`. -/
 theorem sub_eq_apsidalAngle (hm : 0 < m) (ht : t₁ ≤ t₂)
-    (hγ : ∀ t ∈ Icc t₁ t₂, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Icc t₁ t₂, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ∈ Icc t₁ t₂, 0 < (γ t).1) (hU : ∀ t ∈ Icc t₁ t₂, DifferentiableAt ℝ U (γ t).1)
     (hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₁) = E)
@@ -256,7 +256,7 @@ with energy `E`. Suppose the radius moves from one of `r₁`, `r₂` to the othe
 and back during `[t₂, t₃]`, staying strictly between them, where `U_ℓ < E`, except at these
 times. Then `t₃ - t₁` is the radial period, twice the time integral between the turning radii. -/
 theorem sub_eq_radialPeriod (hm : 0 < m) {t₃ : ℝ} (ht₁₂ : t₁ ≤ t₂) (ht₂₃ : t₂ ≤ t₃)
-    (hγ : ∀ t ∈ Icc t₁ t₃, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Icc t₁ t₃, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ∈ Icc t₁ t₃, 0 < (γ t).1) (hU : ∀ t ∈ Icc t₁ t₃, DifferentiableAt ℝ U (γ t).1)
     (hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₁) = E)
@@ -281,7 +281,7 @@ theorem sub_eq_radialPeriod (hm : 0 < m) {t₃ : ℝ} (ht₁₂ : t₁ ≤ t₂)
 hypotheses of `TauCeti.sub_eq_radialPeriod`, if `θ' = ℓ / (m r²)` on `[t₁, t₃]`, then
 `θ(t₃) - θ(t₁) = 2 Δθ`, where `Δθ` is the apsidal angle. -/
 theorem sub_eq_two_mul_apsidalAngle (hm : 0 < m) {t₃ : ℝ} (ht₁₂ : t₁ ≤ t₂) (ht₂₃ : t₂ ≤ t₃)
-    (hγ : ∀ t ∈ Icc t₁ t₃, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Icc t₁ t₃, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ∈ Icc t₁ t₃, 0 < (γ t).1) (hU : ∀ t ∈ Icc t₁ t₃, DifferentiableAt ℝ U (γ t).1)
     (hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₁) = E)

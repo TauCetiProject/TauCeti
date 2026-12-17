@@ -53,14 +53,14 @@ general form, for any equivariant embedding of a `G_c`-manifold into `M`, is
 `TauCeti.BalancedProduct.liftProjDiffeomorphRightTranslation`.
 
 On `Y_O` the reduced form of reduction at `c` satisfies the orbit-reduction identity
-`q_Y^* ω_red = i_Y^* σ - pr_Y^* ω_KKS` (`existsUnique_isSymplectic_mpullback_orbitProj_eq_sub`, in
+`q_Y^* ω_red = i_Y^* σ + pr_Y^* ω_KKS` (`existsUnique_isSymplectic_mpullback_orbitProj_eq_add`, in
 the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), where `i_Y` and `pr_Y` are the two
 components of `Φ`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.coe_orbitFiberProductDiffeomorph_mk`).
 `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.ReducedForm` transports this
-identity across `Φ` to `W_O` (`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub`,
+identity across `Φ` to `W_O` (`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add`,
 in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) and identifies `W_O` with the zero
-level of the shifting map on `M × O⁻`
+level of the shifting map on `M × O`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductDiffeomorphShiftingLevel`).
 
 ## Main definitions

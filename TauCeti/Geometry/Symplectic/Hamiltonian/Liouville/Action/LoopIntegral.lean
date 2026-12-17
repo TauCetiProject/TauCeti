@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 
 Let `σ` be a symplectic form on a boundaryless manifold `M`, and let `F : M → (ι → ℝ)` be a smooth
 family of pairwise Poisson-commuting functions with complete Hamiltonian vector fields, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Their flows generate an action
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Their flows generate an action
 `v • y` of `ι → ℝ` on `M` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction`).
 
 Let `s` be a local section of `F`, `F (s c) = c`, and let `λ` be a family of periods along it,
@@ -23,9 +23,8 @@ Let `s` be a local section of `F`, `F (s c) = c`, and let `λ` be a family of pe
 
 `γ_c(τ) = (τ λ(c)) • s(c)`, `τ ∈ [0, 1]`.
 
-Suppose that `σ = -dβ` along these level sets for a one-form `β`, as for the Liouville form of a
-cotangent bundle, whose canonical symplectic form is `ω = -dλ`
-(`TauCeti.CotangentBundle.symplecticForm_eq_neg_mextDeriv`). This file proves that the loop
+Suppose that `σ = dβ` along these level sets for a one-form `β`, as for the Liouville form of a
+cotangent bundle, whose canonical symplectic form is `ω = dλ`. This file proves that the loop
 integrals of `β` are action functions for the period family:
 
 `d((2π)⁻¹ ∮_{γ_c} β) = (2π)⁻¹ ∑ⱼ λⱼ(c) dcⱼ`
@@ -45,12 +44,12 @@ The computation sweeps the loops over a `C²` curve `κ` of values: the map
 `u(r, τ) = (τ λ(κ r)) • s(κ r)` is a cylinder between the loops over `κ 0` and `κ 1`. Its two other
 sides are the curve `r ↦ s(κ r)` traversed twice, since `0 • y = y` and `λ(κ r) • s(κ r) = s(κ r)`,
 so Stokes' formula for the cylinder (`TauCeti.rectangleIntegral_mextDeriv`) makes the difference
-of the two loop integrals the integral of `-σ` over `u`. Moving `s ∘ κ` by the flow action changes
-its pullback of `σ` by `∑ᵢ dhᵢ ∧ d(Fᵢ ∘ s ∘ κ)`
+of the two loop integrals the integral of `σ` over `u`. Moving `s ∘ κ` by the flow action changes
+its pullback of `σ` by `∑ᵢ d(Fᵢ ∘ s ∘ κ) ∧ dhᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`), and `s ∘ κ` does
 not depend on `τ`, so
 
-`σ(∂_r u, ∂_τ u) = -λ(κ r) ⬝ᵥ κ'(r)`
+`σ(∂_r u, ∂_τ u) = λ(κ r) ⬝ᵥ κ'(r)`
 
 (`eval₂_mfderiv_hamiltonianFlowAction_smul_comp`). Hence the change of the loop integral along `κ`
 is the integral of the period one-form `∑ⱼ λⱼ dcⱼ` along `κ`.
@@ -60,7 +59,7 @@ is the integral of the period one-form `∑ⱼ λⱼ dcⱼ` along `κ`.
 All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 
 * `eval₂_mfderiv_hamiltonianFlowAction_smul_comp`: the area density of the cylinder swept by the
-  loops over a curve of values is `-λ(κ r) ⬝ᵥ κ'(r)`.
+  loops over a curve of values is `λ(κ r) ⬝ᵥ κ'(r)`.
 * `pathIntegral_sub_pathIntegral_hamiltonianFlowAction_eq_integral`:
   `∮_{γ_(κ 1)} β - ∮_{γ_(κ 0)} β = ∫₀¹ λ(κ r) ⬝ᵥ κ'(r) dr`.
 * `hasFDerivAt_inv_two_pi_mul_pathIntegral_hamiltonianFlowAction`: `(2π)⁻¹ ∮_{γ_c} β` is an action
@@ -101,7 +100,7 @@ include hσ hF hcomm hc
 curve of values of `F` with `F (s (κ r)) = κ r`. If `κ`, `s ∘ κ` and `λ ∘ κ` are differentiable
 at `r`, then the map `u(r, τ) = (τ λ(κ r)) • s(κ r)` satisfies
 
-`σ(∂_r u, ∂_τ u) = -λ(κ r) ⬝ᵥ κ'(r)`
+`σ(∂_r u, ∂_τ u) = λ(κ r) ⬝ᵥ κ'(r)`
 
 at `(r, τ)`. No period condition on `λ` is needed. -/
 theorem eval₂_mfderiv_hamiltonianFlowAction_smul_comp {κ : ℝ → ι → ℝ} (hFs : ∀ r, F (s (κ r)) = κ r)
@@ -113,7 +112,7 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_smul_comp {κ : ℝ → ι → ℝ
           (hσ.hamiltonianFlowAction hF hcomm hc (z.2 • p (κ z.1))).toMul (s (κ z.1))) z (1, 0))
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦
           (hσ.hamiltonianFlowAction hF hcomm hc (z.2 • p (κ z.1))).toMul (s (κ z.1))) z (0, 1)) =
-      -(p (κ z.1) ⬝ᵥ deriv κ z.1) := by
+      p (κ z.1) ⬝ᵥ deriv κ z.1 := by
   -- The cylinder is `h • g` for `h(r, τ) = τ λ(κ r)` and `g(r, τ) = s(κ r)`.
   set h : ℝ × ℝ → ι → ℝ := fun z ↦ z.2 • p (κ z.1)
   set g : ℝ × ℝ → M := fun z ↦ s (κ z.1)
@@ -156,18 +155,18 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_smul_comp {κ : ℝ → ι → ℝ
     (congrArg (fun L ↦ L (1, 0)) hmκ).trans hdκ₁
   have h₃ : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ι → ℝ) (κ ∘ Prod.fst) z (0, 1) = (0 : ι → ℝ) :=
     (congrArg (fun L ↦ L (0, 1)) hmκ).trans hdκ₂
-  -- Moving `g` by `h` adds `∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)` to the pullback of `σ`.
+  -- Moving `g` by `h` adds `∑ᵢ d(Fᵢ ∘ g) ∧ dhᵢ` to the pullback of `σ`.
   have hev := hσ.eval₂_mfderiv_hamiltonianFlowAction_comp hF hcomm hc (n := z)
     hhd.hasMFDerivAt.mdifferentiableAt hgm.mdifferentiableAt
     ((1, 0) : ℝ × ℝ) ((0, 1) : ℝ × ℝ)
   rw [hFg, h₁, h₂, h₃, hgd, h0, zero_add] at hev
   rw [hev]
   -- `dotProduct_zero` does not rewrite here, as the vector `(1, 0)` lives in a tangent space.
-  exact (congrArg (· - _) (dotProduct_zero _)).trans (zero_sub _)
+  exact (congrArg (_ - ·) (dotProduct_zero _)).trans (sub_zero _)
 
 /-- **The change of the loop integrals along a curve of values.** Let `s` be a `C²` section of
 `F` over `D`, let `λ` be a `C²` family of periods along it, and let `β` be a `C¹` one-form with
-`dβ = -σ` on the orbits of the points `s c`. For a `C²` curve `κ` in `D`, the integrals of `β`
+`dβ = σ` on the orbits of the points `s c`. For a `C²` curve `κ` in `D`, the integrals of `β`
 around the closed curves `τ ↦ (τ λ(c)) • s(c)` at the two ends of `κ` differ by the integral of
 the period one-form `∑ⱼ λⱼ dcⱼ` along `κ`. -/
 theorem pathIntegral_sub_pathIntegral_hamiltonianFlowAction_eq_integral
@@ -176,7 +175,7 @@ theorem pathIntegral_sub_pathIntegral_hamiltonianFlowAction_eq_integral
     (hps : ∀ c ∈ D, p c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
     (hβ : IsSmoothForm I 1 β)
     (hdβ : ∀ c ∈ D, ∀ v, mextDeriv β ((hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)) =
-      -σ.val ((hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)))
+      σ.val ((hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)))
     {κ : ℝ → ι → ℝ} (hκ : ContDiff ℝ 2 κ) (hκD : ∀ r, κ r ∈ D) :
     pathIntegral β
         (fun τ ↦ (hσ.hamiltonianFlowAction hF hcomm hc (τ • p (κ 1))).toMul (s (κ 1))) 0 1 -
@@ -201,23 +200,22 @@ theorem pathIntegral_sub_pathIntegral_hamiltonianFlowAction_eq_integral
   have hrect := rectangleIntegral_mextDeriv hβ hu (0, 0) (1, 1)
   simp only [hside, sub_self, sub_zero] at hrect
   rw [← hrect, rectangleIntegral_eq]
-  -- On the cylinder `dβ = -σ`, and the integrand of `σ` does not depend on `τ`.
-  have hneg (z : ℝ × ℝ) :
+  -- On the cylinder `dβ = σ`, and the integrand of `σ` does not depend on `τ`.
+  have hdens (z : ℝ × ℝ) :
       mextDeriv β (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
         p (κ z.1) ⬝ᵥ deriv κ z.1 := by
-    rw [hu_def, hdβ _ (hκD z.1), _root_.neg_apply, neg_eq_iff_eq_neg,
-      ← SmoothBundleForm.eval₂_apply]
+    rw [hu_def, hdβ _ (hκD z.1), ← SmoothBundleForm.eval₂_apply]
     exact hσ.eval₂_mfderiv_hamiltonianFlowAction_smul_comp hF hcomm hc (fun r ↦ hFs _ (hκD r))
       ((hκ.differentiable (by simp)) z.1) ((hsκ z.1).mdifferentiableAt two_ne_zero)
       ((hpκ.differentiable (by simp)) z.1)
   calc _ = ∫ r in (0 : ℝ)..1, ∫ _ in (0 : ℝ)..1, p (κ r) ⬝ᵥ deriv κ r :=
         intervalIntegral.integral_congr fun r _ ↦
-          intervalIntegral.integral_congr fun t _ ↦ hneg (r, t)
+          intervalIntegral.integral_congr fun t _ ↦ hdens (r, t)
     _ = _ := by simp
 
 /-- **Loop integrals of a primitive are action functions.** Let `s` be a `C²` section of `F` over
 an open set `D`, let `λ` be a `C²` family of periods along it, and let `β` be a `C¹` one-form with
-`dβ = -σ` on the orbits of the points `s c`. Then the function
+`dβ = σ` on the orbits of the points `s c`. Then the function
 
 `c ↦ (2π)⁻¹ ∮_{γ_c} β`, `γ_c(τ) = (τ λ(c)) • s(c)`, `τ ∈ [0, 1]`,
 
@@ -232,7 +230,7 @@ theorem hasFDerivAt_inv_two_pi_mul_pathIntegral_hamiltonianFlowAction (hD : IsOp
     (hps : ∀ c ∈ D, p c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
     (hβ : IsSmoothForm I 1 β)
     (hdβ : ∀ c ∈ D, ∀ v, mextDeriv β ((hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)) =
-      -σ.val ((hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)))
+      σ.val ((hσ.hamiltonianFlowAction hF hcomm hc v).toMul (s c)))
     {c : ι → ℝ} (hcD : c ∈ D) :
     HasFDerivAt (fun c ↦ (2 * π)⁻¹ * pathIntegral β
         (fun τ ↦ (hσ.hamiltonianFlowAction hF hcomm hc (τ • p c)).toMul (s c)) 0 1)

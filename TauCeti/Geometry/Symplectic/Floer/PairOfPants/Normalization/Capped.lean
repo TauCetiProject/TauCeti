@@ -251,7 +251,7 @@ theorem integral_hamiltonianCurvature_cappedPerturbation_const (ω : SymplecticF
     (by rw [hE]; exact integrableOn_zero)
   rw [hE] at h
   simp only [Measure.restrict_univ, Pi.zero_apply, integral_zero, fderiv_fun_const, zero_apply,
-    map_zero, zero_sub, zero_eq_neg] at h
+    map_zero, zero_add] at h
   -- The curvature does not depend on the target point, so it is the same along `u` and `0`.
   have hu : (fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ cappedPerturbation a L (fun q t (_ : V) ↦ c q t)
@@ -265,7 +265,7 @@ theorem integral_hamiltonianCurvature_cappedPerturbation_const (ω : SymplecticF
           (Complex.equivRealProdCLM.symm z) x Complex.I) z 0 :=
     funext fun z ↦ ω.hamiltonianCurvature_cappedPerturbation_const_target a L c z (u z) 0
   rw [hu]
-  exact h
+  exact h.symm
 
 end SymplecticForm
 

@@ -17,7 +17,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
 symplectic form `ω = Im ⟪·, ·⟫` and the complex structure `i`. Put on the three ends `q` of the
-pair of pants `S = ℂ ∖ {0, 1}` the quadratic Hamiltonians `(c_q / 2) ‖y‖²` with `c_q ∉ 2πℤ`, so
+pair of pants `S = ℂ ∖ {0, 1}` the quadratic Hamiltonians `-(c_q / 2) ‖y‖²` with `c_q ∉ 2πℤ`, so
 that the origin is a nondegenerate constant orbit at every end, and let `D` be the realization
 `W^{1,2}_0(S, F) → L²(S, F)` of the linearized operator of their pair-of-pants perturbation along
 the constant map `0`. It is Fredholm
@@ -28,16 +28,16 @@ index for all non-resonant slopes:
 `ind D = 2 n (⌊c_∞ / 2π⌋ - ⌊c_0 / 2π⌋ - ⌊c_1 / 2π⌋ - 1)`
 
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_eq`).
-The origin of `(c / 2) ‖y‖²` has Conley–Zehnder index `CZ(c) = -n (2 ⌊c / 2π⌋ + 1)`
+The origin of `-(c / 2) ‖y‖²` has Conley–Zehnder index `CZ(c) = -n (2 ⌊c / 2π⌋ + 1)`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq`), so this is the index formula of the pair of pants
 
 `ind D = CZ(c_0) + CZ(c_1) - CZ(c_∞) - n`,
 
 with the inputs at `0` and `1` and the output at `∞`. In the convention of
 `TauCeti.SymplecticForm.orbitConleyZehnderIndex` the constant orbit at a critical point `p` of a
-small Hamiltonian has index `ind_p - n`
-(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank`), so this index
-is the grading `μ` of the orbit as a generator of the Floer complex, and the formula is the
+small Hamiltonian has index `n - ind_p`
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_finrank_sub_morseIndex`), the
+normalization of the grading `μ = CZ` of the generators of the Floer complex, and the formula is the
 expected index `μ_0 + μ_1 - μ_∞ - n` of a pair of pants of class zero. It holds for every pair of
 pants whose data agree with the quadratic model on the ends
 (`TauCeti.SymplecticForm.index_eq_orbitConleyZehnderIndex_of_pairOfPants_div_two_mul_norm_sq`).
@@ -52,8 +52,8 @@ with the sign `±` of the end `q`, `+` on the inputs and `-` on the output
 namespace `TauCeti.SymplecticForm`).
 The last term is the index of the operator `∂s + i ∂t - c(s)` on the cylinder, with `c` going from
 `±c_q` to `±c'_q` (`TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`): the linearized
-operator of the continuation cylinder from the end Hamiltonian `(±c_q / 2) ‖y‖²` to
-`(±c'_q / 2) ‖y‖²` in the positive end chart of `q`, along the constant map `0`
+operator of the continuation cylinder from the end Hamiltonian `-(±c_q / 2) ‖y‖²` to
+`-(±c'_q / 2) ‖y‖²` in the positive end chart of `q`, along the constant map `0`
 (`isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq`, in the
 namespace `TauCeti.SymplecticForm`). Indeed `0` is both a pair of pants for `c` and a
 continuation cylinder, asymptotic to the same constant orbit `0`, and gluing them along a long
@@ -127,9 +127,9 @@ private theorem update_ne_two_pi_mul_intCast {c : Puncture → ℝ}
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- Restoring the Hamiltonian of the slope `c_q` on the end `q` undoes the change of slope. -/
 private theorem update_update_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) (a : ℝ) :
-    update (fun r (_ : ℝ) (y : F) ↦ update c q a r / 2 * ‖y‖ ^ 2) q
-        (fun _ y ↦ c q / 2 * ‖y‖ ^ 2) =
-      fun r _ y ↦ c r / 2 * ‖y‖ ^ 2 := by
+    update (fun r (_ : ℝ) (y : F) ↦ -update c q a r / 2 * ‖y‖ ^ 2) q
+        (fun _ y ↦ -c q / 2 * ‖y‖ ^ 2) =
+      fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2 := by
   funext r
   rcases eq_or_ne r q with rfl | hr
   · rw [update_self]
@@ -137,38 +137,38 @@ private theorem update_update_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Pu
 
 /-- **Gluing a continuation cylinder into one end of the quadratic model.** If no `c_r` and not
 `a` lies in `2πℤ`, then for some neck position `2R` on the end `q`, the linearized operator along
-`0` of the pair-of-pants perturbation with a continuation neck on `q`, from `(c_q / 2) ‖y‖²` to
-`(a / 2) ‖y‖²`, has the index of the model of the slopes `c` plus that of the continuation
-cylinder between the end Hamiltonians `(±c_q / 2) ‖y‖²` and `(±a / 2) ‖y‖²`. -/
+`0` of the pair-of-pants perturbation with a continuation neck on `q`, from `-(c_q / 2) ‖y‖²` to
+`-(a / 2) ‖y‖²`, has the index of the model of the slopes `c` plus that of the continuation
+cylinder between the end Hamiltonians `-(±c_q / 2) ‖y‖²` and `-(±a / 2) ‖y‖²`. -/
 private theorem exists_index_floerConformalSobolevOperator_continuationNecks_div_two_mul_norm_sq
     {c : Puncture → ℝ} (hc : ∀ r (k : ℤ), c r ≠ 2 * π * k) (q : Puncture) {a : ℝ}
     (ha : ∀ k : ℤ, a ≠ 2 * π * k) :
     ∃ R : ℝ, ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
-        (fun r _ y ↦ update c q a r / 2 * ‖y‖ ^ 2) (update (fun _ ↦ 0) q (2 * R))
+      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
+        (fun r _ y ↦ -update c q a r / 2 * ‖y‖ ^ 2) (update (fun _ ↦ 0) q (2 * R))
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
-        (fun r _ y ↦ update c q a r / 2 * ‖y‖ ^ 2) (update (fun _ ↦ 0) q (2 * R))
+      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
+        (fun r _ y ↦ -update c q a r / 2 * ‖y‖ ^ 2) (update (fun _ ↦ 0) q (2 * R))
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index =
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index +
       2 * finrank ℂ F * (⌊q.endSign * c q / (2 * π)⌋ - ⌊q.endSign * a / (2 * π)⌋) := by
   have hupd := update_update_div_two_mul_norm_sq (F := F) c q a
   -- The continuation homotopy of the end `q`, in its positive end chart.
   have hC : continuationHomotopy
-      (positiveEndHamiltonian (fun r _ (y : F) ↦ c r / 2 * ‖y‖ ^ 2) q)
-      (positiveEndHamiltonian (fun r _ (y : F) ↦ update c q a r / 2 * ‖y‖ ^ 2) q) =
-      continuationHomotopy (fun _ y ↦ q.endSign * c q / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ q.endSign * a / 2 * ‖y‖ ^ 2) := by
+      (positiveEndHamiltonian (fun r _ (y : F) ↦ -c r / 2 * ‖y‖ ^ 2) q)
+      (positiveEndHamiltonian (fun r _ (y : F) ↦ -update c q a r / 2 * ‖y‖ ^ 2) q) =
+      continuationHomotopy (fun _ y ↦ -(q.endSign * c q) / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -(q.endSign * a) / 2 * ‖y‖ ^ 2) := by
     rw [positiveEndHamiltonian_div_two_mul_norm_sq, positiveEndHamiltonian_div_two_mul_norm_sq,
       update_self]
   -- The end orbit `0` is a zero of the Hamiltonian vector fields of the end `q`.
@@ -182,8 +182,8 @@ private theorem exists_index_floerConformalSobolevOperator_continuationNecks_div
   obtain ⟨R, -, hR⟩ :=
     (eventually_isFredholm_and_index_floerConformalSobolevOperator_continuationNecks_preglueEnd
       (imInnerSymplecticForm F) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-      (fun r ↦ (contDiff_div_two_mul_norm_sq ℂ (c r)).comp contDiff_snd)
-      (fun r ↦ (contDiff_div_two_mul_norm_sq ℂ (update c q a r)).comp contDiff_snd)
+      (fun r ↦ (contDiff_div_two_mul_norm_sq ℂ (-c r)).comp contDiff_snd)
+      (fun r ↦ (contDiff_div_two_mul_norm_sq ℂ (-update c q a r)).comp contDiff_snd)
       (fun _ ↦ 0) q (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
       (fun _ ↦ rfl) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
       (fun _ _ _ ↦ contDiffAt_const) le_rfl (fun _ _ ↦ rfl) (x := fun _ ↦ 0)
@@ -221,24 +221,24 @@ private theorem index_floerConformalSobolevOperator_continuationNecks_div_two_mu
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
-        (fun r _ y ↦ d r / 2 * ‖y‖ ^ 2) L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
-        (fun r _ y ↦ d r / 2 * ‖y‖ ^ 2) L (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
+        (fun r _ y ↦ -d r / 2 * ‖y‖ ^ 2) L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
+        (fun r _ y ↦ -d r / 2 * ‖y‖ ^ 2) L (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index =
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ d r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -d r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ d r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -d r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index := by
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
-  have hGs (r : Puncture) := (contDiff_div_two_mul_norm_sq ℂ (c r) (G := F) (n := 2)).comp
+  have hGs (r : Puncture) := (contDiff_div_two_mul_norm_sq ℂ (-c r) (G := F) (n := 2)).comp
     (contDiff_snd (E := ℝ))
-  have hHs (r : Puncture) := (contDiff_div_two_mul_norm_sq ℂ (d r) (G := F) (n := 2)).comp
+  have hHs (r : Puncture) := (contDiff_div_two_mul_norm_sq ℂ (-d r) (G := F) (n := 2)).comp
     (contDiff_snd (E := ℝ))
   exact (isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_div_two_mul_norm_sq hd
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R := 2 + ∑ r, |L r|)
@@ -254,26 +254,26 @@ private theorem index_floerConformalSobolevOperator_continuationNecks_div_two_mu
 of complex dimension `n`, with the symplectic form `Im ⟪·, ·⟫`, let no `c_r` lie in `2πℤ`, and let
 `a ∉ 2πℤ`. Replacing the slope `c_q` of the end `q` by `a` changes the index of the quadratic model
 pair of pants, the realization along `0` of the linearized operator of the pair-of-pants
-perturbation of the Hamiltonians `(c_r / 2) ‖y‖²`, by `2 n (⌊±c_q / 2π⌋ - ⌊±a / 2π⌋)`, with the
+perturbation of the Hamiltonians `-(c_r / 2) ‖y‖²`, by `2 n (⌊±c_q / 2π⌋ - ⌊±a / 2π⌋)`, with the
 sign `±` of the end `q`: the index of the continuation cylinder from the end Hamiltonian
-`(±c_q / 2) ‖y‖²` to `(±a / 2) ‖y‖²` in the positive end chart of `q`. -/
+`-(±c_q / 2) ‖y‖²` to `-(±a / 2) ‖y‖²` in the positive end chart of `q`. -/
 theorem index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_update
     {c : Puncture → ℝ} (hc : ∀ r (k : ℤ), c r ≠ 2 * π * k) (q : Puncture) {a : ℝ}
     (ha : ∀ k : ℤ, a ≠ 2 * π * k) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ update c q a r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -update c q a r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ update c q a r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -update c q a r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index =
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ c r / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun r _ y ↦ -c r / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index +
       2 * finrank ℂ F * (⌊q.endSign * c q / (2 * π)⌋ - ⌊q.endSign * a / (2 * π)⌋) := by
@@ -288,16 +288,16 @@ theorem index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_upda
 /-- **The index of the quadratic model pair of pants.** Let `F` be a finite-dimensional complex
 inner product space of complex dimension `n`, with the symplectic form `Im ⟪·, ·⟫`, and let no
 `c_q` lie in `2πℤ`. The realization `D : W^{1,2}_0(S, F) → L²(S, F)` of the linearized operator of
-the pair-of-pants perturbation of the Hamiltonians `(c_q / 2) ‖y‖²` along the constant map `0`
+the pair-of-pants perturbation of the Hamiltonians `-(c_q / 2) ‖y‖²` along the constant map `0`
 has index `2 n (⌊c_∞ / 2π⌋ - ⌊c_0 / 2π⌋ - ⌊c_1 / 2π⌋ - 1)`. -/
 theorem index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_eq
     {c : Puncture → ℝ} (hc : ∀ q (k : ℤ), c q ≠ 2 * π * k) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index =
       2 * finrank ℂ F * (⌊c inf / (2 * π)⌋ - ⌊c zero / (2 * π)⌋ - ⌊c one / (2 * π)⌋ - 1) := by
@@ -345,13 +345,13 @@ finite-dimensional complex inner product space of complex dimension `n`, with th
 `ω = Im ⟪·, ·⟫`, and let no `c_q` lie in `2πℤ`. Let `(J, K_s, K_t, u)` be data on the pair of
 pants `S` that agree with the quadratic model beyond the height `R` of every end `q`: there `J` is
 the complex structure `i`, `u = 0`, and `(K_s, K_t)` is the pair-of-pants perturbation of the
-Hamiltonians `(c_q / 2) ‖y‖²`. Let `J` tame `ω`, be `C¹` along `u` and compatible with `ω` along `u`
-over the core, let `u` be `C³` and `(K_s, K_t)` be `C²` along `u`. Then the realization
+Hamiltonians `-(c_q / 2) ‖y‖²`. Let `J` tame `ω`, be `C¹` along `u` and compatible with `ω` along
+`u` over the core, let `u` be `C³` and `(K_s, K_t)` be `C²` along `u`. Then the realization
 `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator of `(J, K_s, K_t)` along `u`,
 which is Fredholm
 (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_div_two_mul_norm_sq`), has
 index `CZ(c_0) + CZ(c_1) - CZ(c_∞) - n`, where `CZ(c)` is the Conley–Zehnder index of the constant
-orbit at the origin of `(c / 2) ‖y‖²`. -/
+orbit at the origin of `-(c / 2) ‖y‖²`. -/
 theorem index_eq_orbitConleyZehnderIndex_of_pairOfPants_div_two_mul_norm_sq
     {c : Puncture → ℝ} (hc : ∀ q (k : ℤ), c q ≠ 2 * π * k)
     {J : ℝ × ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F} {Ks Kt : ℝ × ℝ → F → ℝ}
@@ -367,34 +367,37 @@ theorem index_eq_orbitConleyZehnderIndex_of_pairOfPants_div_two_mul_norm_sq
     (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
     (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
     (hK : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
-      Ks z = (fun x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      Ks z = (fun x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x 1) ∧
-      Kt z = fun x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      Kt z = fun x ↦ pairOfPantsPerturbation (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I) :
     (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) =
       (imInnerSymplecticForm F).orbitConleyZehnderIndex
-          (H := fun _ y ↦ c zero / 2 * ‖y‖ ^ 2) (x := fun _ ↦ 0)
-          ((contDiff_div_two_mul_norm_sq ℂ (c zero)).comp contDiff_snd) continuous_const +
+          (H := fun _ y ↦ -c zero / 2 * ‖y‖ ^ 2) (x := fun _ ↦ 0)
+          ((contDiff_div_two_mul_norm_sq ℂ (-c zero)).comp contDiff_snd) continuous_const +
         (imInnerSymplecticForm F).orbitConleyZehnderIndex
-          (H := fun _ y ↦ c one / 2 * ‖y‖ ^ 2) (x := fun _ ↦ 0)
-          ((contDiff_div_two_mul_norm_sq ℂ (c one)).comp contDiff_snd) continuous_const -
+          (H := fun _ y ↦ -c one / 2 * ‖y‖ ^ 2) (x := fun _ ↦ 0)
+          ((contDiff_div_two_mul_norm_sq ℂ (-c one)).comp contDiff_snd) continuous_const -
         (imInnerSymplecticForm F).orbitConleyZehnderIndex
-          (H := fun _ y ↦ c inf / 2 * ‖y‖ ^ 2) (x := fun _ ↦ 0)
-          ((contDiff_div_two_mul_norm_sq ℂ (c inf)).comp contDiff_snd) continuous_const -
+          (H := fun _ y ↦ -c inf / 2 * ‖y‖ ^ 2) (x := fun _ ↦ 0)
+          ((contDiff_div_two_mul_norm_sq ℂ (-c inf)).comp contDiff_snd) continuous_const -
         finrank ℂ F := by
   rw [(isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_div_two_mul_norm_sq hc
       hJ hJt hJr hJc hu hur hKs hKt hK).2,
     index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_eq hc]
-  -- The origin of `(c / 2) ‖y‖²` has Conley–Zehnder index `-n (2 ⌊c / 2π⌋ + 1)`.
-  have hCZ (q : Puncture) := orbitConleyZehnderIndex_mul_norm_sq (G := F) (c q / 2)
-    ((contDiff_div_two_mul_norm_sq ℂ (c q)).comp contDiff_snd)
+  -- The origin of `-(c / 2) ‖y‖²` has Conley–Zehnder index `-n (2 ⌊c / 2π⌋ + 1)`.
+  have hCZ (q : Puncture) := orbitConleyZehnderIndex_mul_norm_sq (G := F) (-c q / 2)
+    ((contDiff_div_two_mul_norm_sq ℂ (-c q)).comp contDiff_snd)
   have e₀ := hCZ zero
   have e₁ := hCZ one
   have e₂ := hCZ inf
-  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' (hc zero)] at e₀
-  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' (hc one)] at e₁
-  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' (hc inf)] at e₂
+  have hfl (q : Puncture) :
+      ⌊-c q / (2 * π)⌋ + ⌈-c q / (2 * π)⌉ = -(2 * ⌊c q / (2 * π)⌋ + 1) := by
+    rw [neg_div, Int.floor_neg, Int.ceil_neg,
+      ceil_div_eq_floor_div_add_one two_pi_pos.ne' (hc q)]
+    ring
+  rw [div_div, hfl] at e₀ e₁ e₂
   rw [e₀, e₁, e₂]
   push_cast
   ring

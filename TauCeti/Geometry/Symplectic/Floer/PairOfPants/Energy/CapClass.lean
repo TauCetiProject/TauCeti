@@ -23,18 +23,19 @@ from `κ₀` and `κ₁` along the seamed pair of pants of `u`
 (`TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom`). This file proves the energy identity
 in these terms:
 
-`E(u) = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) - ∫_S R_K(u)`
+`E(u) = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A) + ∫_S R_K(u)`
 
-(`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the namespace
+(`integral_floerEnergyDensity_eq_action_sub_action_sub_action` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), where `A_H(γ, κ)` is the capped action
-`TauCeti.Floer.SphericalCapClass.action`, `R_K` is the curvature of `K` and `ω(A)` is the area
-`TauCeti.Floer.PeriodGroup.area` of the class `(κ₀ ⊔_u κ₁) -ᵥ κ` of the period group. The
-variant `integral_floerEnergyDensity_eq_action_add_action_sub_action_of_tendsto` asks, instead of
+`TauCeti.Floer.SphericalCapClass.action`, the area of `κ` plus `∫₀¹ H(t, γ(t)) dt`, `R_K` is
+the curvature of `K` and `ω(A)` is the area `TauCeti.Floer.PeriodGroup.area` of the class
+`(κ₀ ⊔_u κ₁) -ᵥ κ` of the period group. The
+variant `integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_tendsto` asks, instead of
 the continuity of the Hamiltonians `H_q`, only for the convergence of the Hamiltonian terms along
 the circles of the ends to those at the asymptotic loops.
 
 **Orientations.** The torsor `TauCeti.Floer.SphericalCapClass` orients caps from the loop to their
-centre, so that recapping by a class `B` lowers the capped action by the area of `B`
+centre, and recapping by a class `B` raises the capped action by the area of `B`
 (`TauCeti.Floer.SphericalCapClass.action_vadd`). In this orientation the class
 `(κ₀ ⊔_u κ₁) -ᵥ κ`, which enters the identity with a plus sign, is the class `A = κ + u - κ₀ - κ₁`
 of `u` for caps oriented from their centre to the loop, as for the orbit cap classes
@@ -44,13 +45,13 @@ term vanishes.
 
 **The action bound and the energy cutoff.** When `u` solves the Floer equation for almost complex
 structures tamed by `ω`, its energy density is nonnegative, so it is integrable by the energy
-identity, and if `∫_S R_K(u) ≥ -C`:
+identity, and if `∫_S R_K(u) ≤ C`:
 - the energy of `u` over every region `Ω ⊆ S` is at most
-  `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) + C`
-  (`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add`): bounding the actions
+  `A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A) + C`
+  (`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add`): bounding the actions
   and the area of the class bounds the energy;
 - this combination is at least `-C`
-  (`neg_le_action_add_action_sub_action_of_isComplexLinearMap`), the lower bound on the area of
+  (`neg_le_action_sub_action_sub_action_of_isComplexLinearMap`), the lower bound on the area of
   the classes of Floer pairs of pants between given capped orbits behind the support of the
   coefficients of the pair-of-pants product.
 
@@ -197,13 +198,13 @@ variable {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
 
 /-- **The energy identity of a pair of pants at cap classes of its asymptotic orbits, from the
 limits of its Hamiltonian terms.** This is
-`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_action_add_action_sub_action`
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_action_sub_action_sub_action`
 with the continuity of the Hamiltonians `H_q` replaced by what its proof uses of it: the
 convergence of the Hamiltonian terms `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` along the circles of the ends
 to those `∫₀¹ H_q(t, γ_q(t)) dt` at the asymptotic loops, as `s → ∞`. For continuous `H_q` on the
 compact manifold `M`, these limits follow from
 `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`. -/
-theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_tendsto
+theorem integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_tendsto
     (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
@@ -263,14 +264,14 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_tendsto
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
-          -ᵥ κ) -
+          -ᵥ κ) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -297,8 +298,8 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_tendsto
     hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁
   rw [hS] at harea
   rw [hS, key, ← SphericalCapClass.area_sub_area ha h,
-    SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
-    SphericalCapClass.action_eq_neg_area_add, Puncture.sum_univ, harea]
+    SphericalCapClass.action_eq_area_add, SphericalCapClass.action_eq_area_add,
+    SphericalCapClass.action_eq_area_add, Puncture.sum_univ, harea]
   simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf]
   ring
 
@@ -312,14 +313,14 @@ area density and curvature term are integrable over `S`, and whose loops along t
 `1` and the output end converge, in `C¹` through charts as for a Floer solution at nondegenerate
 orbits, to loops `γ₀`, `γ₁` and `γ`. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops
 
-`∫_S E = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_K(u)`,
+`∫_S E = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∫_S R_K(u)`,
 
 where `A_H` is the capped action `TauCeti.Floer.SphericalCapClass.action`, `κ₀ ⊔_u κ₁` the cap
 class of `γ` glued from `κ₀` and `κ₁` along the seamed pair of pants of `u`, and
 `a((κ₀ ⊔_u κ₁) -ᵥ κ)` the area `TauCeti.Floer.PeriodGroup.area` of the class of `u` relative to the
 three cap classes. The smooth based caps `h₀₁`, `h₀`, `h₁` of the loops of `u` at height `0`
 enter the gluing, and `hc₀`, `hc₁`, `h` those of the asymptotic loops define their actions. -/
-theorem integral_floerEnergyDensity_eq_action_add_action_sub_action (hω : ω.IsNondegenerate)
+theorem integral_floerEnergyDensity_eq_action_sub_action_sub_action (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -372,19 +373,19 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action (hω : ω.Is
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
-          -ᵥ κ) -
+          -ᵥ κ) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   have hh := tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ
-  exact hω.integral_floerEnergyDensity_eq_action_add_action_sub_action_of_tendsto hK hKH hH hu hE
+  exact hω.integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_tendsto hK hKH hH hu hE
     hA hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv
     (by simpa only [Puncture.endSign_zero, one_mul] using hh .zero)
     (by simpa only [Puncture.endSign_one, one_mul] using hh .one)
@@ -392,13 +393,13 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action (hω : ω.Is
     κ₀ κ₁ κ
 
 /-- **The energy cutoff of a Floer pair of pants at cap classes of its asymptotic orbits.** Under
-the hypotheses of `integral_floerEnergyDensity_eq_action_add_action_sub_action`, without
+the hypotheses of `integral_floerEnergyDensity_eq_action_sub_action_sub_action`, without
 integrability of the energy density, let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on `S`
 for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by `ω`, with
-integrated curvature at least `-C`. Then the energy of `u` over every region `Ω ⊆ S` is at most
-`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C`: bounding the
+integrated curvature at most `C`. Then the energy of `u` over every region `Ω ⊆ S` is at most
+`A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C`: bounding the
 actions and the area of the class of `u` bounds its energy. -/
-theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
+theorem setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add
     (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
@@ -446,9 +447,9 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
     (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
     (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ)
-    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    {C : ℝ} (hC : ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) ≤ C)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -460,9 +461,9 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
     ∫ z in Ω, ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
@@ -473,20 +474,20 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
     (integrable_eval₂_mfderiv_stdComplexLine hA).integrableOn hR
     (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ) hJ hfloer
   have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ hE hJ hfloer
-  rw [hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH hHc hu hE hA hR
+  rw [hω.integral_floerEnergyDensity_eq_action_sub_action_sub_action hK hKH hH hHc hu hE hA hR
     hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁
     ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ] at hmono
   linarith
 
 /-- **The capped actions of a Floer pair of pants are bounded below.** Under the hypotheses of
-`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add`, the capped actions of the
-inputs minus that of the output plus the area of the class of `u` are at least `-C`:
+`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add`, the capped actions of the
+output minus those of the inputs plus the area of the class of `u` are at least `-C`:
 
-`-C ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
+`-C ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
 
 This is the lower bound on the area of the classes of Floer pairs of pants between given capped
 orbits behind the support of the coefficients of the pair-of-pants product. -/
-theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap (hω : ω.IsNondegenerate)
+theorem neg_le_action_sub_action_sub_action_of_isComplexLinearMap (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -533,9 +534,9 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap (hω : ω.IsNo
     (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
     (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ)
-    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    {C : ℝ} (hC : ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) ≤ C)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -543,15 +544,15 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap (hω : ω.IsNo
         (ω.perturbedMFDeriv
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
-    -C ≤ SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+    -C ≤ SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
-  have h := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH hHc
+  have h := hω.setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add hK hKH hH hHc
     hu hA hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv
     ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ hfloer (empty_subset _)
   rw [Measure.restrict_empty, integral_zero_measure] at h

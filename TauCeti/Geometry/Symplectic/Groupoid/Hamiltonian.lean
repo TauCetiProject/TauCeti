@@ -166,7 +166,7 @@ namespace SmoothTwoForm.IsEquivariantMomentMap
 preserving `σ`, the action map `(g, x) ↦ g • x` pulls `σ` back to `(id × μ)^* ω + pr_P^* σ`,
 where `ω` is the canonical symplectic form of `T*G` read in the left trivialization `G × 𝔤*`.
 Explicitly, `σ(d(g • x)(v, u), d(g • x)(w, u'))` is
-`dμ(u')(θ v) - dμ(u)(θ w) + μ(x) ⁅θ v, θ w⁆ + σ(u, u')` for `θ = d(L_{g⁻¹})_g`. -/
+`dμ(u)(θ w) - dμ(u')(θ v) - μ(x) ⁅θ v, θ w⁆ + σ(u, u')` for `θ = d(L_{g⁻¹})_g`. -/
 theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : P ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
@@ -215,7 +215,7 @@ theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap �
     -- underlying a continuous linear map has the same values. It is left to unification, since
     -- `rw [Module.Dual.kirillovForm_apply]` fails on this form for the same reason as above.
     (Module.Dual.kirillovForm_apply _ X Y).trans (toContinuousLinearMap_dual_apply (μ x) _)
-  linear_combination key - hdμ w.2 X + hdμ v.2 Y - hk
+  linear_combination key + hdμ w.2 X - hdμ v.2 Y + hk
 
 /-! ### The cotangent groupoid action -/
 

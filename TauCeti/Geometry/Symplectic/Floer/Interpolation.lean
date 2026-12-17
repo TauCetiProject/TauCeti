@@ -28,11 +28,11 @@ The target is a manifold `M` with a smooth two-form `ω`, such as a closed sympl
 the Hamiltonian vector fields and Poisson brackets are the intrinsic ones of
 `TauCeti.Geometry.Symplectic.Hamiltonian.Manifold` and
 `TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket`. The curvature
-`R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` (`TauCeti.SmoothTwoForm.hamiltonianCurvature`) is linear in
+`R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}` (`TauCeti.SmoothTwoForm.hamiltonianCurvature`) is linear in
 `K` up to the quadratic Poisson bracket term. If the weights `βᵢ` sum to `1` at the domain point,
 the defect of this quadratic term is a variance:
 
-`R_{∑ βᵢ Kⁱ} = ∑ βᵢ R_{Kⁱ} + ½ ∑ᵢ ∑ⱼ βᵢ βⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}`
+`R_{∑ βᵢ Kⁱ} = ∑ βᵢ R_{Kⁱ} - ½ ∑ᵢ ∑ⱼ βᵢ βⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}`
 `  + ∑ ((∂_s βᵢ) Kⁱ_t - (∂_t βᵢ) Kⁱ_s)`
 
 (`SmoothTwoForm.hamiltonianCurvature_sum_mul`). The middle term only involves the differences of
@@ -52,7 +52,7 @@ Consequently:
   data all equal `H_t dt`, the curvature of every member of the family therefore vanishes.
 
 For two data, `SmoothTwoForm.hamiltonianCurvature_one_sub_mul_add_mul` is the formula for
-`(1 - β) K⁰ + β K¹`, with cross term `(β - β²) {K¹_s - K⁰_s, K¹_t - K⁰_t}`. The case `K⁰ = 0` is
+`(1 - β) K⁰ + β K¹`, with cross term `-(β - β²) {K¹_s - K⁰_s, K¹_t - K⁰_t}`. The case `K⁰ = 0` is
 the cutoff formula `TauCeti.SymplecticForm.hamiltonianCurvature_mul` for a vector space target,
 which holds without the target differentiability needed here to expand the Poisson bracket of a
 sum.
@@ -106,7 +106,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 summing to `1` at `z`. For a smooth two-form `ω` on a manifold, the curvature of the combination
 `∑ βᵢ Kⁱ` of the perturbations `Kⁱ = Kⁱ_s ds + Kⁱ_t dt` is
 
-`∑ βᵢ R_{Kⁱ} + ½ ∑ᵢ ∑ⱼ βᵢ βⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t} + ∑ ((∂_s βᵢ) Kⁱ_t - (∂_t βᵢ) Kⁱ_s)`.
+`∑ βᵢ R_{Kⁱ} - ½ ∑ᵢ ∑ⱼ βᵢ βⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t} + ∑ ((∂_s βᵢ) Kⁱ_t - (∂_t βᵢ) Kⁱ_s)`.
 
 The weights and data are assumed differentiable in the domain variable at `z`, and the data in
 the target variable at `x`. -/
@@ -118,7 +118,7 @@ theorem hamiltonianCurvature_sum_mul (ω : SmoothTwoForm I M) {β : ι → ℝ �
     (hKt' : ∀ i ∈ s, MDifferentiableAt I 𝓘(ℝ) (Kt i z) x) (hsum : ∑ i ∈ s, β i z = 1) :
     ω.hamiltonianCurvature (fun w y ↦ ∑ i ∈ s, β i w * Ks i w y)
         (fun w y ↦ ∑ i ∈ s, β i w * Kt i w y) z x =
-      ∑ i ∈ s, β i z * ω.hamiltonianCurvature (Ks i) (Kt i) z x +
+      ∑ i ∈ s, β i z * ω.hamiltonianCurvature (Ks i) (Kt i) z x -
         (∑ i ∈ s, ∑ j ∈ s, β i z * β j z *
           ω.poissonBracket (Ks i z - Ks j z) (Kt i z - Kt j z) x) / 2 +
         ∑ i ∈ s, (fderiv ℝ (β i) z stdComplexLineReal * Kt i z x -
@@ -168,13 +168,14 @@ theorem hamiltonianCurvature_sum_mul (ω : SmoothTwoForm I M) {β : ι → ℝ �
     simp only [add_apply, smul_apply, smul_eq_mul]
     ring
   rw [hamiltonianCurvature_def, hderiv Ks hKs, hderiv Kt hKt, hcomb, hbracket, hvar]
-  simp only [hamiltonianCurvature_def, mul_sub, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  simp only [hamiltonianCurvature_def, mul_add, Finset.sum_add_distrib]
+  simp only [mul_sub, Finset.sum_sub_distrib]
   ring
 
 /-- **Curvature of an interpolation between two perturbation data.** For a smooth two-form on a
 manifold and a weight `β` on the domain, the curvature of `(1 - β) K⁰ + β K¹` is
 
-`(1 - β) R_{K⁰} + β R_{K¹} + (β - β²) {K¹_s - K⁰_s, K¹_t - K⁰_t}`
+`(1 - β) R_{K⁰} + β R_{K¹} - (β - β²) {K¹_s - K⁰_s, K¹_t - K⁰_t}`
 
 plus the terms `(∂_s β) (K¹_t - K⁰_t) - (∂_t β) (K¹_s - K⁰_s)` from the derivative of `β`. -/
 theorem hamiltonianCurvature_one_sub_mul_add_mul (ω : SmoothTwoForm I M)
@@ -187,7 +188,7 @@ theorem hamiltonianCurvature_one_sub_mul_add_mul (ω : SmoothTwoForm I M)
     (hKs₁' : MDifferentiableAt I 𝓘(ℝ) (Ks₁ z) x) (hKt₁' : MDifferentiableAt I 𝓘(ℝ) (Kt₁ z) x) :
     ω.hamiltonianCurvature (fun w y ↦ (1 - β w) * Ks₀ w y + β w * Ks₁ w y)
         (fun w y ↦ (1 - β w) * Kt₀ w y + β w * Kt₁ w y) z x =
-      (1 - β z) * ω.hamiltonianCurvature Ks₀ Kt₀ z x + β z * ω.hamiltonianCurvature Ks₁ Kt₁ z x +
+      (1 - β z) * ω.hamiltonianCurvature Ks₀ Kt₀ z x + β z * ω.hamiltonianCurvature Ks₁ Kt₁ z x -
         (β z - β z ^ 2) * ω.poissonBracket (Ks₁ z - Ks₀ z) (Kt₁ z - Kt₀ z) x +
         fderiv ℝ β z stdComplexLineReal * (Kt₁ z x - Kt₀ z x) -
         fderiv ℝ β z stdComplexLineImag * (Ks₁ z x - Ks₀ z x) := by
@@ -207,7 +208,7 @@ theorem hamiltonianCurvature_one_sub_mul_add_mul (ω : SmoothTwoForm I M)
 
 /-- **Curvature of a convex combination with constant weights.** For a smooth two-form on a
 manifold and constant weights `cᵢ` with `∑ cᵢ = 1`, the curvature of `∑ cᵢ Kⁱ` is
-`∑ cᵢ R_{Kⁱ} + ½ ∑ᵢ ∑ⱼ cᵢ cⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}`. -/
+`∑ cᵢ R_{Kⁱ} - ½ ∑ᵢ ∑ⱼ cᵢ cⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}`. -/
 theorem hamiltonianCurvature_sum_const_mul (ω : SmoothTwoForm I M) (c : ι → ℝ) {z : ℝ × ℝ}
     {x : M} (hKs : ∀ i ∈ s, DifferentiableAt ℝ (fun w ↦ Ks i w x) z)
     (hKt : ∀ i ∈ s, DifferentiableAt ℝ (fun w ↦ Kt i w x) z)
@@ -215,7 +216,7 @@ theorem hamiltonianCurvature_sum_const_mul (ω : SmoothTwoForm I M) (c : ι → 
     (hKt' : ∀ i ∈ s, MDifferentiableAt I 𝓘(ℝ) (Kt i z) x) (hc : ∑ i ∈ s, c i = 1) :
     ω.hamiltonianCurvature (fun w y ↦ ∑ i ∈ s, c i * Ks i w y)
         (fun w y ↦ ∑ i ∈ s, c i * Kt i w y) z x =
-      ∑ i ∈ s, c i * ω.hamiltonianCurvature (Ks i) (Kt i) z x +
+      ∑ i ∈ s, c i * ω.hamiltonianCurvature (Ks i) (Kt i) z x -
         (∑ i ∈ s, ∑ j ∈ s, c i * c j *
           ω.poissonBracket (Ks i z - Ks j z) (Kt i z - Kt j z) x) / 2 := by
   simpa using ω.hamiltonianCurvature_sum_mul (β := fun i _ ↦ c i)
@@ -236,7 +237,7 @@ theorem abs_hamiltonianCurvature_sum_const_mul_le (ω : SmoothTwoForm I M) {c : 
     |ω.hamiltonianCurvature (fun w y ↦ ∑ i ∈ s, c i * Ks i w y)
         (fun w y ↦ ∑ i ∈ s, c i * Kt i w y) z x| ≤ M₀ + P / 2 := by
   rw [ω.hamiltonianCurvature_sum_const_mul c hKs hKt hKs' hKt' hc]
-  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · -- The convex combination of the curvatures.
     calc |∑ i ∈ s, c i * ω.hamiltonianCurvature (Ks i) (Kt i) z x|
         ≤ ∑ i ∈ s, c i * M₀ := (Finset.abs_sum_le_sum_abs _ _).trans <|
@@ -289,7 +290,7 @@ and the Poisson brackets of the differences `|{Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}|`
 rectangle. Let `K = ∑ cᵢ Kⁱ` for nonnegative constant weights `cᵢ` with `∑ cᵢ = 1`, and suppose
 that the energy density of `u` for `K` and the curvature `R_K(u)` are integrable over the
 rectangle. Then the Floer energy of `u` over the rectangle for `K` differs from its symplectic area
-`∫ u^* ω` plus the boundary integral of the pulled-back one-form `K(u)` by at most
+`∫ u^* ω` minus the boundary integral of the pulled-back one-form `K(u)` by at most
 `∫ (M₀ + P / 2)` over the rectangle. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_sum_const_mul_sub_le
     [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) {c : ι → ℝ}
@@ -311,7 +312,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_sum_const_mul_sub_le
         (fun w y ↦ ∑ i ∈ s, c i * Kt i w y) u z) -
       ((∫ z in Icc a b, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ σ in a.1..b.1, ∑ i ∈ s, c i * Ks i (σ, a.2) (u (σ, a.2))) +
           (∫ τ in a.2..b.2, ∑ i ∈ s, c i * Kt i (b.1, τ) (u (b.1, τ))) -
           (∫ σ in a.1..b.1, ∑ i ∈ s, c i * Ks i (σ, b.2) (u (σ, b.2))) -
@@ -338,7 +339,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_sum_const_mul_sub_le
       (hz : z ∈ Icc a b) : MDifferentiableAt I 𝓘(ℝ) (K z) (u z) :=
     (hdiff hK hz).comp (u z) (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
   rw [hω.integral_floerEnergyDensity hU hu (hcomb hKs) (hcomb hKt) hab habU hE hR,
-    sub_sub_cancel_left, abs_neg]
+    add_sub_cancel_left]
   exact abs_integral_le_integral_abs.trans
     (ω.integral_abs_hamiltonianCurvature_sum_const_mul_le hc₀ hc u measurableSet_Icc
       (fun z hz i hi ↦ hleft (hKs i hi) hz) (fun z hz i hi ↦ hleft (hKt i hi) hz)
@@ -379,7 +380,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 summing to `1` at `z`. The curvature of the combination `∑ βᵢ Kⁱ` of the perturbations
 `Kⁱ = Kⁱ_s ds + Kⁱ_t dt` is
 
-`∑ βᵢ R_{Kⁱ} + ½ ∑ᵢ ∑ⱼ βᵢ βⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t} + ∑ ((∂_s βᵢ) Kⁱ_t - (∂_t βᵢ) Kⁱ_s)`.
+`∑ βᵢ R_{Kⁱ} - ½ ∑ᵢ ∑ⱼ βᵢ βⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t} + ∑ ((∂_s βᵢ) Kⁱ_t - (∂_t βᵢ) Kⁱ_s)`.
 
 The weights and data are assumed differentiable in the domain variable at `z`, and the data in
 the target variable at `x`. -/
@@ -391,7 +392,7 @@ theorem hamiltonianCurvature_sum_mul (ω : SymplecticForm V) {β : ι → ℝ ×
     (hKt' : ∀ i ∈ s, DifferentiableAt ℝ (Kt i z) x) (hsum : ∑ i ∈ s, β i z = 1) :
     ω.hamiltonianCurvature (fun w y ↦ ∑ i ∈ s, β i w * Ks i w y)
         (fun w y ↦ ∑ i ∈ s, β i w * Kt i w y) z x =
-      ∑ i ∈ s, β i z * ω.hamiltonianCurvature (Ks i) (Kt i) z x +
+      ∑ i ∈ s, β i z * ω.hamiltonianCurvature (Ks i) (Kt i) z x -
         (∑ i ∈ s, ∑ j ∈ s, β i z * β j z *
           ω.poissonBracket (Ks i z - Ks j z) (Kt i z - Kt j z) x) / 2 +
         ∑ i ∈ s, (fderiv ℝ (β i) z stdComplexLineReal * Kt i z x -
@@ -403,7 +404,7 @@ theorem hamiltonianCurvature_sum_mul (ω : SymplecticForm V) {β : ι → ℝ ×
 /-- **Curvature of an interpolation between two perturbation data.** For a weight `β` on the
 domain, the curvature of `(1 - β) K⁰ + β K¹` is
 
-`(1 - β) R_{K⁰} + β R_{K¹} + (β - β²) {K¹_s - K⁰_s, K¹_t - K⁰_t}`
+`(1 - β) R_{K⁰} + β R_{K¹} - (β - β²) {K¹_s - K⁰_s, K¹_t - K⁰_t}`
 
 plus the terms `(∂_s β) (K¹_t - K⁰_t) - (∂_t β) (K¹_s - K⁰_s)` from the derivative of `β`.
 
@@ -418,7 +419,7 @@ theorem hamiltonianCurvature_one_sub_mul_add_mul (ω : SymplecticForm V)
     (hKt₁' : DifferentiableAt ℝ (Kt₁ z) x) :
     ω.hamiltonianCurvature (fun w y ↦ (1 - β w) * Ks₀ w y + β w * Ks₁ w y)
         (fun w y ↦ (1 - β w) * Kt₀ w y + β w * Kt₁ w y) z x =
-      (1 - β z) * ω.hamiltonianCurvature Ks₀ Kt₀ z x + β z * ω.hamiltonianCurvature Ks₁ Kt₁ z x +
+      (1 - β z) * ω.hamiltonianCurvature Ks₀ Kt₀ z x + β z * ω.hamiltonianCurvature Ks₁ Kt₁ z x -
         (β z - β z ^ 2) * ω.poissonBracket (Ks₁ z - Ks₀ z) (Kt₁ z - Kt₀ z) x +
         fderiv ℝ β z stdComplexLineReal * (Kt₁ z x - Kt₀ z x) -
         fderiv ℝ β z stdComplexLineImag * (Ks₁ z x - Ks₀ z x) := by
@@ -429,7 +430,7 @@ theorem hamiltonianCurvature_one_sub_mul_add_mul (ω : SymplecticForm V)
 
 /-- **Curvature of a convex combination with constant weights.** For constant weights `cᵢ` with
 `∑ cᵢ = 1`, the curvature of `∑ cᵢ Kⁱ` is
-`∑ cᵢ R_{Kⁱ} + ½ ∑ᵢ ∑ⱼ cᵢ cⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}`. -/
+`∑ cᵢ R_{Kⁱ} - ½ ∑ᵢ ∑ⱼ cᵢ cⱼ {Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}`. -/
 theorem hamiltonianCurvature_sum_const_mul (ω : SymplecticForm V) (c : ι → ℝ) {z : ℝ × ℝ}
     {x : V} (hKs : ∀ i ∈ s, DifferentiableAt ℝ (fun w ↦ Ks i w x) z)
     (hKt : ∀ i ∈ s, DifferentiableAt ℝ (fun w ↦ Kt i w x) z)
@@ -437,7 +438,7 @@ theorem hamiltonianCurvature_sum_const_mul (ω : SymplecticForm V) (c : ι → �
     (hKt' : ∀ i ∈ s, DifferentiableAt ℝ (Kt i z) x) (hc : ∑ i ∈ s, c i = 1) :
     ω.hamiltonianCurvature (fun w y ↦ ∑ i ∈ s, c i * Ks i w y)
         (fun w y ↦ ∑ i ∈ s, c i * Kt i w y) z x =
-      ∑ i ∈ s, c i * ω.hamiltonianCurvature (Ks i) (Kt i) z x +
+      ∑ i ∈ s, c i * ω.hamiltonianCurvature (Ks i) (Kt i) z x -
         (∑ i ∈ s, ∑ j ∈ s, c i * c j *
           ω.poissonBracket (Ks i z - Ks j z) (Kt i z - Kt j z) x) / 2 := by
   simpa only [hamiltonianCurvature_constSmooth, poissonBracket_constSmooth] using
@@ -496,7 +497,7 @@ an open neighbourhood `U` of the rectangle `[a₁, b₁] × [a₂, b₂]`, and l
 curvatures `|R_{Kⁱ}|` and the Poisson brackets of the differences `|{Kⁱ_s - Kʲ_s, Kⁱ_t - Kʲ_t}|`
 along `u` over the rectangle. Then for all nonnegative constant weights `cᵢ` with `∑ cᵢ = 1`, the
 Floer energy of `u` over the rectangle for the perturbation `K = ∑ cᵢ Kⁱ` differs from its
-symplectic area plus the boundary integral of the pulled-back one-form `K(u)` by at most
+symplectic area minus the boundary integral of the pulled-back one-form `K(u)` by at most
 `∫ (M + P / 2)` over the rectangle. -/
 theorem abs_integral_floerEnergyDensity_sum_const_mul_sub_le (ω : SymplecticForm V)
     {c : ι → ℝ} (hc₀ : ∀ i ∈ s, 0 ≤ c i) (hc : ∑ i ∈ s, c i = 1) {U : Set (ℝ × ℝ)}
@@ -511,7 +512,7 @@ theorem abs_integral_floerEnergyDensity_sum_const_mul_sub_le (ω : SymplecticFor
     |(∫ z in Icc a b, ω.floerEnergyDensity (fun w y ↦ ∑ i ∈ s, c i * Ks i w y)
         (fun w y ↦ ∑ i ∈ s, c i * Kt i w y) u z) -
       ((∫ z in Icc a b,
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ((∫ σ in a.1..b.1, ∑ i ∈ s, c i * Ks i (σ, a.2) (u (σ, a.2))) +
           (∫ τ in a.2..b.2, ∑ i ∈ s, c i * Kt i (b.1, τ) (u (b.1, τ))) -
           (∫ σ in a.1..b.1, ∑ i ∈ s, c i * Ks i (σ, b.2) (u (σ, b.2))) -
@@ -533,8 +534,8 @@ theorem abs_integral_floerEnergyDensity_sum_const_mul_sub_le (ω : SymplecticFor
       (hz : z ∈ Icc a b) : DifferentiableAt ℝ (K z) (u z) := by
     have h := (hdiff hK hz).hasFDerivAt.comp (u z) (hasFDerivAt_prodMk_right (𝕜 := ℝ) z (u z))
     exact h.differentiableAt
-  rw [ω.integral_floerEnergyDensity hU hu (hcomb hKs) (hcomb hKt) hab habU, sub_sub_cancel_left,
-    abs_neg]
+  rw [ω.integral_floerEnergyDensity hU hu (hcomb hKs) (hcomb hKt) hab habU,
+    add_sub_cancel_left]
   exact abs_integral_le_integral_abs.trans
     (ω.integral_abs_hamiltonianCurvature_sum_const_mul_le hc₀ hc u measurableSet_Icc
       (fun z hz i hi ↦ hleft (hKs i hi) hz) (fun z hz i hi ↦ hleft (hKt i hi) hz)

@@ -25,10 +25,10 @@ orbits are nondegenerate, which is the manifold form of
 
 Read `X_F` in the preferred chart at a critical point `p`, and let `L` be the derivative of its
 coordinate expression at the chart image of `p`, the linearization of `X_F` at `p`. Differentiating
-`dF(Y) = σ(X_F, Y)` at `p` along a vector field `Y`, the term carrying the derivative of `Y`
+`dF(Y) = -σ(X_F, Y)` at `p` along a vector field `Y`, the term carrying the derivative of `Y`
 vanishes since `X_F(p) = 0`, so the critical Hessian of `F` is
 
-`Hess F (p) (w, u) = σ_p(L w, u)`
+`Hess F (p) (w, u) = -σ_p(L w, u)`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.criticalHessian_apply_eq_eval₂_fderiv`). As `σ_p` is
 nondegenerate, `L` is injective exactly when `p` is a nondegenerate critical point
@@ -55,7 +55,7 @@ of `F`.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `criticalHessian_apply_eq_eval₂_fderiv`: at a critical point, the critical Hessian is `σ_p`
+* `criticalHessian_apply_eq_eval₂_fderiv`: at a critical point, the critical Hessian is `-σ_p`
   applied to the linearization of the Hamiltonian vector field.
 * `criticalHessian_apply_eq_zero_iff`: at a critical point, the null space of the critical
   Hessian is the kernel of the linearization of the Hamiltonian vector field.
@@ -93,10 +93,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- **The Hessian at a critical point through the Hamiltonian vector field.** Let `σ` be a
 nondegenerate two-form on a boundaryless finite-dimensional manifold, `F` a `C²` function and `p`
 a critical point of `F`. Let `L` be the derivative at the chart image of `p` of the coordinate
-expression of `X_F` in the preferred chart at `p`. Then `Hess F (p) (w, u) = σ_p(L w, u)`. -/
+expression of `X_F` in the preferred chart at `p`. Then `Hess F (p) (w, u) = -σ_p(L w, u)`. -/
 theorem criticalHessian_apply_eq_eval₂_fderiv (h : σ.IsNondegenerate)
     (hF : ContMDiff I 𝓘(ℝ) 2 F) (hcrit : mvfderiv I F p = 0) (w u : TangentSpace I p) :
-    criticalHessian I F p w u = SmoothBundleForm.eval₂ σ p
+    criticalHessian I F p w u = -SmoothBundleForm.eval₂ σ p
       (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm
         (σ.hamiltonianVectorField F) (range I)) (extChartAt I p p) w) u := by
   -- Extend `u` to a vector field `Y` and pair it with `X_F`.
@@ -104,18 +104,18 @@ theorem criticalHessian_apply_eq_eval₂_fderiv (h : σ.IsNondegenerate)
   have hY : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) p :=
     FiberBundle.mdifferentiableAt_extend I E u
   have hYp : Y p = u := FiberBundle.extend_apply_self E u
-  -- The Hessian against `Y p = u` is the derivative of `dF(Y) = σ(X_F, Y)`.
+  -- The Hessian against `Y p = u` is the derivative of `dF(Y) = -σ(X_F, Y)`.
   have h1 := criticalHessian_apply_eq_mvfderiv (hF p) hcrit hY w
   rw [hYp] at h1
   have h2 : (fun y ↦ mvfderiv I F y (Y y)) =
-      fun y ↦ σ.val y ![σ.hamiltonianVectorField F y, Y y] :=
-    funext fun y ↦ (h.apply_hamiltonianVectorField F y (Y y)).symm
+      fun y ↦ -σ.val y ![σ.hamiltonianVectorField F y, Y y] :=
+    funext fun y ↦ neg_eq_iff_eq_neg.1 (h.apply_hamiltonianVectorField F y (Y y)).symm
   -- Since `X_F` vanishes at `p`, only its derivative contributes.
   have h3 := mvfderiv_apply_vectorField_fin_two_of_eq_zero (σ.mdifferentiableAt p)
     (h.mdifferentiable_hamiltonianVectorField hF p) hY
     (h.hamiltonianVectorField_eq_zero_iff.2 hcrit) w
-  rw [h1, h2, h3, hYp]
-  exact (SmoothBundleForm.eval₂_apply σ p _ u).symm
+  rw [h1, h2, mvfderiv_fun_neg, neg_apply, h3, hYp]
+  exact congrArg Neg.neg (SmoothBundleForm.eval₂_apply σ p _ u).symm
 
 /-- **The null space of the Hessian at a critical point.** For a nondegenerate two-form `σ` and a
 `C²` function `F` with a critical point `p`, the critical Hessian of `F` at `p` kills `w` exactly
@@ -130,12 +130,12 @@ theorem criticalHessian_apply_eq_zero_iff (h : σ.IsNondegenerate) (hF : ContMDi
     (σ.hamiltonianVectorField F) (range I)) (extChartAt I p p)
   -- The critical Hessian is `σ_p (L ·, ·)` and `σ_p` is nondegenerate.
   refine ⟨fun hw ↦ isNondegenerate_iff_separatingLeft.1 h p (L w) fun u ↦ ?_, fun hw ↦ ?_⟩
-  · rw [← criticalHessian_apply_eq_eval₂_fderiv h hF hcrit, hw]
+  · rw [← neg_eq_zero, ← criticalHessian_apply_eq_eval₂_fderiv h hF hcrit, hw]
     exact zero_apply u
   · ext u
     rw [criticalHessian_apply_eq_eval₂_fderiv h hF hcrit, hw]
-    exact (SmoothBundleForm.eval₂_apply σ p 0 u).trans
-      ((σ.val p).map_coord_zero (m := ![0, u]) 0 rfl)
+    exact neg_eq_zero.2 ((SmoothBundleForm.eval₂_apply σ p 0 u).trans
+      ((σ.val p).map_coord_zero (m := ![0, u]) 0 rfl))
 
 /-- **Nondegenerate critical points are the zeros of `X_F` with injective linearization.** For a
 nondegenerate two-form `σ` and a `C²` function `F` with a critical point `p`, the derivative at the

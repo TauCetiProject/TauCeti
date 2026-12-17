@@ -17,8 +17,8 @@ import TauCeti.Geometry.Contact.Pullback
 
 Let `M` be a smooth Riemannian manifold without boundary, with cotangent bundle
 `T*M = TauCeti.CotangentBundle I M`, Liouville form `λ = p dq` and canonical symplectic form
-`ω = -dλ`. The radial field `Z = p ∂_p`, the Euler vector field of the bundle, is the Liouville
-field of the primitive `-λ` of `ω`
+`ω = dλ`. The radial field `Z = p ∂_p`, the Euler vector field of the bundle, is the Liouville
+field of the primitive `λ` of `ω`
 (`TauCeti.CotangentBundle.symplecticForm_interior_vectorBundleEulerField`).
 
 Along the fibre ray `t ↦ t • z` the norm of covectors is `t ↦ |t| ‖z.2‖`, so the differential of
@@ -26,15 +26,15 @@ the norm sends `Z` to `‖z.2‖` (`TauCeti.CotangentBundle.mfderiv_norm_snd_vec
 On the unit cosphere bundle `S*M = {‖p‖ = 1}`, a regular level of the norm, this is `1 ≠ 0`, so `Z`
 is transverse to `S*M`
 (`TauCeti.CotangentBundle.isTransverseAlong_vectorBundleEulerField_cosphereBundle`).
-Hence `S*M` is a hypersurface of restricted contact type in `(T*M, ω)`, with primitive `-λ`
+Hence `S*M` is a hypersurface of restricted contact type in `(T*M, ω)`, with primitive `λ`
 (`TauCeti.CotangentBundle.isRestrictedContactType_cosphereBundle`). This is the model case of the
 hypersurfaces of contact type in cotangent bundles whose closed characteristics are produced from
 almost existence.
 
-Consequently the restriction `α_b = -λ|S*M` of the primitive to `S*M` is a contact form
-(`TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`), and so is
-its negative `α_g = λ|S*M`, which defines the opposite coorientation of the same contact
-distribution (`TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cosphereBundle`).
+Consequently the restriction `α_g = λ|S*M` of the primitive to `S*M` is a contact form
+(`TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cosphereBundle`), and so is
+its negative `α_b = -λ|S*M`, which defines the opposite coorientation of the same contact
+distribution (`TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`).
 Their common kernel `ξ` is the contact structure of `S*M`
 (`TauCeti.CotangentBundle.isContactDistribution_cosphereContactDistribution`).
 
@@ -47,7 +47,7 @@ Their common kernel `ξ` is the contact structure of `S*M`
 * `TauCeti.CotangentBundle.isTransverseAlong_vectorBundleEulerField_cosphereBundle`: `p ∂_p` is
   transverse to `S*M`.
 * `TauCeti.CotangentBundle.isRestrictedContactType_cosphereBundle`: `S*M` is of restricted contact
-  type, with primitive `-λ` and Liouville field `p ∂_p`.
+  type, with primitive `λ` and Liouville field `p ∂_p`.
 * `TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`,
   `TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cosphereBundle`: `-λ|S*M` and
   `λ|S*M` are contact forms.
@@ -90,25 +90,25 @@ theorem isTransverseAlong_vectorBundleEulerField_cosphereBundle :
   exact one_ne_zero (α := ℝ)
 
 /-- **The unit cosphere bundle is of restricted contact type.** For the canonical symplectic form
-`ω = -dλ` of the cotangent bundle of a Riemannian manifold, `S*M` is a hypersurface of restricted
-contact type with primitive `-λ`: its Liouville field is the radial field `p ∂_p`, which is
+`ω = dλ` of the cotangent bundle of a Riemannian manifold, `S*M` is a hypersurface of restricted
+contact type with primitive `λ`: its Liouville field is the radial field `p ∂_p`, which is
 transverse to `S*M`. -/
 theorem isRestrictedContactType_cosphereBundle :
     IsRestrictedContactType 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
-      (symplecticForm I M).val (-(liouvilleForm I M).val)
+      (symplecticForm I M).val (liouvilleForm I M).val
       (Subtype.val : cosphereBundle I M → CotangentBundle I M) :=
   isRestrictedContactType_iff.2
-    ⟨mextDeriv_neg_liouvilleForm, vectorBundleEulerField I,
+    ⟨mextDeriv_liouvilleForm, vectorBundleEulerField I,
       contMDiff_vectorBundleEulerField, symplecticForm_interior_vectorBundleEulerField,
       isTransverseAlong_vectorBundleEulerField_cosphereBundle⟩
 
-/-- **The unit cosphere bundle is a contact manifold.** The restriction `α_b = -λ|S*M` of the
-primitive `-λ` of the canonical symplectic form `ω = -dλ` to the unit cosphere bundle `S*M` is a
+/-- **The unit cosphere bundle is a contact manifold.** The restriction `α_g = λ|S*M` of the
+primitive `λ` of the canonical symplectic form `ω = dλ` to the unit cosphere bundle `S*M` is a
 contact form. -/
-theorem isContactForm_mpullback_neg_liouvilleForm_cosphereBundle :
+theorem isContactForm_mpullback_liouvilleForm_cosphereBundle :
     (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
       (isSmoothEmbedding_coe_cosphereBundle (I := I) (M := M)).contMDiff
-      (-liouvilleForm I M)).IsContactForm := by
+      (liouvilleForm I M)).IsContactForm := by
   rcases isEmpty_or_nonempty (cosphereBundle I M) with hS | hS
   · exact SmoothForm.isContactForm_def.2 fun s ↦ isEmptyElim s
   exact isRestrictedContactType_cosphereBundle.isContactType.isContactForm_mpullback
@@ -116,15 +116,15 @@ theorem isContactForm_mpullback_neg_liouvilleForm_cosphereBundle :
     (isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp))
     (finrank_add_one_of_nonempty_cosphereBundle (I := I) (M := M))
 
-/-- The restriction `α_g = λ|S*M` of the Liouville form to the unit cosphere bundle, which
-defines the opposite coorientation of the contact distribution of `α_b = -λ|S*M`, is a contact
+/-- The restriction `α_b = -λ|S*M` of minus the Liouville form to the unit cosphere bundle, which
+defines the opposite coorientation of the contact distribution of `α_g = λ|S*M`, is a contact
 form. -/
-theorem isContactForm_mpullback_liouvilleForm_cosphereBundle :
+theorem isContactForm_mpullback_neg_liouvilleForm_cosphereBundle :
     (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
       (isSmoothEmbedding_coe_cosphereBundle (I := I) (M := M)).contMDiff
-      (liouvilleForm I M)).IsContactForm :=
-  (SmoothForm.isContactForm_mpullback_neg_iff _ (liouvilleForm I M)).1
-    isContactForm_mpullback_neg_liouvilleForm_cosphereBundle
+      (-liouvilleForm I M)).IsContactForm :=
+  (SmoothForm.isContactForm_mpullback_neg_iff _ (liouvilleForm I M)).2
+    isContactForm_mpullback_liouvilleForm_cosphereBundle
 
 variable (I M) in
 /-- The **contact structure of the unit cosphere bundle** `S*M`: the kernel of the contact form

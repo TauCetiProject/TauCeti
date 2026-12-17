@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Ortho
 Let `V` be a two-dimensional real inner product space and `S¹ ⊆ V` its unit circle. The orthogonal
 group `O(2) = O(V)` acts smoothly on `S¹` (`TauCeti.Sphere.instContMDiffSMulOfIsIsometricSMul`),
 and its cotangent lift acts on the cylinder `T*S¹ = S¹ × ℝ` preserving the canonical symplectic
-form `ω = -dλ`, with coadjoint-equivariant moment map
+form `ω = dλ`, with coadjoint-equivariant moment map
 
 `⟨μ(x, p), ξ⟩ = p(ξ_{S¹}(x))`  (`TauCeti.CotangentBundle.momentMap`).
 

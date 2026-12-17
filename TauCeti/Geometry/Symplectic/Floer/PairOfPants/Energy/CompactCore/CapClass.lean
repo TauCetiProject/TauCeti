@@ -31,13 +31,13 @@ solution and no cap class, such that for every `p ∈ A`, every such solution `u
 almost complex structures tamed by `ω`, and all cap classes:
 
 * **the energy cutoff**: the energy of `u` over every region `Ω ⊆ S` is at most
-  `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A(u)) + B₀ + B₁ + B_∞ + C`
-  (`exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPerturbation_add`, in
+  `A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A(u)) + B₀ + B₁ + B_∞ + C`
+  (`exists_setIntegral_le_action_sub_action_sub_action_add_of_pairOfPantsPerturbation_add`, in
   the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), where `A_H` is the capped action
   `TauCeti.Floer.SphericalCapClass.action`;
-* **the action bound**: `-(B₀ + B₁ + B_∞ + C) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) +
+* **the action bound**: `-(B₀ + B₁ + B_∞ + C) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) +
   ω(A(u))`
-  (`exists_neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsPerturbation_add`, in the same
+  (`exists_neg_sum_add_le_action_sub_action_sub_action_of_pairOfPantsPerturbation_add`, in the same
   namespace). Fixing reference cap classes, this bounds below the areas of the classes of all
   solutions between given capped orbits, uniformly over the family.
 
@@ -45,7 +45,7 @@ The perturbed datum `K + δ_p` is equal to `H_q(t) dt` beyond the height `2` on 
 (`TauCeti.Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`) and smooth on `S × M`
 (`TauCeti.Floer.contMDiffAt_pairOfPantsPerturbation_add`), so the energy cutoff at cap classes for
 data cylindrical on the ends
-(`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`) applies to
+(`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical`) applies to
 it. In the namespace `TauCeti.SmoothTwoForm`, its curvature is integrable
 (`IsNondegenerate.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add`), and its
 integrated curvature is bounded by `B₀ + B₁ + B_∞ + C` uniformly over the family, since `M` is
@@ -99,11 +99,11 @@ Let `p ∈ A` and let `u` be a smooth solution of `(du - X_{K + δ_p})^{0,1} = 0
 for almost complex structures `J z` tamed by `ω`, with integrable symplectic area density, whose
 loops along the input ends `0`, `1` and the output end converge to loops `γ₀`, `γ₁` and `γ`, and
 whose ends are cylindrical and nondegenerate in symplectic charts beyond a height `s₀ ≥ 2`, as in
-`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`. Then for all
+`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical`. Then for all
 cap classes `κ₀`, `κ₁`, `κ` of these loops and every region `Ω ⊆ S`, the energy of `u` over `Ω` is
 at most
-`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B₀ + B₁ + B_∞ + C`. -/
-theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPerturbation_add
+`A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B₀ + B₁ + B_∞ + C`. -/
+theorem exists_setIntegral_le_action_sub_action_sub_action_add_of_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
     (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : N → ℝ × ℝ → M → ℝ}
@@ -172,9 +172,9 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
             δt p z x) u z ≤
-        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-          SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-          SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+        SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+          SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+          SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
           PeriodGroup.area _ _
             (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
             (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
@@ -203,15 +203,15 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
         δt p z x := by
     funext z x
     simp [hKdef]
-  -- The integrated curvature of `K + δ_p` along `u` is at least `-(B₀ + B₁ + B_∞ + C)`.
+  -- The integrated curvature of `K + δ_p` along `u` is at most `B₀ + B₁ + B_∞ + C`.
   have hR := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add (δs := δs p)
     (δt := δt p) hH hHs (hδs.comp hι) (hδt.comp hι) hD hU hDU hcore (hs p hp) (ht p hp)
     hu.continuousOn
-  have hRC : -((∑ q, B q) + C) ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+  have hRC : ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
       (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
-        δt p z x) z (u z) := by
-    refine neg_le_of_abs_le ?_
+        δt p z x) z (u z) ≤ (∑ q, B q) + C := by
+    refine le_of_abs_le ?_
     rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (Finset.sum_nonneg fun q _ ↦
       (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
     exact (eNorm_integral_le_lintegral_eNorm _).trans
@@ -219,7 +219,7 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
   rw [← hKs, ← hKt] at hfloer hR hRC ⊢
   -- `K` and `H` are given explicitly: otherwise they are unified with the unfolded datum through
   -- its smoothness, before `hH` fixes `H`, and the hypotheses stated with `K` no longer match.
-  exact hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical
+  exact hω.setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical
     (K := K) (H := H)
     (fun w x ↦ contMDiffAt_pairOfPantsPerturbation_add (δs := δs p) (δt := δt p) hH hHs
       (hδs.comp hι) (hδt.comp hι) w x)
@@ -230,17 +230,17 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
 
 /-- **The action bound at cap classes for core perturbations, uniform over a compact family.**
 Under the hypotheses of
-`exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPerturbation_add` there is a
+`exists_setIntegral_le_action_sub_action_sub_action_add_of_pairOfPantsPerturbation_add` there is a
 constant `C ≥ 0` such that, for every `p ∈ A`, every solution `u` of the Floer equation
 `(du - X_{K + δ_p})^{0,1} = 0` on `S` as there, and all cap classes `κ₀`, `κ₁`, `κ` of its
 asymptotic loops,
 
-`-(B₀ + B₁ + B_∞ + C) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
+`-(B₀ + B₁ + B_∞ + C) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
 
 For fixed cap classes of the asymptotic orbits this bounds below the area of the class of every
 solution between them, by a constant that serves every perturbation of the family: the lower
 support bound of the coefficients of the perturbed pair-of-pants product. -/
-theorem exists_neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsPerturbation_add
+theorem exists_neg_sum_add_le_action_sub_action_sub_action_of_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
     (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : N → ℝ × ℝ → M → ℝ}
@@ -306,16 +306,16 @@ theorem exists_neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsPerturb
       ∀ (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
         (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ),
       -((∑ q, B q) + C) ≤
-        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-          SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-          SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+        SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+          SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+          SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
           PeriodGroup.area _ _
             (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
             (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
             (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
             -ᵥ κ) := by
   obtain ⟨C, hC, hbound⟩ :=
-    hω.exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPerturbation_add
+    hω.exists_setIntegral_le_action_sub_action_sub_action_add_of_pairOfPantsPerturbation_add
       (ω₀ := ω₀) (hσ := hσ) (hdσ := hdσ) (a := a) (c := c) hH hHs hB hδs hδt hA hD hU hDU hcore hs
       ht
   refine ⟨C, hC, fun p hp u hu J hJ hfloer harea s₀ hs₀ Y hY huY Jq hJq hJt φ hYφ hφ H' hHH' hH'
