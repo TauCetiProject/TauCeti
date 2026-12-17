@@ -45,6 +45,8 @@ parametrized form of Joyal's theorem, `SSet.Quasicategory.exists_lift_pre_horn_z
 
 * `SSet.Edge.IsCoCartesian.exists_lift_horn_zero`: horns `Λ[n + 2, 0]` whose initial edge is
   `p`-coCartesian lift along `p`.
+* `SSet.Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι`: an edge of a full enhanced
+  subcategory whose image is `p`-coCartesian is coCartesian for the restriction of `p`.
 * `SSet.Edge.isEquivalence_iff_isCoCartesian`: the edges of a quasicategory which are coCartesian
   over a point are its equivalences.
 * `SSet.prodStdSimplex.exists_lift_unionProd_horn_zero`: lifting along the prism
@@ -113,6 +115,27 @@ theorem IsCoCartesian.exists_lift_horn_zero {f : Edge x y} {p : X ⟶ S} (hf : f
   · rw [Functor.map_comp, Functor.map_preimage, ← Category.assoc, ← horn.opIso_hom_ι,
       Category.assoc, hε', Category.assoc, hσ', Iso.hom_inv_id_assoc, Iso.hom_inv_id_assoc]
   · rw [Functor.map_comp, Functor.map_preimage, Category.assoc, hσ'p, Iso.hom_inv_id_assoc]
+
+/-- An edge of a full enhanced subcategory of `X` is coCartesian for the restriction of
+`q : X ⟶ S` as soon as its image in `X` is `q`-coCartesian: a horn `Λ[n + 2, 0]` of the
+subcategory is filled in `X`, and the filler has all its vertices in the subcategory. -/
+lemma IsCoCartesian.of_map_fullEnhancedSubcategory_ι {P : X _⦋0⦌ → Prop} {q : X ⟶ S}
+    {a b : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} {f : Edge a b}
+    (hf : (f.map (X.fullEnhancedSubcategory P).ι).IsCoCartesian q) :
+    f.IsCoCartesian ((X.fullEnhancedSubcategory P).ι ≫ q) := by
+  refine isCoCartesian_of_hornFilling_zero f _ fun n σ₀ τ hσ₀ hτ ↦ ?_
+  obtain ⟨σ, hσ, hστ⟩ := hf.exists_lift_horn_zero (σ₀ ≫ (X.fullEnhancedSubcategory P).ι)
+    (by simp [hσ₀]) τ (by simpa using hτ)
+  -- Every vertex of `Δ[n + 2]` lies in the horn, so `σ` sends it into the subcategory.
+  have hσP : Subcomplex.range σ ≤ X.fullEnhancedSubcategory P := by
+    refine (range_le_fullEnhancedSubcategory_iff _ _).2 fun z ↦ ?_
+    have hz : z ∈ (Λ[n + 2, 0] : (Δ[n + 2] : SSet.{u}).Subcomplex).obj (Opposite.op ⦋0⦌) := by simp
+    have h : σ.app _ z = (σ₀.app _ ⟨z, hz⟩).val := congr($(hσ).app _ ⟨z, hz⟩)
+    rw [h]
+    exact (mem_fullEnhancedSubcategory_obj_zero_iff P _).1 (σ₀.app _ ⟨z, hz⟩).property
+  refine ⟨Subcomplex.lift σ hσP, ?_, ?_⟩
+  · rw [← cancel_mono (X.fullEnhancedSubcategory P).ι, Category.assoc, Subcomplex.lift_ι, hσ]
+  · rw [← Category.assoc, Subcomplex.lift_ι, hστ]
 
 
 /-- **An edge of a quasicategory is an equivalence exactly when it is coCartesian over a point**

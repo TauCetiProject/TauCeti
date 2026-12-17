@@ -533,25 +533,14 @@ lemma nerve.edgeMk_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D]
       (nerveMap_app_mk₁ F f).trans <|
         (nerve.edgeMk_edge (F.map f)).symm.trans (SSet.Edge.ofEq_edge _ _ _).symm
 
-/-- An edge of the nerve of a category is the edge of the morphism `nerve.homEquiv` gives. -/
-lemma nerve.edge_eq_edgeMk_homEquiv {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
-    (e : SSet.Edge x y) : e.edge = (edgeMk (homEquiv e)).edge :=
-  (ComposableArrows.mk₁_hom e.edge).symm.trans (mk₁_homEquiv_apply e).symm
-
-/-- A property of morphisms holds for the morphism of an edge of the nerve exactly when it holds
-for the morphism `nerve.homEquiv` gives. -/
-lemma nerve.morphismProperty_homEquiv_iff {C : Type u} [Category.{v} C] (W : MorphismProperty C)
-    {x y : (nerve C) _⦋0⦌} (e : SSet.Edge x y) : W (homEquiv e) ↔ W e.edge.hom := by
-  rw [← W.arrow_mk_mem_toSet_iff, ← W.arrow_mk_mem_toSet_iff,
-    ComposableArrows.mk₁_eq_mk₁_iff.1 (mk₁_homEquiv_apply e)]
-
 /-- An edge of the nerve of a category between the vertices of `a` and `b` is the edge of a
 morphism `a ⟶ b`. -/
 lemma nerve.exists_edge_eq_edgeMk {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
     (e : SSet.Edge x y) {a b : C} (hx : x = nerveEquiv.symm a) (hy : y = nerveEquiv.symm b) :
     ∃ f : a ⟶ b, e.edge = (edgeMk f).edge := by
   subst hx hy
-  exact ⟨homEquiv e, edge_eq_edgeMk_homEquiv e⟩
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e
+  exact ⟨f, rfl⟩
 
 /-- A property of morphisms holds for the morphism of an edge of the nerve which is the edge of
 `f` exactly when it holds for `f`. -/
@@ -574,8 +563,7 @@ lemma nerve.edge_eq_edgeMk_comp_of_compStruct {C : Type u} [Category.{v} C] {a b
   obtain rfl : x₂ = nerveEquiv.symm c := by rw [← e₁₂.tgt_eq, h₁₂, (edgeMk g).tgt_eq]
   obtain rfl : e₀₁ = edgeMk f := SSet.Edge.ext h₀₁
   obtain rfl : e₁₂ = edgeMk g := SSet.Edge.ext h₁₂
-  have hc := homEquiv_comp h
-  rw [homEquiv_edgeMk, homEquiv_edgeMk] at hc
-  exact congrArg SSet.Edge.edge (homEquiv.injective (hc.symm.trans (homEquiv_edgeMk _).symm))
+  obtain ⟨k, rfl⟩ := edgeMk_surjective e₀₂
+  rw [(nonempty_compStruct_iff f g k).1 ⟨h⟩]
 
 end CategoryTheory
