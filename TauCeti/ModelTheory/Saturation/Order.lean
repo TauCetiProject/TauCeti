@@ -7,6 +7,8 @@ module
 
 public import TauCeti.ModelTheory.Saturation.FiniteTypes
 public import TauCeti.ModelTheory.Order
+import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Saturation of linear orders
@@ -50,7 +52,7 @@ private theorem realize_atLeastPredecessors_nat (n : ℕ) (v : Fin 1 → ℕ) :
   | succ n ih =>
     intro v xs
     suffices h : (∃ y, y < v 0 ∧ n ≤ y) ↔ n + 1 ≤ v 0 by
-      simpa [atLeastPredecessors, ih, Fin.snoc] using h
+      simpa [atLeastPredecessors, Formula.Realize, ih, Fin.snoc_zero] using h
     exact ⟨fun ⟨_, _, _⟩ => by omega, fun h => ⟨v 0 - 1, by omega, by omega⟩⟩
 
 /-- `(ℕ, ≤)` is not `ℵ₀`-saturated: the type over `∅` saying that `x` has at least `n` strict
@@ -75,13 +77,6 @@ theorem not_isSaturated_aleph0_nat :
       exact Finset.le_sup hφ
   exact (y 0).not_succ_le_self ((hF (y 0 + 1) y).1 (hy _ ⟨y 0 + 1, rfl⟩))
 
-/-- A formula with substituted terms holds at `v` when the formula holds at the values of the
-terms. -/
-private theorem realize_formula_subst {L : Language} {M α β : Type*} [L.Structure M]
-    (φ : L.Formula α) (tf : α → L.Term β) (v : β → M) :
-    Formula.Realize (φ.subst tf) v ↔ Formula.Realize φ fun a => (tf a).realize v :=
-  BoundedFormula.realize_subst
-
 /-- A linear order with no greatest element is not `κ`-saturated when it has a cofinal subset
 with fewer than `κ` elements. -/
 theorem not_isSaturated_of_isCofinal_of_mk_lt {M : Type w} [LinearOrder M] [NoMaxOrder M]
@@ -93,11 +88,7 @@ theorem not_isSaturated_of_isCofinal_of_mk_lt {M : Type w} [LinearOrder M] [NoMa
   swap
   · -- A finite cofinal set would bound `M`, which has no greatest element.
     have : Finite S := mk_lt_aleph0_iff.mp (hS.trans hκ)
-    let := Fintype.ofFinite S
-    obtain ⟨b, hb⟩ := (Finset.univ.image ((↑) : S → M)).exists_le
-    obtain ⟨x, hx⟩ := exists_gt b
-    obtain ⟨s, hs, hxs⟩ := hcof x
-    exact (hx.not_ge (hxs.trans (hb s (by simpa using hs)))).elim
+    exact (hcof.not_bddAbove (Set.toFinite S).bddAbove).elim
   intro h
   let : (constantsOn S).Structure M := constantsOn.structure ((↑) : S → M)
   -- `F s` says `s < x`, with `s` named by its constant; the type `{F s : s ∈ S}` is finitely
@@ -107,13 +98,13 @@ theorem not_isSaturated_of_isCofinal_of_mk_lt {M : Type w} [LinearOrder M] [NoMa
     ((Language.order.lhomWithConstants S).onFormula lt).subst
       ![(Language.order.con s).term, Term.var 0]
   have hF (s : S) (v : Fin 1 → M) : (F s).Realize v ↔ (s : M) < v 0 := by
-    rw [realize_formula_subst, LHom.realize_onFormula]
+    rw [Formula.realize_subst, LHom.realize_onFormula]
     -- `Term.realize_lt` is stated for bounded formulas, so `Formula.Realize` is unfolded.
     simp [lt, Formula.Realize, Term.realize_lt]
   obtain ⟨y, hy⟩ := h.realize_partial_fin hκ ((↑) : S → M) hS
     (Set.range F) fun t ht => by
       -- Every formula of `t` is some `F s`; an element above all these `s` realizes them all.
-      have : Nonempty S := let ⟨s, hs, _⟩ := hcof (Classical.arbitrary M); ⟨⟨s, hs⟩⟩
+      have : Nonempty S := hcof.nonempty.to_subtype
       choose! g hg using fun φ (hφ : φ ∈ t) => ht hφ
       obtain ⟨b, hb⟩ := (t.image fun φ => (g φ : M)).exists_le
       obtain ⟨x, hx⟩ := exists_gt b

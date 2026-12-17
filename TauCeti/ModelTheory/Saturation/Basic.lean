@@ -141,7 +141,7 @@ theorem Theory.CompleteType.nonempty_of_completeTheory {L : Language} {M : Type*
   exact hN (by simp [Cardinal.one_le_iff_ne_zero])
 
 /-- Of two different complete types, the first has a sentence that the second lacks. -/
-theorem Theory.CompleteType.exists_mem_not_mem_of_ne {L : Language} {T : L.Theory} {α : Type*}
+theorem Theory.CompleteType.exists_mem_notMem_of_ne {L : Language} {T : L.Theory} {α : Type*}
     {p q : T.CompleteType α} (h : p ≠ q) : ∃ σ ∈ p, σ ∉ q := by
   by_contra! hpq
   refine h (SetLike.ext fun σ => ⟨hpq σ, fun hσ => ?_⟩)
@@ -163,7 +163,7 @@ theorem isSaturated_of_finite {L : Language} {κ : Cardinal.{w}} {M : Type*} [L.
   -- contradiction.
   by_contra hp
   have hσ (m : M) : ∃ σ ∈ p, σ ∉ T.typeOf fun _ : Unit => m :=
-    Theory.CompleteType.exists_mem_not_mem_of_ne fun h => hp ⟨_, h.symm⟩
+    Theory.CompleteType.exists_mem_notMem_of_ne fun h => hp ⟨_, h.symm⟩
   choose σ hσp hσm using hσ
   let := Fintype.ofFinite M
   obtain ⟨x, hx⟩ := Theory.CompleteType.exists_forall_mem_typeOf p (Finset.univ.image σ)

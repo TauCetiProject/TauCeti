@@ -95,7 +95,7 @@ terms at the bound positions. -/
 theorem realize_inst {M : Type*} [L.Structure M] (φ : L.BoundedFormula α k)
     (ts : Fin k → L.Term α) (v : α → M) :
     (φ.inst ts).Realize v ↔ φ.Realize v fun i => (ts i).realize v := by
-  rw [inst_def, Formula.Realize, realize_subst, ← Formula.Realize, realize_toFormula]
+  rw [inst_def, Formula.realize_subst, realize_toFormula]
   congr! with x
 
 /-- An instance at a single term holds exactly when the formula holds with the value of the term at
