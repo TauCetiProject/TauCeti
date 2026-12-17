@@ -33,6 +33,10 @@ into good primes; this is the engine behind both
 `TauCeti.MultiplicativeIdealWeight.apply_ne_zero_iff_isGood` and
 `TauCeti.UnitaryIdealWeight.norm_eq_one`.
 
+For a general multiplicative ideal arithmetic function the prime-power values still control the
+size: `TauCeti.IdealArithmeticFunction.IsMultiplicative.norm_apply_le` says that a bound in norm
+by another multiplicative function at all prime powers holds at every nonzero ideal.
+
 ## Main declarations
 
 * `TauCeti.MultiplicativeIdealWeight`: the general completely multiplicative carrier, its
@@ -101,6 +105,19 @@ namespace TauCeti
 open NumberField IsDedekindDomain nonZeroDivisors
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- **A bound at the prime powers bounds a multiplicative function everywhere.** If every
+prime-power value of `f` is at most the corresponding value of `g` in norm, then so is every
+value. -/
+theorem IdealArithmeticFunction.IsMultiplicative.norm_apply_le {f g : IdealArithmeticFunction K}
+    (hf : f.IsMultiplicative) (hg : g.IsMultiplicative)
+    (h : ∀ (P : HeightOneSpectrum (𝓞 K)) (n : ℕ),
+      ‖f (P.primeIdealPow n)‖ ≤ ‖g (P.primeIdealPow n)‖) (I : (Ideal (𝓞 K))⁰) :
+    ‖f I‖ ≤ ‖g I‖ := by
+  obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
+  rw [hf.map_prod_primeIdealPow S e I hI, hg.map_prod_primeIdealPow S e I hI, norm_prod,
+    norm_prod]
+  exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun P _ ↦ h P (e P)
 
 /-!
 ### The general carrier of completely multiplicative ideal weights

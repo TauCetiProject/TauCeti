@@ -47,6 +47,8 @@ its regularity at a point also loses one derivative.
   closed set only needs joint regularity on that part of the slice.
 * `ContMDiffAt.iteratedFDeriv_right`: the `i`-th iterated derivative in the vector-space variable
   of a jointly `C^n` family is jointly `C^m` when `m + i ≤ n`.
+* `ContMDiffAt.iteratedFDeriv_left_apply`: the same for the `i`-th derivative in a vector-space
+  parameter written first, applied to fixed directions.
 * `ContMDiff.contMDiff_tangentMap_family`: the tangent maps of a jointly `C^m` family of maps
   between manifolds form a jointly `C^n` map when `n + 1 ≤ m`.
 
@@ -208,6 +210,21 @@ theorem ContMDiffAt.iteratedFDeriv_right {i : ℕ}
     exact (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (i + 1) ↦ E) F).symm.contDiff
       |>.contMDiff.contMDiffAt.comp z
         (hi.fderiv_right (g := fun p ↦ iteratedFDeriv 𝕜 i (g p)) le_rfl)
+
+/-- **Regularity of iterated parameter derivatives.** If `(r, y) ↦ f r y` is jointly `C^n` at
+`q`, for a parameter `r` in a vector space, then its `i`-th derivative in `r`, applied to fixed
+directions `b`, is jointly `C^m` at `q` when `m + i ≤ n`. -/
+theorem ContMDiffAt.iteratedFDeriv_left_apply {i : ℕ} {f : E → P → F} {q : E × P}
+    (hf : ContMDiffAt (𝓘(𝕜, E).prod J) 𝓘(𝕜, F) n (Function.uncurry f) q) (hmn : m + i ≤ n)
+    (b : Fin i → E) :
+    ContMDiffAt (𝓘(𝕜, E).prod J) 𝓘(𝕜, F) m
+      (Function.uncurry fun r y ↦ iteratedFDeriv 𝕜 i (fun r ↦ f r y) r b) q := by
+  -- Swap the factors to use the derivative in the vector-space variable of a family.
+  have hswap : ContMDiffAt (J.prod 𝓘(𝕜, E)) 𝓘(𝕜, F) n
+      (Function.uncurry fun y r ↦ f r y) q.swap :=
+    hf.comp q.swap (contMDiffAt_snd.prodMk contMDiffAt_fst)
+  exact (ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin i ↦ E) F b).contDiff.contMDiff.contMDiffAt
+    |>.comp q ((hswap.iteratedFDeriv_right hmn).comp q (contMDiffAt_snd.prodMk contMDiffAt_fst))
 
 /-- **Regularity of the partial derivative in a scalar parameter.** If `(t, a) ↦ f t a` is `C^m`
 at `p₀` and `n + 1 ≤ m`, then the partial derivative `(t, a) ↦ ∂_t f t a` is `C^n` at `p₀`. -/

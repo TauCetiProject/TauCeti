@@ -58,15 +58,9 @@ open StripSobolev ContinuousLinearMap
 -- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
 attribute [local instance] finiteDimensional_ker_coprod
 
-variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
-  [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
-  [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
-  {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal)}
-  {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
-  [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
-    (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker]
-  [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+-- The theorems below take their parameters as binders rather than from `variable`: the check for
+-- unused section variables walks the whole proof term once per section variable, without sharing,
+-- which on these proofs took minutes.
 
 /-- **For long necks the glued orientation at an end does not depend on the right inverse.** Let
 `D` be a first-order operator on the pair of pants and `D_N` one on the cylinder, with essentially
@@ -78,7 +72,17 @@ coefficient field bounded by `B`, and any two right inverses `Q`, `Q'` of the st
 `A'` of norm at most `C`, the gluing maps along `Q` and `Q'` are isomorphisms `E₁ × E₂ ≃ E'`, and
 the gluing isomorphisms `det D ⊗ det D_N ≃ det D'` that they induce differ by a positive
 factor. -/
-theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul (q : Puncture)
+theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
+    {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
+    [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
+    [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal)}
+    {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    (q : Puncture)
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal)) (hN : MemLp N ∞ stripMeasure)
     {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
@@ -130,7 +134,10 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul (q : Pun
               t, (positiveEndBandChart q).endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
                 c • (positiveEndBandChart q).endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
-  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+  have hb : endBandCoord q =
+      fun z ↦ ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) :=
+    funext (endBandCoord_apply q)
+  have h :=
     (positiveEndBandChart q).exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
       (fun _ hKS hK ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q hKS hK)
@@ -140,11 +147,8 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul (q : Pun
         two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
-
-variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
-  [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₁'] [FiniteDimensional ℝ S₂']
-  {ι₁' : S₁' →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal)}
-  {ι₂' : S₂' →L[ℝ] Lp W 2 stripMeasure}
+  rw [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, hb] at h
+  exact h
 
 /-- **For long necks the glued orientation at an end does not depend on the stabilizers.** In the
 setting of `TauCeti.Floer.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`, let
@@ -158,6 +162,19 @@ second choice, the gluing maps along `Q` and `Q'` are isomorphisms, and the glui
 `det D'` glued from orientations of `det D` and `det D_N` depends neither on the stabilizers nor on
 the right inverses. -/
 theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
+    {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
+    [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
+    [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal)}
+    {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
+    [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₁'] [FiniteDimensional ℝ S₂']
+    {ι₁' : S₁' →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal)}
+    {ι₂' : S₂' →L[ℝ] Lp W 2 stripMeasure}
     (q : Puncture) (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     (hN : MemLp N ∞ stripMeasure) {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
@@ -228,7 +245,10 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
               t, (positiveEndBandChart q).endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
                 c • (positiveEndBandChart q).endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
-  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+  have hb : endBandCoord q =
+      fun z ↦ ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) :=
+    funext (endBandCoord_apply q)
+  have h :=
     (positiveEndBandChart q)
       |>.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
@@ -241,5 +261,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁') hι₂'
       hQ₁ hQ₂ hQ₁' hQ₂' B C
+  rw [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, hb] at h
+  exact h
 
 end TauCeti.Floer

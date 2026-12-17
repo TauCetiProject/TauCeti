@@ -126,6 +126,18 @@ theorem toMatrix_mem_symplecticGroup {b : Basis (ι ⊕ ι) ℝ V}
     LinearMap.toMatrix b b A ∈ symplecticGroup ι ℝ :=
   (TauCeti.BilinForm.isIsometry_iff.2 hA).toMatrix_mem_symplecticGroup b hb
 
+/-- **Symplectic matrices are matrices of symplectic maps.** In a symplectic basis `b` of
+`(V, ω)`, the linear map with a symplectic matrix preserves `ω`. -/
+theorem apply_toLin_of_mem_symplecticGroup {b : Basis (ι ⊕ ι) ℝ V}
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ)
+    {N : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ} (hN : N ∈ symplecticGroup ι ℝ) (u v : V) :
+    ω (Matrix.toLin b b N u) (Matrix.toLin b b N v) = ω u v := by
+  have h : TauCeti.BilinForm.IsIsometry ω.toBilinForm (Matrix.toLin b b N) := by
+    rw [TauCeti.BilinForm.isIsometry_toLin_iff_mem_isometryMatrices b, hb,
+      Matrix.mem_isometryMatrices]
+    simpa [SymplecticGroup.mem_iff] using SymplecticGroup.transpose_mem hN
+  exact TauCeti.BilinForm.isIsometry_iff.1 h u v
+
 /-- The matrix of a linear map `A` preserving `ω` in a symplectic basis `b`, as an element of the
 symplectic group `TauCeti.GLSymplectic`. -/
 def toGLSymplectic {b : Basis (ι ⊕ ι) ℝ V}
