@@ -50,7 +50,7 @@ the orbit. -/
   /-- The orbit is measurable in the ambient space. -/
   measurableSet_orbit : MeasurableSet (orbit G y)
   /-- The orbit carries the measure. -/
-  full : μ (orbit G y)ᶜ = 0
+  measure_compl_orbit : μ (orbit G y)ᶜ = 0
 
 namespace OrbitLift
 
@@ -66,7 +66,7 @@ theorem repr_of_mem {x : X} (hx : x ∈ orbit G y) :
 
 theorem repr_of_notMem {x : X} (hx : x ∉ orbit G y) : a.repr x = 1 := by simp [repr, hx]
 
-theorem measurable : Measurable a.repr := by
+theorem measurable_repr : Measurable a.repr := by
   classical
   exact a.measurable_sectionOn.dite (g := fun _ ↦ 1) measurable_const a.measurableSet_orbit
 
@@ -75,7 +75,7 @@ theorem repr_smul (x : X) (hx : x ∈ orbit G y) : a.repr x • y = x := by
 
 include a in
 theorem ae_mem_orbit : ∀ᵐ x ∂μ, x ∈ orbit G y :=
-  mem_ae_iff.mpr a.full
+  mem_ae_iff.mpr a.measure_compl_orbit
 
 /-- The original measure, counted once for each lift through the orbit map. -/
 noncomputable def measure : Measure G :=
@@ -98,7 +98,7 @@ variable [Countable (stabilizer G y)] [MeasurableMul G]
 
 theorem measurable_periodize {f : G → ℝ≥0∞} (hf : Measurable f) :
     Measurable (a.periodize f) :=
-  Measurable.tsum fun s : stabilizer G y ↦ hf.comp (a.measurable.mul_const s.val)
+  Measurable.tsum fun s : stabilizer G y ↦ hf.comp (a.measurable_repr.mul_const s.val)
 
 /-- Integration against the lift is integration of the sum over each fiber. -/
 theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
@@ -106,8 +106,8 @@ theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
   rw [measure, lintegral_sum_measure]
   unfold periodize
   rw [lintegral_tsum (f := fun (s : stabilizer G y) x ↦ f (a.repr x * s.val))
-    (fun s ↦ (hf.comp (a.measurable.mul_const s.val)).aemeasurable)]
-  exact tsum_congr fun s ↦ lintegral_map hf (a.measurable.mul_const s.val)
+    (fun s ↦ (hf.comp (a.measurable_repr.mul_const s.val)).aemeasurable)]
+  exact tsum_congr fun s ↦ lintegral_map hf (a.measurable_repr.mul_const s.val)
 
 /-- The lift is invariant under right multiplication by each stabilizer element. -/
 theorem map_mul_right_eq_self (s : stabilizer G y) :
@@ -179,7 +179,7 @@ variable [MeasurableEq G] [MeasurableSMul G X]
 
 omit [Countable (stabilizer G y)] [MeasurableMul G] in
 theorem measurableSet_transversal : MeasurableSet a.transversal :=
-  measurableSet_eq_fun (a.measurable.comp (measurable_smul_const y)) measurable_id
+  measurableSet_eq_fun (a.measurable_repr.comp (measurable_smul_const y)) measurable_id
 
 /-- A translated transversal computes the measure of a translated set. -/
 theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) :
@@ -212,7 +212,7 @@ theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) 
 theorem measure_transversal : a.measure a.transversal = μ univ := by
   simpa using a.measure_preimage_transversal 1 MeasurableSet.univ
 
-theorem neZero [NeZero μ] : NeZero a.measure := by
+theorem neZero_measure [NeZero μ] : NeZero a.measure := by
   constructor
   intro h
   exact (NeZero.ne μ) (Measure.measure_univ_eq_zero.mp

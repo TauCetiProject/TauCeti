@@ -14,7 +14,11 @@ import TauCeti.MeasureTheory.Measure.Count.Topology
 import TauCeti.Topology.Instances.NNReal
 
 /-!
-# The modular character: continuity, right translation and inversion
+# The modular character under translation, inversion and isomorphisms
+
+Topological group isomorphisms preserve the modular character. For a right invariant
+measure finite on compact sets, the character at the inverse element gives the
+factor for left translation.
 
 The modular character of a locally compact group is continuous. Its real value can be
 computed as the ratio of the integrals of a compactly supported continuous test function
@@ -49,6 +53,11 @@ none of this assumes σ-finiteness.
 
 ## Main statements
 
+* `MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` constructs a right invariant
+  measure from a continuous character that describes right translation.
+* `MeasureTheory.Measure.modularCharacter_apply_equiv` gives invariance under isomorphisms.
+* `MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul` describes left translation
+  of a right invariant measure.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
@@ -641,7 +650,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
 /-- Topological group isomorphisms preserve the modular character. -/
-@[simp] theorem modularCharacter_apply_equiv {H : Type*} [Group H] [TopologicalSpace H]
+@[simp] theorem Measure.modularCharacter_apply_equiv {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [LocallyCompactSpace H] (e : G ≃ₜ* H) (b : G) :
     Measure.modularCharacter (e b) = Measure.modularCharacter b := by
   borelize G
@@ -656,16 +665,15 @@ omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] 
   apply NNReal.eq
   rw [TauCeti.modularCharacter_eq_integral_div f.continuous hs hf,
     TauCeti.modularCharacter_eq_integral_div (f.continuous.comp e.continuous)
-      (hs.comp_homeomorph e.toHomeomorph) hg,
+      (hs.comp_isClosedEmbedding e.toHomeomorph.isClosedEmbedding) hg,
     integral_map he.aemeasurable
       (show Continuous (fun x : H ↦ f (x * e b)) by fun_prop).aestronglyMeasurable,
     integral_map he.aemeasurable f.continuous.aestronglyMeasurable]
-  have heq (x : G) : e.toHomeomorph x = e x := rfl
-  simp only [Function.comp_apply, heq, map_mul]
+  simp only [Function.comp_apply, show (⇑e.toHomeomorph) = ⇑e from rfl, map_mul]
 
 /-- A right invariant measure finite on compact sets scales under left
 translation by the modular character of the inverse. -/
-theorem map_mul_left_eq_modularCharacter_inv_smul [μ.IsMulRightInvariant]
+theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [μ.IsMulRightInvariant]
     [IsFiniteMeasureOnCompacts μ] (a : G) :
     μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ := by
   by_cases hμ : μ = 0

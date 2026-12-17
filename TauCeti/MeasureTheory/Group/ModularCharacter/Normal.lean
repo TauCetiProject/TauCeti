@@ -31,6 +31,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G]
 
+local instance subgroupSecondCountable (H : Subgroup G) : SecondCountableTopology H :=
+  inferInstanceAs (SecondCountableTopology (H : Set G))
+
 variable {N : Subgroup G} [N.Normal]
 
 omit [LocallyCompactSpace G] in
@@ -38,10 +41,9 @@ private theorem lintegral_smul_mul_right [LocallyCompactSpace N] (ν : Measure N
     [ν.IsHaarMeasure] (b : N) (x : G) (f : G → ℝ≥0∞) :
     ∫⁻ n : N, f ((n • x) * b.val) ∂ν =
       (Measure.modularCharacter b : ℝ≥0∞) * ∫⁻ n : N, f (n • x) ∂ν := by
-  have : SecondCountableTopology N := inferInstanceAs (SecondCountableTopology (N : Set G))
   let g : Subgroup.normalizer (N : Set G) := ⟨x, by simp [Subgroup.normalizer_eq_top]⟩
   let e := N.normalizerConj g
-  rw [← modularCharacter_apply_equiv e b,
+  rw [← Measure.modularCharacter_apply_equiv e b,
     ← TauCeti.lintegral_mul_right_eq_modularCharacter_mul_of_regular (fun n : N ↦ f (n • x))]
   refine lintegral_congr fun n ↦ ?_
   simp only [Subgroup.smul_def, smul_eq_mul, Subgroup.coe_mul, e,
@@ -50,10 +52,9 @@ private theorem lintegral_smul_mul_right [LocallyCompactSpace N] (ν : Measure N
 /-- Right translation by an element of the normal subgroup scales
 an s-finite measure invariant under left multiplication by the subgroup.
 The factor is the modular character of the subgroup. -/
-theorem map_mul_right_eq_modularCharacter_smul_of_normal [LocallyCompactSpace N]
+theorem Measure.map_right_mul_eq_modularCharacter_smul_of_normal [LocallyCompactSpace N]
     (μ : Measure G) [SFinite μ] [SMulInvariantMeasure N G μ] (b : N) :
     μ.map (· * b.val) = (Measure.modularCharacter b : ℝ≥0∞) • μ := by
-  have : SecondCountableTopology N := inferInstanceAs (SecondCountableTopology (N : Set G))
   let ν : Measure N := Measure.haar
   have := N.isClosed_of_weaklyLocallyCompactSpace
   have := Subgroup.hasOrbitCutoff_of_isClosed ν.inv
@@ -65,9 +66,11 @@ theorem map_mul_right_eq_modularCharacter_smul_of_normal [LocallyCompactSpace N]
   apply Measure.ext_of_lintegral
   intro f hf
   have hfb : Measurable (fun x : G ↦ f (x * b.val)) := hf.comp (measurable_mul_const _)
-  rw [lintegral_map hf (measurable_mul_const _), lintegral_smul_measure, smul_eq_mul,
-    ← hp.lintegral_comp hfb, ← hp.lintegral_comp hf,
-    lintegral_prod (fun p : G × N ↦ f (p.2 • p.1 * b.val))
+  have htranslate := hp.lintegral_comp hfb
+  have horiginal := hp.lintegral_comp hf
+  rw [lintegral_map hf (measurable_mul_const _), lintegral_smul_measure, smul_eq_mul]
+  rw [← htranslate, ← horiginal]
+  rw [lintegral_prod (fun p : G × N ↦ f (p.2 • p.1 * b.val))
       (hfb.comp hp.measurable).aemeasurable,
     lintegral_prod (fun p : G × N ↦ f (p.2 • p.1)) (hf.comp hp.measurable).aemeasurable,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]

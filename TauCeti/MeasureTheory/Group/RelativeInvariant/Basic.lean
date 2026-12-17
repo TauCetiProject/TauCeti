@@ -16,6 +16,12 @@ import TauCeti.MeasureTheory.Group.Measure
 Suppose right translations by a dense set of elements scale a nonzero
 locally finite measure. A test function with nonzero integral determines
 a continuous scale factor. The formula then holds for every translation.
+
+## References
+
+The extension from a dense set is used in G. A. Margulis and G. M. Tomanov,
+*Invariant measures for actions of unipotent groups over local fields on homogeneous
+spaces*, Invent. Math. 116 (1994), §10, pp. 386–387.
 -/
 
 public section

@@ -7,11 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitLift.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
-import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
 
 import TauCeti.Topology.Algebra.GroupAction.Covering
-import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 
 /-!
 # Injective orbit charts and local finiteness of the lift
@@ -52,11 +49,31 @@ noncomputable def OrbitLift.ofSection [SigmaCompactSpace G] {σ : X → G}
       continuous_id.smul continuous_const)
     rw [orbit, ← he]
     exact MeasurableSet.iUnion fun i ↦ (hK i).isClosed.measurableSet
-  full := hy
+  measure_compl_orbit := hy
 
-/-- The lift is locally finite, since each injective compact chart has
-mass at most the total mass of the original measure. -/
-theorem OrbitLift.isLocallyFiniteMeasure [IsFiniteMeasure μ] :
+section
+
+omit [DiscreteTopology (stabilizer G y)] [Countable (stabilizer G y)]
+  [BorelSpace G] [LocallyCompactSpace G] [T2Space G]
+
+variable [SigmaCompactSpace G] {σ : X → G} (hσ : Measurable σ)
+  (hs : ∀ x ∈ orbit G y, σ x • y = x) (hy : μ (orbit G y)ᶜ = 0)
+
+omit [IsTopologicalGroup G] in
+/-- The section of the lift agrees with the given section on the orbit. -/
+@[simp] theorem OrbitLift.ofSection_sectionOn (x : orbit G y) :
+    (OrbitLift.ofSection hσ hs hy).sectionOn x = σ x := by rfl
+
+omit [IsTopologicalGroup G] in
+/-- A point on the orbit keeps its given representative. -/
+theorem OrbitLift.ofSection_repr_of_mem {x : X} (hx : x ∈ orbit G y) :
+    (OrbitLift.ofSection hσ hs hy).repr x = σ x := by
+  rw [OrbitLift.repr_of_mem _ hx, OrbitLift.ofSection_sectionOn]
+
+end
+
+/-- The lift of a finite measure through a countable discrete stabilizer is locally finite. -/
+theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasure μ] :
     IsLocallyFiniteMeasure a.measure := by
   constructor
   intro g
