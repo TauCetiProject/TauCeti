@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Compactification.Dynamical.Composite
+public import TauCeti.AlgebraicGeometry.Compactification.Dynamical.Identity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Power
 
 /-!
@@ -56,7 +56,7 @@ theorem opensRange_space_j_eq_top_iff :
     A.space.j.opensRange = ⊤ ↔ A.positive = ⊤ ∧ A.negative = ⊤ := by
   -- Both sides say that the support of `A.positive * A.negative` is empty.
   rw [← support_eq_bot_iff, ← support_eq_bot_iff, ← sup_eq_bot_iff, ← support_mul, ← A.boundary]
-  rw [SetLike.ext'_iff, TopologicalSpace.Closeds.coe_compl, TopologicalSpace.Opens.coe_top,
+  simp only [SetLike.ext'_iff, TopologicalSpace.Closeds.coe_compl, TopologicalSpace.Opens.coe_top,
     Set.compl_univ_iff, TopologicalSpace.Closeds.coe_eq_empty]
 
 /-- If both boundaries are empty, `X` is its own compactification, so it is proper over `S`. -/
@@ -95,10 +95,9 @@ theorem IsStrictDynamical.comap_positive_eq_top (hA : A.IsStrictDynamical) (h : 
 the negative boundary is an effective Cartier divisor, this inverse image is empty. -/
 theorem IsStrictDynamical.comap_negative_eq_top (hA : A.IsStrictDynamical) (h : A.fst = A.snd)
     (hneg : (A.negative.comap A.fst).IsEffectiveCartier) : A.negative.comap A.fst = ⊤ := by
-  obtain ⟨a, b, -, hab, -, hle⟩ := A.isStrictDynamical_iff.mp hA
-  rw [← h] at hle
-  by_contra hne
-  exact (hneg.pow_right_strictAnti hne hab).not_ge hle
+  have := (A.isStrictDynamical_transpose_iff.mpr hA).comap_positive_eq_top
+    (by rw [transpose_fst, transpose_snd, h]) (by rwa [transpose_positive, transpose_fst, ← h])
+  rwa [transpose_positive, transpose_fst, ← h] at this
 
 /-- The identity correspondence, with effective Cartier boundaries, is strictly dynamical exactly
 when both boundaries are empty. -/
