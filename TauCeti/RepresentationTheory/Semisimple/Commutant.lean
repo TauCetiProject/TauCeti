@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
-import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -81,7 +81,7 @@ theorem isMulCommutative_intertwiningMap_of_rank_le_one
     (h : ∀ S : Subrepresentation ρ, IsAtom S →
       Module.rank k (IntertwiningMap S.toRepresentation ρ) ≤ 1) :
     IsMulCommutative (IntertwiningMap ρ ρ) := by
-  refine isMulCommutative_iff.mpr fun a b ↦ LinearMap.ext_of_iSup_eq_top
+  refine isMulCommutative_iff.mpr fun a b ↦ Submodule.hom_ext_of_iSup_eq_top
     (isSemisimpleRepresentation_iff_iSup_atoms_eq_top.mp ‹ρ.IsSemisimpleRepresentation›)
     fun ⟨S, hS⟩ v hv ↦ ?_
   -- Every endomorphism acts by a scalar on the inclusion of this summand.
