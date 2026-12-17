@@ -70,6 +70,18 @@ theorem tau_def : tau E ν p s = ⨆ n, typeAt E ν p s n := (rfl)
 /-- The uniform cotype constant is the supremum of its fixed-length constants. -/
 theorem cot_def : cot E ν q s = ⨆ n, cotypeAt E ν q s n := (rfl)
 
+/-- Each finite tuple's ratio bounds the fixed-length type constant from below. -/
+theorem div_le_typeAt (x : Fin n → E) :
+    lawNorm ν s x / ENNReal.ofReal ‖WithLp.toLp p x‖ ≤ typeAt E ν p s n := by
+  rw [typeAt_def]
+  exact le_iSup (fun y : Fin n → E ↦ lawNorm ν s y / ENNReal.ofReal ‖WithLp.toLp p y‖) x
+
+/-- Each finite tuple's ratio bounds the fixed-length cotype constant from below. -/
+theorem div_le_cotypeAt (x : Fin n → E) :
+    ENNReal.ofReal ‖WithLp.toLp q x‖ / lawNorm ν s x ≤ cotypeAt E ν q s n := by
+  rw [cotypeAt_def]
+  exact le_iSup (fun y : Fin n → E ↦ ENNReal.ofReal ‖WithLp.toLp q y‖ / lawNorm ν s y) x
+
 /-- Every length contributes a lower bound to the uniform type constant. -/
 theorem typeAt_le_tau (n : ℕ) : typeAt E ν p s n ≤ tau E ν p s := le_iSup _ n
 
@@ -171,7 +183,7 @@ theorem typeAt_mono_sequence_exponent (hr : r ≠ 0) (hrp : r ≤ p) :
   apply iSup_le
   intro x
   apply le_trans (ENNReal.div_le_div_left ?_ _)
-    (le_iSup (fun x : Fin n → E ↦ lawNorm ν s x / ENNReal.ofReal ‖WithLp.toLp p x‖) x)
+    (div_le_typeAt x)
   exact ENNReal.ofReal_le_ofReal (PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp r x) hr hrp)
 
 /-- Increasing the sequence exponent cannot increase a fixed-moment cotype constant. -/
@@ -180,7 +192,7 @@ theorem cotypeAt_anti_sequence_exponent (hq : q ≠ 0) (hqr : q ≤ r) :
   apply iSup_le
   intro x
   apply le_trans (ENNReal.div_le_div_right ?_ _)
-    (le_iSup (fun x : Fin n → E ↦ ENNReal.ofReal ‖WithLp.toLp q x‖ / lawNorm ν s x) x)
+    (div_le_cotypeAt x)
   exact ENNReal.ofReal_le_ofReal (PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp q x) hq hqr)
 
 /-- The uniform type constant is monotone in the sequence exponent at a fixed moment. -/
