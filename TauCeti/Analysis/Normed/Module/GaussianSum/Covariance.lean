@@ -10,9 +10,7 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
-import TauCeti.Probability.Distributions.Gaussian.Defect
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Gaussian covariance domination
@@ -22,8 +20,9 @@ probabilities of symmetric convex Borel sets. Consequently their strict norm tai
 positive finite moment norms are ordered, including exponents below one. The ambient normed
 space need not be complete or separable.
 
-The coefficient-space result says that a linear contraction increases the Gaussian mass of
-symmetric convex sets. It applies also to singular contractions and empty coefficient families.
+The coefficient-space contraction inequality is provided by
+`ContinuousLinearMap.measure_le_preimage_stdGaussian`. The comparisons apply also to singular
+contractions and empty coefficient families.
 
 ## References
 
@@ -39,51 +38,6 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
-
-namespace ContinuousLinearMap
-
-variable {E F : Type*}
-  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F]
-
-/-- A linear contraction increases the standard Gaussian probability of every symmetric
-convex Borel set. The contraction may be rectangular or singular. -/
-theorem measure_le_preimage_stdGaussian (D : F →L[ℝ] E) (hD : ‖D‖ ≤ 1)
-    {C : Set E} (hC : MeasurableSet C) (hCc : Convex ℝ C)
-    (hneg : ∀ x ∈ C, -x ∈ C) :
-    stdGaussian E C ≤ stdGaussian F (D ⁻¹' C) := by
-  let ν := (stdGaussian F).map D
-  have hν : ∫ x, x ∂ν = 0 := by
-    rw [integral_map (by fun_prop) (by fun_prop)]
-    simpa using D.integral_comp_comm (IsGaussian.integrable_fun_id (μ := stdGaussian F))
-  have : ν.IsNegInvariant := ⟨IsGaussian.map_neg_eq_self ν hν⟩
-  have hPL ⦃θ : ℝ⦄ (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) : ν.HasPrekopaLeindler θ :=
-    Measure.HasPrekopaLeindler.map
-      (TauCeti.Probability.hasPrekopaLeindler_stdGaussian F hθ₀ hθ₁) D
-      ⟨by fun_prop, rfl⟩ (by intros; simp)
-  let S : E →L[ℝ] E := CFC.sqrt (1 - D ∘L D.adjoint)
-  let T : F × E →L[ℝ] E := D.comp (.fst ℝ F E) + S.comp (.snd ℝ F E)
-  calc
-    stdGaussian E C = ((stdGaussian F).prod (stdGaussian E)) (T ⁻¹' C) := by
-      nth_rw 1 [← D.map_add_defect_stdGaussian hD]
-      rw [Measure.map_apply (by fun_prop) hC]
-    _ = ∫⁻ z, stdGaussian F ((fun g ↦ D g + S z) ⁻¹' C) ∂stdGaussian E :=
-      Measure.prod_apply_symm (hC.preimage (by fun_prop))
-    _ ≤ ∫⁻ _ : E, stdGaussian F (D ⁻¹' C) ∂stdGaussian E := by
-      apply lintegral_mono
-      intro z
-      have h := hCc.measure_preimage_add_le hPL hC hneg (S z)
-      have hshift : MeasurableSet ((fun v : E ↦ S z + v) ⁻¹' C) :=
-        hC.preimage (by fun_prop)
-      dsimp only [ν] at h
-      rw [Measure.map_apply D.measurable hshift,
-        Measure.map_apply D.measurable hC] at h
-      simpa only [Set.preimage_preimage, Function.comp_def, add_comm] using h
-    _ = stdGaussian F (D ⁻¹' C) := by simp
-
-end ContinuousLinearMap
 
 namespace TauCeti
 
