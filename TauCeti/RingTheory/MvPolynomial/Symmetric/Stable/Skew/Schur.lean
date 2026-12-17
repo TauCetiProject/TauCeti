@@ -440,37 +440,19 @@ theorem comul_of_stableSchur_shapePartition (outer : YoungDiagram) :
         SymmetricFunction R) =
       ∑ μ ∈ (YoungDiagram.finite_Iic outer).toFinset,
         of _ μ.card (stableSchur R (shapePartition μ)) ⊗ₜ[R] skewSchur R μ outer := by
-  set x : SymmetricFunction R := of _ outer.card (stableSchur R (shapePartition outer))
-  have hbasis (α : Σ n : ℕ, n.Partition) : schurBasis R α =
-      of _ (YoungDiagram.ofPartition α.2).card
-        (stableSchur R (shapePartition (YoungDiagram.ofPartition α.2))) := by
-    rw [schurBasis_apply, of_stableSchur_shapePartition_ofPartition]
-  have hcoeff (α : Σ n : ℕ, n.Partition) :
-      equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x) α =
-        skewSchur R (YoungDiagram.ofPartition α.2) outer := by
-    rw [equivFinsuppOfBasisLeft_comul, hbasis, skewSchur_def]
-  -- Expand `Δ s_λ` in the Schur basis of the first factor, and index the terms by diagrams.
-  conv_lhs => rw [← (equivFinsuppOfBasisLeft (schurBasis R)).symm_apply_apply (Coalgebra.comul x),
-    equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum]
-  refine Finset.sum_bij_ne_zero (fun α _ _ => YoungDiagram.ofPartition α.2) (fun α hα _ => ?_)
-    (fun α _ _ β _ _ h => ?_) (fun μ _ hμ => ?_) (fun α _ _ => by rw [hbasis, hcoeff])
-  · rw [Finsupp.mem_support_iff, hcoeff] at hα
-    rw [Set.Finite.mem_toFinset, Set.mem_Iic]
-    by_contra hle
-    exact hα (skewSchur_eq_zero_of_not_le hle)
-  · obtain ⟨n, p⟩ := α
-    obtain ⟨m, q⟩ := β
-    have hnm : n = m := by
-      rw [← YoungDiagram.card_ofPartition p, ← YoungDiagram.card_ofPartition q]
-      exact congrArg YoungDiagram.card h
-    subst hnm
-    have hpq : p = q := YoungDiagram.ofPartition_injective h
-    rw [hpq]
-  · refine ⟨⟨μ.card, shapePartition μ⟩, ?_, ?_, ofPartition_shapePartition μ⟩
-    · rw [Finsupp.mem_support_iff, hcoeff, ofPartition_shapePartition]
-      rintro h
-      exact hμ (by rw [h, tmul_zero])
-    · rw [schurBasis_apply, hcoeff, ofPartition_shapePartition]
-      exact hμ
+  classical
+  -- Index the terms of the expansion of `Δ s_λ` in the Schur basis by the diagrams `μ ≤ λ`.
+  rw [comul_eq_sum_tmul_skew _ (S := (YoungDiagram.finite_Iic outer).toFinset.image
+    fun μ => ⟨μ.card, shapePartition μ⟩) ?_, Finset.sum_image fun μ _ ν _ h => ?_]
+  · simp only [schurBasis_apply, skewSchur_def]
+  · simpa only [ofPartition_shapePartition] using
+      congrArg (fun α : Σ n : ℕ, n.Partition => YoungDiagram.ofPartition α.2) h
+  · rintro ⟨n, ν⟩ hν
+    obtain ⟨μ, rfl, rfl⟩ : ∃ (μ : YoungDiagram) (h : μ.card = n), μ.toPartition h = ν :=
+      ⟨_, _, YoungDiagram.toPartition_ofPartition⟩
+    rw [toPartition_eq_shapePartition] at hν ⊢
+    rw [schurBasis_apply, ← skewSchur_def]
+    exact skewSchur_eq_zero_of_not_le fun hle =>
+      hν (Finset.mem_image_of_mem _ ((Set.Finite.mem_toFinset _).mpr hle))
 
 end TauCeti.SymmetricFunction
