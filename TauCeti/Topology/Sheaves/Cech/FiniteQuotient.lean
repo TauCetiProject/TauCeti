@@ -87,7 +87,18 @@ def cechCohomologyAction : SingleObj Γ ⥤ A where
   map_id X := by
     obtain rfl : X = SingleObj.star Γ := rfl
     rw [IsIso.inv_id, E.map_id]
-    exact TopCat.Hom.cechCohomologyPullback_id n _
+    -- transport the coefficient morphism of `𝟙 (E.obj _)` along `(𝟙 _).base = 𝟙 X`
+    have hc : PresheafedSpace.Hom.c (𝟙 (E.obj (SingleObj.star Γ))) ≫
+        (TopCat.Presheaf.pushforwardEq (PresheafedSpace.id_base _) _).hom =
+          (TopCat.Presheaf.Pushforward.id _).inv := by
+      ext U
+      rw [NatTrans.comp_app, PresheafedSpace.id_c_app, TopCat.Presheaf.pushforwardEq_hom_app,
+        TopCat.Presheaf.Pushforward.id_inv_app]
+      -- morphisms of opens are unique, so the two restrictions compose to the identity
+      exact (CategoryTheory.Functor.map_comp _ _ _).symm.trans <|
+        (congrArg _ (Subsingleton.elim _ _)).trans (CategoryTheory.Functor.map_id _ _)
+    rw [TopCat.Hom.cechCohomologyPullback_congr _ n _ (PresheafedSpace.id_base _), hc,
+      TopCat.Hom.cechCohomologyPullback_id]
   map_comp {X Y Z} f g := by
     obtain rfl : X = SingleObj.star Γ := rfl
     obtain rfl : Y = SingleObj.star Γ := rfl
@@ -124,20 +135,29 @@ theorem cechCohomology_map_pushforwardAction_map_comp_cechCohomologyPullback
       TopCat.Hom.cechCohomologyPullback π n
           (𝟙 ((TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf)) ≫
         (cechCohomologyAction E n).map g := by
-  have h₁ := TopCat.Hom.cechCohomologyPullback_naturality π n ((pushforwardAction E π hπ).map g)
-    (𝟙 ((TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf))
-    ((pushforwardAction E π hπ).map g)
-    (𝟙 (E.obj (SingleObj.star Γ)).presheaf) (by simp)
-  have h₂ := TopCat.Hom.cechCohomologyPullback_comp (E.map (inv g)).base n (E.map (inv g)).c π
-    (𝟙 ((TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf))
-  have h₃ := TopCat.Hom.cechCohomologyPullback_congr _ n
-    (𝟙 ((TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf) ≫
-      (TopCat.Presheaf.pushforward A π).map (E.map (inv g)).c ≫
-        (TopCat.Presheaf.Pushforward.comp (E.map (inv g)).base π _).inv) (hπ (inv g))
-  refine h₁.trans ((((_ ≫= (cechCohomology _ A n).map_id _).trans
-    (Category.comp_id _)).trans ?_).trans (h₃.symm.trans h₂))
-  congr 1
-  rw [pushforwardAction_map, Category.id_comp, Category.assoc]
+  -- the objects of `pushforwardAction E π hπ` are `π_* Q` only by unfolding: state the type once
+  calc ((cechCohomology Y A n).map ((pushforwardAction E π hπ).map g) ≫
+        TopCat.Hom.cechCohomologyPullback π n (𝟙 _) :
+          (cechCohomology Y A n).obj
+              ((TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf) ⟶
+            (cechCohomology _ A n).obj (E.obj (SingleObj.star Γ)).presheaf)
+      -- absorb the action of `g` on `π_* Q` into the coefficient morphism, and unfold it
+      _ = TopCat.Hom.cechCohomologyPullback π n
+          ((𝟙 _ ≫ (TopCat.Presheaf.pushforward A π).map (E.map (inv g)).c ≫
+            (TopCat.Presheaf.Pushforward.comp (E.map (inv g)).base π _).inv) ≫
+              (TopCat.Presheaf.pushforwardEq (hπ (inv g)) _).hom) :=
+        (TopCat.Hom.cechCohomology_map_comp_cechCohomologyPullback π n _ _).trans <|
+          congrArg (TopCat.Hom.cechCohomologyPullback π n) <| by
+            rw [pushforwardAction_map]
+            -- the trailing `𝟙` is at the folded object, so it is cancelled by a term
+            exact (Category.comp_id _).trans (by rw [Category.id_comp, Category.assoc])
+      -- pulling back along `π` is pulling back along `g⁻¹ ≫ π = π`
+      _ = TopCat.Hom.cechCohomologyPullback ((E.map (inv g)).base ≫ π) n
+          (𝟙 _ ≫ (TopCat.Presheaf.pushforward A π).map (E.map (inv g)).c ≫
+            (TopCat.Presheaf.Pushforward.comp (E.map (inv g)).base π _).inv) :=
+        (TopCat.Hom.cechCohomologyPullback_congr _ n _ (hπ (inv g))).symm
+      -- which is pulling back along `π` and then along `g⁻¹`
+      _ = _ := TopCat.Hom.cechCohomologyPullback_comp _ n _ π _
 
 variable [T2Space (E.obj (SingleObj.star Γ)).carrier] (hf : IsClosedMap π)
   (hfin : ∀ y, (π ⁻¹' {y}).Finite) (hQ : (E.obj (SingleObj.star Γ)).presheaf.IsSheaf)
@@ -195,12 +215,9 @@ theorem cechCohomologyLimitPushforwardActionIso_hom_π (X : SingleObj Γ) :
   simp only [cechCohomologyLimitPushforwardActionIso, Iso.trans_hom, asIso_hom, Category.assoc,
     HasLimit.isoOfNatIso_hom_π, pushforwardActionCompCechCohomologyIso_hom_app]
   refine (Category.assoc _ _ _).symm.trans (((limit.post_π _ _ _) =≫ _).trans ?_)
-  refine (TopCat.Hom.cechCohomologyPullback_naturality π n
-    (limit.π (pushforwardAction E π hπ) (SingleObj.star Γ))
-    (𝟙 ((TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf))
-    (limit.π (pushforwardAction E π hπ) (SingleObj.star Γ))
-    (𝟙 (E.obj (SingleObj.star Γ)).presheaf) (by simp)).trans ?_
-  exact (_ ≫= (cechCohomology _ A n).map_id _).trans (Category.comp_id _)
+  -- absorb the inclusion of the invariants into the coefficient morphism
+  exact (TopCat.Hom.cechCohomology_map_comp_cechCohomologyPullback π n _ _).trans
+    (congrArg (TopCat.Hom.cechCohomologyPullback π n) (Category.comp_id _))
 
 end Invariants
 

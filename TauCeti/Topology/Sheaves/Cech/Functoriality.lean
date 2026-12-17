@@ -136,6 +136,15 @@ theorem cechCohomologyPullback_naturality {P' : Y.Presheaf A} {Q' : X.Presheaf A
     ((TauCeti.Topology.toCechCohomology A n (fun i ↦ (Opens.map f).obj (U.opens i))
       (U.isOpenCover.comap f.hom)).naturality γ))
 
+/-- A morphism of presheaves on `Y` followed by pullback along `f` is pullback along `f` with the
+composite coefficient morphism. -/
+@[reassoc]
+theorem cechCohomology_map_comp_cechCohomologyPullback {P' : Y.Presheaf A} (β : P' ⟶ P) :
+    (TauCeti.Topology.cechCohomology Y A n).map β ≫ cechCohomologyPullback f n α =
+      cechCohomologyPullback f n (β ≫ α) := by
+  rw [cechCohomologyPullback_naturality f n (β ≫ α) α β (𝟙 Q) (by simp),
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
 /-- **Pullback along an inducing surjection is onto.** If `f` is inducing and surjective, for
 instance a homeomorphism, and the coefficient morphism `P ⟶ f_* Q` is an isomorphism, then the
 pullback map on Čech cohomology is an epimorphism. In particular the Čech cohomology of `Q` on `X`
