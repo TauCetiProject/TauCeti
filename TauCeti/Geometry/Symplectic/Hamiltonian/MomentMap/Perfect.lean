@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.FundamentalGroup
 public import TauCeti.Geometry.Manifold.Morse.Perfect
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Isolated
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.MorseBott
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NegativeNormal
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.MorseBottNormal
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 
 /-!
@@ -348,9 +348,9 @@ theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) �
 group acting smoothly by symplectomorphisms of a σ-compact manifold, with momentum map `μ`, let
 `i` be a nondegenerate critical submanifold of a component `μ^ξ`, along which `-μ^ξ` has constant
 index `r'`. Then there is a smooth fibre metric `g` on the normal bundle of `i` relative to which
-the positive normal bundle of `i` is oriented, by the complex orientation of
-`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.positiveNormalComplexStructure` for an
-invariant compatible almost complex structure. -/
+the positive normal bundle of `i` is oriented. See also
+`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.positiveNormalComplexStructure` for the
+complex structure of the positive normal bundle. -/
 theorem exists_nonempty_positiveNormalBundleOrientation (hn : (∞ : ℕ∞ω) ≠ 0) {F₀ H₀ S₀ P₀ : Type*}
     [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀] [TopologicalSpace H₀]
     {J₀ : ModelWithCorners ℝ F₀ H₀} [TopologicalSpace S₀] [ChartedSpace H₀ S₀]

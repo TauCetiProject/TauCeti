@@ -12,12 +12,14 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 # Complex orientations of the normal bundles of heights on coadjoint orbits
 
 Let `G` be a compact Lie group with Lie algebra `𝔤`, let `ν ∈ 𝔤*`, and let `O = G ⧸ G_ν` be its
-coadjoint orbit, with the Kirillov–Kostant–Souriau form and the orbit map `μ : O → 𝔤*`, a momentum
-map for the action of `G`. For `X ∈ 𝔤` the height `f_X = ⟨μ, X⟩` is a component of `μ`, so it is
-a Morse–Bott function. When `X` is not regular its critical submanifolds have positive dimension:
-for a maximal torus `T` with Lie algebra `𝔱` and `X ∈ 𝔱`, they are the orbits `Z_G(X) · [n_w]` of
-the Weyl group points under the adjoint stabilizer of `X`, indexed by the double coset space
-`W_X \ W / W_μ` (`TauCeti.Lie.exists_isMorseBottFamily_orbitMap_coadjointRepresentation_apply`).
+coadjoint orbit, with the Kirillov–Kostant–Souriau form and the orbit map `Φ : O → 𝔤*`, a momentum
+map for the action of `G`. For `X ∈ 𝔤` the height `f_X = ⟨Φ, X⟩` is a component of `Φ`, so it is
+a Morse–Bott function. When `X` is not regular its critical submanifolds have positive dimension.
+Let `T` be a maximal torus with Lie algebra `𝔱`, let `B` be an `Ad`-invariant bilinear form on `𝔤`
+with trivial left radical, and suppose `ν = B (e μ)` for some `μ ∈ 𝔱`, where `e : 𝔱 → 𝔤` is the
+inclusion. For `X ∈ 𝔱` the critical submanifolds are the orbits `Z_G(X) · [n_w]` of the Weyl group
+points under the adjoint stabilizer of `X`, indexed by the double coset space `W_X \ W / W_μ`
+(`TauCeti.Lie.exists_isMorseBottFamily_orbitMap_coadjointRepresentation_apply`).
 
 This file orients the normal bundles of the critical submanifolds of `f_X`, for every `X`. Let
 `i : S → O` be a nondegenerate critical submanifold of `f_X` along which `f_X` and `-f_X` have
@@ -35,8 +37,9 @@ namespace `Module.Dual`). Orientability of `ν⁻` does not depend on the fibre 
 (`nonempty_vectorBundleOrientation_negativeNormalSpace_iff`, in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`).
 
-On the critical orbit through the Weyl group point `[n_w]`, in a root-plane decomposition of `𝔤`
-with planes of dimension two and roots `α_i`, the ranks are `r = 2 #{i | α_i(w μ) α_i(X) > 0}`
+For `ν = B (e μ)` and `X ∈ 𝔱` as above, on the critical orbit through the Weyl group point
+`[n_w]`, in a root-plane decomposition of `𝔤` with planes of dimension two and roots `α_i`, the
+ranks are `r = 2 #{i | α_i(w μ) α_i(X) > 0}`
 (`TauCeti.IsRootPlaneDecomposition.index_eq_two_mul_card_of_mem_range`) and
 `r' = 2 #{i | α_i(w μ) α_i(X) < 0}`
 (`TauCeti.IsRootPlaneDecomposition.index_neg_eq_two_mul_card_of_mem_range`), so the complex ranks
@@ -96,11 +99,10 @@ variable (ν : Module.Dual ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) 
       finrank ℝ F₀)
 
 /-- **The negative normal bundles of heights on coadjoint orbits are orientable.** Let `G` be a
-compact Lie group, `ν ∈ 𝔤*` and `X ∈ 𝔤`, and let `i` be a nondegenerate critical submanifold of
-the height `f_X = ⟨μ, X⟩` on the coadjoint orbit `O = G ⧸ G_ν`, of constant index `r`. Then there
-is a smooth fibre metric `g` on the normal bundle of `i` relative to which the negative normal
-bundle of `i` is oriented, by the complex orientation that a `G`-invariant almost complex structure
-compatible with the Kirillov–Kostant–Souriau form induces. No regularity of `X` is assumed. -/
+compact Lie group, `ν ∈ 𝔤*` and `X ∈ 𝔤`, not necessarily regular, and let `i` be a nondegenerate
+critical submanifold of the height `f_X = ⟨Φ, X⟩` on the coadjoint orbit `O = G ⧸ G_ν`, of constant
+index `r`. Then there is a smooth fibre metric `g` on the normal bundle of `i` relative to which the
+negative normal bundle of `i` is oriented. -/
 theorem exists_nonempty_negativeNormalBundleOrientation_orbitMap_coadjointRepresentation_apply
     {r : ℕ}
     (hr : ∀ s, manifoldMorseIndex
@@ -113,7 +115,7 @@ theorem exists_nonempty_negativeNormalBundleOrientation_orbitMap_coadjointRepres
         (ν.contMDiff_orbitMap_coadjointRepresentation_apply X) hdim g hr) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- The height is a component of the momentum map `μ` of the coadjoint orbit, for its
+  -- The height is a component of the momentum map `Φ` of the coadjoint orbit, for its
   -- Kirillov–Kostant–Souriau form, which `G` preserves.
   exact ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
     |>.exists_nonempty_negativeNormalBundleOrientation
@@ -121,12 +123,10 @@ theorem exists_nonempty_negativeNormalBundleOrientation_orbitMap_coadjointRepres
       (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hn hi₀ hdim hr
 
 /-- **The positive normal bundles of heights on coadjoint orbits are orientable.** Let `G` be a
-compact Lie group, `ν ∈ 𝔤*` and `X ∈ 𝔤`, and let `i` be a nondegenerate critical submanifold of
-the height `f_X = ⟨μ, X⟩` on the coadjoint orbit `O = G ⧸ G_ν`, along which `-f_X` has constant
-index `r'`. Then there is a smooth fibre metric `g` on the normal bundle of `i` relative to which
-the positive normal bundle of `i` is oriented, by the complex orientation that a `G`-invariant
-almost complex structure compatible with the Kirillov–Kostant–Souriau form induces. No regularity
-of `X` is assumed. -/
+compact Lie group, `ν ∈ 𝔤*` and `X ∈ 𝔤`, not necessarily regular, and let `i` be a nondegenerate
+critical submanifold of the height `f_X = ⟨Φ, X⟩` on the coadjoint orbit `O = G ⧸ G_ν`, along which
+`-f_X` has constant index `r'`. Then there is a smooth fibre metric `g` on the normal bundle of `i`
+relative to which the positive normal bundle of `i` is oriented. -/
 theorem exists_nonempty_positiveNormalBundleOrientation_orbitMap_coadjointRepresentation_apply
     {r' : ℕ}
     (hr' : ∀ s, manifoldMorseIndex
@@ -139,7 +139,7 @@ theorem exists_nonempty_positiveNormalBundleOrientation_orbitMap_coadjointRepres
         (ν.contMDiff_orbitMap_coadjointRepresentation_apply X) hdim g hr') := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- The height is a component of the momentum map `μ` of the coadjoint orbit, for its
+  -- The height is a component of the momentum map `Φ` of the coadjoint orbit, for its
   -- Kirillov–Kostant–Souriau form, which `G` preserves.
   exact ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
     |>.exists_nonempty_positiveNormalBundleOrientation
