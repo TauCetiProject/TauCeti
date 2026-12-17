@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 
 /-!
@@ -42,7 +43,8 @@ theorem minpoly_eq_X_sq_sub_C : minpoly ℤ θ = X ^ 2 - C (-1) := by
 
 /-- An element with minimal polynomial `X² + 1` over `ℤ` squares to `−1`. -/
 theorem sq_eq_neg_one : θ ^ 2 = -1 := by
-  rw [sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C (minpoly_eq_X_sq_sub_C hmin), map_neg, map_one]
+  rw [Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C (minpoly_eq_X_sq_sub_C hmin),
+    map_neg, map_one]
 
 /-- An element with minimal polynomial `X² + 1` over `ℤ` is a unit. -/
 theorem isUnit : IsUnit θ := by

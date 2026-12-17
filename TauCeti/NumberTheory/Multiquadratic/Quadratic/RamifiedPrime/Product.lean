@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 public import TauCeti.NumberTheory.NumberField.Quadratic.RamifiedPrimesClassGroup
 import TauCeti.Algebra.Group.Subgroup.TwoTorsionClosure
+import TauCeti.FieldTheory.Minpoly
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Algebra.GroupWithZero.Torsion
 
@@ -102,7 +103,7 @@ theorem span_singleton_eq_prod_primeFactors [CharZero K] (hmin : minpoly ℤ θ 
     Ideal.span {θ} = ∏ p ∈ d.natAbs.primeFactors, P p := by
   have : Algebra.IsQuadraticExtension ℚ K := ⟨NumberField.finrank_rat_eq_two hmin hgen⟩
   have : NumberField K := ⟨⟩
-  have hθ := sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C hmin
+  have hθ := Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C hmin
   -- At a prime factor `p` of `d`, `p 𝓞 K = 𝔭_p ^ 2`.
   have hsq : ∀ p ∈ d.natAbs.primeFactors,
       P p ^ 2 = Ideal.span {algebraMap ℤ (𝓞 K) (p : ℤ)} := by

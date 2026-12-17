@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.FieldTheory.Trace
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.RingTheory.Localization.NumDen
+import TauCeti.FieldTheory.Minpoly
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
@@ -25,8 +26,6 @@ computation (`Quadratic/Norm.lean`).
 
 ## Main results
 
-* `TauCeti.sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C` gives the identity `θ² = d` in any ring
-  when `minpoly ℤ θ = X² - C d`.
 * `NumberField.minpoly_rat_quadratic`: the minimal polynomial of `θ` over `ℚ` is `X² - d`.
 * `NumberField.finrank_rat_eq_two`: `K` has degree `2` over `ℚ`.
 * `NumberField.finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add`: the same for a field generated
@@ -56,12 +55,6 @@ public section
 open Polynomial NumberField Module
 open scoped Matrix
 
-/-- In any ring, an element with minimal polynomial `X² - d` over `ℤ` squares to `d`. -/
-theorem TauCeti.sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C {R : Type*} [Ring R] {θ : R} {d : ℤ}
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) : θ ^ 2 = algebraMap ℤ R d := by
-  apply sub_eq_zero.mp
-  simpa only [hmin, map_sub, map_pow, aeval_X, aeval_C] using minpoly.aeval ℤ θ
-
 namespace NumberField
 
 variable {K : Type*} [Field K]
@@ -73,7 +66,8 @@ variable {θ : 𝓞 K} {d : ℤ}
 /-- The generator squares to the radicand in `K`. -/
 theorem coe_gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
     (θ : K) ^ 2 = algebraMap ℤ K d :=
-  TauCeti.sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C ((RingOfIntegers.minpoly_coe θ).trans hmin)
+  TauCeti.Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C
+    ((RingOfIntegers.minpoly_coe θ).trans hmin)
 
 /-- The generator squares to the image of the rational number `d` in `K`. -/
 theorem coe_gen_sq_ratCast [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - C d) :
@@ -152,7 +146,7 @@ theorem not_isSquare_radicand (hmin : minpoly ℤ θ = X ^ 2 - C d) :
   -- minimal polynomial over `ℤ` has degree `1`, not `2`
   obtain ⟨m, hm⟩ := Rat.isSquare_intCast_iff.mp h
   have hfac : (θ - algebraMap ℤ (𝓞 K) m) * (θ + algebraMap ℤ (𝓞 K) m) = 0 := by
-    have hsq := TauCeti.sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C hmin
+    have hsq := TauCeti.Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C hmin
     rw [hm, map_mul] at hsq
     linear_combination hsq
   obtain ⟨c, hc⟩ : ∃ c : ℤ, aeval θ (X - C c) = 0 := by
@@ -289,7 +283,7 @@ theorem smul_gen_eq_or_eq_neg (hmin : minpoly ℤ θ = X ^ 2 - C d) (σ : K ≃�
   have : SMulCommClass (K ≃ₐ[ℚ] K) ℤ (𝓞 K) :=
     ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom _ (𝓞 K) σ) n x⟩
   have hσ : (σ • θ) ^ 2 = θ ^ 2 := by
-    rw [← smul_pow', sq_eq_algebraMap_of_minpoly_eq_X_sq_sub_C hmin, smul_algebraMap]
+    rw [← smul_pow', Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C hmin, smul_algebraMap]
   exact sq_eq_sq_iff_eq_or_eq_neg.mp hσ
 
 end TauCeti.NumberField
