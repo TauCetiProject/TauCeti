@@ -87,7 +87,8 @@ private theorem kolmogorovNumber_precomp_le (T : E →L[𝕜] F) (n : ℕ) :
     (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).kolmogorovNumber n ≤
       T.gelfandNumber n := by
   refine le_gelfandNumber_iff.mpr fun M _ hM ↦ ?_
-  have hsep : (topDualPairing 𝕜 E).flip.SeparatingRight := fun φ hφ ↦ ContinuousLinearMap.ext hφ
+  have hsep : (topDualPairing 𝕜 E).flip.SeparatingRight :=
+    LinearMap.flip_separatingRight.mpr (StrongDual.dualPairing_separatingLeft 𝕜 E)
   refine ((precomp 𝕜 T).kolmogorovNumber_le
     (M.rank_orthogonalBilin_le_of_le hsep hM)).trans ?_
   refine opNNNorm_le_bound _ _ fun f ↦ ?_
@@ -111,8 +112,12 @@ private theorem gelfandNumber_le_kolmogorovNumber_precomp (T : E →L[𝕜] F) (
   rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm, coe_nnNorm]
   refine NormedSpace.norm_le_dual_bound 𝕜 _ (by positivity) fun f ↦ ?_
   -- Evaluation at `x ∈ V_⊥` vanishes on `V`, so it is bounded by the quotient norm modulo `V`.
-  have hev : V ≤ (NormedSpace.inclusionInDoubleDual 𝕜 E x).ker := fun v hv ↦ x.property v hv
-  calc ‖f (T x)‖ = ‖NormedSpace.inclusionInDoubleDual 𝕜 E x (precomp 𝕜 T f)‖ := rfl
+  have hev : V ≤ (NormedSpace.inclusionInDoubleDual 𝕜 E x).ker := fun v hv ↦ by
+    rw [LinearMap.mem_ker, coe_coe, NormedSpace.dual_def, ← topDualPairing_apply]
+    exact Submodule.mem_orthogonalBilin.mp x.property v hv
+  rw [comp_apply, Submodule.subtypeL_apply]
+  calc ‖f (T x)‖ = ‖NormedSpace.inclusionInDoubleDual 𝕜 E x (precomp 𝕜 T f)‖ := by
+        rw [NormedSpace.dual_def, precomp_apply, comp_apply]
     _ ≤ ‖NormedSpace.inclusionInDoubleDual 𝕜 E x‖ *
           ‖(V.mkQL ∘L precomp 𝕜 T) f‖ :=
         V.norm_apply_le_norm_mul_norm_quotientMk _ hev _
