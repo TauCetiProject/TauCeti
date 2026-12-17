@@ -72,6 +72,15 @@ def IsInDomainOfAttraction (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsPr
     TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ (∑ i, x i - b n) / a n) atTop id
       (fun n ↦ Measure.pi fun _ : Fin n ↦ μ) ν
 
+/-- Unfolding of `TauCeti.IsInDomainOfAttraction`: `μ` lies in the domain of attraction of `ν`
+exactly when `(S n - b n) / a n` converges in distribution to `ν` for some `a n > 0` and
+`b n`. -/
+theorem isInDomainOfAttraction_iff [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    IsInDomainOfAttraction μ ν ↔ ∃ a b : ℕ → ℝ, (∀ n, 0 < a n) ∧
+      TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ (∑ i, x i - b n) / a n) atTop id
+        (fun n ↦ Measure.pi fun _ : Fin n ↦ μ) ν :=
+  Iff.rfl
+
 /-- The characteristic function of the normalized sum `(S n - b) / a` of `n` independent draws
 from `μ` is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is the characteristic function of `μ`.
 The identity holds for every σ-finite `μ`, with the image of the product measure in place of a
@@ -126,13 +135,6 @@ theorem IsStableLaw.isInDomainOfAttraction_self [IsProbabilityMeasure ν] (h : I
   simp only
   rw [hb n hn, hat, ← mul_assoc, ← Complex.exp_add, hexp, Complex.exp_zero, one_mul]
 
-/-- The sum of `k ≥ 1` independent draws from a nondegenerate law is nondegenerate. -/
-private theorem not_isDegenerate_iidSumLaw [IsProbabilityMeasure ν] (hν : ¬ IsDegenerate ν)
-    {k : ℕ} (hk : 0 < k) : ¬ IsDegenerate (iidSumLaw ν k) := by
-  refine fun h ↦ hν (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ ?_)
-  have := h.norm_charFun_eq_one t
-  rwa [charFun_iidSumLaw, norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) hk.ne'] at this
-
 /-- The characteristic-function identity behind `TauCeti.IsInDomainOfAttraction.isStableLaw`:
 with `ψ n t = exp (-i (b n / a n) t) φ(t / a n) ^ n`, `c = a n / a (k n)` and
 `d = (k b n - b (k n)) / a (k n)`, one has `ψ n (c t) ^ k exp (i d t) = ψ (k n) t`. -/
@@ -158,11 +160,12 @@ private theorem charFun_pow_mul_exp_eq (φ : ℝ → ℂ) {a : ℕ → ℝ} (ha 
   ring
 
 /-- **Limits of normalized sums are stable.** If `μ` lies in the domain of attraction of a
-nondegenerate law `ν`, then `ν` is stable. For `k ≥ 1`, an affine image of the law of `k`
-independent copies of `(S n - b n) / a n` is the law of `(S (k n) - b (k n)) / a (k n)`, and the
-convergence of types theorem turns the two limits into the stability relation for `k`. -/
+nondegenerate law `ν`, then `ν` is stable. -/
 theorem IsInDomainOfAttraction.isStableLaw [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (h : IsInDomainOfAttraction μ ν) (hν : ¬ IsDegenerate ν) : IsStableLaw ν := by
+  -- For `k ≥ 1`, an affine image of the law of `k` independent copies of `(S n - b n) / a n` is
+  -- the law of `(S (k n) - b (k n)) / a (k n)`, and the convergence of types theorem turns the
+  -- two limits into the stability relation for `k`.
   obtain ⟨a, b, ha, hφ⟩ := isInDomainOfAttraction_iff_tendsto_charFun.1 h
   refine isStableLaw_iff_charFun.2 ⟨inferInstance, hν, fun k hk ↦ ?_⟩
   -- The law of the normalized sum `(S n - b n) / a n`.
