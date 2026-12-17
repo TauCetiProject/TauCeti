@@ -766,6 +766,21 @@ theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanS
 
 /-! ### A Gaussian data law -/
 
+/-- For `S` positive semidefinite and `s ≠ 0`, write `A = c² S + s² • 1`, which is positive
+definite. Expanding `A A⁻¹ = 1` gives the operator identity `c² S A⁻¹ + s² A⁻¹ = 1`, used to
+identify both the posterior mean and the posterior covariance of a Gaussian data law. -/
+private theorem toEuclideanCLM_mul_inv_add_smul_one {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (hs : s ≠ 0) (c : ℝ) :
+    c ^ 2 • (Matrix.toEuclideanCLM (𝕜 := ℝ) S *
+        Matrix.toEuclideanCLM (𝕜 := ℝ) (c ^ 2 • S + s ^ 2 • 1)⁻¹) +
+      s ^ 2 • Matrix.toEuclideanCLM (𝕜 := ℝ) (c ^ 2 • S + s ^ 2 • 1)⁻¹ = 1 := by
+  have hA : (c ^ 2 • S + s ^ 2 • 1).PosDef :=
+    (hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)
+  have h := Matrix.mul_nonsing_inv _ hA.det_pos.ne'.isUnit
+  rw [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul] at h
+  simpa only [map_add, map_smul, map_mul, map_one] using
+    congrArg (Matrix.toEuclideanCLM (𝕜 := ℝ)) h
+
 /-- **The denoiser of a Gaussian data law.** For `X ∼ N(m, S)` with `S` positive semidefinite and
 `s ≠ 0`, the posterior mean of `X` given `c • X + s • Z = y` is
 `m + c S (c² S + s² • 1)⁻¹ (y - c • m)`, affine in the observation. -/
@@ -776,20 +791,17 @@ theorem denoiser_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι
   rcases eq_or_ne c 0 with rfl | hc
   · rw [denoiser_zero_signal _ hs, probReal_univ, inv_one, one_smul,
       integral_id_multivariateGaussian, zero_smul, add_zero]
-  have hA : (c ^ 2 • S + s ^ 2 • 1).PosDef :=
-    (hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)
-  -- `u = (c² S + s² • 1)⁻¹ (y - c • m)` solves `c² S u + s² u = y - c • m`.
-  obtain ⟨u, hu_def⟩ : ∃ u, (c ^ 2 • S + s ^ 2 • 1)⁻¹.toEuclideanLin (y - c • m) = u := ⟨_, rfl⟩
-  have hu : c ^ 2 • S.toEuclideanLin u + s ^ 2 • u = y - c • m := by
-    have h := congrArg (fun M ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) M (y - c • m))
-      (Matrix.mul_nonsing_inv _ hA.det_pos.ne'.isUnit)
-    simpa only [map_mul, map_add, map_smul, map_one, mul_apply_eq_comp, add_apply, smul_apply,
-      one_apply_eq_self, Matrix.toEuclideanCLM_apply, hu_def] using h
+  set B := Matrix.toEuclideanCLM (𝕜 := ℝ) (c ^ 2 • S + s ^ 2 • 1)⁻¹ with hB_def
+  -- `u = B (y - c • m)` solves `c² S u + s² u = y - c • m`.
+  have hu : c ^ 2 • Matrix.toEuclideanCLM (𝕜 := ℝ) S (B (y - c • m)) + s ^ 2 • B (y - c • m) =
+      y - c • m := by
+    simpa only [add_apply, smul_apply, mul_apply_eq_comp, comp_apply, one_apply_eq_self] using
+      congrArg (· (y - c • m)) (toEuclideanCLM_mul_inv_add_smul_one hS hs c)
   have hT := noisyScore_eq_denoiser (μ₀ := multivariateGaussian m S) (c := c) hs y
-  rw [noisyScore_multivariateGaussian m hS hs, hu_def, eq_inv_smul_iff₀ (pow_ne_zero 2 hs)] at hT
+  rw [noisyScore_multivariateGaussian m hS hs, ← Matrix.toEuclideanCLM_apply, ← hB_def,
+    eq_inv_smul_iff₀ (pow_ne_zero 2 hs)] at hT
   refine smul_right_injective _ hc ?_
-  simp only [← Matrix.toEuclideanCLM_apply, map_mul, mul_apply_eq_comp] at hu ⊢
-  rw [Matrix.toEuclideanCLM_apply (c ^ 2 • S + s ^ 2 • 1)⁻¹, hu_def]
+  rw [← Matrix.toEuclideanCLM_apply, map_mul, mul_apply_eq_comp, ← hB_def]
   linear_combination (norm := module) -hT - hu
 
 /-- **The posterior covariance of a Gaussian data law.** For `X ∼ N(m, S)` with `S` positive
@@ -801,11 +813,6 @@ theorem posteriorCov_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matri
     posteriorCov (multivariateGaussian m S) c s y =
       s ^ 2 • Matrix.toEuclideanCLM (𝕜 := ℝ) (S * (c ^ 2 • S + s ^ 2 • 1)⁻¹) := by
   have hs2 : s ^ 2 ≠ 0 := pow_ne_zero 2 hs
-  have hA : (c ^ 2 • S + s ^ 2 • 1).PosDef :=
-    (hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)
-  have hAinv : c ^ 2 • (S * (c ^ 2 • S + s ^ 2 • 1)⁻¹) + s ^ 2 • (c ^ 2 • S + s ^ 2 • 1)⁻¹ = 1 := by
-    have h := Matrix.mul_nonsing_inv _ hA.det_pos.ne'.isUnit
-    rwa [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul] at h
   rcases eq_or_ne c 0 with rfl | hc
   · -- At signal level `0` the posterior is the prior, whose covariance is `S`.
     rw [posteriorCov_zero_signal _ hs, denoiser_multivariateGaussian m hS hs, zero_smul, add_zero,
@@ -815,9 +822,8 @@ theorem posteriorCov_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matri
       Matrix.inv_eq_left_inv (by simp [smul_smul, hs2])
     rw [hinv, smul_smul, mul_inv_cancel₀ hs2, one_smul, Matrix.mul_one]
   set B := Matrix.toEuclideanCLM (𝕜 := ℝ) (c ^ 2 • S + s ^ 2 • 1)⁻¹ with hB_def
-  have hAB : c ^ 2 • (Matrix.toEuclideanCLM (𝕜 := ℝ) S * B) + s ^ 2 • B = 1 := by
-    simpa only [map_add, map_smul, map_mul, map_one] using
-      congrArg (Matrix.toEuclideanCLM (𝕜 := ℝ)) hAinv
+  have hAB : c ^ 2 • (Matrix.toEuclideanCLM (𝕜 := ℝ) S * B) + s ^ 2 • B = 1 :=
+    toEuclideanCLM_mul_inv_add_smul_one hS hs c
   rw [map_mul, ← hB_def]
   -- For `c ≠ 0`, compare the two derivatives of the score: the second-order Tweedie formula and
   -- the derivative `-B` of the affine score of `N(c • m, c² S + s² • 1)`.
