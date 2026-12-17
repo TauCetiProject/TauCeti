@@ -222,8 +222,12 @@ theorem logarithmicEnergy_eq_integral (μ : ProbabilityMeasure X)
     μ.logarithmicEnergy =
       ((∫ z, -Real.log (dist z.1 z.2) ∂(μ.prod μ).toMeasure : ℝ) : EReal) := by
   rw [logarithmicEnergy_def]
-  refine iInf_coe_lintegral_toENNReal_sub_add_eq_integral hint.neg (hne.mono fun z hz ↦ ?_)
-  rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' hz), EReal.coe_neg]
+  have hk : ∀ᵐ z ∂(μ.prod μ).toMeasure,
+      -ENNReal.log (edist z.1 z.2) = ((-Real.log (dist z.1 z.2) : ℝ) : EReal) := by
+    filter_upwards [hne] with z hz
+    rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' hz), EReal.coe_neg]
+  simpa only [probReal_univ, mul_one, Pi.neg_apply] using
+    iInf_coe_lintegral_toENNReal_sub_add_eq_integral hint.neg hk
 
 /-- A probability measure carried by a bounded set has finite logarithmic energy only if `log d`
 is integrable for `μ ⊗ μ`: on the set the kernel `log (1 / d)` is bounded below, so a

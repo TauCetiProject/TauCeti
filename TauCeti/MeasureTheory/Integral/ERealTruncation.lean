@@ -12,11 +12,11 @@ import TauCeti.Data.EReal.Operations
 /-!
 # Truncated integrals of extended-real functions
 
-For a function `K : γ → EReal`, a probability measure `μ` and a real level `a`, the integral of the
-lower truncation `max K a` is written `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a`: the lower integral of
-the part of `K` above `a`, plus `a`. This needs no integrability. It is monotone in `a`, it does not
-depend on `a` below an almost sure lower bound of `K`, and when `K` is almost everywhere an
-integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
+For a function `K : γ → EReal`, a finite measure `μ` and a real level `a`, the integral of the lower
+truncation `max K a` is `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + ↑(a * μ.real Set.univ)`. When `K` is
+almost everywhere an integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
+For probability measures we also show that the truncated integral is monotone in `a` and is
+constant below any almost sure lower bound of `K`. These statements need no integrability.
 
 ## Main statements
 
@@ -79,35 +79,40 @@ theorem coe_lintegral_toENNReal_sub_add_eq_of_ae_le {K : γ → EReal} {a b : �
   rw [lintegral_congr_ae hsub, lintegral_add_right _ measurable_const, lintegral_const,
     measure_univ, mul_one, EReal.coe_ennreal_add_ofReal_sub_add _ hab]
 
+variable {ν : Measure γ} [IsFiniteMeasure ν]
+
 /-- When `K` is almost everywhere an integrable real function `k`, the truncated integral at the
 level `a` is the integral of `max k a`. -/
 theorem coe_lintegral_toENNReal_sub_add_eq_integral_max {K : γ → EReal} {k : γ → ℝ}
-    (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) (a : ℝ) :
-    ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ((∫ z, max (k z) a ∂μ : ℝ) : EReal) := by
-  have hmax : Integrable (fun z ↦ max (k z) a) μ := hk.sup (integrable_const a)
-  have hsub : Integrable (fun z ↦ max (k z) a - a) μ := hmax.sub (integrable_const a)
-  have hpt : ∀ᵐ z ∂μ, (K z - a).toENNReal = ENNReal.ofReal (max (k z) a - a) := by
+    (hk : Integrable k ν) (hK : ∀ᵐ z ∂ν, K z = k z) (a : ℝ) :
+    ((∫⁻ z, (K z - a).toENNReal ∂ν : ℝ≥0∞) : EReal) + (a * ν.real Set.univ : ℝ) =
+      ((∫ z, max (k z) a ∂ν : ℝ) : EReal) := by
+  have hmax : Integrable (fun z ↦ max (k z) a) ν := hk.sup (integrable_const a)
+  have hsub : Integrable (fun z ↦ max (k z) a - a) ν := hmax.sub (integrable_const a)
+  have hpt : ∀ᵐ z ∂ν, (K z - a).toENNReal = ENNReal.ofReal (max (k z) a - a) := by
     filter_upwards [hK] with z hz
     rw [hz, ← EReal.coe_sub, EReal.real_coe_toENNReal]
     rcases le_total (k z) a with h | h
     · rw [max_eq_right h, sub_self, ENNReal.ofReal_zero,
         ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h)]
     · rw [max_eq_left h]
-  have hnn : 0 ≤ ∫ z, (max (k z) a - a) ∂μ :=
+  have hnn : 0 ≤ ∫ z, (max (k z) a - a) ∂ν :=
     integral_nonneg fun z ↦ sub_nonneg.mpr (le_max_right _ _)
   rw [lintegral_congr_ae hpt, ← ofReal_integral_eq_lintegral_ofReal hsub
     (.of_forall fun z ↦ sub_nonneg.mpr (le_max_right _ _)), EReal.coe_ennreal_ofReal,
     max_eq_left hnn, ← EReal.coe_add, integral_sub hmax (integrable_const a), integral_const,
-    probReal_univ, one_smul, sub_add_cancel]
+    smul_eq_mul, mul_comm (ν.real Set.univ) a, sub_add_cancel]
 
 /-- When `K` is almost everywhere an integrable real function `k`, the infimum over all levels
-`a` of the truncated integrals `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a` is `∫ z, k z ∂μ`. -/
+`a` of the truncated integrals `↑(∫⁻ z, (K z - a).toENNReal ∂ν) + ↑(a * ν.real Set.univ)`
+is `∫ z, k z ∂ν`. -/
 theorem iInf_coe_lintegral_toENNReal_sub_add_eq_integral {K : γ → EReal} {k : γ → ℝ}
-    (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) :
-    ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ((∫ z, k z ∂μ : ℝ) : EReal) := by
+    (hk : Integrable k ν) (hK : ∀ᵐ z ∂ν, K z = k z) :
+    ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂ν : ℝ≥0∞) : EReal) + (a * ν.real Set.univ : ℝ) =
+      ((∫ z, k z ∂ν : ℝ) : EReal) := by
   simp_rw [coe_lintegral_toENNReal_sub_add_eq_integral_max hk hK]
   -- As `a → -∞`, `max k a` decreases to `k`, dominated by `|k|` once `a ≤ 0`.
-  have hlim : Tendsto (fun a : ℝ ↦ ∫ z, max (k z) a ∂μ) atBot (𝓝 (∫ z, k z ∂μ)) := by
+  have hlim : Tendsto (fun a : ℝ ↦ ∫ z, max (k z) a ∂ν) atBot (𝓝 (∫ z, k z ∂ν)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖k z‖)
       (.of_forall fun a ↦ (hk.sup (integrable_const a)).aestronglyMeasurable)
       ((eventually_le_atBot 0).mono fun a ha ↦ .of_forall fun z ↦ ?_) hk.norm

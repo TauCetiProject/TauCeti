@@ -79,6 +79,27 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
     gasKernel s x = ((‖x‖ ^ (-s) / s : ℝ) : EReal) := by
   rw [gasKernel, ite_eq_right fun h => hx h.2, ite_eq_right hs]
 
+/-- The real representative of the gas kernel, with value zero at a singular pole. -/
+theorem gasKernel_toReal (s : ℝ) (x : E) :
+    (gasKernel s x).toReal = if s = 0 then -Real.log ‖x‖ else ‖x‖ ^ (-s) / s := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases lt_or_ge s 0 with hs | hs
+    · simp [gasKernel_of_neg hs, hs.ne]
+    · by_cases h : s = 0
+      · simp [h]
+      · simp [gasKernel_apply_zero_of_nonneg hs, h, Real.zero_rpow (neg_ne_zero.mpr h)]
+  · by_cases hs : s = 0
+    · simp [hs, gasKernel_zero_apply_of_ne_zero hx]
+    · simp [hs, gasKernel_of_ne_zero hs hx]
+
+/-- Away from the pole the gas kernel is the coercion of its real representative. -/
+@[simp]
+theorem coe_toReal_gasKernel_of_ne_zero (s : ℝ) {x : E} (hx : x ≠ 0) :
+    ((gasKernel s x).toReal : EReal) = gasKernel s x := by
+  by_cases hs : s = 0
+  · simp [hs, gasKernel_zero_apply_of_ne_zero hx]
+  · simp [gasKernel_of_ne_zero hs hx]
+
 namespace gasKernel
 
 /-- The constant `κ_s = max 1 (2 ^ (-s - 1))`: it is `1` for `-1 ≤ s` and `2 ^ (-s - 1)` for
