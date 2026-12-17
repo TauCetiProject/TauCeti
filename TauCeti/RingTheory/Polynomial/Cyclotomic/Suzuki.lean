@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Data.Nat.Totient
 import TauCeti.Algebra.Polynomial.CompNegX
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.CompNegX
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Schur
 
@@ -109,11 +110,9 @@ exceeding its degree. -/
 theorem exists_coeff_cyclotomic_eq (z : ℤ) :
     ∃ n i : ℕ, 0 < n ∧ i ≤ (cyclotomic n ℤ).natDegree ∧ (cyclotomic n ℤ).coeff i = z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · have h := cyclotomic_prime_pow_eq_geom_sum (R := ℤ) (n := 1) Nat.prime_two
-    have h4 : cyclotomic 4 ℤ = X ^ 2 + 1 := by
-      simpa [Finset.sum_range_succ, add_comm] using h
-    have hdeg : (X ^ 2 + 1 : ℤ[X]).natDegree = 2 := by compute_degree!
-    exact ⟨4, 1, by norm_num, by rw [h4, hdeg]; exact one_le_two, by simp [h4, coeff_one]⟩
+  · have hdeg : (X ^ 2 + 1 : ℤ[X]).natDegree = 2 := by compute_degree!
+    exact ⟨4, 1, by norm_num, by rw [TauCeti.cyclotomic_four, hdeg]; exact one_le_two,
+      by simp [coeff_one]⟩
   suffices h : ∃ n i : ℕ, 0 < n ∧ (cyclotomic n ℤ).coeff i = z by
     obtain ⟨n, i, hn, h⟩ := h
     exact ⟨n, i, hn, le_natDegree_of_ne_zero (h ▸ hz), h⟩
