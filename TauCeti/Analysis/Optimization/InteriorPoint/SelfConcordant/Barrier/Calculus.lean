@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.CentralPath
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Barrier
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Barrier.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Affine
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Sum
