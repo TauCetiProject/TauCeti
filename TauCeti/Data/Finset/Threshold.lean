@@ -6,15 +6,13 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Order.Interval.Finset.Nat
-public import Mathlib.Order.UpperLower.Basic
 
 /-!
 # Counting the elements of a finite set of naturals above a threshold
 
 For a finite set `A` of natural numbers, the number `#{x ∈ A | t ≤ x}` of its elements that are at
 least `t` is antitone in `t`, drops by at most `t' - t` from `t` to `t' ≥ t`, and drops from `x`
-to `x + 1` exactly when `x ∈ A`. In particular these counts determine `A`. A finite set of
-naturals closed under going down is the range of its cardinality.
+to `x + 1` exactly when `x ∈ A`. In particular these counts determine `A`.
 
 ## Main results
 
@@ -23,7 +21,12 @@ naturals closed under going down is the range of its cardinality.
   `m < #A` and `t ≤ A.sup id`.
 * `Finset.card_filter_le_succ_lt_iff`: the count drops from `x` to `x + 1` exactly when `x ∈ A`.
 * `Finset.eq_of_forall_card_filter_le_eq`: the counts determine the set.
-* `Finset.mem_iff_lt_card_of_isLowerSet`: a lower set `S` of naturals is `{i | i < #S}`.
+
+## References
+
+These counting lemmas come from the construction of a self-conjugate Young diagram from its
+arms, adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
+`COMB/Partitions/SelfConjugate.lean`.
 -/
 
 public section
@@ -72,19 +75,5 @@ theorem eq_of_forall_card_filter_le_eq {A B : Finset ℕ}
     (h : ∀ t, #{x ∈ A | t ≤ x} = #{x ∈ B | t ≤ x}) : A = B := by
   ext x
   rw [← card_filter_le_succ_lt_iff, ← card_filter_le_succ_lt_iff, h, h]
-
-/-- A finite set `S` of naturals closed under going down consists of the naturals below `#S`. -/
-theorem mem_iff_lt_card_of_isLowerSet {S : Finset ℕ} (hS : IsLowerSet (S : Set ℕ)) {i : ℕ} :
-    i ∈ S ↔ i < #S := by
-  constructor
-  · intro hi
-    have h : range (i + 1) ⊆ S := fun k hk ↦ hS (Nat.lt_succ_iff.1 (mem_range.1 hk)) hi
-    exact Nat.lt_of_succ_le (by simpa using card_le_card h)
-  · intro hi
-    by_contra hiS
-    have h : S ⊆ range i := fun k hk ↦ mem_range.2 (lt_of_not_ge fun hik ↦ hiS (hS hik hk))
-    have := card_le_card h
-    rw [card_range] at this
-    omega
 
 end Finset

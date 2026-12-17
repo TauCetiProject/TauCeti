@@ -6,8 +6,10 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Combinatorics.Young.Frobenius.Coordinates
--- `TauCeti.Data.Finset.Threshold` is imported privately: it supplies the counting lemmas for
--- `#{x ∈ A | t ≤ x}`, used only in proofs.
+-- `TauCeti.Data.Finset.Range` and `TauCeti.Data.Finset.Threshold` are imported privately: they
+-- supply the lemmas on lower sets of naturals and the counting lemmas for `#{x ∈ A | t ≤ x}`,
+-- used only in proofs.
+import TauCeti.Data.Finset.Range
 import TauCeti.Data.Finset.Threshold
 
 /-!
@@ -52,6 +54,9 @@ of naturals of equal cardinality.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
   p. 65 (the rank of a partition), and Exercise 1.70(a), p. 115, with its solution and
   Figure 1.33, p. 161 (the Frobenius notation).
+* The construction of a diagram from its Frobenius coordinates generalizes the symmetric case
+  `(T | T)` of B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
+  `COMB/Partitions/SelfConjugate.lean`.
 -/
 
 public section
