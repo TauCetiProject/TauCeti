@@ -274,8 +274,9 @@ theorem untwistTensor_single_tmul (h : G) (c : k) (m : M) :
   rw [Finsupp.sum_single_index (by simp)]
 
 omit [Finite G] in
-/-- The untwisting map intertwines left multiplication on the first factor with the
-module action on the extension of scalars. -/
+/-- The untwisting map intertwines the diagonal action on a pure tensor — left
+multiplication by `single g 1` on the first factor together with the action of
+`single g 1` on the second — with the module action on the extension of scalars. -/
 theorem untwistTensor_single_mul_tmul (g : G) (a : k[G]) (m : M) :
     untwistTensor ((MonoidAlgebra.single g (1 : k) * a) ⊗ₜ[k]
       (MonoidAlgebra.single g (1 : k) • m)) =
