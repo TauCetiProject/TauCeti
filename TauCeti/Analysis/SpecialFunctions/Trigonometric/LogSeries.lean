@@ -185,18 +185,15 @@ theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
   have hlt := hasSum_lt (i := 0) (fun m ↦ (hterm m).le) (hterm 0)
     (TauCeti.hasSum_one_div_four_mul_sq_sub_one.mul_left _) hseries
   simp_rw [div_eq_mul_inv, one_mul, sub_mul, mul_assoc, sum_sub_distrib, ← mul_sum] at hlt
-  have hharmonic := TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le n
+  have hharmonic := TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv n
   simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] at hharmonic
-  have herror : 1 / (2 * (n : ℝ)) ≤ 1 / n := by
-    rw [← div_div]
-    exact div_le_div_of_nonneg_right (by norm_num) n.cast_nonneg
   have hscale : π / 4 * (2 / π) = 1 / 2 := by
     field_simp
     norm_num
   apply (mul_lt_mul_iff_right₀ (by positivity : 0 < π / 4)).mp
   rw [← mul_assoc, hscale]
   simp only [div_eq_mul_inv, one_mul]
-  linear_combination hlt + hharmonic / 2 + herror / 2
+  linear_combination hlt + hharmonic / 2
 
 /-- **Pomerance's Lemma 4.** For `q ≥ 1` and every `n`, the tails of the sawtooth series
 `(π - x) / 2 - ∑_{j=1}^n sin (j x) / j` at the points `x = 2π a / q`, `1 ≤ a < q`, have absolute
