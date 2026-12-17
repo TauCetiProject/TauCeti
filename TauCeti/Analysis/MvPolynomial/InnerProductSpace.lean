@@ -12,9 +12,10 @@ import TauCeti.RingTheory.MvPolynomial.Polarization
 /-!
 # Polynomial functions on a real inner product space
 
-`TauCeti.polynomialsOfDegreeLE E t` is the space of real polynomial functions of degree at most
-`t` on a real inner product space `E`, defined without coordinates as the span of the powers
-`x ↦ ⟪a, x⟫ ^ k` with `a ∈ E` and `k ≤ t`. This is the space whose averages define spherical
+`TauCeti.polynomialsOfDegreeLE E t` is the span of the powers `x ↦ ⟪a, x⟫ ^ k`, with `a ∈ E`
+and `k ≤ t`, in the real functions on a real inner product space `E`. When `E` is
+finite-dimensional it is the space of all real polynomial functions of degree at most `t` on `E`
+(`TauCeti.polynomialsOfDegreeLE_eq_map`). This is the space whose averages define spherical
 designs.
 
 In the coordinates of an orthonormal basis it is the space `TauCeti.polynomialsDegLE` of
@@ -22,13 +23,14 @@ functions given by multivariate polynomials of total degree at most `t`
 (`TauCeti.polynomialsOfDegreeLE_eq_map`): a power of a linear form expands into monomials of the
 same degree, and conversely, by polarization
 (`TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`), the powers of linear
-forms span all homogeneous polynomials of their degree. Polarization in two variables also shows
-that the product of functions of degrees at most `s` and `t` has degree at most `s + t`, in any
-real inner product space (`TauCeti.mul_mem_polynomialsOfDegreeLE`).
+forms span all homogeneous polynomials of their degree. Polarization in two variables also shows,
+without any finiteness assumption on `E`, that the product of members of these spans for `s` and
+`t` lies in the span for `s + t` (`TauCeti.mul_mem_polynomialsOfDegreeLE`).
 
 ## Main definitions
 
-* `TauCeti.polynomialsOfDegreeLE E t`: the polynomial functions of degree at most `t` on `E`.
+* `TauCeti.polynomialsOfDegreeLE E t`: the span of the powers `⟪a, ·⟫ ^ k` with `k ≤ t`; for
+  finite-dimensional `E`, the polynomial functions of degree at most `t` on `E`.
 
 ## Main results
 
@@ -37,7 +39,8 @@ real inner product space (`TauCeti.mul_mem_polynomialsOfDegreeLE`).
 * `TauCeti.polynomialsOfDegreeLE_euclideanSpace`: on `EuclideanSpace ℝ ι` the two spaces agree.
 * `TauCeti.eval_inner_mem_polynomialsOfDegreeLE`: a homogeneous polynomial of degree `d`
   evaluated at linear forms `⟪a i, ·⟫` has degree at most `d`.
-* `TauCeti.mul_mem_polynomialsOfDegreeLE`: products add degrees.
+* `TauCeti.mul_mem_polynomialsOfDegreeLE`, `TauCeti.finset_prod_mem_polynomialsOfDegreeLE`:
+  products add degrees.
 * The instance `FiniteDimensional ℝ (polynomialsOfDegreeLE E t)` when `E` is finite-dimensional.
 * `TauCeti.continuous_of_mem_polynomialsOfDegreeLE`: polynomial functions are continuous.
 
@@ -60,8 +63,9 @@ section Basic
 
 variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Polynomial functions of degree `≤ t` on a real inner product space: the span of the powers
-`⟪a, ·⟫ ^ k` with `k ≤ t`. -/
+/-- The span of the powers `⟪a, ·⟫ ^ k` with `k ≤ t` in the real functions on a real inner
+product space `E`. When `E` is finite-dimensional, these are exactly the polynomial functions of
+degree `≤ t` on `E` (`polynomialsOfDegreeLE_eq_map`). -/
 def polynomialsOfDegreeLE (t : ℕ) : Submodule ℝ (E → ℝ) :=
   Submodule.span ℝ {f | ∃ (a : E) (k : ℕ), k ≤ t ∧ f = fun x ↦ ⟪a, x⟫_ℝ ^ k}
 
@@ -144,6 +148,21 @@ theorem mul_mem_polynomialsOfDegreeLE {s t : ℕ} {f g : E → ℝ}
     ext x
     simp
   exact hle (Submodule.mul_mem_mul hf hg)
+
+/-- A finite product of polynomial functions of degrees at most `d i` is a polynomial function of
+degree at most `∑ i ∈ s, d i`. -/
+theorem finset_prod_mem_polynomialsOfDegreeLE {α : Type*} (s : Finset α) {d : α → ℕ}
+    {f : α → E → ℝ} (hf : ∀ i ∈ s, f i ∈ polynomialsOfDegreeLE E (d i)) :
+    (∏ i ∈ s, f i) ∈ polynomialsOfDegreeLE E (∑ i ∈ s, d i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.prod_empty, Finset.sum_empty, Pi.one_def]
+    exact const_mem_polynomialsOfDegreeLE 0 1
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi]
+    exact mul_mem_polynomialsOfDegreeLE (hf i (Finset.mem_insert_self i s))
+      (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
 
 end Basic
 

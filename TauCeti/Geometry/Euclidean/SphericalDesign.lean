@@ -19,11 +19,12 @@ of radius `r` is a spherical `t`-design (`TauCeti.IsSphericalDesign t Y r`) when
 function of degree at most `t` (`TauCeti.polynomialsOfDegreeLE E t`) has the same average over
 `Y` as over the sphere.
 
-The restrictions to the unit sphere of the polynomial functions of degree at most `t ≥ 1` form a
-space of dimension `C(n + t - 1, t) + C(n + t - 2, t - 1)`: on the sphere, a polynomial of
-degree at most `t` agrees with one whose homogeneous parts have degrees `t` and `t - 1` (multiply
-the others by powers of `‖x‖²`), and such a sum vanishing on the sphere has both parts vanishing
-there (compare the values at `x` and `-x`), hence zero. This dimension count gives two bounds:
+When `n ≥ 1` (that is, `E` is nonzero), the restrictions to the unit sphere of the polynomial
+functions of degree at most `t ≥ 1` form a space of dimension
+`C(n + t - 1, t) + C(n + t - 2, t - 1)`: on the sphere, a polynomial of degree at most `t` agrees
+with one whose homogeneous parts have degrees `t` and `t - 1` (multiply the others by powers of
+`‖x‖²`), and such a sum vanishing on the sphere has both parts vanishing there (compare the
+values at `x` and `-x`), hence zero. This dimension count gives two bounds:
 
 * a spherical `2e`-design with `e ≥ 1` has at least `C(n + e - 1, e) + C(n + e - 2, e - 1)`
   points: a polynomial function `f` of degree at most `e` vanishing on the design has `f²` of
@@ -233,21 +234,14 @@ theorem card_le_multichoose_add_multichoose {s : ℕ} {Y : Finset E} (hY : ∀ y
   -- the annihilator polynomial of `y`: it vanishes at the other points of `Y`, not at `y`
   let F : Y → E → ℝ := fun y x ↦ ∏ a ∈ A.erase 1, (⟪(y : E), x⟫_ℝ - a)
   have hF (y : Y) : F y ∈ polynomialsOfDegreeLE E s := by
-    rw [polynomialsOfDegreeLE_eq_map (stdOrthonormalBasis ℝ E)]
-    set b := stdOrthonormalBasis ℝ E
-    refine ⟨fun u ↦ ∏ a ∈ A.erase 1, (⟪b.repr y, u⟫_ℝ - a), ?_, ?_⟩
-    · have hlin : (fun u : EuclideanSpace ℝ (Fin (finrank ℝ E)) ↦ ⟪b.repr y, u⟫_ℝ) ∈
-          polynomialsDegLE _ 1 := by
-        simpa using prod_inner_mem_polynomialsDegLE (Finset.range 1) (fun _ ↦ b.repr y)
-          (m := 1) (by simp)
-      refine polynomialsDegLE_mono _ ((Finset.card_erase_le (a := 1)).trans hA) ?_
-      convert finset_prod_mem_polynomialsDegLE (d := fun _ ↦ 1) (A.erase 1) fun a _ ↦
-        sub_mem hlin (const_mem_polynomialsDegLE _ 1 a) using 1
-      · simp
-      · ext u
-        simp [Finset.prod_apply]
+    have hlin : (fun x ↦ ⟪(y : E), x⟫_ℝ ^ 1) ∈ polynomialsOfDegreeLE E 1 :=
+      inner_pow_mem_polynomialsOfDegreeLE le_rfl (y : E)
+    refine polynomialsOfDegreeLE_mono ((Finset.card_erase_le (a := 1)).trans hA) ?_
+    convert finset_prod_mem_polynomialsOfDegreeLE (d := fun _ ↦ 1) (A.erase 1) fun a _ ↦
+      sub_mem hlin (const_mem_polynomialsOfDegreeLE 1 a) using 1
+    · simp
     · ext x
-      simp [LinearMap.funLeft_apply, F, b.repr.inner_map_map]
+      simp [F, Finset.prod_apply]
   let G : Y → V := fun y ↦ ⟨_, Submodule.mem_map_of_mem (hF y)⟩
   have hG : LinearIndependent ℝ G := by
     refine Fintype.linearIndependent_iff.2 fun c hc y₀ ↦ ?_
@@ -319,8 +313,10 @@ theorem multichoose_add_multichoose_le_card {e : ℕ} (he : 1 ≤ e) {Y : Finset
   let πY : (Metric.sphere (0 : E) 1 → ℝ) →ₗ[ℝ] (Y → ℝ) := LinearMap.funLeft ℝ ℝ
     fun y : Y ↦ (⟨y, mem_sphere_zero_iff_norm.2 (hnorm y y.property)⟩ : Metric.sphere (0 : E) 1)
   have hμ : ((volume : Measure E).toSphere).real Set.univ ≠ 0 := by
-    simp [finrank_pos.ne', measureReal_def, ENNReal.toReal_eq_zero_iff,
-      (Metric.measure_ball_pos volume (0 : E) one_pos).ne', measure_ball_lt_top.ne]
+    rw [Measure.toSphere_real_apply_univ, measureReal_def]
+    exact mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne')
+      (ENNReal.toReal_pos (Metric.measure_ball_pos volume (0 : E) one_pos).ne'
+        measure_ball_lt_top.ne).ne'
   have hinj : Function.Injective (πY.domRestrict V) := by
     refine (injective_iff_map_eq_zero _).2 fun ⟨g, hg⟩ hg0 ↦ ?_
     obtain ⟨f, hf, rfl⟩ := hg
