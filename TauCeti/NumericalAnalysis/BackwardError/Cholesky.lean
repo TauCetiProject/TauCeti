@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumericalAnalysis.BackwardError.Residual
-import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
 # Backward error of Cholesky factorization
@@ -164,11 +163,13 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
   have hi₂ : (i : ℕ) + 1 + 1 ≤ n + 1 := by omega
   have hk := natCast_mul_lt_one_of_le hi₁ hn
   have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn
+  simp only [Matrix.mul_apply, transpose_apply, map_apply]
   rcases hij.lt_or_eq with hlt | rfl
   · -- Above the diagonal, the residual quotient contributes one rounding.
     obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := (hoff i j hlt hj).exists_eq (h.diag_pos hu1 hi).ne' hk
     have hγ := roundingGamma_mono hu hi₁ hn
-    refine abs_transpose_mul_self_sub_le hT (fun p ↦ (hθ p).trans hγ) (hθ₀.trans hγ) ?_
+    refine abs_sum_mul_sub_le i (fun p hp ↦ by rw [hT p hp, zero_mul])
+      (hθ₀.trans hγ) (fun p ↦ (hθ p).trans hγ) ?_
     linarith
   · -- On the diagonal, the square root contributes two factors.
     obtain ⟨δ, hδ, hR⟩ := hasRelativeError_iff.mp herr
@@ -178,9 +179,9 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
     have hφ₂ := abs_one_add_mul_inv_one_add_sub_one_le
       (natCast_mul_lt_one_of_le hi₂ hn) hφ₁ hδ
     simp only [add_sub_cancel] at hφ₂
-    refine abs_transpose_mul_self_sub_le hT
-      (fun p ↦ (hθ p).trans (roundingGamma_mono hu hi₀ hn))
-      (hφ₂.trans (roundingGamma_mono hu hi₂ hn)) ?_
+    refine abs_sum_mul_sub_le i (fun p hp ↦ by rw [hT p hp, zero_mul])
+      (hφ₂.trans (roundingGamma_mono hu hi₂ hn))
+      (fun p ↦ (hθ p).trans (roundingGamma_mono hu hi₀ hn)) ?_
     -- `rᵢᵢ² = s (1 + δ)²`
     have hRR : R i i * R i i = s * (1 + δ) * (1 + δ) := by
       rw [hR, mul_mul_mul_comm, Real.mul_self_sqrt hpos.le, mul_assoc]

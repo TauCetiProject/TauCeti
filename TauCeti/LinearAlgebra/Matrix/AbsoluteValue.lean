@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Int
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Algebra.Order.BigOperators.Fin
-import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 
@@ -73,9 +71,6 @@ bounded entrywise.
 * `Matrix.exists_abs_apply_le` and `Matrix.exists_abs_mul_mul_apply_le`: a finite matrix is
   bounded entrywise, and fixed factors on both sides preserve the entrywise boundedness of a
   family of matrices.
-* `Matrix.abs_transpose_mul_self_sub_le`: if the sum for an entry of `Rᵀ * R`, stopped at the
-  diagonal of `R`, gives `A i j` after relative perturbations of at most `g`, then
-  `|(Rᵀ * R) i j - A i j| ≤ g * (|Rᵀ| * |R|) i j`.
 -/
 
 public section
@@ -297,22 +292,5 @@ theorem abs_adjugate_apply_le {A : Matrix n n S} {C : S} (hA : ∀ i j, |A i j| 
   · rw [Pi.single_apply]
     split_ifs <;> simp
   · exact (hA k l).trans (le_max_left _ _)
-
-/-- An entrywise perturbation bound for a Gram product `Rᵀ R` whose sum stops at the row index: if
-column `i` of `R` vanishes below the diagonal and
-`aᵢⱼ = ∑_{p<i} rₚᵢ rₚⱼ (1 + θₚ) + rᵢᵢ rᵢⱼ (1 + φ)` with all `|θₚ|, |φ| ≤ g`, then
-`|(Rᵀ R)ᵢⱼ - aᵢⱼ| ≤ g (|Rᵀ| |R|)ᵢⱼ`. -/
-theorem abs_transpose_mul_self_sub_le {S : Type*} [CommRing S] [LinearOrder S] [IsOrderedRing S]
-    {n : ℕ} {R A : Matrix (Fin n) (Fin n) S} {i j : Fin n}
-    (hR : ∀ p, i < p → R p i = 0) {g φ : S} {θ : Fin i → S} (hθ : ∀ p, |θ p| ≤ g)
-    (hφ : |φ| ≤ g)
-    (heq : A i j = ∑ p : Fin i, R (Fin.castLE i.isLt.le p) i * R (Fin.castLE i.isLt.le p) j *
-      (1 + θ p) + R i i * R i j * (1 + φ)) :
-    |(Rᵀ * R) i j - A i j| ≤ g * (Rᵀ.map abs * R.map abs) i j := by
-  obtain ⟨δ, hδ, hsum⟩ := Fin.exists_abs_le_and_sum_mul_one_add_eq i
-    (f := fun p ↦ R p i * R p j) (fun p hp ↦ by rw [hR p hp, zero_mul]) hθ hφ
-  rw [heq, ← hsum, Matrix.mul_apply, Matrix.mul_apply]
-  simpa only [transpose_apply, map_apply, abs_mul, mul_comm (1 + δ _)] using
-    TauCeti.abs_sum_sub_sum_one_add_mul_le (f := fun p ↦ R p i * R p j) univ fun p _ ↦ hδ p
 
 end Matrix
