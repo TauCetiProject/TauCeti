@@ -37,12 +37,12 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 * `SimpleGraph.dotProduct_mulVec_degMatrix_self`: the quadratic form of `D`.
 * `SimpleGraph.sum_sum_ite_adj_sq_add_sq`: the sum of `u x² + u y²` over ordered pairs of
   adjacent vertices is `2 uᵀ D u`.
-* `SimpleGraph.dotProduct_degMatrix_mulVec_nonneg`, `SimpleGraph.posSemidef_degMatrix`:
+* `SimpleGraph.dotProduct_mulVec_degMatrix_nonneg`, `SimpleGraph.posSemidef_degMatrix`:
   `0 ≤ xᵀ D x` over a linearly ordered ring, so `D` is positive semidefinite when the star is
   trivial.
 * `SimpleGraph.one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset`,
-  `SimpleGraph.one_dotProduct_degMatrix_mulVec_one_pos`: `𝟙ᵀ D 𝟙 = 2 #E`, which is positive for a
-  graph with an edge.
+  `SimpleGraph.one_dotProduct_mulVec_degMatrix_pos`: `𝟙ᵀ D 𝟙 = 2 #E`, which is positive for a graph
+  with an edge.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
@@ -85,15 +85,16 @@ theorem dotProduct_mulVec_degMatrix_self {R : Type*} [Semiring R] (u : V → R) 
   split_ifs <;> simp [sq]
 
 /-- The sum of `u x² + u y²` over the ordered pairs of adjacent vertices is `2 uᵀ D u`. -/
-theorem sum_sum_ite_adj_sq_add_sq {R : Type*} [CommSemiring R] (u : V → R) :
+theorem sum_sum_ite_adj_sq_add_sq {R : Type*} [Semiring R] (u : V → R) :
     (∑ x, ∑ y, if G.Adj x y then u x ^ 2 + u y ^ 2 else 0) = 2 * u ⬝ᵥ (G.degMatrix R *ᵥ u) := by
   rw [sum_sum_ite_adj_eq_sum_edgeFinset, dotProduct_mulVec_degMatrix_self, mul_sum]
   refine sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; ring
+  induction e using Sym2.ind with
+  | _ x y => simp only [Sym2.lift_mk]; rw [add_comm (u y ^ 2) (u x ^ 2), two_mul]
 
 /-- The quadratic form of the degree matrix is nonnegative: `0 ≤ xᵀ D x` for every vector `x`
 over a linearly ordered ring. -/
-theorem dotProduct_degMatrix_mulVec_nonneg {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+theorem dotProduct_mulVec_degMatrix_nonneg {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
     (x : V → R) : 0 ≤ x ⬝ᵥ (G.degMatrix R *ᵥ x) := by
   rw [dotProduct_mulVec_degMatrix_self]
   refine sum_nonneg fun e _ ↦ ?_
@@ -109,7 +110,7 @@ theorem one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset {R : Type*}
 
 variable {G} in
 /-- In a graph with an edge, the all-ones vector `𝟙` has `𝟙ᵀ D 𝟙 > 0`. -/
-theorem one_dotProduct_degMatrix_mulVec_one_pos {R : Type*} [Semiring R] [PartialOrder R]
+theorem one_dotProduct_mulVec_degMatrix_pos {R : Type*} [Semiring R] [PartialOrder R]
     [IsStrictOrderedRing R] (hG : G ≠ ⊥) : 0 < (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) := by
   rw [one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset]
   exact mul_pos two_pos (Nat.cast_pos.2 (card_pos.2 (edgeFinset_nonempty.2 hG)))
@@ -118,7 +119,7 @@ theorem one_dotProduct_degMatrix_mulVec_one_pos {R : Type*} [Semiring R] [Partia
 theorem posSemidef_degMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
     [StarRing R] [TrivialStar R] : (G.degMatrix R).PosSemidef :=
   .of_dotProduct_mulVec_nonneg (G.isHermitian_degMatrix R) fun u ↦ by
-    rw [star_trivial]; exact G.dotProduct_degMatrix_mulVec_nonneg u
+    rw [star_trivial]; exact G.dotProduct_mulVec_degMatrix_nonneg u
 
 /-- The bilinear form of the Laplacian: `uᵀ L w = ∑_{xy ∈ E} (u_x - u_y) (w_x - w_y)`. -/
 theorem dotProduct_mulVec_lapMatrix {R : Type*} [Ring R] (u w : V → R) :

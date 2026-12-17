@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
-import Mathlib.Basic.Real.Sign
+import TauCeti.Basic.Real.Sign
 
 /-!
 # The dual Cheeger inequality
@@ -95,8 +95,8 @@ theorem signlessBottom_def : G.signlessBottom =
 
 /-- The signless bottom is nonnegative. -/
 theorem signlessBottom_nonneg : 0 ≤ G.signlessBottom :=
-  Real.iInf_nonneg fun x ↦ div_nonneg (G.dotProduct_signlessLapMatrix_mulVec_nonneg x.val)
-    (G.dotProduct_degMatrix_mulVec_nonneg x.val)
+  Real.iInf_nonneg fun x ↦ div_nonneg (G.dotProduct_mulVec_signlessLapMatrix_nonneg x.val)
+    (G.dotProduct_mulVec_degMatrix_nonneg x.val)
 
 /-- The signless bottom is at most the signless Rayleigh quotient of every vector `x` with
 `xᵀ D x > 0`. -/
@@ -105,15 +105,15 @@ theorem signlessBottom_le_div (x : V → ℝ) (hx : 0 < x ⬝ᵥ (G.degMatrix �
       x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) / x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) := by
   rw [signlessBottom_def]
   exact ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ div_nonneg
-    (G.dotProduct_signlessLapMatrix_mulVec_nonneg _) (G.dotProduct_degMatrix_mulVec_nonneg _)⟩
+    (G.dotProduct_mulVec_signlessLapMatrix_nonneg _) (G.dotProduct_mulVec_degMatrix_nonneg _)⟩
     (⟨x, hx⟩ : {x : V → ℝ // 0 < x ⬝ᵥ (G.degMatrix ℝ *ᵥ x)})
 
 /-- Every real vector `x` satisfies `σ(G) xᵀ D x ≤ xᵀ (D + A) x`. -/
 theorem signlessBottom_mul_le (x : V → ℝ) :
     G.signlessBottom * x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) ≤ x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) := by
-  rcases (G.dotProduct_degMatrix_mulVec_nonneg x).eq_or_lt with h | h
+  rcases (G.dotProduct_mulVec_degMatrix_nonneg x).eq_or_lt with h | h
   · rw [← h, mul_zero]
-    exact G.dotProduct_signlessLapMatrix_mulVec_nonneg x
+    exact G.dotProduct_mulVec_signlessLapMatrix_nonneg x
   · exact (le_div_iff₀ h).1 (G.signlessBottom_le_div x h)
 
 variable {G} in
@@ -123,7 +123,7 @@ theorem le_signlessBottom (hG : G ≠ ⊥) {c : ℝ}
     (h : ∀ x : V → ℝ, c * x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) ≤ x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x)) :
     c ≤ G.signlessBottom :=
   have : Nonempty {x : V → ℝ // 0 < x ⬝ᵥ (G.degMatrix ℝ *ᵥ x)} :=
-    ⟨⟨_, one_dotProduct_degMatrix_mulVec_one_pos hG⟩⟩
+    ⟨⟨_, one_dotProduct_mulVec_degMatrix_pos hG⟩⟩
   le_ciInf fun x ↦ (le_div_iff₀ x.property).2 (h x)
 
 /-- The signless bottom of the graph without edges is `0`. -/
@@ -270,9 +270,7 @@ theorem bipartitenessRatio_mul_le (z : V → ℝ) :
     refine mem_erase.2 ⟨?_, mem_filter.2 ⟨mem_univ v, fun h ↦ hv' ?_⟩⟩
     · rintro rfl
       refine hv' ?_
-      simp only [z', s, hi₀]
-      rcases lt_trichotomy (z v) 0 with h | h | h <;>
-        simp [Real.sign_of_neg, Real.sign_of_pos, abs_of_neg, abs_of_pos, h]
+      simp only [z', s, hi₀, Real.abs_mul_sign, sub_self]
     · simp [z', s, h, Real.sign_zero]
   have hIH := ih _ (hk ▸ (card_le_card hsub).trans_lt (card_erase_lt_of_mem hi₀S)) z' rfl
   have hs := G.bipartitenessRatio_mul_le_sign z
@@ -326,8 +324,8 @@ private theorem bipartitenessRatio_sq_mul_le (x : V → ℝ) :
       2 * x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) := by
   set D := x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) with hDdef
   set Q := x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x)
-  have hQ : 0 ≤ Q := G.dotProduct_signlessLapMatrix_mulVec_nonneg x
-  have hD0 : 0 ≤ D := G.dotProduct_degMatrix_mulVec_nonneg x
+  have hQ : 0 ≤ Q := G.dotProduct_mulVec_signlessLapMatrix_nonneg x
+  have hD0 : 0 ≤ D := G.dotProduct_mulVec_degMatrix_nonneg x
   rcases hD0.eq_or_lt with hD | hD
   · rw [← hD, mul_zero]
     positivity
