@@ -38,9 +38,5 @@ theorem MeasureTheory.AEStronglyMeasurable.cocycle [TopologicalSpace M] [Continu
 almost everywhere. -/
 theorem MeasureTheory.QuasiMeasurePreserving.ae_isUnit_cocycle (hT : QuasiMeasurePreserving T μ μ)
     (hA : ∀ᵐ x ∂μ, IsUnit (A x)) (n : ℕ) : ∀ᵐ x ∂μ, IsUnit (cocycle A T n x) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    filter_upwards [(hT.iterate n).ae hA, ih] with x hx hn
-    rw [cocycle_succ]
-    exact hx.mul hn
+  filter_upwards [ae_all_iff.2 fun j ↦ (hT.iterate j).ae hA] with x hx
+  exact isUnit_cocycle fun j _ ↦ hx j
