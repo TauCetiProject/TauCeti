@@ -10,11 +10,10 @@ public import TauCeti.Combinatorics.AssociationScheme.PerfectSet
 public import TauCeti.InformationTheory.Coding.DistanceDistribution
 public import TauCeti.InformationTheory.Coding.Krawtchouk.Basic
 
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Matrix.Mul
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.InformationTheory.Coding.Krawtchouk.Kernel
 import TauCeti.InformationTheory.Hamming.Ball
 
@@ -26,12 +25,13 @@ Hamming classes `TauCeti.hammingRel` (`TauCeti.isPerfectSet_hammingRel_iff`): ev
 distance `t` of exactly one codeword. Lloyd's theorem says that the Lloyd polynomial
 `Ψ_t(j) = ∑_(i ≤ t) K_i(j)`, a sum of Krawtchouk values, vanishes at every index `j ≥ 1` at which
 the Krawtchouk transform `∑_i A_i K_j(i)` of the distance distribution of the code is nonzero, and
-that there are at least `t` such indices among `1, …, n`. It is the classical obstruction to the
-existence of perfect codes.
+that, when `t ≤ n` and `q ≥ 2`, there are at least `t` such indices among `1, …, n`. It is the
+classical obstruction to the existence of perfect codes.
 
 The matrix `(K_j(d(x, y)))_(x, y)` of the Krawtchouk kernel is `q ^ n` times the primitive
 idempotent `E_j` of the Hamming scheme. We do not use the idempotents themselves, only the
-identities they satisfy, which follow from the generating function of the Krawtchouk values:
+identities they satisfy, proved in `Krawtchouk/Kernel.lean` from the generating function of the
+Krawtchouk values:
 
 * the Hamming spheres act on the kernel by scalars,
   `∑_(d(z, y) = i) K_j(d(x, z)) = K_i(j) K_j(d(x, y))`
@@ -73,120 +73,6 @@ namespace TauCeti
 
 variable {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
 
-section Kernel
-
-variable [DecidableEq ι]
-
-/-- The factor of `krawtchouk_hammingDist_eq_sum` attached to one coordinate. -/
-private theorem sum_ite_mul_ite {R : Type*} [CommRing R] (b e : α) (W : R) :
-    ∑ a : α, (if b = a then (Fintype.card α : R) - 1 else -1) * (if a = e then 1 else W) =
-      (1 - W) * (if b = e then (Fintype.card α : R) - 1 else -1) := by
-  have h (a : α) : (if a = e then (1 : R) else W) = W + if a = e then 1 - W else 0 := by
-    split_ifs <;> ring
-  have h' (a : α) : (if b = a then (Fintype.card α : R) - 1 else -1) =
-      (if b = a then (Fintype.card α : R) else 0) - 1 := by
-    split_ifs <;> ring
-  simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq', mem_univ,
-    ite_true]
-  simp only [h', sum_sub_distrib, sum_ite_eq, mem_univ, ite_true, sum_const, card_univ,
-    nsmul_eq_mul, mul_one, sub_self, zero_mul, zero_add]
-  split_ifs <;> ring
-
-/-- Summing one coordinate factor of `krawtchouk_hammingDist_eq_sum` over the words, against the
-power `W ^ d(z, y)`. -/
-private theorem sum_prod_mul_pow_hammingDist {R : Type*} [CommRing R] (S : Finset ι)
-    (x y : ι → α) (W : R) :
-    ∑ z : ι → α, (∏ s ∈ S, if x s = z s then (Fintype.card α : R) - 1 else -1) *
-        W ^ hammingDist z y =
-      (1 + ((Fintype.card α : R) - 1) * W) ^ (Fintype.card ι - #S) * (1 - W) ^ #S *
-        ∏ s ∈ S, if x s = y s then (Fintype.card α : R) - 1 else -1 := by
-  classical
-  set q : R := (Fintype.card α : R)
-  let g : ι → α → R := fun s a ↦
-    (if s ∈ S then (if x s = a then q - 1 else -1) else 1) * (if a = y s then 1 else W)
-  have hz (z : ι → α) : (∏ s ∈ S, if x s = z s then q - 1 else -1) * W ^ hammingDist z y =
-      ∏ s, g s (z s) := by
-    have hW : W ^ hammingDist z y = ∏ s, if z s = y s then 1 else W := by
-      rw [prod_ite_eq_pow_mul_pow_hammingDist, one_pow, one_mul]
-    simp only [hW, g, prod_mul_distrib, prod_ite_mem, univ_inter]
-  simp_rw [hz]
-  rw [← Fintype.prod_sum]
-  have hs (s : ι) : ∑ a, g s a =
-      if s ∈ S then (1 - W) * (if x s = y s then q - 1 else -1) else 1 + (q - 1) * W := by
-    by_cases hsS : s ∈ S
-    · simp only [g, hsS, ite_true]
-      exact sum_ite_mul_ite _ _ _
-    · have h (a : α) : (if a = y s then (1 : R) else W) = W + if a = y s then 1 - W else 0 := by
-        split_ifs <;> ring
-      simp only [g, hsS, ite_false, one_mul, h, sum_add_distrib, sum_ite_eq', mem_univ, ite_true,
-        sum_const, card_univ, nsmul_eq_mul, q]
-      ring
-  have hc : #{s | s ∉ S} = Fintype.card ι - #S := by
-    rw [← card_compl, filter_not, filter_mem_eq_inter, univ_inter, compl_eq_univ_sdiff]
-  simp_rw [hs]
-  rw [prod_ite, prod_mul_distrib, prod_const, prod_const, filter_mem_eq_inter, univ_inter, hc]
-  ring
-
-/-- **The Krawtchouk kernel against powers of the distance.** Summing the degree-`j` Krawtchouk
-kernel `K_j(d(x, z))` over the words `z` against `W ^ d(z, y)` gives the Krawtchouk generating
-function `(1 + (q - 1) W) ^ (n - j) (1 - W) ^ j` times `K_j(d(x, y))`. -/
-theorem sum_krawtchouk_hammingDist_mul_pow_hammingDist {R : Type*} [CommRing R] (j : ℕ)
-    (x y : ι → α) (W : R) :
-    ∑ z : ι → α, (krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x z) : R) *
-        W ^ hammingDist z y =
-      (1 + ((Fintype.card α : R) - 1) * W) ^ (Fintype.card ι - j) * (1 - W) ^ j *
-        krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x y) := by
-  simp only [krawtchouk_hammingDist_eq_sum, Int.cast_sum, Int.cast_prod, apply_ite Int.cast,
-    Int.cast_sub, Int.cast_natCast, Int.cast_one, Int.cast_neg, sum_mul, mul_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun S hS ↦ ?_
-  rw [(mem_powersetCard.1 hS).2.symm]
-  exact sum_prod_mul_pow_hammingDist S x y W
-
-/-- **The Hamming spheres act on the Krawtchouk kernel by Krawtchouk values.** Summing
-`K_j(d(x, z))` over the words `z` at distance `i` from `y` gives `K_i(j) K_j(d(x, y))`: the
-distance-`i` matrix of the Hamming scheme acts on the degree-`j` Krawtchouk kernel as the
-scalar `K_i(j)`. -/
-theorem sum_filter_hammingDist_eq_krawtchouk (i j : ℕ) (x y : ι → α) :
-    ∑ z with hammingDist z y = i,
-        krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x z) =
-      krawtchouk (Fintype.card α) (Fintype.card ι) i j *
-        krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x y) := by
-  have h := congrArg (fun p : Polynomial ℤ ↦ p.coeff i)
-    (sum_krawtchouk_hammingDist_mul_pow_hammingDist j x y (Polynomial.X : Polynomial ℤ))
-  simp only [Polynomial.finsetSum_coeff, ← Polynomial.C_eq_intCast, Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero, Polynomial.coeff_mul_C, Int.cast_id] at h
-  rw [sum_filter]
-  simp_rw [eq_comm (a := hammingDist _ y)]
-  rw [h, coeff_krawtchouk_generating]
-
-/-- **The Hamming balls act on the Krawtchouk kernel by the Lloyd polynomial.** Summing
-`K_j(d(x, z))` over the words `z` within distance `t` of `y` gives `Ψ_t(j) K_j(d(x, y))`, where
-`Ψ_t(j) = ∑_(i ≤ t) K_i(j)` is the Lloyd polynomial. -/
-theorem sum_filter_hammingDist_le_eq_krawtchouk (t j : ℕ) (x y : ι → α) :
-    ∑ z with hammingDist z y ≤ t,
-        krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x z) =
-      (∑ i ∈ range (t + 1), krawtchouk (Fintype.card α) (Fintype.card ι) i j) *
-        krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x y) := by
-  rw [← sum_fiberwise_of_maps_to (g := fun z ↦ hammingDist z y) (t := range (t + 1))
-    fun z hz ↦ mem_range.2 (Nat.lt_succ_of_le (mem_filter.1 hz).2), sum_mul]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [filter_filter, ← sum_filter_hammingDist_eq_krawtchouk]
-  refine sum_congr (filter_congr fun z _ ↦ ?_) fun _ _ ↦ rfl
-  constructor
-  · exact fun h ↦ h.2
-  · rintro rfl
-    exact ⟨Nat.le_of_lt_succ (mem_range.1 hi), rfl⟩
-
-/-- In every positive degree the Krawtchouk kernel has zero row sums: `∑_z K_j(d(x, z)) = 0`
-for `j ≥ 1`. -/
-theorem sum_krawtchouk_hammingDist_eq_zero {j : ℕ} (hj : 1 ≤ j) (x : ι → α) :
-    ∑ z : ι → α, krawtchouk (Fintype.card α) (Fintype.card ι) j (hammingDist x z) = 0 := by
-  simpa [zero_pow (Nat.one_le_iff_ne_zero.1 hj)] using
-    sum_krawtchouk_hammingDist_mul_pow_hammingDist j x x (1 : ℤ)
-
-end Kernel
-
 omit [Fintype α] in
 /-- A set of words is a `{0, …, t}`-perfect set of the Hamming scheme exactly when it is a perfect
 code of radius `t`: every word is within Hamming distance `t` of exactly one of its words. -/
@@ -196,7 +82,7 @@ theorem isPerfectSet_hammingRel_iff {C : Finset (ι → α)} {t : ℕ} :
 
 omit [Fintype α] in
 /-- In a perfect code of radius `t`, every word is within distance `t` of exactly one codeword. -/
-theorem card_filter_hammingDist_le_of_isPerfectSet {C : Finset (ι → α)} {t : ℕ}
+theorem card_filter_hammingDist_le_eq_one_of_isPerfectSet {C : Finset (ι → α)} {t : ℕ}
     (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) (y : ι → α) :
     #{c ∈ C | hammingDist y c ≤ t} = 1 := by
   rw [card_eq_one_iff_existsUnique]
@@ -237,50 +123,10 @@ theorem sum_krawtchouk_eq_zero_of_isPerfect {C : Finset (ι → α)} {t : ℕ}
         rw [hammingDist_comm z c]
         split_ifs <;> simp
     _ = 0 := by
-        simp only [card_filter_hammingDist_le_of_isPerfectSet hC, Nat.cast_one, mul_one]
+        simp only [card_filter_hammingDist_le_eq_one_of_isPerfectSet hC, Nat.cast_one, mul_one]
         exact sum_eq_zero fun x _ ↦ sum_krawtchouk_hammingDist_eq_zero hj x
 
 /-! ### The number of zeros of the Lloyd polynomial -/
-
-/-- **The Krawtchouk kernels sum to a multiple of the identity.** Summing `K_k(d(x, y))` over
-the degrees `0 ≤ k ≤ n` gives `q ^ n` if `x = y` and `0` otherwise. -/
-theorem sum_range_krawtchouk_hammingDist (x y : ι → α) :
-    ∑ k ∈ range (Fintype.card ι + 1),
-        krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y) =
-      if x = y then (Fintype.card α : ℤ) ^ Fintype.card ι else 0 := by
-  classical
-  have h1 (i : ι) : 1 + (if x i = y i then (Fintype.card α : ℤ) - 1 else -1) =
-      if x i = y i then (Fintype.card α : ℤ) else 0 := by
-    split_ifs <;> ring
-  simp_rw [krawtchouk_hammingDist_eq_sum]
-  rw [← card_univ,
-    ← sum_disjiUnion (h := (univ : Finset ι).pairwise_disjoint_powersetCard.set_pairwise _),
-    ← powerset_card_disjiUnion, ← prod_one_add]
-  simp_rw [h1, prod_ite_eq_pow_mul_pow_hammingDist]
-  by_cases hxy : x = y
-  · simp [hxy]
-  · simp [hxy, zero_pow (hammingDist_ne_zero.2 hxy)]
-
-open Matrix in
-/-- If the Krawtchouk transform of degree `k` of the distance distribution of a code `C`
-vanishes, then so does `∑_(c ∈ C) K_k(d(x, c))` for every word `x`: the projection of the
-characteristic vector of `C` onto the `k`-th eigenspace of the Hamming scheme is zero. -/
-theorem sum_krawtchouk_hammingDist_eq_zero_of_sum_sum_eq_zero {C : Finset (ι → α)} {k : ℕ}
-    (hC : ∑ x ∈ C, ∑ y ∈ C, krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y) = 0)
-    (x : ι → α) :
-    ∑ c ∈ C, krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x c) = 0 := by
-  classical
-  let v : (ι → α) → ℤ := fun y ↦ if y ∈ C then 1 else 0
-  have hMv (x : ι → α) : ((Matrix.of fun x y : ι → α ↦
-      krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y)) *ᵥ v) x =
-      ∑ c ∈ C, krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x c) := by
-    simp [Matrix.mulVec, dotProduct, v, sum_ite_mem]
-  have hv : star v ⬝ᵥ ((Matrix.of fun x y : ι → α ↦
-      krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y)) *ᵥ v) = 0 := by
-    simp only [dotProduct, hMv, star_trivial, v, ite_mul, one_mul, zero_mul, sum_ite_mem,
-      univ_inter, hC]
-  rw [← hMv]
-  exact congrFun (((posSemidef_krawtchouk_hammingDist ι α ℤ k).dotProduct_mulVec_zero_iff).1 hv) x
 
 section Walks
 
@@ -383,18 +229,6 @@ private theorem aeval_adjOne_apply_pos {P : ℤ[X]} (hP : P.Monic) {x y : ι →
 
 end Walks
 
-omit [Fintype α] in
-/-- Over an alphabet with at least two letters, every word has words at each distance `m ≤ n`. -/
-private theorem exists_hammingDist_eq [Finite α] [Nontrivial α] (c : ι → α) {m : ℕ}
-    (hm : m ≤ Fintype.card ι) : ∃ x, hammingDist x c = m := by
-  classical
-  have := Fintype.ofFinite α
-  have hpos : 0 < #{y : ι → α | hammingDist c y = m} := by
-    rw [card_filter_hammingDist_eq]
-    exact Nat.mul_pos (Nat.choose_pos hm) (pow_pos (Nat.sub_pos_of_lt Fintype.one_lt_card) _)
-  obtain ⟨y, hy⟩ := card_pos.1 hpos
-  exact ⟨y, by rw [hammingDist_comm]; exact (mem_filter.1 hy).2⟩
-
 open Matrix in
 /-- A vector all of whose projections of positive degree vanish is constant: `q ^ n h(x)` is the
 sum of the entries of `h`. -/
@@ -428,6 +262,7 @@ private theorem exists_sum_aeval_adjOne_apply_pos_and_eq_zero [DecidableEq ι] [
     exact hne ((huniq c ⟨hc, not_lt.1 hle⟩).trans (huniq c₀ ⟨hc₀, hx⟩).symm)
   obtain ⟨x₀, hx₀⟩ := exists_hammingDist_eq c₀ (m := P.natDegree) (by omega)
   obtain ⟨y₀, hy₀⟩ := exists_hammingDist_eq c₀ (m := P.natDegree + 1) (by omega)
+  rw [hammingDist_comm] at hx₀ hy₀
   refine ⟨x₀, y₀, ?_, sum_eq_zero fun c hc ↦ aeval_adjOne_apply_eq_zero ?_⟩
   · rw [sum_eq_single c₀ (fun c hc hne ↦ aeval_adjOne_apply_eq_zero (by
       have := hfar x₀ (by omega) c hc hne; omega)) fun h ↦ (h hc₀).elim]
@@ -456,10 +291,10 @@ theorem le_card_krawtchouk_transform_ne_zero_of_isPerfect [Nontrivial α] {C : F
   let P : ℤ[X] := ∏ j ∈ J, (X - Polynomial.C (krawtchouk (Fintype.card α) (Fintype.card ι) 1 j))
   have hPm : P.Monic := monic_prod_X_sub_C _ _
   have hPd : P.natDegree = #J := natDegree_finsetProd_X_sub_C_eq_card _ _
-  let v : (ι → α) → ℤ := fun c ↦ if c ∈ C then 1 else 0
+  let v : (ι → α) → ℤ := (C : Set (ι → α)).indicator 1
   let h := aeval adjOne P *ᵥ v
   have hh (x : ι → α) : h x = ∑ c ∈ C, aeval (adjOne (α := α)) P x c := by
-    simp [h, v, mulVec, dotProduct, sum_ite_mem]
+    simp only [h, v, mulVec, dotProduct_indicator_one]
   -- Every projection of `h` of positive degree vanishes: either the degree is in `J` and `P`
   -- vanishes at its eigenvalue, or the projection of `v` already vanishes. So `h` is constant.
   have hconst := pow_mul_eq_sum_of_kernelMat_mulVec_eq_zero (h := h) fun k hk1 hkn x ↦ by
@@ -469,7 +304,8 @@ theorem le_card_krawtchouk_transform_ne_zero_of_isPerfect [Nontrivial α] {C : F
         (C.distanceDistribution i : ℤ) * krawtchouk (Fintype.card α) (Fintype.card ι) k i = 0
     · rw [sum_distanceDistribution_mul_krawtchouk] at hT
       have := sum_krawtchouk_hammingDist_eq_zero_of_sum_sum_eq_zero hT x
-      simp [kernelMat, mulVec, dotProduct, v, sum_ite_mem, this]
+      simp only [v, kernelMat, mulVec, dotProduct_indicator_one, Matrix.of_apply, this,
+        mul_zero]
     · have hkJ : k ∈ J := mem_filter.2 ⟨mem_Icc.2 ⟨hk1, hkn⟩, hT⟩
       simp [P, eval_prod, prod_eq_zero hkJ]
   -- But `h` is positive at some word and zero at another.
