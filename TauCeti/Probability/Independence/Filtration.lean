@@ -73,10 +73,9 @@ theorem indep_comap_sub_of_indep_comap_sub [AddGroup E] [MeasurableSub₂ E]
     ((hX u).sub (hX.measurable_le hsu)).comap_le
   have hsup := h₁.sup_left (indep_of_indep_of_le_right h₂ (sup_le hm₁ (ℱ.mono hsu)))
     (hm₁.trans (ℱ.le u)) (hX.measurable.sub hX.measurable).comap_le (ℱ.le s)
-  refine indep_of_indep_of_le_left hsup (Measurable.comap_le ?_)
+  refine indep_of_indep_of_le_left hsup ?_
   rw [← sub_add_sub_cancel (X t) (X u) (X s)]
-  exact ((comap_measurable _).mono le_sup_right le_rfl).add
-    ((comap_measurable _).mono le_sup_left le_rfl)
+  exact (MeasurableSpace.comap_add_le_sup _ _).trans_eq (sup_comm _ _)
 
 /-- Every increment of an adapted process is measurable with respect to the join of the
 filtration over all times. -/
@@ -111,10 +110,9 @@ theorem indep_comap_add_sub_add_sup [AddCommGroup E] [MeasurableSub₂ E]
       (sup_le (hY.comap_sub_le_iSup s t) (le_iSup 𝒢 s)))
     (hX.measurable.sub hX.measurable).comap_le (hY.measurable.sub hY.measurable).comap_le
     (ℱ.le s) (𝒢.le s)
-  refine indep_of_indep_of_le_left hblock (Measurable.comap_le ?_)
+  refine indep_of_indep_of_le_left hblock ?_
   rw [Pi.add_apply, Pi.add_apply, add_sub_add_comm]
-  exact ((comap_measurable _).mono le_sup_left le_rfl).add
-    ((comap_measurable _).mono le_sup_right le_rfl)
+  exact MeasurableSpace.comap_add_le_sup _ _
 
 /-- Increments of an adapted process over `(s, t]` and `(u, v]` are independent whenever
 `s ≤ u`, `t ≤ u`, and `X v - X u` is independent of `ℱ u`. -/
@@ -182,12 +180,11 @@ theorem indep_biSup_comap_sub (hX : Adapted ℱ X)
     have hsup := (hindep hsa).sup_left h₂ (hm₁.trans (ℱ.le a)) hm₂ (ℱ.le s)
     refine indep_of_indep_of_le_left hsup ?_
     rw [Finset.iSup_insert]
-    refine sup_le le_sup_left (iSup₂_le fun t ht ↦ Measurable.comap_le ?_)
+    refine sup_le le_sup_left (iSup₂_le fun t ht ↦ ?_)
     rw [← sub_add_sub_cancel (X t) (X a) (X s)]
     have hle := le_iSup₂
       (f := fun t (_ : t ∈ S) ↦ MeasurableSpace.comap (X t - X a) inferInstance) t ht
-    exact ((comap_measurable _).mono (hle.trans le_sup_right) le_rfl).add
-      ((comap_measurable _).mono le_sup_left le_rfl)
+    exact (MeasurableSpace.comap_add_le_sup _ _).trans (sup_le (hle.trans le_sup_right) le_sup_left)
 
 /-- If the increments of an adapted process are independent of the past, then the whole future
 increment process `(X t - X s)_{t ≥ s}` is independent of `ℱ s`. -/

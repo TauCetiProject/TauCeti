@@ -95,8 +95,7 @@ theorem HasIndepIncrements.add_of_ae_sub_eq {T Ω E : Type*} [Preorder T]
     (fun i ↦ ((hXm _).sub (hXm _)).comap_le) (fun i ↦ ((hYm _).sub (hYm _)).comap_le)
   have hsum : iIndepFun (fun (i : Fin n) ω ↦ (X (t i.succ) ω - X (t i.castSucc) ω) +
       (Y (t i.succ) ω - Y (t i.castSucc) ω)) P :=
-    iIndep_of_iIndep_of_le h fun i ↦ (((comap_measurable _).mono le_sup_left le_rfl).add
-      ((comap_measurable _).mono le_sup_right le_rfl)).comap_le
+    iIndep_of_iIndep_of_le h fun i ↦ MeasurableSpace.comap_add_le_sup _ _
   exact hsum.congr fun i ↦ hsub (ht i.castSucc_le_succ)
 
 /-- **Sums of independent processes with independent increments.** If `X` and `Y` have independent
