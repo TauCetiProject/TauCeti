@@ -8,12 +8,15 @@ module
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.FieldTheory.Quadratic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Hirzebruch–Jung periods of lattices
@@ -47,7 +50,6 @@ numbers.
 ## Main definitions
 
 * `TauCeti.HirzebruchJung.IsOriented`: a pair `(x, y)` is positively oriented for `(v₁, v₂)`.
-* `TauCeti.HirzebruchJung.hjQuotientProd`: the product `P_j = w₁ ⋯ w_j` of complete quotients.
 
 ## Main statements
 
@@ -59,7 +61,9 @@ numbers.
 * `TauCeti.HirzebruchJung.IsReduced.exists_hjStream_eq_of_span_eq`: two reduced bases of the same
   subgroup differ by a step of the stream and a power of the product over one period.
 * `TauCeti.HirzebruchJung.IsOriented.exists_isReduced_span_eq`: an oriented pair with quadratic
-  irrational quotient can be replaced by one with reduced quotient.
+  irrational quotient can be replaced by one with reduced quotient. In a field of degree at most
+  two over `ℚ` this applies to every oriented pair
+  (`TauCeti.HirzebruchJung.IsOriented.exists_isReduced_span_eq_of_finrank_le_two`).
 * `TauCeti.HirzebruchJung.IsOriented.isRotated_hjPeriod`: the period of an oriented basis with
   reduced quotient depends only on the subgroup, up to cyclic rotation.
 
@@ -77,51 +81,6 @@ open scoped Pointwise
 namespace TauCeti.HirzebruchJung
 
 variable {F : Type*} [Field F] {v₁ v₂ : F →+* ℝ} {w x y x' y' : F}
-
-/-! ### Products of complete quotients -/
-
-/-- The product `P_j = w₁ ⋯ w_j` of the complete quotients of `w` after the first. The inverses
-`1 / P_j` are the successive points of `ℤw + ℤ` produced by the continued fraction, starting
-from `1 / P₀ = 1`. -/
-noncomputable def hjQuotientProd (v₁ : F →+* ℝ) (w : F) (j : ℕ) : F :=
-  ∏ i ∈ Finset.range j, hjStream v₁ w (i + 1)
-
-theorem hjQuotientProd_def (v₁ : F →+* ℝ) (w : F) (j : ℕ) :
-    hjQuotientProd v₁ w j = ∏ i ∈ Finset.range j, hjStream v₁ w (i + 1) := (rfl)
-
-@[simp]
-theorem hjQuotientProd_zero (v₁ : F →+* ℝ) (w : F) : hjQuotientProd v₁ w 0 = 1 := by
-  simp [hjQuotientProd_def]
-
-theorem hjQuotientProd_succ (v₁ : F →+* ℝ) (w : F) (j : ℕ) :
-    hjQuotientProd v₁ w (j + 1) = hjQuotientProd v₁ w j * hjStream v₁ w (j + 1) := by
-  simp only [hjQuotientProd_def, Finset.prod_range_succ]
-
-theorem hjQuotientProd_add (v₁ : F →+* ℝ) (w : F) (i j : ℕ) :
-    hjQuotientProd v₁ w (i + j) =
-      hjQuotientProd v₁ w i * hjQuotientProd v₁ (hjStream v₁ w i) j := by
-  simp only [hjQuotientProd_def, Finset.prod_range_add, ← hjStream_add, add_assoc]
-
-/-- Over one period the product of the complete quotients is the multiplier. -/
-theorem hjQuotientProd_length_hjPeriod (v₁ : F →+* ℝ) (w : F) :
-    hjQuotientProd v₁ w (hjPeriod v₁ w).length = hjMultiplier v₁ w := by
-  rw [hjQuotientProd_def, hjMultiplier_def, length_hjPeriod]
-
-/-- Over `n` periods the product of the complete quotients is the `n`-th power of the
-multiplier. -/
-theorem hjQuotientProd_mul_length_hjPeriod (v₁ : F →+* ℝ) (w : F) (n : ℕ) :
-    hjQuotientProd v₁ w (n * (hjPeriod v₁ w).length) = hjMultiplier v₁ w ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [add_one_mul, hjQuotientProd_add, hjStream_mul_length_hjPeriod, ih,
-      hjQuotientProd_length_hjPeriod, pow_succ]
-
-theorem hjQuotientProd_ne_zero (hw : w ∉ range ((↑) : ℚ → F)) (j : ℕ) :
-    hjQuotientProd v₁ w j ≠ 0 := by
-  rw [hjQuotientProd_def]
-  exact Finset.prod_ne_zero_iff.2 fun i _ h =>
-    hjStream_notMem_range_ratCast (v₁ := v₁) hw (i + 1) ⟨0, by rw [h, Rat.cast_zero]⟩
 
 /-! ### The stream as a change of basis -/
 
@@ -205,18 +164,14 @@ theorem span_hjStream_div_hjQuotientProd (hw : x / y ∉ range ((↑) : ℚ → 
     rintro rfl
     exact hw ⟨0, by simp⟩
   have hP := hjQuotientProd_ne_zero (v₁ := v₁) hw j
-  -- Both sides are rescalings `c • (ℤ + ℤ a)`, and `m ∈ c • N ↔ c⁻¹ * m ∈ N`.
-  have hspan (c a : F) : span ℤ {c * a, c} = c • span ℤ {1, a} := by
-    rw [smul_span, Set.smul_set_insert, Set.smul_set_singleton, smul_eq_mul, smul_eq_mul, mul_one,
-      Set.pair_comm]
-  have hmem {c : F} (hc : c ≠ 0) (a m : F) : m ∈ c • span ℤ {1, a} ↔ c⁻¹ * m ∈ span ℤ {1, a} := by
-    rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem₀ hc,
-      SetLike.mem_coe, smul_eq_mul]
-  ext m
-  have hm : (y / hjQuotientProd v₁ (x / y) j)⁻¹ * m = hjQuotientProd v₁ (x / y) j * (y⁻¹ * m) := by
-    rw [inv_div, div_eq_mul_inv, mul_assoc]
-  rw [mul_div_right_comm, hspan, hmem (div_ne_zero hy hP), hm, hjQuotientProd_def,
-    prod_hjStream_mul_mem_span_iff hw, ← hmem hy, ← hspan, mul_div_cancel₀ x hy]
+  -- With `P_j (ℤ + ℤ w) = ℤ + ℤ w_j`, both sides are rescalings of `ℤ + ℤ w`.
+  have hsmul : hjQuotientProd v₁ (x / y) j • span ℤ {1, x / y} =
+      span ℤ {1, hjStream v₁ (x / y) j} := by
+    ext m
+    rw [← smul_inv_smul₀ hP m, smul_mem_pointwise_smul_iff₀ hP, smul_eq_mul (hjQuotientProd _ _ _),
+      hjQuotientProd_mul_mem_span_iff hw]
+  rw [mul_div_right_comm, span_mul_pair_eq_smul, ← hsmul, smul_smul, div_mul_cancel₀ y hP,
+    ← span_mul_pair_eq_smul, mul_div_cancel₀ x hy]
 
 /-- The change of basis of `TauCeti.HirzebruchJung.span_hjStream_div_hjQuotientProd` preserves
 orientation. -/
@@ -246,21 +201,14 @@ theorem IsOriented.exists_isReduced_span_eq (h : IsOriented v₁ v₂ x y) {A B 
   rwa [div_div_div_cancel_right₀ (hjQuotientProd_ne_zero hirr j),
     mul_div_cancel_left₀ _ h.right_ne_zero]
 
-/-! ### Products of complete quotients of a reduced element -/
-
-theorem IsReduced.one_le_map_hjQuotientProd (h : IsReduced v₁ v₂ w) (j : ℕ) :
-    1 ≤ v₁ (hjQuotientProd v₁ w j) := by
-  rw [hjQuotientProd_def]
-  cases j with
-  | zero => simp
-  | succ j => exact (isReduced_iff.1 (h.isReduced_prod_hjStream j)).1.le
-
-theorem IsReduced.map_hjQuotientProd_pos (h : IsReduced v₁ v₂ w) (j : ℕ) :
-    0 < v₂ (hjQuotientProd v₁ w j) := by
-  rw [hjQuotientProd_def]
-  cases j with
-  | zero => simp
-  | succ j => exact (h.isReduced_prod_hjStream j).pos_right
+/-- **Existence of reduced bases in a quadratic field.** In a field of degree at most two over
+`ℚ`, every oriented pair generates the same subgroup as an oriented pair with reduced quotient. -/
+theorem IsOriented.exists_isReduced_span_eq_of_finrank_le_two [CharZero F] [FiniteDimensional ℚ F]
+    (hF : Module.finrank ℚ F ≤ 2) (h : IsOriented v₁ v₂ x y) :
+    ∃ x' y', IsOriented v₁ v₂ x' y' ∧ IsReduced v₁ v₂ (x' / y') ∧
+      span ℤ {x', y'} = span ℤ {x, y} := by
+  obtain ⟨A, B, C, hA, hw⟩ := exists_int_quadratic_eq_zero hF (x / y)
+  exact h.exists_isReduced_span_eq hA hw
 
 /-! ### Uniqueness of reduced bases -/
 
@@ -357,9 +305,12 @@ private theorem exists_hjStream_eq_of_le (h : IsReduced v₁ v₂ (x / y)) (h₁
   have hlt := Nat.find_spec hex
   rw [hj] at hlt
   have hge := not_lt.1 (Nat.find_min hex (m := j) (by omega))
-  have hP₁ : 0 < v₁ (hjQuotientProd v₁ (x / y) j) :=
-    zero_lt_one.trans_le (h.one_le_map_hjQuotientProd j)
-  have hP₂ := h.map_hjQuotientProd_pos j
+  have hP₁ : 0 < v₁ (hjQuotientProd v₁ (x / y) j) := by
+    rw [hjQuotientProd_def, map_prod]
+    exact Finset.prod_pos fun i _ => (isReduced_hjStream h (i + 1)).pos_left
+  have hP₂ : 0 < v₂ (hjQuotientProd v₁ (x / y) j) := by
+    rw [hjQuotientProd_def, map_prod]
+    exact Finset.prod_pos fun i _ => (isReduced_hjStream h (i + 1)).pos_right
   -- At the last step `j` before that, the two bases agree.
   have hq : y * hjStream v₁ (x / y) j / hjQuotientProd v₁ (x / y) j /
       (y / hjQuotientProd v₁ (x / y) j) = hjStream v₁ (x / y) j := by
