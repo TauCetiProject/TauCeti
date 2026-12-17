@@ -23,7 +23,8 @@ Cartan center, including its intersection with the coroot span. The ambient spac
 so these results apply to rational realizations and to realizations over other fields alike.
 Minimal realizations are constructed by adjoining a complement to the transpose matrix's image.
 For an index type of any cardinality, `TauCeti.CartanRealization.ofFinsupp` realizes every matrix
-on `(I →₀ K) × (I →₀ K)`, a realization that is not minimal.
+on `(I →₀ K) × (I →₀ K)`; for a finite index type its dimension is `2 · |I|`, so it is minimal
+only when the matrix has rank `0`.
 Restriction to a subspace containing the coroots preserves the realization whenever that subspace
 and the Cartan center together span the ambient space.
 

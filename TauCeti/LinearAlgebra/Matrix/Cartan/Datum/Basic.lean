@@ -241,7 +241,7 @@ theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
     D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) =
       Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
   rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
-  congr 1
+  simp only [Function.comp_def, LinearMap.flip_apply, pairing_root_coroot]
 
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
