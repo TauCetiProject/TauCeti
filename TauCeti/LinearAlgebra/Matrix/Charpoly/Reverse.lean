@@ -392,11 +392,15 @@ theorem charpolyRev_submatrix_blockDiagonal' {o : Type*} {m : o → Type*}
     invFun x := ⟨x.val.1, ⟨x.val.2, Finset.mem_preimage.mpr x.property⟩⟩
     left_inv _ := rfl
     right_inv _ := rfl }
-  rw [← charpolyRev_reindex e.symm, reindex_apply, submatrix_submatrix]
   let restrict (i : o) : fiber i → m i := Subtype.val
-  exact (congrArg charpolyRev
-    (submatrix_blockDiagonal'_sigmaMap A Function.injective_id restrict restrict)).trans
-      (charpolyRev_blockDiagonal' _)
+  -- Seen through `e`, the inclusion of `S` is the fibrewise inclusion `Sigma.map id restrict`.
+  have he : Subtype.val ∘ ⇑e = Sigma.map id restrict := by
+    funext ⟨_, _⟩
+    rfl
+  rw [← charpolyRev_reindex e.symm, reindex_apply, submatrix_submatrix, Equiv.symm_symm, he,
+    submatrix_blockDiagonal'_sigmaMap A Function.injective_id restrict restrict,
+    charpolyRev_blockDiagonal']
+  simp only [id_eq, restrict, fiber]
 
 omit [Fintype ι] [Fintype κ] in
 /-- Compressing an upper block-triangular matrix to a disjoint sum of finite coordinate sets

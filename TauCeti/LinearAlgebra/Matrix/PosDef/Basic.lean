@@ -238,10 +238,10 @@ theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} 
     (_root_.Matrix.blockDiagonal' M).PosDef ↔ ∀ k, (M k).PosDef := by
   classical
   refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (_root_.Matrix.blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) =
-        _root_.Matrix.blockDiag' (_root_.Matrix.blockDiagonal' M) k := rfl
-    rw [← _root_.Matrix.blockDiag'_blockDiagonal' M, ← hk]
-    exact h.submatrix sigma_mk_injective
+  · have hk : (_root_.Matrix.blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
+      ext i j
+      simp [_root_.Matrix.blockDiagonal'_apply]
+    exact hk ▸ h.submatrix sigma_mk_injective
   -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
   let κ (s : Finset (Σ k, m k)) : Type _ :=
     Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
@@ -261,8 +261,12 @@ theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [Partial
     (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
   rw [← _root_.Matrix.blockDiagonal'_submatrix_eq_blockDiagonal,
     ← _root_.Matrix.posDef_blockDiagonal'_iff]
-  exact _root_.Matrix.posDef_submatrix_equiv
-    ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
+  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
+  have he : ⇑e = Prod.toSigma ∘ Prod.swap := by
+    funext ⟨_, _⟩
+    rfl
+  rw [← he]
+  exact _root_.Matrix.posDef_submatrix_equiv e
 
 /-- **A matrix that is block diagonal along the fibres of a map is positive definite when each of
 its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, and the square block of `M` on every fibre
