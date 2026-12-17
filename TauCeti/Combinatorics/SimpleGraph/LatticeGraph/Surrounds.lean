@@ -23,9 +23,10 @@ visits the column `-1` or a column further left, and it uses at least two vertic
 from the column `k` to a column at most `-1` and back takes at least `2 (k + 1)` horizontal steps,
 so the walk has at least `2 (k + 1) + 2` edges.
 
-This bound is the entropy estimate behind Peierls's argument on `ℤ²`: a cycle of the dual lattice
-that surrounds the origin and crosses the positive horizontal half-line using the ray edge of
-index `k` (at distance `k + 1/2` from the origin) has at least `2k + 4` edges.
+This bound is the geometric (length) estimate in Peierls's argument on `ℤ²`, complementing the
+count of contours: a cycle of the dual lattice that surrounds the origin and crosses the positive
+horizontal half-line using the ray edge of index `k` (at distance `k + 1/2` from the origin) has
+at least `2k + 4` edges.
 
 ## Main results
 
