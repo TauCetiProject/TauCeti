@@ -59,8 +59,7 @@ def rationalTateLogarithm : ℚ_[p] ⊗[ℤ_[p]] T →ₗ[ℚ_[p]] BCrisPlus p �
 theorem rationalTateLogarithm_tmul (a : ℚ_[p]) (x : T) :
     rationalTateLogarithm p hξ (a ⊗ₜ x) =
       a • algebraMap (ACris p ξ) (BCrisPlus p ξ) (tateLogarithm p hξ x) := by
-  rw [rationalTateLogarithm, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
-    AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply]
+  simp [rationalTateLogarithm]
 
 /-- The rational logarithm is compatible with the change of principal presentation. -/
 @[simp]
@@ -82,8 +81,8 @@ theorem range_rationalTateLogarithm :
       Submodule.span ℚ_[p] {(algebraMap (ACris p ξ) (BCrisPlus p ξ)
         (tateLogarithm p hξ (tateModuleEquiv O p hε.toTateSubgroup)))} := by
   rw [← Submodule.map_top, ← (hε.tateBasis.baseChange ℚ_[p]).span_eq, Submodule.map_span,
-    ← Set.range_comp, Set.range_unique, Function.comp_apply, Module.Basis.baseChange_apply]
-  simp
+    ← Set.range_comp, Set.range_unique]
+  simp [Module.Basis.baseChange_apply]
 
 include hker in
 /-- Over a domain, if `xi p ε` of a primitive root system `ε` generates ker θ, the logarithm
@@ -101,22 +100,26 @@ theorem algebraMap_tateLogarithm_ne_zero :
     (ε.fontaineTheta_xi_eq_zero hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm)
     hε.untilt_frobeniusEquiv_symm_ne_one (by rw [hm, map_zero])
 
+private theorem rationalTateLogarithm_injective_iff :
+    Function.Injective (rationalTateLogarithm p hξ) ↔
+      LinearIndependent ℚ_[p] ((IsScalarTower.toAlgHom ℤ_[p] (ACris p ξ)
+        (BCrisPlus p ξ)).toLinearMap ∘ tateLogarithm p hξ ∘ hε.tateBasis) := by
+  rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ hε.tateBasis,
+    LinearMap.coe_comp, Function.comp_assoc]
+
 include hε hker in
 /-- Over a domain where `xi p ε` generates ker θ for some primitive root system `ε`,
 the rational Tate logarithm embeds the rational Tate twist for any generator `ξ` of ker θ. -/
 theorem rationalTateLogarithm_injective : Function.Injective (rationalTateLogarithm p hξ) := by
-  rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ hε.tateBasis,
-    linearIndependent_unique_iff, Function.comp_apply, hε.tateBasis_apply,
-    LinearMap.comp_apply, AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply]
-  exact algebraMap_tateLogarithm_ne_zero p hξ hε hker
+  rw [rationalTateLogarithm_injective_iff p hξ hε, linearIndependent_unique_iff]
+  simpa using algebraMap_tateLogarithm_ne_zero p hξ hε hker
 
 include hε hker in
 /-- Over a domain where `xi p ε` generates ker θ for some primitive root system `ε`,
 the integral Tate logarithm is injective for any generator `ξ` of ker θ. -/
 theorem tateLogarithm_injective : Function.Injective (tateLogarithm p hξ) := by
-  have hinj := rationalTateLogarithm_injective p hξ hε hker
-  rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ hε.tateBasis,
-    LinearMap.coe_comp, Function.comp_assoc] at hinj
+  have hinj := (rationalTateLogarithm_injective_iff p hξ hε).mp
+    (rationalTateLogarithm_injective p hξ hε hker)
   apply LinearMap.injective_of_linearIndependent hε.tateBasis.span_eq
   exact LinearIndependent.of_comp
     (IsScalarTower.toAlgHom ℤ_[p] (ACris p ξ) (BCrisPlus p ξ)).toLinearMap
