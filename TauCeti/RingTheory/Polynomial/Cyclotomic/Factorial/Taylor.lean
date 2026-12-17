@@ -45,6 +45,7 @@ cancelled.
 * `TauCeti.leadingTaylorFactor_succ`, `TauCeti.leadingTaylorFactor_pos`: the recursion
   `D_{m,l+1} = m ^ 2 l D_{m,l}` and positivity.
 * `TauCeti.leadingTaylorFactor_dvd_factorial_pow`: `D_{m,l}` divides `(m l)! ^ (2 l)`.
+* `TauCeti.leadingTaylorFactor_div_dvd_factorial_pow`: `D_{m,⌊N/m⌋}` divides `N! ^ (2 ⌊N/m⌋)`.
 * `TauCeti.coeff_polyTaylor_factorialPoly_mul_sub_one`: the coefficient of `u ^ (l - 1)` in
   `P_{m l - 1}(z_m (1 - u))` is `D_{m,l}`; the lower coefficients vanish by
   `TauCeti.coeff_polyTaylor_factorialPoly_of_lt`.
@@ -178,6 +179,14 @@ theorem leadingTaylorFactor_dvd_factorial_pow {m : ℕ} (hm : 0 < m) (l : ℕ) :
   rw [leadingTaylorFactor_def, show 2 * l = 2 * l - 1 + 1 by omega, pow_succ]
   exact mul_dvd_mul (pow_dvd_pow_of_dvd (Nat.dvd_factorial hm (Nat.le_mul_of_pos_right m hl)) _)
     (Nat.factorial_dvd_factorial ((Nat.sub_le l 1).trans (Nat.le_mul_of_pos_left l hm)))
+
+/-- `D_{m,⌊N/m⌋}` divides `N! ^ (2 ⌊N/m⌋)`. -/
+theorem leadingTaylorFactor_div_dvd_factorial_pow (m N : ℕ) :
+    leadingTaylorFactor m (N / m) ∣ N.factorial ^ (2 * (N / m)) := by
+  rcases m.eq_zero_or_pos with rfl | hm
+  · simp
+  exact (leadingTaylorFactor_dvd_factorial_pow hm (N / m)).trans
+    (pow_dvd_pow_of_dvd (Nat.factorial_dvd_factorial (Nat.mul_div_le N m)) _)
 
 variable {R : Type*} [CommRing R]
 

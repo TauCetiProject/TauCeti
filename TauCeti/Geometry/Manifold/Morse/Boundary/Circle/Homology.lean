@@ -79,28 +79,6 @@ namespace IsAdaptedPseudoGradient
 
 /-! ### The integral Morse homology of the circle -/
 
-/-- The maxima `p_0` and `p_1` enumerate the critical points of index `1`. -/
-private noncomputable def circleCosTwoMaxEquiv (hδ : 0 < δ) (r : ℝ) :
-    Fin 2 ≃ {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} :=
-  Equiv.ofBijective
-    (fun j ↦ ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩)
-    ⟨fun _ _ h ↦ (circleCosTwoMaxCrit_inj δ r).1 (congrArg Subtype.val h), fun p ↦ by
-      obtain ⟨j, hj⟩ :=
-        exists_eq_circleCosTwoMax_of_manifoldMorseIndex_eq_one hδ r p.val.property p.property
-      exact ⟨j, Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMaxCrit, hj]))⟩⟩
-
-/-- The minima `q_0` and `q_1` enumerate the critical points of index `0`. -/
-private noncomputable def circleCosTwoMinEquiv (hδ : 0 < δ) (r : ℝ) :
-    Fin 2 ≃ {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 0} :=
-  Equiv.ofBijective
-    (fun j ↦ ⟨circleCosTwoMinCrit δ r j, manifoldMorseIndex_circleCosTwoMinCrit hδ r j⟩)
-    ⟨fun _ _ h ↦ (circleCosTwoMinCrit_inj δ r).1 (congrArg Subtype.val h), fun p ↦ by
-      obtain ⟨j, hj⟩ :=
-        exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r p.val.property p.property
-      exact ⟨j, Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMinCrit, hj]))⟩⟩
-
 /-- A chain of index `1` is the sum of its terms at the two maxima. -/
 private theorem eq_single_add_single_circleCosTwoMaxEquiv {R : Type*} [Ring R] (hδ : 0 < δ)
     (c : {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
@@ -115,16 +93,6 @@ section Homology
 
 variable {R : Type*} [Ring R] {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
   {𝔬 : MorseOrientation (circleCosTwo δ r) X} {hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)}
-
-private theorem circleCosTwoMaxEquiv_apply (hδ : 0 < δ) (j : Fin 2) :
-    circleCosTwoMaxEquiv hδ r j =
-      ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ :=
-  (rfl)
-
-private theorem circleCosTwoMinEquiv_apply (hδ : 0 < δ) (i : Fin 2) :
-    circleCosTwoMinEquiv hδ r i =
-      ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
-  (rfl)
 
 /-- The graded integral differential of the circle on a chain of index `1`, at the minimum `q_i`:
 `(∂ c)(q_i) = ∑ j, c(p_j) [∂ p_j : q_i]`. -/
@@ -581,8 +549,10 @@ theorem circleCosTwoExchange_f_zero_single (i : Fin 2) (a : R) :
     ((circleCosTwoExchange R hf hδ hMS hD).f 0).hom (Finsupp.single
         ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ a) =
       Finsupp.single
-        ⟨circleCosTwoMinCrit δ r (i + 1), manifoldMorseIndex_circleCosTwoMinCrit hδ r (i + 1)⟩ a :=
-  (Finsupp.domLCongr_single _ _ _).trans
+        ⟨circleCosTwoMinCrit δ r (i + 1), manifoldMorseIndex_circleCosTwoMinCrit hδ r (i + 1)⟩
+          a := by
+  rw [← circleCosTwoMinEquiv_apply hδ i, ← circleCosTwoMinEquiv_apply hδ (i + 1)]
+  exact (Finsupp.domLCongr_single _ _ _).trans
     (congrArg (Finsupp.single · a) (circleCosTwoMinSwap_apply hδ i))
 
 /-- The exchange `S` sends the maximum `p_j` to `p_{j + 1}`. -/
@@ -591,8 +561,10 @@ theorem circleCosTwoExchange_f_one_single (j : Fin 2) (a : R) :
     ((circleCosTwoExchange R hf hδ hMS hD).f 1).hom (Finsupp.single
         ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ a) =
       Finsupp.single
-        ⟨circleCosTwoMaxCrit δ r (j + 1), manifoldMorseIndex_circleCosTwoMaxCrit hδ r (j + 1)⟩ a :=
-  (Finsupp.domLCongr_single _ _ _).trans
+        ⟨circleCosTwoMaxCrit δ r (j + 1), manifoldMorseIndex_circleCosTwoMaxCrit hδ r (j + 1)⟩
+          a := by
+  rw [← circleCosTwoMaxEquiv_apply hδ j, ← circleCosTwoMaxEquiv_apply hδ (j + 1)]
+  exact (Finsupp.domLCongr_single _ _ _).trans
     (congrArg (Finsupp.single · a) (circleCosTwoMaxSwap_apply hδ j))
 
 variable (R hf) in
@@ -634,8 +606,9 @@ theorem circleCosTwoExchangeHomotopy_hom_zero_one_single (i : Fin 2) (a : R) :
     ((circleCosTwoExchangeHomotopy R hf hδ hMS hD).hom 0 1).hom (Finsupp.single
         ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ a) =
       Finsupp.single ⟨circleCosTwoMaxCrit δ r i, manifoldMorseIndex_circleCosTwoMaxCrit hδ r i⟩
-        (-a) :=
-  circleCosTwoHomotopyMap_single hδ i a
+        (-a) := by
+  rw [← circleCosTwoMinEquiv_apply hδ i, ← circleCosTwoMaxEquiv_apply hδ i]
+  exact circleCosTwoHomotopyMap_single hδ i a
 
 /-- **The exchange acts trivially on the integral Morse homology of the circle.** When the integral
 Morse differential of `θ ↦ δ cos (2 (θ - r))` is `I - S`, the exchange `S` of the critical points
