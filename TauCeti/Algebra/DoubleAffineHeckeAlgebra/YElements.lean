@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.FinRange
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.ExtendedAffine
 
@@ -27,15 +26,16 @@ quadratic relations nor any relation involving the `X`'s. For `n = 0` there is a
 
 ## Main definitions
 
-* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.toCyclicBraidData`: the units `T` and `π` as
-  generators of the extended affine braid group.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.toCyclicBraidData`: the images `T` and `π`
+  of the extended affine braid generators in `Aˣ`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y`: the normalized `Y`-elements.
 
 ## Main results
 
-* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_eq_prod`: `Y i` through ordered products of units.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_eq_algebraMap_mul_prod_mul_inv_mul_prod`:
+  `Y i` through ordered products of units.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_eq_algebraMap_mul`: `Y i` is `t ^ (i - n)` times
-  the element `Y i` of the extended affine braid group.
+  the Cherednik element of these data, coerced from `Aˣ` to `A`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_zero`,
   `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_last`: the two ends,
   `Y 0 = t ^ (-n) T 0 ⋯ T (n - 1) π⁻¹` and `Y n = π⁻¹ (T 0)⁻¹ ⋯ (T (n - 1))⁻¹`.
@@ -43,7 +43,7 @@ quadratic relations nor any relation involving the `X`'s. For `n = 0` there is a
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_cross`:
   `(T i)⁻¹ Y i (T i)⁻¹ = t⁻¹ Y (i + 1)`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.commute_T_Y`: `T j` commutes with `Y i` unless
-  `j = i - 1` or `j = i`.
+  `j + 1 = i` or `j = i`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_commute`: the `Y`-elements pairwise commute.
 * `TauCeti.DoubleAffineHeckeAlgebra.lift_Y`: the universal property `lift d` maps the
   `Y`-elements of the generators to those of `d`.
@@ -104,7 +104,7 @@ theorem toCyclicBraidData_π : d.toCyclicBraidData.π = d.π := (rfl)
 /-! ### Product formulas -/
 
 /-- Express `Y i` using ordered products of units on either side of `π⁻¹`. -/
-theorem Y_eq_prod (i : Fin (n + 1)) :
+theorem Y_eq_algebraMap_mul_prod_mul_inv_mul_prod (i : Fin (n + 1)) :
     d.Y i = algebraMap k A (↑(t ^ ((i.val : ℤ) - n)) : k) *
       (↑(((List.finRange n).filter fun j => i.val ≤ j.val).map d.T).prod : A) *
       ((d.π⁻¹ : Aˣ) : A) *
@@ -112,16 +112,17 @@ theorem Y_eq_prod (i : Fin (n + 1)) :
   have hfold (l : List (Fin n)) (f : Fin n → Aˣ) :
       l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
     rw [← List.foldl_map (g := (· * ·)) (f := fun j => (f j : A)), ← List.prod_eq_foldl,
-      ← Units.coeHom_apply, map_list_prod, List.map_map]
-    simp only [Function.comp_def, Units.coeHom_apply]
+      ← Units.coeHom_apply, ← List.prod_map_hom]
+    rfl
   rw [Y, hfold, hfold]
 
 /-- **The normalized `Y`-elements and the extended affine braid group.** `Y i` is `t ^ (i - n)`
 times the element `TauCeti.CyclicBraidData.Y` of the units `T` and `π`. -/
 theorem Y_eq_algebraMap_mul (i : Fin (n + 1)) :
     d.Y i = algebraMap k A (↑(t ^ ((i.val : ℤ) - n)) : k) * (d.toCyclicBraidData.Y i : A) := by
-  rw [Y_eq_prod, CyclicBraidData.Y_def, CyclicBraidData.braidHom_prodSigmaIco,
-    CyclicBraidData.invBraidHom_prodSigmaIco, toCyclicBraidData_T, toCyclicBraidData_π]
+  rw [Y_eq_algebraMap_mul_prod_mul_inv_mul_prod, CyclicBraidData.Y_def,
+    CyclicBraidData.braidHom_prodSigmaIco, CyclicBraidData.invBraidHom_prodSigmaIco,
+    toCyclicBraidData_T, toCyclicBraidData_π]
   simp only [Units.val_mul, mul_assoc]
 
 /-- The first element `Y 0 = t ^ (-n) T 0 ⋯ T (n - 1) π⁻¹`. -/
@@ -150,17 +151,17 @@ theorem isUnit_Y (i : Fin (n + 1)) : IsUnit (d.Y i) := by
 theorem Y_cross (i : Fin n) :
     (((d.T i)⁻¹ : Aˣ) : A) * d.Y i.castSucc * (((d.T i)⁻¹ : Aˣ) : A) =
       algebraMap k A (↑(t⁻¹) : k) * d.Y i.succ := by
-  have hc : algebraMap k A (↑(t⁻¹) : k) * algebraMap k A (↑(t ^ (((i + 1 : ℕ) : ℤ) - n)) : k) =
-      algebraMap k A (↑(t ^ ((i : ℤ) - n)) : k) := by
-    rw [← map_mul, ← Units.val_mul, ← zpow_neg_one, ← zpow_add]
-    congr 3
+  have hexp : (i : ℤ) - n = -1 + (((i + 1 : ℕ) : ℤ) - n) := by
     push_cast
     ring
+  have hc : algebraMap k A (↑(t⁻¹) : k) * algebraMap k A (↑(t ^ (((i + 1 : ℕ) : ℤ) - n)) : k) =
+      algebraMap k A (↑(t ^ ((i : ℤ) - n)) : k) := by
+    rw [hexp, zpow_add, zpow_neg_one, Units.val_mul, map_mul]
   have hscalar (x : A) := (Algebra.commute_algebraMap_right
     (↑(t ^ ((i : ℤ) - n)) : k) x).left_comm
   rw [Y_eq_algebraMap_mul, Y_eq_algebraMap_mul, Fin.val_succ, Fin.val_castSucc,
-    CyclicBraidData.Y_succ, toCyclicBraidData_T, ← mul_assoc (algebraMap k A (↑(t⁻¹) : k)), hc]
-  simp only [Units.val_mul, mul_assoc, hscalar]
+    ← mul_assoc (algebraMap k A (↑(t⁻¹) : k)), hc]
+  simp only [CyclicBraidData.Y_succ, toCyclicBraidData_T, Units.val_mul, mul_assoc, hscalar]
 
 /-- **Distant commutation.** `T j` commutes with `Y i` unless `j + 1 = i` or `j = i`. -/
 theorem commute_T_Y {i : Fin (n + 1)} {j : Fin n} (h1 : j.castSucc ≠ i) (h2 : j.succ ≠ i) :
@@ -193,9 +194,12 @@ theorem lift_Y (i : Fin (n + 1)) : lift d ((generators q t n).Y i) = d.Y i := by
   have key (l : List (Fin n)) {f : Fin n → (DoubleAffineHeckeAlgebra k q t n)ˣ}
       {g : Fin n → Aˣ} (h : ∀ j, lift d (f j : DoubleAffineHeckeAlgebra k q t n) = g j) :
       lift d (↑(l.map f).prod) = ↑(l.map g).prod := by
-    simp only [← Units.coeHom_apply, map_list_prod, List.map_map, Function.comp_def]
+    refine (List.prod_map_hom l f ((lift d).toMonoidHom.comp (Units.coeHom _))).symm.trans
+      (Eq.trans ?_ (List.prod_map_hom l g (Units.coeHom A)))
     exact congrArg List.prod (List.map_congr_left fun j _ => h j)
-  rw [CyclicData.Y_eq_prod, CyclicData.Y_eq_prod, map_mul, map_mul, map_mul, AlgHom.commutes,
+  rw [CyclicData.Y_eq_algebraMap_mul_prod_mul_inv_mul_prod,
+    CyclicData.Y_eq_algebraMap_mul_prod_mul_inv_mul_prod,
+    map_mul, map_mul, map_mul, AlgHom.commutes,
     key _ (lift_T d), lift_inv_π, key _ (lift_inv_T d)]
 
 end TauCeti.DoubleAffineHeckeAlgebra

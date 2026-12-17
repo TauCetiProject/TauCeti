@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import Mathlib.Data.List.Intervals
 
 /-!
 # Braids on the upper strands and ascending products of elementary braids
@@ -165,30 +166,42 @@ of the elementary braids lying in `[a, b)`. -/
 theorem prodSigmaIco_eq_prod_filter_finRange (a b : ℕ) :
     prodSigmaIco (n := n) a b =
       (((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).map sigma).prod := by
+  have indices (m : ℕ) :
+      ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m).map Fin.val =
+        List.Ico a (min (n - 1) m) := by
+    have hr : (List.finRange (n - 1)).map Fin.val = List.range (n - 1) := by
+      ext i
+      simp
+    rw [← Nat.zero_max a, ← List.Ico.filter_le, ← List.Ico.filter_lt, List.Ico.zero_bot,
+      ← hr, List.filter_filter, List.filter_map]
+    simp [Function.comp_def]
+  have step (m : ℕ) :
+      ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m + 1) =
+        ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m) ++
+          if h : a ≤ m ∧ m < n - 1 then [⟨m, h.2⟩] else [] := by
+    apply List.map_injective_iff.mpr Fin.val_injective
+    rw [List.map_append, indices, indices]
+    split_ifs with h
+    · rw [min_eq_right h.2, min_eq_right h.2.le, List.Ico.succ_top h.1]
+      rfl
+    · rcases le_or_gt (n - 1) m with hm | hm
+      · simp [min_eq_left hm, min_eq_left (Nat.le_succ_of_le hm)]
+      · rw [List.Ico.eq_nil_of_le (by omega), List.Ico.eq_nil_of_le (by omega)]
+        rfl
   induction b with
   | zero => simp [prodSigmaIco]
   | succ b ih =>
-    have hs (b : ℕ) : ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).SortedLT :=
-      ((List.sortedLT_finRange _).pairwise.filter _).sortedLT
-    rw [prodSigmaIco]
-    split_ifs with h
-    · have hl : ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b + 1) =
-          ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b) ++ [⟨b, h.2⟩] := by
-        refine (hs _).eq_of_mem_iff (List.Pairwise.sortedLT ?_) fun j ↦ ?_
-        · refine List.pairwise_append.2 ⟨(hs b).pairwise, List.pairwise_singleton _ _,
-            fun x hx y hy ↦ ?_⟩
-          simp only [List.mem_filter, decide_eq_true_eq] at hx
-          rw [List.mem_singleton.1 hy]
-          exact Fin.lt_def.2 hx.2.2
-        · simp [Fin.ext_iff]
-          omega
-      rw [ih, hl, List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
-    · rw [ih]
-      congr 2
-      refine List.filter_congr fun j _ ↦ ?_
-      have := j.isLt
-      simp only [decide_eq_decide]
-      omega
+    rw [prodSigmaIco, step, ih]
+    split_ifs <;> simp
+
+/-- A monoid homomorphism sends an ascending braid product to the ordered product of the
+images of the elementary braids with indices in `[a, b)`. -/
+theorem map_prodSigmaIco {M : Type*} [Monoid M] (f : BraidGroup n →* M) (a b : ℕ) :
+    f (prodSigmaIco a b) =
+      (((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).map
+        fun j ↦ f (sigma j)).prod := by
+  rw [prodSigmaIco_eq_prod_filter_finRange, ← List.prod_map_hom]
+  rfl
 
 /-- An elementary braid two or more steps away from every factor of an ascending product commutes
 with it. -/
