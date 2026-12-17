@@ -76,6 +76,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   coordinates of `Δ[1] ⊗ Δ[1]`.
 * `SSet.stdSimplex.objEquiv_objMk₁_zero`, `SSet.stdSimplex.objEquiv_objMk₁_last`: the extreme
   simplices `objMk₁ 0` and `objMk₁ (Fin.last _)` of `Δ[1]` are constant.
+* `SSet.stdSimplex.objEquiv_symm_notMem_boundary_iff`: a simplex of `Δ[n]` lies outside the
+  boundary `∂Δ[n]` exactly when its underlying morphism of `SimplexCategory` is an epimorphism.
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
@@ -519,6 +521,15 @@ lemma objEquiv_objMk₁_last (m : ℕ) :
     dsimp% objEquiv (objMk₁.{u} (Fin.last (m + 1))) = SimplexCategory.const ⦋m⦌ ⦋1⦌ 0 := by
   ext i : 3
   exact (objMk₁_apply_eq_zero_iff.{u} (Fin.last (m + 1)) i).2 (Fin.castSucc_lt_last i)
+
+/-- An `m`-simplex of `Δ[n]` lies outside the boundary `∂Δ[n]` exactly when its underlying
+morphism `⦋m⦌ ⟶ ⦋n⦌` is an epimorphism. -/
+lemma objEquiv_symm_notMem_boundary_iff {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
+    objEquiv.symm f ∉ (boundary.{u} n).obj (op ⦋m⦌) ↔ Epi f := by
+  simp only [boundary, Set.mem_ofPred, not_not, SimplexCategory.epi_iff_surjective]
+  rw [coe_asOrderHom_objEquiv_symm]
+  -- The concrete structure of `SimplexCategory` is given by `SimplexCategory.Hom.toOrderHom`.
+  exact Iff.rfl
 
 /-- The standard simplex functor `SimplexCategory ⥤ SSet` is dense. -/
 instance isDense : stdSimplex.{u}.IsDense := inferInstanceAs uliftYoneda.{u}.IsDense

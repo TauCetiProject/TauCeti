@@ -112,6 +112,10 @@ theorem floorIncl_inr_inl (a : FloorIndex ϱ b) : floorIncl μ ϱ b (.inr (.inl 
 theorem floorIncl_inr_inr (a : FloorIndex ϱ b) :
     floorIncl μ ϱ b (.inr (.inr a)) = .inr (.inr a.val) := (rfl)
 
+/-- `floorIncl μ ϱ b` enumerates the coordinates of `V_b` without repetition. -/
+theorem floorIncl_injective : Injective (floorIncl μ ϱ b) := by
+  rintro (i | a | a) (j | c | c) <;> simp [Subtype.ext_iff]
+
 variable (ι m ϱ) in
 /-- The order of the columns of `floorBasis`: the first pair of a hyperbolic basis of the middle
 block encloses the first vectors of the other pairs, then the `e_a`, the orthonormal part, the
@@ -231,6 +235,13 @@ def floorBasis :
     Matrix (SplitIndex ϱ μ) (SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) A :=
   ((1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b) *
     fromBlocks F.basisMatrix 0 0 1).submatrix id (floorOrder ι m ϱ b)
+
+/-- The matrix `F.floorBasis ϱ b` as a product: the block matrix of `F.basisMatrix` and the identity
+on the pairs `e_a`, `e*_a` with `b ≤ a`, its rows placed by `floorIncl` and its columns reordered by
+`floorOrder`. -/
+theorem floorBasis_def : F.floorBasis ϱ b =
+    ((1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b) *
+      fromBlocks F.basisMatrix 0 0 1).submatrix id (floorOrder ι m ϱ b) := (rfl)
 
 /-- The column `j` of `F.floorBasis ϱ b` is the vector of `F` or the basis vector `e_a`, `e*_a`
 that `floorOrder` puts in place `j`. The `simp` lemmas below evaluate it on each kind of index. -/
