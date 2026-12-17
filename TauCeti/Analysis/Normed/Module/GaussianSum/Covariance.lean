@@ -47,7 +47,7 @@ variable {ι κ Y : Type*} [Fintype ι] [Fintype κ]
 /-- Domination of all scalar covariance forms reverses the probabilities of symmetric convex
 sets for finite real Gaussian sums. It suffices that the larger synthesis map has measurable
 preimage of the set; no measurable-space structure on the ambient normed space is needed. -/
-theorem gaussianSum_measure_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
+theorem gaussianSum_measure_ge_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2)
     {C : Set Y} (hC : MeasurableSet (gaussianSumCLM y ⁻¹' C)) (hCc : Convex ℝ C)
     (hneg : ∀ z ∈ C, -z ∈ C) :
@@ -73,7 +73,7 @@ theorem gaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → Y) (y : κ → 
     (Metric.isClosed_closedBall.preimage (gaussianSumCLM x).continuous).measurableSet
   have hy : MeasurableSet (gaussianSumCLM y ⁻¹' Metric.closedBall 0 t) :=
     (Metric.isClosed_closedBall.preimage (gaussianSumCLM y).continuous).measurableSet
-  have hc := gaussianSum_measure_le_of_weakTwo_le x y h hy (convex_closedBall (0 : Y) t)
+  have hc := gaussianSum_measure_ge_of_weakTwo_le x y h hy (convex_closedBall (0 : Y) t)
     (fun z hz ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hz)
   have hcomp := tsub_le_tsub_left hc (1 : ℝ≥0∞)
   rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcomp
