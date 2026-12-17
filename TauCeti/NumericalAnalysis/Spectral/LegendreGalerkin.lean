@@ -129,13 +129,13 @@ theorem mem_range_lglNodes_iff {n : ℕ} {x : ℝ} :
       x = -1 ∨ (derivative (monic (jacobiMeasure 0 0) (n + 1))).eval x = 0 ∨ x = 1 := by
   have hμ := isOrthogonalityMeasure_jacobiMeasure_one_one
   have hn : (n : ℝ) + 1 ≠ 0 := by positivity
-  rw [derivative_monic_jacobiMeasure (by norm_num) (by norm_num), zero_add, eval_mul, eval_C,
-    mul_eq_zero, or_iff_right hn, ← IsRoot.def, ← mem_roots (monic_ne_zero _ n),
-    hμ.mem_roots_monic_iff]
+  rw [derivative_monic_jacobiMeasure (by norm_num) (by norm_num)]
   simp only [mem_range, Fin.exists_fin_succ (P := fun i ↦ lglNodes n i = x),
     Fin.exists_fin_succ' (P := fun i : Fin (n + 1) ↦ lglNodes n i.succ = x), lglNodes_zero,
     lglNodes_succ_castSucc, Fin.succ_last, lglNodes_last, eq_comm (a := (-1 : ℝ)),
     eq_comm (a := (1 : ℝ))]
+  rw [← hμ.mem_roots_monic_iff]
+  simp [hn, mem_roots (monic_ne_zero _ n), IsRoot.def]
 
 /-! ### The interpolant -/
 
@@ -275,19 +275,22 @@ theorem existsUnique_legendreGalerkin {α : ℝ} (hα : 0 ≤ α) (n : ℕ) (f :
   -- The form is positive definite on the trial space, hence nondegenerate.
   let B : LinearMap.BilinForm ℝ V := (galerkinForm α).comp V.subtype V.subtype
   have hB : B.Nondegenerate := by
-    have hpos (p : V) (hp : p ≠ 0) : 0 < B p p :=
-      galerkinForm_self_pos hα (fun h ↦ hp (Subtype.ext h)) ((hV p).1 p.property).2.1
+    have hpos (p : V) (hp : p ≠ 0) : 0 < B p p := by
+      simp only [B, LinearMap.BilinForm.comp_apply, Submodule.subtype_apply]
+      exact galerkinForm_self_pos hα (fun h ↦ hp (Subtype.ext h)) ((hV p).1 p.property).2.1
     constructor <;> intro p hp <;> by_contra h <;> exact (hpos p h).ne' (hp p)
   -- The load is a linear functional on the trial space.
   let L : Module.Dual ℝ V := (legendreForm (lglInterpolant n f)).comp V.subtype
   have hsol (U : V) : IsLegendreGalerkinSolution α n f U ↔ B.toDual hB U = L := by
     obtain ⟨hdeg, hl, hr⟩ := (hV U).1 U.property
     simp only [isLegendreGalerkinSolution_iff, hdeg, hl, hr, true_and, integral_eq_galerkinForm,
-      ← pairing_jacobiMeasure_zero_zero]
-    refine ⟨fun h ↦ LinearMap.ext fun v ↦ ?_, fun h v hv hvl hvr ↦ ?_⟩
+      ← pairing_jacobiMeasure_zero_zero, LinearMap.ext_iff, LinearMap.BilinForm.toDual_def,
+      B, LinearMap.BilinForm.comp_apply, L, LinearMap.comp_apply, Submodule.subtype_apply,
+      legendreForm_apply]
+    refine ⟨fun h v ↦ ?_, fun h v hv hvl hvr ↦ ?_⟩
     · obtain ⟨hv, hvl, hvr⟩ := (hV v).1 v.property
       exact h v hv hvl hvr
-    · exact LinearMap.congr_fun h ⟨v, (hV v).2 ⟨hv, hvl, hvr⟩⟩
+    · exact h ⟨v, (hV v).2 ⟨hv, hvl, hvr⟩⟩
   refine ⟨(B.toDual hB).symm L, (hsol _).2 ((B.toDual hB).apply_symm_apply L), fun U hU ↦ ?_⟩
   have hUV : U ∈ V := (hV U).2 ⟨hU.1, hU.2.1, hU.2.2.1⟩
   exact congrArg Subtype.val ((B.toDual hB).eq_symm_apply.2 ((hsol ⟨U, hUV⟩).1 hU))
