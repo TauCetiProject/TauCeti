@@ -170,7 +170,7 @@ private theorem pairwise_inner_eq_zero (he : IsEigenExpansion T lam φ) (x : E) 
 /-- **The norm in an eigen-expansion**: `‖T x‖² = ∑ⱼ λⱼ² |⟪φⱼ, x⟫|²`. -/
 theorem hasSum_norm_apply_sq (he : IsEigenExpansion T lam φ) (x : E) :
     HasSum (fun j ↦ lam j ^ 2 * ‖⟪φ j, x⟫_𝕜‖ ^ 2) (‖T x‖ ^ 2) := by
-  convert TauCeti.hasSum_norm_sq_of_pairwise_inner_eq_zero (he.pairwise_inner_eq_zero x) 
+  convert TauCeti.hasSum_norm_sq_of_pairwise_inner_eq_zero (he.pairwise_inner_eq_zero x)
     (he.hasSum x) using 2 with j
   rcases (he.nonneg j).eq_or_lt with hj | hj
   · simp [← hj]
