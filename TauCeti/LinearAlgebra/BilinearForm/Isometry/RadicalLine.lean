@@ -21,10 +21,15 @@ the quotient's isometry group by the additive dual of the quotient.
 The kernel consists of shears `x ↦ x + μ([x]) • b`. It acts simply transitively
 on the linear forms taking the value one on `b`. For alternating forms, the
 difference between transvections along `v + b` and `v` realizes such a shear.
-For the integral homology of a surface with two boundary circles, take
-`b` to be a boundary class. To generate its symplectic stabilizer, it suffices
-to reach every quotient isometry and these paired transvections for a family
-of directions spanning the quotient.
+
+Over the integers, assume there is a functional taking the value one on `b`
+and the induced pairing maps the quotient by `ℤ ∙ b` onto its dual. A subgroup
+of the stabilizer is then the whole stabilizer if it surjects onto the quotient
+isometry group and contains the paired transvections for a family of directions
+spanning the quotient. The motivating example is the integral homology of a
+connected compact oriented surface with two boundary circles. Either boundary
+class is primitive, and capping the boundary circles gives the unimodular
+intersection pairing on the quotient.
 
 ## References
 
@@ -180,7 +185,8 @@ noncomputable def radicalLineSection (hf : f b = 1) :
     rw [radicalLineReduction_apply_mk, radicalLineSection_apply, Dual.mk_lineLift]
 
 /-- The extension of the isometry group of the quotient by its additive dual.
-The fixed radical vector identifies the scalar ring with its span. -/
+The normalization `f b = 1` makes `r ↦ r • b` injective, so the shears identify the dual
+of the quotient with the kernel of reduction. -/
 noncomputable def radicalLineExtension (hf : f b = 1) :
     GroupExtension (Multiplicative (Dual R (M ⧸ R ∙ b)))
       (MulAction.stabilizer B.isometryGroup b)
