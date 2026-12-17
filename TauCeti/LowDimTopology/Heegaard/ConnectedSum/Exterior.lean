@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Iterate
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Minus
 public import TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Summand
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # The graded hat homology of `#ᵏ (S¹ × S²)` is an exterior algebra
@@ -35,16 +36,19 @@ Maslov grading the generator of `s` lies `#s` degrees below the top generator of
   (`IsMaslovGrading.mem_hatHomologyGrading_piece_iterateSumCircleTimesSphere_lensSpace_iff`),
   so that piece of `HF̂` has dimension `k.choose i`
   (`IsMaslovGrading.finrank_hatHomologyGrading_piece_iterateSumCircleTimesSphere_lensSpace`).
-  The absolute grading of Ozsváth and Szabó puts the top generator in degree `k / 2`
+  For gradings normalized so that the generator of `S³` has degree `0` and the one-handle maps
+  have degree `1 / 2`, the top generator has degree `k / 2`
   (`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphere_lensSpace_grading_eq` at `ε = 0`), so
-  `HF̂(#ᵏ (S¹ × S²))` is `Λ^* H¹(#ᵏ (S¹ × S²); 𝔽₂)` with `Λ^i` placed in degree `k / 2 - i`.
+  `Λ^i 𝔽₂ᵏ` sits in degree `k / 2 - i`. That this normalization is the absolute grading of Ozsváth
+  and Szabó, and the identification of `𝔽₂ᵏ` with `H¹(#ᵏ (S¹ × S²); 𝔽₂)`, are not formalized here.
 * **The bottom of the tower.** The minus differential vanishes as well, so the image of `HF^∞` in
   `HF⁺` is all of `HF⁺`, and its least degree is that of the class `U⁻¹ x` of the bottom generator
   `x`, that of `Finset.univ`: `gr(∅) - k + 2`
   (`IsMaslovGrading.towerBottom_iterateSumCircleTimesSphere_lensSpace`).
-  In the absolute grading, and in the conventions of Ozsváth and Szabó, which lower the degrees of
-  `HF⁺` here by two (see `TauCeti.LowDimTopology.Heegaard.Flavor.Tower`), this least degree is
-  `-k / 2`.
+  Under the one-handle normalization of
+  `TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphere_lensSpace_grading_eq`, and in the
+  conventions of Ozsváth and Szabó, which lower the degrees of `HF⁺` here by two (see
+  `TauCeti.LowDimTopology.Heegaard.Flavor.Tower`), this least degree is `-k / 2`.
 
 The identification is one of graded vector spaces. The exterior algebra structure of
 `HF̂(#ᵏ (S¹ × S²))` as a module over `Λ^* (H₁(#ᵏ (S¹ × S²)) / Tors)`, through the action of
@@ -275,8 +279,9 @@ end Hat
 /-- **The bottom of the tower of `#ᵏ (S¹ × S²)`.** For every Maslov grading `gr`, the least degree
 of the image of `HF^∞` in `HF⁺` is `gr(∅) - k + 2`: the minus differential vanishes, and the
 bottom generator, that of `Finset.univ`, lies `k` degrees below the top one. With the top generator
-in the absolute degree `k / 2` this is `2 - k / 2`, which is `-k / 2` in the conventions of
-Ozsváth and Szabó. -/
+in degree `k / 2`, as under the one-handle normalization of
+`iterateSumCircleTimesSphere_lensSpace_grading_eq`, this is `2 - k / 2`, which is `-k / 2` in the
+conventions of Ozsváth and Szabó. -/
 theorem IsMaslovGrading.towerBottom_iterateSumCircleTimesSphere_lensSpace {k : ℕ}
     {gr : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).Generator → ℚ}
     (h : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).IsMaslovGrading
