@@ -289,7 +289,7 @@ instance : SetLike.GradedMonoid (dualWeylModule R N : (Fin n → ℕ) → _) whe
     rw [mem_dualWeylModule]
     refine ⟨fun m hm s => ?_, fun s t _ => by simp⟩
     rw [← C_1, mem_support_iff, coeff_C] at hm
-    obtain rfl : m = 0 := by by_contra h; exact hm (ite_eq_right_iff.mpr fun h' => absurd h'.symm h)
+    obtain rfl : m = 0 := by by_contra h; exact hm (ite_eq_right_iff.mpr fun h' => absurd h' h)
     simp
   mul_mem := by
     classical
@@ -440,15 +440,15 @@ theorem mvPolynomialMinor_mem_restrictSupport {k : ℕ} (hk : k ≤ n) (r : Fin 
     simp [monomial_sum_one, X]
   rw [h_prod, monomial_mem_restrictSupport]
   refine Or.inl fun s => ?_
-  simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Prod.mk.injEq]
+  simp only [sum_apply, Finsupp.single_apply, Prod.mk.injEq]
   rw [Finset.sum_comm]
-  have h_inner (i : Fin k) : (∑ a, if r (σ i) = a ∧ Fin.castLE hk i = s then 1 else 0) =
-      if Fin.castLE hk i = s then 1 else 0 := by
-    by_cases h : Fin.castLE hk i = s <;> simp [h]
+  have h_inner (i : Fin k) : (∑ a, if a = r (σ i) ∧ s = Fin.castLE hk i then 1 else 0) =
+      if s = Fin.castLE hk i then 1 else 0 := by
+    by_cases h : s = Fin.castLE hk i <;> simp [h]
   simp only [h_inner, Finset.sum_boole, initialColumns]
   split_ifs with hs
   · rw [Nat.cast_eq_one, Finset.card_eq_one]
-    exact ⟨⟨s, hs⟩, by ext i; simp [Fin.ext_iff]⟩
+    exact ⟨⟨s, hs⟩, by ext i; simp [Fin.ext_iff, eq_comm]⟩
   · simp only [Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     exact fun i _ h => hs (h ▸ i.isLt)
 

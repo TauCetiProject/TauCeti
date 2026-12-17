@@ -13,10 +13,12 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.LineShift
+import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Comparison
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
-# Fourier type and the complex method: Peetre's embedding into the second mean space
+# Fourier type and the complex method: Peetre's embedding into the real method
 
 Let `(X₀, X₁)` be a compatible couple of complex Banach spaces and `0 < θ < 1`. Suppose that `Xⱼ`
 has the Fourier bound `Aⱼ` at the exponents `(pⱼ, qⱼ)` on the line (`TauCeti.FourierBound`); for
@@ -28,11 +30,16 @@ representation with exponents `q₀, q₁`, and its second mean is controlled by
 
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.secondMean_toSum_le`). The identity of the sum
 space is therefore a continuous linear map from `[X₀, X₁]_θ` into the second mean space
-`S(θ; q₀, q₁)` (`TauCeti.CompatibleCouple.ComplexMethodSpace.toMeanSpace`). With the conjugate
-exponents `qⱼ = pⱼ'` this is Peetre's embedding `[X₀, X₁]_θ ⊆ (X₀, X₁)_{θ, p'}`, where
-`1 / p = (1 - θ) / p₀ + θ / p₁`, in its second mean form: by Lions and Peetre the second mean
-with exponents `p₀'`, `p₁'` is an equivalent norm on the real interpolation space
-`(X₀, X₁)_{θ, p'}`.
+`S(θ; q₀, q₁)` (`TauCeti.CompatibleCouple.ComplexMethodSpace.toMeanSpace`). By Lions and Peetre
+the second mean with exponents `q₀`, `q₁` is an equivalent norm on the real interpolation space
+`(X₀, X₁)_{θ,q}` of the `K`-method, `1 / q = (1 - θ) / q₀ + θ / q₁`
+(`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`), so the identity of the sum space is
+also a continuous linear map `[X₀, X₁]_θ → (X₀, X₁)_{θ,q}` of norm at most
+`4 max(1 / θ, 1 / (1 - θ)) e max(A₀, A₁)`
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.toKMethodSpace`). With the conjugate exponents
+`qⱼ = pⱼ'` the exponent `q` is the conjugate `p'` of the exponent `p` with
+`1 / p = (1 - θ) / p₀ + θ / p₁`, and this is Peetre's embedding `[X₀, X₁]_θ ⊆ (X₀, X₁)_{θ,p'}`
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.toSum_mem_kMethod_of_holderConjugate`).
 
 ## The argument
 
@@ -437,6 +444,31 @@ theorem toSum_mem_secondMeanDomain (hA₀ : FourierBound X₀ ℝ p₀ q₀ A₀
   C.mem_secondMeanDomain_iff.2
     ((secondMean_toSum_le hA₀ hA₁ hθ u).trans_lt ENNReal.ofReal_lt_top)
 
+/-- If `X₀` and `X₁` have the Fourier bounds `A₀` at `(p₀, q₀)` and `A₁` at `(p₁, q₁)` on the
+line, then every element of `[X₀, X₁]_θ` lies in the real interpolation space `(X₀, X₁)_{θ,q}`,
+`1 / q = (1 - θ) / q₀ + θ / q₁`. -/
+theorem toSum_mem_kMethod {q : ℝ≥0∞} (hA₀ : FourierBound X₀ ℝ p₀ q₀ A₀)
+    (hA₁ : FourierBound X₁ ℝ p₁ q₁ A₁) (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (u : C.ComplexMethodSpace θ) : toSum u ∈ C.kMethod θ q :=
+  secondMeanDomain_eq_kMethod C hθ Fact.out Fact.out hq ▸ toSum_mem_secondMeanDomain hA₀ hA₁ hθ u
+
+/-- **Peetre's embedding `[X₀, X₁]_θ ⊆ (X₀, X₁)_{θ,p'}`.** If `X₀` and `X₁` have the Fourier
+bounds `A₀` at `(p₀, p₀')` and `A₁` at `(p₁, p₁')` on the line, that is, Fourier type `p₀` and
+`p₁`, and `1 / p = (1 - θ) / p₀ + θ / p₁`, then `[X₀, X₁]_θ` is contained in the real
+interpolation space `(X₀, X₁)_{θ,p'}` of the conjugate exponent `p'`. -/
+theorem toSum_mem_kMethod_of_holderConjugate {p q : ℝ≥0∞} [p₀.HolderConjugate q₀]
+    [p₁.HolderConjugate q₁] [p.HolderConjugate q] (hA₀ : FourierBound X₀ ℝ p₀ q₀ A₀)
+    (hA₁ : FourierBound X₁ ℝ p₁ q₁ A₁) (hθ : θ ∈ Ioo 0 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (u : C.ComplexMethodSpace θ) : toSum u ∈ C.kMethod θ q := by
+  have hq := inv_conjExponent_eq_of_inv_eq (ENNReal.HolderConjugate.one_le p₀ q₀)
+    (ENNReal.HolderConjugate.one_le p₁ q₁) (Ioo_subset_Icc_self hθ) hp
+  rw [ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q),
+    ENNReal.HolderConjugate.conjExponent_eq (p := p₀) (q := q₀),
+    ENNReal.HolderConjugate.conjExponent_eq (p := p₁) (q := q₁)] at hq
+  exact toSum_mem_kMethod hA₀ hA₁ hθ hq u
+
 variable [hθ : Fact (θ ∈ Ioo 0 1)]
 
 /-- **Peetre's embedding into the second mean space.** If `X₀` and `X₁` have the Fourier bounds
@@ -477,6 +509,63 @@ theorem toMeanSpace_ofInter (x : C.inter) :
     toMeanSpace hA₀ hA₁ (ofInter θ x) = MeanSpace.ofInter θ q₀ q₁ x := by
   ext
   simp [toSum_ofInter (Ioo_subset_Icc_self hθ.out)]
+
+section KMethod
+
+variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- **Peetre's embedding into the real interpolation space.** If `X₀` and `X₁` have the Fourier
+bounds `A₀` at `(p₀, q₀)` and `A₁` at `(p₁, q₁)` on the line and
+`1 / q = (1 - θ) / q₀ + θ / q₁`, the identity of the sum space is a continuous linear map
+`[X₀, X₁]_θ → (X₀, X₁)_{θ,q}` of norm at most `4 max(1 / θ, 1 / (1 - θ)) e max(A₀, A₁)`
+(`ComplexMethodSpace.norm_toKMethodSpace_le`). It is `toMeanSpace` followed by the identification
+`MeanSpace.equivKMethodSpace` of the second mean space with `(X₀, X₁)_{θ,q}`. For conjugate
+exponents `qⱼ = pⱼ'` the exponent `q` is the conjugate `p'` of the exponent `p` with
+`1 / p = (1 - θ) / p₀ + θ / p₁` (`TauCeti.inv_conjExponent_eq_of_inv_eq`). -/
+def toKMethodSpace (hA₀ : FourierBound X₀ ℝ p₀ q₀ A₀) (hA₁ : FourierBound X₁ ℝ p₁ q₁ A₁)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) :
+    C.ComplexMethodSpace θ →L[ℂ] C.KMethodSpace θ q :=
+  (MeanSpace.equivKMethodSpace C θ hq : C.MeanSpace θ q₀ q₁ →L[ℂ] C.KMethodSpace θ q).comp
+    (toMeanSpace hA₀ hA₁)
+
+variable (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+
+/-- `toKMethodSpace` lies over the identity of the sum space. -/
+@[simp]
+theorem toSumₗ_toKMethodSpace (u : C.ComplexMethodSpace θ) :
+    KMethodSpace.toSumₗ (toKMethodSpace hA₀ hA₁ hq u) = toSum u := by
+  simp [toKMethodSpace]
+
+/-- The norm of `(X₀, X₁)_{θ,q}` is at most `4 max(1 / θ, 1 / (1 - θ)) e max(A₀, A₁)` times the
+complex interpolation norm. -/
+theorem norm_toKMethodSpace_le (u : C.ComplexMethodSpace θ) :
+    ‖toKMethodSpace hA₀ hA₁ hq u‖ ≤
+      4 * max θ⁻¹ (1 - θ)⁻¹ * (Real.exp 1 * max A₀ A₁) * ‖u‖ := by
+  have hc : 0 ≤ 4 * max θ⁻¹ (1 - θ)⁻¹ := by
+    have := hθ.out.1
+    positivity
+  rw [mul_assoc]
+  exact (MeanSpace.norm_equivKMethodSpace_le hq _).trans
+    (mul_le_mul_of_nonneg_left (norm_toMeanSpace_le hA₀ hA₁ u) hc)
+
+/-- `toKMethodSpace` has norm at most `4 max(1 / θ, 1 / (1 - θ)) e max(A₀, A₁)`. -/
+theorem opNorm_toKMethodSpace_le : ‖toKMethodSpace (C := C) (θ := θ) hA₀ hA₁ hq‖ ≤
+    4 * max θ⁻¹ (1 - θ)⁻¹ * (Real.exp 1 * max A₀ A₁) :=
+  ContinuousLinearMap.opNorm_le_bound _ (by have := hθ.out.1; positivity)
+    (norm_toKMethodSpace_le hA₀ hA₁ hq)
+
+/-- `toKMethodSpace` is injective, since it lies over the identity of the sum space. -/
+theorem toKMethodSpace_injective :
+    Function.Injective (toKMethodSpace (C := C) (θ := θ) hA₀ hA₁ hq) :=
+  fun u v huv => toSum_injective (by simpa using congrArg KMethodSpace.toSumₗ huv)
+
+/-- `toKMethodSpace` is compatible with the inclusions of the intersection. -/
+@[simp]
+theorem toKMethodSpace_ofInter (x : C.inter) :
+    toKMethodSpace hA₀ hA₁ hq (ofInter θ x) = KMethodSpace.ofInter θ q hθ.out x :=
+  KMethodSpace.ext <| by simp [toSum_ofInter (Ioo_subset_Icc_self hθ.out)]
+
+end KMethod
 
 end ComplexMethodSpace
 
