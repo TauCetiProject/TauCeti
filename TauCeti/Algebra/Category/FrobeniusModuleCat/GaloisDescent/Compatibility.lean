@@ -73,6 +73,82 @@ local instance {R : Type u} [CommRing R] (e : R ≃+* R) :
 
 section Monoidal
 
+section Carriers
+
+/-! The carrier of a tensor product of difference modules is the tensor product of the carriers
+only after unfolding the monoidal structure. The following lemmas state the tensor operator and
+tensor products of horizontal maps on `M.carrier ⊗[S] N.carrier`, so that later proofs can
+rewrite with ordinary tensor product lemmas. -/
+
+variable {S : Type u} [CommRing S] {ρ : S →+* S}
+
+/-- The operator of a tensor product, applied on the tensor product of the carriers. -/
+private theorem tensor_frobenius_apply_map (M N : FrobeniusModuleCat ρ)
+    (x : M.carrier ⊗[S] N.carrier) :
+    (M ⊗ N).frobenius x = TensorProduct.map M.frobenius N.frobenius x :=
+  DFunLike.congr_fun (tensor_frobenius M N) x
+
+/-- A tensor product of horizontal maps, applied on the tensor product of the carriers. -/
+private theorem tensorHom_hom_f_apply_map {M M' N N' : FrobeniusModuleCat ρ} (f : M ⟶ M')
+    (g : N ⟶ N') (x : M.carrier ⊗[S] N.carrier) :
+    (f ⊗ₘ g).hom.f x = TensorProduct.map f.hom.f.hom g.hom.f.hom x := by
+  rw [tensorHom_hom_f]
+  exact LinearMap.congr_fun (ModuleCat.hom_tensorHom f.hom.f g.hom.f) x
+
+/-- A composite of horizontal maps out of a tensor product, applied on the tensor product of the
+carriers. -/
+private theorem tensor_comp_hom_f_apply {M N P Q : FrobeniusModuleCat ρ} (φ : M ⊗ N ⟶ P)
+    (ψ : P ⟶ Q) (x : M.carrier ⊗[S] N.carrier) :
+    (φ ≫ ψ).hom.f x = ψ.hom.f (φ.hom.f x) := by
+  rw [comp_hom_f]
+  exact ModuleCat.comp_apply φ.hom.f ψ.hom.f x
+
+/-- Horizontal maps out of a tensor product agree if they agree on pure tensors. -/
+private theorem tensor_hom_ext {M N P : FrobeniusModuleCat ρ} {φ ψ : M ⊗ N ⟶ P}
+    (hφψ : ∀ (m : M.carrier) (n : N.carrier), φ.hom.f (m ⊗ₜ n) = ψ.hom.f (m ⊗ₜ n)) :
+    φ = ψ :=
+  hom_ext (ModuleCat.MonoidalCategory.tensor_ext hφψ)
+
+end Carriers
+
+section ExtendScalarsCarriers
+
+/-! The carrier of a scalar extension of difference modules is the module scalar extension
+`L ⊗[K] X` only after unfolding `extendScalars`. The following lemmas evaluate the scalar
+extension of maps and its monoidal comparisons on pure tensors. -/
+
+variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+
+/-- The scalar extension of a horizontal map acts on pure tensors on the second factor. -/
+private theorem extendScalars_map_hom_f_tmul {X Y : FrobeniusModuleCat (σ : K →+* K)}
+    (φ : X ⟶ Y) (a : L) (x : X.carrier) :
+    ((extendScalars (algebraMap K L) h).map φ).hom.f (a ⊗ₜ[K, algebraMap K L] x) =
+      a ⊗ₜ[K, algebraMap K L] φ.hom.f x := by
+  rw [extendScalars_map_hom_f]
+  exact ModuleCat.ExtendScalars.map_tmul (algebraMap K L) φ.hom.f a x
+
+/-- The unit comparison of scalar extension sends `a` to `a ⊗ 1`. -/
+private theorem extendScalarsεIso_hom_hom_f_apply
+    (a : (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) :
+    (extendScalarsεIso (algebraMap K L) h).hom.hom.f a = a ⊗ₜ[K, algebraMap K L] (1 : K) := by
+  rw [extendScalarsεIso_hom_hom_f]
+  exact ModuleCat.extendScalars_ε_apply (algebraMap K L) a
+
+/-- The tensor comparison of scalar extension multiplies the coefficients of pure tensors. -/
+private theorem extendScalarsμIso_hom_hom_f_tmul (X Y : FrobeniusModuleCat (σ : K →+* K))
+    (a b : L) (x : X.carrier) (y : Y.carrier) :
+    (extendScalarsμIso (algebraMap K L) h X Y).hom.hom.f
+        (TensorProduct.tmul L
+          (M := ((extendScalars (algebraMap K L) h).obj X).carrier)
+          (N := ((extendScalars (algebraMap K L) h).obj Y).carrier)
+          (a ⊗ₜ[K, algebraMap K L] x) (b ⊗ₜ[K, algebraMap K L] y)) =
+      (a * b) ⊗ₜ[K, algebraMap K L] (x ⊗ₜ[K] y) := by
+  rw [extendScalarsμIso_hom_hom_f]
+  exact ModuleCat.extendScalars_μ_tmul (algebraMap K L) X.carrier Y.carrier a b x y
+
+end ExtendScalarsCarriers
+
 section CommRing
 
 variable (G : Type*) [Group G] {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
@@ -93,8 +169,13 @@ def unit (K : Type u) [CommRing K] [Algebra K L] [SMulCommClass G K L] (τ : L �
       change g • (algebraMap K L c * a) = algebraMap K L c * (g • a)
       rw [smul_mul', smul_algebraMap]⟩
   { representation := Representation.ofDistribMulAction K G _
-    map_smul := fun g a (v : L) ↦ smul_eq_mul a v ▸ smul_mul' g a v
+    map_smul := fun g a (v : L) ↦ by
+      -- The unit carrier is `L`: its scalar multiplication is multiplication in `L`, and the
+      -- representation acts by `g • ·`.
+      change g • (a * v) = g • a * g • v
+      exact smul_mul' g a v
     commute_frobenius := fun g v ↦
+      -- The unit carrier and its restriction of scalars have the elements of `L`.
       let v' : L := v
       (congrArg (fun x : L ↦ g • x)
         (tensorUnit_frobenius_apply (σ := (τ : L →+* L)) v')).trans
@@ -164,23 +245,27 @@ def tensorObj (D : GaloisDescentData G K M) (E : GaloisDescentData G K N) :
     -- The representation field is the tensor action viewed as a linear map over the base ring.
     change D.tensorRepMap E g ((M ⊗ N).frobenius v) =
       (M ⊗ N).frobenius (D.tensorRepMap E g v)
-    rw [D.tensorRepMap_apply E g ((M ⊗ N).frobenius v), D.tensorRepMap_apply E g v]
+    rw [D.tensorRepMap_apply E g ((M ⊗ N).frobenius v), D.tensorRepMap_apply E g v,
+      tensor_frobenius_apply_map, tensor_frobenius_apply_map]
     induction v using TensorProduct.inductionOn with
     | tmul m n =>
-      rw [tensor_frobenius_tmul, tensorSemilinear_tmul, tensorSemilinear_tmul,
-        tensor_frobenius_tmul, semilinearMap_apply, semilinearMap_apply, semilinearMap_apply,
+      rw [TensorProduct.map_tmul, tensorSemilinear_tmul, tensorSemilinear_tmul,
+        TensorProduct.map_tmul, semilinearMap_apply, semilinearMap_apply, semilinearMap_apply,
         semilinearMap_apply]
       exact congrArg₂ (· ⊗ₜ[L] ·) (D.commute_frobenius g m) (E.commute_frobenius g n)
-    | add x y hx hy =>
-      -- `(M ⊗ N).frobenius` is typed on `(M ⊗ N).carrier`, which is `M.carrier ⊗[L] N.carrier`
-      -- only after unfolding `ModuleCat.of`, so `rw [map_add]` cannot see its additions.
-      erw [map_add (M ⊗ N).frobenius, map_add, map_add, map_add (M ⊗ N).frobenius]
-      exact congrArg₂ (· + ·) hx hy
+    | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
 
 private theorem tensorRepMap_tmul (D : GaloisDescentData G K M)
     (E : GaloisDescentData G K N) (g : G) (m : M.carrier) (n : N.carrier) :
     D.tensorRepMap E g (m ⊗ₜ[L] n) = D.semilinearMap g m ⊗ₜ[L] E.semilinearMap g n :=
   (D.tensorRepMap_apply E g _).trans (D.tensorSemilinear_tmul E g m n)
+
+/-- The tensor descent action, applied on the tensor product of the carriers. -/
+private theorem tensorObj_representation_apply (D : GaloisDescentData G K M)
+    (E : GaloisDescentData G K N) (g : G) (x : M.carrier ⊗[L] N.carrier) :
+    (D.tensorObj E).representation g x = D.tensorSemilinear E g x :=
+  -- The representation field is defined by `tensorRepMap`, which wraps `tensorSemilinear`.
+  D.tensorRepMap_apply E g x
 
 /-- On pure tensors, the tensor descent action acts factorwise. -/
 @[simp]
@@ -199,22 +284,17 @@ theorem IsEquivariant.tensorHom {D : GaloisDescentData G K M} {E : GaloisDescent
     {f : M ⟶ M'} {g : N ⟶ N'} (hf : D.IsEquivariant D' f) (hg : E.IsEquivariant E' g) :
     (D.tensorObj E).IsEquivariant (D'.tensorObj E') (f ⊗ₘ g) := by
   rw [isEquivariant_iff] at hf hg ⊢
-  intro γ v
-  rw [tensorHom_hom_f]
+  -- The restricted carrier of `M ⊗ N` has the elements of `M.carrier ⊗[L] N.carrier`.
+  intro γ (v : M.carrier ⊗[L] N.carrier)
+  rw [tensorHom_hom_f_apply_map, tensorObj_representation_apply, tensorObj_representation_apply,
+    tensorHom_hom_f_apply_map]
   induction v using TensorProduct.inductionOn with
   | tmul m n =>
-    -- `v` lives on the restricted carrier of `M ⊗ N`, which is `M.carrier ⊗[L] N.carrier` only
-    -- after unfolding `ModuleCat.restrictScalars` and `ModuleCat.of`; hence `erw` here and below.
-    erw [ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f m n,
-      D'.tensorObj_representation_tmul E' γ (f.hom.f m) (g.hom.f n),
-      D.tensorObj_representation_tmul E γ m n,
-      ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f
-        (D.representation γ m) (E.representation γ n)]
+    rw [TensorProduct.map_tmul, tensorSemilinear_tmul, tensorSemilinear_tmul,
+      TensorProduct.map_tmul, semilinearMap_apply, semilinearMap_apply, semilinearMap_apply,
+      semilinearMap_apply]
     exact congrArg₂ (· ⊗ₜ[L] ·) (hf γ m) (hg γ n)
-  | add x y hx hy =>
-    erw [map_add (f.hom.f ⊗ₘ g.hom.f).hom, map_add ((D'.tensorObj E').representation γ),
-      map_add ((D.tensorObj E).representation γ), map_add (f.hom.f ⊗ₘ g.hom.f).hom]
-    exact congrArg₂ (· + ·) hx hy
+  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
 
 end CommRing
 
@@ -239,6 +319,7 @@ private theorem descendUnitLin_bijective (K : Type u) [Field K] [Algebra K L] [I
     (τ : L ≃+* L) (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
     Function.Bijective (descendUnitLin G K τ hτ) := by
   refine ⟨fun c₁ c₂ hc ↦ (algebraMap K L).injective (congrArg Subtype.val hc), fun ⟨a, ha⟩ ↦ ?_⟩
+  -- The invariant vector `a` lies in the restricted unit carrier, whose elements are those of `L`.
   let a' : L := a
   have ha' : ∀ g : G, g • a' = a' := fun g ↦
     (unit_representation_apply G τ hτ g a').symm.trans
@@ -261,6 +342,7 @@ private theorem descendUnitCarrierIso_commutes (K : Type u) [Field K] [Algebra K
     (m : (𝟙_ (FrobeniusModuleCat (σ : K →+* K))).carrier) :
     (descendUnitCarrierIso G K σ τ h hτ).hom ((𝟙_ (FrobeniusModuleCat (σ : K →+* K))).frobenius m) =
       ((unit G K τ hτ).descend h).frobenius ((descendUnitCarrierIso G K σ τ h hτ).hom m) := by
+  -- The unit carrier of `(K, σ)` has the elements of `K`.
   let c : K := m
   apply Subtype.ext
   refine (congrArg (algebraMap K L) (tensorUnit_frobenius_apply (σ := (σ : K →+* K)) c)).trans ?_
@@ -296,15 +378,17 @@ theorem extendScalars_map_descendUnitIso_comp_descendIso
           ((unit G K τ hτ).descendIso h).hom =
       𝟙 _ := by
   apply hom_ext
-  apply ModuleCat.hom_ext
-  refine LinearMap.ext_ring (R := L) ?_
-  simp only [comp_hom_f, id_hom_f, extendScalarsεIso_hom_hom_f, extendScalars_map_hom_f]
-  -- The composite is typed on the carriers of Frobenius scalar extensions, which are the module
-  -- scalar extensions `ModuleCat.extendScalars` only after unfolding; hence `erw`.
-  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.extendScalars_ε_apply,
-    ModuleCat.ExtendScalars.map_tmul, descendIso_hom_tmul,
-    descendUnitIso_hom_apply_val, map_one]
-  exact one_smul L (1 : L)
+  refine ConcreteCategory.ext_apply fun a ↦ ?_
+  rw [comp_hom_f, comp_hom_f, id_hom_f, ModuleCat.comp_apply, ModuleCat.comp_apply,
+    ModuleCat.id_apply, extendScalarsεIso_hom_hom_f_apply]
+  -- The pure tensor `a ⊗ 1` has its first factor in the unit carrier, which is `L` only after
+  -- unfolding, so the remaining comparisons are evaluated with `Eq.trans` rather than `rw`.
+  refine (congrArg _
+    (extendScalars_map_hom_f_tmul h (descendUnitIso G h hτ).hom a (1 : K))).trans ?_
+  refine ((unit G K τ hτ).descendIso_hom_tmul h a _).trans ?_
+  rw [descendUnitIso_hom_apply_val, map_one]
+  -- Scalar multiplication on the unit carrier is multiplication in `L`.
+  exact mul_one (M := L) a
 
 end Unit
 
@@ -375,24 +459,22 @@ private def descendTensorHom :
     (D.descend h) ⊗ (E.descend h) ⟶ (D.tensorObj E).descend h :=
   homMkOfFrobenius (D.descendTensorCarrierHom h E) fun x ↦ by
     let φ := TensorProduct.lift (D.descendTensorBilin h E)
+    revert x
+    -- The carrier of `D.descend h ⊗ E.descend h` has the elements of the tensor product of the
+    -- carriers (`tensor_carrier`).
+    refine fun (x : (D.descend h).carrier ⊗[K] (E.descend h).carrier) ↦ ?_
     -- The carrier map is the linear lift of the bilinear pairing on invariant vectors.
     change φ ((D.descend h ⊗ E.descend h).frobenius x) =
       ((D.tensorObj E).descend h).frobenius (φ x)
+    rw [tensor_frobenius_apply_map]
     induction x using TensorProduct.inductionOn with
     | tmul v w =>
       apply Subtype.ext
-      -- `x` lives on `(D.descend h ⊗ E.descend h).carrier`, which is the tensor product of the
-      -- invariant submodules only after unfolding `ModuleCat.of`; hence `erw` here and below.
-      erw [tensor_frobenius_tmul (D.descend h) (E.descend h) v w,
-        TensorProduct.lift.tmul, TensorProduct.lift.tmul, descend_frobenius_val,
-        D.descendTensorBilin_apply_val h E, D.descendTensorBilin_apply_val h E,
-        descend_frobenius_val, descend_frobenius_val, tensor_frobenius_tmul]
-      -- Both sides are `Φ_M v ⊗ Φ_N w`, typed on `(M ⊗ N).carrier` and its restriction.
-      rfl
-    | add x y hx hy =>
-      erw [map_add (D.descend h ⊗ E.descend h).frobenius, map_add φ, map_add φ,
-        map_add ((D.tensorObj E).descend h).frobenius]
-      rw [hx, hy]
+      rw [TensorProduct.map_tmul, TensorProduct.lift.tmul, TensorProduct.lift.tmul,
+        descend_frobenius_val, D.descendTensorBilin_apply_val h E,
+        D.descendTensorBilin_apply_val h E, descend_frobenius_val, descend_frobenius_val]
+      exact (tensor_frobenius_tmul M N v.val w.val).symm
+    | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
 
 omit [Finite G] in
 private theorem descendTensorHom_tmul_val (v : (D.descend h).carrier)
@@ -414,12 +496,16 @@ private theorem extendScalars_map_descendTensorHom_tmul
           (a ⊗ₜ[K, algebraMap K L] v) (b ⊗ₜ[K, algebraMap K L] w)) =
       ((D.descendIso h).hom.hom.f ⊗ₘ (E.descendIso h).hom.hom.f)
         ((a ⊗ₜ[K, algebraMap K L] v) ⊗ₜ[L] (b ⊗ₜ[K, algebraMap K L] w)) := by
-  simp only [comp_hom_f, extendScalarsμIso_hom_hom_f, extendScalars_map_hom_f]
-  -- The composite is typed on the carriers of Frobenius scalar extensions, which are the module
-  -- scalar extensions `ModuleCat.extendScalars` only after unfolding; hence `erw`.
-  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.extendScalars_μ_tmul,
-    ModuleCat.ExtendScalars.map_tmul, descendIso_hom_tmul, descendTensorHom_tmul_val,
-    ModuleCat.MonoidalCategory.tensorHom_tmul, descendIso_hom_tmul, descendIso_hom_tmul]
+  rw [tensor_comp_hom_f_apply, extendScalarsμIso_hom_hom_f_tmul, comp_hom_f]
+  -- The pure tensors live on carriers of scalar extensions and of tensor products, which are
+  -- `L ⊗[K] -` and `- ⊗[L] -` only after unfolding, so the remaining maps are evaluated with
+  -- `Eq.trans` rather than `rw`.
+  refine (ModuleCat.comp_apply _ _ _).trans ?_
+  refine (congrArg _
+    (extendScalars_map_hom_f_tmul h (D.descendTensorHom h E) (a * b) (v ⊗ₜ[K] w))).trans ?_
+  refine ((D.tensorObj E).descendIso_hom_tmul h _ _).trans ?_
+  refine Eq.trans ?_ (ModuleCat.MonoidalCategory.tensorHom_tmul _ _ _ _).symm
+  rw [descendTensorHom_tmul_val, descendIso_hom_tmul, descendIso_hom_tmul]
   exact (TensorProduct.smul_tmul_smul a b (v.val : M.carrier) (w.val : N.carrier)).symm
 
 omit [Finite G] in
@@ -493,18 +579,11 @@ theorem descendTensorIso_hom_naturality {D' : GaloisDescentData G K M'}
       (D.descendTensorIso h E).hom ≫
         (D.tensorObj E).descendMap h (D'.tensorObj E') (f ⊗ₘ g)
           (IsEquivariant.tensorHom hf hg) := by
-  apply hom_ext
-  apply ModuleCat.MonoidalCategory.tensor_ext
-  intro v w
-  apply Subtype.ext
-  simp only [comp_hom_f, tensorHom_hom_f]
-  -- The vectors live on carriers of tensor products of descended modules, which are tensor
-  -- products of invariant submodules only after unfolding `ModuleCat.of`; hence `erw`.
-  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
-    descendTensorIso_hom_tmul_val, descendMap_val, descendMap_val, descendMap_val,
-    descendTensorIso_hom_tmul_val, tensorHom_hom_f, ModuleCat.MonoidalCategory.tensorHom_tmul]
-  -- Both sides are `f v ⊗ g w`, typed on `(M' ⊗ N').carrier` and on `M'.carrier ⊗[L] N'.carrier`.
-  rfl
+  refine tensor_hom_ext fun v w ↦ Subtype.ext ?_
+  rw [tensor_comp_hom_f_apply, tensor_comp_hom_f_apply, tensorHom_hom_f_apply_map,
+    TensorProduct.map_tmul, descendTensorIso_hom_tmul_val, descendMap_val, descendMap_val,
+    descendMap_val, descendTensorIso_hom_tmul_val]
+  exact ((tensorHom_hom_f_apply_map f g _).trans (TensorProduct.map_tmul _ _ _ _)).symm
 
 end Tensor
 
@@ -798,8 +877,9 @@ def twistMap (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
     (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     D.twistModule g₀ hτ' ⟶ E.twistModule g₀ hτ' :=
   homMkOfFrobenius (M := D.twistModule g₀ hτ') (N := E.twistModule g₀ hτ') f.hom.f fun v ↦ by
+    -- The twisted module has the original carrier (`twistModule_carrier`), and the carrier map is
+    -- `f.hom.f` on it.
     let w : M.carrier := v
-    -- The carrier map is `f.hom.f` on the original carriers, which the twist retains.
     change f.hom.f ((D.twistModule g₀ hτ').frobenius w) =
       (E.twistModule g₀ hτ').frobenius (f.hom.f w)
     rw [D.twistModule_frobenius_apply g₀ hτ' w,

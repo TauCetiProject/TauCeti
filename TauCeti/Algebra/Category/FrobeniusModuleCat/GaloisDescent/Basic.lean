@@ -307,6 +307,13 @@ theorem IsEquivariant.inv {f : M ⟶ N} [IsIso f] (hf : D.IsEquivariant E f) :
     rw [ModuleCat.restrictScalars.map_apply]
     exact ModuleCat.hom_inv_apply e y
 
+variable {D E} in
+/-- The inverse of a horizontal isomorphism with equivariant forward map is equivariant. -/
+theorem IsEquivariant.iso_inv {e : M ≅ N} (he : D.IsEquivariant E e.hom) :
+    E.IsEquivariant D e.inv := by
+  rw [← IsIso.Iso.inv_hom]
+  exact he.inv
+
 /-- Equal equivariant horizontal maps descend to the same horizontal map. -/
 theorem descendMap_congr {f₁ f₂ : M ⟶ N} (hf₁ : D.IsEquivariant E f₁)
     (hf₂ : D.IsEquivariant E f₂) (hfg : f₁ = f₂) :
@@ -318,9 +325,7 @@ theorem descendMap_congr {f₁ f₂ : M ⟶ N} (hf₁ : D.IsEquivariant E f₁)
 def descendMapIso (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
     D.descend h ≅ E.descend h where
   hom := D.descendMap h E e.hom he
-  inv := E.descendMap h D e.inv (by
-    rw [← IsIso.inv_eq_of_hom_inv_id e.hom_inv_id]
-    exact he.inv)
+  inv := E.descendMap h D e.inv he.iso_inv
   hom_inv_id :=
     (D.descendMap_comp h E D _ _).trans <|
       (D.descendMap_congr h D _ D.isEquivariant_id e.hom_inv_id).trans (D.descendMap_id h)
@@ -337,9 +342,7 @@ theorem descendMapIso_hom (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
 /-- The inverse of a descended isomorphism is the descent of the original inverse. -/
 @[simp]
 theorem descendMapIso_inv (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
-    (D.descendMapIso h E e he).inv = E.descendMap h D e.inv (by
-      rw [← IsIso.inv_eq_of_hom_inv_id e.hom_inv_id]
-      exact he.inv) :=
+    (D.descendMapIso h E e he).inv = E.descendMap h D e.inv he.iso_inv :=
   (rfl)
 
 include h in
@@ -463,10 +466,9 @@ private theorem isEquivariant_extendDescendedMap (f : D.descend h ⟶ E.descend 
     have hx : F w = (f.hom.f x).val := D.extendDescendedMap_on_invariants h E f x
     rw [(D.representation.mem_invariants w).mp hw g, hx]
     exact (E.representation.mem_invariants _).mp (f.hom.f x).property g
-  let w : M.carrier := v
-  have hv := LinearMap.congr_fun he w
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, semilinearMap_apply, semilinearMap_apply] at hv
-  exact hv
+  -- Pointwise, `he` is the goal: composites of linear maps and `semilinearMap_apply` apply by
+  -- `rfl`, and `v` on the restricted carrier is an element of `M.carrier`.
+  exact LinearMap.congr_fun he v
 
 /-- Horizontal maps between the descended modules correspond to equivariant horizontal maps
 between the original modules. -/
