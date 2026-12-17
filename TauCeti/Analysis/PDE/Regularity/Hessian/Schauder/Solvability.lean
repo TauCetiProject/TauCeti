@@ -111,6 +111,12 @@ namespace TauCeti.CkHolderSpaceOn
 open Set Filter Topology TopologicalSpace
 open scoped NNReal
 
+-- The Laplacian `TauCeti.CkHolderSpaceOn.laplacianL` takes the normed structure of the Euclidean
+-- space from its inner product. Prefer that instance here too, so that no statement mixes it with
+-- `PiLp.normedSpace`: comparing the two instance paths unfolds the Hölder space `C^{2,α}(Ω)` and
+-- exceeds the heartbeat budget of the type-correctness check.
+attribute [local instance high] InnerProductSpace.toNormedSpace
+
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {E' : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
@@ -161,7 +167,7 @@ theorem exists_norm_le_mul_norm_nonDivergenceOperatorL (hα₀ : 0 < α) (hα₁
       ∀ u ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ,
         ‖u‖ ≤ C * ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ := by
   set B : ℝ≥0 := (n + 1) * K
-  have hKB : K ≤ B := le_mul_of_one_le_left K.property (by simp)
+  have hKB : K ≤ B := le_mul_of_one_le_left K.val_nonneg (by simp)
   obtain ⟨C, hC⟩ :=
     PDE.exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos
       hα₀ hα₁ hb hbdry (∑ _i : Fin (n + 1), ∑ _j : Fin (n + 1), (K : ℝ)) K K B hlam
@@ -314,7 +320,7 @@ private theorem exists_forall_norm_le_lineMap (hα₀ : 0 < α)
   · push_cast
     refine hball ((HolderSpace.norm_const_le _).trans ?_) ((hak i j).trans hK)
     rw [Matrix.one_apply]
-    split_ifs <;> simp [hK.trans' K.property]
+    split_ifs <;> simp [hK.trans' K.val_nonneg]
   · push_cast
     exact hball h0 ((hbk i).trans hK)
   · push_cast

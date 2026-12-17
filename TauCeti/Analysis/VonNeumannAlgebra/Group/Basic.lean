@@ -578,7 +578,7 @@ theorem groupVonNeumannCoeff_groupAlgebraToVonNeumannAlgebra (f : MonoidAlgebra 
       MonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs with hgh
     · subst hgh; simp
-    · simp [groupVonNeumannCoeff_leftRegular_of_ne (Ne.symm hgh)]
+    · simp [groupVonNeumannCoeff_leftRegular_of_ne hgh]
 
 @[simp]
 theorem groupVonNeumannTrace_groupAlgebraToVonNeumannAlgebra (f : MonoidAlgebra ℂ Γ) :
