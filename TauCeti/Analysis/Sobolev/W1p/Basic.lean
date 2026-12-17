@@ -496,6 +496,20 @@ theorem W1p.value_smul_ae (c : ℝ) (u : W1p mu Omega p) :
     ⇑(W1p.value (c • u)) =ᵐ[mu.restrict Omega] c • ⇑(W1p.value u) := by
   simpa only [map_smul] using Lp.coeFn_smul c (W1p.value u)
 
+/-- If the values of two Sobolev functions are almost everywhere `f` and `g`, the value of their
+sum is almost everywhere `f + g`. -/
+theorem W1p.value_add_ae_of_ae_eq {u v : W1p mu Omega p} {f g : E → ℝ}
+    (hu : W1p.value u =ᵐ[mu.restrict Omega] f) (hv : W1p.value v =ᵐ[mu.restrict Omega] g) :
+    W1p.value (u + v) =ᵐ[mu.restrict Omega] f + g :=
+  (W1p.value_add_ae u v).trans (hu.add hv)
+
+/-- If the value of a Sobolev function is almost everywhere `f`, the value of its multiple by `c`
+is almost everywhere `c • f`. -/
+theorem W1p.value_smul_ae_of_ae_eq (c : ℝ) {u : W1p mu Omega p} {f : E → ℝ}
+    (hu : W1p.value u =ᵐ[mu.restrict Omega] f) :
+    W1p.value (c • u) =ᵐ[mu.restrict Omega] c • f :=
+  (W1p.value_smul_ae c u).trans (hu.const_smul c)
+
 /-- The weak gradient of a scalar multiple of a Sobolev function is almost everywhere the scalar
 multiple of its weak gradient. -/
 theorem W1p.gradient_smul_ae (c : ℝ) (u : W1p mu Omega p) :
@@ -616,11 +630,12 @@ theorem W1p.toReal_eLpNorm_gradient_le_norm (u : W1p mu Omega p) {s : Set E}
   (ENNReal.toReal_mono (Lp.eLpNorm_ne_top _)
     (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl))).trans_eq (Lp.norm_def _).symm
 
-/-- A Sobolev inequality `‖u‖_{Lˢ} ≤ S ‖∇u‖_{Lᵖ}` puts the value of `u` in `Lˢ`. -/
-theorem W1p.memLp_value_of_eLpNorm_le {u : W1p mu Omega p} {s : ENNReal} {S : NNReal}
+/-- A Sobolev inequality `‖u‖_{Lˢ} ≤ S ‖∇u‖_{Lᵖ}`, `s ≠ 0`, puts the value of `u` in `Lˢ`. -/
+theorem W1p.memLp_value_of_eLpNorm_le {u : W1p mu Omega p} {s : ENNReal} {S : NNReal} (hs : s ≠ 0)
     (hS : eLpNorm (W1p.value u) s (mu.restrict Omega) ≤ S * ‖W1p.gradient u‖ₑ) :
     MemLp (W1p.value u) s (mu.restrict Omega) :=
-  memLp_iff.2 (hS.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
+  (memLp_iff_eLpNorm_of_ne_zero hs).2
+    (hS.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
 
 /-- A Sobolev inequality `‖u‖_{Lˢ} ≤ S ‖∇u‖_{Lᵖ}` in real form. -/
 theorem W1p.toReal_eLpNorm_value_le_mul_norm_gradient {u : W1p mu Omega p} {s : ENNReal}
@@ -980,6 +995,11 @@ for the ambient measure. -/
 theorem W1p.ext_value_ae_top {u v : W1p mu (⊤ : Opens E) p}
     (hvalue : W1p.value u =ᵐ[mu] W1p.value v) : u = v :=
   W1p.ext_value (Lp.ext (by rwa [Measure.ae_restrict_coe_opens_top]))
+
+/-- Two Sobolev functions are equal when their values agree almost everywhere on `Ω`. -/
+theorem W1p.ext_value_ae {u v : W1p mu Omega p}
+    (hvalue : W1p.value u =ᵐ[mu.restrict Omega] W1p.value v) : u = v :=
+  W1p.ext_value (Lp.ext hvalue)
 
 /-- The `Lᵖ` value projection of `W^{1,p}(Ω)` is injective. -/
 theorem W1p.value_injective :

@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
 import Mathlib.GroupTheory.IsPerfect
-import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -48,10 +50,9 @@ No field, nondegeneracy or invertibility of `2` is used.
 
 **Perfectness.** Over a field, let `B` be nondegenerate, let `Q` vanish on a subspace `W` of
 dimension at least two, and let the space have dimension at least five. Take independent vectors
-`e₁`, `e₂` of `W`, a vector `p` orthogonal to `e₁` with `B e₂ p = 1`, and a vector `q` with
-`B e₁ q = 1`. A vector outside the span of `e₁`, `e₂`, `p` and `q` can be made orthogonal to
-`e₁`, `e₂` and `p` without becoming a multiple of `e₁`; call the result `a`. Some vector
-orthogonal to `e₁` pairs to one with `a`, and making it orthogonal to `e₂` and `p` gives `b`. So
+`e₁`, `e₂` of `W` and a vector `p` orthogonal to `e₁` with `B e₂ p = 1`.
+`QuadraticMap.exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank` supplies vectors
+`a` and `b` orthogonal to `e₁`, `e₂` and `p` with `B a b = 1`. Thus
 `u = e₁`, `v = e₂`, `v' = p`, `a` and `b` form a configuration as above. The elementary orthogonal
 group is transitive on the nonzero singular vectors
 (`QuadraticMap.exists_mem_elementaryOrthogonalGroup_apply_eq`), and it normalizes its derived
@@ -197,81 +198,17 @@ theorem transvection_mem_commutator_elementaryOrthogonalGroup (hu : Q u = 0)
   -- Replace `v'` by the singular vector `v' - Q v' • v`, which satisfies the same hypotheses.
   refine transvection_mem_commutator_of_map_eq_zero (v := v) (v' := v' - Q v' • v) hu hux hv ?_ ?_
     huv ?_ hua hub hva hvb ?_ ?_ hab
-  · simp [sub_eq_add_neg, QuadraticMap.map_add Q, QuadraticMap.map_smul, hv, polar_comm Q v' v,
-      hvv']
+  · simp [apply_sub_smul_of_apply_eq_zero hv, polar_comm Q v' v, hvv']
   · simp [polar_sub_right, polar_smul_right, hvv', hvv]
   · simp [polar_sub_right, polar_smul_right, huv', huv]
   · simp [polar_sub_left, polar_smul_left, hv'a, hva]
   · simp [polar_sub_left, polar_smul_left, hv'b, hvb]
-
-/-- Let `e₂` be singular and orthogonal to `e₁`, and let `p` be orthogonal to `e₁` with
-`B e₂ p = 1`. Then every `y` orthogonal to `e₁` can be made orthogonal to `e₁`, `e₂` and `p` by
-subtracting a combination of `p` and `e₂`. -/
-private theorem exists_polar_sub_smul_sub_smul_eq_zero {e₁ e₂ p y : M} (he₂ : Q e₂ = 0)
-    (he₁e₂ : polar Q e₁ e₂ = 0) (he₁p : polar Q e₁ p = 0) (he₂p : polar Q e₂ p = 1)
-    (hy : polar Q e₁ y = 0) :
-    ∃ s t : R, polar Q e₁ (y - s • p - t • e₂) = 0 ∧ polar Q e₂ (y - s • p - t • e₂) = 0 ∧
-      polar Q p (y - s • p - t • e₂) = 0 := by
-  have he₂e₂ : polar Q e₂ e₂ = 0 := by rw [polar_self, he₂, smul_zero]
-  refine ⟨polar Q e₂ y, polar Q p y - polar Q e₂ y * polar Q p p, ?_, ?_, ?_⟩
-  · simp [polar_sub_right, polar_smul_right, hy, he₁p, he₁e₂]
-  · simp [polar_sub_right, polar_smul_right, he₂p, he₂e₂]
-  · simp [polar_sub_right, polar_smul_right, polar_comm Q p e₂, he₂p]
 
 end CommRing
 
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
-
-/-- A subspace `W` of dimension at least two contains a nonzero `e₁` and a vector `e₂` such that a
-nondegenerate polar form supplies a vector `p` dual to `e₂` and orthogonal to `e₁`, and a vector
-`q` pairing to one with `e₁`. -/
-private theorem exists_polar_eq_of_two_le_finrank (hQ : (polarBilin Q).Nondegenerate)
-    {W : Submodule K V} (hW₂ : 2 ≤ finrank K W) :
-    ∃ e₁ ∈ W, ∃ e₂ ∈ W, ∃ p q : V, e₁ ≠ 0 ∧ polar Q e₁ p = 0 ∧ polar Q e₂ p = 1 ∧
-      polar Q e₁ q = 1 := by
-  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank hW₂
-  have hli : LinearIndependent K ![(f 0 : V), (f 1 : V)] := by
-    convert hf.map' W.subtype (Submodule.ker_subtype W) using 1
-    ext i
-    fin_cases i <;> rfl
-  obtain ⟨p, hp₁, hp₂⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 0 1
-  obtain ⟨q, hq₁, -⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
-  exact ⟨f 0, (f 0).property, f 1, (f 1).property, p, q, hli.ne_zero 0, hp₁, hp₂, hq₁⟩
-
-/-- In the situation of `exists_polar_eq_of_two_le_finrank`, a vector outside the span of `e₁`,
-`e₂`, `p` and `q` yields two vectors `a` and `b` orthogonal to `e₁`, `e₂` and `p` with
-`B a b = 1`. -/
-private theorem exists_polar_eq_one_of_notMem_span (hQ : (polarBilin Q).Nondegenerate)
-    {e₁ e₂ p q y : V} (he₁ : e₁ ≠ 0) (he₂ : Q e₂ = 0) (he₁e₂ : polar Q e₁ e₂ = 0)
-    (he₁p : polar Q e₁ p = 0) (he₂p : polar Q e₂ p = 1) (he₁q : polar Q e₁ q = 1)
-    (hy : y ∉ Submodule.span K ({e₁, e₂, p, q} : Set V)) :
-    ∃ a b : V, polar Q e₁ a = 0 ∧ polar Q e₁ b = 0 ∧ polar Q e₂ a = 0 ∧ polar Q e₂ b = 0 ∧
-      polar Q p a = 0 ∧ polar Q p b = 0 ∧ polar Q a b = 1 := by
-  -- Make `y` orthogonal to `e₁` with `q`, then to `e₂` and `p`; the result `a` is not in `K ∙ e₁`.
-  have hy₁ : polar Q e₁ (y - polar Q e₁ y • q) = 0 := by
-    simp [polar_sub_right, polar_smul_right, he₁q]
-  obtain ⟨s, t, ha₁, ha₂, ha₃⟩ :=
-    exists_polar_sub_smul_sub_smul_eq_zero he₂ he₁e₂ he₁p he₂p hy₁
-  have hli : LinearIndependent K ![e₁, y - polar Q e₁ y • q - s • p - t • e₂] := by
-    refine (LinearIndependent.pair_iff' he₁).mpr fun c hc => hy ?_
-    have h : y = c • e₁ + t • e₂ + s • p + polar Q e₁ y • q := by
-      rw [hc]
-      module
-    rw [h]
-    exact add_mem (add_mem (add_mem (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp))))
-      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp))))
-      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-  generalize y - polar Q e₁ y • q - s • p - t • e₂ = a at ha₁ ha₂ ha₃ hli
-  -- Pair `a` to one with a vector `y'` orthogonal to `e₁`, and make `y'` orthogonal to `e₂`, `p`.
-  obtain ⟨y', hy'₁, hy'a⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 0 1
-  obtain ⟨s', t', hb₁, hb₂, hb₃⟩ :=
-    exists_polar_sub_smul_sub_smul_eq_zero he₂ he₁e₂ he₁p he₂p hy'₁
-  refine ⟨a, _, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, ?_⟩
-  simpa [polar_sub_right, polar_smul_right, polar_comm Q a p, ha₃, polar_comm Q a e₂, ha₂]
-    using hy'a
 
 /-- If the polar form is nondegenerate, `Q` vanishes on a subspace of dimension at least two and
 the space has dimension at least five, then some nonzero singular vector `u` has all its Eichler
@@ -282,23 +219,13 @@ private theorem exists_forall_transvection_mem_commutator (hQ : (polarBilin Q).N
     ∃ (u : V) (hu : Q u = 0), u ≠ 0 ∧ ∀ (x : V) (hux : polar Q u x = 0),
       transvection Q hu hux ∈
         ⁅elementaryOrthogonalGroup Q, elementaryOrthogonalGroup Q⁆ := by
-  obtain ⟨e₁, h₁, e₂, h₂, p, q, he₁, he₁p, he₂p, he₁q⟩ :=
-    exists_polar_eq_of_two_le_finrank hQ hW₂
-  -- Four vectors do not span a space of dimension at least five.
-  obtain ⟨y, hy⟩ : ∃ y, y ∉ Submodule.span K ({e₁, e₂, p, q} : Set V) := by
-    classical
-    by_contra! h
-    have hrank : Module.rank K (Submodule.span K ({e₁, e₂, p, q} : Set V)) ≤ 4 := by
-      have h₄ : ((({e₁, e₂, p, q} : Finset V).card : ℕ) : Cardinal) ≤ 4 :=
-        mod_cast Finset.card_le_four
-      have hcoe : (({e₁, e₂, p, q} : Finset V) : Set V) = {e₁, e₂, p, q} := by simp
-      rw [← hcoe]
-      exact (rank_span_finset_le (R := K) _).trans h₄
-    rw [Submodule.eq_top_iff'.mpr h, rank_top] at hrank
-    exact hrank.not_gt hV
-  obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, hab⟩ := exists_polar_eq_one_of_notMem_span hQ he₁
-    (hW.apply_eq_zero h₂) (hW.polar_eq_zero h₁ h₂) he₁p he₂p he₁q hy
-  exact ⟨e₁, hW.apply_eq_zero h₁, he₁, fun x hux =>
+  obtain ⟨e₁, h₁, e₂, h₂, hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
+  obtain ⟨p, he₁p, he₂p⟩ := hQ.1.exists_apply_eq_and_apply_eq hli 0 1
+  simp only [polarBilin_apply_apply] at he₁p he₂p
+  obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, -, hab⟩ :=
+    exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank hQ hV e₁ (hW.polar_eq_zero h₂ h₂)
+      (he₂p.trans_ne one_ne_zero)
+  exact ⟨e₁, hW.apply_eq_zero h₁, by simpa using hli.ne_zero 0, fun x hux =>
     transvection_mem_commutator_elementaryOrthogonalGroup _ hux (hW.apply_eq_zero h₂) he₂p
       (hW.polar_eq_zero h₁ h₂) he₁p ha₁ hb₁ ha₂ hb₂ ha₃ hb₃ hab⟩
 

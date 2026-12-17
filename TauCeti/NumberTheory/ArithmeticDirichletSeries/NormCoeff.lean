@@ -142,22 +142,20 @@ theorem normCoeff_map {L : Type*} [Field L] [NumberField L] (e : K ≃+* L)
   rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_nbij'
     (fun J ↦ ⟨Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)),
-      mem_nonZeroDivisors_of_ne_zero (by
-        simpa [Ideal.comap_mapRingEquiv_eq_bot_iff] using nonZeroDivisors.coe_ne_zero J)⟩)
+      mem_nonZeroDivisors_of_ne_zero
+        ((Ideal.comap_mapRingEquiv_eq_bot_iff _ e).not.2 (nonZeroDivisors.coe_ne_zero J))⟩)
     (fun I ↦ ⟨Ideal.comap (RingOfIntegers.mapRingEquiv e.symm) (I : Ideal (𝓞 K)),
-      mem_nonZeroDivisors_of_ne_zero (by
-        simpa [Ideal.comap_mapRingEquiv_eq_bot_iff] using nonZeroDivisors.coe_ne_zero I)⟩)
+      mem_nonZeroDivisors_of_ne_zero
+        ((Ideal.comap_mapRingEquiv_eq_bot_iff _ e.symm).not.2 (nonZeroDivisors.coe_ne_zero I))⟩)
     ?_ ?_ ?_ ?_ ?_ <;> intro a ha
   · simpa only [Ideal.mem_absNormFiber, Ideal.absNorm_comap_of_ringEquiv] using
       Ideal.mem_absNormFiber.1 ha
   · simpa only [Ideal.mem_absNormFiber, Ideal.absNorm_comap_of_ringEquiv] using
       Ideal.mem_absNormFiber.1 ha
-  · ext
-    simp [Ideal.comap_mapRingEquiv_trans, RingEquiv.symm_trans_self,
-      Ideal.comap_mapRingEquiv_refl]
-  · ext
-    simp [Ideal.comap_mapRingEquiv_trans, RingEquiv.self_trans_symm,
-      Ideal.comap_mapRingEquiv_refl]
+  · exact Subtype.ext <| (Ideal.comap_mapRingEquiv_trans _ _ _).trans <| by
+      rw [RingEquiv.symm_trans_self, Ideal.comap_mapRingEquiv_refl]
+  · exact Subtype.ext <| (Ideal.comap_mapRingEquiv_trans _ _ _).trans <| by
+      rw [RingEquiv.self_trans_symm, Ideal.comap_mapRingEquiv_refl]
   · rw [IdealArithmeticFunction.map_apply, ← IdealArithmeticFunction.zeroExtend_coe f]
 
 /-- **Absence of cancellation inside norm fibres**, for a nonnegative ideal arithmetic function:

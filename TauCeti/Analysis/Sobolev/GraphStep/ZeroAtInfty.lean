@@ -57,7 +57,8 @@ length one the `L¹` norm is at most the `Lᵖ` norm. These local `Lᵖ` norms t
 * `TauCeti.WeakDerivStep.norm_toZeroAtInfty_le`,
   `TauCeti.WeakDerivStep.norm_toZeroAtInfty_le_sqrt_two_mul_norm`: the supremum bounds
   `‖u‖_{Lᵖ} + ‖u'‖_{Lᵖ}` and `√2 ‖u‖_{W^{1,p}}`; `TauCeti.WeakDerivStep.opNorm_toZeroAtInfty_le`
-  bounds the norm of the embedding by `√2`.
+  bounds the norm of the embedding by `√2`, and `TauCeti.WeakDerivStep.norm_toZeroAtInfty_sub_lt`
+  turns `‖u - u₀‖ < r / 2` into `sup_t ‖u t - u₀ t‖ < r`.
 * `TauCeti.WeakDerivStep.integral_weakFDeriv_apply_one_eq_sub`,
   `TauCeti.WeakDerivStep.integral_weakFDeriv_apply_one_eq_zero`: the fundamental theorem of
   calculus `∫ r in s..t, u' r = u t - u s`, and `∫ r, u' r = 0` when `u'` is integrable.
@@ -283,6 +284,19 @@ theorem norm_toZeroAtInfty_le_sqrt_two_mul_norm (hp : p ≠ ∞)
 theorem opNorm_toZeroAtInfty_le (hp : p ≠ ∞) : ‖toZeroAtInfty (F := F) hp‖ ≤ √2 :=
   ContinuousLinearMap.opNorm_le_bound _ (by positivity)
     (norm_toZeroAtInfty_le_sqrt_two_mul_norm hp)
+
+/-- Paths close to `ξ₀` in `W^{1,p}` have continuous representatives uniformly close to that of
+`ξ₀`. -/
+theorem norm_toZeroAtInfty_sub_lt (hp : p ≠ ∞)
+    {ξ ξ₀ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    {r : ℝ} (h : ‖ξ - ξ₀‖ < r / 2) :
+    ‖toZeroAtInfty (F := F) hp ξ - toZeroAtInfty (F := F) hp ξ₀‖ < r := by
+  have h2 : √2 < 2 := (Real.sqrt_lt' two_pos).2 (by norm_num)
+  rw [← map_sub]
+  calc ‖toZeroAtInfty (F := F) hp (ξ - ξ₀)‖ ≤ √2 * ‖ξ - ξ₀‖ :=
+        norm_toZeroAtInfty_le_sqrt_two_mul_norm hp _
+    _ < r := by nlinarith [norm_nonneg (ξ - ξ₀), Real.sqrt_nonneg 2]
 
 /-- **The fundamental theorem of calculus.** The integrals of the weak derivative of a path are
 the increments of its continuous representative. -/

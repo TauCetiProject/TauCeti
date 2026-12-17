@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 
 /-!
 # Fundamental classes of the Latour cells and representing cell chain systems
@@ -55,6 +57,8 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
 
 * `IsMorseSmale.existsUnique_isFundamentalClassRel_morseLatourCell`: a Latour cell with collared
   boundary has exactly one fundamental class relative to its boundary.
+* `IsMorseSmale.isUnit_augment_of_isFundamentalClassRel_morseLatourCell`: a fundamental chain of
+  the Latour cell of a critical point of index `0`, a point, has unit augmentation.
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`: representing cell
   chain systems over a representing twisting chain system.
 * `IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`: both chain
@@ -133,6 +137,31 @@ private theorem isCollared_morseLatourCellBoundary {x : criticalPoints 𝓘(ℝ,
   · have := h.isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero hc hf hx
     exact isCollared_of_isEmpty _
   · exact hcol hx
+
+include h hf hc in
+/-- **A fundamental chain of the Latour cell of a critical point of index `0` has unit
+augmentation.** The Latour cell `Ū(x)` of a critical point `x` of index `0` is a single point, the
+constant half-trajectory at `x`, and its boundary is empty. A chain `a` representing a fundamental
+class of `Ū(x)` relative to its boundary, with coefficients in `k`, has a `0`-dimensional part of
+unit augmentation. -/
+theorem isUnit_augment_of_isFundamentalClassRel_morseLatourCell {k : Type} [CommRing k]
+    {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 0)
+    {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+      (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology 0}
+    (hμ : IsFundamentalClassRel μ)
+    {a : normalizedCubicalChainAlgebra (TopCat.of (hX.morseLatourCell c x)) k}
+    (ha : IsRepresentingChain a μ) :
+    IsUnit (NormalizedCubicalChain.augment _ k (a 0)) := by
+  have hx' := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
+  have := hX.subsingleton_morseLatourCell_of_manifoldMorseIndex_eq_zero (c := c) hf hx' hx
+  -- The cell is the constant half-trajectory `u` at `x`, which does not break.
+  have hu : ((x : M), fun _ ↦ (x : M)) ∈ hX.morseLatourCell c x := by
+    rw [hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf hx' hx]
+    exact mem_singleton _
+  have hub : (⟨_, hu⟩ : hX.morseLatourCell c x) ∉ hX.morseLatourCellBoundary c x := by
+    rw [h.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero hc hf hx]
+    exact notMem_empty _
+  exact ha.isUnit_augment_of_isFundamentalClassRel hμ hub
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 
@@ -280,7 +309,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
       exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _))
     (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc hdense x)
     (fun x y y' _ _ hy ↦ by
-      rw [hX.range_morseLatourCellComp_compl_prod_compl hc]
+      rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
     (fun x y _ _ p hp ⟨r, hr⟩ ↦ ?_)⟩
   -- A point of the boundary of the product is not a pair of unbroken (half-)trajectories.

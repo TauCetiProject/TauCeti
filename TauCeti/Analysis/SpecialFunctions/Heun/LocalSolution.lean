@@ -33,6 +33,7 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 
 * `TauCeti.mul_heunLocalCoeff_one`, `TauCeti.heunR_mul_heunLocalCoeff_add_two`: the recurrence.
 * `TauCeti.heunLocalCoeff_zero_left_succ`: for `a = 0`, every `cⱼ` with `j ≥ 1` vanishes.
+* `TauCeti.heunLocal_zero_left`: `Hl(0, q; α, β, γ, δ; z) = 1` for every `z`.
 * `TauCeti.le_radius_heunLocalSeries`, `TauCeti.hasSum_heunLocal`,
   `TauCeti.analyticOnNhd_heunLocal`: the series converges on `‖z‖ < min 1 ‖a‖` and its sum is
   analytic there.
@@ -118,6 +119,12 @@ theorem heunP_add_one (α β : ℂ) (n : ℕ) :
   push_cast
   ring
 
+/-- `Pₙ₊₁ = 0` exactly when `α = -n` or `β = -n`. -/
+@[simp]
+theorem heunP_add_one_eq_zero_iff (α β : ℂ) (n : ℕ) :
+    heunP α β (n + 1) = 0 ↔ α = -n ∨ β = -n := by
+  simp only [heunP_add_one, mul_eq_zero, add_eq_zero_iff_eq_neg']
+
 /-- The defining formula of `Qⱼ`. -/
 theorem heunQ_def (a α β γ δ : ℂ) (j : ℕ) :
     heunQ a α β γ δ j = (j : ℂ) * (((j : ℂ) - 1 + γ) * (1 + a) + a * δ + heunEps α β γ δ) :=
@@ -173,6 +180,14 @@ theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ
   rcases n with _ | n
   · simp
   · simp [heunLocalCoeff_add_two, heunR]
+
+/-- For `a = 0` every coefficient of `Hl` of positive index is `x / 0 = 0`, so
+`Hl(0, q; α, β, γ, δ; z) = 1` for every `z`. -/
+@[simp] theorem heunLocal_zero_left (q α β γ δ z : ℂ) : heunLocal 0 q α β γ δ z = 1 := by
+  rw [heunLocal_def, tsum_eq_single 0 fun j hj ↦ by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
+    rw [heunLocalCoeff_zero_left_succ, zero_mul]]
+  rw [heunLocalCoeff_zero, pow_zero, mul_one]
 
 /-- `Hl(a, q; α, β, γ, δ; 0) = 1`. -/
 @[simp] theorem heunLocal_zero : heunLocal a q α β γ δ 0 = 1 := by
@@ -321,7 +336,7 @@ theorem le_radius_heunLocalSeries :
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at ht
   simpa [ofScalars_norm] using
     (summable_norm_heunLocalCoeff_mul_pow (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
-      t.property ht')
+      t.val_nonneg ht')
 
 /-- For `a ≠ 0`, `Hl` is the sum of its Maclaurin series on the disc `‖z‖ < min 1 ‖a‖`. -/
 theorem hasFPowerSeriesOnBall_heunLocal (ha : a ≠ 0) :

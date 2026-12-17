@@ -5,17 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.Vandermonde
-public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.MvPolynomial
-public import Mathlib.Topology.Instances.Matrix
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.Matrix
-public import Mathlib.Topology.Metrizable.Basic
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
@@ -33,8 +26,8 @@ matrix norm.
 
 Matrices with countably many rows and columns are second countable when their entries are, and
 matrices with finitely many rows and columns are σ-compact, respectively locally compact, when
-their entries are. Matrices over a compact space are compact, and matrices over a totally
-disconnected space are totally disconnected.
+their entries are. Matrices over a compact space are compact, matrices over an `R1Space` form an
+`R1Space`, and matrices over a totally disconnected space are totally disconnected.
 
 Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, the action of
 `Mathlib.LinearAlgebra.Matrix.Action`; through the unit group, so does `GL n R`
@@ -67,7 +60,8 @@ Each characteristic coefficient is continuous over a commutative topological rin
 (`Matrix.continuous_charpoly_coeff`). The proof uses Mathlib's universal characteristic polynomial
 `Matrix.charpoly.univ`, whose coefficients are multivariate polynomials in the matrix entries;
 so is each coefficient of the reversed characteristic polynomial `det (1 - X A)`
-(`Matrix.continuous_charpolyRev_coeff`).
+(`Matrix.continuous_charpolyRev_coeff`), and over a Hausdorff ring the matrices with a given
+characteristic polynomial form a closed set (`Matrix.isClosed_setOf_charpoly_eq`).
 Hence two continuous maps `ρ ρ' : Γ → Mₙ(A)` into a Hausdorff topological ring whose
 characteristic polynomials agree on a dense subset of `Γ` have the same characteristic polynomial
 everywhere (`Matrix.charpoly_eq_of_dense`). In size two the characteristic polynomial is
@@ -86,19 +80,20 @@ A matrix-valued function converges exactly when each of its entries does
 (`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, Gram matrices of sesquilinear forms in
 any pair of finite bases converge exactly when the forms converge on all pairs of basis vectors
 (`LinearMap.tendsto_toMatrix₂_iff`). Square matrices tending to a matrix with nonzero determinant
-eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`). The matrices
-with nonnegative diagonal form a closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a
-T₁ space so do the matrices with prescribed entries at the positions satisfying a predicate
-(`Matrix.isClosed_setOfPred_forall_apply_eq`).
+eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`), and over an
+ordered ring the matrices close to the identity have `det (1 + Q) > 0`
+(`Matrix.eventually_det_one_add_pos`). The matrices with nonnegative diagonal form a closed set
+(`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with prescribed
+entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_forall_apply_eq`).
 
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
-`Matrix.ofHomeomorph` bundles `Matrix.of` as a homeomorphism `(m → n → α) ≃ₜ Matrix m n α`.
-Flattening a family of matrices `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a
-homeomorphism for the entrywise product topologies (`TauCeti.piMatrixHomeomorph`), matching
-`TauCeti.piMatrixLinearEquiv` as a bijection and yielding continuity of `piMatrixLinearEquiv` and
-its inverse.
+`Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
+matrices with a single column, whose inverse reads that column. Flattening a family of matrices
+`(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
+product topologies (`TauCeti.piMatrixHomeomorph`), matching `TauCeti.piMatrixLinearEquiv` as a
+bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
 
 ## References
 
@@ -144,6 +139,10 @@ instance {m n α : Type*} [TopologicalSpace α] [CompactSpace α] :
     CompactSpace (Matrix m n α) :=
   inferInstanceAs (CompactSpace (m → n → α))
 
+/-- Matrices over an `R1Space` form an `R1Space`. -/
+instance {m n α : Type*} [TopologicalSpace α] [R1Space α] : R1Space (Matrix m n α) :=
+  inferInstanceAs (R1Space (m → n → α))
+
 /-- Matrices over a totally disconnected space form a totally disconnected space. -/
 instance {m n α : Type*} [TopologicalSpace α] [TotallyDisconnectedSpace α] :
     TotallyDisconnectedSpace (Matrix m n α) :=
@@ -165,24 +164,26 @@ end TauCeti
 
 namespace Matrix
 
-/-- `Matrix.of` bundled as a homeomorphism between curried functions `m → n → α` and matrices
-`Matrix m n α` with the entrywise product topology. -/
-def ofHomeomorph {m n α : Type*} [TopologicalSpace α] : (m → n → α) ≃ₜ Matrix m n α where
-  toEquiv := of
-  continuous_toFun := continuous_id.matrixOf
-  continuous_invFun := continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
+/-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
+single column of a matrix as a vector. -/
+def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
+    (m → α) ≃ₜ Matrix m ι α where
+  toFun := replicateCol ι
+  invFun M i := M i default
+  left_inv _ := rfl
+  right_inv M := by
+    ext i j
+    rw [replicateCol_apply, Subsingleton.elim j default]
+  continuous_toFun := continuous_id.matrix_replicateCol
+  continuous_invFun := continuous_pi fun i ↦ continuous_id.matrix_elem i default
 
-@[simp]
-theorem ofHomeomorph_toEquiv {m n α : Type*} [TopologicalSpace α] :
-    (ofHomeomorph : (m → n → α) ≃ₜ Matrix m n α).toEquiv = of := (rfl)
+/-- `Matrix.replicateColHomeomorph` is `Matrix.replicateCol`. -/
+@[simp] theorem coe_replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
+    ⇑(replicateColHomeomorph m ι α) = replicateCol ι := (rfl)
 
-@[simp]
-theorem ofHomeomorph_apply {m n α : Type*} [TopologicalSpace α] (f : m → n → α) :
-    ofHomeomorph f = of f := (rfl)
-
-@[simp]
-theorem ofHomeomorph_symm_apply {m n α : Type*} [TopologicalSpace α] (A : Matrix m n α) :
-    ofHomeomorph.symm A = of.symm A := (rfl)
+/-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
+@[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
+    (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
 
 end Matrix
 
@@ -333,6 +334,16 @@ theorem continuous_charpoly_coeff (k : ℕ) :
       (continuous_pi fun ij => continuous_id.matrix_elem ij.1 ij.2)
   simpa only [MvPolynomial.eval, charpoly.univ_coeff_eval₂Hom, Function.curry_uncurry,
     Equiv.apply_symm_apply] using h
+
+/-- Over a Hausdorff topological ring, the matrices with a given characteristic polynomial form a
+closed set. Adapted from `New.isClosed_setOf_charpoly_eq` in grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`. -/
+theorem isClosed_setOf_charpoly_eq [T2Space R] (P : Polynomial R) :
+    IsClosed {A : Matrix n n R | A.charpoly = P} := by
+  simp only [AddMonoidAlgebra.ext_iff, DFunLike.ext_iff, Set.ofPred_forall]
+  exact isClosed_iInter fun k ↦ isClosed_eq (continuous_charpoly_coeff k) continuous_const
 
 /-- Every coefficient of the reversed characteristic polynomial `det (1 - X A)` is continuous for
 the entrywise matrix topology. -/
@@ -487,6 +498,18 @@ theorem tendsto_iff_forall_tendsto_mulVec {α m n R : Type*} [Fintype n] [NonAss
         (continuous_id.matrix_elem i j).mul_const (v j)
     exact (hmul.tendsto D).comp h
   · simpa [mulVec_single_one] using tendsto_pi_nhds.1 (h (Pi.single j 1)) i
+
+open Filter Topology in
+/-- Over a linearly ordered ring, the matrices `Q` close to the identity have `det (1 + Q) > 0`,
+since `det (1 + 1) = 2 ^ n`. -/
+theorem eventually_det_one_add_pos {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [ClosedIicTopology R] : ∀ᶠ Q in 𝓝 (1 : Matrix n n R), 0 < (1 + Q).det := by
+  have hpos : 0 < (1 + 1 : Matrix n n R).det := by
+    rw [← two_smul R (1 : Matrix n n R), det_smul, det_one, mul_one]
+    positivity
+  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually
+    (eventually_gt_nhds hpos)
 
 /-- The matrices with nonnegative diagonal form a closed set. -/
 theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero R] [Preorder R]

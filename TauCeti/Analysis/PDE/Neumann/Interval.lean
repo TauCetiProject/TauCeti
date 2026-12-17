@@ -149,7 +149,7 @@ theorem forall_setIntegral_gradient_mul_gradient_eq_iff_Ioo (hab : a < b) {f : �
       (w := u - u₀) (by rw [hsub, hu, hu₀v, hRHS]; ring)
     refine ⟨(W1p.intervalTraceL hab (u - u₀)).1, fun t => ?_⟩
     have ht := hw t
-    rw [map_sub, ContinuousMap.sub_apply, hu₀] at ht
+    rw [map_sub, sub_apply, hu₀] at ht
     rw [← hflux]
     linarith
   · -- A representative of this form is that of the explicit solution with constant `C`.

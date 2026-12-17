@@ -34,7 +34,7 @@ over `𝔭` is the hypothesis, extended to height zero by going up and going dow
 at `𝔭`: the algebra `B_𝔭` is finite, torsion free and normal over the normal local domain `A_𝔭`.
 Its primes not over the closed point lie over primes of `A` strictly contained in `𝔭`, where
 `B` is unramified by induction, hence étale since heights agree by going down
-(`Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`). Purity for `A_𝔭`, in its algebraic form
+(`Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`). Purity for `A_𝔭`, in its algebraic form
 `TauCeti.Algebra.etale_of_finiteNormal_of_purityHolds`, makes `B_𝔭` étale over `A_𝔭`, so `B` is
 unramified at the primes over `𝔭` (`Algebra.isUnramifiedAt_localization_iff`). Finally, a
 prime of `B` unramified over `A` is étale over `A`, again because heights agree.
@@ -105,11 +105,7 @@ private theorem isUnramifiedAt_of_purityHolds_localization (𝔭 : Ideal A) [�
       hlt _ (by rwa [Ideal.under_under, ← Ideal.under_under (B := A𝔭)])
     have : Algebra.IsUnramifiedAt A𝔭 q' :=
       (Algebra.isUnramifiedAt_localization_iff 𝔭.primeCompl q').mpr this
-    have : IsIntegrallyClosed (Localization.AtPrime P) :=
-      isIntegrallyClosed_of_isLocalization _ _ P.primeCompl_le_nonZeroDivisors
-    have : q'.LiesOver P := ⟨rfl⟩
-    exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le P q'
-      (q'.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := A𝔭)).ge
+    exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown q'
   -- The localizations of `B𝔭` at its primes are those of `B`, hence normal domains.
   have hnormal' (𝔮 : Ideal B𝔭) [𝔮.IsMaximal] :
       IsDomain (Localization.AtPrime 𝔮) ∧ IsIntegrallyClosed (Localization.AtPrime 𝔮) := by
@@ -172,10 +168,7 @@ theorem etale_of_isUnramifiedAt_height_eq_one_of_purityHolds (hA : ¬IsField A)
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   refine (Algebra.etaleLocus_eq_univ_iff_etale).mp (Set.eq_univ_of_forall fun q ↦ ?_)
   have := hall _ q.asIdeal rfl
-  have : IsIntegrallyClosed (Localization.AtPrime (q.asIdeal.under A)) :=
-    isIntegrallyClosed_of_isLocalization _ _ (q.asIdeal.under A).primeCompl_le_nonZeroDivisors
-  exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le (q.asIdeal.under A) q.asIdeal
-    (q.asIdeal.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := A)).ge
+  exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown q.asIdeal
 
 end PurityHolds
 

@@ -331,19 +331,15 @@ categories. -/
 lemma isEquivalence_mapHomotopyCategory {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) :
     (mapHomotopyCategory f.hom).IsEquivalence := by
   obtain ⟨g, ⟨η⟩, ⟨ε⟩⟩ := hf
-  have hid (Z : QCat.{u}) : mapHomotopyCategory (𝟙 Z.obj) = 𝟭 _ :=
-    congrArg Cat.Hom.toFunctor (hoFunctor.map_id Z.obj)
-  have hcomp {Z W V : QCat.{u}} (h : Z ⟶ W) (h' : W ⟶ V) :
-      mapHomotopyCategory (h.hom ≫ h'.hom) =
-        mapHomotopyCategory h.hom ⋙ mapHomotopyCategory h'.hom :=
-    congrArg Cat.Hom.toFunctor (hoFunctor.map_comp h.hom h'.hom)
   let e {Z W : QCat.{u}} {h h' : Z ⟶ W} (α : h ≅ h') :
       mapHomotopyCategory h.hom ≅ mapHomotopyCategory h'.hom :=
     eqToIso (homotopyCategoryFunctor_obj h).symm ≪≫ (homotopyCategoryFunctor Z W).mapIso α ≪≫
       eqToIso (homotopyCategoryFunctor_obj h')
   exact (CategoryTheory.Equivalence.mk (mapHomotopyCategory f.hom) (mapHomotopyCategory g.hom)
-    (eqToIso (hid X).symm ≪≫ e η ≪≫ eqToIso (hcomp f g))
-    (eqToIso (hcomp g f).symm ≪≫ e ε ≪≫ eqToIso (hid Y))).isEquivalence_functor
+    (eqToIso (mapHomotopyCategory_id X.obj).symm ≪≫ e η ≪≫
+      eqToIso (mapHomotopyCategory_comp f.hom g.hom))
+    (eqToIso (mapHomotopyCategory_comp g.hom f.hom).symm ≪≫ e ε ≪≫
+      eqToIso (mapHomotopyCategory_id Y.obj))).isEquivalence_functor
 
 open modelCategoryQuillen in
 /-- **A categorical equivalence of quasicategories is fully faithful**: for all vertices `x` and

@@ -65,6 +65,8 @@ way keeps every type non-dependent, so the resulting sum decomposition
 * `TauCeti.BoundedSSYT.sigmaEquiv`: the total form, the tableaux of shape `μ` in `n + 1` letters
   are the pairs of an interlacing shape `ν` with at most `n` rows and a tableau of shape `ν` in
   `n` letters.
+* `YoungDiagram.existsUnique_interlacedBy_forall_even_colLen`: every shape contains exactly one
+  shape with all columns of even length below a horizontal strip.
 * `YoungDiagram.rowLenDiff_injective`: a shape interlacing `μ` is determined by the differences
   `μ.rowLen s - ν.rowLen s` of the row lengths.
 * `TauCeti.BoundedSSYT.sum_eq_sum_interlacingShapes`: the resulting decomposition of a sum over
@@ -75,6 +77,9 @@ way keeps every type non-dependent, so the resulting sum decomposition
 ## References
 
 * [W. Fulton, *Young Tableaux*][fulton1997], Section 2.2.
+* [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
+  Section 5, Example 5(a)–(b), where the unique shape with even columns below a horizontal strip
+  turns, by the Pieri rule, one identity of Littlewood into another.
 -/
 
 public section
@@ -140,6 +145,42 @@ theorem InterlacedBy.colLen_le_colLen_add_one (h : InterlacedBy μ ν) (j : ℕ)
   by_contra! hlt
   have := h.mem_of_lt (Nat.lt_succ_self _) (_root_.YoungDiagram.mem_iff_lt_colLen.mpr hlt)
   exact lt_irrefl _ (_root_.YoungDiagram.mem_iff_lt_colLen.mp this)
+
+/-- **Every Young diagram contains exactly one diagram with all columns of even length below a
+horizontal strip**: for every `μ` there is exactly one `ν`, with all columns of even length, such
+that `ν` interlaces `μ`, that is, `ν ≤ μ` and `μ / ν` is a horizontal strip. Its rows `2i` and
+`2i + 1` both have length `μ_(2i+1)`: the interlacing `μ_(2i+1) ≤ ν_(2i)` and
+`ν_(2i+1) ≤ μ_(2i+1)` together with `ν_(2i) = ν_(2i+1)` force this value. -/
+theorem existsUnique_interlacedBy_forall_even_colLen (μ : _root_.YoungDiagram) :
+    ∃! ν, InterlacedBy μ ν ∧ ∀ j, Even (ν.colLen j) := by
+  have hdiv₀ : ∀ k, 2 * k / 2 = k := fun k => by omega
+  have hdiv₁ : ∀ k, (2 * k + 1) / 2 = k := fun k => by omega
+  -- The candidate has rows `2i` and `2i + 1` both of length `μ_(2i+1)`.
+  have hanti : Antitone fun i : Fin (μ.colLen 0) => μ.rowLen (2 * ((i : ℕ) / 2) + 1) :=
+    fun a b hab => μ.rowLen_anti _ _ (by have : (a : ℕ) ≤ b := hab; omega)
+  have hrow : ∀ i, (ofRowLensFin _ hanti).rowLen i = μ.rowLen (2 * (i / 2) + 1) :=
+    rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i => μ.rowLen (2 * (i / 2) + 1)) hanti
+      fun i hi => rowLen_eq_zero_iff.mpr (by omega)
+  refine ⟨ofRowLensFin _ hanti, ⟨interlacedBy_iff.mpr fun i => ?_,
+    forall_even_colLen_iff.mpr fun i => ?_⟩, ?_⟩
+  · rw [hrow]
+    exact ⟨μ.rowLen_anti _ _ (by omega), μ.rowLen_anti _ _ (by omega)⟩
+  · rw [hrow, hrow, hdiv₀, hdiv₁]
+  · rintro ν ⟨hint, heven⟩
+    -- Interlacing pins both rows `2k` and `2k + 1` of `ν` to `μ_(2k+1)`.
+    have hpin : ∀ k, ν.rowLen (2 * k) = μ.rowLen (2 * k + 1) ∧
+        ν.rowLen (2 * k + 1) = μ.rowLen (2 * k + 1) := fun k => by
+      have hpair := forall_even_colLen_iff.mp heven k
+      have h₁ := hint.rowLen_succ_le (2 * k)
+      have h₂ := hint.rowLen_le (2 * k + 1)
+      omega
+    refine rowLen_injective (funext fun i => ?_)
+    rw [hrow]
+    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' i
+    · rw [hdiv₀]
+      exact (hpin k).1
+    · rw [hdiv₁]
+      exact (hpin k).2
 
 /-- **The shapes interlacing `μ` with at most `n` rows.**  These index the summands of the
 `GLₙ₊₁ ↓ GLₙ` branching rule; the row bound is genuine, since a shape may interlace `μ` and still

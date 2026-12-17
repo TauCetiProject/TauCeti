@@ -60,6 +60,8 @@ identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
   norm is at most their sum (`TauCeti.SolenoidalW1p.norm_le_norm_toLpL_add_norm_weakFDerivL`). For
   finite-dimensional `E` and `p < ∞`, it follows that `W^{1,p}_σ(E)` is separable
   (`TauCeti.SolenoidalW1p.separableSpace`).
+* `TauCeti.SolenoidalW1p.mapL`: an operator on `Lᵖ` that preserves `Lᵖ_σ(E)` and carries weak
+  derivatives along restricts to a bounded operator on `W^{1,p}_σ(E)`, for finite-dimensional `E`.
 * `TauCeti.SolenoidalW1p.weakFDerivL_ae_eq_fderiv`: the weak derivative of a field represented by
   a `C¹` field `W` is `∇W`.
 * `TauCeti.SolenoidalW1p.coeFn_toLpL_ae_eq_toLpFourL`: in dimension `d ∈ {2, 3, 4}`, a field of
@@ -368,6 +370,103 @@ theorem toLpL_injective [IsFiniteMeasureOnCompacts μ] :
     Function.Injective (toLpL E p μ) := fun u v h ↦
   ext <| WeakDerivStep.topBaseL_injective Function.injective_id <| by
     simpa only [coe_toLpL_apply] using congrArg Subtype.val h
+
+section MapL
+
+variable [IsFiniteMeasureOnCompacts μ] {T : Lp E p μ →L[ℝ] Lp E p μ}
+  {D : Lp (E →L[ℝ] E) p μ →L[ℝ] Lp (E →L[ℝ] E) p μ}
+
+/-- An operator `T` on `Lᵖ` that preserves `Lᵖ_σ(E)` and carries weak derivatives along through
+`D` maps each field of `W^{1,p}_σ(E)` to a field of `W^{1,p}_σ(E)`. -/
+private theorem exists_mapL (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) :
+    ∃ v : SolenoidalW1p E p μ, (toLpL E p μ v : Lp E p μ) = T (toLpL E p μ u) ∧
+      weakFDerivL E p μ v = D (weakFDerivL E p μ u) :=
+  exists_toLpL_eq_and_weakFDerivL_eq (hT _ (toLpL E p μ u).property) (hD _ _ (hasWeakFDerivOn u))
+
+/-- The field of `W^{1,p}_σ(E)` chosen by `TauCeti.SolenoidalW1p.exists_mapL`. -/
+private def mapAux (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) : SolenoidalW1p E p μ :=
+  (exists_mapL hT hD u).choose
+
+private theorem coe_toLpL_mapAux (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) :
+    (toLpL E p μ (mapAux hT hD u) : Lp E p μ) = T (toLpL E p μ u) :=
+  (exists_mapL hT hD u).choose_spec.1
+
+private theorem weakFDerivL_mapAux (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) :
+    weakFDerivL E p μ (mapAux hT hD u) = D (weakFDerivL E p μ u) :=
+  (exists_mapL hT hD u).choose_spec.2
+
+/-- The norm of `TauCeti.SolenoidalW1p.mapAux` is at most `max ‖T‖ ‖D‖` times the norm of the
+field. -/
+private theorem norm_mapAux_le (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) :
+    ‖mapAux hT hD u‖ ≤ max ‖T‖ ‖D‖ * ‖u‖ := by
+  have h₁ : ‖(toLpL E p μ (mapAux hT hD u) : Lp E p μ)‖ ≤
+      max ‖T‖ ‖D‖ * ‖(toLpL E p μ u : Lp E p μ)‖ := by
+    rw [coe_toLpL_mapAux]
+    exact (T.le_opNorm _).trans (by gcongr; exact le_max_left _ _)
+  have h₂ : ‖weakFDerivL E p μ (mapAux hT hD u)‖ ≤ max ‖T‖ ‖D‖ * ‖weakFDerivL E p μ u‖ := by
+    rw [weakFDerivL_mapAux]
+    exact (D.le_opNorm _).trans (by gcongr; exact le_max_right _ _)
+  have e₁ := pow_le_pow_left₀ (norm_nonneg _) h₁ 2
+  have e₂ := pow_le_pow_left₀ (norm_nonneg _) h₂ 2
+  rw [mul_pow, Submodule.norm_coe, Submodule.norm_coe] at e₁
+  rw [mul_pow] at e₂
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, mul_pow,
+    norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq u, mul_add]
+  exact add_le_add e₁ e₂
+
+variable (T D) in
+/-- **The operator on `W^{1,p}_σ(E)` induced by operators on `Lᵖ`.** If `T` maps `Lᵖ_σ(E)` into
+itself and carries weak derivatives along through `D` (whenever `G` is the weak derivative of `g`,
+`D G` is that of `T g`), then `T` restricts to a bounded operator on `W^{1,p}_σ(E)`. Its class in
+`Lᵖ` is `T` of the class (`TauCeti.SolenoidalW1p.coe_toLpL_mapL`) and its weak derivative is `D` of
+the weak derivative (`TauCeti.SolenoidalW1p.weakFDerivL_mapL`). -/
+def mapL (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G)) :
+    SolenoidalW1p E p μ →L[ℝ] SolenoidalW1p E p μ :=
+  LinearMap.mkContinuous
+    { toFun := mapAux hT hD
+      map_add' u v := toLpL_injective (Subtype.ext (by
+        simp only [map_add, Submodule.coe_add, coe_toLpL_mapAux]))
+      map_smul' c u := toLpL_injective (Subtype.ext (by
+        simp only [map_smul, Submodule.coe_smul, coe_toLpL_mapAux, RingHom.id_apply])) }
+    (max ‖T‖ ‖D‖) fun u ↦ by
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk] using norm_mapAux_le hT hD u
+
+/-- The class in `Lᵖ` of `TauCeti.SolenoidalW1p.mapL T D hT hD u` is `T` of the class of `u`. -/
+theorem coe_toLpL_mapL (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) :
+    (toLpL E p μ (mapL T D hT hD u) : Lp E p μ) = T (toLpL E p μ u) :=
+  coe_toLpL_mapAux hT hD u
+
+/-- The weak derivative of `TauCeti.SolenoidalW1p.mapL T D hT hD u` is `D` of the weak derivative
+of `u`. -/
+theorem weakFDerivL_mapL (hT : ∀ g ∈ solenoidalLp E p μ, T g ∈ solenoidalLp E p μ)
+    (hD : ∀ (g : Lp E p μ) (G : Lp (E →L[ℝ] E) p μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G))
+    (u : SolenoidalW1p E p μ) :
+    weakFDerivL E p μ (mapL T D hT hD u) = D (weakFDerivL E p μ u) :=
+  weakFDerivL_mapAux hT hD u
+
+end MapL
 
 /-- `W^{1,p}_σ(E)` is separable for `p < ∞`: the field and its weak derivative embed it into a
 product of two separable `Lᵖ` spaces. -/

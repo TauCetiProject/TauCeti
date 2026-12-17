@@ -172,7 +172,7 @@ private theorem exists_reduced (e : Basis (Fin n) ℝ E) (he : ∀ i, e i ∈ L)
   set v := y - ∑ i ∈ Finset.Iio j, round (e.repr y i) • e i
   have hv (k : Fin n) :
       e.repr v k = e.repr y k - if k < j then (round (e.repr y k) : ℝ) else 0 := by
-    simp [v, map_sum, Finsupp.single_apply, Finset.sum_ite_eq', zsmul_eq_mul]
+    simp [v, map_sum, Finsupp.single_apply, zsmul_eq_mul]
   have hvj : e.repr v j = e.repr y j := by simp [hv]
   refine ⟨v, L.sub_mem hy (L.sum_mem fun i _ ↦ zsmul_mem (he i) _), fun i hi ↦ ?_,
     fun x hx hxj ↦ hvj ▸ hgen x hx hxj, Or.inr fun i ↦ ?_⟩

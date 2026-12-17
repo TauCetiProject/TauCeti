@@ -214,7 +214,8 @@ theorem hasCardinalFilteredColimits_nerve_iff_hasCardinalFilteredColimits (κ : 
     have := IsCardinalFiltered.of_equivalence κ e
     have := CategoryTheory.HasCardinalFilteredColimits.hasColimitsOfShape P κ (Shrink.{w} s)
     have := hasColimitsOfShape_of_equivalence (C := P) e.symm
-    simpa using (Preorder.hasColimit_iff_hasLUB (Subtype.mono_coe (· ∈ s)).functor).1 inferInstance
+    simpa using
+      (Preorder.hasColimit_iff_hasLUB (Subtype.val_monotone (· ∈ s)).functor).1 inferInstance
 
 end Preorder
 

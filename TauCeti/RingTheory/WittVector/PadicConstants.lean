@@ -90,7 +90,7 @@ variable {p k}
 corresponding to `z`. -/
 theorem padicConstants_apply (z : ℤ_[p]) :
     padicConstants p k z = map (ZMod.castHom dvd_rfl k) ((equiv p).symm z) := by
-  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- The `p`-adic constants of `W(𝔽_p)` are the identification `ℤ_[p] ≅ W(𝔽_p)` itself. -/
 @[simp]

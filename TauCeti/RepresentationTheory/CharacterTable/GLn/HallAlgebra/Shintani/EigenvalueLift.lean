@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.Lift
+
+import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.TorusLift
 
 /-!
 # Shintani lifting of eigenvalue sums
@@ -22,6 +27,8 @@ function `C_η = greenCuspidal K η` and the eigenvalue sum `β_η = eigenvalueS
   if for every positive rank `m + 1` some `R`-linear combination of characters of
   `GL_{m+1}(k') ⋊ Gal(k'/k)` descends to `C_η · μ`, then `β_η` lifts over `R` (handling rank `0`
   automatically).
+* `TauCeti.HallAlgebra.exists_liftsTo_eigenvalueSum`: for `K ⊇ k'` algebraically closed and a
+  multiplicative character `θ` of `K`, the eigenvalue sum `β_θ` lifts over every `R`.
 
 ## References
 
@@ -32,6 +39,9 @@ function `C_η = greenCuspidal K η` and the eigenvalue sum `β_η = eigenvalueS
 * Adapted from `New.exists_lift_brauerLift` in `src/Lib/LocalGL/Shintani/CosetDescent.lean` of
   grh-lean (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic PBC).
+  `exists_liftsTo_eigenvalueSum` ports the same lemma from
+  leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+  (https://github.com/leanprover-community/riemann-hypothesis, the same path, Apache 2.0).
 -/
 
 public section
@@ -66,5 +76,25 @@ theorem exists_liftsTo_eigenvalueSum_of_descendsTo_greenCuspidal_pointwiseMul_mo
       simp [toClassFunction_apply, greenCuspidal_eq_zero_of_dim_eq_zero K η]
     · exact h m
   exact exists_liftsTo_eigenvalueSum_of_pointwiseMul_moebius (k := k) (k' := k') (R := R) η hI
+
+open scoped TensorProduct in
+/-- For an algebraically closed field `K ⊇ k'` and a multiplicative character `θ` of `K`, the
+eigenvalue sum `β_θ = eigenvalueSum K θ` lifts over every `R`: some `B : HallAlgebra k'` satisfies
+`LiftsTo R β_θ B`. -/
+theorem exists_liftsTo_eigenvalueSum [Algebra k' K] [IsScalarTower k k' K] [IsAlgClosed K]
+    (θ : MulChar K ℂ) :
+    ∃ B : HallAlgebra k', LiftsTo R (eigenvalueSum K θ : HallAlgebra k) B := by
+  classical
+  have : Fintype k' := .ofFinite k'
+  have : Fact (ringChar k).Prime := ⟨CharP.prime_ringChar k⟩
+  refine exists_liftsTo_eigenvalueSum_of_descendsTo_greenCuspidal_pointwiseMul_moebius θ fun m ↦ ?_
+  let L := FiniteField.Extension k (ringChar k) (m + 1)
+  have : Finite (k' ⊗[k] L) := Module.finite_of_finite k'
+  have : Fintype (k' ⊗[k] L)ˣ := .ofFinite _
+  obtain ⟨Φ, hΦ, hΦ_desc, -⟩ := exists_torus_induced_descendsTo (ι := Fin (m + 1))
+    (by rw [FiniteField.finrank_extension, Fintype.card_fin]) θ
+    (Algebra.TensorProduct.lift (Algebra.ofId k' K) (IsAlgClosed.lift : L →ₐ[k] K)
+      fun _ _ ↦ .all _ _)
+  exact ⟨Φ, Submodule.subset_span hΦ, hΦ_desc⟩
 
 end TauCeti.HallAlgebra

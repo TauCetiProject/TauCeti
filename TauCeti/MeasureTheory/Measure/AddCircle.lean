@@ -15,13 +15,19 @@ import TauCeti.Algebra.Group.ZMultiples
 /-!
 # Densities on the additive circle
 
+For a map of circles induced by a measurable lift, `AddCircle.map_volume_eq_of_lift` computes
+the pushforward of circle volume by applying the lift on any fundamental interval and projecting
+to the target circle.
+
 Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
 restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
 the real chart density is the lifted density divided by the period `T`. Composing the covering
 map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
 measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
 (`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
-fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`).
+fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular rotation of the
+circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
+(`TauCeti.measurePreserving_fract_add_restrict_Ico`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -82,6 +88,19 @@ theorem measurePreserving_translationFlow {T : ℝ} (μ : Measure (AddCircle T))
 
 variable {T : ℝ} [hT : Fact (0 < T)]
 
+/-- Compute the pushforward of circle volume along a map with a measurable lift `F` by
+pushing Lebesgue measure on `(a, a + T]` along `F` and projecting to the target circle.
+The target period can be arbitrary. -/
+theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : ℝ → ℝ}
+    (hF : Measurable F) (hφ : ∀ x : ℝ, φ x = F x) (a : ℝ) :
+    (volume : Measure (AddCircle T)).map φ =
+      ((volume.restrict (Ioc a (a + T))).map F).map ((↑) : ℝ → AddCircle q) := by
+  have he : φ ∘ ((↑) : ℝ → AddCircle T) = ((↑) : ℝ → AddCircle q) ∘ F := funext hφ
+  have hm : Measurable φ :=
+    measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
+  rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
+    Measure.map_map AddCircle.measurable_mk' hF, he]
+
 /-- The integral of the Fourier mode `fourier n` for the normalized Haar measure is `1` for
 `n = 0` and `0` otherwise. -/
 theorem integral_fourier_haarAddCircle (n : ℤ) :
@@ -129,6 +148,17 @@ theorem _root_.TauCeti.measurePreserving_fract_restrict_Ioc (a : ℝ) :
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   have h := TauCeti.measurePreserving_toIcoMod_restrict_Ioc (T := 1) a 0
   rwa [zero_add, funext (toIcoMod_zero_one (α := ℝ))] at h
+
+/-- **Rotation of `[0, 1)` is measure preserving**: rotation of the circle `ℝ / ℤ`, read in the
+chart `[0, 1)`, by any real `s`, `t ↦ fract (t + s)`, preserves Lebesgue measure on `[0, 1)`. -/
+theorem _root_.TauCeti.measurePreserving_fract_add_restrict_Ico (s : ℝ) :
+    MeasurePreserving (fun t ↦ Int.fract (t + s)) (volume.restrict (Ico (0 : ℝ) 1))
+      (volume.restrict (Ico (0 : ℝ) 1)) := by
+  have h := (measurePreserving_add_right volume s).restrict_preimage
+    (measurableSet_Ioc (a := s) (b := s + 1))
+  rw [preimage_add_const_Ioc, sub_self, add_sub_cancel_left,
+    ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at h
+  exact (TauCeti.measurePreserving_fract_restrict_Ioc s).comp h
 
 /-- A set of the additive circle is null exactly when its preimage in `ℝ` is null. -/
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :

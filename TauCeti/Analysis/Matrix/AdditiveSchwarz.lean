@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Additive Schwarz preconditioners

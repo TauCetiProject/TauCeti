@@ -20,6 +20,7 @@ weight-space theory. The transport and finrank identities hold over any commutat
 
 ## Main results
 
+* `LieModule.toSubmodule_weightSpace`: a weight space is the joint eigenspace of the action.
 * `LieModule.weightSpace_zero`: the zero-weight space is the submodule of invariant vectors.
 * `LieModule.map_weightSpace_le`: a Lie-module homomorphism preserves each weight space.
 * `LieModule.map_iSup_weightSpace_le`: a Lie-module homomorphism sends the sum of the weight
@@ -105,6 +106,12 @@ namespace LieModule
 variable {R L M M₂ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
   [AddCommGroup M₂] [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂]
+
+variable (M) in
+/-- The weight space of `χ` is the joint eigenspace of the action of `L` with eigenvalues `χ`. -/
+theorem toSubmodule_weightSpace (χ : L → R) :
+    (weightSpace M χ).toSubmodule = ⨅ x : L, (toEnd R L M x).eigenspace (χ x) :=
+  (rfl)
 
 variable (M) in
 /-- The zero-weight space is the submodule of invariant vectors. -/
@@ -438,8 +445,8 @@ theorem _root_.LinearMap.map_lie_eq_of_forall_mem_rootSpace {M : Type*} [LieRing
   have hle : (⊤ : Submodule K L) ≤
       LinearMap.eqLocus (f.comp (LieAlgebra.ad K L w)) ((LieAlgebra.ad K M (f w)).comp f) := by
     rw [← htop]
-    exact iSup_le fun χ₁ u hu ↦ LinearMap.map_lie_swap (hright χ₁ u hu w)
-  exact LinearMap.map_lie_swap (hle trivial)
+    exact iSup_le fun χ₁ u hu ↦ TauCeti.map_lie_swap (hright χ₁ u hu w)
+  exact TauCeti.map_lie_swap (hle trivial)
 
 omit [LieAlgebra.IsKilling K L] in
 /-- A linear map of `L` that squares to the identity on each root space is an involution. -/

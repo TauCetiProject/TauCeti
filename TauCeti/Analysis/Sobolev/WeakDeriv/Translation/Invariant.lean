@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 
 /-!
 # Translation-invariant operators commute with weak derivatives

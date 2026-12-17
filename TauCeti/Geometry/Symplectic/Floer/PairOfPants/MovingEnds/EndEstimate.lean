@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
@@ -57,8 +58,9 @@ and by `∫ |w|² ‖D_u^* η‖²` on the output end, by
 both in the namespace `TauCeti.SymplecticForm`. Both are instances of the estimate of the adjoint
 in a holomorphic end chart,
 `exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_of_chart`.
-Only the end matters: `u` and `J` are assumed regular on the part `s > 2` of the end alone, so no
-regularity at the other punctures is needed. The sections are compactly supported in the image of
+Only the end matters: `u` and `J` are assumed regular only far out on the end, beyond a height
+`R₁` for the estimates of `D_u` and beyond `s = 2` for those of `D_u^*`, so no regularity at the
+other punctures is needed. The sections are compactly supported in the image of
 the far part of the end; they vanish in the chart outside a band, because a continuous function of
 the point, the distance to the center of an input end or the norm on the output end, reads in the
 chart as a strictly monotone function of the longitudinal coordinate
@@ -188,12 +190,12 @@ private theorem exists_forall_notMem_Ioo_positiveEndChart_inf_eq_zero {F : Type*
 scales, and let the Hamiltonians be jointly `C²` of period one. Read the input end `i` in the chart
 `ψ = realChart (z ↦ c i + a i φ₀(z))`. Let `x` be an orbit of `H_i` starting at a nondegenerate
 fixed point of its time-one map, let `J_e(t)` be a `C¹` family of almost complex structures
-compatible along `x`, and let `J` be `J_e(t)` beyond `s = 2` in the chart. Let `u` and `J` along `u`
-be `C¹` and `u` solve the Floer equation of the datum
-`TauCeti.Floer.puncturedSpherePerturbation c a H Hout` beyond `s = 2`, and let the loops of `u ∘ ψ`
-converge uniformly to `x` while the slice defect `∂t (u ∘ ψ) - X_{H_i}` tends uniformly to zero.
-Then there are `C` and `R > 2` such that every `C²` section `ξ` with compact support in the image
-`ψ ((R, ∞) × ℝ)` satisfies
+compatible along `x`, and let `J` be `J_e(t)` beyond a height `s = R₁` in the chart. Let `u` and
+`J` along `u` be `C¹` and `u` solve the Floer equation of the datum
+`TauCeti.Floer.puncturedSpherePerturbation c a H Hout` beyond `s = R₁`, and let the loops of
+`u ∘ ψ` converge uniformly to `x` while the slice defect `∂t (u ∘ ψ) - X_{H_i}` tends uniformly to
+zero. Then there are `C` and `R > max R₁ 2` such that every `C²` section `ξ` with compact support in
+the image `ψ ((R, ∞) × ℝ)` satisfies
 
 `∫_{(2, ∞) × [0, 1]} (‖∂s (ξ ∘ ψ)‖² + ‖∂t (ξ ∘ ψ)‖² + ‖ξ ∘ ψ‖²) ≤ C ∫ ‖D_u ξ‖²`
 
@@ -207,19 +209,19 @@ theorem
     (hX : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H i))) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H i t) (x t)) t)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H i) hX 0 1) (x 0))
-    {Je : ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJex : ∀ t, ω.Compatible (Je t (x t))) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJeq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 →
       J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je ζ.2)
     {u : ℝ × ℝ → V}
-    (hJ : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → ContDiffAt ℝ 1
+    (hJ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ,
         u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
-    (hu : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+    (hu : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 →
       ContDiffAt ℝ 1 u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
-    (hF : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hF : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
         (u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
       (ω.perturbedFDeriv
@@ -233,7 +235,7 @@ theorem
     (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H i t))
       (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0 atTop
       (Icc 0 1)) :
-    ∃ C R : ℝ, 2 < R ∧ ∀ ⦃ξ : ℝ × ℝ → V⦄, ContDiff ℝ 2 ξ → HasCompactSupport ξ →
+    ∃ C R : ℝ, R₁ < R ∧ 2 < R ∧ ∀ ⦃ξ : ℝ × ℝ → V⦄, ContDiff ℝ 2 ξ → HasCompactSupport ξ →
       tsupport ξ ⊆ realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) '' (Ioi R ×ˢ univ) →
       ∫ ζ in Ioi 2 ×ˢ Icc (0 : ℝ) 1,
           sobolevDensity (ξ ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ ≤
@@ -242,27 +244,38 @@ theorem
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u ξ z‖ ^ 2 := by
   set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
-  have hpb (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :=
+  -- Work beyond the height `max R₁ 2`, where the datum is also `H_i(t) dt`.
+  have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
+  have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
+  have hpb (ζ : ℝ × ℝ) (hζ : max R₁ 2 < ζ.1) :=
     Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout) hH ha
-      hsep hout i hζ.le
+      hsep hout i (h₂ hζ).le
   -- Beyond `s = 0` the chart avoids the centers.
   have hψne (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) (j : ι) : Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j :=
     equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hζ j
   obtain ⟨C, R, hR, hest⟩ :=
-    ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart (R₁ := 2) hX
-      (hHs i) hx hnd hJe hJex (fun ζ _ ↦ (contDiff_realChart (by fun_prop)).contDiffAt)
+    ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart
+      (R₁ := max R₁ 2) hX (hHs i) hx hnd hJe hJex
+      (fun ζ _ ↦ (contDiff_realChart (by fun_prop)).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _))
       (fun ζ _ ↦ fderiv_realChart_ne_zero (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
         (mul_ne_zero (ha i) (zero.deriv_cylindricalEndLift_ne_zero _)))
       (realChart_add_mul_cylindricalEndLift_add_one (c i) (a i))
       ((injOn_realChart_add_mul_cylindricalEndLift (ha i) (S := Ioi 2) (t₀ := 0)).mono
-        (prod_mono subset_rfl (by rw [zero_add]; exact Ioo_subset_Ico_self)))
-      hJeq (fun ζ hζ ↦ by rw [hpb ζ hζ]; funext y; simp)
-      (fun ζ hζ ↦ by rw [hpb ζ hζ]; funext y; simp) hu hF hux hδ
-  refine ⟨C, R, hR, fun ξ hξ hξc hξR ↦ ?_⟩
+        (prod_mono (Ioi_subset_Ioi (le_max_right R₁ 2))
+          (by rw [zero_add]; exact Ioo_subset_Ico_self)))
+      (fun ζ hζ ↦ hJeq ζ (h₁ hζ)) (fun ζ hζ ↦ by rw [hpb ζ hζ]; funext y; simp)
+      (fun ζ hζ ↦ by rw [hpb ζ hζ]; funext y; simp) (fun ζ hζ ↦ hu ζ (h₁ hζ))
+      (fun ζ hζ ↦ hF ζ (h₁ hζ)) hux hδ
+  have h2R : 2 < R := (le_max_right R₁ 2).trans_lt hR
+  refine ⟨C, R, (le_max_left R₁ 2).trans_lt hR, h2R, fun ξ hξ hξc hξR ↦ ?_⟩
   obtain ⟨b, hb⟩ := exists_forall_notMem_Ioo_realChart_eq_zero (ha i) hξc hξR
+  -- Beyond `2` and beyond `max R₁ 2`, the integrals only see the band `(R, b)`.
+  rw [setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo (f := ξ ∘ ψ) h2R hb,
+    ← setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo (f := ξ ∘ ψ) hR hb]
   exact hest hξ hb (ω.integrable_norm_floerLinearization_sq_puncturedSpherePerturbation hH hHs
-    hHout hHouts ha (fun ζ hζ ↦ hψne ζ (by linarith)) hJ hu hξ hξc
+    hHout hHouts ha (fun ζ hζ ↦ hψne ζ (by linarith [h₂ hζ])) (fun ζ hζ ↦ hJ ζ (h₁ hζ))
+    (fun ζ hζ ↦ hu ζ (h₁ hζ)) hξ hξc
     (hξR.trans (image_mono (prod_mono (Ioi_subset_Ioi hR.le) subset_rfl))))
 
 /-- **The end estimate on the output end of a sphere with moving input ends.** Let the discs
@@ -271,10 +284,11 @@ theorem
 where far out the datum `TauCeti.Floer.puncturedSpherePerturbation c a H Hout` is `H'(t) dt` for
 `H'(t, y) = -Hout(-t, y)`. Let `x` be an orbit of `H'` starting at a nondegenerate fixed point of
 its time-one map, let `J_e(t)` be a `C¹` family of almost complex structures compatible along `x`,
-and let `J` be `J_e(t)` beyond `s = 2` in the chart. Let `u` and `J` along `u` be `C¹` and `u` solve
-the Floer equation beyond `s = 2`, and let the loops of `u ∘ φ'_∞` converge uniformly to `x` while
-the slice defect `∂t (u ∘ φ'_∞) - X_{H'}` tends uniformly to zero. Then there are `C` and `R > 2`
-such that every `C²` section `ξ` with compact support in the image `φ'_∞ ((R, ∞) × ℝ)` satisfies
+and let `J` be `J_e(t)` beyond a height `s = R₁` in the chart. Let `u` and `J` along `u` be `C¹`
+and `u` solve the Floer equation beyond `s = R₁`, and let the loops of `u ∘ φ'_∞` converge
+uniformly to `x` while the slice defect `∂t (u ∘ φ'_∞) - X_{H'}` tends uniformly to zero. Then
+there are `C` and `R > max R₁ 2` such that every `C²` section `ξ` with compact support in the image
+`φ'_∞ ((R, ∞) × ℝ)` satisfies
 
 `∫_{(2, ∞) × [0, 1]} (‖∂s (ξ ∘ φ'_∞)‖² + ‖∂t (ξ ∘ φ'_∞)‖² + ‖ξ ∘ φ'_∞‖²) ≤ C ∫ ‖D_u ξ‖²`
 
@@ -288,15 +302,15 @@ theorem
     {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hX 0 1) (x 0))
-    {Je : ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJex : ∀ t, ω.Compatible (Je t (x t))) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJeq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart inf ζ) = Je ζ.2) {u : ℝ × ℝ → V}
-    (hJ : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → ContDiffAt ℝ 1
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Je ζ.2) {u : ℝ × ℝ → V}
+    (hJ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (positiveEndChart inf ζ, u (positiveEndChart inf ζ)))
-    (hu : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → ContDiffAt ℝ 1 u (positiveEndChart inf ζ))
-    (hF : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hu : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 1 u (positiveEndChart inf ζ))
+    (hF : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
       (ω.perturbedFDeriv
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -306,34 +320,44 @@ theorem
     (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField fun y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) (s, t))
       0 atTop (Icc 0 1)) :
-    ∃ C R : ℝ, 2 < R ∧ ∀ ⦃ξ : ℝ × ℝ → V⦄, ContDiff ℝ 2 ξ → HasCompactSupport ξ →
+    ∃ C R : ℝ, R₁ < R ∧ 2 < R ∧ ∀ ⦃ξ : ℝ × ℝ → V⦄, ContDiff ℝ 2 ξ → HasCompactSupport ξ →
       tsupport ξ ⊆ positiveEndChart inf '' (Ioi R ×ˢ univ) →
       ∫ ζ in Ioi 2 ×ˢ Icc (0 : ℝ) 1, sobolevDensity (ξ ∘ positiveEndChart inf) ζ ≤
         C * ∫ z, ‖ω.floerLinearization (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u ξ z‖ ^ 2 := by
+  -- Work beyond the height `max R₁ 2`, where the datum is also `H'(t) dt`.
+  have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
+  have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
   obtain ⟨C, R, hR, hest⟩ :=
-    ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart (R₁ := 2) hX
-      ((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hx hnd hJe hJex
+    ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart
+      (R₁ := max R₁ 2) hX hHouts.uncurry_neg_comp_neg hx hnd hJe hJex
       (fun ζ _ ↦ (contDiff_positiveEndChart inf 2).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart inf ζ)
       (fun ζ _ ↦ fderiv_positiveEndChart_ne_zero inf ζ) (positiveEndChart_add_one inf)
       ((injOn_positiveEndChart inf 0).mono
         (prod_mono (subset_univ _) (by rw [zero_add]; exact Ioo_subset_Ico_self)))
-      hJeq
+      (fun ζ hζ ↦ hJeq ζ (h₁ hζ))
       (fun ζ hζ ↦ funext fun y ↦ by
-        rw [perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation hHout hout hζ.le]
+        rw [perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation hHout hout
+          (h₂ hζ).le]
         simp)
       (fun ζ hζ ↦ funext fun y ↦ by
-        rw [perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation hHout hout hζ.le]
-        simp) hu hF hux hδ
-  refine ⟨C, R, hR, fun ξ hξ hξc hξR ↦ ?_⟩
+        rw [perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation hHout hout
+          (h₂ hζ).le]
+        simp) (fun ζ hζ ↦ hu ζ (h₁ hζ)) (fun ζ hζ ↦ hF ζ (h₁ hζ)) hux hδ
+  have h2R : 2 < R := (le_max_right R₁ 2).trans_lt hR
+  refine ⟨C, R, (le_max_left R₁ 2).trans_lt hR, h2R, fun ξ hξ hξc hξR ↦ ?_⟩
   obtain ⟨b, hb⟩ := exists_forall_notMem_Ioo_positiveEndChart_inf_eq_zero hξc hξR
+  -- Beyond `2` and beyond `max R₁ 2`, the integrals only see the band `(R, b)`.
+  rw [setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo (f := ξ ∘ positiveEndChart inf) h2R hb,
+    ← setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo (f := ξ ∘ positiveEndChart inf) hR hb]
   exact hest hξ hb (ω.integrable_norm_floerLinearization_sq_puncturedSpherePerturbation hH hHs
     hHout hHouts ha (fun ζ hζ ↦ equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith))
-    hJ hu hξ hξc (hξR.trans (image_mono (prod_mono (Ioi_subset_Ioi hR.le) subset_rfl))))
+      (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith [h₂ hζ]))
+    (fun ζ hζ ↦ hJ ζ (h₁ hζ)) (fun ζ hζ ↦ hu ζ (h₁ hζ)) hξ hξc
+    (hξR.trans (image_mono (prod_mono (Ioi_subset_Ioi hR.le) subset_rfl))))
 
 /-! ### The formal adjoint -/
 
@@ -534,7 +558,7 @@ exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdj
   obtain ⟨C, R, hR, hest⟩ :=
     ω.exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_of_chart
       (R₁ := 2) (w := fun z ↦ 4 * π ^ 2 * ‖Complex.equivRealProdCLM.symm z‖ ^ 2) hX
-      ((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hx hnd hJe hJex
+      hHouts.uncurry_neg_comp_neg hx hnd hJe hJex
       (fun ζ _ ↦ (contDiff_positiveEndChart inf 3).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart inf ζ)
       (fun ζ _ ↦ fderiv_positiveEndChart_ne_zero inf ζ) (positiveEndChart_add_one inf)

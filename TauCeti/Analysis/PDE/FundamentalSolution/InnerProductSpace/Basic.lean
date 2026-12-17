@@ -36,6 +36,8 @@ spaces of Lipschitz domains, `WithLp 2 (ℝ × E)`.
 
 * `TauCeti.laplaceFundamentalSolution`: the fundamental solution `Φ`.
 * `TauCeti.harmonicOnNhd_laplaceFundamentalSolution`: `Φ` is harmonic off the origin.
+* `TauCeti.exists_abs_laplaceFundamentalSolution_le`: near the pole `|Φ z| ≤ A ‖z‖^(-s)` for
+  every `s > m - 2`.
 * `TauCeti.hasFDerivAt_laplaceFundamentalSolution`: the derivative of `Φ` is
   `-⟪TauCeti.divergenceKernel volume z, ·⟫`.
 
@@ -98,6 +100,43 @@ theorem laplaceFundamentalSolution_neg (z : F) :
 theorem laplaceFundamentalSolution_sub_comm (x y : F) :
     laplaceFundamentalSolution F (x - y) = laplaceFundamentalSolution F (y - x) := by
   rw [← neg_sub, laplaceFundamentalSolution_neg]
+
+/-- The fundamental solution is measurable. -/
+@[fun_prop]
+theorem measurable_laplaceFundamentalSolution [MeasurableSpace F] [BorelSpace F] :
+    Measurable (laplaceFundamentalSolution F) := by
+  unfold laplaceFundamentalSolution
+  split_ifs <;> fun_prop
+
+/-- **Near the pole the fundamental solution is at most a multiple of `‖z‖ ^ (-s)`** for every
+`s > m - 2`, in the plane and in space: `|Φ z| ≤ A ‖z‖^(-s)` for `‖z‖ ≤ 1`. -/
+theorem exists_abs_laplaceFundamentalSolution_le (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
+    {s : ℝ} (hs : (finrank ℝ F : ℝ) - 2 < s) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ z : F, ‖z‖ ≤ 1 → |laplaceFundamentalSolution F z| ≤ A * ‖z‖ ^ (-s) := by
+  rcases hF with hF | hF
+  · have hs0 : 0 < s := by rw [hF] at hs; push_cast at hs; linarith
+    refine ⟨(2 * π)⁻¹ * s⁻¹, by positivity, fun z hz1 ↦ ?_⟩
+    rcases eq_or_ne z 0 with rfl | hz
+    · rw [laplaceFundamentalSolution_zero, abs_zero]
+      positivity
+    have hr := norm_pos_iff.2 hz
+    have h := Real.neg_rpow_div_le_log hr.le hs0
+    rw [laplaceFundamentalSolution_of_finrank_eq_two hF, abs_mul, abs_neg, abs_inv,
+      abs_of_pos (by positivity), abs_of_nonpos (Real.log_nonpos hr.le hz1), mul_assoc]
+    gcongr
+    rw [neg_div, neg_le] at h
+    rwa [← div_eq_inv_mul]
+  · have hs1 : 1 < s := by rw [hF] at hs; push_cast at hs; linarith
+    refine ⟨(4 * π)⁻¹, by positivity, fun z hz1 ↦ ?_⟩
+    rcases eq_or_ne z 0 with rfl | hz
+    · rw [laplaceFundamentalSolution_zero, abs_zero]
+      positivity
+    have hr := norm_pos_iff.2 hz
+    rw [laplaceFundamentalSolution_of_finrank_ne_two (by omega), abs_of_pos (by positivity),
+      mul_inv]
+    gcongr
+    calc ‖z‖⁻¹ = ‖z‖ ^ (-1 : ℝ) := (Real.rpow_neg_one _).symm
+      _ ≤ ‖z‖ ^ (-s) := Real.rpow_le_rpow_of_exponent_ge hr hz1 (by linarith)
 
 /-- **In the plane the fundamental solution is Tau Ceti's planar Newtonian kernel**, after any
 linear isometry onto `ℂ`. -/

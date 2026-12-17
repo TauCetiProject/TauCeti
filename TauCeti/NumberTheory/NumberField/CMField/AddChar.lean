@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Embedding
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 import TauCeti.Algebra.Group.AddChar.Star
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # Standard additive characters of the adeles of a CM field
@@ -17,6 +19,11 @@ under complex conjugation. At the infinite places this follows from invariance o
 on the finite adeles it follows from invariance under transport along field isomorphisms.
 Consequently, both characters are trivial on skew-adjoint adeles. These properties supply the
 character identities used to construct adelic Heisenberg data from skew-hermitian forms.
+
+For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles
+`ℝ^f × 𝔸_f⁺`, with `ψ = ψ_∞ ψ_f` the standard character of the adeles of `E`, is
+`TauCeti.selfAdjointAdeleAddChar`. It is trivial on the image of `E⁺`
+(`TauCeti.selfAdjointAdeleEmbedding`), as both of its factors there are `exp(∓2πi Tr_{E/ℚ}(aβ/2))`.
 
 ## Main results
 
@@ -28,6 +35,8 @@ character identities used to construct adelic Heisenberg data from skew-hermitia
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint` and
   `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint`: triviality on
   skew-adjoint adeles.
+* `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles.
+* `TauCeti.selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding`: it is trivial on `E⁺`.
 -/
 
 public section
@@ -80,3 +89,62 @@ theorem infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint {a : InfiniteAdeleRing E}
   AddChar.map_eq_one_of_mem_skewAdjoint E _ infiniteAdeleAddChar_star ha
 
 end TauCeti.GlobalNumberFields
+
+/-! ### The character `z ↦ ψ(zβ/2)` of the self-adjoint adeles -/
+
+open NumberField.IsCMField TauCeti.GlobalNumberFields
+
+namespace TauCeti
+
+local notation3 "E⁺" => maximalRealSubfield E
+
+variable (E) in
+/-- For `β ∈ E⁺`, the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles `ℝ^f × 𝔸_f⁺` of a CM
+field, with `ψ = ψ_∞ ψ_f` the standard character of the adeles of `E`: at a self-adjoint adele with
+real components `x_v` and finite part `y` it is `exp(-2πi ∑_v x_v Re Φ_v(β)) · ψ_f(β y / 2)`, the
+local trace at the complex place `v` of `x_v Φ_v(β) / 2` being `x_v Re Φ_v(β)`. -/
+def selfAdjointAdeleAddChar (β : E⁺) :
+    AddChar ((InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) Circle where
+  toFun z := Real.fourierChar (-∑ v, z.1 v * (v.embedding (β : E)).re) *
+    finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (2⁻¹ * β) * z.2)
+  map_zero_eq_one' := by simp
+  map_add_eq_mul' z w := by
+    simp only [Prod.fst_add, Pi.add_apply, add_mul, Finset.sum_add_distrib, neg_add,
+      AddChar.map_add_eq_mul, Prod.snd_add, AddMemClass.coe_add, mul_add]
+    exact mul_mul_mul_comm _ _ _ _
+
+/-- The defining formula of `selfAdjointAdeleAddChar`. -/
+theorem selfAdjointAdeleAddChar_apply (β : E⁺) (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
+    selfAdjointAdeleAddChar E β z = Real.fourierChar (-∑ v, z.1 v * (v.embedding (β : E)).re) *
+      finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (2⁻¹ * β) * z.2) :=
+  (rfl)
+
+/-- For `β = 0` the character `z ↦ ψ(zβ/2)` is trivial. -/
+@[simp]
+theorem selfAdjointAdeleAddChar_zero : selfAdjointAdeleAddChar E 0 = 1 := by
+  ext z
+  simp [selfAdjointAdeleAddChar_apply]
+
+/-- **`z ↦ ψ(zβ/2)` is trivial on `E⁺`**: at `a ∈ E⁺` its two factors are
+`exp(∓2πi Tr_{E/ℚ}(aβ/2))`. -/
+@[simp]
+theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
+    selfAdjointAdeleAddChar E β (selfAdjointAdeleEmbedding E a) = 1 := by
+  -- the real part is `Tr_{E/ℚ}(β a / 2)`: every place of `E` is complex, `Φ_v` is real on `E⁺`
+  have h_sum : ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re =
+      (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
+    -- `2⁻¹ ∈ E` is the image of `2⁻¹ ∈ ℚ`, so `Tr_{E/ℚ}(2⁻¹ x) = 2⁻¹ Tr_{E/ℚ}(x)`
+    have h_half : (2⁻¹ : E) = algebraMap ℚ E 2⁻¹ := by rw [map_inv₀, map_ofNat]
+    calc ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re
+        = (Algebra.trace ℚ E (a * β) : ℝ) / 2 :=
+          NumberField.InfinitePlace.sum_re_embedding_mul_re_embedding_eq_trace_div_two a β
+      _ = (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
+          rw [h_half, mul_assoc, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (β : E)]
+          push_cast
+          ring
+  rw [selfAdjointAdeleAddChar_apply, coe_selfAdjointAdeleEmbedding_snd, ← map_mul,
+    finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
+  simp only [selfAdjointAdeleEmbedding_fst, h_sum, ← AddChar.map_add_eq_mul, neg_add_cancel,
+    AddChar.map_zero_eq_one]
+
+end TauCeti

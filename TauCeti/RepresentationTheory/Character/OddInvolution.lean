@@ -8,18 +8,21 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.Topology.Algebra.Ring.Basic
+public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RepresentationTheory.Submodule
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.RepresentationTheory.BaseChange.Semisimple
 import TauCeti.RepresentationTheory.Semisimple
-import TauCeti.RingTheory.Pseudocharacter.Basic
+import TauCeti.RingTheory.Pseudocharacter.Realization
 
 /-!
 # Rank-two representations from a trace with an odd involution
@@ -40,6 +43,12 @@ representation over that same field.
   trace is moreover continuous, the representation can be taken with continuous matrix entries.
 * `Representation.nonempty_equiv_of_character_eq_of_odd_involution`: two semisimple
   representations on planes with the same character, vanishing at an involution, are equivalent.
+* `Representation.isSemisimpleRepresentation_baseChange_of_odd_involution`: such a representation
+  stays semisimple after extending scalars to any field.
+* `Representation.nonempty_equiv_baseChange_of_character_eq_of_odd_involution`: the descent is
+  compatible with change of coefficients. For a field extension `L / K`, the extension of scalars
+  of the representation descended from `T` is the representation descended from the image of `T`
+  in `L`.
 
 ## Implementation notes
 
@@ -48,13 +57,20 @@ idempotent with `τ e = 1`. The trace identity gives `τ (e y e w) = τ (e y) τ
 for `1 - e`. So `a y = τ (e y)` and `d y = τ ((1 - e) y)` behave as the diagonal entries of a
 matrix, and `x y z = τ (e y (1 - e) z)` as the product of an upper-right and a lower-left entry;
 this pairing has rank at most one. Normalizing by one nonzero value `x y₀ z₀`, or taking the
-diagonal matrices when `x` vanishes, gives an algebra map `K[G] → M₂(K)` with trace `τ`.
+diagonal matrices when `x` vanishes, gives an algebra map `K[G] → M₂(K)` with trace `τ`
+(`TauCeti.IsPseudocharacter.matrixModel`, which works over any commutative ring).
 
 Conversely, `e` acts on a representation with this character as an idempotent of trace one, that is,
 as `diag(1, 0)` in a suitable basis. In that basis the diagonal entries are `a` and `d` and the
 products of the off-diagonal entries are given by `x`. When `x` is nonzero this determines the
 matrices up to conjugation by `diag(1, t)`; when `x` vanishes, semisimplicity forces both
 off-diagonal entries to vanish.
+
+Compatibility with change of coefficients needs semisimplicity to survive extension of scalars,
+which can fail for a semisimple representation over an imperfect field. Here it holds because the
+involution acts with the eigenvalue `1` without being `1`, which makes an irreducible plane
+absolutely irreducible
+(`Representation.isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two`).
 
 ## References
 
@@ -68,169 +84,6 @@ open scoped MonoidAlgebra Matrix
 open Module
 
 namespace TauCeti
-
-section TraceAlgebra
-
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-
-namespace IsPseudocharacter
-
-variable {τ : A →ₗ[K] K} (hτ : IsPseudocharacter τ 2)
-include hτ
-
-/-- Cyclic invariance of `τ`, with both sides given up to reassociation. -/
-private lemma cyc (p q : A) {s r : A} (hs : s = p * q) (hr : q * p = r) : τ s = τ r := by
-  rw [hs, hτ.map_mul_comm, hr]
-
-variable {e : A} (he : IsIdempotentElem e) (he1 : τ e = 1)
-include he he1
-
-/-- `map_mul_mul_mul_of_isIdempotentElem` for the complementary idempotent `1 - e`. -/
-private lemma trace_mul_idem' (y w : A) :
-    τ ((1 - e) * y * (1 - e) * w) = τ ((1 - e) * y) * τ ((1 - e) * w) :=
-  hτ.map_mul_mul_mul_of_isIdempotentElem he.one_sub (hτ.map_one_sub_eq_one he1) y w
-
-private lemma trace_mul_mul (y z : A) :
-    τ (e * (y * z)) = τ (e * y) * τ (e * z) + τ (e * y * (1 - e) * z) := by
-  rw [show e * (y * z) = e * y * e * z + e * y * (1 - e) * z by noncomm_ring, map_add,
-    hτ.map_mul_mul_mul_of_isIdempotentElem he he1]
-
-private lemma trace_one_sub_mul_mul (y z : A) :
-    τ ((1 - e) * (y * z)) = τ (e * z * (1 - e) * y) + τ ((1 - e) * y) * τ ((1 - e) * z) := by
-  have h : τ ((1 - e) * y * e * z) = τ (e * z * (1 - e) * y) :=
-    hτ.cyc ((1 - e) * y) (e * z) (by noncomm_ring) (by noncomm_ring)
-  rw [show (1 - e) * (y * z) = (1 - e) * y * (1 - e) * z + (1 - e) * y * e * z by
-      noncomm_ring, map_add, hτ.trace_mul_idem' he he1, h]
-  ring
-
-private lemma trace_offDiag_mul_left (y z z₀ : A) :
-    τ (e * (y * z) * (1 - e) * z₀) =
-      τ (e * y) * τ (e * z * (1 - e) * z₀) + τ (e * y * (1 - e) * z₀) * τ ((1 - e) * z) := by
-  have h₁ :=
-    hτ.map_mul_mul_mul_of_isIdempotentElem he he1 y (z * (1 - e) * z₀)
-  have h₂ := hτ.trace_mul_idem' he he1 z (z₀ * e * y)
-  have h₃ : τ (e * y * (1 - e) * z * (1 - e) * z₀) =
-      τ ((1 - e) * z * (1 - e) * (z₀ * e * y)) :=
-    hτ.cyc (e * y) ((1 - e) * z * (1 - e) * z₀) (by noncomm_ring) (by noncomm_ring)
-  have h₄ : τ ((1 - e) * (z₀ * e * y)) = τ (e * y * (1 - e) * z₀) :=
-    hτ.cyc ((1 - e) * z₀) (e * y) (by noncomm_ring) (by noncomm_ring)
-  have h₅ : e * (z * (1 - e) * z₀) = e * z * (1 - e) * z₀ := by noncomm_ring
-  rw [show e * (y * z) * (1 - e) * z₀ = e * y * e * (z * (1 - e) * z₀) +
-      e * y * (1 - e) * z * (1 - e) * z₀ by noncomm_ring, map_add, h₁, h₃, h₂, h₄, h₅]
-  ring
-
-private lemma trace_offDiag_mul_right (y₀ y z : A) :
-    τ (e * y₀ * (1 - e) * (y * z)) =
-      τ (e * y₀ * (1 - e) * y) * τ (e * z) + τ ((1 - e) * y) * τ (e * y₀ * (1 - e) * z) := by
-  have h₁ : τ (e * y₀ * (1 - e) * y * e * z) = τ (e * z * e * (y₀ * (1 - e) * y)) :=
-    hτ.cyc (e * y₀ * (1 - e) * y) (e * z) (by noncomm_ring) (by noncomm_ring)
-  have h₂ :=
-    hτ.map_mul_mul_mul_of_isIdempotentElem he he1 z (y₀ * (1 - e) * y)
-  have h₃ : τ (e * y₀ * (1 - e) * y * (1 - e) * z) =
-      τ ((1 - e) * y * (1 - e) * (z * e * y₀)) :=
-    hτ.cyc (e * y₀) ((1 - e) * y * (1 - e) * z) (by noncomm_ring) (by noncomm_ring)
-  have h₄ := hτ.trace_mul_idem' he he1 y (z * e * y₀)
-  have h₅ : τ ((1 - e) * (z * e * y₀)) = τ (e * y₀ * (1 - e) * z) :=
-    hτ.cyc ((1 - e) * z) (e * y₀) (by noncomm_ring) (by noncomm_ring)
-  have h₆ : e * (y₀ * (1 - e) * y) = e * y₀ * (1 - e) * y := by noncomm_ring
-  rw [show e * y₀ * (1 - e) * (y * z) = e * y₀ * (1 - e) * y * e * z +
-      e * y₀ * (1 - e) * y * (1 - e) * z by noncomm_ring, map_add, h₁, h₂, h₃, h₄, h₅, h₆]
-  ring
-
-/-- The off-diagonal pairing `x y z = τ (e y (1 - e) z)` has rank at most one. -/
-private lemma trace_offDiag_mul_trace_offDiag (y z y₀ z₀ : A) :
-    τ (e * y * (1 - e) * z) * τ (e * y₀ * (1 - e) * z₀) =
-      τ (e * y * (1 - e) * z₀) * τ (e * y₀ * (1 - e) * z) := by
-  have h₁ := hτ.map_mul_mul_mul_of_isIdempotentElem he he1
-    (y * (1 - e) * z₀) (y₀ * (1 - e) * z)
-  have h₂ := hτ.trace_mul_idem' he he1 (z₀ * e * y₀) (z * e * y)
-  have h₃ : τ ((1 - e) * (z₀ * e * y₀) * (1 - e) * (z * e * y)) =
-      τ (e * (y * (1 - e) * z₀) * e * (y₀ * (1 - e) * z)) :=
-    hτ.cyc ((1 - e) * (z₀ * e * y₀) * (1 - e) * z) (e * y) (by noncomm_ring) (by noncomm_ring)
-  have h₄ : τ ((1 - e) * (z₀ * e * y₀)) = τ (e * y₀ * (1 - e) * z₀) :=
-    hτ.cyc ((1 - e) * z₀) (e * y₀) (by noncomm_ring) (by noncomm_ring)
-  have h₅ : τ ((1 - e) * (z * e * y)) = τ (e * y * (1 - e) * z) :=
-    hτ.cyc ((1 - e) * z) (e * y) (by noncomm_ring) (by noncomm_ring)
-  have h₆ : e * (y * (1 - e) * z₀) = e * y * (1 - e) * z₀ := by noncomm_ring
-  have h₇ : e * (y₀ * (1 - e) * z) = e * y₀ * (1 - e) * z := by noncomm_ring
-  rw [h₃, h₁, h₄, h₅, h₆, h₇] at h₂
-  linear_combination -h₂
-
-omit hτ he1 in
-private lemma trace_offDiag_one_left (z : A) : τ (e * (1 - e) * z) = 0 := by
-  rw [mul_sub, mul_one, he.eq, sub_self, zero_mul, map_zero]
-
-omit he1 in
-private lemma trace_offDiag_one_right (y : A) : τ (e * y * (1 - e)) = 0 := by
-  rw [hτ.cyc (e * y) (1 - e) (r := 0) (by noncomm_ring) (by
-    rw [← mul_assoc, sub_mul, one_mul, he.eq, sub_self, zero_mul]), map_zero]
-
-/-- The matrix entries `x y z₀ / x y₀ z₀` and `x y₀ z` multiply to `x y z`, when either
-`x y₀ z₀ ≠ 0` or the pairing `x` vanishes. -/
-private lemma div_mul_trace_offDiag {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
-    ∀ y z, τ (e * y * (1 - e) * z) = 0) (y z : A) :
-    τ (e * y * (1 - e) * z₀) / τ (e * y₀ * (1 - e) * z₀) * τ (e * y₀ * (1 - e) * z) =
-      τ (e * y * (1 - e) * z) := by
-  rcases hx with hx | hx
-  · rw [div_mul_eq_mul_div, div_eq_iff hx, ← hτ.trace_offDiag_mul_trace_offDiag he he1]
-  · simp [hx]
-
-/-- The matrix model: `u ↦ !![τ (e u), x u z₀ / x y₀ z₀; x y₀ u, τ ((1 - e) u)]`. -/
-private noncomputable def model {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
-    ∀ y z, τ (e * y * (1 - e) * z) = 0) : A →ₐ[K] Matrix (Fin 2) (Fin 2) K :=
-  AlgHom.ofLinearMap
-    { toFun u := !![τ (e * u), τ (e * u * (1 - e) * z₀) / τ (e * y₀ * (1 - e) * z₀);
-        τ (e * y₀ * (1 - e) * u), τ ((1 - e) * u)]
-      map_add' u v := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [mul_add, add_mul, add_div]
-      map_smul' r u := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [mul_div_assoc] }
-    (by
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [hτ.map_one_sub_eq_one he1, he1, trace_offDiag_one_left he,
-          hτ.trace_offDiag_one_right he])
-    (fun y z => by
-      have h := hτ.div_mul_trace_offDiag he he1 hx
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [Matrix.mul_apply, Fin.sum_univ_two, hτ.trace_mul_mul he he1,
-          hτ.trace_offDiag_mul_left he he1, hτ.trace_offDiag_mul_right he he1,
-          hτ.trace_one_sub_mul_mul he he1, ← h y z, ← h z y] <;>
-        ring)
-
-private lemma model_apply {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
-    ∀ y z, τ (e * y * (1 - e) * z) = 0) (u : A) :
-    model hτ he he1 hx u = !![τ (e * u), τ (e * u * (1 - e) * z₀) / τ (e * y₀ * (1 - e) * z₀);
-        τ (e * y₀ * (1 - e) * u), τ ((1 - e) * u)] := rfl
-
-private lemma trace_model {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
-    ∀ y z, τ (e * y * (1 - e) * z) = 0) (u : A) : (model hτ he he1 hx u).trace = τ u := by
-  rw [model_apply, Matrix.trace_fin_two_of, sub_mul, one_mul, map_sub]
-  ring
-
-private lemma model_idem {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
-    ∀ y z, τ (e * y * (1 - e) * z) = 0) : model hτ he he1 hx e = !![1, 0; 0, 0] := by
-  have h₁ : e * y₀ * (1 - e) * e = 0 := by
-    rw [mul_assoc, sub_mul, one_mul, he.eq, sub_self, mul_zero]
-  have h₂ : (1 - e) * e = 0 := by rw [sub_mul, one_mul, he.eq, sub_self]
-  rw [model_apply, he.eq, he1, trace_offDiag_one_left he, h₁, h₂]
-  simp
-
-/-- The two off-diagonal entries of the model vanish identically together. -/
-private lemma model_offDiag_iff {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
-    ∀ y z, τ (e * y * (1 - e) * z) = 0) :
-    (∀ u, model hτ he he1 hx u 0 1 = 0) ↔ ∀ u, model hτ he he1 hx u 1 0 = 0 := by
-  have hzero : τ (e * y₀ * (1 - e) * z₀) = 0 → ∀ y z, τ (e * y * (1 - e) * z) = 0 :=
-    fun h => hx.resolve_left (not_not.mpr h)
-  constructor
-  · intro h u
-    simpa [model_apply] using hzero (by simpa [model_apply] using h y₀) y₀ u
-  · intro h u
-    simp [model_apply, hzero (by simpa [model_apply] using h z₀)]
-
-end IsPseudocharacter
-
-end TraceAlgebra
 
 section Group
 
@@ -404,11 +257,16 @@ private lemma toMatrix_entries {ρ : Representation K G V} (b : Basis (Fin 2) K 
       LinearMap.toMatrix b b (ρ.asAlgebraHom y) 0 1 *
           LinearMap.toMatrix b b (ρ.asAlgebraHom z) 1 0 =
         LinearMap.trace K V (ρ.asAlgebraHom (e * y * (1 - e) * z)) := by
-  simp only [LinearMap.trace_eq_matrix_trace K b, map_mul, LinearMap.toMatrix_mul, map_sub,
-    map_one, LinearMap.toMatrix_one, hb]
-  rw [Matrix.eta_fin_two (LinearMap.toMatrix b b (ρ.asAlgebraHom y)),
-    Matrix.eta_fin_two (LinearMap.toMatrix b b (ρ.asAlgebraHom z))]
-  simp [Matrix.one_fin_two, Matrix.trace_fin_two]
+  -- The matrices of `ρ` in the basis `b` form an algebra map `K[G] → M₂(K)`.
+  set N := (LinearMap.toMatrixAlgEquiv b).toAlgHom.comp ρ.asAlgebraHom
+  have hN (u : K[G]) : N u = LinearMap.toMatrix b b (ρ.asAlgebraHom u) :=
+    Matrix.ext fun i j => by
+      simp [N, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
+  have hNe : N e = !![1, 0; 0, 0] := by rw [hN, hb]
+  simp only [LinearMap.trace_eq_matrix_trace K b, ← hN, Matrix.trace_apply_mul_of_apply_eq N hNe,
+    Matrix.trace_apply_one_sub_mul_of_apply_eq N hNe,
+    Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq N hNe,
+    and_self]
 
 /-- A vector of a plane is the sum of its two coordinates along a basis. -/
 private lemma repr_smul_add_repr_smul (b : Basis (Fin 2) K V) {i j : Fin 2} (hij : i ≠ j)
@@ -552,14 +410,14 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
   set τ := traceLin T
   set e : K[G] := halfOnePlus c
   -- Normalize the off-diagonal entries by a nonzero value of the pairing, if there is one.
-  obtain ⟨y₀, z₀, hx⟩ : ∃ y₀ z₀ : K[G], τ (e * y₀ * (1 - e) * z₀) ≠ 0 ∨
+  obtain ⟨y₀, z₀, hx⟩ : ∃ y₀ z₀ : K[G], IsUnit (τ (e * y₀ * (1 - e) * z₀)) ∨
       ∀ y z, τ (e * y * (1 - e) * z) = 0 := by
     by_cases h : ∃ y₀ z₀ : K[G], τ (e * y₀ * (1 - e) * z₀) ≠ 0
     · obtain ⟨y₀, z₀, h⟩ := h
-      exact ⟨y₀, z₀, .inl h⟩
+      exact ⟨y₀, z₀, .inl (isUnit_iff_ne_zero.mpr h)⟩
     · push Not at h
       exact ⟨0, 0, .inr h⟩
-  set M := hτ.model he he1 hx
+  set M := hτ.matrixModel he he1 hx
   let ρ : Representation K G (Fin 2 → K) :=
     (MonoidAlgebra.lift K _ G).symm (Matrix.toLinAlgEquiv'.toAlgHom.comp M)
   have hρA (u : K[G]) (v : Fin 2 → K) : ρ.asAlgebraHom u v = M u *ᵥ v := by
@@ -567,17 +425,17 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
   have hρ (g : G) : ρ g = Matrix.toLin' (M (MonoidAlgebra.of K G g)) := by
     refine LinearMap.ext fun v => ?_
     rw [← Representation.asAlgebraHom_of, hρA, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
-  refine ⟨ρ, isSemisimpleRepresentation_of_offDiag hρA (hτ.model_idem he he1 hx)
-    (hτ.model_offDiag_iff he he1 hx), ?_, fun i j => ?_⟩
+  refine ⟨ρ, isSemisimpleRepresentation_of_offDiag hρA (hτ.matrixModel_apply_idempotent he he1 hx)
+    (hτ.matrixModel_offDiag_iff he he1 hx), ?_, fun i j => ?_⟩
   · ext g
     rw [Representation.character, hρ, Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq,
-      hτ.trace_model, traceLin_of]
+      hτ.trace_matrixModel, traceLin_of]
   · simp only [hρ, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
       Matrix.col_apply]
-    fin_cases i <;> fin_cases j <;> simp only [M, IsPseudocharacter.model_apply]
+    fin_cases i <;> fin_cases j <;> simp only [M, IsPseudocharacter.matrixModel_apply]
     · exact ⟨e, 1, 1, fun g => by simp⟩
-    · exact ⟨e, (1 - e) * z₀, (τ (e * y₀ * (1 - e) * z₀))⁻¹, fun g => by
-        simp [mul_assoc, div_eq_mul_inv]⟩
+    · exact ⟨e, (1 - e) * z₀, Ring.inverse (τ (e * y₀ * (1 - e) * z₀)), fun g => by
+        simp [mul_assoc]⟩
     · exact ⟨e * y₀ * (1 - e), 1, 1, fun g => by simp⟩
     · exact ⟨1 - e, 1, 1, fun g => by simp⟩
 
@@ -682,5 +540,45 @@ public theorem nonempty_equiv_of_character_eq_of_odd_involution (ρ : Representa
       rw [hN₂, hN₂, ← hx]; exact hx₀ y z
     simp only [hN₁, hN₂] at hd₁ hd₂
     exact ⟨1, one_ne_zero, fun u => by simp [(hd₁ u).1, (hd₁ u).2, (hd₂ u).1, (hd₂ u).2]⟩
+
+/-- **Odd-involution field descent: semisimplicity under coefficient change.** Over a field with
+`2 ≠ 0`, a semisimple representation on a plane whose character vanishes at an involution `c`
+stays semisimple after extending scalars to any field `L`, perfect or not. -/
+public theorem isSemisimpleRepresentation_baseChange_of_odd_involution (ρ : Representation K G V)
+    [ρ.IsSemisimpleRepresentation] (hV : finrank K V = 2) (h2 : (2 : K) ≠ 0) {c : G}
+    (hc : c * c = 1) (h_odd : ρ.character c = 0) (L : Type*) [Field L] [Algebra K L] :
+    (ρ.baseChange L).IsSemisimpleRepresentation := by
+  have := Module.finite_of_finrank_eq_succ hV
+  have hcc : ρ c * ρ c = 1 := by rw [← map_mul, hc, map_one]
+  have hinv : Function.Involutive (ρ c) := LinearMap.congr_fun hcc
+  -- `ρ c` is neither `1` nor `-1`, whose traces are `2` and `-2`.
+  have h₁ : ρ c ≠ 1 := fun h => h2 (by simpa [character, h, hV] using h_odd)
+  have h₂ : ρ c ≠ -1 := fun h => h2 (by simpa [character, h, hV] using h_odd)
+  -- So the involution `ρ c` has the eigenvalue `1` without being `1`.
+  refine isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two (L := L) ρ hV
+    (g := c) (a := 1) (Module.End.hasEigenvalue_iff.mpr fun hb => h₂ ?_) (by simpa using h₁)
+  simpa using Module.End.eq_neg_smul_one_of_eigenspace_eq_bot hinv (one_mul 1) hb
+
+/-- **Odd-involution field descent: coefficient change.** Let `ρ` be a semisimple representation
+on a plane over a field `K` with `2 ≠ 0`, whose character vanishes at an involution `c`, and let
+`L` be a field extension of `K`. Every semisimple representation on a plane over `L` whose
+character is that of `ρ` read in `L` is equivalent to the extension of scalars of `ρ`. So the
+representation descended from a trace `T` over `K` becomes, after extension of scalars, the
+representation descended from the image of `T` in `L`. -/
+public theorem nonempty_equiv_baseChange_of_character_eq_of_odd_involution {L U : Type*} [Field L]
+    [Algebra K L] [AddCommGroup U] [Module L U] (ρ : Representation K G V)
+    (σ : Representation L G U) [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation]
+    (hV : finrank K V = 2) (hU : finrank L U = 2) (h : σ.character = algebraMap K L ∘ ρ.character)
+    (h2 : (2 : K) ≠ 0) {c : G} (hc : c * c = 1) (h_odd : ρ.character c = 0) :
+    Nonempty ((ρ.baseChange L).Equiv σ) := by
+  have := ρ.isSemisimpleRepresentation_baseChange_of_odd_involution hV h2 hc h_odd L
+  have hchar : (ρ.baseChange L).character = σ.character := by
+    ext g
+    rw [h, character_baseChange, Function.comp_apply]
+  refine nonempty_equiv_of_character_eq_of_odd_involution _ σ
+    (by rw [Module.finrank_baseChange, hV]) hU hchar ?_ hc
+    (by rw [character_baseChange, h_odd, map_zero])
+  rw [← map_ofNat (algebraMap K L)]
+  exact (map_ne_zero (algebraMap K L)).mpr h2
 
 end Representation

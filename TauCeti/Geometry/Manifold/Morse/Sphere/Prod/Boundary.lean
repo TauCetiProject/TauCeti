@@ -218,10 +218,11 @@ free module in each degree, since the integral Morse boundary vanishes. -/
 theorem free_homology_signedMorseComplex_sphereHeight_comp_fst_add_comp_snd (hn : n ≠ 0)
     (hm : m ≠ 0)
     (hf : IsMorse 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd)) {R : Type*} [Ring R]
-    (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) (k : ℕ) :
-    Module.Free R ((hX.signedMorseComplex 𝔬 hf R hsq).homology k) :=
-  free_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero hsq
+      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd)) {R : Type*} [Ring R] (k : ℕ) :
+    Module.Free R
+      (((isMorseSmale_sphereHeight_comp_fst_add_comp_snd hn hm hX).signedMorseComplex 𝔬 hf
+        R).homology k) :=
+  IsMorseSmale.free_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero _
     (signedMorseBoundary_sphereHeight_comp_fst_add_comp_snd 𝔬 hn hm hf R) k
 
 /-- **The integral Morse homology of a product of spheres.** For every pseudo-gradient adapted to
@@ -234,12 +235,13 @@ theorem finrank_homology_signedMorseComplex_sphereHeight_comp_fst_add_comp_snd (
     (hm : m ≠ 0)
     (hf : IsMorse 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
       (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd))
-    {R : Type*} [Ring R] [StrongRankCondition R]
-    (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) (k : ℕ) :
-    finrank R ((hX.signedMorseComplex 𝔬 hf R hsq).homology k) =
+    {R : Type*} [Ring R] [StrongRankCondition R] (k : ℕ) :
+    finrank R
+        (((isMorseSmale_sphereHeight_comp_fst_add_comp_snd hn hm hX).signedMorseComplex 𝔬 hf
+          R).homology k) =
       (if n + m = k then 1 else 0) + (if n = k then 1 else 0) + (if m = k then 1 else 0) +
         if 0 = k then 1 else 0 := by
-  rw [finrank_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero hsq
+  rw [IsMorseSmale.finrank_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero _
       (signedMorseBoundary_sphereHeight_comp_fst_add_comp_snd 𝔬 hn hm hf R),
     modelWithCornersSelf_prod, criticalCount_sphereHeight_comp_fst_add_comp_snd]
   split_ifs <;> norm_num

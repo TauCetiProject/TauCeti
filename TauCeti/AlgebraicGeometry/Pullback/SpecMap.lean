@@ -46,6 +46,8 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   of an affine chart is an affine chart of the base change.
 * `TauCeti.AlgebraicGeometry.isPullback_SpecMap_polynomial`: `Spec S[X]` is the base change of
   `Spec R[X]` along `Spec S ⟶ Spec R`.
+* `TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv`: an `R`-algebra isomorphism identifies the
+  spectra over `Spec R`.
 * `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`: an algebra equivalence
   identifies an affine base change over its new base.
 * `CategoryTheory.IsPullback.exists_split`: a scheme split over a commutative ring stays split
@@ -116,6 +118,26 @@ lemma isPullback_SpecMap_polynomial (R S : Type u) [CommRing R] [CommRing S] [Al
 
 end Polynomial
 
+/-- An `R`-algebra isomorphism `B ≃ₐ[R] C` identifies `Spec B` with `Spec C` as schemes over
+`Spec R`. -/
+noncomputable def overSpecIsoOfAlgEquiv {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
+    [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
+    Over.mk (Spec.algebraMap R B) ≅ Over.mk (Spec.algebraMap R C) :=
+  Over.isoMk (Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.symm.op) (by
+    simp only [Over.mk_hom, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map,
+      Spec.algebraMap, ← Spec.map_comp]
+    -- The structure maps agree since `e.symm` is an `R`-algebra map.
+    refine congrArg Spec.map ?_
+    ext r
+    exact e.symm.commutes r)
+
+/-- The underlying map of `overSpecIsoOfAlgEquiv e` is the spectrum map of `e.symm`. -/
+@[simp]
+theorem overSpecIsoOfAlgEquiv_hom_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
+    [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
+    (overSpecIsoOfAlgEquiv e).hom.left = Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
+  (rfl)
+
 /-- An algebraic identification of a base-changed algebra induces an isomorphism over the
 new affine base. No finiteness or étaleness assumptions are needed for this transport. -/
 noncomputable def pullbackSpecIsoOfAlgEquiv (R B T C : Type u)
@@ -128,12 +150,7 @@ noncomputable def pullbackSpecIsoOfAlgEquiv (R B T C : Type u)
       Over.mk (Spec.algebraMap T (T ⊗[R] B)) :=
     Over.isoMk (pullbackSymmetry _ _ ≪≫ pullbackSpecIso R T B) (by
       simp [Spec.algebraMap, pullbackSpecIso_hom_fst'])
-  refine e₁ ≪≫ Over.isoMk (Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.symm.op) ?_
-  simp only [Over.mk_hom, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map,
-    Spec.algebraMap, ← Spec.map_comp]
-  congr 1
-  ext r
-  exact e.symm.commutes r
+  exact e₁ ≪≫ overSpecIsoOfAlgEquiv e
 
 /-- The underlying map of the affine base-change isomorphism is the standard pullback
 comparison followed by the spectrum map of the inverse algebra equivalence. -/

@@ -42,6 +42,10 @@ s-finite invariant measure `ν` equals `ν univ • μ.map (· • x)`
 (`eq_measure_univ_smul_map_smul_const`), so any invariant probability measure equals this law.
 This identifies, for instance, the uniform law on a sphere, which is invariant under rotations,
 with the law of a Haar-random rotation of a fixed unit vector.
+
+A measurable function on `X` invariant under a group `G` factors through the orbit space
+`MulAction.orbitRel.Quotient G X`, with its quotient σ-algebra, by a measurable function
+(`exists_measurable_quotient_mk_eq`).
 -/
 
 public section
@@ -136,6 +140,17 @@ instance nullSingletonClass_map_quotientMk {G α : Type*} [Group G] [MulAction G
       rw [Measure.map_apply measurable_quotient_mk''
         (measurableSet_quotient.mpr (hpre ▸ hc.measurableSet)), hpre]
       exact hc.measure_zero μ
+
+/-- A measurable function on `X` invariant under a group `H` is `F' ∘ π` for a measurable `F'` on
+the orbit space `π : X → H \ X`, the orbit space carrying the quotient σ-algebra. -/
+theorem exists_measurable_quotient_mk_eq {H X Y : Type*} [Group H] [MulAction H X]
+    [MeasurableSpace X] [MeasurableSpace Y] {F : X → Y} (hF : Measurable F)
+    (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
+    ∃ F' : MulAction.orbitRel.Quotient H X → Y,
+      Measurable F' ∧ ∀ x, F' (Quotient.mk _ x) = F x := by
+  refine ⟨Quotient.lift F fun x y hxy ↦ ?_, measurable_from_quotient.2 hF, fun _ ↦ rfl⟩
+  obtain ⟨h, rfl⟩ := MulAction.orbitRel_apply.1 hxy
+  exact hF_inv h y
 
 end Orbit
 

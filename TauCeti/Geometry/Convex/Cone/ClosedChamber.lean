@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
--- Private: `LinearMap.SeparatingLeft.isClosedEmbedding` is used only inside a proof.
+-- Private: `LinearMap.SeparatingLeft.isClosedEmbedding` and the finite-dimensional duality
+-- `Subspace.dualCoannihilator_dualAnnihilator_eq` are used only inside proofs.
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -31,6 +33,12 @@ to `S`. For the roots of a compact Lie algebra, `Z` is the centre and `S` the se
 the torus, and this splits the closed Weyl chamber as the centre times the chamber of the
 semisimple part.
 
+If no `α_i` vanishes at `X`, the lines through `0` in the closed chamber of `X` are exactly the
+common zeros of the forms. So the chamber is pointed, containing no such line, exactly when the
+forms have no common zero but `0`; in finite dimension, exactly when they span the dual space. A
+chamber of the roots taken in the whole torus of a compact Lie algebra with nonzero centre is
+therefore not pointed, while the chamber of the semisimple part is.
+
 ## Main definitions
 
 * `TauCeti.closedChamber`: the closed chamber of `X` for a family of linear forms `α_i`, as the
@@ -49,6 +57,11 @@ semisimple part.
   restricted forms.
 * `TauCeti.mem_closedChamber_of_forall_eq_zero`, `TauCeti.self_mem_closedChamber`: basic
   memberships.
+* `TauCeti.lineal_closedChamber`: if no form vanishes at `X`, the lineality space of the closed
+  chamber of `X` is the common kernel of the forms.
+* `TauCeti.salient_closedChamber_iff`, `TauCeti.salient_closedChamber_iff_span_eq_top`: the
+  closed chamber is pointed exactly when the forms have no common zero but `0`, that is, in finite
+  dimension, when they span the dual.
 -/
 
 public section
@@ -191,5 +204,59 @@ theorem coe_closedChamberProdHomeomorph_symm_apply (hZ : ∀ i, ∀ z ∈ Z, α 
   (rfl)
 
 end Split
+
+/-! ### Lines in a closed chamber -/
+
+section Lineal
+
+variable {α : ι → Dual ℝ V} {X : V}
+
+/-- The common zeros of the forms span lines in every closed chamber: they lie in its lineality
+space, the largest subspace the chamber contains. -/
+theorem dualCoannihilator_le_lineal_closedChamber (α : ι → Dual ℝ V) (X : V) :
+    (Submodule.span ℝ (Set.range α)).dualCoannihilator ≤ (closedChamber α X).lineal := by
+  intro p hp
+  have h (i : ι) : α i p = 0 := by
+    rw [← SetLike.mem_coe, Submodule.coe_dualCoannihilator_span] at hp
+    exact hp _ ⟨i, rfl⟩
+  exact PointedCone.mem_lineal.mpr ⟨mem_closedChamber_of_forall_eq_zero h,
+    mem_closedChamber_of_forall_eq_zero fun i ↦ by rw [map_neg, h i, neg_zero]⟩
+
+/-- **The lines in a closed chamber.** If no form vanishes at `X`, the lineality space of the
+closed chamber of `X`, the largest subspace it contains, is the common kernel of the forms: a point
+`p` with `p` and `-p` in the chamber has `α_i(p) α_i(X) ≥ 0` and `-α_i(p) α_i(X) ≥ 0`, so
+`α_i(p) = 0`. -/
+theorem lineal_closedChamber (hX : ∀ i, α i X ≠ 0) :
+    (closedChamber α X).lineal = (Submodule.span ℝ (Set.range α)).dualCoannihilator := by
+  refine le_antisymm (fun p hp ↦ ?_) (dualCoannihilator_le_lineal_closedChamber α X)
+  obtain ⟨hp, hnp⟩ := PointedCone.mem_lineal.mp hp
+  rw [← SetLike.mem_coe, Submodule.coe_dualCoannihilator_span]
+  rintro _ ⟨i, rfl⟩
+  have h₁ := mem_closedChamber.mp hp i
+  have h₂ := mem_closedChamber.mp hnp i
+  rw [map_neg, neg_mul, neg_nonneg] at h₂
+  exact (mul_eq_zero.mp (le_antisymm h₂ h₁)).resolve_right (hX i)
+
+/-- **A closed chamber is pointed exactly when the forms have no common zero.** If no form
+vanishes at `X`, the closed chamber of `X` contains no line through `0` exactly when the only
+common zero of the forms is `0`. -/
+theorem salient_closedChamber_iff (hX : ∀ i, α i X ≠ 0) :
+    (closedChamber α X : ConvexCone ℝ V).Salient ↔
+      (Submodule.span ℝ (Set.range α)).dualCoannihilator = ⊥ := by
+  rw [← lineal_closedChamber hX, PointedCone.salient_iff_inter_neg_eq_singleton,
+    Submodule.eq_bot_iff, Set.eq_singleton_iff_unique_mem]
+  simp only [Set.mem_inter_iff, SetLike.mem_coe, Set.mem_neg, PointedCone.mem_lineal]
+  exact ⟨fun h p hp ↦ h.2 p hp, fun h ↦ ⟨⟨(closedChamber α X).zero_mem, by simp⟩, h⟩⟩
+
+/-- In finite dimension, if no form vanishes at `X`, the closed chamber of `X` contains no line
+through `0` exactly when the forms span the dual space. -/
+theorem salient_closedChamber_iff_span_eq_top [FiniteDimensional ℝ V] (hX : ∀ i, α i X ≠ 0) :
+    (closedChamber α X : ConvexCone ℝ V).Salient ↔ Submodule.span ℝ (Set.range α) = ⊤ := by
+  rw [salient_closedChamber_iff hX]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Submodule.dualCoannihilator_top]⟩
+  rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := Submodule.span ℝ (Set.range α)), h,
+    Submodule.dualAnnihilator_bot]
+
+end Lineal
 
 end TauCeti

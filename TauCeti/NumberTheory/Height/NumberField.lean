@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import Mathlib.RingTheory.Ideal.Norm.RelNorm
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 
@@ -52,7 +53,12 @@ places and the infinite places contribute more than one.
 * `NumberField.absMulHeight₁_ratCast`: the absolute height of a rational number is its height
   over `ℚ`.
 * `NumberField.absMulHeight₁_pow`: `H(x ^ n) = H(x) ^ n`.
-* `NumberField.absMulHeight₁_inv`: `H(x⁻¹) = H(x)`.
+* `NumberField.absMulHeight₁_inv`: `H(x⁻¹) = H(x)`, and `NumberField.absMulHeight₁_neg`:
+  `H(-x) = H(x)`.
+* `NumberField.absLogHeight₁_sum_le` and `NumberField.absLogHeight₁_prod_le`: for algebraic
+  numbers, `h(∑ xᵢ) ≤ log n + ∑ h(xᵢ)` and `h(∏ xᵢ) ≤ ∑ h(xᵢ)`, with the two-term forms
+  `NumberField.absLogHeight₁_add_le`, `NumberField.absLogHeight₁_sub_le` and
+  `NumberField.absLogHeight₁_mul_le`.
 * `NumberField.absNorm_spanFinset_mul_finprod_finitePlace_eq_one`: for a nonzero tuple `x`, the
   finite places contribute the inverse norm `N(𝔟)⁻¹` of the fractional ideal `𝔟` spanned by its
   coordinates.
@@ -543,11 +549,42 @@ theorem absLogHeight₁_natCast (n : ℕ) : absLogHeight₁ (n : F) = Real.log n
   · have : NeZero n := ⟨hn.ne'⟩
     rw [absLogHeight₁, absMulHeight₁_natCast]
 
+/-- The absolute height of a numeral `n ≥ 2` is `n`. -/
+@[simp]
+theorem absMulHeight₁_ofNat (n : ℕ) [n.AtLeastTwo] :
+    absMulHeight₁ (ofNat(n) : F) = ofNat(n) := by
+  simpa using absMulHeight₁_natCast (F := F) ofNat(n)
+
+/-- The absolute logarithmic height of a numeral `n ≥ 2` is `log n`. -/
+@[simp]
+theorem absLogHeight₁_ofNat (n : ℕ) [n.AtLeastTwo] :
+    absLogHeight₁ (ofNat(n) : F) = Real.log ofNat(n) := by
+  simpa using absLogHeight₁_natCast (F := F) ofNat(n)
+
 end Cast
 
 section PowInv
 
-variable {F : Type*} [Field F] [CharZero F]
+universe u
+
+variable {F : Type u} [Field F] [CharZero F]
+
+/-- An operation `op`, defined uniformly on fields, preserves the absolute height if it commutes
+with ring homomorphisms, preserves the height relative to every number field, and reflects
+integrality over `ℚ`. -/
+private theorem absMulHeight₁_eq_of_mulHeight₁_eq (op : ∀ {K : Type u} [Field K], K → K)
+    (map_op : ∀ {K : Type u} [Field K] (f : K →+* F) (z : K), f (op z) = op (f z))
+    (mulHeight₁_op : ∀ {K : Type u} [Field K] [NumberField K] (z : K),
+      mulHeight₁ (op z) = mulHeight₁ z)
+    (isIntegral_of_op : ∀ x : F, IsIntegral ℚ (op x) → IsIntegral ℚ x) (x : F) :
+    absMulHeight₁ (op x) = absMulHeight₁ x := by
+  by_cases hx : IsIntegral ℚ x
+  · have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional hx
+    have : NumberField ℚ⟮x⟯ := {}
+    rw [← AdjoinSimple.algebraMap_gen ℚ x, ← map_op, absMulHeight₁_map, absMulHeight₁_map,
+      absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow, mulHeight₁_op]
+  · rw [absMulHeight₁, dite_eq_right fun h ↦ hx (isIntegral_of_op x h), absMulHeight₁,
+      dite_eq_right hx]
 
 /-- The absolute height of a power is the power of the absolute height. This includes
 transcendental elements, whose positive powers are transcendental and all have the junk
@@ -571,21 +608,86 @@ theorem absLogHeight₁_pow (x : F) (n : ℕ) : absLogHeight₁ (x ^ n) = n * ab
 /-- The absolute height of `x⁻¹` is the absolute height of `x`. This includes `x = 0`, where
 `0⁻¹ = 0`, and transcendental elements, whose inverses are transcendental. -/
 @[simp]
-theorem absMulHeight₁_inv (x : F) : absMulHeight₁ x⁻¹ = absMulHeight₁ x := by
-  by_cases hx : IsIntegral ℚ x
-  · have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional hx
-    have : NumberField ℚ⟮x⟯ := {}
-    rw [← AdjoinSimple.algebraMap_gen ℚ x, ← map_inv₀, absMulHeight₁_map, absMulHeight₁_map,
-      absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow, mulHeight₁_inv]
-  · have hx' : ¬IsIntegral ℚ x⁻¹ := fun h ↦ hx (by simpa using h.inv)
-    rw [absMulHeight₁, dite_eq_right hx', absMulHeight₁, dite_eq_right hx]
+theorem absMulHeight₁_inv (x : F) : absMulHeight₁ x⁻¹ = absMulHeight₁ x :=
+  absMulHeight₁_eq_of_mulHeight₁_eq (fun z ↦ z⁻¹) (fun f z ↦ map_inv₀ f z) mulHeight₁_inv
+    (fun _ h ↦ by simpa using h.inv) x
 
 /-- The absolute logarithmic height of `x⁻¹` is the absolute logarithmic height of `x`. -/
 @[simp]
 theorem absLogHeight₁_inv (x : F) : absLogHeight₁ x⁻¹ = absLogHeight₁ x := by
   rw [absLogHeight₁, absMulHeight₁_inv, absLogHeight₁]
 
+/-- The absolute height of `-x` is the absolute height of `x`. This includes transcendental
+elements, whose negatives are transcendental. -/
+@[simp]
+theorem absMulHeight₁_neg (x : F) : absMulHeight₁ (-x) = absMulHeight₁ x :=
+  absMulHeight₁_eq_of_mulHeight₁_eq (fun z ↦ -z) (fun f z ↦ map_neg f z) mulHeight₁_neg
+    (fun _ h ↦ by simpa using h.neg) x
+
+/-- The absolute logarithmic height of `-x` is the absolute logarithmic height of `x`. -/
+@[simp]
+theorem absLogHeight₁_neg (x : F) : absLogHeight₁ (-x) = absLogHeight₁ x := by
+  rw [absLogHeight₁, absMulHeight₁_neg, absLogHeight₁]
+
 end PowInv
+
+section SumProd
+
+variable {F : Type*} [Field F] [CharZero F] {α : Type*}
+
+/-- The absolute logarithmic height of a sum of `n` algebraic numbers is at most `log n` plus the
+sum of their absolute logarithmic heights. This is the absolute form of `Height.logHeight₁_sum_le`:
+over a number field `K` the factor `totalWeight K` is `[K : ℚ]`, which the absolute height divides
+out. -/
+theorem absLogHeight₁_sum_le (s : Finset α) {x : α → F} (hx : ∀ a ∈ s, IsAlgebraic ℚ (x a)) :
+    absLogHeight₁ (∑ a ∈ s, x a) ≤ Real.log s.card + ∑ a ∈ s, absLogHeight₁ (x a) := by
+  rw [← Finset.sum_coe_sort s x, ← Finset.sum_coe_sort s fun a ↦ absLogHeight₁ (x a),
+    ← Fintype.card_coe s]
+  obtain ⟨E, _, y, hy⟩ := TauCeti.exists_numberField_comp (x := fun a : s ↦ x a)
+    fun a ↦ hx a a.property
+  have hxy (a : s) : x a = algebraMap E F (y a) := (congrFun hy a).symm
+  simp only [hxy, ← map_sum, absLogHeight₁_map, absLogHeight₁_eq_div]
+  have hD : (0 : ℝ) < finrank ℚ E := Nat.cast_pos.mpr finrank_pos
+  have h := logHeight₁_sum_le Finset.univ y
+  rw [totalWeight_eq_finrank, Finset.card_univ] at h
+  rw [← Finset.sum_div]
+  field_simp
+  linarith
+
+/-- The absolute logarithmic height of a product of algebraic numbers is at most the sum of their
+absolute logarithmic heights. -/
+theorem absLogHeight₁_prod_le (s : Finset α) {x : α → F} (hx : ∀ a ∈ s, IsAlgebraic ℚ (x a)) :
+    absLogHeight₁ (∏ a ∈ s, x a) ≤ ∑ a ∈ s, absLogHeight₁ (x a) := by
+  rw [← Finset.prod_coe_sort s x, ← Finset.sum_coe_sort s fun a ↦ absLogHeight₁ (x a)]
+  obtain ⟨E, _, y, hy⟩ := TauCeti.exists_numberField_comp (x := fun a : s ↦ x a)
+    fun a ↦ hx a a.property
+  have hxy (a : s) : x a = algebraMap E F (y a) := (congrFun hy a).symm
+  simp only [hxy, ← map_prod, absLogHeight₁_map, absLogHeight₁_eq_div, ← Finset.sum_div]
+  gcongr
+  exact logHeight₁_prod_le Finset.univ y
+
+/-- The absolute logarithmic height of `x + y` is at most `log 2` plus the absolute logarithmic
+heights of `x` and `y`, for algebraic `x` and `y`. -/
+theorem absLogHeight₁_add_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
+    absLogHeight₁ (x + y) ≤ Real.log 2 + absLogHeight₁ x + absLogHeight₁ y := by
+  have h := absLogHeight₁_sum_le Finset.univ (x := ![x, y]) (by simp [Fin.forall_fin_two, hx, hy])
+  simpa [Fin.sum_univ_two, add_assoc] using h
+
+/-- The absolute logarithmic height of `x - y` is at most `log 2` plus the absolute logarithmic
+heights of `x` and `y`, for algebraic `x` and `y`. -/
+theorem absLogHeight₁_sub_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
+    absLogHeight₁ (x - y) ≤ Real.log 2 + absLogHeight₁ x + absLogHeight₁ y := by
+  rw [sub_eq_add_neg, ← absLogHeight₁_neg y]
+  exact absLogHeight₁_add_le hx hy.neg
+
+/-- The absolute logarithmic height of `x * y` is at most the sum of the absolute logarithmic
+heights of `x` and `y`, for algebraic `x` and `y`. -/
+theorem absLogHeight₁_mul_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
+    absLogHeight₁ (x * y) ≤ absLogHeight₁ x + absLogHeight₁ y := by
+  have h := absLogHeight₁_prod_le Finset.univ (x := ![x, y]) (by simp [Fin.forall_fin_two, hx, hy])
+  simpa [Fin.prod_univ_two, Fin.sum_univ_two] using h
+
+end SumProd
 
 /-- The absolute height of `2 / 3` is `3`, computed in `ℂ`. -/
 example : absMulHeight₁ ((2 / 3 : ℚ) : ℂ) = 3 := by

@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.CoprimeMul
 -- supplies the `Ring (IntegralHeckeRing n)` instance that `Subring` needs for `pLocalSubring`
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Conjugation
 
 /-!
 # Prime decomposition of diagonal Hecke operators
@@ -26,7 +28,9 @@ vector a divisibility chain, hence a canonical diagonal. `p` itself is left unre
 the definition carries no hypothesis, and the two degenerate values fail that reading in
 opposite ways: at `p = 0` a positive exponent gives `0 ^ e i = 0`, so the generator is
 `natDiagGL`'s junk value rather than a coset, while at `p = 1` every exponent vector gives the
-constant-one chain, so monotonicity is not necessary. In practice `p` is prime.
+constant-one chain, so monotonicity is not necessary. In practice `p` is prime. Since permuting
+the diagonal entries does not change the double coset, `R_p` contains the `p`-power operator of
+every exponent vector, monotone or not.
 
 Ported from the AINTLIB `LeanModularForms` project
 ([`LeanModularForms/HeckeRIngs/GLn/PrimeDecomposition.lean`](https://github.com/CBirkbeck/AINTLIB),
@@ -45,6 +49,8 @@ Chris Birkbeck).
 ## Main results
 
 * `HeckeRing.GLn.diagElem_eq_primePowDiag_mul_diagOrdCompl`: `T(a) = T(p-part) · T(p-free part)`.
+* `HeckeRing.GLn.diagElem_primePowDiag_mem_pLocalSubring`: `T(p^{e₁}, …, p^{eₙ}) ∈ R_p` for every
+  exponent vector `e`.
 
 ## References
 
@@ -70,6 +76,11 @@ def primePowDiag (p : ℕ) (e : Fin n → ℕ) : Fin n → ℕ :=
 @[simp]
 lemma primePowDiag_apply (p : ℕ) (e : Fin n → ℕ) (i : Fin n) :
     primePowDiag n p e i = p ^ e i := (rfl)
+
+/-- With every exponent `1`, the `p`-power diagonal is the constant tuple `(p, …, p)`. -/
+lemma primePowDiag_one (p : ℕ) : primePowDiag n p (fun _ ↦ 1) = fun _ ↦ p := by
+  funext i
+  rw [primePowDiag_apply, pow_one]
 
 /-- Every entry of a `p`-power diagonal is positive when `p` is. -/
 lemma primePowDiag_pos (p : ℕ) (hp : 0 < p) (e : Fin n → ℕ) :
@@ -198,12 +209,14 @@ lemma pLocalSubring_def (p : ℕ) :
     pLocalSubring n p = Subring.closure
       {f | ∃ (e : Fin n → ℕ) (_ : Monotone e), f = diagElem (primePowDiag n p e)} := (rfl)
 
-/-- A diagonal Hecke operator with `p`-power entries lies in `R_p`, provided its exponent
-vector is monotone — that is the generating set of `pLocalSubring`. -/
+/-- A diagonal Hecke operator with `p`-power entries lies in `R_p`, for every exponent vector `e`,
+monotone or not: sorting `e` gives a generator of `pLocalSubring`, and permuting the diagonal
+entries does not change the operator (`diagElem_comp_perm`). -/
 @[simp]
-lemma diagElem_primePowDiag_mem_pLocalSubring (p : ℕ) (e : Fin n → ℕ)
-    (hmono : Monotone e) : diagElem (primePowDiag n p e) ∈ pLocalSubring n p :=
-  Subring.subset_closure ⟨e, hmono, rfl⟩
+lemma diagElem_primePowDiag_mem_pLocalSubring (p : ℕ) (e : Fin n → ℕ) :
+    diagElem (primePowDiag n p e) ∈ pLocalSubring n p := by
+  rw [← diagElem_comp_perm _ (Tuple.sort e)]
+  exact Subring.subset_closure ⟨e ∘ Tuple.sort e, Tuple.monotone_sort e, rfl⟩
 
 /-- **The universal property of `R_p`**: a subring contains `R_p` exactly when it contains
 every monotone `p`-power generator. This is the elimination form — `pLocalSubring` is a

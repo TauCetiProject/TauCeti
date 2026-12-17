@@ -40,9 +40,9 @@ def oddSphereFunctions : Submodule ℝ C(sphereBundle F E, ℝ) where
   carrier := {g | ∀ v, g (sphereBundleNeg F E v) = -g v}
   zero_mem' := by simp
   add_mem' hg hh := fun v ↦ by
-    simpa only [ContinuousMap.add_apply, neg_add] using congrArg₂ (· + ·) (hg v) (hh v)
+    simpa only [add_apply, neg_add] using congrArg₂ (· + ·) (hg v) (hh v)
   smul_mem' c _ hg := fun v ↦ by
-    simpa only [ContinuousMap.smul_apply, smul_neg] using congrArg (c • ·) (hg v)
+    simpa only [smul_apply, smul_neg] using congrArg (c • ·) (hg v)
 
 /-- Membership in the submodule means changing sign under fibre negation. -/
 @[simp]

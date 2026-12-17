@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.DifferentialEntropy.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.MeasureTheory.Function.L2Space
@@ -29,7 +29,9 @@ in `EReal`, with `d` the dimension and `h` the differential entropy
 (`TauCeti.differentialEntropy_le_log_det_add_integral_inner`). The identity comes from writing
 `N(m, S)` as Lebesgue measure tilted by `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`
 (`TauCeti.Probability.multivariateGaussian_eq_tilted`) and changing the reference measure of the
-Boltzmann entropy (`TauCeti.klDiv_tilted_eq_boltzmannEntropy`).
+Boltzmann entropy (`TauCeti.klDiv_tilted_eq_boltzmannEntropy`). Against the standard Gaussian it
+reads `klDiv μ N(0, 1) = (d log (2π) + ∫ ‖x‖² dμ) / 2 - h(μ)`
+(`TauCeti.klDiv_multivariateGaussian_zero_one`).
 
 Taking for `m` the mean of `μ` and for `S` its covariance matrix `Σ`, the quadratic term is
 `d / 2`, so the divergence from the Gaussian with the same first two moments is the gap
@@ -110,6 +112,16 @@ theorem differentialEntropy_le_log_det_add_integral_inner [IsProbabilityMeasure 
   have h := EReal.coe_ennreal_nonneg (klDiv μ (multivariateGaussian m S))
   rwa [klDiv_multivariateGaussian_eq_sub_differentialEntropy hμ hS m,
     EReal.sub_nonneg (.inl (EReal.coe_ne_top _)) (.inl (EReal.coe_ne_bot _))] at h
+
+/-- **Divergence from the standard Gaussian law.** For a probability measure `μ` with a finite
+second moment, `klDiv μ N(0, 1) = (d log (2π) + ∫ ‖x‖² dμ) / 2 - h(μ)` in `EReal`, where `d` is
+the dimension. -/
+theorem klDiv_multivariateGaussian_zero_one [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) :
+    (klDiv μ (multivariateGaussian 0 (1 : Matrix ι ι ℝ)) : EReal) =
+      (((Fintype.card ι * Real.log (2 * π) + ∫ x, ‖x‖ ^ 2 ∂μ) / 2 : ℝ) : EReal) -
+        differentialEntropy μ := by
+  rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hμ Matrix.PosDef.one 0]
+  simp [Real.log_pow, add_div]
 
 /-- At the mean and covariance matrix `Σ` of `μ`, the quadratic term is `tr (Σ⁻¹ Σ) / 2 = d / 2`,
 which turns `2π` into `2πe`. -/

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
+-- `MulAut.conj`, for `MonoidHom.iterate_conj_comp_apply`.
+public import Mathlib.Algebra.Group.End
 -- `SubmonoidClass`, for `MonoidHom.twistedNorm_mem`.
 public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.RingTheory.Coprime.Basic
@@ -33,8 +35,16 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
+* `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
+* `MonoidHom.twistedNorm_add`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`.
+* `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
+* `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
 * `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
+* `MonoidHom.iterate_conj_comp_apply`: the iterates of the inner twist `v ↦ c * τ v * c⁻¹` are
+  `v ↦ twistedNorm τ n c * τ^[n] v * (twistedNorm τ n c)⁻¹`.
+* `MonoidHom.iterate_conj_comp_eq_iterate`: that inner twist and `τ` have the same `m * r`-th
+  iterate when `τ^m` fixes `c` and `twistedNorm τ m c ^ r = 1`.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
@@ -106,6 +116,40 @@ theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
     simp only [Function.iterate_zero_apply, Function.iterate_succ_apply']
     rfl
 
+/-- The `(p + 1)`-st twisted norm satisfies the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at its
+last factor. -/
+theorem twistedNorm_succ' (τ : M →* M) (p : ℕ) (δ : M) :
+    τ.twistedNorm (p + 1) δ = τ.twistedNorm p δ * (⇑τ)^[p] δ := by
+  simp only [twistedNorm_eq_list_prod_iterate, List.prod_range_succ]
+
+/-- The twisted norm of length `m + n` is the norm of length `m` times the `m`-th iterate of the
+norm of length `n`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`. -/
+theorem twistedNorm_add (τ : M →* M) (m n : ℕ) (δ : M) :
+    τ.twistedNorm (m + n) δ = τ.twistedNorm m δ * (⇑τ)^[m] (τ.twistedNorm n δ) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.succ_add, twistedNorm_succ, ih, map_mul, twistedNorm_succ, mul_assoc,
+      Function.iterate_succ_apply']
+
+/-- The iterates of `τ` commute with the twisted norms of `τ`. -/
+theorem iterate_twistedNorm (τ : M →* M) (m n : ℕ) (δ : M) :
+    (⇑τ)^[m] (τ.twistedNorm n δ) = τ.twistedNorm n ((⇑τ)^[m] δ) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', ih, map_twistedNorm τ fun _ ↦ rfl,
+      Function.iterate_succ_apply']
+
+/-- If `τ^m` fixes `δ`, the twisted norm of `δ` of length `m * r` is the `r`-th power of its
+twisted norm of length `m`. -/
+theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)^[m] δ = δ) (r : ℕ) :
+    τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [Nat.mul_succ, add_comm, twistedNorm_add, iterate_twistedNorm, hδ, ih, pow_succ']
+
 /-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
 theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
     τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ := by
@@ -121,6 +165,26 @@ theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n :
   rw [twistedNorm_eq_list_prod_iterate]
   simpa only [div_eq_mul_inv, inv_inv, Function.iterate_zero_apply, Function.iterate_succ_apply,
     iterate_map_mul, iterate_map_inv] using List.prod_range_div' n (fun k ↦ ((⇑τ)^[k] x)⁻¹)
+
+/-- The iterates of the inner twist `v ↦ c * τ v * c⁻¹` of an endomorphism `τ` of a group are
+its iterates conjugated by the twisted norms of `c`:
+`(v ↦ c * τ v * c⁻¹)^[n] v = N_n(c) * τ^n v * N_n(c)⁻¹`. -/
+theorem iterate_conj_comp_apply {G : Type*} [Group G] (τ : G →* G) (c : G) (n : ℕ) (v : G) :
+    (⇑((MulAut.conj c).toMonoidHom.comp τ))^[n] v =
+      τ.twistedNorm n c * (⇑τ)^[n] v * (τ.twistedNorm n c)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
+    simp [twistedNorm_succ, mul_assoc]
+
+/-- If `τ^m` fixes `c` and the twisted norm `N_m(c)` has `r`-th power `1`, the inner twist
+`v ↦ c * τ v * c⁻¹` of `τ` has the same `m * r`-th iterate as `τ`. -/
+theorem iterate_conj_comp_eq_iterate {G : Type*} [Group G] (τ : G →* G) {c : G} {m r : ℕ}
+    (hc : (⇑τ)^[m] c = c) (hr : τ.twistedNorm m c ^ r = 1) :
+    (⇑((MulAut.conj c).toMonoidHom.comp τ))^[m * r] = (⇑τ)^[m * r] :=
+  funext fun v ↦ by
+    rw [iterate_conj_comp_apply, twistedNorm_mul_eq_pow τ hc, hr, one_mul, inv_one, mul_one]
 
 /-- In a commutative monoid, the twisted norm equals `∏ i ∈ range p, τ^[i] δ`. -/
 theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (p : ℕ) (δ : C) :

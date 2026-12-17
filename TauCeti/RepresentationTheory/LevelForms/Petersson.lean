@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.LevelForms.Branching
 
 /-!
 # Petersson normalization for level forms at a definite place
@@ -57,23 +57,12 @@ theorem relIndex_mul_finrank_mul_classIntegral_matrixCoeff_eq
           ⟪π h w, (g : G → V) x⟫_ℂ * (starRingEnd ℂ) ⟪π h v, (f : G → V) x⟫_ℂ ∂haarProb H) =
       (starRingEnd ℂ) ⟪v, w⟫_ℂ *
         doubleCosetClassSum Γ J (fun x ↦ ⟪(f : G → V) x, (g : G → V) x⟫_ℂ) := by
-  let c : ℂ := (finrank ℂ V : ℂ)⁻¹ * (starRingEnd ℂ) ⟪v, w⟫_ℂ
-  have hSchur :
-      (fun x ↦ ∫ h,
-        ⟪π h w, (g : G → V) x⟫_ℂ * (starRingEnd ℂ) ⟪π h v, (f : G → V) x⟫_ℂ ∂haarProb H) =
-      c • (fun x ↦ ⟪(f : G → V) x, (g : G → V) x⟫_ℂ) := by
-    funext x
-    rw [← π.inner_matrixCoeffLp hπ π hπ, π.schur_orthogonality_self hπ hunitary hirr]
-    exact (mul_assoc _ _ _).symm
-  rw [hSchur, classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
-    (fun γ hγ x ↦ by
-      simp only [Pi.smul_apply, ρ.levelForms_apply_mul_left f hγ, ρ.levelForms_apply_mul_left g hγ])
-    hJK (fun u hu ↦ mem_rightTranslationStabilizer.mpr fun x ↦
-      congrArg (c • ·) (mem_rightTranslationStabilizer.mp (hpair hu) x)), doubleCosetClassSum_smul]
-  simp only [Rat.smul_def, Rat.cast_inv, Rat.cast_natCast, smul_eq_mul]
-  have hd : (finrank ℂ V : ℂ) ≠ 0 := Representation.IsIrreducible.natCast_finrank_ne_zero hirr
-  have hi : (J.relIndex K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero
-  dsimp only [c]
-  field_simp
+  let : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+  have hleft (γ : G) (hγ : γ ∈ Γ) (x : G) :
+      ⟪(f : G → V) (γ * x), (g : G → V) (γ * x)⟫_ℂ = ⟪(f : G → V) x, (g : G → V) x⟫_ℂ := by
+    rw [ρ.levelForms_apply_mul_left f hγ, ρ.levelForms_apply_mul_left g hγ]
+  simpa only [one_apply_eq_self, inner_conj_symm] using
+    π.relIndex_mul_finrank_mul_classIntegral_matrixCoeff_branching hπ π hπ hunitary 1
+      isometry_id (π.exists_eq_smul_one_of_isIrreducible hirr) Γ hJK f g hleft hpair v w
 
 end ContRepresentation

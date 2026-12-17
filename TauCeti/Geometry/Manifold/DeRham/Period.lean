@@ -30,7 +30,8 @@ The integral is additive under concatenation (`TauCeti.pathClassIntegral_trans`)
 form (`TauCeti.pathClassIntegral_smul_add_smul`), natural in the coefficients
 (`TauCeti.pathClassIntegral_mapCoeff`), equal to the endpoint difference of a primitive
 for exact forms (`TauCeti.pathClassIntegral_mextDeriv_ofFunction`), and equal to the line integral
-`TauCeti.pathIntegral` along `C¹` curves (`TauCeti.pathClassIntegral_mk_eq_pathIntegral`).
+`TauCeti.pathIntegral` along `C¹` curves (`TauCeti.pathClassIntegral_mk_eq_pathIntegral`, and
+`TauCeti.pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add` over an interval `[a, b]`).
 
 On loops at `x` it is the **period homomorphism** `TauCeti.periodHom φ x` from the fundamental
 group to the coefficients. For smooth real closed forms it only depends on the de Rham class, and on
@@ -242,6 +243,19 @@ theorem pathClassIntegral_mk_eq_pathIntegral (hφ : IsSmoothForm I 1 φ)
   rw [← monodromyIntegral_eq_pathClassIntegral hφ hclosed]
   exact monodromyIntegral_eq_pathIntegral
     (forall_exists_isPrimitiveOn le_rfl hφ hclosed) (hφ.of_le (by norm_num)) hc hγ
+
+/-- **Path classes of reparametrized smooth curves.** The integral of a closed `C¹` form along the
+class of a path which follows a `C¹` curve `c` over `[a, b]`, reparametrized affinely by `[0, 1]`,
+is the line integral along `c` from `a` to `b`. -/
+theorem pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ}
+    {γ : Path x y} (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a)) :
+    pathClassIntegral φ (.mk γ) = pathIntegral φ c a b := by
+  have hc' : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t : ℝ ↦ c ((b - a) * t + a) :=
+    hc.comp (contMDiff_iff_contDiff.mpr ((contDiff_const.mul contDiff_id).add contDiff_const))
+  rw [pathClassIntegral_mk_eq_pathIntegral hφ hclosed hc' hγ,
+    pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1]
+  simp
 
 /-- Paths which agree pointwise have the same integral, even when their endpoints are written
 differently. -/

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -28,6 +29,9 @@ again, with constant `c / (‖N‖ + 1)²`
 operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`).
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
+For a positive invertible operator, the product of its quadratic form and its inverse
+quadratic form at a vector is at least the fourth power of its norm
+(`ContinuousLinearMap.norm_pow_four_le_re_inner_mul_re_inner_ringInverse`).
 
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
@@ -152,6 +156,26 @@ theorem mul_norm_sq_le_re_inner_inverse_apply [CompleteSpace E] (N : E →L[𝕜
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg w) hu 2) hc.le
     _ = c * ‖u‖ ^ 2 * (‖(e : E →L[𝕜] E)‖ + 1) ^ 2 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (hcoer u) (by positivity)
+
+/-- The product of the quadratic forms of a positive invertible operator and its inverse
+at a vector is at least the fourth power of the norm of that vector. -/
+theorem norm_pow_four_le_re_inner_mul_re_inner_ringInverse (B : E →L[𝕜] E)
+    (hB : B.IsPositive) (hunit : IsUnit B) (u : E) :
+    ‖u‖ ^ 4 ≤ RCLike.re ⟪B u, u⟫_𝕜 * RCLike.re ⟪Ring.inverse B u, u⟫_𝕜 := by
+  let x := Ring.inverse B u
+  have hx : B x = u := apply_ringInverse_apply hunit u
+  have hcross : ⟪B u, x⟫_𝕜 = ⟪u, u⟫_𝕜 := by rw [hB.inner_left_eq_inner_right, hx]
+  -- Nonnegativity along the line through the inverse image gives a quadratic
+  -- with nonpositive discriminant.
+  have hd : discrim (RCLike.re ⟪x, u⟫_𝕜) (-2 * ‖u‖ ^ 2) (RCLike.re ⟪B u, u⟫_𝕜) ≤ 0 := by
+    refine discrim_le_zero fun t => ?_
+    have h := hB.re_inner_nonneg_left ((t : 𝕜) • x - u)
+    simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, hx, hcross,
+      inner_smul_real_left, inner_smul_real_right, RCLike.smul_re,
+      inner_self_eq_norm_sq, inner_re_symm u x] at h
+    nlinarith only [h]
+  unfold discrim at hd
+  nlinarith only [hd]
 
 /-- Conjugating a Lyapunov identity by an inverse self-adjoint square root gives the
 Hermitian part of the similar operator. -/
