@@ -86,7 +86,7 @@ private theorem ι_root_mul_ι_root_of_triple_chain (hγ : P.root γ = P.root α
     (e α * e γ = e γ * e α + 2 • ((c.structConst α γ).sign • e δ)) ∧
       (e α * e δ = e δ * e α + 3 • ((c.structConst α δ).sign • e ε)) ∧
       (e δ * e γ = e γ * e δ + 3 • ((c.structConst δ γ).sign • e ζ)) := by
-  obtain ⟨_, h₂, h₃, h₄⟩ := c.natAbs_structConst_of_triple_chain hγ hδ hε
+  obtain ⟨_, h₂, h₃, h₄⟩ := natAbs_of_triple_chain c.natAbs_structConst hγ hδ hε
   exact ⟨ι_root_mul_ι_root_of_natAbs_eq c hδ h₂, ι_root_mul_ι_root_of_natAbs_eq c hε h₃,
     ι_root_mul_ι_root_of_natAbs_eq c hζ h₄⟩
 
