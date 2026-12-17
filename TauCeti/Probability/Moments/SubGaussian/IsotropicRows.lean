@@ -289,7 +289,7 @@ theorem measureReal_exists_abs_singularValues_sub_sqrt_gt_le
   · have := hm
     have hA (ω : Ω) : A ω = 0 := by ext i; exact isEmptyElim i
     have hnonneg : 0 ≤ 32768 * (c : ℝ) * (√(Fintype.card n) + t) := by positivity
-    simp only [hA, map_zero, LinearMap.singularValues_zero, Finsupp.zero_apply,
+    simp only [hA, map_zero, LinearMap.singularValues_zero, zero_apply,
       Fintype.card_eq_zero, Nat.cast_zero, Real.sqrt_zero, sub_zero, abs_zero,
       not_lt_of_ge hnonneg, exists_false, Set.ofPred_false, measureReal_empty]
     positivity

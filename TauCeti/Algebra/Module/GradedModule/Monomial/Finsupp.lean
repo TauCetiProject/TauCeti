@@ -117,7 +117,7 @@ theorem X_smul_mem_monomialGradedPiece [AddGroup ι] {d : ι}
     (X : R[X]) • c ∈ monomialGradedPiece R deg (a - d) := by
   rw [mem_monomialGradedPiece_iff] at hc ⊢
   intro x k hk
-  rw [Finsupp.smul_apply, smul_eq_mul, ← pow_one X, coeff_X_pow_mul'] at hk
+  rw [smul_apply, smul_eq_mul, ← pow_one X, coeff_X_pow_mul'] at hk
   split_ifs at hk with h1
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' h1
     rw [Nat.add_sub_cancel] at hk
@@ -173,14 +173,14 @@ theorem coeff_decompose_monomialGrading [DecidableEq ι] (c : σ →₀ R[X]) (a
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c d hc hd =>
-    simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add, Finsupp.add_apply,
+    simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add, add_apply,
       coeff_add, hc, hd]
     split_ifs <;> simp
   | single y p =>
     induction p using Polynomial.induction_on' with
     | add p q hp hq =>
       simp only [Finsupp.single_add, DirectSum.decompose_add, DirectSum.add_apply,
-        Submodule.coe_add, Finsupp.add_apply, coeff_add, hp, hq]
+        Submodule.coe_add, add_apply, coeff_add, hp, hq]
       split_ifs <;> simp
     | monomial j r =>
       have hm : Finsupp.single y (monomial j r) ∈ (monomialGrading R deg).piece (deg y j) :=
