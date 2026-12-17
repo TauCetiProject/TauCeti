@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 /-!
@@ -134,6 +135,24 @@ lemma extendScalarsObjSelfIso_hom_hom :
 lemma extendScalarsObjSelfIso_inv_hom :
     (extendScalarsObjSelfIso R S).inv.hom = (Algebra.TensorProduct.rid R S S).symm.toAlgHom :=
   (rfl)
+
+/-- Base change preserves polynomial algebras on the same variables. -/
+noncomputable def extendScalarsMvPolynomialIso (σ : Type v) :
+    (extendScalars R S).obj (of R (MvPolynomial σ R)) ≅ of S (MvPolynomial σ S) :=
+  isoMk (MvPolynomial.algebraTensorAlgEquiv R S)
+
+/-- The forward map extends coefficients along the algebra map. -/
+@[simp] theorem extendScalarsMvPolynomialIso_hom_tmul (σ : Type v) (s : S)
+    (f : MvPolynomial σ R) :
+    (extendScalarsMvPolynomialIso R S σ).hom.hom (s ⊗ₜ[R] f) =
+      s • MvPolynomial.map (algebraMap R S) f :=
+  MvPolynomial.algebraTensorAlgEquiv_tmul R S s f
+
+/-- Variables lift to the second tensor factor. -/
+@[simp] theorem extendScalarsMvPolynomialIso_inv_X (σ : Type v) (i : σ) :
+    (extendScalarsMvPolynomialIso R S σ).inv.hom (MvPolynomial.X i) =
+      (1 : S) ⊗ₜ[R] (MvPolynomial.X i : MvPolynomial σ R) :=
+  MvPolynomial.algebraTensorAlgEquiv_symm_X R S i
 
 end Self
 

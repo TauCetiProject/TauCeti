@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Frobenius
-public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Homology
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.BaseChange
 
 /-!
 # The derived Frobenius twist
@@ -45,31 +41,31 @@ noncomputable abbrev derivedFrobeniusTwist :
     (whiskering _ _).obj (CommAlgCat.frobeniusTwist A p)
 
 /-- Every level of the derived twist is a polynomial algebra over the new base. -/
-def frobeniusTwistPolynomialIso (B : CommAlgCat.{max u v} A) (n : ℕ) :
+def derivedFrobeniusTwistObjIso (B : CommAlgCat.{max u v} A) (n : ℕ) :
     (CommAlgCat.frobeniusTwist A p).obj
       (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n))) ≅
       ((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n)) :=
-  CommAlgCat.frobeniusTwistMvPolynomialIso A p
+  @extendScalarsMvPolynomialIso A A _ _ (frobenius A p).toAlgebra
     ((CommAlgCat.polynomialComonad A).resolutionStage n |>.obj B)
 
 /-- In each degree, base change applies Frobenius to the polynomial coefficients. -/
-@[simp] theorem frobeniusTwistPolynomialIso_hom_tmul (B : CommAlgCat.{max u v} A)
+@[simp] theorem derivedFrobeniusTwistObjIso_hom_tmul (B : CommAlgCat.{max u v} A)
     (n : ℕ) (a : A)
     (f : MvPolynomial (((CommAlgCat.polynomialComonad A).resolutionStage n).obj B) A) :
-    (frobeniusTwistPolynomialIso A p B n).hom.hom
+    (derivedFrobeniusTwistObjIso A p B n).hom.hom
       (CommAlgCat.frobeniusTwistTmul A p
         (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n)))
         a f) = a • MvPolynomial.map (frobenius A p) f :=
-  CommAlgCat.frobeniusTwistMvPolynomialIso_hom_tmul A p _ a f
+  @extendScalarsMvPolynomialIso_hom_tmul A A _ _ (frobenius A p).toAlgebra _ a f
 
 /-- Each coordinate of a resolution term lifts to the second tensor factor. -/
-@[simp] theorem frobeniusTwistPolynomialIso_inv_X (B : CommAlgCat.{max u v} A)
+@[simp] theorem derivedFrobeniusTwistObjIso_inv_X (B : CommAlgCat.{max u v} A)
     (n : ℕ) (i : ((CommAlgCat.polynomialComonad A).resolutionStage n).obj B) :
-    (frobeniusTwistPolynomialIso A p B n).inv.hom (MvPolynomial.X i) =
+    (derivedFrobeniusTwistObjIso A p B n).inv.hom (MvPolynomial.X i) =
       CommAlgCat.frobeniusTwistTmul A p
         (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n)))
         1 (MvPolynomial.X i) :=
-  CommAlgCat.frobeniusTwistMvPolynomialIso_inv_X A p _ i
+  @extendScalarsMvPolynomialIso_inv_X A A _ _ (frobenius A p).toAlgebra _ i
 
 /-- Relative Frobenius from the twisted resolution to the original resolution, compatible
 with their augmentations and natural in the resolved algebra. -/
@@ -89,7 +85,7 @@ def derivedRelativeFrobenius :
     ((derivedRelativeFrobenius A p).app B).right = B.relativeFrobenius p :=
   CommAlgCat.relativeFrobeniusNatTrans_app A p B
 
-open AlgebraicTopology Limits MonoidalCategory HomologicalComplex
+open AlgebraicTopology Limits MonoidalCategory
 
 variable {A}
 
@@ -97,118 +93,51 @@ local notation "U" => (forget₂ (CommAlgCat A) (AlgCat A) ⋙ forget₂ (AlgCat
 
 /-- The derived Frobenius twist with its augmentation, viewed as simplicial modules
 over the new base. -/
-noncomputable abbrev frobeniusTwistModule (B : CommAlgCat.{u} A) :
+noncomputable abbrev derivedFrobeniusTwistModule (B : CommAlgCat.{u} A) :
     SimplicialObject.Augmented (ModuleCat.{u} A) :=
   ((whiskering _ _).obj U).obj ((derivedFrobeniusTwist A p).obj B)
 
 /-- The alternating face map complex of the derived twist, augmented to the ordinary
 twist placed in degree zero. -/
-noncomputable abbrev frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
-    (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left ⟶
-      (ChainComplex.single₀ _).obj (frobeniusTwistModule p B).right :=
-  AlternatingFaceMapComplex.ε.app (frobeniusTwistModule p B)
+noncomputable abbrev derivedFrobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
+    (alternatingFaceMapComplex _).obj (derivedFrobeniusTwistModule p B).left ⟶
+      (ChainComplex.single₀ _).obj (derivedFrobeniusTwistModule p B).right :=
+  AlternatingFaceMapComplex.ε.app (derivedFrobeniusTwistModule p B)
 
 local notation "F" => ModuleCat.extendScalars (frobenius A p)
 local notation "G" => ModuleCat.restrictScalars (frobenius A p)
 
--- Both scalar extensions use the same tensor product: the module on the left factor
--- from (frobenius A p).toAlgebra is definitionally restriction of scalars along Frobenius.
--- On morphisms both functors tensor with the identity on the new base.
-private def frobeniusTwistForgetIso :
-    CommAlgCat.frobeniusTwist.{u, u} A p ⋙ U ≅ U ⋙ F :=
-  Iso.refl _
-
-private def frobeniusTwistModuleIso (B : CommAlgCat.{u} A) :
-    (frobeniusTwistModule p B).right ≅ (F).obj ((U).obj B) :=
-  (frobeniusTwistForgetIso (A := A) p).app B
-
 /-- The alternating face complex of the twist is the termwise Frobenius base change of
 the projective resolution supplied by the polynomial resolution. -/
-def frobeniusTwistComplexIso (B : CommAlgCat.{u} A) :
+def derivedFrobeniusTwistComplexIso (B : CommAlgCat.{u} A) :
     ((F).mapHomologicalComplex (.down ℕ)).obj B.polynomialModuleResolution.complex ≅
-      (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left :=
-  (alternatingFaceMapComplexCompMapHomologicalComplexIso (F : ModuleCat.{u} A ⥤ _)).app
-    (((whiskering _ _).obj U).obj ((polynomialAugmentedResolution A).obj B)).left ≪≫
-  (alternatingFaceMapComplex _).mapIso
-    (Functor.isoWhiskerLeft ((polynomialAugmentedResolution A).obj B).left
-      (frobeniusTwistForgetIso (A := A) p).symm)
+      (alternatingFaceMapComplex _).obj (derivedFrobeniusTwistModule p B).left :=
+  letI : Algebra A A := (frobenius A p).toAlgebra
+  polynomialBaseChangeComplexIso A B
 
 /-- After restriction of scalars along Frobenius, the homology of the derived twist is
 `Tor_n^A(Frob_*A, B)`. -/
-def frobeniusTwistHomologyIsoTor (B : CommAlgCat.{u} A) (n : ℕ) :
-    (G).obj (((alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left).homology n) ≅
+def derivedFrobeniusTwistHomologyIsoTor (B : CommAlgCat.{u} A) (n : ℕ) :
+    (G).obj
+        (((alternatingFaceMapComplex _).obj (derivedFrobeniusTwistModule p B).left).homology n) ≅
       ((Tor (ModuleCat.{u} A) n).obj ((G).obj (𝟙_ (ModuleCat.{u} A)))).obj
-        ((U).obj B) := by
-  let P := B.polynomialModuleResolution
-  let e' := (CategoryTheory.Functor.mapHomologicalComplexCompIso
-    (ModuleCat.extendScalarsCompRestrictScalarsIso (frobenius A p)) (.down ℕ)).app P.complex
-  let K := (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left
-  -- The short complex of the mapped complex is definitionally (K.sc n).map G.
-  exact (ShortComplex.mapHomologyIso (K.sc n) G).symm ≪≫
-    (homologyFunctor _ _ n).mapIso
-      (((G).mapHomologicalComplex _).mapIso (frobeniusTwistComplexIso p B).symm ≪≫ e') ≪≫
-    (P.isoLeftDerivedObj _ n).symm
-
-private theorem frobeniusTwistComplexIso_hom_comp_augmentation_f_zero
-    (B : CommAlgCat.{u} A) :
-    ((frobeniusTwistComplexIso p B).hom ≫ frobeniusTwistAugmentation p B ≫
-      (ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom).f 0 =
-        (F).map (B.polynomialModuleResolution.π.f 0) := by
-  -- In degree zero the alternating face comparison is the identity, so the remaining
-  -- square is naturality of the module comparison at the polynomial counit.
-  simp only [polynomialModuleResolution_π, frobeniusTwistAugmentation, comp_f,
-    ChainComplex.single₀_map_f_zero, AlternatingFaceMapComplex.ε_app_f_zero]
-  exact NatIso.naturality_1 (frobeniusTwistForgetIso (A := A) p)
-    (((polynomialAugmentedResolution A).obj B).hom.app (op (SimplexCategory.mk 0)))
+        ((U).obj B) :=
+  letI : Algebra A A := (frobenius A p).toAlgebra
+  polynomialBaseChangeHomologyIsoTor A B n
 
 /-- The augmentation to the ordinary twist induces an isomorphism in degree zero. -/
-theorem quasiIsoAt_zero_frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
-    QuasiIsoAt (frobeniusTwistAugmentation p B) 0 := by
-  let P := B.polynomialModuleResolution
-  let e := frobeniusTwistComplexIso p B
-  let X := (F).obj ((U).obj B)
-  let ε := frobeniusTwistAugmentation p B ≫
-    (ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom
-  have hop : opcyclesMap (e.hom ≫ ε) 0 ≫ (singleObjOpcyclesSelfIso (.down ℕ) 0 X).inv =
-      P.fromLeftDerivedZero' F := by
-    rw [← cancel_epi ((((F).mapHomologicalComplex _).obj P.complex).pOpcycles 0),
-      p_opcyclesMap_assoc, ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero',
-      pOpcycles_singleObjOpcyclesSelfIso_inv, ChainComplex.single₀ObjXSelf,
-      Iso.refl_hom, Category.comp_id]
-    exact frobeniusTwistComplexIso_hom_comp_augmentation_f_zero p B
-  have h : homologyMap (e.hom ≫ ε) 0 ≫ (singleObjHomologySelfIso (.down ℕ) 0 X).hom =
-      (ChainComplex.isoHomologyι₀ _).hom ≫ P.fromLeftDerivedZero' F := by
-    rw [← homologyι_singleObjOpcyclesSelfIso_inv, homologyι_naturality_assoc, hop]
-    rw [ChainComplex.isoHomologyι₀, isoHomologyι_hom]
-  have : PreservesColimitsOfSize.{0, 0} (F : ModuleCat.{u} A ⥤ _) :=
-    (ModuleCat.extendRestrictScalarsAdj (frobenius A p)).leftAdjoint_preservesColimits
-  have : IsIso (homologyMap (e.hom ≫ ε) 0) := IsIso.of_isIso_fac_right h
-  apply (quasiIsoAt_iff_comp_right _
-    ((ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom) 0).1
-  exact (quasiIsoAt_iff_comp_left e.hom ε 0).1
-    ((quasiIsoAt_iff_isIso_homologyMap _ _).2 this)
+theorem quasiIsoAt_zero_derivedFrobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
+    QuasiIsoAt (derivedFrobeniusTwistAugmentation p B) 0 :=
+  letI : Algebra A A := (frobenius A p).toAlgebra
+  quasiIsoAt_zero_polynomialBaseChangeAugmentation A B
 
 /-- The comparison to the ordinary Frobenius twist is a quasi-isomorphism exactly when
 all positive Tor groups with the Frobenius-scalars module vanish. -/
-theorem quasiIso_frobeniusTwistAugmentation_iff (B : CommAlgCat.{u} A) :
-    QuasiIso (frobeniusTwistAugmentation p B) ↔
+theorem quasiIso_derivedFrobeniusTwistAugmentation_iff (B : CommAlgCat.{u} A) :
+    QuasiIso (derivedFrobeniusTwistAugmentation p B) ↔
       ∀ n : ℕ, IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj
-        ((G).obj (𝟙_ (ModuleCat.{u} A)))).obj ((U).obj B)) := by
-  have hpos (n : ℕ) := quasiIsoAt_iff_exactAt' (frobeniusTwistAugmentation p B)
-    (n + 1) (ChainComplex.exactAt_succ_single_obj _ n)
-  rw [quasiIso_iff]
-  constructor
-  · intro h n
-    have hz := (exactAt_iff_isZero_homology _ _).1 ((hpos n).1 (h (n + 1)))
-    exact ((G).map_isZero hz).of_iso (frobeniusTwistHomologyIsoTor p B (n + 1)).symm
-  · intro h n
-    cases n with
-    | zero => exact quasiIsoAt_zero_frobeniusTwistAugmentation p B
-    | succ n =>
-      apply (hpos n).2
-      rw [exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero]
-      apply (G).map_injective
-      rw [(G).map_id, (G).map_zero]
-      exact ((h n).of_iso (frobeniusTwistHomologyIsoTor p B (n + 1))).eq_of_src _ _
+        ((G).obj (𝟙_ (ModuleCat.{u} A)))).obj ((U).obj B)) :=
+  letI : Algebra A A := (frobenius A p).toAlgebra
+  quasiIso_polynomialBaseChangeAugmentation_iff A B
 
 end CommAlgCat

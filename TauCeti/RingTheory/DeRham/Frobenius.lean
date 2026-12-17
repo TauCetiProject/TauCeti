@@ -93,9 +93,8 @@ noncomputable def frobeniusDifferential (B : CommAlgCat.{max u v} A) (n : ℕ) :
     frobeniusDifferential p B n ω = d A B n ω :=
   (rfl)
 
-/-- The ordinary de Rham complex with scalars restricted through relative Frobenius.
-The body is exposed so its term carriers compute. -/
-@[expose] noncomputable def frobeniusComplex (B : CommAlgCat.{max u v} A) :
+/-- The ordinary de Rham complex with scalars restricted through relative Frobenius. -/
+noncomputable def frobeniusComplex (B : CommAlgCat.{max u v} A) :
     CochainComplex (ModuleCat ((CommAlgCat.frobeniusTwist A p).obj B)) ℕ :=
   CochainComplex.of (frobeniusForms p B) (frobeniusDifferential p B) fun n ↦ by
     apply ModuleCat.hom_ext
@@ -110,8 +109,13 @@ The body is exposed so its term carriers compute. -/
 
 /-- The adjacent arrows are the twisted exterior derivatives. -/
 @[simp] theorem frobeniusComplex_d (B : CommAlgCat.{max u v} A) (n : ℕ) :
-    (frobeniusComplex p B).d n (n + 1) = frobeniusDifferential p B n :=
-  CochainComplex.of_d _ _ _
+    (frobeniusComplex p B).d n (n + 1) =
+      eqToHom (frobeniusComplex_X p B n) ≫ frobeniusDifferential p B n ≫
+        eqToHom (frobeniusComplex_X p B (n + 1)).symm := by
+  -- Once the term carriers are unfolded, both transports are identity maps.
+  unfold frobeniusComplex
+  simp only [CochainComplex.of_d, eqToHom_refl, Category.comp_id]
+  exact (Category.id_comp _).symm
 
 /-- Pullback of forms is semilinear for the induced map of Frobenius twists. Applied to
 simplicial operators, this makes the twisted scalar actions compatible across levels. -/

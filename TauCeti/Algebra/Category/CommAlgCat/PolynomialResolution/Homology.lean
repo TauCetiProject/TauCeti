@@ -52,9 +52,8 @@ theorem quasiIso_polynomialAugmentedResolution_ε {R : Type u} [CommRing R]
   ExtraDegeneracy.quasiIso_ε_of_forget (polynomialResolutionExtraDegeneracy R B)
 
 /-- The alternating face map complex of the polynomial resolution, with its evaluation
-augmentation, is a projective resolution of the underlying module. The body is exposed
-to retain the types of its terms and its augmentation. -/
-@[expose] noncomputable def polynomialModuleResolution {R : Type u} [CommRing R]
+augmentation, is a projective resolution of the underlying module. -/
+noncomputable def polynomialModuleResolution {R : Type u} [CommRing R]
     (B : CommAlgCat.{max u v} R) :
     ProjectiveResolution
       ((forget₂ (CommAlgCat.{max u v} R) (AlgCat.{max u v} R) ⋙
@@ -81,9 +80,10 @@ theorem polynomialModuleResolution_complex {R : Type u} [CommRing R]
 /-- The augmentation of the projective resolution is induced by polynomial evaluation. -/
 theorem polynomialModuleResolution_π {R : Type u} [CommRing R]
     (B : CommAlgCat.{max u v} R) :
-    B.polynomialModuleResolution.π = AlternatingFaceMapComplex.ε.app
-      (((whiskering _ _).obj (forget₂ _ (AlgCat.{max u v} R) ⋙
-        forget₂ _ (ModuleCat.{max u v} R))).obj ((polynomialAugmentedResolution R).obj B)) :=
+    B.polynomialModuleResolution.π = eqToHom (polynomialModuleResolution_complex B) ≫
+      AlternatingFaceMapComplex.ε.app
+        (((whiskering _ _).obj (forget₂ _ (AlgCat.{max u v} R) ⋙
+          forget₂ _ (ModuleCat.{max u v} R))).obj ((polynomialAugmentedResolution R).obj B)) :=
   (rfl)
 
 end CommAlgCat

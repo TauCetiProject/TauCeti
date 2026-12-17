@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Frobenius
-public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.CharP.Lemmas
 
@@ -104,32 +103,13 @@ def relativeFrobeniusNatTrans : frobeniusTwist.{u, max u v} A p ⟶ 𝟭 _ where
     (relativeFrobeniusNatTrans A p).app B = B.relativeFrobenius p :=
   (rfl)
 
-/-- The Frobenius twist of a polynomial algebra is polynomial on the same variables. -/
-def frobeniusTwistMvPolynomialIso (σ : Type v) :
-    (frobeniusTwist A p).obj (of A (MvPolynomial σ A)) ≅ of A (MvPolynomial σ A) :=
-  letI : Algebra A A := (frobenius A p).toAlgebra
-  isoMk (MvPolynomial.algebraTensorAlgEquiv A A)
-
-/-- The forward map applies Frobenius to the coefficients of the polynomial. -/
-@[simp] theorem frobeniusTwistMvPolynomialIso_hom_tmul (σ : Type v) (a : A)
-    (f : MvPolynomial σ A) :
-    (frobeniusTwistMvPolynomialIso A p σ).hom.hom
-      (frobeniusTwistTmul A p (of A (MvPolynomial σ A)) a f) =
-        a • MvPolynomial.map (frobenius A p) f := by
-  exact @MvPolynomial.algebraTensorAlgEquiv_tmul A _ σ A _ (frobenius A p).toAlgebra a f
-
-/-- A variable in the polynomial algebra over the new base comes from the same variable in
-the second tensor factor. -/
-@[simp] theorem frobeniusTwistMvPolynomialIso_inv_X (σ : Type v) (i : σ) :
-    (frobeniusTwistMvPolynomialIso A p σ).inv.hom (MvPolynomial.X i) =
-      frobeniusTwistTmul A p (of A (MvPolynomial σ A)) 1 (MvPolynomial.X i) := by
-  exact @MvPolynomial.algebraTensorAlgEquiv_symm_X A _ σ A _ (frobenius A p).toAlgebra i
-
 /-- Relative Frobenius raises each polynomial coordinate to its `p`-th power. -/
-theorem relativeFrobenius_frobeniusTwistMvPolynomialIso_inv_X (σ : Type v) (i : σ) :
+theorem relativeFrobenius_extendScalarsMvPolynomialIso_inv_X (σ : Type v) (i : σ) :
     ((of A (MvPolynomial σ A)).relativeFrobenius p).hom
-      ((frobeniusTwistMvPolynomialIso A p σ).inv.hom (MvPolynomial.X i)) =
-        MvPolynomial.X i ^ p := by
-  rw [frobeniusTwistMvPolynomialIso_inv_X, relativeFrobenius_tmul, one_smul]
+      ((@extendScalarsMvPolynomialIso A A _ _ (frobenius A p).toAlgebra σ).inv.hom
+        (MvPolynomial.X i)) = MvPolynomial.X i ^ p := by
+  rw [extendScalarsMvPolynomialIso_inv_X]
+  exact (relativeFrobenius_tmul p (of A (MvPolynomial σ A)) 1 (MvPolynomial.X i)).trans
+    (one_smul A _)
 
 end CommAlgCat
