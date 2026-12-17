@@ -36,7 +36,6 @@ Consequently the decomposition rows span: for pairwise non-isomorphic simple `k[
 
 * `TauCeti.one_mem_indClassesK0_isElementary_of_isPrimitiveRoot`: Brauer's induction theorem
   at the level of `G₀(K[G])`: the unit is induced from elementary subgroups.
-* `TauCeti.decompositionMap_one`: the decomposition map sends `1` to `1`.
 * `TauCeti.decompositionMap_surjective_of_isElementary`: surjectivity of the decomposition
   map for an elementary group, at the residue prime.
 * `TauCeti.decompositionMap_surjective`: surjectivity of the decomposition map for a general
@@ -130,28 +129,6 @@ theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n
   have h := hle (one_mem_iSup_repRingInd_range_of_isPrimitiveRoot (K := K) (G := G) hζ hG)
   rwa [AddSubgroup.mem_comap, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     map_one] at h
-
-/-! ### The decomposition map on the unit -/
-
-/-- **The decomposition map sends `1` to `1`.** The unit of `G₀(K[G])` is the class of the
-trivial line, which is the scalar extension of the trivial `O`-representation on `O`; its
-decomposition image is the reduction class of that representation, the class of the trivial
-line over the residue field. -/
-@[simp]
-theorem decompositionMap_one :
-    decompositionMap (O := O) (K := K) (G := G) 1 = 1 := by
-  have hK : (1 : ExactK0 (finiteModulesExactStructure K[G])) =
-      ExactK0.of (FGModuleCat.of K[G]
-        (Representation.baseChange K (Representation.trivial O G O)).asModule) := by
-    rw [exactK0_one_eq_of_trivial]
-    exact ExactK0.of_congr
-      (Representation.asModuleLinearEquivOfEquiv
-        (baseChangeTrivialEquiv (O := O)).symm).toFGModuleCatIso
-  rw [hK, decompositionMap_of_baseChange, reductionK0_def]
-  refine (ExactK0.of_congr
-    (Representation.asModuleLinearEquivOfEquiv
-      (baseChangeTrivialEquiv (O := O))).toFGModuleCatIso).trans ?_
-  exact exactK0_one_eq_of_trivial.symm
 
 /-! ### Surjectivity for elementary groups and in residue characteristic zero -/
 
@@ -416,18 +393,14 @@ private theorem pi_single_mem_span_of_mem_span_reductionK0
         jordanHolderCoordinate (IsLocalRing.ResidueField O)[G] (S i)
           (reductionK0 (IsLocalRing.ResidueField O) (ρ c)) from rfl,
       reductionK0_def, jordanHolderCoordinate_of]
-  have hΨrange : Ψ '' Set.range (fun c ↦ reductionK0 (IsLocalRing.ResidueField O) (ρ c)) =
-      Set.range (fun c i => (TauCeti.jordanHolderMultiplicity
+  have hgen : Set.MapsTo Ψ (Set.range fun c ↦ reductionK0 (IsLocalRing.ResidueField O) (ρ c))
+      (Set.range fun c i => (TauCeti.jordanHolderMultiplicity
         (MonoidAlgebra (IsLocalRing.ResidueField O) G)
         (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule (S i) : ℤ)) := by
-    ext f
-    constructor
-    · rintro ⟨y, ⟨c, rfl⟩, rfl⟩
-      exact ⟨c, (hΨc c).symm⟩
-    · rintro ⟨c, rfl⟩
-      exact ⟨reductionK0 (IsLocalRing.ResidueField O) (ρ c), ⟨c, rfl⟩, hΨc c⟩
-  have hmap := Submodule.mem_map_of_mem (f := Ψ) hmem
-  rwa [Submodule.map_span, hΨj, hΨrange] at hmap
+    rintro _ ⟨c, rfl⟩
+    exact ⟨c, (hΨc c).symm⟩
+  have h := Submodule.mapsTo_span hgen hmem
+  rwa [hΨj] at h
 
 /-- The `j`-th standard basis vector of `ℤ^ι` lies in the span of the decomposition rows:
 it is the Jordan–Hölder coordinate vector of the class `[S j]`, that class is a decomposition

@@ -34,6 +34,7 @@ group is the internal direct product of a cyclic group of order prime to `p` and
 * `TauCeti.decompositionMap_of_baseChange`: the decomposition map sends the class of the
   scalar extension of an `O`-representation on a free module of finite rank to its
   reduction class.
+* `TauCeti.decompositionMap_one`: the decomposition map sends `1` to `1`.
 * `TauCeti.decompositionMap_surjective_of_isPGroup`: surjectivity of the decomposition map
   for a group with a finite normal `p`-subgroup of index prime to `p`.
 * `TauCeti.decompositionMap_surjective_of_isPElementary`: surjectivity of the decomposition
@@ -79,6 +80,26 @@ theorem decompositionMap_of_baseChange [Module.Free O W] [Module.Finite O W]
   have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K _
   rw [decompositionMap_of _ L]
   exact reductionK0_residueField_eq_of_nonempty_equiv_baseChange K ⟨L.rationalizationEquiv⟩
+
+/-- **The decomposition map sends `1` to `1`.** The unit of `G₀(K[E])` is the class of the
+trivial line, which is the scalar extension of the trivial `O`-representation on `O`; its
+decomposition image is the reduction class of that representation, the class of the trivial
+line over the residue field. -/
+@[simp]
+theorem decompositionMap_one :
+    decompositionMap (O := O) (K := K) (G := E) 1 = 1 := by
+  have hK : (1 : ExactK0 (finiteModulesExactStructure K[E])) =
+      ExactK0.of (FGModuleCat.of K[E]
+        (Representation.baseChange K (Representation.trivial O E O)).asModule) := by
+    rw [exactK0_one_eq_of_trivial]
+    exact ExactK0.of_congr
+      (Representation.asModuleLinearEquivOfEquiv
+        (baseChangeTrivialEquiv (O := O)).symm).toFGModuleCatIso
+  rw [hK, decompositionMap_of_baseChange, reductionK0_def]
+  refine (ExactK0.of_congr
+    (Representation.asModuleLinearEquivOfEquiv
+      (baseChangeTrivialEquiv (O := O))).toFGModuleCatIso).trans ?_
+  exact exactK0_one_eq_of_trivial.symm
 
 end BaseChange
 
