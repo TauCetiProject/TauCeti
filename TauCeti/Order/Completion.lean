@@ -97,8 +97,9 @@ theorem map_principal (e : α ≃o β) (a : α) : map e (principal a) = principa
   ext <| e.image_Iic a
 
 @[simp]
-theorem map_refl : map (OrderIso.refl α) = OrderIso.refl _ :=
-  OrderIso.ext <| funext fun A ↦ ext <| image_id A.left
+theorem map_refl : map (OrderIso.refl α) = OrderIso.refl _ := by
+  ext A : 3
+  simp
 
 @[simp]
 theorem map_map (e₁ : α ≃o β) (e₂ : β ≃o γ) (A : DedekindCut α) :
