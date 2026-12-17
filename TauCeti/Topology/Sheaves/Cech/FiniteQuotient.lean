@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 public import TauCeti.Topology.Sheaves.Cech.FiniteFibers
 public import TauCeti.Topology.Sheaves.Cech.Invariants
+public import TauCeti.Topology.Sheaves.Equivariant
 
 /-!
 # Čech cohomology of a quotient by a finite group
@@ -21,7 +21,8 @@ on `X`. Let `π : X ⟶ Y` be invariant, `g ≫ π = π` for every `g`, for inst
 * on the Čech cohomology `Hⁿ(X; Q)`, where `g` acts by pullback along `g⁻¹` with its coefficient
   morphism (`TauCeti.Topology.cechCohomologyAction`);
 * on the direct image `π_* Q`, where `g` acts on the sections `Q(π⁻¹ V)` over the invariant open
-  `π⁻¹ V` by the coefficient morphism of `g⁻¹` (`TauCeti.Topology.pushforwardAction`).
+  `π⁻¹ V` by the coefficient morphism of `g⁻¹` (`TauCeti.Topology.pushforwardAction`, from
+  `TauCeti/Topology/Sheaves/Equivariant.lean`).
 
 If `X` is Hausdorff, `π` is closed with finite fibres and `Q` is a sheaf, pullback along `π` is an
 isomorphism `Hⁿ(Y; π_* Q) ≅ Hⁿ(X; Q)` (Pardon, Lemma A.4.8,
@@ -43,10 +44,7 @@ of isomorphisms
 
 `Hⁿ(X/Γ; F) ⟶ Hⁿ(X/Γ; (π_* π^* F)^Γ) ⟶ Hⁿ(X/Γ; π_* π^* F)^Γ ⟶ Hⁿ(X; π^* F)^Γ`.
 
-Mathlib's `AlgebraicGeometry.PresheafedSpace.pushforwardDiagramToColimit` builds the same direct
-images, valued in the opposite category, for the colimit of the underlying spaces only; here `π`
-is any invariant map. The canonical equivariant structure of `π^* F` and the first map are not
-treated here; the
+The canonical equivariant structure of `π^* F` and the first map are not treated here; the
 statements above hold for every equivariant sheaf, such as orientation sheaves on which `Γ` acts
 with a sign, which are not pulled back from the quotient.
 
@@ -97,84 +95,15 @@ def cechCohomologyAction : SingleObj Γ ⥤ A where
     rw [IsIso.inv_comp, E.map_comp]
     refine Eq.trans ?_ (TopCat.Hom.cechCohomologyPullback_comp (E.map (inv g)).base n
       (E.map (inv g)).c (E.map (inv f)).base (E.map (inv f)).c)
-    simp only [TopCat.Presheaf.Pushforward.comp, Iso.refl_inv]
-    -- the identity's object `(f ≫ g)_* Q` is `g_* (f_* Q)` only after unfolding `pushforward`
-    erw [Category.comp_id]
-    rfl
+    have hc : (E.map (inv g) ≫ E.map (inv f)).c = (E.map (inv f)).c ≫
+        (TopCat.Presheaf.pushforward A (E.map (inv f)).base).map (E.map (inv g)).c ≫
+          (TopCat.Presheaf.Pushforward.comp (E.map (inv g)).base (E.map (inv f)).base _).inv := by
+      ext U
+      simp
+    -- the base of a composite of presheafed spaces is the composite of the bases
+    exact congrArg (TopCat.Hom.cechCohomologyPullback _ n) hc
 
 end Action
-
-section Pushforward
-
-variable {Y : TopCat.{u}} (π : (E.obj (SingleObj.star Γ)).carrier ⟶ Y)
-  (hπ : ∀ g, (E.map g).base ≫ π = π)
-
-/-- **The action of a group on a direct image.** For an action `E` of `Γ` on a space `X` with a
-presheaf `Q` (see `TauCeti.Topology.cechCohomologyAction`) and a map `π : X ⟶ Y` with
-`g ≫ π = π` for every `g`, the element `g` acts on `π_* Q`, whose sections over `V` are those of
-`Q` over the invariant open `π⁻¹ V`, by the coefficient morphism `Q ⟶ (g⁻¹)_* Q` of `g⁻¹`,
-followed by the identification `(g⁻¹ ≫ π)_* Q = π_* Q`. -/
-@[expose, simps]
-def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
-  obj _ := (TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf
-  map g := (TopCat.Presheaf.pushforward A π).map
-      (E.map (inv (X := SingleObj.star Γ) (Y := SingleObj.star Γ) g)).c ≫
-    (TopCat.Presheaf.pushforwardEq
-      (hπ (inv (X := SingleObj.star Γ) (Y := SingleObj.star Γ) g)) _).hom
-  map_id X := by
-    obtain rfl : X = SingleObj.star Γ := rfl
-    have key (m : SingleObj.star Γ ⟶ SingleObj.star Γ) (hm : E.map m = 𝟙 _) :
-        (TopCat.Presheaf.pushforward A π).map (E.map m).c ≫
-          (TopCat.Presheaf.pushforwardEq (hπ m) _).hom = 𝟙 _ := by
-      ext U
-      -- the composite is formed in `Presheaf A Y`, whose morphisms are natural transformations
-      erw [NatTrans.comp_app]
-      simp only [TopCat.Presheaf.pushforward_map_app', TopCat.Presheaf.pushforwardEq_hom_app]
-      rw [PresheafedSpace.congr_app hm, PresheafedSpace.id_c_app]
-      -- the opens `(m ≫ π)⁻¹ U` and `m⁻¹ (π⁻¹ U)` agree only after unfolding `Opens.map`, so the
-      -- restrictions compose with `erw`; morphisms of opens are unique, which closes the goal
-      erw [← Functor.map_comp, ← Functor.map_comp]
-      exact (congrArg _ (Subsingleton.elim _ (𝟙 _))).trans (CategoryTheory.Functor.map_id _ _)
-    exact key _ (by simp)
-  map_comp {X Y Z} f g := by
-    obtain rfl : X = SingleObj.star Γ := rfl
-    obtain rfl : Y = SingleObj.star Γ := rfl
-    obtain rfl : Z = SingleObj.star Γ := rfl
-    have key (a b c : SingleObj.star Γ ⟶ SingleObj.star Γ) (h : E.map c = E.map b ≫ E.map a) :
-        (TopCat.Presheaf.pushforward A π).map (E.map c).c ≫
-          (TopCat.Presheaf.pushforwardEq (hπ c) _).hom =
-        ((TopCat.Presheaf.pushforward A π).map (E.map a).c ≫
-          (TopCat.Presheaf.pushforwardEq (hπ a) _).hom) ≫
-        (TopCat.Presheaf.pushforward A π).map (E.map b).c ≫
-          (TopCat.Presheaf.pushforwardEq (hπ b) _).hom := by
-      ext U
-      -- as for `map_id`, the composites unfold to natural transformations only with `erw`
-      erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app]
-      simp only [TopCat.Presheaf.pushforward_map_app', TopCat.Presheaf.pushforwardEq_hom_app]
-      rw [PresheafedSpace.congr_app h, PresheafedSpace.comp_c_app]
-      -- cancel the coefficient morphism of `a`, move that of `b` past the restriction by
-      -- naturality, and compare the remaining restrictions, as morphisms of opens are unique
-      refine ((Category.assoc _ _ _).trans (Category.assoc _ _ _)).trans ?_
-      refine Eq.trans ?_ (Category.assoc _ _ _).symm
-      refine congrArg (_ ≫ ·) ?_
-      erw [NatTrans.naturality_assoc]
-      exact congrArg (_ ≫ ·) (((Functor.map_comp _ _ _).symm.trans
-        (congrArg _ (Subsingleton.elim _ _))).trans (Functor.map_comp _ _ _))
-    exact key _ _ _ (by simp)
-
-/-- The action on the direct image on sections: `g` acts on `Q(π⁻¹ V)` by the coefficient
-morphism of `g⁻¹`, followed by the restriction along `π⁻¹ V = g ⁻¹' (π⁻¹ V)`. -/
-theorem pushforwardAction_map_app (g : SingleObj.star Γ ⟶ SingleObj.star Γ) (V : (Opens Y)ᵒᵖ) :
-    ((pushforwardAction E π hπ).map g).app V =
-      (E.map (inv g)).c.app (op ((Opens.map π).obj V.unop)) ≫
-        (E.obj (SingleObj.star Γ)).presheaf.map
-          (eqToHom (congrArg (fun f ↦ (Opens.map f).op.obj V) (hπ (inv g)))) := by
-  -- the composite is formed in `Presheaf A Y`, whose morphisms are natural transformations
-  erw [pushforwardAction_map, NatTrans.comp_app]
-  simp only [TopCat.Presheaf.pushforward_map_app', TopCat.Presheaf.pushforwardEq_hom_app]
-  rfl
-
-end Pushforward
 
 section Comparison
 
@@ -209,8 +138,6 @@ theorem cechCohomology_map_pushforwardAction_map_comp_cechCohomologyPullback
     (Category.comp_id _)).trans ?_).trans (h₃.symm.trans h₂))
   congr 1
   rw [pushforwardAction_map, Category.id_comp, Category.assoc]
-  -- `Pushforward.comp` is the identity of `g_* (π_* Q)`, seen as `(g ≫ π)_* Q`
-  erw [Category.id_comp]
 
 variable [T2Space (E.obj (SingleObj.star Γ)).carrier] (hf : IsClosedMap π)
   (hfin : ∀ y, (π ⁻¹' {y}).Finite) (hQ : (E.obj (SingleObj.star Γ)).presheaf.IsSheaf)
