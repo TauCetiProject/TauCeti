@@ -72,8 +72,12 @@ lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
     g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
   (rfl)
 
-/-- The restriction of a morphism of `G`-torsors. -/
-def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
+/-- The restriction of a morphism of `G`-torsors.
+
+The body is exposed so that the restriction of a morphism of torsors lies over the restriction of
+its morphism of sheaves by definition; in particular the restriction of an identity is an identity
+by definition, which the strong transformations lying over the pseudofunctor of torsors use. -/
+@[expose] def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
   map_smul U g p := f.map_smul (u.op.obj U) g p
 
