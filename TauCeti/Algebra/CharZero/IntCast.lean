@@ -22,7 +22,7 @@ element are infinite in number if the additive group is torsion-free.
 
 ## Main results
 
-* `Set.infinite_range_intCast_mul`: a nonzero step gives infinitely many integer multiples
+* `TauCeti.infinite_range_intCast_mul`: a nonzero step gives infinitely many integer multiples
   when the additive group is torsion-free.
 * `TauCeti.ne_zero_of_pow_eq_intCast`: in characteristic zero, an `n`-th root (`n ≠ 0`) of a
   nonzero integer is nonzero.
@@ -32,14 +32,14 @@ element are infinite in number if the additive group is torsion-free.
 
 public section
 
+namespace TauCeti
+
 /-- A nonzero element of a ring with torsion-free additive group has infinitely many
 distinct integer multiples. No cancellation of ring elements is needed. -/
-theorem Set.infinite_range_intCast_mul {R : Type*} [NonAssocRing R] [HasUniqueDiv R]
+theorem infinite_range_intCast_mul {R : Type*} [NonAssocRing R] [HasUniqueDiv R]
     {r : R} (hr : r ≠ 0) : (Set.range fun n : ℤ ↦ (n : R) * r).Infinite := by
   simpa only [zsmul_eq_mul] using
     Set.infinite_range_of_injective (IsAddTorsionFree.zsmul_left_injective hr)
-
-namespace TauCeti
 
 /-- In characteristic zero, an `n`-th root of a nonzero integer, for `n ≠ 0`, is nonzero. -/
 theorem ne_zero_of_pow_eq_intCast {K : Type*} [Ring K] [CharZero K] {x : K} {n : ℕ} {c : ℤ}

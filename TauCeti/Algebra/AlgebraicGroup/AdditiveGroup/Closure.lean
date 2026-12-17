@@ -40,7 +40,7 @@ private theorem eq_zero_of_zpowers {q : WithConv (coordinateHopfAlgebra k →ₐ
   apply (SymmetricAlgebra.equivPolynomial (R := k)).injective
   rw [map_zero]
   let t (n : ℤ) := (n : k) * (gaPointsMulEquiv q).toAdd
-  have hi : (Set.range t).Infinite := Set.infinite_range_intCast_mul hq
+  have hi : (Set.range t).Infinite := TauCeti.infinite_range_intCast_mul hq
   apply Polynomial.eq_of_infinite_eval_eq
   apply hi.mono
   rintro _ ⟨n, rfl⟩

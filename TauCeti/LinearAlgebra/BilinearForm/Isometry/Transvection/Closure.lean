@@ -163,7 +163,7 @@ theorem closure_zpowers_symplecticTransvection [CharZero K] (v : V) {r : K} (hr 
       (Subgroup.zpowers (hω.symplecticTransvection v r) : Set ω.isometryGroup) =
         Set.range (hω.symplecticTransvection v) := by
   let t := fun n : ℤ ↦ (n : K) * r
-  have hi : (Set.range t).Infinite := Set.infinite_range_intCast_mul hr
+  have hi : (Set.range t).Infinite := TauCeti.infinite_range_intCast_mul hr
   let F := fun g : ω.isometryGroup ↦ (g : V ≃ₗ[K] V).toLinearMap
   have hf (s : K) : hω.symplecticTransvectionAffineMap v s = F (hω.symplecticTransvection v s) :=
     hω.symplecticTransvectionAffineMap_apply v s
