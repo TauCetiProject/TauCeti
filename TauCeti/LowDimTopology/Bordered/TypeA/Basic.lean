@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.Matrix
 public import TauCeti.LowDimTopology.Bordered.TypeD
 
 /-!

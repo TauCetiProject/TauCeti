@@ -143,7 +143,7 @@ compact Lie group, `B` an invariant form with trivial left radical, and `𝔤 = 
 root-plane decomposition over the image `t` of the Lie algebra `𝔱` of `T`. For `μ ∈ 𝔱` and `X ∈ t`
 at which no root vanishes, some Weyl group element `w` satisfies `f_X(y) ≤ ⟨B (e (w μ)), X⟩` for
 every point `y` of the coadjoint orbit of `B (e μ)`. -/
-theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G] [Finite ι]
+theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
