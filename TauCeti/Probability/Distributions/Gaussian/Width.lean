@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Analysis.Convex.SupportFunction
+public import TauCeti.Analysis.Convex.SupportFunction
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Projection
@@ -68,10 +68,15 @@ def gaussianWidth (K : Set E) : ℝ :=
   ∫ g, K.realSupportFunction g ∂stdGaussian E
 
 omit [BorelSpace E] in
-/-- Unfolding `gaussianWidth`. -/
+/-- Gaussian width is the expected support function evaluated at a standard Gaussian vector. -/
+theorem gaussianWidth_eq_integral_realSupportFunction (K : Set E) :
+    K.gaussianWidth = ∫ g, K.realSupportFunction g ∂stdGaussian E := (rfl)
+
+omit [BorelSpace E] in
+/-- Gaussian width as the expected supremum of inner products. -/
 theorem gaussianWidth_def (K : Set E) :
     K.gaussianWidth = ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E := by
-  unfold gaussianWidth
+  rw [gaussianWidth_eq_integral_realSupportFunction]
   refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
   rw [realSupportFunction_eq_sSup, sSup_image']
   simp_rw [real_inner_comm g]
@@ -80,7 +85,7 @@ omit [BorelSpace E] in
 /-- The Gaussian width of the empty set is `0`. -/
 @[simp]
 theorem gaussianWidth_empty : gaussianWidth (∅ : Set E) = 0 := by
-  simp [gaussianWidth]
+  simp [gaussianWidth_eq_integral_realSupportFunction]
 
 end Set
 
@@ -103,7 +108,7 @@ theorem Finset.gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u 
   · simp
   have hsup (g : E) : (K : Set E).realSupportFunction g = K.sup' hK fun u ↦ ⟪u, g⟫ := by
     rw [Set.realSupportFunction_eq_sSup, Finset.sup'_eq_csSup_image]
-  simp only [Set.gaussianWidth, hsup]
+  simp only [Set.gaussianWidth_eq_integral_realSupportFunction, hsup]
   have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian
   have h := integral_sup'_le_of_hasSubgaussianMGF (μ := stdGaussian E) (c := 1) hK
     (Y := fun u g ↦ ⟪u, g⟫) fun u hu ↦ by
