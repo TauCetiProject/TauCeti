@@ -63,7 +63,7 @@ multiplication, and `ρ : G →* H` is `C^n`, `Extend P ρ hρ` is a `C^n` fibre
 This is a theorem rather than a global instance because `IG` and `ContMDiff IG IH n ρ` cannot be
 synthesized from the target type; install it locally with `haveI := Extend.contMDiffFiberBundle ...`
 when `ContMDiffFiberBundle` or `IsManifold` is needed. -/
-theorem TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle [hP : ContMDiffFiberBundle n G P IB IG]
+theorem TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle [ContMDiffFiberBundle n G P IB IG]
     {ρ : G →* H} {hρ : Continuous ρ} (hρ' : ContMDiff IG IH n ρ) :
     ContMDiffFiberBundle n H (Extend P ρ hρ) IB IH := by
   refine (TauCeti.PrincipalBundle.contMDiffFiberBundle_iff n H IB IH (Extend P ρ hρ)).2
@@ -72,12 +72,8 @@ theorem TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle [hP : ContMDiffFiber
   rw [← Extend.trivializationAt_eq_localTriv ρ hρ b,
     ← Extend.trivializationAt_eq_localTriv ρ hρ b',
     Extend.baseSet_trivializationAt, Extend.baseSet_trivializationAt]
-  have htr : ContMDiffOn IB IG n
-      (fun x ↦ (trivializationAt G P b).coordChange (trivializationAt G P b') x 1)
-      ((trivializationAt G P b).baseSet ∩ (trivializationAt G P b').baseSet) :=
-    (hP.contMDiffOn_coordChange (trivializationAt G P b) (trivializationAt G P b')).comp
-      (contMDiffOn_id.prodMk contMDiffOn_const) fun _ hx ↦ ⟨hx, mem_univ _⟩
-  refine (hρ'.comp_contMDiffOn htr).congr fun x hx ↦ ?_
+  refine (hρ'.comp_contMDiffOn (ContMDiffFiberBundle.contMDiffOn_coordChange_apply
+    (trivializationAt G P b) (trivializationAt G P b') 1)).congr fun x hx ↦ ?_
   rw [Function.comp_apply, Extend.coordChange_trivializationAt ρ hρ hx.1 hx.2 1, mul_one]
 
 section
