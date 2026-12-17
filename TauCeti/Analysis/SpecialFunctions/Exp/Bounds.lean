@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Elementary bounds for the real exponential
@@ -812,6 +813,45 @@ theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : �
       ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) * (Real.exp (|c| * m) * Real.exp (c * |y|)) :=
         mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
     _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
+
+/-- The Stirling weight `(1 + |t|) ^ q exp (c |t|)` at `t = a + β y` is at most a constant multiple
+of `(1 + |y|) ^ q exp (c |β| |y|)`, uniformly for bounded exponents `q`. -/
+theorem exists_one_add_abs_add_mul_rpow_mul_exp_le (a c E : ℝ) {β : ℝ} (hβ : β ≠ 0) :
+    ∃ C > 0, ∀ q : ℝ, |q| ≤ E → ∀ y : ℝ,
+      (1 + |a + β * y|) ^ q * Real.exp (c * |a + β * y|) ≤
+        C * ((1 + |y|) ^ q * Real.exp (c * |β| * |y|)) := by
+  have hβ' : 0 < |β| := abs_pos.2 hβ
+  let A : ℝ := 1 + |β| + |β|⁻¹
+  have hA : 1 ≤ A := by simp only [A]; linarith [inv_pos.2 hβ']
+  have hA0 : 0 < A := one_pos.trans_le hA
+  refine ⟨(1 + |a|) ^ E * Real.exp (|c| * |a|) * A ^ E, by positivity, fun q hq y ↦ ?_⟩
+  have hlow : A⁻¹ * (1 + |y|) ≤ 1 + |β * y| := by
+    rw [inv_mul_le_iff₀ hA0, abs_mul]
+    have h1 : |β|⁻¹ * (|β| * |y|) = |y| := inv_mul_cancel_left₀ hβ'.ne' _
+    have h2 : A * (1 + |β| * |y|) =
+        1 + |β| + |β|⁻¹ + |β| * |y| + |β| * (|β| * |y|) + |β|⁻¹ * (|β| * |y|) := by
+      simp only [A]; ring
+    rw [h2, h1]
+    nlinarith [inv_pos.2 hβ', mul_nonneg hβ'.le (abs_nonneg y),
+      mul_nonneg hβ'.le (mul_nonneg hβ'.le (abs_nonneg y))]
+  have hup : 1 + |β * y| ≤ A * (1 + |y|) := by
+    rw [abs_mul]
+    simp only [A]
+    nlinarith [inv_pos.2 hβ', mul_nonneg (inv_pos.2 hβ').le (abs_nonneg y), abs_nonneg y]
+  have hmax : max (A⁻¹ ^ q) (A ^ q) ≤ A ^ E := by
+    rw [Real.inv_rpow hA0.le, ← Real.rpow_neg hA0.le]
+    exact max_le (Real.rpow_le_rpow_of_exponent_le hA (by linarith [neg_abs_le q]))
+      (Real.rpow_le_rpow_of_exponent_le hA ((le_abs_self q).trans hq))
+  calc (1 + |a + β * y|) ^ q * Real.exp (c * |a + β * y|)
+      ≤ (1 + |a|) ^ |q| * Real.exp (|c| * |a|) * (1 + |β * y|) ^ q * Real.exp (c * |β * y|) :=
+        one_add_abs_add_rpow_mul_exp_le le_rfl q c (β * y)
+    _ ≤ (1 + |a|) ^ E * Real.exp (|c| * |a|) * (A ^ E * (1 + |y|) ^ q) *
+          Real.exp (c * |β * y|) := by
+        gcongr
+        · linarith [abs_nonneg a]
+        · exact (Real.rpow_le_max_mul_rpow (inv_pos.2 hA0) (by positivity) hlow hup q).trans
+            (by gcongr)
+    _ = _ := by rw [abs_mul β y]; ring_nf
 
 /-- The squared form of `exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`, comparing the squared
 weights that enter weighted `L²` norms: `exp (c u)² ≤ exp (|c| A)² exp (c v)²` for

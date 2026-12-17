@@ -162,7 +162,7 @@ theorem verticalExponent_def (σ : ℝ) : P.verticalExponent σ =
       σ * P.kappa + (((P.aTop ++ P.aBot).length : ℝ) - (P.bTop ++ P.bBot).length) / 2 := (rfl)
 
 /-- The exponent `γ` is an affine function of `σ` with slope `κ`. -/
-theorem verticalExponent_sub (σ τ : ℝ) :
+theorem verticalExponent_sub_verticalExponent (σ τ : ℝ) :
     P.verticalExponent σ - P.verticalExponent τ = (σ - τ) * P.kappa := by
   rw [verticalExponent_def, verticalExponent_def]
   ring
@@ -173,10 +173,10 @@ theorem verticalExponent_le_max {u v σ : ℝ} (hσ : σ ∈ Icc u v) :
     P.verticalExponent σ ≤ max (P.verticalExponent u) (P.verticalExponent v) := by
   rcases le_total 0 P.kappa with h | h
   · refine le_max_of_le_right (sub_nonneg.1 ?_)
-    rw [verticalExponent_sub]
+    rw [verticalExponent_sub_verticalExponent]
     exact mul_nonneg (sub_nonneg.2 hσ.2) h
   · refine le_max_of_le_left (sub_nonpos.1 ?_)
-    rw [verticalExponent_sub]
+    rw [verticalExponent_sub_verticalExponent]
     exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hσ.1) h
 
 /-- The sum of the exponents `Re c + γ σ - 1/2` of the Gamma factors with parameters `(c, γ)`. -/
@@ -210,10 +210,12 @@ def rightPoles : Set ℂ := {s | ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k
 variable {P} {s : ℂ}
 
 /-- Membership in the left poles, by the explicit formula `-(b_j + k) / β_j`. -/
-theorem mem_leftPoles : s ∈ P.leftPoles ↔ ∃ x ∈ P.bTop, ∃ k : ℕ, s = -(x.1 + k) / x.2 := Iff.rfl
+@[simp] theorem mem_leftPoles :
+    s ∈ P.leftPoles ↔ ∃ x ∈ P.bTop, ∃ k : ℕ, s = -(x.1 + k) / x.2 := Iff.rfl
 
 /-- Membership in the right poles, by the explicit formula `(1 - a_j + k) / α_j`. -/
-theorem mem_rightPoles : s ∈ P.rightPoles ↔ ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k) / x.2 :=
+@[simp] theorem mem_rightPoles :
+    s ∈ P.rightPoles ↔ ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k) / x.2 :=
   Iff.rfl
 
 /-- The weights of the numerator factors `Γ(1 - a_j - α_j s)` are positive. -/

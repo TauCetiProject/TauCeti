@@ -133,6 +133,24 @@ private theorem one_sub_re_add_neg_mul_sub_half (x : ℂ × ℝ) (σ : ℝ) :
   rw [sub_re, one_re]
   ring
 
+/-- Strip bound for a reflected numerator factor. -/
+private theorem isBigO_Gamma_one_sub_stripWeight {x : ℂ × ℝ} {u v η : ℝ} (hx : 0 < x.2)
+    (hη : 0 < η) {S : Set ℂ} (hS : ∀ s ∈ S, s.re ∈ Icc u v)
+    (hsep : ∀ s ∈ S, ∀ n : ℕ, η ≤ ‖1 - x.1 - x.2 * s + n‖) :
+    (fun s => Gamma (1 - x.1 - x.2 * s)) =O[𝓟 S]
+      fun s => stripWeight (-(x.1.re + x.2 * s.re - 1 / 2)) x.2 s := by
+  simp only [one_sub_sub_mul_eq] at hsep ⊢
+  simpa only [abs_neg, abs_of_pos hx, one_sub_re_add_neg_mul_sub_half] using
+    isBigO_Gamma_stripWeight (1 - x.1) (neg_ne_zero.2 hx.ne') hη hS hsep
+
+/-- Strip bound for a reflected reciprocal factor. -/
+private theorem isBigO_inv_Gamma_one_sub_stripWeight {x : ℂ × ℝ} {u v : ℝ} (hx : 0 < x.2)
+    {S : Set ℂ} (hS : ∀ s ∈ S, s.re ∈ Icc u v) :
+    (fun s => (Gamma (1 - x.1 - x.2 * s))⁻¹) =O[𝓟 S]
+      fun s => stripWeight (x.1.re + x.2 * s.re - 1 / 2) (-x.2) s := by
+  simpa only [one_sub_sub_mul_eq, abs_neg, abs_of_pos hx, one_sub_re_add_neg_mul_sub_half,
+    neg_neg] using isBigO_inv_Gamma_stripWeight (1 - x.1) (neg_ne_zero.2 hx.ne') hS
+
 /-- The argument of a factor `Γ(b_j + β_j s)` keeps the distance `β_j η` from the poles of `Γ`
 if `s` keeps the distance `η` from the left poles. -/
 private theorem mul_le_norm_of_mem_bTop {P : FoxHParams} {x : ℂ × ℝ} (hx : x ∈ P.bTop) {η : ℝ}
@@ -178,18 +196,12 @@ theorem exists_norm_foxHKernel_le_rpow (P : FoxHParams) (u v : ℝ) {η : ℝ} (
     (f := fun x s => Gamma (1 - x.1 - x.2 * s))
     (e := fun x s => -(x.1.re + x.2 * s.re - 1 / 2)) (r := Prod.snd) fun x hx => by
       have hpos := pos_of_mem_aTop hx
-      simpa only [abs_neg, abs_of_pos hpos, one_sub_re_add_neg_mul_sub_half,
-        ← one_sub_sub_mul_eq] using isBigO_Gamma_stripWeight (1 - x.1) (neg_ne_zero.2 hpos.ne')
-        (mul_pos hpos hη) hS fun s hs n => by
-          rw [← one_sub_sub_mul_eq]
-          exact mul_le_norm_of_mem_aTop hx (fun p hp => hs.2 p (Or.inr hp)) n
+      exact isBigO_Gamma_one_sub_stripWeight hpos (mul_pos hpos hη) hS fun s hs =>
+        mul_le_norm_of_mem_aTop hx (fun p hp => hs.2 p (Or.inr hp))
   have hbB := isBigO_prod_stripWeight (S := S) (L := P.bBot)
     (f := fun x s => (Gamma (1 - x.1 - x.2 * s))⁻¹)
     (e := fun x s => x.1.re + x.2 * s.re - 1 / 2) (r := fun x => -x.2) fun x hx => by
-      have hpos := pos_of_mem_bBot hx
-      simpa only [abs_neg, abs_of_pos hpos, one_sub_re_add_neg_mul_sub_half, neg_neg,
-        ← one_sub_sub_mul_eq] using
-        isBigO_inv_Gamma_stripWeight (1 - x.1) (neg_ne_zero.2 hpos.ne') hS
+      exact isBigO_inv_Gamma_one_sub_stripWeight (pos_of_mem_bBot hx) hS
   have haB := isBigO_prod_stripWeight (S := S) (L := P.aBot)
     (f := fun x s => (Gamma (x.1 + x.2 * s))⁻¹)
     (e := fun x s => -(x.1.re + x.2 * s.re - 1 / 2)) (r := fun x => -x.2) fun x hx => by
@@ -261,6 +273,14 @@ private theorem hasVerticalSize_Gamma (w : ℂ) {β ε : ℝ} (hβ : β ≠ 0) (
     push_cast
     ring
 
+/-- Vertical size of a reflected Gamma factor. -/
+private theorem hasVerticalSize_Gamma_one_sub {x : ℂ × ℝ} {ε : ℝ} (hx : 0 < x.2)
+    (hε : |ε| = 1) (σ : ℝ) :
+    HasVerticalSize (fun τ => Gamma (1 - x.1 - x.2 * (σ + ε * τ * I)))
+      (-(x.1.re + x.2 * σ - 1 / 2)) x.2 := by
+  simpa only [one_sub_sub_mul_eq, abs_neg, abs_of_pos hx, one_sub_re_add_neg_mul_sub_half] using
+    hasVerticalSize_Gamma (1 - x.1) (neg_ne_zero.2 hx.ne') hε σ
+
 /-- The size of the kernel along `s = σ + ε τ i` as `τ → +∞`, where `ε = ±1`. -/
 private theorem hasVerticalSize_foxHKernel (P : FoxHParams) (σ : ℝ) {ε : ℝ} (hε : |ε| = 1) :
     HasVerticalSize (fun τ => P.foxHKernel (σ + ε * τ * I)) (P.verticalExponent σ) P.delta := by
@@ -272,17 +292,11 @@ private theorem hasVerticalSize_foxHKernel (P : FoxHParams) (σ : ℝ) {ε : ℝ
   have haT := HasVerticalSize.listProd (L := P.aTop)
     (f := fun x τ => Gamma (1 - x.1 - x.2 * (σ + ε * τ * I)))
     (e := fun x => -(x.1.re + x.2 * σ - 1 / 2)) (r := Prod.snd) fun x hx => by
-      have hpos := pos_of_mem_aTop hx
-      simpa only [abs_neg, abs_of_pos hpos, one_sub_re_add_neg_mul_sub_half,
-        ← one_sub_sub_mul_eq] using
-        hasVerticalSize_Gamma (1 - x.1) (neg_ne_zero.2 hpos.ne') hε σ
+      exact hasVerticalSize_Gamma_one_sub (pos_of_mem_aTop hx) hε σ
   have hbB := HasVerticalSize.listProd (L := P.bBot)
     (f := fun x τ => (Gamma (1 - x.1 - x.2 * (σ + ε * τ * I)))⁻¹)
     (e := fun x => x.1.re + x.2 * σ - 1 / 2) (r := fun x => -x.2) fun x hx => by
-      have hpos := pos_of_mem_bBot hx
-      simpa only [abs_neg, abs_of_pos hpos, one_sub_re_add_neg_mul_sub_half, neg_neg,
-        ← one_sub_sub_mul_eq] using
-        (hasVerticalSize_Gamma (1 - x.1) (neg_ne_zero.2 hpos.ne') hε σ).inv
+      simpa only [neg_neg] using (hasVerticalSize_Gamma_one_sub (pos_of_mem_bBot hx) hε σ).inv
   have haB := HasVerticalSize.listProd (L := P.aBot)
     (f := fun x τ => (Gamma (x.1 + x.2 * (σ + ε * τ * I)))⁻¹)
     (e := fun x => -(x.1.re + x.2 * σ - 1 / 2)) (r := fun x => -x.2) fun x hx => by

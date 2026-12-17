@@ -10,7 +10,7 @@ public import Mathlib.Basic.Real.Sign
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
-import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.Basic.Real.Sign
 
 /-!
 # The Gamma function of an affine argument on vertical lines and strips
@@ -45,20 +45,6 @@ open scoped Real Topology
 
 namespace TauCeti
 
-/-- Along `t = β τ + a` with `β ≠ 0`, eventually `|t| = |β| τ + sign(β) a` as `τ → +∞`. -/
-private theorem eventually_abs_mul_add_eq {β : ℝ} (hβ : β ≠ 0) (a : ℝ) :
-    ∀ᶠ τ : ℝ in atTop, |β * τ + a| = |β| * τ + Real.sign β * a := by
-  have hlim : Tendsto (fun τ : ℝ ↦ |β| * τ + Real.sign β * a) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop (abs_pos.2 hβ))
-  filter_upwards [hlim.eventually_ge_atTop 0] with τ hτ
-  rcases hβ.lt_or_gt with h | h
-  · rw [abs_of_neg h, Real.sign_of_neg h] at hτ ⊢
-    rw [abs_of_nonpos (by linarith)]
-    ring
-  · rw [abs_of_pos h, Real.sign_of_pos h] at hτ ⊢
-    rw [abs_of_nonneg (by linarith)]
-    ring
-
 /-- **The exact size of the Gamma function of an affine argument on a vertical line.** For `β ≠ 0`,
 as `τ → +∞`,
 `‖Γ(w + β τ i)‖ / (τ ^ (Re w - 1/2) exp (-π |β| τ / 2)) →
@@ -73,7 +59,7 @@ theorem tendsto_norm_Gamma_add_mul_mul_I_div_atTop (w : ℂ) {β : ℝ} (hβ : �
   let t : ℝ → ℝ := fun τ ↦ β * τ + w.im
   have habs : Tendsto (fun τ ↦ |t τ|) atTop atTop :=
     (tendsto_atTop_add_const_right _ (Real.sign β * w.im)
-      (tendsto_id.const_mul_atTop hβ')).congr' <| (eventually_abs_mul_add_eq hβ w.im).mono
+      (tendsto_id.const_mul_atTop hβ')).congr' <| (Real.eventually_abs_mul_add_eq hβ w.im).mono
         fun τ hτ ↦ hτ.symm
   have ht : Tendsto t atTop (cocompact ℝ) := by
     rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]
@@ -88,7 +74,7 @@ theorem tendsto_norm_Gamma_add_mul_mul_I_div_atTop (w : ℂ) {β : ℝ} (hβ : �
     have h := (tendsto_inv_atTop_zero.const_mul (Real.sign β * w.im)).const_add |β|
     rw [mul_zero, add_zero] at h
     refine h.congr' ?_
-    filter_upwards [eventually_abs_mul_add_eq hβ w.im, eventually_gt_atTop 0] with τ hτ h0
+    filter_upwards [Real.eventually_abs_mul_add_eq hβ w.im, eventually_gt_atTop 0] with τ hτ h0
     rw [hτ]
     field_simp
   have hlim := ((hD.add ((hratio.log hβ'.ne').const_mul e)).add_const
@@ -101,7 +87,7 @@ theorem tendsto_norm_Gamma_add_mul_mul_I_div_atTop (w : ℂ) {β : ℝ} (hβ : �
     ring_nf
   rw [hval] at hlim
   refine hlim.congr' ?_
-  filter_upwards [eventually_abs_mul_add_eq hβ w.im, eventually_gt_atTop 0,
+  filter_upwards [Real.eventually_abs_mul_add_eq hβ w.im, eventually_gt_atTop 0,
     habs.eventually_gt_atTop 0] with τ hτ h0 ht0
   have harg : w + β * τ * I = w.re + t τ * I := by
     apply Complex.ext <;> simp [t, add_comm]
@@ -113,45 +99,6 @@ theorem tendsto_norm_Gamma_add_mul_mul_I_div_atTop (w : ℂ) {β : ℝ} (hβ : �
   have hτ' : |t τ| = |β| * τ + Real.sign β * w.im := hτ
   simp only [D]
   linear_combination π / 2 * hτ'
-
-/-- The Stirling weight `(1 + |t|) ^ q exp (c |t|)` at `t = a + β y` is at most a constant multiple
-of `(1 + |y|) ^ q exp (c |β| |y|)`, uniformly for bounded exponents `q`. -/
-private theorem exists_one_add_abs_add_mul_rpow_mul_exp_le (a c E : ℝ) {β : ℝ} (hβ : β ≠ 0) :
-    ∃ C > 0, ∀ q : ℝ, |q| ≤ E → ∀ y : ℝ,
-      (1 + |a + β * y|) ^ q * Real.exp (c * |a + β * y|) ≤
-        C * ((1 + |y|) ^ q * Real.exp (c * |β| * |y|)) := by
-  have hβ' : 0 < |β| := abs_pos.2 hβ
-  let A : ℝ := 1 + |β| + |β|⁻¹
-  have hA : 1 ≤ A := by simp only [A]; linarith [inv_pos.2 hβ']
-  have hA0 : 0 < A := one_pos.trans_le hA
-  refine ⟨(1 + |a|) ^ E * Real.exp (|c| * |a|) * A ^ E, by positivity, fun q hq y ↦ ?_⟩
-  have hlow : A⁻¹ * (1 + |y|) ≤ 1 + |β * y| := by
-    rw [inv_mul_le_iff₀ hA0, abs_mul]
-    have h1 : |β|⁻¹ * (|β| * |y|) = |y| := inv_mul_cancel_left₀ hβ'.ne' _
-    have h2 : A * (1 + |β| * |y|) =
-        1 + |β| + |β|⁻¹ + |β| * |y| + |β| * (|β| * |y|) + |β|⁻¹ * (|β| * |y|) := by
-      simp only [A]; ring
-    rw [h2, h1]
-    nlinarith [inv_pos.2 hβ', mul_nonneg hβ'.le (abs_nonneg y),
-      mul_nonneg hβ'.le (mul_nonneg hβ'.le (abs_nonneg y))]
-  have hup : 1 + |β * y| ≤ A * (1 + |y|) := by
-    rw [abs_mul]
-    simp only [A]
-    nlinarith [inv_pos.2 hβ', mul_nonneg (inv_pos.2 hβ').le (abs_nonneg y), abs_nonneg y]
-  have hmax : max (A⁻¹ ^ q) (A ^ q) ≤ A ^ E := by
-    rw [Real.inv_rpow hA0.le, ← Real.rpow_neg hA0.le]
-    exact max_le (Real.rpow_le_rpow_of_exponent_le hA (by linarith [neg_abs_le q]))
-      (Real.rpow_le_rpow_of_exponent_le hA ((le_abs_self q).trans hq))
-  calc (1 + |a + β * y|) ^ q * Real.exp (c * |a + β * y|)
-      ≤ (1 + |a|) ^ |q| * Real.exp (|c| * |a|) * (1 + |β * y|) ^ q * Real.exp (c * |β * y|) :=
-        one_add_abs_add_rpow_mul_exp_le le_rfl q c (β * y)
-    _ ≤ (1 + |a|) ^ E * Real.exp (|c| * |a|) * (A ^ E * (1 + |y|) ^ q) *
-          Real.exp (c * |β * y|) := by
-        gcongr
-        · linarith [abs_nonneg a]
-        · exact (Real.rpow_le_max_mul_rpow (inv_pos.2 hA0) (by positivity) hlow hup q).trans
-            (by gcongr)
-    _ = _ := by rw [abs_mul β y]; ring_nf
 
 /-- The real part of `w + β s` stays in a compact interval for `s` in a vertical strip. -/
 private theorem re_add_mul_mem_Icc (w : ℂ) (β : ℝ) {u v : ℝ} {s : ℂ} (hs : s.re ∈ Icc u v) :
