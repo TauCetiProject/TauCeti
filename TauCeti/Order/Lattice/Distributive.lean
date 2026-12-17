@@ -24,6 +24,8 @@ Both inverse laws come from the identity `x ⊓ (s ⊔ ⨆ b ∈ B, b) = s ⊔ �
 
 ## Main declarations
 
+* `Finset.fold_sup_le_iff`, `Finset.le_fold_sup_init`, `Finset.le_fold_sup_of_mem`: the bounds of
+  the join `s ⊔ ⨆ b ∈ B, b` written as a fold.
 * `Finset.inf_fold_sup_of_covBy`: the identity above.
 * `Finset.foldSupOrderIso`: the order isomorphism between the subsets of `A` and `[s, t]`.
 
@@ -37,6 +39,22 @@ public section
 namespace Finset
 
 variable {L : Type*}
+
+section SemilatticeSup
+
+variable [SemilatticeSup L] {s x b : L} {B : Finset L}
+
+/-- The join `s ⊔ ⨆ b ∈ B, b`, written as a fold, lies below `x` iff `s` and every `b ∈ B` do. -/
+theorem fold_sup_le_iff : B.fold (· ⊔ · : L → L → L) s id ≤ x ↔ s ≤ x ∧ ∀ b ∈ B, b ≤ x :=
+  fold_op_rel_iff_and (r := fun x y : L => y ≤ x) sup_le_iff
+
+theorem le_fold_sup_init : s ≤ B.fold (· ⊔ · : L → L → L) s id :=
+  (fold_sup_le_iff.1 le_rfl).1
+
+theorem le_fold_sup_of_mem (hb : b ∈ B) : b ≤ B.fold (· ⊔ · : L → L → L) s id :=
+  (fold_sup_le_iff.1 le_rfl).2 b hb
+
+end SemilatticeSup
 
 /-- If every `b ∈ B` covers `s` and `s ≤ x`, then `x ⊓ (s ⊔ ⨆ b ∈ B, b) = s ⊔ ⨆ b ∈ B, b ≤ x, b`:
 by distributivity, since `x ⊓ b` is `b` or `s`. -/
@@ -54,7 +72,7 @@ theorem inf_fold_sup_of_covBy [DistribLattice L] [DecidableLE L] {s x : L} (hsx 
     · rw [fold_insert fun h => hb (mem_filter.1 h).1, id, inf_eq_right.2 hbx]
     · obtain hs | hb' := hsb.eq_or_eq (le_inf hsx hsb.le) inf_le_right
       · rw [hs, sup_eq_right]
-        exact ((fold_op_rel_iff_and (r := fun x y : L => y ≤ x) sup_le_iff).1 le_rfl).1
+        exact le_fold_sup_init
       · exact absurd (hb' ▸ inf_le_left) hbx
 
 variable [DistribLattice L] [DecidableLE L] {s t : L} {A : Finset L}
@@ -65,14 +83,11 @@ isomorphism from the subsets of `A` onto `[s, t]`, with inverse `x ↦ {a ∈ A 
 def foldSupOrderIso (hA : ∀ a, a ∈ A ↔ s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
     (h : ∀ u ∈ Set.Icc s t, (∀ a ∈ A, a ≤ u) → u = t) :
     Set.Icc (∅ : Finset L) A ≃o Set.Icc s t :=
-  have hle {x : L} {B : Finset L} :
-      B.fold (· ⊔ · : L → L → L) s id ≤ x ↔ s ≤ x ∧ ∀ b ∈ B, b ≤ x :=
-    fold_op_rel_iff_and (r := fun x y : L => y ≤ x) sup_le_iff
   have hinf {x : L} (hsx : s ≤ x) {B : Finset L} (hB : B ⊆ A) :=
     inf_fold_sup_of_covBy hsx fun b hb => ((hA b).1 (hB hb)).1
   Equiv.toOrderIso
-    { toFun B := ⟨(B : Finset L).fold (· ⊔ ·) s id, (hle.1 le_rfl).1,
-        hle.2 ⟨hst, fun b hb => ((hA b).1 (B.property.2 hb)).2⟩⟩
+    { toFun B := ⟨(B : Finset L).fold (· ⊔ ·) s id, le_fold_sup_init,
+        fold_sup_le_iff.2 ⟨hst, fun b hb => ((hA b).1 (B.property.2 hb)).2⟩⟩
       invFun x := ⟨{a ∈ A | a ≤ x}, empty_subset _, filter_subset _ _⟩
       left_inv B := by
         refine Subtype.ext (Finset.ext fun a => ⟨fun ha => ?_, fun ha => ?_⟩)
@@ -87,14 +102,17 @@ def foldSupOrderIso (hA : ∀ a, a ∈ A ↔ s ⋖ a ∧ a ≤ t) (hst : s ≤ t
           have := hinf ((hA a).1 haA).1.le B.property.2
           rw [hfilter, inf_eq_left.2 haB, fold_empty] at this
           exact ((hA a).1 haA).1.lt.ne' this
-        · exact mem_filter.2 ⟨B.property.2 ha, (hle.1 le_rfl).2 a ha⟩
+        · exact mem_filter.2 ⟨B.property.2 ha, le_fold_sup_of_mem ha⟩
       right_inv x := by
         refine Subtype.ext ?_
-        simp only
+        -- unfold the two structure projections to the fold of the filter
+        change ({a ∈ A | a ≤ (x : L)} : Finset L).fold (· ⊔ · : L → L → L) s id = x
         rw [← hinf x.property.1 Subset.rfl, inf_eq_left]
-        refine x.property.2.trans (h _ ⟨(hle.1 le_rfl).1, hle.2 ⟨hst, fun a ha => ((hA a).1 ha).2⟩⟩
-          fun a ha => (hle.1 le_rfl).2 a ha).ge }
-    (fun _ _ hBB' => hle.2 ⟨(hle.1 le_rfl).1, fun b hb => (hle.1 le_rfl).2 b (hBB' hb)⟩)
+        refine x.property.2.trans (h _ ⟨le_fold_sup_init,
+          fold_sup_le_iff.2 ⟨hst, fun a ha => ((hA a).1 ha).2⟩⟩
+          fun _ ha => le_fold_sup_of_mem ha).ge }
+    (fun _ _ hBB' =>
+      fold_sup_le_iff.2 ⟨le_fold_sup_init, fun _ hb => le_fold_sup_of_mem (hBB' hb)⟩)
     fun _ _ hxy _ ha => mem_filter.2 ⟨(mem_filter.1 ha).1, (mem_filter.1 ha).2.trans hxy⟩
 
 @[simp]
