@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Normalization
 
 /-!
 # A scalar determined by its modulus and phase
@@ -17,13 +18,17 @@ number `c` with `|c|² = |d|` at an idele class `d`, and `c conj m > 0` for some
 ## Main results
 
 * `TauCeti.WeilData.eq_inv_adelicChar_of_norm_sq_of_phase`.
+* `TauCeti.WeilData.infinityType_adelicChar`: the infinity type of `χ_𝔸 = υ |·|^{−1/2}` is
+  algebraic, with exponent `0` on `Φ` and `−1` on the conjugate embeddings.
 
 ## References
 
 Ported from `New.Space.Splitting.eq_inv_chiAdelic_of_norm_sq_of_phase` in
 `src/Lib/Weil/MixedModel/ThetaInvariance.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The algebraic infinity type
+`TauCeti.WeilData.infinityType_adelicChar` adapts `New.WeilData.chiFinAlgebraic` and
+`New.WeilData.chiFinAlgebraic_exponent` in grh-lean.
 -/
 
 public section
@@ -82,6 +87,16 @@ theorem eq_inv_adelicChar_of_norm_sq_of_phase {c m : ℂ} (d : IdeleClassGroup (
       show (2⁻¹ : ℝ) = ((2 : ℕ) : ℝ)⁻¹ by norm_num, Real.pow_rpow_inv_natCast hs.le two_ne_zero]
   rw [W.adelicChar_apply, ← hu_def, ← hN_def, hN, eq_comm, inv_eq_of_mul_eq_one_left]
   rw [← mul_assoc, hcu, ← Complex.ofReal_mul, mul_inv_cancel₀ hs.ne', Complex.ofReal_one]
+
+open scoped Classical in
+/-- The infinity type of `χ_𝔸 = υ |·|^{−1/2}` is algebraic, with exponent `0` on `Φ` and `−1` on
+the conjugate embeddings. -/
+@[simp]
+theorem infinityType_adelicChar :
+    W.adelicChar.infinityType =
+      GlobalNumberFields.AlgebraicInfinityType.toContinuous (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
+  rw [adelicChar_def]
+  exact W.isSplitting.infinityType_mul_normPow_neg_half
 
 end TauCeti.WeilData
 
