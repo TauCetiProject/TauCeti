@@ -337,7 +337,7 @@ theorem
   let Φ : (F × V) ≃L[ℝ] F × (Fin (finrank ℝ V) → ℝ) := (ContinuousLinearEquiv.refl ℝ F).prodCongr e
   have hΦ (t : ℝ) : (T t).prod g' = (Φ : F × V →L[ℝ] F × (Fin (finrank ℝ V) → ℝ)).comp
       ((T t).prod g) := by
-    ext x <;> rfl
+    ext x <;> simp [Φ, g', coe_prodMap']
   -- The kernels of the two augmented operators at `t₀` agree, and so do their crossing maps up
   -- to the isomorphism of cokernels induced by `Φ`.
   have hK : LinearMap.ker ((T t₀).prod g' : E →ₗ[ℝ] F × (Fin (finrank ℝ V) → ℝ)) =
@@ -351,7 +351,9 @@ theorem
         (Φ : F × V →L[ℝ] F × (Fin (finrank ℝ V) → ℝ)).comp
           ((T'.prod 0) ∘L (LinearMap.ker ((T t₀).prod g : E →ₗ[ℝ] F × V)).subtypeL) := by
       ext x
-      · rfl
+      · simp only [Φ, ContinuousLinearEquiv.coe_prodCongr, comp_apply,
+          ContinuousLinearMap.prod_apply, coe_prodMap', Prod.map_fst,
+          ContinuousLinearEquiv.coe_refl, coe_id', id_eq]
       · simp only [Φ, ContinuousLinearEquiv.coe_prodCongr, comp_apply,
           ContinuousLinearMap.prod_apply, zero_apply, coe_prodMap', Prod.map_snd, map_zero]
     rw [hK, h0, hΦ, parameterToCoker_comp_bijective_iff]
