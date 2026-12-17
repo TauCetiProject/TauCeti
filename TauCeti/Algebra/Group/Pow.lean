@@ -39,6 +39,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   `a * h ^ m = b * h ^ n`.
 * `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
   integer power of the right factor pulls the inverse power of the left factor outside.
+* `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
+  `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -46,6 +48,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.directed_dvd_pow`: the powers of an element form a directed family for divisibility.
 * `Function.Surjective.surjective_pow`: a surjective multiplicative map preserves surjectivity of
   the `n`-th power map.
+* `Function.Bijective.bijective_pow_iff`: a bijective multiplicative map identifies bijectivity of
+  the `n`-th power maps of its source and target.
 * `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
   if and only if `x ^ (q ^ k - 1) = 1`.
 
@@ -198,6 +202,14 @@ theorem zpow_sub_mul_zpow_sub_mul_zpow {G : Type*} [Group G] (a b : G) (N i : �
     (a ^ (N - i) * b ^ (N - i)) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
   group
 
+/-- In a division monoid, the power `x ^ (-(s * a))` with `s : ℕ` is the `s`-th power of
+`x ^ (-a)`. -/
+@[to_additive neg_natCast_mul_zsmul /-- In a subtraction monoid, the multiple `(-(s * a)) • x`
+with `s : ℕ` is `s` times `(-a) • x`. -/]
+theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
+    x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
+  rw [← Int.mul_neg, zpow_mul', zpow_natCast]
+
 end TauCeti
 
 /-- A surjective multiplicative map preserves surjectivity of the `n`-th power map. For instance,
@@ -210,6 +222,14 @@ theorem Function.Surjective.surjective_pow {F M N : Type*} [Monoid M] [Monoid N]
   obtain ⟨x, rfl⟩ := hf y
   obtain ⟨z, rfl⟩ := h x
   exact ⟨f z, (map_pow f z n).symm⟩
+
+/-- If `f : M → N` is a bijective multiplicative map, the `n`-th power map of `M` is bijective if
+and only if that of `N` is. This transports unique `n`-divisibility. -/
+theorem Function.Bijective.bijective_pow_iff {F M N : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] {f : F} (hf : Function.Bijective f) {n : ℕ} :
+    (Function.Bijective fun x : M ↦ x ^ n) ↔ Function.Bijective fun y : N ↦ y ^ n := by
+  rw [← hf.of_comp_iff' fun x : M ↦ x ^ n, ← hf.of_comp_iff fun y : N ↦ y ^ n]
+  simp only [Function.comp_def, map_pow]
 
 /-- A unit `x` in a monoid is periodic of period `k` under `y ↦ y ^ q` (`0 < q`) if and only if
 `x ^ (q ^ k - 1) = 1`. -/

@@ -17,8 +17,8 @@ if `A` is dissipative then `B + A - ‖B‖ I` is again dissipative, because the
 absorbs `B x` into the extra `‖B‖ ‖x‖` gained by shifting the spectral parameter. Maximality is
 inherited too: the range condition for the perturbed operator comes from the Neumann
 perturbation of a resolvent point
-(`ContinuousLinearMap.mem_resolventSet_vadd`), applied at a spectral parameter large enough that
-`‖B‖ ‖R(lambda, A)‖ < 1`.
+(`ContinuousLinearMap.mem_continuousResolventSet_vadd`), applied at a spectral parameter large
+enough that `‖B‖ ‖R(lambda, A)‖ < 1`.
 
 Together these say that the Lumer--Phillips hypothesis set is stable under bounded
 perturbations, which is what makes the bounded perturbation theorem for generators
@@ -73,14 +73,15 @@ theorem IsMDissipative.subScalar_vadd (hA : IsMDissipative A) (B : X →L[ℝ] X
   rw [LinearPMap.subScalar_vadd] at hdis ⊢
   refine hdis.isMDissipative (lambda := ‖B‖ + 1) (by positivity) fun y => ?_
   have hmupos : (0 : ℝ) < 2 * ‖B‖ + 1 := by positivity
-  have hres : (2 * ‖B‖ + 1) ∈ LinearPMap.resolventSet A := hA.mem_resolventSet hmupos
+  have hres : (2 * ‖B‖ + 1) ∈ LinearPMap.continuousResolventSet A :=
+    hA.mem_continuousResolventSet hmupos
   have hbound : ‖LinearPMap.resolvent A (2 * ‖B‖ + 1)‖ ≤ (2 * ‖B‖ + 1)⁻¹ :=
     hA.norm_resolvent_le hmupos
   have hsmall : ‖B‖ * (2 * ‖B‖ + 1)⁻¹ < 1 := by
     rw [mul_inv_lt_iff₀ hmupos, one_mul]
     linarith [norm_nonneg B]
   obtain ⟨z, hz⟩ := (LinearPMap.smul_sub_bijective
-    (B.mem_resolventSet_vadd hres hbound hsmall)).surjective y
+    (B.mem_continuousResolventSet_vadd hres hbound hsmall)).surjective y
   have hgoal : (‖B‖ + 1) • (z : X) - (((B : X →ₗ[ℝ] X) - ‖B‖ • LinearMap.id) +ᵥ A) z
       = (2 * ‖B‖ + 1) • (z : X) - ((B : X →ₗ[ℝ] X) +ᵥ A) z := by
     rw [LinearPMap.vadd_apply, LinearPMap.vadd_apply, LinearMap.sub_apply,

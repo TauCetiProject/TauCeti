@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
-public import TauCeti.Probability.Martingale.ScalarTransform
+public import TauCeti.Probability.Martingale.Transform.Basic
 
 /-!
 # Bounded finite deterministic martingale transforms

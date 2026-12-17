@@ -153,7 +153,7 @@ private theorem exists_basis_dual_of_isIdempotentElem [IsDomain R] [IsPrincipalI
       Subtype.ext (((isIdempotentElem_shiftMask_mul hblock hP t).mulVecBilin R R).mem_range_iff.mp
         ((hb t).some l).property)
     simp only [LinearMap.comp_apply, this, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_apply, Sigma.mk.inj_iff, heq_eq_eq, true_and, eq_comm]
+      Finsupp.single_apply, Sigma.mk.inj_iff, heq_eq_eq, true_and]
   · have : (shiftMask s t * P).mulVecLin.rangeRestrict ((hb t').some l) = 0 :=
       Subtype.ext (shiftMask_mul_mulVec_of_mem hblock hP (Subtype.coe_injective.ne htt)
         ((hb t').some l).property)

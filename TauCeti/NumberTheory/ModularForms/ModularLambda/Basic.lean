@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation

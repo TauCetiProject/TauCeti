@@ -25,13 +25,17 @@ inequality.
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
-(`ConvexOn.sub_le_sub_of_le`).
+(`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
+above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
+(`ConvexOn.lt_of_le_abs_sub`).
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
 most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a, b]` of an
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
+
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -108,6 +112,26 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
 
+/-- A convex function on `I` which is below `m` at `x ∈ I`, and above `m` at `x - ε` and at
+`x + ε` for some `ε > 0`, is above `m` at every point of `I` at distance at least `ε` from `x`. -/
+theorem ConvexOn.lt_of_le_abs_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {φ : 𝕜 → 𝕜} {I : Set 𝕜} {x ε m a : 𝕜} (hφ : ConvexOn 𝕜 I φ)
+    (hx : x ∈ I) (ha : a ∈ I) (hε : 0 < ε) (hφx : φ x < m) (hl : m < φ (x - ε))
+    (hu : m < φ (x + ε)) (hax : ε ≤ |a - x|) : m < φ a := by
+  rcases le_abs'.1 hax with h | h
+  · rcases (show a ≤ x - ε by linarith).lt_or_eq with h' | rfl
+    · have hz : x - ε ∈ openSegment 𝕜 x a := by
+        rw [openSegment_symm, openSegment_eq_Ioo (by linarith)]
+        exact ⟨h', by linarith⟩
+      exact hl.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hl))
+    · exact hl
+  · rcases (show x + ε ≤ a by linarith).lt_or_eq with h' | rfl
+    · have hz : x + ε ∈ openSegment 𝕜 x a := by
+        rw [openSegment_eq_Ioo (by linarith)]
+        exact ⟨by linarith, h'⟩
+      exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
+    · exact hu
+
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/
 theorem ConvexOn.map_midpoint_le {𝕜 E β : Type*} [Ring 𝕜] [LinearOrder 𝕜]
@@ -153,3 +177,17 @@ theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder
   simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
   convert h using 3
   ring
+
+namespace TauCeti
+
+/-- **A finite sum of convex functions is convex.** If the functions `F i` for `i ∈ t` are convex
+on a convex set `s`, then `x ↦ ∑ i ∈ t, F i x` is convex on `s`. -/
+theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β] [Module 𝕜 β]
+    {F : ι → E → β} {s : Set E} {t : Finset ι} (hs : Convex 𝕜 s)
+    (hF : ∀ i ∈ t, ConvexOn 𝕜 s (F i)) : ConvexOn 𝕜 s fun x => ∑ i ∈ t, F i x := by
+  have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
+    (convexOn_const 0 hs) hF
+  rwa [Finset.sum_fn] at h
+
+end TauCeti

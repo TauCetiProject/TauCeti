@@ -38,6 +38,8 @@ by `g`.
   polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
+* `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
+  same roots and leading coefficient are equal.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
   split polynomial is its leading coefficient times the product of `x - a` over the other roots.
 * `Polynomial.Splits.derivative_eq_sum_roots_divByMonic`: the derivative of a split polynomial is
@@ -110,6 +112,14 @@ theorem Splits.eval₂_eq_prod_roots {R S : Type*} [CommRing R] [IsDomain R] [Co
     f.eval₂ φ x = φ f.leadingCoeff * (f.roots.map fun a ↦ x - φ a).prod := by
   conv_lhs => rw [hf.eq_prod_roots]
   simp [eval₂_multiset_prod]
+
+/-- **A split polynomial is determined by its roots and leading coefficient**: two split
+polynomials over a domain with the same root multiset and the same leading coefficient are
+equal. -/
+theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDomain R]
+    {f g : R[X]} (hf : f.Splits) (hg : g.Splits) (hr : f.roots = g.roots)
+    (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
+  rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
 
 /-- **The derivative of a split polynomial at a root** `x` is the leading coefficient times the
 product of `x - a` over the other roots `a`, the multiplicity of `x` reduced by one. This is

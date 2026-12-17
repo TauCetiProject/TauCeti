@@ -35,6 +35,7 @@ are exactly the lengths at least `vdWNumber k κ`.
 * `Combinatorics.isVdWBound_iff_vdWNumber_le`: for finitely many colours, `IsVdWBound k κ n` holds
   exactly when `vdWNumber k κ ≤ n`.
 * `Combinatorics.vdWNumber_succ_le`: `vdWNumber (k + 1) κ ≤ k · hjNumber (k + 1) κ + 1`.
+* `Combinatorics.vdWNumber_one`: `vdWNumber 1 κ = 1` for nonempty `κ`.
 * `Combinatorics.vdWNumber_two`: `vdWNumber 2 κ = Nat.card κ + 1` for finite nonempty `κ`
   (pigeonhole).
 
@@ -125,21 +126,33 @@ theorem isVdWBound_iff_vdWNumber_le [Finite κ] : IsVdWBound k κ n ↔ vdWNumbe
       fun _ _ hnm hb ↦ hb.mono hnm
   simpa only [Set.mem_ofPred_eq, Set.mem_Ici] using Set.ext_iff.mp h n
 
+/-- Every colouring has a one-term progression inside `{1}`. -/
+theorem isVdWBound_one (κ : Type*) : IsVdWBound 1 κ 1 := by
+  refine isVdWBound_iff.2 fun _ ↦ ⟨1, 1, one_pos, fun j hj ↦ ?_, fun j hj j' hj' ↦ ?_⟩
+  · obtain rfl : j = 0 := by omega
+    simp
+  · obtain rfl : j = 0 := by omega
+    obtain rfl : j' = 0 := by omega
+    rfl
+
+/-- For nonempty `κ`, the van der Waerden number for one-term progressions is `1`. -/
+@[simp]
+theorem vdWNumber_one [Nonempty κ] : vdWNumber 1 κ = 1 := by
+  refine le_antisymm (isVdWBound_one κ).vdWNumber_le (Nat.one_le_iff_ne_zero.2 fun h ↦ ?_)
+  -- The number is a bound, so `0` would be a bound; but the interval `[1, 0]` is empty.
+  have h0 := Nat.sInf_mem (⟨1, isVdWBound_one κ⟩ : {n | IsVdWBound 1 κ n}.Nonempty)
+  rw [← vdWNumber_eq_sInf, h, Set.mem_ofPred_eq] at h0
+  obtain ⟨a, d, -, hmem, -⟩ := isVdWBound_iff.1 h0 fun _ ↦ Classical.arbitrary κ
+  have := mem_Icc.1 (hmem 0 one_pos)
+  omega
+
 /-- The van der Waerden number for progressions of length `k + 1` is at most
 `k · hjNumber (k + 1) κ + 1`. -/
 theorem vdWNumber_succ_le : vdWNumber (k + 1) κ ≤ k * hjNumber (k + 1) κ + 1 := by
   rcases finite_or_infinite κ with hκ | hκ
   · exact (isVdWBound_of_isHJBound ((isHJBound_iff_hjNumber_le (by omega)).2 le_rfl)).vdWNumber_le
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · -- A one-term progression is a single number, so `1` is a bound.
-    have h1 : IsVdWBound 1 κ 1 := by
-      refine isVdWBound_iff.2 fun _ ↦ ⟨1, 1, one_pos, fun j hj ↦ ?_, fun j hj j' hj' ↦ ?_⟩
-      · obtain rfl : j = 0 := by omega
-        simp
-      · obtain rfl : j = 0 := by omega
-        obtain rfl : j' = 0 := by omega
-        rfl
-    simpa using h1.vdWNumber_le
+  · simp
   · -- For infinitely many colours and `k ≥ 1`, an injective colouring has no monochromatic
     -- two-term progression, so there is no bound and the number is `sInf ∅ = 0`.
     have hnone : {m | IsVdWBound (k + 1) κ m} = ∅ := by

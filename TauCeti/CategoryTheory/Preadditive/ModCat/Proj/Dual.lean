@@ -386,6 +386,20 @@ theorem projDualValueEquiv_map_app {P Q : (proj C).FullSubcategory} (f : P ⟶ Q
       f.hom ≫ projDualValueEquiv Q X a := by
   rw [projDualValueEquiv_map_app_apply, (yoneda C).map_id, Category.comp_id]
 
+/-- Postcomposition with Yoneda corresponds, on the dual, to the right module action. -/
+theorem projDualValueEquiv_symm_comp_yoneda_map (P : (proj C).FullSubcategory) {X Y : C}
+    (g : X ⟶ Y) (x : P.obj ⟶ (yoneda C).obj X) :
+    (projDualValueEquiv P Y).symm (x ≫ (yoneda C).map g) =
+      ((projDualFunctor C).obj (op P)).obj.obj.map g.op.op ((projDualValueEquiv P X).symm x) := by
+  rw [AddEquiv.symm_apply_eq, projDualValueEquiv_obj_map, AddEquiv.apply_symm_apply]
+
+/-- Precomposition with a morphism between projectives corresponds to its dual. -/
+theorem projDualValueEquiv_symm_comp {P Q : (proj C).FullSubcategory} (f : P ⟶ Q) (X : C)
+    (x : Q.obj ⟶ (yoneda C).obj X) :
+    (projDualValueEquiv P X).symm (f.hom ≫ x) =
+      ((projDualFunctor C).map f.op).hom.hom.app (op (op X)) ((projDualValueEquiv Q X).symm x) := by
+  rw [AddEquiv.symm_apply_eq, projDualValueEquiv_map_app, AddEquiv.apply_symm_apply]
+
 -- The component is `dualYonedaValueEquiv` by definition: `rfl` unfolds `projDualYonedaIso`
 -- (`NatIso.ofComponents` of `ObjectProperty.isoMk`), then `dualYonedaObjIso` (a `preimageIso`
 -- along the fully faithful inclusion `fullyFaithfulι`, of `NatIso.ofComponents`), and finally

@@ -13,6 +13,8 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.RingTheory.Norm.Units
+public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.NumberTheory.Padics.RingHoms
@@ -65,7 +67,8 @@ For `r : ℕ` the **principal unit group** `H_r ≤ O_pˣ` consists of the units
 `u ≡ 1 (mod p ^ r O_p)`; it is the kernel of reduction of units modulo `p ^ r`. The groups `H_r`
 decrease with `r`, start at `H_0 = O_pˣ`, are open of finite index, and meet in the identity.
 Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p ^ n → 1` for every
-`u ∈ H_1`.
+`u ∈ H_1`. So `O_pˣ` is a nonarchimedean group, and each `H_r` is a compact, totally disconnected
+group.
 
 ## Main definitions
 
@@ -93,7 +96,8 @@ Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p 
   instance: each `H_r` is an open subgroup of finite index.
 * `TauCeti.NumberField.PadicIntegralAlgebra.iInf_principalUnits`: the `H_r` meet in `1`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.hasBasis_nhds_one_principalUnits`: the `H_r` form a
-  basis of neighbourhoods of `1` in `O_pˣ`.
+  basis of neighbourhoods of `1` in `O_pˣ`; the instances record that `O_pˣ` is a nonarchimedean
+  group and that each `H_r` is compact.
 * `TauCeti.NumberField.PadicIntegralAlgebra.tendsto_pow_prime_pow_of_mem_principalUnits`:
   `u ^ p ^ n → 1` for `u ∈ H_1`.
 
@@ -279,9 +283,7 @@ theorem algebraMap_norm_eq_prod_embeddings {E : Type*} [Field E] [CharZero E] [A
     algebraMap ℤ_[p] E (Algebra.norm ℤ_[p] x) =
       ∏ σ : K →+* E, liftEquiv K p E (σ.comp (algebraMap (𝓞 K) K)) x := by
   classical
-  -- After base change to `E`, each embedding gives a character of `A = E ⊗ O_p`; there are
-  -- `[K : ℚ] = dim_E A` of them, so `A` is the algebra of functions on its characters, and the norm
-  -- of `1 ⊗ x` is the product of its values at the characters.
+  -- After base change to `E`, the characters indexed by embeddings identify `A` with a product.
   let A := E ⊗[ℤ_[p]] PadicIntegralAlgebra K p
   let χ : (K →+* E) → (A →ₐ[E] E) := fun σ ↦
     Algebra.TensorProduct.liftEquivRight ℤ_[p] E _ E
@@ -291,19 +293,12 @@ theorem algebraMap_norm_eq_prod_embeddings {E : Type*} [Field E] [CharZero E] [A
       IsLocalization.ringHom_ext (nonZeroDivisors (𝓞 K)) h
   have hdim : Module.finrank E A = Module.finrank ℚ K := by
     rw [Module.finrank_baseChange, finrank_eq]
-  have := Fintype.ofFinite (A →ₐ[E] E)
-  have hle : Fintype.card (K →+* E) ≤ Fintype.card (A →ₐ[E] E) :=
-    Fintype.card_le_of_injective χ hχ
-  let e := AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card
-    (hdim.trans_le (hE.trans (hle.trans_eq Nat.card_eq_fintype_card.symm))))
-  have hcard : Fintype.card (A →ₐ[E] E) = Fintype.card (K →+* E) :=
-    le_antisymm ((Nat.card_eq_fintype_card.symm.trans_le
-      (card_algHom_le_finrank E A E)).trans (hdim.trans_le hE)) hle
-  have hχbij : Function.Bijective χ :=
-    (Fintype.bijective_iff_injective_and_card χ).mpr ⟨hχ, hcard.symm⟩
+  have hrank : Module.finrank E A ≤ Nat.card (K →+* E) := by
+    simpa only [hdim, Nat.card_eq_fintype_card] using hE
+  let e := AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_bijective_of_finrank_le_natCard χ hχ hrank)
   rw [← TauCeti.Algebra.norm_baseChange_tmul (A := E), ← Algebra.norm_eq_of_algEquiv e,
     TauCeti.Algebra.norm_pi]
-  refine (Fintype.prod_bijective χ hχbij _ _ fun σ ↦ ?_).symm
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
   -- The character `χ σ` is `Algebra.TensorProduct.lift (Algebra.ofId E E) (liftEquiv K p E σ)`,
   -- so it sends `1 ⊗ x` to `1 * liftEquiv K p E σ x`.
   rw [AlgEquiv.ofBijective_apply, AlgHom.pi_apply, Algebra.norm_self, MonoidHom.id_apply]
@@ -402,6 +397,18 @@ theorem hasBasis_nhds_one_principalUnits :
   obtain ⟨r, hr⟩ := exists_subset_nhds_of_isCompact hdir (isCompact_principalUnits K p)
     (by rwa [hinter, nhdsSet_singleton])
   exact ⟨r, trivial, hr⟩
+
+/-- The unit group `O_pˣ` is a nonarchimedean group: the open subgroups `H_r` form a basis of
+neighbourhoods of `1`. Each `H_r` is then totally disconnected, by
+`NonarchimedeanGroup.instTotallySeparated`. -/
+instance : NonarchimedeanGroup (PadicIntegralAlgebra K p)ˣ where
+  is_nonarchimedean U hU := by
+    obtain ⟨r, -, hr⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hU
+    exact ⟨⟨principalUnits K p r, isOpen_principalUnits K p r⟩, hr⟩
+
+/-- Each principal unit group `H_r` is a compact group. -/
+instance (r : ℕ) : CompactSpace (principalUnits K p r) :=
+  isCompact_iff_compactSpace.mp (isCompact_principalUnits K p r)
 
 variable {K p} in
 /-- The `p`-power powers of a principal unit `u ∈ H_1` tend to `1`: `u ^ p ^ n ∈ H_(n + 1)`. -/

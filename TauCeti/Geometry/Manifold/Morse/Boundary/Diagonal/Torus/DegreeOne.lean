@@ -418,7 +418,7 @@ theorem exists_eq_comp_signedMorseBoundary_prod_circleCosTwo_of_comp_eq_zero (h�
   choose η hη0 hαη using exists_comp_flip_mk_single_eq_comp_signedMorseBoundary hX hY 𝔬 𝔬' hf hg
     hδ hδ' oS hΦ hΦd hΦ₁
   set Ψ₁ := ∑ j : Fin 2, morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable (η j)
-    (Finsupp.lapply (R := R) (M := R) (circleCosTwoMinCrit δ' r' j))
+    (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j))
   -- `Ψ₁ ∘ ∂` agrees with `Φ` on `c ⊗ q'_j`, by the Leibniz rule.
   have hΨ₁ (c : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) →₀ R)
       (d : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r') →₀ R) :

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Basic.Real.Star
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
@@ -48,6 +50,9 @@ roots are positive (`TauCeti.isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_r
   `s`; so both commute with every element commuting with `s`, and `r` is the only Rosati-positive
   square root.
 * `TauCeti.IsRosatiPositive.eq_of_mul_self_eq_mul_self`: Rosati-positive square roots are unique.
+* `TauCeti.IsRosatiPositive.exists_starAlgEquiv`: an algebra equivalence carrying an involution to
+  the involution `y ↦ g * star y * g⁻¹` twisted by a Rosati-positive unit `g` becomes a
+  `⋆`-algebra equivalence after conjugation by the square root of `g`.
 
 ## References
 
@@ -262,6 +267,30 @@ theorem exists_sqrt (hcyc : ∀ x y : E, t (x * y) = t (y * x))
   · exact Algebra.commute_of_mem_adjoin_singleton_of_commute hmem hx
   · exact Algebra.commute_of_mem_adjoin_singleton_of_commute hmem' hx
   · exact eq_of_mul_self_eq_mul_self hpos hr' hr (h ▸ hsi) (h.trans hrr.symm)
+
+/-- **Untwisting an involution.** For a cyclic positive functional `t` on a real algebra `E` with
+involution, let `g` be a Rosati-positive unit of `E` integral over `ℝ`, and let `e : F ≃ₐ[ℝ] E`
+carry the involution of `F` to the involution `y ↦ g * star y * g⁻¹` of `E`. Conjugating `e` by
+the Rosati-positive square root `u` of `g` gives a `⋆`-algebra equivalence `F ≃⋆ₐ[ℝ] E`, sending
+`x` to `u⁻¹ * e x * u`. -/
+theorem exists_starAlgEquiv {F : Type*} [Semiring F] [Algebra ℝ F] [Star F]
+    (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
+    {g : Eˣ} (hg : IsRosatiPositive t (g : E)) (hgi : IsIntegral ℝ (g : E)) (e : F ≃ₐ[ℝ] E)
+    (he : ∀ x, e (star x) = g * star (e x) * ↑g⁻¹) :
+    ∃ (f : F ≃⋆ₐ[ℝ] E) (u : Eˣ), IsRosatiPositive t (u : E) ∧ (u : E) * u = g ∧
+      ∀ x, f x = ↑u⁻¹ * e x * u := by
+  obtain ⟨u, hu, huu, -⟩ := hg.exists_sqrt hcyc hpos hgi
+  have hg' : g = u * u := Units.ext huu.symm
+  -- `u` is self-adjoint, hence so is its inverse.
+  have hstar : star u = u := Units.ext hu.isSelfAdjoint.star_eq
+  have hstar_inv : star (↑u⁻¹ : E) = ↑u⁻¹ := by rw [← Units.coe_star_inv, hstar]
+  let c : E ≃ₐ[ℝ] E := MulSemiringAction.toAlgEquiv ℝ E (ConjAct.toConjAct u⁻¹)
+  have hc (y : E) : c y = ↑u⁻¹ * y * u := by
+    simp [c, ConjAct.units_smul_def]
+  refine ⟨.ofAlgEquiv (e.trans c) fun x ↦ ?_, u, hu, huu, fun x ↦ hc (e x)⟩
+  simp only [AlgEquiv.trans_apply, hc, he, hg', star_mul, hstar_inv, hu.isSelfAdjoint.star_eq,
+    mul_inv_rev, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
+  simp [← mul_assoc]
 
 end IsRosatiPositive
 

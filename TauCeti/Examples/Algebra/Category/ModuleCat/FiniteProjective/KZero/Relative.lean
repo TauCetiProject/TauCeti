@@ -58,7 +58,7 @@ example (v : (ZMod 5)ˣ) :
 determinant is `±1`, while `2 ≠ ±1` in `𝔽₅`. -/
 theorem boundaryUnit_two_ne_zero : boundaryUnit (ZMod.unitOfCoprime 2 (by norm_num)) ≠ 0 := by
   intro h
-  obtain ⟨x, hx⟩ := (KZero.Relative.exact_algebraicK1Map_boundary _ ZMod.intCast_surjective _).1 h
+  obtain ⟨x, hx⟩ := (KZero.Relative.exact_algebraicK1Map_boundary _ _).1 h
   have hdet := congrArg (fun y ↦ (AlgebraicK1.det (ZMod 5) y.toMul : ZMod 5)) hx
   simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, AlgebraicK1.det_map,
     AlgebraicK1.det_ofUnits, ZMod.coe_unitOfCoprime] at hdet
@@ -174,7 +174,7 @@ example {R : Type} [Ring R] (I : Ideal R) [I.IsTwoSided] :
         (RelativeK0.toSplitK0.{0}
           (RingHom.op (Ideal.Quotient.mk I)).finiteProjectiveModulesExtendScalars)
         (KZero.map (Ideal.Quotient.mk I)) :=
-  ⟨KZero.Relative.exact_algebraicK1Map_boundary _ Ideal.Quotient.mk_surjective,
+  ⟨KZero.Relative.exact_algebraicK1Map_boundary _,
     KZero.Relative.exact_boundary_toSplitK0 _, KZero.exact_toSplitK0_map _⟩
 
 /-- A morphism of ring/ideal pairs `g : (R, I) → (R', I')`, `g(I) ⊆ I'`, induces a map

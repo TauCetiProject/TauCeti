@@ -9,7 +9,7 @@ public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Posterior
 
 /-!
-# Posterior kernels at atoms and under invariance
+# Posterior kernels at atoms, from densities, and under invariance
 
 Bayes' formula determines the posterior at every observation of positive marginal mass: the
 posterior mass of a measurable set `s` of parameters at an atom `x` of the observations is
@@ -23,6 +23,12 @@ a posterior is therefore identified at every observation of positive probability
 only almost everywhere, once the prior weighted by the likelihood is recognized as a multiple of
 a probability measure (`ProbabilityTheory.posterior_apply_eq_of_withDensity_eq_smul`); this is
 how conjugate updates for discrete data are computed.
+
+When prior and likelihood have densities, `ProbabilityTheory.ae_eq_posterior_of_mul_eq_mul`
+identifies the posterior with a Markov kernel whose density is proportional to prior times
+likelihood. The two joint laws of parameter and observation agree on rectangles by Tonelli's
+theorem, and Mathlib's `ae_eq_posterior_of_compProd_eq` concludes. Conjugate updates are
+instances of this.
 
 Bayes' formula at parameter atoms (`posterior_apply_singleton_eq_div`) uses Mathlib's joint-law
 identity `compProd_posterior_eq_map_swap`, while `posterior_apply_of_ne_zero` is read off from
@@ -97,6 +103,57 @@ theorem posterior_apply_eq_of_withDensity_eq_smul [MeasurableSingletonClass X] {
   rw [posterior_apply_eq_setLIntegral_div (hmass ▸ hc) hs, ← withDensity_apply _ hs, h, hmass,
     smul_apply, smul_eq_mul, mul_comm,
     ENNReal.mul_div_cancel_right hc (hmass ▸ measure_ne_top _ _)]
+
+/-- **Bayes' formula from densities.** Let the prior `μ` have density `p` with respect to `ν`,
+each likelihood `κ θ` have density `L θ` with respect to `ρ`, and a Markov kernel `η` have density
+`f x` with respect to `ν` at each observation `x`. If, at every observation `x`, prior times
+likelihood is `ν`-almost everywhere a multiple `q x` of `f x`, then `η` is the posterior `κ†μ`
+for almost every observation under the marginal law `κ ∘ₘ μ`. -/
+theorem ae_eq_posterior_of_mul_eq_mul {η : Kernel X Ω} [IsMarkovKernel η]
+    {ν : Measure Ω} [SFinite ν] {ρ : Measure X} [SFinite ρ]
+    {p : Ω → ℝ≥0∞} {L : Ω → X → ℝ≥0∞} {f : X → Ω → ℝ≥0∞} {q : X → ℝ≥0∞}
+    (hp : Measurable p) (hL : Measurable (Function.uncurry L)) (hf : ∀ x, Measurable (f x))
+    (hμ : μ = ν.withDensity p) (hκ : ∀ θ, κ θ = ρ.withDensity (L θ))
+    (hη : ∀ x, η x = ν.withDensity (f x)) (h : ∀ x, ∀ᵐ θ ∂ν, p θ * L θ x = q x * f x θ) :
+    η =ᵐ[κ ∘ₘ μ] κ†μ := by
+  refine ae_eq_posterior_of_compProd_eq <| Measure.ext_prod fun {B A} hB hA ↦ ?_
+  have hηA : Measurable fun x ↦ η x A := η.measurable_coe hA
+  have hpL : Measurable fun z : Ω × X ↦ p z.1 * L z.1 z.2 := (hp.comp measurable_fst).mul hL
+  -- Bayes' formula at one observation: the evidence times the posterior mass of `A` is the
+  -- integral of prior times likelihood over `A`.
+  have hbayes (x : X) : (∫⁻ θ, p θ * L θ x ∂ν) * η x A = ∫⁻ θ in A, p θ * L θ x ∂ν := by
+    have h1 : ∫⁻ θ, f x θ ∂ν = 1 := by
+      rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← hη, measure_univ]
+    rw [lintegral_congr_ae (h x), setLIntegral_congr_fun_ae hA ((h x).mono fun θ hθ _ ↦ hθ),
+      lintegral_const_mul _ (hf x), lintegral_const_mul _ (hf x), h1, mul_one, hη,
+      withDensity_apply _ hA]
+  rw [Measure.compProd_apply_prod hB hA, Measure.map_apply measurable_swap (hB.prod hA),
+    Set.preimage_swap_prod, Measure.compProd_apply_prod hA hB, ← lintegral_indicator hB,
+    Measure.lintegral_bind κ.measurable.aemeasurable (hηA.indicator hB).aemeasurable]
+  simp_rw [lintegral_indicator hB]
+  rw [hμ, lintegral_withDensity_eq_lintegral_mul _ hp (hηA.setLIntegral_kernel hB),
+    setLIntegral_withDensity_eq_setLIntegral_mul _ hp (κ.measurable_coe hB) hA]
+  have hLθ (θ : Ω) : Measurable (L θ) := hL.comp measurable_prodMk_left
+  have hκη (θ : Ω) : ∫⁻ x in B, η x A ∂κ θ = ∫⁻ x in B, L θ x * η x A ∂ρ := by
+    rw [hκ, setLIntegral_withDensity_eq_setLIntegral_mul _ (hLθ θ) hηA hB]
+    rfl
+  simp only [Pi.mul_apply, hκη]
+  simp only [hκ, withDensity_apply _ hB]
+  -- Both sides are the integral of prior times likelihood over `A × B`, by Tonelli's theorem and
+  -- Bayes' formula at each observation.
+  calc ∫⁻ θ, p θ * ∫⁻ x in B, L θ x * η x A ∂ρ ∂ν
+      = ∫⁻ θ, ∫⁻ x in B, p θ * L θ x * η x A ∂ρ ∂ν := lintegral_congr fun θ ↦ by
+        simp_rw [mul_assoc]
+        exact (lintegral_const_mul _ ((hLθ θ).mul hηA)).symm
+    _ = ∫⁻ x in B, ∫⁻ θ, p θ * L θ x * η x A ∂ν ∂ρ :=
+        lintegral_lintegral_swap (hpL.mul (hηA.comp measurable_snd)).aemeasurable
+    _ = ∫⁻ x in B, ∫⁻ θ in A, p θ * L θ x ∂ν ∂ρ := lintegral_congr fun x ↦ by
+        rw [lintegral_mul_const (f := fun θ ↦ p θ * L θ x) _
+          (hpL.comp measurable_prodMk_right), hbayes]
+    _ = ∫⁻ θ in A, ∫⁻ x in B, p θ * L θ x ∂ρ ∂ν :=
+        (lintegral_lintegral_swap hpL.aemeasurable).symm
+    _ = ∫⁻ θ in A, p θ * ∫⁻ x in B, L θ x ∂ρ ∂ν :=
+        lintegral_congr fun θ ↦ lintegral_const_mul _ (hLθ θ)
 
 end ProbabilityTheory
 

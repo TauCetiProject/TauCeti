@@ -343,7 +343,7 @@ theorem facetSection_eq_zero_iff
   induction q using Quotient.inductionOn with | h x => ?_
   rw [hΔ.facetSection_mk_eq_zero_iff hi, DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk,
     DelzantQuotient.reducedMomentMap_mk_apply]
-  simp [Complex.ext_iff, add_eq_zero_iff_of_nonneg, sq_nonneg]
+  simp
 
 end IsDelzant
 

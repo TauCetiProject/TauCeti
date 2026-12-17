@@ -51,7 +51,6 @@ instance henselianLocalRing : HenselianLocalRing (algebra R Ω) where
     have hb₀ : stage R Ω B (b none) = a₀ := hb none
     have hbj (j : Fin f.natDegree) : stage R Ω B (b (some j)) = f.coeff j := hb (some j)
     let g : Polynomial B.obj.left := Polynomial.monicOfCoeff (fun j ↦ b (some j))
-    have hg : g.Monic := Polynomial.monic_monicOfCoeff _
     have hgf : g.map (stage R Ω B).toRingHom = f := by
       simpa only [g, Polynomial.map_monicOfCoeff, AlgHom.toRingHom_eq_coe,
         AlgHom.coe_toRingHom, hbj] using
@@ -62,26 +61,18 @@ instance henselianLocalRing : HenselianLocalRing (algebra R Ω) where
       rw [← hb₀]
       exact congrArg (toTarget R Ω) (eval_map_apply (stage R Ω B).toRingHom (p := p) (b none)).symm
     have hread (p : Polynomial B.obj.left) :
-        (p.eval₂ B.obj.hom.hom.toRingHom (B.obj.hom.hom (b none))).down =
-          toTarget R Ω ((p.map (stage R Ω B).toRingHom).eval a₀) := by
-      calc
-        _ = (B.obj.hom.hom (p.eval (b none))).down := by
-          exact congrArg ULift.down (eval₂_at_apply B.obj.hom.hom.toRingHom (b none))
-        _ = _ := by rw [← Neighbourhood.point_apply, ← toTarget_stage_apply, heval]
+        p.eval₂ B.point.toRingHom (B.point (b none)) =
+          toTarget R Ω ((p.map (stage R Ω B).toRingHom).eval a₀) :=
+      (eval₂_at_apply B.point.toRingHom (b none)).trans <| by
+        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← toTarget_stage_apply, heval]
     -- The maximal ideal is the kernel of the pointing, and units remain units at the point.
-    have hroot : g.eval₂ B.obj.hom.hom.toRingHom (B.obj.hom.hom (b none)) = 0 := by
-      apply ULift.ext
+    have hroot : g.eval₂ B.point.toRingHom (B.point (b none)) = 0 := by
       rw [hread, hgf]
       exact RingHom.mem_ker.mp ((ker_toTarget_eq_maximalIdeal R Ω).symm ▸ hfa₀)
-    have hunit : IsUnit
-        (g.derivative.eval₂ B.obj.hom.hom.toRingHom (B.obj.hom.hom (b none))) := by
-      have hdown : IsUnit
-          (g.derivative.eval₂ B.obj.hom.hom.toRingHom (B.obj.hom.hom (b none))).down := by
-        rw [hread, ← derivative_map, hgf]
-        exact hu.map (toTarget R Ω).toRingHom
-      exact (MulEquiv.isUnit_map (ULift.ringEquiv (R := Ω))).mp hdown
-    obtain ⟨D, φ, c, hc, hpoint⟩ := B.exists_refinement_isRoot R Ω g hg
-      (B.obj.hom.hom (b none)) hroot hunit
+    have hunit : IsUnit (g.derivative.eval₂ B.point.toRingHom (B.point (b none))) := by
+      rw [hread, ← derivative_map, hgf]
+      exact hu.map (toTarget R Ω).toRingHom
+    obtain ⟨D, φ, c, hc, hpoint⟩ := B.exists_refinement_isRoot g (B.point (b none)) hroot hunit
     have hφ : (stage R Ω D).toRingHom.comp φ.hom.left.hom.toRingHom =
         (stage R Ω B).toRingHom := by
       ext y
@@ -92,7 +83,6 @@ instance henselianLocalRing : HenselianLocalRing (algebra R Ω) where
       simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
     · rw [← ker_toTarget_eq_maximalIdeal, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
         AlgHom.coe_toRingHom, map_sub,
-        toTarget_stage_apply, ← hb₀, toTarget_stage_apply]
-      simp only [Neighbourhood.point_apply, hpoint, sub_self]
+        toTarget_stage_apply, ← hb₀, toTarget_stage_apply, hpoint, sub_self]
 
 end TauCeti.StrictHenselization

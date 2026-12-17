@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Order.SupIndep
+public import Mathlib.RingTheory.Finiteness.Prod
+import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Products of submodules
@@ -18,6 +20,7 @@ coordinate.
 
 ## Main declarations
 
+* `Submodule.fg_prod_iff`: a product is finitely generated exactly when both factors are.
 * `TauCeti.iSup_prod_submodule`: products commute with indexed suprema.
 * `TauCeti.iSupIndep_prod_iff`, `iSupIndep.prod`: a family of products is independent exactly
   when both families of factors are.
@@ -33,6 +36,13 @@ namespace Submodule
 
 variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMonoid N] [Module R M]
   [Module R N]
+
+/-- A product submodule is finitely generated exactly when both factors are. -/
+@[simp] theorem fg_prod_iff {P : Submodule R M} {Q : Submodule R N} :
+    (P.prod Q).FG ↔ P.FG ∧ Q.FG := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hP, hQ⟩ ↦ hP.prod hQ⟩
+  · simpa only [prod_map_fst] using h.map (LinearMap.fst R M N)
+  · simpa only [prod_map_snd] using h.map (LinearMap.snd R M N)
 
 /-- A vector of a product module lies in the copy of the first factor exactly when its second
 coordinate vanishes. -/

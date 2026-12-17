@@ -49,8 +49,11 @@ convex.
 ## Main results
 
 * `TauCeti.Probability.noisyScore_eq_denoiser`: Tweedie's formula `∇ log p = (c m - y) / s²`.
+* `Measurable.denoiser` and `Measurable.noisyScore`: the denoiser and the score are jointly
+  measurable in the signal level, the noise level and the observation.
 * `TauCeti.Probability.isPositive_posteriorCov`: the posterior covariance is a positive operator.
 * `TauCeti.Probability.hasFDerivAt_noisyScore`: the second-order Tweedie formula.
+* `TauCeti.Probability.hasFDerivAt_denoiser`: the derivative of the denoiser is `(c / s²) Σ(y)`.
 * `TauCeti.Probability.le_inner_fderiv_noisyScore`: the derivative of the score is at least
   `-1 / s²` as a quadratic form.
 * `TauCeti.Probability.norm_noisyScore_le_of_ae_norm_le` and
@@ -200,16 +203,27 @@ posterior covariance. -/
       ∂(gaussianPosteriorMeasure μ₀ c s y) = posteriorCov μ₀ c s y := by
   rw [integral_gaussianPosteriorMeasure, posteriorCov_def]
 
+/-- The denoiser is jointly measurable in the signal level, the noise level and the observation,
+for every s-finite data measure: `a ↦ denoiser μ₀ (c a) (s a) (y a)` is measurable for measurable
+families `c a`, `s a` and `y a`. -/
+@[fun_prop]
+theorem _root_.Measurable.denoiser [SFinite μ₀] {α : Type*} [MeasurableSpace α]
+    {c s : α → ℝ} {y : α → EuclideanSpace ℝ ι} (hc : Measurable c) (hs : Measurable s)
+    (hy : Measurable y) : Measurable fun a ↦ denoiser μ₀ (c a) (s a) (y a) := by
+  simp_rw [denoiser_def]
+  have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) • q.2 :=
+    ((EuclideanSpace.measurable_multivariateGaussianPDFReal_smul 0 1).comp
+      (f := fun q : α × EuclideanSpace ℝ ι ↦ (s q.1 ^ 2, y q.1 - c q.1 • q.2))
+      (by fun_prop)).smul measurable_snd
+  exact (hc.smoothedDensity hs hy).inv.smul
+    (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+
 /-- The denoiser is measurable, for every signal and noise level. -/
 @[fun_prop]
 theorem measurable_denoiser (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
-    Measurable (denoiser μ₀ c s) := by
-  rw [funext (denoiser_def μ₀ c s)]
-  have h : Measurable fun q : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
-      multivariateGaussianPDFReal 0 (s ^ 2 • 1) (q.1 - c • q.2) • q.2 := by
-    fun_prop
-  exact (measurable_smoothedDensity μ₀ c s).inv.smul
-    (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+    Measurable (denoiser μ₀ c s) :=
+  measurable_const.denoiser measurable_const measurable_id
 
 /-! ### Moments of the noise -/
 
@@ -292,6 +306,28 @@ theorem noisyScore_eq_denoiser [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s �
     noisyScore μ₀ c s y = (s ^ 2)⁻¹ • (c • denoiser μ₀ c s y - y) := by
   rw [noisyScore_eq_integral hs, ← noiseFirstMoment_def, smul_denoiser hs, sub_sub_cancel_left,
     smul_neg, neg_smul]
+
+/-- The score is jointly measurable in the signal level, the noise level and the observation,
+for every finite data measure: `a ↦ noisyScore μ₀ (c a) (s a) (y a)` is measurable for measurable
+families `c a`, `s a` and `y a`. At a fixed level this needs no finiteness
+(`TauCeti.Probability.measurable_noisyScore`); jointly, it comes from Tweedie's formula
+`TauCeti.Probability.noisyScore_eq_denoiser`. -/
+@[fun_prop]
+theorem _root_.Measurable.noisyScore [IsFiniteMeasure μ₀] {α : Type*} [MeasurableSpace α]
+    {c s : α → ℝ} {y : α → EuclideanSpace ℝ ι} (hc : Measurable c) (hs : Measurable s)
+    (hy : Measurable y) : Measurable fun a ↦ noisyScore μ₀ (c a) (s a) (y a) := by
+  rcases eq_zero_or_neZero μ₀ with rfl | _
+  · simp only [noisyScore_zero, Pi.zero_apply]
+    exact measurable_const
+  -- At noise level `0` both sides of Tweedie's formula vanish, since `(0 ^ 2)⁻¹ = 0`. The name
+  -- is qualified because inside this proof `noisyScore` resolves to the theorem being stated.
+  have h (c s : ℝ) (y : EuclideanSpace ℝ ι) :
+      Probability.noisyScore μ₀ c s y = (s ^ 2)⁻¹ • (c • denoiser μ₀ c s y - y) := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp
+    · exact noisyScore_eq_denoiser hs y
+  simp_rw [h]
+  fun_prop
 
 /-! ### The posterior covariance as a second moment -/
 
@@ -621,5 +657,73 @@ theorem posteriorCov_dirac (x₀ : EuclideanSpace ℝ ι) (c s : ℝ) (y : Eucli
   rcases eq_or_ne (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x₀)) 0 with hq | hq
   · simp [hq]
   · simp [inv_smul_smul₀ hq]
+
+/-! ### The derivative of the denoiser -/
+
+/-- Where the smoothed density vanishes, the totalized denoiser is `0`. -/
+theorem denoiser_eq_zero_of_smoothedDensity_eq_zero {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    {y : EuclideanSpace ℝ ι} (h : smoothedDensity μ₀ c s y = 0) : denoiser μ₀ c s y = 0 := by
+  simp [denoiser_def, h]
+
+/-- Where the smoothed density vanishes, the totalized posterior covariance is `0`. -/
+theorem posteriorCov_eq_zero_of_smoothedDensity_eq_zero {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    {y : EuclideanSpace ℝ ι} (h : smoothedDensity μ₀ c s y = 0) : posteriorCov μ₀ c s y = 0 := by
+  simp [posteriorCov_def, h]
+
+/-- At signal level `0` and noise level `s ≠ 0` the observation carries no information on the data,
+and the denoiser is the mean `μ₀(univ)⁻¹ ∫ x dμ₀` of the normalized data measure, whatever the
+observation. With totalized conventions both sides vanish when `μ₀` is zero or of infinite mass. -/
+theorem denoiser_zero_signal (μ₀ : Measure (EuclideanSpace ℝ ι)) (hs : s ≠ 0)
+    (y : EuclideanSpace ℝ ι) : denoiser μ₀ 0 s y = (μ₀.real Set.univ)⁻¹ • ∫ x, x ∂μ₀ := by
+  have hφ : multivariateGaussianPDFReal 0 (s ^ 2 • 1) y ≠ 0 := (multivariateGaussianPDFReal_pos
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne'
+  simp only [denoiser_def, smoothedDensity_apply, zero_smul, sub_zero, integral_const,
+    smul_eq_mul]
+  rw [integral_smul, smul_smul]
+  congr 1
+  field_simp
+
+/-- At noise level `0` the totalized denoiser does not depend on the observation: the Gaussian
+weight at zero covariance is constant. -/
+theorem denoiser_zero_noise (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) (y : EuclideanSpace ℝ ι) :
+    denoiser μ₀ c 0 y = denoiser μ₀ c 0 0 := by
+  have h (z : EuclideanSpace ℝ ι) :
+      multivariateGaussianPDFReal 0 ((0 : ℝ) ^ 2 • (1 : Matrix ι ι ℝ)) z =
+        multivariateGaussianPDFReal 0 ((0 : ℝ) ^ 2 • (1 : Matrix ι ι ℝ)) 0 := by
+    simp only [multivariateGaussianPDFReal_smul, zero_pow two_ne_zero, inv_zero, zero_mul,
+      neg_zero, zero_div, Real.exp_zero]
+  simp only [denoiser_def, smoothedDensity_apply, h]
+
+/-- **The derivative of the denoiser.** For a finite data law `μ₀`, every signal level `c` and
+every noise level `s`, the denoiser has at every `y` the derivative `(c / s²) Σ(y)`, with `Σ` the
+posterior covariance. For `c = 0` the denoiser is constant; for `s = 0` the totalized denoiser
+is constant and `c / s² = 0`. -/
+theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanSpace ℝ ι) :
+    HasFDerivAt (denoiser μ₀ c s) ((c / s ^ 2) • posteriorCov μ₀ c s y) y := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [funext (denoiser_zero_noise μ₀ c), zero_pow two_ne_zero, div_zero]
+    exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
+  rcases eq_zero_or_neZero μ₀ with rfl | _
+  · have h0 (y : EuclideanSpace ℝ ι) : smoothedDensity (0 : Measure _) c s y = 0 := by simp
+    have hd : denoiser (0 : Measure (EuclideanSpace ℝ ι)) c s = fun _ ↦ 0 :=
+      funext fun y ↦ denoiser_eq_zero_of_smoothedDensity_eq_zero (h0 y)
+    rw [hd, posteriorCov_eq_zero_of_smoothedDensity_eq_zero (h0 y)]
+    exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [funext (denoiser_zero_signal μ₀ hs), zero_div]
+    exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
+  -- For `c ≠ 0`, Tweedie's formula expresses the denoiser through the score.
+  have h := (((hasFDerivAt_noisyScore (μ₀ := μ₀) (c := c) hs y).const_smul (s ^ 2)).add
+    (hasFDerivAt_id y)).const_smul c⁻¹
+  have hfun : denoiser μ₀ c s = fun y ↦ c⁻¹ • (s ^ 2 • noisyScore μ₀ c s y + y) :=
+    funext fun y ↦ by
+      rw [noisyScore_eq_denoiser hs, smul_inv_smul₀ (pow_ne_zero 2 hs), sub_add_cancel,
+        inv_smul_smul₀ hc]
+  rw [hfun]
+  refine h.congr_fderiv ?_
+  simp only [smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 hs), one_smul, sub_add_cancel]
+  -- What is left is the scalar identity `c⁻¹ * (c ^ 2 / s ^ 2) = c / s ^ 2`.
+  congr 1
+  field_simp
 
 end TauCeti.Probability

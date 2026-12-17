@@ -100,6 +100,22 @@ theorem crossCov_apply (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x
     crossCov P Z x x₀ i = cov[Z (x i), Z x₀; P] :=
   (rfl)
 
+/-- If the covariance of `Z` is invariant under the translation by `h`, the observation
+covariance matrix at the sites `xᵢ + h` is the one at the sites `xᵢ`. -/
+theorem obsCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
+    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) :
+    obsCov P Z (fun i ↦ x i + h) = obsCov P Z x := by
+  ext i j
+  simp only [obsCov_apply, hcov]
+
+/-- If the covariance of `Z` is invariant under the translation by `h`, the cross-covariance
+vector at the sites `xᵢ + h` and `x₀ + h` is the one at the sites `xᵢ` and `x₀`. -/
+theorem crossCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
+    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) (x₀ : G) :
+    crossCov P Z (fun i ↦ x i + h) (x₀ + h) = crossCov P Z x x₀ := by
+  ext i
+  simp only [crossCov_apply, hcov]
+
 /-- The covariance matrix of the observations is symmetric, with no integrability hypothesis. -/
 @[simp]
 theorem obsCov_transpose (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) :
@@ -111,6 +127,12 @@ semidefinite. -/
 theorem posSemidef_obsCov [Finite ι] {P : Measure Ω} [IsFiniteMeasure P] {Z : T → Ω → ℝ}
     (hZ : IsSecondOrderField Z P) (x : ι → T) : (obsCov P Z x).PosSemidef :=
   posSemidef_covariance fun i ↦ hZ.memLp (x i)
+
+/-- A nonsingular observation covariance matrix of a second-order field is positive definite. -/
+theorem posDef_obsCov_of_isUnit_det [Fintype ι] [DecidableEq ι] {P : Measure Ω}
+    [IsFiniteMeasure P] {Z : T → Ω → ℝ} (hZ : IsSecondOrderField Z P) (x : ι → T)
+    (hK : IsUnit (obsCov P Z x).det) : (obsCov P Z x).PosDef :=
+  (posSemidef_obsCov hZ x).posDef_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 hK)
 
 /-- The quadratic form of the covariance matrix at `w` is the variance of `∑ wᵢ Z(xᵢ)`. -/
 theorem dotProduct_obsCov_mulVec [Fintype ι] {P : Measure Ω} [IsFiniteMeasure P]

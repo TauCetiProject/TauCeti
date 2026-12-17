@@ -9,7 +9,7 @@ public import TauCeti.Probability.Gibbs.Potential.APriori
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Probability.Gibbs.Potential.MarginalBounds
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Compactness
+import TauCeti.Dynamics.SymbolicDynamics.Subshift.LocalConvergence
 
 /-!
 # Relative compactness of Gibbs measures
@@ -32,7 +32,6 @@ full shift and the a priori measure may have any finite nonzero mass.
 -/
 
 open Filter MeasureTheory Set
-open scoped ENNReal
 
 namespace TauCeti.Potential
 
@@ -55,20 +54,8 @@ public theorem isCompact_closure_iUnion_gibbsMeasures
   let := localConvergence ((⊤ : Subshift Γ I E) : Set (I → E))
   let _ : T2Space (ProbabilityMeasure (⊤ : Subshift Γ I E)) := t2Space_localConvergence
   choose M hM using hM
-  let P (D : Finset I) := Measure.pi fun _ : D ↦ ρ
-  let ν (D : Finset I) :=
-    ENNReal.ofReal (Real.exp (2 * ∑ i ∈ D, M i)) • (((P D) univ)⁻¹ • P D)
-  have (D : Finset I) : IsFiniteMeasure (ν D) := by
-    constructor
-    dsimp only [ν]
-    rw [_root_.smul_apply, smul_eq_mul]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
-  have hcompact (S : Set (I → E)) (hS : S = univ) :
-      @IsCompact _ (localConvergence S) {μ : ProbabilityMeasure S |
-        ∀ D : Finset I, μ.toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤ ν D} := by
-    subst S
-    exact isCompact_localConvergence_setOf_map_restrict_le ν
-  apply (hcompact _ Subshift.coe_top).closure_of_subset
+  apply (Subshift.isCompact_localConvergence_setOf_map_restrict_le fun D ↦
+    aprioriMarginalBound ρ D (∑ i ∈ D, M i)).closure_of_subset
   intro μ hμ D
   obtain ⟨k, hk⟩ := Set.mem_iUnion.1 hμ
   have hD (x : I → E) : |(Φ k).hamiltonian D x| ≤ ∑ i ∈ D, M i :=

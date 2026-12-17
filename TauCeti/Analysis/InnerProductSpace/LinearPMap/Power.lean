@@ -57,21 +57,24 @@ contour integral itself is not formalized here.
 
 A parametrix computes the powers up to an explicit correction. If bounded operators `B t` invert
 `A + t` up to remainders `R t`, that is `(A + t) B t = 1 + R t` for `t > 0`, then
-`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`, and for remainders that are measurable and bounded in `t`
+`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`. If `R` is a.e. strongly measurable and essentially bounded in
+operator norm on `(0, ∞)`, then
 
 `A^{-σ} = (sin (π σ) / π) (∫₀^∞ t ^ (-σ) B t dt - ∫₀^∞ t ^ (-σ) (A + t)⁻¹ R t dt)`.
 
-The correction inherits the regularity of the remainders: if `R t = A^{-s} R' t` with `R'` bounded,
-it is `A^{-s}` times a bounded operator, since the resolvents and the powers commute.
+The correction inherits the regularity of the remainders. If `R t = A^{-s} R' t` for `s ≥ 0`,
+with `R'` a.e. strongly measurable and essentially bounded on `(0, ∞)`, the correction is
+`A^{-s}` times a bounded operator since the resolvents and the powers commute.
 
-A parametrix is often available only for large spectral parameters, `t > T`. Below `T` the
+A parametrix is often available only for large spectral parameters `t > T ≥ 0`. Below `T` the
 resolvent is expanded in the integer powers of the Green operator,
 
 `(A + t)⁻¹ = ∑_{k < K} (-t) ^ k A^{-(k + 1)} + (-t) ^ K A^{-K} (A + t)⁻¹`,
 
 so `∫₀^T t ^ (-σ) (A + t)⁻¹ dt` is the combination `∑_{k < K} c_k A^{-(k + 1)}` with
 `c_k = (-1) ^ k T ^ (k + 1 - σ) / (k + 1 - σ)`, up to `A^{-K}` times a bounded operator. For
-remainders `A^{-s} R' t`, `t > T`, and natural `K ≥ s` this gives
+remainders `A^{-s} R' t` with `R'` a.e. strongly measurable and essentially bounded on `(T, ∞)`,
+and natural `K ≥ s`, this gives
 
 `A^{-σ} = (sin (π σ) / π) (∫_T^∞ t ^ (-σ) B t dt + ∑_{k < K} c_k A^{-(k + 1)}) - A^{-s} S`
 
@@ -85,6 +88,8 @@ for a bounded `S`.
   `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`), so any two of them commute
   (`LinearPMap.commute_negPow_negPow`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
+* `LinearPMap.negPow_eq_zero_of_not_nonneg`: if the Green operator fails to be nonnegative,
+  the functional calculus gives `A^{-s} = 0` for every `s ≥ 0`.
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
 * `LinearPMap.continuous_negPow`: along a family of operators with nonnegative quadratic forms
   whose Green operators depend continuously on a parameter in operator norm, so do the negative
@@ -97,6 +102,9 @@ for a bounded `S`.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
   `LinearPMap.negPow_mem_range_iff_of_negPow_eq`: if `A^{-τ}` and `A^{-(σ + τ)}` map `H`
   isomorphically onto normed spaces `X` and `Y`, then `A^{-σ}` maps `X` isomorphically onto `Y`.
+* `LinearPMap.nonneg_and_ker_eq_bot_of_denseRange_negPow`: for any self-adjoint operator with
+  compact resolvent, dense range of `A^{-s}` implies nonnegativity of the quadratic form and,
+  for `s > 0`, triviality of the kernel.
 * `LinearPMap.posPow`: the positive power `A^s`, a self-adjoint operator
   (`LinearPMap.isSelfAdjoint_posPow`) inverse to `A^{-s}`
   (`LinearPMap.posPow_negPow`, `LinearPMap.negPow_posPow`), with `A^1 = A`
@@ -115,7 +123,7 @@ for a bounded `S`.
   and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
-* `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
+* `LinearPMap.neg_ofReal_mem_continuousResolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
   `LinearPMap.resolvent_neg_eq_neg_cfc`: the resolvent at `-t` is
   `-(A + t)⁻¹ = -G (1 + t G)⁻¹`.
 * `LinearPMap.posPow_apply_eq_apply_negPow`: for `σ ≤ 1`, `A^σ f = A A^{-(1 - σ)} f` whenever
@@ -182,14 +190,20 @@ compact resolvent: the power `G ^ s` of its Green operator `G` in the continuous
 calculus. When `A` is strictly positive, `G = A⁻¹`, and `A^{-s}` acts on an eigenvector of `A`
 for the eigenvalue `λ` as multiplication by `λ^{-s}` (`LinearPMap.negPow_apply_of_apply_eq_smul`).
 When `A` has nonnegative quadratic form, the identity power `A^{-0}` is the identity operator
-(`LinearPMap.negPow_zero`). The definition is meaningful only for such `A`: otherwise `G` is not
-positive and `A^{-s}` is the junk value `0`. -/
+(`LinearPMap.negPow_zero`). Otherwise the Green operator fails to be nonnegative and the
+functional calculus gives `A^{-s} = 0` (`LinearPMap.negPow_eq_zero_of_not_nonneg`). -/
 def negPow (s : ℝ≥0) : H →L[ℂ] H :=
   A.greenOperator hA h ^ (s : ℝ)
 
 variable {hA h}
 
 theorem negPow_def (s : ℝ≥0) : A.negPow hA h s = A.greenOperator hA h ^ (s : ℝ) := (rfl)
+
+/-- If the Green operator is not nonnegative, the functional calculus gives `A^{-s} = 0`
+for every real `s ≥ 0`, including `s = 0`. -/
+theorem negPow_eq_zero_of_not_nonneg (hG : ¬ 0 ≤ A.greenOperator hA h) (s : ℝ≥0) :
+    A.negPow hA h s = 0 := by
+  rw [negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
 
 /-- The negative powers are positive operators. -/
 theorem negPow_nonneg (s : ℝ≥0) : 0 ≤ A.negPow hA h s :=
@@ -239,7 +253,7 @@ theorem re_inner_negPow_apply_eq_norm_sq (s : ℝ≥0) (f : H) :
 /-- Powers of negative powers: `(A^{-s})^t = A^{-s t}`. -/
 theorem negPow_rpow (s : ℝ≥0) (t : ℝ≥0) : A.negPow hA h s ^ (t : ℝ) = A.negPow hA h (s * t) := by
   simp only [negPow_def, NNReal.coe_mul]
-  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.property t.property
+  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.val_nonneg t.val_nonneg
       (greenOperator_nonneg hA h hpos)
 
 /-- Natural powers: `A^{-n} = G ^ n`. -/
@@ -259,7 +273,7 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (
   rw [negPow_def, CFC.rpow_eq_cfc_real hG]
   refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
     (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
-    (Real.continuous_rpow_const s.property).continuousOn hG.isSelfAdjoint).trans ?_
+    (Real.continuous_rpow_const s.val_nonneg).continuousOn hG.isSelfAdjoint).trans ?_
   rw [Real.inv_rpow hlam.le, Real.rpow_neg hlam.le]
 
 /-- The negative powers of a strictly positive operator are injective. -/
@@ -462,6 +476,41 @@ theorem posPow_domain_antitone (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u,
   refine ⟨A.negPow hA h (t - s) f, ?_⟩
   simp only [ContinuousLinearMap.coe_coe]
   rw [← mul_apply_eq_comp, ← negPow_add hpos, add_tsub_cancel_of_le hst]
+
+/-- For a self-adjoint operator with compact resolvent, dense range of a Green power forces
+nonnegativity of the quadratic form. A positive exponent also forces the kernel to be trivial.
+The exponent restriction is sharp since the zeroth power of any nonnegative operator is the
+identity, even in the presence of a kernel. -/
+theorem nonneg_and_ker_eq_bot_of_denseRange_negPow {σ : ℝ≥0}
+    (hσd : DenseRange (A.negPow hA h σ)) :
+    (∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) ∧ (0 < σ → A.ker = ⊥) := by
+  -- If the Green operator were not nonnegative, its real power would vanish.
+  have hG : 0 ≤ A.greenOperator hA h := by
+    by_contra hG
+    have hall (f : H) : f = 0 := by
+      refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
+      rw [negPow_eq_zero_of_not_nonneg hG, _root_.zero_apply]
+    exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
+  have hpos := (greenOperator_nonneg_iff hA h).mp hG
+  refine ⟨hpos, fun hσ ↦ ?_⟩
+  have hnd (n : ℕ) : DenseRange (A.negPow hA h (n * σ)) := by
+    induction n with
+    | zero =>
+      rw [Nat.cast_zero, zero_mul, negPow_zero hpos]
+      exact Function.surjective_id.denseRange
+    | succ n ih =>
+      rw [Nat.cast_succ, add_one_mul, negPow_add hpos]
+      exact ih.comp hσd (ContinuousLinearMap.continuous _)
+  -- A sufficiently high iterate has dense range contained in the range of `G`.
+  obtain ⟨n, hn⟩ := exists_nat_ge (1 / σ)
+  rw [← Submodule.orthogonal_eq_top_iff, Submodule.eq_top_iff']
+  intro f
+  refine (hnd n).induction_on f A.ker.isClosed_orthogonal fun g ↦ ?_
+  have hmem := posPow_domain_antitone (hA := hA) (h := h) hpos
+    ((div_le_iff₀ hσ).1 hn) (negPow_mem_posPow_domain _ g)
+  dsimp only at hmem
+  rw [posPow_domain, negPow_one hpos, range_greenOperator] at hmem
+  exact hmem.2
 
 /-- **The identity power.** `A^0` is defined everywhere and is the identity. -/
 theorem posPow_zero (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) :
@@ -690,8 +739,9 @@ theorem isResolventAt_neg_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
 variable (hA h) in
 include hA h in
 /-- For `t ≥ 0`, the point `-t` lies in the resolvent set of a strictly positive operator. -/
-theorem neg_ofReal_mem_resolventSet {t : ℝ} (ht : 0 ≤ t) : -(t : ℂ) ∈ A.resolventSet :=
-  (isResolventAt_neg_neg_cfc (hA := hA) (h := h) hpos hker ht).mem_resolventSet
+theorem neg_ofReal_mem_continuousResolventSet {t : ℝ} (ht : 0 ≤ t) :
+    -(t : ℂ) ∈ A.continuousResolventSet :=
+  (isResolventAt_neg_neg_cfc (hA := hA) (h := h) hpos hker ht).mem_continuousResolventSet
 
 /-- For `t ≥ 0`, the resolvent `(-t - A)⁻¹ = -(A + t)⁻¹` of a strictly positive operator is
 `-G (1 + t G)⁻¹`, for the Green operator `G = A⁻¹`. -/
@@ -770,7 +820,7 @@ theorem posPow_apply_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 :
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   -- `-(-t - A)⁻¹ A u = -A (-t - A)⁻¹ u = u + t (-t - A)⁻¹ u`.
-  have hmem := neg_ofReal_mem_resolventSet hA h hpos hker ht.le
+  have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
   rw [_root_.smul_apply, _root_.neg_apply, resolvent_apply_comm hmem, apply_resolvent hmem,
     neg_sub]
   congr 1
@@ -799,7 +849,7 @@ private theorem neg_resolvent_neg_eq_sub_mul {t : ℝ} (ht : 0 ≤ t) {B R : H �
   obtain ⟨hf, hBf⟩ := hBR f
   -- `-B f` solves `(-t - A) x = f` up to the error `R f`.
   have hB := resolvent_apply_eq_sub_of_smul_sub_apply_eq
-    (neg_ofReal_mem_resolventSet hA h hpos hker ht) (-⟨B f, hf⟩) (y := f) (z := R f)
+    (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht) (-⟨B f, hf⟩) (y := f) (z := R f)
     (by rw [A.map_neg, Submodule.coe_neg, ← hBf]; module)
   simp only [_root_.sub_apply, _root_.neg_apply, mul_apply_eq_comp, hB, Submodule.coe_neg]
   abel
@@ -1058,7 +1108,7 @@ private theorem apply_add_smul_eq_of_forall_gt (s : ℝ≥0) {T : ℝ} {B R : �
   intro t ht f
   by_cases htT : T < t
   · simpa only [htT, ↓reduceIte, indicator_of_mem (show t ∈ Ioi T from htT)] using hBR t htT f
-  have hmem := neg_ofReal_mem_resolventSet hA h hpos hker ht.le
+  have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
   simp only [htT, ↓reduceIte, _root_.neg_apply]
   refine ⟨A.domain.neg_mem (resolvent_mem_domain hmem f), ?_⟩
   have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (resolvent_mem_domain hmem f)⟩ =

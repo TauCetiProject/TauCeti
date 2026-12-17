@@ -196,8 +196,8 @@ private theorem map_genericMatrix_weightTorusCoordinateMap_preserves :
   congr 1
   apply Multiplicative.toAdd.injective
   ext k
-  simp only [toAdd_mul, Finsupp.coe_add, Pi.add_apply, SplitTorus.toAdd_weightCharacter,
-    diagonalTorusWeight_rev, Pi.neg_apply, add_neg_cancel, toAdd_one, Finsupp.coe_zero,
+  simp only [toAdd_mul, FunLike.coe_add, Pi.add_apply, SplitTorus.toAdd_weightCharacter,
+    diagonalTorusWeight_rev, Pi.neg_apply, add_neg_cancel, toAdd_one, FunLike.coe_zero,
     Pi.zero_apply]
 
 /-- **The coordinate morphism of the diagonal torus of `SO_l^J`.** It restricts functions on

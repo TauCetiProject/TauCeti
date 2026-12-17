@@ -110,14 +110,9 @@ theorem indTrivialStabilizerEquiv_apply_mk (σ : Equiv.Perm α) (a : k) :
   rw [indTrivialStabilizerEquiv, Representation.Equiv.trans_apply, indTrivialEquiv_apply_mk,
     ofMulActionEquivCongr_apply_single, quotientStabilizerEquiv_mk, Equiv.Perm.smul_def]
 
-end Equivalence
-
-section Induced
-
-variable (k : Type u) [Field k] {α : Type v} (x₀ : α)
-
 /-- **The permutation character.**  The character at `σ` of the trivial representation of the
-stabilizer of `x₀` induced up to `Equiv.Perm α` is the number of points of `α` fixed by `σ`.
+stabilizer of `x₀` induced up to `Equiv.Perm α` is the number of points of `α` fixed by `σ`,
+cast into `k`.
 
 Not a `simp` lemma: the general `TauCeti.char_ind_trivial` is one, and it already rewrites this
 left-hand side -- to the number of fixed *cosets* -- so tagging this specialisation fails the
@@ -127,6 +122,12 @@ theorem char_ind_trivial_stabilizer [Finite α] (σ : Equiv.Perm α) :
         (stabilizer (Equiv.Perm α) x₀).subtype).character σ = Nat.card {x : α // σ x = x} := by
   rw [Representation.char_iso (indTrivialStabilizerEquiv k x₀), char_ofMulAction]
   simp only [Equiv.Perm.smul_def]
+
+end Equivalence
+
+section Induced
+
+variable (k : Type u) [Field k] {α : Type v} (x₀ : α)
 
 /-- The induced representation has dimension the number of points. -/
 theorem finrank_ind_trivial_stabilizer [Fintype α] :

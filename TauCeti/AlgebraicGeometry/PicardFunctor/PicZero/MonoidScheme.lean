@@ -108,6 +108,17 @@ lemma mem_rigidifiedPicardZeroSubgroup_iff {T : Over S}
             (RigidifiedLineBundleClass.toLineBundleClass a)) = 1 :=
   Iff.rfl
 
+/-- A rigidified class on `G_T` whose Mumford class on `G_T ×_T G_T` is trivial lies in `Pic⁰`:
+the Mumford class of its restriction to each geometric fibre is the restriction of its Mumford
+class. -/
+lemma mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one {T : Over S}
+    {a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)}
+    (ha : mumfordClass (Over.mk (pullback.fst T.hom G.hom))
+      (RigidifiedLineBundleClass.toLineBundleClass a) = 1) :
+    a ∈ rigidifiedPicardZeroSubgroup G T := fun _ _ _ t ↦ by
+  rw [← pullback_map_mumfordClass_baseChange, ha, LineBundleClass.pullback_one]
+
 /-- **`Pic⁰` at a geometric point.** Over a point `g : Spec Ω ⟶ S` with values in an
 algebraically closed field, a rigidified class on the fibre `Spec Ω ×_S G` lies in `Pic⁰` exactly
 when its Mumford class is trivial: the conditions at the other geometric points of `Spec Ω` follow
@@ -120,11 +131,9 @@ theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgC
     a ∈ rigidifiedPicardZeroSubgroup G (Over.mk g) ↔
       mumfordClass (Over.mk (pullback.fst g G.hom))
         (RigidifiedLineBundleClass.toLineBundleClass a) = 1 := by
-  refine ⟨fun ha ↦ ?_, fun ha Ω' _ _ t ↦ ?_⟩
+  refine ⟨fun ha ↦ ?_, mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one G (T := Over.mk g)⟩
   · have h := ha Ω (𝟙 (Over.mk g).left)
     rwa [fiberToBaseChange_id, mumfordClass_pullback_congrHom_eq_one_iff] at h
-  · exact (pullback_map_mumfordClass_baseChange g t _).symm.trans
-      (by rw [ha, LineBundleClass.pullback_one])
 
 /-- Pullback along a morphism of test schemes preserves `Pic⁰`. -/
 lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)

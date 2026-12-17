@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Additional lemmas for the Bochner integral
@@ -39,6 +40,9 @@ for set and probability integrals.
 
 * `MeasureTheory.norm_integral_smul_le_of_support_subset`: a multiplier `g` bounded by `K` on a
   set containing the support of an integrable `f` gives `‖∫ g • f‖ ≤ K ∫ ‖f‖`.
+* `TauCeti.integrableOn_kernel_smul` and `TauCeti.norm_integral_kernel_smul_le` give
+  integrability and an integral norm estimate for a multiplier bounded almost everywhere by
+  `C * Q` when `Q * ‖F‖` is integrable.
 * `TauCeti.integral_norm_pow_add_two_le`: under a probability measure, a function bounded by `K`
   in norm with `∫ ‖Y‖ ^ 2 ≤ v` has `∫ ‖Y‖ ^ (m + 2) ≤ K ^ m * min v (K ^ 2)`: the factor
   `‖Y‖ ^ m` acts as a multiplier bounded by `K ^ m`. No measurability of `Y` is assumed.
@@ -53,6 +57,9 @@ for set and probability integrals.
   assumption.
 * `TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le` bounds the norm of an integral by any
   real bound on the `L¹` norm of the integrand.
+* `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
+  integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`, with no
+  integrability assumption.
 
 ## Finite averages and weighted double sums
 
@@ -132,6 +139,8 @@ for set and probability integrals.
   pair of sets `s ⊆ S` to any `f` close to `K` in square mean on `S`.
 * `measureReal_inter_lt_le_setIntegral_max_sub_sq_div` is Chebyshev's inequality for truncations:
   the level set `{l < g}` in `s` has measure at most `∫_s ((g - k)⁺)² / (l - k)²`.
+* `MeasureTheory.MemLp.sub_integral`: on a finite measure space, subtracting its integral from a
+  function in `Lᵖ` leaves it in `Lᵖ`.
 * `ae_le_of_setIntegral_max_sub_sq_eq_zero` gives `g ≤ k` almost everywhere on `s` when the
   squared truncation `((g - k)⁺)²` has zero integral over `s`.
 * `integral_sq_le_two_mul_integral_sq_add` and `sqrt_integral_sq_le_of_ae_abs_sub_le`: if `u²` is
@@ -240,6 +249,40 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
   rw [← integral_const_mul]
   exact norm_integral_le_of_norm_le (hf.norm.const_mul K)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
+
+namespace TauCeti
+
+/-- A kernel slice times a vector-valued factor is integrable on any set when the product
+is almost everywhere strongly measurable, `‖k v‖ ≤ C * Q v` almost everywhere on the set,
+and the weighted norm `Q v * ‖F v‖` is integrable there. -/
+theorem integrableOn_kernel_smul {α 𝕜 E : Type*} [MeasurableSpace α]
+    [SeminormedAddGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {μ : Measure α} {s : Set α}
+    {k : α → 𝕜} {F : α → E} {C : ℝ} {Q : α → ℝ}
+    (hm : AEStronglyMeasurable (fun v ↦ k v • F v) (μ.restrict s))
+    (hk_le : ∀ᵐ v ∂μ.restrict s, ‖k v‖ ≤ C * Q v)
+    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) s μ) :
+    IntegrableOn (fun v ↦ k v • F v) s μ := by
+  refine Integrable.mono_eNorm (hFint.const_mul C) hm ?_
+  filter_upwards [hk_le] with v hv
+  exact eNorm_le_iff_norm_le.mpr
+    ((norm_smul_le_of_norm_le_mul hv _).trans (Real.le_norm_self _))
+
+/-- Under an a.e. separable bound on a kernel slice, the norm of its integral against `F` is
+bounded by the integral of the weighted norm of `F` times the constant in the bound. -/
+theorem norm_integral_kernel_smul_le {α 𝕜 E : Type*} [MeasurableSpace α]
+    [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [NormedSpace ℝ E] {μ : Measure α}
+    {s : Set α} {k : α → 𝕜} {F : α → E} {C : ℝ} {Q : α → ℝ}
+    (hk_le : ∀ᵐ v ∂μ.restrict s, ‖k v‖ ≤ C * Q v)
+    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) s μ) :
+    ‖∫ v in s, k v • F v ∂μ‖ ≤ C * ∫ v in s, Q v * ‖F v‖ ∂μ := by
+  rw [← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hFint.const_mul C) ?_
+  filter_upwards [hk_le] with v hv
+  exact norm_smul_le_of_norm_le_mul hv _
+
+end TauCeti
 
 namespace MeasureTheory
 
@@ -547,6 +590,26 @@ theorem norm_integral_le_of_eLpNorm_one_le {α E : Type*} [MeasurableSpace α] {
   have h1 := eNorm_integral_le_lintegral_eNorm (μ := μ) f
   rw [← ofReal_norm] at h1
   exact (ENNReal.ofReal_le_ofReal_iff hε).1 (h1.trans (lintegral_eNorm_le_eLpNorm_one.trans h))
+
+/-- A function `g` of integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`.
+No integrability is assumed: if `f - g` is not integrable its `L¹` norm is infinite, and otherwise
+`f` and `g` are both integrable or both not. -/
+theorem eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : α → E}
+    (hg : ∫ x, g x ∂μ = 0) : ‖∫ x, f x ∂μ‖ₑ ≤ eLpNorm (f - g) 1 μ := by
+  by_cases hfg : Integrable (f - g) μ
+  · by_cases hgi : Integrable g μ
+    · have hfi : Integrable f μ := by simpa using hfg.add hgi
+      have h : ∫ x, f x ∂μ = ∫ x, (f - g) x ∂μ := by
+        rw [Pi.sub_def, integral_sub hfi hgi, hg, sub_zero]
+      rw [h]
+      exact (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
+    · have hfi : ¬Integrable f μ := fun hfi ↦ hgi (by simpa using hfi.sub hfg)
+      simp [integral_undef hfi]
+  · rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_pos zero_lt_one, not_lt,
+      top_le_iff] at hfg
+    rw [hfg]
+    exact le_top
 
 /-- An even function obtained by composing with absolute value is integrable on the whole real
 line whenever the original function is integrable on the positive half-line, for any
@@ -1196,3 +1259,9 @@ theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [Seminorme
         exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
 
 end TauCeti
+
+/-- On a finite measure space, the centered function `X - ∫ X` is in `Lᵖ` when `X` is. -/
+theorem MeasureTheory.MemLp.sub_integral {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} {X : Ω → E}
+    (hX : MemLp X p μ) : MemLp (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) p μ :=
+  hX.sub (memLp_const _)

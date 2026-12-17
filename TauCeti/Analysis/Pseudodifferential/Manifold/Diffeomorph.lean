@@ -183,8 +183,7 @@ theorem classicalPrincipalSymbol_pushforwardOperator [IsManifold 𝓘(ℝ, Coord
     Φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl he
   have hx' : x ∈ e'.source := by simpa [e'] using hx
   obtain ⟨χ, -, hχ⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (e.open_target.mem_nhds (e.map_source hx))
-    (fun _ hz ↦ hz) (1 : ℝ)
+    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) Filter.univ_mem (e.map_source hx) (1 : ℝ)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e' he' χ χ
   have ha' : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
       quantizeSchwartzValue a.toSymbol.coefficient u y =

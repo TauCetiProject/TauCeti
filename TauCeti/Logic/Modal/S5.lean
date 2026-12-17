@@ -51,16 +51,16 @@ theorem proves_dia_box_imp_box : Proves ax5 (imp (box φ).dia (box φ)) := by
     (Proves.neg_neg_imp φ).box_imp_box
 
 /-- KT5 proves every instance of B. -/
-theorem proves_axB_of_axT_union_ax5 : Proves (axT ∪ ax5) (imp φ (box φ.dia)) :=
+theorem proves_imp_box_dia : Proves (axT ∪ ax5) (imp φ (box φ.dia)) :=
   ((proves_imp_dia φ).mono Set.subset_union_left).imp_trans (.ax (by simp))
 
 /-- KT5 proves every instance of 4. -/
-theorem proves_ax4_of_axT_union_ax5 : Proves (axT ∪ ax5) (imp (box φ) (box (box φ))) :=
-  (proves_axB_of_axT_union_ax5 (box φ)).imp_trans
+theorem proves_box_imp_box_box : Proves (axT ∪ ax5) (imp (box φ) (box (box φ))) :=
+  (proves_imp_box_dia (box φ)).imp_trans
     ((proves_dia_box_imp_box φ).mono Set.subset_union_right).box_imp_box
 
 /-- KB4 proves every instance of 5, without using T. -/
-theorem proves_ax5_of_axB_union_ax4 : Proves (axB ∪ ax4) (imp φ.dia (box φ.dia)) := by
+theorem proves_dia_imp_box_dia : Proves (axB ∪ ax4) (imp φ.dia (box φ.dia)) := by
   have h : Proves (axB ∪ ax4) (imp φ.dia (box φ.dia.dia)) := .ax (by simp)
   exact h.imp_trans ((proves_dia_dia_imp_dia φ).mono Set.subset_union_right).box_imp_box
 
@@ -71,13 +71,13 @@ theorem proves_axT_union_ax5_iff :
   · rintro ψ (hT | h5)
     · exact .ax (Or.inl (Or.inl hT))
     obtain ⟨χ, rfl⟩ := mem_ax5.mp h5
-    exact (proves_ax5_of_axB_union_ax4 χ).mono
+    exact (proves_dia_imp_box_dia χ).mono
       (Set.union_subset_union_left _ Set.subset_union_right)
   · rintro ψ ((hT | hB) | h4)
     · exact .ax (Or.inl hT)
     · obtain ⟨χ, rfl⟩ := mem_axB.mp hB
-      exact proves_axB_of_axT_union_ax5 χ
+      exact proves_imp_box_dia χ
     · obtain ⟨χ, rfl⟩ := mem_ax4.mp h4
-      exact proves_ax4_of_axT_union_ax5 χ
+      exact proves_box_imp_box_box χ
 
 end TauCeti.Modal

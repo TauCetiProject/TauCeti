@@ -286,7 +286,7 @@ theorem rightShift_pow_leftShift_pow (m : ℕ) (f : ℓ^p(ℕ, E)) :
     (rightShift 𝕜 E p ^ m) ((leftShift 𝕜 E p ^ m) f) =
       f - ∑ i : Fin m, lp.single p (i : ℕ) (f i) := by
   ext k
-  rw [lp.coeFn_sub, Pi.sub_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply]
   by_cases hk : k < m
   · rw [rightShift_pow_apply_of_lt 𝕜 E p hk,
       lp.sum_single_apply_of_injOn_of_mem (E := fun _ : ℕ ↦ E) (j := ⟨k, hk⟩)
@@ -470,7 +470,7 @@ noncomputable def kerLeftShiftPowEquiv (m : ℕ) :
   invFun v := ⟨∑ i : Fin m, lp.single p (i : ℕ) (v i), by
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     ext n
-    rw [leftShift_pow_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [leftShift_pow_apply, FunLike.coe_zero, Pi.zero_apply]
     exact lp.sum_single_apply_eq_zero_of_forall_ne
       fun i _ ↦ (i.isLt.trans_le (Nat.le_add_left m n)).ne'⟩
   left_inv f := by

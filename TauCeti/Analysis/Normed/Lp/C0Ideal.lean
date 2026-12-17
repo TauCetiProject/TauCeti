@@ -62,12 +62,12 @@ def c0Ideal : TwoSidedIdeal (lp A ∞) :=
     (fun {a} ha ↦ by simpa using ha)
     (fun {a b} hb ↦ squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun i ↦ (show ‖(a * b) i‖ ≤ ‖a i‖ * ‖b i‖ by
-        simpa [infty_coeFn_mul] using norm_mul_le (a i) (b i)).trans
+        simpa [FunLike.coe_mul] using norm_mul_le (a i) (b i)).trans
         (mul_le_mul_of_nonneg_right (norm_apply_le_norm ENNReal.top_ne_zero a i) (norm_nonneg _)))
       (by simpa using hb.const_mul ‖a‖))
     (fun {a b} ha ↦ squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun i ↦ (show ‖(a * b) i‖ ≤ ‖a i‖ * ‖b i‖ by
-        simpa [infty_coeFn_mul] using norm_mul_le (a i) (b i)).trans
+        simpa [FunLike.coe_mul] using norm_mul_le (a i) (b i)).trans
         (mul_le_mul_of_nonneg_left (norm_apply_le_norm ENNReal.top_ne_zero b i) (norm_nonneg _)))
       (by simpa using ha.mul_const ‖b‖))
 
@@ -143,11 +143,11 @@ theorem norm_mk_c0Ideal (a : lp A ∞) :
       ((norm_le_of_forall_le (by positivity) fun i ↦ ?_).trans_lt (by linarith : L + ε / 2 < L + ε))
     by_cases hi : i ∈ F
     · have h0 : (a + -y) i = 0 := by
-        rw [lp.coeFn_add, lp.coeFn_neg, Pi.add_apply, Pi.neg_apply]
+        rw [FunLike.coe_add, FunLike.coe_neg, Pi.add_apply, Pi.neg_apply]
         simp [y, hi]
       simpa [h0] using (by positivity : (0 : ℝ) ≤ L + ε / 2)
     · have h0 : (a + -y) i = a i := by
-        rw [lp.coeFn_add, lp.coeFn_neg, Pi.add_apply, Pi.neg_apply]
+        rw [FunLike.coe_add, FunLike.coe_neg, Pi.add_apply, Pi.neg_apply]
         simp [y, hi]
       rw [h0]
       exact (not_le.1 (show ¬ L + ε / 2 ≤ ‖a i‖ from hi)).le
