@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
+import TauCeti.Analysis.Calculus.IteratedDeriv.WithinLinearMap
 import TauCeti.Analysis.Spline.Cubic.Holladay
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
@@ -154,46 +154,24 @@ end TruncatedPower
 
 /-! ### Existence -/
 
-/-- The functions of class `C²` on `[a, b]`. -/
-private def contDiffOnTwo (a b : ℝ) : Submodule ℝ (ℝ → ℝ) where
-  carrier := {s | ContDiffOn ℝ 2 s (Icc a b)}
-  add_mem' h₁ h₂ := h₁.add h₂
-  zero_mem' := contDiffOn_const
-  smul_mem' c _ h := h.const_smul c
-
-/-- The `k`-th derivative within `[a, b]` at `t`, as a linear functional on the functions of class
-`C²` on `[a, b]`, for `k ≤ 2`. -/
-private noncomputable def iteratedDerivWithinₗ {a b : ℝ} (hab : a < b) {k : ℕ} (hk : k ≤ 2) {t : ℝ}
-    (ht : t ∈ Icc a b) : contDiffOnTwo a b →ₗ[ℝ] ℝ where
-  toFun s := iteratedDerivWithin k s (Icc a b) t
-  map_add' s₁ s₂ := iteratedDerivWithin_add ht (uniqueDiffOn_Icc hab)
-    ((s₁.property t ht).of_le (by exact_mod_cast hk))
-    ((s₂.property t ht).of_le (by exact_mod_cast hk))
-  map_smul' c s := iteratedDerivWithin_const_smul_field c _
-
-/-- The value of `iteratedDerivWithinₗ`. -/
-private theorem iteratedDerivWithinₗ_apply {a b : ℝ} (hab : a < b) {k : ℕ} (hk : k ≤ 2) {t : ℝ}
-    (ht : t ∈ Icc a b) (s : contDiffOnTwo a b) :
-    iteratedDerivWithinₗ hab hk ht s = iteratedDerivWithin k s (Icc a b) t :=
-  rfl
-
 /-- The dimension count. Let `ℓ` be a pair of linear functionals such that a cubic spline vanishing
 at the breakpoints and under `ℓ` is `0`. Then the values at the `n + 1` breakpoints and the two
 values of `ℓ` can be prescribed, because the cubic splines form a space of dimension `n + 3`. -/
 private theorem exists_isCubicSpline_of_linearMap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : StrictMono x)
-    (hn : 0 < n) (ℓ : contDiffOnTwo (x 0) (x (Fin.last n)) →ₗ[ℝ] ℝ × ℝ)
-    (hℓ : ∀ s : contDiffOnTwo (x 0) (x (Fin.last n)), IsCubicSpline x s →
+    (hn : 0 < n) (ℓ : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n))) →ₗ[ℝ] ℝ × ℝ)
+    (hℓ : ∀ s : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n))), IsCubicSpline x s →
       (∀ i, (s : ℝ → ℝ) (x i) = 0) → ℓ s = 0 → EqOn (s : ℝ → ℝ) 0 (Icc (x 0) (x (Fin.last n))))
     (y : Fin (n + 1) → ℝ) (d : ℝ × ℝ) :
-    ∃ s : contDiffOnTwo (x 0) (x (Fin.last n)),
+    ∃ s : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n))),
       IsCubicSpline x s ∧ (∀ i, (s : ℝ → ℝ) (x i) = y i) ∧ ℓ s = d := by
   obtain ⟨K, rfl⟩ : ∃ K, n = K + 1 := ⟨n - 1, by lia⟩
   have hmem (v : degreeLT ℝ 4 × (Fin K → ℝ)) : IsCubicSpline x fun y ↦
       (v.1 : ℝ[X]).eval y + ∑ i, v.2 i * max (y - x i.succ.castSucc) 0 ^ 3 :=
     isCubicSpline_eval_add_sum_max_zero_pow hx.monotone
       (mem_degreeLT_succ_iff_natDegree_le.1 v.1.property) v.2
-  let Φ : degreeLT ℝ 4 × (Fin K → ℝ) →ₗ[ℝ] contDiffOnTwo (x 0) (x (Fin.last (K + 1))) :=
-    { toFun v := ⟨_, (hmem v).contDiffOn⟩
+  let Φ : degreeLT ℝ 4 × (Fin K → ℝ) →ₗ[ℝ]
+      contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last (K + 1)))) :=
+    { toFun v := ⟨_, mem_contDiffOnSubmodule.2 (hmem v).contDiffOn⟩
       map_add' v w := Subtype.ext <| funext fun y ↦ by
         simp [add_mul, Finset.sum_add_distrib, add_add_add_comm]
       map_smul' c v := Subtype.ext <| funext fun y ↦ by
@@ -233,8 +211,10 @@ theorem exists_isCubicSpline (hx : StrictMono x) (hn : 0 < n) (y : Fin (n + 1) �
       (hs : IsCubicSpline x s) (hsx : ∀ i, s (x i) = 0)
       (hes : e'.Holds (x 0) (x (Fin.last n)) s) : EqOn s 0 (Icc (x 0) (x (Fin.last n))) :=
     hs.eqOn_of_holds hx h0 hsx e' hes he'
-  let D₁ {t : ℝ} (ht : t ∈ Icc (x 0) (x (Fin.last n))) := iteratedDerivWithinₗ hab one_le_two ht
-  let D₂ {t : ℝ} (ht : t ∈ Icc (x 0) (x (Fin.last n))) := iteratedDerivWithinₗ hab le_rfl ht
+  let D₁ {t : ℝ} (ht : t ∈ Icc (x 0) (x (Fin.last n))) :=
+    iteratedDerivWithinₗ (F := ℝ) (n := 2) (uniqueDiffOn_Icc hab) (k := 1) (by norm_num) ht
+  let D₂ {t : ℝ} (ht : t ∈ Icc (x 0) (x (Fin.last n))) :=
+    iteratedDerivWithinₗ (F := ℝ) (n := 2) (uniqueDiffOn_Icc hab) (k := 2) (by norm_num) ht
   cases e with
   | natural =>
     obtain ⟨s, hs, hsy, hsd⟩ := exists_isCubicSpline_of_linearMap hx hn ((D₂ ha).prod (D₂ hb))
@@ -242,7 +222,7 @@ theorem exists_isCubicSpline (hx : StrictMono x) (hn : 0 < n) (y : Fin (n + 1) �
         (EndCondition.holds_natural.2 (Prod.ext_iff.1 hsd))) y 0
     exact ⟨s, hs, hsy, EndCondition.holds_natural.2 (Prod.ext_iff.1 hsd)⟩
   | periodic =>
-    have hiff (s : contDiffOnTwo (x 0) (x (Fin.last n))) :
+    have hiff (s : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n)))) :
         ((D₁ ha - D₁ hb).prod (D₂ ha - D₂ hb)) s = 0 ↔
           EndCondition.periodic.Holds (x 0) (x (Fin.last n)) s := by
       simp [D₁, D₂, Prod.ext_iff, sub_eq_zero, iteratedDerivWithinₗ_apply, iteratedDerivWithin_one]
@@ -250,7 +230,7 @@ theorem exists_isCubicSpline (hx : StrictMono x) (hn : 0 < n) (y : Fin (n + 1) �
       (fun s hs hsx hsd ↦ hker .periodic (by simp) hs hsx ((hiff s).1 hsd)) y 0
     exact ⟨s, hs, hsy, (hiff s).1 hsd⟩
   | complete α β =>
-    have hiff (s : contDiffOnTwo (x 0) (x (Fin.last n))) (d : ℝ × ℝ) :
+    have hiff (s : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n)))) (d : ℝ × ℝ) :
         ((D₁ ha).prod (D₁ hb)) s = d ↔
           (EndCondition.complete d.1 d.2).Holds (x 0) (x (Fin.last n)) s := by
       simp [D₁, Prod.ext_iff, iteratedDerivWithinₗ_apply, iteratedDerivWithin_one]
