@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hahn.Basic
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChuVandermonde
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Orthogonality and reflection of the Hahn polynomials
@@ -182,17 +184,20 @@ private theorem sum_hahnWeight_mul (a b : ℝ) (k M j : ℕ) :
   refine sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ M := Nat.lt_succ_iff.1 (mem_range.1 hi)
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hi
+  have hneg (r s : ℕ) : (ascPochhammer ℝ r).eval (-((r + s : ℕ) : ℝ)) =
+      (-1) ^ r * (r + s).factorial / (s.factorial : ℝ) := by
+    rw [ascPochhammer_eval_neg_natCast, Nat.choose_symm_add,
+      ← Nat.add_choose_mul_factorial_mul_factorial r s]
+    push_cast
+    field_simp
+  have hchoose : ((i + l).choose i : ℝ) * i.factorial * l.factorial = (i + l).factorial := by
+    rw [Nat.choose_symm_add, ← Nat.cast_mul, ← Nat.cast_mul,
+      Nat.add_choose_mul_factorial_mul_factorial]
   rw [hahnWeight, show k + (i + l) + j - (k + i) = j + l by omega, Nat.add_sub_cancel_left,
-    show ((k + i : ℕ) : ℝ) - ((k + (i + l) + j : ℕ) : ℝ) = -((j + l : ℕ) : ℝ) by push_cast; ring,
-    ascPochhammer_eval_neg_natCast, ascPochhammer_eval_neg_natCast, ascPochhammer_add_eval,
-    ascPochhammer_add_eval, Nat.choose_symm_add, Nat.choose_symm_add, Nat.choose_symm_add,
-    ← Nat.add_choose_mul_factorial_mul_factorial i l,
-    ← Nat.add_choose_mul_factorial_mul_factorial k i,
-    ← Nat.add_choose_mul_factorial_mul_factorial j l]
-  have h1 := Nat.choose_pos (Nat.le_add_left i k)
-  have h2 := Nat.choose_pos (Nat.le_add_left l j)
-  have h3 := Nat.choose_pos (Nat.le_add_left l i)
-  push_cast
+    show ((k + i : ℕ) : ℝ) - ((k + (i + l) + j : ℕ) : ℝ) = -((j + l : ℕ) : ℝ) by push_cast; ring]
+  rw [hneg k i, hneg j l, ascPochhammer_add_eval a k i, ascPochhammer_add_eval b j l,
+    ← hchoose]
+  have hpos := Nat.choose_pos (Nat.le_add_right i l)
   field_simp
   ring
 
