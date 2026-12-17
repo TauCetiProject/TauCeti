@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Torsion values of theta functions for Appell–Humbert data
@@ -23,7 +24,11 @@ its pull-back along a complex linear endomorphism pulling one form back to the o
 (`torsionValue_comp`).
 Combined with `thetaSize_eq_valuation_torsionValue`, the invariance of valuations of torsion values
 under twisted translation by a torsion point is
-`TauCeti.AppellHumbertData.thetaSize_twistedTranslate`.
+`TauCeti.AppellHumbertData.thetaSize_twistedTranslate`; more generally, for any ring homomorphism
+`ι : ℂ →+* K` into a seminormed ring with multiplicative norm, twisted translation by a torsion
+point preserves the norm of `ι (D.torsionValue f u)` up to shifting `u`
+(`norm_map_torsionValue_twistedTranslate`) and hence preserves integrality of torsion values
+(`norm_map_torsionValue_twistedTranslate_le_one`).
 
 ## Provenance
 
@@ -105,5 +110,33 @@ theorem thetaSize_eq_valuation_torsionValue {v : Valuation ℂ ℝ≥0} (D : App
     (f : V → ℂ) (x : L.torsionPoints) :
     thetaSize L v D.form f x = v (D.torsionValue f x) := by
   rw [torsionValue_def, thetaSize_eq_valuation_twistedTranslate]
+
+/-- Twisting `f` by a torsion point `v` (`m • v ∈ L`, `m ≠ 0`) shifts the norm of the image of the
+torsion value at a torsion point `u` (`n • u ∈ L`, `n ≠ 0`) under any ring homomorphism
+`ι : ℂ →+* K` into a seminormed ring with multiplicative norm. -/
+theorem norm_map_torsionValue_twistedTranslate (D : AppellHumbertData L)
+    {K : Type*} [SeminormedRing K] [NormMulClass K] (ι : ℂ →+* K) (f : V → ℂ)
+    {u v : V} {n m : ℕ} (hn : n ≠ 0) (hu : n • u ∈ L) (hm : m ≠ 0) (hv : m • v ∈ L) :
+    ‖ι (D.torsionValue (D.twistedTranslate v f) u)‖ = ‖ι (D.torsionValue f (u + v))‖ := by
+  refine norm_eq_norm_of_normOneClass fun _ ↦ ?_
+  have hpow := D.exp_neg_pi_mul_I_riemannForm_pow_eq_one hu hv
+  have hphase : ‖ι (exp (-(π * I * D.riemannForm u v)))‖ = 1 :=
+    TauCeti.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hpow, map_one])
+      (mul_ne_zero (mul_ne_zero two_ne_zero hn) hm)
+  rw [D.torsionValue_twistedTranslate, map_mul, norm_mul, hphase, one_mul]
+
+/-- If `f` has integral torsion values at `ι` for `D` on `L`, then so does its twisted translate
+`D.twistedTranslate v f` by any torsion point `v` (`m • v ∈ L`, `m ≠ 0`). -/
+theorem norm_map_torsionValue_twistedTranslate_le_one (D : AppellHumbertData L)
+    {K : Type*} [SeminormedRing K] [NormMulClass K] (ι : ℂ →+* K) {f : V → ℂ}
+    (hf_int : ∀ u : V, ∀ n : ℕ, n ≠ 0 → n • u ∈ L → ‖ι (D.torsionValue f u)‖ ≤ 1)
+    {v : V} {m : ℕ} (hm : m ≠ 0) (hmv : m • v ∈ L)
+    {u : V} {n : ℕ} (hn : n ≠ 0) (hnu : n • u ∈ L) :
+    ‖ι (D.torsionValue (D.twistedTranslate v f) u)‖ ≤ 1 := by
+  rw [D.norm_map_torsionValue_twistedTranslate ι f hn hnu hm hmv]
+  exact hf_int (u + v) (n * m) (mul_ne_zero hn hm) <| by
+    rw [smul_add]
+    exact add_mem (by rw [mul_comm, mul_smul]; exact nsmul_mem hnu m)
+      (by rw [mul_smul]; exact nsmul_mem hmv n)
 
 end TauCeti.AppellHumbertData

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Topology.Order.CountableSeparating
 import TauCeti.Dynamics.ForwardOrbit
+import TauCeti.Topology.Sets.OuterInnerLimit
 
 /-!
 # Poincaré recurrence for open sets and invariance of sub-invariant functions
@@ -43,7 +44,14 @@ For any conservative map `T`, Poincaré recurrence also implies that any null-me
 satisfying `h ≤ᵐ[μ] h ∘ T` is almost everywhere `T`-invariant
 (`MeasureTheory.Conservative.comp_ae_eq_of_ae_le_comp`).
 
+For a projection from a second-countable subspace, `Conservative.ae_exists_lift_return`
+gives recurrent lifts near every point of almost every fiber. The proof adapts
+Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis elements.
+
 ## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
 
 * Ana Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Theorem 5.3.
@@ -123,6 +131,40 @@ theorem comp_ae_eq_of_ae_le_comp {α β : Type*} [MeasurableSpace α] {μ : Meas
     | succ m ih => exact horbx (m + 1) (ih (Nat.succ_pos m))
   obtain ⟨n, hnw, hn0⟩ := ((hrec ⟨hTx, hxns⟩).and_eventually (eventually_gt_atTop 0)).exists
   exact hnw.2 (hstay n hn0)
+
+open TopologicalSpace
+open scoped Topology
+
+/-- For almost every base point, each of its lifts in `M` is a limit of lifts
+of returns at times tending to infinity. Only the subspace `M` needs a countable basis. -/
+theorem ae_exists_lift_return {G X : Type*} [TopologicalSpace G] [MeasurableSpace X]
+    {π : G → X} {M : Set G} [SecondCountableTopology M] {ν : Measure X}
+    (hπ : ∀ V, IsOpen V → NullMeasurableSet (π '' (M ∩ V)) ν)
+    {T : X → X} (hT : Conservative T ν) :
+    ∀ᵐ x ∂ν, ∀ a ∈ M, π a = x →
+      ∃ (n : ℕ → ℕ) (b : ℕ → G), Tendsto n atTop atTop ∧ Tendsto b atTop (𝓝 a) ∧
+        ∀ i, b i ∈ M ∧ π (b i) = T^[n i] x := by
+  let p : M → X := π ∘ Subtype.val
+  have h : ∀ᵐ x ∂ν, ∀ W ∈ countableBasis M,
+      x ∈ p '' W → ∃ᶠ n in atTop, T^[n] x ∈ p '' W := by
+    rw [ae_ball_iff (countable_countableBasis M)]
+    intro W hW
+    apply hT.ae_mem_imp_frequently_image_mem
+    obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp (isOpen_of_mem_countableBasis hW)
+    unfold p
+    rw [Set.image_comp, Subtype.image_preimage_coe]
+    exact hπ V hV
+  filter_upwards [h] with x hx a ha he
+  let C (n : ℕ) := {b : M | p b = T^[n] x}
+  have ho : (⟨a, ha⟩ : M) ∈ TauCeti.outerLimit atTop C := by
+    rw [(isBasis_countableBasis M).nhds_hasBasis.mem_outerLimit_iff]
+    rintro W ⟨hW, hw⟩
+    refine (hx W hW ⟨⟨a, ha⟩, hw, he⟩).mono ?_
+    rintro n ⟨b, hb, heq⟩
+    exact ⟨b, heq, hb⟩
+  obtain ⟨n, hn, b, hb, ht⟩ := TauCeti.mem_outerLimit_iff_exists_seq.mp ho
+  exact ⟨n, Subtype.val ∘ b, hn.tendsto_atTop, (continuous_subtypeVal.tendsto _).comp ht,
+    fun i ↦ ⟨(b i).property, hb i⟩⟩
 
 end MeasureTheory.Conservative
 
