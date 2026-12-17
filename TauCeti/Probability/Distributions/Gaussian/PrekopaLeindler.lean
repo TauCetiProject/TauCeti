@@ -41,9 +41,13 @@ and singular contractions.
 * T. W. Anderson, *The integral of a symmetric unimodal function over a symmetric convex set and
   some probability inequalities*, Proc. Amer. Math. Soc. **6** (1955), 170–176.
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Lemma 8.5.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  §6.1, pp. 14–16, for `ContinuousLinearMap.measure_le_preimage_stdGaussian`.
 
-The proofs are adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
-file `CKSD/Asymptotics/LAN/GaussianAnderson.lean`.
+The Prékopa–Leindler and Anderson proofs in `TauCeti.Probability` are adapted from the lean-CKSD
+project (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Asymptotics/LAN/GaussianAnderson.lean`.
+The contraction corollary follows the defect-completion and Anderson argument of
+Hytönen–van Neerven–Veraar–Weis, §6.1.
 -/
 
 public section
@@ -127,6 +131,8 @@ theorem measure_le_preimage_stdGaussian (D : F →L[ℝ] E) (hD : ‖D‖ ≤ 1)
       nth_rw 1 [← D.map_add_defect_stdGaussian hD]
       rw [Measure.map_apply (by fun_prop) hC]
     _ = ∫⁻ z, stdGaussian F ((fun g ↦ D g + S z) ⁻¹' C) ∂stdGaussian E :=
+      -- The sliced preimage `(fun g ↦ (g, z)) ⁻¹' (T ⁻¹' C)` reduces to the displayed
+      -- preimage because the definition of `T` gives `T (g, z) = D g + S z`.
       Measure.prod_apply_symm (hC.preimage (by fun_prop))
     _ ≤ ∫⁻ _ : E, stdGaussian F (D ⁻¹' C) ∂stdGaussian E := by
       apply lintegral_mono

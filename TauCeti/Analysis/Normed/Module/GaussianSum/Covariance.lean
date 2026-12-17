@@ -74,26 +74,28 @@ theorem measure_lt_norm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → 
     (C := Metric.closedBall 0 t) Metric.isClosed_closedBall.measurableSet (convex_closedBall 0 t)
     (fun v hv ↦ by simpa using hv)
   have hx : MeasurableSet {g : EuclideanSpace ℝ ι | (∑ i, g i • x i) ∈
-      Metric.closedBall 0 t} := by
-    simpa only [Set.preimage, ← gaussianSumCLM_apply] using
-      Metric.isClosed_closedBall.measurableSet.preimage (gaussianSumCLM x).measurable
+      Metric.closedBall 0 t} :=
+    Metric.isClosed_closedBall.measurableSet.preimage (Continuous.measurable (by fun_prop))
   have hy : MeasurableSet {g : EuclideanSpace ℝ κ | (∑ j, g j • y j) ∈
-      Metric.closedBall 0 t} := by
-    simpa only [Set.preimage, ← gaussianSumCLM_apply] using
-      Metric.isClosed_closedBall.measurableSet.preimage (gaussianSumCLM y).measurable
+      Metric.closedBall 0 t} :=
+    Metric.isClosed_closedBall.measurableSet.preimage (Continuous.measurable (by fun_prop))
   have hcompl := tsub_le_tsub_left hC 1
   rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcompl
   simpa only [Set.compl_ofPred, Metric.mem_closedBall, dist_zero_right, not_le] using hcompl
 
-/-- Scalar covariance domination decreases every positive finite moment norm of a finite
-real Gaussian sum, also in an incomplete normed target and at exponents below one. -/
+/-- Scalar covariance domination decreases every finite moment norm of a finite
+real Gaussian sum, also in an incomplete normed target and at exponents below one.
+At exponent zero both sides vanish by convention. -/
 theorem eLpNorm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2)
-    {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) :
+    {p : ℝ≥0∞} (hp : p ≠ ∞) :
     eLpNorm (fun g : EuclideanSpace ℝ ι ↦ ∑ i, g i • x i) p
         (stdGaussian (EuclideanSpace ℝ ι)) ≤
       eLpNorm (fun g : EuclideanSpace ℝ κ ↦ ∑ j, g j • y j) p
         (stdGaussian (EuclideanSpace ℝ κ)) := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · simp [eLpNorm_exponent_zero (memLp_gaussianSum x 0 hp).aestronglyMeasurable,
+      eLpNorm_exponent_zero (memLp_gaussianSum y 0 hp).aestronglyMeasurable]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp (memLp_gaussianSum x p hp).aestronglyMeasurable,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp (memLp_gaussianSum y p hp).aestronglyMeasurable]
   apply ENNReal.rpow_le_rpow _ (by positivity)
