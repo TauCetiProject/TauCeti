@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.RelativeQuadratic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.MultiplicationKernel
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ScalarPairing
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Scalar
 
 /-!
 # The quadratic dual of the symmetric algebra
