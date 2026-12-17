@@ -48,7 +48,8 @@ the boundary of `L(p, r)` onto the broken pairs, whose collar in that closure is
 a compact space modelled on the half-line, by the gluing of broken trajectories in a Morse box.
 
 In higher index differences the boundary has corners, and its collar needs the gluing of
-trajectories broken several times; this is not treated here.
+trajectories broken several times. Index difference three is treated in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.TwiceBroken`.
 
 ## Main results
 

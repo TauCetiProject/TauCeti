@@ -45,8 +45,8 @@ unit is `1`, such as `ZMod 2`, from the charts and collars of the boundaries of 
   (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). The faces of the
   boundaries are those of `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face`, and the
   assembly is `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`.
-* When no two critical points have Morse indices differing by more than two, as for every Morse
-  function on a surface, the twisting chain system exists
+* When no two critical points have Morse indices differing by more than three, as for every Morse
+  function on a manifold of dimension at most three, the twisting chain system exists
   (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`), and the charts and collars of the
   boundaries of the cells give both chain systems together
   (`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`).
@@ -62,7 +62,7 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`: representing cell
   chain systems over a representing twisting chain system.
 * `IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`: both chain
-  systems in index differences at most two.
+  systems in index differences at most three.
 
 ## References
 
@@ -368,18 +368,18 @@ theorem exists_cellChainSystem_isRepresenting_of_subsingleton_units [Countable �
     (fun _ ↦ by rw [Subtype.range_coe, compl_compl])
     hμ hS hch hcol
 
-/-- **Representing twisting and cell chain systems in index differences at most two.** Suppose
-that no two critical points have Morse indices differing by more than two, as for every Morse
-function on a surface, and let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`.
-If the boundary `∂Ū(x)` of the Latour cell of every critical point `x` of positive Morse index is
-collared and is a topological manifold of dimension `ind x - 1`, then some twisting chain system on
-the trajectory spaces represents their fundamental classes relative to the boundaries, and some
-cell chain system over it represents the fundamental classes of the Latour cells relative to their
-boundaries. -/
+/-- **Representing twisting and cell chain systems in index differences at most three.** Suppose
+that no two critical points have Morse indices differing by more than three, as for every Morse
+function on a manifold of dimension at most three, and let `k` be a commutative ring whose only
+unit is `1`, such as `ZMod 2`. If the boundary `∂Ū(x)` of the Latour cell of every critical point
+`x` of positive Morse index is collared and is a topological manifold of dimension `ind x - 1`,
+then some twisting chain system on the trajectory spaces represents their fundamental classes
+relative to the boundaries, and some cell chain system over it represents the fundamental classes
+of the Latour cells relative to their boundaries. -/
 theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting [Countable ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ]
     (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2)
+      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3)
     (hch : ∀ x : criticalPoints 𝓘(ℝ, E) f, 0 < manifoldMorseIndex 𝓘(ℝ, E) f x →
       Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x - 1)))
         ↥(hX.morseLatourCellBoundary c x)))

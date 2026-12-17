@@ -270,13 +270,14 @@ Then the conclusion of that theorem holds for the disc `(r, h) ↦ Ψ (r • g (
 the gluing parameter `r` of the first box as its parameter. With `S` the closed ball of radius `ρ`
 in `ℝ × Q`, the closure of the union over `(r, t) ∈ S` of the pairs of orbits through the second
 box, from the entrance trace `g₂ (r, ·)` to the exit trace `k (t, ·)`, is homeomorphic to
-`[0, r₀] × S`, with the broken pairs at second gluing parameter `0`. The broken entry point
-`(g₂ (r, 0), 0)`, and the entry point of every glued pair of the member `(r, t)`, is the entry point
-into the second box of the orbit through `Ψ (r • g (r • σ h), σ h)` for some `h` with
-`(r, h) ∈ U`. For `0 < r` and `‖σ h‖ = ε` the point `(r • g (r • σ h), σ h)` is the exit point of an
-orbit glued through the first box with gluing parameter `r`, and for `r = 0` it is a point of the
-unstable set of the first box. Conversely, the orbits through the second box near the twice-broken
-one, from these points to the exit disc, are pairs of the member `(r, d z)`.
+`[0, r₀] × S`, with the broken pairs at second gluing parameter `0` and the pairs of the member
+`(r, t)` over `(r, t)`. The broken entry point `(g₂ (r, 0), 0)`, and the entry point of every glued
+pair of the member `(r, t)`, is the entry point into the second box of the orbit through
+`Ψ (r • g (r • σ h), σ h)` for some `h` with `(r, h) ∈ U`. For `0 < r` and `‖σ h‖ = ε` the point
+`(r • g (r • σ h), σ h)` is the exit point of an orbit glued through the first box with gluing
+parameter `r`, and for `r = 0` it is a point of the unstable set of the first box. Conversely, the
+orbits through the second box near the twice-broken one, from these points to the exit disc, are
+pairs of the member `(r, d z)`.
 
 So, for the trajectories whose exit from the first box is a point `(r • g (r • σ h), σ h)`, the
 part `0 ≤ r` of the chart is the local model of the corner of a compactified space of trajectories
@@ -318,6 +319,8 @@ theorem exists_homeomorph_closure_biUnion_splitGluingPairs_corner
         (∀ q : (Icc 0 r₀ ×ˢ closedBall (0 : ℝ × Q) ρ : Set (ℝ × (ℝ × Q))),
           0 < (q : ℝ × (ℝ × Q)).1 → (e q).val ∈ splitGluingPairs δ r₀
             (fun y ↦ g₂ ((q : ℝ × (ℝ × Q)).2.1, y)) (fun x ↦ k ((q : ℝ × (ℝ × Q)).2.2, x))) ∧
+        (∀ p ∈ closedBall (0 : ℝ × Q) ρ, ∀ w, w.val ∈ splitGluingPairs δ r₀
+          (fun y ↦ g₂ (p.1, y)) (fun x ↦ k (p.2, x)) → (e.symm w : ℝ × (ℝ × Q)).2 = p) ∧
         ∀ p (hp : p ∈ closedBall (0 : ℝ × Q) ρ), (e ⟨(0, p), left_mem_Icc.2 hr₀.le, hp⟩).val =
           (WithLp.toLp 2 (g₂ (p.1, 0), 0), WithLp.toLp 2 (0, k (p.2, 0)))) ∧
       closure (⋃ p ∈ closedBall (0 : ℝ × Q) ρ,

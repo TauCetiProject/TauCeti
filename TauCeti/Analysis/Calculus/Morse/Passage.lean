@@ -207,6 +207,23 @@ theorem norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le (hz₁ : ‖z.f
   · nlinarith [h2 (-s) (by rwa [abs_neg]), Real.exp_pos (-s), norm_nonneg z.fst]
   · nlinarith [h2 s hs, Real.exp_pos s, norm_nonneg z.snd]
 
+/-- For short times, the split flow keeps the points near a point of an open box in the box. -/
+theorem exists_forall_abs_lt_norm_splitQuadraticFlow_le {c : ℝ} (h₁ : ‖z.fst‖ < c)
+    (h₂ : ‖z.snd‖ < c) :
+    ∃ η > 0, ∀ᶠ z' in 𝓝 z, ∀ s : ℝ, |s| < η →
+      ‖(splitQuadraticFlow s z').fst‖ ≤ c ∧ ‖(splitQuadraticFlow s z').snd‖ ≤ c := by
+  have h₁c : ContinuousAt (fun q : ℝ × WithLp 2 (Eₛ × Eᵤ) ↦ Real.exp (-q.1) * ‖q.2.fst‖) (0, z) :=
+    Continuous.continuousAt (by fun_prop)
+  have h₂c : ContinuousAt (fun q : ℝ × WithLp 2 (Eₛ × Eᵤ) ↦ Real.exp q.1 * ‖q.2.snd‖) (0, z) :=
+    Continuous.continuousAt (by fun_prop)
+  obtain ⟨S, hS, Z, hZ, hSZ⟩ := mem_nhds_prod_iff.1
+    ((h₁c.eventually (Iic_mem_nhds (by simpa using h₁))).and
+      (h₂c.eventually (Iic_mem_nhds (by simpa using h₂))))
+  obtain ⟨η, hη, hηS⟩ := Metric.mem_nhds_iff.1 hS
+  refine ⟨η, hη, Filter.mem_of_superset hZ fun z' hz' s hs ↦ ?_⟩
+  rw [norm_fst_splitQuadraticFlow, norm_snd_splitQuadraticFlow]
+  exact hSZ (mk_mem_prod (hηS (by rwa [mem_ball_zero_iff, Real.norm_eq_abs])) hz')
+
 /-! ### Entry and exit along an orbit -/
 
 /-- The first coordinate of the orbit of `z` has norm at most `ε` exactly from the entry time on. -/
@@ -242,6 +259,14 @@ theorem splitQuadraticFlow_splitExitTime (hε : 0 < ε) (hz : z.snd ≠ 0) :
       WithLp.toLp 2 ((‖z.snd‖ / ε) • z.fst, (ε / ‖z.snd‖) • z.snd) := by
   rw [splitQuadraticFlow_apply, splitExitTime, Real.exp_neg,
     Real.exp_log (div_pos hε (norm_pos_iff.2 hz)), inv_div]
+
+/-- The exit point from the box of radius `ε` is the same for all points of an orbit of the split
+flow. -/
+theorem splitQuadraticFlow_splitExitTime_splitQuadraticFlow (hε : ε ≠ 0)
+    (hz : z.snd ≠ 0) (t : ℝ) :
+    splitQuadraticFlow (splitExitTime ε (splitQuadraticFlow t z)) (splitQuadraticFlow t z) =
+      splitQuadraticFlow (splitExitTime ε z) z := by
+  rw [splitExitTime_splitQuadraticFlow hε hz, ← Flow.map_add, sub_add_cancel]
 
 /-- The point of the orbit of `z` at its entry time, in coordinates. -/
 theorem splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :

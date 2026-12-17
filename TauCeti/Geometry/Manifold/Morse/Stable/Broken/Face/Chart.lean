@@ -30,11 +30,12 @@ trajectories `a` from `p` to `x` and `b` from `x` to `r`. If `ind p = ind x + m�
 `[0, δ) × B(0, δ)` of `ℝ × ℝ^m₁ × ℝ^m₂`, the broken trajectories going to the face `{0} × B(0, δ)`
 (`IsMorseSmale.exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace`). Consequently every
 once-broken trajectory of `∂L(p, r)` has a local collar in `L(p, r)` whose points of positive depth
-are unbroken (`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`): this
-is the local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at the points of
-the open faces. The corners, the trajectories broken several times, are not treated here. Once
-they also have local collars, Brown's theorem (`TauCeti.IsLocallyCollared.isCollared`) collars the
-whole compact boundary
+are unbroken (`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`): this is
+the local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at the points of the
+open faces. The corners, the trajectories broken several times, are not treated here; those broken
+twice between critical points of consecutive indices are in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.TwiceBroken`. Once the corners also have local
+collars, Brown's theorem (`TauCeti.IsLocallyCollared.isCollared`) collars the whole compact boundary
 (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior`).
 
 The chart reads a trajectory near `a ⋆ b` in a Morse box at `x`, in which `X` is linear. Take the
@@ -67,6 +68,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_isOpen_forall_morseLevelPoint_mem`: near a trajectory broken exactly once, at `x`, every
   trajectory is unbroken or broken exactly at `x`, and its points on two levels around `f x` lie on
   the corresponding trajectories.
+* `continuous_morseLevelPoint_morseBrokenTrajectorySpace`: the point of a trajectory on a level
+  depends continuously on the trajectory.
+* `dense_notMem_morseBrokenTrajectorySpaceBoundary`: the unbroken trajectories are dense.
 * `exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace`: near a trajectory broken exactly
   once, the trajectory space is a half-ball, with the broken trajectories on its face.
 * `exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`: the once-broken trajectories
@@ -332,7 +336,7 @@ theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [Countabl
 include hf hdense in
 /-- The point of a trajectory of `L(p, r)` on a fixed level depends continuously on the
 trajectory. -/
-private theorem continuous_morseLevelPoint_morseBrokenTrajectorySpace (a : ℝ) :
+theorem continuous_morseLevelPoint_morseBrokenTrajectorySpace (a : ℝ) :
     Continuous fun w : hX.morseBrokenTrajectorySpace c p r ↦
       hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a :=
   (hX.continuousOn_morseLevelPoint hf
@@ -342,7 +346,7 @@ private theorem continuous_morseLevelPoint_morseBrokenTrajectorySpace (a : ℝ) 
 
 include hf hc in
 /-- The unbroken trajectories are dense in `L(p, r)` for distinct `p` and `r`. -/
-private theorem dense_notMem_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmale)
+theorem dense_notMem_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmale)
     [Countable ι] (hpr : (p : M) ≠ r) :
     Dense {w : hX.morseBrokenTrajectorySpace c p r |
       w ∉ hX.morseBrokenTrajectorySpaceBoundary c p r} := by
@@ -464,7 +468,7 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
   obtain ⟨U, hU, hUc, hUP⟩ := exists_mem_nhds_isClosed_subset (hA₁.and (hsmall hκ₁))
   obtain ⟨V, hV, hVc, hVP⟩ := exists_mem_nhds_isClosed_subset (hA₂.and (hsmall hκ₂))
   -- The model chart of the glued trajectories near `(y₁, y₂)`.
-  obtain ⟨r₀, ρ', hr₀, hρ', g, k, hg₀, hk₀, ⟨e, he₁, he₂, he₃⟩, -, -, hpairs, hev⟩ :=
+  obtain ⟨r₀, ρ', hr₀, hρ', g, k, hg₀, hk₀, ⟨e, he₁, he₂, -, he₃⟩, -, -, hpairs, hev⟩ :=
     h.exists_homeomorph_closure_biUnion_splitGluingPairs hf hpx hxr φ hy₁ hy₁φ hy₂ hy₂φ
       (hA₁.mono fun _ hm ↦ hm.2.2.2.2.1) (hA₂.mono fun _ hm ↦ hm.2.2.2.2.1) hε hy₁ε hy₂ε hU hV
   -- The reading of a trajectory: its points on the levels of `y₁` and `y₂`, then the entrance and
