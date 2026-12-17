@@ -9,7 +9,7 @@ public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.Module
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Range
 import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.Topology.WithTopology
+import Mathlib.Topology.Constructions
 
 /-!
 # Affine subspaces and lines in the polynomial Zariski topology
@@ -48,12 +48,12 @@ theorem Set.Infinite.dense_modulePolynomialTopology {R : Type*} [CommRing R] [No
   rw [modulePolynomialTopology_self_eq_cofinite]
   let := (TopologicalSpace.cofinite : TopologicalSpace R)
   rw [dense_iff_closure_eq]
-  have h := WithTopology.ofTopology_surjective (X := R) TopologicalSpace.cofinite
-  have hc := (isClosed_closure (s := s)).preimage
-    (WithTopology.continuous_ofTopology TopologicalSpace.cofinite)
-  rcases CofiniteTopology.isClosed_iff.mp hc with he | hf
-  · exact h.preimage_injective he
-  · exact (hs ((hf.of_preimage h).subset subset_closure)).elim
+  have isClosed_cofinite_iff {t : Set R} :
+      IsClosed[TopologicalSpace.cofinite] t ↔ t = univ ∨ t.Finite := by
+    simp only [← isOpen_compl_iff, isOpen_mk, compl_compl, ← ne_empty_iff_nonempty,
+      ne_eq, compl_empty_iff, or_iff_not_imp_left]
+  exact (isClosed_cofinite_iff.mp isClosed_closure).resolve_right
+    (fun hf ↦ hs (hf.subset subset_closure))
 
 namespace AffineMap
 
