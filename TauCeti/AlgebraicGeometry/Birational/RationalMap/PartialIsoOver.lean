@@ -40,18 +40,22 @@ theorem PartialIso.source_le_domainOver (φ : X'.PartialIso X) (hφ : φ.IsOver 
 
 /-- The maximal representative of `φ` is defined on its original source. -/
 theorem PartialIso.source_le_toPartialMapOver_domain [IsReduced X'] [IsSeparated sX]
-    (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) [φ.toRationalMap.IsOver sX' sX] :
+    (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
     φ.source ≤ (φ.toRationalMap.toPartialMapOver sX' sX).domain := by
+  have := hφ.toRationalMap
   rw [RationalMap.toPartialMapOver_domain]
   exact φ.source_le_domainOver sX' sX hφ
 
 /-- The maximal representative of `φ` agrees with `φ` on its original source. -/
 @[reassoc]
 theorem PartialIso.homOfLE_comp_toPartialMapOver_hom [IsReduced X'] [IsSeparated sX]
-    (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) [φ.toRationalMap.IsOver sX' sX] :
+    (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
     X'.homOfLE (φ.source_le_toPartialMapOver_domain sX' sX hφ) ≫
       (φ.toRationalMap.toPartialMapOver sX' sX).hom = φ.iso.hom ≫ φ.target.ι := by
   have := hφ.toPartialMap
+  have := hφ.toRationalMap
   exact (φ.toPartialMap.homOfLE_comp_toPartialMapOver_hom sX' sX
     (f := φ.toRationalMap) rfl (φ.source_le_toPartialMapOver_domain sX' sX hφ)).trans
     φ.toPartialMap_hom
@@ -59,10 +63,11 @@ theorem PartialIso.homOfLE_comp_toPartialMapOver_hom [IsReduced X'] [IsSeparated
 /-- The preimage of `φ.target` under the maximal extension of an `S`-partial isomorphism `φ` is
 `φ.source`. -/
 theorem PartialIso.preimage_target_toPartialMapOver [IsReduced X'] [IsSeparated sX']
-    [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] :
+    [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
     (φ.toRationalMap.toPartialMapOver sX' sX).hom ⁻¹ᵁ φ.target =
       (φ.toRationalMap.toPartialMapOver sX' sX).domain.ι ⁻¹ᵁ φ.source := by
+  have := hφ.toRationalMap
   exact preimage_eq_of_comp_eq_id sX' sX φ.dense_source
     (φ.source_le_toPartialMapOver_domain sX' sX hφ) hφ.symm φ.iso.hom_inv_id
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
@@ -71,10 +76,11 @@ theorem PartialIso.preimage_target_toPartialMapOver [IsReduced X'] [IsSeparated 
 /-- The preimage of the complement of `φ.target` under the maximal extension of `φ` is the
 complement of `φ.source` inside the maximal domain. -/
 theorem PartialIso.preimage_compl_target_toPartialMapOver [IsReduced X'] [IsSeparated sX']
-    [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] :
+    [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
     (φ.toRationalMap.toPartialMapOver sX' sX).hom.base ⁻¹' (φ.target : Set X)ᶜ =
       (φ.toRationalMap.toPartialMapOver sX' sX).domain.ι.base ⁻¹' (φ.source : Set X')ᶜ := by
+  have := hφ.toRationalMap
   exact preimage_compl_eq_of_comp_eq_id sX' sX φ.dense_source
     (φ.source_le_toPartialMapOver_domain sX' sX hφ) hφ.symm φ.iso.hom_inv_id
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
@@ -83,9 +89,10 @@ theorem PartialIso.preimage_compl_target_toPartialMapOver [IsReduced X'] [IsSepa
 /-- The maximal extension of an `S`-partial isomorphism `φ` restricts to an isomorphism over
 `φ.target`. -/
 theorem PartialIso.isIso_morphismRestrict_toPartialMapOver [IsReduced X'] [IsSeparated sX']
-    [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] :
+    [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
     IsIso ((φ.toRationalMap.toPartialMapOver sX' sX).hom ∣_ φ.target) := by
+  have := hφ.toRationalMap
   exact isIso_morphismRestrict_of_extends_isIso sX' sX φ.dense_source
     (φ.source_le_toPartialMapOver_domain sX' sX hφ)
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
@@ -120,11 +127,14 @@ private theorem liftRestrict_comp {P : X'.PartialMap X} {Q : X.PartialMap X'}
 variable {S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
   [IsReduced X'] [IsSeparated sX'] [IsReduced X] [IsSeparated sX]
 
-private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] [φ.symm.toRationalMap.IsOver sX sX'] :
+private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
+    haveI := hφ.symm.toRationalMap
     let P := φ.toRationalMap.toPartialMapOver sX' sX
     let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
     (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι := by
+  have := hφ.toRationalMap
+  have := hφ.symm.toRationalMap
   let P := φ.toRationalMap.toPartialMapOver sX' sX
   let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
   have hPdom : φ.source ≤ P.domain := φ.source_le_toPartialMapOver_domain sX' sX hφ
@@ -142,20 +152,21 @@ private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : 
 /-- **Two-sided open isomorphism of a partial isomorphism between reduced separated schemes:**
 letting `P` and `Q` be the maximal `S`-extensions of `φ` and `φ⁻¹`, the opens `P.hom ⁻¹ᵁ Q.domain`
 and `Q.hom ⁻¹ᵁ P.domain` are canonically isomorphic over `S` via `P.hom` and `Q.hom`. -/
-noncomputable def PartialIso.isoOnPreimageDomainOver (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] [φ.symm.toRationalMap.IsOver sX sX'] :
+noncomputable def PartialIso.isoOnPreimageDomainOver (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
+    haveI := hφ.symm.toRationalMap
     ((φ.toRationalMap.toPartialMapOver sX' sX).hom ⁻¹ᵁ
       (φ.symm.toRationalMap.toPartialMapOver sX sX').domain).toScheme ≅
     ((φ.symm.toRationalMap.toPartialMapOver sX sX').hom ⁻¹ᵁ
       (φ.toRationalMap.toPartialMapOver sX' sX).domain).toScheme :=
+  haveI := hφ.toRationalMap
+  haveI := hφ.symm.toRationalMap
   let P := φ.toRationalMap.toPartialMapOver sX' sX
   let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
   let hPQ : (P.hom ∣_ Q.domain) ≫ Q.hom = (P.hom ⁻¹ᵁ Q.domain).ι ≫ P.domain.ι :=
     restriction_comp_eq_of_partialIso sX' sX φ hφ
-  let hQP : (Q.hom ∣_ P.domain) ≫ P.hom = (Q.hom ⁻¹ᵁ P.domain).ι ≫ Q.domain.ι := by
-    have : φ.symm.symm.toRationalMap.IsOver sX' sX := by
-      simpa only [PartialIso.symm_symm] using ‹φ.toRationalMap.IsOver sX' sX›
-    exact restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm
+  let hQP : (Q.hom ∣_ P.domain) ≫ P.hom = (Q.hom ⁻¹ᵁ P.domain).ι ≫ Q.domain.ι :=
+    restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm
   { hom := liftRestrict hPQ
     inv := liftRestrict hQP
     hom_inv_id := liftRestrict_comp hPQ hQP
@@ -163,8 +174,9 @@ noncomputable def PartialIso.isoOnPreimageDomainOver (φ : X'.PartialIso X) (hφ
 
 /-- The forward map is the restriction of the maximal representative of `φ`. -/
 @[reassoc (attr := simp)]
-theorem PartialIso.isoOnPreimageDomainOver_hom_ι (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] [φ.symm.toRationalMap.IsOver sX sX'] :
+theorem PartialIso.isoOnPreimageDomainOver_hom_ι (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
+    haveI := hφ.symm.toRationalMap
     let P := φ.toRationalMap.toPartialMapOver sX' sX
     let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
     (φ.isoOnPreimageDomainOver sX' sX hφ).hom ≫ (Q.hom ⁻¹ᵁ P.domain).ι = P.hom ∣_ Q.domain :=
@@ -172,14 +184,13 @@ theorem PartialIso.isoOnPreimageDomainOver_hom_ι (φ : X'.PartialIso X) (hφ : 
 
 /-- The inverse map is the restriction of the maximal representative of `φ.symm`. -/
 @[reassoc (attr := simp)]
-theorem PartialIso.isoOnPreimageDomainOver_inv_ι (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
-    [φ.toRationalMap.IsOver sX' sX] [φ.symm.toRationalMap.IsOver sX sX'] :
+theorem PartialIso.isoOnPreimageDomainOver_inv_ι (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :
+    haveI := hφ.toRationalMap
+    haveI := hφ.symm.toRationalMap
     let P := φ.toRationalMap.toPartialMapOver sX' sX
     let Q := φ.symm.toRationalMap.toPartialMapOver sX sX'
-    (φ.isoOnPreimageDomainOver sX' sX hφ).inv ≫ (P.hom ⁻¹ᵁ Q.domain).ι = Q.hom ∣_ P.domain := by
-  have : φ.symm.symm.toRationalMap.IsOver sX' sX := by
-    simpa only [PartialIso.symm_symm] using ‹φ.toRationalMap.IsOver sX' sX›
-  exact liftRestrict_ι (restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm)
+    (φ.isoOnPreimageDomainOver sX' sX hφ).inv ≫ (P.hom ⁻¹ᵁ Q.domain).ι = Q.hom ∣_ P.domain :=
+  liftRestrict_ι (restriction_comp_eq_of_partialIso sX sX' φ.symm hφ.symm)
 
 end TwoSided
 
