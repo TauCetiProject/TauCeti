@@ -73,13 +73,15 @@ section CommRing
 
 variable [CommRing R] {d : ℤ} {x w : X ⊕ Fin s → R}
 
-/-- For `0 ≤ d`, a vector `x` supported in grades `> d` and a vector `w` supported in grades
-`≥ -d`, the Siegel transformation `S(x, w, c) = 1 + (w + c x) (σ(x)ᵀ J) - ε x (σ(w)ᵀ J)` of the
-graded Gram matrix `J`, for any ring endomorphism `σ` and any scalars `ε` and `c`, differs from
-the identity by a matrix raising the grade by at least one. -/
-theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd : 0 ≤ d)
-    (hx : ∀ p, gradedGrade X s p ≤ d → x p = 0) (hw : ∀ q, gradedGrade X s q < -d → w q = 0) :
-    RaisesDegree (gradedGrade X s) 1
+/-- For integers `r`, `a`, `b` with `r ≤ 2 * a` and `r ≤ a + b`, a vector `x` supported in grades
+`≥ a` and a vector `w` supported in grades `≥ b`, the Siegel transformation
+`S(x, w, c) = 1 + (w + c x) (σ(x)ᵀ J) - ε x (σ(w)ᵀ J)` of the graded Gram matrix `J`, for any ring
+endomorphism `σ` and any scalars `ε` and `c`, differs from the identity by a matrix raising the
+grade by at least `r`. -/
+theorem raisesDegree_siegelTransvection_sub_one_of_le (σ : R →+* R) (ε c : R) {r a b : ℤ}
+    (hra : r ≤ 2 * a) (hrab : r ≤ a + b)
+    (hx : ∀ p, gradedGrade X s p < a → x p = 0) (hw : ∀ q, gradedGrade X s q < b → w q = 0) :
+    RaisesDegree (gradedGrade X s) r
       ((gradedGram X s N).siegelTransvection σ ε x w c - 1) := by
   -- An entry `j` of `σ(v)ᵀ J` is zero unless `v` has a nonzero entry of grade `-grade j`.
   have hvecMul (v : X ⊕ Fin s → R) (j : X ⊕ Fin s) (hj : ((σ ∘ v) ᵥ* gradedGram X s N) j ≠ 0) :
@@ -91,9 +93,9 @@ theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd 
   rw [siegelTransvection_def, add_sub_assoc, add_sub_cancel_left]
   refine RaisesDegree.sub ?_ (RaisesDegree.smul ?_ ε) <;>
     refine raisesDegree_iff.2 fun i j hij ↦ ?_ <;> rw [vecMulVec_apply] at hij
-  · -- `(w + c x)_i` and `(σ(x)ᵀ J)_j` are nonzero: `grade j < -d`, and `grade i ≥ -d`.
+  · -- `(w + c x)_i` and `(σ(x)ᵀ J)_j` are nonzero: `grade j ≤ -a`, and `grade i ≥ min b a`.
     obtain ⟨m, hm, hmj⟩ := hvecMul x j (right_ne_zero_of_mul hij)
-    have hdm := not_le.1 (mt (hx m) hm)
+    have ham := not_lt.1 (mt (hx m) hm)
     have hi : w i ≠ 0 ∨ x i ≠ 0 := by
       rcases Function.support_add w (c • x) (left_ne_zero_of_mul hij) with hi | hi
       · exact Or.inl hi
@@ -101,13 +103,24 @@ theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd 
     rcases hi with hi | hi
     · have := not_lt.1 (mt (hw i) hi)
       omega
-    · have := not_le.1 (mt (hx i) hi)
+    · have := not_lt.1 (mt (hx i) hi)
       omega
-  · -- `x_i` and `(σ(w)ᵀ J)_j` are nonzero: `grade i > d ≥ grade j`.
+  · -- `x_i` and `(σ(w)ᵀ J)_j` are nonzero: `grade i ≥ a` and `grade j ≤ -b`.
     obtain ⟨m, hm, hmj⟩ := hvecMul w j (right_ne_zero_of_mul hij)
     have := not_lt.1 (mt (hw m) hm)
-    have := not_le.1 (mt (hx i) (left_ne_zero_of_mul hij))
+    have := not_lt.1 (mt (hx i) (left_ne_zero_of_mul hij))
     omega
+
+/-- For `0 ≤ d`, a vector `x` supported in grades `> d` and a vector `w` supported in grades
+`≥ -d`, the Siegel transformation `S(x, w, c) = 1 + (w + c x) (σ(x)ᵀ J) - ε x (σ(w)ᵀ J)` of the
+graded Gram matrix `J`, for any ring endomorphism `σ` and any scalars `ε` and `c`, differs from
+the identity by a matrix raising the grade by at least one. -/
+theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd : 0 ≤ d)
+    (hx : ∀ p, gradedGrade X s p ≤ d → x p = 0) (hw : ∀ q, gradedGrade X s q < -d → w q = 0) :
+    RaisesDegree (gradedGrade X s) 1
+      ((gradedGram X s N).siegelTransvection σ ε x w c - 1) :=
+  raisesDegree_siegelTransvection_sub_one_of_le σ ε c (a := d + 1) (b := -d) (by omega) (by omega)
+    (fun p hp ↦ hx p (by omega)) hw
 
 variable [StarRing R]
 

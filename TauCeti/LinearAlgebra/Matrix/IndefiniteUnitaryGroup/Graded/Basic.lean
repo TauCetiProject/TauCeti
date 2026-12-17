@@ -252,6 +252,13 @@ theorem gradedGrade_inr_rev (a : Fin s) :
   simp only [gradedGrade_inr, Fin.val_rev]
   omega
 
+/-- Reversing the string while fixing `X` negates the grade on `X ⊕ Fin s`. -/
+theorem gradedGrade_sumMap_rev (k : X ⊕ Fin s) :
+    gradedGrade X s (Sum.map id Fin.rev k) = -gradedGrade X s k := by
+  cases k with
+  | inl x => simp
+  | inr a => exact gradedGrade_inr_rev a
+
 /-- A string vector has grade `0` exactly when it is the middle vector of an odd string. -/
 theorem gradedGrade_inr_eq_zero_iff {a : Fin s} : gradedGrade X s (.inr a) = 0 ↔ a = a.rev := by
   simp only [gradedGrade_inr, Fin.ext_iff, Fin.val_rev]
@@ -450,6 +457,24 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
     (gradedGram X s N * M) (.inr a) j =
       gradedGram X s N (.inr a) (.inr a.rev) * M (.inr a.rev) j := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
+
+/-- Multiplying a vector on the right by `gradedGram X s N` scales and reverses its string. -/
+theorem vecMul_gradedGram_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
+    (a : X ⊕ Fin s → R) (l : X ⊕ Fin s) :
+    (a ᵥ* gradedGram X s N) l =
+      a (Sum.map id Fin.rev l) * gradedGram X s N (Sum.map id Fin.rev l) l := by
+  cases l with
+  | inl x => simp [vecMul_apply_eq_sum, Fintype.sum_sum_type, Matrix.one_apply]
+  | inr b => simp [vecMul_apply_eq_sum, Fintype.sum_sum_type, Fin.rev_eq_iff]
+
+/-- Applying `gradedGram X s N` to a vector scales and reverses its string. -/
+theorem gradedGram_mulVec_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
+    (a : X ⊕ Fin s → R) (k : X ⊕ Fin s) :
+    (gradedGram X s N *ᵥ a) k =
+      gradedGram X s N k (Sum.map id Fin.rev k) * a (Sum.map id Fin.rev k) := by
+  cases k with
+  | inl x => simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+  | inr b => simp [mulVec, dotProduct, Fintype.sum_sum_type]
 
 /-- The graded Gram matrix is hermitian when `N` is self-adjoint. -/
 theorem isHermitian_gradedGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :

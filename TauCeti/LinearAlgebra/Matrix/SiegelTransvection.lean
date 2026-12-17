@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
@@ -301,6 +303,19 @@ theorem transpose_map_siegelTransvection_mul_mul_self (hσ : Function.Involutive
     (hc : c + ε * σ c + ε * ((σ ∘ w) ⬝ᵥ (Q *ᵥ w)) = 0) :
     ((Q.siegelTransvection σ ε u w c).map σ)ᵀ * Q * Q.siegelTransvection σ ε u w c = Q := by
   rw [transpose_map_siegelTransvection_mul_mul hσ hQ hu huw, hc, zero_smul, add_zero]
+
+/-- Trace of `Q⁻¹ * H * S(u, w, c)` for invertible `Q` and any matrix `H`. -/
+theorem trace_inv_mul_mul_siegelTransvection (hQ : IsUnit Q.det) (H : Matrix n n R)
+    (w : n → R) (c : R) :
+    (Q⁻¹ * H * Q.siegelTransvection σ ε u w c).trace =
+      (Q⁻¹ * H).trace + (σ ∘ u) ⬝ᵥ H *ᵥ (w + c • u) - ε * ((σ ∘ w) ⬝ᵥ H *ᵥ u) := by
+  have h_tr_vec (a b : n → R) :
+      (Q⁻¹ * H * vecMulVec a ((σ ∘ b) ᵥ* Q)).trace = (σ ∘ b) ⬝ᵥ H *ᵥ a := by
+    rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm, dotProduct_mulVec,
+      Matrix.vecMul_vecMul, ← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hQ, Matrix.one_mul,
+      ← dotProduct_mulVec]
+  simp only [siegelTransvection_def, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_one,
+    Matrix.mul_smul, trace_sub, trace_add, trace_smul, smul_eq_mul, h_tr_vec]
 
 section Field
 
