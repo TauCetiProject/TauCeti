@@ -778,7 +778,7 @@ theorem productSeminorm_eq_zero_iff {u : V ⊗[L] W} :
     have hlhs : TensorProduct.lid L W
         (TensorProduct.map ((b₀.coord k).toContinuousLinearMap).toLinearMap LinearMap.id u₀) =
         z k := by
-      simp [u₀, Module.Basis.coord_apply, Finsupp.single_apply, eq_comm]
+      simp [u₀, Module.Basis.coord_apply, Finsupp.single_apply]
     rw [hlhs] at hle
     exact norm_le_zero_iff.mp hle
   simp [← hu₀_map, u₀, hz0]

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -23,8 +24,8 @@ of the `(b - a)`-periodic function agreeing with `f` on `(a, b]`. This file reco
 integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
-the interval counterparts of Mathlib's `fourierCoeff.add`, writes the coefficients with the
-exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
+the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, writes the coefficients with
+the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
@@ -45,8 +46,10 @@ For a function on `AddCircle T`, the Fourier coefficients are those of its lift 
 interval (`TauCeti.fourierCoeff_eq_fourierCoeffOn`). On such an interval, each derivative of a
 `C^k` periodic function multiplies its coefficients by `2πin / T`
 (`TauCeti.fourierCoeffOn_iteratedDeriv`), since periodicity kills the boundary term of the
-integration by parts. The same holds for a function on the circle with values in any complete
-normed complex space and a continuous derivative (`TauCeti.fourierCoeff_of_hasDerivAt`).
+integration by parts; for the period `2π` the factor is `i n`
+(`TauCeti.fourierCoeffOn_iteratedDeriv_two_pi`). The rule holds also for a function on the circle
+with values in any complete normed complex space and a continuous derivative
+(`TauCeti.fourierCoeff_of_hasDerivAt`).
 
 On the unit circle of `ℂ`, a function `φ : ℂ → E` with values in a complex normed space,
 restricted to the circle and read on `AddCircle (2 * π)`, has the Fourier coefficients of
@@ -290,6 +293,31 @@ theorem exists_Lp_fourierCoeff_eq_fourierCoeffOn [Fact (0 < b - a)] (hab : a < b
   exact ⟨hG₀.toLp, fun n => by
     simp [AddCircle.fourierCoeff_congr_ae hG₀.coeFn_toLp, AddCircle.fourierCoeff_liftIoc_eq]⟩
 
+/-- Riesz–Fischer on a bounded interval, with a representative defined by zero off the
+interval. The requested sequence uses the `fourierCoeffOn` normalization. -/
+theorem exists_memLp_fourierCoeffOn (hab : a < b) {d : ℤ → ℂ} (hd : Memℓp d 2) :
+    ∃ G : ℝ → ℂ, MemLp G 2 ∧ (∀ x ∉ Icc a b, G x = 0) ∧
+      AddCircle.fourierCoeffOn hab G = d := by
+  let : Fact (0 < b - a) := ⟨sub_pos.mpr hab⟩
+  obtain ⟨F, hF2, hF, -⟩ :=
+    hd.exists_memLp_and_fourierCoeff_eq_and_eLpNorm_le (T := b - a) one_le_two le_rfl
+  let g : ℝ → ℂ := fun x => F (x : AddCircle (b - a))
+  have hg : MemLp g 2 (volume.restrict (Ioc a b)) := by
+    have h := hF2.of_haarAddCircle.comp_measurePreserving
+      (AddCircle.measurePreserving_mk (b - a) a)
+    rw [add_sub_cancel] at h
+    exact h
+  refine ⟨(Ioc a b).indicator g,
+    (memLp_indicator_iff_restrict measurableSet_Ioc.nullMeasurableSet).2 hg,
+    fun x hx => indicator_of_notMem (fun h => hx (Ioc_subset_Icc_self h)) _, ?_⟩
+  have hae : (Ioc a b).indicator g =ᵐ[volume.restrict (Ioc a b)] g := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+    exact indicator_of_mem hx _
+  rw [AddCircle.fourierCoeffOn_congr_ae hab hae]
+  funext n
+  rw [← congrFun hF n, AddCircle.fourierCoeffOn_eq_integral,
+    AddCircle.fourierCoeff_eq_intervalIntegral _ _ a, add_sub_cancel]
+
 /-- Each derivative of a `C^k` function of period `T` multiplies its Fourier coefficients on a
 period interval by `2πin / T`. At frequency `0` this says that the derivatives have mean zero. -/
 theorem fourierCoeffOn_iteratedDeriv {f : ℝ → ℂ} {k : ℕ} (hf : ContDiff ℝ k f)
@@ -321,6 +349,21 @@ theorem fourierCoeffOn_iteratedDeriv {f : ℝ → ℂ} {k : ℕ} (hf : ContDiff 
     push_cast
     field_simp
     ring
+
+/-- For a `2π`-periodic `f` of class `C^k`, the Fourier coefficients on `[0, 2π]` of the `k`-th
+derivative are `(i n) ^ k` times those of `f`: the case `T = 2π`, `a = 0` of
+`TauCeti.fourierCoeffOn_iteratedDeriv`. -/
+theorem fourierCoeffOn_iteratedDeriv_two_pi {f : ℝ → ℂ} {k : ℕ} (hf : ContDiff ℝ k f)
+    (hper : Function.Periodic f (2 * π)) (n : ℤ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (iteratedDeriv k f) n =
+      (I * n) ^ k * AddCircle.fourierCoeffOn Real.two_pi_pos f n := by
+  have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+  have h := fourierCoeffOn_iteratedDeriv hf hper 0 n le_rfl
+  simp only [zero_add] at h
+  rw [h]
+  congr 2
+  push_cast
+  field_simp
 
 /-- Differentiating a function on `AddCircle T` multiplies its Fourier coefficients by
 `2πin / T`, for functions with values in any complete normed complex space: if the lift of `f` to

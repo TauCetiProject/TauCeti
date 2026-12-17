@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 
 import Mathlib.RingTheory.Flat.Localization
@@ -46,6 +47,8 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 ## Main results
 
 * `TauCeti.FormalScheme.Spf.flat_localizationToStalk`: the map `A_𝔭 → O_{Spf A, p}` is flat.
+* `TauCeti.FormalScheme.Spf.faithfullyFlat_localizationToStalk`: for noetherian `A`, the map
+  `A_𝔭 → O_{Spf A, p}` is faithfully flat.
 * `TauCeti.FormalScheme.Spf.map_maximalIdeal_localizationToStalk`: the maximal ideal of `A_𝔭`
   generates the maximal ideal of the stalk.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk`: the stalk `O_{Spf A, p}` and `A_𝔭` have the same
@@ -274,6 +277,14 @@ private theorem flat_localizationToStalkAlgebra [IsNoetherianRing A] :
   flat_localizationToStalk p
 
 attribute [local instance] flat_localizationToStalkAlgebra
+
+/-- For a noetherian adic ring `A`, the map `A_𝔭 → O_{Spf A, p}` is faithfully flat: it is a flat
+local homomorphism of local rings. -/
+theorem faithfullyFlat_localizationToStalk [IsNoetherianRing A] :
+    (localizationToStalk p).FaithfullyFlat :=
+  have : IsLocalHom (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+    ((Spf A).presheaf.stalk p)) := isLocalHom_localizationToStalk p
+  Module.FaithfullyFlat.of_flat_of_isLocalHom
 
 /-- The stalk of the formal spectrum of a noetherian adic ring `A` at an open prime `𝔭` has the
 Krull dimension of `A_𝔭`. -/

@@ -74,14 +74,32 @@ theorem spliceCutoff_eq_one {x : ℝ} (hx : |x| ≤ 1) : spliceCutoff x = 1 :=
 theorem spliceCutoff_eq_zero {x : ℝ} (hx : 2 ≤ |x|) : spliceCutoff x = 0 :=
   ContDiffBump.zero_of_le_dist _ (by simpa [Real.dist_eq] using hx)
 
+/-- The cutoff is `1` at `y / ε` when `|y| ≤ ε`. -/
+theorem spliceCutoff_div_eq_one {ε y : ℝ} (hε : 0 < ε) (hy : |y| ≤ ε) :
+    spliceCutoff (y / ε) = 1 :=
+  spliceCutoff_eq_one (by rwa [abs_div, abs_of_pos hε, div_le_one hε])
+
+/-- The cutoff vanishes at `y / ε` when `2 ε ≤ |y|`. -/
+theorem spliceCutoff_div_eq_zero {ε y : ℝ} (hε : 0 < ε) (hy : 2 * ε ≤ |y|) :
+    spliceCutoff (y / ε) = 0 :=
+  spliceCutoff_eq_zero (by rwa [abs_div, abs_of_pos hε, le_div_iff₀ hε])
+
 /-- The cutoff is nonnegative. -/
 theorem spliceCutoff_nonneg (x : ℝ) : 0 ≤ spliceCutoff x := ContDiffBump.nonneg _
 
 /-- The cutoff is at most `1`. -/
 theorem spliceCutoff_le_one (x : ℝ) : spliceCutoff x ≤ 1 := ContDiffBump.le_one _
 
+/-- The cutoff takes values in `[0, 1]`. -/
+theorem spliceCutoff_mem_Icc (x : ℝ) : spliceCutoff x ∈ Icc (0 : ℝ) 1 :=
+  ⟨spliceCutoff_nonneg x, spliceCutoff_le_one x⟩
+
 /-- The cutoff is smooth. -/
 theorem contDiff_spliceCutoff {n : ℕ∞} : ContDiff ℝ n spliceCutoff := ContDiffBump.contDiff _
+
+/-- The cutoff has compact support. -/
+theorem hasCompactSupport_spliceCutoff : HasCompactSupport spliceCutoff :=
+  ContDiffBump.hasCompactSupport _
 
 /-- The derivative of the cutoff vanishes off `[-2, 2]`. -/
 @[simp]
@@ -94,7 +112,7 @@ theorem deriv_spliceCutoff_eq_zero {x : ℝ} (hx : 2 < |x|) : deriv spliceCutoff
 /-- The derivative of the cutoff is bounded, since it is continuous with compact support. -/
 theorem exists_abs_deriv_spliceCutoff_le : ∃ B, ∀ x, |deriv spliceCutoff x| ≤ B :=
   ((contDiff_spliceCutoff (n := ⊤)).continuous_deriv (by simp)).bounded_above_of_compact_support
-    (ContDiffBump.hasCompactSupport _).deriv
+    hasCompactSupport_spliceCutoff.deriv
 
 /-! ### The splice -/
 
@@ -138,7 +156,7 @@ theorem spliceAlong_of_eq (hx : k x = l x) : spliceAlong π k l δ x = k x := by
 containing both values. -/
 theorem spliceAlong_mem {S : Set Y} (hS : Convex ℝ S) (hk : k x ∈ S) (hl : l x ∈ S) :
     spliceAlong π k l δ x ∈ S :=
-  hS.add_smul_sub_mem hk hl ⟨spliceCutoff_nonneg _, spliceCutoff_le_one _⟩
+  hS.add_smul_sub_mem hk hl (spliceCutoff_mem_Icc _)
 
 /-- The spliced map is as smooth as the two maps. -/
 theorem contDiffOn_spliceAlong {n : ℕ∞} {W : Set X} (hk : ContDiffOn ℝ n k W)

@@ -35,7 +35,8 @@ satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) �
 (`TauCeti.pow_returnProb_le_returnProb_mul`), in particular `p_n^(1/n) ≤ p_{2n}^(1/(2n))`
 (`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`). For symmetric `μ` the
 convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
-`p_{2n} = ∑' g, μ^{*n}(g)²` (`TauCeti.returnProb_two_mul`) and `p_n² ≤ p_{2n}`
+`p_{2n} = ∑' g, μ^{*n}(g)²` (`TauCeti.returnProb_two_mul`), more generally
+`p_{j+n} = ∑' g, μ^{*j}(g) μ^{*n}(g)` (`TauCeti.tsum_convPow_mul_convPow`), and `p_n² ≤ p_{2n}`
 (`TauCeti.sq_returnProb_le`); if moreover `μ` is nonnegative and nonzero, then `p_{2n} > 0`
 (`TauCeti.returnProb_two_mul_pos`). A symmetric step measure has symmetric step measures as
 convolution powers, and spectral radius in `[0, 1]`.
@@ -255,12 +256,19 @@ theorem convPow_apply_inv {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g
     simp only [ih, hs]
     rw [← convPow_succ hμ, convPow_succ']
 
+/-- For summable symmetric `μ`, the pairing of the convolution powers `μ^{*j}` and `μ^{*n}` is the
+return probability `p_{j+n}`. -/
+theorem tsum_convPow_mul_convPow {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g)
+    (j n : ℕ) : ∑' g, convPow μ j g * convPow μ n g = returnProb μ (j + n) := by
+  rw [returnProb_def, convPow_add hμ, ringConvolution_eq_tsum_inv_mul]
+  simp [convPow_apply_inv hμ hs]
+
 /-- For summable symmetric `μ`, the return probability at an even time is a sum of squares:
 `p_{2n} = ∑' g, μ^{*n}(g)²`. -/
 theorem returnProb_two_mul {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ) :
     returnProb μ (2 * n) = ∑' g, convPow μ n g ^ 2 := by
-  rw [returnProb_def, two_mul, convPow_add hμ, ringConvolution_eq_tsum_inv_mul]
-  simp [sq, convPow_apply_inv hμ hs]
+  rw [two_mul, ← tsum_convPow_mul_convPow hμ hs n n]
+  simp [sq]
 
 /-- For summable symmetric `μ`, `p_n² ≤ p_{2n}`: `p_n²` is the term `g = 1` of
 `p_{2n} = ∑' g, μ^{*n}(g)²`. -/
