@@ -84,8 +84,7 @@ theorem coloringSign_mulVec_dotProduct_self (R : Type*) [CommRing R] {G : Simple
   rw [hS.dotProduct_mulVec_comm, mulVec_mulVec, coloringSign_mul_self, one_mulVec]
 
 /-- For a proper two-colouring, `S v` is orthogonal to `A v`: `⟨S v, A v⟩ = 0`, over any
-commutative ring. The terms for `(i, j)` and `(j, i)` cancel, since adjacent vertices have
-opposite signs. -/
+commutative ring. -/
 theorem coloringSign_mulVec_dotProduct_adjMatrix_mulVec (R : Type*) [CommRing R]
     {G : SimpleGraph V} [DecidableRel G.Adj] (c : G.Coloring Bool) (v : V → R) :
     (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v) = 0 := by
