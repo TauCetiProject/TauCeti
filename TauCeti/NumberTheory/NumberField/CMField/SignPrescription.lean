@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Data.SignType.Parity
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent

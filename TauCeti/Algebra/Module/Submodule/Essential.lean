@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Order.Essential
+import TauCeti.Order.MaximalDisjoint
 
 /-!
 # Essential submodules
@@ -228,9 +229,8 @@ theorem _root_.LinearMap.exists_injective_and_isEssential_range_mkQ_comp
     {σ : S →+* R} [RingHomSurjective σ] (f : N →ₛₗ[σ] M₂) (hf : Function.Injective f) :
     ∃ K : Submodule R M₂, Function.Injective (K.mkQ ∘ₛₗ f) ∧
       IsEssential (LinearMap.range (K.mkQ ∘ₛₗ f)) := by
-  obtain ⟨K, hK⟩ := zorn_le₀ {K : Submodule R M₂ | Disjoint (LinearMap.range f) K}
-    (fun c hcS hc ↦
-      ⟨sSup c, hc.directedOn.disjoint_sSup_right.mpr fun _ hL ↦ hcS hL, fun _ hz ↦ le_sSup hz⟩)
+  obtain ⟨K, -, hK⟩ :=
+    (disjoint_bot_right (a := LinearMap.range f)).exists_le_maximal_disjoint
   refine ⟨K, fun x y hxy ↦ hf ?_, ?_⟩
   · have hd : Disjoint (LinearMap.range f) (LinearMap.ker K.mkQ) := by
       rw [Submodule.ker_mkQ]

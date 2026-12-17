@@ -25,6 +25,8 @@ The main points are:
   `J` (`TauCeti.root_mem_closure_of_isPos_of_mem_leviRoots`), by linear independence of the simple
   roots. So an element of `W` keeping the simple roots of `J` positive keeps every positive root
   of `M_J` positive, and one making them negative makes every positive root of `M_J` negative.
+* `u` is the minimal representative of its coset `u W_J` exactly when it keeps the simple roots of
+  `J` positive (`TauCeti.isMinimalCosetRep_iff_forall_mem_isPos`).
 * `W_J` permutes the roots of the unipotent radical
   (`TauCeti.weylGroupToPerm_mem_unipotentRoots_iff`): a simple reflection `s_j` with `j ∈ J` sends
   a positive root `α ≠ α_j` to a positive root, and changes it by a multiple of `α_j`, so it does
@@ -198,6 +200,16 @@ theorem weylGroupToPerm_mem_unipotentRoots_iff {w : P.weylGroup}
   refine ⟨fun h ↦ ?_, reflectionPerm_mem_unipotentRoots hj⟩
   simpa only [P.reflectionPerm_involutive j i] using reflectionPerm_mem_unipotentRoots hj h
 
+variable {P b J} in
+/-- **Minimal coset representatives keep the simple roots of `J` positive.** An element `u` is the
+minimal representative of its coset `u W_J` exactly when it sends every simple root of `J` to a
+positive root: the simple reflection `s_j` is a right descent of `u` exactly when `u α_j < 0`. Read
+at `u = w⁻¹`: `w` is the minimal element of its coset `W_J w`, Kostant's representative, exactly
+when `w⁻¹ α_j > 0` for every simple root `α_j` of the Levi subgroup. -/
+theorem isMinimalCosetRep_iff_forall_mem_isPos {u : P.weylGroup} :
+    (weylCoxeterSystem P b).IsMinimalCosetRep J u ↔
+      ∀ j ∈ J, b.IsPos (P.weylGroupToPerm u j) := by
+  simp only [CoxeterSystem.isMinimalCosetRep_iff, isRightDescent_weylCoxeterSystem_iff, not_not]
 
 variable {P b J} in
 /-- **Minimal coset representatives keep the Levi roots positive.** An element `u` is the minimal
@@ -207,7 +219,7 @@ those with `w⁻¹ Φ_J⁺ ⊆ Φ⁺`, Kostant's representatives. -/
 theorem isMinimalCosetRep_iff_forall_isPos {u : P.weylGroup} :
     (weylCoxeterSystem P b).IsMinimalCosetRep J u ↔
       ∀ i, b.IsPos i → i ∈ leviRoots P b J → b.IsPos (P.weylGroupToPerm u i) := by
-  simp only [CoxeterSystem.isMinimalCosetRep_iff, isRightDescent_weylCoxeterSystem_iff, not_not]
+  rw [isMinimalCosetRep_iff_forall_mem_isPos]
   exact ⟨fun h _ hi hJ ↦ isPos_weylGroupToPerm_of_mem_leviRoots h hi hJ,
     fun h j hj ↦ h j (b.isPos_of_mem_support j.property) (coe_mem_leviRoots hj)⟩
 

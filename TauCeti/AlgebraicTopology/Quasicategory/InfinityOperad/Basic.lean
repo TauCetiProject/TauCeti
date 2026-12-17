@@ -59,6 +59,7 @@ monoidal quasicategories these are the lax symmetric monoidal functors.
 * `SSet.InfinityOperad p`: the map `p : O^⊗ ⟶ N(Fin_*)` is an `∞`-operad.
 * `SSet.InfinityOperad.Hom p q`: maps of `∞`-operads, with their identities, composites,
   underlying maps of colors and action on multi-operation spaces.
+* `SSet.InfinityOperad.Hom.toBase p`: the map from an `∞`-operad `p` to the commutative `∞`-operad.
 
 ## Main results
 
@@ -271,6 +272,16 @@ def id : Hom p p where
 
 @[simp]
 lemma id_hom : (id p).hom = 𝟙 X :=
+  (rfl)
+
+/-- The map from an `∞`-operad `p : O^⊗ ⟶ N(Fin_*)` to the commutative `∞`-operad `N(Fin_*)`. -/
+def toBase : Hom p (𝟙 (nerve FinPointed.{u})) where
+  hom := p
+  hom_comp := Category.comp_id p
+  isCoCartesian_map _ _ _ := Edge.isCoCartesian_of_isIso _ _
+
+@[simp]
+lemma toBase_hom : (toBase p).hom = p :=
   (rfl)
 
 variable {p q r}
