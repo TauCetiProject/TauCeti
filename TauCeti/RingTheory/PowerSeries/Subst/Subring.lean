@@ -22,6 +22,8 @@ informally as `𝒪⟦y⟧`) is the image of `𝒪⟦X⟧` under `g ↦ (g.map �
 This file develops the basic properties of `𝒪⟦y⟧` and the rescaling-integrality mechanism used for
 isogenies of elliptic curves:
 
+* `PowerSeries.C_mem_substSubring_iff` and `PowerSeries.aeval_mem_substSubring`: `𝒪⟦y⟧` contains
+  constants from `𝒪` and is closed under polynomial evaluation with coefficients in `𝒪`.
 * `PowerSeries.constantCoeff_mem_of_mem_substSubring` and
   `PowerSeries.coeff_one_mem_of_mem_substSubring`: every element of `𝒪⟦y⟧` has constant term in
   `𝒪`, and linear coefficient in `𝒪` whenever `coeff 1 y ∈ 𝒪`.
@@ -329,6 +331,15 @@ theorem isClosed_substSubring [TopologicalSpace K] [IsTopologicalRing K]
   refine isClosed_iInter fun n ↦ h𝒪.preimage ?_
   exact (WithPiTopology.continuous_coeff K n).comp
     (continuous_id.powerSeries_subst continuous_const fun _ ↦ hz₀)
+
+/-- A polynomial with coefficients in `𝒪` evaluated at an element of `𝒪⟦y⟧` stays in `𝒪⟦y⟧`. -/
+theorem aeval_mem_substSubring {hy₀ : constantCoeff y = 0} {x : K⟦X⟧}
+    (hx : x ∈ substSubring 𝒪 y hy₀) {P : Polynomial K} (hP : ∀ i, P.coeff i ∈ 𝒪) :
+    Polynomial.aeval x P ∈ substSubring 𝒪 y hy₀ := by
+  rw [Polynomial.aeval_eq_sum_range]
+  refine sum_mem fun i _ ↦ ?_
+  rw [Algebra.smul_def, PowerSeries.algebraMap_eq]
+  exact mul_mem (C_mem_substSubring_iff.mpr (hP i)) (pow_mem hx i)
 
 end CommRing
 
