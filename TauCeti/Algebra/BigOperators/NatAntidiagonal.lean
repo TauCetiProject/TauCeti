@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Module.Defs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Sums and products over the antidiagonals of `ℕ × ℕ`
@@ -135,17 +136,9 @@ the terms at `(n - 2k, 2k)`. -/
 theorem sum_antidiagonal_eq_sum_range_two_mul [AddCommMonoid M] (n : ℕ) {f : ℕ × ℕ → M}
     (hf : ∀ p ∈ antidiagonal n, ¬2 ∣ p.2 → f p = 0) :
     ∑ p ∈ antidiagonal n, f p = ∑ k ∈ range (n / 2 + 1), f (n - 2 * k, 2 * k) := by
-  rw [← sum_filter_of_ne fun p hp h ↦ not_not.mp fun h' ↦ h (hf p hp h')]
-  refine sum_nbij' (fun p ↦ p.2 / 2) (fun k ↦ (n - 2 * k, 2 * k)) ?_ ?_ ?_ ?_ ?_
-  · simp only [mem_filter, mem_antidiagonal, mem_range]; omega
-  · simp only [mem_filter, mem_antidiagonal, mem_range]; omega
-  · simp only [mem_filter, mem_antidiagonal, Prod.forall, Prod.mk.injEq]; omega
-  · simp
-  · rintro ⟨i, j⟩ hp
-    simp only [mem_filter, mem_antidiagonal] at hp
-    congr 1
-    simp only [Prod.mk.injEq]
-    omega
+  rw [← sum_antidiagonal_swap, sum_antidiagonal_eq_sum_range_succ_mk]
+  exact sum_range_succ_eq_sum_two_mul fun k hk ↦
+    hf _ (mem_antidiagonal.2 (Nat.sub_add_cancel hk)) (by simp)
 
 /-- Weighting the terms `f (i, j)` with `i + j = k + 1` by `k + 1 = i + j` splits their sum into
 the parts weighted by `i` and by `j`, reindexed over `i + j = k`:
