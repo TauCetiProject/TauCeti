@@ -432,11 +432,12 @@ instance instDecidableRelCompleteBipartiteGraphAdj {W : Type*} :
 
 section CompleteBipartite
 
-variable {α β : Type*} [Fintype α] [Fintype β]
+variable {α β : Type*}
 
 /-- In `completeBipartiteGraph α β` a vertex of `α` has degree `|β|`. -/
 @[simp]
-theorem degree_completeBipartiteGraph_inl (a : α) :
+theorem degree_completeBipartiteGraph_inl [Fintype β] (a : α)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inl a))] :
     (completeBipartiteGraph α β).degree (.inl a) = Fintype.card β := by
   rw [← ncard_neighborSet, show (completeBipartiteGraph α β).neighborSet (.inl a) = Set.range .inr
     by ext (_ | _) <;> simp, Set.ncard_range_of_injective Sum.inr_injective,
@@ -444,11 +445,14 @@ theorem degree_completeBipartiteGraph_inl (a : α) :
 
 /-- In `completeBipartiteGraph α β` a vertex of `β` has degree `|α|`. -/
 @[simp]
-theorem degree_completeBipartiteGraph_inr (b : β) :
+theorem degree_completeBipartiteGraph_inr [Fintype α] (b : β)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inr b))] :
     (completeBipartiteGraph α β).degree (.inr b) = Fintype.card α := by
   rw [← ncard_neighborSet, show (completeBipartiteGraph α β).neighborSet (.inr b) = Set.range .inl
     by ext (_ | _) <;> simp, Set.ncard_range_of_injective Sum.inl_injective,
     Nat.card_eq_fintype_card]
+
+variable [Fintype α] [Fintype β]
 
 /-- `K_{m,m}` is `m`-regular. -/
 theorem isRegularOfDegree_completeBipartiteGraph (h : Fintype.card α = Fintype.card β) :
@@ -460,7 +464,7 @@ end CompleteBipartite
 /-- **A `k`-regular bipartite graph on `2k` vertices is `K_{k,k}`**: each colour class has `k`
 vertices, and each vertex is adjacent to all `k` vertices of the other class. -/
 theorem IsRegularOfDegree.nonempty_iso_completeBipartiteGraph [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsRegularOfDegree k) (hb : G.IsBipartite)
+    [G.LocallyFinite] {k : ℕ} (hG : G.IsRegularOfDegree k) (hb : G.IsBipartite)
     (hV : Fintype.card V = 2 * k) {α β : Type*} [Fintype α] [Fintype β]
     (hα : Fintype.card α = k) (hβ : Fintype.card β = k) :
     Nonempty (G ≃g completeBipartiteGraph α β) := by
