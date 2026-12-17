@@ -40,11 +40,10 @@ namespace TauCeti
 /-- If inverse iterates converge pointwise to one, the Haar factor is at least one. -/
 theorem one_le_mulEquivHaarChar_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : 1 ≤ (mulEquivHaarChar D : ℝ≥0∞) := by
-  let m : Measure V := haar
   by_contra! hlt
   obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
-  have hsum : (∑' n : ℕ, m (D.symm^[n] ⁻¹' K)) ≠ ∞ := by
-    simp_rw [measure_preimage_iterate_symm m D]
+  have hsum : (∑' n : ℕ, (haar : Measure V) (D.symm^[n] ⁻¹' K)) ≠ ∞ := by
+    simp_rw [measure_preimage_iterate_symm (haar : Measure V) D]
     rw [ENNReal.tsum_mul_right]
     exact ENNReal.mul_ne_top (tsum_geometric_lt_top.mpr hlt).ne hK.measure_lt_top.ne
   obtain ⟨v, hv⟩ := (ae_eventually_notMem hsum).exists

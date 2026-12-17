@@ -42,6 +42,12 @@ It also shows that for a compatible tower `R → B ↪ R_a`, localizing `B` at `
 so `Spec B ⟶ Spec R` is an isomorphism over the basic open `D(a)`. The map from `R` need not
 be injective. This is the local reason why an affine blowup changes nothing away from its center.
 
+A scheme `V` affine over a quasi-compact open `U` of `Spec R` is recovered from an `R`-algebra `B`
+as the restriction of `Spec B` to `U` once `B` agrees with `Γ(V, ⊤)` on each basic open `D(r)`
+of a cover of `U`, that is, after inverting `r`. Unlike the pushout criterion, this asks for no
+description of `Γ(V, ⊤)` in terms of `Γ(U, ⊤)` and `B`. It identifies a finite étale cover of a
+punctured spectrum with the restriction of an algebra built by formal glueing.
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.precompEquivOfIsIsoAppTop`: for `j : P ⟶ Q` inducing an
@@ -125,6 +131,18 @@ be injective. This is the local reason why an affine blowup changes nothing away
 * `TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_isPushout`: a scheme affine over a
   quasi-compact open `U` of `Spec R` whose ring of functions is `Γ(U, ⊤) ⊗[R] B` is the
   restriction of `Spec B` to `U`.
+* `TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_opensRange_eq`: for a quasi-compact
+  quasi-separated scheme `Y` over `Spec R`, the functions on the preimage of a basic open `D(r)` are
+  `Γ(Y, ⊤)_r`.
+* `TauCeti.AlgebraicGeometry.Spec.isLocalization_away_pullback_fst_ι_basicOpen`: for a
+  quasi-compact quasi-separated scheme `V` over an open `U` of `Spec R`, the functions on the part
+  of `V` over a basic open `D(r)` are `Γ(V, ⊤)_r`.
+* `TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_bijective_awayMap`: a scheme affine over a
+  quasi-compact open `U` of `Spec R`, covered by basic opens `D(r)`, is the restriction of `Spec B`
+  to `U` once its ring of functions agrees with `B` after inverting each `r`.
+* `TauCeti.AlgebraicGeometry.Spec.bijective_awayMap_appTop_pullback_fst_ι`: for a quasi-compact
+  quasi-separated scheme `Y` over `Spec R` and `D(r)` inside a quasi-compact open `U`, restriction
+  of functions from `Y` to its part over `U` becomes bijective after inverting `r`.
 * `TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom`: a commutative square of commutative rings
   gives a commutative square of their spectra.
 * `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for a morphism `f : T' ⟶ T` of affine
@@ -839,6 +857,149 @@ theorem Spec.isPullback_toSpecΓ_of_isPushout {R : CommRingCat.{u}} {U : (Spec R
       toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
   simpa only [hU] using
     (Scheme.isPullback_toSpecΓ_toSpecΓ f).paste_vert (isPullback_SpecMap_of_isPushout _ _ _ _ H)
+
+/-- Let `p : Y ⟶ Spec R` be a morphism from a quasi-compact quasi-separated scheme, `r ∈ R`, and
+`j : Z ⟶ Y` an open immersion onto the preimage of the basic open `D(r)`. Then `Γ(Z, ⊤)` is the
+localization of `Γ(Y, ⊤)` away from the image of `r`, as a `Γ(Y, ⊤)`-algebra through `j`. -/
+theorem Spec.isLocalization_away_of_opensRange_eq {R : CommRingCat.{u}} {Y Z : Scheme.{u}}
+    [CompactSpace Y] [QuasiSeparatedSpace Y] (p : Y ⟶ Spec R) (j : Z ⟶ Y) [IsOpenImmersion j]
+    {r : R} (hj : j.opensRange = p ⁻¹ᵁ PrimeSpectrum.basicOpen r) :
+    letI := j.appTop.hom.toAlgebra
+    IsLocalization.Away (((Scheme.ΓSpecIso R).inv ≫ p.appTop) r) Γ(Z, ⊤) :=
+  j.isLocalization_app_of_inf_opensRange_eq isCompact_univ isQuasiSeparated_univ <| by
+    rw [top_inf_eq, hj, ← basicOpen_eq_of_affine, Scheme.preimage_basicOpen_top,
+      CommRingCat.comp_apply]
+
+/-- Let `f : V ⟶ U` be a morphism from a quasi-compact quasi-separated scheme to an open subscheme
+`U` of `Spec R`, and `r ∈ R`. The functions on the part of `V` over the basic open `D(r)` are the
+localization of `Γ(V, ⊤)` away from the image of `r`, as a `Γ(V, ⊤)`-algebra by restriction. -/
+theorem Spec.isLocalization_away_pullback_fst_ι_basicOpen {R : CommRingCat.{u}}
+    {U : (Spec R).Opens} {V : Scheme.{u}} [CompactSpace V] [QuasiSeparatedSpace V] (f : V ⟶ U)
+    (r : R) :
+    letI := (Limits.pullback.fst f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι).appTop.hom.toAlgebra
+    IsLocalization.Away (((Scheme.ΓSpecIso R).inv ≫ (f ≫ U.ι).appTop) r)
+      Γ(Limits.pullback f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι, ⊤) :=
+  Spec.isLocalization_away_of_opensRange_eq (f ≫ U.ι) _ <| by
+    rw [Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι]
+    exact (Scheme.Hom.comp_preimage f U.ι _).symm
+
+/-- Let `U` be an open subscheme of `Spec R`, `f : V ⟶ U` an affine morphism from a quasi-compact
+scheme, and `r ∈ R` with `D(r) ⊆ U`. If an `R`-algebra `B` with a map `h : B ⟶ Γ(V, ⊤)` of
+`R`-algebras becomes isomorphic to `Γ(V, ⊤)` after inverting `r`, then the part of `V` over `D(r)`
+is the restriction of `Spec B` to `D(r)`. -/
+private theorem Spec.isPullback_pullback_ι_basicOpen_of_bijective_awayMap {R : CommRingCat.{u}}
+    {U : (Spec R).Opens} {V : Scheme.{u}} [CompactSpace V] (f : V ⟶ U) [IsAffineHom f]
+    {B : CommRingCat.{u}} {g : R ⟶ B} {h : B ⟶ Γ(V, ⊤)}
+    (hgh : g ≫ h = (Scheme.ΓSpecIso R).inv ≫ (f ≫ U.ι).appTop) {r : R}
+    (hr : PrimeSpectrum.basicOpen r ≤ U)
+    (hs : Function.Bijective (Localization.awayMap h.hom (g r))) :
+    IsPullback (Limits.pullback.snd f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι)
+      (Limits.pullback.fst f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι ≫ V.toSpecΓ ≫ Spec.map h)
+      ((U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι ≫ U.ι) (Spec.map g) := by
+  have : QuasiSeparatedSpace V := quasiSeparatedSpace_of_quasiSeparated (f ≫ U.ι)
+  set E : (Spec R).Opens := PrimeSpectrum.basicOpen r
+  set D : U.toScheme.Opens := U.ι ⁻¹ᵁ E
+  -- Apply the pushout criterion to the part of `V` over `D(r)`, a scheme over `W = D(r)`.
+  let W := U.ι ''ᵁ D
+  have hDr : W = E := (U.ι.image_preimage_eq_opensRange_inf E).trans <| by
+    rw [Scheme.Opens.opensRange_ι, inf_eq_right]
+    exact hr
+  let e := U.ι.isoImage D
+  have : CompactSpace W := isCompact_iff_compactSpace.mp <| by
+    rw [hDr]; exact PrimeSpectrum.isCompact_basicOpen r
+  let f' := Limits.pullback.snd f D.ι ≫ e.hom
+  let h' := h ≫ (Limits.pullback.fst f D.ι).appTop
+  have : IsAffineHom f' :=
+    have : IsAffineHom (Limits.pullback.snd f D.ι) :=
+      MorphismProperty.of_isPullback (P := @IsAffineHom.{u}) (.of_hasPullback _ _) ‹_›
+    inferInstanceAs (IsAffineHom (Limits.pullback.snd f D.ι ≫ e.hom))
+  have hpush : IsPushout ((Scheme.ΓSpecIso R).inv ≫ W.ι.appTop) g f'.appTop h' := by
+    let := ((Scheme.ΓSpecIso R).inv ≫ W.ι.appTop).hom.toAlgebra
+    let := h'.hom.toAlgebra
+    have : IsLocalization.Away r Γ(W, ⊤) := Spec.isLocalization_away_of_eq_basicOpen hDr
+    -- The part of `V` over `D(r)` has functions `Γ(V, ⊤)_r`, which is `B_r` by hypothesis.
+    have : IsLocalization (Submonoid.map g.hom (.powers r)) Γ(Limits.pullback f D.ι, ⊤) := by
+      let := (Limits.pullback.fst f D.ι).appTop.hom.toAlgebra
+      have hK := Spec.isLocalization_away_pullback_fst_ι_basicOpen f r
+      rw [← hgh, CommRingCat.comp_apply] at hK
+      rw [Submonoid.map_powers]
+      -- The algebra maps out of `Γ(V, ⊤)` and `B` are restriction and `h'`, by definition of
+      -- `RingHom.toAlgebra`.
+      exact (IsLocalization.Away.bijective_awayMap_iff (L := Γ(Limits.pullback f D.ι, ⊤)) h.hom
+        (g r) (CommRingCat.hom_comp h (Limits.pullback.fst f D.ι).appTop).symm).mp hs
+    have hw : (Scheme.ΓSpecIso R).inv ≫ W.ι.appTop ≫ f'.appTop = g ≫ h' := by
+      rw [← Scheme.Hom.comp_appTop, show f' ≫ W.ι = Limits.pullback.fst f D.ι ≫ f ≫ U.ι by
+        simp [f', e, W, Limits.pullback.condition_assoc], Scheme.Hom.comp_appTop,
+        reassoc_of% hgh]
+    exact (CommRingCat.isPushout_of_isLocalization g.hom f'.appTop.hom
+      congr(($hw).hom) (.powers r)).flip
+  refine (Spec.isPullback_toSpecΓ_of_isPushout f' hpush).of_iso (Iso.refl _) e.symm (Iso.refl _)
+    (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp [f']
+  · simp [h', Scheme.toSpecΓ_naturality_assoc]
+  · simp [e]
+  · simp
+
+/-- Let `U` be a quasi-compact open subscheme of `Spec R`, covered by the basic opens `D(r)` for
+`r` in a set `s`, and `f : V ⟶ U` an affine morphism. If an `R`-algebra `B` with a map
+`h : B ⟶ Γ(V, ⊤)` of `R`-algebras becomes isomorphic to `Γ(V, ⊤)` after inverting each `r ∈ s`,
+then `V` is the restriction of `Spec B` to `U`, with `V ⟶ Spec B` induced by `h`. -/
+theorem Spec.isPullback_toSpecΓ_of_bijective_awayMap {R : CommRingCat.{u}}
+    {U : (Spec R).Opens} [CompactSpace U] {V : Scheme.{u}} (f : V ⟶ U) [IsAffineHom f]
+    {B : CommRingCat.{u}} {g : R ⟶ B} {h : B ⟶ Γ(V, ⊤)}
+    (hgh : g ≫ h = (Scheme.ΓSpecIso R).inv ≫ (f ≫ U.ι).appTop) {s : Set R}
+    (hU : U = ⨆ r : s, PrimeSpectrum.basicOpen r.val)
+    (hs : ∀ r ∈ s, Function.Bijective (Localization.awayMap h.hom (g r))) :
+    IsPullback f (V.toSpecΓ ≫ Spec.map h) U.ι (Spec.map g) := by
+  have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace f
+  let D (r : s) : U.toScheme.Opens := U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r.val
+  have hD : ⨆ r, D r = ⊤ := by
+    refine eq_top_iff.mpr fun x _ ↦ ?_
+    have hx : U.ι x ∈ ⨆ r : s, PrimeSpectrum.basicOpen r.val := hU ▸ x.property
+    obtain ⟨r, hr⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨r, hr⟩
+  -- Being a pullback is checked on the cover of `U` by the opens `D(r)`, whose members are the
+  -- inclusions of the `D r` by definition.
+  refine Scheme.isPullback_of_openCover _ _ _ _ (U.toScheme.openCoverOfIsOpenCover D hD)
+    fun (r : s) ↦ Spec.isPullback_pullback_ι_basicOpen_of_bijective_awayMap f hgh ?_
+      (hs r.val r.property)
+  rw [hU]
+  exact le_iSup (fun r : s ↦ (PrimeSpectrum.basicOpen r.val : (Spec R).Opens)) r
+
+/-- Let `Y` be a quasi-compact quasi-separated scheme over `Spec R`, for instance an affine one,
+`U` a quasi-compact open subscheme of `Spec R` and `r ∈ R` with `D(r) ⊆ U`. Restriction of
+functions from `Y` to its part over `U` becomes bijective after inverting the image of `r`: both
+sides are then the functions on the part of `Y` over `D(r)`. -/
+theorem Spec.bijective_awayMap_appTop_pullback_fst_ι {R : CommRingCat.{u}}
+    {U : (Spec R).Opens} [CompactSpace U] {Y : Scheme.{u}} [CompactSpace Y]
+    [QuasiSeparatedSpace Y] (p : Y ⟶ Spec R) {r : R}
+    (hr : PrimeSpectrum.basicOpen r ≤ U) :
+    Function.Bijective (Localization.awayMap (Limits.pullback.fst p U.ι).appTop.hom
+      (((Scheme.ΓSpecIso R).inv ≫ p.appTop) r)) := by
+  let E : (Spec R).Opens := PrimeSpectrum.basicOpen r
+  let D : U.toScheme.Opens := U.ι ⁻¹ᵁ E
+  let P : Scheme.{u} := Limits.pullback p U.ι
+  have : CompactSpace P := QuasiCompact.compactSpace_of_compactSpace (Limits.pullback.snd p U.ι)
+  have : QuasiSeparatedSpace P := quasiSeparatedSpace_of_quasiSeparated (Limits.pullback.fst p U.ι)
+  let i := Limits.pullback.fst (Limits.pullback.snd p U.ι) D.ι
+  -- The functions on the part of `Y` over `D(r)` are a localization of the functions on its part
+  -- over `U` ...
+  let := i.appTop.hom.toAlgebra
+  have hP := Spec.isLocalization_away_pullback_fst_ι_basicOpen (Limits.pullback.snd p U.ι) r
+  rw [← Limits.pullback.condition, Scheme.Hom.comp_appTop, ← Category.assoc,
+    CommRingCat.comp_apply] at hP
+  -- ... and of `Γ(Y, ⊤)`, since this part is the basic open of `r` in `Y`.
+  let := (i ≫ Limits.pullback.fst p U.ι).appTop.hom.toAlgebra
+  have : IsLocalization.Away (((Scheme.ΓSpecIso R).inv ≫ p.appTop) r)
+      Γ(Limits.pullback (Limits.pullback.snd p U.ι) D.ι, ⊤) :=
+    Spec.isLocalization_away_of_opensRange_eq p _ <| by
+      -- Its image in `Y` is the preimage of `U ⊓ D(r) = D(r)`.
+      simpa [i, D, Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_pullbackFst,
+        IsOpenImmersion.image_preimage_eq_preimage_image_of_isPullback
+          (IsPullback.of_hasPullback p U.ι).flip, Scheme.Hom.image_preimage_eq_opensRange_inf]
+        using congrArg (p ⁻¹ᵁ ·) (inf_eq_right.mpr hr)
+  exact (IsLocalization.Away.bijective_awayMap_iff _ _
+    congr(($(Scheme.Hom.comp_appTop i (Limits.pullback.fst p U.ι))).hom).symm).mpr this
 
 open TensorProduct in
 /-- For a morphism `f : T' ⟶ T` of affine `S`-schemes, the scheme `Spec (Γ(T', 𝒪) ⊗[Γ(T, 𝒪)]
