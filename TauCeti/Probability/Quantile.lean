@@ -136,6 +136,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurePreserving_quantile`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
+* `MeasureTheory.Measure.setIntegral_comp_quantile_eq_integral` — the integral over the levels of
+  a function composed with the quantile function is its integral against the law;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
   `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
@@ -1159,6 +1161,15 @@ theorem measurePreserving_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] 
     MeasurePreserving μ.quantile (volume.restrict (Ioo (0 : ℝ) 1)) μ :=
   ⟨measurable_quantile μ, map_quantile_volume_Ioo μ⟩
 
+/-- **Integrals over the levels.** The integral over the levels `Ioo 0 1` of a function composed
+with the quantile function of a real probability law is its integral against the law. -/
+theorem setIntegral_comp_quantile_eq_integral (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    (hf : AEStronglyMeasurable f μ) :
+    ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ t, f t ∂μ := by
+  rw [← integral_map (measurable_quantile μ).aemeasurable
+    (by rwa [map_quantile_volume_Ioo]), map_quantile_volume_Ioo]
+
 /-- The quantile function of a real probability law (or the zero measure) is integrable on the
 levels `Ioo 0 1` exactly when the law has a finite first moment. -/
 theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
@@ -1196,8 +1207,7 @@ theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbability
     ∫ t in Ioo 0 1, μ.quantile t = ∫ x, x ∂μ := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
   · simp
-  rw [← integral_map (f := fun x ↦ x) (measurable_quantile μ).aemeasurable
-    aestronglyMeasurable_id, map_quantile_volume_Ioo]
+  exact setIntegral_comp_quantile_eq_integral μ aestronglyMeasurable_id
 
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can

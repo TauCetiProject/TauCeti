@@ -70,6 +70,9 @@ combination of the simple coroots.
 * `TauCeti.IsDominantIntegral.isIntegralWeight`: every dominant integral weight is integral.
 * `TauCeti.IsHighestWeightVector.isDominantIntegral`: the weight of a highest weight vector in a
   finite-dimensional module is dominant integral.
+* `TauCeti.IsHighestWeightVector.exists_nat_apply_coroot_of_pow_toEnd_eq_zero`: in any module, the
+  weight of a highest weight vector takes a natural value on the coroot of a positive root whose
+  lowering vector has a power annihilating it.
 
 ## Implementation notes
 
@@ -391,6 +394,24 @@ theorem IsDominantIntegral.isIntegralWeight {lam : Dual K H}
       map_neg] at hn
     push_cast
     linear_combination -hn
+
+/-! ### Integrality from a nilpotent lowering vector -/
+
+/-- **A highest weight vector annihilated by a power of a lowering vector takes a natural value on
+that coroot.** If `v` is a highest weight vector of weight `lam`, `α` is a positive root and a power
+of a nonzero vector `f` of the root space of `-α` annihilates `v`, then `lam(α^∨)` is a natural
+number. This is `TauCeti.exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero` in the direction of
+`α`, whose root space annihilates `v` because `α` is positive. Unlike
+`TauCeti.IsHighestWeightVector.isDominantIntegral`, this asks for no finite-dimensionality. -/
+theorem IsHighestWeightVector.exists_nat_apply_coroot_of_pow_toEnd_eq_zero {lam : Dual K H}
+    {v : M} (hv : IsHighestWeightVector b lam v) {i : H.root}
+    (hi : i ∈ posRoots (IsKilling.rootSystem H) b) {f : L}
+    (hf : f ∈ rootSpace H ((-(i : Weight K H L) : Weight K H L) : H → K)) (hf0 : f ≠ 0) {k : ℕ}
+    (hk : ((toEnd K L M f) ^ k) v = 0) :
+    ∃ n : ℕ, lam ((IsKilling.rootSystem H).coroot i) = (n : K) := by
+  rw [IsKilling.rootSystem_coroot_apply]
+  exact exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero hv.ne_zero (hv.lie_eq_smul _)
+    (fun _ he ↦ hv.lie_eq_zero_of_mem_rootSpace hi he) hf hf0 hk
 
 /-! ### The weight of a highest weight vector is dominant integral -/
 
