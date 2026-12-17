@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import TauCeti.LinearAlgebra.Pi.Kernel
-import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.Data.Matrix.Mul
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -47,6 +48,12 @@ automorphism of `Aᴺ` carries `ker φ` onto `F_S`. The standard charts cover `S
 product of the localizations of a finite Zariski cover. That extension is faithfully flat and
 finitely presented (`TauCeti.GeneralLinear.exists_faithfullyFlat_grassmannianOrbitPoint_eq`).
 
+The lifting is proved in a relative form, used for flags in
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Flag`: given an invertible `g` and
+`U ⊆ S`, a point containing the vectors `g eⱼ`, `j ∈ U`, becomes `g h · F_S` with `h` fixing these
+`eⱼ` (`TauCeti.GeneralLinear.exists_faithfullyFlat_grassmannianOrbitPoint_mul_eq`). The charts
+used are those at the vectors `g e_(σ i)` with `σ i ∉ U`.
+
 ## Main declarations
 
 All declarations below are in the `TauCeti.GeneralLinear` namespace.
@@ -54,6 +61,12 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `grassmannianOrbitPoint R S g`: the point `g · F_S` of the Grassmannian over `A`.
 * `grassmannianOrbitPoint_eq_iff`: `g · F_S = g' · F_S` exactly when `g⁻¹ g'` stabilizes `F_S`.
 * `map_grassmannianOrbitPoint`: naturality in the value algebra.
+* `grassmannianOrbitPoint_mono`: `g · F_S ⊆ g · F_T` for `S ⊆ T`.
+* `grassmannianOrbitPoint_mul_of_forall_mulVec_single`: a matrix fixing the `eⱼ`, `j ∈ S`, does
+  not move `F_S`.
+* `exists_faithfullyFlat_grassmannianOrbitPoint_mul_eq`: a point of the Grassmannian containing
+  the vectors `g eⱼ`, `j ∈ U`, becomes `g h · F_S` with `h` fixing these `eⱼ`, after a faithfully
+  flat, finitely presented extension.
 * `exists_faithfullyFlat_grassmannianOrbitPoint_eq`: every point of the Grassmannian becomes an
   orbit point after a faithfully flat, finitely presented extension.
 * `grassmannianOrbitPoints`: the orbit map on functors of points, locally surjective for the fppf
@@ -124,6 +137,16 @@ theorem mem_grassmannianOrbitPoint_iff (g : GL (Fin N) A) (x : A ⊗[R] (Fin N �
         TensorProduct.piScalarRight R A A (Fin N) x) i = 0 := by
   simp [grassmannianOrbitPoint, orbitQuotientMap, funext_iff]
 
+/-- The vector `g eⱼ` lies in `g · F_S` for `j ∈ S`. -/
+theorem piScalarRight_symm_mulVec_single_mem_grassmannianOrbitPoint (g : GL (Fin N) A) {j : Fin N}
+    (hj : j ∈ S) :
+    (TensorProduct.piScalarRight R A A (Fin N)).symm
+        ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1) ∈
+      (grassmannianOrbitPoint R S g).toSubmodule := by
+  rw [mem_grassmannianOrbitPoint_iff, LinearEquiv.apply_symm_apply,
+    GeneralLinearGroup.inv_mulVec_mulVec]
+  exact fun i hi ↦ Pi.single_eq_of_ne (by rintro rfl; exact hi hj) _
+
 /-- **The fibres of the orbit map.** Two invertible matrices `g` and `g'` carry `F_S` to the same
 submodule exactly when `g⁻¹ g'` stabilizes `F_S`, that is, when its `(i, j)` entry vanishes for
 `i ∉ S` and `j ∈ S`. -/
@@ -133,13 +156,7 @@ theorem grassmannianOrbitPoint_eq_iff (g g' : GL (Fin N) A) :
   constructor
   · intro h i hi j hj
     -- `g' eⱼ` lies in `g' · F_S = g · F_S`
-    have hx : (TensorProduct.piScalarRight R A A (Fin N)).symm (↑g' *ᵥ Pi.single j 1) ∈
-        (grassmannianOrbitPoint R S g').toSubmodule := by
-      rw [mem_grassmannianOrbitPoint_iff, LinearEquiv.apply_symm_apply, Matrix.mulVec_mulVec,
-        ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel, Matrix.GeneralLinearGroup.coe_one,
-        Matrix.one_mulVec]
-      intro i hi
-      exact Pi.single_eq_of_ne (by rintro rfl; exact hi hj) _
+    have hx := piScalarRight_symm_mulVec_single_mem_grassmannianOrbitPoint (R := R) g' hj
     rw [← h, mem_grassmannianOrbitPoint_iff, LinearEquiv.apply_symm_apply,
       Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] at hx
     simpa [Matrix.mulVec_single_one] using hx i hi
@@ -179,61 +196,165 @@ theorem map_grassmannianOrbitPoint (f : A →ₐ[R] B) (g : GL (Fin N) A) :
   rw [TensorProduct.piScalarRight_rTensor A, hg]
   exact h.symm
 
+/-- **Orbit points are monotone in the coordinate set.** For `S ⊆ T`, `g · F_S ⊆ g · F_T`. -/
+theorem grassmannianOrbitPoint_mono {T : Finset (Fin N)} (hST : S ⊆ T) (g : GL (Fin N) A) :
+    (grassmannianOrbitPoint R S g).toSubmodule ≤ (grassmannianOrbitPoint R T g).toSubmodule := by
+  intro x hx
+  rw [mem_grassmannianOrbitPoint_iff] at hx ⊢
+  exact fun i hi ↦ hx i fun h ↦ hi (hST h)
+
+/-- **Matrices fixing a coordinate subspace pointwise do not move it.** If `h` fixes the standard
+basis vectors `eⱼ` for `j ∈ S`, then `g h · F_S = g · F_S`. -/
+theorem grassmannianOrbitPoint_mul_of_forall_mulVec_single (g h : GL (Fin N) A)
+    (hh : ∀ j ∈ S, (↑h : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1 = Pi.single j 1) :
+    grassmannianOrbitPoint R S (g * h) = grassmannianOrbitPoint R S g := by
+  rw [grassmannianOrbitPoint_eq_iff, _root_.mul_inv_rev, inv_mul_cancel_right]
+  intro i hi j hj
+  -- the `j`th column of `h⁻¹` is `h⁻¹ eⱼ = h⁻¹ (h eⱼ) = eⱼ`
+  have h' := GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq (hh j hj)
+  rw [Matrix.mulVec_single_one_eq_single_one_iff] at h'
+  rw [h' i, Matrix.one_apply_ne (by rintro rfl; exact hi hj)]
+
 end OrbitPoint
 
 section Lift
 
-variable {R : Type u} [CommRing R] {N : ℕ} {S : Finset (Fin N)} {A : Type u} [CommRing A]
+variable {R : Type u} [CommRing R] {N : ℕ} {S U : Finset (Fin N)} {A : Type v} [CommRing A]
   [Algebra R A]
 
-/-- **Points of a standard chart are orbit points.** A point `W` in the chart at a family of
-standard basis vectors `e_(σ i)` is `g · F_S` for some invertible matrix `g`. -/
-theorem exists_grassmannianOrbitPoint_eq_of_mem_chart
+/-- **Chart points are translated orbit points, relative to a fixed subspace.** Let `g` be an
+invertible matrix and `U ⊆ S`. A point `W` containing the vectors `g eⱼ` for `j ∈ U`, in the chart
+at vectors `g e_(σ i)`, is `g h · F_S` for some invertible matrix `h` fixing the
+`eⱼ` for `j ∈ U`. -/
+theorem exists_grassmannianOrbitPoint_mul_eq_of_mem_chart (hUS : U ⊆ S) (g : GL (Fin N) A)
     (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A)) (σ : Fin Sᶜ.card → Fin N)
-    (hW : W ∈ chart A fun i ↦ (1 : A) ⊗ₜ[R] (Pi.single (σ i) 1 : Fin N → R)) :
-    ∃ g : GL (Fin N) A, grassmannianOrbitPoint R S g = W := by
+    (hW : W ∈ chart A fun i ↦ (TensorProduct.piScalarRight R A A (Fin N)).symm
+      ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single (σ i) 1))
+    (hU : ∀ j ∈ U, (TensorProduct.piScalarRight R A A (Fin N)).symm
+      ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1) ∈ W.toSubmodule) :
+    ∃ h : GL (Fin N) A, grassmannianOrbitPoint R S (g * h) = W ∧
+      ∀ j ∈ U, (↑h : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1 = Pi.single j 1 := by
   let e := TensorProduct.piScalarRight R A A (Fin N)
   let φ := (chartEquiv A _ ⟨W, hW⟩).val
-  have he (j : Fin N) : e.symm (Pi.single j 1) = (1 : A) ⊗ₜ[R] (Pi.single j 1 : Fin N → R) :=
-    TensorProduct.piScalarRight_symm_single R A A (Fin N) 1 j
-  obtain ⟨k, hk⟩ := LinearMap.exists_linearEquiv_forall_eq_zero_iff S rfl σ
-    (φ ∘ₗ e.symm.toLinearMap)
-    fun i ↦ by simp [he, φ]
-  let g : GL (Fin N) A :=
+  have hφW (x : A ⊗[R] (Fin N → R)) : φ x = 0 ↔ x ∈ W.toSubmodule := by
+    rw [← LinearMap.mem_ker, ker_chartEquiv_apply]
+  -- `ψ = φ ∘ g` has kernel `g⁻¹ W`, sends `e_(σ i)` to `eᵢ`, and kills the `eⱼ`, `j ∈ U`
+  obtain ⟨k, hk, hkU⟩ := LinearMap.exists_linearEquiv_forall_eq_zero_iff S U hUS rfl σ
+    (φ ∘ₗ e.symm.toLinearMap ∘ₗ (↑g : Matrix (Fin N) (Fin N) A).mulVecLin)
+    (fun i ↦ (chartEquiv A _ ⟨W, hW⟩).property i) fun j hj ↦ (hφW _).mpr (hU j hj)
+  let h : GL (Fin N) A :=
     (GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv k))⁻¹
-  have hg (v : Fin N → A) : (↑g⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ v = k v := by
+  have hh (v : Fin N → A) : (↑h⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ v = k v := by
     rw [inv_inv, ← Matrix.mulVecLin_apply, ← GeneralLinearGroup.toLin_apply,
       MulEquiv.apply_symm_apply]
     exact congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv k) v
-  refine ⟨g, Grassmannian.ext ?_⟩
-  ext x
-  rw [mem_grassmannianOrbitPoint_iff, hg, hk, ← ker_chartEquiv_apply _ ⟨W, hW⟩]
-  -- the goal applies `φ ∘ₗ e.symm` to `e x`, where `e` is a local abbreviation
-  change φ (e.symm (e x)) = 0 ↔ _
-  rw [LinearEquiv.symm_apply_apply, LinearMap.mem_ker]
+  refine ⟨h, Grassmannian.ext ?_, fun j hj ↦ ?_⟩
+  · ext x
+    rw [mem_grassmannianOrbitPoint_iff, _root_.mul_inv_rev, Matrix.GeneralLinearGroup.coe_mul,
+      ← Matrix.mulVec_mulVec, hh, hk, ← hφW]
+    -- unfold the composite `ψ = φ ∘ e⁻¹ ∘ g` applied to `g⁻¹ (e x)`
+    change φ (e.symm ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ
+      ((↑g⁻¹ : Matrix (Fin N) (Fin N) A) *ᵥ e x))) = 0 ↔ φ x = 0
+    rw [GeneralLinearGroup.mulVec_inv_mulVec, LinearEquiv.symm_apply_apply]
+  · -- `h eⱼ = h (h⁻¹ eⱼ) = eⱼ`, as `h⁻¹ eⱼ = k eⱼ = eⱼ`
+    conv_lhs => rw [← hkU j hj, ← hh]
+    rw [GeneralLinearGroup.mulVec_inv_mulVec]
 
-/-- **Points lift Zariski-locally.** For every point `W` of the Grassmannian over `A` there are
-finitely many elements of `A` generating the unit ideal such that, for each of them `c`, the image
-of `W` over `A[1/c]` is an orbit point `g · F_S`. -/
-theorem exists_span_eq_top_forall_exists_grassmannianOrbitPoint_eq
-    (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A)) :
+/-- **Relative lifts exist Zariski-locally.** Let `g` be an invertible matrix, `U ⊆ S`, and `W` a
+point of the Grassmannian containing the vectors `g eⱼ` for `j ∈ U`. There are finitely many
+elements of `A` generating the unit ideal such that, for each of them `c`, the image of `W` over
+`A[1/c]` is `g h · F_S` for an invertible matrix `h` fixing the `eⱼ` for `j ∈ U`. -/
+theorem exists_span_eq_top_forall_exists_grassmannianOrbitPoint_mul_eq (hUS : U ⊆ S)
+    (g : GL (Fin N) A) (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A))
+    (hU : ∀ j ∈ U, (TensorProduct.piScalarRight R A A (Fin N)).symm
+      ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1) ∈ W.toSubmodule) :
     ∃ s : Finset A, Ideal.span (s : Set A) = ⊤ ∧ ∀ c ∈ s,
-      ∃ g : GL (Fin N) (Localization.Away c), grassmannianOrbitPoint R S g =
-        map (IsScalarTower.toAlgHom R A (Localization.Away c)) W := by
-  let v : Fin N → A ⊗[R] (Fin N → R) := fun j ↦ (1 : A) ⊗ₜ[R] (Pi.single j 1 : Fin N → R)
+      ∃ h : GL (Fin N) (Localization.Away c),
+        grassmannianOrbitPoint R S
+            (GeneralLinearGroup.map (algebraMap A (Localization.Away c)) g * h) =
+          map (IsScalarTower.toAlgHom R A (Localization.Away c)) W ∧
+        ∀ j ∈ U, (↑h : Matrix (Fin N) (Fin N) (Localization.Away c)) *ᵥ Pi.single j 1 =
+          Pi.single j 1 := by
+  let e := TensorProduct.piScalarRight R A A (Fin N)
+  let v : Fin N → A ⊗[R] (Fin N → R) :=
+    fun j ↦ e.symm ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1)
   have hv : W.toSubmodule ⊔ Submodule.span A (Set.range v) = ⊤ := by
-    have : v = Algebra.TensorProduct.basis A (Pi.basisFun R (Fin N)) := by
-      funext j
-      simp [v, Algebra.TensorProduct.basis_apply]
-    rw [this, Basis.span_eq, sup_top_eq]
+    apply (Submodule.eq_top_iff_forall_basis_mem
+      ((Pi.basisFun A (Fin N)).map
+        ((GeneralLinearGroup.toLin g).toLinearEquiv.trans e.symm))).mpr
+    intro j
+    apply Submodule.mem_sup_right
+    apply Submodule.subset_span
+    refine ⟨j, ?_⟩
+    simp [v, Basis.map_apply]
   have h := iSup_chartLocus_eq_top W v hv
   rw [Ideal.iSup_eq_span, Ideal.span_eq_top_iff_finite] at h
   obtain ⟨s, hs, hspan⟩ := h
   refine ⟨s, hspan, fun c hc ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := Set.mem_iUnion.mp (hs hc)
-  refine exists_grassmannianOrbitPoint_eq_of_mem_chart _ σ ((map_mem_chart_iff _ W _).mpr ?_)
-  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hσ)
-    (IsLocalization.Away.algebraMap_isUnit c)
+  obtain ⟨y, hy⟩ := Set.mem_iUnion.mp (hs hc)
+  let f := IsScalarTower.toAlgHom R A (Localization.Away c)
+  -- the images of the vectors `g eⱼ` over `A[1/c]` are the vectors `f(g) eⱼ`
+  have hf (j : Fin N) : f.toLinearMap.rTensor (Fin N → R)
+      (e.symm ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1)) =
+      (TensorProduct.piScalarRight R (Localization.Away c) (Localization.Away c) (Fin N)).symm
+        ((↑(GeneralLinearGroup.map (algebraMap A (Localization.Away c)) g) :
+          Matrix (Fin N) (Fin N) (Localization.Away c)) *ᵥ Pi.single j 1) := by
+    rw [LinearEquiv.eq_symm_apply, TensorProduct.piScalarRight_rTensor A,
+      LinearEquiv.apply_symm_apply]
+    ext i
+    simp [f]
+  have hW := (map_mem_chart_iff_rTensor f W (v ∘ y)).mpr <|
+    Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hy)
+      (IsLocalization.Away.algebraMap_isUnit c)
+  simp only [Function.comp_apply, v, hf] at hW
+  refine exists_grassmannianOrbitPoint_mul_eq_of_mem_chart hUS _ _ y hW fun j hj ↦ ?_
+  rw [← hf]
+  exact rTensor_mem_map f (hU j hj)
+
+variable (R S) in
+/-- **Relative lifts exist fppf-locally.** Let `g` be an invertible matrix, `U ⊆ S`, and `W` a
+point of the Grassmannian of quotients of rank `#Sᶜ` of `A ⊗[R] Rᴺ` containing the vectors `g eⱼ`
+for `j ∈ U`. After a faithfully flat, finitely presented extension `φ : A → B`, the point `W`
+becomes `φ(g) h · F_S` for an invertible matrix `h` fixing the `eⱼ` for `j ∈ U`. -/
+theorem exists_faithfullyFlat_grassmannianOrbitPoint_mul_eq (hUS : U ⊆ S) (g : GL (Fin N) A)
+    (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A))
+    (hU : ∀ j ∈ U, (TensorProduct.piScalarRight R A A (Fin N)).symm
+      ((↑g : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1) ∈ W.toSubmodule) :
+    ∃ (B : CommAlgCat.{v} R) (φ : A →ₐ[R] B) (h : GL (Fin N) B),
+      φ.toRingHom.FaithfullyFlat ∧ φ.toRingHom.FinitePresentation ∧
+        grassmannianOrbitPoint R S (GeneralLinearGroup.map (φ : A →+* B) g * h) = map φ W ∧
+        ∀ j ∈ U, (↑h : Matrix (Fin N) (Fin N) B) *ᵥ Pi.single j 1 = Pi.single j 1 := by
+  obtain ⟨s, hs, h⟩ := exists_span_eq_top_forall_exists_grassmannianOrbitPoint_mul_eq hUS g W hU
+  choose h hh hhU using h
+  let L : s → Type v := fun c ↦ Localization.Away (c : A)
+  let φ : A →ₐ[R] ∀ c, L c := AlgHom.pi fun c ↦ IsScalarTower.toAlgHom R A (L c)
+  -- the matrix over the product whose components are the local lifts
+  let H : GL (Fin N) (∀ c, L c) := (GeneralLinearGroup.piEquiv L).symm fun c ↦ h c c.property
+  have hH (c : s) : GeneralLinearGroup.map (Pi.evalAlgHom R L c : (∀ c, L c) →+* L c) H =
+      h c c.property := by
+    ext i j
+    simp [H, GeneralLinearGroup.map_apply, GeneralLinearGroup.piEquiv_symm_apply]
+  obtain ⟨hflat, hfp⟩ := AlgHom.faithfullyFlat_finitePresentation_pi_localizationAway R s hs
+  refine ⟨CommAlgCat.of R (∀ c, L c), φ, H, hflat, hfp, ?_, fun j hj ↦ ?_⟩
+  · refine eq_of_forall_map_evalAlgHom fun c ↦ ?_
+    have hg : GeneralLinearGroup.map (Pi.evalAlgHom R L c : (∀ c, L c) →+* L c)
+        (GeneralLinearGroup.map (φ : A →+* ∀ c, L c) g) =
+          GeneralLinearGroup.map (algebraMap A (L c)) g := by
+      ext i j
+      simp [φ, GeneralLinearGroup.map_apply]
+    rw [map_grassmannianOrbitPoint, map_mul, hH, hg, ← Grassmannian.map_comp]
+    -- evaluating the product map `φ` at `c` is the localization map
+    exact hh c c.property
+  · -- the `j`th column of `H` is the family of the `j`th columns of the local lifts
+    apply Matrix.mulVec_single_one_eq_single_one_iff.mpr
+    intro i
+    funext c
+    have hc := Matrix.mulVec_single_one_eq_single_one_iff.mp (hhU c c.property j hj) i
+    have he := congrArg (fun M : GL (Fin N) (L c) ↦ (↑M : Matrix (Fin N) (Fin N) (L c)) i j) (hH c)
+    have hOne := GeneralLinearGroup.map_apply (Pi.evalRingHom L c) i j
+      (1 : GL (Fin N) (∀ c, L c))
+    simp only [map_one, GeneralLinearGroup.coe_one] at hOne
+    exact he.trans (hc.trans hOne)
 
 variable (R S) in
 /-- **Points of the Grassmannian lift to `GL_N` fppf-locally.** Every point `W` of the
@@ -242,27 +363,12 @@ faithfully flat, finitely presented extension of `A`: the product of the localiz
 Zariski cover of `Spec A` by standard charts. -/
 theorem exists_faithfullyFlat_grassmannianOrbitPoint_eq
     (W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A)) :
-    ∃ (B : CommAlgCat.{u} R) (φ : A →ₐ[R] B) (g : GL (Fin N) B),
+    ∃ (B : CommAlgCat.{v} R) (φ : A →ₐ[R] B) (g : GL (Fin N) B),
       φ.toRingHom.FaithfullyFlat ∧ φ.toRingHom.FinitePresentation ∧
         grassmannianOrbitPoint R S g = map φ W := by
-  obtain ⟨s, hs, h⟩ := exists_span_eq_top_forall_exists_grassmannianOrbitPoint_eq (S := S) W
-  choose g hg using h
-  let L : s → Type u := fun c ↦ Localization.Away (c : A)
-  let φ : A →ₐ[R] ∀ c, L c := AlgHom.pi fun c ↦ IsScalarTower.toAlgHom R A (L c)
-  -- the matrix over the product whose components are the local lifts
-  let G : GL (Fin N) (∀ c, L c) :=
-    (GeneralLinearGroup.piEquiv L).symm fun c ↦ g c c.property
-  obtain ⟨hflat, hfp⟩ := AlgHom.faithfullyFlat_finitePresentation_pi_localizationAway R s hs
-  refine ⟨CommAlgCat.of R (∀ c, L c), φ, G, hflat, hfp, ?_⟩
-  · refine eq_of_forall_map_evalAlgHom fun c ↦ ?_
-    have hG : GeneralLinearGroup.map (Pi.evalAlgHom R L c : (∀ c, L c) →+* L c) G =
-        g c c.property :=
-      by
-        ext i j
-        simp [G, GeneralLinearGroup.map_apply, GeneralLinearGroup.piEquiv_symm_apply]
-    rw [map_grassmannianOrbitPoint, hG, hg, ← Grassmannian.map_comp]
-    -- Evaluating the product map φ at c is the localization map.
-    congr 1
+  obtain ⟨B, φ, g, hflat, hfp, hg, -⟩ := exists_faithfullyFlat_grassmannianOrbitPoint_mul_eq R S
+    (Finset.empty_subset S) 1 W fun _ h ↦ (Finset.notMem_empty _ h).elim
+  exact ⟨B, φ, g, hflat, hfp, by rwa [map_one, one_mul] at hg⟩
 
 end Lift
 

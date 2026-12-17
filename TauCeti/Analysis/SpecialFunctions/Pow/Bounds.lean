@@ -186,6 +186,10 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `TauCeti.one_add_norm_add_le`: `1 + ‖x + y‖ ≤ (1 + ‖x‖) (1 + ‖y‖)`.
 * `TauCeti.one_add_norm_smul_add_smul_le`: `1 + ‖a • y + b • z‖ ≤ (1 + A R + B) (1 + ‖z‖)` for
   `‖a‖ ≤ A`, `‖b‖ ≤ B` and `‖y‖ ≤ R`.
+* `TauCeti.one_add_norm_smul_add_smul_pow_le`:
+  `(1 + ‖a • x + b • y‖) ^ m ≤ (1 + ‖x‖) ^ m * (1 + ‖y‖) ^ m` for `‖a‖ ≤ 1` and `‖b‖ ≤ 1`.
+* `TauCeti.one_add_norm_pow_mul_one_add_norm_pow_le`:
+  `(1 + ‖x‖) ^ i * (1 + ‖y‖) ^ j ≤ (1 + ‖x‖) ^ m * (1 + ‖y‖) ^ n` for `i ≤ m` and `j ≤ n`.
 * `TauCeti.one_add_norm_add_rpow_le_mul`: `(1 + ‖x + y‖) ^ p ≤ (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p`
   for any `p : ℝ`.
 * `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
@@ -784,6 +788,24 @@ theorem one_add_norm_smul_add_smul_le {𝕜 E : Type*} [NormedField 𝕜] [Semin
   nlinarith [norm_nonneg z, (norm_nonneg b).trans hb, mul_nonneg (norm_nonneg a) (norm_nonneg y),
     mul_nonneg (add_nonneg zero_le_one ((mul_nonneg (norm_nonneg a) (norm_nonneg y)).trans hAR))
       (norm_nonneg z)]
+
+/-- The polynomial weight of a sum with contractive coefficients is bounded by the
+product of the two weights. -/
+theorem one_add_norm_smul_add_smul_pow_le {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
+    [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {a b : 𝕜} (ha : ‖a‖ ≤ 1)
+    (hb : ‖b‖ ≤ 1) (x y : E) (m : ℕ) :
+    (1 + ‖a • x + b • y‖) ^ m ≤ (1 + ‖x‖) ^ m * (1 + ‖y‖) ^ m := by
+  rw [← mul_pow]
+  refine pow_le_pow_left₀ (by positivity) ((one_add_norm_add_le _ _).trans ?_) m
+  gcongr
+  · exact (norm_smul_le a x).trans (mul_le_of_le_one_left (norm_nonneg _) ha)
+  · exact (norm_smul_le b y).trans (mul_le_of_le_one_left (norm_nonneg _) hb)
+
+/-- A product of two polynomial weights is monotone in the exponents. -/
+theorem one_add_norm_pow_mul_one_add_norm_pow_le {D E : Type*} [SeminormedAddGroup D]
+    [SeminormedAddGroup E] (x : D) (y : E) {i j m n : ℕ} (hi : i ≤ m) (hj : j ≤ n) :
+    (1 + ‖x‖) ^ i * (1 + ‖y‖) ^ j ≤ (1 + ‖x‖) ^ m * (1 + ‖y‖) ^ n := by
+  gcongr <;> simp
 
 /-- Multiplicative shift bound (Peetre's inequality) for the weight `1 + ‖x‖`: for every real
 exponent `p`, `(1 + ‖x + y‖) ^ p ≤ (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p`. -/

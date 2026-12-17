@@ -101,7 +101,6 @@ theorem prefixSum_one_lapEigenvalues [Nonempty V] :
   rw [← zero_add 1, TauCeti.prefixSum_succ Fintype.card_pos, TauCeti.prefixSum_zero, zero_add,
     largestLapEigenvalue_def]
 
-
 /-- The indicator vectors of two components of an induced subgraph are orthogonal for the
 Laplacian form. -/
 private theorem indicator_vertsFinset_dotProduct_mulVec_eq_zero
@@ -189,8 +188,7 @@ theorem Preconnected.one_add_sum_degree_le (hG : G.Preconnected) (hZ : Z.Nonempt
     1 + ∑ z ∈ Z, (G.degree z : ℝ) ≤ TauCeti.prefixSum #Z G.lapEigenvalues := by
   obtain ⟨v, hv⟩ := hZ
   obtain ⟨w, hw⟩ := not_forall.mp (mt eq_univ_iff_forall.mpr hZu)
-  obtain ⟨p⟩ := hG v w
-  obtain ⟨d, -, hd₁, hd₂⟩ := p.exists_boundary_dart Z hv hw
-  exact one_add_sum_degree_le_of_adj hd₁ hd₂ d.adj
+  obtain ⟨a, ha, b, hb, hab⟩ := hG.exists_adj_of_mem_of_notMem (mem_coe.mpr hv) (mem_coe.not.mpr hw)
+  exact one_add_sum_degree_le_of_adj (mem_coe.mp ha) (mem_coe.not.mp hb) hab
 
 end SimpleGraph
