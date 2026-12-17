@@ -11,9 +11,11 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SubExponential
 import TauCeti.Probability.Moments.SubGaussian.Vector
 
@@ -23,7 +25,8 @@ import TauCeti.Probability.Moments.SubGaussian.Vector
 We develop squared-variable exponential moment bounds for
 `ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
 `mgf_sq_sub_integral_le`), the fourth-moment bound `E X⁴ ≤ 32 √2 c²` they imply
-(`integral_pow_four_le`), complex directional sub-Gaussianity, and
+(`integral_pow_four_le`), the bound `E X⁴ ≤ 3 c²` for a `c`-sub-Gaussian `X` with `E X² ≥ c`
+(`integral_pow_four_le_three_mul_sq`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
 (`TauCeti.integral_exp_half_mul_sum_mulVec_sq_le`,
 `TauCeti.mgf_dotProduct_mulVec_prod_le`; Vershynin 2018, §2.5–2.7, §6.2; Rudelson–Vershynin 2013).
@@ -141,6 +144,43 @@ theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
     _ = 2 / s ^ 2 * ∫ ω, exp (s * X ω ^ 2) ∂μ := integral_const_mul _ _
     _ ≤ 2 / s ^ 2 * √2 := mul_le_mul_of_nonneg_left hexp (by positivity)
     _ = 32 * √2 * (c : ℝ) ^ 2 := by simp only [s]; field_simp; ring
+
+/-- **Fourth moment of a sub-Gaussian variable with maximal variance.** If `X` is
+`c`-sub-Gaussian under a probability measure and `E X ^ 2 ≥ c`, then `E X ^ 4 ≤ 3 c ^ 2`, the
+fourth moment of a centred Gaussian variable with variance `c`. -/
+theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)
+    (h2 : (c : ℝ) ≤ ∫ ω, X ω ^ 2 ∂μ) : ∫ ω, X ω ^ 4 ∂μ ≤ 3 * (c : ℝ) ^ 2 := by
+  have hX : MemLp X 4 μ := by exact_mod_cast h.memLp 4
+  have hc : (0 : ℝ) ≤ c := c.coe_nonneg
+  -- For `0 < s` with `c s ≤ 1/8`, `1 + s E X ^ 2 + s ^ 2 E X ^ 4 / 2 ≤ E exp (s X ^ 2)`
+  -- `≤ 1 + c s + 3 (c s) ^ 2 / 2 + 5 (c s) ^ 3`.
+  have hs (s : ℝ) (hs0 : 0 < s) (hs : c * s ≤ 1 / 8) :
+      ∫ ω, X ω ^ 4 ∂μ ≤ 3 * c ^ 2 + 10 * c ^ 3 * s := by
+    have hexp : ∫ ω, exp (s * X ω ^ 2) ∂μ ≤ (1 - 2 * (c * s)) ^ (-1 / 2 : ℝ) :=
+      (h.integral_exp_mul_sq_le hs0.le (by linarith)).trans_eq (by rw [mul_assoc])
+    have hlow : 1 + s * ∫ ω, X ω ^ 2 ∂μ + s ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ ≤
+        ∫ ω, exp (s * X ω ^ 2) ∂μ :=
+      (TauCeti.integral_one_add_mul_sq_add_mul_pow_four hX s).symm.trans_le <|
+        integral_mono (TauCeti.integrable_one_add_mul_sq_add_mul_pow_four hX s)
+          (h.integrable_exp_mul_sq (by linarith)) fun ω ↦
+            (Real.quadratic_le_exp_of_nonneg (by positivity)).trans_eq' (by ring)
+    have := (hlow.trans hexp).trans
+      (Real.one_sub_two_mul_rpow_neg_half_le (mul_nonneg hc hs0.le) hs)
+    have hs2 : 0 < s ^ 2 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left h2 hs0.le]
+  -- Let `s` tend to `0`.
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  set s : ℝ := min (1 / (8 * (c : ℝ) + 8)) (ε / (10 * (c : ℝ) ^ 3 + 1))
+  have hs0 : 0 < s := lt_min (by positivity) (by positivity)
+  have hcs : c * s ≤ 1 / 8 := by
+    refine (mul_le_mul_of_nonneg_left (min_le_left _ _) hc).trans ?_
+    rw [mul_one_div, div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  have hcs' : 10 * c ^ 3 * s ≤ ε := by
+    refine (mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)).trans ?_
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+    nlinarith
+  linarith [hs s hs0 hcs]
 
 /-- **Sub-exponential MGF bound for a centred squared sub-Gaussian variable.** -/
 theorem mgf_sq_sub_integral_le [IsZeroOrProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)

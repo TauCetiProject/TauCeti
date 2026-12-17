@@ -35,7 +35,10 @@ integrable for a measure of infinite total mass, then `ν ≠ 0`
 (`MeasureTheory.ne_zero_of_integrable_norm_pow`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
-power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
+power (`MeasureTheory.MemLp.integrable_rpow`), and a real function in `Lⁿ` of nonzero
+natural order has an integrable `n`-th power (`MeasureTheory.MemLp.integrable_pow`,
+with the case `n = 4` in `MeasureTheory.MemLp.integrable_pow_four`); against a finite measure,
+the `p`-th power of the
 distance of an `Lᵖ` function from any constant is integrable
 (`MeasureTheory.MemLp.integrable_norm_sub_const_rpow`). When the function is almost everywhere
 nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm` agree with
@@ -250,6 +253,17 @@ theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {
   exact hn.mono' (hg.aestronglyMeasurable.aemeasurable.pow_const p).aestronglyMeasurable
     (Filter.Eventually.of_forall fun y => by
       simpa only [Real.norm_eq_abs, abs_abs] using Real.abs_rpow_le_abs_rpow (g y) p)
+
+/-- For a nonzero natural order `n`, if `g` lies in `Lⁿ` then `g ^ n` is integrable. -/
+theorem MemLp.integrable_pow {X : Type*} [MeasurableSpace X] {μ : Measure X} {g : X → ℝ}
+    {n : ℕ} (hn : n ≠ 0) (hg : MemLp g n μ) : Integrable (fun y => g y ^ n) μ := by
+  rw [← integrable_norm_iff (hg.aestronglyMeasurable.fun_pow n)]
+  simpa only [norm_pow] using hg.integrable_norm_pow hn
+
+/-- If `g` lies in `L⁴` then `g ^ 4` is integrable. -/
+theorem MemLp.integrable_pow_four {X : Type*} [MeasurableSpace X] {μ : Measure X} {g : X → ℝ}
+    (hg : MemLp g 4 μ) : Integrable (fun y => g y ^ 4) μ :=
+  (by exact_mod_cast hg : MemLp g (4 : ℕ) μ).integrable_pow four_ne_zero
 
 /-- Against a finite measure, a function `g` in `Lᵖ` of positive real order `p` lies at an
 integrable `p`-th power distance from every constant: `‖g y - c‖ ^ p` is integrable. -/

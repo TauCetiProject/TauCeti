@@ -7,9 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Moments.IntegrableExpMul
+public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -19,7 +21,9 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
-and moment- and characteristic-function formulas, and shows that a variable with this law is
+and moment- and characteristic-function formulas, proves that it is sub-Gaussian with variance
+proxy `1` (`TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure`), and shows that a
+variable with this law is
 almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
 probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
 integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
@@ -234,6 +238,13 @@ theorem mgf_id_rademacherMeasure (t : ℝ) : mgf id rademacherMeasure t = cosh t
   rw [mgf, integral_rademacherMeasure, cosh_eq]
   simp only [id_eq, smul_eq_mul]
   ring_nf
+
+/-- The Rademacher law is sub-Gaussian with variance proxy `1`: its moment generating function
+`cosh t` is at most `exp (t ^ 2 / 2)`. -/
+theorem hasSubgaussianMGF_id_rademacherMeasure : HasSubgaussianMGF id 1 rademacherMeasure :=
+  ⟨fun _ ↦ integrable_rademacherMeasure _, fun t ↦ by
+    rw [mgf_id_rademacherMeasure, NNReal.coe_one, one_mul]
+    exact cosh_le_exp_half_sq t⟩
 
 /-- The cumulant-generating function of the Rademacher law is the logarithm of the hyperbolic
 cosine. -/
