@@ -111,6 +111,23 @@ section CompleteLinearOrder
 
 variable [CompleteLinearOrder α] [PartialOrder β]
 
+/-- If the values of `f` are order-dense, the upper bounds of `{y | f y ≤ x}` are exactly the `y`
+with `x ≤ f y`. -/
+private theorem upperBounds_setOf_le (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b)
+    (x : α) : upperBounds {y | f y ≤ x} = {y | x ≤ f y} := by
+  ext y
+  simp only [mem_upperBounds, mem_ofPred_eq]
+  refine ⟨fun h ↦ le_of_not_gt fun hyx ↦ ?_, fun h z hz ↦ f.le_iff_le.1 (hz.trans h)⟩
+  obtain ⟨z, hyz, hzx⟩ := hf _ _ hyx
+  exact (f.le_iff_le.2 (h z hzx.le)).not_gt hyz
+
+/-- The dual of `upperBounds_setOf_le`: if the values of `f` are order-dense, the lower bounds of
+`{y | x ≤ f y}` are exactly the `y` with `f y ≤ x`. -/
+private theorem lowerBounds_setOf_le (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b)
+    (x : α) : lowerBounds {y | x ≤ f y} = {y | f y ≤ x} :=
+  upperBounds_setOf_le (α := αᵒᵈ) (β := βᵒᵈ) f.dual
+    (fun a b hab ↦ let ⟨y, hby, hya⟩ := hf b a hab; ⟨y, hya, hby⟩) x
+
 /-- If the values of an order embedding `f : β ↪o α` into a complete linear order are order-dense,
 every interval `(a, b)` with `a < b` containing some `f y`, then `DedekindCut.factorEmbedding f`
 is an order isomorphism `DedekindCut β ≃o α`. The cut corresponding to `x : α` has on its left
@@ -121,23 +138,14 @@ noncomputable def factorIso (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a <
   invFun x :=
     { extent := {y | f y ≤ x}
       intent := {y | x ≤ f y}
-      upperPolar_extent := by
-        ext y
-        simp only [upperPolar_le, mem_upperBounds, mem_ofPred_eq]
-        refine ⟨fun h ↦ le_of_not_gt fun hyx ↦ ?_, fun h z hz ↦ f.le_iff_le.1 (hz.trans h)⟩
-        obtain ⟨z, hyz, hzx⟩ := hf _ _ hyx
-        exact (f.le_iff_le.2 (h z hzx.le)).not_gt hyz
-      lowerPolar_intent := by
-        ext y
-        simp only [lowerPolar_le, mem_lowerBounds, mem_ofPred_eq]
-        refine ⟨fun h ↦ le_of_not_gt fun hxy ↦ ?_, fun h z hz ↦ f.le_iff_le.1 (h.trans hz)⟩
-        obtain ⟨z, hxz, hzy⟩ := hf _ _ hxy
-        exact (f.le_iff_le.2 (h z hxz.le)).not_gt hzy }
+      upperPolar_extent := upperBounds_setOf_le f hf x
+      lowerPolar_intent := lowerBounds_setOf_le f hf x }
   left_inv A := by
     ext y
-    rw [left_mk, mem_ofPred_eq, ← factorEmbedding_principal f y, (factorEmbedding f).le_iff_le,
-      principal_le_iff]
+    change f y ≤ factorEmbedding f A ↔ y ∈ A.left
+    rw [← factorEmbedding_principal f y, (factorEmbedding f).le_iff_le, principal_le_iff]
   right_inv x := by
+    rw [factorEmbedding_apply]
     refine le_antisymm (sSup_le ?_) (le_of_forall_lt fun c hc ↦ ?_)
     · rintro _ ⟨y, hy, rfl⟩
       exact hy
@@ -163,7 +171,7 @@ theorem right_factorIso_symm_apply (x : α) : ((factorIso f hf).symm x).right = 
   (rfl)
 
 @[simp]
-theorem factorIso_symm_apply_apply (y : β) : (factorIso f hf).symm (f y) = principal y := by
+theorem factorIso_symm_apply_eq_principal (y : β) : (factorIso f hf).symm (f y) = principal y := by
   rw [OrderIso.symm_apply_eq, factorIso_principal]
 
 /-- A complete linear order is the Dedekind completion of each order-dense subset: if the values

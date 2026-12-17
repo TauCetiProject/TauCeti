@@ -37,9 +37,9 @@ open Set
 namespace TauCeti
 
 /-- A linear order in which every set has a least upper bound is a complete linear order, with the
-same order: `sSup s` is a chosen least upper bound of `s`, and `sInf s` one of the lower bounds of
-`s`. In particular it has a least and a greatest element, the least upper bounds of `∅` and of
-the whole order. -/
+same order: `sSup s` is a chosen least upper bound of `s`, and `sInf s` a chosen least upper
+bound of `lowerBounds s`, i.e. a greatest lower bound of `s`. In particular it has a least and a
+greatest element, the least upper bounds of `∅` and of the whole order. -/
 noncomputable abbrev completeLinearOrderOfIsLUB (α : Type*) [LinearOrder α]
     (h : ∀ s : Set α, ∃ a, IsLUB s a) : CompleteLinearOrder α :=
   letI : CompleteLattice α :=
