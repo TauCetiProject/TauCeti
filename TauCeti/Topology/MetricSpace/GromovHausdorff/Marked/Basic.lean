@@ -15,6 +15,7 @@ of distinguished points. Allowing its distortion to tend to zero expresses marke
 
 ## Main results
 
+* `MarkedGHConverges.isometryEquiv`: an isometry equivalence transports the marked limit.
 * `MarkedGHConverges.tendsto_ghDist`: marked convergence of nonempty compact metric spaces
   implies Gromov–Hausdorff convergence of the underlying spaces.
 * `exists_common_subseq_markedGHConverges`: countably many sequences with given compact
@@ -66,6 +67,25 @@ theorem MarkedGHConverges.comp {a : ∀ k, A k} {l : Filter ι} {y : Y}
     MarkedGHConverges (fun k ↦ a (φ k)) l' y :=
   (markedGHConverges_def _ l' y).mpr fun ε hε ↦
     hφ.eventually ((markedGHConverges_def a l y).mp h ε hε)
+
+/-- Marked convergence persists after transporting the target along an isometry equivalence. -/
+theorem MarkedGHConverges.isometryEquiv {B : Type*} [PseudoMetricSpace B]
+    {l : Filter ι} {x : ∀ n, A n} {a : Y} (h : MarkedGHConverges x l a) (e : Y ≃ᵢ B) :
+    MarkedGHConverges x l (e a) := by
+  apply (markedGHConverges_def _ _ _).mpr
+  intro ε hε
+  filter_upwards [(markedGHConverges_def _ _ _).mp h ε hε] with n ⟨R, hR, ha, hD⟩
+  let S : Set (A n × B) := {p | (p.1, e.symm p.2) ∈ R}
+  have hS : IsCorrespondence S := isCorrespondence_iff.mpr ⟨fun z ↦ by
+    obtain ⟨w, hw⟩ := (isCorrespondence_iff.mp hR).1 z
+    exact ⟨e w, by simpa [S] using hw⟩,
+    fun w ↦ (isCorrespondence_iff.mp hR).2 (e.symm w)⟩
+  refine ⟨S, hS, by simpa [S] using ha, lt_of_le_of_lt ?_ hD⟩
+  apply distortion_le_iff.mpr
+  intro p hp q hq
+  rw [← e.symm.dist_eq p.2 q.2]
+  exact ofReal_abs_dist_sub_dist_le_distortion (C := R)
+    (u := (p.1, e.symm p.2)) (v := (q.1, e.symm q.2)) hp hq
 
 section UnmarkedConvergence
 
