@@ -486,18 +486,16 @@ theorem eventually_exists_flow_eq_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseC
       (φ₁.continuousAt_ofEuclideanSplitCoord hε hy₂₁ hy₂₂)
     rwa [ContinuousAt, Function.comp_apply, φ₁.ofEuclideanSplitCoord_euclideanSplitCoord hy₂φ,
       hT] at h
-  have hΦ := φ₂.continuousAt_splitCoord_coord_toChart hy₃φ
-  have hfst := (WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ
   have hτ : ContinuousAt (fun w ↦ |splitEntryTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w)))|)
-      y₃ := by
-    simp only [splitEntryTime_def]
-    exact ((hfst.div_const δ).log (div_pos (by rwa [Function.comp_apply, hy₃δ]) hδ).ne').abs
+      y₃ :=
+    ((continuousAt_splitEntryTime hδ.ne' (norm_ne_zero_iff.1 (hy₃δ.trans_ne hδ.ne'))).tendsto.comp
+      (φ₂.continuousAt_splitCoord_coord_toChart hy₃φ)).abs
   -- Near `y₃` the orbits enter the second box after a short time, along the model flow.
   filter_upwards [hN.eventually (φ₂.toChart.open_source.eventually_mem hy₃φ),
-    hN.eventually (hfst.eventually (gt_mem_nhds
-      (by rw [Function.comp_apply, hy₃δ]; linarith : _ < 2 * δ))),
-    hN.eventually (((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ).eventually
-      (gt_mem_nhds (by rwa [Function.comp_apply, hy₃snd, norm_zero] : _ < δ))),
+    hN.eventually ((φ₂.continuousAt_norm_fst_splitCoord hy₃φ).eventually (gt_mem_nhds
+      (by linarith : _ < 2 * δ))),
+    hN.eventually ((φ₂.continuousAt_norm_snd_splitCoord hy₃φ).eventually
+      (gt_mem_nhds (by beta_reduce; rwa [hy₃snd, norm_zero] : _ < δ))),
     hN.eventually (hτ.eventually (gt_mem_nhds
       (by beta_reduce; rwa [splitEntryTime_eq_zero hy₃δ, abs_zero] : _ < η)))]
     with a h₁ h₂ h₃ h₄

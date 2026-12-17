@@ -237,10 +237,8 @@ theorem continuousAt_splitQuadraticFlow_splitExitTime_euclideanSplitCoord {ε : 
     ContinuousAt (fun w ↦ splitQuadraticFlow (splitExitTime ε (φ.euclideanSplitCoord w))
       (φ.euclideanSplitCoord w)) w := by
   have hΦ := φ.continuousAt_euclideanSplitCoord hw
-  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.euclideanSplitCoord w)) w := by
-    simp only [splitExitTime_def]
-    exact (continuousAt_const.div ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ)
-      (norm_pos_iff.2 hv).ne').log (div_pos hε (norm_pos_iff.2 hv)).ne'
+  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.euclideanSplitCoord w)) w :=
+    (continuousAt_splitExitTime hε.ne' hv).comp hΦ
   exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
     splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 
@@ -251,10 +249,8 @@ theorem continuousAt_splitQuadraticFlow_splitEntryTime_euclideanSplitCoord {ε :
     ContinuousAt (fun w ↦ splitQuadraticFlow (splitEntryTime ε (φ.euclideanSplitCoord w))
       (φ.euclideanSplitCoord w)) w := by
   have hΦ := φ.continuousAt_euclideanSplitCoord hw
-  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.euclideanSplitCoord w)) w := by
-    simp only [splitEntryTime_def]
-    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).log
-      (div_pos (norm_pos_iff.2 hu) hε).ne'
+  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.euclideanSplitCoord w)) w :=
+    (continuousAt_splitEntryTime hε.ne' hu).comp hΦ
   exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
     splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 

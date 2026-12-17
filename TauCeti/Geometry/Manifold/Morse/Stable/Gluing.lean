@@ -188,10 +188,8 @@ theorem continuousAt_splitQuadraticFlow_splitEntryTime (φ : MorseChart E f x) {
         (φ.splitCoord (φ.coord (φ.toChart w))))
       w := by
   have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
-  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
-    simp only [splitEntryTime_def]
-    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).log
-      (div_pos (norm_pos_iff.2 hu) hε).ne'
+  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w :=
+    (continuousAt_splitEntryTime hε.ne' hu).tendsto.comp hΦ
   exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
     splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 
@@ -207,10 +205,8 @@ theorem continuousAt_splitQuadraticFlow_splitExitTime (φ : MorseChart E f x) {�
         (φ.splitCoord (φ.coord (φ.toChart w))))
       w := by
   have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
-  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
-    simp only [splitExitTime_def]
-    exact (continuousAt_const.div ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ)
-      (norm_pos_iff.2 hv).ne').log (div_pos hε (norm_pos_iff.2 hv)).ne'
+  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w :=
+    (continuousAt_splitExitTime hε.ne' hv).tendsto.comp hΦ
   exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
     splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 

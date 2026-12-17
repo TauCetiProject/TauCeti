@@ -368,13 +368,10 @@ theorem eventually_splitPassage_eq (hX : IsAdaptedPseudoGradient f X) {p q r : M
             (φ.splitCoord (φ.coord (φ.toChart m.1)))) =
           splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m.2))))
             (φ.splitCoord (φ.coord (φ.toChart m.2))) := by
-  have hnorm {w : M} (hw : w ∈ φ.toChart.source) :
-      ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖) w ∧
-        ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) w :=
-    ⟨(WithLp.continuous_fst 2 _ _).norm.continuousAt.comp
-        (φ.continuousAt_splitCoord_coord_toChart hw),
-      (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
-        (φ.continuousAt_splitCoord_coord_toChart hw)⟩
+  have hn₁ := φ.continuousAt_norm_fst_splitCoord hyφ
+  have hn₂ := φ.continuousAt_norm_snd_splitCoord hyφ
+  have hn₁' := φ.continuousAt_norm_fst_splitCoord hy'φ
+  have hn₂' := φ.continuousAt_norm_snd_splitCoord hy'φ
   have hsrc {w : M} (hw : w ∈ φ.toChart.source) : ∀ᶠ w' in 𝓝 w, w' ∈ φ.toChart.source :=
     φ.toChart.open_source.mem_nhds hw
   have hη : 0 < ε / (Module.finrank ℝ E + 1) := by positivity
@@ -386,10 +383,10 @@ theorem eventually_splitPassage_eq (hX : IsAdaptedPseudoGradient f X) {p q r : M
       ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
         ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ / ε < ε / (Module.finrank ℝ E + 1) :=
     (hsrc hyφ).and <|
-      ((hnorm hyφ).1.eventually (lt_mem_nhds (norm_pos_iff.2 hyfst))).and <|
-      ((hnorm hyφ).1.eventually (gt_mem_nhds (by linarith))).and <|
-      ((hnorm hyφ).2.eventually (gt_mem_nhds (by beta_reduce; rwa [hysnd, norm_zero]))).and <|
-      (((hnorm hyφ).1.mul (hnorm hyφ).2).div_const ε).eventually
+      (hn₁.eventually (lt_mem_nhds (norm_pos_iff.2 hyfst))).and <|
+      (hn₁.eventually (gt_mem_nhds (by linarith))).and <|
+      (hn₂.eventually (gt_mem_nhds (by beta_reduce; rwa [hysnd, norm_zero]))).and <|
+      ((hn₁.mul hn₂).div_const ε).eventually
         (gt_mem_nhds (by simpa [hysnd] using hη))
   have h₂ : ∀ᶠ w in 𝓝 y', w ∈ φ.toChart.source ∧
       0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ ∧
@@ -398,10 +395,10 @@ theorem eventually_splitPassage_eq (hX : IsAdaptedPseudoGradient f X) {p q r : M
       ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
         ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ / ε < ε / (Module.finrank ℝ E + 1) :=
     (hsrc hy'φ).and <|
-      ((hnorm hy'φ).2.eventually (lt_mem_nhds (norm_pos_iff.2 hy'snd))).and <|
-      ((hnorm hy'φ).2.eventually (gt_mem_nhds (by linarith))).and <|
-      ((hnorm hy'φ).1.eventually (gt_mem_nhds (by beta_reduce; rwa [hy'fst, norm_zero]))).and <|
-      (((hnorm hy'φ).1.mul (hnorm hy'φ).2).div_const ε).eventually
+      (hn₂'.eventually (lt_mem_nhds (norm_pos_iff.2 hy'snd))).and <|
+      (hn₂'.eventually (gt_mem_nhds (by linarith))).and <|
+      (hn₁'.eventually (gt_mem_nhds (by beta_reduce; rwa [hy'fst, norm_zero]))).and <|
+      ((hn₁'.mul hn₂').div_const ε).eventually
         (gt_mem_nhds (by simpa [hy'fst] using hη))
   filter_upwards [(h₁.and hloc).prodMk_nhds (h₂.and hloc')]
   rintro ⟨m, m'⟩ ⟨⟨⟨hmφ, hf, hf', hs, hκ⟩, hl⟩, ⟨hm'φ, hs₂, hs₂', hf₂, hκ₂⟩, hl'⟩ hm t ht

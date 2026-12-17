@@ -65,7 +65,9 @@ the `L²` product norm carried by `WithLp 2` plays no role.
   `TauCeti.eq_zero_of_norm_snd_splitQuadraticFlow_eq`: off the stable plane, `‖y‖` determines the
   point of an orbit.
 * `TauCeti.splitEntryTime`, `TauCeti.splitExitTime`: the entry and exit times, characterized by
-  `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`.
+  `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`,
+  and continuous off the planes `x = 0` and `y = 0` (`TauCeti.continuousAt_splitEntryTime`,
+  `TauCeti.continuousAt_splitExitTime`).
 * `TauCeti.splitExit_eq_smul_splitEntry`: the exit point `a` and the entrance point `b` of an orbit
   determine each other, `a.fst = r • b.fst` and `b.snd = r • a.snd` with `r = ‖a.fst‖ / ε`.
 * `TauCeti.splitPassage`: the passage map from the entrance face to the exit face.
@@ -143,6 +145,18 @@ theorem splitEntryTime_nonpos [SeminormedAddCommGroup Eₛ] (hzε : ‖z.fst‖ 
     splitEntryTime ε z ≤ 0 :=
   have hε : 0 ≤ ε := (norm_nonneg _).trans hzε
   Real.log_nonpos (div_nonneg (norm_nonneg _) hε) (div_le_one_of_le₀ hzε hε)
+
+/-- The entry time is continuous at the points whose first coordinate is nonzero. -/
+theorem continuousAt_splitEntryTime [NormedAddCommGroup Eₛ] [TopologicalSpace Eᵤ] (hε : ε ≠ 0)
+    (hz : z.fst ≠ 0) : ContinuousAt (splitEntryTime ε) z :=
+  ((WithLp.continuous_fst 2 Eₛ Eᵤ).norm.continuousAt.div_const ε).log
+    (div_ne_zero (norm_ne_zero_iff.2 hz) hε)
+
+/-- The exit time is continuous at the points whose second coordinate is nonzero. -/
+theorem continuousAt_splitExitTime [TopologicalSpace Eₛ] [NormedAddCommGroup Eᵤ] (hε : ε ≠ 0)
+    (hz : z.snd ≠ 0) : ContinuousAt (splitExitTime ε) z :=
+  (continuousAt_const.div (WithLp.continuous_snd 2 Eₛ Eᵤ).norm.continuousAt
+    (norm_ne_zero_iff.2 hz)).log (div_ne_zero hε (norm_ne_zero_iff.2 hz))
 
 /-- **Long passages near the stable set.** If points approach the stable set `y = 0` from outside
 it, their exit times tend to `+∞`. -/

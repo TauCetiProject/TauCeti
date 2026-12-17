@@ -138,16 +138,12 @@ private theorem MorseChart.exists_pos_forall_norm_lt_apply_lt {q : M} (φ : Mors
 
 /-- Near a point on the exit face of the box, the exit time is close to `0`. -/
 private theorem eventually_splitExitTime_mem_Ioo {Y Eₛ Eᵤ : Type*} [TopologicalSpace Y]
-    [SeminormedAddCommGroup Eₛ] [SeminormedAddCommGroup Eᵤ] {Φ : Y → WithLp 2 (Eₛ × Eᵤ)} {y : Y}
+    [NormedAddCommGroup Eₛ] [NormedAddCommGroup Eᵤ] {Φ : Y → WithLp 2 (Eₛ × Eᵤ)} {y : Y}
     {ε : ℝ} (hε : 0 < ε)
     (hΦ : ContinuousAt Φ y) (hy : ‖(Φ y).snd‖ = ε) :
     ∀ᶠ w in 𝓝 y, splitExitTime ε (Φ w) ∈ Ioo (-1 : ℝ) 1 := by
-  have hexit : ContinuousAt (fun w ↦ splitExitTime ε (Φ w)) y := by
-    simp only [splitExitTime_def]
-    refine (Real.continuousAt_log ?_).comp (continuousAt_const.div
-      ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ) ?_)
-    · rw [hy, div_self hε.ne']; exact one_ne_zero
-    · rw [hy]; exact hε.ne'
+  have hexit : ContinuousAt (fun w ↦ splitExitTime ε (Φ w)) y :=
+    (continuousAt_splitExitTime hε.ne' (norm_ne_zero_iff.1 (hy.trans_ne hε.ne'))).comp hΦ
   have hexit₀ : splitExitTime ε (Φ y) = 0 := by
     rw [splitExitTime_def, hy, div_self hε.ne', Real.log_one]
   exact hexit.eventually (Ioo_mem_nhds (show (-1 : ℝ) < splitExitTime ε (Φ y) by simp [hexit₀])

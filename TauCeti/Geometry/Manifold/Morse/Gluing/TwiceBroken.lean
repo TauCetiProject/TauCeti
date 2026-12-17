@@ -309,32 +309,14 @@ private theorem snd_euclideanSplitCoord₂_ne : (φ₁.euclideanSplitCoord y₂)
 private theorem fst_euclideanSplitCoord₁_ne : (φ₁.euclideanSplitCoord y₁).fst ≠ 0 :=
   norm_ne_zero_iff.1 (B.norm₁.trans_ne B.ε_pos.ne')
 
-/-- The exit time is continuous at the split coordinates of the exit point `y₂`. -/
-private theorem continuousAt_splitExitTime₂ :
-    ContinuousAt (splitExitTime (Eₛ := EuclideanSpace ℝ {i // φ₁.weight i = 1}) ε)
-      (φ₁.euclideanSplitCoord y₂) := by
-  have h := norm_pos_iff.2 B.snd_euclideanSplitCoord₂_ne
-  simp only [funext (splitExitTime_def (Eₛ := EuclideanSpace ℝ {i // φ₁.weight i = 1})
-    (Eᵤ := EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) ε)]
-  exact (continuousAt_const.div (WithLp.continuous_snd 2 _ _).norm.continuousAt h.ne').log
-    (div_pos B.ε_pos h).ne'
-
-/-- The entry time is continuous at the split coordinates of the entrance point `y₁`. -/
-private theorem continuousAt_splitEntryTime₁ :
-    ContinuousAt (splitEntryTime (Eᵤ := EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) ε)
-      (φ₁.euclideanSplitCoord y₁) := by
-  have h := norm_pos_iff.2 B.fst_euclideanSplitCoord₁_ne
-  simp only [funext (splitEntryTime_def (Eₛ := EuclideanSpace ℝ {i // φ₁.weight i = 1})
-    (Eᵤ := EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) ε)]
-  exact ((WithLp.continuous_fst 2 _ _).norm.continuousAt.div_const ε).log (div_pos h B.ε_pos).ne'
-
 /-- Near `y₂`, the exit point from the first box is a point of the orbit of `X`. -/
 private theorem eventually_flow_euclideanExit :
     ∀ᶠ m in 𝓝 y₂, hX.flow (splitExitTime ε (φ₁.euclideanSplitCoord m)) m =
       φ₁.ofEuclideanSplitCoord (euclideanExit φ₁ ε m) :=
   hX.eventually_flow_eq_ofEuclideanSplitCoord φ₁ B.linear₁ B.ε_pos B.box₁ B.source₂
     (by rw [B.fst_euclideanSplitCoord₂, norm_zero]; exact B.ε_pos.le) B.norm₂.le
-    B.continuousAt_splitExitTime₂ (splitExitTime_eq_zero B.norm₂)
+    (continuousAt_splitExitTime B.ε_pos.ne' B.snd_euclideanSplitCoord₂_ne)
+    (splitExitTime_eq_zero B.norm₂)
 
 /-- Near `y₁`, the entrance point into the first box is a point of the orbit of `X`. -/
 private theorem eventually_flow_euclideanEntry :
@@ -342,7 +324,8 @@ private theorem eventually_flow_euclideanEntry :
       φ₁.ofEuclideanSplitCoord (euclideanEntry φ₁ ε m) :=
   hX.eventually_flow_eq_ofEuclideanSplitCoord φ₁ B.linear₁ B.ε_pos B.box₁ B.source₁ B.norm₁.le
     (by rw [B.snd_euclideanSplitCoord₁, norm_zero]; exact B.ε_pos.le)
-    B.continuousAt_splitEntryTime₁ (splitEntryTime_eq_zero B.norm₁)
+    (continuousAt_splitEntryTime B.ε_pos.ne' B.fst_euclideanSplitCoord₁_ne)
+    (splitEntryTime_eq_zero B.norm₁)
 
 /-- The exit point from the first box is continuous near `y₂`. -/
 private theorem eventually_continuousAt_euclideanExit :
@@ -562,27 +545,23 @@ private theorem eventually_exists_flow_eq_of_splitPassage_eq :
       splitPassage δ (hX.secondBoxEntry φ₁ φ₂ δ T z.1) = boxExit φ₂ δ z.2 →
         ∃ s, hX.flow s (φ₁.ofEuclideanSplitCoord z.1) = z.2 := by
   have hδ := B.δ_pos
-  have hcont {w : M} (hw : w ∈ φ₂.toChart.source) :
-      ContinuousAt (fun w ↦ ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst‖) w ∧
-        ContinuousAt (fun w ↦ ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd‖) w :=
-    ⟨(WithLp.continuous_fst 2 _ _).norm.continuousAt.comp
-        (φ₂.continuousAt_splitCoord_coord_toChart hw),
-      (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
-        (φ₂.continuousAt_splitCoord_coord_toChart hw)⟩
   -- Near the entrance point and the exit point, the orbit of `X` is the model orbit.
   have hent : ∀ᶠ w in 𝓝 (hX.flow T y₂), w ∈ φ₂.toChart.source ∧
       ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst‖ < 2 * δ ∧
       ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd‖ < δ :=
     (φ₂.toChart.open_source.eventually_mem B.source₃).and <|
-      ((hcont B.source₃).1.eventually (gt_mem_nhds (by linarith [B.norm₃]))).and <|
-        (hcont B.source₃).2.eventually (gt_mem_nhds (by beta_reduce; rwa [B.snd₃, norm_zero]))
+      ((φ₂.continuousAt_norm_fst_splitCoord B.source₃).eventually
+        (gt_mem_nhds (by linarith [B.norm₃]))).and <|
+        (φ₂.continuousAt_norm_snd_splitCoord B.source₃).eventually
+          (gt_mem_nhds (by beta_reduce; rwa [B.snd₃, norm_zero]))
   have hexi : ∀ᶠ w in 𝓝 y₄, w ∈ φ₂.toChart.source ∧
       ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst‖ < δ ∧
       ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd‖ < 2 * δ :=
     (φ₂.toChart.open_source.eventually_mem B.source₄).and <|
-      ((hcont B.source₄).1.eventually (gt_mem_nhds
+      ((φ₂.continuousAt_norm_fst_splitCoord B.source₄).eventually (gt_mem_nhds
         (by beta_reduce; rwa [B.fst₄, norm_zero]))).and <|
-        (hcont B.source₄).2.eventually (gt_mem_nhds (by linarith [B.norm₄]))
+        (φ₂.continuousAt_norm_snd_splitCoord B.source₄).eventually
+          (gt_mem_nhds (by linarith [B.norm₄]))
   have hy₀ : hX.flow T (φ₁.ofEuclideanSplitCoord (φ₁.euclideanSplitCoord y₂)) = hX.flow T y₂ := by
     rw [φ₁.ofEuclideanSplitCoord_euclideanSplitCoord B.source₂]
   rw [← hy₀] at hent
