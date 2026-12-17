@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Scheme
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+import TauCeti.CategoryTheory.Yoneda
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The moduli problem `[Γ₁(N)]`
@@ -28,8 +30,10 @@ The problem `[Γ₁(N)]` is relatively representable (`ModuliProblem.gammaOneRel
 object `(E/S)` and a scheme `T` over `S`, the `[Γ₁(N)]`-structures on the base change `E_T` are the
 morphisms from `T` to the exact-order scheme `E.exactOrderScheme N` over `S`
 (`ModuliProblem.gammaOneBaseChangeEquiv`), the closed subscheme of `E` on which the universal point
-has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]` is finite over `Ell/B`
-(`ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`). No hypothesis is placed on `B`.
+has exact order `N`. It lies in `E[N]`, and it is empty for `N = 0`, so the problem `[Γ₁(N)]` is
+finite over `Ell/B` (`ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`). No hypothesis is
+placed on `B`. For `N = 1` the representing schemes add no parameter
+(`ModuliProblem.isIso_gammaOneRelRepData_one_rep_hom`).
 
 ## Main definitions
 
@@ -37,6 +41,8 @@ has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]
   `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv`: the `[Γ₁(N)]`-structures on an object
   `(E/S)` of `Ell/B` are the `S`-points of `E` of exact order `N`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneZModHom`: the homomorphism
+  `ℤ/Nℤ → E(S)` sending `1` to the point of a `[Γ₁(N)]`-structure.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv`: the `[Γ₁(N)]`-structures on
   the base change `E_T` are the morphisms from `T` to the exact-order scheme of `E`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneRelRepData`: `[Γ₁(N)]` is relatively
@@ -50,8 +56,8 @@ has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]
   problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv_map`: the correspondence with
   morphisms to the exact-order scheme is natural in `T`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`: for `N ≠ 0`,
-  `[Γ₁(N)]` is finite over `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`: `[Γ₁(N)]` is
+  finite over `Ell/B`.
 
 ## References
 
@@ -110,6 +116,55 @@ theorem gammaOneEquiv_map {X Y : EllObj B} (φ : X ⟶ Y) (α : (gammaOne B N).o
     (gammaOneEquiv X ((gammaOne B N).map φ.op α)).val =
       EllipticCurveGeom.pointsPullback φ.isPullback φ.zero_total (gammaOneEquiv Y α).val :=
   (rfl)
+
+section ZModHom
+
+variable [NeZero N]
+
+/-- The homomorphism `ℤ/Nℤ → E(S)` sending one to the point of exact order `N` of a
+`[Γ₁(N)]`-structure. -/
+noncomputable def gammaOneZModHom {X : EllObj B} (c : (gammaOne B N).obj (op X)) :
+    Multiplicative (ZMod N) →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap) :=
+  (zmodMonoidHomEquiv N _).symm
+    ⟨(gammaOneEquiv X c).val, (gammaOneEquiv X c).property.pow_eq_one⟩
+
+/-- The homomorphism of a `[Γ₁(N)]`-structure sends one to its point. -/
+@[simp]
+theorem gammaOneZModHom_one {X : EllObj B} (c : (gammaOne B N).obj (op X)) :
+    gammaOneZModHom c (.ofAdd 1) = (gammaOneEquiv X c).val :=
+  zmodMonoidHomEquiv_symm_apply_ofAdd_one _
+
+/-- The homomorphism of a `[Γ₁(N)]`-structure with point `P` sends `a` to `aP`. -/
+theorem gammaOneZModHom_apply {X : EllObj B} (c : (gammaOne B N).obj (op X)) (a : ZMod N) :
+    gammaOneZModHom c (.ofAdd a) = (gammaOneEquiv X c).val ^ a.val :=
+  zmodMonoidHomEquiv_symm_apply _ a
+
+/-- A `[Γ₁(N)]`-structure is determined by its homomorphism from `ℤ/Nℤ`. -/
+theorem gammaOneZModHom_injective (X : EllObj B) :
+    Function.Injective (gammaOneZModHom (B := B) (N := N) (X := X)) := by
+  intro c d h
+  apply (gammaOneEquiv X).injective
+  apply Subtype.ext
+  simpa only [gammaOneZModHom_one] using DFunLike.congr_fun h (.ofAdd 1)
+
+/-- Two morphisms of moduli problems into `[Γ₁(N)]` agree if they give the same homomorphism from
+`ℤ/Nℤ` on every level structure. -/
+theorem gammaOneHom_ext {P : ModuliProblem B} {f g : P ⟶ gammaOne B N}
+    (h : ∀ (X : EllObj B) (c : P.obj (op X)),
+      gammaOneZModHom (f.app (op X) c) = gammaOneZModHom (g.app (op X) c)) : f = g := by
+  ext X c
+  exact gammaOneZModHom_injective X.unop (h X.unop c)
+
+/-- The homomorphism of the pull-back of a `[Γ₁(N)]`-structure along an arrow of `Ell/B` is the
+base change of its homomorphism. -/
+@[simp]
+theorem gammaOneZModHom_map {X Y : EllObj B} (f : X ⟶ Y) (c : (gammaOne B N).obj (op Y)) :
+    gammaOneZModHom ((gammaOne B N).map f.op c) =
+      (EllipticCurveGeom.pointsPullback f.isPullback f.zero_total).comp (gammaOneZModHom c) := by
+  apply MonoidHom.ext_mzmod
+  rw [gammaOneZModHom_one, MonoidHom.comp_apply, gammaOneZModHom_one, gammaOneEquiv_map]
+
+end ZModHom
 
 /-- An `S`-point of exact order one is the zero section, so an object of `Ell/B` has exactly one
 `[Γ₁(1)]`-structure. -/
@@ -211,13 +266,37 @@ theorem gammaOneRelRepData_homEquiv (X : EllObj B) {T : Over X.base}
   congrArg (gammaOneBaseChangeEquiv X T).symm (Category.comp_id a).symm
 
 variable (B N) in
-/-- **The moduli problem `[Γ₁(N)]` is finite over `Ell/B`** (Katz–Mazur, 3.6.0) for `N ≠ 0`: each
-representing scheme, the exact-order scheme of an elliptic curve `E/S`, is a closed subscheme of
-`E[N]` and hence finite over `S`. -/
-theorem hasProperty_isFinite_gammaOneRelRepData [NeZero N] :
+/-- **The moduli problem `[Γ₁(N)]` is finite over `Ell/B`** (Katz–Mazur, 3.6.0): each
+representing scheme, the exact-order scheme of an elliptic curve `E/S`, is finite over `S`
+(`EllipticCurveGeom.isFinite_exactOrderScheme_hom`). For `N ≠ 0` it is a closed subscheme of
+`E[N]`, and for `N = 0` it is empty. -/
+theorem hasProperty_isFinite_gammaOneRelRepData :
     (gammaOneRelRepData B N).HasProperty @IsFinite :=
   (RelRepData.hasProperty_iff _).mpr fun X ↦
     EllipticCurveGeom.isFinite_exactOrderScheme_hom X.curve N
+
+/-- The scheme representing `[Γ₁(N)]`-structures on base changes of an object of `Ell/B` is finite
+over its base. -/
+instance isFinite_gammaOneRelRepData_rep_hom (X : EllObj B) :
+    IsFinite ((gammaOneRelRepData B N).rep X).hom :=
+  (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaOneRelRepData B N) X
+
+/-- Every base change of an object of `Ell/B` has exactly one `[Γ₁(1)]`-structure. -/
+noncomputable instance (X : EllObj B) (T : (Over X.base)ᵒᵖ) :
+    Unique (((gammaOne B 1).fibre X).obj T) :=
+  inferInstanceAs (Unique ((gammaOne B 1).obj (op (X.baseChangeFunctor.obj T.unop))))
+
+/-- **A level-one generator adds no parameter**: the scheme representing `[Γ₁(1)]`-structures on
+base changes of an object `X` of `Ell/B` is the base of `X`. -/
+instance isIso_gammaOneRelRepData_one_rep_hom (X : EllObj B) :
+    IsIso ((gammaOneRelRepData B 1).rep X).hom := by
+  -- every fibre of `[Γ₁(1)]` is a singleton, so it is also represented by the terminal object
+  let e := ((gammaOneRelRepData B 1).representableBy X).uniqueUpToIso
+    (Functor.RepresentableBy.ofIsTerminal _ Over.mkIdTerminal)
+  -- the comparison of the two representing objects lies over the base of `X`, whose structure
+  -- morphism as the terminal object `Over.mk (𝟙 X.base)` is the identity
+  rw [← Over.w e.hom]
+  exact inferInstanceAs (IsIso (e.hom.left ≫ 𝟙 _))
 
 end RelRep
 
