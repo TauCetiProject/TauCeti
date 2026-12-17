@@ -33,7 +33,7 @@ commutator. The trivial point subgroup generates the trivial closed subgroup.
 * `TauCeti.HopfIdeal.le_vanishingIdeal_iff`: its quotient is the smallest closed subgroup
   containing the point subgroup.
 * `TauCeti.HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal` and
-  `TauCeti.HopfIdeal.vanishingIdeal_anti`: the closure contains the original points, and
+  `TauCeti.HopfIdeal.vanishingIdeal_antitone`: the closure contains the original points, and
   enlarging the subgroup decreases its ideal.
 * `TauCeti.HopfIdeal.commutator_quotientPointsSubgroup_vanishingIdeal_le`: commutators of
   closures lie in the closure of the commutator.
@@ -178,7 +178,7 @@ theorem le_quotientPointsSubgroup_vanishingIdeal (S : Subgroup (WithConv (H →�
   (le_vanishingIdeal_iff S _).mp le_rfl
 
 /-- Enlarging a subgroup of rational points decreases its vanishing ideal. -/
-theorem vanishingIdeal_anti : Antitone (vanishingIdeal (k := k) (H := H)) :=
+theorem vanishingIdeal_antitone : Antitone (vanishingIdeal (k := k) (H := H)) :=
   fun T S h ↦ (le_vanishingIdeal_iff T _).mpr
     (h.trans (le_quotientPointsSubgroup_vanishingIdeal S))
 
