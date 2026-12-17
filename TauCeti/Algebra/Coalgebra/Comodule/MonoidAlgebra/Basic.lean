@@ -600,7 +600,7 @@ theorem weightSpace_eq_comap_of_injective (f : Hom R (MonoidAlgebra R G) W V)
   ext w
   rw [Submodule.mem_comap, Hom.coe_toLinearMap]
   refine ⟨f.map_mem_weightSpace, fun hw ↦ ?_⟩
-  have h : f (weightProj R G V g w) = f w := by
+  have h : f (weightProj R G W g w) = f w := by
     rw [f.map_weightProj]
     exact weightProj_of_mem hw
   rw [← hf h]
@@ -626,7 +626,7 @@ theorem weightProj_mem_subcomodule (N : Subcomodule R (MonoidAlgebra R G) V)
   have hmap := (Subcomodule.subtype N).map_weightProj g (⟨v, hv⟩ : N)
   rw [Subcomodule.subtype_apply] at hmap
   have hmap' :
-      (weightProj R G V g (⟨v, hv⟩ : N) : V) = weightProj R G V g v := by
+      (weightProj R G N g (⟨v, hv⟩ : N) : V) = weightProj R G V g v := by
     simpa only [Subcomodule.subtype_apply] using hmap
   rw [← hmap']
   exact (weightProj R G N g (⟨v, hv⟩ : N)).property
@@ -657,7 +657,7 @@ theorem _root_.Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace (N : Submod
       Submodule.map_top, ← Subcomodule.subtype_toLinearMap, Subcomodule.range_subtype_toLinearMap,
       Subcomodule.toSubmodule_carrier, Subcomodule.ofSubmodule_carrier, N'] at h
     exact h.symm
-  · intro hN
+  · intro hN v hv
     rw [hN] at hv
     refine Submodule.iSup_induction _ (motive := fun x ↦ coact (R := R)
       (C := MonoidAlgebra R G) x ∈ LinearMap.range (TensorProduct.map N.subtype LinearMap.id)) hv
@@ -739,7 +739,7 @@ variable (R G V W)
 pure tensors of weights `h` and `k` with `h * k = g`. -/
 theorem weightSpace_tensor_eq_iSup_mul (g : G) :
     weightSpace R G (V ⊗[R] W) g =
-      ⨆ (h k : G) (_ : h * k = g),
+      ⨆ (h : G) (k : G) (_ : h * k = g),
         Submodule.map₂ (TensorProduct.mk R V W)
           (weightSpace R G V h) (weightSpace R G W k) := by
   classical
@@ -751,8 +751,8 @@ theorem weightSpace_tensor_eq_iSup_mul (g : G) :
     (DirectSum.IsInternal.tensorProduct (weightSpace R G V) (weightSpace R G W)
       (isInternal_weightSpace R G V) (isInternal_weightSpace R G W)).iSup_fiber
         (fun p ↦ p.fst * p.snd)
-  letI := hP.chooseDecomposition
-  letI := (isInternal_weightSpace R G (V ⊗[R] W)).chooseDecomposition
+  let := hP.chooseDecomposition
+  let := (isInternal_weightSpace R G (V ⊗[R] W)).chooseDecomposition
   have hle (j : G) : P j ≤ weightSpace R G (V ⊗[R] W) j := by
     refine iSup_le fun p ↦ iSup_le fun hp ↦ ?_
     rw [← hp]
