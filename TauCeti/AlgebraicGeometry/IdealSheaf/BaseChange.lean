@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
-public import Mathlib.FieldTheory.Perfect
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
@@ -22,8 +22,9 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 /-!
 # Base change of ideal sheaves
 
-Over a perfect field, the reduced closed subscheme on a closed set commutes with
-field extension (`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_of_perfectField`).
+If the reduced closed subscheme on a closed set is geometrically reduced, its formation
+commutes with extension of the ground field. See
+`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_of_geometricallyReduced`.
 
 This file identifies the closed subscheme of an ideal sheaf pulled back along a fibre-product
 projection with the corresponding base change. It also records the resulting preservation of
@@ -454,15 +455,15 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 open AlgebraicGeometry TauCeti.AlgebraicGeometry
 
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] [PerfectField K]
+variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   {X Y : Scheme.{u}} {f : X ⟶ Spec (.of K)}
   {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
 
-/-- Over a perfect ground field the reduced structure on a closed set commutes
-with extension of scalars. -/
-theorem comap_vanishingIdeal_of_perfectField
+/-- If the reduced structure on a closed set is geometrically reduced over the ground
+field, it commutes with extension of scalars. -/
+theorem comap_vanishingIdeal_of_geometricallyReduced
     (H : IsPullback π g f (Spec.map (CommRingCat.ofHom (algebraMap K L))))
-    (Z : TopologicalSpace.Closeds X) :
+    (Z : TopologicalSpace.Closeds X) [GeometricallyReduced ((vanishingIdeal Z).subschemeι ≫ f)] :
     (vanishingIdeal Z).comap π =
       vanishingIdeal (Z.preimage π.continuous) := by
   let I := vanishingIdeal Z

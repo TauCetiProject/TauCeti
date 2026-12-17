@@ -26,16 +26,14 @@ coordinates the dimension therefore does not depend on the valued extension.
 
 public section
 
-open AlgebraicGeometry CategoryTheory ProjectiveSpectrum
+open AlgebraicGeometry CategoryTheory MvPolynomial ProjectiveSpectrum Topology
 open AlgebraicGeometry.Scheme.IdealSheafData
 
 universe u
 
-namespace MvPolynomial
+namespace TauCeti.Huber
 
 attribute [local instance] MvPolynomial.gradedAlgebra
-
-open TauCeti.Huber Topology
 
 variable {σ K F : Type u} [Field K]
   [NontriviallyNormedField F] [CompleteSpace F] [Algebra K F]
@@ -65,7 +63,7 @@ include hU hs in
 over the ground field. -/
 theorem weightedEvalImageIdeal_eq_projectiveVanishingIdeal :
     weightedEvalImageIdeal B hn = projectiveVanishingIdeal (homogeneousSubmodule σ F)
-      ((homogeneousRelations K B).toIdeal.map (map (algebraMap K F))) := by
+      ((homogeneousRelations K B).toIdeal.map (MvPolynomial.map (algebraMap K F))) := by
   rw [weightedEvalImageIdeal_def, projectiveVanishingIdeal_def]
   refine congrArg Scheme.IdealSheafData.vanishingIdeal (TopologicalSpace.Closeds.ext ?_)
   rw [TopologicalSpace.Closeds.coe_closure, coe_projectiveZeroLocus]
@@ -126,4 +124,4 @@ theorem isPullback_weightedEvalImageMap [PerfectField K] :
   isPullback_subschemeMap_of_eq (comap_ker_projι_homogeneousRelations hU B hs hn).symm
     (isPullback_projectiveCoeffMap σ K F)
 
-end MvPolynomial
+end TauCeti.Huber
