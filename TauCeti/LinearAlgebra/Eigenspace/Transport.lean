@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 
 /-!
 # Transporting eigenspaces along intertwining maps
@@ -26,6 +27,8 @@ family of eigenvalues whose eigenspaces span the source.
 
 ## Main results
 
+* `TauCeti.hasEigenvalue_iff_of_ker_le_eigenspace`: a surjective intertwining map with kernel
+  in the `a`-eigenspace preserves eigenvalues `μ` when `μ - a` acts injectively on both modules.
 * `TauCeti.map_eigenspace_eq_of_intertwine`: a surjective intertwining map carries a spanning,
   injectively indexed family of eigenspaces onto the corresponding eigenspaces of the target.
 
@@ -85,6 +88,35 @@ theorem map_genEigenspace_eq_of_intertwine {e : U →ₗ[R] W} (he : Function.In
     {f : Module.End R U} {g : Module.End R W} (h : ∀ x, e (f x) = g (e x)) (μ : R) (k : ℕ∞) :
     (f.genEigenspace μ k).map e = LinearMap.range e ⊓ g.genEigenspace μ k := by
   rw [genEigenspace_eq_comap_of_intertwine he h, Submodule.map_comap_eq]
+
+/-- A surjective intertwining map whose kernel lies in the `a`-eigenspace preserves and
+reflects eigenvalues `μ` for which `μ - a` acts injectively on both modules. Over a field
+it suffices that `μ ≠ a`. No finite-dimensionality or spanning hypothesis is needed. -/
+theorem hasEigenvalue_iff_of_ker_le_eigenspace {e : U →ₗ[R] W} (he : Function.Surjective e)
+    {f : Module.End R U} {g : Module.End R W} (h : ∀ x, e (f x) = g (e x))
+    {a μ : R} (hk : LinearMap.ker e ≤ f.eigenspace a) (hU : IsSMulRegular U (μ - a))
+    (hW : IsSMulRegular W (μ - a)) :
+    f.HasEigenvalue μ ↔ g.HasEigenvalue μ := by
+  constructor
+  · intro hf
+    obtain ⟨x, hx⟩ := hf.exists_hasEigenvector
+    refine Module.End.hasEigenvalue_of_hasEigenvector (x := e x)
+      ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hx.2 (hU.right_eq_zero_of_smul ?_)⟩
+    · rw [← h, hx.apply_eq_smul, map_smul]
+    rw [sub_smul, ← hx.apply_eq_smul, Module.End.mem_eigenspace_iff.1 (hk h0), sub_self]
+  · intro hg
+    obtain ⟨y, hy⟩ := hg.exists_hasEigenvector
+    obtain ⟨x, rfl⟩ := he y
+    -- Applying `f - a` to a lift kills the error in the eigenvector equation.
+    refine Module.End.hasEigenvalue_of_hasEigenvector (x := f x - a • x)
+      ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hy.2 (hW.right_eq_zero_of_smul ?_)⟩
+    · have hz : f x - μ • x ∈ LinearMap.ker e := by
+        rw [LinearMap.sub_mem_ker_iff, h, hy.apply_eq_smul, map_smul]
+      have heq := Module.End.mem_eigenspace_iff.1 (hk hz)
+      rw [map_sub, map_smul, smul_sub] at heq
+      rw [map_sub, map_smul, smul_sub, smul_comm μ a, sub_eq_sub_iff_sub_eq_sub]
+      exact heq
+    rw [sub_smul, ← hy.apply_eq_smul, ← h, ← map_smul, ← map_sub, h0, map_zero]
 
 /-- A surjective intertwining map carries each eigenspace in an injectively indexed family
 onto the corresponding eigenspace of the target, provided the family spans the source. -/
