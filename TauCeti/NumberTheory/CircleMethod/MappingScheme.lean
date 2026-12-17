@@ -107,9 +107,7 @@ theorem mappingIdeal_def : mappingIdeal d f x = (mappingEquation d f x).contentI
 theorem mappingIdeal_eq_span : mappingIdeal d f x =
     Ideal.span (Set.range (mappingEquation d f x).coeff) := by
   rw [mappingIdeal_def]
-  exact le_antisymm
-    (Polynomial.contentIdeal_le_iff.mpr fun i ↦ Ideal.subset_span (Set.mem_range_self i))
-    (Ideal.span_le.mpr (Set.range_subset_iff.mpr (Polynomial.coeff_mem_contentIdeal _)))
+  exact Polynomial.contentIdeal_eq_span_of_support_subset_range _ id (by simp)
 
 @[simp]
 theorem mappingEquation_zero : mappingEquation d 0 x = 0 := by
@@ -161,14 +159,14 @@ theorem mappingIdeal_eq_span_of_eval_eq_zero {k : ℕ} (hd : 0 < d) (hf : f.tota
     mappingIdeal d f x =
       Ideal.span (Set.range fun i : Fin (k * d) ↦ (mappingEquation d f x).coeff i) := by
   rw [mappingIdeal_def]
-  refine le_antisymm (Polynomial.contentIdeal_le_iff.mpr fun i ↦ ?_)
-    (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun _ ↦ Polynomial.coeff_mem_contentIdeal _ _))
-  rcases lt_trichotomy i (k * d) with hi | rfl | hi
-  · exact Ideal.subset_span ⟨⟨i, hi⟩, rfl⟩
-  · simp [coeff_mappingEquation_mul d f x hd hf, hx]
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt
-      (((natDegree_mappingEquation_le d f x).trans (Nat.mul_le_mul_right d hf)).trans_lt hi)]
-    exact Ideal.zero_mem _
+  refine Polynomial.contentIdeal_eq_span_of_support_subset_range _ (Fin.val : Fin (k * d) → ℕ) ?_
+  intro i hi
+  have hle := (Polynomial.le_natDegree_of_mem_supp i hi).trans
+    ((natDegree_mappingEquation_le d f x).trans (Nat.mul_le_mul_right d hf))
+  refine ⟨⟨i, hle.lt_of_ne ?_⟩, rfl⟩
+  rintro rfl
+  apply Polynomial.mem_support_iff.mp hi
+  rw [coeff_mappingEquation_mul d f x hd hf, hx, map_zero]
 
 /-- A unit value of the leading form makes the mapping scheme empty. Over a field this
 applies to every leading vector off the cone. -/
