@@ -29,7 +29,7 @@ variable {ι κ 𝕜 E : Type*} [Fintype ι] [DecidableEq κ] [NormedField 𝕜]
 
 /-- Extend a finite ℓᵖ vector by zero along an injection, as a linear isometry into
 an ℓᵖ space whose index type may be infinite. -/
-def lpExtendByZero (e : ι ↪ κ) :
+def piLpToLpExtendByZero (e : ι ↪ κ) :
     PiLp p (fun _ : ι ↦ E) →ₗᵢ[𝕜] lp (fun _ : κ ↦ E) p where
   toFun x := ∑ i, lp.single p (e i) (x i)
   map_add' x y := by simp [lp.single_add, Finset.sum_add_distrib]
@@ -61,23 +61,23 @@ def lpExtendByZero (e : ι ↪ κ) :
         (PiLp.norm_rpow_eq_sum hp₀ x).symm
 
 /-- Zero extension is the finite sum of the corresponding coordinate inclusions. -/
-theorem lpExtendByZero_apply (e : ι ↪ κ) (x : PiLp p (fun _ : ι ↦ E)) :
-    e.lpExtendByZero (𝕜 := 𝕜) x = ∑ i, lp.single p (e i) (x i) := (rfl)
+theorem piLpToLpExtendByZero_apply (e : ι ↪ κ) (x : PiLp p (fun _ : ι ↦ E)) :
+    e.piLpToLpExtendByZero (𝕜 := 𝕜) x = ∑ i, lp.single p (e i) (x i) := (rfl)
 
 /-- At an index in the image, zero extension retains the original coordinate. -/
-@[simp] theorem lpExtendByZero_apply_apply (e : ι ↪ κ)
-    (x : PiLp p (fun _ : ι ↦ E)) (i : ι) : e.lpExtendByZero (𝕜 := 𝕜) x (e i) = x i := by
+@[simp] theorem piLpToLpExtendByZero_apply_apply (e : ι ↪ κ)
+    (x : PiLp p (fun _ : ι ↦ E)) (i : ι) : e.piLpToLpExtendByZero (𝕜 := 𝕜) x (e i) = x i := by
   classical
-  rw [lpExtendByZero_apply]
+  rw [piLpToLpExtendByZero_apply]
   exact lp.sum_single_apply_of_injOn_of_mem (E := fun _ : κ ↦ E)
     e.injective.injOn (Finset.mem_univ i)
 
 /-- Coordinates outside the image of the injection vanish. -/
-@[simp] theorem lpExtendByZero_apply_eq_zero (e : ι ↪ κ)
+@[simp] theorem piLpToLpExtendByZero_apply_eq_zero (e : ι ↪ κ)
     (x : PiLp p (fun _ : ι ↦ E)) {j : κ} (hj : j ∉ Set.range e) :
-    e.lpExtendByZero (𝕜 := 𝕜) x j = 0 := by
+    e.piLpToLpExtendByZero (𝕜 := 𝕜) x j = 0 := by
   classical
-  rw [lpExtendByZero_apply]
+  rw [piLpToLpExtendByZero_apply]
   exact lp.sum_single_apply_eq_zero_of_forall_ne (E := fun _ : κ ↦ E)
     (fun i _ h ↦ hj ⟨i, h.symm⟩)
 
