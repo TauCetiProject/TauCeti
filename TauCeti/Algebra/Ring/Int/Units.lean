@@ -53,8 +53,8 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   `-1` otherwise.
 * `Int.sign_eq_of_units_mul_pos`: a nonzero integer whose product with a sign is positive has
   that sign.
-* `Int.natAbs_le_of_sign_mul_le`: two integers with the same sign grow in absolute value
-  together with their signed values.
+* `Int.natAbs_le_of_sign_mul_le`: an integer grows in absolute value together with its
+  value signed by its own sign.
 * `Int.units_eq_one_iff_eq_one_iff_eq`: two signs are equal exactly when they agree on
   whether they are `1`.
 * `Int.units_eq_ite_of_decide_eq`: a sign is `1` or `-1` according to its Boolean sign.
@@ -257,24 +257,27 @@ theorem sign_eq_of_units_mul_pos {u : ℤˣ} {w : ℤ}
     rw [hu] at h ⊢
     exact Int.sign_eq_neg_one_of_neg (by simpa using h)
 
-/-- If two integers have the same sign `u` and `u * w ≤ u * w'`, then
-`w.natAbs ≤ w'.natAbs`. -/
-theorem natAbs_le_of_sign_mul_le {u w w' : ℤ} (hw : w.sign = u) (hw' : w'.sign = u)
+/-- If `w` has sign `u` and `u * w ≤ u * w'`, then `w.natAbs ≤ w'.natAbs`. -/
+theorem natAbs_le_of_sign_mul_le {u w w' : ℤ} (hw : w.sign = u)
     (h : u * w ≤ u * w') : w.natAbs ≤ w'.natAbs := by
-  have h_abs : |(w : ℤ)| ≤ |(w' : ℤ)| := by
-    have e1 : |(w : ℤ)| = u * w := by
-      rw [← hw]
-      exact (Int.sign_mul_self_eq_abs _).symm
-    have e2 : |(w' : ℤ)| = u * w' := by
-      rw [← hw']
-      exact (Int.sign_mul_self_eq_abs _).symm
-    rw [e1, e2]
-    exact h
+  have hu : u.natAbs ≤ 1 := by
+    rw [← hw, Int.natAbs_sign]
+    split <;> simp
+  have e1 : |(w : ℤ)| = u * w := by
+    rw [← hw]
+    exact (Int.sign_mul_self_eq_abs _).symm
   have e3 : ((w.natAbs : ℤ)) = |(w : ℤ)| := by simp
   have e4 : ((w'.natAbs : ℤ)) = |(w' : ℤ)| := by simp
   refine Int.ofNat_le.1 ?_
-  rw [e3, e4]
-  exact h_abs
+  rw [e3, e4, e1]
+  calc u * w ≤ u * w' := h
+    _ ≤ |(u * w')| := le_abs_self _
+    _ = ((u.natAbs * w'.natAbs : ℕ) : ℤ) := by
+        rw [← Int.natCast_natAbs, Int.natAbs_mul]
+    _ ≤ ((1 * w'.natAbs : ℕ) : ℤ) :=
+        Int.ofNat_le.2 (Nat.mul_le_mul hu (le_refl _))
+    _ = (w'.natAbs : ℤ) := by rw [Nat.cast_mul, Nat.cast_one, one_mul]
+    _ = |(w' : ℤ)| := e4
 
 /-- Two unit signs are equal if and only if they agree on whether they are `1`. -/
 @[simp]

@@ -189,7 +189,7 @@ theorem exists_isMatchedPair_of_outer
     have h_eq : s r' * t c' = s r * t c := Units.ext h_prod
     rw [h_row] at h_eq
     exact mul_left_cancel h_eq
-  · exact Int.natAbs_le_of_sign_mul_le h_sign₀.symm (h_sign_eq.trans h_sign₀.symm) h_mono
+  · exact Int.natAbs_le_of_sign_mul_le h_sign₀.symm h_mono
 
 /-- The Boolean sign of an index: `true` for the sign `1` and `false` for the sign `-1`.
 This is the sign function of `TauCeti.IsJointHarmonic` for unit signs. -/
