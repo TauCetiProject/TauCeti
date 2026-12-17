@@ -79,7 +79,7 @@ variable {M N : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K 
   {σ : K ≃+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
-/-- The `g`-semilinear automorphism of `M` induced by Galois descent data. -/
+/-- The `g`-semilinear endomorphism of `M` induced by Galois descent data. -/
 def semilinearMap (g : G) :
     M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g] M.carrier where
   toFun v := D.representation g v
@@ -103,7 +103,7 @@ theorem semilinearMap_mul (g h : G) (v : M.carrier) :
   simp only [semilinearMap_apply]
   exact DFunLike.congr_fun (map_mul D.representation g h) v
 
-/-- Each semilinear action operator is bijective, with inverse given by `g⁻¹`. -/
+/-- Each semilinear action operator is bijective. -/
 theorem semilinearMap_bijective (g : G) : Function.Bijective (D.semilinearMap g) :=
   D.representation.apply_bijective g
 
@@ -280,6 +280,7 @@ theorem isEquivariant_zero : D.IsEquivariant E (0 : M ⟶ N) := by
   rw [isEquivariant_iff]
   intro g v
   simp only [zero_hom_f]
+  -- Both sides are `0`: the zero map, applied on the restricted carrier, is `0` by definition.
   exact (map_zero (E.representation g)).trans rfl
 
 /-- Descending the zero horizontal map yields the zero map. -/
@@ -290,6 +291,7 @@ theorem descendMap_zero : D.descendMap h E 0 (D.isEquivariant_zero E) = 0 := by
   ext v
   apply Subtype.ext
   rw [descendMap_val, zero_hom_f]
+  -- Both sides are `0`: the zero maps of `ModuleCat` apply as `0` by definition.
   rfl
 
 variable {D E} in
@@ -427,6 +429,14 @@ theorem descendIso_hom_naturality (f : M ⟶ N) (hf : D.IsEquivariant E f) :
   erw [ModuleCat.comp_apply (D.descendIso h).hom.hom.f f.hom.f,
     ModuleCat.comp_apply, ModuleCat.ExtendScalars.map_tmul,
     E.descendIso_hom_tmul, D.descendIso_hom_tmul, one_smul, one_smul, descendMap_val]
+
+/-- Under scalar extension, a descended map is the original map conjugated by the descent
+comparisons. -/
+@[reassoc]
+theorem extendScalars_map_descendMap (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+    (extendScalars (algebraMap K L) h).map (D.descendMap h E f hf) =
+      (D.descendIso h).hom ≫ f ≫ (E.descendIso h).inv := by
+  rw [← D.descendIso_hom_naturality_assoc h E f hf, Iso.hom_inv_id, Category.comp_id]
 
 private def extendDescendedMap (f : D.descend h ⟶ E.descend h) : M ⟶ N :=
   (D.descendIso h).inv ≫ (extendScalars (algebraMap K L) h).map f ≫ (E.descendIso h).hom
