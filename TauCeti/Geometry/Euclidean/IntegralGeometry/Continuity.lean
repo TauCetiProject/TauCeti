@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Body.HausdorffContinuous
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import TauCeti.Analysis.Convex.Body.Measure
+import TauCeti.Topology.Algebra.Polynomial.Basic
 
 /-!
 # Hausdorff continuity of the intrinsic volumes
@@ -62,9 +63,12 @@ theorem isHausdorffContinuous_coeff_steinerPolynomial (n : ℕ) :
 the convex body `K`, for the Hausdorff metric. -/
 theorem isHausdorffContinuous_eval_steinerPolynomial (ε : ℝ) :
     IsHausdorffContinuous fun K : Set E ↦ (steinerPolynomial K).eval ε := by
-  simp only [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_steinerPolynomial_le _))]
-  exact isHausdorffContinuous_def.2 <| continuous_finsetSum _ fun n _ ↦
-    (isHausdorffContinuous_coeff_steinerPolynomial n).continuous.mul_const _
+  exact isHausdorffContinuous_def.2 <|
+    (Polynomial.continuous_eval_of_continuous_coeff
+      (f := fun K : ConvexBody E ↦ steinerPolynomial (K : Set E))
+      (fun n _ ↦ (isHausdorffContinuous_coeff_steinerPolynomial n).continuous)
+      fun K ↦ natDegree_steinerPolynomial_le (K : Set E)).comp
+    (continuous_id.prodMk continuous_const)
 
 /-- **The intrinsic volumes are continuous.** Every intrinsic volume `V_j` is continuous on the
 nonempty compact convex sets, for the Hausdorff metric. For `j` above the dimension, `V_j` is
