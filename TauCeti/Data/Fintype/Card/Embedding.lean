@@ -17,6 +17,7 @@ import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Logic.Equiv.Embedding
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Ring
 
 /-! # Counting embeddings
@@ -36,6 +37,9 @@ contribute just their sizes, and in general the count is at most the product of 
 cells. Taking as cells the labels whose point lies in each of a family of pairwise disjoint windows
 counts the injective tuples of labels with their points in prescribed windows.
 
+Summing over the injective `(n + 1)`-tuples, one can sum over the injective `n`-tuples and a last
+entry outside their range.
+
 Finally, we bound the embeddings with prescribed values on part of the domain. An embedding
 `f : β ↪ V` with `f ∘ e = x` along an embedding `e : α ↪ β` is determined by its values off the
 range of `e`, so there are at most `card V ^ (card β - card α)` of them. When `β` is a linear
@@ -52,6 +56,8 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   cells are the families of embeddings, one for each cell, of the indices assigned to that cell.
 * `Nat.card_embedding_mem_eq_prod_descFactorial`: the count over a pairwise disjoint family
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
+* `Fintype.prod_embedding_snoc`, `Fintype.sum_embedding_snoc`: a product or sum over the
+  injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
 * `Nat.card_embedding_mem_le_prod`: the count never exceeds the product of the cell sizes.
@@ -109,6 +115,28 @@ theorem card_subtype_apply_eq_apply {α β : Type*} [Fintype α] [Fintype β] {i
   classical
   rw [card_congr (Equiv.subtypeApplyEqApplyEquivFun hij), card_fun, card_subtype_compl]
   simp
+
+/-- **Products over injective tuples by their last entry.** An injective `(n + 1)`-tuple is an
+injective `n`-tuple `σ` with a last entry outside the range of `σ` appended by `Fin.snoc`. -/
+@[to_additive /-- **Summing over injective tuples by their last entry.** An injective
+`(n + 1)`-tuple is an injective `n`-tuple `σ` with a last entry outside the range of `σ` appended
+by `Fin.snoc`. -/]
+theorem prod_embedding_snoc {ι M : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid M] (n : ℕ)
+    (f : (Fin (n + 1) → ι) → M) :
+    ∏ τ : Fin (n + 1) ↪ ι, f τ =
+      ∏ σ : Fin n ↪ ι, ∏ i ∈ ({i | i ∉ Set.range σ} : Finset ι), f (Fin.snoc σ i) := by
+  -- `τ` corresponds to its restriction along `Fin.castSucc` and its value at `Fin.last n`
+  let e : (Fin (n + 1) ↪ ι) ≃ Σ σ : Fin n ↪ ι, {i // i ∉ Set.range σ} :=
+    ((finSuccEquivLast (n := n)).embeddingCongr (Equiv.refl ι)).trans
+      (Function.Embedding.optionEmbeddingEquiv (Fin n) ι)
+  have he (p : Σ σ : Fin n ↪ ι, {i // i ∉ Set.range σ}) :
+      (e.symm p : Fin (n + 1) → ι) = Fin.snoc p.1 p.2.val := by
+    ext j
+    induction j using Fin.lastCases <;> simp [e]
+  rw [← e.symm.prod_comp, prod_sigma]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  simp only [he]
+  exact (Finset.prod_subtype _ (fun i ↦ by simp) fun i ↦ f (Fin.snoc σ i)).symm
 
 end Fintype
 
