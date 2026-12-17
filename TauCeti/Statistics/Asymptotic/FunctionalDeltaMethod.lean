@@ -44,8 +44,9 @@ variable {D F : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [MeasurableSpa
 on a separable subset of the tangent set, the scaled errors of the functional converge weakly
 to the image law under the Hadamard derivative. Their difference from the linear approximation
 tends to zero in outer probability. Neither the estimator nor its image need be measurable. -/
-theorem tendstoInOuterDistribution_functional_delta_method (hr : Tendsto r atTop atTop)
-    (hdom : ∀ n, ∀ᵐ ω ∂μ n, T n ω ∈ dom) (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ)
+theorem tendstoInOuterDistribution_functional_delta_method
+    (hdom : ∀ n, ∀ᵐ ω ∂μ n, T n ω ∈ dom) (hr : Tendsto r atTop atTop)
+    (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ)
     (hsep : ∃ S ⊆ D₀, IsSeparable S ∧ ∀ᵐ x ∂L, x ∈ S)
     (h : TendstoInOuterDistribution (fun n ω ↦ r n • (T n ω - θ)) atTop L μ) :
     TendstoInOuterDistribution (fun n ω ↦ r n • (φ (T n ω) - φ θ)) atTop (L.map φ') μ ∧
@@ -83,14 +84,15 @@ theorem tendstoInOuterDistribution_functional_delta_method (hr : Tendsto r atTop
 
 /-- The functional delta method in Mathlib's sense of convergence in distribution, assuming
 only almost everywhere measurability of the transformed statistics. -/
-theorem tendstoInDistribution_functional_delta_method (hr : Tendsto r atTop atTop)
-    (hdom : ∀ n, ∀ᵐ ω ∂μ n, T n ω ∈ dom) (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ)
+theorem tendstoInDistribution_functional_delta_method
+    (hdom : ∀ n, ∀ᵐ ω ∂μ n, T n ω ∈ dom) (hr : Tendsto r atTop atTop)
+    (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ)
     (hsep : ∃ S ⊆ D₀, IsSeparable S ∧ ∀ᵐ x ∂L, x ∈ S)
     (h : TendstoInOuterDistribution (fun n ω ↦ r n • (T n ω - θ)) atTop L μ)
     (hmeas : ∀ n, AEMeasurable (fun ω ↦ φ (T n ω)) (μ n)) :
     TendstoInDistribution (fun n ω ↦ r n • (φ (T n ω) - φ θ)) atTop id μ (L.map φ') := by
   refine (tendstoInOuterDistribution_iff_tendstoInDistribution ?_).1
-    (tendstoInOuterDistribution_functional_delta_method hr hdom hφ hsep h).1
+    (tendstoInOuterDistribution_functional_delta_method hdom hr hφ hsep h).1
   exact fun n ↦ ((hmeas n).sub_const _).const_smul _
 
 end TauCeti

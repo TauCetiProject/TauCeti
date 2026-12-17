@@ -15,8 +15,9 @@ The transformation applied to a statistic often varies with the sample size. For
 functional delta method requires convergence of difference quotients along directions
 approaching the tangent set. The statistic and the transformations need not be measurable.
 
-* `TauCeti.TendstoInOuterDistribution.limsup_measure_preimage_le_outerLimit` bounds the outer
-  probabilities of moving sets by the mass of their Kuratowski outer limit.
+* `TauCeti.TendstoInOuterDistribution.limsup_measure_preimage_le_outerLimit` bounds the limsup
+  of the outer measures of the preimages `X i ⁻¹' A i` by the mass of the Kuratowski outer
+  limit of the sets `A i`.
 * `TauCeti.TendstoInOuterDistribution.ae_mem_innerLimit` shows that the inner limit of domains
   carrying the statistics carries their separable weak limit.
 * `TauCeti.TendstoInOuterDistribution.aemeasurable_of_tendsto` gives almost everywhere
@@ -41,8 +42,8 @@ section Portmanteau
 variable {ι E : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   [MeasurableSpace E] {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} {μ : ∀ i, Measure (Ω i)}
 
-/-- The moving-set portmanteau bound. The sets may be arbitrary, since their Kuratowski
-outer limit is closed and the probabilities on the left are outer probabilities. -/
+/-- The moving-set portmanteau bound. For arbitrary sets `A i`, the limsup of the outer
+measures of `X i ⁻¹' A i` is at most the `L`-measure of the Kuratowski outer limit of `A`. -/
 theorem TendstoInOuterDistribution.limsup_measure_preimage_le_outerLimit
     [TopologicalSpace E] [HasOuterApproxClosed E] [OpensMeasurableSpace E]
     [∀ i, IsFiniteMeasure (μ i)] [l.IsCountablyGenerated]
