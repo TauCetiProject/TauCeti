@@ -63,10 +63,10 @@ private theorem linearIndependent_spectralVandermondeVec {lam q : Fin (n + 1) �
   let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
     Matrix.diagonal (fun k => Real.sqrt (q k)) * Matrix.vandermonde lam
   have hMdet : M.det ≠ 0 := by
-    rw [Matrix.det_mul, Matrix.det_diagonal, Matrix.det_vandermonde]
-    refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun k _ => (Real.sqrt_pos.mpr (hq k)).ne') ?_
-    refine Finset.prod_ne_zero_iff.mpr fun i _ => Finset.prod_ne_zero_iff.mpr fun j hj => ?_
-    exact sub_ne_zero.mpr (hlam (Finset.mem_Ioi.mp hj)).ne
+    rw [Matrix.det_mul, Matrix.det_diagonal]
+    exact mul_ne_zero
+      (Finset.prod_ne_zero_iff.mpr fun k _ => (Real.sqrt_pos.mpr (hq k)).ne')
+      (Matrix.det_vandermonde_ne_zero_iff.mpr hlam.injective)
   have hCols := Matrix.linearIndependent_cols_of_det_ne_zero hMdet
   have hVec : LinearIndependent ℝ
       ((WithLp.linearEquiv 2 ℝ (Fin (n + 1) → ℝ)).symm.toLinearMap ∘ M.col) :=
