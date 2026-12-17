@@ -83,6 +83,8 @@ with no condition on the lower parameters.
   maps on complex normed spaces.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
+* `Complex.regularizedHGFunCoeff_cons_left` — adding an upper parameter `a₀` multiplies the
+  `n`-th coefficient by `(a₀)ₙ`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
 * `Complex.regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add` — for `k ≤ n`, the `k`-th coefficient
@@ -266,6 +268,14 @@ theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
   rcases h.lt_or_eq with h | h
   · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
   · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- Adding an upper parameter `a₀` multiplies the `n`-th coefficient of the regularized
+hypergeometric series by `(a₀)ₙ`, for all parameters. -/
+theorem regularizedHGFunCoeff_cons_left (a₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a₀ ::ₘ a) b n =
+      regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ := by
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
 
 /-- Adding an upper parameter `a₀` and a lower parameter `b₀` multiplies the `n`-th coefficient of
 the regularized hypergeometric series by `(a₀)ₙ / Γ(b₀ + n)`, for all parameters. -/
