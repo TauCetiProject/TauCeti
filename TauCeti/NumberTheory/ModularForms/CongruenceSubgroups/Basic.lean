@@ -1259,7 +1259,8 @@ reductions modulo `n`. -/
 theorem apply_eq_of_Gamma_le_ker {G : Type*} [Monoid G] (ρ : SL(2, ℤ) →* G) {n : ℕ}
     (hρ : CongruenceSubgroup.Gamma n ≤ ρ.ker) {x y : SL(2, ℤ)}
     (h : map (Int.castRingHom (ZMod n)) x = map (Int.castRingHom (ZMod n)) y) : ρ x = ρ y :=
-  (MonoidHom.eq_iff ρ).mpr (hρ ((MonoidHom.eq_iff _).mp h))
+  (MonoidHom.eq_iff ρ).mpr <| hρ <| CongruenceSubgroup.Gamma_mem'.mpr <| by
+    rw [map_mul, map_inv, h, inv_mul_cancel]
 
 /-- Inverting both modular generators by reflection preserves every congruence-kernel
 containment, and hence preserves the exact congruence level whenever it exists. -/
@@ -1267,8 +1268,9 @@ theorem Gamma_le_ker_comp_conjJ_iff {G : Type*} [Monoid G] (ρ : SL(2, ℤ) →*
     CongruenceSubgroup.Gamma n ≤
         (ρ.comp (conjJMulAut : MulAut SL(2, ℤ)).toMonoidHom).ker ↔
       CongruenceSubgroup.Gamma n ≤ ρ.ker := by
-  rw [← comap_ker, MulEquiv.toMonoidHom_eq_coe, ← CongruenceSubgroup.comap_conjJMulAut_Gamma n,
-    Subgroup.comap_le_comap_of_surjective (MulEquiv.surjective _),
-    CongruenceSubgroup.comap_conjJMulAut_Gamma]
+  rw [← comap_ker, MulEquiv.toMonoidHom_eq_coe]
+  -- Rewrite only the left-hand `Γ(n)` as its own pullback along the reflection automorphism.
+  nth_rw 1 [← CongruenceSubgroup.comap_conjJMulAut_Gamma n]
+  exact Subgroup.comap_le_comap_of_surjective (MulEquiv.surjective _)
 
 end MonoidHom
