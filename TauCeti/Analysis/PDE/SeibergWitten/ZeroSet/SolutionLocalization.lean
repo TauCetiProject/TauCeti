@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
@@ -94,6 +95,25 @@ at distance at least `R ≥ 2 h` from the zeros of `α`,
   `(r / 4) |1 - |α|² - |β|²|` up to a constant
   (`TauCeti.SeibergWitten.norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le`).
 
+**Comparison with the canonical connection.** Away from its zeros, `α` defines the canonical
+connection, with connection form `b - τ`, where `τ = Im (α⁻¹ dα) + b` is the covariant phase form
+(`TauCeti.SeibergWitten.covariantPhaseForm`): it makes `α / |α|` parallel and is flat
+(`TauCeti.SeibergWitten.extDeriv_sub_covariantPhaseForm`). Since `|τ| ≤ |∇_a α| / |α|`
+(`TauCeti.SeibergWitten.norm_covariantPhaseForm_le_norm_covariantDeriv_div`) and the zero
+localization at the threshold `1 / 2` gives `|α|² > 1 / 2` at distance at least `K h` from the
+zeros, the decay of the covariant derivatives and of the curvature compares the connection with
+the canonical one: at distance at least `R ≥ K' h` from the zeros,
+
+* `|τ| ≤ D' + D' r exp (-c R / h)`
+  (`TauCeti.SeibergWitten.`
+  `exists_forall_norm_covariantPhaseForm_le_add_mul_mul_exp_of_defectMeasure_le`);
+* `|τ| + |F_b - F_(b - τ)| ≤ D' + D' r exp (-c R / h)`
+  (`TauCeti.SeibergWitten.`
+  `exists_forall_norm_covariantPhaseForm_add_norm_sub_le_add_mul_mul_exp_of_defectMeasure_le`).
+
+This is Taubes's comparison of the connection with the canonical connection of `α`, in a flat
+chart, with the floor of the coarse bounds in place of his floor `C / r`.
+
 With `h = (2 r)^(-1/2)` the rate `exp (-c R / h)` is `exp (-c √(2 r) R)`. The floors `D' / r²`
 and `D'` are those of the coarse bounds; sharper floors are not proved here. The estimates for
 functions standing for `|α|`, `|β|`, `|∇_a α|`, `|∇β|`, with the equations as hypotheses, are in
@@ -123,6 +143,9 @@ functions standing for `|α|`, `|β|`, `|∇_a α|`, `|∇β|`, with the equatio
   `exists_forall_sum_norm_covariantDeriv_sq_add_mul_le_add_mul_mul_exp_of_defectMeasure_le` and
   `TauCeti.SeibergWitten.exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le`: the decay of
   `β`, of the covariant derivatives and of the curvature away from the zeros.
+* `TauCeti.SeibergWitten.`
+  `exists_forall_norm_covariantPhaseForm_add_norm_sub_le_add_mul_mul_exp_of_defectMeasure_le`:
+  the comparison of the connection with the canonical connection of `α` away from the zeros.
 
 ## References
 
@@ -792,6 +815,129 @@ theorem exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le
         linarith
     _ ≤ (2 + C') * D + K₀ + ((2 + C') * D + K₀) * r i * E := by
         nlinarith [mul_nonneg (mul_nonneg hK₀ hr₀.le) hE.le]
+
+/-! ### Comparison with the canonical connection -/
+
+/-- **Decay of the phase form away from the zeros, for solutions.** Under the hypotheses of
+`exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`, there are constants
+`K`, `D ≥ 0`, `c > 0` and `r₀` such that for every member with `r i ≥ r₀`, every point `x` and
+every radius `R ≥ K h i` such that `α = α i 0` has no zero within distance less than `R` of `x`,
+the covariant phase form `τ = Im (α⁻¹ dα) + b i`, the difference of the connection form `b i` and
+the connection form `b i - τ` of the canonical connection of `α`, satisfies
+
+`|τ(x)| ≤ D + D r i exp (-c R / h i)`.
+
+Indeed `|τ| ≤ |∇_a α| / |α|`, the zero localization gives `|α(x)|² > 1 / 2` at such points, and
+the covariant derivative decays away from the zeros. -/
+theorem exists_forall_norm_covariantPhaseForm_le_add_mul_mul_exp_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ K D c r₀, 0 ≤ D ∧ 0 < c ∧ ∀ i, r₀ ≤ r i → ∀ x R, K * h i ≤ R →
+      (∀ z, α i 0 z = 0 → R ≤ dist x z) →
+      ‖covariantPhaseForm (b i) (α i 0) x‖ ≤ D + D * r i * Real.exp (-(c * R / h i)) := by
+  obtain ⟨K, r₁, hK, hloc⟩ :=
+    exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_le hkl he h₀ h₂₃ hQ h₂
+      hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+      (σ := 1 / 2) (by norm_num)
+  obtain ⟨D, c, r₂, hD₀, hc, hdec⟩ :=
+    exists_forall_sum_norm_covariantDeriv_sq_add_mul_le_add_mul_mul_exp_of_defectMeasure_le hkl he
+      h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+  refine ⟨K + 2, √(2 * D), c / 2, max (max r₁ r₂) 1, by positivity, by positivity,
+    fun i hi x R hR hZ ↦ ?_⟩
+  have hr₁ : r₁ ≤ r i := (le_max_left _ _).trans ((le_max_left _ _).trans hi)
+  have hr₂ : r₂ ≤ r i := (le_max_right _ _).trans ((le_max_left _ _).trans hi)
+  have hr1 : 1 ≤ r i := (le_max_right _ _).trans hi
+  have hhi := hh i
+  -- At distance at least `(K + 2) h` from the zeros, `|α(x)|² > 1 / 2`.
+  have hα₂ : 1 / 2 < ‖α i 0 x‖ ^ 2 := by
+    by_contra hle
+    obtain ⟨z, hz, hdist⟩ := hloc i hr₁ x (not_lt.1 hle)
+    nlinarith [hZ z hz]
+  have hne : α i 0 x ≠ 0 := fun h0 ↦ by norm_num [h0] at hα₂
+  set E := Real.exp (-(c / 2 * R / h i))
+  have hE : 0 ≤ E := (Real.exp_pos _).le
+  have hE₂ : Real.exp (-(c * R / h i)) = E ^ 2 := by
+    rw [← Real.exp_natCast_mul]
+    ring_nf
+  -- `|τ|² ≤ |∇_a α|² / |α|² ≤ 2 (D + D r E²)`.
+  have hgrad' : ‖covariantDeriv (b i) (α i 0) x‖ ^ 2 ≤ D + D * r i * E ^ 2 := by
+    rw [← hE₂]
+    refine ((covariantDeriv (b i) (α i 0) x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis
+      e).trans ?_
+    have := hdec i hr₂ x R (by nlinarith) hZ
+    have : 0 ≤ r i * ∑ k, ‖covariantDeriv (b i) (α i 1) x (e k)‖ ^ 2 := by positivity
+    linarith
+  have hτ : ‖covariantPhaseForm (b i) (α i 0) x‖ ^ 2 ≤ 2 * (D + D * r i * E ^ 2) := by
+    have : 0 < ‖α i 0 x‖ ^ 2 := by positivity
+    calc ‖covariantPhaseForm (b i) (α i 0) x‖ ^ 2
+        ≤ (‖covariantDeriv (b i) (α i 0) x‖ / ‖α i 0 x‖) ^ 2 := by
+          gcongr
+          exact norm_covariantPhaseForm_le_norm_covariantDeriv_div hne
+      _ = ‖covariantDeriv (b i) (α i 0) x‖ ^ 2 / ‖α i 0 x‖ ^ 2 := div_pow _ _ _
+      _ ≤ (D + D * r i * E ^ 2) / (1 / 2) := by gcongr
+      _ = 2 * (D + D * r i * E ^ 2) := by ring
+  -- Taking square roots, with `√r ≤ r` for `r ≥ 1`.
+  have hs : √(2 * D) ^ 2 = 2 * D := Real.sq_sqrt (by positivity)
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 (hτ.trans ?_)
+  have hsq : (√(2 * D) + √(2 * D) * r i * E) ^ 2 = 2 * D * (1 + r i * E) ^ 2 := by
+    linear_combination (1 + r i * E) ^ 2 * hs
+  rw [hsq]
+  nlinarith [mul_nonneg (mul_nonneg hD₀ (zero_le_one.trans hr1)) hE,
+    mul_nonneg (mul_nonneg hD₀ (sq_nonneg E)) (mul_nonneg (zero_le_one.trans hr1)
+      (sub_nonneg.2 hr1))]
+
+/-- **Comparison with the canonical connection, for solutions.** Under the hypotheses of
+`exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`, there are constants
+`K`, `D ≥ 0`, `c > 0` and `r₀` such that for every member with `r i ≥ r₀`, every point `x` and
+every radius `R ≥ K h i` such that `α = α i 0` has no zero within distance less than `R` of `x`,
+the connection form `b i` and the connection form `b i - τ` of the canonical connection of `α`,
+for which `α / |α|` is parallel, satisfy
+
+`|τ(x)| + |F_(b i)(x) - F_(b i - τ)(x)| ≤ D + D r i exp (-c R / h i)`,
+
+where `τ` is the covariant phase form and `F_b = -d b` is the curvature. The canonical connection
+is flat away from the zeros (`extDeriv_sub_covariantPhaseForm`), so the curvature term is the
+curvature of `b i`, which decays by
+`exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le`; the phase form decays by
+`exists_forall_norm_covariantPhaseForm_le_add_mul_mul_exp_of_defectMeasure_le`. -/
+theorem exists_forall_norm_covariantPhaseForm_add_norm_sub_le_add_mul_mul_exp_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ K D c r₀, 0 ≤ D ∧ 0 < c ∧ ∀ i, r₀ ≤ r i → ∀ x R, K * h i ≤ R →
+      (∀ z, α i 0 z = 0 → R ≤ dist x z) →
+      ‖covariantPhaseForm (b i) (α i 0) x‖ +
+          ‖(alternatingFormEquiv V 2).symm (-extDeriv (b i) x -
+            -extDeriv (b i - covariantPhaseForm (b i) (α i 0)) x)‖ ≤
+        D + D * r i * Real.exp (-(c * R / h i)) := by
+  obtain ⟨K, D₁, c₁, r₁, hD₁, hc₁, hτ⟩ :=
+    exists_forall_norm_covariantPhaseForm_le_add_mul_mul_exp_of_defectMeasure_le hkl he h₀ h₂₃ hQ
+      h₂ hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+  obtain ⟨D₂, c₂, r₂, hD₂, hc₂, hF₂⟩ :=
+    exists_forall_norm_le_add_mul_mul_exp_of_defectMeasure_le hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw'
+      hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀ hmass
+  refine ⟨max K 2, D₁ + D₂, min c₁ c₂, max (max r₁ r₂) 0, by positivity, lt_min hc₁ hc₂,
+    fun i hi x R hR hZ ↦ ?_⟩
+  have hr₁ : r₁ ≤ r i := (le_max_left _ _).trans ((le_max_left _ _).trans hi)
+  have hr₂ : r₂ ≤ r i := (le_max_right _ _).trans ((le_max_left _ _).trans hi)
+  have hr₀ : 0 ≤ r i := (le_max_right _ _).trans hi
+  have hhi := hh i
+  have hKR : K * h i ≤ R := (mul_le_mul_of_nonneg_right (le_max_left _ _) hhi.le).trans hR
+  have h2R : 2 * h i ≤ R := (mul_le_mul_of_nonneg_right (le_max_right _ _) hhi.le).trans hR
+  -- `x` is not a zero of `α`, and the canonical connection is flat there.
+  have hne : α i 0 x ≠ 0 := fun h0 ↦ by
+    have := hZ x h0
+    rw [dist_self] at this
+    linarith
+  rw [extDeriv_sub_covariantPhaseForm ((hα i 0).contDiffAt.of_le (by simp)) hne, neg_zero,
+    sub_zero]
+  -- Both exponentials are at most the one with the smaller rate.
+  have hexp (c' : ℝ) (hc' : min c₁ c₂ ≤ c') :
+      Real.exp (-(c' * R / h i)) ≤ Real.exp (-(min c₁ c₂ * R / h i)) := by
+    gcongr
+    linarith
+  have h₁ := hτ i hr₁ x R hKR hZ
+  have h₂ := hF₂ i hr₂ x R h2R hZ
+  have hE₁ := mul_le_mul_of_nonneg_left (hexp c₁ (min_le_left _ _)) (mul_nonneg hD₁ hr₀)
+  have hE₂ := mul_le_mul_of_nonneg_left (hexp c₂ (min_le_right _ _)) (mul_nonneg hD₂ hr₀)
+  nlinarith
 
 end Density
 

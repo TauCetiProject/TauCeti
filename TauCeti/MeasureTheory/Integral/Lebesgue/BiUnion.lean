@@ -17,7 +17,8 @@ the sets, without any disjointness or measurability assumption. This is the fini
 `MeasureTheory.lintegral_biUnion_finset`. It is how a local estimate on finitely many open sets
 covering a compact space becomes a global one. In the other direction, the sum of Lebesgue
 integrals over disjoint right intervals at separated points is bounded by the integral over the
-enclosing interval.
+enclosing interval, and the integrals over the consecutive intervals `(a (k + 1), a k]` of an
+antitone sequence add up to the integral over their union.
 
 The same subadditivity bounds an integral by a weighted countable cover. Let `(S i)` be a countable
 family of sets with weights `w i`, and suppose almost every point `x` of a set `s` lies in some
@@ -31,6 +32,8 @@ of `f`, `s` or the `S i` is needed.
 * `TauCeti.lintegral_biUnion_finset_le`: `∫_{⋃ b ∈ s, t b} f ≤ ∑ b ∈ s, ∫_{t b} f`.
 * `TauCeti.setLIntegral_le_tsum_of_ae_exists_mul_measure_le`: the bound `∫_s f dρ ≤ ∑ᵢ w i` by a
   weighted countable cover.
+* `TauCeti.sum_lintegral_Ioc_of_antitone`: `∑_{k < K} ∫_{(a (k + 1), a k]} g = ∫_{(a K, a 0]} g`
+  for an antitone sequence `a`.
 -/
 
 public section
@@ -67,6 +70,18 @@ theorem setLIntegral_le_tsum_of_ae_exists_mul_measure_le {ι : Type*} [Countable
     _ ≤ ∑' i, w i := tsum_le_tsum fun i ↦
         setLIntegral_le_of_measure_le_of_forall_mul_le (measure_mono fun _ hx ↦ hx.1)
           fun _ hx ↦ hx.2
+
+/-- The Lebesgue integrals over the consecutive intervals `(a (k + 1), a k]`, `k < K`, of an
+antitone sequence `a` add up to the integral over `(a K, a 0]`. -/
+theorem sum_lintegral_Ioc_of_antitone [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] (g : α → ℝ≥0∞) {a : ℕ → α} (ha : Antitone a) (K : ℕ) :
+    ∑ k ∈ Finset.range K, ∫⁻ x in Ioc (a (k + 1)) (a k), g x ∂μ =
+      ∫⁻ x in Ioc (a K) (a 0), g x ∂μ := by
+  induction K with
+  | zero => simp
+  | succ K ih =>
+    rw [Finset.sum_range_succ, ih, ← Ioc_union_Ioc_eq_Ioc (ha K.le_succ) (ha K.zero_le),
+      lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl), add_comm]
 
 end TauCeti
 

@@ -53,6 +53,9 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 ## Main statements
 
 * `TauCeti.slobodeckijEnergy_congr_ae`: the energy depends only on the a.e. class of `f`.
+* `TauCeti.slobodeckijEnergy_mono_measure`: the energy is monotone in the measure.
+* `TauCeti.slobodeckijEnergy_eq_of_toReal_eq_zero`: for `p = 0` and `p = ∞` the energy does not
+  depend on the function.
 * `TauCeti.slobodeckijEnergy_eq_zero_of_subsingleton`: in dimension zero the energy vanishes.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_lintegral`: the energy as an iterated integral.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the
@@ -123,6 +126,19 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
     ∀ᵐ z ∂slobodeckijMeasure μ s p, P z.1 ∧ P z.2 :=
   (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_prod_fst_and_snd h h)
+
+/-- The Gagliardo–Slobodeckij energy is monotone in the measure. -/
+theorem slobodeckijEnergy_mono_measure {ν : Measure E} [SFinite ν] (h : μ ≤ ν)
+    (s : ℝ) (p : ℝ≥0∞) (f : E → X) :
+    slobodeckijEnergy μ s p f ≤ slobodeckijEnergy ν s p f := by
+  rw [slobodeckijEnergy_def, slobodeckijEnergy_def]
+  exact lintegral_mono' (Measure.prod_mono h h) le_rfl
+
+/-- For `p = 0` and `p = ∞` the exponent `p.toReal` is `0`, and the energy does not depend on the
+function. -/
+theorem slobodeckijEnergy_eq_of_toReal_eq_zero (hp : p.toReal = 0) :
+    slobodeckijEnergy μ s p f = slobodeckijEnergy μ s p g := by
+  simp only [slobodeckijEnergy_def, hp, ENNReal.rpow_zero]
 
 /-- The energy depends only on the a.e. class of the function. -/
 theorem slobodeckijEnergy_congr_ae (h : f =ᵐ[μ] g) :
