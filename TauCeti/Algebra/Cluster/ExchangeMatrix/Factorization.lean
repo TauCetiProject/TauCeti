@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 
+import TauCeti.LinearAlgebra.Reflection
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -19,9 +20,9 @@ An extended matrix with `B (row k) k = 0` admits the factorization
 integer parameter. The left factor also acts on the lattice of Laurent exponents.
 
 Each matrix product requires only its contracted index to be finite. Even with infinitely
-many rows or columns, mutation preserves rank and column independence after scalar change
-to any ring. The corresponding factorization acts on finitely supported coefficients and
-arbitrary column vectors.
+many rows or columns, mutation preserves cardinal rank and column independence after
+scalar change to any ring. The corresponding factorization acts on finitely supported
+coefficients and arbitrary column vectors.
 
 ## References
 
@@ -293,15 +294,6 @@ end Factorization
 
 section Columns
 
--- This version of Module.involutive_preReflection works over noncommutative rings.
-private theorem involutive_sub_smulRight {R M : Type*} [Semiring R]
-    [AddCommGroup M] [Module R M]
-    {f : M →ₗ[R] R} {x : M} (h : f x = 2) :
-    Function.Involutive (LinearMap.id - f.smulRight x : M →ₗ[R] M) := by
-  intro y
-  simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
-  simp [h, two_smul]
-
 variable [DecidableEq I] [DecidableEq K] {R : Type*} [Ring R]
 
 -- Realize the positive-sign factors as reflections. The right one acts on finitely
@@ -317,8 +309,8 @@ private theorem exists_linearCombination_matrixMutation (hkk : B (row k) k = 0) 
   let q := Finsupp.linearCombination R y
   have hp : p x = 2 := by simp [p, x]
   have hq : q (Finsupp.single k 1) = 2 := by simp [q, y]
-  refine ⟨LinearEquiv.ofInvolutive _ (involutive_sub_smulRight hp),
-    LinearEquiv.ofInvolutive _ (involutive_sub_smulRight hq), ?_⟩
+  refine ⟨LinearEquiv.ofInvolutive _ (LinearMap.involutive_id_sub_smulRight hp),
+    LinearEquiv.ofInvolutive _ (LinearMap.involutive_id_sub_smulRight hq), ?_⟩
   ext j i
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofInvolutive,
     LinearMap.sub_apply, LinearMap.id_apply, LinearMap.smulRight_apply, q,
@@ -334,15 +326,22 @@ private theorem exists_linearCombination_matrixMutation (hkk : B (row k) k = 0) 
   rw [matrixMutation_apply_signed row B k 1 hi hj (Or.inl rfl)]
   simp [x, y, hi, hj, hkk, (Int.cast_commute (B i k) _).eq, (Int.cast_commute (B i k)⁻ _).eq]
 
+/-- Mutation preserves the cardinal rank of the column span over any ring. -/
+theorem cRank_matrixMutation (hkk : B (row k) k = 0) :
+    ((matrixMutation row B k).map (Int.castRingHom R)).cRank =
+      (B.map (Int.castRingHom R)).cRank := by
+  obtain ⟨E, F, h⟩ := exists_linearCombination_matrixMutation (R := R) row B k hkk
+  -- Express the two column spans as ranges of their linear combination maps.
+  rw [Matrix.cRank, Matrix.cRank, ← Finsupp.range_linearCombination,
+    ← Finsupp.range_linearCombination, h, LinearMap.range_comp,
+    LinearMap.range_comp_of_range_eq_top _ F.range]
+  exact (Submodule.equivMapOfInjective _ E.injective _).rank_eq.symm
+
 /-- Mutation preserves the finrank of the column span after scalar change to any ring. -/
 theorem rank_matrixMutation (hkk : B (row k) k = 0) :
     ((matrixMutation row B k).map (Int.castRingHom R)).rank =
       (B.map (Int.castRingHom R)).rank := by
-  obtain ⟨E, F, h⟩ := exists_linearCombination_matrixMutation (R := R) row B k hkk
-  rw [← finrank_span_range_col, ← finrank_span_range_col, ← Finsupp.range_linearCombination,
-    ← Finsupp.range_linearCombination, h, LinearMap.range_comp,
-    LinearMap.range_comp_of_range_eq_top _ F.range]
-  exact (Submodule.equivMapOfInjective _ E.injective _).finrank_eq.symm
+  rw [← cRank_toNat_eq_rank, ← cRank_toNat_eq_rank, cRank_matrixMutation row B k hkk]
 
 /-- Mutation preserves column independence after scalar change to any ring, including
 for infinite row and column types. -/
