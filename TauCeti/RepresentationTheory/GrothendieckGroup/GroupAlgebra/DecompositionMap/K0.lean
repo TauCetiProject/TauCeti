@@ -218,7 +218,9 @@ theorem decompositionMapK0_of_lattice
   rw [exactK0_of_asModuleFG_eq_fdRep, fdRepK0RingEquiv_of,
     decompositionMapK0_of_fdRep]
   rw [← exactK0_of_asModuleFG_baseChange]
-  exact FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker (FDRep.of ρ) ρL e
+  have e' : (Representation.baseChange K ρL).Equiv (FDRep.of ρ).ρ := by
+    rw [FDRep.of_ρ']; exact e
+  exact FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker (FDRep.of ρ) ρL e'
 
 /-- **At the residue field, `TauCeti.decompositionMapK0` is
 `TauCeti.decompositionMap`**: the additive homomorphism underlying the decomposition
