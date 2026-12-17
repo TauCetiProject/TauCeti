@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 
 /-!
 # The measure of a top form in a parametrization
@@ -82,16 +83,9 @@ theorem map_withDensity_restrict_eq_restrict_image (ψ : RoughForm I N ℝ k) (b
   set Φ : RoughForm 𝓘(ℝ, P) P ℝ k := fun x ↦ D x • b.continuousDet
   have hpb : mpullback 𝓘(ℝ, P) I f ψ = mpullback 𝓘(ℝ, P) 𝓘(ℝ, P) (Subtype.val : VO → P) Φ := by
     funext w
-    have key (φ φ' : P [⋀^Fin k]→L[ℝ] ℝ) (hφ : φ b = φ' b) : φ = φ' := b.ext_topForm hφ
-    have hcomp (v : P) : mfderiv 𝓘(ℝ, P) I f w v = mfderiv 𝓘(ℝ, P) I q w v :=
-      (mfderiv_comp_apply (g := q) w (hq.mdifferentiableAt (hV.mem_nhds w.property))
-        ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero) v).trans
-          (congrArg _ (Manifold.mfderiv_subtype_val_apply w v))
-    refine key _ _ ((mpullback_apply _ _ w _).trans ((congrArg _ (funext fun l ↦
-      hcomp _)).trans ?_))
-    refine ((mpullback_apply _ _ w _).trans ?_).symm
-    exact (congrArg (Φ w) (funext fun l ↦ Manifold.mfderiv_subtype_val_apply w _)).trans
-      (smul_continuousDet_apply_self b D w.val)
+    refine b.ext_topForm ?_
+    rw [mpullback_comp_subtype_val_apply, mpullback_subtype_val_apply]
+    exact (mpullback_apply q ψ w b).trans (smul_continuousDet_apply_self b D w).symm
   have hcomap : ρ.comap (Subtype.val : VO → P) = (mpullback 𝓘(ℝ, P) I f ψ).measure := by
     rw [hpb, hval.measure_mpullback ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)]
     exact congrArg _ (measure_smul_continuousDet b D).symm
