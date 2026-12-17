@@ -16,6 +16,14 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 A left-separating pairing identifies a subspace of its first argument with a subspace of the
 second argument's dual; its orthogonal complement is the coannihilator of that image.
+
+Without any finiteness of the ambient spaces, a pairing `B : M₁ →ₗ[K] M₂ →ₗ[K] K` still bounds
+the size of orthogonal complements: the orthogonal complement of a finite-dimensional `S ≤ M₁`
+has codimension at most `finrank K S` in `M₂`, since `M₂ ⧸ S.orthogonalBilin B` embeds into the
+dual of `S`; and if `B` is right-separating, the orthogonal complement of a subspace `S` of
+finite codimension has dimension at most that codimension, since it embeds into the dual of
+`M₁ ⧸ S`. For the continuous dual pairing these bound the codimension of a preannihilator and the
+dimension of an annihilator.
 -/
 
 public section
@@ -43,5 +51,77 @@ theorem finrank_add_finrank_orthogonalBilin {K V W : Type*} [Field K]
     exact (LinearEquiv.ofInjective (σ₂₁ := σ.symm.toRingHom) f hf).finrank_eqₛₗ.symm
   rw [← dualCoannihilator_map_eq_orthogonalBilin (B := B), ← hdim]
   exact Subspace.finrank_add_finrank_dualCoannihilator_eq (S.map B)
+
+section Pairing
+
+variable {K M₁ M₂ : Type*} [Field K]
+  [AddCommGroup M₁] [Module K M₁] [AddCommGroup M₂] [Module K M₂]
+  (B : M₁ →ₗ[K] M₂ →ₗ[K] K) (S : Submodule K M₁)
+
+/-- The quotient by the orthogonal complement of `S` is the range of `y ↦ (x ↦ B x y)` in the
+dual of `S`. -/
+private noncomputable def quotOrthogonalBilinEquivRange :
+    (M₂ ⧸ S.orthogonalBilin B) ≃ₗ[K] LinearMap.range (B.domRestrict S).flip :=
+  (quotEquivOfEq _ _ (by ext y; simp [LinearMap.ext_iff])).trans
+    (B.domRestrict S).flip.quotKerEquivRange
+
+/-- The orthogonal complement of a finite-dimensional subspace has finite codimension. -/
+instance [FiniteDimensional K S] : FiniteDimensional K (M₂ ⧸ S.orthogonalBilin B) :=
+  Module.Finite.equiv (quotOrthogonalBilinEquivRange B S).symm
+
+/-- The orthogonal complement of a finite-dimensional subspace `S` has codimension at most
+`finrank K S`. No finiteness of `M₁` or `M₂` is assumed. -/
+theorem finrank_quotient_orthogonalBilin_le [FiniteDimensional K S] :
+    finrank K (M₂ ⧸ S.orthogonalBilin B) ≤ finrank K S := by
+  rw [(quotOrthogonalBilinEquivRange B S).finrank_eq, ← Subspace.dual_finrank_eq]
+  exact Submodule.finrank_le _
+
+/-- The orthogonal complement of a subspace of dimension at most `n` has codimension at most
+`n`. -/
+theorem rank_quotient_orthogonalBilin_le_of_le {n : ℕ} (h : Module.rank K S ≤ n) :
+    Module.rank K (M₂ ⧸ S.orthogonalBilin B) ≤ n := by
+  have := Module.finite_of_rank_le_nat h
+  rw [← Module.finrank_eq_rank, Nat.cast_le]
+  exact (finrank_quotient_orthogonalBilin_le B S).trans (Module.finrank_le_of_rank_le h)
+
+variable {B}
+
+/-- The map `y ↦ (x ↦ B x y)` from the orthogonal complement of `S` to the dual of `M₁ ⧸ S`. -/
+private noncomputable def orthogonalBilinToDualQuot :
+    S.orthogonalBilin B →ₗ[K] Module.Dual K (M₁ ⧸ S) :=
+  S.dualQuotEquivDualAnnihilator.symm.toLinearMap ∘ₗ
+    (B.flip.domRestrict (S.orthogonalBilin B)).codRestrict S.dualAnnihilator
+      fun y ↦ (mem_dualAnnihilator _).mpr fun w hw ↦ y.property w hw
+
+private theorem injective_orthogonalBilinToDualQuot (hB : B.SeparatingRight) :
+    Function.Injective (orthogonalBilinToDualQuot (B := B) S) := by
+  refine S.dualQuotEquivDualAnnihilator.symm.injective.comp fun y z h ↦ ?_
+  exact Subtype.ext (hB.flip_injective (congrArg Subtype.val h))
+
+/-- For a right-separating pairing, the orthogonal complement of a subspace of finite
+codimension is finite-dimensional. -/
+theorem finiteDimensional_orthogonalBilin (hB : B.SeparatingRight)
+    [FiniteDimensional K (M₁ ⧸ S)] : FiniteDimensional K (S.orthogonalBilin B) :=
+  Module.Finite.of_injective _ (injective_orthogonalBilinToDualQuot S hB)
+
+/-- For a right-separating pairing, the orthogonal complement of a subspace `S` of finite
+codimension has dimension at most the codimension of `S`. No finiteness of `M₁` or `M₂` is
+assumed. -/
+theorem finrank_orthogonalBilin_le (hB : B.SeparatingRight) [FiniteDimensional K (M₁ ⧸ S)] :
+    finrank K (S.orthogonalBilin B) ≤ finrank K (M₁ ⧸ S) := by
+  have := finiteDimensional_orthogonalBilin S hB
+  rw [← Subspace.dual_finrank_eq (V := M₁ ⧸ S)]
+  exact LinearMap.finrank_le_finrank_of_injective (injective_orthogonalBilinToDualQuot S hB)
+
+/-- For a right-separating pairing, the orthogonal complement of a subspace of codimension at
+most `n` has dimension at most `n`. -/
+theorem rank_orthogonalBilin_le_of_le (hB : B.SeparatingRight) {n : ℕ}
+    (h : Module.rank K (M₁ ⧸ S) ≤ n) : Module.rank K (S.orthogonalBilin B) ≤ n := by
+  have := Module.finite_of_rank_le_nat h
+  have := finiteDimensional_orthogonalBilin S hB
+  rw [← Module.finrank_eq_rank, Nat.cast_le]
+  exact (finrank_orthogonalBilin_le S hB).trans (Module.finrank_le_of_rank_le h)
+
+end Pairing
 
 end Submodule
