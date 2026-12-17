@@ -111,11 +111,10 @@ lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
   let F := simplicialTensorHomEquiv Δ[0] X Y
   have hw : F (e.hom ≫ f) ≫ ((mappingSpace X).map p).right =
       F (e.hom ≫ g) ≫ ((mappingSpace X).map p).right := by
-    refine (simplicialTensorHomEquiv_comp (K := Δ[0]) (X := X) (e.hom ≫ f) p).symm.trans ?_
-    refine Eq.trans ?_ (simplicialTensorHomEquiv_comp (K := Δ[0]) (X := X) (e.hom ≫ g) p)
-    exact congrArg (simplicialTensorHomEquiv Δ[0] X Z)
-      ((Category.assoc e.hom f p).trans
-        ((congrArg (e.hom ≫ ·) w).trans (Category.assoc e.hom g p).symm))
+    -- The tensor and mapping space functors hide the carriers of the pointed maps.
+    erw [← simplicialTensorHomEquiv_comp (K := Δ[0]) (X := X) (e.hom ≫ f) p,
+      ← simplicialTensorHomEquiv_comp (K := Δ[0]) (X := X) (e.hom ≫ g) p,
+      Category.assoc e.hom f p, Category.assoc e.hom g p, w]
   obtain ⟨H, _⟩ := SSet.exists_homotopy_of_rlp_monomorphisms
     (rlp_monomorphisms_mappingSpace_map hX hp) _ _ hw
   let k := (simplicialTensorHomEquiv (Δ[0] ⊗ Δ[1]) X Y).symm H.h
@@ -124,9 +123,9 @@ lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
       omegaMappingEquivalences u ↔ omegaMappingEquivalences k := by
     have hc : (levelSmash X).map (addBasepoint.map j) ≫ k = e.hom ≫ u := by
       apply F.injective
-      refine (simplicialTensorHomEquiv_naturality_simplicial (X := X) j k).trans ?_
-      exact (congrArg (j ≫ ·)
-        ((simplicialTensorHomEquiv _ X Y).apply_symm_apply H.h)).trans hu
+      -- The tensor map is definitionally the level smash map of the pointed simplex.
+      erw [simplicialTensorHomEquiv_naturality_simplicial (X := X) j k,
+        (simplicialTensorHomEquiv _ X Y).apply_symm_apply H.h, hu]
     rw [← omegaMappingEquivalences.cancel_left_of_respectsIso e.hom, ← hc]
     exact omegaMappingEquivalences.precomp_iff _ _ (llp_levelFibrations_le_omegaMappingEquivalences
       _ (llp_levelFibrations_levelSmash_map_of_anodyne hX
