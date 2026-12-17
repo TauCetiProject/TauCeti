@@ -52,8 +52,10 @@ smooth diffeotopy traces such a path (`TauCeti.Diffeotopy.toPath`), so the endpo
 endpoints form a neighbourhood of the identity in the stabilizer, they are an open, hence clopen,
 subgroup of it, which then contains its whole identity component: the two subgroups coincide
 (`TauCeti.SmoothForm.stabilizerPathComponentOne_eq_isotopyStabilizer_of_mem_nhds`). For a
-symplectic form the neighbourhood statement is the local input that the Weinstein chart of the
-diagonal provides; it is not proved here.
+symplectic form on a compact manifold the neighbourhood statement is the local input that the
+Weinstein chart of the diagonal provides
+(`TauCeti.SmoothTwoForm.IsSymplectic.isotopyStabilizer_subgroupOf_mem_nhds_one`, in
+`TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney`).
 
 Stabilizers are natural under intertwining maps: if a smooth map `g : M' → M` satisfies
 `g ∘ f' = f ∘ g` and `f` preserves `σ`, then `f'` preserves `g^* σ`
