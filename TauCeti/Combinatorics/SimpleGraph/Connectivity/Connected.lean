@@ -183,11 +183,8 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
 
 /-- A predicate preserved along the edges of a graph is preserved along reachability. -/
 theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
-    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v := by
-  obtain ⟨w⟩ := h
-  induction w with
-  | nil => exact id
-  | cons hadj _ ih => exact fun hu ↦ ih (hp hadj hu)
+    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
+  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
 
 /-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
 `G₁`. -/

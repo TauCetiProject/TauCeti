@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.SimpleGraph.IntervalGraph
 public import TauCeti.RingTheory.KrullDimension.Connectedness
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Logic.Relation
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Spectrum.Prime.Basic
@@ -70,52 +70,49 @@ theorem exists_finite_witnessGraph_eq (hM : (minimalPrimes R).Finite)
 
 /-- For a nonempty finite family of components, the graph is connected precisely when the
 unions on the two sides of each nontrivial partition meet at some point of `W`. -/
-theorem witnessGraph_connected_iff [Nontrivial R] (hM : (minimalPrimes R).Finite) :
+theorem connected_witnessGraph_iff [Nontrivial R] (hM : (minimalPrimes R).Finite) :
     (witnessGraph W).Connected ↔ ∀ C ⊆ minimalPrimes R, C.Nonempty →
       (minimalPrimes R \ C).Nonempty →
         ∃ x ∈ W, sInf C ⊔ sInf (minimalPrimes R \ C) ≤ x.asIdeal := by
+  have hne : Nonempty (minimalPrimes R) := Ideal.nonempty_minimalPrimes bot_ne_top
+  rw [SimpleGraph.connected_iff, and_iff_left hne, SimpleGraph.Preconnected,
+    SimpleGraph.reachable_eq_reflTransGen, Relation.forall_reflTransGen_iff]
   constructor
   · rintro h C hC ⟨P, hP⟩ ⟨Q, hQ, hQC⟩
-    by_contra hn
-    refine hQC ((h ⟨P, hC hP⟩ ⟨Q, hQ⟩).imp_of_adj (p := fun A ↦ A.val ∈ C)
-      (fun _ B hab ha ↦ ?_) hP)
-    by_contra hb
+    obtain ⟨A, ha, B, hb, hab⟩ := h (Subtype.val ⁻¹' C) ⟨⟨P, hC hP⟩, hP⟩
+      ((Set.ne_univ_iff_exists_notMem _).mpr ⟨⟨Q, hQ⟩, hQC⟩)
     obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
     have hb' : B.val ∈ minimalPrimes R \ C := ⟨B.property, hb⟩
-    exact hn ⟨x, hx, (sup_le_sup (sInf_le ha) (sInf_le hb')).trans hle⟩
-  · intro h
-    obtain ⟨P⟩ := Ideal.nonempty_minimalPrimes (R := R) bot_ne_top
-    refine (witnessGraph W).connected_iff_exists_forall_reachable.mpr ⟨P, fun Q ↦ ?_⟩
-    by_contra hn
-    let C := Subtype.val '' {A | (witnessGraph W).Reachable P A}
-    have hC : C ⊆ minimalPrimes R := by rintro _ ⟨A, -, rfl⟩; exact A.property
-    have hQ : Q.val ∉ C := by
+    exact ⟨x, hx, (sup_le_sup (sInf_le (Set.mem_preimage.mp ha)) (sInf_le hb')).trans hle⟩
+  · intro h S hS hne
+    obtain ⟨Q, hQ⟩ := (Set.ne_univ_iff_exists_notMem S).mp hne
+    have hC := Subtype.coe_image_subset (minimalPrimes R) S
+    have hQ' : Q.val ∉ Subtype.val '' S := by
       rintro ⟨A, ha, he⟩
-      exact hn (Subtype.ext he ▸ ha)
-    obtain ⟨x, hx, hle⟩ := h C hC ⟨P.val, P, SimpleGraph.Reachable.rfl, rfl⟩
-      ⟨Q.val, Q.property, hQ⟩
+      exact hQ (Subtype.ext he ▸ ha)
+    obtain ⟨x, hx, hle⟩ := h _ hC (hS.image Subtype.val)
+      ⟨Q.val, Q.property, hQ'⟩
     obtain ⟨_, ⟨A, ha, rfl⟩, hA⟩ :=
       (mem_zeroLocus_sInf_iff_of_finite (hM.subset hC) x).mp
         ((mem_zeroLocus x _).mpr (SetLike.coe_subset_coe.mpr (le_sup_left.trans hle)))
     obtain ⟨B, ⟨hb, hbc⟩, hB⟩ :=
       (mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset) x).mp
         ((mem_zeroLocus x _).mpr (SetLike.coe_subset_coe.mpr (le_sup_right.trans hle)))
-    have hadj : (witnessGraph W).Adj A ⟨B, hb⟩ := by
-      refine witnessGraph_adj.mpr ⟨?_, x, hx, sup_le hA hB⟩
-      exact fun he ↦ hbc ⟨A, ha, congrArg Subtype.val he⟩
-    exact hbc ⟨_, SimpleGraph.Reachable.trans ha hadj.reachable, rfl⟩
+    refine ⟨A, ha, ⟨B, hb⟩, fun h ↦ hbc ⟨⟨B, hb⟩, h, rfl⟩, ?_⟩
+    refine witnessGraph_adj.mpr ⟨?_, x, hx, sup_le hA hB⟩
+    exact fun he ↦ hbc ⟨A, ha, congrArg Subtype.val he⟩
 
 /-- If `R` has finitely many minimal primes and every irreducible closed subset of dimension
 at least `d` meets `W`, a connectedness dimension of at least `d` connects the components
 through `W`. The points of `W` themselves may have much smaller dimension. -/
-theorem witnessGraph_connected_of_le_ringConnectednessDim
+theorem connected_witnessGraph_of_le_ringConnectednessDim
     {R : Type*} [CommRing R] {W : Set (PrimeSpectrum R)}
     (hM : (minimalPrimes R).Finite) {d : ℕ} (hd : (d : WithBot ℕ∞) ≤ ringConnectednessDim R)
     (hw : ∀ p : PrimeSpectrum R, (d : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ p.asIdeal) →
       ∃ x ∈ W, p ≤ x) : (witnessGraph W).Connected := by
   have : Nontrivial R := zero_le_ringKrullDim_iff_nontrivial.mp
     ((Nat.cast_nonneg d).trans (hd.trans ringConnectednessDim_le_ringKrullDim))
-  refine (witnessGraph_connected_iff hM).mpr fun C hC h₁ h₂ ↦ ?_
+  refine (connected_witnessGraph_iff hM).mpr fun C hC h₁ h₂ ↦ ?_
   obtain ⟨p, hp, hdim⟩ := exists_le_and_le_ringKrullDim_quotient
     (hd.trans (ringConnectednessDim_le_ringKrullDim_quotient hC h₁ h₂))
   obtain ⟨x, hx, hpx⟩ := hw p hdim
@@ -124,7 +121,7 @@ theorem witnessGraph_connected_of_le_ringConnectednessDim
 /-- Suppose every component through a witness in `V(J)` lies in `V(J)`.
 If one component lies in `V(J)` and the graph is connected, then the whole spectrum lies
 in `V(J)`. This requires no finiteness assumption once connectedness is known. -/
-theorem le_nilradical_of_witnessGraph_connected (hc : (witnessGraph W).Connected)
+theorem _root_.SimpleGraph.Connected.le_nilradical_of_witnessGraph (hc : (witnessGraph W).Connected)
     {J : Ideal R} (hseed : ∃ P ∈ minimalPrimes R, J ≤ P)
     (hgen : ∀ x ∈ W, J ≤ x.asIdeal → ∀ P ∈ minimalPrimes R, P ≤ x.asIdeal → J ≤ P) :
     J ≤ nilradical R := by
