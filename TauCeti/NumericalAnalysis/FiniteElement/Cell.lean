@@ -9,9 +9,10 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
+public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
-public import TauCeti.MeasureTheory.Measure.Simplex
+import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
@@ -61,10 +62,12 @@ quantities attached to a single cell in finite element analysis:
   diameter by `2 σ r_K` (`Affine.Simplex.diam_cellOpen_le_two_mul_inradius`). These are the
   hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell.
 
-Continuous functions on a closed simplex are determined by their almost-everywhere values for
-intrinsic-dimensional Hausdorff measure
-(`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every Lᵖ for this
-restricted measure
+A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
+(`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
+is finiteness of its `(d - 1)`-dimensional surface measure. Continuous functions on a closed
+simplex are determined by their almost-everywhere values for intrinsic-dimensional Hausdorff
+measure (`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every
+Lᵖ for this restricted measure
 (`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`).
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
@@ -451,6 +454,17 @@ section Measure
 
 open MeasureTheory Measure
 open scoped ENNReal
+
+/-- A closed `n`-simplex in a real normed affine space has finite `s`-dimensional Hausdorff
+measure for every `s ≥ n`. -/
+theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n)
+    {s : ℝ} (hs : n ≤ s) : μH[s] K.closedInterior < ∞ := by
+  obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
+  have hlt := (hL.lipschitzOnWith (s := fullSimplex n)).hausdorffMeasure_image_lt_top
+    (isCompact_fullSimplex n).isBounded
+  rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
+  exact (hausdorffMeasure_mono hs _).trans_lt hlt
 
 /-- Functions continuous on a closed simplex that agree almost everywhere for Hausdorff
 measure of the dimension of the simplex agree everywhere on the closed simplex. -/

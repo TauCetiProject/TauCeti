@@ -153,21 +153,4 @@ theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n :
   rw [K.frontier_interior_closedInterior hK]
   exact subset_iUnion (fun j ↦ (K.faceOpposite j).closedInterior) i
 
-/-- The frontier of the topological interior of a closed simplex spanning the ambient affine space
-is the union of its closed facets. -/
-theorem frontier_interior_closedInterior {n : ℕ} (K : Simplex ℝ P (n + 1))
-    (hK : affineSpan ℝ (range K.points) = ⊤) :
-    frontier (interior K.closedInterior) = ⋃ i, (K.faceOpposite i).closedInterior := by
-  refine Subset.antisymm ?_ (iUnion_subset
-    (K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hK))
-  rw [← K.closedInterior_sdiff_interior, ← K.interior_closedInterior hK]
-  refine frontier_interior_subset.trans ?_
-  rw [frontier, K.isCompact_closedInterior.isClosed.closure_eq]
-
-omit [NormedSpace ℝ V] in
-/-- Distinct vertices of a simplex are at positive distance. -/
-theorem dist_points_pos {k : Type*} [Ring k] [Nontrivial k] [Module k V] {n : ℕ}
-    (K : Simplex k P n) {i j : Fin (n + 1)} (hij : i ≠ j) : 0 < dist (K.points i) (K.points j) :=
-  dist_pos.2 (K.independent.injective.ne hij)
-
 end Affine.Simplex

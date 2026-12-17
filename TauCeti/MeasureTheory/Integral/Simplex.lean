@@ -43,7 +43,7 @@ theorem setIntegral_closedInterior_eq_dist_smul_intervalIntegral {F E : Type*}
         ∫ t in (0 : ℝ)..1, g (AffineMap.lineMap (K.points 0) (K.points 1) t) := by
   set v := K.points 1 - K.points 0
   have hvd : ‖v‖ = dist (K.points 0) (K.points 1) := (dist_eq_norm' _ _).symm
-  have hv : v ≠ 0 := norm_pos_iff.1 (hvd ▸ K.dist_points_pos zero_ne_one)
+  have hv : v ≠ 0 := norm_pos_iff.1 (hvd ▸ dist_pos.2 (K.independent.injective.ne zero_ne_one))
   set f : ℝ → F := ⇑(AffineMap.lineMap (k := ℝ) (K.points 0) (K.points 1))
   have hf_def : f = (· + K.points 0) ∘ (· • v) := by
     ext t
