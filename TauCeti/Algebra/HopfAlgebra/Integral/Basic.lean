@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Bialgebra.MulOpposite
 The left integrals satisfy `h * t = ε(h) • t`; right integrals satisfy the reversed
 identity. Both submodules include zero, and no normalization of the counit is imposed.
 They are defined over a commutative semiring, without a finite generation assumption.
+Since `h * t = ε(h) • t`, the left integrals also form a left ideal, `leftIntegralIdeal`.
 
 Bialgebra isomorphisms identify integral submodules. The antipode takes left integrals
 to right integrals and conversely; if it is bijective, it identifies the two submodules.
@@ -91,6 +92,29 @@ theorem mul_mem_rightIntegral {t : H} (ht : t ∈ rightIntegral R H) (a : H) :
     a * t ∈ rightIntegral R H := by
   intro h
   rw [mul_assoc, ht h, mul_smul_comm]
+
+variable (R H) in
+/-- The left integrals as a left ideal of `H`: left multiplication by `h` acts on a left integral
+as the scalar `ε(h)`. The quotient `H ⧸ leftIntegralIdeal R H` is the module whose tensor
+products model the suspension in the stable module category of a finite-dimensional Hopf
+algebra. -/
+def leftIntegralIdeal : Submodule H H where
+  carrier := leftIntegral R H
+  zero_mem' := (leftIntegral R H).zero_mem
+  add_mem' := (leftIntegral R H).add_mem
+  smul_mem' h t ht := by
+    rw [smul_eq_mul, ht h]
+    exact (leftIntegral R H).smul_mem _ ht
+
+@[simp]
+theorem mem_leftIntegralIdeal {t : H} : t ∈ leftIntegralIdeal R H ↔ t ∈ leftIntegral R H :=
+  Iff.rfl
+
+/-- The left integral ideal has the left integrals as its underlying `R`-submodule. -/
+@[simp]
+theorem restrictScalars_leftIntegralIdeal :
+    (leftIntegralIdeal R H).restrictScalars R = leftIntegral R H :=
+  SetLike.coe_injective rfl
 
 /-- Over the base semiring every element is a left integral. -/
 @[simp]

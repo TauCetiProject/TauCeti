@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # The spectrum of a strongly regular graph
@@ -38,7 +39,11 @@ feasibility conditions on the parameters are read off from this spectrum.
 * `TauCeti.sq_eq_iff_eq_srgEigenvalueR_or_eq_srgEigenvalueS`: for a nonnegative
   discriminant, `r` and `s` are exactly the roots of `x² - (ℓ - μ) x - (k - μ)`.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS`:
-  `(A - r I)(A - s I) = μ J`.
+  `(A - r I)(A - s I) = μ J`, and `(A - s I)(A - r I) = μ J`
+  (`SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR`).
+* `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul`: for a `k`-regular
+  graph with `(A - c I)(A - d I) = m J`, the columns of `(A - k I)(A - d I)` lie in the
+  `c`-eigenspace.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero`: `(A - k I)(A - r I)(A - s I) = 0`.
 * `SimpleGraph.IsSRGWith.srgEigenvalues_compl`: for a graph that is neither complete nor edgeless,
   the complement parameters from `SimpleGraph.IsSRGWith.compl` give roots `-1 - s` and `-1 - r`.
@@ -47,6 +52,8 @@ feasibility conditions on the parameters are read off from this spectrum.
 * `SimpleGraph.IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR`,
   `SimpleGraph.IsSRGWith.srgEigenvalueR_lt`: `s < r`, and `r < k` when `0 < μ`, so these three
   eigenvalues are distinct.
+* `SimpleGraph.IsSRGWith.srgDiscriminant_nonneg_of_nontrivial`: the discriminant of a
+  strongly regular graph with at least two vertices is nonnegative.
 
 ## References
 
@@ -162,6 +169,35 @@ theorem IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR (h : G.IsSRGWith n k ℓ μ) 
     (hbot : G ≠ ⊥) : srgEigenvalueS k ℓ μ < srgEigenvalueR k ℓ μ :=
   TauCeti.srgEigenvalueS_lt_srgEigenvalueR (h.le_of_ne_top htop) (h.lt_of_ne_bot hbot)
 
+/-- In a strongly regular graph that is neither complete nor edgeless, the restricted eigenvalues
+`r` and `s` have nonzero difference. -/
+theorem IsSRGWith.srgEigenvalueR_sub_srgEigenvalueS_ne_zero (h : G.IsSRGWith n k ℓ μ)
+    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) : srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ ≠ 0 :=
+  sub_ne_zero.2 (h.srgEigenvalueS_lt_srgEigenvalueR htop hbot).ne'
+
+/-- The discriminant of a strongly regular graph with at least two vertices is nonnegative. For a
+complete graph, where `μ` is arbitrary, it is `(k + 1 - μ)²`. -/
+theorem IsSRGWith.srgDiscriminant_nonneg_of_nontrivial [Nontrivial V] (h : G.IsSRGWith n k ℓ μ) :
+    0 ≤ srgDiscriminant k ℓ μ := by
+  classical
+  by_cases htop : G = ⊤
+  · subst htop
+    obtain ⟨v⟩ := ‹Nontrivial V›.to_nonempty
+    have hk : k = n - 1 := by
+      rw [← h.regular v, ← h.card]
+      -- `convert` only identifies the two `DecidableRel` instances on the complete graph
+      convert complete_graph_degree v
+    have hn : 1 < n := h.card ▸ Fintype.one_lt_card
+    have hkn : (n : ℝ) = k + 1 := by exact_mod_cast (by omega : n = k + 1)
+    have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
+    -- the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ` reduces to `ℓ = k - 1`
+    have hp := h.param_eq_cast (R := ℝ) (by omega)
+    have hℓ : (ℓ : ℝ) = k - 1 :=
+      mul_left_cancel₀ hk0 (by linear_combination -hp - (μ : ℝ) * hkn)
+    rw [srgDiscriminant_def, hℓ]
+    linarith [sq_nonneg ((k : ℝ) + 1 - μ)]
+  · exact TauCeti.srgDiscriminant_nonneg (h.le_of_ne_top htop)
+
 /-- For a strongly regular graph that is neither complete nor edgeless, the larger and smaller
 roots of the complement are `-1 - s` and `-1 - r`, respectively, where `r` and `s` are the
 original roots (Brouwer and Haemers, *Spectra of Graphs*, §9.1.1). -/
@@ -227,6 +263,17 @@ theorem IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS (h : G.IsS
   simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul, hsq, hs]
   linear_combination (norm := module) hrs • (1 : Matrix V V ℝ)
 
+/-- The factored strongly regular equation with the factors swapped: if `G` is strongly regular
+with parameters `(n, k, ℓ, μ)` and the discriminant is nonnegative, then `(A - s I)(A - r I) = μ J`,
+where `A` is the real adjacency matrix and `J` the all-ones matrix. -/
+theorem IsSRGWith.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR (h : G.IsSRGWith n k ℓ μ)
+    (hΔ : 0 ≤ srgDiscriminant k ℓ μ) :
+    (G.adjMatrix ℝ - srgEigenvalueS k ℓ μ • 1) * (G.adjMatrix ℝ - srgEigenvalueR k ℓ μ • 1) =
+      (μ : ℝ) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
+  rw [← h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ]
+  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul]
+  module
+
 /-- If `G` is strongly regular with parameters `(n, k, ℓ, μ)` and the discriminant is nonnegative,
 then `(A - k I)(A - r I)(A - s I) = 0`, where `A` is the real adjacency matrix. -/
 theorem IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero (h : G.IsSRGWith n k ℓ μ)
@@ -236,6 +283,23 @@ theorem IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero (h : G.IsSRGWith n k ℓ
       0 := by
   rw [h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ, mul_smul_comm,
     h.regular.adjMatrix_sub_smul_one_mul_of_one, smul_zero]
+
+/-- If `G` is regular of degree `k` and `(A - c I)(A - d I) = m J`, where `A` is the adjacency
+matrix over a commutative ring and `J` the all-ones matrix, then
+`A (A - k I)(A - d I) = c (A - k I)(A - d I)`: the columns of `(A - k I)(A - d I)` lie in the
+`c`-eigenspace of `A`. -/
+theorem IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul {R : Type*} [CommRing R]
+    (hreg : G.IsRegularOfDegree k) {c d m : R}
+    (hcd : (G.adjMatrix R - c • 1) * (G.adjMatrix R - d • 1) = m • Matrix.of (fun _ _ ↦ 1)) :
+    G.adjMatrix R * ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) =
+      c • ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) := by
+  have h : (G.adjMatrix R - c • 1) * ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) =
+      0 := by
+    rw [sub_smul_one_mul_sub_smul_one_eq_smul_add _ c d (k : R), hcd]
+    simp only [mul_add, mul_smul_comm, hcd, sub_mul, smul_mul_assoc, one_mul,
+      hreg.adjMatrix_mul_of_one]
+    module
+  rwa [sub_mul, smul_mul_assoc, one_mul, sub_eq_zero] at h
 
 /-- If `G` is regular of degree `k` and neither complete nor edgeless, and `c ≠ k` is such that
 `(A - c I)(A - d I)` is a multiple of the all-ones matrix `J`, then `c` is an eigenvalue of `A`. -/
@@ -251,15 +315,12 @@ private theorem mem_spectrum_adjMatrix_of_mul_eq_smul (hreg : G.IsRegularOfDegre
   have hu : IsUnit (A - c • 1) := by
     rw [← IsUnit.neg_iff, neg_sub, ← Algebra.algebraMap_eq_smul_one]
     exact spectrum.notMem_iff.1 hc
-  have hAJ : A * J = (k : ℝ) • J := hreg.adjMatrix_mul_of_one
   -- `(A - k I)(A - d I) = (c - k)(A - d I) + m J`, and `A - c I` kills it.
   have hQ : (A - (k : ℝ) • 1) * (A - d • 1) = (c - k) • (A - d • 1) + m • J := by
-    rw [← hcd]
-    simp only [sub_mul, smul_mul_assoc, one_mul]
-    module
+    rw [sub_smul_one_mul_sub_smul_one_eq_smul_add _ c, hcd]
   have hkill : (A - c • 1) * ((A - (k : ℝ) • 1) * (A - d • 1)) = 0 := by
-    simp only [hQ, mul_add, mul_smul_comm, hcd, sub_mul, smul_mul_assoc, one_mul, hAJ]
-    module
+    rw [sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hcd,
+      sub_self]
   rw [hu.mul_right_eq_zero, hQ] at hkill
   obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
   obtain ⟨x, y, hxy⟩ := ne_bot_iff_exists_adj.1 hbot
@@ -280,12 +341,7 @@ theorem IsSRGWith.spectrum_adjMatrix (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ 
   have hΔ := srgDiscriminant_nonneg (ℓ := ℓ) (h.le_of_ne_top htop)
   have hk : (k : ℝ) ∈ spectrum ℝ (G.adjMatrix ℝ) := h.regular.mem_spectrum_adjMatrix (R := ℝ)
   have hrs := h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ
-  -- `A - r I` and `A - s I` commute, so the factors may be taken in either order.
-  have hsr : (G.adjMatrix ℝ - srgEigenvalueS k ℓ μ • 1) *
-      (G.adjMatrix ℝ - srgEigenvalueR k ℓ μ • 1) = (μ : ℝ) • Matrix.of (fun _ _ ↦ (1 : ℝ)) := by
-    rw [← hrs]
-    simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul]
-    module
+  have hsr := h.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR hΔ
   apply subset_antisymm
   · -- `(A - k I)(A - r I)(A - s I) = 0`, so every eigenvalue is a root of `(x - k)(x - r)(x - s)`.
     intro θ hθ
