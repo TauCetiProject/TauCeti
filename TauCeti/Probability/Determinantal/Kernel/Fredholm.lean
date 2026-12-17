@@ -48,11 +48,12 @@ determinant is Lipschitz in the sup norm of the kernel on `s`
 
 Only the kernel determinants at points of a set carrying `μ` enter, so the Fredholm determinant
 depends only on the values of the kernel there, and a gauge change `h x * K x y * (h y)⁻¹` leaves
-it unchanged. A rank-one kernel `φ x * ψ y` has vanishing kernel determinants of every size
-`n ≥ 2`, and its Fredholm determinant is `1 - ∫ φ ψ dμ` (`TauCeti.fredholmDet_vecMulVec`). For
-`K = λ φ ⊗ conj φ` with `‖φ‖₂ = 1` this is `1 - λ`, which is negative for `λ > 1` and so is the
-void probability of no point process: if `λ > 1` and `φ` vanishes outside a bounded window, this
-positive semidefinite rank-one kernel is the kernel of no determinantal point process.
+it unchanged. A rank-one kernel `Matrix.vecMulVec φ ψ`, that is `φ x * ψ y`, has vanishing kernel
+determinants of every size `n ≥ 2`, and its Fredholm determinant is `1 - ∫ φ ψ dμ`
+(`TauCeti.fredholmDet_vecMulVec`). For `K = λ φ ⊗ conj φ` with `‖φ‖₂ = 1` this is `1 - λ`, which
+is negative for `λ > 1` and so is the void probability of no point process: if `λ > 1` and `φ`
+vanishes outside a bounded window, this positive semidefinite rank-one kernel is the kernel of no
+determinantal point process.
 
 ## Main definitions
 
@@ -60,6 +61,8 @@ positive semidefinite rank-one kernel is the kernel of no determinantal point pr
 
 ## Main results
 
+* `TauCeti.fredholmDet_restrict`, `TauCeti.hasSum_fredholmDet_restrict`: the Fredholm determinant
+  on a set `A` as the series of the integrals over `Aⁿ`.
 * `TauCeti.integral_det_submatrix_fin_zero`, `TauCeti.norm_integral_det_submatrix_le`: the
   `0`-th term of the series, and Hadamard's bound for its terms.
 * `TauCeti.hasSum_fredholmDet`, `TauCeti.norm_fredholmDet_le`: absolute convergence of the series
@@ -92,8 +95,9 @@ variable {S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace S]
 defined as Fredholm's series `∑ₙ (-1)ⁿ / n! ∫_{Sⁿ} det [K (xᵢ, xⱼ)] dμⁿ`. The series converges
 absolutely when `μ` is finite and `K` is bounded on a set carrying `μ`
 (`TauCeti.hasSum_fredholmDet`); the Fredholm determinant on a set `A` is
-`fredholmDet K (μ.restrict A)`. The series depends on the values of `K` on the diagonals, so it is
-not determined by the integral operator of `K` on `L²(μ)`; for suitable kernels, for instance
+`fredholmDet K (μ.restrict A)`, the series of the integrals over `Aⁿ`
+(`TauCeti.fredholmDet_restrict`). The series depends on the values of `K` on the diagonals, so it
+is not determined by the integral operator of `K` on `L²(μ)`; for suitable kernels, for instance
 continuous positive semidefinite kernels on a compact metric space with a finite Borel measure, it
 is the determinant of that operator. -/
 def fredholmDet (K : S → S → 𝕜) (μ : Measure S) : 𝕜 :=
@@ -104,6 +108,14 @@ theorem fredholmDet_def (K : S → S → 𝕜) (μ : Measure S) :
     fredholmDet K μ = ∑' n : ℕ, (-1) ^ n / n.factorial *
       ∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) :=
   (rfl)
+
+/-- **The Fredholm determinant on a set.** With respect to `μ` restricted to `A`, Fredholm's
+series is `∑ₙ (-1)ⁿ / n! ∫_{Aⁿ} det [K (xᵢ, xⱼ)] dμⁿ`. -/
+theorem fredholmDet_restrict (K : S → S → 𝕜) (μ : Measure S) [SigmaFinite μ] (A : Set S) :
+    fredholmDet K (μ.restrict A) = ∑' n : ℕ, (-1) ^ n / n.factorial *
+      ∫ x in univ.pi fun _ : Fin n ↦ A, ((Matrix.of K).submatrix x x).det
+        ∂(Measure.pi fun _ ↦ μ) := by
+  simp only [fredholmDet_def, Measure.restrict_pi_pi]
 
 private theorem summable_sqrt_mul_pow_div_factorial (a : ℝ) :
     Summable fun n : ℕ ↦ (√(n : ℝ) * a) ^ n / n.factorial := by
@@ -157,6 +169,17 @@ theorem hasSum_fredholmDet [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
       (fredholmDet K μ) :=
   ((summable_sqrt_mul_pow_div_factorial (c * μ.real univ)).of_norm_bounded
     (norm_fredholm_term_le hs hK)).hasSum
+
+/-- **Absolute convergence of the Fredholm series on a set.** If `μ` restricted to `A` is finite
+and carried by a set `s` on which `K` is bounded, the series of the integrals over `Aⁿ` converges
+absolutely to `fredholmDet K (μ.restrict A)`. -/
+theorem hasSum_fredholmDet_restrict [SigmaFinite μ] {A : Set S} [IsFiniteMeasure (μ.restrict A)]
+    (hs : ∀ᵐ x ∂μ.restrict A, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) :
+    HasSum (fun n : ℕ ↦ (-1 : 𝕜) ^ n / n.factorial *
+      ∫ x in univ.pi fun _ : Fin n ↦ A, ((Matrix.of K).submatrix x x).det
+        ∂(Measure.pi fun _ ↦ μ))
+      (fredholmDet K (μ.restrict A)) := by
+  simpa only [Measure.restrict_pi_pi] using hasSum_fredholmDet hs hK
 
 /-- **Hadamard's bound for the Fredholm determinant.** If the finite measure `μ` is carried by `s`
 and `‖K x y‖ ≤ c` on `s × s`, then `‖det(I - K)‖ ≤ ∑ₙ (√n * c * μ(S)) ^ n / n!`. -/
@@ -306,24 +329,25 @@ theorem fredholmDet_zero_measure (K : S → S → 𝕜) : fredholmDet K (0 : Mea
       simp [hn]
     simp [this]
 
-/-- **Rank-one kernels.** The kernel `φ x * ψ y`, the kernel form of `Matrix.vecMulVec φ ψ`, has
-vanishing kernel determinants of every size `n ≥ 2`, so its Fredholm determinant is
-`1 - ∫ φ ψ dμ`. -/
+/-- **Rank-one kernels.** The rank-one matrix `Matrix.vecMulVec φ ψ`, read as the kernel
+`(x, y) ↦ φ x * ψ y`, has vanishing kernel determinants of every size `n ≥ 2`, so its Fredholm
+determinant is `1 - ∫ φ ψ dμ`. -/
 theorem fredholmDet_vecMulVec (φ ψ : S → 𝕜) (μ : Measure S) :
-    fredholmDet (fun x y ↦ φ x * ψ y) μ = 1 - ∫ x, φ x * ψ x ∂μ := by
+    fredholmDet (fun x y ↦ vecMulVec φ ψ x y) μ = 1 - ∫ x, φ x * ψ x ∂μ := by
   have hdet (n : ℕ) (hn : 2 ≤ n) (x : Fin n → S) :
-      ((Matrix.of fun x y ↦ φ x * ψ y).submatrix x x).det = 0 := by
+      ((Matrix.of fun x y ↦ vecMulVec φ ψ x y).submatrix x x).det = 0 := by
     have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
-    have : (Matrix.of fun x y ↦ φ x * ψ y).submatrix x x = vecMulVec (φ ∘ x) (ψ ∘ x) := by
+    have : (Matrix.of fun x y ↦ vecMulVec φ ψ x y).submatrix x x =
+        vecMulVec (φ ∘ x) (ψ ∘ x) := by
       ext i j
       simp [vecMulVec_apply]
     rw [this, det_vecMulVec]
   rw [fredholmDet_def, tsum_eq_sum (s := Finset.range 2) fun n hn ↦ ?_]
-  · have h1 : ∫ x : Fin 1 → S, ((Matrix.of fun x y ↦ φ x * ψ y).submatrix x x).det
+  · have h1 : ∫ x : Fin 1 → S, ((Matrix.of fun x y ↦ vecMulVec φ ψ x y).submatrix x x).det
         ∂(Measure.pi fun _ ↦ μ) = ∫ x, φ x * ψ x ∂μ := by
       rw [← (measurePreserving_piUnique fun _ : Fin 1 ↦ μ).symm.integral_comp
         (MeasurableEquiv.measurableEmbedding _)]
-      simp [det_unique]
+      simp [det_unique, vecMulVec_apply]
     rw [Finset.sum_range_succ, Finset.sum_range_one, integral_det_submatrix_fin_zero, h1]
     simp [sub_eq_add_neg]
   · have h2 : 2 ≤ n := by simp at hn; omega
@@ -333,7 +357,7 @@ theorem fredholmDet_vecMulVec (φ ψ : S → 𝕜) (μ : Measure S) :
 @[simp]
 theorem fredholmDet_zero (μ : Measure S) : fredholmDet (0 : S → S → 𝕜) μ = 1 := by
   have := fredholmDet_vecMulVec (0 : S → 𝕜) 0 μ
-  simp only [Pi.zero_apply, mul_zero, integral_zero, sub_zero] at this
+  simp only [zero_vecMulVec, Pi.zero_apply, mul_zero, integral_zero, sub_zero] at this
   exact this
 
 end TauCeti

@@ -9,7 +9,6 @@ public import TauCeti.Probability.Determinantal.ExponentialMoment
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 import Mathlib.Data.ENat.BigOperators
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -100,54 +99,6 @@ private theorem setIntegral_det_eq_ofReal (h : IsDeterminantal P N K μ) {k : �
         ∂(Measure.pi fun _ ↦ μ) : ℝ) : 𝕜) := by
   rw [← integral_ofReal]
   exact integral_congr_ae ((ae_restrict_of_ae (h.ae_ofReal_re_det_eq k)).mono fun _ hx ↦ hx.symm)
-
-/-- For an almost everywhere positive semidefinite kernel, the kernel determinant is integrable
-over every box `s 0 × ⋯ × s (k - 1)` on whose sides the diagonal has finite integral, by
-Hadamard's inequality. -/
-private theorem integrableOn_det [SigmaFinite μ] (h : IsDeterminantal P N K μ)
-    (hK : IsAEPSDKernel K μ) {k : ℕ} (s : Fin k → Set S)
-    (hfin : ∀ i, ∫⁻ x in s i, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) :
-    IntegrableOn (fun x : Fin k → S ↦ ((Matrix.of K).submatrix x x).det) (univ.pi s)
-      (Measure.pi fun _ ↦ μ) := by
-  refine ⟨(measurable_det_submatrix h.measurable_kernel).aestronglyMeasurable, ?_⟩
-  unfold HasFiniteIntegral
-  calc ∫⁻ x in univ.pi s, ‖((Matrix.of K).submatrix x x).det‖ₑ ∂(Measure.pi fun _ ↦ μ)
-      = ∫⁻ x in univ.pi s, ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)
-          ∂(Measure.pi fun _ ↦ μ) := by
-        refine lintegral_congr_ae ?_
-        filter_upwards [ae_restrict_of_ae (h.ae_det_nonneg k),
-          ae_restrict_of_ae (h.ae_ofReal_re_det_eq k)] with x hx hD
-        conv_lhs => rw [← hD, ← ofReal_norm, RCLike.norm_ofReal,
-          abs_of_nonneg (RCLike.nonneg_iff.1 hx).1]
-    _ ≤ ∏ i, ∫⁻ x in s i, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
-        hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel s
-    _ < ⊤ := ENNReal.prod_lt_top fun i _ ↦ (hfin i).lt_top
-
-private theorem measurable_prod_descFactorial_count (h : IsDeterminantal P N K μ) {m k : ℕ}
-    {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j)) (c : Fin k → Fin m) :
-    Measurable fun ω ↦ ∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} :=
-  Finset.measurable_prod _ fun j _ ↦ (PointMeasure.measurable_comp_toNat_count (hB j)
-    fun a ↦ a.descFactorial #{p | c p = j}).comp h.measurable
-
-/-- For an almost everywhere positive semidefinite kernel, the factorial count moments of
-disjoint windows on which the diagonal has finite integral are finite. -/
-private theorem integrable_prod_descFactorial_count [SigmaFinite μ] (h : IsDeterminantal P N K μ)
-    (hK : IsAEPSDKernel K μ) {m k : ℕ} {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j))
-    (hBc : ∀ j, IsCompact (closure (B j))) (hd : Pairwise (Disjoint on B))
-    (hfin : ∀ j, ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) (c : Fin k → Fin m) :
-    Integrable
-      (fun ω ↦ ((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : 𝕜)) P := by
-  refine ⟨((Measurable.of_discrete (f := (Nat.cast : ℕ → 𝕜))).comp
-    (h.measurable_prod_descFactorial_count hB c)).aestronglyMeasurable, ?_⟩
-  unfold HasFiniteIntegral
-  have hnorm (ω : Ω) :
-      ‖((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : 𝕜)‖ₑ =
-        (N ω).factorialCountMoment B c := by
-    rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast,
-      PointMeasure.factorialCountMoment_def, Nat.cast_prod]
-  simp_rw [hnorm]
-  exact (h.lintegral_factorialCountMoment_le_prod hK B c hB hBc hd).trans_lt
-    (ENNReal.prod_lt_top fun i _ ↦ (hfin _).lt_top)
 
 end IsDeterminantal
 
@@ -308,18 +259,16 @@ theorem integral_prod_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDetermina
     ∫ ω, ∏ j, z j ^ ((N ω).count (B j)).toNat ∂P =
       fredholmDet (fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y))
         (μ.restrict (⋃ j, B j)) := by
-  rw [h.integral_prod_pow_count_eq_tsum hK hB hBc hd hfin z, fredholmDet_def]
+  rw [h.integral_prod_pow_count_eq_tsum hK hB hBc hd hfin z, fredholmDet_restrict]
   refine tsum_congr fun k ↦ ?_
   -- Each box lies in `Wᵏ`, so integrating its indicator over `Wᵏ` integrates over the box.
-  have hpiW : (Measure.pi fun _ : Fin k ↦ μ.restrict (⋃ j, B j)) =
-      (Measure.pi fun _ ↦ μ).restrict (univ.pi fun _ ↦ ⋃ j, B j) :=
-    (Measure.restrict_pi_pi _ _).symm
   have hbox (c : Fin k → Fin m) : MeasurableSet (univ.pi fun p ↦ B (c p)) :=
     MeasurableSet.univ_pi fun p ↦ hB (c p)
   have hint (c : Fin k → Fin m) : Integrable ((univ.pi fun p ↦ B (c p)).indicator
       fun x ↦ ((Matrix.of K).submatrix x x).det)
         ((Measure.pi fun _ ↦ μ).restrict (univ.pi fun _ : Fin k ↦ ⋃ j, B j)) :=
-    ((h.integrableOn_det hK _ fun p ↦ hfin (c p)).integrable_indicator (hbox c)).restrict
+    ((hK.integrableOn_det h.measurable_kernel _ fun p ↦ hfin (c p)).integrable_indicator
+      (hbox c)).restrict
   have hval (c : Fin k → Fin m) : ∫ x, (univ.pi fun p ↦ B (c p)).indicator
       (fun x ↦ ((Matrix.of K).submatrix x x).det) x
         ∂(Measure.pi fun _ ↦ μ).restrict (univ.pi fun _ : Fin k ↦ ⋃ j, B j) =
@@ -327,7 +276,7 @@ theorem integral_prod_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDetermina
         ∂(Measure.pi fun _ ↦ μ) : ℝ) : 𝕜) := by
     rw [integral_indicator (hbox c), Measure.restrict_restrict (hbox c),
       inter_eq_left.2 (pi_mono fun p _ ↦ subset_iUnion B (c p)), h.setIntegral_det_eq_ofReal]
-  simp_rw [det_submatrix_neg_mul_sum_indicator K B (fun j ↦ z j - 1), hpiW]
+  simp_rw [det_submatrix_neg_mul_sum_indicator K B (fun j ↦ z j - 1)]
   rw [integral_const_mul, integral_finsetSum _ fun c _ ↦ (hint c).const_mul _]
   simp_rw [integral_const_mul, hval]
   rw [← mul_assoc, div_mul_eq_mul_div, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_div]

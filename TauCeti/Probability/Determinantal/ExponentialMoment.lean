@@ -38,6 +38,9 @@ process.
 * `TauCeti.IsDeterminantal.integral_prod_descFactorial_count`: the factorial count moments of
   disjoint bounded windows are the integrals of the kernel determinants over the products of the
   windows, in real form.
+* `TauCeti.IsDeterminantal.integrable_prod_descFactorial_count`: for an almost everywhere positive
+  semidefinite kernel, these factorial count moments are finite when the diagonal of `K` has finite
+  integral over the windows.
 * `TauCeti.IsDeterminantal.integral_descFactorial_count`: the factorial moments of the count of
   one bounded window are the integrals of the kernel determinants over its powers, in real form.
 * `TauCeti.IsDeterminantal.lintegral_one_add_pow_count_le_tsum`: the generating-function bound
@@ -73,6 +76,14 @@ namespace IsDeterminantal
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S} {W : Set S}
 
+/-- The product `∏ⱼ N(B j)^{(nⱼ)}` of falling factorials of the counts of measurable windows, where
+`nⱼ` is the number of indices `p` with `c p = j`, is a measurable function on the sample space. -/
+theorem measurable_prod_descFactorial_count (h : IsDeterminantal P N K μ) {m k : ℕ}
+    {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j)) (c : Fin k → Fin m) :
+    Measurable fun ω ↦ ∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} :=
+  Finset.measurable_prod _ fun j _ ↦ (PointMeasure.measurable_comp_toNat_count (hB j)
+    fun a ↦ a.descFactorial #{p | c p = j}).comp h.measurable
+
 /-- **The factorial count moments of disjoint windows**, in real form:
 `𝔼 ∏ⱼ N(B j)^{(nⱼ)} = ∫ det [K (xᵢ, xⱼ)] dμᵏ` over `B (c 0) × ⋯ × B (c (k - 1))`, where `nⱼ` is
 the number of indices `p` with `c p = j`. No integrability is assumed: when the factorial moment
@@ -83,20 +94,40 @@ theorem integral_prod_descFactorial_count (h : IsDeterminantal P N K μ) {m k : 
     ∫ ω, ((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : ℝ) ∂P =
       ∫ x in univ.pi fun p ↦ B (c p), RCLike.re ((Matrix.of K).submatrix x x).det
         ∂(Measure.pi fun _ ↦ μ) := by
-  have hm : Measurable fun ω ↦ ∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} :=
-    Finset.measurable_prod _ fun j _ ↦ (PointMeasure.measurable_comp_toNat_count (hB j)
-      fun a ↦ a.descFactorial #{p | c p = j}).comp h.measurable
   have hnonneg : 0 ≤ᵐ[(Measure.pi fun _ ↦ μ).restrict (univ.pi fun p ↦ B (c p))]
       fun x ↦ RCLike.re ((Matrix.of K).submatrix x x).det :=
     ae_restrict_of_ae ((h.ae_det_nonneg k).mono fun x hx ↦ (RCLike.nonneg_iff.1 hx).1)
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
-      ((Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).comp hm).aestronglyMeasurable,
+      ((Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).comp
+        (h.measurable_prod_descFactorial_count hB c)).aestronglyMeasurable,
     integral_eq_lintegral_of_nonneg_ae hnonneg (RCLike.continuous_re.measurable.comp
       (measurable_det_submatrix h.measurable_kernel)).aestronglyMeasurable,
     ← h.lintegral_factorialCountMoment B c hB hBc hd]
   congr 1
   refine lintegral_congr fun ω ↦ ?_
   rw [ENNReal.ofReal_natCast, PointMeasure.factorialCountMoment_def, Nat.cast_prod]
+
+/-- **The factorial count moments of disjoint windows are finite**: for an almost everywhere
+positive semidefinite kernel and disjoint bounded windows on which the diagonal of `K` has finite
+integral, `∏ⱼ N(B j)^{(nⱼ)}` is integrable, where `nⱼ` is the number of indices `p` with
+`c p = j`. -/
+theorem integrable_prod_descFactorial_count [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+    (hK : IsAEPSDKernel K μ) {m k : ℕ} {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j))
+    (hBc : ∀ j, IsCompact (closure (B j))) (hd : Pairwise (Disjoint on B))
+    (hfin : ∀ j, ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) (c : Fin k → Fin m) :
+    Integrable
+      (fun ω ↦ ((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : 𝕜)) P := by
+  refine ⟨((Measurable.of_discrete (f := (Nat.cast : ℕ → 𝕜))).comp
+    (h.measurable_prod_descFactorial_count hB c)).aestronglyMeasurable, ?_⟩
+  unfold HasFiniteIntegral
+  have hnorm (ω : Ω) :
+      ‖((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : 𝕜)‖ₑ =
+        (N ω).factorialCountMoment B c := by
+    rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast,
+      PointMeasure.factorialCountMoment_def, Nat.cast_prod]
+  simp_rw [hnorm]
+  exact (h.lintegral_factorialCountMoment_le_prod hK B c hB hBc hd).trans_lt
+    (ENNReal.prod_lt_top fun i _ ↦ (hfin _).lt_top)
 
 /-- **The factorial moments of the count of a bounded window**, in real form:
 `𝔼 N(W)^{(n)} = ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ` as Bochner integrals. This is the factorial count
