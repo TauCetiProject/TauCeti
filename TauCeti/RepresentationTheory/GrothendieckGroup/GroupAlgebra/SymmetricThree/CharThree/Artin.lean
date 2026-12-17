@@ -85,7 +85,7 @@ theorem permK0_regular_perm_fin_three_char_three :
   apply (symmetricThreeCharThreeSimpleClassBasis k).repr.injective
   ext b
   have hb := congrArg (fun y ↦ (symmetricThreeCharThreeSimpleClassBasis k).repr y b) h
-  simp only [map_add, map_nsmul, map_zsmul, Finsupp.add_apply, Finsupp.smul_apply] at hb ⊢
+  simp only [map_add, map_nsmul, map_zsmul, add_apply, smul_apply] at hb ⊢
   simp only [nsmul_eq_mul, zsmul_eq_mul] at hb ⊢
   norm_num at hb ⊢
   omega

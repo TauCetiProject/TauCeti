@@ -35,18 +35,18 @@ theorem of_one_mul_of_one {l m n R : Type*} [Fintype m] [NonAssocSemiring R] :
   ext
   simp [Matrix.mul_apply]
 
-variable {ι K : Type*} [Fintype ι] [Field K]
+variable {ι K : Type*} [Fintype ι]
 
 /-- The averaging matrix `J / n` is idempotent. When `n` vanishes in `K` it is `0`, as `0⁻¹ = 0`. -/
-theorem isIdempotentElem_inv_card_smul_of_one :
+theorem isIdempotentElem_inv_card_smul_of_one [DivisionSemiring K] :
     IsIdempotentElem ((Fintype.card ι : K)⁻¹ • of fun _ _ => (1 : K) : Matrix ι ι K) := by
   by_cases hι : (Fintype.card ι : K) = 0
   · simp [hι, IsIdempotentElem]
-  rw [IsIdempotentElem, smul_mul_smul_comm, of_one_mul_of_one]
-  simp [smul_smul, hι]
+  · ext
+    simp [Matrix.mul_apply, mul_inv_cancel_left₀ hι]
 
 /-- The averaging matrix `J / n` has trace one when the number `n` of indices is invertible. -/
-theorem trace_inv_card_smul_of_one (hι : (Fintype.card ι : K) ≠ 0) :
+theorem trace_inv_card_smul_of_one [Field K] (hι : (Fintype.card ι : K) ≠ 0) :
     ((Fintype.card ι : K)⁻¹ • of fun _ _ => (1 : K) : Matrix ι ι K).trace = 1 := by
   simp [trace, hι]
 

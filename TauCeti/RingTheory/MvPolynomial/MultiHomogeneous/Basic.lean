@@ -344,7 +344,7 @@ protected theorem IsMultiHomogeneous.divMonomial [Fintype ι] (hP : IsMultiHomog
   rw [isMultiHomogeneous_iff] at hP ⊢
   intro n hn h
   have hsn := hP (s + n) (by simpa using hn) h
-  simp only [Finsupp.coe_add, Pi.add_apply, sum_add_distrib] at hsn
+  simp only [FunLike.coe_add, Pi.add_apply, sum_add_distrib] at hsn
   omega
 
 section multiMons

@@ -346,7 +346,7 @@ is nonempty. -/
 theorem IsHomogeneous.eq_zero_of_sphereEval_eq_zero {p : MvPolynomial σ R} {d : ℕ}
     (hp : p.IsHomogeneous d) (h : sphereEval p = 0) : p = 0 := by
   ext m
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, ← Module.forall_dual_apply_eq_zero_iff ℝ]
+  rw [AddMonoidAlgebra.coeff_zero, zero_apply, ← Module.forall_dual_apply_eq_zero_iff ℝ]
   intro φ
   have hq_eval :
       sphereEval (AddMonoidAlgebra.map φ.toAddMonoidHom p : MvPolynomial σ ℝ) = 0 := by

@@ -1,0 +1,308 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
+
+/-!
+# Representations of the additive group are locally finite divided-power families
+
+Let `R` be a commutative semiring and `R[x] = SymmetricAlgebra R R` the coordinate Hopf algebra of
+the additive group `𝔾ₐ`. The coaction of a comodule `V` expands in the monomial basis as
+`ρ v = ∑ₙ Nₙ v ⊗ xⁿ`, and the operators `Nₙ = TauCeti.AdditiveGroup.coactComponent R V n` satisfy
+
+* `N₀ = 1`,
+* `Nᵢ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`,
+* for every `v`, only finitely many `Nₙ v` are nonzero.
+
+A family of endomorphisms with these three properties is called here a *locally finite
+divided-power family* (`TauCeti.AdditiveGroup.IsDividedPowerFamily`): the relations are those of
+the divided powers `E⁽ⁿ⁾ = Eⁿ / n!` of one operator, and `N₁ ^ n = n! Nₙ`
+(`TauCeti.AdditiveGroup.IsDividedPowerFamily.apply_one_pow`), so over a `ℚ`-algebra the family is
+determined by the locally nilpotent operator `N₁`. The same rule governs the convolution of the
+coefficient functionals `γₙ` of `R[x]`, the distributions of `𝔾ₐ`
+(`TauCeti.AdditiveGroup.coeff_comp_tensorComponent_comp_comul`), and `Nₙ` is the action of `γₙ`.
+
+This file proves that the three properties characterize the comodules: every locally finite
+divided-power family is the family of components of exactly one comodule structure
+(`TauCeti.AdditiveGroup.IsDividedPowerFamily.comodule`), whose coaction is
+`v ↦ ∑ₙ Nₙ v ⊗ xⁿ`. So a representation of `𝔾ₐ` on `V` is the same thing as a locally finite
+divided-power family on `V` (`TauCeti.AdditiveGroup.comoduleEquivDividedPowerFamily`). Under this
+dictionary the morphisms of representations are the linear maps commuting with every `Nₙ`, and
+the subrepresentations are the submodules stable under every `Nₙ`.
+
+For a root subgroup `x_α : 𝔾ₐ → G` of a split reductive group, restricting a representation of
+`G` along `x_α` gives the operators `E_α⁽ⁿ⁾`, the coefficients of `tⁿ` in the action of `x_α(t)`.
+The construction here is the converse step for one root subgroup: operators `E_α⁽ⁿ⁾` obeying the
+divided-power relations and locally finite integrate to an action of the root subgroup.
+
+## Main definitions
+
+* `TauCeti.AdditiveGroup.IsDividedPowerFamily`: a locally finite divided-power family of
+  endomorphisms.
+* `TauCeti.AdditiveGroup.IsDividedPowerFamily.comodule`: the comodule over `R[x]` with coaction
+  `v ↦ ∑ₙ Nₙ v ⊗ xⁿ`.
+* `TauCeti.AdditiveGroup.comoduleEquivDividedPowerFamily`: comodule structures over `R[x]` on `V`
+  are the locally finite divided-power families on `V`.
+* `LinearMap.toAdditiveGroupComoduleHom`: a linear map commuting with the components is a
+  morphism of comodules.
+
+## Main results
+
+* `TauCeti.AdditiveGroup.isDividedPowerFamily_coactComponent`: the components of the coaction of
+  a comodule are a locally finite divided-power family.
+* `TauCeti.AdditiveGroup.isDividedPowerFamily_hasseDeriv`: the Hasse derivatives of polynomials
+  are a locally finite divided-power family.
+* `TauCeti.AdditiveGroup.IsDividedPowerFamily.coact_comodule` and
+  `TauCeti.AdditiveGroup.IsDividedPowerFamily.coactComponent_comodule`: the coaction and the
+  components of the comodule of a family.
+* `TauCeti.AdditiveGroup.comodule_ext`: a comodule structure over `R[x]` is determined by its
+  components.
+* `TauCeti.AdditiveGroup.map_coactComponent`: a morphism of comodules commutes with the
+  components.
+* `Submodule.coact_mem_range_iff_forall_additiveGroupCoactComponent_mem`: a submodule is a
+  subcomodule exactly when it is stable under the components.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed. (2003), I.7.8 (the distributions
+  of `𝔾ₐ`), I.7.11 (the action of distributions on a representation) and II.1.19–II.1.20
+  (representations of a split reductive group as modules over its distributions).
+-/
+
+public section
+
+open SymmetricAlgebra
+open scoped TensorProduct Nat
+
+namespace TauCeti.AdditiveGroup
+
+universe u v w
+
+variable {R : Type u} [CommSemiring R] {V : Type v} [AddCommMonoid V] [Module R V]
+
+/-- **A locally finite divided-power family of endomorphisms.** The operators `N₀, N₁, …` satisfy
+`N₀ = 1` and `Nᵢ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`, and each vector is killed by all but finitely many
+of them. These are the relations of the divided powers `Eⁿ / n!` of a locally nilpotent operator,
+and the families of this kind are the representations of the additive group
+(`TauCeti.AdditiveGroup.comoduleEquivDividedPowerFamily`). -/
+structure IsDividedPowerFamily (N : ℕ → Module.End R V) : Prop where
+  /-- The zeroth operator is the identity. -/
+  zero : N 0 = 1
+  /-- The operators compose by the binomial rule. -/
+  mul (i j : ℕ) : N i * N j = (i + j).choose i • N (i + j)
+  /-- Each vector is killed by all but finitely many of the operators. -/
+  finite_support (v : V) : (Function.support fun n ↦ N n v).Finite
+
+variable (R V) in
+/-- **The components of a coaction are a locally finite divided-power family.** Writing the
+coaction of a comodule over the coordinate algebra of `𝔾ₐ` as `ρ v = ∑ₙ Nₙ v ⊗ xⁿ`, the operators
+`Nₙ` satisfy `N₀ = 1` and `Nᵢ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`, and only finitely many `Nₙ v` are
+nonzero. -/
+theorem isDividedPowerFamily_coactComponent [Comodule R (SymmetricAlgebra R R) V] :
+    IsDividedPowerFamily (coactComponent R V) where
+  zero := coactComponent_zero R V
+  mul i j := LinearMap.ext fun v ↦ by
+    rw [mul_apply_eq_comp, coactComponent_coactComponent, LinearMap.smul_apply]
+  finite_support v := (coactDecomposition R V v).support.finite_toSet.subset fun n hn ↦ by
+    rwa [Finset.mem_coe, Finsupp.mem_support_iff, coactDecomposition_apply]
+
+/-- **The Hasse derivatives are a locally finite divided-power family** on the polynomials: the
+`n`-th Hasse derivative `Dₙ` is the divided power `Dⁿ / n!` of the derivative, defined over every
+commutative semiring, and `Dₙ f = 0` for `n` larger than the degree of `f`. -/
+theorem isDividedPowerFamily_hasseDeriv :
+    IsDividedPowerFamily (Polynomial.hasseDeriv : ℕ → Module.End R (Polynomial R)) where
+  zero := Polynomial.hasseDeriv_zero
+  mul := Polynomial.hasseDeriv_comp
+  finite_support f := (Set.finite_Iic f.natDegree).subset fun n hn ↦
+    not_lt.mp fun hlt ↦ hn (Polynomial.hasseDeriv_eq_zero_of_lt_natDegree f n hlt)
+
+namespace IsDividedPowerFamily
+
+variable {N : ℕ → Module.End R V} (h : IsDividedPowerFamily N)
+include h
+
+/-- The binomial rule of a divided-power family, evaluated at a vector. -/
+theorem apply_apply (i j : ℕ) (v : V) : N i (N j v) = (i + j).choose i • N (i + j) v := by
+  rw [← mul_apply_eq_comp, h.mul, LinearMap.smul_apply]
+
+/-- **The first operator determines a divided-power family up to factorials**: `N₁ ^ n = n! Nₙ`.
+Over a `ℚ`-algebra this says `Nₙ = N₁ ^ n / n!`. -/
+theorem apply_one_pow (n : ℕ) : N 1 ^ n = n ! • N n := by
+  induction n with
+  | zero => rw [pow_zero, Nat.factorial_zero, one_smul, h.zero]
+  | succ n ih =>
+    rw [pow_succ', ih, mul_smul_comm, h.mul, Nat.choose_one_right, smul_smul, Nat.add_comm 1 n,
+      Nat.factorial_succ, mul_comm]
+
+/-- The finitely supported family `n ↦ Nₙ v` of a vector `v`. -/
+private noncomputable def decomposition : V →ₗ[R] ℕ →₀ V where
+  toFun v := Finsupp.ofSupportFinite (fun n ↦ N n v) (h.finite_support v)
+  map_add' v w := Finsupp.ext fun n ↦ by simp
+  map_smul' c v := Finsupp.ext fun n ↦ by simp
+
+/-- The coaction `v ↦ ∑ₙ Nₙ v ⊗ xⁿ` of a locally finite divided-power family. -/
+private noncomputable def coact : V →ₗ[R] V ⊗[R] SymmetricAlgebra R R :=
+  (TensorProduct.equivFinsuppOfBasisRight (monomialBasis R)).symm.toLinearMap ∘ₗ h.decomposition
+
+/-- The coefficient of `xⁿ` in the coaction of a divided-power family is `Nₙ`. -/
+private theorem tensorComponent_coeff_coact (n : ℕ) (v : V) :
+    _root_.LinearMap.tensorComponent (coeff R n) (h.coact v) = N n v := by
+  rw [← TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, coact,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    decomposition, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.ofSupportFinite_coe]
+
+/-- **The representation of the additive group of a locally finite divided-power family.** The
+comodule over the coordinate algebra `R[x]` of `𝔾ₐ` whose coaction is `v ↦ ∑ₙ Nₙ v ⊗ xⁿ`
+(`TauCeti.AdditiveGroup.IsDividedPowerFamily.coact_comodule`). The counit axiom is `N₀ = 1` and
+coassociativity is the binomial rule. This structure is not an instance: use it as a local
+instance. -/
+@[instance_reducible]
+noncomputable def comodule : Comodule R (SymmetricAlgebra R R) V where
+  coact := h.coact
+  coassoc := by
+    refine LinearMap.ext fun v ↦ (TensorProduct.assoc R V _ _).symm.injective ?_
+    -- Compare the coefficients of `xⁱ ⊗ xʲ` on the two sides.
+    refine tensor_eq_of_forall_tensorComponent_coeff_eq fun j ↦
+      tensor_eq_of_forall_tensorComponent_coeff_eq fun i ↦ ?_
+    simp [h.tensorComponent_coeff_coact, h.apply_apply, LinearMap.lTensor_def,
+      LinearMap.comp_assoc, coeff_comp_tensorComponent_comp_comul]
+  lTensor_counit_comp_coact := LinearMap.ext fun v ↦ (TensorProduct.rid R V).injective <| by
+    simpa [coeff_zero_eq_counit, _root_.LinearMap.tensorComponent_def, h.zero] using
+      h.tensorComponent_coeff_coact 0 v
+
+/-- The components of the comodule of a locally finite divided-power family `N` are the
+operators `Nₙ`. -/
+@[simp]
+theorem coactComponent_comodule (n : ℕ) :
+    letI := h.comodule
+    coactComponent R V n = N n := by
+  let _ := h.comodule
+  exact LinearMap.ext fun v ↦
+    (coactComponent_apply R V n v).trans (h.tensorComponent_coeff_coact n v)
+
+/-- **The coaction of the comodule of a locally finite divided-power family** is
+`v ↦ ∑ₙ Nₙ v ⊗ xⁿ`, a sum with finitely many nonzero terms. -/
+theorem coact_comodule (v : V) :
+    letI := h.comodule
+    Comodule.coact (R := R) (C := SymmetricAlgebra R R) v =
+      ∑ᶠ n, N n v ⊗ₜ[R] ((ι R R 1 : SymmetricAlgebra R R) ^ n) := by
+  let _ := h.comodule
+  have hN (n : ℕ) : coactDecomposition R V v n = N n v := by
+    rw [coactDecomposition_apply, h.coactComponent_comodule]
+  rw [coact_eq_sum, Finsupp.sum, finsum_eq_sum_of_support_subset]
+  · exact Finset.sum_congr rfl fun n _ ↦ by rw [hN]
+  · intro n hn
+    rw [Finset.mem_coe, Finsupp.mem_support_iff, hN]
+    exact fun h0 ↦ hn (by simp only [h0, TensorProduct.zero_tmul])
+
+end IsDividedPowerFamily
+
+/-- **A representation of the additive group is determined by its divided-power components.**
+Two comodule structures over the coordinate algebra of `𝔾ₐ` on the same module with the same
+components `Nₙ` are equal. -/
+theorem comodule_ext {c c' : Comodule R (SymmetricAlgebra R R) V}
+    (hc : ∀ n, @coactComponent R _ V _ _ c n = @coactComponent R _ V _ _ c' n) : c = c' :=
+  Comodule.ext <| LinearMap.ext fun v ↦ tensor_eq_of_forall_tensorComponent_coeff_eq fun n ↦ by
+    rw [← @coactComponent_apply R _ V _ _ c, ← @coactComponent_apply R _ V _ _ c', hc]
+
+variable (R V) in
+/-- **Representations of the additive group are locally finite divided-power families.** The
+comodule structures on `V` over the coordinate algebra `R[x]` of `𝔾ₐ` correspond to the families
+of endomorphisms `Nₙ` of `V` with `N₀ = 1` and `Nᵢ Nⱼ = (i + j choose i) Nᵢ₊ⱼ` such that each
+vector is killed by all but finitely many `Nₙ`: a comodule is sent to the components of its
+coaction, and a family to the comodule with coaction `v ↦ ∑ₙ Nₙ v ⊗ xⁿ`. -/
+noncomputable def comoduleEquivDividedPowerFamily :
+    Comodule R (SymmetricAlgebra R R) V ≃
+      {N : ℕ → Module.End R V // IsDividedPowerFamily N} where
+  toFun c := ⟨@coactComponent R _ V _ _ c, @isDividedPowerFamily_coactComponent R _ V _ _ c⟩
+  invFun N := N.property.comodule
+  left_inv c := comodule_ext
+    (@isDividedPowerFamily_coactComponent R _ V _ _ c).coactComponent_comodule
+  right_inv N := Subtype.ext <| funext N.property.coactComponent_comodule
+
+@[simp]
+theorem coe_comoduleEquivDividedPowerFamily_apply [c : Comodule R (SymmetricAlgebra R R) V] :
+    (comoduleEquivDividedPowerFamily R V c : ℕ → Module.End R V) = coactComponent R V :=
+  (rfl)
+
+@[simp]
+theorem comoduleEquivDividedPowerFamily_symm_apply
+    (N : {N : ℕ → Module.End R V // IsDividedPowerFamily N}) :
+    (comoduleEquivDividedPowerFamily R V).symm N = N.property.comodule :=
+  (rfl)
+
+section Morphisms
+
+variable {W : Type w} [AddCommMonoid W] [Module R W]
+variable [Comodule R (SymmetricAlgebra R R) V] [Comodule R (SymmetricAlgebra R R) W]
+
+/-- A morphism of comodules over the coordinate algebra of `𝔾ₐ` commutes with the divided-power
+components of the coactions. -/
+theorem map_coactComponent (f : Comodule.Hom R (SymmetricAlgebra R R) V W) (n : ℕ) (v : V) :
+    f (coactComponent R V n v) = coactComponent R W n (f v) := by
+  rw [coactComponent_apply, ← Comodule.coactComponent_apply, f.map_coactComponent,
+    Comodule.coactComponent_apply, ← coactComponent_apply]
+
+/-- **A linear map commuting with the divided-power components is a morphism of representations
+of the additive group.** -/
+noncomputable def _root_.LinearMap.toAdditiveGroupComoduleHom (f : V →ₗ[R] W)
+    (hf : ∀ n v, f (coactComponent R V n v) = coactComponent R W n (f v)) :
+    Comodule.Hom R (SymmetricAlgebra R R) V W where
+  toLinearMap := f
+  map_coact := LinearMap.ext fun v ↦ tensor_eq_of_forall_tensorComponent_coeff_eq fun n ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, _root_.LinearMap.tensorComponent_map,
+      LinearMap.comp_id, ← coactComponent_apply, ← coactComponent_apply, hf]
+
+@[simp]
+theorem _root_.LinearMap.toAdditiveGroupComoduleHom_toLinearMap (f : V →ₗ[R] W)
+    (hf : ∀ n v, f (coactComponent R V n v) = coactComponent R W n (f v)) :
+    (f.toAdditiveGroupComoduleHom hf).toLinearMap = f :=
+  (rfl)
+
+@[simp]
+theorem _root_.LinearMap.toAdditiveGroupComoduleHom_apply (f : V →ₗ[R] W)
+    (hf : ∀ n v, f (coactComponent R V n v) = coactComponent R W n (f v)) (v : V) :
+    f.toAdditiveGroupComoduleHom hf v = f v :=
+  (rfl)
+
+end Morphisms
+
+section Subcomodules
+
+variable [Comodule R (SymmetricAlgebra R R) V]
+
+/-- A subcomodule of a comodule over the coordinate algebra of `𝔾ₐ` is stable under the
+divided-power components of the coaction. -/
+theorem coactComponent_mem (W : Subcomodule R (SymmetricAlgebra R R) V) (n : ℕ) {v : V}
+    (hv : v ∈ W) : coactComponent R V n v ∈ W := by
+  rw [coactComponent_apply, _root_.LinearMap.tensorComponent_def]
+  exact W.rid_lTensor_coact_mem (coeff R n) hv
+
+/-- **The subrepresentations of a representation of the additive group are the submodules stable
+under the divided-power components**: the coaction `ρ v = ∑ₙ Nₙ v ⊗ xⁿ` maps a submodule `W` into
+`W ⊗ R[x]` exactly when every `Nₙ` maps `W` into itself. -/
+theorem _root_.Submodule.coact_mem_range_iff_forall_additiveGroupCoactComponent_mem
+    (W : Submodule R V) :
+    (∀ v ∈ W, Comodule.coact (R := R) (C := SymmetricAlgebra R R) v ∈
+        LinearMap.range (TensorProduct.map W.subtype
+          (LinearMap.id : SymmetricAlgebra R R →ₗ[R] _))) ↔
+      ∀ n, ∀ v ∈ W, coactComponent R V n v ∈ W := by
+  refine ⟨fun hW n v hv ↦ ?_, fun hW v hv ↦ ?_⟩
+  · exact coactComponent_mem (Subcomodule.ofSubmodule W fun _ hm ↦ hW _ hm) n
+      (Subcomodule.mem_ofSubmodule.mpr hv)
+  · refine ⟨∑ n ∈ (coactDecomposition R V v).support,
+      (⟨coactComponent R V n v, hW n v hv⟩ : W) ⊗ₜ[R] ((ι R R 1 : SymmetricAlgebra R R) ^ n), ?_⟩
+    rw [map_sum, coact_eq_sum, Finsupp.sum]
+    exact Finset.sum_congr rfl fun n _ ↦ by
+      rw [TensorProduct.map_tmul, Submodule.subtype_apply, LinearMap.id_apply,
+        coactDecomposition_apply]
+
+end Subcomodules
+
+end TauCeti.AdditiveGroup
