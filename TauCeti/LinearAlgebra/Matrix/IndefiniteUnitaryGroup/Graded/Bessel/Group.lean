@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
@@ -103,8 +104,9 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
   grade by at least `0`.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
-  `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`: the comparison with
-  `besselU`.
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with `besselU` and
+  `splitInclusion`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -619,6 +621,31 @@ theorem coe_gradedInclusion (a : unitaryGroup X R) :
     ((gradedInclusion X s N a : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) =
       fromBlocks (a : Matrix X X R) 0 0 1 := by
   simp [gradedInclusion]
+
+/-- Reindexing `splitInclusion ϱ N h` along `splitGramGrading X ϱ N` gives
+`gradedInclusion X (2 * ϱ + 1) N h`. -/
+@[simp]
+theorem splitGramGrading_unitaryGroupEquiv_splitInclusion {ϱ : ℕ} (h : unitaryGroup X R) :
+    (splitGramGrading X ϱ N).unitaryGroupEquiv (splitInclusion ϱ N h) =
+      gradedInclusion X (2 * ϱ + 1) N h := by
+  apply Subtype.ext; apply Units.ext
+  ext (x | a) (y | b)
+  · simp [Matrix.Grading.coe_unitaryGroupEquiv, gradedSplitEquiv_inl]
+  · simp only [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
+      Equiv.symm_symm, Matrix.submatrix_apply, coe_splitInclusion, coe_gradedInclusion,
+      fromBlocks_apply₁₂, Matrix.zero_apply, gradedSplitEquiv_inl, gradedSplitEquiv_inr]
+    split_ifs <;> simp
+  · simp only [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
+      Equiv.symm_symm, Matrix.submatrix_apply, coe_splitInclusion, coe_gradedInclusion,
+      fromBlocks_apply₂₁, Matrix.zero_apply, gradedSplitEquiv_inl, gradedSplitEquiv_inr]
+    split_ifs <;> simp
+  · simp only [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
+      Equiv.symm_symm, Matrix.submatrix_apply, coe_splitInclusion, coe_gradedInclusion,
+      fromBlocks_apply₂₂, Matrix.one_apply, gradedSplitEquiv_inr]
+    rcases eq_or_ne a b with rfl | hab
+    · simp only [↓reduceIte]; split_ifs <;> simp
+    · have hne : a.val ≠ b.val := Fin.val_ne_of_ne hab
+      simp only [hab, ↓reduceIte]; split_ifs <;> simp [Matrix.one_apply, Fin.ext_iff] <;> omega
 
 /-- The embedding of `U(X)` as the `X`-block is injective. -/
 theorem gradedInclusion_injective : Function.Injective (gradedInclusion X s N) := fun a b h ↦

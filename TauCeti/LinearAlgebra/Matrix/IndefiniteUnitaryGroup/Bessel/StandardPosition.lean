@@ -7,10 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Witt
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -46,6 +47,10 @@ the unipotent Bessel group and `h ∈ U(κ)`, `u ι(h) - 1` lowers the standard 
 * `TauCeti.lowersFlag_and_inducesModFlag_besselFrameMatrix`,
   `TauCeti.lowersFlag_and_inducesModFlag_conj_of_mul_eq_besselFrameMatrix`: the action of
   `u ι(h)` on the standard position, and on a position carried to it.
+* `TauCeti.mem_positionGroup_besselFrameMatrix_iff`,
+  `TauCeti.mem_positionGroup_iff_exists_frameEquiv`: when `N ≠ 0`, the position group of the
+  standard frame equals the Bessel group `besselU * ι(U(κ))`, and for any frame `v` carried to the
+  standard frame by `y`, `positionGroup J v` is the `frameEquiv`-image of the Bessel group.
 
 Adapted from the first half of
 `New.DiscreteSeries.IsPosition.exists_mul_eq_frameCols_and_besselLength_le` in
@@ -53,8 +58,8 @@ Adapted from the first half of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), where the position is given in sign coordinates, and from
 `New.DiscreteSeries.exists_sub_one_mul_frameCols_eq`, `exists_sub_one_mul_definiteCols_eq`,
-`lowersFlag_besselPairHom` and `inducesOn_besselPairHom` in the same file, stated there for the
-group `R` written in the frame of signs.
+`lowersFlag_besselPairHom`, `inducesOn_besselPairHom`, and `exists_besselPairHom_fst_eq` in the
+same file, stated there for the group `R` written in the frame of signs.
 -/
 
 public section
@@ -271,6 +276,71 @@ theorem lowersFlag_and_inducesModFlag_conj_of_mul_eq_besselFrameMatrix
   rw [← hv] at h₁ h₂
   rw [← hi] at h₂
   exact ⟨h₁.conj_of_mul hx, h₂.conj_of_mul hx⟩
+
+/-- **The position group of the standard frame is the Bessel group.** When `N ≠ 0`, an element `g`
+of `U(splitGram ϱ (middleGram N))` lies in `positionGroup (splitGram ϱ (middleGram N))
+besselFrameMatrix` (that is, `g - 1` lowers the flag of the standard frame) if and only if
+`g = w * ι(h)` for some `w` in the unipotent Bessel group and `h ∈ U(κ)`. -/
+theorem mem_positionGroup_besselFrameMatrix_iff (hN : N ≠ 0)
+    {g : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))} :
+    g ∈ positionGroup (splitGram ϱ (middleGram (κ := κ) N)) besselFrameMatrix ↔
+      ∃ w ∈ besselU ϱ (middleGram N), ∃ h : unitaryGroup κ K, g = w * splitInclusion ϱ N h := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · obtain ⟨σ, hσ⟩ := mem_positionGroup_iff.mp hg
+    obtain ⟨N', hN'tri, hN'eq, -⟩ := lowersFlag_iff.mp hσ
+    let e := splitGramGrading κ ϱ N
+    have hmem : e.unitaryGroupEquiv g ∈ gradedBesselGroup κ (2 * ϱ + 1) N := by
+      rw [mem_gradedBesselGroup_iff]
+      intro i b hb0 hib
+      have hb_le : b.val ≤ ϱ := by rw [gradedGrade_inr] at hb0; omega
+      let b' : Fin (ϱ + 1) := ⟨b.val, by omega⟩
+      have hb'_eq : gradedSplitEquiv κ ϱ (.inr b) = besselFrame b' := by
+        simpa [b', gradedBesselFrameIndex_apply] using
+          gradedSplitEquiv_gradedBesselFrameIndex (X := κ) (ϱ := ϱ) ⟨b.val, by omega⟩
+      have hentry := congrFun₂ hN'eq (gradedSplitEquiv κ ϱ i) b'
+      have hrhs : ((besselFrameMatrix.submatrix id Fin.castSucc * N' :
+          Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K)) (gradedSplitEquiv κ ϱ i) b' = 0 := by
+        have hli := two_mul_splitLevel_gradedSplitEquiv ϱ i
+        have hlb := two_mul_splitLevel_gradedSplitEquiv (X := κ) ϱ (.inr b)
+        rcases hi : gradedSplitEquiv κ ϱ i with a | j
+        · rw [hi] at hli
+          have hle : b'.val ≤ a.val := by
+            simp only [splitLevel_inl, hb'_eq, splitLevel_besselFrame] at hli hlb; omega
+          simp [Matrix.mul_apply, hN'tri a b' hle]
+        · simp [Matrix.mul_apply]
+      rw [hrhs] at hentry
+      have hentry' : (⌜g⌝ - 1) (gradedSplitEquiv κ ϱ i) (besselFrame b') = 0 := by
+        simpa [Matrix.mul_apply] using hentry
+      rw [Matrix.sub_apply, sub_eq_zero, ← hb'_eq] at hentry'
+      simpa [e, Matrix.Grading.coe_unitaryGroupEquiv, Matrix.one_apply] using hentry'
+    obtain ⟨u, hu, h, hgh⟩ :=
+      exists_mem_gradedUnipotent_mul_gradedInclusion (isUnit_iff_ne_zero.mpr hN).isRegular.left hmem
+    refine ⟨e.unitaryGroupEquiv.symm u,
+      splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff.mpr hu, h, ?_⟩
+    apply e.unitaryGroupEquiv.injective
+    rw [map_mul, MulEquiv.apply_symm_apply, splitGramGrading_unitaryGroupEquiv_splitInclusion, hgh]
+  · rintro ⟨w, hw, h, rfl⟩
+    exact mem_positionGroup_iff.mpr ⟨_, (lowersFlag_and_inducesModFlag_besselFrameMatrix hw h).1⟩
+
+/-- **Characterization of a position group via the Bessel group.** When `N ≠ 0`, if `y` pulls
+`splitGram ϱ (middleGram N)` back to `J` and carries `v` to `besselFrameMatrix`, then
+`g ∈ positionGroup J v` if and only if `g` is the `frameEquiv hy`-image of `w * ι(h)` for some
+`w ∈ besselU ϱ (middleGram N)` and `h ∈ U(κ)`. -/
+theorem mem_positionGroup_iff_exists_frameEquiv (hN : N ≠ 0)
+    {J : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    {y : GL (BesselIndex ϱ κ) K}
+    (hy : star (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *
+      splitGram ϱ (middleGram (κ := κ) N) * y = J)
+    {v : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K}
+    (hv : (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * v = besselFrameMatrix)
+    {g : unitaryGroupOf J} :
+    g ∈ positionGroup J v ↔
+      ∃ w ∈ besselU ϱ (middleGram N), ∃ h : unitaryGroup κ K,
+        unitaryGroupOf.frameEquiv hy (w * splitInclusion ϱ N h) = g := by
+  conv_lhs => rw [← (unitaryGroupOf.frameEquiv hy).apply_symm_apply g]
+  rw [frameEquiv_mem_positionGroup_iff hy, hv, mem_positionGroup_besselFrameMatrix_iff hN]
+  exact exists_congr fun w ↦ and_congr_right fun _ ↦ exists_congr fun h ↦
+    (unitaryGroupOf.frameEquiv hy).symm_apply_eq.trans eq_comm
 
 end BesselGroup
 

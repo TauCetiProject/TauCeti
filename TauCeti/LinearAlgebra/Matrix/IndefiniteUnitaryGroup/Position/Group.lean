@@ -39,10 +39,12 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   lower the flag with sum `σ`.
 * `TauCeti.LowersFlag.mul_sub_one`, `TauCeti.LowersFlag.inv_sub_one`: closure under `g * h - 1`
   and `g⁻¹ - 1` (`g : GL n K`).
-* `TauCeti.flagLoweringSubgroup`, `TauCeti.mem_flagLoweringSubgroup_iff`: the subgroup of
-  `GL n K` of matrices `g` with `g - 1` flag-lowering.
-* `TauCeti.positionGroup`, `TauCeti.mem_positionGroup_iff`: its restriction to
-  `Matrix.unitaryGroupOf J`, the position group.
+* `TauCeti.flagLoweringSubgroup`, `TauCeti.mem_flagLoweringSubgroup_iff`,
+  `TauCeti.inv_mul_mul_mem_flagLoweringSubgroup_iff`: the subgroup of `GL n K` of matrices `g`
+  with `g - 1` flag-lowering, and its covariance under conjugation.
+* `TauCeti.positionGroup`, `TauCeti.mem_positionGroup_iff`,
+  `TauCeti.frameEquiv_mem_positionGroup_iff`: its restriction to `Matrix.unitaryGroupOf J`, the
+  position group, and its covariance under `Matrix.unitaryGroupOf.frameEquiv`.
 * `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `TauCeti.positionSum_eq`: the
   superdiagonal flag-lowering sum on `positionGroup J v`, additive when the columns of `v` are
   linearly independent (`positionSum_one`, `positionSum_mul`, `positionSum_inv`).
@@ -210,6 +212,26 @@ def flagLoweringSubgroup (v : Matrix n (Fin (d + 1)) K) : Subgroup (GL n K) wher
     g ∈ flagLoweringSubgroup v ↔ ∃ σ, LowersFlag v ((g : Matrix n n K) - 1) σ :=
   Iff.rfl
 
+/-- Conjugation by `y : GL n K` identifies `flagLoweringSubgroup (y * v)` with
+`flagLoweringSubgroup v`. -/
+theorem inv_mul_mul_mem_flagLoweringSubgroup_iff {y g : GL n K} :
+    y⁻¹ * g * y ∈ flagLoweringSubgroup v ↔
+      g ∈ flagLoweringSubgroup ((y : Matrix n n K) * v) := by
+  have hmp (a b : GL n K) (w : Matrix n (Fin (d + 1)) K)
+      (h : b ∈ flagLoweringSubgroup ((a : Matrix n n K) * w)) :
+      a⁻¹ * b * a ∈ flagLoweringSubgroup w := by
+    obtain ⟨σ, hσ⟩ := mem_flagLoweringSubgroup_iff.mp h
+    refine mem_flagLoweringSubgroup_iff.mpr ⟨σ, ?_⟩
+    have hsub : (((a⁻¹ * b * a : GL n K) : Matrix n n K) - 1) =
+        ((a⁻¹ : GL n K) : Matrix n n K) * ((b : Matrix n n K) - 1) * (a : Matrix n n K) := by
+      simp [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
+    rw [hsub]
+    exact hσ.conj_of_mul (Units.inv_mul a)
+  refine ⟨fun h ↦ ?_, hmp y g v⟩
+  have h' := hmp y⁻¹ (y⁻¹ * g * y) ((y : Matrix n n K) * v) (by
+    simpa [← Matrix.mul_assoc] using h)
+  simpa [mul_assoc] using h'
+
 /-- The **position group** of `v` in `unitaryGroupOf J`: the subgroup of `J`-unitary matrices `g`
 such that `g - 1` lowers the flag of `v`, i.e. `flagLoweringSubgroup v` restricted to
 `unitaryGroupOf J`. -/
@@ -221,6 +243,15 @@ def positionGroup [StarRing K] (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K)
 @[simp] theorem mem_positionGroup_iff [StarRing K] {J : Matrix n n K} {g : unitaryGroupOf J} :
     g ∈ positionGroup J v ↔ ∃ σ, LowersFlag v (((g : GL n K) : Matrix n n K) - 1) σ := by
   rw [positionGroup, Subgroup.mem_subgroupOf, mem_flagLoweringSubgroup_iff]
+
+/-- `unitaryGroupOf.frameEquiv hy` identifies `positionGroup J₁ (y * v)` with
+`positionGroup J₂ v`. -/
+theorem frameEquiv_mem_positionGroup_iff [StarRing K] {J₁ J₂ : Matrix n n K} {y : GL n K}
+    (hy : star (y : Matrix n n K) * J₁ * y = J₂) {g : unitaryGroupOf J₁} :
+    unitaryGroupOf.frameEquiv hy g ∈ positionGroup J₂ v ↔
+      g ∈ positionGroup J₁ ((y : Matrix n n K) * v) := by
+  rw [positionGroup, positionGroup, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
+    unitaryGroupOf.coe_frameEquiv, inv_mul_mul_mem_flagLoweringSubgroup_iff]
 
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `v`, the difference
 `w * fromBlocksInl J D g * w⁻¹ - 1` lowers the flag `v` with sum `0`. -/
