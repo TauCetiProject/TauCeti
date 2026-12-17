@@ -45,6 +45,8 @@ its result.
   `ZFSet.IsTransitive.definable_eq_pair_pair`, `ZFSet.IsTransitive.definable_pair_pair_mem`: the
   atomic definable sets.
 * `ZFSet.IsTransitive.definable_eq_pair_const`: the graph of `x ↦ ⟨x, o⟩` is definable.
+* `ZFSet.IsTransitive.definable_pair_mem_const`: the condition `⟨x, y⟩ ∈ S` for a fixed `S ∈ M`
+  is definable.
 * `ZFSet.IsTransitive.definable_exists_mem`: quantifiers bounded by an element of `M` preserve
   definability over `M`.
 * `ZFSet.IsTransitive.definable_exists_pair_mem_and_pair_mem`: the condition that `⟨s, b⟩ ∈ R` for
@@ -106,6 +108,15 @@ theorem IsTransitive.definable_pair_mem (hM : M.IsTransitive) (A : Set M) (i j k
     (Set.empty_subset A)
   ext v
   simp [Formula.realize_relabel, hM.realize_pairMemFormula]
+
+/-- In a transitive set `M`, the condition `⟨x, y⟩ ∈ S` between entries of a tuple of elements of
+`M`, for a fixed element `S` of `M`, is definable over `M`, with `S` as a parameter. -/
+theorem IsTransitive.definable_pair_mem_const (hM : M.IsTransitive) {S : ZFSet.{u}} (hS : S ∈ M)
+    (i j : α) : (Set.univ : Set M).Definable Language.set
+      {v : α → M | pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ S} :=
+  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
+    pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (R : ZFSet.{u}))
+    (hM.definable_pair_mem _ _ _ _) (Set.mem_univ ⟨S, hS⟩)
 
 /-- In a transitive set `M`, inclusion `x ⊆ y` between entries of a tuple of elements of `M` is
 definable over `M`: the elements of `x` all belong to `M`. -/

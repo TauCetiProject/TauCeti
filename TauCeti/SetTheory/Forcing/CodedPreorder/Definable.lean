@@ -56,8 +56,6 @@ the code of the order as a parameter. -/
 theorem definable_pair_mem_rel (hM : M.IsTransitive) (i j : α) :
     (Set.univ : Set M).Definable Language.set
       {v : α → M | pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (P.rel : ZFSet.{u})} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
-    pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (R : ZFSet.{u}))
-    (hM.definable_pair_mem _ _ _ _) (Set.mem_univ P.rel)
+  hM.definable_pair_mem_const P.rel.prop i j
 
 end TauCeti.Forcing.CodedPreorder

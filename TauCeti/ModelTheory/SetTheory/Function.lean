@@ -199,25 +199,12 @@ theorem IsTransitive.exists_mem_isInjFunc_of_isInjFunc {z g : ZFSet.{u}} (hg : g
     (hf : f ∈ M) (hgi : IsInjFunc x y g) (hfi : IsInjFunc y z f) : ∃ h ∈ M, IsInjFunc x z h := by
   -- The composite consists of the pairs `⟨a, c⟩` with `⟨a, b⟩ ∈ g` and `⟨b, c⟩ ∈ f` for some `b`;
   -- its entries lie in the unions of the unions of `g` and of `f`, which belong to `M`.
-  have hdef {β : Type} (i j k : β) : (Set.univ : Set M).Definable Language.set {v : β → M |
-      ∃ a b c : M, (v i : ZFSet.{u}) = pair (a : ZFSet.{u}) c ∧
-        pair (a : ZFSet.{u}) b ∈ (v j : ZFSet.{u}) ∧ pair (b : ZFSet.{u}) c ∈ (v k : ZFSet.{u})} :=
-    Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <|
-      (hM.definable_eq_pair _ _ _ _).inter <|
-        (hM.definable_pair_mem _ _ _ _).inter (hM.definable_pair_mem _ _ _ _)
   have hmem : (prod (⋃₀ ⋃₀ g) (⋃₀ ⋃₀ f)).sep (fun w ↦ ∃ a b c : M,
       w = pair (a : ZFSet.{u}) c ∧ pair (a : ZFSet.{u}) b ∈ g ∧ pair (b : ZFSet.{u}) c ∈ f) ∈ M :=
     hM.sep_mem_of_definable
-      (Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → M) (F : M) ↦
-        ∃ a b c : M, (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) c ∧
-          pair (a : ZFSet.{u}) b ∈ g ∧ pair (b : ZFSet.{u}) c ∈ (F : ZFSet.{u}))
-        (Set.Definable.ofPred_const (L := Language.set)
-          (p := fun (w : Fin 1 ⊕ Unit → M) (G : M) ↦ ∃ a b c : M,
-            (w (Sum.inl 0) : ZFSet.{u}) = pair (a : ZFSet.{u}) c ∧
-              pair (a : ZFSet.{u}) b ∈ (G : ZFSet.{u}) ∧
-              pair (b : ZFSet.{u}) c ∈ (w (Sum.inr ()) : ZFSet.{u}))
-          (hdef _ _ _) (Set.mem_univ ⟨g, hg⟩))
-        (Set.mem_univ ⟨f, hf⟩))
+      (Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <|
+        (hM.definable_eq_pair _ _ _ _).inter <|
+          (hM.definable_pair_mem_const hg _ _).inter (hM.definable_pair_mem_const hf _ _))
       (hM.prod_mem (hM.sUnion_mem (hM.sUnion_mem hg)) (hM.sUnion_mem (hM.sUnion_mem hf)))
   refine ⟨_, hmem, ⟨fun w hw ↦ ?_, fun a ha ↦ ?_⟩, fun a a' c ha ha' ↦ ?_⟩
   · obtain ⟨-, a, b, c, rfl, hab, hbc⟩ := mem_sep.1 hw
@@ -252,6 +239,9 @@ theorem IsTransitive.exists_mem_isFunc_subset (hC : M ⊨ set.choice) {R : ZFSet
     (hx : x ∈ M) (hy : y ∈ M) (hR : R ∈ M) (h : ∀ a ∈ x, ∃ b ∈ y, pair a b ∈ R) :
     ∃ f ∈ M, IsFunc x y f ∧ f ⊆ R := by
   -- A selector for the family of the sets `R ∩ ({a} × y)`, for `a ∈ x`, picks a value at each `a`.
+  have hmem {a w : ZFSet.{u}} : w ∈ R ∩ prod {a} y ↔ w ∈ R ∧ ∃ b ∈ y, w = pair a b := by
+    rw [mem_inter, mem_prod]
+    simp only [mem_singleton, exists_eq_left]
   have hdef : (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = R ∩ prod {(v 0 : ZFSet.{u})} y} := by
     have hR' : (Set.univ : Set M).Definable Language.set
@@ -268,15 +258,10 @@ theorem IsTransitive.exists_mem_isFunc_subset (hC : M ⊨ set.choice) {R : ZFSet
     ext v
     simp only [Set.mem_ofPred_eq]
     rw [hM.coe_eq_iff_forall_mem (v 1) fun t ht ↦ hM.mem_trans (mem_inter.1 ht).1 hR]
-    refine forall_congr' fun t ↦ ?_
-    rw [mem_inter, mem_prod]
-    simp only [mem_singleton, exists_eq_left]
+    exact forall_congr' fun t ↦ iff_congr Iff.rfl hmem
   have hF : (range fun a : x ↦ R ∩ prod {a.val} y) ∈ M :=
     hM.range_mem_of_definable hdef hx fun a ha ↦
       hM.inter_mem hR (hM.prod_mem (hM.singleton_mem (hM.mem_trans ha hx)) hy)
-  have hmem {a w : ZFSet.{u}} : w ∈ R ∩ prod {a} y ↔ w ∈ R ∧ ∃ b ∈ y, w = pair a b := by
-    rw [mem_inter, mem_prod]
-    simp only [mem_singleton, exists_eq_left]
   obtain ⟨S, hSM, hS⟩ := hM.exists_selector_mem hC hF
     (fun s hs ↦ by
       obtain ⟨⟨a, ha⟩, rfl⟩ := mem_range.1 hs

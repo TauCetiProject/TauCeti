@@ -100,26 +100,12 @@ private theorem definable_le_forcesEq_decodeName_checkCode (hτ : τ ∈ P.groun
           (P.decodeName (w k)).ForcesEq (P.decodeName c) ⟨w b, h⟩} :=
     Set.Definable.ofPred_exists (L := Language.set) <|
       (hcheck _ _).inter <| (P.definable_pair_mem_rel hM _ _).inter (hforces _ _ _)
-  have h' : (Set.univ : Set M).Definable Language.set {v : β → M |
-      ∃ c : M, (c : ZFSet.{u}) = checkCode o.val (v i) ∧
-        pair (v j : ZFSet.{u}) p.val ∈ (P.rel : ZFSet.{u}) ∧
-        ∃ h : (v j : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-          (P.decodeName t).ForcesEq (P.decodeName c) ⟨v j, h⟩} :=
-    Set.Definable.ofPred_const (L := Language.set) (p := fun (v : β → M) (Q : M) ↦
-        ∃ c : M, (c : ZFSet.{u}) = checkCode o.val (v i) ∧
-          pair (v j : ZFSet.{u}) (Q : ZFSet.{u}) ∈ (P.rel : ZFSet.{u}) ∧
-          ∃ h : (v j : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-            (P.decodeName t).ForcesEq (P.decodeName c) ⟨v j, h⟩)
-      (Set.Definable.ofPred_const (L := Language.set)
-        (p := fun (w : β ⊕ Unit → M) (T : M) ↦
-          ∃ c : M, (c : ZFSet.{u}) = checkCode o.val (w (Sum.inl i)) ∧
-            pair (w (Sum.inl j) : ZFSet.{u}) (w (Sum.inr ()) : ZFSet.{u}) ∈
-              (P.rel : ZFSet.{u}) ∧
-            ∃ h : (w (Sum.inl j) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-              (P.decodeName T).ForcesEq (P.decodeName c) ⟨w (Sum.inl j), h⟩)
-        (hdef _ _ _ _) (Set.mem_univ ⟨t, ht⟩))
-      (Set.mem_univ ⟨p.val, p.val_mem hM⟩)
-  convert h' using 1
+  -- The parameters `t` and `p.val` fill the last two variables of `hdef`.
+  have hpar : (Set.univ : Set M).DefinableMap Language.set
+      fun (v : β → M) ↦ Sum.elim (v ∘ ![i, j]) ![⟨t, ht⟩, ⟨p.val, p.val_mem hM⟩] := fun
+    | .inl _ => Set.DefinableFun.proj Language.set
+    | .inr _ => Language.set.definableFun_const _ (Set.mem_univ _)
+  convert (hdef (.inl 0) (.inl 1) (.inr 0) (.inr 1)).preimage_map hpar using 1
   ext v
   simp only [Set.mem_ofPred_eq]
   constructor
@@ -202,10 +188,8 @@ theorem exists_mem_subset_forcesMem_isAntichain_isInjFunc (hC : M ⊨ set.choice
   -- The antichain is the range of the choice of deciding conditions.
   set A := (P.carrier : ZFSet.{u}).sep fun q ↦ ∃ y ∈ Y, pair y q ∈ f
   have hAM : A ∈ M := by
-    refine hM.sep_mem_of_definable (hM.definable_exists_mem hYM ?_) P.carrier.prop
-    exact Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 1 ⊕ Unit → M) (F : M) ↦
-      pair (w (Sum.inr ()) : ZFSet.{u}) (w (Sum.inl 0) : ZFSet.{u}) ∈ (F : ZFSet.{u}))
-      (hM.definable_pair_mem _ _ _ _) (Set.mem_univ ⟨f, hfM⟩)
+    exact hM.sep_mem_of_definable
+      (hM.definable_exists_mem hYM (hM.definable_pair_mem_const hfM _ _)) P.carrier.prop
   refine ⟨Y, hYM, sep_subset, forcesMem_decodeName_checkCode_iff.2 fun r hr ↦ ?_, A, hAM,
     sep_subset, ?_, f, hfM, isInjFunc_iff.2 ⟨⟨fun w hw ↦ ?_, hf.2⟩, fun y y' q hy hy' ↦ ?_⟩,
     fun y q hyq ↦ ?_⟩
@@ -227,9 +211,9 @@ theorem exists_mem_subset_forcesMem_isAntichain_isInjFunc (hC : M ⊨ set.choice
 
 /-- **The possible values of a ground name under the chain condition in the ground.** Let `M` be a
 transitive model of ZF satisfying the Axiom of Choice, and suppose that `P` has the `κ`-chain
-condition in `M`. Let `τ` be a ground name, `x` an element of `M`, and `p` a condition below a
-condition `o` that forces `τ` to belong to the canonical name of `x` built from `o`. Then `M`
-contains a subset `Y` of `x` such that `p` forces `τ` to belong to the canonical name of `Y`, and
+condition in `M`. Let `τ` be a ground name, `x` an element of `M`, and `p` a condition forcing `τ`
+to belong to the canonical name of `x` built from a condition `o`. Then `M` contains a subset `Y`
+of `x` such that `p` forces `τ` to belong to the canonical name of `Y`, and
 `M` contains no injection of `κ` into `Y`. -/
 theorem IsChainCondition.exists_mem_subset_forcesMem_not_isInjFunc {κ : ZFSet.{u}}
     (hκ : P.IsChainCondition κ) (hC : M ⊨ set.choice) (hτ : τ ∈ P.groundNames) (hxM : x ∈ M)
