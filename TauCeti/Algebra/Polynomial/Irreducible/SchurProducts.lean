@@ -205,22 +205,40 @@ private theorem monic_prod_add_C_and_natDegree {s : Finset ℤ} (hs : s.Nonempty
   · exact natDegree_pos_iff_degree_pos.mp (hdeg ▸ hs.card_pos)
   · rw [natDegree_add_C, hdeg]
 
+/-- A monic `f ∈ ℤ[X]` of positive degree is irreducible if it admits no factorization `f = g h`
+into monic factors `g` and `h` of positive degrees. -/
+private theorem irreducible_of_forall_monic_mul_eq {f : ℤ[X]} (hf : f.Monic)
+    (hf0 : 0 < f.natDegree)
+    (H : ∀ g h : ℤ[X], g.Monic → h.Monic → g * h = f → 0 < g.natDegree → 0 < h.natDegree →
+      g.natDegree + h.natDegree = f.natDegree → False) : Irreducible f := by
+  refine hf.irreducible_iff_natDegree.mpr ⟨fun h1 ↦ ?_, fun g h hg hh hgh ↦ ?_⟩
+  · rw [h1, natDegree_one] at hf0
+    exact hf0.false
+  by_contra! hdeg
+  exact H g h hg hh hgh (Nat.pos_of_ne_zero hdeg.1) (Nat.pos_of_ne_zero hdeg.2)
+    (by rw [← hgh, hg.natDegree_mul hh])
+
+/-- If `g h = (∏_{b ∈ s} (x - b)) ^ m + c` with `m ≠ 0`, then `g(a) h(a) = c` for every `a ∈ s`. -/
+private theorem eval_mul_eval_eq_of_mul_eq_prod_pow_add_C {g h : ℤ[X]} {s : Finset ℤ} {m : ℕ}
+    {a c : ℤ} (hm : m ≠ 0) (hgh : g * h = (∏ b ∈ s, (X - C b)) ^ m + C c) (ha : a ∈ s) :
+    g.eval a * h.eval a = c := by
+  simpa [eval_prod, prod_eq_zero ha, hm] using congrArg (eval a) hgh
+
 /-- **Schur's theorem, minus sign**: `(x - a₁) ⋯ (x - aₙ) - 1` is irreducible in `ℤ[X]` for
 distinct integers `a₁, …, aₙ` with `n ≥ 1`. For `n = 0` this polynomial is `0`. -/
 theorem irreducible_prod_X_sub_C_sub_one {s : Finset ℤ} (hs : s.Nonempty) :
     Irreducible (∏ a ∈ s, (X - C a) - 1 : ℤ[X]) := by
   obtain ⟨hf, hfdeg⟩ := monic_prod_add_C_and_natDegree hs (-1)
   rw [C_neg, C_1, ← sub_eq_add_neg] at hf hfdeg
-  rw [hf.irreducible_iff_natDegree]
-  refine ⟨fun h ↦ hs.card_ne_zero (by rw [← hfdeg, h, natDegree_one]), fun g h hg hh hgh ↦ ?_⟩
-  by_contra! hdeg
-  have hsum : g.natDegree + h.natDegree = #s := by rw [← hfdeg, ← hgh, hg.natDegree_mul hh]
+  refine irreducible_of_forall_monic_mul_eq hf (hfdeg ▸ hs.card_pos)
+    fun g h hg hh hgh hg0 hh0 hsum ↦ ?_
+  rw [hfdeg] at hsum
   -- `g(a) h(a) = -1` at each `a ∈ s`, so that `g(a) = -h(a)`; hence `g = -h`.
   have heq : g = -h := by
     refine eq_of_natDegree_lt_card_of_eval_eq' g (-h) s (fun a ha ↦ ?_)
       (by rw [natDegree_neg]; omega)
-    have := congrArg (eval a) hgh
-    rw [eval_mul, eval_sub, eval_prod, prod_eq_zero ha (by simp), eval_one, zero_sub] at this
+    have := eval_mul_eval_eq_of_mul_eq_prod_pow_add_C one_ne_zero
+      (by rw [hgh, pow_one, C_neg, C_1, sub_eq_add_neg]) ha
     rcases Int.eq_one_or_neg_one_of_mul_eq_neg_one' this with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
       simp [h1, h2]
   have := hg.leadingCoeff
@@ -245,16 +263,14 @@ theorem irreducible_prod_X_sub_C_add_one_iff (s : Finset ℤ) :
   · simpa using irreducible_two
   obtain ⟨hf, hfdeg⟩ := monic_prod_add_C_and_natDegree hs 1
   rw [C_1] at hf hfdeg
-  rw [hf.irreducible_iff_natDegree]
-  refine ⟨fun h ↦ hs.card_ne_zero (by rw [← hfdeg, h, natDegree_one]), fun g h hg hh hgh ↦ ?_⟩
-  by_contra! hdeg
-  have hsum : g.natDegree + h.natDegree = #s := by rw [← hfdeg, ← hgh, hg.natDegree_mul hh]
+  refine irreducible_of_forall_monic_mul_eq hf (hfdeg ▸ hs.card_pos)
+    fun g h hg hh hgh hg0 hh0 hsum ↦ ?_
+  rw [hfdeg] at hsum
   -- `g(a) h(a) = 1` at each `a ∈ s`, so that `g(a) = h(a) = ±1`; hence `g = h`.
   have heval (a : ℤ) (ha : a ∈ s) : (g.eval a = 1 ∧ h.eval a = 1) ∨
-      (g.eval a = -1 ∧ h.eval a = -1) := by
-    have := congrArg (eval a) hgh
-    rw [eval_mul, eval_add, eval_prod, prod_eq_zero ha (by simp), eval_one, zero_add] at this
-    exact Int.eq_one_or_neg_one_of_mul_eq_one' this
+      (g.eval a = -1 ∧ h.eval a = -1) :=
+    Int.eq_one_or_neg_one_of_mul_eq_one'
+      (eval_mul_eval_eq_of_mul_eq_prod_pow_add_C one_ne_zero (by rw [hgh, pow_one, C_1]) ha)
   obtain rfl : g = h := eq_of_natDegree_lt_card_of_eval_eq' g h s
     (fun a ha ↦ by rcases heval a ha with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2]) (by omega)
   exact hne (isSchurExceptional_of_eval hg (by omega) (by omega)
@@ -288,22 +304,18 @@ theorem irreducible_prod_X_sub_C_sq_add_one (s : Finset ℤ) :
     have := hs.card_pos
     rw [natDegree_pow, hPdeg]
     omega)
-  rw [hf.irreducible_iff_natDegree]
-  refine ⟨fun h ↦ hs.card_ne_zero (by rw [h, natDegree_one] at hfdeg; omega),
-    fun g h hg hh hgh ↦ ?_⟩
-  by_contra! hdeg
-  have hsum : g.natDegree + h.natDegree = 2 * #s := by rw [← hfdeg, ← hgh, hg.natDegree_mul hh]
+  refine irreducible_of_forall_monic_mul_eq hf (by rw [hfdeg]; have := hs.card_pos; omega)
+    fun g h hg hh hgh hg0 hh0 hsum ↦ ?_
+  rw [hfdeg] at hsum
   -- Both factors are positive on the real line, so that both are `1` at each `a ∈ s`.
   have hpos (x : ℝ) : 0 < ((g * h).map (Int.castRingHom ℝ)).eval x := by
     rw [hgh, Polynomial.map_add, Polynomial.map_pow, Polynomial.map_one, eval_add, eval_pow,
       eval_one]
     positivity
   have hone (a : ℤ) (ha : a ∈ s) : g.eval a = 1 ∧ h.eval a = 1 := by
-    have hg0 := eval_pos_of_monic_of_mul_pos hg hpos a
-    have := congrArg (eval a) hgh
-    rw [eval_mul, eval_add, eval_pow, eval_prod, prod_eq_zero ha (by simp), eval_one,
-      zero_pow two_ne_zero, zero_add] at this
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one' this with h1 | h1
+    have hga := eval_pos_of_monic_of_mul_pos hg hpos a
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one'
+      (eval_mul_eval_eq_of_mul_eq_prod_pow_add_C two_ne_zero (by rw [hgh, C_1]) ha) with h1 | h1
     · exact h1
     · omega
   -- Hence both degrees are at least `#s`, so that they are `#s`, and `g = h = P + 1`.
