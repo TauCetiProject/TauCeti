@@ -136,6 +136,7 @@ theorem exists_pow_smul_eq_zero_single (x : A) (d : ℤ)
   rw [F.map_smul, F.map_zero, ← cancel_epi b, comp_zero, Linear.comp_smul]
   apply ModuleCat.hom_ext
   apply LinearMap.ext_ring
+  rw [ModuleCat.hom_smul, ModuleCat.hom_zero, LinearMap.smul_apply, LinearMap.zero_apply]
   exact hk
 
 end Torsion
