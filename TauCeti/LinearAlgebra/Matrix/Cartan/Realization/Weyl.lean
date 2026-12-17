@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
 public import TauCeti.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
@@ -323,28 +324,9 @@ theorem pow_simpleReflection_mul_simpleReflection_eq_one {i j : I}
       coxeterMatrixOfGeneralizedCartanMatrix A i j = 1 := by
   rcases eq_or_ne i j with rfl | hij
   · simp
-  rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_ne A hij]
-  split_ifs with h4
-  swap
-  · exact pow_zero _
-  have hc := R.dual_eval_mul_dual_eval i j
   rw [simpleReflection, simpleReflection]
-  -- The Cartan product `c = A i j * A j i < 4` is negative, giving the infinite entry, or one of
-  -- `0, 1, 2, 3`.
-  rcases lt_or_ge (A i j * A j i) 0 with hneg | hnonneg
-  · rw [coxeterOrder_eq_zero_iff.mpr
-      (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; omega), pow_zero]
-  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases hzero hnonneg h4
-  · rw [hij0, zero_mul, coxeterOrder_zero]
-    exact Module.reflection_mul_reflection_pow_two_eq_one _ _
-      (by rw [dual_eval_coroot_root, hij0, Int.cast_zero])
-      (by rw [dual_eval_coroot_root, hji0, Int.cast_zero])
-  · rw [h, coxeterOrder_one]
-    exact Module.reflection_mul_reflection_pow_three_eq_one _ _ (by rw [hc, h, Int.cast_one])
-  · rw [h, coxeterOrder_two]
-    exact Module.reflection_mul_reflection_pow_four_eq_one _ _ (by rw [hc, h]; norm_num)
-  · rw [h, coxeterOrder_three]
-    exact Module.reflection_mul_reflection_pow_six_eq_one _ _ (by rw [hc, h]; norm_num)
+  exact reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix A hij hzero _ _
+    (R.dual_eval_coroot_root i j) (R.dual_eval_coroot_root j i)
 
 /-- **The order of a product of two simple reflections is the Coxeter matrix entry.** Over a field
 of characteristic zero, for an integral matrix whose vanishing entries come in transposed pairs

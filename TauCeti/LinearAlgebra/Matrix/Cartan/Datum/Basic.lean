@@ -167,6 +167,17 @@ lemma reflection_apply (i : ι) (x : X) :
     D.reflection i x = x - D.pairing x (D.coroot i) • D.root i :=
   Module.reflection_apply _ _
 
+/-- The simple reflection of `Y` is Mathlib's `Module.reflection` along `hᵢ` for the form `αᵢ`. -/
+lemma coreflection_eq_reflection (i : ι) :
+    D.coreflection i = Module.reflection (D.pairing_root_coroot_self i) :=
+  (rfl)
+
+/-- The simple reflection of `X` is Mathlib's `Module.reflection` along `αᵢ` for the form `hᵢ`. -/
+lemma reflection_eq_reflection (i : ι) :
+    D.reflection i = Module.reflection (f := D.pairing.flip (D.coroot i)) (x := D.root i)
+      (by rw [LinearMap.flip_apply, D.pairing_root_coroot_self]) :=
+  (rfl)
+
 lemma coreflection_coroot (i j : ι) :
     D.coreflection i (D.coroot j) = D.coroot j - D.cartan j i • D.coroot i := by
   rw [coreflection_apply, pairing_root_coroot]

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
-import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # The Weyl group of a Cartan datum is a Coxeter group
@@ -72,46 +72,9 @@ namespace CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
-/-! ### The Coxeter relations -/
-
-/-- The Coxeter relation for two reflections `r₁ z = z − f(z) x` and `r₂ z = z − g(z) y` of a
-`ℤ`-module whose cross values `f(y) = aᵢⱼ`, `g(x) = aⱼᵢ` are two entries of a matrix that vanish
-together and have a nonnegative product: `(r₁ r₂)^mᵢⱼ = 1`. -/
-private theorem reflection_mul_reflection_pow_coxeterMatrix_eq_one [DecidableEq ι] {M : Type*}
-    [AddCommGroup M] {A : Matrix ι ι ℤ} {i j : ι} (hij : i ≠ j) (hzero : A i j = 0 ↔ A j i = 0)
-    (hprod : 0 ≤ A i j * A j i) {x y : M} {f g : Dual ℤ M} (hf : f x = 2) (hg : g y = 2)
-    (hfy : f y = A i j) (hgx : g x = A j i) :
-    (Module.reflection hf * Module.reflection hg) ^ coxeterMatrixOfGeneralizedCartanMatrix A i j =
-      1 := by
-  rcases le_or_gt 4 (A i j * A j i) with h4 | h4
-  · rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le A hij h4, pow_zero]
-  rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four A hij h4]
-  have hc : f y * g x = A i j * A j i := by rw [hfy, hgx]
-  rcases eq_or_ne (A i j) 0 with h0 | h0
-  · rw [h0, zero_mul, coxeterOrder_zero]
-    exact reflection_mul_reflection_pow_two_eq_one hf hg (hfy.trans h0) (hgx.trans (hzero.mp h0))
-  have hne : A i j * A j i ≠ 0 := mul_ne_zero h0 (mt hzero.mpr h0)
-  obtain h | h | h : A i j * A j i = 1 ∨ A i j * A j i = 2 ∨ A i j * A j i = 3 := by omega
-  · rw [h, coxeterOrder_one]
-    exact reflection_mul_reflection_pow_three_eq_one hf hg (hc.trans h)
-  · rw [h, coxeterOrder_two]
-    exact reflection_mul_reflection_pow_four_eq_one hf hg (hc.trans h)
-  · rw [h, coxeterOrder_three]
-    exact reflection_mul_reflection_pow_six_eq_one hf hg (hc.trans h)
-
-private theorem coreflection_eq_reflection (i : ι) :
-    D.coreflection i = Module.reflection (D.pairing_root_coroot_self i) :=
-  LinearEquiv.ext fun y ↦ by rw [coreflection_apply, Module.reflection_apply]
-
-private theorem flip_coroot_root (i : ι) : D.pairing.flip (D.coroot i) (D.root i) = 2 := by
-  rw [LinearMap.flip_apply, D.pairing_root_coroot_self]
-
-private theorem reflection_eq_reflection (i : ι) :
-    D.reflection i = Module.reflection (D.flip_coroot_root i) :=
-  LinearEquiv.ext fun x ↦ by rw [CartanDatum.reflection_apply, Module.reflection_apply,
-    LinearMap.flip_apply]
-
 variable [DecidableEq ι]
+
+/-! ### The Coxeter relations -/
 
 /-- The **Coxeter matrix** of a Cartan datum: `mᵢᵢ = 1` and, for `i ≠ j`, `mᵢⱼ = 2, 3, 4, 6`
 according as the Cartan product `aᵢⱼ aⱼᵢ` is `0, 1, 2, 3`, and `mᵢⱼ = 0`, an infinite order, when
@@ -127,9 +90,10 @@ theorem coreflection_mul_coreflection_pow_coxeterMatrix (i j : ι) :
   rcases eq_or_ne i j with rfl | hij
   · ext y
     simp
-  rw [D.coxeterMatrix.symmetric, D.coreflection_eq_reflection, D.coreflection_eq_reflection]
-  exact reflection_mul_reflection_pow_coxeterMatrix_eq_one hij.symm (D.cartan_eq_zero_iff j i)
-    (D.cartan_mul_cartan_nonneg j i) _ _ (D.pairing_root_coroot j i) (D.pairing_root_coroot i j)
+  rw [D.coxeterMatrix.symmetric, coreflection_eq_reflection, coreflection_eq_reflection]
+  exact reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix _ hij.symm
+    (D.cartan_eq_zero_iff j i) _ _ ((D.pairing_root_coroot j i).trans Int.cast_id.symm)
+    ((D.pairing_root_coroot i j).trans Int.cast_id.symm)
 
 /-- **The Coxeter relations on `X`**: `(sᵢ sⱼ)^mᵢⱼ = 1`. -/
 theorem reflection_mul_reflection_pow_coxeterMatrix (i j : ι) :
@@ -137,10 +101,10 @@ theorem reflection_mul_reflection_pow_coxeterMatrix (i j : ι) :
   rcases eq_or_ne i j with rfl | hij
   · ext x
     simp
-  rw [D.reflection_eq_reflection, D.reflection_eq_reflection]
-  exact reflection_mul_reflection_pow_coxeterMatrix_eq_one hij (D.cartan_eq_zero_iff i j)
-    (D.cartan_mul_cartan_nonneg i j) _ _ (by rw [LinearMap.flip_apply, pairing_root_coroot])
-    (by rw [LinearMap.flip_apply, pairing_root_coroot])
+  rw [reflection_eq_reflection, reflection_eq_reflection]
+  exact reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix _ hij
+    (D.cartan_eq_zero_iff i j) _ _ (by rw [LinearMap.flip_apply, pairing_root_coroot, Int.cast_id])
+    (by rw [LinearMap.flip_apply, pairing_root_coroot, Int.cast_id])
 
 /-! ### The actions of the Coxeter group -/
 
@@ -176,21 +140,27 @@ theorem pairing_weightCoxeterHom_coweightCoxeterHom (w : D.coxeterMatrix.Group) 
   | mul u v hu hv => simp only [map_mul, mul_apply_eq_comp, hu, hv]
 
 omit [DecidableEq ι] in
+/-- The pairing of an integral combination `Σⱼ cⱼ αⱼ` of simple roots with the coroot `hᵢ` is
+`Σⱼ cⱼ aᵢⱼ`. -/
+theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) =
+      Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
+  rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
+  congr 1
+  ext j
+  simp
+
+omit [DecidableEq ι] in
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
 private theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
     D.reflection i (Finsupp.linearCombination ℤ D.root c) =
       Finsupp.linearCombination ℤ D.root
         (c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1) := by
-  have h : D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) =
-      Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc']
-    | single j n => simp
-  rw [CartanDatum.reflection_apply, h, map_sub, map_zsmul, Finsupp.linearCombination_single,
-    one_smul]
+  rw [CartanDatum.reflection_apply, pairing_linearCombination_root_coroot, map_sub, map_zsmul,
+    Finsupp.linearCombination_single, one_smul]
 
+omit [DecidableEq ι] in
 /-- A rational realization of an integral matrix `A` on `(ι →₀ ℚ) × (ι →₀ ℚ)`, for an index type
 of any cardinality: the coroot `hᵢ` is `(eᵢ, 0)` and the root `αⱼ` is `(u, v) ↦ Σᵢ uᵢ aᵢⱼ + vⱼ`. -/
 private noncomputable def ratRealization (A : Matrix ι ι ℤ) :
@@ -227,10 +197,12 @@ private theorem exists_weightCoxeterHom_linearCombination_eq (w : D.coxeterMatri
     have h : (Finsupp.linearCombination ℤ (ratRealization D.cartan).root c)
         ((ratRealization D.cartan).coroot i) =
         (Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c : ℚ) := by
-      induction c using Finsupp.induction_linear with
-      | zero => simp
-      | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc', Int.cast_add]
-      | single j n => simp [ratRealization]
+      rw [← Dual.eval_apply, ← LinearMap.restrictScalars_apply ℤ, Finsupp.apply_linearCombination]
+      refine Eq.trans ?_ (Finsupp.apply_linearCombination ℤ (Int.castAddHom ℚ).toIntLinearMap
+        (fun j ↦ D.cartan i j) c).symm
+      congr 1
+      ext j
+      simp [ratRealization]
     simp only [CoxeterMatrix.toCoxeterSystem_simple, CartanRealization.coxeterHom_simple,
       CartanRealization.simpleReflection_apply, h, map_sub, map_zsmul,
       Finsupp.linearCombination_single, one_smul, Int.cast_smul_eq_zsmul]
@@ -241,9 +213,8 @@ private theorem exists_weightCoxeterHom_linearCombination_eq (w : D.coxeterMatri
     exact ⟨c₂, by rw [map_mul, mul_apply_eq_comp, hX₁, hX₂],
       by rw [map_mul, mul_apply_eq_comp, hR₁, hR₂]⟩
 
-/-- **The Coxeter group acts faithfully on the weight lattice.** An element fixing every simple
-root of `X` fixes the simple roots of a rational realization of the Cartan matrix, and is trivial
-by the sign criterion. -/
+/-- **The Coxeter group acts faithfully on the weight lattice**: the only element of the Coxeter
+group of `TauCeti.CartanDatum.coxeterMatrix` acting trivially on `X` is `1`. -/
 theorem weightCoxeterHom_injective : Function.Injective D.weightCoxeterHom := by
   refine (injective_iff_map_eq_one _).mpr fun w hw ↦ ?_
   refine (ratRealization D.cartan).eq_one_of_forall_coxeterHom_apply_root_eq
@@ -254,8 +225,8 @@ theorem weightCoxeterHom_injective : Function.Injective D.weightCoxeterHom := by
   rw [← D.linearIndependent_root hX] at hR
   simpa using hR
 
-/-- **The Coxeter group acts faithfully on the coweight lattice**, by faithfulness on the weight
-lattice and the perfect pairing. -/
+/-- **The Coxeter group acts faithfully on the coweight lattice**: the only element of the Coxeter
+group of `TauCeti.CartanDatum.coxeterMatrix` acting trivially on `Y` is `1`. -/
 theorem coweightCoxeterHom_injective : Function.Injective D.coweightCoxeterHom := by
   refine (injective_iff_map_eq_one _).mpr fun w hw ↦ D.weightCoxeterHom_injective ?_
   rw [map_one]
@@ -271,6 +242,10 @@ reflections `sᵢ y = y − ⟨αᵢ, y⟩ hᵢ`. -/
 def weylGroup : Subgroup (Y ≃ₗ[ℤ] Y) :=
   Subgroup.closure (Set.range D.coreflection)
 
+omit [DecidableEq ι] in
+theorem coreflection_mem_weylGroup (i : ι) : D.coreflection i ∈ D.weylGroup :=
+  Subgroup.subset_closure ⟨i, rfl⟩
+
 /-- The Coxeter group maps onto the Weyl group. -/
 theorem range_coweightCoxeterHom : D.coweightCoxeterHom.range = D.weylGroup := by
   rw [CoxeterSystem.range_eq_closure_range_comp_simple D.coxeterMatrix.toCoxeterSystem]
@@ -285,8 +260,9 @@ noncomputable def weylCoxeterEquiv : D.coxeterMatrix.Group ≃* D.weylGroup :=
 
 @[simp]
 theorem coe_weylCoxeterEquiv_apply (w : D.coxeterMatrix.Group) :
-    (D.weylCoxeterEquiv w : Y ≃ₗ[ℤ] Y) = D.coweightCoxeterHom w :=
-  (rfl)
+    (D.weylCoxeterEquiv w : Y ≃ₗ[ℤ] Y) = D.coweightCoxeterHom w := by
+  rw [weylCoxeterEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
 
 /-- **The Weyl group of a Cartan datum is a Coxeter group**, with Coxeter matrix
 `TauCeti.CartanDatum.coxeterMatrix` and the simple reflections as simple generators. -/
@@ -294,9 +270,14 @@ noncomputable def weylCoxeterSystem : CoxeterSystem D.coxeterMatrix D.weylGroup 
   D.coxeterMatrix.toCoxeterSystem.map D.weylCoxeterEquiv
 
 @[simp]
+theorem weylCoxeterSystem_simple (i : ι) :
+    D.weylCoxeterSystem.simple i = ⟨D.coreflection i, D.coreflection_mem_weylGroup i⟩ := by
+  rw [weylCoxeterSystem, CoxeterSystem.map_simple, CoxeterMatrix.toCoxeterSystem_simple]
+  exact Subtype.ext (by rw [coe_weylCoxeterEquiv_apply, coweightCoxeterHom_simple])
+
 theorem coe_weylCoxeterSystem_simple (i : ι) :
     (D.weylCoxeterSystem.simple i : Y ≃ₗ[ℤ] Y) = D.coreflection i := by
-  simp [weylCoxeterSystem]
+  rw [weylCoxeterSystem_simple]
 
 /-- **The order of `sᵢ sⱼ` is `mᵢⱼ`**: `2, 3, 4, 6` for a Cartan product `aᵢⱼ aⱼᵢ = 0, 1, 2, 3`,
 and infinite when it is at least `4`. -/
@@ -311,9 +292,14 @@ noncomputable def weightAction : D.weylGroup →* (X ≃ₗ[ℤ] X) :=
   D.weightCoxeterHom.comp D.weylCoxeterEquiv.symm.toMonoidHom
 
 @[simp]
+theorem weightAction_weylCoxeterEquiv (w : D.coxeterMatrix.Group) :
+    D.weightAction (D.weylCoxeterEquiv w) = D.weightCoxeterHom w := by
+  rw [weightAction, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+
 theorem weightAction_weylCoxeterSystem_simple (i : ι) :
     D.weightAction (D.weylCoxeterSystem.simple i) = D.reflection i := by
-  simp [weightAction, weylCoxeterSystem]
+  rw [weylCoxeterSystem, CoxeterSystem.map_simple, weightAction_weylCoxeterEquiv,
+    CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
 
 /-- The Weyl group acts faithfully on the weight lattice. -/
 theorem weightAction_injective : Function.Injective D.weightAction :=
@@ -324,7 +310,8 @@ theorem weightAction_injective : Function.Injective D.weightAction :=
 theorem pairing_weightAction (w : D.weylGroup) (x : X) (y : Y) :
     D.pairing (D.weightAction w x) ((w : Y ≃ₗ[ℤ] Y) y) = D.pairing x y := by
   obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
-  simp [weightAction]
+  rw [weightAction_weylCoxeterEquiv, coe_weylCoxeterEquiv_apply,
+    pairing_weightCoxeterHom_coweightCoxeterHom]
 
 end CartanDatum
 
