@@ -43,7 +43,9 @@ collection `sets : Set (Set N)`. -/
 structure Model (N : Type w) where
   /-- The collection of coded subsets of `N` in this model. -/
   sets : Set (Set N)
+  /-- The carrier `N` is nonempty (inferred from a `Nonempty N` instance by default). -/
   nonempty_carrier : Nonempty N := by infer_instance
+  /-- The collection `sets` of coded subsets is nonempty. -/
   nonempty_sets : sets.Nonempty
 
 /-- Wrapper for an internal set `X ∈ M.sets` of a second-order model `M`, providing `SetLike`
@@ -51,6 +53,7 @@ membership (`x ∈ X`) and extensionality without ambient-subset leakage. -/
 structure CodedSet {N : Type w} (M : Model N) where
   /-- The underlying subset of `N` represented by this internal set. -/
   carrier : Set N
+  /-- Proof that `carrier` belongs to `M.sets`. -/
   mem_sets : carrier ∈ M.sets
 
 namespace CodedSet
@@ -489,6 +492,7 @@ end Sentence
 /-- A model of a second-order theory `T` satisfies every sentence in `T`. -/
 class Theory.Model {L : FirstOrder.Language.{u, v}} {N : Type w} [L.Structure N]
     (M : Model N) (T : Theory L) : Prop where
+  /-- Every sentence in `T` is realized in `M`. -/
   realize_of_mem : ∀ φ ∈ T, Sentence.Realize M φ
 
 @[inherit_doc Theory.Model]
@@ -498,6 +502,7 @@ namespace Theory
 
 variable {L : FirstOrder.Language.{u, v}} {N : Type w} [L.Structure N]
 
+/-- A model satisfies a theory `T` iff it satisfies every sentence in `T`. -/
 @[simp default - 10]
 theorem model_iff (M : SecondOrder.Model N) (T : Theory L) : M ⊨ T ↔ ∀ φ ∈ T, M ⊨ φ :=
   ⟨fun h => h.realize_of_mem, fun h => ⟨h⟩⟩
@@ -563,16 +568,19 @@ theorem entailsTheory_def {T₁ T₂ : Theory L} :
       ∀ (N : Type (max u v)) [L.Structure N] (M : SecondOrder.Model N), M ⊨ T₁ → M ⊨ T₂ :=
   (Iff.rfl)
 
+/-- The empty second-order theory is satisfiable (witnessed by a one-element model). -/
 theorem isSatisfiable_empty (L : FirstOrder.Language.{u, v}) : IsSatisfiable (∅ : Theory L) :=
   letI : L.Structure PUnit.{max u v + 1} := FirstOrder.Language.Inhabited.trivialStructure (L := L)
   ⟨PUnit.{max u v + 1}, inferInstance,
     { sets := {Set.univ}, nonempty_sets := ⟨Set.univ, Set.mem_singleton _⟩ }, model_empty _⟩
 
+/-- Every subtheory of a satisfiable theory is satisfiable. -/
 theorem IsSatisfiable.mono {T T' : Theory L} (h : T'.IsSatisfiable) (hs : T ⊆ T') :
     T.IsSatisfiable :=
   let ⟨N, inst, M, hM⟩ := h
   ⟨N, inst, M, hM.mono hs⟩
 
+/-- `T.Entails φ` holds iff `insert (∼φ) T` has no extensional model in universe `max u v`. -/
 theorem entails_iff_not_isSatisfiable (T : Theory L) (φ : Sentence L) :
     T.Entails φ ↔ ¬ (insert (∼φ) T).IsSatisfiable := by
   simp only [Entails, IsSatisfiable, Theory.model_insert_iff, Sentence.realize_not, not_exists,
@@ -584,9 +592,12 @@ theorem entails_iff_not_isSatisfiable (T : Theory L) (φ : Sentence L) :
     by_contra hneg
     exact h N inst M hneg hT
 
+/-- A theory semantically entails each of its own sentences. -/
 theorem entails_of_mem {T : Theory L} {φ : Sentence L} (hφ : φ ∈ T) : T.Entails φ :=
   fun _ _ _ hM => hM.realize_of_mem φ hφ
 
+/-- Semantic entailment is monotone in the theory: if `T ⊆ T'` and `T.Entails φ`, then
+`T'.Entails φ`. -/
 theorem Entails.mono {T T' : Theory L} {φ : Sentence L} (h : T.Entails φ) (hs : T ⊆ T') :
     T'.Entails φ :=
   fun N _ M hM => h N M (hM.mono hs)
@@ -596,21 +607,26 @@ theorem Entails.mp {T : Theory L} {φ ψ : Sentence L} (h₁ : T.Entails (φ ⟹
     (h₂ : T.Entails φ) : T.Entails ψ :=
   fun N _ M hM => Sentence.realize_imp.mp (h₁ N M hM) (h₂ N M hM)
 
+/-- `T₁.EntailsTheory T₂` holds iff `T₁.Entails φ` for every `φ ∈ T₂`. -/
 theorem entailsTheory_iff {T₁ T₂ : Theory L} :
     T₁.EntailsTheory T₂ ↔ ∀ φ ∈ T₂, T₁.Entails φ := by
   refine ⟨fun h φ hφ N _ M hM => (h N M hM).realize_of_mem φ hφ,
     fun h N _ M hM => ⟨fun φ hφ => h φ hφ N M hM⟩⟩
 
+/-- Semantic theory entailment is reflexive. -/
 theorem EntailsTheory.refl (T : Theory L) : T.EntailsTheory T :=
   fun _ _ _ hM => hM
 
+/-- Semantic theory entailment is transitive. -/
 theorem EntailsTheory.trans {T₁ T₂ T₃ : Theory L} (h₁₂ : T₁.EntailsTheory T₂)
     (h₂₃ : T₂.EntailsTheory T₃) : T₁.EntailsTheory T₃ :=
   fun N _ M hM => h₂₃ N M (h₁₂ N M hM)
 
+/-- A theory semantically entails every subtheory of itself. -/
 theorem EntailsTheory.of_subset {T₁ T₂ : Theory L} (hs : T₂ ⊆ T₁) : T₁.EntailsTheory T₂ :=
   fun _ _ _ hM => hM.mono hs
 
+/-- If `T₁.EntailsTheory T₂` and `T₂.Entails φ`, then `T₁.Entails φ`. -/
 theorem Entails.of_entailsTheory {T₁ T₂ : Theory L} {φ : Sentence L}
     (h₁₂ : T₁.EntailsTheory T₂) (hφ : T₂.Entails φ) : T₁.Entails φ :=
   fun N _ M hM => hφ N M (h₁₂ N M hM)

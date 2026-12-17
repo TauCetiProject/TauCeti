@@ -273,6 +273,8 @@ variable (f : α → α') (g : β → β')
   | allN _ ih => simp [ih]
   | allS _ ih => simp [ih]
 
+/-- Relabelling first by `f, g` and then by `f', g'` agrees with relabelling by the composites
+`f' ∘ f` and `g' ∘ g`. -/
 theorem relabel_comp {α'' : Type*} {β'' : Type*} (f' : α' → α'') (g' : β' → β'')
     {n s : ℕ} (φ : BoundedFormula L α β n s) :
     (φ.relabel f g).relabel f' g' = φ.relabel (f' ∘ f) (g' ∘ g) := by
@@ -593,6 +595,8 @@ section RenameSSimp
       simpa [Fin.init_def] using Fin.snoc_init_self (id : Fin (s + 1) → Fin (s + 1))
     rw [hsnoc, ih]
 
+/-- Renaming bound set variables first by `τ` and then by `τ'` agrees with renaming by the
+composite `τ' ∘ τ`. -/
 theorem renameS_comp {n s s' s'' : ℕ} (τ : Fin s → Fin s') (τ' : Fin s' → Fin s'')
     (φ : BoundedFormula L α β n s) :
     (φ.renameS τ).renameS τ' = φ.renameS (τ' ∘ τ) := by

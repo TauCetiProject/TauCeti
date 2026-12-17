@@ -388,10 +388,13 @@ variable {M : Type w} [Zero M] [One M] [Add M] [Mul M] [LT M] [CompatibleArith M
 
 end CompatibleArithSimp
 
+/-- In a `CompatibleArith` partial order, `L2.le x y` agrees with `x ≤ y`. -/
 @[simp] theorem le_iff {M : Type w} [Zero M] [One M] [Add M] [Mul M] [PartialOrder M]
     [CompatibleArith M] (x y : M) : le x y ↔ x ≤ y := by
   simp [le_def, _root_.le_iff_lt_or_eq]
 
+/-- In a `CompatibleArith` structure with `AddMonoidWithOne`, the interpreted numeral
+`numOfNat n` equals `(n : M)`. -/
 @[simp] theorem numOfNat_eq {M : Type w} [AddMonoidWithOne M] [Mul M] [LT M]
     [CompatibleArith M] (n : ℕ) : (numOfNat n : M) = n := by
   induction n using Nat.twoStepInduction with
@@ -420,6 +423,7 @@ section RealizeSimp
     Term.realize (L := L2) v (t₁ * t₂) = mul (t₁.realize v) (t₂.realize v) := by
   rw [term_mul_def, Term.realize_functions_apply₂, mul_def]
 
+/-- The realization of the syntactic numeral `numTerm n` is `numOfNat n`. -/
 @[simp] theorem realize_numTerm {M : Type w} [L2.Structure M] {α : Type*} (v : α → M) (n : ℕ) :
     Term.realize (L := L2) v (numTerm n : L2.Term α) = numOfNat n := by
   induction n using Nat.twoStepInduction with
@@ -427,6 +431,7 @@ section RealizeSimp
   | one => simp
   | more n _ ih => simp [ih]
 
+/-- `ltFormula t₁ t₂` holds iff `L2.lt` holds of the realized terms `t₁` and `t₂`. -/
 @[simp] theorem realize_ltFormula {α : Type u'} {β : Type v'} {N : Type w}
     [L2.Structure N] {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
     {V : β → SecondOrder.CodedSet M} {Xs : Fin s → SecondOrder.CodedSet M}
@@ -437,6 +442,7 @@ section RealizeSimp
   exact iff_of_eq (congrArg (Structure.RelMap (L := L2) ltRel)
     (Matrix.comp_vec2 (Term.realize (Sum.elim v xs)) t₁ t₂))
 
+/-- `leFormula t₁ t₂` holds iff `L2.le` holds of the realized terms `t₁` and `t₂`. -/
 @[simp] theorem realize_leFormula {α : Type u'} {β : Type v'} {N : Type w}
     [L2.Structure N] {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
     {V : β → SecondOrder.CodedSet M} {Xs : Fin s → SecondOrder.CodedSet M}
@@ -446,6 +452,8 @@ section RealizeSimp
   rw [leFormula_def, SecondOrder.BoundedFormula.realize_sup, realize_ltFormula,
     SecondOrder.BoundedFormula.realize_equal, le_def]
 
+/-- The bounded universal quantifier `bAllN t φ` holds iff `φ` holds at every `x` with
+`L2.lt x (t.realize (Sum.elim v xs))`. -/
 @[simp] theorem realize_bAllN {α : Type u'} {β : Type v'} {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
     {V : β → SecondOrder.CodedSet M} {Xs : Fin s → SecondOrder.CodedSet M}
@@ -455,6 +463,8 @@ section RealizeSimp
   rw [bAllN_def, SecondOrder.BoundedFormula.realize_allN]
   simp
 
+/-- The bounded existential quantifier `bExN t φ` holds iff `φ` holds at some `x` with
+`L2.lt x (t.realize (Sum.elim v xs))`. -/
 @[simp] theorem realize_bExN {α : Type u'} {β : Type v'} {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
     {V : β → SecondOrder.CodedSet M} {Xs : Fin s → SecondOrder.CodedSet M}
