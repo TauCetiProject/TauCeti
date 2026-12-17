@@ -81,7 +81,7 @@ theorem finiteReflection_basis_eq_zero (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) {
     (hi : n < i) : b.finiteReflection n (b i) = 0 := by
   apply b.repr.injective
   ext j
-  simp only [repr_finiteReflection, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  simp only [repr_finiteReflection, map_zero, FunLike.coe_zero, Pi.zero_apply]
   simp [HilbertBasis.repr_apply_apply, orthonormal_iff_ite.mp b.orthonormal,
     show ∀ j, n - j ≠ i by omega]
 
