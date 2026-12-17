@@ -57,6 +57,9 @@ entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, th
 element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
 and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
 
+Scalars of a commutative monoid that act compatibly with multiplication come out of the factors
+of an ordered product as their product (`List.prod_ofFn_smul`).
+
 If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product, with labels
 multiplied in reverse traversal order.
@@ -551,6 +554,21 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
     simp only [mul_assoc]
 
 end PairProd
+
+section Smul
+
+variable {S M : Type*} [CommMonoid S] [Monoid M] [MulAction S M] [IsScalarTower S M M]
+  [SMulCommClass S M M]
+
+/-- Scalars of a commutative monoid acting compatibly with multiplication can be pulled out of
+the factors of an ordered product: `(z₀ • x₀) ⋯ (zₙ₋₁ • xₙ₋₁) = (z₀ ⋯ zₙ₋₁) • (x₀ ⋯ xₙ₋₁)`. -/
+theorem prod_ofFn_smul {n : ℕ} (z : Fin n → S) (x : Fin n → M) :
+    (List.ofFn fun i ↦ z i • x i).prod = (∏ i, z i) • (List.ofFn x).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [List.ofFn_succ, Fin.prod_univ_succ, ih, smul_mul_smul_comm]
+
+end Smul
 
 end List
 
