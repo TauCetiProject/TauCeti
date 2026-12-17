@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Duality
+import TauCeti.Analysis.Normed.Module.UMD.FiniteRepresentability
 import TauCeti.Probability.Martingale.Transform.Maximal.PredictableJumps
 import TauCeti.Probability.Martingale.Transform.Maximal.ConjugateFactor
-import TauCeti.Probability.Martingale.PaleyWalsh.Transform
 import TauCeti.Probability.Independence.FairBits
 
 /-!
 # Binary comparison of UMD constants at different exponents
 
-For real or complex Banach spaces and `p, q > 1`, the optimal UMD constants satisfy
+For real or complex normed spaces and `p, q > 1`, the optimal UMD constants satisfy
 `βₚ ≤ 8(3e + 1)(p/q + p′/q′) βq`. Binary martingales have predictable jump norms,
 so extrapolation on the sign cube avoids the loss from a Davis decomposition.
 Duality gives a second estimate at the conjugate exponents. Taking the smaller
@@ -80,7 +80,7 @@ private theorem CubeBound.binary_process_bound
     (by simpa using (zero_lt_one.trans_le hq)) ENNReal.ofReal_ne_top hp
     (fun a b hab u hu hua _ _ ↦ by
       simpa [w] using hC.eLorentzNorm_sum_Ioc_smul_le hq hu hab (hua a le_rfl) d
-        (fun j ↦ hc j.toNat))
+        (fun j _ ↦ hc j.toNat))
     (by simpa using (le_trans (by exact_mod_cast hC₁)
       (le_mul_of_one_le_left C.coe_nonneg (Real.one_le_rpow one_le_two (by positivity)))))
     hf n (fun j _ ↦ hg.stronglyAdapted j)
@@ -119,20 +119,28 @@ theorem beta_le_mul_of_exponent_binary {q p : ℝ} (hq : 1 ≤ q) (hp : 1 < p) :
 end Direct
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
 
 /-- The quantitative UMD exponent comparison with coefficient `8(3e + 1)`.
-The conjugate exponents are written explicitly. No reflexivity is assumed. -/
+The conjugate exponents are written explicitly. No completeness or reflexivity is assumed. -/
 theorem beta_le_mul_exponent_ratio {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
     beta 𝕜 E (.ofReal p) ≤
       ENNReal.ofReal (8 * (3 * Real.exp 1 + 1) *
         (p / q + (p / (p - 1)) / (q / (q - 1)))) * beta 𝕜 E (.ofReal q) := by
+  suffices h : beta 𝕜 (UniformSpace.Completion E) (.ofReal p) ≤
+      ENNReal.ofReal (8 * (3 * Real.exp 1 + 1) *
+        (p / q + (p / (p - 1)) / (q / (q - 1)))) *
+          beta 𝕜 (UniformSpace.Completion E) (.ofReal q) by
+    simpa only [beta_completion] using h
+  let := NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion E)
+  let := IsScalarTower.restrictScalars ℝ 𝕜 (UniformSpace.Completion E)
   have hpc := Real.HolderConjugate.conjExponent hp
   have hqc := Real.HolderConjugate.conjExponent hq
   let := hpc.symm.ennrealOfReal
   let := hqc.symm.ennrealOfReal
-  have hd := beta_le_mul_of_exponent_binary (𝕜 := 𝕜) (E := E) hq.le hp
-  have ha := beta_le_mul_of_exponent_binary (𝕜 := 𝕜) (E := StrongDual 𝕜 E)
+  have hd := beta_le_mul_of_exponent_binary (𝕜 := 𝕜)
+    (E := UniformSpace.Completion E) hq.le hp
+  have ha := beta_le_mul_of_exponent_binary (𝕜 := 𝕜)
+    (E := StrongDual 𝕜 (UniformSpace.Completion E))
     hqc.symm.lt.le hpc.symm.lt
   rw [beta_dual (p := .ofReal p), beta_dual (p := .ofReal q)] at ha
   have hpp : Real.conjExponent p / (Real.conjExponent p - 1) = p :=

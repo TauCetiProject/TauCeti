@@ -48,17 +48,29 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {C : ℝ≥0}
 
 /-- A cube bound controls the weak terminal norm of a deterministic phase transform
-of a zero-initial martingale on a cover by its Hardy norm. The estimate holds on every
-finite integer-time window of a sigma-finite filtration. -/
-theorem CubeBound.eLorentzNorm_sum_Ioc_smul_le {F : Filtration ℤ m} [SigmaFiniteFiltration μ F]
+of a zero-initial martingale on a cover by its Hardy norm. Only the initial conditioning
+level must be sigma-finite, and only phases within the finite window are constrained. -/
+theorem CubeBound.eLorentzNorm_sum_Ioc_smul_le {F : Filtration ℤ m} {a b : ℤ}
+    [SigmaFinite (μ.trim (F.le a))]
     {q : ℝ} (hC : CubeBound 𝕜 E (.ofReal q) C) (hq : 1 ≤ q)
-    {u : ℤ → Ω → E} (hu : MartingaleOnCover u F μ) {a b : ℤ} (hab : a ≤ b)
-    (hua : u a = 0) (c : ℤ → 𝕜) (hc : ∀ j, ‖c j‖ = 1) :
+    {u : ℤ → Ω → E} (hu : MartingaleOnCover u F μ) (hab : a ≤ b)
+    (hua : u a = 0) (c : ℤ → 𝕜) (hc : ∀ j ∈ Ioc a b, ‖c j‖ = 1) :
     eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b, c j • (u j ω - u (j - 1) ω)) (.ofReal q) ∞ μ ≤
       C * eLpNorm (runningMax u b) (.ofReal q) μ := by
+  classical
+  let d (j : ℤ) := if j ∈ Ioc a b then c j else 1
+  have hd (j : ℤ) (_ : j ∈ Icc a b) : ‖d j‖ = 1 := by
+    dsimp only [d]
+    split_ifs with hj
+    · exact hc j hj
+    · exact norm_one
+  have hsum (ω : Ω) :
+      ∑ j ∈ Ioc a b, d j • (u j ω - u (j - 1) ω) =
+        ∑ j ∈ Ioc a b, c j • (u j ω - u (j - 1) ω) :=
+    sum_congr rfl fun j hj ↦ by simp only [d, ite_eq_left hj]
   have ht := hC.eLpNorm_add_sum_Ioc_smul_le hu (ENNReal.one_le_ofReal.mpr hq)
-    ENNReal.ofReal_ne_top hab c (fun j _ ↦ hc j)
-  simp only [hua, Pi.zero_apply, smul_zero, zero_add] at ht
+    ENNReal.ofReal_ne_top hab d hd
+  simp only [hua, Pi.zero_apply, smul_zero, zero_add, hsum] at ht
   refine (eLorentzNorm_top_le_eLpNorm.trans ht).trans (mul_le_mul_right ?_ _)
   exact eLpNorm_mono_eNorm ((hu.stronglyAdapted b).mono (F.le b)).aestronglyMeasurable
     fun ω ↦ (eNorm_le_runningMax le_rfl).trans_eq (eNorm_eq_self _).symm
@@ -94,7 +106,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_exponent
       (le_mul_of_one_le_left C.coe_nonneg (Real.one_le_rpow one_le_two (by positivity))))
     (fun a b hab u hu hua _ _ ↦ by
       simpa [v] using
-        hC.eLorentzNorm_sum_Ioc_smul_le hq hu hab (hua a le_rfl) d hd)
+        hC.eLorentzNorm_sum_Ioc_smul_le hq hu hab (hua a le_rfl) d (fun j _ ↦ hd j))
     (fun _ ↦ aestronglyMeasurable_const)
     (fun x ↦ .of_forall fun _ ↦ by simp [z, norm_smul, hc 0 (Nat.zero_le n)])
     (fun _ _ _ ↦ stronglyMeasurable_const)
