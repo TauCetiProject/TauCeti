@@ -218,6 +218,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Mo
     f.app V (M.presheaf.map i.op s) = N.presheaf.map i.op (f.app U s) :=
   PresheafOfModules.naturality_apply f.val i.op s
 
+/-- A morphism of modules over an open commutes with restriction to smaller opens. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.over_hom_app_map
+    {X : Scheme.{u}} {L N : X.Modules} {U W V : X.Opens}
+    (φ : L.over U ⟶ N.over U) (j : W ⟶ U) (i : V ⟶ W) (z : Γ(L, W)) :
+    φ.val.app (.op (Over.mk (i ≫ j))) (L.presheaf.map i.op z) =
+      N.presheaf.map i.op (φ.val.app (.op (Over.mk j)) z) :=
+  PresheafOfModules.naturality_apply φ.val
+    (Over.homMk i : Over.mk (i ≫ j) ⟶ Over.mk j).op z
+
 /-- **A morphism onto local generators is an epimorphism.** If every point of `X` has an open
 neighbourhood `V` and a section `s` of `M` over `V` such that, on every open `W ⊆ V`, every section
 of `N` is a regular multiple of the restriction of `f s`, then `f : M ⟶ N` is an epimorphism. -/
