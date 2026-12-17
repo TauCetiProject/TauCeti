@@ -68,7 +68,7 @@ theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
       halfPairing_halfMk, coeff_monomial_apply]
     rcases eq_or_ne m n with rfl | h
     · simp [mul_comm]
-    · simp [h, pairing_eq_zero h]
+    · simp [Ne.symm h, pairing_eq_zero h]
 
 variable [IsDomain R]
 

@@ -16,8 +16,8 @@ import TauCeti.Order.Fin.Antitone
 For decreasing integer weights on the coordinates of `GLₙ₊₁(k)`, the points of the
 weight-parabolic subgroup scheme form the standard parabolic of its Tits system selected
 by adjacent coordinates of equal weight. Thus the block-triangular definition and the
-BN-pair definition give the same subgroup. The comparison assumes the unit group of the
-field is nontrivial, as does the Tits system defined using the diagonal-torus normalizer.
+BN-pair definition give the same subgroup. The comparison holds over every field, as does
+the Tits system, which is defined using the monomial subgroup.
 
 `weightParabolicPoints` records the matrix image of the existing closed-subgroup points
 over an arbitrary commutative algebra. Its characteristic lemma expresses membership by
@@ -100,7 +100,7 @@ theorem upperTriangularGroup_le_weightParabolicPoints {A : Type v} [CommRing A]
 
 section Field
 
-variable (k : Type u) [Field k] [Nontrivial kˣ] {n : ℕ} (w : Fin (n + 1) → ℤ)
+variable (k : Type u) [Field k] {n : ℕ} (w : Fin (n + 1) → ℤ)
 
 /-- The simple reflections selected by a decreasing weight filtration: the adjacent
 transpositions that exchange coordinates of equal weight. -/
@@ -177,7 +177,7 @@ theorem mem_weightParabolicPoints_iff_of_mem_bruhatCell (hw : Antitone w)
   exact (glTitsSystem k n).mem_standardParabolic_iff_of_mem_bruhatCell hg
 
 /-- **Subgroups of `GLₙ₊₁(k)` containing the upper-triangular group are block triangular.**
-Over a field with a nontrivial unit group, every subgroup of `GLₙ₊₁(k)` containing the
+Over every field, every subgroup of `GLₙ₊₁(k)` containing the
 invertible upper-triangular matrices is the group of `k`-points of the weight parabolic of a
 decreasing integer weight. -/
 theorem exists_antitone_weightParabolicPoints_eq {H : Subgroup (GL (Fin (n + 1)) k)}

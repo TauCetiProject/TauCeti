@@ -90,7 +90,7 @@ theorem tmul_hallInner_prod_of_stableHsymm_tmul {d e : ℕ} (a : Fin d →₀ �
   | tmul x y =>
     simp [hallInner_prod_of_stableHsymm, coeff_sumElim_rename_inl_mul_rename_inr, mul_comm]
   | add t t' ht ht' =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ht, ht']
+    simp only [map_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, ht, ht']
 
 /-- `⟨h_a h_b, x⟩ = ⟨h_a ⊗ h_b, Δ x⟩`: both sides are the coefficient of `x` at the concatenation
 of `a` and `b`. -/

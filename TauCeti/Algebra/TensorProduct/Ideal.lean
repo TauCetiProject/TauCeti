@@ -19,9 +19,10 @@ under `includeRight`. They represent the images of `I ⊗[R] B` and `A ⊗[R] J`
 (`Ideal.restrictScalars_rightTensorIdeal_eq_baseChange`).
 
 The constructions preserve joins and arbitrary suprema and commute with tensor-product
-maps. Over a commutative ring, tensoring a quotient map has the corresponding tensor ideal
-as its kernel; tensoring two surjective algebra maps, for instance two quotient maps, has the
-sum of the two tensor ideals as its kernel. Quotients of a noncommutative algebra require a
+maps; for commutative algebras they also commute with powers of ideals. Over a commutative
+ring, tensoring a quotient map has the corresponding tensor ideal as its kernel; tensoring two
+surjective algebra maps, for instance two quotient maps, has the sum of the two tensor ideals
+as its kernel. Quotients of a noncommutative algebra require a
 two-sided ideal. For commutative `A` and `B`, the kernel of `A ⊗[R] B → (A ⧸ I) ⊗[R] B` is
 also the submodule `I • ⊤` of the `A`-module `A ⊗[R] B`
 (`Ideal.mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero`).
@@ -175,6 +176,25 @@ theorem rightTensorIdeal_sup (I J : Ideal B) :
     (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom
 
 end Right
+
+section Pow
+
+variable (R : Type u) (A : Type v) (B : Type w)
+variable [CommSemiring R] [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
+
+/-- The construction `I ↦ I ⊗ B` commutes with powers of ideals. -/
+@[simp]
+theorem leftTensorIdeal_pow (I : Ideal A) (n : ℕ) :
+    leftTensorIdeal R B (I ^ n) = leftTensorIdeal R B I ^ n :=
+  Ideal.map_pow _ I n
+
+/-- The construction `I ↦ A ⊗ I` commutes with powers of ideals. -/
+@[simp]
+theorem rightTensorIdeal_pow (I : Ideal B) (n : ℕ) :
+    rightTensorIdeal R A (I ^ n) = rightTensorIdeal R A I ^ n :=
+  Ideal.map_pow _ I n
+
+end Pow
 
 section Quotient
 
