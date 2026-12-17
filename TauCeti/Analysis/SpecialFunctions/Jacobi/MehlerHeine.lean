@@ -40,14 +40,15 @@ formula), `(-(z₀ / 2)²)ⁱ / i!` and `1`. The second factor is bounded unifor
 it decreases in `i` once `α + i + 1 ≥ 1`, so all terms are dominated by `C Dⁱ / i!`, and Tannery's
 theorem gives the limit jointly in `n` and `z`, which is locally uniform convergence.
 
+The bound and the limit of the first factor come from
+`TauCeti.norm_ascPochhammer_eval_add_natCast_div_pow_le` and
+`TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`, those of the second from the
+`TauCeti.mehlerHeineCoeff` API, and the bound of the last from
+`TauCeti.norm_one_add_pow_sub_one_le_of_mul_norm_le`.
+
 ## Main results
 
 * `TauCeti.tendstoLocallyUniformly_jacobi_mehlerHeine`: the Mehler–Heine limit for real `α, β`.
-* `TauCeti.norm_ascPochhammer_eval_natCast_sub_div_pow_le` and
-  `TauCeti.tendsto_ascPochhammer_eval_natCast_sub_div_pow`: the bound `(‖β‖ + 1)ⁱ` for `i ≤ n`
-  and the limit `1` of the first factor `(β + n - i + 1)ᵢ / nⁱ`.
-* `TauCeti.norm_one_sub_sq_pow_sub_one_le` and `TauCeti.norm_one_sub_sq_pow_le`: bounds for the
-  last factor `(1 - s²)^m` when `m ≤ n` and `‖n s‖ ≤ S`.
 
 ## References
 
@@ -72,43 +73,8 @@ namespace TauCeti
 
 /-! ### Bounds and limits for the factors of the Mehler–Heine terms -/
 
-/-- The normalized shifted rising factorial `(β + n - i + 1)ᵢ / nⁱ` has norm at most
-`(‖β‖ + 1)ⁱ` for `i ≤ n`. -/
-theorem norm_ascPochhammer_eval_natCast_sub_div_pow_le {𝕜 : Type*} [RCLike 𝕜] (β : 𝕜)
-    {n i : ℕ} (hi : i ≤ n) :
-    ‖(ascPochhammer 𝕜 i).eval (β + (n - i : ℕ) + 1) / (n : 𝕜) ^ i‖ ≤ (‖β‖ + 1) ^ i := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Nat.le_zero.1 hi]
-  have h := norm_ascPochhammer_eval_le_pow (x := β + (n - i : ℕ) + 1)
-    (M := (‖β‖ + 1) * n) (k := i) fun j hj => by
-      have hj' : ((n - i : ℕ) : ℝ) + 1 + j ≤ n := by
-        rw [Nat.cast_sub hi]; have : (j : ℝ) + 1 ≤ i := by exact_mod_cast hj
-        linarith
-      calc ‖β + (n - i : ℕ) + 1 + j‖ ≤ ‖β‖ + (((n - i : ℕ) : ℝ) + 1 + j) := by
-            have : β + (n - i : ℕ) + 1 + j = β + (((n - i : ℕ) + 1 + j : ℝ) : 𝕜) := by
-              push_cast; ring
-            rw [this]
-            refine (norm_add_le _ _).trans_eq ?_
-            rw [RCLike.norm_of_nonneg (r := ((n - i : ℕ) : ℝ) + 1 + j) (by positivity)]
-        _ ≤ (‖β‖ + 1) * n := by
-            have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-            nlinarith [norm_nonneg β]
-  rw [norm_div, norm_pow, RCLike.norm_natCast, div_le_iff₀ (by positivity), ← mul_pow]
-  exact h
-
-/-- For fixed `β` and `i`, the normalized shifted rising factorial `(β + n - i + 1)ᵢ / nⁱ`
-tends to `1` as `n → ∞`. -/
-theorem tendsto_ascPochhammer_eval_natCast_sub_div_pow {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜]
-    [TopologicalSpace 𝕜] [IsTopologicalSemiring 𝕜] [ContinuousSMul ℚ≥0 𝕜] (β : 𝕜) (i : ℕ) :
-    Tendsto (fun n : ℕ => (ascPochhammer 𝕜 i).eval (β + (n - i : ℕ) + 1) / (n : 𝕜) ^ i)
-      atTop (𝓝 1) := by
-  refine (tendsto_ascPochhammer_eval_add_natCast_div_pow (β - i + 1) i).congr' ?_
-  filter_upwards [eventually_ge_atTop i] with n hi
-  have hx : β - i + 1 + n = β + (n - i : ℕ) + 1 := by rw [Nat.cast_sub hi]; ring
-  rw [hx]
-
 /-- If `‖n s‖ ≤ S`, then `(1 - s²)^m` is within `S² exp(S²) / n` of `1` for every `m ≤ n`. -/
-theorem norm_one_sub_sq_pow_sub_one_le {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} (hm : m ≤ n)
+private theorem norm_one_sub_sq_pow_sub_one_le {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} (hm : m ≤ n)
     {s : 𝕜} {S : ℝ} (hS : ‖(n : 𝕜) * s‖ ≤ S) :
     ‖(1 - s ^ 2) ^ m - 1‖ ≤ S ^ 2 / n * Real.exp (S ^ 2) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -124,14 +90,12 @@ theorem norm_one_sub_sq_pow_sub_one_le {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} 
     calc (m : ℝ) * ‖s‖ ^ 2 ≤ n * (S / n) ^ 2 := by gcongr
       _ = S ^ 2 / n := by field_simp
   have hSn : S ^ 2 / n ≤ S ^ 2 := div_le_self (by positivity) (by exact_mod_cast hn')
-  calc ‖(1 - s ^ 2) ^ m - 1‖ = ‖(1 + -s ^ 2) ^ m - 1‖ := by rw [← sub_eq_add_neg]
-    _ ≤ m * ‖-s ^ 2‖ * Real.exp (m * ‖-s ^ 2‖) := norm_one_add_pow_sub_one_le_mul_exp _ _
-    _ ≤ S ^ 2 / n * Real.exp (S ^ 2) := by
-      gcongr
-      exact hms.trans hSn
+  have h := norm_one_add_pow_sub_one_le_of_mul_norm_le hms
+  rw [← sub_eq_add_neg] at h
+  exact h.trans (by gcongr)
 
 /-- If `‖n s‖ ≤ S`, then `‖(1 - s²)^m‖ ≤ 1 + S² exp(S²)` for every `m ≤ n`. -/
-theorem norm_one_sub_sq_pow_le {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} (hm : m ≤ n)
+private theorem norm_one_sub_sq_pow_le {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} (hm : m ≤ n)
     {s : 𝕜} {S : ℝ} (hS : ‖(n : 𝕜) * s‖ ≤ S) :
     ‖(1 - s ^ 2) ^ m‖ ≤ 1 + S ^ 2 * Real.exp (S ^ 2) := by
   have hSn : S ^ 2 / n ≤ S ^ 2 := by
@@ -159,7 +123,7 @@ private theorem eventually_norm_natCast_mul_sin_half_le (z₀ : ℂ) :
 `i > n`. -/
 private noncomputable def mhTerm (α β : ℝ) (n : ℕ) (z : ℂ) (i : ℕ) : ℂ :=
   if i ≤ n then
-    (ascPochhammer ℂ i).eval ((β : ℂ) + (n - i : ℕ) + 1) / (n : ℂ) ^ i * mehlerHeineCoeff α n i *
+    (ascPochhammer ℂ i).eval ((β : ℂ) + 1 + (n - i : ℕ)) / (n : ℂ) ^ i * mehlerHeineCoeff α n i *
       ((-((n : ℂ) * Complex.sin (z / 2 / n)) ^ 2) ^ i / i !) *
       (1 - Complex.sin (z / 2 / n) ^ 2) ^ (n - i)
   else 0
@@ -179,7 +143,8 @@ private theorem natCast_cpow_mul_eval_jacobi_cos_eq_sum (α β : ℝ) (n : ℕ) 
   refine sum_congr rfl fun i hi => ?_
   have hi' : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
   simp only [mhTerm, hi', ↓reduceIte]
-  rw [jacobiCoeff_def, mehlerHeineCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, Rat.smul_def]
+  rw [jacobiCoeff_def, mehlerHeineCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, Rat.smul_def,
+    add_right_comm (β : ℂ) ((n - i : ℕ) : ℂ) 1]
   push_cast
   field_simp
   ring
@@ -195,7 +160,7 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
   have hvS := eventually_norm_natCast_mul_sin_half_le z₀
   have hfst : ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, i + 1 ≤ p.1 :=
     tendsto_fst.eventually (eventually_ge_atTop (i + 1))
-  have hA := (tendsto_ascPochhammer_eval_natCast_sub_div_pow (β : ℂ) i).comp
+  have hA := (tendsto_ascPochhammer_eval_add_natCast_sub_div_pow ((β : ℂ) + 1) i i).comp
     (tendsto_fst (f := atTop (α := ℕ)) (g := 𝓝 z₀))
   have hW : Tendsto (fun p : ℕ × ℂ => (1 - Complex.sin (p.2 / 2 / p.1) ^ 2) ^ (p.1 - i))
       (atTop ×ˢ 𝓝 z₀) (𝓝 1) := by
@@ -226,7 +191,7 @@ private theorem exists_eventually_norm_mhTerm_le (α β : ℝ) (z₀ : ℂ) :
   obtain ⟨B, hB⟩ := exists_eventually_norm_mehlerHeineCoeff_le α
   set S := ‖z₀‖ / 2 + 1
   set E := 1 + S ^ 2 * Real.exp (S ^ 2)
-  refine ⟨max B 0 * E, (‖β‖ + 1) * S ^ 2, ?_⟩
+  refine ⟨max B 0 * E, (‖(β : ℂ) + 1‖ + 1) * S ^ 2, ?_⟩
   have hvS := eventually_norm_natCast_mul_sin_half_le z₀
   filter_upwards [hvS, tendsto_fst.eventually hB] with p hp hBp i
   by_cases hi : i ≤ p.1
@@ -238,12 +203,11 @@ private theorem exists_eventually_norm_mhTerm_le (α β : ℝ) (z₀ : ℂ) :
         (S ^ 2) ^ i / i ! := by
       rw [norm_div, norm_pow, norm_neg, norm_pow, Complex.norm_natCast]
       gcongr
-    calc _ ≤ (‖β‖ + 1) ^ i * max B 0 * ((S ^ 2) ^ i / i !) * E := by
+    calc _ ≤ (‖(β : ℂ) + 1‖ + 1) ^ i * max B 0 * ((S ^ 2) ^ i / i !) * E := by
           gcongr
-          · simpa only [Complex.norm_real] using
-              norm_ascPochhammer_eval_natCast_sub_div_pow_le (β : ℂ) hi
+          · exact norm_ascPochhammer_eval_add_natCast_div_pow_le _ (by omega)
           · exact (hBp i hi).trans (le_max_left _ _)
-      _ = max B 0 * E * (((‖β‖ + 1) * S ^ 2) ^ i / i !) := by rw [mul_pow]; ring
+      _ = max B 0 * E * (((‖(β : ℂ) + 1‖ + 1) * S ^ 2) ^ i / i !) := by rw [mul_pow]; ring
   · simp only [mhTerm, hi, ↓reduceIte, norm_zero]
     positivity
 
