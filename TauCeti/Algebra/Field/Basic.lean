@@ -13,6 +13,7 @@ import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Rational identities under inversion
@@ -35,7 +36,8 @@ non-square of the base field does not lie in the base field
 (`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
 cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
-(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
+(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
+(`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
@@ -152,6 +154,10 @@ theorem exists_isUnit_pow_three_sub_self [Infinite K] : ∃ l : K, IsUnit (l ^ 3
   exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
     (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
 
+/-- Away from `1`, `1 - x⁻¹` is nonzero, since `x⁻¹ = 1` only at `x = 1`. -/
+theorem one_sub_inv_ne_zero {x : K} (h1 : x ≠ 1) : 1 - x⁻¹ ≠ 0 :=
+  sub_ne_zero.2 (Ne.symm (inv_ne_one.2 h1))
+
 /-- Away from `0` and `1`, `1 - 1 / x` and `x / (x - 1)` are mutually inverse. -/
 theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
     (1 - 1 / x) * (x / (x - 1)) = 1 := by
@@ -161,7 +167,7 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
     z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
-  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, ← inv_pow (-1 : K), inv_neg_one, ← mul_assoc,
+  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, inv_neg_one_pow, ← mul_assoc,
     ← pow_sub₀ z hz hj]
   exact ((Commute.neg_one_left _).pow_left j).eq.symm
 

@@ -420,7 +420,7 @@ theorem frobeniusBasis_repr_frobeniusSubst_mul (a f : R⟦X⟧) (i : Fin p) :
         (frobeniusSubst R p a * f) i =
       a * @Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra R p).toModule
         (frobeniusBasis R p hp) f i := by
-  rw [← frobeniusAlgebra_smul, LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [← frobeniusAlgebra_smul, LinearEquiv.map_smul, smul_apply, smul_eq_mul]
 
 open Fin.NatCast in
 /-- A power of `1 + X` has one possibly nonzero Frobenius coordinate, indexed by the
