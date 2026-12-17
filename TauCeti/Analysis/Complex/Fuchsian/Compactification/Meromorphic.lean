@@ -9,10 +9,6 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Manifold
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Growth
 public import TauCeti.Analysis.Complex.Fuchsian.MeromorphicDescent
 
-import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Complex.Chart
-
 /-!
 # Meromorphic functions on the compactified quotient of a Fuchsian group
 
@@ -90,55 +86,6 @@ theorem meromorphicOrderAt_ofQuotient (F : Γ.CompactifiedQuotient → E)
     funext fun u ↦ congrArg F (ofQuotientChart_symm_apply _ u)
   rw [RiemannSurface.meromorphicOrderAt_def, RiemannSurface.meromorphicOrderAt_def,
     chartAt_ofQuotient, ofQuotientChart_ofQuotient, h]
-
-open scoped ContDiff
-open TauCeti.RiemannSurface
-
-/-- The projection from the upper half-plane to the compactified quotient is analytic. -/
-theorem contMDiff_ofQuotient_quotientMk (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
-    ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) :=
-  ((mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)).contMDiff
-
-/-- A holomorphic germ on the quotient pulls back to an analytic germ in the chart. -/
-theorem analyticAt_comp_ofQuotient_quotientMk_comp_chartAt_symm (τ : ℍ)
-    (hF : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ, E) ω F (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) :
-    AnalyticAt ℂ (F ∘ (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) ∘ (chartAt ℂ τ).symm)
-      (chartAt ℂ τ τ) :=
-  (hF.comp τ (contMDiff_ofQuotient_quotientMk Γ).contMDiffAt).contDiffAt_comp_extChartAt_symm
-    |>.analyticAt
-
-/-- Pullback multiplies analytic order by the size of the stabilizer. -/
-theorem analyticOrderAt_comp_ofQuotient_quotientMk_comp_chartAt_symm (τ : ℍ)
-    (hF : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ, E) ω F (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) :
-    analyticOrderAt (F ∘ (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) ∘ (chartAt ℂ τ).symm)
-        (chartAt ℂ τ τ) =
-      analyticOrderAt (F ∘ (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))).symm)
-        (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))
-          (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) * Nat.card (stabilizer Γ τ) := by
-  let p := ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)
-  have hp : ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω p := contMDiff_ofQuotient_quotientMk Γ
-  let g : ℂ → ℂ := fun z ↦ chartAt ℂ (p τ) (p ((chartAt ℂ τ).symm z))
-  have hgτ : g (chartAt ℂ τ τ) = chartAt ℂ (p τ) (p τ) := by
-    simp only [g, (chartAt ℂ τ).left_inv (mem_chart_source ℂ τ)]
-  have hg : AnalyticAt ℂ g (chartAt ℂ τ τ) :=
-    hp.contMDiffAt.contDiffAt_writtenInExtChartAt.analyticAt
-  have h : AnalyticAt ℂ (F ∘ (chartAt ℂ (p τ)).symm) (g (chartAt ℂ τ τ)) := by
-    rw [hgτ]
-    exact hF.contDiffAt_comp_extChartAt_symm.analyticAt
-  have he : localMultiplicity p τ = Nat.card (stabilizer Γ τ) :=
-    TauCeti.Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_quotientMk τ
-  have hnc : ¬ EventuallyConst p (𝓝 τ) := fun hc ↦ (card_stabilizer_pos Γ τ).ne'
-    (he.symm.trans (localMultiplicity_eq_zero_of_eventuallyConst hc))
-  have heq : F ∘ p ∘ (chartAt ℂ τ).symm =ᶠ[𝓝 (chartAt ℂ τ τ)]
-      (F ∘ (chartAt ℂ (p τ)).symm) ∘ g := by
-    have ht := (hp.continuous.continuousAt (x := τ)).tendsto.comp
-      ((chartAt ℂ τ).tendsto_symm (mem_chart_source ℂ τ))
-    filter_upwards [ht.eventually ((chartAt ℂ (p τ)).open_source.mem_nhds
-      (mem_chart_source ℂ (p τ)))] with z hz
-    exact congrArg F ((chartAt ℂ (p τ)).left_inv hz).symm
-  rw [analyticOrderAt_congr heq, h.analyticOrderAt_comp hg, hgτ,
-    ← he, natCast_localMultiplicity hp.continuous.continuousAt hnc]
-  rfl
 
 variable [CompleteSpace E]
 
