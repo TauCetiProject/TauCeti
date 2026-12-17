@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
+import TauCeti.Analysis.RCLike.NormSMul
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -31,8 +32,10 @@ For `ε > 0` and `j ≥ 0` it proves the bounds of Bona and Smith on these molli
   `ε ^ j ⟨ξ⟩ ^ j ≤ ⟨ε ξ⟩ ^ j`.
 * **Approximation.** If `θ = 1` on the ball of radius `c` and `‖θ - 1‖ ≤ D`, then
   `‖J_ε u - u‖_{s-j} ≤ D (ε / c) ^ j ‖u‖_s`
-  (`BesselPotentialSpace.norm_mollifierCLM_sub_inclusion_le`), because `θ(ε ξ) - 1` vanishes
-  unless `‖ξ‖ ≥ c / ε`, where `⟨ξ⟩ ^ (-j) ≤ (ε / c) ^ j`.
+  (`BesselPotentialSpace.norm_mollifierCLM_sub_inclusion_le`). On the Fourier side `J_ε - 1`
+  multiplies by `(θ(ε ξ) - 1) ⟨ξ⟩ ^ (-j)`
+  (`BesselPotentialSpace.coeFn_fourier_toLp_mollifierCLM_sub_inclusion`), and `θ(ε ξ) - 1`
+  vanishes unless `‖ξ‖ ≥ c / ε`, where `⟨ξ⟩ ^ (-j) ≤ (ε / c) ^ j`.
 * **The little-o bounds.** For each `u ∈ Hˢ`, `ε ^ j ‖J_ε u‖_{s+j} → 0` for `j > 0`
   (`BesselPotentialSpace.tendsto_rpow_mul_norm_mollifierCLM`), and if `θ = 1` near `0`,
   `ε ^ (-j) ‖J_ε u - u‖_{s-j} → 0`
@@ -87,11 +90,17 @@ def mollifierSymbol (θ : 𝓢(E, ℂ)) (ε a : ℝ) (ξ : E) : ℂ :=
   θ (ε • ξ) * (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The value of the mollifier symbol: `θ(ε ξ) ⟨ξ⟩ ^ a`. -/
+theorem mollifierSymbol_apply (θ : 𝓢(E, ℂ)) (ε a : ℝ) (ξ : E) :
+    mollifierSymbol θ ε a ξ = θ (ε • ξ) * (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The mollifier symbol is smooth with derivatives of polynomial growth, so it is a Fourier
 multiplier on tempered distributions. -/
 theorem hasTemperateGrowth_mollifierSymbol (θ : 𝓢(E, ℂ)) (ε a : ℝ) :
     (mollifierSymbol θ ε a).HasTemperateGrowth := by
-  unfold mollifierSymbol
+  rw [funext (mollifierSymbol_apply θ ε a)]
   fun_prop
 
 /-- For `ε ≠ 0` the mollifier symbol `θ(ε ξ) ⟨ξ⟩ ^ a` is bounded, for every real `a`. -/
@@ -105,7 +114,8 @@ theorem memLp_mollifierSymbol (θ : 𝓢(E, ℂ)) {ε : ℝ} (hε : ε ≠ 0) (a
   refine memLp_top_of_bound
     (hasTemperateGrowth_mollifierSymbol θ ε a).1.continuous.aestronglyMeasurable C
     (.of_forall fun ξ ↦ ?_)
-  rw [mollifierSymbol, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm]
+  rw [mollifierSymbol_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    mul_comm]
   exact hC ξ
 
 /-- The mollifier symbol `θ(ε ξ) ⟨ξ⟩ ^ a` as an element of `L^∞`, for `ε ≠ 0`; the junk value `0`
@@ -182,7 +192,7 @@ theorem toDistr_mollifierCLM (θ : 𝓢(E, ℂ)) {ε : ℝ} (hε : ε ≠ 0) (u 
     fourierMultiplierCLM_fourierMultiplierCLM_apply hθ (hw r)]
   congr 2
   funext ξ
-  simp only [Pi.mul_apply, mollifierSymbol]
+  simp only [Pi.mul_apply, mollifierSymbol_apply]
   rw [mul_left_comm, ← Complex.ofReal_mul, ← TauCeti.one_add_norm_sq_rpow_add, add_sub_cancel]
 
 /-- **The mollifiers of all orders agree.** If `u ∈ Hˢ` and `v ∈ Hᵗ` are the same tempered
@@ -219,7 +229,7 @@ theorem norm_mollifierSymbol_le (θ : 𝓢(E, ℂ)) {ε j C : ℝ} (hε₀ : 0 <
   have hbracket :=
     TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow hε₀.ne' j ξ
   rw [abs_of_pos hε₀, min_eq_right (Real.rpow_le_one hε₀.le hε₁ hj)] at hbracket
-  rw [mollifierSymbol, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+  rw [mollifierSymbol_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
     Real.rpow_neg hε₀.le, ← div_eq_mul_inv, le_div_iff₀ hεj]
   calc ‖θ (ε • ξ)‖ * (1 + ‖ξ‖ ^ 2) ^ (j / 2) * ε ^ j
       = ε ^ j * (1 + ‖ξ‖ ^ 2) ^ (j / 2) * ‖θ (ε • ξ)‖ := by ring
@@ -260,6 +270,23 @@ private theorem norm_sub_one_mul_one_add_norm_sq_rpow_le (θ : 𝓢(E, ℂ)) {ε
         show ((2 : ℕ) : ℝ) * (-j / 2) = -j by push_cast; ring, Real.rpow_neg (by positivity),
         ← Real.inv_rpow (by positivity), inv_div]
 
+/-- **The symbol of `J_ε - 1`.** For `ε ≠ 0` and `j ≥ 0`, the weighted Fourier transform of
+`J_ε u - u ∈ H^{s-j}`, where `u` is read in `H^{s-j}` through the inclusion, is
+`(θ(ε ξ) - 1) ⟨ξ⟩ ^ (-j)` times that of `u ∈ Hˢ`. -/
+theorem coeFn_fourier_toLp_mollifierCLM_sub_inclusion (θ : 𝓢(E, ℂ)) {ε j : ℝ} (hε : ε ≠ 0)
+    (hj : 0 ≤ j) (u : H^{s}(E, F)) :
+    ⇑(𝓕 (mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u).toLp :
+        Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ ((θ (ε • ξ) - 1) * (((1 + ‖ξ‖ ^ 2) ^ (-j / 2) : ℝ) : ℂ)) •
+        (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
+  rw [toLp_sub, fourier_sub]
+  filter_upwards [Lp.coeFn_sub (𝓕 (mollifierCLM θ ε (s - j) s u).toLp : Lp F 2 (volume : Measure E))
+      (𝓕 (inclusion (sub_le_self s hj) u).toLp),
+    coeFn_fourier_toLp_mollifierCLM θ hε u, coeFn_fourier_toLp_inclusion (sub_le_self s hj) u]
+    with ξ h₁ h₂ h₃
+  rw [h₁, Pi.sub_apply, h₂, h₃, sub_sub_cancel_left, mollifierSymbol_apply, ← sub_smul,
+    ← sub_one_mul]
+
 /-- **The approximation bound of Bona and Smith.** If `θ = 1` on the ball of radius `c > 0` and
 `‖θ η - 1‖ ≤ D` for every `η`, then for `ε > 0` and `j ≥ 0` the mollifier approximates the
 identity to order `j` in the norm `j` derivatives weaker:
@@ -269,41 +296,83 @@ theorem norm_mollifierCLM_sub_inclusion_le (θ : 𝓢(E, ℂ)) {ε j c D : ℝ} 
     (u : H^{s}(E, F)) :
     ‖mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u‖ ≤ D * (ε / c) ^ j * ‖u‖ := by
   refine norm_le_of_fourier_toLp ?_
-  rw [toLp_sub, fourier_sub]
-  filter_upwards [Lp.coeFn_sub (𝓕 (mollifierCLM θ ε (s - j) s u).toLp : Lp F 2 (volume : Measure E))
-      (𝓕 (inclusion (sub_le_self s hj) u).toLp),
-    coeFn_fourier_toLp_mollifierCLM θ hε.ne' u, coeFn_fourier_toLp_inclusion (sub_le_self s hj) u]
-    with ξ h₁ h₂ h₃
-  rw [h₁, Pi.sub_apply, h₂, h₃, sub_sub_cancel_left, mollifierSymbol, ← sub_smul, ← sub_one_mul,
-    norm_smul]
+  filter_upwards [coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ hε.ne' hj u] with ξ hξ
+  rw [hξ, norm_smul]
   exact mul_le_mul_of_nonneg_right
     (norm_sub_one_mul_one_add_norm_sq_rpow_le θ hε hj hc hθ hD ξ) (norm_nonneg _)
 
 /-! ### The little-o bounds -/
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The Schwartz function `θ` absorbs every power `⟨η⟩ ^ j` of the Japanese bracket. -/
-private theorem exists_one_add_norm_sq_rpow_mul_norm_le (θ : 𝓢(E, ℂ)) (j : ℝ) :
-    ∃ C, ∀ η : E, (1 + ‖η‖ ^ 2) ^ (j / 2) * ‖θ η‖ ≤ C := by
-  have h (η : E) := SchwartzMap.one_add_norm_smul_sq_rpow_mul_norm_le (𝕜 := ℝ) 1 j 0 θ η
-  simp only [one_smul, CharP.cast_eq_zero, neg_zero, Real.rpow_zero, mul_one] at h
-  exact ⟨_, h⟩
+/-- Scaling `v ∈ Hʳ` by `a` scales its Fourier-side symbol relative to `u ∈ Hˢ` by `a`. -/
+private theorem coeFn_fourier_toLp_smul {a : ℂ} {m : E → ℂ} {u : H^{s}(E, F)} {v : H^{r}(E, F)}
+    (h : ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ m ξ • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ) :
+    ⇑(𝓕 (a • v).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (a * m ξ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
+  filter_upwards [Lp.coeFn_smul a (𝓕 v.toLp : Lp F 2 (volume : Measure E)), h] with ξ h₁ h₂
+  rw [toLp_smul, fourier_smul, h₁, Pi.smul_apply, h₂, smul_smul]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- If `θ = 1` near `0`, then `θ = 1` on a ball of radius `c > 0`, and `‖θ - 1‖` is bounded. -/
-private theorem exists_ball_eq_one_and_norm_sub_one_le (θ : 𝓢(E, ℂ))
-    (hθ : ∀ᶠ η in 𝓝 0, θ η = 1) :
-    ∃ c > 0, ∃ D, (∀ η : E, ‖η‖ < c → θ η = 1) ∧ ∀ η : E, ‖θ η - 1‖ ≤ D := by
-  obtain ⟨c, hc, hθc⟩ := Metric.eventually_nhds_iff.1 hθ
-  refine ⟨c, hc, SchwartzMap.seminorm ℝ 0 0 θ + 1, fun η hη ↦ hθc (by rwa [dist_zero_right]),
-    fun η ↦ ?_⟩
-  exact (norm_sub_le _ _).trans (by rw [norm_one]; exact add_le_add_left (θ.norm_le_seminorm ℝ η) 1)
+/-- The rescaled smoothing symbol `ε ^ j θ(ε ξ) ⟨ξ⟩ ^ j` is bounded by `C` for `0 < ε ≤ 1`. -/
+private theorem norm_rpow_mul_mollifierSymbol_le (θ : 𝓢(E, ℂ)) {ε j C : ℝ} (hε₀ : 0 < ε)
+    (hε₁ : ε ≤ 1) (hj : 0 ≤ j) (hC : ∀ η : E, (1 + ‖η‖ ^ 2) ^ (j / 2) * ‖θ η‖ ≤ C) (ξ : E) :
+    ‖((ε ^ j : ℝ) : ℂ) * mollifierSymbol θ ε j ξ‖ ≤ C := by
+  refine (RCLike.norm_ofReal_smul_of_nonneg (K := ℂ) (Real.rpow_nonneg hε₀.le _) _).trans_le ?_
+  calc ε ^ j * ‖mollifierSymbol θ ε j ξ‖ ≤ ε ^ j * (C * ε ^ (-j)) := by
+        gcongr
+        exact norm_mollifierSymbol_le θ hε₀ hε₁ hj hC ξ
+    _ = C := by
+        rw [Real.rpow_neg hε₀.le]
+        field_simp [(Real.rpow_pos_of_pos hε₀ j).ne']
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The rescaled approximation symbol `ε ^ (-j) (θ(ε ξ) - 1) ⟨ξ⟩ ^ (-j)` is bounded by
+`D / c ^ j` when `θ = 1` on the ball of radius `c` and `‖θ - 1‖ ≤ D`. -/
+private theorem norm_rpow_neg_mul_sub_one_mul_le (θ : 𝓢(E, ℂ)) {ε j c D : ℝ} (hε : 0 < ε)
+    (hj : 0 ≤ j) (hc : 0 < c) (hθ : ∀ η : E, ‖η‖ < c → θ η = 1)
+    (hD : ∀ η : E, ‖θ η - 1‖ ≤ D) (ξ : E) :
+    ‖((ε ^ (-j) : ℝ) : ℂ) * ((θ (ε • ξ) - 1) * (((1 + ‖ξ‖ ^ 2) ^ (-j / 2) : ℝ) : ℂ))‖ ≤
+      D / c ^ j := by
+  refine (RCLike.norm_ofReal_smul_of_nonneg (K := ℂ) (Real.rpow_nonneg hε.le _) _).trans_le ?_
+  calc ε ^ (-j) * ‖(θ (ε • ξ) - 1) * (((1 + ‖ξ‖ ^ 2) ^ (-j / 2) : ℝ) : ℂ)‖
+      ≤ ε ^ (-j) * (D * (ε / c) ^ j) := by
+        gcongr
+        exact norm_sub_one_mul_one_add_norm_sq_rpow_le θ hε hj hc hθ hD ξ
+    _ = D / c ^ j := by
+        rw [Real.div_rpow hε.le hc.le, Real.rpow_neg hε.le]
+        field_simp
+
+/-- The rescaled mollifiers `ε ^ j J_ε : Hˢ → H^{s+j}` are bounded by `C` for `0 < ε ≤ 1`. -/
+private theorem norm_rpow_smul_mollifierCLM_apply_le (θ : 𝓢(E, ℂ)) {ε j C : ℝ} (hε₀ : 0 < ε)
+    (hε₁ : ε ≤ 1) (hj : 0 ≤ j) (hC : ∀ η : E, (1 + ‖η‖ ^ 2) ^ (j / 2) * ‖θ η‖ ≤ C)
+    (u : H^{s}(E, F)) :
+    ‖((ε ^ j : ℝ) : ℂ) • mollifierCLM θ ε (s + j) s u‖ ≤ C * ‖u‖ := by
+  refine norm_le_of_fourier_toLp ?_
+  filter_upwards [coeFn_fourier_toLp_smul (coeFn_fourier_toLp_mollifierCLM θ hε₀.ne' u)]
+    with ξ hξ
+  rw [hξ, norm_smul, add_sub_cancel_left]
+  gcongr
+  exact norm_rpow_mul_mollifierSymbol_le θ hε₀ hε₁ hj hC ξ
+
+/-- The rescaled differences `ε ^ (-j) (J_ε - 1) : Hˢ → H^{s-j}` are bounded by `D / c ^ j`
+when `θ = 1` on the ball of radius `c` and `‖θ - 1‖ ≤ D`. -/
+private theorem norm_rpow_neg_smul_mollifierCLM_sub_inclusion_le (θ : 𝓢(E, ℂ)) {ε j c D : ℝ}
+    (hε : 0 < ε) (hj : 0 ≤ j) (hc : 0 < c) (hθ : ∀ η : E, ‖η‖ < c → θ η = 1)
+    (hD : ∀ η : E, ‖θ η - 1‖ ≤ D) (u : H^{s}(E, F)) :
+    ‖((ε ^ (-j) : ℝ) : ℂ) • (mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u)‖ ≤
+      D / c ^ j * ‖u‖ := by
+  refine norm_le_of_fourier_toLp ?_
+  filter_upwards [coeFn_fourier_toLp_smul (coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ
+    hε.ne' hj u)] with ξ hξ
+  rw [hξ, norm_smul]
+  gcongr
+  exact norm_rpow_neg_mul_sub_one_mul_le θ hε hj hc hθ hD ξ
 
 /-- **The little-o smoothing bound.** For `j > 0` and every `u ∈ Hˢ`,
 `ε ^ j ‖J_ε u‖_{s+j} → 0` as `ε → 0⁺`. -/
 theorem tendsto_rpow_mul_norm_mollifierCLM (θ : 𝓢(E, ℂ)) {j : ℝ} (hj : 0 < j) (u : H^{s}(E, F)) :
     Tendsto (fun ε ↦ ε ^ j * ‖mollifierCLM θ ε (s + j) s u‖) (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨C, hC⟩ := exists_one_add_norm_sq_rpow_mul_norm_le θ j
+  obtain ⟨C, hC⟩ := θ.exists_one_add_norm_sq_rpow_mul_norm_le j
   have hpos : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε := self_mem_nhdsWithin
   -- The rescaled symbols `ε ^ j θ(ε ξ) ⟨ξ⟩ ^ j` are bounded by `C` and tend to `0`.
   refine (tendsto_norm_of_coeFn_fourier_toLp (u := u)
@@ -311,14 +380,7 @@ theorem tendsto_rpow_mul_norm_mollifierCLM (θ : 𝓢(E, ℂ)) {j : ℝ} (hj : 0
     (n := fun ε ξ ↦ ((ε ^ j : ℝ) : ℂ) * mollifierSymbol θ ε j ξ) (B := C)
     ?_ ?_ ?_).congr' ?_
   · filter_upwards [Ioc_mem_nhdsGT one_pos] with ε hε
-    refine .of_forall fun ξ ↦ ?_
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hε.1.le _)]
-    calc ε ^ j * ‖mollifierSymbol θ ε j ξ‖ ≤ ε ^ j * (C * ε ^ (-j)) :=
-          mul_le_mul_of_nonneg_left (norm_mollifierSymbol_le θ hε.1 hε.2 hj.le hC ξ)
-            (Real.rpow_nonneg hε.1.le _)
-      _ = C := by
-          rw [Real.rpow_neg hε.1.le]
-          field_simp [(Real.rpow_pos_of_pos hε.1 j).ne']
+    exact .of_forall (norm_rpow_mul_mollifierSymbol_le θ hε.1 hε.2 hj.le hC)
   · refine .of_forall fun ξ ↦ ?_
     have h₁ : Tendsto (fun ε : ℝ ↦ ((ε ^ j : ℝ) : ℂ)) (𝓝 0) (𝓝 0) := by
       have h := (Real.continuousAt_rpow_const 0 j (Or.inr hj.le)).tendsto
@@ -326,16 +388,15 @@ theorem tendsto_rpow_mul_norm_mollifierCLM (θ : 𝓢(E, ℂ)) {j : ℝ} (hj : 0
       simpa only [Function.comp_def, Complex.ofReal_zero] using
         (Complex.continuous_ofReal.tendsto 0).comp h
     have h₂ : Continuous fun ε : ℝ ↦ mollifierSymbol θ ε j ξ := by
-      unfold mollifierSymbol
+      simp only [mollifierSymbol_apply]
       fun_prop
     simpa using (h₁.mul (h₂.tendsto 0)).mono_left nhdsWithin_le_nhds
   · filter_upwards [hpos] with ε hε
-    filter_upwards [Lp.coeFn_smul ((ε ^ j : ℝ) : ℂ)
-        (𝓕 (mollifierCLM θ ε (s + j) s u).toLp : Lp F 2 (volume : Measure E)),
-      coeFn_fourier_toLp_mollifierCLM θ hε.ne' u] with ξ h₁ h₂
-    rw [toLp_smul, fourier_smul, h₁, Pi.smul_apply, h₂, add_sub_cancel_left, smul_smul]
+    have h := coeFn_fourier_toLp_smul (a := ((ε ^ j : ℝ) : ℂ))
+      (coeFn_fourier_toLp_mollifierCLM (r := s + j) θ hε.ne' u)
+    rwa [add_sub_cancel_left] at h
   · filter_upwards [hpos] with ε hε
-    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hε.le _)]
+    exact RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _
 
 /-- **The little-o approximation bound.** If `θ = 1` near `0`, then for `j ≥ 0` and every
 `u ∈ Hˢ`, `ε ^ (-j) ‖J_ε u - u‖_{s-j} → 0` as `ε → 0⁺`. For `j = 0` this is the convergence
@@ -344,26 +405,18 @@ theorem tendsto_rpow_neg_mul_norm_mollifierCLM_sub (θ : 𝓢(E, ℂ)) (hθ : �
     {j : ℝ} (hj : 0 ≤ j) (u : H^{s}(E, F)) :
     Tendsto (fun ε ↦ ε ^ (-j) * ‖mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u‖)
       (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨c, hc, D, hθc, hD⟩ := exists_ball_eq_one_and_norm_sub_one_le θ hθ
+  obtain ⟨c, hc, D, hθc, hD⟩ := SchwartzMap.exists_ball_eq_and_norm_sub_le hθ
   have hpos : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε := self_mem_nhdsWithin
-  set w : ℝ → H^{s - j}(E, F) := fun ε ↦
-    mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u
   -- The rescaled symbols `ε ^ (-j) (θ(ε ξ) - 1) ⟨ξ⟩ ^ (-j)` are bounded by `D / c ^ j` and vanish
   -- at each `ξ` once `ε ‖ξ‖ < c`.
-  refine (tendsto_norm_of_coeFn_fourier_toLp (u := u) (v := fun ε ↦ ((ε ^ (-j) : ℝ) : ℂ) • w ε)
+  refine (tendsto_norm_of_coeFn_fourier_toLp (u := u)
+    (v := fun ε ↦ ((ε ^ (-j) : ℝ) : ℂ) •
+      (mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u))
     (n := fun ε ξ ↦ ((ε ^ (-j) : ℝ) : ℂ) *
       ((θ (ε • ξ) - 1) * (((1 + ‖ξ‖ ^ 2) ^ (-j / 2) : ℝ) : ℂ))) (B := D / c ^ j)
     ?_ ?_ ?_).congr' ?_
   · filter_upwards [hpos] with ε hε
-    refine .of_forall fun ξ ↦ ?_
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hε.le _)]
-    calc ε ^ (-j) * ‖(θ (ε • ξ) - 1) * (((1 + ‖ξ‖ ^ 2) ^ (-j / 2) : ℝ) : ℂ)‖
-        ≤ ε ^ (-j) * (D * (ε / c) ^ j) := by
-          gcongr
-          exact norm_sub_one_mul_one_add_norm_sq_rpow_le θ hε hj hc hθc hD ξ
-      _ = D / c ^ j := by
-          rw [Real.div_rpow hε.le hc.le, Real.rpow_neg hε.le]
-          field_simp
+    exact .of_forall (norm_rpow_neg_mul_sub_one_mul_le θ hε hj hc hθc hD)
   · refine .of_forall fun ξ ↦ tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsGT (show 0 < c / (‖ξ‖ + 1) by positivity)] with ε hε
     have hεξ : ‖ε • ξ‖ < c := by
@@ -372,47 +425,33 @@ theorem tendsto_rpow_neg_mul_norm_mollifierCLM_sub (θ : 𝓢(E, ℂ)) (hθ : �
         _ < c := (lt_div_iff₀ (by positivity)).1 hε.2
     rw [hθc _ hεξ, sub_self, zero_mul, mul_zero]
   · filter_upwards [hpos] with ε hε
-    filter_upwards [Lp.coeFn_smul ((ε ^ (-j) : ℝ) : ℂ)
-        (𝓕 (w ε).toLp : Lp F 2 (volume : Measure E)),
-      Lp.coeFn_sub (𝓕 (mollifierCLM θ ε (s - j) s u).toLp : Lp F 2 (volume : Measure E))
-        (𝓕 (inclusion (sub_le_self s hj) u).toLp),
-      coeFn_fourier_toLp_mollifierCLM θ hε.ne' u, coeFn_fourier_toLp_inclusion (sub_le_self s hj) u]
-      with ξ h₁ h₂ h₃ h₄
-    rw [toLp_smul, fourier_smul, h₁, Pi.smul_apply, toLp_sub, fourier_sub, h₂, Pi.sub_apply, h₃,
-      h₄, sub_sub_cancel_left, mollifierSymbol, ← sub_smul, ← sub_one_mul, smul_smul]
+    exact coeFn_fourier_toLp_smul (coeFn_fourier_toLp_mollifierCLM_sub_inclusion θ hε.ne' hj u)
   · filter_upwards [hpos] with ε hε
-    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hε.le _)]
+    exact RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _
 
 /-- **The little-o smoothing bound is uniform on compact sets.** For `j > 0` and a compact set
 `K ⊆ Hˢ`, `ε ^ j ‖J_ε u‖_{s+j} → 0` as `ε → 0⁺`, uniformly for `u ∈ K`. -/
 theorem tendstoUniformlyOn_rpow_mul_norm_mollifierCLM (θ : 𝓢(E, ℂ)) {j : ℝ} (hj : 0 < j)
     {K : Set H^{s}(E, F)} (hK : IsCompact K) :
     TendstoUniformlyOn (fun ε u ↦ ε ^ j * ‖mollifierCLM θ ε (s + j) s u‖) 0 (𝓝[>] 0) K := by
-  obtain ⟨C, hC⟩ := exists_one_add_norm_sq_rpow_mul_norm_le θ j
+  obtain ⟨C, hC⟩ := θ.exists_one_add_norm_sq_rpow_mul_norm_le j
   have hC0 : 0 ≤ C := (by positivity : (0 : ℝ) ≤ _).trans (hC 0)
   have hpos : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε := self_mem_nhdsWithin
   -- The rescaled mollifiers `ε ^ j J_ε` are bounded by `C` for `ε ∈ (0, 1]`.
-  set A : ℝ → H^{s}(E, F) →L[ℂ] H^{s + j}(E, F) := fun ε ↦
-    ((ε ^ j : ℝ) : ℂ) • mollifierCLM θ ε (s + j) s
-  have hA (ε : ℝ) (hε : 0 < ε) (u : H^{s}(E, F)) :
-      ‖A ε u‖ = ε ^ j * ‖mollifierCLM θ ε (s + j) s u‖ := by
-    rw [smul_apply, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hε.le _)]
-  refine (ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact (A := A) (C := C) ?_
+  refine (ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact
+    (A := fun ε ↦ ((ε ^ j : ℝ) : ℂ) • mollifierCLM θ ε (s + j) s) (C := C) ?_
     (fun u ↦ ?_) hK).congr ?_
   · filter_upwards [Ioc_mem_nhdsGT one_pos] with ε hε
-    refine ContinuousLinearMap.opNorm_le_bound _ hC0 fun u ↦ ?_
-    rw [hA ε hε.1]
-    calc ε ^ j * ‖mollifierCLM θ ε (s + j) s u‖ ≤ ε ^ j * (C * ε ^ (-j) * ‖u‖) :=
-          mul_le_mul_of_nonneg_left (norm_mollifierCLM_apply_le θ hε.1 hε.2 hj.le hC u)
-            (Real.rpow_nonneg hε.1.le _)
-      _ = C * ‖u‖ := by
-          rw [Real.rpow_neg hε.1.le]
-          field_simp [(Real.rpow_pos_of_pos hε.1 j).ne']
+    exact ContinuousLinearMap.opNorm_le_bound _ hC0
+      (norm_rpow_smul_mollifierCLM_apply_le θ hε.1 hε.2 hj.le hC)
   · refine (tendsto_rpow_mul_norm_mollifierCLM θ hj u).congr' ?_
     filter_upwards [hpos] with ε hε
-    rw [hA ε hε]
+    rw [smul_apply]
+    exact (RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _).symm
   · filter_upwards [hpos] with ε hε u _
-    exact hA ε hε u
+    dsimp only
+    rw [smul_apply]
+    exact RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _
 
 /-- **The little-o approximation bound is uniform on compact sets.** If `θ = 1` near `0`, then for
 `j ≥ 0` and a compact set `K ⊆ Hˢ`, `ε ^ (-j) ‖J_ε u - u‖_{s-j} → 0` as `ε → 0⁺`, uniformly for
@@ -422,33 +461,24 @@ theorem tendstoUniformlyOn_rpow_neg_mul_norm_mollifierCLM_sub (θ : 𝓢(E, ℂ)
     TendstoUniformlyOn
       (fun ε u ↦ ε ^ (-j) * ‖mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u‖) 0
       (𝓝[>] 0) K := by
-  obtain ⟨c, hc, D, hθc, hD⟩ := exists_ball_eq_one_and_norm_sub_one_le θ hθ
+  obtain ⟨c, hc, D, hθc, hD⟩ := SchwartzMap.exists_ball_eq_and_norm_sub_le hθ
   have hB0 : 0 ≤ D / c ^ j := by have := (norm_nonneg _).trans (hD 0); positivity
   have hpos : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε := self_mem_nhdsWithin
   -- The rescaled differences `ε ^ (-j) (J_ε - 1)` are bounded by `D / c ^ j` for `ε > 0`.
-  set A : ℝ → H^{s}(E, F) →L[ℂ] H^{s - j}(E, F) := fun ε ↦
-    ((ε ^ (-j) : ℝ) : ℂ) • (mollifierCLM θ ε (s - j) s - inclusion (sub_le_self s hj))
-  have hA (ε : ℝ) (hε : 0 < ε) (u : H^{s}(E, F)) :
-      ‖A ε u‖ = ε ^ (-j) * ‖mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u‖ := by
-    rw [smul_apply, sub_apply, norm_smul, Complex.norm_real,
-      Real.norm_of_nonneg (Real.rpow_nonneg hε.le _)]
-  refine (ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact (A := A)
-    (C := D / c ^ j) ?_
-    (fun u ↦ ?_) hK).congr ?_
+  refine (ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact
+    (A := fun ε ↦
+      ((ε ^ (-j) : ℝ) : ℂ) • (mollifierCLM θ ε (s - j) s - inclusion (sub_le_self s hj)))
+    (C := D / c ^ j) ?_ (fun u ↦ ?_) hK).congr ?_
   · filter_upwards [hpos] with ε hε
-    refine ContinuousLinearMap.opNorm_le_bound _ hB0 fun u ↦ ?_
-    rw [hA ε hε]
-    calc ε ^ (-j) * ‖mollifierCLM θ ε (s - j) s u - inclusion (sub_le_self s hj) u‖
-        ≤ ε ^ (-j) * (D * (ε / c) ^ j * ‖u‖) :=
-          mul_le_mul_of_nonneg_left
-            (norm_mollifierCLM_sub_inclusion_le θ hε hj hc hθc hD u) (Real.rpow_nonneg hε.le _)
-      _ = D / c ^ j * ‖u‖ := by
-          rw [Real.div_rpow hε.le hc.le, Real.rpow_neg hε.le]
-          field_simp [(Real.rpow_pos_of_pos hε j).ne']
+    exact ContinuousLinearMap.opNorm_le_bound _ hB0
+      (norm_rpow_neg_smul_mollifierCLM_sub_inclusion_le θ hε hj hc hθc hD)
   · refine (tendsto_rpow_neg_mul_norm_mollifierCLM_sub θ hθ hj u).congr' ?_
     filter_upwards [hpos] with ε hε
-    rw [hA ε hε]
+    rw [smul_apply, sub_apply]
+    exact (RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _).symm
   · filter_upwards [hpos] with ε hε u _
-    exact hA ε hε u
+    dsimp only
+    rw [smul_apply, sub_apply]
+    exact RCLike.norm_ofReal_smul_of_nonneg (Real.rpow_nonneg hε.le _) _
 
 end BesselPotentialSpace
