@@ -65,7 +65,7 @@ theorem costandardι_hom :
 /-- The costandard admits no nonzero map into an excluded injective module. -/
 theorem costandard_hom_eq_zero (j : I) (hji : ¬j ≤ i) [Injective (E j)]
     (f : costandard E i ⟶ E j) : f = 0 :=
-  Module.hom_cotraceSubmodule_eq_zero (fun k : {k // ¬k ≤ i} ↦ E k) (E i) ⟨j, hji⟩ f
+  Module.cotraceSubmodule_hom_eq_zero (fun k : {k // ¬k ≤ i} ↦ E k) (E i) ⟨j, hji⟩ f
 
 /-- A nonzero map between costandards forces the label of the target to lie below
 the label of the source. Only the ambient module at the target label must be injective. -/

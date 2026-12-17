@@ -220,7 +220,7 @@ theorem cotraceHomEquiv_symm_apply (hN : ∀ j (f : N ⟶ E j), f = 0) (g : N �
   rfl
 
 /-- An injective member of the family receives only zero maps from the cotrace. -/
-theorem hom_cotraceSubmodule_eq_zero (j : J) [Injective (E j)]
+theorem cotraceSubmodule_hom_eq_zero (j : J) [Injective (E j)]
     (f : cotraceSubmodule E M ⟶ E j) : f = 0 := by
   obtain ⟨g, rfl⟩ := Injective.factors f (cotraceι E M)
   exact (range_le_cotraceFamily_iff_comp_eq_zero E M (cotraceSubmodule E M) (cotraceι E M)).1
@@ -229,16 +229,16 @@ theorem hom_cotraceSubmodule_eq_zero (j : J) [Injective (E j)]
 variable [∀ j, Injective (E j)]
 
 /-- The cotrace of an injective family belongs to its left orthogonal. -/
-theorem cotraceSubmodule_leftOrthogonal :
+theorem leftOrthogonal_cotraceSubmodule :
     (ObjectProperty.ofObj E).leftOrthogonal (cotraceSubmodule E M) :=
-  (leftOrthogonal_ofObj_iff E _).2 (fun j ↦ hom_cotraceSubmodule_eq_zero E M j)
+  (leftOrthogonal_ofObj_iff E _).2 (fun j ↦ cotraceSubmodule_hom_eq_zero E M j)
 
 /-- The cotrace functor with values in the left orthogonal of the injective family. -/
 @[expose, implicit_reducible]
 def cotraceCoreflector :
     ModuleCat.{v} R ⥤ (ObjectProperty.ofObj E).leftOrthogonal.FullSubcategory :=
   (ObjectProperty.ofObj E).leftOrthogonal.lift (cotraceSubmoduleFunctor E)
-    (fun X ↦ cotraceSubmodule_leftOrthogonal E X)
+    (fun X ↦ leftOrthogonal_cotraceSubmodule E X)
 
 /-- The underlying module of the coreflection is the cotrace. -/
 @[simp]
