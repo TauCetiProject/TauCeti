@@ -30,7 +30,7 @@ with `f(0) = 0`, write `f = h²` with `h = √f`; then `f(x⋆x) = y⋆y` and `f
 Otherwise both sides are the trace of `0`. Taking `f(t) = t^{p/2}` in
 `TauCeti.map_cfcₙ_star_mul_self_of_map_star_mul_self` gives adjoint invariance of
 absolute moments
-(`TauCeti.map_abs_nnrpow_star_of_map_star_mul_self`), hence of the trace gauge
+(`TauCeti.map_abs_star_nnrpow_of_map_star_mul_self`), hence of the trace gauge
 and its finite locus.
 
 ## Main results
@@ -39,7 +39,7 @@ and its finite locus.
 * `TauCeti.IsTrace.map_conjStar_of_mem_unitary`: unitary invariance.
 * `TauCeti.map_cfcₙ_star_mul_self_of_map_star_mul_self`: adjoint invariance,
   `τ(f(x⋆x)) = τ(f(xx⋆))`.
-* `TauCeti.map_abs_nnrpow_star_of_map_star_mul_self` gives
+* `TauCeti.map_abs_star_nnrpow_of_map_star_mul_self` gives
   `τ(|b⋆|^p) = τ(|b|^p)` for every `p ≥ 0`.
 
 ## References
@@ -116,7 +116,7 @@ theorem map_cfcₙ_star_mul_self_of_map_star_mul_self (hτ : ∀ x : B, τ (star
   rw [← h₁, ← hy₁, hτ, hy₂, h₂]
 
 /-- If `τ(x⋆x) = τ(xx⋆)` for all `x`, then `τ(|b⋆|^p) = τ(|b|^p)` for every `p ≥ 0`. -/
-theorem map_abs_nnrpow_star_of_map_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
+theorem map_abs_star_nnrpow_of_map_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
     (p : ℝ≥0) (b : B) :
     τ (CFC.abs (star b) ^ p) = τ (CFC.abs b ^ p) := by
   rw [CFC.abs_nnrpow, CFC.abs_nnrpow, star_star,

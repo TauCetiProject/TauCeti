@@ -76,7 +76,7 @@ theorem powIntegrable_two : powIntegrable τ 2 = sqIntegrable τ := by
 theorem traceGauge_star_of_map_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
     (p : ℝ≥0) (b : B) :
     traceGauge τ p (star b) = traceGauge τ p b := by
-  rw [traceGauge_def, traceGauge_def, map_abs_nnrpow_star_of_map_star_mul_self hτ]
+  rw [traceGauge_def, traceGauge_def, map_abs_star_nnrpow_of_map_star_mul_self hτ]
 
 /-- The adjoint-square identity makes each finite locus self-adjoint. -/
 @[simp high]
@@ -84,7 +84,7 @@ theorem star_mem_powIntegrable_iff_of_map_star_mul_self
     (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
     {b : B} :
     star b ∈ powIntegrable τ p ↔ b ∈ powIntegrable τ p := by
-  rw [mem_powIntegrable, mem_powIntegrable, map_abs_nnrpow_star_of_map_star_mul_self hτ]
+  rw [mem_powIntegrable, mem_powIntegrable, map_abs_star_nnrpow_of_map_star_mul_self hτ]
 
 /-- A trace gives zero gauge to zero at every positive exponent. -/
 @[simp high]
