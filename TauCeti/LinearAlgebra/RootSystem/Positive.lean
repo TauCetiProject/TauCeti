@@ -677,9 +677,7 @@ theorem root_add_ne_zero_of_mem_posRoots_of_mem_posRootCone {i : ι} (hi : i ∈
 nonnegative integer combination of the simple roots, and a positive root is never cancelled inside
 that cone.
 
-This is the integral form of the statement that the positive roots lie in an open half space. It is
-what rules out a cycle of weights each obtained from the previous one by adding a positive root, and
-so is the reason a maximal weight exists. -/
+This is the integral form of the statement that the positive roots lie in an open half space. -/
 theorem sum_root_ne_zero_of_mem_posRoots {κ : Type*} {s : Finset κ} (hs : s.Nonempty) {f : κ → ι}
     (hf : ∀ x ∈ s, f x ∈ posRoots P b) :
     ∑ x ∈ s, P.root (f x) ≠ 0 := by
