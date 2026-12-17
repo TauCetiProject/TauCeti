@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
-import TauCeti.Probability.LargeDeviations.GartnerEllis
+import TauCeti.Probability.LargeDeviations.GartnerEllis.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!
