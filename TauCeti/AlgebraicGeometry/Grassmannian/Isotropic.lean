@@ -159,7 +159,7 @@ theorem schemeIsotropicLocusHomEquiv_apply_comp_subschemeι (ω : LinearMap.Bili
 classified by `h` followed by the inclusion into the Grassmannian scheme. -/
 @[simp]
 theorem toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (ω : LinearMap.BilinForm R M)
-    {A : Type u} [CommRing A] [Algebra R A]
+    {A : Type u} [CommRing A] [_alg : Algebra R A]
     (h : {h : Spec (.of A) ⟶ (schemeIsotropicLocus k ω).subscheme //
       h ≫ (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k =
         Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
@@ -185,8 +185,7 @@ theorem exists_field_point_le_orthogonal {ω : LinearMap.BilinForm R M}
   let N := (schemeIsotropicLocusHomEquiv k ω K).symm ⟨Z.fromSpecResidueField x, hφ.symm⟩
   have hp : toSchemeHom N.val =
       Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι :=
-    -- Use the algebra structure induced by the chosen structure morphism.
-    @toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply R _ M _ _ k ω K _ alg
+    toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (A := K) (_alg := alg) ω
       ⟨Z.fromSpecResidueField x, hφ.symm⟩
   have hpx : toSchemeHom N.val (default : Spec (.of K)) =
       (schemeIsotropicLocus k ω).subschemeι x := by
