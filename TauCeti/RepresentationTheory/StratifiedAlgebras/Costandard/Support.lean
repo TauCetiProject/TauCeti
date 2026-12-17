@@ -18,10 +18,6 @@ simple. The containment test uses injective envelopes of simples at excluded lab
 The Hom criterion needs an injective envelope at i, but only essential images of the
 listed simples at excluded labels.
 
-Dually, for projective covers of the listed simples, a supported finite-length module
-has the i-th simple as a composition factor exactly when it receives a nonzero map
-from the i-th standard quotient.
-
 ## References
 
 * V. Dlab and C. M. Ringel, [The module theoretical approach to quasi-hereditary

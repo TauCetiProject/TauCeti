@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 import TauCeti.Algebra.Module.Injective.Hom
+import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.RingTheory.SimpleModule.Essential
 
 /-!
@@ -39,8 +40,8 @@ theorem exists_ne_zero_of_jordanHolderMultiplicity_ne_zero [Module.Injective R I
     [IsNoetherian R M] [IsArtinian R M] (h : jordanHolderMultiplicity R M S ≠ 0) :
     ∃ f : M →ₗ[R] I, f ≠ 0 := by
   obtain ⟨N, P, _, ⟨a⟩⟩ := exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero h
-  exact exists_ne_zero_of_surjective_from_submodule he
-    (q := a.toLinearMap ∘ₗ P.mkQ) (a.surjective.comp P.mkQ_surjective)
+  have hq : Function.Surjective (a.toLinearMap ∘ₗ P.mkQ) := a.surjective.comp P.mkQ_surjective
+  exact exists_ne_zero_of_submodule (mt (LinearMap.comp_eq_zero_iff_of_surjective hq e).mp he)
 
 variable [IsSimpleModule R S]
 
@@ -83,8 +84,8 @@ theorem exists_surjective_from_submodule_iff_exists_ne_zero (M : Type*) [AddComm
   · rintro ⟨N, q, hq⟩
     have := IsSimpleModule.nontrivial R S
     have := he.moduleInjective
-    exact exists_ne_zero_of_surjective_from_submodule
-      (LinearMap.ne_zero_of_injective he.injective) hq
+    exact exists_ne_zero_of_submodule (mt (LinearMap.comp_eq_zero_iff_of_surjective hq e).mp
+      (LinearMap.ne_zero_of_injective he.injective))
   · rintro ⟨f, hf⟩
     let a := (LinearEquiv.ofInjective e he.injective).symm
     refine ⟨_, a.toLinearMap ∘ₗ f.submoduleComap (LinearMap.range e), a.surjective.comp ?_⟩

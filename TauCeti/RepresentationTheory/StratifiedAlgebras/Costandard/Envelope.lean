@@ -69,11 +69,10 @@ theorem hom_eq_zero_of_not_le_iff [Simple S] {ι : ∀ j, ¬j ≤ i → (L j ⟶
     (hL : ∀ j, ¬j ≤ i → Simple (L j)) (hι : ∀ j hj, IsEssentialMono (ι j hj)) :
     (∀ j, ¬j ≤ i → ∀ f : S ⟶ E j, f = 0) ↔
       ∀ j, Nonempty (S ≅ L j) → j ≤ i := by
-  have h := Module.leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero E
-    {j | j ≤ i} S
-  rw [leftOrthogonal_ofObj_iff, Subtype.forall] at h
-  refine h.trans (forall_congr' fun j ↦ not_imp_not.symm.trans
-    ((imp_congr_right fun hj ↦ not_congr ?_).trans not_imp_not))
+  have h := leftOrthogonal_ofObj_iff (fun j : {j // ¬j ≤ i} ↦ E j) S
+  rw [Subtype.forall] at h
+  refine h.symm.trans (Module.leftOrthogonal_ofObj_compl_iff_of_iff E {j | j ≤ i} S ?_)
+  intro j hj
   have := hL j hj
   obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).1 (hι j hj)
   rw [← hess.nonempty_linearEquiv_iff_exists_ne_zero hinj]

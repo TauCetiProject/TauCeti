@@ -44,9 +44,8 @@ the corresponding simple subquotients. -/
 theorem leftOrthogonal_iff_forall_simple_subquotient :
     (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
       ∀ j, (∃ (N : Submodule R M) (q : N →ₗ[R] L j), Function.Surjective q) → j ∈ s := by
-  rw [Module.leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero]
-  refine forall_congr' fun j ↦ not_imp_not.symm.trans
-    ((imp_congr_right fun hj ↦ not_congr ?_).trans not_imp_not)
+  refine Module.leftOrthogonal_ofObj_compl_iff_of_iff E s M ?_
+  intro j hj
   have := hL j hj
   exact ((hι j hj).exists_surjective_from_submodule_iff_exists_ne_zero M).symm
 
@@ -54,9 +53,8 @@ theorem leftOrthogonal_iff_forall_simple_subquotient :
 theorem leftOrthogonal_iff_jordanHolderMultiplicity [IsNoetherian R M] [IsArtinian R M] :
     (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
       ∀ j, jordanHolderMultiplicity R M (L j) ≠ 0 → j ∈ s := by
-  rw [Module.leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero]
-  refine forall_congr' fun j ↦ not_imp_not.symm.trans
-    ((imp_congr_right fun hj ↦ not_congr ?_).trans not_imp_not)
+  refine Module.leftOrthogonal_ofObj_compl_iff_of_iff E s M ?_
+  intro j hj
   have := hL j hj
   exact ((hι j hj).jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero M).symm
 

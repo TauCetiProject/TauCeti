@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.Algebra.Module.Submodule.Equiv
-public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.Algebra.Module.Cotrace.Basic
@@ -275,5 +275,11 @@ def cotraceAdjunction :
 theorem cotraceAdjunction_counit_app :
     (cotraceAdjunction E).counit.app M = cotraceι E M := by
   simp [cotraceAdjunction, Functor.FullyFaithful.homEquiv]
+
+/-- The left orthogonal of an injective family is coreflective in the module category. -/
+instance instCoreflectiveLeftOrthogonalOfObj :
+    Coreflective (ObjectProperty.ofObj E).leftOrthogonal.ι where
+  R := cotraceCoreflector E
+  adj := cotraceAdjunction E
 
 end TauCeti.Module

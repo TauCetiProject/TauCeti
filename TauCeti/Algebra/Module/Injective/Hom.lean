@@ -20,8 +20,8 @@ as occur in projective presentations over non-hereditary algebras. As a further 
 annihilator inclusion characterizes the existence of a linear map with one prescribed value.
 The identification is natural in commutative squares of kernels
 (`LinearMap.cokernelEquivDualKer_symm_arrowCongr_comp`).
-A nonzero map from a subquotient into an injective module also yields a nonzero map from
-the ambient module (`TauCeti.exists_ne_zero_of_surjective_from_submodule`).
+A nonzero map from a submodule into an injective module also yields a nonzero map from
+the ambient module (`TauCeti.exists_ne_zero_of_submodule`).
 -/
 
 public section
@@ -138,14 +138,13 @@ theorem exists_linearMap_apply_eq_iff_forall_smul_eq_zero {S : Type u} [Ring S]
     (LinearMap.exists_comp_eq_iff_ker_le
       (LinearMap.toSpanSingleton S M a) (LinearMap.toSpanSingleton S Q x))
 
-variable {R : Type*} [Ring R] {S : Type*} [AddCommMonoid S] [Module R S]
-  {I : Type w} [AddCommGroup I] [Module R I] {e : S →ₗ[R] I}
+variable {R : Type*} [Ring R] {I : Type w} [AddCommGroup I] [Module R I]
 
-/-- A nonzero map from a subquotient to an injective module gives a nonzero map from
-the ambient module. No simplicity or essentiality assumption is needed. -/
-theorem exists_ne_zero_of_surjective_from_submodule [Module.Injective R I] (he : e ≠ 0)
+/-- A nonzero map from a submodule into an injective module gives a nonzero map
+from the ambient module. -/
+theorem exists_ne_zero_of_submodule [Module.Injective R I]
     {M : Type*} [AddCommMonoid M] [Module R M] [Small.{w} M]
-    {N : Submodule R M} {q : N →ₗ[R] S} (hq : Function.Surjective q) :
+    {N : Submodule R M} {g : N →ₗ[R] I} (hg : g ≠ 0) :
     ∃ f : M →ₗ[R] I, f ≠ 0 := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
   -- Transport the inclusion along equivalences into the universe of `I`.
@@ -153,10 +152,10 @@ theorem exists_ne_zero_of_surjective_from_submodule [Module.Injective R I] (he :
   let b := Shrink.linearEquiv.{w} R N
   obtain ⟨f, hf⟩ := Module.Injective.out (a.symm.toLinearMap ∘ₗ N.subtype ∘ₗ b.toLinearMap)
     (a.symm.injective.comp (N.injective_subtype.comp b.injective))
-    (e ∘ₗ q ∘ₗ b.toLinearMap)
-  refine ⟨f ∘ₗ a.symm.toLinearMap, fun h ↦ he ?_⟩
+    (g ∘ₗ b.toLinearMap)
+  refine ⟨f ∘ₗ a.symm.toLinearMap, fun h ↦ hg ?_⟩
   ext x
-  obtain ⟨y, rfl⟩ := hq.comp b.surjective x
+  obtain ⟨y, rfl⟩ := b.surjective x
   exact (hf y).symm.trans (LinearMap.congr_fun h (b y))
 
 end TauCeti

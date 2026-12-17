@@ -39,6 +39,19 @@ theorem leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero
     (ModuleCat.homAddEquiv.toEquiv.exists_congr fun _ ↦
       ModuleCat.homAddEquiv.map_ne_zero_iff.symm) Iff.rfl
 
+/-- A support test can replace nonvanishing of linear maps at the excluded labels.
+No comparison at the allowed labels is required. -/
+theorem leftOrthogonal_ofObj_compl_iff_of_iff
+    (s : Set J) (M : ModuleCat.{v} R) {Q : J → Prop}
+    (h : ∀ j ∉ s, (∃ f : M →ₗ[R] E j, f ≠ 0) ↔ Q j) :
+    (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
+      ∀ j, Q j → j ∈ s := by
+  rw [leftOrthogonal_ofObj_compl_iff_forall_mem_of_exists_linearMap_ne_zero]
+  refine forall_congr' fun j ↦ ?_
+  by_cases hj : j ∈ s
+  · simp [hj]
+  · rw [h j hj]
+
 variable [∀ j, Injective (E j)]
 
 /-- A monomorphism takes values in the cotrace of an injective family if and only if
