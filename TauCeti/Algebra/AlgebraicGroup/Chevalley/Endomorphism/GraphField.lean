@@ -13,7 +13,6 @@ public import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.DiagramOrbit
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.GraphAutomorphism
-import TauCeti.Algebra.Ring.Card
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Card
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Based
@@ -420,14 +419,12 @@ theorem
             ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
           (t.scChevalleyDatum ht).subsystemPoints
             {γ | (t.diagramRootPerm ht hσ).SameCycle α γ} K⁆ := by
-  obtain ⟨a, ha0, ha1⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hK
-  have ha := mem_frobeniusFixedSubfield.mp a.property
-  rw [← iterateFrobenius_def, iterateFrobenius_mul_apply] at ha
-  have ha1' : (a : K) ^ 2 ≠ 1 := mod_cast ha1
+  obtain ⟨s, hs, hs1⟩ :=
+    exists_unit_iterateFrobenius_eq_self_isUnit_sq_sub_one_of_four_le_enatCard hK
+  rw [iterateFrobenius_mul_apply] at hs
   rw [ChevalleyDatum.frobenius_def]
   exact t.fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_le_commutator_torusPoints
-    ht hσ horth (iterateFrobenius K p m) (s := Units.mk0 (a : K) (mod_cast ha0)) ha
-    (sub_ne_zero.mpr ha1').isUnit
+    ht hσ horth (iterateFrobenius K p m) hs hs1
 
 /-- **The fixed points of the positive unipotent subgroup under a graph–field endomorphism with
 non-adjacent node cycles lie in their commutator with the fixed points of the torus.** Let
@@ -478,14 +475,11 @@ theorem
         fixedSubgroup ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp
             ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
           (t.scChevalleyDatum ht).positivePoints K⁆ := by
-  obtain ⟨a, ha0, ha1⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hK
-  have ha := mem_frobeniusFixedSubfield.mp a.property
-  rw [← iterateFrobenius_def] at ha
-  have ha1' : (a : K) ^ 2 ≠ 1 := mod_cast ha1
+  obtain ⟨s, hs, hs1⟩ :=
+    exists_unit_iterateFrobenius_eq_self_isUnit_sq_sub_one_of_four_le_enatCard hK
   rw [ChevalleyDatum.frobenius_def]
   exact t.fixedSubgroup_chevalleyGraphAut_comp_map_inf_positivePoints_le_commutator_torusPoints
-    ht hσ horth (iterateFrobenius K p m) (s := Units.mk0 (a : K) (mod_cast ha0)) ha
-    (sub_ne_zero.mpr ha1').isUnit
+    ht hσ horth (iterateFrobenius K p m) hs hs1
 
 end NonAdjacentCycles
 
