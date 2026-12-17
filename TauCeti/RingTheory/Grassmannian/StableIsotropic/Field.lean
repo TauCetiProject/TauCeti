@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Grassmannian.StableIsotropic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.SemisimpleRank
+import TauCeti.LinearAlgebra.Dimension.RestrictScalarsQuotient
 
 /-!
 # Component ranks for isotropic submodules over an étale algebra
@@ -53,19 +54,6 @@ theorem eq_orthogonal_and_nonempty_linearEquiv_pi_of_restrictScalars_eq (hB : B.
   have := IsArtinianRing.isSemisimpleRing_of_isReduced E
   exact ⟨horth, nonempty_linearEquiv_pi_of_eq_orthogonal hB.2 e horth⟩
 
-omit [Algebra.Etale K E] in
-private theorem finrank_quotient_restrictScalars [Module.Finite K E]
-    (e : M ≃ₗ[E] (Fin (2 * d) → E))
-    {W : Submodule E M} (h : Nonempty (W ≃ₗ[E] (Fin d → E))) :
-    finrank K (M ⧸ W.restrictScalars K) = d * finrank K E := by
-  have := Module.Finite.equiv (e.symm.restrictScalars K)
-  obtain ⟨f⟩ := h
-  have hq := (W.restrictScalars K).finrank_quotient_add_finrank
-  rw [((W.restrictScalarsEquiv K).trans f).restrictScalars K |>.finrank_eq,
-    (e.restrictScalars K).finrank_eq, finrank_pi_fintype, finrank_pi_fintype] at hq
-  simp [mul_assoc] at hq
-  omega
-
 /-- Forgetting to the ground field identifies the free isotropic submodules of half rank
 with the isotropic submodules of the prescribed total codimension. -/
 noncomputable def restrictScalarsIsotropicEquiv (hB : B.Nondegenerate)
@@ -77,9 +65,11 @@ noncomputable def restrictScalarsIsotropicEquiv (hB : B.Nondegenerate)
   have := Module.Finite.equiv (e.symm.restrictScalars K)
   refine Equiv.ofBijective (fun W ↦ ⟨⟨W.val.restrictScalars K, inferInstance, inferInstance,
     fun p ↦ ?_⟩, W.val, rfl, W.property.2⟩) ?_
-  · simp only [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id,
-      finrank_quotient_restrictScalars e W.property.1,
-      hk]
+  · obtain ⟨f⟩ := W.property.1
+    have hdim := TauCeti.finrank_quotient_restrictScalars_of_equiv_pi (K := K) e f
+    have hd : 2 * d - d = d := by omega
+    rw [hd] at hdim
+    simp only [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id, hdim, hk]
   · constructor
     · intro U V h
       exact Subtype.ext (Submodule.restrictScalars_injective K E M
