@@ -106,7 +106,10 @@ theorem map_add_right_locationLaw (η : ℝ → ℝ) (θ t : ℝ) :
   simp only [locationLaw_def, map_add_right_withDensity, sub_sub, add_comm t θ]
 
 /-- If the density `η` is symmetric about `0`, the reflection `x ↦ 2 * θ - x` about `θ` preserves
-the location law at `θ`. -/
+the location law at `θ`.
+
+Adapted from B. Braams, `lean-CKSD`, `CKSD/Asymptotics/Semiparametric.lean`
+(`measurePreserving_reflect_locationLaw`). -/
 theorem measurePreserving_sub_left_locationLaw (hsymm : ∀ᵐ x, η (-x) = η x) (θ : ℝ) :
     MeasurePreserving (2 * θ - ·) (locationLaw η θ) (locationLaw η θ) := by
   have hρ : MeasurePreserving (fun x : ℝ ↦ 2 * θ - x) volume volume :=
@@ -117,8 +120,7 @@ theorem measurePreserving_sub_left_locationLaw (hsymm : ∀ᵐ x, η (-x) = η x
     ← hρ.setLIntegral_comp_preimage_emb (MeasurableEquiv.subLeft (2 * θ)).measurableEmbedding
       (fun x ↦ ENNReal.ofReal (η (x - θ))) s]
   refine lintegral_congr_ae (ae_restrict_of_ae ((hsub.ae hsymm).mono fun x hx ↦ ?_))
-  simp only [← hx]
-  ring_nf
+  simp only [show 2 * θ - x - θ = -(x - θ) by ring, hx]
 
 /-- Every translate of a probability density gives a probability measure. -/
 theorem _root_.Filter.EventuallyLE.isProbabilityMeasure_locationLaw

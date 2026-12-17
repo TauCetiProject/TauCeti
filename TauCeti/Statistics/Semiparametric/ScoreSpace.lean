@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Gram.Projection
 public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
+import TauCeti.MeasureTheory.Function.L2Space.MeasurePreserving
 
 /-!
 # Hilbert geometry of score spaces
@@ -58,6 +59,9 @@ semiparametric efficiency theory. The generic `L²` background lives in its meas
   `MeasureTheory.Measure.starProjection_tangentSpace_union_of_isOrtho`: tangent space of a union,
   orthogonal sum decomposition, and additivity of projections.
 * `MeasureTheory.Measure.efficientScore_efficientScore`: idempotence of `efficientScore`.
+* `MeasureTheory.Measure.efficientScore_eq_self_of_measurePreserving`: a score that a
+  measure-preserving map sends to its negative is its own efficient score relative to nuisance
+  scores that are invariant under the map.
 * `MeasureTheory.Measure.posSemidef_informationMatrix` and
   `MeasureTheory.Measure.posSemidef_efficientInformationMatrix`: positive semidefiniteness.
 * `MeasureTheory.Measure.posDef_informationMatrix_iff` and
@@ -273,6 +277,18 @@ theorem inner_efficientScore_eq_zero_of_mem {P : Measure X} (N : Set (Lp ℝ 2 P
 theorem efficientScore_eq_self_iff {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) :
     efficientScore P N ℓ = ℓ ↔ ∀ g ∈ N, ⟪g, ℓ⟫_ℝ = 0 := by
   rw [efficientScore_def, Submodule.starProjection_eq_self_iff, mem_orthogonal_tangentSpace_iff]
+
+/-- If `T` preserves `P`, the score `ℓ` changes sign under `T`, and every nuisance score in `N` is
+invariant under `T`, then `ℓ` is orthogonal to `N`, so it is its own efficient score.
+
+This generalizes the symmetry argument in B. Braams, `lean-CKSD`,
+`CKSD/Asymptotics/Semiparametric.lean` (`efficientScore_locationScore_eq`). -/
+theorem efficientScore_eq_self_of_measurePreserving
+    {P : Measure X} {T : X → X} (hT : MeasurePreserving T P P)
+    {N : Set (Lp ℝ 2 P)} {ℓ : Lp ℝ 2 P} (hN : ∀ u ∈ N, u ∘ T =ᵐ[P] u) (hℓ : ℓ ∘ T =ᵐ[P] -ℓ) :
+    efficientScore P N ℓ = ℓ :=
+  (efficientScore_eq_self_iff N ℓ).2 fun u hu ↦
+    L2.inner_eq_zero_of_measurePreserving hT (hN u hu) hℓ
 
 /-- The efficient score vanishes if and only if `ℓ` lies in the nuisance tangent space. -/
 theorem efficientScore_eq_zero_iff {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) :

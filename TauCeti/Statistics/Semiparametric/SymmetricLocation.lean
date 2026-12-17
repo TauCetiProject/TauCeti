@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Statistics.Experiments.Location
 public import TauCeti.Statistics.Semiparametric.ScoreSpace
-import TauCeti.MeasureTheory.Function.L2Space.MeasurePreserving
 
 /-!
 # The efficient score of the symmetric location model
@@ -20,15 +19,11 @@ the law of `X`, so even and odd functions are orthogonal in `L²`. The efficient
 therefore the location score itself, and the efficient information is the Fisher information for
 location `∫ η'² / η`: not knowing the shape of the symmetric density costs no information.
 
-The orthogonality holds for every measure `P` and every transformation `T` that preserves `P`: if
-the nuisance scores are invariant under `T` and the score `ℓ` changes sign under `T`, then `ℓ` is
-its own efficient score.
+The proof applies `MeasureTheory.Measure.efficientScore_eq_self_of_measurePreserving` to this
+reflection.
 
 ## Main results
 
-* `MeasureTheory.Measure.efficientScore_eq_self_of_measurePreserving`: a score that a
-  measure-preserving map sends to its negative is its own efficient score relative to nuisance
-  scores that are invariant under the map.
 * `TauCeti.efficientScore_symmetricLocation`: in the symmetric location model the efficient score
   is the location score, and the efficient information is the Fisher information for location.
 
@@ -46,15 +41,6 @@ public section
 
 open MeasureTheory MeasureTheory.Measure
 open scoped RealInnerProductSpace
-
-/-- If `T` preserves `P`, the score `ℓ` changes sign under `T`, and every nuisance score in `N` is
-invariant under `T`, then `ℓ` is orthogonal to `N`, so it is its own efficient score. -/
-theorem MeasureTheory.Measure.efficientScore_eq_self_of_measurePreserving {X : Type*}
-    [MeasurableSpace X] {P : Measure X} {T : X → X} (hT : MeasurePreserving T P P)
-    {N : Set (Lp ℝ 2 P)} {ℓ : Lp ℝ 2 P} (hN : ∀ u ∈ N, u ∘ T =ᵐ[P] u) (hℓ : ℓ ∘ T =ᵐ[P] -ℓ) :
-    efficientScore P N ℓ = ℓ :=
-  (efficientScore_eq_self_iff N ℓ).2 fun u hu ↦
-    L2.inner_eq_zero_of_measurePreserving hT (hN u hu) hℓ
 
 namespace TauCeti
 

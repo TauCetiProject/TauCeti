@@ -15,6 +15,9 @@ If a map `T` preserves the measure `μ`, a function of `L²(μ)` that is invaria
 orthogonal to every function of `L²(μ)` that changes sign under `T`
 (`MeasureTheory.L2.inner_eq_zero_of_measurePreserving`). For the reflection `T x = -x` of a
 symmetric measure this is the orthogonality of even and odd functions.
+
+This generalizes the orthogonality argument adapted from B. Braams, `lean-CKSD`,
+`CKSD/Asymptotics/Semiparametric.lean` (`efficientScore_locationScore_eq`).
 -/
 
 public section

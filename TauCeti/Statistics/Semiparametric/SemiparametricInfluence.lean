@@ -68,8 +68,8 @@ theorem inner_sum_inv_smul_efficientScore (hI : (efficientInformationMatrix P N 
     ⟪∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l),
       ∑ l, a l • ℓ l + g⟫_ℝ = a j := by
   have hsymm (l : κ) : (efficientInformationMatrix P N ℓ)⁻¹ j l =
-      (efficientInformationMatrix P N ℓ)⁻¹ l j := by
-    simpa using (hI.isHermitian.inv.apply j l).symm
+      (efficientInformationMatrix P N ℓ)⁻¹ l j :=
+    hI.isHermitian.inv.isSymm.apply l j
   have horth : ∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l) ∈
       (tangentSpace P N).toSubmoduleᗮ :=
     sum_mem fun l _ ↦ Submodule.smul_mem _ _ (efficientScore_mem_orthogonal N (ℓ l))
@@ -143,13 +143,11 @@ theorem HasPathwiseDerivative.efficientCovariance_eq_inv_efficientInformationMat
     efficientCovariance F ψ' = (efficientInformationMatrix P N ℓ)⁻¹ := by
   rw [efficientCovariance_def, h.efficientInfluence_eq_sum_inv_smul_efficientScore hvalue hnuis
     hscore hI hmem, Matrix.gram_sum_smul, ← efficientInformationMatrix_def]
-  have hT : ((efficientInformationMatrix P N ℓ)⁻¹)ᵀ = (efficientInformationMatrix P N ℓ)⁻¹ := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hI.isHermitian.inv.eq
   have hmap : ((efficientInformationMatrix P N ℓ)⁻¹).map (starRingEnd ℝ) =
       (efficientInformationMatrix P N ℓ)⁻¹ := by
     ext; simp
-  rw [hT, hmap, Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hI.isUnit),
-    one_mul]
+  rw [hI.isHermitian.inv.isSymm.eq, hmap,
+    Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hI.isUnit), one_mul]
 
 omit [DecidableEq κ] in
 /-- Suppose that each path `i` has score `∑ j, dir i j • ℓ j + nuis i`, with `nuis i` in the
@@ -163,9 +161,10 @@ theorem exists_hasPathwiseDerivative_semiparametric
     ∃ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ, HasPathwiseDerivative F value ψ' := by
   classical
   obtain ⟨φ, hφ⟩ : ∃ φ : κ → Lp ℝ 2 P, ∀ i j, ⟪φ j, F.score i⟫_ℝ = dir i j :=
-    ⟨_, fun i j ↦ by
-      rw [hscore i]
-      exact inner_sum_inv_smul_efficientScore hI (dir i) (hnuis i) j⟩
+    ⟨fun j ↦ ∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l),
+      fun i j ↦ by
+        rw [hscore i]
+        exact inner_sum_inv_smul_efficientScore hI (dir i) (hnuis i) j⟩
   refine ⟨(PiLp.continuousLinearEquiv 2 ℝ fun _ : κ ↦ ℝ).symm.toContinuousLinearMap ∘L
     ContinuousLinearMap.pi fun j ↦ innerSL ℝ (φ j), hasPathwiseDerivative_iff.mpr fun i ↦ ?_⟩
   convert hvalue i using 1
