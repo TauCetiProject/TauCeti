@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Ambiguity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+public import TauCeti.MeasureTheory.Group.Inversion
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import Mathlib.Tactic.Module
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The cross-Wigner distribution
@@ -37,35 +37,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
 
-/-- Reflection of L² signals in the origin. -/
-def parity : H ≃ₗᵢ[ℂ] H :=
-  Lp.compMeasurePreservingₗᵢEquiv ℂ (Measure.measurePreserving_neg (volume : Measure E))
-    (Measure.measurePreserving_neg (volume : Measure E)) (Filter.Eventually.of_forall neg_neg)
-
-theorem coeFn_parity (g : H) : ⇑(parity g) =ᵐ[volume] fun t ↦ g (-t) :=
-  Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ (Measure.measurePreserving_neg (volume : Measure E))
-    (Measure.measurePreserving_neg (volume : Measure E)) (Filter.Eventually.of_forall neg_neg) g
-
-@[simp] theorem parity_parity (g : H) : parity (parity g) = g := by
-  have hn := Measure.measurePreserving_neg (volume : Measure E)
-  have hi : (Neg.neg ∘ Neg.neg) =ᵐ[(volume : Measure E)] id := Filter.Eventually.of_forall neg_neg
-  have hp (f : H) : parity f = Lp.compMeasurePreserving Neg.neg hn f :=
-    Lp.compMeasurePreservingₗᵢEquiv_apply ℂ hn hn hi f
-  rw [hp, hp]
-  exact Lp.leftInverse_compMeasurePreserving hn hn hi g
-
 /-- The cross-Wigner distribution, with signal first and window second. -/
 def wigner (f g : H) (z : E × E) : ℂ :=
-  (2 : ℂ) ^ Module.finrank ℝ E * ambiguity f (parity g) ((2 : ℝ) • z)
+  (2 : ℂ) ^ Module.finrank ℝ E * ambiguity f (negLpₗᵢ ℂ g) ((2 : ℝ) • z)
 
 theorem wigner_eq_ambiguity (f g : H) (z : E × E) :
     wigner f g z = (2 : ℂ) ^ Module.finrank ℝ E *
-      ambiguity f (parity g) ((2 : ℝ) • z) := (rfl)
+      ambiguity f (negLpₗᵢ ℂ g) ((2 : ℝ) • z) := (rfl)
 
 /-- Dilation and reflection reduce the Wigner distribution to a single STFT. -/
 theorem wigner_eq_stft (f g : H) (q p : E) :
     wigner f g (q, p) = (2 : ℂ) ^ Module.finrank ℝ E *
-      (Real.fourierChar (2 * ⟪q, p⟫_ℝ) : ℂ) * stft (parity g) f (q + q, p + p) := by
+      (Real.fourierChar (2 * ⟪q, p⟫_ℝ) : ℂ) * stft (negLpₗᵢ ℂ g) f (q + q, p + p) := by
   rw [wigner_eq_ambiguity, ambiguity_eq_stft, mul_assoc]
   have he : ⟪q + q, p + p⟫_ℝ / 2 = 2 * ⟪q, p⟫_ℝ := by
     simp only [inner_add_left, inner_add_right]
@@ -75,9 +58,9 @@ theorem wigner_eq_stft (f g : H) (q p : E) :
 private theorem wigner_slice (f g : H) (q : E) :
     (fun t ↦ f (q + t) * conj (g (q - t))) =ᵐ[volume]
       fun t ↦ f (t + (2 : ℝ)⁻¹ • ((2 : ℝ) • q)) *
-        conj (parity g (t - (2 : ℝ)⁻¹ • ((2 : ℝ) • q))) := by
+        conj (negLpₗᵢ ℂ g (t - (2 : ℝ)⁻¹ • ((2 : ℝ) • q))) := by
   filter_upwards [(measurePreserving_sub_right volume q).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_parity g)] with t ht
+      (coeFn_negLpₗᵢ (𝕜 := ℂ) g)] with t ht
   simp only [Function.comp_apply, neg_sub] at ht
   simp [inv_smul_smul₀, ht, add_comm]
 
@@ -99,7 +82,7 @@ theorem wigner_slice_congr {f g f' g' : E → ℂ} (hf : f =ᵐ[volume] f')
 /-- The Wigner integral is absolutely convergent at every position. -/
 theorem integrable_wigner_slice (f g : H) (q : E) :
     Integrable (fun t ↦ f (q + (2 : ℝ)⁻¹ • t) * conj (g (q - (2 : ℝ)⁻¹ • t))) :=
-  ((integrable_ambiguity_slice f (parity g) ((2 : ℝ) • q)).congr
+  ((integrable_ambiguity_slice f (negLpₗᵢ ℂ g) ((2 : ℝ) • q)).congr
     (wigner_slice f g q).symm).comp_smul (by norm_num : (2 : ℝ)⁻¹ ≠ 0)
 
 /-- The midpoint Fourier formula, valid pointwise for all square-integrable inputs. -/
@@ -137,6 +120,12 @@ theorem wigner_shift_shift (f g : H) (z w : E × E) :
     add_right_comm q _ (-x)]
   ring
 
+@[simp] theorem wigner_zero_left (g : H) (z : E × E) : wigner 0 g z = 0 := by
+  simp [wigner_eq_ambiguity]
+
+@[simp] theorem wigner_zero_right (f : H) (z : E × E) : wigner f 0 z = 0 := by
+  simp [wigner_eq_ambiguity]
+
 theorem wigner_add_left (f k g : H) (z : E × E) :
     wigner (f + k) g z = wigner f g z + wigner k g z := by
   simp [wigner_eq_ambiguity, ambiguity_add_left, mul_add]
@@ -154,22 +143,22 @@ theorem wigner_add_right (f g h : H) (z : E × E) :
   simp [wigner_eq_ambiguity, mul_left_comm]
 
 theorem continuous_wigner (f g : H) : Continuous (wigner f g) :=
-  continuous_const.mul ((continuous_ambiguity f (parity g)).comp
+  continuous_const.mul ((continuous_ambiguity f (negLpₗᵢ ℂ g)).comp
     (continuous_const_smul (2 : ℝ)))
 
 theorem norm_wigner_le (f g : H) (z : E × E) :
     ‖wigner f g z‖ ≤ 2 ^ Module.finrank ℝ E * (‖g‖ * ‖f‖) := by
   rw [wigner_eq_ambiguity, norm_mul, norm_ambiguity]
-  simpa using mul_le_mul_of_nonneg_left (norm_stft_le (parity g) f ((2 : ℝ) • z))
+  simpa using mul_le_mul_of_nonneg_left (norm_stft_le (negLpₗᵢ ℂ g) f ((2 : ℝ) • z))
     (by positivity : (0 : ℝ) ≤ 2 ^ Module.finrank ℝ E)
 
 /-- The L² Wigner distribution via the unitary phase-space dilation by one half. -/
 def wignerL2 (f g : H) : K :=
-  Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num) (ambiguityL2 f (parity g))
+  Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num) (ambiguityL2 f (negLpₗᵢ ℂ g))
 
 theorem coeFn_wignerL2 (f g : H) : ⇑(wignerL2 f g) =ᵐ[volume] wigner f g := by
   refine (Measure.coeFn_dilateLp_of_ae_eq (𝕜 := ℂ) (by norm_num : (0 : ℝ) < 2⁻¹)
-    (coeFn_ambiguityL2 f (parity g))).trans ?_
+    (coeFn_ambiguityL2 f (negLpₗᵢ ℂ g))).trans ?_
   refine Filter.Eventually.of_forall fun z ↦ ?_
   have he : ((Module.finrank ℝ (E × E) : ℝ) / (2 : ENNReal).toReal) =
       (Module.finrank ℝ E : ℝ) := by
@@ -204,9 +193,16 @@ theorem wignerL2_add_right (f g h : H) :
 @[simp] theorem norm_wignerL2 (f g : H) : ‖wignerL2 f g‖ = ‖g‖ * ‖f‖ := by
   simp [wignerL2]
 
+@[simp] theorem wignerL2_zero_left (g : H) : wignerL2 0 g = 0 := by
+  simp [← norm_eq_zero]
+
+@[simp] theorem wignerL2_zero_right (f : H) : wignerL2 f 0 = 0 := by
+  simp [← norm_eq_zero]
+
 /-- The Wigner distribution depends jointly continuously on both L² inputs. -/
 theorem continuous_wignerL2 : Continuous (fun p : H × H ↦ wignerL2 p.1 p.2) :=
   (Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num)).continuous.comp
-    (continuous_ambiguityL2.comp (continuous_fst.prodMk (parity.continuous.comp continuous_snd)))
+    (continuous_ambiguityL2.comp
+      (continuous_fst.prodMk ((negLpₗᵢ ℂ).continuous.comp continuous_snd)))
 
 end TauCeti.TimeFrequencyAnalysis

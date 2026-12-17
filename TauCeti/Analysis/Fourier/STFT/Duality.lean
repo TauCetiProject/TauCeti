@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Fourier.STFT.Symplectic
 # Symplectic Fourier duality of Wigner and ambiguity distributions
 
 Partial Fourier inversion gives the identity pointwise for Schwartz functions.
-Separate continuity in the two L² signals then yields the identity of phase-space
+Joint continuity in the two L² signals then yields the identity of phase-space
 L² classes. We use the same order of signal and window on both sides.
 -/
 

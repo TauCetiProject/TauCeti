@@ -48,7 +48,8 @@ def phaseRotation : Z ≃ₗᵢ[ℝ] Z :=
       (LinearIsometryEquiv.neg ℝ))
 
 theorem phaseRotation_apply (z : Z) :
-    phaseRotation z = WithLp.toLp 2 (z.snd, -z.fst) := (rfl)
+    phaseRotation z = WithLp.toLp 2 (z.snd, -z.fst) := by
+  simp [phaseRotation, LinearIsometryEquiv.withLpProdCongr_apply]
 
 @[simp] theorem phaseRotation_phaseRotation (z : Z) :
     phaseRotation (phaseRotation z) = -z := by

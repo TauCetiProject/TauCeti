@@ -18,7 +18,7 @@ On a finite-dimensional real inner product space with Euclidean volume, the shif
 `(x, ω)` translates by `x` and then modulates by the positive Fourier character at `ω`.
 The shift specializes the polarized representation
 `LinearMap.polarizedSchroedingerLp`. Its coefficient with the shifted window in the first slot
-is the STFT.
+is the STFT. The centered shift is the same action in symmetric coordinates.
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Chapter 3.
 -/
 
@@ -53,15 +53,16 @@ private abbrev model := (innerₗ E).polarizedSchroedingerLp χ ℂ volume 2
 private def lift (z : E × E) :=
   (innerₗ E).polarizedForm.bilinearFactorSet.canonicalSection (ofAdd (-z.1, z.2))
 
+private theorem fourierChar_coe (s : ℝ) : χ s = (Real.fourierChar s : ℂ) := by
+  rw [MonoidHom.coe_compAddChar, Function.comp_apply]
+  exact Circle.coeHom_apply _
+
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem polarizedSchroedinger_lift_apply (z : E × E) (φ : E → ℂ) (t : E) :
     (innerₗ E).polarizedSchroedinger χ ℂ (lift z) φ t =
       (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * φ (t - z.1) := by
-  have hχ (s : ℝ) : χ s = (Real.fourierChar s : ℂ) := by
-    rw [MonoidHom.coe_compAddChar, Function.comp_apply]
-    exact Circle.coeHom_apply _
   rw [LinearMap.polarizedSchroedinger_apply, lift, FactorSet.canonicalSection_apply]
-  simp [hχ, sub_eq_add_neg]
+  simp [fourierChar_coe, sub_eq_add_neg]
 
 /-- The time-frequency shift `Mω Tₓ` on complex L². -/
 def shift (z : E × E) : H →ₗᵢ[ℂ] H where
@@ -70,6 +71,26 @@ def shift (z : E × E) : H →ₗᵢ[ℂ] H where
 
 private theorem shift_apply_eq_model (z : E × E) (f : H) :
     shift z f = model (E := E) (lift z) f := rfl
+
+/-- The centered shift, the symmetric Schrödinger representation at central coordinate zero. -/
+def centeredShift (z : E × E) : H →ₗᵢ[ℂ] H where
+  toLinearMap := (innerₗ E).schroedingerLp χ ℂ volume 2
+    χ_unit aestronglyMeasurable_modulation
+    ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩
+  norm_map' := LinearMap.norm_schroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
+
+/-- Passing from polarized to symmetric coordinates contributes half the phase. -/
+theorem centeredShift_apply (z : E × E) (f : H) :
+    centeredShift z f = (Real.fourierChar (-⟪z.1, z.2⟫_ℝ / 2) : ℂ) • shift z f := by
+  rw [shift_apply_eq_model]
+  simp only [centeredShift, LinearIsometry.coe_mk, model]
+  rw [LinearMap.schroedingerLp_eq_polarizedSchroedingerLp (B := innerₗ E) (ψ := χ)
+    χ_unit aestronglyMeasurable_modulation]
+  have hs := LinearMap.polarizedSchroedingerLp_eq_smul (B := innerₗ E) (ψ := χ)
+    (V := ℂ) (p := 2) (μ := volume) χ_unit aestronglyMeasurable_modulation
+  rw [hs, hs (lift z)]
+  simp [lift, FactorSet.canonicalSection_apply, LinearMap.BilinMap.polarizationEquiv_apply,
+    LinearMap.polarizedForm_apply, fourierChar_coe, invOf_eq_inv, div_eq_mul_inv, mul_comm]
 
 /-- The shift modulates the translate of any representative almost everywhere. -/
 theorem coeFn_shift (z : E × E) (f : H) :

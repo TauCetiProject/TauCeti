@@ -9,8 +9,6 @@ public import TauCeti.Analysis.Fourier.STFT.Moyal
 public import TauCeti.Analysis.Fourier.STFT.PhaseSpace
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Lp
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -37,33 +35,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
 
-local notation "χ" => Circle.coeHom.compAddChar Real.fourierChar
-local notation "χ_unit" => (fun s ↦ (Circle.norm_coe (Real.fourierChar s) : ‖χ s‖ = 1))
-attribute [local instance] TauCeti.trivialMulDistribMulAction
-
-/-- The centered shift, the symmetric Schrödinger representation at central coordinate zero. -/
-def centeredShift (z : E × E) : H →ₗᵢ[ℂ] H where
-  toLinearMap := (innerₗ E).schroedingerLp χ ℂ volume 2
-    χ_unit aestronglyMeasurable_modulation
-    ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩
-  norm_map' := LinearMap.norm_schroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
-
-/-- Passing from polarized to symmetric coordinates contributes half the phase. -/
-theorem centeredShift_apply (z : E × E) (f : H) :
-    centeredShift z f = (Real.fourierChar (-⟪z.1, z.2⟫_ℝ / 2) : ℂ) • shift z f := by
-  apply Lp.ext
-  refine (LinearMap.coeFn_schroedingerLp (B := innerₗ E) (ψ := χ)
-    χ_unit aestronglyMeasurable_modulation
-    ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f).trans ?_
-  filter_upwards [Lp.coeFn_smul (Real.fourierChar (-⟪z.1, z.2⟫_ℝ / 2) : ℂ) (shift z f),
-    coeFn_shift z f] with t ht hf
-  rw [ht, Pi.smul_apply, hf]
-  have hχ (s : ℝ) : χ s = (Real.fourierChar s : ℂ) := by
-    rw [MonoidHom.coe_compAddChar, Function.comp_apply]
-    exact Circle.coeHom_apply _
-  simp [LinearMap.schroedinger_apply, hχ, sub_eq_add_neg, invOf_eq_inv,
-    div_eq_mul_inv, mul_comm, mul_left_comm, AddChar.map_add_eq_mul]
-
 @[simp] theorem centeredShift_zero_apply (f : H) :
     centeredShift (0 : E × E) f = f := by simp [centeredShift_apply]
 
@@ -82,9 +53,13 @@ theorem centeredShift_centeredShift (z w : E × E) (f : H) :
     centeredShift (-z) (centeredShift z f) = f := by
   simp [centeredShift_centeredShift, sigma_apply, real_inner_comm z.2 z.1]
 
+@[simp] theorem centeredShift_centeredShift_neg (z : E × E) (f : H) :
+    centeredShift z (centeredShift (-z) f) = f := by
+  simpa only [neg_neg] using centeredShift_neg_centeredShift (-z) f
+
 /-- A centered shift is unitary, with inverse given by negating the phase point. -/
 theorem centeredShift_surjective (z : E × E) : Function.Surjective (centeredShift z) :=
-  fun f ↦ ⟨centeredShift (-z) f, by simpa using centeredShift_neg_centeredShift (-z) f⟩
+  fun f ↦ ⟨centeredShift (-z) f, centeredShift_centeredShift_neg z f⟩
 
 /-- The adjoint of a centered shift is the shift at the opposite point. -/
 @[simp] theorem adjoint_centeredShift (z : E × E) :
@@ -109,6 +84,12 @@ theorem ambiguity_eq_stft (f g : H) (z : E × E) :
     neg_div, AddChar.map_neg_eq_inv, ← Circle.coe_inv_eq_conj, inv_inv]
 
 @[simp] theorem ambiguity_zero (f g : H) : ambiguity f g 0 = ⟪g, f⟫_ℂ := by
+  simp [ambiguity_apply]
+
+@[simp] theorem ambiguity_zero_left (g : H) (z : E × E) : ambiguity 0 g z = 0 := by
+  simp [ambiguity_apply]
+
+@[simp] theorem ambiguity_zero_right (f : H) (z : E × E) : ambiguity f 0 z = 0 := by
   simp [ambiguity_apply]
 
 theorem ambiguity_add_left (f k g : H) (z : E × E) :
@@ -202,6 +183,12 @@ theorem ambiguityL2_add_right (f g h : H) :
     ambiguityL2 f (c • g) = conj c • ambiguityL2 f g := by
   simp only [ambiguityL2, ← MemLp.toLp_const_smul]
   exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall (ambiguity_smul_right c f g))
+
+@[simp] theorem ambiguityL2_zero_left (g : H) : ambiguityL2 0 g = 0 := by
+  simp [← norm_eq_zero]
+
+@[simp] theorem ambiguityL2_zero_right (f : H) : ambiguityL2 f 0 = 0 := by
+  simp [← norm_eq_zero]
 
 /-- The cross-ambiguity function depends jointly continuously on both L² inputs. -/
 theorem continuous_ambiguityL2 : Continuous (fun p : H × H ↦ ambiguityL2 p.1 p.2) := by

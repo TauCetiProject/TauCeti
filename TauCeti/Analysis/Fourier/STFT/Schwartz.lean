@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Wigner
 public import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.LinearAlgebra.Prod.Slice
+import TauCeti.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Tactic.Module
 
 /-!
