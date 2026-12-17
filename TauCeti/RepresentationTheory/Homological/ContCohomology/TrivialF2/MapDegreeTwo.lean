@@ -69,7 +69,7 @@ private theorem modelEquiv_apply {G : Type u} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (y : continuousCohomology 2 (ofDiscreteModule ℤ G (trivialF2 G).V)) :
     modelEquiv G y =
       (eqToHom (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))).hom y :=
-  (rfl)
+  by simp only [modelEquiv]; rfl
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
