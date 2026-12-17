@@ -84,7 +84,7 @@ private theorem IsTransformPath.ae_iSup_le_liminf_cutoffMaximum
   rw [← htr.liminf_eq]
   exact liminf_le_liminf (hN.mono fun n hn ↦ le_iSup₂_of_le j (mem_Icc.2 hn) le_rfl)
 
-/-- A finite cutoff has terminal `L¹` norm at most `3 ‖u‖₁`. -/
+/-- The maximal transform of a finite cutoff has weak `L¹` norm at most `3 K ‖u‖₁`. -/
 private theorem cutoff_bound (hf : MartingaleOnCover f ℱ μ)
     (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) (hu : Integrable u μ)
     (hc : StronglyMeasurable[⨅ j, ℱ j] c) (hcu : eLpNorm c 1 μ ≤ eLpNorm u 1 μ)
@@ -102,8 +102,7 @@ private theorem cutoff_bound (hf : MartingaleOnCover f ℱ μ)
     simp only [cutoff, min_self, min_eq_right hnp]
   have h := hK (F := cutoff c f n) hnp
     (hf.add_sub_min hnp hc fun j ↦ hcp.sigmaIntegrable (ℱ.le j) le_rfl)
-    (fun j hj ↦ by simp [cutoff, min_eq_left hj, min_eq_left (hj.trans hnp)])
-    (fun j hj ↦ by simp [cutoff, min_eq_right hj, min_eq_right (hnp.trans hj), hnp])
+    (fun j hj ↦ add_sub_min_eq_of_le hnp hj) (fun j hj ↦ add_sub_min_eq_of_ge hnp hj)
     (by rw [hterm]; exact hcp.add ((hfp n).sub (hfp (-(n : ℤ)))))
   refine h.trans ?_
   rw [hterm]

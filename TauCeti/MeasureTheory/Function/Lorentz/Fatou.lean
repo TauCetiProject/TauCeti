@@ -32,10 +32,6 @@ theorem eLorentzNorm_top_le_of_ae_le_liminf {f : ℕ → α → ℝ≥0∞} {F :
     (hlim : ∀ᵐ x ∂μ, F x ≤ liminf (fun n ↦ f n x) atTop)
     (hbound : ∀ n, eLorentzNorm (f n) (ENNReal.ofReal r) ∞ μ ≤ C) :
     eLorentzNorm F (ENNReal.ofReal r) ∞ μ ≤ C := by
-  rcases eq_or_ne C ∞ with rfl | hC
-  · exact le_top
-  have hf (n : ℕ) : AEStronglyMeasurable (f n) μ :=
-    aestronglyMeasurable_of_eLorentzNorm_ne_top ((hbound n).trans_lt hC.lt_top).ne
   apply (ENNReal.rpow_le_rpow_iff hr).1
   apply eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le hr hF.aestronglyMeasurable
   intro t _
@@ -51,15 +47,9 @@ theorem eLorentzNorm_top_le_of_ae_le_liminf {f : ℕ → α → ℝ≥0∞} {F :
         simpa only [eNorm_eq_self] using mul_le_mul_right (measure_mono_ae hsub) _
     _ = ⨆ n, ENNReal.ofReal t ^ r * μ (A n) := by
         rw [hA.measure_iUnion, ENNReal.mul_iSup]
-    _ ≤ C ^ r := iSup_le fun n ↦ by
-      have h := (le_iSup (fun c : ℝ≥0∞ ↦ c * μ {x | c < ‖f n x‖ₑ} ^ r⁻¹)
-        (ENNReal.ofReal t)).trans (by
-          simpa only [eLorentzNorm_top_eq_iSup_mul_measure_rpow (hf n)
-            (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top,
-            ENNReal.toReal_inv, ENNReal.toReal_ofReal hr.le] using hbound n)
-      have hp := ENNReal.rpow_le_rpow h hr.le
-      rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
-        inv_mul_cancel₀ hr.ne', ENNReal.rpow_one] at hp
-      exact (mul_le_mul_right (measure_mono (Set.iInter₂_subset n le_rfl)) _).trans hp
+    _ ≤ C ^ r := iSup_le fun n ↦
+      (mul_le_mul_right (measure_mono (Set.iInter₂_subset n le_rfl)) _).trans
+        ((rpow_mul_measure_le_eLorentzNorm_top_rpow hr t).trans
+          (ENNReal.rpow_le_rpow (hbound n) hr.le))
 
 end TauCeti
