@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fin
 public import TauCeti.RepresentationTheory.Induction.PointStabilizer
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Basic
 import TauCeti.RepresentationTheory.OfMulAction.Trace
@@ -142,10 +143,6 @@ theorem char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepres
 
 /-! ### Splitting off the trivial representation when `n+2` is a unit -/
 
-private theorem isUnit_card_fin_of_isUnit {R : Type*} [Monoid R] [NatCast R] {m : ℕ}
-    (h : IsUnit (m : R)) : IsUnit (Fintype.card (Fin m) : R) := by
-  simpa only [Fintype.card_fin] using h
-
 variable {R : Type*} [CommRing R] (n : ℕ) (h : IsUnit ((n + 2 : ℕ) : R))
 
 /-- When `n+2` is a unit in `R`, the constant vectors split off `M^{(n+1,1)}` equivariantly,
@@ -168,7 +165,7 @@ theorem permutationModuleSingletonSecondRowEquivProd_apply
     (v : (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).V) :
     permutationModuleSingletonSecondRowEquivProd n h v =
       ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-        (by exact isUnit_card_fin_of_isUnit h)
+        (isUnit_card_fin_of_isUnit h)
         ((permutationModuleSingletonSecondRowIso (R := R) n).hom.hom v) :=
   -- `(rfl)`, not `rfl`: the body of `permutationModuleSingletonSecondRowEquivProd` is not
   -- `@[expose]`d, so this must not be inferred `@[defeq]`.
