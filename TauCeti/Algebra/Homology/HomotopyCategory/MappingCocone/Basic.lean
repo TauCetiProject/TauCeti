@@ -36,7 +36,8 @@ compares the mapping cone of the first map with the third term.
 * `CochainComplex.mappingCocone.fst_f`, `CochainComplex.mappingCocone.snd_v`: the components of
   the projections of the mapping cocone are those of the mapping cone.
 * `CochainComplex.mappingCocone.map`: the map of mapping cocones induced by a commutative square,
-  with its functoriality `map_id` and `map_comp`.
+  with its description `map_def` as a shifted map of mapping cones and its functoriality `map_id`
+  and `map_comp`.
 * `CochainComplex.mappingCocone.map_fst`, `CochainComplex.mappingCocone.map_f_snd_v` and
   `CochainComplex.mappingCocone.ofHom_map_comp_snd`: the projections of the mapping cocone are
   natural in commutative squares.
@@ -109,11 +110,18 @@ noncomputable def map {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁
     mappingCocone φ₁ ⟶ mappingCocone φ₂ :=
   (mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧'
 
+/-- The map of mapping cocones induced by a commutative square is the shift by `-1` of the map
+`mappingCone.map` of mapping cones. -/
+lemma map_def {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂)
+    (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂) :
+    map φ₁ φ₂ a b comm = (mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' :=
+  (rfl)
+
 /-- The identity square induces the identity of the mapping cocone. -/
 @[simp]
 lemma map_id {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
     map φ φ (𝟙 K) (𝟙 L) (by simp) = 𝟙 (mappingCocone φ) := by
-  rw [map, mappingCone.map_id]
+  rw [map_def, mappingCone.map_id]
   -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding; `exact` sees through
   -- this to apply the functoriality of the shift.
   exact CategoryTheory.Functor.map_id _ _
@@ -125,7 +133,7 @@ lemma map_comp {K₁ L₁ K₂ L₂ K₃ L₃ : CochainComplex C ℤ} (φ₁ : K
     (b' : L₂ ⟶ L₃) (comm' : φ₂ ≫ b' = a' ≫ φ₃) :
     map φ₁ φ₃ (a ≫ a') (b ≫ b') (by rw [reassoc_of% comm, comm', Category.assoc]) =
       map φ₁ φ₂ a b comm ≫ map φ₂ φ₃ a' b' comm' := by
-  rw [map, mappingCone.map_comp φ₁ φ₂ φ₃ a b comm a' b' comm']
+  rw [map_def, map_def, map_def, mappingCone.map_comp φ₁ φ₂ φ₃ a b comm a' b' comm']
   -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding; `exact` sees through
   -- this to apply the functoriality of the shift.
   exact Functor.map_comp _ _ _
@@ -136,7 +144,7 @@ lemma map_fst {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂) :
     map φ₁ φ₂ a b comm ≫ fst φ₂ = fst φ₁ ≫ a := by
   ext n : 1
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, fst_f, fst_f, map,
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, fst_f, fst_f, map_def,
     shiftFunctor_map_f']
   -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding, so the components are
   -- restated in matching types before applying the extensionality lemma.
@@ -215,7 +223,7 @@ lemma map_f_snd_v {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (p : ℤ) :
     (map φ₁ φ₂ a b comm).f p ≫ (snd φ₂).v p (p + -1) rfl =
       (snd φ₁).v p (p + -1) rfl ≫ b.f (p + -1) := by
-  rw [snd_v, snd_v, map, shiftFunctor_map_f']
+  rw [snd_v, snd_v, map_def, shiftFunctor_map_f']
   -- As in `map_fst`, the components are restated in matching
   -- types before applying the extensionality lemma for maps out of the mapping cone.
   change (mappingCone.map φ₁ φ₂ a b comm).f (p + -1) ≫

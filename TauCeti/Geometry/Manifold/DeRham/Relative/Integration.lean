@@ -151,11 +151,11 @@ def relativeDeRhamIntegration : relativeDeRhamComplex I W ⟶ relativeSmoothCoch
   CochainComplex.mappingCocone.map _ _ _ _
     (deRhamRestriction_comp_extendMap_deRhamIntegration I W)
 
-/-- Relative integration is the shift by `-1` of the map of mapping cones induced by integration on
-`M` and on `W`. -/
+/-- Relative integration is the map of mapping cocones induced by integration on `M` and on
+`W`. -/
 theorem relativeDeRhamIntegration_def :
-    relativeDeRhamIntegration I W = (CochainComplex.mappingCone.map _ _ _ _
-      (deRhamRestriction_comp_extendMap_deRhamIntegration I W))⟦(-1 : ℤ)⟧' :=
+    relativeDeRhamIntegration I W = CochainComplex.mappingCocone.map _ _ _ _
+      (deRhamRestriction_comp_extendMap_deRhamIntegration I W) :=
   (rfl)
 
 /-- In relative coordinates, relative integration integrates both components. -/
@@ -232,9 +232,9 @@ theorem relativeDeRhamIntegration_naturality (hf : ContMDiff I I' ∞ f) (hg : C
     (hfg : ∀ x, (g x : M') = f x) :
     relativeDeRhamComplex.map I W hf hfg ≫ relativeDeRhamIntegration I W =
       relativeDeRhamIntegration I' W' ≫ relativeSmoothCochainComplex.map I W hf hg hfg := by
-  rw [relativeDeRhamComplex.map_def I W hf hg, relativeDeRhamIntegration, relativeDeRhamIntegration,
-    relativeSmoothCochainComplex.map_def, ← CochainComplex.mappingCocone.map_comp,
-    ← CochainComplex.mappingCocone.map_comp]
+  rw [relativeDeRhamComplex.map_def I W hf hg, relativeDeRhamIntegration_def,
+    relativeDeRhamIntegration_def, relativeSmoothCochainComplex.map_def,
+    ← CochainComplex.mappingCocone.map_comp, ← CochainComplex.mappingCocone.map_comp]
   -- The two maps of mapping cocones agree componentwise by naturality of integration on `M` and on
   -- `W`.
   congr 1 <;> rw [← extendMap_comp, ← extendMap_comp, deRhamIntegration_naturality]

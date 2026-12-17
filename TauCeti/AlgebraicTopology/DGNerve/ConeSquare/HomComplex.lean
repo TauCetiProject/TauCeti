@@ -56,7 +56,8 @@ variable {R f}
 
 /-- On the shifted `Hom(Z, X)` summand, the comparison for the Hom complex into the mapping cone is,
 up to the Koszul sign, composition with the filling cochain of the cone triangle. -/
-theorem linearHomComplexMappingConeIso_hom_f_inl_eq_dgComp {γ : DGHom R (-1) X (mappingCone f)}
+theorem linearHomComplexMappingConeIso_hom_f_inl_eq_negOnePow_smul_dgComp
+    {γ : DGHom R (-1) X (mappingCone f)}
     (hγ : (mappingConeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)
     (n m : ℤ) (hm : m + -1 = n) (a : DGHom R m Z X) :
     ((linearHomComplexMappingConeIso R f Z).hom.f n).hom
