@@ -293,10 +293,8 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_le_mul [Nonempty ι
   -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a` and `λ⁻¹ f`.
   have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹) hu0
     (fun v => by
-      have hs := energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (v : W1p mu Omega 2)
-      simp only [smul_zero] at hs
-      rw [hs, hu v]
-      simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul])
+      simpa using energyFormH1_smul_coefficients_eq_sub_of_eq (F := 0) lam⁻¹
+        ((hu v).trans (by simp)))
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
     Real.norm_of_nonneg hlam.le, div_one] at key
   convert key using 3

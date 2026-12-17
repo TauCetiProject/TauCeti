@@ -324,11 +324,8 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence_o
   -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a`, `λ⁻¹ f` and `λ⁻¹ F`.
   have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
     (hF.const_smul lam⁻¹) hug (fun v => by
-      have hs := energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (v : W1p mu Omega 2)
-      simp only [smul_zero] at hs
-      rw [hs, hu v]
-      simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-        mul_sub]) hgG hG hG0 hGc
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_sub_of_eq lam⁻¹ (hu v)) hgG hG hG0 hGc
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
     Real.norm_of_nonneg hlam.le, div_one] at key
   obtain ⟨v, hv, hvH, hvG⟩ := key
@@ -539,11 +536,8 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le_of_le_m
   -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a`, `λ⁻¹ f` and `λ⁻¹ F`.
   have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
     (hF.const_smul lam⁻¹) hug (fun v => by
-      have hs := energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (v : W1p mu Omega 2)
-      simp only [smul_zero] at hs
-      rw [hs, hu v]
-      simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-        mul_sub]) hgG hGd hG0 hG1
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_sub_of_eq lam⁻¹ (hu v)) hgG hGd hG0 hG1
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
     Real.norm_of_nonneg hlam.le, div_one] at key
   obtain ⟨v, hv, hvn⟩ := key

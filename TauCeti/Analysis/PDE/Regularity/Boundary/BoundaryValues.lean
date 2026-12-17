@@ -256,10 +256,8 @@ exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff_diver
   -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a` and `λ⁻¹ F`.
   have key := H hfin (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hF.const_smul lam⁻¹)
     hu0 (fun v => by
-      have hs := energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (v : W1p mu Omega 2)
-      simp only [smul_zero] at hs
-      rw [hs, hu v]
-      simp only [Pi.smul_apply, real_inner_smul_left, integral_const_mul, mul_neg]) hR hext
+      simpa using energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) lam⁻¹
+        ((hu v).trans (by simp))) hR hext
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
     Real.norm_of_nonneg hlam.le, div_one] at key
   convert key using 3
@@ -584,10 +582,8 @@ theorem exists_ae_eq_and_holderOnWith_divergence_of_le_mul [Nonempty ι]
   -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a` and `λ⁻¹ F`.
   have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hug
     (fun v => by
-      have hs := energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (v : W1p mu Omega 2)
-      simp only [smul_zero] at hs
-      rw [hs, hu v]
-      simp only [Pi.smul_apply, real_inner_smul_left, integral_const_mul, mul_neg]) hgG hG hG0
+      simpa using energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) lam⁻¹
+        ((hu v).trans (by simp))) hgG hG hG0
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
     Real.norm_of_nonneg hlam.le, div_one] at key
   obtain ⟨v, hv, hvH⟩ := key
