@@ -717,6 +717,35 @@ theorem pointTwistDiv_pointTwistOfPole {x z : X} (h : z ≠ x) (σ ρ : ∀ z, E
   · refine (pointTwistPoleMul_eq_smul_pointTwistDiv h _).trans ?_
     rw [pointTwistDiv_pointTwistOfPole h, hz.resolve_left h]
 
+open Classical in
+/-- The preferred chart of the signed twist multiplies a scalar coordinate by its transition
+factor and reads the underlying vector in the chart at the new centre. -/
+theorem signedPointTwistCore_trivializationAt_smul {x a z : X} {s : Bool}
+    (hzE : z ∈ (trivializationAt F E a).baseSet) (v : E z) (c : ℂ) :
+    (trivializationAt F (signedPointTwistCore F E x s).Fiber a
+      ⟨z, c • (trivializationAt F E z ⟨z, v⟩).2⟩).2 =
+      (signedPointTwistFactor x s (decide (z = x)) (decide (a = x)) z * c) •
+        (trivializationAt F E a ⟨z, v⟩).2 := by
+  have hz := mem_baseSet_trivializationAt F E z
+  simp only [signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply,
+    map_smul]
+  simp only [Trivialization.coordChangeL_apply _ _ ⟨hz, hzE⟩,
+    Trivialization.symm_apply_apply_mk _ hz]
+  exact smul_smul _ _ _
+
+open Classical in
+/-- The negative twist of a core multiplies its chart by the negative twist factor. -/
+theorem _root_.VectorBundleCore.negPointTwistCore_chart {ι : Type*}
+    (Z : VectorBundleCore ℂ X F ι)
+    {a z : X} (hz : z ∈ (trivializationAt F Z.Fiber a).baseSet) (y : X) (v : F) :
+    (trivializationAt F (signedPointTwistCore F Z.Fiber y false).Fiber a ⟨z, v⟩).2 =
+      signedPointTwistFactor y false (decide (z = y)) (decide (a = y)) z •
+        (trivializationAt F Z.Fiber a ⟨z, v⟩).2 := by
+  -- In a core the preferred chart at its own centre reads the fibre coordinate unchanged.
+  simpa only [one_smul, mul_one, VectorBundleCore.trivializationAt,
+    VectorBundleCore.localTrivAt_apply_mk] using
+    signedPointTwistCore_trivializationAt_smul (x := y) (s := false) hz v 1
+
 end Bundle
 
 section ContMDiffBundle

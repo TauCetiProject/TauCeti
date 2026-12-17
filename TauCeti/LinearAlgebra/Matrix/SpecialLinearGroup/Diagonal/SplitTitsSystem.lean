@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UpperTriangular
 /-!
 # The standard split Tits systems of the special linear groups
 
-Over a field `k` whose unit group is nontrivial, the standard Tits system of `SLₙ₊₁(k)` is
+Over every field `k`, the standard Tits system of `SLₙ₊₁(k)` is
 *split*: the subgroup `U` of upper-unitriangular matrices is a nilpotent, hence solvable, normal
 subgroup of the upper-triangular subgroup `B`, and the diagonal torus `B ∩ N` is a complement of
 `U` in `B`. Every upper-triangular matrix of determinant one is the product of an
@@ -59,7 +59,7 @@ universe u
 
 noncomputable section
 
-variable (k : Type u) [Field k] [Nontrivial kˣ] (n : ℕ)
+variable (k : Type u) [Field k] (n : ℕ)
 
 /-- The **standard split Tits system** of `SLₙ₊₁(k)`: the standard Tits system
 `TauCeti.slTitsSystem`, whose `B` is the upper-triangular subgroup and whose `N` is the subgroup
