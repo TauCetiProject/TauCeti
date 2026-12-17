@@ -24,6 +24,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 * `SSet.le_fullEnhancedSubcategory_iff`: it is the largest subcomplex whose vertices satisfy `P`;
   `SSet.range_le_fullEnhancedSubcategory_iff` is the corresponding factorization criterion for
   maps into `X`.
+* `SSet.fullEnhancedSubcategory.map`: a map sending the vertices satisfying `P` to vertices
+  satisfying `Q` restricts to a map of full enhanced subcategories.
 * `SSet.exists_lift_of_forall_boundary`: a map whose lifting problems against boundary inclusions,
   with bottom map in a full enhanced subcategory of the target, all have solutions, restricts over
   that full subcategory to a trivial fibration.
@@ -128,6 +130,34 @@ sends every vertex to a vertex satisfying `P`. -/
 lemma range_le_fullEnhancedSubcategory_iff {Y : SSet.{u}} (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.fullEnhancedSubcategory P ↔ ∀ y : Y _⦋0⦌, P (f.app _ y) := by
   simp [le_fullEnhancedSubcategory_iff]
+
+variable {P} in
+/-- The restriction of a map `f : X ⟶ Y` to the full enhanced subcategories on `P` and `Q`, when
+`f` sends every vertex satisfying `P` to a vertex satisfying `Q`. -/
+noncomputable def fullEnhancedSubcategory.map {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
+    (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) :
+    (X.fullEnhancedSubcategory P : SSet) ⟶ Y.fullEnhancedSubcategory Q :=
+  Subcomplex.lift ((X.fullEnhancedSubcategory P).ι ≫ f)
+    ((range_le_fullEnhancedSubcategory_iff _ _).2 fun x ↦
+      h _ ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x.property))
+
+variable {P} in
+/-- The restriction of `f` to full enhanced subcategories is `f` on their simplices. -/
+@[reassoc (attr := simp)]
+lemma fullEnhancedSubcategory.map_ι {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
+    (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) :
+    fullEnhancedSubcategory.map f h ≫ (Y.fullEnhancedSubcategory Q).ι =
+      (X.fullEnhancedSubcategory P).ι ≫ f :=
+  Subcomplex.lift_ι _ _
+
+variable {P} in
+/-- The restriction of `f` to full enhanced subcategories sends a simplex to its image under `f`. -/
+@[simp]
+lemma fullEnhancedSubcategory.map_app_coe {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
+    (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) {n : SimplexCategoryᵒᵖ}
+    (x : (X.fullEnhancedSubcategory P : SSet).obj n) :
+    dsimp% ((fullEnhancedSubcategory.map f h).app _ x).val = f.app _ x.val :=
+  Subcomplex.lift_app_coe _ _ x
 
 /-- Taking the preimage of a full enhanced subcategory pulls back its vertex predicate. -/
 @[simp]
