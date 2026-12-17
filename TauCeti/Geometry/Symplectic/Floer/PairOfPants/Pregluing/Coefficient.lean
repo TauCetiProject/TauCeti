@@ -1176,7 +1176,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
   exact exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_translate ω hH q
     hHs hJq hJqp hJ hT₀ hJeq hK (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (fun _ ↦ hKs)
     (fun _ ↦ hKt) (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     (fun _ _ ↦ rfl)
     (fun _ f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hζ)
       (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 hf)
