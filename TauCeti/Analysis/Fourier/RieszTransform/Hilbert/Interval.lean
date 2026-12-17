@@ -48,6 +48,15 @@ theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
       if a < ξ ∧ ξ < b then ContinuousLinearMap.id ℂ X else 0 := by
   simp only [intervalProjectionSymbol, indicator, mem_Ioo]
 
+/-- A scalar multiple of an interval projection symbol has norm at most the scalar norm. -/
+theorem norm_smul_intervalProjectionSymbol_le (d : ℂ) (a b ξ : ℝ) :
+    ‖d • intervalProjectionSymbol X a b ξ‖ ≤ ‖d‖ := by
+  rw [norm_smul, intervalProjectionSymbol_apply]
+  split_ifs
+  · simpa using mul_le_mul_of_nonneg_left
+      (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := X)) (norm_nonneg d)
+  · simp
+
 /-- The scalar interval symbol applied to one is the characteristic function of the interval. -/
 theorem intervalProjectionSymbol_apply_one (a b ξ : ℝ) :
     intervalProjectionSymbol ℂ a b ξ 1 = if a < ξ ∧ ξ < b then 1 else 0 := by

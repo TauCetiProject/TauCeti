@@ -31,6 +31,15 @@ open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
+/-- The endpoint and integrated derivative bounds for the reciprocal Haar cutoff cost at
+most nine on the reference band of length one half. -/
+theorem haarStep_localization_constant_le :
+    NNReal.mk (Real.pi ^ 2 / 4) (by positivity) +
+      NNReal.mk (1 - 1 / 2) (by norm_num) * NNReal.mk (2 * Real.pi) (by positivity) ≤ 9 := by
+  rw [← NNReal.coe_le_coe]
+  norm_num
+  nlinarith [Real.pi_pos, Real.pi_lt_d2]
+
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
@@ -44,8 +53,8 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
       ((Ioo (1 / 2 : ℝ) 1).indicator (fun ξ ↦
         (𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) ξ)⁻¹ •
           ContinuousLinearMap.id ℂ X)) (9 * C) := by
-  let M : ℝ≥0 := ⟨Real.pi ^ 2 / 4, by positivity⟩
-  let K : ℝ≥0 := ⟨2 * Real.pi, by positivity⟩
+  let M : ℝ≥0 := NNReal.mk (Real.pi ^ 2 / 4) (by positivity)
+  let K : ℝ≥0 := NNReal.mk (2 * Real.pi) (by positivity)
   have hd {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2 : ℝ) 1) :=
     differentiableAt_inv_fourier_shiftCorrelation_haarStep hξ
   have hb := FourierMultiplierBound.localized_of_deriv_le
@@ -55,11 +64,8 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
     (M := M) (K := K) (norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num))
     (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ)
   apply hb.mono
-  apply mul_le_mul_of_nonneg_right _ (by positivity)
-  have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
-    nlinarith [Real.pi_pos, Real.pi_lt_d2]
-  dsimp only [M, K]
-  exact_mod_cast hnum
+  apply mul_le_mul_of_nonneg_right (α := ℝ≥0) _ (by positivity)
+  exact haarStep_localization_constant_le
 
 /-- On the full inverse Fourier core, the sharp reference-band projection is bounded by the
 input with the even Haar cutoff applied. In particular its `Lᵖ` membership follows from that

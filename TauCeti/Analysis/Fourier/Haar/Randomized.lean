@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Haar.Localized
-import Mathlib.Analysis.Real.Pi.Bounds
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Averaging
 
 /-!
 # Randomized reciprocal Haar cutoffs
@@ -66,8 +66,7 @@ theorem FourierMultiplierBound.randomized_localized_inv_fourier_shiftCorrelation
     (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ) u r hr g hg hgp
   refine hb.trans ?_
   gcongr
-  rw [← NNReal.coe_le_coe]
-  norm_num [M, K]
-  nlinarith [Real.pi_pos, Real.pi_lt_d2]
+  simpa only [M, K, Real.toNNReal_of_nonneg (by norm_num : 0 ≤ (1 : ℝ) - 1 / 2)] using
+    haarStep_localization_constant_le
 
 end TauCeti
