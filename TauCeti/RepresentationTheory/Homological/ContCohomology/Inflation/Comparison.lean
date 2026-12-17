@@ -98,13 +98,13 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
     -- cohomology objects to compare the two sides (7.5 s).
     TauCeti.ContinuousCohomology.coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M N) n ≫
         TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) n =
-      _root_.ContinuousCohomology.map.{0, u, u} (Subgroup.quotientMkContinuousMonoidHom N)
+      _root_.ContinuousCohomology.resMap.{0, u, u} (Subgroup.quotientMkContinuousMonoidHom N)
         (ofDiscreteModulePair (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)
           (FixedPoints.addSubgroup N M).subtype.toIntLinearMap
           N.fixedPoints_subtype_quotientMk_smul) n := by
   rw [TauCeti.ContinuousCohomology.coeffMap_def, TauCeti.ContinuousCohomology.infl_def,
     ofDiscreteModulePair_quotientMk_subtype]
-  refine (_root_.ContinuousCohomology.map_comp
+  refine (_root_.ContinuousCohomology.resMap_comp
     (X := ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N M))
     (Y := TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N) (Z := ofDiscreteModule ℤ G M)
     (ContinuousMonoidHom.id (G ⧸ N)) (Subgroup.quotientMkContinuousMonoidHom N)
@@ -113,7 +113,7 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
       TopRep.res ψ (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) N))
         (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
       TopRep.quotientToInvariantsι (ofDiscreteModule ℤ G M) N) n).symm.trans ?_
-  -- `map_comp` produces the identity composed with the quotient projection.
+  -- `resMap_comp` produces the identity composed with the quotient projection.
   -- This is the projection itself by `rfl`.
   exact TauCeti.ContinuousCohomology.map_congr rfl HEq.rfl n
 
