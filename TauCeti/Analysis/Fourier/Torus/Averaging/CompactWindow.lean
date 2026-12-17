@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
 public import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormTendsto
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!

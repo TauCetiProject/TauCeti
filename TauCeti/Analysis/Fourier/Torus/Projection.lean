@@ -40,6 +40,8 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `TauCeti.UnitAddTorus.proj`: the projection `ℝᵈ → 𝕋ᵈ`, as a continuous additive homomorphism.
 * `TauCeti.UnitAddTorus.proj_eq_zero_iff`, `TauCeti.UnitAddTorus.proj_eq_proj_iff`: its kernel
   is the lattice `ℤᵈ`.
+* `TauCeti.UnitAddTorus.quasiMeasurePreserving_proj`: preimages of null sets are null, so
+  almost-everywhere representatives of torus functions lift to `ℝᵈ`.
 * `TauCeti.UnitAddTorus.mFourier_proj`: the Fourier modes read on `ℝᵈ` are plane waves.
 * `UnitAddTorus.toEuclideanSpaceIoc`, `UnitAddTorus.proj_toEuclideanSpaceIoc`,
   `UnitAddTorus.toEuclideanSpaceIoc_proj`, `TauCeti.UnitAddTorus.proj_surjective`: the

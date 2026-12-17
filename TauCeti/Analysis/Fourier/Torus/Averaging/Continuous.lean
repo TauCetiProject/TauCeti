@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Normed.Operator.Dense
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormTendsto
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
