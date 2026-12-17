@@ -70,6 +70,10 @@ corepresented by its algebra.
   corepresentation of a functor to types.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
   `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
+* `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
+  `φ.obj A'` along a fully faithful functor `φ` gives a functor corepresented by `A'`.
+* `CategoryTheory.uliftCoyoneda_naturality_down`: a natural transformation `Y ⟶ Hom(R, -)` assigns
+  to the image of a point along `g` the morphism it assigns to the point, followed by `g`.
 
 ## References
 
@@ -302,4 +306,36 @@ lemma opOpCompYonedaObj_homEquiv (X Y : C) :
     (opOpCompYonedaObj X).homEquiv (Y := Y) = Quiver.Hom.opEquiv :=
   (rfl)
 
+/-- Restriction along a fully faithful functor `φ : C' ⥤ C` preserves corepresentations: if `Y` is
+corepresented by `φ.obj A'`, then `φ ⋙ Y` is corepresented by `A'`, since morphisms out of `A'` are
+the morphisms out of `φ.obj A'` between objects in the image of `φ`. -/
+def whiskerLeft {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful) {A' : C'}
+    (e : Y.CorepresentableBy (φ.obj A')) : (φ ⋙ Y).CorepresentableBy A' where
+  homEquiv := hφ.homEquiv.trans e.homEquiv
+  homEquiv_comp g f := by simp [e.homEquiv_comp]
+
+/-- The restricted corepresentation classifies a morphism by its image under `φ`. The coercion
+is taken with values in `Y.obj (φ.obj c)`, the `simp`-normal form of `(φ ⋙ Y).obj c`, so that
+the left-hand side is in `simp`-normal form. -/
+@[simp]
+lemma whiskerLeft_homEquiv {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ.FullyFaithful)
+    {A' : C'} (e : Y.CorepresentableBy (φ.obj A')) {c : C'} (f : A' ⟶ c) :
+    DFunLike.coe (F := (A' ⟶ c) ≃ Y.obj (φ.obj c)) (e.whiskerLeft hφ).homEquiv f =
+      e.homEquiv (φ.map f) :=
+  (rfl)
+
 end CategoryTheory.Functor.CorepresentableBy
+
+namespace CategoryTheory
+
+/-- A natural transformation `s : Y ⟶ Hom(R, -)` (universe-lifted) assigns to the image of a point
+`y ∈ Y(B)` along `g : B ⟶ B'` the morphism `R ⟶ B` it assigns to `y`, followed by `g`. Not a
+`simp` lemma: `simp` proves it from `NatTrans.naturality_apply` and the `simp` lemmas for
+`uliftCoyoneda`. -/
+lemma uliftCoyoneda_naturality_down {C : Type u} [Category.{v} C] {R : C}
+    {Y : C ⥤ Type (max w v)} (s : Y ⟶ uliftCoyoneda.{w}.obj (Opposite.op R)) {B B' : C}
+    (g : B ⟶ B') (y : Y.obj B) :
+    (s.app B' (Y.map g y)).down = (s.app B y).down ≫ g :=
+  congrArg ULift.down (NatTrans.naturality_apply s g y)
+
+end CategoryTheory

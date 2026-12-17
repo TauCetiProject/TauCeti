@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Henselian
 public import TauCeti.RingTheory.Valuation.PValuation.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.RingTheory.Valuation.PValuation.Henselian
+import TauCeti.RingTheory.Valuation.PValuation.Henselization
 
 /-!
 # p-adically closed fields
@@ -32,11 +33,13 @@ does not drop from `K(x)` to `L`, which forces `[K(x) : K] = 1`.
 * `TauCeti.IsPadicallyClosed.of_comap_eq`: a valuation subring prolonging a henselian p-valuation
   of p-rank `d` with every ideal principal to a finite extension `K / K₀` is p-adically closed of
   p-rank `d · [K : K₀]`.
+* `TauCeti.IsPadicallyClosed.henselianLocalRing`: a p-adically closed valuation subring is
+  henselian, since the henselization is an algebraic extension of the same p-rank.
 
 ## References
 
 * A. Prestel and P. Roquette, *Formally p-adic Fields*, Lecture Notes in Mathematics 1050,
-  Springer, 1984, §3 (p.33).
+  Springer, 1984, §3 (p.33) and Thm. 3.1 (p.34).
 -/
 
 public section
@@ -90,5 +93,13 @@ theorem IsPadicallyClosed.of_comap_eq {K₀ : Type*} [Field K₀] [Algebra K₀ 
   have hM : finrank K M = 1 :=
     le_antisymm ((mul_le_iff_le_one_right hpos).mp hle) finrank_pos
   exact IntermediateField.mem_bot.mp (IntermediateField.finrank_adjoin_simple_eq_one_iff.mp hM)
+
+/-- **p-adically closed fields are henselian** (Prestel–Roquette, Thm. 3.1). If `V` is p-adically
+closed of p-rank `d`, then `V` is a henselian local ring. -/
+theorem IsPadicallyClosed.henselianLocalRing (h : IsPadicallyClosed p d V) :
+    HenselianLocalRing V :=
+  V.henselianLocalRing_iff_bijective_algebraMap.mpr ⟨(algebraMap K _).injective,
+    h.algebraMap_surjective_of_comap_eq _ V.henselization V.comap_henselization
+      h.isPValuation.henselization⟩
 
 end TauCeti

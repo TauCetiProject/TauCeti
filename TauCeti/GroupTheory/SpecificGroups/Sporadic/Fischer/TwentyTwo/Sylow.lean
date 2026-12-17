@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Basic
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure

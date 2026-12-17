@@ -247,7 +247,7 @@ theorem norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E}
   have hlow (j : ℕ) (hj : j < m) : v.weightedBlocks j = 0 := by
     rw [← norm_eq_zero, norm_weightedBlocks_apply, hzero j hj.le, norm_zero, mul_zero]
   have hsmul (k : ℕ) : ‖(c • u.weightedBlocks) k‖ = c * ‖u.weightedBlocks k‖ := by
-    rw [lp.coeFn_smul, Pi.smul_apply, norm_smul, Real.norm_of_nonneg hc.le]
+    rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Real.norm_of_nonneg hc.le]
   rw [← norm_weightedBlocks, ← norm_weightedBlocks]
   refine le_antisymm ?_ ?_
   · -- `v` reads `c u` along `j ↦ j - m` on `{j | m ≤ j}` and vanishes elsewhere.

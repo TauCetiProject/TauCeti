@@ -885,6 +885,15 @@ theorem InternalGrading.finite_piece_ne_bot (G : InternalGrading R M ι) [Module
   G.isInternal.submodule_iSupIndep.finite_ne_bot_of_fg
     (by rw [G.isInternal.submodule_iSup_eq_top]; exact Module.Finite.fg_top)
 
+/-- For a finitely generated internally graded module there is a degree strictly below
+which all pieces vanish. In a preorder a minimal support degree suffices. -/
+theorem InternalGrading.exists_piece_eq_bot_of_lt_of_finite [Preorder ι] [Nonempty ι]
+    (G : InternalGrading R M ι) [Module.Finite R M] :
+    ∃ b : ι, ∀ p < b, G.piece p = ⊥ := by
+  obtain ⟨b, _, hb⟩ := (G.finite_piece_ne_bot.insert (Classical.arbitrary ι)).exists_minimal
+    (Set.insert_nonempty _ _)
+  exact ⟨b, fun _ hp ↦ of_not_not fun h ↦ hp.not_ge (hb (Set.mem_insert_of_mem _ h) hp.le)⟩
+
 /-- Summing the homogeneous components over the finite set of nonzero pieces reconstructs the
 original element. -/
 theorem InternalGrading.sum_decompose_toFinset (G : InternalGrading R M ι)

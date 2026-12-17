@@ -56,7 +56,7 @@ theorem extChartAt_sigmaMk_symm {i : ι} {x : M i} :
     ⇑(extChartAt I (⟨i, x⟩ : Σ i, M i)).symm = Sigma.mk i ∘ (extChartAt I x).symm := by
   have : Nonempty H := nonempty_of_chartedSpace x
   simp only [extChartAt, OpenPartialHomeomorph.extend_coe_symm, ChartedSpace.sigma_chartAt,
-    OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_assoc]
+    OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_assoc]
 
 /-- **Restriction to a component.** A map out of a disjoint union is `C^n` at a point of the
 component `M i` exactly when its restriction to `M i` is `C^n` there. -/
