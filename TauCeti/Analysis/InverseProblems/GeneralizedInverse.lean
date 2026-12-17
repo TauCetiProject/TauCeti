@@ -41,6 +41,8 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
   `range K + (range K)ᗮ`; and when `Y` is complete this domain is dense.
 * `TauCeti.exists_isLeastSquares_iff_mem_generalizedInverseDomain`: a least-squares solution
   exists exactly for `y ∈ range K + (range K)ᗮ`.
+* `TauCeti.mem_generalizedInverseDomain_iff_starProjection_mem_range`: this holds exactly when
+  the projection of `y` onto the closure of the range belongs to the range.
 * `TauCeti.generalizedInverse_apply_apply_of_mem_orthogonal_ker`,
   `TauCeti.generalizedInverse_apply_of_mem_orthogonal_range`: `K† (K x) = x` for `x ∈ (ker K)ᗮ`,
   and `K† z = 0` for `z ∈ (range K)ᗮ`.
@@ -61,6 +63,8 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
   `TauCeti.exists_isMoorePenroseInverse_generalizedInverse`: for complete `Y` (and, for
   boundedness, complete `X`), when the range of `K` is closed, the domain of `K†` is `Y`, and `K†`
   is a bounded operator satisfying the four Penrose conditions `LinearMap.IsMoorePenroseInverse`.
+* `TauCeti.generalizedInverse_eq_moorePenroseInverse`: in finite dimensions the domain is the
+  whole space and the values agree with `LinearMap.moorePenroseInverse`.
 
 ## References
 
@@ -301,6 +305,21 @@ theorem generalizedInverse_isMinimalNorm (y : (generalizedInverse K).domain) :
 
 /-! ### The Moore–Penrose equations -/
 
+/-- A datum belongs to the generalized inverse domain exactly when its projection onto the
+closure of the range belongs to the range itself. -/
+theorem mem_generalizedInverseDomain_iff_starProjection_mem_range
+    [K.range.topologicalClosure.HasOrthogonalProjection] :
+    y ∈ generalizedInverseDomain K ↔ K.range.topologicalClosure.starProjection y ∈ K.range := by
+  rw [mem_generalizedInverseDomain_iff, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+  refine exists_congr fun x ↦ ?_
+  rw [← orthogonal_closure]
+  constructor
+  · exact fun hx ↦ (eq_starProjection_of_mem_orthogonal
+      (le_topologicalClosure _ (K.mem_range_self x)) hx).symm
+  · intro hx
+    rw [hx]
+    exact sub_starProjection_mem_orthogonal _
+
 /-- `K K† y` is the orthogonal projection of `y` onto the closure of the range of `K`. -/
 theorem apply_generalizedInverse
     [(LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.HasOrthogonalProjection]
@@ -426,5 +445,19 @@ theorem exists_isMoorePenroseInverse_generalizedInverse (hK : IsClosed (Set.rang
   · simpa [hBK] using (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection_isSymmetric a b
 
 end Bounded
+
+/-- In finite dimensions every datum is admissible and the generalized inverse agrees with
+the Moore–Penrose inverse constructed from the singular values. -/
+theorem generalizedInverse_eq_moorePenroseInverse [FiniteDimensional 𝕜 X] [FiniteDimensional 𝕜 Y]
+    (K : X →L[𝕜] Y) :
+    generalizedInverseDomain K = ⊤ ∧ ∀ y : (generalizedInverse K).domain,
+      generalizedInverse K y = K.toLinearMap.moorePenroseInverse y := by
+  have := FiniteDimensional.completeSpace 𝕜 X
+  have := FiniteDimensional.completeSpace 𝕜 Y
+  have hclosed : IsClosed (Set.range K) := K.range.isClosed_of_finiteDimensional
+  obtain ⟨B, hB, hval⟩ := exists_isMoorePenroseInverse_generalizedInverse hclosed
+  refine ⟨generalizedInverseDomain_eq_top hclosed, fun y ↦ ?_⟩
+  rw [← (LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse _).mp hB,
+    ContinuousLinearMap.coe_coe, hval]
 
 end TauCeti
