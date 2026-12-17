@@ -260,6 +260,20 @@ private theorem apply_zero_one_eq_coe_of_mem {x : (Fin 2 → ℝ) × (Fin 2 → 
   rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl h₀),
     quarticCellTimeEReal_of_abs_ne_one h₀, quarticCellTimeEReal_of_abs_ne_one h₁, EReal.coe_sub]
 
+/-- On the open square, `e^{2 (ψ(y₀) - ψ(y₁))}` times the weight factor is the ratio
+`(1 - |y₁|) / (1 - |y₀|)` of the distances to the sides. -/
+private theorem exp_sub_quarticCellTime_sq_mul_weightFactor {y : Fin 2 → ℝ} (h₀ : |y 0| < 1)
+    (h₁ : |y 1| < 1) :
+    Real.exp (quarticCellTime (y 0) - quarticCellTime (y 1)) ^ 2 * weightFactor y =
+      (1 - |y 1|) / (1 - |y 0|) := by
+  rw [Real.exp_sub, div_pow, exp_quarticCellTime_sq h₀, exp_quarticCellTime_sq h₁, weightFactor,
+    ← sq_abs (y 0), ← sq_abs (y 1)]
+  have h0 : 1 - |y 0| ≠ 0 := by linarith
+  have h1 : 1 + |y 1| ≠ 0 := by linarith [abs_nonneg (y 1)]
+  have h0' : 1 - |y 0| ^ 2 ≠ 0 := by nlinarith [abs_nonneg (y 0)]
+  field_simp
+  ring
+
 /-- The first vertex weight of a point of the open cell. -/
 private theorem one_sub_abs_eq_quarticCellWeight_zero_mul_of_lt
     {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)} (hx : x ∈ quarticCompactifiedCell (Fin 2))
@@ -271,16 +285,9 @@ private theorem one_sub_abs_eq_quarticCellWeight_zero_mul_of_lt
     apply_zero_one_eq_coe_of_mem hx h₀.ne h₁.ne
   rw [quarticCellWeight_zero_eq_share]
   dsimp only
-  rw [hD, share_coe _ (weightFactor_pos y).le, Real.exp_sub,
-    div_pow, exp_quarticCellTime_sq h₀, exp_quarticCellTime_sq h₁, weightFactor, ← sq_abs (y 0),
-    ← sq_abs (y 1)]
-  have ha := abs_nonneg (y 0)
-  have hb := abs_nonneg (y 1)
+  rw [hD, share_coe _ (weightFactor_pos y).le,
+    exp_sub_quarticCellTime_sq_mul_weightFactor h₀ h₁]
   have h0 : 1 - |y 0| ≠ 0 := by linarith
-  have h1' : 1 + |y 1| ≠ 0 := by linarith
-  have h0'' : 1 - |y 0| ^ 2 ≠ 0 := by nlinarith
-  rw [show (1 - |y 0| ^ 2)⁻¹ / (1 - |y 1| ^ 2)⁻¹ * ((1 + |y 0|) / (1 + |y 1|)) =
-    (1 - |y 1|) / (1 - |y 0|) by field_simp; ring]
   field_simp
   ring
 
@@ -616,7 +623,15 @@ private theorem exists_of_mem_truncatedSquare {a : Fin 2 → ℝ} (ha : a ∈ tr
     (by linarith [mul_le_mul_of_nonneg_left hSs (hw k).1, hwS k, abs_nonneg (a k)])
     (fun hk ↦ by linarith [mul_le_mul_of_nonneg_left hSs (hw k).1, hwS k, abs_pos.2 hk])
     (fun hk ↦ by
-      have hS1 : S ≤ 1 := by fin_cases k <;> simp_all
+      -- With `a k = 0`, the sum `S` is the other `|a j| ≤ 1`.
+      have hS1 : S ≤ 1 := by
+        fin_cases k
+        · simp only [Fin.zero_eta] at hk
+          rw [hS_def, hk, abs_zero, zero_add]
+          exact ha₁
+        · simp only [Fin.mk_one] at hk
+          rw [hS_def, hk, abs_zero, add_zero]
+          exact ha₀
       rw [hsS hS1, hwS k, hk, abs_zero]
       ring)
   set y : Fin 2 → ℝ := fun k ↦ SignType.sign (a k) * (1 - w k * (2 - s))
