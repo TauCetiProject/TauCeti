@@ -44,6 +44,9 @@ of `R` (`TauCeti.BalancedExtension.moduleBase`).
   `U(L)` is generated as a Lie module by the elements `1 ⊗ p`.
 * `TauCeti.BalancedExtension.LieAction.hom_ext`: a homomorphism of Lie modules out of an extension
   of scalars to `U(L)` is determined by its values on the elements `1 ⊗ p`.
+* `TauCeti.BalancedExtension.LieAction.hom_ext_tensorProduct`: a homomorphism of Lie modules out of
+  the extension of scalars of a tensor product is determined by its values on the elements
+  `1 ⊗ (p ⊗ q)`.
 
 ## References
 
@@ -53,6 +56,8 @@ of `R` (`TauCeti.BalancedExtension.moduleBase`).
 public section
 
 open TauCeti
+
+open scoped TensorProduct
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
@@ -105,6 +110,19 @@ theorem hom_ext {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule L M]
     (hgh : ∀ p, g (BalancedExtension.tmul f 1 p) = h (BalancedExtension.tmul f 1 p)) : g = h :=
   LieModuleHom.ext_of_lieSpan_eq_top lieSpan_range_one_tmul_eq_top (Set.forall_mem_range.2 hgh)
 
+/-- **Homomorphisms of Lie modules out of `U(L) ⊗_A (P ⊗ Q)` are determined by their values on the
+elements `1 ⊗ (p ⊗ q)`.** -/
+@[ext high + 1]
+theorem hom_ext_tensorProduct {P Q M : Type*} [AddCommGroup P] [Module R P] [AddCommGroup Q]
+    [Module R Q] [Module A (P ⊗[R] Q)] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    {g h : BalancedExtension f (P ⊗[R] Q) →ₗ⁅R,L⁆ M}
+    (hgh : ∀ p q, g (BalancedExtension.tmul f 1 (p ⊗ₜ q)) =
+      h (BalancedExtension.tmul f 1 (p ⊗ₜ q))) : g = h :=
+  hom_ext fun t ↦ by
+    induction t with
+    | tmul p q => exact hgh p q
+    | add s t hs ht => simp only [BalancedExtension.tmul_add, _root_.map_add, hs, ht]
+
 end TauCeti.BalancedExtension.LieAction
 
 namespace LieSubalgebra
@@ -133,16 +151,64 @@ private noncomputable def semilinearOfLieModuleHom
   { toFun := g
     map_add' := map_add g
     map_smul' := fun u w ↦ by
+      -- `g` is `U(H)`-linear, and `U(H)` acts on `M` through the inclusion `U(H) → U(L)`.
       have h : g (u • w) = UniversalEnvelopingAlgebra.representation R H M u (g w) := by
         let := UniversalEnvelopingAlgebra.asModule R H M
         have := UniversalEnvelopingAlgebra.isScalarTower_asModule R H M
-        rw [← UniversalEnvelopingAlgebra.asModule_smul_def]
-        exact UniversalEnvelopingAlgebra.map_smul_of_map_ι_smul (g : W →ₗ[R] M)
-          (fun y w ↦ by rw [hW, UniversalEnvelopingAlgebra.asModule_ι_smul]; exact g.map_lie y w)
-          u w
-      rw [h, RingHom.coe_coe, UniversalEnvelopingAlgebra.asModule_smul_def]
-      exact _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie H.incl
-        (LinearMap.id : M →ₗ[R] M) (fun _ _ ↦ rfl) u (g w) }
+        simpa [UniversalEnvelopingAlgebra.asModule_smul_def] using
+          UniversalEnvelopingAlgebra.map_smul_of_map_ι_smul (g : W →ₗ[R] M)
+            (fun y w ↦ by rw [hW, UniversalEnvelopingAlgebra.asModule_ι_smul]; simp) u w
+      simpa [h, UniversalEnvelopingAlgebra.asModule_smul_def] using
+        _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie H.incl
+          (LinearMap.id : M →ₗ[R] M) (by simp) u (g w) }
+
+private theorem semilinearOfLieModuleHom_apply
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
+    (g : W →ₗ⁅R,H⁆ M) (w : W) :
+    letI := UniversalEnvelopingAlgebra.asModule R L M
+    semilinearOfLieModuleHom H hW g w = g w :=
+  (rfl)
+
+/-- The homomorphism `w ↦ 1 ⊗ w` of Lie `H`-modules from `W` to the induced module
+`U(L) ⊗_{U(H)} W`. -/
+private noncomputable def oneTmulLieModuleHom
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆) :
+    W →ₗ⁅R,H⁆ BalancedExtension Φ W where
+  toFun w := BalancedExtension.tmul Φ 1 w
+  map_add' := BalancedExtension.tmul_add 1
+  map_smul' r w := by
+    rw [← algebraMap_smul UH r w, BalancedExtension.one_tmul_smul, RingHom.coe_coe,
+      AlgHom.commutes, algebraMap_smul, RingHom.id_apply]
+  map_lie' {y w} := by
+    rw [coe_bracket_of_module, ← hW, BalancedExtension.one_tmul_smul, RingHom.coe_coe,
+      UniversalEnvelopingAlgebra.map_ι, coe_incl, BalancedExtension.LieAction.ι_smul]
+
+private theorem oneTmulLieModuleHom_apply
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆) (w : W) :
+    oneTmulLieModuleHom H hW w = BalancedExtension.tmul Φ 1 w :=
+  (rfl)
+
+/-- The homomorphism `u ⊗ w ↦ u • g w` of Lie `L`-modules from the induced module
+`U(L) ⊗_{U(H)} W` to `M` that extends a homomorphism `g : W → M` of Lie `H`-modules. -/
+private noncomputable def liftLieModuleHom
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
+    (g : W →ₗ⁅R,H⁆ M) : BalancedExtension Φ W →ₗ⁅R,L⁆ M :=
+  letI := UniversalEnvelopingAlgebra.asModule R L M
+  haveI := UniversalEnvelopingAlgebra.isScalarTower_asModule R L M
+  (UniversalEnvelopingAlgebra.lieModuleHomEquiv BalancedExtension.LieAction.ι_smul
+    (UniversalEnvelopingAlgebra.asModule_ι_smul R L M)).symm
+    (BalancedExtension.lift (semilinearOfLieModuleHom H hW g))
+
+private theorem liftLieModuleHom_tmul
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
+    (g : W →ₗ⁅R,H⁆ M) (u : U) (w : W) :
+    liftLieModuleHom H hW g (BalancedExtension.tmul Φ u w) =
+      UniversalEnvelopingAlgebra.representation R L M u (g w) := by
+  let := UniversalEnvelopingAlgebra.asModule R L M
+  have := UniversalEnvelopingAlgebra.isScalarTower_asModule R L M
+  rw [liftLieModuleHom, UniversalEnvelopingAlgebra.coe_lieModuleHomEquiv_symm,
+    BalancedExtension.lift_tmul, semilinearOfLieModuleHom_apply,
+    UniversalEnvelopingAlgebra.asModule_smul_def]
 
 /-- **Frobenius reciprocity for Lie modules.** For a Lie module `W` over a Lie subalgebra `H` of
 `L` and a Lie module `M` over `L`, the homomorphisms `f` of Lie `L`-modules from the induced module
@@ -151,39 +217,14 @@ private noncomputable def semilinearOfLieModuleHom
 noncomputable def balancedExtensionLieHomEquiv
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆) :
     (BalancedExtension Φ W →ₗ⁅R,L⁆ M) ≃ₗ[R] (W →ₗ⁅R,H⁆ M) where
-  toFun f :=
-    { toFun := fun w ↦ f (BalancedExtension.tmul Φ 1 w)
-      map_add' := fun w w' ↦ by rw [BalancedExtension.tmul_add, map_add]
-      map_smul' := fun r w ↦ by
-        rw [← algebraMap_smul UH r w, BalancedExtension.one_tmul_smul, RingHom.coe_coe,
-          AlgHom.commutes, algebraMap_smul, map_smul, RingHom.id_apply]
-      map_lie' := fun {y w} ↦ by
-        change f (BalancedExtension.tmul Φ 1 ⁅y, w⁆) = ⁅(y : L), f (BalancedExtension.tmul Φ 1 w)⁆
-        rw [← hW, BalancedExtension.one_tmul_smul, RingHom.coe_coe,
-          UniversalEnvelopingAlgebra.map_ι, coe_incl, BalancedExtension.LieAction.ι_smul,
-          LieModuleHom.map_lie] }
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun g :=
-    letI := UniversalEnvelopingAlgebra.asModule R L M
-    haveI := UniversalEnvelopingAlgebra.isScalarTower_asModule R L M
-    (UniversalEnvelopingAlgebra.lieModuleHomEquiv BalancedExtension.LieAction.ι_smul
-      (UniversalEnvelopingAlgebra.asModule_ι_smul R L M)).symm
-      (BalancedExtension.lift (semilinearOfLieModuleHom H hW g))
+  toFun f := (f.restrictLie H).comp (oneTmulLieModuleHom H hW)
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+  invFun := liftLieModuleHom H hW
   left_inv f := BalancedExtension.LieAction.hom_ext fun w ↦ by
-    let := UniversalEnvelopingAlgebra.asModule R L M
-    have := UniversalEnvelopingAlgebra.isScalarTower_asModule R L M
-    rw [UniversalEnvelopingAlgebra.coe_lieModuleHomEquiv_symm, BalancedExtension.lift_tmul,
-      one_smul]
-    rfl
+    simp [liftLieModuleHom_tmul, oneTmulLieModuleHom_apply]
   right_inv g := LieModuleHom.ext fun w ↦ by
-    let := UniversalEnvelopingAlgebra.asModule R L M
-    have := UniversalEnvelopingAlgebra.isScalarTower_asModule R L M
-    change (UniversalEnvelopingAlgebra.lieModuleHomEquiv _ _).symm _
-      (BalancedExtension.tmul Φ 1 w) = _
-    rw [UniversalEnvelopingAlgebra.coe_lieModuleHomEquiv_symm, BalancedExtension.lift_tmul,
-      one_smul]
-    rfl
+    simp [liftLieModuleHom_tmul, oneTmulLieModuleHom_apply]
 
 variable {H}
 
@@ -192,8 +233,8 @@ variable {H}
 theorem balancedExtensionLieHomEquiv_apply
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
     (f : BalancedExtension Φ W →ₗ⁅R,L⁆ M) (w : W) :
-    H.balancedExtensionLieHomEquiv hW f w = f (BalancedExtension.tmul Φ 1 w) :=
-  (rfl)
+    H.balancedExtensionLieHomEquiv hW f w = f (BalancedExtension.tmul Φ 1 w) := by
+  simp [balancedExtensionLieHomEquiv, oneTmulLieModuleHom_apply]
 
 /-- The inverse of Frobenius reciprocity sends a homomorphism `g` of Lie `H`-modules to
 `u ⊗ w ↦ u • g w`, where `U(L)` acts on `M` through
@@ -204,11 +245,6 @@ theorem balancedExtensionLieHomEquiv_symm_apply_tmul
     (g : W →ₗ⁅R,H⁆ M) (u : U) (w : W) :
     (H.balancedExtensionLieHomEquiv hW).symm g (BalancedExtension.tmul Φ u w) =
       UniversalEnvelopingAlgebra.representation R L M u (g w) := by
-  let := UniversalEnvelopingAlgebra.asModule R L M
-  have := UniversalEnvelopingAlgebra.isScalarTower_asModule R L M
-  change (UniversalEnvelopingAlgebra.lieModuleHomEquiv _ _).symm _ _ = _
-  rw [UniversalEnvelopingAlgebra.coe_lieModuleHomEquiv_symm, BalancedExtension.lift_tmul,
-    UniversalEnvelopingAlgebra.asModule_smul_def]
-  rfl
+  simp [balancedExtensionLieHomEquiv, liftLieModuleHom_tmul]
 
 end LieSubalgebra

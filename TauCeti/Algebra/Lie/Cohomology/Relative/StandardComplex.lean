@@ -162,7 +162,7 @@ theorem hom_ext {N : Type*} [AddCommGroup N] [Module U N] {k : ℕ}
       g (BalancedExtension.tmul Φ 1
         (exteriorPower.ιMulti R k fun i ↦ LieSubmodule.Quotient.mk (v i)))) : f = g := by
   let := Module.compHom N (algebraMap R U)
-  have : IsScalarTower R U N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have := IsScalarTower.of_compHom R U N
   let := UniversalEnvelopingAlgebra.asLieRingModule R L N
   have := UniversalEnvelopingAlgebra.asLieModule R L N
   refine (homEquiv H (fun x n ↦ (UniversalEnvelopingAlgebra.asLieRingModule_bracket R L N x n).symm)
@@ -254,10 +254,9 @@ theorem d_succ_tmul_ιMulti {k : ℕ} (u : U) (v : Fin (k + 2) → L) :
           BalancedExtension.tmul Φ u (exteriorPower.ιMulti R (k + 1) fun l ↦
             LieSubmodule.Quotient.mk (Matrix.vecCons ⁅v i.castSucc, v j.succ⁆
               (j.removeNth (i.castSucc.removeNth v)) l)) := by
-  simp only [d, homEquiv_symm_apply_tmul, LieModule.Cohomology.coe_cochainSubcomplexD,
-    LieModule.Cohomology.d_succ_apply, homEquiv_apply, LinearMap.id_apply,
-    BalancedExtension.LieAction.lie_tmul, mul_one, smul_add, Finset.smul_sum, smul_comm u,
-    BalancedExtension.smul_tmul]
+  -- Keep the signs outside the tensors.
+  simp [d, LieModule.Cohomology.d_succ_apply, Finset.smul_sum, smul_comm u,
+    -BalancedExtension.smul_tmul']
 
 end relativeStandardComplex
 

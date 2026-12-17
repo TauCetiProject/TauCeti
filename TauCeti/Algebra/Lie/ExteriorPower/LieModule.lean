@@ -71,8 +71,7 @@ theorem lie_def (x : L) (y : ⋀[R]^k M) :
 theorem lie_ιMulti (x : L) (v : Fin k → M) :
     ⁅x, exteriorPower.ιMulti R k v⁆ =
       ∑ i, exteriorPower.ιMulti R k (Function.update v i ⁅x, v i⁆) := by
-  rw [lie_def, exteriorPower.lieMap_apply_ιMulti]
-  rfl
+  simp [lie_def]
 
 variable {N : Type*} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
 
@@ -83,11 +82,10 @@ alternating map is the bracket of `x` with its linear map. The underlying linear
 noncomputable def alternatingMapLieModuleEquiv :
     (M [⋀^Fin k]→ₗ[R] N) ≃ₗ⁅R,L⁆ (⋀[R]^k M →ₗ[R] N) :=
   { exteriorPower.alternatingMapLinearEquiv with
-    map_lie' := fun {x ω} ↦ by
-      change exteriorPower.alternatingMapLinearEquiv ⁅x, ω⁆ =
-        ⁅x, exteriorPower.alternatingMapLinearEquiv ω⁆
-      ext v
-      simp [map_sum] }
+    map_lie' := by
+      intros
+      ext
+      simp }
 
 @[simp]
 theorem alternatingMapLieModuleEquiv_apply (ω : M [⋀^Fin k]→ₗ[R] N) :

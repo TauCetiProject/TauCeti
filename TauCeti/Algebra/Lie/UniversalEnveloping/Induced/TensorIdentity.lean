@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.FrobeniusReciprocity
-public import TauCeti.Algebra.Lie.TensorProduct.Comm
+public import TauCeti.Algebra.Lie.TensorProduct.LieModule
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The tensor identity for induced Lie modules
@@ -19,9 +20,9 @@ where `H` acts on `V ⊗ W` diagonally, through the restriction of `V` to `H`, a
 on the right-hand side. So inducing from `H` commutes with tensoring with a Lie module over `L`.
 
 By Frobenius reciprocity (`LieSubalgebra.balancedExtensionLieHomEquiv`) and the tensor-hom
-adjunction, the homomorphisms from either side to a Lie module `M` over `L` are the homomorphisms
-of Lie `H`-modules `W → Hom(V, M)`. The proof writes down the two homomorphisms this gives, so
-nothing is assumed on `V` and `W`.
+adjunction, the homomorphisms from either side to a Lie module `P` over `L` are the homomorphisms
+of Lie `H`-modules `W → Hom(V, P)`. The tensor identity is the isomorphism that induces this
+bijection for every `P`, so nothing is assumed on `V` and `W`.
 
 The module over `L` is the left factor because an instance on the left factor of a tensor product
 is also one on the tensor product: the action of `U(H)` on `W` alone would compete with the diagonal
@@ -59,81 +60,52 @@ variable (V : Type*) [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModul
   [Module (_root_.UniversalEnvelopingAlgebra R H) (V ⊗[R] W)]
   [IsScalarTower R (_root_.UniversalEnvelopingAlgebra R H) (V ⊗[R] W)]
 
-/-- The homomorphism of Lie `L`-modules `U(L) ⊗_{U(H)} (V ⊗ W) → V ⊗ (U(L) ⊗_{U(H)} W)` with
-`1 ⊗ (v ⊗ w) ↦ v ⊗ (1 ⊗ w)`. -/
-private noncomputable def tensorHom
-    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
-    (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆) :
-    BalancedExtension Φ (V ⊗[R] W) →ₗ⁅R,L⁆ V ⊗[R] BalancedExtension Φ W :=
-  (H.balancedExtensionLieHomEquiv hVW).symm
-    (TensorProduct.LieModule.map .id (H.balancedExtensionLieHomEquiv hW .id))
-
-private theorem tensorHom_tmul_tmul
+open TensorProduct.LieModule in
+/-- The homomorphisms of Lie `L`-modules from `U(L) ⊗_{U(H)} (V ⊗ W)` to `P` are the homomorphisms
+from `V ⊗ (U(L) ⊗_{U(H)} W)` to `P`: by Frobenius reciprocity and the tensor-hom adjunction, both
+are the homomorphisms of Lie `H`-modules `W → Hom(V, P)`. -/
+private noncomputable def tensorHomEquiv
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
     (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆)
-    (u : U) (v : V) (w : W) :
-    tensorHom H V hW hVW (BalancedExtension.tmul Φ u (v ⊗ₜ w)) =
-      UniversalEnvelopingAlgebra.representation R L (V ⊗[R] BalancedExtension Φ W) u
-        (v ⊗ₜ BalancedExtension.tmul Φ 1 w) := by
-  refine (balancedExtensionLieHomEquiv_symm_apply_tmul hVW _ u (v ⊗ₜ w)).trans <| congrArg _ <|
-    (TensorProduct.LieModule.map_tmul _ _ v w).trans ?_
-  rw [LieModuleHom.id_apply, balancedExtensionLieHomEquiv_apply, LieModuleHom.id_apply]
+    (P : Type*) [AddCommGroup P] [Module R P] [LieRingModule L P] [LieModule R L P] :
+    (BalancedExtension Φ (V ⊗[R] W) →ₗ⁅R,L⁆ P) ≃ₗ[R] (V ⊗[R] BalancedExtension Φ W →ₗ⁅R,L⁆ P) :=
+  H.balancedExtensionLieHomEquiv hVW ≪≫ₗ (comm R H V W).congrLeft ≪≫ₗ
+    (liftLie R H W V P).symm ≪≫ₗ (H.balancedExtensionLieHomEquiv hW).symm ≪≫ₗ
+    liftLie R L _ V P ≪≫ₗ (comm R L _ V).congrLeft
 
-/-- The homomorphism of Lie `L`-modules `V ⊗ (U(L) ⊗_{U(H)} W) → U(L) ⊗_{U(H)} (V ⊗ W)` with
-`v ⊗ (1 ⊗ w) ↦ 1 ⊗ (v ⊗ w)`. -/
-private noncomputable def tensorInv
-    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
-    (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆) :
-    V ⊗[R] BalancedExtension Φ W →ₗ⁅R,L⁆ BalancedExtension Φ (V ⊗[R] W) :=
-  (TensorProduct.LieModule.liftLie R L _ V _ <| (H.balancedExtensionLieHomEquiv hW).symm <|
-    (TensorProduct.LieModule.liftLie R H W V _).symm <|
-      (H.balancedExtensionLieHomEquiv hVW .id).comp
-        (TensorProduct.LieModule.comm R H W V).toLieModuleHom).comp
-    (TensorProduct.LieModule.comm R L V _).toLieModuleHom
+variable {P : Type*} [AddCommGroup P] [Module R P] [LieRingModule L P] [LieModule R L P]
 
-private theorem tensorInv_tmul_one_tmul
+private theorem tensorHomEquiv_apply_tmul
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
     (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆)
-    (v : V) (w : W) :
-    tensorInv H V hW hVW (v ⊗ₜ BalancedExtension.tmul Φ 1 w) =
-      BalancedExtension.tmul Φ 1 (v ⊗ₜ w) := by
-  rw [tensorInv, LieModuleHom.comp_apply, LieModuleEquiv.coe_toLieModuleHom,
-    TensorProduct.LieModule.comm_tmul, TensorProduct.LieModule.liftLie_apply,
-    balancedExtensionLieHomEquiv_symm_apply_tmul, map_one, one_apply_eq_self,
-    ← TensorProduct.LieModule.liftLie_apply, LinearEquiv.apply_symm_apply, LieModuleHom.comp_apply,
-    LieModuleEquiv.coe_toLieModuleHom, TensorProduct.LieModule.comm_tmul,
-    balancedExtensionLieHomEquiv_apply, LieModuleHom.id_apply]
+    (f : BalancedExtension Φ (V ⊗[R] W) →ₗ⁅R,L⁆ P) (v : V) (w : W) :
+    tensorHomEquiv H V hW hVW P f (v ⊗ₜ BalancedExtension.tmul Φ 1 w) =
+      f (BalancedExtension.tmul Φ 1 (v ⊗ₜ w)) := by
+  simp [tensorHomEquiv]
 
-private theorem tensorInv_comp_tensorHom
+private theorem tensorHomEquiv_symm_apply_tmul
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
+    (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆)
+    (g : V ⊗[R] BalancedExtension Φ W →ₗ⁅R,L⁆ P) (u : U) (v : V) (w : W) :
+    (tensorHomEquiv H V hW hVW P).symm g (BalancedExtension.tmul Φ u (v ⊗ₜ w)) =
+      UniversalEnvelopingAlgebra.representation R L P u
+        (g (v ⊗ₜ BalancedExtension.tmul Φ 1 w)) := by
+  simp [tensorHomEquiv]
+
+private theorem tensorHomEquiv_id_comp_symm_id
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
     (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆) :
-    (tensorInv H V hW hVW).comp (tensorHom H V hW hVW) = .id :=
-  BalancedExtension.LieAction.hom_ext fun t ↦ by
-    induction t with
-    | tmul v w =>
-      rw [LieModuleHom.comp_apply, tensorHom_tmul_tmul, map_one, one_apply_eq_self,
-        tensorInv_tmul_one_tmul, LieModuleHom.id_apply]
-    | add s t hs ht => rw [BalancedExtension.tmul_add, map_add, hs, ht, map_add]
+    (tensorHomEquiv H V hW hVW _ .id).comp ((tensorHomEquiv H V hW hVW _).symm .id) = .id := by
+  ext v w
+  simp [tensorHomEquiv_apply_tmul, tensorHomEquiv_symm_apply_tmul]
 
-private theorem tensorHom_comp_tensorInv
+private theorem tensorHomEquiv_symm_id_comp_id
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
     (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆) :
-    (tensorHom H V hW hVW).comp (tensorInv H V hW hVW) = .id := by
-  -- By the tensor-hom adjunction, compare homomorphisms `U(L) ⊗_{U(H)} W → Hom(V, -)`.
-  have h : (TensorProduct.LieModule.liftLie R L _ V _).symm
-        (((tensorHom H V hW hVW).comp (tensorInv H V hW hVW)).comp
-          (TensorProduct.LieModule.comm R L _ V).toLieModuleHom) =
-      (TensorProduct.LieModule.liftLie R L _ V _).symm
-        (TensorProduct.LieModule.comm R L _ V).toLieModuleHom :=
-    BalancedExtension.LieAction.hom_ext fun w ↦ LinearMap.ext fun v ↦ by
-      rw [← TensorProduct.LieModule.liftLie_apply, ← TensorProduct.LieModule.liftLie_apply,
-        LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LieModuleHom.comp_apply,
-        LieModuleEquiv.coe_toLieModuleHom, TensorProduct.LieModule.comm_tmul,
-        LieModuleHom.comp_apply, tensorInv_tmul_one_tmul, tensorHom_tmul_tmul, map_one,
-        one_apply_eq_self]
-  refine LieModuleHom.ext fun t ↦ ?_
-  simpa using LieModuleHom.congr_fun (LinearEquiv.injective _ h)
-    (TensorProduct.LieModule.comm R L V _ t)
+    ((tensorHomEquiv H V hW hVW _).symm .id).comp (tensorHomEquiv H V hW hVW _ .id) = .id := by
+  apply (tensorHomEquiv H V hW hVW _).symm.injective
+  ext v w
+  simp [tensorHomEquiv_apply_tmul, tensorHomEquiv_symm_apply_tmul]
 
 /-- **The tensor identity.** For a Lie module `V` over `L` and a Lie module `W` over a Lie
 subalgebra `H` of `L`, the module induced from `V ⊗ W` is the tensor product of `V` with the module
@@ -144,10 +116,12 @@ noncomputable def balancedExtensionTensorEquiv
     (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
     (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆) :
     BalancedExtension Φ (V ⊗[R] W) ≃ₗ⁅R,L⁆ V ⊗[R] BalancedExtension Φ W :=
-  { tensorHom H V hW hVW with
-    invFun := tensorInv H V hW hVW
-    left_inv := LieModuleHom.congr_fun (tensorInv_comp_tensorHom H V hW hVW)
-    right_inv := LieModuleHom.congr_fun (tensorHom_comp_tensorInv H V hW hVW) }
+  { (tensorHomEquiv H V hW hVW _).symm .id with
+    invFun := tensorHomEquiv H V hW hVW _ .id
+    left_inv := fun t ↦ by
+      simpa using LieModuleHom.congr_fun (tensorHomEquiv_id_comp_symm_id H V hW hVW) t
+    right_inv := fun t ↦ by
+      simpa using LieModuleHom.congr_fun (tensorHomEquiv_symm_id_comp_id H V hW hVW) t }
 
 variable {H V}
 
@@ -160,8 +134,8 @@ theorem balancedExtensionTensorEquiv_tmul_tmul
     (u : U) (v : V) (w : W) :
     H.balancedExtensionTensorEquiv V hW hVW (BalancedExtension.tmul Φ u (v ⊗ₜ w)) =
       UniversalEnvelopingAlgebra.representation R L (V ⊗[R] BalancedExtension Φ W) u
-        (v ⊗ₜ BalancedExtension.tmul Φ 1 w) :=
-  tensorHom_tmul_tmul H V hW hVW u v w
+        (v ⊗ₜ BalancedExtension.tmul Φ 1 w) := by
+  simp [balancedExtensionTensorEquiv, tensorHomEquiv_symm_apply_tmul]
 
 /-- The inverse of the tensor identity sends `v ⊗ (1 ⊗ w)` to `1 ⊗ (v ⊗ w)`. -/
 @[simp]
@@ -170,7 +144,7 @@ theorem balancedExtensionTensorEquiv_symm_tmul_tmul
     (hVW : ∀ (y : H) (t : V ⊗[R] W), _root_.UniversalEnvelopingAlgebra.ι R y • t = ⁅y, t⁆)
     (v : V) (w : W) :
     (H.balancedExtensionTensorEquiv V hW hVW).symm (v ⊗ₜ BalancedExtension.tmul Φ 1 w) =
-      BalancedExtension.tmul Φ 1 (v ⊗ₜ w) :=
-  tensorInv_tmul_one_tmul H V hW hVW v w
+      BalancedExtension.tmul Φ 1 (v ⊗ₜ w) := by
+  simp [LieModuleEquiv.symm_apply_eq]
 
 end LieSubalgebra
