@@ -81,7 +81,9 @@ central one.
 
 * `TauCeti.SiegelThreefold.twoWeylVector_integralBase`, `TauCeti.SiegelThreefold.weylVector_base`
   and `TauCeti.SiegelThreefold.twoParabolicWeylVector_base`: `2ρ`, `ρ` and `2ρ_nc`.
-* `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_iff`: dominance is `0 ≥ u₁ ≥ u₂`.
+* `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_iff`: dominance is `0 ≥ u₁ ≥ u₂`, and
+  `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_flip_iff`: for a coweight `(e, s)` it is
+  `s ≥ 2e₁ ≥ 2e₂`.
 * `TauCeti.SiegelThreefold.isMinimalCosetRep_inv_iff` and
   `TauCeti.SiegelThreefold.length_kostantRep`: the minimal representatives of `W_M \ W` are the
   four Kostant representatives, of lengths `0, 1, 2, 3`.
@@ -273,6 +275,28 @@ theorem tmul_mem_dominantChamber_iff {a : ℚ} (ha : 0 < a) (wt : Weight 2) :
       wt.2 1 ≤ wt.2 0 ∧ wt.2 0 ≤ 0 :=
   (tmul_mem_dominantChamber_baseChange_iff _ integralBase ha _).trans
     (toGspCharacterLattice_mem_dominantChamber_integralBase_iff wt)
+
+/-- **The pairing in coordinates**: the pairing of the weight `a ⊗ (u, m)` with the coweight
+`b ⊗ (e, s)` is `ab (u₁e₁ + u₂e₂ + ms)`. -/
+theorem toLinearMap_tmul_tmul (a b : ℚ) (x : (ULift.{0} (Fin 2) →₀ ℤ) × ℤ)
+    (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
+    rootPairing.toLinearMap (a ⊗ₜ[ℤ] x) (b ⊗ₜ[ℤ] t) =
+      a * b * (x.1 ⟨0⟩ * t.1 ⟨0⟩ + x.1 ⟨1⟩ * t.1 ⟨1⟩ + x.2 * t.2 : ℤ) := by
+  rw [baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul, gspRootDatum_toLinearMap_apply,
+    SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _,
+    ← Equiv.ulift.symm.sum_comp, Fin.sum_univ_two]
+  simp
+
+/-- **Dominance of coweights for `TauCeti.SiegelThreefold.base`**: for `a > 0`, the coweight
+`a ⊗ (e, s)` is dominant exactly when `e₂ ≤ e₁` and `2e₁ ≤ s`. -/
+theorem tmul_mem_dominantChamber_flip_iff {a : ℚ} (ha : 0 < a) (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
+    a ⊗ₜ[ℤ] t ∈ dominantChamber rootPairing.flip base.flip ↔
+      t.1 ⟨1⟩ ≤ t.1 ⟨0⟩ ∧ 2 * t.1 ⟨0⟩ ≤ t.2 := by
+  simp only [mem_dominantChamber, Base.flip_support, mem_base_support, forall_eq_or_imp, forall_eq,
+    coroot', flip_toLinearMap, flip_coroot, LinearMap.flip_apply, baseChange_root,
+    toLinearMap_tmul_tmul, gspRootDatum_root_difference, gspRootDatum_root_negativeLong, one_mul,
+    mul_nonneg_iff_of_pos_left ha, Int.cast_nonneg_iff]
+  simp
 
 /-! ### The simple reflections -/
 
