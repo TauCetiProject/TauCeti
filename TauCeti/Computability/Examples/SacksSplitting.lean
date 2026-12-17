@@ -92,9 +92,7 @@ theorem exists_split_even_avoiding_jump_empty :
       Disjoint A₀ A₁ ∧ A₀ ∪ A₁ = {n : ℕ | Even n} ∧ (A₀.Infinite ∨ A₁.Infinite) ∧
       A₀.Low ∧ A₁.Low ∧ ¬TuringReducible (∅ : Set ℕ).jump.oracle A₀.oracle ∧
       ¬TuringReducible (∅ : Set ℕ).jump.oracle A₁.oracle := by
-  have hc_even : ComputablePred (· ∈ {n : ℕ | Even n}) :=
-    (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-      (Primrec.const 0)).computablePred.of_eq fun _ => by simp [Nat.even_iff]
+  have hc_even := Set.computablePred_mem_setOf_even
   have hinf_even : {n : ℕ | Even n}.Infinite :=
     Set.infinite_of_injective_forall_mem (f := (2 * ·))
       (fun _ _ (h : 2 * _ = 2 * _) => by omega) fun k => ⟨k, by omega⟩

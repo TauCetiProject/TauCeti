@@ -56,6 +56,8 @@ operators on them are formed with the area measure `ρ ds dt`
   over a set of the strip.
 * `TauCeti.ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`: the
   `Lᵖ(U, ρ ds dt)` bound of a function read from a bounded function on a set of the strip.
+* `memLp_and_toReal_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_neck`: the same bound,
+  as a real number, when the set is the neck `[R - 1, R + 1] × [0, 1]` of the strip.
 * `TauCeti.ConformalBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le`: the
   `Lᵖ(U, ρ ds dt)` bound, `2 ≤ p < ∞`, of a function supported on a window of the band, from a
   lower bound on the area factor.
@@ -217,6 +219,48 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
   refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt (ENNReal.mul_lt_top
     (ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_) ENNReal.ofReal_lt_top))
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hNf
+
+/-- **Functions read from a bounded function on a neck lie in `Lᵖ` of the metric.** The case of
+`memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator` where `N` is the neck
+`[R - 1, R + 1] × [0, 1]` of the strip, of measure `2`, as the pre-gluing error of a Floer solution
+glued to a cylinder at an end is supported. Suppose that `a ≤ r(ζ) √ρ(φ ζ)` and
+`ρ(φ ζ) r(ζ)² ≤ b` on the neck, with `a > 0`, and that `h` is bounded by `c` there. If `g` is
+almost everywhere `r⁻¹ 1_N h` read in the band coordinates `ψ`, then for every exponent `p` the
+function `ρ^(-1/2) g` lies in `Lᵖ(U, ρ ds dt)`, with `‖ρ^(-1/2) g‖_p ≤ (2b)^(1 / p) (c / a)`. -/
+theorem memLp_and_toReal_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_neck
+    (hρ : AEMeasurable ρ (volume.restrict U)) {R a b c : ℝ} (ha : 0 < a)
+    (hρa : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, a ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
+    (hρb : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ρ (Φ.chart ζ) * Φ.scale ζ ^ 2 ≤ b)
+    {h : ℝ × ℝ → W}
+    (hh : AEStronglyMeasurable h (stripMeasure.restrict (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1)))
+    (hhc : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ‖h ζ‖ ≤ c) {g : ℝ × ℝ → W}
+    (hg : g =ᵐ[volume.restrict U] fun z ↦
+      (Φ.scale (Φ.bandCoord z))⁻¹ •
+        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator h (Φ.bandCoord z))
+    (p : ℝ≥0∞) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • g z) p (areaMeasure U ρ) ∧
+      (eLpNorm (fun z ↦ (√(ρ z))⁻¹ • g z) p (areaMeasure U ρ)).toReal ≤
+        (2 * b) ^ p.toReal⁻¹ * (c / a) := by
+  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
+  have hN2 : stripMeasure N = ENNReal.ofReal 2 := by
+    rw [stripMeasure_Icc_prod_Icc]
+    ring_nf
+  have hζ₀ : (R, (0 : ℝ)) ∈ N := ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩
+  have hc : 0 ≤ c := (norm_nonneg _).trans (hhc _ hζ₀)
+  -- At a point of the neck `r √ρ ≥ a > 0`, so `ρ > 0` there and `b ≥ ρ r² ≥ 0`.
+  have hb : 0 ≤ b := by
+    have h0 := ha.trans_le (hρa _ hζ₀)
+    have hρ0 : 0 < ρ (Φ.chart (R, 0)) :=
+      Real.sqrt_pos.1 ((pos_iff_pos_of_mul_pos h0).1 (Φ.scale_pos _))
+    exact (mul_nonneg hρ0.le (sq_nonneg _)).trans (hρb _ hζ₀)
+  obtain ⟨h₁, h₂⟩ := Φ.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator hρ
+    (measurableSet_Icc.prod measurableSet_Icc) (by rw [hN2]; exact ENNReal.ofReal_ne_top) ha
+    hρa hρb hh hhc hg p
+  have hK : 0 ≤ (2 * b) ^ p.toReal⁻¹ := Real.rpow_nonneg (by positivity) _
+  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal (mul_nonneg hK (div_nonneg hc ha.le))
+    (h₂.trans_eq ?_)⟩
+  rw [hN2, ← ENNReal.ofReal_mul hb, mul_comm b 2,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK]
 
 /-- The pointwise bound behind `memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le`: for an area factor
 `x = s² r ≥ m > 0`, `s y ≤ c` and `q ≥ 2`, the integrand `x ((√r)⁻¹ y) ^ q` is at most

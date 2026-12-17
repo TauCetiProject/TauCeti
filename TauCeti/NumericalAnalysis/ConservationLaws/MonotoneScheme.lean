@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import TauCeti.Algebra.Order.Pi
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
-public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
+public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
 
 /-!
 # Monotone schemes and Harten's lemma
 
 This file uses `TauCeti.gridTV` from
-`TauCeti.NumericalAnalysis.ConservationLaws.GridFunction`. A grid operator `S` is monotone on
+`TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic`. A grid operator `S` is monotone on
 the data with values in a set `I` of states if it is
 `MonotoneOn` the set `Set.univ.pi fun _ ↦ I` of grid functions.
 
@@ -189,8 +189,9 @@ theorem monotoneUpdate_entropy_inequality {F : (Fin (p + q + 1) → R) → R} {�
       μ * ((numericalFlux p q F (v ⊔ fun _ ↦ k) j - numericalFlux p q F (v ⊓ fun _ ↦ k) j) -
         (numericalFlux p q F (v ⊔ fun _ ↦ k) (j - 1) -
           numericalFlux p q F (v ⊓ fun _ ↦ k) (j - 1))) := by
-  refine (hmono.abs_apply_sub_le hv hk
-    (conservativeUpdate_const p q F μ k j)).trans_eq ?_
+  have h := hmono.abs_apply_sub_le hv (w := fun _ ↦ k) (fun _ ↦ hk) j
+  rw [conservativeUpdate_const] at h
+  refine h.trans_eq ?_
   simp only [conservativeUpdate_def, Pi.sup_apply, Pi.inf_apply,
     ← max_sub_min_eq_abs' (v j) k, mul_sub]
   abel

@@ -74,6 +74,8 @@ have `p`-power order once `p` is nilpotent.
   `0` (`Ideal.factorialIdempotent_eq_zero_of_forall_exists_pow_mem`).
 * `Ideal.Quotient.mk_factorialIdempotent`: for commutative `S` and a prime ideal `𝔪` containing
   the extension of `I`, the factorial idempotent is `0` modulo `𝔪` if `t ∈ 𝔪`, and `1` otherwise.
+* `Ideal.factorialIdempotent_smul_eq_zero_iff`: on a module killed by a power of `I`, the
+  factorial idempotent of `t` kills exactly the elements killed by some power of `t`.
 * `Ideal.eventually_pow_pow_mul_sub_one_sub_factorialIdempotent_mem`: if `p` and `t ^ q - t` are
   topologically nilpotent, the powers `t ^ (p ^ n * (q - 1))` converge `I`-adically to the
   factorial idempotent of `t`.
@@ -527,5 +529,36 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem_of_adjoin
   have := Submodule.smul_top_le_comap_smul_top (I ^ k) B.val.toLinearMap hn
   rwa [Submodule.mem_comap, AlgHom.toLinearMap_apply, map_sub, map_pow,
     AlgHom.map_factorialIdempotent, Subalgebra.coe_val] at this
+
+section Module
+
+variable {M : Type*} [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))] [IsPrecomplete I S]
+
+/-- **The factorial idempotent on a module of finite level.** On a module `M` killed by `I ^ k`,
+the factorial idempotent of `t` kills `m` exactly when some power of `t` does. -/
+theorem factorialIdempotent_smul_eq_zero_iff {k : ℕ}
+    (hM : Module.IsTorsionBySet R M (I ^ k : Ideal R)) {t : S} {m : M} :
+    I.factorialIdempotent t • m = 0 ↔ ∃ n, t ^ n • m = 0 := by
+  -- Elements of `I ^ k • S` act by zero on `M`.
+  have hann : (I ^ k).map (algebraMap R S) ≤ Module.annihilator S M := by
+    rw [map_le_iff_le_comap, Module.comap_annihilator]
+    exact SetLike.coe_subset_coe.mp ((Module.isTorsionBySet_iff_subset_annihilator R M).mp hM)
+  -- For `n` past the threshold `|S ⧸ I ^ k • S|`, `t ^ n !` and the idempotent agree on `M`.
+  have hpow {n : ℕ} (hn : Nat.card (S ⧸ (I ^ k • ⊤ : Submodule R S)) ≤ n) :
+      t ^ n ! • m = I.factorialIdempotent t • m := by
+    rw [← sub_eq_zero, ← sub_smul]
+    exact Module.mem_annihilator.mp
+      (hann ((mem_map_algebraMap_iff _).mpr (pow_factorial_sub_factorialIdempotent_mem t hn))) m
+  constructor
+  · intro h
+    exact ⟨_, (hpow le_rfl).trans h⟩
+  · rintro ⟨n, hn⟩
+    set N := max (Nat.card (S ⧸ (I ^ k • ⊤ : Submodule R S))) n
+    rw [← hpow (le_max_left _ n),
+      ← Nat.sub_add_cancel ((le_max_right _ n).trans N.self_le_factorial), pow_add, mul_smul, hn,
+      smul_zero]
+
+end Module
 
 end Ideal

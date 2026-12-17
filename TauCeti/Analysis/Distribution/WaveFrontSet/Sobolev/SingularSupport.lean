@@ -185,9 +185,8 @@ theorem isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt {s : ℝ} {T : �
     T.IsLocallySobolevAt s x ↔ ∀ ξ, ξ ≠ 0 → T.IsMicrolocallySobolevAt s x ξ := by
   refine ⟨fun h ξ _ ↦ h.isMicrolocallySobolevAt ξ, fun h ↦ ?_⟩
   obtain ⟨U, hU, hL⟩ := exists_nhds_forall_memLp_of_forall_isMicrolocallySobolevAt h
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
-  exact ⟨ψ, by simp [hψx], hL ψ (hψ.trans inter_subset_left)⟩
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
+  exact ⟨ψ, by simp [hψx], hL ψ hψ⟩
 
 /-- Being `H^s` near `x` implies being `H^t` near `x` for every `t ≤ s`. -/
 theorem IsLocallySobolevAt.mono {s t : ℝ} {T : 𝓓'(Ω, ℂ)} {x : E}
@@ -277,14 +276,14 @@ variable {g : E → ℝ}
 /-- A smooth multiple `g T` of a distribution `H^s` near `x` is `H^s` near `x`. -/
 theorem IsLocallySobolevAt.smulLeftCLM {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x : E}
     (h : T.IsLocallySobolevAt s x) (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).IsLocallySobolevAt s x :=
+    (smulLeftCLM Ω ℂ ⊤ g T).IsLocallySobolevAt s x :=
   (isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt h.mem).2 fun ξ _ ↦
     (h.isMicrolocallySobolevAt ξ).smulLeftCLM hg
 
 /-- Where `g` does not vanish, a smooth multiple `g T` is `H^s` near `x` exactly when `T` is. -/
 theorem isLocallySobolevAt_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x : E}
     (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (smulLeftCLM hg T).IsLocallySobolevAt s x ↔ T.IsLocallySobolevAt s x := by
+    (smulLeftCLM Ω ℂ ⊤ g T).IsLocallySobolevAt s x ↔ T.IsLocallySobolevAt s x := by
   by_cases hxΩ : x ∈ Ω
   · simp only [isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt hxΩ,
       isMicrolocallySobolevAt_smulLeftCLM_iff hg hx]
@@ -469,7 +468,7 @@ theorem sobolevSingularSupport_sum_subset (s : ℝ) {ι : Type*} (t : Finset ι)
 `T`, over the support of `g`. -/
 theorem sobolevSingularSupport_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, ℂ)) {g : E → ℝ}
     (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).sobolevSingularSupport s ⊆ T.sobolevSingularSupport s ∩ tsupport g := by
+    (smulLeftCLM Ω ℂ ⊤ g T).sobolevSingularSupport s ⊆ T.sobolevSingularSupport s ∩ tsupport g := by
   rw [← fst_image_sobolevWaveFrontSet, ← fst_image_sobolevWaveFrontSet, ← image_inter_preimage,
     ← prod_univ]
   exact image_mono (sobolevWaveFrontSet_smulLeftCLM_subset s T hg)
@@ -478,14 +477,14 @@ theorem sobolevSingularSupport_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, ℂ))
 support as `T`. -/
 theorem mem_sobolevSingularSupport_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {g : E → ℝ}
     {x : E} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    x ∈ (smulLeftCLM hg T).sobolevSingularSupport s ↔ x ∈ T.sobolevSingularSupport s := by
+    x ∈ (smulLeftCLM Ω ℂ ⊤ g T).sobolevSingularSupport s ↔ x ∈ T.sobolevSingularSupport s := by
   simp [isLocallySobolevAt_smulLeftCLM_iff hg hx]
 
 /-- Multiplying by a smooth function that vanishes nowhere on `Ω` does not change the `H^s`
 singular support. -/
 theorem sobolevSingularSupport_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω, ℂ)) {g : E → ℝ}
     (hg : ContDiff ℝ ∞ g) (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
-    (smulLeftCLM hg T).sobolevSingularSupport s = T.sobolevSingularSupport s := by
+    (smulLeftCLM Ω ℂ ⊤ g T).sobolevSingularSupport s = T.sobolevSingularSupport s := by
   ext x
   by_cases hx : x ∈ Ω
   · exact mem_sobolevSingularSupport_smulLeftCLM_iff hg (hg0 x hx)

@@ -82,6 +82,12 @@ open Filter Set TopologicalSpace
 open InnerProductSpace
 open scoped NNReal Laplacian Topology
 
+-- The Laplacian `TauCeti.CkHolderSpaceOn.laplacianL` takes the normed structure of the Euclidean
+-- space from its inner product. Prefer that instance here too, so that no statement mixes it with
+-- `PiLp.normedSpace`: comparing the two instance paths unfolds the Hölder space `C^{2,α}(Ω)` and
+-- exceeds the heartbeat budget of the type-correctness check.
+attribute [local instance high] InnerProductSpace.toNormedSpace
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ℝ≥0}
   {Ω : Opens (EuclideanSpace ℝ ι)} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 

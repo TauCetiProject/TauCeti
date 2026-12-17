@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -18,11 +19,12 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 # The Rademacher distribution
 
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
-This file gives its masses and support, cumulative distribution and quantile, natural moments,
-and moment- and characteristic-function formulas, and shows that a variable with this law is
-almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
-probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
-integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
+This file gives its masses and support, its classical self-convolution
+`¼ δ₋₂ + ½ δ₀ + ¼ δ₂` (`rademacherMeasure_conv_rademacherMeasure`), cumulative distribution and
+quantile, natural moments, and moment- and characteristic-function formulas, and shows that a
+variable with this law is almost surely `±1`, so it agrees with an independent almost surely `±1`
+variable with probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer
+the integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
 and characteristic function to random variables with this law, and record that such a variable
 takes each value `±1` with probability `1 / 2`.
 `HasKWiseIndepSigns` packages Rademacher marginals with bounded-subfamily independence,
@@ -81,6 +83,23 @@ theorem rademacherMeasure_map_neg :
 /-- The Rademacher law is invariant under negation. -/
 instance : rademacherMeasure.IsNegInvariant :=
   ⟨by simpa [Measure.neg_def] using rademacherMeasure_map_neg⟩
+
+/-- The classical convolution of two Rademacher laws `β = (δ₋₁ + δ₁) / 2` is the atomic law
+`β ∗ β = ¼ δ₋₂ + ½ δ₀ + ¼ δ₂`. -/
+theorem rademacherMeasure_conv_rademacherMeasure :
+    rademacherMeasure ∗ rademacherMeasure =
+      (1 / 4 : ℝ≥0) • Measure.dirac (-2 : ℝ) + (1 / 2 : ℝ≥0) • Measure.dirac 0 +
+        (1 / 4 : ℝ≥0) • Measure.dirac 2 := by
+  -- Split the middle atom so that both sides are sums of quarter-weighted Dirac masses.
+  have h0 : (1 / 2 : ℝ≥0) • Measure.dirac (0 : ℝ) =
+      (1 / 4 : ℝ≥0) • Measure.dirac 0 + (1 / 4 : ℝ≥0) • Measure.dirac 0 := by
+    rw [← add_smul]
+    norm_num
+  rw [h0, rademacherMeasure_eq]
+  simp only [ENNReal.smul_def, Measure.conv_add, Measure.add_conv, Measure.conv_smul_left,
+    Measure.conv_smul_right, Measure.dirac_conv_dirac, smul_add, smul_smul, ← ENNReal.coe_mul]
+  norm_num
+  abel
 
 /-- Integration against the Rademacher law is the average of evaluation at `-1` and `1`. -/
 theorem integral_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
