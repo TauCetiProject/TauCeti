@@ -118,24 +118,13 @@ is locally free and of finite type. -/
 theorem
     _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType
     (M : X.Modules) :
-    Scheme.Modules.isFiniteLocallyFree X M ↔ M.IsLocallyFree ∧ M.IsFiniteType := by
-  constructor
-  · rintro ⟨h1, h2⟩
-    -- Finite presentation implies finite type for sheaves of modules, and instance search does not
-    -- unfold `X.Modules`, so the underlying object is rebound with the type of sheaves of modules.
-    let F : _root_.SheafOfModules X.ringCatSheaf := M
-    have : F.IsFinitePresentation := h2
-    exact ⟨h1, inferInstanceAs F.IsFiniteType⟩
-  · rintro ⟨h1, h2⟩
-    exact (_root_.SheafOfModules.isFiniteLocallyFree_iff_exists_isLocallyFreeData_isFiniteType
-      (R := X.sheaf) M).mpr
-        (_root_.SheafOfModules.IsLocallyFree.exists_isLocallyFreeData_isFiniteType
-          (R := X.sheaf) M)
+    Scheme.Modules.isFiniteLocallyFree X M ↔ M.IsLocallyFree ∧ M.IsFiniteType :=
+  _root_.SheafOfModules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType (R := X.sheaf) M
 
 /-- The free `𝒪_X`-module on a finite index type is finite locally free. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_free (I : Type u) [Finite I] :
     Scheme.Modules.isFiniteLocallyFree X (_root_.SheafOfModules.free I) :=
-  ⟨inferInstance, SheafOfModules.isFinitePresentation_free I⟩
+  SheafOfModules.isFiniteLocallyFree_free (R := X.ringCatSheaf) I
 
 variable {X} in
 /-- Pulling back a finite locally free `𝒪_X`-module along an arbitrary morphism of schemes produces

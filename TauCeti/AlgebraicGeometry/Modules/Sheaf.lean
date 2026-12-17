@@ -255,6 +255,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis {M N : X.Mo
 /-- On an empty scheme, every `𝒪_X`-module is a zero object. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty {X : Scheme.{u}} [IsEmpty X]
     (M : X.Modules) : IsZero M :=
+  -- The sections of `X.ringCatSheaf` over `U` are, by definition, the ring `Γ(X, U)` viewed in
+  -- `RingCat` through the forgetful functor, whose underlying type is that of `Γ(X, U)`; it is a
+  -- subsingleton because `U` is empty.
   TauCeti.SheafOfModules.isZero_of_forall_subsingleton (S := X.ringCatSheaf)
     (fun U ↦ inferInstanceAs (Subsingleton Γ(X, U.unop))) M
 

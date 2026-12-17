@@ -28,10 +28,12 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
 * `isStrictlyPerfect_iff`, `isStrictlyPerfect_iff_exists_bounds`, and
   `isStrictlyPerfect_iff_retract_free`: equivalent characterizations, including the
   Thomason–Trobaugh local summand formulation;
-* `isStrictlyPerfect_of_isZero`, `isStrictlyPerfect_zero`, `isStrictlyPerfect_single`,
-  `isStrictlyPerfect_single_iff`, `isStrictlyPerfect_double`, `isStrictlyPerfect_of_retract`,
-  `isStrictlyPerfect_shift` and `isStrictlyPerfect_shift_iff`: closure under zero, single and
-  two-term complexes, retracts (hence isomorphisms) and shifts;
+* `isStrictlyPerfect_zero`, `isStrictlyPerfect_single`, `isStrictlyPerfect_single_iff`,
+  `isStrictlyPerfect_double`, and the instances `containsZero_isStrictlyPerfect`,
+  `isStableUnderRetracts_isStrictlyPerfect` and `isStableUnderShift_isStrictlyPerfect`: closure
+  under zero, single and two-term complexes, retracts (hence isomorphisms) and shifts, so that the
+  generic `ObjectProperty` lemmas `prop_of_isZero`, `prop_of_retract`, `prop_of_iso`, `le_shift`
+  and `prop_shift_iff_of_isStableUnderShift` apply;
 * `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
   strictly perfect (Stacks Tag 08C5);
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
@@ -119,34 +121,26 @@ section Closure
 
 variable {X : Scheme.{u}}
 
-/-- Every zero cochain complex is strictly perfect. -/
-theorem isStrictlyPerfect_of_isZero {E : CochainComplex X.Modules ℤ} (hE : IsZero E) :
-    isStrictlyPerfect X E := by
-  have hX (i : ℤ) : IsZero (E.X i) := (eval X.Modules (.up ℤ) i).map_isZero hE
-  exact ⟨(CochainComplex.bounded_iff_exists_finset_isZero_X X.Modules E).mpr ⟨∅, fun i _ ↦ hX i⟩,
-    fun i ↦ (isFiniteLocallyFree X).prop_of_isZero (hX i)⟩
-
 /-- The zero cochain complex is strictly perfect. -/
 @[simp]
 theorem isStrictlyPerfect_zero (X : Scheme.{u}) :
-    isStrictlyPerfect X (0 : CochainComplex X.Modules ℤ) :=
-  isStrictlyPerfect_of_isZero (isZero_zero _)
+    isStrictlyPerfect X (0 : CochainComplex X.Modules ℤ) := by
+  have hX (i : ℤ) : IsZero ((0 : CochainComplex X.Modules ℤ).X i) :=
+    (eval X.Modules (.up ℤ) i).map_isZero (isZero_zero _)
+  exact ⟨(CochainComplex.bounded_iff_exists_finset_isZero_X X.Modules _).mpr ⟨∅, fun i _ ↦ hX i⟩,
+    fun i ↦ (isFiniteLocallyFree X).prop_of_isZero (hX i)⟩
 
 /-- Strictly perfect complexes contain the zero complex. -/
 instance containsZero_isStrictlyPerfect (X : Scheme.{u}) :
     (isStrictlyPerfect X).ContainsZero where
   exists_zero := ⟨0, isZero_zero _, isStrictlyPerfect_zero X⟩
 
-/-- A retract (direct summand) of a strictly perfect complex is strictly perfect. -/
-theorem isStrictlyPerfect_of_retract {E F : CochainComplex X.Modules ℤ} (r : Retract E F)
-    (hF : isStrictlyPerfect X F) : isStrictlyPerfect X E :=
-  ⟨(CochainComplex.bounded X.Modules).prop_of_retract r hF.1,
-    fun i ↦ isFiniteLocallyFree_of_retract (r.map (eval X.Modules (.up ℤ) i)) (hF.2 i)⟩
-
-/-- Strictly perfect complexes are stable under retracts. -/
+/-- Strictly perfect complexes are stable under retracts: a retract (direct summand) of a strictly
+perfect complex is strictly perfect. -/
 instance isStableUnderRetracts_isStrictlyPerfect (X : Scheme.{u}) :
     (isStrictlyPerfect X).IsStableUnderRetracts where
-  of_retract r hF := isStrictlyPerfect_of_retract r hF
+  of_retract r hF := ⟨(CochainComplex.bounded X.Modules).prop_of_retract r hF.1,
+    fun i ↦ (isFiniteLocallyFree X).prop_of_retract (r.map (eval X.Modules (.up ℤ) i)) (hF.2 i)⟩
 
 /-- A finite locally free `𝒪_X`-module placed in a single degree `n` is strictly perfect. -/
 theorem isStrictlyPerfect_single (n : ℤ) {M : X.Modules} (hM : isFiniteLocallyFree X M) :
@@ -182,23 +176,13 @@ theorem isStrictlyPerfect_double {M N : X.Modules} (f : M ⟶ N) {i j : ℤ}
     · exact (isFiniteLocallyFree X).prop_of_isZero
         (HomologicalComplex.isZero_double_X f hij k hki hkj)
 
-/-- Every shift of a strictly perfect complex is strictly perfect. -/
-theorem isStrictlyPerfect_shift {E : CochainComplex X.Modules ℤ} (hE : isStrictlyPerfect X E)
-    (k : ℤ) : isStrictlyPerfect X (E⟦k⟧) :=
-  ⟨(CochainComplex.bounded X.Modules).le_shift k E hE.1,
-    fun i ↦ (isFiniteLocallyFree X).prop_of_iso
-      (E.shiftFunctorObjXIso k i (i + k) rfl).symm (hE.2 (i + k))⟩
-
-/-- Strictly perfect complexes are stable under integer shifts. -/
+/-- Strictly perfect complexes are stable under integer shifts: every shift of a strictly perfect
+complex is strictly perfect. -/
 instance isStableUnderShift_isStrictlyPerfect (X : Scheme.{u}) :
     (isStrictlyPerfect X).IsStableUnderShift ℤ where
-  isStableUnderShiftBy k := ⟨fun _ hE ↦ isStrictlyPerfect_shift hE k⟩
-
-/-- A complex is strictly perfect if and only if its shift by `k` is strictly perfect. -/
-@[simp]
-theorem isStrictlyPerfect_shift_iff (E : CochainComplex X.Modules ℤ) (k : ℤ) :
-    isStrictlyPerfect X (E⟦k⟧) ↔ isStrictlyPerfect X E :=
-  (isStrictlyPerfect X).prop_shift_iff_of_isStableUnderShift E k
+  isStableUnderShiftBy k := ⟨fun E hE ↦ ⟨(CochainComplex.bounded X.Modules).le_shift k E hE.1,
+    fun i ↦ (isFiniteLocallyFree X).prop_of_iso
+      (E.shiftFunctorObjXIso k i (i + k) rfl).symm (hE.2 (i + k))⟩⟩
 
 /-- The mapping cone of a morphism between strictly perfect complexes is strictly perfect
 (Stacks Tag 08C5). -/
@@ -275,7 +259,7 @@ end Affine
 /-- Every cochain complex of `𝒪_X`-modules on an empty scheme is strictly perfect. -/
 theorem isStrictlyPerfect_of_isEmpty {X : Scheme.{u}} [IsEmpty X]
     (E : CochainComplex X.Modules ℤ) : isStrictlyPerfect X E :=
-  isStrictlyPerfect_of_isZero <|
+  (isStrictlyPerfect X).prop_of_isZero <|
     (IsZero.iff_id_eq_zero E).mpr
       (HomologicalComplex.hom_ext _ _ fun i ↦ (isZero_of_isEmpty (E.X i)).eq_of_src _ _)
 
