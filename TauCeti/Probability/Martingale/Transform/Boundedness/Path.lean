@@ -66,23 +66,6 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
 
 omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
-/-- Before its starting time the transform repeats its starting value, so its maximum up to `b`
-is its maximum over `[a, b]`. -/
-private theorem iSup_le_eq_iSup_Icc {a b : ℤ} (hab : a ≤ b) (f : ℤ → Ω → E) :
-    (fun ω ↦ ⨆ j ≤ b, ‖martingaleTransform z v a f j ω‖ₑ) =
-      fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ := by
-  funext ω
-  refine le_antisymm (iSup₂_le fun j hj ↦ ?_)
-    (iSup₂_mono' fun j hj ↦ ⟨j, (mem_Icc.1 hj).2, le_rfl⟩)
-  rcases le_total j a with hja | haj
-  · rw [martingaleTransform_of_le z v hja]
-    refine le_iSup₂_of_le (f := fun j (_ : j ∈ Icc a b) ↦ ‖martingaleTransform z v a f j ω‖ₑ)
-      a (left_mem_Icc.2 hab) ?_
-    rw [martingaleTransform_of_le z v le_rfl]
-  · exact le_iSup₂_of_le (f := fun j (_ : j ∈ Icc a b) ↦ ‖martingaleTransform z v a f j ω‖ₑ)
-      j (mem_Icc.2 ⟨haj, hj⟩) le_rfl
-
-omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- A maximal weak bound on finite tests bounds the interval sums of the transform of every finite
 test started from zero. -/
 private theorem sum_Ioc_bound_of_transform_bound {p : ℝ≥0∞} {K : ℝ≥0}
@@ -115,7 +98,7 @@ private theorem weak_bound_of_strong_bound {p : ℝ≥0∞} {K : ℝ≥0}
       eLorentzNorm (fun ω ↦ ⨆ j ≤ b, ‖martingaleTransform z v a g j ω‖ₑ) p ∞ μ ≤
         K * eLpNorm (g b) p μ := by
   intro a b hab g hg ha hb hgp
-  rw [iSup_le_eq_iSup_Icc hab]
+  rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab]
   exact eLorentzNorm_top_le_eLpNorm.trans (hK hab hg ha hb hgp)
 
 /-- **Existence of transformed paths.** Suppose a terminal weak Hardy bound at one finite exponent
@@ -239,7 +222,7 @@ theorem transform_boundedness_lp_iff [CompleteSpace Y]
       ENNReal.ofReal_ne_top hu hfu
     refine ⟨g, t, hgt, hgt.eLpNorm_iSup_le_of_finiteTest_bound hu hp' ENNReal.ofReal_ne_top hfu ?_⟩
     intro a b hab F hF ha hb hFp
-    rw [iSup_le_eq_iSup_Icc hab]
+    rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab]
     exact hL hab hF ha hb hFp
   · -- The strong bound at `p = 2` bounds the terminal transform in weak `L²`.
     obtain ⟨K, hK⟩ := H 2 one_lt_two
@@ -280,7 +263,7 @@ theorem transform_boundedness_weak_one_iff [CompleteSpace Y]
     push_cast
     refine hgt.eLorentzNorm_iSup_le_of_finiteTest_bound_one (memLp_one_iff_integrable.1 hu) hfu ?_
     intro a b hab F hF ha hb hFp
-    rw [← iSup_le_eq_iSup_Icc hab]
+    rw [← iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab]
     exact hL hab hF ha hb hFp
   · -- The maximal path dominates the terminal transform.
     refine ⟨1, le_rfl, ENNReal.one_ne_top, K, fun u hu f hfu _ ↦ ?_⟩
