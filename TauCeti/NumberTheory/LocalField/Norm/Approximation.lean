@@ -9,8 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Herbrand.Basic
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.NumberTheory.LocalField.FiniteExtension.GaloisInduction
 import TauCeti.NumberTheory.LocalField.Herbrand.UpperQuotient
-import TauCeti.NumberTheory.LocalField.Norm.Index
-import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
+import TauCeti.NumberTheory.LocalField.Norm.Surjectivity
 
 /-!
 # Integers are norms modulo a power of the maximal ideal
@@ -102,12 +101,10 @@ private theorem unitNormApprox_of_forall_finrank_lt
     exact le_sup_right
   rcases subsingleton_or_nontrivial (L ≃ₐ[K] L) with hG | hG
   · -- A trivial Galois group: `L/K` is unramified, and every unit is a norm.
-    have he : ramificationIndex K L = 1 := by
-      rw [← natCard_lowerRamificationGroup_zero K L,
-        Subgroup.eq_bot_of_subsingleton (lowerRamificationGroup K L 0), Subgroup.card_bot]
-    have := (isUnramified_iff_ramificationIndex_eq_one (K := K) (L := L)).2 he
-    rw [map_normUnits_unitFiltration K L 0]
-    exact le_sup_left
+    have h := map_normUnits_unitFiltration_psiNat_eq_of_upperRamificationGroup_eq_bot (K := K)
+      (L := L) (v := 0) (Subgroup.eq_bot_of_subsingleton _)
+    rw [psiNat_zero] at h
+    exact h.ge.trans le_sup_left
   obtain ⟨F, hGalois, hℓ, hlt⟩ := exists_prime_degree_intermediateField K L
   let _ := finiteIntermediateFieldValuativeRel K L F
   let _ := finiteIntermediateFieldTopology K L F
@@ -124,9 +121,6 @@ private theorem unitNormApprox_of_forall_finrank_lt
   have hψ : psiNat K F t = t := (psiNat_eq_self_iff K F).2 (hFt.trans hF0.symm)
   have hNt : (unitFiltration F t).map (Algebra.normUnits K) ≤ unitFiltration K t := by
     simpa only [hψ] using map_normUnits_unitFiltration_psiNat_le K F t
-  have hnorm : (Algebra.normUnits K : Fˣ →* Kˣ).comp (Algebra.normUnits F : Lˣ →* Fˣ) =
-      Algebra.normUnits K :=
-    MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
   calc unitFiltration K 0
       ≤ (unitFiltration F 0).map (Algebra.normUnits K) ⊔ unitFiltration K t :=
         unitFiltration_zero_le_map_normUnits_sup hℓ hFt
@@ -135,7 +129,7 @@ private theorem unitNormApprox_of_forall_finrank_lt
         sup_le_sup_right (Subgroup.map_mono
           (ih F hlt u (upperRamificationGroup_eq_top_tower_top K F L hu))) _
     _ ≤ (unitFiltration L 0).map (Algebra.normUnits K) ⊔ unitFiltration K t := by
-        rw [Subgroup.map_sup, Subgroup.map_map, hnorm]
+        rw [Subgroup.map_sup, Subgroup.map_map, Algebra.normUnits_comp_normUnits]
         exact sup_le (sup_le le_sup_left (hNt.trans le_sup_right)) le_sup_right
 
 /-- The unit approximation for every finite Galois extension `L/F` with `F` in the universe of `L`
@@ -180,9 +174,7 @@ theorem exists_norm_sub_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
   have hwyz : (w : 𝒪[K]) = Algebra.norm 𝒪[K] (y' : 𝒪[L]) * z' := by
     apply Subtype.ext
     have h := congrArg (fun x : Kˣ ↦ (x : K)) hyz
-    simp only [Units.val_mul, Algebra.coe_normUnits, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass, Subring.coe_subtype] at h
-    rw [Subring.coe_mul, coe_norm_integerRing, hy', hz'z, h]
+    simpa [coe_norm_integerRing, hy', hz'z] using h.symm
   refine ⟨y' * π ^ k, ?_⟩
   rw [map_mul, map_pow, hwyz]
   have heq : Algebra.norm 𝒪[K] (y' : 𝒪[L]) * Algebra.norm 𝒪[K] π ^ k -

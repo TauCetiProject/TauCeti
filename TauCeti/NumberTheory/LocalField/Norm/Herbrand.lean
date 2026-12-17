@@ -130,7 +130,7 @@ private theorem NormShift.trans {F : Type*} [Field F] [ValuativeRel F] [Topologi
   rw [congrFun (psiNat_tower K F L) n, Function.comp_apply] at hy
   have h := hKF n (Subgroup.mem_map_of_mem _ (hFL _ (Subgroup.mem_map_of_mem _ hy)))
   have hnorm : Algebra.normUnits K (Algebra.normUnits F y) = Algebra.normUnits K y :=
-    Units.ext (by simp [Algebra.norm_norm])
+    DFunLike.congr_fun (Algebra.normUnits_comp_normUnits K) y
   rwa [hnorm] at h
 
 /-- The induction step: if the Herbrand-shifted inclusion holds for `L` over every local field
@@ -260,11 +260,8 @@ private theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_finrank_prime
   let p := finrank K L
   have hcast : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub hℓ.pos, Nat.cast_one]
   by_cases hu0 : (u : ℝ) ≤ 0
-  · have hceil : ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ = 0 :=
-      Nat.ceil_eq_zero.mpr <|
-      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by rw [← hcast]; positivity)
-        hu0) (Nat.cast_nonneg p)
-    simp only [hceil, pow_zero, Ideal.one_eq_top, Submodule.mem_top]
+  · rw [Nat.ceil_sub_one_mul_div_eq_zero_of_nonpos _ hu0, pow_zero, Ideal.one_eq_top]
+    exact Submodule.mem_top
   let t := ⌈(u : ℝ)⌉₊
   replace hu :=
     lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top K L (le_of_not_ge hu0) hu
@@ -278,14 +275,6 @@ private theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_finrank_prime
       Nat.mul_ceil_mul_div_le (p - 1) p (u : ℝ)
   exact norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExponent hℓ
     (by simpa only [he] using hround.trans hd) α β
-
-/-- The exponent `⌈(p - 1) u / p⌉₊` of the additivity estimate vanishes for `u ≤ 0`. -/
-private theorem ceil_sub_one_mul_div_eq_zero (p : ℕ) {u : ℝ} (hu : u ≤ 0) :
-    ⌈((p : ℝ) - 1) * u / p⌉₊ = 0 := by
-  rcases p.eq_zero_or_pos with rfl | hp
-  · simp
-  exact Nat.ceil_eq_zero.2 <| div_nonpos_of_nonpos_of_nonneg
-    (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (by exact_mod_cast hp)) hu) (Nat.cast_nonneg p)
 
 variable (K L) in
 /-- The additivity estimate for `L/K`, for every residue characteristic `p` of `K`, as a
@@ -309,7 +298,7 @@ private theorem normAddEstimate_of_forall_finrank_lt
     NormAddEstimate K L := by
   intro p _ u hu α β
   by_cases hu0 : (u : ℝ) ≤ 0
-  · rw [ceil_sub_one_mul_div_eq_zero p hu0, pow_zero, Ideal.one_eq_top]
+  · rw [Nat.ceil_sub_one_mul_div_eq_zero_of_nonpos p hu0, pow_zero, Ideal.one_eq_top]
     exact Submodule.mem_top
   rcases subsingleton_or_nontrivial (L ≃ₐ[K] L) with hG | hG
   · -- A trivial Galois group: the norm, the product of the conjugates, is the identity.

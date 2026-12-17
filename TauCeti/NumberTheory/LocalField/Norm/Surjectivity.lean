@@ -176,11 +176,8 @@ private theorem NormSurj.trans {F : Type*} [Field F] [ValuativeRel F] [Topologic
       (AlgEquiv.restrictScalarsHom_injective K)] at h
     convert h.symm using 2
     exact Subtype.ext (coe_psiNat K F v)
-  have hnorm : (Algebra.normUnits K : Fˣ →* Kˣ).comp (Algebra.normUnits F : Lˣ →* Fˣ) =
-      Algebra.normUnits K :=
-    MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
   rw [congrFun (psiNat_tower K F L) v, Function.comp_apply, ← hKF v hF, ← hFL _ hL,
-    Subgroup.map_map, hnorm]
+    Subgroup.map_map, Algebra.normUnits_comp_normUnits]
 
 /-- The induction step: if norm surjectivity holds for `L` over every local field over which `L`
 has smaller degree than over `K`, it holds for `L/K`. A trivial Galois group makes `L/K`
