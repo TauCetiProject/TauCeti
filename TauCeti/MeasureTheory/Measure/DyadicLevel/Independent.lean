@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.Probability.Independence.ZeroOne
 import TauCeti.MeasureTheory.Measure.Partition
 import TauCeti.Order.Disjoint
+import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Halving
 
 /-!
@@ -60,11 +61,10 @@ theorem DyadicLevel.sup (ha : DyadicLevel μ a) (hb : DyadicLevel μ b)
   obtain ⟨k, D, hD, hDd, hDc, hDa⟩ := dyadicLevel_iff.mp ha
   obtain ⟨l, Q, hQ, hQd, hQc, hQa⟩ := dyadicLevel_iff.mp hb
   let P : Fin (2 ^ k) × Fin (2 ^ l) → Set Ω := fun i ↦ D i.1 ∩ Q i.2
-  have hPd : Pairwise (Function.onFun Disjoint P) := by
-    intro i j hij
-    by_cases h : i.1 = j.1
-    · exact (hQd (fun h' ↦ hij (Prod.ext h h'))).mono inter_subset_right inter_subset_right
-    · exact (hDd h).mono inter_subset_left inter_subset_left
+  have hPd : Pairwise (Function.onFun Disjoint P) :=
+    hDd.disjoint_uncurry (f := fun i j ↦ D i ∩ Q j)
+      (fun _ _ _ h ↦ (hQd h).mono inter_subset_right inter_subset_right)
+      (fun _ _ ↦ inter_subset_left)
   have hPc : ⋃ i, P i = univ := by
     rw [iUnion_prod']
     simp only [P, ← inter_iUnion, hQc, inter_univ, hDc]
@@ -97,14 +97,12 @@ theorem DyadicLevel.exists_indep_noAtoms_trim [NoAtoms μ] (ha : DyadicLevel μ 
   obtain ⟨H, hHm, hind, hno⟩ := exists_indep_comap_forall_noAtoms_trim
     (μ := μ) (fun i ↦ hpre i ▸ ham _ (hD i).1)
   have haH : Indep a H μ := by
-    apply (Indep_iff _ _ μ).mpr
-    intro A B hA hB
+    refine indep_of_indep_of_le_left hind.eventuallyMeasurableSpace_left fun A hA ↦ ?_
     obtain ⟨I, hI⟩ := hDa A hA
     have heq : A =ᵐ[μ] idx ⁻¹' I := by
       rw [← biUnion_preimage_singleton idx I]
       simpa only [hpre] using hI
-    rw [measure_congr (heq.inter EventuallyEqSet.rfl), measure_congr heq]
-    exact (Indep_iff _ _ μ).mp hind _ _ ⟨I, trivial, rfl⟩ hB
+    exact ⟨idx ⁻¹' I, ⟨I, trivial, rfl⟩, heq⟩
   exact ⟨H, hHm, haH, hno H hHm le_rfl⟩
 
 /-- On an atomless space, a dyadic algebra has an independent uniform label of any
