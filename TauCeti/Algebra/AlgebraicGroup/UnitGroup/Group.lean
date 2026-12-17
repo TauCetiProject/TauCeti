@@ -162,7 +162,10 @@ theorem pointsMulEquiv_comp_coordinateHopfAlgebraAlgEquiv
   refine (hopfCorepresentableBy_homEquiv_apply
     ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f)).symm.trans ?_
   exact (congrArg (functorObjEquiv R A (CommAlgCat.of R S))
-    (e.homEquiv_uniqueUpToIso_hom_comp (corepresentableBy b) (CommAlgCat.ofHom f))).trans
+    (show e.homEquiv ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f) =
+      (corepresentableBy b).homEquiv (CommAlgCat.ofHom f) by
+        rw [e.homEquiv_comp, e.homEquiv_uniqueUpToIso_hom, ← (corepresentableBy b).homEquiv_comp,
+          Category.id_comp])).trans
       (corepresentableBy_homEquiv_apply b (CommAlgCat.ofHom f))
 
 section Coordinates
@@ -236,7 +239,7 @@ theorem comulAlgHom_coordinate (i : ι) :
     map_mul (pointsMulEquiv R A (H ⊗[R] H)), Units.val_mul,
     coe_pointsMulEquiv b, coe_pointsMulEquiv b, Finset.sum_mul]
   simp [Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.basis_repr_tmul,
-    Finsupp.finsetSum_apply, Algebra.smul_def, mul_comm]
+    Algebra.smul_def, mul_comm]
 
 end Coordinates
 

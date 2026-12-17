@@ -261,16 +261,6 @@ namespace CategoryTheory.Functor.CorepresentableBy
 
 variable {C : Type u} [Category.{v} C] {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
 
-/-- The canonical comparison between two corepresenting objects preserves the
-element classified by each morphism. -/
-theorem homEquiv_uniqueUpToIso_hom_comp {F : C ⥤ Type v} {X X' B : C}
-    (r : F.CorepresentableBy X) (s : F.CorepresentableBy X') (f : X' ⟶ B) :
-    r.homEquiv ((r.uniqueUpToIso s).hom ≫ f) = s.homEquiv f := by
-  have h : r.homEquiv (r.uniqueUpToIso s).hom = s.homEquiv (𝟙 X') :=
-    r.homEquiv.apply_symm_apply _
-  rw [r.homEquiv_comp, h, ← s.homEquiv_comp, Category.id_comp]
-
-
 /-- **Yoneda lemma** for a functor `Y : C ⥤ Type w` corepresented by `A`: natural transformations
 from `Y` to a functor `G` are the elements of `G(A)`, by evaluation at the universal element. -/
 def natTransEquiv (G : C ⥤ Type w) : (Y ⟶ G) ≃ G.obj A where

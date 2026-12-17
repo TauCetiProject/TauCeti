@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functor
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
 public import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
