@@ -99,14 +99,10 @@ theorem vortexCutoffSliceDensity_def (χ : ℝ → ℝ) (x : ℂ → EuclideanSp
 theorem vortexCutoffSliceDensity_smul (hε : ε ≠ 0) (w : ℂ) :
     vortexCutoffSliceDensity χ x ε (ε • w) =
       cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] / ε ^ 2 := by
-  have hfd : fderiv ℝ (fun W : ℂ ↦ ε⁻¹ • W) (ε • w) = ε⁻¹ • ContinuousLinearMap.id ℝ ℂ :=
-    ((hasFDerivAt_id (ε • w)).const_smul ε⁻¹).fderiv
-  rw [vortexCutoffSliceDensity_def, sliceDensity_def, hfd, inv_smul_smul₀ hε,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  have h : ⇑(ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) ∘ ![1, I] = fun i ↦ ε⁻¹ • ![1, I] i :=
-    funext fun i ↦ by simp
-  rw [h, ContinuousAlternatingMap.map_smul_univ]
-  simp [Finset.prod_const, div_eq_inv_mul]
+  rw [vortexCutoffSliceDensity_def,
+    sliceDensity_comp_smul (σ := fun w ↦ w) _ _ _ ε differentiableAt_id, inv_smul_smul₀ hε,
+    sliceDensity_def, fderiv_fun_id, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    ContinuousLinearMap.coe_id', Function.id_comp]
 
 /-- The dilated cutoff-current slice density is continuous. -/
 theorem continuous_vortexCutoffSliceDensity (hx : ContDiff ℝ 2 x) (hχ : ContDiff ℝ 1 χ)

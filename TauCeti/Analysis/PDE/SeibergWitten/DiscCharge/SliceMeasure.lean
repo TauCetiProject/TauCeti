@@ -85,7 +85,10 @@ comparisons of slices of two densities `f` and `g`:
 ## Main definitions
 
 * `TauCeti.SeibergWitten.sliceDensity χ b α σ`: the density `(σ^* Θ)(1, i)` of the pullback of
-  the cutoff current by a disc.
+  the cutoff current by a disc. On an affine disc `w ↦ c + L w` it is `Θ_{c + L w}(L 1, L i)`
+  (`TauCeti.SeibergWitten.sliceDensity_const_add_apply`), and along the dilated disc
+  `W ↦ σ(ε⁻¹ W)` it is the density along `σ` at `ε⁻¹ W`, divided by `ε²`
+  (`TauCeti.SeibergWitten.sliceDensity_comp_smul`).
 * `TauCeti.SeibergWitten.posSliceMeasure f R`, `TauCeti.SeibergWitten.negSliceMeasure f R`: the
   positive and negative parts of the normalized slice `f dλ / 2π` on the closed disc of radius
   `R`.
@@ -129,6 +132,35 @@ theorem support_sliceDensity_subset (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]�
     Function.support (sliceDensity χ b α σ) ⊆ σ ⁻¹' Function.support (cutoffCurrent χ b α) := by
   intro w hw hΘ
   simp [Function.mem_support, sliceDensity_def, hΘ] at hw
+
+/-- On an affine disc `w ↦ c + L w`, the slice density at `w` is the cutoff current at `c + L w`
+on the pair `(L 1, L i)`. -/
+theorem sliceDensity_const_add_apply (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ)
+    (c : E) (L : ℂ →L[ℝ] E) (w : ℂ) :
+    sliceDensity χ b α (fun w ↦ c + L w) w = cutoffCurrent χ b α (c + L w) ![L 1, L I] := by
+  have hfd : fderiv ℝ (fun w ↦ c + L w) w = L := by
+    rw [fderiv_const_add]
+    exact L.fderiv
+  rw [sliceDensity_def, hfd, compContinuousLinearMap_apply]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
+/-- **The slice density along a dilated disc.** Along the disc `W ↦ σ(ε⁻¹ W)`, the slice density
+at `W` is that along `σ` at `ε⁻¹ W`, divided by `ε²`. -/
+theorem sliceDensity_comp_smul (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (ε : ℝ)
+    {W : ℂ} (hσ : DifferentiableAt ℝ σ (ε⁻¹ • W)) :
+    sliceDensity χ b α (fun W ↦ σ (ε⁻¹ • W)) W = sliceDensity χ b α σ (ε⁻¹ • W) / ε ^ 2 := by
+  have hfd : fderiv ℝ (fun W ↦ σ (ε⁻¹ • W)) W =
+      (fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) :=
+    (hσ.hasFDerivAt.comp W ((hasFDerivAt_id W).const_smul ε⁻¹)).fderiv
+  rw [sliceDensity_def, sliceDensity_def, hfd, compContinuousLinearMap_apply,
+    compContinuousLinearMap_apply]
+  have h : ⇑((fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ)) ∘ ![1, I] =
+      fun i ↦ ε⁻¹ • (⇑(fderiv ℝ σ (ε⁻¹ • W)) ∘ ![1, I]) i :=
+    funext fun i ↦ by simp
+  rw [h, ContinuousAlternatingMap.map_smul_univ]
+  simp [Finset.prod_const, div_eq_inv_mul]
 
 /-- The slice density of a `C²` pair on a `C²` disc is continuous, for a `C¹` cutoff vanishing
 near `0`. -/
