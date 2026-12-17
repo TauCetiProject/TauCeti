@@ -53,16 +53,16 @@ module whose action factors through a quotient semiring `S` is projective over `
 Surjectivity is expressed using the scalar action on the unit of `S`. -/
 theorem of_surjective_smul [Projective R P]
     (h : Function.Surjective (fun r : R => r • (1 : S))) : Projective S P := by
-  let π := Finsupp.linearCombination S (id : P → P)
+  apply Module.Projective.of_lifting_property''
+  intro π hπ
   obtain ⟨i, hi⟩ := Module.projective_lifting_property (π.restrictScalars R)
-    (LinearMap.id : P →ₗ[R] P) (Finsupp.linearCombination_id_surjective S P)
+    (LinearMap.id : P →ₗ[R] P) hπ
   let j : P →ₗ[S] P →₀ S :=
     { toFun := i
       map_add' := i.map_add
       map_smul' := fun s x => by
         obtain ⟨r, rfl⟩ := h s
         simpa only [RingHom.id_apply, smul_assoc, one_smul] using i.map_smul r x }
-  exact (Module.projective_def' (R := S) (P := P)).mpr
-    ⟨j, LinearMap.ext fun x => LinearMap.congr_fun hi x⟩
+  exact ⟨j, LinearMap.ext fun x => LinearMap.congr_fun hi x⟩
 
 end Module.Projective
