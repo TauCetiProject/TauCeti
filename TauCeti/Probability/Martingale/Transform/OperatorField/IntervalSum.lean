@@ -362,7 +362,7 @@ private theorem sum_Ioc_window_eq (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ �
     ∑ k ∈ Ioc a b, v k ω ((f (min k B) - f (min k A)) ω - (f (min (k - 1) B) - f (min (k - 1) A)) ω)
       = ∑ k ∈ Ioc A B, v k ω (f k ω - f (k - 1) ω) := by
   -- The window cutoff is constant before `A` and after `B`, so its transform pads out to `(A, B]`.
-  have hw := martingaleTransform_add_sub_min 0 v (0 : Ω → E) hAB ω (g := f)
+  have hw := martingaleTransform_add_sub_min 0 v (0 : Ω → E) hAB le_rfl ω (g := f)
   simp only [zero_add, Pi.zero_apply, zero_apply] at hw
   have h := (martingaleTransform_eq_of_constant_before (z := 0) (v := v) (n := b)
     (f := fun k ↦ f (min k B) - f (min k A)) ha fun j hj ↦ ?_).trans
