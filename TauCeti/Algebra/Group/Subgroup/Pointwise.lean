@@ -45,6 +45,8 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
   `Subgroup.equivSMul (MulAut.conj s) H` is conjugation by `s⁻¹`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
+* `Subgroup.exists_mul_eq_of_mul_eq_univ`: if `G = H K`, every element of `G` is a product of an
+  element of `H` followed by an element of `K`.
 * `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
   `L` are conjugate in `G`.
 * `Subgroup.conj_smul_sup_eq_sup_of_map_mk'`, `Subgroup.exists_conj_smul_eq_of_map_mk'`: if the
@@ -162,6 +164,15 @@ theorem subset_mul_inf_of_subset_mul {U V : Subgroup G} (hle : V ≤ U)
     (h : (U : Set G) ⊆ V * K) : (U : Set G) ⊆ V * (U ⊓ K : Subgroup G) := by
   rw [inf_comm, mul_inf_assoc V K U hle]
   exact Set.subset_inter h subset_rfl
+
+/-- If `G = H K`, every element of `G` is a product of an element of `H` followed by an element of
+`K`. -/
+@[to_additive /-- If `G = H + K`, every element of `G` is a sum of an element of `H` followed by an
+element of `K`. -/]
+theorem exists_mul_eq_of_mul_eq_univ (hHK : (H : Set G) * (K : Set G) = Set.univ) (g : G) :
+    ∃ (h : H) (k : K), (h * k : G) = g := by
+  obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (by rw [hHK]; exact Set.mem_univ g)
+  exact ⟨⟨h, hh⟩, ⟨k, hk⟩, rfl⟩
 
 /-- A point lies in the translate `H • t` of a set `t` by a subgroup `H` exactly when some element
 of `H` moves it into `t`. -/
