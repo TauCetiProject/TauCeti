@@ -40,10 +40,12 @@ is a `G`-equivariant partial diffeomorphism `Φ`, defined on a `G`-invariant ope
 * **The model.** At a coadjoint-fixed value the level of `μ_Y` is `G ×_K ({0} × μ_V⁻¹(0))`, where
   `μ_V` is the quadratic moment map of the slice
   (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`), and the stabilizer of
-  `[g, 0, v]` is `g K_v g⁻¹` (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`). For a
-  vector `u` fixed by `K` and `v` with `μ_V(v) = 0`, the classes `[g, 0, u + t v]`, `t ≠ 0`, lie on
-  the level and have the stabilizer of `[g, 0, v]`, because `v ↦ u + t v` preserves the orbit-type
-  pieces of the zero level of `μ_V`. As `t → 0` they tend to `[g, 0, u]`
+  `[g, 0, v]` is `g K_v g⁻¹` (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`). So the
+  continuous map `w ↦ [g, 0, w]` carries the zero level of `μ_V` into the level of `μ_Y`, and the
+  orbit-type piece of `v` into the points with the stabilizer of `[g, 0, v]`; it therefore pushes
+  the frontier condition of the linear model forward: for `u` fixed by `K` and `v` with
+  `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the points of the level with the
+  stabilizer of `[g, 0, v]`
   (`mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq`, in the namespace
   `TauCeti.CotangentBundle`).
 * **Stabilizers.** Since `Φ` is injective on its invariant source and equivariant, it preserves
@@ -79,7 +81,7 @@ public section
 
 noncomputable section
 
-open Function MulAction Filter Topology
+open Function MulAction
 open scoped ContDiff Manifold
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -116,8 +118,10 @@ include hμ in
 let the restriction of the fibre map to `𝔨` be a moment map of `(𝔪* × V, pr_V^* ω)`, let `P` be
 onto and let `ν` be fixed by the coadjoint action of `g`. For a vector `u` fixed by `K` and a
 vector `v` with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the set of points `y` of
-the level `μ_Y⁻¹(ν)` of the model `G ×_K (𝔪* × V)` whose stabilizer is that of `[g, 0, v]`: it is
-the limit of the classes `[g, 0, u + t v]` as `t → 0`. -/
+the level `μ_Y⁻¹(ν)` of the model `G ×_K (𝔪* × V)` whose stabilizer is that of `[g, 0, v]`. This is
+the frontier condition of the slice
+(`SymplecticForm.fixedPoints_subset_closure_setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq`,
+in the namespace `TauCeti`) pushed forward along the continuous map `w ↦ [g, 0, w]`. -/
 theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
     {u v : V} (hu : u ∈ fixedPoints K V)
@@ -130,23 +134,17 @@ theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_e
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have hc : Continuous fun t : ℝ ↦
-      BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u + t • v) :=
-    (BalancedProduct.isOpenQuotientMap_mk_toRightTranslation (K := K)
+  -- Push the frontier condition of the slice forward along `w ↦ [g, 0, w]`.
+  refine map_mem_closure (f := fun w : V ↦
+      BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), w))
+    ((BalancedProduct.isOpenQuotientMap_mk_toRightTranslation (K := K)
       (Z := StrongDual ℝ 𝔪 × V)).continuous.comp
-      (by fun_prop : Continuous fun t : ℝ ↦ (g, ((0 : StrongDual ℝ 𝔪), u + t • v)))
-  have hlim : Tendsto (fun t : ℝ ↦
-      BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u + t • v)) (𝓝[≠] 0)
-      (𝓝 (BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u))) :=
-    tendsto_nhdsWithin_of_tendsto_nhds (by simpa using hc.tendsto 0)
-  refine mem_closure_of_tendsto hlim (eventually_nhdsWithin_of_forall fun t ht ↦ ?_)
-  -- `u + t v` lies on the zero level of `μ_V` and has the stabilizer of `v`.
-  obtain ⟨h₁, h₂⟩ :=
-    (ωV.linearActionMomentMap_add_smul_eq_zero_and_stabilizer_eq_iff hω hu ht v _).2 ⟨hv, rfl⟩
-  refine ⟨(balancedProductInducedMomentMap_mk_eq_iff hμ hω hP g hν _).2 ⟨rfl, h₁⟩, ?_⟩
+      (by fun_prop : Continuous fun w : V ↦ (g, ((0 : StrongDual ℝ 𝔪), w))))
+    (ωV.fixedPoints_subset_closure_setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq hω hv hu)
+    fun w ⟨hw, hs⟩ ↦ ⟨(balancedProductInducedMomentMap_mk_eq_iff hμ hω hP g hν _).2 ⟨rfl, hw⟩, ?_⟩
   rw [BalancedProduct.stabilizer_mk_toRightTranslation,
     BalancedProduct.stabilizer_mk_toRightTranslation, TauCeti.MulAction.stabilizer_prod,
-    TauCeti.MulAction.stabilizer_prod, h₂]
+    TauCeti.MulAction.stabilizer_prod, hs]
 
 end Model
 
