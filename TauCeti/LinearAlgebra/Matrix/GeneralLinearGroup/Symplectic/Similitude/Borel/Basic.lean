@@ -123,10 +123,10 @@ theorem mem_borel_iff :
   rw [mem_borel_iff_blockTriangular]
   refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, ?_⟩, ?_⟩
   · rw [toBlocks₁₁, of_apply]
-    exact h (by simpa using hij)
+    exact h (flagRank_inl_lt_inl_iff.mpr hij)
   · ext i j
     rw [toBlocks₂₁, of_apply, Matrix.zero_apply]
-    exact h (by simp)
+    exact h (flagRank_inl_lt_inr j i)
   rintro ⟨hA, hC⟩
   obtain _ | _ := isEmpty_or_nonempty l
   · exact fun i ↦ isEmptyElim i
@@ -141,13 +141,14 @@ theorem mem_borel_iff :
   have hA' : A⁻¹ ∈ upperTriangularGroup l R :=
     inv_mem (UpperTriangularGroup.mem_iff.2 (by simpa [A] using hA))
   rintro (i | i) (j | j) hij
-  · have h := hA (show j < i by simpa using hij)
+  · have h := hA (flagRank_inl_lt_inl_iff.mp hij)
     rwa [toBlocks₁₁, of_apply] at h
   · exact absurd hij (not_flagRank_inr_lt_inl j i)
   · have h := congrFun (congrFun hC i) j
     rwa [toBlocks₂₁, of_apply, Matrix.zero_apply] at h
   · have h : Dᵀ j i = 0 := by
-      rw [hD, Matrix.smul_apply, UpperTriangularGroup.mem_iff.1 hA' (by simpa using hij), smul_zero]
+      rw [hD, Matrix.smul_apply,
+        UpperTriangularGroup.mem_iff.1 hA' (flagRank_inr_lt_inr_iff.mp hij), smul_zero]
     simpa [D, toBlocks₂₂] using h
 
 variable (l R) in
