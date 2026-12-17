@@ -169,7 +169,8 @@ theorem conj_expUnit_sub_mem_of_commutator_mem
     (hV : ∀ g ∈ H, ∀ y ∈ V, g.val * y * ↑(g⁻¹) ∈ V)
     (hx : x ∈ H.linearLieSubalgebra) (hy : x * y - y * x ∈ V) (t : ℝ) :
     (TauCeti.expUnit (t • x)).val * y * ↑((TauCeti.expUnit (t • x))⁻¹) - y ∈ V := by
-  have : IsClosed (V : Set A) := V.isClosed_of_finiteDimensional
+  -- The norm on the quotient A ⧸ V requires a closed subspace.
+  have hVclosed : IsClosed (V : Set A) := V.isClosed_of_finiteDimensional
   let f := fun u : ℝ ↦ V.mkQL (exp (u • x) * y * exp (-(u • x)))
   have hd (u : ℝ) : HasDerivAt f 0 u := by
     have h := V.mkQL.comp_hasDerivAt (TauCeti.hasDerivAt_exp_smul_conj x y u)

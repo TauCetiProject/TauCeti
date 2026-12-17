@@ -51,10 +51,16 @@ surjective, when the tangent space of `s` and the kernel of that differential sp
 flattened onto the intersection of the tangent space of `s` with the kernel. All complement
 hypotheses are automatic in finite dimensions.
 
-Transversality can be read in any chart of the maximal atlas. When `s₂` is, in such a chart `p`, the
-kernel of a continuous linear surjection `π` onto a finite-dimensional space, a flattened set `s₁`
+Transversality can be read in any chart of the maximal atlas
+(`TauCeti.span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top`); when `s₂` is, near
+`y`, the kernel of `π ∘ p` for a chart `p` and a continuous linear map `π`, this says that the
+tangent space of the image of `s₁` and the kernel of `π` span the model space
+(`TauCeti.span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top`). When moreover
+`π` is a surjection onto a finite-dimensional space, a flattened set `s₁`
 transverse to `s₂` contains a disc through `y` on which `π ∘ p` restricts to a chart: its
-derivative at the centre is a section of `π`.
+derivative at the centre is a section of `π`. When the dimensions are complementary, `s₁` is near
+`y` a Lipschitz graph over the target of `π`: its points are determined by their images under
+`π ∘ p`.
 
 These are the manifold forms of the transverse-intersection results in
 `TauCeti.Analysis.Calculus.TransverseIntersection` and
@@ -102,6 +108,9 @@ at `y`.
 * `TauCeti.exists_hasStrictFDerivAt_comp_eq_id_of_span_mtangentConeAt_sup_eq_top`: a flattened set
   transverse to the kernel of a linear surjection read in a chart contains a disc whose derivative
   is a section of the surjection.
+* `TauCeti.exists_forall_norm_sub_le_mul_norm_sub_of_span_mtangentConeAt_sup_eq_top`: in
+  complementary dimensions, such a flattened set is near the point a Lipschitz graph over the
+  target of the surjection.
 * `TauCeti.exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`,
   `TauCeti.mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top` and
   `TauCeti.span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`: the same
@@ -855,6 +864,30 @@ variable {𝕜 E G M : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 
   [ChartedSpace E M] {n : ℕ∞ω} {p q : OpenPartialHomeomorph M E}
   {L : Submodule 𝕜 E} {s₁ s₂ : Set M} {y : M}
 
+omit [FiniteDimensional 𝕜 G] in
+/-- Transversality of `s₁` to a set `s₂` which is, near `y`, the kernel of `π ∘ p` for a chart `p`
+of the maximal atlas, read in `p`: the tangent space of the image of `s₁` and the kernel of `π`
+span the model space. -/
+theorem span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
+    (hp : p ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hyp : y ∈ p.source) {π : E →L[𝕜] G}
+    (hs₂ : ∀ᶠ z in 𝓝 y, z ∈ s₂ ↔ π (p z) = 0) (hys₂ : y ∈ s₂)
+    (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) = ⊤) :
+    Submodule.span 𝕜 (tangentConeAt 𝕜 (p.symm ⁻¹' s₁) (p y)) ⊔ π.ker = ⊤ := by
+  have hyt : p y ∈ p.target := p.map_source hyp
+  -- Read in `p`, the set `s₂` is the kernel of `π` near `p y`.
+  have hker : tangentConeAt 𝕜 (p.symm ⁻¹' s₂) (p y) = π.ker := by
+    have hev : p.symm ⁻¹' s₂ =ᶠ[𝓝 (p y)] (π.ker : Set E) := by
+      have h := (p.continuousAt_symm hyt).tendsto.eventually (p := fun z ↦ z ∈ s₂ ↔ π (p z) = 0)
+        (by rwa [p.left_inv hyp])
+      filter_upwards [h, p.open_target.mem_nhds hyt] with z hz hzt
+      rw [p.right_inv hzt] at hz
+      simpa using hz
+    rw [tangentConeAt_congr (nhdsWithin_eq_iff_eventuallyEqSet.2 hev),
+      π.ker.tangentConeAt_eq π.isClosed_ker (by simpa using (hs₂.self_of_nhds).1 hys₂)]
+  have htr' := span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top hn hp hyp htr
+  rwa [hker, Submodule.span_eq] at htr'
+
 /-- **A transverse disc in a flattened set.** Let a chart `q` of the maximal atlas flatten `s₁` onto
 a closed subspace near a point `y` of `s₁`, and let `s₂` be, near `y`, the set where `π ∘ p`
 vanishes, for a chart `p` of the maximal atlas around `y` and a continuous linear surjection `π`
@@ -873,18 +906,8 @@ theorem exists_hasStrictFDerivAt_comp_eq_id_of_span_mtangentConeAt_sup_eq_top (h
       π ∘L ψ' = ContinuousLinearMap.id 𝕜 G ∧ ψ 0 = p y ∧
       ∀ᶠ z in 𝓝 0, ψ z ∈ p.target ∧ p.symm (ψ z) ∈ s₁ := by
   have hyt : p y ∈ p.target := p.map_source hyp
-  -- Read in `p`, the set `s₂` is the kernel of `π` near `p y`.
-  have hker : tangentConeAt 𝕜 (p.symm ⁻¹' s₂) (p y) = π.ker := by
-    have hev : p.symm ⁻¹' s₂ =ᶠ[𝓝 (p y)] (π.ker : Set E) := by
-      have h := (p.continuousAt_symm hyt).tendsto.eventually (p := fun z ↦ z ∈ s₂ ↔ π (p z) = 0)
-        (by rwa [p.left_inv hyp])
-      filter_upwards [h, p.open_target.mem_nhds hyt] with z hz hzt
-      rw [p.right_inv hzt] at hz
-      simpa using hz
-    rw [tangentConeAt_congr (nhdsWithin_eq_iff_eventuallyEqSet.2 hev),
-      π.ker.tangentConeAt_eq π.isClosed_ker (by simpa using (hs₂.self_of_nhds).1 hys₂)]
-  have htr' := span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top hn hp hyp htr
-  rw [hker, Submodule.span_eq] at htr'
+  have htr' := span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top hn hp hyp hs₂
+    hys₂ htr
   -- Read in `p`, the set `s₁` is flattened by the transition map to `q`.
   obtain ⟨hy', -, -, he⟩ := isSliceChart_symm_trans hp hq hs₁ hyp hyq
   obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_symm_trans hn hp hq hy'
@@ -893,6 +916,36 @@ theorem exists_hasStrictFDerivAt_comp_eq_id_of_span_mtangentConeAt_sup_eq_top (h
   have ht : ∀ᶠ z in 𝓝 0, ψ z ∈ p.target :=
     hψ.continuousAt.preimage_mem_nhds (hψ0 ▸ p.open_target.mem_nhds hyt)
   exact ⟨ψ, ψ', hψ, hπψ, hψ0, ht.and hψs⟩
+
+/-- **A flattened set of complementary dimension is locally a Lipschitz graph.** Let a chart `q`
+of the maximal atlas flatten `s₁` onto a closed finite-dimensional subspace `L` near a point `y`
+of `s₁`, and let `s₂` be, near `y`, the set where `π ∘ p` vanishes, for a chart `p` of the maximal
+atlas around `y` and a continuous linear surjection `π` onto a finite-dimensional space `G`. If
+`s₁` and `s₂` meet transversally at `y` and `dim L ≤ dim G`, so that their dimensions are
+complementary, then near `y` the points of `s₁` are determined by their images under `π ∘ p`, in a
+Lipschitz way: `‖p w - p w'‖ ≤ K ‖π (p w) - π (p w')‖`. -/
+theorem exists_forall_norm_sub_le_mul_norm_sub_of_span_mtangentConeAt_sup_eq_top
+    [FiniteDimensional 𝕜 L] (hn : n ≠ 0) (hp : p ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs₁ : IsSliceChart q (L : Set E) s₁)
+    (hyp : y ∈ p.source) (hyq : y ∈ q.source) (hys₁ : y ∈ s₁)
+    {π : E →L[𝕜] G} (hπ : π.range = ⊤) (hs₂ : ∀ᶠ z in 𝓝 y, z ∈ s₂ ↔ π (p z) = 0)
+    (hys₂ : y ∈ s₂)
+    (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) = ⊤)
+    (hdim : Module.finrank 𝕜 L ≤ Module.finrank 𝕜 G) :
+    ∃ K : ℝ, ∃ U ∈ 𝓝 y, ∀ w ∈ s₁ ∩ U, ∀ w' ∈ s₁ ∩ U,
+      ‖p w - p w'‖ ≤ K * ‖π (p w) - π (p w')‖ := by
+  have htr' := span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top hn hp hyp hs₂
+    hys₂ htr
+  -- Read in `p`, the set `s₁` is flattened by the transition map to `q`.
+  obtain ⟨hy', -, -, he⟩ := isSliceChart_symm_trans hp hq hs₁ hyp hyq
+  obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_symm_trans hn hp hq hy'
+  obtain ⟨K, U', hU', hK⟩ := he.exists_forall_norm_sub_le_mul_norm_sub hy'
+    (by rwa [mem_preimage, p.left_inv hyp]) hA hπ htr' hdim
+  refine ⟨K, p.source ∩ p ⁻¹' U', inter_mem (p.open_source.mem_nhds hyp)
+    ((p.continuousAt hyp).preimage_mem_nhds hU'), fun w ⟨hws, hwp, hwU⟩ w' ⟨hw's, hw'p, hw'U⟩ ↦
+      hK _ ⟨by rwa [mem_preimage, p.left_inv hwp], hwU⟩ _
+        ⟨by rwa [mem_preimage, p.left_inv hw'p], hw'U⟩⟩
 
 end TransverseDisc
 

@@ -65,6 +65,13 @@ two-dimensional summand, not a four-dimensional one. The decomposition into the 
 coefficient spaces is
 `TauCeti.Coalgebra.IsLinearlyReductive.isInternal_simpleCoefficientSubmodules`.
 
+For a linearly reductive Hopf algebra `H = O(G)` over any field, this isomorphism is again an
+isomorphism of representations of `G × G`. The balancing relations are stable under `G × G`, so
+`G × G` acts on each `Vᵢ* ⊗_{Eᵢ} Vᵢ`, the first factor on `Vᵢ*` and the second on `Vᵢ`
+(`TauCeti.Comodule.balancedDualTensor`), and the isomorphism intertwines the direct sum of these
+actions with the two-sided regular action
+(`TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_balancedPeterWeylEquiv`).
+
 ## Main declarations
 
 * `TauCeti.Coalgebra.IsLinearlyReductive.directSumMatrixCoefficientTensor_surjective`: the
@@ -88,6 +95,10 @@ coefficient spaces is
 * `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_finrank_matrixCoefficientSubmodule` and
   `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq_div_finrank_hom`: the dimension
   formulas over an arbitrary field.
+* `TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_balancedPeterWeylEquiv`: for a Hopf
+  algebra over an arbitrary field, the Peter–Weyl isomorphism intertwines the two-sided regular
+  coaction with the direct sum of the coactions of `H ⊗ H` on the balanced tensor products of the
+  dual comodules `Vᵢ*` and the `Vᵢ`.
 
 ## References
 
@@ -312,6 +323,35 @@ theorem biregularCoact_peterWeylEquiv [IsAlgClosed k] (hH : IsLinearlyReductive.
     LinearMap.ext fun y ↦ by rw [LinearEquiv.coe_toLinearMap, coe_peterWeylEquiv]
   rw [he, coe_peterWeylEquiv]
   exact Comodule.biregularCoact_directSumMatrixCoefficientTensor V x
+
+/-- **Two-sided equivariance of the Peter–Weyl isomorphism over an arbitrary field.** For a
+linearly reductive Hopf algebra `H` over any field, the Peter–Weyl isomorphism
+`⨁ᵢ Vᵢ* ⊗_{Eᵢ} Vᵢ ≃ H`, on the tensor products balanced over the division algebras `Eᵢ` of
+comodule endomorphisms of the `Vᵢ`, intertwines the direct sum of the coactions of `H ⊗ H` on the
+`Vᵢ* ⊗_{Eᵢ} Vᵢ` with the two-sided regular coaction of `H ⊗ H` on `H`. For `H = O(G)`, it is an
+isomorphism of representations of `G × G`, where `(a, b)` acts on a function `f` by
+`((a, b) · f)(g) = f(a⁻¹ g b)`, the first factor of `G × G` acts on the `Vᵢ*` and the second on
+the `Vᵢ`. No simple comodule is assumed to have only scalar endomorphisms. -/
+theorem biregularCoact_balancedPeterWeylEquiv (hH : IsLinearlyReductive.{u, v, u} k H)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k H (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k H H, IsAtom S → ∃ i, ∃ f : Comodule.Hom k H S (V i), f ≠ 0)
+    (x : ⨁ i, BalancedTensorProduct k (Comodule.Hom k H (V i) (V i)) (Module.Dual k (V i))
+      (V i)) :
+    haveI (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+    letI : ∀ i, Comodule k (H ⊗[k] H)
+        (BalancedTensorProduct k (Comodule.Hom k H (V i) (V i)) (Module.Dual k (V i)) (V i)) :=
+      fun i ↦ Comodule.balancedDualTensor k H (V i)
+    Comodule.biregularCoact k H (balancedPeterWeylEquiv V hH hV hV' x) =
+      (balancedPeterWeylEquiv V hH hV hV').toLinearMap.rTensor (H ⊗[k] H)
+        (Comodule.directSumCoact (R := k) (C := H ⊗[k] H)
+          (fun i ↦ BalancedTensorProduct k (Comodule.Hom k H (V i) (V i)) (Module.Dual k (V i))
+            (V i)) x) := by
+  have (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+  have he : (balancedPeterWeylEquiv V hH hV hV').toLinearMap =
+      Comodule.directSumBalancedMatrixCoefficientTensor (R := k) (C := H) V :=
+    LinearMap.ext fun y ↦ by rw [LinearEquiv.coe_toLinearMap, coe_balancedPeterWeylEquiv]
+  rw [he, coe_balancedPeterWeylEquiv]
+  exact Comodule.biregularCoact_directSumBalancedMatrixCoefficientTensor V x
 
 end Biregular
 

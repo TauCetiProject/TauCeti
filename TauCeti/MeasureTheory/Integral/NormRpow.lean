@@ -77,6 +77,8 @@ at most `|x - Re e| ^ s`.
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
   centre.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
+* `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
+  from a power bound near zero and continuity away from zero.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
   continuous compactly supported `ψ`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
@@ -352,6 +354,34 @@ theorem locallyIntegrable_norm_sub_rpow {s : ℝ} (hs : -(Module.finrank ℝ E :
   intro K hK
   obtain ⟨R, hKR⟩ := hK.isBounded.subset_ball x
   exact (integrableOn_norm_sub_rpow_ball (mu := mu) hs x).mono_set hKR
+
+open Filter Topology in
+/-- If `f` is continuous away from zero and `‖x‖^s ‖f x‖` is bounded near zero, with `s` less
+than the dimension, then `f` is locally integrable against Haar measure. -/
+theorem _root_.ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm {F : Type*}
+    [NormedAddCommGroup F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {f : E → F} (hf : ContinuousOn f {0}ᶜ) {s : ℝ} (hs : s < Module.finrank ℝ E)
+    (h : IsBoundedUnder (· ≤ ·) (𝓝[≠] 0) fun x ↦ ‖x‖ ^ s * ‖f x‖) : LocallyIntegrable f μ := by
+  cases subsingleton_or_nontrivial E with
+  | inl hE => exact (continuous_of_const fun x y ↦ congrArg f (hE.elim x y)).locallyIntegrable
+  | inr hE =>
+    intro x
+    by_cases hx : x = 0
+    · subst x
+      obtain ⟨C, hC⟩ := h
+      rw [eventually_map] at hC
+      obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.1 hC
+      have hm := hf.aestronglyMeasurable (μ := μ) (measurableSet_singleton 0).compl
+      rw [restrict_compl_singleton] at hm
+      refine ⟨ball 0 r, ball_mem_nhds _ hr, integrableOn_ball_of_norm_le_rpow
+        (C := C) (Module.finrank_pos (R := ℝ) (M := E)) hs ?_ hm⟩
+      filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)]
+        with y hy hy0
+      rw [Real.rpow_neg (norm_nonneg y), ← div_eq_mul_inv,
+        le_div_iff₀' (Real.rpow_pos_of_pos (norm_pos_iff.2 hy0) s)]
+      exact hball ⟨hy, hy0⟩
+    · simpa only [nhdsWithin_eq_nhds.mpr (isOpen_compl_singleton.mem_nhds hx)] using
+        hf.locallyIntegrableOn (μ := μ) (measurableSet_singleton 0).compl x hx
 
 /-- For `s > -dim E` and a continuous compactly supported `ψ`, the cut-off power
 `x ↦ ‖x‖ ^ s ψ(x)` is integrable. -/

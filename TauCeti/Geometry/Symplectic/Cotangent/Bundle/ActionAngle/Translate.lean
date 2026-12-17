@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Basic
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Descent
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 
@@ -62,6 +63,11 @@ actions.
   relative to the actions.
 * `TauCeti.CotangentBundle.isLocalDiffeomorph_translateAngles`: translating the angles of a local
   diffeomorphism by a closed gauge gives a local diffeomorphism.
+* `Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle` and
+  `Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle`: translating
+  the angles by a closed gauge preserves local invertibility and the pullback of the canonical
+  form. If `I ∘ Φ = a ∘ π` for a submersion `π` with boundaryless source model, the gauge
+  need only be smooth and closed in the actions `a` on the image of `π`.
 
 ## References
 
@@ -75,7 +81,8 @@ public section
 
 noncomputable section
 
-open Bundle Function
+open Bundle (TotalSpace)
+open Function
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -386,10 +393,10 @@ theorem mpullback_translateAngles_symplecticForm_eq_iff
     sub_eq_zero]
 
 /-- **Translating the angles of a local diffeomorphism by a closed gauge.** If `Φ : N → T*Tⁿ` is a
-local diffeomorphism from a boundaryless manifold and `t : N → Tⁿ` is smooth and closed relative
-to the actions `I ∘ Φ`, then `y ↦ T(t(y), Φ(y))` is a local diffeomorphism: it pulls the canonical
+local diffeomorphism and `t : N → Tⁿ` is smooth and closed relative to the actions
+`I ∘ Φ`, then `y ↦ T(t(y), Φ(y))` is a local diffeomorphism: it pulls the canonical
 form back to the nondegenerate form `Φ^* ω`, so its differentials are injective. -/
-theorem isLocalDiffeomorph_translateAngles [FiniteDimensional ℝ F] [BoundarylessManifold J N]
+theorem isLocalDiffeomorph_translateAngles
     (ht : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ t)
     (hΦ : IsLocalDiffeomorph J
       ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
@@ -410,15 +417,97 @@ theorem isLocalDiffeomorph_translateAngles [FiniteDimensional ℝ F] [Boundaryle
     exact (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       (M := ι → AddCircle p)).isNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph hΦ
   intro y
-  -- `N` has the dimension of `T*Tⁿ`, since `Φ` is a local diffeomorphism.
-  obtain ⟨e, -⟩ := hΦ.isInvertible_mfderiv (by simp) y
+  -- Use the dimension lemma for the identity projection, since the gauge lives on `N`.
+  have hid := Manifold.IsSubmersion.id (I := J) (n := ∞) (M := N)
+  have := ((hid.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)).1
+  have hy := ((hΦ y).isInteriorPoint_iff (by simp)).2 BoundarylessManifold.isInteriorPoint
   exact isLocalDiffeomorphAt_of_injective_mfderiv hT.contMDiffOn isOpen_univ (Set.mem_univ y)
-    BoundarylessManifold.isInteriorPoint (by simp)
+    hy (by simp)
     (SmoothTwoForm.injective_mfderiv_of_isNondegenerate_mpullback hT hnd y)
-    e.toLinearEquiv.finrank_eq
+    ((hΦ y).finrank_eq (by simp))
 
 end Map
 
 end CotangentBundle
+
+/-! ### Translating the angles by a closed gauge on the base of a submersion -/
+
+section Translation
+
+open CotangentBundle Set
+
+variable {E H M F H' B : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [I.Boundaryless]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B]
+  {π : M → B}
+  {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)] {a : B → ι → ℝ}
+  {Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
+  {G : B → ι → AddCircle p}
+
+variable (hΦ : IsLocalDiffeomorph I
+    ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
+  (hΦa : ∀ y, torusActions p (Φ y) = a (π y))
+
+variable (hπ : Manifold.IsSubmersion I J ∞ π)
+  (hΦm : ContMDiff I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
+    𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
+  (hG : ContMDiffOn J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ G (range π))
+  (hGs : ∀ b ∈ range π, ∀ v w,
+    mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
+      mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v)
+
+include hπ hΦa hG hGs
+
+omit [IsManifold I ∞ M] in
+include hΦm in
+/-- A gauge `G` closed in the actions `a` on the image of `π` gives a gauge `G ∘ π` closed in
+the actions `I ∘ Φ = a ∘ π` on `M`. -/
+private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
+    (y : M) (v w : TangentSpace I y) :
+    mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G ∘ π) y v ⬝ᵥ
+        mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y w =
+      mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G ∘ π) y w ⬝ᵥ
+          mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y v := by
+  have ha := (hπ.contMDiffAt_of_actionAngle p hΦa hΦm (π y)
+    (mem_range_self y)).mdifferentiableAt (by simp)
+  have hy := hπ.isOpenMap.isOpen_range.mem_nhds (mem_range_self y)
+  have hGy := (hG.contMDiffAt hy).mdifferentiableAt (by simp)
+  have hdπ := (hπ.contMDiff y).mdifferentiableAt (n := ∞) (by simp)
+  rw [torusActions_comp_eq_of_actionAngle p hΦa, mfderiv_comp_apply y hGy hdπ,
+    mfderiv_comp_apply y hGy hdπ, mfderiv_comp_apply y ha hdπ, mfderiv_comp_apply y ha hdπ]
+  exact hGs (π y) (mem_range_self y) _ _
+
+include hΦ in
+/-- **Translating the angles by a closed gauge gives a local diffeomorphism.** Suppose the
+actions of a local diffeomorphism `Φ` factor as `a ∘ π` through a submersion `π` with boundaryless
+source model. If `G : B → Tⁿ` is smooth and closed in the actions `a` on the image of `π`, then
+`x ↦ T(G(π x), Φ x)` is a local diffeomorphism. -/
+theorem _root_.Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle :
+    IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞
+      (fun x ↦ translateAngles p (G (π x)) (Φ x)) :=
+  isLocalDiffeomorph_translateAngles p (hG.comp_contMDiff hπ.contMDiff mem_range_self) hΦ
+    (mfderiv_comp_dotProduct_comm_of_actionAngle p hΦa hπ hΦ.contMDiff hG hGs)
+
+include hΦm in
+/-- **Translating the angles by a closed gauge preserves the pullback of the canonical form.**
+If the actions of a smooth map `Φ` descend along `π`, then translating by a gauge smooth and
+closed in those actions on the image of `π` leaves `Φ^* ω` unchanged. -/
+theorem _root_.Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle :
+    SmoothForm.mpullback (fun x ↦ translateAngles p (G (π x)) (Φ x))
+        ((contMDiff_translateAngles p).comp
+          ((hG.comp_contMDiff hπ.contMDiff mem_range_self).prodMk hΦm))
+        (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+          (ι → AddCircle p)) =
+      SmoothForm.mpullback Φ hΦm
+        (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+          (ι → AddCircle p)) :=
+  (mpullback_translateAngles_symplecticForm_eq_iff p
+    (hG.comp_contMDiff hπ.contMDiff mem_range_self) hΦm).2
+    (mfderiv_comp_dotProduct_comm_of_actionAngle p hΦa hπ hΦm hG hGs)
+
+end Translation
 
 end TauCeti

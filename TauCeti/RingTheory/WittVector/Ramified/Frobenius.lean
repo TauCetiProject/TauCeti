@@ -150,6 +150,23 @@ theorem ghostMap_frobenius (x : W A) :
 theorem map_frobenius (f : A →ₐ[O] B) (x : W A) : map f (frobenius x) = frobenius (map f x) :=
   map_algHomOfGhost _ f x
 
+/-- The `n`-th iterate of the Frobenius shifts the ghost components by `n`. -/
+theorem ghostComponent_frobenius_pow (m n : ℕ) (x : W A) :
+    ghostComponent m ((frobenius ^ n) x) = ghostComponent (m + n) x := by
+  induction n generalizing m with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', AlgHom.mul_apply, ghostComponent_frobenius, ih, Nat.add_right_comm,
+      Nat.add_assoc]
+
+/-- The iterates of the Frobenius are natural in the coefficient algebra. -/
+theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
+    map f ((frobenius ^ n) x) = (frobenius ^ n) (map f x) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', pow_succ', AlgHom.mul_apply, AlgHom.mul_apply, map_frobenius, ih]
+
 /-- The zeroth coordinate of `F x` is `x_0 ^ q + π x_1`. -/
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
