@@ -12,8 +12,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
-import TauCeti.LinearAlgebra.LinearMap.EqOn
 import TauCeti.LinearAlgebra.Matrix.DetDescent
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Endomorphisms scaled by conjugation
@@ -108,7 +108,7 @@ private theorem exists_mul_eq_smul_mul_of_isAlgClosed {F N : End K V} (hF : Inje
   refine ⟨⟨scalarOn F fun μ ↦ a ^ k μ, scalarOn F fun μ ↦ a ^ (-k μ),
     hunit _ _ fun μ ↦ add_neg_cancel _, hunit _ _ fun μ ↦ neg_add_cancel _⟩,
     fun T hT ↦ commute_scalarOn hT _, ?_⟩
-  refine LinearMap.ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
+  refine Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
   rcases eq_or_ne μ 0 with rfl | hμ
   · rw [maxGenEigenspace_zero_eq_bot_of_injective hF, Submodule.mem_bot] at hv
     simp [hv]
