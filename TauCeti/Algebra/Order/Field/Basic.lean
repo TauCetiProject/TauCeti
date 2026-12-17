@@ -162,7 +162,7 @@ radius `ε`.
   `0 ≤ x`, the last step of an energy estimate.
 * `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
   `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
-* `TauCeti.mul_mem_Icc_inv_of_mem_Icc_inv_mul`: `k a ∈ [0, c⁻¹]` from `a ∈ [0, (k c)⁻¹]` for
+* `TauCeti.mul_mem_Icc_inv_of_mem_Icc_mul_inv`: `k a ∈ [0, c⁻¹]` from `a ∈ [0, (k c)⁻¹]` for
   `0 ≤ c`.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 * `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
@@ -404,11 +404,13 @@ theorem sub_div_sub_mem_Icc {α : Type*} [Field α] [LinearOrder α] [IsStrictOr
 
 /-- If `0 ≤ c` and `a` lies in `[0, (k * c)⁻¹]`, then `k * a` lies in `[0, c⁻¹]`. The factor `k`
 may have any sign: for `k * c ≤ 0` the first interval contains no nonzero element. -/
-theorem mul_mem_Icc_inv_of_mem_Icc_inv_mul {α : Type*} [Semifield α] [LinearOrder α]
+theorem mul_mem_Icc_inv_of_mem_Icc_mul_inv {α : Type*} [Semifield α] [LinearOrder α]
     [IsStrictOrderedRing α] {a c k : α} (hc : 0 ≤ c) (ha : a ∈ Set.Icc 0 (k * c)⁻¹) :
     k * a ∈ Set.Icc 0 c⁻¹ := by
   rcases hc.eq_or_lt with rfl | hc
-  · simpa using Or.inr ha
+  · -- For `c = 0` both intervals are `{0}`, since `0⁻¹ = 0`.
+    obtain rfl : a = 0 := le_antisymm (by simpa using ha.2) ha.1
+    simp
   have hk : 0 ≤ k := nonneg_of_mul_nonneg_left (inv_nonneg.1 (ha.1.trans ha.2)) hc
   refine ⟨mul_nonneg hk ha.1, ?_⟩
   exact mul_le_of_le_inv_mul₀ (inv_nonneg.2 hc.le) hk (by simpa only [mul_inv] using ha.2)

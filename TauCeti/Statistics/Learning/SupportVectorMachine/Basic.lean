@@ -185,7 +185,7 @@ private theorem sum_gap_nonneg (S : ι → X × Bool) (h : H) {α : ι → ℝ}
           ((Fintype.card ι : ℝ)⁻¹ - 2 * lam * α i) *
             max 0 (1 - labelSign (S i).2 * h (S i).1)) := by
   refine Finset.sum_nonneg fun i _ ↦ ?_
-  have hi := mul_mem_Icc_inv_of_mem_Icc_inv_mul (Nat.cast_nonneg _) ⟨hα.1 i, hα.2 i⟩
+  have hi := mul_mem_Icc_inv_of_mem_Icc_mul_inv (Nat.cast_nonneg _) ⟨hα.1 i, hα.2 i⟩
   refine add_nonneg (mul_nonneg hi.1 ?_) (mul_nonneg (sub_nonneg.2 hi.2) (le_max_left _ _))
   linarith [le_max_right 0 (1 - labelSign (S i).2 * h (S i).1)]
 
@@ -230,13 +230,16 @@ theorem kernelDual_add_single (S : ι → X × Bool) [DecidableEq ι] (α : ι �
       (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) * t -
         t ^ 2 * ‖RKHS.kerFun H (S i).1 1‖ ^ 2 / 2 := by
   rw [kernelDual_eq_add_sum_sub_norm_sq S α, add_sub_cancel_left, kernelExpansion_single]
+  -- Only the term `j = i` of the linear part survives.
+  have hs : ∑ j, (1 - labelSign (S j).2 * kernelExpansion H S α (S j).1) *
+      ((α + Pi.single i t : ι → ℝ) j - α j) =
+      (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) * t := by
+    simp only [Pi.add_apply, add_sub_cancel_left, Pi.single_apply, mul_ite, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have hn : ‖(t * labelSign (S i).2) • RKHS.kerFun H (S i).1 1‖ ^ 2 =
       t ^ 2 * ‖RKHS.kerFun H (S i).1 1‖ ^ 2 := by
     simp [norm_smul, mul_pow, abs_labelSign]
-  rw [hn]
-  congr 2
-  simp only [Pi.add_apply, add_sub_cancel_left]
-  exact dotProduct_single (v := fun j ↦ 1 - labelSign (S j).2 * kernelExpansion H S α (S j).1) t i
+  rw [hs, hn]
 
 /-- A maximizer of the dual objective on the box satisfies complementary slackness: moving one
 coordinate inside the box does not increase the dual objective. -/
