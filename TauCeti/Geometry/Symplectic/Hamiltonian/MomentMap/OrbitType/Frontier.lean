@@ -164,10 +164,12 @@ theorem setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_s
   obtain ⟨g, z, hz, rfl⟩ := (BalancedProduct.exists_stabilizer_smul_eq_iff (I := I) hK y).1 hyK
   induction y₀ using BalancedProduct.induction_on_toRightTranslation with
   | h g₀ z₀ =>
+  obtain ⟨a₀, v₀⟩ := z₀
   rw [balancedProductInducedMomentMap_mk_eq_iff_apply_eq g (hν g)] at hy
   rw [balancedProductInducedMomentMap_mk_eq_iff_apply_eq g₀ (hν g₀)] at hy₀
-  -- The classes `[g, z + (t² a₀, t v₀)]`, for `z₀ = (a₀, v₀)`, tend to `[g, z]` as `t → 0`.
-  set c : ℝ → StrongDual ℝ 𝔪 × V := fun t ↦ z + ((t ^ 2) • z₀.1, t • z₀.2)
+  have hu : z.2 ∈ fixedPoints K V := fun k ↦ congrArg Prod.snd (hz k)
+  -- The classes `[g, z + (t² a₀, t v₀)]` tend to `[g, z]` as `t → 0`.
+  set c : ℝ → StrongDual ℝ 𝔪 × V := fun t ↦ z + ((t ^ 2) • a₀, t • v₀)
   have hlim : Tendsto (fun t ↦ BalancedProduct.mk K (K.toRightTranslation g) (c t)) (𝓝[≠] 0)
       (𝓝 (BalancedProduct.mk K (K.toRightTranslation g) z)) := by
     have hc : Continuous fun t ↦ BalancedProduct.mk K (K.toRightTranslation g) (c t) :=
@@ -176,25 +178,25 @@ theorem setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_s
     simpa [c, Prod.mk_zero_zero] using hc.tendsto 0
   refine mem_closure_of_tendsto hlim (eventually_nhdsWithin_of_forall fun t ht ↦
     ⟨(balancedProductInducedMomentMap_mk_eq_iff_apply_eq g (hν g) _).2 ?_, g₀ * g⁻¹, ?_⟩)
-  · -- `μ_V(u + t v₀) = t² μ_V(v₀)` for the fixed `u = z.2`, so the level equation of `z₀` scales.
-    have hu : z.2 ∈ fixedPoints K V := fun k ↦ congrArg Prod.snd (hz k)
+  · -- `μ_V(u + t v₀) = t² μ_V(v₀)` for the fixed `u = z.2`, so the level equation of `(a₀, v₀)`
+    -- scales by `t²`.
     have hμu := ωV.linearActionMomentMap_eq_zero_of_mem_fixedPoints (I := 𝓘(ℝ, F)) hu
     ext ξ
     have h₀ := DFunLike.congr_fun hy₀ ξ
     have h₁ := DFunLike.congr_fun hy ξ
     simp only [c, localModelMap_apply, Prod.fst_add, Prod.snd_add,
-      ωV.linearActionMomentMap_add_smul_of_mem_fixedPoints (I := 𝓘(ℝ, F)) hω hu]
-    simp [hμu] at h₀ h₁ ⊢
+      ωV.linearActionMomentMap_add_smul_of_mem_fixedPoints (I := 𝓘(ℝ, F)) hω hu, hμu,
+      SymplecticForm.linearActionMomentMap_apply, LinearMap.zero_apply, LinearMap.smul_apply,
+      add_apply, smul_apply, smul_eq_mul, add_zero, add_eq_left] at h₀ h₁ ⊢
     linear_combination h₁ + t ^ 2 * h₀
-  · -- `K_(z + (t² a₀, t v₀)) = K_(t² a₀) ∩ K_(t v₀) = K_(a₀) ∩ K_(v₀) = K_(z₀)`.
+  · -- `K_(z + (t² a₀, t v₀)) = K_(t² a₀) ∩ K_(t v₀) = K_(a₀) ∩ K_(v₀)`, as `z` is fixed.
     have ht₀ : t ≠ 0 := Set.mem_compl_singleton_iff.mp ht
-    dsimp only [c]
-    rw [BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel_right,
-      BalancedProduct.stabilizer_mk_toRightTranslation,
-      BalancedProduct.stabilizer_mk_toRightTranslation,
-      stabilizer_add_eq_right_of_mem_fixedPoints hz, TauCeti.MulAction.stabilizer_prod,
-      TauCeti.MulAction.stabilizer_prod z₀.1 z₀.2, stabilizer_smul_eq_right₀ (pow_ne_zero 2 ht₀),
-      stabilizer_smul_eq_right₀ ht₀]
+    have hc : stabilizer K (c t) = stabilizer K (a₀, v₀) := by
+      simp only [c, stabilizer_add_eq_right_of_mem_fixedPoints hz,
+        TauCeti.MulAction.stabilizer_prod, stabilizer_smul_eq_right₀ ht₀,
+        stabilizer_smul_eq_right₀ (pow_ne_zero 2 ht₀)]
+    simp only [BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel_right,
+      BalancedProduct.stabilizer_mk_toRightTranslation, MulEquiv.toMonoidHom_eq_coe, hc]
 
 /-! ### Through a chart onto the local model -/
 

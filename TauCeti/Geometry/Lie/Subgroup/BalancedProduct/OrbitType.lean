@@ -74,11 +74,12 @@ theorem exists_stabilizer_smul_eq_iff (hK : IsCompact (K : Set G))
       refine ⟨g, z, fun k ↦ ?_, rfl⟩
       exact mem_stabilizer_iff.mp
         ((Subgroup.mem_map_iff_mem K.subtype_injective).mp (hz.ge k.property))
-  · rintro ⟨g, z, hz, rfl⟩
+  · -- `K_z = K` for `z` fixed, so `[1, z]` has stabilizer `K`.
+    rintro ⟨g, z, hz, rfl⟩
+    have hKz : stabilizer K z = ⊤ := (Subgroup.eq_top_iff' _).2 fun k ↦ mem_stabilizer_iff.2 (hz k)
     refine ⟨g⁻¹, ?_⟩
-    rw [smul_mk_toRightTranslation, inv_mul_cancel, stabilizer_mk_toRightTranslation,
-      (Subgroup.eq_top_iff' _).2 fun k ↦ mem_stabilizer_iff.2 (hz k), ← MonoidHom.range_eq_map,
-      Subgroup.range_subtype, map_one]
-    exact Subgroup.map_id K
+    simp only [smul_mk_toRightTranslation, inv_mul_cancel, stabilizer_mk_toRightTranslation, hKz,
+      Subgroup.map_top, Subgroup.range_subtype, map_one, MulAut.one_def,
+      MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl, Subgroup.map_id]
 
 end TauCeti.BalancedProduct
