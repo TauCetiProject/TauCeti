@@ -43,7 +43,9 @@ spaces of different dimensions.
   (`TauCeti.FourierBound.eLpNorm_fourier_mul_le_of_withLp_prod`), so the bound on `V` loses the
   factor `‖g‖_p / ‖𝓕 g‖_q` (`TauCeti.FourierBound.of_withLp_prod_of_eLpNorm_le`). The Gaussian
   `exp (-π ‖w‖²)` is its own Fourier transform, and it gives the factor
-  `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`).
+  `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`). Its bases
+  `r ^ (1 / r)` are positive for every exponent `r ≠ 0`, including `r = ∞`
+  (`ENNReal.toReal_rpow_inv_toReal_pos`).
 
 Iterating these, with `F_d` the best Fourier bound in dimension `d ≥ 1` at the conjugate exponents
 `(p, p')`, `1 ≤ p ≤ 2`:
@@ -67,6 +69,14 @@ noncomputable section
 
 open MeasureTheory Filter Module WithLp ContinuousLinearMap
 open scoped ENNReal NNReal FourierTransform Real RealInnerProductSpace SchwartzMap
+
+/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
+`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
+theorem ENNReal.toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
+    0 < r.toReal ^ (r⁻¹).toReal := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp
+  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 namespace TauCeti
 
@@ -142,14 +152,10 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
     rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi]
   have hgr {r : ℝ≥0∞} (hr : r ≠ 0) := SchwartzMap.eLpNorm_gaussian_pi (V := W) hr
   -- The bases `a = p ^ (1 / p)` and `b = q ^ (1 / q)` are positive.
-  have hpos {r : ℝ≥0∞} (hr : 1 ≤ r) : 0 < r.toReal ^ (r⁻¹).toReal := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos (zero_lt_one.trans_le hr).ne' hr') _
   set a := p.toReal ^ (p⁻¹).toReal
   set b := q.toReal ^ (q⁻¹).toReal
-  have ha : 0 < a := hpos Fact.out
-  have hb : 0 < b := hpos Fact.out
+  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos hp₀
+  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos hq₀
   refine h.of_withLp_prod_of_eLpNorm_le hp g.integrable ?_ ?_ (le_of_eq ?_)
   · rw [hFg, hgr hq₀, ne_eq, ENNReal.ofReal_eq_zero, not_le]
     exact Real.rpow_pos_of_pos hb _

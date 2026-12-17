@@ -14,7 +14,8 @@ import TauCeti.Data.ENNReal.Holder
 `TauCeti.fourierENorm X V p q` is the optimal bound for the Fourier transform
 `Lᵖ(V; X) → L^q(V; X)`, with value infinity when no bounded extension exists. For finite
 source exponent it is the operator norm of the unique extension agreeing with the Fourier
-integral on `L¹ ∩ Lᵖ`. In particular every finite optimal bound is attained.
+integral on `L¹ ∩ Lᵖ`. In particular every finite optimal bound is attained
+(`TauCeti.fourierBound_toNNReal_fourierENorm`).
 
 For conjugate exponents `1 ≤ p ≤ 2` and `q = p'`, write `F_d` for this optimal bound on
 `ℝᵈ`. The dimension comparison is
@@ -88,6 +89,11 @@ theorem fourierENorm_le_iff (hp : p ≠ ∞) :
   rw [fourierENorm_eq_nnnorm hp hU] at h
   exact .intro U (by exact_mod_cast ENNReal.coe_le_coe.1 h) hU
 
+/-- For finite source exponent, a finite optimal constant is itself a Fourier bound. -/
+theorem fourierBound_toNNReal_fourierENorm (hp : p ≠ ∞) (h : fourierENorm X V p q ≠ ∞) :
+    FourierBound X V p q (fourierENorm X V p q).toNNReal :=
+  (fourierENorm_le_iff hp).1 (by rw [ENNReal.coe_toNNReal h])
+
 /-- The optimal Fourier constant depends only on the dimension of the domain. -/
 theorem fourierENorm_congr_of_finrank_eq (h : finrank ℝ V = finrank ℝ W) :
     fourierENorm X V p q = fourierENorm X W p q := by
@@ -103,9 +109,8 @@ theorem fourierENorm_le_pow_finrank [CompleteSpace X] (hV : finrank ℝ V = 1)
     · simpa [hW] using
         (fourierBound_of_finrank_eq_zero (X := X) (p := p) (q := q) hW).fourierENorm_le
     · simp [h, hW]
-  · have hb : FourierBound X V p q (fourierENorm X V p q).toNNReal :=
-      (fourierENorm_le_iff hp).1 (by rw [ENNReal.coe_toNNReal h])
-    have hb' := (hb.pow_finrank (W := W) hV hpq hp).fourierENorm_le
+  · have hb' :=
+      ((fourierBound_toNNReal_fourierENorm hp h).pow_finrank (W := W) hV hpq hp).fourierENorm_le
     simpa only [ENNReal.coe_pow, ENNReal.coe_toNNReal h] using hb'
 
 /-- Tensoring with a scalar Gaussian bounds the optimal constant on a lower-dimensional
@@ -115,18 +120,14 @@ theorem fourierENorm_le_mul_of_finrank_le [CompleteSpace X] (hp : p ≠ ∞)
     fourierENorm X V p q ≤ fourierENorm X W p q *
       ENNReal.ofReal ((q.toReal ^ (q⁻¹).toReal / p.toReal ^ (p⁻¹).toReal) ^
         (((finrank ℝ W - finrank ℝ V : ℕ) : ℝ) / 2)) := by
-  have hpos {r : ℝ≥0∞} (hr : 1 ≤ r) : 0 < r.toReal ^ (r⁻¹).toReal := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos (zero_lt_one.trans_le hr).ne' hr') _
   by_cases h : fourierENorm X W p q = ∞
   · rw [h, ENNReal.top_mul (by
       exact ne_of_gt (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
-        (div_pos (hpos Fact.out) (hpos Fact.out)) _)))]
+        (div_pos (ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne')
+          (ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne')) _)))]
     exact le_top
-  · have hb : FourierBound X W p q (fourierENorm X W p q).toNNReal :=
-      (fourierENorm_le_iff hp).1 (by rw [ENNReal.coe_toNNReal h])
-    have hb' := (hb.of_finrank_le (V := V) hp hVW).fourierENorm_le
+  · have hb' :=
+      ((fourierBound_toNNReal_fourierENorm hp h).of_finrank_le (V := V) hp hVW).fourierENorm_le
     simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal h, ENNReal.ofNNReal_toNNReal] using hb'
 
 /-- The two-sided dimension comparison for optimal Fourier type constants, including when
@@ -140,14 +141,10 @@ theorem fourierENorm_euclideanSpace_dimension [CompleteSpace X] {d : ℕ} (hd : 
         fourierENorm X (EuclideanSpace ℝ (Fin 1)) p q ^ d := by
   have : p.HolderConjugate q := (ENNReal.holderTriple_iff p q 1).2 (by rwa [inv_one])
   have hp' : p ≠ ∞ := (hp.trans_lt ENNReal.ofNat_lt_top).ne
-  have hpos {r : ℝ≥0∞} (hr : 1 ≤ r) : 0 < r.toReal ^ (r⁻¹).toReal := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos (zero_lt_one.trans_le hr).ne' hr') _
   set a := p.toReal ^ (p⁻¹).toReal
   set b := q.toReal ^ (q⁻¹).toReal
-  have ha : 0 < a := hpos Fact.out
-  have hb : 0 < b := hpos Fact.out
+  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne'
+  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne'
   set k := ((d : ℝ) - 1) / 2
   have hab : (a / b) ^ k * (b / a) ^ k = 1 := by
     rw [← Real.mul_rpow (div_nonneg ha.le hb.le) (div_nonneg hb.le ha.le)]
