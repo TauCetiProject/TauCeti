@@ -14,7 +14,6 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.GroupTheory.GroupAction.Defs
 import Mathlib.GroupTheory.GroupAction.Period
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
@@ -258,16 +257,13 @@ number of cycles of `σ`, fixed points included. -/
 theorem trace_reindex [Module.Free R M] (σ : Equiv.Perm ι) :
     LinearMap.trace R _ (reindex R (fun _ : ι => M) σ).toLinearMap =
       (finrank R M : R) ^ Multiset.card σ.fullCycleType := by
-  have h := LinearMap.trace_piTensorProduct_map_comp_reindex
-    (fun _ : ι ↦ (1 : M →ₗ[R] M)) σ
-  rw [PiTensorProduct.map_one, Module.End.one_eq_id, LinearMap.id_comp] at h
-  rw [h, σ.fullCycleType_eq_map_card_orbit, Multiset.card_map, Finset.card_val]
-  simp only [List.ofFn_const, List.prod_replicate, one_pow, Finset.prod_const,
-    Finset.card_univ, Fintype.card_eq_nat_card]
-  by_cases hfin : Module.Finite R M
-  · rw [Module.End.one_eq_id, LinearMap.trace_id_eq_finrank]
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin, finrank_of_not_finite hfin]
+  have htr : LinearMap.trace R M LinearMap.id = (finrank R M : R) := by
+    by_cases hb : ∃ s : Finset M, Nonempty (Basis s R M)
+    · have := Module.Finite.of_basis hb.choose_spec.some
+      exact LinearMap.trace_id_eq_finrank
+    simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
+      finrank_eq_zero_of_not_exists_basis_finset hb]
+  simpa [htr, σ.fullCycleType_eq_map_card_orbit] using
+    LinearMap.trace_piTensorProduct_map_comp_reindex (R := R) (M := M) (fun _ ↦ LinearMap.id) σ
 
 end PiTensorProduct
