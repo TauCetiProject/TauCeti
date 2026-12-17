@@ -9,8 +9,9 @@ public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Order.Interval.Set.Infinite
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.Order.Field.Pi
-import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Convex.LinearProgramming.ConvexCombination
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.Independent
@@ -29,6 +30,8 @@ below `ω` at every other point of `A`. The geometric cells of the regular subdi
 
 ## Main statements
 
+* `Set.isLowerFace_iff_le`: a lower face consists of the points where an affine function below the
+  heights on `A` equals them.
 * `Set.IsLowerFace.convexHull_inter_convexHull`: the convex hulls of two lower faces meet in the
   convex hull of their intersection.
 * `Set.IsLowerFace.of_subset`: a subset of an affinely independent lower face of a finite set is a
@@ -67,6 +70,16 @@ def IsLowerFace (A : Set E) (ω : E → 𝕜) (s : Finset E) : Prop :=
 theorem isLowerFace_iff : A.IsLowerFace ω s ↔
     ↑s ⊆ A ∧ ∃ g : E →ᵃ[𝕜] 𝕜, (∀ x ∈ s, g x = ω x) ∧ ∀ x ∈ A, x ∉ s → g x < ω x :=
   Iff.rfl
+
+/-- A finite set `s ⊆ A` is a lower face of `A` exactly when some affine function is at most `ω` on
+`A` and equals `ω` at a point of `A` exactly when the point lies in `s`. -/
+theorem isLowerFace_iff_le : A.IsLowerFace ω s ↔
+    ↑s ⊆ A ∧ ∃ g : E →ᵃ[𝕜] 𝕜, ∀ x ∈ A, g x ≤ ω x ∧ (g x = ω x ↔ x ∈ s) := by
+  refine and_congr_right fun hsA => exists_congr fun g => ⟨fun ⟨hg, hlt⟩ x hx => ?_, fun h =>
+    ⟨fun x hx => (h x (hsA hx)).2.2 hx, fun x hx hxs => (h x hx).1.lt_of_ne (mt (h x hx).2.1 hxs)⟩⟩
+  by_cases hxs : x ∈ s
+  · simp [hg x hxs, hxs]
+  · simp [(hlt x hx hxs).le, (hlt x hx hxs).ne, hxs]
 
 /-- A lower face of `A` is a subset of `A`. -/
 theorem IsLowerFace.subset (h : A.IsLowerFace ω s) : ↑s ⊆ A := h.1
@@ -130,34 +143,29 @@ theorem IsLowerFace.convexHull_inter_convexHull (hs : A.IsLowerFace ω s)
     convexHull 𝕜 (s : Set E) ∩ convexHull 𝕜 (t : Set E) = convexHull 𝕜 (s ∩ t : Set E) := by
   refine Subset.antisymm ?_ (subset_inter (convexHull_mono inter_subset_left)
     (convexHull_mono inter_subset_right))
-  obtain ⟨hsA, g, hg, hglt⟩ := hs
-  obtain ⟨htA, f, hf, hflt⟩ := ht
+  -- The supporting functions `g` of `s` and `f` of `t` lie below `ω` on `A`.
+  obtain ⟨hsA, g, hg⟩ := isLowerFace_iff_le.1 hs
+  obtain ⟨htA, f, hf⟩ := isLowerFace_iff_le.1 ht
   rintro x ⟨hxs, hxt⟩
   obtain ⟨w, hw₀, hw, rfl⟩ := Finset.mem_convexHull'.1 hxs
   obtain ⟨v, hv₀, hv, hvx⟩ := Finset.mem_convexHull'.1 hxt
   have hmean {r : Finset E} {u : E → 𝕜} (hu : ∑ y ∈ r, u y = 1) (h : E →ᵃ[𝕜] 𝕜) :
       h (∑ y ∈ r, u y • y) = ∑ y ∈ r, u y * h y := by
     simpa using h.map_sum_smul_of_sum_eq_one r id hu
-  -- Each supporting function lies below `ω` on `A`.
-  have hgle (y : E) (hy : y ∈ A) : g y ≤ ω y := by
-    by_cases hys : y ∈ s
-    exacts [(hg y hys).le, (hglt y hy hys).le]
-  have hfle (y : E) (hy : y ∈ A) : f y ≤ ω y := by
-    by_cases hyt : y ∈ t
-    exacts [(hf y hyt).le, (hflt y hy hyt).le]
   -- Since `f` equals `ω` on `t`, the weights on `t` show `g ≤ f` at the common point.
   have hgap : ∑ y ∈ s, w y * ω y ≤ f (∑ y ∈ s, w y • y) :=
-    calc ∑ y ∈ s, w y * ω y = ∑ y ∈ s, w y * g y := sum_congr rfl fun y hy => by rw [hg y hy]
+    calc ∑ y ∈ s, w y * ω y = ∑ y ∈ s, w y * g y :=
+        sum_congr rfl fun y hy => by rw [(hg y (hsA hy)).2.2 hy]
       _ = g (∑ y ∈ s, w y • y) := (hmean hw g).symm
       _ = ∑ y ∈ t, v y * g y := by rw [← hvx, hmean hv]
       _ ≤ ∑ y ∈ t, v y * f y := sum_le_sum fun y hy =>
-        mul_le_mul_of_nonneg_left ((hgle y (htA hy)).trans_eq (hf y hy).symm) (hv₀ y hy)
+        mul_le_mul_of_nonneg_left
+          ((hg y (htA hy)).1.trans_eq ((hf y (htA hy)).2.2 hy).symm) (hv₀ y hy)
       _ = f (∑ y ∈ s, w y • y) := by rw [← hvx, hmean hv]
   -- Hence the points of `s` of nonzero weight are points where `f` equals `ω`, that is, in `t`.
   refine convexHull_mono ?_ (TauCeti.sum_smul_mem_convexHull_of_sum_mul_le hw₀ hw
-    (fun y hy => hfle y (hsA hy)) hgap)
-  rintro y ⟨hy, hfy⟩
-  exact ⟨hy, by_contra fun hyt => (hflt y (hsA hy) hyt).ne hfy⟩
+    (fun y hy => (hf y (hsA hy)).1) hgap)
+  exact fun y ⟨hy, hfy⟩ => ⟨hy, (hf y (hsA hy)).2.1 hfy⟩
 
 /-- **Generic heights.** Some heights on a finite set `A` make every point of `A` a lower face, and
 make every lower face of `A` affinely independent. -/
@@ -221,10 +229,8 @@ theorem Finite.exists_isLowerFace_mem_convexHull (hA : A.Finite) (ω : E → �
   -- Linear programming duality gives an affine function below the heights that agrees with them at
   -- points whose convex hull contains `x`. All the points where it agrees form the lower face.
   obtain ⟨g, hle, hg⟩ := A.exists_affineMap_le_mem_convexHull ω hx
-  refine ⟨A.filter fun y => g y = ω y, ⟨by exact_mod_cast A.filter_subset _, g,
-    fun y hy => (mem_filter.1 hy).2,
-    fun y hy hyg => (hle y hy).lt_of_ne fun h => hyg (mem_filter.2 ⟨hy, h⟩)⟩, ?_⟩
-  simpa using hg
+  refine ⟨A.filter fun y => g y = ω y, isLowerFace_iff_le.2 ⟨by exact_mod_cast A.filter_subset _,
+    g, fun y hy => ⟨hle y hy, by simp [Finset.mem_coe.1 hy]⟩⟩, by simpa using hg⟩
 
 end Field
 

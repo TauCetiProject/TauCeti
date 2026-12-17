@@ -85,10 +85,9 @@ theorem _root_.AffineIndependent.exists_affineMap_apply_eq {ι F : Type*} [AddCo
   have hv := (affineIndependent_iff_linearIndependent_vsub k p i₀).1 hp
   obtain ⟨L, hL⟩ := LinearMap.exists_extend
     ((Module.Basis.span hv).constr ℕ fun i : {i // i ≠ i₀} => f i - f i₀)
-  have hLv (i : ι) (hi : i ≠ i₀) : L (p i -ᵥ p i₀) = f i - f i₀ := by
-    have h := LinearMap.congr_fun hL (Module.Basis.span hv ⟨i, hi⟩)
-    rwa [LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.coe_span_apply,
-      Module.Basis.constr_basis] at h
+  have hLv (i : ι) (hi : i ≠ i₀) : L (p i -ᵥ p i₀) = f i - f i₀ :=
+    calc L (p i -ᵥ p i₀) = (L ∘ₗ Submodule.subtype _) (Module.Basis.span hv ⟨i, hi⟩) := by simp
+      _ = f i - f i₀ := by rw [hL, Module.Basis.constr_basis]
   refine ⟨(AffineEquiv.vaddConst k (f i₀)).toAffineMap.comp
     (L.toAffineMap.comp (AffineEquiv.vaddConst k (p i₀)).symm.toAffineMap), fun i => ?_⟩
   by_cases hi : i = i₀

@@ -198,7 +198,8 @@ theorem exists_dual_pos_upward_and_nonneg_of_forall_le {z : 𝕜}
     obtain ⟨f, hf, hlt⟩ :=
       (Submodule.fg_span (s.finite_toSet.image _)).exists_cone_dual_nonneg_and_lt_zero hout
     refine ⟨f, ?_, fun y hy => hf _ (PointedCone.subset_hull ⟨y, hy, rfl⟩)⟩
-    rwa [← neg_zero, ← Prod.neg_mk, map_neg, neg_lt_zero] at hlt
+    have hneg : f (0, -1) = -f (0, 1) := by simp [← map_neg]
+    linarith
   intro hmem
   obtain ⟨v, hvs, hv₀, hv⟩ := PointedCone.mem_hull_image_iff_linearCombination.1 hmem
   rw [Finsupp.linearCombination_apply_of_mem_supported 𝕜 hvs] at hv
@@ -240,12 +241,14 @@ theorem _root_.Finset.exists_affineMap_le_mem_convexHull (s : Finset E) (ω : E 
     (f ∘ₗ LinearMap.inl 𝕜 E 𝕜).toAffineMap.comp (AffineEquiv.vaddConst 𝕜 x).symm.toAffineMap
   have hg (y : E) : g y = z - (f (0, 1))⁻¹ * f (y - x, 0) := by simp [g]
   have hle (y : E) (hy : y ∈ s) : g y ≤ ω y := by
-    have := mul_nonneg (inv_nonneg.2 hr.le) (hsplit _ _ ▸ hf y hy)
-    rw [mul_add, mul_comm (ω y - z), inv_mul_cancel_left₀ hr.ne'] at this
-    rw [hg]
-    linarith
+    have hfy : 0 ≤ f (y - x, 0) + (ω y - z) * f (0, 1) := hsplit _ _ ▸ hf y hy
+    have hdiv : ω y - g y = (f (0, 1))⁻¹ * (f (y - x, 0) + (ω y - z) * f (0, 1)) := by
+      rw [hg]
+      field
+    exact sub_nonneg.1 (hdiv ▸ mul_nonneg (inv_nonneg.2 hr.le) hfy)
   -- The heights and `g` have the same mean for the optimal weights, so they agree on the support.
   refine ⟨g, hle, hwx ▸ sum_smul_mem_convexHull_of_sum_mul_le (fun y _ => hw₀ y) hw hle ?_⟩
-  rw [hwx, hg, sub_self, ← Prod.zero_eq_mk, map_zero, mul_zero, sub_zero]
+  have hgx : g x = z := by simp [hg, ← Prod.zero_eq_mk]
+  rw [hwx, hgx]
 
 end TauCeti
