@@ -46,7 +46,7 @@ of pants with fixed data.
   read in the end chart and of `D_{w_R}`, which satisfy its hypotheses by
   `exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued`. Read in the end
   chart, `D_v` is followed by the invertible multiplication by a rotation, which does not change
-  its kernel (`ker_jetOperator_endModelRotation_comp_floerJetCoeff`).
+  its kernel (`ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff`).
 * **A rigid member and an index-one cylinder.** If `D_u` is onto with zero kernel and `D_v` is onto
   with a one-dimensional kernel, that kernel is spanned by the infinitesimal translation `∂s v`
   (`exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`), and the kernel of
@@ -170,10 +170,13 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   -- The bound on the transfer along the recentred output end.
   obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
-  have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
+  have hHv := contDiff_uncurry_positiveEndHamiltonian_snd hHs
+  have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω inf hHv hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
     cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-  have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
+  have :=
+    finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω inf hHv hJe
+      hv hvB
   rw [floerConformalSobolevOperator_def] at hQu
   rw [floerSobolevOperator_def] at hQv
   -- The gluing isomorphism of the kernels at the end of the band chart of the recentred output
