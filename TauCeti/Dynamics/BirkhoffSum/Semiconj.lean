@@ -12,12 +12,12 @@ public import Mathlib.Dynamics.BirkhoffSum.Basic
 
 If `h : α → β` semiconjugates `f : α → α` to `g : β → β`, that is `h ∘ f = g ∘ h`, then the
 Birkhoff sums of `φ ∘ h` along `f` are the Birkhoff sums of `φ` along `g` composed with `h`. This
-generalizes Mathlib's `birkhoffSum_comp_apply`, the case `h = f = g`.
+generalizes Mathlib's `birkhoffSum_comp_apply`, the case `h = f = g`. Mathlib's
+`Function.Semiconj.birkhoffSum_comp` is the same statement with implicit `φ`, `n`, `x`.
 
 ## Main results
 
 * `Function.Semiconj.birkhoffSum_comp_apply`: `birkhoffSum f (φ ∘ h) n x = birkhoffSum g φ n (h x)`.
-* `Function.Semiconj.birkhoffSum_comp`: `birkhoffSum f (φ ∘ h) n = birkhoffSum g φ n ∘ h`.
 -/
 
 public section
@@ -31,11 +31,5 @@ of `φ` along `g` at the image point. -/
 theorem birkhoffSum_comp_apply (hsc : Semiconj h f g) (φ : β → M) (n : ℕ) (x : α) :
     birkhoffSum f (φ ∘ h) n x = birkhoffSum g φ n (h x) :=
   Finset.sum_congr rfl fun k _ ↦ by rw [comp_apply, hsc.iterate_right k x]
-
-/-- If `h` semiconjugates `f` to `g`, the Birkhoff sums of `φ ∘ h` along `f` are the Birkhoff sums
-of `φ` along `g` composed with `h`. -/
-theorem birkhoffSum_comp (hsc : Semiconj h f g) (φ : β → M) (n : ℕ) :
-    birkhoffSum f (φ ∘ h) n = birkhoffSum g φ n ∘ h :=
-  funext <| hsc.birkhoffSum_comp_apply φ n
 
 end Function.Semiconj
