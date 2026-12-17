@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
+public import TauCeti.Algebra.Bialgebra.Equiv
 public import TauCeti.Algebra.Category.FGModuleCat.Rigid
 public import TauCeti.Algebra.HopfAlgebra.OfRigidFiniteComodules
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Bialgebra
@@ -29,31 +30,31 @@ The antipode comes from the duals of `C`. The monoidal inverse of the reconstruc
 transports the left duals of `C` to `FGComoduleCat K B` (Mathlib's
 `CategoryTheory.leftRigidCategoryOfEquivalence`), and `TauCeti.HopfAlgebra.ofLeftRigid` turns
 left duals of all finite comodules over a commutative bialgebra over a field into an antipode.
-No symmetry beyond the braiding of `C` is used, and the antipode is constructed before tensor
-endomorphisms are identified with tensor automorphisms. Since an antipode is the convolution
-inverse of the identity, it does not depend on the choice of duals.
+No symmetry beyond the braiding of `C` is used, and the antipode uses only the left duals of
+`C`: no identification of the endomorphisms of the unit object with `K` is needed. Since an
+antipode is the convolution inverse of the identity, it does not depend on the choice of duals.
 
 As a check, for `FGModuleCat K` with its forgetful functor to `ModuleCat K`, the identity fibre,
 every matrix coefficient of the reconstructed bialgebra is a scalar, so `B` is `K` with its
 trivial Hopf algebra structure
 (`TauCeti.FGModuleCat.forget₂ReconstructionBialgEquiv` and
-`TauCeti.FGModuleCat.antipode_forget₂_reconstructionCoalgebra`). For this the file makes the
-forgetful functor `forget₂ (FGModuleCat K) (ModuleCat K)` braided and records that its values are
-finite-dimensional, as instances.
+`TauCeti.FGModuleCat.antipode_forget₂_reconstructionCoalgebra`). This uses the instances
+`FGModuleCat.forget₂Braided` and `FGModuleCat.finite_forget₂_obj` of
+`TauCeti.Algebra.Category.FGModuleCat.Basic`.
 
 ## Main definitions
 
 * The `HopfAlgebra` instance on `ω.ReconstructionCoalgebra`, extending its bialgebra structure
   (`CategoryTheory.Functor.reconstructionCoalgebra_toBialgebra`).
 * `TauCeti.FGModuleCat.forget₂ReconstructionBialgEquiv`: the bialgebra of the identity fibre of
-  `FGModuleCat K` is `K`.
+  `FGModuleCat K` is `K`, by the counit (`Bialgebra.counitBialgEquivOfSurjective`).
 
 ## Main results
 
-* `TauCeti.FGModuleCat.matrixCoefficient_forget₂_reconstructionCoalgebra`: for the identity
-  fibre, a matrix coefficient is the scalar given by the functional at the vector.
-* `TauCeti.FGModuleCat.bijective_counit_forget₂_reconstructionCoalgebra`: for the identity
-  fibre, the counit of the reconstructed coalgebra is bijective.
+* `FGModuleCat.matrixCoefficient_forget₂_reconstructionCoalgebra`: for the identity fibre, a
+  matrix coefficient is the scalar given by the functional at the vector.
+* `TauCeti.FGModuleCat.algebraMap_forget₂_reconstructionCoalgebra_surjective`: for the identity
+  fibre, every element of the reconstructed bialgebra is a scalar.
 * `TauCeti.FGModuleCat.antipode_forget₂_reconstructionCoalgebra`: for the identity fibre, the
   antipode is the identity.
 
@@ -112,25 +113,12 @@ namespace TauCeti.FGModuleCat
 
 variable (K : Type u) [Field K]
 
-/-- The values of the forgetful functor from finite-dimensional vector spaces are
-finite-dimensional. -/
-instance _root_.FGModuleCat.finite_forget₂_obj (X : FGModuleCat.{u} K) :
-    Module.Finite K ((forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).obj X) :=
-  X.property
-
-/-- The forgetful functor from finite-dimensional vector spaces is braided: it is the inclusion of
-a full braided monoidal subcategory. -/
-noncomputable instance _root_.FGModuleCat.forget₂Braided :
-    (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).Braided :=
-  -- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`.
-  inferInstanceAs (ModuleCat.isFG.{u} K).ι.Braided
-
 variable {K} in
 /-- **Matrix coefficients of the identity fibre.** For the forgetful functor of `FGModuleCat K`,
 the matrix coefficient of a vector `x` and a functional `φ` is the scalar `φ x` of the bialgebra
 of the functor. -/
-theorem matrixCoefficient_forget₂_reconstructionCoalgebra (X : FGModuleCat.{u} K)
-    (φ : Module.Dual K
+theorem _root_.FGModuleCat.matrixCoefficient_forget₂_reconstructionCoalgebra
+    (X : FGModuleCat.{u} K) (φ : Module.Dual K
       ((forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).toReconstructionComodule.obj X))
     (x : (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).toReconstructionComodule.obj X) :
     Comodule.matrixCoefficient
@@ -166,7 +154,7 @@ theorem matrixCoefficient_forget₂_reconstructionCoalgebra (X : FGModuleCat.{u}
 
 /-- For the identity fibre of `FGModuleCat K`, every element of the reconstructed bialgebra is a
 scalar. -/
-theorem surjective_algebraMap_forget₂_reconstructionCoalgebra :
+theorem algebraMap_forget₂_reconstructionCoalgebra_surjective :
     Function.Surjective
       (algebraMap K (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra) := by
   set ω := forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)
@@ -176,43 +164,16 @@ theorem surjective_algebraMap_forget₂_reconstructionCoalgebra :
       iSup_le fun X ↦
         letI := ω.reconstructionComodule X
         Comodule.matrixCoefficientSubmodule_le fun φ x ↦
-          ⟨φ x, (matrixCoefficient_forget₂_reconstructionCoalgebra X φ x).symm⟩
+          ⟨φ x, (X.matrixCoefficient_forget₂_reconstructionCoalgebra φ x).symm⟩
   exact LinearMap.range_eq_top.1 h
-
-/-- For the identity fibre of `FGModuleCat K`, the counit of the reconstructed coalgebra is
-bijective: the coalgebra is one-dimensional. -/
-theorem bijective_counit_forget₂_reconstructionCoalgebra :
-    Function.Bijective (Coalgebra.counit (R := K)
-      (A := (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra)) := by
-  have hl : Function.LeftInverse
-      (Coalgebra.counit (R := K)
-        (A := (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra))
-      (algebraMap K (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra) :=
-    Bialgebra.counit_algebraMap
-  exact ⟨(hl.rightInverse_of_surjective
-    (surjective_algebraMap_forget₂_reconstructionCoalgebra K)).injective, hl.surjective⟩
 
 /-- **The bialgebra of the identity fibre is `K`.** For `FGModuleCat K` with its forgetful functor
 to `ModuleCat K`, the counit is an isomorphism of bialgebras from the reconstructed bialgebra to
-`K`. -/
-noncomputable def forget₂ReconstructionBialgEquiv :
+`K`. It is reducible to `Bialgebra.counitBialgEquivOfSurjective`, whose simp lemmas compute it as
+the counit and its inverse as `algebraMap`. -/
+noncomputable abbrev forget₂ReconstructionBialgEquiv :
     (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra ≃ₐc[K] K :=
-  BialgEquiv.ofBijective (Bialgebra.counitBialgHom K _)
-    (bijective_counit_forget₂_reconstructionCoalgebra K)
-
-/-- The isomorphism `forget₂ReconstructionBialgEquiv` is the counit. -/
-@[simp]
-theorem forget₂ReconstructionBialgEquiv_apply
-    (b : (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra) :
-    forget₂ReconstructionBialgEquiv K b = Coalgebra.counit (R := K) b :=
-  (rfl)
-
-/-- The inverse of `forget₂ReconstructionBialgEquiv` is the unit map `algebraMap`. -/
-@[simp]
-theorem forget₂ReconstructionBialgEquiv_symm_apply (c : K) :
-    (forget₂ReconstructionBialgEquiv K).symm c =
-      algebraMap K (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra c :=
-  (forget₂ReconstructionBialgEquiv K).injective <| by simp
+  Bialgebra.counitBialgEquivOfSurjective (algebraMap_forget₂_reconstructionCoalgebra_surjective K)
 
 /-- **The antipode of the identity fibre.** For `FGModuleCat K` with its forgetful functor to
 `ModuleCat K`, the antipode constructed from the duals of `FGModuleCat K` is the identity, the
@@ -222,7 +183,7 @@ theorem antipode_forget₂_reconstructionCoalgebra :
         (A := (forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)).ReconstructionCoalgebra) =
       LinearMap.id := by
   refine LinearMap.ext fun b ↦ ?_
-  obtain ⟨c, rfl⟩ := surjective_algebraMap_forget₂_reconstructionCoalgebra K b
+  obtain ⟨c, rfl⟩ := algebraMap_forget₂_reconstructionCoalgebra_surjective K b
   rw [Algebra.algebraMap_eq_smul_one, map_smul, HopfAlgebra.antipode_one, LinearMap.id_apply]
 
 end TauCeti.FGModuleCat
