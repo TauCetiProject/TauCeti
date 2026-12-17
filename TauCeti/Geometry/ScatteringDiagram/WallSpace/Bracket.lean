@@ -46,7 +46,7 @@ theorem lie_mem_iSup_wall_of_mem_raySubmodule
     {w v : SupportedRay d} {m m' : Λ →+ ℤ} {x y : L}
     (hx : x ∈ H.raySubmodule w m) (hy : y ∈ H.raySubmodule v m') :
     ⁅x, y⁆ ∈ ⨆ a : w.rayDegrees, ⨆ b : v.rayDegrees,
-      H.wall (a.val + b.val) (wallBracketNormal ρ a.val b.val m m') := by
+      H.wall (a.val + b.val) (bracketCharacter ρ a.val b.val m m') := by
   rw [raySubmodule_def] at hx hy
   refine lie_mem_of_mem_iSup
     (fun a : w.rayDegrees => H.wall a m) (fun b : v.rayDegrees => H.wall b m') _
@@ -63,14 +63,14 @@ theorem lie_mem_iSup_wall_zsmul_of_mem_raySubmodule
         H.wall (a • w.generator + b • v.generator)
           ((b * m (ρ v.generator)) • m' - (a * m' (ρ w.generator)) • m) := by
   suffices hle : (⨆ a : w.rayDegrees, ⨆ b : v.rayDegrees,
-      H.wall (a.val + b.val) (wallBracketNormal ρ a.val b.val m m')) ≤ _ by
+      H.wall (a.val + b.val) (bracketCharacter ρ a.val b.val m m')) ≤ _ by
     exact hle (H.lie_mem_iSup_wall_of_mem_raySubmodule hx hy)
   refine iSup_le fun a => iSup_le fun b => ?_
   obtain ⟨hma, a', ha', hea⟩ := SupportedRay.mem_rayDegrees.mp a.property
   obtain ⟨hmb, b', hb', heb⟩ := SupportedRay.mem_rayDegrees.mp b.property
   rw [hea] at hma
   rw [heb] at hmb
-  rw [hea, heb, wallBracketNormal_zsmul]
+  rw [hea, heb, bracketCharacter_zsmul]
   exact le_iSup_of_le a' (le_iSup_of_le ha' (le_iSup_of_le hma
     (le_iSup_of_le b' (le_iSup_of_le hb' (le_iSup_of_le hmb le_rfl)))))
 
@@ -83,25 +83,14 @@ theorem decompose_lie_mem_iSup_wall_of_mem_raySubmodule
     (hx : x ∈ H.raySubmodule w m) (hy : y ∈ H.raySubmodule v m') (n : Γ) :
     (DirectSum.decompose ℒ ⁅x, y⁆ n : L) ∈
       ⨆ a : w.rayDegrees, ⨆ b : v.rayDegrees, ⨆ (_ : a.val + b.val = n),
-        H.wall n (wallBracketNormal ρ a.val b.val m m') := by
+        H.wall n (bracketCharacter ρ a.val b.val m m') := by
+  rw [← homogeneousComponent_apply]
   have hxy := H.lie_mem_iSup_wall_of_mem_raySubmodule hx hy
-  let S := ⨆ a : w.rayDegrees, ⨆ b : v.rayDegrees, ⨆ (_ : a.val + b.val = n),
-    H.wall n (wallBracketNormal ρ a.val b.val m m')
-  let p := homogeneousComponent ℒ n
-  suffices hle : (⨆ a : w.rayDegrees, ⨆ b : v.rayDegrees,
-      H.wall (a.val + b.val) (wallBracketNormal ρ a.val b.val m m')).map p ≤ S from
-    by simpa only [p, homogeneousComponent_apply] using
-      hle (Submodule.mem_map.mpr ⟨⁅x, y⁆, hxy, rfl⟩)
-  simp only [Submodule.map_iSup]
-  refine iSup_le fun a => iSup_le fun b => Submodule.map_le_iff_le_comap.mpr ?_
-  intro z hz
-  simp only [Submodule.mem_comap, p]
-  by_cases hab : a.val + b.val = n
-  · rw [homogeneousComponent_apply_of_mem ℒ (hab ▸ H.wall_le_piece _ _ hz)]
-    exact Submodule.mem_iSup_of_mem a
-      (Submodule.mem_iSup_of_mem b (Submodule.mem_iSup_of_mem hab (hab ▸ hz)))
-  · rw [homogeneousComponent_apply_of_mem_ne ℒ (H.wall_le_piece _ _ hz) hab]
-    exact S.zero_mem
+  rw [iSup_prod'] at hxy
+  refine homogeneousComponent_mem_of_mem_iSup ℒ
+    (fun p : w.rayDegrees × v.rayDegrees => p.1.val + p.2.val)
+    (fun _ => H.wall_le_piece _ _) (fun p hp => ?_) hxy
+  exact le_iSup_of_le p.1 (le_iSup_of_le p.2 (le_iSup_of_le hp (by rw [hp])))
 
 /-- A ray interaction has no component at a degree which is not a sum of an
 actual degree on each input ray. -/

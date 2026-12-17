@@ -59,7 +59,7 @@ theorem fourierCoeffOn_cos_smul_add_sin_smul (hab : a < b) (u v : ℂ) {n : ℤ}
       rw [AddCircle.coe_image_Ioc_eq]
       trivial
     rw [AddCircle.liftIoc_coe_apply ht]
-    simp only [G, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+    simp only [G, add_apply, smul_apply,
       fourier_neg_coe_apply_eq_cos_sub_sin]
     simp only [fourier_coe_apply_eq_cos_add_sin, Int.cast_one, mul_one, real_smul, smul_eq_mul]
     linear_combination ((Real.sin (2 * π * t / (b - a)) : ℂ) * v) * I_sq
@@ -68,7 +68,7 @@ theorem fourierCoeffOn_cos_smul_add_sin_smul (hab : a < b) (u v : ℂ) {n : ℤ}
     (map_continuous _).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   -- By definition, `fourierCoeffOn` is the Fourier coefficient of the `liftIoc` periodization.
   change AddCircle.fourierCoeff (AddCircle.liftIoc (b - a) a _) n = 0
-  rw [hG, ContinuousMap.coe_add, ContinuousMap.coe_smul, ContinuousMap.coe_smul,
+  rw [hG, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul,
     AddCircle.fourierCoeff_add ((hint 1).smul _) ((hint (-1)).smul _)]
   simp [AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_fourier, hn₁, hn₂]
 

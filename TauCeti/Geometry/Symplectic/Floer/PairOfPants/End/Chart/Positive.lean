@@ -119,6 +119,10 @@ theorem positiveEndChart_mk (q : Puncture) (s t : ℝ) :
     positiveEndChart q (s, t) = endChart q (q.endSign * s, q.endSign * t) := by
   simp [positiveEndChart_apply]
 
+/-- On the output end, the positive end chart is `(s, t) ↦ φ_∞(-s, -t)`. -/
+theorem positiveEndChart_inf (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
+  rw [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul]
+
 /-- On an input end, the positive end chart is the end chart `φ_q`. -/
 theorem positiveEndChart_of_endSign_eq_one {q : Puncture} (h : q.endSign = 1) :
     positiveEndChart q = endChart q :=
@@ -654,6 +658,23 @@ noncomputable def positiveEndHamiltonian {X : Type*} (H : Puncture → ℝ → X
 theorem positiveEndHamiltonian_apply {X : Type*} (H : Puncture → ℝ → X → ℝ) (q : Puncture)
     (t : ℝ) (x : X) : positiveEndHamiltonian H q t x = q.endSign * H q (q.endSign * t) x := (rfl)
 
+/-- The end Hamiltonian at the end `q` only depends on the Hamiltonian `H_q` of that end. -/
+theorem positiveEndHamiltonian_congr {X : Type*} {G H : Puncture → ℝ → X → ℝ} {q : Puncture}
+    (h : G q = H q) : positiveEndHamiltonian G q = positiveEndHamiltonian H q :=
+  funext₂ fun t x ↦ by rw [positiveEndHamiltonian_apply, positiveEndHamiltonian_apply, h]
+
+/-- The end Hamiltonian of Hamiltonians chosen end by end from `H` on `s` and from `G` elsewhere is
+chosen in the same way. -/
+theorem positiveEndHamiltonian_piecewise {X : Type*} (s : Finset Puncture)
+    (H G : Puncture → ℝ → X → ℝ) (p : Puncture) :
+    positiveEndHamiltonian (s.piecewise H G) p =
+      s.piecewise (positiveEndHamiltonian H) (positiveEndHamiltonian G) p := by
+  by_cases hp : p ∈ s
+  · rw [Finset.piecewise_eq_of_mem _ _ _ hp,
+      positiveEndHamiltonian_congr (Finset.piecewise_eq_of_mem _ _ _ hp)]
+  · rw [Finset.piecewise_eq_of_notMem _ _ _ hp,
+      positiveEndHamiltonian_congr (Finset.piecewise_eq_of_notMem _ _ _ hp)]
+
 /-- On an input end, the end Hamiltonian in the positive end chart is `H_q`. -/
 theorem positiveEndHamiltonian_of_endSign_eq_one {X : Type*} (H : Puncture → ℝ → X → ℝ)
     {q : Puncture} (h : q.endSign = 1) : positiveEndHamiltonian H q = H q :=
@@ -683,6 +704,13 @@ theorem contDiff_uncurry_positiveEndHamiltonian {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
     (hH : ContDiff ℝ n (uncurry (H q))) : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
   contDiff_const.mul (hH.comp ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd))
+
+/-- The Hamiltonian `(s, t) ↦ H'_q(t)` of the end datum, constant in `s`, is `Cⁿ` when `H_q` is. -/
+theorem contDiff_uncurry_positiveEndHamiltonian_snd {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
+    (hH : ContDiff ℝ n (uncurry (H q))) :
+    ContDiff ℝ n (uncurry fun p : ℝ × ℝ ↦ positiveEndHamiltonian H q p.2) :=
+  (contDiff_uncurry_positiveEndHamiltonian hH).comp (contDiff_fst.snd.prodMk contDiff_snd)
 
 /-- The positive end Hamiltonian of a `Cⁿ` end Hamiltonian on a manifold is `Cⁿ`. -/
 theorem contMDiff_uncurry_positiveEndHamiltonian {E G M : Type*} [NormedAddCommGroup E]

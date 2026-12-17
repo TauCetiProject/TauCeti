@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
@@ -18,6 +21,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 ## Main results
 
 * `TauCeti.circleMap_zero_one`: the unit circle about `0` is `θ ↦ e^{iθ}`.
+* `TauCeti.circleMap_zero_one_two_pi_mul`: at the angle `2π s` it is `e^{2πi s}`.
 * `TauCeti.circleMap_neg_pi`: a circle takes the same value at the angles `-π` and `π`.
 * `TauCeti.norm_circleMap_sub_center`: the circle of radius `R ≥ 0` about `c` has distance `R`
   from `c`.
@@ -53,6 +57,10 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
   its angle parametrization.
 * `ContinuousOn.continuous_uncurry_circleMap`: a function jointly continuous on a product of two
   circles pulls back along the two angle parametrizations to a continuous function on `ℝ × ℝ`.
+* `TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`: the distances from `e^{iθ}` to
+  `e^{iφ}` and to `e^{-iφ}` multiply to `2 |cos φ - cos θ|`.
+* `Real.log_abs_cos_sub_cos_eq`: hence, off the angles with `cos θ = cos φ`, `log |cos φ - cos θ|`
+  is a sum of logarithmic distances on the unit circle, minus `log 2`.
 -/
 
 public section
@@ -65,6 +73,14 @@ open scoped Real
 /-- The unit circle about `0` is `θ ↦ e^{iθ}`. -/
 theorem circleMap_zero_one (θ : ℝ) : circleMap 0 1 θ = exp (θ * I) := by
   rw [circleMap_zero, ofReal_one, one_mul]
+
+/-- The unit circle about `0` at the angle `2π s` is `e^{2πi s}`. -/
+theorem circleMap_zero_one_two_pi_mul (s : ℝ) :
+    circleMap 0 1 (2 * π * s) = exp (2 * π * I * s) := by
+  rw [circleMap_zero_one]
+  congr 1
+  push_cast
+  ring
 
 /-- A circle takes the same value at the angles `-π` and `π`, so it closes up over `[-π, π]`. -/
 theorem circleMap_neg_pi (c : ℂ) (R : ℝ) : circleMap c R (-π) = circleMap c R π := by
@@ -236,3 +252,51 @@ theorem continuous_uncurry_circleMap {X : Type*} [TopologicalSpace X] {F : ℂ �
     (by fun_prop) fun p ↦ ⟨circleMap_mem_sphere' c R p.1, circleMap_mem_sphere' c' R' p.2⟩
 
 end ContinuousOn
+
+namespace TauCeti
+
+open ComplexConjugate
+
+/-- **The chord product of a conjugate pair.** The distances from `e^{iθ}` to `e^{iφ}` and to
+`e^{-iφ}` multiply to `2 |cos φ - cos θ|`. -/
+theorem norm_circleMap_sub_mul_norm_circleMap_sub_conj (θ φ : ℝ) :
+    ‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ =
+      2 * |Real.cos φ - Real.cos θ| := by
+  -- Compare squares: by the law of cosines `norm_circleMap_sub_circleMap_sq`, the squared
+  -- product is `(2 - 2 cos (θ - φ)) (2 - 2 cos (θ + φ))`; expand it in `cos θ` and `cos φ`.
+  refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
+  calc (‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖) ^ 2
+      = (2 - 2 * Real.cos (θ - φ)) * (2 - 2 * Real.cos (θ + φ)) := by
+        rw [conj_circleMap_zero, mul_pow, norm_circleMap_sub_circleMap_sq,
+          norm_circleMap_sub_circleMap_sq, sub_neg_eq_add]
+        ring
+    _ = 4 * ((1 - Real.cos θ * Real.cos φ) ^ 2 - Real.sin θ ^ 2 * Real.sin φ ^ 2) := by
+        rw [Real.cos_sub, Real.cos_add]
+        ring
+    _ = (2 * |Real.cos φ - Real.cos θ|) ^ 2 := by
+        rw [Real.sin_sq, Real.sin_sq, mul_pow, sq_abs]
+        ring
+
+end TauCeti
+
+namespace Real
+
+open ComplexConjugate
+
+/-- Off the angles with the same cosine, `log |cos φ - cos θ|` is the sum of the logarithmic
+distances from `e^{iθ}` to `e^{iφ}` and to `e^{-iφ}`, minus `log 2`: the logarithm of
+`TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`. -/
+theorem log_abs_cos_sub_cos_eq {φ θ : ℝ} (h : cos θ ≠ cos φ) :
+    log |cos φ - cos θ| =
+      log ‖circleMap 0 1 θ - circleMap 0 1 φ‖ +
+        log ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ - log 2 := by
+  have hpq := TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj θ φ
+  have hpq0 : ‖circleMap 0 1 θ - circleMap 0 1 φ‖ *
+      ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ ≠ 0 := by
+    rw [hpq]
+    exact mul_ne_zero two_ne_zero (abs_ne_zero.2 (sub_ne_zero.2 h.symm))
+  rw [← log_mul (left_ne_zero_of_mul hpq0) (right_ne_zero_of_mul hpq0), hpq,
+    log_mul two_ne_zero (abs_ne_zero.2 (sub_ne_zero.2 h.symm))]
+  ring
+
+end Real

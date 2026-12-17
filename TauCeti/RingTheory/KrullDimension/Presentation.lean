@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
 /-!
@@ -49,6 +50,36 @@ contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and s
 
 public section
 
+namespace TauCeti
+
+/-- In an irreducible affine scheme of finite type over a field, each component cut out by
+a finite family of equations has dimension at least the ambient dimension minus the number
+of equations. -/
+theorem ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range
+    (K : Type*) [Field K] {A ι : Type*} [CommRing A] [Algebra K A] [Algebra.FiniteType K A]
+    [IrreducibleSpace (PrimeSpectrum A)] [Finite ι] {g : ι → A} {P : Ideal A}
+    (hP : P ∈ (Ideal.span (Set.range g)).minimalPrimes) :
+    ringKrullDim A ≤ ringKrullDim (A ⧸ P) + ↑(Nat.card ι) := by
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing K A
+  have : P.IsPrime := hP.1.1
+  have hheight : P.height ≤ ↑(Nat.card ι) := by
+    have h := (Ideal.height_le_encard_of_mem_minimalPrimes_span hP).trans (Set.encard_range_le _)
+    simpa only [ENat.card_eq_coe_natCard] using h
+  rw [← Ideal.height_add_ringKrullDim_quotient_of_finiteType K P, add_comm]
+  exact add_le_add le_rfl (by exact_mod_cast hheight)
+
+/-- Each component of the common zero locus of a finite family of polynomials over a field
+has dimension at least the number of variables minus the number of equations. -/
+theorem natCard_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range
+    {K σ ι : Type*} [Field K] [Finite σ] [Finite ι] {g : ι → MvPolynomial σ K}
+    {P : Ideal (MvPolynomial σ K)} (hP : P ∈ (Ideal.span (Set.range g)).minimalPrimes) :
+    ↑(Nat.card σ) ≤ ringKrullDim (MvPolynomial σ K ⧸ P) + ↑(Nat.card ι) := by
+  simpa only [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite,
+    ringKrullDim_eq_zero_of_field, zero_add] using
+    ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range K hP
+
+end TauCeti
+
 namespace Algebra.Presentation
 
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A]
@@ -79,7 +110,7 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
       refine RingHom.ext fun x ↦ ?_
       exact RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
-    rw [← e.height_map, ← Ideal.map_coe, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
+    rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
   rw [hm, MvPolynomial.height_eq_natCard_of_isMaximal] at hM
   -- Conclude by arithmetic in `ℕ∞`.
   rcases eq_or_ne m.height ⊤ with h | h

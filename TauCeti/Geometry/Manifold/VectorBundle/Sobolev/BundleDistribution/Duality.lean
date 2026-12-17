@@ -208,7 +208,8 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
   have hloc : LocallyIntegrableOn (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F φ α y) : ℂ))
       ((𝒫).chartData i).chart.target (finBasis ℝ E).addHaar :=
     (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (hφ.locallyIntegrableOn_target _ hct hcα)
+      (hφ.locallyIntegrableOn_target ((𝒫).chartData i).chart.toPartialEquiv
+        (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα)
   have hμ : (finBasis ℝ E).addHaar =
       Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) •
         (volume : Measure E) :=
@@ -318,7 +319,8 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
     rw [← A.dualDensityCenterChart_apply_eq_chart,
       SquareChartPartition.chartCutoff_apply_of_mem _
         (by simpa using (A.dualDensityCenterChart i).map_source hx)]
-    simp [(A.dualDensityCenterChart i).left_inv hx]
+    simp only [squareChartPartition_chartData_chart, squareChartPartition_cutoff,
+      (A.dualDensityCenterChart i).left_inv hx]
   have h0 (x : M) (hx : x ∉ A.dom i) : A.chartTest ρ hρ i g x = 0 := by
     by_cases hxs : x ∈ (A.dualDensityCenterChart i).source
     · have hρx : ρ.sqrtNormalized i x = 0 :=
@@ -332,7 +334,7 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
         (finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (haarFactor E)⁻¹
           (fun j ↦ ⇑((g j).toLp 2 (volume : Measure E))) y := by
     have hae : ∀ᵐ y ∂(volume : Measure E), ∀ j, (g j).toLp 2 volume y = g j y :=
-      ae_all_iff.2 fun j ↦ (g j).coeFn_toLp 2 volume
+      ae_all_iff.2 fun j ↦ (g j).coeFn_toLp two_ne_zero volume
     filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet, ae_restrict_of_ae hae]
       with y hyi hy
     obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hyi
@@ -397,7 +399,7 @@ private def rePairing (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤
     H^{s, p}(E, ℂ) →L[ℝ] H^{-s, q}(E, ℂ) →L[ℝ] ℝ :=
   ContinuousLinearMap.compL ℝ _ ℂ ℝ Complex.reCLM ∘L
     ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).besselPotentialPairing s p q
-      ).bilinearRestrictScalars ℝ
+      ).bilinearRestrictScalars ℝ ℝ
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in

@@ -151,7 +151,7 @@ theorem aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd (a : Fin n)
   apply AddMonoidAlgebra.coeff_eq_zero.mp
   apply Finsupp.ext
   intro i
-  simp only [Finsupp.zero_apply]
+  simp only [zero_apply]
   by_cases hi : i < n
   · exact hc ⟨i, hi⟩
   · exact Polynomial.coeff_eq_zero_of_degree_lt
@@ -198,7 +198,8 @@ noncomputable def symmetricVariableIsAdjoinRoot (a : Fin n) :
       AlgHom.coe_toRingHom] using hp
   ker_map := by
     ext p
-    rw [RingHom.mem_ker, ← Subalgebra.coe_eq_zero, Polynomial.aeval_subalgebra_coe,
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← Subalgebra.coe_eq_zero,
+      Polynomial.aeval_subalgebra_coe,
       aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd, Ideal.mem_span_singleton]
   monic := monic_symmetricRootPolynomial
 

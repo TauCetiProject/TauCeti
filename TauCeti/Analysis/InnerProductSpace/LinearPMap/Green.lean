@@ -36,7 +36,10 @@ satisfies
 
 for `f ∈ H` and `u ∈ D(A)`. It is self-adjoint and compact, its range is `D(A) ∩ (ker A)ᗮ`, its
 norm is at most `c⁻¹`, and it acts on an eigenvector of `A` with nonzero eigenvalue `μ` as
-multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
+multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`. For nonnegative `A` its norm is exactly the
+inverse of the first positive eigenvalue of `A`
+(`LinearPMap.norm_greenOperator_eq_inv_firstPositiveEigenvalue`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.FirstPositiveEigenvalue`).
 
 ## Main results
 
@@ -45,6 +48,8 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
+* `LinearPMap.greenOperator_nonneg_iff`: the Green operator is nonnegative exactly when the
+  quadratic form of `A` is nonnegative, even when `A` has a nontrivial kernel.
 * `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective` and
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
@@ -262,10 +267,7 @@ by `μ⁻¹`. -/
 theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ} (hμ : μ ≠ 0)
     (hx : A x = μ • (x : H)) : A.greenOperator hA h x = μ⁻¹ • (x : H) := by
   have := h.hasOrthogonalProjection_ker
-  -- An eigenvector for a nonzero eigenvalue lies in the range, hence is orthogonal to the kernel.
-  have hxK : (x : H) ∈ A.kerᗮ := by
-    rw [← inv_smul_smul₀ hμ (x : H), ← hx]
-    exact Submodule.smul_mem _ _ (hA.isFormalAdjoint.apply_mem_orthogonal_ker x)
+  have hxK := hA.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul x hμ hx
   have hGA := A.greenOperator_apply_apply hA h x
   rw [hx, ContinuousLinearMap.map_smul, (A.ker.starProjection_apply_eq_zero_iff).2 hxK,
     sub_zero] at hGA
@@ -297,7 +299,7 @@ theorem isSelfAdjoint_greenOperator : IsSelfAdjoint (A.greenOperator hA h) := by
 /-- The Green operator is compact: `G = R(i) (i G - 1 + Π)` for the compact resolvent `R(i)`. -/
 theorem isCompactOperator_greenOperator : IsCompactOperator (A.greenOperator hA h) := by
   have := h.hasOrthogonalProjection_ker
-  have hi := hA.I_mem_resolventSet
+  have hi := hA.I_mem_continuousResolventSet
   have hG : A.greenOperator hA h = A.resolvent Complex.I ∘L
       (Complex.I • A.greenOperator hA h - ContinuousLinearMap.id ℂ H + A.ker.starProjection) := by
     ext f
@@ -321,7 +323,7 @@ theorem norm_greenOperator_le {c : ℝ} (hc : 0 < c)
     (norm_greenLinearMap_le hA h hc hbound)
 
 
-/-! ### Strictly positive operators -/
+/-! ### Nonnegativity and invertibility -/
 
 /-- The Green operator of a self-adjoint operator with compact resolvent and nonnegative quadratic
 form is a positive operator. -/
@@ -341,6 +343,18 @@ theorem greenOperator_nonneg (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (
   rw [ContinuousLinearMap.reApplyInnerSelf_apply, ← inner_re_symm, hGf, hf, inner_add_left, horth,
     add_zero]
   exact hpos u
+
+/-- A self-adjoint operator with compact resolvent has a nonnegative Green operator exactly
+when its quadratic form is nonnegative. The kernel may be nontrivial. -/
+theorem greenOperator_nonneg_iff :
+    0 ≤ A.greenOperator hA h ↔ ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ := by
+  refine ⟨fun hG u ↦ ?_, greenOperator_nonneg hA h⟩
+  -- Test positivity at `A u`. The kernel component of `u` is orthogonal to `A u`.
+  have := h.hasOrthogonalProjection_ker
+  have hu := (ContinuousLinearMap.nonneg_iff_isPositive.mp hG).re_inner_nonneg_right (A u)
+  rwa [greenOperator_apply_apply, inner_sub_right,
+    Submodule.inner_left_of_mem_orthogonal (A.ker.starProjection_apply_mem _)
+      (hA.isFormalAdjoint.apply_mem_orthogonal_ker u), sub_zero] at hu
 
 /-- If `ker A = 0`, the Green operator is a right inverse of `A`: `A (G f) = f`. -/
 theorem apply_greenOperator_of_ker_eq_bot (hker : A.ker = ⊥) (f : H) :

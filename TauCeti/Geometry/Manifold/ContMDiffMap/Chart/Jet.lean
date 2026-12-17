@@ -163,7 +163,7 @@ noncomputable def chartIteratedFDerivLinearMap (x : M) (m : ℕ) (hm : m ≤ n) 
   map_add' f g := by
     apply ContinuousMap.ext
     intro z
-    simp only [ContinuousMap.add_apply, chartIteratedFDeriv_self_target_apply]
+    simp only [add_apply, chartIteratedFDeriv_self_target_apply]
     simpa only [ContMDiffMap.coe_add, Function.comp_def, Pi.add_def] using
       iteratedFDerivWithin_add_apply
       (((f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn).of_le hm z
@@ -174,7 +174,7 @@ noncomputable def chartIteratedFDerivLinearMap (x : M) (m : ℕ) (hm : m ≤ n) 
   map_smul' c f := by
     apply ContinuousMap.ext
     intro z
-    simp only [ContinuousMap.smul_apply, chartIteratedFDeriv_self_target_apply]
+    simp only [smul_apply, chartIteratedFDeriv_self_target_apply]
     simpa only [ContMDiffMap.coe_smul, Function.comp_def, Pi.smul_def, RingHom.id_apply] using
       (iteratedFDerivWithin_const_smul_apply (a := c)
       (((f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn).of_le hm z
@@ -242,7 +242,7 @@ theorem chartIteratedFDeriv_neg (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (x : M) (m
 theorem chartIteratedFDeriv_const_of_ne_zero (v : F) (x : M) {m : ℕ} (hm : m ≤ n) (hm0 : m ≠ 0) :
     chartIteratedFDeriv (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x m hm = 0 := by
   ext z : 1
-  rw [chartIteratedFDeriv_self_target_apply, ContinuousMap.zero_apply,
+  rw [chartIteratedFDeriv_self_target_apply, zero_apply,
     show (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) ∘ (extChartAt I x).symm = fun _ ↦ v from
       funext fun _ ↦ const_apply v _,
     iteratedFDerivWithin_const_of_ne hm0, Pi.zero_apply]
@@ -256,8 +256,8 @@ theorem chartIteratedFDeriv_const_eq (v : F) (x : M) {m : ℕ} (hm : m ≤ n)
   · ext u
     simp only [chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply,
       Function.comp_apply, const_apply]
-  · rw [chartIteratedFDeriv_const_of_ne_zero v x hm hm0, ContinuousMap.zero_apply,
-      ContinuousMap.zero_apply]
+  · rw [chartIteratedFDeriv_const_of_ne_zero v x hm hm0, zero_apply,
+      zero_apply]
 
 section Restrict
 
@@ -269,7 +269,7 @@ theorem coe_restrict_chartIteratedFDeriv_add (f g : C^n⟮I, M; 𝓘(𝕜, F), F
       ⇑((chartIteratedFDeriv f x m hm).restrict K) +
         ⇑((chartIteratedFDeriv g x m hm).restrict K) := by
   ext z
-  simp only [chartIteratedFDeriv_add, ContinuousMap.restrict_apply, ContinuousMap.add_apply,
+  simp only [chartIteratedFDeriv_add, ContinuousMap.restrict_apply, add_apply,
     Pi.add_apply]
 
 /-- The coordinate derivative restricted to a coordinate set commutes with scalar
@@ -278,14 +278,14 @@ theorem coe_restrict_chartIteratedFDeriv_smul (c : 𝕜) (f : C^n⟮I, M; 𝓘(�
     ⇑((chartIteratedFDeriv (c • f) x m hm).restrict K) =
       c • ⇑((chartIteratedFDeriv f x m hm).restrict K) := by
   ext z
-  simp only [chartIteratedFDeriv_smul, ContinuousMap.restrict_apply, ContinuousMap.smul_apply,
+  simp only [chartIteratedFDeriv_smul, ContinuousMap.restrict_apply, smul_apply,
     Pi.smul_apply]
 
 /-- The coordinate derivative of the zero map restricted to a coordinate set is zero. -/
 theorem coe_restrict_chartIteratedFDeriv_zero :
     ⇑((chartIteratedFDeriv (0 : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x m hm).restrict K) = 0 := by
   ext z
-  simp only [chartIteratedFDeriv_zero, ContinuousMap.restrict_apply, ContinuousMap.zero_apply,
+  simp only [chartIteratedFDeriv_zero, ContinuousMap.restrict_apply, zero_apply,
     Pi.zero_apply]
 
 end Restrict

@@ -104,7 +104,7 @@ theorem apply_single_eq_zero_of_notMem {φ : AddMonoidAlgebra R M →ₐ[R] K} {
 face is contained in `F`: the closed face subscheme of a face `F` consists of the points whose
 support face is a face contained in `F`. -/
 theorem faceIdeal_le_ker_iff (φ : AddMonoidAlgebra R M →ₐ[R] K) (F : AddSubmonoid M) :
-    F.faceIdeal R ≤ RingHom.ker φ ↔ (supportFace φ).toAddSubmonoid ≤ F := by
+    F.faceIdeal R ≤ RingHom.ker (φ : _ →+* K) ↔ (supportFace φ).toAddSubmonoid ≤ F := by
   rw [AddSubmonoid.faceIdeal_le_iff]
   refine forall_congr' fun a ↦ ?_
   rw [RingHom.mem_ker, not_imp_comm]
@@ -285,10 +285,10 @@ end Torus
 
 section Orbit
 
-variable [IsCancelAdd M] [Semifield K] [RootableBy Kˣ ℕ] [Algebra R K]
+variable [IsCancelAdd M] [Semifield K] [IsRootableBy Kˣ ℕ] [Algebra R K]
 
 /-- When `M` is cancellative and the units of the semifield `K` form a divisible group, as for an
-algebraically closed field (`TauCeti.IsAlgClosed.unitsRootableByNat`), the torus acts transitively
+algebraically closed field (`TauCeti.IsAlgClosed.unitsIsRootableByNat`), the torus acts transitively
 on the points with a given support face: every character of the face extends to a character of
 `M`. -/
 theorem exists_smul_eq_of_supportFace_eq {φ φ' : AddMonoidAlgebra R M →ₐ[R] K}
@@ -297,7 +297,7 @@ theorem exists_smul_eq_of_supportFace_eq {φ φ' : AddMonoidAlgebra R M →ₐ[R
   let c := faceStratumEquiv R K F ⟨φ, mem_faceStratum.mpr rfl⟩
   let c' := faceStratumEquiv R K F ⟨φ', mem_faceStratum.mpr h.symm⟩
   -- Extend the quotient of the characters of `φ'` and `φ` on `F` to a character of `M`.
-  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_rootableBy
+  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
     (f := (F.toAddSubmonoid.subtype).toMultiplicative)
     (fun a b hab ↦ by simpa using hab) (c' / c)
   refine ⟨t, algHom_ext (fun a ↦ ?_) (Subsingleton.elim _ _)⟩

@@ -47,6 +47,8 @@ boundary point it flows out of.
   immersed boundary is a local diffeomorphism.
 * `TauCeti.IsLiouvilleDomain.isOpenEmbedding_flowOf_comp`: the flow-out of an injectively
   immersed boundary is an open embedding of `ℝ × S`.
+* `TauCeti.IsLiouvilleDomain.compactSpace_of_range_eq_frontier`: the boundary parameter space
+  is compact when the injective immersion covers the frontier.
 * `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_comp`: on a completion, the flow-out maps
   `(0, ∞) × S` bijectively onto the complement of `W`.
 * `TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph`: the Liouville flow-out of the
@@ -140,7 +142,7 @@ theorem isTransverseAlong (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interi
   -- `f ∘ ι` is constant, so `df (Z (ι s)) = df (dι w) = d(f ∘ ι) w` vanishes.
   have hfι : f ∘ ι = fun _ ↦ c := funext hιW
   have h0 : mvfderiv I f (ι s) (Z (ι s)) = 0 := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hw, ← mfderiv_comp_apply (I' := I) s
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hw, ← mfderiv_comp_apply (I' := I) s
       (((hfc _ (hιW s)).1).mdifferentiableAt (by simp)) (hι s) w,
       hfι, mfderiv_const]
     -- The zero map applied to `w`, read in the tangent space of `ℝ` at `c`.
@@ -189,6 +191,24 @@ theorem isOpenEmbedding_flowOf_comp (h : IsLiouvilleDomain ω α W)
     Topology.IsOpenEmbedding (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) :=
   (h.isLocalDiffeomorph_flowOf_comp hZ hc hι himm hιW hdim).isLocalHomeomorph
     |>.isOpenEmbedding_of_injective (h.injective_flowOf_comp hZ hc hιinj hιW)
+
+omit [FiniteDimensional ℝ E] in
+/-- A boundaryless manifold of codimension one parametrizing the whole boundary of a Liouville
+domain by a smooth injective immersion is compact when the Liouville field is complete.
+The time-zero slice of the flow-out embeds the parameter manifold onto the compact frontier. -/
+theorem compactSpace_of_range_eq_frontier (h : IsLiouvilleDomain ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z)
+    (hι : ContMDiff J I (⊤ : ℕ∞) ι) (himm : ∀ s, Injective (mfderiv J I ι s))
+    (hιinj : Injective ι) (hιW : range ι = frontier W)
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) : CompactSpace S := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
+  have he := h.isOpenEmbedding_flowOf_comp hZ hc hι himm hιinj (hιW ▸ mem_range_self ·) hdim.symm
+  have hi : Topology.IsEmbedding ι := by
+    simpa only [Function.comp_def, flowOf_zero] using
+      he.isEmbedding.comp (isEmbedding_prodMkRight (0 : ℝ) (Y := S))
+  constructor
+  rw [hi.isCompact_iff, image_univ, hιW]
+  exact h.isCompact.closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
 
 end IsLiouvilleDomain
 

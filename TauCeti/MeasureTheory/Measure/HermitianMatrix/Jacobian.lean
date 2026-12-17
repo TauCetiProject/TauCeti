@@ -196,7 +196,7 @@ private theorem sum_entryBasis_repr_iSMulAdd
 private theorem injective_iSMulAdd : Function.Injective (iSMulAdd p) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   have h := sum_entryBasis_repr_iSMulAdd x x
-  simp only [hx, map_zero, Finsupp.coe_zero, Pi.zero_apply, mul_zero, Finset.sum_const_zero,
+  simp only [hx, map_zero, FunLike.coe_zero, Pi.zero_apply, mul_zero, Finset.sum_const_zero,
     real_inner_self_eq_norm_sq] at h
   have h₁ : ‖x.1‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖x.1‖, sq_nonneg ‖x.2‖]
   have h₂ : ‖x.2‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖x.1‖, sq_nonneg ‖x.2‖]
@@ -241,7 +241,7 @@ private theorem inner_prodBasis (a b : (Fin p × Fin p) ⊕ (Fin p × Fin p)) :
 
 /-- The image of `prodBasis p` under `(S, T) ↦ i S + T` spans a parallelepiped of volume one. -/
 private theorem volume_parallelepiped_iSMulAdd :
-    volume (parallelepiped fun a ↦ iSMulAdd p (prodBasis p a)) = 1 := by
+    volume (parallelepiped ℝ fun a ↦ iSMulAdd p (prodBasis p a)) = 1 := by
   obtain ⟨ε⟩ : Nonempty ((Σ _ : Fin p, Σ _ : Fin p, Fin 2) ≃
       (Fin p × Fin p) ⊕ (Fin p × Fin p)) := by
     refine Fintype.card_eq.1 ?_

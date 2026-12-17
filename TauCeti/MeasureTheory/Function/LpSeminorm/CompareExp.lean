@@ -32,7 +32,8 @@ This comparison is useful for embeddings of real interpolation spaces. A functio
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
 function to a set of finite measure on which it is bounded
-(`MeasureTheory.memLp_indicator_of_forall_norm_le`).
+(`MeasureTheory.memLp_indicator_of_forall_norm_le`), in particular of an essentially bounded
+function (`MeasureTheory.memLp_indicator_of_memLp_top`).
 
 ## Main declarations
 
@@ -398,10 +399,17 @@ theorem memLp_indicator_of_forall_norm_le {f : α → E} (hf : AEStronglyMeasura
     exact ENNReal.ofReal_le_ofReal (hc x hx)
   · simp [hx]
 
+/-- The restriction of an essentially bounded `f` to a null measurable set `s` of finite measure
+lies in every `Lᵖ`. -/
+theorem memLp_indicator_of_memLp_top {f : α → E} (hf : MemLp f ∞ μ) {s : Set α}
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) (p : ℝ≥0∞) : MemLp (s.indicator f) p μ :=
+  (hf.indicator hs).mono_exponent_of_measure_support_ne_top (fun x hx ↦ by simp [hx]) hμs le_top
+
 /-- The square of the norm of a function in `L^q` lies in `L^{q/2}`. -/
 theorem MemLp.norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α → F}
     (hu : MemLp u q μ) : MemLp (fun x ↦ ‖u x‖ ^ 2) (q / 2 : NNReal) μ := by
-  simpa [Real.rpow_two, ENNReal.coe_div] using hu.norm_rpow_div 2
+  simpa [Real.rpow_two, ENNReal.coe_div] using
+    hu.norm_rpow_div (q := 2) (Or.inr two_ne_zero) ENNReal.ofNat_ne_top
 
 /-- The `L^{q/2}` seminorm of the square of the norm of `u` is the square of its `L^q`
 seminorm. -/
@@ -435,7 +443,8 @@ theorem MemLp.ofReal_rpow_sub_two_smul {G : Type*} [NormedAddCommGroup G] [Norme
     [hpq : p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
     MemLp (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ := by
   have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
-  exact memLp_iff.2 ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
+  exact (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2
+    ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
     (ENNReal.rpow_lt_top_of_nonneg (by linarith) hu.eLpNorm_ne_top))
 
 end Extremal
