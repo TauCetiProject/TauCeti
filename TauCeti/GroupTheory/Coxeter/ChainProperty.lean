@@ -45,6 +45,7 @@ along by the left-multiplication forms of the lifting property.
 * `CoxeterSystem.MinimalCosetRepCovBy.length_add_one_eq` and
   `CoxeterSystem.minimalCosetRepCovBy_iff`: **a cover of `W / W_J` raises the length by exactly
   one**, and this characterizes the covers.
+* `CoxeterSystem.minimalCosetRepCovBy_empty_iff`: the covers of the Bruhat order of `W` itself.
 * `CoxeterSystem.MinimalCosetRepChain.length_last_add_length`: every saturated chain from `x` down
   to `y` has length `ℓ x - ℓ y`.
 * `CoxeterSystem.exists_minimalCosetRepChain`: two comparable minimal coset representatives are
@@ -158,6 +159,12 @@ theorem minimalCosetRepCovBy_iff {y x : W} :
   have := hyz.length_lt_of_ne hzy.symm
   have := hzx.length_lt_of_ne hzx'
   omega
+
+/-- **The covers of the Bruhat order of `W`**, the case `J = ∅` of the parabolic quotient, are the
+comparable pairs whose lengths differ by one. -/
+theorem minimalCosetRepCovBy_empty_iff {y x : W} :
+    cs.MinimalCosetRepCovBy ∅ y x ↔ cs.BruhatLE y x ∧ ℓ y + 1 = ℓ x := by
+  simp [minimalCosetRepCovBy_iff]
 
 /-- **The parabolic quotient `W / W_J` is graded by the length.** A saturated chain
 `x₀ ⋗ x₁ ⋗ ⋯ ⋗ x_l` of `W / W_J` has `ℓ x_l + l = ℓ x₀`; so all saturated chains between the same
