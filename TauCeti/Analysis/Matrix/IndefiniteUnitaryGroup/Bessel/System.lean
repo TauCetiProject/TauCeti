@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.Algebra.Group.Units.UnitOrOne
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.CutPair
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Cut.Pair
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.SchurBound
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.MeasureTheory.Integral.SieveSystem
