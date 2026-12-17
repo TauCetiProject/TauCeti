@@ -26,9 +26,9 @@ is a `0`-cell.
 In the pointed homotopy category of pointed CW complexes, the reduced suspension of `Sⁿ` is
 `Sⁿ⁺¹` (`TauCeti.PointedCWHomotopyCat.reducedSuspensionSphereIso`), for every `n ≥ 0`, through
 the based homeomorphism `TauCeti.BasedTopologicalSpace.reducedSuspensionSphereHomeomorph`, the
-homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of unit spheres `TauCeti.sphereSuspensionHomeomorph` lifted to the
-pointed spheres. Iterating the suspension isomorphisms of a reduced cohomology theory along these
-isomorphisms computes its values on spheres from its values on `S⁰`.
+homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of unit spheres `TauCeti.sphereReducedSuspensionHomeomorph` lifted to
+the pointed spheres. Iterating the suspension isomorphisms of a reduced cohomology theory along
+these isomorphisms computes its values on spheres from its values on `S⁰`.
 
 ## References
 
@@ -97,21 +97,21 @@ lemma isPointedCW_sphere (n : ℕ) : isPointedCW (sphere.{u} n) := by
     ((sphereHomeomorph n).symm_apply_eq.2 (hr.trans (sphereHomeomorph_basepoint.{u} n).symm))
 
 /-- The based homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of pointed spheres, for every `n ≥ 0`: the homeomorphism
-`TauCeti.sphereSuspensionHomeomorph` of the unit spheres, transported along
+`TauCeti.sphereReducedSuspensionHomeomorph` of the unit spheres, transported along
 `TauCeti.BasedTopologicalSpace.sphereHomeomorph`. -/
 def reducedSuspensionSphereHomeomorph (n : ℕ) :
     (reducedSuspension.obj (sphere.{u} n)).carrier ≃ₜ (sphere.{u} (n + 1)).carrier :=
-  (ReducedSuspension.mapHomeomorph (sphereHomeomorph n) (sphereHomeomorph_basepoint n)).trans
-    ((sphereSuspensionHomeomorph n).trans (sphereHomeomorph (n + 1)).symm)
+  (ReducedSuspension.congr (sphereHomeomorph n) (sphereHomeomorph_basepoint n)).trans
+    ((sphereReducedSuspensionHomeomorph n).trans (sphereHomeomorph (n + 1)).symm)
 
 /-- The homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of pointed spheres sends `[x, t]` to the image of `(x, t)`
-under `TauCeti.sphereSuspensionHomeomorph`. -/
+under `TauCeti.sphereReducedSuspensionHomeomorph`. -/
 lemma reducedSuspensionSphereHomeomorph_mk (n : ℕ) (p : (sphere.{u} n).carrier × I) :
     reducedSuspensionSphereHomeomorph n (ReducedSuspension.mk p) =
-      (sphereHomeomorph (n + 1)).symm
-        (sphereSuspensionHomeomorph n (ReducedSuspension.mk (sphereHomeomorph n p.1, p.2))) := by
+      (sphereHomeomorph (n + 1)).symm (sphereReducedSuspensionHomeomorph n
+        (ReducedSuspension.mk (sphereHomeomorph n p.1, p.2))) := by
   rw [reducedSuspensionSphereHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
-    ReducedSuspension.mapHomeomorph_mk]
+    ReducedSuspension.congr_mk]
 
 /-- The homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` of pointed spheres preserves the basepoints. -/
 @[simp]
@@ -119,8 +119,9 @@ lemma reducedSuspensionSphereHomeomorph_basepoint (n : ℕ) :
     reducedSuspensionSphereHomeomorph.{u} n ReducedSuspension.basepoint =
       (sphere (n + 1)).basepoint :=
   (sphereHomeomorph (n + 1)).symm_apply_eq.2 <|
-    ((congrArg (sphereSuspensionHomeomorph n) (ReducedSuspension.mapHomeomorph_basepoint _ _)).trans
-      (sphereSuspensionHomeomorph_basepoint n)).trans (sphereHomeomorph_basepoint.{u} (n + 1)).symm
+    ((congrArg (sphereReducedSuspensionHomeomorph n) (ReducedSuspension.congr_basepoint _ _)).trans
+      (sphereReducedSuspensionHomeomorph_basepoint n)).trans
+        (sphereHomeomorph_basepoint.{u} (n + 1)).symm
 
 end BasedTopologicalSpace
 

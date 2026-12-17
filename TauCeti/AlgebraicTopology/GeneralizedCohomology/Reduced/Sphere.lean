@@ -110,17 +110,14 @@ lemma Hom.app_sphere_comp_sphereSuspensionIso_hom (f : E ⟶ F) (m : ℤ) (r : �
 lemma Hom.app_sphere_comp_sphereIso_hom (f : E ⟶ F) (r : ℕ) {n m : ℤ} (h : m + r = n) :
     (f.hom n).app (op (sphere r)) ≫ (F.sphereIso r h).hom =
       (E.sphereIso r h).hom ≫ (f.hom m).app (op (sphere 0)) := by
-  -- Natural transformations commute with the identifications of degrees.
-  have hdeg {a b : ℤ} (hab : a = b) (X : PointedCWHomotopyCat.{u}ᵒᵖ) :
-      (f.hom a).app X ≫ eqToHom (congrArg (fun k ↦ (F.E k).obj X) hab) =
-        eqToHom (congrArg (fun k ↦ (E.E k).obj X) hab) ≫ (f.hom b).app X := by
-    subst hab
-    simp
+  -- The components of `f` commute with the identifications of degrees (`eqToHom_naturality`).
   induction r generalizing n m with
-  | zero => exact hdeg (by rw [← h, Nat.cast_zero, add_zero]) _
+  | zero =>
+    exact eqToHom_naturality (fun k ↦ (f.hom k).app _) (by rw [← h, Nat.cast_zero, add_zero])
   | succ r ih =>
     simp only [sphereIso, Iso.trans_hom, eqToIso.hom, Iso.symm_hom, Category.assoc]
-    rw [reassoc_of% hdeg (by rw [← h, Nat.cast_succ, add_assoc]), ← ih rfl]
+    rw [reassoc_of% eqToHom_naturality (fun k ↦ (f.hom k).app (op (sphere (r + 1))))
+      (by rw [← h, Nat.cast_succ, add_assoc]), ← ih rfl]
     simp only [← Category.assoc]
     congr 1
     rw [Iso.comp_inv_eq, Category.assoc, app_sphere_comp_sphereSuspensionIso_hom]

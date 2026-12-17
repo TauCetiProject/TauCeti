@@ -32,7 +32,7 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
   reduced suspension (`TauCeti.ReducedSuspension.lift`), uniquely
   (`TauCeti.ReducedSuspension.continuousMap_ext`). In particular a based map `f : X → Y` induces
   the based map `Σf : [x, s] ↦ [f x, s]` (`TauCeti.ReducedSuspension.map`), functorially, and a
-  based homeomorphism induces a homeomorphism (`TauCeti.ReducedSuspension.mapHomeomorph`).
+  based homeomorphism induces a homeomorphism (`TauCeti.ReducedSuspension.congr`).
 * A homotopy `F` of based maps relative to the basepoint suspends to the homotopy
   `(t, [x, s]) ↦ [F (t, x), s]` relative to the basepoint
   (`ContinuousMap.HomotopyRel.reducedSuspensionMap`), so pointed-homotopic maps have
@@ -318,7 +318,7 @@ theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ =
 
 /-- The homeomorphism `ΣX ≃ₜ ΣY`, `[x, s] ↦ [e x, s]`, induced by a based homeomorphism
 `e : X ≃ₜ Y`. -/
-def mapHomeomorph (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+def congr (e : X ≃ₜ Y) (he : e x₀ = y₀) :
     ReducedSuspension X x₀ ≃ₜ ReducedSuspension Y y₀ where
   toFun := map ⟨e, e.continuous⟩ he
   invFun := map ⟨e.symm, e.symm.continuous⟩ (e.symm_apply_eq.2 he.symm)
@@ -332,18 +332,18 @@ def mapHomeomorph (e : X ≃ₜ Y) (he : e x₀ = y₀) :
   continuous_invFun := (map _ _).continuous
 
 @[simp]
-theorem mapHomeomorph_mk (e : X ≃ₜ Y) (he : e x₀ = y₀) (p : X × I) :
-    mapHomeomorph e he (mk p) = mk (e p.1, p.2) :=
+theorem congr_mk (e : X ≃ₜ Y) (he : e x₀ = y₀) (p : X × I) :
+    congr e he (mk p) = mk (e p.1, p.2) :=
   map_mk ⟨e, e.continuous⟩ he p
 
 @[simp]
-theorem mapHomeomorph_symm (e : X ≃ₜ Y) (he : e x₀ = y₀) :
-    (mapHomeomorph e he).symm = mapHomeomorph e.symm (e.symm_apply_eq.2 he.symm) :=
+theorem congr_symm (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    (congr e he).symm = congr e.symm (e.symm_apply_eq.2 he.symm) :=
   (rfl)
 
 @[simp]
-theorem mapHomeomorph_basepoint (e : X ≃ₜ Y) (he : e x₀ = y₀) :
-    mapHomeomorph e he (basepoint : ReducedSuspension X x₀) = basepoint :=
+theorem congr_basepoint (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+    congr e he (basepoint : ReducedSuspension X x₀) = basepoint :=
   map_basepoint ⟨e, e.continuous⟩ he
 
 end Map
