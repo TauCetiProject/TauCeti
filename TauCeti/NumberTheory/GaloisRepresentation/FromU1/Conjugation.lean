@@ -24,8 +24,8 @@ every `g ∈ G_E` represents `Art_E(x)` for some finite idele `x`
   `g ∈ G_E` (valid for any commutative monoid `C`);
 * `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr`: `χ(g^c) = (χ(g))⁻¹` for every `g ∈ G_E` (for
   any commutative group `C`);
-* `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr_inv`: `χ((g^c)⁻¹) = χ(g)` for every `g ∈ G_E`
-  (completing §7.4(a) of `ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups`).
+* `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr_inv`: `χ((g^c)⁻¹) = χ(g)` for every `g ∈ G_E`,
+  showing that `χ` is invariant under the conjugate-inverse involution `g ↦ (g^c)⁻¹`.
 
 ## Provenance
 
@@ -59,7 +59,7 @@ theorem apply_mul_apply_algAutCongr_eq_one {C : Type*} [CommMonoid C]
     (hc : ∀ x : E, c (algebraMap E (AlgebraicClosure E) x) =
       algebraMap E (AlgebraicClosure E) (complexConj E x))
     (g : Field.absoluteGaloisGroup E) :
-    χ g * χ (absoluteGaloisGroupCongr (complexConj E).toRingEquiv c hc g) = 1 := by
+    χ g * χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g) = 1 := by
   obtain ⟨x, hx⟩ := surjective_finiteIdeleArtinMap E (g : Field.absoluteGaloisGroupAbelianization E)
   exact h.apply_mul_apply_eq_one_of_star hx.symm (finiteIdeleArtinMap_star_of_mk_eq hc hx.symm)
 
@@ -73,7 +73,7 @@ theorem apply_algAutCongr {C : Type*} [CommGroup C]
     (hc : ∀ x : E, c (algebraMap E (AlgebraicClosure E) x) =
       algebraMap E (AlgebraicClosure E) (complexConj E x))
     (g : Field.absoluteGaloisGroup E) :
-    χ (absoluteGaloisGroupCongr (complexConj E).toRingEquiv c hc g) = (χ g)⁻¹ :=
+    χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g) = (χ g)⁻¹ :=
   eq_inv_of_mul_eq_one_right (h.apply_mul_apply_algAutCongr_eq_one hc g)
 
 /-- **Conjugate-inverse invariance for a character coming from `U(1)`.** For any commutative group
@@ -86,7 +86,8 @@ theorem apply_algAutCongr_inv {C : Type*} [CommGroup C]
     (hc : ∀ x : E, c (algebraMap E (AlgebraicClosure E) x) =
       algebraMap E (AlgebraicClosure E) (complexConj E x))
     (g : Field.absoluteGaloisGroup E) :
-    χ ((absoluteGaloisGroupCongr (complexConj E).toRingEquiv c hc g)⁻¹) = χ g := by
-  rw [map_inv, h.apply_algAutCongr hc g, inv_inv]
+    χ ((RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)⁻¹) = χ g :=
+  ((map_inv χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)).trans
+    (congrArg Inv.inv (h.apply_algAutCongr hc g))).trans (inv_inv (χ g))
 
 end TauCeti.GaloisRep.IsFromU1
