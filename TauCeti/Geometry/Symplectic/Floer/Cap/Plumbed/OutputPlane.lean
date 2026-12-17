@@ -92,8 +92,6 @@ planes of `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
   of the plane whose end loops converge to the neck loop.
 * `TauCeti.Floer.endLoopMap_positive_outputPlaneMap`: the end loops of the plane half are the loops
   of `u` along the output end at the clamp heights.
-* `TauCeti.Floer.tendsto_comp_endChart_inf_of_tendsto_cocompact`: the loops of a map tending to `y`
-  at `∞` along the output end converge to the constant loop at `y`.
 * `TauCeti.Floer.continuousOn_outputReceivingMap_family`,
   `TauCeti.Floer.continuous_outputPlaneMap_family`,
   `TauCeti.Floer.continuous_outputNeckLoop_family`: the halves and the neck loops of a continuous
@@ -227,27 +225,6 @@ they take the value of `u` at the height `h` of the output end, at the same angl
 theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s) (t : ℝ) :
     PSSPlane.positive.endLoopMap (outputPlaneMap h u y) (s, t) = u (endChart inf (h, t)) := by
   rw [endLoopMap_positive_outputPlaneMap, clampHeight_eq_of_ge (by linarith) hs]
-
-/-- **The loops of a map tending to a point at `∞` along the output end converge to a constant
-loop.** If `u` tends to `y` at `∞`, then its loops along the circles of the output end converge to
-the constant loop at `y` as the height tends to `-∞`: the circles have radius `2 exp (-2πs)`. -/
-theorem tendsto_comp_endChart_inf_of_tendsto_cocompact {y : X}
-    (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (t : I) :
-    Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y t)) := by
-  rw [Path.refl_apply]
-  -- The radius `2 exp (-2πs)` of the circle at the height `s` tends to `∞` as `s → -∞`.
-  have hr : Tendsto (fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (endChart inf z)‖)
-      (atBot ×ˢ 𝓝 (t : ℝ)) atTop := by
-    simp_rw [norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius, endRadius_def]
-    have hs : Tendsto (fun z : ℝ × ℝ ↦ -(2 * π * z.1)) (atBot ×ˢ 𝓝 (t : ℝ)) atTop :=
-      (tendsto_neg_atBot_atTop.comp
-        (tendsto_id.const_mul_atBot (by positivity : (0 : ℝ) < 2 * π))).comp tendsto_fst
-    exact (Real.tendsto_exp_atTop.comp hs).const_mul_atTop (norm_pos_iff.2 inf.endScale_ne_zero)
-  have hc : Tendsto (endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (cocompact (ℝ × ℝ)) :=
-    (Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
-      ((tendsto_norm_atTop_iff_cobounded.1 hr).mono_right Metric.cobounded_le_cocompact)).congr
-      fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
-  exact hy.comp hc
 
 omit [TopologicalSpace X] in
 /-- Near the pole and off it, the clamp of the plane half is the identity: the inversion

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Cylinder
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
 
 /-!
 # The class of a pair of pants capped by a plane at its output does not depend on the cut
@@ -33,20 +34,20 @@ the namespace `TauCeti.Floer`), gluing cap classes along `u` is gluing them alon
 half and lifting the result along the part of the output end beyond the circle
 (`TauCeti.Floer.outputEndHomotopy`). Lifting along it preserves differences of cap classes, so it
 suffices that it lifts the cap of the plane half to the trivial cap
-(`TauCeti.Floer.RawCap.transportAlong_outputEndHomotopy_outputPlaneCap`). Both the plane half and
-the reversed end cylinder sweep the outside of the circle from `∞` to the circle, through the loops
-of `u` along the circles of the output end: the end cylinder at the heights `min s h`, the plane
-half at the clamp heights of `s` (`TauCeti.Floer.endLoopMap_positive_outputPlaneMap`). Both heights
-are at most `h`, both are `h` from the height `h` on and both are `s` up to the height `h - 1`. So
-the straight-line deformation between them stays on the output end and keeps both ends of the
-homotopy fixed, and transport along the deformed homotopies is constant
+(`TauCeti.Floer.RawCap.transportAlong_outputEndHomotopy_outputPlaneCap_eq_id`). Both the plane
+half and the reversed end cylinder sweep the outside of the circle from `∞` to the circle, through
+the loops of `u` along the circles of the output end: the end cylinder at the heights `min s h`,
+the plane half at the clamp heights of `s` (`TauCeti.Floer.endLoopMap_positive_outputPlaneMap`).
+Both heights are at most `h`, both are `h` from the height `h` on and both are `s` up to the height
+`h - 1`. So the straight-line deformation between them stays on the output end and keeps both ends
+of the homotopy fixed, and transport along the deformed homotopies is constant
 (`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`).
 
 ## Main results
 
-* `TauCeti.Floer.RawCap.transportAlong_outputEndHomotopy_outputPlaneCap`: the cap of the plane half
-  lifted along the end cylinder beyond the circle `s_∞ = h` is the trivial cap of the constant loop
-  at `y`.
+* `TauCeti.Floer.RawCap.transportAlong_outputEndHomotopy_outputPlaneCap_eq_id`: the cap of the
+  plane half lifted along the end cylinder beyond the circle `s_∞ = h` is the trivial cap of the
+  constant loop at `y`.
 * `TauCeti.Floer.SphericalCapClass.mk_outputPlaneCap_vsub_pantsGlue_eq_mk_id_vsub_pantsGlue`: the
   class of the receiving half relative to the cap of the plane half is the class of `u` as a pair
   of pants relative to the trivial cap at its output.
@@ -156,7 +157,7 @@ end converge to the constant loop at `y`. The cap of the neck loop at the height
 the plane half of `u` (`TauCeti.Floer.outputPlaneCap`), lifted along the part of the output end
 beyond the circle `s_∞ = h` (`TauCeti.Floer.outputEndHomotopy`), is the trivial cap of the
 constant loop at `y`. -/
-theorem transportAlong_outputEndHomotopy_outputPlaneCap
+theorem transportAlong_outputEndHomotopy_outputPlaneCap_eq_id
     (hu : ContinuousOn u thricePuncturedSphereReal) {y : X}
     (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (hh : h ≤ 0) :
     transportAlong (outputEndHomotopy hu hh (tendsto_comp_endChart_inf_of_tendsto_cocompact hy))
@@ -220,7 +221,7 @@ theorem mk_outputPlaneCap_vsub_pantsGlue_eq_mk_id_vsub_pantsGlue (hh : h ≤ -1)
           (transport (pairOfPantsSeam hu (by decide) hγ₁
             (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)) q₁) := by
   rw [pantsGlue_pairOfPantsHom_eq_transportAlong_pantsGlue_outputReceivingHom hh hu hγ₀ hγ₁,
-    ← RawCap.transportAlong_outputEndHomotopy_outputPlaneCap hu hy (by linarith : h ≤ 0),
+    ← RawCap.transportAlong_outputEndHomotopy_outputPlaneCap_eq_id hu hy (by linarith : h ≤ 0),
     ← transportAlong_mk, transportAlong_vsub_transportAlong]
 
 /-- **The class of a map capped by a positive plane at its output does not depend on the cut.** For
