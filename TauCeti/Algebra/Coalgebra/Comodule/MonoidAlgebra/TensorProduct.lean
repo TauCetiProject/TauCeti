@@ -35,6 +35,12 @@ weights. Grouping its pieces by the product of the two weights gives a decomposi
 (`TauCeti.Comodule.tmul_mem_weightSpace_tensor`), so it is the weight decomposition of `V ⊗ W`.
 The proof uses decidable equality on `G`, which it obtains classically.
 
+The construction is the multiplicative form of `TauCeti.InternalGrading.tensorProduct`, which
+groups the bidegree pieces of a tensor product by the sum of the degrees. That API is not used
+here. Its pieces are a private definition, and its public formula for them,
+`TauCeti.InternalGrading.tensorProduct_piece_eq_iSup`, needs a commutative additive group of
+degrees. For a noncommutative monoid `G`, the index `Additive G` does not give this formula.
+
 These results are kept out of `TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic`, so that the
 imports of their proofs do not enter the dependency closure of that file.
 -/
