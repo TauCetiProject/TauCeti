@@ -278,10 +278,7 @@ noncomputable def toConvLieHom :
     simp only [RingHom.id_apply, ofConv_smul, LinearMap.smul_apply, LinearMap.comp_apply,
       AlgEquiv.toLinearMap_apply, coeFn_coe, algEquivSelf_derivation_smul_apply, smul_eq_mul]
   map_lie' {d₁ d₂} := by
-    rw [← AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap, coe_bracket,
-      LinearMap.comp_sub, LinearMap.algHom_comp_convMul_distrib,
-      LinearMap.algHom_comp_convMul_distrib, Ring.lie_def, toConv_sub, toConv_ofConv,
-      toConv_ofConv]
+    simp [Ring.lie_def, LinearMap.comp_sub, WithConv.algEquivSelf_comp_convMul]
 
 /-- The element of the convolution algebra attached to a tangent vector `d` is the linear map
 `algEquivSelf ∘ d`. -/

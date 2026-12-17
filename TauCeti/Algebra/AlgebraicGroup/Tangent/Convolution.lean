@@ -76,6 +76,17 @@ theorem cotangentMap_convPow (f : WithConv (A →ₐ[R] B))
   | zero => simp [Algebra.algebraMap_eq_smul_one]
   | succ n ih => rw [pow_succ, cotangentMap_convMul (f ^ n) f (hpow n) hf, ih, succ_nsmul]
 
+/-- The cotangent displacement of the product `f ⊗ g` of two counit-preserving algebra maps,
+applied to the comultiplication of `a`, is the sum of the cotangent displacements of `f a` and
+`g a`. This is `cotangentMap_convMul` with the convolution product written out. -/
+theorem cotangentMap_lift_comul (f g : A →ₐ[R] B)
+    (hf : ∀ a, counit (R := R) (f a) = counit (R := R) a)
+    (hg : ∀ a, counit (R := R) (g a) = counit (R := R) a) (a : A) :
+    cotangentMap R B (Algebra.TensorProduct.lift f g (fun _ _ ↦ .all ..) (comul (R := R) a)) =
+      cotangentMap R B (f a) + cotangentMap R B (g a) := by
+  simpa only [AlgHom.convMul_apply, ofConv_toConv] using
+    cotangentMap_convMul (toConv f) (toConv g) hf hg a
+
 end Displacement
 
 section Comul
@@ -86,14 +97,8 @@ affine monoid is addition. -/
 theorem cotangentMap_comul (b : B) :
     cotangentMap R (B ⊗[R] B) (comul (R := R) b) =
       cotangentMap R (B ⊗[R] B) (b ⊗ₜ[R] 1) + cotangentMap R (B ⊗[R] B) (1 ⊗ₜ[R] b) := by
-  let fl : B →ₐ[R] B ⊗[R] B := Algebra.TensorProduct.includeLeft
-  let fr : B →ₐ[R] B ⊗[R] B := Algebra.TensorProduct.includeRight
-  have h := cotangentMap_convMul (toConv fl) (toConv fr) (fun c ↦ by simp [fl])
-    (fun c ↦ by simp [fr]) b
-  rw [AlgHom.convMul_apply] at h
-  simpa only [fl, fr, ofConv_toConv, Algebra.TensorProduct.lift_includeLeft_includeRight,
-    AlgHom.coe_id, id_eq, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply] using h
+  simpa using cotangentMap_lift_comul (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B)
+    (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B) (by simp) (by simp) b
 
 /-- The comultiplication of `b` and its opposite have the same first-order displacement from the
 identity of the product: to first order, the multiplication of an affine monoid is
@@ -101,18 +106,14 @@ commutative. -/
 theorem cotangentMap_comm_comul (b : B) :
     cotangentMap R (B ⊗[R] B) (TensorProduct.comm R B B (comul (R := R) b)) =
       cotangentMap R (B ⊗[R] B) (comul (R := R) b) := by
-  let fl : B →ₐ[R] B ⊗[R] B := Algebra.TensorProduct.includeLeft
-  let fr : B →ₐ[R] B ⊗[R] B := Algebra.TensorProduct.includeRight
-  have h := cotangentMap_convMul (toConv fr) (toConv fl) (fun c ↦ by simp [fr])
-    (fun c ↦ by simp [fl]) b
-  have hcomm : Algebra.TensorProduct.lift fr fl (fun _ _ ↦ .all ..) =
+  have h := cotangentMap_lift_comul (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B)
+    (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B) (by simp) (by simp) b
+  -- the tensor swap is the product of the two inclusions in the opposite order
+  have hcomm : Algebra.TensorProduct.lift (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B)
+      (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B) (fun _ _ ↦ .all ..) =
       (Algebra.TensorProduct.comm R B B : B ⊗[R] B →ₐ[R] B ⊗[R] B) := by
-    ext <;> simp [fl, fr]
-  rw [AlgHom.convMul_apply] at h
-  simp only [fl, fr, hcomm, AlgEquiv.toAlgHom_apply, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply] at h
-  rw [← Algebra.TensorProduct.comm_toLinearEquiv, AlgEquiv.toLinearEquiv_apply, h,
-    cotangentMap_comul, add_comm]
+    ext <;> simp
+  simpa [hcomm, ← Algebra.TensorProduct.comm_toLinearEquiv, cotangentMap_comul, add_comm] using h
 
 end Comul
 
