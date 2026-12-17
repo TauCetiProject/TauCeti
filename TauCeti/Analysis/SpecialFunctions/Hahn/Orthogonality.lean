@@ -158,12 +158,6 @@ private theorem hahnCleared_reflect {N n : ℕ} (hn : n ≤ N) (α β x : ℝ) :
 private def hahnWeight (N : ℕ) (a b : ℝ) (x : ℕ) : ℝ :=
   (ascPochhammer ℝ x).eval a * (ascPochhammer ℝ (N - x)).eval b / (x.factorial * (N - x).factorial)
 
-/-- The factor `(-x)ₖ` vanishes at the points `x < k`. -/
-private theorem ascPochhammer_eval_neg_natCast_of_lt {x k : ℕ} (hx : x < k) :
-    (ascPochhammer ℝ k).eval (-(x : ℝ)) = 0 := by
-  rw [ascPochhammer_eval_neg_natCast, Nat.choose_eq_zero_of_lt hx]
-  simp
-
 /-- The moment of `(-x)ₖ (x - N)ⱼ` for the Hahn weight, when `N = k + M + j`: the sum runs over
 `k ≤ x ≤ k + M` and is a Chu–Vandermonde sum. -/
 private theorem sum_hahnWeight_mul (a b : ℝ) (k M j : ℕ) :
@@ -182,7 +176,7 @@ private theorem sum_hahnWeight_mul (a b : ℝ) (k M j : ℕ) :
     have hx := mem_range.1 hx
     rw [show ((k + (M + 1 + x) : ℕ) : ℝ) - ((k + M + j : ℕ) : ℝ) = -((j - 1 - x : ℕ) : ℝ) by
       rw [← neg_sub, ← Nat.cast_sub (by omega)]; congr 2; omega,
-      ascPochhammer_eval_neg_natCast_of_lt (k := j) (by omega), mul_zero, mul_zero]
+      ascPochhammer_eval_neg_natCast_of_lt (n := j) (by omega), mul_zero, mul_zero]
   rw [hhigh, add_zero, show a + b + k + j = (a + k) + (b + j) by ring,
     ← sum_choose_mul_ascPochhammer_eval M (Commute.all _ _), mul_sum, sum_div]
   refine sum_congr rfl fun i hi ↦ ?_
