@@ -199,6 +199,14 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   the product volumes;
 * `MeasureTheory.volume_preserving_sumFinOne` — combining two scalar coordinates and an `ι`-indexed
   vector into a function on `Fin 1 ⊕ ι ⊕ Fin 1` preserves `volume`.
+* `MeasurableEquiv.piOptionEquivProd_symm_apply_none`,
+  `MeasurableEquiv.piOptionEquivProd_symm_apply_some`,
+  `MeasurableEquiv.piOptionEquivProd_symm_apply` — the coordinates of the inverse of
+  `MeasurableEquiv.piOptionEquivProd`;
+* `MeasureTheory.measurePreserving_piOptionEquivProd_symm`,
+  `MeasureTheory.measurePreserving_piOptionEquivProd_symm_restrict_pi` — adjoining the coordinate
+  at `none` carries `Measure.pi (μ ∘ some) ⊗ μ none` to `Measure.pi μ`, also for the restrictions
+  to boxes.
 
 ## Implementation
 
@@ -1020,5 +1028,59 @@ theorem volume_measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasureS
     MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
       ((volume : Measure (η → A)).prod (volume : Measure (B → A))) volume :=
   measurePreserving_sumElim_comp_symm (fun _ ↦ volume) e
+
+end MeasureTheory
+
+namespace MeasurableEquiv
+
+variable {ι : Type*} {β : Option ι → Type*} [∀ i, MeasurableSpace (β i)]
+
+/-- The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `none` from the second
+component. -/
+@[simp]
+theorem piOptionEquivProd_symm_apply_none (p : (∀ i, β (some i)) × β none) :
+    (piOptionEquivProd β).symm p none = p.2 :=
+  (rfl)
+
+/-- The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `some i` from the first
+component. -/
+@[simp]
+theorem piOptionEquivProd_symm_apply_some (p : (∀ i, β (some i)) × β none) (i : ι) :
+    (piOptionEquivProd β).symm p (some i) = p.1 i :=
+  (rfl)
+
+/-- For a constant family, the inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at
+`none` from the second component and the other values from the first. -/
+@[simp]
+theorem piOptionEquivProd_symm_apply {γ : Type*} [MeasurableSpace γ] (p : (ι → γ) × γ) :
+    (piOptionEquivProd fun _ : Option ι ↦ γ).symm p = fun o ↦ o.elim p.2 p.1 := by
+  funext o
+  cases o <;> rfl
+
+end MeasurableEquiv
+
+namespace MeasureTheory
+
+variable {ι : Type*} [Fintype ι] {β : Option ι → Type*} [∀ i, MeasurableSpace (β i)]
+
+/-- Adjoining the coordinate at `none` carries the product of `Measure.pi fun i ↦ μ (some i)` and
+`μ none` to the product measure `Measure.pi μ`. -/
+theorem measurePreserving_piOptionEquivProd_symm (μ : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (MeasurableEquiv.piOptionEquivProd β).symm
+      ((Measure.pi fun i ↦ μ (some i)).prod (μ none)) (Measure.pi μ) :=
+  ⟨(MeasurableEquiv.piOptionEquivProd β).symm.measurable, Measure.pi_map_piOptionEquivProd μ⟩
+
+/-- Adjoining the coordinate at `none` carries the product of the restrictions of
+`Measure.pi fun i ↦ μ (some i)` and of `μ none` to the sides of a box to the restriction of
+`Measure.pi μ` to the box. -/
+theorem measurePreserving_piOptionEquivProd_symm_restrict_pi (μ : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] (s : ∀ i, Set (β i)) :
+    MeasurePreserving (MeasurableEquiv.piOptionEquivProd β).symm
+      (((Measure.pi fun i ↦ μ (some i)).restrict (Set.univ.pi fun i ↦ s (some i))).prod
+        ((μ none).restrict (s none)))
+      ((Measure.pi μ).restrict (Set.univ.pi s)) := by
+  rw [Measure.restrict_pi_pi, Measure.restrict_pi_pi]
+  exact measurePreserving_piOptionEquivProd_symm fun i ↦ (μ i).restrict (s i)
 
 end MeasureTheory

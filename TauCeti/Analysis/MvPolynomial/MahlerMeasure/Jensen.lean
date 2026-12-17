@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The Mahler measure in several variables as an integral of one-variable Mahler measures
@@ -50,10 +51,8 @@ private theorem measurePreserving_piOptionEquivProd_symm_restrict_Icc :
     MeasurePreserving (MeasurableEquiv.piOptionEquivProd fun _ : Option τ ↦ ℝ).symm
       ((volume.restrict (Set.univ.pi fun _ : τ ↦ Set.Icc (0 : ℝ) 1)).prod
         (volume.restrict (Set.Icc 0 1)))
-      (volume.restrict (Set.univ.pi fun _ : Option τ ↦ Set.Icc (0 : ℝ) 1)) := by
-  refine ⟨MeasurableEquiv.measurable _, ?_⟩
-  rw [volume_pi, volume_pi, Measure.restrict_pi_pi, Measure.restrict_pi_pi]
-  exact Measure.pi_map_piOptionEquivProd fun _ : Option τ ↦ volume.restrict (Set.Icc (0 : ℝ) 1)
+      (volume.restrict (Set.univ.pi fun _ : Option τ ↦ Set.Icc (0 : ℝ) 1)) :=
+  measurePreserving_piOptionEquivProd_symm_restrict_pi (fun _ ↦ volume) fun _ ↦ Set.Icc 0 1
 
 omit [Fintype τ] in
 /-- Evaluating `P` at the torus point with angle `s` for `x_none` and angles `y` for the other
@@ -63,12 +62,7 @@ private theorem eval_torusPoint_piOptionEquivProd_symm (P : MvPolynomial (Option
     eval (torusPoint ((MeasurableEquiv.piOptionEquivProd fun _ : Option τ ↦ ℝ).symm (y, s))) P =
       ((optionEquivLeft ℂ τ P).map (eval (torusPoint y))).eval
         (Complex.exp (2 * Real.pi * Complex.I * s)) := by
-  -- The measurable equivalence has no coordinate lemmas; its inverse is `Option.elim` by `rfl`.
-  have he : (MeasurableEquiv.piOptionEquivProd fun _ : Option τ ↦ ℝ).symm (y, s) =
-      fun o ↦ o.elim s y := by
-    funext o
-    cases o <;> rfl
-  rw [← optionEquivLeft_elim_eval, he]
+  rw [← optionEquivLeft_elim_eval, MeasurableEquiv.piOptionEquivProd_symm_apply]
   congr 2
   funext o
   cases o <;> simp only [torusPoint_apply, Option.elim]
