@@ -103,11 +103,8 @@ theorem aestronglyMeasurable_norm_sub
   -- The levels through the horizon are integrable, so the jump has conditional mean zero.
   have hint {i : ℤ} (hi : i ≤ b) : Integrable (f i) μ :=
     memLp_one_iff_integrable.1 (hF.memLp_of_stronglyAdapted hf.stronglyAdapted hi 1)
-  have hmean : μ[d | F (j - 1)] =ᵐ[μ] 0 := by
-    filter_upwards [condExp_sub (m := F (j - 1)) (hint hj) (hint hj'),
-      (hf.isRelativeCondExp hjj).ae_eq_condExp (hint hj)] with ω h₁ h₂
-    rw [h₁, Pi.sub_apply, ← h₂, condExp_of_stronglyMeasurable (F.le _) (hf.stronglyAdapted _)
-      (hint hj'), sub_self, Pi.zero_apply]
+  have hmean : μ[d | F (j - 1)] =ᵐ[μ] 0 :=
+    ((hf.isRelativeCondExp_sub hjj).ae_eq_condExp ((hint hj).sub (hint hj'))).symm
   -- Agreement of two sigma-algebras up to null sets is an inclusion into the completion of
   -- the other one, which does not change almost everywhere strong measurability.
   have hdm : AEStronglyMeasurable[MeasurableSpace.comap
