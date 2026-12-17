@@ -9,10 +9,13 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 
 /-!
-# Pullback pasting along an open immersion into a fibre product
+# Pullbacks and open immersions
 
 For an open immersion `i : V ⟶ X ×_S U` and a morphism `ψ : U' ⟶ U`, the pullback of `V → U`
 along `ψ` is open in `X ×_S U'`, by pasting the two pullback squares.
+
+The two components of `Scheme.stalkMapIsoOfIsPullback` are the stalk maps of the
+open immersions, after identifying the source points of the left component.
 
 ## Main results
 
@@ -27,6 +30,25 @@ open CategoryTheory Limits
 namespace AlgebraicGeometry
 
 universe u
+
+/-- The target component of the stalk square is the stalk map of the base-changed immersion. -/
+@[simp]
+lemma Scheme.stalkMapIsoOfIsPullback_hom_right {P X Y Z : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback fst snd f g) [IsOpenImmersion g] (p : P) :
+    (stalkMapIsoOfIsPullback h p (fst p) rfl).hom.right = fst.stalkMap p := by
+  simp [stalkMapIsoOfIsPullback]
+
+/-- The source component is the stalk map of the open immersion, preceded by the
+identification of the two image points in the base. -/
+@[simp]
+lemma Scheme.stalkMapIsoOfIsPullback_hom_left {P X Y Z : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback fst snd f g) [IsOpenImmersion g] (p : P) :
+    (stalkMapIsoOfIsPullback h p (fst p) rfl).hom.left =
+      (TopCat.Presheaf.stalkCongr Z.presheaf
+        (.of_eq (congrArg (fun k : P ⟶ Z ↦ k p) h.w))).hom ≫ g.stalkMap (snd p) :=
+  rfl
 
 /-- Pullback pasting for an open immersion `i : V → pullback f φ`: the pullback of `V → U` along
 `ψ : U' → U` is an open immersion `j` into `pullback f (ψ ≫ φ)`, compatible with both
