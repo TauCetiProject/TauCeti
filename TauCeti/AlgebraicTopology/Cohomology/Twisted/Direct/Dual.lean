@@ -65,12 +65,12 @@ def cochainComplexDualIso :
 in the dual system is the value of the cochain at `σ`. -/
 -- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` first rewrites the type of the cochain module.
 @[reassoc]
-lemma ιTwistedChainComplex_cochainComplexDualIso_hom_f (n : ℕ) (c : L.dual.cochainComplex.X n)
+lemma ιTwistedChainComplex_cochainComplexDualIso_hom_f_apply (n : ℕ) (c : L.dual.cochainComplex.X n)
     (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     ιTwistedChainComplex L n σ ≫ (cochainComplexDualIso L).hom.f n c =
       ModuleCat.ofHom (cochainComplexEval L.dual n σ c) := by
   rw [cochainComplexDualIso, Iso.trans_hom, HomologicalComplex.comp_f, ModuleCat.comp_apply,
-    ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f, Functor.mapIso_hom,
+    ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f_apply, Functor.mapIso_hom,
     cochainComplexCoefficientMap_eval]
   -- The value is read in the Hom system, whose fibres are the modules of morphisms only after
   -- unfolding `TauCeti.LocalCoefficientSystem.homSystem`, so the last step is not a rewrite.
@@ -79,14 +79,14 @@ lemma ιTwistedChainComplex_cochainComplexDualIso_hom_f (n : ℕ) (c : L.dual.co
 /-- The cochain with values in the dual system associated to a linear form on the twisted chains
 takes at `σ` the value of the form on the summand of `σ`. -/
 -- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` first rewrites the type of the cochain module.
-lemma cochainComplexEval_cochainComplexDualIso_inv_f (n : ℕ)
+lemma cochainComplexEval_cochainComplexDualIso_inv_f_apply (n : ℕ)
     (g : (L.twistedCochainComplex R (ModuleCat.of R R)).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     cochainComplexEval L.dual n σ ((cochainComplexDualIso L).inv.f n g) =
       (ιTwistedChainComplex L n σ ≫ g).hom := by
   rw [cochainComplexDualIso, Iso.trans_inv, HomologicalComplex.comp_f, ModuleCat.comp_apply,
     Functor.mapIso_inv, cochainComplexCoefficientMap_eval,
-    cochainComplexEval_cochainComplexHomSystemIso_inv_f]
-  -- As in `ιTwistedChainComplex_cochainComplexDualIso_hom_f`, the last step is not a rewrite.
+    cochainComplexEval_cochainComplexHomSystemIso_inv_f_apply]
+  -- As in `ιTwistedChainComplex_cochainComplexDualIso_hom_f_apply`, the last step is not a rewrite.
   exact dualIsoHomSystem_inv_app_hom_apply L _ _
 
 /-- **Cohomology with values in the dual system** is the cohomology of the complex of linear forms
