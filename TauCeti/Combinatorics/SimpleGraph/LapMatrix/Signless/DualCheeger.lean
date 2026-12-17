@@ -94,15 +94,10 @@ theorem signlessBottom_def : G.signlessBottom =
         (x : V → ℝ) ⬝ᵥ (G.degMatrix ℝ *ᵥ (x : V → ℝ)) :=
   (rfl)
 
-/-- The signless quadratic form is nonnegative. -/
-private theorem dotProduct_signlessLapMatrix_mulVec_nonneg (x : V → ℝ) :
-    0 ≤ x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) := by
-  simpa using (G.posSemidef_signlessLapMatrix ℝ).dotProduct_mulVec_nonneg x
-
 /-- The signless bottom is nonnegative. -/
 theorem signlessBottom_nonneg : 0 ≤ G.signlessBottom :=
-  Real.iInf_nonneg fun x ↦ div_nonneg (G.dotProduct_signlessLapMatrix_mulVec_nonneg x)
-    (G.dotProduct_degMatrix_mulVec_nonneg x)
+  Real.iInf_nonneg fun x ↦ div_nonneg (G.dotProduct_signlessLapMatrix_mulVec_nonneg x.val)
+    (G.dotProduct_degMatrix_mulVec_nonneg x.val)
 
 /-- The signless bottom is at most the signless Rayleigh quotient of every vector `x` with
 `xᵀ D x > 0`. -/
@@ -318,22 +313,6 @@ theorem bipartitenessRatio_le_div (z : V → ℝ) (hpos : 0 < ∑ v, (G.degree v
   (le_div_iff₀ (mul_pos two_pos hpos)).2 (G.bipartitenessRatio_mul_le z)
 
 /-! ### The dual Cheeger inequality -/
-
-/-- The sum of `(x u + x v)²` over the ordered pairs of adjacent vertices is `2 xᵀ (D + A) x`. -/
-private theorem sum_sum_ite_adj_add_sq (x : V → ℝ) :
-    (∑ u, ∑ v, if G.Adj u v then (x u + x v) ^ 2 else 0) =
-      2 * x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) := by
-  rw [sum_sum_ite_adj_eq_sum_edgeFinset, dotProduct_mulVec_signlessLapMatrix_self, mul_sum]
-  refine sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ u v => simp only [Sym2.lift_mk]; ring
-
-/-- The sum of `x u² + x v²` over the ordered pairs of adjacent vertices is `2 xᵀ D x`. -/
-private theorem sum_sum_ite_adj_sq_add_sq (x : V → ℝ) :
-    (∑ u, ∑ v, if G.Adj u v then x u ^ 2 + x v ^ 2 else 0) =
-      2 * x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) := by
-  rw [sum_sum_ite_adj_eq_sum_edgeFinset, dotProduct_mulVec_degMatrix_self, mul_sum]
-  refine sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ u v => simp only [Sym2.lift_mk]; ring
 
 /-- The pointwise estimate behind the upper bound:
 `(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²`, with equality when `a` and `b` have opposite signs. -/
