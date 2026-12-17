@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.StdBasis
-public import TauCeti.Algebra.Module.Equiv.RestrictScalars
+public import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
 
 /-!
 # The semilinear group
@@ -25,7 +25,9 @@ public section
 
 namespace TauCeti
 
-variable (K : Type*) [DivisionRing K] (V : Type*) [AddCommGroup V] [Module K V]
+section
+
+variable (K : Type*) [Semiring K] (V : Type*) [AddCommGroup V] [Module K V]
 
 /-- The subgroup of additive automorphisms semilinear for some automorphism of `K`. -/
 def semilinearGroup : Subgroup (V ≃ₗ[ℤ] V) where
@@ -49,9 +51,11 @@ theorem range_linearToInt_le_semilinearGroup :
     (linearToInt K V).range ≤ semilinearGroup K V :=
   fun _ hf ↦ ⟨1, (mem_range_linearToInt_iff K V).mp hf⟩
 
+end
+
 namespace semilinearGroup
 
-variable {K V} [Nontrivial V]
+variable {K : Type*} [DivisionRing K] {V : Type*} [AddCommGroup V] [Module K V] [Nontrivial V]
 
 /-- A semilinear automorphism of a nonzero space determines its companion uniquely. -/
 theorem companion_unique (f : semilinearGroup K V) {σ τ : RingAut K}

@@ -240,6 +240,21 @@ theorem borderPointMultiplicity_eq_add_pointMultiplicity (D : Region → ℤ) (i
   push_cast
   ring
 
+/-- The multiplicities of a domain at the points of the boundary add up to its multiplicities at
+the intervals `i < n` of `∂Σ - z`: every other interval lies beside two boundary points, and the
+two outer intervals `0` and `n` both lie in the region of the basepoint. -/
+theorem sum_borderPointMultiplicity (D : Region → ℤ) :
+    ∑ i, H.borderPointMultiplicity D i = ∑ i : Fin n, (D (H.borderRegion i.castSucc) : ℚ) := by
+  -- The border class sums to zero, so the intervals above the points carry the same total
+  -- multiplicity as those below them.
+  have h : ∑ i : Fin n, (D (H.borderRegion i.succ) : ℚ) =
+      ∑ i : Fin n, (D (H.borderRegion i.castSucc) : ℚ) := by
+    have := H.sum_borderClass D
+    simp only [borderClass_apply, sum_sub_distrib, sub_eq_zero] at this
+    exact_mod_cast this.symm
+  simp only [borderPointMultiplicity_apply, ← sum_div, sum_add_distrib, h]
+  ring
+
 end PointMeasure
 
 /-! ### Reciprocity of point measures -/

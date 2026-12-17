@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Lusztig's half algebra on one generator
@@ -82,6 +83,13 @@ theorem aeval_halfGenerator_injective (i : I)
   apply mul_left_cancel₀ (h n)
   simpa only [halfPairing_generator_pow_aeval] using
     congrArg (halfPairing χ hχ (halfGenerator χ hχ i ^ n)) hpr
+
+/-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
+they all have nonzero norm. -/
+theorem linearIndependent_halfGenerator_pow (i : I)
+    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    LinearIndependent R fun n : ℕ => halfGenerator χ hχ i ^ n :=
+  (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i h)).linearIndependent_pow
 
 /-- For at most one simple generator, nonzero norms of its powers force the radical of
 the free pairing to vanish. -/
@@ -172,14 +180,19 @@ section Cartan
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
 variable (D : CartanDatum I X Y) {q : K}
 
+/-- The powers of a simple generator have nonzero norms when its parameter is generic. -/
+theorem freePairing_ι_pow_ι_pow_ne_zero {i : I}
+    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (n : ℕ) :
+    freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) ≠ 0 := by
+  rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i hi.sub_inv_ne_zero (cartanBraiding_self D q i)]
+  exact mul_ne_zero (pow_ne_zero _ hi.ne_zero) (quantumFactorial_ne_zero hi n)
+
 /-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
 In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/
 theorem halfIdeal_cartanBraiding_eq_bot [Subsingleton I] (hq : IsGenericQuantumParameter q) :
-    halfIdeal (cartanBraiding D q) (cartanBraiding_symm D q) = ⊥ := by
-  refine halfIdeal_eq_bot_of_subsingleton _ _ fun i n => ?_
-  have hi := hq.pow (D.symmetrizer_pos i)
-  rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i hi.sub_inv_ne_zero (cartanBraiding_self D q i)]
-  exact mul_ne_zero (pow_ne_zero _ hi.ne_zero) (quantumFactorial_ne_zero hi n)
+    halfIdeal (cartanBraiding D q) (cartanBraiding_symm D q) = ⊥ :=
+  halfIdeal_eq_bot_of_subsingleton _ _ fun i n =>
+    freePairing_ι_pow_ι_pow_ne_zero D (hq.pow (D.symmetrizer_pos i)) n
 
 end Cartan
 
