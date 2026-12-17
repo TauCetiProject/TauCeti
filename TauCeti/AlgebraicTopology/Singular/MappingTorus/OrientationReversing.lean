@@ -85,6 +85,13 @@ private def wangSplittingEquiv :=
     exact (wangClass_hom_eq_zero_iff φ _ x).trans (hδ x)
   hex.splitSurjectiveEquiv h.moduleCat_injective_f
 
+/-- Restricting the inverse of a splitting to its integral summand recovers the section. -/
+private theorem wangSplittingEquiv_symm_apply (s) (n : ℤ) :
+    ((wangSplittingEquiv φ).symm s).val n = s.val.symm (0, n) := by
+  -- The invFun field of Function.Exact.splitSurjectiveEquiv is definitionally the
+  -- composite s.val.symm ∘ₗ LinearMap.inr ℤ _ _, which evaluates at n as shown.
+  rfl
+
 variable (x₀ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of (MappingTorus φ)))
   (hx₀ : (wangClass (ModuleCat.of ℤ ℤ) φ).hom x₀ = 1)
@@ -101,9 +108,10 @@ private def wangSplitting := wangSplittingEquiv φ (wangSection φ x₀ hx₀)
 /-- The chosen lift has zero cokernel coordinate. -/
 private theorem wangSplitting_self : (wangSplitting φ x₀ hx₀).val x₀ = (0, 1) := by
   apply (wangSplitting φ x₀ hx₀).val.eq_symm_apply.mp
-  -- Restricting the inverse splitting to the second factor recovers the section.
+  rw [← wangSplittingEquiv_symm_apply, wangSplitting]
   have h := congrArg Subtype.val
     ((wangSplittingEquiv φ).symm_apply_apply (wangSection φ x₀ hx₀))
+  -- The section has underlying map n ↦ n • x₀ by definition.
   exact ((LinearMap.congr_fun h 1).trans (LinearMap.toSpanSingleton_apply_one ℤ _ x₀)).symm
 
 /-! ## The two coordinates on first homology -/
@@ -129,8 +137,9 @@ private theorem homologyOneLinearEquivOfNeg_apply (x) :
 /-- The integral coordinate is the Wang class `ε ∘ δ`. -/
 @[simp]
 theorem homologyOneLinearEquivOfNeg_apply_fst (x) :
-    (homologyOneLinearEquivOfNeg φ e hφ x₀ hx₀ x).1 = (wangClass (ModuleCat.of ℤ ℤ) φ).hom x :=
-  (LinearMap.congr_fun (wangSplitting φ x₀ hx₀).property.2 x).symm
+    (homologyOneLinearEquivOfNeg φ e hφ x₀ hx₀ x).1 = (wangClass (ModuleCat.of ℤ ℤ) φ).hom x := by
+  rw [homologyOneLinearEquivOfNeg_apply]
+  exact (LinearMap.congr_fun (wangSplitting φ x₀ hx₀).property.2 x).symm
 
 /-- The chosen lift of `1` generates the free summand. -/
 @[simp]
@@ -144,7 +153,8 @@ theorem homologyOneLinearEquivOfNeg_self :
 theorem homologyOneLinearEquivOfNeg_homologyMap_fibreInclusionChainMap (y) :
     homologyOneLinearEquivOfNeg φ e hφ x₀ hx₀
         (homologyMap (fibreInclusionChainMap φ (ModuleCat.of ℤ ℤ)) 1 y) = (0, (e y : ZMod 2)) := by
-  -- The inverse splitting on the first factor is the fibre map out of the cokernel.
+  -- The first splitting identity uses LinearMap.inl, definitionally a ↦ (a, 0).
+  -- On a representative, the fibre map out of the cokernel is the inclusion on homology.
   have h := LinearMap.congr_fun (wangSplitting φ x₀ hx₀).property.1 (Submodule.Quotient.mk y)
   have hincl : (wangSplitting φ x₀ hx₀).val
       (homologyMap (fibreInclusionChainMap φ (ModuleCat.of ℤ ℤ)) 1 y) =
