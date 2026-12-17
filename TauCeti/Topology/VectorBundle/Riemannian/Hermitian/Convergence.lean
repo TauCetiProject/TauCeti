@@ -39,8 +39,12 @@ open Bundle Filter Topology
 
 variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F]
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] [∀ x, NormedSpace 𝕜 (E x)]
-  [FiberBundle F E] [VectorBundle 𝕜 F E] [TauCeti.ContinuousFiberNorm F E]
+  [FiberBundle F E] [TauCeti.ContinuousFiberNorm F E]
+
+section RCLike
+
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [∀ x, NormedSpace 𝕜 (E x)] [VectorBundle 𝕜 F E]
 
 variable (𝕜) in
 include 𝕜 in
@@ -76,7 +80,13 @@ theorem ContinuousAt.add_totalSpace_of_tendsto_norm {X : Type*} [TopologicalSpac
   rw [TotalSpace.mk', ← e.continuousLinearMapAt_apply_of_mem (R := 𝕜) hy,
     ← e.continuousLinearMapAt_apply_of_mem (R := 𝕜) hy, map_add]
 
-omit [FiniteDimensional 𝕜 F] in
+end RCLike
+
+section NontriviallyNormedField
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [∀ x, NormedSpace 𝕜 (E x)]
+  [VectorBundle 𝕜 F E]
+
 variable (𝕜) in
 include 𝕜 in
 /-- **Uniform convergence of a jointly continuous family of sections over a compact base.** If
@@ -92,3 +102,5 @@ theorem Continuous.eventually_forall_norm_sub_lt [CompactSpace B] {X : Type*} [T
   refine (Metric.tendstoUniformlyOn_iff.1 (hK.tendstoUniformlyOn_of_tendsto
     (Φ := fun y x ↦ ‖t y x - t y₀ x‖) isCompact_univ tendsto_id) ε hε).mono fun y hy x ↦ ?_
   simpa using hy x (Set.mem_univ x)
+
+end NontriviallyNormedField

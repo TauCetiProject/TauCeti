@@ -27,8 +27,9 @@ in `TauCeti`), known only pointwise and weakly:
 `φ (Q s x) = ∫ φ (Ψ g x (P (σ g s) (g⁻¹ • x))) dν(g)`
 
 for every continuous linear functional `φ` on the fibre `F x`, where `σ g` moves smooth sections of
-`E` by `g⁻¹`. This file identifies `Q` with the average of `P` on the Hilbert spaces of sections, on
-which averaging over a compact group with unitary representations is a contraction
+`E` by `g⁻¹`. This file shows that on the vectors representing smooth sections, `Q` agrees with the
+Haar average of a bounded realization of `P` between spaces of sections. Averaging over a compact
+group with unitary representations does not move an operator further from an intertwiner
 (`ContRepresentation.norm_averageOperator_sub_le_of_isUnitary`).
 
 * `toLp_eq_integral_lpSectionRepresentation_of_forall_apply_eq_integral` in the namespace
@@ -46,11 +47,15 @@ which averaging over a compact group with unitary representations is a contracti
 
 For instance `H` can be the graph space of the realization in `L²` of an equivariant elliptic
 operator `D` of order `m`, which is the Sobolev space `H^m(M; E)` with an invariant Hilbert norm,
-and `T` the realization of an approximation `P` of `D`. Then the Haar average `Q` of `P` is a
-classical equivariant operator whose realization is at least as close to `D` in operator norm as
-that of `P`. This is how classical approximations of an equivariant operator are made equivariant
-without losing their approximation property, as in the comparison of the product of two
-equivariant elliptic operators with classical operators on the product.
+and `T` the realization of an approximation `P` of `D`. The Haar average `Q` of `P` is a classical
+equivariant operator, and its action on the vectors `ι s` is that of `averageOperator T`. If
+moreover the representations on `H` and on `L²(F, μ)` are unitary, the realization of `D` is an
+intertwiner, and the vectors `ι s` are dense in `H`, then `averageOperator T` is the bounded
+extension of the action of `Q`, and the contraction lemma above shows that it is at least as close
+to the realization of `D` in operator norm as `T`. This is how classical approximations of an
+equivariant operator are made equivariant without losing their approximation property, as in the
+comparison of the product of two equivariant elliptic operators with classical operators on the
+product.
 
 The identification goes through the pointwise theory of averages of continuous families of
 sections (`TauCeti.LpSection.eq_integral_of_forall_apply_eq_integral`). The family
