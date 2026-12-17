@@ -54,14 +54,6 @@ section Transfer
 variable {R E M : Type*} [CommRing R] [CommRing E] [Algebra R E]
   [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
 
-variable (R) (A : Type*) [CommRing A] [Algebra R A] in
-/-- Central base change followed by trace transfer agrees with base change of the transfer. -/
-theorem trace_compBilinForm_centralBaseChange [Module.Free R E] (B : LinearMap.BilinForm E M) :
-    (Algebra.trace A (A ⊗[R] E)).compBilinForm (B.centralBaseChange R A) =
-      ((Algebra.trace R E).compBilinForm B).baseChange A := by
-  ext x y
-  simp [Algebra.smul_def, mul_comm]
-
 variable (R) (A : Type*) [CommRing A] [Algebra R A] [Module.Finite R E] [Module.Projective R E]
 
 /-- Over a finite projective étale algebra, the projective trace pairing detects
@@ -76,19 +68,5 @@ theorem orthogonal_baseChange_projectiveTrace_compBilinForm [Algebra.Etale R E]
     (R := A) (S := A ⊗[R] E)).orthogonal_compBilinForm _ W
 
 end Transfer
-
-variable (R A : Type*) {E M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [CommRing E] [Algebra R E] [Module.Free R E] [Algebra.Etale R E]
-  [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
-
-/-- For a free étale coefficient algebra, the ordinary trace pairing detects
-orthogonality of stable submodules after arbitrary scalar extension. -/
-theorem orthogonal_baseChange_trace_compBilinForm (B : LinearMap.BilinForm E M)
-    (W : Submodule (A ⊗[R] E) (A ⊗[R] M)) :
-    (((Algebra.trace R E).compBilinForm B).baseChange A).orthogonal (W.restrictScalars A) =
-      ((B.centralBaseChange R A).orthogonal W).restrictScalars A := by
-  have := Algebra.FormallyUnramified.finite_of_free R E
-  simpa only [Algebra.projectiveTrace_eq_trace] using
-    orthogonal_baseChange_projectiveTrace_compBilinForm R A B W
 
 end LinearMap.BilinForm

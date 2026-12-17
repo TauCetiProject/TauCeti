@@ -139,15 +139,6 @@ theorem stableIsotropicLocus_eq_bot_iff_projectiveTrace (N : G(k, A ⊗[R] M; A)
 
 end Projective
 
-/-- Over a finite free algebra the vanishing criterion uses the ordinary trace pairing. -/
-theorem stableIsotropicLocus_eq_bot_iff_trace [Module.Free R E] (N : G(k, A ⊗[R] M; A))
-    (B : LinearMap.BilinForm E M) :
-    N.stableIsotropicLocus B = ⊥ ↔
-      (∃ W : Submodule (A ⊗[R] E) (A ⊗[R] M), W.restrictScalars A = N.toSubmodule) ∧
-        N.toSubmodule ≤ (((Algebra.trace R E).compBilinForm B).baseChange A).orthogonal
-          N.toSubmodule := by
-  rw [stableIsotropicLocus_eq_bot_iff_projectiveTrace, Algebra.projectiveTrace_eq_trace]
-
 /-- For a finite projective étale algebra, vanishing of the combined ideal detects exactly
 the submodules isotropic for the extended algebra-valued form. -/
 theorem stableIsotropicLocus_eq_bot_iff [Module.Projective R E] [Algebra.Etale R E]

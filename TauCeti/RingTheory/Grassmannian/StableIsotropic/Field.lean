@@ -39,14 +39,15 @@ theorem eq_orthogonal_and_nonempty_linearEquiv_pi_of_restrictScalars_eq (hB : B.
   have := Algebra.FormallyUnramified.finite_of_free K E
   have := Module.Finite.equiv (e.symm.restrictScalars K)
   have h := (TauCeti.Algebra.etale_iff_traceForm_nondegenerate K E).mp inferInstance
-  have hT := (nondegenerate_trace_compBilinForm_iff_of_traceForm h B).mpr hB
+  have hf := Algebra.isFrobeniusFunctional_trace_iff.mpr h
+  have hT := hf.nondegenerate_compBilinForm_iff.mpr hB
   have hr : finrank K M = 2 * k := by
     rw [(e.restrictScalars K).finrank_eq, finrank_pi_fintype]
     simp [hk, mul_assoc]
   have horth : W = B.orthogonal W := by
     apply Submodule.restrictScalars_injective K E M
     have hle := (Submodule.restrictScalars_le K).mpr hW
-    rw [← orthogonal_trace_compBilinForm h B W] at hle ⊢
+    rw [← hf.orthogonal_compBilinForm B W] at hle ⊢
     rw [eq_orthogonal_iff_two_mul_finrank_eq hT hle, hN, N.finrank_toSubmodule, hr]
     omega
   have := Algebra.FormallyUnramified.isReduced_of_field K E

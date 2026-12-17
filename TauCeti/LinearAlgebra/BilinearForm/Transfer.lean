@@ -370,26 +370,6 @@ end Ring
 
 section Trace
 
-namespace BilinForm
-
-variable {R E M : Type*} [CommRing R] [CommRing E] [Algebra R E]
-  [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
-
-/-- Trace transfer preserves orthogonals of submodules over the larger algebra. -/
-theorem orthogonal_trace_compBilinForm (h : (Algebra.traceForm R E).Nondegenerate)
-    (B : LinearMap.BilinForm E M) (W : Submodule E M) :
-    ((Algebra.trace R E).compBilinForm B).orthogonal (W.restrictScalars R) =
-      (B.orthogonal W).restrictScalars R :=
-  (Algebra.isFrobeniusFunctional_trace_iff.mpr h).orthogonal_compBilinForm B W
-
-/-- Nondegeneracy is unchanged by trace transfer when the trace form is nondegenerate. -/
-theorem nondegenerate_trace_compBilinForm_iff_of_traceForm
-    (h : (Algebra.traceForm R E).Nondegenerate) (B : LinearMap.BilinForm E M) :
-    ((Algebra.trace R E).compBilinForm B).Nondegenerate ↔ B.Nondegenerate :=
-  (Algebra.isFrobeniusFunctional_trace_iff.mpr h).nondegenerate_compBilinForm_iff
-
-end BilinForm
-
 variable {F K M : Type*} [Field F] [Field K] [Algebra F K] [AddCommMonoid M] [Module K M]
   [Module F M] [IsScalarTower F K M]
 
