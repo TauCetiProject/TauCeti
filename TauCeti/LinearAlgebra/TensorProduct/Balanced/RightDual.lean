@@ -97,7 +97,9 @@ theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) :=
 
 /-- Precomposition commutes with every pointwise scalar action on right-linear forms. -/
 theorem rightSMulCommClass (R : Type*) [DistribSMul R S] [SMulCommClass Sᵐᵒᵖ R S] :
-    SMulCommClass Sᵐᵒᵖ R (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
+    SMulCommClass Sᵐᵒᵖ R (BimoduleRightDual S V) := by
+  let := OppositeDual.rightDualModule_comm S S V (R := R)
+  exact SMulCommClass.symm ..
 
 end Actions
 
@@ -205,7 +207,8 @@ variable [Module k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
 
 /-- Evaluation of a right-linear functional on its input, balanced over the base. -/
 def evaluation : BalancedTensorProduct k S (D V) V →ₗ[k] S :=
-  BalancedTensorProduct.lift (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k) (fun _ _ _ ↦ rfl)
+  BalancedTensorProduct.lift (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k)
+    (OppositeDual.rightDualModule_smul_apply S S V)
 
 omit [IsScalarTower k S V] in
 /-- Evaluation of a pure tensor applies its functional to its vector. -/
@@ -213,7 +216,7 @@ omit [IsScalarTower k S V] in
 theorem evaluation_tmul (f : D V) (v : V) :
     evaluation k S V (BalancedTensorProduct.tmul k S f v) = f v := by
   exact BalancedTensorProduct.lift_tmul (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k)
-    (fun (_ : S) _ _ ↦ rfl) f v
+    (OppositeDual.rightDualModule_smul_apply S S V) f v
 
 attribute [local instance] smulCommClass rightIsScalarTower
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
@@ -350,7 +353,8 @@ local notation "tm" => BalancedTensorProduct.tmul k S
 private def uncurry (F : V →ₗ[Sᵐᵒᵖ] D W) : D T := by
   let B := (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ W S k).comp (F.restrictScalars k)
   have hb (s : S) (v : V) (w : W) : B (op s • v) w = B v (s • w) :=
-    LinearMap.congr_fun (F.map_smul (op s) v) w
+    (LinearMap.congr_fun (F.map_smul (op s) v) w).trans
+      (OppositeDual.rightDualModule_smul_apply S S W s (F v) w)
   exact
     { __ := (BalancedTensorProduct.lift B hb).toAddHom
       map_smul' := fun s z ↦ BalancedTensorProduct.lift_smul_right Sᵐᵒᵖ B hb

@@ -31,7 +31,7 @@ variable (E D M : Type*) [Semiring E] [Semiring D] [AddCommMonoid M]
 local notation "F" => (M →ₗ[Dᵐᵒᵖ] D)
 
 /-- The right `E`-action on the `D`-valued right dual of an `(E,D)`-bimodule. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def rightDualModule : Module Eᵐᵒᵖ F := by
   letI : SMulCommClass Dᵐᵒᵖ E M := SMulCommClass.symm ..
   exact inferInstanceAs (Module (DomMulAct E) F)
@@ -41,8 +41,9 @@ attribute [local instance] rightDualModule
 @[simp]
 theorem rightDualModule_smul_apply (e : E) (p : F) (m : M) : (op e • p) m = p (e • m) := (rfl)
 
-/-- Multiplication on values commutes with precomposition on the right dual. -/
-theorem rightDualModule_comm : SMulCommClass D Eᵐᵒᵖ F := ⟨fun _ _ _ ↦ rfl⟩
+/-- Pointwise scalar multiplication commutes with precomposition on the right dual. -/
+theorem rightDualModule_comm {R : Type*} [DistribSMul R D] [SMulCommClass Dᵐᵒᵖ R D] :
+    SMulCommClass R Eᵐᵒᵖ F := ⟨fun _ _ _ ↦ rfl⟩
 
 /-- Precomposition with the outer action is compatible with ground scalars. -/
 theorem rightDualModule_isScalarTower (k : Type*) [SMul k E] [SMul k M] [IsScalarTower k E M]
@@ -59,7 +60,7 @@ variable (E D V X : Type*) [Semiring E] [Semiring D] [AddCommMonoid V]
   [Module D V] [Module Eᵐᵒᵖ V] [SMulCommClass D Eᵐᵒᵖ V] [AddCommMonoid X] [Module D X]
 
 /-- The left action on `D`-linear maps given by precomposition with the right action. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def homModule : Module E (V →ₗ[D] X) := by
   letI : Module Eᵐᵒᵖᵐᵒᵖ (V →ₗ[D] X) :=
     inferInstanceAs (Module (DomMulAct Eᵐᵒᵖ) (V →ₗ[D] X))

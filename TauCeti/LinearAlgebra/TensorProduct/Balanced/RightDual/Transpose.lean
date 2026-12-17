@@ -147,7 +147,7 @@ theorem rightDualHomEquiv_apply (t : T) :
 
 /-- Evaluation undoes the inverse identification. -/
 @[simp]
-theorem rightDualHom_symm_apply (g : F →ₗ[D] X) :
+theorem rightDualHom_rightDualHomEquiv_symm_apply (g : F →ₗ[D] X) :
     rightDualHom k E D M X ((rightDualHomEquiv k E D M X).symm g) = g :=
   (rightDualHomEquiv k E D M X).apply_symm_apply g
 
