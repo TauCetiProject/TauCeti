@@ -10,8 +10,11 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Pi
+public import TauCeti.Data.Setoid.Finite
 import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Setoid.Basic
+import TauCeti.Data.Setoid.Iic
 
 /-!
 # The Möbius function of the lattice of set partitions
@@ -58,51 +61,6 @@ namespace Setoid
 
 variable {α : Type*}
 
-/-- On a finite type there are finitely many equivalence relations. -/
-instance finite [Finite α] : Finite (Setoid α) :=
-  Finite.of_injective (fun r : Setoid α => (⇑r : α → α → Prop)) fun _ _ h =>
-    eq_iff_rel_eq.2 h
-
-/-- The equivalence relation identifying `b` with `c` (and nothing else) relates `b` and `c`. -/
-private theorem ker_ite_rel_self [DecidableEq α] (b c : α) :
-    (ker fun x => if x = b then c else x) b c := by
-  by_cases hcb : c = b <;> simp [ker_def, hcb]
-
-/-- If the lattice of equivalence relations on `α` is locally finite, then `α` is finite: the
-relations identifying a fixed `b` with `c`, for `c : α`, are pairwise distinct. -/
-theorem finite_of_locallyFiniteOrder [LocallyFiniteOrder (Setoid α)] : Finite α := by
-  classical
-  obtain hα | ⟨⟨b⟩⟩ := isEmpty_or_nonempty α
-  · infer_instance
-  have : Finite (Setoid α) := by
-    have := (Set.finite_Icc (⊥ : Setoid α) ⊤).to_subtype
-    exact Finite.of_injective (fun s : Setoid α => (⟨s, bot_le, le_top⟩ : Set.Icc (⊥ : Setoid α) ⊤))
-      fun s t h => congrArg Subtype.val h
-  refine Finite.of_injective (fun c : α => ker fun x => if x = b then c else x) fun c c' h => ?_
-  have h1 := ker_ite_rel_self b c
-  have h2 := ker_ite_rel_self b c'
-  dsimp only at h
-  rw [h] at h1
-  rw [← h] at h2
-  simp only [ker_def, ↓reduceIte] at h1 h2
-  split_ifs at h1 h2 with hc hc'
-  · rw [hc, hc']
-  · exact h2
-  · exact h1.symm
-  · exact h1.symm
-
-/-- `Setoid.correspondence` sends `r` itself to the bottom relation on `α ⧸ r`. -/
-@[simp]
-theorem correspondence_self (r : Setoid α) : r.correspondence ⟨r, le_rfl⟩ = ⊥ :=
-  le_bot_iff.1 fun {x y} => Quotient.inductionOn₂ x y fun _ _ h => by
-    rw [bot_def]
-    exact Quotient.sound h
-
-/-- `Setoid.correspondence` sends the top relation to the top relation. -/
-@[simp]
-theorem correspondence_top (r : Setoid α) : r.correspondence ⟨⊤, le_top⟩ = ⊤ :=
-  eq_top_iff.2 fun x y => Quotient.inductionOn₂ x y fun _ _ => trivial
-
 section Correspondence
 
 variable {𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜] [LocallyFiniteOrder (Setoid α)]
@@ -123,8 +81,7 @@ theorem mu_bot_correspondence (s : {s // r ≤ s}) :
     rw [this]
     exact Set.ordConnected_Ici
   have hbot : f ⊥ = r := by
-    rw [← correspondence_self r]
-    simp [f, -correspondence_self]
+    simp [f]
   have h := f.mu_map (𝕜 := 𝕜) hf ⊥ (r.correspondence s)
   rw [hbot] at h
   simpa [f] using h.symm
@@ -227,14 +184,11 @@ private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontri
   have hbot : ⊥ ∉ (univ.erase b).image y := by
     simp only [mem_image, mem_erase, mem_univ, and_true, not_exists, not_and]
     intro c hcb h
+    simp only [y] at h
     have := ker_ite_rel_self b c
-    rw [show (ker fun x => if x = b then c else x) = ⊥ from h] at this
+    rw [h] at this
     exact hcb (by simpa using this : b = c).symm
-  have hinj : Set.InjOn y (univ.erase b : Finset α) := by
-    intro c hc c' _ h
-    have := ker_ite_rel_self b c
-    rw [show (ker fun x => if x = b then c else x) = y c' from h] at this
-    simpa [y, ker_def, (mem_erase.1 hc).1] using this.symm
+  have hinj : Set.InjOn y (univ.erase b : Finset α) := (ker_ite_injective b).injOn
   rwa [hset, sum_insert hbot, sum_image hinj] at hW
 
 /-- The integer-valued form of `Setoid.mu_bot_top`, proved by induction on the cardinality. -/
@@ -280,54 +234,6 @@ theorem mu_bot_top {𝕜 β : Type*} [Ring 𝕜] [LocallyFiniteOrder (Setoid β)
   rw [← map_mu (Int.castAddHom 𝕜) Int.cast_one, mu_bot_top_int]
   simp
 
-/-- The equivalence relation on `α` that relates two elements of one class `c` of `π` when the
-relation `r c` on that class relates them. -/
-private def ofBlocks (π : Setoid α) (r : ∀ c : Quotient π, Setoid {x // Quotient.mk π x = c}) :
-    Setoid α where
-  r x y := ∃ c, ∃ hx : Quotient.mk π x = c, ∃ hy : Quotient.mk π y = c, r c ⟨x, hx⟩ ⟨y, hy⟩
-  iseqv :=
-    { refl := fun x => ⟨_, rfl, rfl, (r _).refl' _⟩
-      symm := fun ⟨c, hx, hy, h⟩ => ⟨c, hy, hx, (r c).symm' h⟩
-      trans := fun {x y z} ⟨c, hx, hy, h⟩ ⟨c', hy', hz, h'⟩ => by
-        obtain rfl : c' = c := hy'.symm.trans hy
-        exact ⟨c', hx, hz, (r c').trans' h h'⟩ }
-
-/-- `ofBlocks π` is an order embedding of the product of the lattices of equivalence relations on
-the classes of `π` into the lattice of equivalence relations on `α`. -/
-private def ofBlocksEmbedding (π : Setoid α) :
-    (∀ c : Quotient π, Setoid {x // Quotient.mk π x = c}) ↪o Setoid α :=
-  OrderEmbedding.ofMapLEIff (ofBlocks π) fun r r' => by
-    constructor
-    · intro h c a b hab
-      obtain ⟨c', ha, hb, h'⟩ := h ⟨c, a.property, b.property, hab⟩
-      obtain rfl : c' = c := ha.symm.trans a.property
-      exact h'
-    · rintro h x y ⟨c, hx, hy, hxy⟩
-      exact ⟨c, hx, hy, h c hxy⟩
-
-/-- Assembling the top relations on the classes of `π` gives `π`. -/
-private theorem ofBlocks_top (π : Setoid α) : ofBlocks π ⊤ = π := by
-  ext x y
-  exact ⟨fun ⟨_, hx, hy, _⟩ => Quotient.exact (hx.trans hy.symm),
-    fun h => ⟨_, rfl, (Quotient.sound h).symm, trivial⟩⟩
-
-/-- Assembling the restrictions of `σ ≤ π` to the classes of `π` gives back `σ`. -/
-private theorem ofBlocks_comap {σ π : Setoid α} (h : σ ≤ π) :
-    ofBlocks π (fun _ => σ.comap Subtype.val) = σ := by
-  ext x y
-  exact ⟨fun ⟨_, _, _, hxy⟩ => hxy,
-    fun hxy => ⟨_, rfl, (Quotient.sound (h hxy)).symm, hxy⟩⟩
-
-/-- The relations assembled from relations on the classes of `π` are exactly those below `π`. -/
-private theorem range_ofBlocksEmbedding (π : Setoid α) :
-    Set.range (ofBlocksEmbedding π) = Set.Iic π := by
-  ext s
-  constructor
-  · rintro ⟨r, rfl⟩ x y ⟨_, hx, hy, _⟩
-    exact Quotient.exact (hx.trans hy.symm)
-  · intro hs
-    exact ⟨_, ofBlocks_comap hs⟩
-
 /-- For `σ ≤ π`, the interval `[σ, π]` is the product over the classes `c` of `π` of the
 intervals `[σ|_c, ⊤]` of equivalence relations on `c`, so `μ(σ, π)` is the product of the
 `μ(σ|_c, ⊤)`. -/
@@ -338,12 +244,21 @@ private theorem mu_eq_prod_mu_comap {σ π : Setoid α}
     mu ℤ σ π =
       ∏ c : Quotient π, mu ℤ (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α)) ⊤ := by
   classical
-  have hf : (Set.range (ofBlocksEmbedding π)).OrdConnected := by
-    rw [range_ofBlocksEmbedding]
+  let f : (∀ c : Quotient π, Setoid {x // Quotient.mk π x = c}) ↪o Setoid α :=
+    (iicEquivPi π).symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
+  have hf : (Set.range f).OrdConnected := by
+    have : Set.range f = Set.Iic π := by
+      ext s
+      exact ⟨fun ⟨r, hr⟩ => hr ▸ ((iicEquivPi π).symm r).property,
+        fun hs => ⟨iicEquivPi π ⟨s, hs⟩, by simp [f]⟩⟩
+    rw [this]
     exact Set.ordConnected_Iic
-  have := (ofBlocksEmbedding π).mu_map (𝕜 := ℤ) hf (fun c => σ.comap Subtype.val) ⊤
-  simp only [ofBlocksEmbedding, OrderEmbedding.coe_ofMapLEIff, ofBlocks_comap h,
-    ofBlocks_top] at this
+  have hσ : f (fun _ => σ.comap Subtype.val) = σ := by
+    simp [f, iicEquivPi_symm_comap h]
+  have hπ : f ⊤ = π := by
+    simp [f]
+  have := f.mu_map (𝕜 := ℤ) hf (fun _ => σ.comap Subtype.val) ⊤
+  rw [hσ, hπ] at this
   rw [this, mu_pi_apply]
   simp only [Pi.top_apply]
 
@@ -373,7 +288,7 @@ end Setoid
 
 namespace TauCeti
 
-open Setoid
+open _root_.Setoid
 
 /-- *The Möbius function of the lattice of set partitions*: for equivalence relations `σ ≤ π` on
 a finite type, `μ(σ, π)` is the product over the classes `B` of `π` of `(-1) ^ (k - 1) (k - 1)!`,

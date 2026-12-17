@@ -26,6 +26,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
   saturation of a set described via `SetRel.preimage` and via the projections of the graph subtype.
 * `Setoid.preimage_image_quotientMk_setOfPred_rel`: every equivalence class `{y | r x y}` is
   saturated under `Quotient.mk r`.
+* `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
+  `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
   related.
@@ -103,6 +105,30 @@ theorem preimage_image_quotientMk_setOfPred_rel {α : Type*} (r : Setoid α) (x 
   ext y
   simp only [Set.mem_preimage, Set.mem_image, Set.mem_ofPred_eq, Quotient.eq]
   exact ⟨fun ⟨z, hxz, hzy⟩ ↦ r.trans hxz hzy, fun hxy ↦ ⟨y, hxy, r.refl y⟩⟩
+
+/-- `Setoid.correspondence` sends `r` itself to the bottom relation on `α ⧸ r`. -/
+@[simp]
+theorem correspondence_self {α : Type*} (r : Setoid α) : r.correspondence ⟨r, le_rfl⟩ = ⊥ :=
+  le_bot_iff.1 fun {x y} => Quotient.inductionOn₂ x y fun _ _ h => by
+    rw [bot_def]
+    exact Quotient.sound h
+
+/-- `Setoid.correspondence` sends the top relation to the top relation. -/
+@[simp]
+theorem correspondence_top {α : Type*} (r : Setoid α) : r.correspondence ⟨⊤, le_top⟩ = ⊤ :=
+  eq_top_iff.2 fun x y => Quotient.inductionOn₂ x y fun _ _ => trivial
+
+/-- The inverse of `Setoid.correspondence` sends the bottom relation on `α ⧸ r` to `r`. -/
+@[simp]
+theorem correspondence_symm_bot {α : Type*} (r : Setoid α) :
+    r.correspondence.symm ⊥ = ⟨r, le_rfl⟩ :=
+  r.correspondence.symm_apply_eq.2 (correspondence_self r).symm
+
+/-- The inverse of `Setoid.correspondence` sends the top relation to the top relation. -/
+@[simp]
+theorem correspondence_symm_top {α : Type*} (r : Setoid α) :
+    r.correspondence.symm ⊤ = ⟨⊤, le_top⟩ :=
+  r.correspondence.symm_apply_eq.2 (correspondence_top r).symm
 
 end Setoid
 
