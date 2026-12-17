@@ -23,7 +23,12 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 A finite multigraph is given by a map `ends : E → Sym2 V` that sends each edge to its unordered
 pair of ends; parallel edges and loops are allowed. The degree `subDegree ends S v` of a vertex
 `v` in a set `S` of edges is the number of edges of `S` with `v` among their ends, so that a loop
-counts once.
+counts once. This is the incidence degree, and it differs from the usual degree of a multigraph,
+in which a loop counts twice. For a loopless multigraph the two agree and the theorem below is
+exactly the theorem of Alon, Friedland and Kalai. With loops, the statement is about incidence
+counts: for `q = 3`, one vertex and three loops, the hypotheses hold and the conclusion selects
+all three loops, which have incidence degree `3` but usual degree `6`; no nonempty set of
+loops has usual degree `3`.
 
 The theorem of Alon, Friedland and Kalai says that for a prime power `q`, a multigraph with more
 than `(q - 1) |V|` edges and all degrees at most `2q - 1` has a nonempty set of edges in which
@@ -34,13 +39,15 @@ Nullstellensatz gives a nonzero such point where every one of these polynomials 
 
 ## Main definitions
 
-* `TauCeti.subDegree ends S v`: the number of edges of `S` incident to `v`.
+* `TauCeti.subDegree ends S v`: the number of edges of `S` incident to `v`, a loop counting once.
 
 ## Main statements
 
 * `TauCeti.exists_nonempty_forall_dvd_subDegree`: for a prime power `q`, a multigraph with more
-  than `(q - 1) |V|` edges has a nonempty set of edges in which `q` divides every degree.
-* `TauCeti.exists_regular_subgraph`: the theorem of Alon, Friedland and Kalai.
+  than `(q - 1) |V|` edges has a nonempty set of edges in which `q` divides every incidence
+  degree.
+* `TauCeti.exists_regular_subgraph`: the theorem of Alon, Friedland and Kalai, for incidence
+  degrees (the theorem itself for loopless multigraphs).
 
 ## References
 
@@ -57,7 +64,9 @@ namespace TauCeti
 variable {V E : Type*} [DecidableEq V] (ends : E → Sym2 V)
 
 /-- The degree of a vertex `v` in a set `S` of edges of the multigraph whose edges `e` have ends
-`ends e`: the number of edges of `S` incident to `v`. A loop at `v` counts once. -/
+`ends e`: the number of edges of `S` incident to `v`. A loop at `v` counts once, unlike in the
+usual degree of a multigraph, where it counts twice; the two degrees agree for loopless
+multigraphs. -/
 def subDegree (S : Finset E) (v : V) : ℕ :=
   #{e ∈ S | v ∈ ends e}
 
@@ -156,7 +165,7 @@ private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
 
 /-- The divisibility form of the theorem of Alon, Friedland and Kalai: for a prime power `q`, a
 finite multigraph with more than `(q - 1) |V|` edges has a nonempty set of edges in which `q`
-divides the degree of every vertex. -/
+divides the incidence degree `subDegree` of every vertex, a loop counting once. -/
 theorem exists_nonempty_forall_dvd_subDegree {q : ℕ} (hq : IsPrimePow q)
     (hedges : (q - 1) * Fintype.card V < Fintype.card E) :
     ∃ S : Finset E, S.Nonempty ∧ ∀ v, q ∣ subDegree ends S v := by
@@ -176,8 +185,11 @@ theorem exists_nonempty_forall_dvd_subDegree {q : ℕ} (hq : IsPrimePow q)
 
 /-- The theorem of Alon, Friedland and Kalai: let `q` be a prime power and let a finite
 multigraph have more than `(q - 1) |V|` edges and every degree at most `2q - 1`. Then some
-nonempty set of edges has degree `0` or `q` at every vertex: the multigraph has a `q`-regular
-subgraph. -/
+nonempty set of edges has incidence degree `subDegree` `0` or `q` at every vertex, a loop
+counting once. For a loopless multigraph this is the theorem of Alon, Friedland and Kalai: the
+multigraph has a `q`-regular subgraph. With loops the conclusion is about incidence counts and
+not usual degrees: for `q = 3`, one vertex and three loops, the three loops have `subDegree` `3`
+but usual degree `6`. -/
 theorem exists_regular_subgraph {q : ℕ} (hq : IsPrimePow q)
     (hedges : (q - 1) * Fintype.card V < Fintype.card E)
     (hdeg : ∀ v, subDegree ends univ v ≤ 2 * q - 1) :
