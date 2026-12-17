@@ -150,20 +150,8 @@ theorem exists_integral_norm_window_mul_comp_proj_smul_le_of_decay
       ∀ {R : ℝ}, 1 ≤ R → Integrable (fun x ↦ k x * g (proj (R • x))) ∧
         (∫ x, ‖k x * g (proj (R • x))‖) ≤ K * ∫ z, ‖g z‖ := by
   obtain ⟨K, hK⟩ := exists_lintegral_window_mul_comp_proj_smul_le_of_decay hs C hdecay
-  refine ⟨K, fun {g} hg {R} hR ↦ ?_⟩
-  have hq := (quasiMeasurePreserving_proj (d := d)).comp
-    (Measure.quasiMeasurePreserving_smul volume (zero_lt_one.trans_le hR).ne')
-  have hm : AEStronglyMeasurable (fun x ↦ k x * g (proj (R • x))) volume :=
-    hk.mul (hg.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
-  have hb := hK (fun z ↦ ‖g z‖ₑ) R hR
-  simp only [← eNorm_mul] at hb
-  have hfin : (K : ℝ≥0∞) * ∫⁻ t, ‖g t‖ₑ < ∞ :=
-    ENNReal.mul_lt_top ENNReal.coe_lt_top hg.hasFiniteIntegral
-  refine ⟨⟨hm, hb.trans_lt hfin⟩, ?_⟩
-  have ht := ENNReal.toReal_mono hfin.ne hb
-  rw [integral_norm_eq_lintegral_eNorm hm,
-    integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable]
-  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal] using ht
+  exact ⟨K, fun {g} hg {R} hR ↦
+    integrable_window_mul_and_integral_norm_le_of_lintegral_bound hk hK hg hR⟩
 
 /-- A measurable real window with polynomial decay faster than dimension averages every
 integrable periodic function to its Haar mean times the window integral. -/

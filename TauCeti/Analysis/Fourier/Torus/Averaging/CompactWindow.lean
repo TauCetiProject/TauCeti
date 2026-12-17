@@ -15,10 +15,10 @@ import TauCeti.MeasureTheory.Integral.Dilation
 /-!
 # Periodic averaging with compact windows
 
-Compactly supported continuous windows average arbitrary integrable torus inputs to their
-Haar mean multiplied by the integral of the window. A bound uniform in the dilation follows by
-covering the window support with unit lattice cells. This bound permits approximation in the
-torus integral norm, without a bounded or continuous representative of the periodic input.
+A bound uniform in the dilation follows by covering a bounded window's support with unit
+lattice cells. A shared lower-integral criterion gives integrability and an integral-norm
+bound for measurable windows. A uniform integral-norm bound then extends continuous periodic
+averaging to arbitrary integrable torus inputs by approximation.
 The compact-window `MemLp` result allows every nonzero real dilation. Norm limits for
 polynomially decaying windows are developed in `Averaging.DecayWindow`.
 
@@ -125,32 +125,28 @@ theorem lintegral_window_mul_comp_proj_smul_le
         (2 * N : ℝ≥0∞) ^ Fintype.card d)) * ∫⁻ t, H t := by ring
     _ ≤ _ := by gcongr
 
-private theorem integrable_window_mul_and_integral_norm_le
-    {k : EuclideanSpace ℝ d → ℝ} (hk : Continuous k) (B M : ℝ≥0)
-    (hb : ∀ x, ‖k x‖ ≤ B)
-    (hs : ∀ x, (∃ i, (M : ℝ) < |x i|) → k x = 0)
+/-- A uniform lower-integral bound for a measurable real window gives integrability and
+an integral-norm bound for its product with every integrable periodic input. -/
+theorem integrable_window_mul_and_integral_norm_le_of_lintegral_bound
+    {k : EuclideanSpace ℝ d → ℝ} (hk : AEStronglyMeasurable k volume) {K : ℝ≥0}
+    (hK : ∀ (H : UnitAddTorus d → ℝ≥0∞) (R : ℝ), 1 ≤ R →
+      (∫⁻ x, ‖k x‖ₑ * H (proj (R • x))) ≤ K * ∫⁻ t, H t)
     {g : UnitAddTorus d → ℝ} (hg : Integrable g) {R : ℝ} (hR : 1 ≤ R) :
     Integrable (fun x ↦ k x * g (proj (R • x))) ∧
-      (∫ x, ‖k x * g (proj (R • x))‖) ≤
-        (B : ℝ) * (2 * ((M : ℝ) + 2)) ^ Fintype.card d * ∫ z, ‖g z‖ := by
-  have hRp : R ≠ 0 := (zero_lt_one.trans_le hR).ne'
+      (∫ x, ‖k x * g (proj (R • x))‖) ≤ K * ∫ z, ‖g z‖ := by
   have hq := (quasiMeasurePreserving_proj (d := d)).comp
-    (Measure.quasiMeasurePreserving_smul volume hRp)
+    (Measure.quasiMeasurePreserving_smul volume (zero_lt_one.trans_le hR).ne')
   have hm : AEStronglyMeasurable (fun x ↦ k x * g (proj (R • x))) volume :=
-    hk.aestronglyMeasurable.mul (hg.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
-  have he := lintegral_window_mul_comp_proj_smul_le B M hb hs (fun z ↦ ‖g z‖ₑ) hR
-  simp only [← eNorm_mul] at he
-  have hright : (B : ℝ≥0∞) * ENNReal.ofReal (2 * ((M : ℝ) + 2)) ^ Fintype.card d *
-      (∫⁻ t, ‖g t‖ₑ) < ∞ := ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top (by finiteness)) hg.hasFiniteIntegral
-  have hfin : HasFiniteIntegral (fun x ↦ k x * g (proj (R • x))) := he.trans_lt hright
-  refine ⟨⟨hm, hfin⟩, ?_⟩
-  have ht := ENNReal.toReal_mono hright.ne he
+    hk.mul (hg.aestronglyMeasurable.comp_quasiMeasurePreserving hq)
+  have hb := hK (fun z ↦ ‖g z‖ₑ) R hR
+  simp only [← eNorm_mul] at hb
+  have hfin : (K : ℝ≥0∞) * ∫⁻ t, ‖g t‖ₑ < ∞ :=
+    ENNReal.mul_lt_top ENNReal.coe_lt_top hg.hasFiniteIntegral
+  refine ⟨⟨hm, hb.trans_lt hfin⟩, ?_⟩
+  have ht := ENNReal.toReal_mono hfin.ne hb
   rw [integral_norm_eq_lintegral_eNorm hm,
     integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable]
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.coe_toReal,
-    ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity)] at ht
-  exact ht
+  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal] using ht
 
 omit [Fintype d] in
 private theorem exists_window_bounds [Finite d] {k : EuclideanSpace ℝ d → ℝ}
@@ -209,20 +205,6 @@ theorem tendsto_integral_window_mul_comp_proj_smul_of_bound
     nlinarith only [hδε, hδ]
   exact ht.trans_lt (by linarith only [he, hm, hmid', hsmall, hε])
 
-/-- A compactly supported continuous real window averages every integrable periodic function
-to its Haar mean multiplied by the window integral as the dilation tends to infinity. -/
-theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
-    {k : EuclideanSpace ℝ d → ℝ} (hk : Continuous k) (hc : HasCompactSupport k)
-    {g : UnitAddTorus d → ℝ} (hg : Integrable g) :
-    Tendsto (fun R : ℝ ↦ ∫ x, k x * g (proj (R • x))) atTop
-      (𝓝 ((∫ z, g z) * ∫ x, k x)) := by
-  obtain ⟨B, M, hb, hs⟩ := exists_window_bounds hk hc
-  exact tendsto_integral_window_mul_comp_proj_smul_of_bound
-    (K := B * (2 * (M + 2)) ^ Fintype.card d)
-    (fun {u} hu {R} hR ↦ by
-      simpa only [NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_add, NNReal.coe_ofNat] using
-        integrable_window_mul_and_integral_norm_le hk B M hb hs hu hR) hg
-
 /-- For a finite positive exponent, a compact continuous window makes the lift of any Bochner
 `Lᵖ` torus function belong to Euclidean `Lᵖ`, after any nonzero real dilation. -/
 theorem memLp_window_smul_comp_proj_of_hasCompactSupport
@@ -240,8 +222,13 @@ theorem memLp_window_smul_comp_proj_of_hasCompactSupport
   have hkc : HasCompactSupport k :=
     (hc.comp_smul (inv_ne_zero hR)).norm.rpow_const (ENNReal.toReal_pos hp0 hp).ne'
   obtain ⟨B, M, hb, hs⟩ := exists_window_bounds hk hkc
-  have hi := (integrable_window_mul_and_integral_norm_le hk B M hb hs
-    (hf.integrable_norm_rpow hp0 hp) (R := 1) le_rfl).1.comp_smul hR
+  have hK (H : UnitAddTorus d → ℝ≥0∞) (S : ℝ) (hS : 1 ≤ S) :
+      (∫⁻ x, ‖k x‖ₑ * H (proj (S • x))) ≤
+        (B * (2 * (M + 2)) ^ Fintype.card d : ℝ≥0) * ∫⁻ t, H t := by
+    simpa [ENNReal.ofReal_add (NNReal.coe_nonneg M) (by norm_num : (0 : ℝ) ≤ 2)] using
+      lintegral_window_mul_comp_proj_smul_le B M hb hs H hS
+  have hi := (integrable_window_mul_and_integral_norm_le_of_lintegral_bound
+    hk.aestronglyMeasurable hK (hf.integrable_norm_rpow hp0 hp) (R := 1) le_rfl).1.comp_smul hR
   apply (integrable_norm_rpow_iff hm hp0 hp).mp
   exact hi.congr (.of_forall fun x ↦ by
     simp only [k, one_smul, inv_smul_smul₀ hR, norm_smul,
