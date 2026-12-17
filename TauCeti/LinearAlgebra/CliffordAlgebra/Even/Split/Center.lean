@@ -13,6 +13,7 @@ import TauCeti.Algebra.Algebra.Prod
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 import TauCeti.LinearAlgebra.CliffordAlgebra.HyperbolicPair
+import TauCeti.LinearAlgebra.CliffordAlgebra.LowRank.Two
 import TauCeti.RepresentationTheory.Spin.Structure
 
 /-!
@@ -40,7 +41,10 @@ centre of `C(q)` is `R` over every commutative ring
 (`TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`, through the faithful Fock action of `C(q)`
 on `⋀ Rⁿ`, `TauCeti.spinAction` for `TauCeti.splitEvenPolarization`). So that element is a scalar
 `a`, and `x (1 - z) = a (1 - z)`; exchanging the roles of `x` and `u x u` gives `x z = b z`. The
-coefficients are unique because `z` kills the vacuum `1 ∈ ⋀ Rⁿ` while `1 - z` fixes it.
+coefficients are unique. Since `z` kills the vacuum `1 ∈ ⋀ Rⁿ` and `1 - z` fixes it,
+`a (1 - z) + b z` acts on the vacuum by `a`, which recovers the coefficient of `1 - z` only.
+Conjugation by `u = e₀ + f₀` exchanges `z` and `1 - z`, so it carries `b z` to `b (1 - z)`, whose
+action on the vacuum then recovers `b`.
 
 An isometry of `q` that swaps one pair `eⱼ ↔ fⱼ` and fixes the others sends `z` to `1 - z`, so it
 exchanges the two factors `R (1 - z)` and `R z` of the centre; for `n = 1`, where `q = xy`, this is
@@ -51,7 +55,8 @@ the base change map of even Clifford algebras sends `z` to `z`.
 
 * `TauCeti.splitEvenCentralIdempotent`: the idempotent `z ∈ C₀(q)`.
 * `TauCeti.splitEvenProdEquivCenterEven`: for `n ≥ 1`, the `R`-algebra isomorphism from `R × R` onto
-  the centre of `C₀(q)`, `(a, b) ↦ a (1 - z) + b z`.
+  the centre of `C₀(q)`, `(a, b) ↦ a (1 - z) + b z`, evaluated by
+  `Prod.coe_splitEvenProdEquivCenterEven_apply`.
 
 ## Main results
 
@@ -62,7 +67,7 @@ the base change map of even Clifford algebras sends `z` to `z`.
   `TauCeti.spinAction_one_sub_splitEvenCentralIdempotent_one`: `z` kills the vacuum `1 ∈ ⋀ Rⁿ` of
   the Fock module and `1 - z` fixes it.
 * `TauCeti.mem_center_even_splitEvenForm_iff`: the centre of `C₀(q)` is `R (1 - z) + R z`.
-* `TauCeti.map_splitEvenCentralIdempotent_of_swap`: an algebra endomorphism of `C(q)` exchanging
+* `AlgHom.map_splitEvenCentralIdempotent_of_swap`: an algebra endomorphism of `C(q)` exchanging
   the idempotents `eⱼ fⱼ`, `fⱼ eⱼ` of one pair and fixing those of the others sends `z` to `1 - z`;
   for instance the map induced by an isometry swapping `eⱼ` and `fⱼ` and fixing the others.
 * `TauCeti.splitEvenEvenBaseChange_splitEvenCentralIdempotent`: `z` is compatible with base change.
@@ -148,46 +153,59 @@ private theorem one_sub_parity_cons (i : Fin n) (l : List (Fin n)) :
   rw [coe_parity_cons, ← one_sub_cEF i]
   noncomm_ring
 
-/-- An element commuting with the idempotents of every pair in `l` commutes with the parity
-element of `l`. -/
+/-- `1 - fᵢ eᵢ = eᵢ fᵢ`. -/
+private theorem one_sub_cFE (i : Fin n) : 1 - (cFE R i : CliffordAlgebra q) = cEF R i := by
+  rw [← one_sub_cEF i, sub_sub_cancel]
+
+/-- An element commuting with `eᵢ fᵢ` commutes with `fᵢ eᵢ = 1 - eᵢ fᵢ`. -/
+private theorem commute_cFE_of_commute_cEF {g : CliffordAlgebra q} {i : Fin n}
+    (h : Commute g (cEF R i)) : Commute g (cFE R i) := by
+  rw [← one_sub_cEF]
+  exact (Commute.one_right g).sub_right h
+
+/-- An algebra endomorphism sends `fᵢ eᵢ = 1 - eᵢ fᵢ` to `1` minus the image of `eᵢ fᵢ`. -/
+private theorem map_cFE (φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q) (i : Fin n) :
+    φ (cFE R i) = 1 - φ (cEF R i) := by
+  rw [← one_sub_cEF, map_sub, map_one]
+
+/-- An element commuting with the idempotent `eᵢ fᵢ` of every pair in `l` commutes with the
+parity element of `l`. -/
 private theorem commute_parity_of_forall {g : CliffordAlgebra q} {l : List (Fin n)}
-    (h₁ : ∀ i ∈ l, Commute g (cEF R i)) (h₂ : ∀ i ∈ l, Commute g (cFE R i)) :
-    Commute g (parity R n l : CliffordAlgebra q) := by
+    (h : ∀ i ∈ l, Commute g (cEF R i)) : Commute g (parity R n l : CliffordAlgebra q) := by
   induction l with
   | nil => rw [coe_parity_nil]; exact Commute.zero_right g
   | cons i l ih =>
-    have ih' := ih (fun k hk ↦ h₁ k (List.mem_cons_of_mem i hk))
-      (fun k hk ↦ h₂ k (List.mem_cons_of_mem i hk))
+    have ih' := ih fun k hk ↦ h k (List.mem_cons_of_mem i hk)
+    have hi := h i List.mem_cons_self
     rw [coe_parity_cons]
-    exact (ih'.mul_right (h₂ i List.mem_cons_self)).add_right
-      (((Commute.one_right g).sub_right ih').mul_right (h₁ i List.mem_cons_self))
+    exact (ih'.mul_right (commute_cFE_of_commute_cEF hi)).add_right
+      (((Commute.one_right g).sub_right ih').mul_right hi)
 
-/-- An element that swaps the two idempotents of the pair `j` and commutes with those of every
-other pair semiconjugates the parity element of a duplicate-free list containing `j` to its
-complement. -/
+/-- An element that swaps `eⱼ fⱼ` into `fⱼ eⱼ` and commutes with `eᵢ fᵢ` for every other pair
+semiconjugates the parity element of a duplicate-free list containing `j` to its complement. -/
 private theorem semiconjBy_parity {g : CliffordAlgebra q} {j : Fin n}
-    (hEF : SemiconjBy g (cEF R j) (cFE R j)) (hFE : SemiconjBy g (cFE R j) (cEF R j))
-    (h₁ : ∀ i ≠ j, Commute g (cEF R i)) (h₂ : ∀ i ≠ j, Commute g (cFE R i)) {l : List (Fin n)}
-    (hl : l.Nodup) (hj : j ∈ l) :
+    (hj : SemiconjBy g (cEF R j) (cFE R j)) (h : ∀ i ≠ j, Commute g (cEF R i))
+    {l : List (Fin n)} (hl : l.Nodup) (hjl : j ∈ l) :
     SemiconjBy g (parity R n l : CliffordAlgebra q) (1 - parity R n l) := by
+  have hj' : SemiconjBy g (cFE R j) (cEF R j) := by
+    simpa only [one_sub_cEF, one_sub_cFE] using (SemiconjBy.one_right g).sub_right hj
   induction l with
-  | nil => simp at hj
+  | nil => simp at hjl
   | cons i l ih =>
     rw [List.nodup_cons] at hl
     rw [one_sub_parity_cons, coe_parity_cons]
-    rcases List.mem_cons.1 hj with rfl | hjl
+    rcases List.mem_cons.1 hjl with rfl | hjl
     · have hc : Commute g (parity R n l : CliffordAlgebra q) :=
-        commute_parity_of_forall (fun k hk ↦ h₁ k (ne_of_mem_of_not_mem hk hl.1))
-          (fun k hk ↦ h₂ k (ne_of_mem_of_not_mem hk hl.1))
-      exact (SemiconjBy.mul_right hc hFE).add_right
-        (SemiconjBy.mul_right ((Commute.one_right g).sub_right hc) hEF)
+        commute_parity_of_forall fun k hk ↦ h k (ne_of_mem_of_not_mem hk hl.1)
+      exact (SemiconjBy.mul_right hc hj').add_right
+        (SemiconjBy.mul_right ((Commute.one_right g).sub_right hc) hj)
     · have hij : i ≠ j := fun h ↦ hl.1 (h ▸ hjl)
       have ih' := ih hl.2 hjl
       have ih'' : SemiconjBy g (1 - (parity R n l : CliffordAlgebra q)) (parity R n l) := by
         simpa only [sub_sub_cancel] using SemiconjBy.sub_right (Commute.one_right g) ih'
       rw [add_comm ((parity R n l : CliffordAlgebra q) * cEF R i)]
-      exact (SemiconjBy.mul_right ih' (h₂ i hij)).add_right
-        (SemiconjBy.mul_right ih'' (h₁ i hij))
+      exact (SemiconjBy.mul_right ih' (commute_cFE_of_commute_cEF (h i hij))).add_right
+        (SemiconjBy.mul_right ih'' (h i hij))
 
 /-! ### The generators against the idempotents -/
 
@@ -198,11 +216,6 @@ private theorem commute_ι_vecE_cEF {i j : Fin n} (hij : i ≠ j) :
   (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_left hij))
     (isOrtho_polarBilin.mp (h.polar_right_left_of_ne hij))).symm
 
-private theorem commute_ι_vecE_cFE {i j : Fin n} (hij : i ≠ j) :
-    Commute (ι q (vecE R n j)) (cFE R i) := by
-  rw [← one_sub_cEF]
-  exact (Commute.one_right _).sub_right (commute_ι_vecE_cEF hij)
-
 /-- `fⱼ` commutes with the idempotents of every other pair. -/
 private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (vecF R n j)) (cEF R i) :=
@@ -210,30 +223,16 @@ private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
   (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))
     (isOrtho_polarBilin.mp (h.polar_right_right hij))).symm
 
-private theorem commute_ι_vecF_cFE {i j : Fin n} (hij : i ≠ j) :
-    Commute (ι q (vecF R n j)) (cFE R i) := by
-  rw [← one_sub_cEF]
-  exact (Commute.one_right _).sub_right (commute_ι_vecF_cEF hij)
-
 /-- `eⱼ (eⱼ fⱼ) = 0 = (fⱼ eⱼ) eⱼ`. -/
 private theorem semiconjBy_ι_vecE_cEF (j : Fin n) :
     SemiconjBy (ι q (vecE R n j)) (cEF R j) (cFE R j) := by
   rw [SemiconjBy, cEF, cFE, ← mul_assoc, mul_assoc _ _ (ι q (vecE R n j)), ι_sq_scalar,
     (isHyperbolicFamily_splitEvenForm R n).left_isotropic, map_zero, zero_mul, mul_zero]
 
-private theorem semiconjBy_ι_vecE_cFE (j : Fin n) :
-    SemiconjBy (ι q (vecE R n j)) (cFE R j) (cEF R j) :=
-  (mul_assoc _ _ _).symm
-
+/-- `fⱼ (eⱼ fⱼ) = (fⱼ eⱼ) fⱼ`. -/
 private theorem semiconjBy_ι_vecF_cEF (j : Fin n) :
     SemiconjBy (ι q (vecF R n j)) (cEF R j) (cFE R j) :=
   (mul_assoc _ _ _).symm
-
-/-- `fⱼ (fⱼ eⱼ) = 0 = (eⱼ fⱼ) fⱼ`. -/
-private theorem semiconjBy_ι_vecF_cFE (j : Fin n) :
-    SemiconjBy (ι q (vecF R n j)) (cFE R j) (cEF R j) := by
-  rw [SemiconjBy, cEF, cFE, ← mul_assoc, mul_assoc _ _ (ι q (vecF R n j)), ι_sq_scalar,
-    (isHyperbolicFamily_splitEvenForm R n).right_isotropic, map_zero, zero_mul, mul_zero]
 
 /-! ### Idempotence -/
 
@@ -256,16 +255,13 @@ private theorem cFE_mul_cEF (i : Fin n) : cFE R i * cEF R i = 0 := by
 /-- The parity element of a list avoiding `i` commutes with the idempotents of the pair `i`. -/
 private theorem commute_parity_cEF {i : Fin n} {l : List (Fin n)} (hi : i ∉ l) :
     Commute (parity R n l : CliffordAlgebra q) (cEF R i) := by
-  refine (commute_parity_of_forall (fun k hk ↦ ?_) (fun k hk ↦ ?_)).symm
-  · have hki : k ≠ i := ne_of_mem_of_not_mem hk hi
-    exact (commute_ι_vecE_cEF hki).mul_left (commute_ι_vecF_cEF hki)
-  · have hki : k ≠ i := ne_of_mem_of_not_mem hk hi
-    exact (commute_ι_vecE_cFE hki).mul_left (commute_ι_vecF_cFE hki)
+  refine (commute_parity_of_forall fun k hk ↦ ?_).symm
+  have hki : k ≠ i := ne_of_mem_of_not_mem hk hi
+  exact (commute_ι_vecE_cEF hki).mul_left (commute_ι_vecF_cEF hki)
 
 private theorem commute_parity_cFE {i : Fin n} {l : List (Fin n)} (hi : i ∉ l) :
-    Commute (parity R n l : CliffordAlgebra q) (cFE R i) := by
-  rw [← one_sub_cEF]
-  exact (Commute.one_right _).sub_right (commute_parity_cEF hi)
+    Commute (parity R n l : CliffordAlgebra q) (cFE R i) :=
+  commute_cFE_of_commute_cEF (commute_parity_cEF hi)
 
 /-- The parity element of a duplicate-free list is idempotent. -/
 private theorem isIdempotentElem_parity {l : List (Fin n)} (hl : l.Nodup) :
@@ -283,12 +279,10 @@ private theorem isIdempotentElem_parity {l : List (Fin n)} (hl : l.Nodup) :
       (Commute.one_left _).sub_left hEF
     have h₁ : (parity R n l : CliffordAlgebra q) * cFE R i *
         ((1 - (parity R n l : CliffordAlgebra q)) * cEF R i) = 0 := by
-      rw [mul_assoc, ← mul_assoc (cFE R i), ← hFE'.eq, mul_assoc, cFE_mul_cEF, mul_zero,
-        mul_zero]
+      rw [hFE'.symm.mul_mul_mul_comm, cFE_mul_cEF, mul_zero]
     have h₂ : (1 - (parity R n l : CliffordAlgebra q)) * cEF R i *
         ((parity R n l : CliffordAlgebra q) * cFE R i) = 0 := by
-      rw [mul_assoc, ← mul_assoc (cEF R i), ← hEF.eq, mul_assoc, cEF_mul_cFE, mul_zero,
-        mul_zero]
+      rw [hEF.symm.mul_mul_mul_comm, cEF_mul_cFE, mul_zero]
     rw [coe_parity_cons]
     exact (hz.mul_of_commute hFE (isIdempotentElem_cFE i)).add
       (hz.one_sub.mul_of_commute hEF' (isIdempotentElem_cEF i)) (by rw [h₁, h₂, add_zero])
@@ -352,13 +346,11 @@ theorem ι_mul_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
   rintro (j | j)
   · simp only [splitEvenDualBasis_inl, hproj, LinearMap.coe_comp, Function.comp_apply,
       LinearMap.mulRight_apply, LinearMap.mulLeft_apply, coe_splitEvenCentralIdempotent]
-    exact semiconjBy_parity (semiconjBy_ι_vecF_cEF j) (semiconjBy_ι_vecF_cFE j)
-      (fun i hij ↦ commute_ι_vecF_cEF hij) (fun i hij ↦ commute_ι_vecF_cFE hij)
+    exact semiconjBy_parity (semiconjBy_ι_vecF_cEF j) (fun i hij ↦ commute_ι_vecF_cEF hij)
       (List.nodup_finRange n) (hj j)
   · simp only [splitEvenDualBasis_inr, LinearMap.coe_comp, Function.comp_apply,
       LinearMap.mulRight_apply, LinearMap.mulLeft_apply, coe_splitEvenCentralIdempotent]
-    exact semiconjBy_parity (semiconjBy_ι_vecE_cEF j) (semiconjBy_ι_vecE_cFE j)
-      (fun i hij ↦ commute_ι_vecE_cEF hij) (fun i hij ↦ commute_ι_vecE_cFE hij)
+    exact semiconjBy_parity (semiconjBy_ι_vecE_cEF j) (fun i hij ↦ commute_ι_vecE_cEF hij)
       (List.nodup_finRange n) (hj j)
 
 /-- The complement `1 - z` is exchanged with `z` by every vector: `v (1 - z) = z v`. -/
@@ -407,24 +399,24 @@ private theorem spinAction_cEF_one (i : Fin n) :
     spinAction q (splitEvenPolarization R n) (cEF R i) 1 = 0 := by
   have hf : vecF R n i =
       ((⟨vecF R n i, vecF_mem_W' i⟩ : (splitEvenPolarization R n).W') : SplitEvenSpace R n) := rfl
-  rw [cEF, map_mul, mul_apply_eq_comp, hf, spinAction_ι_contract, contractLeft_one, map_zero]
+  rw [cEF, map_mul, mul_apply_eq_comp, hf, spinAction_ι_contract]
+  simp
 
 /-- `fᵢ eᵢ = 1 - eᵢ fᵢ` fixes the vacuum `1 ∈ ⋀W`. -/
 private theorem spinAction_cFE_one (i : Fin n) :
     spinAction q (splitEvenPolarization R n) (cFE R i) 1 = 1 := by
-  rw [← one_sub_cEF, map_sub, LinearMap.sub_apply,
-    map_one (spinAction q (splitEvenPolarization R n)), one_apply_eq_self, spinAction_cEF_one,
-    sub_zero]
+  rw [← one_sub_cEF]
+  simp only [map_sub, map_one, LinearMap.sub_apply, one_apply_eq_self, spinAction_cEF_one, sub_zero]
 
 /-- The parity element kills the vacuum. -/
 private theorem spinAction_parity_one (l : List (Fin n)) :
     spinAction q (splitEvenPolarization R n) (parity R n l) 1 = 0 := by
   induction l with
-  | nil => rw [coe_parity_nil, map_zero, LinearMap.zero_apply]
+  | nil => simp only [coe_parity_nil, map_zero, LinearMap.zero_apply]
   | cons i l ih =>
-    rw [coe_parity_cons, map_add, LinearMap.add_apply, map_mul _ _ (cFE R i),
-      map_mul _ _ (cEF R i), mul_apply_eq_comp, mul_apply_eq_comp, spinAction_cFE_one,
-      spinAction_cEF_one, ih, map_zero, add_zero]
+    rw [coe_parity_cons]
+    simp only [map_add, map_mul _ _ (cFE R i), map_mul _ _ (cEF R i), LinearMap.add_apply,
+      mul_apply_eq_comp, spinAction_cFE_one, spinAction_cEF_one, ih, map_zero, add_zero]
 
 /-- **`z` kills the vacuum** `1 ∈ ⋀ Rⁿ` of the Fock module of the split polarization. -/
 @[simp]
@@ -442,14 +434,11 @@ theorem spinAction_one_sub_splitEvenCentralIdempotent_one :
 /-- An element of `C(q)` commuting with every vector is a scalar. -/
 private theorem exists_eq_algebraMap_of_forall_commute {X : CliffordAlgebra q}
     (hX : ∀ v, Commute (ι q v) X) : ∃ a : R, X = algebraMap R _ a := by
-  have hc : ∀ y, Commute y X := fun y ↦ by
-    induction y using CliffordAlgebra.induction with
-    | algebraMap r => exact Algebra.commute_algebraMap_left r X
-    | ι v => exact hX v
-    | mul a b ha hb => exact ha.mul_left hb
-    | add a b ha hb => exact ha.add_left hb
+  have hc (y : CliffordAlgebra q) : Commute X y :=
+    Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+      (by rw [CliffordAlgebra.adjoin_range_ι]; trivial) (by rintro _ ⟨v, rfl⟩; exact (hX v).symm)
   have hX' : X ∈ Subalgebra.center R (CliffordAlgebra q) :=
-    Subalgebra.mem_center_iff.2 fun y ↦ (hc y).eq
+    Subalgebra.mem_center_iff.2 fun y ↦ (hc y).eq.symm
   rw [center_cliffordAlgebra_eq_bot_of_line_eq_bot _ (splitEvenPolarization_line R n),
     Algebra.mem_bot] at hX'
   obtain ⟨a, rfl⟩ := hX'
@@ -600,7 +589,7 @@ noncomputable def splitEvenProdEquivCenterEven [NeZero n] :
 
 /-- The isomorphism `R × R ≃ Z(C₀(q))` sends `(a, b)` to `a (1 - z) + b z`. -/
 @[simp]
-theorem coe_splitEvenProdEquivCenterEven_apply [NeZero n] (x : R × R) :
+theorem _root_.Prod.coe_splitEvenProdEquivCenterEven_apply [NeZero n] (x : R × R) :
     (splitEvenProdEquivCenterEven R n x : even q) =
       x.1 • (1 - splitEvenCentralIdempotent R n) + x.2 • splitEvenCentralIdempotent R n := by
   rw [splitEvenProdEquivCenterEven, ← prodToEven_apply]
@@ -608,39 +597,35 @@ theorem coe_splitEvenProdEquivCenterEven_apply [NeZero n] (x : R × R) :
 
 /-! ### Isometries and base change -/
 
-/-- An algebra endomorphism fixing the idempotents of every pair in `l` fixes the parity
-element of `l`. -/
+/-- An algebra endomorphism fixing `eᵢ fᵢ` for every pair in `l` fixes the parity element of
+`l`. -/
 private theorem map_parity_of_forall (φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q)
-    {l : List (Fin n)} (h₁ : ∀ i ∈ l, φ (cEF R i) = cEF R i)
-    (h₂ : ∀ i ∈ l, φ (cFE R i) = cFE R i) :
+    {l : List (Fin n)} (h : ∀ i ∈ l, φ (cEF R i) = cEF R i) :
     φ (parity R n l : CliffordAlgebra q) = parity R n l := by
   induction l with
   | nil => rw [coe_parity_nil, map_zero]
   | cons i l ih =>
     rw [coe_parity_cons, map_add, map_mul φ _ (cFE R i), map_mul φ _ (cEF R i), map_sub, map_one,
-      ih (fun k hk ↦ h₁ k (List.mem_cons_of_mem i hk))
-        (fun k hk ↦ h₂ k (List.mem_cons_of_mem i hk)),
-      h₁ i List.mem_cons_self, h₂ i List.mem_cons_self]
+      ih fun k hk ↦ h k (List.mem_cons_of_mem i hk), map_cFE, h i List.mem_cons_self,
+      one_sub_cEF]
 
-/-- An algebra endomorphism exchanging the two idempotents of the pair `j` and fixing those of
-every other pair sends the parity element of a duplicate-free list containing `j` to its
-complement. -/
+/-- An algebra endomorphism sending `eⱼ fⱼ` to `fⱼ eⱼ` and fixing `eᵢ fᵢ` for every other pair
+sends the parity element of a duplicate-free list containing `j` to its complement. -/
 private theorem map_parity_of_swap (φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q) {j : Fin n}
-    (hEF : φ (cEF R j) = cFE R j) (hFE : φ (cFE R j) = cEF R j)
-    (h₁ : ∀ i ≠ j, φ (cEF R i) = cEF R i) (h₂ : ∀ i ≠ j, φ (cFE R i) = cFE R i)
-    {l : List (Fin n)} (hl : l.Nodup) (hj : j ∈ l) :
+    (hj : φ (cEF R j) = cFE R j) (h : ∀ i ≠ j, φ (cEF R i) = cEF R i)
+    {l : List (Fin n)} (hl : l.Nodup) (hjl : j ∈ l) :
     φ (parity R n l : CliffordAlgebra q) = 1 - parity R n l := by
   induction l with
-  | nil => simp at hj
+  | nil => simp at hjl
   | cons i l ih =>
     rw [List.nodup_cons] at hl
     rw [one_sub_parity_cons, coe_parity_cons, map_add, map_mul φ _ (cFE R i),
-      map_mul φ _ (cEF R i), map_sub, map_one]
-    rcases List.mem_cons.1 hj with rfl | hjl
-    · rw [map_parity_of_forall φ (fun k hk ↦ h₁ k (ne_of_mem_of_not_mem hk hl.1))
-        (fun k hk ↦ h₂ k (ne_of_mem_of_not_mem hk hl.1)), hEF, hFE]
+      map_mul φ _ (cEF R i), map_sub, map_one, map_cFE]
+    rcases List.mem_cons.1 hjl with rfl | hjl
+    · rw [map_parity_of_forall φ fun k hk ↦ h k (ne_of_mem_of_not_mem hk hl.1), hj,
+        one_sub_cFE]
     · have hij : i ≠ j := fun h ↦ hl.1 (h ▸ hjl)
-      rw [ih hl.2 hjl, h₁ i hij, h₂ i hij, sub_sub_cancel, add_comm]
+      rw [ih hl.2 hjl, h i hij, one_sub_cEF, sub_sub_cancel, add_comm]
 
 /-- **An algebra endomorphism exchanging the idempotents of one hyperbolic pair exchanges the two
 central idempotents.** Write `eᵢ = (0, δᵢ)` and `fᵢ = (δᵢ*, 0)`. If an `R`-algebra endomorphism
@@ -650,19 +635,15 @@ This applies to `CliffordAlgebra.map f` for an isometry `f` of `q` that swaps `e
 fixes `eᵢ` and `fᵢ` for `i ≠ j`. For `n = 1`, where `q = xy`, such an `f` is the swap of the two
 coordinates, so over every ring the swap exchanges the two idempotents `z` and `1 - z` of the centre
 of `C₀(q)`, and with them its two factors, also over `𝔽₂`, where it has determinant `1`. -/
-theorem map_splitEvenCentralIdempotent_of_swap (φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q)
-    {j : Fin n}
+theorem _root_.AlgHom.map_splitEvenCentralIdempotent_of_swap
+    (φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q) {j : Fin n}
     (hj : φ (ι q (0, Pi.single j 1) * ι q (LinearMap.proj j, 0)) =
       ι q (LinearMap.proj j, 0) * ι q (0, Pi.single j 1))
     (hi : ∀ i ≠ j, φ (ι q (0, Pi.single i 1) * ι q (LinearMap.proj i, 0)) =
       ι q (0, Pi.single i 1) * ι q (LinearMap.proj i, 0)) :
     φ (splitEvenCentralIdempotent R n : CliffordAlgebra q) =
       1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
-  have hφ (i : Fin n) : φ (cFE R i) = 1 - φ (cEF R i) := by
-    rw [← one_sub_cEF, map_sub, map_one]
-  map_parity_of_swap φ hj (by rw [hφ, hj]; exact sub_eq_iff_eq_add.2 (cEF_add_cFE j).symm) hi
-    (fun i hij ↦ by rw [hφ, hi i hij, one_sub_cEF]) (List.nodup_finRange n)
-    (List.mem_finRange j)
+  map_parity_of_swap φ hj hi (List.nodup_finRange n) (List.mem_finRange j)
 
 section BaseChange
 
@@ -680,12 +661,9 @@ private theorem splitEvenSpaceBaseChange_vecE (i : Fin n) :
 
 private theorem splitEvenSpaceBaseChange_vecF (i : Fin n) :
     splitEvenSpaceBaseChange R S n (vecF R n i) = vecF S n i := by
-  refine Prod.ext (LinearMap.ext fun y ↦ ?_) (funext fun k ↦ ?_)
-  · rw [splitEvenSpaceBaseChange_fst_apply, Finset.sum_eq_single i]
-    · simp
-    · intro b _ hb
-      simp [Pi.single_eq_of_ne' hb]
-    · simp
+  refine Prod.ext ((Pi.basisFun S (Fin n)).ext fun j ↦ ?_) (funext fun k ↦ ?_)
+  · rw [Pi.basisFun_apply, splitEvenSpaceBaseChange_fst_single]
+    simp [Pi.single_apply, apply_ite (algebraMap R S)]
   · simp
 
 private theorem splitEvenEvenBaseChange_parity (l : List (Fin n)) :
@@ -725,49 +703,26 @@ theorem one_sub_coe_splitEvenCentralIdempotent_one :
   rw [coe_splitEvenCentralIdempotent_one]
   exact one_sub_cEF 0
 
-/-- Every vector of the split plane is `x e + y f`. -/
-private theorem eq_smul_vecE_add_smul_vecF (m : SplitEvenSpace R 1) :
-    m = m.2 0 • vecE R 1 0 + m.1 (Pi.single 0 1) • vecF R 1 0 := by
-  have hy (y : Fin 1 → R) : y = y 0 • Pi.single 0 1 := by
-    funext k
-    fin_cases k
-    simp
-  refine Prod.ext (LinearMap.ext fun y ↦ ?_) (funext fun k ↦ ?_)
-  · conv_lhs => rw [hy y]
-    simp [mul_comm]
-  · fin_cases k
-    simp
-
-/-- For `n = 1` a product of two vectors lies in the image of `R × R`. -/
-private theorem ι_mul_ι_mem_range_one (m₁ m₂ : SplitEvenSpace R 1) :
-    ι _ m₁ * ι _ m₂ ∈ ((even (splitEvenForm R 1)).val.comp (prodToEven R 1)).range := by
-  refine (AlgHom.mem_range _).2
-    ⟨(m₁.1 (Pi.single 0 1) * m₂.2 0, m₁.2 0 * m₂.1 (Pi.single 0 1)), ?_⟩
-  rw [AlgHom.comp_apply, Subalgebra.coe_val, prodToEven_apply, coe_smul_one_sub_add_smul,
-    one_sub_coe_splitEvenCentralIdempotent_one, coe_splitEvenCentralIdempotent_one,
-    eq_smul_vecE_add_smul_vecF m₁, eq_smul_vecE_add_smul_vecF m₂]
-  simp only [map_add, map_smul, add_mul, mul_add, smul_mul_smul_comm, ι_sq_scalar,
-    (isHyperbolicFamily_splitEvenForm R 1).left_isotropic,
-    (isHyperbolicFamily_splitEvenForm R 1).right_isotropic, map_zero, smul_zero, add_zero, zero_add,
-    Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add]
-  simp [vecE, vecF, add_comm, mul_comm]
-
 /-- **For `n = 1` the even Clifford algebra is its own centre**: `C₀(xy) = Z(C₀(xy)) ≅ R × R`. -/
 theorem center_even_splitEvenForm_one_eq_top :
     Subalgebra.center R (even (splitEvenForm R 1)) = ⊤ := by
-  have key : ∀ y ∈ evenOdd (splitEvenForm R 1) 0,
-      y ∈ ((even (splitEvenForm R 1)).val.comp (prodToEven R 1)).range := fun y hy ↦ by
-    induction y, hy using even_induction with
-    | algebraMap r => exact Subalgebra.algebraMap_mem _ r
-    | add x y _ _ hx hy => exact add_mem hx hy
-    | ι_mul_ι_mul m₁ m₂ x _ hx => exact mul_mem (ι_mul_ι_mem_range_one m₁ m₂) hx
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  have hx : (x : CliffordAlgebra (splitEvenForm R 1)) ∈ evenOdd (splitEvenForm R 1) 0 := by
-    rw [← even_toSubmodule, Subalgebra.mem_toSubmodule]
-    exact x.property
-  obtain ⟨p, hp⟩ := (AlgHom.mem_range _).1 (key _ hx)
-  exact mem_center_even_splitEvenForm_iff.2 ⟨p.1, p.2, Subtype.ext (hp.symm.trans
-    (congrArg Subtype.val (prodToEven_apply p)))⟩
+  have hspan : Submodule.span R {vecE R 1 0, vecF R 1 0} = ⊤ := by
+    have hproj : (Pi.basisFun R (Fin 1)).coord 0 = LinearMap.proj 0 :=
+      LinearMap.ext fun x ↦ by simp [Module.Basis.coord_apply]
+    have hrange : Set.range (splitEvenDualBasis R 1) = {vecE R 1 0, vecF R 1 0} := by
+      ext x
+      simp only [Set.mem_range, Sum.exists, Fin.exists_fin_one, splitEvenDualBasis_inl,
+        splitEvenDualBasis_inr, hproj, Set.mem_insert_iff, Set.mem_singleton_iff]
+      constructor <;> rintro (rfl | rfl) <;> simp [vecE, vecF]
+    rw [← hrange, (splitEvenDualBasis R 1).span_eq]
+  have h := isHyperbolicFamily_splitEvenForm R 1
+  refine eq_top_iff.2 fun x _ ↦ mem_center_even_splitEvenForm_iff.2 ?_
+  obtain ⟨a, b, hx⟩ := exists_eq_smul_add_smul_of_mem_even_of_polar_eq_one hspan
+    (h.left_isotropic 0) (h.right_isotropic 0) (h.polar_left_right 0) x.property
+  refine ⟨a, b, Subtype.ext ?_⟩
+  rw [coe_smul_one_sub_add_smul, one_sub_coe_splitEvenCentralIdempotent_one,
+    coe_splitEvenCentralIdempotent_one]
+  exact hx.trans (add_comm _ _)
 
 end RankTwo
 

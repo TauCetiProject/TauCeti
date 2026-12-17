@@ -14,6 +14,8 @@ public import TauCeti.RepresentationTheory.Spin.Dimension
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 -- Private: `LinearMap.ofIsCompl` and its evaluation lemmas are used only inside proofs.
 import Mathlib.LinearAlgebra.Projection
+-- Private: the hyperbolic basis `SpinPolarizationData.typeDBasis` is used only inside a proof.
+import TauCeti.RepresentationTheory.Spin.Polarization.EvenBasis
 -- Private: `IsSimpleRing.of_ringEquiv` is used only inside a proof.
 import Mathlib.RingTheory.SimpleRing.Congr
 
@@ -189,16 +191,12 @@ theorem spinAction_injective_of_line_eq_bot [Module.Free K P.W] [Module.Finite K
   rcases subsingleton_or_nontrivial K with hK | hK
   · have : Subsingleton (CliffordAlgebra Q) := Module.subsingleton K _
     exact Function.injective_of_subsingleton _
-  have : Subsingleton P.line := Submodule.subsingleton_iff_eq_bot.2 hline
-  -- A basis of `V` indexed by two copies of that of `W`, through the polarization.
+  -- The hyperbolic basis of `V`, indexed by two copies of a basis of `W`.
   let b := Module.Free.chooseBasis K P.W
-  let bV : Basis ((Free.ChooseBasisIndex K P.W ⊕ Free.ChooseBasisIndex K P.W) ⊕ Empty) K V :=
-    ((b.prod (P.dualBasis b)).prod (Basis.empty P.line)).map P.decompositionEquiv
-  have : Module.Free K V := .of_basis bV
-  have : Module.Finite K V := .of_basis bV
+  have : Module.Free K V := .of_basis (P.typeDBasis b hline)
+  have : Module.Finite K V := .of_basis (P.typeDBasis b hline)
   have hV : finrank K V = finrank K P.W + finrank K P.W := by
-    rw [finrank_eq_card_basis bV, finrank_eq_card_basis b]
-    simp
+    rw [finrank_eq_card_basis (P.typeDBasis b hline), finrank_eq_card_basis b, Fintype.card_sum]
   refine (OrzechProperty.bijective_of_surjective_of_finrank_le (spinAction Q P).toLinearMap
     (spinAction_surjective P) (le_of_eq ?_)).1
   rw [CliffordAlgebra.finrank_eq_two_pow, Module.finrank_linearMap,
