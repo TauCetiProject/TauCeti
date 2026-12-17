@@ -85,7 +85,7 @@ theorem isolatedRootProjection_apply_of_mem_eigenspace {x : M} (hx : x ∈ f.eig
   rw [isolatedRootProjection_def, LinearMap.smul_apply,
     aeval_apply_of_mem_apply_eq_smul (mem_eigenspace_iff.1 hx), smul_smul]
 
-/-- The kernel of the projection is the kernel of `q(f)`. -/
+/-- If `q(a)` is a unit, the kernel of `q(a)⁻¹ q(f)` is the kernel of `q(f)`. -/
 theorem ker_isolatedRootProjection (hq : IsUnit (q.eval a)) :
     LinearMap.ker (f.isolatedRootProjection a q) = LinearMap.ker (aeval f q) := by
   ext x
@@ -112,8 +112,8 @@ theorem genEigenspace_le_ker_isolatedRootProjection {n : ℕ} (hb : (X - C b) ^ 
   rw [LinearMap.mem_ker, isolatedRootProjection_def, LinearMap.smul_apply,
     aeval_apply_eq_zero_of_dvd hb hx, smul_zero]
 
-/-- A linear map `l` with `l ∘ f = a • l` does not change when it is composed with the projection
-of the isolated root `a`. -/
+/-- If `q(a)` is a unit, a linear map `l` with `l ∘ f = a • l` does not change when it is composed
+with the projection of the isolated root `a`. -/
 theorem comp_isolatedRootProjection {N : Type*} [AddCommGroup N] [Module R N]
     (hq : IsUnit (q.eval a)) {l : M →ₗ[R] N} (hl : l ∘ₗ f = a • l) :
     l ∘ₗ f.isolatedRootProjection a q = l := by

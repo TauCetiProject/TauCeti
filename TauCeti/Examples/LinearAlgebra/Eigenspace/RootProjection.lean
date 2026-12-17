@@ -93,8 +93,9 @@ example (hb : a ≠ b) (hc : a ≠ c) (x : Fin 4 → K) :
   rw [isolatedRootProjection_blockEnd (by simp [sub_eq_zero, hb, hc])]
   simp [derivative_mul, derivative_pow]
 
-/-- With only one factor `X - b`, the third basis vector is not killed when `n ≠ 0` and `b ≠ c`:
-the derivative of `(X - b) (X - c)` at `b` is `b - c`. -/
+/-- With only one factor `X - b`, the formula has a second term, because the derivative of
+`(X - b) (X - c)` at `b` is `b - c`. The term is nonzero at the third basis vector when `n ≠ 0` and
+`b ≠ c`. -/
 example (hb : a ≠ b) (hc : a ≠ c) (x : Fin 4 → K) :
     (blockEnd a b c n).isolatedRootProjection a ((X - C b) * (X - C c)) x =
       ![x 0, n * (b - c) * x 2 / ((a - b) * (a - c)), 0, 0] := by

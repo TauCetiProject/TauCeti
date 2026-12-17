@@ -423,7 +423,8 @@ and an additive map `φ` that is constant on the `K`-orbit of `g v`,
 `[K g K] v` has the same image `φ (g v)`, and when there are infinitely many both sides are `0`.
 For instance `φ` can be `K`-invariant, such as the pairing with a `K`-invariant vector under a
 `ρ`-invariant form, as in `TauCeti.RepresentationTheory.HeckeOperator.Adjoint`, or a projection onto
-coinvariants. It can also be equivariant under a subgroup containing `g`, as in
+coinvariants. It can also be equivariant under a subgroup `H` containing `g`, provided that
+`K ⊆ (H ∩ K) · g K g⁻¹` and that `H ∩ K` fixes `φ (g v)`, as in
 `TauCeti.RepresentationTheory.HeckeOperator.EquivariantMap`. -/
 theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+ M) {g : G}
     (hφ : ∀ k ∈ K, φ (ρ k (ρ g v)) = φ (ρ g v)) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :

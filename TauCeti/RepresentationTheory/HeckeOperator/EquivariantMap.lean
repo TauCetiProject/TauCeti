@@ -31,17 +31,19 @@ Iwahori subgroup of `GL_m` and the projection to the Jacquet module, the formula
 
 Now let `K₀ ⊇ K` be a subgroup with `G = H K₀`, and suppose that the kernel of `l` contains no
 nonzero subrepresentation of `ρ`. Then `l` is injective on the `K₀`-invariants
-(`Representation.IntertwiningMap.injOn_invariants`). Suppose also that `a = [K : K ∩ t K t⁻¹] c` is
-a simple root of the characteristic polynomial of `[K t K]` on the `K`-invariants, so that this
-polynomial is `(X - a) * q` with `q(a) ≠ 0`. Then the projection of the isolated root `a`
-(`Module.End.isolatedRootProjection`) maps the `K₀`-invariants, if they are nonzero, bijectively
-onto the `a`-eigenspace of `[K t K]`. The other roots may coincide, and `[K t K]` need not be
-diagonalizable.
+(`Representation.IntertwiningMap.injOn_invariants`). Suppose also that the coefficients are a field,
+that the `K`-invariants are finite-dimensional, that `σ(t)` is multiplication by `c`, and that
+`a = [K : K ∩ t K t⁻¹] c` is a simple root of the characteristic polynomial of `[K t K]` on the
+`K`-invariants, so that this polynomial is `(X - a) * q` with `q(a) ≠ 0`. Then the projection of the
+isolated root `a` (`Module.End.isolatedRootProjection`) maps the `K₀`-invariants, if they are
+nonzero, bijectively onto the `a`-eigenspace of `[K t K]`. The other roots may coincide, and
+`[K t K]` need not be diagonalizable.
 
 For an unramified principal series of a `p`-adic reductive group, `H` is a Borel subgroup, `σ` is a
-character, `l` is evaluation at `1`, `K₀` is hyperspecial and `K` is a parahoric subgroup. The
-result then says that the spherical line projects isomorphically onto the eigenspace of `[K t K]`
-for the eigenvalue `a`, if `a` is a simple root.
+character, `l` is evaluation at `1`, `K₀` is hyperspecial, `K ⊆ K₀` is a parahoric subgroup, and
+`t ∈ H` satisfies `K ⊆ (H ∩ K) · t K t⁻¹`. The condition `G = H K₀` is the Iwasawa decomposition.
+The result then says that the spherical line projects isomorphically onto the eigenspace of
+`[K t K]` for the eigenvalue `a`, if `a` is a simple root.
 
 The maps in `TauCeti.RepresentationTheory.Smooth.Exponent.UOperator`, which satisfy
 `l (ρ(t) (e_C v)) = ξ(t) • l v` for the average `e_C` over a compact subgroup `C`, are invariant
