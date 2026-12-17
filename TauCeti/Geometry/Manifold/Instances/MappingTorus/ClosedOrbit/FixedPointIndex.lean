@@ -75,8 +75,8 @@ function `ContinuousMap.lefschetzZeta`
 (`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`). So the specialized orbit zeta function of
 a perturbation with nondegenerate periodic points is the Lefschetz zeta function of the
 unperturbed map
-(`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta`), the
-homological zeta function of a degenerate map.
+(`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta`), even when
+that map is degenerate.
 
 ## Main results
 

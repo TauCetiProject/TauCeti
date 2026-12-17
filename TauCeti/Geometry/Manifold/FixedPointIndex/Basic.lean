@@ -69,8 +69,10 @@ on the manifold intrinsic, and no smooth structure is used:
   signs `sgn det (1 - df_x)` (`TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`).
 
 These local indices are the terms of the Lefschetz fixed-point formula
-`∑ₓ i(f, x) = ∑ₖ (-1) ^ k tr (f_* | Hₖ(M; ℚ))` for a self-map of a compact manifold with isolated
-fixed points (`TauCeti.intCast_finsum_localFixedPointIndex_eq_lefschetzNumber`). Applied to the
+`∑ₓ i(f, x) = ∑ₙ (-1) ^ n tr (f_* | Hₙ(M; k))`, over a field `k` in the universe of `M` (so over
+`ℚ` when `M : Type`), for a self-map with finitely many fixed points of a boundaryless manifold `M`
+which is a compact Euclidean neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.intCast_finsum_localFixedPointIndex_eq_lefschetzNumber`). Applied to the
 iterates of a surface map, that formula identifies the Lefschetz numbers of the iterates with counts
 of periodic points weighted by these indices.
 
