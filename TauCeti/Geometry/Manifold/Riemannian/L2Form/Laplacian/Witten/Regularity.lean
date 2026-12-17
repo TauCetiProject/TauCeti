@@ -179,7 +179,8 @@ theorem mem_range_toL2Form_of_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k 
 
 /-- **On a closed manifold, eigenforms of the Witten Laplacian are smooth eigenforms.** On a compact
 manifold, if `u` lies in the domain of the Witten Laplacian on `L²` forms and `Δ_t u = μ u`, then
-`u` is the class of a smooth form `α` with `Δ_t α = μ α`. -/
+`u` is the class of a smooth form `α` with `Δ_t α = μ α`. This is the Witten analogue of
+`TauCeti.L2Form.exists_toL2Form_eq_of_hodgeLaplacian_eq_smul`, with the same proof. -/
 theorem exists_toL2Form_eq_of_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + l = m)
     {u : (wittenLaplacian o f t hkl).domain} {μ : ℝ}
     (hu : wittenLaplacian o f t hkl u = μ • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) :

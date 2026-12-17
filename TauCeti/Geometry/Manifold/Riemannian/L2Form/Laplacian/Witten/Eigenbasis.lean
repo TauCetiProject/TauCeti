@@ -33,6 +33,11 @@ theory counts the low-lying eigenvalues of `Δ_t` as `t → ∞`.
 * **Smoothness.** An eigenform of `Δ_t` is the class of a smooth form `α` with `Δ_t α = μ α`, by
   elliptic regularity (`TauCeti.L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul`).
 
+The statement and its proof follow those of the eigenform decomposition of the Hodge Laplacian,
+`TauCeti.L2Form.exists_hilbertBasis_hodgeLaplacian_eq_smul` in
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Eigenbasis`, with the Witten Laplacian in
+place of the Hodge Laplacian.
+
 ## Main results
 
 * `TauCeti.L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul`: the eigenform decomposition, a
@@ -88,7 +93,8 @@ manifold without boundary, the space `L²Ωᵏ(M)` of square-integrable `k`-form
 * for every `C`, only finitely many `i` have `λ i ≤ C`;
 * every `b i` is the class of a smooth form `α` with `Δ_t α = λ i • α`.
 
-The basis is indexed by a set of `L²` forms, as in `exists_hilbertBasis`. -/
+The basis is indexed by a set of `L²` forms, as in `exists_hilbertBasis`. This is the Witten
+analogue of `TauCeti.L2Form.exists_hilbertBasis_hodgeLaplacian_eq_smul`, with the same proof. -/
 theorem exists_hilbertBasis_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + l = m) :
     ∃ (s : Set (L2Form 𝓘(ℝ, CoordinateSpace n) M k))
       (b : HilbertBasis s ℝ (L2Form 𝓘(ℝ, CoordinateSpace n) M k)) (lam : s → ℝ),
@@ -110,9 +116,8 @@ theorem exists_hilbertBasis_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + 
   -- The eigenvalues are nonnegative: `λ i = ⟪Δ_t (b i), b i⟫ ≥ 0`, as `‖b i‖ = 1`.
   have hlam (i : s) : 0 ≤ lam i := by
     obtain ⟨hi, h⟩ := hev' i
-    have h' := inner_wittenLaplacian_self_nonneg o f t hkl ⟨b i, hi⟩
-    rwa [h, real_inner_smul_left, real_inner_self_eq_norm_sq, b.orthonormal.1 i, one_pow,
-      mul_one] at h'
+    simpa [h, real_inner_smul_left, b.orthonormal.1 i] using
+      inner_wittenLaplacian_self_nonneg o f t hkl ⟨b i, hi⟩
   refine ⟨s, b, lam, hb, hev', hlam, hc.finite_setOf_le b hev hlam, fun i ↦ ?_⟩
   obtain ⟨hi, h⟩ := hev' i
   exact exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl h

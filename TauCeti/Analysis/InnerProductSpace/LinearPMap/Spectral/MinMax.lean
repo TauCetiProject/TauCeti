@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # Counting eigenvalues by the min-max principle
@@ -15,18 +16,20 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 Let `A` be a symmetric partial linear map on an inner product space with a Hilbert basis `b` of
 eigenvectors, `A (b k) = λ k • b k` with `λ k` real, as for a self-adjoint operator with compact
 resolvent. This file counts the eigenvalues of `A` below a level `c`, with multiplicity, by the
-quadratic form of `A`: the largest dimension of a subspace of the domain on which
-`re ⟪A u, u⟫ ≤ c ‖u‖²` is the number of basis vectors with `λ k ≤ c`, which is the dimension of
-the point-spectral subspace `A.pointSpectralSubspace (Set.Iic c)` spanned by the eigenvectors with
-eigenvalue at most `c`. This is the min-max principle in the form used to count eigenvalues
-through test subspaces, as in Witten's analytic proof of the Morse inequalities.
+quadratic form of `A`: when only finitely many `λ k` are at most `c`, the largest dimension of a
+subspace of the domain on which `re ⟪A u, u⟫ ≤ c ‖u‖²` is the number of basis vectors with
+`λ k ≤ c`, which is the dimension of the point-spectral subspace
+`A.pointSpectralSubspace (Set.Iic c)` spanned by the eigenvectors with eigenvalue at most `c`. This
+is the min-max principle in the form used to count eigenvalues through test subspaces, as in
+Witten's analytic proof of the Morse inequalities.
 
 * **Coordinates of eigenvectors.** An eigenvector of `A` with eigenvalue `μ` is orthogonal to the
   basis vectors `b k` with `λ k ≠ μ`
   (`LinearPMap.IsFormalAdjoint.inner_eq_zero_of_mem_graph_of_hilbertBasis`), so every vector of the
   point-spectral subspace selected by `Ω` is orthogonal to the `b k` with `λ k ∉ Ω`.
-* **Point-spectral subspaces.** When only finitely many `λ k` lie in `Ω`, the point-spectral
-  subspace selected by `Ω` is the span of the `b k` with `λ k ∈ Ω`
+* **Point-spectral subspaces.** The point-spectral subspace selected by `Ω` contains the `b k` with
+  `λ k ∈ Ω` (`LinearPMap.mem_pointSpectralSubspace_of_hilbertBasis`). When only finitely many
+  `λ k` lie in `Ω`, it is the span of these `b k`
   (`LinearPMap.IsFormalAdjoint.pointSpectralSubspace_eq_span_image_of_hilbertBasis`). In every case
   its dimension is the number of `k` with `λ k ∈ Ω`, both sides being `0` when there are infinitely
   many (`LinearPMap.IsFormalAdjoint.finrank_pointSpectralSubspace_of_hilbertBasis`).
@@ -72,10 +75,8 @@ theorem IsFormalAdjoint.inner_eq_zero_of_mem_graph_of_hilbertBasis (hA : A.IsFor
     (hx : (x, (μ : 𝕜) • x) ∈ A.graph) {k : κ} (hk : lam k ≠ μ) : ⟪b k, x⟫_𝕜 = 0 := by
   obtain ⟨hk', hAk⟩ := hb k
   have hxd := mem_domain_of_mem_graph hx
-  -- `λ k ⟪b k, x⟫ = ⟪A (b k), x⟫ = ⟪b k, A x⟫ = μ ⟪b k, x⟫`.
-  have h := hA ⟨b k, hk'⟩ ⟨x, hxd⟩
-  rw [hAk, ← (image_iff hxd).2 hx, inner_smul_left, inner_smul_right, conj_ofReal] at h
-  exact (mul_eq_mul_right_iff.1 h).resolve_left fun h' ↦ hk (ofReal_injective h')
+  exact hA.inner_eq_zero_of_apply_eq_smul (x := ⟨b k, hk'⟩) (y := ⟨x, hxd⟩) hAk
+    ((image_iff hxd).2 hx).symm (by exact_mod_cast hk)
 
 /-- Let `A` be symmetric with a Hilbert basis `b` of eigenvectors, `A (b k) = λ k • b k` with
 `λ k` real. Every vector of the point-spectral subspace of `A` selected by `Ω` is orthogonal to the
@@ -91,6 +92,14 @@ theorem IsFormalAdjoint.inner_eq_zero_of_mem_pointSpectralSubspace_of_hilbertBas
 
 /-! ### Point-spectral subspaces -/
 
+/-- Let `b` be a Hilbert basis of eigenvectors of `A`, `A (b k) = λ k • b k` with `λ k` real. If
+`λ k ∈ Ω`, then `b k` lies in the point-spectral subspace of `A` selected by `Ω`. -/
+theorem mem_pointSpectralSubspace_of_hilbertBasis
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {Ω : Set ℝ} {k : κ}
+    (hk : lam k ∈ Ω) : b k ∈ A.pointSpectralSubspace Ω := by
+  obtain ⟨hk', hAk⟩ := hb k
+  exact mem_pointSpectralSubspace_of_mem_graph hk (hAk ▸ A.mem_graph ⟨b k, hk'⟩)
+
 /-- Let `A` be symmetric with a Hilbert basis `b` of eigenvectors, `A (b k) = λ k • b k` with
 `λ k` real. If only finitely many `λ k` lie in `Ω`, the point-spectral subspace of `A` selected by
 `Ω` is the span of the basis vectors `b k` with `λ k ∈ Ω`. -/
@@ -103,8 +112,7 @@ theorem IsFormalAdjoint.pointSpectralSubspace_eq_span_image_of_hilbertBasis
     hA.inner_eq_zero_of_mem_pointSpectralSubspace_of_hilbertBasis b hb hx hk)
     (Submodule.span_le.2 ?_)
   rintro _ ⟨k, hk, rfl⟩
-  obtain ⟨hk', hAk⟩ := hb k
-  exact mem_pointSpectralSubspace_of_mem_graph hk (hAk ▸ A.mem_graph ⟨b k, hk'⟩)
+  exact mem_pointSpectralSubspace_of_hilbertBasis b hb hk
 
 /-- **Multiplicities in an eigenbasis.** Let `A` be symmetric with a Hilbert basis `b` of
 eigenvectors, `A (b k) = λ k • b k` with `λ k` real. The point-spectral subspace of `A` selected by
@@ -115,18 +123,9 @@ theorem IsFormalAdjoint.finrank_pointSpectralSubspace_of_hilbertBasis (hA : A.Is
     finrank 𝕜 (A.pointSpectralSubspace Ω) = {k | lam k ∈ Ω}.ncard := by
   by_cases hΩ : {k | lam k ∈ Ω}.Finite
   · rw [hA.pointSpectralSubspace_eq_span_image_of_hilbertBasis b hb hΩ, b.finrank_span_image]
-  rw [Set.Infinite.ncard hΩ]
-  refine finrank_of_not_finite fun hfin ↦ hΩ ?_
-  -- The basis vectors with eigenvalue in `Ω` form a linearly independent family in the
-  -- point-spectral subspace.
-  have hmem (k : {k | lam k ∈ Ω}) : b k ∈ A.pointSpectralSubspace Ω := by
-    obtain ⟨hk', hAk⟩ := hb k
-    exact mem_pointSpectralSubspace_of_mem_graph k.property (hAk ▸ A.mem_graph ⟨b k, hk'⟩)
-  have hli : LinearIndependent 𝕜 fun k : {k | lam k ∈ Ω} ↦
-      (⟨b k, hmem k⟩ : A.pointSpectralSubspace Ω) :=
-    LinearIndependent.of_comp (A.pointSpectralSubspace Ω).subtype
-      (b.orthonormal.linearIndependent.comp _ Subtype.val_injective)
-  exact Set.finite_coe_iff.1 hli.finite
+  rw [Set.Infinite.ncard hΩ, b.finrank_eq_zero_of_image_subset hΩ]
+  rintro _ ⟨k, hk, rfl⟩
+  exact mem_pointSpectralSubspace_of_hilbertBasis b hb hk
 
 /-! ### The quadratic form below a level -/
 
@@ -165,9 +164,9 @@ theorem IsFormalAdjoint.eq_zero_of_re_inner_le_of_hilbertBasis (hA : A.IsFormalA
   · exact hu k hk
   -- A nonnegative term is at most the sum, which is nonpositive.
   have hk' := (le_hasSum hsum k fun j _ ↦ hnonneg j).trans (sub_nonpos.2 hc)
-  rw [← sub_mul] at hk'
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm ((mul_nonpos_iff_pos_imp_nonpos.1 hk').1 (sub_pos.2 hk)) (sq_nonneg _)))
+  have h0 : ‖⟪b k, (u : E)⟫_𝕜‖ ^ 2 = 0 := by
+    nlinarith [sq_nonneg ‖⟪b k, (u : E)⟫_𝕜‖, sub_pos.2 hk]
+  simpa using h0
 
 /-- **The min-max bound.** Let `A` be symmetric with a Hilbert basis `b` of eigenvectors,
 `A (b k) = λ k • b k` with `λ k` real, and suppose only finitely many `λ k` are at most `c`. Every
@@ -189,10 +188,9 @@ theorem IsFormalAdjoint.rank_le_ncard_of_hilbertBasis (hA : A.IsFormalAdjoint A)
     refine hA.eq_zero_of_re_inner_le_of_hilbertBasis b hb ⟨u, hW u.property⟩ (fun k hk ↦ ?_)
       (hWc u u.property)
     simpa [φ] using congr_fun hu ⟨k, hk⟩
-  have h := LinearMap.lift_rank_le_of_injective φ hφ
-  rwa [rank_fun', Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff, ← Set.toFinset_card,
-    ← Set.ncard_eq_toFinset_card'] at h
-
+  have : FiniteDimensional 𝕜 W := Module.Finite.of_injective φ hφ
+  rw [← finrank_eq_rank, Set.ncard_eq_toFinset_card', Set.toFinset_card]
+  exact_mod_cast (LinearMap.finrank_le_finrank_of_injective hφ).trans_eq (by simp)
 
 /-- **Squeezing the eigenvalue count.** Let `A` be symmetric with a Hilbert basis `b` of
 eigenvectors, `A (b k) = λ k • b k` with `λ k` real, let `ε ≤ Λ`, and suppose only finitely many
