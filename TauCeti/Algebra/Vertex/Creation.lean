@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jin-Cheng Guu
+Authors: Fedor K. Popov, Jin-Cheng Guu
 -/
 module
 
@@ -21,8 +21,18 @@ The state-differentiation vacuum results used here are in `HasseDeriv.lean`:
 differentiation determine the negative vacuum coefficients under integer-action injectivity;
 vanishing of nonnegative vacuum modes is also needed for the complete vacuum comparison.
 
-We deeply thank Fedor K. Popov and Leonardo Rastelli for their foundational work and the
-maintained Lean VOA source. Adaptation by Jin-Cheng Guu, aided by Muse Spark and Codex.
+The underlying vacuum/translation comparison adapts Fedor K. Popov's Lean_VOA
+formalization of Leonardo Rastelli's mathematics: `VOA/Core/Identities.lean`, revision
+`faedf8eb9e3fe275d3ac09e645aac694e496e965`, declarations
+`VOA.VertexOperatorAlgebra.Y_T`, `VOA.VertexOperatorAlgebra.mode_Y_T`,
+`VOA.VertexOperatorAlgebra.Y_Tpow` and `VOA.VertexOperatorAlgebra.creation_pow`.
+The related module comparison is in `VOA/Modules/Translation.lean` at the same revision,
+`VOA.module_iterate0` and `VOA.act_T_covariance`.
+This file generalizes the comparison to the explicit hypotheses above; it does not assume
+the source's complex VOA record or its already available covariance law.
+We deeply thank Fedor K. Popov and Leonardo Rastelli for their foundational work.
+The source's Apache-2.0 copyright and author credit are retained above.
+Adaptation by Jin-Cheng Guu, aided by Muse Spark and Codex.
 The ungraded case without a zero-mode witness is not covered by the covariance theorem.
 -/
 

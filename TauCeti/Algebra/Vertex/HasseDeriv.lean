@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Fedor K. Popov, Jin-Cheng Guu
 -/
 module
 
@@ -33,6 +33,16 @@ no division; its inverse-action companion requires only the displayed factorial 
 Complete vacuum intertwining additionally requires vanishing of nonnegative vacuum modes and
 injective positive-integer actions.
 
+The state-differentiation vacuum calculations adapt Fedor K. Popov's Lean_VOA
+formalization of Leonardo Rastelli's mathematics: `VOA/Core/Identities.lean`, revision
+`faedf8eb9e3fe275d3ac09e645aac694e496e965`, declarations
+`VOA.VertexOperatorAlgebra.Y_T`, `VOA.VertexOperatorAlgebra.mode_Y_T`,
+`VOA.VertexOperatorAlgebra.Y_Tpow` and `VOA.VertexOperatorAlgebra.creation_pow`.
+The source works over a complex VOA; the results here use the explicitly stated creation,
+state-differentiation and integer-action hypotheses over a general commutative ring.
+We deeply thank Fedor K. Popov and Leonardo Rastelli. The source's Apache-2.0 copyright
+and author credit are retained above. Adaptation by Jin-Cheng Guu, aided by Muse Spark and Codex.
+
 ## Main definitions
 
 * `VertexOperator.hasseDeriv`: the `k`-th Hasse derivative as an `R`-linear map on
@@ -59,6 +69,10 @@ injective positive-integer actions.
   intertwining in every integer mode, when positive-integer actions are injective.
 
 ## References
+
+* Fedor K. Popov, Lean_VOA formalization of Leonardo Rastelli's mathematics,
+  `VOA/Core/Identities.lean`, revision `faedf8eb9e3fe275d3ac09e645aac694e496e965`,
+  `VOA.VertexOperatorAlgebra.Y_T`, `mode_Y_T`, `Y_Tpow` and `creation_pow` (Apache-2.0).
 
 * V. Kac, *Vertex Algebras for Beginners*, 2nd ed., §2.1 and §2.3.
 * H. Li, *Vertex algebras and vertex Poisson algebras*, Commun. Contemp. Math. 6 (2004), §2.
