@@ -152,6 +152,21 @@ lemma Hom.appₗ_comp {M N K : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ K) (U : X.O
     Hom.appₗ (φ ≫ ψ) U = ψ.appₗ U ∘ₗ φ.appₗ U :=
   (rfl)
 
+/-- The inverse of a module isomorphism cancels its forward map on sections. -/
+@[simp]
+theorem iso_hom_inv_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(M, U)) :
+    e.inv.app U (e.hom.app U s) = s := by
+  simpa only [Modules.Hom.comp_app, Modules.Hom.id_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.id_apply] using congrArg (fun q ↦ q.app U s) e.hom_inv_id
+
+/-- The forward map of a module isomorphism cancels its inverse on sections. -/
+@[simp]
+theorem iso_inv_hom_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(N, U)) :
+    e.hom.app U (e.inv.app U s) = s :=
+  iso_hom_inv_id_app_apply e.symm U s
+
 section RestrictionScalars
 
 variable (M : X.Modules) {U V : X.Opens} (hVU : V ≤ U)
