@@ -3,6 +3,14 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+
+/-
+primary_roadmap_path: TauCetiRoadmap/ModularFormsPartII/README.md
+accepted_roadmap_pr: 2434
+accepted_pr_files_packet_sha256:
+07af49ecab9ff5439b071c6110b8e71961f2cce15d0c77798e01f11d82065e32
+Contribution aided by Muse Spark and Codex.
+-/
 module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
