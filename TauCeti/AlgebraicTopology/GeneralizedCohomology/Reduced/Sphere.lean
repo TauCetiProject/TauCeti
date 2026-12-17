@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.Sphere
 # The reduced cohomology of spheres
 
 Let `E` be a reduced cohomology theory on pointed CW complexes. Since the reduced suspension of the
-pointed sphere `Sʳ` is `Sʳ⁺¹` (`TauCeti.PointedCWHomotopyCat.reducedSuspensionSphereIso`), the
+pointed sphere `Sʳ` is `Sʳ⁺¹` (`TauCeti.PointedCWHomotopyCat.sphereReducedSuspensionIso`), the
 suspension isomorphism of `E` at `Sʳ` is an isomorphism `Eᵐ(Sʳ) ≅ Eᵐ⁺¹(Sʳ⁺¹)`
 (`TauCeti.ReducedCohomologyTheory.sphereSuspensionIso`). Applying it `r` times identifies
 
@@ -56,17 +56,17 @@ of `E` at `Sʳ`, followed by the isomorphism `ΣSʳ ≅ Sʳ⁺¹`. -/
 def sphereSuspensionIso (m : ℤ) (r : ℕ) :
     (E.E m).obj (op (sphere r)) ≅ (E.E (m + 1)).obj (op (sphere (r + 1))) :=
   (E.suspensionIso m).app (op (sphere r)) ≪≫
-    (E.E (m + 1)).mapIso (reducedSuspensionSphereIso r).symm.op
+    (E.E (m + 1)).mapIso (sphereReducedSuspensionIso r).symm.op
 
 /-- The forward map of `TauCeti.ReducedCohomologyTheory.sphereSuspensionIso`. -/
 lemma sphereSuspensionIso_hom (m : ℤ) (r : ℕ) :
     (E.sphereSuspensionIso m r).hom = (E.suspensionIso m).hom.app (op (sphere r)) ≫
-      (E.E (m + 1)).map (reducedSuspensionSphereIso r).inv.op :=
+      (E.E (m + 1)).map (sphereReducedSuspensionIso r).inv.op :=
   (rfl)
 
 /-- The inverse map of `TauCeti.ReducedCohomologyTheory.sphereSuspensionIso`. -/
 lemma sphereSuspensionIso_inv (m : ℤ) (r : ℕ) :
-    (E.sphereSuspensionIso m r).inv = (E.E (m + 1)).map (reducedSuspensionSphereIso r).hom.op ≫
+    (E.sphereSuspensionIso m r).inv = (E.E (m + 1)).map (sphereReducedSuspensionIso r).hom.op ≫
       (E.suspensionIso m).inv.app (op (sphere r)) :=
   (rfl)
 
