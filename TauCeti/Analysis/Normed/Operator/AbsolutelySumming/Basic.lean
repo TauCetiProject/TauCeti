@@ -10,6 +10,7 @@ public import TauCeti.Analysis.OperatorIdeal.Carrier
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import Mathlib.Analysis.MeanInequalitiesPow
 
 /-!
 # Absolutely summing operators
@@ -21,6 +22,10 @@ the `p`-summing norm `πₚ(T)`. We record `πₚ(T)` as the extended gauge
 `ContinuousLinearMap.summingENorm p T ∈ [0, ∞]`, the supremum over finite families of the ratio
 of the two sides. It is finite exactly on the absolutely `p`-summing operators, which form the
 submodule `TauCeti.absolutelySummingOperators 𝕜 p E F` of `E →L[𝕜] F`.
+
+The two-exponent gauge `ContinuousLinearMap.qpSummingENorm q p T` uses the strong output
+`ℓ^q` norm and the weak input `ℓᵖ` norm. Its finite-tuple bounds, ideal inequalities and
+rank-one value for `p ≤ q` are proved first; the diagonal API below specializes them.
 
 The gauge is absolutely homogeneous and subadditive, satisfies the two-sided ideal inequality
 `πₚ(A ∘ T ∘ B) ≤ ‖A‖ πₚ(T) ‖B‖`, dominates the operator norm, takes the value `‖f‖ ‖y‖` on the
@@ -73,6 +78,8 @@ norm at most `‖A‖`, `‖B‖` and `1`.
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, §8.2.
 * J. Diestel, H. Jarchow and A. Tonge, *Absolutely Summing Operators*, Chapter 2.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II:
+  Probabilistic Methods and Operator Theory*, §7.2, pp. 74–75.
 -/
 
 public section
@@ -91,6 +98,232 @@ variable {𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
   [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+  (q p : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ p)]
+
+/-- The extended `(q,p)`-summing gauge is the supremum of strong image `ℓ^q` norms divided
+by weak domain `ℓᵖ` norms. A finite value is the least admissible multiplier on finite tuples.
+The output exponent is the first argument. -/
+def qpSummingENorm (T : E →L[𝕜] F) : ℝ≥0∞ :=
+  ⨆ (n : ℕ) (x : Fin n → E),
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x)
+
+/-- The finite-ratio formula for the two-exponent summing gauge. -/
+theorem qpSummingENorm_def (T : E →L[𝕜] F) :
+    T.qpSummingENorm q p = ⨆ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ /
+        ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := (rfl)
+
+variable {q p}
+
+/-- Every finite ratio bounds the gauge from below. -/
+theorem enorm_toLp_div_le_qpSummingENorm (T : E →L[𝕜] F) {n : ℕ} (x : Fin n → E) :
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) ≤
+      T.qpSummingENorm q p :=
+  le_iSup₂ (f := fun (n : ℕ) (x : Fin n → E) ↦
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ /
+      ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x)) n x
+
+/-- A finite constant bounds the gauge exactly when it bounds all finite-tuple tests. -/
+theorem qpSummingENorm_le_iff {T : E →L[𝕜] F} {C : ℝ≥0∞} (hC : C ≠ ∞) :
+    T.qpSummingENorm q p ≤ C ↔ ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ ≤
+        C * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
+  simp only [qpSummingENorm_def, iSup_le_iff]
+  exact forall₂_congr fun n x ↦
+    ENNReal.div_le_iff_le_mul (Or.inr hC) (Or.inl ENNReal.ofReal_ne_top)
+
+/-- The real-valued finite-tuple characterization of a summing bound. -/
+theorem qpSummingENorm_le_ofReal_iff {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
+    T.qpSummingENorm q p ≤ ENNReal.ofReal C ↔ ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp q (fun i ↦ T (x i))‖ ≤ C * weakLpNorm (𝕜 := 𝕜) p x := by
+  rw [qpSummingENorm_le_iff ENNReal.ofReal_ne_top]
+  refine forall₂_congr fun n x ↦ ?_
+  rw [← ENNReal.ofReal_mul hC, ← ofReal_norm,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC (apply_nonneg _ _))]
+
+/-- A finite gauge is an admissible multiplier for tuples on any finite index type. -/
+theorem enorm_toLp_le_qpSummingENorm_mul_of_ne_top {T : E →L[𝕜] F}
+    (hT : T.qpSummingENorm q p ≠ ∞) {ι : Type*} [Fintype ι] (x : ι → E) :
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ ≤
+      T.qpSummingENorm q p * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
+  let e := Fintype.equivFin ι
+  have h := (qpSummingENorm_le_iff hT).1 le_rfl _ (x ∘ e.symm)
+  have hn : ‖WithLp.toLp q (fun i ↦ T ((x ∘ e.symm) i))‖ₑ =
+      ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm]
+    exact congrArg _ (PiLp.norm_toLp_comp_equiv e.symm fun i ↦ T (x i))
+  rwa [weakLpNorm_comp_equiv, hn] at h
+
+/-- An operator of zero seminorm has zero summing gauge. -/
+theorem qpSummingENorm_eq_zero_of_norm_eq_zero {T : E →L[𝕜] F} (hT : ‖T‖ = 0) :
+    T.qpSummingENorm q p = 0 := by
+  refine le_antisymm ?_ bot_le
+  rw [← ENNReal.ofReal_zero, qpSummingENorm_le_ofReal_iff le_rfl]
+  intro n x
+  simpa [hT] using PiLp.norm_toLp_comp_le (p := q) T.le_opNorm x
+
+/-- The zero operator has zero summing gauge. -/
+@[simp]
+theorem qpSummingENorm_zero : (0 : E →L[𝕜] F).qpSummingENorm q p = 0 :=
+  qpSummingENorm_eq_zero_of_norm_eq_zero norm_zero
+
+/-- Scalar multiplication scales the gauge by the modulus of the scalar. -/
+@[simp]
+theorem qpSummingENorm_smul (c : 𝕜) (T : E →L[𝕜] F) :
+    (c • T).qpSummingENorm q p = ‖c‖ₑ * T.qpSummingENorm q p := by
+  have h (n : ℕ) (x : Fin n → E) :
+      ‖WithLp.toLp q (fun i ↦ (c • T) (x i))‖ₑ =
+        ‖c‖ₑ * ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ := by
+    simp only [smul_apply, ← Pi.smul_def, WithLp.toLp_smul, eNorm_smul]
+  simp only [qpSummingENorm_def, h, mul_div_assoc, ENNReal.mul_iSup]
+
+/-- Negation preserves the two-exponent summing gauge. -/
+@[simp]
+theorem qpSummingENorm_neg (T : E →L[𝕜] F) :
+    (-T).qpSummingENorm q p = T.qpSummingENorm q p := by
+  simpa using qpSummingENorm_smul (-1 : 𝕜) T
+
+/-- The two-exponent summing gauge is subadditive. -/
+theorem qpSummingENorm_add_le (S T : E →L[𝕜] F) :
+    (S + T).qpSummingENorm q p ≤ S.qpSummingENorm q p + T.qpSummingENorm q p := by
+  refine iSup₂_le fun n x ↦ ?_
+  have hle : ‖WithLp.toLp q (fun i ↦ (S + T) (x i))‖ₑ ≤
+      ‖WithLp.toLp q (fun i ↦ S (x i))‖ₑ + ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ := by
+    have hadd : WithLp.toLp q (fun i ↦ (S + T) (x i)) =
+        WithLp.toLp q (fun i ↦ S (x i)) + WithLp.toLp q (fun i ↦ T (x i)) := by
+      ext i
+      simp
+    rw [hadd]
+    exact eNorm_add_le _ _
+  calc
+    _ ≤ (‖WithLp.toLp q (fun i ↦ S (x i))‖ₑ + ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ) /
+        ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by gcongr
+    _ = _ := ENNReal.add_div
+    _ ≤ S.qpSummingENorm q p + T.qpSummingENorm q p :=
+      add_le_add (S.enorm_toLp_div_le_qpSummingENorm x) (T.enorm_toLp_div_le_qpSummingENorm x)
+
+/-- Postcomposition costs at most the norm of the postcomposing operator. -/
+theorem qpSummingENorm_comp_left_le (A : F →L[𝕜] G) (T : E →L[𝕜] F) :
+    (A ∘L T).qpSummingENorm q p ≤ ‖A‖ₑ * T.qpSummingENorm q p := by
+  refine iSup₂_le fun n x ↦ ?_
+  have hle : ‖WithLp.toLp q (fun i ↦ (A ∘L T) (x i))‖ₑ ≤
+      ‖A‖ₑ * ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+    exact ENNReal.ofReal_le_ofReal
+      (PiLp.norm_toLp_comp_le A.le_opNorm fun i ↦ T (x i))
+  calc
+    _ ≤ ‖A‖ₑ * ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ /
+        ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by gcongr
+    _ ≤ ‖A‖ₑ * T.qpSummingENorm q p := by
+      rw [mul_div_assoc]
+      gcongr
+      exact T.enorm_toLp_div_le_qpSummingENorm x
+
+/-- Precomposition costs at most the norm of the precomposing operator. -/
+theorem qpSummingENorm_comp_right_le (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
+    (T ∘L B).qpSummingENorm q p ≤ T.qpSummingENorm q p * ‖B‖ₑ := by
+  rcases eq_or_ne (T.qpSummingENorm q p) ∞ with hT | hT
+  · rcases eq_or_ne ‖B‖ₑ 0 with hB | hB
+    · have hB' : ‖B‖ = 0 := by simpa using congrArg ENNReal.toReal hB
+      have hTB : ‖T ∘L B‖ = 0 :=
+        le_antisymm ((opNorm_comp_le T B).trans (by simp [hB'])) (norm_nonneg _)
+      simp [qpSummingENorm_eq_zero_of_norm_eq_zero hTB]
+    · simp [hT, ENNReal.top_mul hB]
+  · rw [qpSummingENorm_le_iff (ENNReal.mul_ne_top hT eNorm_ne_top)]
+    intro n x
+    calc
+      _ ≤ T.qpSummingENorm q p * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p (B ∘ x)) :=
+        enorm_toLp_le_qpSummingENorm_mul_of_ne_top hT (B ∘ x)
+      _ ≤ T.qpSummingENorm q p * (‖B‖ₑ * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x)) := by
+        rw [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+        gcongr
+        exact weakLpNorm_comp_le p B x
+      _ = _ := (mul_assoc _ _ _).symm
+
+/-- The two-sided ideal inequality for the `(q,p)`-summing gauge. -/
+theorem qpSummingENorm_comp_comp_le (A : G →L[𝕜] H) (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
+    (A ∘L T ∘L B).qpSummingENorm q p ≤ ‖A‖ₑ * T.qpSummingENorm q p * ‖B‖ₑ :=
+  calc
+    _ ≤ ‖A‖ₑ * (T ∘L B).qpSummingENorm q p := qpSummingENorm_comp_left_le A (T ∘L B)
+    _ ≤ ‖A‖ₑ * (T.qpSummingENorm q p * ‖B‖ₑ) := by
+      gcongr
+      exact qpSummingENorm_comp_right_le T B
+    _ = _ := (mul_assoc _ _ _).symm
+
+/-- The two-exponent summing gauge dominates the operator norm, by testing one-coordinate tuples. -/
+theorem enorm_le_qpSummingENorm (T : E →L[𝕜] F) : ‖T‖ₑ ≤ T.qpSummingENorm q p := by
+  refine T.opENorm_le_bound fun v ↦ ?_
+  rcases eq_or_ne ‖v‖ₑ 0 with hv | hv
+  · simpa [hv] using T.le_opENorm v
+  have hT : (fun i ↦ T ((Pi.single 0 v : Fin 1 → E) i)) = Pi.single 0 (T v) :=
+    funext fun i ↦ Pi.apply_single (fun _ ↦ ⇑T) (fun _ ↦ map_zero T) 0 v i
+  have hw : ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p (Pi.single (0 : Fin 1) v)) ≤ ‖v‖ₑ := by
+    simpa [PiLp.toLp_single, PiLp.norm_single] using
+      ENNReal.ofReal_le_ofReal (weakLpNorm_le_norm (𝕜 := 𝕜) p (Pi.single (0 : Fin 1) v))
+  have h := T.enorm_toLp_div_le_qpSummingENorm (q := q) (p := p) (Pi.single (0 : Fin 1) v)
+  rw [hT, PiLp.toLp_single, ← ofReal_norm, PiLp.norm_single, ofReal_norm] at h
+  rw [← ENNReal.div_le_iff_le_mul (Or.inl hv) (Or.inl eNorm_ne_top)]
+  exact (ENNReal.div_le_div_left hw _).trans h
+
+/-- The two-exponent gauge vanishes exactly at zero for maps into a normed space. -/
+@[simp]
+theorem qpSummingENorm_eq_zero_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {T : E →L[𝕜] F} : T.qpSummingENorm q p = 0 ↔ T = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ qpSummingENorm_zero⟩
+  exact T.opENorm_eq_zero_iff.mp (le_antisymm (h ▸ enorm_le_qpSummingENorm T) bot_le)
+
+/-- When the output exponent is at least the input exponent, rank-one operators attain
+the smallest possible summing gauge, their operator norm. -/
+@[simp]
+theorem qpSummingENorm_smulRight (hpq : p ≤ q) (f : StrongDual 𝕜 E) (y : F) :
+    (f.smulRight y).qpSummingENorm q p = ‖f‖ₑ * ‖y‖ₑ := by
+  refine le_antisymm ?_ ?_
+  · rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
+      qpSummingENorm_le_ofReal_iff (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+    intro n x
+    simp only [smulRight_apply]
+    rw [PiLp.norm_toLp_smul_const (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne']
+    calc
+      _ ≤ ‖WithLp.toLp p (fun i ↦ f (x i))‖ * ‖y‖ := by
+        gcongr
+        rcases eq_or_ne q ∞ with rfl | hq
+        · rw [PiLp.norm_eq_ciSup]
+          exact Real.iSup_le (fun i ↦
+            PiLp.norm_apply_le (WithLp.toLp p (fun i ↦ f (x i))) i) (norm_nonneg _)
+        · have hp : 0 < p.toReal := ENNReal.toReal_pos
+            (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_le_ne_top hq hpq)
+          rw [PiLp.norm_eq_sum hp,
+            PiLp.norm_eq_sum (hp.trans_le (ENNReal.toReal_mono hq hpq))]
+          exact Real.rpow_sum_rpow_le Finset.univ (fun i _ ↦ norm_nonneg (f (x i)))
+            hp (ENNReal.toReal_mono hq hpq)
+      _ ≤ (weakLpNorm (𝕜 := 𝕜) p x * ‖f‖) * ‖y‖ := by
+        gcongr
+        exact norm_eval_le_weakLpNorm p x f
+      _ = _ := by ring
+  · calc
+      ‖f‖ₑ * ‖y‖ₑ = ‖f.smulRight y‖ₑ := by
+        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, norm_smulRight_apply,
+          ENNReal.ofReal_mul (norm_nonneg _)]
+      _ ≤ _ := enorm_le_qpSummingENorm _
+
+/-- The finite best constant bounds the strong image norm in real-valued form. -/
+theorem norm_toLp_le_toReal_qpSummingENorm_mul {T : E →L[𝕜] F}
+    (hT : T.qpSummingENorm q p ≠ ∞) {ι : Type*} [Fintype ι] (x : ι → E) :
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ ≤
+      (T.qpSummingENorm q p).toReal * weakLpNorm (𝕜 := 𝕜) p x := by
+  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hT ENNReal.ofReal_ne_top)
+    (enorm_toLp_le_qpSummingENorm_mul_of_ne_top hT x)
+  rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (apply_nonneg _ _), toReal_eNorm] at h
+
+end NormedField
+
+section NormedField
+
+variable {𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+  [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- The extended absolutely `p`-summing gauge `πₚ(T) ∈ [0, ∞]`: the supremum over finite families
@@ -98,53 +331,48 @@ variable {𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
 whose image is not null contributes `∞`. It is the least constant in the defining inequality of
 absolutely `p`-summing operators (`summingENorm_le_ofReal_iff`). -/
 def summingENorm (T : E →L[𝕜] F) : ℝ≥0∞ :=
-  ⨆ (n : ℕ) (x : Fin n → E),
-    ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x)
+  T.qpSummingENorm p p
 
 /-- The `p`-summing gauge as a supremum of ratios over families indexed by `Fin n`. -/
 theorem summingENorm_def (T : E →L[𝕜] F) :
     T.summingENorm p = ⨆ (n : ℕ) (x : Fin n → E),
-      ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := (rfl)
+      ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
+  rw [summingENorm, qpSummingENorm_def]
+
+/-- Equal exponents recover the absolutely summing gauge. -/
+@[simp]
+theorem qpSummingENorm_self (T : E →L[𝕜] F) :
+    T.qpSummingENorm p p = T.summingENorm p := (rfl)
 
 variable {p}
 
 /-- Each finite family bounds the gauge from below by the ratio of its two norms. -/
 theorem enorm_toLp_div_le_summingENorm (T : E →L[𝕜] F) {n : ℕ} (x : Fin n → E) :
     ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) ≤
-      T.summingENorm p :=
-  le_iSup₂ (f := fun (n : ℕ) (x : Fin n → E) ↦
-    ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ / ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x)) n x
+      T.summingENorm p := by
+  simpa only [qpSummingENorm_self] using T.enorm_toLp_div_le_qpSummingENorm (q := p) (p := p) x
 
 /-- A finite upper bound on the gauge is a bound in the defining inequality, in extended form. -/
 theorem summingENorm_le_iff {T : E →L[𝕜] F} {C : ℝ≥0∞} (hC : C ≠ ∞) :
     T.summingENorm p ≤ C ↔ ∀ (n : ℕ) (x : Fin n → E),
       ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ ≤ C * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
-  simp only [summingENorm_def, iSup_le_iff]
-  exact forall₂_congr fun n x ↦
-    ENNReal.div_le_iff_le_mul (Or.inr hC) (Or.inl ENNReal.ofReal_ne_top)
+  simpa only [qpSummingENorm_self] using qpSummingENorm_le_iff (q := p) (p := p) (T := T) hC
 
 /-- The gauge is at most `C` exactly when the `Lᵖ` norm of `(T xᵢ)ᵢ` is at most
 `C * weakLpNorm p x` for every finite family `x`. -/
 theorem summingENorm_le_ofReal_iff {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
     T.summingENorm p ≤ ENNReal.ofReal C ↔ ∀ (n : ℕ) (x : Fin n → E),
       ‖WithLp.toLp p (fun i ↦ T (x i))‖ ≤ C * weakLpNorm (𝕜 := 𝕜) p x := by
-  rw [summingENorm_le_iff ENNReal.ofReal_ne_top]
-  refine forall₂_congr fun n x ↦ ?_
-  rw [← ENNReal.ofReal_mul hC, ← ofReal_norm,
-    ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC (apply_nonneg _ _))]
+  simpa only [qpSummingENorm_self] using qpSummingENorm_le_ofReal_iff (q := p) (p := p) (T := T) hC
 
 /-- A finite gauge bounds the image of every finite family, whatever its index type. -/
 theorem enorm_toLp_le_summingENorm_mul_of_ne_top {T : E →L[𝕜] F}
     (hT : T.summingENorm p ≠ ∞) {ι : Type*} [Fintype ι] (x : ι → E) :
     ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ ≤
       T.summingENorm p * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
-  let e := Fintype.equivFin ι
-  have h := (summingENorm_le_iff hT).1 le_rfl _ (x ∘ e.symm)
-  have hn : ‖WithLp.toLp p (fun i ↦ T ((x ∘ e.symm) i))‖ₑ =
-      ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm]
-    exact congrArg _ (PiLp.norm_toLp_comp_equiv e.symm fun i ↦ T (x i))
-  rwa [weakLpNorm_comp_equiv, hn] at h
+  simpa only [qpSummingENorm_self] using
+    enorm_toLp_le_qpSummingENorm_mul_of_ne_top (q := p) (p := p)
+    (by simpa only [qpSummingENorm_self] using hT) x
 
 /-- The real form of the defining inequality with constant `πₚ(T)`, for an operator of finite
 gauge. -/
@@ -152,102 +380,50 @@ theorem norm_toLp_le_toReal_summingENorm_mul {T : E →L[𝕜] F}
     (hT : T.summingENorm p ≠ ∞) {ι : Type*} [Fintype ι] (x : ι → E) :
     ‖WithLp.toLp p (fun i ↦ T (x i))‖ ≤
       (T.summingENorm p).toReal * weakLpNorm (𝕜 := 𝕜) p x := by
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hT ENNReal.ofReal_ne_top)
-    (enorm_toLp_le_summingENorm_mul_of_ne_top hT x)
-  rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (apply_nonneg _ _), toReal_eNorm] at h
+  simpa only [qpSummingENorm_self] using norm_toLp_le_toReal_qpSummingENorm_mul (q := p) (p := p)
+    (by simpa only [qpSummingENorm_self] using hT) x
 
 /-- An operator of zero operator norm has zero gauge. -/
 theorem summingENorm_eq_zero_of_norm_eq_zero {T : E →L[𝕜] F} (hT : ‖T‖ = 0) :
     T.summingENorm p = 0 := by
-  refine le_antisymm ?_ bot_le
-  rw [← ENNReal.ofReal_zero, summingENorm_le_ofReal_iff le_rfl]
-  intro n x
-  simpa [hT] using PiLp.norm_toLp_comp_le (p := p) T.le_opNorm x
+  simpa only [qpSummingENorm_self] using qpSummingENorm_eq_zero_of_norm_eq_zero (q := p) (p := p) hT
 
 /-- The zero operator has zero gauge. -/
 @[simp]
-theorem summingENorm_zero : (0 : E →L[𝕜] F).summingENorm p = 0 :=
-  summingENorm_eq_zero_of_norm_eq_zero norm_zero
+theorem summingENorm_zero : (0 : E →L[𝕜] F).summingENorm p = 0 := by
+  simpa only [qpSummingENorm_self] using
+    qpSummingENorm_zero (𝕜 := 𝕜) (E := E) (F := F) (q := p) (p := p)
 
 /-- Absolute homogeneity of the gauge, including its infinite values. -/
 @[simp]
 theorem summingENorm_smul (c : 𝕜) (T : E →L[𝕜] F) :
     (c • T).summingENorm p = ‖c‖ₑ * T.summingENorm p := by
-  have h (n : ℕ) (x : Fin n → E) :
-      ‖WithLp.toLp p (fun i ↦ (c • T) (x i))‖ₑ = ‖c‖ₑ * ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ := by
-    simp only [smul_apply, ← Pi.smul_def, WithLp.toLp_smul, eNorm_smul]
-  simp only [summingENorm_def, h, mul_div_assoc, ENNReal.mul_iSup]
+  simpa only [qpSummingENorm_self] using qpSummingENorm_smul (q := p) (p := p) c T
 
 /-- Negation preserves the gauge. -/
 @[simp]
 theorem summingENorm_neg (T : E →L[𝕜] F) : (-T).summingENorm p = T.summingENorm p := by
-  simpa using summingENorm_smul (-1 : 𝕜) T
+  simpa only [qpSummingENorm_self] using qpSummingENorm_neg (q := p) (p := p) T
 
 /-- The gauge is subadditive. -/
 theorem summingENorm_add_le (S T : E →L[𝕜] F) :
     (S + T).summingENorm p ≤ S.summingENorm p + T.summingENorm p := by
-  refine iSup₂_le fun n x ↦ ?_
-  have hle : ‖WithLp.toLp p (fun i ↦ (S + T) (x i))‖ₑ ≤
-      ‖WithLp.toLp p (fun i ↦ S (x i))‖ₑ + ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ := by
-    have hadd : WithLp.toLp p (fun i ↦ (S + T) (x i)) =
-        WithLp.toLp p (fun i ↦ S (x i)) + WithLp.toLp p (fun i ↦ T (x i)) := by
-      ext i
-      simp
-    rw [hadd]
-    exact eNorm_add_le _ _
-  calc
-    _ ≤ (‖WithLp.toLp p (fun i ↦ S (x i))‖ₑ + ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ) /
-        ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by gcongr
-    _ = _ := ENNReal.add_div
-    _ ≤ S.summingENorm p + T.summingENorm p :=
-      add_le_add (S.enorm_toLp_div_le_summingENorm x) (T.enorm_toLp_div_le_summingENorm x)
+  simpa only [qpSummingENorm_self] using qpSummingENorm_add_le (q := p) (p := p) S T
 
 /-- Composing on the left with a bounded operator multiplies the gauge by at most its norm. -/
 theorem summingENorm_comp_left_le (A : F →L[𝕜] G) (T : E →L[𝕜] F) :
     (A ∘L T).summingENorm p ≤ ‖A‖ₑ * T.summingENorm p := by
-  refine iSup₂_le fun n x ↦ ?_
-  have hle : ‖WithLp.toLp p (fun i ↦ (A ∘L T) (x i))‖ₑ ≤
-      ‖A‖ₑ * ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal
-      (PiLp.norm_toLp_comp_le A.le_opNorm fun i ↦ T (x i))
-  calc
-    _ ≤ ‖A‖ₑ * ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ /
-        ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by gcongr
-    _ ≤ ‖A‖ₑ * T.summingENorm p := by
-      rw [mul_div_assoc]
-      gcongr
-      exact T.enorm_toLp_div_le_summingENorm x
+  simpa only [qpSummingENorm_self] using qpSummingENorm_comp_left_le (q := p) (p := p) A T
 
 /-- Composing on the right with a bounded operator multiplies the gauge by at most its norm. -/
 theorem summingENorm_comp_right_le (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
     (T ∘L B).summingENorm p ≤ T.summingENorm p * ‖B‖ₑ := by
-  rcases eq_or_ne (T.summingENorm p) ∞ with hT | hT
-  · rcases eq_or_ne ‖B‖ₑ 0 with hB | hB
-    · -- A null right factor makes the composite null, whatever the gauge of `T`.
-      have hB' : ‖B‖ = 0 := by simpa using congrArg ENNReal.toReal hB
-      have hTB : ‖T ∘L B‖ = 0 :=
-        le_antisymm ((opNorm_comp_le T B).trans (by simp [hB'])) (norm_nonneg _)
-      simp [summingENorm_eq_zero_of_norm_eq_zero hTB]
-    · simp [hT, ENNReal.top_mul hB]
-  · rw [summingENorm_le_iff (ENNReal.mul_ne_top hT eNorm_ne_top)]
-    intro n x
-    calc
-      _ ≤ T.summingENorm p * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p (B ∘ x)) :=
-        enorm_toLp_le_summingENorm_mul_of_ne_top hT (B ∘ x)
-      _ ≤ T.summingENorm p * (‖B‖ₑ * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x)) := by
-        rw [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-        gcongr
-        exact weakLpNorm_comp_le p B x
-      _ = _ := (mul_assoc _ _ _).symm
+  simpa only [qpSummingENorm_self] using qpSummingENorm_comp_right_le (q := p) (p := p) T B
 
 /-- The two-sided ideal inequality `πₚ(A ∘ T ∘ B) ≤ ‖A‖ πₚ(T) ‖B‖`. -/
 theorem summingENorm_comp_comp_le (A : G →L[𝕜] H) (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
-    (A ∘L T ∘L B).summingENorm p ≤ ‖A‖ₑ * T.summingENorm p * ‖B‖ₑ :=
-  calc
-    _ ≤ ‖A‖ₑ * (T ∘L B).summingENorm p := summingENorm_comp_left_le A (T ∘L B)
-    _ ≤ ‖A‖ₑ * (T.summingENorm p * ‖B‖ₑ) := by gcongr; exact summingENorm_comp_right_le T B
-    _ = _ := (mul_assoc _ _ _).symm
+    (A ∘L T ∘L B).summingENorm p ≤ ‖A‖ₑ * T.summingENorm p * ‖B‖ₑ := by
+  simpa only [qpSummingENorm_self] using qpSummingENorm_comp_comp_le (q := p) (p := p) A T B
 
 /-- Composing an operator with `SeparationQuotient.mkCLM` preserves its `p`-summing gauge. -/
 @[simp]
@@ -259,50 +435,23 @@ theorem summingENorm_comp_separationQuotient (T : E →L[𝕜] F) :
 /-- The rank-one operator `x ↦ f x • y` has gauge at most `‖f‖ ‖y‖`. -/
 theorem summingENorm_smulRight_le (f : StrongDual 𝕜 E) (y : F) :
     (f.smulRight y).summingENorm p ≤ ‖f‖ₑ * ‖y‖ₑ := by
-  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
-    summingENorm_le_ofReal_iff (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
-  intro n x
-  simp only [smulRight_apply]
-  rw [PiLp.norm_toLp_smul_const (zero_lt_one.trans_le Fact.out).ne']
-  calc
-    _ ≤ weakLpNorm (𝕜 := 𝕜) p x * ‖f‖ * ‖y‖ := by
-      gcongr
-      exact norm_eval_le_weakLpNorm p x f
-    _ = _ := by ring
+  simpa only [qpSummingENorm_self] using (qpSummingENorm_smulRight (q := p) (p := p) le_rfl f y).le
 
 /-- The `p`-summing gauge dominates the operator norm. -/
 theorem enorm_le_summingENorm (T : E →L[𝕜] F) : ‖T‖ₑ ≤ T.summingENorm p := by
-  refine T.opENorm_le_bound fun v ↦ ?_
-  rcases eq_or_ne ‖v‖ₑ 0 with hv | hv
-  · simpa [hv] using T.le_opENorm v
-  have hT : (fun i ↦ T ((Pi.single 0 v : Fin 1 → E) i)) = Pi.single 0 (T v) :=
-    funext fun i ↦ Pi.apply_single (fun _ ↦ ⇑T) (fun _ ↦ map_zero T) 0 v i
-  -- The one-vector family `(v)` has weak norm at most `‖v‖`; no Hahn–Banach argument is needed.
-  have hw : ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p (Pi.single (0 : Fin 1) v)) ≤ ‖v‖ₑ := by
-    simpa [PiLp.toLp_single, PiLp.norm_single] using
-      ENNReal.ofReal_le_ofReal (weakLpNorm_le_norm (𝕜 := 𝕜) p (Pi.single (0 : Fin 1) v))
-  have h := T.enorm_toLp_div_le_summingENorm (p := p) (Pi.single (0 : Fin 1) v)
-  rw [hT, PiLp.toLp_single, ← ofReal_norm, PiLp.norm_single, ofReal_norm] at h
-  rw [← ENNReal.div_le_iff_le_mul (Or.inl hv) (Or.inl eNorm_ne_top)]
-  exact (ENNReal.div_le_div_left hw _).trans h
+  simpa only [qpSummingENorm_self] using enorm_le_qpSummingENorm (q := p) (p := p) T
 
 /-- The gauge vanishes exactly at zero for maps into a separated normed space. -/
 @[simp]
 theorem summingENorm_eq_zero_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {T : E →L[𝕜] F} : T.summingENorm p = 0 ↔ T = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ summingENorm_zero⟩
-  exact T.opENorm_eq_zero_iff.mp (le_antisymm (h ▸ enorm_le_summingENorm T) bot_le)
+  simpa only [qpSummingENorm_self] using qpSummingENorm_eq_zero_iff (q := p) (p := p) (T := T)
 
 /-- The rank-one operator `x ↦ f x • y` has gauge `‖f‖ ‖y‖`. -/
 @[simp]
 theorem summingENorm_smulRight (f : StrongDual 𝕜 E) (y : F) :
     (f.smulRight y).summingENorm p = ‖f‖ₑ * ‖y‖ₑ := by
-  refine le_antisymm (summingENorm_smulRight_le f y) ?_
-  calc
-    ‖f‖ₑ * ‖y‖ₑ = ‖f.smulRight y‖ₑ := by
-      rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, norm_smulRight_apply,
-        ENNReal.ofReal_mul (norm_nonneg _)]
-    _ ≤ _ := enorm_le_summingENorm _
+  simpa only [qpSummingENorm_self] using qpSummingENorm_smulRight (q := p) (p := p) le_rfl f y
 
 /-- The `p`-summing gauge is lower semicontinuous for the operator-norm topology. -/
 theorem lowerSemicontinuous_summingENorm :
@@ -332,26 +481,35 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- A bounded operator maps a family of zero weak norm to a family of zero `Lᵖ` norm. -/
-theorem norm_toLp_eq_zero_of_weakLpNorm_eq_zero (T : E →L[𝕜] F) {ι : Type*} [Fintype ι]
+/-- A bounded operator maps a family of zero weak `Lᵖ` norm to a family of zero `ℓ^q` norm. -/
+theorem norm_toLp_eq_zero_of_weakLpNorm_eq_zero {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (T : E →L[𝕜] F) {ι : Type*} [Fintype ι]
     {x : ι → E} (hx : weakLpNorm (𝕜 := 𝕜) p x = 0) :
-    ‖WithLp.toLp p (fun i ↦ T (x i))‖ = 0 := by
-  refine le_antisymm ((PiLp.norm_mono (y := (0 : PiLp p fun _ : ι ↦ ℝ)) fun i ↦ ?_).trans
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ = 0 := by
+  refine le_antisymm ((PiLp.norm_mono (y := (0 : PiLp q fun _ : ι ↦ ℝ)) fun i ↦ ?_).trans
     (by simp)) (norm_nonneg _)
   have hxi : ‖x i‖ = 0 := le_antisymm (hx ▸ norm_le_weakLpNorm p x i) (norm_nonneg _)
   simpa [hxi] using T.le_opNorm (x i)
+
+/-- Over real or complex scalars, the best multiplier bounds every finite-tuple test
+even when it is infinite. A tuple of weak norm zero has zero image norm. -/
+theorem enorm_toLp_le_qpSummingENorm_mul {q : ℝ≥0∞} [Fact (1 ≤ q)] (T : E →L[𝕜] F)
+    {ι : Type*} [Fintype ι] (x : ι → E) :
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ₑ ≤
+      T.qpSummingENorm q p * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
+  rcases eq_or_ne (T.qpSummingENorm q p) ∞ with hT | hT
+  · rcases eq_or_ne (weakLpNorm (𝕜 := 𝕜) p x) 0 with hx | hx
+    · simp [← ofReal_norm, norm_toLp_eq_zero_of_weakLpNorm_eq_zero (q := q) T hx]
+    · rw [hT, ENNReal.top_mul (ENNReal.ofReal_pos.2 ((apply_nonneg _ _).lt_of_ne' hx)).ne']
+      exact le_top
+  · exact enorm_toLp_le_qpSummingENorm_mul_of_ne_top hT x
 
 /-- The defining inequality with the constant `πₚ(T)`, for families indexed by any finite type.
 Over real or complex scalars no finiteness assumption is needed. -/
 theorem enorm_toLp_le_summingENorm_mul (T : E →L[𝕜] F) {ι : Type*} [Fintype ι] (x : ι → E) :
     ‖WithLp.toLp p (fun i ↦ T (x i))‖ₑ ≤
       T.summingENorm p * ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p x) := by
-  rcases eq_or_ne (T.summingENorm p) ∞ with hT | hT
-  · rcases eq_or_ne (weakLpNorm (𝕜 := 𝕜) p x) 0 with hx | hx
-    · simp [← ofReal_norm, norm_toLp_eq_zero_of_weakLpNorm_eq_zero T hx]
-    · rw [hT, ENNReal.top_mul (ENNReal.ofReal_pos.2 ((apply_nonneg _ _).lt_of_ne' hx)).ne']
-      exact le_top
-  · exact enorm_toLp_le_summingENorm_mul_of_ne_top hT x
+  simpa only [qpSummingENorm_self] using enorm_toLp_le_qpSummingENorm_mul (q := p) (p := p) T x
 
 /-- At exponent `∞` the summing gauge is the operator norm. -/
 @[simp]
