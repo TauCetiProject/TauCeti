@@ -105,7 +105,7 @@ theorem monomialBasis_apply (n : ℕ) :
 
 /-- The `n`-th coefficient functional of the coordinate algebra of `𝔾ₐ`: the coefficient of the
 monomial `xⁿ`. -/
-noncomputable def coeff (n : ℕ) : SymmetricAlgebra R R →ₗ[R] R :=
+@[expose] noncomputable def coeff (n : ℕ) : SymmetricAlgebra R R →ₗ[R] R :=
   (monomialBasis R).coord n
 
 @[simp]
