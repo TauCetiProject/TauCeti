@@ -179,7 +179,7 @@ private theorem ofStdSimplex_segment_mem (t : unitInterval) (x : K.openStarReali
     rw [support_normalizedPart]
     exact Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hpos.ne', hv⟩
   refine ⟨v, hv, ?_⟩
-  simp only [ofStdSimplex_val, segment_weights, Finsupp.add_apply, Finsupp.smul_apply,
+  simp only [ofStdSimplex_val, segment_weights, add_apply, smul_apply,
     smul_eq_mul]
   rcases t.property.1.eq_or_lt with h | h
   · simpa [← h] using hpos
@@ -230,8 +230,8 @@ private theorem continuous_deformation : Continuous (deformation K s) := by
         (1 - (p.1 : ℝ)) * p.2.val.val w + p.1 *
           ((∑ v ∈ σ.val with v ∈ s, p.2.val.val v)⁻¹ * if w ∈ s then p.2.val.val w else 0) := by
     rw [segment_weights, normalizedPart, StdSimplex.weights_restrict]
-    simp only [stdSimplex_weights, faceInclusion_val, sum_filter_eq_sum, Finsupp.add_apply,
-      Finsupp.smul_apply, Finsupp.filter_apply, smul_eq_mul]
+    simp only [stdSimplex_weights, faceInclusion_val, sum_filter_eq_sum, add_apply,
+      smul_apply, Finsupp.filter_apply, smul_eq_mul]
   let G : unitInterval × Y → StandardSimplex σ.val := fun p =>
     ⟨(segment K s p.1 ⟨faceInclusion K σ p.2, p.2.property⟩).weights, by
       rw [Finset.coe_image, mem_standardSimplex_iff]

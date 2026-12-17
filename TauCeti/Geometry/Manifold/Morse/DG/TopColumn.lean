@@ -681,17 +681,12 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom (hMS : hX.
         (MonoidAlgebra.of R _ (MooreLoopSpace.fundamentalGroupHom y₀
           (H.mooreTrackLoop (hθ₀ xmax) (hθ₁ xmax)))))).unop
         (hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α) := by
-  have hempty {x : criticalPoints 𝓘(ℝ, E) f}
-      (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f xmax) :
-      IsEmpty (hX.morseBrokenTrajectorySpace c x xmax) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hx.le]
-    infer_instance
   -- The other critical points of index `n` have no entry into `x_max`.
   refine (coe_dgMorseMaxComponent_homologyMap_continuationHom hX hf hdense hθ₀ hc S 𝓕 hmax hmax
     rfl _ (fun x hx hne ↦ ?_) (dgMorseComplexCollapseHom_def ..) α).trans ?_
   · rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
     exact TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne hθ₀ hθ₁ H T
-      (hempty (hx.trans hmax.symm)) hne
+      (hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (hx.trans hmax.symm).le) hne
   · -- The diagonal entry at `x_max` is the point chain of the track, a chain of degree zero.
     rw [ContinuationCocycle.indexClassicalClass_def, quotientMk_eq_groupAlgebraToLoopChainCohomology
         ((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν_mem_zero_of_eq

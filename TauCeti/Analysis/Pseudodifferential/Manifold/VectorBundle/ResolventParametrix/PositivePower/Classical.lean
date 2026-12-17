@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PositivePower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Remainder
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Green
 
 /-!
@@ -141,7 +142,7 @@ private theorem exists_linearMap_posPow_eq_toLp
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   have hdom (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       ContMDiffSection.toLp 2 μ u ∈ (A.posPow hA h σ).domain :=
-    hPe.toLp_mem_domain_posPow_sectionChartSobolevRealization hA h hpos hP hker σ u
+    hA.toLp_mem_domain_posPow_sectionChartSobolevRealization h hpos hP hker σ u
   let L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ :=
     (A.posPow hA h σ).toFun ∘ₗ
       (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _).codRestrict _
@@ -155,18 +156,15 @@ private theorem exists_linearMap_posPow_eq_toLp
     fun u ↦ (LinearMap.congr_fun (L.comp_codLift _ _ hL) u).symm⟩
 
 /-- **The inverse of `P` on smooth sections.** There is a classical pseudodifferential operator
-`G` of order `-m` which is `A^{-1}` on smooth sections; and every smooth `w` is `A^{-1} (P w)`. -/
+`G` of order `-m` which is `A^{-1}` on smooth sections. -/
 private theorem exists_inverse [NeZero n]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ∃ G : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       G ∈ sectionClassicalPseudodifferentialOperators (-m) ∧
-      (∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
           hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ u) =
-        ContMDiffSection.toLp 2 μ (G u)) ∧
-      ∀ w, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-          hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
-        ContMDiffSection.toLp 2 μ w := by
+        ContMDiffSection.toLp 2 μ (G u) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   -- `G` is the Green operator `A^{-1}` on smooth sections, which preserves smoothness.
@@ -179,43 +177,37 @@ private theorem exists_inverse [NeZero n]
   have hA1 (w) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
       ContMDiffSection.toLp 2 μ w := by
     simpa only [pow_one, Nat.cast_one] using
-      hPe.negPow_natCast_toLp_pow_apply hP hm.le hA h hpos hker 1 w
+      negPow_natCast_contMDiffSectionToLp_pow_apply hP hm.le hA h hpos hker 1 w
   have hGP : G ∘ₗ P = LinearMap.id :=
     LinearMap.ext fun w ↦ ContMDiffSection.toLp_injective 2 μ <| by
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
-  exact ⟨_, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG, hA1⟩
+  exact ⟨_, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG⟩
 
 /-- **`A^σ` commutes with the inverse of `P` on smooth sections.** If `G` is `A^{-1}` on smooth
 sections, inverting `P` there, and `T` is `A^σ` on smooth sections, then `T = P T G`. -/
 private theorem comp_comp_eq_of_posPow_eq_toLp {σ : ℝ≥0}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {G T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hG : ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
         hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (G u))
-    (hA1 : ∀ w, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) = ContMDiffSection.toLp 2 μ w)
-    (hdom : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u ∈
-      ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).posPow hA h σ).domain)
     (hT : ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).posPow hA h σ ⟨_, hdom u⟩ = ContMDiffSection.toLp 2 μ (T u)) :
+        hm.le).posPow hA h σ
+          ⟨_, hA.toLp_mem_domain_posPow_sectionChartSobolevRealization h hpos hP hker σ u⟩ =
+        ContMDiffSection.toLp 2 μ (T u)) :
     P ∘ₗ T ∘ₗ G = T := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   -- `A^{-σ}` inverts `A^σ`: `u = A^{-σ} (T u)`.
   have hσ (u) : ContMDiffSection.toLp 2 μ u = A.negPow hA h σ (ContMDiffSection.toLp 2 μ (T u)) :=
     (LinearPMap.posPow_apply_eq_iff hpos hker σ _ _).1 (hT u)
-  have hcomm (f) :=
-    congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq
-  simp only [mul_apply_eq_comp] at hcomm
   -- `T (G u) = A^{-1} (T u)`: both are sent to `A^{-1} u` by the injective `A^{-σ}`.
   have hTG (u) : ContMDiffSection.toLp 2 μ (T (G u)) =
       A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (T u)) :=
     LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ <| by
-      rw [← hσ, ← hG, hσ u, hcomm]
-  -- Both `T (G u)` and `P (T (G u))` have the image `A^{-1} (T u)` under `A^{-1}`.
-  exact LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ <|
-    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker 1 <| by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hA1, hTG]
+      rw [← hσ, ← hG, hσ u, (LinearPMap.commute_negPow_negPow hpos 1 σ).apply_apply]
+  refine LinearMap.ext fun u ↦ ?_
+  simpa only [LinearMap.comp_apply, pow_one] using
+    pow_apply_eq_of_contMDiffSectionToLp_eq_negPow_natCast hP hm.le hA h hpos hker 1
+      (w := T (G u)) (u := T u) (by simpa only [Nat.cast_one] using hTG u)
 
 /-- **Positive powers agreeing with classical operators modulo smoothing remainders are
 classical.** On a compact manifold of positive dimension, let `P : Γ(E) → Γ(E)` be an elliptic
@@ -247,9 +239,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub 
             hm.le).posPow hA h σ).domain,
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
             hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u) := by
-  obtain ⟨G, hGmem, hG, hA1⟩ := exists_inverse hm hA h hpos hker hP hPe
+  obtain ⟨G, hGmem, hG⟩ := exists_inverse hm hA h hpos hker hP hPe
   obtain ⟨hdom, T, hT⟩ := exists_linearMap_posPow_eq_toLp hm hA h hpos hker hP hPe σ
-  have hPTG := comp_comp_eq_of_posPow_eq_toLp hm hA h hpos hker hG hA1 hdom hT
+  have hPTG := comp_comp_eq_of_posPow_eq_toLp hm hA h hpos hker hP hG hT
   -- The remainder `T - Q` maps `H⁰(M; E)` into every `H^s(M; E)`.
   obtain ⟨C₀, hC₀⟩ := exists_norm_toLp_le_norm_sectionChartReading_zero he ψ t ρ hρ b hμ hψ hρψ
   have hTQ := sub_mem_sectionSmoothingPseudodifferentialOperators_of_comp_comp_eq (t := t)

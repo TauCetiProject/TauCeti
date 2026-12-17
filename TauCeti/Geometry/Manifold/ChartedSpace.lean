@@ -148,7 +148,7 @@ theorem nonempty_chartedSpace_of_isOpen {U : Set X} (hU : IsOpen U) [ChartedSpac
   have hchart (x : X) : ∃ e : OpenPartialHomeomorph X H, x ∈ e.source := by
     by_cases hx : x ∈ U
     · have : Nonempty H := ⟨chartAt H (⟨x, hx⟩ : U) ⟨x, hx⟩⟩
-      exact ⟨(chartAt H (⟨x, hx⟩ : U)).lift_openEmbedding hU.isOpenEmbedding_subtypeVal,
+      exact ⟨(chartAt H (⟨x, hx⟩ : U)).liftOpenEmbedding hU.isOpenEmbedding_subtypeVal,
         ⟨⟨x, hx⟩, mem_chart_source _ _, rfl⟩⟩
     · exact h x hx
   choose e he using hchart

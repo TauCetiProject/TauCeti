@@ -241,6 +241,16 @@ theorem firstKind_eq_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
         C (∏ k ∈ range n, a k)⁻¹ * corecursive b (fun k ↦ a (k - 1) ^ 2) n :=
   ⟨firstKind_eq_C_mul_monicThreeTerm a b n, secondKind_eq_C_mul_corecursive a b n⟩
 
+/-- If the off-diagonal entry at index `m` vanishes, both kinds vanish at every index
+`n + 1` with `m ≤ n`. -/
+theorem kindSeq_succ_eq_zero {a : ℕ → ℝ} {m n : ℕ} (hm : a m = 0) (hmn : m ≤ n)
+    (b : ℕ → ℝ) (z : ℂ) :
+    firstKindSeq a b z (n + 1) = 0 ∧ secondKindSeq a b z (n + 1) = 0 := by
+  have hp : ∏ k ∈ range (n + 1), a k = 0 :=
+    prod_eq_zero (mem_range.mpr (Nat.lt_succ_of_le hmn)) hm
+  simp only [firstKindSeq_apply, secondKindSeq_apply, firstKind_eq_C_mul_monicThreeTerm,
+    secondKind_eq_C_mul_corecursive, hp, inv_zero, map_zero, zero_mul, and_self]
+
 /-! ### The eigen-relations -/
 
 /-- The eigen-relation of the first kind at one index: `(τ p_z)ₖ = z pₖ(z)` when `aₖ ≠ 0`. -/
@@ -291,6 +301,23 @@ theorem sum_jacobiExpr_mul_sub (a b : ℕ → ℝ) (γ β : ℕ → ℂ) (n : �
   | succ n ih =>
     rw [sum_range_succ, ih, jacobiExpr_apply, jacobiExpr_apply, jacobiSeq_succ, jacobiSeq_succ,
       wronskian_def, wronskian_def]
+    ring
+
+/-- Green's identity for two solutions with respective source terms `c e₀` and `d e₀`.
+The boundary contribution at zero accounts for the constants in the mixed kernels. -/
+theorem wronskian_eq_of_jacobiExpr {a : ℕ → ℝ} {n : ℕ} {b : ℕ → ℝ} {u v : ℕ → ℂ}
+    {z w c d : ℂ}
+    (hu : ∀ k ≤ n, jacobiExpr a b u k = c * (Pi.single 0 1 : ℕ → ℂ) k + z * u k)
+    (hv : ∀ k ≤ n, jacobiExpr a b v k = d * (Pi.single 0 1 : ℕ → ℂ) k + w * v k) :
+    wronskian a u v n =
+      c * v 0 - u 0 * d + (z - w) * ∑ k ∈ range (n + 1), u k * v k := by
+  rw [← sum_jacobiExpr_mul_sub a b, ← sub_eq_iff_eq_add, mul_sum, ← sum_sub_distrib,
+    sum_eq_single_of_mem 0 (mem_range.mpr n.succ_pos)]
+  · rw [hu 0 n.zero_le, hv 0 n.zero_le, Pi.single_eq_same]
+    ring
+  · intro k hk hk₀
+    have hkn := Nat.le_of_lt_succ (mem_range.mp hk)
+    rw [hu k hkn, hv k hkn, Pi.single_eq_of_ne hk₀]
     ring
 
 /-- The Wronskian of the two kinds: `aₙ (qₙ₊₁(z) pₙ(z) - qₙ(z) pₙ₊₁(z)) = 1` when

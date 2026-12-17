@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+
+import TauCeti.Algebra.Homology.Ext.Opposite
 
 /-!
 # Ext-orthogonal subcategories of an abelian category
@@ -62,7 +65,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti ZeroObject
 
-universe w v u
+universe w w' v u
 
 namespace CategoryTheory.ObjectProperty
 
@@ -213,6 +216,53 @@ theorem gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
   · intro h Y hY
     exact positiveExtRightOrthogonal_iff.2 fun n ↦ extRightOrthogonal_iff.2 fun X hX e ↦
       extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h X hX) n) hY e
+
+/-- A class is contained in the positive right orthogonal of another class exactly when
+the latter is contained in the positive left orthogonal of the former. -/
+theorem le_positiveExtRightOrthogonal_iff (Q : ObjectProperty C) :
+    Q ≤ P.positiveExtRightOrthogonal.{w} ↔ P ≤ Q.positiveExtLeftOrthogonal.{w} :=
+  OrderDual.toDual_le_toDual.symm.trans
+    (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal P (OrderDual.toDual Q))
+
+section Opposite
+
+variable [HasExt.{w'} Cᵒᵖ]
+
+/-- Opposition exchanges the left and right Ext orthogonals in any fixed degree. -/
+theorem extLeftOrthogonal_op (n : ℕ) :
+    P.op.extLeftOrthogonal.{w'} n = (P.extRightOrthogonal.{w} n).op := by
+  ext M
+  rw [extLeftOrthogonal_iff, op_iff, extRightOrthogonal_iff]
+  symm
+  refine (Opposite.equivToOpposite (α := C)).forall_congr fun X ↦ ?_
+  rw [Opposite.equivToOpposite_coe, op_iff, Opposite.unop_op]
+  refine forall_congr' fun _ ↦ ?_
+  let e := Ext.opAddEquiv X M.unop n
+  exact e.toEquiv.forall_congr fun _ ↦ e.map_eq_zero_iff.symm
+
+/-- The positive left Ext orthogonal in the opposite category is the opposite of the
+positive right Ext orthogonal. -/
+theorem positiveExtLeftOrthogonal_op :
+    P.op.positiveExtLeftOrthogonal.{w'} = P.positiveExtRightOrthogonal.{w}.op := by
+  ext M
+  simp only [positiveExtLeftOrthogonal_iff, extLeftOrthogonal_op.{w, w'}, op_iff,
+    positiveExtRightOrthogonal_iff]
+
+/-- Opposing both classes reverses the direction of positive Ext orthogonality. -/
+theorem op_le_positiveExtLeftOrthogonal_iff (W : ObjectProperty C) :
+    W.op ≤ P.op.positiveExtLeftOrthogonal.{w'} ↔ W ≤ P.positiveExtRightOrthogonal.{w} := by
+  rw [positiveExtLeftOrthogonal_op.{w, w'}, op_monotone_iff]
+
+/-- The positive right Ext orthogonal in the opposite category is the opposite of the
+positive left Ext orthogonal. -/
+theorem positiveExtRightOrthogonal_op :
+    P.op.positiveExtRightOrthogonal.{w'} = P.positiveExtLeftOrthogonal.{w}.op := by
+  refine eq_of_forall_le_iff fun Q ↦ ?_
+  rw [← Q.op_unop, le_positiveExtRightOrthogonal_iff,
+    op_le_positiveExtLeftOrthogonal_iff.{w, w'}, op_monotone_iff,
+    le_positiveExtRightOrthogonal_iff]
+
+end Opposite
 
 /-- Enlarging an object property shrinks its positive right Ext orthogonal. -/
 theorem positiveExtRightOrthogonal_antitone :

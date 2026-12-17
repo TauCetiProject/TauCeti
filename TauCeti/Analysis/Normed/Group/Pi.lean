@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Analysis.Normed.MulAction
 
@@ -30,6 +30,8 @@ most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this i
 coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
 finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
 product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
+Pointwise norm domination bounds every power of the sup norm of a sampled quotient by one
+(`TauCeti.norm_sampled_div_pow_le_one`).
 For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
 (`TauCeti.dotProduct_self_le_card_mul_sq_norm`); conversely each coordinate satisfies
 `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` gives `‖x‖ ≤ B`
@@ -114,6 +116,16 @@ theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : ι → Ty
   exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
     (fun _ _ ↦ by positivity) fun i _ ↦
       pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
+
+/-- Pointwise norm domination bounds every power of the sup norm of the sampled quotient
+by one, even when the denominator vanishes at a sample point. -/
+theorem TauCeti.norm_sampled_div_pow_le_one {α ι 𝕜 : Type*} [Fintype ι] [NormedDivisionRing 𝕜]
+    {a b : α → 𝕜} (h : ∀ θ, ‖a θ‖ ≤ ‖b θ‖) (θ : ι → α) (n : ℕ) :
+    ‖fun k ↦ a (θ k) / b (θ k)‖ ^ n ≤ 1 := by
+  refine pow_le_one₀ (norm_nonneg _) ?_
+  refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun k ↦ ?_
+  rw [norm_div]
+  exact div_le_one_of_le₀ (h _) (norm_nonneg _)
 
 /-- The dot product of a real vector with itself is at most the number of coordinates times the
 square of its sup norm. -/

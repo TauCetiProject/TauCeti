@@ -49,6 +49,7 @@ They are also carried to each other by an isomorphism of `R`-algebras.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
+* `Submonoid.fittingIdeal_localizedModule`: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)`.
 * `TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank`: `Fitt_k(M) K = 0` for a field `K` exactly
   when `k < dim_K K ⊗[R] M`.
 * `TauCeti.fittingIdeal_le_iff_lt_finrank`: `Fitt_k(M) ⊆ p` exactly when
@@ -143,7 +144,7 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     classical
     obtain ⟨σ, hσ⟩ := Module.projective_def'.1 ‹Projective R F›
     let J : Finset F := Finset.univ.biUnion fun i ↦ (σ (v i)).support
-    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ Finsupp.lapply a.val ∘ₗ σ
+    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ FunLike.evalLinearMap R (F →₀ R) a.val ∘ₗ σ
     let B : (J → R) →ₗ[R] F := Fintype.linearCombination R fun a : J ↦ (a : F)
     have hBA (i : Fin p) : B (A (v i)) = v i := by
       have h := congr($hσ (v i))
@@ -233,6 +234,21 @@ theorem fittingIdeal_eq_map (hg : IsBaseChange S g) (k : ℕ) :
   rw [← fittingIdeal_congr hg.equiv, fittingIdeal_baseChange]
 
 end IsBaseChange
+
+namespace Submonoid
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+open TauCeti in
+/-- **Fitting ideals commute with localization**: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)` for a
+submonoid `S` of `R`. -/
+theorem fittingIdeal_localizedModule (S : Submonoid R) (k : ℕ) :
+    fittingIdeal (Localization S) (LocalizedModule S M) k =
+      (fittingIdeal R M k).map (algebraMap R (Localization S)) :=
+  (IsLocalizedModule.isBaseChange S (Localization S)
+    (LocalizedModule.mkLinearMap S M)).fittingIdeal_eq_map k
+
+end Submonoid
 
 namespace TauCeti
 
