@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
 public import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
-import TauCeti.Analysis.InnerProductSpace.PiL2.CompactSupport
-import TauCeti.MeasureTheory.Function.Lp.Norm.Convergence
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormTendsto
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -146,9 +146,11 @@ private theorem integrable_window_mul_and_integral_norm_le
   have hfin : HasFiniteIntegral (fun x ↦ k x * g (proj (R • x))) := he.trans_lt hright
   refine ⟨⟨hm, hfin⟩, ?_⟩
   have ht := ENNReal.toReal_mono hright.ne he
-  simpa only [integral_norm_eq_lintegral_eNorm hm, ENNReal.toReal_mul, ENNReal.coe_toReal,
-    ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * ((M : ℝ) + 2)),
-    ← integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable] using ht
+  rw [integral_norm_eq_lintegral_eNorm hm,
+    integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable]
+  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.coe_toReal,
+    ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity)] at ht
+  exact ht
 
 omit [Fintype d] in
 private theorem exists_window_bounds [Finite d] {k : EuclideanSpace ℝ d → ℝ}
@@ -202,14 +204,19 @@ theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
     ((∫ z, a z) * ∫ x, k x) ((∫ z, g z) * ∫ x, k x)
   rw [← dist_eq_norm] at he hm
   have hmid' : dist (∫ x, k x * a (proj (R • x))) ((∫ z, a z) * ∫ x, k x) < ε / 3 := by
-    have hproj (x : EuclideanSpace ℝ d) : proj x = fun i ↦ (x i : UnitAddCircle) :=
-      funext (proj_apply x)
-    simpa only [ContinuousMap.coe_mk, ← hproj, mul_comm] using hmid
+    simpa only [ContinuousMap.coe_mk, proj_eq_coe, mul_comm] using hmid
   have hδε : δ * (3 * (K + J + 1)) = ε := by dsimp [δ]; field_simp
-  nlinarith
+  calc
+    _ ≤ K * δ + dist (∫ x, k x * a (proj (R • x))) ((∫ z, a z) * ∫ x, k x) + δ * J :=
+      ht.trans (add_le_add (add_le_add he le_rfl) hm)
+    _ < K * δ + ε / 3 + δ * J := by linarith
+    _ ≤ δ * (3 * (K + J + 1)) / 3 + ε / 3 := by
+      have h := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (a := K + J) zero_le_one) hδ.le
+      linarith only [h]
+    _ < ε := by rw [hδε]; linarith
 
-/-- A compact continuous window makes the lift of any Bochner `Lᵖ` torus function belong to
-Euclidean `Lᵖ`, after any nonzero real dilation. -/
+/-- For a finite positive exponent, a compact continuous window makes the lift of any Bochner
+`Lᵖ` torus function belong to Euclidean `Lᵖ`, after any nonzero real dilation. -/
 theorem memLp_window_smul_comp_proj_of_hasCompactSupport
     {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
@@ -264,10 +271,8 @@ theorem tendsto_rpow_mul_lpNorm_window_smul_of_hasCompactSupport
     Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
       (fun x ↦ w (ε • x) • f (proj x)) p volume) (𝓝[>] 0)
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have hproj (x : EuclideanSpace ℝ d) : proj x = fun i ↦ (x i : UnitAddCircle) :=
-    funext (proj_apply x)
   have hav := tendsto_lpNorm_window_smul_comp_proj_of_hasCompactSupport hp0 hp hw hc hf
-  simp only [hproj] at hav ⊢
+  simp only [proj_eq_coe] at hav ⊢
   exact tendsto_rpow_mul_lpNorm_window_smul_of_tendsto hav
 
 end TauCeti.UnitAddTorus

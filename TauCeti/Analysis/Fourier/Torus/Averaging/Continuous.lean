@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Normed.Operator.Dense
-import TauCeti.MeasureTheory.Function.Lp.Norm.Convergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormTendsto
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
@@ -25,7 +25,7 @@ in any complex Banach space. Nonconstant Fourier modes vanish by the Riemann–L
 uniform approximation by Fourier polynomials gives the result for continuous functions.
 
 Applied to powers of pointwise norms, this gives the periodic averaging limit for continuous
-Banach-valued inputs used in transferring Fourier multiplier estimates to the torus.
+normed-space-valued inputs used in transferring Fourier multiplier estimates to the torus.
 
 ## References
 
@@ -162,8 +162,10 @@ theorem tendsto_lpNorm_window_smul_periodic {𝕜 X : Type*} [NormedField 𝕜] 
     f.continuous.aestronglyMeasurable (.of_forall fun R ↦
       hw.aestronglyMeasurable.smul (f.continuous.comp
         (continuous_euclidean_coe.comp (continuous_const_smul R))).aestronglyMeasurable)
-  simpa only [g, ContinuousMap.coe_mk, Function.comp_apply, volume_eq_pi_haarAddCircle,
-    mul_comm] using h
+  rw [volume_eq_pi_haarAddCircle] at h ⊢
+  simp only [g, ContinuousMap.coe_mk] at h
+  simp_rw [mul_comm (‖f _‖ ^ p.toReal)] at h
+  exact h
 
 /-- Rescaling a periodic averaging limit gives the normalized expanding-window limit.
 No regularity of either factor is needed for this change of variables. -/
@@ -192,7 +194,7 @@ theorem tendsto_rpow_mul_lpNorm_window_smul_of_tendsto
   exact hs
 
 
-/-- The normalized periodic averaging limit for a continuous Banach-valued torus input.
+/-- The normalized periodic averaging limit for a continuous normed-space-valued torus input.
 For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
 theorem tendsto_rpow_mul_lpNorm_window_smul_periodic
     {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]

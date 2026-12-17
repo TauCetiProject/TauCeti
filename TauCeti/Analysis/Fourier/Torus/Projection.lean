@@ -113,6 +113,11 @@ def proj : EuclideanSpace ℝ d →ₜ+ UnitAddTorus d where
 theorem proj_apply (v : EuclideanSpace ℝ d) (i : d) : proj v i = (v i : UnitAddCircle) :=
   (rfl)
 
+/-- The torus projection is coordinatewise reduction modulo one. -/
+theorem proj_eq_coe (x : EuclideanSpace ℝ d) :
+    proj x = fun i ↦ (x i : UnitAddCircle) :=
+  funext (proj_apply x)
+
 /-- The kernel of the projection is the lattice `ℤᵈ`. -/
 theorem proj_eq_zero_iff {v : EuclideanSpace ℝ d} :
     proj v = 0 ↔ ∃ n : d → ℤ, latticePoint n = v := by
@@ -135,8 +140,7 @@ theorem proj_eq_proj_iff {v w : EuclideanSpace ℝ d} :
 /-- The Fourier mode `eₙ`, read on `ℝᵈ`, is the plane wave `y ↦ 𝐞 ⟪y, n⟫`. -/
 theorem mFourier_proj [Fintype d] (n : d → ℤ) (y : EuclideanSpace ℝ d) :
     mFourier n (proj y) = (𝐞 ⟪y, latticePoint n⟫ : ℂ) := by
-  have hy : proj y = fun i ↦ (WithLp.ofLp y i : UnitAddCircle) := funext (proj_apply y)
-  rw [hy, mFourier_coe_apply, Real.fourierChar_apply]
+  rw [proj_eq_coe, mFourier_coe_apply, Real.fourierChar_apply]
   congr 1
   simp only [PiLp.inner_apply, latticePoint_apply, RCLike.inner_apply, conj_trivial]
   push_cast
