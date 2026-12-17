@@ -62,18 +62,15 @@ def homTarget : IsotropicSplitting (T.hom V).gram (T.hom V₀).gram (p × m) :=
 
 /-- The first coordinate multiplies the projected matrix on the right by `T.gram⁻¹`. -/
 @[simp] theorem homTarget_kCoord : (D.homTarget T).kCoord = D.kCoord ⊗ₖ T.gram⁻¹ᵀ := by
-  rw [kCoord_def, homTarget_l, T.gram_hom,
-    ← kroneckerTarget_l D T.isHermitian_gram T.isUnit_gram, ← kCoord_def, kroneckerTarget_kCoord]
+  rw [homTarget, copy_kCoord, kroneckerTarget_kCoord]
 
 /-- The opposite coordinate reads the slice index column by column. -/
 @[simp] theorem homTarget_lCoord : (D.homTarget T).lCoord = D.lCoord ⊗ₖ 1 := by
-  rw [lCoord_def, homTarget_k, T.gram_hom,
-    ← kroneckerTarget_k D T.isHermitian_gram T.isUnit_gram, ← lCoord_def, kroneckerTarget_lCoord]
+  rw [homTarget, copy_lCoord, kroneckerTarget_lCoord]
 
 /-- The core projection projects each column onto the core of `V`. -/
 @[simp] theorem homTarget_ιCoord : (D.homTarget T).ιCoord = D.ιCoord ⊗ₖ 1 := by
-  rw [ιCoord_def, homTarget_ι, T.gram_hom, T.gram_hom,
-    ← kroneckerTarget_ι D T.isHermitian_gram T.isUnit_gram, ← ιCoord_def, kroneckerTarget_ιCoord]
+  rw [homTarget, copy_ιCoord, kroneckerTarget_ιCoord]
 
 -- The general adelic-frame rules already simplify these projections. The explicit formulas
 -- below expose their Kronecker factors for rewrites before expanding the frames.
