@@ -32,6 +32,7 @@ subset of a space is a genus-`g` handlebody when it is homeomorphic to `TauCeti.
 ## Main definitions
 
 * `TauCeti.planarSurface g`: the closed disc with `g` holes.
+* `TauCeti.planarSurface.holeCenter g k`: the centre `2k + 1 - g` of its `k`-th hole.
 * `TauCeti.handlebody g`: the standard handlebody of genus `g`, a subset of `ℂ × ℝ`.
 
 ## Main results
@@ -66,11 +67,72 @@ centred at the real points `2k + 1 - g` for `k < g`. It is a compact planar surf
 def planarSurface (g : ℕ) : Set ℂ :=
   closedBall 0 (g + 1) \ ⋃ k : Fin g, ball ((2 * k + 1 - g : ℝ) : ℂ) 2⁻¹
 
+namespace planarSurface
+
+/-- The centre `2k + 1 - g` of the `k`-th hole of `TauCeti.planarSurface g`. -/
+def holeCenter (g : ℕ) (k : Fin g) : ℝ := 2 * k + 1 - g
+
+theorem holeCenter_def (g : ℕ) (k : Fin g) : holeCenter g k = 2 * k + 1 - g :=
+  (rfl)
+
+/-- The centres of the holes lie in the interval `[1 - g, g - 1]`. -/
+theorem norm_holeCenter_le {g : ℕ} (k : Fin g) : ‖(holeCenter g k : ℂ)‖ ≤ g - 1 := by
+  have hk : ((k : ℕ) : ℝ) + 1 ≤ g := by exact_mod_cast k.isLt
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_le, holeCenter_def]
+  constructor <;> linarith
+
+/-- The centres of two distinct holes are at distance at least `2`. -/
+theorem two_le_abs_holeCenter_sub {g : ℕ} {i j : Fin g} (hij : i ≠ j) :
+    2 ≤ |holeCenter g i - holeCenter g j| := by
+  have h : (i : ℕ) ≠ j := Fin.val_injective.ne hij
+  rcases h.lt_or_gt with h | h
+  · have h' : ((i : ℕ) : ℝ) + 1 ≤ (j : ℕ) := by exact_mod_cast h
+    rw [abs_sub_comm, abs_of_nonneg] <;> simp only [holeCenter_def] <;> linarith
+  · have h' : ((j : ℕ) : ℝ) + 1 ≤ (i : ℕ) := by exact_mod_cast h
+    rw [abs_of_nonneg] <;> simp only [holeCenter_def] <;> linarith
+
+/-- The centres of two distinct holes are at distance at least `2`, as points of `ℂ`. -/
+theorem two_le_norm_holeCenter_sub {g : ℕ} {i j : Fin g} (hij : i ≠ j) :
+    2 ≤ ‖(holeCenter g i : ℂ) - holeCenter g j‖ := by
+  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+  exact two_le_abs_holeCenter_sub hij
+
+/-- Distinct holes have distinct centres. -/
+theorem injective_holeCenter {g : ℕ} :
+    Function.Injective fun k : Fin g ↦ (holeCenter g k : ℂ) :=
+  fun i j hij ↦ by_contra fun h ↦ by
+    have := two_le_norm_holeCenter_sub h
+    rw [show (holeCenter g i : ℂ) = holeCenter g j from hij, sub_self, norm_zero] at this
+    norm_num at this
+
+end planarSurface
+
+open planarSurface
+
 @[simp]
 theorem mem_planarSurface {g : ℕ} {z : ℂ} :
-    z ∈ planarSurface g ↔
-      ‖z‖ ≤ g + 1 ∧ ∀ k : Fin g, 2⁻¹ ≤ ‖z - ((2 * k + 1 - g : ℝ) : ℂ)‖ := by
-  simp [planarSurface, dist_eq_norm]
+    z ∈ planarSurface g ↔ ‖z‖ ≤ g + 1 ∧ ∀ k : Fin g, 2⁻¹ ≤ ‖z - holeCenter g k‖ := by
+  simp [planarSurface, dist_eq_norm, holeCenter_def]
+
+/-- A point of the closed disc with `g` holes is not the centre of a hole. -/
+theorem ne_holeCenter_of_mem_planarSurface {g : ℕ} {z : ℂ} (hz : z ∈ planarSurface g)
+    (k : Fin g) : z ≠ holeCenter g k := fun hzk ↦ by
+  have := (mem_planarSurface.1 hz).2 k
+  rw [hzk, sub_self, norm_zero] at this
+  norm_num at this
+
+/-- A point at distance between `1 / 2` and `1` from the centre of a hole lies in the closed disc
+with `g` holes. -/
+theorem holeCenter_add_mem_planarSurface {g : ℕ} (k : Fin g) {u : ℂ} (hu₁ : ‖u‖ ≤ 1)
+    (hu₂ : 2⁻¹ ≤ ‖u‖) : (holeCenter g k : ℂ) + u ∈ planarSurface g := by
+  refine mem_planarSurface.2 ⟨?_, fun j ↦ ?_⟩
+  · linarith [norm_add_le (holeCenter g k : ℂ) u, norm_holeCenter_le k]
+  · rcases eq_or_ne k j with rfl | hkj
+    · simpa using hu₂
+    · have h := two_le_norm_holeCenter_sub hkj
+      have := norm_sub_norm_le ((holeCenter g k : ℂ) - holeCenter g j) (-u)
+      rw [sub_neg_eq_add, sub_add_eq_add_sub, norm_neg] at this
+      linarith
 
 /-- The closed disc with `g` holes is compact. -/
 theorem isCompact_planarSurface (g : ℕ) : IsCompact (planarSurface g) :=
@@ -118,7 +180,7 @@ theorem nonempty_homeomorph_handlebody_zero {F : Type*} [NormedAddCommGroup F] [
 /-- The closed disc with one hole is the closed annulus `1 / 2 ≤ ‖z‖ ≤ 2`. -/
 theorem planarSurface_one : planarSurface 1 = {z : ℂ | 2⁻¹ ≤ ‖z‖ ∧ ‖z‖ ≤ 2} := by
   ext z
-  simp only [mem_planarSurface, Fin.forall_fin_one]
+  simp only [mem_planarSurface, Fin.forall_fin_one, holeCenter_def]
   norm_num [and_comm]
 
 /-- A point of the closed disc with one hole is nonzero. -/

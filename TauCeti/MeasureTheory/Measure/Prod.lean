@@ -66,7 +66,10 @@ It also records that almost every section of an almost-everywhere measurable fun
 product `μ.prod ν` is almost-everywhere measurable (`AEMeasurable.prodMk_left`), the counterpart of
 Mathlib's `MeasureTheory.AEStronglyMeasurable.prodMk_left`. An almost-everywhere property on a
 product holds in almost every section in either coordinate order
-(`MeasureTheory.Measure.ae_ae_snd_of_ae_prod`).
+(`MeasureTheory.Measure.ae_ae_snd_of_ae_prod`). For a null measurable predicate, holding almost
+everywhere on the product is equivalent to holding in almost every section
+(`MeasureTheory.Measure.ae_prod_iff_ae_ae₀`), so the two iterated quantifiers commute
+(`MeasureTheory.Measure.ae_ae_comm₀`).
 For a countable first factor with measurable singletons, the converse is characterized by
 `MeasureTheory.Measure.aemeasurable_uncurry_prod_iff`. Mapping an indexed family over a product
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
@@ -85,9 +88,18 @@ https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 A product with an s-finite left measure is s-finite (`Measure.sFinite_prod_of_sFinite_left`),
 including when the right measure is not s-finite and the product is zero.
 
-The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
-`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` when the two exchanged
-factors are s-finite (`MeasureTheory.measurePreserving_prodProdProdComm`).
+The map `((x, i), (y, j)) ↦ (x, y)` pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forward to
+`ρ(γ) σ(δ) • (μ ⊗ ν)` for s-finite `ν`, `ρ` and `σ`
+(`MeasureTheory.Measure.map_prodMap_fst_fst`), so it is quasi-measure-preserving onto `μ ⊗ ν`
+(`MeasureTheory.Measure.quasiMeasurePreserving_prodMap_fst_fst`), even when `ρ` or `σ` is
+infinite.
+
+Exchanging the first two factors of a triple product `(a, (b, c)) ↦ (b, (a, c))` carries
+`μ.prod (ν.prod ξ)` to `ν.prod (μ.prod ξ)` when the two exchanged factors are s-finite
+(`MeasureTheory.measurePreserving_prodLeftComm`). The four-way commutativity
+`((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
+`(μa.prod μc).prod (μb.prod μd)` when the two exchanged factors are s-finite
+(`MeasureTheory.measurePreserving_prodProdProdComm`).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -198,6 +210,27 @@ theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpa
     {P : α × β → Prop} (h : ∀ᵐ p ∂μ.prod ν, P p) :
     ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, P (x, y) :=
   ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae h)
+
+/-- Version of `MeasureTheory.Measure.ae_prod_iff_ae_ae` for a null measurable predicate. -/
+theorem ae_prod_iff_ae_ae₀ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SFinite ν] {p : α × β → Prop}
+    (hp : NullMeasurableSet {z | p z} (μ.prod ν)) :
+    (∀ᵐ z ∂μ.prod ν, p z) ↔ ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, p (x, y) := by
+  have h : ∀ᵐ z ∂μ.prod ν, z ∈ toMeasurable (μ.prod ν) {z | p z} ↔ p z :=
+    Filter.eventuallyEqSet_iff.1 hp.toMeasurable_ae_eq
+  rw [← Filter.eventually_congr h, ae_prod_mem_iff_ae_ae_mem (measurableSet_toMeasurable _ _)]
+  exact Filter.eventually_congr <| (ae_ae_of_ae_prod h).mono fun _ hx ↦ Filter.eventually_congr hx
+
+/-- Version of `MeasureTheory.Measure.ae_ae_comm` for a null measurable predicate: the two
+iterated almost-everywhere quantifiers may be exchanged. -/
+theorem ae_ae_comm₀ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν] {p : α → β → Prop}
+    (hp : NullMeasurableSet {z : α × β | p z.1 z.2} (μ.prod ν)) :
+    (∀ᵐ x ∂μ, ∀ᵐ y ∂ν, p x y) ↔ ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, p x y := by
+  rw [← ae_prod_iff_ae_ae₀ hp, ← ae_prod_iff_ae_ae₀ (p := fun z : β × α ↦ p z.2 z.1)
+    (hp.preimage measurePreserving_swap.quasiMeasurePreserving)]
+  exact ⟨measurePreserving_swap.quasiMeasurePreserving.ae,
+    measurePreserving_swap.quasiMeasurePreserving.ae⟩
 
 /-- If `P` holds `μ`-a.e. and `Q` holds `ν`-a.e., then `P z.1 ∧ Q z.2` holds for
 `μ.prod ν`-a.e. `z`. -/
@@ -679,6 +712,40 @@ theorem Measure.sFinite_prod_of_sFinite_left {α β : Type*} [MeasurableSpace α
   · rw [Measure.prod_eq_zero_of_not_sfinite hν]
     infer_instance
 
+/-- The map `((x, i), (y, j)) ↦ (x, y)` pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forward to
+`ρ(γ) σ(δ) • (μ ⊗ ν)`. -/
+theorem Measure.map_prodMap_fst_fst {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] [MeasurableSpace δ] (μ : Measure α) (ν : Measure β) (ρ : Measure γ)
+    (σ : Measure δ) [SFinite ν] [SFinite ρ] [SFinite σ] :
+    ((μ.prod ρ).prod (ν.prod σ)).map (Prod.map Prod.fst Prod.fst) =
+      (ρ Set.univ * σ Set.univ) • μ.prod ν := by
+  rw [← Measure.map_prod_map _ _ measurable_fst measurable_fst, Measure.map_fst_prod,
+    Measure.map_fst_prod, Measure.prod_smul_left, Measure.prod_smul_right, smul_smul]
+
+/-- The map `((x, i), (y, j)) ↦ (x, y)` is quasi-measure-preserving from `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` to
+`μ ⊗ ν`, also when `ρ` or `σ` is infinite. -/
+theorem Measure.quasiMeasurePreserving_prodMap_fst_fst {α β γ δ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ] (μ : Measure α) (ν : Measure β)
+    (ρ : Measure γ) (σ : Measure δ) [SFinite ν] [SFinite ρ] [SFinite σ] :
+    QuasiMeasurePreserving (Prod.map Prod.fst Prod.fst) ((μ.prod ρ).prod (ν.prod σ))
+      (μ.prod ν) :=
+  ⟨(measurable_fst.prodMap measurable_fst).aemeasurable, by
+    rw [Measure.map_prodMap_fst_fst]
+    exact Measure.smul_absolutelyContinuous⟩
+
+/-- Exchanging the first two factors of a triple product `(a, (b, c)) ↦ (b, (a, c))` carries
+`μ.prod (ν.prod ξ)` to `ν.prod (μ.prod ξ)`. Only the two exchanged measures need to be s-finite. -/
+theorem measurePreserving_prodLeftComm {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] (μ : Measure α) (ν : Measure β) (ξ : Measure γ)
+    [SFinite μ] [SFinite ν] :
+    MeasurePreserving (fun p : α × β × γ ↦ (p.2.1, p.1, p.2.2))
+      (μ.prod (ν.prod ξ)) (ν.prod (μ.prod ξ)) := by
+  by_cases hξ : SFinite ξ
+  · exact ((MeasurePreserving.id (μ.prod ξ)).prod_param ν).comp
+      (measurePreserving_prodAssoc μ ν ξ).symm
+  · exact ⟨measurable_snd.fst.prodMk (measurable_fst.prodMk measurable_snd.snd), by
+      simp [Measure.prod_eq_zero_of_not_sfinite hξ]⟩
+
 /-- **Four-way commutativity of products of measures.** The map
 `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
 `(μa.prod μc).prod (μb.prod μd)`. This is the measure-theoretic counterpart of
@@ -698,15 +765,11 @@ theorem measurePreserving_prodProdProdComm {α β γ δ : Type*} [MeasurableSpac
         (measurable_fst.snd.prodMk measurable_snd.snd)
     exact ⟨hm, by simp [Measure.prod_eq_zero_of_not_sfinite hd]⟩
   -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back.
-  have hβγ : MeasurePreserving (fun p : β × γ × δ ↦ (p.2.1, p.1, p.2.2))
-      (μb.prod (μc.prod μd)) (μc.prod (μb.prod μd)) :=
-    (measurePreserving_prodAssoc μc μb μd).comp <|
-      (Measure.measurePreserving_swap.prod (.id μd)).comp
-        (measurePreserving_prodAssoc μb μc μd).symm
   -- On `((a, b), (c, d))` the composite reduces to `((a, c), (b, d))`,
   -- the defining action of `Equiv.prodProdProdComm`.
   exact (measurePreserving_prodAssoc μa μc (μb.prod μd)).symm.comp <|
-    ((MeasurePreserving.id μa).prodMap_of_sfinite_imp hβγ (fun _ ↦ inferInstance)).comp
+    ((MeasurePreserving.id μa).prodMap_of_sfinite_imp
+      (measurePreserving_prodLeftComm μb μc μd) (fun _ ↦ inferInstance)).comp
       (measurePreserving_prodAssoc μa μb (μc.prod μd))
 
 /-- A coupling `π` that moves almost every point by less than `r` and is carried in its second
