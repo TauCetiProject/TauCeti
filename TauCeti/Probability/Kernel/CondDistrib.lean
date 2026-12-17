@@ -140,4 +140,35 @@ theorem condDistrib_apply_singleton_ae_eq {μ : Measure Ω} [IsFiniteMeasure μ]
   replace hω : μ (X ⁻¹' {X ω}) ≠ 0 := (measureReal_eq_zero_iff (measure_ne_top _ _)).not.1 hω
   rw [condDistrib_apply_singleton_of_ne_zero hZ hX (Z ω) hω, Set.inter_comm]
 
+open scoped ENNReal
+
+variable {X Y : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
+  [MeasurableSpace Y] {μ : Measure X} [IsFiniteMeasure μ] {a : X → Y}
+
+/-- Disintegration into the conditional measures. -/
+theorem lintegral_condDistrib_id (ha : Measurable a) {f : X → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, ∫⁻ y, f y ∂condDistrib id a μ (a x) ∂μ = ∫⁻ x, f x ∂μ := by
+  rw [← lintegral_map (hf.lintegral_kernel (κ := condDistrib id a μ)) ha,
+    ← Measure.lintegral_bind (condDistrib id a μ).measurable.aemeasurable hf.aemeasurable,
+    condDistrib_comp_map ha.aemeasurable aemeasurable_id, Measure.map_id]
+
+/-- Almost every conditional law inherits each almost sure property. -/
+theorem ae_ae_condDistrib_id (ha : Measurable a) {p : X → Prop}
+    (hp : ∀ᵐ x ∂μ, p x) : ∀ᵐ x ∂μ, ∀ᵐ y ∂condDistrib id a μ (a x), p y := by
+  have he := condDistrib_comp_map (μ := μ) ha.aemeasurable aemeasurable_id
+  rw [Measure.map_id] at he
+  exact ae_of_ae_map ha.aemeasurable (Measure.ae_ae_of_ae_comp
+    (p := p) (κ := condDistrib id a μ) (by rw [he]; exact hp))
+
+/-- The conditional measure gives full mass to the observed atom. -/
+theorem ae_ae_condDistrib_id_eq [MeasurableEq Y] (ha : Measurable a) (μ : Measure X)
+    [IsFiniteMeasure μ] : ∀ᵐ x ∂μ, ∀ᵐ y ∂condDistrib id a μ (a x), a y = a x := by
+  have h : ∀ᵐ p ∂(μ.map a ⊗ₘ condDistrib id a μ), a p.2 = p.1 := by
+    rw [compProd_map_condDistrib ha.aemeasurable aemeasurable_id]
+    apply (ae_map_iff (ha.prodMk measurable_id).aemeasurable
+      (measurableSet_eq_fun (ha.comp measurable_snd) measurable_fst)).mpr
+    exact Filter.Eventually.of_forall fun _ ↦ rfl
+  exact ae_of_ae_map ha.aemeasurable (Measure.ae_ae_of_ae_compProd h)
+
 end ProbabilityTheory

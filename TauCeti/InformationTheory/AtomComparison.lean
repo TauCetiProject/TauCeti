@@ -34,21 +34,22 @@ variable {p q : ℝ≥0∞}
 
 /-- The tangent bound for the logarithm gives the atom estimate and
 its equality case. -/
-private theorem atomInformation_compare_unit (hp : p ≠ 0) (hp1 : p ≤ 1) (hq : q ≠ 0) (hq1 : q ≤ 1) :
+private theorem atomInformation_bound_and_equality_of_le_one
+    (hp : p ≠ 0) (hp1 : p ≤ 1) (hq : q ≠ 0) (hq1 : q ≤ 1) :
     atomInformation p + 1 ≤ atomInformation q + q / p ∧
     (atomInformation p + 1 = atomInformation q + q / p ↔ p = q) := by
   have hpf := ne_top_of_le_ne_top ENNReal.one_ne_top hp1
   have hqf := ne_top_of_le_ne_top ENNReal.one_ne_top hq1
-  have h₁ := ENNReal.add_ne_top.mpr ⟨(mt atomInformation_eq_top_iff.mp hp), ENNReal.one_ne_top⟩
-  have h₂ := ENNReal.add_ne_top.mpr
-    ⟨(mt atomInformation_eq_top_iff.mp hq), ENNReal.div_ne_top hqf hp⟩
+  have hIp := mt atomInformation_eq_top_iff.mp hp
+  have hIq := mt atomInformation_eq_top_iff.mp hq
+  have h₁ := ENNReal.add_ne_top.mpr ⟨hIp, ENNReal.one_ne_top⟩
+  have h₂ := ENNReal.add_ne_top.mpr ⟨hIq, ENNReal.div_ne_top hqf hp⟩
   have hp' := ENNReal.toReal_pos hp hpf
   have hq' := ENNReal.toReal_pos hq hqf
-  rw [← ENNReal.toReal_le_toReal h₁ h₂, ← ENNReal.toReal_eq_toReal_iff' h₁ h₂,
-    ENNReal.toReal_add ((mt atomInformation_eq_top_iff.mp hp)) ENNReal.one_ne_top,
-    ENNReal.toReal_add ((mt atomInformation_eq_top_iff.mp hq)) (ENNReal.div_ne_top hqf hp),
-    ENNReal.toReal_one, ENNReal.toReal_div,
-    toReal_atomInformation hp1, toReal_atomInformation hq1]
+  rw [← ENNReal.toReal_le_toReal h₁ h₂, ← ENNReal.toReal_eq_toReal_iff' h₁ h₂]
+  simp only [ENNReal.toReal_add hIp ENNReal.one_ne_top,
+    ENNReal.toReal_add hIq (ENNReal.div_ne_top hqf hp), ENNReal.toReal_one,
+    ENNReal.toReal_div, toReal_atomInformation hp1, toReal_atomInformation hq1]
   have hlog := Real.log_div hq'.ne' hp'.ne'
   constructor
   · linarith [Real.log_le_sub_one_of_pos (div_pos hq' hp')]
@@ -62,8 +63,9 @@ private theorem atomInformation_compare_unit (hp : p ≠ 0) (hp1 : p ≤ 1) (hq 
   · rintro rfl
     rw [div_self hp'.ne']
 
-/-- The comparison weight can be any extended nonnegative real number. -/
-theorem atomInformation_compare (hp : p ≠ 0) (hp1 : p ≤ 1) (q : ℝ≥0∞) :
+/-- For 0 < p ≤ 1 and any comparison weight q, the information satisfies
+I(p) + 1 ≤ I(q) + q / p. Equality holds exactly when p = q. -/
+theorem atomInformation_bound_and_equality (hp : p ≠ 0) (hp1 : p ≤ 1) (q : ℝ≥0∞) :
     atomInformation p + 1 ≤ atomInformation q + q / p ∧
     (atomInformation p + 1 = atomInformation q + q / p ↔ p = q) := by
   by_cases hq : q = 0
@@ -71,10 +73,10 @@ theorem atomInformation_compare (hp : p ≠ 0) (hp1 : p ≤ 1) (q : ℝ≥0∞) 
       ⟨mt atomInformation_eq_top_iff.mp hp, ENNReal.one_ne_top⟩
     simp [hq, hf, hp]
   rcases le_or_gt q 1 with hq1 | hq1
-  · exact atomInformation_compare_unit hp hp1 hq hq1
+  · exact atomInformation_bound_and_equality_of_le_one hp hp1 hq hq1
   have hpf := ne_top_of_le_ne_top ENNReal.one_ne_top hp1
   have hlt : 1 / p < q / p := ENNReal.div_lt_div_right hp hpf hq1
-  have h₁ := (atomInformation_compare_unit hp hp1 one_ne_zero le_rfl).1
+  have h₁ := (atomInformation_bound_and_equality_of_le_one hp hp1 one_ne_zero le_rfl).1
   rw [atomInformation_one, zero_add] at h₁
   have h : atomInformation p + 1 < atomInformation q + q / p :=
     (h₁.trans_lt hlt).trans_le le_add_self
@@ -86,7 +88,7 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure 
 /-- Integrated logarithm inequality. The comparison weights can leave
 some probability unassigned. If the mean information of `Q` is finite, equality
 forces agreement almost everywhere. -/
-theorem _root_.AEMeasurable.information_bound_and_equality
+theorem lintegral_atomInformation_le_and_eq_iff
     (hP : AEMeasurable P μ) (hQ : AEMeasurable Q μ)
     (hP1 : ∀ᵐ x ∂μ, P x ≤ 1)
     (hr : ∫⁻ x, Q x / P x ∂μ ≤ 1) (hfin : (∫⁻ x, atomInformation (Q x) ∂μ) ≠ ∞) :
@@ -105,7 +107,7 @@ theorem _root_.AEMeasurable.information_bound_and_equality
   have hle : (fun x ↦ atomInformation (P x) + 1) ≤ᵐ[μ]
       (fun x ↦ atomInformation (Q x) + Q x / P x) := by
     filter_upwards [hP0, hP1] with x hp hp1
-    exact (atomInformation_compare hp hp1 (Q x)).1
+    exact (atomInformation_bound_and_equality hp hp1 (Q x)).1
   have hlo : (∫⁻ x, atomInformation (P x) + 1 ∂μ) = (∫⁻ x, atomInformation (P x) ∂μ) + 1 := by
     rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
   have hhi : (∫⁻ x, atomInformation (Q x) + Q x / P x ∂μ) ≤
@@ -124,12 +126,14 @@ theorem _root_.AEMeasurable.information_bound_and_equality
       (by rw [hlo, he]; exact ENNReal.add_ne_top.mpr ⟨hfin, ENNReal.one_ne_top⟩)
       hgi (by rw [hlo, he]; exact hhi)
     filter_upwards [hP0, hP1, hge] with x hp hp1 hx
-    exact (atomInformation_compare hp hp1 (Q x)).2.mp hx
+    exact (atomInformation_bound_and_equality hp hp1 (Q x)).2.mp hx
   · exact fun he ↦ lintegral_congr_ae (he.fun_comp atomInformation)
 
-/-- The mean information for normalized Haar weights is the logarithm of the
-volume factor. The leaf volume can have a nonintegrable logarithm. -/
-theorem _root_.MeasureTheory.MeasurePreserving.information_of_volume_ratio
+/-- Suppose that T preserves a probability measure and w is positive and
+finite almost everywhere. If Q = (w ∘ T) / (a * w) and Q ≤ 1 almost everywhere
+for a finite constant a, then Q is nonzero almost everywhere and its mean
+information is log a. The logarithm of w need not be integrable. -/
+theorem lintegral_atomInformation_eq_of_volume_ratio
     {T : X → X} (hT : MeasurePreserving T μ μ)
     {w : X → ℝ≥0∞} (hw : AEMeasurable w μ) (hw0 : ∀ᵐ x ∂μ, w x ≠ 0)
     (hwf : ∀ᵐ x ∂μ, w x ≠ ∞) {a : ℝ≥0∞} (haf : a ≠ ∞)

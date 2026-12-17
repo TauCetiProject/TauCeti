@@ -108,10 +108,16 @@ theorem coe_symplecticTransvection (v : M) (r : R) :
 theorem symplecticTransvection_zero_right (v : M) : hω.symplecticTransvection v 0 = 1 :=
   Subtype.ext <| LinearEquiv.ext fun x => by simp
 
+/-- Every transvection along the radical is trivial. -/
+theorem symplecticTransvection_eq_one_of_mem_ker {v : M} (hz : v ∈ LinearMap.ker ω) (r : R) :
+    hω.symplecticTransvection v r = 1 := by
+  refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
+  simp [LinearMap.mem_ker.mp hz]
+
 /-- The transvection along the zero vector is the identity. -/
 @[simp]
 theorem symplecticTransvection_zero_left (r : R) : hω.symplecticTransvection 0 r = 1 :=
-  Subtype.ext <| LinearEquiv.ext fun x => by simp
+  hω.symplecticTransvection_eq_one_of_mem_ker (Submodule.zero_mem _) r
 
 /-- Adding parameters multiplies transvections along the same vector:
 `T_v^{r+s} = T_v^r T_v^s`. -/

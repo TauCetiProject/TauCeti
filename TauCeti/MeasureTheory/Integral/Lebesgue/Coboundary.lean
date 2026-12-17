@@ -13,7 +13,8 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 /-!
 # Integration of a coboundary without a size bound
 
-A leaf volume can be arbitrarily small. Its logarithm need not be integrable.
+If T preserves a probability measure and c + f − f ∘ T is nonnegative,
+the integral of this difference is c. The function f need not be integrable.
 On a finite measure space, two real functions with the same distribution give equal
 integrals for the positive and negative parts of their difference.
 The proof counts crossings of each level in both directions and applies Tonelli’s theorem.
