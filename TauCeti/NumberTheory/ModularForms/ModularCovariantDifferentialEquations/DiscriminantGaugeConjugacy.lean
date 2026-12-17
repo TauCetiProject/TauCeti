@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 public import TauCeti.NumberTheory.ModularForms.Derivative
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 /-!
 # Integral discriminant gauges for modular differential equations
@@ -19,7 +19,9 @@ half-plane. The resulting linear equivalence acts on every coordinate of the hol
 kernel of an arbitrary full monic Serre operator, with inverse multiplication by the opposite
 integer power.
 
-At the width-one cusp, the native `E₂` germ is constructed from Mathlib's Fourier expansion.
+At the width-one cusp, the native `E₂` germ is the width-one cusp function of `E₂`,
+analytic at zero with value one. Its Fourier expansion `1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ` is proved
+separately in `e2CuspGerm_eq_tsum`.
 Starting with the analytic germ of the actual solution, the changing-weight Serre recurrence
 constructs the subsequent germs and determines the indicial polynomial. Multiplication by Δ^m
 shifts its integral leading index and indicial variable by m, preserving the leading coefficient.
@@ -33,6 +35,8 @@ open UpperHalfPlane ModularForm Derivative TauCeti.ModularForm TauCeti.SerreDeri
 open scoped BigOperators Manifold Topology
 
 namespace TauCeti.DiscriminantGaugeConjugacy
+
+open TauCeti.EisensteinSeries
 
 /-- The nowhere-vanishing scalar gauge given by an integral power of the discriminant. -/
 def discriminantGauge (m : ℤ) : ℍ → ℂ :=
@@ -418,7 +422,8 @@ theorem scalar_slash_transport (m k : ℤ)
   simp only [Pi.smul_apply, smul_eq_mul, Pi.mul_apply]
   ring
 
-/-- A finite coordinate slash law is transported without rebuilding its automorphic carrier. -/
+/-- If `F i ∣[k] γ = ∑ j, ρ i j • F j`, then
+`Δ^m · F i ∣[k + 12m] γ = ∑ j, ρ i j • (Δ^m · F j)`. -/
 theorem finite_slash_transport {r : ℕ} (m k : ℤ)
     (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ)
     (ρ : Matrix (Fin r) (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
@@ -518,52 +523,6 @@ private theorem deriv_rawCuspPullback_eq_prefactor_mul
   rw [TauCeti.UpperHalfPlane.rawCuspPullback_apply, hpoint, hzrep hz hz0]
   simp only [TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne,
     cuspPrefactor]
-
-/-- The native analytic width-one cusp germ of Mathlib's weight-two Eisenstein series. -/
-def e2CuspGerm : ℂ → ℂ :=
-  _root_.UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2
-
-theorem e2CuspGerm_analyticAt_zero : AnalyticAt ℂ e2CuspGerm 0 := by
-  unfold e2CuspGerm _root_.UpperHalfPlane.cuspFunction
-  exact TauCeti.UpperHalfPlane.analyticAt_cuspFunction_zero_of_eventually_mdifferentiableAt
-    zero_lt_one EisensteinSeries.E2_periodic
-    (Filter.Eventually.of_forall fun z => E2_mdifferentiable z)
-    EisensteinSeries.isBoundedAtImInfty_E2
-
-@[simp] theorem e2CuspGerm_zero : e2CuspGerm 0 = 1 := by
-  rw [e2CuspGerm,
-    _root_.UpperHalfPlane.cuspFunction_apply_zero zero_lt_one
-      e2CuspGerm_analyticAt_zero EisensteinSeries.E2_periodic]
-  exact EisensteinSeries.tendsto_E2_atImInfty.limUnder_eq
-
-/-- The cusp germ evaluates to `E₂` at the canonical width-one logarithmic lift. -/
-theorem E2_invQParamUpperHalfPlaneOfNormLtOne_eq_e2CuspGerm
-    (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
-    EisensteinSeries.E2
-      (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-        1 zero_lt_one q hq hq0) = e2CuspGerm q := by
-  have hpoint :=
-    TauCeti.UpperHalfPlane.ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq hq0
-  rw [e2CuspGerm, _root_.UpperHalfPlane.cuspFunction,
-    Function.Periodic.cuspFunction_eq_of_ne_zero 1 _ hq0,
-    Function.comp_apply, hpoint]
-
-/-- On the punctured unit disc, the width-one cusp germ of `E₂` equals
-`1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ`. -/
-theorem e2CuspGerm_eq_tsum (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
-    e2CuspGerm q = 1 - 24 * ∑' n : ℕ+, ArithmeticFunction.sigma 1 n * q ^ (n : ℕ) := by
-  rw [← E2_invQParamUpperHalfPlaneOfNormLtOne_eq_e2CuspGerm q hq hq0,
-    EisensteinSeries.E2_eq_tsum_cexp]
-  apply congrArg (fun z : ℂ => 1 - 24 * z)
-  apply tsum_congr
-  intro n
-  congr 1
-  have hqParam :=
-    TauCeti.UpperHalfPlane.qParam_invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq hq0
-  simpa [Function.Periodic.qParam] using
-    congrArg (fun z : ℂ => z ^ (n : ℕ)) hqParam
 
 /-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
@@ -802,12 +761,6 @@ theorem serreIndicialPolynomial_shift (k m : ℤ) (s : ℕ)
     serreIndicialPolynomial (k + gaugeWeight m) s b0 (X + m) =
       serreIndicialPolynomial k s b0 X := by
   simp only [serreIndicialPolynomial, serreIndicialFactor_shift]
-
-/-- The order-two specialization, with completely arbitrary constant lower coefficients. -/
-theorem serreIndicialPolynomial_two_shift (k m : ℤ) (b0 b1 X : ℂ) :
-    serreIndicialPolynomial (k + gaugeWeight m) 2 ![b0, b1] (X + m) =
-      serreIndicialPolynomial k 2 ![b0, b1] X :=
-  serreIndicialPolynomial_shift k m 2 ![b0, b1] X
 
 /-- Cusp-holomorphic lower coefficients evaluated on actual width-one cusp coordinates. -/
 def HasActualCuspCoefficientGerms {s : ℕ} (b : Fin s → ℍ → ℂ)

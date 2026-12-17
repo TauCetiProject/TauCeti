@@ -220,12 +220,6 @@ noncomputable def discriminantCuspUnit (q : ℂ) : ℂ :=
 theorem discriminantCuspUnit_def (q : ℂ) :
     discriminantCuspUnit q = ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24 := by rfl
 
-/-- On the unit disc the discriminant cusp function is `q` times its normalized unit. -/
-theorem discriminant_cuspFunction_eq_q_mul_unit :
-    Set.EqOn (UpperHalfPlane.cuspFunction 1 _root_.ModularForm.discriminant)
-      (fun q => q * discriminantCuspUnit q) (Metric.ball 0 1) := by
-  simpa only [discriminantCuspUnit] using _root_.ModularForm.discriminant_cuspFunction_eqOn
-
 /-- The discriminant product unit is holomorphic on the open unit disc. -/
 theorem discriminantCuspUnit_differentiableOn :
     DifferentiableOn ℂ discriminantCuspUnit (Metric.ball 0 1) := by
@@ -234,12 +228,6 @@ theorem discriminantCuspUnit_differentiableOn :
 
 @[simp] theorem discriminantCuspUnit_zero : discriminantCuspUnit 0 = 1 := by
   simp [discriminantCuspUnit]
-
-/-- The discriminant cusp unit is differentiable at the origin. -/
-theorem discriminantCuspUnit_differentiableAt_zero :
-    DifferentiableAt ℂ discriminantCuspUnit 0 :=
-  (discriminantCuspUnit_differentiableOn 0 (Metric.mem_ball_self one_pos)).differentiableAt
-    (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos))
 
 /-- The discriminant cusp unit is analytic at the origin. -/
 theorem discriminantCuspUnit_analyticAt_zero :
