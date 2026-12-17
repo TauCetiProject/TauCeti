@@ -46,10 +46,7 @@ private theorem complexGaussian_eLpNorm_eq (x : ι → E) (p : ℝ≥0∞) :
           ((Measure.pi fun _ ↦ gaussianReal 0 1).prod
             (Measure.pi fun _ ↦ gaussianReal 0 1)) := by
   classical
-  have hm : StronglyMeasurable (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by
-    simpa only [Finset.sum_fn] using
-      Finset.stronglyMeasurable_sum Finset.univ (fun i _ ↦
-        (measurable_pi_apply i).stronglyMeasurable.smul_const (x i))
+  have hm : StronglyMeasurable (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
   rw [← Probability.properComplexGaussianMeasure_zero_one_eq_pi,
     Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal,
     eLpNorm_map_measure hm.aestronglyMeasurable (by fun_prop)]
@@ -69,7 +66,7 @@ private theorem complexGaussian_eLpNorm_eq (x : ι → E) (p : ℝ≥0∞) :
     ext z
     -- Evaluate the concatenation equivalence before normalizing the scalar actions.
     simp only [Function.comp_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
-      Equiv.sumPiEquivProdPi, Equiv.coe_fn_symm_mk, Pi.smul_apply]
+      Equiv.sumPiEquivProdPi_symm_apply, Pi.smul_apply]
     simp only [RCLike.real_smul_eq_coe_smul (K := ℂ)]
     simp only [Finset.smul_sum, smul_eq_mul, smul_smul, mul_add, add_smul, smul_add,
       Finset.sum_add_distrib]
@@ -93,10 +90,8 @@ theorem eLpNorm_complexGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0�
   classical
   let γ : Measure (ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
   let S : (ι → ℝ) → E := fun g ↦ ∑ i, g i • x i
-  have hS : AEStronglyMeasurable S γ := by
-    simpa only [Finset.sum_fn] using
-      Finset.aestronglyMeasurable_sum Finset.univ (fun i _ ↦
-        (measurable_pi_apply i).aestronglyMeasurable.smul_const (x i))
+  have hS : AEStronglyMeasurable S γ :=
+    StronglyMeasurable.aestronglyMeasurable (by fun_prop)
   have hf := eLpNorm_comp_measurePreserving hS (measurePreserving_fst (ν := γ)) (p := p)
   have hs := eLpNorm_comp_measurePreserving hS (measurePreserving_snd (μ := γ)) (p := p)
   have hI : eLpNorm (Complex.I • (S ∘ Prod.snd)) p (γ.prod γ) = eLpNorm S p γ := by
@@ -129,10 +124,7 @@ theorem eLpNorm_realGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
   let γ : Measure (ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
   let S : (ι → ℝ) → E := fun g ↦ ∑ i, g i • x i
   let T : (ι → ℝ) × (ι → ℝ) → E := fun z ↦ S z.1 + Complex.I • S z.2
-  have hS : StronglyMeasurable S := by
-    simpa only [Finset.sum_fn] using
-      Finset.stronglyMeasurable_sum Finset.univ (fun i _ ↦
-        (measurable_pi_apply i).stronglyMeasurable.smul_const (x i))
+  have hS : StronglyMeasurable S := by fun_prop
   have hT : AEStronglyMeasurable T (γ.prod γ) :=
     ((hS.comp_measurable measurable_fst).add
       ((hS.comp_measurable measurable_snd).const_smul Complex.I)).aestronglyMeasurable
