@@ -37,11 +37,11 @@ structure IsTemperedFoelner [Mul H] [One H] (m : Measure H) (F : ℕ → Set H)
     (C : ℝ≥0∞) : Prop where
   isCompact : ∀ j, IsCompact (F j)
   measurableSet : ∀ j, MeasurableSet (F j)
-  pos : ∀ j, 0 < m (F j)
+  measure_pos : ∀ j, 0 < m (F j)
   measure_lt_top : ∀ j, m (F j) < ∞
   const_ne_top : C ≠ ∞
-  bound : ∀ j, m (⋃ k < j, (F k)⁻¹ * F j) ≤ C * m (F j)
-  tendsto : ∀ K : Set H, IsCompact K → 1 ∈ K →
+  measure_biUnion_inv_mul_le : ∀ j, m (⋃ k < j, (F k)⁻¹ * F j) ≤ C * m (F j)
+  tendsto_measure_mul_symmDiff : ∀ K : Set H, IsCompact K → 1 ∈ K →
     Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0)
 
 namespace IsTemperedFoelner
@@ -55,14 +55,15 @@ theorem comp_strictMono (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : 
     IsTemperedFoelner m (F ∘ φ) C where
   isCompact j := h.isCompact (φ j)
   measurableSet j := h.measurableSet (φ j)
-  pos j := h.pos (φ j)
+  measure_pos j := h.measure_pos (φ j)
   measure_lt_top j := h.measure_lt_top (φ j)
   const_ne_top := h.const_ne_top
-  bound j := by
-    refine (measure_mono ?_).trans (h.bound (φ j))
+  measure_biUnion_inv_mul_le j := by
+    refine (measure_mono ?_).trans (h.measure_biUnion_inv_mul_le (φ j))
     refine iUnion₂_subset fun k hk ↦ ?_
     exact subset_iUnion_of_subset (φ k) (subset_iUnion_of_subset (hφ hk) Subset.rfl)
-  tendsto K hK h1 := (h.tendsto K hK h1).comp hφ.tendsto_atTop
+  tendsto_measure_mul_symmDiff K hK h1 :=
+    (h.tendsto_measure_mul_symmDiff K hK h1).comp hφ.tendsto_atTop
 
 /-- Removing any finite initial segment preserves the tempering constant. -/
 theorem tail (h : IsTemperedFoelner m F C) (n : ℕ) :
@@ -74,19 +75,19 @@ theorem smul_measure (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ �
     IsTemperedFoelner (c • m) F C where
   isCompact := h.isCompact
   measurableSet := h.measurableSet
-  pos j := by
+  measure_pos j := by
     rw [smul_apply, smul_eq_mul]
-    exact pos_iff_ne_zero.mpr (mul_ne_zero hc (h.pos j).ne')
+    exact pos_iff_ne_zero.mpr (mul_ne_zero hc (h.measure_pos j).ne')
   measure_lt_top j := by
     rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ht.lt_top (h.measure_lt_top j)
   const_ne_top := h.const_ne_top
-  bound j := by
+  measure_biUnion_inv_mul_le j := by
     rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm C]
-    exact mul_le_mul_right (h.bound j) c
-  tendsto K hK h1 := by
+    exact mul_le_mul_right (h.measure_biUnion_inv_mul_le j) c
+  tendsto_measure_mul_symmDiff K hK h1 := by
     simp only [smul_apply, smul_eq_mul, ENNReal.mul_div_mul_left _ _ hc ht]
-    exact h.tendsto K hK h1
+    exact h.tendsto_measure_mul_symmDiff K hK h1
 
 /-- The choice of normalization of Haar measure does not affect this property. -/
 theorem smul_measure_iff (hc : c ≠ 0) (ht : c ≠ ∞) :
@@ -104,11 +105,11 @@ theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZ
     IsTemperedFoelner m (fun _ ↦ Set.univ) 1 where
   isCompact _ := isCompact_univ
   measurableSet _ := MeasurableSet.univ
-  pos _ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr (NeZero.ne m))
+  measure_pos _ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr (NeZero.ne m))
   measure_lt_top _ := MeasureTheory.measure_lt_top _ _
   const_ne_top := ENNReal.one_ne_top
-  bound _ := by rw [one_mul]; exact measure_mono (subset_univ _)
-  tendsto K _ h1 := by
+  measure_biUnion_inv_mul_le _ := by rw [one_mul]; exact measure_mono (subset_univ _)
+  tendsto_measure_mul_symmDiff K _ h1 := by
     simp only [mul_univ_of_one_mem h1, symmDiff_self, bot_eq_empty, measure_empty, ENNReal.zero_div]
     exact tendsto_const_nhds
 

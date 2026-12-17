@@ -38,6 +38,9 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
   `|twoRhoOn l r a| ≤ card n - 1` and its consequence `|twoRhoOn l r a| ≤ card n`.
 * `TauCeti.even_twoRhoOn_top_add_card_sub_one`: for an injective ordering `o` into a linear order,
   `twoRhoOn o (fun _ _ ↦ True) a` has the parity of `card n - 1`.
+* `TauCeti.twoRhoOn_comp`, `TauCeti.twoRhoOn_subtype`: the weight is computed on any set of
+  indices containing those related to `a`; in particular `2ρ_r`, restricted to one class of `r`, is
+  the weight `2ρ` of that class.
 * `TauCeti.twoRhoOn_top_eq_add`: splitting `twoRhoOn` for the universal relation into same-block
   (`ε a = ε b`) and cross-block (`ε a ≠ ε b`) parts.
 * `TauCeti.twoRhoOn_sub_twoRhoOn`, `TauCeti.two_le_twoRhoOn_sub_twoRhoOn`,
@@ -53,7 +56,10 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 Adapted from `New.twoRho`, `New.twoRho_neg`, `New.abs_twoRho_le`, and the compact/noncompact split
 inside `New.two_mul_lowestKType` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to an
-arbitrary decidable relation `r` and ordering map `l : n → α`. The product identity
+arbitrary decidable relation `r` and ordering map `l : n → α`. `TauCeti.twoRhoOn_comp` and
+`TauCeti.twoRhoOn_subtype` are adapted in the same way from `New.twoRho_subtype` in
+`grh/src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of `grh-lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`. The product identity
 `TauCeti.prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq` is adapted from
 `New.prod_prod_ite_div_eq_prod_zpow_twoRho_sq` in
 `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
@@ -145,6 +151,33 @@ theorem even_twoRhoOn_top_add_card_sub_one {α : Type*} [LinearOrder α] {o : n 
   refine ⟨(Finset.univ.filter fun b : n ↦ o b < o a).card, ?_⟩
   simp only [twoRhoOn_def, true_and]
   omega
+
+/-- Restriction along an injective map `f : m → n` whose image contains all indices `r`-related to
+`f a`: the weight of `l ∘ f` at `a`, for the relation induced by `r`, is that of `l` at `f a`. -/
+theorem twoRhoOn_comp {α m : Type*} [Fintype m] [LT α] [DecidableLT α] (l : n → α) {f : m → n}
+    (hf : Function.Injective f) {r : n → n → Prop} [DecidableRel r] {r' : m → m → Prop}
+    [DecidableRel r'] {a : m} (hr' : ∀ b, r' a b ↔ r (f a) (f b))
+    (hr : ∀ c, r (f a) c → c ∈ Set.range f) :
+    twoRhoOn (l ∘ f) r' a = twoRhoOn l r (f a) := by
+  have hcard (q : n → Prop) [DecidablePred q] :
+      (Finset.univ.filter fun b ↦ r' a b ∧ q (f b)).card =
+        (Finset.univ.filter fun c ↦ r (f a) c ∧ q c).card := by
+    refine Finset.card_bij (fun b _ ↦ f b) (by simp [hr']) (fun _ _ _ _ h ↦ hf h) fun c hc ↦ ?_
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc
+    obtain ⟨b, rfl⟩ := hr c hc.1
+    exact ⟨b, by simpa [hr'] using hc, rfl⟩
+  simp only [twoRhoOn_def, Function.comp_apply]
+  rw [hcard fun c ↦ l c < l (f a), hcard fun c ↦ l (f a) < l c]
+
+/-- If the indices `r`-related to `a` are those satisfying `p`, then `2ρ_r(a)` is the weight of `a`
+for the restriction of `l` to `{i // p i}` and the universal relation. For `r i j ↔ ε i = ε j` this
+computes `2ρ_r` on one class of `ε` by the restricted order alone. -/
+theorem twoRhoOn_subtype {α : Type*} [LT α] [DecidableLT α] (l : n → α) {r : n → n → Prop}
+    [DecidableRel r] {p : n → Prop} [DecidablePred p] (a : {i // p i})
+    (hr : ∀ b, r a b ↔ p b) :
+    twoRhoOn (fun i : {i // p i} ↦ l i) (fun _ _ ↦ True) a = twoRhoOn l r a :=
+  twoRhoOn_comp l Subtype.val_injective (fun b ↦ by simp [hr, b.property])
+    fun c hc ↦ ⟨⟨c, (hr c).1 hc⟩, rfl⟩
 
 /-- Splitting `twoRhoOn` for the universal relation into compact (`ε a = ε b`) and noncompact
 (`ε a ≠ ε b`) parts. -/

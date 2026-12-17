@@ -32,6 +32,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   along a differentiable vector field is differentiable at the point.
 * `ContMDiffAt.contMDiffAt_mvfderiv_apply`: applying the differential of a function that is
   `C^n` at a point is `C^m` at every tangent vector over that point, when `m + 1 ≤ n`.
+* `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: a directional derivative of a
+  `C¹` function stays nonzero along a continuous family of tangent vectors.
 * `ContMDiff.contMDiff_mvfderiv_apply`: applying the differential of a `C^n` function on the
   tangent bundle is `C^m` when `m + 1 ≤ n`.
 * `ContMDiffOn.contMDiffOn_mvfderiv_apply`: the derivative of a `C^n` function along a `C^m`
@@ -191,6 +193,19 @@ theorem ContMDiffAt.contMDiffAt_mvfderiv_apply {f : M → F} {p : TangentBundle 
   exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q ↦
     ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f q.proj q.snd).trans
       (NormedSpace.fromTangentSpace_apply _ _)).trans tangentMap_snd.symm)
+
+open scoped Topology in
+/-- A nonzero directional derivative of a `C¹` function stays nonzero along any family
+of tangent vectors continuous at the base parameter. -/
+theorem TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero
+    {α : Type*} [TopologicalSpace α] {a : α}
+    {w : α → TangentBundle I M} {g : M → F} (hw : ContinuousAt w a)
+    (hg : ContMDiffAt I 𝓘(𝕜, F) 1 g (w a).proj) (hgw : mvfderiv I g (w a).proj (w a).snd ≠ 0) :
+    ∀ᶠ z in 𝓝 a, ContMDiffAt I 𝓘(𝕜, F) 1 g (w z).proj ∧ mvfderiv I g (w z).proj (w z).snd ≠ 0 :=
+  (((FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hw).eventually
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hg)).and
+      (((hg.contMDiffAt_mvfderiv_apply (p := w a) (m := 0) (by simp)).continuousAt.comp hw
+        ).eventually_ne hgw)
 
 /-- The map that applies the differential of a `C^n` function to tangent vectors is `C^m` on the
 tangent bundle when `m + 1 ≤ n`. -/

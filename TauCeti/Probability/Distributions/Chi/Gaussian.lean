@@ -119,6 +119,18 @@ theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian (E : Type*) [NormedAddCommG
     (hint.const_mul K), integral_const, probReal_univ, one_smul, integral_const_mul,
     integral_norm_sq_stdGaussian]
 
+/-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
+@[simp]
+theorem lintegral_enorm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫⁻ x, ‖x‖ₑ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  have h := ofReal_integral_eq_lintegral_ofReal
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow'
+    (ae_of_all _ fun x ↦ by positivity)
+  simp only [id, integral_norm_sq_stdGaussian, ENNReal.ofReal_natCast] at h
+  rw [h]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 
 /-- The Euclidean norm of independent centered Gaussians with common positive variance has
