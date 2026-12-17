@@ -121,6 +121,16 @@ theorem HasPoissonLowerMGF.measureReal_univ_le_one (h : HasPoissonLowerMGF S m �
     μ.real Set.univ ≤ 1 := by
   simpa [mgf_zero'] using h.mgf_le le_rfl
 
+/-- The upper Poisson moment bound forces `μ` to be a finite measure, since at `t = 0` it includes
+the integrability of the constant `1`. -/
+theorem HasPoissonUpperMGF.isFiniteMeasure (h : HasPoissonUpperMGF S m μ) : IsFiniteMeasure μ :=
+  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using h.integrable_exp_mul le_rfl)
+
+/-- The lower Poisson moment bound forces `μ` to be a finite measure, since at `t = 0` it includes
+the integrability of the constant `1`. -/
+theorem HasPoissonLowerMGF.isFiniteMeasure (h : HasPoissonLowerMGF S m μ) : IsFiniteMeasure μ :=
+  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using h.integrable_exp_mul le_rfl)
+
 /-- The upper Poisson moment bound with parameter `m` implies it with every parameter `m' ≥ m`. -/
 theorem HasPoissonUpperMGF.mono (h : HasPoissonUpperMGF S m μ) (hm : m ≤ m') :
     HasPoissonUpperMGF S m' μ := by
