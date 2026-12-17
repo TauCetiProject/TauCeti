@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # Rescaling the variables of a multivariate polynomial
 
 For `a : σ → R`, `MvPolynomial.rescale a` is the `R`-algebra endomorphism of `MvPolynomial σ R`
 sending each variable `X i` to `a i * X i`. It multiplies the coefficient of the monomial `X^n`
-by `∏ i, a i ^ n i`, so supports can only shrink, and it is the polynomial counterpart of
-Mathlib's `MvPowerSeries.rescale`. When every `a i` is a unit, rescaling by `a` is an algebra
-automorphism with inverse the rescaling by the inverses, `MvPolynomial.rescaleEquiv`; then
-contracting an ideal along `rescale a` is the same as extending it along the inverse rescaling.
+by `∏ i, a i ^ n i`, so supports can only shrink, and it preserves homogeneous degree. It is the
+polynomial counterpart of Mathlib's `MvPowerSeries.rescale`. When every `a i` is a unit,
+rescaling by `a` is an algebra automorphism with inverse the rescaling by the inverses,
+`MvPolynomial.rescaleEquiv`; then contracting an ideal along `rescale a` is the same as extending
+it along the inverse rescaling.
 
 Such diagonal changes of variables relate algebra maps `X i ↦ f i` and `X i ↦ a i * f i`
 (`MvPolynomial.aeval_rescale`), for instance a presentation of a subalgebra by generators to the
@@ -26,6 +28,7 @@ presentation by rescaled generators.
 
 * `MvPolynomial.rescale`: the endomorphism `X i ↦ a i * X i`.
 * `MvPolynomial.coeff_rescale`: the coefficient of `X^n` is multiplied by `∏ i, a i ^ n i`.
+* `MvPolynomial.isHomogeneous_rescale`: rescaling preserves homogeneous degree.
 * `MvPolynomial.aeval_rescale`: evaluating a rescaled polynomial at `x` is evaluating it at
   `a i • x i`.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
@@ -85,6 +88,13 @@ theorem coeff_rescale (a : σ → R) (p : MvPolynomial σ R) (n : σ →₀ ℕ)
     · rw [h]
     · rw [mul_zero]
   | add p q hp hq => simp [hp, hq, mul_add]
+
+/-- Rescaling the variables preserves homogeneity. -/
+theorem isHomogeneous_rescale (a : σ → R) {f : MvPolynomial σ R} {d : ℕ}
+    (hf : f.IsHomogeneous d) : (rescale a f).IsHomogeneous d := by
+  intro e he
+  rw [coeff_rescale] at he
+  exact hf fun h0 ↦ he (by rw [h0, mul_zero])
 
 theorem support_rescale_subset (a : σ → R) (p : MvPolynomial σ R) :
     (rescale a p).support ⊆ p.support := by

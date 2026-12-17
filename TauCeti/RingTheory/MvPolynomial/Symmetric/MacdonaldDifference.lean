@@ -13,6 +13,7 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Macdonald's difference operators: symmetry, the alternant form and the kernel identity
@@ -24,7 +25,8 @@ set `I` of variables, `τ_I` replaces `xᵢ` by `q xᵢ` for `i ∈ I`. Macdonal
 operator is
 `D_N^r f = t^{r(r-1)/2} ∑_{|I| = r} (∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ) / (xᵢ - xⱼ)) τ_I f`,
 a priori a rational function. We prove that it sends symmetric polynomials to symmetric
-polynomials, for every `q` and `t`.
+polynomials, and homogeneous symmetric polynomials to homogeneous symmetric polynomials of the
+same degree, for every `q` and `t`.
 
 We also prove Macdonald's expression of `D_N^r` through the Vandermonde alternant
 `a_δ = ∏_{i < j} (xⱼ - xᵢ)` of the exponents `δ = (0, 1, …, N - 1)`. Rescaling the variables in `I`
@@ -58,6 +60,8 @@ self-adjoint for the scalar product with kernel `Π`. For alphabets of different
 
 * `TauCeti.Macdonald.difference_preserves`: for a symmetric polynomial `f`, `D_N^r f` is the
   image of a symmetric polynomial.
+* `TauCeti.Macdonald.difference_preserves_isHomogeneous`: for a homogeneous symmetric polynomial
+  `f` of degree `d`, `D_N^r f` is the image of a homogeneous symmetric polynomial of degree `d`.
 * `TauCeti.Macdonald.difference_zero`, `TauCeti.Macdonald.difference_eq_zero_of_lt`: `D_N^0` is
   the identity and `D_N^r = 0` for `r > N`.
 * `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_coordinate`,
@@ -85,14 +89,17 @@ self-adjoint for the scalar product with kernel `Π`. For alphabets of different
 
 Multiply by the Vandermonde product `V`. Each `V · coefficient t I` is a polynomial `P_I`, since
 the denominators `xᵢ - xⱼ` with `i ∈ I`, `j ∉ I` divide `V` jointly, so `V · D_N^r f` is the image
-of the polynomial `t^{r(r-1)/2} ∑_I P_I τ_I f`. The sum `∑_I P_I τ_I f` is divisible by each
+of the polynomial `t^{r(r-1)/2} ∑_I P_I τ_I f`. The product `P_I` is homogeneous of degree
+`N (N - 1) / 2`, because `V` is homogeneous of that degree and the cleared denominator product has
+degree `|I| (N - |I|) ≤ N (N - 1) / 2`. The sum `∑_I P_I τ_I f` is divisible by each
 difference `x_a - x_b`: on the diagonal `x_a = x_b`, the summands with `a` and `b` on the same side
 of `I` vanish, since then `x_a - x_b` divides `P_I`, and exchanging `a` and `b` pairs the remaining
 summands with opposite values, because `V` changes sign while the coefficients and the shifts are
 permuted and `f` is symmetric. So `V` divides the sum, and the quotient, whose image is
 `∑_I coefficient t I · τ_I f`, is symmetric because this sum is invariant under every permutation
-of the variables. Multiplying by `t^{r(r-1)/2}` gives `D_N^r f`. No hypothesis on the
-characteristic or on `q` and `t` is needed.
+of the variables. Multiplying by `t^{r(r-1)/2}` gives `D_N^r f`. If `f` is homogeneous of degree
+`d`, every summand `P_I τ_I f` has degree `N (N - 1) / 2 + d`, so the quotient is homogeneous of
+degree `d`. No hypothesis on the characteristic or on `q` and `t` is needed.
 
 For the alternant form, write `a_α` as the antisymmetrization `TauCeti.antisymmetrization` of the
 monomial `x^α`, the signed sum of its renamings along the permutations `w`. Since `f` is symmetric,
@@ -221,6 +228,45 @@ theorem shift_empty (q : R) (f : MvPolynomial (Fin N) R) :
     AlgHom.id_apply]
 
 variable [IsDomain R]
+
+omit [IsDomain R] in
+/-- The Vandermonde product is homogeneous of degree `N (N - 1) / 2`. -/
+private theorem isHomogeneous_vandermonde :
+    (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)).IsHomogeneous
+      (N * (N - 1) / 2) := by
+  have h := isHomogeneous_alternant (σ := Fin N) (R := R) (fun i : Fin N => (i : ℕ))
+  rw [alternant_fin_val_eq_vandermonde] at h
+  convert h using 1
+  rw [Fin.sum_univ_eq_sum_range (fun i => i) N, Finset.sum_range_id]
+
+/-- The product `k (n - k)` is at most `n (n - 1) / 2`. -/
+private theorem mul_sub_le_div_two (k n : ℕ) :
+    k * (n - k) ≤ n * (n - 1) / 2 := by
+  by_cases hk : k ≤ n
+  · by_cases hn : n ≤ 1
+    · interval_cases n <;> interval_cases k <;> simp_all
+    · have hn2 : 2 ≤ n := by omega
+      have h2 : 2 * (k * (n - k)) ≤ n * (n - 1) := by
+        zify [hk, Nat.one_le_iff_ne_zero.mpr (by omega : n ≠ 0)]
+        nlinarith [sq_nonneg ((n : ℤ) - 2 * k),
+          mul_nonneg (by positivity : (0 : ℤ) ≤ n) (by omega : (0 : ℤ) ≤ n - 2)]
+      omega
+  · rw [Nat.sub_eq_zero_of_le (by omega), mul_zero]
+    exact Nat.zero_le _
+
+/-- If a nonzero homogeneous polynomial times `g` is homogeneous of degree `m + d`, then `g` is
+homogeneous of degree `d`. -/
+private theorem isHomogeneous_of_mul_isHomogeneous {V g T : MvPolynomial (Fin N) R} {m d : ℕ}
+    (hV : V.IsHomogeneous m) (hV0 : V ≠ 0) (hT : T.IsHomogeneous (m + d))
+    (h : V * g = T) : g.IsHomogeneous d := by
+  obtain rfl | hg0 := eq_or_ne g 0
+  · exact isHomogeneous_zero (Fin N) R d
+  have hVg : (V * g).IsHomogeneous (m + d) := h ▸ hT
+  have hg : g.IsHomogeneous g.totalDegree := hVg.of_mul_right hV0
+  have hdeg : g.totalDegree = d := by
+    have hdeg := (hV.mul hg).inj_right hVg (mul_ne_zero hV0 hg0)
+    omega
+  rwa [← hdeg]
 
 /-- The cross-subset coefficient `∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ) / (xᵢ - xⱼ)`. -/
 noncomputable def coefficient (t : R) (I : Finset (Fin N)) :
@@ -357,14 +403,106 @@ private theorem algEquivOfAlgEquiv_renameEquiv_sum (σ : Equiv.Perm (Fin N)) (q 
 
 /-! ### Clearing the denominators -/
 
+/-- If `V` is the denominator product times `W`, then the clearing polynomial of `I` times `W`
+is divisible by every difference of two variables on the same side of `I`. -/
+private theorem X_sub_X_dvd_clearing_mul {t : R} {I : Finset (Fin N)}
+    {W : MvPolynomial (Fin N) R}
+    (hW : (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) =
+      (∏ x ∈ (univ \ I) ×ˢ I, (X x.2 - X x.1 : MvPolynomial (Fin N) R)) * W)
+    {a b : Fin N} (hab : a ≠ b) (hI : a ∈ I ↔ b ∈ I) :
+    X a - X b ∣ (∏ i ∈ I, ∏ j ∈ univ \ I,
+      (C t * X i - X j : MvPolynomial (Fin N) R)) * W := by
+  set V := ∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)
+  set s := (univ \ I) ×ˢ I
+  have hW' : V = (∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R)) * W := hW
+  have hD : ∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R) ≠ 0 := by
+    have hV : V ≠ 0 := vandermonde_ne_zero
+    rw [hW'] at hV
+    exact left_ne_zero_of_mul hV
+  -- Adding the pair `(a, b)` to `s` keeps a product of differences dividing `V`.
+  have hab' : ∏ x ∈ insert (a, b) s, (X x.2 - X x.1) ∣ V := by
+    refine prod_X_sub_X_dvd_of_forall_dvd V (fun x hx hx' ↦ ?_)
+      fun x hx ↦ X_sub_X_dvd_vandermonde fun h ↦ ?_
+    · simp only [mem_insert, mem_product, mem_sdiff, mem_univ, true_and, s, Prod.ext_iff,
+        Prod.fst_swap, Prod.snd_swap] at hx hx'
+      grind
+    · simp only [mem_insert, mem_product, mem_sdiff, mem_univ, true_and, s, Prod.ext_iff] at hx
+      grind
+  rw [prod_insert (by simp [s]; tauto), hW', mul_comm _ W] at hab'
+  rw [← neg_sub, neg_dvd]
+  exact dvd_mul_of_dvd_right ((mul_dvd_mul_iff_right hD).1 hab') _
+
+omit [IsDomain R] in
+/-- The clearing product `∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ)` is homogeneous of degree
+`|I| (N - |I|)`. -/
+private theorem isHomogeneous_clearing_prod (t : R) (I : Finset (Fin N)) :
+    (∏ i ∈ I, ∏ j ∈ univ \ I,
+      (C t * X i - X j : MvPolynomial (Fin N) R)).IsHomogeneous
+        (I.card * (univ \ I).card) := by
+  have hfac : ∀ i ∈ I,
+      (∏ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R)).IsHomogeneous
+        (univ \ I).card := by
+    intro i _
+    have h : ∀ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R).IsHomogeneous 1 :=
+      fun j _ => (isHomogeneous_C_mul_X t i).sub (isHomogeneous_X _ _)
+    simpa using IsHomogeneous.prod (univ \ I)
+      (fun j => (C t * X i - X j : MvPolynomial (Fin N) R)) (fun _ => 1) h
+  have hprod := IsHomogeneous.prod I
+    (fun i => ∏ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R))
+    (fun _ => (univ \ I).card) hfac
+  have hdeg : (∑ _i ∈ I, (univ \ I).card) = I.card * (univ \ I).card := by
+    simp [Finset.sum_const]
+  rwa [hdeg] at hprod
+
+/-- If `V` is the denominator product times `W`, then the clearing polynomial of `I` times `W`
+is homogeneous of degree `N (N - 1) / 2`. -/
+private theorem isHomogeneous_clearing_mul {t : R} {I : Finset (Fin N)}
+    {W : MvPolynomial (Fin N) R}
+    (hW : (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) =
+      (∏ x ∈ (univ \ I) ×ˢ I, (X x.2 - X x.1 : MvPolynomial (Fin N) R)) * W) :
+    ((∏ i ∈ I, ∏ j ∈ univ \ I,
+      (C t * X i - X j : MvPolynomial (Fin N) R)) * W).IsHomogeneous
+        (N * (N - 1) / 2) := by
+  set V := ∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)
+  set s := (univ \ I) ×ˢ I
+  have hW' : V = (∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R)) * W := hW
+  have hIcard : (univ \ I).card = N - I.card := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ I), Finset.card_univ, Fintype.card_fin]
+  have hscard : s.card = I.card * (N - I.card) := by
+    rw [show s = (univ \ I) ×ˢ I from rfl, Finset.card_product, hIcard, mul_comm]
+  have hsle : s.card ≤ N * (N - 1) / 2 := by
+    rw [hscard]
+    exact mul_sub_le_div_two I.card N
+  have hVhom : V.IsHomogeneous (N * (N - 1) / 2) := isHomogeneous_vandermonde
+  have hDhom : (∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R)).IsHomogeneous s.card := by
+    have hfac : ∀ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R).IsHomogeneous 1 :=
+      fun _ _ => (isHomogeneous_X _ _).sub (isHomogeneous_X _ _)
+    simpa using IsHomogeneous.prod s
+      (fun x => (X x.2 - X x.1 : MvPolynomial (Fin N) R)) (fun _ => 1) hfac
+  have hD : ∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R) ≠ 0 := by
+    have hV : V ≠ 0 := vandermonde_ne_zero
+    rw [hW'] at hV
+    exact left_ne_zero_of_mul hV
+  have hWhom : W.IsHomogeneous (N * (N - 1) / 2 - s.card) := by
+    refine isHomogeneous_of_mul_isHomogeneous hDhom hD ?_ hW'.symm
+    simpa [Nat.add_sub_cancel' hsle] using hVhom
+  have hNumHom : (∏ i ∈ I, ∏ j ∈ univ \ I,
+      (C t * X i - X j : MvPolynomial (Fin N) R)).IsHomogeneous s.card := by
+    have h := isHomogeneous_clearing_prod t I
+    rwa [hIcard, ← hscard] at h
+  have hhom := hNumHom.mul hWhom
+  rwa [Nat.add_sub_cancel' hsle] at hhom
+
 /-- The Vandermonde product times the coefficient of `I` is the image of a polynomial, which is
-divisible by every difference of two variables on the same side of `I`. -/
+divisible by every difference of two variables on the same side of `I` and homogeneous of degree
+`N (N - 1) / 2`. -/
 private theorem exists_algebraMap_eq_vandermonde_mul (t : R) (I : Finset (Fin N)) :
     ∃ P : MvPolynomial (Fin N) R,
       algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) P =
         algebraMap _ _ (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) *
           coefficient t I ∧
-      ∀ a b, a ≠ b → (a ∈ I ↔ b ∈ I) → X a - X b ∣ P := by
+      (∀ a b, a ≠ b → (a ∈ I ↔ b ∈ I) → X a - X b ∣ P) ∧
+      P.IsHomogeneous (N * (N - 1) / 2) := by
   classical
   set V := ∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)
   -- The denominators of the coefficient are the differences `xᵢ - xⱼ` with `(j, i)` in `s`.
@@ -375,7 +513,9 @@ private theorem exists_algebraMap_eq_vandermonde_mul (t : R) (I : Finset (Fin N)
   have hV : V ≠ 0 := vandermonde_ne_zero
   have hD : ∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R) ≠ 0 :=
     left_ne_zero_of_mul (hW ▸ hV)
-  refine ⟨(∏ i ∈ I, ∏ j ∈ univ \ I, (C t * X i - X j)) * W, ?_, fun a b hab hI ↦ ?_⟩
+  have hW' : V = (∏ x ∈ s, (X x.2 - X x.1 : MvPolynomial (Fin N) R)) * W := hW
+  refine ⟨(∏ i ∈ I, ∏ j ∈ univ \ I,
+      (C t * X i - X j : MvPolynomial (Fin N) R)) * W, ?_, ?_, ?_⟩
   · have hD' := (map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial (Fin N) R)
       (FractionRing (MvPolynomial (Fin N) R)))).2 hD
     have hc : coefficient t I =
@@ -385,18 +525,9 @@ private theorem exists_algebraMap_eq_vandermonde_mul (t : R) (I : Finset (Fin N)
         ← coordinate_def, prod_div_distrib, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
     rw [hc, hW, map_mul, map_mul]
     field_simp
-  -- Adding the pair `(a, b)` to `s` keeps a product of differences dividing `V`.
-  have hab' : ∏ x ∈ insert (a, b) s, (X x.2 - X x.1) ∣ V := by
-    refine prod_X_sub_X_dvd_of_forall_dvd V (fun x hx hx' ↦ ?_)
-      fun x hx ↦ X_sub_X_dvd_vandermonde fun h ↦ ?_
-    · simp only [mem_insert, mem_product, mem_sdiff, mem_univ, true_and, s, Prod.ext_iff,
-        Prod.fst_swap, Prod.snd_swap] at hx hx'
-      grind
-    · simp only [mem_insert, mem_product, mem_sdiff, mem_univ, true_and, s, Prod.ext_iff] at hx
-      grind
-  rw [prod_insert (by simp [s]; tauto), hW, mul_comm _ W] at hab'
-  rw [← neg_sub, neg_dvd]
-  exact dvd_mul_of_dvd_right ((mul_dvd_mul_iff_right hD).1 hab') _
+  · intro a b hab hI
+    exact X_sub_X_dvd_clearing_mul hW' hab hI
+  · exact isHomogeneous_clearing_mul hW'
 
 /-! ### The difference operators preserve symmetric polynomials -/
 
@@ -444,16 +575,17 @@ private theorem vandermonde_dvd_sum {q t : R} {f : MvPolynomial (Fin N) R} (hf :
   · nth_rw 1 [← hI]
     simp [mem_map_equiv]
 
-/-- **Macdonald's difference operators preserve symmetric polynomials**: for a symmetric
-polynomial `f`, the rational function `D_N^r f` is the image of a symmetric polynomial. -/
-theorem difference_preserves (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
+/-- The symmetric polynomial representing `D_N^r f`, with its homogeneity when `f` is
+homogeneous. -/
+private theorem difference_exists (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
     (hf : f.IsSymmetric) :
     ∃ g : MvPolynomial (Fin N) R, g.IsSymmetric ∧
       algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)) g =
-        difference q t r f := by
+        difference q t r f ∧
+      ∀ ⦃d : ℕ⦄, f.IsHomogeneous d → g.IsHomogeneous d := by
   have hinj := IsFractionRing.injective (MvPolynomial (Fin N) R)
     (FractionRing (MvPolynomial (Fin N) R))
-  choose P hP hPdvd using exists_algebraMap_eq_vandermonde_mul (N := N) t
+  choose P hP hPdvd hPhom using exists_algebraMap_eq_vandermonde_mul (N := N) t
   -- The polynomials `P I * τ_I f` clear the denominators of the summands.
   have hT (I : Finset (Fin N)) : algebraMap _ (FractionRing (MvPolynomial (Fin N) R))
       (P I * rescale (fun i ↦ if i ∈ I then q else 1) f) =
@@ -468,11 +600,43 @@ theorem difference_preserves (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
     refine mul_left_cancel₀ ((map_ne_zero_iff _ hinj).2 vandermonde_ne_zero) ?_
     rw [← map_mul, ← hg, map_sum, mul_sum]
     exact sum_congr rfl fun I _ ↦ hT I
-  refine ⟨C (t ^ (r * (r - 1) / 2)) * g, (IsSymmetric.C _).mul fun σ ↦ hinj ?_, ?_⟩
-  · rw [← renameEquiv_apply, ← IsFractionRing.algEquivOfAlgEquiv_algebraMap
+  have hsym : (C (t ^ (r * (r - 1) / 2)) * g).IsSymmetric := by
+    refine (IsSymmetric.C _).mul fun σ ↦ hinj ?_
+    rw [← renameEquiv_apply, ← IsFractionRing.algEquivOfAlgEquiv_algebraMap
       (K := FractionRing (MvPolynomial (Fin N) R)), hgS,
       algEquivOfAlgEquiv_renameEquiv_sum σ q t r hf]
+  refine ⟨C (t ^ (r * (r - 1) / 2)) * g, hsym, ?_, ?_⟩
   · rw [map_mul, hgS, difference_def, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  · intro d hdeg
+    have hsumhom : (∑ I ∈ (univ : Finset (Fin N)).powersetCard r,
+        P I * rescale (fun i ↦ if i ∈ I then q else 1) f).IsHomogeneous
+          (N * (N - 1) / 2 + d) :=
+      IsHomogeneous.sum _ _ _ fun I _ ↦ (hPhom I).mul (isHomogeneous_rescale _ hdeg)
+    have hghom : g.IsHomogeneous d :=
+      isHomogeneous_of_mul_isHomogeneous isHomogeneous_vandermonde
+        vandermonde_ne_zero hsumhom hg.symm
+    simpa using (isHomogeneous_C (Fin N) (t ^ (r * (r - 1) / 2))).mul hghom
+
+/-- **Macdonald's difference operators preserve symmetric polynomials**: for a symmetric
+polynomial `f`, the rational function `D_N^r f` is the image of a symmetric polynomial. -/
+theorem difference_preserves (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
+    (hf : f.IsSymmetric) :
+    ∃ g : MvPolynomial (Fin N) R, g.IsSymmetric ∧
+      algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)) g =
+        difference q t r f := by
+  obtain ⟨g, hsym, heq, _⟩ := difference_exists q t r f hf
+  exact ⟨g, hsym, heq⟩
+
+/-- **Macdonald's difference operators preserve degree**: for a symmetric homogeneous polynomial
+`f` of degree `d`, the rational function `D_N^r f` is the image of a symmetric homogeneous
+polynomial of degree `d`. -/
+theorem difference_preserves_isHomogeneous (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
+    (hf : f.IsSymmetric) {d : ℕ} (hdeg : f.IsHomogeneous d) :
+    ∃ g : MvPolynomial (Fin N) R, g.IsSymmetric ∧ g.IsHomogeneous d ∧
+      algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)) g =
+        difference q t r f := by
+  obtain ⟨g, hsym, heq, hghom⟩ := difference_exists q t r f hf
+  exact ⟨g, hsym, hghom hdeg, heq⟩
 
 /-! ### The alternant form of the difference operators -/
 
