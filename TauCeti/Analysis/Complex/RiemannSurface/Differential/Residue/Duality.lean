@@ -506,6 +506,37 @@ theorem finrank_holomorphicOneForms_eq_genus :
     Module.finrank ℂ (holomorphicOneForms X) = genus X := by
   rw [finrank_holomorphicOneForms_eq_analyticGenus, analyticGenus_eq_genus]
 
+open Filter in
+/-- Positive degree is equivalent to eventual vanishing of first cohomology after twisting
+any divisor sheaf. For necessity it suffices to test the divisor -2[x]. -/
+theorem degree_pos_iff_eventually_subsingleton_divisorCechCohomology_one (D : WeilDivisor X) :
+    0 < WeilDivisor.degree D ↔ ∀ A : WeilDivisor X,
+      ∀ᶠ n : ℕ in atTop, Subsingleton (divisorCechCohomology (A + n • D) 1) := by
+  constructor
+  · intro hD A
+    filter_upwards [eventually_gt_atTop (2 * (analyticGenus X : ℤ) - 2 -
+      WeilDivisor.degree A).toNat] with n hn
+    apply subsingleton_divisorCechCohomology_one_of_degree_gt
+    have hle : (n : ℤ) ≤ n * WeilDivisor.degree D :=
+      le_mul_of_one_le_right (Int.natCast_nonneg _) (by omega)
+    rw [map_add, map_nsmul, nsmul_eq_mul]
+    omega
+  · intro h
+    obtain ⟨x⟩ := (inferInstance : Nonempty X)
+    let A := -WeilDivisor.ofPoint x - WeilDivisor.ofPoint x
+    obtain ⟨n, hn⟩ := (h A).exists
+    by_contra! hD
+    have hd : WeilDivisor.degree (A + n • D) ≤ -2 := by
+      have hmul := mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg n) hD
+      rw [map_add, map_nsmul, nsmul_eq_mul]
+      dsimp only [A]
+      rw [map_sub, map_neg, WeilDivisor.degree_ofPoint]
+      omega
+    have hr := finrank_divisorCechCohomology_one_of_degree_neg (lt_of_le_of_lt hd (by decide))
+    have hz := (Module.finrank_zero_iff (R := ℂ)).2 hn
+    rw [hz] at hr
+    omega
+
 end AnalyticGenus
 
 end TauCeti.RiemannSurface
