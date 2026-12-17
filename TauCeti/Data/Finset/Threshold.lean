@@ -31,7 +31,8 @@ public section
 namespace Finset
 
 /-- The number of elements of `A` that are at least `t` is antitone in `t`. -/
-theorem antitone_card_filter_le (A : Finset ℕ) : Antitone fun t ↦ #{x ∈ A | t ≤ x} :=
+theorem antitone_card_filter_le {α : Type*} [Preorder α] [DecidableLE α] (A : Finset α) :
+    Antitone fun t ↦ #{x ∈ A | t ≤ x} :=
   fun _ _ h ↦ card_le_card (monotone_filter_right _ fun _ _ hx ↦ h.trans hx)
 
 /-- At most `t' - t` elements of `A` lie in `[t, t')`. -/
@@ -46,7 +47,8 @@ theorem card_filter_le_le_card_filter_le_add (A : Finset ℕ) (t t' : ℕ) :
 
 /-- If more than `m` elements of `A` are at least `t`, then `A` has more than `m` elements and
 `t` is at most its supremum. -/
-theorem lt_card_and_le_sup_of_lt_card_filter_le {A : Finset ℕ} {t m : ℕ}
+theorem lt_card_and_le_sup_of_lt_card_filter_le {α : Type*} [SemilatticeSup α] [OrderBot α]
+    [DecidableLE α] {A : Finset α} {t : α} {m : ℕ}
     (h : m < #{x ∈ A | t ≤ x}) : m < #A ∧ t ≤ A.sup id := by
   refine ⟨h.trans_le (card_filter_le _ _), ?_⟩
   obtain ⟨x, hx⟩ := card_pos.1 (Nat.zero_lt_of_lt h)

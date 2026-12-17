@@ -97,6 +97,20 @@ theorem frobeniusLegs_eq_image_legLength (μ : YoungDiagram) :
     frobeniusLegs μ = (range μ.durfeeSize).image fun i => μ.legLength (i, i) := by
   simp [frobeniusLegs_def, frobeniusArms_def, legLength_def]
 
+/-- The first coordinates of the Frobenius list form the set of diagonal arm lengths. -/
+theorem toFinset_map_fst_frobeniusCoordinates (μ : YoungDiagram) :
+    (μ.frobeniusCoordinates.map Prod.fst).toFinset = μ.frobeniusArms := by
+  rw [frobeniusArms_eq_image_armLength]
+  ext t
+  simp [mem_frobeniusCoordinates]
+
+/-- The second coordinates of the Frobenius list form the set of diagonal leg lengths. -/
+theorem toFinset_map_snd_frobeniusCoordinates (μ : YoungDiagram) :
+    (μ.frobeniusCoordinates.map Prod.snd).toFinset = μ.frobeniusLegs := by
+  rw [frobeniusLegs_eq_image_legLength]
+  ext t
+  simp [mem_frobeniusCoordinates]
+
 /-- A number is a Frobenius leg of `μ` if it is `colLen j - j - 1` for a column `j` meeting the
 diagonal inside `μ`. -/
 theorem mem_frobeniusLegs {μ : YoungDiagram} {b : ℕ} :

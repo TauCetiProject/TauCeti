@@ -102,22 +102,14 @@ theorem ofArms_inj {T T' : Finset ℕ} : ofArms T = ofArms T' ↔ T = T' :=
 
 /-! ### Every symmetric diagram is `ofArms T` -/
 
-/-- The set of arm coordinates of `μ` is the image of the diagonal indices under the arm
-length. -/
-private theorem toFinset_map_fst_frobeniusCoordinates (μ : YoungDiagram) :
-    (μ.frobeniusCoordinates.map Prod.fst).toFinset =
-      (range μ.durfeeSize).image fun k ↦ armLength μ (k, k) := by
-  ext t
-  simp [mem_frobeniusCoordinates]
-
 /-- A symmetric Young diagram is the symmetric diagram whose diagonal arms are its arm
 coordinates. -/
 theorem ofArms_toFinset_map_fst_frobeniusCoordinates {μ : YoungDiagram} (hμ : μ.transpose = μ) :
     ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset = μ := by
   have key (i e : ℕ) :
       (i, i + e) ∈ ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset ↔ (i, i + e) ∈ μ := by
-    rw [toFinset_map_fst_frobeniusCoordinates, ← frobeniusArms_eq_image_armLength,
-      mem_ofArms_add, μ.mk_add_mem_iff_lt_card_filter_frobeniusArms]
+    rw [toFinset_map_fst_frobeniusCoordinates, mem_ofArms_add,
+      μ.mk_add_mem_iff_lt_card_filter_frobeniusArms]
   refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
   rcases le_total i j with h | h
   · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
@@ -171,7 +163,7 @@ theorem frobeniusCoordinates_ofArms (T : Finset ℕ) :
 @[simp]
 theorem card_ofArms (T : Finset ℕ) : (ofArms T).card = ∑ t ∈ T, (2 * t + 1) := by
   conv_rhs => rw [← toFinset_map_fst_frobeniusCoordinates_ofArms T,
-    toFinset_map_fst_frobeniusCoordinates]
+    toFinset_map_fst_frobeniusCoordinates, frobeniusArms_eq_image_armLength]
   rw [sum_image (ofArms T).injOn_armLength_diag, card_eq_sum_hookLength_diag]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [hookLength_def, legLength_ofArms_diag]
