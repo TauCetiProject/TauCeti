@@ -62,9 +62,10 @@ path; the complex sign is then the sign of the curve through the points.
   (`TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap`), which is
   `1` where the augmented operators are bijective since `B` is then onto, and complex signs multiply
   over direct sums (`Module.Ray.complexAugmentationSign_rayOfNeZero_detLineProdMapEquiv_symm_tmul`).
-  For a configuration of two disjoint curves through points, whose normal operator is the direct
-  sum of those of its components, each augmented by the evaluation at the points it carries, this
-  says that the sign of the configuration is the product of the signs of its components.
+  Once the normal operator of a configuration of two disjoint curves through points is identified
+  with the direct sum of those of its components, each augmented by the evaluation at the points
+  it carries, this says that the sign of the configuration is the product of the signs of its
+  components; that identification is not made here.
 
 ## Main results
 

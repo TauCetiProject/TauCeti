@@ -116,8 +116,10 @@ theory of operators extended by finitely many constraints
   `D` at `x` and of `D₂` at `x₂`
   (`TauCeti.IsRealCauchyRiemannOperator.`
   `complexAugmentationSign_canonicalDetLineOrientation_prodMap`).
-  So the sign of a configuration of two disjoint curves through points, cut out by the direct sum
-  of the normal operators of its components, is the product of the signs of the components.
+  This is meant for configurations of two disjoint curves through points: once the normal
+  operator of such a configuration is identified with the direct sum of the normal operators of
+  its components, it says that the sign of the configuration is the product of the signs of the
+  components. That identification is not made here.
 
 ## Main definitions
 
@@ -139,7 +141,8 @@ theory of operators extended by finitely many constraints
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`: the incidence sign does not
   depend on the labelling of the points.
 * `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_prodMap`:
-  incidence signs multiply over configurations of two components.
+  the complex sign of the canonical orientation of a direct sum of two realizations, relative to
+  the evaluation at all the points, is the product of the incidence signs.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent`,
   `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_atlas`: the incidence sign depends
   neither on the exponent nor on the bundle atlas.
@@ -781,17 +784,17 @@ variable [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, ℂ)] (A₂ : FiniteBund
   (hD₂ : IsRealCauchyRiemannOperator F₂ (ofComplexManifold ℂ M₂) D₂)
   (hD₂s : ContMDiffCovariantDerivativeOn F₂ ∞ D₂ univ)
 
-/-- **Incidence signs multiply over configurations of two components.** Let `D` and `D₂` be smooth
-real Cauchy–Riemann operators on complex vector bundles over closed Riemann surfaces `M` and
-`M₂`, with points `x` on `M` and `x₂` on `M₂`, `1 < p < ∞`. The direct sum of their realizations
-`D_p ⊕ D₂_p : W^{1,p}(M, V) × W^{1,p}(M₂, V₂) → Lᵖ × Lᵖ` is the operator of the disjoint union of
-the two pieces of data, and the direct sum of the evaluations at `x` and at `x₂` its evaluation
-at all the points. The complex sign of its canonical orientation, built from the direct sum of the
+/-- **Incidence signs multiply over direct sums.** Let `D` and `D₂` be smooth real
+Cauchy–Riemann operators on complex vector bundles over closed Riemann surfaces `M` and `M₂`, with
+points `x` on `M` and `x₂` on `M₂`, `1 < p < ∞`. Consider the direct sum of their realizations
+`D_p ⊕ D₂_p : W^{1,p}(M, V) × W^{1,p}(M₂, V₂) → Lᵖ × Lᵖ`, which stands in for the operator of the
+disjoint union of the two pieces of data, augmented by the direct sum of the evaluations at `x`
+and at `x₂`. The complex sign of its canonical orientation, built from the direct sum of the
 realizations of the complex-linear parts, relative to that evaluation, is the product of the
-incidence signs of `D` at `x` and of `D₂` at `x₂`. With `D` and `D₂` the normal operators of two
-disjoint embedded pseudoholomorphic curves through points, this splits the sign of the
-configuration they form, cut out by the direct sum of their normal operators, as the product of
-the signs of the two curves. -/
+incidence signs of `D` at `x` and of `D₂` at `x₂`. If the normal operator of a configuration of
+two disjoint embedded pseudoholomorphic curves through points is identified with the direct sum
+of the normal operators of the two curves, this splits the sign of the configuration as the
+product of the signs of the two curves; that identification is not made here. -/
 theorem complexAugmentationSign_canonicalDetLineOrientation_prodMap (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
     (hc₂ : SobolevSection.HasContinuousRepresentatives A₂ volume p 1) {ι ι₂ : Type*} [Finite ι]

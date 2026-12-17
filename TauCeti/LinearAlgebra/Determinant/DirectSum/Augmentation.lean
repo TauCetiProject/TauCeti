@@ -42,8 +42,6 @@ operators of the components and `g`, `g'` the evaluations at the points each com
 
 ## Main results
 
-* `LinearMap.bijective_prod_prodMap_iff`: the direct sum of two augmented maps is bijective
-  exactly when both are.
 * `LinearMap.detLineProdMapEquiv_symm_detLineEquivOfSurjective_symm_tmul`: for onto maps, the
   direct sum isomorphism is the product isomorphism of the determinant lines of the kernels.
 * `LinearMap.detLineEquivOfBijectiveProd_prodMap_detLineProdMapEquiv_symm_tmul`: the
@@ -61,19 +59,6 @@ public section
 open Module TensorProduct
 
 namespace LinearMap
-
-/-- **Augmented direct sums.** The direct sum `f.prodMap f'`, augmented by the direct sum of the
-conditions `g.prodMap g'`, is bijective exactly when both augmented maps `f.prod g` and
-`f'.prod g'` are. This is the binary form of `LinearMap.bijective_prod_piMap_iff`. -/
-theorem bijective_prod_prodMap_iff {R M₁ M₂ N₁ N₂ V₁ V₂ : Type*} [Semiring R] [AddCommMonoid M₁]
-    [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N₁] [Module R N₁]
-    [AddCommMonoid N₂] [Module R N₂] [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂]
-    [Module R V₂] (f : M₁ →ₗ[R] N₁) (f' : M₂ →ₗ[R] N₂) (g : M₁ →ₗ[R] V₁) (g' : M₂ →ₗ[R] V₂) :
-    Function.Bijective ((f.prodMap f').prod (g.prodMap g')) ↔
-      Function.Bijective (f.prod g) ∧ Function.Bijective (f'.prod g') := by
-  have h : ⇑((f.prodMap f').prod (g.prodMap g')) =
-      Equiv.prodProdProdComm N₁ V₁ N₂ V₂ ∘ Prod.map ⇑(f.prod g) ⇑(f'.prod g') := rfl
-  rw [h, Equiv.comp_bijective, Prod.map_bijective]
 
 variable {K : Type*} [Field K] {M N M' N' : Type*} [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [Module K N']
