@@ -25,7 +25,7 @@ public section
 
 noncomputable section
 
-open scoped LaurentPolynomial AddMonoidAlgebra
+open scoped LaurentPolynomial MonoidAlgebra
 
 namespace LaurentPolynomial
 
