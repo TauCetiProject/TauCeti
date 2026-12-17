@@ -88,7 +88,7 @@ private theorem exists_weight_mul_norm_mahlerEquiv_eval_le (r : ℝ≥0) :
     ∃ B, ∀ (h : ℕ) (c : AnalyticStage p h E) (n : ℕ),
       ClassC.weight p r n * ‖mahlerEquiv E (eval S c) n‖ ≤
         B * (p : ℝ) ^ ((r : ℝ) * h) * ‖c‖ := by
-  obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le p r.property
+  obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le p r.val_nonneg
   have hB0 : 0 ≤ B := zero_le_one.trans (by simpa using hB 0 0)
   refine ⟨B, fun h c n ↦ (weight_mul_norm_mahlerEquiv_eval_le S hB c n).trans ?_⟩
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -99,7 +99,7 @@ private theorem exists_weight_mul_norm_mahlerEquiv_eval_le (r : ℝ≥0) :
 `p ^ (r ℓ(n)) ‖aₙ‖` tend to zero. -/
 theorem tendsto_weight_mul_norm_mahlerEquiv_eval (r : ℝ≥0) (c : AnalyticStage p h E) :
     Tendsto (fun n ↦ ClassC.weight p r n * ‖mahlerEquiv E (eval S c) n‖) atTop (𝓝 0) := by
-  obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le p r.property
+  obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le p r.val_nonneg
   have hd : Tendsto (fun n ↦ ‖(amiceEquiv p h S).symm c n‖) atTop (𝓝 0) := by
     simpa [Nat.cofinite_eq_atTop] using
       (tendsto_zero_iff_norm_tendsto_zero.1 ((amiceEquiv p h S).symm c).tendsto_cofinite)

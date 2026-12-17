@@ -190,7 +190,7 @@ theorem sumLinearIsometryEquiv_ofFinsupp_single (s : σ →₀ ℕ) (t : τ →�
   ext u v
   simp only [sumLinearIsometryEquiv_apply, ofFinsupp_apply, Finsupp.single_apply,
     Finsupp.sumElim_inj]
-  by_cases hs : s = u <;> by_cases ht : t = v <;> simp [hs, ht]
+  by_cases hs : u = s <;> by_cases ht : v = t <;> simp [hs, ht]
 
 variable {R} {F : Type*} [SeminormedAddCommGroup F] [Module R F] [IsBoundedSMul R F]
 

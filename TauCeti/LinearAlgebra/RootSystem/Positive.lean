@@ -607,7 +607,7 @@ theorem toWeightBasis_repr_nonneg_of_mem_posRootCone [PartialOrder R] [IsOrdered
   obtain ⟨f, rfl⟩ := (mem_posRootCone P b).mp hv
   rw [← Finset.sum_coe_sort b.support]
   simp only [← RootPairing.Base.toWeightBasis_apply, map_sum, map_nsmul, Module.Basis.repr_self,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply]
+    sum_apply, smul_apply]
   exact Finset.sum_nonneg fun j _ ↦ nsmul_nonneg (Finsupp.single_nonneg.mpr zero_le_one i) _
 
 omit [CharZero R] in

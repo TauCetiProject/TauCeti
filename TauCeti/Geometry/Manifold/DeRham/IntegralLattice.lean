@@ -250,6 +250,7 @@ theorem homologyPeriod_integralBasis_integralHomologyClass
     homologyPeriod (integralBasis I M i) (integralHomologyClass I M j) =
       if i = j then 1 else 0 := by
   rw [← integralBasis_repr_apply, Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 variable (I M) in
 /-- **The integral lattice is the `ℤ`-span of the integral basis.** -/
@@ -328,6 +329,7 @@ theorem integralPeriodBasis_apply_integralHomologyClass
     (i j : Fin (finrank ℝ (deRhamCohomology I M 1))) :
     integralPeriodBasis I M i (integralHomologyClass I M j) = if i = j then 1 else 0 := by
   rw [← integralPeriodBasis_repr_apply, Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The periods of the class of the integral basis vector `θⱼ` are the values of the `j`-th
 vector of the integral period basis. -/

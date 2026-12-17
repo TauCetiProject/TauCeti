@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Basic
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Young
@@ -141,15 +142,6 @@ theorem exists_norm_oseenConvolutionL_le (E : Type*) [NormedAddCommGroup E]
   exact (MemLp.norm_convolutionLpL_le _ _ _).trans
     (ENNReal.toReal_le_of_le_ofReal (by positivity) h)
 
-/-- A bound on the operator norm of the difference gives continuity. The spaces are variables
-because unifying the topologies of the space of operators is slow for `Lᵖ` spaces of operators. -/
-private theorem continuousAt_of_norm_sub_le {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] {T : ℝ → V →L[ℝ] W}
-    {e : ℝ → ℝ≥0∞} (hT : ∀ᶠ s in 𝓝 t, ‖T s - T t‖ ≤ (e s).toReal)
-    (he : Tendsto e (𝓝 t) (𝓝 0)) : ContinuousAt T t :=
-  tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) hT
-    ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp he)
-
 /-- **Continuity of `e^{tΔ} ℙ div` in time.** For `q < ∞` the operator `F ↦ O_t ⋆ F` from `Lᵖ` to
 `L^q` is continuous in `t > 0` for the operator norm. -/
 theorem continuousOn_oseenConvolutionL (hpq : p ≤ q) (hq : q ≠ ∞) :
@@ -157,9 +149,11 @@ theorem continuousOn_oseenConvolutionL (hpq : p ≤ q) (hq : q ≠ ∞) :
   intro t (ht : 0 < t)
   have hr := (ENNReal.inv_one_add_inv_sub_inv_spec (Fact.out : 1 ≤ p) hpq).1
   have hr' := ENNReal.inv_one_add_inv_sub_inv_ne_top (Fact.out : 1 ≤ p) hq
-  refine (continuousAt_of_norm_sub_le (V := Lp (E →L[ℝ] E) p (volume : Measure E))
-    (W := Lp E q (volume : Measure E)) (T := oseenConvolutionL hpq) ?_
-    (tendsto_eLpNorm_oseenKernel_sub (E := E) ht hr hr')).continuousWithinAt
+  refine ContinuousAt.continuousWithinAt <| ContinuousLinearMap.tendsto_of_norm_sub_le
+    (E := Lp (E →L[ℝ] E) p (volume : Measure E)) (F := Lp E q (volume : Measure E))
+    (T := oseenConvolutionL hpq) ?_
+    ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (tendsto_eLpNorm_oseenKernel_sub (E := E) ht hr hr'))
   filter_upwards [lt_mem_nhds ht] with s hs
   rw [oseenConvolutionL_of_pos hpq hs, oseenConvolutionL_of_pos hpq ht]
   exact MemLp.norm_convolutionLpL_sub_le _ _ _ _

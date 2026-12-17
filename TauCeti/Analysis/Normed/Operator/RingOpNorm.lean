@@ -232,7 +232,7 @@ theorem ringOpNorm_eq_of_bounds {f : E →SL[σ] F} {M : ℝ} (hM₀ : 0 ≤ M)
 /-- A `K`-Lipschitz map has operator norm at most `K`. -/
 theorem ringOpNorm_le_of_lipschitzWith (f : E →SL[σ] F) {K : NNReal} (hf : LipschitzWith K f) :
     ‖f‖ ≤ K :=
-  ringOpNorm_le_bound f K.property fun x ↦ hf.norm_le_mul (map_zero f) x
+  ringOpNorm_le_bound f K.val_nonneg fun x ↦ hf.norm_le_mul (map_zero f) x
 
 /-- A map with some uniform bound has operator norm at most `K` exactly when it is
 `K`-Lipschitz. -/
