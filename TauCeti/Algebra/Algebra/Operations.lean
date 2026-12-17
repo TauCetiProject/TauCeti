@@ -49,9 +49,8 @@ When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy 
 (`Submodule.oneEquivOfInjective`), with basis the single vector `1`
 (`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`.
 
-The span `R ∙ 1` is the image of `algebraMap R A`, and the span `R ∙ algebraMap R A t` consists
-of the images of the multiples of `t`; along an injective `algebraMap`, membership of
-`algebraMap R A x` in it is divisibility `t ∣ x`.
+The span `R ∙ algebraMap R A t` consists of the images of the multiples of `t`; along an
+injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `t ∣ x`.
 
 ## Main results
 
@@ -69,7 +68,6 @@ of the images of the multiples of `t`; along an injective `algebraMap`, membersh
 * `Submodule.span_singleton_mul_span_singleton_inv` and
   `Submodule.span_singleton_inv_mul_span_singleton`: the spans of a unit `u` and of `u⁻¹` multiply
   to `1` in either order.
-* `Submodule.mem_span_singleton_one_iff`: `R ∙ 1` is the image of `algebraMap R A`.
 * `Submodule.algebraMap_mem_span_singleton_algebraMap_iff`: along an injective `algebraMap`,
   `algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x`.
 -/
@@ -191,10 +189,6 @@ end Algebra
 section Ring
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-
-/-- An element lies in `R ∙ 1` exactly when it lies in the image of `algebraMap R A`. -/
-theorem mem_span_singleton_one_iff {x : A} : x ∈ R ∙ (1 : A) ↔ x ∈ (algebraMap R A).range := by
-  rw [← one_eq_span, mem_one, RingHom.mem_range]
 
 /-- The multiples `r • algebraMap R A t` lie in the image of `algebraMap R A`. -/
 theorem mem_range_of_mem_span_singleton_algebraMap {t : R} {x : A}
