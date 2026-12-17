@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Residue
 import Mathlib.Algebra.Module.Shrink
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.ResidueField.Pi
 
@@ -79,6 +80,10 @@ Splitting off these summands one at a time shows that `M` is free.
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
 * `Submodule.exists_mem_notMem_maximalIdeal_smul_span`: a set spanning a nonzero finitely
   generated submodule `N` over a local ring has an element outside `𝔪 • N`.
+* `Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton`: a principal submodule
+  spanned by a set over a local ring is zero or is spanned by one element of the set.
+* `Ideal.FG.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring
+  is principal.
 
 ## References
 
@@ -443,3 +448,30 @@ theorem Submodule.exists_mem_notMem_maximalIdeal_smul_span {R M : Type*} [CommRi
   by_contra! hall
   exact hne (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg (Submodule.span_le.mpr hall)
     (Ideal.jacobson_bot (R := R) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥))
+
+/-- Over a local ring, a principal submodule spanned by a set `s` is zero or is spanned by a single
+element of `s`. -/
+theorem Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton {R M : Type*}
+    [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] {s : Set M}
+    (hs : (span R s).IsPrincipal) : span R s = ⊥ ∨ ∃ x ∈ s, span R s = R ∙ x := by
+  obtain ⟨⟨a, ha⟩⟩ := hs
+  refine or_iff_not_imp_left.2 fun hne ↦ ?_
+  obtain ⟨x, hx, hxm⟩ := exists_mem_notMem_maximalIdeal_smul_span ⟨{a}, by simp [ha]⟩ hne
+  obtain ⟨c, rfl⟩ := mem_span_singleton.1 (ha ▸ subset_span hx : x ∈ R ∙ a)
+  -- A generator outside `𝔪 • span R s` is a unit multiple of `a`.
+  have hc : IsUnit c := by
+    by_contra hc
+    rw [ha] at hxm
+    exact hxm (smul_mem_smul ((IsLocalRing.mem_maximalIdeal _).2 hc) (mem_span_singleton_self a))
+  exact ⟨_, hx, by rw [ha, span_singleton_smul_eq hc]⟩
+
+/-- A finitely generated flat ideal of a local ring is principal: a finite flat module over a
+local ring is free (`Module.free_of_flat_of_isLocalRing`, Stacks Tag 00NZ), and a free ideal is
+principal (`Ideal.isPrincipal_of_free`). See H. Lombardi and C. Quitté, *Commutative algebra:
+constructive methods. Finite projective modules*,
+[arXiv:1605.04832v4](https://arxiv.org/abs/1605.04832v4), Proposition VIII-4.1 (p. 460). -/
+theorem Ideal.FG.isPrincipal_of_flat_of_isLocalRing {R : Type*} [CommRing R] [IsLocalRing R]
+    {I : Ideal R} (hI : I.FG) [Module.Flat R I] : I.IsPrincipal :=
+  have : Module.Finite R I := Module.Finite.iff_fg.2 hI
+  have : Module.Free R I := Module.free_of_flat_of_isLocalRing
+  I.isPrincipal_of_free

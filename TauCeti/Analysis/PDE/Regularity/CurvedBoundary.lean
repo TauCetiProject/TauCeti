@@ -131,10 +131,18 @@ derivatives enter the rest of the argument, which is why a `C^{1,1}` boundary su
   `u ∈ H^{m+3}(Ω)`. The global `H^{m+2}` estimate follows from regularity by the closed graph
   theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`), which bounds
   `‖u‖_{H^{m+2}}` by `‖u‖_{H¹} + ‖F‖_{W^{m,2}}`, and Gårding's inequality removes the gradient of
-  `u`. Its constant depends on the coefficients themselves, not only on bounds for them.
+  `u`. Its constant depends on the coefficients themselves, not only on bounds for them. For the
+principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`, the estimate with a constant depending only on `λ`, `Λ`
+and bounds on the derivatives of `a` is in
+`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`, built on the two chart steps
+below.
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_ball_and_isChangeOfVariables_inf_ball`: a straightening chart cut down to a
+  ball about a point of the closed flat side.
+* `TauCeti.PDE.exists_value_eq_value_restrictL_of_push`: a bounded operator carrying `W^{k,2}`
+  regularity on the flat side of a chart back to a neighbourhood of a boundary point.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph`:
   local `H²` regularity near a `C^{1,1}` boundary portion on which the solution vanishes.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`: `H²`
@@ -439,13 +447,12 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_f
   have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_lowerOrder_eq_restrictL_of_isChangeOfVariables hΦ hΨ
     (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).continuous.comp e.continuous)) hν
-    himage hx₀U' hx₀H (by rwa [hΦx₀]) ha hK hb hc hu hu0
+    χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
+    (by rwa [hΦx₀]) ha hK hb hc hu hu0
   rwa [hΦx₀] at h
 
 /-- **The flat side of a straightening chart, uniformly in the coefficient.** Let `Φ` and `Ψ` be
@@ -627,14 +634,13 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_gr
   have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_lowerOrder_eq_restrictL_and_norm_le_of_isChangeOfVariables (mu := mu) (W := W)
     hΦ hΨ
     (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).continuous.comp e.continuous)) hν
-    himage hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam K
+    χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
+    (by rwa [hΦx₀]) lam Lam K
   rwa [hΦx₀] at h
 
 end Local
@@ -1044,12 +1050,11 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph (m
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (by omega) hh₀ hr₀ hγ0
       (by exact_mod_cast hγ : ContDiff ℝ (m + 2 : ℕ) γ) hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_value_eq_value_restrictL_of_isChangeOfVariables m hΦ hΨ
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ _).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ _).continuous.comp e.continuous)) hν himage
-    hx₀U' hx₀H (by rwa [hΦx₀]) ha hdiff hu hu0
+    χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
+    (by rwa [hΦx₀]) ha hdiff hu hu0
   rwa [hΦx₀] at h
 
 /-- `H^{m+2}` regularity up to a `C^{m+2}` boundary for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`,

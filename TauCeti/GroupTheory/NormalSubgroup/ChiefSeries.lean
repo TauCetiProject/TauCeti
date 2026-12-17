@@ -11,6 +11,8 @@ public import Mathlib.Order.JordanHolder
 public import Mathlib.Order.RelSeries
 public import TauCeti.Algebra.Category.Grp.FiniteGrp
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
+public import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Chief series and the Jordan–Hölder theorem for chief factors
@@ -41,6 +43,8 @@ subgroups, combined with the second isomorphism theorem: the elementary isomorph
   a finite group, has a chief series from `⊥` to `⊤`.
 * `TauCeti.chiefFactors_eq`: **Jordan–Hölder for chief series**: two chief series of a finite
   group with the same first and last terms have the same multiset of chief factors.
+* `TauCeti.ChiefSeries.exists_mulEquiv_pi`: every chief factor of a finite group is isomorphic to
+  a power `S^k` of a simple group `S`.
 
 ## References
 
@@ -50,6 +54,8 @@ subgroups, combined with the second isomorphism theorem: the elementary isomorph
 public section
 
 open Subgroup
+
+universe u
 
 namespace TauCeti
 
@@ -97,6 +103,18 @@ theorem factor_eq_of_iso {p q : NormalSubgroup G × NormalSubgroup G}
     (fun _ ↦ factor_sup_left _ _) h
 
 end NormalSubgroup
+
+/-- Every chief factor `s (i + 1) ⧸ s i` of a finite group is isomorphic to a power `Fin k → S` of
+a simple group `S`: it is a minimal normal subgroup of `G ⧸ s i`. -/
+theorem ChiefSeries.exists_mulEquiv_pi {G : Type u} [Group G] [Finite G] (s : ChiefSeries G)
+    (i : Fin s.length) :
+    ∃ (S : Type u) (_ : Group S), IsSimpleGroup S ∧ ∃ k : ℕ,
+      Nonempty ((s i.succ : Subgroup G) ⧸ (s i.castSucc : Subgroup G).subgroupOf (s i.succ) ≃*
+        (Fin k → S)) := by
+  obtain ⟨S, -, hS, k, ⟨e⟩⟩ :=
+    (NormalSubgroup.isMinimalNormal_map_mk'_of_covBy (s.step i)).exists_mulEquiv_pi
+  exact ⟨S, inferInstance, hS, k,
+    ⟨(quotientSubgroupOfMulEquivMap (s i.castSucc : Subgroup G) (s i.succ)).trans e⟩⟩
 
 variable [Finite G]
 

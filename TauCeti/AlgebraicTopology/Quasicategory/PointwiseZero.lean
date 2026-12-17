@@ -24,6 +24,12 @@ The key is a relative extension argument. Outside the product of a simplex bound
 the indexing shape, each simplex projects onto the whole simplex. Its last vertex therefore
 lies over the last vertex of the simplex, where the given diagram takes terminal values.
 Each relative cell admits a filler by the terminal vertex criterion.
+
+## References
+
+* A. Joyal, *Quasi-categories and Kan complexes*, JPAA 175 (2002), §4.
+* J. Lurie, *Higher Topos Theory*, §1.2.12 and Corollary 5.1.2.3 (pointwise
+  colimits in functor categories, applied to the empty diagram and dually).
 -/
 
 public section

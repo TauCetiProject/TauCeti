@@ -19,11 +19,16 @@ For `0 ≤ a`, multiplying by `(√a)⁻¹` and squaring divides the square by `
 kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square root as its
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
+For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
+spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
 for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
-`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
-integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
-normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
+`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. For `0 ≤ a`, a power of `a`
+is an even power of `√a`: `a ^ p = √a ^ (2p)`. Powers of `(√a)⁻¹` absorb integer powers of `a`:
+`(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the normalisation that
+leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For `0 ≤ x` the square root
+commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound in `√(q ^ n)` over a
+degree-`n` field extension into one in `√q ^ n`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -41,7 +46,9 @@ the square of any `a ≥ √(q / p)` gives at most `q`. For `-√2 - 1 < t < √
 `(t + 1)² < 2` bounds the quadratic majorant `2 t + t² < 1`.
 
 Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing to the AM–GM
-inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`), and for
+inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`). For
+`p, q ≥ 0`, `2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes
+with `p`: the equality case of area at most energy for a Gram determinant. For
 nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
 nonnegative function tends to `0` along a filter exactly when its square root does, and any real
 function exactly when its square does (`Real.tendsto_sq_nhds_zero_iff`).
@@ -85,11 +92,15 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
+* `Real.mul_one_add_sqrt_inv_sq` and `Real.mul_one_sub_sqrt_inv_sq`:
+  `x (1 ± √(1 / x)) ^ 2 = (1 ± √x) ^ 2` for `0 < x`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
+* `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
+* `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
@@ -162,6 +173,7 @@ original number; this builds unit parameters from positive reals.
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
+* `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
 * `Real.sqrtUnit`, `Real.sq_sqrtUnit`, `Real.sqrtUnit_sq`: the positive square root of a positive
   real as a unit of `ℝ`, with `(sqrtUnit hQ) ^ 2 = Q` and `sqrtUnit _ = q` for a positive unit `q`.
 * `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
@@ -296,6 +308,22 @@ theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1)
     √a * √a' = 1 := by
   rw [← sqrt_mul ha, mul_comm a, h, sqrt_one]
 
+/-- For `0 < x`, rescaling `(1 + √(1 / x)) ^ 2` by `x` gives `(1 + √x) ^ 2`. -/
+theorem mul_one_add_sqrt_inv_sq {x : ℝ} (hx : 0 < x) : x * (1 + √x⁻¹) ^ 2 = (1 + √x) ^ 2 := by
+  have hs : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  rw [sqrt_inv]
+  nth_rewrite 1 [← sq_sqrt hx.le]
+  field_simp
+  ring
+
+/-- For `0 < x`, rescaling `(1 - √(1 / x)) ^ 2` by `x` gives `(1 - √x) ^ 2`. -/
+theorem mul_one_sub_sqrt_inv_sq {x : ℝ} (hx : 0 < x) : x * (1 - √x⁻¹) ^ 2 = (1 - √x) ^ 2 := by
+  have hs : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  rw [sqrt_inv]
+  nth_rewrite 1 [← sq_sqrt hx.le]
+  field_simp
+  ring
+
 /-- Doubling the argument does not decrease the square root. There is no sign hypothesis: both
 sides vanish when `x ≤ 0`. -/
 theorem sqrt_le_sqrt_two_mul (x : ℝ) : √x ≤ √(2 * x) := by
@@ -334,14 +362,31 @@ theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 ≤ r) (hK : 0 
   calc Z ≤ K ^ 2 / r * (T + T') := hZ
     _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
 
+/-- A power of a nonnegative `a` is an even power of its square root: `a ^ m = √a ^ (2m)`. -/
+theorem pow_eq_sqrt_pow_two_mul {a : ℝ} (ha : 0 ≤ a) (m : ℕ) : a ^ m = √a ^ (2 * m) := by
+  rw [pow_mul, sq_sqrt ha]
+
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
 theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n) :
     (√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2 * p) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h
-  have ha' : a ^ p = √a ^ (2 * p) := by rw [pow_mul, sq_sqrt ha.le]
-  rw [Nat.add_sub_cancel_left, ha', pow_add, mul_right_comm, ← mul_pow,
+  rw [Nat.add_sub_cancel_left, pow_eq_sqrt_pow_two_mul ha.le, pow_add, mul_right_comm, ← mul_pow,
     inv_mul_cancel₀ (sqrt_pos.2 ha).ne', one_pow, one_mul]
+
+/-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
+theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
+  simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
+theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :
+    f (√a)⁻¹ ^ 2 * f a = 1 := by
+  rw [← map_pow, ← map_mul, inv_sqrt_sq_mul ha, map_one]
+
+/-- The square root of a power of a nonnegative number is the power of its square root:
+`√(x ^ n) = √x ^ n`. -/
+theorem sqrt_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
+  rw [← sqrt_sq (pow_nonneg (sqrt_nonneg x) n), ← pow_mul, mul_comm, pow_mul, sq_sqrt hx]
 
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/
 theorem sqrt_natCast_pow_self_pos (n : ℕ) : 0 < √(n : ℝ) ^ n := by
@@ -473,6 +518,30 @@ negative while `0 ≤ a + b`, then `a * b ≤ 0` and the left-hand side vanishes
 theorem sqrt_mul_le_half_add {a b : ℝ} (h : 0 ≤ a + b) :
     √(a * b) ≤ (a + b) / 2 :=
   sqrt_le_iff.mpr ⟨by linarith, by nlinarith [sq_nonneg (a - b)]⟩
+
+/-- The equality case of `2 √(p q - (r / 2)²) ≤ p + q`: for `p, q ≥ 0`,
+`2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes with `p`.
+This is the equality case of `2 |v ∧ w| ≤ |v|² + |w|²` for the Gram determinant of two vectors. -/
+theorem two_mul_sqrt_mul_sub_sq_eq_add_iff {p q r : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (hr : p = 0 → r = 0) :
+    2 * √(p * q - (2⁻¹ * r) ^ 2) = p + q ↔ p = q ∧ r = 0 := by
+  constructor
+  · intro heq
+    -- A negative Gram determinant would force `p + q = 0`, hence `r = 0` and a determinant `0`.
+    have hG : 0 ≤ p * q - (2⁻¹ * r) ^ 2 := by
+      by_contra hneg
+      rw [Real.sqrt_eq_zero'.2 (le_of_not_ge hneg), mul_zero] at heq
+      have hp0 : p = 0 := by linarith
+      rw [hp0, hr hp0] at hneg
+      norm_num at hneg
+    have h4 : (2 * √(p * q - (2⁻¹ * r) ^ 2)) ^ 2 = 4 * (p * q - (2⁻¹ * r) ^ 2) := by
+      rw [mul_pow, Real.sq_sqrt hG]
+      norm_num
+    rw [heq] at h4
+    refine ⟨?_, ?_⟩ <;> nlinarith [sq_nonneg (p - q), sq_nonneg r]
+  · rintro ⟨rfl, rfl⟩
+    rw [show p * p - (2⁻¹ * 0 : ℝ) ^ 2 = p * p by ring, Real.sqrt_mul_self hp]
+    ring
 
 /-- For every real `μ`, the square root is no farther from `1` than `μ` is:
 `|√μ - 1| ≤ |μ - 1|`. -/
@@ -1068,6 +1137,18 @@ theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
 
 end Real
+
+namespace ENNReal
+
+/-- `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`: for `t < 0` both sides
+vanish. -/
+theorem ofReal_sqrt_sq (t : ℝ) : ENNReal.ofReal √t ^ 2 = ENNReal.ofReal t := by
+  rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg t), Real.sq_sqrt']
+  rcases le_total 0 t with h | h
+  · rw [max_eq_left h]
+  · rw [max_eq_right h, ENNReal.ofReal_zero, ENNReal.ofReal_of_nonpos h]
+
+end ENNReal
 
 namespace TauCeti
 

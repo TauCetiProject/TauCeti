@@ -99,14 +99,14 @@ def alexanderFiltration (a : ℤ) : Submodule (MvPolynomial (Fin n) R) (GridChai
   carrier := {c | ∀ x : GridState n, ∀ e ∈ (c x).support, G.alexanderℤ x - (e.degree : ℤ) ≤ a}
   add_mem' {c d} hc hd x e he := by
     classical
-    rw [Finsupp.add_apply] at he
+    rw [add_apply] at he
     rcases Finset.mem_union.mp (MvPolynomial.support_add he) with h | h
     · exact hc x e h
     · exact hd x e h
   zero_mem' x e he := by simp at he
   smul_mem' p c hc x e he := by
     classical
-    rw [Finsupp.smul_apply, smul_eq_mul] at he
+    rw [smul_apply, smul_eq_mul] at he
     obtain ⟨d, -, f, hf, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ he)
     have h := hc x f hf
     rw [map_add, Nat.cast_add]
@@ -132,7 +132,7 @@ theorem X_smul_mem_alexanderFiltration (i : Fin n) {a : ℤ} {c : GridChainMinus
     (X i : MvPolynomial (Fin n) R) • c ∈ G.alexanderFiltration R (a - 1) := by
   classical
   intro x e he
-  rw [Finsupp.smul_apply, smul_eq_mul, X] at he
+  rw [smul_apply, smul_eq_mul, X] at he
   obtain ⟨d, hd, f, hf, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ he)
   rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hd), map_add,
     Finsupp.degree_single, Nat.cast_add, Nat.cast_one]
@@ -158,7 +158,7 @@ theorem iSup_alexanderFiltration_eq_top : ⨆ a, G.alexanderFiltration R a = ⊤
 /-- The Alexander filtration is separated: only the zero chain lies in every level. -/
 theorem iInf_alexanderFiltration_eq_bot : ⨅ a, G.alexanderFiltration R a = ⊥ := by
   refine eq_bot_iff.mpr fun c hc ↦ (Submodule.mem_bot _).mpr (Finsupp.ext fun x ↦ ?_)
-  rw [Finsupp.zero_apply, ← MvPolynomial.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
+  rw [zero_apply, ← MvPolynomial.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
   intro e he
   have h := (Submodule.mem_iInf _).mp hc (G.alexanderℤ x - (e.degree : ℤ) - 1) x e he
   omega
@@ -218,7 +218,7 @@ theorem filteredDifferential_sub_unblockedDifferential_mem_alexanderFiltration {
       c.sum fun x p => p * ∑ r ∈ (emptyRectangles x y).filter
         (fun r => ¬Disjoint r.toGridRectangle.coveredSquares G.val.XSet),
         G.val.OMonomial R r.toGridRectangle := by
-    rw [Finsupp.sub_apply, GridDiagram.filteredDifferential_apply_apply,
+    rw [sub_apply, GridDiagram.filteredDifferential_apply_apply,
       GridDiagram.unblockedDifferential_apply_apply, ← Finsupp.sum_sub]
     simp only [GridDiagram.filteredCoefficient_eq_unblockedCoefficient_add, mul_add,
       add_sub_cancel_left]

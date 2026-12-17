@@ -105,19 +105,6 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V)
 
-/-- **Translations preserve a constant symplectic form.** For every `a : V`, the translation
-`x ↦ a + x` pulls the constant two-form `ω` back to itself, since its derivative is the
-identity. -/
-theorem mpullback_const_add_constSmooth (a : V) :
-    SmoothForm.mpullback (fun x : V ↦ a + x) (contMDiff_const.add contMDiff_id) ω.constSmooth =
-      ω.constSmooth := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  have h : mvfderiv 𝓘(ℝ, V) (fun x : V ↦ a + x) x =
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) x : TangentSpace 𝓘(ℝ, V) x →L[ℝ] V) := by
-    rw [mvfderiv_eq_fderiv, fderiv_const_add, fderiv_fun_id, ContinuousLinearMap.id_comp]
-  rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_eq, fromTangentSpace_constSmooth_apply,
-    h, ContinuousLinearEquiv.coe_coe]
-
 /-- **The translation group preserves a constant symplectic form.** Each `g : Multiplicative V`
 acts on `V` by the translation `x ↦ toAdd g + x`, which pulls the constant two-form `ω` back to
 itself. -/

@@ -77,6 +77,13 @@ the `C¹` norm of the boundary values in place of their Lipschitz constant: on a
 domain, convex or not, such a `G` is Lipschitz on `Ω` with constant a multiple of `M₀ + M₁`
 depending only on `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`).
 
+Dividing `a`, `f` and `F` by `λ` leaves the weak solutions unchanged and normalizes the ellipticity
+constants to `1` and `Λ / λ`. So the statement on the closure and the estimate with `C¹` boundary
+values also hold with `α₀` and `C` depending on the ellipticity constants only through a bound
+`ratio` for `Λ / λ`, uniformly over all `λ > 0`. In the namespace `Set.IsLipschitzDomain` these
+are `exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence_of_le_mul` and
+`exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le_of_le_mul`.
+
 ## The argument
 
 The two special cases are already proved: a scalar datum with zero boundary values
@@ -263,6 +270,67 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence [
     (W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain ENNReal.ofNat_ne_top hΩ hb
       (hvcl.continuousOn hα) hGc huv' hgG).1 hug⟩
 
+/-- **The continuous representative up to the boundary, normalized by the ellipticity constant.**
+Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and fix a bound `ratio` for the ellipticity
+ratio. There is an exponent `α₀ > 0`, depending only on `Ω`, `ratio` and the normalization of the
+additive Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2`
+with `q > n`, and let `α` be any exponent with `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is
+`C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and
+`G` be as in
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence`.
+Then `u` agrees almost everywhere on `Ω` with a function `v` that is `α`-Hölder on `closure Ω` with
+constant `C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)` and equals `G` at every point of the
+frontier.
+
+The boundary values `G` are not divided by `λ`: they scale like the solution. Compare
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence`,
+whose `α₀` and `C` depend on `λ` and `Λ` separately. -/
+theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence_of_le_mul
+    [Nonempty ι] {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {u g : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp f r (mu.restrict Omega) →
+      MemLp F q (mu.restrict Omega) →
+      u - g ∈ w1p0Submodule mu Omega 2 →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
+      W1p.value g =ᵐ[mu.restrict Omega] G →
+      LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+      ContinuousOn G (closure (Omega : Set (EuclideanSpace ℝ ι))) →
+      ∃ v : EuclideanSpace ℝ ι → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
+        HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+          (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal α v
+            (closure (Omega : Set (EuclideanSpace ℝ ι))) ∧
+        EqOn v G (frontier (Omega : Set (EuclideanSpace ℝ ι))) := by
+  obtain ⟨α₀, hα₀, H⟩ :=
+    exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence (mu := mu) hΩ hb
+      (lam := 1) (Lam := ratio)
+  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨C, hC, fun {lam Lam a f F u g G K₀ K₁} h hratio ha hf hF hug hu hgG hG hG0 hGc => ?_⟩
+  have hlam := h.pos
+  -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a`, `λ⁻¹ f` and `λ⁻¹ F`.
+  have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (hF.const_smul lam⁻¹) hug (fun v => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_sub_of_eq lam⁻¹ (hu v)) hgG hG hG0 hGc
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le, div_one] at key
+  obtain ⟨v, hv, hvH, hvG⟩ := key
+  exact ⟨v, hv, hvH.mono_const (Real.toNNReal_le_toNNReal (le_of_eq (by ring))), hvG⟩
+
 /-- **The global `C^{0,α}` estimate for the Dirichlet problem with Lipschitz boundary values.**
 Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending
 only on `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following
@@ -414,5 +482,65 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le [Nonemp
   push_cast
   nlinarith [mul_nonneg hC₁.le L.coe_nonneg, mul_nonneg (mul_nonneg hC₁.le L.coe_nonneg)
     (add_nonneg M₀.coe_nonneg M₁.coe_nonneg), M₀.coe_nonneg, M₁.coe_nonneg]
+
+/-- **The global `C^{0,α}` estimate for the Dirichlet problem with `C¹` boundary values,
+normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and
+fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
+`Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following property.
+Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+`0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
+that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
+`λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and `G` be as in
+`Set.IsLipschitzDomain.exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le`, with
+`|G| ≤ M₀` and `‖DG‖ ≤ M₁` on `Ω`. Then `u` agrees almost everywhere on `Ω` with an element `v` of
+`C^{0,α}(Ω)` with
+
+`‖v‖_{C^{0,α}(Ω)} ≤ C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + M₀ + M₁)`.
+
+The boundary values `G` are not divided by `λ`: they scale like the solution. Compare
+`Set.IsLipschitzDomain.exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le`, whose
+`α₀` and `C` depend on `λ` and `Λ` separately. -/
+theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le_of_le_mul [Nonempty ι]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {u g : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → ℝ} {M₀ M₁ : ℝ≥0},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp f r (mu.restrict Omega) →
+      MemLp F q (mu.restrict Omega) →
+      u - g ∈ w1p0Submodule mu Omega 2 →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
+      W1p.value g =ᵐ[mu.restrict Omega] G →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), DifferentiableAt ℝ G x) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ M₀) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖fderiv ℝ G x‖ ≤ M₁) →
+      ∃ v : CkHolderSpaceOn 0 α Omega ℝ, W1p.value u =ᵐ[mu.restrict Omega] v.extend ∧
+        ‖v‖ ≤ C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+          (eLpNorm F q (mu.restrict Omega)).toReal / lam + M₀ + M₁) := by
+  obtain ⟨α₀, hα₀, H⟩ :=
+    exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le (mu := mu) hΩ hb
+      (lam := 1) (Lam := ratio)
+  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨C, hC, fun {lam Lam a f F u g G M₀ M₁} h hratio ha hf hF hug hu hgG hGd hG0 hG1 => ?_⟩
+  have hlam := h.pos
+  -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a`, `λ⁻¹ f` and `λ⁻¹ F`.
+  have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (hF.const_smul lam⁻¹) hug (fun v => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_sub_of_eq lam⁻¹ (hu v)) hgG hGd hG0 hG1
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le, div_one] at key
+  obtain ⟨v, hv, hvn⟩ := key
+  exact ⟨v, hv, hvn.trans_eq (by ring)⟩
 
 end Set.IsLipschitzDomain
