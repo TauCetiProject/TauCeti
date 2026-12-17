@@ -176,27 +176,34 @@ theorem topHeight_map_add_const {μ : Measure ℝ}
 
 /-! ### Erasure (`killTop`) -/
 
+/-- The quantile cut point at which `killTop a μ` truncates a finite measure `μ` when removing
+mass `a`. -/
+def killTopCut (a : ℝ) (μ : Measure ℝ) : ℝ :=
+  ((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)
+
+/-- Defining equation of `killTopCut`. -/
+theorem killTopCut_def (a : ℝ) (μ : Measure ℝ) :
+    killTopCut a μ = ((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ) := (rfl)
+
 /-- The erasure operator `k_a μ` of Duquesne–Le Gall (p. 28). For a finite measure `μ` and
 `a : ℝ`, it removes mass `min (μ univ) (ENNReal.ofReal a)` from the top of `μ`, leaving total mass
 `μ univ - ENNReal.ofReal a` (in particular, `0` when `μ univ ≤ ENNReal.ofReal a`). For `a ≤ 0` it
 returns `μ`; for a measure with `μ univ = ⊤`, every `a > 0` returns `0`. -/
 def killTop (a : ℝ) (μ : Measure ℝ) : Measure ℝ :=
-  let m := μ.real univ - a
-  let ν := (μ univ)⁻¹ • μ
-  let r := ν.quantile (m / μ.real univ)
-  if a ≤ 0 then μ else if m ≤ 0 then 0 else
-    μ.restrict (Iio r) + ENNReal.ofReal (m - μ.real (Iio r)) • Measure.dirac r
+  if a ≤ 0 then μ
+  else if μ.real univ - a ≤ 0 then 0
+  else μ.restrict (Iio (killTopCut a μ)) +
+    ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) •
+      Measure.dirac (killTopCut a μ)
 
 /-- Defining equation of `killTop`. -/
 theorem killTop_def (a : ℝ) (μ : Measure ℝ) :
     killTop a μ =
       if a ≤ 0 then μ
       else if μ.real univ - a ≤ 0 then 0
-      else
-        μ.restrict (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ))) +
-          ENNReal.ofReal ((μ.real univ - a) -
-            μ.real (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)))) •
-            Measure.dirac (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)) := (rfl)
+      else μ.restrict (Iio (killTopCut a μ)) +
+        ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) •
+          Measure.dirac (killTopCut a μ) := (rfl)
 
 /-- Erasing a nonpositive mass leaves the measure unchanged. -/
 @[simp]
@@ -229,11 +236,29 @@ theorem killTop_of_measure_univ_eq_top {a : ℝ} {μ : Measure ℝ}
 /-- Explicit formula for `killTop a μ` when `0 < a` and `0 < μ.real univ - a`. -/
 theorem killTop_of_pos {a : ℝ} {μ : Measure ℝ} (ha : 0 < a) (hm : 0 < μ.real univ - a) :
     killTop a μ =
-      μ.restrict (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ))) +
-        ENNReal.ofReal ((μ.real univ - a) -
-          μ.real (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)))) •
-          Measure.dirac (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)) := by
+      μ.restrict (Iio (killTopCut a μ)) +
+        ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) •
+          Measure.dirac (killTopCut a μ) := by
   rw [killTop_def, ite_eq_right ha.not_ge, ite_eq_right hm.not_ge]
+
+private lemma killTopCut_bounds {a : ℝ} {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (ha : 0 < a) (hm : 0 < μ.real univ - a) :
+    μ.real (Iio (killTopCut a μ)) ≤ μ.real univ - a ∧
+      μ.real univ - a ≤ μ.real (Iic (killTopCut a μ)) ∧
+      ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) ≤
+        μ {killTopCut a μ} := by
+  have hm1 : μ.real univ - a < μ.real univ := by linarith
+  have hIio : μ.real (Iio (killTopCut a μ)) ≤ μ.real univ - a :=
+    measureReal_Iio_quantile_inv_univ_smul_le hm hm1
+  have hIic : μ.real univ - a ≤ μ.real (Iic (killTopCut a μ)) :=
+    le_measureReal_Iic_quantile_inv_univ_smul hm hm1
+  refine ⟨hIio, hIic, ?_⟩
+  have hsplit : μ.real (Iic (killTopCut a μ)) =
+      μ.real (Iio (killTopCut a μ)) + μ.real {killTopCut a μ} := by
+    rw [← measureReal_union (disjoint_singleton_right.mpr (lt_irrefl _))
+      (measurableSet_singleton _), Iio_union_right]
+  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ _)).2
+    (by rw [← measureReal_def]; linarith)
 
 /-- Defining cumulative-mass identity for `killTop` (Duquesne–Le Gall, p. 28): for every finite
 measure `μ` and every `a, x : ℝ`,
@@ -245,32 +270,29 @@ theorem killTop_apply_Iic (a : ℝ) (μ : Measure ℝ) [IsFiniteMeasure μ] (x :
   · rw [killTop_of_nonpos ha, ENNReal.ofReal_eq_zero.mpr ha, tsub_zero,
       min_eq_left (measure_mono (subset_univ _))]
   have ha' : 0 < a := not_le.mp ha
-  set m := μ.real univ - a with hm_def
-  by_cases hm : m ≤ 0
+  by_cases hm : μ.real univ - a ≤ 0
   · have hle : μ univ ≤ ENNReal.ofReal a :=
       (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ univ) ha'.le).2 (sub_nonpos.mp hm)
     simp [killTop_eq_zero_of_measureReal_univ_le ha' (sub_nonpos.mp hm), tsub_eq_zero_of_le hle]
-  have hm0 : 0 < m := not_le.mp hm
-  have hm1 : m < μ.real univ := by linarith
-  set r := ((μ univ)⁻¹ • μ).quantile (m / μ.real univ) with hr_def
-  have hm_eq : μ univ - ENNReal.ofReal a = ENNReal.ofReal m := by
+  have hm0 : 0 < μ.real univ - a := not_le.mp hm
+  have hm_eq : μ univ - ENNReal.ofReal a = ENNReal.ofReal (μ.real univ - a) := by
     rw [← ofReal_measureReal (μ := μ) (s := univ), ← ENNReal.ofReal_sub _ ha'.le]
   rw [killTop_of_pos ha' hm0, hm_eq]
-  simp only [← hm_def, ← hr_def]
-  by_cases hxr : x < r
-  · have hle : μ (Iic x) ≤ ENNReal.ofReal m :=
+  by_cases hxr : x < killTopCut a μ
+  · have hle : μ (Iic x) ≤ ENNReal.ofReal (μ.real univ - a) :=
       (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ _) hm0.le).2
-        (measureReal_Iic_lt_of_lt_quantile_inv_univ_smul hm0 hm1 hxr).le
+        (measureReal_Iic_lt_of_lt_quantile_inv_univ_smul hm0 (by linarith) hxr).le
     simp [Measure.restrict_apply measurableSet_Iic,
       inter_eq_left.mpr (Iic_subset_Iio.mpr hxr), not_le.mpr hxr, hle]
-  · have hrx : r ≤ x := not_lt.mp hxr
-    have hIio : μ.real (Iio r) ≤ m := measureReal_Iio_quantile_inv_univ_smul_le hm0 hm1
-    have hIic : m ≤ μ.real (Iic r) := le_measureReal_Iic_quantile_inv_univ_smul hm0 hm1
-    have hsum : μ (Iio r) + ENNReal.ofReal (m - μ.real (Iio r)) = ENNReal.ofReal m := by
-      rw [← ofReal_measureReal (μ := μ) (s := Iio r),
+  · have hrx : killTopCut a μ ≤ x := not_lt.mp hxr
+    obtain ⟨hIio, hIic, _⟩ := killTopCut_bounds ha' hm0
+    have hsum : μ (Iio (killTopCut a μ)) +
+        ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) =
+        ENNReal.ofReal (μ.real univ - a) := by
+      rw [← ofReal_measureReal (μ := μ) (s := Iio (killTopCut a μ)),
         ← ENNReal.ofReal_add measureReal_nonneg (sub_nonneg.mpr hIio), add_sub_cancel]
-    have hle : ENNReal.ofReal m ≤ μ (Iic x) :=
-      ((ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ (Iic r))).2 hIic).trans
+    have hle : ENNReal.ofReal (μ.real univ - a) ≤ μ (Iic x) :=
+      ((ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ _)).2 hIic).trans
         (measure_mono (Iic_subset_Iic.mpr hrx))
     simp [Measure.restrict_apply measurableSet_Iic, hrx, hsum, hle]
 
@@ -283,28 +305,24 @@ theorem killTop_le (a : ℝ) (μ : Measure ℝ) : killTop a μ ≤ μ := by
   · rw [killTop_of_measure_univ_eq_top ha' hfin]
     exact Measure.zero_le μ
   have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr hfin⟩
-  set m := μ.real univ - a
-  by_cases hm : m ≤ 0
+  by_cases hm : μ.real univ - a ≤ 0
   · rw [killTop_eq_zero_of_measureReal_univ_le ha' (sub_nonpos.mp hm)]
     exact Measure.zero_le μ
-  have hIic : m ≤ μ.real (Iic (((μ univ)⁻¹ • μ).quantile (m / μ.real univ))) :=
-    le_measureReal_Iic_quantile_inv_univ_smul (not_le.mp hm) (by linarith)
-  set r := ((μ univ)⁻¹ • μ).quantile (m / μ.real univ)
-  have hatom : ENNReal.ofReal (m - μ.real (Iio r)) ≤ μ {r} := by
-    have hsplit_real : μ.real (Iic r) = μ.real (Iio r) + μ.real {r} := by
-      rw [← measureReal_union (disjoint_singleton_right.mpr (lt_irrefl r))
-        (measurableSet_singleton r), Iio_union_right]
-    exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ {r})).2
-      (by rw [← measureReal_def]; linarith)
-  rw [killTop_of_pos ha' (not_le.mp hm)]
-  have hdirac : ENNReal.ofReal (m - μ.real (Iio r)) • Measure.dirac r ≤ μ.restrict {r} := by
+  have hm0 : 0 < μ.real univ - a := not_le.mp hm
+  obtain ⟨_, _, hatom⟩ := killTopCut_bounds ha' hm0
+  rw [killTop_of_pos ha' hm0]
+  have hdirac : ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) •
+      Measure.dirac (killTopCut a μ) ≤ μ.restrict {killTopCut a μ} := by
     rw [Measure.restrict_singleton]
     gcongr
-  calc μ.restrict (Iio r) + ENNReal.ofReal (m - μ.real (Iio r)) • Measure.dirac r
-      ≤ μ.restrict (Iio r) + μ.restrict {r} := add_le_add_right hdirac _
-    _ = μ.restrict (Iic r) := by
-        rw [← Measure.restrict_union (disjoint_singleton_right.mpr (lt_irrefl r))
-          (measurableSet_singleton r), Iio_union_right]
+  calc μ.restrict (Iio (killTopCut a μ)) +
+        ENNReal.ofReal ((μ.real univ - a) - μ.real (Iio (killTopCut a μ))) •
+          Measure.dirac (killTopCut a μ)
+      ≤ μ.restrict (Iio (killTopCut a μ)) + μ.restrict {killTopCut a μ} :=
+        add_le_add_right hdirac _
+    _ = μ.restrict (Iic (killTopCut a μ)) := by
+        rw [← Measure.restrict_union (disjoint_singleton_right.mpr (lt_irrefl _))
+          (measurableSet_singleton _), Iio_union_right]
     _ ≤ μ := Measure.restrict_le_self
 
 /-- Erasure preserves finiteness of a measure. -/
@@ -333,9 +351,9 @@ theorem killTop_killTop {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (μ : Measure 
         killTop_of_measure_univ_eq_top (add_pos_of_pos_of_nonneg ha' hb) hfin]
   have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr hfin⟩
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
-  rw [killTop_apply_Iic, killTop_apply_Iic, killTop_apply_univ, killTop_apply_Iic, tsub_tsub,
-    ← ENNReal.ofReal_add ha hb, min_assoc,
-    min_eq_right (tsub_le_tsub_left (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right hb)) _)]
+  have hle : μ univ - ENNReal.ofReal (a + b) ≤ μ univ - ENNReal.ofReal a :=
+    tsub_le_tsub_left (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right hb)) _
+  simp [tsub_tsub, ← ENNReal.ofReal_add ha hb, min_assoc, min_eq_right hle]
 
 /-- Erasing mass does not increase `topHeight` when `μ` has a null upper tail. -/
 theorem topHeight_killTop_le (a : ℝ) {μ : Measure ℝ} (hμ : ∃ r, μ (Ioi r) = 0) :
@@ -418,17 +436,11 @@ theorem topHeight_concatMeasure {μ ν : Measure ℝ}
 theorem concatMeasure_assoc {μ ν : Measure ℝ}
     (hμ : ∃ r, μ (Ioi r) = 0) (hν : ∃ r, ν (Ioi r) = 0) (ρ : Measure ℝ) :
     concatMeasure (concatMeasure μ ν) ρ = concatMeasure μ (concatMeasure ν ρ) := by
-  have hm₁ : Measurable (fun x : ℝ ↦ x + topHeight μ) := measurable_add_const _
-  have hm₂ : Measurable (fun x : ℝ ↦ x + topHeight ν) := measurable_add_const _
-  rw [concatMeasure_def (concatMeasure μ ν) ρ, topHeight_concatMeasure hμ hν,
-    concatMeasure_def μ ν, concatMeasure_def μ (concatMeasure ν ρ), concatMeasure_def ν ρ,
-    Measure.map_add _ _ hm₁, Measure.map_map hm₁ hm₂, add_assoc]
-  have hcomp : (fun x : ℝ ↦ x + (topHeight μ + topHeight ν)) =
-      (fun x : ℝ ↦ x + topHeight μ) ∘ (fun x : ℝ ↦ x + topHeight ν) := by
-    ext x
-    simp only [Function.comp_apply]
-    linarith
-  rw [hcomp]
+  rw [concatMeasure_def (concatMeasure μ ν), topHeight_concatMeasure hμ hν]
+  simp only [concatMeasure_def, Measure.map_add _ _ (measurable_add_const _),
+    Measure.map_map (measurable_add_const _) (measurable_add_const _), add_assoc]
+  congr 2
+  exact congrArg (fun f ↦ ρ.map f) (funext fun x ↦ by simp only [Function.comp_apply]; ring)
 
 private lemma concatMeasure_apply_Iic_of_lt {μ ν : Measure ℝ} (hν0 : ν (Iio 0) = 0)
     {x : ℝ} (hlt : x < topHeight μ) :
