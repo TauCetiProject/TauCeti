@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.FinalUltrametricTopology
+public import TauCeti.Analysis.LocallyConvex.FinalTopology.Ultrametric
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Completion
 public import TauCeti.RingTheory.Dagger.FringePresentation.Basic
 public import TauCeti.RingTheory.Dagger.GaussNorm

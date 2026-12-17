@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.FinalUltrametricTopology
+public import TauCeti.Analysis.LocallyConvex.FinalTopology.Ultrametric
 public import TauCeti.RingTheory.Robba.OpenAnnulus
 
 /-!
@@ -34,50 +34,11 @@ noncomputable section
 
 namespace TauCeti.RobbaRing
 
-section Charts
-
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
-
-/-- The inclusion of an open annulus chart into the Robba ring. -/
-def ofAnnulus (r : Set.Iio (1 : ℝ)) : OpenAnnulusRing R r →ₐ[R] RobbaRing R :=
-  (annulus R r).val.comp OpenAnnulusRing.toAnnulusAlgEquiv.toAlgHom
-
-theorem ofAnnulus_apply (r : Set.Iio (1 : ℝ)) (f : OpenAnnulusRing R r) :
-    ofAnnulus r f = f.toAnnulus.val := by
-  simp only [ofAnnulus, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    OpenAnnulusRing.toAnnulusAlgEquiv_apply, Subalgebra.val_apply]
-
-/-- The chart inclusion preserves every Laurent coefficient. -/
-@[simp]
-theorem coe_ofAnnulus (r : Set.Iio (1 : ℝ)) (f : OpenAnnulusRing R r) :
-    (ofAnnulus r f : ℤ → R) = (f : ℤ → R) := by
-  rw [ofAnnulus_apply]
-
-theorem ofAnnulus_injective (r : Set.Iio (1 : ℝ)) :
-    Function.Injective (ofAnnulus (R := R) r) :=
-  Subtype.val_injective.comp OpenAnnulusRing.toAnnulusAlgEquiv.injective
-
-/-- Restricting to a smaller annulus leaves the Robba series unchanged. -/
-@[simp]
-theorem ofAnnulus_restrict {r s : Set.Iio (1 : ℝ)} (h : r ≤ s) (f : OpenAnnulusRing R r) :
-    ofAnnulus s (OpenAnnulusRing.restrict h f) = ofAnnulus r f := by
-  simp [ofAnnulus_apply]
-
-/-- Every series comes from a chart in any cofinal family. -/
-theorem exists_ofAnnulus_of_cofinal {ι : Type*} {σ : ι → Set.Iio (1 : ℝ)}
-    (hσ : ∀ r, ∃ i, r ≤ σ i) (f : RobbaRing R) :
-    ∃ i, ∃ g : OpenAnnulusRing R (σ i), ofAnnulus (σ i) g = f := by
-  obtain ⟨r, hr, hf⟩ := mem_robbaCoeff.mp f.property
-  obtain ⟨i, hi⟩ := hσ ⟨r, hr⟩
-  exact ⟨i, ⟨⟨f, mem_annulus.mpr (annularCoeff_mono hi hf)⟩⟩, ofAnnulus_apply _ _⟩
-
-end Charts
-
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 open FinalUltrametricTopology
 
-/-- Cofinal inner radii give exactly the same defining family, hence the same topology. -/
+/-- Cofinal inner radii give exactly the same defining family of seminorms. -/
 theorem seminorms_ofAnnulus_eq_of_cofinal {ι : Type*} {σ : ι → Set.Iio (1 : ℝ)}
     (hσ : ∀ r, ∃ i, r ≤ σ i) :
     seminorms (fun r ↦ (ofAnnulus (R := K) r).toLinearMap) =
@@ -94,6 +55,12 @@ variable (K) in
 inclusions are continuous. -/
 abbrev inductiveLimitTopology : TopologicalSpace (RobbaRing K) :=
   topology (fun r ↦ (ofAnnulus (R := K) r).toLinearMap)
+
+/-- Any cofinal family of inner radii generates the Robba inductive limit topology. -/
+theorem inductiveLimitTopology_eq_of_cofinal {ι : Type*} {σ : ι → Set.Iio (1 : ℝ)}
+    (hσ : ∀ r, ∃ i, r ≤ σ i) :
+    inductiveLimitTopology K = topology (fun i ↦ (ofAnnulus (R := K) (σ i)).toLinearMap) :=
+  topology_eq_of_seminorms_eq (seminorms_ofAnnulus_eq_of_cofinal hσ)
 
 /-- Each open annulus maps continuously into the inductive limit. -/
 theorem continuous_ofAnnulus (r : Set.Iio (1 : ℝ)) :

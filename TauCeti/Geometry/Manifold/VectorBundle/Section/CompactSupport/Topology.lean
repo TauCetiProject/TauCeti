@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
-public import TauCeti.Analysis.LocallyConvex.FinalTopology
+public import TauCeti.Analysis.LocallyConvex.FinalTopology.Basic
 import TauCeti.Analysis.Distribution.TestFunction.WeakWhitney
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 

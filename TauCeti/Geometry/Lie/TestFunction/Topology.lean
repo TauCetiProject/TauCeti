@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Sets.Compacts
-public import TauCeti.Analysis.LocallyConvex.FinalTopology
+public import TauCeti.Analysis.LocallyConvex.FinalTopology.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 

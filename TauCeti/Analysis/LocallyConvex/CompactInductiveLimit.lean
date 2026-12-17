@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.DualProjectiveLimit
-public import TauCeti.Analysis.LocallyConvex.FinalTopology
+public import TauCeti.Analysis.LocallyConvex.FinalTopology.Basic
 import Mathlib.Analysis.LocallyConvex.StrongTopology
 import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp

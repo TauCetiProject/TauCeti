@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
-public import TauCeti.Analysis.LocallyConvex.FinalTopology
+public import TauCeti.Analysis.LocallyConvex.FinalTopology.Basic
 
 /-!
 # The native test-function topology as a final locally convex topology

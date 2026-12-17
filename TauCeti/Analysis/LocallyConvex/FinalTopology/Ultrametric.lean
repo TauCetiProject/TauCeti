@@ -43,6 +43,14 @@ theorem mem_seminorms_iff (p : Seminorm K F) :
 def topology : TopologicalSpace F :=
   (SeminormFamily.moduleFilterBasis (fun p : seminorms f ↦ p.val)).topology
 
+/-- Families admitting the same ultrametric seminorms generate the same final topology. -/
+theorem topology_eq_of_seminorms_eq {κ : Type*} {G : κ → Type*}
+    [∀ j, AddCommGroup (G j)] [∀ j, Module K (G j)] [∀ j, TopologicalSpace (G j)]
+    {f : ∀ i, E i →ₗ[K] F} {g : ∀ j, G j →ₗ[K] F}
+    (h : seminorms f = seminorms g) : topology f = topology g := by
+  unfold topology
+  rw [h]
+
 /-- The admissible ultrametric seminorms generate the final topology. -/
 theorem withSeminorms :
     letI := topology f
