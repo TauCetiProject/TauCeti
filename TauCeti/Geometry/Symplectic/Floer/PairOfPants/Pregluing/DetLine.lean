@@ -153,7 +153,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- If `D_v` is onto, so is the operator of the cylinder piece read in the end chart, stabilized by
 the zero map on `Unit`: it is `D_v` followed by an invertible multiplication. -/
-private theorem surjective_jetOperator_endModelRotation_comp_floerJetCoeff_coprod_zero
+theorem surjective_jetOperator_endModelRotation_comp_floerJetCoeff_coprod_zero
     (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ} (q : Puncture)
     (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
