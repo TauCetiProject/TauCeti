@@ -144,6 +144,20 @@ theorem hasDerivAt_rotation_zero (i j : Fin 2) :
   simpa [lieB₃, Complex.star_def] using hasDerivAt_entries ha
     (b := 0) (by simpa using hasDerivAt_const (0 : ℝ) (0 : ℂ)) i j
 
+/-- The cyclic commutators of the generators and the one-parameter subgroup laws
+and identity tangents of the two boosts and the rotation. -/
+theorem lieBasis :
+    (lieB₁ * lieB₂ - lieB₂ * lieB₁ = -lieB₃ ∧ lieB₂ * lieB₃ - lieB₃ * lieB₂ = lieB₁ ∧
+      lieB₃ * lieB₁ - lieB₁ * lieB₃ = lieB₂) ∧
+    (∀ s t : ℝ, boost (s + t) = boost s * boost t ∧ boostY (s + t) = boostY s * boostY t ∧
+      rotation (s + t) = rotation s * rotation t) ∧
+    ∀ i j : Fin 2, HasDerivAt (fun s ↦ (boost s).val.val i j) (lieB₁ i j) 0 ∧
+      HasDerivAt (fun s ↦ (boostY s).val.val i j) (lieB₂ i j) 0 ∧
+      HasDerivAt (fun s ↦ (rotation s).val.val i j) (lieB₃ i j) 0 :=
+  ⟨⟨lie_lieB₁_lieB₂, lie_lieB₂_lieB₃, lie_lieB₃_lieB₁⟩,
+    fun s t ↦ ⟨boost_add s t, boostY_add s t, rotation_add s t⟩,
+    fun i j ↦ ⟨hasDerivAt_boost_zero i j, hasDerivAt_boostY_zero i j, hasDerivAt_rotation_zero i j⟩⟩
+
 end
 
 end TauCeti.SU11
