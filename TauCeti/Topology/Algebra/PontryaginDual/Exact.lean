@@ -140,12 +140,13 @@ section OpenRestriction
 
 variable [SeparatelyContinuousMul B] {f : A →ₜ* B}
 
-/-- Restriction from the annihilator of an open subgroup onto the annihilator of its preimage. -/
-private theorem image_pontryaginAnnihilator (N : OpenSubgroup B) :
-    map f '' (N.toSubgroup.pontryaginAnnihilator : Set (PontryaginDual B)) =
-      ((N.toSubgroup.comap f.toMonoidHom).pontryaginAnnihilator : Set (PontryaginDual A)) := by
+/-- The image of the annihilator of an open subgroup under the dual map
+is the annihilator of its preimage. -/
+theorem map_pontryaginAnnihilator (N : OpenSubgroup B) :
+    N.toSubgroup.pontryaginAnnihilator.map (map f).toMonoidHom =
+      (N.toSubgroup.comap f.toMonoidHom).pontryaginAnnihilator := by
   ext χ
-  simp only [Set.mem_image, SetLike.mem_coe, Subgroup.mem_pontryaginAnnihilator_iff_le_ker]
+  simp only [Subgroup.mem_map, Subgroup.mem_pontryaginAnnihilator_iff_le_ker]
   constructor
   · rintro ⟨ψ, hψ, rfl⟩ a ha
     exact MonoidHom.mem_ker.mpr ((map_apply f ψ a).trans (MonoidHom.mem_ker.mp (hψ ha)))
@@ -170,8 +171,7 @@ theorem _root_.Topology.IsClosedEmbedding.isOpenQuotientMap_pontryaginDualMap
     isCompact_iff_compactSpace.mp (Subgroup.isCompact_pontryaginAnnihilator_of_isOpen N.isOpen)
   let T := S.map (map f).toMonoidHom
   have hT : IsOpen (T : Set (PontryaginDual A)) := by
-    simp only [T, ContinuousMonoidHom.coe_toMonoidHom, Subgroup.coe_map, MonoidHom.coe_ofClass]
-    rw [image_pontryaginAnnihilator N]
+    simp only [T, S, map_pontryaginAnnihilator]
     exact Subgroup.isOpen_pontryaginAnnihilator (hf.isCompact_preimage hN)
   let r : S →* T := (map f).toMonoidHom.subgroupMap S
   have hr : Surjective r := (map f).toMonoidHom.subgroupMap_surjective S

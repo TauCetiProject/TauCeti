@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -335,12 +336,7 @@ theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
     have hpow : map q χ ^ n = 1 := by
       apply PontryaginDual.ext
       intro y
-      have hy : q (y ^ n) = 1 := by
-        simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
-        exact ⟨y, powMonoidHom_apply n y⟩
-      calc
-        (map q χ ^ n) y = (map q χ) (y ^ n) := (pow_apply _ n y).trans (map_pow _ y n).symm
-        _ = (1 : PontryaginDual D) y := by rw [map_apply, hy, _root_.map_one, one_apply]
+      simp [← map_pow, QuotientGroup.pow_eq_one_quotient_range_powMonoidHom n (q y)]
     have hone : map q χ = 1 := (pow_eq_one_iff_left hn).mp hpow
     exact hχ ((map_apply q χ x).symm.trans (by rw [hone, one_apply]))
 
