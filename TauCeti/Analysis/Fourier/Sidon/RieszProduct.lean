@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Algebra.Order.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -23,8 +22,8 @@ coefficients at the frequencies `±kⱼ`, and no spectrum outside the signed fre
 These products provide positive interpolation measures for lacunary trigonometric systems.
 
 The coefficient formulas assume `2 ∑_{i < j} kᵢ < kⱼ`. A successive ratio of at least
-three implies this condition by `Fin.sub_one_mul_sum_Iio_le_sub` and positivity of the
-initial frequency. `rieszProduct_spectrum` supplies the strict windows needed to exclude
+three implies this condition by `Fin.two_mul_sum_Iio_lt_of_three_le` and positivity
+of the initial frequency. `rieszProduct_spectrum` supplies the strict windows needed to exclude
 frequencies from other lacunary classes; that support bound does not require uniqueness
 of the signed sums.
 
@@ -71,6 +70,14 @@ theorem rieszProduct_nonneg (k : ι → ℤ) {u : ι → ℂ} (hu : ∀ i, ‖u 
 
 private def rieszDigit (d : Fin 3) : ℤ := (d : ℕ) - 1
 
+private theorem rieszDigit_bounds (d : Fin 3) : -1 ≤ rieszDigit d ∧ rieszDigit d ≤ 1 := by
+  have := d.isLt
+  dsimp [rieszDigit]
+  omega
+
+private theorem abs_rieszDigit_le_one (d : Fin 3) : |rieszDigit d| ≤ 1 :=
+  abs_le.mpr (rieszDigit_bounds d)
+
 private def rieszWeight (u : ℂ) (d : Fin 3) : ℂ :=
   if d = 0 then conj u / 2 else if d = 1 then 1 else u / 2
 
@@ -83,19 +90,19 @@ private def rieszAmplitude (u : ι → ℂ) (d : ι → Fin 3) : ℂ :=
 private theorem riesz_factor_expansion (u : ℂ) (k : ℤ) (t : AddCircle (1 : ℝ)) :
     (1 + (u * AddCircle.fourier k t).re : ℂ) =
       ∑ d : Fin 3, rieszWeight u d * AddCircle.fourier (rieszDigit d * k) t := by
-  rw [Fin.sum_univ_three]
-  norm_num only [rieszDigit, rieszWeight, Fin.reduceEq, Fin.val_zero, Fin.val_one,
-    Fin.val_two, Int.reduceSub, neg_one_mul, zero_mul, one_mul, ite_true, ite_false,
-    AddCircle.fourier_zero, AddCircle.fourier_neg, mul_one]
-  rw [Complex.re_eq_add_conj, map_mul]
-  ring
+  calc
+    _ = conj u / 2 * conj (AddCircle.fourier k t) + 1 + u / 2 * AddCircle.fourier k t := by
+      rw [Complex.re_eq_add_conj, map_mul]
+      ring
+    _ = _ := by
+      simp [rieszDigit, rieszWeight, Fin.sum_univ_three, AddCircle.fourier_neg,
+        AddCircle.fourier_zero, -Complex.mul_re, -AddCircle.fourier_apply]
 
 open Classical in
 private theorem rieszProduct_expansion (k : ι → ℤ) (u : ι → ℂ)
     (t : AddCircle (1 : ℝ)) :
     (rieszProduct k u t : ℂ) = ∑ d : ι → Fin 3,
       rieszAmplitude u d * AddCircle.fourier (rieszFrequency k d) t := by
-  classical
   simp only [rieszProduct, Complex.ofReal_prod, Complex.ofReal_add, Complex.ofReal_one]
   simp_rw [riesz_factor_expansion, Fintype.prod_sum, Finset.prod_mul_distrib]
   apply Finset.sum_congr rfl
@@ -111,7 +118,6 @@ open Classical in
 private theorem fourierCoeff_rieszProduct_expansion (k : ι → ℤ) (u : ι → ℂ) (m : ℤ) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) m =
       ∑ d : ι → Fin 3, if rieszFrequency k d = m then rieszAmplitude u d else 0 := by
-  classical
   have he := funext (rieszProduct_expansion k u)
   rw [he]
   have hs : (fun t : AddCircle (1 : ℝ) ↦ ∑ d : ι → Fin 3,
@@ -128,65 +134,26 @@ private theorem fourierCoeff_rieszProduct_expansion (k : ι → ℤ) (u : ι →
       (HasCompactSupport.of_compactSpace _)
 
 private theorem rieszFrequency_injective {n : ℕ} {k : Fin n → ℤ}
-    (hk : ∀ i, 0 < k i) (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j) :
+    (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j) :
     Function.Injective (rieszFrequency k) := by
   intro d e hde
-  by_contra hne
-  let s := Finset.univ.filter fun i ↦ d i ≠ e i
-  have hs : s.Nonempty := by
-    obtain ⟨i, hi⟩ := not_forall.mp (fun h ↦ hne (funext h))
-    exact ⟨i, by simp [s, hi]⟩
-  let j := s.max' hs
-  have hj : d j ≠ e j := (Finset.mem_filter.mp (s.max'_mem hs)).2
-  let c : Fin n → ℤ := fun i ↦ rieszDigit (d i) - rieszDigit (e i)
-  have hc (i : Fin n) : |c i| ≤ 2 := by
-    dsimp [c, rieszDigit]
-    rw [abs_le]
-    omega
-  have hcj : 1 ≤ |c j| := by
-    have hj' : (d j).val ≠ (e j).val := fun h ↦ hj (Fin.ext h)
-    have hne : c j ≠ 0 := by
-      dsimp [c, rieszDigit]
-      omega
-    have := abs_pos.mpr hne
-    omega
-  have hzero (i : Fin n) (hi : j < i) : c i = 0 := by
-    have hdi : d i = e i := by
-      by_contra h
-      have := s.le_max' i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-      exact (not_le_of_gt hi) this
-    simp [c, hdi]
-  have hsum : ∑ i, c i * k i = c j * k j + ∑ i ∈ Finset.Iio j, c i * k i := by
-    rw [← Finset.sum_insert (f := fun i ↦ c i * k i) (by simp : j ∉ Finset.Iio j)]
-    symm
-    apply Finset.sum_subset (Finset.subset_univ _)
-    intro i _ hi
-    have hji : j < i := by simpa using hi
-    simp [hzero i hji]
-  have hsum0 : ∑ i, c i * k i = 0 := by
-    simpa [rieszFrequency, c, sub_mul, Finset.sum_sub_distrib] using sub_eq_zero.mpr hde
-  have hb : |∑ i ∈ Finset.Iio j, c i * k i| ≤ 2 * ∑ i ∈ Finset.Iio j, k i := by
-    calc
-      _ ≤ ∑ i ∈ Finset.Iio j, |c i * k i| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ Finset.Iio j, 2 * k i := Finset.sum_le_sum fun i _ ↦ by
-        rw [abs_mul, abs_of_pos (hk i)]
-        exact mul_le_mul_of_nonneg_right (hc i) (hk i).le
-      _ = _ := (Finset.mul_sum ..).symm
-  have heq : ∑ i ∈ Finset.Iio j, c i * k i = -(c j * k j) := by omega
-  rw [heq, abs_neg, abs_mul, abs_of_pos (hk j)] at hb
-  have := mul_le_mul_of_nonneg_right hcj (hk j).le
-  have := hgap j
-  linarith
+  have he := Fin.eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt hgap
+    (fun i ↦ abs_rieszDigit_le_one (d i)) (fun i ↦ abs_rieszDigit_le_one (e i)) hde
+  funext i
+  have hi := congrFun he i
+  apply Fin.ext
+  dsimp [rieszDigit] at hi
+  omega
 
 private theorem fourierCoeff_rieszProduct_frequency {n : ℕ} {k : Fin n → ℤ}
-    (hk : ∀ i, 0 < k i) (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j)
+    (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j)
     (u : Fin n → ℂ) (d : Fin n → Fin 3) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) (rieszFrequency k d) =
       rieszAmplitude u d := by
   rw [fourierCoeff_rieszProduct_expansion, Finset.sum_eq_single d]
   · simp
   · intro e _ he
-    have hne := (rieszFrequency_injective hk hgap).ne he
+    have hne := (rieszFrequency_injective hgap).ne he
     simp only [hne, ite_false]
   · simp
 
@@ -198,26 +165,23 @@ theorem fourierCoeff_rieszProduct_signed_sum {n : ℕ} {k : Fin n → ℤ}
     (u : Fin n → ℂ) (ε : Fin n → ℤ) (hε : ∀ i, -1 ≤ ε i ∧ ε i ≤ 1) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) (∑ i, ε i * k i) =
       ∏ i, if ε i = 0 then 1 else if ε i = 1 then u i / 2 else conj (u i) / 2 := by
-  have hk : ∀ i, 0 < k i := by
-    intro i
-    induction i using WellFoundedLT.induction with
-    | ind i ih =>
-      have : 0 ≤ ∑ j ∈ Finset.Iio i, k j :=
-        Finset.sum_nonneg fun j hj ↦ (ih j (Finset.mem_Iio.mp hj)).le
-      linarith [hgap i]
   let d : Fin n → Fin 3 := fun i ↦ ⟨(ε i + 1).toNat, by have := hε i; omega⟩
   have hd (i : Fin n) : rieszDigit (d i) = ε i := by
     have := hε i
     dsimp [rieszDigit, d]
     omega
   have hf : rieszFrequency k d = ∑ i, ε i * k i := by simp only [rieszFrequency, hd]
-  rw [← hf, fourierCoeff_rieszProduct_frequency hk hgap]
+  rw [← hf, fourierCoeff_rieszProduct_frequency hgap]
   apply Finset.prod_congr rfl
   intro i _
-  have hdi := hd i
-  dsimp [rieszDigit] at hdi
-  unfold rieszWeight
-  split_ifs <;> simp_all <;> omega
+  have hi : ε i = -1 ∨ ε i = 0 ∨ ε i = 1 := by have := hε i; omega
+  rcases hi with hi | hi | hi
+  · have hdi : d i = 0 := by apply Fin.ext; have := hd i; dsimp [rieszDigit] at this; omega
+    simp [rieszWeight, hdi, hi]
+  · have hdi : d i = 1 := by apply Fin.ext; have := hd i; dsimp [rieszDigit] at this; omega
+    simp [rieszWeight, hdi, hi]
+  · have hdi : d i = 2 := by apply Fin.ext; have := hd i; dsimp [rieszDigit] at this; omega
+    simp [rieszWeight, hdi, hi]
 
 /-- Every nonzero Fourier coefficient of a Riesz product is a signed sum of the
 original frequencies. No separation or size assumption on the parameters is needed. -/
@@ -229,10 +193,7 @@ theorem exists_signed_sum_of_fourierCoeff_rieszProduct_ne_zero (k : ι → ℤ)
   rw [fourierCoeff_rieszProduct_expansion] at hm
   obtain ⟨d, _, hd⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
   have hf : rieszFrequency k d = m := by by_contra h; simp [h] at hd
-  refine ⟨fun i ↦ rieszDigit (d i), fun i ↦ ?_, hf⟩
-  have := (d i).isLt
-  dsimp [rieszDigit]
-  omega
+  exact ⟨fun i ↦ rieszDigit (d i), fun i ↦ rieszDigit_bounds (d i), hf⟩
 
 /-- A Riesz product at separated positive frequencies has constant Fourier coefficient one. -/
 @[simp]
@@ -254,7 +215,7 @@ theorem integral_rieszProduct {n : ℕ} {k : Fin n → ℤ}
 
 /-- The coefficient at a positive defining frequency is half its parameter. -/
 @[simp]
-theorem fourierCoeff_rieszProduct_pos {n : ℕ} {k : Fin n → ℤ}
+theorem fourierCoeff_rieszProduct_freq {n : ℕ} {k : Fin n → ℤ}
     (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j)
     (u : Fin n → ℂ) (j : Fin n) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) (k j) = u j / 2 := by
@@ -265,7 +226,7 @@ theorem fourierCoeff_rieszProduct_pos {n : ℕ} {k : Fin n → ℤ}
 
 /-- The coefficient at a negative defining frequency is half the conjugate parameter. -/
 @[simp]
-theorem fourierCoeff_rieszProduct_neg {n : ℕ} {k : Fin n → ℤ}
+theorem fourierCoeff_rieszProduct_neg_freq {n : ℕ} {k : Fin n → ℤ}
     (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j)
     (u : Fin n → ℂ) (j : Fin n) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) (-k j) = conj (u j) / 2 := by
@@ -274,72 +235,30 @@ theorem fourierCoeff_rieszProduct_neg {n : ℕ} {k : Fin n → ℤ}
       intro i
       by_cases h : i = j <;> simp [h])
 
-private theorem rieszFrequency_bounds {n : ℕ} {k : Fin n → ℤ}
-    (hk : ∀ i, 0 < k i) (d : Fin n → Fin 3) (j : Fin n) (hj : d j ≠ 1)
-    (hz : ∀ i, j < i → d i = 1) :
-    k j - ∑ i ∈ Finset.Iio j, k i ≤ |rieszFrequency k d| ∧
-      |rieszFrequency k d| ≤ k j + ∑ i ∈ Finset.Iio j, k i := by
-  have hs : rieszFrequency k d = rieszDigit (d j) * k j +
-      ∑ i ∈ Finset.Iio j, rieszDigit (d i) * k i := by
-    unfold rieszFrequency
-    rw [← Finset.sum_insert (f := fun i ↦ rieszDigit (d i) * k i) (by simp :
-      j ∉ Finset.Iio j)]
-    symm
-    apply Finset.sum_subset (Finset.subset_univ _)
-    intro i _ hi
-    have hji : j < i := by simpa using hi
-    simp [hz i hji, rieszDigit]
-  have hd : |rieszDigit (d j) * k j| = k j := by
-    rw [abs_mul, abs_of_pos (hk j)]
-    have he : |rieszDigit (d j)| = 1 := by
-      have := (d j).isLt
-      have hj' : (d j).val ≠ 1 := fun h ↦ hj (Fin.ext h)
-      dsimp [rieszDigit]
-      rcases (by omega : (d j : ℤ) - 1 = 1 ∨ (d j : ℤ) - 1 = -1) with he | he <;>
-        simp [he]
-    rw [he, one_mul]
-  have hb : |∑ i ∈ Finset.Iio j, rieszDigit (d i) * k i| ≤ ∑ i ∈ Finset.Iio j, k i := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [abs_mul, abs_of_pos (hk i)]
-    have hi : |rieszDigit (d i)| ≤ 1 := by
-      have := (d i).isLt
-      dsimp [rieszDigit]
-      rw [abs_le]
-      omega
-    simpa using mul_le_mul_of_nonneg_right hi (hk i).le
-  constructor
-  · have h := abs_sub_abs_le_abs_sub (rieszDigit (d j) * k j) (rieszFrequency k d)
-    have he : rieszDigit (d j) * k j - rieszFrequency k d =
-        -(∑ i ∈ Finset.Iio j, rieszDigit (d i) * k i) := by rw [hs]; abel
-    rw [he, abs_neg, hd] at h
-    omega
-  · have h := abs_add_le (rieszDigit (d j) * k j)
-      (∑ i ∈ Finset.Iio j, rieszDigit (d i) * k i)
-    rw [← hs, hd] at h
-    omega
-
 /-- Every nonzero spectral frequency lies within the sum of the preceding frequencies
 of one of the defining frequencies. -/
 theorem exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero {n : ℕ} {k : Fin n → ℤ}
-    (hk : ∀ i, 0 < k i) (u : Fin n → ℂ) {m : ℤ} (hm0 : m ≠ 0)
+    (hk : ∀ i, 0 ≤ k i) (u : Fin n → ℂ) {m : ℤ} (hm0 : m ≠ 0)
     (hm : AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) m ≠ 0) :
     ∃ j, k j - ∑ i ∈ Finset.Iio j, k i ≤ |m| ∧
       |m| ≤ k j + ∑ i ∈ Finset.Iio j, k i := by
-  rw [fourierCoeff_rieszProduct_expansion] at hm
-  obtain ⟨d, _, hd⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
-  have hf : rieszFrequency k d = m := by by_contra h; simp [h] at hd
-  let s := Finset.univ.filter fun i ↦ d i ≠ 1
+  obtain ⟨ε, hε, hf⟩ := exists_signed_sum_of_fourierCoeff_rieszProduct_ne_zero k u hm
+  let s := Finset.univ.filter fun i ↦ ε i ≠ 0
   have hs : s.Nonempty := by
     by_contra h
-    have he : ∀ i, d i = 1 := by simpa [s] using h
-    have : rieszFrequency k d = 0 := by simp [rieszFrequency, he, rieszDigit]
-    exact hm0 (hf.symm.trans this)
-  let j := s.max' hs
-  have hj : d j ≠ 1 := (Finset.mem_filter.mp (s.max'_mem hs)).2
-  have hz (i : Fin n) (hi : j < i) : d i = 1 := by
+    have he : ∀ i, ε i = 0 := by simpa [s] using h
+    exact hm0 (by simpa [he] using hf.symm)
+  obtain ⟨j, hj, hmax⟩ := s.exists_max_image id hs
+  have hjne : ε j ≠ 0 := (Finset.mem_filter.mp hj).2
+  have hjabs : |ε j| = 1 := by
+    have := abs_le.mpr (hε j)
+    have := abs_pos.mpr hjne
+    omega
+  have hz (i : Fin n) (hi : j < i) : ε i = 0 := by
     by_contra h
-    exact (not_le_of_gt hi) (s.le_max' i (by simp [s, h]))
-  exact ⟨j, hf ▸ rieszFrequency_bounds hk d j hj hz⟩
+    exact (not_le_of_gt hi) (hmax i (by simp [s, h]))
+  exact ⟨j, hf ▸ Fin.abs_sum_mul_bounds_of_forall_gt_eq_zero hk
+    (fun i ↦ abs_le.mpr (hε i)) j hjabs hz⟩
 
 /-- The nonzero spectrum of a sufficiently lacunary Riesz product lies in the strict
 windows `(kⱼ/A, A kⱼ)`. The strictness includes the boundary value of the ratio bound. -/
@@ -362,7 +281,7 @@ theorem rieszProduct_spectrum {n : ℕ} {k : Fin (n + 1) → ℤ}
       have := (mul_pos hBpos hi).trans_le (hlac i)
       exact_mod_cast this
   obtain ⟨j, hjl, hju⟩ :=
-    exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero hk u hm0 hm
+    exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero (fun i ↦ (hk i).le) u hm0 hm
   have hsum := Fin.sub_one_mul_sum_Iio_le_sub (fun i ↦ (k i : ℝ)) hlac j
   have hk0' : (0 : ℝ) < k 0 := by exact_mod_cast hk0
   have hS : (0 : ℝ) ≤ ∑ i ∈ Finset.Iio j, (k i : ℝ) :=

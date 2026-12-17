@@ -10,6 +10,9 @@ public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
+public import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Abel
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
 import Mathlib.Algebra.Order.GroupWithZero.Basic
@@ -39,7 +42,9 @@ monovariance of the sums of two functions over samples of one size passes to all
 
 The initial sum of a sequence with `B kᵢ ≤ kᵢ₊₁` satisfies
 `(B - 1) ∑_{i < j} kᵢ ≤ kⱼ - k₀`, without sign assumptions. Retaining `k₀`
-gives strict separation for positive lacunary frequencies.
+gives strict separation for positive lacunary frequencies. For separated integer weights,
+signed sums have unique representations; without separation, a signed sum is bounded by
+its last nonzero term and the sum of the preceding weights.
 
 ## Main results
 
@@ -48,6 +53,9 @@ gives strict separation for positive lacunary frequencies.
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
   `∑ᵢ rᵢ ≤ 2 r₀`.
 * `Fin.sub_one_mul_sum_Iio_le_sub`: the initial-sum bound from successive ratio inequalities.
+* `Fin.two_mul_sum_Iio_lt_of_three_le`: ratio at least three implies strict separation.
+* `Fin.eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt`: uniqueness of separated signed sums.
+* `Fin.abs_sum_mul_bounds_of_forall_gt_eq_zero`: bounds around the last nonzero signed term.
 * `Fin.monotone_partialProd`, `Fin.monotone_partialSum`: the partial products of entries at least
   `1` (the partial sums of nonnegative entries) are monotone.
 * `Fin.strictMono_partialProd`, `Fin.strictMono_partialSum`: the partial products of entries
@@ -93,28 +101,135 @@ theorem sum_le_two_mul_of_two_mul_succ_le {R : Type*} [NonAssocSemiring R] [Preo
 
 /-- Telescoping the inequalities `B * kᵢ ≤ kᵢ₊₁` bounds an initial sum, retaining the
 initial term. Neither `B` nor the sequence needs to be positive. -/
-theorem sub_one_mul_sum_Iio_le_sub {R : Type*} [Ring R] [Preorder R]
+theorem sub_one_mul_sum_Iio_le_sub {R : Type*} [NonAssocRing R] [Preorder R]
     [IsOrderedAddMonoid R] {n : ℕ} (k : Fin (n + 1) → R) {B : R}
     (hB : ∀ i : Fin n, B * k i.castSucc ≤ k i.succ) (j : Fin (n + 1)) :
     (B - 1) * ∑ i ∈ Finset.Iio j, k i ≤ k j - k 0 := by
-  induction j using Fin.induction with
-  | zero =>
-    have he : Finset.Iio (0 : Fin (n + 1)) = ∅ := by
-      ext i
-      simp
-    simp [he]
-  | succ j ih =>
-    have he : Finset.Iio j.succ = insert j.castSucc (Finset.Iio j.castSucc) := by
-      ext i
-      simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff,
-        Fin.val_castSucc, Fin.val_succ]
-      omega
-    rw [he, Finset.sum_insert (by simp), mul_add]
+  let f (i : ℕ) := if h : i < n + 1 then k ⟨i, h⟩ else 0
+  have hf (i : Fin (n + 1)) : f i.val = k i := by simp only [f, dite_eq_left i.isLt]
+  have hs : ∑ i ∈ Finset.Iio j, k i = ∑ i ∈ Finset.Ico 0 j.val, f i := by
+    refine Finset.sum_bij (fun i _ ↦ i.val) ?_ ?_ ?_ ?_
+    · intro i hi
+      simpa using Finset.mem_Iio.mp hi
+    · intro i _ i' _ h
+      exact Fin.ext h
+    · intro i hi
+      have hij : i < j.val := (Finset.mem_Ico.mp hi).2
+      exact ⟨⟨i, hij.trans j.isLt⟩, by simpa only [Finset.mem_Iio, Fin.lt_def] using hij, rfl⟩
+    · intro i _
+      exact (hf i).symm
+  have h := TauCeti.sub_one_mul_sum_Ico_add_le_of_mul_le (f := f) (c := B)
+    (Nat.zero_le j.val) (fun i hi ↦ by
+      have hij : i < j.val := (Finset.mem_Ico.mp hi).2
+      have hin : i < n := by omega
+      simpa only [f, dite_eq_left (by omega : i < n + 1),
+        dite_eq_left (by omega : i + 1 < n + 1), Fin.castSucc_mk, Fin.succ_mk] using hB ⟨i, hin⟩)
+  rw [← hs, hf j] at h
+  have hf0 : f 0 = k 0 := by simpa only [Fin.val_zero] using hf 0
+  rw [hf0] at h
+  exact le_sub_iff_add_le.mpr h
+
+/-- A positive sequence with successive ratio at least three has each term greater
+than twice the sum of its predecessors. -/
+theorem two_mul_sum_Iio_lt_of_three_le {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} {k : Fin (n + 1) → R}
+    (hk0 : 0 < k 0) {B : R} (hB : 3 ≤ B)
+    (hlac : ∀ i : Fin n, B * k i.castSucc ≤ k i.succ) :
+    ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j := by
+  have hk : ∀ i, 0 < k i := by
+    intro i
+    induction i using Fin.induction with
+    | zero => exact hk0
+    | succ i ih =>
+      exact (mul_pos ((by norm_num : (0 : R) < 3).trans_le hB) ih).trans_le (hlac i)
+  intro j
+  have hs := sub_one_mul_sum_Iio_le_sub k hlac j
+  have hS : 0 ≤ ∑ i ∈ Finset.Iio j, k i :=
+    Finset.sum_nonneg fun i _ ↦ (hk i).le
+  have h2 : (2 : R) ≤ B - 1 := le_sub_iff_add_le.mpr (by convert hB using 1; norm_num)
+  exact (mul_le_mul_of_nonneg_right h2 hS).trans_lt (hs.trans_lt (sub_lt_self _ hk0))
+
+/-- If all terms after `j` vanish, a finite sum is its `j`-th term plus the sum
+of the preceding terms. -/
+theorem sum_eq_add_sum_Iio_of_forall_gt_eq_zero {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (j : Fin n) (f : Fin n → M) (h : ∀ i, j < i → f i = 0) :
+    ∑ i, f i = f j + ∑ i ∈ Finset.Iio j, f i := by
+  rw [← Finset.sum_insert (f := f) (by simp : j ∉ Finset.Iio j)]
+  symm
+  apply Finset.sum_subset (Finset.subset_univ _)
+  intro i _ hi
+  exact h i (by simpa using hi)
+
+/-- Under strict separation by twice each preceding sum, signed sums with digits
+in `{-1, 0, 1}` have unique representations. -/
+theorem eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt {n : ℕ} {k : Fin n → ℤ}
+    (hgap : ∀ j, 2 * ∑ i ∈ Finset.Iio j, k i < k j)
+    {ε ε' : Fin n → ℤ} (hε : ∀ i, |ε i| ≤ 1) (hε' : ∀ i, |ε' i| ≤ 1)
+    (heq : ∑ i, ε i * k i = ∑ i, ε' i * k i) : ε = ε' := by
+  have hk : ∀ i, 0 < k i := by
+    intro i
+    induction i using WellFoundedLT.induction with
+    | ind i ih =>
+      have : 0 ≤ ∑ j ∈ Finset.Iio i, k j :=
+        Finset.sum_nonneg fun j hj ↦ (ih j (Finset.mem_Iio.mp hj)).le
+      linarith [hgap i]
+  by_contra hne
+  let s := Finset.univ.filter fun i ↦ ε i ≠ ε' i
+  have hs : s.Nonempty := by
+    obtain ⟨i, hi⟩ := not_forall.mp (fun h ↦ hne (funext h))
+    exact ⟨i, by simp [s, hi]⟩
+  obtain ⟨j, hj, hmax⟩ := s.exists_max_image id hs
+  have hjne : ε j ≠ ε' j := (Finset.mem_filter.mp hj).2
+  let c := fun i ↦ ε i - ε' i
+  have hc (i) : |c i| ≤ 2 := (abs_sub _ _).trans (by linarith [hε i, hε' i])
+  have hcj : 1 ≤ |c j| := by
+    have : 0 < |c j| := abs_pos.mpr (sub_ne_zero.mpr hjne)
+    omega
+  have hsum := j.sum_eq_add_sum_Iio_of_forall_gt_eq_zero (fun i ↦ c i * k i)
+    (fun i hi ↦ by
+      have he : ε i = ε' i := by
+        by_contra h
+        exact (not_le_of_gt hi) (hmax i (by simp [s, h]))
+      simp [c, he])
+  have hsum0 : ∑ i, c i * k i = 0 := by
+    simpa [c, sub_mul, Finset.sum_sub_distrib] using sub_eq_zero.mpr heq
+  have hb : |∑ i ∈ Finset.Iio j, c i * k i| ≤ 2 * ∑ i ∈ Finset.Iio j, k i := by
     calc
-      _ ≤ (B - 1) * k j.castSucc + (k j.castSucc - k 0) := by gcongr
-      _ = B * k j.castSucc - k 0 := by
-        rw [sub_mul, one_mul, sub_add_sub_cancel]
-      _ ≤ _ := sub_le_sub_right (hB j) _
+      _ ≤ ∑ i ∈ Finset.Iio j, |c i * k i| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ i ∈ Finset.Iio j, 2 * k i := Finset.sum_le_sum fun i _ ↦ by
+        rw [abs_mul, abs_of_pos (hk i)]
+        exact mul_le_mul_of_nonneg_right (hc i) (hk i).le
+      _ = _ := (Finset.mul_sum ..).symm
+  have he : ∑ i ∈ Finset.Iio j, c i * k i = -(c j * k j) := by omega
+  rw [he, abs_neg, abs_mul, abs_of_pos (hk j)] at hb
+  have := mul_le_mul_of_nonneg_right hcj (hk j).le
+  have := hgap j
+  linarith
+
+/-- A signed sum of nonnegative weights lies within the sum of earlier weights of
+the last weight whose digit has absolute value one. -/
+theorem abs_sum_mul_bounds_of_forall_gt_eq_zero {n : ℕ} {k : Fin n → ℤ}
+    (hk : ∀ i, 0 ≤ k i) {ε : Fin n → ℤ} (hε : ∀ i, |ε i| ≤ 1)
+    (j : Fin n) (hj : |ε j| = 1) (hz : ∀ i, j < i → ε i = 0) :
+    k j - ∑ i ∈ Finset.Iio j, k i ≤ |∑ i, ε i * k i| ∧
+      |∑ i, ε i * k i| ≤ k j + ∑ i ∈ Finset.Iio j, k i := by
+  have hs := j.sum_eq_add_sum_Iio_of_forall_gt_eq_zero (fun i ↦ ε i * k i)
+    (fun i hi ↦ by simp [hz i hi])
+  have hd : |ε j * k j| = k j := by rw [abs_mul, hj, abs_of_nonneg (hk j), one_mul]
+  have hb : |∑ i ∈ Finset.Iio j, ε i * k i| ≤ ∑ i ∈ Finset.Iio j, k i := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    rw [abs_mul, abs_of_nonneg (hk i)]
+    simpa using mul_le_mul_of_nonneg_right (hε i) (hk i)
+  constructor
+  · have h := abs_sub_abs_le_abs_sub (ε j * k j) (∑ i, ε i * k i)
+    have he : ε j * k j - ∑ i, ε i * k i = -(∑ i ∈ Finset.Iio j, ε i * k i) := by
+      rw [hs]
+      abel
+    rw [he, abs_neg, hd] at h
+    omega
+  · have h := abs_add_le (ε j * k j) (∑ i ∈ Finset.Iio j, ε i * k i)
+    rw [← hs, hd] at h
+    omega
 
 /-- Selecting `k` terms of a nonnegative monotone sequence of length `D * k`, the `j`-th at
 position at most `D * j`, the product of the selected terms raised to the power `D` is at most the
