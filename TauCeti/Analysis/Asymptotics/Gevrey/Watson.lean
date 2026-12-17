@@ -69,8 +69,8 @@ theorem watson_lemma {k θ ρ K A : ℝ} (hA : 0 < A) {f : ℂ → E}
   set Φ : ℂ → ℂ := fun W ↦ -(log W / k) + c * I with hΦ_def
   have hre (W : ℂ) : (Φ W).re = -(Real.log ‖W‖ / k) := by simp [hΦ_def, div_ofReal_re, log_re]
   have him (W : ℂ) : (Φ W).im = c - arg W / k := by
-    simp [hΦ_def, div_ofReal_im, log_im]
-    ring
+    simp only [hΦ_def, add_im, neg_im, div_ofReal_im, log_im, mul_I_im, ofReal_re]
+    exact neg_add_eq_sub _ _
   have hpos (W : ℂ) (hW : R < W.re) : 0 < W.re := (Real.exp_pos _).trans hW
   have hnorm (W : ℂ) (hW : R < W.re) : 0 < ‖W‖ := (hpos W hW).trans_le (re_le_norm W)
   have hmaps (W : ℂ) (hW : R < W.re) : Φ W ∈ logSector θ (θ + π / k) ρ := by
@@ -114,33 +114,25 @@ ray of the sector: the bounds `C A^N (N!)^s |x|^N` tend to `0` as `N → ∞` fo
 private theorem IsGevreyAsymp.exists_forall_lt_eq_zero {s α β ρ c : ℝ} (hs : s ≤ 0) {f : ℂ → E}
     (hρ : 0 < ρ) (hc : c ∈ Ioo α β) (h : IsGevreyAsymp s 0 f α β ρ) :
     ∃ T : ℝ, ∀ t : ℝ, t < T → f (t + c * I) = 0 := by
-  obtain ⟨C, A, hCA⟩ := h.exists_bound hc.1 hc.2 (half_pos hρ) (half_lt_self hρ)
-  refine ⟨min (Real.log (ρ / 2)) (-Real.log (|A| + 1)), fun t ht ↦ ?_⟩
-  set q := |A| * Real.exp t
+  obtain ⟨C, A, hC, hA, hCA⟩ :=
+    h.exists_bound_nonneg hc.1 hc.2 (half_pos hρ) (half_lt_self hρ)
+  have hA' : 0 < A := zero_lt_one.trans_le hA
+  refine ⟨min (Real.log (ρ / 2)) (-Real.log A), fun t ht ↦ ?_⟩
+  set q := A * Real.exp t
   have hq : q < 1 := by
-    have hA : 0 < |A| + 1 := by positivity
-    have hexp : Real.exp t < (|A| + 1)⁻¹ := by
-      rw [← Real.exp_log hA, ← Real.exp_neg]
-      exact Real.exp_lt_exp.2 (ht.trans_le (min_le_right _ _))
-    calc q ≤ (|A| + 1) * Real.exp t :=
-          mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (Real.exp_pos t).le
-      _ < (|A| + 1) * (|A| + 1)⁻¹ := by gcongr
-      _ = 1 := mul_inv_cancel₀ hA.ne'
-  have hlim : Tendsto (fun N : ℕ ↦ |C| * q ^ N) atTop (𝓝 0) := by
+    calc q = Real.exp (Real.log A + t) := by rw [Real.exp_add, Real.exp_log hA']
+      _ < 1 := Real.exp_lt_one_iff.2 (by linarith [ht.trans_le (min_le_right _ _)])
+  have hlim : Tendsto (fun N : ℕ ↦ C * q ^ N) atTop (𝓝 0) := by
     simpa only [mul_zero] using
-      (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hq).const_mul |C|
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hq).const_mul C
   refine norm_le_zero_iff.1 (ge_of_tendsto' hlim fun N ↦ ?_)
   have hN := hCA N (t + c * I) (by simpa using (ht.trans_le (min_le_left _ _)).le) (by simp)
   simp only [Pi.zero_apply, smul_zero, Finset.sum_const_zero, sub_zero] at hN
   have hfact : (N ! : ℝ) ^ s ≤ 1 :=
     Real.rpow_le_one_of_one_le_of_nonpos (Nat.one_le_cast.2 N.factorial_pos) hs
-  calc ‖f (t + c * I)‖ ≤ C * A ^ N * (N ! : ℝ) ^ s * Real.exp (N * t) := by simpa using hN
-    _ ≤ |C * A ^ N * (N ! : ℝ) ^ s * Real.exp (N * t)| := le_abs_self _
-    _ = |C| * |A| ^ N * (N ! : ℝ) ^ s * Real.exp t ^ N := by
-        rw [Real.exp_natCast_mul, abs_mul, abs_mul, abs_mul, abs_pow, abs_pow, Real.abs_exp,
-          abs_of_nonneg (by positivity : 0 ≤ (N ! : ℝ) ^ s)]
-    _ ≤ |C| * |A| ^ N * 1 * Real.exp t ^ N := by gcongr
-    _ = |C| * q ^ N := by rw [mul_one, mul_assoc, ← mul_pow]
+  calc ‖f (t + c * I)‖ ≤ C * A ^ N * (N ! : ℝ) ^ s * Real.exp t ^ N := by simpa using hN
+    _ ≤ C * A ^ N * 1 * Real.exp t ^ N := by gcongr
+    _ = C * q ^ N := by rw [mul_one, mul_assoc, ← mul_pow]
 
 /-- **Watson uniqueness.** On a sector of opening larger than `π / k` a series has at most one
 Gevrey asymptotic function of order `1 / k` (Loday-Richaud, Corollary 5.1.4). The statement also
@@ -174,6 +166,7 @@ theorem isGevreyAsymp_unique {k α β ρ : ℝ} (hopen : π / k < β - α) (hρ 
   refine hfg.differentiableOn.eqOn_zero_logSector (c := θ + π / k / 2) (T := Real.log (ρ / 2))
     ⟨by linarith, by linarith⟩ fun t ht ↦ hzero ?_
   rw [mem_logSector]
-  refine ⟨by simpa using ht, ?_, ?_⟩ <;> simp <;> linarith
+  refine ⟨by simpa using ht, ?_, ?_⟩ <;>
+    simp only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] <;> linarith
 
 end TauCeti

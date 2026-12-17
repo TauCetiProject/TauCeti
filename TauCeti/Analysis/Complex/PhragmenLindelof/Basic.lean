@@ -202,7 +202,8 @@ private theorem eqOn_zero_of_norm_le_mul_exp_neg_mul_norm_aux {K A : ℝ} (hA : 
           rw [hnorm]
           exact mul_le_mul hexp (hb z hz) (norm_nonneg _) (Real.exp_pos _).le
       _ = K := by
-          rw [mul_left_comm, ← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero, mul_one]
+          rw [mul_left_comm, ← Real.exp_add]
+          simp
   have hgd : DifferentiableOn ℂ g {z | 0 ≤ z.re} := by
     refine DifferentiableOn.smul (DifferentiableOn.cexp ?_) hd
     refine (differentiableOn_id.mul (DifferentiableOn.clog (by fun_prop) fun z hz ↦ ?_)).const_mul _
@@ -215,7 +216,8 @@ private theorem eqOn_zero_of_norm_le_mul_exp_neg_mul_norm_aux {K A : ℝ} (hA : 
       (.of_forall fun x ↦ norm_nonneg _) ?_
     filter_upwards [eventually_ge_atTop 0] with x hx
     have hre : ((x : ℂ) * log (1 + x)).re = x * Real.log (1 + x) := by
-      rw [← ofReal_one, ← ofReal_add, ← ofReal_log (by linarith), ← ofReal_mul, ofReal_re]
+      rw [re_ofReal_mul, ← ofReal_one, ← ofReal_add]
+      simp only [← ofReal_log (show 0 ≤ 1 + x by positivity), ofReal_re]
     have hfx : ‖f x‖ ≤ K := (hb x (by simpa using hx)).trans
       (mul_le_of_le_one_right hK (Real.exp_le_one_iff.2 (by
         rw [neg_mul]; exact neg_nonpos.2 (by positivity))))

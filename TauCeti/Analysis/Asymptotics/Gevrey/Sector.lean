@@ -49,8 +49,9 @@ and `exp(−A u) ≤ (N!)^s (s/A)^(sN) u^(−sN)` (`TauCeti.exp_neg_mul_le_facto
 * `TauCeti.IsGevreyAsymp.optimal_truncation`: optimal truncation.
 * `TauCeti.IsGevreyAsymp.sub`: the difference of two Gevrey asymptotic functions.
 * `TauCeti.isOpen_logSector`, `TauCeti.convex_logSector`,
-  `DifferentiableOn.eqOn_zero_logSector`: a sector is open and convex, and a holomorphic function
-  on it that vanishes near `x = 0` on one ray vanishes.
+  `DifferentiableOn.eqOn_zero_logSector`: the half-strip `logSector` in the coordinate `ζ` is open
+  and convex. A holomorphic function on it that vanishes near `x = 0` on one ray vanishes throughout
+  the half-strip.
 * `TauCeti.isGevreyAsymp_iff`, `TauCeti.isExpFlat_iff`: the defining conditions, with the
   accessors `TauCeti.IsGevreyAsymp.differentiableOn` and `TauCeti.IsGevreyAsymp.exists_bound`.
 
@@ -164,7 +165,7 @@ theorem isExpFlat_iff {k : ℝ} {f : ℂ → E} {α β ρ : ℝ} :
 
 /-- The Gevrey bound of `IsGevreyAsymp.exists_bound` with `0 ≤ C`, `1 ≤ A` and `|x|^N` written as
 `(exp (Re ζ))^N`. -/
-private theorem IsGevreyAsymp.exists_bound_nonneg {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
+theorem IsGevreyAsymp.exists_bound_nonneg {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
     (h : IsGevreyAsymp s a f α β ρ) {α' β' ρ' : ℝ} (hα : α < α') (hβ : β' < β) (hρ' : 0 < ρ')
     (hρ : ρ' < ρ) :
     ∃ C A : ℝ, 0 ≤ C ∧ 1 ≤ A ∧ ∀ (N : ℕ) (ζ : ℂ), ζ.re ≤ Real.log ρ' → ζ.im ∈ Icc α' β' →
