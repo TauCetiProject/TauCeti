@@ -1,0 +1,194 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.HalfAlgebra.Hopf.InverseBraiding
+public import TauCeti.QuantumGroups.HalfAlgebra.Hopf.Pairing
+
+/-!
+# The pairing of the positive and negative halves
+
+Let `χ` be a symmetric braiding with pointwise inverse `χ'`. The positive half of a quantized
+enveloping algebra is Lusztig's half `f` for `χ`, with braided coproduct `r₊`; the negative half
+is the half for `χ'`, with braided coproduct `r₋`. The two are the same quotient of the free
+algebra (`TauCeti.halfEquivInv`), and the form of the negative half with norms `cᵢ` gives a pairing
+
+`p : f_χ × f_χ' → R`,  `p(x, y) = B'(x, y)`,
+
+with `p(θᵢ, θⱼ) = δᵢⱼ cᵢ`. It pairs distinct multidegrees to zero, it is nondegenerate when the
+norms are units, and it satisfies the two Hopf-pairing identities
+
+* `p(x x′, y) = Σ p(x, y₁) p(x′, y₂)`, where `r₋(y) = Σ y₁ ⊗ y₂`;
+* `χ(|y|, |y′|) p(x, y y′) = Σ p(x₁, y′) p(x₂, y)`, where `r₊(x) = Σ x₁ ⊗ x₂`.
+
+The first is the adjunction of the form of the negative half with its coproduct. The second
+follows from the first by symmetry of the form, since `r₋` is the braided flip of `r₊`
+(`TauCeti.halfComul_halfEquivInv`).
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser,
+  1993, §1.2.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010), §2.
+* I. Heckenberger, *Lusztig isomorphisms for Drinfel'd doubles of bosonizations of Nichols
+  algebras of diagonal type*, J. Algebra 323 (2010), Proposition 4.3 and Remark 4.4.
+-/
+
+public section
+
+open scoped TensorProduct
+
+noncomputable section
+
+namespace TauCeti
+
+open BraidedTensorProduct
+
+variable {R I : Type*} [CommRing R] [DecidableEq I] {χ χ' : I → I → R}
+variable (hχ : ∀ i j, χ i j = χ j i) (hχ' : ∀ i j, χ' i j = χ' j i)
+variable (hinv : ∀ i j, χ' i j * χ i j = 1) (c : I → R)
+
+local notation "e" => halfEquivInv hχ hχ' hinv
+local notation "B'" => halfPairingWithNorms χ' hχ' c
+local notation "ℋ" => halfGradedPiece χ hχ
+local notation "ℋ'" => halfGradedPiece χ' hχ'
+
+/-- **The pairing of the positive and negative halves.** For a symmetric braiding `χ` with
+pointwise inverse `χ'` and simple-generator norms `c`, the pairing of the half for `χ` with the
+half for `χ'` given by the form of the latter, `p(θᵢ, θⱼ) = δᵢⱼ cᵢ`. -/
+def halfNilpotentPairing : Half χ hχ →ₗ[R] Half χ' hχ' →ₗ[R] R :=
+  LinearMap.comp (halfPairingWithNorms χ' hχ' c) (halfEquivInv hχ hχ' hinv).toLinearMap
+
+local notation "p" => halfNilpotentPairing hχ hχ' hinv c
+
+/-- The pairing is the form of the negative half after the comparison of the two halves. -/
+theorem halfNilpotentPairing_apply (x : Half χ hχ) (y : Half χ' hχ') : p x y = B' (e x) y :=
+  (rfl)
+
+/-- On free-algebra representatives, the pairing is the form for the inverse braiding. -/
+@[simp]
+theorem halfNilpotentPairing_halfMk (x y : FreeAlgebra R I) :
+    p (halfMk χ hχ x) (halfMk χ' hχ' y) = freePairingWithNorms χ' c x y := by
+  rw [halfNilpotentPairing_apply, halfEquivInv_halfMk, halfPairingWithNorms_halfMk]
+
+/-- The simple generators pair to `δᵢⱼ cᵢ`. -/
+@[simp]
+theorem halfNilpotentPairing_generator_generator (i j : I) :
+    p (halfGenerator χ hχ i) (halfGenerator χ' hχ' j) = if i = j then c i else 0 := by
+  rw [halfNilpotentPairing_apply, halfEquivInv_generator,
+    halfPairingWithNorms_generator_generator]
+
+/-- Pairing with the unit on the left computes the augmentation. -/
+@[simp]
+theorem halfNilpotentPairing_one_left (y : Half χ' hχ') :
+    p 1 y = halfAugmentation χ' hχ' y := by
+  rw [halfNilpotentPairing_apply, map_one, halfPairingWithNorms_one_left]
+
+/-- The pairing vanishes on distinct multidegrees. -/
+theorem halfNilpotentPairing_eq_zero_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν) {x : Half χ hχ}
+    (hx : x ∈ ℋ μ) {y : Half χ' hχ'} (hy : y ∈ ℋ' ν) : p x y = 0 :=
+  halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c h
+    (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hx) hy
+
+/-- The pairing is nondegenerate when every simple-generator norm is a unit. -/
+theorem halfNilpotentPairing_nondegenerate (hc : ∀ i, IsUnit (c i)) :
+    (halfNilpotentPairing hχ hχ' hinv c).Nondegenerate := by
+  have h := halfPairingWithNorms_nondegenerate χ' hχ' c hc
+  refine ⟨fun x hx => ?_, fun y hy => h.2 y fun x => ?_⟩
+  · exact (map_eq_zero_iff _ (e).injective).mp (h.1 (e x) hx)
+  · simpa [halfNilpotentPairing_apply] using hy ((e).symm x)
+
+/-- **Degreewise nondegeneracy, left.** When the norms are units, an element of degree `ν` that
+pairs to zero with the negative half in degree `ν` is zero. -/
+theorem eq_zero_of_halfNilpotentPairing_eq_zero_of_mem_left (hc : ∀ i, IsUnit (c i)) {ν : I →₀ ℕ}
+    {x : Half χ hχ} (hx : x ∈ ℋ ν) (h : ∀ y ∈ ℋ' ν, p x y = 0) : x = 0 := by
+  refine (halfNilpotentPairing_nondegenerate hχ hχ' hinv c hc).1 x fun y => ?_
+  induction y using DirectSum.Decomposition.inductionOn ℋ' with
+  | zero => exact map_zero _
+  | add y y' hy hy' => rw [map_add, hy, hy', add_zero]
+  | @homogeneous μ y =>
+    by_cases hμ : μ = ν
+    · subst hμ
+      exact h y y.property
+    · exact halfNilpotentPairing_eq_zero_of_ne hχ hχ' hinv c (Ne.symm hμ) hx y.property
+
+/-- **Degreewise nondegeneracy, right.** When the norms are units, an element of the negative
+half of degree `ν` that pairs to zero with the positive half in degree `ν` is zero. -/
+theorem eq_zero_of_halfNilpotentPairing_eq_zero_of_mem_right (hc : ∀ i, IsUnit (c i))
+    {ν : I →₀ ℕ} {y : Half χ' hχ'} (hy : y ∈ ℋ' ν) (h : ∀ x ∈ ℋ ν, p x y = 0) : y = 0 := by
+  refine (halfNilpotentPairing_nondegenerate hχ hχ' hinv c hc).2 y fun x => ?_
+  induction x using DirectSum.Decomposition.inductionOn ℋ with
+  | zero => rw [map_zero, LinearMap.zero_apply]
+  | add x x' hx hx' => rw [map_add, LinearMap.add_apply, hx, hx', add_zero]
+  | @homogeneous μ x =>
+    by_cases hμ : μ = ν
+    · subst hμ
+      exact h x x.property
+    · exact halfNilpotentPairing_eq_zero_of_ne hχ hχ' hinv c hμ x.property hy
+
+variable (ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R))
+variable (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)
+variable (hψ' : ∀ i j, ψ' (Finsupp.single i 1) (Finsupp.single j 1) = χ' i j)
+variable [Module.Projective R (Half χ hχ)] [Module.Projective R (Half χ' hχ')]
+
+omit [Module.Projective R (Half χ hχ)] in
+/-- **The pairing is adjoint to the coproduct of the negative half.**
+`p(x x′, y) = Σ p(x, y₁) p(x′, y₂)`, where `r₋(y) = Σ y₁ ⊗ y₂`. -/
+theorem halfNilpotentPairing_mul_left (x x' : Half χ hχ) (y : Half χ' hχ') :
+    p (x * x') y = LinearMap.mul' R R
+      (TensorProduct.map (p x) (p x') (halfComul χ' hχ' ψ' hψ' y).toTensorProduct) := by
+  rw [halfNilpotentPairing_apply, map_mul, halfPairingWithNorms_mul_left χ' hχ' c ψ' hψ']
+  induction (halfComul χ' hχ' ψ' hψ' y).toTensorProduct using TensorProduct.inductionOn with
+  | tmul a b => simp [halfNilpotentPairing_apply, mul_comm]
+  | add a b ha hb => simp only [map_add, ha, hb]
+
+include hψ' in
+/-- **The pairing is adjoint to the coproduct of the positive half.** For homogeneous `y, y′` of
+degrees `m, n`, `χ(m, n) p(x, y y′) = Σ p(x₁, y′) p(x₂, y)`, where `r₊(x) = Σ x₁ ⊗ x₂`. -/
+theorem halfNilpotentPairing_mul_right (x : Half χ hχ) {m n : I →₀ ℕ} {y y' : Half χ' hχ'}
+    (hy : y ∈ ℋ' m) (hy' : y' ∈ ℋ' n) :
+    ψ m n * p x (y * y') = LinearMap.mul' R R
+      (TensorProduct.map ((halfNilpotentPairing hχ hχ' hinv c).flip y')
+        ((halfNilpotentPairing hχ hχ' hinv c).flip y)
+        (halfComul χ hχ ψ hψ x).toTensorProduct) := by
+  rw [halfNilpotentPairing_apply, (isSymm_halfPairingWithNorms χ' hχ' c).eq,
+    halfPairingWithNorms_mul_left χ' hχ' c ψ' hψ', halfComul_halfEquivInv hχ hχ' hinv ψ ψ' hψ hψ']
+  induction halfComul χ hχ ψ hψ x using BraidedTensorProduct.inductionOn with
+  | add z z' hz hz' => simp only [map_add, toTensorProduct_add, mul_add, hz, hz']
+  | tmul a b =>
+    induction a using DirectSum.Decomposition.inductionOn ℋ with
+    | zero => simp
+    | add a a' ha ha' => simp only [add_tmul, map_add, toTensorProduct_add, mul_add, ha, ha']
+    | @homogeneous μ a =>
+      induction b using DirectSum.Decomposition.inductionOn ℋ with
+      | zero => simp
+      | add b b' hb hb' => simp only [tmul_add, map_add, toTensorProduct_add, mul_add, hb, hb']
+      | @homogeneous ν b =>
+        rw [halfBraidedFlip_tmul_of_mem hχ hχ' hinv ψ ψ' hψ hψ' a.property b.property,
+          toTensorProduct_smul, toTensorProduct_tmul, toTensorProduct_tmul, map_smul, smul_eq_mul,
+          TensorProduct.map_tmul,
+          LinearMap.mul'_apply, LinearMap.flip_apply, LinearMap.flip_apply,
+          halfNilpotentPairing_apply, halfNilpotentPairing_apply,
+          LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul]
+        have ha := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv a.property
+        have hb := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv b.property
+        by_cases hμ : μ = n
+        · by_cases hν : ν = m
+          · subst hμ hν
+            rw [← mul_assoc, mul_comm (ψ ν μ),
+              flip_mul_eq_one_of_mul_eq_one hχ' hinv ψ ψ' hψ hψ' ν μ, one_mul,
+              (isSymm_halfPairingWithNorms χ' hχ' c).eq y,
+              (isSymm_halfPairingWithNorms χ' hχ' c).eq y']
+          · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c
+                (Ne.symm hν) hy hb,
+              halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c hν hb hy]
+            simp
+        · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c hμ ha hy',
+            halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c
+              (Ne.symm hμ) hy' ha]
+          simp
+
+end TauCeti
