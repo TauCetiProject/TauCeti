@@ -34,6 +34,8 @@ transports comodule coactions by corestriction in categorical Hecke data.
 
 * The binary tensor product of Hopf algebras in
   `Mathlib.RingTheory.HopfAlgebra.TensorProduct`.
+* The binary product map and extensionality lemmas in
+  `Mathlib.RingTheory.TensorProduct.Maps`.
 -/
 
 public section
@@ -81,32 +83,36 @@ private theorem liftFactors_factor (B : CommHopfAlgCat.{u} R) :
   | succ n ih =>
       intro g i a
       let tail := liftFactors H B n (fun j => g j.succ)
-      have onTensor (x : H) (y : finPower H n) :
-          liftFactors H B (n + 1) g (x ⊗ₜ[R] y) = g 0 x * tail y := by
-        -- Reduce the recursive lift before applying lemmas on the binary tensor product.
-        change Bialgebra.mulBialgHom R B
-          (Bialgebra.TensorProduct.map (g 0) tail (x ⊗ₜ[R] y)) = g 0 x * tail y
-        simp only [Bialgebra.TensorProduct.map_tmul, Bialgebra.coe_mulBialgHom,
-          LinearMap.mul'_apply]
+      have hProduct : (liftFactors H B (n + 1) g).toAlgHom =
+          Algebra.TensorProduct.productMap (g 0).toAlgHom tail.toAlgHom := by
+        -- Unfold the successor lift to expose its binary tensor product map.
+        change ((Bialgebra.mulBialgHom R B).comp
+          (Bialgebra.TensorProduct.map (g 0) tail)).toAlgHom = _
+        rw [BialgHom.comp_toAlgHom, Bialgebra.mulBialgHom_toAlgHom,
+          Bialgebra.TensorProduct.map_toAlgHom, ← Algebra.TensorProduct.productMap_eq_comp_map]
       cases i using Fin.cases with
       | zero =>
-          -- Reduce `Fin.cases` to the left inclusion before rewriting its application.
+          -- Unfold the zero factor to the left inclusion.
           change liftFactors H B (n + 1) g
             (includeLeft (H₂ := finPower H n) a) = g 0 a
+          rw [includeLeft_apply]
           calc
-            _ = g 0 a * tail 1 := by
-              rw [includeLeft_apply]
-              exact onTensor a 1
-            _ = _ := by simp
+            _ = Algebra.TensorProduct.productMap (g 0).toAlgHom tail.toAlgHom
+                (a ⊗ₜ[R] 1) :=
+              congrArg (fun m : (H ⊗[R] finPower H n) →ₐ[R] B => m (a ⊗ₜ[R] 1)) hProduct
+            _ = _ := Algebra.TensorProduct.productMap_left_apply (g 0).toAlgHom tail.toAlgHom a
       | succ j =>
-          -- Reduce `Fin.cases` to the right inclusion applied to the tail factor.
+          -- Unfold the successor factor to the right inclusion of a tail factor.
           change liftFactors H B (n + 1) g
             (includeRight (H₁ := H) (finFactor H n j a)) = g j.succ a
+          rw [includeRight_apply]
           calc
-            _ = g 0 1 * tail (finFactor H n j a) := by
-              rw [includeRight_apply]
-              exact onTensor 1 (finFactor H n j a)
-            _ = tail (finFactor H n j a) := by simp
+            _ = Algebra.TensorProduct.productMap (g 0).toAlgHom tail.toAlgHom
+                (1 ⊗ₜ[R] finFactor H n j a) :=
+              congrArg (fun m : (H ⊗[R] finPower H n) →ₐ[R] B =>
+                m (1 ⊗ₜ[R] finFactor H n j a)) hProduct
+            _ = tail (finFactor H n j a) :=
+              Algebra.TensorProduct.productMap_right_apply (g 0).toAlgHom tail.toAlgHom _
             _ = _ := ih (fun k => g k.succ) j a
 
 /-- Two maps from an ordered tensor power agree if they agree on every factor. -/
