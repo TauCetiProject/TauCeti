@@ -166,7 +166,7 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
   have hφc : ContDiff ℝ ∞ fun y ↦ (φ y : ℂ) := ofRealCLM.contDiff.comp φ.contDiff
   have hc := hasNearDiagonalKernel_kernelCutoff χ₀ hχ₀ (smulLeft hφc a)
   -- On `Ω`, `X` is `ψ` times the transpose of `Op(c)` applied to `D'`.
-  have hX' : (restrictCLM (smulLeftCLM ψ.contDiff (transposeDistribution hc D')) : 𝓓'(Ω, ℂ)) =
+  have hX' : (restrictCLM (smulLeftCLM ⊤ ℂ ⊤ ψ (transposeDistribution hc D')) : 𝓓'(Ω, ℂ)) =
       X := by
     ext χ
     -- The test function `ψ χ` on the whole space.
@@ -174,7 +174,7 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
       (TestFunction.smulLeftCLM _ _ _ ⇑ψ (TestFunction.monoCLM ℝ χ))
     have hg (y : CoordinateSpace n) : g y = ((ψ y * χ y : ℝ) : ℂ) := by
       simp [g, ψ.contDiff, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
-    simp only [restrictCLM_apply, smulLeftCLM_apply, transposeDistribution_apply, D',
+    simp only [restrictCLM_apply, smulLeftCLM_apply_apply, transposeDistribution_apply, D',
       complexPairing_cutoffCLM]
     refine (hX χ (g.hasCompactSupport.toSchwartzMap g.contDiff) _ (by simpa using hg)
       fun y ↦ ?_).symm
@@ -187,9 +187,9 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
     · simp [hy]
     · rw [hφ₁.self_of_nhdsSet y (subset_tsupport _ hy), one_smul]
   -- `D'` agrees with `φ₁ D` on `Ω`.
-  have hD' : (restrictCLM D' : 𝓓'(Ω, ℂ)) = smulLeftCLM φ₁.contDiff D := by
+  have hD' : (restrictCLM D' : 𝓓'(Ω, ℂ)) = smulLeftCLM Ω ℂ ⊤ φ₁ D := by
     ext χ
-    simp only [D', restrictCLM_apply, cutoffCLM_apply, smulLeftCLM_apply]
+    simp only [D', restrictCLM_apply, cutoffCLM_apply, smulLeftCLM_apply_apply]
     congr 1
     ext y
     simp [φ₁.contDiff, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
@@ -197,10 +197,10 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
   obtain ⟨hy, hξ, hns⟩ := mem_waveFrontSet_iff.1 h
   refine mem_waveFrontSet_iff.2 ⟨hy, hξ, fun hs ↦ hns ?_⟩
   rw [← hX', isMicrolocallySmoothAt_restrictCLM_iff le_top hy]
-  refine IsMicrolocallySmoothAt.smulLeftCLM ?_ _
+  refine IsMicrolocallySmoothAt.smulLeftCLM ?_ ψ.contDiff
   refine .of_waveFrontSet_subset (waveFrontSet_transposeDistribution_subset hc D') trivial hξ ?_
   rw [← isMicrolocallySmoothAt_restrictCLM_iff (Ω' := Ω) le_top hy, hD']
-  exact hs.smulLeftCLM _
+  exact hs.smulLeftCLM φ₁.contDiff
 
 end Symbol
 

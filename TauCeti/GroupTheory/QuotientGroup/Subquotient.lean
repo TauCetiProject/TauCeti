@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Subquotients along homomorphisms, subgroup inclusions, and boundary cases
@@ -22,6 +23,10 @@ the form `H ⧸ K.subgroupOf H`:
 * **Boundary case `H = ⊤, K = ⊥`**: `Subgroup.subquotientEquivOfEqTopOfEqBot` identifies
   `H ⧸ K.subgroupOf H` with `G`.
 
+It also records how a subquotient is generated: when `H = K ⊔ closure S` for a set `S` of elements
+of `H`, with `K.subgroupOf H` normal, the classes of the elements of `S` generate
+`H ⧸ K.subgroupOf H` (`Subgroup.closure_image_mk_eq_top_of_eq_sup_closure`).
+
 ## Main definitions
 
 * `MonoidHom.comapSubquotientEquivOfSurjective`: subquotient isomorphism for preimages under a
@@ -29,6 +34,11 @@ the form `H ⧸ K.subgroupOf H`:
 * `Subgroup.mapSubtypeSubquotientEquiv`: subquotient isomorphism for images under a subgroup
   inclusion.
 * `Subgroup.subquotientEquivOfEqTopOfEqBot`: subquotient isomorphism when `H = ⊤` and `K = ⊥`.
+
+## Main results
+
+* `Subgroup.closure_image_mk_eq_top_of_eq_sup_closure`: if `K = N ⊔ closure S` with
+  `N.subgroupOf K` normal, the classes of the elements of `S` generate `K ⧸ N.subgroupOf K`.
 -/
 
 public section
@@ -165,5 +175,22 @@ theorem subquotientEquivOfEqTopOfEqBot_mk {H K : Subgroup G} [(K.subgroupOf H).N
   simp only [subquotientEquivOfEqTopOfEqBot, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk, Subgroup.topEquiv_apply,
     ← QuotientGroup.quotientBot_symm_apply, MulEquiv.apply_symm_apply]
+
+/-- If `K = N ⊔ closure S` with `N` normal in `K`, then the classes of the elements of `S` generate
+the quotient `K ⧸ N.subgroupOf K`. -/
+@[to_additive
+  /-- If `K = N ⊔ closure S` with `N` normal in `K`, then the classes of the elements of `S`
+  generate the quotient `K ⧸ N.addSubgroupOf K`. -/]
+theorem closure_image_mk_eq_top_of_eq_sup_closure (K : Subgroup G) {N : Subgroup G}
+    [(N.subgroupOf K).Normal] {S : Set K} (hgen : K = N ⊔ closure (Subtype.val '' S)) :
+    closure (QuotientGroup.mk '' S : Set (K ⧸ N.subgroupOf K)) = ⊤ := by
+  have htop : N.subgroupOf K ⊔ closure S = ⊤ := by
+    apply map_injective K.subtype_injective
+    rw [map_sup, MonoidHom.map_closure, coe_subtype,
+      map_subgroupOf_eq_of_le (le_sup_left.trans_eq hgen.symm), ← MonoidHom.range_eq_map,
+      range_subtype]
+    exact hgen.symm
+  rw [← QuotientGroup.coe_mk', ← MonoidHom.map_closure]
+  exact QuotientGroup.map_mk'_eq_top.mpr htop
 
 end Subgroup
