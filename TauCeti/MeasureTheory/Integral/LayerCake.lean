@@ -967,55 +967,79 @@ section SignedLayers
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] {X Y : Ω → ℝ}
 
-/-- Integrating the signed layers of an integrable function first over the sample space
-gives an integrable function of the threshold with the same integral. -/
+omit [SFinite P] in
+private lemma integrable_signedLayer_prod
+    (hX : Integrable X P) :
+    Integrable (fun z : Ω × ℝ ↦
+      (Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2 - (Iio 0).indicator 1 z.2) (P.prod volume) := by
+  refine (integrable_prod_iff
+    (hX.aemeasurable.comp_fst.indicator_Iio_sub_indicator_Iio_zero
+      measurable_snd.aemeasurable).aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · exact ae_of_all _ fun ω ↦ integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)
+  · simpa using hX.abs
+
+/-- The averaged signed layer is integrable over the threshold line. -/
+theorem _root_.MeasureTheory.Integrable.integrable_integral_indicator_Iio_sub_indicator_Iio_zero
+    (hX : Integrable X P) :
+    Integrable (fun t ↦ ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) :=
+  (integrable_signedLayer_prod hX).integral_prod_right
+
+/-- Integrating the averaged signed layer recovers the integral of the function. -/
 theorem _root_.MeasureTheory.Integrable.integral_integral_indicator_Iio_sub_indicator_Iio_zero
     (hX : Integrable X P) :
-    Integrable (fun t ↦ ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) ∧
-      (∫ t, ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) =
-        ∫ ω, X ω ∂P := by
-  have h : Integrable (fun z : Ω × ℝ ↦
-      (Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2 - (Iio 0).indicator 1 z.2) (P.prod volume) := by
-    refine (integrable_prod_iff
-      (hX.aemeasurable.comp_fst.indicator_Iio_sub_indicator_Iio_zero
-        measurable_snd.aemeasurable).aestronglyMeasurable).2 ⟨?_, ?_⟩
-    · exact ae_of_all _ fun ω ↦ integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)
-    · simpa using hX.abs
-  refine ⟨h.integral_prod_right, ?_⟩
+    (∫ t, ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) =
+      ∫ ω, X ω ∂P := by
+  have h := integrable_signedLayer_prod hX
   rw [← integral_prod_symm _ h, integral_prod _ h]
   simp
 
-/-- The averaged product of two signed layers is integrable over the threshold plane
-and integrates to the integral of the product. Only the product needs to be integrable. -/
-theorem _root_.AEMeasurable.integral_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+omit [SFinite P] in
+private lemma integrable_signedLayer_mul_prod
     (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
     (hXY : Integrable (X * Y) P) :
-    Integrable (fun p : ℝ × ℝ ↦ ∫ ω,
-      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
-      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) ∧
-      (∫ p : ℝ × ℝ, ∫ ω,
-      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
-      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) =
-        ∫ ω, (X * Y) ω ∂P := by
+    Integrable (fun z : Ω × ℝ × ℝ ↦
+      ((Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2.1 - (Iio 0).indicator 1 z.2.1) *
+      ((Iio (Y z.1)).indicator (1 : ℝ → ℝ) z.2.2 - (Iio 0).indicator 1 z.2.2))
+      (P.prod volume) := by
   let layer : ℝ → ℝ → ℝ := fun a t ↦ ((Iio a).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t)
   let f := fun z : Ω × ℝ × ℝ ↦ layer (X z.1) z.2.1 * layer (Y z.1) z.2.2
   have hm : AEMeasurable f (P.prod volume) :=
     (hX.comp_fst.indicator_Iio_sub_indicator_Iio_zero (by fun_prop)).mul
       (hY.comp_fst.indicator_Iio_sub_indicator_Iio_zero (by fun_prop))
-  have h : Integrable f (P.prod volume) := by
-    refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
-    · exact ae_of_all _ fun ω ↦ (integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)).mul_prod
-        (integrable_indicator_Iio_sub_indicator_Iio_zero (Y ω))
-    · refine hXY.abs.congr (ae_of_all _ fun ω ↦ ?_)
-      simp only [f, norm_mul, Measure.volume_eq_prod]
-      rw [integral_prod_mul (fun s ↦ ‖layer (X ω) s‖) (fun t ↦ ‖layer (Y ω) t‖)]
-      simp [layer, abs_mul]
-  refine ⟨h.integral_prod_right, ?_⟩
+  refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · exact ae_of_all _ fun ω ↦ (integrable_indicator_Iio_sub_indicator_Iio_zero (X ω)).mul_prod
+      (integrable_indicator_Iio_sub_indicator_Iio_zero (Y ω))
+  · refine hXY.abs.congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [f, norm_mul, Measure.volume_eq_prod]
+    rw [integral_prod_mul (fun s ↦ ‖layer (X ω) s‖) (fun t ↦ ‖layer (Y ω) t‖)]
+    simp [layer, abs_mul]
+
+/-- The averaged product of signed layers is integrable over the threshold plane. -/
+theorem _root_.AEMeasurable.integrable_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : Integrable (X * Y) P) :
+    Integrable (fun p : ℝ × ℝ ↦ ∫ ω,
+      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
+      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) :=
+  (integrable_signedLayer_mul_prod hX hY hXY).integral_prod_right
+
+/-- Integrating the averaged product of signed layers recovers the integral of the product.
+Only the product needs to be integrable. -/
+theorem _root_.AEMeasurable.integral_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : Integrable (X * Y) P) :
+    (∫ p : ℝ × ℝ, ∫ ω,
+      ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
+      ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) =
+      ∫ ω, (X * Y) ω ∂P := by
+  have h := integrable_signedLayer_mul_prod hX hY hXY
   rw [← integral_prod_symm _ h, integral_prod _ h]
   refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-  dsimp only [f]
-  rw [Measure.volume_eq_prod, integral_prod_mul (layer (X ω)) (layer (Y ω))]
-  simp [layer]
+  dsimp only
+  rw [Measure.volume_eq_prod, integral_prod_mul
+    (fun s ↦ (Iio (X ω)).indicator (1 : ℝ → ℝ) s - (Iio 0).indicator 1 s)
+    (fun t ↦ (Iio (Y ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t)]
+  simp
 
 end SignedLayers
 

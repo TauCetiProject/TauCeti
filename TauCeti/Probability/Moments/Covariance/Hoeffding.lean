@@ -80,9 +80,14 @@ theorem hoeffding_covariance (hX : Integrable X P) (hY : Integrable Y P)
       P.real {ω | X ω ≤ p.1} * P.real {ω | Y ω ≤ p.2}) ∧
     cov[X, Y; P] = ∫ p : ℝ × ℝ, (P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2} -
       P.real {ω | X ω ≤ p.1} * P.real {ω | Y ω ≤ p.2}) := by
-  obtain ⟨hx, ex⟩ := hX.integral_integral_indicator_Iio_sub_indicator_Iio_zero
-  obtain ⟨hy, ey⟩ := hY.integral_integral_indicator_Iio_sub_indicator_Iio_zero
-  obtain ⟨hxy, exy⟩ :=
+  have hx := hX.integrable_integral_indicator_Iio_sub_indicator_Iio_zero
+  have hy := hY.integrable_integral_indicator_Iio_sub_indicator_Iio_zero
+  have hxy :=
+    hX.aemeasurable.integrable_integral_indicator_Iio_sub_indicator_Iio_zero_mul
+      hY.aemeasurable hXY
+  have ex := hX.integral_integral_indicator_Iio_sub_indicator_Iio_zero
+  have ey := hY.integral_integral_indicator_Iio_sub_indicator_Iio_zero
+  have exy :=
     hX.aemeasurable.integral_integral_indicator_Iio_sub_indicator_Iio_zero_mul
       hY.aemeasurable hXY
   simp_rw [← covariance_layer hX.aemeasurable hY.aemeasurable]
