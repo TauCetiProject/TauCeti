@@ -161,6 +161,7 @@ noncomputable def resolutionCurryParam :
       (φ.comp ⟨fun p ↦ (p.1.1, Fin.cons p.1.2 p.2), by fun_prop⟩))
 
 /-- Evaluating `resolutionCurryParam` at a parameter `t` and tuple `x` recovers `φ (t, x)`. -/
+@[simp]
 theorem resolutionEval_resolutionCurryParam :
     ∀ (n : ℕ) {T : Type (max v w)} [TopologicalSpace T] (φ : C(T × (Fin n → G), X.V)) (t : T)
       (x : Fin n → G), resolutionEval X n (resolutionCurryParam X n φ t) x = φ (t, x)

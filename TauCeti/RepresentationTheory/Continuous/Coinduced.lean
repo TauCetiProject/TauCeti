@@ -275,6 +275,7 @@ theorem coindIdEquiv_symm_apply_val_apply (π : ContRepresentation R J V)
   (rfl)
 
 /-- The intertwining map underlying `coindIdEquiv` is `coindEvalOne`. -/
+@[simp]
 theorem coindIdEquiv_toContIntertwiningMap (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) :
     (coindIdEquiv π hπ).toContIntertwiningMap =

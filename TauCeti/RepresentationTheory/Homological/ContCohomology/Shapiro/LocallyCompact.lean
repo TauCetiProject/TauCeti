@@ -116,6 +116,8 @@ private theorem coind_cochain_add_ext {k : Type u} {J H : Type v}
     -- The carrier `(homogeneousCochains _).X n` adds as the invariants submodule.
     change _ = (resolutionEval _ (n + 1) (F₁.val + F₂.val) a).val x
     rw [h, map_add]
+    -- Addition on `coindV` is pointwise addition of the underlying `ContinuousMap`s,
+    -- so `Subtype.val` followed by evaluation at `x` is additive by definition.
     rfl
 
 /-- Homogeneity of a coinduced cochain, checked pointwise after evaluation. -/
@@ -133,7 +135,24 @@ private theorem coind_cochain_smul_ext {k : Type u} {J H : Type v}
     -- The carrier `(homogeneousCochains _).X n` scales as the invariants submodule.
     change _ = (resolutionEval _ (n + 1) (c • F₁.val) a).val x
     rw [h, map_smul]
+    -- Scalar multiplication on `coindV` is pointwise on the underlying `ContinuousMap`s,
+    -- so `Subtype.val` followed by evaluation at `x` commutes with `c •` by definition.
     rfl
+
+/-- The coboundary of a coinduced cochain, evaluated at a tuple `b` and a point `x`. -/
+private theorem resolutionEval_coind_d_apply_val {k : Type u} {J H : Type v}
+    [Ring k] [TopologicalSpace k]
+    [Group J] [TopologicalSpace J]
+    [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    (φ : J →ₜ* H) (X : TopRep.{max v w} k J) (n : ℕ)
+    (F : (homogeneousCochains (TopRep.coind φ X)).X n) (b : Fin (n + 2) → H) (x : H) :
+    (resolutionEval (TopRep.coind φ X) (n + 2)
+      (((homogeneousCochains (TopRep.coind φ X)).d n (n + 1)) F).val b).val x =
+      ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
+        (resolutionEval (TopRep.coind φ X) (n + 1) F.val (b ∘ j.succAbove)).val x := by
+  rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
+  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+    Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply]
 
 /-- The shift `τ(x, h) = x⁻¹ * φ (w (x * h))` onto which the prism homotopy contracts. -/
 private def τ {J H : Type v} [Group J] [Group H] (φ : J →* H) (w : H → J) (x h : H) : H :=
@@ -229,11 +248,9 @@ noncomputable def coindShapiroInvCochainMap :
     subst hij
     refine ConcreteCategory.hom_ext _ _ fun G ↦ coind_cochain_ext fun a x ↦ ?_
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      homogeneousCochains.d_apply, resolutionEval_d_apply,
-      coindShapiroInvComponent_apply_val, coindShapiroInvComponent_apply_val,
-      resolutionEval_coindInvMapV_apply_val, homogeneousCochains.d_apply, resolutionEval_d_apply]
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
-      Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply]
+      resolutionEval_coind_d_apply_val, coindShapiroInvComponent_apply_val,
+      coindShapiroInvComponent_apply_val, resolutionEval_coindInvMapV_apply_val,
+      homogeneousCochains.d_apply, resolutionEval_d_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     congr 1
     rw [resolutionEval_coindInvMapV_apply_val]
@@ -405,17 +422,6 @@ private theorem coindHomotopyComponent_apply_val (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X (n + 1)) :
     ((coindHomotopyComponent φ w hw X n) F).val = coindHomotopyMapV φ w hw X n F :=
   rfl
-
-omit [IsTopologicalGroup J] [LocallyCompactSpace H] in
-private theorem resolutionEval_coind_d_apply_val (n : ℕ)
-    (F : (homogeneousCochains (TopRep.coind φ X)).X n) (b : Fin (n + 2) → H) (x : H) :
-    (resolutionEval (TopRep.coind φ X) (n + 2)
-      (((homogeneousCochains (TopRep.coind φ X)).d n (n + 1)) F).val b).val x =
-      ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
-        (resolutionEval (TopRep.coind φ X) (n + 1) F.val (b ∘ j.succAbove)).val x := by
-  rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
-  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
-    Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply]
 
 omit [IsTopologicalGroup J] [LocallyCompactSpace H] in
 private theorem fun_sum_succAbove_eq_resolutionEval_coind_d (n : ℕ)
