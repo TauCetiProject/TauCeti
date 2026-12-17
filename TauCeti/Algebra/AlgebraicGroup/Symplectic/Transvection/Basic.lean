@@ -42,7 +42,8 @@ open GLSymplecticFin
 
 variable (v : Fin (m + m) → R)
 
-/-- The transvection subgroup on algebra-valued points, with direction extended from the base. -/
+/-- The transvection homomorphism from additive points to symplectic points over `A`,
+with direction extended from the base. -/
 noncomputable def transvectionPoints {A : Type w} [CommRing A] [Algebra R A] :
     WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A) →*
       WithConv (coordinateHopfAlgebra R m →ₐ[R] A) :=

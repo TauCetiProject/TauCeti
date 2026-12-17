@@ -15,8 +15,9 @@ import Mathlib.Topology.Constructions
 # Affine subspaces and lines in the polynomial Zariski topology
 
 An affine subspace over a field is closed, as a fibre of the quotient by its direction.
-Consequently injective affine maps are closed embeddings. On an affine line the image of
-any infinite set of parameters has closure the whole line, also for a constant map.
+Consequently injective affine maps are closed embeddings. The image of any infinite set
+of scalar parameters is dense in the range of its affine map. For a constant map the range
+is a single point.
 -/
 
 public section
@@ -41,19 +42,6 @@ theorem AffineSubspace.isClosed_modulePolynomialTopology (s : AffineSubspace K V
       (Submodule.Quotient.eq s.direction).symm
   rw [he]
   exact isClosed_singleton.preimage s.direction.mkQ.continuous_modulePolynomialTopology
-
-/-- Every infinite set of scalars is dense in the polynomial Zariski topology. -/
-theorem Set.Infinite.dense_modulePolynomialTopology {R : Type*} [CommRing R] [NoZeroDivisors R]
-    {s : Set R} (hs : s.Infinite) : @Dense R (modulePolynomialTopology R R) s := by
-  rw [modulePolynomialTopology_self_eq_cofinite]
-  let := (TopologicalSpace.cofinite : TopologicalSpace R)
-  rw [dense_iff_closure_eq]
-  have isClosed_cofinite_iff {t : Set R} :
-      IsClosed[TopologicalSpace.cofinite] t ↔ t = univ ∨ t.Finite := by
-    simp only [← isOpen_compl_iff, isOpen_mk, compl_compl, ← ne_empty_iff_nonempty,
-      ne_eq, compl_empty_iff, or_iff_not_imp_left]
-  exact (isClosed_cofinite_iff.mp isClosed_closure).resolve_right
-    (fun hf ↦ hs (hf.subset subset_closure))
 
 namespace AffineMap
 

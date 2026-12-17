@@ -46,8 +46,8 @@ theorem vanishingIdeal_zpowers_symplecticTransvection {m : ℕ} (v : Fin (m + m)
   have h : BialgHom.mapDomain (transvectionCoordinateMap v).hom q =
       (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v r) := by
     apply (pointsMulEquiv k m (A := k)).injective
-    rw [mapDomain_transvectionCoordinateMap, pointsMulEquiv_transvectionPoints, he, toAdd_ofAdd,
-      MulEquiv.apply_symm_apply, Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp]
+    rw [mapDomain_transvectionCoordinateMap, pointsMulEquiv_transvectionPoints]
+    simp [he]
   rw [← h]
   apply AdditiveGroup.vanishingIdeal_zpowers_mapDomain
   rwa [he, toAdd_ofAdd]
