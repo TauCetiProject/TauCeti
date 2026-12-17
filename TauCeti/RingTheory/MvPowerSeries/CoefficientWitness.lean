@@ -120,6 +120,28 @@ theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_rescale [IsUltrametricDist
       (fun i ↦ (H i : MvPowerSeries σ R) * Θ) Finset.univ_nonempty a (fun i _ ↦ ha i) h
     exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hb⟩
 
+/-- Integral multipliers can be replaced by monomials without decreasing the product
+bound. The monomials need not belong to the original set of allowed multipliers. -/
+theorem HasCoeffNormProductGE.exists_monomials {ι : Type*} [IsUltrametricDist R]
+    {a : ι → MvPowerSeries σ R} (hsub : HasSubst a) (ha : ∀ j, constantCoeff (a j) = 0)
+    (hS : ∀ H ∈ S, ∃ G : MvPowerSeries ι R, substAlgHom hsub G = H ∧
+      ∀ e : ι →₀ ℕ, e.degree ≤ ν.degree → ‖coeff e G‖ ≤ 1)
+    (h : Θ.HasCoeffNormProductGE S n ν r) :
+      ∃ (α : Fin n → σ →₀ ℕ) (e : Fin n → ι →₀ ℕ), ∑ i, α i = ν ∧
+        (∑ i, (e i).degree) ≤ ν.degree ∧
+        r ≤ ∏ i, ‖coeff (α i) (((e i).prod fun j k ↦ a j ^ k) * Θ)‖₊ := by
+  obtain ⟨H, α, rfl, hr⟩ := hasCoeffNormProductGE_iff.mp h
+  choose G hG hbound using fun i ↦ hS (H i) (H i).property
+  have hdeg (i : Fin n) : (α i).degree ≤ (∑ j, α j).degree := by
+    rw [map_sum]
+    exact Finset.single_le_sum (f := fun j ↦ (α j).degree) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ i)
+  obtain ⟨e, he, hle⟩ := exists_monomials_prod_norm_coeff_subst_mul_le hsub ha G
+    (fun _ ↦ Θ) α fun i d hd ↦ hbound i d (hd.trans (hdeg i))
+  refine ⟨α, e, rfl, he, hr.trans ?_⟩
+  apply NNReal.coe_le_coe.mp
+  simpa only [NNReal.coe_prod, coe_nnNorm, hG] using hle
+
 /-- **Monomial criterion for coefficient witnesses.** Suppose every allowed multiplier is
 an integral series in the `a j` through degree `ν.degree`, and every monomial in the `a j`
 through that degree is allowed. Then one can use monomials whose *combined* degree is at
@@ -133,23 +155,12 @@ theorem hasCoeffNormProductGE_iff_exists_monomials {ι : Type*} [IsUltrametricDi
       ∃ (α : Fin n → σ →₀ ℕ) (e : Fin n → ι →₀ ℕ), ∑ i, α i = ν ∧
         (∑ i, (e i).degree) ≤ ν.degree ∧
         r ≤ ∏ i, ‖coeff (α i) (((e i).prod fun j k ↦ a j ^ k) * Θ)‖₊ := by
+  refine ⟨HasCoeffNormProductGE.exists_monomials hsub ha hS, ?_⟩
   rw [hasCoeffNormProductGE_iff]
-  constructor
-  · rintro ⟨H, α, rfl, hr⟩
-    choose G hG hbound using fun i ↦ hS (H i) (H i).property
-    have hdeg (i : Fin n) : (α i).degree ≤ (∑ j, α j).degree := by
-      rw [map_sum]
-      exact Finset.single_le_sum (f := fun j ↦ (α j).degree) (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_univ i)
-    obtain ⟨e, he, hle⟩ := exists_monomials_prod_norm_coeff_subst_mul_le hsub ha G
-      (fun _ ↦ Θ) α fun i d hd ↦ hbound i d (hd.trans (hdeg i))
-    refine ⟨α, e, rfl, he, hr.trans ?_⟩
-    apply NNReal.coe_le_coe.mp
-    simpa only [NNReal.coe_prod, coe_nnNorm, hG] using hle
-  · rintro ⟨α, e, hα, he, hr⟩
-    have hm (i : Fin n) : (e i).degree ≤ ν.degree :=
-      le_trans (Finset.single_le_sum (f := fun j ↦ (e j).degree) (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_univ i)) he
-    exact ⟨fun i ↦ ⟨_, hM (e i) (hm i)⟩, α, hα, hr⟩
+  rintro ⟨α, e, hα, he, hr⟩
+  have hm (i : Fin n) : (e i).degree ≤ ν.degree :=
+    le_trans (Finset.single_le_sum (f := fun j ↦ (e j).degree) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ i)) he
+  exact ⟨fun i ↦ ⟨_, hM (e i) (hm i)⟩, α, hα, hr⟩
 
 end MvPowerSeries
