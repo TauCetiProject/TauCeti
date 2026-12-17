@@ -70,19 +70,8 @@ theorem uniformOn_finiteWordBits_preimage_singleton {n k : ℕ} (hk : k < n) (b 
 as the equal-mass cells. -/
 theorem dyadicLevel_comap_bitPrefix (j : ℕ)
     (hmass : ∀ e : Fin j → Bool, μ (bitPrefix r j ⁻¹' {e}) = 2⁻¹ ^ j) :
-    DyadicLevel μ (MeasurableSpace.comap (bitPrefix r j) inferInstance) := by
-  classical
-  refine DyadicLevel.of_fintype (ι := Fin j → Bool) (by simp)
-    (D := fun e ↦ bitPrefix r j ⁻¹' {e})
-    (fun e ↦ ⟨(comap_measurable _) (measurableSet_singleton e),
-      hmass e⟩) ?_ ?_ ?_
-  · intro e f hef
-    exact Disjoint.preimage _ (disjoint_singleton.mpr hef)
-  · ext ω
-    simp
-  · intro A hA
-    obtain ⟨I, _, rfl⟩ := hA
-    exact ⟨I, .of_forall fun ω ↦ by simp⟩
+    DyadicLevel μ (MeasurableSpace.comap (bitPrefix r j) inferInstance) :=
+  dyadicLevel_comap (by simp) hmass
 
 /-- Stopping a Paley–Walsh path at the last of finitely many independent fair bits gives
 a martingale for the prefix filtration sampled at natural times. Later bits need only be
