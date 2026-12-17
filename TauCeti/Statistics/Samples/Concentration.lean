@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Statistics.Samples.EmpiricalMean
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubgaussianTail
@@ -20,6 +21,8 @@ at once, with the bound multiplied by their number.
 
 ## Main results
 
+* `TauCeti.hasSubgaussianMGF_empiricalMean_sub_integral`: the deviation of an empirical mean of
+  a function with values in `[0, 1]` is sub-Gaussian with variance proxy `1 / (4n)`.
 * `TauCeti.measureReal_abs_empiricalMean_sub_integral_ge_le`: Hoeffding's inequality for the
   empirical mean of a function with values in `[0, 1]`.
 * `TauCeti.measureReal_exists_abs_empiricalMean_sub_integral_ge_le`: its uniform version over a
@@ -42,6 +45,17 @@ namespace TauCeti
 
 variable {Z ι : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P] {n : ℕ}
 
+/-- **The empirical mean is sub-Gaussian.** For a function `g` with values in `[0, 1]` and an
+i.i.d. sample of size `n ≠ 0` from a probability law `P`, the deviation of the empirical mean of `g`
+from its mean has a sub-Gaussian moment generating function with variance proxy `1 / (4n)`. -/
+theorem hasSubgaussianMGF_empiricalMean_sub_integral (hn : n ≠ 0) {g : Z → ℝ}
+    (hgm : AEMeasurable g P) (hg : ∀ᵐ w ∂P, g w ∈ Icc 0 1) :
+    HasSubgaussianMGF (fun z ↦ empiricalMean g z - ∫ w, g w ∂P) (4 * n : ℝ≥0)⁻¹
+      (Measure.pi fun _ : Fin n ↦ P) :=
+  (PACBayes.hasSubgaussianMGF_empiricalRisk_sub_risk (ℓ := fun (_ : Unit) ↦ g) (θ := ()) hn hgm
+    hg).congr (ae_of_all _ fun z ↦ by
+      simp [PACBayes.empiricalRisk_def, PACBayes.risk_def, empiricalMean_def])
+
 /-- **Hoeffding's inequality for an empirical mean.** For a function `g` with values in `[0, 1]`
 and an i.i.d. sample of size `n` from a probability law `P`, the empirical mean of `g` deviates
 from its mean by at least `ε ≥ 0` with probability at most `2 exp (-2 n ε²)`. -/
@@ -51,13 +65,8 @@ theorem measureReal_abs_empiricalMean_sub_integral_ge_le {g : Z → ℝ} (hgm : 
       2 * Real.exp (-(2 * n * ε ^ 2)) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simpa using measureReal_le_one.trans one_le_two
-  -- the deviation is sub-Gaussian with variance proxy `1 / (4n)`
-  have hsub : HasSubgaussianMGF (fun z ↦ empiricalMean g z - ∫ w, g w ∂P) (4 * n : ℝ≥0)⁻¹
-      (Measure.pi fun _ : Fin n ↦ P) :=
-    (PACBayes.hasSubgaussianMGF_empiricalRisk_sub_risk (ℓ := fun (_ : Unit) ↦ g) (θ := ()) hn hgm
-      hg).congr (ae_of_all _ fun z ↦ by
-        simp [PACBayes.empiricalRisk_def, PACBayes.risk_def, empiricalMean_def])
-  refine (hsub.measureReal_abs_ge_le hε).trans_eq ?_
+  refine ((hasSubgaussianMGF_empiricalMean_sub_integral hn hgm hg).measureReal_abs_ge_le
+    hε).trans_eq ?_
   congr 2
   push_cast
   field_simp
@@ -87,30 +96,21 @@ theorem measureReal_exists_sqrt_lt_abs_empiricalMean_sub_integral_le [Fintype ι
     (Measure.pi fun _ : Fin n ↦ P).real {z | ∃ j,
       √(Real.log (2 * Fintype.card ι / δ) / (2 * n)) < |empiricalMean (g j) z - ∫ w, g j w ∂P|} ≤
         δ := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simpa using hδ.le
-  rcases le_or_gt 1 δ with hδ1 | hδ1
-  · exact measureReal_le_one.trans hδ1
-  set N : ℝ := (Fintype.card ι : ℝ)
-  have hN : 1 ≤ N := Nat.one_le_cast.2 Fintype.card_pos
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  -- the deviation level `t` at which the union bound equals `δ`
-  set a := Real.log (2 * N / δ)
-  have ha : 0 < a := Real.log_pos <| by
-    rw [lt_div_iff₀ hδ]
-    linarith
-  set t := √(a / (2 * n))
-  have ht2 : t ^ 2 = a / (2 * n) := Real.sq_sqrt (by positivity)
-  have hsub : {z : Fin n → Z | ∃ j, t < |empiricalMean (g j) z - ∫ w, g j w ∂P|} ⊆
-      {z | ∃ j, t ≤ |empiricalMean (g j) z - ∫ w, g j w ∂P|} := by
-    rintro z ⟨j, hj⟩
-    exact ⟨j, hj.le⟩
-  calc _ ≤ _ := measureReal_mono hsub
-    _ ≤ 2 * N * Real.exp (-(2 * n * t ^ 2)) :=
-      measureReal_exists_abs_empiricalMean_sub_integral_ge_le hgm hg (Real.sqrt_nonneg _)
-    _ = δ := by
-      rw [ht2, show 2 * (n : ℝ) * (a / (2 * n)) = a by field_simp [hn'], Real.exp_neg,
-        Real.exp_log (by positivity)]
-      field_simp
+  set b := Real.log (2 * Fintype.card ι / δ)
+  -- the level is the square-root threshold of the sub-Gaussian tail with proxy `1 / (4n)`
+  have hthr : √(b / (2 * n)) = √(2 * ((4 * n : ℝ≥0)⁻¹ : ℝ≥0) * b) := by
+    congr 1
+    push_cast
+    field_simp
+    ring
+  rw [hthr, ofPred_exists]
+  refine ((Measure.pi fun _ : Fin n ↦ P).measureReal_iUnion_fintype_le_card_mul fun j ↦
+    (hasSubgaussianMGF_empiricalMean_sub_integral hn.ne' (hgm j) (hg j)).measureReal_abs_gt_sqrt_le
+      b).trans ?_
+  rcases (Fintype.card ι).eq_zero_or_pos with hι | hι
+  · simpa [hι] using hδ.le
+  refine le_of_eq ?_
+  rw [Real.exp_neg, Real.exp_log (by positivity)]
+  field_simp
 
 end TauCeti
