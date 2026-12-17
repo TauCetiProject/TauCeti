@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
@@ -36,6 +37,10 @@ the all-ones matrix of size `a`.
   `A(K_m) ⊗ₖ J_a`, with `J_a` the all-ones matrix.
 * `SimpleGraph.degree_completeMultipartiteGraph`: in Mathlib's `completeMultipartiteGraph P`, a
   vertex of part `i` has degree `n - |Pᵢ|`, with `n` the number of vertices.
+* `SimpleGraph.isCompleteMultipartite_compl_iff`: the complement of `G` is complete multipartite
+  exactly when adjacency in `G` is transitive on distinct vertices.
+* `SimpleGraph.adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl`: distinct reachable
+  vertices are adjacent when the complement is complete multipartite.
 
 The degree formula for `completeMultipartiteGraph` is adapted from
 `ASGT/GraphSpectra/Families.lean` (`degree_completeMultipartiteGraph`) of B. Braams, `lean-ASGT`
@@ -102,5 +107,59 @@ theorem degree_completeMultipartiteGraph {ι : Type*} [Fintype ι] (P : ι → T
   rw [← ncard_neighborSet, neighborSet_comap, neighborSet_top, Set.preimage_compl,
     ← Set.range_sigmaMk, Set.ncard_compl, Set.ncard_range_of_injective sigma_mk_injective,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+
+/-! ### Transitive adjacency -/
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- The complement of `G` is complete multipartite exactly when adjacency in `G` is transitive on
+distinct vertices: `G` is a disjoint union of complete graphs. -/
+theorem isCompleteMultipartite_compl_iff :
+    Gᶜ.IsCompleteMultipartite ↔ ∀ ⦃u v w⦄, G.Adj u v → G.Adj v w → u ≠ w → G.Adj u w := by
+  have hcompl (u v : V) : ¬Gᶜ.Adj u v ↔ u = v ∨ G.Adj u v := by
+    rw [compl_adj]
+    tauto
+  refine ⟨fun h u v w huv hvw hne ↦ ?_, fun h ↦ ⟨fun u v w huv hvw ↦ ?_⟩⟩
+  · exact ((hcompl u w).1 (h.trans u v w ((hcompl u v).2 (.inr huv))
+      ((hcompl v w).2 (.inr hvw)))).resolve_left hne
+  · rw [hcompl] at huv hvw ⊢
+    grind
+
+/-- If the complement of `G` is complete multipartite, then two vertices of `G` are adjacent
+exactly when they are distinct and in the same connected component. -/
+theorem adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl
+    (h : Gᶜ.IsCompleteMultipartite) {u v : V} :
+    G.Adj u v ↔ u ≠ v ∧ G.Reachable u v := by
+  refine ⟨fun huv ↦ ⟨huv.ne, huv.reachable⟩, fun ⟨hne, ⟨p⟩⟩ ↦ ?_⟩
+  have key {a b : V} (p : G.Walk a b) : a ≠ b → G.Adj a b := by
+    induction p with
+    | nil => exact fun h ↦ (h rfl).elim
+    | @cons a c b hac _ ih =>
+      intro hab
+      rcases eq_or_ne c b with rfl | hcb
+      · exact hac
+      · exact isCompleteMultipartite_compl_iff.1 h hac (ih hcb) hab
+  exact key p hne
+
+variable {W : Type*} {H : SimpleGraph W}
+
+/-- Two disjoint unions of complete graphs are isomorphic when their components correspond with
+equal sizes. -/
+theorem nonempty_iso_of_card_component_eq [Finite V] [Finite W]
+    (hG : Gᶜ.IsCompleteMultipartite) (hH : Hᶜ.IsCompleteMultipartite)
+    (σ : G.ConnectedComponent ≃ H.ConnectedComponent)
+    (hσ : ∀ c, Nat.card {w // H.connectedComponentMk w = σ c} =
+      Nat.card {v // G.connectedComponentMk v = c}) : Nonempty (G ≃g H) := by
+  let e (c : G.ConnectedComponent) :
+      {v // G.connectedComponentMk v = c} ≃ {w // H.connectedComponentMk w = σ c} :=
+    (Finite.card_eq.1 (hσ c).symm).some
+  let φ : V ≃ W := (Equiv.sigmaFiberEquiv G.connectedComponentMk).symm.trans
+    ((σ.sigmaCongr e).trans (Equiv.sigmaFiberEquiv H.connectedComponentMk))
+  have hφ (v : V) : H.connectedComponentMk (φ v) = σ (G.connectedComponentMk v) :=
+    (e (G.connectedComponentMk v) ⟨v, rfl⟩).property
+  refine ⟨⟨φ, fun {u v} ↦ ?_⟩⟩
+  rw [adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl hG,
+    adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl hH, φ.injective.ne_iff,
+    ← ConnectedComponent.eq, ← ConnectedComponent.eq, hφ, hφ, σ.injective.eq_iff]
 
 end SimpleGraph
