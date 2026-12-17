@@ -63,6 +63,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 
 * `TauCeti.BalancedProduct.mk_toRightTranslation_eq_mk_toRightTranslation_iff`: when two classes
   agree.
+* `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
+  is `g K_z g⁻¹`.
 * `TauCeti.BalancedProduct.orbitProj_eq_orbitProj_iff`,
   `TauCeti.BalancedProduct.orbitRelQuotientEquivRightTranslation`: the fibres of the projection
   onto `Z ⧸ K` are the `G`-orbits.
@@ -279,6 +281,23 @@ instance [IsCancelSMul K Z] : IsCancelSMul G (BalancedProduct K K.RightTranslati
       obtain rfl : h = 1 := IsCancelSMul.right_cancel' h 1 z (by simp [hz])
       -- Now `k g = k' g`, so `k = k'`.
       simpa using hg.symm
+
+open MulAction in
+/-- **Stabilizers in `G ×_K Z`.** The stabilizer of `[g, z]` in `G` is the conjugate by `g` of the
+stabilizer of `z` in `K`: `G_[g, z] = g K_z g⁻¹`. -/
+theorem stabilizer_mk_toRightTranslation (g : G) (z : Z) :
+    stabilizer G (mk K (K.toRightTranslation g) z) =
+      ((stabilizer K z).map K.subtype).map (MulAut.conj g).toMonoidHom := by
+  have h1 : stabilizer G (mk K (K.toRightTranslation 1) z) = (stabilizer K z).map K.subtype := by
+    ext h
+    rw [mem_stabilizer_iff, smul_mk_toRightTranslation, mul_one,
+      mk_toRightTranslation_eq_mk_toRightTranslation_iff]
+    refine ⟨fun ⟨k, hk, hkz⟩ ↦ ⟨k⁻¹, ?_, ?_⟩, fun ⟨k, hk, hkh⟩ ↦ ⟨k⁻¹, ?_, ?_⟩⟩
+    · rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
+    · rw [← hk, one_mul, Subgroup.coe_subtype, Subgroup.coe_inv]
+    · rw [← hkh, one_mul, Subgroup.coe_subtype, Subgroup.coe_inv, inv_inv]
+    · rw [inv_smul_eq_iff, mem_stabilizer_iff.mp hk]
+  rw [← h1, ← stabilizer_smul_eq_stabilizer_map_conj, smul_mk_toRightTranslation, mul_one]
 
 /-! ### The projection onto `G ⧸ K` -/
 
