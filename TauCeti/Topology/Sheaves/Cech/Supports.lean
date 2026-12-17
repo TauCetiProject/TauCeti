@@ -276,6 +276,13 @@ theorem supportedSectionsMap_app_app_comp_supportedSectionsι_app_app {S S' : Cl
       ((supportedSectionsι A S).app P).app W :=
   congr_app (congr_app (supportedSectionsMap_comp_supportedSectionsι h) P) W
 
+/-- Enlarging the support from `S` to `S'` and then to `S''` is enlarging it from `S` to `S''`. -/
+@[reassoc (attr := simp)]
+theorem supportedSectionsMap_comp_supportedSectionsMap {S S' S'' : Closeds X} (h : S ≤ S')
+    (h' : S' ≤ S'') :
+    supportedSectionsMap A h ≫ supportedSectionsMap A h' = supportedSectionsMap A (h.trans h') := by
+  simp [← cancel_mono (supportedSectionsι A S'')]
+
 variable (A) in
 /-- The presheaves of sections with supports, as a functor of the closed support, whose maps are
 the support enlargements. -/
@@ -284,7 +291,7 @@ def supportedSectionsClosedsFunctor : Closeds X ⥤ ((Opens X)ᵒᵖ ⥤ A) ⥤ 
   obj := supportedSections A
   map f := supportedSectionsMap A (leOfHom f)
   map_id S := by simp [← cancel_mono (supportedSectionsι A S)]
-  map_comp {_ _ S''} _ _ := by simp [← cancel_mono (supportedSectionsι A S'')]
+  map_comp _ _ := by simp
 
 instance : Mono ((supportedSectionsι A S).app P) :=
   have : ∀ W, Mono (((supportedSectionsι A S).app P).app W) := fun ⟨_⟩ ↦ inferInstance

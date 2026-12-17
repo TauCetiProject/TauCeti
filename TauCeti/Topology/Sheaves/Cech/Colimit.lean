@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Colimit
@@ -45,6 +46,9 @@ global sections `F(X)`.
   augmentation of the Čech complex of any point-neighborhood cover, followed by its structure map.
 * `TauCeti.Topology.cechCohomologyZeroIso_hom_naturality`: the identification in degree `0` is
   natural in the sheaf.
+* `TauCeti.Topology.exists_homologyMap_cechComplexMap_apply_eq_zero`: a class of a
+  point-neighborhood cover with zero image in the Čech cohomology of a presheaf of modules is
+  killed by passing to some refinement.
 
 ## References
 
@@ -151,6 +155,29 @@ lemma sectionsIsoCechZero_hom_naturality {G : Sheaf (Opens.grothendieckTopology 
   exact (Sheaf.ΓNatIsoSheafSections _ _ isTerminalTop).hom.naturality_assoc f _
 
 end GlobalSections
+
+/-- **A Čech class vanishing in the colimit vanishes on a refinement.** If the class `a` of a
+point-neighborhood cover `U` in the Čech cohomology of a presheaf of modules `P` has zero image in
+the colimit over all point-neighborhood covers, then it is killed by the map induced by some
+refinement of `U`. -/
+theorem exists_homologyMap_cechComplexMap_apply_eq_zero {R : Type u} [Ring R]
+    {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R} (U : PointOpenCover X)
+    (a : ((cechComplexFunctor U.opens).obj P).homology n)
+    (ha : (TauCeti.CategoryTheory.cechCohomologyι PointOpenCover.toFormalCoproduct
+      (fun _ _ h ↦ h) n U).app P a = 0) :
+    ∃ (V : PointOpenCover X) (φ : V.toFormalCoproduct ⟶ U.toFormalCoproduct),
+      HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexMap P φ) n a = 0 := by
+  rw [TauCeti.CategoryTheory.cechCohomologyι_app] at ha
+  -- the diagram is stated through a generic functor, as unifying `Concrete.colimit_rep_eq_zero`
+  -- with the Čech cohomology diagram directly times out
+  have key (F : PointOpenCover X ⥤ ModuleCat.{u} R) (j : PointOpenCover X) (x : F.obj j)
+      (hx : colimit.ι F j x = 0) : ∃ (j' : PointOpenCover X) (f : j ⟶ j'), F.map f x = 0 :=
+    Concrete.colimit_rep_eq_zero.{u, u} R F j x hx
+  obtain ⟨V, f, hf⟩ := key _ U _ ha
+  refine ⟨V, (leOfHom f).some, ?_⟩
+  rw [← TauCeti.CategoryTheory.cechCohomologyDiagram_flip_obj_map (A := ModuleCat.{u} R)
+    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n P f]
+  exact hf
 
 end TauCeti.Topology
 

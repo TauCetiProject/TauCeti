@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Compactness.Paracompact
 public import TauCeti.Topology.Sheaves.Cech.OpenSubspace
 public import TauCeti.Topology.Sheaves.ExtensionByZero
+import TauCeti.Topology.Sheaves.Cech.Supports.Shrinking
 
 /-!
 # Čech cohomology with supports of an extension by zero
@@ -31,9 +33,13 @@ map
 
 (`TopologicalSpace.Opens.compactSupportCechCohomologyExtendByZero`). On the classes supported in a
 compact subset `K` of `U` it is the inverse of the isomorphism `Hⁿ_K(X; j_! F) ≅ Hⁿ_K(U; F)`
-followed by the structure map of `K`. By Pardon's Lemma A.4.7 it is an isomorphism; that statement
-is not proved in this file, since the colimit defining the target also runs over the compact
-subsets of `X` that are not contained in `U`.
+followed by the structure map of `K`. By Pardon's Lemma A.4.7 it is an isomorphism, for sheaves of
+modules on a paracompact Hausdorff space
+(`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`): the colimit defining the
+target also runs over the compact subsets of `X` that are not contained in `U`, but since the
+stalks of `j_! F` vanish outside `U`, the classes supported in such a compact subset, and their
+vanishing, already live on a compact subset of `U`
+(`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`).
 
 ## Main definitions
 
@@ -42,6 +48,12 @@ subsets of `X` that are not contained in `U`.
   on `U`.
 * `TopologicalSpace.Opens.compactSupportCechCohomologyExtendByZero`: the map
   `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)`, natural in `F`.
+
+## Main results
+
+* `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`: Pardon's Lemma A.4.7,
+  `Hⁿ_c(U; F) ≅ Hⁿ_c(X; j_! F)` for a sheaf of modules `F` on an open subset `U` of a paracompact
+  Hausdorff space `X`.
 
 ## References
 
@@ -200,5 +212,30 @@ theorem compactSupportCechCohomologyExtendByZero_naturality
     ((compactSupportCechCohomology _ A n).map_comp_assoc _ _ _).trans <|
     (_ ≫= U.compactSupportCechCohomologyExtend_naturality n _ ((U.extendByZero A).map φ).hom).trans
       (Category.assoc _ _ _).symm
+
+section ModuleCat
+
+variable [ParacompactSpace X] {R : Type u} [Ring R]
+
+/-- **Pardon's Lemma A.4.7.** On a paracompact Hausdorff space `X`, for an open subset `U` and a
+sheaf of modules `F` on `U`, the map `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)` is an isomorphism in every
+degree. -/
+theorem isIso_compactSupportCechCohomologyExtendByZero
+    (F : Sheaf (Opens.grothendieckTopology U) (ModuleCat.{u} R)) :
+    IsIso (U.compactSupportCechCohomologyExtendByZero n F) := by
+  -- the stalks of `j_! F` vanish outside `U`
+  have hext := U.isIso_compactSupportCechCohomologyExtend ((U.extendByZero _).obj F).obj n
+    ((U.extendByZero _).obj F).property fun _ hx ↦ U.isZero_stalk_extendByZero_obj F hx
+  -- the unit `F ≅ (j_! F)|_U` is an isomorphism. Instance search does not see this through
+  -- `compactSupportCechCohomology`, whose site is that of `(Opens.toTopCat X).obj U` rather than
+  -- of `U`, so the instance is passed explicitly
+  have hunit : IsIso ((sheafToPresheaf _ (ModuleCat.{u} R)).map
+      ((U.extendByZeroCompSheafRestrictIso (ModuleCat.{u} R)).inv.app F)) :=
+    inferInstance
+  rw [compactSupportCechCohomologyExtendByZero]
+  exact IsIso.comp_isIso' (@Functor.map_isIso _ _ _ _ _ _
+    (compactSupportCechCohomology ((Opens.toTopCat X).obj U) (ModuleCat.{u} R) n) _ hunit) hext
+
+end ModuleCat
 
 end TopologicalSpace.Opens
