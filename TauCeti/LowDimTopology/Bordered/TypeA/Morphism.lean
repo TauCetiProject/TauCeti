@@ -56,8 +56,9 @@ structure for strictly unital modules.
   `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: composites of
   homomorphisms induce composites of chain maps up to homotopy.
 * `TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor` and
-  `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module,
-  induced maps take values in `M ⊗ N'` and composite homotopies in `M ⊗ N''`.
+  `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module
+  with cycle idempotents, induced maps and composite homotopies land in the box product if
+  the final matrix has columns fixed by the target idempotents.
 * `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_act_eq_zero`,
   `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_isBounded` and
   `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_lt`: the identity morphism induces the identity
@@ -657,32 +658,53 @@ variable {X'' : Type*} [Fintype X''] [DecidableEq X'']
   {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'} {N'' : TypeDStructure d ι X''}
   {Mm : UngradedAInfinityRightModule d M}
 
-/-- **A morphism induces a map into the box tensor product over the idempotents** when `M` is
-strictly unital and the idempotents are cycles, over a ring of characteristic two: `T_F` takes
-values in `M ⊗ N'`, since the idempotent of `z` is a right unit for the column `z` of
-`fromBlocks δ F 0 δ'`. -/
-theorem typeABoxMap_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
-    (hι : ∀ s, d (ι s) = 0) {F : Matrix X X' A} (hF : F ∈ morphisms N N') (φ : X → M) :
+section Support
+
+variable [CharP R 2] {d' : A →ₗ[R] A} {Mm' : UngradedAInfinityRightModule d' M}
+
+/-- The induced map lands in the box product if the target idempotents fix the columns of
+`F` and the positive-length operations agree with those of a strictly unital module for which
+the idempotents are cycles. -/
+theorem typeABoxMap_mem_typeABoxTensor_of_act_succ_eq (hMm' : Mm'.IsStrictlyUnital ι)
+    (hact : ∀ n, Mm.act (n + 1) = Mm'.act (n + 1)) (hι : ∀ s, d' (ι s) = 0)
+    {F : Matrix X X' A} (hF : F * N'.idMorphism = F) (φ : X → M) :
     typeABoxMap N N' Mm F φ ∈ N'.typeABoxTensor Mm := mem_typeABoxTensor_iff.mpr fun z => by
   rw [typeABoxMap_apply]
-  refine hMm.act_one_matrix_twistedDifferential_apply (X ⊕ X') (hι _) ?_ (map_zero _)
+  refine hMm'.act_one_matrix_twistedDifferential_apply_of_act_succ_eq (X ⊕ X') hact (hι _) ?_
+    (fun _ => by simp)
   rintro (x | x)
-  exacts [(mem_morphisms_iff.mp hF x z).2, N'.coeff_mul_idem x z]
+  exacts [mul_idMorphism_eq_self_iff.mp hF x z, N'.coeff_mul_idem x z]
 
-/-- **The homotopy between composites takes values in the box tensor product over the
-idempotents** when `M` is strictly unital and the idempotents are cycles, over a ring of
-characteristic two: for a matrix `F` and a morphism `G` from `N'` to `N''`,
-`TauCeti.TypeDStructure.typeABoxCompHomotopy` takes values in `M ⊗ N''`, since the idempotent of
-`z` is a right unit for the column `z` of its block upper-triangular matrix. -/
-theorem typeABoxCompHomotopy_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
-    (hι : ∀ s, d (ι s) = 0) (F : Matrix X X' A) {G : Matrix X' X'' A}
-    (hG : G ∈ morphisms N' N'') (φ : X → M) :
+/-- For a strictly unital module with cycle idempotents, `T_F` lands in the box product whenever
+the target idempotents fix the columns of `F`. -/
+theorem typeABoxMap_mem_typeABoxTensor (hMm : Mm.IsStrictlyUnital ι)
+    (hι : ∀ s, d (ι s) = 0) {F : Matrix X X' A} (hF : F * N'.idMorphism = F) (φ : X → M) :
+    typeABoxMap N N' Mm F φ ∈ N'.typeABoxTensor Mm :=
+  typeABoxMap_mem_typeABoxTensor_of_act_succ_eq hMm (fun _ => rfl) hι hF φ
+
+/-- The composite homotopy lands in the box product if the final idempotents fix the columns
+of `G` and the positive-length operations agree with those of a strictly unital module for
+which the idempotents are cycles. -/
+theorem typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq (hMm' : Mm'.IsStrictlyUnital ι)
+    (hact : ∀ n, Mm.act (n + 1) = Mm'.act (n + 1)) (hι : ∀ s, d' (ι s) = 0)
+    (F : Matrix X X' A) {G : Matrix X' X'' A} (hG : G * N''.idMorphism = G) (φ : X → M) :
     typeABoxCompHomotopy N N' N'' Mm F G φ ∈ N''.typeABoxTensor Mm :=
   mem_typeABoxTensor_iff.mpr fun z => by
-  rw [typeABoxCompHomotopy_apply]
-  refine hMm.act_one_matrix_twistedDifferential_apply (X ⊕ (X' ⊕ X'')) (hι _) ?_ (map_zero _)
-  rintro (_ | x | x)
-  exacts [zero_mul _, (mem_morphisms_iff.mp hG x z).2, N''.coeff_mul_idem x z]
+    rw [typeABoxCompHomotopy_apply]
+    refine hMm'.act_one_matrix_twistedDifferential_apply_of_act_succ_eq (X ⊕ (X' ⊕ X'')) hact
+      (hι _) ?_ (fun _ => by simp)
+    rintro (_ | x | x)
+    exacts [zero_mul _, mul_idMorphism_eq_self_iff.mp hG x z, N''.coeff_mul_idem x z]
+
+/-- For a strictly unital module with cycle idempotents, the composite homotopy for `F` and `G`
+lands in the box product whenever the final idempotents fix the columns of `G`. -/
+theorem typeABoxCompHomotopy_mem_typeABoxTensor (hMm : Mm.IsStrictlyUnital ι)
+    (hι : ∀ s, d (ι s) = 0) (F : Matrix X X' A) {G : Matrix X' X'' A}
+    (hG : G * N''.idMorphism = G) (φ : X → M) :
+    typeABoxCompHomotopy N N' N'' Mm F G φ ∈ N''.typeABoxTensor Mm :=
+  typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq hMm (fun _ => rfl) hι F hG φ
+
+end Support
 
 /-- The operations of arity at least three of the matrix module of `X ⊕ X` vanish when one input
 is the off-diagonal block `fromBlocks 0 I 0 0`, for a strictly unital module: along every path its

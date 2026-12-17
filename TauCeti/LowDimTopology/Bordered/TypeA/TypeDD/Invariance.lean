@@ -68,37 +68,27 @@ section Rows
 
 open UngradedAInfinityRightModule
 
-/-- An off-diagonal entry is a finite sum of positive-length terms, possibly the empty sum. -/
-private theorem exists_sum_twistedDifferential_inr
-    (β : Matrix (Y ⊕ Y') (Y ⊕ Y') (A ⊗[R] B)) :
-    ∃ s : Finset ℕ, 0 ∉ s ∧ ∀ (φ : Y → B ⊗[R] M) (z : Y'),
-      ((Mm.lTensor hB).matrix (Y ⊕ Y')).twistedDifferential β (Sum.elim φ 0) (.inr z) =
-        ∑ n ∈ s, (Mm.lTensor hB).matrixAct (Y ⊕ Y') n (fun _ => β) (Sum.elim φ 0) (.inr z) := by
-  by_cases hfin : (Function.support fun n =>
-      ((Mm.lTensor hB).matrix (Y ⊕ Y')).act n fun _ => β).Finite
-  · refine ⟨hfin.toFinset.erase 0, notMem_erase _ _, fun φ z => ?_⟩
-    rw [twistedDifferential_def, finsum_eq_sum _ hfin, LinearMap.sum_apply, Finset.sum_apply]
-    -- A length-zero path cannot go from the left summand to the right.
-    simp only [matrix_act]
-    symm
-    apply sum_erase
-    simp [matrixAct_zero_apply]
-  · refine ⟨∅, notMem_empty _, fun φ z => ?_⟩
-    rw [twistedDifferential_def, finsum_of_infinite_support hfin, LinearMap.zero_apply,
-      Pi.zero_apply, sum_empty]
-
 /-- The off-diagonal block of a twisted differential commutes with left multiplication by `B`. -/
 private theorem twistedDifferential_lTensor_smul_inr
     (β : Matrix (Y ⊕ Y') (Y ⊕ Y') (A ⊗[R] B)) (b : B) (φ : Y → B ⊗[R] M) (z : Y') :
     ((Mm.lTensor hB).matrix (Y ⊕ Y')).twistedDifferential β (Sum.elim (b • φ) 0) (.inr z) =
       b • ((Mm.lTensor hB).matrix (Y ⊕ Y')).twistedDifferential β (Sum.elim φ 0) (.inr z) := by
-  obtain ⟨s, hs, hβ⟩ := exists_sum_twistedDifferential_inr hB Mm β
-  rw [hβ, hβ, smul_sum]
-  refine sum_congr rfl fun n hn => ?_
-  have hn' : n ≠ 0 := ne_of_mem_of_not_mem hn hs
-  simp only [matrixAct_apply, smul_sum, smul_ite, smul_zero]
-  refine sum_congr rfl fun x _ => ?_
-  cases x 0 <;> simp [lTensor_act_smul, hn']
+  rw [twistedDifferential_def]
+  by_cases hfin : (Function.support fun n =>
+      ((Mm.lTensor hB).matrix (Y ⊕ Y')).act n fun _ => β).Finite
+  · rw [finsum_eq_sum _ hfin]
+    simp only [LinearMap.sum_apply, Finset.sum_apply, smul_sum, matrix_act]
+    refine sum_congr rfl fun n _ => ?_
+    cases n with
+    | zero =>
+      -- A length-zero path cannot go from the left summand to the right.
+      simp [matrixAct_zero_apply]
+    | succ n =>
+      simp only [matrixAct_apply, smul_sum, smul_ite, smul_zero]
+      refine sum_congr rfl fun x _ => ?_
+      cases x 0 <;> simp [lTensor_act_smul]
+  · rw [finsum_of_infinite_support hfin]
+    simp
 
 /-- The row map `T_F` induced by any matrix `F` commutes with left multiplication by `B`. -/
 theorem typeABoxMap_lTensor_smul
@@ -187,66 +177,27 @@ section Support
 
 open UngradedAInfinityRightModule
 
-/-- The operations with at least one algebra input are independent of the differential on `B`. -/
-private theorem lTensor_act_succ_eq {dB' : B →ₗ[R] B} (hB' : IsUngradedDGAlgebra dB') (n : ℕ) :
-    (Mm.lTensor hB).act (n + 1) = (Mm.lTensor hB').act (n + 1) := by
-  refine MultilinearMap.ext_tmul (R := R) (ι := Fin (n + 1)) (A := A) (B := B)
-    (N := B ⊗[R] M →ₗ[R] B ⊗[R] M) fun a b => ?_
-  exact TensorProduct.ext' fun b₀ m => by simp
-
 include hMm hιA
-
-/-- An off-diagonal block lands in the summand specified by a right unit of its column. -/
-private theorem act_one_twistedDifferential_inr
-    (β : Matrix (Y ⊕ Y') (Y ⊕ Y') (A ⊗[R] B)) (φ : Y → B ⊗[R] M) (z : Y')
-    (s : S) (b : B) (hβ : ∀ y, β y (.inr z) * (ιA s ⊗ₜ[R] b) = β y (.inr z)) :
-    (Mm.lTensor hB).act 1 (fun _ => ιA s ⊗ₜ[R] b)
-        (((Mm.lTensor hB).matrix (Y ⊕ Y')).twistedDifferential β (Sum.elim φ 0) (.inr z)) =
-      ((Mm.lTensor hB).matrix (Y ⊕ Y')).twistedDifferential β (Sum.elim φ 0) (.inr z) := by
-  -- Use the zero differential on B in positive length so that the right unit is a cycle.
-  have h₀ : IsUngradedDGAlgebra (0 : B →ₗ[R] B) := ⟨by simp, by simp⟩
-  have hunit := IsStrictlyUnital.lTensor (ιB := id) Mm h₀ hMm
-  obtain ⟨u, hu, hsum⟩ := exists_sum_twistedDifferential_inr hB Mm β
-  rw [hsum, map_sum]
-  refine sum_congr rfl fun n hn => ?_
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (ne_of_mem_of_not_mem hn hu)
-  rw [matrixAct_apply, map_sum]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs with hx
-  · have he := hβ (x (Fin.last n).castSucc)
-    rw [← hx, ← Fin.succ_last] at he
-    rw [lTensor_act_succ_eq (Mm := Mm) hB h₀ 0, lTensor_act_succ_eq (Mm := Mm) hB h₀ n]
-    have h := hunit.act_one_act (s := (s, b)) (n := n)
-      (ungradedTensorDifferential_tmul_eq_zero (hιA s) (LinearMap.zero_apply _))
-      (fun i => β (x i.castSucc) (x i.succ)) (Sum.elim φ 0 (x 0))
-    simpa only [id_eq, he, Function.update_eq_self] using h
-  · exact map_zero _
 
 /-- The row map lands in the box product over the idempotents of its target. -/
 private theorem typeABoxMap_lTensor_mem {F : Matrix Y Y' (A ⊗[R] B)}
     (hF : F * N'.idMorphism = F) (ψ : Y → B ⊗[R] M) :
     typeABoxMap N N' (Mm.lTensor hB) F ψ ∈ N'.typeABoxTensor (Mm.lTensor hB) :=
-  mem_typeABoxTensor_iff.mpr fun z => by
-    rw [typeABoxMap_apply]
-    refine act_one_twistedDifferential_inr hB hMm hιA _ _ _ _ _ ?_
-    rintro (y | y)
-    · simpa only [idMorphism_def, Matrix.mul_diagonal, Matrix.fromBlocks_apply₁₂] using
-        congrFun (congrFun hF y) z
-    · exact N'.coeff_mul_idem y z
+  -- All B-idempotents are cycles for the zero differential, which leaves positive lengths intact.
+  let h₀ : IsUngradedDGAlgebra (0 : B →ₗ[R] B) := ⟨by simp, by simp⟩
+  typeABoxMap_mem_typeABoxTensor_of_act_succ_eq (IsStrictlyUnital.lTensor Mm h₀ hMm)
+    (Mm.lTensor_act_succ_eq hB h₀)
+    (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (LinearMap.zero_apply _)) hF ψ
 
 /-- The composite-homotopy operator lands in the box product over the final idempotents. -/
 private theorem typeABoxCompHomotopy_lTensor_mem [DecidableEq Y''] (F : Matrix Y Y' (A ⊗[R] B))
     {G : Matrix Y' Y'' (A ⊗[R] B)} (hG : G * N''.idMorphism = G) (ψ : Y → B ⊗[R] M) :
     typeABoxCompHomotopy N N' N'' (Mm.lTensor hB) F G ψ ∈
       N''.typeABoxTensor (Mm.lTensor hB) :=
-  mem_typeABoxTensor_iff.mpr fun z => by
-    rw [typeABoxCompHomotopy_apply]
-    refine act_one_twistedDifferential_inr hB hMm hιA _ _ _ _ _ ?_
-    rintro (_ | y | y)
-    · exact zero_mul _
-    · simpa only [idMorphism_def, Matrix.mul_diagonal, Matrix.fromBlocks_apply₂₂,
-        Matrix.fromBlocks_apply₁₂] using congrFun (congrFun hG y) z
-    · exact N''.coeff_mul_idem y z
+  let h₀ : IsUngradedDGAlgebra (0 : B →ₗ[R] B) := ⟨by simp, by simp⟩
+  typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq (IsStrictlyUnital.lTensor Mm h₀ hMm)
+    (Mm.lTensor_act_succ_eq hB h₀)
+    (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (LinearMap.zero_apply _)) F hG ψ
 
 end Support
 
@@ -258,18 +209,6 @@ variable [DecidableEq S] [Fintype X]
 
 section Coordinates
 
-/-- Multiplication by the induced matrix gives the coordinates of the image under `T_F`. -/
-private theorem continuationMap_typeABoxTypeDMap (F : Matrix Y Y' (A ⊗[R] B))
-    {φ : N.boxGenerators σ → B} (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
-    continuationMap R B (typeABoxTypeDMap hB Mm N N' σ bM F) φ =
-      N'.ofBoxRow σ bM (typeABoxMap N N' (Mm.lTensor hB) F (N.toBoxRow σ bM φ)) := by
-  classical
-  rw [continuationMap_self_eq_vecMul, Matrix.vecMul_eq_sum]
-  conv_rhs => rw [← univ_sum_single φ, map_sum, map_sum, map_sum]
-  refine sum_congr rfl fun p _ => ?_
-  rw [typeABoxTypeDMap, boxRowMatrix_row, ← map_smul, ← typeABoxMap_lTensor_smul,
-    ← Pi.single_smul, TensorProduct.smul_tmul', smul_eq_mul, hφ, toBoxRow_single]
-
 include hMm hιA hbM
 
 /-- On rows fixed by their `B`-idempotents, multiplication by `M ⊠ F` acts by `T_F` when the
@@ -278,9 +217,9 @@ theorem toBoxRow_continuationMap_typeABoxTypeDMap {F : Matrix Y Y' (A ⊗[R] B)}
     (hF : F * N'.idMorphism = F) {φ : N.boxGenerators σ → B}
     (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
     N'.toBoxRow σ bM (continuationMap R B (typeABoxTypeDMap hB Mm N N' σ bM F) φ) =
-      typeABoxMap N N' (Mm.lTensor hB) F (N.toBoxRow σ bM φ) := by
-  rw [continuationMap_typeABoxTypeDMap hB F hφ,
-    toBoxRow_ofBoxRow hB hbM (typeABoxMap_lTensor_mem hB hMm hιA hF _)]
+      typeABoxMap N N' (Mm.lTensor hB) F (N.toBoxRow σ bM φ) :=
+  toBoxRow_continuationMap_boxRowMatrix hB hbM (typeABoxMap_lTensor_smul hB Mm N N' F)
+    (fun ψ _ => typeABoxMap_lTensor_mem hB hMm hιA hF ψ) hφ
 
 /-- The product of induced matrices represents the composite of the row maps when the intermediate
 idempotents fix the columns of `F`. -/
@@ -288,14 +227,9 @@ private theorem typeABoxTypeDMap_mul_typeABoxTypeDMap [DecidableEq Y''] {F : Mat
     (G : Matrix Y' Y'' (A ⊗[R] B)) (hF : F * N'.idMorphism = F) :
     typeABoxTypeDMap hB Mm N N' σ bM F * typeABoxTypeDMap hB Mm N' N'' σ bM G =
       boxRowMatrix N N'' σ bM (typeABoxMap N' N'' (Mm.lTensor hB) G ∘ₗ
-        typeABoxMap N N' (Mm.lTensor hB) F) := by
-  funext p
-  rw [typeABoxTypeDMap, Matrix.mul_apply_eq_vecMul, ← continuationMap_self_eq_vecMul (R := R),
-    boxRowMatrix_row]
-  have hψ := typeABoxMap_lTensor_mem (N := N) hB hMm hιA hF
-    (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1))
-  rw [continuationMap_typeABoxTypeDMap hB G (ofBoxRow_mul_idem hB hbM hψ),
-    toBoxRow_ofBoxRow hB hbM hψ, boxRowMatrix_row, LinearMap.comp_apply]
+        typeABoxMap N N' (Mm.lTensor hB) F) :=
+  boxRowMatrix_mul_boxRowMatrix hB hbM (fun _ => typeABoxMap_lTensor_mem hB hMm hιA hF _)
+    (typeABoxMap_lTensor_smul hB Mm N' N'' G)
 
 end Coordinates
 
