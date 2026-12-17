@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.Analysis.Normed.Field.Powers
 import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.FieldTheory.PowerDescent
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
@@ -115,33 +116,6 @@ section NonPowerPlace
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- If `x ∈ Kˣ` is not a `p`-th power in `Kˣ`, then `x` remains a non-`p`-th power in any
-finite extension `L / K` of degree coprime to `p`. -/
-private theorem not_exists_pow_eq_of_coprime_finrank {L : Type*} [Field L] [Algebra K L]
-    [FiniteDimensional K L] {p : ℕ} (hp : p ≠ 0) {x : Kˣ}
-    (hx : x ∉ (powMonoidHom p : Kˣ →* Kˣ).range)
-    (hcop : (Module.finrank K L).Coprime p) :
-    ∀ y : L, y ^ p ≠ algebraMap K L x := by
-  intro y hy
-  have hnorm : Algebra.norm K y ^ p = (x : K) ^ Module.finrank K L := by
-    rw [← map_pow, hy, Algebra.norm_algebraMap]
-  have hy0 : Algebra.norm K y ≠ 0 := by
-    intro h0
-    rw [h0, zero_pow hp] at hnorm
-    exact pow_ne_zero _ x.ne_zero hnorm.symm
-  let n : Kˣ := Units.mk0 (Algebra.norm K y) hy0
-  have hn : n ^ p = x ^ Module.finrank K L := Units.ext (by simpa [n] using hnorm)
-  let a : ℤ := Nat.gcdA (Module.finrank K L) p
-  let b : ℤ := Nat.gcdB (Module.finrank K L) p
-  have hab : (Module.finrank K L : ℤ) * a + (p : ℤ) * b = 1 := by
-    have h := Nat.gcd_eq_gcd_ab (Module.finrank K L) p
-    rw [hcop.gcd_eq_one] at h
-    exact h.symm
-  refine hx ⟨n ^ a * x ^ b, ?_⟩
-  rw [powMonoidHom_apply, mul_pow, ← zpow_natCast (n ^ a), ← zpow_mul, mul_comm a, zpow_mul,
-    zpow_natCast, hn, ← zpow_natCast x, ← zpow_mul, ← zpow_natCast (x ^ b), ← zpow_mul,
-    mul_comm b, ← zpow_add, hab, zpow_one]
-
 /-- **A non-`p`-th power in `Kˣ` fails to be a local `p`-th power at a degree-one prime outside
 any finite set.** Let `p` be prime, `T` a finite set of finite places of a number field `K`, and
 `x ∈ Kˣ` not a `p`-th power in `Kˣ`. Then there is a finite place `w ∉ T` of prime absolute norm
@@ -189,29 +163,9 @@ theorem exists_not_mem_range_pow_adicCompletion_of_not_mem_range_pow {p : ℕ} (
     rw [hcard_roots, Finset.card_singleton]
     exact hp.one_lt
   obtain ⟨ζ, hζ_mem, hζ_ne⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard_one
-  have hζ_prim : IsPrimitiveRoot ζ p := by
-    refine (IsPrimitiveRoot.iff_def ζ p).mpr ⟨hmem_roots ζ hζ_mem, fun l hl ↦ ?_⟩
-    by_contra hndvd
-    have hcop : Nat.Coprime l p := (hp.coprime_iff_not_dvd.mpr hndvd).symm
-    let u : ℤ := Nat.gcdA l p
-    let v : ℤ := Nat.gcdB l p
-    have huv : (l : ℤ) * u + (p : ℤ) * v = 1 := by
-      have h := Nat.gcd_eq_gcd_ab l p
-      rw [hcop.gcd_eq_one] at h
-      exact h.symm
-    -- `ζ = ζ ^ (gcd l p) = 1`, contradicting `ζ ≠ 1`.
-    have hζ_unit : IsUnit ζ := isUnit_iff_ne_zero.mpr fun h0 ↦
-      one_ne_zero (by rw [← hmem_roots ζ hζ_mem, h0, zero_pow hp.ne_zero])
-    let ζu : Mˣ := hζ_unit.unit
-    have hζu_p : ζu ^ p = 1 := Units.ext (by simpa [ζu] using hmem_roots ζ hζ_mem)
-    have hζu_l : ζu ^ l = 1 := Units.ext (by simpa [ζu] using hl)
-    have hζu_one : ζu = 1 := by
-      calc ζu = ζu ^ (1 : ℤ) := (zpow_one ζu).symm
-        _ = ζu ^ ((l : ℤ) * u + (p : ℤ) * v) := by rw [huv]
-        _ = (ζu ^ l) ^ u * (ζu ^ p) ^ v := by
-          rw [zpow_add, zpow_mul, zpow_mul, zpow_natCast, zpow_natCast]
-        _ = 1 := by rw [hζu_l, hζu_p, one_zpow, one_zpow, one_mul]
-    exact hζ_ne (Finset.mem_singleton.mpr (congrArg Units.val hζu_one))
+  have hζ_prim : IsPrimitiveRoot ζ p :=
+    IsPrimitiveRoot.iff_orderOf.mpr
+      (orderOf_eq_prime (hmem_roots ζ hζ_mem) fun h ↦ hζ_ne (Finset.mem_singleton.mpr h))
   -- Adjoin `ζ` to obtain `L = K(ζ)` with `HasEnoughRootsOfUnity L p` and `[L : K] < p`.
   let L : IntermediateField K M := IntermediateField.adjoin K {ζ}
   have : NumberField L :=
@@ -245,8 +199,11 @@ theorem exists_not_mem_range_pow_adicCompletion_of_not_mem_range_pow {p : ℕ} (
   obtain ⟨r, hr_root⟩ := Polynomial.Splits.exists_eval_eq_zero hf₂_splits hf₂_deg
   have hr : r ^ p = algebraMap K M (x : K) := by
     simpa [f₂, sub_eq_zero] using hr_root
-  have hr_notMem : r ∉ L := fun hrL ↦
-    not_exists_pow_eq_of_coprime_finrank hp.ne_zero hx hcop ⟨r, hrL⟩ (Subtype.ext hr)
+  have hr_notMem : r ∉ L := fun hrL ↦ by
+    obtain ⟨z, hz⟩ := TauCeti.exists_pow_eq_of_coprime_finrank hcop.symm
+      (y := (⟨r, hrL⟩ : L)) (Subtype.ext hr)
+    exact hx ⟨Units.mk0 z (by rintro rfl; rw [zero_pow hp.ne_zero] at hz; exact x.ne_zero hz.symm),
+      Units.ext hz⟩
   -- Since `M / L` is Galois and `r ∉ L`, some `τ ∈ Gal(M/L)` moves `r`.
   have : IsGalois L M := {}
   have hnot_fix : ¬ ∀ τ : M ≃ₐ[L] M, τ r = r := by
