@@ -13,7 +13,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 # Covariance domination of circular Gaussian sums
 
 Domination of the scalar covariance forms of two finite circular Gaussian sums reverses
-their probabilities on symmetric convex sets and bounds every finite moment with constant
+their probabilities on symmetric convex Borel sets and bounds every finite moment with constant
 one, including exponents below one. The circular coefficients have second absolute moment
 one. The ambient complex normed space may be incomplete and need not be separable.
 
@@ -49,23 +49,13 @@ private def circularRealFamily (x : ι → E) : ι ⊕ ι → E :=
   Sum.elim (fun i ↦ (Real.sqrt 2)⁻¹ • x i)
     (fun i ↦ (Real.sqrt 2)⁻¹ • (Complex.I • x i))
 
-private theorem circularRealFamily_covariance (x : ι → E) (f : StrongDual ℝ E) :
-    ∑ k, |f (circularRealFamily x k)| ^ 2 =
-      (Real.sqrt 2)⁻¹ ^ 2 * ∑ i, ‖(f.extendRCLike : StrongDual ℂ E) (x i)‖ ^ 2 := by
-  have hnorm (v : E) : ‖(f.extendRCLike : StrongDual ℂ E) v‖ ^ 2 =
-      |f v| ^ 2 + |f (Complex.I • v)| ^ 2 := by
-    rw [RCLike.norm_sq_eq_def, f.re_extendRCLike_apply, f.im_extendRCLike_apply]
-    simp [pow_two]
-  simp only [circularRealFamily, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    map_smul, smul_eq_mul, mul_pow, hnorm, Finset.sum_add_distrib,
-    Finset.mul_sum, mul_add, sq_abs]
-
 private theorem circularRealFamily_weakTwo_le (x : ι → E) (y : κ → E)
     (h : ∀ f : StrongDual ℂ E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2)
     (f : StrongDual ℝ E) :
     ∑ i, |f (circularRealFamily x i)| ^ 2 ≤
       ∑ j, |f (circularRealFamily y j)| ^ 2 := by
-  rw [circularRealFamily_covariance, circularRealFamily_covariance]
+  simp only [circularRealFamily, ← RCLike.I_to_complex,
+    StrongDual.sum_sq_apply_sum_elim_smul (𝕜 := ℂ)]
   exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
 
 private theorem identDistrib_complexGaussianSum_real [MeasurableSpace E] [BorelSpace E]
@@ -91,7 +81,7 @@ private theorem identDistrib_complexGaussianSum_real [MeasurableSpace E] [BorelS
     mul_add, add_smul, Finset.sum_add_distrib]
   congr 1 <;> apply Finset.sum_congr rfl <;> intro i _ <;> module
 
-/-- Domination of all complex scalar covariance forms reverses symmetric convex set
+/-- Domination of all complex scalar covariance forms reverses symmetric convex Borel set
 probabilities for finite standard circular Gaussian sums. Convexity is over the real field;
 the set need not be invariant under all complex phases. -/
 theorem complexGaussianSum_measure_ge_of_weakTwo_le (x : ι → E) (y : κ → E)
