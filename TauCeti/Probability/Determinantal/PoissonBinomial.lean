@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.MeasureTheory.Integral.PosSemidef
 public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Distributions.PoissonBinomial.CentralLimit
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.MeasureTheory.Integral.PosSemidef
 import TauCeti.Probability.Distributions.PoissonBinomial.Moments
 import TauCeti.Probability.GeneratingFunction
 
@@ -19,8 +18,9 @@ import TauCeti.Probability.GeneratingFunction
 Let `φ : ι → E → 𝕜` be a finite orthonormal family in `L²(μ)` and let `B` be a window. The
 *window Gram matrix* `G_B = [∫_B φᵢ conj φⱼ dμ]` is positive semidefinite, and so is
 `1 - G_B`, which is the window Gram matrix of the complement of `B`. Its eigenvalues `λₖ`
-therefore lie in `[0, 1]`. The probability-generating function of the number `N(B)` of
-particles of the determinantal ensemble of `φ` in `B` is `det (1 + (z - 1) G_B)`
+therefore lie in `[0, 1]` (`TauCeti.eigenvalues_setIntegral_mul_star_mem_unitInterval`). The
+probability-generating function of the number `N(B)` of particles of the determinantal ensemble
+of `φ` in `B` is `det (1 + (z - 1) G_B)`
 (`TauCeti.integral_pow_particleCount_determinantalEnsemble`), and diagonalizing `G_B` turns it
 into `∏ₖ (1 - λₖ + λₖ z)`, the generating function of a sum of independent Bernoulli variables
 of parameters `λₖ`. Hence `N(B)` has the Poisson-binomial law of the eigenvalues of `G_B`. In
@@ -29,20 +29,19 @@ particular, its mean is `∑ₖ λₖ` and its variance is `∑ₖ λₖ (1 - λ
 The central limit theorem for Poisson-binomial laws then gives the central limit theorem for
 counts of determinantal ensembles: along any sequence of finite determinantal ensembles and
 windows for which the variance of the count tends to infinity, the standardized counts converge
-in distribution to the standard Gaussian law. No condition on the window, the reference
-measure or the generators beyond orthonormality is needed. These are the finite-ensemble
-instances of Corollary 4.2.24 and Theorem 4.2.25 of Anderson–Guionnet–Zeitouni, where `G_B` has
-the same nonzero eigenvalues as the restriction of the kernel to `L²(B)`.
+in distribution to the standard Gaussian law. Each window must be null-measurable, each family
+square-integrable and orthonormal, and each reference measure σ-finite; beyond these, nothing is
+asked of how the windows, the reference measures or the families vary along the sequence. These
+are the finite-ensemble instances of Corollary 4.2.24 and Theorem 4.2.25 of
+Anderson–Guionnet–Zeitouni, where `G_B` has the same nonzero eigenvalues as the restriction of
+the kernel to `L²(B)`.
 
 ## Main results
 
-* `TauCeti.isHermitian_integral_mul_star`, `TauCeti.posSemidef_integral_mul_star`: the matrix of
-  pairwise integrals `∫ φᵢ conj φⱼ` is Hermitian, and positive semidefinite for
-  square-integrable functions.
-* `TauCeti.eigenvalues_setIntegral_mul_star_mem_unitInterval`: for an orthonormal family, the
-  eigenvalues of a window Gram matrix lie in `[0, 1]`.
 * `TauCeti.hasLaw_particleCount_determinantalEnsemble`: the count of a window has the
   Poisson-binomial law of the eigenvalues of the window Gram matrix.
+* `TauCeti.hasLaw_cast_particleCount_determinantalEnsemble`: the real-valued count has the real
+  cast of that law.
 * `TauCeti.integral_particleCount_determinantalEnsemble`,
   `TauCeti.variance_particleCount_determinantalEnsemble`: its mean and variance.
 * `TauCeti.tendstoInDistribution_particleCount_determinantalEnsemble`: the central limit theorem
@@ -63,72 +62,14 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Matrix Filter TauCeti.Probability
-open scoped ENNReal unitInterval ComplexOrder
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
 section Window
 
 variable {ι E 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace E] {μ : Measure E}
-  {φ : ι → E → 𝕜}
-
-/-- The matrix of pairwise integrals `∫ φᵢ conj φⱼ dμ` is Hermitian. No integrability is
-needed, since the integral commutes with conjugation also when it vanishes by convention. -/
-theorem isHermitian_integral_mul_star (μ : Measure E) (φ : ι → E → 𝕜) :
-    (of fun i j ↦ ∫ x, φ i x * star (φ j x) ∂μ).IsHermitian := by
-  ext i j
-  simp only [conjTranspose_apply, of_apply]
-  rw [RCLike.star_def, ← integral_conj]
-  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-  simp [mul_comm]
-
-/-- The matrix of pairwise integrals `∫ φᵢ conj φⱼ dμ` of square-integrable functions is positive
-semidefinite, as the entrywise integral of the rank-one matrices `φ(x) φ(x)*`. -/
-theorem posSemidef_integral_mul_star (hφ : ∀ i, MemLp (φ i) 2 μ) :
-    (of fun i j ↦ ∫ x, φ i x * star (φ j x) ∂μ).PosSemidef :=
-  posSemidef_integral (M := fun x ↦ vecMulVec (fun i ↦ φ i x) (star fun i ↦ φ i x))
-    (Eventually.of_forall fun _ ↦ posSemidef_vecMulVec_self_star _)
-    fun i j ↦ (hφ i).integrable_mul (hφ j).star
-
-variable [DecidableEq ι]
-
-/-- For an orthonormal family, the window Gram matrices of a set and of its complement add up to
-the identity. -/
-theorem one_sub_setIntegral_mul_star (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
-    {B : Set E} (hB : NullMeasurableSet B μ) :
-    1 - (of fun i j ↦ ∫ x in B, φ i x * star (φ j x) ∂μ) =
-      of fun i j ↦ ∫ x in Bᶜ, φ i x * star (φ j x) ∂μ := by
-  ext i j
-  have hint : Integrable (fun x ↦ φ i x * star (φ j x)) μ := (hφ i).integrable_mul (hφ j).star
-  rw [Matrix.sub_apply, Matrix.one_apply, of_apply, of_apply, ← horth,
-    ← integral_add_compl₀ hB hint, add_sub_cancel_left]
-
-variable [Fintype ι]
-
-/-- For an orthonormal family, the eigenvalues of a window Gram matrix lie in `[0, 1]`. -/
-theorem eigenvalues_setIntegral_mul_star_mem_unitInterval (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
-    {B : Set E} (hB : NullMeasurableSet B μ) (k : ι) :
-    (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k ∈ I := by
-  set hG := isHermitian_integral_mul_star (μ.restrict B) φ
-  refine ⟨(posSemidef_integral_mul_star fun i ↦ (hφ i).restrict B).eigenvalues_nonneg k, ?_⟩
-  -- `1 - G_B` is positive semidefinite, and its quadratic form at a unit eigenvector of `G_B`
-  -- with eigenvalue `λ` is `1 - λ`
-  have hpsd := posSemidef_integral_mul_star (μ := μ.restrict Bᶜ) fun i ↦ (hφ i).restrict Bᶜ
-  rw [← one_sub_setIntegral_mul_star hφ horth hB] at hpsd
-  set v := hG.eigenvectorBasis k
-  have hv : star ⇑v ⬝ᵥ ⇑v = 1 := by
-    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K,
-      hG.eigenvectorBasis.orthonormal.1 k]
-    simp
-  have h := hpsd.dotProduct_mulVec_nonneg v
-  rw [sub_mulVec, one_mulVec, dotProduct_sub, hv] at h
-  have h' := RCLike.nonneg_iff.1 h
-  rw [map_sub, RCLike.one_re, ← hG.eigenvalues_eq k] at h'
-  linarith [h'.1]
-
-variable [SigmaFinite μ]
+  {φ : ι → E → 𝕜} [DecidableEq ι] [Fintype ι] [SigmaFinite μ]
 
 /-- **Counts of determinantal ensembles are sums of independent Bernoulli variables.** For an
 orthonormal family `φ` and a window `B`, the number of particles of the determinantal ensemble
@@ -156,16 +97,28 @@ theorem hasLaw_particleCount_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   ring
 
+/-- The real-valued number of particles of a determinantal ensemble in a window has the real cast
+of the Poisson-binomial law of the eigenvalues of the window Gram matrix. -/
+theorem hasLaw_cast_particleCount_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    {B : Set E} (hB : NullMeasurableSet B μ) :
+    HasLaw (fun x : ι → E ↦ (particleCount x B : ℝ))
+      ((poissonBinomialMeasure fun k ↦
+        ⟨_, eigenvalues_setIntegral_mul_star_mem_unitInterval hφ horth hB k⟩).map
+          (Nat.cast : ℕ → ℝ))
+      (determinantalEnsemble μ φ) :=
+  (hasLaw_map measurable_from_nat.aemeasurable).fun_comp
+    (hasLaw_particleCount_determinantalEnsemble hφ horth hB)
+
 /-- The mean number of particles of a determinantal ensemble in a window is the sum of the
 eigenvalues of the window Gram matrix. -/
 theorem integral_particleCount_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
     (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
     {B : Set E} (hB : NullMeasurableSet B μ) :
     ∫ x, (particleCount x B : ℝ) ∂determinantalEnsemble μ φ =
-      ∑ k, (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k := by
-  have h := (⟨measurable_from_nat.aemeasurable, rfl⟩ : HasLaw (Nat.cast : ℕ → ℝ) _ _).comp
-    (hasLaw_particleCount_determinantalEnsemble hφ horth hB)
-  exact h.integral_eq.trans (integral_id_map_cast_poissonBinomialMeasure _)
+      ∑ k, (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k :=
+  (hasLaw_cast_particleCount_determinantalEnsemble hφ horth hB).integral_eq.trans
+    (integral_id_map_cast_poissonBinomialMeasure _)
 
 /-- The variance of the number of particles of a determinantal ensemble in a window is
 `∑ₖ λₖ (1 - λₖ)` over the eigenvalues `λₖ` of the window Gram matrix. -/
@@ -174,10 +127,9 @@ theorem variance_particleCount_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 
     {B : Set E} (hB : NullMeasurableSet B μ) :
     Var[fun x ↦ (particleCount x B : ℝ); determinantalEnsemble μ φ] =
       ∑ k, (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k *
-        (1 - (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k) := by
-  have h := (⟨measurable_from_nat.aemeasurable, rfl⟩ : HasLaw (Nat.cast : ℕ → ℝ) _ _).comp
-    (hasLaw_particleCount_determinantalEnsemble hφ horth hB)
-  exact h.variance_eq.trans (variance_id_map_cast_poissonBinomialMeasure _)
+        (1 - (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k) :=
+  (hasLaw_cast_particleCount_determinantalEnsemble hφ horth hB).variance_eq.trans
+    (variance_id_map_cast_poissonBinomialMeasure _)
 
 end Window
 

@@ -69,7 +69,6 @@ theorem HasLaw.tendstoInDistribution_poissonBinomialMeasure
       atTop Y P P' := by
   -- the independent Bernoulli coordinates of the product spaces
   set Q : (n : ℕ) → Measure (ι n → ℕ) := fun n ↦ Measure.pi fun i ↦ Ber((1 : ℕ), 0, p n i)
-    with hQ
   have hZ n i : HasLaw (fun x : ι n → ℕ ↦ (x i : ℝ)) Ber((1 : ℝ), 0, p n i) (Q n) :=
     hasLaw_cast_eval_bernoulliMeasure (p n) i
   have hmean n i : (Q n)[fun x ↦ (x i : ℝ)] = (p n i : ℝ) :=
@@ -91,19 +90,23 @@ theorem HasLaw.tendstoInDistribution_poissonBinomialMeasure
   have h := hY.tendstoInDistribution_sum_sub_div_sqrt_of_abs_sub_le hindep
     (fun n i ↦ (hZ n i).aemeasurable) hbound (hvar.congr fun n ↦ (hvarZ n).symm)
   simp only [hmean, hvarZ, Finset.sum_sub_distrib] at h
-  -- transfer from the product spaces to the given counts
+  -- transfer from the product spaces to the given counts: on both sides, the standardized count
+  -- is the standardization `g n` applied to a variable with the real cast of the
+  -- Poisson-binomial law, so both have the law of `g n` under that law
   set g : (n : ℕ) → ℝ → ℝ := fun n s ↦
     (s - ∑ i, (p n i : ℝ)) / √(∑ i, (p n i : ℝ) * (1 - p n i))
-  have hgm n : Measurable (g n) := by fun_prop
-  refine h.congr_map (fun n ↦ (hgm n).comp_aemeasurable
-    (measurable_from_nat.comp_aemeasurable (hX n).aemeasurable)) hY.aemeasurable
-    (Eventually.of_forall fun n ↦ ?_) rfl
-  change (Q n).map (g n ∘ fun x ↦ ∑ i, (x i : ℝ)) =
-    (P n).map (g n ∘ (Nat.cast : ℕ → ℝ) ∘ X n)
-  rw [← Measure.map_map (hgm n) (by fun_prop), hQ, map_sum_natCast_pi_bernoulliMeasure,
-    Measure.map_map (hgm n) measurable_from_nat, ← (hX n).map_eq,
-    AEMeasurable.map_map_of_aemeasurable ((hgm n).comp measurable_from_nat).aemeasurable
-      (hX n).aemeasurable]
-  rfl
+  have hg n : HasLaw (g n) (((poissonBinomialMeasure (p n)).map Nat.cast).map (g n))
+      ((poissonBinomialMeasure (p n)).map Nat.cast) :=
+    hasLaw_map (by fun_prop)
+  have hsum n : HasLaw (fun x : ι n → ℕ ↦ ∑ i, (x i : ℝ))
+      ((poissonBinomialMeasure (p n)).map Nat.cast) (Q n) :=
+    ⟨Finset.aemeasurable_fun_sum _ fun i _ ↦ (hZ n i).aemeasurable,
+      map_sum_natCast_pi_bernoulliMeasure (p n)⟩
+  have hcast n : HasLaw (fun ω ↦ (X n ω : ℝ)) ((poissonBinomialMeasure (p n)).map Nat.cast)
+      (P n) :=
+    (hasLaw_map measurable_from_nat.aemeasurable).fun_comp (hX n)
+  exact h.congr_map (fun n ↦ ((hg n).fun_comp (hcast n)).aemeasurable) hY.aemeasurable
+    (Eventually.of_forall fun n ↦
+      ((hg n).fun_comp (hsum n)).map_eq.trans ((hg n).fun_comp (hcast n)).map_eq.symm) rfl
 
 end ProbabilityTheory
