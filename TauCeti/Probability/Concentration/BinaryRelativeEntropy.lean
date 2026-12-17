@@ -53,6 +53,14 @@ every `T ⊆ s`.
   2010, LNCS 6302, 617–631, Theorem 1.1.
 * A. Panconesi and A. Srinivasan, *Randomized distributed edge coloring via an extension of the
   Chernoff–Hoeffding bounds*, SIAM J. Comput. 26 (1997), 350–368.
+* PaperLib, `PaperLib/Probability/Concentration/ChernoffKL.lean` in google-deepmind/formal-papers
+  (commit `91adefe`, Apache License 2.0): a prior Lean formalization of the independent upper and
+  lower tails,
+  `PaperLib.ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_neg_card_mul_binaryKLDiv` and
+  `…measureReal_sum_le_le_exp_neg_card_mul_binaryKLDiv`, by the same route through the binomial
+  moment generating function bound `…mgf_sum_le_pow_one_add_mul_exp_sub_one`. It covers
+  `0 < p < 1`; this file also covers the boundary cases `p ∈ {0, 1}` and the Panconesi–Srinivasan
+  form.
 -/
 
 public section
