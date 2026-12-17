@@ -49,9 +49,7 @@ space of the face, independently of its presentation. -/
 theorem span_range_eq_map_dualCoannihilator_of_dualFace_eq (h : b.dualFace s = D) :
     span R (Set.range ((fun i ↦ (b i : M)) ∘ (Subtype.val : s → ι))) =
       (span R D).dualCoannihilator.map V.subtype := by
-  rw [← h, dualCoannihilator_span_dualFace, map_span, Set.image_image, Set.range_comp,
-    Subtype.range_coe]
-  rfl
+  simp [← h, map_span, Set.image_image, Set.range_comp]
 
 /-- The basis of the normal space supplied by a chamber containing the face `D`.
 Taking the normal space in `V` first keeps it independent of the chamber. -/
@@ -131,34 +129,39 @@ private theorem toFlag_injective [Nontrivial R] [Preorder R] [ZeroLEOneClass R] 
     Function.Injective (toFlag b D) :=
   (dualFaceFiber_fst_injective b D).sigma_map (fun _ ↦ Subtype.val_injective)
 
-variable [PartialOrder R] [IsOrderedRing R] [PosMulStrictMono R] [Nontrivial R]
+variable [PartialOrder R] [IsOrderedRing R] [PosMulStrictMono R]
 
-variable (τ : Equiv.Perm (Σ p, J p))
+-- Every other presentation of the crossed facet also presents the face.
+private theorem mem_range_toFlag_of_dualFacet_eq {v w : Σ p, J p}
+    (h : (b v.1).dualFacet v.2 = (b w.1).dualFacet w.2) (hv : v ∈ Set.range (toFlag b D)) :
+    w ∈ Set.range (toFlag b D) := by
+  obtain ⟨⟨u, i⟩, rfl⟩ := hv
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have hd : (b w.1).dualFace ↑((∅ : Finset (J w.1))ᶜ) = D := by
+      rw [← u.property]
+      ext φ
+      simp [Subsingleton.elim φ 0]
+    exact ⟨⟨⟨⟨w.1, ∅⟩, hd⟩, ⟨w.2, by simp⟩⟩, rfl⟩
+  obtain ⟨e, he, hs⟩ := (b u.val.1).exists_equiv_dualFace_eq_of_dualFacet_eq (b w.1) h
+  let t := ((u.val.2ᶜ).map e.toEmbedding)ᶜ
+  have ht : tᶜ = (u.val.2ᶜ).map e.toEmbedding := compl_compl _
+  have hd : (b w.1).dualFace ↑(tᶜ) = D := by
+    rw [ht, Finset.coe_map, Equiv.coe_toEmbedding, ← hs _ i.property, u.property]
+  have hi : w.2 ∈ tᶜ := by
+    rw [ht, ← he]
+    exact Finset.mem_map_of_mem _ i.property
+  exact ⟨⟨⟨⟨w.1, t⟩, hd⟩, ⟨w.2, hi⟩⟩, rfl⟩
+
+variable [Nontrivial R] (τ : Equiv.Perm (Σ p, J p))
 
 /-- A permutation of flags preserving the crossed facets induces a permutation of the
 flags over `D`. These are precisely the flags at incident chambers whose distinguished
 vector vanishes under every functional in `D`. -/
 noncomputable def dualFacePerm (hf : ∀ u, (b u.1).dualFacet u.2 = (b (τ u).1).dualFacet (τ u).2) :
-    Equiv.Perm (Σ u : DualFaceFiber b D, ↥(u.val.2ᶜ)) := by
-  -- Every other presentation of the crossed facet also presents the face.
-  have transfer {v w : Σ p, J p}
-      (h : (b v.1).dualFacet v.2 = (b w.1).dualFacet w.2) (hv : v ∈ Set.range (toFlag b D)) :
-      w ∈ Set.range (toFlag b D) := by
-    obtain ⟨⟨u, i⟩, rfl⟩ := hv
-    obtain ⟨e, he, hs⟩ := (b u.val.1).exists_equiv_dualFace_eq_of_dualFacet_eq (b w.1) h
-    let t := ((u.val.2ᶜ).map e.toEmbedding)ᶜ
-    have ht : tᶜ = (u.val.2ᶜ).map e.toEmbedding := compl_compl _
-    have hd : (b w.1).dualFace ↑(tᶜ) = D := by
-      rw [ht, Finset.coe_map, Equiv.coe_toEmbedding, ← hs _ i.property, u.property]
-    have hi : w.2 ∈ tᶜ := by
-      rw [ht, ← he]
-      exact Finset.mem_map_of_mem _ i.property
-    exact ⟨⟨⟨⟨w.1, t⟩, hd⟩, ⟨w.2, hi⟩⟩, rfl⟩
-  have hτ (v) : v ∈ Set.range (toFlag b D) ↔ τ v ∈ Set.range (toFlag b D) :=
-    ⟨transfer (hf v), transfer (hf v).symm⟩
-  let e := Equiv.ofInjective _ (toFlag_injective b D)
-  let f : Equiv.Perm (Set.range (toFlag b D)) := τ.subtypeEquiv hτ
-  exact e.symm.permCongr f
+    Equiv.Perm (Σ u : DualFaceFiber b D, ↥(u.val.2ᶜ)) :=
+  (Equiv.ofInjective _ (toFlag_injective b D)).symm.permCongr (τ.subtypeEquiv fun v ↦
+    ⟨mem_range_toFlag_of_dualFacet_eq b D (hf v),
+      mem_range_toFlag_of_dualFacet_eq b D (hf v).symm⟩)
 
 /-- Forgetting the face recovers the original flag crossing. -/
 @[simp] theorem dualFacePerm_apply
@@ -166,9 +169,9 @@ noncomputable def dualFacePerm (hf : ∀ u, (b u.1).dualFacet u.2 = (b (τ u).1)
     (w : Σ u : DualFaceFiber b D, ↥(u.val.2ᶜ)) :
     (⟨(dualFacePerm b D τ hf w).1.val.1, (dualFacePerm b D τ hf w).2.val⟩ : Σ p, J p) =
       τ ⟨w.1.val.1, w.2.val⟩ := by
-  unfold dualFacePerm
-  dsimp only [Equiv.permCongr_apply, Equiv.symm_symm]
-  exact Equiv.apply_ofInjective_symm (toFlag_injective b D) _
+  -- Write the two pairs of projections as the flag map to cancel its inverse on the range.
+  change toFlag b D (dualFacePerm b D τ hf w) = τ (toFlag b D w)
+  simp [dualFacePerm, Equiv.apply_ofInjective_symm]
 
 end Flags
 
