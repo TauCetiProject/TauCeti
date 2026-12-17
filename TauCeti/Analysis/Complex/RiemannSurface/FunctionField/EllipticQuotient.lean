@@ -158,8 +158,8 @@ theorem mem_range_map_comapQuotientZPowers_iff (P : GL n (𝓜)) :
       Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P := by
   rw [Matrix.GeneralLinearGroup.mem_range_map_iff, Matrix.GeneralLinearGroup.ext_iff]
   refine forall₂_congr fun i j ↦ ?_
-  rw [Matrix.GeneralLinearGroup.map_apply, mem_range_comapQuotientZPowers_iff]
-  rfl
+  rw [Matrix.GeneralLinearGroup.map_apply, mem_range_comapQuotientZPowers_iff,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
 
 end EllipticDescent
 

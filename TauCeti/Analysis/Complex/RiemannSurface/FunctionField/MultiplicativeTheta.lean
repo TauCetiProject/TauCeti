@@ -253,7 +253,11 @@ theorem rescale_qLogFun :
       tendsto_nhdsWithin_iff.2
         ⟨Units.continuous_val.continuousAt.mono_left nhdsWithin_le_nhds,
           eventually_nhdsWithin_of_forall fun _ hw ↦ Units.val_injective.ne hw⟩
-    filter_upwards [ht.eventually (eventually_multTheta_ne_zero hq z.ne_zero)] with w hw
+    have hθ : ∀ᶠ w in 𝓝[≠] (z : ℂ), multTheta (q : ℂ) w ≠ 0 :=
+      (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
+        (analyticOnNhd_multTheta hq z z.ne_zero).meromorphicAt).1
+        (by rw [meromorphicOrderAt_multTheta hq z.ne_zero]; split_ifs <;> simp)
+    filter_upwards [ht.eventually hθ] with w hw
     exact qLog_mul_left hq q.ne_zero w.ne_zero hw
   rw [hres, qLogFun_eq_ofMeromorphicOnUnits]
   simp only [ofMeromorphicOnUnits_def, ← map_one (algebraMap ℂ (MeromorphicFunction ℂˣ)),
