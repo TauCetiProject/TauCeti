@@ -19,11 +19,9 @@ These are the fibrewise vanishing and dimension calculations for the large-degre
 No rational point is required.
 
 The degree is the Euler-characteristic degree, identified with divisor degree by the
-line-bundle dictionary. The proof transports the function-field high-degree theorem through
-`SchemeWeilDivisor.finrank_cohomology_zero_sheaf_eq_dim` and
-`SchemeWeilDivisor.cohomologyOneDualEquivWeilDifferentialFiltration`. In particular, the
-vanishing conclusion is actual subsingleton cohomology, rather than a potentially junk value
-of `finrank`.
+line-bundle dictionary. Serre duality and the function-field vanishing theorem give actual
+subsingleton first cohomology. The degree-zero dimension then follows from the
+Euler-characteristic formula for a nonspecial line bundle.
 
 ## References
 
@@ -121,14 +119,8 @@ theorem finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus
       L.eulerDegree k) :
     (finrank k (Scheme.Modules.Cohomology L.obj 0) : ℤ) = L.eulerDegree k + 1 -
       finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) := by
-  obtain ⟨hN, hS, hex, h⟩ := exists_divisor_of_high_degree hdim hF hk L hL
-  have := hN
-  have := hS
-  obtain ⟨D, ⟨e⟩, hdeg, hdegree, hgenus⟩ := h
-  rw [Scheme.Modules.finrank_cohomology_congr k e 0,
-    SchemeWeilDivisor.finrank_cohomology_zero_sheaf_eq_dim hex hdim]
-  have h := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hk hdeg
-  rw [hdegree, hgenus] at h
-  exact h
+  exact L.finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_subsingleton
+    (subsingleton_cohomology_one_of_two_mul_genus_sub_two_lt_eulerDegree hdim hF hk L hL)
+    (X.baseRingToGlobalSections_bijective_of_isIntegrallyClosedIn k hk)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
