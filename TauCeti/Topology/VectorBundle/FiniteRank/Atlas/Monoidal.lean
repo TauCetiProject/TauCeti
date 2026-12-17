@@ -116,6 +116,7 @@ theorem tensorUnit_def : 𝟙_ (FiniteRankAtlas 𝕜 X) = trivial 𝕜 X 1 := (r
 
 /-- On the trivial line bundle, the identification of the fibres over two equal points is the
 identity of `𝕜¹`. -/
+@[simp]
 theorem fiberCast_tensorUnit {a b : X} (h : a = b) (w : (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber a) :
     fiberCast (R := 𝕜) (E := (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber) h w = w := by
   subst h
