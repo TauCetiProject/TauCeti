@@ -25,8 +25,15 @@ For `c = 1`, the lattice inclusion induces the quotient map of tori with dual in
 The pullback of the invariant differential is multiplication by `c`, as in the uniformizing
 coordinate.
 
+`PeriodPair.weierstrassPoint_mem_ker_scalarIsogeny_iff` identifies the kernel under
+uniformization with `(c⁻¹ Λ') / Λ`, which is `Λ' / Λ` for a lattice inclusion (`c = 1`).
+By `PeriodPair.existsUnique_comp_scalarIsogeny_eq_iff`, an isogeny from `E_Λ` to a complex
+elliptic curve factors uniquely through the scalar isogeny exactly when it kills this subgroup.
+
 ## References
 
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.10–11
+  (the kernel and factorization of separable isogenies).
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VI.4.
 -/
 
@@ -86,6 +93,26 @@ theorem toPointHom_scalarIsogeny :
     (scalarIsogeny c h).toPointHom = scalarPointHom c h := by
   ext P
   rw [← Hom.pointMap_ofIsogeny_eq_toPointHom, pointMap_ofIsogeny_scalarIsogeny]
+
+/-- For `c ≠ 0` with `c Λ ⊆ Λ'`, the point represented by `z` lies in the kernel of the
+scalar isogeny exactly when `c z ∈ Λ'`. -/
+theorem weierstrassPoint_mem_ker_scalarIsogeny_iff (z : ℂ) :
+    Point.equivBaseChangeSelf _ (L.weierstrassPoint z) ∈ (scalarIsogeny c h).ker ↔
+      (c : ℂ) * z ∈ L'.lattice := by
+  rw [mem_ker_iff_toPointHom_eq_zero, toPointHom_scalarIsogeny, ← AddMonoidHom.mem_ker,
+    weierstrassPoint_mem_ker_scalarPointHom_iff]
+
+/-- For `c ≠ 0` with `c Λ ⊆ Λ'`, an isogeny from `E_Λ` to a complex elliptic curve factors
+uniquely through the isogeny induced by `z ↦ c z` if and only if it kills every point
+`P_Λ(z)` with `c z ∈ Λ'`. -/
+theorem existsUnique_comp_scalarIsogeny_eq_iff {W : WeierstrassCurve.Affine ℂ} [W.IsElliptic]
+    (ψ : Isogeny L.weierstrassCurve.toAffine W) :
+    (∃! χ : Isogeny L'.weierstrassCurve.toAffine W, χ.comp (scalarIsogeny c h) = ψ) ↔
+      ∀ z : ℂ, (c : ℂ) * z ∈ L'.lattice → ψ.toPointHom (L.weierstrassPoint z) = 0 := by
+  rw [existsUnique_comp_eq_iff_ker_le (scalarIsogeny c h).card_ker_eq_degree ψ,
+    le_iff_mem_imp_mem, (Point.equivBaseChangeSelf L.weierstrassCurve.toAffine).surjective.forall,
+    L.weierstrassPoint_surjective.forall]
+  simp only [weierstrassPoint_mem_ker_scalarIsogeny_iff, ψ.mem_ker_iff_toPointHom_eq_zero]
 
 /-- The degree is the index of `c Λ` in `Λ'`. -/
 @[simp]
