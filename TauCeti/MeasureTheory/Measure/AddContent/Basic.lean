@@ -44,13 +44,14 @@ unlike measures, they cannot be replaced by countably additive set functions on 
   preserves invariance under a group action, and invariance of a content on all subsets is
   invariance under pushforward by every group element.
 
+* The zero, addition, negation, subtraction and scalar multiplication of additive contents
+  are pointwise. The commutative monoid, group and module instances use those operations.
+* `MeasureTheory.AddContent.exists_lt_of_apply_lt_card_mul` finds a small member of a large
+  disjoint family under a nonnegative real additive content on a ring of sets.
+
 ## References
 
 * A. Garrido, *An introduction to amenable groups*, Definitions 1.12–1.13.
-* Pointwise operations on additive contents give a commutative monoid, group or module
-  when their values carry the corresponding structure.
-* `MeasureTheory.AddContent.exists_lt_of_apply_lt_card_mul` finds a small member of a large
-  disjoint family under a nonnegative real additive content on a ring of sets.
 -/
 
 public section
