@@ -73,8 +73,8 @@ private theorem inf'_mul_objective_sub_objective_le_sum_abs_softmaxGrad [Nonempt
   set m := univ.inf' univ_nonempty (fun s ↦ softmaxPolicy θ s (d s))
   have hm0 : 0 ≤ m := le_inf' _ _ fun s _ ↦ (softmaxPolicy_pos θ s (d s)).le
   have hm : ∀ s, m ≤ softmaxPolicy θ s (d s) := fun s ↦ inf'_le _ (mem_univ s)
-  have hD := visitation_nonneg (M := M) hγ (isPolicy_single d) hρ
-  have hE := visitation_nonneg (M := M) hγ (isPolicy_softmaxPolicy θ) hμ
+  have hD := visitation_nonneg (M := M) hγ (isChannel_single d) hρ
+  have hE := visitation_nonneg (M := M) hγ (isChannel_softmaxPolicy θ) hμ
   -- The coordinate `(s, d s)` of the gradient has absolute value
   -- `d^{π_θ}_μ s * π_θ (d s | s) * |A^{π_θ} s (d s)| / (1 - γ)`.
   have habs : ∀ s, |M.softmaxGrad γ μ θ (s, d s)| = (1 - (γ : ℝ))⁻¹ *
@@ -85,7 +85,7 @@ private theorem inf'_mul_objective_sub_objective_le_sum_abs_softmaxGrad [Nonempt
     ring
   -- By the performance difference identity, the gap is the `d^d_ρ`-weighted sum of the
   -- advantages `A^{π_θ} s (d s)`, divided by `1 - γ`.
-  rw [objective_sub_objective hγ (isPolicy_single d)]
+  rw [objective_sub_objective hγ (isChannel_single d)]
   simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
   calc m * ((1 - (γ : ℝ))⁻¹ * ∑ s, M.visitation γ ρ (fun s ↦ Pi.single (d s) 1) s *
         M.advantage γ (softmaxPolicy θ) s (d s))
@@ -142,8 +142,8 @@ theorem inf'_mul_objective_sub_objective_le_sqrt_sum_softmaxGrad_sq [Nonempty S]
     exact mul_le_mul_of_nonneg_left hcs hC0
   · -- For `C < 0`, the hypothesis `0 ≤ d^d_ρ ≤ C d^{π_θ}_μ` with `d^{π_θ}_μ ≥ 0` forces
     -- `d^{π_θ}_μ = 0`, so the gradient vanishes and both sides are at most zero.
-    have hD := visitation_nonneg (M := M) hγ (isPolicy_single d) hρ
-    have hE := visitation_nonneg (M := M) hγ (isPolicy_softmaxPolicy θ) hμ
+    have hD := visitation_nonneg (M := M) hγ (isChannel_single d) hρ
+    have hE := visitation_nonneg (M := M) hγ (isChannel_softmaxPolicy θ) hμ
     have hE0 : ∀ s, M.visitation γ μ (softmaxPolicy θ) s = 0 := fun s ↦ by
       have hDs : 0 ≤ M.visitation γ ρ (fun s ↦ Pi.single (d s) 1) s := hD s
       have hEs : 0 ≤ M.visitation γ μ (softmaxPolicy θ) s := hE s

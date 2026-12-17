@@ -76,6 +76,8 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   contain `y`, but every prime strictly containing `q` does, then `R ⧸ q` has dimension at most one.
 * `Ideal.two_le_height_of_isRelPrime`: in a unique factorization domain, a prime containing two
   relatively prime elements has height at least two.
+* `Ideal.two_le_height_span_pair_of_isRelPrime`: in a unique factorization domain, two relatively
+  prime elements generate an ideal of height at least two.
 * `Ideal.height_span_pair_eq_two_of_isRelPrime`: in a Noetherian unique factorization domain,
   two relatively prime elements generating a proper ideal generate an ideal of height two.
 * `Ideal.height_le_height_under_of_strictMono`: if contraction of primes along `R → S` is
@@ -217,20 +219,24 @@ theorem two_le_height_of_isRelPrime (h : IsRelPrime x y) {p : Ideal R} [p.IsPrim
     _ ≤ (span {q}).height + 1 := by gcongr
     _ ≤ p.height := h₂
 
+/-- In a unique factorization domain, two relatively prime elements generate an ideal of height
+at least two. The unit ideal, which has no minimal primes, has height `⊤`. -/
+theorem two_le_height_span_pair_of_isRelPrime (h : IsRelPrime x y) : 2 ≤ (span {x, y}).height := by
+  rw [height_eq_inf_minimalPrimes]
+  refine le_iInf₂ fun p hp ↦ ?_
+  have := hp.isPrime
+  exact two_le_height_of_isRelPrime h (hp.le (subset_span (by simp)))
+    (hp.le (subset_span (by simp)))
+
 /-- In a Noetherian unique factorization domain, two relatively prime elements generating a
 proper ideal generate an ideal of height two. -/
 theorem height_span_pair_eq_two_of_isRelPrime [IsNoetherianRing R] (h : IsRelPrime x y)
     (hxy : span {x, y} ≠ ⊤) : (span {x, y}).height = 2 := by
   classical
-  refine le_antisymm ?_ ?_
-  · have := height_span_le_card_of_span_ne_top (s := {x, y}) (by simpa using hxy)
-    rw [Finset.coe_pair] at this
-    exact this.trans (by exact_mod_cast Finset.card_le_two)
-  · rw [height_eq_inf_minimalPrimes]
-    refine le_iInf₂ fun p hp ↦ ?_
-    have := hp.isPrime
-    exact two_le_height_of_isRelPrime h (hp.le (subset_span (by simp)))
-      (hp.le (subset_span (by simp)))
+  refine le_antisymm ?_ (two_le_height_span_pair_of_isRelPrime h)
+  have := height_span_le_card_of_span_ne_top (s := {x, y}) (by simpa using hxy)
+  rw [Finset.coe_pair] at this
+  exact this.trans (by exact_mod_cast Finset.card_le_two)
 
 end UniqueFactorizationMonoid
 
