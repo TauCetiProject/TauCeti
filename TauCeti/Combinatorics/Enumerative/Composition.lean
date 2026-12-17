@@ -92,7 +92,7 @@ These are the monomials whose coefficients make up a quasisymmetric polynomial.
 In particular, `c` is recovered from such an exponent vector `t` as the values of `t` on its
 support, read in increasing order (`Composition.blocks_eq_map_sort_support`). Renaming the letters
 along a strictly increasing map does not change the composition of an exponent vector
-(`Composition.ofFinsupp_mapDomain`).
+(`Composition.ofFinsupp_mapDomain`, `Composition.sigma_mk_ofFinsupp_mapDomain`).
 
 ## Quasi-shuffles
 
@@ -610,6 +610,22 @@ theorem ofFinsupp_mapDomain {τ : Type*} [LinearOrder τ] {f : σ → τ} (hf : 
     ofFinsupp (t.mapDomain f) h = ofFinsupp t ((degree_mapDomain f t).symm.trans h) := by
   simp only [mapDomain_eq_sum_single_ofFinsupp_blocksFun f t ((degree_mapDomain f t).symm.trans h)]
   exact ofFinsupp_sum_single _ (hf.comp (OrderEmbedding.strictMono _))
+
+/-- **Renaming the letters along a strictly increasing map does not change the index of a
+monomial** in `Σ n, Composition n`. -/
+theorem sigma_mk_ofFinsupp_mapDomain {τ : Type*} [LinearOrder τ] {f : σ → τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) :
+    (⟨(t.mapDomain f).degree, ofFinsupp (t.mapDomain f) rfl⟩ : Σ n : ℕ, Composition n) =
+      ⟨t.degree, ofFinsupp t rfl⟩ := by
+  rw [sigma_eq_iff_blocks_eq, ofFinsupp_mapDomain hf, ofFinsupp_blocks, ofFinsupp_blocks]
+
+/-- **Extending by zero along a strictly increasing embedding does not change the index of a
+monomial** in `Σ n, Composition n`. -/
+theorem sigma_mk_ofFinsupp_embDomain {τ : Type*} [LinearOrder τ] {f : σ ↪ τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) :
+    (⟨(t.embDomain f).degree, ofFinsupp (t.embDomain f) rfl⟩ : Σ n : ℕ, Composition n) =
+      ⟨t.degree, ofFinsupp t rfl⟩ := by
+  rw [embDomain_eq_mapDomain, sigma_mk_ofFinsupp_mapDomain hf]
 
 /-- **A composition is recovered from an exponent vector of its shape.** If
 `t = ∑ᵢ single (φ i) (aᵢ)` for a composition `α = (a_0, …, a_(k-1))` and a strictly increasing map

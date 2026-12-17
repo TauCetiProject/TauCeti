@@ -26,8 +26,8 @@ keep the variables in the range of an embedding and set the others to zero: a po
 quasisymmetric exactly when all order embeddings of the same `Fin k` into `σ` give the same result
 (`MvPowerSeries.isQuasisymmetric_iff_killCompl`). Hence the quasisymmetric power series over a
 commutative semiring form a subalgebra. The definition, the conditions on the coefficients and the
-closure under linear combinations need only a semiring. In the variables `ℕ`, quasisymmetry is
-checked on the initial segments
+closure under sums, products and scalar multiples need only a semiring. In the variables `ℕ`,
+quasisymmetry is checked on the initial segments
 (`MvPowerSeries.isQuasisymmetric_iff_forall_killCompl_finValEmbedding`).
 
 No bound on the degree is imposed here. The quasisymmetric functions are the quasisymmetric power
@@ -154,8 +154,27 @@ theorem one : IsQuasisymmetric (1 : MvPowerSeries σ R) := by
 theorem add (hf : f.IsQuasisymmetric) (hg : g.IsQuasisymmetric) : (f + g).IsQuasisymmetric :=
   fun k a ha φ ψ => by rw [map_add, map_add, hf k a ha φ ψ, hg k a ha φ ψ]
 
-theorem smul (r : R) (hf : f.IsQuasisymmetric) : (r • f).IsQuasisymmetric :=
-  fun k a ha φ ψ => by rw [coeff_smul, coeff_smul, hf k a ha φ ψ]
+/-- The multiples of a quasisymmetric power series by scalars acting on the coefficients are
+quasisymmetric. -/
+theorem smul {A : Type*} [Semiring A] [Module A R] (c : A) (hf : f.IsQuasisymmetric) :
+    (c • f).IsQuasisymmetric := fun k a ha φ ψ => by
+  -- Scalars act on a power series coefficientwise, by definition.
+  have key (t : σ →₀ ℕ) : coeff t (c • f) = c • coeff t f := rfl
+  rw [key, key, hf k a ha φ ψ]
+
+/-- The product of two quasisymmetric power series is quasisymmetric. -/
+theorem mul (hf : f.IsQuasisymmetric) (hg : g.IsQuasisymmetric) : (f * g).IsQuasisymmetric := by
+  classical
+  refine isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => ?_
+  -- The factorizations of the monomial `s.mapDomain χ` are those of `s`, moved along `χ`.
+  have key (χ : Fin k ↪o σ) : coeff (s.mapDomain χ) (f * g) = ∑ x ∈ Finset.antidiagonal s,
+      coeff (x.1.mapDomain χ) f * coeff (x.2.mapDomain χ) g := by
+    have hχ := embDomain_injective (M := ℕ) χ.toEmbedding
+    simpa only [embDomain_eq_mapDomain, RelEmbedding.coe_toEmbedding, Prod.map_fst, Prod.map_snd,
+      image_prodMap_embDomain_antidiagonal, coeff_mul] using
+      Finset.sum_image (s := Finset.antidiagonal s) (hχ.prodMap hχ).injOn
+        (f := fun x => coeff x.1 f * coeff x.2 g)
+  simp only [key, hf.coeff_mapDomain_eq φ ψ, hg.coeff_mapDomain_eq φ ψ]
 
 end IsQuasisymmetric
 
@@ -179,7 +198,7 @@ end IsQuasisymmetric
 
 /-! ### Setting variables to zero, and the subalgebra -/
 
-variable [CommSemiring R] {f g : MvPowerSeries σ R}
+variable [CommSemiring R] {f : MvPowerSeries σ R}
 
 /-- **Quasisymmetry through `killCompl`**: a power series is quasisymmetric exactly when setting
 the variables outside the range of an order embedding `φ : Fin k ↪o σ` to zero, and renaming
@@ -197,9 +216,7 @@ noncomputable def quasisymmetricSubalgebra : Subalgebra R (MvPowerSeries σ R) w
   algebraMap_mem' r := by
     rw [← c_eq_algebraMap]
     exact .C r
-  mul_mem' hf hg := isQuasisymmetric_iff_killCompl.mpr fun k φ ψ => by
-    rw [map_mul, map_mul, isQuasisymmetric_iff_killCompl.mp hf k φ ψ,
-      isQuasisymmetric_iff_killCompl.mp hg k φ ψ]
+  mul_mem' := .mul
   add_mem' := .add
 
 @[simp]
@@ -214,9 +231,6 @@ turns a quasisymmetric power series into the same power series in the variables 
 theorem killCompl_eq (hf : f.IsQuasisymmetric) {k : ℕ} (φ ψ : Fin k ↪o σ) :
     killCompl φ.toEmbedding f = killCompl ψ.toEmbedding f :=
   isQuasisymmetric_iff_killCompl.mp hf k φ ψ
-
-theorem mul (hf : f.IsQuasisymmetric) (hg : g.IsQuasisymmetric) : (f * g).IsQuasisymmetric :=
-  (quasisymmetricSubalgebra σ R).mul_mem hf hg
 
 /-- **Setting variables to zero preserves quasisymmetry**: for a strictly increasing map `e` of
 variables, setting the variables outside the range of `e` to zero and renaming `x_(e j)` to `x_j`
@@ -237,14 +251,15 @@ the variables `x₀, x₁, …` is quasisymmetric exactly when, for every `d`, s
 theorem isQuasisymmetric_iff_forall_killCompl_finValEmbedding {f : MvPowerSeries ℕ R} :
     f.IsQuasisymmetric ↔
       ∀ d, (killCompl (Fin.valEmbedding (n := d)) f).IsQuasisymmetric := by
-  refine ⟨fun hf d => hf.killCompl (by simpa using Fin.val_strictMono), fun hf =>
+  refine ⟨fun hf d => hf.killCompl (Fin.valOrderEmb d).strictMono, fun hf =>
     isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => ?_⟩
   -- Both choices of variables lie in a common initial segment `Fin d`. The factorization in `key`
-  -- holds by `rfl` (`OrderEmbedding.coe_ofStrictMono`, `Fin.valEmbedding_apply`).
+  -- holds by `rfl` (`RelEmbedding.codRestrict_apply`, `Fin.orderIsoSubtype_symm_apply`).
   obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range (Finset.univ.image φ ∪ Finset.univ.image ψ)
   have key (χ : Fin k ↪o ℕ) (hχ : ∀ i, χ i < d) :
       ∃ χ' : Fin k ↪o Fin d, ⇑Fin.valEmbedding ∘ ⇑χ' = χ :=
-    ⟨.ofStrictMono (fun i => ⟨χ i, hχ i⟩) fun _ _ hij => χ.strictMono hij, rfl⟩
+    ⟨(χ.codRestrict {j | j < d} hχ).trans (Fin.orderIsoSubtype (n := d)).symm.toOrderEmbedding,
+      rfl⟩
   obtain ⟨φ', hφ'⟩ := key φ fun i => Finset.mem_range.mp (hd (by simp))
   obtain ⟨ψ', hψ'⟩ := key ψ fun i => Finset.mem_range.mp (hd (by simp))
   simpa only [coeff_killCompl, embDomain_eq_mapDomain, ← mapDomain_comp, hφ', hψ'] using

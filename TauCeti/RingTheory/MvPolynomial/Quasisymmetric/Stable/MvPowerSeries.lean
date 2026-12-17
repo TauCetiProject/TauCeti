@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Algebra
 public import TauCeti.RingTheory.MvPowerSeries.Quasisymmetric
 import TauCeti.Data.Finsupp.Fin
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.RingTheory.MvPowerSeries.InitialSegment
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
@@ -123,12 +124,11 @@ theorem isQuasisymmetric_toMvPowerSeries (x : QuasisymmetricFunction R) :
 component of degree `n` is the power series of the component of `x` of degree `n`. -/
 theorem homogeneousComponent_toMvPowerSeries (n : ℕ) (x : QuasisymmetricFunction R) :
     MvPowerSeries.homogeneousComponent n (toMvPowerSeries R x) =
-      toMvPowerSeries R (DirectSum.of _ n (x n)) := by
-  ext s
-  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
-  rw [MvPowerSeries.coeff_homogeneousComponent, coeff_embDomain_toMvPowerSeries,
-    coeff_embDomain_toMvPowerSeries, specialization_of, ← homogeneousComponent_specialization,
-    coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
+      toMvPowerSeries R (DirectSum.of _ n (x n)) :=
+  MvPowerSeries.ext_killCompl_finValEmbedding fun d => by
+    rw [MvPowerSeries.killCompl_homogeneousComponent, killCompl_toMvPowerSeries,
+      killCompl_toMvPowerSeries, ← coe_homogeneousComponent, homogeneousComponent_specialization,
+      specialization_of]
 
 /-- **The coefficients of the power series of a quasisymmetric function by degree**: the coefficient
 at `s` is that of the power series of the homogeneous component of degree `|s|`. -/
@@ -157,18 +157,15 @@ theorem coeff_toMvPowerSeries_of_stableMonomialQuasisymmetric (α : Composition 
       if (⟨s.degree, Composition.ofFinsupp s rfl⟩ : Σ n : ℕ, Composition n) = ⟨n, α⟩
         then 1 else 0 := by
   obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
-  rw [coeff_embDomain_toMvPowerSeries, specialization_of,
+  rw [Composition.sigma_mk_ofFinsupp_embDomain (f := Fin.valEmbedding)
+    (Fin.valOrderEmb d).strictMono, coeff_embDomain_toMvPowerSeries, specialization_of,
     stableQuasisymmetricProj_stableMonomialQuasisymmetric]
-  by_cases h : (t.embDomain Fin.valEmbedding).degree = n
+  by_cases h : t.degree = n
   · subst h
-    rw [coeff_monomialQuasisymmetric_eq_ite_ofFinsupp α t
-      (by rw [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain])]
-    have hval : StrictMono (Fin.valEmbedding (n := d)) := by simpa using Fin.val_strictMono
-    simp only [Finsupp.embDomain_eq_mapDomain, Sigma.mk.inj_iff, heq_eq_eq, true_and,
-      eq_comm (a := α), Composition.ofFinsupp_mapDomain hval]
-  · rw [ite_eq_right fun h' => h (congrArg Sigma.fst h'),
-      (isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero]
-    rwa [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain] at h
+    simp only [coeff_monomialQuasisymmetric_eq_ite_ofFinsupp α t rfl, Sigma.mk.inj_iff, heq_eq_eq,
+      true_and, eq_comm (a := α)]
+  · rw [(isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero h,
+      ite_eq_right fun h' => h (congrArg Sigma.fst h')]
 
 /-- **The quasisymmetric functions are the quasisymmetric power series of bounded degree**: a power
 series in the variables `ℕ` is the power series of a quasisymmetric function exactly when it is

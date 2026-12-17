@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Embedding
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+import TauCeti.Algebra.Algebra.Hom.Pi
 import TauCeti.Data.Finsupp.Fin
 
 /-!
@@ -34,6 +35,8 @@ alphabets `Fin d`.
 
 * `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
   its restrictions to the initial segments `Fin d`.
+* `MvPowerSeries.exists_forall_killCompl_finValEmbedding_eq`: every compatible family of series in
+  the variables `Fin d` consists of the restrictions of a series in the variables `ℕ`.
 * `MvPowerSeries.killCompl_liftFin`: setting the variables `x_d, x_(d+1), …` to zero in the lift
   gives back the homomorphism `φ d`.
 * `MvPowerSeries.eq_liftFin`: the lift is the only algebra homomorphism with this property.
@@ -57,36 +60,45 @@ theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
   obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
   rw [← coeff_killCompl, ← coeff_killCompl, h]
 
-/-- The power series in the variables `ℕ` glued from power series `p d` in the variables `Fin d`:
-its coefficient at `s` is read in some initial segment of `ℕ` containing the support of `s`. -/
-private noncomputable def glueFin (p : ∀ d, MvPowerSeries (Fin d) R) : MvPowerSeries ℕ R :=
-  fun s => coeff (exists_embDomain_finValEmbedding_eq s).choose_spec.choose
-    (p (exists_embDomain_finValEmbedding_eq s).choose)
-
-/-- The coefficient of the glued series at `s` is a coefficient of some `p m` at the same
-monomial. -/
-private theorem exists_coeff_glueFin (p : ∀ d, MvPowerSeries (Fin d) R) (s : ℕ →₀ ℕ) :
-    ∃ m, ∃ u : Fin m →₀ ℕ, u.embDomain Fin.valEmbedding = s ∧
-      coeff s (glueFin p) = coeff u (p m) :=
-  -- A power series is the function of its coefficients, so this is the definition of `glueFin`.
-  ⟨_, _, (exists_embDomain_finValEmbedding_eq s).choose_spec.choose_spec, rfl⟩
-
-/-- A compatible family is recovered from the power series glued from it. -/
-private theorem killCompl_glueFin {p : ∀ d, MvPowerSeries (Fin d) R}
-    (hp : ∀ ⦃d e : ℕ⦄ (h : d ≤ e), killCompl (Fin.castLEEmb h) (p e) = p d) (d : ℕ) :
-    killCompl Fin.valEmbedding (glueFin p) = p d := by
-  ext t
-  obtain ⟨m, u, hu, hcoeff⟩ := exists_coeff_glueFin p (t.embDomain Fin.valEmbedding)
-  -- Both coefficients are read in the larger of the two alphabets, where the exponents agree.
-  rw [coeff_killCompl, hcoeff, ← hp (le_max_left m d), ← hp (le_max_right m d), coeff_killCompl,
-    coeff_killCompl]
-  refine congrArg (coeff · _) (embDomain_injective (Fin.valEmbedding (n := max m d)) ?_)
-  have hval {k : ℕ} (hk : k ≤ max m d) :
-      (Fin.castLEEmb hk).trans (Fin.valEmbedding (n := max m d)) = Fin.valEmbedding :=
-    Function.Embedding.ext fun i => Fin.val_castLE hk i
-  rw [← embDomain_trans_apply, ← embDomain_trans_apply, hval, hval, hu]
+/-- **Every compatible family of power series in the variables `Fin d` comes from a power series in
+the variables `ℕ`.** If setting the variables `x_d, …, x_(e-1)` to zero turns `p e` into `p d` for
+`d ≤ e`, then some power series in the variables `ℕ` restricts to `p d` for every `d`. It is unique
+by `MvPowerSeries.ext_killCompl_finValEmbedding`. -/
+theorem exists_forall_killCompl_finValEmbedding_eq {p : ∀ d, MvPowerSeries (Fin d) R}
+    (hp : ∀ ⦃d e : ℕ⦄ (h : d ≤ e), killCompl (Fin.castLEEmb h) (p e) = p d) :
+    ∃ f : MvPowerSeries ℕ R, ∀ d, killCompl (Fin.valEmbedding (n := d)) f = p d := by
+  -- A coefficient of `p k` is the coefficient of `p e` at the same monomial, for `k ≤ e`.
+  have hread {k e : ℕ} (hk : k ≤ e) (w : Fin k →₀ ℕ) :
+      coeff w (p k) = coeff (w.embDomain (Fin.castLEEmb hk)) (p e) := by
+    rw [← coeff_killCompl, hp]
+  have htrans {k e : ℕ} (hk : k ≤ e) (w : Fin k →₀ ℕ) :
+      (w.embDomain (Fin.castLEEmb hk)).embDomain Fin.valEmbedding =
+        w.embDomain Fin.valEmbedding := by
+    rw [← embDomain_trans_apply]
+    exact congrArg (embDomain · w) (Function.Embedding.ext fun i => Fin.val_castLE hk i)
+  -- Read the coefficient at `s` in some initial segment `Fin (d s)` containing its support.
+  choose d t ht using exists_embDomain_finValEmbedding_eq (M := ℕ)
+  obtain ⟨f, hf⟩ : ∃ f : MvPowerSeries ℕ R, ∀ s, coeff s f = coeff (t s) (p (d s)) :=
+    ⟨fun s => coeff (t s) (p (d s)), coeff_apply _⟩
+  refine ⟨f, fun m => ext fun u => ?_⟩
+  let s := u.embDomain Fin.valEmbedding
+  calc coeff u (killCompl Fin.valEmbedding f)
+      = coeff (t s) (p (d s)) := by rw [coeff_killCompl, hf]
+    _ = coeff ((t s).embDomain (Fin.castLEEmb (le_max_left (d s) m))) (p (max (d s) m)) :=
+        hread _ _
+    _ = coeff (u.embDomain (Fin.castLEEmb (le_max_right (d s) m))) (p (max (d s) m)) :=
+        congrArg (coeff · _) (embDomain_injective Fin.valEmbedding (by rw [htrans, htrans, ht]))
+    _ = coeff u (p m) := (hread _ _).symm
 
 variable [Semiring A] [Algebra R A]
+
+/-- A compatible family of algebra homomorphisms lifts to the power series in the variables `ℕ`. -/
+private theorem exists_forall_killCompl_comp_eq (φ : ∀ d, A →ₐ[R] MvPowerSeries (Fin d) R)
+    (hφ : ∀ ⦃d e : ℕ⦄ (h : d ≤ e), (killCompl (Fin.castLEEmb h)).comp (φ e) = φ d) :
+    ∃ F : A →ₐ[R] MvPowerSeries ℕ R, ∀ d, (killCompl Fin.valEmbedding).comp F = φ d :=
+  AlgHom.exists_forall_comp_eq_of_injective_pi
+    (fun _ _ h => ext_killCompl_finValEmbedding fun d => congrFun h d)
+    fun a => exists_forall_killCompl_finValEmbedding_eq fun _ _ h => AlgHom.congr_fun (hφ h) a
 
 /-- **The universal property of `MvPowerSeries ℕ R`**: algebra homomorphisms
 `φ d : A →ₐ[R] MvPowerSeries (Fin d) R` that are compatible under setting variables to zero define
@@ -95,32 +107,17 @@ an algebra homomorphism into the power series in the variables `ℕ`, characteri
 noncomputable def liftFin (φ : ∀ d, A →ₐ[R] MvPowerSeries (Fin d) R)
     (hφ : ∀ ⦃d e : ℕ⦄ (h : d ≤ e), (killCompl (Fin.castLEEmb h)).comp (φ e) = φ d) :
     A →ₐ[R] MvPowerSeries ℕ R :=
-  have key (x : A) (d : ℕ) : killCompl Fin.valEmbedding (glueFin fun d => φ d x) = φ d x :=
-    killCompl_glueFin (fun _ _ h => AlgHom.congr_fun (hφ h) x) d
-  { toFun := fun x => glueFin fun d => φ d x
-    map_one' := ext_killCompl_finValEmbedding fun d => by rw [key, map_one, map_one]
-    map_mul' := fun x y => ext_killCompl_finValEmbedding fun d => by
-      rw [map_mul, key, key, key, map_mul]
-    map_zero' := ext_killCompl_finValEmbedding fun d => by rw [key, map_zero, map_zero]
-    map_add' := fun x y => ext_killCompl_finValEmbedding fun d => by
-      rw [map_add, key, key, key, map_add]
-    commutes' := fun r => ext_killCompl_finValEmbedding fun d => by
-      rw [key, AlgHom.commutes, AlgHom.commutes] }
+  (exists_forall_killCompl_comp_eq φ hφ).choose
 
 variable {φ : ∀ d, A →ₐ[R] MvPowerSeries (Fin d) R}
   {hφ : ∀ ⦃d e : ℕ⦄ (h : d ≤ e), (killCompl (Fin.castLEEmb h)).comp (φ e) = φ d}
-
-/-- The defining value of `MvPowerSeries.liftFin`. -/
-private theorem liftFin_apply (x : A) : liftFin φ hφ x = glueFin fun d => φ d x :=
-  rfl
 
 /-- Setting the variables `x_d, x_(d+1), …` to zero in the lift of a compatible family gives its
 member in `d` variables. -/
 @[simp]
 theorem killCompl_liftFin (d : ℕ) (x : A) :
-    killCompl Fin.valEmbedding (liftFin φ hφ x) = φ d x := by
-  rw [liftFin_apply]
-  exact killCompl_glueFin (fun _ _ h => AlgHom.congr_fun (hφ h) x) d
+    killCompl Fin.valEmbedding (liftFin φ hφ x) = φ d x :=
+  AlgHom.congr_fun ((exists_forall_killCompl_comp_eq φ hφ).choose_spec d) x
 
 /-- **Uniqueness of the lift**: an algebra homomorphism into the power series in the variables `ℕ`
 that restricts to every `φ d` is `MvPowerSeries.liftFin φ hφ`. -/

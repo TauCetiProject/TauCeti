@@ -125,7 +125,8 @@ variables. -/
 theorem coeff_embDomain_toMvPowerSeries {d : ℕ} (x : SymmetricFunction R) (t : Fin d →₀ ℕ) :
     MvPowerSeries.coeff (t.embDomain Fin.valEmbedding) (toMvPowerSeries R x) =
       (specialization R d x).coeff t := by
-  rw [← MvPowerSeries.coeff_killCompl, killCompl_toMvPowerSeries, coeff_coe]
+  rw [← toMvPowerSeries_toQuasisymmetricFunction,
+    QuasisymmetricFunction.coeff_embDomain_toMvPowerSeries, specialization_toQuasisymmetricFunction]
 
 /-- **A symmetric function is determined by its power series.** -/
 theorem toMvPowerSeries_injective : Function.Injective (toMvPowerSeries R) := by
@@ -166,8 +167,9 @@ theorem homogeneousComponent_toMvPowerSeries (n : ℕ) (x : SymmetricFunction R)
 theorem coeff_toMvPowerSeries_eq_of_degree (x : SymmetricFunction R) (s : ℕ →₀ ℕ) :
     MvPowerSeries.coeff s (toMvPowerSeries R x) =
       MvPowerSeries.coeff s (toMvPowerSeries R (DirectSum.of _ s.degree (x s.degree))) := by
-  rw [← homogeneousComponent_toMvPowerSeries, MvPowerSeries.coeff_homogeneousComponent,
-    ite_eq_left rfl]
+  rw [← toMvPowerSeries_toQuasisymmetricFunction,
+    QuasisymmetricFunction.coeff_toMvPowerSeries_eq_of_degree, toQuasisymmetricFunction_apply,
+    ← toQuasisymmetricFunction_of, toMvPowerSeries_toQuasisymmetricFunction]
 
 /-- **The power series of a monomial symmetric function** `m_ν` is the sum of the monomials whose
 nonzero exponents are the parts of `ν`: its coefficient at `s` is `1` when the partition of the
