@@ -64,7 +64,9 @@ The `L^∞` bound rests on the dichotomy that `M_u w` either vanishes nowhere or
 zero (`TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`). In the first case
 `μ.withDensity (M_u w)` has the same null sets as `μ`; in the second the weighted measure vanishes.
 
-The strong-type bound follows from the weak-type bound with constant `3 ^ n` by Marcinkiewicz
+If `μ.withDensity w = 0`, the strong-type bound is immediate. Otherwise
+`μ ≪ μ.withDensity (M_u w)`, so the weak-type bound with constant `3 ^ n` gives the strong-type
+bound by Marcinkiewicz
 interpolation with the `L^∞` bound
 (`TauCeti.eLpNorm_uncenteredMaximalFunction_le_of_weakType`). The `p`-th power of its constant is
 `3 ^ n (p / (p - 1)) ^ p`.

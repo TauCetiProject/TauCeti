@@ -11,13 +11,14 @@ import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.StrongType
 /-!
 # The strong type bound of the maximal function for doubling measures
 
-For a doubling measure `μ` with constant `D` on a pseudometric space (`TauCeti.IsDoubling`), the
+Let `μ` be a doubling measure with constant `D` (`TauCeti.IsDoubling`) on a pseudometric space
+with measurable open sets. The
 uncentred maximal function `M_u f` (`TauCeti.uncenteredMaximalFunction`) is bounded on `Lᵖ` for
 `1 < p ≤ ∞`:
 
 `‖M_u f‖_p ≤ D ^ (2 / p) p / (p - 1) ‖f‖_p` for `1 < p < ∞`, and `‖M_u f‖_∞ ≤ ‖f‖_∞`.
 
-The bound for finite `p` interpolates, by
+If `D = 0`, then `M_u f = 0` everywhere. For `D > 0` and finite `p`, we interpolate using
 `TauCeti.eLpNorm_uncenteredMaximalFunction_le_of_weakType`, between the weak type `(1, 1)` bound
 `t μ({M_u f > t}) ≤ D² ‖f‖₁` (`TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`) and the bound
 `M_u f ≤ ‖f‖_∞`. No hypothesis is needed on `f`, and none on `μ` beyond doubling.
@@ -52,7 +53,8 @@ variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X
 variable [TopologicalSpace F] [ContinuousENorm F] [OpensMeasurableSpace X]
 
 /-- **The strong type bound of the uncentred maximal function for doubling measures.** For a
-doubling measure `μ` with constant `D` and `1 < p < ∞`,
+doubling measure `μ` with constant `D` on a pseudometric space with measurable open sets and
+for `1 < p < ∞`,
 
 `‖M_u f‖_p ≤ D ^ (2 / p) p / (p - 1) ‖f‖_p`.
 

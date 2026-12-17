@@ -13,16 +13,21 @@ import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
 /-!
 # From weak type `(1, 1)` to strong type `(p, p)` for the uncentred maximal function
 
-Let `M_u` be the uncentred maximal function of a measure `μ` on a pseudometric space
-(`TauCeti.uncenteredMaximalFunction`), and let `ν` and `μ'` be measures with `μ ≪ μ'`. If `M_u` is
-of weak type `(1, 1)` from `μ'` to `ν` with constant `A`, then for `1 < p < ∞`
+Let `M_u` be the uncentred maximal function (`TauCeti.uncenteredMaximalFunction`) of a measure `μ`
+on a pseudometric space with measurable open sets. Let `ν` and `μ'` be measures with `μ ≪ μ'`.
+If `M_u` is of weak type `(1, 1)` from `μ'` to `ν` with a positive finite constant `A`, then for
+`1 < p < ∞`
 
 `‖M_u f‖_{Lᵖ(ν)} ≤ A ^ (1 / p) p / (p - 1) ‖f‖_{Lᵖ(μ')}`.
 
-This is the Marcinkiewicz theorem `TauCeti.lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp` for
-the sublinear operator `M_u`; its other endpoint is the bound `M_u f ≤ ‖f‖_{L^∞(μ')}`, which holds
-at every point because `μ ≪ μ'`. For `ν = μ' = μ` it gives the bounds for doubling measures, and for
-`ν = μ.withDensity w`, `μ' = μ.withDensity (M_u w)` the weighted bounds of Fefferman and Stein.
+We apply the Marcinkiewicz theorem `TauCeti.lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp`
+using `M_u (g + h) ≤ M_u g + M_u h` for `g ∈ L¹(μ')` and `h ∈ L^∞(μ')`. The other endpoint bound
+`M_u f ≤ ‖f‖_{L^∞(μ')}` holds at every point because `μ ≪ μ'`.
+
+For `ν = μ' = μ` this gives the bound for doubling measures with positive doubling constant.
+For the Fefferman–Stein weighted bound, take `ν = μ.withDensity w` and
+`μ' = μ.withDensity (M_u w)`. If `ν = 0` the bound is immediate. Otherwise `μ ≪ μ'` and
+interpolation applies.
 
 ## Main results
 
@@ -71,7 +76,8 @@ private theorem lintegral_rpow_uncenteredMaximalFunction_le_of_weakType (hac : �
   rwa [hT, lintegral_congr_ae (hfv.mono fun x hx => by rw [hx])] at key
 
 /-- **The strong type bound of the uncentred maximal function from its weak type bound.** Let
-`M_u` be the uncentred maximal function of `μ`, let `μ ≪ μ'`, and suppose that for real-valued `g`
+`M_u` be the uncentred maximal function of `μ` on a pseudometric space with measurable open sets.
+Assume `μ ≪ μ'` and suppose that for real-valued `g`
 
 `c ν {M_u g > c} ≤ A ∫ ‖g‖ dμ'` for `g ∈ L¹(μ')`,
 

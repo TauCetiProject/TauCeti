@@ -22,7 +22,7 @@ uncentred maximal function `M_u f` (`TauCeti.uncenteredMaximalFunction`) and the
 
 where the first inequality holds for every measure
 (`TauCeti.maximalFunction_le_uncenteredMaximalFunction`). For `D = 0` every ball is null and
-`M_u f = 0`. Moreover `M_u` is of weak type `(1, 1)`:
+`M_u f = 0`. If open sets are measurable, `M_u` is of weak type `(1, 1)`:
 
 `t μ({M_u f > t}) ≤ D² ‖f‖₁`
 

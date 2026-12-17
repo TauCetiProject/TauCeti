@@ -844,8 +844,9 @@ constant `1`. Then for `1 < p < ∞` and every `f ∈ Lᵖ`
 
 `∫ (T f) ^ p dν ≤ A₀ (p / (p - 1)) ^ p ∫ ‖f‖ ^ p dμ`.
 
-This is `TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp` with `s = 1`, `B = 1` and
-the splitting weights `d = 1 / p`, `e = 1 - 1 / p`. -/
+For `A₀ < ∞` this is `TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp` with
+`s = 1`, `B = 1` and splitting weights `d = 1 / p`, `e = 1 - 1 / p`. The bound also holds for
+`A₀ = ∞`. -/
 theorem lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp
     (hadd : ∀ g h : α → E, MemLp g 1 μ → MemLp h ∞ μ → T (g + h) ≤ᵐ[ν] T g + T h)
     (hweak : ∀ g : α → E, MemLp g 1 μ → ∀ c : ℝ≥0∞, c * ν {y | c < T g y} ≤ A₀ * ∫⁻ x, ‖g x‖ₑ ∂μ)
