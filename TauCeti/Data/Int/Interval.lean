@@ -36,7 +36,8 @@ holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
 with that greatest index is the least element of the set in its residue class modulo `d`
-(`Int.isLeast_sub_sSup_mul_mem`).
+(`Int.isLeast_sub_sSup_mul_mem`). Every integer `r ≥ m` is `n + m` for some `n : ℕ`
+(`Int.natCast_add_surjective`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -187,6 +188,12 @@ theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n)
       · exact hPm i (mem_Ico.2 ⟨(mem_Ico.1 hi).1, h⟩)
       · exact hP
     · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
+
+/-- Every integer `r ≥ m` is `n + m` for some `n : ℕ`: the map `n ↦ n + m` from `ℕ` to the
+integers at least `m` is surjective. -/
+theorem natCast_add_surjective (m : ℤ) :
+    Function.Surjective fun n : ℕ ↦ (⟨n + m, by lia⟩ : {r : ℤ // m ≤ r}) :=
+  fun r ↦ ⟨(r.val - m).toNat, Subtype.ext (by have := r.property; lia)⟩
 
 end Int
 
