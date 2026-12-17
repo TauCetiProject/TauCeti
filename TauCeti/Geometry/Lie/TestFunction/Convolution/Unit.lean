@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.TestFunction.ApproximateIdentity
 public import TauCeti.Geometry.Lie.TestFunction.Convolution.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Discrete
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 
 /-!
 # When does convolution of Lie test functions have a unit?
@@ -53,6 +53,12 @@ theorem convolution_eq_self_of_support_subset_one {e : LieTestFunction I G}
         simp [this]
     _ = a g := by rw [integral_mul_const, hi, one_mul]
 
+/-- A left convolution unit and a right convolution unit coincide. -/
+theorem eq_of_forall_convolution_left_eq_self_of_forall_convolution_right_eq_self
+    {e f : LieTestFunction I G} (hl : ∀ a, convolution μ e a = a)
+    (hr : ∀ a, convolution μ a f = a) : e = f :=
+  (hr e).symm.trans (hl f)
+
 section Invariant
 
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
@@ -70,11 +76,15 @@ theorem forall_convolution_left_eq_self_iff_right (e : LieTestFunction I G) :
   constructor
   · intro hl
     have hr := (forall_convolution_left_eq_self_iff_inversion μ e).mp hl
-    rwa [← (hl (inversion e)).symm.trans (hr e)]
+    have hinv : inversion e = e :=
+      (eq_of_forall_convolution_left_eq_self_of_forall_convolution_right_eq_self μ hl hr).symm
+    simpa only [hinv] using hr
   · intro hr
     have hl := (forall_convolution_left_eq_self_iff_inversion μ (inversion e)).mpr
       (by rwa [inversion_inversion])
-    rwa [← (hr (inversion e)).symm.trans (hl e)]
+    have hinv : inversion e = e :=
+      (eq_of_forall_convolution_left_eq_self_of_forall_convolution_right_eq_self μ hl hr)
+    simpa only [hinv] using hl
 
 end Invariant
 
@@ -113,6 +123,21 @@ theorem convolution_convolutionUnit [μ.IsOpenPosMeasure] [MeasurableMul G]
     [μ.IsMulLeftInvariant] (a : LieTestFunction I G) :
     convolution μ a (convolutionUnit I μ) = a :=
   (forall_convolution_left_eq_self_iff_right μ _).mp (convolutionUnit_convolution μ) a
+
+variable [μ.IsOpenPosMeasure] [MeasurableMul G] [μ.IsMulLeftInvariant]
+
+/-- A right unit on a discrete group is exactly the normalized point mass. -/
+theorem forall_convolution_right_eq_self_iff_eq_convolutionUnit (e : LieTestFunction I G) :
+    (∀ a, convolution μ a e = a) ↔ e = convolutionUnit I μ :=
+  ⟨fun he ↦ (eq_of_forall_convolution_left_eq_self_of_forall_convolution_right_eq_self μ
+    (convolutionUnit_convolution μ) he).symm,
+    fun h ↦ h.symm ▸ convolution_convolutionUnit μ⟩
+
+/-- A left unit on a discrete group is exactly the normalized point mass. -/
+theorem forall_convolution_left_eq_self_iff_eq_convolutionUnit (e : LieTestFunction I G) :
+    (∀ a, convolution μ e a = a) ↔ e = convolutionUnit I μ :=
+  (forall_convolution_left_eq_self_iff_right μ e).trans
+    (forall_convolution_right_eq_self_iff_eq_convolutionUnit μ e)
 
 end Discrete
 
@@ -157,13 +182,9 @@ theorem not_exists_right_convolution_unit [Nontrivial E] :
     ¬ ∃ e : LieTestFunction I G, ∀ a, convolution μ a e = a := by
   rintro ⟨e, he⟩
   have := discreteTopology_of_convolution_eq_self μ he
-  -- At an isolated point the identity is locally constant, yet its derivative is injective.
-  have h : id =ᶠ[𝓝 (1 : G)] fun _ ↦ (1 : G) := by
-    filter_upwards [(isOpen_discrete {(1 : G)}).mem_nhds (mem_singleton _)] with x hx
-    exact mem_singleton_iff.mp hx
-  apply mfderiv_ne_zero_of_injective (I := I) (J := I) (x := (1 : G)) (f := id)
-    (by rw [mfderiv_id]; exact injective_id)
-  rw [h.mfderiv_eq, mfderiv_const, ContinuousLinearMap.comp_zero]
+  have := I.perfectSpace G
+  exact (PerfectSpace.not_isolated (1 : G)).ne
+    ((isOpen_singleton_iff_punctured_nhds _).1 (isOpen_discrete _))
 
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
 
@@ -178,6 +199,11 @@ theorem forall_convolution_right_eq_self_iff (e : LieTestFunction I G) :
   · rintro ⟨hs, hi⟩
     exact (forall_convolution_left_eq_self_iff_right μ e).mp
       (convolution_eq_self_of_support_subset_one μ hs hi)
+
+/-- Left convolution units are exactly the mass-one test functions supported at the identity. -/
+theorem forall_convolution_left_eq_self_iff (e : LieTestFunction I G) :
+    (∀ a, convolution μ e a = a) ↔ support e ⊆ {1} ∧ ∫ x, e x ∂μ = 1 :=
+  (forall_convolution_left_eq_self_iff_right μ e).trans (forall_convolution_right_eq_self_iff μ e)
 
 /-- Convolution of test functions admits a two-sided unit exactly on discrete groups. -/
 theorem exists_convolution_unit_iff_discreteTopology :

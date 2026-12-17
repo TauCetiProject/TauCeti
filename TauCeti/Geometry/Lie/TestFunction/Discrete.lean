@@ -14,9 +14,6 @@ public import Mathlib.LinearAlgebra.Finsupp.Defs
 On a discrete manifold every function is smooth and compact sets are finite. Thus
 `LieTestFunction` identifies linearly with finitely supported functions, so in particular
 one can use point masses as convolution kernels on a discrete Lie group.
-
-For any manifold, a finite support constraint gives a finite-dimensional space. This
-applies to every compact support constraint in the discrete case.
 -/
 
 public section
@@ -31,22 +28,6 @@ namespace TauCeti.LieTestFunction
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
-
-/-- Test functions supported in a finite set form a finite-dimensional space. -/
-theorem FixedSupport.finiteDimensional {C : Set G} (hC : C.Finite) :
-    FiniteDimensional ℂ (FixedSupport I G C) := by
-  let := hC.fintype
-  let r : FixedSupport I G C →ₗ[ℂ] C → ℂ :=
-    LinearMap.pi fun x ↦ (LinearMap.proj x.val).comp
-      ((toFunction I G).comp (inclusion I G C))
-  apply FiniteDimensional.of_injective r
-  refine (injective_iff_map_eq_zero r).2 fun a ha ↦ inclusion_injective ?_
-  rw [map_zero]
-  ext x
-  by_cases hx : x ∈ C
-  · simpa [r] using congrFun ha ⟨x, hx⟩
-  · simpa using image_eq_zero_of_notMem_tsupport (f := inclusion I G C a)
-      (fun h ↦ hx (tsupport_inclusion_subset a h))
 
 variable [DiscreteTopology G]
 
