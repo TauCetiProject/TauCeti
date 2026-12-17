@@ -20,9 +20,10 @@ acts by dilation by the square of the prime.
 
 At two the newform filter removes the Euler factor. At odd primes dividing the
 level the Eisenstein filter changes instead. When the prime divides the level
-exactly once, `krausLocalFilters_snd_mul_eq_iff` identifies the precise obstruction
-to matching the local series, after clearing their denominators. It applies directly
-in a quotient ring, including modulo four.
+exactly once, `krausLocalFilters_snd_mul_eq_iff` shows that the local series match
+after clearing denominators precisely when `(a - 1) * (a - p) = 0`. When the newform
+coefficient satisfies `a ^ 2 = 1`, this reduces to `(p + 1) * (a - 1) = 0`, even in
+a quotient ring such as the integers modulo four.
 
 Reference: A. Kraus, *Majorations effectives pour l'équation de Fermat généralisée*,
 Canadian Journal of Mathematics 49 (1997), Appendix II, §8.1, p. 1160.
@@ -100,30 +101,45 @@ theorem map_krausLocalFilters (f : R →+* S) (p e : ℕ) (a : R) :
   unfold krausLocalFilters
   split_ifs <;> simp
 
+@[simp]
+theorem map_krausLocalFilters_fst (f : R →+* S) (p e : ℕ) (a : R) :
+    (krausLocalFilters p e a).1.map f = (krausLocalFilters p e (f a)).1 :=
+  congrArg Prod.fst (map_krausLocalFilters f p e a)
+
+@[simp]
+theorem map_krausLocalFilters_snd (f : R →+* S) (p e : ℕ) (a : R) :
+    (krausLocalFilters p e a).2.map f = (krausLocalFilters p e (f a)).2 :=
+  congrArg Prod.snd (map_krausLocalFilters f p e a)
+
 end Ring
+
+/-- At exponent one away from two, matching the Euler factors after clearing
+denominators is equivalent to the vanishing of the quadratic in `a`. -/
+theorem krausLocalFilters_snd_mul_eq_iff {R : Type*} [CommRing R] {p : ℕ} (hp : p ≠ 2)
+    {a : R} :
+    (krausLocalFilters p 1 a).2 * (1 - C a * X) =
+      1 - C (p + 1 : R) * X + C (p : R) * X ^ 2 ↔
+      (a - 1) * (a - p) = 0 := by
+  rw [eq_comm, ← sub_eq_zero, krausLocalFilters_one_of_ne_two hp]
+  have hd :
+      1 - C (p + 1 : R) * X + C (p : R) * X ^ 2 -
+        (1 - C (p + 1 - a) * X) * (1 - C a * X) =
+      C ((a - 1) * (a - p)) * X ^ 2 := by
+    simp only [map_mul, map_sub, map_add, map_one]
+    ring
+  rw [hd, C_mul_X_pow_eq_monomial, monomial_eq_zero_iff]
 
 /-- At a prime other than two dividing the level exactly once, the filtered Eisenstein
 series has the newform Euler factor precisely when `(p + 1) * (a - 1) = 0`, provided
 the local eigenvalue squares to one. The identity is written with denominators cleared. -/
-theorem krausLocalFilters_snd_mul_eq_iff {R : Type*} [CommRing R] {p : ℕ} (hp : p ≠ 2)
+theorem krausLocalFilters_snd_mul_eq_iff_of_sq_eq_one {R : Type*} [CommRing R] {p : ℕ}
+    (hp : p ≠ 2)
     {a : R} (ha : a ^ 2 = 1) :
     (krausLocalFilters p 1 a).2 * (1 - C a * X) =
       1 - C (p + 1 : R) * X + C (p : R) * X ^ 2 ↔
       (p + 1) * (a - 1) = 0 := by
-  rw [← sub_eq_zero, krausLocalFilters_one_of_ne_two hp]
-  have h : (C a) ^ 2 = 1 := by rw [← map_pow, ha, map_one]
-  have hd :
-      (1 - C (p + 1 - a) * X) * (1 - C a * X) -
-        (1 - C (p + 1 : R) * X + C (p : R) * X ^ 2) =
-      C ((p + 1) * (a - 1)) * X ^ 2 := by
-    simp only [map_mul, map_sub, map_add, map_one]
-    linear_combination -X ^ 2 * h
-  rw [hd]
-  constructor
-  · intro he
-    simpa only [coeff_C_mul_X_pow, ite_true, coeff_zero] using
-      congrArg (fun F : R[X] => F.coeff 2) he
-  · intro he
-    simp [he]
+  have h : (a - 1) * (a - p) = -((p + 1) * (a - 1)) := by
+    linear_combination ha
+  rw [krausLocalFilters_snd_mul_eq_iff hp, h, neg_eq_zero]
 
 end TauCeti
