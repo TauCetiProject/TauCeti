@@ -68,25 +68,15 @@ theorem isIntegralLattice_intCastModConstants (ι : Type*) [Finite ι] :
   have basis (R : Type) [CommRing R] :
       ∃ b : Basis {i // i ≠ a} R ((ι → R) ⧸ R ∙ (1 : ι → R)),
         ∀ i, b i = Submodule.Quotient.mk (({i.val} : Set ι).indicator 1) := by
-    let e := LinearEquiv.piSplitAt a (1 : ι → R) rfl
-    let f := LinearMap.fst R _ _ ∘ₗ e.toLinearMap
-    have hs : Function.Surjective f :=
-      (LinearMap.fst_surjective (R := R)).comp e.surjective
-    have hk : LinearMap.ker f = R ∙ (1 : ι → R) := by
-      ext x
-      rw [LinearMap.mem_ker, mem_span_singleton]
-      constructor
-      · intro hx
-        refine ⟨(e x).2, e.injective ?_⟩
-        rw [LinearEquiv.piSplitAt_smul]
-        exact Prod.ext hx.symm rfl
-      rintro ⟨c, rfl⟩
-      simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e,
-        LinearEquiv.piSplitAt_smul, LinearMap.fst_apply]
-    let q := (quotEquivOfEq _ _ hk.symm).trans (f.quotKerEquivOfSurjective hs)
+    let : Unique (R ⧸ Ideal.span {(1 : R)}) := by
+      rw [Ideal.span_singleton_one]
+      infer_instance
+    have he : R ∙ (1 : ι → R) = R ∙ ((1 : R) • (1 : ι → R)) := by rw [one_smul]
+    let q := (quotEquivOfEq _ _ he).trans
+      ((LinearEquiv.piQuotSpanSmul a (1 : ι → R) rfl 1).trans LinearEquiv.prodUnique)
     refine ⟨(Pi.basisFun R _).map q.symm, fun i ↦ ?_⟩
     rw [Basis.map_apply, LinearEquiv.symm_apply_eq, Pi.basisFun_apply]
-    simp [q, f, e, LinearEquiv.piSplitAt_single_of_ne _ _ _ i.property]
+    simp [q, LinearMap.piSplitAtQuot_single_of_ne _ _ _ _ i.property]
   obtain ⟨b, hb⟩ := basis ℤ
   obtain ⟨c, hc⟩ := basis ℝ
   exact isIntegralLattice_of_basis b c fun j ↦ by rw [hb, hc, intCastModConstants_indicator]

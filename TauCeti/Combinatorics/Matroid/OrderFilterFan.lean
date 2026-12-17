@@ -520,16 +520,21 @@ theorem reducedOrderFilterFan_cones_subset (hP : M.IsFlatOrderFilter P) :
   exact (mem_orderFilterFan_cones hP).mpr ⟨I, C, h.toIsOrderFilterPair, rfl⟩
 
 /-- The reduced fan is the subfan on the cones satisfying the reduced rank bounds. -/
-theorem reducedOrderFilterFan_eq_subfan (hP : M.IsFlatOrderFilter P) :
+theorem reducedOrderFilterFan_def (hP : M.IsFlatOrderFilter P) :
     M.reducedOrderFilterFan hP = (M.orderFilterFan hP).subfan
-      (M.reducedOrderFilterFan hP).cones (reducedOrderFilterFan_cones_subset hP)
-      (M.reducedOrderFilterFan hP).mem_of_isFaceOf :=
-  Fan.ext (Fan.subfan_cones ..).symm
+      {σ | ∃ I C, M.IsReducedOrderFilterPair P I C ∧ σ = M.flagCone I C}
+      (by
+        simpa only [Set.subset_def, mem_ofPred_eq, mem_reducedOrderFilterFan_cones] using
+          reducedOrderFilterFan_cones_subset hP)
+      (by
+        simpa only [mem_ofPred_eq, mem_reducedOrderFilterFan_cones] using
+          (M.reducedOrderFilterFan hP).mem_of_isFaceOf) :=
+  (rfl)
 
 /-- The reduced order-filter fan is regular. -/
 theorem isRegular_reducedOrderFilterFan (hP : M.IsFlatOrderFilter P) :
     (M.reducedOrderFilterFan hP).IsRegular := by
-  rw [reducedOrderFilterFan_eq_subfan]
+  rw [reducedOrderFilterFan_def]
   exact (isRegular_orderFilterFan hP).subfan _ _ _
 
 /-! ### Purity of the reduced fan -/
