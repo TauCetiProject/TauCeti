@@ -191,11 +191,18 @@ omit [IsTopologicalRing K] in
 @[simp] theorem entryCoord_apply (g : G) (ij : n × n) :
     entryCoord K G g ij = entryFunction K G ij.1 ij.2 g := by simp [entryCoord]
 
+omit [IsTopologicalRing K] in
+/-- The coordinates agree with the entries after scalar extension of the matrix. -/
+theorem entryCoord_eq_mapMatrix (g : G) :
+    entryCoord K G g = fun ij ↦ ((algebraMap ℚ_[p] K).comp
+      PadicInt.Coe.ringHom).mapMatrix (g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 := by
+  funext ij
+  simp [RingHom.mapMatrix_apply]
+
 /-- Restriction of a polynomial evaluates it at the matrix coordinates. -/
 theorem polynomialRestriction_apply_eq_eval_entryCoord (P : MvPolynomial (n × n) K) (g : G) :
     polynomialRestriction K G P g = eval (entryCoord K G g) P := by
-  rw [polynomialRestriction_apply_eq_eval_mapMatrix]
-  congr 1
+  rw [polynomialRestriction_apply_eq_eval_mapMatrix, entryCoord_eq_mapMatrix]
 
 /-- The algebraic functions of degree at most `m` form the preimage of
 `polynomialsDegLEVia (entryCoord K G) m` under the inclusion of continuous functions
@@ -258,10 +265,7 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
       exact (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le
     · have hm : (A g₁).map (algebraMap K K) * A g * (A g₂).map (algebraMap K K) =
           A (g₁ * g * g₂) := by simp [A, Matrix.map_id]
-      have he (x : G) : entryCoord K G x = fun ij ↦ A x ij.1 ij.2 := by
-        funext i
-        simp [A, ι, RingHom.mapMatrix_apply]
-      simp only [he, ← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
+      simp only [entryCoord_eq_mapMatrix, ← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
       exact congrArg (fun M : Matrix n n K ↦ M ij.1 ij.2) hm
   simpa using comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
 
