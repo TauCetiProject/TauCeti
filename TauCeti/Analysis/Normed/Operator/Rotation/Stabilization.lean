@@ -52,6 +52,7 @@ theorem stabilizationMap_def (θ : ℝ) :
       ((cos θ • ContinuousLinearMap.id ℝ V).prodMap (sin θ • ContinuousLinearMap.id ℝ V)) :=
   (rfl)
 
+/-- The stabilization map in coordinates. -/
 @[simp]
 theorem stabilizationMap_apply (θ : ℝ) (p : V × V) :
     stabilizationMap θ p = (cos θ ^ 2 • p.1 + sin θ ^ 2 • p.2, (sin θ * cos θ) • (p.2 - p.1)) := by

@@ -41,6 +41,7 @@ boundary, `h` is the collar coordinate, which the track holds fixed.
 * `TauCeti.stabilizationTrack_zero`, `TauCeti.stabilizationTrack_pi_div_two`: the endpoints.
 * `TauCeti.stabilizationTrack_of_eq`: the track is constant where `e₀` and `e₁` agree.
 * `Function.Injective.stabilizationTrack_prodMk`: injectivity at every time.
+* `MDifferentiableAt.stabilizationTrack`: differentiability at a fixed time.
 * `TauCeti.mvfderiv_stabilizationTrack_apply`: the derivative of the track is the track of the
   derivatives.
 * `Function.Injective.mfderiv_stabilizationTrack_prodMk`: injective derivative at every time.
@@ -79,6 +80,8 @@ theorem stabilizationTrack_eq_comp (e₀ e₁ : M → V) (θ : ℝ) :
     stabilizationTrack e₀ e₁ θ = stabilizationMap θ ∘ fun x ↦ (e₀ x, e₁ x) :=
   funext fun x ↦ stabilizationTrack_def e₀ e₁ θ x
 
+/-- The stabilization track in coordinates:
+`(cos² θ • e₀ x + sin² θ • e₁ x, (sin θ * cos θ) • (e₁ x - e₀ x))`. -/
 theorem stabilizationTrack_apply (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
     stabilizationTrack e₀ e₁ θ x =
       (cos θ ^ 2 • e₀ x + sin θ ^ 2 • e₁ x, (sin θ * cos θ) • (e₁ x - e₀ x)) := by
@@ -123,6 +126,13 @@ variable {V W M : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCo
   [NormedSpace ℝ W] {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
+/-- The stabilization track at a fixed time is differentiable where `e₀` and `e₁` are. -/
+theorem _root_.MDifferentiableAt.stabilizationTrack {e₀ e₁ : M → V} {x : M}
+    (he₀ : MDifferentiableAt I 𝓘(ℝ, V) e₀ x) (he₁ : MDifferentiableAt I 𝓘(ℝ, V) e₁ x) (θ : ℝ) :
+    MDifferentiableAt I 𝓘(ℝ, V × V) (stabilizationTrack e₀ e₁ θ) x := by
+  rw [stabilizationTrack_eq_comp]
+  exact (stabilizationMap θ).mdifferentiableAt.comp x (he₀.prodMk_space he₁)
+
 /-- The derivative of the stabilization track at a point where `e₀` and `e₁` are differentiable
 is the stabilization track of their derivatives. -/
 theorem mvfderiv_stabilizationTrack_apply {e₀ e₁ : M → V} {x : M}
@@ -146,15 +156,12 @@ theorem _root_.Function.Injective.mfderiv_stabilizationTrack_prodMk {e₀ e₁ :
   replace hh : MDifferentiableAt I 𝓘(ℝ, W) h x := hh
   have he₁ : MDifferentiableAt I 𝓘(ℝ, V) e₁ x := ((mdifferentiableAt_prod_module_iff _).1
     (mdifferentiableAt_of_mfderiv_injective h₁)).1
-  have hTd : MDifferentiableAt I 𝓘(ℝ, V × V) (stabilizationTrack e₀ e₁ θ) x := by
-    rw [stabilizationTrack_eq_comp]
-    exact (stabilizationMap θ).mdifferentiableAt.comp x (he₀.prodMk_space he₁)
   rw [← injective_mvfderiv_iff] at h₀ h₁ ⊢
   -- In derivatives, the track of `e₀, e₁` is the track of their derivatives.
   have hD : ⇑(mvfderiv I (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x) = fun v ↦
       (stabilizationTrack (mvfderiv I e₀ x) (mvfderiv I e₁ x) θ v, mvfderiv I h x v) := by
     ext1 v
-    rw [MDifferentiableAt.mvfderiv_prodMk_apply hTd hh,
+    rw [MDifferentiableAt.mvfderiv_prodMk_apply (he₀.stabilizationTrack he₁ θ) hh,
       mvfderiv_stabilizationTrack_apply he₀ he₁]
   have hD₀ : ⇑(mvfderiv I (fun x ↦ (e₀ x, h x)) x) =
       fun v ↦ (mvfderiv I e₀ x v, mvfderiv I h x v) :=

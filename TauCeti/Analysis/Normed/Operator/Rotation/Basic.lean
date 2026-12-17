@@ -13,6 +13,8 @@ public import Mathlib.Probability.Distributions.Fernique
 Mathlib's `ContinuousLinearMap.rotation θ` is the map
 `(x, y) ↦ (cos θ • x + sin θ • y, -sin θ • x + cos θ • y)` of `E × E`. Rotations compose by adding
 angles, the rotation by `0` is the identity, and the rotation by `-θ` undoes the rotation by `θ`.
+The cancellation recovers the scaled coordinates from an image of the stabilization map
+(`TauCeti.Analysis.Normed.Operator.Rotation.Stabilization`).
 
 ## Main results
 
