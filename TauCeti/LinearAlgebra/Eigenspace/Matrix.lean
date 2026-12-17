@@ -51,7 +51,8 @@ integral over `A`. For generalized eigenspaces, it records transport along inter
 the inverse of an invertible matrix, the orthogonality of generalized eigenvectors of `A` and `Aᵀ`
 for distinct eigenvalues, and an extensionality principle when the generalized eigenspaces span.
 The generalized eigenspaces of a block-diagonal matrix `fromBlocks A 0 0 B` span when those of `A`
-and of `B` do, and those of the inverse of an invertible matrix span when those of the matrix do.
+and of `B` do, and spanning is preserved by conjugation by an invertible matrix and by passing to
+the inverse of an invertible matrix.
 
 ## Main results
 
@@ -94,6 +95,8 @@ and of `B` do, and those of the inverse of an invertible matrix span when those 
   of `B` span, so do those of `fromBlocks A 0 0 B`.
 * `Matrix.GeneralLinearGroup.mem_maxGenEigenspace_inv_of_mem`: a generalized `μ`-eigenvector of
   `A : GL n K` is a generalized `μ⁻¹`-eigenvector of `A⁻¹`.
+* `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_eq_top_of_mul_eq`: if `Q * X = Y * Q` for
+  `Q : GL n K` and the generalized eigenspaces of `X` span, so do those of `Y`.
 * `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_inv_eq_top`: if the generalized eigenspaces of
   `A : GL n K` span, so do those of `A⁻¹`.
 
@@ -352,14 +355,7 @@ theorem iSup_maxGenEigenspace_fromBlocks_eq_top
   let e := LinearEquiv.sumArrowLequivProdArrow m n K K
   have he (x : m ⊕ n → K) :
       e ((fromBlocks A 0 0 B).mulVecLin x) = (A.mulVecLin.prodMap B.mulVecLin) (e x) := by
-    have hx : x = Sum.elim (x ∘ Sum.inl) (x ∘ Sum.inr) := by ext (i | j) <;> rfl
-    apply Prod.ext
-    · ext i
-      conv_lhs => rw [hx]
-      simp [e, fromBlocks_mulVec]; rfl
-    · ext j
-      conv_lhs => rw [hx]
-      simp [e, fromBlocks_mulVec]; rfl
+    apply Prod.ext <;> ext <;> simp [e, fromBlocks_mulVec, mulVec, dotProduct]
   have hgen (μ : K) :
       maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ =
         (maxGenEigenspace (A.mulVecLin.prodMap B.mulVecLin) μ).map e.symm.toLinearMap := by
@@ -379,6 +375,20 @@ theorem mem_maxGenEigenspace_inv_of_mem (A : GL n K) {μ : K} {v : n → K}
   rw [← GeneralLinearGroup.coe_toLin A⁻¹, map_inv, maxGenEigenspace,
     LinearMap.GeneralLinearGroup.genEigenspace_inv]
   simpa [GeneralLinearGroup.coe_toLin] using hv
+
+/-- If `Q * X = Y * Q` for an invertible matrix `Q` and the generalized eigenspaces of `X` span,
+then those of `Y` span as well. -/
+theorem iSup_maxGenEigenspace_eq_top_of_mul_eq (Q : GL n K) {X Y : Matrix n n K}
+    (hXY : (Q : Matrix n n K) * X = Y * Q) (hX : ⨆ μ, maxGenEigenspace X.mulVecLin μ = ⊤) :
+    ⨆ μ, maxGenEigenspace Y.mulVecLin μ = ⊤ := by
+  have hsurj : Function.Surjective (Q : Matrix n n K).mulVecLin :=
+    (GeneralLinearGroup.toLin Q).toLinearEquiv.surjective
+  have hmap (μ : K) : (maxGenEigenspace X.mulVecLin μ).map (Q : Matrix n n K).mulVecLin =
+      maxGenEigenspace Y.mulVecLin μ :=
+    TauCeti.map_maxGenEigenspace_eq_of_intertwine hsurj
+      (fun x ↦ by simp only [mulVecLin_apply, mulVec_mulVec, hXY]) hX μ
+  simp_rw [← hmap, ← Submodule.map_iSup, hX, Submodule.map_top]
+  exact LinearMap.range_eq_top.mpr hsurj
 
 /-- If the generalized eigenspaces of `A : GL n K` span, then those of `A⁻¹` span as well. -/
 theorem iSup_maxGenEigenspace_inv_eq_top (A : GL n K)
