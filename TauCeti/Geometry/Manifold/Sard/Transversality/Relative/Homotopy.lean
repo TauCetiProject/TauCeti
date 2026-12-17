@@ -24,15 +24,10 @@ relative to `C` to a smooth map transverse to `g`, by a homotopy whose tracks st
 neighbourhood `D` of the diagonal of `P`. This is the transversality homotopy theorem in its
 relative form.
 
-The proof first smooths `f` relative to a closed neighbourhood of `C`
-(`ContinuousMap.exists_contMDiff_homotopyRel`), with control by a neighbourhood `D₁` of the diagonal
-with `D₁ ○ D₁ ⊆ D`. It then embeds `P` in a Euclidean space `V` and takes a submersive tubular
-retraction `r` with a uniform radius `ε` for `D₁`
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_pos_forall_dist_lt`), and a cutoff
-`β : Q → [0, 1]` vanishing exactly on `C`. For `s` in the ball of radius `ε`, the map
-`q ↦ r (e (h q) + β q • s)` agrees with the smoothed map `h` on `C`, and it is transverse to `g`
-for a dense set of such `s` (`ContMDiff.dense_setOf_forall_transverse_retractFamily` and its
-half-space and quadrant forms). Shrinking `s` to `0` gives the second homotopy.
+The proof smooths `f` relative to a closed neighbourhood of `C` and then perturbs the smoothed map
+`h` to `q ↦ r (e (h q) + β q • s)`, through a submersive tubular retraction `r` of an embedding
+`e : P → V` and a cutoff `β` vanishing exactly on `C`. Generic small `s` give a map transverse to
+`g`, and shrinking `s` to `0` gives the homotopy.
 
 For sources with boundary or corners the hypotheses and conclusions concern each stratum, and
 transversality along `C` is needed on the boundary strata too: for `Q = [0, 1]`, `C = {0}`, `P` a
@@ -65,6 +60,35 @@ open Function Metric Module Set Topology TopologicalSpace
 open scoped Manifold ContDiff unitInterval
 
 namespace ContinuousMap
+
+/-- On a compact space, every neighbourhood `D` of the diagonal contains the composite `D₁ ○ D₁` of
+a smaller one, by the uniformity `uniformSpaceOfCompactR1`. -/
+private theorem exists_mem_nhdsSet_diagonal_comp_subset {X : Type*} [TopologicalSpace X]
+    [CompactSpace X] [R1Space X] {D : Set (X × X)} (hD : D ∈ 𝓝ˢ (diagonal X)) :
+    ∃ D₁ ∈ 𝓝ˢ (diagonal X), ∀ a b c, (a, b) ∈ D₁ → (b, c) ∈ D₁ → (a, c) ∈ D := by
+  let _ : UniformSpace X := uniformSpaceOfCompactR1
+  rw [nhdsSet_diagonal_eq_uniformity] at hD ⊢
+  obtain ⟨D₁, hD₁, hD₁D⟩ := comp_mem_uniformity_sets hD
+  exact ⟨D₁, hD₁, fun a b c hab hbc ↦ hD₁D ⟨b, hab, hbc⟩⟩
+
+/-- Transversality to `g` at a point passes to a map that agrees with the given one near it. -/
+private theorem sup_range_mfderiv_eq_top_of_eventuallyEq {EX HX X EP HP P EZ HZ Z : Type*}
+    [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+    [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
+    {IX : ModelWithCorners ℝ EX HX} {IP : ModelWithCorners ℝ EP HP}
+    {IZ : ModelWithCorners ℝ EZ HZ} [TopologicalSpace X] [ChartedSpace HX X]
+    [TopologicalSpace P] [ChartedSpace HP P] [TopologicalSpace Z] [ChartedSpace HZ Z]
+    {g : Z → P} {h f : X → P} {x : X} (hx : h =ᶠ[𝓝 x] f) {z : Z} (hz : h x = g z)
+    (htr : f x = g z →
+      (mfderiv IX IP f x).range ⊔
+        (((tangentSpaceCast IP (g z) (f x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    (mfderiv IX IP h x).range ⊔
+      (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+        (mfderiv IZ IP g z)).range = ⊤ := by
+  rw [hx.mfderiv_eq, hx.eq_of_nhds]
+  exact htr (hx.eq_of_nhds ▸ hz)
 
 variable {EQ HQ Q EP HP P EZ HZ Z : Type*}
   [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [FiniteDimensional ℝ EQ] [TopologicalSpace HQ]
@@ -127,13 +151,7 @@ private theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (
   rcases isEmpty_or_nonempty Q with hQ | hQ
   · exact ⟨f, fun x ↦ isEmptyElim x, hT₀ hQ, .refl f C, fun _ x ↦ isEmptyElim x⟩
   have : Nonempty P := ⟨f hQ.some⟩
-  -- A neighbourhood `D₁` of the diagonal with `D₁ ○ D₁ ⊆ D`, through the uniformity of `P`.
-  obtain ⟨D₁, hD₁, hD₁D⟩ : ∃ D₁ ∈ 𝓝ˢ (diagonal P), ∀ a b c, (a, b) ∈ D₁ → (b, c) ∈ D₁ →
-      (a, c) ∈ D := by
-    let _ : UniformSpace P := uniformSpaceOfCompactR1
-    rw [nhdsSet_diagonal_eq_uniformity] at hD ⊢
-    obtain ⟨D₁, hD₁, hD₁D⟩ := comp_mem_uniformity_sets hD
-    exact ⟨D₁, hD₁, fun a b c hab hbc ↦ hD₁D ⟨b, hab, hbc⟩⟩
+  obtain ⟨D₁, hD₁, hD₁D⟩ := exists_mem_nhdsSet_diagonal_comp_subset hD
   have hD₁D' (a b) (hab : (a, b) ∈ D₁) : (a, b) ∈ D :=
     hD₁D a b b hab (subset_of_mem_nhdsSet hD₁ (mem_diagonal b))
   -- Smooth `f` relative to the closure of an open `O ⊇ C` inside the interior of `U`.
@@ -203,10 +221,8 @@ theorem exists_contMDiff_homotopyRel_transverse [IQ.Boundaryless] (f : C(Q, P)) 
           (mfderiv IZ IP g z)).range = ⊤) hC hU hfU hD (fun _ q ↦ isEmptyElim q)
     fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ ?_
   simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily hW hr hrs hre he
-    hβ hβ0 hOW hg hgi (by simp) fun q z hq hqz ↦ by
-      have hqC := hβC q hq
-      rw [(hhC q hqC).mfderiv_eq, (hhC q hqC).eq_of_nhds]
-      exact htr q hqC z ((hhC q hqC).eq_of_nhds ▸ hqz)
+    hβ hβ0 hOW hg hgi (by simp) fun q z hq hqz ↦
+      sup_range_mfderiv_eq_top_of_eventuallyEq (hhC q (hβC q hq)) hqz (htr q (hβC q hq) z)
 
 section Strata
 
@@ -260,16 +276,14 @@ theorem exists_contMDiff_homotopyRel_transverse_halfSpace
     fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ by
       simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily_halfSpace hW hr
         hrs hre he hβ hβ0 hOW hg hgi (by simp)
-        (fun x z hq hqz ↦ by
-          have hx := (hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt
-          simp only [Function.comp_def] at hx
-          rw [hx.mfderiv_eq, hx.eq_of_nhds]
-          exact hint x (hβC x hq) z (hx.eq_of_nhds ▸ hqz))
-        fun x z hq hqz ↦ by
-          have hx := (hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt
-          simp only [Function.comp_def] at hx
-          rw [hx.mfderiv_eq, hx.eq_of_nhds]
-          exact hbd x (hβC x hq) z (hx.eq_of_nhds ▸ hqz)
+        (fun x z hq hqz ↦
+          sup_range_mfderiv_eq_top_of_eventuallyEq
+            ((hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt) hqz
+            (hint x (hβC x hq) z))
+        fun x z hq hqz ↦
+          sup_range_mfderiv_eq_top_of_eventuallyEq
+            ((hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt) hqz
+            (hbd x (hβC x hq) z)
   exact ⟨f', hf', hi, hb, F, hF⟩
 
 /-- **Relative transversality homotopy theorem for a manifold with corners.** The analogue of
@@ -303,11 +317,10 @@ theorem exists_contMDiff_homotopyRel_transverse_quadrant [ChartedSpace (Euclidea
     hC hU hfU hD (fun hM _ x ↦ (hM.false x).elim)
     fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ ?_
   simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily_quadrant hW hr hrs
-    hre he hβ hβ0 hOW hg hgi (by simp) fun k x z hq hqz ↦ by
-      have hx := (hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt
-      simp only [Function.comp_def] at hx
-      rw [hx.mfderiv_eq, hx.eq_of_nhds]
-      exact htr k x (hβC x hq) z (hx.eq_of_nhds ▸ hqz)
+    hre he hβ hβ0 hOW hg hgi (by simp) fun k x z hq hqz ↦
+      sup_range_mfderiv_eq_top_of_eventuallyEq
+        ((hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt) hqz
+        (htr k x (hβC x hq) z)
 
 end Strata
 
