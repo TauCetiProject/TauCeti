@@ -42,8 +42,8 @@ either way `c_t` spans a `ℚ`-line inside `ℚ[Sₙ]`, which is therefore the w
 generates, that the action on that line is the character in question, and that no other shape
 gives a line.
 
-The results below are about the ideal presentation `ℚ[Sₙ] c_t` of the Specht module, which is the
-presentation the symmetrizer identities live in.  The other presentation, the span of the
+The ideal and representation results below concern `ℚ[Sₙ] c_t`, while the square identities
+hold over any commutative ring.  The other presentation of the Specht module, the span of the
 polytabloids inside the Young permutation module, enters only through the converse: the dimension
 of the ideal is the number `f^μ` of standard Young tableaux
 (`TauCeti.YoungTableau.finrank_spechtIdeal` in
@@ -63,8 +63,8 @@ regular one, are in `TauCeti.RepresentationTheory.Symmetric.PermutationModule.Ex
 * `YoungTableau.finrank_spechtIdeal_eq_one_iff`: and no other shape is, so the Specht ideal is a
   line exactly on the two extreme shapes.
 * `YoungTableau.youngSymmetrizer_sq_of_rowSubgroup_eq_top` and
-  `YoungTableau.youngSymmetrizer_sq_of_colSubgroup_eq_top`: because both are lines, the scalar in
-  the essential idempotence of `c_t` is the full `n!`.
+  `YoungTableau.youngSymmetrizer_sq_of_colSubgroup_eq_top`: on both shapes `c_t` squares to
+  `n!` times itself over any commutative ring.
 
 ## References
 
@@ -182,26 +182,27 @@ theorem spechtIdealRep_ρ_apply_of_colSubgroup_eq_top (t : YoungTableau μ)
 
 /-! ### The essential idempotence on the extreme shapes
 
-On both extreme shapes the left ideal is a line, so the scalar in
-`TauCeti.YoungTableau.youngSymmetrizer_sq` is the full `n!`. These are the two cases in which it
-can be read off directly, and they check the normalisation. -/
+On both extreme shapes the hook lengths are `n, n-1, …, 1`, so their product is `n!`.
+Unlike the dimension calculation, this gives the square even when `n!` vanishes. -/
+
+variable {R : Type*} [CommRing R]
 
 /-- On a shape with at most one row the square of the Young symmetrizer is `n!` times itself. -/
 theorem youngSymmetrizer_sq_of_rowSubgroup_eq_top (t : YoungTableau μ)
     (h : rowSubgroup t = ⊤) :
-    youngSymmetrizer (R := ℚ) t * youngSymmetrizer (R := ℚ) t = (μ.card.factorial : ℚ) •
-      youngSymmetrizer (R := ℚ) t := by
-  rw [youngSymmetrizer_sq t, finrank_spechtIdeal_of_rowSubgroup_eq_top t h,
-    Nat.cast_one, div_one]
+    youngSymmetrizer (R := R) t * youngSymmetrizer (R := R) t =
+      (μ.card.factorial : R) • youngSymmetrizer (R := R) t := by
+  rw [youngSymmetrizer_sq_eq_prod_hookLength, ← Nat.cast_prod,
+    YoungDiagram.prod_hookLength_eq_factorial_of_colLen_le_one ((rowSubgroup_eq_top_iff t).mp h)]
 
 /-- On a shape with at most one column the square of the Young symmetrizer is `n!` times
 itself. -/
 theorem youngSymmetrizer_sq_of_colSubgroup_eq_top (t : YoungTableau μ)
     (h : colSubgroup t = ⊤) :
-    youngSymmetrizer (R := ℚ) t * youngSymmetrizer (R := ℚ) t = (μ.card.factorial : ℚ) •
-      youngSymmetrizer (R := ℚ) t := by
-  rw [youngSymmetrizer_sq t, finrank_spechtIdeal_of_colSubgroup_eq_top t h,
-    Nat.cast_one, div_one]
+    youngSymmetrizer (R := R) t * youngSymmetrizer (R := R) t =
+      (μ.card.factorial : R) • youngSymmetrizer (R := R) t := by
+  rw [youngSymmetrizer_sq_eq_prod_hookLength, ← Nat.cast_prod,
+    YoungDiagram.prod_hookLength_eq_factorial_of_rowLen_le_one ((colSubgroup_eq_top_iff t).mp h)]
 
 /-! ### The extreme shapes are the only lines -/
 

@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Combinatorics.Young.HookLength.Formula
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Ideal.Idempotent
--- Non-public: the comparison of the two Specht-module presentations and the standard basis of the
--- Specht module are both used inside proofs, never in the type of an exported declaration.
+-- Non-public: coefficient-map injectivity, the comparison of Specht-module presentations and the
+-- standard basis are used only in proofs.
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.Symmetric.Specht.Comparison
 import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
 # The dimension of a Young-symmetrizer ideal, and the scalar of essential idempotence
 
-The Young symmetrizer `c_t` of a tableau `t` of shape `μ` is essentially idempotent:
+Over `ℚ` the Young symmetrizer `c_t` of a tableau `t` of shape `μ` is essentially idempotent:
 `TauCeti.YoungTableau.youngSymmetrizer_sq` says that
 ```
 c_t * c_t = (n! / dim_ℚ ℚ[Sₙ] c_t) • c_t,
@@ -38,21 +39,23 @@ and, through the multiplicative hook-length formula
 ```
 c_t * c_t = (∏_{c ∈ μ} hookLength μ c) • c_t.
 ```
-The second is the sharper statement: the scalar is a product of positive integers, visible from
-the shape alone, so the normalisation that makes `c_t` a genuine idempotent is
-`(∏ hooks)⁻¹ • c_t`.
+The last identity holds over every commutative ring. Both sides have integral coefficients, so
+equality over `ℚ` implies equality over `ℤ`. Mapping the coefficients then gives the identity
+over the chosen ring. Over `ℚ` the hook product is nonzero, so `(∏ hooks)⁻¹ • c_t` is idempotent.
+In characteristic `3`, for example, the hook product for `(2,1)` vanishes and `c_t` has square
+zero.
 
 ## Main results
 
 * `TauCeti.YoungTableau.finrank_spechtIdeal`: **the dimension of `ℚ[Sₙ] c_t` is `f^μ`.**
 * `TauCeti.YoungTableau.youngSymmetrizer_sq_eq_factorial_div_standardCount`: **essential
   idempotence with the scalar `n! / f^μ`**.
-* `TauCeti.YoungTableau.youngSymmetrizer_sq_eq_prod_hookLength`: **essential idempotence with the
-  scalar read off the hook lengths**, with
+* `TauCeti.YoungTableau.youngSymmetrizer_sq_eq_prod_hookLength`: **the hook-product square
+  formula over any commutative ring**, with
   `TauCeti.YoungTableau.isIdempotentElem_prod_hookLength_inv_smul_youngSymmetrizer` the
-  normalisation it gives, and
-  `TauCeti.YoungTableau.youngSymmetrizerOver_sq_eq_prod_hookLength` the same identity in a
-  `ℚ`-algebra.
+  normalisation over `ℚ`, and
+  `TauCeti.YoungTableau.youngSymmetrizerOver_sq_eq_prod_hookLength` the corresponding formula
+  for the transported symmetrizer in a commutative `ℚ`-algebra.
 
 ## References
 
@@ -99,14 +102,20 @@ theorem youngSymmetrizer_sq_eq_factorial_div_standardCount (t : YoungTableau μ)
       ((μ.card ! : ℚ) / (standardCount μ : ℚ)) • youngSymmetrizer (R := ℚ) t := by
   rw [← finrank_spechtIdeal t, youngSymmetrizer_sq]
 
-/-- **Essential idempotence of the Young symmetrizer, read off the shape.** The square of `c_t` is
-`c_t` scaled by the product of the hook lengths of its shape -- a product of positive integers, so
-this form of the identity carries no division. -/
-theorem youngSymmetrizer_sq_eq_prod_hookLength (t : YoungTableau μ) :
-    youngSymmetrizer (R := ℚ) t * youngSymmetrizer (R := ℚ) t =
-      (∏ c ∈ μ.cells, (μ.hookLength c : ℚ)) • youngSymmetrizer (R := ℚ) t := by
-  rw [youngSymmetrizer_sq_eq_factorial_div_standardCount,
-    cast_factorial_div_standardCount_eq_prod_hookLength]
+/-- **The Young symmetrizer squares to the hook product times itself** over any commutative
+ring, even when the hook product is not a unit. -/
+theorem youngSymmetrizer_sq_eq_prod_hookLength {R : Type*} [CommRing R] (t : YoungTableau μ) :
+    youngSymmetrizer (R := R) t * youngSymmetrizer (R := R) t =
+      (∏ c ∈ μ.cells, (μ.hookLength c : R)) • youngSymmetrizer (R := R) t := by
+  have hℤ : youngSymmetrizer (R := ℤ) t * youngSymmetrizer (R := ℤ) t =
+      (∏ c ∈ μ.cells, μ.hookLength c) • youngSymmetrizer (R := ℤ) t := by
+    refine MonoidAlgebra.mapRingHom_injective (f := Int.castRingHom ℚ) Int.cast_injective ?_
+    rw [map_mul, map_nsmul, mapRingHom_youngSymmetrizer,
+      youngSymmetrizer_sq_eq_factorial_div_standardCount,
+      cast_factorial_div_standardCount_eq_prod_hookLength, ← Nat.cast_prod,
+      Nat.cast_smul_eq_nsmul]
+  rw [← Nat.cast_prod, Nat.cast_smul_eq_nsmul, ← mapRingHom_youngSymmetrizer (Int.castRingHom R),
+    ← map_mul, hℤ, map_nsmul]
 
 /-- **The normalised Young symmetrizer is idempotent**, with the normalisation
 `(f^μ / n !) • c_t`. -/
