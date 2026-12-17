@@ -76,25 +76,13 @@ theorem isPullback_projectiveCoeffMap :
   Proj.isPullback_map_of_isBaseChange _ _ (gradedCoeffMap_commutes σ K L)
     (isBaseChange_mapAlgHom σ K L)
 
-/-- The preimage of a zero locus is cut out by the extended equations. -/
-theorem preimage_projectiveCoeffMap (I : Ideal (MvPolynomial σ K)) :
-    projectiveCoeffMap σ K L ⁻¹' (zeroLocus (homogeneousSubmodule σ K) I) =
-      zeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
-  refine Set.ext fun (x : ProjectiveSpectrum (homogeneousSubmodule σ L)) ↦ ?_
-  refine (mem_zeroLocus _ (projectiveCoeffMap σ K L x) I).trans ?_
-  rw [projectiveCoeffMap_asHomogeneousIdeal σ K L x]
-  refine Iff.trans ?_ (mem_zeroLocus _ x _).symm
-  exact (Ideal.map_le_iff_le_comap (f := map (algebraMap K L)) (I := I)
-    (K := x.asHomogeneousIdeal.toIdeal)).symm
-
 /-- The projective zero locus of the extended equations is the inverse image as a closed set. -/
 theorem preimage_projectiveZeroLocus (I : Ideal (MvPolynomial σ K)) :
     (projectiveZeroLocus (homogeneousSubmodule σ K) I).preimage
       (projectiveCoeffMap σ K L).continuous =
       projectiveZeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
-  apply TopologicalSpace.Closeds.ext
-  rw [TopologicalSpace.Closeds.coe_preimage, coe_projectiveZeroLocus, coe_projectiveZeroLocus]
-  exact preimage_projectiveCoeffMap σ K L I
+  rw [projectiveCoeffMap]
+  exact Proj.preimage_map_projectiveZeroLocus (gradedCoeffMap σ K L) _ I
 
 end
 

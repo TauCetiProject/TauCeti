@@ -143,6 +143,17 @@ theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
       y.asHomogeneousIdeal.comap f := by
   exact ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
 
+/-- The inverse image of a projective zero locus is cut out by the images of its equations. -/
+theorem preimage_map_zeroLocus (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
+    Proj.map f hf ⁻¹' (zeroLocus 𝒜 I) = zeroLocus ℬ (I.map f.toRingHom) := by
+  refine Set.ext fun (y : ProjectiveSpectrum ℬ) ↦ ?_
+  refine (mem_zeroLocus 𝒜 (Proj.map f hf y) I).trans ?_
+  rw [map_asHomogeneousIdeal f hf y]
+  refine Iff.trans ?_ (mem_zeroLocus ℬ y _).symm
+  exact (Ideal.map_le_iff_le_comap (f := f.toRingHom) (I := I)
+    (K := y.asHomogeneousIdeal.toIdeal)).symm
+
 /-- The projective image of a graded surjection is cut out by its kernel. -/
 theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjective f) :
     Set.range (Proj.map f (irrelevant_le_map_of_surjective f hs)) =
@@ -150,11 +161,12 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
   ext x
   constructor
   · rintro ⟨y, rfl⟩
-    refine (mem_zeroLocus 𝒜 (Proj.map f (irrelevant_le_map_of_surjective f hs) y) _).mpr ?_
-    rw [map_asHomogeneousIdeal f _ y]
-    intro p hp
-    rw [SetLike.mem_coe, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap]
-    exact Ideal.ker_le_comap f.toRingHom hp
+    let y' : ProjectiveSpectrum ℬ := y
+    have hy : y' ∈ zeroLocus ℬ ((RingHom.ker f.toRingHom).map f.toRingHom) := by
+      rw [RingHom.map_ker]
+      exact (mem_zeroLocus ℬ y' (⊥ : Ideal B)).mpr
+        (bot_le : (⊥ : Ideal B) ≤ y'.asHomogeneousIdeal.toIdeal)
+    exact (Set.ext_iff.mp (preimage_map_zeroLocus f _ _) y).mpr hy
   · intro hx
     -- The carrier of Proj is the projective spectrum. Give the point its
     -- spectrum type to use the prime and relevance projections.
