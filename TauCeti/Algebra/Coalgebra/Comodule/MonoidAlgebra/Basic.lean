@@ -75,10 +75,6 @@ weight vectors is a weight vector whose weight is the product of their weights.
   `g`-weight submodule by multiplication by its value at the group-like element `single g 1`.
 * `TauCeti.Comodule.tmul_mem_weightSpace_tensor`: a tensor product of weight vectors of weights
   `g` and `h` is a weight vector of weight `g * h`.
-* `TauCeti.Comodule.weightSpace_tensor_eq_iSup_mul`: the tensor weight space is the sum over
-  pairs of weights with the prescribed product.
-* `TauCeti.Comodule.weightSpace_tensor_eq_iSup`: for a group, the first weight determines the
-  second weight in this sum.
 * `TauCeti.Comodule.matrixCoefficient_of_mem_weightSpace`: the matrix coefficients of a vector of
   weight `g` are multiples of `g`.
 * `TauCeti.Comodule.Hom.map_mem_weightSpace`: a comodule morphism preserves the weight
@@ -603,7 +599,7 @@ theorem weightSpace_eq_comap_of_injective (f : Hom R (MonoidAlgebra R G) W V)
   ext w
   rw [Submodule.mem_comap, Hom.coe_toLinearMap]
   refine ⟨f.map_mem_weightSpace, fun hw ↦ ?_⟩
-  have h : f (weightProj R G W g w) = f w := by
+  have h : f (weightProj R G V g w) = f w := by
     rw [f.map_weightProj]
     exact weightProj_of_mem hw
   rw [← hf h]
@@ -629,7 +625,7 @@ theorem weightProj_mem_subcomodule (N : Subcomodule R (MonoidAlgebra R G) V)
   have hmap := (Subcomodule.subtype N).map_weightProj g (⟨v, hv⟩ : N)
   rw [Subcomodule.subtype_apply] at hmap
   have hmap' :
-      (weightProj R G N g (⟨v, hv⟩ : N) : V) = weightProj R G V g v := by
+      (weightProj R G V g (⟨v, hv⟩ : N) : V) = weightProj R G V g v := by
     simpa only [Subcomodule.subtype_apply] using hmap
   rw [← hmap']
   exact (weightProj R G N g (⟨v, hv⟩ : N)).property
@@ -660,7 +656,7 @@ theorem _root_.Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace (N : Submod
       Submodule.map_top, ← Subcomodule.subtype_toLinearMap, Subcomodule.range_subtype_toLinearMap,
       Subcomodule.toSubmodule_carrier, Subcomodule.ofSubmodule_carrier, N'] at h
     exact h.symm
-  · intro hN v hv
+  · intro hN
     rw [hN] at hv
     refine Submodule.iSup_induction _ (motive := fun x ↦ coact (R := R)
       (C := MonoidAlgebra R G) x ∈ LinearMap.range (TensorProduct.map N.subtype LinearMap.id)) hv
@@ -762,7 +758,8 @@ theorem weightSpace_tensor_eq_iSup_mul (g : G) :
     exact Submodule.map₂_le.mpr fun _ hv _ hw ↦ tmul_mem_weightSpace_tensor hv hw
   have heq := DirectSum.Decomposition.eq_of_subset P (weightSpace R G (V ⊗[R] W))
     (fun j _ hx ↦ hle j hx)
-  simpa only [P, iSup_prod] using (congrFun heq g).symm
+  rw [← heq]
+  simp only [P, iSup_prod]
 
 end Tensor
 
