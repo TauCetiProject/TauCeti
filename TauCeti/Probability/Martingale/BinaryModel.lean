@@ -49,6 +49,8 @@ martingales to finite binary models.
   is the zero extension of the averages of the last generation over the prefix cells.
 * `TauCeti.BinaryModel.congr`: a binary model may be replaced by almost everywhere equal
   generations.
+* `TauCeti.binaryModel_indicator_iff`: binary models on the whole space for the normalized
+  restriction `(μ s)⁻¹ • μ.restrict s` are the binary models on `s` for `μ`, extended by zero.
 * `TauCeti.setIntegral_inter_prefix_eq_sum`: the integral over a prefix cell is the sum of the
   integrals over the longer prefix cells extending it.
 * `TauCeti.binaryModel_setAverage`: the averages of a function integrable on `s` over the prefix
@@ -147,6 +149,41 @@ theorem BinaryModel.normalize {s : Set Ω} {N : ℕ} {g : ℕ → Ω → E}
       rw [← mul_assoc, ENNReal.inv_mul_cancel hpos.ne' hfin.ne, one_mul]
     · simp only [univ_inter, Measure.restrict_smul, integral_smul_measure,
         Measure.restrict_restrict hm, hset, (hcell e).2]
+
+/-- **Binary models under the normalized restriction.** Let `s` be a measurable set of positive
+finite measure. A process `g` is a binary model of length `N` on the whole space for the
+normalized restriction `(μ s)⁻¹ • μ.restrict s` exactly when its zero extensions off `s` form a
+binary model of length `N` on `s` for `μ`. -/
+theorem binaryModel_indicator_iff {s : Set Ω} (hs : MeasurableSet s) (hpos : 0 < μ s)
+    (hfin : μ s < ∞) {N : ℕ} {g : ℕ → Ω → E} :
+    BinaryModel μ s N (fun j ↦ s.indicator (g j)) ↔
+      BinaryModel ((μ s)⁻¹ • μ.restrict s) univ N g := by
+  have hc : (μ s)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 hfin.ne
+  have hc' : (μ s)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hpos.ne'
+  refine ⟨fun h ↦ h.normalize.congr fun j _ ↦
+    Measure.ae_smul_measure (indicator_ae_eq_restrict hs.nullMeasurableSet) _, fun h ↦ ?_⟩
+  obtain ⟨hE, -, -, -, bit, hbit, H⟩ := h
+  refine ⟨hE, hs, hpos, hfin, bit, hbit, fun j hj ↦ ?_⟩
+  obtain ⟨val, hval, hcell⟩ := H j hj
+  refine ⟨val, ?_, fun e ↦ ?_⟩
+  · have hval' := (ae_restrict_iff' hs).1 ((Measure.ae_ennreal_smul_measure_iff hc).1 hval)
+    filter_upwards [hval'] with ω hω
+    by_cases hωs : ω ∈ s
+    · simp [hωs, hω hωs]
+    · simp [hωs]
+  have hm : MeasurableSet {ω | ∀ i : Fin j, bit i ω = e i} := by
+    simpa only [univ_inter] using measurableSet_inter_prefix MeasurableSet.univ hbit e
+  obtain ⟨hmass, hint⟩ := hcell e
+  constructor
+  · simp only [smul_apply, smul_eq_mul, Measure.restrict_apply hm,
+      Measure.restrict_apply MeasurableSet.univ, univ_inter, mul_div_assoc] at hmass
+    rw [inter_comm]
+    exact (ENNReal.mul_right_inj hc hc').1 hmass
+  · simp only [univ_inter, Measure.restrict_smul, integral_smul_measure,
+      Measure.restrict_restrict hm] at hint
+    rw [setIntegral_indicator hs, setIntegral_indicator hs, inter_right_comm, inter_self,
+      inter_comm]
+    exact smul_right_injective E (ENNReal.toReal_ne_zero.2 ⟨hc, hc'⟩) hint
 
 /-- **The generations of a binary model are prefix averages.** For a binary model `g` of length
 `N` on `s` there are measurable bits whose prefix cells in `s` of length `j ≤ N` have mass
