@@ -70,6 +70,7 @@ variable (G) in
 def componentsAdjCompl (s : Set V) : Set (G.induce s).ConnectedComponent :=
   {c | ∃ v : s, (G.induce s).connectedComponentMk v = c ∧ ∃ w ∉ s, G.Adj v w}
 
+@[simp]
 theorem mem_componentsAdjCompl {s : Set V} {c : (G.induce s).ConnectedComponent} :
     c ∈ G.componentsAdjCompl s ↔
       ∃ v : s, (G.induce s).connectedComponentMk v = c ∧ ∃ w ∉ s, G.Adj v w :=
