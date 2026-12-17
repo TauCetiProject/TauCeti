@@ -116,6 +116,18 @@ variable (hsf : Squarefree d) (hd4 : d % 4 ≠ 1)
   rw [ringOfIntegersEquiv, TauCeti.NumberField.ringOfIntegersAlgEquivGen_symm_apply]
   ext <;> simp [zsmul_eq_mul]
 
+/-- The generator of `ℤ[√d]` corresponds to `√d`. -/
+theorem ringOfIntegersEquiv_symm_omega_coe :
+    ((ringOfIntegersEquiv hsf hd4).symm ω : QuadraticAlgebra ℚ (d : ℚ) 0) = ω := by
+  ext <;> simp
+
+/-- Every algebraic integer of `ℚ(√d)`, `d ≢ 1 (mod 4)`, is `m + n √d` with `m, n ∈ ℤ`. -/
+theorem exists_eq_intCast_add_mul_ringOfIntegersEquiv_symm_omega
+    (y : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) :
+    ∃ m n : ℤ, y = m + n * (ringOfIntegersEquiv hsf hd4).symm ω :=
+  ⟨(ringOfIntegersEquiv hsf hd4 y).re, (ringOfIntegersEquiv hsf hd4 y).im,
+    (ringOfIntegersEquiv hsf hd4).injective (by ext <;> simp)⟩
+
 /-- The generator `√d` of `ℤ[√d]` corresponds to the intrinsic square root `ω` of `ℚ(√d)`. -/
 theorem ringOfIntegersEquiv_symm_omega :
     (ringOfIntegersEquiv hsf hd4).symm ω = integralSqrt (omega_sq_eq_algebraMap_int (d := d)) := by
@@ -207,10 +219,29 @@ noncomputable def ringOfIntegersEquivHalf :
   rw [ringOfIntegersEquivHalf, TauCeti.NumberField.ringOfIntegersAlgEquivHalfGen_symm_apply]
   ext <;> simp [zsmul_eq_mul, QuadraticAlgebra.norm_def] <;> ring
 
+/-- The coordinates of `(1 + √d)/2` in `ℚ(√d)`. -/
+theorem one_add_omega_div_two_eq :
+    ((1 + ω) / 2 : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨1 / 2, 1 / 2⟩ := by
+  rw [div_eq_iff two_ne_zero]
+  ext <;> simp
+
 /-- The generator of `ℤ[(1 + √d)/2]` corresponds to `(1 + √d)/2`. -/
 theorem ringOfIntegersEquivHalf_symm_omega_coe :
     ((ringOfIntegersEquivHalf hsf hd4).symm ω : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨1 / 2, 1 / 2⟩ := by
   ext <;> simp
+
+/-- The generator of `ℤ[(1 + √d)/2]` corresponds to `(1 + √d)/2`, written as such. -/
+theorem ringOfIntegersEquivHalf_symm_omega_coe_eq_one_add_omega_div_two :
+    ((ringOfIntegersEquivHalf hsf hd4).symm ω : QuadraticAlgebra ℚ (d : ℚ) 0) = (1 + ω) / 2 := by
+  rw [ringOfIntegersEquivHalf_symm_omega_coe, one_add_omega_div_two_eq]
+
+/-- Every algebraic integer of `ℚ(√d)`, `d ≡ 1 (mod 4)`, is `m + n (1 + √d)/2` with
+`m, n ∈ ℤ`. -/
+theorem exists_eq_intCast_add_mul_ringOfIntegersEquivHalf_symm_omega
+    (y : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) :
+    ∃ m n : ℤ, y = m + n * (ringOfIntegersEquivHalf hsf hd4).symm ω :=
+  ⟨(ringOfIntegersEquivHalf hsf hd4 y).re, (ringOfIntegersEquivHalf hsf hd4 y).im,
+    (ringOfIntegersEquivHalf hsf hd4).injective (by ext <;> simp)⟩
 
 /-- The generator of `ℤ[(1 + √d)/2]` corresponds to the intrinsic half-generator
 `NumberField.halfGen` of `ℚ(√d)`. -/

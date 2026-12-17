@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus
+public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus.Basic
 import Mathlib.Algebra.Order.Round
 import TauCeti.Algebra.BigOperators.Pi
 

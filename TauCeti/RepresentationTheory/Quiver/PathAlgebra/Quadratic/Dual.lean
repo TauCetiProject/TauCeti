@@ -155,6 +155,7 @@ theorem pathPairing_ofArrow_mul_ofArrow [DecidableEq Q] [DecidableEq J] (a b c d
       simp only [ofArrow_mul_ofArrow, pathPairing_apply_ofPath]
       simp only [ofPath_eq_single, pathAlgebraBasis_repr_single, Finsupp.single_apply,
         Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff, and_true]
+      exact if_congr (and_congr eq_comm eq_comm) rfl rfl
     · have hn : ¬ ((⟨i, j, a⟩ : J) = ⟨p, q, d⟩ ∧
           (⟨j, m, b⟩ : J) = ⟨n, o, c⟩ ∧ j = j) := by
         rintro ⟨h₁, h₂, -⟩

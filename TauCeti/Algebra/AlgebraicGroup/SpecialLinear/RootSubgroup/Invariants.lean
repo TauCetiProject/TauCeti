@@ -186,7 +186,8 @@ private def inclC : ℕ × ℤ →+ ℤ × ℤ := (Nat.castAddMonoidHom ℤ).pro
 
 /-- The exponents of the monomial `α ^ m 0 * γ ^ m 1` in `R[α^±, γ]`. -/
 private noncomputable def monomialA : (Fin 2 →₀ ℕ) →+ ℤ × ℕ :=
-  ((Nat.castAddMonoidHom ℤ).comp (Finsupp.applyAddHom 0)).prod (Finsupp.applyAddHom 1)
+  ((Nat.castAddMonoidHom ℤ).comp (FunLike.evalAddMonoidHom (Fin 2 →₀ ℕ) 0)).prod
+    (FunLike.evalAddMonoidHom (Fin 2 →₀ ℕ) 1)
 
 private theorem inclA_injective : Function.Injective inclA := by
   rw [inclA, AddMonoidHom.coe_prodMap]
@@ -199,7 +200,7 @@ private theorem inclC_injective : Function.Injective inclC := by
 private theorem monomialA_injective : Function.Injective monomialA := by
   intro m m' h
   simp only [monomialA, AddMonoidHom.prod_apply, AddMonoidHom.coe_comp, Function.comp_apply,
-    Finsupp.applyAddHom_apply, Nat.coe_castAddMonoidHom, Prod.mk.injEq, Nat.cast_inj] at h
+    FunLike.evalAddMonoidHom_apply, Nat.coe_castAddMonoidHom, Prod.mk.injEq, Nat.cast_inj] at h
   ext k
   fin_cases k
   exacts [h.1, h.2]
