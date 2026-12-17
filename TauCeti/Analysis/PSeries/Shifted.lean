@@ -49,6 +49,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
   with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
 * `TauCeti.tsum_inv_natCast_add_pow_le` — the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with
   natural exponent `N + 2` are at most `(∑ᵢ (i + 1)^{-2}) k^{-N}` for `k ≥ 1`.
+* `TauCeti.tsum_one_div_natCast_add_add_one_sq_le` — the reciprocal-square tail
+  `∑ₖ 1 / (k + T + 1)²` is at most `1 / T` for `T > 0`.
 * `TauCeti.norm_div_natCast_add_pow_le`, `TauCeti.hasSumUniformlyOn_div_natCast_add_pow`: the
   bound `‖c / (k + w) ^ p‖ ≤ ‖c‖ 2ᵖ / kᵖ` for `‖w‖ ≤ R ≤ k / 2`, and uniform convergence of
   `∑ₖ c / (k + w) ^ p` on bounded sets for `p ≥ 2`.
@@ -189,6 +191,28 @@ theorem tsum_inv_natCast_add_pow_le (N : ℕ) {k : ℕ} (hk : 1 ≤ k) :
   rw [hinv _ (by positivity)]
   congr 1
   exact tsum_congr fun i ↦ by rw [hinv _ (by positivity) 2]; push_cast; rfl
+
+/-- The reciprocal-square tail beyond a positive integer `T` is at most `1 / T`. -/
+theorem tsum_one_div_natCast_add_add_one_sq_le {T : ℕ} (hT : 0 < T) :
+    (∑' k : ℕ, 1 / ((k : ℝ) + T + 1) ^ 2) ≤ 1 / (T : ℝ) := by
+  have hs : Summable (fun k : ℕ ↦ 1 / ((k : ℝ) + T + 1) ^ 2) := by
+    simpa only [Nat.cast_add, Nat.cast_one, add_assoc] using
+      (Real.summable_one_div_nat_add_pow_iff ((T : ℝ) + 1)).mpr one_lt_two
+  apply hs.tsum_le_of_sum_range_le
+  intro M
+  calc
+    _ = ∑ i ∈ Finset.Ioc T (T + M), ((i : ℝ) ^ 2)⁻¹ := by
+      rw [← Finset.Ico_add_one_add_one_eq_Ioc, Finset.sum_Ico_eq_sum_range]
+      have hLength : T + M + 1 - (T + 1) = M := by omega
+      rw [hLength]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      push_cast
+      rw [one_div]
+      congr 2
+      ring
+    _ ≤ (T : ℝ)⁻¹ - ((T + M : ℕ) : ℝ)⁻¹ :=
+      sum_Ioc_inv_sq_le_sub hT.ne' (Nat.le_add_right T M)
+    _ ≤ _ := by rw [one_div]; exact sub_le_self _ (by positivity)
 
 /-- **Terms of a shifted complex `p`-series.** For `‖w‖ ≤ R` and `2R ≤ k`, the term
 `c / (k + w) ^ p` has norm at most `‖c‖ 2ᵖ / kᵖ`. For `k = 0` the hypotheses force `w = 0`, and
