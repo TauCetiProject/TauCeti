@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.NormalDecomposition
 public import Mathlib.Algebra.GroupWithZero.Invertible
 import Mathlib.Algebra.Polynomial.Identities
-import TauCeti.Algebra.Polynomial.AdicDigit
+import TauCeti.NumberTheory.Computational.Phi.Expansion
 
 /-!
 # The Kozen–Landau procedure
@@ -17,7 +17,8 @@ Let `R` be a commutative ring and let `r` be a natural number that is a unit in 
 of Kozen and Landau decides whether a polynomial `f` over `R` has a normal decomposition `f = g ∘ h`
 with left degree `r`, and finds it. With `s = deg f / r`, the reversal of `h` is the `r`-th root of
 the reversal of `f` modulo `X ^ s`, which is computed one coefficient at a time, and the
-coefficients of `g` are the constant terms of the digits of `f` in its expansion in powers of `h`.
+coefficients of `g` are the constant terms of the coefficients of `f` in base `h`
+(`TauCeti.Computational.phiExpansion`).
 The candidate `(g, h)` is returned if it is a normal decomposition of `f`.
 
 ## Main definitions
@@ -43,6 +44,8 @@ Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), f
 -/
 
 public section
+
+open TauCeti.Computational (phiExpansion eq_comp_iff_phiExpansion_eq)
 
 namespace Polynomial
 
@@ -122,7 +125,7 @@ decomposition of `f` with left degree `r`. -/
 noncomputable def kozenLandau (f : R[X]) (r : ℕ) : Option (R[X] × R[X]) :=
   let s := f.natDegree / r
   let h := (powRootApprox f.reverse r (s - 1)).reflect s
-  let g := ∑ i ∈ Finset.range (r + 1), C ((adicDigit h f i).coeff 0) * X ^ i
+  let g := ∑ i ∈ Finset.range (r + 1), C ((phiExpansion h f i).coeff 0) * X ^ i
   if IsNormalDecomposition f r g h then some (g, h) else none
 
 /-- The right component of a normal decomposition is computed by the root of the reversal. -/
@@ -148,9 +151,9 @@ theorem kozenLandau_eq_some_iff {f : R[X]} {r : ℕ} (hr : IsUnit (r : R)) (g h 
   · split_ifs at H with hdec
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj H)
     exact hdec
-  · have hg : ∑ i ∈ Finset.range (r + 1), C ((adicDigit h f i).coeff 0) * X ^ i = g := by
+  · have hg : ∑ i ∈ Finset.range (r + 1), C ((phiExpansion h f i).coeff 0) * X ^ i = g := by
       nontriviality R
-      have hd := (eq_comp_iff_adicDigit_eq H.monic_right H.natDegree_right_pos f g).mp H.eq_comp
+      have hd := (eq_comp_iff_phiExpansion_eq H.monic_right H.natDegree_right_pos f g).mp H.eq_comp
       simp only [hd, coeff_C_zero]
       exact (as_sum_range_C_mul_X_pow' g (by rw [H.natDegree_left]; omega)).symm
     rw [H.reflect_powRootApprox_eq hr, hg, ite_eq_left H]

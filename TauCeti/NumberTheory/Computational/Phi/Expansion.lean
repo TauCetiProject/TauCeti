@@ -46,6 +46,9 @@ divides every coefficient of `a` exactly when `N ≤ coefficientValuation p a`.
   vanish.
 * `TauCeti.Computational.phiExpansion_sum_mul_pow`: uniqueness of the expansion.
 * `TauCeti.Computational.phiExpansion_X`: for `φ = X` the coefficients are `C (f.coeff i)`.
+* `TauCeti.Computational.phiExpansion_comp`,
+  `TauCeti.Computational.eq_comp_iff_phiExpansion_eq`: `f = g.comp φ` exactly when the
+  coefficients of `f` in base `φ` are the constants `C (g.coeff i)`.
 * `TauCeti.Computational.le_coefficientValuation_iff`: `N ≤ coefficientValuation p a` exactly
   when `p ^ N` divides every coefficient of `a`.
 * `TauCeti.Computational.coefficientValuation_eq_iff`: `coefficientValuation p a = N` exactly
@@ -174,6 +177,26 @@ theorem phiExpansion_X (f : R[X]) (i : ℕ) : phiExpansion X f i = C (f.coeff i)
   have h := phiExpansion_sum_mul_pow monic_X (a := fun j ↦ C (f.coeff j))
     (n := f.natDegree + i + 1) (i := i) (fun j _ ↦ degree_C_le.trans_lt (by simp)) (by omega)
   rwa [← as_sum_range_C_mul_X_pow' f (by omega)] at h
+
+/-- For `φ` monic of positive degree, the coefficients of `g.comp φ` in base `φ` are the constant
+polynomials `C (g.coeff i)`. -/
+theorem phiExpansion_comp (hφ : φ.Monic) (hm : 0 < φ.natDegree) (g : R[X]) (i : ℕ) :
+    phiExpansion φ (g.comp φ) i = C (g.coeff i) := by
+  have h := phiExpansion_sum_mul_pow hφ (a := fun j ↦ C (g.coeff j)) (n := g.natDegree + i + 1)
+    (fun j _ ↦ degree_C_le.trans_lt (natDegree_pos_iff_degree_pos.mp hm)) (by omega : i < _)
+  rwa [← eval₂_eq_sum_range' C (by omega : g.natDegree < g.natDegree + i + 1), ← comp] at h
+
+/-- **Reading off the left component of a composite.** For `φ` monic of positive degree,
+`f = g.comp φ` exactly when the `i`-th coefficient of `f` in base `φ` is the constant
+`C (g.coeff i)` for every `i`. -/
+theorem eq_comp_iff_phiExpansion_eq (hφ : φ.Monic) (hm : 0 < φ.natDegree) (f g : R[X]) :
+    f = g.comp φ ↔ ∀ i, phiExpansion φ f i = C (g.coeff i) := by
+  refine ⟨fun hf i ↦ hf ▸ phiExpansion_comp hφ hm g i, fun H ↦ ?_⟩
+  have hg : g.natDegree < f.natDegree / φ.natDegree + 1 := Nat.lt_succ_of_le <|
+    natDegree_le_iff_coeff_eq_zero.2 fun i hi ↦
+      C_eq_zero.1 ((H i).symm.trans (phiExpansion_eq_zero_of_lt hφ hi))
+  rw [comp, eval₂_eq_sum_range' C hg]
+  exact (sum_phiExpansion_mul_pow hφ hm f).symm.trans (by simp only [H])
 
 /-- The coefficient valuation of `0` is `⊤`. -/
 @[simp]

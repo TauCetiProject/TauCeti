@@ -6,7 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
-import TauCeti.Algebra.Polynomial.AdicDigit
+import TauCeti.NumberTheory.Computational.Phi.Expansion
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.RingDivision
 
@@ -48,6 +48,8 @@ Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), f
 -/
 
 public section
+
+open TauCeti.Computational (eq_comp_iff_phiExpansion_eq)
 
 namespace Polynomial
 
@@ -210,8 +212,8 @@ theorem unique (hr : IsUnit (r : R)) {g' h' : R[X]} (H : IsNormalDecomposition f
     rw [← reflect_reflect (p := h) (N := h.natDegree), ← reverse, ← hrev, reverse, hdeg,
       reflect_reflect]
   refine ⟨?_, rfl⟩
-  have hd := (eq_comp_iff_adicDigit_eq H.monic_right H.natDegree_right_pos f g).mp H.eq_comp
-  have hd' := (eq_comp_iff_adicDigit_eq H.monic_right H.natDegree_right_pos f g').mp H'.eq_comp
+  have hd := (eq_comp_iff_phiExpansion_eq H.monic_right H.natDegree_right_pos f g).mp H.eq_comp
+  have hd' := (eq_comp_iff_phiExpansion_eq H.monic_right H.natDegree_right_pos f g').mp H'.eq_comp
   ext i : 2
   exact C_injective ((hd i).symm.trans (hd' i))
 
