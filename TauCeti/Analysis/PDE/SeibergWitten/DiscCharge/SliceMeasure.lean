@@ -88,7 +88,7 @@ comparisons of slices of two densities `f` and `g`:
   the cutoff current by a disc. On an affine disc `w ↦ c + L w` it is `Θ_{c + L w}(L 1, L i)`
   (`TauCeti.SeibergWitten.sliceDensity_const_add_apply`), and along the dilated disc
   `W ↦ σ(ε⁻¹ W)` it is the density along `σ` at `ε⁻¹ W`, divided by `ε²`
-  (`TauCeti.SeibergWitten.sliceDensity_comp_smul`).
+  (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`).
 * `TauCeti.SeibergWitten.posSliceMeasure f R`, `TauCeti.SeibergWitten.negSliceMeasure f R`: the
   positive and negative parts of the normalized slice `f dλ / 2π` on the closed disc of radius
   `R`.
@@ -148,8 +148,8 @@ theorem sliceDensity_const_add_apply (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]
 
 /-- **The slice density along a dilated disc.** Along the disc `W ↦ σ(ε⁻¹ W)`, the slice density
 at `W` is that along `σ` at `ε⁻¹ W`, divided by `ε²`. -/
-theorem sliceDensity_comp_smul (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (ε : ℝ)
-    {W : ℂ} (hσ : DifferentiableAt ℝ σ (ε⁻¹ • W)) :
+theorem sliceDensity_comp_inv_smul (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ)
+    (ε : ℝ) {W : ℂ} (hσ : DifferentiableAt ℝ σ (ε⁻¹ • W)) :
     sliceDensity χ b α (fun W ↦ σ (ε⁻¹ • W)) W = sliceDensity χ b α σ (ε⁻¹ • W) / ε ^ 2 := by
   have hfd : fderiv ℝ (fun W ↦ σ (ε⁻¹ • W)) W =
       (fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) :=

@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Complex.Polynomial.ProdSub
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
 
 /-!
@@ -48,7 +49,12 @@ of the curvature current `i F_a`; the slices of `Θ` differ from those by the ex
 * **Newton variance.** On the support one factor of `∏_{a ∈ D} (W - ε a)` is at most `ε ρ` and the
   others are bounded, which bounds the Newton variance by `C ε²`
   (`exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le`).
-  Collisions and every separation scale of the zeros are included.
+  Collisions and every separation scale of the zeros are included. As `ε → 0` it therefore tends
+  to zero
+  (`tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity`).
+* **Total variation.** On every set the normalized total variation of the dilated slice is at
+  most the number of zeros
+  (`TauCeti.SeibergWitten.inv_mul_setIntegral_abs_vortexCutoffSliceDensity_le`).
 
 Consequently the compact moment lemma
 `exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCutoffSliceDensity_le`
@@ -94,15 +100,21 @@ theorem vortexCutoffSliceDensity_def (χ : ℝ → ℝ) (x : ℂ → EuclideanSp
       sliceDensity χ (connectionForm x) (sectionValue x) fun W ↦ ε⁻¹ • W :=
   (rfl)
 
+/-- At `W`, the density is the cutoff current on `(1, i)` at `ε⁻¹ W` divided by `ε²`. -/
+theorem vortexCutoffSliceDensity_apply (ε : ℝ) (W : ℂ) :
+    vortexCutoffSliceDensity χ x ε W =
+      cutoffCurrent χ (connectionForm x) (sectionValue x) (ε⁻¹ • W) ![1, I] / ε ^ 2 := by
+  rw [vortexCutoffSliceDensity_def,
+    sliceDensity_comp_inv_smul (σ := fun w ↦ w) _ _ _ ε differentiableAt_id, sliceDensity_def,
+    fderiv_fun_id, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    ContinuousLinearMap.coe_id', Function.id_comp]
+
 /-- At the dilated point `ε w`, the density is the cutoff current on `(1, i)` at `w` divided by
 `ε²`. -/
 theorem vortexCutoffSliceDensity_smul (hε : ε ≠ 0) (w : ℂ) :
     vortexCutoffSliceDensity χ x ε (ε • w) =
       cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] / ε ^ 2 := by
-  rw [vortexCutoffSliceDensity_def,
-    sliceDensity_comp_smul (σ := fun w ↦ w) _ _ _ ε differentiableAt_id, inv_smul_smul₀ hε,
-    sliceDensity_def, fderiv_fun_id, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousLinearMap.coe_id', Function.id_comp]
+  rw [vortexCutoffSliceDensity_apply, inv_smul_smul₀ hε]
 
 /-- The dilated cutoff-current slice density is continuous. -/
 theorem continuous_vortexCutoffSliceDensity (hx : ContDiff ℝ 2 x) (hχ : ContDiff ℝ 1 χ)
@@ -368,6 +380,69 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCuto
         rw [integral_mul_const, integral_cutoffCurrent_connectionForm_apply_one_I hx₂ hsol hlim hD
           hχ hχ₀ hc hχ₁, hm, smul_eq_mul]
         field_simp
+
+/-- **The total variation of a dilated vortex slice.** For a framed plane vortex `x` with zero
+divisor `D`, a nondecreasing `C¹` cutoff vanishing near `0` and equal to `1` on `(c₀, ∞)` with
+`c₀ < 1`, and `ε > 0`, the normalized total variation of the dilated cutoff-current slice on any
+set `S` is at most `|D|`. -/
+theorem inv_mul_setIntegral_abs_vortexCutoffSliceDensity_le (hx : ContDiff ℝ 2 x)
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) {D : Multiset ℂ}
+    (hD : IsZeroMultiplicity (sectionValue x) (D.count ·)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχm : Monotone χ) {c₀ : ℝ} (hc₀ : c₀ < 1) (hχ₁ : EqOn χ 1 (Ioi c₀))
+    (hε : 0 < ε) (S : Set ℂ) :
+    (2 * π)⁻¹ * ∫ W in S, |vortexCutoffSliceDensity χ x ε W| ≤ Multiset.card D := by
+  have hΘ₀ (w : ℂ) : 0 ≤ cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] :=
+    cutoffCurrent_connectionForm_apply_one_I_nonneg hx hsol hlim (hχ.differentiable one_ne_zero)
+      hχ₀ hχm hχ₁ w
+  -- Undo the dilation: `|ρ_ε(W)| = ε⁻² Θ_{ε⁻¹ W}(1, i)`.
+  have hv (W : ℂ) : |vortexCutoffSliceDensity χ x ε W| = (ε ^ Module.finrank ℝ ℂ)⁻¹ •
+      cutoffCurrent χ (connectionForm x) (sectionValue x) (ε⁻¹ • W) ![1, I] := by
+    rw [vortexCutoffSliceDensity_apply, abs_div, abs_of_nonneg (hΘ₀ _),
+      abs_of_pos (pow_pos hε 2), Complex.finrank_real_complex, smul_eq_mul, inv_mul_eq_div]
+  rw [integral_congr_ae (.of_forall hv), setIntegral_inv_pow_finrank_smul_comp_inv_smul hε
+    (fun w ↦ cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I]) S,
+    inv_mul_le_iff₀ (by positivity)]
+  calc _ ≤ ∫ w, cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] :=
+        setIntegral_le_integral
+          (integrable_cutoffCurrent_connectionForm_apply_one_I hx hlim hχ hχ₀ hc₀ hχ₁)
+          (.of_forall hΘ₀)
+    _ = 2 * π * Multiset.card D :=
+      integral_cutoffCurrent_connectionForm_apply_one_I hx hsol hlim hD hχ hχ₀ hc₀ hχ₁
+
+/-- **The Newton variance of dilated vortex slices tends to zero.** For a smooth framed degree-`m`
+plane vortex `x` with zero divisor `D`, a nondecreasing `C¹` cutoff vanishing near `0` and equal
+to `1` on `(c₀, ∞)` with `c₀ < 1`, and positive scales `ε i → 0`, the Newton variance
+`∫ |P|² dμ⁺` of the dilated cutoff-current slices on the closed disc of radius `R > 0` tends to
+zero. This is the limit form of
+`exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le`. -/
+theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity
+    {ι : Type*} {l : Filter ι} (m : ℕ) (hR : 0 < R) (hx : ContDiff ℝ ∞ x)
+    (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {D : Multiset ℂ} (hD : IsZeroMultiplicity (sectionValue x) (D.count ·))
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχm : Monotone χ) {c₀ : ℝ} (hc₀ : c₀ < 1)
+    (hχ₁ : EqOn χ 1 (Ioi c₀)) {ε : ι → ℝ} (hε : ∀ i, 0 < ε i) (hε₀ : Tendsto ε l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ W, ‖(newtonPolynomial (fun k ↦
+      ∫ W, W ^ k ∂posSliceMeasure (vortexCutoffSliceDensity χ x (ε i)) R -
+        ∫ W, W ^ k ∂negSliceMeasure (vortexCutoffSliceDensity χ x (ε i)) R) m).eval W‖ ^ 2
+      ∂posSliceMeasure (vortexCutoffSliceDensity χ x (ε i)) R) l (𝓝 0) := by
+  -- The Newton variance is at most `C ε²` once `ε ≤ ε₀` and the dilated zeros lie in `B_{R/2}`.
+  obtain ⟨ε₀, hε₀pos, C, -, hC⟩ :=
+    exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le m
+      (R := R) (R₀ := R / 2) (by linarith) hc₀
+  set M := (D.map fun a ↦ ‖a‖).sum
+  have hM (a : ℂ) (ha : a ∈ D) : ‖a‖ ≤ M :=
+    Multiset.single_le_sum (fun _ h ↦ by
+      obtain ⟨_, _, rfl⟩ := Multiset.mem_map.1 h
+      exact norm_nonneg _) _ (Multiset.mem_map_of_mem _ ha)
+  have hεM : Tendsto (fun i ↦ ε i * M) l (𝓝 0) := by simpa using hε₀.mul_const M
+  have hCε : Tendsto (fun i ↦ C * ε i ^ 2) l (𝓝 0) := by simpa using (hε₀.pow 2).const_mul C
+  refine squeeze_zero' (.of_forall fun _ ↦ integral_nonneg fun _ ↦ by positivity) ?_ hCε
+  filter_upwards [hε₀.eventually (eventually_le_nhds hε₀pos),
+    hεM.eventually (eventually_le_nhds (half_pos hR))] with i hi₀ hiM
+  exact hC χ hχ hχ₀ hχm hχ₁ x D hx hsol hframe hD (ε i) (hε i) hi₀ fun a ha ↦
+    (mul_le_mul_of_nonneg_left (hM a ha) (hε i).le).trans hiM
 
 /-- **The compact moment lemma for slices close to dilated cutoff-current slices.** Given `m`,
 radii `0 ≤ R₀ < R`, a threshold `c < 1` and an accuracy `η > 0`, there are thresholds `ε₀ > 0` and
