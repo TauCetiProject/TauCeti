@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-public import TauCeti.LinearAlgebra.Matrix.Communication
+import TauCeti.LinearAlgebra.Matrix.MMatrix
 import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
@@ -32,9 +32,6 @@ entrywise nonnegative and not zero is entrywise positive.
 ## Main results
 
 * `Matrix.det_ne_zero_of_isIrreduciblyDiagDominant`: Taussky's theorem.
-* `Matrix.pos_of_mulVec_nonneg_of_mulVec_ne_zero`: the minimum principle.
-* `Matrix.inv_apply_pos_of_isIrreducibleGenerator_neg`: if such a matrix is invertible, then every
-  entry of its inverse is positive.
 * `Matrix.isUnit_and_inv_pos_of_isIrreduciblyDiagDominant`: an irreducibly diagonally dominant
   real matrix with nonnegative diagonal and nonpositive off-diagonal entries is invertible, and
   every entry of its inverse is positive.
@@ -127,64 +124,6 @@ theorem det_ne_zero_of_isIrreduciblyDiagDominant (hA : A.IsIrreduciblyDiagDomina
   rw [← sum_mul] at hrow
   exact (ne_of_lt (mul_lt_mul_of_pos_right hs hpos)) hrow
 
-/-! ### The minimum principle and the positivity of the inverse -/
-
-section Positive
-
-variable {R : Type*} [LinearOrder R]
-
-omit [DecidableEq n] in
-/-- **Minimum principle.** Let `A` have nonpositive off-diagonal entries and nonnegative row sums,
-and suppose that any two indices are joined by a chain of nonzero off-diagonal entries. If `A x` is
-entrywise nonnegative and not zero, then `x` is entrywise positive. -/
-theorem pos_of_mulVec_nonneg_of_mulVec_ne_zero [Ring R] [IsStrictOrderedRing R]
-    {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hrow : ∀ i, 0 ≤ ∑ j, A i j)
-    (hirr : (-A).IsIrreducibleGenerator) {x : n → R} (hx : ∀ i, 0 ≤ (A *ᵥ x) i)
-    (hx0 : A *ᵥ x ≠ 0) (i : n) : 0 < x i := by
-  have : Nonempty n := ⟨i⟩
-  obtain ⟨m, hm⟩ := Finite.exists_min x
-  refine lt_of_lt_of_le ?_ (hm i)
-  by_contra! hxm
-  -- In a row where `x` attains its minimum `x m ≤ 0`, all the terms below are nonpositive.
-  have hsplit (a : n) :
-      (A *ᵥ x) a = ∑ k, A a k * (x k - x m) + (∑ k, A a k) * x m := by
-    simp only [mulVec, dotProduct, sum_mul, ← sum_add_distrib, mul_sub, sub_add_cancel]
-  have hterm (a : n) (ha : x a = x m) (k : n) : A a k * (x k - x m) ≤ 0 := by
-    rcases eq_or_ne a k with rfl | hak
-    · simp [ha]
-    · exact mul_nonpos_of_nonpos_of_nonneg (hoff a k hak) (sub_nonneg.2 (hm k))
-  have hle (a : n) : (∑ k, A a k) * x m ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (hrow a) hxm
-  -- Hence they vanish, and the minimum spreads along the nonzero entries to every index.
-  have hsum (a : n) (ha : x a = x m) : ∑ k, A a k * (x k - x m) = 0 :=
-    (sum_nonpos fun k _ ↦ hterm a ha k).antisymm <|
-      (hsplit a ▸ hx a).trans (add_le_of_nonpos_right (hle a))
-  have hall (a : n) : x a = x m := by
-    refine (isIrreducibleGenerator_iff.1 hirr m a).mem_of_mem (s := {a | x a = x m})
-      (fun b hb k _ hbk ↦ ?_) rfl
-    have h0 := (sum_eq_zero_iff_of_nonpos fun k _ ↦ hterm b hb k).1 (hsum b hb) k (mem_univ k)
-    have hne : A b k ≠ 0 := by simpa using hbk.ne'
-    exact sub_eq_zero.1 ((mul_eq_zero.1 h0).resolve_left hne)
-  refine hx0 (funext fun a ↦ (hx a).antisymm' ?_)
-  rw [hsplit a, hsum a (hall a), zero_add]
-  exact hle a
-
-/-- An invertible matrix with nonpositive off-diagonal entries and nonnegative row sums, in which
-any two indices are joined by a chain of nonzero off-diagonal entries, has an entrywise positive
-inverse. -/
-theorem inv_apply_pos_of_isIrreducibleGenerator_neg [CommRing R] [IsStrictOrderedRing R]
-    {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (hrow : ∀ i, 0 ≤ ∑ j, A i j)
-    (hirr : (-A).IsIrreducibleGenerator) (hA : IsUnit A) (i j : n) : 0 < A⁻¹ i j := by
-  have hcol : A *ᵥ (A⁻¹ *ᵥ Pi.single j 1) = Pi.single j 1 := by
-    rw [mulVec_mulVec, mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hA), one_mulVec]
-  have h := pos_of_mulVec_nonneg_of_mulVec_ne_zero hoff hrow hirr
-    (x := A⁻¹ *ᵥ Pi.single j 1) (fun k ↦ ?_) ?_ i
-  · simpa using h
-  · rw [hcol]
-    have h1 : (0 : n → R) ≤ Pi.single j 1 := Pi.single_nonneg.2 zero_le_one
-    exact h1 k
-  · rw [hcol]
-    simp
-
 /-- An irreducibly diagonally dominant real matrix with nonnegative diagonal and nonpositive
 off-diagonal entries is a nonsingular M-matrix with an entrywise positive inverse: it is
 invertible, and every entry of its inverse is positive. -/
@@ -207,7 +146,5 @@ theorem isUnit_and_inv_pos_of_isIrreduciblyDiagDominant {A : Matrix n n ℝ}
     rw [map_apply, norm_pos_iff] at hpos
     rw [Matrix.neg_apply, neg_pos]
     exact (hoff a b hab).lt_of_ne hpos
-
-end Positive
 
 end Matrix

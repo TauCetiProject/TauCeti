@@ -25,11 +25,9 @@ For `N ≤ 1` there are no interior points. The matrix is then empty and has no 
 
 ## Main results
 
-* `TauCeti.sum_fivePointMatrix_apply`: the row sums of the five-point matrix.
 * `TauCeti.isIrreduciblyDiagDominant_fivePointMatrix_iff`: it is irreducibly diagonally dominant if
   and only if `2 ≤ N`.
-* `TauCeti.fivePointMatrix_isMMatrix`: for `N ≥ 2` it is a symmetric nonsingular M-matrix with an
-  entrywise positive inverse.
+* `TauCeti.inv_fivePointMatrix_apply_pos`: for `N ≥ 2` every inverse entry is positive.
 
 ## References
 
@@ -44,37 +42,6 @@ open Matrix SimpleGraph
 namespace TauCeti
 
 variable {N : ℕ}
-
-/-- The five-point matrix is symmetric. -/
-theorem isSymm_fivePointMatrix (N : ℕ) : (fivePointMatrix N).IsSymm := by
-  ext p q
-  simp only [transpose_apply, fivePointMatrix_apply]
-  grind
-
-/-- The off-diagonal entries of the five-point matrix are nonpositive. -/
-theorem fivePointMatrix_apply_nonpos {p q : Fin (N - 1) × Fin (N - 1)} (hpq : p ≠ q) :
-    fivePointMatrix N p q ≤ 0 := by
-  rw [fivePointMatrix_apply, ite_eq_right hpq]
-  split_ifs <;> simp
-
-/-- The row sums of the five-point matrix: `4 N²`, less `N²` for each of the four neighbours that
-is an interior point. -/
-theorem sum_fivePointMatrix_apply (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
-    ∑ q, fivePointMatrix N p q = (N : ℝ) ^ 2 *
-      ((2 + (if 0 < p.1.val then -1 else 0) + if p.1.val + 1 < N - 1 then -1 else 0) +
-        (2 + (if 0 < p.2.val then -1 else 0) + if p.2.val + 1 < N - 1 then -1 else 0)) := by
-  simp only [fivePointMatrix_def, Matrix.smul_apply, Matrix.add_apply, kronecker,
-    kroneckerMap_apply, smul_eq_mul, ← Finset.mul_sum, Finset.sum_add_distrib,
-    Fintype.sum_prod_type, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← sum_tridiagonalToeplitz_apply]
-  simp
-
-/-- The row sums of the five-point matrix are nonnegative. -/
-theorem sum_fivePointMatrix_apply_nonneg (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
-    0 ≤ ∑ q, fivePointMatrix N p q := by
-  rw [sum_fivePointMatrix_apply]
-  refine mul_nonneg (sq_nonneg _) ?_
-  split_ifs <;> norm_num
 
 /-- The entries of the five-point matrix between nearest neighbours on the grid are not zero. -/
 private theorem fivePointMatrix_apply_ne_zero {p q : Fin (N - 1) × Fin (N - 1)}
@@ -129,16 +96,11 @@ theorem isIrreduciblyDiagDominant_fivePointMatrix_iff :
     simp only [lt_self_iff_false, ite_false]
     split_ifs <;> norm_num
 
-/-- **The five-point matrix is an M-matrix.** For `N ≥ 2` the five-point matrix is symmetric with
-nonpositive off-diagonal entries, irreducibly diagonally dominant and invertible, and every entry
-of its inverse is positive. -/
-theorem fivePointMatrix_isMMatrix (N : ℕ) (hN : 2 ≤ N) :
-    (fivePointMatrix N).IsSymm ∧ (∀ p q, p ≠ q → fivePointMatrix N p q ≤ 0) ∧
-      (fivePointMatrix N).IsIrreduciblyDiagDominant ∧ IsUnit (fivePointMatrix N) ∧
-      ∀ p q, 0 < (fivePointMatrix N)⁻¹ p q := by
-  have hoff : ∀ p q, p ≠ q → fivePointMatrix N p q ≤ 0 := fun _ _ ↦ fivePointMatrix_apply_nonpos
-  have hdom := isIrreduciblyDiagDominant_fivePointMatrix_iff.2 hN
-  exact ⟨isSymm_fivePointMatrix N, hoff, hdom,
-    isUnit_and_inv_pos_of_isIrreduciblyDiagDominant (by simp) hoff hdom⟩
+/-- For `N ≥ 2` every entry of the inverse of the five-point matrix is positive. -/
+theorem inv_fivePointMatrix_apply_pos (hN : 2 ≤ N) (p q : Fin (N - 1) × Fin (N - 1)) :
+    0 < (fivePointMatrix N)⁻¹ p q :=
+  (isUnit_and_inv_pos_of_isIrreduciblyDiagDominant (by simp)
+    (fun _ _ ↦ fivePointMatrix_apply_nonpos)
+    (isIrreduciblyDiagDominant_fivePointMatrix_iff.2 hN)).2 p q
 
 end TauCeti

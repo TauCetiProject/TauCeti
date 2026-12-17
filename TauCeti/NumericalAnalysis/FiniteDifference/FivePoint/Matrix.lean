@@ -96,6 +96,37 @@ theorem fivePointMatrix_apply_self (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
     fivePointMatrix N p p = 4 * (N : ℝ) ^ 2 := by
   rw [fivePointMatrix_apply, ite_eq_left rfl]
 
+/-- The five-point matrix is symmetric. -/
+theorem isSymm_fivePointMatrix (N : ℕ) : (fivePointMatrix N).IsSymm := by
+  ext p q
+  simp only [transpose_apply, fivePointMatrix_apply]
+  grind
+
+/-- The off-diagonal entries of the five-point matrix are nonpositive. -/
+theorem fivePointMatrix_apply_nonpos {N : ℕ} {p q : Fin (N - 1) × Fin (N - 1)} (hpq : p ≠ q) :
+    fivePointMatrix N p q ≤ 0 := by
+  rw [fivePointMatrix_apply, ite_eq_right hpq]
+  split_ifs <;> simp
+
+/-- The row sums of the five-point matrix: `4 N²`, less `N²` for each of the four neighbours that
+is an interior point. -/
+theorem sum_fivePointMatrix_apply (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
+    ∑ q, fivePointMatrix N p q = (N : ℝ) ^ 2 *
+      ((2 + (if 0 < p.1.val then -1 else 0) + if p.1.val + 1 < N - 1 then -1 else 0) +
+        (2 + (if 0 < p.2.val then -1 else 0) + if p.2.val + 1 < N - 1 then -1 else 0)) := by
+  simp only [fivePointMatrix_def, Matrix.smul_apply, Matrix.add_apply, kronecker,
+    kroneckerMap_apply, smul_eq_mul, ← Finset.mul_sum, Finset.sum_add_distrib,
+    Fintype.sum_prod_type, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← sum_tridiagonalToeplitz_apply]
+  simp
+
+/-- The row sums of the five-point matrix are nonnegative. -/
+theorem sum_fivePointMatrix_apply_nonneg (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
+    0 ≤ ∑ q, fivePointMatrix N p q := by
+  rw [sum_fivePointMatrix_apply]
+  refine mul_nonneg (sq_nonneg _) ?_
+  split_ifs <;> norm_num
+
 /-- The grid sine `2h sin ((j + 1) π x) sin ((k + 1) π y)` at the interior points
 `(x, y) = ((p + 1) h, (q + 1) h)` of the unit square, `h = 1 / N`, indexed from `0`. -/
 def gridSine (N : ℕ) (jk : Fin (N - 1) × Fin (N - 1)) : Fin (N - 1) × Fin (N - 1) → ℝ :=
