@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.IsBaseChange
+public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.RingTheory.Adjoin.EqLocus
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
+
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Equalizers of ring homomorphisms under flat base change
@@ -31,12 +34,26 @@ For an affine equivalence relation `Spec B ⇉ Spec A` these equalizers are the 
 and these results say that invariants commute with flat base change
 (SGA 3, Exposé V, Théorème 4.1).
 
+For a `K`-algebra endomorphism `φ` of `R` whose fixed elements come from `K` and a flat
+`K`-algebra `S`, the elements of `S ⊗[K] R` fixed by `id ⊗ φ` are the tensors `s ⊗ 1`
+(`TauCeti.Algebra.TensorProduct.map_id_apply_eq_self_iff`). Consequently, its fixed idempotents
+are `0` or `1` when those of `S` are.
+
 ## Main results
 
 * `RingHom.eqLocus_eq_adjoin_of_isPushout`: after flat base change, the equalizer is generated
   by the image of the equalizer.
 * `RingHom.eqLocus_eq_range_of_isPushout`: flat base change of an equalizer that is the image of
   the coefficients is the image of the base-changed coefficients.
+* `TauCeti.Algebra.TensorProduct.map_id_apply_eq_self_iff`: if `S` is flat over `K` and every
+  fixed element of a `K`-algebra endomorphism `φ` of `R` comes from `K`, the elements of
+  `S ⊗[K] R` fixed by `Algebra.TensorProduct.map (AlgHom.id K S) φ` are exactly the tensors
+  `s ⊗ 1`.
+* `TauCeti.Algebra.TensorProduct.eq_zero_or_eq_one_of_map_id_apply_eq_self_of_injective`: with
+  the same hypotheses, if `K → R` is injective and every idempotent of `S` is `0` or `1`, then
+  every fixed idempotent of `S ⊗[K] R` is `0` or `1`.
+* `TauCeti.Algebra.TensorProduct.eq_zero_or_eq_one_of_map_id_apply_eq_self`: the
+  fixed-idempotent criterion over a field, including when `R` is the zero ring.
 
 ## References
 
@@ -168,3 +185,82 @@ theorem eqLocus_eq_range_of_isPushout [Module.Flat R R']
     mem_range, Set.mem_range]
 
 end RingHom
+
+/-! ### Fixed points of `id ⊗ φ` -/
+
+open scoped TensorProduct
+
+namespace TauCeti.Algebra.TensorProduct
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- If every fixed element of `φ` comes from `K`, the elements fixed by
+`Algebra.TensorProduct.map (AlgHom.id K S) φ` are exactly the tensors `s ⊗ 1`. -/
+theorem map_id_apply_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [CommRing R]
+    [Algebra K S] [Algebra K R] [Module.Flat K S]
+    (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
+    (x : S ⊗[K] R) :
+    Algebra.TensorProduct.map (AlgHom.id K S) φ x = x ↔ ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
+  set f := Algebra.TensorProduct.map (AlgHom.id K S) φ with hf
+  have hbase : (algebraMap R R).eqLocus φ.toRingHom = (algebraMap K R).range := by
+    ext r
+    rw [RingHom.mem_eqLocus, RingHom.mem_range, Algebra.algebraMap_self_apply]
+    constructor
+    · intro hr
+      exact hφ r hr.symm
+    · rintro ⟨k, rfl⟩
+      exact (φ.commutes k).symm
+  have hright : f.toRingHom.comp (algebraMap R (S ⊗[K] R)) =
+      (algebraMap R (S ⊗[K] R)).comp φ.toRingHom :=
+    RingHom.ext fun r ↦ by
+      simp only [hf, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        Algebra.TensorProduct.right_algebraMap_apply, Algebra.TensorProduct.map_tmul, map_one]
+  have hleft : f.toRingHom.comp (algebraMap S (S ⊗[K] R)) =
+      (algebraMap (S ⊗[K] R) (S ⊗[K] R)).comp (algebraMap S (S ⊗[K] R)) :=
+    RingHom.ext fun s ↦ by
+      simp only [hf, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
+        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_one]
+  have hfixed := RingHom.eqLocus_eq_range_of_isPushout
+    (R := K) (R' := S) (A := R) (B := R) (A' := S ⊗[K] R) (B' := S ⊗[K] R)
+    hbase hright hleft
+  have hrange : x ∈ (algebraMap S (S ⊗[K] R)).range ↔ ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
+    simp only [RingHom.mem_range, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply]
+  rw [← hrange, ← hfixed, RingHom.mem_eqLocus, Algebra.algebraMap_self_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, eq_comm]
+
+/-- If `S` is flat over `K`, `K → R` is injective, every fixed element of `φ` comes from `K`,
+and every idempotent of `S` is `0` or `1`, then every idempotent fixed by the induced map on
+`S ⊗[K] R` is `0` or `1`. -/
+theorem eq_zero_or_eq_one_of_map_id_apply_eq_self_of_injective
+    {K S R : Type*} [CommRing K] [CommRing S] [CommRing R] [Algebra K S] [Algebra K R]
+    [Module.Flat K S] (hinj : Function.Injective (algebraMap K R))
+    (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
+    (hS : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) {e : S ⊗[K] R}
+    (he : IsIdempotentElem e)
+    (hfix : Algebra.TensorProduct.map (AlgHom.id K S) φ e = e) : e = 0 ∨ e = 1 := by
+  obtain ⟨s, rfl⟩ := (map_id_apply_eq_self_iff φ hφ e).mp hfix
+  have hleft : Function.Injective
+      (Algebra.TensorProduct.includeLeft : S →ₐ[K] S ⊗[K] R) :=
+    Algebra.TensorProduct.includeLeft_injective (S := K) hinj
+  have hs : IsIdempotentElem s := by
+    rw [← IsIdempotentElem.map_iff hleft, Algebra.TensorProduct.includeLeft_apply]
+    exact he
+  rcases hS s hs with rfl | rfl
+  · exact Or.inl (TensorProduct.zero_tmul _ _)
+  · exact Or.inr Algebra.TensorProduct.one_def.symm
+
+/-- If every fixed element of `φ` comes from the field `K` and every idempotent of `S` is
+`0` or `1`, then every idempotent fixed by the induced map on `S ⊗[K] R` is `0` or `1`. -/
+theorem eq_zero_or_eq_one_of_map_id_apply_eq_self {K S R : Type*} [Field K]
+    [CommRing S] [CommRing R] [Algebra K S] [Algebra K R]
+    (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
+    (hS : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) {e : S ⊗[K] R}
+    (he : IsIdempotentElem e)
+    (hfix : Algebra.TensorProduct.map (AlgHom.id K S) φ e = e) : e = 0 ∨ e = 1 := by
+  cases subsingleton_or_nontrivial R
+  · exact Or.inl (Subsingleton.elim _ _)
+  exact eq_zero_or_eq_one_of_map_id_apply_eq_self_of_injective
+    (algebraMap K R).injective φ hφ hS he hfix
+
+end TauCeti.Algebra.TensorProduct
