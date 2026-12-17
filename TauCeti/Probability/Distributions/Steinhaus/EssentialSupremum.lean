@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Steinhaus.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.EssSup.LpSeminorm
 
 /-!
 # Essential suprema of independent phase sums
@@ -54,11 +54,8 @@ theorem IndependentPhases.eLpNorm_sum_smul_top_eq_iSup
     isOpenPosMeasure_of_mulLeftInvariant_of_compact Set.univ isCompact_univ (by simp)
   let S : (ι → Circle) → X := fun z ↦ ∑ i, (z i : ℂ) • x i
   have hS : Continuous S := by fun_prop
-  have hmap := eLpNorm_map_measure (μ := μ) (p := ∞)
-    hS.aestronglyMeasurable hR.aemeasurable
-  simp only [Function.comp_def, S, R] at hmap
-  rw [← hmap, eLpNorm_exponent_top hS.aestronglyMeasurable, eLpNormEssSup_eq_essSup_eNorm,
-    essSup_eq_iSup_support _ hS.eNorm.lowerSemicontinuous Measure.support_mem_ae,
+  rw [← Function.comp_def (f := S),
+    hS.eLpNorm_comp_top_eq_iSup_support hR.aemeasurable Measure.support_mem_ae,
     Measure.support_eq_univ]
   simp only [Set.mem_univ, iSup_pos, S]
 
@@ -75,11 +72,13 @@ theorem IndependentPhases.eLpNorm_sum_mul_top_eq_sum_nnnorm
   · refine iSup_le fun z ↦ (eNorm_sum_le _ _).trans_eq ?_
     simp [eNorm_eq_nnNorm]
   · let z : ι → Circle := fun i ↦ Circle.exp (-Complex.arg (x i))
-    have hz : (∑ i, (z i : ℂ) * x i) = (((∑ i, ‖x i‖₊ : ℝ≥0) : ℝ) : ℂ) := by
-      simp only [z, Circle.exp_neg_arg_mul_self, NNReal.coe_sum, coe_nnNorm,
-        Complex.ofReal_sum]
+    have hz : (∑ i, (z i : ℂ) * x i) = ((∑ i, ‖x i‖ : ℝ) : ℂ) := by
+      simp only [z, Circle.exp_neg_arg_mul_self, Complex.ofReal_sum]
     have hn : ‖∑ i, (z i : ℂ) * x i‖ₑ = ∑ i, (‖x i‖₊ : ℝ≥0∞) := by
-      simp [hz, ← ofReal_norm, -NNReal.coe_sum, -coe_nnNorm]
+      rw [hz, ← ofReal_norm, Complex.norm_real,
+        Real.norm_of_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _),
+        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ norm_nonneg _)]
+      simp only [ofReal_norm, eNorm_eq_nnNorm]
     exact hn ▸ le_iSup (fun z : ι → Circle ↦ ‖∑ i, (z i : ℂ) * x i‖ₑ) z
 
 end TauCeti
