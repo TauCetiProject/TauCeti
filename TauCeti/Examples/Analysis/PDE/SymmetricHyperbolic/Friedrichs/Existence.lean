@@ -119,7 +119,7 @@ theorem norm_timeInterp_transport_sub_le {K : ℝ≥0} (hu₀ : LipschitzWith K 
         K * |(h * interpIndex h x 0 - m * h) - (x 0 - t)| := by
         simpa using add_le_add hU hu
     _ ≤ 4 * K * h := by
-        have hK : (0 : ℝ) ≤ K := K.property
+        have hK : (0 : ℝ) ≤ K := K.coe_nonneg
         have h4 : |(h * interpIndex h x 0 - m * h) - (x 0 - t)| ≤ 2 * h := by
           simp only [y] at hy
           rw [abs_le] at hy ⊢

@@ -231,9 +231,9 @@ theorem friedrichsIter_succ_apply_sub (hn : n ≠ 0) {h μ : ℝ} (hh : h ≠ 0)
     rw [fwdQuot_bwdQuot_comm, bwdQuot_apply, ← coe_fwdQuot]
   have hC (i : Fin n) : ctrQuot h (Pi.single i 1) v j = (1 / 2 : ℝ) •
       (fwdQuotFun h (Pi.single i 1) v j + fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
-    simp only [ctrQuot_eq_smul_add, Finsupp.smul_apply, Finsupp.add_apply, fwdQuot_apply,
+    simp only [ctrQuot_eq_smul_add, smul_apply, add_apply, fwdQuot_apply,
       bwdQuot_apply, fwdQuotFun_apply, sub_add_cancel]
-  simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
+  simp only [add_apply, sub_apply, smul_apply, sum_apply,
     fieldMulVec_apply, hD, hC, ← Finset.smul_sum, smul_smul]
   have hs : μ * h * (2 * n * μ)⁻¹ = h ^ 2 / (2 * n) * h⁻¹ := by field_simp
   rw [← hs]
