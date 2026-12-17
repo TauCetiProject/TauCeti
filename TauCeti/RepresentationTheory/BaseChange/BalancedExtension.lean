@@ -117,8 +117,7 @@ private theorem baseChangeOneTmul_apply (m : M) :
 /-- The curried inner map of the inverse identification: `c ↦ (m ↦ (single 1 c) ⊗ m)`,
 as a `k`-linear map `K →ₗ[k] M →ₗ[k] BalancedExtension (mapRingHom G (algebraMap k K)) M`.
 Its `TensorProduct.lift` is the inverse map. The `k`-module structure on the balanced
-extension used here is `BalancedExtension.moduleBase`, pinned by the `letI` (the same
-device as in `TauCeti.BalancedExtension.includeRightBase`). -/
+extension used here is `BalancedExtension.moduleBase`, pinned by the `letI`. -/
 private noncomputable def baseChangeTmulInner :
     K →ₗ[k] M →ₗ[k] BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M :=
   letI : Module k (BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M) :=
