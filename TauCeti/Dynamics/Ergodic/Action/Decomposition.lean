@@ -23,6 +23,9 @@ The kernel `actionComponentKernel G μ` conditions a finite invariant measure on
 invariant σ-algebra. We prove that almost every component is ergodic for a countable
 monoid or for a continuous action of a separable first-countable monoid.
 
+The theorem `ae_eq_map_actionComponentKernel` transfers a selector on ergodic
+probabilities to the image of almost every component under a measurable map.
+
 The main step is `ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure`.
 It suffices to prove that almost every component is invariant. Convex combinations of
 translates of indicators in `L²` give tests on one conull set. A countable family of

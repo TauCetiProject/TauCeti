@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Decomposition
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
