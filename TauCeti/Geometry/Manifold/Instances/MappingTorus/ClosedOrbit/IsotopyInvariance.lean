@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract
 import TauCeti.Geometry.Manifold.FixedPointIndex.Homotopy
 import TauCeti.Geometry.Manifold.LocallyContractible
 import TauCeti.Topology.Homotopy.Homotopic.Iterate
+import TauCeti.Topology.Homotopy.LabelOpens
 import TauCeti.Topology.Homotopy.LocallyContractible
 
 /-!

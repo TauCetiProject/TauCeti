@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Homotopy
 public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
-import TauCeti.Topology.Discrete
+import TauCeti.Topology.Homotopy.LabelOpens
 
 /-!
 # Signed counts of labelled fixed points along a homotopy
@@ -34,8 +34,6 @@ invariant (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn`
 
 ## Main results
 
-* `ContinuousMap.Homotopy.labelOpens`: at time `t`, the open set of the points that are not fixed
-  points of `Φ (t, ·)` of a label other than `g`.
 * `TauCeti.retractFixedPointIndex_comp_subtypeVal_eq_sum_fixedPointSign`: on an open set whose
   fixed points are exactly those of a label `g`, the index is the signed count of those points.
 * `TauCeti.retractFixedPointIndex_eq_sum_fixedPointSign_of_homotopy`: the signed count of the
@@ -51,28 +49,7 @@ invariant (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn`
 
 public section
 
-open Set TopologicalSpace
-
-namespace ContinuousMap.Homotopy
-
-variable {X : Type*} [TopologicalSpace X] {F₀ F₁ : C(X, X)} (Φ : F₀.Homotopy F₁)
-  (hF : IsClosed {p : unitInterval × X | Φ p = p.2}) {G : Type*} [TopologicalSpace G]
-  [DiscreteTopology G] {ℓ : unitInterval × X → G} (hℓ : ContinuousOn ℓ {p | Φ p = p.2}) (g : G)
-
-/-- **The points that are not fixed points of another label.** Let `ℓ` be a function on
-`[0, 1] × X` with values in a discrete space, continuous on the closed fixed set
-`{(t, x) | Φ (t, x) = x}` of a homotopy `Φ` of self-maps of `X`. At time `t`, this is the open set
-of the points `x` such that `x` is a fixed point of `Φ (t, ·)` only if `ℓ (t, x) = g`. -/
-def labelOpens (t : unitInterval) : Opens X :=
-  ⟨{x | Φ (t, x) = x → ℓ (t, x) = g},
-    (hℓ.isOpen_setOf_mem_imp_eq hF g).preimage (Continuous.prodMk_right t)⟩
-
-/-- A fixed point of `Φ (t, ·)` lies in `Φ.labelOpens hF hℓ g t` exactly when its label is `g`. -/
-theorem mem_labelOpens_iff {t : unitInterval} {x : X} (hx : Φ (t, x) = x) :
-    x ∈ Φ.labelOpens hF hℓ g t ↔ ℓ (t, x) = g :=
-  imp_iff_right hx
-
-end ContinuousMap.Homotopy
+open TopologicalSpace
 
 namespace TauCeti
 
