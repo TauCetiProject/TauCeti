@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.HopfAlgebra.Augmentation
 public import Mathlib.RingTheory.Ideal.Height
 import TauCeti.Algebra.Coalgebra.Convolution
@@ -43,6 +44,9 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 * `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
 * `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: translation preserves the height
   of the augmentation ideal.
+* `exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction` in
+  `TauCeti.HopfAlgebra`: if the functionals vanishing at `1` act locally nilpotently on the
+  regular representation, every point is locally unipotent.
 * `BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`: a homomorphism of
   affine groups carries locally unipotent points to locally unipotent points.
 * `BialgHom.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective`: a point of a
@@ -377,8 +381,35 @@ end BialgHom
 
 A point `g` of an affine group is *locally unipotent* when right translation by `g` is: every
 function is killed by some power of `ρ_g - 1`. Homomorphisms of affine groups preserve locally
-unipotent points, and reflect them along closed immersions.
+unipotent points, and reflect them along closed immersions. Every point is locally unipotent
+when the functionals vanishing at `1` act locally nilpotently on the regular representation.
 -/
+
+namespace TauCeti.HopfAlgebra
+
+open WithConv Comodule
+
+variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
+
+/-- **Points are locally unipotent when the regular representation is locally unipotent.** Let
+`H` be a commutative Hopf algebra over a commutative ring. If every linear functional on `H`
+vanishing at `1` acts locally nilpotently on the regular representation, then right translation
+by every point `g` is locally unipotent: every function is killed by a power of `ρ_g - 1`. -/
+theorem exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction
+    (hH : ∀ f : WithConv (H →ₗ[R] R), f.ofConv 1 = 0 →
+      ∀ x : H, ∃ n : ℕ, (convolutionAction (R := R) (C := H) (M := H) f ^ n) x = 0)
+    (g : WithConv (H →ₐ[R] R)) (x : H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0 := by
+  -- Right translation is the action of the point on the regular representation, and the
+  -- identity is the action of the counit.
+  have hg : (rightTranslationAlgHom g).toLinearMap - 1 =
+      convolutionAction (R := R) (C := H) (M := H) (toConv g.ofConv.toLinearMap - 1) := by
+    ext y
+    simp [rightTranslationAlgHom_apply_eq_tensorComponent]
+  rw [hg]
+  exact hH _ (by simp) x
+
+end TauCeti.HopfAlgebra
 
 namespace BialgHom
 
