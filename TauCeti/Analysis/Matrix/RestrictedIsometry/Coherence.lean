@@ -12,14 +12,18 @@ import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 /-!
 # Restricted isometry constants from coherence
 
-For a real matrix `A` with columns `a_j`, the restricted isometry constant `δₛ` is the largest
-deviation `‖A_Sᵀ A_S - 1‖` of the Gram matrix of at most `s` columns from the identity, the
-coherence is `μ = max_{j ≠ k} |⟪a_j, a_k⟫|`, and `μ₁` is the `ℓ¹`-coherence function. For unit
-columns the Gram matrix `A_Sᵀ A_S` has diagonal `1` and off-diagonal entries `⟪a_j, a_k⟫`, so
-`A_Sᵀ A_S - 1` is a symmetric matrix with zero diagonal whose absolute row sums are at most
-`μ₁(|S| - 1)`; by the Schur test its operator norm is at most `μ₁(|S| - 1)`, which gives
-`δₛ ≤ μ₁(s - 1)`, `δ₁ = 0` and `δ₂ ≤ μ`. Conversely every off-diagonal entry of the Gram matrix of
-two columns is bounded by its operator norm, so `μ ≤ δ₂` for every matrix.
+For a real matrix `A` with columns `a_j` and a set `S` of column indices, let `G = A_Sᵀ A_S` be
+the Gram matrix of the columns in `S`, with entries `G j k = ⟪a_j, a_k⟫`. The Gram deviation of
+`S` is the operator norm `‖G - 1‖` of the difference of `G` from the identity, and the restricted
+isometry constant `δₛ` is the largest Gram deviation over the sets `S` of at most `s` columns. The
+coherence is `μ = max_{j ≠ k} |⟪a_j, a_k⟫|`, and `μ₁` is the `ℓ¹`-coherence function.
+
+For unit columns `G` has diagonal `1`, so `G - 1` is a symmetric matrix with zero diagonal and
+off-diagonal entries `⟪a_j, a_k⟫`, whose absolute row sums are at most `μ₁(|S| - 1)`; by the
+Schur test `‖G - 1‖ ≤ μ₁(|S| - 1)`, which gives `δₛ ≤ μ₁(s - 1)`, `δ₁ = 0` and `δ₂ ≤ μ`.
+Conversely, for every matrix and distinct `j, k ∈ S`, the inner product `⟪a_j, a_k⟫` is the
+off-diagonal entry `(G - 1) j k`, and an entry of a matrix is at most its operator norm in
+absolute value, so `|⟪a_j, a_k⟫| ≤ ‖G - 1‖`; taking `S = {j, k}` gives `μ ≤ δ₂`.
 
 ## Main results
 
@@ -51,8 +55,9 @@ namespace Matrix
 variable {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] in
-/-- The `(j, k)` entry of the Gram matrix `A_Sᵀ A_S - 1` of the columns in `S`: the inner product
-`⟪a_j, a_k⟫` of the columns, minus `1` on the diagonal. -/
+/-- The `(j, k)` entry of `G - 1`, the difference of the Gram matrix `G = A_Sᵀ A_S` of the
+columns in `S` from the identity: the inner product `⟪a_j, a_k⟫` of the columns, minus `1` on the
+diagonal. -/
 theorem transpose_submatrix_mul_submatrix_sub_one_apply (A : Matrix m ι ℝ) (S : Finset ι)
     (j k : S) :
     ((A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) -
@@ -66,8 +71,9 @@ theorem transpose_submatrix_mul_submatrix_sub_one_apply (A : Matrix m ι ℝ) (S
     conjTranspose_eq_transpose_of_trivial]
 
 omit [Fintype ι] in
-/-- The inner product of two distinct columns in `S` is at most the Gram deviation of `S` in
-absolute value: it is an entry of `A_Sᵀ A_S - 1`. -/
+/-- The inner product of two distinct columns in `S` is at most the Gram deviation `‖G - 1‖` of
+`S` in absolute value, for the Gram matrix `G = A_Sᵀ A_S`: it is the off-diagonal entry of
+`G - 1` at these columns. -/
 theorem norm_inner_designCol_le_restrictedGramDeviation (A : Matrix m ι ℝ) {S : Finset ι}
     {j k : ι} (hj : j ∈ S) (hk : k ∈ S) (hjk : j ≠ k) :
     ‖⟪A.designCol j, A.designCol k⟫‖ ≤ A.restrictedGramDeviation S := by
@@ -78,8 +84,9 @@ theorem norm_inner_designCol_le_restrictedGramDeviation (A : Matrix m ι ℝ) {S
     one_apply_ne fun h ↦ hjk (congrArg Subtype.val h), sub_zero,
     ← coe_restrictedGramDeviation] at h
 
-/-- **The coherence is at most `δ₂`**: the inner product of two distinct columns is an entry of
-the Gram deviation of the two columns. No normalization of the columns is needed. -/
+/-- **The coherence is at most `δ₂`**: the inner product of two distinct columns `a_j`, `a_k` is
+an off-diagonal entry of `G - 1` for the Gram matrix `G` of the two columns, so it is at most the
+Gram deviation `‖G - 1‖ ≤ δ₂` in absolute value. No normalization of the columns is needed. -/
 theorem coherence_le_restrictedIsometryConstant_two (A : Matrix m ι ℝ) :
     A.coherence ≤ A.restrictedIsometryConstant 2 := by
   refine (A.coherence_le_iff (A.restrictedIsometryConstant_nonneg 2)).2 fun j k hjk ↦ ?_
