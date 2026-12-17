@@ -20,17 +20,18 @@ Let `c : X × Y → ℝ` be continuous on pseudometric spaces with compact targe
 `S = {y | (x₀, y) ∈ TauCeti.cSuperdifferential c φ}` is not preconnected for some potential
 `φ : X → EReal`. We follow Villani's proof of Theorem 12.7 in two steps.
 
-* `TauCeti.exists_notMem_of_not_isPreconnected` gives a deterministic obstruction. Separate
-  `S` by disjoint open sets `N₁`, `N₂` and choose `yᵢ ∈ S ∩ Nᵢ`. If `T` is continuous on a
-  preconnected set `P` and its image meets both opens, the image must cross `C = (N₁ ∪ N₂)ᶜ`.
+* `TauCeti.exists_notMem_of_not_isPreconnected_cSuperdifferential` gives a deterministic
+  obstruction. Separate `S` by disjoint open sets `N₁`, `N₂` and choose `yᵢ ∈ S ∩ Nᵢ`. If `T`
+  is continuous on a preconnected set `P` and its image meets both opens, it must cross
+  `C = (N₁ ∪ N₂)ᶜ`.
   Each crossing value `T x' ∈ C` selects a source point `z` for which swapping targets with
   `(x', T x')` strictly lowers the cost of any pair near `(z, y₁)` or `(z, y₂)`, provided
   `x'` is near `x₀`. Compactness of `C` gives a common radius `ρ > 0` and a finite set `Z`
   of possible witnesses. A cyclically monotone set containing the graph over `P ⊆ ball x₀ ρ`
   must therefore miss one of the corresponding product neighbourhoods.
-* `TauCeti.exists_forall_not_continuous_of_not_isPreconnected` applies this to a nonnegative
-  cost of finite transport value, in particular a bounded nonnegative cost between
-  probabilities. The source measure `μ` charges every nonempty open set, so the support
+* `TauCeti.exists_forall_not_continuous_of_not_isPreconnected_cSuperdifferential` applies this
+  to a nonnegative cost of finite transport value, in particular a bounded nonnegative cost
+  between probabilities. The source measure `μ` charges every nonempty open set, so the support
   of the graph plan of a continuous transport map contains its graph. For a common
   preconnected `P ⊆ ball x₀ ρ`, require `μ P + ν (ball yᵢ ρ) > μ univ` for each `i`. This
   forces the image of `P` to meet both balls. Requiring in addition
@@ -108,7 +109,7 @@ points `y₁`, `y₂`, a radius `ρ > 0` and finitely many source points `Z` wit
 property. Let `Γ` be `c`-cyclically monotone, `P ⊆ ball x₀ ρ` preconnected and `T` continuous on
 `P` with its graph over `P` in `Γ`, and let `T` take values in `ball y₁ ρ` and in `ball y₂ ρ` on
 `P`. Then for some `z ∈ Z`, `Γ` has no point in `ball z ρ ×ˢ (ball y₁ ρ ∪ ball y₂ ρ)`. -/
-theorem exists_notMem_of_not_isPreconnected (hc : Continuous c)
+theorem exists_notMem_of_not_isPreconnected_cSuperdifferential (hc : Continuous c)
     (h : ¬IsPreconnected {y | (x₀, y) ∈ cSuperdifferential c φ}) :
     ∃ y₁ y₂ : Y, ∃ ρ > 0, ∃ Z : Finset X, ∀ Γ : Set (X × Y), IsCyclicallyMonotone c Γ →
       ∀ (P : Set X) (T : X → Y), IsPreconnected P → P ⊆ ball x₀ ρ → ContinuousOn T P →
@@ -150,8 +151,8 @@ is finite. If a preconnected set `P ⊆ ball x₀ ρ` satisfies
 
 then no Kantorovich-optimal transport map from `μ` to `ν` for the cost `ENNReal.ofReal ∘ c` is
 continuous. -/
-theorem exists_forall_not_continuous_of_not_isPreconnected (hc : Continuous c)
-    (hc₀ : ∀ z, 0 ≤ c z)
+theorem exists_forall_not_continuous_of_not_isPreconnected_cSuperdifferential
+    (hc : Continuous c) (hc₀ : ∀ z, 0 ≤ c z)
     (h : ¬IsPreconnected {y | (x₀, y) ∈ cSuperdifferential c φ}) :
     ∃ y₁ y₂ : Y, ∃ ρ > 0, ∃ Z : Finset X, ∀ (μ : Measure X) (ν : Measure Y),
       μ.IsOpenPosMeasure → transportCost (fun p ↦ ENNReal.ofReal (c p)) μ ν ≠ ⊤ →
@@ -160,7 +161,8 @@ theorem exists_forall_not_continuous_of_not_isPreconnected (hc : Continuous c)
       (∀ z ∈ Z, μ univ < μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ)) →
       ∀ T : X → Y, IsKantorovichOptimalTransportMap (fun p ↦ ENNReal.ofReal (c p)) μ ν T →
         ¬Continuous T := by
-  obtain ⟨y₁, y₂, ρ, hρ, Z, hA⟩ := exists_notMem_of_not_isPreconnected hc h
+  obtain ⟨y₁, y₂, ρ, hρ, Z, hA⟩ :=
+    exists_notMem_of_not_isPreconnected_cSuperdifferential hc h
   refine ⟨y₁, y₂, ρ, hρ, Z, fun μ ν hμo hfin P hP hPρ h₁ h₂ hZ T hT hTc ↦ ?_⟩
   have : Nonempty X := ⟨x₀⟩
   have : OpensMeasurableSpace Y := OpensMeasurableSpace.of_prod_right (X := X)

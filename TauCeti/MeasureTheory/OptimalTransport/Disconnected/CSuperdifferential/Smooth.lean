@@ -20,14 +20,16 @@ and `Y` is compact with dense interior. Let
 `c : X × Y → ℝ` be a continuous, bounded, nonnegative cost and `φ : X → EReal` a potential whose
 `c`-superdifferential section `∂ᶜφ(x₀)` at some `x₀ ∈ X` is not preconnected. This file builds
 smooth positive probability densities `f` on `X` and `g` on `Y` such that no Kantorovich-optimal
-transport map from `f dx` to `g dy` is continuous. This is Theorem 4.5 of the De Philippis--Figalli
-survey, in the form of Villani's Theorem 12.7. Existence of an optimal map is separate.
+transport map from `f dx` to `g dy` is continuous. This is the disconnected-section obstruction
+of Villani's Theorem 12.7, cited in De Philippis--Figalli, Theorem 4.5. Deriving a disconnected
+section from failure of (A3w) and proving existence of an optimal map are separate questions.
 
 The densities realise the mass conditions of
-`TauCeti.exists_forall_not_continuous_of_not_isPreconnected`. The source puts mass at least
-`3/4` on a small preconnected ball around `x₀`. Choose `0 < ε < 1/2` below the source mass
-of each witness ball. The target puts mass at least `(1 - ε) / 2` near each of the two
-selected points of `∂ᶜφ(x₀)` and at least `1 - ε` on the union of their neighbourhoods.
+`TauCeti.exists_forall_not_continuous_of_not_isPreconnected_cSuperdifferential`.
+The source puts mass at least `3/4` on a small preconnected ball around `x₀`. Choose
+`0 < ε < 1/2` below the source mass of each witness ball. The target puts mass at least
+`(1 - ε) / 2` near each of the two selected points of `∂ᶜφ(x₀)` and at least `1 - ε` on the
+union of their neighbourhoods.
 `MeasureTheory.exists_contDiff_density_subtype` supplies both densities by mixing smooth bumps
 with a positive Gaussian.
 
@@ -69,8 +71,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
 
 /-- **A disconnected `c`-superdifferential yields smooth positive probability densities
-admitting no continuous optimal map** (De Philippis--Figalli, Theorem 4.5, p. 38, and Villani,
-Theorem 12.7). Let `X` be open and `Y` compact with `Y ⊆ closure (interior Y)` in real inner
+admitting no continuous optimal map** (Villani, Theorem 12.7, cited in De Philippis--Figalli,
+Theorem 4.5). Let `X` be open and `Y` compact with `Y ⊆ closure (interior Y)` in real inner
 product spaces of finite dimension. Let `c : X × Y → ℝ` be continuous, nonnegative and bounded.
 If the `c`-superdifferential section `{y | (x₀, y) ∈ cSuperdifferential c φ}` of some potential `φ`
 at some `x₀` is not preconnected, there are smooth positive functions `f` and `g` whose restrictions
@@ -92,7 +94,7 @@ theorem exists_contDiff_density_not_continuous_of_not_isPreconnected {X : Set E}
         ¬Continuous T := by
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hYc
   obtain ⟨y₁, y₂, ρ, hρ, Z, hB⟩ :=
-    exists_forall_not_continuous_of_not_isPreconnected hc hc₀ h
+    exists_forall_not_continuous_of_not_isPreconnected_cSuperdifferential hc hc₀ h
   -- Take both centres equal to concentrate the source on one preconnected ball.
   obtain ⟨r, hr, hrρ, hrX⟩ := ((eventually_le_nhds hρ).and
     (eventually_ball_subset (hX.mem_nhds x₀.property))).exists_gt
