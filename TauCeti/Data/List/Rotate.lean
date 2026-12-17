@@ -81,9 +81,10 @@ theorem IsRotated.eq_of_head?_eq {α : Type*} {l l' : List α} (h : IsRotated l 
   · simp
   have h0 := length_pos_of_ne_nil hn
   have hm := Nat.mod_lt n h0
-  rw [← rotate_mod l n, head?_rotate hm, head?_eq_getElem?, getElem?_eq_getElem h0,
-    getElem?_eq_getElem hm, Option.some_inj, hd.getElem_inj_iff] at he
-  rw [← rotate_mod, ← he, rotate_zero]
+  rw [← rotate_mod l n] at he ⊢
+  rw [head?_rotate hm, head?_eq_getElem?] at he
+  have hidx : 0 = n % l.length := by simpa [h0, hm, hd.getElem_inj_iff] using he
+  rw [← hidx, rotate_zero]
 
 /-- The equivalence which sends the index of an entry in `l.rotate k` to its original index in
 `l`. It is the cast along preservation of length followed by addition of `k` modulo the list

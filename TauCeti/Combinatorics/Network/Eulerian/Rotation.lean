@@ -42,27 +42,30 @@ theorem IsEulerianCircuit.existsUnique_isRotated_head {c : ArrowWalk Q s s}
   refine ⟨⟨_, hr, hh⟩, hrot, fun d hd ↦ Subtype.ext (arrows_injective ?_)⟩
   exact (hd.symm.trans hrot).eq_of_head?_eq d.property.1.nodup_arrows (d.property.2.trans hh.symm)
 
+private theorem rotate_head_back (e : Q s t) (f : Q x y)
+    (c : {c : ArrowWalk Q s s // c.IsEulerianCircuit ∧ c.arrows.head? = some ⟨s, t, e⟩}) :
+    let d := (c.property.1.existsUnique_isRotated_head f).exists.choose
+    (d.property.1.existsUnique_isRotated_head e).exists.choose = c := by
+  intro d
+  have h := d.property.1.existsUnique_isRotated_head e
+  exact h.unique h.exists.choose_spec
+    (c.property.1.existsUnique_isRotated_head f).exists.choose_spec.symm
+
 /-- Rotation from a prescribed first arrow to another, preserving the cyclic order of all
 arrows, including loops and parallel arrows. -/
 noncomputable def eulerianCircuitHeadEquiv (e : Q s t) (f : Q x y) :
     {c : ArrowWalk Q s s // c.IsEulerianCircuit ∧ c.arrows.head? = some ⟨s, t, e⟩} ≃
       {d : ArrowWalk Q x x // d.IsEulerianCircuit ∧ d.arrows.head? = some ⟨x, y, f⟩} where
-  toFun c := (c.property.1.existsUnique_isRotated_head f).choose
-  invFun d := (d.property.1.existsUnique_isRotated_head e).choose
-  left_inv c := by
-    have h := c.property.1.existsUnique_isRotated_head f
-    exact ((h.choose.property.1.existsUnique_isRotated_head e).choose_spec.2 c
-      h.choose_spec.1.symm).symm
-  right_inv d := by
-    have h := d.property.1.existsUnique_isRotated_head e
-    exact ((h.choose.property.1.existsUnique_isRotated_head f).choose_spec.2 d
-      h.choose_spec.1.symm).symm
+  toFun c := (c.property.1.existsUnique_isRotated_head f).exists.choose
+  invFun d := (d.property.1.existsUnique_isRotated_head e).exists.choose
+  left_inv := rotate_head_back e f
+  right_inv := rotate_head_back f e
 
 /-- Changing the first arrow rotates the arrow list. -/
 theorem isRotated_arrows_eulerianCircuitHeadEquiv (e : Q s t) (f : Q x y)
     (c : {c : ArrowWalk Q s s // c.IsEulerianCircuit ∧ c.arrows.head? = some ⟨s, t, e⟩}) :
     List.IsRotated c.val.arrows (eulerianCircuitHeadEquiv e f c).val.arrows :=
-  (c.property.1.existsUnique_isRotated_head f).choose_spec.1
+  (c.property.1.existsUnique_isRotated_head f).exists.choose_spec
 
 /-- The inverse rotation exchanges the prescribed arrows. -/
 @[simp]

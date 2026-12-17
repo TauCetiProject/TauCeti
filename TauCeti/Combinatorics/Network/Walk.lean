@@ -176,6 +176,10 @@ theorem arrows_injective {s t : V} :
       rw [ih h.2]
 
 @[simp]
+theorem arrows_inj {s t : V} {p q : ArrowWalk Q s t} : p.arrows = q.arrows ↔ p = q :=
+  arrows_injective.eq_iff
+
+@[simp]
 theorem vertices_nil (s : V) : (nil s : ArrowWalk Q s s).vertices = [s] :=
   (rfl)
 
