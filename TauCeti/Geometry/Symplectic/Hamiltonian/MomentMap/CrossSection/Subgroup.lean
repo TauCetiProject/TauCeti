@@ -344,13 +344,13 @@ theorem isOpenMap_liftRightTranslation_crossSection_range_ad
       (liftRightTranslation (h.crossSectionSubtypeVal
         (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p) (h.kirillovOpens _)
         (h.smul_mem_kirillovOpens
-          (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)))) :=
+          (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)))) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- The charted-space instances of the local diffeomorphism come from its statement.
-  @IsLocalDiffeomorph.isOpenMap _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (_) _ _ (_) _ _
-    (h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
-      (EmbeddedLieSubgroupData.ofIsClosed (I := I)
-        (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl)
+  -- The charts of the balanced product are not an instance: the local diffeomorphism supplies them.
+  apply +allowSynthFailures IsLocalDiffeomorph.isOpenMap
+  exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
+    (EmbeddedLieSubgroupData.ofIsClosed (I := I)
+      (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl
 
 end RangeAd
 

@@ -28,8 +28,8 @@ the chamber value. Put `p = μ₊ x ∈ C` and let
 `Y_p = {y ∈ M | μ(y) ∈ 𝔪_p°, the Kirillov form of μ(y) is nondegenerate on 𝔪_p}`
 
 be the cross-section along the image `𝔪_p` of `ad p`, a Hamiltonian space of the coadjoint
-stabilizer `G_p` of `B p`. Some translate `z = g • x` has `μ(z) = B p`, and every such translate
-lies in `Y_p`. For every `G`-invariant map `f` on `M`, such as `μ₊`:
+stabilizer `G_p` of `B p`. Some translate `z = g • x` has `μ(z) = B p` and lies in `Y_p`. For
+every `G`-invariant map `f` on `M`, such as `μ₊`:
 
 * **The local image is that of the cross-section.** `f` maps the neighbourhoods of `x` in `M` and
   the neighbourhoods of `z` in `Y_p` to the same filter
@@ -106,8 +106,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 include hD hT hB hsep hF ht hX in
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
 /-- **Every orbit meets the cross-section at its chamber value.** For every `x ∈ M` some translate
-`g • x` has `μ(g • x) = B (μ₊ x)`, and every such translate lies in the symplectic cross-section
-`Y_{μ₊ x}` along the image of `ad (μ₊ x)`. -/
+`g • x` has `μ(g • x) = B (μ₊ x)` and lies in the symplectic cross-section `Y_{μ₊ x}` along the
+image of `ad (μ₊ x)`. -/
 theorem exists_smul_mem_crossSection_range_ad_chamberMap (x : M) :
     ∃ g : G, μ (g • x) = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) ∧
       g • x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
