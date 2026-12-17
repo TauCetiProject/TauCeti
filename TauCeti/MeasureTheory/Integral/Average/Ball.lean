@@ -91,6 +91,67 @@ theorem _root_.ContinuousOn.ballMean_coe_eq_setAverage {f : E → ℝ}
       (ae_of_all μ fun y hy ↦ (hφ (ball_subset_closedBall hy)).symm)]
     exact φ.setAverage_le_ballMean fun y hy ↦ (congrArg Real.toEReal (hφ hy)).le
 
+/-- Subtracting continuous real data translates the extended mean by the ordinary average.
+This applies even when the extended mean is infinite. -/
+theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn f (closedBall x r)) :
+    ballMean (fun y ↦ s y - f y) x r μ =
+      ballMean s x r μ - ((⨍ y in ball x r, f y ∂μ : ℝ) : EReal) := by
+  have hi : IntegrableOn f (ball x r) μ := hf.integrableOn_ball
+  refine le_antisymm (ballMean_le fun φ hφ ↦ ?_) ?_
+  · rw [EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _)),
+      ← EReal.coe_add, ← setAverage_add φ.continuous.continuousOn.integrableOn_ball hi,
+      ← (φ.continuous.continuousOn.add hf).ballMean_coe_eq_setAverage]
+    refine ballMean_mono fun y hy ↦ ?_
+    rw [Pi.add_apply, EReal.coe_add]
+    exact EReal.add_le_of_le_sub (hφ y hy)
+  · apply EReal.sub_le_of_le_add
+    refine ballMean_le fun φ hφ ↦ ?_
+    rw [← EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _)),
+      ← EReal.coe_sub, ← setAverage_sub φ.continuous.continuousOn.integrableOn_ball hi,
+      ← (φ.continuous.continuousOn.sub hf).ballMean_coe_eq_setAverage]
+    refine ballMean_mono fun y hy ↦ ?_
+    rw [Pi.sub_apply, EReal.coe_sub]
+    exact EReal.sub_le_sub (hφ y hy) le_rfl
+
+/-- A lower semicontinuous function bounded below by a real constant on the closed ball
+has strictly larger mean if it exceeds the constant anywhere in the open ball. -/
+theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
+    (hs : LowerSemicontinuousOn s (closedBall x r))
+    (hle : ∀ y ∈ closedBall x r, (c : EReal) ≤ s y)
+    (hlt : ∃ y ∈ ball x r, (c : EReal) < s y) : (c : EReal) < ballMean s x r μ := by
+  obtain ⟨y, hy, hyc⟩ := hlt
+  obtain ⟨b, hcb, hb⟩ := EReal.exists_between_coe_real hyc
+  have hev := hs y (ball_subset_closedBall hy) b hb
+  rw [nhdsWithin_eq_nhds.2 (mem_of_superset (isOpen_ball.mem_nhds hy) ball_subset_closedBall)]
+    at hev
+  obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhds_iff.1 hev
+  -- Raise the constant by a tent supported where the function exceeds b.
+  let g : E → ℝ := fun z ↦ max 0 (min (b - c) (ε - dist z y))
+  have hg : Continuous g := by unfold g; fun_prop
+  have hpos : 0 < g y := by
+    simp [g, sub_pos.2 (EReal.coe_lt_coe_iff.1 hcb), hε]
+  have hi : IntegrableOn g (ball x r) μ := hg.continuousOn.integrableOn_ball
+  have hint : 0 < ∫ z in ball x r, g z ∂μ :=
+    (setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun z ↦ le_max_left _ _) hi).2
+      ((hg.isOpen_support.inter isOpen_ball).measure_pos μ ⟨y, hpos.ne', hy⟩)
+  have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
+  have havg : 0 < ⨍ z in ball x r, g z ∂μ := by
+    rw [setAverage_eq, smul_eq_mul]
+    exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ measure_ball_lt_top.ne)) hint
+  let φ : C(E, ℝ) := ⟨fun z ↦ c + g z, continuous_const.add hg⟩
+  refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
+  · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk,
+      setAverage_fun_add (integrableOn_const measure_ball_lt_top.ne) hi,
+      setAverage_const hμ measure_ball_lt_top.ne]
+    exact lt_add_of_pos_right _ havg
+  · by_cases h : z ∈ ball y ε
+    · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (le_of_lt (hsub h))
+      exact add_le_of_le_sub_left (max_le (sub_nonneg.2 (EReal.coe_lt_coe_iff.1 hcb).le)
+        (min_le_left _ _))
+    · have hz' : ε - dist z y ≤ 0 := sub_nonpos.2 (not_lt.1 h)
+      simpa only [φ, ContinuousMap.coe_mk, g, max_eq_left ((min_le_right _ _).trans hz'),
+        add_zero] using hle z hz
+
 /-- A strict lower bound for the mean is witnessed by a *strict* continuous minorant. -/
 theorem lt_ballMean_iff :
     a < ballMean s x r μ ↔ ∃ φ : C(E, ℝ), (∀ y ∈ closedBall x r, (φ y : EReal) < s y) ∧
