@@ -25,16 +25,17 @@ The definition makes sense for every measure. The bound needs total mass one: if
 
 ## Main definitions
 
-* `TauCeti.measureSchur μ`: the Schur function of `μ`.
+* `MeasureTheory.Measure.measureSchur μ`: the Schur function of `μ`.
 
 ## Main results
 
-* `TauCeti.isSchurFunction_measureSchur`: for a probability measure, `measureSchur μ` is a Schur
-  function.
-* `TauCeti.herglotzTransform_eq_one_add_div_one_sub`: on the unit disc the Herglotz transform of a
-  probability measure is `(1 + z f(z)) / (1 - z f(z))` with `f = measureSchur μ`.
-* `TauCeti.measureSchur_zero`: the value at `0` is the moment `∫ ζ⁻¹ dμ(ζ)`.
-* `TauCeti.eqOn_measureSchur_dirac`: the Schur function of the unit mass at `ζ` is the constant
+* `MeasureTheory.Measure.isSchurFunction_measureSchur`: for a probability measure,
+  `measureSchur μ` is a Schur function.
+* `MeasureTheory.Measure.herglotzTransform_eq_one_add_div_one_sub`: on the unit disc the
+  Herglotz transform of a probability measure is `(1 + z f(z)) / (1 - z f(z))` with
+  `f = measureSchur μ`.
+* `MeasureTheory.Measure.measureSchur_zero`: the value at `0` is the moment `∫ ζ⁻¹ dμ(ζ)`.
+* `Circle.eqOn_measureSchur_dirac`: the Schur function of the unit mass at `ζ` is the constant
   `ζ⁻¹` on the unit disc.
 
 ## References
@@ -52,7 +53,9 @@ noncomputable section
 
 open Complex MeasureTheory Metric Set
 
-namespace TauCeti
+open TauCeti
+
+namespace MeasureTheory.Measure
 
 /-- The **Schur function** of a measure `μ` on the unit circle: with `F` the Herglotz transform of
 `μ`, it is `(F(z) - 1) / (z (F(z) + 1))` for `z ≠ 0` and `F'(0) / 2` at `0`. For a probability
@@ -82,13 +85,6 @@ theorem measureSchur_zero (μ : Measure Circle) [IsFiniteMeasure μ] :
   rw [zpow_neg_one, sub_zero]
   field_simp
 
-/-- On the unit disc the Herglotz transform does not take the value `-1`. -/
-private theorem herglotzTransform_add_one_ne_zero (μ : Measure Circle) {z : ℂ}
-    (hz : z ∈ ball 0 1) : μ.herglotzTransform z + 1 ≠ 0 := fun h ↦ by
-  have h1 := congrArg re h
-  rw [add_re, one_re, zero_re] at h1
-  linarith [μ.re_herglotzTransform_nonneg hz]
-
 /-- The function `(F - 1) / (F + 1)`, with `F` the Herglotz transform of a finite measure, is a
 Schur function. -/
 theorem isSchurFunction_herglotzTransform_sub_one_div_add_one (μ : Measure Circle)
@@ -96,12 +92,12 @@ theorem isSchurFunction_herglotzTransform_sub_one_div_add_one (μ : Measure Circ
     IsSchurFunction fun z ↦ (μ.herglotzTransform z - 1) / (μ.herglotzTransform z + 1) where
   differentiableOn := (μ.differentiableOn_herglotzTransform.sub_const 1).div
     (μ.differentiableOn_herglotzTransform.add_const 1)
-    fun _ hz ↦ herglotzTransform_add_one_ne_zero μ hz
+    fun _ hz ↦ μ.herglotzTransform_add_one_ne_zero hz
   mapsTo z hz := by
     -- Multiplication by `I` maps the right half-plane to the upper half-plane.
     have hne : I * μ.herglotzTransform z + I ≠ 0 := by
       rw [← mul_add_one]
-      exact mul_ne_zero I_ne_zero (herglotzTransform_add_one_ne_zero μ hz)
+      exact mul_ne_zero I_ne_zero (μ.herglotzTransform_add_one_ne_zero hz)
     have h := (norm_sub_I_div_add_I_le_one_iff hne).mpr
       (by simpa using μ.re_herglotzTransform_nonneg hz)
     rw [mem_closedBall_zero_iff]
@@ -121,8 +117,8 @@ theorem measureSchur_eq_dslope (μ : Measure Circle) [IsProbabilityMeasure μ] :
     rw [dslope_same, ((hF.sub_const 1).fun_div (hF.add_const 1) h2).deriv, h0,
       measureSchur_zero_eq_deriv]
     ring
-  · rw [measureSchur_of_ne μ hz, dslope_of_ne _ hz, slope_def_field, h0, sub_self, zero_div,
-      sub_zero, sub_zero, div_div, mul_comm z]
+  · rw [measureSchur_of_ne μ hz, dslope_of_ne _ hz, slope_def_field, h0]
+    simp [div_div, mul_comm z]
 
 /-- **The Schur function of a probability measure is a Schur function** (Khrushchev, Theorem 8.2;
 Simon, (2.4) and (2.5)): it is holomorphic on the open unit disc and bounded there by `1`. -/
@@ -138,18 +134,21 @@ theorem herglotzTransform_eq_one_add_div_one_sub (μ : Measure Circle) [IsProbab
     μ.herglotzTransform z = (1 + z * measureSchur μ z) / (1 - z * measureSchur μ z) := by
   rcases eq_or_ne z 0 with rfl | hz0
   · simp
-  have hF := herglotzTransform_add_one_ne_zero μ hz
-  have hf : z * measureSchur μ z =
-      (μ.herglotzTransform z - 1) / (μ.herglotzTransform z + 1) := by
-    rw [measureSchur_of_ne μ hz0, ← mul_div_assoc, mul_div_mul_left _ _ hz0]
-  have h1 : 1 - z * measureSchur μ z = 2 / (μ.herglotzTransform z + 1) := by
-    rw [hf, one_sub_div hF]
+  have hF := μ.herglotzTransform_add_one_ne_zero hz
+  rw [measureSchur_of_ne μ hz0]
+  have hden : 1 - z * ((μ.herglotzTransform z - 1) / (z * (μ.herglotzTransform z + 1))) =
+      2 / (μ.herglotzTransform z + 1) := by
+    field_simp
     ring
-  have h2 : 1 + z * measureSchur μ z =
-      2 * μ.herglotzTransform z / (μ.herglotzTransform z + 1) := by
-    rw [hf, one_add_div hF]
-    ring
-  rw [h1, h2, div_div_div_cancel_right₀ hF, mul_div_cancel_left₀ _ two_ne_zero]
+  rw [hden]
+  field_simp
+  ring
+
+end MeasureTheory.Measure
+
+namespace Circle
+
+open MeasureTheory.Measure
 
 /-- The Schur function of the unit mass at a point `ζ` of the circle is the constant `ζ⁻¹` on the
 unit disc. -/
@@ -164,13 +163,10 @@ theorem eqOn_measureSchur_dirac (ζ : Circle) :
     exact lt_irrefl _ hz
   have hF : (Measure.dirac ζ).herglotzTransform z = (ζ + z) / (ζ - z) := by
     rw [Measure.herglotzTransform_def, integral_dirac]
-  have h1 : ((ζ : ℂ) + z) / (ζ - z) - 1 = z * 2 / (ζ - z) := by
-    rw [div_sub_one hne]
-    ring
-  have h2 : z * (((ζ : ℂ) + z) / (ζ - z) + 1) = z * 2 * ζ / (ζ - z) := by
-    rw [div_add_one hne]
-    ring
-  rw [measureSchur_of_ne _ hz0, hF, h1, h2, div_div_div_cancel_right₀ hne,
-    div_mul_cancel_left₀ (mul_ne_zero hz0 two_ne_zero)]
+  have hdz := (Measure.dirac ζ).herglotzTransform_add_one_ne_zero hz
+  rw [hF] at hdz
+  rw [measureSchur_of_ne _ hz0, hF]
+  field_simp
+  ring
 
-end TauCeti
+end Circle

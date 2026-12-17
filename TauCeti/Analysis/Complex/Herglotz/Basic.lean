@@ -250,6 +250,14 @@ theorem _root_.MeasureTheory.Measure.re_herglotzTransform_nonneg
 
 /-! ### The Herglotz representation -/
 
+/-- On the unit disc the Herglotz transform does not take the value `-1`. -/
+theorem _root_.MeasureTheory.Measure.herglotzTransform_add_one_ne_zero
+    (μ : Measure Circle) {z : ℂ}
+    (hz : z ∈ ball 0 1) : μ.herglotzTransform z + 1 ≠ 0 := fun h ↦ by
+  have h1 := congrArg re h
+  rw [add_re, one_re, zero_re] at h1
+  linarith [μ.re_herglotzTransform_nonneg hz]
+
 /-- The dilations `w ↦ F (r * w)`, `0 ≤ r < 1`, of a holomorphic function on the unit disc with
 nonnegative real part are Herglotz transforms: the representing measure has density
 `(F (r * z)).re` with respect to normalized arc length on the circle. -/
