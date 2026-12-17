@@ -5,9 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Isogeny
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Isomorphism
 
@@ -46,11 +45,9 @@ variable (n : ℕ) (k : Type u) [Field k]
 of the represented center quotient of `SLₙ`. -/
 noncomputable def specialLinearCenterQuotientIso :
     coordinateHopfAlgebra n k ≅
-      (SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
-        k n).reductive.centerQuotient.obj := by
-  let hSL := SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
+      (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotient.obj := by
   let e := eqToIso (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n).symm
-  exact hSL.centerQuotientIsoOfIsCentralIsogeny
+  exact FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny
     (SpecialLinear.conjugationMap n k ≫ e.hom)
     (by
       rw [CommHopfAlgCat.isCentralIsogeny_iff_isCentralIsogeny_hopfSpec_map]
@@ -68,8 +65,7 @@ noncomputable def specialLinearCenterQuotientIso :
 @[reassoc (attr := simp)]
 theorem specialLinearCenterQuotientIso_hom_comp :
     (specialLinearCenterQuotientIso n k).hom ≫
-        (SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
-          k n).reductive.centerQuotientι ≫
+        (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι ≫
         eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n) =
       SpecialLinear.conjugationMap n k := by
   simp [specialLinearCenterQuotientIso]
@@ -78,8 +74,7 @@ theorem specialLinearCenterQuotientIso_hom_comp :
 @[reassoc (attr := simp)]
 theorem specialLinearCenterQuotientIso_inv_comp :
     (specialLinearCenterQuotientIso n k).inv ≫ SpecialLinear.conjugationMap n k =
-      (SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
-        k n).reductive.centerQuotientι ≫
+      (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι ≫
         eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n) :=
   (specialLinearCenterQuotientIso n k).inv_comp_eq.mpr
     (specialLinearCenterQuotientIso_hom_comp n k).symm

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import Mathlib.Topology.Instances.AddCircle.Defs
+import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
 
 /-!
@@ -40,6 +42,8 @@ their additive homomorphisms to `ZMod n`.
   `n`-th roots of unity.
 * `TauCeti.hasEnoughRootsOfUnity_multiplicative_zmod_exponent`: `Multiplicative (ZMod n)` has
   enough `e`-th roots of unity for the exponent `e` of any additive monoid killed by `n`.
+* `TauCeti.hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent`: enough `n`-th roots of
+  unity suffice for the exponent of any finite product of `ZMod n`.
 * `HasEnoughRootsOfUnity.two_of_two_lt`: above level two, enough roots of unity for the exponent
   of `(ℤ/n)ˣ` include the square roots of unity.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
@@ -55,6 +59,10 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
+* `IsPrimitiveRoot.zpow_eq_zpow_iff_intCast_eq`: the same for integer powers in a commutative
+  division monoid.
+* `IsPrimitiveRoot.zpow_eq_zpow_iff_ratAddCircle`: equivalently, `ζ ^ a = ζ ^ b` if and only if
+  `a / k = b / k` in `ℚ/ℤ`.
 * `IsPrimitiveRoot.exists_pow_eq_of_isUnit`: for `n ≠ 0`, every unit of `ZMod n` is a power of a
   primitive root modulo `n`.
 * `IsPrimitiveRoot.coprime_of_natCast`: a primitive root `b` modulo `n ≠ 0` is prime to `n`.
@@ -125,6 +133,16 @@ theorem hasEnoughRootsOfUnity_multiplicative_zmod_exponent {n : ℕ} [NeZero n] 
     HasEnoughRootsOfUnity (Multiplicative (ZMod n)) (Monoid.exponent (Multiplicative M)) :=
   HasEnoughRootsOfUnity.of_dvd _ <|
     Monoid.exponent_multiplicative (G := M) ▸ AddMonoid.exponent_dvd_of_forall_nsmul_eq_zero hM
+
+/-- Enough `n`-th roots of unity suffice for character orthogonality on any finite product
+of `ZMod n`, since the exponent of the product divides `n`. -/
+theorem hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent (M : Type*) [CommMonoid M]
+    (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity M n] {ι : Type*} [Finite ι] :
+    HasEnoughRootsOfUnity M (Monoid.exponent (Multiplicative (ι → ZMod n))) := by
+  let := Fintype.ofFinite ι
+  exact HasEnoughRootsOfUnity.of_dvd M (n := n) (by
+    rw [Monoid.exponent_multiplicative, AddMonoid.exponent_pi]
+    exact Finset.lcm_dvd fun i _ ↦ by rw [ZMod.exponent])
 
 end TauCeti
 
@@ -224,6 +242,25 @@ theorem pow_eq_pow_iff_natCast_eq {M : Type*} [CommMonoid M] {k : ℕ} {ζ : M}
     (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℕ) :
     ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
   rw [(hζ.isOfFinOrder hk).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf, ZMod.natCast_eq_natCast_iff]
+
+/-- For a primitive `k`-th root of unity `ζ` in a commutative division monoid (`k ≠ 0`), integer
+powers satisfy `ζ ^ a = ζ ^ b` if and only if `(a : ZMod k) = (b : ZMod k)`. -/
+theorem zpow_eq_zpow_iff_intCast_eq {M : Type*} [DivisionCommMonoid M] {k : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℤ) :
+    ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
+  obtain ⟨u, rfl⟩ := hζ.isUnit hk
+  rw [← Units.val_zpow_eq_zpow_val, ← Units.val_zpow_eq_zpow_val, Units.val_inj,
+    zpow_eq_zpow_iff_modEq, ← (IsPrimitiveRoot.coe_units_iff.1 hζ).eq_orderOf,
+    ZMod.intCast_eq_intCast_iff]
+
+/-- For a primitive `k`-th root of unity `ζ` in a commutative division monoid (`k ≠ 0`), integer
+powers satisfy `ζ ^ a = ζ ^ b` if and only if `a / k = b / k` in `ℚ/ℤ`. -/
+theorem zpow_eq_zpow_iff_ratAddCircle {M : Type*} [DivisionCommMonoid M] {k : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℤ) :
+    ζ ^ a = ζ ^ b ↔ ((a / k : ℚ) : AddCircle (1 : ℚ)) = ((b / k : ℚ) : AddCircle (1 : ℚ)) := by
+  have : NeZero k := ⟨hk⟩
+  rw [hζ.zpow_eq_zpow_iff_intCast_eq hk, ← (ZMod.toRatAddCircle_injective k).eq_iff,
+    ZMod.toRatAddCircle_intCast, ZMod.toRatAddCircle_intCast]
 
 /-- **A primitive root modulo `n` generates the units of `ZMod n`.** If `n ≠ 0` and `b` is a
 primitive `φ(n)`-th root of unity in `ZMod n`, every unit `x` of `ZMod n` is a power `b ^ k`. -/

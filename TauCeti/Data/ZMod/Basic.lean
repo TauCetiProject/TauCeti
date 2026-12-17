@@ -16,6 +16,10 @@ public import Mathlib.GroupTheory.Perm.Fin
   `Fact (1 < m + 2)` instance in context. It names the pair of distinct indices `0, 1` of
   `ZMod (m + 2)` inside statements, such as the transvection `x₀₁` of a matrix group indexed by
   `ZMod (m + 2)`.
+* `ZMod.sub_one_ne_add_one`: modulo `n > 2` the two neighbours `i - 1` and `i + 1` of a residue
+  are distinct, as needed for consecutive indices of a cycle of length at least three.
+* `ZMod.val_sub_eq_ite`: the representative of a difference in terms of its two operands,
+  accounting for wraparound at zero.
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
   sign is `(-1) ^ (n - 1)`. Mathlib computes this sign only for `finRotate n` on `Fin n`
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
@@ -40,6 +44,22 @@ namespace ZMod
 theorem zero_ne_one' (m : ℕ) : (0 : ZMod (m + 2)) ≠ 1 := by
   have : Fact (1 < m + 2) := ⟨by omega⟩
   exact zero_ne_one
+
+/-- Modulo `n > 2`, the two neighbours `i - 1` and `i + 1` of a residue are distinct. -/
+theorem sub_one_ne_add_one {n : ℕ} [Fact (2 < n)] (i : ZMod n) : i - 1 ≠ i + 1 :=
+  fun h => neg_one_ne_one (add_left_cancel (a := i) ((sub_eq_add_neg i 1).symm.trans h))
+
+/-- The representative of subtraction wraps around exactly when the subtrahend's
+representative is larger. -/
+theorem val_sub_eq_ite {n : ℕ} [NeZero n] (a b : ZMod n) :
+    (a - b).val = if b.val ≤ a.val then a.val - b.val else n + a.val - b.val := by
+  cases n with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ n =>
+    -- At a successor modulus, `ZMod` uses `Fin` subtraction and `val` is `Fin.val`.
+    split_ifs with h
+    · exact Fin.coe_sub_iff_le.mpr h
+    · exact Fin.coe_sub_iff_lt.mpr (not_le.mp h)
 
 /-- The shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its sign is `(-1) ^ (n - 1)`. -/
 theorem sign_addRight_one (n : ℕ) [NeZero n] :

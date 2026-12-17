@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
+import TauCeti.Analysis.SpecialFunctions.Exp.FallingFactorial
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Moments.IntegrableExpMul
@@ -129,26 +130,12 @@ the falling factorials `k.descFactorial n` sum to `r ^ n`. -/
 theorem hasSum_descFactorial_poissonMeasure (r : ℝ≥0) (n : ℕ) :
     HasSum (fun k : ℕ ↦ Real.exp (-r) * (r : ℝ) ^ k / k ! * (k.descFactorial n : ℝ))
       ((r : ℝ) ^ n) := by
-  -- The terms below `n` vanish; shifting the index by `n` leaves `r ^ n` times the Poisson masses.
-  rw [← hasSum_nat_add_iff' n]
-  have hlow : ∑ k ∈ Finset.range n,
-      Real.exp (-r) * (r : ℝ) ^ k / k ! * (k.descFactorial n : ℝ) = 0 :=
-    Finset.sum_eq_zero fun k hk ↦ by
-      rw [Nat.descFactorial_eq_zero_iff_lt.mpr (Finset.mem_range.mp hk)]
-      simp
-  rw [hlow, sub_zero]
-  convert (hasSum_one_poissonMeasure r).mul_left ((r : ℝ) ^ n) using 1
+  convert ((Real.hasSum_descFactorial_mul_pow_div_factorial (r : ℝ) n).mul_left
+    (Real.exp (-r))) using 1
   · funext k
-    have hfac : ((k + n) ! : ℝ) = k ! * ((k + n).descFactorial n : ℝ) := by
-      rw [← Nat.factorial_mul_descFactorial (Nat.le_add_left n k), Nat.add_sub_cancel]
-      push_cast
-      ring
-    have hk : (k ! : ℝ) ≠ 0 := by positivity
-    have hd : ((k + n).descFactorial n : ℝ) ≠ 0 := by
-      exact_mod_cast (Nat.descFactorial_eq_zero_iff_lt.not.mpr (by omega))
-    rw [hfac, pow_add]
-    field_simp
-  · rw [mul_one]
+    simp only [div_eq_mul_inv]
+    ring
+  · rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
 
 /-- The lower integral of a nonnegative observable against a Poisson law is the weighted sum of its
 values, whenever that sum converges. -/
@@ -318,6 +305,13 @@ theorem pgf_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P)
     (TauCeti.Probability.pgf_poissonMeasure r t)
 
 grind_pattern pgf_poissonMeasure => HasLaw N (poissonMeasure r) P, pgf N P
+
+/-- The parity moment of a Poisson random variable: `E[(-1)^N] = e^(-2r)`, the value of the
+probability-generating function at `-1`. -/
+theorem integral_neg_one_pow_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P) :
+    ∫ ω, (-1 : ℝ) ^ N ω ∂P = Real.exp (-(2 * r)) := by
+  rw [← pgf_def, hN.pgf_poissonMeasure]
+  exact congrArg Real.exp (by ring)
 
 /-- Every real exponential moment of a Poisson random variable is integrable. -/
 theorem integrable_exp_mul_map_cast_poissonMeasure

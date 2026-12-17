@@ -118,7 +118,7 @@ that is not minus the sum of a set of positive roots vanishes. -/
 theorem coeff_weylDenominator_eq_zero {x : M}
     (hx : ∀ T ⊆ posRootsFinset P b, x ≠ -∑ i ∈ T, P.root i) :
     (weylDenominator P b).coeff x = 0 := by
-  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single]
   exact Finset.sum_eq_zero fun T hT ↦ Finsupp.single_apply_eq_zero.mpr fun h ↦
     absurd h (hx T (Finset.mem_powerset.mp hT))
@@ -128,7 +128,7 @@ the terms by the sets of positive roots, and the empty set is the only one whose
 @[simp]
 theorem coeff_weylDenominator_zero : (weylDenominator P b).coeff 0 = 1 := by
   classical
-  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single]
   refine (Finset.sum_eq_single_of_mem (∅ : Finset ι) (Finset.empty_mem_powerset _) ?_).trans ?_
   · intro T hT hTne

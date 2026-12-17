@@ -82,7 +82,7 @@ theorem contMDiff_snd :
 theorem mdifferentiableAt_section_iff {σ : B → F} {x : B} :
     MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F (E := Trivial B F) y (σ y)) x ↔
       MDifferentiableAt I 𝓘(𝕜, F) σ x := by
-  rw [mdifferentiableAt_section]
+  rw [_root_.mdifferentiableAt_section_iff]
   simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply]
 
 /-- A map into the trivial bundle is differentiable at a point exactly when its base map and its
@@ -91,7 +91,7 @@ theorem mdifferentiableAt_mk_iff {b : M → B} {f : M → F} {x : M} :
     MDifferentiableAt J (I.prod 𝓘(𝕜, F))
         (fun y ↦ TotalSpace.mk' F (E := Trivial B F) (b y) (f y)) x ↔
       MDifferentiableAt J I b x ∧ MDifferentiableAt J 𝓘(𝕜, F) f x := by
-  rw [mdifferentiableAt_totalSpace]
+  rw [mdifferentiableAt_totalSpace_iff]
   simp
 
 /-- A constant section of the trivial bundle is smooth. -/

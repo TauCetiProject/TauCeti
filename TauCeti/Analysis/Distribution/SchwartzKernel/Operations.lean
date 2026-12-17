@@ -114,26 +114,26 @@ outputs of its operator by `f`. -/
 @[simp]
 theorem kernelOperator_smulLeftCLM_fst {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
     (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) (K : 𝓓'(V, F)) (ψ : 𝓓(O, ℝ)) :
-    kernelOperator hV (smulLeftCLM (hf.comp contDiff_fst) K) ψ =
-      smulLeftCLM hf (kernelOperator hV K ψ) := by
+    kernelOperator hV (smulLeftCLM V F ⊤ (f ∘ Prod.fst) K) ψ =
+      smulLeftCLM Ω F ⊤ f (kernelOperator hV K ψ) := by
   ext φ
-  rw [kernelOperator_apply, smulLeftCLM_apply, smulLeftCLM_apply, kernelOperator_apply]
+  rw [kernelOperator_apply, smulLeftCLM_apply_apply, smulLeftCLM_apply_apply, kernelOperator_apply]
   congr 1
   ext p
-  simp [prodSMulCLM_apply, mul_left_comm]
+  simp [hf, hf.comp contDiff_fst, prodSMulCLM_apply, mul_left_comm]
 
 /-- Multiplying a Schwartz kernel by a smooth function `g (y)` of the input variable multiplies the
 inputs of its operator by `g`. -/
 @[simp]
 theorem kernelOperator_smulLeftCLM_snd {g : D → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
     (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) (K : 𝓓'(V, F)) (ψ : 𝓓(O, ℝ)) :
-    kernelOperator hV (smulLeftCLM (hg.comp contDiff_snd) K) ψ =
-      kernelOperator hV K (TestFunction.smulLeftCLM hg ψ) := by
+    kernelOperator hV (smulLeftCLM V F ⊤ (g ∘ Prod.snd) K) ψ =
+      kernelOperator hV K (TestFunction.smulLeftCLM _ _ _ g ψ) := by
   ext φ
-  rw [kernelOperator_apply, smulLeftCLM_apply, kernelOperator_apply]
+  rw [kernelOperator_apply, smulLeftCLM_apply_apply, kernelOperator_apply]
   congr 1
   ext p
-  simp [prodSMulCLM_apply, mul_assoc]
+  simp [hg, hg.comp contDiff_snd, prodSMulCLM_apply, mul_assoc]
 
 /-! ### Supports -/
 

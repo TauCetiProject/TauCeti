@@ -475,7 +475,7 @@ noncomputable def pair (S : Pair A) : Pair (SpectralTop A) where
         (Filter.mem_of_superset ((hasBasis_nhds_zero hϖ).mem_of_mem (i := 0) trivial) ?_)
       rintro _ ⟨a, ha, rfl⟩
       simp only [SetLike.mem_coe, Subring.mem_toAddSubgroup, Subring.mem_comap,
-        RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
+        RingHom.coe_coe, RingEquiv.symm_apply_apply]
       exact S.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent (by simpa using ha)
     · -- Power-bounded elements of `A` have spectral seminorm at most one.
       obtain ⟨d⟩ := (inferInstance : Nonempty (TateNormDatum A))
@@ -517,7 +517,8 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Is
 /-- **Open ideals of `A` and `A_sp` correspond.** An ideal of `A` is open exactly when its image in
 `SpectralTop A` is; in both Tate rings this means that it is the unit ideal. -/
 theorem isOpen_map_toSpectralTop_iff (J : Ideal A) :
-    IsOpen (J.map (toSpectralTop A) : Set (SpectralTop A)) ↔ IsOpen (J : Set A) := by
+    IsOpen (J.map (toSpectralTop A : A →+* SpectralTop A) : Set (SpectralTop A)) ↔
+      IsOpen (J : Set A) := by
   rw [IsTateRing.isOpen_iff_eq_top, IsTateRing.isOpen_iff_eq_top]
   exact map_eq_top_of_bijective _ (toSpectralTop A).bijective
 

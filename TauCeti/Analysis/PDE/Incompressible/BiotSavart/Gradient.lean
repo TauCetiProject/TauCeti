@@ -157,8 +157,8 @@ private theorem eLpNorm_inner_weakFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C :
     hU₂.eLpNorm_compLp_sub_compLp_le he (b.norm_eq_one k) p
   have hR (k : ι) : eLpNorm (rieszTransform ℂ v (rieszTransform ℂ (b k) (ω k))) p volume ≤
       C * C * eLpNorm Ω p volume := by
-    have hv' : ‖v‖₊ = 1 := Subtype.ext hv
-    have hb' : ‖b k‖₊ = 1 := Subtype.ext (b.norm_eq_one k)
+    have hv' : ‖v‖₊ = 1 := NNReal.eq hv
+    have hb' : ‖b k‖₊ = 1 := NNReal.eq (b.norm_eq_one k)
     calc _ ≤ C * ‖v‖₊ * (C * ‖b k‖₊ * eLpNorm (ω k) p volume) :=
           (hC v _).trans (by gcongr; exact hC (b k) (ω k))
       _ ≤ C * C * eLpNorm Ω p volume := by
@@ -233,6 +233,7 @@ theorem IsSolenoidalOn.memLp_weakFDeriv_of_memLp_sub_adjoint {p : ℝ≥0∞} (h
     (hU₂ : MemLp U 2 volume) (hΩ : MemLp (fun x ↦ U x - adjoint (U x)) p volume) :
     MemLp U p volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint (E := E) hp hp_top
-  exact (hC hdiv hU hU₂).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hΩ)
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+    ((hC hdiv hU hU₂).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hΩ.eLpNorm_lt_top))
 
 end TauCeti

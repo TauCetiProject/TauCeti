@@ -112,6 +112,20 @@ lemma pullbackObjUnitIso_hom_app_pullbackSections_ε (r : Γ(X, U)) :
   rw [pullback_η, pushforward_ε] at h
   simp only [Scheme.Modules.sectionsFunctor_ε] at h ⊢
   exact h
+/-- The identification `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` on `U`, viewed as a
+section of `𝒪_X`, to the function `g^♯ r` on `g⁻¹ U`. -/
+-- Not `@[simp]`: simp first rewrites `(pullbackObjUnitIso g).hom` on the left-hand side by the simp
+-- lemma `pullbackObjUnitIso_hom`, so this lemma could never fire.
+lemma pullbackObjUnitIso_hom_app_pullbackSections (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).hom.app (g ⁻¹ᵁ U) (pullbackSections g (𝟙_ X.Modules) U r) =
+      g.app U r := by
+  have h := g.pullbackObjUnitIso_hom_app_pullbackSections_ε U r
+  rw [Scheme.Modules.sectionsFunctor_ε, Scheme.Modules.sectionsFunctor_ε] at h
+  -- `h` applies the identity of `ModuleCat.of Γ(X, U) Γ(X, U)` to `r`, and that of
+  -- `ModuleCat.of Γ(Y, g ⁻¹ᵁ U) Γ(Y, g ⁻¹ᵁ U)` to `g.app U r`; the carriers of these modules are
+  -- the rings only up to unfolding `ModuleCat.of`, so `ModuleCat.id_apply` does not rewrite them,
+  -- and the identities are removed by definitional unfolding in `exact`.
+  exact h
 /-- The identity comparison `(𝟙 X)^* M ≅ M` carries the pullback of a section along the identity
 back to the section itself. -/
 lemma pullbackSections_id (s : Γ(M, U)) :
@@ -563,5 +577,24 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
     ← pullbackSectionsLE_top l]
   exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M ⊤ ⊤ r.preimage_top.ge ⊤
     b.preimage_top.ge ⊤ t.preimage_top.ge l.preimage_top.ge s
+
+/-- In a commutative square, the composite of the inverse identification of the pullback
+with the square comparison carries a pulled-back section to its iterated pullback. -/
+theorem _root_.CategoryTheory.CommSq.pullbackCompIsoOfCommSq_mapIso_symm_hom_app_pullbackSectionsLE
+    {X₀ X₁ Y₀ Y₁ : Scheme.{u}} {l : X₀ ⟶ Y₀} {i : Y₀ ⟶ Y₁}
+    {j : X₀ ⟶ X₁} {a : X₁ ⟶ Y₁} (sq : CommSq l j i a)
+    (Q : Y₁.Modules) {N : Y₀.Modules} (d : (pullback i).obj Q ≅ N)
+    {U : Y₁.Opens} {V : X₁.Opens} {W : Y₀.Opens} {O : X₀.Opens}
+    (hi : W ≤ i ⁻¹ᵁ U) (ha : V ≤ a ⁻¹ᵁ U) (hl : O ≤ l ⁻¹ᵁ W) (hj : O ≤ j ⁻¹ᵁ V)
+    (x : Γ(Q, U)) (s : Γ(N, W))
+    (hd : d.hom.app W (i.pullbackSectionsLE Q U W hi x) = s) :
+    ((pullback l).mapIso d.symm ≪≫ (pullbackCompIsoOfCommSq sq).app Q).hom.app O
+        (l.pullbackSectionsLE N W O hl s) =
+      j.pullbackSectionsLE _ V O hj (a.pullbackSectionsLE Q U V ha x) := by
+  have hs : d.inv.app W s = i.pullbackSectionsLE Q U W hi x := by
+    rw [← hd, Iso.modules_hom_inv_id_app_apply]
+  rw [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_hom, Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, pullbackSectionsLE_naturality, hs]
+  exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq Q U W hi V ha O hl hj x
 
 end AlgebraicGeometry.Scheme.Hom

@@ -7,7 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Topology.MetricSpace.InjectiveNeighborhood
+public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Topology.FiberBundle.Countable
+import TauCeti.Topology.FiberBundle.LocallyCompact
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Assembling local diffeomorphisms near a section
@@ -24,6 +29,9 @@ bundle and the retraction is its bundle projection. The conclusion supplies a sm
 inverse on one neighbourhood of the entire embedded submanifold.
 `TauCeti.exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt` needs local
 invertibility only along the section, and also keeps the target inside a prescribed open set.
+`TauCeti.exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt` specializes it to the
+zero section of a vector bundle over a finite-dimensional manifold, where the metrizability and
+nonemptiness of the total space come for free.
 
 The construction uses `Topology.IsInducing.exists_injOn_neighborhood_section` for global
 injectivity and `IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn` for the smooth inverse.
@@ -110,5 +118,50 @@ theorem exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt
   rw [htarget]
   rintro _ ⟨p, hp, rfl⟩
   exact (hΦS hp).2
+
+end TauCeti
+
+open Bundle TopologicalSpace
+
+namespace TauCeti
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {HB H : Type*} [TopologicalSpace HB] [TopologicalSpace H]
+  {IB : ModelWithCorners ℝ E HB} {I : ModelWithCorners ℝ G H}
+  {B M : Type*} [TopologicalSpace B] [ChartedSpace HB B] [T2Space B] [Nonempty B]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [SecondCountableTopology M]
+  {V : B → Type*} [∀ b, TopologicalSpace (V b)] [∀ b, AddCommMonoid (V b)]
+  [∀ b, Module ℝ (V b)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]
+  [VectorBundle ℝ F V] {n : ℕ∞ω} {f : TotalSpace F V → M} {O : Set (TotalSpace F V)}
+  {O' : Set M}
+
+/-- A map on the total space of a vector bundle over a finite-dimensional manifold, which is a
+local diffeomorphism at every point of the zero section and whose restriction to the zero section
+induces the base topology, is a partial diffeomorphism on a neighbourhood of the whole zero
+section. The source stays inside a prescribed open neighbourhood `O` of the zero section, the
+target inside a prescribed open neighbourhood `O'` of its image, and the forward map is
+unchanged. Nonemptiness of the base is used only to define the inverse outside the target. -/
+theorem exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt
+    (hf : ∀ b, IsLocalDiffeomorphAt (IB.prod 𝓘(ℝ, F)) I n f (zeroSection F V b))
+    (hO : IsOpen O) (hzO : ∀ b, zeroSection F V b ∈ O) (hO' : IsOpen O')
+    (hzO' : range (f ∘ zeroSection F V) ⊆ O') (hind : Topology.IsInducing (f ∘ zeroSection F V)) :
+    ∃ Φ : PartialDiffeomorph (IB.prod 𝓘(ℝ, F)) I (TotalSpace F V) M n,
+      (∀ b, zeroSection F V b ∈ Φ.source) ∧ Φ.source ⊆ O ∧ Φ.target ⊆ O' ∧
+      Φ.target = f '' Φ.source ∧ ⇑Φ = f := by
+  have : SecondCountableTopology B := hind.secondCountableTopology
+  have : LocallyCompactSpace HB := IB.locallyCompactSpace
+  have : LocallyCompactSpace B := ChartedSpace.locallyCompactSpace HB B
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have : MetrizableSpace M := Manifold.metrizableSpace I M
+  have : MetrizableSpace (TotalSpace F V) := Manifold.metrizableSpace (IB.prod 𝓘(ℝ, F)) _
+  have : Nonempty (TotalSpace F V) := ⟨zeroSection F V (Classical.arbitrary B)⟩
+  obtain ⟨Φ, hzΦ, hΦO, hΦO', htarget, hΦ⟩ :=
+    exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt hf hO (range_subset_iff.2 hzO)
+      hO' hzO' (Trivialization.continuous_zeroSection ℝ) (π F V)
+      (FiberBundle.continuous_proj F V) (fun _ ↦ rfl) hind
+  exact ⟨Φ, fun b ↦ hzΦ (mem_range_self b), hΦO, hΦO', htarget, hΦ⟩
 
 end TauCeti

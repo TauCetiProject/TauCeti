@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Independent unit-circle variables and the contraction principle
@@ -37,8 +41,11 @@ independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
 * `TauCeti.IndependentPhases`: independent, rotation-invariant unit-circle variables.
 * `TauCeti.independentPhases_pi`: the coordinates of a finite product of a left-invariant
   probability measure on the circle are independent phases.
+* `TauCeti.independentPhases_addCircle`: the coordinate phases `ω ↦ (ω i).toCircle` on a finite
+  torus `ι → AddCircle (1 : ℝ)` with product Haar measure are independent phases.
 * `TauCeti.IndependentPhases.map_mul_eq`: rotating independent phases coordinatewise preserves
   their joint law.
+* `TauCeti.IndependentPhases.map_units_smul_eq`: so does changing their signs coordinatewise.
 * `TauCeti.eLpNorm_sum_mul_smul_eq_of_map_mul_eq`,
   `TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_eq`: unimodular coefficients preserve the `Lᵖ`
   norm of a phase sum.
@@ -89,6 +96,38 @@ theorem independentPhases_pi [Fintype ι] (ν : Measure Circle) [IsProbabilityMe
       _ = (Measure.pi fun _ : ι => ν).map (Function.eval i) := by
           rw [he, map_mul_left_eq_self]
 
+/-- The coordinate phases `ω ↦ (ω i).toCircle` on a finite torus `ι → AddCircle (1 : ℝ)` with
+product Haar measure are independent phases. -/
+theorem independentPhases_addCircle [Fintype ι] :
+    IndependentPhases (volume : Measure (ι → AddCircle (1 : ℝ)))
+      (fun i ω => (ω i).toCircle) where
+  measurable i := by fun_prop
+  independent :=
+    iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
+      (by fun_prop : Measurable _).aemeasurable
+  map_mul i a := by
+    let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
+    have hrot : (fun z : AddCircle (1 : ℝ) => a * z.toCircle) =
+        AddCircle.toCircle ∘ (· + θ) := by
+      funext z
+      simp only [Function.comp_apply, AddCircle.toCircle_add]
+      rw [← AddCircle.homeomorphCircle_apply one_ne_zero θ,
+        (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
+    have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
+    have he : (volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i) = volume :=
+      (measurePreserving_eval (fun _ : ι => (volume : Measure (AddCircle (1 : ℝ)))) i).map_eq
+    have hadd := (measurePreserving_add_right (volume : Measure (AddCircle (1 : ℝ))) θ).map_eq
+    calc (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => a * (ω i).toCircle)
+        = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
+            (fun z => a * z.toCircle) :=
+          (Measure.map_map ((measurable_const_mul a).comp hm) (measurable_pi_apply i)).symm
+      _ = (volume : Measure (AddCircle (1 : ℝ))).map (AddCircle.toCircle ∘ (· + θ)) := by
+          rw [he, hrot]
+      _ = (volume : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
+          rw [← Measure.map_map hm (measurable_add_const θ), hadd]
+      _ = (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => (ω i).toCircle) := by
+          rw [← he, Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
+
 /-- Rotating independent phases coordinatewise by fixed points of the circle does not change
 their joint law. -/
 theorem IndependentPhases.map_mul_eq [Finite ι] {μ : Measure Ω} {r : ι → Ω → Circle}
@@ -102,6 +141,25 @@ theorem IndependentPhases.map_mul_eq [Finite ι] {μ : Measure Ω} {r : ι → �
       fun i => ((hmul i).comp (hr.measurable i)).aemeasurable).1 hind,
     (iIndepFun_iff_map_fun_eq_pi_map fun i => (hr.measurable i).aemeasurable).1 hr.independent]
   exact congrArg Measure.pi (funext fun i => hr.map_mul i (a i))
+
+/-- Changing the signs of independent phases coordinatewise does not change their joint law. -/
+theorem IndependentPhases.map_units_smul_eq [Finite ι] {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) (ε : ι → ℤˣ) :
+    μ.map (fun ω i => ε i • (r i ω : ℂ)) = μ.map (fun ω i => (r i ω : ℂ)) := by
+  let a : ι → Circle := fun i => if ε i = 1 then 1 else -1
+  have ha (i : ι) (z : Circle) : ((a i * z : Circle) : ℂ) = ε i • (z : ℂ) := by
+    rcases Int.units_eq_one_or (ε i) with h | h <;> simp [a, h]
+  have hcoe : Measurable fun z : ι → Circle => fun i => (z i : ℂ) :=
+    Measurable.of_eval fun i => Circle.measurable_coe.comp (measurable_pi_apply i)
+  have hmul : Measurable fun ω i => a i * r i ω :=
+    Measurable.of_eval fun i => (measurable_const_mul (a i)).comp (hr.measurable i)
+  have hr' : Measurable fun ω i => r i ω := Measurable.of_eval hr.measurable
+  calc μ.map (fun ω i => ε i • (r i ω : ℂ))
+      = (μ.map fun ω i => a i * r i ω).map fun z i => (z i : ℂ) := by
+        rw [Measure.map_map hcoe hmul]
+        simp_rw [Function.comp_def, ha]
+    _ = μ.map (fun ω i => (r i ω : ℂ)) := by
+        rw [hr.map_mul_eq a, Measure.map_map hcoe hr', Function.comp_def]
 
 variable [Fintype ι] [NormedAddCommGroup X] [NormedSpace ℂ X]
 

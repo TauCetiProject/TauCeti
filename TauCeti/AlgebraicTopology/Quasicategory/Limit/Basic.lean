@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Coslice
+import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
 # Limits and colimits in simplicial sets
@@ -44,6 +45,9 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
+Restricting cocones along the base `K ⟶ K ⋆ Δ[0]` of a colimit cocone is a trivial fibration
+(`SSet.coslice.IsColimit.rlp_map_inl`), and in a quasicategory so is restricting cocones along
+the apex `Δ[0] ⟶ K ⋆ Δ[0]` (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
 
 ## References
 
@@ -97,6 +101,17 @@ lemma isLimit_iff_isTerminalVertex_π (hK : ¬ K.Nonempty) (c : (slice p) _⦋0�
     IsLimit p c ↔ C.IsTerminalVertex ((π p).app _ c) :=
   have := isIso_π p hK
   (isTerminalVertex_iff_of_iso (asIso (π p)) c).symm
+
+/-- The empty diagram has a limit exactly when the target has a terminal vertex. -/
+theorem exists_isLimit_iff_exists_isTerminalVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
+    (∃ c, IsLimit p c) ↔ ∃ x, C.IsTerminalVertex x := by
+  have := isIso_π p hK
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨_, (isLimit_iff_isTerminalVertex_π p hK c).1 hc⟩
+  · rintro ⟨x, hx⟩
+    refine ⟨(inv (π p)).app _ x, (isLimit_iff_isTerminalVertex_π p hK _).2 ?_⟩
+    simpa using hx
 
 /-- In the nerve of a category `D`, the limit cones of the empty diagram are the cones whose cone
 point is a terminal object of `D`. -/
@@ -183,6 +198,15 @@ lemma isEquivalence (hc : IsColimit p c) (hc' : IsColimit p c') (e : (coslice p)
   let ⟨I⟩ := IsInitialVertex.nonempty_invStruct hc hc' e
   I.isEquivalence
 
+/-- A cocone receiving a comparison from a colimit is itself a colimit if and only if the
+map on cone points is an equivalence. -/
+lemma isColimit_iff_isEquivalence_map_π [Quasicategory C]
+    (hc : IsColimit p c) (e : Edge c c') :
+    IsColimit p c' ↔ (e.map (π p)).IsEquivalence := by
+  rw [Edge.isEquivalence_map_iff_of_leftFibration]
+  exact ⟨fun hd ↦ hc.isEquivalence hd e,
+    fun he ↦ (isColimit_iff _).2 (he.isInitialVertex_iff.1 ((isColimit_iff _).1 hc))⟩
+
 end IsColimit
 
 variable (p) in
@@ -192,6 +216,17 @@ lemma isColimit_iff_isInitialVertex_π (hK : ¬ K.Nonempty) (c : (coslice p) _�
     IsColimit p c ↔ C.IsInitialVertex ((π p).app _ c) :=
   have := isIso_π p hK
   (isInitialVertex_iff_of_iso (asIso (π p)) c).symm
+
+/-- The empty diagram has a colimit exactly when the target has an initial vertex. -/
+theorem exists_isColimit_iff_exists_isInitialVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
+    (∃ c, IsColimit p c) ↔ ∃ x, C.IsInitialVertex x := by
+  have := isIso_π p hK
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨_, (isColimit_iff_isInitialVertex_π p hK c).1 hc⟩
+  · rintro ⟨x, hx⟩
+    refine ⟨(inv (π p)).app _ x, (isColimit_iff_isInitialVertex_π p hK _).2 ?_⟩
+    simpa using hx
 
 /-- In the nerve of a category `D`, the colimit cocones of the empty diagram are the cocones whose
 cone point is an initial object of `D`. -/
@@ -275,6 +310,55 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Iso.hom_inv_id_app_apply] at e
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
 
+section RLP
+
+open MorphismProperty
+
+variable {X Y : SSet.{u}}
+
+/-- The lifting property of a coslice map is invariant under equality of its two diagrams. -/
+lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : Z ⟶ Y)
+    (g : X ⟶ D) (hp : p = p') (h : i ≫ p ≫ g = q) (h' : i ≫ p' ≫ g = q') :
+    (monomorphisms SSet.{u}).rlp (map i g h) ↔ (monomorphisms SSet.{u}).rlp (map i g h') := by
+  subst p' q q'
+  rfl
+
+/-- Restricting cocones along the base of a colimit cocone is a trivial fibration. -/
+lemma IsColimit.rlp_map_inl {p : Y ⟶ X} {c : (coslice p) _⦋0⦌} (hc : IsColimit p c) :
+    (monomorphisms SSet.{u}).rlp
+      (map (p := (objEquiv c).val) (q := p) (join.inl Y Δ[0]) (𝟙 X)
+        (by rw [Category.comp_id, (objEquiv c).property])) := by
+  have h := (isInitialVertex_iff_rlp_monomorphisms_π c).1 ((isColimit_iff c).1 hc)
+  rw [← iteratedIso_hom_map_inl, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
+  exact (rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _).1 h
+
+/-- In a quasicategory, restricting cocones along the apex of a cone shape is a trivial
+fibration. -/
+lemma rlp_map_inr_stdSimplex_zero [Quasicategory X] (q : Y.join Δ[0] ⟶ X) :
+    (monomorphisms SSet.{u}).rlp
+      (map (p := q) (q := join.inr Y Δ[0] ≫ q) (join.inr Y Δ[0]) (𝟙 X)
+        (by rw [Category.comp_id])) := by
+  let p := join.inl Y Δ[0] ≫ q
+  let c : Δ[0] ⟶ coslice p := homEquiv.symm ⟨q, rfl⟩
+  have he : (homEquiv c).val = q := by simp only [c, Equiv.apply_symm_apply]
+  have h := rlp_map_of_leftFibration (π p) c (y := c ≫ π p) (Category.id_comp _)
+  rw [← iteratedIso_hom_map_inr, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
+  exact (rlp_map_iff_of_eq _ _ he _ _).1 h
+
+end RLP
+
 end coslice
+
+namespace slice
+
+/-- A diagram has a limit exactly when its opposite has a colimit. -/
+theorem exists_isLimit_iff_exists_isColimit_op (p : K ⟶ C) :
+    (∃ c, IsLimit p c) ↔ ∃ c, coslice.IsColimit (opFunctor.map p) c := by
+  rw [coslice.exists_isColimit_iff_exists_isLimit_op]
+  exact exists_isLimit_iff_of_isIso (q := p) (p := opFunctor.map (opFunctor.map p))
+    (opFunctorCompOpFunctorIso.inv.app K) (opFunctorCompOpFunctorIso.hom.app C)
+    ((opFunctorCompOpFunctorIso.inv.naturality_assoc p _).symm.trans (by simp))
+
+end slice
 
 end SSet

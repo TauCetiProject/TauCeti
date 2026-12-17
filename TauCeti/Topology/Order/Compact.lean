@@ -20,7 +20,9 @@ continuity there.
 A sequence of continuous functions on a compact set is uniformly bounded above as soon as each
 point has a neighbourhood on which the functions are eventually bounded above
 (`IsCompact.exists_forall_le_of_eventually_nhds`): finitely many such neighbourhoods cover the set,
-and each of the finitely many earlier functions is bounded on the compact set. A finite family of
+and each of the finitely many earlier functions is bounded on the compact set. Likewise, bounds on
+a subset of a compact set that hold for all large indices extend to all indices
+(`IsCompact.exists_forall_le_of_eventually`). A finite family of
 functions continuous on a compact set has a common upper bound
 (`IsCompact.exists_forall_le_of_finite_continuousOn`).
 
@@ -102,6 +104,26 @@ theorem IsCompact.exists_forall_le_of_eventually_nhds {X β : Type*} [Topologica
   · exact (hB (mem_biUnion hn (mem_image_of_mem _ hy))).trans (le_max_right _ _)
   · obtain ⟨x, hxT, hyx⟩ := mem_iUnion₂.1 (hCT hy)
     exact ((hN n hn x hxT y hyx).trans (hA (mem_image_of_mem _ hxT))).trans (le_max_left _ _)
+
+/-- **Eventual bounds extend to all indices.** If finitely many families `g n i`, `i ∈ s`, of
+functions continuous on a compact set `L` are bounded above on a subset `K ⊆ L` by a common bound
+for all large `n`, then a single bound holds on `K` for every `n`: each of the finitely many earlier
+functions is bounded on `L`. -/
+theorem IsCompact.exists_forall_le_of_eventually {X ι β : Type*} [TopologicalSpace X]
+    [LinearOrder β] [TopologicalSpace β] [ClosedIciTopology β] [Nonempty β] {K L : Set X}
+    (hL : IsCompact L) (hKL : K ⊆ L) {s : Set ι} (hs : s.Finite) {g : ℕ → ι → X → β}
+    (hg : ∀ n, ∀ i ∈ s, ContinuousOn (g n i) L)
+    (h : ∃ M, ∀ᶠ n in atTop, ∀ i ∈ s, ∀ y ∈ K, g n i y ≤ M) :
+    ∃ M, ∀ n, ∀ i ∈ s, ∀ y ∈ K, g n i y ≤ M := by
+  obtain ⟨A, hA⟩ := h
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hA
+  obtain ⟨B, hB⟩ : BddAbove (⋃ q ∈ Iio N ×ˢ s, g q.1 q.2 '' L) :=
+    ((finite_Iio N).prod hs).bddAbove_biUnion.2 fun q hq ↦ hL.bddAbove_image (hg q.1 q.2 hq.2)
+  refine ⟨max A B, fun n i hi y hy ↦ ?_⟩
+  rcases lt_or_ge n N with hn | hn
+  · exact (hB (mem_biUnion (show (n, i) ∈ Iio N ×ˢ s from ⟨hn, hi⟩)
+      (mem_image_of_mem _ (hKL hy)))).trans (le_max_right _ _)
+  · exact (hN n hn i hi y hy).trans (le_max_left _ _)
 
 /-- A finite family of functions continuous on a compact set has a common upper bound. -/
 theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [TopologicalSpace X]

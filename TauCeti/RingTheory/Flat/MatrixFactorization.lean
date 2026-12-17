@@ -59,7 +59,7 @@ factorization of a nonzerodivisor `F` of `S`, and `π : S → R` a surjection of
 kernel `(F)` and `R` flat over `A`. Then for every `A`-module `N`, the reductions of `Ψ` and `Φ`
 form an exact sequence `Rⁿ ⊗[A] N → Rⁿ ⊗[A] N → Rⁿ ⊗[A] N`. -/
 theorem exact_rTensor_mulVecLin_map_of_mul_eq_smul_one (Φ Ψ : Matrix n n S) {F : S}
-    (π : S →ₐ[A] R) (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {F})
+    (π : S →ₐ[A] R) (hπ : Function.Surjective π) (hker : RingHom.ker (π : S →+* R) = Ideal.span {F})
     (hF : IsSMulRegular S F) [Module.Flat A R] (hΨΦ : Ψ * Φ = F • 1) (hΦΨ : Φ * Ψ = F • 1)
     (N : Type*) [AddCommGroup N] [Module A N] :
     Function.Exact (((Ψ.map π).mulVecLin.restrictScalars A).rTensor N)

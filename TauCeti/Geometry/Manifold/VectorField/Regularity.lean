@@ -32,6 +32,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   along a differentiable vector field is differentiable at the point.
 * `ContMDiffAt.contMDiffAt_mvfderiv_apply`: applying the differential of a function that is
   `C^n` at a point is `C^m` at every tangent vector over that point, when `m + 1 ≤ n`.
+* `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: a directional derivative of a
+  `C¹` function stays nonzero along a continuous family of tangent vectors.
 * `ContMDiff.contMDiff_mvfderiv_apply`: applying the differential of a `C^n` function on the
   tangent bundle is `C^m` when `m + 1 ≤ n`.
 * `ContMDiffOn.contMDiffOn_mvfderiv_apply`: the derivative of a `C^n` function along a `C^m`
@@ -189,7 +191,21 @@ theorem ContMDiffAt.contMDiffAt_mvfderiv_apply {f : M → F} {p : TangentBundle 
   -- `NormedSpace.fromTangentSpace` is definitionally the identity on `F`, identifying
   -- `TangentSpace 𝓘(𝕜, F) (f q.1)` with `F` in the equality below.
   exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q ↦
-    (mvfderiv_apply_eq_mfderiv_apply f q.proj q.snd).trans tangentMap_snd.symm)
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f q.proj q.snd).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans tangentMap_snd.symm)
+
+open scoped Topology in
+/-- A nonzero directional derivative of a `C¹` function stays nonzero along any family
+of tangent vectors continuous at the base parameter. -/
+theorem TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero
+    {α : Type*} [TopologicalSpace α] {a : α}
+    {w : α → TangentBundle I M} {g : M → F} (hw : ContinuousAt w a)
+    (hg : ContMDiffAt I 𝓘(𝕜, F) 1 g (w a).proj) (hgw : mvfderiv I g (w a).proj (w a).snd ≠ 0) :
+    ∀ᶠ z in 𝓝 a, ContMDiffAt I 𝓘(𝕜, F) 1 g (w z).proj ∧ mvfderiv I g (w z).proj (w z).snd ≠ 0 :=
+  (((FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hw).eventually
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hg)).and
+      (((hg.contMDiffAt_mvfderiv_apply (p := w a) (m := 0) (by simp)).continuousAt.comp hw
+        ).eventually_ne hgw)
 
 /-- The map that applies the differential of a `C^n` function to tangent vectors is `C^m` on the
 tangent bundle when `m + 1 ≤ n`. -/
@@ -310,7 +326,7 @@ differentiable in the vector space sense. This is the differentiable counterpart
 theorem mdifferentiableWithinAt_vectorSpace_iff_differentiableWithinAt
     {V : Π x : E, TangentSpace 𝓘(𝕜, E) x} {s : Set E} {x : E} :
     MDiffAt[s] (T% V) x ↔ DifferentiableWithinAt 𝕜 V s x := by
-  convert! (mdifferentiableWithinAt_section (F := E)
+  convert! (mdifferentiableWithinAt_section_iff (F := E)
     (𝓘(𝕜, E)) V (u := s) (b₀ := x)).trans
       mdifferentiableWithinAt_iff_differentiableWithinAt using 1
   simp
@@ -567,7 +583,7 @@ theorem MDifferentiableWithinAt.differentiableWithinAt_mpullbackWithin_extChartA
     DifferentiableWithinAt 𝕜
       (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
       ((extChartAt I x).symm ⁻¹' s ∩ range I) (extChartAt I x x) := by
-  have hc := (mdifferentiableWithinAt_section I V).mp hV
+  have hc := (mdifferentiableWithinAt_section_iff I V).mp hV
   have hd := hc.differentiableWithinAt_writtenInExtChartAt
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, Function.comp_def, id_eq] at hd
@@ -605,7 +621,7 @@ theorem TauCeti.mdifferentiableAt_section_iff_differentiableAt_mpullbackWithin_e
         (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
         (extChartAt I x x) := by
   refine ⟨MDifferentiableAt.differentiableAt_mpullbackWithin_extChartAt_symm, fun hU ↦ ?_⟩
-  refine (mdifferentiableAt_section I V).2 ?_
+  refine (mdifferentiableAt_section_iff I V).2 ?_
   have h := VectorField.trivializationAt_snd_eventuallyEq_mpullbackWithin_extChartAt_symm V x
   rw [I.range_eq_univ, nhdsWithin_univ] at h
   rw [I.range_eq_univ] at hU

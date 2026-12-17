@@ -30,6 +30,7 @@ a harmonic top form `h'` plus an exact form `dα`. Applying the Hodge star again
 
 * `TauCeti.harmonicForms_sup_coexactForms_eq_top_zero`: every smooth function is harmonic plus
   coexact.
+* `TauCeti.isCompl_harmonicForms_coexactForms_zero`: the two summands are complementary.
 
 ## References
 
@@ -79,5 +80,13 @@ theorem harmonicForms_sup_coexactForms_eq_top_zero (o : Manifold.Orientation I M
   exact sub_mem (Submodule.mem_sup_left (hodgeStar_mem_harmonicForms o hm hl h'.property))
     (Submodule.mem_sup_right (Submodule.smul_mem _ _
       ((mem_coexactForms_add_one o hl _).2 ⟨_, rfl⟩)))
+
+/-- **The harmonic and the coexact functions are complementary**: on a compact oriented manifold of
+positive dimension without boundary, with a smooth Riemannian metric, every smooth function is
+uniquely a harmonic function plus a coexact function `d*b`. -/
+theorem isCompl_harmonicForms_coexactForms_zero (o : Manifold.Orientation I M (Fin m))
+    (hl : 0 + (l + 1) = m) : IsCompl (harmonicForms o hl) (coexactForms o hl) :=
+  ⟨(disjoint_closedForms_coexactForms o hl).mono_left (harmonicForms_le_closedForms o hl),
+    codisjoint_iff.2 (harmonicForms_sup_coexactForms_eq_top_zero o hl)⟩
 
 end TauCeti

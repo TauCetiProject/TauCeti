@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Ray
 
@@ -20,8 +21,19 @@ the same character and weight, as needed to compare ratios at successive critica
 same character. There are finitely many pairs: the weight fixes the restriction to one common
 norm-one congruence subgroup, and the point is bounded.
 
-The definitions follow `New.Data.CriticalPair` and `New.Data.CriticalPair.lowerPoint` in
-`New/Derivatives/Field/ChosenPlaces.lean` and `New/OneLift/HeckeValues/TwistedRatio.lean` of
+A pair is ramified (`TauCeti.CriticalPair.IsRamified`) if `Q` contains no conjugate of a place of
+`Q` and its character has a presentation, with the pair's weight, whose residue character is
+nontrivial at every place of `Q`. On the norm-one torus the residue characters at two conjugate
+places could cancel, so without the condition on `Q` a character with trivial finite part could
+have a presentation that is nontrivial at every place of `Q`. When `Q` is the set of primes
+dividing a proper ideal `𝔪`, the character of a ramified pair is tame for `𝔪`
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). Lowering the point keeps a pair ramified
+(`TauCeti.CriticalPair.isRamified_lowerPoint`). The tame part is not shown to be unique, so
+the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
+
+The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
+`New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
+`New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
 -/
 
@@ -86,18 +98,14 @@ theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q 
       v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩ = 1) :
     p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
   obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
-  rw [hψ.apply x hx]
-  simp [hred]
+  exact hψ.apply_of_integralUnitsReduction_eq_one x hx hred
 
 /-- On ideles with trivial finite part, only the weight contributes to the character. -/
 theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
     p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
-  have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
-    hx ▸ (integralUnits (𝓞 E) E).one_mem
-  have hone : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx'⟩ : integralUnits (𝓞 E) E) = 1 :=
-    Subtype.ext hx
-  exact p.character_apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ by simp [hone]
+  obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
+  exact hψ.apply_of_toFiniteIdele_eq_one x hx
 
 /-- A signed weight is the weight of the pair exactly when its weight character agrees with the
 pair's character on norm-one ideles with trivial finite part. -/
@@ -111,6 +119,16 @@ theorem weight_eq_iff (p : CriticalPair Φ Q t B) (e : InfinitePlace E → ℤ) 
   · intro h
     exact Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite fun x hx ↦
       (p.character_apply_of_toFiniteIdele_eq_one x hx).symm.trans (h x hx)
+
+/-- Any weight presentation of the character, with any tame part on any set of places, gives the
+negative weight of the pair. -/
+theorem negWeight_eq_of_hasWeightTamePart (p : CriticalPair Φ Q t B) {c : InfinitePlace E → ℕ}
+    {Q' : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    (h : Φ.HasWeightTamePart (fun w ↦ -(c w : ℤ)) ψ p.character) : p.negWeight = c := by
+  have hw := (p.weight_eq_iff _).2 h.apply_of_toFiniteIdele_eq_one
+  funext w
+  exact_mod_cast neg_injective (congrFun hw w)
 
 /-- The negative weight is determined by the restriction of the character to ideles with
 trivial finite part, even for pairs with different tame supports and bounds. -/
@@ -160,6 +178,35 @@ def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p
     (p.lowerPoint z hz hzp).lowerPoint w hw (by simpa only [lowerPoint_point] using hwz) =
       p.lowerPoint w hw (hwz.trans hzp) :=
   CriticalPair.ext rfl rfl
+
+/-- A critical pair is **ramified** if the tame support `Q` contains no conjugate of a place of
+`Q`, and its character has a presentation, with the pair's weight, whose residue character is
+nontrivial at every place of `Q`. The condition on `Q` keeps the residue characters at conjugate
+places from cancelling on the norm-one torus. -/
+def IsRamified (p : CriticalPair Φ Q t B) : Prop :=
+  (∀ v ∈ Q, v.conjPlace ∉ Q) ∧
+    ∃ ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle,
+      Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character ∧ ∀ v, ψ v ≠ 1
+
+/-- The defining formula of `TauCeti.CriticalPair.IsRamified`. -/
+theorem isRamified_iff (p : CriticalPair Φ Q t B) : p.IsRamified ↔
+    (∀ v ∈ Q, v.conjPlace ∉ Q) ∧
+      ∃ ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle,
+        Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character ∧ ∀ v, ψ v ≠ 1 :=
+  Iff.rfl
+
+/-- Lowering the point keeps the character and the weight, so it keeps a pair ramified. -/
+@[simp] theorem isRamified_lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z)
+    (hzp : z ≤ p.point) : (p.lowerPoint z hz hzp).IsRamified ↔ p.IsRamified := by
+  simp only [isRamified_iff, lowerPoint_negWeight, lowerPoint_character]
+
+/-- If `Q` is the set of primes dividing a proper ideal `𝔪`, the character of a ramified pair is
+tame for `𝔪`, with the pair's weight and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/
+theorem IsRamified.exists_isTameFor {p : CriticalPair Φ Q t B} (hp : p.IsRamified)
+    {𝔪 : Ideal (𝓞 E)} (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal) (h𝔪 : 𝔪 ≠ ⊤) :
+    ∃ χ, Φ.IsTameFor 𝔪 p.character (fun w ↦ -(p.negWeight w : ℤ)) χ := by
+  obtain ⟨-, ψ, hψ, hne⟩ := hp
+  exact ⟨_, hψ.isTameFor hne hQ h𝔪⟩
 
 end CriticalPair
 
