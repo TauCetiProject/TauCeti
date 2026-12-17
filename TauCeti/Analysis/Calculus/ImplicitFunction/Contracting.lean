@@ -21,7 +21,7 @@ For smooth local continuation see `TauCeti.Analysis.Calculus.ImplicitFunction.Fi
 The affine approximation to the fixed point has a residual of smaller order than the
 parameter increment. Mathlib's a posteriori estimate
 `ContractingWith.dist_fixedPoint_le` then controls the error by this residual.
-The formula is that of Grazzi, Franceschi, Pontil and Salzo,
+The derivative and hypergradient formulas follow Grazzi, Franceschi, Pontil and Salzo,
 [On the Iteration Complexity of Hypergradient Computation](https://arxiv.org/abs/2006.16218),
 Lemma 2.2 and Theorem A.1, here without continuity of the derivative.
 
@@ -31,6 +31,10 @@ Lemma 2.2 and Theorem A.1, here without continuity of the derivative.
   `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ`.
 * `TauCeti.norm_fderiv_fixedPointMap_le`: for a contraction of constant `q`, the norm of
   this derivative is at most `‖∂₁Φ‖ / (1 - q)`.
+* `TauCeti.hasFDerivAt_comp_fixedPointMap` gives the derivative of a possibly vector-valued
+  outer objective `t ↦ E (t, fixedPointMap Φ hc t)` as `∂₁E + ∂₂E ∘ (1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ`.
+* `TauCeti.hasFDerivAt_comp_fixedPointMap_of_comp_eq` gives the adjoint form. For a scalar
+  objective it suffices to solve one equation for a continuous linear functional on `X`.
 -/
 
 public section
@@ -50,25 +54,26 @@ theorem ContractingWith.isInvertible_one_sub_fderiv [HasSummableGeomSeries (X �
   isInvertible_iff_isUnit.mpr <| IsUnit.one_sub_of_norm_lt_one <|
     (norm_fderiv_le_of_lipschitz 𝕜 hf.toLipschitzWith).trans_lt hf.1
 
+variable {Φ : P × X → X} {t : P} {x : X}
+
+/-- For a contracting slice, the identity minus the spatial derivative is invertible
+at every point of joint differentiability. -/
+theorem ContractingWith.isInvertible_one_sub_spatialFDeriv [HasSummableGeomSeries (X →L[𝕜] X)]
+    (hc : ContractingWith q fun y ↦ Φ (t, y)) (hΦ : DifferentiableAt 𝕜 Φ (t, x)) :
+    (1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).IsInvertible := by
+  rw [← fderiv_timeSlice hΦ]
+  exact hc.isInvertible_one_sub_fderiv x
+
+/-- For a contracting slice, the inverse of the identity minus the spatial derivative
+has norm at most `1 / (1 - q)` at every point of joint differentiability. -/
+theorem ContractingWith.norm_inverse_one_sub_spatialFDeriv_le
+    (hc : ContractingWith q fun y ↦ Φ (t, y)) (hΦ : DifferentiableAt 𝕜 Φ (t, x)) :
+    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ :=
+  norm_inverse_one_sub_le ((hasFDerivAt_timeSlice hΦ).le_of_lipschitz hc.toLipschitzWith) hc.1
+
 namespace TauCeti
 
-variable [CompleteSpace X] {Φ : P × X → X} (hc : ∀ t, ContractingWith q fun x ↦ Φ (t, x))
-  {t : P}
-
-/-- At the fixed point, the identity minus the spatial derivative is invertible. -/
-theorem isInvertible_one_sub_spatialFDeriv_fixedPointMap
-    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
-    (1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).IsInvertible := by
-  rw [← fderiv_timeSlice hΦ]
-  exact (hc t).isInvertible_one_sub_fderiv _
-
-/-- At the fixed point, the inverse of the identity minus the spatial derivative has
-norm at most `1 / (1 - q)`. -/
-theorem norm_inverse_one_sub_spatialFDeriv_le
-    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
-    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ :=
-  norm_inverse_one_sub_le ((hasFDerivAt_timeSlice hΦ).le_of_lipschitz
-    (hc t).toLipschitzWith) (hc t).1
+variable [CompleteSpace X] (hc : ∀ t, ContractingWith q fun x ↦ Φ (t, x))
 
 -- The residual argument follows the proof of `hasFDerivAt_fixedPointMap` in
 -- https://github.com/TauCetiProject/TauCeti/commit/a8a60292ca3cd94ea854d307f3757bb1cc5c6c3d
@@ -83,7 +88,7 @@ theorem hasFDerivAt_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPoint
   let A := spatialFDeriv (𝕜 := 𝕜) Φ w t
   let B := fderiv 𝕜 Φ (t, w) ∘L .inl 𝕜 P X
   let D := (1 - A).inverse ∘L B
-  have hinv : (1 - A).IsInvertible := isInvertible_one_sub_spatialFDeriv_fixedPointMap hc hΦ
+  have hinv : (1 - A).IsInvertible := (hc t).isInvertible_one_sub_spatialFDeriv hΦ
   have hD : B + A ∘L D = D := by
     have h : (1 - A) ∘L D = B := by
       rw [← comp_assoc, hinv.self_comp_inverse, id_comp]
@@ -130,6 +135,37 @@ theorem norm_fderiv_fixedPointMap_le (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPo
       ‖fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X‖ / (1 - (q : ℝ)) := by
   rw [fderiv_fixedPointMap hc hΦ, div_eq_inv_mul]
   exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
-    (norm_inverse_one_sub_spatialFDeriv_le hc hΦ) (norm_nonneg _))
+    ((hc t).norm_inverse_one_sub_spatialFDeriv_le hΦ) (norm_nonneg _))
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {E : P × X → Y}
+
+/-- **Fixed-point hypergradient.** The derivative of the outer objective along the inner
+solution is its parameter derivative plus its weight derivative applied to the sensitivity
+of the fixed point. All partial derivatives are evaluated at the solution. -/
+theorem hasFDerivAt_comp_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t))
+    (hE : DifferentiableAt 𝕜 E (t, fixedPointMap Φ hc t)) :
+    HasFDerivAt (fun x ↦ E (x, fixedPointMap Φ hc x))
+      (fderiv 𝕜 E (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X +
+        spatialFDeriv (𝕜 := 𝕜) E (fixedPointMap Φ hc t) t ∘L
+          ((1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).inverse ∘L
+            (fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X))) t := by
+  rw [spatialFDeriv_def E]
+  exact HasFDerivAt.superposition (A := fun x w ↦ E (x, w)) hE.hasFDerivAt
+    (hasFDerivAt_fixedPointMap hc hΦ)
+
+/-- **Adjoint form of the fixed-point hypergradient.** Any solution `v` of the equation
+`v ∘ (1 - ∂₂Φ) = ∂₂E` yields the hypergradient as `∂₁E + v ∘ ∂₁Φ`. -/
+theorem hasFDerivAt_comp_fixedPointMap_of_comp_eq
+    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t))
+    (hE : DifferentiableAt 𝕜 E (t, fixedPointMap Φ hc t)) {v : X →L[𝕜] Y}
+    (hv : v ∘L (1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t) =
+      spatialFDeriv (𝕜 := 𝕜) E (fixedPointMap Φ hc t) t) :
+    HasFDerivAt (fun x ↦ E (x, fixedPointMap Φ hc x))
+      (fderiv 𝕜 E (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X +
+        v ∘L (fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X)) t := by
+  refine (hasFDerivAt_comp_fixedPointMap hc hΦ hE).congr_fderiv ?_
+  obtain ⟨e, he⟩ := (hc t).isInvertible_one_sub_spatialFDeriv hΦ
+  rw [← he] at hv
+  rw [← he, inverse_equiv, ← comp_assoc, ← (e.eq_comp_toContinuousLinearMap_symm _ _).mpr hv]
 
 end TauCeti

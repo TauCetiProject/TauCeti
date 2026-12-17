@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -42,7 +43,7 @@ most `1 / (1 - q)`. The estimate also holds on incomplete spaces, where the inve
 take its default value zero. -/
 theorem norm_inverse_one_sub_le {A : E →L[𝕜] E} {q : ℝ} (hA : ‖A‖ ≤ q) (hq : q < 1) :
     ‖(1 - A).inverse‖ ≤ (1 - q)⁻¹ := by
-  have h₁ : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := by rw [one_def]; exact norm_id_le
+  have h₁ : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := ContinuousLinearMap.norm_one_le
   have hprod := (mul_le_of_le_one_left (norm_nonneg A) h₁).trans hA
   have h := NormedRing.norm_inverse_add_le (1 : (E →L[𝕜] E)ˣ) (t := -A)
     (by simpa using hprod.trans_lt hq)
