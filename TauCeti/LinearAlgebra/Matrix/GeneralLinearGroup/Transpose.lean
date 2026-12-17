@@ -11,8 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 # Transposition on the general linear group
 
 Mathlib's transpose equivalence identifies a general linear group with its opposite group.
-This file records that applying the equivalence twice recovers the original invertible matrix, and
-that transposition preserves the positive-determinant subgroup `Matrix.GLPos`.
+This file records that applying the equivalence twice recovers the original invertible matrix,
+that transposition preserves the positive-determinant subgroup `Matrix.GLPos`, and that it commutes
+with applying a ring homomorphism `f` entrywise, so that it preserves the kernel of the induced map
+`GL n R → GL n S`, the matrices congruent to the identity modulo the kernel of `f`.
 
 It also records how an invertible matrix `g` acts by congruence `X ↦ g X gᵀ` on square matrices:
 congruence by `g⁻¹` undoes it, so it is injective, and it intertwines conjugation by `g`, in that
@@ -28,6 +30,10 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
   a congruate `g C gᵀ` is the congruate of `N C Nᵀ`.
 * `Matrix.GeneralLinearGroup.mul_mul_transpose_eq_iff_transpose_mul_mul_eq`: for `C B = 1`,
   `g C gᵀ = C` exactly when `gᵀ B g = B`.
+* `Matrix.GeneralLinearGroup.map_unop_transposeMulEquiv`: applying a ring homomorphism entrywise
+  commutes with transposition.
+* `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_mem_ker_map_iff`: the transpose of `g` lies in
+  the kernel of `GeneralLinearGroup.map f` exactly when `g` does.
 -/
 
 public section
@@ -105,5 +111,25 @@ theorem mul_mul_transpose_eq_iff_transpose_mul_mul_eq {B C : Matrix n n R} (hCB 
   have := key (transposeMulEquiv n g).unop (mul_eq_one_comm.mp hCB)
     (by rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose])
   rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose] at this
+
+section Map
+
+variable {S : Type*} [CommRing S]
+
+/-- Applying a ring homomorphism entrywise commutes with transposition. -/
+@[simp]
+theorem map_unop_transposeMulEquiv (f : R →+* S) (g : GL n R) :
+    map f (transposeMulEquiv n g).unop = (transposeMulEquiv n (map f g)).unop :=
+  Units.ext <| Matrix.ext fun _ _ ↦ by
+    simp only [GeneralLinearGroup.map_apply, coe_unop_transposeMulEquiv, Matrix.transpose_apply]
+
+/-- The transpose of `g` lies in the kernel of `GeneralLinearGroup.map f` exactly when `g` does:
+transposition preserves congruence to the identity modulo the kernel of `f`. -/
+theorem unop_transposeMulEquiv_mem_ker_map_iff (f : R →+* S) (g : GL n R) :
+    (transposeMulEquiv n g).unop ∈ (map (n := n) f).ker ↔ g ∈ (map (n := n) f).ker := by
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, map_unop_transposeMulEquiv, MulOpposite.unop_eq_one_iff,
+    MulEquiv.map_eq_one_iff]
+
+end Map
 
 end Matrix.GeneralLinearGroup
