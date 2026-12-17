@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
-import TauCeti.MeasureTheory.Function.LpSeminorm.Fatou
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.OnCover.Stopping
 
@@ -42,9 +42,11 @@ variable {Ω E Y 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y}
   {f : ℤ → Ω → E} {g : ℤ → Ω → Y} {t : Ω → Y} {c : Ω → E} {p : ℝ≥0∞}
 
-/-- **Fatou bound for a transformed path.** The maximal norm of a transformed path is bounded
-by the lower limit of the maximal norms of its truncations to `(-n, n]`, keeping the backward
-value `c`. The truncated maximal functions must be almost everywhere measurable. -/
+/-- **Fatou bound for a transformed path.** The `Lᵖ` seminorm (any `p`, including `∞`) of the
+maximal function of a transformed path is at most the lower limit of the `Lᵖ` seminorms of the
+maximal functions of its truncations to `(-n, n]`, where the backward value is the almost
+everywhere limit `c` of `f` at `-∞`. The truncated maximal functions must be almost everywhere
+measurable. -/
 theorem IsTransformPath.eLpNorm_iSup_le_liminf (h : IsTransformPath μ z v f g t)
     (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω)))
     (hM : ∀ n : ℕ, AEMeasurable (fun ω ↦ ⨆ j ≤ (n : ℤ),
@@ -63,20 +65,6 @@ theorem IsTransformPath.eLpNorm_iSup_le_liminf (h : IsTransformPath μ z v f g t
   refine liminf_le_liminf ?_
   filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop j)] with n hn
   exact le_iSup_of_le j (le_iSup_of_le hn le_rfl)
-
-/-- The transform of a finite cutoff, at any time up to its terminal time, is the corresponding
-lower truncation with the supplied backward value. -/
-private theorem transform_cutoff_eq (f : ℤ → Ω → E) (c : Ω → E) {a b j : ℤ}
-    (hab : a ≤ b) (hjb : j ≤ b) (ω : Ω) :
-    martingaleTransform z v a (fun k ↦ c + (f (min k b) - f (min k a))) j ω =
-      z ω (c ω) + ∑ k ∈ Ioc a j, v k ω (f k ω - f (k - 1) ω) := by
-  rw [martingaleTransform_apply, min_eq_left hab, min_self, Pi.add_apply, Pi.sub_apply,
-    sub_self, add_zero]
-  refine congrArg _ (sum_congr rfl fun k hk ↦ ?_)
-  obtain ⟨hak, hkj⟩ := mem_Ioc.1 hk
-  simp only [min_eq_left (hkj.trans hjb), min_eq_right hak.le,
-    min_eq_left (by omega : k - 1 ≤ b), min_eq_right (by omega : a ≤ k - 1),
-    Pi.add_apply, Pi.sub_apply, add_sub_add_left_eq_sub, sub_sub_sub_cancel_right]
 
 section Martingale
 
@@ -105,8 +93,11 @@ private theorem eLpNorm_iSup_le_of_terminal_finiteTest_bound (h : IsTransformPat
   let W (n : ℕ) : ℤ → Ω → E := fun k ↦ c + (F (min k n) - F (min k (-(n : ℤ))))
   let M (n : ℕ) (ω : Ω) : ℝ≥0∞ := ⨆ j ≤ (n : ℤ),
     ‖z ω (c ω) + ∑ k ∈ Ioc (-(n : ℤ)) j, v k ω (F k ω - F (k - 1) ω)‖ₑ
+  have hWn (n : ℕ) : W n n = c + (F n - F (-(n : ℤ))) := by
+    simp only [W, min_self, min_eq_right (by omega : -(n : ℤ) ≤ n)]
   have hWp (n : ℕ) : MemLp (W n n) p μ := by
-    simpa [W] using hcp.add ((hFp n).sub (hFp (-(n : ℤ))))
+    rw [hWn]
+    exact hcp.add ((hFp n).sub (hFp (-(n : ℤ))))
   have hbound (n : ℕ) : eLpNorm (M n) p μ ≤ K * eLpNorm (W n n) p μ := by
     have hab : -(n : ℤ) ≤ n := by omega
     have htest := hK hab (hF.add_sub_min hab hcm fun j ↦ hcp.sigmaIntegrable (ℱ.le j) hp.le)
@@ -116,7 +107,7 @@ private theorem eLpNorm_iSup_le_of_terminal_finiteTest_bound (h : IsTransformPat
     have heq : (fun ω ↦ ⨆ j ≤ (n : ℤ), ‖martingaleTransform z v (-(n : ℤ)) (W n) j ω‖ₑ) = M n := by
       funext ω
       exact iSup_congr fun j ↦ iSup_congr fun hj ↦ congrArg (‖·‖ₑ)
-        (transform_cutoff_eq F c hab hj ω)
+        (martingaleTransform_add_sub_min z v c hab hj ω)
     rwa [heq] at htest
   have hMm (n : ℕ) : AEMeasurable (M n) μ :=
     (aestronglyMeasurable_of_eLpNorm_ne_top
@@ -128,8 +119,9 @@ private theorem eLpNorm_iSup_le_of_terminal_finiteTest_bound (h : IsTransformPat
   have herr := hlim.comp hdiag
   have hnorm (n : ℕ) : eLpNorm (W n n) p μ ≤
       eLpNorm (c + (F n - F (-(n : ℤ))) - u) p μ + eLpNorm u p μ := by
-    simpa [W, sub_add_cancel] using eLpNorm_add_le (f := c + (F n - F (-(n : ℤ))) - u)
-      (g := u) hp.le
+    rw [hWn]
+    have := eLpNorm_add_le (μ := μ) (f := c + (F n - F (-(n : ℤ))) - u) (g := u) hp.le
+    rwa [sub_add_cancel] at this
   have hupper := liminf_le_liminf (f := atTop) (.of_forall fun n ↦
     (hbound n).trans (mul_le_mul_right (hnorm n) (K : ℝ≥0∞)))
   exact hupper.trans_eq ((ENNReal.Tendsto.const_mul

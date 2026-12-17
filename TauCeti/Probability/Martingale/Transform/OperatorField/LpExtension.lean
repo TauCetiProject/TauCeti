@@ -113,7 +113,7 @@ private theorem truncation_ae_eq {c c' : Ω → E} {f g : ℤ → Ω → E}
     truncation z v c f t =ᵐ[μ]
       martingaleTransform z v t.1 (fun n ↦ c' + (g (min n t.2) - g (min n t.1))) t.2 := by
   filter_upwards [h] with ω hω
-  rw [martingaleTransform_add_sub_min z v _ ht, truncation, hω.1]
+  rw [martingaleTransform_add_sub_min z v _ ht le_rfl, truncation, hω.1]
   simp only [hω.2]
 
 /-- The difference of two finite tests is a finite test on the union of their windows. -/
