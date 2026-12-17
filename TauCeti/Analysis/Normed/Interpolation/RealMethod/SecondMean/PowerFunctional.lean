@@ -24,8 +24,7 @@ For a compatible couple `(X₀, X₁)` of Banach spaces, `0 < θ < 1`, exponents
 between the real interpolation norm and the Lions–Peetre second mean
 (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_of_le`). It is one of the two
 inequalities identifying the domain of the second mean with the real interpolation space
-`(X₀, X₁)_{θ,p}`: every element of finite second mean lies in `(X₀, X₁)_{θ,p}`
-(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_lt_top_of_le`).
+`(X₀, X₁)_{θ,p}` (`TauCeti.CompatibleCouple.secondMeanDomain_eq_kMethod`).
 
 When `p₀ < p₁` the exponent `p` lies strictly between them, and the prefix and tail Hardy
 inequalities, which preserve the exponent, cannot be applied to a representation directly. The
@@ -532,15 +531,6 @@ theorem kMethodENorm_le_secondMean_of_le (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p
         rw [← mul_assoc, ENNReal.mul_inv_cancel hm0 hmt, one_mul]
     _ ≤ m * 4 := by gcongr
     _ = 4 * m := mul_comm _ _
-
-/-- For `0 < θ < 1`, exponents `1 ≤ p₀ ≤ p₁ < ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`, every element
-of finite second mean lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem mem_kMethod_of_secondMean_lt_top_of_le (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
-    (hle : p₀ ≤ p₁) (hp₁ : p₁ ≠ ∞)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hx : C.secondMean θ p₀ p₁ x < ∞) : x ∈ C.kMethod θ p :=
-  mem_kMethod_iff.2 ((kMethodENorm_le_secondMean_of_le hθ hp₀ hle hp₁ hp x).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
 
 end Representation
 

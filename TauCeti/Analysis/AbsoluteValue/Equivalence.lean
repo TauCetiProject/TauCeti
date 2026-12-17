@@ -27,6 +27,8 @@ value on `ℚ`.
   of pairwise inequivalent absolute values.
 * `TauCeti.exists_forall_apply_sub_lt`: simultaneous approximation for a finite set of absolute
   values in which equivalent ones are equal.
+* `AbsoluteValue.isEquiv_iff_le_one_iff`: absolute values on a field are equivalent if and only if
+  they have the same closed unit ball.
 * `AbsoluteValue.IsEquiv.eq_of_apply_eq`: equivalent absolute values agreeing at a nonzero element
   where they are not `1` are equal.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
@@ -66,6 +68,17 @@ theorem exists_forall_apply_sub_lt {F : Type*} [Field F] (S : Finset (AbsoluteVa
     (fun v w hvw h ↦ hvw (Subtype.ext (hS' v.val v.property w.val w.property h)))
     (t ∘ Subtype.val) hε
   exact ⟨x, fun v hv ↦ hx ⟨v, hv⟩⟩
+
+/-- Two absolute values on a field are equivalent if and only if they have the same closed unit
+ball. This is the `≤ 1` version of Mathlib's `AbsoluteValue.isEquiv_iff_lt_one_iff`. -/
+theorem _root_.AbsoluteValue.isEquiv_iff_le_one_iff {R S : Type*} [Field R] [Semifield S]
+    [LinearOrder S] [IsStrictOrderedRing S] {v w : AbsoluteValue R S} :
+    v.IsEquiv w ↔ ∀ x, v x ≤ 1 ↔ w x ≤ 1 := by
+  refine ⟨fun h _ ↦ h.le_one_iff, fun h ↦ AbsoluteValue.isEquiv_iff_lt_one_iff.2 fun x ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [← one_lt_inv₀ (v.pos hx), ← one_lt_inv₀ (w.pos hx), ← map_inv₀, ← map_inv₀, ← not_le,
+    ← not_le, h]
 
 /-- Two equivalent absolute values on a field are equal as soon as they agree at a nonzero element
 at which they do not take the value `1`. -/

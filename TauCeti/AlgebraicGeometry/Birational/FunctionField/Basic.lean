@@ -195,7 +195,6 @@ theorem PartialMap.fromFunctionField_comp (f : X.PartialMap Y) [IsDominant f.hom
       f.domain.fromSpecStalkOfMem (genericPoint X) f.genericPoint_mem_domain := by
     rw [← cancel_mono f.domain.ι]
     simp only [Category.assoc, Hom.isoImage_inv_ι, Opens.fromSpecStalkOfMem_ι]
-    exact Opens.fromSpecStalkOfMem_ι (f.domain.ι ''ᵁ f.hom ⁻¹ᵁ g.domain) _ hX
   have key : (f.domain.ι ''ᵁ f.hom ⁻¹ᵁ g.domain).fromSpecStalkOfMem (genericPoint X) hX ≫
       (f.domain.ι.isoImage _).inv ≫ f.hom ∣_ g.domain =
       Spec.map f.toRationalMap.functionFieldMap ≫

@@ -11,7 +11,10 @@ public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
-# Orthogonals of shift closures
+# Orthogonals of families and shift closures
+
+An object lies in the right orthogonal of a family if every map from each member of the
+family to that object vanishes.
 
 In a preadditive category with a shift by `ℤ`, the condition that every map from `X` to every
 shift `Y⟦n⟧` vanishes describes the left orthogonal of the shifts of `Y`
@@ -28,6 +31,20 @@ vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
 -/
 
 public section
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+/-- To test right orthogonality to a family it suffices to test maps from its members. -/
+theorem rightOrthogonal_ofObj_iff {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {ι : Type*} (P : ι → C) (M : C) :
+    (ObjectProperty.ofObj P).rightOrthogonal M ↔ ∀ j (f : P j ⟶ M), f = 0 := by
+  refine ⟨fun h j f ↦ h f ⟨j⟩, ?_⟩
+  rintro h _ f ⟨j⟩
+  exact h j f
+
+end TauCeti
 
 namespace CategoryTheory
 

@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Distinct root-orbit sums of a root-pairing automorphism
@@ -54,7 +56,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   carries the set of orbit sums of one onto that of the other; in particular
   `RootPairing.orbitSum_mem_fixedSubmodule` says each orbit sum is fixed by `σ`, and
   `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot evaluations on any `σ`-fixed weight are
-  constant along each `σ`-orbit.
+  constant along each `σ`-orbit; `RootPairing.smul_orbitSum_of_commute` says an automorphism
+  commuting with `σ` carries orbit sums to orbit sums.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
@@ -66,6 +69,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.orbitSum_mem_posRootCone` and `RootPairing.orbitSum_ne_zero`: for an automorphism
   permuting the simple roots of a base, the orbit sum of a positive root is a natural combination
   of simple roots, and no orbit sum vanishes (`RootPairing.zero_notMem_foldedIndices`).
+* `RootPairing.heightLinearMap_orbitSum`: the height of an orbit sum is the total height of the
+  roots in the orbit.
 
 ## References
 
@@ -269,6 +274,14 @@ theorem orbitSum_mem_fixedSubmodule :
     P.orbitSum σ i ∈ LinearMap.fixedSubmodule σ.weightMap :=
   LinearMap.mem_fixedSubmodule_iff.mpr (weightMap_orbitSum_self P σ i)
 
+variable {P σ} in
+/-- An automorphism `g` commuting with `σ` carries each orbit sum of `σ` to the orbit sum at the
+image index. -/
+theorem smul_orbitSum_of_commute {g : P.Aut} (hg : g * σ = σ * g) (t : ι) :
+    g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
+  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+    weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
+
 variable {P σ i} in
 /-- On a `σ`-fixed weight `x`, the coroot functionals `P.coroot' j` take the same value at every
 member `j` of the `σ`-orbit of `i`. -/
@@ -362,6 +375,12 @@ theorem orbitSum_mem_posRootCone (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈
     (hi : b.IsPos i) : P.orbitSum σ i ∈ posRootCone P b :=
   sum_mem fun j hj ↦ root_mem_posRootCone_of_mem_posRoots P b
     ((mem_posRoots P b j).mpr ((isPos_iff_of_mem_orbitIndices hσ hj).mpr hi))
+
+/-- The height of an orbit sum is the total height of the roots in the orbit. -/
+theorem heightLinearMap_orbitSum [P.IsRootSystem] (i : ι) :
+    heightLinearMap P b (P.orbitSum σ i) = ((∑ j ∈ P.orbitIndices σ i, b.height j : ℤ) : R) := by
+  rw [orbitSum_def, map_sum, Int.cast_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ heightLinearMap_root P b j
 
 /-- For an automorphism permuting the simple roots of a base, no orbit sum vanishes: the roots
 of an orbit are all positive or all negative, so they cannot cancel. -/

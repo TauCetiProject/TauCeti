@@ -39,14 +39,18 @@ variable (𝕜 : Type*) [NormedField 𝕜]
 
 /-- Finitely supported sequences, with the norm inherited from `ℓ²(ℕ, 𝕜)`. -/
 noncomputable def finiteSupportL2 : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2) :=
-  (lpSubmodule 𝕜 (fun _ : ℕ ↦ 𝕜) 0).comap
-    (lpSubmodule 𝕜 (fun _ : ℕ ↦ 𝕜) 2).subtype
+  (LinearMap.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 0))).comap
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2))
 
 /-- Membership in `finiteSupportL2` means finite coordinate support. -/
 @[simp]
 theorem mem_finiteSupportL2_iff (x : lp (fun _ : ℕ ↦ 𝕜) 2) :
-    x ∈ finiteSupportL2 𝕜 ↔ (support fun n ↦ x n).Finite :=
-  memℓp_zero_iff
+    x ∈ finiteSupportL2 𝕜 ↔ (support fun n ↦ x n).Finite := by
+  simp only [finiteSupportL2, Submodule.mem_comap, LinearMap.mem_range, FunLike.coeLinearMap_apply]
+  constructor
+  · rintro ⟨y, hy⟩
+    exact memℓp_zero_iff.1 (hy ▸ y.memℓp)
+  · exact fun h ↦ ⟨⟨_, memℓp_zero_iff.2 h⟩, rfl⟩
 
 /-- The submodule `finiteSupportL2` is dense in `ℓ²(ℕ, 𝕜)`. -/
 theorem dense_finiteSupportL2 : Dense (finiteSupportL2 𝕜 : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) := by

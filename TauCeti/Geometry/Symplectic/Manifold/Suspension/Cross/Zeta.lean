@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ClosedOrbit
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorusCount
 import TauCeti.AlgebraicTopology.Singular.Kunneth.AddCircle
+import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 
 /-!
 # The orbit-torus count of a symplectic suspension as the image of the zeta function of `H₁`
@@ -18,8 +19,8 @@ carry the series of Taubes's count on `X_φ`:
 
 * the weighted counts `Gr(A)` of the configurations of embedded orbit tori, for
   `A ∈ H₂(X_φ; ℤ)`, are collected in `Nov(ℤ, H₂(X_φ; ℤ), area)`, along the area `A ↦ -⟨[Ω], A⟩`
-  (`TauCeti.SmoothMappingTorus.suspensionAreaHom`), where they form the product of the local
-  multiplicity series of the orbit tori
+  (`TauCeti.areaHom` of `TauCeti.SmoothMappingTorus.suspensionClosedForm`), where they form the
+  product of the local multiplicity series of the orbit tori
   (`TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_eulerProduct`);
 * the orbit zeta function of `φ`, with the classes `[γ] ∈ H₁(Y_φ; ℤ)` of its closed orbits, lives
   in `Nov(K, H₁(Y_φ; ℤ), N)`, along the time period `N(c) = ∫_c dt`
@@ -42,8 +43,8 @@ the class `[ℝ / ℤ] × [γ]` of the parametrized torus
 (`TauCeti.SmoothMappingTorus.uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus`).
 
 **Areas are time periods.** The area of `χ c` is the time period of `c`
-(`TauCeti.SmoothMappingTorus.suspensionAreaHom_circleCrossHom`): the vertical form `ω_v` has zero
-period on the cross summand, and the period of `ds ∧ dt` on `[ℝ / ℤ] × c` is `N(c)`
+(`TauCeti.SmoothMappingTorus.areaHom_suspensionClosedForm_circleCrossHom`): the vertical form
+`ω_v` has zero period on the cross summand, and the period of `ds ∧ dt` on `[ℝ / ℤ] × c` is `N(c)`
 (`closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fundamentalClass`). So
 `χ` is compatible with the two period homomorphisms, and pushing forward along it is a continuous
 ring map `Nov(K, H₁(Y_φ; ℤ), N) → Nov(K, H₂(X_φ; ℤ), area)` (`TauCeti.NovikovSeries.mapRingHom`).
@@ -95,8 +96,10 @@ here.
 * `TauCeti.SmoothMappingTorus.circleCrossHom_injective`: the cross map is injective.
 * `TauCeti.SmoothMappingTorus.mem_range_circleCrossHom_iff`: its range is the kernel of the
   projection to `H₂(Y_φ; ℤ)`.
-* `TauCeti.SmoothMappingTorus.suspensionAreaHom_circleCrossHom`: the area of `χ c` is the time
-  period of `c`.
+* `TauCeti.SmoothMappingTorus.areaHom_suspensionClosedForm_circleCrossHom`: the area of `χ c` is
+  the time period of `c`.
+* `TauCeti.SmoothMappingTorus.closedFormHomologyPeriod_verticalForm_circleCrossHom`: the vertical
+  form `ω_v` has zero period on `χ c`.
 * `TauCeti.SmoothMappingTorus.circleCrossHom_closedOrbitHomologyClass`: `χ` sends the class of a
   closed orbit of least period to the class of its embedded orbit torus.
 * `TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct`:
@@ -178,12 +181,24 @@ theorem uliftIntHomologyIso_hom_circleCrossHom
 /-- **The area of `χ c` is the time period of `c`.** For a class `c ∈ H₁(Y_φ; ℤ)`, the area
 `-⟨[Ω], χ c⟩` of `χ c = -[ℝ / ℤ] × c` is the time period `N(c) = ∫_c dt`. -/
 @[simp]
-theorem suspensionAreaHom_circleCrossHom (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
-    (hσc : σ.IsClosed)
+theorem areaHom_suspensionClosedForm_circleCrossHom
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσc : σ.IsClosed)
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
-    suspensionAreaHom hσ hσc (circleCrossHom φ c) = timePeriodHom φ c := by
-  rw [suspensionAreaHom_apply, uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg,
+    areaHom (suspensionClosedForm hσ hσc) (circleCrossHom φ c) = timePeriodHom φ c := by
+  rw [areaHom_apply, uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg,
     closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilinear_fundamentalClass]
+
+/-- **The vertical form has zero period on `χ c`.** For a class `c ∈ H₁(Y_φ; ℤ)`, the fiber form
+`ω_v` has zero period on `χ c = -[ℝ / ℤ] × c`. -/
+theorem closedFormHomologyPeriod_verticalForm_circleCrossHom
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσc : σ.IsClosed)
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    closedFormHomologyPeriod (verticalForm hσ hσc)
+      ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
+        (circleCrossHom φ c)) = 0 := by
+  rw [uliftIntHomologyIso_hom_circleCrossHom, map_neg,
+    closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero hσc rfl
+      one_ne_zero, neg_zero]
 
 variable (φ) in
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
@@ -237,8 +252,9 @@ theorem mem_range_circleCrossHom_iff (A : secondHomology (UnitAddCircle × Smoot
 /-- The cross map carries the time period to the area, so it induces maps of Novikov series. -/
 theorem exists_period_rescale_circleCrossHom (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
     (hσc : σ.IsClosed) :
-    ∃ c > 0, ∀ h, suspensionAreaHom hσ hσc (circleCrossHom φ h) = c * timePeriodHom φ h :=
-  ⟨1, one_pos, fun h ↦ by rw [suspensionAreaHom_circleCrossHom, one_mul]⟩
+    ∃ c > 0, ∀ h,
+      areaHom (suspensionClosedForm hσ hσc) (circleCrossHom φ h) = c * timePeriodHom φ h :=
+  ⟨1, one_pos, fun h ↦ by rw [areaHom_suspensionClosedForm_circleCrossHom, one_mul]⟩
 
 /-! ### The classes of the orbit tori -/
 
@@ -280,19 +296,19 @@ variable {ι : Type*} {x : ι → M} {d : ι → ℕ} (hxd : ∀ i, IsPeriodicPt
       (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2))
   {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
   (hpos : ∀ S ∈ range fun i ↦ range (orbitTorus φ (hxd i)),
-    0 < suspensionAreaHom hσ hσc (embeddedCurveClass J S))
+    0 < areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S))
   (hfin : ∀ C : ℝ, {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
-    suspensionAreaHom hσ hσc (embeddedCurveClass J S) ≤ C}.Finite)
+    areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) ≤ C}.Finite)
 
 include hd horb hmin hJ hfin in
 /-- When only finitely many orbit tori have area below each bound, the time periods of their
 closed orbits tend to infinity. -/
 private theorem tendsto_timePeriodHom_closedOrbitHomologyClass_of_finite [I.Boundaryless] :
     Tendsto (fun i ↦ timePeriodHom φ (closedOrbitHomologyClass (hxd i))) cofinite atTop := by
-  refine (tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin).congr
-    fun i ↦ ?_
+  refine (tendsto_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus hxd hd horb
+    hfin).congr fun i ↦ ?_
   rw [← circleCrossHom_closedOrbitHomologyClass (hxd i) (hd i) (hmin i) (hJ i),
-    suspensionAreaHom_circleCrossHom]
+    areaHom_suspensionClosedForm_circleCrossHom]
 
 include hφ hd hmin horb hJ in
 /-- **The count of the orbit tori is the image of the Euler product of the closed orbits.** Let `φ`
@@ -485,8 +501,8 @@ theorem mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_exp [
               fixedPointDerivative I (⇑φ)^[q.val.1] ⟨q.val.2, q.property.2.eq⟩)) : ℤ) / q.val.1)) :
             NovikovSeries K _ (timePeriodHom φ)))) := by
   -- Distinct `x i` lie on distinct orbits, since each periodic point lies on exactly one of them.
-  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun i k j h ↦
-    (hrep (x k) (mk_mem_periodicPts (hd k) (hxd k))).unique ⟨j, h⟩ ⟨0, rfl⟩
+  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun _ _ _ ↦
+    eq_of_iterate_eq_of_existsUnique_iterate (fun k ↦ mk_mem_periodicPts (hd k) (hxd k)) hrep
   rw [mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_orbitZeta hxd hφ hd hmin
       horb hJ hpos hfin hE hσn hw K,
     orbitZeta_eq_exp_tsum_single_sign_det_div

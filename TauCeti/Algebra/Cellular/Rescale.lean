@@ -115,7 +115,7 @@ by the diagonal matrix of the units `w μ s`. -/
 theorem cellRep_rescale_apply (μ : Λ) (a : A) (u s : M μ) :
     (c.rescale w).cellRep μ a u s =
       (((w μ u)⁻¹ : Rˣ) : R) * w μ s * c.cellRep μ a u s := by
-  rw [cellRep_apply, cellRep_apply, rescale_basis, mul_smul_comm, map_smul, Finsupp.smul_apply,
+  rw [cellRep_apply, cellRep_apply, rescale_basis, mul_smul_comm, map_smul, smul_apply,
     rescale_basis_repr, smul_eq_mul]
   grind [Units.inv_mul]
 
