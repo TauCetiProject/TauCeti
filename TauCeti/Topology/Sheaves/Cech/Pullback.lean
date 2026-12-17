@@ -236,6 +236,19 @@ theorem cechComplexPullback_naturality {P' : Y.Presheaf A} {Q' : X.Presheaf A}
   exact ((cechComplexFunctor U).map_comp β α').symm.trans
     ((congrArg (cechComplexFunctor U).map h).trans ((cechComplexFunctor U).map_comp _ _))
 
+/-- A commutative square of coefficient maps induces a commutative square of pullback maps
+followed by a refinement of the inverse-image family. -/
+theorem cechComplexPullback_comp_cechComplexMap_naturality {P' : Y.Presheaf A}
+    {Q' : X.Presheaf A} (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q)
+    (α' : P' ⟶ (TopCat.Presheaf.pushforward A f).obj Q')
+    (β : P ⟶ P') (γ : Q ⟶ Q')
+    (h : β ≫ α' = α ≫ (TopCat.Presheaf.pushforward A f).map γ) {κ : Type u} {W : κ → Opens X}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i)) :
+    (cechComplexFunctor U).map β ≫ cechComplexPullback f U α' ≫ cechComplexMap Q' φ =
+      (cechComplexPullback f U α ≫ cechComplexMap Q φ) ≫ (cechComplexFunctor W).map γ := by
+  rw [cechComplexPullback_naturality_assoc f U α α' β γ h, Category.assoc,
+    cechComplexMap_naturality]
+
 end TopCat.Hom
 
 namespace TopologicalSpace.Opens
