@@ -262,10 +262,11 @@ theorem _root_.BialgHom.tangentBaseChangeLieEquiv_derivationComp {L : Type*} [Co
   rw [← LieEquiv.eq_symm_apply]
   ext h
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H K).injective
-  rw [tangentBaseChangeLieEquiv_symm_apply, AlgEquiv.apply_symm_apply,
-    algEquivSelf_derivationComp_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-    BialgHom.coe_toAlgHom, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply,
-    tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply, one_mul]
+  -- The simp set is explicit: the default set erases the coefficient synonyms through
+  -- `Bialgebra.CounitAlgebra.algEquivSelf_apply`, after which the two sides no longer match.
+  simp only [tangentBaseChangeLieEquiv_symm_apply, tangentBaseChangeLieEquiv_tmul,
+    algEquivSelf_derivationComp_apply, AlgEquiv.apply_symm_apply, BialgHom.coe_toAlgHom,
+    Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, one_mul]
 
 end
 
