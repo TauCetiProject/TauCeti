@@ -102,27 +102,46 @@ theorem ker_cuspFilling_le_iff {G : Type*} [Monoid G] (f : PSL(2, ℤ) →* G) :
   rw [ker_cuspFilling, ← Subgroup.normalClosure_subset_iff, Set.singleton_subset_iff,
     SetLike.mem_coe, MonoidHom.mem_ker, map_pow]
 
+namespace cuspFilling
+
+variable {N} {G : Type*} [Monoid G] (f : PSL(2, ℤ) →* G) (hf : f (T : PSL(2, ℤ)) ^ N = 1)
+
+/-- Descend a modular representation killing the peripheral power to `Δ(3, 2, N)`. -/
+def lift : TriangleGroup 3 2 N →* G :=
+  (QuotientGroup.lift _ f ((ker_cuspFilling_le_iff N f).mpr hf)).comp
+    (QuotientGroup.liftEquiv _ (cuspFilling_surjective N) rfl).symm.toMonoidHom
+
+@[simp]
+theorem lift_cuspFilling_apply (g : PSL(2, ℤ)) :
+    lift f hf (cuspFilling N g) = f g := by
+  rw [lift, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← QuotientGroup.liftEquiv_mk _ (cuspFilling_surjective N) rfl g,
+    MulEquiv.symm_apply_apply, QuotientGroup.lift_mk']
+
+@[simp]
+theorem lift_comp_cuspFilling : (lift f hf).comp (cuspFilling N) = f :=
+  MonoidHom.ext (lift_cuspFilling_apply f hf)
+
+theorem lift_unique (F : TriangleGroup 3 2 N →* G) (hF : F.comp (cuspFilling N) = f) :
+    F = lift f hf :=
+  (MonoidHom.cancel_right (cuspFilling_surjective N)).mp
+    (hF.trans (lift_comp_cuspFilling f hf).symm)
+
+end cuspFilling
+
 /-- A modular representation descends uniquely through filling exactly when it kills
 the peripheral power. -/
 theorem existsUnique_comp_cuspFilling_iff {G : Type*} [Monoid G] (f : PSL(2, ℤ) →* G) :
     (∃! F : TriangleGroup 3 2 N →* G, F.comp (cuspFilling N) = f) ↔
       f (T : PSL(2, ℤ)) ^ N = 1 := by
-  rw [← ker_cuspFilling_le_iff]
   constructor
-  · rintro ⟨F, rfl, -⟩ g hg
+  · rintro ⟨F, rfl, -⟩
+    rw [← ker_cuspFilling_le_iff]
+    intro g hg
     simp [MonoidHom.mem_ker, MonoidHom.mem_ker.mp hg]
-  · intro h
-    let e := QuotientGroup.liftEquiv _ (cuspFilling_surjective N) rfl
-    let F := (QuotientGroup.lift _ f h).comp e.symm.toMonoidHom
-    have hF : F.comp (cuspFilling N) = f := by
-      apply MonoidHom.ext
-      intro g
-      have he : e (QuotientGroup.mk g) = cuspFilling N g :=
-        QuotientGroup.liftEquiv_mk _ (cuspFilling_surjective N) rfl g
-      simp only [F, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← he,
-        e.symm_apply_apply, QuotientGroup.lift_mk']
-    exact ⟨F, hF, fun _ hg ↦ (MonoidHom.cancel_right (cuspFilling_surjective N)).mp
-      (hg.trans hF.symm)⟩
+  · intro hf
+    exact ⟨cuspFilling.lift f hf, cuspFilling.lift_comp_cuspFilling f hf,
+      cuspFilling.lift_unique f hf⟩
 
 /-- The filling kernel lies in principal level, so reduction survives cusp filling. -/
 theorem ker_cuspFilling_le_GammaProjective :
