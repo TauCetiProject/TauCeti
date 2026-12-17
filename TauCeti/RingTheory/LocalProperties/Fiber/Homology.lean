@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-public import TauCeti.LinearAlgebra.TensorProduct.Homology
-public import TauCeti.LinearAlgebra.TensorProduct.HomologyImage
+public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Homology.Image
 
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Flat.Extensions
@@ -22,7 +22,9 @@ Let `R` be a commutative ring, with no reducedness or Noetherian hypothesis, and
 Suppose that the homology of the fibre complex
 `κ(m) ⊗ M₁ → κ(m) ⊗ M₂ → κ(m) ⊗ M₃` vanishes at every maximal ideal `m` of `R`. Then:
 
-* the homology `H(M₁ → M₂ → M₃)` vanishes
+* the map `M₂ ⧸ range f → M₃` induced by `g` is injective
+  (`LinearMap.injective_liftQ_of_forall_subsingleton_fiber_homology`), so the homology
+  `H(M₁ → M₂ → M₃)` vanishes
   (`LinearMap.subsingleton_homology_of_forall_subsingleton_fiber_homology`), and so does the
   homology of `S ⊗ M₁ → S ⊗ M₂ → S ⊗ M₃` for every `R`-algebra `S`
   (`LinearMap.subsingleton_homology_baseChange_of_forall_subsingleton_fiber_homology`);
@@ -55,7 +57,9 @@ The key steps are `LinearMap.injective_of_forall_lTensor_residueField_injective`
 `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`: a linear map from a
 finite module to a flat module that stays injective after tensoring with every residue field is
 injective with flat cokernel. They are applied to the map `M₂ ⧸ range f → M₃` induced by `g`, whose
-kernel is the homology. For a projective target, such a map even has a left inverse
+kernel is the homology and which stays injective on every fibre
+(`LinearMap.injective_lTensor_liftQ_of_forall_subsingleton_fiber_homology`). For a projective
+target, such a map even has a left inverse
 (`LinearMap.exists_leftInverse_iff_forall_injective_lTensor_residueField`).
 
 ## References
@@ -82,9 +86,25 @@ variable (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
 
 include h
 
+omit [Module.Finite R M₂] in
+/-- If the fibre homology vanishes at the maximal ideal `m`, the map `M₂ ⧸ range f → M₃` induced by
+`g` stays injective after tensoring with `κ(m)`: its kernel there is the fibre homology. -/
+theorem injective_lTensor_liftQ_of_forall_subsingleton_fiber_homology (hfg : g ∘ₗ f = 0)
+    (I : Ideal R) [I.IsMaximal] :
+    Function.Injective (((range f).liftQ g (range_le_ker_iff.2 hfg)).lTensor I.ResidueField) :=
+  (injective_baseChange_liftQ_iff _ hfg).2 (h I)
+
 section Flat
 
 variable [Module.Flat R M₃]
+
+/-- **Fibre vanishing: the induced map is injective.** For a complex `M₁ → M₂ → M₃` with `M₂`
+finite and `M₃` flat whose fibre homology vanishes at every maximal ideal, the map
+`M₂ ⧸ range f → M₃` induced by `g` is injective. -/
+theorem injective_liftQ_of_forall_subsingleton_fiber_homology (hfg : g ∘ₗ f = 0) :
+    Function.Injective ((range f).liftQ g (range_le_ker_iff.2 hfg)) :=
+  injective_of_forall_lTensor_residueField_injective _
+    (injective_lTensor_liftQ_of_forall_subsingleton_fiber_homology h hfg)
 
 /-- **Fibre vanishing: homology vanishes.** For a complex `M₁ → M₂ → M₃` with `M₂` finite and `M₃`
 flat whose fibre homology `H(κ(m) ⊗ M₁ → κ(m) ⊗ M₂ → κ(m) ⊗ M₃)` vanishes at every maximal ideal
@@ -93,8 +113,7 @@ theorem subsingleton_homology_of_forall_subsingleton_fiber_homology (hfg : g ∘
     Subsingleton ((ker g).map (range f).mkQ) := by
   rw [Submodule.subsingleton_iff_eq_bot, ← Submodule.ker_liftQ _ _ (range_le_ker_iff.2 hfg),
     ker_eq_bot]
-  exact injective_of_forall_lTensor_residueField_injective _
-    fun I _ ↦ (injective_baseChange_liftQ_iff _ hfg).2 (h I)
+  exact injective_liftQ_of_forall_subsingleton_fiber_homology h hfg
 
 /-- **Fibre vanishing: the outgoing cokernel is flat.** For a complex `M₁ → M₂ → M₃` with `M₂`
 finite and `M₃` flat whose fibre homology vanishes at every maximal ideal, the cokernel
@@ -103,7 +122,7 @@ theorem flat_quotient_range_right_of_forall_subsingleton_fiber_homology (hfg : g
     Module.Flat R (M₃ ⧸ range g) := by
   rw [← Submodule.range_liftQ (range f) g (range_le_ker_iff.2 hfg)]
   exact flat_quotient_range_of_forall_lTensor_residueField_injective _
-    fun I _ ↦ (injective_baseChange_liftQ_iff _ hfg).2 (h I)
+    (injective_lTensor_liftQ_of_forall_subsingleton_fiber_homology h hfg)
 
 /-- **Fibre vanishing: the incoming cokernel is flat.** For a complex `M₁ → M₂ → M₃` with `M₂`
 finite and `M₃` flat whose fibre homology vanishes at every maximal ideal, the cokernel
@@ -113,11 +132,10 @@ theorem flat_quotient_range_of_forall_subsingleton_fiber_homology (hfg : g ∘�
     Module.Flat R (M₂ ⧸ range f) := by
   have := flat_quotient_range_right_of_forall_subsingleton_fiber_homology h hfg
   have : Module.Flat R (range g) := (range g).flat_of_flat_quotient
-  have hinj := subsingleton_homology_of_forall_subsingleton_fiber_homology h hfg
-  rw [Submodule.subsingleton_iff_eq_bot, ← Submodule.ker_liftQ _ _ (range_le_ker_iff.2 hfg),
-    ker_eq_bot] at hinj
-  exact .of_linearEquiv ((LinearEquiv.ofInjective _ hinj).trans
-    (LinearEquiv.ofEq _ _ (Submodule.range_liftQ _ _ _)))
+  refine .of_linearEquiv (LinearEquiv.ofBijective (quotientRangeToRange hfg)
+    ⟨ker_eq_bot.1 ?_, quotientRangeToRange_surjective hfg⟩)
+  rw [ker_quotientRangeToRange, ← Submodule.subsingleton_iff_eq_bot]
+  exact subsingleton_homology_of_forall_subsingleton_fiber_homology h hfg
 
 /-- **Fibre vanishing: homology vanishes after every base change.** For a complex
 `M₁ → M₂ → M₃` with `M₂` finite and `M₃` flat whose fibre homology vanishes at every
@@ -181,7 +199,7 @@ induced by `g` has a left inverse. -/
 theorem exists_leftInverse_liftQ_of_forall_subsingleton_fiber_homology (hfg : g ∘ₗ f = 0) :
     ∃ r : M₃ →ₗ[R] M₂ ⧸ range f, r ∘ₗ (range f).liftQ g (range_le_ker_iff.2 hfg) = .id :=
   ((range f).liftQ g _).exists_leftInverse_iff_forall_injective_lTensor_residueField.2
-    fun I _ ↦ (injective_baseChange_liftQ_iff _ hfg).2 (h I)
+    (injective_lTensor_liftQ_of_forall_subsingleton_fiber_homology h hfg)
 
 /-- **Fibre vanishing: the outgoing cokernel is projective.** For a complex `M₁ → M₂ → M₃` with
 `M₂` finite and `M₃` projective whose fibre homology vanishes at every maximal ideal, the

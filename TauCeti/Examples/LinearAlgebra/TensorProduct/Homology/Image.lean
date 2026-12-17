@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.TensorProduct.HomologyImage
+import TauCeti.LinearAlgebra.TensorProduct.Homology.Image
 
 /-!
 # Tests for the base change of images of maps on homology
