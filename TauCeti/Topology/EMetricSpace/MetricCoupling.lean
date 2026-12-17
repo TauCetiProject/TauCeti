@@ -67,8 +67,9 @@ coupling or identically `∞`.
 * `TauCeti.isMetricCoupling_iff_exists_pseudoEMetricSpace`: the characterization by extended
   pseudometrics on the disjoint union.
 * `TauCeti.IsMetricCoupling.swap`, `TauCeti.IsMetricCoupling.of_isometry`,
-  `TauCeti.isMetricCoupling_edist`, `TauCeti.isMetricCoupling_top` and
-  `TauCeti.isMetricCoupling_edist_add_edist`: the basic constructions.
+  `TauCeti.isMetricCoupling_edist`, `TauCeti.isMetricCoupling_const`,
+  `TauCeti.isMetricCoupling_top` and `TauCeti.isMetricCoupling_edist_add_edist`: the basic
+  constructions.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
 * `TauCeti.IsMetricCoupling.edist_sum_ne_top`, `TauCeti.IsMetricCoupling.isometry_inl`,
   `TauCeti.IsMetricCoupling.isometry_inr` and `TauCeti.IsMetricCoupling.compactSpace`: finiteness,
@@ -235,13 +236,22 @@ theorem IsMetricCoupling.of_isometry {T : X → Z} {S : Y → Z} (hT : Isometry 
 theorem isMetricCoupling_edist : IsMetricCoupling fun x x' : X ↦ edist x x' :=
   IsMetricCoupling.of_isometry isometry_id isometry_id
 
+/-- A constant cross distance `c` is a metric coupling as soon as both diameters are at most
+`2 * c`: every point of `X` is placed at distance `c` from every point of `Y`. -/
+theorem isMetricCoupling_const {c : ℝ≥0∞} (hX : Metric.ediam (Set.univ : Set X) ≤ 2 * c)
+    (hY : Metric.ediam (Set.univ : Set Y) ≤ 2 * c) :
+    IsMetricCoupling fun (_ : X) (_ : Y) ↦ c where
+  le_edist_add_left _ _ _ := le_add_self
+  le_add_edist_right _ _ _ := le_self_add
+  edist_left_le x x' _ := (Metric.edist_le_ediam_of_mem (Set.mem_univ x) (Set.mem_univ x')).trans
+    (hX.trans_eq (two_mul c))
+  edist_right_le _ y y' := (Metric.edist_le_ediam_of_mem (Set.mem_univ y) (Set.mem_univ y')).trans
+    (hY.trans_eq (two_mul c))
+
 /-- The constant cross distance `∞` is a metric coupling: it places `X` and `Y` infinitely far
 apart. -/
-theorem isMetricCoupling_top : IsMetricCoupling fun (_ : X) (_ : Y) ↦ (∞ : ℝ≥0∞) where
-  le_edist_add_left _ _ _ := by simp
-  le_add_edist_right _ _ _ := by simp
-  edist_left_le _ _ _ := le_top
-  edist_right_le _ _ _ := le_top
+theorem isMetricCoupling_top : IsMetricCoupling fun (_ : X) (_ : Y) ↦ (∞ : ℝ≥0∞) :=
+  isMetricCoupling_const (by simp) (by simp)
 
 /-- **Gluing at a point.** Identifying `x₀ ∈ X` with `y₀ ∈ Y` gives the metric coupling whose cross
 distance is the length `edist x₀ x + edist y₀ y` of the path through the glued point. -/

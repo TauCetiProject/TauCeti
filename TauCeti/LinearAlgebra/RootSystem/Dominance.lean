@@ -15,7 +15,9 @@ public import Mathlib.Geometry.Convex.Cone.Pointed
 `b`'s simple roots. This is an explicit relation, not an order instance on the ambient module.
 It is translation invariant and antisymmetric, and on integral simple-root coordinates it is
 coordinatewise comparison. In particular, it is not the order obtained by saturating the root
-monoid: a fraction of a simple root need not be an allowed increment.
+monoid: a fraction of a simple root need not be an allowed increment. A coweight positive on the
+simple roots is strictly increasing along it
+(`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
 directions are retained. For coweights use `P.flip` and `b.flip`; the increments are then
@@ -108,6 +110,22 @@ theorem rootLE_flip_iff_exists_nat {x y : N} :
 theorem rootLE_iff_eq_of_support_eq_empty (hb : b.support = ∅) {x y : M} :
     P.rootLE b x y ↔ x = y := by
   simp [rootLE_iff_exists_nat, hb, sub_eq_zero, eq_comm]
+
+/-- **A coweight positive on the simple roots is strictly monotone for integral dominance**: if
+`x ≤ y` and `x ≠ y`, then `⟨x, c⟩ < ⟨y, c⟩`, because `y - x` is a natural sum of simple roots in
+which some simple root occurs. -/
+theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
+    (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
+    P.toLinearMap x c < P.toLinearMap y c := by
+  -- translation is an order isomorphism, so it is strictly monotone
+  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
+  obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
+  obtain ⟨i, hi, hni⟩ :=
+    Finset.exists_ne_zero_of_sum_ne_zero (hn.symm.trans_ne (sub_ne_zero.mpr hne.symm))
+  rw [← sub_pos, ← LinearMap.sub_apply, ← map_sub, hn, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, ?_⟩ <;> rw [map_nsmul, LinearMap.smul_apply]
+  · exact nsmul_nonneg (hc j hj).le _
+  · exact nsmul_pos (hc i hi) (left_ne_zero_of_smul hni)
 
 variable [CharZero R]
 

@@ -120,6 +120,18 @@ theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + �
   integrable_of_norm_le_mul_one_add_norm_pow (C := 1) (m := n) (by fun_prop)
     (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
 
+/-- A function bounded by a product of polynomial weights is integrable against the product
+of two Gaussian measures. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_prod_of_isGaussian_of_norm_le
+    {D : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [MeasurableSpace D] [BorelSpace D] [CompleteSpace D]
+    [SecondCountableTopology D] {ν : Measure D} [IsGaussian ν] {f : E × D → F}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) {M : ℝ} {m n : ℕ}
+    (h : ∀ q, ‖f q‖ ≤ M * ((1 + ‖q.1‖) ^ m * (1 + ‖q.2‖) ^ n)) :
+    Integrable f (μ.prod ν) :=
+  (((integrable_one_add_norm_pow m).mul_prod (integrable_one_add_norm_pow n)).const_mul M).mono'
+    hf (.of_forall h)
+
 end PolynomialGrowth
 
 open scoped Nat

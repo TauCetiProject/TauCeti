@@ -35,6 +35,8 @@ computed on ideal classes.
   equivalence.
 * `ClassGroup.mulEquivHom`: the induced action bundled as a monoid homomorphism
   `(R ≃+* R) →* MulAut (ClassGroup R)`.
+* `ClassGroup.mulEquiv_pow`: powers of a ring automorphism induce powers of its class-group
+  automorphism.
 * `ClassGroup.mulEquiv_involutive`: an involutive ring equivalence acts involutively on the class
   group.
 * `ClassGroup.mulEquiv_apply_eq_inv_of_isPrincipal_mul_map`: if `I · (Ideal.map f I)` is principal
@@ -200,6 +202,12 @@ noncomputable def mulEquivHom : (R ≃+* R) →* MulAut (ClassGroup R) where
 @[simp] theorem mulEquivHom_apply (f : R ≃+* R) :
     mulEquivHom f = ClassGroup.mulEquiv f := by
   simp [mulEquivHom]
+
+/-- The `n`-th power of a ring automorphism induces the `n`-th power of its class-group
+automorphism. -/
+@[simp] theorem mulEquiv_pow (f : R ≃+* R) (n : ℕ) :
+    ClassGroup.mulEquiv (f ^ n) = ClassGroup.mulEquiv f ^ n := by
+  rw [← mulEquivHom_apply, map_pow, mulEquivHom_apply]
 
 /-- An involutive ring equivalence induces an involution on the class group. This is the form
 used for quadratic conjugation; it is the pointwise specialization of `ClassGroup.mulEquivHom`

@@ -67,6 +67,11 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 `f y`, has derivative `(u, n) ↦ (u, f z * n + w * D f(z) u)` at `(z, w)`
 (`TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`).
 
+A function vanishing on the zero section `E × {0}` near `(x, 0)` and strictly differentiable there
+is its derivative applied to the normal coordinate, up to an error `o(‖w‖)` as `(z, w) → (x, 0)`
+(`HasStrictFDerivAt.isLittleO_sub_apply_inr`). This is how a function vanishing along a
+submanifold is compared with the normal coordinate of a chart flattening it.
+
 ## Main declarations
 
 * `HasFDerivAt.comp_fst_add_comp_snd`: the derivative of a separated sum is the coproduct of the
@@ -96,6 +101,9 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
+  function have as derivative its second derivative with the second argument restricted to the
+  second factor.
 * `DifferentiableAt.isInvertible_fderiv_comp_inr_iff`: for a differentiable scalar-target map,
   invertibility of the right partial Fréchet derivative is equivalent to nonvanishing of the
   slice derivative.
@@ -197,6 +205,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   is `g x`.
 * `HasFDerivAt.clm_comp_fst_apply`, `HasStrictFDerivAt.clm_comp_fst_apply`: the derivative of
   `v ↦ π v.1 (S v)` for a family `π` of continuous linear maps depending on the first variable.
+* `HasStrictFDerivAt.isLittleO_sub_apply_inr`: a function vanishing on the zero section is, to
+  first order at a point of it, its normal derivative applied to the normal coordinate.
 -/
 
 public section
@@ -254,6 +264,22 @@ restricted to the second factor. -/
 theorem fderiv_slice_right {f : E × F → G} (hf : DifferentiableAt 𝕜 f (a, b)) :
     fderiv 𝕜 (fun y ↦ f (a, y)) b = (fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F) :=
   (hf.hasFDerivAt.comp b (hasFDerivAt_prodMk_right a b)).fderiv
+
+/-- The second-variable slice derivatives `w ↦ D(y ↦ f (w.1, y)) w.2` of a map `C²` at `z` are
+differentiable at `z`, with derivative the second derivative of `f` at `z` with its second argument
+restricted to the second factor. -/
+theorem hasFDerivAt_fderiv_slice_right {f : E × F → G} {z : E × F} (hf : ContDiffAt 𝕜 2 f z) :
+    HasFDerivAt (fun w : E × F ↦ fderiv 𝕜 (fun y ↦ f (w.1, y)) w.2)
+      (((ContinuousLinearMap.compL 𝕜 F (E × F) G).flip (ContinuousLinearMap.inr 𝕜 E F)).comp
+        (fderiv 𝕜 (fderiv 𝕜 f) z)) z := by
+  set L := (ContinuousLinearMap.compL 𝕜 F (E × F) G).flip (ContinuousLinearMap.inr 𝕜 E F)
+  -- Near `z`, the slice derivative is `L` applied to the derivative of `f`.
+  have heq : (fun w ↦ L (fderiv 𝕜 f w)) =ᶠ[nhds z]
+      fun w : E × F ↦ fderiv 𝕜 (fun y ↦ f (w.1, y)) w.2 := by
+    filter_upwards [hf.eventually (by simp)] with w hw
+    exact (fderiv_slice_right (hw.differentiableAt (by norm_num))).symm
+  exact (L.hasFDerivAt.comp z ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt
+    one_ne_zero).hasFDerivAt).congr_of_eventuallyEq heq.symm
 
 /-- For a differentiable scalar-target map `f : E × 𝕜 → 𝕜`, the right Fréchet partial derivative
 `fderiv 𝕜 f u ∘L .inr 𝕜 E 𝕜` is invertible if and only if the slice derivative
@@ -1156,5 +1182,32 @@ theorem DifferentiableAt.hasFDerivAt_slice_snd {g : E × H → G} {p : E × H}
     hg.hasFDerivAt.comp p.2 (hasFDerivAt_prodMk_right p.1 p.2)
 
 end Slice
+
+namespace HasStrictFDerivAt
+
+open Filter Topology
+
+variable {𝕜 E N G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup N] [NormedSpace 𝕜 N] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **Division by the normal coordinate to first order.** If `f` vanishes on the zero section near
+`(x, 0)` and has strict derivative `f'` at `(x, 0)`, then `f (z, w) = f' (0, w) + o(‖w‖)` as
+`(z, w) → (x, 0)`. -/
+theorem isLittleO_sub_apply_inr {f : E × N → G}
+    {f' : E × N →L[𝕜] G} {x : E} (hf : HasStrictFDerivAt f f' (x, 0))
+    (h₀ : ∀ᶠ z in 𝓝 x, f (z, 0) = 0) :
+    (fun p : E × N ↦ f p - f' (0, p.2)) =o[𝓝 (x, 0)] fun p ↦ p.2 := by
+  -- Compare `f p` with its value `0` at the foot `(p.1, 0)` of `p` on the zero section.
+  have hT : Tendsto (fun p : E × N ↦ (p, (p.1, (0 : N)))) (𝓝 (x, 0)) (𝓝 ((x, 0), (x, 0))) :=
+    tendsto_id.prodMk_nhds ((continuous_fst.prodMk continuous_const).tendsto' _ _ rfl)
+  have h := (hf.isLittleO.comp_tendsto hT).congr_right (g₂ := fun p : E × N ↦ ((0 : E), p.2))
+    fun p ↦ Prod.ext (by simp) (by simp)
+  refine (h.congr' ?_ (Eventually.of_forall fun _ ↦ rfl)).trans_isBigO ?_
+  · filter_upwards [(continuous_fst.tendsto (x, (0 : N))).eventually h₀] with p hp
+    have hsub : p - (p.1, 0) = (0, p.2) := Prod.ext (by simp) (by simp)
+    simp [hp, ← hsub]
+  · exact Asymptotics.isBigO_of_le _ fun p ↦ by simp
+
+end HasStrictFDerivAt
 
 end
