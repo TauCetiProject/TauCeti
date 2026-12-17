@@ -18,6 +18,13 @@ the inverse multiplies by `tₐ` and sums. The equivalence is natural in `N`.
 This is the tensor form of `TauCeti.piSpanSingletonLinearEquiv`. It applies, in particular,
 to induction along divided-power idempotents in quiver Hecke algebras.
 
+Similarly, a split complex `Be₀ → Be₁ → Be₂` of principal left ideals, given by right
+multiplication by elements `a₀`, `a₁` with contracting homotopy `b₀`, `b₁` intertwining the
+three maps `A → eₖBeₖ`, induces `Be₀ ⊗_A N × Be₂ ⊗_A N ≃ Be₁ ⊗_A N`
+(`IsIdempotentElem.Induction.prodEquiv`), the tensor form of
+`TauCeti.prodSpanSingletonLinearEquiv`. It applies to the Serre decomposition of quiver Hecke
+algebras.
+
 ## References
 
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., §21.
@@ -30,6 +37,38 @@ noncomputable section
 namespace IsIdempotentElem.Induction
 
 open scoped Pointwise
+
+section SplittingIdentities
+
+variable {A B : Type*} [Semiring A] [NonUnitalSemiring B]
+
+variable {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : B} {he₀ : IsIdempotentElem e₀} {he₁ : IsIdempotentElem e₁}
+  {he₂ : IsIdempotentElem e₂} {φ₀ : A →+* he₀.Corner} {φ₁ : A →+* he₁.Corner}
+  {φ₂ : A →+* he₂.Corner}
+  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
+  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
+  (ha₀ : ∀ x, (φ₀ x).val * a₀ = a₀ * (φ₁ x).val)
+  (hb₁ : ∀ x, (φ₂ x).val * b₁ = b₁ * (φ₁ x).val)
+
+include h₀ h₁ hb ha₀ hb₁ in
+/-- In a split complex, forward intertwining implies intertwining by the first homotopy. -/
+theorem corner_val_mul_homotopy_of_splitting (x : A) :
+    (φ₁ x).val * b₀ = b₀ * (φ₀ x).val := by
+  calc
+    (φ₁ x).val * b₀ = (b₀ * a₀ + a₁ * b₁) * (φ₁ x).val * b₀ := by
+      rw [h₁, he₁.mul_corner_val]
+    _ = b₀ * (φ₀ x).val * (a₀ * b₀) + a₁ * (φ₂ x).val * (b₁ * b₀) := by
+      simp only [add_mul, mul_assoc, ← ha₀ x, ← hb₁ x]
+    _ = b₀ * (φ₀ x).val := by
+      rw [h₀, hb, mul_zero, add_zero, mul_assoc, he₀.corner_val_mul]
+
+include h₂ h₁ ha ha₀ hb₁ in
+/-- In a split complex, forward intertwining implies intertwining by the second differential. -/
+theorem corner_val_mul_differential_of_splitting (x : A) :
+    (φ₁ x).val * a₁ = a₁ * (φ₂ x).val :=
+  corner_val_mul_homotopy_of_splitting h₂ ((add_comm _ _).trans h₁) ha hb₁ ha₀ x
+
+end SplittingIdentities
 
 variable {A B : Type*} [Ring A] [Ring B] {e f : B}
   (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
@@ -109,5 +148,62 @@ theorem piEquiv_map {N' : Type*} [AddCommGroup N'] [Module A N'] (u : N →ₗ[A
     (x : he.Induction φ N) (a : ι) :
     piEquiv htg hgt hcomm (map he φ u x) a = map hf ψ u (piEquiv htg hgt hcomm x a) := by
   simp only [piEquiv_apply, mapCorner_map]
+
+section Prod
+
+variable {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : B} {he₀ : IsIdempotentElem e₀} {he₁ : IsIdempotentElem e₁}
+  {he₂ : IsIdempotentElem e₂} {φ₀ : A →+* he₀.Corner} {φ₁ : A →+* he₁.Corner}
+  {φ₂ : A →+* he₂.Corner}
+  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
+  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
+  (ha₀ : ∀ x, (φ₀ x).val * a₀ = a₀ * (φ₁ x).val)
+  (hb₁ : ∀ x, (φ₂ x).val * b₁ = b₁ * (φ₁ x).val)
+
+include h₀ h₂ h₁ ha hb in
+/-- **Splitting an induced module along a split complex.** If right multiplication by `a₀`, `a₁`
+is a complex `Be₀ → Be₁ → Be₂` with contracting homotopy `b₀`, `b₁` (`a₀ b₀ = e₀`,
+`b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0`, `b₁ b₀ = 0`), and `a₀`, `b₁` intertwine
+the maps `φₖ : A → eₖBeₖ`, then `(x, z) ↦ x a₀ + z b₁` is an isomorphism
+`Be₀ ⊗_A N × Be₂ ⊗_A N ≃ Be₁ ⊗_A N`, with inverse `w ↦ (w b₀, w a₁)`. -/
+def prodEquiv : (he₀.Induction φ₀ N × he₂.Induction φ₂ N) ≃ₗ[B] he₁.Induction φ₁ N :=
+  LinearEquiv.ofLinearMap
+    ((mapCorner he₀ φ₀ he₁ φ₁ a₀ ha₀).coprod (mapCorner he₂ φ₂ he₁ φ₁ b₁ hb₁))
+    ((mapCorner he₁ φ₁ he₀ φ₀ b₀
+      (corner_val_mul_homotopy_of_splitting h₀ h₁ hb ha₀ hb₁)).prod
+        (mapCorner he₁ φ₁ he₂ φ₂ a₁
+          (corner_val_mul_differential_of_splitting h₂ h₁ ha ha₀ hb₁)))
+    (hom_ext fun n ↦ by simp [← add_tmul, h₁])
+    (by
+      ext n
+      · simp [h₀]
+      · simp [ha]
+      · simp [hb]
+      · simp [h₂])
+
+/-- The splitting sends `(x, z)` to `x a₀ + z b₁`. -/
+@[simp]
+theorem prodEquiv_apply (x : he₀.Induction φ₀ N × he₂.Induction φ₂ N) :
+    prodEquiv h₀ h₂ h₁ ha hb ha₀ hb₁ x =
+      mapCorner he₀ φ₀ he₁ φ₁ a₀ ha₀ x.1 + mapCorner he₂ φ₂ he₁ φ₁ b₁ hb₁ x.2 :=
+  (rfl)
+
+/-- The inverse splitting sends `w` to `(w b₀, w a₁)`. -/
+@[simp]
+theorem prodEquiv_symm_apply (w : he₁.Induction φ₁ N) :
+    (prodEquiv h₀ h₂ h₁ ha hb ha₀ hb₁).symm w =
+      (mapCorner he₁ φ₁ he₀ φ₀ b₀
+        (corner_val_mul_homotopy_of_splitting h₀ h₁ hb ha₀ hb₁) w,
+      mapCorner he₁ φ₁ he₂ φ₂ a₁
+        (corner_val_mul_differential_of_splitting h₂ h₁ ha ha₀ hb₁) w) :=
+  (rfl)
+
+/-- The splitting commutes with every map of the module being induced. -/
+theorem map_prodEquiv {N' : Type*} [AddCommGroup N'] [Module A N'] (u : N →ₗ[A] N')
+    (x : he₀.Induction φ₀ N × he₂.Induction φ₂ N) :
+    map he₁ φ₁ u (prodEquiv h₀ h₂ h₁ ha hb ha₀ hb₁ x) =
+      prodEquiv h₀ h₂ h₁ ha hb ha₀ hb₁ (map he₀ φ₀ u x.1, map he₂ φ₂ u x.2) := by
+  simp [mapCorner_map]
+
+end Prod
 
 end IsIdempotentElem.Induction

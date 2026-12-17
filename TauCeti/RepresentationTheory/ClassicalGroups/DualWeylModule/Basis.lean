@@ -306,7 +306,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
   have h_apply (j : ℕ) : borderExponent μ ν hμ j s =
       if ν.colLen j < μ.colLen j ∧ (s : ℕ) = ν.colLen j then 1 else 0 := by
     by_cases h₁ : ν.colLen j < μ.colLen j
-    · simp [borderExponent_of_lt hμ h₁, h₁, Finsupp.single_apply, Fin.ext_iff, eq_comm]
+    · simp [borderExponent_of_lt hμ h₁, h₁, Finsupp.single_apply, Fin.ext_iff]
     · simp [borderExponent_of_not_lt hμ h₁, h₁]
   -- The column `j` holds a cell of `μ / ν` in the row `s` exactly for `ν.rowLen s ≤ j <
   -- μ.rowLen s`.
@@ -328,7 +328,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
       have h₃ := hA.mp hμ'
       have h₄ : ¬ (s : ℕ) < ν.colLen j := fun h' => absurd (hB.mpr h') (not_lt.mpr hν)
       exact ⟨hμ'.trans_le hμs, by omega, by omega⟩
-  simp only [Finsupp.finsetSum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
+  simp only [sum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
     YoungDiagram.rowLenDiff_apply, Nat.cast_id]
 
 /-- **Bordering a bideterminant.** Let `T` be a tableau of shape `ν` in `N` letters, `ν`

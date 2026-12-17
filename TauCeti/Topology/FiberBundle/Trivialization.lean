@@ -38,6 +38,8 @@ fibre is a bijection onto the base.
   base set of the trivialization at `b`.
 * `IsCompact.exists_finset_subset_preimage_biUnion_baseSet`: a compact subset of the total
   space lies over a finite union of preferred trivializing base sets.
+* `FiberBundle.exists_finset_biUnion_baseSet_eq_univ`: over a compact base, finitely many
+  trivializations, with model fibre changed along a homeomorphism, cover the base.
 * `TauCeti.continuous_of_forall_exists_trivialization`: a locally trivial map is continuous.
 * `Homeomorph.toTrivialization`: a homeomorphism `Z ≃ₜ B × F` over `B` is a trivialization of the
   projection `Z → B` over all of `B`.
@@ -396,6 +398,20 @@ theorem IsCompact.exists_finset_subset_preimage_biUnion_baseSet
     (fun b ↦ (trivializationAt F E b).open_baseSet)
     (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
   exact ⟨s, fun p hp ↦ hs (mem_image_of_mem _ hp)⟩
+
+/-- Over a compact base, finitely many trivializations of a fibre bundle cover the base, and their
+model fibre can be replaced by any homeomorphic space `F'`. -/
+theorem FiberBundle.exists_finset_biUnion_baseSet_eq_univ
+    {B : Type*} [TopologicalSpace B] [CompactSpace B] {F : Type*} [TopologicalSpace F]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+    [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+    {F' : Type*} [TopologicalSpace F'] (h : F ≃ₜ F') :
+    ∃ (s : Finset B) (t : B → Trivialization F' (π F E)), ⋃ b ∈ s, (t b).baseSet = univ := by
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
+    (fun b : B ↦ (trivializationAt F E b).baseSet)
+    (fun b ↦ (trivializationAt F E b).open_baseSet)
+    (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
+  exact ⟨s, fun b ↦ (trivializationAt F E b).transFiberHomeomorph h, univ_subset_iff.1 hs⟩
 
 namespace Bundle.Trivialization
 

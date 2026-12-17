@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 
@@ -57,6 +58,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
+* `MeasureTheory.Lp.coeFn_map_sub`: an additive map `T` between `Lp` spaces sends `u - v` to a
+  class almost everywhere equal to `T u - T v`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
   simplification laws for linear composition and scalar-functional reconstruction at every
   exponent.
@@ -90,6 +93,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   zero space.
 * `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
+* `TauCeti.nontrivial_Lp_prod`: for `p < ∞`, if `Lᵖ(μ; E)` and `Lᵖ(ν; E)` are nonzero, then so is
+  `Lᵖ(μ ⊗ ν; E)`.
 * `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `p < ∞`,
   an `Lᵖ` function vanishes almost everywhere on a set whose measurable subsets all have measure
   `0` or `∞`.
@@ -150,6 +155,14 @@ theorem coeFn_sub_ae_eq_zero_iff {s : Set α} (u v : Lp E p μ) :
     ⇑(u - v) =ᵐ[μ.restrict s] 0 ↔ ⇑u =ᵐ[μ.restrict s] ⇑v :=
   (Filter.EventuallyEq.congr_left (ae_restrict_of_ae (coeFn_sub u v))).trans
     Filter.eventuallyEq_iff_sub.symm
+
+/-- An additive map `T` between `Lp` spaces, such as a bounded operator, sends `u - v` to a class
+almost everywhere equal to `T u - T v`. -/
+theorem coeFn_map_sub {β F G : Type*} {_ : MeasurableSpace β} {ν : Measure β} {q : ℝ≥0∞}
+    [NormedAddCommGroup F] [FunLike G (Lp E p μ) (Lp F q ν)]
+    [AddMonoidHomClass G (Lp E p μ) (Lp F q ν)] (T : G) (u v : Lp E p μ) :
+    ⇑(T (u - v)) =ᵐ[ν] ⇑(T u) - ⇑(T v) :=
+  map_sub T u v ▸ coeFn_sub (T u) (T v)
 
 /-- If `u` is almost everywhere `g`, then `-u` is almost everywhere `-g`. -/
 theorem coeFn_neg_ae_eq_of_ae_eq (hu : ⇑u =ᵐ[μ] g) : ⇑(-u) =ᵐ[μ] -g :=
@@ -507,6 +520,17 @@ theorem subsingleton_Lp_iff (hp : p ≠ ∞) :
   push Not
   rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
+
+/-- For `p < ∞`, if `Lᵖ(μ; E)` and `Lᵖ(ν; E)` are nonzero, then so is `Lᵖ(μ ⊗ ν; E)`: a product of
+measurable sets of finite positive measure has finite positive measure. -/
+theorem nontrivial_Lp_prod {β : Type*} [MeasurableSpace β] {ν : Measure β} [SFinite ν]
+    (hp : p ≠ ∞) [Nontrivial (Lp E p μ)] [Nontrivial (Lp E p ν)] :
+    Nontrivial (Lp E p (μ.prod ν)) := by
+  obtain ⟨hE, s, hs, hμs₀, hμs⟩ := (nontrivial_Lp_iff (E := E) (μ := μ) hp).1 inferInstance
+  obtain ⟨-, t, ht, hνt₀, hνt⟩ := (nontrivial_Lp_iff (E := E) (μ := ν) hp).1 inferInstance
+  refine (nontrivial_Lp_iff hp).2 ⟨hE, s ×ˢ t, hs.prod ht, ?_, ?_⟩ <;> rw [Measure.prod_prod]
+  · exact mul_ne_zero hμs₀ hνt₀
+  · exact ENNReal.mul_ne_top hμs hνt
 
 /-- `Lᵖ(μ.restrict s)` is the zero space when `s` is `μ`-null, for instance when `s = ∅`: the
 restricted measure is `0` (`MeasureTheory.Lp.instUniqueZero`). -/

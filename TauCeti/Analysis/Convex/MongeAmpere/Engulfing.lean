@@ -303,7 +303,7 @@ theorem exists_convexSection_subset_convexSection :
   set t : ℝ := 2 * lam / (Cr * Lam)
   have ht : 0 < t := by positivity
   have hstep : (C₁ : ℝ) * Lam * (2 * h) ^ n * t < lam * h ^ n :=
-    step_mul_pow_lt n C₁.property (NNReal.coe_pos.2 hlam) (NNReal.coe_pos.2 hLam) hh
+    step_mul_pow_lt n C₁.val_nonneg (NNReal.coe_pos.2 hlam) (NNReal.coe_pos.2 hLam) hh
   have hw := hC₁ Ω u x ℓ (2 * h) h (2 * h) lam Lam 1 y hΩ hu hSb hSΩ hyG one_pos le_rfl
     (smul_restrict_image_homothety_one_le μ y convexSection_subset hMA) hMA'
     (fun p hp => by linarith [hℓx p (convexSection_subset hp), map_sub ℓ p x]) y hyG hh.le

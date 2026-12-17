@@ -120,20 +120,6 @@ theorem exists_iso_iff_extClass_comp_eq {T : ShortComplex C}
 that is, if and only if it splits. -/
 theorem extClass_eq_zero_iff_exists_section (hS : S.ShortExact) :
     hS.extClass = 0 ↔ ∃ s : S.X₃ ⟶ S.X₂, s ≫ S.g = 𝟙 S.X₃ := by
-  constructor
-  · intro h
-    obtain ⟨x₂, hx₂⟩ := Ext.covariant_sequence_exact₃ S.X₃ hS (Ext.mk₀ (𝟙 S.X₃)) (zero_add 1)
-      (by rw [Ext.mk₀_id_comp, h])
-    obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective S.X₃ S.X₂).2 x₂
-    rw [Ext.mk₀_comp_mk₀] at hx₂
-    exact ⟨s, (Ext.mk₀_bijective S.X₃ S.X₃).1 hx₂⟩
-  · rintro ⟨s, hs⟩
-    calc hS.extClass = (Ext.mk₀ (𝟙 S.X₃)).comp hS.extClass (zero_add 1) :=
-          (Ext.mk₀_id_comp hS.extClass).symm
-      _ = ((Ext.mk₀ s).comp (Ext.mk₀ S.g) (add_zero 0)).comp hS.extClass (zero_add 1) := by
-          rw [Ext.mk₀_comp_mk₀, hs]
-      _ = (Ext.mk₀ s).comp ((Ext.mk₀ S.g).comp hS.extClass (zero_add 1)) (zero_add 1) :=
-          Ext.comp_assoc_of_second_deg_zero _ _ _ (zero_add 1)
-      _ = 0 := by rw [hS.comp_extClass, Ext.comp_zero]
+  rw [← hS.mk₀_comp_extClass_eq_zero_iff (𝟙 S.X₃), Ext.mk₀_id_comp]
 
 end CategoryTheory.ShortComplex.ShortExact
