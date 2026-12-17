@@ -137,6 +137,28 @@ theorem rectangleProjectionSymbol_ae_eq_sum_rieszSymbol_prod [DecidableEq d]
 
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
+/-- The tensor product of coordinate Hilbert symbols has the dimension-th power of a line
+Hilbert bound. This includes the identity in dimension zero. -/
+theorem FourierMultiplierBound.rieszSymbol_prod
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : p ≠ 0) :
+    FourierMultiplierBound p
+      (fun ξ : EuclideanSpace ℝ d ↦
+        (∏ i, rieszSymbol (1 : ℝ) (ξ i)) • ContinuousLinearMap.id ℂ X)
+      (C ^ Fintype.card d) := by
+  classical
+  have hi (i : d) : FourierMultiplierBound p
+      (fun ξ : EuclideanSpace ℝ d ↦
+        rieszSymbol (1 : ℝ) (ξ i) • ContinuousLinearMap.id ℂ X) C := by
+    have hv : ‖EuclideanSpace.single i (1 : ℝ)‖ = 1 := by simp
+    simpa only [EuclideanSpace.inner_single_right, one_mul, RCLike.conj_to_real] using
+      (fourierMultiplierBound_comp_inner_iff hp hv
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)).mpr h
+  simpa only [Finset.prod_const, Finset.card_univ] using
+    (fourierMultiplierBound_finsetProd (s := Finset.univ) (C := fun _ ↦ C)
+      (fun i _ ↦ hi i))
+
 /-- A line Hilbert bound controls every bounded rectangular projection with its
 dimension-th power. The fibre need not be UMD or a Hilbert space. -/
 theorem FourierMultiplierBound.rectangleProjection_of_hilbert
