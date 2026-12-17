@@ -148,7 +148,7 @@ def toNativeWeakModule (A : FormalVertexAxioms R V) (Y : StateCoefficients R V M
     apply VertexOperator.ext_ncoeff
     intro n
     rw [ncoeff_toNativeFields, (hasExponentVacuum_iff A Y).mp hV, VertexOperator.ncoeff_idField]
-    simp only [show (-n - 1 = 0) ↔ n = -1 by omega]
+    simp only [sub_eq_zero, neg_eq_iff_eq_neg]
   jacobi a b x m n r := by
     have h :=
       (exponent_jacobi_iff_mode_jacobi A Y a b x m n r).mp
@@ -172,7 +172,7 @@ theorem _root_.LinearMap.toVertexExponentCoefficients_vacuum
   intro j
   rw [LinearMap.toVertexExponentCoefficients_apply]
   rw [VertexOperator.coeff_eq_ncoeff, B.field_vacuum, VertexOperator.ncoeff_idField]
-  simp only [show (-j - 1 = -1) ↔ j = 0 by omega]
+  simp only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero]
 
 /-- Native weak modules recover the full integer-indexed exponent Jacobi identity. -/
 theorem _root_.LinearMap.toVertexExponentCoefficients_jacobi
@@ -207,7 +207,7 @@ theorem exponentCoefficientsEquivWeakModule_apply_field (A : FormalVertexAxioms 
     (Y : {Y : StateCoefficients R V M //
       IsRegular Y ∧ HasExponentVacuum A Y ∧ HasExponentJacobi A Y}) :
     (exponentCoefficientsEquivWeakModule A Y).field = toNativeFields Y.val Y.property.1 := by
-  simp only [exponentCoefficientsEquivWeakModule, toNativeWeakModule_field]
+  simp only [exponentCoefficientsEquivWeakModule, Equiv.coe_fn_mk, toNativeWeakModule_field]
 
 /-- The inverse weak-module equivalence retains every exponent coefficient. -/
 @[simp]
@@ -215,7 +215,7 @@ theorem exponentCoefficientsEquivWeakModule_symm_apply_val (A : FormalVertexAxio
     (B : A.WeakModule M) :
     ((exponentCoefficientsEquivWeakModule A).symm B).val =
       B.field.toVertexExponentCoefficients := by
-  simp only [exponentCoefficientsEquivWeakModule]
+  simp only [exponentCoefficientsEquivWeakModule, Equiv.symm_mk, Equiv.coe_fn_mk]
 
 section Morphisms
 
@@ -254,7 +254,7 @@ theorem exponentHomEquivNative_apply_toLinearMap (A : FormalVertexAxioms R V)
       f (B.field.toVertexExponentCoefficients a j x) =
         C.field.toVertexExponentCoefficients a j (f x)}) :
     (exponentHomEquivNative A B C f).toLinearMap = f.val := by
-  simp only [exponentHomEquivNative]
+  simp only [exponentHomEquivNative, Equiv.symm_mk, Equiv.coe_fn_mk]
 
 /-- The inverse Hom dictionary preserves the underlying linear map. -/
 @[simp]
@@ -262,7 +262,7 @@ theorem exponentHomEquivNative_symm_apply_val (A : FormalVertexAxioms R V)
     (B : A.WeakModule M) (C : A.WeakModule N)
     (f : FormalVertexAxioms.WeakModule.Hom B C) :
     ((exponentHomEquivNative A B C).symm f).val = f.toLinearMap := by
-  simp only [exponentHomEquivNative]
+  simp only [exponentHomEquivNative, Equiv.symm_mk, Equiv.coe_fn_mk]
 
 end Morphisms
 

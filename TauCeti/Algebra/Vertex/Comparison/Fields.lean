@@ -166,7 +166,7 @@ def regularCoefficientsEquivNativeFields :
 theorem regularCoefficientsEquivNativeFields_apply
     (Y : {Y : StateCoefficients R V M // IsRegular Y}) :
     regularCoefficientsEquivNativeFields Y = toNativeFields Y.val Y.property := by
-  simp only [regularCoefficientsEquivNativeFields]
+  simp only [regularCoefficientsEquivNativeFields, Equiv.coe_fn_mk, Equiv.symm_mk]
 
 /-- The inverse equivalence projection recovers every exponent coefficient. -/
 @[simp]
@@ -174,7 +174,7 @@ theorem regularCoefficientsEquivNativeFields_symm_apply_val
     (F : V →ₗ[R] VertexOperator R M) :
     (regularCoefficientsEquivNativeFields.symm F).val =
       F.toVertexExponentCoefficients := by
-  simp only [regularCoefficientsEquivNativeFields]
+  simp only [regularCoefficientsEquivNativeFields, Equiv.coe_fn_mk, Equiv.symm_mk]
 
 end FieldDictionary
 
