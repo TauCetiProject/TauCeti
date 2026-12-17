@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.NumberTheory.DirichletCharacter.PolyaVinogradov
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LogSeries
 import TauCeti.Data.ZMod.FinEquiv
@@ -68,12 +70,9 @@ private theorem potential_sub (hχ : χ ≠ 1) (t : ZMod q) :
 
 private theorem potential_sub_eq_intervalSum (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
     potential χ (M + N) - potential χ M = π * χ.intervalSum M N := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Nat.cast_succ, ← add_assoc, intervalSum_succ, mul_add, ← ih,
-      ← potential_sub hχ, add_sub_cancel_right]
-    abel
+  simpa only [Int.cast_sub, Int.cast_one, Int.cast_add, Int.cast_natCast, potential_sub hχ,
+    intervalSum_def, mul_sum] using
+    (sum_Ioc_sub_sub_one (fun j : ℤ ↦ potential χ j) (show M ≤ M + N by omega)).symm
 
 private theorem norm_potential_sub_sum_wave_lt (χ : DirichletCharacter ℂ q)
     (t : ZMod q) (n : ℕ) :
@@ -104,11 +103,10 @@ private theorem norm_potential_sub_sum_wave_lt (χ : DirichletCharacter ℂ q)
 
 private theorem stdAddChar_mul_eq_exp_angle (j : ℕ) (u : ZMod q) :
     ZMod.stdAddChar ((j : ZMod q) * u) = Complex.exp (↑(j * angle u) * Complex.I) := by
-  have hu : (j : ZMod q) * u = (↑(j * u.val : ℕ) : ZMod q) := by simp
-  rw [hu, ZMod.stdAddChar_apply, ZMod.toCircle_natCast]
-  unfold angle
-  push_cast
-  congr 1
+  have h := ZMod.stdAddChar_mul_intCast u (j : ℤ)
+  rw [Int.cast_natCast, Int.cast_natCast, mul_comm u, Real.fourierChar_apply] at h
+  rw [h, angle]
+  congr 3
   ring
 
 private theorem wave_eq (χ : DirichletCharacter ℂ q) (t : ZMod q) (j : ℕ) :

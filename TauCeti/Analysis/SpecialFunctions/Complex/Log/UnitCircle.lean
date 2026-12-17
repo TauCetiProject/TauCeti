@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.Complex.AbelLimit
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -139,13 +140,14 @@ at least `t` times the distance from `z` to `1`. -/
 theorem mul_norm_sub_one_le_norm_one_sub_sq_mul {z : ℂ} (hz : ‖z‖ ≤ 1)
     {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
     t * ‖z - 1‖ ≤ ‖1 - (↑(t ^ 2) : ℂ) * z‖ := by
-  have ht' : t ^ 2 ≤ 1 := pow_le_one₀ ht.1 ht.2
-  have htz := (mul_le_of_le_one_left (sq_nonneg ‖z‖) ht').trans (pow_le_one₀ (norm_nonneg _) hz)
+  have h := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (↑t * z) ↑t
+  rw [conj_ofReal, ← mul_assoc, ← sq, ← ofReal_pow, ← mul_sub_one] at h
+  simp only [norm_mul, norm_real, Real.norm_of_nonneg ht.1] at h
+  have htz := (mul_le_of_le_one_left (norm_nonneg z) ht.2).trans hz
   apply le_of_sq_le_sq _ (norm_nonneg _)
-  rw [mul_pow, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_sub, normSq_sub]
-  simp only [map_one, mul_one, one_mul, conj_re, mul_re, ofReal_re, ofReal_im, zero_mul,
-    sub_zero, map_mul, conj_ofReal, normSq_eq_norm_sq, norm_real, Real.norm_eq_abs, sq_abs]
-  nlinarith only [mul_nonneg (sub_nonneg.mpr ht') (sub_nonneg.mpr htz)]
+  rw [← sub_nonneg, h]
+  exact mul_nonneg (sub_nonneg.mpr (pow_le_one₀ (mul_nonneg ht.1 (norm_nonneg z)) htz))
+    (sub_nonneg.mpr (pow_le_one₀ ht.1 ht.2))
 
 /-- On the closed unit disc away from `1`, the error in the logarithmic series through
 degree `N` is at most `2 ‖z‖^(N+1) / ((2N+1) ‖z-1‖)`. -/
