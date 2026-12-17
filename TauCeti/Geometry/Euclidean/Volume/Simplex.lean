@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.LinearAlgebra.AffineSpace.Basis
+
+/-!
+# Surface-null faces of a simplex
+
+For an `n`-simplex spanning a real normed space and distinct indices `i ≠ j`, the points whose
+`i`-th and `j`-th barycentric coordinates both vanish form the affine span of the other `n - 1`
+vertices. This affine subspace has dimension at most `n - 2`, so it is null for the
+`(n - 1)`-dimensional Euclidean Hausdorff measure `Hⁿ⁻¹ = μHE[n - 1]`
+(`Affine.Simplex.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero`). Since the
+closed facet opposite a vertex `vᵢ` lies where the `i`-th coordinate vanishes, two distinct closed
+facets meet in an `Hⁿ⁻¹`-null set, which is what makes the boundary integral over a simplex the sum
+of its facet integrals.
+-/
+
+public section
+
+open MeasureTheory Module Set
+open scoped NNReal
+
+namespace Affine.Simplex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {n : ℕ} (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
+
+/-- **Faces of codimension two are surface-null.** For an `n`-simplex spanning the space and
+distinct indices `i ≠ j`, the points whose `i`-th and `j`-th barycentric coordinates vanish form the
+affine span of the other `n - 1` vertices, of dimension `n - 2`, which is `Hⁿ⁻¹`-null. Since the
+closed facet opposite `vᵢ` lies where the `i`-th coordinate vanishes, two distinct closed facets
+meet in an `Hⁿ⁻¹`-null set. -/
+theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : Fin (n + 1)}
+    (hij : i ≠ j) :
+    μHE[n - 1] {x | (K.affineBasis hK).coord i x = 0 ∧ (K.affineBasis hK).coord j x = 0} = 0 := by
+  classical
+  set b := K.affineBasis hK
+  have : FiniteDimensional ℝ E := b.finiteDimensional
+  set S : Finset (Fin (n + 1)) := {i, j}ᶜ
+  have hsub : {x | b.coord i x = 0 ∧ b.coord j x = 0} ⊆
+      affineSpan ℝ (K.points '' (S : Set (Fin (n + 1)))) := by
+    intro x hx
+    rw [SetLike.mem_coe, ← K.coe_affineBasis hK]
+    refine b.mem_affineSpan_image_iff.2 fun k hk => ?_
+    simp only [S, Finset.coe_compl, mem_compl_iff, not_not, Finset.coe_insert,
+      Finset.coe_singleton, mem_insert_iff, mem_singleton_iff] at hk
+    rcases hk with rfl | rfl
+    exacts [hx.1, hx.2]
+  rcases (affineSpan ℝ (K.points '' (S : Set (Fin (n + 1)))) : Set E).eq_empty_or_nonempty
+    with h | h
+  · exact measure_mono_null (hsub.trans h.subset) measure_empty
+  -- The span is nonempty, so `S` has `n - 1 ≥ 1` elements and the span has dimension `≤ n - 2`.
+  obtain ⟨-, k, hk, -⟩ := (affineSpan_nonempty ℝ).1 h
+  have hcard : S.card = n - 1 := by
+    rw [Finset.card_compl, Fintype.card_fin, Finset.card_pair hij]
+    omega
+  have hn : 2 ≤ n := by
+    have := Finset.card_pos.2 ⟨k, hk⟩
+    omega
+  have hdim : dimH (affineSpan ℝ (K.points '' (S : Set (Fin (n + 1)))) : Set E) <
+      ((n - 1 : ℕ) : ℝ≥0) := by
+    rw [Real.Convex.dimH_eq_finrank_vectorSpan (AffineSubspace.convex _) h,
+      ← AffineSubspace.direction_eq_vectorSpan, direction_affineSpan, ← Finset.coe_image]
+    have := finrank_vectorSpan_image_finset_le ℝ K.points S (n := n - 2) (by omega)
+    exact_mod_cast (show finrank ℝ (vectorSpan ℝ (S.image K.points : Set E)) < n - 1 by omega)
+  have h0 := hausdorffMeasure_of_dimH_lt hdim
+  rw [NNReal.coe_natCast] at h0
+  rw [Measure.euclideanHausdorffMeasure_def, smul_apply, measure_mono_null hsub h0, smul_zero]
+
+end Affine.Simplex

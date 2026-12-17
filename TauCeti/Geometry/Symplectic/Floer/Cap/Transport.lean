@@ -119,7 +119,11 @@ writes the transported cap as the class of one path of loops at the base point o
 continuously with `μ`, so they are homotopic. When the ends `γ₁ μ` move too, the same paths of
 loops represent the transported caps and, read as loops in `X`, vary continuously with `μ`
 (`TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`), so that the transported
-caps can be fed into the previous statement.
+caps can be fed into the previous statement. Two such continuous families of caps `d μ`, `d' μ` of
+loops `γ μ` that move with `μ` have the same difference of cap classes at `μ = 0` and `μ = 1`
+(`TauCeti.Floer.SphericalCapClass.mk_vsub_mk_eq_of_continuous`): the loops `γ μ`, followed from `μ`
+to `1`, form a continuous family of free homotopies ending at `γ 1`, along which both caps are
+transported to their values at `1`, and transport preserves differences of cap classes.
 
 ## Main definitions
 
@@ -165,6 +169,8 @@ caps can be fed into the previous statement.
 * `TauCeti.Floer.RawCap.transportAlong_symm_transportAlong`,
   `TauCeti.Floer.SphericalCapClass.transportAlong_symm_transportAlong`: transport along the
   reversed homotopy undoes transport along a free homotopy of loops.
+* `TauCeti.Floer.SphericalCapClass.mk_vsub_mk_eq_of_continuous`: two continuous families of caps
+  of a moving loop differ by a constant class.
 * `TauCeti.Floer.SphericalCapClass.ofDisc_of_forall_eq`: the cap class of a based disc.
 * `TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`:
   transport commutes with gluing along a pair of pants.
@@ -1010,6 +1016,55 @@ theorem transportAlong_symm_transportAlong
     (q : SphericalCapClass ω c γ₀) : transportAlong F.symm (transportAlong F q) = q := by
   induction q using induction_on with | h D =>
   rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_symm_transportAlong]
+
+/-- **Two continuous families of caps of a moving loop differ by a constant class.** Let `d μ` and
+`d' μ`, for `μ ∈ [0, 1]`, be paths of loops from loops `γ μ` at moving base points `x μ` to the
+constant loops, both continuous jointly in `μ` and their two variables. Then the class of the
+period group by which the cap classes of `d' μ` and `d μ` differ is the same for `μ = 0` and
+`μ = 1`. This is used to show that classes assembled from moving pieces are constant along
+continuous families. -/
+theorem mk_vsub_mk_eq_of_continuous {x : I → X} {γ : ∀ μ, Ω X (x μ)}
+    (d d' : ∀ μ, Path (γ μ) (Path.refl (x μ)))
+    (hd : Continuous fun q : I × I × I ↦ d q.1 q.2.1 q.2.2)
+    (hd' : Continuous fun q : I × I × I ↦ d' q.1 q.2.1 q.2.2) :
+    mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d' 0))) -ᵥ
+        mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 0))) =
+      mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d' 1))) -ᵥ
+        mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 1))) := by
+  -- The loops `γ μ` are the starts of the paths of loops `d μ`.
+  have hγ : Continuous fun w : I × I ↦ γ w.1 w.2 :=
+    (hd.comp (continuous_fst.prodMk ((continuous_const (y := (0 : I))).prodMk
+      continuous_snd))).congr fun w ↦ by simp
+  -- The time `(1 - s) μ + s` runs from `μ` to `1`.
+  let ρ : I → I → I := fun μ s ↦ Set.Icc.convexComb μ 1 s
+  have hρ : Continuous fun q : I × I ↦ ρ q.1 q.2 :=
+    Set.Icc.continuous_convexComb_prod.comp
+      (continuous_fst.prodMk (continuous_const.prodMk continuous_snd))
+  have hρ₀ (μ : I) : ρ μ 0 = μ := Set.Icc.convexComb_zero μ 1
+  have hρ₁ (μ : I) : ρ μ 1 = 1 := Set.Icc.convexComb_one μ 1
+  -- The loops from `γ μ` to `γ 1` form a continuous family of free homotopies of loops.
+  let H : ∀ μ, HomotopyWith (γ μ).toContinuousMap (γ 1).toContinuousMap fun g => g 0 = g 1 :=
+    fun μ ↦
+      { toFun := fun q ↦ γ (ρ μ q.1) q.2
+        continuous_toFun := hγ.comp ((hρ.comp (continuous_const.prodMk continuous_fst)).prodMk
+          continuous_snd)
+        map_zero_left := fun t ↦ congrArg (fun ν ↦ γ ν t) (hρ₀ μ)
+        map_one_left := fun t ↦ congrArg (fun ν ↦ γ ν t) (hρ₁ μ)
+        prop' := fun s ↦ by simp }
+  have hH : Continuous fun q : I × I × I ↦ H q.1 q.2 :=
+    hγ.comp ((hρ.comp (continuous_fst.prodMk continuous_snd.fst)).prodMk continuous_snd.snd)
+  have hH₁ : H 1 = HomotopyWith.refl (P := fun g : C(I, X) => g 0 = g 1) (γ 1).toContinuousMap
+      ((γ 1).source.trans (γ 1).target.symm) :=
+    HomotopyWith.ext fun q ↦ congrArg (fun ν ↦ γ ν q.2) (Set.Icc.convexComb_eq 1 q.1)
+  -- Both caps are transported along `H 0` to their values at `μ = 1`.
+  have hT (e : ∀ μ, Path (γ μ) (Path.refl (x μ)))
+      (he : Continuous fun q : I × I × I ↦ e q.1 q.2.1 q.2.2) :
+      mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e 1))) =
+        transportAlong (H 0)
+          (mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e 0)))) := by
+    rw [transportAlong_mk, RawCap.transportAlong_fromPath_mk_eq_of_continuous e he H hH, hH₁,
+      RawCap.transportAlong_refl]
+  rw [hT d hd, hT d' hd', transportAlong_vsub_transportAlong]
 
 variable [PathConnectedSpace X]
 

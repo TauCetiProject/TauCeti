@@ -195,11 +195,7 @@ theorem adjSpectrum_lineGraph_of_isRegular {k : ℕ} (hG : G.IsRegularOfDegree k
     rw [hA2.roots_charpoly_eq_eigenvalues₀, hA.eigenvalues₀_add_smul_one 2 hA2, adjSpectrum_def,
       adjEigenvalues_def, Multiset.map_map]
     exact Multiset.map_congr rfl fun i _ ↦ by simp [Pi.add_apply]
-  -- For a `k`-regular graph, the signless Laplacian eigenvalues are `k + θ`.
-  have hQ : G.signlessLapSpectrum = G.adjSpectrum.map (fun θ ↦ (k : ℝ) + θ) := by
-    rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, adjSpectrum_def, Multiset.map_map]
-    exact Multiset.map_congr rfl fun i _ ↦ (hG.lapEigenvalues_eq G i).2
-  rw [hL, hQ] at hroots
+  rw [hL, hG.signlessLapSpectrum_eq_map_adjSpectrum] at hroots
   have h := congrArg (Multiset.map fun x : ℝ ↦ x - 2) hroots
   simp only [Multiset.map_map, Multiset.map_add, Multiset.map_replicate, Function.comp_def,
     add_sub_cancel_right, Multiset.map_id', zero_sub] at h

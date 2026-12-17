@@ -274,6 +274,16 @@ theorem integrableOn_hypergeometricLoopInfinityRay (a b c z : ℂ) (hbc : b.re <
   exact (intervalIntegrable_iff_integrableOn_Ioo_of_le hρ1.le).mp
     (intervalIntegrable_eulerIntegrand_right a hbc hz hρ hρ1.le)
 
+/-- On the cut plane, the ray kernel is absolutely integrable on the whole half-line `(0, ∞)`
+when `0 < b.re < c.re`. -/
+theorem integrableOn_Ioi_zero_hypergeometricLoopInfinityRay (a : ℂ) {b c z : ℂ}
+    (hb : 0 < b.re) (hbc : b.re < c.re) (hz : 1 - z ∈ slitPlane) :
+    IntegrableOn (hypergeometricLoopInfinityRay a b c z) (Ioi 0) := by
+  simpa only [sub_zero, zero_div] using
+    (integrableOn_hypergeometricLoopInfinityRay_iff a b c z zero_lt_one).mpr
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp
+        (intervalIntegrable_eulerIntegrand a hb hbc hz))
+
 /-- For `0 < ρ < 1`, the derivative-weighted circular integrand is integrable on every
 finite angle interval on which the affine factor `1 - z * circleMap 0 ρ θ` has no zeros.
 Principal powers can jump across branch cuts, but their norms are bounded on such intervals. -/
