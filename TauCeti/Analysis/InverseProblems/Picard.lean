@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InverseProblems.GeneralizedInverse
 public import TauCeti.Analysis.InverseProblems.SingularSystem
 public import TauCeti.Analysis.Normed.Operator.Compact.ClosedRange
-import TauCeti.Analysis.Normed.Module.AddMonoidHom
 
 /-!
 # The Picard series for the generalized inverse
@@ -83,17 +82,6 @@ arbitrarily large minimal-norm solutions. -/
 theorem IsCompactOperator.exists_norm_lt_lt_norm_generalizedInverse (hK : IsCompactOperator K)
     (hinf : ¬ FiniteDimensional 𝕜 K.range) {δ : ℝ} (hδ : 0 < δ) (M : ℝ) :
     ∃ y : (generalizedInverse K).domain, (y : Y) ∈ K.range ∧ ‖(y : Y)‖ < δ ∧
-      M < ‖generalizedInverse K y‖ := by
-  have hdisc : ¬ Continuous (generalizedInverse K) :=
-    mt ((continuous_generalizedInverse_iff K).trans hK.isClosed_range_iff_finiteDimensional).mp hinf
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  obtain ⟨y, hy, hM⟩ := (generalizedInverse K).toFun.toAddMonoidHom
-    |>.exists_norm_lt_lt_norm_of_not_continuous hdisc hδ M
-  -- Discard the orthogonal residual. The remaining datum lies in the range and has smaller
-  -- or equal norm, with the same minimal-norm solution.
-  have hx := (generalizedInverse_apply_mem y).1
-  refine ⟨⟨_, apply_mem_domain_generalizedInverse hx⟩, K.mem_range_self _, ?_, ?_⟩
-  · rw [Subtype.coe_mk, apply_generalizedInverse]
-    exact (norm_starProjection_apply_le _ _).trans_lt hy
-  · rw [generalizedInverse_apply_apply_of_mem_orthogonal_ker hx]
-    exact hM
+      M < ‖generalizedInverse K y‖ :=
+  TauCeti.exists_norm_lt_lt_norm_generalizedInverse
+    (mt hK.isClosed_range_iff_finiteDimensional.mp hinf) hδ M
