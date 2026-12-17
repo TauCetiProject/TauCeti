@@ -80,15 +80,6 @@ namespace TauCeti.Sporadic.Co2
 
 open IntegralLattice MulAction TauCeti.Representation
 
-/-- The minimal vector `(2, 2, 0, …, 0)` has inner product `4` with itself. -/
-private theorem form_fixedVector_fixedVector :
-    leechLattice.form (fixedVector : Fin 24 → ℚ) fixedVector = 4 :=
-  (leechLattice.norm_apply _).symm.trans (mem_vectorsOfNorm.mp fixedVector_mem_vectorsOfNorm)
-
-/-- The minimal vector `(2, 2, 0, …, 0)` is not zero. -/
-private theorem fixedVector_ne_zero : (fixedVector : Fin 24 → ℚ) ≠ 0 := fun h ↦ by
-  simpa [h] using form_fixedVector_fixedVector
-
 /-! ### The representation of the model on the ambient space of the Leech lattice -/
 
 /-- **The representation of the model of `Co₂` on the ambient space of the Leech lattice**: an
@@ -160,7 +151,7 @@ noncomputable def prodEquivSelfAdjointRepresentation :
       isInvariantForm_leechRepresentation.selfAdjointRepresentation :=
   isInvariantForm_leechRepresentation.prodEquivSelfAdjointRepresentation
     fixedVector_mem_invariants_leechRepresentation leechLattice.isSymm
-    (form_fixedVector_fixedVector.trans_ne (by norm_num)) (by simp)
+    (leechLattice_form_fixedVector_fixedVector.trans_ne (by norm_num)) (by simp)
 
 /-- The decomposition of the restriction of `300_x` to the model of `Co₂` maps `(a, b, w, T)` to
 the endomorphism `a + b B(v, ·) v + (B(v, ·) w + B(w, ·) v) + T`, for the form `B` of the Leech
@@ -187,7 +178,7 @@ theorem coe_prodEquivSelfAdjointRepresentation_apply
 the Leech lattice has dimension `23`. -/
 theorem finrank_orthogonal_span_singleton_fixedVector :
     Module.finrank ℚ (leechLattice.form.orthogonal (ℚ ∙ (fixedVector : Fin 24 → ℚ))) = 23 :=
-  Co0.finrank_orthogonal_span_singleton fixedVector_ne_zero
+  Co0.finrank_orthogonal_span_singleton coe_fixedVector_ne_zero
 
 /-- **The constituent of dimension `23` is irreducible.** The representation of the model of
 `Co₂` on the orthogonal complement of the minimal vector `(2, 2, 0, …, 0)` in the ambient space
@@ -203,7 +194,7 @@ theorem isIrreducible_orthogonalRepresentation :
     have hv : (fixedVector : Fin 24 → ℚ) ∉ U := fun hvU ↦ by
       have h := LinearMap.BilinForm.mem_orthogonal_iff.mp (hU hvU) _
         (Submodule.mem_span_singleton_self _)
-      rw [form_fixedVector_fixedVector] at h
+      rw [leechLattice_form_fixedVector_fixedVector] at h
       norm_num at h
     have hU' : ∀ g : Co0, g (fixedVector : Fin 24 → ℚ) = fixedVector → ∀ x ∈ U, g x ∈ U :=
       forall_leechIsometryHom_iff.mp fun h x hx ↦ by
@@ -220,7 +211,7 @@ annihilating the minimal vector `(2, 2, 0, …, 0)` make up a space of dimension
 theorem finrank_tracelessSelfAdjointSubmodule_fixedVector :
     Module.finrank ℚ
       (leechLattice.form.tracelessSelfAdjointSubmodule (fixedVector : Fin 24 → ℚ)) = 275 :=
-  Co0.finrank_tracelessSelfAdjointSubmodule fixedVector_ne_zero
+  Co0.finrank_tracelessSelfAdjointSubmodule coe_fixedVector_ne_zero
 
 /-- **The constituent of dimension `275` is irreducible.** The representation of the model of
 `Co₂` by conjugation on the traceless self-adjoint endomorphisms of the ambient space of the
