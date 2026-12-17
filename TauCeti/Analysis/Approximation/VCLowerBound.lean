@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Lipschitz
+public import TauCeti.Analysis.Approximation.LipBall
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
+import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 
 /-!
 # A lower bound for approximation from classes of bounded VC dimension
@@ -21,11 +22,6 @@ On `[0, 1]` the `m + 1` equally spaced nodes `j / m` give a function `f` in the 
 at uniform distance at least `1 / (2 m + 1)` from every member of a class of VC dimension at most
 `m`. This bounds from below the rate of approximation by any nonlinear class, such as neural
 networks of a given architecture, in terms of its VC dimension alone.
-
-## Main definitions
-
-* `TauCeti.lipBall`: the unit ball of `Lip 1` on `[0, 1]`, for the sum of the bound and the
-  Lipschitz constant.
 
 ## Main results
 
@@ -47,45 +43,6 @@ open Set
 open scoped NNReal
 
 namespace TauCeti
-
-/-! ### The unit ball of `Lip 1` -/
-
-/-- The unit ball of `Lip 1` on `[0, 1]` for the norm `‖f‖_C + |f|_Lip`: the functions `f : ℝ → ℝ`
-that are bounded on `[0, 1]` by some `M` and have there some Lipschitz constant `L`, with
-`M + L ≤ 1`. Nothing is asked of `f` off `[0, 1]`. -/
-def lipBall : Set (ℝ → ℝ) :=
-  {f | ∃ M L : ℝ, 0 ≤ M ∧ 0 ≤ L ∧ M + L ≤ 1 ∧ (∀ x ∈ Icc (0 : ℝ) 1, |f x| ≤ M) ∧
-    ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |f x - f y| ≤ L * |x - y|}
-
-/-- Membership in the unit ball of `Lip 1` on `[0, 1]`: a bound `M` and a Lipschitz constant `L` on
-`[0, 1]` with `M + L ≤ 1`. -/
-theorem mem_lipBall_iff {f : ℝ → ℝ} :
-    f ∈ lipBall ↔ ∃ M L : ℝ, 0 ≤ M ∧ 0 ≤ L ∧ M + L ≤ 1 ∧ (∀ x ∈ Icc (0 : ℝ) 1, |f x| ≤ M) ∧
-      ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |f x - f y| ≤ L * |x - y| :=
-  Iff.rfl
-
-/-- A function in the unit ball of `Lip 1` is bounded by `1` on `[0, 1]`. -/
-theorem abs_le_one_of_mem_lipBall {f : ℝ → ℝ} (hf : f ∈ lipBall) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    |f x| ≤ 1 := by
-  obtain ⟨M, L, -, hL, hML, hM, -⟩ := mem_lipBall_iff.1 hf
-  linarith [hM x hx]
-
-/-- A function in the unit ball of `Lip 1` is `1`-Lipschitz on `[0, 1]`. -/
-theorem lipschitzOnWith_one_of_mem_lipBall {f : ℝ → ℝ} (hf : f ∈ lipBall) :
-    LipschitzOnWith 1 f (Icc 0 1) := by
-  obtain ⟨M, L, hM, -, hML, -, hL⟩ := mem_lipBall_iff.1 hf
-  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-  rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one]
-  exact (hL x hx y hy).trans (mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _))
-
-/-- The constant `c` is in the unit ball of `Lip 1` if and only if `|c| ≤ 1`. -/
-@[simp]
-theorem const_mem_lipBall_iff {c : ℝ} : (fun _ ↦ c) ∈ lipBall ↔ |c| ≤ 1 :=
-  ⟨fun h ↦ abs_le_one_of_mem_lipBall h (left_mem_Icc.2 zero_le_one), fun h ↦
-    mem_lipBall_iff.2 ⟨|c|, 0, abs_nonneg c, le_rfl, by rwa [add_zero], fun _ _ ↦ le_rfl,
-      fun _ _ _ _ ↦ by rw [sub_self, abs_zero, zero_mul]⟩⟩
-
-/-! ### The lower bound -/
 
 variable {X : Type*} [PseudoMetricSpace X]
 
@@ -113,19 +70,20 @@ theorem exists_lipschitzWith_far_of_vcDimSet_lt_card {F : Set (X → ℝ)} {s : 
     · have h1 := hs hx hy hxy
       rw [Real.dist_eq]
       split_ifs <;> rw [abs_le] <;> constructor <;> linarith
-  obtain ⟨f, hf, hfs⟩ := hlip.extend_real
-  refine ⟨fun x ↦ max (-h) (min h (f x)), (hf.const_min h).const_max (-h), fun x ↦
-    abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩, fun g hg ↦ ?_⟩
+  obtain ⟨f, hf, hfs, hfI⟩ := hlip.extend_real_mem_Icc (neg_le_self hh) fun x _ ↦ by
+    split_ifs
+    · exact right_mem_Icc.2 (neg_le_self hh)
+    · exact left_mem_Icc.2 (neg_le_self hh)
+  refine ⟨f, hf, fun x ↦ abs_le.2 (hfI x), fun g hg ↦ ?_⟩
   obtain ⟨x, hx, hgx⟩ := hu g hg
   refine ⟨x, hx, ?_⟩
   have hfx : f x = if x ∈ u then h else -h := (hfs hx).symm
-  simp only [hfx]
   by_cases hxu : x ∈ u
   · have hgx : g x ≤ 0 := not_lt.1 fun hpos ↦ hgx (iff_of_true hpos hxu)
-    rw [ite_eq_left hxu, min_self, max_eq_right (by linarith)]
+    rw [hfx, ite_eq_left hxu]
     exact le_abs.2 (Or.inl (by linarith))
   · have hgx : 0 < g x := not_le.1 fun hneg ↦ hgx (iff_of_false hneg.not_gt hxu)
-    rw [ite_eq_right hxu, min_eq_right (by linarith), max_self]
+    rw [hfx, ite_eq_right hxu]
     exact le_abs.2 (Or.inr (by linarith))
 
 /-- **Approximation of the unit ball of `Lip 1` from a class of bounded VC dimension.** If the
