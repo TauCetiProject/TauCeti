@@ -72,34 +72,6 @@ private lemma eq_of_mem_of_isAtom {A B : Finset V}
   have h4 : #(A \ B) < #A := card_lt_card ⟨sdiff_subset, fun h ↦ by simpa [hxB] using h hxA⟩
   omega
 
-/-- If every vertex of a nonempty set `A` has degree at least `k` and a neighbour outside `A`,
-then `A` has at least `k` boundary pairs: there are at least `|A|` of them, and at least
-`|A| (k - |A| + 1)` since each vertex has at most `|A| - 1` neighbours inside `A`. -/
-private lemma le_card_edgeBoundary_of_forall_exists {A : Finset V} {k : ℕ} (hA : A.Nonempty)
-    (hdeg : ∀ x ∈ A, k ≤ G.degree x) (hout : ∀ x ∈ A, ∃ y, (x, y) ∈ G.edgeBoundary A) :
-    k ≤ #(G.edgeBoundary A) := by
-  have hsum := G.sum_degree_eq_card_interedges_add_card_edgeBoundary A
-  have hsum' : #A * k ≤ ∑ x ∈ A, G.degree x := by
-    simpa [mul_comm] using card_nsmul_le_sum A (fun x ↦ G.degree x) k hdeg
-  have hinner : #(G.interedges A A) ≤ #A.offDiag :=
-    card_le_card fun p hp ↦ by
-      rw [mem_interedges_iff] at hp
-      exact mem_offDiag.2 ⟨hp.1, hp.2.1, hp.2.2.ne⟩
-  rw [offDiag_card] at hinner
-  have hA_le : #A ≤ #(G.edgeBoundary A) :=
-    card_le_card_of_surjOn Prod.fst fun x hx ↦ by
-      obtain ⟨y, hy⟩ := hout x hx
-      exact ⟨(x, y), hy, rfl⟩
-  -- With `|A| = a + 1` and `|∂A| < k`: `(a + 1) k ≤ (a + 1) a + |∂A|` contradicts `a + 2 ≤ k`.
-  obtain ⟨a, ha⟩ := Nat.exists_eq_add_one_of_ne_zero hA.card_pos.ne'
-  rw [ha] at hsum' hinner hA_le
-  by_contra! hlt
-  have hk : a * (a + 2) ≤ a * k := Nat.mul_le_mul_left a (by omega)
-  have hsq : (a + 1) * (a + 1) - (a + 1) = a * (a + 1) := by
-    rw [Nat.mul_add_one, Nat.add_sub_cancel, Nat.mul_comm]
-  rw [hsq] at hinner
-  nlinarith
-
 /-- **Mader's theorem** (Godsil–Royle, Theorem 3.3.2). In a finite preconnected vertex-transitive
 graph, every nonempty proper vertex set `S` has at least `deg v` boundary pairs, for any vertex
 `v`: the edge connectivity equals the degree. -/
