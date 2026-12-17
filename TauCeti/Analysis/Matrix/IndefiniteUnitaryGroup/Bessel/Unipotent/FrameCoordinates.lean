@@ -18,8 +18,9 @@ This lets one restrict the frame block in an integral while leaving the other en
 
 ## Provenance
 
-The frame variables are those of `New.lintegral_mul_le_of_frameMatrix_le` in [ShortProof],
-`New/Spanning/Bessel/SobolevBound.lean`. Here we split the matrix entries directly, before
+[ShortProof] is lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
+The frame variables come from `New.lintegral_mul_le_of_frameMatrix_le` in
+`grh/src/New/Spanning/Bessel/SobolevBound.lean`. Here we split the matrix entries before
 changing variables in each fiber to multiplication by elements of the frame fixer.
 -/
 
@@ -41,22 +42,21 @@ private def frameIndex (ϱ : ℕ) (κ : Type*) :
     | .inr (.inl (a, i)) => ⟨(a, .inr (.inl (.inl i))), by simp; omega⟩
     | .inr (.inr ⟨(a, b), h⟩) => ⟨(a, .inr (.inr b)),
         by dsimp only at h; simp; omega⟩
-  invFun := by
-    rintro ⟨⟨a, j⟩, h⟩
-    rcases j with b | (i | ⟨⟩) | b <;> simp at h
-    · exact .inl ⟨(a.castSucc, b.castSucc), by simp; omega⟩
-    · exact .inr (.inl (a, i))
-    · exact .inl ⟨(a.castSucc, Fin.last ϱ), Fin.castSucc_lt_last a⟩
-    · exact .inr (.inr ⟨(a, b), by dsimp only; omega⟩)
+  invFun
+    | ⟨(a, .inl b), h⟩ => .inl ⟨(a.castSucc, b.castSucc), by
+        simp at h
+        simp
+        omega⟩
+    | ⟨(a, .inr (.inl (.inl i))), _⟩ => .inr (.inl (a, i))
+    | ⟨(a, .inr (.inl (.inr ⟨⟩))), _⟩ =>
+        .inl ⟨(a.castSucc, Fin.last ϱ), Fin.castSucc_lt_last a⟩
+    | ⟨(a, .inr (.inr b)), h⟩ => .inr (.inr ⟨(a, b), by
+        simp at h
+        dsimp only
+        omega⟩)
   left_inv := by
     rintro (⟨⟨a, b⟩, h⟩ | ⟨a, i⟩ | ⟨⟨a, b⟩, h⟩)
-    · dsimp only
-      -- Revert the position proof so the column can be rewritten under the dependent match.
-      generalize_proofs ha _ _ _ hp
-      revert hp
-      cases b using Fin.lastCases
-      · rw [besselFrame_last]; exact fun _ ↦ rfl
-      · rw [besselFrame_castSucc]; exact fun _ ↦ rfl
+    · cases b using Fin.lastCases <;> simp [BesselIndex.z]
     · rfl
     · rfl
   right_inv := by
@@ -110,6 +110,8 @@ theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :
     MeasurePreserving (besselUFrameFreeEntries (ϱ := ϱ) (κ := κ) hN)
       (besselUVolume ϱ κ N) volume := by
   have hc := measurePreserving_curry fun (_ : Fin ϱ) (_ : κ) ↦ (volume : Measure ℂ)
+  -- Coercing trans gives function composition (MeasurableEquiv.coe_trans).
+  -- The underlying functions of prodCongr and refl are Prod.map and id by definition.
   refine (measurePreserving_besselUFreeEntriesMeasurableEquiv hN).trans ?_
   unfold splitEntries
   dsimp only
@@ -119,12 +121,12 @@ theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :
       ((volume_measurePreserving_sumPiEquivProdPi _).trans <| (MeasurePreserving.id _).prod <|
         (volume_measurePreserving_sumPiEquivProdPi _).trans <| hc.prod (MeasurePreserving.id _))
   · refine MeasurePreserving.trans (μb := volume) volume_preserving_prodAssoc ?_
-    -- Resolve finiteness of the factors before assembling the nested product.
+    -- Without local instances for the two complex factors, SFinite search for the
+    -- nested product fails. The real diagonal factor is inferred directly.
     have : SigmaFinite (volume : Measure (Fin ϱ → κ → ℂ)) := inferInstance
     have : SigmaFinite (volume : Measure (FinStrictUpper ϱ → ℂ)) := inferInstance
-    have last := (MeasurePreserving.id (volume : Measure (FinStrictUpper (ϱ + 1) → ℂ))).prod
+    exact (MeasurePreserving.id (volume : Measure (FinStrictUpper (ϱ + 1) → ℂ))).prod
       (measurePreserving_prodAssoc (volume : Measure (Fin ϱ → κ → ℂ))
         (volume : Measure (FinStrictUpper ϱ → ℂ)) (volume : Measure (Fin ϱ → ℝ)))
-    exact last
 
 end TauCeti
