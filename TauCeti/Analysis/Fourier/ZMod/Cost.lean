@@ -16,8 +16,8 @@ import TauCeti.Data.ZMod.FinEquiv
 We count real multiplications and additions, in that order, for sparse matrix-vector
 products. Permutations are free. Each butterfly row needs one complex addition, and each
 twiddle block has a half-block of roots of unity whose cost depends on their orders.
-`TauCeti.factorizationCost_sandeTukeyFactors` gives the exact counts for lengths at least
-four, while `TauCeti.factorizationCost_sandeTukeyFactors_zero` and
+`TauCeti.factorizationCost_sandeTukey_and_cooleyTukey` gives both algorithms’ exact counts
+for lengths at least four, while `TauCeti.factorizationCost_sandeTukeyFactors_zero` and
 `TauCeti.factorizationCost_sandeTukeyFactors_one` cover lengths one and two. By
 `TauCeti.factorizationCost_cooleyTukeyFactors` the transposed algorithm costs the same at
 every length.
@@ -192,11 +192,19 @@ private theorem partialCost_add {t n : ℕ} (hn : n + 2 ≤ t) :
       simp only [Prod.snd_add, mul_add] at h₁ h₂ ⊢
       omega
 
-/-- For `t ≥ 2` the Sande–Tukey FFT of length `N = 2 ^ t` uses
+/-- Cooley–Tukey has the same cost as Sande–Tukey, including lengths one and two. -/
+@[simp] theorem factorizationCost_cooleyTukeyFactors (t : ℕ) :
+    (cooleyTukeyFactors t).factorizationCost = (sandeTukeyFactors t).factorizationCost := by
+  rw [cooleyTukeyFactors_eq_reverse, List.factorizationCost_reverse]
+
+/-- For `t ≥ 2` the Sande–Tukey and Cooley–Tukey FFTs of length `N = 2 ^ t` each use
 `3Nt/2 - 5N + 8` real multiplications and `7Nt/2 - 5N + 8` real additions. -/
-theorem factorizationCost_sandeTukeyFactors {t : ℕ} (ht : 2 ≤ t) :
-    ((sandeTukeyFactors t).factorizationCost.1 : ℤ) = 3 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 ∧
-    ((sandeTukeyFactors t).factorizationCost.2 : ℤ) = 7 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 := by
+theorem factorizationCost_sandeTukey_and_cooleyTukey {t : ℕ} (ht : 2 ≤ t) :
+    (((sandeTukeyFactors t).factorizationCost.1 : ℤ) = 3 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 ∧
+     ((sandeTukeyFactors t).factorizationCost.2 : ℤ) = 7 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8) ∧
+    (((cooleyTukeyFactors t).factorizationCost.1 : ℤ) = 3 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 ∧
+     ((cooleyTukeyFactors t).factorizationCost.2 : ℤ) = 7 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8) := by
+  rw [factorizationCost_cooleyTukeyFactors, and_self]
   have hp := partialCost_add (n := t - 2) (t := t) (by omega)
   rw [Nat.sub_add_cancel ht, Nat.sub_self, pow_zero, mul_one] at hp
   have he : (sandeTukeyFactors t).factorizationCost = partialCost t t := by
@@ -220,10 +228,5 @@ theorem factorizationCost_sandeTukeyFactors {t : ℕ} (ht : 2 ≤ t) :
     simp [sandeTukeyFactors_def, partialCost]
   rw [h, partialCost_succ (by omega), mulVecCost_twiddleMatrix_eq_zero (by omega)]
   simp [partialCost]
-
-/-- Cooley–Tukey has the same cost as Sande–Tukey, including lengths one and two. -/
-@[simp] theorem factorizationCost_cooleyTukeyFactors (t : ℕ) :
-    (cooleyTukeyFactors t).factorizationCost = (sandeTukeyFactors t).factorizationCost := by
-  rw [cooleyTukeyFactors_eq_reverse, List.factorizationCost_reverse]
 
 end TauCeti
