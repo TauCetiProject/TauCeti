@@ -37,7 +37,7 @@ Consequently the decomposition rows span: for pairwise non-isomorphic simple `k[
   at the level of `G₀(K[G])`: the unit is induced from elementary subgroups.
 * `TauCeti.decompositionMap_surjective_of_isElementary`: surjectivity of the decomposition
   map for an elementary group, at the residue prime.
-* `TauCeti.decompositionMap_surjective_of_charZero_residue`: surjectivity of the
+* `TauCeti.decompositionMap_surjective_of_charZero_residueField`: surjectivity of the
   decomposition map when the residue field has characteristic zero.
 * `TauCeti.decompositionMap_surjective`: surjectivity of the decomposition map for a general
   finite group, in any residue characteristic.
@@ -138,7 +138,7 @@ private theorem exists_decompositionMap_eq_of_isSimpleModule_of_charZero
 field of `O` has characteristic zero, every simple module over it is the reduction of a
 lattice with simple generic fibre, so every simple class of `G₀(k[G])` lies in the range of
 the decomposition map, and the map is surjective. -/
-theorem decompositionMap_surjective_of_charZero_residue
+theorem decompositionMap_surjective_of_charZero_residueField
     [CharZero (IsLocalRing.ResidueField O)] :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := G)) := by
   have : IsArtinianRing (IsLocalRing.ResidueField O)[G] :=
@@ -207,14 +207,14 @@ theorem decompositionMap_surjective {ζ : K}
     (hζ : IsPrimitiveRoot ζ (Monoid.exponent G)) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := G)) := by
   by_cases h0 : CharZero (IsLocalRing.ResidueField O)
-  · exact decompositionMap_surjective_of_charZero_residue (O := O) (K := K)
+  · exact decompositionMap_surjective_of_charZero_residueField (O := O) (K := K)
   · obtain ⟨p, hp⟩ := CharP.exists (IsLocalRing.ResidueField O)
     have : CharP (IsLocalRing.ResidueField O) p := hp
     rcases CharP.char_is_prime_or_zero (IsLocalRing.ResidueField O) p with hprime | rfl
     · have : Fact p.Prime := ⟨hprime⟩
       exact decompositionMap_surjective_of_charP (O := O) (K := K) hζ
     · have : CharZero (IsLocalRing.ResidueField O) := CharP.charP_to_charZero _
-      exact decompositionMap_surjective_of_charZero_residue (O := O) (K := K)
+      exact decompositionMap_surjective_of_charZero_residueField (O := O) (K := K)
 
 end SurjectiveCases
 
