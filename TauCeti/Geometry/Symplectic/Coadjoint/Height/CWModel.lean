@@ -14,7 +14,7 @@ import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Plane
 /-!
 # The CW model of a coadjoint orbit
 
-Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
+Let `T` be a torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
 `W = N(T) / T`, let `B` be an `Ad`-invariant bilinear form on `𝔤` with trivial left radical, and
 let `𝔤 = t + Σ F_i` be a root-plane decomposition over the image `t` of `𝔱`, with planes `F_i` of
 dimension two and roots `α_i : t → ℝ`. For `μ ∈ 𝔱` let `O_μ = G ⧸ G_ν` be the coadjoint orbit of
@@ -37,10 +37,9 @@ integral homology and cohomology. Write `S_m ⊆ W / W_μ` for the set of cosets
   bijection with `S_m`
   (`exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation`, in the
   namespace `TauCeti.IsRootPlaneDecomposition`). So the cells are indexed by `W / W_μ`, one for
-  each critical point of `f_X`, and all of them have even dimension. For an `Ad`-invariant inner
-  product, which always admits a root-plane decomposition with a regular element, this gives a
-  finite CW model of `O_μ` whose cells are in bijection with `W / W_μ` and which has no cells of
-  odd dimension
+  each critical point of `f_X`, and all of them have even dimension. For a maximal torus and an
+  `Ad`-invariant inner product, the same description of the cells holds without choosing a
+  root-plane decomposition or a regular height
   (`TauCeti.Lie.exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation`).
 * **Integral homology is free on `S_m`.** Since no two indices differ by one, the cellular
   differentials vanish and `H_m(O_μ; ℤ)` is isomorphic to the free abelian group on `S_m`

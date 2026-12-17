@@ -138,10 +138,10 @@ namespace TauCeti.IsRootPlaneDecomposition
 variable {ι : Type*} {α : ι → Dual ℝ t} {F : ι → Submodule ℝ (GroupLieAlgebra I G)}
   {J : (i : ι) → End ℝ (F i)}
 
-/-- **A regular height attains its maximum at a Weyl group point.** Suppose the Lie algebra
-of the torus `T` contains `t` and no root of a nonzero plane vanishes at `X ∈ t`. For `μ ∈ 𝔱`, some
-Weyl group element `w` satisfies `f_X(y) ≤ ⟨B (e (w μ)), X⟩` for every point `y` of the coadjoint
-orbit of `B (e μ)`. -/
+/-- **A regular height attains its maximum at a Weyl group point.** Let `T` be a torus of a
+compact Lie group and `B` an `Ad`-invariant form, possibly degenerate. Suppose `t ⊆ e(𝔱)` and no
+root of a nonzero plane vanishes at `X ∈ t`. For `μ ∈ 𝔱`, some Weyl group element `w` satisfies
+`f_X(y) ≤ ⟨B (e (w μ)), X⟩` for every point `y` of the coadjoint orbit of `B (e μ)`. -/
 theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)

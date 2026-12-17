@@ -13,7 +13,7 @@ import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Plane
 /-!
 # The Poincaré polynomial and Euler characteristic of a coadjoint orbit
 
-Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
+Let `T` be a torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
 `W = N(T) / T`, let `B` be an `Ad`-invariant bilinear form on `𝔤` with trivial left radical, and
 let `𝔤 = t + Σ F_i` be a root-plane decomposition over the image `t` of `𝔱`, with planes `F_i` of
 dimension two and roots `α_i : t → ℝ`. For `μ ∈ 𝔱` let `O_μ = G ⧸ G_ν` be the coadjoint orbit of
@@ -51,15 +51,11 @@ The odd Betti numbers vanish
 formulas do not involve `k`, so the Betti numbers of a coadjoint orbit are the same over every
 division ring.
 
-The **Euler characteristic** of `O_μ` is the index `[W : W_μ]`: all Morse indices of `f_X` are even,
-so `χ(O_μ)` is the number of critical points of `f_X`
-(`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`), and these are
-indexed by `W / W_μ`
-(`TauCeti.IsRootPlaneDecomposition.card_criticalPoints_orbitMap_coadjointRepresentation`), so
-`χ(O_μ) = [W : W_μ]`
+The **Euler characteristic** of `O_μ` is the index `[W : W_μ]`. This formula also holds when the
+planes have arbitrary dimensions, `t ⊆ e(𝔱)` and `α_i(X) ≠ 0` for every nonzero plane
 (`TauCeti.IsRootPlaneDecomposition.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index`).
-Every `Ad`-invariant inner product admits such a root-plane decomposition with a regular element,
-so `χ(O_μ) = [W : W_μ]` holds with no choice of `t` or `X`
+For a maximal torus `T` and an `Ad`-invariant inner product, `χ(O_μ) = [W : W_μ]` holds without
+choosing a root-plane decomposition or a regular height
 (`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index`). When `W_μ` is
 trivial, this is `χ(O_μ) = |W|`
 (`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_card_normalizerQuotient`).
@@ -248,10 +244,11 @@ theorem card_stabilizer_smul_sum_monomial_bettiNumber_eq_sum_X_pow [Fintype T.no
       hsep hF ht μ hX j, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 omit [Fintype ι] in
-/-- **The Euler characteristic of a coadjoint orbit is `[W : W_μ]`.** In a root-plane
-decomposition with `t` contained in the Lie algebra of a torus `T`, assume no root of a nonzero
-plane vanishes at `X ∈ t`. The height is a Morse function with only even indices, so `χ` counts
-its critical points, which are indexed by `W / W_μ`. -/
+/-- **The Euler characteristic of a coadjoint orbit.** Let `T` be a torus of a compact Lie
+group, `B` an `Ad`-invariant form with trivial left radical and `𝔤 = t + Σ F_i` a root-plane
+decomposition with `t ⊆ e(𝔱)`. Suppose no root of a nonzero plane vanishes at `X ∈ t`. For
+`μ ∈ 𝔱`, the Euler characteristic of the coadjoint orbit of `B (e μ)` is the index `[W : W_μ]`
+of the stabilizer of `μ` in the Weyl group. -/
 theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
@@ -286,8 +283,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **The Euler characteristic of a coadjoint orbit is `[W : W_μ]`** (Bott). Let `T` be a maximal
 torus of a compact Lie group `G`, with Weyl group `W`, and let `B` be an `Ad`-invariant inner
 product on `𝔤`. For `μ` in the Lie algebra `𝔱` of `T`, the Euler characteristic of the coadjoint
-orbit of `B (e μ)` is the index of the stabilizer `W_μ` of `μ` in `W`: a regular Morse height on
-the orbit has only even indices and one critical point for each point of `W / W_μ`. -/
+orbit of `B (e μ)` is the index of the stabilizer `W_μ` of `μ` in `W`. -/
 theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hBs : B.IsSymm)
     (hpos : ∀ a, a ≠ 0 → 0 < B a a) (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)

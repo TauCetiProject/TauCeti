@@ -154,8 +154,8 @@ theorem isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_ap
   have hker : (lieAnnihilator ℝ (GroupLieAlgebra I G) (B q)).toSubmodule =
       LinearMap.ker (LieAlgebra.ad ℝ (GroupLieAlgebra I G) q) := by
     ext ξ
-    rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff, hD.apply_lie_eq_zero_iff,
-      LinearMap.mem_ker, LieAlgebra.ad_apply, ← lie_skew, neg_eq_zero]
+    rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff, ← lie_skew, map_neg]
+    simp [hD.apply_lie_eq_zero_iff]
   rw [Dual.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff_ker
       hB hq (by rw [hB.lie_apply_eq, hD.lie_eq_zero X.property q.property, map_zero]),
     hker, hD.ker_heightHessian_eq_ker_ad_iff]
@@ -185,7 +185,7 @@ theorem mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) ↔
       q ∈ t := by
   rw [ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff, hq, hB.lie_apply_eq,
-    ← lie_skew, map_neg, neg_eq_zero, hD.apply_lie_eq_zero_iff, ← lie_skew, neg_eq_zero]
+    hD.apply_lie_eq_zero_iff]
   exact ⟨hD.mem_of_lie_eq_zero hX, hD.lie_eq_zero X.property⟩
 
 /-- **The critical set of a regular height.** In a root-plane decomposition of `𝔤` for a

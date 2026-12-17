@@ -393,12 +393,11 @@ height Hessian picks out the `j`-th component, with factor `-α_j(p) α_j(X)`. -
 theorem heightHessian_add_sum_apply (hD : IsRootPlaneDecomposition B t α E J) (p X : t)
     {H : L} (hH : H ∈ t) {s : Finset ι} (a : ∀ i, E i) {j : ι} (hj : j ∈ s) (b : E j) :
     B.heightHessian p X (H + ∑ i ∈ s, (a i : L)) b = -(α j p * α j X * B (a j) b) := by
-  classical
-  rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH p.property,
-    zero_add, neg_inj, sum_lie, map_sum, LinearMap.sum_apply, Finset.sum_eq_single_of_mem j hj]
-  · exact (hD.isRootPlane j).apply_lie_lie p X (a j) b
-  · intro i _ hij
-    rw [hD.apply_lie_lie_of_mem p X (a i).property b.property, ite_eq_right hij]
+  simp [hD.lie_eq_zero hH p.property,
+    Finset.sum_eq_single_of_mem j hj (fun i _ hij ↦
+      (hD.isRootPlane i).apply_lie_lie_eq_zero_of_le_orthogonal (hD.isRootPlane j)
+        (hD.le_orthogonal hij) p X (a i) b),
+    (hD.isRootPlane j).apply_lie_lie p X (a j) b]
 
 /-- **The Hessian of a height in a root-plane decomposition is diagonal.** For `p, X ∈ t`,
 vectors `H, H'` of `t` and `a, b` with one vector in each plane `E i`, `i ∈ s`,
@@ -471,12 +470,13 @@ theorem ker_heightHessian_eq_ker_ad_iff [NoZeroDivisors R]
 /-- In a root-plane decomposition, `B` detects brackets with an element of `t` even when
 the form is degenerate. -/
 theorem apply_lie_eq_zero_iff [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
-    (p : t) (ξ : L) : B ⁅ξ, (p : L)⁆ = 0 ↔ ⁅ξ, (p : L)⁆ = 0 := by
+    (p : t) (ξ : L) : B ⁅(p : L), ξ⁆ = 0 ↔ ⁅(p : L), ξ⁆ = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
-  rw [← lie_skew, neg_eq_zero, ← LieAlgebra.ad_apply R, ← LinearMap.mem_ker,
-    ← (hD.ker_heightHessian_eq_ker_ad_iff p p).mpr (fun _ _ ↦ id), LinearMap.mem_ker]
+  -- At X = p the root condition is automatic, so the Hessian kernel is the centralizer of p.
+  have hker := (hD.ker_heightHessian_eq_ker_ad_iff p p).mpr (fun _ _ ↦ id)
+  rw [← LieAlgebra.ad_apply R, ← LinearMap.mem_ker, ← hker, LinearMap.mem_ker]
   ext y
-  simp [h]
+  simp [LinearMap.BilinForm.heightHessian, h]
 
 /-- A covector vanishing on `t` and on the sum of the root planes is zero. -/
 theorem eq_zero_of_mem_dualAnnihilator (hD : IsRootPlaneDecomposition B t α E J)
