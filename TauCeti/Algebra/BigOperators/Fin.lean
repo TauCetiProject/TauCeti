@@ -28,6 +28,8 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
+the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
@@ -203,6 +205,18 @@ theorem sum_mul_prod_erase_succ {R : Type*} [CommSemiring R] {n : ℕ} (A D : Fi
         rw [add_comm, ← Finset.mul_sum]
         refine congrArg (· + _) (congrArg (A 0 * ·) (Finset.sum_congr rfl fun m _ ↦ ?_))
         exact (hupd (fun m' ↦ A m'.succ) (fun m ↦ D m.succ) m).symm
+
+/-- Sums over consecutive intervals along nondecreasing natural boundaries concatenate. -/
+theorem sum_univ_sum_Ico {M : Type*} [AddCommMonoid M] {τ : ℕ → ℕ}
+    (hτ : Monotone τ) (g : ℕ → M) (N : ℕ) :
+    (∑ i : Fin N, ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)), g j) =
+      ∑ j ∈ Finset.Ico (τ 0) (τ N), g j := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_univ_castSucc]
+    simp only [val_castSucc, val_last, ih]
+    exact Finset.sum_Ico_consecutive g (hτ (Nat.zero_le N)) (hτ N.le_succ)
 
 /-- Successive differences telescope to the endpoint difference. -/
 theorem sum_univ_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}

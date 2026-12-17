@@ -26,7 +26,9 @@ in the different of `E`.
   lies within `m² N / (2 λ(V))` of the coordinates of a vector of `Λ_V`
   (`exists_mem_lattice_norm_sub_archCoords_le`).
 * `Λ_V` contains a basis of `E^n` over `E` of vectors of length at most `m N / (2 λ(V))`
-  (`exists_basis_mem_lattice_vectorLength_le`).
+  (`exists_basis_mem_lattice_vectorLength_le`). Taking `N = |N(𝔇)|`, the lattice of the moved
+  space `V · g` contains such a basis of vectors of length at most a constant times the height
+  `ht_V(g)` (`exists_basis_mem_lattice_vectorLength_le_mul_height`).
 
 For signs `(1, …, 1)`, `exists_basis_mem_lattice_norm_traceCoords_sq_le` gives a bound that does
 not depend on the frame.
@@ -150,5 +152,21 @@ theorem exists_basis_mem_lattice_vectorLength_le (hN : N ≠ 0)
   simp only [R]
   field_simp
   rw [Real.sq_sqrt zero_le_two]
+
+/-- **Short bases of moved lattices.** There is `K ≥ 0` such that, for every `g`, the lattice of
+`V · g` contains a basis of `E^n` over `E` whose vectors have length at most `K ht_V(g)`. -/
+theorem exists_basis_mem_lattice_vectorLength_le_mul_height :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ g : adelicUnitaryGroup E s, ∃ b : Basis ι E (ι → E), ∀ j,
+      b j ∈ (MulOpposite.op g • V).lattice ∧
+        (MulOpposite.op g • V).vectorLength (b j) ≤ K * V.height g := by
+  -- `N = |N(𝔇)|` is a positive integer in the different `𝔇`.
+  set N := Ideal.absNorm (differentIdeal ℤ (𝓞 E))
+  have hN : N ≠ 0 := Ideal.absNorm_eq_zero_iff.not.2 differentIdeal_ne_bot
+  refine ⟨finrank ℚ E * Fintype.card ι * N / 2, by positivity, fun g ↦ ?_⟩
+  obtain ⟨b, hb⟩ := (MulOpposite.op g • V).exists_basis_mem_lattice_vectorLength_le hN
+    (Ideal.absNorm_mem _)
+  refine ⟨b, fun j ↦ ⟨(hb j).1, (hb j).2.trans_eq ?_⟩⟩
+  rw [height_def]
+  ring
 
 end TauCeti.FramedHermitianSpace
