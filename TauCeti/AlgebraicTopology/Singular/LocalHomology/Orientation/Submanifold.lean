@@ -25,10 +25,11 @@ system of `U` in degree `d = dim E`: `or_M ≅ j^* or_U`
 restriction to the interior (`ModelWithCorners.orientationLocalSystemIsoEquiv`), this isomorphism
 is the unique one which, at every interior point `x`, is the local homology isomorphism
 `H_d(M°, M° ∖ {x}; ℤ) ≅ H_d(U, U ∖ {j x}; ℤ)` of the local homeomorphism `j ∘ val`
-(`orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIsoPullback_hom_app`).
-At a boundary point of `M` the fibre of `j^* or_U` is the local homology of `U`, while the
-ordinary local homology of `M` vanishes; the isomorphism reaches the boundary through the
-fundamental groupoid of `M`, not through local homology of `M` at boundary points.
+(`orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIsoPullback_hom_app`,
+`ModelWithCorners.eq_orientationLocalSystemIsoPullback`). At a boundary point of `M` the fibre
+of `j^* or_U` is the local homology of `U`, while the ordinary local homology of `M` vanishes; the
+isomorphism reaches the boundary through the fundamental groupoid of `M`, not through local
+homology of `M` at boundary points.
 
 ## Main definitions
 
@@ -38,6 +39,8 @@ fundamental groupoid of `M`, not through local homology of `M` at boundary point
 
 * `orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIsoPullback_hom_app`:
   on the interior it is the local homology isomorphism of `j ∘ val`.
+* `ModelWithCorners.eq_orientationLocalSystemIsoPullback`: it is the only isomorphism with that
+  property.
 
 ## References
 
@@ -71,7 +74,9 @@ private theorem interiorFundamentalGroupoidEquivalence_functor_comp_pullback
         localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) U E d := by
   rw [interiorFundamentalGroupoidEquivalence_functor, LocalCoefficientSystem.pullback,
     Functor.whiskeringLeft_obj_obj, ← Functor.assoc, ← FundamentalGroupoid.map_comp]
-  rfl
+  -- The composite `j.comp (ContinuousMap.subtypeVal _)` has underlying function `j ∘ val`.
+  exact congrArg (FundamentalGroupoid.map · ⋙ _)
+    (ContinuousMap.coe_injective (ContinuousMap.coe_comp _ _))
 
 /-- On the interior, the pullback along `j` of the local homology system of `U` is the local
 homology system of the interior, through the local homology isomorphisms of `j ∘ val`. -/
@@ -93,7 +98,7 @@ inclusion of a codimension-zero submanifold with boundary. Then the orientation 
 `M` is the restriction along `j` of the local homology system of `U`: for `d = dim E`,
 `or_M ≅ j^* or_U`. On the interior it is the local homology isomorphism of `j ∘ val`
 (`orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIsoPullback_hom_app`),
-which determines it (`ModelWithCorners.orientationLocalSystemIsoEquiv`). -/
+which determines it (`ModelWithCorners.eq_orientationLocalSystemIsoPullback`). -/
 def orientationLocalSystemIsoPullback
     (hj : IsLocalHomeomorph (j ∘ (Subtype.val : I.interior M → M))) (d : ℕ) :
     I.orientationLocalSystem M d ≅
@@ -127,5 +132,30 @@ theorem orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIso
   -- The two `eqToHom`s are between the same fibres, written with and without unfolding the
   -- functor of the interior equivalence.
   rfl
+
+/-- **Uniqueness of the isomorphism `or_M ≅ j^* or_U`.** An isomorphism `or_M ≅ j^* or_U` which, at
+every interior point `x`, is the local homology isomorphism of `j ∘ val` (as in
+`orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIsoPullback_hom_app`) is
+`ModelWithCorners.orientationLocalSystemIsoPullback`, since an isomorphism with `or_M` is determined
+by its restriction to the interior (`ModelWithCorners.orientationLocalSystemIsoEquiv`). -/
+theorem eq_orientationLocalSystemIsoPullback
+    (hj : IsLocalHomeomorph (j ∘ (Subtype.val : I.interior M → M))) (d : ℕ)
+    (f : I.orientationLocalSystem M d ≅
+      (LocalCoefficientSystem.pullback (X := TopCat.of M) (Y := TopCat.of U) j).obj
+        (localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) U E d))
+    (hf : ∀ x : FundamentalGroupoid (I.interior M),
+      (I.orientationLocalSystemInteriorIso M d).inv.app x ≫
+          f.hom.app ((I.interiorFundamentalGroupoidEquivalence M).functor.obj x) =
+        (localHomologyIsoOfIsLocalHomeomorph (ModuleCat.of ℤ (ULift.{w} ℤ)) hj x.as d).hom ≫
+          eqToHom (by rw [interiorFundamentalGroupoidEquivalence_functor]; rfl)) :
+    f = orientationLocalSystemIsoPullback j hj d := by
+  suffices h : I.orientationLocalSystemIsoEquiv M d _ f.symm =
+      I.orientationLocalSystemIsoEquiv M d _ (orientationLocalSystemIsoPullback j hj d).symm by
+    simpa using congrArg Iso.symm ((I.orientationLocalSystemIsoEquiv M d _).injective h)
+  refine Iso.ext ((Iso.inv_eq_inv _ _).mp ?_)
+  ext x
+  simp only [orientationLocalSystemIsoEquiv_apply, Iso.trans_inv, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Iso.symm_inv]
+  rw [hf, orientationLocalSystemInteriorIso_inv_app_comp_orientationLocalSystemIsoPullback_hom_app]
 
 end ModelWithCorners
