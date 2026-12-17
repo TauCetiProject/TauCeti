@@ -25,6 +25,25 @@ open scoped Kronecker
 
 namespace Matrix.GeneralLinearGroup
 
+section
+
+variable {R S a b c d e : Type*} [CommSemiring R] [CommSemiring S]
+  [Fintype a] [Fintype c] (f : R →+* S)
+
+/-- The transposed change of basis cancels on the identity factor of a mapped product. -/
+theorem kronecker_transpose_mul_map_kronecker_one_mul_inv_transpose
+    [Fintype b] [DecidableEq c]
+    (P : Matrix d a S) (X : Matrix a b R) (Q : GL c S) (Z : Matrix b e S) :
+    (P ⊗ₖ (Q : Matrix c c S)ᵀ) *
+      ((X ⊗ₖ (1 : Matrix c c R)).map f * (Z ⊗ₖ (Q⁻¹ : GL c S).valᵀ)) =
+      (P * (X.map f * Z)) ⊗ₖ 1 := by
+  rw [← Matrix.mul_assoc, kronecker_transpose_mul_map_kronecker, transpose_one,
+    Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.one_mul, ← mul_kronecker_mul, ← transpose_mul, Units.inv_mul, transpose_one,
+    Matrix.mul_assoc]
+
+end
+
 variable {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
 
