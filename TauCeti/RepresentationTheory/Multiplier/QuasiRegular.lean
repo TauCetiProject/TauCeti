@@ -20,7 +20,7 @@ with respect to `μ`, and let `ρ` be a pointwise multiplier cocycle,
 
 (Wawrzyńczyk, §2.2 (2.2.12)–(2.2.13); Vilenkin–Klimyk, §2.1.6, Examples 1–2). It is the multiplier
 representation `TauCeti.multiplierRep` of the multiplier `√ρ`, and the square root makes it unitary.
-For an invariant measure `ρ = 1` and the multiplier representation is the pullback representation
+For an invariant measure one may take `ρ = 1`. The resulting representation is the pullback
 `(π(g) f)(x) = f(g⁻¹ • x)`; for `G` acting on itself with a left-invariant measure it is the left
 regular representation `MeasureTheory.Measure.leftRegular`. These two statements need no
 σ-finiteness.
@@ -35,9 +35,10 @@ regular representation `MeasureTheory.Measure.leftRegular`. These two statements
   `ρ` is.
 * `TauCeti.multiplierRep_quasiRegular_spec`: the multiplier representation of `√ρ` realizes the
   quasi-regular formula and is unitary.
-* `TauCeti.multiplierRep_one_eq_lpKoopman`, `TauCeti.multiplierRep_one_eq_leftRegular`: the
-  multiplier representation of the constant multiplier `1` is the pullback representation of a
-  measure-preserving action, respectively the left regular representation.
+* `TauCeti.multiplierRep_one_eq_lpKoopman` and
+  `MeasureTheory.Measure.multiplierRep_one_eq_leftRegular` identify the representation of the
+  constant multiplier `1` with the pullback representation of a measure-preserving action and
+  the left regular representation, respectively.
 
 ## References
 
@@ -124,8 +125,8 @@ theorem multiplierRep_one_eq_lpKoopman [NormedField 𝕜] [Group G] [MulAction G
 
 /-- **The left regular representation.** For a left-invariant measure on `G` acting on itself, the
 multiplier representation of the constant multiplier `1` is the left regular representation. -/
-theorem multiplierRep_one_eq_leftRegular [NormedField 𝕜] [Group G] [MeasurableSpace G]
-    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] :
+theorem _root_.MeasureTheory.Measure.multiplierRep_one_eq_leftRegular [NormedField 𝕜] [Group G]
+    [MeasurableSpace G] [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] :
     multiplierRep μ (1 : G → G → 𝕜) = μ.leftRegular 𝕜 𝕜 2 := by
   rw [μ.leftRegular_eq_lpKoopman]
   exact multiplierRep_one_eq_lpKoopman _
