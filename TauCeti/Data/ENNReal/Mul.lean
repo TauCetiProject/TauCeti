@@ -328,18 +328,13 @@ theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞
 `A + B ≤ (k + 1) P`: for finite `k` the first bound says `k A ≤ B`, so that `A ≤ P`. -/
 theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B ≠ ∞)
     (hA : (k + 1) * A ≤ A + B) (hB : B ≤ k * P) : A + B ≤ (k + 1) * P := by
-  obtain ⟨hA', -⟩ := ENNReal.add_ne_top.1 hAB
+  obtain ⟨hA', hB'⟩ := ENNReal.add_ne_top.1 hAB
   have hkA : k * A ≤ B := by
     rw [add_one_mul, add_comm] at hA
     exact ENNReal.le_of_add_le_add_left hA' hA
-  have hAP : A ≤ P := by
-    rcases eq_or_ne k ∞ with rfl | hk'
-    · have hA0 : A = 0 := by
-        by_contra h
-        rw [ENNReal.top_mul h, top_le_iff] at hkA
-        exact hAB (by rw [hkA, add_top])
-      exact hA0 ▸ zero_le
-    · exact (ENNReal.mul_le_mul_iff_right hk hk').1 (hkA.trans hB)
+  have hAP : A ≤ P :=
+    ((ENNReal.le_div_iff_mul_le (Or.inl hk) (Or.inr hB')).2
+      (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
   rw [add_one_mul, add_comm]
   exact add_le_add hB hAP
 

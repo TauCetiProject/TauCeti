@@ -44,23 +44,22 @@ namespace TauCeti.FairDivision
 
 /-- The statement proved by the moving-knife induction for `n + 1` players on the cake `[a, 1)`:
 the cake can be cut into `n + 1` consecutive intervals of nonnegative lengths `x`, starting at `a`,
-and handed out injectively so that every player receives at least `1 / (n + 1)` of its value of
+and assigned by a permutation so that every player receives at least `1 / (n + 1)` of its value of
 `[a, 1)`. -/
 private def ProportionalOn (n : ℕ) : Prop :=
   ∀ a : ℝ, a ≤ 1 → ∀ μ : Fin (n + 1) → Measure ℝ, (∀ p, μ p (Ico a 1) ≠ ∞) →
     (∀ p, ∀ t ∈ Ico a 1, μ p {t} = 0) →
     ∃ x : Fin (n + 1) → ℝ, (∀ j, 0 ≤ x j) ∧ ∑ j, x j = 1 - a ∧
-      ∃ f : Fin (n + 1) → Fin (n + 1), Function.Injective f ∧ ∀ p, μ p (Ico a 1) ≤
-        ((n : ℝ≥0∞) + 1) * μ p (Ico (a + cutPoint x (f p)) (a + cutPoint x ((f p : ℕ) + 1)))
+      ∃ π : Equiv.Perm (Fin (n + 1)), ∀ p, μ p (Ico a 1) ≤
+        ((n : ℝ≥0∞) + 1) * μ p (Ico (a + cutPoint x (π p)) (a + cutPoint x ((π p : ℕ) + 1)))
 
 /-- With one player, the whole remaining cake is a single piece. -/
 private theorem proportionalOn_zero : ProportionalOn 0 := by
   intro a ha μ _ _
-  refine ⟨fun _ => 1 - a, fun _ => sub_nonneg.2 ha, by simp, id, Function.injective_id,
-    fun p => ?_⟩
+  refine ⟨fun _ => 1 - a, fun _ => sub_nonneg.2 ha, by simp, Equiv.refl _, fun p => ?_⟩
   have h1 := cutPoint_succ (fun _ : Fin 1 => 1 - a) 0
   simp only [Fin.val_zero, cutPoint_zero, zero_add] at h1
-  simp only [id, Fin.val_eq_zero p, cutPoint_zero, add_zero, h1,
+  simp only [Equiv.refl_apply, Fin.val_eq_zero p, cutPoint_zero, add_zero, h1,
     add_sub_cancel, Nat.cast_zero, zero_add, one_mul, le_refl]
 
 /-- The moving-knife induction. The player with the leftmost mark takes the first piece,
@@ -83,7 +82,7 @@ private theorem proportionalOn (n : ℕ) : ProportionalOn n := by
     obtain ⟨p₀, -, hp₀⟩ := Finset.exists_min_image Finset.univ s Finset.univ_nonempty
     have hab : a ≤ s p₀ := (hsI p₀).1
     have hb1 : s p₀ ≤ 1 := (hsI p₀).2
-    obtain ⟨x, hx0, hxs, f, hf, hμ⟩ := ih (s p₀) hb1 (fun i => μ (p₀.succAbove i))
+    obtain ⟨x, hx0, hxs, π, hμ⟩ := ih (s p₀) hb1 (fun i => μ (p₀.succAbove i))
       (fun i => ne_top_of_le_ne_top (hfin _) (measure_mono (Ico_subset_Ico_left hab)))
       (fun i t ht => hatom _ t ⟨hab.trans ht.1, ht.2⟩)
     have hcut : ∀ k : ℕ, a + cutPoint (Fin.cons (s p₀ - a) x : Fin (n + 2) → ℝ) (k + 1) =
@@ -91,21 +90,18 @@ private theorem proportionalOn (n : ℕ) : ProportionalOn n := by
       rw [cutPoint_cons_succ]
       ring
     refine ⟨Fin.cons (s p₀ - a) x, Fin.cases (sub_nonneg.2 hab) hx0, ?_,
-      Fin.insertNth p₀ 0 (Fin.succ ∘ f), ?_, fun p => ?_⟩
-    · rw [Fin.sum_univ_succ, Fin.cons_zero]
-      simp only [Fin.cons_succ, hxs]
-      ring
-    · rw [← Fin.cons_comp_cycleRange]
-      exact (Fin.cons_injective_iff.2 ⟨fun ⟨i, hi⟩ => Fin.succ_ne_zero _ hi,
-        (Fin.succ_injective _).comp hf⟩).comp p₀.cycleRange.injective
+      (Equiv.Perm.decomposeFin'Symm p₀ π.symm).symm, fun p => ?_⟩
+    · rw [Fin.sum_cons, hxs, sub_add_sub_cancel']
     · push_cast
       rcases eq_or_ne p p₀ with rfl | hp
       · have h1 := hcut 0
         rw [cutPoint_zero, add_zero] at h1
-        rw [Fin.insertNth_apply_same, Fin.val_zero, cutPoint_zero, add_zero, h1,
+        rw [Equiv.Perm.decomposeFin'Symm_symm_eq_zero, Fin.val_zero, cutPoint_zero, add_zero, h1,
           hsμ, ENNReal.mul_div_cancel hK0 hKt]
       obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hp
-      rw [Fin.insertNth_apply_succAbove, Function.comp_apply, Fin.val_succ, hcut, hcut]
+      have hi : (Equiv.Perm.decomposeFin'Symm p₀ π.symm).symm (p₀.succAbove i) = (π i).succ := by
+        rw [Equiv.symm_apply_eq, Equiv.Perm.decomposeFin'Symm_succ, Equiv.symm_apply_apply]
+      rw [hi, Fin.val_succ, hcut, hcut]
       have hsplit : μ (p₀.succAbove i) (Ico a 1) =
           μ (p₀.succAbove i) (Ico a (s p₀)) + μ (p₀.succAbove i) (Ico (s p₀) 1) := by
         rw [← measure_union Ico_disjoint_Ico_same measurableSet_Ico, Ico_union_Ico_eq_Ico hab hb1]
@@ -123,9 +119,9 @@ theorem exists_proportional_intervals (n : ℕ) (μ : Fin (n + 1) → Measure �
     (hfin : ∀ p, μ p (Ico 0 1) ≠ ∞) (hatom : ∀ p, ∀ t ∈ Ico (0 : ℝ) 1, μ p {t} = 0) :
     ∃ x ∈ simplex (Fin (n + 1)), ∃ π : Equiv.Perm (Fin (n + 1)),
       ∀ p, μ p (Ico 0 1) ≤ ((n : ℝ≥0∞) + 1) * μ p (piece x (π p)) := by
-  obtain ⟨x, hx0, hxs, f, hf, hμ⟩ := proportionalOn n 0 zero_le_one μ hfin hatom
+  obtain ⟨x, hx0, hxs, π, hμ⟩ := proportionalOn n 0 zero_le_one μ hfin hatom
   refine ⟨x, mem_simplex_iff.2 ⟨hx0, by rw [hxs, sub_zero]⟩,
-    Equiv.ofBijective f (Finite.injective_iff_bijective.1 hf), fun p => ?_⟩
-  simpa only [Equiv.ofBijective_apply, piece_def, zero_add] using hμ p
+    π, fun p => ?_⟩
+  simpa only [piece_def, zero_add] using hμ p
 
 end TauCeti.FairDivision

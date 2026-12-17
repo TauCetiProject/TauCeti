@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Measure.Interval
 import Mathlib.Order.Interval.Set.Union
 import Mathlib.Order.SuccPred.IntervalSucc
@@ -92,7 +93,7 @@ the simplifier prefers `cutPoint_succ`. -/
 @[simp low]
 theorem cutPoint_cons_succ (y : ℝ) (k : ℕ) :
     cutPoint (Fin.cons y x : Fin (m + 1) → ℝ) (k + 1) = y + cutPoint x k := by
-  simp only [cutPoint_def, Finset.sum_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+  simp only [cutPoint_def, Fin.sum_filter_univ_succ, Fin.cons_zero, Fin.cons_succ,
     Fin.val_zero, Fin.val_succ, Nat.zero_lt_succ, ite_true, Nat.add_lt_add_iff_right]
 
 /-- The first cut point is `0`. -/
@@ -230,13 +231,6 @@ theorem measure_Ico_cutPoint_succ (μ : Measure ℝ) (hx : ∀ j, 0 ≤ x j) (k 
   rw [piece_def, ← measure_union Ico_disjoint_Ico_same measurableSet_Ico,
     Ico_union_Ico_eq_Ico (cutPoint_nonneg hx k) (cutPoint_monotone hx (Nat.le_succ _))]
 
-/-- When the preceding pieces have finite total value, subtracting consecutive cumulative
-values gives the value of the piece. -/
-theorem measure_piece_eq_sub (μ : Measure ℝ) (hx : ∀ j, 0 ≤ x j) (k : Fin m)
-    (hfin : μ (Ico 0 (cutPoint x k)) ≠ ∞) :
-    μ (piece x k) = μ (Ico 0 (cutPoint x ((k : ℕ) + 1))) - μ (Ico 0 (cutPoint x k)) := by
-  rw [measure_Ico_cutPoint_succ μ hx, ENNReal.add_sub_cancel_left hfin]
-
 /-- For a measure that is finite on the cake `[0, 1)` and gives no point of it positive mass, the
 value of each piece is a continuous function of the cut-set. -/
 theorem continuousOn_measure_piece {μ : Measure ℝ} (hfin : μ (Ico 0 1) ≠ ∞)
@@ -250,7 +244,8 @@ theorem continuousOn_measure_piece {μ : Measure ℝ} (hfin : μ (Ico 0 1) ≠ �
   -- On the simplex, the value of the piece is a difference of two continuous finite values.
   have heq {y : Fin m → ℝ} (hy : y ∈ simplex (Fin m)) :
       μ (piece y k) = μ (Ico 0 (cutPoint y ((k : ℕ) + 1))) - μ (Ico 0 (cutPoint y k)) :=
-    measure_piece_eq_sub μ (mem_simplex_iff.1 hy).1 k (hlt hy k)
+    ENNReal.eq_sub_of_add_eq (hlt hy k)
+      ((add_comm _ _).trans (measure_Ico_cutPoint_succ μ (mem_simplex_iff.1 hy).1 k).symm)
   intro x hx
   exact ContinuousWithinAt.congr (ENNReal.Tendsto.sub (hc _ x hx) (hc _ x hx) (Or.inr (hlt hx k)))
     (fun y hy ↦ heq hy) (heq hx)
