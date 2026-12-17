@@ -84,50 +84,9 @@ theorem isClosed_setOf_map_smul_eq_self [TopologicalSpace M] [FirstCountableTopo
   · exact Filter.Eventually.of_forall fun x ↦
       f.continuous.comp (continuous_id.smul continuous_const)
 
-/-- **Actions with dense powers.** A finite measure preserved by the action of `a`, where the
-integer powers of `a` are dense, is invariant under the action of the whole group. -/
-@[to_additive /-- **Actions with dense multiples.** A finite measure preserved by the action of
-`a`, where the integer multiples of `a` are dense, is invariant under the action of the whole
-group. -/]
-theorem smulInvariantMeasure_of_denseRange_zpow [Group G] [TopologicalSpace G]
-    [FirstCountableTopology G] [MulAction G X] [ContinuousSMul G X] {a : G}
-    (ha : DenseRange (fun n : ℤ ↦ a ^ n)) {ν : Measure X} [IsFiniteMeasure ν]
-    (hν : ν.map (a • ·) = ν) : SMulInvariantMeasure G X ν := by
-  -- The preserving elements form a subgroup. Mathlib's stabilizer for the action of `Gᵈᵐᵃ` on
-  -- measures has no additive counterpart, so the closure properties are checked directly.
-  have hmul {g h : G} (hg : ν.map (g • ·) = ν) (hh : ν.map (h • ·) = ν) :
-      ν.map ((g * h) • ·) = ν := by
-    rw [show ((g * h) • · : X → X) = (g • ·) ∘ (h • ·) from funext fun x ↦ mul_smul g h x,
-      ← map_map (measurable_const_smul g) (measurable_const_smul h), hh, hg]
-  have hinv : ν.map (a⁻¹ • ·) = ν := by
-    conv_lhs => rw [← hν]
-    rw [map_map (measurable_const_smul _) (measurable_const_smul a)]
-    simp [Function.comp_def]
-  have hpow : ∀ n : ℤ, ν.map (a ^ n • ·) = ν := by
-    intro n
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ n ih => rw [zpow_add_one]; exact hmul ih hν
-    | pred n ih => rw [zpow_sub_one]; exact hmul ih hinv
-  have hall : {g : G | ν.map (g • ·) = ν} = univ :=
-    eq_univ_of_univ_subset <| ha.closure_range ▸ closure_minimal (range_subset_iff.mpr hpow)
-      (isClosed_setOf_map_smul_eq_self ν)
-  refine ⟨fun g s hs ↦ ?_⟩
-  rw [← map_apply (measurable_const_smul g) hs, (hall ▸ mem_univ g :)]
-
-/-- **Translations with dense powers.** A finite measure preserved by the left translation by
-`a`, where the integer powers of `a` are dense, is preserved by every left translation. -/
-@[to_additive /-- **Translations with dense multiples.** A finite measure preserved by the left
-translation by `a`, where the integer multiples of `a` are dense, is preserved by every left
-translation. -/]
-theorem isMulLeftInvariant_of_denseRange_zpow [Group G] [TopologicalSpace G]
-    [FirstCountableTopology G] [MeasurableSpace G] [BorelSpace G] [HasOuterApproxClosed G]
-    [ContinuousMul G] {a : G} (ha : DenseRange (fun n : ℤ ↦ a ^ n)) {ν : Measure G}
-    [IsFiniteMeasure ν] (hν : ν.map (a * ·) = ν) : IsMulLeftInvariant ν :=
-  have := smulInvariantMeasure_of_denseRange_zpow ha hν
-  ⟨fun g ↦ (measurePreserving_smul g ν).map_eq⟩
-
 end ClosedSet
+
+section
 
 variable {G X : Type*} [Group G] [MulAction G X] [MeasurableSpace X] {μ : Measure X}
 
@@ -253,5 +212,43 @@ theorem isClosed_connectedSMulStabilizer [TopologicalSpace G] [IsTopologicalGrou
     [HasOuterApproxClosed X] [IsFiniteMeasure μ] :
     IsClosed (μ.connectedSMulStabilizer G : Set G) :=
   Subgroup.isClosed_ambientConnectedComponentOfOne (μ.isClosed_smulStabilizer G)
+
+end
+
+section DensePowers
+
+variable {G X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
+  [HasOuterApproxClosed X]
+
+/-- **Actions with dense powers.** A finite measure preserved by the action of `a`, where the
+integer powers of `a` are dense, is invariant under the action of the whole group. -/
+@[to_additive /-- **Actions with dense multiples.** A finite measure preserved by the action of
+`a`, where the integer multiples of `a` are dense, is invariant under the action of the whole
+group. -/]
+theorem smulInvariantMeasure_of_denseRange_zpow [Group G] [TopologicalSpace G]
+    [FirstCountableTopology G] [MulAction G X] [ContinuousSMul G X] {a : G}
+    (ha : DenseRange (fun n : ℤ ↦ a ^ n)) {ν : Measure X} [IsFiniteMeasure ν]
+    (hν : ν.map (a • ·) = ν) : SMulInvariantMeasure G X ν := by
+  have hm : a ∈ ν.smulStabilizer G := mem_smulStabilizer_iff_map_eq.mpr hν
+  have hsub : range (fun n : ℤ ↦ a ^ n) ⊆ (ν.smulStabilizer G : Set G) :=
+    range_subset_iff.mpr fun n ↦ (ν.smulStabilizer G).zpow_mem hm n
+  have hall := closure_minimal hsub (ν.isClosed_smulStabilizer G)
+  rw [ha.closure_range] at hall
+  exact ⟨fun g _ hs ↦
+    (mem_smulStabilizer.mp (hall (mem_univ g))).measure_preimage hs.nullMeasurableSet⟩
+
+/-- **Translations with dense powers.** A finite measure preserved by the left translation by
+`a`, where the integer powers of `a` are dense, is preserved by every left translation. -/
+@[to_additive /-- **Translations with dense multiples.** A finite measure preserved by the left
+translation by `a`, where the integer multiples of `a` are dense, is preserved by every left
+translation. -/]
+theorem isMulLeftInvariant_of_denseRange_zpow [Group G] [TopologicalSpace G]
+    [FirstCountableTopology G] [MeasurableSpace G] [BorelSpace G] [HasOuterApproxClosed G]
+    [ContinuousMul G] {a : G} (ha : DenseRange (fun n : ℤ ↦ a ^ n)) {ν : Measure G}
+    [IsFiniteMeasure ν] (hν : ν.map (a * ·) = ν) : IsMulLeftInvariant ν :=
+  have := smulInvariantMeasure_of_denseRange_zpow ha hν
+  ⟨fun g ↦ (measurePreserving_smul g ν).map_eq⟩
+
+end DensePowers
 
 end MeasureTheory.Measure

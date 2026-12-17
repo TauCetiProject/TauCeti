@@ -124,24 +124,15 @@ theorem singularHomologyIsoGroupHomology_hom_naturality {H : Type u} [Group H] {
       (hX.singularHomologyIsoGroupHomology Ψ k n).hom ≫
         groupHomology.map φ (A := Rep.trivial k G k) (B := Rep.trivial k H k)
           (𝟙 (Rep.trivial k G k)) n := by
+  -- Both `cY ∘ f` and `Bφ ∘ cX` are pointed maps `X → BH` inducing `φ ∘ Ψ`, so `cY ∘ f` computes
+  -- the comparison for `X` followed by `groupHomology.map φ`, through the naturality of the
+  -- comparison for Milnor's model.
+  have hhomotopic :=
+    (hX.homotopicRel_classifyingSpaceMap_comp_classifyingSpaceHomotopyEquiv Ψ hY Ψ' hf hφ).homotopic
   set cX := (hX.classifyingSpaceHomotopyEquiv Ψ).toFun
   set cY := (hY.classifyingSpaceHomotopyEquiv Ψ').toFun
   have hcX := hX.classifyingSpaceHomotopyEquiv_toFun_basepoint Ψ
   have hcY := hY.classifyingSpaceHomotopyEquiv_toFun_basepoint Ψ'
-  -- Both `cY ∘ f` and `Bφ ∘ cX` are pointed maps `X → BH` inducing `φ ∘ Ψ`, so `cY ∘ f` computes
-  -- the comparison for `X` followed by `groupHomology.map φ`, through the naturality of the
-  -- comparison for Milnor's model.
-  have hcomp : (cY.comp f) x = classifyingSpaceBasepoint H := by
-    rw [ContinuousMap.comp_apply, hf, hcY]
-  have hhomotopic : (φ.classifyingSpaceMap.comp cX).Homotopic (cY.comp f) := by
-    have : PathConnectedSpace X := hX.pathConnectedSpace
-    refine (homotopicRel_of_classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_eq
-      (by rw [ContinuousMap.comp_apply, hcX, φ.classifyingSpaceMap_basepoint]) hcomp
-      fun a ↦ ?_).homotopic
-    rw [← mapOfEq_comp _ _ hcX φ.classifyingSpaceMap_basepoint, ← mapOfEq_comp _ _ hf hcY,
-      MonoidHom.classifyingSpaceFundamentalGroupMulEquiv_mapOfEq,
-      classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv,
-      classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv, hφ]
   rw [hY.singularHomologyIsoGroupHomology_hom_eq Ψ' k n hcY
       (classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv hY Ψ'),
     hX.singularHomologyIsoGroupHomology_hom_eq Ψ k n hcX
