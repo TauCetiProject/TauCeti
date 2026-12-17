@@ -44,6 +44,7 @@ proper.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv_comp_flagSchemeForget`: on points the forgetful
   morphism restricts a flag to the steps indexed by `e`.
 * `TauCeti.AlgebraicGeometry.flagSchemeForget_comp`,
+  `IsBaseChange.flagSchemeHom_forget` and
   `TauCeti.AlgebraicGeometry.flagBaseChangeHom_flagSchemeForget`: compatibility with composition
   and with base change.
 * `TauCeti.AlgebraicGeometry.isProper_flagScheme_hom`: the flag scheme of a finite module is
@@ -203,13 +204,23 @@ theorem flagSchemeHomEquiv_comp_flagSchemeForget {e : Fin m → Fin n} (he : Mon
   apply toSchemeHom_injective
   simp
 
+/-- Base change respects restriction to any monotone list of retained steps. -/
+@[reassoc]
+theorem _root_.IsBaseChange.flagSchemeHom_forget {S N : Type u} [CommRing S] [Algebra R S]
+    [AddCommGroup N] [Module S N] [Module R N] [IsScalarTower R S N]
+    {f : M →ₗ[R] N} (hf : IsBaseChange S f) (q : Fin n → ℕ)
+    {e : Fin m → Fin n} (he : Monotone e) :
+    hf.flagSchemeHom q ≫ (flagSchemeForget R M q he).left =
+      (flagSchemeForget S N q he).left ≫ hf.flagSchemeHom (q ∘ e) :=
+  flagScheme_hom_ext (by simp) fun i ↦ by simp
+
 /-- Forgetful morphisms commute with extension of the base ring. -/
 @[reassoc]
 theorem flagBaseChangeHom_flagSchemeForget (R' : Type u) [CommRing R'] [Algebra R R']
     {e : Fin m → Fin n} (he : Monotone e) :
     flagBaseChangeHom R R' M q ≫ (flagSchemeForget R M q he).left =
-      (flagSchemeForget R' (R' ⊗[R] M) q he).left ≫ flagBaseChangeHom R R' M (q ∘ e) :=
-  flagScheme_hom_ext (by simp) fun i ↦ by simp
+      (flagSchemeForget R' (R' ⊗[R] M) q he).left ≫ flagBaseChangeHom R R' M (q ∘ e) := by
+  simp only [flagBaseChangeHom_eq_flagSchemeHom, IsBaseChange.flagSchemeHom_forget]
 
 /-! ### Properness -/
 
