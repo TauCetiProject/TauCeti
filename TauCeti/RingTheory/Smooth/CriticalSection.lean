@@ -213,7 +213,7 @@ private theorem algebraMap_residueField_det_hessian_ne_zero {A A' W W' : Type*} 
   set y : ι → W' := fun i ↦ algebraMap W W' (dW i f) with hy_def
   have hbW'' (i : ι) : bW' i = D A' W' (y i) := hbW' i
   have hD' (i j : ι) : dW' i (y j) = if i = j then 1 else 0 := by
-    simp [dW', ← hbW'', Finsupp.single_apply, eq_comm]
+    simp [dW', ← hbW'', Finsupp.single_apply]
   let M : Matrix ι ι W' := Matrix.of fun j k ↦ bW'.repr (map A A' W W' (bW k)) j
   -- The chain rule `∂'ⱼ w = Σₖ (∂ₖ w) Mⱼₖ`, from `dw = Σₖ (∂ₖ w) bₖ`.
   have hrepr (w : W) (j : ι) :
@@ -274,7 +274,7 @@ private theorem discrim_ne_zero_of_eq_algebraMap_add_quadratic {A A' W W' : Type
     simp only [hessian_apply, map_add, Derivation.map_algebraMap, zero_add]
   have hbW'' (i : Fin 2) : bW' i = D A' W' (y i) := hbW' i
   have hD' (i j : Fin 2) : dW' i (y j) = if i = j then 1 else 0 := by
-    simp [dW', ← hbW'', Finsupp.single_apply, eq_comm]
+    simp [dW', ← hbW'', Finsupp.single_apply]
   have hdet' := algebraMap_residueField_det_hessian_ne_zero bW bW' f hbW' P' hy
   rw [← hdW', hQ] at hdet'
   exact (algebraMap_residueField_det_hessian_ne_zero_iff hy hD' a b c).mp hdet'

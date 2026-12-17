@@ -148,7 +148,8 @@ theorem exists_periodicHilbertTransform_L2 (T : ℝ) [Fact (0 < T)] :
     have h := lp.norm_apply_le_norm (by simp : (∞ : ℝ≥0∞) ≠ 0) m 1
     simpa [m, Int.periodicHilbertSymbol_of_pos (by decide : (0 : ℤ) < 1)] using h
   · intro f n
-    simpa only [AddCircle.fourierBasis_repr, smul_eq_mul] using
-      AddCircle.fourierBasis.repr_diagonal m f n
+    have h := AddCircle.fourierBasis.repr_diagonal m f n
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr] at h
+    exact h
 
 end Real

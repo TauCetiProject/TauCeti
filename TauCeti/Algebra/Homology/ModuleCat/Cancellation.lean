@@ -88,7 +88,7 @@ theorem toMatrix_d_eq_of_cancel_of_invertible {R : Type*} [CommRing R]
   have hcomm := (Hom.comm_apply φ i i' (ei k)).symm
   rw [hinv, hcomm, hφe] at h
   simp only [LinearMap.toMatrix_apply, Matrix.of_apply, h, map_add, map_smul,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    add_apply, smul_apply, smul_eq_mul]
   linear_combination -t * (ci'.repr ((C.d i i').hom (ci 0)) r.succ) * hmul
 
 /-- **The cancelled differential is the Schur complement, over a field.** Specialization of

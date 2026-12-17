@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
@@ -19,10 +18,11 @@ Given a permutation `f : Equiv.Perm D` and a subset `S : Set D`, the **first-ret
 has a finite `f`-orbit, this restricts to a permutation `Equiv.Perm.firstReturnPerm f S hper` of
 `S` whose cycles are those of `f` with the points outside `S` skipped.
 
-On a finite sum `α ⊕ β`, every point of the left summand returns to `α` within `orderOf σ` steps,
-giving the specialized permutation `Equiv.Perm.firstReturnInl : Perm α`. This is the operation that
-deletes vertices from the cycles of a permutation, for instance the auxiliary nodes through which a
-curve passes from one piece of a surface to another when two pieces are glued together.
+On a finite sum `α ⊕ β`, every point of the left summand returns to `α` after some positive number
+of steps, giving the specialized permutation `Equiv.Perm.firstReturnInl : Perm α`. This is the
+operation that deletes vertices from the cycles of a permutation, for instance the auxiliary nodes
+through which a curve passes from one piece of a surface to another when two pieces are glued
+together.
 
 The first-return map keeps the cycle structure on the left summand: two points of `α` lie on one
 cycle of the first-return map exactly when they lie on one cycle of `σ`
@@ -286,8 +286,8 @@ theorem firstReturnPerm_periodic {D : Type*} (f : Perm D) (S : Set D)
 
 variable {α β : Type*} [Finite α] [Finite β] (σ : Perm (α ⊕ β))
 
-/-- The iterates of `σ` starting in the left summand return to it: after `orderOf σ` steps they are
-back at the start. -/
+/-- The iterates of `σ` starting in the left summand return to it after some positive number of
+steps. -/
 theorem exists_pos_isLeft_pow_apply_inl (a : α) :
     ∃ k, 0 < k ∧ ((σ ^ k) (.inl a)).isLeft :=
   let ⟨k, hk, hka⟩ := σ.exists_pos_pow_apply_eq (.inl a)

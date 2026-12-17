@@ -304,7 +304,7 @@ theorem finite_vertexOf_preimage (v : M.Vertex) : {d | M.vertexOf d = v}.Finite 
       fun _ hd ↦ (M.vertexOf_eq_iff.mp hd).symm
 
 /-- Every vertex has finitely many neighbors in the underlying simple graph. -/
-theorem finite_graph_neighbors (v : M.Vertex) : (M.graph.neighborSet v).Finite := by
+theorem finite_neighborSet_graph (v : M.Vertex) : (M.graph.neighborSet v).Finite := by
   have hsub : M.graph.neighborSet v ⊆
       (fun d ↦ M.vertexOf (M.α d)) '' {d | M.vertexOf d = v} := by
     intro w hw
@@ -320,7 +320,7 @@ theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
       ext d
       simp
     rw [heq]
-    exact (M.graph.finite_ball M.finite_graph_neighbors (M.vertexOf ρ) r).biUnion
+    exact (M.graph.finite_ball M.finite_neighborSet_graph (M.vertexOf ρ) r).biUnion
       fun w _ ↦ M.finite_vertexOf_preimage w
   have hball : M.ballDarts ρ r =
       (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) ∪

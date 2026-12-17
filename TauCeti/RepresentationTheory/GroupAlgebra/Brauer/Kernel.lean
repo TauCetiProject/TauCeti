@@ -63,7 +63,7 @@ theorem brauerProjection_relTrace_eq_zero_of_not_le {p : ℕ} [Fact p.Prime] [Ch
     brauerProjection P (relTrace R Q P a : MonoidAlgebra R G) = 0 := by
   ext c
   rw [coeff_brauerProjection, coeff_relTrace_of_mem_centralizer a c.property, nsmul_eq_mul,
-    hP.natCast_index_subgroupOf_eq_zero hPQ, zero_mul, coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    hP.natCast_index_subgroupOf_eq_zero hPQ, zero_mul, coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- **The Brauer projection kills traces from proper subgroups.** For a `p`-subgroup `P` in
 characteristic `p` and `Q < P`, `Br_P(Tr_Q^P(a)) = 0`, since `|P : Q|` is a positive power of
@@ -105,7 +105,7 @@ private theorem exists_eq_relTrace_add [Finite G] {P : Subgroup G} (x : conjInva
   refine ⟨⟨x', hx'mem⟩, ?_, hx'coeff⟩
   ext1
   ext h
-  rw [Subalgebra.coe_add, coeff_add, Finsupp.add_apply, coeff_relTrace_single_inf_centralizer,
+  rw [Subalgebra.coe_add, coeff_add, add_apply, coeff_relTrace_single_inf_centralizer,
     Subtype.coe_mk, hx'coeff]
   by_cases ho : ∃ q ∈ P, q * g * q⁻¹ = h
   · obtain ⟨q, hq, rfl⟩ := ho
@@ -138,7 +138,7 @@ theorem mem_iSup_relTraceIdeal_of_brauerProjection_eq_zero [Finite G] {P : Subgr
   obtain ⟨x', hsplit, hx'⟩ := exists_eq_relTrace_add x g
   have hBr : brauerProjection P (x' : MonoidAlgebra R G) = 0 := by
     ext c
-    simp only [coeff_brauerProjection, hx', hxc c, ite_self, coeff_zero, Finsupp.coe_zero,
+    simp only [coeff_brauerProjection, hx', hxc c, ite_self, coeff_zero, FunLike.coe_zero,
       Pi.zero_apply]
   have hcard : (x' : MonoidAlgebra R G).coeff.support.card < n := by
     rw [← hn]
@@ -195,7 +195,7 @@ theorem augmentation_brauerProjection [Finite G] {p : ℕ} [Fact p.Prime] [CharP
     split_ifs <;> rfl
   have hxyz : x = y + z := by
     ext g
-    rw [coeff_add, Finsupp.add_apply, hyc, hzc]
+    rw [coeff_add, add_apply, hyc, hzc]
     split_ifs <;> simp
   -- `z` is `P`-invariant, since conjugation by `P` preserves `C`, and `Br_P(z) = 0`. Here `P`
   -- centralizes `C`, hence normalizes it.

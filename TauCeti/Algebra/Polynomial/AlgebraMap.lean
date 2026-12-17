@@ -35,7 +35,9 @@ and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is
 polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
-evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
+evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a
+polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` with `g`
+(`Polynomial.aeval_eq_map_algebraMap_comp`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -94,6 +96,13 @@ theorem algebraMap_eq_aeval {R S : Type*} [CommSemiring R] [Semiring S] [Algebra
     [Algebra R[X] S] [IsScalarTower R R[X] S] (f : R[X]) :
     algebraMap R[X] S f = aeval (algebraMap R[X] S X) f := by
   rw [← IsScalarTower.coe_toAlgHom' R, aeval_algHom_apply, aeval_X_left_apply]
+
+/-- Evaluating `f : R[X]` at a polynomial `g : A[X]` over an `R`-algebra `A` is composing the
+image of `f` in `A[X]` with `g`. -/
+theorem aeval_eq_map_algebraMap_comp {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (f : R[X]) (g : A[X]) :
+    aeval g f = (f.map (algebraMap R A)).comp g := by
+  rw [comp_eq_aeval, aeval_def, aeval_def, eval₂_map, IsScalarTower.algebraMap_eq R A A[X]]
 
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/
