@@ -50,6 +50,11 @@ sends `𝟙 A` to `𝟙 Y` and reverses composition
 The comparison isomorphism between two corepresenting objects classifies, under the first
 corepresentation, the universal element of the second.
 
+A corepresentation of `Y` by `A` is also a representation by `op A` of the presheaf
+`unopUnop C ⋙ Y` on `Cᵒᵖ` (`CategoryTheory.Functor.CorepresentableBy.unopUnop`), which brings the
+presheaf API, such as group objects built from representing presheaves, to corepresentable
+functors.
+
 A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
 `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
 (`CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`). This is how the functor of points
@@ -80,6 +85,8 @@ corepresented by its algebra.
   `g : A ⟶ A` precomposes with `g`.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
   two corepresenting objects classifies the universal element of the second.
+* `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
+  the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
   `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
 * `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
@@ -347,6 +354,24 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
       (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- A corepresentation of a functor `Y : C ⥤ Type w` by `A` is a representation by `op A` of the
+presheaf `unopUnop C ⋙ Y` on the opposite category `Cᵒᵖ`. -/
+def unopUnop : (unopUnop C ⋙ Y).RepresentableBy (Opposite.op A) where
+  homEquiv {X} := (opEquiv X (Opposite.op A)).trans e.homEquiv
+  homEquiv_comp {X X'} f g := by
+    -- This conversion unfolds only `Equiv.trans` and the forward application of `opEquiv`. The
+    -- composite-functor map stays visible for the explicit variance rewrite rather than being
+    -- discharged by definitional equality.
+    change e.homEquiv ((f ≫ g).unop) = (CategoryTheory.unopUnop C ⋙ Y).map f.op (e.homEquiv g.unop)
+    rw [unop_comp, e.homEquiv_comp, Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op]
+
+/-- The representation of `unopUnop C ⋙ Y` on the opposite category classifies a morphism by the
+classifying element of its underlying morphism of `C`. Not `@[simp]`: `simp` rewrites the type
+of the left-hand side, so the lemma would not be in simp normal form. -/
+theorem unopUnop_homEquiv_apply {X : Cᵒᵖ} (f : X ⟶ Opposite.op A) :
+    e.unopUnop.homEquiv f = e.homEquiv f.unop :=
+  (rfl)
 
 /-- The functor `opOp C ⋙ yoneda.obj (op X)`, which sends `Y` to the morphisms `op Y ⟶ op X`, is
 corepresented by `X`: a morphism `f : X ⟶ Y` corresponds to `f.op`. On the opposite of the

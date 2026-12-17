@@ -68,7 +68,7 @@ end TauCeti
 namespace MeasureTheory.Measure
 
 /-- A locally compact group with a contracting automorphism is unimodular. -/
-theorem isMulRightInvariant_of_contracting
+theorem isMulRightInvariant_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
   constructor
   intro g
