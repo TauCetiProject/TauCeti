@@ -9,8 +9,8 @@ public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.Probability.Independence.ZeroOne
-import Mathlib.Order.Setoid.Partition
 import TauCeti.MeasureTheory.Measure.Partition
+import TauCeti.Order.Disjoint
 import TauCeti.Probability.Independence.Halving
 
 /-!
@@ -40,8 +40,21 @@ namespace TauCeti
 
 variable {Ω : Type*} {a b m : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- The join of independent dyadic algebras is dyadic. Its cells are the intersections
-of the two partitions, and their binary lengths add. -/
+/-- Over a cover `Q`, the pieces `D i ∩ Q j` with `i ∈ I` make up `⋃ i ∈ I, D i`. -/
+private theorem biUnion_preimage_fst_inter {ι κ : Type*} (D : ι → Set Ω) {Q : κ → Set Ω}
+    (hQ : ⋃ j, Q j = univ) (I : Set ι) :
+    ⋃ p ∈ Prod.fst ⁻¹' I, D p.1 ∩ Q p.2 = ⋃ i ∈ I, D i := by
+  have hQ' (ω) : ∃ j, ω ∈ Q j := mem_iUnion.mp (hQ.symm ▸ mem_univ ω)
+  simp [Set.ext_iff, hQ', and_comm]
+
+/-- Over a cover `D`, the pieces `D i ∩ Q j` with `j ∈ I` make up `⋃ j ∈ I, Q j`. -/
+private theorem biUnion_preimage_snd_inter {ι κ : Type*} {D : ι → Set Ω} (Q : κ → Set Ω)
+    (hD : ⋃ i, D i = univ) (I : Set κ) :
+    ⋃ p ∈ Prod.snd ⁻¹' I, D p.1 ∩ Q p.2 = ⋃ j ∈ I, Q j := by
+  rw [← biUnion_preimage_fst_inter Q hD I]
+  simp [Set.ext_iff, and_comm]
+
+/-- The join of independent dyadic algebras is dyadic. -/
 theorem DyadicLevel.sup (ha : DyadicLevel μ a) (hb : DyadicLevel μ b)
     (hind : Indep a b μ) : DyadicLevel μ (a ⊔ b) := by
   obtain ⟨k, D, hD, hDd, hDc, hDa⟩ := dyadicLevel_iff.mp ha
@@ -56,34 +69,14 @@ theorem DyadicLevel.sup (ha : DyadicLevel μ a) (hb : DyadicLevel μ b)
     rw [iUnion_prod']
     simp only [P, ← inter_iUnion, hQc, inter_univ, hDc]
   let H := cellAlgebra (a ⊔ b) μ P hPd hPc
-  have haH : a ≤ H := by
-    intro A hA
+  have haH : a ≤ H := fun A hA ↦ by
     obtain ⟨I, hI⟩ := hDa A hA
-    refine measurableSet_cellAlgebra_iff.mpr
-      ⟨(le_sup_left : a ≤ a ⊔ b) _ hA, Prod.fst ⁻¹' I, ?_⟩
-    convert hI using 1
-    ext ω
-    simp only [P, mem_iUnion, mem_preimage, exists_prop, Prod.exists, mem_inter_iff]
-    constructor
-    · rintro ⟨i, j, hi, hω, _⟩
-      exact ⟨i, hi, hω⟩
-    · rintro ⟨i, hi, hω⟩
-      obtain ⟨j, hj⟩ := mem_iUnion.mp (hQc.symm ▸ mem_univ ω)
-      exact ⟨i, j, hi, hω, hj⟩
-  have hbH : b ≤ H := by
-    intro A hA
+    exact measurableSet_cellAlgebra_iff.mpr ⟨(le_sup_left : a ≤ a ⊔ b) _ hA, Prod.fst ⁻¹' I,
+      (biUnion_preimage_fst_inter D hQc I).symm ▸ hI⟩
+  have hbH : b ≤ H := fun A hA ↦ by
     obtain ⟨I, hI⟩ := hQa A hA
-    refine measurableSet_cellAlgebra_iff.mpr
-      ⟨(le_sup_right : b ≤ a ⊔ b) _ hA, Prod.snd ⁻¹' I, ?_⟩
-    convert hI using 1
-    ext ω
-    simp only [P, mem_iUnion, mem_preimage, exists_prop, Prod.exists, mem_inter_iff]
-    constructor
-    · rintro ⟨i, j, hj, _, hω⟩
-      exact ⟨j, hj, hω⟩
-    · rintro ⟨j, hj, hω⟩
-      obtain ⟨i, hi⟩ := mem_iUnion.mp (hDc.symm ▸ mem_univ ω)
-      exact ⟨i, j, hj, hi, hω⟩
+    exact measurableSet_cellAlgebra_iff.mpr ⟨(le_sup_right : b ≤ a ⊔ b) _ hA, Prod.snd ⁻¹' I,
+      (biUnion_preimage_snd_inter Q hDc I).symm ▸ hI⟩
   refine DyadicLevel.of_fintype (ι := Fin (2 ^ k) × Fin (2 ^ l)) (D := P)
     (k := k + l) (by simp [pow_add])
     (fun i ↦ ⟨((le_sup_left : a ≤ a ⊔ b) _ (hD i.1).1).inter
@@ -100,20 +93,15 @@ theorem DyadicLevel.exists_indep_noAtoms_trim [NoAtoms μ] (ha : DyadicLevel μ 
   classical
   have : IsProbabilityMeasure μ := DyadicLevel.isProbabilityMeasure ham ha
   obtain ⟨k, D, hD, hDd, hDc, hDa⟩ := dyadicLevel_iff.mp ha
-  let P : IndexedPartition D := .mk' D hDd
-    (fun i ↦ nonempty_of_measure_ne_zero (μ := μ) (by simp [(hD i).2]))
-    (fun ω ↦ mem_iUnion.mp (hDc.symm ▸ mem_univ ω))
-  have hpre (i) : P.index ⁻¹' {i} = D i := by
-    ext ω
-    exact P.mem_iff_index_eq.symm
+  obtain ⟨idx, hpre⟩ := hDd.exists_preimage_singleton_eq hDc
   obtain ⟨H, hHm, hind, hno⟩ := exists_indep_comap_forall_noAtoms_trim
     (μ := μ) (fun i ↦ hpre i ▸ ham _ (hD i).1)
   have haH : Indep a H μ := by
     apply (Indep_iff _ _ μ).mpr
     intro A B hA hB
     obtain ⟨I, hI⟩ := hDa A hA
-    have heq : A =ᵐ[μ] P.index ⁻¹' I := by
-      rw [← biUnion_preimage_singleton P.index I]
+    have heq : A =ᵐ[μ] idx ⁻¹' I := by
+      rw [← biUnion_preimage_singleton idx I]
       simpa only [hpre] using hI
     rw [measure_congr (heq.inter EventuallyEqSet.rfl), measure_congr heq]
     exact (Indep_iff _ _ μ).mp hind _ _ ⟨I, trivial, rfl⟩ hB
@@ -138,29 +126,14 @@ theorem DyadicLevel.exists_indep_uniform [NoAtoms μ] (ha : DyadicLevel μ a)
     rw [trim_measurableSet_eq hHm MeasurableSet.univ, measure_univ]
   obtain ⟨Q, hQm, hQd, hQc, hQμ⟩ := NoAtoms.exists_partition_measure_eq_div
     (μ := μ.trim hHm) MeasurableSet.univ (measure_ne_top _ _) (2 ^ r)
-  let R : IndexedPartition Q := .mk' Q hQd
-    (fun i ↦ nonempty_of_measure_ne_zero (μ := μ.trim hHm) (by simp [hQμ i, hHmass]))
-    (fun ω ↦ mem_iUnion.mp (hQc.symm ▸ mem_univ ω))
-  have hRpre (i) : R.index ⁻¹' {i} = Q i := by
-    ext ω
-    exact R.mem_iff_index_eq.symm
-  have hRm : Measurable[H] R.index := measurable_to_countable' fun i ↦ hRpre i ▸ hQm i
-  have hRμ (i) : μ (R.index ⁻¹' {i}) = 2⁻¹ ^ r := by
-    rw [hRpre, ← trim_measurableSet_eq hHm (hQm i), hQμ]
+  obtain ⟨ξ, hξpre⟩ := hQd.exists_preimage_singleton_eq hQc
+  have hξm : Measurable[H] ξ := measurable_to_countable' fun i ↦ hξpre i ▸ hQm i
+  have hξμ (i) : μ (ξ ⁻¹' {i}) = 2⁻¹ ^ r := by
+    rw [hξpre, ← trim_measurableSet_eq hHm (hQm i), hQμ]
     simp [hHmass, ENNReal.inv_pow]
-  have hdy : DyadicLevel μ (MeasurableSpace.comap R.index ⊤) := by
-    refine DyadicLevel.of_fintype (ι := Fin (2 ^ r))
-      (D := fun i ↦ R.index ⁻¹' {i}) (k := r) (by simp)
-      (fun i ↦ ⟨⟨{i}, trivial, rfl⟩, hRμ i⟩)
-      (fun i j hij ↦ (disjoint_singleton.mpr hij).preimage R.index) ?_ ?_
-    · ext ω
-      simp
-    · rintro A ⟨I, _, rfl⟩
-      exact ⟨I, EventuallyEqSet.of_eq (biUnion_preimage_singleton R.index I).symm⟩
-  have hRi : Indep a (MeasurableSpace.comap R.index ⊤) μ :=
-    indep_of_indep_of_le_right haH hRm.comap_le
-  exact ⟨R.index, hRm.mono hHm le_rfl, hRμ, hRi,
-    ha.sup hdy hRi⟩
+  have hξi : Indep a (MeasurableSpace.comap ξ ⊤) μ :=
+    indep_of_indep_of_le_right haH hξm.comap_le
+  exact ⟨ξ, hξm.mono hHm le_rfl, hξμ, hξi, ha.sup (dyadicLevel_comap (by simp) hξμ) hξi⟩
 
 /-- An atomless space allows a genuinely larger dyadic algebra to be obtained by
 adjoining independent information. Conditioning observables of `a` on an earlier
