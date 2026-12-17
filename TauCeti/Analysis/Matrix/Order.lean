@@ -28,8 +28,7 @@ Congruence by a rectangular matrix preserves the Loewner order. If the spectra o
 matrices lie in an interval `[a, b]`, then both lie between `a • 1` and `b • 1`, hence so does each
 convex combination of them, whose spectrum therefore lies in `[a, b]` as well. A scalar lower bound
 `c ≤ A` of a Hermitian matrix places its spectrum in every upper set containing `c`, and the least
-eigenvalue is such a bound. A positive semidefinite matrix is bounded, up to the weights `1 + ε`
-and `1 + ε⁻¹`, by its compressions to a Hermitian `P` and to `1 - P`.
+eigenvalue is such a bound.
 
 ## Main statements
 
@@ -44,8 +43,6 @@ and `1 + ε⁻¹`, by its compressions to a Hermitian `P` and to `1 - P`.
 * `Matrix.IsHermitian.exists_mem_algebraMap_le`: the least eigenvalue is a scalar lower bound.
 * `Matrix.IsHermitian.spectrum_subset_of_algebraMap_le`: a scalar lower bound `c ≤ B` places the
   spectrum of `B` in every upper set containing `c`.
-* `Matrix.le_smul_mul_mul_add_smul_mul_mul`: the weighted pinching bound
-  `A ≤ (1 + ε) • (P * A * P) + (1 + ε⁻¹) • ((1 - P) * A * (1 - P))` for `0 ≤ A` and Hermitian `P`.
 -/
 
 public section
@@ -186,24 +183,6 @@ theorem IsHermitian.spectrum_subset_of_algebraMap_le {B : Matrix n n 𝕜} (hB :
     {I : Set ℝ} (hI : IsUpperSet I) {c : ℝ} (hc : c ∈ I)
     (h : algebraMap ℝ (Matrix n n 𝕜) c ≤ B) : spectrum ℝ B ⊆ I := fun x hx ↦
   hI ((algebraMap_le_iff_le_spectrum hB.isSelfAdjoint).1 h x hx) hc
-
-/-- The weighted pinching bound: for `0 ≤ A`, a Hermitian `P` and `ε > 0`,
-`A ≤ (1 + ε) • (P * A * P) + (1 + ε⁻¹) • ((1 - P) * A * (1 - P))`. When `P` is a projection, this
-bounds `A` by its two diagonal blocks for the decomposition `1 = P + (1 - P)`. -/
-theorem le_smul_mul_mul_add_smul_mul_mul {A P : Matrix n n 𝕜} (hA : 0 ≤ A) (hP : Pᴴ = P) {ε : ℝ}
-    (hε : 0 < ε) : A ≤ (1 + ε) • (P * A * P) + (1 + ε⁻¹) • ((1 - P) * A * (1 - P)) := by
-  set R : Matrix n n 𝕜 := ε • P - (1 - P) with hR_def
-  have hR : Rᴴ = R := by
-    simp [hR_def, conjTranspose_sub, conjTranspose_smul, hP]
-  have h0 : 0 ≤ ε⁻¹ • (Rᴴ * A * R) := by
-    refine smul_nonneg (inv_nonneg.2 hε.le) ?_
-    simpa using R.conjTranspose_mul_mul_le_conjTranspose_mul_mul hA
-  rw [← sub_nonneg]
-  convert h0 using 1
-  rw [hR, hR_def]
-  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one, smul_sub, smul_smul]
-  match_scalars <;> field_simp <;> ring
 
 end Spectrum
 
