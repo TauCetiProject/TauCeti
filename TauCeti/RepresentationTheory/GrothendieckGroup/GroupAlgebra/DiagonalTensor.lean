@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Induction
 public import TauCeti.CategoryTheory.Exact.Functor
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 
 /-!
 # Diagonal tensor products of group algebra modules
@@ -476,12 +477,6 @@ section PiUntwist
 variable {M : Type u} [AddCommGroup M] [Module k[G] M] [Module k M] [IsScalarTower k k[G] M]
   {n : ℕ}
 
-theorem pi_sum_single {α : Type u} [AddCommMonoid α] (f : Fin n → α) :
-    ∑ i : Fin n, Pi.single i (f i) = f := by
-  funext a
-  rw [Finset.sum_apply, Finset.sum_pi_single]
-  simp
-
 omit [Finite G] in
 theorem single_apply_eq (i : Fin n) (a : k[G]) :
     (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) a = Pi.single i a := rfl
@@ -509,172 +504,139 @@ theorem asModuleEquiv_tmul_pi (φ : Fin n → k[G]) (m : M) :
       (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv (φ ⊗ₜ[k] m) =
       φ ⊗ₜ[k] m := rfl
 
-/-- The bilinear map underlying the pi untwisting map: a tuple of group algebra
-elements and a module element are sent to the tuple of their pure tensors. -/
-@[expose]
-noncomputable def piDiagBilinear :
-    (Fin n → k[G]) →ₗ[k] M →ₗ[k] (Fin n → diagModule (k := k) (G := G) k[G] M) :=
-  LinearMap.mk₂ k (fun φ m => fun i => (φ i) ⊗ₜ[k] m)
-    (by
-      intro φ₁ φ₂ m
-      funext i
-      change ((φ₁ i + φ₂ i) ⊗ₜ[k] m) = φ₁ i ⊗ₜ[k] m + φ₂ i ⊗ₜ[k] m
-      exact TensorProduct.add_tmul (φ₁ i) (φ₂ i) m)
-    (by
-      intro c φ m
-      funext i
-      change (c • (φ i)) ⊗ₜ[k] m = c • ((φ i) ⊗ₜ[k] m)
-      rfl)
-    (by
-      intro φ m₁ m₂
-      funext i
-      change ((φ i) ⊗ₜ[k] (m₁ + m₂)) = φ i ⊗ₜ[k] m₁ + φ i ⊗ₜ[k] m₂
-      exact TensorProduct.tmul_add (φ i) m₁ m₂)
-    (by
-      intro c φ m
-      funext i
-      change (φ i) ⊗ₜ[k] (c • m) = c • ((φ i) ⊗ₜ[k] m)
-      rw [TensorProduct.tmul_smul (R := k)])
+omit [Finite G] [Group G] [Module k[G] M] [IsScalarTower k k[G] M] in
+/-- `TensorProduct.piLeft`, applied to a pure tensor, is the tuple of pure tensors. -/
+theorem piLeft_tmul (φ : Fin n → k[G]) (m : M) :
+    TensorProduct.piLeft k M (fun _ : Fin n => k[G]) (φ ⊗ₜ[k] m) =
+      fun i => (φ i) ⊗ₜ[k] m := by
+  funext i
+  change (TensorProduct.comm k M k[G]) (m ⊗ₜ[k] (φ i)) = (φ i) ⊗ₜ[k] m
+  rw [TensorProduct.comm_tmul]
 
 omit [Finite G] in
-theorem piDiagBilinear_apply (φ : Fin n → k[G]) (m : M) (i : Fin n) :
-    piDiagBilinear φ m i = (φ i) ⊗ₜ[k] m := rfl
-
-omit [Finite G] in
-theorem piDiagFwd_asAlgebraHom_single (g : G) (c : k)
-    (y : (Fin n → k[G]) ⊗[k] M) :
-    TensorProduct.lift piDiagBilinear
+/-- `TensorProduct.piLeft` intertwines the diagonal action of a monomial `single g c`
+on the tensor product with the componentwise diagonal action on the tuple of tensor
+products. -/
+theorem piLeft_asAlgebraHom_single (g : G) (c : k)
+    (y : (Fin n → k[G]) ⊗[k] M) (i : Fin n) :
+    TensorProduct.piLeft k M (fun _ : Fin n => k[G])
         (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
           (Representation.ofModule' (k := k) (G := G) M)).asAlgebraHom
-          (MonoidAlgebra.single g c) y) =
-      (MonoidAlgebra.single g c) • (TensorProduct.lift piDiagBilinear y) := by
+          (MonoidAlgebra.single g c) y) i =
+      ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+          (Representation.ofModule' (k := k) (G := G) M)).asAlgebraHom
+          (MonoidAlgebra.single g c)
+        (TensorProduct.piLeft k M (fun _ : Fin n => k[G]) y i) := by
   induction y using TensorProduct.inductionOn with
   | tmul φ m =>
-    rw [diagModule_asAlgebraHom_single_tmul, map_smul, TensorProduct.lift.tmul,
-      TensorProduct.lift.tmul]
-    funext i
-    rw [Pi.smul_apply, Pi.smul_apply, piDiagBilinear_apply, piDiagBilinear_apply,
-      Pi.smul_apply]
-    exact ((smul_single_diag g c _).trans
-      (diagModule_asAlgebraHom_single_tmul g c (φ i) m)).symm
-  | add y₁ y₂ hy₁ hy₂ => rw [map_add, map_add, hy₁, hy₂, map_add, smul_add]
-
-/-- The forward pi untwisting map: the diagonal tensor product of a tuple of group
-algebra elements with a module is identified, componentwise, with a tuple of diagonal
-tensor products. -/
-noncomputable def piDiagFwd :
-    diagModule (k := k) (G := G) (Fin n → k[G]) M →ₗ[k[G]]
-      (Fin n → diagModule (k := k) (G := G) k[G] M) where
-  toFun x := TensorProduct.lift piDiagBilinear
-    (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
-      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv x)
-  map_add' x y := by rw [map_add, map_add]
-  map_smul' := by
-    intro r x
-    induction r using MonoidAlgebra.induction_linear with
-    | zero => rw [zero_smul, map_zero, map_zero, RingHom.id_apply, zero_smul]
-    | add a b ha hb =>
-      rw [add_smul, map_add, map_add, ha, hb]
-      simp only [RingHom.id_apply]
-      rw [add_smul]
-    | single g c =>
-      rw [Representation.asModuleEquiv_map_smul, piDiagFwd_asAlgebraHom_single,
-        RingHom.id_apply]
-
-omit [Finite G] in
-theorem piDiagFwd_tmul (φ : Fin n → k[G]) (m : M) :
-    piDiagFwd (φ ⊗ₜ[k] m) = fun i => (φ i) ⊗ₜ[k] m := by
-  change TensorProduct.lift piDiagBilinear
-      (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
-        (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv (φ ⊗ₜ[k] m)) = _
-  rw [asModuleEquiv_tmul_pi, TensorProduct.lift.tmul]
-  rfl
-
-omit [Finite G] in
-theorem piDiagFwd_diagMap_single (i : Fin n)
-    (w : diagModule (k := k) (G := G) k[G] M) :
-    piDiagFwd (diagMap (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id w) =
-      (LinearMap.single k[G] (fun _ : Fin n => diagModule (k := k) (G := G) k[G] M) i) w := by
-  induction w using TensorProduct.inductionOn with
-  | tmul a m =>
-    refine (congrArg piDiagFwd (diagMap_tmul _ _ a m)).trans ?_
-    rw [piDiagFwd_tmul]
-    funext j
-    change Pi.single (M := fun _ : Fin n => k[G]) i a j ⊗ₜ[k] LinearMap.id m =
-      Pi.single (M := fun _ : Fin n => diagModule (k := k) (G := G) k[G] M) i (a ⊗ₜ[k] m) j
-    by_cases h : j = i
-    · subst h
-      rw [LinearMap.id_apply]
-      exact (congrArg (· ⊗ₜ[k] m) (Pi.single_eq_same (M := fun _ : Fin n => k[G]) j a)).trans
-        (Pi.single_eq_same (M := fun _ : Fin n => diagModule (k := k) (G := G) k[G] M) j
-          (a ⊗ₜ[k] m)).symm
-    · have e1 : (Pi.single i a : Fin n → k[G]) j = 0 := Pi.single_eq_of_ne h _
-      have e2 : (Pi.single i (a ⊗ₜ[k] m) : Fin n → diagModule (k := k) (G := G) k[G] M) j = 0 :=
-        Pi.single_eq_of_ne h _
-      rw [e2, e1, TensorProduct.zero_tmul]
-      rfl
-  | add w₁ w₂ hw₁ hw₂ =>
-    rw [show diagMap (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id
-          (w₁ + w₂) = diagMap (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id w₁ +
-          diagMap (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id w₂ from
-        map_add _ _ _, map_add, hw₁, hw₂]
-    exact (map_add _ _ _).symm
-
-/-- The inverse pi untwisting map, assembled from the component projections and the
-diagonal maps of the single-coordinate inclusions. -/
-noncomputable def piDiagInv :
-    (Fin n → diagModule (k := k) (G := G) k[G] M) →ₗ[k[G]]
-      diagModule (k := k) (G := G) (Fin n → k[G]) M :=
-  ∑ i : Fin n, (diagMap (LinearMap.single k[G] (fun _ : Fin n => k[G]) i)
-      LinearMap.id) ∘ₗ (LinearMap.proj i)
-
-omit [Finite G] in
-theorem piDiag_inv_comp :
-    piDiagFwd ∘ₗ piDiagInv =
-      (LinearMap.id : (Fin n → diagModule (k := k) (G := G) k[G] M) →ₗ[k[G]]
-        (Fin n → diagModule (k := k) (G := G) k[G] M)) := by
-  apply LinearMap.ext
-  intro ψ
-  rw [LinearMap.comp_apply, LinearMap.id_apply]
-  change piDiagFwd ((∑ i : Fin n, ((diagMap
-        (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id) ∘ₗ
-      (LinearMap.proj i))) ψ) = ψ
-  rw [LinearMap.sum_apply, map_sum]
-  refine (Finset.sum_congr (g := fun i => Pi.single i (ψ i)) rfl (fun i _ => ?_)).trans ?_
-  · exact piDiagFwd_diagMap_single i (LinearMap.proj i ψ)
-  · exact pi_sum_single ψ
-
-omit [Finite G] in
-theorem piDiag_comp_inv :
-    piDiagInv ∘ₗ piDiagFwd =
-      (LinearMap.id : diagModule (k := k) (G := G) (Fin n → k[G]) M →ₗ[k[G]]
-        diagModule (k := k) (G := G) (Fin n → k[G]) M) := by
-  apply LinearMap.ext
-  intro x
-  rw [LinearMap.comp_apply, LinearMap.id_apply]
-  induction x using TensorProduct.inductionOn with
-  | tmul φ m =>
-    change (∑ i : Fin n, ((diagMap
-          (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id) ∘ₗ
-        (LinearMap.proj i))) (piDiagFwd (φ ⊗ₜ[k] m)) = φ ⊗ₜ[k] m
-    rw [LinearMap.sum_apply, piDiagFwd_tmul]
-    refine (Finset.sum_congr (g := fun i => (Pi.single i (φ i)) ⊗ₜ[k] m) rfl
-      (fun i _ => ?_)).trans ?_
-    · change diagMap (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) LinearMap.id
-          ((φ i) ⊗ₜ[k] m) = (Pi.single i (φ i)) ⊗ₜ[k] m
-      exact diagMap_tmul _ _ _ _
-    · rw [← TensorProduct.sum_tmul, pi_sum_single]
-  | add x y hx hy =>
-    rw [show piDiagFwd (x + y) = piDiagFwd x + piDiagFwd y from map_add _ _ _, map_add, hx, hy]
-    rfl
+    simp only [diagModule_asAlgebraHom_single_tmul, map_smul, piLeft_tmul, Pi.smul_apply]
+  | add y₁ y₂ hy₁ hy₂ =>
+    simp only [map_add, Pi.add_apply, hy₁, hy₂]
 
 /-- The pi untwisting equivalence: the diagonal tensor product of a tuple of group
 algebra elements with a module is linearly equivalent to the tuple of diagonal tensor
-products. -/
+products. It is defined by upgrading Mathlib's `TensorProduct.piLeft` to a
+`k[G]`-linear equivalence; the only compatibility needed is the monomial one,
+`piLeft_asAlgebraHom_single`. -/
 noncomputable def piDiagEquiv :
     diagModule (k := k) (G := G) (Fin n → k[G]) M ≃ₗ[k[G]]
-      (Fin n → diagModule (k := k) (G := G) k[G] M) :=
-  LinearEquiv.ofLinearMap piDiagFwd piDiagInv piDiag_inv_comp piDiag_comp_inv
+      (Fin n → diagModule (k := k) (G := G) k[G] M) where
+  toFun x := fun i =>
+    ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+      (TensorProduct.piLeft k M (fun _ : Fin n => k[G])
+        (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+          (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv x) i)
+  map_add' x y := by
+    funext i
+    simp only [map_add, Pi.add_apply]
+  map_smul' := by
+    intro r x
+    induction r using MonoidAlgebra.induction_linear with
+    | zero =>
+      funext i
+      rw [zero_smul, map_zero, map_zero, Pi.zero_apply, map_zero, RingHom.id_apply,
+        Pi.smul_apply, zero_smul]
+    | add a b ha hb =>
+      funext i
+      have hai := congrFun ha i
+      have hbi := congrFun hb i
+      simp only [Pi.smul_apply, RingHom.id_apply] at hai hbi
+      rw [add_smul, map_add, map_add, Pi.add_apply, map_add, Pi.smul_apply,
+        RingHom.id_apply, add_smul, hai, hbi]
+    | single g c =>
+      funext i
+      simp only [RingHom.id_apply, Pi.smul_apply]
+      have key : ∀ z : k[G] ⊗[k] M,
+          (MonoidAlgebra.single g c) •
+            (((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+              (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm z) =
+            ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+              (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+              (((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+                (Representation.ofModule' (k := k) (G := G) M)).asAlgebraHom
+                (MonoidAlgebra.single g c) z) := by
+        intro z
+        apply ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+          (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.injective
+        rw [Representation.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
+          LinearEquiv.apply_symm_apply]
+      rw [Representation.asModuleEquiv_map_smul, piLeft_asAlgebraHom_single, ← key]
+  invFun ψ :=
+    ((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+      ((TensorProduct.piLeft k M (fun _ : Fin n => k[G])).symm (fun i =>
+        ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+          (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv (ψ i)))
+  left_inv x := by
+    change ((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+        (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+        ((TensorProduct.piLeft k M (fun _ : Fin n => k[G])).symm (fun i =>
+          ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+            (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv
+            (((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+              (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+              (TensorProduct.piLeft k M (fun _ : Fin n => k[G])
+                (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+                  (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv x) i)))) = x
+    simp only [LinearEquiv.apply_symm_apply]
+    change ((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+        (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+        ((TensorProduct.piLeft k M (fun _ : Fin n => k[G])).symm
+          (TensorProduct.piLeft k M (fun _ : Fin n => k[G])
+          (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+            (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv x))) = x
+    rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+  right_inv ψ := by
+    funext i
+    change ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+        (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+        (TensorProduct.piLeft k M (fun _ : Fin n => k[G])
+          (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+            (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv
+            (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+              (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+              ((TensorProduct.piLeft k M (fun _ : Fin n => k[G])).symm (fun j =>
+                ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+                  (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv
+                  (ψ j))))) i) = ψ i
+    simp only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+
+omit [Finite G] in
+/-- The pi untwisting equivalence, applied to a pure tensor, is the tuple of pure
+tensors. -/
+theorem piDiagEquiv_tmul (φ : Fin n → k[G]) (m : M) :
+    piDiagEquiv (φ ⊗ₜ[k] m) =
+      fun i => ((φ i) ⊗ₜ[k] m : diagModule (k := k) (G := G) k[G] M) := by
+  funext i
+  change ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
+      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv.symm
+      (TensorProduct.piLeft k M (fun _ : Fin n => k[G])
+        (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
+          (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv
+          (φ ⊗ₜ[k] m)) i) = _
+  rw [asModuleEquiv_tmul_pi, piLeft_tmul]
+  rfl
 
 end PiUntwist
 
@@ -914,27 +876,13 @@ theorem diagMap_id_lTensor (g : X →ₗ[k[G]] Y) :
     ⇑(diagMap (LinearMap.id : P →ₗ[k[G]] P) g) =
       ⇑((LinearMap.restrictScalars k g).lTensor P) := rfl
 
-/-- Tensoring with a fixed module over a field preserves surjectivity. -/
-theorem lTensor_surjective {X Y : Type u} [AddCommGroup X] [Module k X]
-    [AddCommGroup Y] [Module k Y] (f : X →ₗ[k] Y) (hf : Function.Surjective f) :
-    Function.Surjective (f.lTensor P) := by
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul p y =>
-    obtain ⟨x, hx⟩ := hf y
-    exact ⟨p ⊗ₜ[k] x, by rw [LinearMap.lTensor_tmul, hx]⟩
-  | add z₁ z₂ hz₁ hz₂ =>
-    obtain ⟨w₁, hw₁⟩ := hz₁
-    obtain ⟨w₂, hw₂⟩ := hz₂
-    exact ⟨w₁ + w₂, by rw [map_add, hw₁, hw₂]⟩
-
 omit [Finite G] in
 /-- The diagonal tensor product with a fixed module preserves surjectivity. -/
 theorem diagMap_id_surjective (g : X →ₗ[k[G]] Y)
     (hg : Function.Surjective g) :
     Function.Surjective (diagMap (LinearMap.id : P →ₗ[k[G]] P) g) := by
   rw [diagMap_id_lTensor]
-  exact lTensor_surjective _ hg
+  exact LinearMap.lTensor_surjective P hg
 
 end DiagExact
 
@@ -1010,7 +958,7 @@ theorem diagFunctor_isConflationExact :
     · rw [ShortComplex.map_f, hfun_f]
       exact Module.Flat.lTensor_preserves_injective_linearMap _ hinj
     · rw [ShortComplex.map_g, hfun_g]
-      exact lTensor_surjective _ hsurj
+      exact LinearMap.lTensor_surjective P hsurj
 
 /-- The diagonal tensor product with a fixed finite projective module, as a homomorphism
 on Grothendieck groups. -/
