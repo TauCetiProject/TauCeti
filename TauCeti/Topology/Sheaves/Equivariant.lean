@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Sheaves.Functors
 
 /-!
 # Direct images of equivariant presheaves
@@ -31,24 +32,12 @@ noncomputable section
 
 open CategoryTheory TopologicalSpace Opposite AlgebraicGeometry
 
-universe u v
+universe u v w
 
 namespace TauCeti.Topology
 
-variable {A : Type v} [Category.{u} A]
-
-/-- On sections over `V`, pushing a coefficient morphism `α : F ⟶ f_* G` forward along `g` and
-transporting it along `f ≫ g = h` is `α` over `g⁻¹ V` followed by a restriction of `G`. -/
-private theorem pushforward_map_comp_pushforwardEq_hom_app {X X' Y : TopCat.{u}} {f : X ⟶ X'}
-    {g : X' ⟶ Y} {h : X ⟶ Y} (hfg : f ≫ g = h) {F : X'.Presheaf A} {G : X.Presheaf A}
-    (α : F ⟶ (TopCat.Presheaf.pushforward A f).obj G) (V : (Opens Y)ᵒᵖ) :
-    ((TopCat.Presheaf.pushforward A g).map α ≫ (TopCat.Presheaf.Pushforward.comp f g G).inv ≫
-        (TopCat.Presheaf.pushforwardEq hfg G).hom).app V =
-      α.app (op ((Opens.map g).obj V.unop)) ≫
-        G.map (eqToHom (congrArg (fun f ↦ (Opens.map f).op.obj V) hfg)) := by
-  simp
-
-variable {Γ : Type*} [Group Γ] (E : SingleObj Γ ⥤ PresheafedSpace.{u} A)
+variable {A : Type v} [Category.{w} A] {Γ : Type*} [Group Γ]
+  (E : SingleObj Γ ⥤ PresheafedSpace.{w, v, u} A)
   {Y : TopCat.{u}} (π : (E.obj (SingleObj.star Γ)).carrier ⟶ Y)
   (hπ : ∀ g, (E.map g).base ≫ π = π)
 
@@ -68,7 +57,7 @@ def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
   map_id X := by
     obtain rfl : X = SingleObj.star Γ := rfl
     ext V
-    rw [pushforward_map_comp_pushforwardEq_hom_app, IsIso.inv_id,
+    rw [TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app, IsIso.inv_id,
       PresheafedSpace.congr_app (E.map_id _), PresheafedSpace.id_c_app, NatTrans.id_app]
     -- morphisms of opens are unique, so the three restrictions compose to the identity
     exact (Functor.comp_map_comp_map_eq_self _ _ _).trans (Functor.map_eq_id _ _)
@@ -77,8 +66,9 @@ def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
     obtain rfl : Y = SingleObj.star Γ := rfl
     obtain rfl : Z = SingleObj.star Γ := rfl
     ext V
-    rw [pushforward_map_comp_pushforwardEq_hom_app, NatTrans.comp_app,
-      pushforward_map_comp_pushforwardEq_hom_app, pushforward_map_comp_pushforwardEq_hom_app]
+    rw [TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app, NatTrans.comp_app,
+      TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app,
+      TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app]
     have h : E.map (inv (f ≫ g)) = E.map (inv g) ≫ E.map (inv f) := by
       rw [IsIso.inv_comp, E.map_comp]
     rw [PresheafedSpace.congr_app h, PresheafedSpace.comp_c_app]
@@ -96,6 +86,6 @@ theorem pushforwardAction_map_app (g : SingleObj.star Γ ⟶ SingleObj.star Γ) 
       (E.map (inv g)).c.app (op ((Opens.map π).obj V.unop)) ≫
         (E.obj (SingleObj.star Γ)).presheaf.map
           (eqToHom (congrArg (fun f ↦ (Opens.map f).op.obj V) (hπ (inv g)))) := by
-  rw [pushforwardAction_map, pushforward_map_comp_pushforwardEq_hom_app]
+  rw [pushforwardAction_map, TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app]
 
 end TauCeti.Topology

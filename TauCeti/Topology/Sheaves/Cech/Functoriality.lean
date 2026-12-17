@@ -138,7 +138,7 @@ theorem cechCohomologyPullback_naturality {P' : Y.Presheaf A} {Q' : X.Presheaf A
 
 /-- A morphism of presheaves on `Y` followed by pullback along `f` is pullback along `f` with the
 composite coefficient morphism. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cechCohomology_map_comp_cechCohomologyPullback {P' : Y.Presheaf A} (β : P' ⟶ P) :
     (TauCeti.Topology.cechCohomology Y A n).map β ≫ cechCohomologyPullback f n α =
       cechCohomologyPullback f n (β ≫ α) := by

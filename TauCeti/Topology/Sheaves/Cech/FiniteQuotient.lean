@@ -62,12 +62,12 @@ noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Opposite AlgebraicGeometry
 
-universe u v
+universe u v w
 
 namespace TauCeti.Topology
 
-variable {A : Type v} [Category.{u} A] {Γ : Type*} [Group Γ]
-  (E : SingleObj Γ ⥤ PresheafedSpace.{u} A)
+variable {A : Type v} [Category.{w} A] {Γ : Type*} [Group Γ]
+  (E : SingleObj Γ ⥤ PresheafedSpace.{w, v, u} A)
 
 section Action
 

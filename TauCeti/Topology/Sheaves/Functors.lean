@@ -40,6 +40,8 @@ pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pu
 
 * `TopCat.Presheaf.isSheaf_iff_of_iso_pushforward`: the sheaf condition transfers along an
   isomorphism with a pushforward along a homeomorphism, in both directions.
+* `TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app`: sections of a pushed-forward
+  coefficient morphism transported along an equality `f ≫ g = h`.
 * `TopCat.Sheaf.pushforward_obj_of_eq_id`, `TopCat.Sheaf.pushforward_obj_of_eq_comp`:
   pushforward of a sheaf along a map equal to an identity or a composite.
 * `TopCat.Sheaf.eqToHom_hom_app`: sections of `eqToHom` between equal sheaves.
@@ -78,6 +80,17 @@ theorem isSheaf_iff_of_iso_pushforward (h : Y ≅ X) {F : X.Presheaf C} {G : Y.P
   exact isSheaf_of_iso ((pushforward C h.inv).mapIso α ≪≫ (Pushforward.comp h.hom h.inv G).symm ≪≫
       pushforwardEq h.hom_inv_id G ≪≫ Pushforward.id G)
     (Sheaf.pushforward_sheaf_of_sheaf h.inv hF)
+
+open Opposite in
+/-- On sections over `V`, pushing a coefficient morphism `α : F ⟶ f_* G` forward along `g` and
+transporting it along `f ≫ g = h` is `α` over `g⁻¹ V` followed by a restriction of `G`. -/
+theorem pushforward_map_comp_pushforwardEq_hom_app {X' : TopCat.{w}} {f : X ⟶ X'}
+    {g : X' ⟶ Y} {h : X ⟶ Y} (hfg : f ≫ g = h) {F : X'.Presheaf C} {G : X.Presheaf C}
+    (α : F ⟶ (pushforward C f).obj G) (V : (Opens Y)ᵒᵖ) :
+    ((pushforward C g).map α ≫ (Pushforward.comp f g G).inv ≫ (pushforwardEq hfg G).hom).app V =
+      α.app (op ((Opens.map g).obj V.unop)) ≫
+        G.map (eqToHom (congrArg (fun f ↦ (Opens.map f).op.obj V) hfg)) := by
+  simp
 
 end TopCat.Presheaf
 
