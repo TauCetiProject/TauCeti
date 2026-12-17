@@ -876,7 +876,7 @@ theorem integratedDecreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f 
       ≤ ∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c + c) :=
         lintegral_mono fun _ ↦ le_tsub_add
     _ = (∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c)) + ENNReal.ofReal t * c := by
-        simpa only [sub_zero] using setLIntegral_Ioc_add_const _ c 0 t
+        simpa only [sub_zero] using TauCeti.setLIntegral_Ioc_add_const _ c 0 t
     _ ≤ (∫⁻ s in Ioi 0, (μ.decreasingRearrangement f s - c)) + ENNReal.ofReal t * c := by
         gcongr
         exact Ioc_subset_Ioi_self
@@ -905,7 +905,7 @@ theorem integratedDecreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f 
       (∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c)) + ENNReal.ofReal t * c := by
     rw [← setLIntegral_congr_fun measurableSet_Ioc
       fun s (hs : s ∈ Ioc 0 t) ↦ tsub_add_cancel_of_le (hanti hs.2),
-      setLIntegral_Ioc_add_const, sub_zero]
+      TauCeti.setLIntegral_Ioc_add_const, sub_zero]
   rw [integratedDecreasingRearrangement_apply, hhead,
     ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
