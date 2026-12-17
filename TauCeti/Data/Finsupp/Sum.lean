@@ -75,12 +75,14 @@ noncomputable def sumLexFinsuppEquivProdFinsupp {α β γ : Type*} [Zero γ] :
   (equivCongrLeft ofLex).trans sumFinsuppEquivProdFinsupp
 
 /-- The first half of a function on `α ⊕ₗ β` is its restriction to `α`. -/
+@[simp]
 theorem fst_sumLexFinsuppEquivProdFinsupp {α β γ : Type*} [Zero γ] (f : α ⊕ₗ β →₀ γ) (x : α) :
     (sumLexFinsuppEquivProdFinsupp f).1 x = f (toLex (Sum.inl x)) := by
   rw [sumLexFinsuppEquivProdFinsupp, Equiv.trans_apply, fst_sumFinsuppEquivProdFinsupp,
     equivCongrLeft_apply, equivMapDomain_apply, ofLex_symm_eq]
 
 /-- The second half of a function on `α ⊕ₗ β` is its restriction to `β`. -/
+@[simp]
 theorem snd_sumLexFinsuppEquivProdFinsupp {α β γ : Type*} [Zero γ] (f : α ⊕ₗ β →₀ γ) (y : β) :
     (sumLexFinsuppEquivProdFinsupp f).2 y = f (toLex (Sum.inr y)) := by
   rw [sumLexFinsuppEquivProdFinsupp, Equiv.trans_apply, snd_sumFinsuppEquivProdFinsupp,
