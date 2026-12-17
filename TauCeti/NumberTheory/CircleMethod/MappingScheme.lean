@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.KrullDimension.Presentation
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 public import TauCeti.RingTheory.Polynomial.ContentIdeal
-import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
