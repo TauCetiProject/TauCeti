@@ -88,22 +88,31 @@ section Descent
 variable {J : Type w'} [Category.{w} J] {X : J ⥤ SmoothDiscreteTopRep.{v, u, u} k G}
   {c : Cocone X}
 
+/-- At the identity of `G`, the map of a compatible pair on the coinduced resolutions is the map
+`ContinuousCohomology.resolutionMap` of the coefficient morphism. -/
+private theorem resolutionResMap_id_eq {Y Z : TopRep.{u} k G} (a : Y ⟶ Z) (m : ℕ) :
+    resolutionResMap (ContinuousMonoidHom.id G) a m = resolutionMap a m := by
+  simp only [resolutionResMap, TopRep.resolutionXRes_id]
+  exact Category.id_comp _
+
 /-- The transition maps of the diagram followed by the legs of the cocone are the legs, on the
 coinduced resolutions. -/
 private theorem resolutionMap_ι_app_map_apply {i j : J} (f : i ⟶ j) (m : ℕ)
     (y : (TopRep.resolutionX (X.obj i).obj m).V) :
     (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom
         ((resolutionResMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y) =
-      (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app i).hom m).hom y :=
-  resolutionMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w f)) m y
+      (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app i).hom m).hom y := by
+  simp only [resolutionResMap_id_eq]
+  exact resolutionMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w f)) m y
 
 /-- The transition maps of the diagram compose, on the coinduced resolutions. -/
 private theorem resolutionMap_map_comp_apply {i j l : J} (f : i ⟶ j) (g : j ⟶ l) (m : ℕ)
     (y : (TopRep.resolutionX (X.obj i).obj m).V) :
     (resolutionResMap (ContinuousMonoidHom.id G) (X.map g).hom m).hom
         ((resolutionResMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y) =
-      (resolutionResMap (ContinuousMonoidHom.id G) (X.map (f ≫ g)).hom m).hom y :=
-  resolutionMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (X.map_comp f g).symm) m y
+      (resolutionResMap (ContinuousMonoidHom.id G) (X.map (f ≫ g)).hom m).hom y := by
+  simp only [resolutionResMap_id_eq]
+  exact resolutionMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (X.map_comp f g).symm) m y
 
 variable [CompactSpace G]
   (hc : IsColimit ((smoothDiscreteι k G ⋙ forget (TopRep k G)).mapCocone c))
