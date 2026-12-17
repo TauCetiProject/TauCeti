@@ -26,12 +26,14 @@ most `M - 1` and `‖z‖ ≤ r`, the estimates `|(α)ₙ| ≤ (M)ₙ` and, from
 `|1/Γ(β + M + k)| ≤ C/k!` dominate the term of index `M + k` by a constant times the term of
 index `k` of the series with `p` upper parameters `2M` and `q` lower parameters `1` at the point
 `r`. That series converges absolutely for every `r` when `p ≤ q`, and for `r < 1` when
-`p = q + 1`. This generalises to all `p` and `q` the in-tree majorant argument for `₀F₁`
-(`Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`). The joint holomorphy of the
-regularized Kummer function `₁F₁`, of `₁F₂(1; b₁, b₂; x)` and of Gauss's `₂F₁`
-(`Complex.differentiable_regularizedHGFun_singleton`,
+`p = q + 1`.
+
+The joint analyticity of `₀F₁(; b; z)` in `(b, z) ∈ ℂ × ℂ` is the case `p = 0`, `q = 1`, proved
+here; it makes `₀F₁` an entire function of its parameter, which is what makes the Bessel function
+`J_ν(z)` entire in its order. The joint holomorphy of the regularized Kummer function `₁F₁`, of
+`₁F₂(1; b₁, b₂; x)` and of Gauss's `₂F₁` (`Complex.differentiable_regularizedHGFun_singleton`,
 `Complex.analyticAt_uncurry_regularizedHGFun_one_pair`,
-`Complex.analyticAt_uncurry_regularizedGaussHGFun`) are special cases of the theorem here.
+`Complex.analyticAt_uncurry_regularizedGaussHGFun`) are also special cases of the theorem here.
 
 ## Main results
 
@@ -40,6 +42,16 @@ regularized Kummer function `₁F₁`, of `₁F₂(1; b₁, b₂; x)` and of Gau
   `(Fin p → ℂ) × (Fin q → ℂ) × ℂ` where `‖z‖ < 1`, and everywhere when `p ≤ q`.
 * `AnalyticAt.regularizedHGFun_map_univ`: the same for parameter vectors and argument given by
   analytic maps.
+* `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
+  `AnalyticAt.regularizedHGFun_zero_singleton`,
+  `DifferentiableWithinAt.regularizedHGFun_zero_singleton`,
+  `DifferentiableAt.regularizedHGFun_zero_singleton`,
+  `DifferentiableOn.regularizedHGFun_zero_singleton`,
+  `Differentiable.regularizedHGFun_zero_singleton`: `₀F₁(; b; z)` is jointly analytic in
+  `(b, z) ∈ ℂ × ℂ`, and so entire in the parameter `b`; composition with analytic or holomorphic
+  maps on complex normed spaces.
+* `Complex.continuous_regularizedHGFun_zero_singleton_ofReal_re`: for real `b` and `y`, the real
+  part of `₀F₁(; b; y)` is jointly continuous in `(b, y)`.
 
 ## References
 
@@ -177,5 +189,67 @@ theorem _root_.AnalyticAt.regularizedHGFun_map_univ {E : Type*} [NormedAddCommGr
     (hx : p = q + 1 → ‖h x‖ < 1) :
     AnalyticAt ℂ (fun w => regularizedHGFun (univ.val.map (f w)) (univ.val.map (g w)) (h w)) x :=
   (analyticOnNhd_uncurry_regularizedHGFun hpq _ hx).comp (hf.prod (hg.prod hh))
+
+/-- `₀F₁(; b; z)` is jointly analytic in the parameter `b` and the argument `z`, at every point
+of `ℂ × ℂ`. -/
+theorem analyticAt_uncurry_regularizedHGFun_zero_singleton (p : ℂ × ℂ) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ => regularizedHGFun 0 {q.1} q.2) p :=
+  -- The `p = 0`, `q = 1` case of the joint holomorphy of the generalized series.
+  (AnalyticAt.regularizedHGFun_map_univ (f := fun _ => ![]) (g := fun q : ℂ × ℂ => ![q.1])
+    (by omega) analyticAt_const (.pi (Fin.forall_fin_one.2 analyticAt_fst)) analyticAt_snd
+    (by simp)).congr (Eventually.of_forall fun q => by simp)
+
+section Comp
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {fb fz : E → ℂ} {s : Set E} {x : E}
+
+/-- `₀F₁(; b; z)` composed with two functions analytic at `x` is analytic at `x`. -/
+@[fun_prop]
+theorem _root_.AnalyticAt.regularizedHGFun_zero_singleton (hb : AnalyticAt ℂ fb x)
+    (hz : AnalyticAt ℂ fz x) : AnalyticAt ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) x :=
+  (analyticAt_uncurry_regularizedHGFun_zero_singleton (fb x, fz x)).comp₂ hb hz
+
+/-- `₀F₁(; b; z)` composed with two functions complex-differentiable at `x` within `s` is
+complex-differentiable at `x` within `s`. -/
+@[fun_prop]
+theorem _root_.DifferentiableWithinAt.regularizedHGFun_zero_singleton
+    (hb : DifferentiableWithinAt ℂ fb s x) (hz : DifferentiableWithinAt ℂ fz s x) :
+    DifferentiableWithinAt ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) s x := by
+  have h := (analyticAt_uncurry_regularizedHGFun_zero_singleton (fb x, fz x)).differentiableAt
+  exact h.comp_differentiableWithinAt x (hb.prodMk hz)
+
+/-- `₀F₁(; b; z)` composed with two functions complex-differentiable at `x` is
+complex-differentiable at `x`. -/
+@[fun_prop]
+theorem _root_.DifferentiableAt.regularizedHGFun_zero_singleton (hb : DifferentiableAt ℂ fb x)
+    (hz : DifferentiableAt ℂ fz x) :
+    DifferentiableAt ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) x := by
+  have h := (analyticAt_uncurry_regularizedHGFun_zero_singleton (fb x, fz x)).differentiableAt
+  exact h.comp x (hb.prodMk hz)
+
+/-- `₀F₁(; b; z)` composed with two functions complex-differentiable on `s` is
+complex-differentiable on `s`. -/
+@[fun_prop]
+theorem _root_.DifferentiableOn.regularizedHGFun_zero_singleton (hb : DifferentiableOn ℂ fb s)
+    (hz : DifferentiableOn ℂ fz s) :
+    DifferentiableOn ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) s := fun x hx =>
+  (hb x hx).regularizedHGFun_zero_singleton (hz x hx)
+
+/-- `₀F₁(; b; z)` composed with two complex-differentiable functions is complex-differentiable;
+in particular `b ↦ ₀F₁(; b; z)` is entire. -/
+@[fun_prop]
+theorem _root_.Differentiable.regularizedHGFun_zero_singleton (hb : Differentiable ℂ fb)
+    (hz : Differentiable ℂ fz) : Differentiable ℂ fun w => regularizedHGFun 0 {fb w} (fz w) :=
+  fun x => (hb x).regularizedHGFun_zero_singleton (hz x)
+
+end Comp
+
+/-- The real part of `₀F₁(; b; y)` is jointly continuous in the real parameter `b` and the real
+argument `y`. -/
+theorem continuous_regularizedHGFun_zero_singleton_ofReal_re :
+    Continuous fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re :=
+  continuous_re.comp <| continuous_iff_continuousAt.2 fun p =>
+    (analyticAt_uncurry_regularizedHGFun_zero_singleton _).continuousAt.comp
+      (f := fun p : ℝ × ℝ => ((p.1 : ℂ), (p.2 : ℂ))) (by fun_prop)
 
 end Complex
