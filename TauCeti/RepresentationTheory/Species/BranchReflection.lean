@@ -23,7 +23,8 @@ are exactly the vectors that reach the sink simple at a unique proper prefix.
 At each earlier step the transformed vector is a branch for the rotated sequence.
 Both reflection functions support computation on explicit lists by kernel reduction.
 One reflection therefore matches the branches other than the old sink simple
-with the branches other than the new source simple.
+with the branches other than the new source simple. Pulling back an arbitrary
+branch of the rotated system gives a branch up to sign.
 
 ## References
 
@@ -34,6 +35,9 @@ with the branches other than the new source simple.
 public section
 
 namespace TauCeti.DimensionSequence
+
+/-- The two branches of the base sequence are the two simple vectors. -/
+theorem branchSystem_base : branchSystem [0, 0] = {(0, 1), (1, 0)} := by decide
 
 /-- The integral action of reflection at the sink, in source–sink order after reversal.
 On the sink simple this gives `(-1, 0)`, whereas the reflection functor kills that simple. -/
@@ -193,5 +197,36 @@ theorem IsDimensionSequence.image_sinkReflection {a : ℕ} {s : List ℕ}
       Finset.card_erase_of_mem h.simple_mem.1, Finset.card_erase_of_mem hr.simple_mem.2,
       h.card_branchSystem, hr.card_branchSystem]
     simp
+
+/-- A reflected vector in the rotated branch system comes from a branch or its negative. -/
+theorem pullback_branch {a : ℕ} {s : List ℕ} (h : IsDimensionSequence (a :: s))
+    {v : ℤ × ℤ} (hv : sinkReflection a v ∈ branchSystem (s ++ [a])) :
+    v ∈ branchSystem (a :: s) ∨ -v ∈ branchSystem (a :: s) := by
+  by_cases he : sinkReflection a v = (1, 0)
+  · have eq : v = (0, -1) := sinkReflection_injective a (by simpa [sinkReflection] using he)
+    right
+    simp [eq]
+  have hm := Finset.mem_erase.mpr ⟨he, hv⟩
+  rw [← h.image_sinkReflection, Finset.mem_image] at hm
+  obtain ⟨u, hu, hu'⟩ := hm
+  exact .inl (sinkReflection_injective a hu' ▸ (Finset.mem_erase.mp hu).2)
+
+/-- Pulling a branch back across a reflection gives a branch up to sign.
+The new source simple pulls back to the negative of the old sink simple. -/
+theorem IsDimensionSequence.signed_mem_of_sinkReflection {w : List ℕ}
+    (h : IsDimensionSequence w)
+    {v : ℤ × ℤ} (hv : sinkReflection (w.headD 0) v ∈ branchSystem (w.rotate 1) ∨
+      -sinkReflection (w.headD 0) v ∈ branchSystem (w.rotate 1)) :
+    v ∈ branchSystem w ∨ -v ∈ branchSystem w := by
+  obtain _ | ⟨a, s⟩ := w
+  · have := h.length_pos
+    simp at this
+  simp only [List.rotate_cons_succ, List.rotate_zero, List.headD_cons] at hv
+  rcases hv with hv | hv
+  · exact pullback_branch h hv
+  · have he : sinkReflection a (-v) = -sinkReflection a v := by
+      ext <;> simp [sub_eq_add_neg, add_comm]
+    rw [← he] at hv
+    simpa only [neg_neg] using (pullback_branch h hv).symm
 
 end TauCeti.DimensionSequence

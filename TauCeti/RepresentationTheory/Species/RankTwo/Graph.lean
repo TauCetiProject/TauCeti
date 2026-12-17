@@ -31,40 +31,11 @@ namespace TauCeti.DimensionSequence
 
 variable {w : List ℕ}
 
-private theorem pullback_branch {a : ℕ} {s : List ℕ} (h : IsDimensionSequence (a :: s))
-    {v : ℤ × ℤ} (hv : sinkReflection a v ∈ branchSystem (s ++ [a])) :
-    v ∈ branchSystem (a :: s) ∨ -v ∈ branchSystem (a :: s) := by
-  by_cases he : sinkReflection a v = (1, 0)
-  · have eq : v = (0, -1) := sinkReflection_injective a (by simpa [sinkReflection] using he)
-    right
-    simp [eq]
-  have hm := Finset.mem_erase.mpr ⟨he, hv⟩
-  rw [← h.image_sinkReflection, Finset.mem_image] at hm
-  obtain ⟨u, hu, hu'⟩ := hm
-  exact .inl (sinkReflection_injective a hu' ▸ (Finset.mem_erase.mp hu).2)
-
-/-- Pulling a branch back across a reflection gives a branch up to sign.
-The new source simple pulls back to the negative of the old sink simple. -/
-theorem IsDimensionSequence.signed_mem_of_sinkReflection (h : IsDimensionSequence w)
-    {v : ℤ × ℤ} (hv : sinkReflection (w.headD 0) v ∈ branchSystem (w.rotate 1) ∨
-      -sinkReflection (w.headD 0) v ∈ branchSystem (w.rotate 1)) :
-    v ∈ branchSystem w ∨ -v ∈ branchSystem w := by
-  obtain _ | ⟨a, s⟩ := w
-  · have := h.length_pos
-    simp at this
-  simp only [List.rotate_cons_succ, List.rotate_zero, List.headD_cons] at hv
-  rcases hv with hv | hv
-  · exact pullback_branch h hv
-  · have he : sinkReflection a (-v) = -sinkReflection a v := by
-      ext <;> simp [sub_eq_add_neg, add_comm]
-    rw [← he] at hv
-    simpa only [neg_neg] using (pullback_branch h hv).symm
-
 namespace LabeledGraph
 
 /-- The two-vertex graph with label `w` from `!i` to `i`. The base label gives
 two isolated vertices. -/
-@[expose] def rankTwo (i : Bool) (h : IsDimensionSequence w) : LabeledGraph Bool where
+def rankTwo (i : Bool) (h : IsDimensionSequence w) : LabeledGraph Bool where
   label j k := if j = !i ∧ k = i then w else [0, 0]
   isDimensionSequence _ _ := by split; exacts [h, .base]
 
@@ -75,7 +46,7 @@ variable (i : Bool) (h : IsDimensionSequence w)
     (rankTwo i h).label j k = (if j = !i ∧ k = i then w else [0, 0]) := (rfl)
 
 /-- Reflecting the designated sink exchanges the vertices' roles and rotates the label. -/
-theorem reflectAt_rankTwo :
+@[simp] theorem reflectAt_rankTwo :
     (rankTwo i h).reflectAt i = rankTwo (!i) (h.rotate 1) := by
   ext j k : 3
   cases i <;> cases j <;> cases k <;> simp [reflectAt]
@@ -131,7 +102,7 @@ private theorem signed_mem_of_simple (x : Bool → ℤ) (l : List Bool)
     rcases hl.1 with rfl | rfl
     · exact hv
     · cases i <;> cases j <;>
-        simpa [branches, step, and_comm, or_comm] using hv
+        simpa [branchSystem_base, and_comm, or_comm] using hv
 
 private theorem exists_reflectionList_of_prefix (x : Bool → ℤ) (s : List ℕ)
     (hs : s <+: w) (hx : sinkReflections s (x (!i), x i) = (0, 1)) :
@@ -217,6 +188,23 @@ example (x : Bool → ℤ) : x ∈ (rankTwo true schofield_dimensionSequence).br
     (x false, x true) ∈ [(0, 1), (1, 1), (2, 1), (3, 1), (1, 0)] := by
   rw [mem_branchSystem_rankTwo_iff, DimensionSequence.mem_branchSystem, schofield_branches]
   rfl
+
+-- The original orientation returns after two sinks, but the incoming coefficient
+-- for the third step has changed from one to two.
+example : ((rankTwo true schofield_dimensionSequence).reflectList [true, false]).label false true =
+    [2, 1, 3, 1, 2] := by
+  decide
+
+-- The third step sends (1, 2) to (1, 0). Using the original coefficient would give (1, -1).
+example : (fun i => if i then 1 else 3) ∈
+    (rankTwo true schofield_dimensionSequence).branchSystem := by
+  rw [mem_branchSystem_iff]
+  refine ⟨fun i => by cases i <;> decide, [true, false, true], ?_, false, ?_⟩
+  · simp only [Quiver.isSinkAdmissible_cons, Quiver.isSinkAdmissible_nil,
+      ← toQuiver_reflectAt, isSink_iff]
+    decide
+  · funext i
+    cases i <;> decide
 
 end LabeledGraph
 
