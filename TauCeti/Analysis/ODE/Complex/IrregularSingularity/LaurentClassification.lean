@@ -111,14 +111,11 @@ theorem eq_zero_of_laurent_solution [Ring R] {r : ℕ} (hr : r ≠ 0) {c : R⟦X
 theorem single_one_laurent_solution [Ring R] (r : ℕ) (m : ℤ) :
     single (1 : ℤ) (1 : R) ^ (r + 1) * LaurentSeries.derivative R (single m 1) =
       ((((m : R[X]) * Polynomial.X ^ r : R[X]) : R⟦X⟧) : R⸨X⸩) * single m 1 := by
-  rw [← Polynomial.C_eq_intCast, Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow,
-    Polynomial.coe_X, PowerSeries.coe_mul, PowerSeries.coe_C, PowerSeries.coe_pow,
-    PowerSeries.coe_X, LaurentSeries.derivative_apply, LaurentSeries.hasseDeriv_single,
-    Ring.choose_one_right, C_apply]
-  simp only [single_pow, single_mul_single, one_pow, nsmul_one, one_mul, mul_one, zero_add,
-    zsmul_one]
-  congr 1
-  lia
+  -- Write `m` as the constant `C m`, and keep it so (`-map_intCast`) while the coercions to the
+  -- Laurent series are pushed inside.
+  rw [← Polynomial.C_eq_intCast]
+  simp [LaurentSeries.derivative_apply, LaurentSeries.hasseDeriv_single, single_mul_single,
+    single_pow, Polynomial.coe_C, -map_intCast]
 
 /-- A nonzero Laurent series `t` over a ring without zero divisors solves `X^(r+1) t′ = c t`, with
 `c` a polynomial of degree at most `r`, only if `c = m X^r`, where `m` is the order of `t`. -/
@@ -170,8 +167,8 @@ theorem exists_laurent_solution_X_pow_succ [CommRing R] [Nontrivial R] [Algebra 
   · have h0 := congrArg (fun f : R⸨X⸩ ↦ f.coeff ((0 : ℕ) : ℤ)) h
     simp only [LaurentSeries.coeff_coe_powerSeries] at h0
     simp at h0
-  · rw [← PowerSeries.coe_derivative, PowerSeries.derivative_exp, Polynomial.coe_pow,
-      Polynomial.coe_X, PowerSeries.coe_pow, PowerSeries.coe_X]
+  · rw [← PowerSeries.coe_derivative, PowerSeries.derivative_exp]
+    simp
 
 end Scalar
 
@@ -197,6 +194,7 @@ theorem laurentNormalForm_apply_eq [Semiring R] (Λ : ι → R[X]) (i : ι) :
   rw [laurentNormalForm_def, Matrix.diagonal_apply_eq]
 
 /-- The off-diagonal entries of `laurentNormalForm Λ` vanish. -/
+@[simp]
 theorem laurentNormalForm_apply_ne [Semiring R] (Λ : ι → R[X]) {i j : ι} (h : i ≠ j) :
     laurentNormalForm Λ i j = 0 := by
   rw [laurentNormalForm_def, Matrix.diagonal_apply_ne _ h]
@@ -265,13 +263,16 @@ theorem laurentNormalForm_isotropy_iff [IsAddTorsionFree R] {r : ℕ} (hr : r �
         laurentNormalForm Λ * U - U * laurentNormalForm Λ ↔
       ∃ d : ι → R, U = Matrix.diagonal fun i ↦ HahnSeries.C (d i) := by
   rw [laurentNormalForm_gauge_iff]
+  -- `X^(r+1)` is a unit of the Laurent series, so it is not a zero divisor.
+  have hX : IsUnit (single (1 : ℤ) (1 : R) ^ (r + 1)) := by
+    rw [← LaurentSeries.val_unitX]
+    exact (Units.isUnit _).pow _
   constructor
   · intro h
     have hdiag : ∀ i, ∃ c : R, HahnSeries.C c = U i i := fun i ↦ by
       refine LaurentSeries.derivative_eq_zero_iff_exists_C.mp ?_
-      have hi := h i i
-      rwa [sub_self, Polynomial.coe_zero, PowerSeries.coe_zero, zero_mul,
-        ← LaurentSeries.val_unitX, ← Units.val_pow_eq_pow_val, Units.mul_right_eq_zero] at hi
+      simpa only [sub_self, Polynomial.coe_zero, PowerSeries.coe_zero, zero_mul,
+        hX.mul_right_eq_zero] using h i i
     choose d hd using hdiag
     refine ⟨d, Matrix.ext fun i j ↦ ?_⟩
     rcases eq_or_ne i j with rfl | hij
