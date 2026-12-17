@@ -225,6 +225,20 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
   (rfl)
 
+/-- Transposing the indices exchanges the two sign vectors. -/
+@[simp]
+theorem pairSigns_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
+    pairSigns ε' ε p.swap = pairSigns ε ε' p := by
+  obtain ⟨i, j⟩ := p
+  simp [mul_comm]
+
+/-- Transposing the indices and reversing the column signs negates the pair sign. -/
+theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
+    pairSigns (-ε') ε p.swap = -pairSigns ε ε' p := by
+  rw [pairSigns_swap]
+  obtain ⟨i, j⟩ := p
+  simp
+
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/
 theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [DecidableEq C]

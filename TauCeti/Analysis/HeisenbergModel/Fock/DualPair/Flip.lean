@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.Analysis.HeisenbergModel.Transport
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Flipping the two members of a unitary pair in the Fock model
@@ -66,14 +68,11 @@ theorem pairFlipCoords_apply (x : T × S × R → ℂ) (p : T × R × S) :
 variable (T) in
 @[simp]
 theorem pairFlipCoords_symm : (pairFlipCoords s t T).symm = pairFlipCoords t s T := by
-  ext x ⟨τ, i, j⟩
-  change ((pairSigns s t (j, i) : ℤ) : ℂ) * conj (x (τ, j, i)) = _
-  simp [mul_comm]
-
-private theorem pairSigns_neg_swap (p : R × S) :
-    pairSigns (-t) s p.swap = -pairSigns s t p := by
-  obtain ⟨i, j⟩ := p
-  simp [mul_comm]
+  apply DFunLike.ext
+  intro x
+  rw [ContinuousAddEquiv.symm_apply_eq]
+  funext p
+  simp [← mul_assoc]
 
 /-- The adjoint in holomorphic coordinates is the signed transpose. -/
 theorem holomorphicCoord_pairFlipCoords (x : T × S × R → ℂ) (p : T × R × S) :
@@ -117,8 +116,7 @@ theorem aeval_pairFlipPoly {B : Type*} [CommSemiring B] [Algebra A B] (x : T × 
 theorem isHomogeneous_pairFlipPoly {P : MvPolynomial (T × R × S) A} {d : ℕ}
     (hP : P.IsHomogeneous d) : (pairFlipPoly s t T A P).IsHomogeneous d := by
   simp only [pairFlipPoly, AlgEquiv.trans_apply, renameEquiv_apply, rescaleEquiv_apply]
-  refine IsHomogeneous.rename_isHomogeneous fun m hm ↦ hP ?_
-  exact mem_support_iff.mp (support_rescale_subset _ _ (mem_support_iff.mpr hm))
+  exact IsHomogeneous.rename_isHomogeneous (IsWeightedHomogeneous.rescale hP _)
 
 variable [Fintype T] [Fintype R] [Fintype S]
 
@@ -127,9 +125,9 @@ variable [Fintype T] [Fintype R] [Fintype S]
 theorem gaussian_pairFlipCoords (x : T × S × R → ℂ) :
     gaussian _ (pairFlipCoords s t T x) = gaussian _ x := by
   simp only [gaussian_apply, pairFlipCoords_apply, norm_mul, norm_sign, one_mul, Complex.norm_conj]
-  rw [← (Equiv.prodCongr (.refl T) (.prodComm R S)).sum_comp
-    (fun p ↦ (‖x p‖ : ℂ) ^ 2)]
-  rfl
+  refine congrArg (fun z : ℂ ↦ Complex.exp (-z / 2)) ?_
+  refine Fintype.sum_equiv (Equiv.prodCongr (.refl T) (.prodComm R S)) _ _ fun p ↦ ?_
+  simp [Prod.map]
 
 variable [DecidableEq T] [DecidableEq R] [DecidableEq S]
 
@@ -143,7 +141,7 @@ theorem heisenbergDatum_pairFlipCoords (x y : T × S × R → ℂ) :
   refine congrArg (fun z : ℂ ↦ Complex.exp (z / 2)) ?_
   refine Fintype.sum_equiv (Equiv.prodCongr (.refl T) (.prodComm R S)) _ _ fun p ↦ ?_
   rcases Int.units_eq_one_or (pairSigns s t p.2) with he | he <;>
-    simp [blockSign, Prod.map, pairSigns_neg_swap, he] <;> ring
+    simp [blockSign, Prod.map, -pairSigns_swap, pairSigns_neg_swap, he] <;> ring
 
 variable (T) in
 /-- The Fock isometry from `(s, t)` to `(-t, s)`, given by pullback along the adjoint. -/
