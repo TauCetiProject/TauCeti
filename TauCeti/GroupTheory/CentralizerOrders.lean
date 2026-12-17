@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.List.Sort
+public import Mathlib.GroupTheory.ClassEquation
+public import TauCeti.Algebra.Group.Conj
+
+/-!
+# Sorted centralizer orders of conjugacy classes
+
+For a finite group, this module packages the orders of the centralizers of chosen conjugacy-class
+representatives into a nondecreasing list. Multiplicity is retained: two different conjugacy
+classes with equal centralizer order give two list entries.
+-/
+
+public section
+
+namespace ConjClasses
+
+/-- The centralizer orders of the conjugacy classes of `G`, sorted in nondecreasing order. -/
+noncomputable def centralizerOrders (G : Type*) [Group G] [Finite G] : List ℕ := by
+  let _ := Fintype.ofFinite (ConjClasses G)
+  exact (Finset.univ.toList.map fun C : ConjClasses G ↦
+    Nat.card (Subgroup.centralizer {C.out})).mergeSort (· ≤ ·)
+
+theorem sortedLE_centralizerOrders (G : Type*) [Group G] [Finite G] :
+    (centralizerOrders G).SortedLE := by
+  classical
+  rw [centralizerOrders]
+  exact List.sortedLE_mergeSort
+
+theorem monotone_get_centralizerOrders (G : Type*) [Group G] [Finite G] :
+    Monotone (centralizerOrders G).get :=
+  List.sortedLE_iff_monotone_get.mp (sortedLE_centralizerOrders G)
+
+@[simp]
+theorem length_centralizerOrders (G : Type*) [Group G] [Finite G] :
+    (centralizerOrders G).length = Nat.card (ConjClasses G) := by
+  classical
+  let _ := Fintype.ofFinite (ConjClasses G)
+  rw [centralizerOrders, List.length_mergeSort, List.length_map, Finset.length_toList,
+    Finset.card_univ, Fintype.card_eq_nat_card]
+
+theorem mem_centralizerOrders_iff {G : Type*} [Group G] [Finite G] {d : ℕ} :
+    d ∈ centralizerOrders G ↔
+      ∃ C : ConjClasses G, d = Nat.card (Subgroup.centralizer {C.out}) := by
+  classical
+  simp [centralizerOrders, eq_comm]
+
+theorem pos_of_mem_centralizerOrders {G : Type*} [Group G] [Finite G] {d : ℕ}
+    (hd : d ∈ centralizerOrders G) : 0 < d := by
+  obtain ⟨C, rfl⟩ := mem_centralizerOrders_iff.mp hd
+  exact Nat.card_pos
+
+theorem le_natCard_of_mem_centralizerOrders {G : Type*} [Group G] [Finite G] {d : ℕ}
+    (hd : d ∈ centralizerOrders G) : d ≤ Nat.card G := by
+  obtain ⟨C, rfl⟩ := mem_centralizerOrders_iff.mp hd
+  exact Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+
+theorem natCard_mem_centralizerOrders (G : Type*) [Group G] [Finite G] :
+    Nat.card G ∈ centralizerOrders G := by
+  rw [mem_centralizerOrders_iff]
+  refine ⟨ConjClasses.mk 1, ?_⟩
+  have hout : (ConjClasses.mk (1 : G)).out = 1 :=
+    ConjClasses.mk_one_eq_mk_iff.mp (ConjClasses.mk_out _).symm
+  have hcent : Subgroup.centralizer ({1} : Set G) = ⊤ := by
+    ext x
+    simp [Subgroup.mem_centralizer_iff]
+  rw [hout, hcent, Subgroup.card_top]
+
+end ConjClasses
