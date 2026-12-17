@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert
-import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent
+import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 
 /-!
 # Upper UMD bounds for iterated mixed norms

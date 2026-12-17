@@ -467,9 +467,9 @@ variable (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedField 𝕜]
 noncomputable def lpExtendByZero (e : α ↪ β) :
     lp (fun _ : α ↦ E) p →ₗᵢ[𝕜] lp (fun _ : β ↦ E) p where
   toLinearMap :=
-    (((Function.ExtendByZero.linearMap 𝕜 E e).comp
-      (lpSubmodule 𝕜 (fun _ : α ↦ E) p).subtype).codRestrict
-        (lpSubmodule 𝕜 (fun _ : β ↦ E) p) fun x ↦ (lp.memℓp x).extend_zero)
+    { toFun x := ⟨Function.extend e x 0, (lp.memℓp x).extend_zero⟩
+      map_add' x y := lp.ext ((Function.ExtendByZero.linearMap 𝕜 E e).map_add x y)
+      map_smul' c x := lp.ext ((Function.ExtendByZero.linearMap 𝕜 E e).map_smul c x) }
   norm_map' x := lp.norm_extend_zero x e
 
 /-- The coordinate function of extension by zero is `Function.extend` with zero fallback. -/
