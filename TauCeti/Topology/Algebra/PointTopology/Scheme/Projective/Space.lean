@@ -91,7 +91,7 @@ noncomputable def projPoint (v : ι → K) (hv : v ≠ 0) : Points (R := K) (pro
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
     have h := (chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-      _ (awayι_projCoord_projToSpec.{u, u} k) (projChartEval v (IsUnit.mk0 _ hk))).property
+      _ (awayι_projCoord_projToSpec k) (projChartEval v (IsUnit.mk0 _ hk))).property
     rw [chartPoint_val] at h
     rw [fromOfGlobalSections_projEval_eq hk]
     exact h⟩
@@ -121,7 +121,7 @@ applied to the evaluation `X_i / X_k ↦ v i / v k`. -/
 theorem projPoint_eq_chartPoint {v : ι → K} {k : ι} (hk : v k ≠ 0) :
     projPoint v (Function.ne_iff.mpr ⟨k, hk⟩) = chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-      _ (awayι_projCoord_projToSpec.{u, u} k) (projChartEval v (IsUnit.mk0 _ hk)) :=
+      _ (awayι_projCoord_projToSpec k) (projChartEval v (IsUnit.mk0 _ hk)) :=
   Subtype.ext <| by
     rw [chartPoint_val, projPoint_val]
     exact fromOfGlobalSections_projEval_eq hk
@@ -170,7 +170,7 @@ theorem projPoint_eq_projPoint_iff {v w : ι → K} (hv : v ≠ 0) (hw : w ≠ 0
       ← div_eq_mul_inv] at hi
     rw [div_eq_div_iff hk hwk] at hi
     rw [Pi.smul_apply, smul_eq_mul, div_mul_eq_mul_div, eq_div_iff hk]
-    exact hi.symm.trans (mul_comm _ _)
+    linear_combination -hi
   · rintro ⟨c, hc, rfl⟩
     exact (projPoint_smul hv hc).symm
 
@@ -190,7 +190,7 @@ theorem exists_projPoint_eq (x : Points (R := K) (projToSpec K (ι → K))) :
   rw [← Proj.opensRange_awayι _ _ (projCoord_mem k) one_pos] at hk
   obtain ⟨α, rfl⟩ := (mem_range_chartPoint_iff_closedPoint (projToSpec K (ι → K))
     (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
-    (awayι_projCoord_projToSpec.{u, u} k) x).2 hk
+    (awayι_projCoord_projToSpec k) x).2 hk
   obtain ⟨v, hk1, rfl⟩ := exists_eq_projChartEval k α
   have hk0 : v k ≠ 0 := hk1.trans_ne one_ne_zero
   exact ⟨v, Function.ne_iff.mpr ⟨k, hk0⟩, k, hk1, projPoint_eq_chartPoint hk0⟩
@@ -244,7 +244,7 @@ theorem continuous_projPoint :
       (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
     have h1 := continuous_chartPoint (R := K) (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
-      (awayι_projCoord_projToSpec.{u, u} k)
+      (awayι_projCoord_projToSpec k)
     exact (h1.comp ((continuous_projChartEval k).comp hw)).congr fun w ↦
       (projPoint_eq_chartPoint w.property).symm
   by_cases h : T1Space K

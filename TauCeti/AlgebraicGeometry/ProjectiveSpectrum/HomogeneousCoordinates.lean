@@ -85,8 +85,7 @@ theorem projEval_ι (v : ι → K) (m : ι → K) :
 @[simp]
 theorem projEval_projCoord [DecidableEq ι] (v : ι → K) (i : ι) :
     projEval v (projCoord K i) = v i := by
-  rw [projCoord_def, projEval_eq_lift, _root_.SymmetricAlgebra.lift_ι_apply,
-    Fintype.linearCombination_apply_single, one_smul]
+  simp [projCoord_def, projEval_eq_lift]
 
 /-- Rescaling the coordinates by `c` multiplies the value of a homogeneous polynomial of degree
 `n` by `cⁿ`. -/
@@ -119,7 +118,7 @@ theorem map_irrelevant_comp_projEval_eq_top {K : Type u} [Semifield K] [Fintype 
   obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
   rw [← Ideal.map_map, map_irrelevant_projEval_eq_top (IsUnit.mk0 _ hk), Ideal.map_top]
 
-variable {K : Type (max u v)} [CommRing K] [DecidableEq ι] in
+variable {K : Type v} [CommRing K] [DecidableEq ι] in
 /-- The standard chart `D₊(X_k)` of `Proj (Sym_K (ι → K))` lies over `Spec K`. -/
 theorem awayι_projCoord_projToSpec (k : ι) :
     Proj.awayι (homogeneousSubmodule K (ι → K)) (projCoord K k) (projCoord_mem k) one_pos ≫
@@ -156,8 +155,7 @@ theorem projChartEval_awayMk (v : ι → K) {k : ι} (hk : IsUnit (v k)) {n : �
     projChartEval v hk (Away.mk _ (projCoord_mem k) n a ha) =
       projEval v a * Ring.inverse (v k ^ n) := by
   rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, projChartEval_toRingHom, Away.lift_mk]
-  rw [← Ring.inverse_unit, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
-  simp
+  simp [← Ring.inverse_unit]
 
 /-- Every `K`-algebra homomorphism `α` on the standard chart `D₊(X_k)` is the chart evaluation at
 a coordinate vector whose `k`-th coordinate is `1`. -/
