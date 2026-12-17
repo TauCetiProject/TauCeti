@@ -31,12 +31,14 @@ integrable function and its Fourier transform are not both compactly supported.
 * `TauCeti.differentiable_integral_cexp_apply_smul_of_hasCompactSupport`: for `f` integrable with
   compact support and a continuous family `Φ` of complex-linear functionals,
   `ζ ↦ ∫ e^{Φ x ζ} f(x) dμ` is complex differentiable.
-* `TauCeti.differentiable_integral_cexp_smul_of_hasCompactSupport`: for `f` integrable with compact
-  support, `ζ ↦ ∫ e^{-2πi ζ(x)} f(x) dμ` is complex differentiable on `V →L[ℝ] ℂ`.
+* `MeasureTheory.Integrable.differentiable_integral_cexp_smul_of_hasCompactSupport`: for `f`
+  integrable with compact support, `ζ ↦ ∫ e^{-2πi ζ(x)} f(x) dμ` is complex differentiable on
+  `V →L[ℝ] ℂ`; at the real functional `x ↦ ⟪ξ, x⟫` it takes the value `𝓕 f ξ`
+  (`TauCeti.integral_cexp_innerSL_smul_eq_fourier`).
 * `TauCeti.exists_differentiable_fourier_of_hasCompactSupport`: the Fourier transform of such a
   function on `ℝⁿ` is the restriction of an entire function on `ℂⁿ`.
-* `TauCeti.ae_eq_zero_of_fourier_eventuallyEq_zero`: an integrable function with compact support
-  whose Fourier transform vanishes near one point is zero almost everywhere.
+* `MeasureTheory.Integrable.ae_eq_zero_of_fourier_eventuallyEq_zero`: an integrable function with
+  compact support whose Fourier transform vanishes near one point is zero almost everywhere.
 * `TauCeti.ae_eq_zero_of_hasCompactSupport_fourier`: in positive dimension, an integrable function
   is zero almost everywhere if it and its Fourier transform have compact support.
 
@@ -84,8 +86,8 @@ theorem differentiable_integral_cexp_apply_smul_of_hasCompactSupport {X W : Type
 /-- **The entire extension of the Fourier transform.** If `f` is integrable with compact support
 on a real normed space `V`, then `ζ ↦ ∫ e^{-2πi ζ(x)} f(x) dμ` is complex differentiable on the
 space of real-linear functionals `ζ : V → ℂ`. -/
-theorem differentiable_integral_cexp_smul_of_hasCompactSupport [NormedSpace ℝ V] {μ : Measure V}
-    (hf : Integrable f μ) (hc : HasCompactSupport f) :
+theorem _root_.MeasureTheory.Integrable.differentiable_integral_cexp_smul_of_hasCompactSupport
+    [NormedSpace ℝ V] {μ : Measure V} (hf : Integrable f μ) (hc : HasCompactSupport f) :
     Differentiable ℂ fun ζ : V →L[ℝ] ℂ ↦ ∫ x, Complex.exp (-2 * π * Complex.I * ζ x) • f x ∂μ := by
   -- Evaluation `x ↦ (ζ ↦ ζ x)`, linear over `ℝ` in `x` and over `ℂ` in `ζ`.
   let ev : V →SL[Complex.ofRealHom] StrongDual ℂ (V →L[ℝ] ℂ) := LinearMap.mkContinuous₂
@@ -93,6 +95,19 @@ theorem differentiable_integral_cexp_smul_of_hasCompactSupport [NormedSpace ℝ 
     fun x ζ ↦ by simpa [mul_comm] using ζ.le_opNorm x
   simpa [ev] using differentiable_integral_cexp_apply_smul_of_hasCompactSupport
     (Φ := fun x ↦ (-2 * π * Complex.I) • ev x) (by fun_prop) hf hc
+
+/-- At the real functional `x ↦ ⟪ξ, x⟫`, the extension `ζ ↦ ∫ e^{-2πi ζ(x)} f(x) dx` of the
+Fourier transform takes the value `𝓕 f ξ`. -/
+theorem integral_cexp_innerSL_smul_eq_fourier [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (f : V → E) (ξ : V) :
+    ∫ x, Complex.exp (-2 * π * Complex.I * (Complex.ofRealCLM ∘L innerSL ℝ ξ) x) • f x =
+      𝓕 f ξ := by
+  rw [Real.fourier_eq']
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  beta_reduce
+  congr 2
+  simp [real_inner_comm x ξ]
+  ring
 
 variable {ι : Type*} [Fintype ι]
 
@@ -106,16 +121,12 @@ theorem exists_differentiable_fourier_of_hasCompactSupport {f : EuclideanSpace �
   -- `L ζ` is the functional `x ↦ ∑ i, x i * ζ i`.
   let L : (ι → ℂ) →L[ℂ] EuclideanSpace ℝ ι →L[ℝ] ℂ := ∑ i,
     (ContinuousLinearMap.proj i).smulRight (Complex.ofRealCLM ∘L EuclideanSpace.proj i)
-  refine ⟨_, (differentiable_integral_cexp_smul_of_hasCompactSupport hf hc).comp
+  refine ⟨_, (hf.differentiable_integral_cexp_smul_of_hasCompactSupport hc).comp
     L.differentiable, fun ξ ↦ ?_⟩
-  have hL (x : EuclideanSpace ℝ ι) : L (fun i ↦ (ξ i : ℂ)) x = (⟪x, ξ⟫ : ℂ) := by
-    simp [L, PiLp.inner_apply]
-  simp only [Function.comp_apply, Real.fourier_eq', hL]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  beta_reduce
-  congr 2
-  push_cast
-  ring
+  have hL : L (fun i ↦ (ξ i : ℂ)) = Complex.ofRealCLM ∘L innerSL ℝ ξ := by
+    ext x
+    simp [L, PiLp.inner_apply, mul_comm]
+  rw [Function.comp_apply, hL, integral_cexp_innerSL_smul_eq_fourier]
 
 end Entire
 
@@ -128,21 +139,22 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
 /-- **The Fourier transform of a compactly supported function does not vanish on an open set.** If
 `f` is integrable with compact support and `𝓕 f` vanishes in a neighbourhood of one point, then
 `f = 0` almost everywhere. -/
-theorem ae_eq_zero_of_fourier_eventuallyEq_zero (hf : Integrable f) (hc : HasCompactSupport f)
-    {ξ₀ : V} (h : 𝓕 f =ᶠ[𝓝 ξ₀] 0) : f =ᵐ[volume] 0 := by
+theorem _root_.MeasureTheory.Integrable.ae_eq_zero_of_fourier_eventuallyEq_zero
+    (hf : Integrable f) (hc : HasCompactSupport f) {ξ₀ : V} (h : 𝓕 f =ᶠ[𝓝 ξ₀] 0) :
+    f =ᵐ[volume] 0 := by
   refine hf.ae_eq_zero_of_fourier_eq_zero (funext fun ξ ↦ ?_)
   -- `U` is the entire extension of `𝓕 f` restricted to the complex line through `ξ₀` and `ξ`.
   let L (η : V) : V →L[ℝ] ℂ := Complex.ofRealCLM ∘L innerSL ℝ η
   let U (z : ℂ) : E := ∫ x, Complex.exp (-2 * π * Complex.I * (L ξ₀ + z • L (ξ - ξ₀)) x) • f x
   have hU : Differentiable ℂ U :=
-    (differentiable_integral_cexp_smul_of_hasCompactSupport hf hc).comp (by fun_prop)
+    (hf.differentiable_integral_cexp_smul_of_hasCompactSupport hc).comp (by fun_prop)
   have hUf (t : ℝ) : U t = 𝓕 f (ξ₀ + t • (ξ - ξ₀)) := by
-    simp only [U, Real.fourier_eq']
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    beta_reduce
-    congr 2
-    simp [L, inner_add_right, inner_sub_right, inner_smul_right, real_inner_comm x]
-    ring
+    have hLt : L ξ₀ + (t : ℂ) • L (ξ - ξ₀) = L (ξ₀ + t • (ξ - ξ₀)) := by
+      ext x
+      simp [L]
+    simp only [U]
+    rw [hLt]
+    exact integral_cexp_innerSL_smul_eq_fourier f _
   have hline : Tendsto (fun t : ℝ ↦ ξ₀ + t • (ξ - ξ₀)) (𝓝 0) (𝓝 ξ₀) :=
     Continuous.tendsto' (by fun_prop) _ _ (by simp)
   have hreal : ∀ᶠ t : ℝ in 𝓝[≠] 0, U t = 0 :=
@@ -160,7 +172,7 @@ everywhere. -/
 theorem ae_eq_zero_of_hasCompactSupport_fourier [Nontrivial V] (hf : Integrable f)
     (hc : HasCompactSupport f) (hc' : HasCompactSupport (𝓕 f)) : f =ᵐ[volume] 0 := by
   obtain ⟨ξ₀, hξ₀⟩ := (Set.ne_univ_iff_exists_notMem _).1 hc'.isCompact.ne_univ
-  exact ae_eq_zero_of_fourier_eventuallyEq_zero hf hc (notMem_tsupport_iff_eventuallyEq.1 hξ₀)
+  exact hf.ae_eq_zero_of_fourier_eventuallyEq_zero hc (notMem_tsupport_iff_eventuallyEq.1 hξ₀)
 
 end Support
 
