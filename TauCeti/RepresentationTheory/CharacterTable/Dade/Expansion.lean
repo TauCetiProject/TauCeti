@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.Dade.Isometry
 public import TauCeti.RepresentationTheory.CharacterTable.Dade.Subsets
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.Algebra.Group.Pointwise.Set.Card
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.GroupTheory.SemidirectProduct.CyclicCoset
 import TauCeti.RepresentationTheory.Induction.VirtualCharacter
 
@@ -36,6 +37,7 @@ That term is the average over `a (H a)`, which is the contribution of `a` to the
 
 * `TauCeti.DadeDatum.dadeMap_eq_sum`: the expansion as a sum over representatives of the
   `L`-classes of nonempty subsets of `A` (Peterfalvi (2.10)).
+* `TauCeti.DadeDatum.exists_representatives`: such representatives exist.
 * `TauCeti.DadeDatum.dadeMap_mem_virtualCharacters`: the Dade map carries virtual characters of `L`
   to virtual characters of `G` (Peterfalvi (2.6)(b)).
 * `TauCeti.DadeDatum.isDadeExtension_dadeMap`,
@@ -128,7 +130,8 @@ private theorem DadeDatum.sum_cosetAvg [CharZero k] (hD : DadeDatum L A H) {a : 
     (x : G) :
     ∑ B : Set G with (B.Nonempty ∧ B ⊆ A) ∧ a ∈ normalizer B,
       (-1) ^ (B.ncard + 1) * cosetAvg k x (dadeKernel H B) a = cosetAvg k x (H a) a := by
-  have hnorm {B : Set G} : a ∈ normalizer B ↔ ∀ b, b ∈ B ↔ a * b * a⁻¹ ∈ B := Iff.rfl
+  have hnorm {B : Set G} : a ∈ normalizer B ↔ ∀ b, b ∈ B ↔ a * b * a⁻¹ ∈ B :=
+    mem_set_normalizer_iff
   have haa (b : G) : a * b * a⁻¹ = a ↔ b = a := by
     rw [mul_inv_eq_iff_eq_mul, mul_right_inj]
   have hins {B : Set G} (hB : a ∈ normalizer B) : a ∈ normalizer (insert a B) :=
@@ -349,32 +352,49 @@ private theorem DadeDatum.localValue_conj_smul (hD : DadeDatum L A H) (hB : B �
     hD.dadeKernel_conj_smul hB l.property, cosetAvg_conj]
   rw [show f.val (l * m * l⁻¹) = f.val m from ClassFunction.apply_conj ..]
 
+/-- The conjugation action of `L` on the subsets of `G`. It is not an instance, since `L` also acts
+on them by left multiplication. -/
+private abbrev conjSetAction (L : Subgroup G) : MulAction L (Set G) :=
+  MulAction.compHom (Set G) ((MulAut.conj (G := G)).comp L.subtype)
+
+omit [Fintype G] in
+/-- Two sets are in the same orbit of `conjSetAction L` when an element of `L` conjugates one to
+the other. -/
+private theorem orbitRel_conjSetAction_iff {B C : Set G} :
+    letI := conjSetAction L
+    MulAction.orbitRel L (Set G) B C ↔ ∃ l ∈ L, MulAut.conj l • C = B := by
+  -- These shadow the pointwise action by left multiplication.
+  let act := conjSetAction L
+  let := act.toSMul
+  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists]
+  simp only [MulAction.compHom_smul_def, MonoidHom.comp_apply, subtype_apply, exists_prop]
+
 open Classical in
 /-- Summing over the `L`-conjugates of `C` a function constant on them: there are `|L : N_L(C)|`
-of them. -/
+of them. This is `TauCeti.MulAction.sum_smul_eq_natCard_stabilizer_nsmul` for the conjugation
+action of `L` on sets. -/
 private theorem natCard_mul_eq_sum_conj (C : Set G) {F : Set G → k}
     (hF : ∀ l : L, F (MulAut.conj (l : G) • C) = F C) :
     (Nat.card L : k) * F C = Nat.card (L ⊓ normalizer C : Subgroup G) *
       ∑ B : Set G with ∃ l ∈ L, MulAut.conj l • C = B, F B := by
-  -- `L` acts on sets by conjugation; this shadows the pointwise action by left multiplication.
-  let act := MulAction.compHom (Set G) ((MulAut.conj (G := G)).comp L.subtype)
+  -- These shadow the pointwise action by left multiplication.
+  let act := conjSetAction L
   let := act.toSMul
-  have horbit : MulAction.orbit L C = {B : Set G | ∃ l ∈ L, MulAut.conj l • C = B} :=
-    Set.ext fun B => ⟨fun ⟨l, hl⟩ => ⟨l, l.property, hl⟩, fun ⟨l, hl, h⟩ => ⟨⟨l, hl⟩, h⟩⟩
   have hstab : MulAction.stabilizer L C = (L ⊓ normalizer C).subgroupOf L := by
     ext l
     rw [MulAction.mem_stabilizer_iff, mem_subgroupOf, mem_inf, and_iff_right l.property]
     -- The action of `L` on sets is by images under conjugation.
     exact mem_normalizer_iff_conj_image_eq.symm
-  have hcard := card_mul_index (MulAction.stabilizer L C)
-  rw [MulAction.index_stabilizer, horbit, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, hstab,
-    Nat.card_congr (subgroupOfEquivOfLe inf_le_left).toEquiv] at hcard
-  have hsum : ∑ B : Set G with ∃ l ∈ L, MulAut.conj l • C = B, F B =
-      ∑ B : Set G with ∃ l ∈ L, MulAut.conj l • C = B, F C := by
-    refine Finset.sum_congr rfl fun B hB => ?_
-    obtain ⟨l, hl, rfl⟩ := (Finset.mem_filter.1 hB).2
-    exact hF ⟨l, hl⟩
-  rw [hsum, Finset.sum_const, nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul, hcard]
+  have h := MulAction.sum_smul_eq_natCard_stabilizer_nsmul (G := L) F C
+  rw [hstab, Nat.card_congr (subgroupOfEquivOfLe inf_le_left).toEquiv, nsmul_eq_mul,
+    finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)] at h
+  simp only [MulAction.compHom_smul_def, MonoidHom.comp_apply, subtype_apply, hF, Finset.sum_const,
+    Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul] at h
+  rw [h]
+  congr 1
+  refine Finset.sum_congr (Finset.ext fun B => ?_) fun _ _ => rfl
+  rw [Set.Finite.mem_toFinset, ← MulAction.orbitRel_apply, orbitRel_conjSetAction_iff,
+    Finset.mem_filter_univ]
 
 /-- **The Dade map as a signed sum of inductions** (Peterfalvi (2.10)). Let `R` be a set of
 representatives of the `L`-conjugacy classes of nonempty subsets of `A`. For `f ∈ CF(L, A)`, the
@@ -427,15 +447,15 @@ theorem DadeDatum.dadeMap_eq_sum {G : Type*} [Group G] [Finite G] {k : Type*} [F
     exact hB ⟨hne.smul_set, hD.conj_smul_subset hCA hl⟩
 
 omit [Fintype G] in
-/-- The `L`-conjugacy classes of nonempty subsets of `A` have a set of representatives. -/
-private theorem DadeDatum.exists_representatives [Finite G] (hD : DadeDatum L A H) :
+/-- The `L`-conjugacy classes of nonempty subsets of `A` have a set of representatives `R`, as
+`TauCeti.DadeDatum.dadeMap_eq_sum` requires. -/
+theorem DadeDatum.exists_representatives [Finite G] (hD : DadeDatum L A H) :
     ∃ R : Finset (Set G), (∀ B ∈ R, B.Nonempty ∧ B ⊆ A) ∧
       ∀ B ⊆ A, B.Nonempty → ∃! C, C ∈ R ∧ ∃ l ∈ L, MulAut.conj l • C = B := by
   classical
-  let := MulAction.compHom (Set G) ((MulAut.conj (G := G)).comp L.subtype)
+  let := conjSetAction L
   let s := MulAction.orbitRel L (Set G)
-  have hs {B C : Set G} : s B C ↔ ∃ l ∈ L, MulAut.conj l • C = B :=
-    ⟨fun ⟨l, hl⟩ => ⟨l, l.property, hl⟩, fun ⟨l, hl, h⟩ => ⟨⟨l, hl⟩, h⟩⟩
+  have hs {B C : Set G} : s B C ↔ ∃ l ∈ L, MulAut.conj l • C = B := orbitRel_conjSetAction_iff
   let r (B : Set G) : Set G := (Quotient.mk s B).out
   have hr (B : Set G) : s (r B) B := Quotient.mk_out B
   refine ⟨(Set.toFinite (r '' {B | B.Nonempty ∧ B ⊆ A})).toFinset, ?_, fun B hB hne => ?_⟩

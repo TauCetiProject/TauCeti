@@ -32,6 +32,8 @@ virtual characters; this file provides the group theory of that expansion.
 * `TauCeti.DadeDatum.isLocalComplement_dadeSubgroup`: `M(B) = H(B) ⋊ N_L(B)` (Peterfalvi (2.8)).
 * `TauCeti.DadeDatum.dadeKernel_inf_centralizer`: the centralizer of `a ∈ A` in `H(B)` is
   `H(B ∪ {a})`.
+* `TauCeti.DadeDatum.ker_dadeProjection`, `TauCeti.DadeDatum.dadeProjection_right`: the projection
+  `M(B) → L` has kernel `H(B)` and is the identity on `N_L(B)`.
 
 ## References
 
@@ -168,29 +170,50 @@ noncomputable def dadeProjection (hD : DadeDatum L A H) (hB : B ⊆ A) (hne : B.
   have := hD.normal_dadeKernel_subgroupOf hB
   (inclusion inf_le_left).comp (hD.isLocalComplement_dadeSubgroup hB hne).rightProjection
 
+/-- In `G`, the projection `M(B) → L` is the second component of the decomposition
+`M(B) = H(B) ⋊ N_L(B)`. -/
+theorem coe_dadeProjection (hD : DadeDatum L A H) (hB : B ⊆ A) (hne : B.Nonempty)
+    (y : dadeSubgroup L H B) :
+    have := hD.normal_dadeKernel_subgroupOf hB
+    (hD.dadeProjection hB hne y : G) =
+      (hD.isLocalComplement_dadeSubgroup hB hne).rightProjection y := by
+  rw [dadeProjection, MonoidHom.comp_apply, coe_inclusion]
+
 /-- The image of the projection `M(B) → L` lies in `N_L(B)`. -/
 theorem dadeProjection_mem_normalizer (hD : DadeDatum L A H) (hB : B ⊆ A) (hne : B.Nonempty)
     (y : dadeSubgroup L H B) : (hD.dadeProjection hB hne y : G) ∈ normalizer B := by
   have := hD.normal_dadeKernel_subgroupOf hB
+  rw [coe_dadeProjection]
   exact (mem_inf.1 ((hD.isLocalComplement_dadeSubgroup hB hne).rightProjection y).property).2
+
+/-- **The kernel of the projection `M(B) → L`** is `H(B)`. -/
+theorem ker_dadeProjection (hD : DadeDatum L A H) (hB : B ⊆ A) (hne : B.Nonempty) :
+    (hD.dadeProjection hB hne).ker = (dadeKernel H B).subgroupOf (dadeSubgroup L H B) := by
+  have := hD.normal_dadeKernel_subgroupOf hB
+  rw [dadeProjection, MonoidHom.ker_comp_of_injective _ _ (inclusion_injective _),
+    IsLocalComplement.ker_rightProjection]
+
+/-- The projection `M(B) → L` is the identity on `N_L(B)`. -/
+@[simp]
+theorem dadeProjection_right (hD : DadeDatum L A H) (hB : B ⊆ A) (hne : B.Nonempty)
+    (l : (L ⊓ normalizer B : Subgroup G)) (hl : (l : G) ∈ dadeSubgroup L H B) :
+    hD.dadeProjection hB hne ⟨l, hl⟩ = ⟨l, (mem_inf.1 l.property).1⟩ := by
+  have := hD.normal_dadeKernel_subgroupOf hB
+  refine Subtype.ext ?_
+  rw [coe_dadeProjection, IsLocalComplement.rightProjection_right]
 
 /-- **Characterization of the projection `M(B) → L`**: it takes `y` to `l ∈ N_L(B)` exactly when
 `y ∈ l H(B)`. -/
 theorem dadeProjection_eq_iff (hD : DadeDatum L A H) (hB : B ⊆ A) (hne : B.Nonempty)
     {y : dadeSubgroup L H B} {l : L} (hl : (l : G) ∈ normalizer B) :
     hD.dadeProjection hB hne y = l ↔ (l : G)⁻¹ * y ∈ dadeKernel H B := by
-  have := hD.normal_dadeKernel_subgroupOf hB
-  let h := hD.isLocalComplement_dadeSubgroup hB hne
-  let k : (L ⊓ normalizer B : Subgroup G) := ⟨l, mem_inf.2 ⟨l.property, hl⟩⟩
-  have hk : hD.dadeProjection hB hne y = l ↔ h.rightProjection y = k := by
-    rw [Subtype.ext_iff, Subtype.ext_iff]
-    exact Iff.rfl
-  have hmem : (l : G)⁻¹ * y ∈ dadeKernel H B ↔
-      (⟨k, h.right_le k.property⟩ : dadeSubgroup L H B)⁻¹ * y ∈ h.rightProjection.ker := by
-    rw [h.ker_rightProjection, mem_subgroupOf]
-    exact Iff.rfl
-  rw [hk, hmem, MonoidHom.mem_ker, map_mul, map_inv, h.rightProjection_right, inv_mul_eq_one,
-    eq_comm]
+  have hlL : (l : G) ∈ L ⊓ normalizer B := mem_inf.2 ⟨l.property, hl⟩
+  have hlM := (hD.isLocalComplement_dadeSubgroup hB hne).right_le hlL
+  have hm : hD.dadeProjection hB hne ⟨l, hlM⟩ = l := hD.dadeProjection_right hB hne ⟨l, hlL⟩ hlM
+  have hker : hD.dadeProjection hB hne y = l ↔
+      (⟨l, hlM⟩ : dadeSubgroup L H B)⁻¹ * y ∈ (hD.dadeProjection hB hne).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, hm, inv_mul_eq_one, eq_comm]
+  rw [hker, ker_dadeProjection, mem_subgroupOf, coe_mul, coe_inv]
 
 end DadeDatum
 

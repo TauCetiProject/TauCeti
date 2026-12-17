@@ -385,7 +385,7 @@ theorem _root_.Subgroup.natCard_nsmul_sum_mul_eq_of_coprime {G : Type*} [Group G
     · rintro h ⟨_, k, rfl⟩
       refine Subtype.ext ?_
       rw [hsmul]
-      exact mul_inv_eq_iff_eq_mul.2 ((show Commute (n : G) a from h).zpow_right k).eq.symm
+      exact mul_inv_eq_iff_eq_mul.2 (((commute_iff_eq _ _).2 h).zpow_right k).eq.symm
   let e : FixedPoints.subgroup (zpowers a) N ≃ (N ⊓ centralizer {a} : Subgroup G) :=
     { toFun t := ⟨t, (hfix t).1 t.property⟩
       invFun t := ⟨⟨t, (mem_inf.1 t.property).1⟩, (hfix _).2 t.property⟩
