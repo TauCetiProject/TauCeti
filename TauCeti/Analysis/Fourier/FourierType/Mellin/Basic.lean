@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.Analysis.MellinTransform.IntervalSupport
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -52,8 +53,6 @@ then bounds `‖x‖_θ` by the second mean of `x`.
 
 ## Main declarations
 
-* `TauCeti.mellin_eq_fourier_exp_neg`: on a vertical line, the Mellin transform is a Fourier
-  transform in the variable `u = -log t`.
 * `TauCeti.FourierBound.eLpNorm_mellin_le`: Fourier bounds bound Mellin transforms on vertical
   lines.
 * `TauCeti.CompatibleCouple.IsMeanRepresentation.exists_isBoundedStripFunction_mellin`: the Mellin
@@ -84,18 +83,6 @@ section FourierBound
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A : ℝ≥0}
-
-/-- On the vertical line `re s = σ`, the Mellin transform is the Fourier transform, at
-`s / (2π)`, of `u ↦ (e ^ (-u)) ^ σ f(e ^ (-u))`. -/
-theorem mellin_eq_fourier_exp_neg (f : ℝ → X) (σ s : ℝ) :
-    mellin f (σ + s * I) =
-      𝓕 (fun u : ℝ ↦ Real.exp (-u) ^ σ • f (Real.exp (-u))) ((2 * π)⁻¹ • s) := by
-  have hG : (fun u : ℝ ↦ Real.exp (-(σ + s * I).re * u) • f (Real.exp (-u))) =
-      fun u ↦ Real.exp (-u) ^ σ • f (Real.exp (-u)) := by
-    ext u
-    simp [← Real.exp_mul, mul_comm σ u]
-  rw [mellin_eq_fourier, hG, smul_eq_mul, inv_mul_eq_div]
-  simp
 
 /-- **Mellin transforms under a Fourier bound.** If `X` has the Fourier bound `A` at the exponents
 `(p, q)` on the line, then for `t ↦ t ^ σ f(t)` integrable and in `Lᵖ` for `dt / t`, the Mellin
