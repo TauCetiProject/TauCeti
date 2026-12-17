@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Blowup.Modification
 public import TauCeti.AlgebraicGeometry.Curves.Node.Blowup
 public import TauCeti.AlgebraicGeometry.Curves.Prestable
 public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Blowup
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -41,6 +44,8 @@ incidence data of the dual graph of the curve.
   `AlgebraicGeometry.Scheme.isRegular_blowup_singularLocus`: blowing up the singular subscheme is
   a finite surjective morphism from a regular scheme; for a prestable curve, regularity is the
   instance `AlgebraicGeometry.Scheme.isRegular_blowup_singularLocus_of_prestableFamily`.
+* `AlgebraicGeometry.Scheme.isModification_blowupToBase_singularLocus`: it is a modification,
+  since the smooth locus over which it is an isomorphism is dense.
 * `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support`:
   over a separably closed field, two points of the blowup lie over each node.
 
@@ -136,6 +141,30 @@ theorem surjective_blowupToBase_singularLocus
         (f ⁻¹ᵁ (X ↘ Spec (.of K)).smoothLocus).ι
     rw [h] at hne
     exact Set.preimage_singleton_nonempty.mp hne
+
+/-- The singular subscheme of a nodal curve has empty interior: the smooth locus is dense, as a
+nodal curve is geometrically reduced. -/
+theorem interior_support_singularLocus_eq_empty
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    letI := hnodal.syntomic
+    interior ((X.singularLocus K).support : Set X) = ∅ := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  have := hnodal.geometricallyReduced
+  convert (X ↘ Spec (.of K)).dense_smoothLocus_of_geometricallyReduced.interior_compl using 2
+  ext x
+  exact X.mem_support_singularLocus_iff_notMem_smoothLocus x
+
+/-- The blowup separating the branches of a nodal curve is a modification: it is an isomorphism
+over the dense smooth locus, whose preimage is dense. -/
+theorem isModification_blowupToBase_singularLocus
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
+    letI := hnodal.syntomic
+    IsModification (X.singularLocus K).blowupToBase := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+  exact IdealSheafData.isModification_blowupToBase
+    (fun U ↦ have := IsLocallyNoetherian.component_noetherian U; IsNoetherian.noetherian _)
+    (X.interior_support_singularLocus_eq_empty hnodal)
 
 /-- Blowing up the singular subscheme resolves a nodal curve over any field: every local ring
 of the blowup is regular. -/

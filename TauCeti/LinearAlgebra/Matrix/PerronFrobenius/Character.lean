@@ -100,7 +100,7 @@ private theorem leftMulReal_mul_rightMulSum (x : R) :
 positive entries. -/
 private theorem rightMulSum_pos (ht : ∀ j l, 0 < ∑ i, b.repr (b j * b i) l) (l j : ι) :
     0 < rightMulSum b l j := by
-  rw [rightMulSum_apply, Finset.mul_sum, map_sum, Finsupp.finsetSum_apply]
+  rw [rightMulSum_apply, Finset.mul_sum, map_sum, sum_apply]
   exact_mod_cast ht j l
 
 /-- The values of a character on the basis form an eigenvector of the transpose of the matrix of
@@ -208,8 +208,8 @@ theorem spectralRadius_leftMulMatrix [DecidableEq ι] {χ : R →+* ℝ} (hχ : 
   have hN (j l : ι) : 0 ≤ (leftMulReal b x)ᵀ j l := by
     rw [transpose_apply, leftMulReal_apply, Int.cast_nonneg_iff]
     conv_rhs => rw [← b.sum_repr x]
-    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_zsmul, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, smul_eq_mul]
+    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_zsmul, sum_apply,
+      smul_apply, smul_eq_mul]
     exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hx i) (hb i j l)
   have hNχ : (leftMulReal b x)ᵀ *ᵥ (fun l ↦ χ (b l)) = χ x • fun l ↦ χ (b l) := by
     ext j

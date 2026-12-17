@@ -40,6 +40,14 @@ are:
   (`TauCeti.AlmostComplexStructure.hermitianForm_apply_eq`). Under Taubes's bounds
   `|α|² + |β|² ≤ 1 + K / r` and `|β|² ≤ (K / r) w₊ + K / r²` it satisfies
   `c = r w₊ / 8 + O(1)` (`abs_inner_div_two_sub_le`).
+* **The `ω`-component for any two-form `q`.** Only `⟪ω, q(Ψ)⟫` involves the spinors: for any
+  self-dual `ω` with `‖ω‖² = 2`, any real `κ` and any two-forms `G` and `q`, the equation
+  `G + ⋆G = κ ω - q - η` gives `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`
+  (`inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub`), so the projection of `2 G + η` onto
+  `ℝ ω` is `(κ - ⟪ω, q⟫ / 2) ω`
+  (`starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub`), and
+  `⟪ω, G⟫ / 2` is `κ / 2 - ⟪ω, q⟫ / 4` up to `√2 ‖η‖ / 4`
+  (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub`).
 * **The self-dual part.** `‖2 F⁺ + η‖² ≤ (r² / 8) ((1 - |α|² + |β|²)² + 4 |α|² |β|²)`
   (`norm_add_hodgeStar_add_sq_le`), because the cross term `q'(α u₀, β)` of `q(Ψ)` is orthogonal
   to `ω`. Under the same two bounds this gives
@@ -232,6 +240,50 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
+/-! ### The `ω`-component of a curvature equation `G + ⋆G = κ ω - q - η` -/
+
+section Component
+
+variable {ω : ⋀[ℝ]^2 V} (hkl : 2 + 2 = finrank ℝ V) (hω : o.hodgeStar hkl ω = ω)
+  (hω₂ : ‖ω‖ ^ 2 = 2) {κ : ℝ} {G q η : ⋀[ℝ]^2 V}
+
+include hω hω₂
+
+/-- **The `ω`-component of a curvature equation**: for a self-dual `ω` with `‖ω‖² = 2`, if
+`G + ⋆G = κ ω - q - η`, then `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`. -/
+theorem inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    ⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4 := by
+  have h := congrArg (⟪ω, ·⟫) hG
+  simp only [inner_add_right, inner_sub_right, real_inner_smul_right,
+    o.inner_hodgeStar_right_of_hodgeStar_eq_self even_two hkl hω, real_inner_self_eq_norm_sq,
+    hω₂] at h
+  linarith
+
+/-- **The projection of a curvature equation onto `ℝ ω`**: for a self-dual `ω` with `‖ω‖² = 2`,
+if `G + ⋆G = κ ω - q - η`, then the orthogonal projection of `2 G + η` onto `ℝ ω` is
+`(κ - ⟪ω, q⟫ / 2) ω`. -/
+theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    (ℝ ∙ ω).starProjection ((2 : ℝ) • G + η) = (κ - ⟪ω, q⟫ / 2) • ω := by
+  have h := inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hG
+  rw [Submodule.starProjection_singleton, inner_add_right, real_inner_smul_right, hω₂]
+  congr 1
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+  linear_combination 2 * h
+
+/-- **The `ω`-component of a curvature equation, up to the forcing**: for a self-dual `ω` with
+`‖ω‖² = 2`, if `G + ⋆G = κ ω - q - η`, then `⟪ω, G⟫ / 2` is `κ / 2 - ⟪ω, q⟫ / 4` up to
+`√2 ‖η‖ / 4`. -/
+theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    |⟪ω, G⟫ / 2 - (κ / 2 - ⟪ω, q⟫ / 4)| ≤ √2 * ‖η‖ / 4 := by
+  rw [inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hG, sub_sub_cancel_left,
+    abs_neg, abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
+  linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]
+
+end Component
+
 /-! ### The `ω`-component and the self-dual part -/
 
 section SelfDual
@@ -250,15 +302,9 @@ theorem inner_div_two_eq_of_add_hodgeStar_eq (hr : 0 ≤ r)
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     ⟪ω, F⟫ / 2 = r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) - ⟪ω, η⟫ / 4 := by
-  have h := congrArg (⟪ω, ·⟫) hF
-  have hq := inner_quadraticTwoForm_sqrt_smul_add_sub_smul o hQ hkl hω₂ hφ hβ hr
-  simp only [inner_add_right, inner_sub_right, inner_smul_right,
-    o.inner_hodgeStar_right_of_hodgeStar_eq_self even_two hkl hω] at h
-  rw [inner_sub_left, inner_smul_left, real_inner_self_eq_norm_sq, hω₂] at hq
-  rw [real_inner_self_eq_norm_sq, hω₂] at h
-  rw [real_inner_comm] at hq
-  simp only [RCLike.conj_to_real] at hq
-  linarith
+  rw [inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hF, ← real_inner_comm ω,
+    inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr]
+  ring
 
 /-- **The projected curvature equation**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then the
 `ω`-component `⟪ω, F⟫ / 2` is `(r / 8) (1 - ‖φ‖² + ‖β‖²)` up to `√2 ‖η‖ / 4`. -/
@@ -266,9 +312,9 @@ theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq (hr : 0 ≤ r)
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     |⟪ω, F⟫ / 2 - r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2)| ≤ √2 * ‖η‖ / 4 := by
-  rw [inner_div_two_eq_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr hF, sub_sub_cancel_left, abs_neg,
-    abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
-  linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]
+  convert abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hF using 3
+  rw [← real_inner_comm ω, inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr]
+  ring
 
 /-- **The self-dual curvature, squared**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then
 `‖F + ⋆F + η‖² ≤ (r² / 8) ((1 - ‖φ‖² + ‖β‖²)² + 4 ‖φ‖² ‖β‖²)`. The first term is the square of

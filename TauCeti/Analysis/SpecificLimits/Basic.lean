@@ -22,9 +22,10 @@ positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Eu
 `n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
 large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
-inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, and with the stability of a
-limit under the correction `d / (n + 1)`, and with the equality of the averaged limits `n⁻¹ b n`
-and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded.
+inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
+limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
+and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, and with the limit of `C / n`
+from above for `0 < C`.
 
 ## Main results
 
@@ -58,6 +59,8 @@ and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded.
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
+  `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -305,5 +308,22 @@ theorem tendsto_inv_mul_iff_of_abs_sub_succ_le {a b : ℕ → ℝ} {C : ℝ}
   refine iff_of_eq (congrArg (Tendsto · atTop (nhds l)) (funext fun n ↦ ?_))
   rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
     inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
+
+open Topology in
+/-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity.
+
+The topology of `𝕜` must make the scalar action of `ℚ≥0` continuous. -/
+theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜]
+    {C : 𝕜} (hC : 0 < C) :
+    Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝[>] 0) := by
+  have h0 : Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝 0) := by
+    have h := (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℚ≥0)).smul_const C
+    rw [zero_smul] at h
+    refine h.congr fun n ↦ ?_
+    rw [NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast, div_eq_mul_inv]
+    exact (Nat.cast_commute n C).inv_left₀.eq
+  exact tendsto_nhdsWithin_iff.2 ⟨h0,
+    (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
 end TauCeti
