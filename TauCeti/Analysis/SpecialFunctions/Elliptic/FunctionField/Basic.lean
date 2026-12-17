@@ -542,6 +542,7 @@ theorem finrank_adjoin_eq_two
       (MeromorphicFunction (AddAction.orbitRel.Quotient L.lattice ℂ)) = 2 := by
   obtain rfl := L.isEllipticFunction_weierstrassP
     |>.toMeromorphicFunction_eq_iff_eventuallyEq_finitePart_comp_mk.2 hP
+  rw [toMeromorphicFunction_weierstrassP]
   exact L.finrank_adjoin_weierstrassPMeromorphicFunction
 
 /-- **The function field of the Weierstrass curve of `L` is the field of meromorphic functions on
