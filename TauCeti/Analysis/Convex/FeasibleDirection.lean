@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Convex.Combination
-import Mathlib.Analysis.Convex.Join
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
@@ -113,14 +113,9 @@ theorem TauCeti.exists_mem_exists_pos_add_smul_sub_mem_convexHull {P : Set V} {p
   generalize (t : Set V) = T at hT hpt ⊢
   induction T, hT using Set.Finite.induction_on with
   | empty => simp at hpt
-  | @insert y S hyS hS ih =>
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · rw [insert_empty_eq, convexHull_singleton, Set.mem_singleton_iff] at hpt
-      subst hpt
-      exact ⟨p, Set.mem_insert _ _, 1, one_pos, by simp⟩
-    rw [convexHull_insert hne] at hpt
-    obtain ⟨y', hy', z, hz, a, b, ha, hb, hab, rfl⟩ := mem_convexJoin.1 hpt
-    obtain rfl : y = y' := (Set.mem_singleton_iff.1 hy').symm
+  | @insert y S hyS _ ih =>
+    rcases TauCeti.mem_convexHull_insert.1 hpt with rfl | ⟨z, hz, a, b, ha, hb, hab, rfl⟩
+    · exact ⟨p, Set.mem_insert _ _, 1, one_pos, by simpa using hpt⟩
     have hS' : convexHull 𝕜 S ⊆ convexHull 𝕜 (insert y S) :=
       convexHull_mono (Set.subset_insert y S)
     rcases ha.eq_or_lt with rfl | ha
