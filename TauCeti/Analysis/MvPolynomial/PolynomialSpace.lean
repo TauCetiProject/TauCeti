@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.OpenPos
-public import TauCeti.Algebra.MvPolynomial.BoundedDegree.Basic
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Algebra.MvPolynomial.PDeriv

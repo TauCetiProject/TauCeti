@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.ContinuousMap.Algebra
-public import TauCeti.Algebra.MvPolynomial.BoundedDegree.Basic
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
@@ -185,30 +185,21 @@ instance (m : ℕ) : Module.Finite K (algebraicFunctionsDegreeLE K G m) := by
 
 /-- The matrix entries of a subgroup element in the coefficient ring. -/
 noncomputable def entryCoord (g : G) : n × n → K :=
-  fun ij ↦ ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).mapMatrix
-    (g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2
+  fun ij ↦ entryFunction K G ij.1 ij.2 g
 
-omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
+omit [IsTopologicalRing K] in
 @[simp] theorem entryCoord_apply (g : G) (ij : n × n) :
-    entryCoord K G g ij =
-      algebraMap ℚ_[p] K ((g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 : ℚ_[p]) := by
-  simp [entryCoord, RingHom.mapMatrix_apply]
-
-omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
-/-- Coordinates are the entries of the matrix after extension of scalars. -/
-theorem entryCoord_eq_mapMatrix (g : G) :
-    entryCoord K G g = fun ij ↦ ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).mapMatrix
-      (g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 := by
-  funext ij
-  simp [RingHom.mapMatrix_apply]
+    entryCoord K G g ij = entryFunction K G ij.1 ij.2 g := by simp [entryCoord]
 
 /-- Restriction of a polynomial evaluates it at the matrix coordinates. -/
 theorem polynomialRestriction_apply_eq_eval_entryCoord (P : MvPolynomial (n × n) K) (g : G) :
     polynomialRestriction K G P g = eval (entryCoord K G g) P := by
-  rw [entryCoord_eq_mapMatrix, polynomialRestriction_apply_eq_eval_mapMatrix]
+  rw [polynomialRestriction_apply_eq_eval_mapMatrix]
+  congr 1
 
-/-- Restriction to a matrix subgroup is the bounded-degree coordinate space pulled
-back along the inclusion of continuous functions into all functions. -/
+/-- The algebraic functions of degree at most `m` form the preimage of
+`polynomialsDegLEVia (entryCoord K G) m` under the inclusion of continuous functions
+into all functions. -/
 theorem algebraicFunctionsDegreeLE_eq_comap (m : ℕ) :
     algebraicFunctionsDegreeLE K G m =
       (polynomialsDegLEVia (entryCoord K G) m).comap (FunLike.coeLinearMap K C(G, K)) := by
@@ -267,7 +258,10 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
       exact (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le
     · have hm : (A g₁).map (algebraMap K K) * A g * (A g₂).map (algebraMap K K) =
           A (g₁ * g * g₂) := by simp [A, Matrix.map_id]
-      simp only [entryCoord_eq_mapMatrix, ← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
+      have he (x : G) : entryCoord K G x = fun ij ↦ A x ij.1 ij.2 := by
+        funext i
+        simp [A, ι, RingHom.mapMatrix_apply]
+      simp only [he, ← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
       exact congrArg (fun M : Matrix n n K ↦ M ij.1 ij.2) hm
   simpa using comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
 
