@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
-public import TauCeti.RingTheory.PowerSeries.Subst.Inv.Basic
+public import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
