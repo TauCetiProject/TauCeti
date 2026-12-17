@@ -81,22 +81,19 @@ private theorem norm_rpow_mul_rpow_le_of_isStrictlyPositive (hs : s ∈ Icc (0 :
     smul_rpow (sq_nonneg _) _ _ rpow_nonneg, rpow_rpow a (-2) s ha] at h
   rwa [Real.rpow_pow_comm (norm_nonneg _), mul_comm s 2, mul_comm s (-2)]
 
-/-- If `a` or `b` is not nonnegative, the product of their powers has the junk value `0`. -/
-private theorem rpow_mul_rpow_of_not_nonneg (s : ℝ) (h : ¬0 ≤ a ∨ ¬0 ≤ b) :
-    a ^ s * b ^ s = 0 := by
-  rcases h with h | h
-  · rw [rpow_def (a := a), cfc_apply_of_not_predicate a h, zero_mul]
-  · rw [rpow_def (a := b), cfc_apply_of_not_predicate b h, mul_zero]
-
 /-- **The Cordes inequality.** For `a` and `b` in a unital C⋆-algebra and `s ∈ [0, 1]`,
 `‖a ^ s * b ^ s‖ ≤ ‖a * b‖ ^ s`. The content is in the case of nonnegative `a` and `b`; a power of
 an element that is not nonnegative has the junk value `0`. -/
 theorem norm_rpow_mul_rpow_le (hs : s ∈ Icc (0 : ℝ) 1) (a b : A) :
     ‖a ^ s * b ^ s‖ ≤ ‖a * b‖ ^ s := by
-  by_cases! hab : ¬0 ≤ a ∨ ¬0 ≤ b
-  · rw [rpow_mul_rpow_of_not_nonneg s hab, norm_zero]
+  by_cases ha : 0 ≤ a
+  case neg =>
+    rw [rpow_of_not_nonneg s ha, zero_mul, norm_zero]
     positivity
-  obtain ⟨ha, hb⟩ := hab
+  by_cases hb : 0 ≤ b
+  case neg =>
+    rw [rpow_of_not_nonneg s hb, mul_zero, norm_zero]
+    positivity
   obtain rfl | hs0 := hs.1.eq_or_lt
   · rcases subsingleton_or_nontrivial A with _ | _
     · simp [Subsingleton.elim (a ^ (0 : ℝ)) 0]
@@ -126,7 +123,7 @@ theorem norm_mul_rpow_le_norm_rpow_mul_rpow (hs : 1 ≤ s) (ha : 0 ≤ a := by c
     (hb : 0 ≤ b := by cfc_tac) : ‖a * b‖ ^ s ≤ ‖a ^ s * b ^ s‖ := by
   have hs0 : 0 < s := zero_lt_one.trans_le hs
   have hle := norm_rpow_mul_rpow_le ⟨by positivity, inv_le_one_of_one_le₀ hs⟩ (a ^ s) (b ^ s)
-  rw [rpow_rpow_inv_of_pos hs0 ha, rpow_rpow_inv_of_pos hs0 hb] at hle
+  rw [rpow_rpow_inv_of_exponent_pos hs0 ha, rpow_rpow_inv_of_exponent_pos hs0 hb] at hle
   exact (Real.le_rpow_inv_iff_of_pos (norm_nonneg _) (norm_nonneg _) hs0).1 hle
 
 /-- For nonnegative `a` and `b` in a unital C⋆-algebra, the spectral radius of `a * b` is
@@ -148,16 +145,19 @@ radius of `a * b`. The content is in the case of nonnegative `a` and `b`; a powe
 is not nonnegative has the junk value `0`. -/
 theorem spectralRadius_rpow_mul_rpow_le (hs : s ∈ Icc (0 : ℝ) 1) (a b : A) :
     spectralRadius ℂ (a ^ s * b ^ s) ≤ spectralRadius ℂ (a * b) ^ s := by
-  by_cases! hab : ¬0 ≤ a ∨ ¬0 ≤ b
-  · rw [rpow_mul_rpow_of_not_nonneg s hab, spectralRadius_zero]
+  by_cases ha : 0 ≤ a
+  case neg =>
+    rw [rpow_of_not_nonneg s ha, zero_mul, spectralRadius_zero]
     exact zero_le
-  obtain ⟨ha, hb⟩ := hab
-  have hsqrt {x : A} (hx : 0 ≤ x) : sqrt (x ^ s) = sqrt x ^ s := by
-    rw [sqrt_eq_rpow, sqrt_eq_rpow, rpow_rpow_of_exponent_nonneg x _ _ hs.1 one_half_pos.le hx,
-      rpow_rpow_of_exponent_nonneg x _ _ one_half_pos.le hs.1 hx, mul_comm]
+  by_cases hb : 0 ≤ b
+  case neg =>
+    rw [rpow_of_not_nonneg s hb, mul_zero, spectralRadius_zero]
+    exact zero_le
+  lift s to ℝ≥0 using hs.1
   rw [spectralRadius_mul_eq_eNorm_sqrt_mul_sqrt_sq rpow_nonneg rpow_nonneg,
-    spectralRadius_mul_eq_eNorm_sqrt_mul_sqrt_sq ha hb, hsqrt ha, hsqrt hb,
-    ← ENNReal.rpow_natCast_mul, mul_comm, ENNReal.rpow_mul_natCast]
+    spectralRadius_mul_eq_eNorm_sqrt_mul_sqrt_sq ha hb, sqrt_rpow_nnreal, sqrt_rpow_nnreal,
+    ← rpow_sqrt_nnreal ha, ← rpow_sqrt_nnreal hb,
+    ← ENNReal.rpow_natCast_mul, mul_comm (↑(2 : ℕ) : ℝ) (s : ℝ), ENNReal.rpow_mul_natCast]
   gcongr
   rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs.1]
   exact ENNReal.ofReal_le_ofReal (norm_rpow_mul_rpow_le hs (sqrt a) (sqrt b))
@@ -170,7 +170,7 @@ theorem spectralRadius_mul_rpow_le_spectralRadius_rpow_mul_rpow (hs : 1 ≤ s)
   have hs0 : 0 < s := zero_lt_one.trans_le hs
   have hle := spectralRadius_rpow_mul_rpow_le ⟨by positivity, inv_le_one_of_one_le₀ hs⟩
     (a ^ s) (b ^ s)
-  rw [rpow_rpow_inv_of_pos hs0 ha, rpow_rpow_inv_of_pos hs0 hb] at hle
+  rw [rpow_rpow_inv_of_exponent_pos hs0 ha, rpow_rpow_inv_of_exponent_pos hs0 hb] at hle
   exact (ENNReal.le_rpow_inv_iff hs0).1 hle
 
 end CFC
