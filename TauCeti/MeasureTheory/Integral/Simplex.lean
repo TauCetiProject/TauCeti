@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.Normed.Affine.Simplex
 import Mathlib.Analysis.Convex.Between
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Integration over a segment and its endpoints
