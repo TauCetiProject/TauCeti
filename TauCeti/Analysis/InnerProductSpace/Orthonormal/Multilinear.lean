@@ -50,6 +50,12 @@ A Hölder family of bilinear maps has Hölder entries with the same constant
 (`HolderOnWith.apply_orthonormalBasis`), and conversely a family whose entries are Hölder with
 constant `C` is Hölder with constant `(card ι)² C` (`HolderOnWith.of_apply_orthonormalBasis`).
 These are the bounds relating a Hessian to its matrix entries.
+In every arity, the value of a multilinear map on a tuple of vectors of orthonormal bases is
+bounded by its operator norm (`ContinuousMultilinearMap.norm_apply_orthonormalBasis_le_opNorm`), a
+Hölder family of multilinear maps has Hölder values on each such tuple
+(`HolderWith.apply_orthonormalBasis`), and conversely a family whose values on the tuples `w` are
+Hölder with constants `C w` is Hölder with constant `∑ w, C w`
+(`HolderWith.of_apply_orthonormalBasis`).
 -/
 
 public section
@@ -198,6 +204,14 @@ theorem opNorm_le_sum_norm_apply_orthonormalBasis
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i => ?_
   simpa using (PiLp.norm_apply_le ((b j).repr x) i).trans_eq ((b j).repr.norm_map x)
 
+/-- Conversely to `ContinuousMultilinearMap.opNorm_le_sum_norm_apply_orthonormalBasis`, the value
+of a continuous multilinear map on a tuple of vectors of orthonormal bases, one for each argument,
+has norm at most the operator norm. -/
+theorem norm_apply_orthonormalBasis_le_opNorm (M : ContinuousMultilinearMap 𝕜 E G)
+    (b : ∀ j, OrthonormalBasis (ι j) 𝕜 (E j)) (r : ∀ j, ι j) :
+    ‖M fun j => b j (r j)‖ ≤ ‖M‖ := by
+  simpa [(b _).orthonormal.1] using M.le_opNorm fun j => b j (r j)
+
 /-- A continuous multilinear map `M` that reads its last argument through the orthogonal
 projection onto a subspace `K`, `M m = M (init m, P_K (m last))`, is bounded by the maps `N i` it
 induces with the vectors of an orthonormal basis `b` of `K` in the last slot: if
@@ -235,6 +249,43 @@ theorem opNorm_le_sum_of_apply_snoc_orthonormalBasis {F ι : Type*} [NormedAddCo
         ring
 
 end ContinuousMultilinearMap
+
+section HolderMultilinear
+
+variable {𝕜 G κ : Type*} {E ι : κ → Type*} [RCLike 𝕜]
+  [∀ j, NormedAddCommGroup (E j)] [∀ j, InnerProductSpace 𝕜 (E j)]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [∀ j, Fintype (ι j)] [Fintype κ]
+  {X : Type*} [PseudoEMetricSpace X] {H : X → ContinuousMultilinearMap 𝕜 E G} {r : NNReal}
+
+/-- A Hölder family of continuous multilinear maps has values on each tuple of vectors of
+orthonormal bases, one for each argument, which are Hölder with the same constant. -/
+theorem HolderWith.apply_orthonormalBasis {C : NNReal} (h : HolderWith C r H)
+    (b : ∀ j, OrthonormalBasis (ι j) 𝕜 (E j)) (w : ∀ j, ι j) :
+    HolderWith C r fun x => H x fun j => b j (w j) := fun x y => by
+  refine le_trans ?_ (h x y)
+  rw [edist_dist, edist_dist, dist_eq_norm, dist_eq_norm, ← sub_apply]
+  exact ENNReal.ofReal_le_ofReal ((H x - H y).norm_apply_orthonormalBasis_le_opNorm b w)
+
+/-- A family of continuous multilinear maps whose values on each tuple `w` of vectors of
+orthonormal bases, one for each argument, are Hölder with constant `C w` is Hölder with constant
+`∑ w, C w`. This is the converse of `HolderWith.apply_orthonormalBasis`. -/
+theorem HolderWith.of_apply_orthonormalBasis [DecidableEq κ]
+    (b : ∀ j, OrthonormalBasis (ι j) 𝕜 (E j)) {C : (∀ j, ι j) → NNReal}
+    (h : ∀ w, HolderWith (C w) r fun x => H x fun j => b j (w j)) :
+    HolderWith (∑ w, C w) r H := fun x y => by
+  calc edist (H x) (H y)
+      ≤ ∑ w : ∀ j, ι j, edist (H x fun j => b j (w j)) (H y fun j => b j (w j)) := by
+        simp only [eDist_nnDist]
+        rw [← ENNReal.ofNNReal_finsetSum, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_sum]
+        simp only [coe_nnDist, dist_eq_norm, ← sub_apply]
+        -- The sum in `opNorm_le_sum_norm_apply_orthonormalBasis` uses the classical instance.
+        convert (H x - H y).opNorm_le_sum_norm_apply_orthonormalBasis b
+    _ ≤ ∑ w : ∀ j, ι j, (C w : ENNReal) * edist x y ^ (r : ℝ) :=
+        Finset.sum_le_sum fun w _ => h w x y
+    _ = ↑(∑ w, C w) * edist x y ^ (r : ℝ) := by
+        rw [← Finset.sum_mul, ENNReal.ofNNReal_finsetSum]
+
+end HolderMultilinear
 
 section Bilinear
 
