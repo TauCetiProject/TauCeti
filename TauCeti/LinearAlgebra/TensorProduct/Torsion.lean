@@ -41,10 +41,11 @@ ring of characteristic zero, kills its elements of finite additive order
 (`TauCeti.tmul_eq_zero_of_isOfFinAddOrder`), so `A ⊗[ℤ] G` sees `G` only modulo torsion; for
 instance `ℝ ⊗[ℤ] H²(X; ℤ)` forgets torsion classes. In particular, when `A` is moreover a ring, a
 set generating `G` modulo torsion spans `A ⊗[ℤ] G` over `A`
-(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`). When `A` is a division ring of
-characteristic zero, which is flat over `ℤ`, the elements of finite additive order are the only
-elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`). Every vector of
-`A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many `ℤ`-linearly independent
+(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`), so a finite such set makes `A ⊗[ℤ] G` a
+finite `A`-module (`TauCeti.finite_tensorProduct_of_isOfFinAddOrder`). When `A` is a division
+ring of characteristic zero, which is flat over `ℤ`, the elements of finite additive order are the
+only elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`). Every vector
+of `A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many `ℤ`-linearly independent
 elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`).
 
 Over a commutative ring without zero divisors, the tensor product of a nontrivial flat module with
@@ -275,6 +276,19 @@ theorem span_one_tmul_eq_top_of_isOfFinAddOrder {A G : Type*} [Ring A] [Module �
     rw [← sub_add_cancel x y, TensorProduct.tmul_add, tmul_eq_zero_of_isOfFinAddOrder r hxy,
       zero_add]
     exact Submodule.tmul_mem_baseChange_of_mem r hy
+
+/-- If a finite set `s` generates an abelian group `G` modulo torsion, then the scalar extension
+`A ⊗[ℤ] G` to a ring `A` that is a `ℚ`-vector space, for instance a field of characteristic zero,
+is a finite `A`-module: it is spanned by the tensors `1 ⊗ x`, `x ∈ s`. -/
+theorem finite_tensorProduct_of_isOfFinAddOrder {A G : Type*} [Ring A] [Module ℚ A]
+    [AddCommGroup G] [Module ℤ G] {s : Set G} (hs : s.Finite)
+    (h : ∀ x : G, ∃ y ∈ AddSubgroup.closure s, IsOfFinAddOrder (x - y)) :
+    Module.Finite A (A ⊗[ℤ] G) := by
+  -- `G` has only one `ℤ`-module structure, the one `span_one_tmul_eq_top_of_isOfFinAddOrder` uses.
+  obtain rfl : ‹Module ℤ G› = AddCommGroup.toIntModule G := Subsingleton.elim _ _
+  exact ⟨(hs.image _).toFinset, by
+    rw [Set.Finite.coe_toFinset]
+    exact span_one_tmul_eq_top_of_isOfFinAddOrder h⟩
 
 /-- Every vector of the scalar extension `A ⊗[ℤ] G` of an abelian group to a ring that is a
 `ℚ`-vector space is a combination `∑ k, d k ⊗ e k` of the vectors `1 ⊗ e k`, for finitely many

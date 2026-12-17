@@ -36,6 +36,15 @@ both lines, and its polar form pairs them perfectly: `polar (a (1 ⊗ v)) (c (1 
   signature of a form split by complementary totally isotropic subspaces
   (`QuadraticForm.sigPos_eq_finrank_of_isCompl`).
 
+Nondegeneracy holds more generally for a finite family of hyperbolic pairs `v i, t i` with
+`B (t i) (t j) = 0` and `B (v i) (t j) = B (t j) (v i) = δᵢⱼ` spanning `H` modulo torsion
+(`LinearMap.BilinForm.nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_sum`): the span
+of the `1 ⊗ v i` is a complement of the totally isotropic span of the `1 ⊗ t i`, and the polar form
+pairs the two perfectly. The single pair is the case of a one-element family. The intersection
+form of `(ℝ / ℤ) × Y` for any closed oriented three-manifold `Y` with finitely generated
+`H₁(Y; ℤ)` has such a family (`TauCeti.HomologicalOrientation.`
+`nondegenerate_toQuadraticMap_baseChange_singularCupPairing_addCircle`).
+
 The example is the intersection form of the symplectic product `X = (ℝ / ℤ) × Y_φ` of the circle
 with the mapping torus `Y_φ` of a surface diffeomorphism with `b₁(Y_φ) = 1`, in the setting of
 `TauCeti.SmoothMappingTorus.apply_self_sub_apply_canonical_eq`: `H = H²(X; ℤ)`, `v` is the pullback
@@ -165,27 +174,102 @@ theorem finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span (ht : B t t = 0) (h
   rw [← Submodule.finrank_add_eq_of_isCompl hAB, finrank_span_singleton hv0,
     finrank_span_singleton ht0]
 
+section Family
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {v t : ι → H}
+
+omit [CharZero 𝕜] in
+/-- The polar form of `B_𝕜` on a combination `∑ i, a i (1 ⊗ v i)` and `1 ⊗ t k`, for a family of
+hyperbolic pairs `v i, t i`, is `2 a k`. -/
+private theorem polar_toQuadraticMap_baseChange_sum_smul_one_tmul_left
+    (hvt : ∀ i j, B (v i) (t j) = if i = j then 1 else 0)
+    (htv : ∀ i j, B (t i) (v j) = if i = j then 1 else 0) (a : ι → 𝕜) (k : ι) :
+    QuadraticMap.polar (B.baseChange 𝕜).toQuadraticMap (∑ i, a i • ((1 : 𝕜) ⊗ₜ v i))
+      ((1 : 𝕜) ⊗ₜ t k) = 2 * a k := by
+  rw [BilinMap.polar_toQuadraticMap]
+  simp [map_sum, hvt, htv]
+  ring
+
+omit [CharZero 𝕜] in
+/-- The polar form of `B_𝕜` on `1 ⊗ v k` and a combination `∑ i, c i (1 ⊗ t i)`, for a family of
+hyperbolic pairs `v i, t i`, is `2 c k`. -/
+private theorem polar_toQuadraticMap_baseChange_sum_smul_one_tmul_right
+    (hvt : ∀ i j, B (v i) (t j) = if i = j then 1 else 0)
+    (htv : ∀ i j, B (t i) (v j) = if i = j then 1 else 0) (c : ι → 𝕜) (k : ι) :
+    QuadraticMap.polar (B.baseChange 𝕜).toQuadraticMap ((1 : 𝕜) ⊗ₜ v k)
+      (∑ i, c i • ((1 : 𝕜) ⊗ₜ t i)) = 2 * c k := by
+  rw [BilinMap.polar_toQuadraticMap]
+  simp [map_sum, hvt, htv, eq_comm (a := k)]
+  ring
+
+/-- **The scalar extension of a form spanned by finitely many hyperbolic pairs is
+nondegenerate.** Let `v i, t i`, `i ∈ ι`, be a finite family of vectors of `H` with
+`B (t i) (t j) = 0` and `B (v i) (t j) = B (t j) (v i) = δᵢⱼ`, which spans `H` modulo torsion:
+every `x ∈ H` differs from some `∑ i, (a i • v i + c i • t i)` by an element of finite additive
+order. Then over any field `𝕜` of characteristic zero the quadratic form `x ↦ B_𝕜 x x` on
+`𝕜 ⊗[ℤ] H` is nondegenerate. For the intersection form on `H = H²((ℝ / ℤ) × Y; ℤ)` of the product
+of a circle with a closed oriented three-manifold, such a family comes from the classes of
+`H²(Y; ℤ)` and `H¹(Y; ℤ)` that Poincaré duality pairs perfectly modulo torsion. -/
+theorem nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_sum
+    (ht : ∀ i j, B (t i) (t j) = 0) (hvt : ∀ i j, B (v i) (t j) = if i = j then 1 else 0)
+    (htv : ∀ i j, B (t i) (v j) = if i = j then 1 else 0)
+    (hspan : ∀ x : H, ∃ a c : ι → ℤ, IsOfFinAddOrder (x - ∑ i, (a i • v i + c i • t i))) :
+    (B.baseChange 𝕜).toQuadraticMap.Nondegenerate := by
+  -- `H` has only one `ℤ`-module structure, the one `span_one_tmul_eq_top_of_isOfFinAddOrder` uses.
+  obtain rfl : ‹Module ℤ H› = AddCommGroup.toIntModule H := Subsingleton.elim _ _
+  set V := Submodule.span 𝕜 (Set.range fun i ↦ (1 : 𝕜) ⊗ₜ[ℤ] v i)
+  set W := Submodule.span 𝕜 (Set.range fun i ↦ (1 : 𝕜) ⊗ₜ[ℤ] t i)
+  have hW : (B.baseChange 𝕜).toQuadraticMap.IsTotallyIsotropic W := by
+    refine QuadraticMap.isTotallyIsotropic_span_iff.mpr ⟨?_, ?_⟩
+    · rintro _ ⟨i, rfl⟩
+      simp [BilinMap.toQuadraticMap_apply, ht]
+    · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+      simp [BilinMap.polar_toQuadraticMap, ht]
+  have hV_sep : ∀ x ∈ V, (∀ y ∈ W, QuadraticMap.polar (B.baseChange 𝕜).toQuadraticMap x y = 0) →
+      x = 0 := by
+    intro x hx h
+    obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).mp hx
+    have ha : a = 0 := funext fun k ↦ by
+      have hk := h _ (Submodule.subset_span ⟨k, rfl⟩)
+      rw [polar_toQuadraticMap_baseChange_sum_smul_one_tmul_left hvt htv] at hk
+      simpa using hk
+    simp [ha]
+  have hW_sep : ∀ y ∈ W, (∀ x ∈ V, QuadraticMap.polar (B.baseChange 𝕜).toQuadraticMap x y = 0) →
+      y = 0 := by
+    intro y hy h
+    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).mp hy
+    have hc : c = 0 := funext fun k ↦ by
+      have hk := h _ (Submodule.subset_span ⟨k, rfl⟩)
+      rw [polar_toQuadraticMap_baseChange_sum_smul_one_tmul_right hvt htv] at hk
+      simpa using hk
+    simp [hc]
+  -- The torsion of `H` dies in `𝕜 ⊗[ℤ] H`, so `V` and `W` together span it; a vector of both is
+  -- polar orthogonal to all of `W`, since `W` is totally isotropic.
+  have hsup : V ⊔ W = ⊤ := by
+    have h := TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder (A := 𝕜)
+      (s := Set.range v ∪ Set.range t) fun x ↦ by
+        obtain ⟨a, c, hx⟩ := hspan x
+        refine ⟨_, AddSubgroup.sum_mem _ fun i _ ↦ add_mem
+          (AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Or.inl ⟨i, rfl⟩)) _)
+          (AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Or.inr ⟨i, rfl⟩)) _), hx⟩
+    rwa [Set.image_union, Submodule.span_union, ← Set.range_comp, ← Set.range_comp] at h
+  refine QuadraticMap.nondegenerate_of_isCompl ⟨Submodule.disjoint_def.mpr fun x hxV hxW ↦
+    hV_sep x hxV fun y hy ↦ hW.polar_eq_zero hxW hy, codisjoint_iff.mpr hsup⟩ hW hV_sep hW_sep
+
+end Family
+
 /-- **The scalar extension of a form spanned by a hyperbolic pair is nondegenerate.** If `v, t` is
 a hyperbolic pair of a `ℤ`-valued form `B` spanning `H` modulo torsion, then over any field `𝕜` of
 characteristic zero the quadratic form `x ↦ B_𝕜 x x` on `𝕜 ⊗[ℤ] H` is nondegenerate. -/
 theorem nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span (ht : B t t = 0)
     (hvt : B v t = 1) (htv : B t v = 1)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
-    (B.baseChange 𝕜).toQuadraticMap.Nondegenerate := by
-  have hline (x : H) : (1 : 𝕜) • ((1 : 𝕜) ⊗ₜ[ℤ] x) ∈ 𝕜 ∙ ((1 : 𝕜) ⊗ₜ[ℤ] x) :=
-    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  refine QuadraticMap.nondegenerate_of_isCompl (isCompl_span_one_tmul ht hvt htv hspan)
-    (isTotallyIsotropic_span_one_tmul ht) (fun x hx h ↦ ?_) (fun y hy h ↦ ?_)
-  · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    rcases eq_zero_or_eq_zero_of_polar_toQuadraticMap_baseChange_eq_zero hvt htv
-      (h _ (hline t)) with rfl | h1
-    · exact zero_smul _ _
-    · exact absurd h1 one_ne_zero
-  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
-    rcases eq_zero_or_eq_zero_of_polar_toQuadraticMap_baseChange_eq_zero hvt htv
-      (h _ (hline v)) with h1 | rfl
-    · exact absurd h1 one_ne_zero
-    · exact zero_smul _ _
+    (B.baseChange 𝕜).toQuadraticMap.Nondegenerate :=
+  nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_sum (ι := Unit) (v := fun _ ↦ v)
+    (t := fun _ ↦ t) (fun _ _ ↦ ht) (fun _ _ ↦ by simpa using hvt) (fun _ _ ↦ by simpa using htv)
+    fun x ↦ by
+      obtain ⟨a, c, hx⟩ := hspan x
+      exact ⟨fun _ ↦ a, fun _ ↦ c, by simpa using hx⟩
 
 end CharZero
 
