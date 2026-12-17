@@ -12,10 +12,11 @@ import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 
 /-!
-# The rational Tate line in crystalline plus periods
+# The rational Tate logarithm in crystalline plus periods
 
-The rationalization of `tateLogarithm` has image the line spanned by the logarithm of
-any primitive root system. This describes the periods to invert without choosing a basis.
+Over a domain, the image of the rationalization of `tateLogarithm` is the span of the
+logarithm of any primitive root system `ε`. This span is one-dimensional if `xi p ε`
+generates ker θ.
 For injectivity we detect the logarithm in the maximal period ring using
 `toBMaxPlus_cyclotomicLogarithm_ne_zero`. Only this test uses the cyclotomic presentation
 of the divided-power envelope. The logarithm itself works in any principal presentation.
@@ -74,7 +75,8 @@ theorem BCrisPlus.map_id_rationalTateLogarithm
 variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
   (hker : RingHom.ker (fontaineTheta O p) = Ideal.span {xi p ε})
 
-/-- The rational period line is spanned by the logarithm of any primitive system. -/
+/-- The image of the rational Tate logarithm is the span of
+the logarithm of any primitive system. -/
 theorem range_rationalTateLogarithm :
     LinearMap.range (rationalTateLogarithm p hξ) =
       Submodule.span ℚ_[p] {(algebraMap (ACris p ξ) (BCrisPlus p ξ)
@@ -92,9 +94,7 @@ theorem algebraMap_tateLogarithm_ne_zero :
   intro h
   have hm := congrArg (BCrisPlus.map p hξ hker (RingHom.id O)) h
   rw [BCrisPlus.map_algebraMap, ACris.map_id_tateLogarithm, map_zero,
-    show hε.toTateSubgroup = .ofMul (ε.toTateSubgroup hε.untilt_eq_one) from
-      Additive.toMul.injective (Subtype.ext (Units.ext (by
-        rw [hε.coe_toTateSubgroup, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]))),
+    hε.toTateSubgroup_def,
     tateLogarithm_eq_cyclotomicLogarithm p hε.untilt_eq_one hker] at hm
   have hreg := ε.isSMulRegular_xi_of_untilt_ne_one hε.untilt_frobeniusEquiv_symm_ne_one
   exact toBMaxPlus_cyclotomicLogarithm_ne_zero p ε hreg
@@ -106,20 +106,20 @@ include hε hker in
 the rational Tate logarithm embeds the rational Tate twist for any generator `ξ` of ker θ. -/
 theorem rationalTateLogarithm_injective : Function.Injective (rationalTateLogarithm p hξ) := by
   rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ hε.tateBasis,
-    linearIndependent_unique_iff, Function.comp_apply, hε.tateBasis_apply]
+    linearIndependent_unique_iff, Function.comp_apply, hε.tateBasis_apply,
+    LinearMap.comp_apply, AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply]
   exact algebraMap_tateLogarithm_ne_zero p hξ hε hker
 
 include hε hker in
 /-- Over a domain where `xi p ε` generates ker θ for some primitive root system `ε`,
 the integral Tate logarithm is injective for any generator `ξ` of ker θ. -/
 theorem tateLogarithm_injective : Function.Injective (tateLogarithm p hξ) := by
-  intro x y h
-  obtain ⟨a, rfl⟩ := (padicIntEquivTateModule hε).surjective x
-  obtain ⟨b, rfl⟩ := (padicIntEquivTateModule hε).surjective y
-  have hm := congrArg (IsScalarTower.toAlgHom ℤ_[p] (ACris p ξ) (BCrisPlus p ξ)) h
-  simp only [padicIntEquivTateModule_apply, map_smul, IsScalarTower.toAlgHom_apply] at hm
-  have := Module.IsTorsionFree.trans_faithfulSMul ℤ_[p] ℚ_[p] (BCrisPlus p ξ)
-  exact congrArg (padicIntEquivTateModule hε) (smul_left_injective ℤ_[p]
-    (algebraMap_tateLogarithm_ne_zero p hξ hε hker) hm)
+  have hinj := rationalTateLogarithm_injective p hξ hε hker
+  rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ hε.tateBasis,
+    LinearMap.coe_comp, Function.comp_assoc] at hinj
+  apply LinearMap.injective_of_linearIndependent hε.tateBasis.span_eq
+  exact LinearIndependent.of_comp
+    (IsScalarTower.toAlgHom ℤ_[p] (ACris p ξ) (BCrisPlus p ξ)).toLinearMap
+    (hinj.restrict_scalars' ℤ_[p])
 
 end TauCeti.Perfectoid

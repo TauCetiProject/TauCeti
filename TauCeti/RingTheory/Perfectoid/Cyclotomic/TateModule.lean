@@ -184,6 +184,11 @@ def _root_.PreTilt.IsPrimitiveRootSystem.toTateSubgroup (hε : IsPrimitiveRootSy
     Additive (tateSubgroup A p) :=
   .ofMul (ε.toTateSubgroup hε.untilt_eq_one)
 
+/-- The primitive system gives the additive form of the subgroup element defined by its untilt. -/
+theorem _root_.PreTilt.IsPrimitiveRootSystem.toTateSubgroup_def (hε : IsPrimitiveRootSystem ε) :
+    hε.toTateSubgroup = .ofMul (ε.toTateSubgroup hε.untilt_eq_one) :=
+  (rfl)
+
 /-- The tilt element of `hε.toTateSubgroup` is `ε`. -/
 @[simp]
 theorem _root_.PreTilt.IsPrimitiveRootSystem.coe_toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
