@@ -75,8 +75,7 @@ theorem regular_eval₂Hom (hF : IsRegularMatrixFamily F) (φ : R →+* ℂ)
   | C r => simpa only [eval₂Hom_C] using Regular.const (φ r)
   | add p q hp hq => simpa only [map_add] using hp.add hq
   | mul_X p i hp =>
-    simp only [map_mul, eval₂Hom_X']
-    exact hp.mul (hF i.1 i.2)
+    simpa only [map_mul, eval₂Hom_X', Function.uncurry] using hp.mul (hF i.1 i.2)
 
 /-- The whole family satisfies every polynomial equation satisfied by its natural samples. -/
 theorem eval₂Hom_eq_zero_of_forall_generator_pow (hF : IsRegularMatrixFamily F)
@@ -115,7 +114,8 @@ theorem IsRegularMatrixFamily.map_mul {F : Point → Matrix ι ι ℂ}
 matrix family with regular entries. -/
 theorem exists_isRegularMatrixFamily [DecidableEq ι] {A : Matrix ι ι ℂ} (hA : IsUnit A) :
     ∃ F : Point →* Matrix ι ι ℂ, IsRegularMatrixFamily F ∧ F generator = A := by
-  have hinj : Function.Injective A.mulVecLin := Matrix.mulVec_injective_of_isUnit hA
+  have hinj : Function.Injective A.mulVecLin := by
+    simpa only [Matrix.coe_mulVecLin] using Matrix.mulVec_injective_of_isUnit hA
   choose f hf he using fun i j : ι ↦
     exists_regular_pow_apply hinj (LinearMap.proj i) (Pi.single j 1)
   let F : Point → Matrix ι ι ℂ := fun z ↦ Matrix.of fun i j ↦ f i j z
