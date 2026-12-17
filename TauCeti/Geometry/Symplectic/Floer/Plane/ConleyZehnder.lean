@@ -15,8 +15,6 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.Index
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 
 /-!
 # The index of a PSS plane in terms of the Conley–Zehnder index of its orbit
@@ -59,8 +57,8 @@ its orbit, the origin, has Conley–Zehnder index `-n`
 `v(s, t) = β(s) y(t)` (`TauCeti.loopInterpolation`) from `0` to `y` need not solve any equation:
 the linearized operator `D_v` of the continuation datum from `G` to `H` along it is Fredholm, of
 index `CZ(H, y) - CZ(G, 0) = CZ(H, y) + n`
-(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical`,
-`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`). Gluing `v`
+(`TauCeti.SymplecticForm.`
+`exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation`). Gluing `v`
 into the end of the model plane along a long neck adds the indices (in the namespace
 `TauCeti.Floer.PSSPlane`,
 `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_continuation`), and far
@@ -165,41 +163,27 @@ private theorem isFredholm_and_index_loopInterpolation_zero {H : ℝ → F → �
       (loopInterpolation (fun _ ↦ 0) y)).index : ℝ) =
       Module.finrank ℂ F + (imInnerSymplecticForm F).orbitConleyZehnderIndex
         (hHs.of_le (by norm_num)) (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
-  have hHs₂ : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by norm_num)
-  have hGs₂ : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) :=
-    contDiff_uncurry_pi_div_two_mul_norm_sq
-  have hnd₀ := isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero (G := F)
-    (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (π / 2)) pi_ne_two_pi_mul_intCast
   have hx₀ (t : ℝ) : HasDerivAt (fun _ : ℝ ↦ (0 : F))
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun y : F ↦ π / 2 * ‖y‖ ^ 2) 0) t :=
     hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (π / 2) t
-  have hyc : ContDiff ℝ 3 y := contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) hHs hy
-  have hv : ContDiff ℝ 3 (loopInterpolation (fun _ : ℝ ↦ (0 : F)) y) :=
-    contDiff_loopInterpolation contDiff_const hyc
-  have hcylv := isCylindricalNearEnds_continuationHomotopy_ofComplexModule hGs₂ hHs₂
-    (loopInterpolation (fun _ : ℝ ↦ (0 : F)) y)
-  obtain ⟨⟨hvxm, hδm⟩, ⟨hvxp, hδp⟩⟩ := tendstoUniformlyOn_loopInterpolation
-    (X := fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-      ((fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) t)) hx₀ hy
+  obtain ⟨hB, hD, hind⟩ :=
+    exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation _
+      imInnerSymplecticForm_apply (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _)
+      contDiff_uncurry_pi_div_two_mul_norm_sq periodic_pi_div_two_mul_norm_sq hL hHs hH hx₀
+      (fun _ ↦ rfl)
+      (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero (G := F)
+        (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (π / 2))
+        pi_ne_two_pi_mul_intCast) hy hyp hnd
   -- The origin has Conley–Zehnder index `-n`, since `0 < π / 2 < π`.
-  have hCZ₀ : (imInnerSymplecticForm F).orbitConleyZehnderIndex hGs₂
+  have hCZ₀ : (imInnerSymplecticForm F).orbitConleyZehnderIndex
+      (contDiff_uncurry_pi_div_two_mul_norm_sq (n := 2))
       (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) =
         -(Module.finrank ℂ F : ℝ) := by
     rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
       ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π / 2 < π)⟩]
     simp
-  refine ⟨exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le _ _
-      periodic_pi_div_two_mul_norm_sq hH hGs₂ hHs₂ contDiff_const (hyc.of_le (by norm_num))
-      (fun _ ↦ rfl) hyp,
-    (imInnerSymplecticForm F).isFredholm_floerSobolevOperator_of_cylindrical
-      imInnerSymplecticForm_apply hcylv hv.continuous _ contDiff_uncurry_pi_div_two_mul_norm_sq
-      periodic_pi_div_two_mul_norm_sq hx₀ (fun _ ↦ rfl) hnd₀ hvxm hL hHs hH hy
-      hyp hnd hvxp le_rfl ENNReal.ofNat_ne_top, ?_⟩
-  rw [index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub _ imInnerSymplecticForm_apply
-    hcylv contDiff_const contDiff_const (contDiff_uncurry_continuationHomotopy hGs₂ hHs₂)
-    (fun _ _ ↦ imInnerSymplecticForm_compatible) (hv.of_le (by norm_num)) _
-    contDiff_uncurry_pi_div_two_mul_norm_sq periodic_pi_div_two_mul_norm_sq hx₀ (fun _ ↦ rfl)
-    hnd₀ hvxm hδm hL hHs hH hy hyp hnd hvxp hδp, hCZ₀]
+  refine ⟨hB, hD, ?_⟩
+  rw [hind, hCZ₀]
   ring
 
 /-- **Continuation necks far out.** Let `w` be a `C³` map of the plane with `w ∘ φ = y` beyond a

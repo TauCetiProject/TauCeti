@@ -48,11 +48,8 @@ Let `u` be a pair of pants whose ends are the orbits `x_p` of the end Hamiltonia
 an orbit of `H'_q`. The interpolating cylinder `v(s, t) = x_q(t) + β(s) (y(t) - x_q(t))`
 (`TauCeti.loopInterpolation`) from `x_q` to `y` need not solve any equation: the linearized
 operator `D_v` of the continuation datum from `G'_q` to `H'_q` along it is Fredholm, of index
-`CZ(H'_q, y) - CZ(G'_q, x_q)`
-(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical`,
-`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`), and its
-coefficients are bounded (`TauCeti.SymplecticForm.`
-`exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le`). Gluing `v` into
+`CZ(H'_q, y) - CZ(G'_q, x_q)`, and its coefficients are bounded (`TauCeti.SymplecticForm.`
+`exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation`). Gluing `v` into
 the end `q` of `u` along a long neck adds the indices
 (`eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_continuation`), and far
 out on the ends the datum with a continuation neck is the pair-of-pants datum of `H`, so the index
@@ -448,8 +445,6 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
   have hHs₂ (p : Puncture) : ContDiff ℝ 2 (uncurry (H p)) := (hHs p).of_le (by norm_num)
   have hG' := contDiff_uncurry_positiveEndHamiltonian (hGs q)
   have hH' := contDiff_uncurry_positiveEndHamiltonian (hHs q)
-  have hG'₂ := contDiff_uncurry_positiveEndHamiltonian (hGs₂ q)
-  have hH'₂ := contDiff_uncurry_positiveEndHamiltonian (hHs₂ q)
   have hGq := periodic_positiveEndHamiltonian (hG q)
   have hHq := periodic_positiveEndHamiltonian (hH q)
   -- Along the interpolating cylinder `v`, `D_v` is Fredholm of index `CZ(y) - CZ(x_q)`.
@@ -458,20 +453,10 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
   have hyc : ContDiff ℝ 3 y := contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) hH' hy
   have hv : ContDiff ℝ 3 (loopInterpolation (x q) y) := contDiff_loopInterpolation hxq hyc
   have hvp := periodic_loopInterpolation (hxp q) hyp
-  have hcylv := isCylindricalNearEnds_continuationHomotopy_ofComplexModule hG'₂ hH'₂
-    (loopInterpolation (x q) y)
-  obtain ⟨⟨hvxm, hδm⟩, ⟨hvxp, hδp⟩⟩ := tendstoUniformlyOn_loopInterpolation (hx q) hy
-  have hDv := (imInnerSymplecticForm F).isFredholm_floerSobolevOperator_of_cylindrical
-    imInnerSymplecticForm_apply hcylv hv.continuous (hXG q) hG' hGq (hx q) (hxp q) (hndx q) hvxm
-    (hXH q) hH' hHq hy hyp hndy hvxp le_rfl ENNReal.ofNat_ne_top
-  have hindv := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub _
-    imInnerSymplecticForm_apply hcylv contDiff_const contDiff_const
-    (contDiff_uncurry_continuationHomotopy hG'₂ hH'₂) (fun _ _ ↦ imInnerSymplecticForm_compatible)
-    (hv.of_le (by norm_num)) (hXG q) hG' hGq (hx q) (hxp q) (hndx q) hvxm hδm (hXH q) hH' hHq hy
-    hyp hndy hvxp hδp
-  obtain ⟨Bv, hvB⟩ := exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
-    _ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap hGq hHq hG'₂
-    hH'₂ (hxq.of_le (by norm_num)) (hyc.of_le (by norm_num)) (hxp q) hyp
+  obtain ⟨⟨Bv, hvB⟩, hDv, hindv⟩ :=
+    exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation _
+      imInnerSymplecticForm_apply (hXG q) hG' hGq (hXH q) hH' hHq (hx q) (hxp q) (hndx q) hy hyp
+      hndy
   -- Glue `v` into the end `q` of `u` along a long neck, which adds the indices.
   obtain ⟨hDu, hM⟩ := isFredholm_and_memLp_of_comp_positiveEndChart_eq hG hGs hXG hx hxp hndx
     (hu.of_le (by norm_num)) hT hux
