@@ -125,8 +125,8 @@ theorem LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule {R M N P : Typ
 
 open Module in
 /-- Given a split projection `p` with section `E` on a finite-dimensional space, if `f` kills
-only vectors in the kernel of `p`, an injective change of coordinates after `f` recovers the
-projection and fixes the image of the section. -/
+only vectors in the kernel of `p`, there is an injective `R` with `p ∘ R ∘ f = p`
+that sends `f (E a)` back to `E a`. -/
 theorem LinearMap.exists_injective_comp_of_ker_le {K V U : Type*} [DivisionRing K]
     [AddCommGroup V] [Module K V] [Module.Finite K V] [AddCommGroup U] [Module K U]
     (f : V →ₗ[K] V) (p : V →ₗ[K] U) (E : U →ₗ[K] V) (hs : p ∘ₗ E = LinearMap.id)

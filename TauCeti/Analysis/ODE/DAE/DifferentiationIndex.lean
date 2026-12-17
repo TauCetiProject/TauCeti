@@ -202,7 +202,7 @@ variable [NonUnitalNonAssocSemiring K] (B A : Matrix (Fin n) (Fin n) K) {ℓ : �
 /-- The first block of the contribution `N_ℓ v` is `(-A) v`. -/
 @[simp] theorem inflatedRhsMatrix_mulVec_apply_zero [Neg K] (ℓ : ℕ) (v : Fin n → K) (i : Fin n) :
     (inflatedRhsMatrix A ℓ *ᵥ v) (0, i) = ((-A) *ᵥ v) i := by
-  rfl
+  simp [mulVec, dotProduct, inflatedRhsMatrix_apply]
 
 /-- All later blocks of the contribution `N_ℓ v` vanish. -/
 @[simp] theorem inflatedRhsMatrix_mulVec_apply_succ [Neg K] (v : Fin n → K)
@@ -333,10 +333,11 @@ theorem inflatedMatrix_mulVec_eq_zero_apply_zero (hℓ : nilpotencyClass W.N ≤
   simp [congrFun (hzw 0) i, hw0]
 
 /-- Below the nilpotency index, the kernel of the inflated matrix contains a vector with nonzero
-first block: `zₖ = Q (0 ⊕ (-N)^(ν - 1 - k) v)` with `N^(ν - 1) v ≠ 0`. -/
+first block. -/
 theorem exists_inflatedMatrix_mulVec_eq_zero (hℓ : ℓ < nilpotencyClass W.N) :
     ∃ z : Fin (ℓ + 1) × Fin n → K, inflatedMatrix B A ℓ *ᵥ z = 0 ∧ ∃ i, z (0, i) ≠ 0 := by
   set ν := nilpotencyClass W.N
+  -- Choose v with (-N)^(ν - 1) v ≠ 0 and take zₖ = Q (0 ⊕ (-N)^(ν - 1 - k) v).
   have hneg (k : ℕ) : (-W.N) ^ k = 0 ↔ W.N ^ k = 0 :=
     by rw [neg_pow, (isUnit_neg_one.pow k).mul_right_eq_zero]
   have : Nontrivial (Matrix (Fin W.q) (Fin W.q) K) := by
