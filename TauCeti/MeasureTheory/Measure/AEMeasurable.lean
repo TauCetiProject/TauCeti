@@ -5,7 +5,9 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # Pushforwards and measurable majorants
@@ -22,8 +24,13 @@ For an ordered target, if a function `f` is bounded almost everywhere by an a.e.
 function `g` and pointwise by a measurable majorant `u`, then `g` has a measurable representative
 that still bounds `f` everywhere.
 
+An almost everywhere reciprocal `w'` of a function `w` (that is, `w' w = 1` almost everywhere)
+inherits a.e. measurability and a.e. positivity from `w`.
+
 ## Main results
 
+* `MeasureTheory.Measure.aemeasurable_of_map_eq_self` — a self-map `f` with `μ.map f = μ` on a
+  `MeasurableSingletonClass` is `μ`-almost everywhere measurable.
 * `MeasureTheory.Measure.map_restrict_le_map` — `(μ.restrict s).map f ≤ μ.map f` for an
   almost everywhere measurable `f`, with no hypothesis on `s`.
 * `MeasurableEmbedding.map_map_measure` — `(μ.map f).map g = μ.map (g ∘ f)` for a measurable
@@ -33,6 +40,10 @@ that still bounds `f` everywhere.
   measurable a.e. majorant that still dominates pointwise.
 * `AEMeasurable.eval_selector_of_countable`: evaluating a countable family along an a.e.
   measurable selector is a.e. measurable when every nonnull fibre is a.e. measurable.
+* `AEMeasurable.of_ae_mul_eq_one`: an a.e. reciprocal of an a.e. measurable function is a.e.
+  measurable.
+* `MeasureTheory.ae_pos_of_ae_mul_eq_one`: an a.e. reciprocal of an a.e. positive function is
+  a.e. positive.
 -/
 
 public section
@@ -105,7 +116,26 @@ theorem eval_selector_of_countable {Ω I B : Type*} [MeasurableSpace Ω] [Counta
   exact (hg.comp_aemeasurable (hZ.prodMk aemeasurable_id)).congr <| by
     filter_upwards [hpos, hYg] with ω hω hω' using (hω' (Z ω) hω).symm
 
+/-- If `w' w = 1` almost everywhere, then `w'` is almost everywhere measurable whenever `w` is,
+since `w' = w⁻¹` almost everywhere. -/
+theorem of_ae_mul_eq_one {α G : Type*} [MeasurableSpace α] [DivisionMonoid G]
+    [MeasurableSpace G] [MeasurableInv G] {μ : Measure α} {w w' : α → G}
+    (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1) : AEMeasurable w' μ :=
+  hwm.inv.congr (hww'.mono fun _ hx => inv_eq_of_mul_eq_one_left hx)
+
 end AEMeasurable
+
+namespace MeasureTheory
+
+/-- If `w > 0` and `w' w = 1` almost everywhere, then also `w' > 0` almost everywhere. -/
+theorem ae_pos_of_ae_mul_eq_one {α R : Type*} [MeasurableSpace α] [MulZeroOneClass R]
+    [PartialOrder R] [ZeroLEOneClass R] [NeZero (1 : R)] [MulPosReflectLT R] {μ : Measure α}
+    {w w' : α → R} (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1) :
+    ∀ᵐ x ∂μ, 0 < w' x := by
+  filter_upwards [hwpos, hww'] with x hx hxx
+  exact pos_of_mul_pos_left (hxx ▸ one_pos) hx.le
+
+end MeasureTheory
 
 namespace MeasureTheory.Measure
 
@@ -116,6 +146,19 @@ No hypothesis on `s` is needed. -/
 theorem map_restrict_le_map (hf : AEMeasurable f μ) (s : Set α) :
     (μ.restrict s).map f ≤ μ.map f :=
   map_mono_of_aemeasurable restrict_le_self hf
+
+/-- A self-map `f : α → α` preserving a measure `μ` (`μ.map f = μ`) on a
+`MeasurableSingletonClass` is `μ`-almost everywhere measurable. -/
+theorem aemeasurable_of_map_eq_self [MeasurableSingletonClass α] {f : α → α} (hf : μ.map f = μ) :
+    AEMeasurable f μ := by
+  by_cases hα : Nonempty α
+  · by_contra h
+    have hne : μ ≠ 0 := fun h0 ↦ h (h0 ▸ aemeasurable_zero_measure)
+    have hdirac : μ = Measure.dirac Classical.ofNonempty := by
+      rw [← hf, Measure.map_of_not_aemeasurable_of_ne_zero h hne]
+    exact h (hdirac ▸ aemeasurable_dirac)
+  · have : IsEmpty α := not_nonempty_iff.mp hα
+    exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
 
 end MeasureTheory.Measure
 

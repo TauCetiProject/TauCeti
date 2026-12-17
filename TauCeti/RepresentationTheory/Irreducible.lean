@@ -74,6 +74,8 @@ an algebra are those of the whole algebra.
   irreducibly.
 * `Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one`: a semisimple
   representation whose equivariant endomorphisms are the scalars is irreducible.
+* `Representation.isIrreducible_iff_finrank_intertwiningMap_self_eq_one`: over an algebraically
+  closed field this is an equivalence, Schur's lemma giving the converse.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one`: the
   operator form of the next lemma.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_mul_self_eq_one`: Schur's lemma for an
@@ -311,6 +313,15 @@ theorem isIrreducible_of_finrank_intertwiningMap_self_eq_one {ρ : Representatio
   rcases IsIdempotentElem.iff_eq_zero_or_one.mp hcc with rfl | rfl
   · exact Or.inl (by simp [hf'])
   · exact Or.inr (by simp [hf'])
+
+/-- **Schur's lemma and its converse for semisimple representations.** Over an algebraically closed
+field, a finite-dimensional semisimple representation is irreducible exactly when its equivariant
+endomorphisms form a line, the scalars. -/
+theorem isIrreducible_iff_finrank_intertwiningMap_self_eq_one [IsAlgClosed k]
+    [FiniteDimensional k V] {ρ : Representation k G V} [ρ.IsSemisimpleRepresentation] :
+    ρ.IsIrreducible ↔ Module.finrank k (IntertwiningMap ρ ρ) = 1 :=
+  ⟨fun _ ↦ IsIrreducible.finrank_intertwiningMap_self ρ,
+    isIrreducible_of_finrank_intertwiningMap_self_eq_one⟩
 
 /-- **An involutive equivariant endomorphism of an irreducible representation is `±1`.** By Schur's
 lemma the equivariant endomorphisms of an irreducible representation form a division ring, in which

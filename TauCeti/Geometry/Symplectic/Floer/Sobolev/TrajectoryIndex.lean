@@ -7,11 +7,15 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Instances.AddCircle.Coe
 
@@ -66,6 +70,22 @@ The proof passes through three operators with the same index.
   (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq`), and `S₀` may be replaced by
   any path `S` with the same limits.
 
+**The Conley–Zehnder difference.** The index of the trajectory operator of a path from `S₋` to
+`S₊` is `CZ(Ψ₊) - CZ(Ψ₋)`, where `Ψ±` are the propagators on `[0, 1]` of the linearized flows
+`ζ' = S±_t ζ` (`TauCeti.Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub`).
+So the index of `D_u` is `CZ(Ψ₊) - CZ(Ψ₋)`
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_conleyZehnderIndex_sub`): this is the index
+formula for the linearized Floer operator along a cylinder, with the Conley–Zehnder indices read
+in the trivialization of the target `F`.
+
+**The orbit Conley–Zehnder difference.** The propagators `Ψ±` are the linearized Hamiltonian flows
+along the orbits `x±`, whose Conley–Zehnder indices are by definition the Conley–Zehnder indices
+of the orbits (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`). So the index of `D_u` is
+`CZ(H₊, x₊) - CZ(H₋, x₋)`
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`), with no loops
+of asymptotic operators or propagators among the hypotheses: the index of the linearized Floer
+operator along a cylinder depends only on the Conley–Zehnder indices of its asymptotic orbits.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -97,27 +117,6 @@ local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 /-- The inclusion `H¹(S¹, F) → H⁰(S¹, F)` as a real-linear map. -/
 local notation "ι" =>
   ContinuousLinearMap.restrictScalars ℝ (CircleSobolev.inclusion (E := F) zero_le_one)
-
-/-! ### Paths of asymptotic operators -/
-
-/-- Along a path `S` of loops with limits at both ends, the asymptotic operators
-`A(s) = i (d/dt - S(s))` differ from the asymptotic operator of a fixed loop `S'` by operators
-bounded through the inclusion `ι`, uniformly in `s`: the difference is the multiplication by
-`-i (S(s) - S')`. -/
-private theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le
-    {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS : Continuous S)
-    {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hbot : Tendsto S atBot (𝓝 Sm))
-    (htop : Tendsto S atTop (𝓝 Sp)) (S' : C(AddCircle (1 : ℝ), F →L[ℝ] F)) :
-    ∃ c, ∀ s x, ‖(I • CircleSobolev.loopOperator 1 (S s) -
-      I • CircleSobolev.loopOperator 1 S') x‖ ≤ c * ‖ι x‖ := by
-  obtain ⟨M, hM⟩ :=
-    exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hS hbot htop
-  refine ⟨M + ‖S'‖, fun s x ↦ ?_⟩
-  rw [sub_apply, smul_apply, smul_apply, ← smul_sub, norm_smul, Complex.norm_I, one_mul,
-    ContinuousLinearMap.coe_restrictScalars']
-  refine (CircleSobolev.norm_loopOperator_apply_sub_loopOperator_apply_le 1 _ _ x).trans ?_
-  gcongr
-  exact (norm_sub_le (S s) S').trans (by linarith [hM s])
 
 /-! ### The model data -/
 
@@ -200,15 +199,9 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
     rw [floerJetCoeff_const_eq, firstOrderJetCoeff_apply, hS₀ z]
     simp [AlmostComplexStructure.ofComplexModule_apply, sub_eq_add_neg, add_assoc]
   have hMb := memLp_of_ae_apply_eq hS₀c ⟨B, fun s t ↦ ((S₀ s).norm_coe_le_norm t).trans (hB s)⟩ hM
-  have hA {T : C(AddCircle (1 : ℝ), F →L[ℝ] F)} {P : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-      {l : Filter ℝ} (h : Tendsto P l (𝓝 T)) :
-      Tendsto (fun s ↦ I • CircleSobolev.loopOperator 1 (P s)) l
-        (𝓝 (I • CircleSobolev.loopOperator 1 T)) :=
-    (((CircleSobolev.continuous_loopOperator 1).tendsto T).comp h).const_smul I
-  have hA₀c : Continuous fun s ↦ I • CircleSobolev.loopOperator 1 (S₀ s) :=
-    ((CircleSobolev.continuous_loopOperator 1).comp hS₀c).const_smul I
-  obtain ⟨B₀, hB₀⟩ := exists_forall_norm_le_of_tendsto hA₀c (hA hbot₀) (hA htop₀)
-  have hm₀ := memLp_top_of_bound (μ := μ₀) hA₀c.aestronglyMeasurable B₀ (ae_of_all _ hB₀)
+  have hm₀ := (CircleSobolev.continuous_I_smul_loopOperator 1 hS₀c).memLp_top_of_tendsto
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot₀)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 htop₀) μ₀
   rw [floerSobolevOperator_def,
     index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator hMb hM hm₀.coeFn_toLp]
   -- The index of the trajectory operator depends only on the limits `i (d/dt - S±)`.
@@ -228,12 +221,16 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
   have hinvp := (ContinuousLinearMap.isInvertible_I_smul_iff _).2
     ((ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hXp (hHp.of_le (by norm_num)) hHpper
       hxp hxpper hSp).2 hndp)
-  obtain ⟨c, hc⟩ := exists_forall_norm_I_smul_loopOperator_sub_apply_le hS hbot htop Sp
-  obtain ⟨c₀, hc₀⟩ := exists_forall_norm_I_smul_loopOperator_sub_apply_le hS₀c hbot₀ htop₀ Sp
   exact (WeakDerivStep.index_familyDomainTrajectoryOperator_eq
-    (CircleSobolev.isCompactOperator_inclusion zero_lt_one) hsymm hinvm hsymp hinvp hAL (hA hbot)
-    (hA htop) (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ hc s x⟩) hm₀.coeFn_toLp (hA hbot₀) (hA htop₀)
-    (fun _ ↦ ⟨c₀, ae_of_all _ fun s _ x ↦ hc₀ s x⟩)).symm
+    (CircleSobolev.isCompactOperator_inclusion zero_lt_one) hsymm hinvm hsymp hinvp hAL
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
+    (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hS hbot htop Sp)
+    hm₀.coeFn_toLp
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot₀)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 htop₀)
+    (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hS₀c hbot₀ htop₀
+      Sp)).symm
 
 /-! ### The index of the linearized Floer operator -/
 
@@ -295,5 +292,137 @@ theorem index_floerSobolevOperator_eq_familyDomainTrajectoryOperator (ω : Sympl
     hxmper hndm (fun _ ↦ eventuallyEq_loopInterpolation_of_fst_neg xm xp) hXp hHp hHpper hxp
     hxpper hndp (fun _ ↦ eventuallyEq_loopInterpolation_of_one_lt_fst xm xp) hS hSm hSp hbot htop
     hAL
+
+/-! ### The index as a Conley–Zehnder difference -/
+
+/-- **The index of the linearized Floer operator is a Conley–Zehnder difference.** Let `F` be a
+finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`. Let the
+Floer data `(J, K_s, K_t)` be `C¹` (with `C²` Hamiltonians) on the whole cylinder, compatible with
+`ω`, and cylindrical near the ends with end Hamiltonians `H₋` and `H₊`: one-periodic, jointly `C³`
+time-dependent Hamiltonians whose suspended vector fields are globally Lipschitz. Let `x±` be
+one-periodic orbits of `H±` with `x±(0)` a nondegenerate fixed point of the time-one map, and let
+`u` be a `C¹` map whose loops converge uniformly to `x₋` at `-∞` and to `x₊` at `+∞`, with slice
+defects `∂t u - X_{H±_t}(u)` tending uniformly to zero at the corresponding end. Let `Ψ±` be the
+propagators on `[0, 1]` of the linearized flows `ζ' = S±_t ζ`, where
+`S±_t = dX_{H±_t}(x±(t))`. Then the realization `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the
+linearized Floer operator has index `CZ(Ψ₊) - CZ(Ψ₋)`. -/
+theorem index_floerSobolevOperator_eq_conleyZehnderIndex_sub (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {J : ℝ × ℝ → F → AlmostComplexStructure F}
+    {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ} {Jm Jp : ℝ → F → AlmostComplexStructure F}
+    {R : ℝ} {u : ℝ × ℝ → F} (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    (hJc : ∀ z y, ω.Compatible (J z y)) (hu : ContDiff ℝ 1 u)
+    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
+    (hSm : ∀ t : ℝ, Sm t = fderiv ℝ (ω.hamiltonianVectorField (Hm t)) (xm t))
+    (hSp : ∀ t : ℝ, Sp t = fderiv ℝ (ω.hamiltonianVectorField (Hp t)) (xp t))
+    {Bm Bp : F →L[ℝ] F} (Ψm : Path 1 Bm) (Ψp : Path 1 Bp)
+    (hΨm : ∀ t v w, imInnerSymplecticForm F (Ψm t v) (Ψm t w) = imInnerSymplecticForm F v w)
+    (hΨp : ∀ t v w, imInnerSymplecticForm F (Ψp t v) (Ψp t w) = imInnerSymplecticForm F v w)
+    (hΨmf : ∀ t : unitInterval, Ψm t = dysonSeriesLeft (fun r : ℝ ↦ Sm r) t)
+    (hΨpf : ∀ t : unitInterval, Ψp t = dysonSeriesLeft (fun r : ℝ ↦ Sp r) t) :
+    ((ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).index : ℝ) =
+      (imInnerSymplecticForm F).conleyZehnderIndex Ψp hΨp -
+        (imInnerSymplecticForm F).conleyZehnderIndex Ψm hΨm := by
+  -- Read the index along the path of loops `S(s) = S₋ + ψ(s) (S₊ - S₋)`, with `ψ` the smooth
+  -- transition, which runs from `S₋` to `S₊`.
+  set S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F) := smoothSegmentPath Sm Sp
+  have hSc : Continuous S := continuous_smoothSegmentPath Sm Sp
+  have hbot : Tendsto S atBot (𝓝 Sm) := tendsto_smoothSegmentPath_atBot Sm Sp
+  have htop : Tendsto S atTop (𝓝 Sp) := tendsto_smoothSegmentPath_atTop Sm Sp
+  have hm := (CircleSobolev.continuous_I_smul_loopOperator 1 hSc).memLp_top_of_tendsto
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 htop) μ₀
+  rw [index_floerSobolevOperator_eq_familyDomainTrajectoryOperator ω hω hcyl hJ hKs hKt hJc hu hXm
+    hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hSc hSm hSp hbot
+    htop hm.coeFn_toLp]
+  exact Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub
+    hSc hbot htop
+    (ω.im_inner_apply_add_eq_zero_of_fderiv_hamiltonianVectorField hω
+      (fun t ↦ ((hHm.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSm)
+    (ω.im_inner_apply_add_eq_zero_of_fderiv_hamiltonianVectorField hω
+      (fun t ↦ ((hHp.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSp)
+    ((ω.not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt hXm
+      (hHm.of_le (by norm_num)) hHmper hxm hxmper hSm).2 hndm)
+    ((ω.not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt hXp
+      (hHp.of_le (by norm_num)) hHpper hxp hxpper hSp).2 hndp)
+    hm.coeFn_toLp Ψm Ψp hΨm hΨp hΨmf hΨpf
+
+/-- **The index of the linearized Floer operator is a difference of orbit Conley–Zehnder
+indices.** Let `F` be a finite-dimensional complex inner product space whose symplectic form `ω` is
+`Im ⟪·, ·⟫`. Let the Floer data `(J, K_s, K_t)` be `C¹` (with `C²` Hamiltonians) on the whole
+cylinder, compatible with `ω`, and cylindrical near the ends with end Hamiltonians `H₋` and `H₊`:
+one-periodic, jointly `C³` time-dependent Hamiltonians whose suspended vector fields are globally
+Lipschitz. Let `x±` be one-periodic orbits of `H±` with `x±(0)` a nondegenerate fixed point of the
+time-one map, and let `u` be a `C¹` map whose loops converge uniformly to `x₋` at `-∞` and to `x₊`
+at `+∞`, with slice defects `∂t u - X_{H±_t}(u)` tending uniformly to zero at the corresponding
+end. Then the realization `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer
+operator has index `CZ(H₊, x₊) - CZ(H₋, x₋)`, the difference of the Conley–Zehnder indices of the
+asymptotic orbits (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`). -/
+theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {J : ℝ × ℝ → F → AlmostComplexStructure F}
+    {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ} {Jm Jp : ℝ → F → AlmostComplexStructure F}
+    {R : ℝ} {u : ℝ × ℝ → F} (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    (hJc : ∀ z y, ω.Compatible (J z y)) (hu : ContDiff ℝ 1 u)
+    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1)) :
+    ((ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).index : ℝ) =
+      ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
+        ω.orbitConleyZehnderIndex (hHm.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) := by
+  have hxmc : Continuous xm := continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt
+  have hxpc : Continuous xp := continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt
+  -- The linearized vector fields `S±_t = dX_{H±_t}(x±(t))` along the orbits, as loops.
+  obtain ⟨Sm, hSm, -⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField hHm hHmper
+    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm.of_le (by norm_num)) hxm) hxmper
+  obtain ⟨Sp, hSp, -⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField hHp hHpper
+    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num)) hxp) hxpper
+  -- The propagators of the loops are the linearized flows along the orbits.
+  obtain rfl : ω = imInnerSymplecticForm F := SymplecticForm.toBilinForm_injective <|
+    LinearMap.ext₂ fun v w ↦ (hω v w).trans (imInnerSymplecticForm_apply v w).symm
+  rw [orbitConleyZehnderIndex_def, orbitConleyZehnderIndex_def]
+  exact index_floerSobolevOperator_eq_conleyZehnderIndex_sub _ hω hcyl hJ hKs hKt hJc hu hXm hHm
+    hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hSm hSp _ _
+    (apply_linearizedFlowPath_apply _ (hHm.of_le (by norm_num)) hxmc)
+    (apply_linearizedFlowPath_apply _ (hHp.of_le (by norm_num)) hxpc)
+    (fun t ↦ by
+      rw [linearizedFlowPath_apply]; exact congrArg (dysonSeriesLeft · t) (funext hSm).symm)
+    (fun t ↦ by
+      rw [linearizedFlowPath_apply]; exact congrArg (dysonSeriesLeft · t) (funext hSp).symm)
 
 end TauCeti.SymplecticForm

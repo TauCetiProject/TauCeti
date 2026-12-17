@@ -227,11 +227,7 @@ theorem eqOn_op_smul_of_mfderiv_mem_horizontalDistribution (hA : IsConnectionFor
       (hph x hx v)).1 (mem_horizontalDistribution.2 hqv)
   -- Hence `k` is constant on the preconnected set `s`, with value `g` at `x₀` since
   -- the action on the fibre of `p x₀` is free.
-  have hkg : k x₀ = g := by
-    obtain ⟨⟨b, r⟩, hr⟩ := (homeomorph G P).surjective (p x₀)
-    have h : op (k x₀) • p x₀ = op g • p x₀ := (hqk hx₀).symm.trans hg
-    rw [← hr, smul_homeomorph, smul_homeomorph] at h
-    exact smul_eq_smul_iff.1 (TotalSpace.mk_injective _ ((homeomorph G P).injective h))
+  have hkg : k x₀ = g := op_smul_eq_op_smul_iff.1 ((hqk hx₀).symm.trans hg)
   refine fun x hx ↦ (hqk hx).trans ?_
   beta_reduce
   rw [MDifferentiableOn.apply_eq_of_mfderiv_eq_zero hk hs hs' hk0 hx hx₀, hkg]

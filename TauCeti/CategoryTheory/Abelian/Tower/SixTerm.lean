@@ -291,6 +291,13 @@ theorem epi_towerLimMap_of_isZero_towerLimOne (h : IsZero S.X₁.towerLimOne) :
     Epi (towerLimMap S.g) :=
   hS.towerLimMap_towerLimδ_exact.epi_f (h.eq_of_tgt _ _)
 
+/-- If `lim¹ F₁ = 0`, then `0 ⟶ lim F₁ ⟶ lim F₂ ⟶ lim F₃ ⟶ 0` is short exact. -/
+theorem towerLim_shortExact_of_isZero_towerLimOne (h : IsZero S.X₁.towerLimOne) :
+    S.towerLim.ShortExact where
+  exact := hS.towerLim_exact
+  mono_f := hS.mono_towerLimMap
+  epi_g := hS.epi_towerLimMap_of_isZero_towerLimOne h
+
 /-- If `lim¹ F₁ = 0` and `lim¹ F₃ = 0`, then `lim¹ F₂ = 0`. -/
 theorem isZero_towerLimOne_of_isZero_towerLimOne_of_isZero_towerLimOne
     (h₁ : IsZero S.X₁.towerLimOne) (h₃ : IsZero S.X₃.towerLimOne) : IsZero S.X₂.towerLimOne :=

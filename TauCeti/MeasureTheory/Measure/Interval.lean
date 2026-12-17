@@ -41,6 +41,8 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
   measure to points with finite original cumulative mass makes its extended-valued cumulative
   function continuous, even in the presence of immediate right-hand explosion.
+* `MeasureTheory.continuousOn_measure_Ico`: if `μ [a, b)` is finite and no point of `[a, b)` has
+  positive mass, then `t ↦ μ [a, t)` is continuous on `[a, b]`.
 * `MeasureTheory.Measure.tendsto_measureReal_Icc_neg_mul_atTop`: the real mass of symmetric
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
@@ -61,6 +63,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
+  `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
+  `k` to `k + 1` adds the mass at `k`.
 -/
 
 public section
@@ -286,6 +291,27 @@ theorem continuous_cumulative_restrict_lt_top (μ : Measure α) [NullSingletonCl
 
 end Measure
 
+/-- If `μ [a, b)` is finite and no point of `[a, b)` has positive mass, then the measure of
+`[a, t)` depends continuously on `t ∈ [a, b]`. -/
+theorem continuousOn_measure_Ico {b : α} (hfin : μ (Ico a b) ≠ ∞)
+    (hatom : ∀ t ∈ Ico a b, μ {t} = 0) : ContinuousOn (fun t ↦ μ (Ico a t)) (Icc a b) := by
+  -- The restriction `ν` of `μ` to `[a, b)` is finite and atomless, so its cumulative function is
+  -- continuous, and it agrees with `t ↦ μ [a, t)` on `[a, b]`.
+  set ν := μ.restrict (Ico a b)
+  have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hfin
+  have : NullSingletonClass ν := ⟨fun t ↦ by
+    rw [Measure.restrict_apply' measurableSet_Ico]
+    by_cases ht : t ∈ Ico a b
+    · exact measure_mono_null inter_subset_left (hatom t ht)
+    · rw [singleton_inter_eq_empty.2 ht, measure_empty]⟩
+  have hcont : Continuous fun t ↦ ν (Iic t) := by
+    simpa only [measure_lt_top, ofPred_true, Measure.restrict_univ] using
+      ν.continuous_cumulative_restrict_lt_top
+  refine hcont.continuousOn.congr fun t ht ↦ ?_
+  dsimp only
+  rw [← measure_congr (Iio_ae_eq_Iic (μ := ν)), Measure.restrict_apply measurableSet_Iio,
+    inter_comm, Ico_inter_Iio, min_eq_right ht.2]
+
 end LinearOrder
 
 /-- Reflection turns the real mass of an open right tail into that of the opposite left tail. -/
@@ -372,6 +398,22 @@ theorem isLocallyFiniteMeasure_of_measure_Icc_add_one_le {η : Measure ℝ} {C :
     (hC : ∀ a : ℝ, η (Icc a (a + 1)) ≤ C) : IsLocallyFiniteMeasure η :=
   ⟨fun x ↦ ⟨Icc (x - 2⁻¹) (x - 2⁻¹ + 1), Icc_mem_nhds (by linarith) (by linarith),
     (hC _).trans_lt ENNReal.coe_lt_top⟩⟩
+
+/-- For a finite measure on `ℕ`, moving the cut of `A` from `k` to `k + 1` adds the mass of
+`A ∩ {k}`. -/
+theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A : Set ℕ) (k : ℕ) :
+    μ.real (A ∩ Iio (k + 1)) = μ.real (A ∩ Iio k) + μ.real (A ∩ {k}) := by
+  rw [← measureReal_union (Set.disjoint_left.2 fun n h₁ h₂ ↦ by
+    simp only [mem_inter_iff, mem_Iio, mem_singleton_iff] at h₁ h₂; omega) .of_discrete]
+  congr 1
+  ext n
+  simp only [mem_inter_iff, mem_Iio, mem_union, mem_singleton_iff]
+  grind
+
+/-- For a finite measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
+theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
+    μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
+  simpa using measureReal_inter_Iio_add_one μ univ k
 
 end Measure
 

@@ -20,6 +20,11 @@ of `TauCeti.Algebra.Homology.SquareZero.Graded`, whose pieces are submodules of 
 by a single degree: here each bidegree `(s, n)` carries its own module, such as a page of a
 spectral sequence, which is a quotient of a different module in each bidegree.
 
+A family of maps `φ : E^{s,n} → E'^{s,n}` commuting with the differentials sends cycles to cycles
+and boundaries to boundaries, so it induces a map on cohomology
+(`TauCeti.BigradedDifferential.homologyMap`), compatibly with identities and composites. This is
+how a map of filtered complexes acts on the cohomology of each page of their spectral sequences.
+
 Now let `E₁`, `E₂`, `E₀` carry such differentials `d₁`, `d₂`, `d₀`, and let
 `m : E₁^{s,p} × E₂^{t,q} → E₀^{s+t,p+q}` be a family of bilinear maps obeying the Leibniz rule
 
@@ -28,7 +33,10 @@ Now let `E₁`, `E₂`, `E₀` carry such differentials `d₁`, `d₂`, `d₀`, 
 Then the product of two cycles is a cycle, and the product of a boundary with a cycle, in either
 order, is a boundary. So `m` descends to a product on cohomology
 (`TauCeti.BigradedDifferential.homologyProduct`), computed on classes by the product of
-representing cycles (`TauCeti.BigradedDifferential.homologyProduct_mk`). The products on the second
+representing cycles (`TauCeti.BigradedDifferential.homologyProduct_mk`). The product is natural:
+maps commuting with the differentials and carrying one product to another carry the induced
+products on cohomology to each other (`TauCeti.BigradedDifferential.homologyMap_homologyProduct`).
+The products on the second
 page and on the cohomology of every page of a multiplicatively filtered complex, in
 `TauCeti.Algebra.Homology.SpectralSequence.Filtered.Multiplicative`, are instances.
 
@@ -37,6 +45,8 @@ page and on the cohomology of every page of a multiplicatively filtered complex,
 In the namespace `TauCeti.BigradedDifferential`:
 
 * `cycles`, `boundaries`, `homology`: the cohomology `ker d / im d` at `(s, n)`.
+* `cyclesMap`, `homologyMap`: the maps on cycles and on cohomology induced by a family of maps
+  commuting with the differentials.
 * `cyclesProduct`: the product of cycles.
 * `homologyProduct`: the product on cohomology.
 
@@ -46,6 +56,8 @@ In the namespace `TauCeti.BigradedDifferential`:
 * `product_mem_cycles`, `product_mem_boundaries_left`, `product_mem_boundaries_right`: the
   Leibniz rule makes products of cycles cycles, and products of boundaries with cycles boundaries.
 * `homologyProduct_mk`: the product on cohomology on classes of cycles.
+* `homologyMap_comp`: the map on cohomology of a composite is the composite of the maps.
+* `homologyMap_homologyProduct`: the product on cohomology is natural.
 
 ## References
 
@@ -107,6 +119,80 @@ abbrev homology (s : ℤ) (n : ℕ) : Type _ :=
   cycles d s n ⧸ (boundaries d s n).comap (cycles d s n).subtype
 
 end Homology
+
+section Map
+
+variable {E E' E'' : ℤ → ℕ → Type*} [∀ s n, AddCommGroup (E s n)] [∀ s n, Module R (E s n)]
+  [∀ s n, AddCommGroup (E' s n)] [∀ s n, Module R (E' s n)] [∀ s n, AddCommGroup (E'' s n)]
+  [∀ s n, Module R (E'' s n)] {r : ℤ}
+  {d : ∀ s s' : ℤ, s + r = s' → ∀ n : ℕ, E s n →ₗ[R] E s' (n + 1)}
+  {d' : ∀ s s' : ℤ, s + r = s' → ∀ n : ℕ, E' s n →ₗ[R] E' s' (n + 1)}
+  {d'' : ∀ s s' : ℤ, s + r = s' → ∀ n : ℕ, E'' s n →ₗ[R] E'' s' (n + 1)}
+  (φ : ∀ s n, E s n →ₗ[R] E' s n)
+  (hφ : ∀ (s s' : ℤ) (hs : s + r = s') (n : ℕ) (x : E s n),
+    d' s s' hs n (φ s n x) = φ s' (n + 1) (d s s' hs n x))
+
+include hφ in
+/-- A family of maps commuting with the differentials sends cycles to cycles. -/
+theorem map_mem_cycles {s : ℤ} {n : ℕ} {x : E s n} (hx : x ∈ cycles d s n) :
+    φ s n x ∈ cycles d' s n := by
+  rw [mem_cycles_iff] at hx ⊢
+  rw [hφ, hx, map_zero]
+
+include hφ in
+/-- A family of maps commuting with the differentials sends boundaries to boundaries. -/
+theorem map_mem_boundaries {s : ℤ} {n : ℕ} {x : E s n} (hx : x ∈ boundaries d s n) :
+    φ s n x ∈ boundaries d' s n := by
+  cases n with
+  | zero =>
+    rw [boundaries_zero, Submodule.mem_bot] at hx
+    rw [hx, map_zero]
+    exact zero_mem _
+  | succ n =>
+    obtain ⟨w, rfl⟩ := (mem_boundaries_succ_iff d x).1 hx
+    exact (mem_boundaries_succ_iff d' _).2 ⟨φ (s - r) n w, hφ _ _ _ _ w⟩
+
+/-- The map of cycles `ker d → ker d'` induced by a family of maps commuting with the
+differentials. -/
+def cyclesMap (s : ℤ) (n : ℕ) : cycles d s n →ₗ[R] cycles d' s n :=
+  (φ s n).restrict fun _ hx ↦ map_mem_cycles φ hφ hx
+
+@[simp]
+theorem coe_cyclesMap_apply (s : ℤ) (n : ℕ) (x : cycles d s n) :
+    (cyclesMap φ hφ s n x : E' s n) = φ s n x :=
+  (rfl)
+
+/-- **The map on cohomology** `ker d / im d → ker d' / im d'` induced by a family of maps
+commuting with the differentials. -/
+def homologyMap (s : ℤ) (n : ℕ) : homology d s n →ₗ[R] homology d' s n :=
+  Submodule.mapQ _ _ (cyclesMap φ hφ s n) fun _ hx ↦ map_mem_boundaries φ hφ hx
+
+/-- The map on cohomology on classes: the class of the image of a representing cycle. -/
+@[simp]
+theorem homologyMap_mk (s : ℤ) (n : ℕ) (x : cycles d s n) :
+    homologyMap φ hφ s n (Submodule.Quotient.mk x) = Submodule.Quotient.mk (cyclesMap φ hφ s n x) :=
+  (rfl)
+
+/-- The identity family induces the identity on cohomology. -/
+@[simp]
+theorem homologyMap_id (s : ℤ) (n : ℕ) :
+    homologyMap (d := d) (d' := d) (fun _ _ ↦ LinearMap.id) (fun _ _ _ _ _ ↦ rfl) s n =
+      LinearMap.id := by
+  ext x
+  rfl
+
+/-- The map on cohomology induced by a composite is the composite of the induced maps. -/
+theorem homologyMap_comp (ψ : ∀ s n, E' s n →ₗ[R] E'' s n)
+    (hψ : ∀ (s s' : ℤ) (hs : s + r = s') (n : ℕ) (x : E' s n),
+      d'' s s' hs n (ψ s n x) = ψ s' (n + 1) (d' s s' hs n x)) (s : ℤ) (n : ℕ) :
+    homologyMap (fun s n ↦ ψ s n ∘ₗ φ s n)
+        (fun s s' hs n x ↦
+          (hψ s s' hs n (φ s n x)).trans (congrArg (ψ s' (n + 1)) (hφ s s' hs n x))) s n =
+      homologyMap ψ hψ s n ∘ₗ homologyMap φ hφ s n := by
+  ext x
+  rfl
+
+end Map
 
 section Product
 
@@ -204,6 +290,43 @@ theorem homologyProduct_mk (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p +
     homologyProduct m hm s t u hu p q n h (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (cyclesProduct m hm s t u hu p q n h x y) :=
   (rfl)
+
+/-- **The product on cohomology is natural**: if families of maps `φ₁`, `φ₂`, `φ₀` commuting with
+the differentials carry the product `m` to the product `m'`, `φ₀ (m x y) = m' (φ₁ x) (φ₂ y)`, then
+the induced maps on cohomology carry the induced products to each other. -/
+theorem homologyMap_homologyProduct {F₁ F₂ F₀ : ℤ → ℕ → Type*} [∀ s n, AddCommGroup (F₁ s n)]
+    [∀ s n, Module R (F₁ s n)] [∀ s n, AddCommGroup (F₂ s n)] [∀ s n, Module R (F₂ s n)]
+    [∀ s n, AddCommGroup (F₀ s n)] [∀ s n, Module R (F₀ s n)]
+    {e₁ : ∀ s s' : ℤ, s + r = s' → ∀ n : ℕ, F₁ s n →ₗ[R] F₁ s' (n + 1)}
+    {e₂ : ∀ s s' : ℤ, s + r = s' → ∀ n : ℕ, F₂ s n →ₗ[R] F₂ s' (n + 1)}
+    {e₀ : ∀ s s' : ℤ, s + r = s' → ∀ n : ℕ, F₀ s n →ₗ[R] F₀ s' (n + 1)}
+    (m' : ∀ s t u : ℤ, s + t = u → ∀ p q n : ℕ, p + q = n → F₁ s p →ₗ[R] F₂ t q →ₗ[R] F₀ u n)
+    (hm' : ∀ {s s' t t' u u' : ℤ} (hs : s + r = s') (ht : t + r = t') (hu : s + t = u)
+      (hu' : u + r = u') (hu₁ : s' + t = u') (hu₂ : s + t' = u') {p q n : ℕ} (h : p + q = n)
+      (h₁ : p + 1 + q = n + 1) (h₂ : p + (q + 1) = n + 1) (x : F₁ s p) (y : F₂ t q),
+      e₀ u u' hu' n (m' s t u hu p q n h x y) =
+        m' s' t u' hu₁ (p + 1) q (n + 1) h₁ (e₁ s s' hs p x) y +
+          (-1 : ℤ) ^ p • m' s t' u' hu₂ p (q + 1) (n + 1) h₂ x (e₂ t t' ht q y))
+    (φ₁ : ∀ s n, E₁ s n →ₗ[R] F₁ s n)
+    (hφ₁ : ∀ (s s' : ℤ) (hs : s + r = s') (n : ℕ) (x : E₁ s n),
+      e₁ s s' hs n (φ₁ s n x) = φ₁ s' (n + 1) (d₁ s s' hs n x))
+    (φ₂ : ∀ s n, E₂ s n →ₗ[R] F₂ s n)
+    (hφ₂ : ∀ (s s' : ℤ) (hs : s + r = s') (n : ℕ) (x : E₂ s n),
+      e₂ s s' hs n (φ₂ s n x) = φ₂ s' (n + 1) (d₂ s s' hs n x))
+    (φ₀ : ∀ s n, E₀ s n →ₗ[R] F₀ s n)
+    (hφ₀ : ∀ (s s' : ℤ) (hs : s + r = s') (n : ℕ) (x : E₀ s n),
+      e₀ s s' hs n (φ₀ s n x) = φ₀ s' (n + 1) (d₀ s s' hs n x))
+    (hφm : ∀ (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) (x : E₁ s p) (y : E₂ t q),
+      φ₀ u n (m s t u hu p q n h x y) = m' s t u hu p q n h (φ₁ s p x) (φ₂ t q y))
+    (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) (x : homology d₁ s p)
+    (y : homology d₂ t q) :
+    homologyMap φ₀ hφ₀ u n (homologyProduct m hm s t u hu p q n h x y) =
+      homologyProduct m' hm' s t u hu p q n h (homologyMap φ₁ hφ₁ s p x)
+        (homologyMap φ₂ hφ₂ t q y) := by
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+  obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
+  simp only [Submodule.mkQ_apply, homologyProduct_mk, homologyMap_mk]
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (hφm s t u hu p q n h x y))
 
 end Product
 

@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Coherent.Basic
 import Mathlib.Algebra.DirectSum.Module
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.Tensor
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!

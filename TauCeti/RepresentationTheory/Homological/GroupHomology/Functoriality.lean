@@ -19,7 +19,8 @@ It also records how the map on first homology induced by a group homomorphism `f
 through Mathlib's identification `H₁(G, A) ≃ Gᵃᵇ ⊗ A` for trivial coefficients: it is
 `Group.Abelianization.map f` tensored with the coefficients. With trivial coefficients, the
 vanishing
-of group homology is also transported along isomorphisms of groups.
+of group homology is also transported along isomorphisms of groups, and in degree two the maps of
+inhomogeneous chains induced by a group homomorphism are `mapDomain` and commute with `d₂₁`.
 
 With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group maps
 `groupHomology.map φ (𝟙 _)` make `G ↦ Hₙ(G, V)` a functor on `GrpCat`
@@ -35,6 +36,10 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   and a coefficient map act as `Group.Abelianization.map f ⊗ φ`.
 * `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
   a functor of the group `G`.
+* `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
+  maps of chains induced by a group homomorphism.
+* `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
+  acts on `2`-chains by `mapDomain`.
 * `MulEquiv.subsingleton_groupHomology`: vanishing of group homology
   with trivial coefficients is invariant under group isomorphisms.
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
@@ -137,6 +142,36 @@ def trivialFunctor (k : Type u) [CommRing k] (V : Type u) [AddCommGroup V] [Modu
   -- composes the identities `𝟙 _` and `Res(φ)(𝟙 _)` in `Rep`, which is again `𝟙 _`.
   map_comp φ ψ := _root_.groupHomology.map_comp φ.hom ψ.hom (A := Rep.trivial k _ V)
     (B := Rep.trivial k _ V) (C := Rep.trivial k _ V) (𝟙 _) (𝟙 _) n
+
+section Chains
+
+open _root_.groupHomology Finsupp
+
+/-- For trivial coefficients, the differential `d₂₁` commutes with the maps of chains induced by
+a group homomorphism `f`: `d₂₁ (f_* c) = f_* (d₂₁ c)`. -/
+theorem d₂₁_trivial_mapDomain {H : Type u} [Group H] (V : Type u) [AddCommGroup V] [Module R V]
+    (f : G →* H) (c : G × G →₀ V) :
+    d₂₁ (Rep.trivial R H V) (mapDomain (Prod.map f f) c) =
+      mapDomain f (d₂₁ (Rep.trivial R G V) c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [mapDomain_add, map_add, map_add, hx, hy, mapDomain_add]
+  | single p n =>
+    rw [mapDomain_single, d₂₁_single, d₂₁_single]
+    simp [mapDomain_sub, mapDomain_add]
+
+/-- A map `φ` of trivial coefficients `R` with `φ 1 = 1` acts on `2`-chains as the map
+`f_* = mapDomain (f × f)` induced by the group homomorphism `f`. -/
+theorem chainsMap₂_trivial_hom_apply {H : Type u} [Group H] (f : G →* H)
+    {φ : Rep.trivial R G R ⟶ Rep.res f (Rep.trivial R H R)} (hφ : φ.hom (1 : R) = 1)
+    (c : G × G →₀ R) :
+    (chainsMap₂ f φ).hom c = mapDomain (Prod.map f f) c := by
+  have h (n : R) : φ.hom n = n := by
+    simpa [hφ] using map_smul φ.hom n (1 : R)
+  ext p
+  simp [h]
+
+end Chains
 
 end TauCeti.groupHomology
 

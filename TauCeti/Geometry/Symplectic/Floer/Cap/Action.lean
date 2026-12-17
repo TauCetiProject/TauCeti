@@ -90,7 +90,9 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
   `H∨_t = -H_{-t}` for a Hamiltonian of period one, the action of the reflected cap of the
   reversed loop is minus the action of the cap, `A(H∨, reflected cap) = -A(H, cap)`
   (`TauCeti.Floer.RawCap.action_reflect`, `TauCeti.Floer.SphericalCapClass.action_reflect`):
-  reflection negates the area and the Hamiltonian term.
+  reflection negates the area and the Hamiltonian term. The action does not change when a cap
+  class is read as a cap class of a loop with the same values based at an equal point
+  (`TauCeti.Floer.SphericalCapClass.action_congrLoop`), as for the loop of the reflected orbit.
 
 The sign in the recapping law comes from the orientation of the torsor of raw caps:
 `a +ᵥ D` glues `a` with the orientation of the cap, from `γ` to its centre, while the capped action
@@ -435,6 +437,16 @@ theorem action_mk (D : RawCap γ) :
     action hσ hdσ hω Ham h (mk ω c D) = RawCap.action σ Ham h D := by
   rw [action_eq_neg_area_add, area_mk, RawCap.action_def]
 
+/-- **The constant cap class has action `0` for the zero Hamiltonian.** The class of the constant
+cap of the constant loop at `x` has area `0`, the integral of `σ` over a constant map, and the
+Hamiltonian term vanishes. -/
+theorem action_zero_mk_refl
+    (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a) :
+    action hσ hdσ hω 0 ⟨_, isSmoothBasedCap_refl x⟩
+      (mk ω c (isSmoothBasedCap_refl (I := I) x).homotopyClass) = 0 := by
+  rw [action_eq_neg_area_add, area_mk, RawCap.area_homotopyClass hσ hdσ, rectangleIntegral_const]
+  simp
+
 /-- **Two cap classes differ by a class of the period group.** The actions of two cap classes of
 `γ` differ by minus the area of the class by which they differ. -/
 theorem action_sub_action (q' q : SphericalCapClass ω c γ) :
@@ -490,6 +502,17 @@ theorem action_reflect {Ham' : ℝ → M → ℝ} (hHam : ∀ t y, Ham' t y = -H
     action hσ hdσ hω Ham' h' (reflect q) = -action hσ hdσ hω Ham h q := by
   induction q using induction_on with
   | h D => rw [reflect_mk, action_mk, action_mk, RawCap.action_reflect hσ hdσ hHam h h']
+
+/-- **The action of cap classes of equal loops.** The identification
+`TauCeti.Floer.SphericalCapClass.congrLoop` of the cap classes of `γ` with those of a loop `γ'`
+with the same values, based at a propositionally equal point, preserves the capped action. -/
+theorem action_congrLoop {x' : M} (hx : x = x') {γ' : Ω M x'} (hγ : ∀ t, γ t = γ' t)
+    (hω' : ∀ a, ω (hurewiczIntHom M x' 1 a) = sphereIntegralHom x' hσ hdσ a)
+    (h' : ∃ u, IsSmoothBasedCap I γ' u) (q : SphericalCapClass ω c γ) :
+    action hσ hdσ hω' Ham h' (congrLoop hx hγ q) = action hσ hdσ hω Ham h q := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl]
 
 variable [PathConnectedSpace M]
 

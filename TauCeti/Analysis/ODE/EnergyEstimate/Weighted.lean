@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Exponential weights below the spectral gap
@@ -101,14 +102,12 @@ private theorem squareIntegrableSolutions_sub_smul_id_and_neg_adjoint (hA : Cont
   have hBm : (Aminus - δminus • I).HasLyapunovForm := by simpa using hminus 1 ⟨zero_le_one, le_rfl⟩
   have hBp : (Aplus - δplus • I).HasLyapunovForm := by simpa using hplus 1 ⟨zero_le_one, le_rfl⟩
   -- `L∞` classes of the coefficients and of their pointwise adjoints.
-  obtain ⟨MA, hMA⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
-  obtain ⟨MB, hMB⟩ := exists_forall_norm_le_of_tendsto hB hBbot hBtop
   obtain ⟨AL, hAL⟩ : ∃ AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
       AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A :=
-    ⟨_, MemLp.coeFn_toLp (memLp_top_of_bound hA.aestronglyMeasurable MA (.of_forall hMA))⟩
+    ⟨_, (hA.memLp_top_of_tendsto hbot htop _).coeFn_toLp⟩
   obtain ⟨BL, hBL⟩ : ∃ BL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
       BL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] B :=
-    ⟨_, MemLp.coeFn_toLp (memLp_top_of_bound hB.aestronglyMeasurable MB (.of_forall hMB))⟩
+    ⟨_, (hB.memLp_top_of_tendsto hBbot hBtop _).coeFn_toLp⟩
   -- `D_A` and `D_B` are joined through operators with hyperbolic limits, so their indices agree.
   have hindex := WeakDerivStep.index_trajectoryOperator_eq_of_forall_hasLyapunovForm hA hB hbot
     htop hBbot hBtop AL BL hAL hBL

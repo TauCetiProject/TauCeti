@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Sobolev.Morrey.Basic
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!

@@ -169,6 +169,18 @@ theorem coeff_signedMinusCoefficient (hfin : (H.minusDomains χ x y).Finite) (k 
   rw [coeff_C_mul_X_pow]
   exact if_congr (by omega) rfl rfl
 
+/-- A nonzero coefficient of `U ^ k` in the signed minus coefficient from `x` to `y` comes from a
+counted domain from `x` to `y` with total multiplicity `k` at the basepoints. -/
+theorem exists_mem_minusDomains_of_coeff_signedMinusCoefficient_ne_zero {k : ℕ}
+    (h : (H.signedMinusCoefficient ε χ x y).coeff k ≠ 0) :
+    ∃ D ∈ H.minusDomains χ x y, ∑ z, D (H.basepoint z) = k := by
+  by_cases hfin : (H.minusDomains χ x y).Finite
+  · rw [coeff_signedMinusCoefficient hfin] at h
+    obtain ⟨D, hD, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    rw [Finset.mem_filter, Set.Finite.mem_toFinset] at hD
+    exact ⟨D, hD⟩
+  · simp [signedMinusCoefficient_eq_zero_of_infinite hfin] at h
+
 /-- The constant coefficient of the signed minus coefficient is the signed hat coefficient: the
 counted domains with multiplicity zero at the basepoints are those counted by the hat
 differential. -/

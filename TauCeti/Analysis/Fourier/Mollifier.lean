@@ -8,8 +8,15 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.MeasureTheory.Integral.Average
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.LebesguePoint
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Fourier transforms of mollifiers
@@ -23,6 +30,17 @@ nonnegative functions of integral one, concentrating at `0` tend to one at every
 Fourier picture, they approximate the point mass. For the normalized bump functions
 `ContDiffBump.normed` this is `ContDiffBump.tendsto_fourier_normed`, and their Fourier transforms
 are bounded by one (`ContDiffBump.norm_fourier_normed_le`).
+
+Without any support condition, the Fourier and inverse Fourier transforms of the dilations
+`η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable kernel `η` tend to `∫ η` at every point as `δ → 0⁺`
+(`MeasureTheory.Integrable.tendsto_fourier_comp_inv_smul` and
+`MeasureTheory.Integrable.tendsto_fourierInv_comp_inv_smul`): the transform of `η_δ` at `x` is the
+transform of `η` at `δ • x`, which tends to its value `∫ η` at `0`.
+
+At a prescribed Banach-valued Lebesgue value `v` of `g` at `a`, compactly supported continuous
+frequency windows satisfy `𝓕⁻ (φ(·) • g(a + ε • ·)) → 𝓕⁻ φ • v` pointwise as `ε → 0⁺`
+(`TauCeti.tendsto_fourierInv_smul_comp_add_smul_of_tendsto_average_norm_sub`). This identifies
+the limit of frequency packets concentrating at a Lebesgue point of a multiplier symbol.
 -/
 
 public section
@@ -111,3 +129,67 @@ theorem tendsto_fourier_normed {ι : Type*} {l : Filter ι} {σ : ι → ContDif
     exact tendsto_const_nhds
 
 end ContDiffBump
+
+namespace MeasureTheory.Integrable
+
+open Module
+
+variable {D F : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [NormedAddCommGroup F] [NormedSpace ℂ F] {η : D → F}
+
+/-- The Fourier transforms of the dilations `η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable kernel
+converge pointwise to `∫ η` as `δ → 0⁺`. -/
+theorem tendsto_fourier_comp_inv_smul (hη : Integrable η) (x : D) :
+    Tendsto (fun δ : ℝ ↦ 𝓕 (fun ξ ↦ (δ ^ finrank ℝ D)⁻¹ • η (δ⁻¹ • ξ)) x)
+      (𝓝[>] 0) (𝓝 (∫ ξ, η ξ)) := by
+  -- For `δ > 0`, the transform of `η_δ` at `x` is the transform of `η` at `δ • x`.
+  have h : Tendsto (fun δ : ℝ ↦ 𝓕 η (δ • x)) (𝓝[>] 0) (𝓝 (𝓕 η ((0 : ℝ) • x))) :=
+    ((hη.continuous_fourier.comp (continuous_id.smul continuous_const)).tendsto 0).mono_left
+      nhdsWithin_le_nhds
+  rw [zero_smul, Real.fourier_apply_zero] at h
+  exact h.congr' (eventually_nhdsWithin_of_forall fun δ hδ ↦
+    (TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul η hδ x).symm)
+
+/-- The inverse Fourier transforms of the dilations `η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable kernel
+converge pointwise to `∫ η` as `δ → 0⁺`. -/
+theorem tendsto_fourierInv_comp_inv_smul (hη : Integrable η) (x : D) :
+    Tendsto (fun δ : ℝ ↦ 𝓕⁻ (fun ξ ↦ (δ ^ finrank ℝ D)⁻¹ • η (δ⁻¹ • ξ)) x)
+      (𝓝[>] 0) (𝓝 (∫ ξ, η ξ)) := by
+  simpa only [Real.fourierInv_eq_fourier_neg] using hη.tendsto_fourier_comp_inv_smul (-x)
+
+end MeasureTheory.Integrable
+
+namespace TauCeti
+
+variable {D F : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- A compactly supported frequency window, multiplied by a function viewed at shrinking scales
+about a Lebesgue point, has inverse Fourier transform tending to the transform of the window
+times the Lebesgue value. The convergence holds at every spatial point. -/
+theorem tendsto_fourierInv_smul_comp_add_smul_of_tendsto_average_norm_sub
+    {φ : D → ℂ} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    {g : D → F} {a : D} (hg : IntegrableAtFilter g (𝓝 a) volume) {v : F}
+    (hv : Tendsto (fun r ↦ ⨍ ξ in ball a r, ‖g ξ - v‖) (𝓝[>] 0) (𝓝 0)) (z : D) :
+    Tendsto (fun ε : ℝ ↦ 𝓕⁻ (fun ξ ↦ φ ξ • g (a + ε • ξ)) z)
+      (𝓝[>] 0) (𝓝 (𝓕⁻ φ z • v)) := by
+  let k : D → ℂ := fun ξ ↦ (𝐞 (-⟪ξ, z⟫) : ℂ) * φ (-ξ)
+  have hkc : HasCompactSupport k := (hφc.comp_homeomorph (Homeomorph.neg D)).mul_left
+  have hk : Continuous k := by fun_prop
+  obtain ⟨K, hK⟩ := hkc.exists_bound_of_continuous hk
+  have h := convolution_tendsto_right_of_tendsto_average_norm_sub k hk.aestronglyMeasurable
+    hkc (ae_of_all _ hK) hg hv
+  have hmass : ∫ ξ, k ξ = 𝓕⁻ φ z := by
+    rw [← integral_neg_eq_self (fun ξ ↦ k ξ)]
+    simp [k, Real.fourierInv_eq, Circle.smul_def]
+  rw [hmass] at h
+  refine h.congr' (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
+  rw [convolution_def]
+  simp only [ContinuousLinearMap.lsmul_apply]
+  rw [integral_comp_inv_smul_smul hε k (fun y ↦ g (a - y))]
+  -- The change of variable ξ ↦ -ξ turns the reflected convolution kernel into the
+  -- inverse Fourier character, with the original frequency window.
+  rw [← integral_neg_eq_self (fun ξ ↦ k ξ • g (a - ε • ξ))]
+  simp [k, Real.fourierInv_eq, Circle.smul_def, mul_smul]
+
+end TauCeti

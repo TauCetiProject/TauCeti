@@ -25,10 +25,15 @@ controls `log m` and `log Y` by `log U` once `Y` is large.
 
 ## Main declarations
 
+* `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
+  `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
+* `TauCeti.Real.isLittleO_sqrt_mul_log_sq` — `√x * log x ^ 2 = o(x)` as `x → +∞`.
 * `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
   positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
   logarithm is eventually at most `x`.
+* `Real.eventually_mul_log_add_one_pow_lt` — every power of `a * log x + 1` is
+  eventually less than `x` as the real variable `x` tends to infinity.
 * `TauCeti.Real.tendsto_div_log_pow_atTop` — `x / log x ^ n → +∞` as `x → +∞` for every `n : ℕ`.
 * `TauCeti.Real.isLittleO_const_div_log_pow`, `TauCeti.Real.isLittleO_const_div_log` — a constant
   is `o(x / log x ^ n)` and `o(x / log x)` as `x → ∞`.
@@ -66,6 +71,21 @@ theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :
       filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
       exact div_pos (Real.log_pos hx) (Real.rpow_pos_of_pos (zero_lt_one.trans hx) r)
   exact hpos.inv_tendsto_nhdsGT_zero.congr fun x ↦ inv_div _ _
+
+/-- For `a < b` and every natural `k`, `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`. -/
+theorem isLittleO_rpow_mul_log_pow_rpow_atTop {a b : ℝ} (hab : a < b) (k : ℕ) :
+    (fun x : ℝ ↦ x ^ a * Real.log x ^ k) =o[atTop] fun x ↦ x ^ b := by
+  have hlog : (fun x : ℝ ↦ Real.log x ^ k) =o[atTop] fun x ↦ x ^ (b - a) := by
+    simpa only [Real.rpow_natCast] using isLittleO_log_rpow_rpow_atTop (k : ℝ) (sub_pos.2 hab)
+  refine ((isBigO_refl (fun x : ℝ ↦ x ^ a) atTop).mul_isLittleO hlog).congr' .rfl ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [← Real.rpow_add hx, add_sub_cancel]
+
+/-- `√x * log x ^ 2` is `o(x)` as `x → +∞`. -/
+theorem isLittleO_sqrt_mul_log_sq :
+    (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
+  simpa [Real.sqrt_eq_rpow] using
+    isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
 
 /-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
 theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
@@ -194,6 +214,29 @@ theorem tendsto_div_log_log_div_div_log_log_of_tendsto_div {α : Type*} {l : Fil
   exact h.congr fun x ↦ div_div_div_comm ..
 
 end TauCeti.Real
+
+namespace Real
+
+/-- Eventually `(a log x + 1) ^ m < x`: powers of the logarithm grow more slowly than the
+identity. -/
+theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
+    ∀ᶠ x : ℝ in atTop, (a * Real.log x + 1) ^ m < x := by
+  filter_upwards [TauCeti.Real.eventually_const_mul_log_pow_le 2 (|a| + 1) m,
+    eventually_ge_atTop (Real.exp 1), eventually_gt_atTop 0] with n h1 h2 h3
+  have hlog : 1 ≤ Real.log n := (Real.le_log_iff_exp_le h3).2 h2
+  have habs : |a * Real.log n + 1| ≤ (|a| + 1) * Real.log n := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_one, abs_of_nonneg (zero_le_one.trans hlog)]
+    linarith
+  calc (a * Real.log n + 1) ^ m ≤ |a * Real.log n + 1| ^ m := by
+        rw [← abs_pow]
+        exact le_abs_self _
+    _ ≤ ((|a| + 1) * Real.log n) ^ m := pow_le_pow_left₀ (abs_nonneg _) habs m
+    _ < 2 * ((|a| + 1) * Real.log n) ^ m := by
+      linarith [pow_pos (by positivity : 0 < (|a| + 1) * Real.log n) m]
+    _ ≤ n := h1
+
+end Real
 
 namespace Asymptotics.IsEquivalent
 

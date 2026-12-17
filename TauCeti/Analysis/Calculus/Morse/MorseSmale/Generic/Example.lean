@@ -45,6 +45,7 @@ indices of its critical points are computed by `TauCeti.sumAddProd`.
 
 * `TauCeti.lipschitzWith_gradient_saddlePairPotential`: the gradient is `102`-Lipschitz.
 * `TauCeti.fderiv_saddlePairPotential_eq_zero_iff`,
+  `TauCeti.fderiv_saddlePairPotential_zero_zero`, `TauCeti.fderiv_saddlePairPotential_one_zero`,
   `TauCeti.isNondegenerateCriticalPoint_saddlePairPotential`,
   `TauCeti.finite_setOf_fderiv_saddlePairPotential_eq_zero`,
   `TauCeti.morseIndex_saddlePairPotential_zero_zero`,
@@ -408,11 +409,13 @@ theorem finite_setOf_fderiv_saddlePairPotential_eq_zero :
     ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
     rw [key _ _ h0 h1] <;> simp
 
-private theorem fderiv_saddlePairPotential_zero_zero :
+/-- The saddle `(0, 0)` is a critical point. -/
+theorem fderiv_saddlePairPotential_zero_zero :
     fderiv ℝ saddlePairPotential !₂[0, 0] = 0 :=
   fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inl ⟨by simp, by simp⟩)
 
-private theorem fderiv_saddlePairPotential_one_zero :
+/-- The saddle `(1, 0)` is a critical point. -/
+theorem fderiv_saddlePairPotential_one_zero :
     fderiv ℝ saddlePairPotential !₂[1, 0] = 0 :=
   fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inr (Or.inl ⟨by simp, by simp⟩))
 

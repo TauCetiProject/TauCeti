@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
@@ -27,6 +28,8 @@ deviation from the field is the mean oscillation of the operators.
 
 * `TauCeti.PDE.UniformlyEllipticOn.memLp_top_toEuclideanCLM`: the operators of a measurable field,
   uniformly elliptic on a measurable set, are essentially bounded there.
+* `TauCeti.PDE.UniformlyEllipticOn.memLp_toEuclideanCLM_apply`: such a field applied to an `Lʳ`
+  vector field gives an `Lʳ` vector field.
 * `TauCeti.PDE.UniformlyEllipticOn.locallyIntegrable_toEuclideanCLM`: the operators of a
   measurable, uniformly elliptic field are locally integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_uniformlyEllipticOn_const_and_setAverage_le`: freezing
@@ -61,6 +64,18 @@ theorem memLp_top_toEuclideanCLM (hell : UniformlyEllipticOn s a lam Lam) (hs : 
     (ae_restrict_of_forall_mem hs fun x hx => by
       rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
       exact hell.opNorm_matrixBilinearForm_le hx)
+
+/-- A measurable field, uniformly elliptic on a measurable set, applied to an `Lʳ` vector field
+gives an `Lʳ` vector field there. -/
+theorem memLp_toEuclideanCLM_apply (hell : UniformlyEllipticOn s a lam Lam) (hs : MeasurableSet s)
+    (ha : AEStronglyMeasurable a (μ.restrict s)) {r : ℝ≥0∞} {g : X → EuclideanSpace ℝ n}
+    (hg : MemLp g r (μ.restrict s)) :
+    MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x) (g x)) r (μ.restrict s) := by
+  refine (hell.memLp_top_toEuclideanCLM hs ha).of_bilin (r := r)
+    (fun A (v : EuclideanSpace ℝ n) => A v) 1 hg (continuous_fst.clm_apply continuous_snd)
+    (.of_forall fun x => ?_)
+  rw [one_mul]
+  exact ContinuousLinearMap.le_opNNNorm _ _
 
 /-- The operators of a measurable, uniformly elliptic coefficient field are locally integrable. -/
 theorem locallyIntegrable_toEuclideanCLM [TopologicalSpace X] [IsLocallyFiniteMeasure μ]

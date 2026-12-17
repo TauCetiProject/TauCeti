@@ -54,11 +54,18 @@ Homothetic ideals give homothetic lattices, hence isomorphic curves. So the `j`-
 
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.exists_periodPair_lattice_eq`: `σ(I)` is the
   lattice of a period pair.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.not_isReal_of_coe_lattice_eq`,
+  `TauCeti.GlobalNumberFields.NumberFieldOrder.finrank_eq_two_of_coe_lattice_eq`: conversely, if
+  `σ(I)` is a period lattice, then `σ` is not real and `K` is quadratic.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.coe_lattice_mul_eq_image_mul`: the product of the
+  lattices `σ(I)` and `σ(J)` is `σ(IJ)`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.toSubring_leftOrder_lattice_eq_map`: the
   multiplier ring of `σ(I)` is `σ` of the multiplier ring of `I`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.leftOrder_lattice_eq_map_of_isProper`: for a proper
   ideal it is `σ(O)`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.orderEndRingHom_injective`: `O` acts faithfully.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.exists_jInvariant_eq_j_and_mem_leftOrder`:
+  each fractional ideal has a normalized period whose lattice is stable under the order.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.jInvariant_eq_of_homothetyCon`: homothetic ideals
   have the same `j`-invariant.
 
@@ -103,6 +110,71 @@ theorem exists_periodPair_lattice_eq (hK : Module.finrank ℚ K = 2) {σ : K →
   -- `σ` maps the `ℤ`-span of `b'` onto the `ℤ`-span of its image, as a `ℤ`-linear map.
   simpa [Set.image_pair] using
     congrArg SetLike.coe (Submodule.map_span σ.toIntAlgHom.toLinearMap {b' 0, b' 1}).symm
+
+/-- As a `ℤ`-module, a lattice `σ(I)` is the image of `I` under `σ`. -/
+theorem lattice_eq_map_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) :
+    L.lattice = ((I : Submodule O.toSubalgebra K).restrictScalars ℤ).map
+      σ.toIntAlgHom.toLinearMap :=
+  SetLike.coe_injective (by simp [hL, coeToSet_coeToSubmodule])
+
+/-- A fractional ideal whose image under `σ` is the lattice of a period pair is nonzero. -/
+theorem ne_zero_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) : I ≠ 0 := by
+  rintro rfl
+  obtain ⟨y, hy, he⟩ : L.ω₁ ∈ σ '' (0 : FractionalIdeal _ K) :=
+    hL ▸ SetLike.mem_coe.mpr L.ω₁_mem_lattice
+  exact L.ω₁_ne_zero (by rw [← he, (mem_zero_iff _).mp hy, map_zero])
+
+/-- If the image of a fractional ideal under `σ` is the lattice of a period pair, then `σ` is not
+real: a real embedding would put both periods on the real line. -/
+theorem not_isReal_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) : ¬ ComplexEmbedding.IsReal σ := by
+  intro hσ
+  have hreal {z : ℂ} (hz : z ∈ L.lattice) : ∃ r : ℝ, (r : ℂ) = z := by
+    rw [← SetLike.mem_coe, hL] at hz
+    obtain ⟨y, -, rfl⟩ := hz
+    exact ⟨hσ.embedding y, hσ.coe_embedding_apply y⟩
+  obtain ⟨r₁, hr₁⟩ := hreal L.ω₁_mem_lattice
+  obtain ⟨r₂, hr₂⟩ := hreal L.ω₂_mem_lattice
+  -- `r₂ ω₁ - r₁ ω₂ = 0` is a real linear relation between the periods.
+  obtain ⟨-, h⟩ := LinearIndependent.pair_iff.mp L.indep r₂ (-r₁) (by
+    rw [← hr₁, ← hr₂, Complex.real_smul, Complex.real_smul]
+    push_cast
+    ring)
+  exact L.ω₁_ne_zero (by rw [← hr₁, neg_eq_zero.mp h, Complex.ofReal_zero])
+
+/-- If the image of a nonzero fractional ideal under `σ` is the lattice of a period pair, then
+`K` is quadratic: `I` is a free `ℤ`-module of rank `[K : ℚ]`, and the lattice has rank two. -/
+theorem finrank_eq_two_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) : Module.finrank ℚ K = 2 := by
+  obtain ⟨b, hb⟩ := O.exists_basis_restrictScalars_eq_span (ne_zero_of_coe_lattice_eq hL)
+  rw [← L.finrank_lattice, lattice_eq_map_of_coe_lattice_eq hL, hb,
+    ← (Submodule.equivMapOfInjective σ.toIntAlgHom.toLinearMap σ.injective _).finrank_eq,
+    finrank_span_eq_card (b.linearIndependent.restrict_scalars' ℤ), Fintype.card_fin]
+
+/-- **The lattice of a product of ideals.** If the lattices of `L` and `M` are `σ(I)` and `σ(J)`,
+then the product of the two lattices is `σ(IJ)`. -/
+theorem coe_lattice_mul_eq_image_mul {σ : K →+* ℂ}
+    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K} {L M : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (hM : (M.lattice : Set ℂ) = σ '' J) :
+    ((L.lattice * M.lattice : Submodule ℤ ℂ) : Set ℂ) = σ '' (I * J : FractionalIdeal _ K) := by
+  rw [lattice_eq_map_of_coe_lattice_eq hL, lattice_eq_map_of_coe_lattice_eq hM,
+    ← Submodule.map_mul, ← Submodule.restrictScalars_mul, ← coeToSet_coeToSubmodule (I * J),
+    coeToSubmodule_mul]
+  simp
+
+/-- If `σ(O)` maps `Λ` into itself, then so does `σ(𝔫)` for an ideal `𝔫` of `O`: the lattice
+`σ(𝔫) Λ` lies in `Λ`. -/
+theorem lattice_mul_le_lattice {σ : K →+* ℂ} {𝔫 : Ideal O.toSubalgebra} {A L : PeriodPair}
+    (hA : (A.lattice : Set ℂ) = σ '' (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
+    (hL : O.toSubalgebra.map σ.toIntAlgHom ≤ L.lattice.leftOrder) :
+    A.lattice * L.lattice ≤ L.lattice := by
+  refine Submodule.mul_le.mpr fun a ha z hz ↦ ?_
+  rw [← SetLike.mem_coe, hA] at ha
+  obtain ⟨y, hy, rfl⟩ := ha
+  obtain ⟨x, -, rfl⟩ := (mem_coeIdeal _).mp hy
+  exact Submodule.mem_leftOrder_iff.mp (hL ⟨x, x.property, rfl⟩) z hz
 
 /-- **The endomorphism-order comparison.** If the lattice of `L` is `σ(I)`, its multiplier ring
 `{α ∈ ℂ | α σ(I) ⊆ σ(I)}` is the image under `σ` of the multiplier ring of `I`. -/
@@ -150,16 +222,19 @@ lemma coe_leftOrderEquiv {σ : K →+* ℂ} (hI : O.IsProperFractionalIdeal I) {
     (leftOrderEquiv hI hL x : ℂ) = σ x :=
   (rfl)
 
+/-- The image of an order element acts on the period lattice of any fractional ideal. -/
+theorem map_mem_leftOrder_lattice {σ : K →+* ℂ} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (x : O.toSubalgebra) :
+    σ x ∈ L.lattice.leftOrder := by
+  rw [← Subalgebra.mem_toSubring, toSubring_leftOrder_lattice_eq_map hL]
+  exact Subring.mem_map.mpr ⟨x, O.order_le_multiplierRing I x.property, rfl⟩
+
 /-- The action of the order on the points `E_I(ℂ)` of the curve of a fractional ideal `I`: `x ∈ O`
 acts by the scalar map of `σ x`, which lies in the multiplier ring of `σ(I)` because `x I ⊆ I`. -/
 def orderEndRingHom {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I) :
     O.toSubalgebra →+* AddMonoid.End L.weierstrassCurve.toAffine.Point :=
   L.endRingHom.comp ((σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
-    fun x ↦ by
-      have h : σ x ∈ L.lattice.leftOrder.toSubring := by
-        rw [toSubring_leftOrder_lattice_eq_map hL]
-        exact Subring.mem_map.mpr ⟨x, O.order_le_multiplierRing I x.property, rfl⟩
-      exact h : O.toSubalgebra →+* L.lattice.leftOrder)
+    (map_mem_leftOrder_lattice hL) : O.toSubalgebra →+* L.lattice.leftOrder)
 
 /-- An element `x` of the order acts on the curve of `I` by `P(z) ↦ P(σ(x) z)`. -/
 @[simp]
@@ -211,6 +286,19 @@ lemma jInvariant_eq (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
   simp only [jInvariant, PeriodPair.weierstrassCurve_eq_of_lattice_eq
     (SetLike.coe_injective (h.choose_spec.trans hL.symm))]
 
+/-- The normalized period of an ideal represents its elliptic invariant and every
+element of the order acts on its period lattice. -/
+theorem exists_jInvariant_eq_j_and_mem_leftOrder (hK : Module.finrank ℚ K = 2)
+    {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals) :
+    ∃ τ : UpperHalfPlane, O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
+      ∀ a : O.toSubalgebra, σ a ∈ τ.periodPair.lattice.leftOrder := by
+  obtain ⟨L, hL⟩ := exists_periodPair_lattice_eq hK hσ (nonZeroDivisors.ne_zero I.property)
+  obtain ⟨u, τ, hτ⟩ := L.exists_lattice_eq_smul_periodPair
+  refine ⟨τ, ?_, fun a ↦ ?_⟩
+  · rw [jInvariant_eq hK hσ I hL, PeriodPair.weierstrassCurve_j_eq_of_lattice_eq_smul hτ,
+      UpperHalfPlane.weierstrassCurve_j_periodPair]
+  · simpa only [hτ, PeriodPair.leftOrder_lattice_smul] using map_mem_leftOrder_lattice hL a
+
 /-- Homothetic fractional ideals have the same `j`-invariant. -/
 theorem jInvariant_eq_of_homothetyCon (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) {I J : O.nonzeroFractionalIdeals}
@@ -250,13 +338,8 @@ theorem exists_jInvariant_eq_j (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : IdealClassMonoid O) :
     ∃ τ : UpperHalfPlane, c.jInvariant hK hσ = TauCeti.ModularForm.j τ := by
   obtain ⟨I, rfl⟩ := mk_surjective O c
-  obtain ⟨L, hL⟩ := NumberFieldOrder.exists_periodPair_lattice_eq hK hσ
-    (nonZeroDivisors.ne_zero I.property)
-  obtain ⟨u, τ, hτ⟩ := L.exists_lattice_eq_smul_periodPair
-  refine ⟨τ, ?_⟩
-  rw [jInvariant_mk, NumberFieldOrder.jInvariant_eq hK hσ I hL,
-    PeriodPair.weierstrassCurve_j_eq_of_lattice_eq_smul hτ,
-    UpperHalfPlane.weierstrassCurve_j_periodPair]
+  obtain ⟨τ, hj, _⟩ := NumberFieldOrder.exists_jInvariant_eq_j_and_mem_leftOrder hK hσ I
+  exact ⟨τ, (jInvariant_mk hK hσ I).trans hj⟩
 
 end IdealClassMonoid
 

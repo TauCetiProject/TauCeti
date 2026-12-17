@@ -58,6 +58,9 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   `TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero` — pairing with a vector orthogonal to the
   earlier inputs is unchanged by Gram-Schmidt, giving a lower norm bound; the original input
   always gives an upper norm bound.
+* `InnerProductSpace.exists_norm_gramSchmidt_le_norm_of_mem_span_int` — a nonzero integer
+  combination of a family is at least as long as one of its Gram–Schmidt residuals, so the
+  shortest residual of a lattice basis bounds the lattice's minimum from below.
 * `InnerProductSpace.inner_gramSchmidt_eq_norm_sq`,
   `InnerProductSpace.inner_gramSchmidtNormed_eq_norm`,
   `InnerProductSpace.inner_gramSchmidtOrthonormalBasis_eq_norm`,
@@ -69,6 +72,8 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   smoothness statements, with at-point, on-set and global versions for the normalized process.
 * `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
+* `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
+  commutes with `gramSchmidt`.
 -/
 
 public section
@@ -88,7 +93,7 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
     b.repr (gramSchmidt 𝕜 b i) i = 1 := by
   have h := congrArg (fun x ↦ b.repr x i) (gramSchmidt_def'' 𝕜 (b : ι → E) i)
   simp only [Basis.repr_self, Finsupp.single_eq_same, map_add, map_sum, map_smul,
-    Finsupp.add_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply,
+    add_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul] at h
   rw [Finset.sum_eq_zero (fun j hj ↦ ?_), add_zero] at h
   · exact h.symm
@@ -151,6 +156,18 @@ variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 attribute [local instance] IsWellOrder.toHasWellFounded
 
+/-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
+@[simp]
+theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+    (e : ι ≃o ι') (f : ι' → E) (i : ι) :
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
+    congr 1
+    exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
+      rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
+
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]
 theorem inner_gramSchmidt_eq_norm_sq (f : ι → E) (j : ι) :
@@ -178,6 +195,37 @@ theorem _root_.TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero {f : ι → E} 
   rw [← TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero hu]
   exact div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) (by
     simpa only [mul_comm] using norm_inner_le_norm (𝕜 := 𝕜) u (gramSchmidt 𝕜 f i))
+
+/-- A nonzero integer combination of a family is at least as long as one of the family's
+Gram–Schmidt residuals. In particular, when the residuals of a basis of a lattice all have length
+at least `r`, so does every nonzero lattice vector. The family need not be linearly independent. -/
+theorem exists_norm_gramSchmidt_le_norm_of_mem_span_int {f : ι → E} {x : E}
+    (hx : x ∈ Submodule.span ℤ (Set.range f)) (hx0 : x ≠ 0) :
+    ∃ k, ‖gramSchmidt 𝕜 f k‖ ≤ ‖x‖ := by
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hx
+  have hc : c.support.Nonempty := by
+    rw [Finsupp.support_nonempty_iff]
+    rintro rfl
+    simp at hx0
+  -- Pair `x` with the residual at the largest index `k` with a nonzero coefficient: the earlier
+  -- inputs are orthogonal to it, so only `c k • f k` contributes.
+  set k := c.support.max' hc
+  have hk : c k ≠ 0 := Finsupp.mem_support_iff.mp (c.support.max'_mem hc)
+  have hinner : inner 𝕜 (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i) =
+      (c k : 𝕜) * (‖gramSchmidt 𝕜 f k‖ : 𝕜) ^ 2 := by
+    simp_rw [Finsupp.sum, inner_sum, ← Int.cast_smul_eq_zsmul 𝕜, inner_smul_right]
+    rw [Finset.sum_eq_single k (fun i hi hik ↦ ?_) (fun h ↦ absurd hk (by simpa using h)),
+      inner_gramSchmidt_eq_norm_sq]
+    rw [gramSchmidt_inv_triangular 𝕜 f (lt_of_le_of_ne (c.support.le_max' i hi) hik), mul_zero]
+  have hcs := norm_inner_le_norm (𝕜 := 𝕜) (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i)
+  rw [hinner] at hcs
+  simp only [norm_mul, norm_pow, RCLike.norm_ofReal, abs_norm] at hcs
+  have h1 : (1 : ℝ) ≤ ‖(c k : 𝕜)‖ := by
+    rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal]
+    exact_mod_cast Int.one_le_abs hk
+  refine ⟨k, le_of_not_gt fun hlt ↦ ?_⟩
+  have hpos : 0 < ‖gramSchmidt 𝕜 f k‖ := (norm_nonneg _).trans_lt hlt
+  nlinarith [mul_lt_mul_of_pos_left hlt hpos]
 
 /-- The normalized Gram–Schmidt vector paired with its original input has residual norm. -/
 @[simp]
@@ -267,6 +315,29 @@ theorem ContinuousWithinAt.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousWit
     exact ((hgi.inner (hv n le_rfl)).div (hnorm.pow 2) (pow_ne_zero 2 <| RCLike.ofReal_ne_zero.2 <|
       norm_ne_zero_iff.2 <| InnerProductSpace.gramSchmidt_ne_zero_coe i
         (hli.mono (Set.Iic_subset_Iio.2 hi)).linearIndependent)).smul hgi
+
+/-- The Gram-Schmidt residual at an index is continuous at a parameter where the inputs through
+that index are continuous and the strictly earlier inputs are linearly independent. -/
+theorem ContinuousAt.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousAt (v i) x)
+    (hli : LinearIndepOn 𝕜 (fun i ↦ v i x) (Set.Iio n)) :
+    ContinuousAt (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) x := by
+  simp only [← continuousWithinAt_univ] at hv ⊢
+  exact ContinuousWithinAt.gramSchmidt n hv hli
+
+/-- The Gram-Schmidt residual at an index is continuous on a set where the inputs through that
+index are continuous and the strictly earlier inputs are pointwise linearly independent. -/
+theorem ContinuousOn.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousOn (v i) s)
+    (hli : ∀ y ∈ s, LinearIndepOn 𝕜 (fun i ↦ v i y) (Set.Iio n)) :
+    ContinuousOn (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) s :=
+  fun y hy ↦ ContinuousWithinAt.gramSchmidt n (fun i hi ↦ hv i hi y hy) (hli y hy)
+
+/-- The Gram-Schmidt residual at an index is continuous when the inputs through that index are
+continuous and the strictly earlier inputs are pointwise linearly independent. -/
+theorem Continuous.gramSchmidt (n : ι) (hv : ∀ i ≤ n, Continuous (v i))
+    (hli : ∀ y, LinearIndepOn 𝕜 (fun i ↦ v i y) (Set.Iio n)) :
+    Continuous (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) := by
+  simp only [← continuousOn_univ] at hv ⊢
+  exact ContinuousOn.gramSchmidt n hv (fun y _ ↦ hli y)
 
 /-- The normalized Gram-Schmidt process is continuous at every parameter where the input vectors
 up to and including the index are continuous and linearly independent. -/

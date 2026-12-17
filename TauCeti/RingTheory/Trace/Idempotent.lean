@@ -15,6 +15,10 @@ For an idempotent `c` of a finite-dimensional commutative algebra `A` over a fie
 `c A` is a representation of `A` over `K`, and the trace of `x` on it is `Tr_{A/K} (c x)`
 (`IsIdempotentElem.trace_lsmul_span_singleton`). Multiplication by `c x` maps `A` onto `c A`, and
 `c` acts as the identity on `c A`, so this is the cyclicity of the trace.
+
+Taking `x = 1`, the trace of `c` itself is the dimension of `c A`
+(`IsIdempotentElem.trace_eq_finrank_span_singleton`); over an ordered field it is therefore
+positive when `c ≠ 0` (`IsIdempotentElem.trace_pos`).
 -/
 
 public section
@@ -40,3 +44,18 @@ theorem IsIdempotentElem.trace_lsmul_span_singleton {K A : Type*} [Field K] [Com
   congr 1
   ext y
   simp [g, mul_comm y]
+
+/-- The trace of an idempotent `c` of a finite-dimensional commutative algebra `A` over a field `K`
+is the dimension of the ideal `c A`, viewed in `K`. -/
+theorem IsIdempotentElem.trace_eq_finrank_span_singleton {K A : Type*} [Field K] [CommRing A]
+    [Algebra K A] [FiniteDimensional K A] {c : A} (hc : IsIdempotentElem c) :
+    Algebra.trace K A c = Module.finrank K (Ideal.span {c}) := by
+  simpa using (hc.trace_lsmul_span_singleton (K := K) 1).symm
+
+/-- Over an ordered field, the trace of a nonzero idempotent of a finite-dimensional commutative
+algebra is positive. -/
+theorem IsIdempotentElem.trace_pos {K A : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [CommRing A] [Algebra K A] [FiniteDimensional K A] {c : A}
+    (hc : IsIdempotentElem c) (h0 : c ≠ 0) : 0 < Algebra.trace K A c := by
+  rw [hc.trace_eq_finrank_span_singleton, Nat.cast_pos, Module.finrank_pos_iff_exists_ne_zero]
+  exact ⟨⟨c, Ideal.mem_span_singleton_self c⟩, by simpa using h0⟩

@@ -65,6 +65,9 @@ treated here.
   compactness modulo gauge for blown-up large-parameter solutions.
 * `TauCeti.SeibergWitten.exists_strictMono_contDiff_tendstoLocallyUniformly_radialGauge_rescale`:
   the same in every order, with a smooth limit.
+* `tendsto_norm_and_apply_one_eq_zero_and_norm_apply_zero_le_one_of_tendstoLocallyUniformly`:
+  Taubes's coarse bounds put a limit of blown-up coefficients on the canonical line, with modulus
+  at most one.
 
 ## References
 
@@ -327,5 +330,37 @@ theorem exists_strictMono_contDiff_tendstoLocallyUniformly_radialGauge_rescale (
       (fun n ↦ contDiff_infty.1 (hb n) 2) (fun n j ↦ contDiff_infty.1 (hα n j) 1)
       (contDiff_infty.1 hb'' 1) (contDiff_infty.1 hα'' 1) (fun m _ ↦ hconv m)
       (fun m _ ↦ hconvα m) hD hF hη⟩
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- **Taubes's coarse bounds in a limit of blown-up coefficients.** Let unit gauges `u n` times
+the coefficients `(α (φ n), β (φ n))`, blown up by `h (φ n)` about `x (φ n)`, converge locally
+uniformly to `α'` along indices `φ n → ∞`. Then the moduli of the blown-up coefficients converge
+to those of `α'`. If moreover the coarse bounds `|α n|² ≤ 1 + K / r n` and `|β n|² ≤ K / r n`
+hold at the blown-up points for all large `n`, with `r n → ∞`, then the second component of `α'`
+vanishes and `|α' 0| ≤ 1`. -/
+theorem tendsto_norm_and_apply_one_eq_zero_and_norm_apply_zero_le_one_of_tendstoLocallyUniformly
+    {h r : ℕ → ℝ} {x : ℕ → V} {α β u : ℕ → V → ℂ} {φ : ℕ → ℕ} {α' : V → Fin 2 → ℂ} {K : ℝ}
+    (hr : Tendsto r atTop atTop) (hφ : Tendsto φ atTop atTop) (hu : ∀ n z, ‖u n z‖ = 1)
+    (hconv : TendstoLocallyUniformly
+      (fun n z j ↦ u n z * ![α (φ n), β (φ n)] j (x (φ n) + h (φ n) • z)) α' atTop)
+    (hα₁ : ∀ y, ∀ᶠ n in atTop, ‖α n (x n + h n • y)‖ ^ 2 ≤ 1 + K / r n)
+    (hβ₁ : ∀ y, ∀ᶠ n in atTop, ‖β n (x n + h n • y)‖ ^ 2 ≤ K / r n) :
+    (∀ j z, Tendsto (fun n ↦ ‖![α (φ n), β (φ n)] j (x (φ n) + h (φ n) • z)‖) atTop
+        (𝓝 ‖α' z j‖)) ∧ (∀ z, α' z 1 = 0) ∧ ∀ z, ‖α' z 0‖ ≤ 1 := by
+  -- The gauges are unitary, so the moduli of the blown-up components converge.
+  have hnorm (j : Fin 2) (z : V) : Tendsto (fun n ↦
+      ‖![α (φ n), β (φ n)] j (x (φ n) + h (φ n) • z)‖) atTop (𝓝 ‖α' z j‖) := by
+    have := (((continuous_apply j).tendsto _).comp (hconv.tendsto_at z)).norm
+    simpa [norm_mul, hu] using this
+  -- The coarse bounds make the second component of the limit vanish and give `|α' 0| ≤ 1`.
+  have hKr : Tendsto (fun n ↦ K / r (φ n)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (hr.comp hφ)
+  refine ⟨hnorm, fun z ↦ ?_, fun z ↦ ?_⟩
+  · have := le_of_tendsto_of_tendsto ((hnorm 1 z).pow 2) hKr
+      ((hφ.eventually (hβ₁ z)).mono fun n hn ↦ by simpa using hn)
+    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
+  · exact (sq_le_one_iff₀ (norm_nonneg _)).1 <|
+      le_of_tendsto_of_tendsto ((hnorm 0 z).pow 2) (by simpa using tendsto_const_nhds.add hKr)
+        ((hφ.eventually (hα₁ z)).mono fun n hn ↦ by simpa using hn)
 
 end TauCeti.SeibergWitten

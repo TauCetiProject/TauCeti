@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Order.SupClosed
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
+import Mathlib.Tactic.Abel
 
 /-!
 # Submodular functions on lattices
@@ -35,6 +37,9 @@ or network representation.
   `S` to `S ∪ T` is at most the sum of the increases from `S` to `insert x S` over `x ∈ T \ S`.
 * `TauCeti.IsSubmodular.union_le_of_insert_le`: adjoining elements with nonpositive individual
   gains to a submodular function cannot increase its value.
+* `TauCeti.IsSubmodular.nsmul_le_sum_of_le_card_filter_mem`: Shearer's inequality. For a monotone
+  submodular set function vanishing at `∅`, if every element of `U` lies in at least `k` of the
+  sets `F j`, then `k • f U ≤ ∑ j, f (F j)`.
 * `TauCeti.IsSubmodular.eq_card_of_subset`: a cardinality-bounded submodular function that agrees
   with cardinality on a finite set also agrees with it on every subset.
 * `TauCeti.IsSymmSubmodular.sdiff_add_sdiff_le`: the posimodular inequality.
@@ -192,6 +197,48 @@ theorem eq_card_of_subset {α : Type*} [DecidableEq α] {r : Finset α → ℕ}
   have hc := Finset.card_sdiff_add_card_eq_card hIJ
   have hd := hcard (J \ I)
   exact (hcard I).antisymm (by omega)
+
+open scoped Finset in
+/-- **Shearer's inequality for set functions.** Let `f` be a monotone submodular function on the
+finite subsets of `α` with `f ∅ = 0`, and let `F j`, for `j ∈ s`, be finite sets. If every element
+of `U` lies in at least `k` of the sets `F j`, then `k • f U ≤ ∑ j ∈ s, f (F j)`. -/
+theorem nsmul_le_sum_of_le_card_filter_mem [AddCommGroup K] [Preorder K]
+    [AddLeftMono K] {α ι : Type*} [DecidableEq α] {f : Finset α → K}
+    (hf : IsSubmodular f) (hmono : Monotone f) (h0 : f ∅ = 0) (s : Finset ι)
+    (F : ι → Finset α) {U : Finset α} {k : ℕ}
+    (hk : ∀ x ∈ U, k ≤ #{j ∈ s | x ∈ F j}) :
+    k • f U ≤ ∑ j ∈ s, f (F j) := by
+  -- Adding the elements of `U` one at a time, the increase of `f (F j ∩ U)` at an element of
+  -- `F j` is at least the increase of `f U`, by submodularity. This is the argument of
+  -- D. Galvin, *Three tutorial lectures on entropy and counting*, arXiv:1406.7872, Lemma 2.8,
+  -- written for a general submodular function in place of entropy.
+  suffices h : k • f U ≤ ∑ j ∈ s, f (F j ∩ U) from
+    h.trans (Finset.sum_le_sum fun j _ ↦ hmono Finset.inter_subset_left)
+  induction U using Finset.induction_on with
+  | empty => simp [h0]
+  | insert a U ha ih =>
+    have hstep (j : ι) : f (F j ∩ U) + (if a ∈ F j then f (insert a U) - f U else 0) ≤
+        f (F j ∩ insert a U) := by
+      split_ifs with haF
+      · have h := hf.apply (F j ∩ insert a U) U
+        -- Since `a ∈ F j`, the join and meet of `F j ∩ insert a U` with `U` are `insert a U` and
+        -- `F j ∩ U`; `IsSubmodular.apply` states them as lattice operations, so rewrite them.
+        rw [show F j ∩ insert a U ⊔ U = insert a U by grind,
+          show F j ∩ insert a U ⊓ U = F j ∩ U by grind] at h
+        calc f (F j ∩ U) + (f (insert a U) - f U) = f (insert a U) + f (F j ∩ U) - f U := by
+              abel
+          _ ≤ f (F j ∩ insert a U) := sub_le_iff_le_add.mpr h
+      · rw [Finset.inter_insert_of_notMem haF, add_zero]
+    have hsum := Finset.sum_le_sum fun j (_ : j ∈ s) ↦ hstep j
+    rw [Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const] at hsum
+    have hU : k • f U ≤ ∑ j ∈ s, f (F j ∩ U) :=
+      ih fun x hx ↦ hk x (Finset.mem_insert_of_mem hx)
+    have hinc : k • (f (insert a U) - f U) ≤ #{j ∈ s | a ∈ F j} • (f (insert a U) - f U) :=
+      nsmul_le_nsmul_left (sub_nonneg.mpr (hmono (Finset.subset_insert a U)))
+        (hk a (Finset.mem_insert_self a U))
+    calc k • f (insert a U) = k • f U + k • (f (insert a U) - f U) := by
+          rw [← nsmul_add, add_sub_cancel]
+      _ ≤ _ := (add_le_add hU hinc).trans hsum
 
 end IsSubmodular
 

@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 
 import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
-# Localizations of products of domains
+# Localizations of products of rings
+
+Each factor `Bᵢ` of a product `Π j, B j` of commutative rings is the localization of the product
+away from the idempotent `Pi.single i 1`, for the algebra structure given by the projection
+(`Pi.isLocalization_away_single`).
 
 Let `{Vᵢ}` be a family of integral domains and `L` a localization of the product `Π i, V i` at a
 submonoid `M` of non-zero-divisors. Each coordinate projection `Π i, V i →+* V i` sends elements
@@ -20,6 +25,7 @@ injective.
 
 ## Main results
 
+* `Pi.isLocalization_away_single`: a factor of a product is a principal localization of it.
 * `IsLocalization.exists_jointly_injective_fractionRing`: a localization `L` of `Π i, V i` at a
   submonoid of non-zero-divisors admits a jointly injective family of ring homomorphisms
   `L →+* FractionRing (V i)` compatible with `algebraMap`.
@@ -33,6 +39,21 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 -/
 
 public section
+
+/-- **A factor of a product is a localization of the product.** For the algebra structure given
+by the projection, the factor `Bᵢ` of `Π j, B j` is the localization of `Π j, B j` away from the
+idempotent `Pi.single i 1`.
+
+The proof is extracted from the inline proofs in Mathlib's `Algebra.FinitePresentation.pi`
+(`Mathlib/RingTheory/Finiteness/FinitePresentationLocal.lean`) and `Algebra.IsLocalIso.pi_of_finite`
+(`Mathlib/RingTheory/LocalIso.lean`). -/
+theorem Pi.isLocalization_away_single {ι : Type*} [DecidableEq ι] {B : ι → Type*}
+    [∀ i, CommRing (B i)] (i : ι) :
+    letI : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
+    IsLocalization.Away (Pi.single i 1 : ∀ j, B j) (B i) :=
+  letI : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
+  IsLocalization.away_of_isIdempotentElem (by simp [IsIdempotentElem, ← Pi.single_mul_left])
+    (RingHom.ker_evalRingHom _ _) (Pi.evalRingHom B i).surjective
 
 namespace IsLocalization
 

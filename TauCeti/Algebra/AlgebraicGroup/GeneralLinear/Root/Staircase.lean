@@ -98,7 +98,7 @@ private theorem sum_twoWeylVector_diagonalRootBase_apply (n : ℕ) :
     ∑ a, twoWeylVector (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n) a = 0 := by
   classical
   rw [twoWeylVector_def]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply]
+  simp only [FunLike.coe_sum, Finset.sum_apply]
   rw [Finset.sum_comm]
   refine Finset.sum_eq_zero fun p _ ↦ ?_
   simp [diagonalRootDatum_root, diagonalRoot_apply, Finset.sum_sub_distrib]
@@ -137,7 +137,7 @@ private theorem two_smul_diagonalStaircase_sub_twoWeylVector_apply (n : ℕ)
     push_cast
     ring
   have hsum' : ∑ b, z b = n * (n + 1) := by
-    simp only [z, Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [z, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       Finset.sum_sub_distrib, ← Finset.mul_sum, sum_twoWeylVector_diagonalRootBase_apply,
       sub_zero]
     exact two_mul_sum_diagonalStaircase_apply n
@@ -154,7 +154,7 @@ theorem twoWeylVector_diagonalRootBase_apply (n : ℕ) (a : ULift.{u} (Fin (n + 
     twoWeylVector (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n) a =
       n - 2 * (a.down : ℕ) := by
   have h := two_smul_diagonalStaircase_sub_twoWeylVector_apply n a
-  rw [Finsupp.sub_apply, Finsupp.smul_apply, diagonalStaircase_apply, smul_eq_mul] at h
+  rw [sub_apply, smul_apply, diagonalStaircase_apply, smul_eq_mul] at h
   linear_combination -h
 
 /-- **The staircase moves under the Weyl group as the Weyl vector does**:

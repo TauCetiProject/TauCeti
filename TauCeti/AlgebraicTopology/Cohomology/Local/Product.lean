@@ -52,6 +52,9 @@ The proof compares relative with absolute classes on compact spaces.
 
 * `TauCeti.span_singularRelativeCupPullback_fst_snd_eq_top`: at points carrying local fundamental
   classes, the product of generators of local cohomology is a generator.
+* `TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_eq_top`: a finite-dimensional real
+  normed space embeds openly into a Hausdorff space with an absolute homology class mapping to a
+  generator of the local homology at the image of `0`.
 * `TauCeti.span_complZeroPairCross_eq_top`: the product of generators of the local cohomology of
   `V₁` and `V₂` at the origin is a generator.
 * `TauCeti.span_complZeroPairCross_eq_top_of_continuousLinearEquiv`: the same for topological
@@ -150,7 +153,7 @@ section VectorSpace
 homology in degree `dim V` mapping to a generator of the local homology at the image of `0`: the
 space `V` itself, a point, in dimension `0`, and otherwise its one-point compactification, the
 sphere of dimension `dim V`, with its fundamental class. -/
-private theorem exists_isOpenEmbedding_span_singularHomologyπ_eq_top (V : Type w)
+theorem exists_isOpenEmbedding_span_singularHomologyπ_eq_top (V : Type w)
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] :
     ∃ (M : Type w) (_ : TopologicalSpace M) (_ : T2Space M) (e : C(V, M)), IsOpenEmbedding e ∧
       ∃ μ, Submodule.span K {((TopPair.ofSubset ({e 0}ᶜ : Set (TopCat.of M))).singularHomologyπ

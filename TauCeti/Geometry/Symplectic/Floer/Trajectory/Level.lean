@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory
 import TauCeti.Algebra.Order.BigOperators.Sum.SubSumBound
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Group.Lipschitz
@@ -407,10 +408,9 @@ private theorem forall_apply_eq_apply_zero_of_tendsto_sub (hH : ContDiff ℝ 1 (
     exact tendsto_nhds_unique ((hg.tendsto_at (s, t + 1)).congr fun k ↦ by
       simpa [hzσ] using hper k (s + σ k) t) (hg.tendsto_at (s, t))
   intro s t
-  have hfract (s : ℝ) : g (s, t) = g (s, Int.fract t) := by
-    rw [Int.fract, ← (hgper s).sub_int_mul_eq ⌊t⌋, mul_one]
-  rw [hfract s, hfract 0]
-  exact hstat s _ ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+  refine congrFun ((hgper s).eq_of_eqOn_Ico (hgper 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hstat s t (Ico_subset_Icc_self ht)
 
 /-- **Floer trajectories spend a bounded time in a regular action window.** Let `H` be a `C¹`
 Hamiltonian, `1`-periodic in time, `K` a compact set, and `[a, b]` an interval containing no

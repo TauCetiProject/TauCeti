@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -20,8 +20,10 @@ in the harmonic matrix-coefficient formula for the Fock representation.
 We compute `det C(u) = det(u) * Δ_∞(u)^2` for `u ∈ U(ε)` and prove that `C(u)` is invertible.
 The determinant computation uses Jacobi's complementary-minor identity and the signed-unitary
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
-cocycle. We also describe the blocks, addition, real scaling, conjugate transposition, and
-inversion of `C(u)`.
+cocycle. In particular the positive block of `u` has nonzero determinant
+(`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
+conjugate transposition, and inversion of `C(u)`. Finally, `C(u)` is positive definite when `u`
+is (`TauCeti.Fock.posDef_complexLinearPart`).
 
 ## References
 
@@ -122,10 +124,26 @@ theorem complexLinearPart_submatrix (u : Matrix ι ι ℂ) :
       fromBlocks ((negBlock ε u).map conj) 0 0 (posBlock ε u) := by
   ext (i | i) (j | j)
   · simp [Equiv.sumCompl, i.property, j.property]
-  · simp [Equiv.sumCompl, i.property, Int.units_eq_one_of_ne_neg_one j.property]
-  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property, j.property]
-  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property,
-      Int.units_eq_one_of_ne_neg_one j.property]
+  · simp [Equiv.sumCompl, i.property, (Int.units_eq_one_or _).resolve_right j.property]
+  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property, j.property]
+  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property,
+      (Int.units_eq_one_or _).resolve_right j.property]
+
+omit [DecidableEq ι] in
+open scoped ComplexOrder in
+/-- The complex-linear part of a positive definite matrix is positive definite: its diagonal
+blocks are `conj(u₋₋) = u₋₋ᵀ` and `u₊₊`, principal submatrices of `u` up to transposition. -/
+theorem posDef_complexLinearPart {u : Matrix ι ι ℂ} (hu : u.PosDef) :
+    (complexLinearPart ε u).PosDef := by
+  have h_neg : (negBlock ε u).PosDef := posDef_negBlock ε hu
+  have h_conj : (negBlock ε u).map conj = (negBlock ε u)ᵀ := by
+    ext i j
+    rw [map_apply, transpose_apply, ← h_neg.isHermitian.apply i j, RCLike.star_def,
+      Complex.conj_conj]
+  have h_blocks :=
+    posDef_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨h_conj ▸ h_neg.transpose, posDef_posBlock ε hu⟩
+  rw [← complexLinearPart_submatrix] at h_blocks
+  simpa using h_blocks.submatrix (Equiv.sumCompl fun i ↦ ε i = -1).symm.injective
 
 variable [Fintype ι]
 
@@ -184,6 +202,14 @@ theorem det_complexLinearPart_ne_zero (g : unitaryGroup ε) :
   rw [det_complexLinearPart]
   exact mul_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero (g : GL ι ℂ))
     (pow_ne_zero _ (multiplier_ne_zero g))
+
+/-- The positive block of every signed unitary matrix has nonzero determinant: it is a factor
+of `det C(u) ≠ 0`. -/
+theorem det_posBlock_ne_zero (g : unitaryGroup ε) :
+    (posBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det ≠ 0 := by
+  have h := det_complexLinearPart_ne_zero ε g
+  rw [det_complexLinearPart_eq] at h
+  exact right_ne_zero_of_mul h
 
 /-- The complex-linear part is invertible, so the inverse polynomial substitution is defined. -/
 theorem isUnit_complexLinearPart (g : unitaryGroup ε) :

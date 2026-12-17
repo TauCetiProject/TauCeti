@@ -52,7 +52,9 @@ every nonzero root has norm `b ^ m`.
 * `Polynomial.newtonSlopes_eq_replicate`: if all nonzero roots have the same valuation `-m`,
   every finite slope equals `m`.
 * `Polynomial.neg_untop₀_mem_newtonSlopes_of_isRoot`: the negated valuation of any nonzero root is
-  a finite slope, without assuming that the polynomial splits.
+  a finite slope, without assuming that the polynomial splits; dually, the valuation of a nonzero
+  root of the reversal is a finite slope
+  (`Polynomial.untop₀_mem_newtonSlopes_of_isRoot_reverse`).
 * `Polynomial.addValuation_eq_neg_of_forall_mem_newtonSlopes_eq`: if every finite slope equals
   `q`, every nonzero root in a valued extension has valuation `-q`.
 * `Polynomial.card_filter_roots_lt_addValuation`,
@@ -115,6 +117,16 @@ theorem neg_untop₀_mem_newtonSlopes_of_isRoot (hv : ∀ x, v x = ⊤ → x = 0
     newtonSlopes_le_of_dvd (newtonPolygon_ne_top_of_ne_zero hv hf) (dvd_iff_isRoot.mpr hroot)
   rw [newtonSlopes_X_sub_C v (mt (hv α) hα)] at hle
   exact Multiset.singleton_le.mp hle
+
+/-- If only zero has infinite valuation, the valuation `v α` of a nonzero root `α` of the reversal
+of a nonzero polynomial is one of its finite slopes. Over a field, `α⁻¹` is a root of `f`. -/
+theorem untop₀_mem_newtonSlopes_of_isRoot_reverse (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f ≠ 0) {α : R} (hα : α ≠ 0) (hroot : f.reverse.IsRoot α) :
+    (v α).untop₀ ∈ f.newtonSlopes v := by
+  have h := neg_untop₀_mem_newtonSlopes_of_isRoot hv (mt reverse_eq_zero.mp hf) hα hroot
+  rw [newtonSlopes_reverse, Multiset.mem_map] at h
+  obtain ⟨s, hs, hsα⟩ := h
+  rwa [← neg_neg (v α).untop₀, ← hsα, neg_neg]
 
 /-- If every finite slope of `f` equals `q`, then every nonzero root `α` of `f` in a valued
 extension `L` whose valuation `w` restricts to `v` has valuation `w α = -q`. Only zero may have

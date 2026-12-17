@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.Map
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
-import Mathlib.Algebra.MvPolynomial.Monad
 
 /-!
 # Change of coefficients for the symmetric functions
@@ -34,6 +34,9 @@ characteristic.
 
 ## Main definitions
 
+* `TauCeti.stableSymmetricLift φ hφ hφ'`: the semilinear map of symmetric functions applying, in
+  each finite alphabet `Fin d`, a semilinear map `φ d` of polynomials that preserves the symmetric
+  homogeneous polynomials and commutes with setting the last variable to zero.
 * `TauCeti.stableSymmetricMap f n`: the change of coefficients along `f` for the symmetric
   functions of degree `n`, an `f`-semilinear map.
 * `TauCeti.SymmetricFunction.map f`: the ring homomorphism `Λ_R →+* Λ_S` changing coefficients
@@ -73,50 +76,65 @@ namespace TauCeti
 
 open MvPolynomial DirectSum
 
+section Lift
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {σ : R →+* S} {k l : ℕ}
+  (φ : ∀ d : ℕ, MvPolynomial (Fin d) R →ₛₗ[σ] MvPolynomial (Fin d) S)
+  (hφ : ∀ d, ∀ p ∈ symmetricHomogeneousSubmodule (Fin d) R k,
+    φ d p ∈ symmetricHomogeneousSubmodule (Fin d) S l)
+  (hφ' : ∀ d p, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) S) 0) (φ (d + 1) p) =
+    φ d (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p))
+
+/-- **The map of symmetric functions induced by maps of polynomials**: given `σ`-semilinear maps
+`φ d` of the polynomials in each finite alphabet `Fin d` that send the symmetric polynomials
+homogeneous of degree `k` to symmetric polynomials homogeneous of degree `l` and commute with
+setting the last variable to zero, the `σ`-semilinear map from the symmetric functions of degree
+`k` to those of degree `l` applying `φ d` to the member of a compatible family in each alphabet
+`Fin d`. -/
+noncomputable def stableSymmetricLift :
+    stableSymmetricSubmodule R k →ₛₗ[σ] stableSymmetricSubmodule S l :=
+  LinearMap.codRestrict _
+    { toFun x d := ⟨φ d (stableSymmetricProj R k d x), hφ d _ (Subtype.prop _)⟩
+      map_add' x y := funext fun d => Subtype.ext <| by simp
+      map_smul' r x := funext fun d => Subtype.ext <| by simp }
+    fun x => mem_stableSymmetricSubmodule.mpr fun d => by
+      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+      rw [hφ', aeval_snoc_zero_stableSymmetricProj]
+
+/-- **The induced map of symmetric functions is computed in each finite alphabet** by `φ d`. -/
+@[simp]
+theorem coe_stableSymmetricProj_stableSymmetricLift (d : ℕ) (x : stableSymmetricSubmodule R k) :
+    (stableSymmetricProj S l d (stableSymmetricLift φ hφ hφ' x) : MvPolynomial (Fin d) S) =
+      φ d (stableSymmetricProj R k d x) := by
+  rw [stableSymmetricProj_apply, stableSymmetricLift, LinearMap.codRestrict_apply,
+    LinearMap.coe_mk, AddHom.coe_mk]
+
+end Lift
+
 section CommSemiring
 
 variable {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
   (f : R →+* S) (g : S →+* T) {n : ℕ}
 
-/-- The compatible family over `S` obtained by changing the coefficients of each member. -/
-private noncomputable def stableSymmetricMapAux (x : stableSymmetricSubmodule R n) :
-    stableSymmetricSubmodule S n :=
-  ⟨fun d => ⟨MvPolynomial.map f (stableSymmetricProj R n d x),
-      mem_symmetricHomogeneousSubmodule.mpr
-        ⟨(mem_symmetricHomogeneousSubmodule.mp (Subtype.prop _)).1.map f,
-          (mem_symmetricHomogeneousSubmodule.mp (Subtype.prop _)).2.map f⟩⟩,
-    mem_stableSymmetricSubmodule.mpr fun d => by
-      refine Eq.trans ?_
-        (congrArg (MvPolynomial.map f) (aeval_snoc_zero_stableSymmetricProj d x))
-      dsimp only
-      rw [map_aeval_eq_aeval_map_map]
-      congr 2
-      funext i
-      refine Fin.lastCases ?_ (fun i => ?_) i <;> simp⟩
-
-private theorem coe_stableSymmetricProj_stableSymmetricMapAux (d : ℕ)
-    (x : stableSymmetricSubmodule R n) :
-    (stableSymmetricProj S n d (stableSymmetricMapAux f x) : MvPolynomial (Fin d) S) =
-      MvPolynomial.map f (stableSymmetricProj R n d x) := by
-  rw [stableSymmetricMapAux, stableSymmetricProj_mk]
-
 variable (n) in
 /-- **Change of coefficients for the symmetric functions of degree `n`**: the `f`-semilinear map
 applying `MvPolynomial.map f` to the member of a compatible family in each finite alphabet. -/
 noncomputable def stableSymmetricMap :
-    stableSymmetricSubmodule R n →ₛₗ[f] stableSymmetricSubmodule S n where
-  toFun := stableSymmetricMapAux f
-  map_add' x y := stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
-    simp [coe_stableSymmetricProj_stableSymmetricMapAux]
-  map_smul' r x := stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
-    simp [coe_stableSymmetricProj_stableSymmetricMapAux, smul_eq_C_mul]
+    stableSymmetricSubmodule R n →ₛₗ[f] stableSymmetricSubmodule S n :=
+  stableSymmetricLift (fun d => mapSemilinear (Fin d) f)
+    (fun _ _ hp => by
+      rw [mapSemilinear_apply]
+      exact mem_symmetricHomogeneousSubmodule.mpr
+        ⟨(mem_symmetricHomogeneousSubmodule.mp hp).1.map f,
+          (mem_symmetricHomogeneousSubmodule.mp hp).2.map f⟩)
+    fun _ p => by simpa only [mapSemilinear_apply] using aeval_snoc_zero_map f p
 
 /-- **Changing coefficients is computed in each finite alphabet.** -/
 @[simp]
 theorem coe_stableSymmetricProj_stableSymmetricMap (d : ℕ) (x : stableSymmetricSubmodule R n) :
     (stableSymmetricProj S n d (stableSymmetricMap f n x) : MvPolynomial (Fin d) S) =
-      MvPolynomial.map f (stableSymmetricProj R n d x) :=
-  coe_stableSymmetricProj_stableSymmetricMapAux f d x
+      MvPolynomial.map f (stableSymmetricProj R n d x) := by
+  rw [stableSymmetricMap, coe_stableSymmetricProj_stableSymmetricLift, mapSemilinear_apply]
 
 /-- Changing coefficients along the identity is the identity. -/
 @[simp]

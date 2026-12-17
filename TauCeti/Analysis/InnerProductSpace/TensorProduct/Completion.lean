@@ -46,6 +46,11 @@ operators on it.
   `(f ⊗ g)† = f† ⊗ g†` (`TensorProduct.adjoint_mapLCompletion`): if `f'` and `g'` are formal
   adjoints of `f` and `g` then `mapL f' g'` is a formal adjoint of `mapL f g`
   (`TensorProduct.inner_mapL_left`), so `ContinuousLinearMap.adjoint_completion` applies.
+* For subspaces `p ⊆ E` and `q ⊆ F` on which `f` and `g` act by scalars `α` and `β`, `f ⊗ g` acts
+  by `α * β` on the inclusion of `p ⊗ q` (`TensorProduct.mapLCompletion_coe_mapIncl`). The sum
+  `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F` of two such inclusions (`TensorProduct.coprodMapIncl`) is
+  injective when `p₁` and `p₂` lie in eigenspaces of one operator for distinct eigenvalues
+  (`TensorProduct.coprodMapIncl_injective`).
 * Amplification preserves the operator norm when the other factor is nonzero
   (`ContinuousLinearMap.norm_rTensorCompletion`, `ContinuousLinearMap.rTensorCompletionₗᵢ`),
   composition and the identity, and it commutes with adjoints
@@ -291,6 +296,13 @@ theorem mapLCompletion_mul (f₁ f₂ : E →L[𝕜] E) (g₁ g₂ : F →L[𝕜
     mapLCompletion (f₁ * f₂) (g₁ * g₂) = mapLCompletion f₁ g₁ * mapLCompletion f₂ g₂ :=
   mapLCompletion_comp f₁ f₂ g₁ g₂
 
+/-- The tensor product of two involutions is an involution: if `f * f = 1` and `g * g = 1`, then
+`(f ⊗ g) * (f ⊗ g) = 1`. -/
+theorem mapLCompletion_mul_self_eq_one {f : E →L[𝕜] E} {g : F →L[𝕜] F} (hf : f * f = 1)
+    (hg : g * g = 1) : mapLCompletion f g * mapLCompletion f g = 1 := by
+  rw [← mapLCompletion_mul, hf, hg]
+  exact mapLCompletion_id
+
 /-- The tensor product `f† ⊗ g†` is the adjoint of `f ⊗ g`. -/
 @[simp]
 theorem adjoint_mapLCompletion [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F]
@@ -318,6 +330,60 @@ theorem mapLCompletion_commIsometry_completion (f : E →L[𝕜] E')
     exact congr(($(mapL_comp_commIsometry g f) u : Completion (F' ⊗[𝕜] E')))
 
 end mapL
+
+section mapIncl
+
+/-- The tensor product `f ⊗ g` acts by `α * β` on the tensors of a subspace `p` on which `f` acts
+by `α` and a subspace `q` on which `g` acts by `β`. -/
+theorem mapLCompletion_coe_mapIncl {f : E →L[𝕜] E} {g : F →L[𝕜] F} {p : Submodule 𝕜 E}
+    {q : Submodule 𝕜 F} {α β : 𝕜} (hp : ∀ x ∈ p, f x = α • x) (hq : ∀ y ∈ q, g y = β • y)
+    (s : p ⊗[𝕜] q) :
+    mapLCompletion f g (mapIncl p q s : Completion (E ⊗[𝕜] F)) =
+      (α * β) • (mapIncl p q s : Completion (E ⊗[𝕜] F)) := by
+  induction s using TensorProduct.inductionOn with
+  | tmul x y => simp [hp x x.property, hq y y.property, ← smul_tmul', smul_smul, mul_comm]
+  | add s t hs ht => simp only [_root_.map_add, Completion.coe_add, hs, ht, smul_add]
+
+/-- The inclusion `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F`, `(s, t) ↦ s + t`, of the tensor products of two
+pairs of subspaces (`TensorProduct.coprodMapIncl_apply`). -/
+def coprodMapIncl (p₁ p₂ : Submodule 𝕜 E) (q₁ q₂ : Submodule 𝕜 F) :
+    (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂) →ₗ[𝕜] Completion (E ⊗[𝕜] F) :=
+  LinearMap.coprod (Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).toLinearMap
+    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).toLinearMap
+
+/-- `TensorProduct.coprodMapIncl` sends `(s, t)` to the sum of the inclusions of `s` and `t`. -/
+@[simp]
+theorem coprodMapIncl_apply {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Submodule 𝕜 F}
+    (st : (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂)) :
+    coprodMapIncl p₁ p₂ q₁ q₂ st =
+      (mapIncl p₁ q₁ st.1 : Completion (E ⊗[𝕜] F)) +
+        (mapIncl p₂ q₂ st.2 : Completion (E ⊗[𝕜] F)) := by
+  simp [coprodMapIncl]
+
+/-- The inclusion of `(p₁ ⊗ q₁) × (p₂ ⊗ q₂)` into `E ⊗̂ F` is injective when `p₁` and `p₂` lie in
+eigenspaces of an operator `f` for distinct eigenvalues: `f ⊗ 1` separates the two summands. -/
+theorem coprodMapIncl_injective (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜 E}
+    {q₁ q₂ : Submodule 𝕜 F} {α β : 𝕜} (hαβ : α ≠ β)
+    (hp₁ : p₁ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) α)
+    (hp₂ : p₂ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) β) :
+    Function.Injective (coprodMapIncl p₁ p₂ q₁ q₂) := by
+  -- `f ⊗ 1` acts by `α` on the range of the first summand and by `β` on that of the second.
+  have hrange {p : Submodule 𝕜 E} {q : Submodule 𝕜 F} {γ : 𝕜}
+      (hp : p ≤ Module.End.eigenspace (f : Module.End 𝕜 E) γ) :
+      LinearMap.range (Completion.toComplₗᵢ.comp (mapInclIsometry p q)).toLinearMap ≤
+        Module.End.eigenspace
+          (mapLCompletion f (ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 _) γ := by
+    rintro _ ⟨s, rfl⟩
+    simpa [Module.End.mem_eigenspace_iff] using
+      mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
+        (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp hx)) (β := 1) (fun y _ ↦ by simp) s
+  rw [← LinearMap.ker_eq_bot, coprodMapIncl, LinearMap.ker_coprod_of_disjoint_range _ _
+    (((Module.End.eigenspaces_iSupIndep _).pairwiseDisjoint hαβ).mono (hrange hp₁) (hrange hp₂))]
+  simp only [Submodule.prod_eq_bot_iff, LinearMap.ker_eq_bot, LinearIsometry.coe_toLinearMap]
+  exact ⟨(Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective,
+    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).isometry.injective⟩
+
+end mapIncl
 
 end TensorProduct
 

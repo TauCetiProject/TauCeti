@@ -59,6 +59,9 @@ into the same evaluation.
 * `TauCeti.WittVector.eq_kisinMap`: it is the only ring homomorphism with these values.
 * `TauCeti.WittVector.frobenius_kisinMap`: `φ ∘ ι₀ = ι₀ ∘ φ_𝔖`.
 * `TauCeti.WittVector.map_kisinMap`: reduction along `ρ` with `ρ ϖ = 0` is evaluation at `u = 0`.
+* `TauCeti.WittVector.kisinMap_comp`, `TauCeti.WittVector.range_kisinMap_comp_of_surjective`:
+  functoriality of `kisinMap` under precomposition with `τ : k →+* k'` and range invariance under a
+  surjective `τ : k →+* k'`.
 * `TauCeti.WittVector.fontaineTheta_comp_kisinMap`: `θ ∘ ι₀` is evaluation at `ϖ♯`.
 
 ## References
@@ -156,6 +159,25 @@ theorem map_kisinMap {R' : Type*} [CommRing R'] (ρ : R →+* R') (hρ : ρ ϖ =
     (RingHom.ext fun a ↦ by simp [_root_.WittVector.map_comp])
     (by simp [hX]) (by simp [hX])
   exact DFunLike.congr_fun h f
+
+/-- Functoriality of `kisinMap` under precomposition with a ring homomorphism `τ : k →+* k'`. -/
+theorem kisinMap_comp {k' : Type*} [CommRing k'] (τ : k →+* k') (σ' : k' →+* R)
+    (ϖ : R) [IsAdicComplete (span {ϖ}) R] :
+    kisinMap p (σ'.comp τ) ϖ =
+      (kisinMap p σ' ϖ).comp (PowerSeries.map (_root_.WittVector.map τ)) := by
+  refine (eq_kisinMap (σ'.comp τ) ϖ ?_ ?_).symm
+  · ext a
+    simp [kisinMap_C, _root_.WittVector.map_comp]
+  · simp [kisinMap_X]
+
+/-- Precomposing with a surjective ring homomorphism `τ : k →+* k'` preserves the range of
+`kisinMap`. -/
+theorem range_kisinMap_comp_of_surjective {k' : Type*} [CommRing k'] {τ : k →+* k'}
+    (hτ : Function.Surjective τ) (σ' : k' →+* R) (ϖ : R) [IsAdicComplete (span {ϖ}) R] :
+    Set.range (kisinMap p (σ'.comp τ) ϖ) = Set.range (kisinMap p σ' ϖ) := by
+  rw [kisinMap_comp]
+  exact (PowerSeries.map_surjective _
+    (_root_.WittVector.map_surjective _ hτ)).range_comp (kisinMap p σ' ϖ)
 
 end General
 

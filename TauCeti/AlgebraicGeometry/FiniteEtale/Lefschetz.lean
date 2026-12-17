@@ -10,14 +10,17 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.FiniteEtale.Extension
+import TauCeti.AlgebraicGeometry.FiniteEtale.Completion
+import TauCeti.AlgebraicGeometry.FiniteEtale.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.Etale.HartogsLifting
+import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.RingHom.Quotient
 import TauCeti.RingTheory.TensorProduct.Quotient
@@ -69,6 +72,15 @@ least two. Choosing `a, b` with `f, a, b` weakly regular, `C_a` and `C_b` are fo
 of `A` restricting to the given isomorphism, hence an isomorphism, as restriction reflects
 isomorphisms in depth at least two. Purity therefore passes from `A ⧸ (f)` to `A`.
 
+Completeness along `f` can then be dropped. For `A` Noetherian of depth at least three, a finite
+étale cover of the punctured spectrum extends exactly when its base change to the punctured
+spectrum of the `𝔪`-adic completion `Â` extends
+(`TauCeti.IsLocalRing.extends_iff_completion_extends_of_two_le_depth`). The completion is flat
+over `A`, so it again has depth at least three and `f` stays regular on it, and it is complete
+along `f`. Pulling the extension over `Spec (A ⧸ (f))` back to `Spec (Â ⧸ (f))`, through the
+square of local rings `A → A ⧸ (f) → Â ⧸ (f)` and `A → Â → Â ⧸ (f)`
+(`TauCeti.IsLocalRing.pullbackPuncturedComp`), the complete case applies to `Â`.
+
 ## Main results
 
 * `TauCeti.IsLocalRing.extends_iff_extends_quotient`: for a henselian pair `(A, I)` such that
@@ -81,13 +93,18 @@ isomorphisms in depth at least two. Purity therefore passes from `A ⧸ (f)` to 
 * `TauCeti.IsLocalRing.extends_of_extends_quotient_of_isAdicComplete`: for `A` of depth at least
   three, complete along an `A`-regular element `f` of its maximal ideal, a finite étale cover of
   `U` extends to `Spec A` once its restriction to the punctured spectrum of `A ⧸ (f)` extends.
-* `TauCeti.IsLocalRing.purityHolds_of_purityHolds_quotient_of_isAdicComplete`: for such `A` and
-  `f`, purity for `A ⧸ (f)` implies purity for `A`.
+* `TauCeti.IsLocalRing.extends_of_extends_quotient_span_singleton`: the local Lefschetz extension
+  theorem, for `A` Noetherian local of depth at least three and `f` an `A`-regular element of its
+  maximal ideal, with no completeness hypothesis.
+* `TauCeti.IsLocalRing.purityHolds_of_purityHolds_quotient_span_singleton`: for such `A` and `f`,
+  purity for `A ⧸ (f)` implies purity for `A`.
 
 ## References
 
 * [The Stacks Project, Lemma 58.20.7](https://stacks.math.columbia.edu/tag/0BLM), the local
   Lefschetz extension theorem.
+* [The Stacks Project, Lemma 58.20.4](https://stacks.math.columbia.edu/tag/0BLL), extension of
+  covers is detected on the completion.
 * [The Stacks Project, Lemma 58.19.7](https://stacks.math.columbia.edu/tag/0BLJ), full
   faithfulness of restriction to the punctured spectrum of a hypersurface section.
 * The complete case follows the route of T. Dupuy, T. Tucker and Z. Wang,
@@ -294,8 +311,8 @@ private lemma exists_lift_sections_of_isAdicComplete (hdepth : 2 ≤ depth (Modu
   intro ψ hψ
   let := (((Scheme.ΓSpecIso (.of A)).inv ≫
     (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
-  have := formallyEtale_localization_away_sections A hdepth V ha
-  have := formallyEtale_localization_away_sections A hdepth V hb
+  have := formallyEtale_away_sections_puncturedSpectrum hdepth V ha
+  have := formallyEtale_away_sections_puncturedSpectrum hdepth V hb
   let J := (Ideal.span {f}).map (algebraMap A R)
   have : IsAdicComplete J R :=
     (IsAdicComplete.map_algebraMap_iff _ _).mpr (IsAdicComplete.of_finite _ R)
@@ -386,15 +403,70 @@ theorem extends_of_extends_quotient_of_isAdicComplete (hf : IsSMulRegular A f)
   have := isIso_of_reflects_iso g (restrictPuncturedQuotient (Ideal.span {f}))
   exact ⟨_, ⟨asIso g⟩⟩
 
-/-- **Purity from a hypersurface section of a complete local ring.** Let `A` be a Noetherian local
-ring of depth at least three, complete along an `A`-regular element `f` of its maximal ideal. If
-purity holds for `A ⧸ (f)`, then it holds for `A`. -/
-theorem purityHolds_of_purityHolds_quotient_of_isAdicComplete (hf : IsSMulRegular A f)
-    [IsAdicComplete (Ideal.span {f}) A] (hdepth : 3 ≤ depth (ModuleCat.of A A))
-    (h : PurityHolds (A ⧸ Ideal.span {f})) : PurityHolds A :=
-  (purityHolds_iff A).mpr fun V ↦
-    extends_of_extends_quotient_of_isAdicComplete hf hdepth V ((purityHolds_iff _).mp h _)
-
 end Complete
+
+section Hypersurface
+
+variable {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A] {f : A}
+  [IsLocalRing (A ⧸ Ideal.span {f})]
+
+/-- **Local Lefschetz extension.** Let `A` be a Noetherian local ring of depth at least three and
+`f` an `A`-regular element of its maximal ideal. A finite étale cover of the punctured spectrum of
+`A` extends across the closed point as soon as its restriction to the punctured spectrum of
+`A ⧸ (f)` extends across the closed point of `Spec (A ⧸ (f))`. -/
+@[stacks 0BLM "for a regular element `f`"]
+theorem extends_of_extends_quotient_span_singleton (hf : IsSMulRegular A f)
+    (hdepth : 3 ≤ depth (ModuleCat.of A A))
+    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme)
+    (hV : ∃ Y₀ : FiniteEtaleScheme (Spec (.of (A ⧸ Ideal.span {f}))),
+      Nonempty ((restrictPunctured (A ⧸ Ideal.span {f})).obj Y₀ ≅
+        (restrictPuncturedQuotient (Ideal.span {f})).obj V)) :
+    ∃ Y : FiniteEtaleScheme (Spec (.of A)), Nonempty ((restrictPunctured A).obj Y ≅ V) := by
+  let Â := AdicCompletion (maximalIdeal A) A
+  let f' := algebraMap A Â f
+  have hfm : f ∈ maximalIdeal A := (mem_maximalIdeal f).mpr fun hu ↦
+    (Ideal.Quotient.nontrivial_iff.mp inferInstance) (Ideal.span_singleton_eq_top.mpr hu)
+  have hÂ : ((maximalIdeal A).map (algebraMap A Â)).radical = maximalIdeal Â := by
+    rw [← AdicCompletion.maximalIdeal_eq_map]
+    exact (maximalIdeal.isMaximal _).isPrime.radical
+  have hf'm : f' ∈ maximalIdeal Â := by
+    rw [AdicCompletion.maximalIdeal_eq_map]
+    exact Ideal.mem_map_of_mem _ hfm
+  -- The completion `Â` has depth at least three, `f` stays regular on it, and `Â` is complete
+  -- along `f`, so the complete case applies to `Â`.
+  have : IsLocalRing (Â ⧸ Ideal.span {f'}) := TauCeti.isLocalRing_quotient
+    fun h ↦ (mem_maximalIdeal f').mp hf'm (Ideal.span_singleton_eq_top.mp h)
+  have : IsAdicComplete (Ideal.span {f'}) Â := IsAdicComplete.span_singleton_of_mem hf'm
+  have hdepth' : 3 ≤ depth (ModuleCat.of Â Â) := by
+    rw [depth_eq_add_of_flat (R := A)]
+    exact hdepth.trans le_self_add
+  rw [extends_iff_completion_extends_of_two_le_depth (le_trans (by norm_num) hdepth) V]
+  refine extends_of_extends_quotient_of_isAdicComplete hf.of_flat hdepth' _ ?_
+  -- Pull the extension over `Spec (A ⧸ (f))` back to `Spec (Â ⧸ (f))`, through the square of
+  -- local rings `A → A ⧸ (f) → Â ⧸ (f)` and `A → Â → Â ⧸ (f)`.
+  let : Algebra (A ⧸ Ideal.span {f}) (Â ⧸ Ideal.span {f'}) :=
+    Ideal.Quotient.algebraQuotientOfLEComap ((Ideal.span_singleton_le_iff_mem _).mpr
+      (Ideal.mem_comap.mpr (Ideal.mem_span_singleton_self f')))
+  have : IsScalarTower A (A ⧸ Ideal.span {f}) (Â ⧸ Ideal.span {f'}) :=
+    .of_algebraMap_eq fun x ↦ by
+      rw [← Ideal.Quotient.mk_algebraMap]
+      exact (Ideal.quotientMap_mk ..).symm
+  have hq := radical_map_maximalIdeal_quotient (Ideal.span {f})
+  have hq' := radical_map_maximalIdeal_quotient (Ideal.span {f'})
+  have h₀ := (radical_map_maximalIdeal_iff_of_isScalarTower hq).mpr
+    ((radical_map_maximalIdeal_iff_of_isScalarTower hÂ).mp hq')
+  obtain ⟨Y₀', ⟨e⟩⟩ := extends_pullbackPunctured_of_extends h₀ hV
+  exact ⟨Y₀', ⟨e ≪≫ ((pullbackPuncturedComp hq h₀).symm ≪≫ pullbackPuncturedComp hÂ hq').app V⟩⟩
+
+/-- **Purity from a hypersurface section.** Let `A` be a Noetherian local ring of depth at least
+three and `f` an `A`-regular element of its maximal ideal. If purity holds for `A ⧸ (f)`, then it
+holds for `A`. -/
+theorem purityHolds_of_purityHolds_quotient_span_singleton (hf : IsSMulRegular A f)
+    (hdepth : 3 ≤ depth (ModuleCat.of A A)) (h : PurityHolds (A ⧸ Ideal.span {f})) :
+    PurityHolds A :=
+  (purityHolds_iff A).mpr fun V ↦
+    extends_of_extends_quotient_span_singleton hf hdepth V ((purityHolds_iff _).mp h _)
+
+end Hypersurface
 
 end TauCeti.IsLocalRing

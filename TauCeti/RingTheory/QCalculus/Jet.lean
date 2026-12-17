@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
+import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
 # Jets of finite q-products
@@ -80,8 +81,7 @@ theorem jet_gaussianBinomial_eq_jet_invOfUnit {R : Type*} [CommRing R]
       jet R D (invOfUnit (qPochhammer X X k) 1) := by
   have hG := jet_gaussianBinomial_add_mul_qPochhammer (R := R) (d := 1)
     (k := k) (m := m) (D := D) (by simpa using hD)
-  have hP := congrArg (jet R D)
-    (mul_invOfUnit (qPochhammer X X k : R⟦X⟧) 1 (by simp))
+  have hP := congrArg (jet R D) (qPochhammer_X_X_mul_invOfUnit (R := R) k)
   simp only [pow_one] at hG
   simp only [map_mul, map_one] at hP
   rw [← mul_one (jet R D (gaussianBinomial X (k + m) k)), ← hP,

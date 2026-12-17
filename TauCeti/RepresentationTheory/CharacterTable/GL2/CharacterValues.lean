@@ -9,7 +9,8 @@ module
 -- are computed here.
 public import TauCeti.RepresentationTheory.CharacterTable.GL2.Steinberg
 -- The fixed-coset counts are the content of every Steinberg proof below, and this module
--- re-exports `TauCeti.diagGL`, `TauCeti.jordanGL` and `TauCeti.GL2NonSplitTorusHom`, which occur
+-- re-exports `Matrix.GeneralLinearGroup.diagonal`, `TauCeti.jordanGL` and
+-- `TauCeti.GL2NonSplitTorusHom`, which occur
 -- in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 -- The boundary principal-series row is the general principal-series row at `α = β = 1`.
@@ -35,7 +36,7 @@ themselves, as they must be for a permutation character.
 
 That these four values determine the Steinberg character outright is a statement about the
 conjugacy classes, not about the representation: every element of `GL₂(𝔽_q)` is conjugate to one of
-the four representatives (`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`
+the four representatives (`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`
 classifies the classes by trace and determinant, and the elliptic normal form is the one that needs
 the quadratic extension), and a character is a class function. That exhaustion is
 `TauCeti.exists_isConj_normalForm` of
@@ -55,6 +56,11 @@ None of those eight values is a `simp` lemma. `TauCeti.character_GL2Steinberg` i
 so `simp` rewrites the left-hand side of each of them to a fixed-coset count, and then, `F` being
 finite, on to a `Fintype.card` by `Nat.card_eq_fintype_card`; so none of the eight is in
 `simp`-normal form.
+
+For a matrix with irreducible characteristic polynomial,
+`Matrix.GeneralLinearGroup.character_GL2Steinberg_of_irreducible_charpoly` simplifies its
+Steinberg character to `-1` before the fixed-coset expansion. This applies directly to every
+such matrix over a finite field.
 
 ## References
 
@@ -88,7 +94,7 @@ theorem character_GL2Steinberg_scalar (u : Fˣ) :
 /-- **The Steinberg character at a split semisimple element is `1`.** A diagonal matrix with
 distinct entries fixes exactly the two coordinate axes. -/
 theorem character_GL2Steinberg_diagGL {a b : Fˣ} (hab : a ≠ b) :
-    (GL2Steinberg F).character (diagGL ![a, b]) = 1 := by
+    (GL2Steinberg F).character (Matrix.GeneralLinearGroup.diagonal ![a, b]) = 1 := by
   rw [character_GL2Steinberg, GL2Borel.natCard_fixedCosets_diagGL hab]
   norm_num
 
@@ -132,7 +138,7 @@ theorem character_GL2PrincipalSeries_one_one_scalar (u : Fˣ) :
 
 /-- The boundary principal series has character `2` at a split semisimple element. -/
 theorem character_GL2PrincipalSeries_one_one_diagGL {a b : Fˣ} (hab : a ≠ b) :
-    (GL2PrincipalSeries F 1 1).character (diagGL ![a, b]) = 2 := by
+    (GL2PrincipalSeries F 1 1).character (Matrix.GeneralLinearGroup.diagonal ![a, b]) = 2 := by
   rw [character_GL2PrincipalSeries_diagGL _ _ hab]
   norm_num
 
@@ -156,3 +162,14 @@ theorem character_GL2PrincipalSeries_one_one_gl2NonSplitTorusHom {x : Eˣ}
 end Elliptic
 
 end TauCeti
+
+open TauCeti in
+/-- The Steinberg character on an element of `GL₂` over a finite field with irreducible
+characteristic polynomial has value `-1`. -/
+@[simp high]
+theorem Matrix.GeneralLinearGroup.character_GL2Steinberg_of_irreducible_charpoly {F : Type*}
+    [Field F] [Fintype F] (g : GL (Fin 2) F) (hg : Irreducible g.val.charpoly) :
+    (GL2Steinberg F).character g = -1 := by
+  rw [character_GL2Steinberg, GL2Borel.natCard_fixedCosets_eq_zero]
+  · simp
+  exact GL2Borel.conj_notMem_of_irreducible_charpoly hg

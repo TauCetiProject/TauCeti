@@ -18,7 +18,15 @@ Any finite idele `t` representing `I` gives its usual local divisibility criteri
 preimage of `Ô` under multiplication by `t⁻¹`; so `I Ô` is open and closed, and compact when the
 local integer rings are. A finite adele supported at one place `v` lies in `I Ô` exactly when its
 `v`-component has valuation at most `exp (-ord_v I)`
-(`IsDedekindDomain.FiniteAdeleRing.single_mem_finiteAdelicIdeal_iff`).
+(`IsDedekindDomain.FiniteAdeleRing.single_mem_finiteAdelicIdeal_iff`). Since `I Ô` is open and
+`K` is dense in `𝔸_f`, every finite adele differs from some `x ∈ K` by an element of `I Ô`, that
+is, `K + I Ô = 𝔸_f`
+(`IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_finiteAdelicIdeal`).
+
+## References
+
+* `exists_sub_algebraMap_mem_finiteAdelicIdeal` is based on
+  https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
 public section
@@ -160,6 +168,18 @@ theorem closure_image_algebraMap_fractionalIdeal (I : (FractionalIdeal R⁰ K)ˣ
   rw [hideal, Set.image_preimage_eq_inter_range]
   exact le_antisymm (closure_minimal Set.inter_subset_left (isClosed_finiteAdelicIdeal I))
     ((denseRange_algebraMap R K).open_subset_closure_inter (isOpen_finiteAdelicIdeal I))
+
+/-- **Approximation modulo an adelic ideal**: `K + I Ô` is the whole finite adele ring, that is,
+every finite adele differs from the diagonal image of some `x ∈ K` by an element of `I Ô`. For
+`I = R` this is `exists_sub_algebraMap_mem_integralAdeles`. -/
+theorem exists_sub_algebraMap_mem_finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ)
+    (a : 𝔸ᶠ[R, K]) : ∃ x : K, a - algebraMap K 𝔸ᶠ[R, K] x ∈ finiteAdelicIdeal I := by
+  have hopen : IsOpen ((fun y : 𝔸ᶠ[R, K] ↦ a - y) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K])) :=
+    (isOpen_finiteAdelicIdeal I).preimage (continuous_const.sub continuous_id)
+  have ha : a ∈ (fun y : 𝔸ᶠ[R, K] ↦ a - y) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
+    rw [Set.mem_preimage, sub_self, SetLike.mem_coe]
+    exact zero_mem _
+  exact (denseRange_algebraMap R K).exists_mem_open hopen ⟨a, ha⟩
 
 /-- **Local membership in an adelic ideal.** The finite adele supported at the single place `v`
 with `v`-component `x` lies in `I Ô` exactly when `x` lies in the `v`-adic completion of `I`, that

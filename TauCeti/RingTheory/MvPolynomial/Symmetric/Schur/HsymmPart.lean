@@ -49,6 +49,8 @@ whose size is fixed by how often the erased letter occurred.
   `TauCeti.prod_hsymm_eq_sum_diagramKostkaNumber_smul_schurPoly`, the same in a finite alphabet,
   and `TauCeti.prod_hsymm_eq_sum_coeff_schurPoly_smul_schurPoly`, with the exponents indexed by a
   second finite alphabet and the Kostka numbers read off as coefficients of Schur polynomials.
+* `TauCeti.hsymmPart_eq_prod_hsymm_rowLen`: `h_ν` is the product of the `h_{νᵢ}` over the rows of
+  the Young diagram of `ν`.
 * `TauCeti.hsymmPart_eq_sum_kostkaNumber_smul_schurPoly`: **`h_ν = ∑_μ K_{μν} s_μ`** for a partition
   `ν`, in a finite alphabet.
 * `TauCeti.coeff_hsymmPart`: the coefficient of `h_ν` at an arbitrary monomial `x^d` is
@@ -193,6 +195,14 @@ theorem prod_hsymm_eq_sum_coeff_schurPoly_smul_schurPoly {σ : Type*} [Fintype �
   rw [coeff_schurPoly, Finsupp.equivMapDomain_eq_mapDomain, ← Finsupp.mapDomain_comp,
     Function.comp_def]
 
+/-- **`h_μ` as a product over rows**: the product of the complete homogeneous symmetric
+polynomials of the parts of `μ` is the product of the `h_{μᵢ}` over the rows of the Young diagram
+of `μ`, one row for each part. -/
+theorem hsymmPart_eq_prod_hsymm_rowLen {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ}
+    (μ : n.Partition) :
+    hsymmPart σ R μ = ∏ i : Fin μ.parts.card, hsymm σ R ((ofPartition μ).rowLen i) := by
+  rw [hsymmPart, YoungDiagram.prod_rowLen_ofPartition]
+
 /-- **`h_ν = ∑_μ K_{μν} s_μ`.**  In a finite alphabet, the product `h_ν = h_{ν₁} ⋯ h_{ν_k}` of the
 complete homogeneous symmetric polynomials over the parts of a partition `ν` of `n` expands in the
 Schur polynomials of the partitions of `n`, with the Kostka numbers `K_{μν}` as coefficients.  This
@@ -201,19 +211,14 @@ groups. -/
 theorem hsymmPart_eq_sum_kostkaNumber_smul_schurPoly (σ : Type*) [Fintype σ] [DecidableEq σ]
     {n : ℕ} (ν : n.Partition) :
     hsymmPart σ R ν = ∑ μ : n.Partition, (kostkaNumber μ ν : R) • schurPoly σ R μ := by
-  -- Expand along the row lengths `l` of the shape of `ν`.
-  set l := (ofPartition ν).rowLens with hl
-  have hl_apply (i : Fin l.length) : rowLenWeight l.length (ofPartition ν) i = l[i.val] := by
-    rw [rowLenWeight_apply, ← YoungDiagram.getD_rowLens]
-    exact List.getD_eq_getElem l 0 i.isLt
-  have hdeg : (rowLenWeight l.length (ofPartition ν)).degree = n := by
-    rw [degree_rowLenWeight (by rw [hl, YoungDiagram.length_rowLens]), card_ofPartition]
-  have hprod : hsymmPart σ R ν = ∏ i, hsymm σ R (rowLenWeight l.length (ofPartition ν) i) := by
-    simp only [hl_apply]
-    rw [Fin.prod_univ_fun_getElem, hsymmPart, hl, YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-      ← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq]
-  rw [hprod, prod_hsymm_eq_sum_diagramKostkaNumber_smul_schurPoly _ hdeg,
-    mapDomain_rowLenWeight (by rw [hl, YoungDiagram.length_rowLens])]
+  -- Expand along the row lengths of the shape of `ν`, one letter for each part.
+  have hN := (YoungDiagram.colLen_zero_ofPartition ν).le
+  have hdeg : (rowLenWeight ν.parts.card (ofPartition ν)).degree = n := by
+    rw [degree_rowLenWeight hN, card_ofPartition]
+  have h := prod_hsymm_eq_sum_diagramKostkaNumber_smul_schurPoly (σ := σ) (R := R) _ hdeg
+  simp only [rowLenWeight_apply] at h
+  rw [hsymmPart_eq_prod_hsymm_rowLen, h,
+    mapDomain_rowLenWeight hN]
   simp only [kostkaNumber_def]
 
 /-- **The coefficients of `h_ν` are sums of products of Kostka numbers**: the coefficient of `h_ν`

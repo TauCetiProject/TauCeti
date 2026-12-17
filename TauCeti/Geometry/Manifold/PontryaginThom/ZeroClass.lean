@@ -293,7 +293,13 @@ theorem singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt
     (subset_univ _) _ hg₁ (hg.mono fun q hq _ ↦ hq) n u, ← TopPair.singularCohomologyMap_comp_apply,
     e]
 
-omit [CompactSpace S] [T2Space M] in
+end Normed
+
+section Estimate
+
+variable {V S M : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace S]
+  [TopologicalSpace M] {f : S → M} {τ : S × V → M}
+
 /-- **A transverse defining function of the core is close to the normal coordinate.** Let `τ` be a
 framed tube around `f` and let `G : M → V` vanish on the core. Suppose that near the zero section
 `v ↦ G (τ (x, v))` has real derivative `D (x, v)` at `v`, with `D` continuous at the points of the
@@ -309,7 +315,7 @@ theorem eventually_norm_sub_lt_of_hasFDerivAt (h : IsFramedTube f τ) {G : M →
   rw [h.apply_zero, hGf, sub_zero, hD₀, ContinuousLinearMap.id_apply] at hq
   linarith [norm_pos_iff.2 hq₀]
 
-end Normed
+end Estimate
 
 section Cap
 

@@ -174,6 +174,14 @@ theorem fundamentalMatrix_of_not_isUnit {κ : Kernel S S} {π : Measure S}
   rw [fundamentalMatrix_def, Matrix.nonsing_inv_apply_not_isUnit _
     (by rwa [← Matrix.isUnit_iff_isUnit_det]), zero_sub]
 
+/-- Where `1 - P + Π` is singular, the fundamental matrix sends every function `f` to the constant
+function `-E_π f`. -/
+theorem fundamentalMatrix_mulVec_of_not_isUnit {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (h : ¬IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    κ.fundamentalMatrix π *ᵥ f = fun _ => -∫ x, f x ∂π := by
+  ext x
+  simp [fundamentalMatrix_of_not_isUnit h, Matrix.neg_mulVec]
+
 section Identities
 
 /-- For a finite invariant measure `π` with `1 - P + Π` invertible, multiplying its inverse on

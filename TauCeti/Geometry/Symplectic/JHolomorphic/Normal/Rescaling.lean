@@ -10,11 +10,13 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
+public import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.NormalSegment
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Normal rescaling of an almost complex structure along a pseudoholomorphic curve
@@ -33,9 +35,11 @@ in the dilated coordinates is the pullback
 
 (`TauCeti.normalDilation J a`; for `a ≠ 0` it is `OpenPartialHomeomorph.pullbackEnd` along the
 dilation, `TauCeti.normalDilation_eq_pullbackEnd`, and the dilations compose,
-`TauCeti.normalDilation_normalDilation`). Writing `J` in blocks along `E × N`, the dilation
-multiplies the block `N → E` by `a` and divides the block `E → N` by `a`. The latter vanishes on
-the zero section, so its quotient by `a` converges to its normal derivative, and the limit is the
+`TauCeti.normalDilation_normalDilation`). For `a ≠ 0` the pullback of a family of almost complex
+structures is again one (`TauCeti.AlmostComplexStructure.normalDilation`). Writing `J` in blocks
+along `E × N`, the dilation multiplies the block `N → E` by `a` and divides the block `E → N` by
+`a`. The latter vanishes on the zero section, so its quotient by `a` converges to its normal
+derivative, and the limit is the
 **normal linearization** of `J` along the zero section (`TauCeti.normalLinearization J`):
 
 `J_N(z, W) (v, n) = (J_EE(z, 0) v,  ∂_W J_NE(z, 0)[W] v + J_NN(z, 0) n)`.
@@ -58,7 +62,9 @@ tubular map defined on a disk bundle. This file proves:
   (`TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilation_of_isOpen`;
   `TauCeti.tendstoUniformlyOn_normalDilation_of_isOpen` for the fields themselves when `J` is
   `C¹`, and `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilation`,
-  `TauCeti.tendstoUniformlyOn_normalDilation` for globally defined fields). The proof writes
+  `TauCeti.tendstoUniformlyOn_normalDilation` for globally defined fields), so those derivatives
+  are bounded on `K` uniformly in small `a`
+  (`TauCeti.exists_eventually_forall_norm_iteratedFDeriv_normalDilation_le`). The proof writes
   `δ_a^* J` through Hadamard's lemma as a field depending smoothly on `(a, z, W)` jointly,
   including `a = 0`, where its value is `J_N`. It is smooth on the open set
   `TauCeti.normalSegmentDomain Ω` of parameters whose normal segments from `(z, 0)` to `(z, a W)`
@@ -256,6 +262,43 @@ theorem normalDilation_apply_normalDilation_apply {J : E × N → E × N →L[�
   simp only [normalDilation_apply, hw, hJ, Prod.fst_neg, Prod.snd_neg, smul_neg,
     inv_smul_smul₀ ha]
   rfl
+
+/-- **The normal dilation of a family of almost complex structures.** For `a ≠ 0`, the pullback
+`δ_a^* J` of a family `J` of almost complex structures of `E × N` along the normal dilation
+`δ_a (z, W) = (z, a W)`: at `p` it is `S_a⁻¹ ∘ J(p.1, a p.2) ∘ S_a`, the transport
+(`TauCeti.AlmostComplexStructure.transport`) of `J(p.1, a p.2)` along `S_a⁻¹`. Its endomorphisms
+are the normal dilation `TauCeti.normalDilation` of those of `J`
+(`TauCeti.AlmostComplexStructure.toContinuousLinearMap_normalDilation`), and `δ_a` intertwines it
+with `J` (`TauCeti.AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply`). -/
+def AlmostComplexStructure.normalDilation (J : E × N → AlmostComplexStructure (E × N))
+    {a : ℝ} (ha : a ≠ 0) (p : E × N) : AlmostComplexStructure (E × N) :=
+  (J (p.1, a • p.2)).transport
+    ((LinearEquiv.refl ℝ E).prodCongr (LinearEquiv.smulOfNeZero ℝ N a ha)).symm
+
+@[simp]
+theorem AlmostComplexStructure.normalDilation_apply (J : E × N → AlmostComplexStructure (E × N))
+    {a : ℝ} (ha : a ≠ 0) (p v : E × N) :
+    normalDilation J ha p v =
+      ((J (p.1, a • p.2) (v.1, a • v.2)).1, a⁻¹ • (J (p.1, a • p.2) (v.1, a • v.2)).2) := by
+  simp [normalDilation, Units.smul_def]
+
+/-- The endomorphisms of the normal dilation of a family of almost complex structures are the
+normal dilations of the endomorphisms of the family. -/
+@[simp]
+theorem AlmostComplexStructure.toContinuousLinearMap_normalDilation [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ N] (J : E × N → AlmostComplexStructure (E × N)) {a : ℝ} (ha : a ≠ 0)
+    (p : E × N) :
+    LinearMap.toContinuousLinearMap (normalDilation J ha p).toLinearMap =
+      TauCeti.normalDilation (fun q ↦ LinearMap.toContinuousLinearMap (J q).toLinearMap) a p := by
+  ext v <;> simp [AlmostComplexStructure.normalDilation_apply, TauCeti.normalDilation_apply]
+
+/-- The normal dilation `δ_a (z, W) = (z, a W)` intertwines the normal dilation `δ_a^* J` of a
+family of almost complex structures with `J`: `δ_a ∘ (δ_a^* J)(p) = J(δ_a p) ∘ δ_a`. -/
+theorem AlmostComplexStructure.mk_fst_smul_snd_normalDilation_apply
+    (J : E × N → AlmostComplexStructure (E × N)) {a : ℝ} (ha : a ≠ 0) (p v : E × N) :
+    ((normalDilation J ha p v).1, a • (normalDilation J ha p v).2) =
+      J (p.1, a • p.2) (v.1, a • v.2) := by
+  rw [normalDilation_apply, smul_inv_smul₀ ha]
 
 /-- **The normal linearization is invariant under nonzero normal dilations**: its block `E → N`
 is linear in the normal coordinate and its other blocks do not depend on it. -/
@@ -755,6 +798,26 @@ theorem tendstoUniformlyOn_normalDilation (hJ : ContDiff ℝ 1 J)
     TendstoUniformlyOn (normalDilation J) (normalLinearization J) (𝓝[≠] 0) K :=
   tendstoUniformlyOn_normalDilation_of_isOpen isOpen_univ hJ.contDiffOn (fun z _ ↦ hJ₀ z) hK
     fun _ _ ↦ mem_univ _
+
+/-- **The normal dilations of `J` have uniformly bounded derivatives.** Let `J` be `Cⁿ` on an open
+set `Ω`, with `i + 1 ≤ n`, and let the zero section be `J`-holomorphic where it meets `Ω`. For every
+compact set `K` with `(z, 0) ∈ Ω` for `(z, W) ∈ K`, the `i`-th derivatives of `δ_a^* J` are bounded
+on `K` uniformly in `a` near `0`, `a ≠ 0`. -/
+theorem exists_eventually_forall_norm_iteratedFDeriv_normalDilation_le {Ω K : Set (E × N)}
+    {n : WithTop ℕ∞} {i : ℕ} (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ n J Ω)
+    (hJ₀ : ∀ z, (z, 0) ∈ Ω → ∀ v, (J (z, 0) (v, 0)).2 = 0) (hi : (i + 1 : WithTop ℕ∞) ≤ n)
+    (hK : IsCompact K) (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    ∃ M, ∀ᶠ a in 𝓝[≠] 0, ∀ p ∈ K, ‖iteratedFDeriv ℝ i (normalDilation J a) p‖ ≤ M := by
+  -- The limit `J_N` is `Cⁱ` on an open set containing `K`, so its `i`-th derivative is continuous
+  -- on `K`, and the derivatives of the dilations converge to it uniformly on `K`.
+  have hO : IsOpen {p : E × N | (p.1, 0) ∈ Ω} :=
+    hΩ.preimage (continuous_fst.prodMk continuous_const)
+  have hcont : ContinuousOn (iteratedFDeriv ℝ i (normalLinearization J)) K :=
+    (((contDiffOn_normalLinearization (m := i) hΩ hJ hi).continuousOn_iteratedFDerivWithin
+      le_rfl hO.uniqueDiffOn).congr fun _ hp ↦ (iteratedFDerivWithin_of_isOpen i hO hp).symm).mono
+        hKΩ
+  exact hK.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hcont continuous_snd
+    (tendstoUniformlyOn_iteratedFDeriv_normalDilation_of_isOpen hΩ hJ hJ₀ hi hK hKΩ)
 
 /-! ### The rate of convergence in `Cᵏ` -/
 

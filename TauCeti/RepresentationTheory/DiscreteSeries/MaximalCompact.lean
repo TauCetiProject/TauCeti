@@ -34,6 +34,9 @@ functions on `K` built from the product of principal minors
 * `TauCeti.Fock.maxCompact ε`: the maximal compact subgroup `K_ε` of `U(ε)`, a compact
   group (`TauCeti.Fock.isCompact_maxCompact`); every element of `K_ε` is `TauCeti.expU X` for
   some `X ∈ 𝔲(ε)` (`TauCeti.Fock.exists_expU_eq_maxCompact`).
+* `TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra`: an element of `U(ε)` lies in
+  `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`; in particular it
+  is then a unitary matrix (`TauCeti.Fock.mem_unitarySubgroup_of_signBlocks`).
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -57,6 +60,10 @@ the infimum of `U(ε)` and the unitary subgroup; `Subgroup.subgroupOfEquivOfLe` 
 source's Haar measure is Mathlib's `Measure.haarMeasure ⊤`; here it is the normalised
 Haar measure `TauCeti.haarProb` of the compact group `K_ε`, the unique Haar probability
 measure on it.
+
+`TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra` is adapted from `New.mem_maxCompactU`
+and `New.conjTranspose_mul_self_eq_one_iff_commute`
+(`src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`) of the same repository.
 
 The bounds `TauCeti.Fock.kTypeNormSq_pos` and `TauCeti.Fock.kTypeNormSq_le_one` are adapted
 from `New.HCParam.kTypeNormSq_pos` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) and
@@ -94,6 +101,23 @@ theorem mem_maxCompact_iff {g : GL ι ℂ} :
 theorem maxCompact_le_unitaryGroup : maxCompact ε ≤ unitaryGroup ε :=
   inf_le_left
 
+/-- **`K_ε` is the block-diagonal part of `U(ε)`.** An element `g` of `U(ε)` lies in `K_ε` if and
+only if it is block diagonal, that is, its matrix commutes with `diag ε`
+(`TauCeti.Fock.mem_blockDiagonalSubalgebra`). -/
+theorem mem_maxCompact_iff_mem_blockDiagonalSubalgebra {g : GL ι ℂ} (hg : g ∈ unitaryGroup ε) :
+    g ∈ maxCompact ε ↔ (g : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε := by
+  rw [mem_maxCompact_iff, and_iff_right hg, mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
+    mem_blockDiagonalSubalgebra]
+  exact Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hg
+
+variable {ε} in
+/-- An element of `U(ε)` that does not mix the signs of `ε` is a unitary matrix. -/
+theorem mem_unitarySubgroup_of_signBlocks (g : unitaryGroup ε)
+    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0) :
+    (g : GL ι ℂ) ∈ unitarySubgroup (GL ι ℂ) :=
+  ((mem_maxCompact_iff ε).1 ((mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε g.property).2
+    (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hg))).2
+
 /-- **`K_ε` is compact**: it is a closed subset of the compact unitary group. -/
 theorem isCompact_maxCompact : IsCompact (maxCompact ε : Set (GL ι ℂ)) := by
   rw [maxCompact, Subgroup.coe_inf]
@@ -121,7 +145,7 @@ theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
   obtain ⟨L, h_skew, h_exp_log, h_comm_all⟩ :=
     Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup h_unitary
   have h_comm_ε : Commute (k.val : Matrix ι ι ℂ) (signMatrix ε) :=
-    (commute_unitary_iff_star_left_conjugate h_unitary).2 (Matrix.mem_unitaryGroupOf_iff.1 hk.1)
+    (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hk.1).1 h_unitary
   have h_lie : L ∈ Matrix.unitaryLieAlgebraOf (signMatrix ε) := by
     rw [Matrix.mem_unitaryLieAlgebraOf_iff, h_skew, Matrix.neg_mul, (h_comm_all _ h_comm_ε).eq]
   exact ⟨⟨L, h_lie⟩, Subtype.ext (Units.ext (by simpa [TauCeti.coe_expU] using h_exp_log)),

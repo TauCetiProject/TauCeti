@@ -46,10 +46,15 @@ vector bundles, as the fixed points of conjugation on the complex ones.
   `u ↦ L ∘ u`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_postcompCLM_re_le`: the real part
   `(u + conj u) / 2` of a complex Schwartz function has `H^{s,p}` norm at most that of `u`.
+* `BesselPotentialSpace.ofRealReCLM`: the real part `u ↦ (u + conj u) / 2` on `H^{s,p}(E)`, as a
+  real-linear operator, with `BesselPotentialSpace.ofRealReCLM_toBesselPotentialSpaceCLM`.
 * `TemperedDistribution.MemSobolev.conjPostcompCLM`: `L` preserves `H^{s,p}` tempered
   distributions.
 * `TemperedDistribution.MemSobolev.compLp_conj`: applying `L` to the values of an `Lᵖ` function
   in `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`.
+* `TemperedDistribution.MemSobolev.of_ae_eq_conj` and
+  `TemperedDistribution.MemSobolev.norm_toBesselPotentialSpace_of_ae_eq_conj`: complex
+  conjugation preserves `H^s` membership and the `H^s` norm of an `L²` function.
 * `TemperedDistribution.MemSobolev.ofReal_compLp`: so does a real-linear functional `ℓ`, read as a
   complex-valued function: `ℓ` is the real part of the complex-linear functional
   `StrongDual.extendRCLike ℓ`, and the real part of `z` is `(z + conj z) / 2`.
@@ -167,6 +172,18 @@ theorem SchwartzMap.toBesselPotentialSpaceCLM_conjPostcompCLM {s : ℝ} {p : ℝ
   rw [toDistr_toBesselPotentialSpaceCLM, BesselPotentialSpace.toDistr_conjPostcomp,
     toDistr_toBesselPotentialSpaceCLM, conjPostcompCLM_toTemperedDistributionCLM_eq]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+open Complex in
+/-- The real part `x ↦ (u x).re` of a complex Schwartz function `u`, as a complex Schwartz function,
+is `(u + conj u) / 2`. -/
+theorem SchwartzMap.postcompCLM_ofRealCLM_comp_reCLM_eq_add_conjCLM (u : 𝓢(E, ℂ)) :
+    postcompCLM (ofRealCLM ∘L reCLM) u = (2⁻¹ : ℂ) • (u + conjCLM u) := by
+  ext1 x
+  simp only [postcompCLM_apply, ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply,
+    smul_apply, add_apply, conjCLM_apply, smul_eq_mul, add_conj]
+  push_cast
+  ring
+
 open Complex in
 /-- **The real part does not increase the `H^{s,p}` norm.** For every real order `s` and
 `1 ≤ p ≤ ∞`, the real part `x ↦ (u x).re` of a complex Schwartz function `u`, as a complex Schwartz
@@ -176,16 +193,10 @@ theorem SchwartzMap.norm_toBesselPotentialSpaceCLM_postcompCLM_re_le {s : ℝ} {
     ‖toBesselPotentialSpaceCLM s p (postcompCLM (ofRealCLM ∘L reCLM) u)‖ ≤
       ‖toBesselPotentialSpaceCLM s p u‖ := by
   -- The real part is `(u + conj u) / 2`, and conjugation is isometric on `H^{s,p}`.
-  have h : postcompCLM (ofRealCLM ∘L reCLM) u = (2⁻¹ : ℂ) • (u + conjCLM u) := by
-    ext1 x
-    simp only [postcompCLM_apply, ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply,
-      smul_apply, add_apply, conjCLM_apply, smul_eq_mul, add_conj]
-    push_cast
-    ring
   have hconj : ‖toBesselPotentialSpaceCLM s p (conjCLM u)‖ = ‖toBesselPotentialSpaceCLM s p u‖ := by
     rw [conjCLM_eq_conjPostcompCLM, toBesselPotentialSpaceCLM_conjPostcompCLM,
       BesselPotentialSpace.norm_conjPostcomp_apply _ fun z ↦ by simp]
-  rw [h, map_smul, map_add, norm_smul]
+  rw [postcompCLM_ofRealCLM_comp_reCLM_eq_add_conjCLM, map_smul, map_add, norm_smul]
   calc ‖(2⁻¹ : ℂ)‖ * ‖toBesselPotentialSpaceCLM s p u + toBesselPotentialSpaceCLM s p (conjCLM u)‖
       ≤ 2⁻¹ * (‖toBesselPotentialSpaceCLM s p u‖ +
           ‖toBesselPotentialSpaceCLM s p (conjCLM u)‖) := by
@@ -195,6 +206,44 @@ theorem SchwartzMap.norm_toBesselPotentialSpaceCLM_postcompCLM_re_le {s : ℝ} {
     _ = ‖toBesselPotentialSpaceCLM s p u‖ := by
         rw [hconj]
         ring
+
+namespace BesselPotentialSpace
+
+variable (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The **real part** `u ↦ (u + conj u) / 2` on the Bessel-potential space `H^{s,p}(E)`, for every
+real order `s`, as a real-linear endomorphism: the analogue of `Complex.ofRealCLM ∘L Complex.reCLM`
+on `ℂ`. On Schwartz functions it takes the real part of the values
+(`BesselPotentialSpace.ofRealReCLM_toBesselPotentialSpaceCLM`). -/
+def ofRealReCLM : H^{s, p}(E) →L[ℝ] H^{s, p}(E) where
+  toFun u := (2⁻¹ : ℂ) • (u + conjPostcomp E s p (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u)
+  map_add' u v := by
+    rw [map_add, ← smul_add]
+    congr 1
+    abel
+  map_smul' a u := by
+    rw [RingHom.id_apply, ← Complex.coe_smul, map_smulₛₗ, Complex.conj_ofReal, ← smul_add,
+      ← Complex.coe_smul, smul_comm]
+  cont := continuous_const_smul _ |>.comp (continuous_id.add (map_continuous _))
+
+/-- The real part on `H^{s,p}(E)` is `(u + conj u) / 2`. -/
+theorem ofRealReCLM_apply (u : H^{s, p}(E)) :
+    ofRealReCLM s p u =
+      (2⁻¹ : ℂ) • (u + conjPostcomp E s p (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u) :=
+  (rfl)
+
+/-- On a Schwartz function `u`, the real part on `H^{s,p}(E)` is the Schwartz function
+`x ↦ (u x).re`. -/
+@[simp]
+theorem ofRealReCLM_toBesselPotentialSpaceCLM (u : 𝓢(E, ℂ)) :
+    ofRealReCLM s p (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s p
+        (SchwartzMap.postcompCLM (Complex.ofRealCLM ∘L Complex.reCLM) u) := by
+  rw [SchwartzMap.postcompCLM_ofRealCLM_comp_reCLM_eq_add_conjCLM, map_smul, map_add,
+    SchwartzMap.conjCLM_eq_conjPostcompCLM, SchwartzMap.toBesselPotentialSpaceCLM_conjPostcompCLM,
+    ofRealReCLM_apply]
+
+end BesselPotentialSpace
 
 namespace TemperedDistribution
 
@@ -239,5 +288,34 @@ theorem MemSobolev.ofReal_compLp (hu : MemSobolev s p (u : 𝓢'(E, F))) (ℓ : 
     ring
   rw [heq, Lp.toTemperedDistribution_smul, Lp.toTemperedDistribution_add]
   exact (hL.add hc).smul _
+
+/-- An `L²` function that agrees almost everywhere with `conj u` is `star u` in `Lp`. -/
+private theorem eq_star_of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}
+    (hu' : u' =ᵐ[volume] fun x ↦ conj (u x)) : u' = star u :=
+  Lp.ext (hu'.trans (Lp.coeFn_star u).symm)
+
+/-- **`H^s` is closed under complex conjugation.** If an `L²` function `u` lies in `H^s`, so does
+every `L²` function agreeing almost everywhere with `conj u`. -/
+theorem MemSobolev.of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}
+    (hu : MemSobolev s 2 (u : 𝓢'(E, ℂ))) (hu' : u' =ᵐ[volume] fun x ↦ conj (u x)) :
+    MemSobolev s 2 (u' : 𝓢'(E, ℂ)) := by
+  have hc := hu.compLp_conj (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+  rw [Lp.starL_compLp] at hc
+  rwa [eq_star_of_ae_eq_conj hu']
+
+/-- **Complex conjugation is an isometry of `H^s`.** Let `u` be an `L²` function in `H^s`, and `u'`
+an `L²` function agreeing almost everywhere with `conj u`. Then `u'` has the same `H^s` norm as
+`u`. -/
+theorem MemSobolev.norm_toBesselPotentialSpace_of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}
+    (hu : MemSobolev s 2 (u : 𝓢'(E, ℂ))) (hu' : u' =ᵐ[volume] fun x ↦ conj (u x)) :
+    ‖(hu.of_ae_eq_conj hu').toBesselPotentialSpace‖ = ‖hu.toBesselPotentialSpace‖ := by
+  -- `u'` is the conjugate-linear postcomposition of `u` with `conj`.
+  have h : (hu.of_ae_eq_conj hu').toBesselPotentialSpace = BesselPotentialSpace.conjPostcomp E s 2
+      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap hu.toBesselPotentialSpace := by
+    ext1
+    rw [(hu.of_ae_eq_conj hu').toBesselPotentialSpace_toDistr,
+      BesselPotentialSpace.toDistr_conjPostcomp, hu.toBesselPotentialSpace_toDistr,
+      conjPostcompCLM_toTemperedDistribution_eq, Lp.starL_compLp, eq_star_of_ae_eq_conj hu']
+  rw [h, BesselPotentialSpace.norm_conjPostcomp_apply _ (fun x ↦ by simp)]
 
 end TemperedDistribution

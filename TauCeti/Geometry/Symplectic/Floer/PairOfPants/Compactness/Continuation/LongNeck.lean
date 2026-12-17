@@ -92,7 +92,11 @@ In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 In each case the neck positions need not be bounded. The parts of the ends between the
 truncation and the translated windows, where Floer cylinders of the inner Hamiltonians break off,
 and the bubbles at the bubbling points are not treated here. The regularity of the limits is
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`, the
+Floer cylinders breaking off on either side of the necks are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Breaking`, and the
+continuation cylinders on the whole necks are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Neck`.
 
 ## References
 
@@ -258,7 +262,7 @@ theorem floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncat
 least `2`, the energy density of `u ∘ χ`, for the translation `χ` by `ℓ ≥ 0` along `q`, for the
 datum with every neck at `c` is integrable, for a map `u` of class `C¹` on `S`. -/
 theorem integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
-    [I.Boundaryless] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
+    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (c : ℝ) {q : Puncture}

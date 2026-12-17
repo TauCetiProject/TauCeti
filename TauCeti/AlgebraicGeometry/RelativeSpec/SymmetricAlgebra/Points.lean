@@ -224,7 +224,7 @@ theorem relativeSpecSymmetricAlgebraTildeHomEquiv_comp_relativeSpecSymmetricAlge
   -- the cancellation is a term: rewriting cannot build motives across `MorphismProperty.Over`
   have h : (p ≫ (relativeSpecSymmetricAlgebraTildeIsoSpec M).inv).left ≫
       (relativeSpecSymmetricAlgebraTildeIso M).hom.left = p.left :=
-    (Over.comp_left _ _ _ _ _).symm.trans (congrArg Over.Hom.left
+    (Over.comp_left _ _).symm.trans (congrArg Over.Hom.left
       (((relativeSpecSymmetricAlgebraTildeIsoSpec M).comp_inv_eq (f := p)).1 rfl)).symm
   rw [h]
   exact (ConcreteCategory.congr_hom (Scheme.ΓSpecIso _).hom_inv_id _).symm

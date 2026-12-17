@@ -10,10 +10,10 @@ public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Data.Fin.Tuple.Reflection
-import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.ThreeDimensional
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # Algebraic curvature tensors in dimension three
@@ -181,26 +181,19 @@ theorem exists_norm_eq_one_inner_curvatureEndomorphism_add_inner_eq_ricci_of_ant
   classical
   -- The trace of `R` is the sum of its diagonal values on any orthonormal triple of bivectors.
   have h₃ : finrank ℝ (⋀[ℝ]^2 V) = Fintype.card (Fin 3) := by
-    rw [exteriorPower.finrank_eq, hV]; rfl
+    simp [exteriorPower.finrank_eq_three_of_finrank_eq_three hV]
   have htrace {x y z : ⋀[ℝ]^2 V} (h : Orthonormal ℝ ![x, y, z]) :
       LinearMap.trace ℝ _ (curvatureEndomorphism r) = ⟪curvatureEndomorphism r x, x⟫ +
         ⟪curvatureEndomorphism r y, y⟫ + ⟪curvatureEndomorphism r z, z⟫ := by
-    let B := (basisOfOrthonormalOfCardEqFinrank h h₃.symm).toOrthonormalBasis
-      (by rwa [coe_basisOfOrthonormalOfCardEqFinrank])
+    obtain ⟨B, hB⟩ := h.exists_orthonormalBasis_coe_eq h₃
     rw [LinearMap.trace_eq_sum_inner _ B, Fin.sum_univ_three]
-    simp [B, real_inner_comm]
+    simp [hB, real_inner_comm]
   -- A unit bivector `ω₃` orthogonal to `ω₁` and `ω₂`.
   obtain ⟨ω₃, hω₃, hω₃o⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank (𝕜 := ℝ)
     ({ω₁, ω₂} : Finset (⋀[ℝ]^2 V)) (by rw [h₃]; exact Finset.card_le_two.trans_lt (by simp))
   -- The skew map `u ↦ u ⌟ ω₃` of the odd-dimensional space `V` kills some unit vector, which
   -- starts an orthonormal basis `b` of `V`; then `b₀ ∧ b₁` and `b₀ ∧ b₂` are orthogonal to `ω₃`.
-  obtain ⟨u, hu₀, hu⟩ := exists_ne_zero_apply_eq_zero_of_skew_of_odd_finrank
-    (f := twoVectorContraction ω₃) (inner_twoVectorContraction_apply_left _) (by rw [hV]; decide)
-  obtain ⟨b, hbu⟩ := exists_orthonormalBasis_fin_apply_zero_eq (n := 2) hV
-    (show ‖‖u‖⁻¹ • u‖ = 1 by simpa using norm_smul_inv_norm (𝕜 := ℝ) hu₀)
-  have hb₃ : twoVectorContraction ω₃ (b 0) = 0 := by simp [hbu, hu]
-  have hperp (j : Fin 3) : ⟪ω₃, exteriorPower.ιMulti ℝ 2 ![b 0, b j]⟫ = 0 := by
-    rw [← inner_twoVectorContraction_apply, hb₃, inner_zero_left]
+  obtain ⟨b, hperp⟩ := exteriorPower.exists_orthonormalBasis_inner_ιMulti_eq_zero hV ω₃
   -- Computing the trace of `R` in the orthonormal triples `ω₃, ω₁, ω₂` and
   -- `ω₃, b₀ ∧ b₁, b₀ ∧ b₂`, the common term `⟪R ω₃, ω₃⟫` cancels.
   have h₁₂ : Orthonormal ℝ ![ω₃, ω₁, ω₂] := by

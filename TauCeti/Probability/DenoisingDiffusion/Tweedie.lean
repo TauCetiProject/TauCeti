@@ -64,6 +64,7 @@ The noise form writes the score of the law of `Y` as a conditional expectation o
 * `TauCeti.Probability.condExp_ae_eq_denoiser`: `E[X | Y] = m(Y)` for integrable `X`, with `m` the
   denoiser.
 * `TauCeti.Probability.tweedie_noise`: `E[Z | Y] = -s ∇ log p(Y)`.
+* `TauCeti.Probability.memLp_noisyScore`: `∇ log p(Y)` is square integrable.
 * `TauCeti.Probability.tweedie`: `E[X | Y] = c⁻¹ (Y + s² ∇ log p(Y))`.
 * `TauCeti.Probability.tweedie_covariance`: `E[W ⊗ W | Y] = (s² / c²) (1 + s² D(∇ log p)(Y))`.
 
@@ -285,6 +286,21 @@ theorem tweedie_noise (hX : HasLaw X μ₀ P) (hZ : HasLaw Z (stdGaussian (Eucli
   simp_rw [smul_comm _ s⁻¹]
   rw [integral_smul, noisyScore_eq_integral hs, smul_smul (-s), hcoef, smul_comm]
 
+/-- **The score of the observation is square integrable.** If `X` has law `μ₀`, `Z` is a standard
+Gaussian vector independent of `X`, both are measurable and `s ≠ 0`, then `∇ log p(Y)` is square
+integrable, where `Y = c • X + s • Z` and `p` is the density of `Y`: by the noise form of Tweedie's
+formula it is `-s⁻¹ E[Z | Y]`. No moment assumption on `μ₀` is needed. -/
+theorem memLp_noisyScore (hX : HasLaw X μ₀ P)
+    (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
+    (hZm : Measurable Z) (hs : s ≠ 0) :
+    MemLp (fun ω ↦ noisyScore μ₀ c s (c • X ω + s • Z ω)) 2 P := by
+  have := hZ.isProbabilityMeasure
+  refine (((hZ.memLp IsGaussian.memLp_two_id).condExp
+    (m := MeasurableSpace.comap (fun ω ↦ c • X ω + s • Z ω) inferInstance)
+    one_le_two).const_smul (-s⁻¹)).ae_eq ?_
+  filter_upwards [tweedie_noise (c := c) hX hZ hXZ hXm hZm hs] with ω hω
+  simp [hω, smul_smul, hs]
+
 /-- **Tweedie's formula.** If `X` is integrable with law `μ₀`, `Z` is a standard Gaussian vector
 independent of `X`, both are measurable, `c ≠ 0` and `s ≠ 0`, then the conditional expectation of
 the signal given the observation `Y = c • X + s • Z` is `E[X | Y] = c⁻¹ (Y + s² ∇ log p(Y))`
@@ -329,11 +345,8 @@ theorem tweedie_covariance (hX : HasLaw X μ₀ P)
     rw [noisyScore_eq_denoiser hs, smul_smul s, show s * (s ^ 2)⁻¹ = s⁻¹ by field_simp]
     match_scalars <;> field_simp
     ring
-  have hscore : MemLp (fun ω ↦ s • noisyScore μ₀ c s (Y ω)) 2 P := by
-    refine ((hZ.memLp IsGaussian.memLp_two_id).condExp (m := MeasurableSpace.comap Y inferInstance)
-      one_le_two).neg.ae_eq ?_
-    filter_upwards [tweedie_noise hX hZ hXZ hXm hZm hs] with ω hω
-    rw [Pi.neg_apply, hω, neg_smul, neg_neg]
+  have hscore : MemLp (fun ω ↦ s • noisyScore μ₀ c s (Y ω)) 2 P :=
+    (memLp_noisyScore hX hZ hXZ hXm hZm hs).const_smul s
   have hW2 : MemLp W 2 P := by
     rw [hWZ]
     exact ((hZ.memLp IsGaussian.memLp_two_id).add hscore).const_smul (-(s / c))

@@ -22,9 +22,10 @@ of a dart back to its source passes through the dart or its reverse
 
 An acyclic graph has no loop, hence no dart at all when it has at most one vertex, and no two
 darts with the same endpoints, so the target map identifies the outgoing darts at any vertex with
-its adjacent vertices and a finite set of vertices induces finitely many darts. A
-restriction `Γ.restrict S hS` is acyclic exactly when no nonempty reduced closed path of `Γ` has
-all its darts in `S`.
+its adjacent vertices and a finite set of vertices induces finitely many darts; in particular an
+acyclic graph with finitely many vertices has finitely many darts
+(`SerreGraph.IsAcyclic.finite_E`). A restriction `Γ.restrict S hS` is acyclic exactly when no
+nonempty reduced closed path of `Γ` has all its darts in `S`.
 
 A morphism `f : Γ → Δ` that is locally injective, in the sense that two darts with a common source
 and the same image are equal, maps reduced paths to reduced paths. So its source is acyclic when its
@@ -164,6 +165,13 @@ theorem IsAcyclic.finite_inducedDarts (h : Γ.IsAcyclic) {C : Set Γ.V} (hC : C.
       h.eq_of_src_eq_of_tgt_eq (congrArg Prod.fst hef) (congrArg Prod.snd hef)
   rintro _ ⟨e, he, rfl⟩
   exact mem_inducedDarts_iff.mp he
+
+variable {Γ} in
+/-- An acyclic graph with finitely many vertices has finitely many darts: a dart is determined by
+its endpoints. -/
+theorem IsAcyclic.finite_E [Finite Γ.V] (h : Γ.IsAcyclic) : Finite Γ.E :=
+  Finite.of_injective (fun e => (Γ.src e, Γ.tgt e)) fun _ _ hef =>
+    h.eq_of_src_eq_of_tgt_eq (congrArg Prod.fst hef) (congrArg Prod.snd hef)
 
 /-- A graph is acyclic exactly when any two reduced paths with the same endpoints are equal. -/
 theorem isAcyclic_iff_eq_of_isReduced : Γ.IsAcyclic ↔

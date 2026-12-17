@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Upper halves of open planar sets
@@ -31,7 +32,9 @@ closed upper part of a conjugation-invariant open set
 conjugation-invariant open set lies in a conjugation-invariant open set with compact closure inside
 it (`TauCeti.exists_mapsTo_conj_between_and_isCompact_closure`). If the closure of `U` lies in `Ω`,
 the closure of `U ∩ {0 ≤ im}` lies in `Ω ∩ {0 ≤ im}`
-(`TauCeti.closure_inter_setOf_im_nonneg_subset`). A local property holds on
+(`TauCeti.closure_inter_setOf_im_nonneg_subset`), so if moreover the closure of `U` is compact,
+`U ∩ {0 ≤ im}` lies in an open set with compact closure in any open set containing `Ω ∩ {0 ≤ im}`
+(`TauCeti.exists_inter_setOf_im_nonneg_subset_and_isCompact_closure`). A local property holds on
 `Ω ∩ {0 ≤ im}` once it holds on the upper half of `Ω` and on the half-discs centred on the real
 axis (`TauCeti.inter_setOf_im_nonneg_induction`). A function continuous on `Ω ∩ {0 ≤ im}` and
 zero on `Ω ∩ ℝ` is uniformly small near the axis on compact sets
@@ -153,6 +156,19 @@ theorem closure_inter_setOf_im_nonneg_subset {Ω U : Set ℂ} (hUΩ : closure U 
   (closure_minimal (Set.inter_subset_inter_left _ subset_closure)
     (isClosed_closure.inter (Complex.isClosed_setOfPred_le_im 0))).trans
     (Set.inter_subset_inter_left _ hUΩ)
+
+/-- If `Ω₁ ∩ {0 ≤ im} ⊆ Ω₂` for an open `Ω₂`, the closed upper part `U ∩ {0 ≤ im}` of a set `U` with
+compact closure in `Ω₁` lies in an open set with compact closure in `Ω₂`. -/
+theorem exists_inter_setOf_im_nonneg_subset_and_isCompact_closure {Ω₁ : Set ℂ} {Ω₂ : Opens ℂ}
+    (hΩ : Ω₁ ∩ {z | 0 ≤ z.im} ⊆ Ω₂) {U : Set ℂ} (hUc : IsCompact (closure U))
+    (hUΩ : closure U ⊆ Ω₁) :
+    ∃ W : Opens ℂ, U ∩ {z | 0 ≤ z.im} ⊆ W ∧ closure (W : Set ℂ) ⊆ Ω₂ ∧
+      IsCompact (closure (W : Set ℂ)) :=
+  (Opens.exists_between_and_isCompact_closure
+    (hUc.of_isClosed_subset isClosed_closure (closure_mono Set.inter_subset_left))
+    ((closure_inter_setOf_im_nonneg_subset hUΩ).trans hΩ)).imp
+    fun _ h => ⟨subset_closure.trans h.1, h.2⟩
+
 /-- **Induction on half-discs.** A property `P` of subsets of `ℂ` holds on `Ω ∩ {0 ≤ im}` if it
 can be checked on relative neighbourhoods of each point, and holds on the upper half
 `Ω ∩ {0 < im}` and on the half-discs `ball x r ∩ {0 ≤ im}` centred on the real axis inside `Ω`. -/

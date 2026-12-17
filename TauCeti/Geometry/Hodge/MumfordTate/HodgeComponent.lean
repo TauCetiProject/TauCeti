@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Geometry.Hodge.MumfordTate.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The Hodge components of the representation of `S` of a Hodge structure

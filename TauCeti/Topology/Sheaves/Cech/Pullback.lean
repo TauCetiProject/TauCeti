@@ -15,7 +15,10 @@ public import Mathlib.CategoryTheory.Limits.Lattice
 For a continuous map `f : X ⟶ Y` and a morphism of presheaves `α : P ⟶ f_* Q`,
 `TopCat.Hom.cechComplexPullback` sends the Čech complex of `P` for a family `U` to the Čech
 complex of `Q` for the inverse-image family. It uses the native tuple complex,
-including repeated indices and empty intersections. No covering condition is needed.
+including repeated indices and empty intersections. No covering condition is needed. On each
+tuple it applies the coefficient map (`TopCat.Hom.cechComplexPullback_f_π`), also when followed by
+a refinement of the inverse-image family
+(`TopCat.Hom.cechComplexPullback_comp_cechComplexMap_f_π`).
 
 The map commutes with actual refinement functions, with the homotopies between the maps
 induced by two refinement functions, and with coefficient morphisms, and it is an isomorphism when
@@ -102,6 +105,26 @@ theorem cechComplexPullback_f_π
     rw [← Q.map_comp, ← op_comp, IsIso.hom_inv_id, op_id, Q.map_id]
   exact ((Category.assoc _ _ _).trans <| (Pi.π _ a ≫=
     ((Category.assoc _ _ _).trans ((α.app _ ≫= hc).trans (Category.comp_id _))))).symm
+
+/-- On each tuple, pullback followed by a refinement `φ` of the inverse-image family applies the
+coefficient map on the tuple `φ.f ∘ a`, identifies the inverse image of the intersection with the
+intersection of the inverse images, and restricts along the product of the `φ.φ (a j)`. -/
+@[reassoc]
+theorem cechComplexPullback_comp_cechComplexMap_f_π
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) {κ : Type u} {W : κ → Opens X}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))
+    (n : ℕ) (a : Fin (n + 1) → κ) :
+    (cechComplexPullback f U α ≫ cechComplexMap Q φ).f n ≫ Pi.π _ a =
+      Pi.π _ (φ.f ∘ a) ≫ α.app (op (∏ᶜ fun j ↦ U (φ.f (a j)))) ≫
+        Q.map (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (a j)))).op ≫
+          Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op := by
+  -- compose the factor equations as terms, as the projections of the two complexes are only
+  -- definitionally equal
+  have h₁ := (cechComplexPullback f U α).f n ≫= cechComplexMap_f_π Q φ n a
+  have h₂ := cechComplexPullback_f_π_assoc f U α n (φ.f ∘ a)
+    (Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op)
+  exact (Category.assoc _ _ _).trans (h₁.trans ((Category.assoc _ _ _).symm.trans
+    (h₂.trans ((Category.assoc _ _ _).trans (_ ≫= Category.assoc _ _ _)))))
 
 /-- Pullback along an isomorphism of coefficients is an isomorphism of Čech complexes. -/
 instance isIso_cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] :

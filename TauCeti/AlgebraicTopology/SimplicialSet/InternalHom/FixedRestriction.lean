@@ -55,8 +55,9 @@ constant family at `a` on `A ⊗ Z`. -/
 lemma range_le_fixedRestriction_iff (φ : Z ⟶ ihomOver q p) :
     Subcomplex.range φ ≤ fixedRestriction i a ↔
       i ▷ Z ≫ (homEquiv φ).val = fst A Z ≫ a.val := by
-  rw [fixedRestriction, range_le_fiber_iff, ← (homEquiv (p := q) (f := i ≫ p)).injective.eq_iff,
-    Subtype.ext_iff, homEquiv_comp_pre_coe, homEquiv_const_coe]
+  rw [fixedRestriction_eq_fiber, range_le_fiber_iff,
+    ← (homEquiv (p := q) (f := i ≫ p)).injective.eq_iff, Subtype.ext_iff, homEquiv_comp_pre_coe]
+  simp
 
 /-- A relative simplex has fixed restriction exactly when its corresponding family on
 `X ⊗ Δ[n]` restricts to the constant family at `a` on `A ⊗ Δ[n]`. -/
@@ -65,21 +66,18 @@ lemma mem_fixedRestriction_obj_iff {n : ℕ} (σ : (ihomOver q p : SSet) _⦋n�
     σ ∈ (fixedRestriction i a).obj (op ⦋n⦌) ↔
       i ▷ Δ[n] ≫ (objEquiv σ).val = fst A Δ[n] ≫ a.val := by
   have h := range_le_fixedRestriction_iff i a (yonedaEquiv.symm σ)
-  rw [Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply, Subcomplex.ofSimplex_le_iff,
-    homEquiv_apply_coe, yonedaEquiv_symm_comp, ← ihomObjEquiv_apply] at h
-  -- The subcomplex inclusion sends a relative simplex to its underlying simplex.
-  have hι : (ihomOver q p).ι.app _ σ = σ.val := rfl
-  rwa [hι, ← objEquiv_apply_coe] at h
+  simp only [Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply, Subcomplex.ofSimplex_le_iff,
+    homEquiv_apply_coe, yonedaEquiv_symm_comp, Subfunctor.ι_app] at h
+  simpa [objEquiv_apply_coe, ihomObjEquiv_apply] using h
 
 /-- Vertices with fixed restriction are precisely relative maps extending `a`. -/
 @[simp]
 lemma mem_fixedRestriction_obj_zero_iff (v : (ihomOver q p : SSet) _⦋0⦌) :
     v ∈ (fixedRestriction i a).obj (op ⦋0⦌) ↔
       i ≫ (obj₀Equiv v).val = a.val := by
-  rw [fixedRestriction, mem_fiber_iff, SimplexCategory.const_eq_id, op_id,
-    CategoryTheory.Functor.map_id, types_id_apply,
-    ← (obj₀Equiv (p := q) (f := i ≫ p)).injective.eq_iff,
-    Subtype.ext_iff, obj₀Equiv_pre_app_coe, Equiv.apply_symm_apply]
+  rw [fixedRestriction_eq_fiber, mem_fiber_iff,
+    ← (obj₀Equiv (p := q) (f := i ≫ p)).injective.eq_iff, Subtype.ext_iff, obj₀Equiv_pre_app_coe]
+  simp
 
 namespace fixedRestriction
 

@@ -181,6 +181,12 @@ theorem toFinite_restrictNormalHom (h : ρ.artinField ≤ L) (g : Field.absolute
   exact (congrArg _ (absoluteGaloisGroupQuotientEquiv_symm_restrictNormalHom g)).trans
     (QuotientGroup.lift_mk _ _ _)
 
+/-- **`ρ` is the inflation of `toFinite`** as a linear representation: the underlying
+representation of `ρ` is `toFinite` composed with restriction to `L`. -/
+theorem toRepresentation_eq_toFinite_comp (h : ρ.artinField ≤ L) :
+    ρ.toRepresentation = (ρ.toFinite L h).comp (AlgEquiv.restrictNormalHom L) :=
+  MonoidHom.ext fun g ↦ (toFinite_restrictNormalHom h g).symm
+
 /-- The character of `toFinite` at the restriction of `g` is the character of `ρ` at `g`. -/
 @[simp]
 theorem character_toFinite_restrictNormalHom (h : ρ.artinField ≤ L)

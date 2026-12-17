@@ -46,6 +46,8 @@ restriction to the Cartan subalgebra.
 
 * `TauCeti.coe_ofLinearEquiv_expAd`: the generator `exp (ad x)` of `Int L` is the exponential of
   `ad x`, as a linear map.
+* `TauCeti.inv_ofLinearEquiv_expAd`: the inverse of the generator `exp (ad x)` is
+  `exp (ad (-x))`.
 * `TauCeti.intLieAlgebra_le_iff`: the universal property of `TauCeti.intLieAlgebra`.
 * `TauCeti.map_lie_of_mem_intLieAlgebra`: elements of `Int L` preserve the bracket.
 * `IsSl2Triple.smul_of_mem_intLieAlgebra`: elements of `Int L` carry `sl₂` triples to `sl₂`
@@ -91,6 +93,18 @@ theorem coe_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x)) :
       LinearMap.GeneralLinearGroup K L) :
       Module.End K L) = IsNilpotent.exp (ad K L x) :=
   LinearMap.ext (expAd_apply x hx)
+
+/-- The inverse of the generator `exp (ad x)` of `Int L` is the generator `exp (ad (-x))`: the
+form of `TauCeti.expAd_symm` in the general linear group. -/
+theorem inv_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x)) :
+    (ofLinearEquiv (expAd x hx.exists_pow_apply_eq_zero).toLinearEquiv)⁻¹ =
+      ofLinearEquiv (expAd (-x) fun y ↦ (hx.exists_pow_apply_eq_zero y).imp
+        fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).toLinearEquiv := by
+  refine inv_eq_of_mul_eq_one_right (Units.ext (LinearMap.ext fun y ↦ ?_))
+  -- in `GL(L)`, the product applied to `y` is `exp (ad x) (exp (ad (-x)) y)`
+  simp only [Units.val_mul, mul_apply_eq_comp, coe_ofLinearEquiv, LieEquiv.coe_toLinearEquiv,
+    Units.val_one, one_apply_eq_self]
+  rw [← expAd_symm x hx.exists_pow_apply_eq_zero, LieEquiv.apply_symm_apply]
 
 /-- `Int L` lies in a subgroup `G` if and only if every generator `exp (ad x)` does. -/
 theorem intLieAlgebra_le_iff {G : Subgroup (LinearMap.GeneralLinearGroup K L)} :

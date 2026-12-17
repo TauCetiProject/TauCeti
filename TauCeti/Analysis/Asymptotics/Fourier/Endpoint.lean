@@ -703,7 +703,7 @@ theorem not_integrableOn_iteratedDerivWithin_one_sinc :
     ¬ IntegrableOn (iteratedDerivWithin 1 (fun t : ℝ => ((Real.sinc t : ℝ) : ℂ)) (Ici 1))
       (Ioi 1) := by
   intro h
-  refine TauCeti.not_integrableOn_Ioi_deriv_sinc one_pos ?_
+  refine TauCeti.not_integrableOn_Ioi_deriv_sinc (a := 1) ?_
   have hc : IntegrableOn (fun t : ℝ => ((deriv Real.sinc t : ℝ) : ℂ)) (Ioi 1) := by
     refine h.congr_fun (fun t ht => ?_) measurableSet_Ioi
     rw [iteratedDerivWithin_one, derivWithin_of_mem_nhds (Ici_mem_nhds ht)]

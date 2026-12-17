@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Polynomial.Map.Basic

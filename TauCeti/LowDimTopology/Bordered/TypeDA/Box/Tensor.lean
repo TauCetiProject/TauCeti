@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 
 /-!
 # The box tensor product of type `DA` bimodules over the idempotents

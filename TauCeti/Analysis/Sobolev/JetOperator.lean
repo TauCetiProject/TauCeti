@@ -36,10 +36,11 @@ pointwise composite (`TauCeti.jetOperator_comp_jetOperator`), and applying an
 essentially bounded field of maps after a first-order operator is the first-order operator of the
 composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`), so that a right
 inverse of the operator of `N` gives one of the operator of `G ∘ N` when `G` has essentially bounded
-pointwise right inverses (`TauCeti.jetOperator_comp_comp_operatorMultiplication_eq_id`), and when
-`G` has essentially bounded pointwise two-sided inverses the operators of `N` and `G ∘ N` have the
-same index (`TauCeti.index_jetOperator_comp_comp`) and the second is Fredholm when the first is
-(`TauCeti.isFredholm_jetOperator_comp_comp`). It depends
+pointwise right inverses (`TauCeti.jetOperator_comp_comp_operatorMultiplication_eq_id`), the
+operators of `N` and `G ∘ N` have the same kernel when `G` is injective almost everywhere
+(`TauCeti.ker_jetOperator_comp_comp`), and when `G` has essentially bounded pointwise
+two-sided inverses they have the same index (`TauCeti.index_jetOperator_comp_comp`) and the second
+is Fredholm when the first is (`TauCeti.isFredholm_jetOperator_comp_comp`). It depends
 Lipschitz-continuously on `M` in `L^∞` (`TauCeti.norm_jetOperator_sub_le`): a measurable change
 of `M` bounded by `B` almost everywhere moves the operator by at most `B`, even when `M` is not
 essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`), and a change of `M`
@@ -64,10 +65,14 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
 `TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
-the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`), and which depends
+the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`; this controls
+fields rotated by maps `P` built from the leading coefficient,
+`TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff`), and which depends
 continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an essentially
 bounded `C(z)`, the field of `∂s + A ∂t + C(z)` is in `L^∞`
-(`TauCeti.memLp_top_firstOrderJetCoeff`). Composed with bounded coefficients, continuous on a set
+(`TauCeti.memLp_top_firstOrderJetCoeff`). The field `(J, J'(·) b + G)` of a linearized operator
+is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`).
+Composed with bounded coefficients, continuous on a set
 carrying almost all of the measure, along an almost everywhere strongly measurable map, the field
 `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
 (`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
@@ -248,6 +253,21 @@ theorem index_jetOperator_comp_comp {μ : Measure (ℝ × ℝ)}
   obtain ⟨e, he⟩ := Lp.isInvertible_operatorMultiplication_of_comp_eq_id (p := p) hG hG' hG'G hGG'
   rw [jetOperator_comp_eq_operatorMultiplication_comp hG hN, ← he, ContinuousLinearMap.comp_assoc,
     ContinuousLinearMap.index_equiv_comp]
+
+/-- **The kernel after a field of injective maps.** If the essentially bounded field `G` of maps is
+injective almost everywhere, then on a space of jets mapped in by `ι` the operator of the composite
+field `G ∘ N` has the same kernel as the operator of `N`. -/
+theorem ker_jetOperator_comp_comp {μ : Measure (ℝ × ℝ)}
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {G : ℝ × ℝ → W →L[ℝ] U} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ μ) (hN : MemLp N ∞ μ) (hGinj : ∀ᵐ z ∂μ, Function.Injective (G z))
+    (ι : X →L[ℝ] Lp (V × V × V) p μ) :
+    ((jetOperator p μ fun z ↦ (G z).comp (N z)).comp ι).ker =
+      ((jetOperator p μ N).comp ι).ker := by
+  rw [jetOperator_comp_eq_operatorMultiplication_comp hG hN, ContinuousLinearMap.comp_assoc]
+  refine LinearMap.ker_comp_of_ker_eq_bot _ (Lp.ker_operatorMultiplication_eq_bot ?_)
+  filter_upwards [hG.coeFn_toLp, hGinj] with z h₁ h₂
+  rwa [h₁]
 
 /-- **Fredholm operators after an invertible field of maps.** If the essentially bounded field `G`
 of maps has essentially bounded pointwise two-sided inverses `G'` and the operator of `N` on a
@@ -576,6 +596,33 @@ theorem norm_sub_le_norm_firstOrderJetCoeff_sub (A A' C C' : V →L[ℝ] V) :
     simpa [Prod.norm_def] using
       (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (0, 0, v)
 
+/-- **Comparing two rotated first-order coefficient fields.** Let `F`, `F'` be first-order
+coefficient fields with leading coefficients `J`, `J'`, within `η ≤ 1` of each other, with
+`‖F'‖ ≤ B`, and let `P`, `P'` be maps, such as the rotations `a + b J` and `a + b J'` with
+`|a|, |b| ≤ 1` at the end of a plane or of a pair of pants, whose composites with `F` and `F'`
+differ by at most `(1 + ‖J‖) ‖F - F'‖ + ‖J - J'‖ ‖F'‖`. If `X` is within `e` of `P ∘ F` and
+`P' ∘ F'` is within `e'` of `Y`, then `X` is within `e + e' + (2 B + 2) η` of `Y`. -/
+theorem norm_sub_le_of_comp_firstOrderJetCoeff {J J' C C' P P' : V →L[ℝ] V}
+    {X Y F F' : V × V × V →L[ℝ] V} {e e' η B : ℝ} (hF : F = firstOrderJetCoeff J C)
+    (hF' : F' = firstOrderJetCoeff J' C')
+    (hP : ‖P.comp F - P'.comp F'‖ ≤ (1 + ‖J‖) * ‖F - F'‖ + ‖J - J'‖ * ‖F'‖)
+    (hX : ‖X - P.comp F‖ ≤ e) (hY : ‖P'.comp F' - Y‖ ≤ e') (hδ : ‖F - F'‖ ≤ η) (hη : η ≤ 1)
+    (hB : ‖F'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η := by
+  have hJJ' : ‖J - J'‖ ≤ ‖F - F'‖ := by
+    subst hF hF'
+    exact norm_sub_le_norm_firstOrderJetCoeff_sub _ _ C C'
+  have hJ' : ‖J'‖ ≤ ‖F'‖ := by
+    subst hF'
+    exact norm_le_norm_firstOrderJetCoeff_left _ C'
+  have hJ := norm_le_norm_add_norm_sub' J J'
+  have h₀ := norm_nonneg (F - F')
+  have h₁ : (1 + ‖J‖) * ‖F - F'‖ ≤ (B + 2) * η :=
+    mul_le_mul (by linarith) hδ h₀ (by linarith [norm_nonneg F'])
+  have h₂ : ‖J - J'‖ * ‖F'‖ ≤ η * B := mul_le_mul (hJJ'.trans hδ) hB (norm_nonneg _) (by linarith)
+  have h₃ := norm_sub_le_norm_sub_add_norm_sub X (P.comp F) Y
+  have h₄ := norm_sub_le_norm_sub_add_norm_sub (P.comp F) (P'.comp F') Y
+  linarith
+
 /-- The zeroth-order coefficient `C` of `∂s + A ∂t + C` is a component of its coefficient field on
 jets: `C v` is the value of the field on `(v, 0, 0)`. -/
 theorem norm_le_norm_firstOrderJetCoeff_right (A C : V →L[ℝ] V) :
@@ -606,6 +653,17 @@ theorem memLp_top_firstOrderJetCoeff {α : Type*} [MeasurableSpace α] {μ : Mea
     ((memLp_top_const (1 : ℝ)).add hA.norm).add hC.norm
   exact hB.of_le hm (.of_forall fun z ↦
     (norm_firstOrderJetCoeff_le (A z) (C z)).trans (Real.le_norm_self _))
+
+/-- The coefficient field `(J, J'(·) b + G)` on jets of a linearized operator is bounded by
+`1 + C + (K B + L)` when `‖J‖ ≤ C`, `‖J'‖ ≤ K`, `‖G‖ ≤ L` and `‖b‖ ≤ B`. -/
+theorem norm_firstOrderJetCoeff_flip_add_le {J G : V →L[ℝ] V} {J' : V →L[ℝ] V →L[ℝ] V} {b : V}
+    {B C K L : ℝ} (hJ : ‖J‖ ≤ C) (hJ' : ‖J'‖ ≤ K) (hG : ‖G‖ ≤ L) (hb : ‖b‖ ≤ B) :
+    ‖firstOrderJetCoeff J (J'.flip b + G)‖ ≤ 1 + C + (K * B + L) := by
+  refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right hJ _) ?_)
+  refine (norm_add_le _ _).trans (add_le_add ?_ hG)
+  refine (J'.flip.le_opNorm _).trans ?_
+  rw [ContinuousLinearMap.opNorm_flip]
+  exact mul_le_mul hJ' hb (norm_nonneg _) ((norm_nonneg J').trans hJ')
 
 /-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
 almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on
@@ -640,10 +698,6 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
       ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu).prodMk hb
         |>.prodMk (hy G' hG'c))) :)
   · filter_upwards [hbB] with z hz
-    refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)
-    refine (norm_add_le _ _).trans (add_le_add ?_ (hG'K _ _))
-    refine ((J' z (u z)).flip.le_opNorm _).trans ?_
-    rw [ContinuousLinearMap.opNorm_flip]
-    exact mul_le_mul (hJ'K _ _) hz (norm_nonneg _) K.coe_nonneg
+    exact norm_firstOrderJetCoeff_flip_add_le (hJC _ _) (hJ'K _ _) (hG'K _ _) hz
 
 end TauCeti

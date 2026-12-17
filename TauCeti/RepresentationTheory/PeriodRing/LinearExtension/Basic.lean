@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.RepresentationTheory.PeriodRing.Restrict
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -20,7 +21,11 @@ injective `E`-algebra homomorphism `Module.End E (D_B(V)) →ₐ[E] Module.End B
 multiplicative, intertwines `B`-linear maps preserving `D_B` (and their polynomial evaluations),
 and preserves annihilating polynomials. For a semilinear operator `φ ⊗ f` normalizing the
 `G`-action with `φ` fixing `E` pointwise (such as Fontaine's Weil–Deligne operators
-`sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and restricts to `ρ.periodInvariantsEnd`.
+`sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and restricts to `ρ.periodInvariantsEnd`. Along a
+compatible monoid homomorphism `j : G' →* G`, the linear extensions for `ρ.comp j` and `ρ` agree
+when the operators agree on `D_B(ρ)` (`Representation.periodLinearExt_comp_eq`), and in particular
+for the restrictions of `φ ⊗ f` when `φ ⊗ f` preserves both `D_B(ρ)` and `D_B(ρ.comp j)`
+(`Representation.periodLinearExt_periodInvariantsEnd_comp_monoidHom`).
 
 ## References
 
@@ -131,6 +136,33 @@ theorem eval₂_periodLinearExt_eq_zero_iff {R : Type*} [Semiring R]
       ρ.periodLinearExt B E hbij (Polynomial.eval₂ c T P) :=
     (Polynomial.hom_eval₂ P c (ρ.periodLinearExt B E hbij).toRingHom T).symm
   rw [heval, ← map_zero (ρ.periodLinearExt B E hbij), (ρ.periodLinearExt_injective hbij).eq_iff]
+
+variable (B E) in
+/-- Composing `periodInvariantsLsmul` with `periodLinearExt` recovers the `R`-action on
+`B ⊗[F] V`. -/
+theorem periodLinearExt_comp_periodInvariantsLsmul {R : Type*} [CommSemiring R] [Algebra F R]
+    [Module R V] [IsScalarTower F R V] (ρ : Representation R G V)
+    (hbij : Function.Bijective ((ρ.restrictScalars F).periodComparison B E)) :
+    ((ρ.restrictScalars F).periodLinearExt B E hbij).toRingHom.comp
+        (ρ.periodInvariantsLsmul B E) =
+      ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom :=
+  RingHom.ext fun r ↦
+    (((ρ.restrictScalars F).eq_periodLinearExt_iff hbij _ _).mpr fun x ↦
+      (coe_periodInvariantsLsmul_apply B E ρ r x).symm).symm
+
+variable (B E) in
+/-- A polynomial `P ∈ R[X]` annihilates `periodLinearExt T` on `B ⊗[F] V` (with `R` acting through
+`V`) if and only if it annihilates `T` on `D_B(ρ)` (with `R` acting via `periodInvariantsLsmul`). -/
+theorem eval₂_lsmul_baseChange_periodLinearExt_eq_zero_iff {R : Type*} [CommSemiring R]
+    [Algebra F R] [Module R V] [IsScalarTower F R V] (ρ : Representation R G V)
+    (hbij : Function.Bijective ((ρ.restrictScalars F).periodComparison B E))
+    (T : Module.End E ((ρ.restrictScalars F).periodInvariants B E)) (P : Polynomial R) :
+    Polynomial.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
+        ((ρ.restrictScalars F).periodLinearExt B E hbij T) P = 0 ↔
+      Polynomial.eval₂ (ρ.periodInvariantsLsmul B E) T P = 0 := by
+  rw [← ρ.periodLinearExt_comp_periodInvariantsLsmul B E hbij]
+  exact (ρ.restrictScalars F).eval₂_periodLinearExt_eq_zero_iff hbij
+    (ρ.periodInvariantsLsmul B E) T P
 
 /-- If an `F`-algebra endomorphism `φ : B →ₐ[F] B` and an `F`-linear endomorphism `f` of `V`
 normalize the `G`-actions on `B` and `V` compatibly, then `φ ⊗ f` preserves `D_B(V)`. -/
@@ -249,5 +281,41 @@ theorem baseChange_comp_periodLinearExt {V' : Type*} [AddCommGroup V'] [Module F
   have hf' : p.toLinearMap ∘ₗ f₁ = f₂ ∘ₗ p.toLinearMap := LinearMap.ext hf
   simp only [periodInvariantsEnd_apply_coe, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map,
     LinearMap.map_lTensor, hf']
+
+/-- Along a compatible monoid homomorphism `φ : G' →* G`, if an endomorphism `T'` of
+`D_B(ρ.comp φ)` agrees with an endomorphism `T` of `D_B(ρ)` on `D_B(ρ)`, then their `B`-linear
+extensions to `B ⊗[F] V` are equal. -/
+theorem periodLinearExt_comp_eq {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
+    [SMulCommClass G' F B] [SMulCommClass G' E B] (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
+    (hbij : Function.Bijective (ρ.periodComparison B E))
+    (hbij' : Function.Bijective (periodComparison B (ρ.comp φ) E))
+    (T : Module.End E (ρ.periodInvariants B E))
+    (T' : Module.End E (periodInvariants B (ρ.comp φ) E))
+    (hT : ∀ x : ρ.periodInvariants B E,
+      (T' ⟨x.val, mem_periodInvariants_comp_of_mem ρ φ hφ E E x.prop⟩ : B ⊗[F] V) = T x) :
+    periodLinearExt B E (ρ.comp φ) hbij' T' = ρ.periodLinearExt B E hbij T :=
+  (ρ.eq_periodLinearExt_iff hbij T _).mpr fun x ↦ by
+    rw [← hT x]
+    exact periodLinearExt_apply_coe (ρ.comp φ) hbij' T'
+      ⟨x.val, mem_periodInvariants_comp_of_mem ρ φ hφ E E x.prop⟩
+
+/-- Along a compatible monoid homomorphism `φ : G' →* G`, the `B`-linear extension of `ψ ⊗ f` on
+`ρ.comp φ` equals its `B`-linear extension on `ρ`. -/
+theorem periodLinearExt_periodInvariantsEnd_comp_monoidHom {G' : Type*} [Monoid G']
+    [MulSemiringAction G' B] [SMulCommClass G' F B] [SMulCommClass G' E B] (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
+    (hbij : Function.Bijective (ρ.periodComparison B E))
+    (hbij' : Function.Bijective (periodComparison B (ρ.comp φ) E))
+    (ψ : B →ₐ[F] B) (f : Module.End F V)
+    (hψE : ∀ e : E, ψ (algebraMap E B e) = algebraMap E B e)
+    (hmem : ∀ x ∈ ρ.periodInvariants B E,
+      TensorProduct.map ψ.toLinearMap f x ∈ ρ.periodInvariants B E)
+    (hmem' : ∀ x ∈ periodInvariants B (ρ.comp φ) E,
+      TensorProduct.map ψ.toLinearMap f x ∈ periodInvariants B (ρ.comp φ) E) :
+    periodLinearExt B E (ρ.comp φ) hbij'
+        (periodInvariantsEnd B E (ρ.comp φ) ψ f hψE hmem') =
+      ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E ψ f hψE hmem) :=
+  ρ.periodLinearExt_comp_eq φ hφ hbij hbij' _ _ fun _ ↦ by simp
 
 end Representation

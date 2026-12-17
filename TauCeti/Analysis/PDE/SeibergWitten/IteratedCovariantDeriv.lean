@@ -315,4 +315,23 @@ theorem exists_norm_iteratedFDeriv_le_of_norm_iteratedCovariantDeriv_le (C M : �
   have := hK (s := s) (by simpa using hα) (by simpa using hb) (by simpa using hcov) hconn x hx
   rwa [iteratedCovariantDeriv_zero, LinearIsometryEquiv.norm_iteratedFDeriv_comp_left] at this
 
+
+/-- **Bounds for a pair of sections.** Uniform bounds on a set `s` for the iterated covariant
+derivatives of order `m` of two families of sections `f i ∘ y i` and `g i ∘ y i` give one uniform
+bound for the components `![f i, g i] j ∘ y i` of the pair. The pullbacks `y i`, such as the
+blow-up maps `z ↦ x + h • z`, are kept separate so that the conclusion matches families of
+pairs pulled back by them. -/
+theorem exists_forall_norm_iteratedCovariantDeriv_vecCons_comp_le {ι : Type*}
+    {B : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {f g : ι → E → ℂ} {y : ι → E → E} {s : Set E} {m : ℕ}
+    (hf : ∃ A, ∀ i, ∀ z ∈ s, ‖iteratedCovariantDeriv (B i) (fun z ↦ f i (y i z)) m z‖ ≤ A)
+    (hg : ∃ A, ∀ i, ∀ z ∈ s, ‖iteratedCovariantDeriv (B i) (fun z ↦ g i (y i z)) m z‖ ≤ A) :
+    ∃ A, ∀ i j, ∀ z ∈ s,
+      ‖iteratedCovariantDeriv (B i) (fun z ↦ ![f i, g i] j (y i z)) m z‖ ≤ A := by
+  obtain ⟨A₁, hA₁⟩ := hf
+  obtain ⟨A₂, hA₂⟩ := hg
+  refine ⟨max A₁ A₂, fun i j z hz ↦ ?_⟩
+  fin_cases j
+  · simpa using (hA₁ i z hz).trans (le_max_left _ _)
+  · simpa using (hA₂ i z hz).trans (le_max_right _ _)
+
 end TauCeti.SeibergWitten

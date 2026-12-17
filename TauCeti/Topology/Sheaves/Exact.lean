@@ -23,7 +23,9 @@ topology (`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on
 sections over basic open neighbourhoods. The converse fails in general: exactness of sheaves only
 says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally. It does hold when
 `F₁ ⟶ F₂` is a monomorphism: then the sections of `F₁` over every open are exactly the sections of
-`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`).
+`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`), and a map `F ⟶ F₂` is killed by
+`F₂ ⟶ F₃` exactly when its sections over every open are sections of `F₁`
+(`TopCat.Sheaf.comp_eq_zero_iff_range_le`).
 
 This is how a sheaf defined as the homology of a complex of sheaves is shown to vanish, for
 instance a higher direct image computed from an injective resolution: it suffices that the
@@ -99,6 +101,19 @@ theorem range_app_eq_ker_app (hS : S.Exact) [Mono S.f] (U : Opens X) :
     ← ObjectProperty.FullSubcategory.comp_hom, S.zero]
   -- the zero morphism of sheaves has the zero map of abelian groups as its components
   rfl
+
+/-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
+monomorphism, a map `F ⟶ F₂` is killed by `F₂ ⟶ F₃` exactly when, over every open, its sections
+are sections of `F₁`. This is the sectionwise way to lift a map through `F₁`, the kernel of
+`F₂ ⟶ F₃`. -/
+theorem comp_eq_zero_iff_range_le (hS : S.Exact) [Mono S.f]
+    {F : CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}} (f : F ⟶ S.X₂) :
+    f ≫ S.g = 0 ↔
+      ∀ U : Opens X, (f.hom.app (op U)).hom.range ≤ (S.f.hom.app (op U)).hom.range := by
+  simp_rw [range_app_eq_ker_app hS]
+  refine ⟨fun h U _ ⟨x, hx⟩ ↦ hx ▸ congr(($h).hom.app (op U) x), fun h ↦ ?_⟩
+  ext ⟨U⟩ x
+  exact h U ⟨x, rfl⟩
 
 end Abelian
 

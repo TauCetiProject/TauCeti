@@ -113,6 +113,10 @@ theorem mul (hf : IsSymmetric f) (hg : IsSymmetric g) : IsSymmetric (f * g) :=
 theorem pow (hf : IsSymmetric f) (n : ℕ) : IsSymmetric (f ^ n) :=
   (symmetricSubalgebra σ R).pow_mem hf n
 
+/-- **The inverse of a symmetric power series is symmetric.** -/
+theorem of_mul_eq_one (hf : IsSymmetric f) (h : f * g = 1) : IsSymmetric g := fun e =>
+  left_inv_eq_right_inv (by rw [← hf e, ← map_mul, mul_comm g f, h, map_one]) h
+
 theorem smul (r : R) (hf : IsSymmetric f) : IsSymmetric (r • f) :=
   (symmetricSubalgebra σ R).smul_mem hf r
 

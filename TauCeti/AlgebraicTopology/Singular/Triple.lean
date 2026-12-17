@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.CategoryTheory.Abelian.DiagramLemmas.CokernelComp
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import TauCeti.Topology.Category.TopTriple
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
@@ -100,7 +100,7 @@ noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainCompl
 /-- The morphism from the relative singular chain sequence of the pair `(X, A)` to that of the
 triple `(X, A, B)` given by the quotient maps modulo the chains of `B`. -/
 @[simps]
-private noncomputable def outerPairToShortComplexMap :
+noncomputable def outerPairToShortComplexMap :
     (outerPair.obj T).singularChainComplexShortComplex R ⟶
       T.singularChainComplexShortComplex R where
   τ₁ := (innerPair.obj T).singularChainComplexπ R

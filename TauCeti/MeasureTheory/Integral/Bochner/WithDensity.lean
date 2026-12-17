@@ -22,6 +22,8 @@ stated for an `ℝ≥0∞`- or `ℝ≥0`-valued density, so applying them to suc
 * `MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul`: for a function
   integrable against `μ.withDensity w` with `w` almost everywhere measurable, its integral is the
   integral against `μ` weighted by `(w x).toReal`; the part where `w` is infinite contributes zero;
+* `TauCeti.MeasureTheory.integral_withDensity_add`: an integral against `μ.withDensity w + σ` is
+  the `(w x).toReal`-weighted integral against `μ` plus the integral against `σ`;
 * `TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff`: a function is integrable against the
   measure iff its scalar product with `ρ` is integrable against `μ`;
 * `TauCeti.MeasureTheory.integrable_of_eq_withDensity`: if the measure is finite, `ρ` is integrable
@@ -74,6 +76,15 @@ namespace MeasureTheory
 
 variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure α} {g : α → F} {ρ : α → ℝ} {s : Set α}
+
+/-- An integral against `μ.withDensity w + σ` splits into the `(w x).toReal`-weighted integral
+against `μ` and the integral against `σ`. -/
+theorem integral_withDensity_add {σ : Measure α} {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
+    (hw_lt : ∀ᵐ x ∂μ, w x < ∞) (hg : Integrable g (μ.withDensity w + σ)) :
+    ∫ x, g x ∂(μ.withDensity w + σ) = ∫ x, (w x).toReal • g x ∂μ + ∫ x, g x ∂σ := by
+  rw [integral_add_measure (hg.mono_measure (Measure.le_add_right le_rfl))
+    (hg.mono_measure (Measure.le_add_left le_rfl)),
+    integral_withDensity_eq_integral_toReal_smul₀ hw hw_lt]
 
 /-- For a measure presented by a real-valued density `ρ`, a function is integrable iff its scalar
 product with `ρ` is integrable against the reference measure. The density need only be nonnegative

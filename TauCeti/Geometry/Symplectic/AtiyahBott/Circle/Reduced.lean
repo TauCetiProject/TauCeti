@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Basic
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 
 /-!
 # The reduced Atiyah–Bott form on the flat circle connections
@@ -36,13 +37,14 @@ constructs the alternating bilinear form that Ω induces on it, as symplectic re
   connection, this one bilinear form is the reduced form at every point of the moduli space.
   Through the comparison map `H¹_c(M) → H¹_dR(M)` it is the Poincaré pairing
   (`TauCeti.deRhamCohomology.atiyahBottForm_toDeRhamCohomology`).
-* **The null directions.** Whenever the reduced form is nondegenerate, the null directions of Ω
-  on the flat level are exactly the gauge directions
+* **Nondegeneracy.** By Poincaré duality in degree one (`TauCeti.bijective_poincarePairing`), the
+  reduced form is nondegenerate (`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`), so it
+  is a symplectic form on `H¹_dR(M)`.
+* **The null directions.** Whenever the reduced form is nondegenerate, as it is on every closed
+  oriented surface, the null directions of Ω on the flat level are exactly the gauge directions
   (`TauCeti.forall_atiyahBottForm_eq_zero_iff`), as in regular symplectic reduction.
 
-Nondegeneracy of the reduced form for a general closed surface, Poincaré duality in degree one,
-is not proved here, so this file does not show that the reduced form is symplectic. For the torus
-nondegeneracy is proved, with the explicit formula in holonomy coordinates, in
+For the torus the reduced form is computed explicitly in holonomy coordinates in
 `TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Torus`.
 
 ## Main definitions
@@ -61,6 +63,7 @@ nondegeneracy is proved, with the explicit formula in holonomy coordinates, in
 * `TauCeti.deRhamCohomology.atiyahBottForm_isAlt`: the reduced form is alternating.
 * `TauCeti.deRhamCohomology.atiyahBottForm_toDeRhamCohomology`: the reduced form is the Poincaré
   pairing.
+* `TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`: the reduced form is nondegenerate.
 * `TauCeti.forall_atiyahBottForm_eq_zero_iff`: if the reduced form is nondegenerate, the kernel of
   Ω on the flat level is the gauge directions.
 
@@ -159,6 +162,14 @@ theorem atiyahBottForm_toDeRhamCohomology (x : deRhamCohomology I M 1)
   obtain ⟨b, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I 1 y
   rw [compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, atiyahBottForm_mk,
     poincarePairing_mk, TauCeti.atiyahBottForm_apply]
+
+/-- **The reduced Atiyah–Bott form is nondegenerate**, so it is a symplectic form on `H¹_dR(M)`.
+It is the Poincaré pairing in degree one (`atiyahBottForm_toDeRhamCohomology`), which is a
+perfect pairing (`TauCeti.bijective_poincarePairing`), and it is alternating. -/
+theorem atiyahBottForm_nondegenerate : (atiyahBottForm o).Nondegenerate := by
+  refine (atiyahBottForm_isAlt o).isRefl.nondegenerate_iff_separatingLeft.mpr fun x hx ↦ ?_
+  refine (bijective_poincarePairing (k := 1) (l := 1) o).1 (LinearMap.ext fun y ↦ ?_)
+  rw [← atiyahBottForm_toDeRhamCohomology, hx, map_zero, LinearMap.zero_apply]
 
 end deRhamCohomology
 

@@ -107,23 +107,6 @@ private theorem contactWeight_of_ge {x : M} (hRR' : R < R')
   rw [contactWeight, Real.smoothTransition.one_of_one_le
     ((one_le_div (by linarith)).2 (by linarith)), one_div]
 
-/-- A map which agrees with a smooth map on `{r < R}`, for some `R > 1`, and is smooth at every
-point outside `W`, is smooth. -/
-private theorem contMDiff_of_eq_of_lt (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 < R) {E' H' N : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {f g : M → N}
-    (hf : ∀ x ∉ W, ContMDiffAt I I' (⊤ : ℕ∞) f x) (hg : ContMDiff I I' (⊤ : ℕ∞) g)
-    (hfg : ∀ x, liouvilleRadialCoordinate Z W x < R → f x = g x) : ContMDiff I I' (⊤ : ℕ∞) f := by
-  intro x
-  by_cases hx : x ∈ W
-  · have hxR : liouvilleRadialCoordinate Z W x < R := by
-      rwa [(h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hx]
-    refine (hg x).congr_of_eventuallyEq ?_
-    filter_upwards [(isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ)
-      continuous_const).mem_nhds hxR] with y hy using hfg y hy
-  · exact hf x hx
-
 private theorem contMDiff_contactWeight (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 < R) (hRR' : R < R') :
     ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) (contactWeight Z W R R') := by

@@ -21,17 +21,27 @@ with prescribed limits at `±∞`.
 ## Main declarations
 
 * `TauCeti.smoothSegmentPath`: the path `s ↦ x + ψ(s) (y - x)`.
-* `TauCeti.contDiff_smoothSegmentPath`: it is smooth.
+* `TauCeti.contDiff_smoothSegmentPath` and `TauCeti.continuous_smoothSegmentPath`: it is smooth,
+  hence continuous.
 * `TauCeti.smoothSegmentPath_mem_segment`: it stays on the segment from `x` to `y`.
 * `TauCeti.smoothSegmentPath_of_nonpos` and `TauCeti.smoothSegmentPath_of_one_le`: it equals `x`
   for `s ≤ 0` and `y` for `s ≥ 1`.
+* `TauCeti.smoothSegmentPath_self`: it is constant when `x = y`.
 * `TauCeti.eventuallyEq_smoothSegmentPath_atBot` and
-  `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
+  `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`, so it tends
+  to `x` at `-∞` and to `y` at `+∞` (`TauCeti.tendsto_smoothSegmentPath_atBot` and
+  `TauCeti.tendsto_smoothSegmentPath_atTop`).
 * `TauCeti.loopInterpolation x x'`: the cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to
   the loop `x'`, which is `Cⁿ` when the loops are (`TauCeti.contDiff_loopInterpolation`), of the
   same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
   `x'` for `s ≥ 1` (`TauCeti.loopInterpolation_of_nonpos` and
   `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`.
+* `TauCeti.add_sum_smoothTransition_smul_sub_of_mem_Icc`: for points `a 0, …, a (L + 1)` of a
+  module over a real algebra `R`, the path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` is the
+  combination `(1 - ψ(x - j)) a j + ψ(x - j) a (j + 1)` for `x ∈ [j, j + 1]`, so it runs along the
+  smooth paths of the segments from `a j` to `a (j + 1)` one after the other. It equals `a 0` for
+  `x ≤ 0` and `a (L + 1)` for `x ≥ L + 1` (`TauCeti.add_sum_smoothTransition_smul_sub_of_nonpos`
+  and `TauCeti.add_sum_smoothTransition_smul_sub_of_le`).
 -/
 
 public section
@@ -53,6 +63,11 @@ def smoothSegmentPath (s : ℝ) : E :=
 theorem smoothSegmentPath_def (s : ℝ) :
     smoothSegmentPath x y s = x + Real.smoothTransition s • (y - x) :=
   (rfl)
+
+/-- The smooth path along a degenerate segment is constant. -/
+@[simp]
+theorem smoothSegmentPath_self (s : ℝ) : smoothSegmentPath x x s = x := by
+  simp [smoothSegmentPath_def]
 
 /-- The smooth path along a segment is smooth. -/
 theorem contDiff_smoothSegmentPath {n : ℕ∞} : ContDiff ℝ n (smoothSegmentPath x y) :=
@@ -78,6 +93,18 @@ theorem eventuallyEq_smoothSegmentPath_atBot : smoothSegmentPath x y =ᶠ[atBot]
 /-- The smooth path along a segment is eventually its end point at `+∞`. -/
 theorem eventuallyEq_smoothSegmentPath_atTop : smoothSegmentPath x y =ᶠ[atTop] fun _ ↦ y :=
   eventually_ge_atTop 1 |>.mono fun _ hs ↦ smoothSegmentPath_of_one_le x y hs
+
+/-- The smooth path along a segment is continuous. -/
+theorem continuous_smoothSegmentPath : Continuous (smoothSegmentPath x y) :=
+  (contDiff_smoothSegmentPath (n := 0) x y).continuous
+
+/-- The smooth path along a segment tends to its starting point at `-∞`. -/
+theorem tendsto_smoothSegmentPath_atBot : Tendsto (smoothSegmentPath x y) atBot (𝓝 x) :=
+  tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot x y).symm
+
+/-- The smooth path along a segment tends to its end point at `+∞`. -/
+theorem tendsto_smoothSegmentPath_atTop : Tendsto (smoothSegmentPath x y) atTop (𝓝 y) :=
+  tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop x y).symm
 
 /-- The cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to the loop `x'`, the smooth path
 `TauCeti.smoothSegmentPath` from `x(t)` to `x'(t)` in each loop. -/
@@ -129,5 +156,57 @@ theorem eventuallyEq_loopInterpolation_of_one_lt_fst (x x' : ℝ → E) {z : ℝ
     (hz : 1 < z.1) : loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x' w.2 :=
   eventually_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz) fun w hw ↦
     loopInterpolation_of_one_le x x' (s := w.1) (le_of_lt hw) w.2
+
+/-! ### Smooth paths through finitely many points -/
+
+section Polygonal
+
+variable {R X : Type*} [Ring R] [Algebra ℝ R] [AddCommGroup X] [Module R X] (a : ℕ → X)
+
+/-- The smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the points
+`a 0, …, a (L + 1)` equals `a 0` for `x ≤ 0`: every weight vanishes. -/
+theorem add_sum_smoothTransition_smul_sub_of_nonpos (L : ℕ) {x : ℝ} (hx : x ≤ 0) :
+    a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = a 0 := by
+  refine add_eq_left.2 (Finset.sum_eq_zero fun i _ ↦ ?_)
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith [Nat.cast_nonneg (α := ℝ) i]), map_zero,
+    zero_smul]
+
+/-- The smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the points
+`a 0, …, a (L + 1)` equals `a (L + 1)` for `x ≥ L + 1`: every weight is `1`, and the sum
+telescopes. -/
+theorem add_sum_smoothTransition_smul_sub_of_le {L : ℕ} {x : ℝ} (hx : (L : ℝ) + 1 ≤ x) :
+    a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = a (L + 1) := by
+  rw [Finset.sum_congr rfl fun i hi ↦ ?_, Finset.sum_range_sub, add_sub_cancel]
+  have hi : (i : ℝ) + 1 ≤ L + 1 := by exact_mod_cast Finset.mem_range.1 hi
+  rw [Real.smoothTransition.one_of_one_le (by linarith), map_one, one_smul]
+
+/-- On `[j, j + 1]`, the smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the
+points `a 0, …, a (L + 1)` is the combination `(1 - τ) a j + τ a (j + 1)` with `τ = ψ(x - j)`:
+the terms `i < j` have weight `1` and telescope to `a j - a 0`, and the terms `i > j` have weight
+`0`. In a normed space this is `TauCeti.smoothSegmentPath (a j) (a (j + 1)) (x - j)`. -/
+theorem add_sum_smoothTransition_smul_sub_of_mem_Icc {L j : ℕ} (hj : j ≤ L) {x : ℝ}
+    (hx : x ∈ Icc (j : ℝ) (j + 1)) :
+    a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) =
+    algebraMap ℝ R (1 - Real.smoothTransition (x - j)) • a j +
+      algebraMap ℝ R (Real.smoothTransition (x - j)) • a (j + 1) := by
+  have hlt : ∑ i ∈ Finset.range j,
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = a j - a 0 := by
+    rw [← Finset.sum_range_sub]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi : (i : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.1 hi
+    rw [Real.smoothTransition.one_of_one_le (by linarith [hx.1]), map_one, one_smul]
+  have hgt : ∑ i ∈ Finset.Ico (j + 1) (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = 0 :=
+    Finset.sum_eq_zero fun i hi ↦ by
+      have hi : (j : ℝ) + 1 ≤ i := by exact_mod_cast (Finset.mem_Ico.1 hi).1
+      rw [Real.smoothTransition.zero_of_nonpos (by linarith [hx.2]), map_zero, zero_smul]
+  rw [← Finset.sum_range_add_sum_Ico _ (Nat.lt_succ_of_le hj), Finset.sum_range_succ, hlt, hgt,
+    map_sub, map_one, sub_smul, one_smul, smul_sub]
+  abel
+
+end Polygonal
 
 end TauCeti

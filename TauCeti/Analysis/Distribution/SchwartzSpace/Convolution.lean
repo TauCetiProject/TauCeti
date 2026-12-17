@@ -55,6 +55,10 @@ starting point of the estimates for multiplication operators on Sobolev spaces.
   convolution integral `∫ f (x - y) • u y` converges absolutely at every `x`.
 * `SchwartzMap.fourierInv_convolution`: the inverse Fourier transform of a convolution is the
   pairing of the inverse Fourier transforms.
+* `SchwartzMap.lineDerivOp_convolution`, `SchwartzMap.iteratedLineDerivOp_convolution`: directional
+  derivatives of a convolution fall on the first factor.
+* `SchwartzMap.integral_iteratedFDeriv_compSubConstCLM_apply`: the derivatives of a convolution
+  integrate those of the translates of the first factor against the second.
 * `SchwartzMap.fourier_pairing`, `SchwartzMap.fourier_pairing_apply`: the Fourier transform of a
   pointwise product is the convolution of the Fourier transforms.
 * `SchwartzMap.fourier_smulLeftCLM_apply`: the same for the product with a scalar Schwartz
@@ -181,7 +185,8 @@ theorem integrable_sub_smul {𝕜 V G : Type*} [NormedField 𝕜] [NormedSpace �
     Integrable (fun y ↦ f (x - y) • u y) μ := by
   have := ENNReal.HolderConjugate.conjExponent hp
   have hf : MemLp (fun y ↦ f (x - y)) p.conjExponent μ :=
-    (f.memLp _ μ).comp_measurePreserving (μ.measurePreserving_sub_left x)
+    (f.memLp _ (by simp [ENNReal.conjExponent]) μ).comp_measurePreserving
+      (μ.measurePreserving_sub_left x)
   exact memLp_one_iff_integrable.1 (hf.smul hu)
 
 section Bilinear
@@ -241,9 +246,9 @@ theorem norm_fourierInv_bilin_fourier_apply_le [CompleteSpace F₁] (B : F₁ �
   have h : (fun ξ ↦ B (σ ξ) (𝓕 f ξ)) = ⇑(𝓕 (convolution B (𝓕⁻ σ) f) : 𝓢(E, F₃)) :=
     funext fun ξ ↦ (fourier_convolution_fourierInv_apply B σ f ξ).symm
   have hM : ‖f.toLp ⊤‖ ≤ M := Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hf 0))
-    ((f.coeFn_toLp ⊤ volume).mono fun y hy ↦ by rw [hy]; exact hf y)
+    ((f.coeFn_toLp ENNReal.top_ne_zero volume).mono fun y hy ↦ by rw [hy]; exact hf y)
   rw [h, ← fourierInv_coe, fourierInv_fourier_eq, convolution_apply,
-    convolution_congr B (.refl _ _) (f.coeFn_toLp ⊤ volume).symm]
+    convolution_congr B (.refl _ _) (f.coeFn_toLp ENNReal.top_ne_zero volume).symm]
   refine (norm_convolution_le_integral_norm_mul_norm B (𝓕⁻ σ).integrable (f.toLp ⊤) x).trans ?_
   gcongr
 
@@ -326,6 +331,48 @@ theorem fourier_smulLeftCLM_apply_eq_integral_sub (φ : 𝓢(E, ℂ)) (f : 𝓢(
   rw [fourier_smulLeftCLM_apply,
     ← integral_sub_left_eq_self (fun y ↦ 𝓕 φ (ξ - y) • 𝓕 f y) volume ξ]
   simp only [sub_sub_cancel]
+
+open LineDeriv in
+/-- A directional derivative of a convolution of Schwartz functions falls on the first factor:
+`∂_v (f ⋆[B] g) = (∂_v f) ⋆[B] g`. Both sides have inverse Fourier transform
+`-2πi ⟪ξ, v⟫ B (𝓕⁻ f ξ) (𝓕⁻ g ξ)`. -/
+@[simp]
+theorem lineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂))
+    (v : E) : ∂_{v} (convolution B f g) = convolution B (∂_{v} f) g := by
+  by_cases hF₃ : CompleteSpace F₃
+  · have h : 𝓕⁻ (∂_{v} (convolution B f g)) = 𝓕⁻ (convolution B (∂_{v} f) g) := by
+      have : (inner ℝ · v).HasTemperateGrowth := by fun_prop
+      ext ξ
+      simp [fourierInv_lineDerivOp_eq, fourierInv_convolution, smulLeftCLM_apply_apply this]
+    simpa using congrArg 𝓕 h
+  · simp [convolution_eq_zero_of_not_completeSpace_target _ hF₃]
+
+open LineDeriv in
+/-- Iterated directional derivatives of a convolution of Schwartz functions fall on the first
+factor: `∂^{v} (f ⋆[B] g) = (∂^{v} f) ⋆[B] g`. -/
+@[simp]
+theorem iteratedLineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁))
+    (g : 𝓢(E, F₂)) {n : ℕ} (v : Fin n → E) :
+    ∂^{v} (convolution B f g) = convolution B (∂^{v} f) g := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [iteratedLineDerivOp_succ_left, ih, lineDerivOp_convolution]
+
+/-- The iterated derivatives of a convolution of Schwartz functions integrate those of the
+translates `f (· - x)` of the first factor against the second:
+`∫ B (D^n (f (· - x)) (y) v) (g x) dx = D^n (f ⋆[B] g) (y) v`. -/
+theorem integral_iteratedFDeriv_compSubConstCLM_apply [CompleteSpace F₁]
+    [CompleteSpace F₂] [CompleteSpace F₃] (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁))
+    (g : 𝓢(E, F₂)) {n : ℕ} (v : Fin n → E) (y : E) :
+    ∫ x, B (iteratedFDeriv ℝ n (f.compSubConstCLM ℂ x) y v) (g x) =
+      iteratedFDeriv ℝ n (convolution B f g) y v := by
+  have hD (x : E) : iteratedFDeriv ℝ n (f.compSubConstCLM ℂ x) y =
+      iteratedFDeriv ℝ n f (y - x) := by
+    rw [funext (compSubConstCLM_apply (𝕜 := ℂ) f x), iteratedFDeriv_comp_sub]
+  rw [← iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_convolution,
+    convolution_apply, convolution_eq_swap]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp [hD, iteratedLineDerivOp_eq_iteratedFDeriv]
 
 end Bilinear
 

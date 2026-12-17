@@ -122,7 +122,7 @@ end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.ObjectProperty
 
-open Limits
+open Limits ZeroObject
 
 variable {C : Type*} [Category* C] [Abelian C]
 
@@ -141,6 +141,25 @@ class IsClosedClass (P : ObjectProperty C) : Prop where
 instance IsClosedClass.isClosedUnderExtensions (P : ObjectProperty C) [P.IsClosedClass] :
     P.IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).2 h₃
+
+/-- A closed class contains a zero object. -/
+instance IsClosedClass.containsZero (P : ObjectProperty C) [P.IsClosedClass] :
+    P.ContainsZero :=
+  ⟨0, isZero_zero C, IsClosedClass.prop_of_isZero (isZero_zero C)⟩
+
+/-- A closed class is closed under isomorphisms. -/
+instance IsClosedClass.isClosedUnderIsomorphisms (P : ObjectProperty C) [P.IsClosedClass] :
+    P.IsClosedUnderIsomorphisms :=
+  P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+
+/-- The inverse image of a closed class along an exact functor between abelian categories is a
+closed class. -/
+instance IsClosedClass.inverseImage {D : Type*} [Category* D] [Abelian D]
+    (P : ObjectProperty C) [P.IsClosedClass] (F : D ⥤ C)
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
+    (P.inverseImage F).IsClosedClass where
+  prop_of_isZero hX := IsClosedClass.prop_of_isZero (P := P) (F.map_isZero hX)
+  prop_X₂_iff_prop_X₃ hS h₁ := IsClosedClass.prop_X₂_iff_prop_X₃ (P := P) (hS.map_of_exact F) h₁
 
 end CategoryTheory.ObjectProperty
 

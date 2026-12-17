@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.SimpleRing.Defs
 public import TauCeti.Algebra.Star.StarAlgHom
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Basic
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
+public import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Ideal
@@ -52,25 +53,6 @@ namespace TauCeti.CARAlgebra
 
 /-- The matrix algebra `M_{2^n}`, as a C⋆-algebra. -/
 abbrev Stage (n : ℕ) : Type := CStarMatrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ
-
-/-- The identification `Fin (2^n) × Fin 2 ≃ Fin (2^(n+1))`. -/
-def finProdFinTwoEquiv (n : ℕ) : Fin (2 ^ n) × Fin 2 ≃ Fin (2 ^ (n + 1)) :=
-  finProdFinEquiv.trans (finCongr (pow_succ 2 n).symm)
-
-@[simp]
-theorem finProdFinTwoEquiv_apply_val (n : ℕ) (p : Fin (2 ^ n) × Fin 2) :
-    (finProdFinTwoEquiv n p : ℕ) = p.2 + 2 * p.1 := by
-  simp [finProdFinTwoEquiv]
-
-@[simp]
-theorem finProdFinTwoEquiv_symm_apply_fst_val (n : ℕ) (i : Fin (2 ^ (n + 1))) :
-    (((finProdFinTwoEquiv n).symm i).1 : ℕ) = i / 2 := by
-  simp [finProdFinTwoEquiv, Fin.divNat]
-
-@[simp]
-theorem finProdFinTwoEquiv_symm_apply_snd_val (n : ℕ) (i : Fin (2 ^ (n + 1))) :
-    (((finProdFinTwoEquiv n).symm i).2 : ℕ) = i % 2 := by
-  simp [finProdFinTwoEquiv, Fin.modNat]
 
 /-- The connecting map `M_{2^n} → M_{2^(n+1)}`, `a ↦ a ⊗ 1₂`. -/
 def step (n : ℕ) : Stage n →⋆ₐ[ℂ] Stage (n + 1) :=

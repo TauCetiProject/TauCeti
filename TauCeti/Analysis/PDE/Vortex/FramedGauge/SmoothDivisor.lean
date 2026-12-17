@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Atlas
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
@@ -24,6 +25,7 @@ import TauCeti.Analysis.PDE.Vortex.FramedGauge.UniformDerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 
 /-!
 # The vortex moduli space is diffeomorphic to the divisor space
@@ -35,7 +37,11 @@ homeomorphism onto `Sym ℂ m` (`TauCeti.Vortex.SobolevFieldSpace.vortexModuliHo
 symmetric power `Sym ℂ m` is identified with `ℂᵐ` by the coefficients of the monic polynomial with
 the given roots (`Sym.coeffHomeomorph`), collisions of zeros included. This file shows that, in
 these coordinates, the divisor is a diffeomorphism from the vortex moduli space onto `ℂᵐ`
-(`TauCeti.Vortex.SobolevFieldSpace.vortexModuliDiffeomorph`): Taubes's identification of the
+(`TauCeti.Vortex.SobolevFieldSpace.vortexModuliDiffeomorph`). The coefficient chart is itself a
+biholomorphism from `Sym ℂ m`, with its elementary-symmetric charted structure
+`TauCeti.symChartedSpace`, onto `ℂᵐ` (`Sym.coeffDiffeomorph`), so the divisor is also a
+diffeomorphism onto `Sym ℂ m` with that structure
+(`TauCeti.Vortex.SobolevFieldSpace.vortexModuliDiffeomorphSym`): Taubes's identification of the
 moduli space of framed vortices of degree `m` with the symmetric product of `m` points of the
 plane, as smooth manifolds.
 
@@ -89,6 +95,8 @@ coordinates of Taubes's gluing read off fields close to the vortex orbits of a c
 
 * `TauCeti.Vortex.SobolevFieldSpace.vortexModuliDiffeomorph`: for `k ≥ 4`, the diffeomorphism from
   the vortex moduli space onto `ℂᵐ` given by the coefficients of the zero divisor.
+* `TauCeti.Vortex.SobolevFieldSpace.vortexModuliDiffeomorphSym`: for `k ≥ 4`, the diffeomorphism
+  from the vortex moduli space onto the symmetric product `Sym ℂ m` given by the zero divisor.
 
 ## Main results
 
@@ -105,6 +113,9 @@ coordinates of Taubes's gluing read off fields close to the vortex orbits of a c
 * `TauCeti.Vortex.SobolevFieldSpace.contMDiff_vortexModuliHomeomorph_symm_coeffHomeomorph_symm`,
   `TauCeti.Vortex.SobolevFieldSpace.contMDiff_coeffHomeomorph_vortexModuliHomeomorph`: the vortex
   orbit is a smooth function of its divisor coefficients, and conversely.
+* `TauCeti.Vortex.SobolevFieldSpace.contMDiff_vortexModuliHomeomorph`,
+  `TauCeti.Vortex.SobolevFieldSpace.contMDiff_vortexModuliHomeomorph_symm`: the zero divisor is a
+  smooth map into `Sym ℂ m`, and the vortex orbit is a smooth function of its divisor there.
 * `TauCeti.Vortex.SobolevFieldSpace.exists_contDiff_forall_coeffEquiv_sobolevVortexDivisor_eq`:
   smooth gauge-invariant divisor coordinates on a uniform neighbourhood of the vortex orbits of a
   bounded window of divisors.
@@ -584,6 +595,80 @@ theorem vortexModuliDiffeomorph_symm_apply (hm : 0 < m) (hk : 3 < k) (c : Fin m 
         mk_mem_vortexModuli (equation_normalizedVortex hm f k c)⟩ := by
   rw [← vortexModuliHomeomorph_symm_coeffHomeomorph_symm hm hk]
   rfl
+
+/-- The divisor homeomorphism onto `Sym ℂ m` is smooth. For `k ≥ 4`, the zero divisor is a smooth
+map from the vortex moduli space, with its atlas `vortexModuliChartedSpace`, to the symmetric
+product `Sym ℂ m` with its elementary-symmetric charted structure `TauCeti.symChartedSpace`. -/
+theorem contMDiff_vortexModuliHomeomorph (hk : 3 < k) :
+    letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+    ContMDiff 𝓘(ℝ, Fin (2 * m) → ℝ) 𝓘(ℝ, Fin m → ℂ) ∞ (vortexModuliHomeomorph f m hs hk) := by
+  let := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+  -- The divisor is the inverse coefficient chart, a biholomorphism, after the divisor coefficients.
+  have h := (((Sym.coeffDiffeomorph m).symm.contMDiff_modelWithCornersSelf_restrictScalars ℝ).of_le
+    le_top).comp (vortexModuliDiffeomorph (f := f) (hs := hs) hk).contMDiff
+  convert h using 1
+  ext1 q
+  simp
+
+/-- The inverse of the divisor homeomorphism onto `Sym ℂ m` is smooth. For `k ≥ 4`, the vortex orbit
+with zero divisor `D` is a smooth function of `D` in the symmetric product `Sym ℂ m` with its
+elementary-symmetric charted structure `TauCeti.symChartedSpace`, collisions of zeros included. -/
+theorem contMDiff_vortexModuliHomeomorph_symm (hk : 3 < k) :
+    letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+    ContMDiff 𝓘(ℝ, Fin m → ℂ) 𝓘(ℝ, Fin (2 * m) → ℝ) ∞ (vortexModuliHomeomorph f m hs hk).symm := by
+  let := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+  -- The inverse is the inverse of the divisor coefficients after the coefficient chart.
+  have h := (vortexModuliDiffeomorph (f := f) (hs := hs) hk).symm.contMDiff.comp
+    (((Sym.coeffDiffeomorph m).contMDiff_modelWithCornersSelf_restrictScalars ℝ).of_le le_top)
+  convert h using 1
+  ext1 D
+  refine ((vortexModuliHomeomorph f m hs hk).symm_apply_eq.2 ?_).symm
+  simp
+
+/-- **The vortex moduli space is diffeomorphic to the symmetric product `Sym ℂ m`** (Taubes). For
+`k ≥ 4`, the zero divisor is a diffeomorphism from the vortex moduli space in `A_m^k / G_(k+1)`,
+with its atlas `vortexModuliChartedSpace`, onto the symmetric product of `m` points of the plane
+with its elementary-symmetric charted structure `TauCeti.symChartedSpace`; collisions of zeros are
+included. Read through the coefficient biholomorphism `Sym.coeffDiffeomorph`, this is
+`vortexModuliDiffeomorph`. -/
+def vortexModuliDiffeomorphSym (hk : 3 < k) :
+    letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+    Diffeomorph 𝓘(ℝ, Fin (2 * m) → ℝ) 𝓘(ℝ, Fin m → ℂ) (vortexModuli f m hs) (Sym ℂ m) ∞ :=
+  letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+  letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+  { toEquiv := (vortexModuliHomeomorph f m hs hk).toEquiv
+    contMDiff_toFun := contMDiff_vortexModuliHomeomorph hk
+    contMDiff_invFun := contMDiff_vortexModuliHomeomorph_symm hk }
+
+/-- The diffeomorphism sends a vortex orbit to its zero divisor. -/
+@[simp]
+theorem vortexModuliDiffeomorphSym_apply (hk : 3 < k) (q : vortexModuli f m hs) :
+    letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+    vortexModuliDiffeomorphSym hk q = vortexModuliDivisor hs hk q :=
+  vortexModuliHomeomorph_apply hk q
+
+/-- The inverse of the diffeomorphism sends a divisor to the orbit of the vortices with that zero
+divisor (`vortexModuliHomeomorph_symm_apply_mk`). -/
+@[simp]
+theorem vortexModuliDiffeomorphSym_symm_apply (hk : 3 < k) (D : Sym ℂ m) :
+    letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+    (vortexModuliDiffeomorphSym hk).symm D = (vortexModuliHomeomorph f m hs hk).symm D :=
+  (rfl)
+
+/-- The underlying homeomorphism of `vortexModuliDiffeomorphSym` is the divisor homeomorphism. -/
+@[simp]
+theorem vortexModuliDiffeomorphSym_toHomeomorph (hk : 3 < k) :
+    letI := vortexModuliChartedSpace (f := f) (m := m) (hs := hs) hk
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
+    (vortexModuliDiffeomorphSym hk).toHomeomorph = vortexModuliHomeomorph f m hs hk :=
+  Homeomorph.ext fun _ ↦ (rfl)
 
 end SobolevFieldSpace
 

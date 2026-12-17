@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.GroupTheory.DoubleCoset.Norm
-import TauCeti.RepresentationTheory.BoundedCoefficient
 import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 
 /-!
@@ -19,13 +15,10 @@ import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 For a lift intertwining a finite group action with right translations by representatives,
 the group-order-scaled action is a finite sum of translated values. When the coefficients
 come from a central idempotent and the representatives preserve the local integrality
-condition, the scaled action preserves integrality of the lifted form. The order-scaled
-central projector incurs at most a factor of `|H|⁴` in the squared norm bound, with at
-most one copy of that bound per double coset in the stabilizer-weighted class sum.
+condition, the scaled action preserves integrality of the lifted form.
 
-The value formula, integrality preservation and norm bound correspond respectively to
-`New.Data.lowerChain_goodProjTranslate_apply`, `New.Data.goodProjTranslate_mem_integralForms`
-and `New.Data.normSqAt_goodProjTranslate_le` in
+The value formula and integrality preservation correspond to
+`New.Data.lowerChain_goodProjTranslate_apply` and `New.Data.goodProjTranslate_mem_integralForms` in
 [lsernau/grh-lean, `New/UpperBound/Size/ArchimedeanSize.lean`][source].
 
 [source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ArchimedeanSize.lean
@@ -67,33 +60,7 @@ theorem lift_card_nsmul_asAlgebraHom_apply_mem {H G V M : Type*} [Group H] [Fint
   refine Submodule.sum_mem _ fun t _ ↦ ?_
   have h : IsIntegral ℤ ((Fintype.card H : ℂ) * e.coeff t) := by
     simpa only [Nat.card_eq_fintype_card] using he.isIntegral_card_mul_coeff hc t
-  have hmem : (Fintype.card H : ℂ) * e.coeff t ∈ ι.integers := by
-    rw [PrimePadicIso.mem_integers]
-    exact IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
-      (h.map ι.iso.toRingHom.toIntAlgHom)
-  exact (Λ g).smul_mem ⟨_, hmem⟩ (hΛ g (t * s) (hv _))
-
-/-- The order-scaled central projector costs at most `|H|⁴` in a squared norm bound.
-The weighted class sum costs at most one copy of this bound per double coset. The
-observations can transport the scalar coefficients through any automorphism of `ℂ`. -/
-theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
-    {H G V E : Type*} [Group H] [Fintype H] [Group G] [AddCommMonoid V] [Module ℂ V]
-    [SeminormedAddCommGroup E] [NormedSpace ℂ E]
-    (ρ : Representation ℂ H V) (Γ J : Subgroup G) [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
-    {e : MonoidAlgebra ℂ H} (he : IsIdempotentElem e) (hc : e ∈ Subring.center (MonoidAlgebra ℂ H))
-    (σ : ℂ ≃+* ℂ) (F : G → V →ₛₗ[σ.toRingHom] E) (s : H) (v : V) {B : ℝ}
-    (hB : ∀ g t, ‖F g (ρ t v)‖ ^ 2 ≤ B) :
-    doubleCosetClassSum Γ J (fun g ↦ ‖F g (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2) ≤
-      (Fintype.card H : ℝ) ^ 4 * (Nat.card (DoubleCoset.Quotient (Γ : Set G) J) * B) := by
-  classical
-  have hbound (q : DoubleCoset.Quotient (Γ : Set G) J) :
-      ‖‖F q.out (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2‖ ≤
-        (Fintype.card H : ℝ) ^ 4 * B := by
-    simpa only [Finset.sum_singleton, one_mul, Real.norm_of_nonneg (sq_nonneg _)] using
-      ρ.sum_norm_sq_card_smul_asAlgebraHom_apply_le e v s {q} (fun q ↦ F q.out)
-        (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) (he.norm_map_coeff_le_one hc σ)
-        (fun q _ t ↦ hB q.out t)
-  refine (Real.le_norm_self _).trans ((norm_doubleCosetClassSum_le_natCard_mul hbound).trans_eq ?_)
-  ring
+  simpa only [Subring.smul_def] using
+    (Λ g).smul_mem ⟨_, ι.mem_integers_of_isIntegral h⟩ (hΛ g (t * s) (hv _))
 
 end Representation

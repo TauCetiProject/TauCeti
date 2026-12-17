@@ -76,13 +76,15 @@ and `S₂` conjugates it by the involutions `Finsupp.signReversal`
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_zmod_two`).
 
 That the integral Morse diagonal is a chain map for the Koszul-signed tensor differential, which
-needs the oriented ends of the one-dimensional spaces of Y-flow lines, is not proved here.
+needs the oriented ends of the one-dimensional spaces of Y-flow lines, is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap`.
 
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseYComparison`: the comparison map `Vp → Vq × Vr` at a point of the Y-slice.
+* `morseYComparison`: the comparison map `Vp → Vq × Vr` at a point of the Y-slice, the pair of
+  the comparison maps of the pairs (`morseYComparison_eq_prod`).
 * `morseYSign`: the sign of such a point.
 * `signedMorseYCount`: the number of points of the Y-slice counted with signs.
 * `signedMorseDiagonalCoeff`: the signed count, or `0` unless `ind p = ind q + ind r`.
@@ -147,6 +149,13 @@ noncomputable def morseYComparison (y : M) :
     ({i // φp.weight i < 0} → ℝ) →L[ℝ]
       ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ) :=
   (hX₀.pairComparison hX₁ φp φq y).prod (hX₀.pairComparison hX₂ φp φr y)
+
+/-- The comparison map is the pair of the comparison maps of the pairs `(X₀, X₁)` and
+`(X₀, X₂)`. -/
+theorem morseYComparison_eq_prod (y : M) :
+    hX₀.morseYComparison hX₁ hX₂ φp φq φr y =
+      (hX₀.pairComparison hX₁ φp φq y).prod (hX₀.pairComparison hX₂ φp φr y) :=
+  (rfl)
 
 /-- The comparison map is the pair of normal coordinates of the unstable frame. -/
 @[simp]

@@ -41,6 +41,8 @@ statements that use it.
   different nondegenerate critical points runs from higher to strictly lower Morse index.
 * `TauCeti.IsMorseSmale.unstableSet_inter_stableSet_eq_empty`: consequently no trajectory runs
   from `p` to a different nondegenerate critical point `q` with `morseIndex f p ≤ morseIndex f q`.
+* `TauCeti.not_isMorseSmale_of_eqOn`: a `C²` function agreeing with `f` on an open set containing
+  such a trajectory of `f` and its two ends is not Morse–Smale.
 
 ## References
 
@@ -145,5 +147,34 @@ theorem IsMorseSmale.unstableSet_inter_stableSet_eq_empty (h : IsMorseSmale f hf
       Flow.stableSet (negativeGradientFlow f hf) q = ∅ :=
   Set.eq_empty_iff_forall_notMem.2 fun _ hy ↦
     (h.morseIndex_lt hp hq hfs hpq hy.1 hy.2).not_ge hind
+
+/-- **A trajectory that a perturbation misses obstructs the Morse–Smale condition.** Let `y` lie
+on a trajectory of the negative-gradient flow of `f` from a nondegenerate critical point `p` to a
+different nondegenerate critical point `q` with `ind p ≤ ind q`. If a `C²` function `g` with
+Lipschitz gradient agrees with `f` on an open set containing `p`, `q` and the whole orbit of `y`,
+then `g` is not Morse–Smale. -/
+theorem not_isMorseSmale_of_eqOn {g : E → ℝ} {K' : ℝ≥0} (hgs : ContDiff ℝ 2 g)
+    (hg : LipschitzWith K' (∇ g)) {U : Set E} (hU : IsOpen U) (hfg : Set.EqOn g f U)
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q) (hpq : p ≠ q)
+    (hind : morseIndex f p ≤ morseIndex f q)
+    (hy : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p ∩
+      Flow.stableSet (negativeGradientFlow f hf) q)
+    (hpU : p ∈ U) (hqU : q ∈ U) (hyU : ∀ t, negativeGradientFlow f hf t y ∈ U) :
+    ¬IsMorseSmale g hg := by
+  have hev : ∀ x ∈ U, g =ᶠ[nhds x] f := fun x hx ↦ Filter.eventually_of_mem (hU.mem_nhds hx) hfg
+  have hgrad : ∀ τ, ∇ g (negativeGradientFlow f hf τ y) = ∇ f (negativeGradientFlow f hf τ y) :=
+    fun τ ↦ (hev _ (hyU τ)).gradient_eq
+  have hyu := (mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq hg hf
+    fun τ _ ↦ hgrad τ).2 hy.1
+  have hys := (mem_stableSet_negativeGradientFlow_iff_of_gradient_eq hg hf
+    fun τ _ ↦ hgrad τ).2 hy.2
+  intro hMS
+  have hind' : morseIndex g p ≤ morseIndex g q := by
+    rwa [morseIndex_congr_of_eventuallyEq (hev p hpU),
+      morseIndex_congr_of_eventuallyEq (hev q hqU)]
+  have h := hMS.unstableSet_inter_stableSet_eq_empty
+    (hp.congr_of_eventuallyEq (hev p hpU).symm) (hq.congr_of_eventuallyEq (hev q hqU).symm) hgs
+    hpq hind'
+  exact (Set.eq_empty_iff_forall_notMem.1 h) y ⟨hyu, hys⟩
 
 end TauCeti

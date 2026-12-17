@@ -155,9 +155,6 @@ theorem injective_homotopyGroupMap_skeletonLT {N : Type v} [Finite N] (hN : Nat.
       (X := ⟨TopPair.ofInclusion (X := TopCat.of X) hAC, a⟩)).2 hc
     rw [← hr, Subsingleton.elim r default, RelHomotopyGroup.boundary_default,
       HomotopyGroup.mk_const_eq_one]
-    -- Both sides are the identity of `π_k(A, a)`, once read on the subspace of the pair and once
-    -- on `A`; these are the same group.
-    rfl
 
 /-- **The inclusion of the `n`-skeleton is an `n`-connected map** (Hatcher, Corollary 4.12). If `A`
 is the `n`-skeleton `skeletonLT C (n + 1)` of a relative CW complex `C`, then the inclusion
@@ -176,14 +173,7 @@ theorem isNConnected_of_range_eq_skeletonLT {Z : Type u} [TopologicalSpace Z] {f
     (hf : IsEmbedding f) (hC : C = univ) (hA : range f = skeletonLT C (n + 1)) :
     f.IsNConnected n := by
   subst hC
-  let e : Z ≃ₜ (skeletonLT (univ : Set X) (n + 1) : Set X) :=
-    hf.toHomeomorph.trans (Homeomorph.setCongr hA)
-  have hfe : f = (Homeomorph.Set.univ X).toContinuousMap.comp
-      ((ContinuousMap.inclusion (subset_univ _)).comp e.toContinuousMap) := by
-    ext z
-    rfl
-  rw [hfe, (Homeomorph.Set.univ X).isWeakHomotopyEquivalence.isNConnected_comp_iff,
-    e.isWeakHomotopyEquivalence.isNConnected_comp_iff']
-  exact isNConnected_inclusion_skeletonLT rfl (subset_univ _)
+  exact (ContinuousMap.isNConnected_iff_isNConnected_inclusion hf hA (subset_univ _) rfl).2
+    (isNConnected_inclusion_skeletonLT rfl (subset_univ _))
 
 end TauCeti

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.RingTheory.Localization.DenIdeal
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.ExpBound
+import TauCeti.NumberTheory.NumberField.FinitePlace.Ideal
+import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 /-!
 # Sums over frequencies
@@ -42,6 +44,9 @@ denominators leaves `∑ N(𝔟) ^ (-2) ≤ ζ_E(2) ≤ exp (2 [E : ℚ]) ≤ ex
   integers is at most `(64 · 38) ^ f`.
 * `NumberField.sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le`: the bound
   above.
+* `sum_prod_inv_pow_mul_min_one_pow_six_mul_prod_inv_rpow_mul_inv_prod_max_one_pow_three_le`:
+  the scaled bound for elements integral outside a finite set of finite places, using the product
+  formula.
 
 ## Implementation notes
 
@@ -64,6 +69,10 @@ most `(215 / 36) ^ 2 < 38`.
   `New.sum_coset_weight_le`, `New.exists_coset_label`, `New.weight_le_weight_corner`,
   `New.squareIndex` and `New.squareCorner`. The bound
   on the corner weights there uses a packing bound for separated points.
+* The scaled bound follows `New.Filling.sum_frequencies_le` in
+  [lsernau/grh-lean, `New/Spanning/MainTerm/GlobalSieve.lean` at `72fead1`][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Spanning/MainTerm/GlobalSieve.lean
 -/
 
 public section
@@ -466,5 +475,89 @@ theorem sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le (X : 
         rw [← Real.exp_natCast_mul]
         exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) (by positivity)
     _ = _ := (mul_pow _ _ _).symm
+
+/-- Remove the common power of the frequency norm from the sieve summand. -/
+private theorem frequencyWeight_le [IsTotallyComplex E] {T : Finset (FinitePlace E)} {y : E}
+    (k : ℕ) {c : InfinitePlace E → ℂ} {B : ℝ}
+    (hB : 1 ≤ B) (hc : ∀ v, ‖c v‖⁻¹ ≤ B) (hyT : ∀ v ∉ T, v y ≤ 1) :
+    (∏ v : InfinitePlace E, ((‖c v‖ * v y)⁻¹) ^ k * min 1 ((‖c v‖ * v y)⁻¹) ^ 6) *
+        (∏ v ∈ T, (v y)⁻¹) ^ ((k : ℝ) / 2) ≤
+      (∏ v : InfinitePlace E, ‖c v‖⁻¹ ^ k * B ^ 6) *
+        ∏ v : InfinitePlace E, (max 1 (v y))⁻¹ ^ 6 := by
+  obtain rfl | hy₀ := eq_or_ne y 0
+  · -- Every archimedean decay factor vanishes, and there is at least one infinite place.
+    suffices 0 ≤ ∏ v : InfinitePlace E, ‖c v‖⁻¹ ^ k * B ^ 6 by
+      simpa [Fintype.card_ne_zero] using this
+    positivity
+  · -- The archimedean product cancels the inverse place norms in the power `k`.
+    have hv (v : InfinitePlace E) : 0 < v y := by
+      rw [← v.norm_embedding_eq]
+      exact norm_pos_iff.mpr (map_ne_zero v.embedding |>.mpr hy₀)
+    have hprod := prod_inv_finitePlace_le_prod_infinitePlace hy₀ hyT
+    simp only [IsTotallyComplex.mult_eq] at hprod
+    rw [Finset.prod_pow] at hprod
+    have hrpow := Real.rpow_le_rpow
+      (Finset.prod_nonneg fun v _ ↦ inv_nonneg.mpr (apply_nonneg v y)) hprod
+      (by positivity : 0 ≤ (k : ℝ) / 2)
+    have hrpow_eq : ((∏ v : InfinitePlace E, v y) ^ (2 : ℕ)) ^ ((k : ℝ) / 2) =
+        ∏ v : InfinitePlace E, v y ^ k := by
+      rw [← Real.rpow_natCast_mul (by positivity) 2]
+      norm_num [Finset.prod_pow, mul_div_cancel₀]
+    rw [hrpow_eq] at hrpow
+    refine (mul_le_mul_of_nonneg_left hrpow (Finset.prod_nonneg fun _ _ ↦ by positivity)).trans ?_
+    rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+    refine Finset.prod_le_prod₀ (fun v _ ↦ by positivity) fun v _ ↦ ?_
+    have hcancel : (‖c v‖ * v y)⁻¹ ^ k * v y ^ k = ‖c v‖⁻¹ ^ k := by
+      rw [← mul_pow, mul_inv, inv_mul_cancel_right₀ (hv v).ne']
+    rw [mul_right_comm, hcancel, mul_assoc, ← mul_pow]
+    refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ?_ _) (by positivity)
+    rw [mul_inv]
+    rcases le_total (v y) 1 with h | h
+    · simpa [max_eq_left h] using (min_le_left (1 : ℝ) ((‖c v‖)⁻¹ * (v y)⁻¹)).trans hB
+    · rw [max_eq_right h]
+      exact (min_le_right _ _).trans
+        (mul_le_mul_of_nonneg_right (hc v) (by positivity))
+
+/-- The nonzero frequencies integral outside `T`, with inverse local norm to power `k/2`
+and archimedean decay `r^k min(1,r)^6` at `r = (‖cᵥ‖ |y|ᵥ)⁻¹`, have total weight bounded by
+`∏ᵥ xᵥ^k (b B²)^3`. The finite denominator is the product of the finite absolute values clipped
+below at `1`; integrality outside `T` makes this the absolute norm of the denominator ideal.
+Including zero has no effect, since the totalized decay factor is zero there. The required
+bound on `b ^ 3` holds in particular when `b ≥ 1000`. -/
+theorem sum_prod_inv_pow_mul_min_one_pow_six_mul_prod_inv_rpow_mul_inv_prod_max_one_pow_three_le
+    [IsTotallyComplex E] (T : Finset (FinitePlace E)) (X : Finset E)
+    (k : ℕ) {c : InfinitePlace E → ℂ} {x : InfinitePlace E → ℝ} {B b : ℝ}
+    (hb : 64 * 38 * Real.exp 4 ≤ b ^ 3) (hB : 1 ≤ B)
+    (hx : ∀ v, ‖c v‖⁻¹ ≤ min (x v) B) (hX : ∀ y ∈ X, ∀ v ∉ T, v y ≤ 1) :
+    ∑ y ∈ X,
+      (∏ v : InfinitePlace E, ((‖c v‖ * v y)⁻¹) ^ k * min 1 ((‖c v‖ * v y)⁻¹) ^ 6) *
+        (∏ v ∈ T, (v y)⁻¹) ^ ((k : ℝ) / 2) * (∏ v ∈ T, max 1 (v y))⁻¹ ^ 3 ≤
+      ∏ v : InfinitePlace E, x v ^ k * (b * B ^ 2) ^ 3 := by
+  calc
+    _ ≤ ∑ y ∈ X, (∏ v : InfinitePlace E, ‖c v‖⁻¹ ^ k * B ^ 6) *
+          ((∏ v : InfinitePlace E, (max 1 (v y))⁻¹ ^ 6) *
+            (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)⁻¹ ^ 3) := by
+      refine Finset.sum_le_sum fun y hy ↦ ?_
+      rw [← mul_assoc, absNorm_denIdeal_eq_finprod_max,
+        finprod_eq_finsetProd_of_mulSupport_subset _ (fun v hv ↦ by
+          by_contra hn
+          exact hv (max_eq_left (hX y hy v hn)))]
+      exact mul_le_mul_of_nonneg_right
+        (frequencyWeight_le k hB (fun v ↦ (le_min_iff.mp (hx v)).2) (hX y hy)) (by positivity)
+    _ ≤ (∏ v : InfinitePlace E, ‖c v‖⁻¹ ^ k * B ^ 6) *
+          (64 * 38 * Real.exp 4) ^ Fintype.card (InfinitePlace E) := by
+      rw [← Finset.mul_sum]
+      exact mul_le_mul_of_nonneg_left
+        (sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le X)
+        (by positivity)
+    _ ≤ _ := by
+      rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+      refine Finset.prod_le_prod₀ (fun v _ ↦ by positivity) fun v _ ↦ ?_
+      have hx₀ : 0 ≤ x v := (by positivity : 0 ≤ ‖c v‖⁻¹).trans (le_min_iff.mp (hx v)).1
+      calc
+        _ ≤ x v ^ k * B ^ 6 * b ^ 3 := by
+          gcongr
+          exact (le_min_iff.mp (hx v)).1
+        _ = _ := by ring
 
 end NumberField

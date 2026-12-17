@@ -38,10 +38,16 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
   `PreTilt.equivPerfection`, and `(0 : PreTilt A p).untilt = 0`.
 * `PreTilt.untilt_add_sModEq`: `(x + y)♯` is congruent modulo `p ^ (n + 1)` to the `p ^ n`-th
   power of the sum of the sharps of the `p ^ n`-th roots of `x` and `y`.
+* `PreTilt.isUnit_untilt_iff`: `x` is a unit exactly when `x.untilt` is.
+* `PreTilt.ofRoots f hf`: the tilt element whose `p ^ n`-th root untilts to `f n`, for a
+  compatible sequence `f (n + 1) ^ p = f n` in `A` (`PreTilt.untilt_iterate_ofRoots`). Every
+  tilt element is `ofRoots` of the untilts of its `p`-power roots
+  (`PreTilt.ofRoots_untilt_iterate`).
 * `PreTilt.untilt_surjective`: the untilt is onto when every element of `A` has a `p`-th root.
 * `PreTilt.coeff_eq_mk_untilt_iterate`, `PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow`:
   the `n`-th `ModP A p` coordinate of `x : PreTilt A p` is the reduction modulo `p` of
-  `untilt ((frobeniusEquiv.symm^[n]) x)`, whose `p`-th powers step along the root tower.
+  `untilt ((frobeniusEquiv.symm^[n]) x)`, whose `p`-th powers step along the root tower. Hence
+  `x` is determined by these untilts (`PreTilt.ext_untilt_iterate`).
 * `PreTilt.untilt_eq_one_of_geom_sum_eq_zero`: if `ζ = (ε ^ (1 / p))♯` satisfies
   `∑_{j < p} ζ ^ j = 0`, then `ε♯ = 1`.
 * `PreTilt.mem_nonZeroDivisors_of_untilt`: `ϖ` is a nonzerodivisor of `PreTilt A p` whenever
@@ -68,6 +74,19 @@ namespace PreTilt
 variable {A : Type*} [CommRing A] {p : ℕ} [hp : Fact p.Prime] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A]
 
+/-- An integer power of a tilt unit untilting to one also untilts to one. -/
+theorem untilt_zpow_eq_one (ε : (PreTilt A p)ˣ) (hε : (ε : PreTilt A p).untilt = 1)
+    (n : ℤ) : untilt ((ε ^ n : (PreTilt A p)ˣ) : PreTilt A p) = 1 := by
+  have h : Units.map untilt ε = 1 := Units.ext hε
+  rw [← Units.coe_map, map_zpow, h, one_zpow, Units.val_one]
+
+/-- A tilt element is a unit exactly when its untilt is: both are detected by the zeroth
+coordinate modulo `p`. -/
+@[simp]
+theorem isUnit_untilt_iff {x : PreTilt A p} : IsUnit x.untilt ↔ IsUnit x :=
+  ⟨fun h ↦ isUnit_of_map_unit (coeff 0) x (mk_untilt_eq_coeff_zero x ▸ h.map _),
+    fun h ↦ h.map untilt⟩
+
 /-- The `n`-th coordinate of `x : PreTilt A p` is the reduction modulo `p` of the untilt of its
 `p ^ n`-th root `(frobeniusEquiv.symm^[n]) x`. -/
 theorem coeff_eq_mk_untilt_iterate (n : ℕ) (x : PreTilt A p) :
@@ -77,6 +96,13 @@ theorem coeff_eq_mk_untilt_iterate (n : ℕ) (x : PreTilt A p) :
   have h0 : coeff 0 (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x) = coeff n x := by
     simpa only [zero_add] using coeff_iterate_frobeniusEquiv_symm 0 n x
   exact h0.symm.trans (mk_untilt_eq_coeff_zero _).symm
+
+/-- A tilt element is determined by the untilts of its `p`-power roots. -/
+theorem ext_untilt_iterate {x y : PreTilt A p}
+    (h : ∀ n, (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x).untilt =
+      (((frobeniusEquiv (PreTilt A p) p).symm^[n]) y).untilt) : x = y := by
+  ext n
+  rw [coeff_eq_mk_untilt_iterate, coeff_eq_mk_untilt_iterate, h]
 
 /-- Raising the untilt of `(frobeniusEquiv.symm^[n + 1]) x` to the `p`-th power recovers the untilt
 of `(frobeniusEquiv.symm^[n]) x`. -/
@@ -127,6 +153,54 @@ theorem untilt_add_sModEq (x y : PreTilt A p) (n : ℕ) :
   rw [coeff_equivPerfection, map_add, map_add, coeff_eq_mk_untilt_iterate,
     coeff_eq_mk_untilt_iterate]
 
+section ofRoots
+
+omit [IsAdicComplete (span {(p : A)}) A] in
+/-- The tilt element whose `p ^ n`-th root untilts to `f n`, for a sequence `f` of compatible
+`p`-power roots in `A` (`PreTilt.untilt_iterate_ofRoots`). -/
+def ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n) : PreTilt A p :=
+  equivPerfection.symm (Perfection.mapMonoidHom p (Ideal.Quotient.mk (span {(p : A)}))
+    (⟨f, hf⟩ : Perfection A p))
+
+omit [IsAdicComplete (span {(p : A)}) A] in
+/-- The `n`-th coordinate of `ofRoots f hf` is the reduction of `f n` modulo `p`. -/
+@[simp]
+theorem coeff_ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n) (n : ℕ) :
+    coeff n (ofRoots f hf) = Ideal.Quotient.mk (span {(p : A)}) (f n) := by
+  rw [ofRoots, coeff_equivPerfection_symm]
+  -- `Perfection.coeff_mapMonoidHom`, up to the `n`-th coordinate of `⟨f, hf⟩` being `f n` by
+  -- definition (`rw` cannot match the anonymous constructor against `Perfection A p`)
+  exact Perfection.coeff_mapMonoidHom _ n _
+
+omit [IsAdicComplete (span {(p : A)}) A] in
+/-- The `p ^ n`-th root of `ofRoots f hf` is `ofRoots` of the shifted sequence. -/
+theorem iterate_frobeniusEquiv_symm_ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n)
+    (n : ℕ) :
+    ((frobeniusEquiv (PreTilt A p) p).symm^[n]) (ofRoots f hf) =
+      ofRoots (fun m ↦ f (m + n)) (fun m ↦ by rw [Nat.add_right_comm]; exact hf _) := by
+  ext m
+  rw [coeff_iterate_frobeniusEquiv_symm, coeff_ofRoots, coeff_ofRoots]
+
+/-- `ofRoots f hf` untilts to `f 0`. -/
+@[simp]
+theorem untilt_ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n) : (ofRoots f hf).untilt = f 0 :=
+  (untilt_equivPerfection_symm _).trans Perfection.teichmuller₀_mapMonoidHom_idealQuotientMk
+
+/-- The `p ^ n`-th root of `ofRoots f hf` untilts to `f n`. -/
+@[simp]
+theorem untilt_iterate_ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n) (n : ℕ) :
+    (((frobeniusEquiv (PreTilt A p) p).symm^[n]) (ofRoots f hf)).untilt = f n := by
+  rw [iterate_frobeniusEquiv_symm_ofRoots, untilt_ofRoots, zero_add]
+
+/-- A tilt element is `ofRoots` of the untilts of its `p`-power roots. -/
+@[simp]
+theorem ofRoots_untilt_iterate (x : PreTilt A p) :
+    ofRoots (fun n ↦ (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x).untilt)
+      (untilt_iterate_frobeniusEquiv_symm_succ_pow x) = x :=
+  ext_untilt_iterate fun n ↦ untilt_iterate_ofRoots _ _ n
+
+end ofRoots
+
 /-- **The untilt is onto when every element has a `p`-th root.** If `x ↦ x ^ p` is surjective on
 `A`, for instance if `A` is absolutely integrally closed, then every `a ∈ A` is the untilt `x♯` of
 some `x : PreTilt A p`: reducing a compatible system of `p`-power roots of `a` modulo `p` gives `x`.
@@ -135,9 +209,7 @@ theorem untilt_surjective (h : Function.Surjective fun x : A ↦ x ^ p) :
     Function.Surjective (untilt : PreTilt A p → A) := by
   intro a
   obtain ⟨f, rfl⟩ := Perfection.coeffMonoidHom_surjective h 0 a
-  refine ⟨equivPerfection.symm
-    (Perfection.mapMonoidHom p (Ideal.Quotient.mk (span {(p : A)}) : A →* ModP A p) f), ?_⟩
-  rw [untilt_equivPerfection_symm, Perfection.teichmuller₀_mapMonoidHom_idealQuotientMk]
+  exact ⟨ofRoots f.val f.property, untilt_ofRoots f.val f.property⟩
 
 /-- **Nonzerodivisors lift along `untilt`.** If `ϖ.untilt` is a nonzerodivisor of `A`, then `ϖ`
 is a nonzerodivisor of `PreTilt A p` (the converse can fail when `A` has nilpotent elements killed
@@ -258,16 +330,9 @@ theorem dvd_iff_untilt_dvd {ϖ : PreTilt A p} {hdvd : ϖ.untilt ^ p ∣ (p : A)}
       _ = (w (n + 1) * q (n + 1)) ^ p := by rw [← hw_pow n, mul_pow]
       _ = y n := by rw [← hq (n + 1), hy_pow n]
       _ = w n * q n := hq n
-  let g₀ : Perfection (ModP A p) p := ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A)}) (q n),
-    fun n ↦ by
-      dsimp only
-      rw [← map_pow, hq_compat]⟩
-  let g : PreTilt A p := equivPerfection.symm g₀
-  have hg (n : ℕ) : coeff n g = Ideal.Quotient.mk (span {(p : A)}) (q n) := by
-    rw [coeff_equivPerfection_symm]
-    exact Perfection.coeff_mk _ _ n
-  refine ⟨g, ext fun n ↦ ?_⟩
-  rw [map_mul, coeff_eq_mk_untilt_iterate n f, coeff_eq_mk_untilt_iterate n ϖ, hg, ← map_mul]
+  refine ⟨ofRoots q hq_compat, ext fun n ↦ ?_⟩
+  rw [map_mul, coeff_eq_mk_untilt_iterate n f, coeff_eq_mk_untilt_iterate n ϖ, coeff_ofRoots,
+    ← map_mul]
   exact congrArg (Ideal.Quotient.mk (span {(p : A)})) (hq n)
 
 end PreTilt

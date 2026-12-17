@@ -31,9 +31,9 @@ not yet known to generate one.
 ## Main results
 
 * `LinearPMap.isResolventAt_neg_iff`: reflection of continuous inverses under negation.
-* `LinearPMap.mem_resolventSet_neg_iff`: reflection of the resolvent set under negation.
+* `LinearPMap.mem_continuousResolventSet_neg_iff`: reflection of the resolvent set under negation.
 * `LinearPMap.resolvent_neg`: reflection of the resolvent under negation.
-* `TauCeti.LinearPMap.mem_resolventSet_subScalar_iff`: translation of the resolvent set.
+* `TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff`: translation of the resolvent set.
 * `TauCeti.LinearPMap.resolvent_subScalar`: translation of the resolvent itself.
 -/
 
@@ -66,9 +66,9 @@ theorem isResolventAt_neg_iff {A : X →ₗ.[𝕜] X} {z : 𝕜} {R : X →L[�
 
 /-- Negation reflects the resolvent set through zero. -/
 @[simp]
-theorem mem_resolventSet_neg_iff {A : X →ₗ.[𝕜] X} {z : 𝕜} :
-    -z ∈ (-A).resolventSet ↔ z ∈ A.resolventSet := by
-  simp only [mem_resolventSet_iff, isResolventAt_neg_iff]
+theorem mem_continuousResolventSet_neg_iff {A : X →ₗ.[𝕜] X} {z : 𝕜} :
+    -z ∈ (-A).continuousResolventSet ↔ z ∈ A.continuousResolventSet := by
+  simp only [mem_continuousResolventSet_iff, isResolventAt_neg_iff]
   constructor
   · rintro ⟨R, hR⟩
     exact ⟨-R, hR⟩
@@ -77,7 +77,7 @@ theorem mem_resolventSet_neg_iff {A : X →ₗ.[𝕜] X} {z : 𝕜} :
 
 /-- The resolvent of the negative operator is the negative of the reflected resolvent. -/
 @[simp]
-theorem resolvent_neg {A : X →ₗ.[𝕜] X} {z : 𝕜} (hz : z ∈ A.resolventSet) :
+theorem resolvent_neg {A : X →ₗ.[𝕜] X} {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     resolvent (-A) (-z) = -resolvent A z := by
   apply resolvent_eq_of_isResolventAt
   apply isResolventAt_neg_iff.mpr
@@ -88,7 +88,7 @@ end LinearPMap
 namespace TauCeti.LinearPMap
 
 open _root_.LinearPMap (
-  IsResolventAt isResolventAt_resolvent mem_resolventSet_iff resolvent_eq_of_isResolventAt
+  IsResolventAt isResolventAt_resolvent mem_continuousResolventSet_iff resolvent_eq_of_isResolventAt
   subScalar subScalar_apply)
 
 variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
@@ -117,14 +117,15 @@ theorem isResolventAt_subScalar_iff {A : X →ₗ.[𝕜] X} {omega lambda : 𝕜
 
 /-- Translation of the resolvent set under the scalar shift `A ↦ A - omega I`. -/
 @[simp]
-theorem mem_resolventSet_subScalar_iff {A : X →ₗ.[𝕜] X} {omega lambda : 𝕜} :
-    lambda ∈ (subScalar A omega).resolventSet ↔ lambda + omega ∈ A.resolventSet := by
-  simp only [mem_resolventSet_iff, isResolventAt_subScalar_iff]
+theorem mem_continuousResolventSet_subScalar_iff {A : X →ₗ.[𝕜] X} {omega lambda : 𝕜} :
+    lambda ∈ (subScalar A omega).continuousResolventSet ↔
+      lambda + omega ∈ A.continuousResolventSet := by
+  simp only [mem_continuousResolventSet_iff, isResolventAt_subScalar_iff]
 
 /-- Exact translation of the resolvent under the scalar shift `A ↦ A - omega I`. -/
 @[simp]
 theorem resolvent_subScalar {A : X →ₗ.[𝕜] X} {omega lambda : 𝕜}
-    (hlambda : lambda + omega ∈ A.resolventSet) :
+    (hlambda : lambda + omega ∈ A.continuousResolventSet) :
     (subScalar A omega).resolvent lambda = A.resolvent (lambda + omega) := by
   apply resolvent_eq_of_isResolventAt
   have h := isResolventAt_resolvent hlambda

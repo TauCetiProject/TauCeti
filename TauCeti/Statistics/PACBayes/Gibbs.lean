@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Statistics.PACBayes.Catoni
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
+import TauCeti.InformationTheory.KullbackLeibler.Variational
 
 /-!
 # The Gibbs posterior
@@ -33,6 +34,13 @@ gives an oracle inequality: with probability at least `1 − δ`, the risk of th
 exceeds the risk of every posterior `ρ` of finite relative entropy by at most
 `β / (4n) + 2 (KL(ρ‖π) + log (2 / δ)) / β`.
 
+There is also an oracle inequality in expectation: the mean over samples of the risk of the Gibbs
+posterior exceeds the risk of every posterior `ρ` of finite relative entropy by at most
+`β / (8n) + KL(ρ‖π) / β`. On each sample, the Donsker–Varadhan inequality at the Gibbs posterior
+and its minimality bound `β R(G)` by `β r(ρ) + KL(ρ‖π) + log ∫ exp (β (R - r)) dπ`. Averaging over
+samples, the logarithm is bounded by its tangent line and Hoeffding's exponential moment bound
+controls the mean of `∫ exp (β (R - r)) dπ`, while the mean of `r(ρ)` is `R(ρ)`.
+
 ## Main definitions
 
 * `TauCeti.PACBayes.gibbsPosterior`: the Gibbs posterior.
@@ -47,12 +55,15 @@ exceeds the risk of every posterior `ρ` of finite relative entropy by at most
 * `TauCeti.PACBayes.catoniObjective_gibbsPosterior_lt`: every other posterior of finite relative
   entropy has a strictly larger objective.
 * `TauCeti.PACBayes.gibbsPosterior_oracle`: the oracle inequality in probability.
+* `TauCeti.PACBayes.mul_integral_risk_gibbsPosterior_le`: the oracle inequality on a fixed sample,
+  with the exponential moment of `β (R - r)` under the prior as its price.
+* `TauCeti.PACBayes.integral_risk_gibbsPosterior_le`: the oracle inequality in expectation.
 
 ## References
 
 * P. Alquier, *User-friendly introduction to PAC-Bayes bounds*, Foundations and Trends in
-  Machine Learning 17 (2024), arXiv:2110.11216, Definition 2.1 and Corollary 2.3, and
-  Theorem 4.2 with its proof.
+  Machine Learning 17 (2024), arXiv:2110.11216, Definition 2.1 and Corollary 2.3,
+  Theorem 4.1, and Theorem 4.2 with its proof.
 * O. Catoni, *PAC-Bayesian supervised classification: the thermodynamics of statistical
   learning*, IMS Lecture Notes Monograph Series 56 (2007), arXiv:0712.0248, Lemma 1.1.3.
 -/
@@ -271,5 +282,112 @@ theorem gibbsPosterior_oracle (P : Measure Z) [IsProbabilityMeasure P] (π : Mea
     simp only [add_div, mul_div_assoc] at hG hρ' hbad hmin
     linarith
   · rw [← ENNReal.ofReal_add hδ2.le hδ2.le, add_halves]
+
+/-- For a jointly measurable loss and an s-finite prior, the average under the Gibbs posterior of a
+measurable function of the hypothesis is measurable in the sample. -/
+theorem measurable_integral_gibbsPosterior [SFinite π] (hℓ : Measurable (uncurry ℓ)) (β : ℝ)
+    {g : Θ → ℝ} (hg : Measurable g) :
+    Measurable fun S : Fin n → Z ↦ ∫ θ, g θ ∂(gibbsPosterior ℓ π β S) := by
+  have hf : Measurable (uncurry fun θ (S : Fin n → Z) ↦ exp (-(β * empiricalRisk ℓ S θ))) :=
+    ((measurable_empiricalRisk hℓ).const_mul β).neg.exp
+  have hZ := (hf.stronglyMeasurable.integral_prod_left (μ := π)).measurable
+  simp_rw [gibbsPosterior_def, integral_tilted]
+  exact ((hf.div (hZ.comp measurable_snd)).smul
+    (hg.comp measurable_fst)).stronglyMeasurable.integral_prod_left.measurable
+
+/-- **The oracle inequality for the Gibbs posterior on a fixed sample.** For a jointly measurable
+loss with values in `[0, 1]`, a probability prior `π`, every inverse temperature `β` and every
+sample `S`, every probability measure `ρ` of finite relative entropy to `π` satisfies
+`β R(G) ≤ β r(ρ) + KL(ρ‖π) + log ∫ exp (β (R(θ) - r(θ, S))) dπ(θ)`, where `G` is the Gibbs
+posterior of `S`, `R` the risk and `r` the empirical risk on `S`. -/
+theorem mul_integral_risk_gibbsPosterior_le (P : Measure Z) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure π] (hℓ : Measurable (uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1)
+    (β : ℝ) (S : Fin n → Z) {ρ : Measure Θ} [IsProbabilityMeasure ρ] (hρ : klDiv ρ π ≠ ∞) :
+    β * ∫ θ, risk P ℓ θ ∂(gibbsPosterior ℓ π β S) ≤
+      β * ∫ θ, empiricalRisk ℓ S θ ∂ρ + (klDiv ρ π).toReal +
+        log (∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π) := by
+  have := isProbabilityMeasure_gibbsPosterior (π := π) hℓ hb β S
+  have hKL := klDiv_gibbsPosterior_left_ne_top (π := π) hℓ hb β S
+  have hnorm := norm_le_one_of_mem_Icc hb
+  have hR := integrable_risk (ρ := gibbsPosterior ℓ π β S) (P := P) hℓ
+    fun θ ↦ ae_of_all _ (hnorm θ)
+  have hr := integrable_empiricalRisk_of_norm_le (ρ := gibbsPosterior ℓ π β S) hℓ hnorm S
+  -- the Donsker–Varadhan inequality for `β (R - r)` under the Gibbs posterior
+  have hDV := (ENNReal.ofReal_le_iff_le_toReal hKL).1
+    (ofReal_integral_sub_log_integral_exp_le_klDiv
+      (f := fun θ ↦ β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ((hR.sub hr).const_mul β)
+      (integrable_exp_mul_risk_sub_empiricalRisk (P := P) hℓ hb β S))
+  rw [integral_const_mul, integral_sub hR hr] at hDV
+  -- the Gibbs variational identity at the Gibbs posterior and at `ρ`
+  have hG := mul_integral_empiricalRisk_add_toReal_klDiv hℓ hb β S hKL
+  have hρG := mul_integral_empiricalRisk_add_toReal_klDiv hℓ hb β S hρ
+  rw [klDiv_self, ENNReal.toReal_zero] at hG
+  linarith [ENNReal.toReal_nonneg (a := klDiv ρ (gibbsPosterior ℓ π β S))]
+
+/-- On a fixed sample, the oracle inequality `TauCeti.PACBayes.mul_integral_risk_gibbsPosterior_le`
+with its logarithm bounded by the tangent line at `exp c`, which is linear in the exponential
+moment and so can be averaged over samples. -/
+private lemma integral_risk_gibbsPosterior_le_add_div (P : Measure Z) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure π] (hℓ : Measurable (uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1)
+    (hβ : 0 < β) (S : Fin n → Z) {ρ : Measure Θ} [IsProbabilityMeasure ρ] (hρ : klDiv ρ π ≠ ∞)
+    (c : ℝ) :
+    ∫ θ, risk P ℓ θ ∂(gibbsPosterior ℓ π β S) ≤ ∫ θ, empiricalRisk ℓ S θ ∂ρ +
+      ((klDiv ρ π).toReal + c - 1 +
+        (∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π) / exp c) / β := by
+  set F := ∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π
+  have hF : 0 < F := integral_exp_pos (integrable_exp_mul_risk_sub_empiricalRisk (P := P) hℓ hb β S)
+  have hlog := Real.log_le_sub_one_of_pos (div_pos hF (Real.exp_pos c))
+  rw [Real.log_div hF.ne' (Real.exp_pos c).ne', Real.log_exp] at hlog
+  have h := mul_integral_risk_gibbsPosterior_le P hℓ hb β S hρ
+  rw [← sub_le_iff_le_add', le_div_iff₀ hβ]
+  linarith
+
+/-- **The oracle inequality in expectation for the Gibbs posterior.** For a jointly measurable loss
+with values in `[0, 1]`, a probability prior `π`, a sample of size `n ≠ 0` drawn from the product of
+`P` and an inverse temperature `β > 0`, the mean over samples of the risk of the Gibbs posterior
+exceeds the risk of every posterior `ρ` of finite relative entropy to `π` by at most
+`β / (8n) + KL(ρ‖π) / β`. The risk of the Gibbs posterior is measurable in the sample
+(`TauCeti.PACBayes.measurable_integral_gibbsPosterior`), so the left side is a genuine mean. -/
+theorem integral_risk_gibbsPosterior_le (P : Measure Z) [IsProbabilityMeasure P] (π : Measure Θ)
+    [IsProbabilityMeasure π] (hn : n ≠ 0) (hℓ : Measurable (uncurry ℓ))
+    (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (hβ : 0 < β) {ρ : Measure Θ} [IsProbabilityMeasure ρ]
+    (hρ : klDiv ρ π ≠ ∞) :
+    ∫ S, ∫ θ, risk P ℓ θ ∂(gibbsPosterior ℓ π β S) ∂(Measure.pi fun _ : Fin n ↦ P) ≤
+      ∫ θ, risk P ℓ θ ∂ρ + β / (8 * n) + (klDiv ρ π).toReal / β := by
+  set μ := Measure.pi fun _ : Fin n ↦ P
+  set c := β ^ 2 / (8 * n) with hc
+  set K := (klDiv ρ π).toReal
+  set F := fun S : Fin n → Z ↦ ∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π
+  have hnorm := norm_le_one_of_mem_Icc hb
+  -- the three functions of the sample are bounded and measurable, hence integrable
+  have hGint : Integrable (fun S ↦ ∫ θ, risk P ℓ θ ∂(gibbsPosterior ℓ π β S)) μ := by
+    refine .of_bound (measurable_integral_gibbsPosterior hℓ β
+      (measurable_risk hℓ)).aestronglyMeasurable 1 (ae_of_all _ fun S ↦ ?_)
+    have := isProbabilityMeasure_gibbsPosterior (π := π) hℓ hb β S
+    simpa using norm_integral_le_of_norm_le_const (μ := gibbsPosterior ℓ π β S)
+      (ae_of_all _ fun θ ↦ norm_risk_le (P := P) (ae_of_all _ (hnorm θ)))
+  have hrint : Integrable (fun S ↦ ∫ θ, empiricalRisk ℓ S θ ∂ρ) μ :=
+    .of_bound ((measurable_empiricalRisk hℓ).stronglyMeasurable.integral_prod_left
+      (μ := ρ)).aestronglyMeasurable 1 (ae_of_all _ fun S ↦ by
+        simpa using norm_integral_le_of_norm_le_const (μ := ρ)
+          (ae_of_all _ fun θ ↦ norm_empiricalRisk_le hn (hnorm θ) S))
+  have hFint : Integrable F μ :=
+    (integrable_exp_mul_risk_sub_empiricalRisk_prod hℓ hb β).integral_prod_left
+  have hrest : Integrable (fun S ↦ (K + c - 1 + F S / exp c) / β) μ :=
+    ((integrable_const _).add (hFint.div_const _)).div_const _
+  -- average the bound on each sample; Hoeffding's bound controls the mean exponential moment
+  calc _ ≤ ∫ S, (∫ θ, empiricalRisk ℓ S θ ∂ρ + (K + c - 1 + F S / exp c) / β) ∂μ :=
+        integral_mono hGint (hrint.add hrest) fun S ↦
+          integral_risk_gibbsPosterior_le_add_div P hℓ hb hβ S hρ c
+    _ = ∫ θ, risk P ℓ θ ∂ρ + (K + c - 1 + (∫ S, F S ∂μ) / exp c) / β := by
+        rw [integral_add hrint hrest, integral_integral_empiricalRisk hn hℓ hnorm]
+        simp [integral_div, integral_add (integrable_const _) (hFint.div_const _)]
+    _ ≤ ∫ θ, risk P ℓ θ ∂ρ + (K + c - 1 + exp c / exp c) / β := by
+        gcongr
+        exact integral_integral_exp_mul_risk_sub_empiricalRisk_le hn hℓ hb β
+    _ = _ := by
+        rw [div_self (Real.exp_pos c).ne', hc]
+        field_simp
+        ring
 
 end TauCeti.PACBayes

@@ -41,6 +41,9 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
   complementary to `I`.
 * `LieHom.quotKerEquivOfSurjective`: the first isomorphism theorem, identifying the quotient of
   `L` by the kernel of a surjective homomorphism with its target.
+* `LieModuleHom.quotKerEquivOfSurjective`: the same for a surjective homomorphism of Lie modules.
+* `LieSubmodule.quotEquivOfEq`: the equivalence between quotients of a Lie module by equal
+  submodules.
 
 ## Main results
 
@@ -291,6 +294,58 @@ theorem quotKerEquivOfSurjective_apply_mk (f : L →ₗ⁅R⁆ L') (hf : Functio
     f.quotKerEquivOfSurjective hf (LieSubmodule.Quotient.mk x) = f x := (rfl)
 
 end LieHom
+
+namespace LieSubmodule
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+  [LieRingModule L M] [LieModule R L M]
+
+/-- Quotienting a Lie module by equal Lie submodules gives equivalent Lie modules, refining
+`Submodule.quotEquivOfEq` by retaining the action of `L`. -/
+def quotEquivOfEq (N N' : LieSubmodule R L M) (h : N = N') : (M ⧸ N) ≃ₗ⁅R,L⁆ M ⧸ N' where
+  __ := Submodule.quotEquivOfEq N.toSubmodule N'.toSubmodule (congrArg LieSubmodule.toSubmodule h)
+  map_lie' {x m} := by
+    induction m using Submodule.Quotient.induction_on
+    -- The underlying quotient equivalence preserves representatives definitionally.
+    rfl
+
+/-- The equivalence between quotients by equal Lie submodules preserves representatives. -/
+@[simp]
+theorem quotEquivOfEq_mk (N N' : LieSubmodule R L M) (h : N = N') (m : M) :
+    quotEquivOfEq N N' h (LieSubmodule.Quotient.mk (N := N) m) = LieSubmodule.Quotient.mk m :=
+  Submodule.quotEquivOfEq_mk _ _ (congrArg LieSubmodule.toSubmodule h) m
+
+end LieSubmodule
+
+namespace LieModuleHom
+
+variable {R L M N : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+  [AddCommGroup N] [Module R N] [LieRingModule L N]
+
+/-- **The first isomorphism theorem** for a surjective homomorphism of Lie modules: the quotient
+by its kernel is isomorphic to the target. -/
+noncomputable def quotKerEquivOfSurjective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f) :
+    (M ⧸ f.ker) ≃ₗ⁅R,L⁆ N :=
+  { (f : M →ₗ[R] N).quotKerEquivOfSurjective hf with
+    map_lie' {x m} := by
+      induction m using Submodule.Quotient.induction_on with | H m => ?_
+      -- The action of `x` on the class of `m` is the class of `⁅x, m⁆`, and the underlying linear
+      -- equivalence sends the class of `m` to `f m`; both hold definitionally.
+      exact f.map_lie x m }
+
+/-- The first isomorphism theorem for Lie modules sends the class of `m` to `f m`. -/
+@[simp]
+theorem quotKerEquivOfSurjective_apply_mk (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f)
+    (m : M) : f.quotKerEquivOfSurjective hf (LieSubmodule.Quotient.mk m) = f m := (rfl)
+
+/-- The inverse of the first isomorphism theorem for Lie modules sends `f m` to the class of `m`. -/
+@[simp]
+theorem quotKerEquivOfSurjective_symm_apply (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f)
+    (m : M) : (f.quotKerEquivOfSurjective hf).symm (f m) = LieSubmodule.Quotient.mk m :=
+  (LieModuleEquiv.symm_apply_eq _).mpr (quotKerEquivOfSurjective_apply_mk f hf m).symm
+
+end LieModuleHom
 
 namespace TauCeti
 

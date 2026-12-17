@@ -50,6 +50,8 @@ to a finite-dimensional inner product space `E`.
 * `TauCeti.UpperHalfSpace.map_coe_volume_absolutelyContinuous`,
   `TauCeti.UpperHalfSpace.absolutelyContinuous_map_coe_volume`: the hyperbolic volume and Lebesgue
   measure on the open half-space `{0 < t}` are mutually absolutely continuous.
+* `TauCeti.UpperHalfSpace.volume_preimage_coe_null`: a set of points of the upper half-space
+  whose image in `E × ℝ` lies in a Lebesgue-null set is null.
 * `TauCeti.UpperHalfSpace.volume_eq_withDensity`: the volume of hyperbolic three-space
   `ℍ³ = UpperHalfSpace ℂ` is the pullback of Lebesgue measure of `ℂ × ℝ` with density `t⁻³`.
 * `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_reProdIm_and_height_mem_Icc`: the box
@@ -294,6 +296,14 @@ theorem absolutelyContinuous_map_coe_volume :
   refine withDensity_absolutelyContinuous' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem (measurableSet_lt measurable_const (by fun_prop))] with p hp
   exact (ENNReal.ofReal_pos.2 (inv_pos.2 (pow_pos hp _))).ne'
+
+/-- **Lebesgue-null sets are hyperbolically null**: if a set `S ⊆ E × ℝ` has Lebesgue measure
+zero, then the points of the upper half-space lying in `S` have hyperbolic volume zero. -/
+theorem volume_preimage_coe_null {S : Set P} (hS : volume S = 0) :
+    volume (coe ⁻¹' S : Set (UpperHalfSpace E)) = 0 := by
+  rw [← measurableEmbedding_coe.map_apply]
+  exact map_coe_volume_absolutelyContinuous
+    (nonpos_iff_eq_zero.mp (hS ▸ Measure.restrict_apply_le _ S))
 
 /-! ### Hyperbolic three-space -/
 

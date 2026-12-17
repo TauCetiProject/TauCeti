@@ -61,8 +61,12 @@ multiplier order `E.periodLattice.leftOrder` is invariant under coordinate chang
   lattice are those of `E`.
 * `WeierstrassCurve.variableChange_periodLattice`: rescaling naturality of the period
   lattice.
+* `WeierstrassCurve.periodLattice_map_variableChange`: the same for a curve over a ring `R` and an
+  embedding `φ : R →+* ℂ`, where the lattice scales by `φ u`.
 * `WeierstrassCurve.covolume_variableChange_periodLattice`: a change of variables with scaling
   factor `u` multiplies the covolume of the period lattice by `‖u‖²`.
+* `WeierstrassCurve.covolume_periodLattice_map_variableChange`: the same for a curve over a ring
+  `R` and an embedding `φ : R →+* ℂ`, where the covolume scales by `‖φ u‖²`.
 * `WeierstrassCurve.leftOrder_variableChange_periodLattice`,
   `WeierstrassCurve.leftOrder_periodLattice_eq_of_j_eq`: coordinate-change and `j`-invariance of
   the complex scalar multiplier order `leftOrder` of a period lattice.
@@ -146,6 +150,16 @@ theorem variableChange_periodLattice (C : VariableChange ℂ) :
   · simp [VariableChange.mul_def, VariableChange.inv_def, hu₀]
   · rw [PeriodPair.weierstrassCurve_smul, mul_smul, inv_smul_smul, mul_smul, h₀]
 
+/-- **Rescaling naturality of the period lattice under an embedding**: if `W` is an elliptic curve
+over a ring `R` and `φ : R →+* ℂ`, a change of variables `C` over `R` with scaling factor `u`
+multiplies the period lattice of the complex curve `W.map φ` by `φ u`. -/
+theorem periodLattice_map_variableChange {R : Type*} [CommRing R] (W : WeierstrassCurve R)
+    [W.IsElliptic] (φ : R →+* ℂ) (C : VariableChange R) :
+    ((C • W).map φ).periodLattice =
+      (W.map φ).periodLattice.map (LinearMap.mulLeft ℤ (φ C.u)) := by
+  simpa only [map_variableChange, VariableChange.map_u, Units.coe_map, MonoidHom.coe_ofClass]
+    using variableChange_periodLattice (E := W.map φ) (C.map φ)
+
 /-- **The period lattice is pinned by `g₂` and `g₃`**: `E.periodLattice` is the lattice `Λ` with
 `g₂(Λ) = c₄(E) / 12` and `g₃(Λ) = c₆(E) / 216`. -/
 theorem periodLattice_eq_iff_g₂_eq_and_g₃_eq {L : PeriodPair} :
@@ -188,6 +202,16 @@ theorem covolume_variableChange_periodLattice (C : VariableChange ℂ) :
   -- The image of the period lattice under `z ↦ u * z` is its pointwise rescaling `u • _`.
   ext z
   simp [variableChange_periodLattice, Submodule.mem_smul_pointwise_iff_exists]
+
+/-- **Scaling law of the covolume under an embedding**: if `W` is an elliptic curve over a ring `R`
+and `φ : R →+* ℂ`, a change of variables `C` over `R` with scaling factor `u` multiplies the
+covolume of the period lattice of the complex curve `W.map φ` by `‖φ u‖²`. -/
+theorem covolume_periodLattice_map_variableChange {R : Type*} [CommRing R] (W : WeierstrassCurve R)
+    [W.IsElliptic] (φ : R →+* ℂ) (C : VariableChange R) :
+    ZLattice.covolume ((C • W).map φ).periodLattice =
+      ‖φ C.u‖ ^ 2 * ZLattice.covolume (W.map φ).periodLattice := by
+  simpa only [map_variableChange, VariableChange.map_u, Units.coe_map, MonoidHom.coe_ofClass]
+    using covolume_variableChange_periodLattice (E := W.map φ) (C.map φ)
 
 /-- **Uniformization of a complex elliptic curve by its period lattice**: the points of an elliptic
 curve `E` over `ℂ` are isomorphic as a topological group to `ℂ / E.periodLattice`. -/

@@ -54,13 +54,6 @@ noncomputable section
 
 open HopfIdeal
 
-/-- The coordinate Hopf algebra and the underlying object of its finite-type package are
-canonically identical. -/
-private noncomputable def coordinateHopfAlgebraFiniteTypeObjIso
-    (R : Type u) [CommRing R] (n : Nat) :
-    coordinateHopfAlgebra R n ≅ (finiteTypeCoordinateHopfAlgebra R n).obj :=
-  eqToIso (finiteTypeCoordinateHopfAlgebra_obj R n).symm
-
 /-- A normal smooth unipotent closed subgroup of `GL_n` over an algebraically closed field is
 trivial. No positivity hypothesis on `n` is needed. -/
 theorem eq_augmentation_of_isNormal_of_smoothUnipotent
@@ -69,7 +62,7 @@ theorem eq_augmentation_of_isNormal_of_smoothUnipotent
     (hU : smoothUnipotentCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient (finiteTypeCoordinateHopfAlgebra k n) I)) :
     I = HopfIdeal.augmentation k (finiteTypeCoordinateHopfAlgebra k n) := by
-  let e := coordinateHopfAlgebraFiniteTypeObjIso k n
+  let e := eqToIso (finiteTypeCoordinateHopfAlgebra_obj k n).symm
   let H : FiniteTypeCommHopfAlgCat k :=
     ⟨coordinateHopfAlgebra k n, by
       rw [← finiteTypeCoordinateHopfAlgebra_obj]
@@ -94,7 +87,7 @@ theorem eq_augmentation_of_isNormal_of_smoothUnipotent
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
     (k : Type u) [Field k] (n : Nat) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) := by
-  let e := coordinateHopfAlgebraFiniteTypeObjIso k n
+  let e := eqToIso (finiteTypeCoordinateHopfAlgebra_obj k n).symm
   apply reductiveCommHopfAlgProperty_of_geometricFiber_iso k _
     (finiteTypeCoordinateHopfAlgebra (AlgebraicClosure k) n)
     ((smoothCommHopfAlgProperty_iff _).mp <|

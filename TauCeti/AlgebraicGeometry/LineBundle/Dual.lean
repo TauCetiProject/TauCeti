@@ -28,6 +28,7 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.dualCongr` transports an isomorphism through duality;
 * `InvertibleSheaf.evaluationDualIsoSheaf` and `InvertibleSheaf.evaluationDualIso` package
   internal-Hom evaluation as isomorphisms into the structure sheaf;
+* `InvertibleSheaf.evaluationEquiv` identifies global sections with functionals on the dual;
 * `InvertibleSheaf.tensorDualIso` identifies `L ⊗ L.dual` with the trivial line bundle;
 * `InvertibleSheaf.tensorDualIhomIso` identifies `N ⊗ L.dual` with `𝓗om(L, N)`, and
   `InvertibleSheaf.tensorDualEvaluation` evaluates this internal Hom on the line bundle;
@@ -44,7 +45,7 @@ bundles to ideal sheaves.
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory MonoidalClosed
+open CategoryTheory AlgebraicGeometry MonoidalCategory MonoidalClosed TopologicalSpace
 
 namespace TauCeti
 
@@ -53,6 +54,13 @@ namespace AlgebraicGeometry
 universe u
 
 noncomputable section
+
+/-- The internal Hom from an invertible `𝒪_X`-module to `𝒪_X` is invertible. This specializes
+`SheafOfModules.IsInvertible.dual` to `X.Modules` for typeclass search. -/
+instance (priority := 100) _root_.AlgebraicGeometry.Scheme.Modules.isInvertible_ihom_unit
+    {X : Scheme.{u}} (M : X.Modules) [SheafOfModules.isInvertible X M] :
+    SheafOfModules.isInvertible X ((ihom M).obj (𝟙_ X.Modules)) :=
+  SheafOfModules.IsInvertible.dual M
 
 namespace InvertibleSheaf
 
@@ -215,6 +223,55 @@ lemma evaluationDualIso_inv (L : InvertibleSheaf X) :
     (evaluationDualIso L).inv =
       (evaluationDualIsoSheaf L).inv ≫ (eqToIso (congrArg (L.obj ⊗ ·) (dual_obj L))).inv :=
   (rfl)
+
+section Evaluation
+
+open AlgebraicGeometry.Scheme.Modules
+
+variable (L : InvertibleSheaf X)
+
+/-- Global sections of a line bundle correspond to functionals on its internal-Hom dual by
+evaluation at the section. -/
+def evaluationEquiv :
+    Γ(L.obj, ⊤) ≃ ((ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules) :=
+  L.obj.unitHomEquivTop.symm.trans (dualHomUnitEquiv L.obj).symm
+
+/-- Evaluation at a section is obtained by identifying the section with a morphism out of the
+structure sheaf and then dualizing that morphism. -/
+theorem evaluationEquiv_apply (s : Γ(L.obj, ⊤)) :
+    L.evaluationEquiv s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) :=
+  (rfl)
+
+/-- The global section corresponding to a functional on the internal-Hom dual is obtained by
+dualizing the functional to a morphism out of the structure sheaf and taking its corresponding
+global section. -/
+theorem evaluationEquiv_symm_apply (φ : (ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules) :
+    L.evaluationEquiv.symm φ = L.obj.unitHomEquivTop (dualHomUnitEquiv L.obj φ) :=
+  (rfl)
+
+/-- Evaluation at the zero section is the zero functional. -/
+@[simp]
+theorem evaluationEquiv_zero : L.evaluationEquiv 0 = 0 := by
+  apply L.evaluationEquiv.symm.injective
+  rw [Equiv.symm_apply_apply]
+  exact ((congrArg L.obj.unitHomEquivTop (dualHomUnitEquiv_zero L.obj)).trans
+    (unitHomEquivTop_zero L.obj)).symm
+
+/-- Evaluation at `a • s` is evaluation at `s` followed by multiplication by `a`. -/
+theorem evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
+    L.evaluationEquiv (a • s) = L.evaluationEquiv s ≫ globalSectionsSmul _ a := by
+  let t := L.obj.unitHomEquivTop.symm s
+  have h : L.obj.unitHomEquivTop.symm (a • s) = t ≫ L.obj.globalSectionsSmul a := by
+    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply,
+      globalSectionsSmul_app_top_apply]
+  -- The two sides are compared in `𝟙_ X.Modules ⟶ L.obj`, which `rw` does not identify with the
+  -- type of morphisms out of `SheafOfModules.unit`.
+  refine (congrArg (dualHomUnitEquiv L.obj).symm h).trans
+    ((dualHomUnitEquiv L.obj).symm_apply_eq.mpr ?_)
+  exact ((dualHomUnitEquiv_comp_globalSectionsSmul L.obj _ a).trans
+    (congrArg (· ≫ L.obj.globalSectionsSmul a) ((dualHomUnitEquiv L.obj).apply_symm_apply t))).symm
+
+end Evaluation
 
 /-- The dual-tensor comparison identifies `N ⊗ L⁻¹` with `𝓗om(L, N)`. -/
 def tensorDualIhomIso (L : InvertibleSheaf X) (N : X.Modules) :

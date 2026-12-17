@@ -207,6 +207,14 @@ theorem homogeneousComponent_toMvPowerSeries (n : ℕ) (x : SymmetricFunction R)
     coeff_embDomain_toMvPowerSeries, specialization_of, ← homogeneousComponent_specialization,
     coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
 
+/-- **The coefficients of the power series of a symmetric function by degree**: the coefficient at
+`s` is that of the power series of the homogeneous component of degree `|s|`. -/
+theorem coeff_toMvPowerSeries_eq_of_degree (x : SymmetricFunction R) (s : ℕ →₀ ℕ) :
+    MvPowerSeries.coeff s (toMvPowerSeries R x) =
+      MvPowerSeries.coeff s (toMvPowerSeries R (DirectSum.of _ s.degree (x s.degree))) := by
+  rw [← homogeneousComponent_toMvPowerSeries, MvPowerSeries.coeff_homogeneousComponent,
+    ite_eq_left rfl]
+
 /-- The power series of a symmetric function has bounded degree. -/
 private theorem exists_degree_bound_toMvPowerSeries (x : SymmetricFunction R) :
     ∃ N : ℕ, ∀ s : ℕ →₀ ℕ, N < s.degree → MvPowerSeries.coeff s (toMvPowerSeries R x) = 0 := by

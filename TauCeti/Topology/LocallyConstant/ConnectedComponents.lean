@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.LocallyConstant.Algebra
 import Mathlib.LinearAlgebra.Dimension.ErdosKaplansky
@@ -50,6 +51,8 @@ infinitely many components.
   the connected components are the locally constant functions.
 * `LocallyConstant.finrank_eq_natCard_connectedComponents`: on a locally connected space, the
   locally constant `K`-valued functions have dimension the number of connected components.
+* `LocallyConstant.instFiniteDimensional`: on a locally connected space with finitely many
+  connected components, for instance a compact one, they form a finite-dimensional space.
 -/
 
 public section
@@ -181,5 +184,11 @@ theorem finrank_eq_natCard_connectedComponents (K : Type*) [DivisionRing K] :
     rw [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
   · rw [Nat.card_eq_zero_of_infinite, Module.finrank, rank_fun_infinite]
     exact Cardinal.toNat_apply_of_aleph0_le (Cardinal.infinite_iff.mp inferInstance)
+
+/-- **Locally constant functions on a locally connected space with finitely many connected
+components form a finite-dimensional space**, for instance on a compact locally connected space. -/
+instance instFiniteDimensional [Finite (ConnectedComponents X)] (K : Type*) [DivisionRing K] :
+    FiniteDimensional K (LocallyConstant X K) :=
+  (connectedComponentsLinearEquiv K K).finiteDimensional
 
 end LocallyConstant

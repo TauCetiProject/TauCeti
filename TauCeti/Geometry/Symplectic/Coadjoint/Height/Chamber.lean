@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Convex.Cone.ClosedChamber
 public import TauCeti.Geometry.Lie.Adjoint.Compact
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Algebra.Field.ULift
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -151,7 +152,6 @@ theorem existsUnique_mem_range_weylOrbitPoint_and_mem_closedChamber
   -- The coadjoint orbit `O_μ` is a connected manifold, so it is path connected and `b₀(O_μ) = 1`.
   set O := G ⧸ (coadjointRepresentation ℝ I G).stabilizer
     (B (evalOne (μ : LeftInvariantDerivation I G)))
-  have : ConnectedSpace O := QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
   have : LocallyPathConnectedSpace O := ChartedSpace.locallyPathConnectedSpace
     (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
       (B (evalOne (μ : LeftInvariantDerivation I G))))) _

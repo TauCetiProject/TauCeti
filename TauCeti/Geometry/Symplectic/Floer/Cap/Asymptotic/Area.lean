@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The area of a cap lifted along a convergent end
@@ -48,7 +49,9 @@ integrable over the half-cylinder `[0, ∞) × [0, 1]`,
 `area (transportAlong F D) = area D - ∫_{[0, ∞) × [0, 1]} u^* φ`
 
 (`TauCeti.Floer.RawCap.area_transportAlong_eq_sub_setIntegral`), and the same holds for cap
-classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`).
+classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`), since the
+rectangles `[0, T] × [0, 1]` exhaust the half-cylinder
+(`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
 
 **The proof.** Beyond a height `T`, blend `u` towards the stationary cylinder through the chart,
 `v = Φ⁻¹ ((1 - β) Φ ∘ u + β ξ)` with `β = smoothTransition (s - T)`, so that `v` agrees with `u` up
@@ -841,21 +844,13 @@ theorem RawCap.area_transportAlong_eq_sub_setIntegral (hφ : IsSmoothForm I 1 φ
     RawCap.area φ h₁ (RawCap.transportAlong F D) = RawCap.area φ h₀ D -
       ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  -- The rectangles `[0, T] × [0, 1]` exhaust the half-cylinder.
-  have hU : ⋃ T : ℝ, Icc ((0 : ℝ), (0 : ℝ)) (T, 1) = Ici 0 ×ˢ Icc 0 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_iUnion, mem_Icc, Prod.mk_le_mk, mem_prod, mem_Ici]
-    exact ⟨fun ⟨_, ⟨hs, ht⟩, _, ht'⟩ ↦ ⟨hs, ht, ht'⟩,
-      fun ⟨hs, ht, ht'⟩ ↦ ⟨s, ⟨hs, ht⟩, le_rfl, ht'⟩⟩
-  have hlim := tendsto_setIntegral_of_monotone (μ := volume)
-    (s := fun T : ℝ ↦ Icc ((0 : ℝ), (0 : ℝ)) (T, 1)) (fun _ ↦ measurableSet_Icc)
-    (fun _ _ hab ↦ Icc_subset_Icc le_rfl ⟨hab, le_rfl⟩) (hU ▸ hint)
-  rw [hU] at hlim
-  have h := tendsto_nhds_unique (hlim.congr' ?_)
+  have h := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
+    measurableSet_Icc hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ hu hup hξ hξp hξΦ hsrc
       hconv F hF h₀ h₁ D)
   · rw [h, sub_sub_cancel]
   · filter_upwards [eventually_ge_atTop 0] with T hT
+    rw [id, Icc_prod_Icc]
     exact (hφ.of_le (by norm_num)).setIntegral_eq_rectangleIntegral (hu.of_le (by simp))
       (Prod.mk_le_mk.2 ⟨hT, zero_le_one⟩)
 

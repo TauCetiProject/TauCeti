@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
 # The dimension of a finite product
@@ -29,6 +31,14 @@ a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
 
 Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
 every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`.
+
+Over a ring `F` with the strong rank condition, every submodule `U` of `X → F` (`X` finite)
+contains a function vanishing outside a prescribed finset `S` whose support on `S` has size at
+least `Module.finrank F U - (Nat.card X - S.card)`
+(`Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card_filter_ne_zero`).
+Over a division ring `K`, an injective linear map into `ι → K` whose values vanish outside `s`,
+from a space of dimension at least the number of elements of `s`, is onto the span of the
+coordinate vectors indexed by `s` (`LinearMap.range_eq_spanSubset_of_injective`).
 -/
 
 public section
@@ -120,3 +130,72 @@ theorem Ideal.finrank_eq_one_of_ne_bot {I : Ideal R} (hI : I ≠ ⊥) : Module.f
     (LinearEquiv.piUnique R fun _ : Unit ↦ I).symm
 
 end Rank
+
+section Support
+
+open Finset
+
+/-- For finite `X`, every submodule `U` of `X → F` over a ring `F` satisfying the strong rank
+condition contains a function vanishing outside a prescribed finset `S` whose support inside `S`
+has size at least `Module.finrank F U - (Nat.card X - S.card)`. -/
+theorem Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card_filter_ne_zero
+    {F X : Type*} [Ring F] [StrongRankCondition F] [Finite X] [DecidableEq F]
+    (U : Submodule F (X → F)) (S : Finset X) :
+    ∃ f ∈ U, (∀ x ∉ S, f x = 0) ∧
+      Module.finrank F U - (Nat.card X - S.card) ≤ #{x ∈ S | f x ≠ 0} := by
+  cases nonempty_fintype X
+  classical
+  let P (k : ℕ) : Prop := ∃ f ∈ U, (∀ x ∉ S, f x = 0) ∧ #{x ∈ S | f x ≠ 0} = k
+  have h0 : P 0 := ⟨0, U.zero_mem, fun _ _ => rfl, by simp⟩
+  obtain ⟨f, hfU, hfvan, hfk⟩ := Nat.findGreatest_spec (P := P) (Nat.zero_le S.card) h0
+  refine ⟨f, hfU, hfvan, ?_⟩
+  by_contra! hlt
+  let supp : Finset X := S.filter fun x => f x ≠ 0
+  let T : Finset X := supp ∪ Sᶜ
+  have hTcard : Nat.card ↥T < Module.finrank F U := by
+    have hdisj : Disjoint supp Sᶜ :=
+      disjoint_compl_right.mono_left (Finset.filter_subset _ _)
+    rw [Nat.card_eq_fintype_card, Fintype.card_coe, Finset.card_union_of_disjoint hdisj]
+    rw [Finset.card_compl, ← Nat.card_eq_fintype_card, hfk]
+    omega
+  obtain ⟨⟨g, hgU⟩, hgne, hgres⟩ :=
+    TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
+      (fun x : ↥T => (LinearMap.proj (R := F) x.val).comp U.subtype) hTcard
+  have hgres' : ∀ x ∈ T, g x = 0 := fun x hx => by
+    have h := hgres ⟨x, hx⟩
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.proj_apply] using h
+  have hgvan : ∀ x ∉ S, g x = 0 := fun x hx =>
+    hgres' x (Finset.mem_union_right _ (Finset.mem_compl.mpr hx))
+  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp fun h => hgne (Subtype.ext h)
+  have hx₀S : x₀ ∈ S := by_contra fun h => hx₀ (hgvan x₀ h)
+  have hx₀_not : x₀ ∉ supp := fun h => hx₀ (hgres' x₀ (Finset.mem_union_left _ h))
+  have hsub : supp ⊂ S.filter fun x => (f + g) x ≠ 0 := by
+    rw [Finset.ssubset_iff_of_subset]
+    · refine ⟨x₀, Finset.mem_filter.mpr ⟨hx₀S, ?_⟩, hx₀_not⟩
+      have hf0 : f x₀ = 0 := by simpa [supp, hx₀S] using hx₀_not
+      simpa [hf0] using hx₀
+    · intro x hx
+      rcases Finset.mem_filter.mp hx with ⟨hxS, hfx⟩
+      exact Finset.mem_filter.mpr
+        ⟨hxS, by simpa [hgres' x (Finset.mem_union_left _ hx)] using hfx⟩
+  have hle : #{x ∈ S | (f + g) x ≠ 0} ≤ Nat.findGreatest P S.card :=
+    Nat.le_findGreatest (Finset.card_filter_le _ _)
+      ⟨f + g, U.add_mem hfU hgU, fun x hx => by simp [hfvan x hx, hgvan x hx], rfl⟩
+  rw [← hfk] at hle; exact (Finset.card_lt_card hsub).not_ge hle
+
+/-- **An injective map into a coordinate span of small dimension is onto it.** If the values of an
+injective linear map `L : V → (ι → K)` vanish outside `s`, and `V` has dimension at least the
+number of elements of `s`, then the range of `L` is the span `Pi.spanSubset K s` of the
+coordinate vectors indexed by `s`. -/
+theorem LinearMap.range_eq_spanSubset_of_injective {K V ι : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [Finite ι] {s : Set ι} (L : V →ₗ[K] ι → K)
+    (hL : Function.Injective L) (hLs : ∀ v, ∀ i ∉ s, L v i = 0) (hs : s.ncard ≤ finrank K V) :
+    LinearMap.range L = Pi.spanSubset K s := by
+  have hle : LinearMap.range L ≤ Pi.spanSubset K s := by
+    rintro _ ⟨v, rfl⟩
+    exact Pi.mem_spanSubset_iff.2 (hLs v)
+  have : FiniteDimensional K V := .of_injective L hL
+  refine Submodule.eq_of_le_of_finrank_le hle ?_
+  rwa [Pi.dim_spanSubset, LinearMap.finrank_range_of_inj hL]
+
+end Support

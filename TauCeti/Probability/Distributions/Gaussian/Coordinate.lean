@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
+public import Mathlib.Probability.HasLaw
+
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Gaussian laws on coordinate space
@@ -26,8 +29,17 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
   `TauCeti.Probability.covariance_eval_gaussianLaw` — the coordinate means and covariances
   of `N(μ, S)`;
 * `TauCeti.Probability.gaussianLaw_zero_right` — `N(μ, 0)` is the point mass at `μ`;
+* `TauCeti.Probability.hasLaw_toLp_gaussianLaw` and
+  `TauCeti.Probability.hasLaw_toLp_sub_gaussianLaw` — the laws of the Euclidean coordinates
+  and their centered version;
+* `TauCeti.Probability.gaussianLaw_of_not_posSemidef` and
+  `TauCeti.Probability.gaussianLaw_inv_of_not_posDef` — degenerate laws are point masses;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
-  positive definite `S`.
+  positive definite `S`;
+* `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
+  the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`;
+* `TauCeti.Probability.map_mulVec_gaussianLaw` and `ProbabilityTheory.HasLaw.mulVec_gaussianLaw` —
+  the linear case `c = 0`.
 -/
 
 public section
@@ -105,4 +117,90 @@ theorem gaussianLaw_eq_withDensity (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS 
   simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply, multivariateGaussianPDF_def,
     multivariateGaussianPDFReal_def, hinner]
 
+/-- Under `gaussianLaw μ S`, passing to Euclidean space gives a random vector with law
+`multivariateGaussian (toLp μ) S`. -/
+theorem hasLaw_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (WithLp.toLp 2) (multivariateGaussian (WithLp.toLp 2 μ) S) (gaussianLaw μ S) :=
+  ⟨by fun_prop, map_toLp_gaussianLaw μ S⟩
+
+/-- The centered coordinates of `N(μ, S)` have the law `N(0, S)` on Euclidean space. -/
+theorem hasLaw_toLp_sub_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) (multivariateGaussian 0 S)
+      (gaussianLaw μ S) := by
+  have he : (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) = (-WithLp.toLp 2 μ + ·) ∘ WithLp.toLp 2 := by
+    funext x
+    ext i
+    simp [sub_eq_neg_add]
+  rw [he]
+  refine ⟨by fun_prop, ?_⟩
+  rw [← Measure.map_map (by fun_prop) (by fun_prop), map_toLp_gaussianLaw,
+    map_const_add_multivariateGaussian, neg_add_cancel]
+
+/-- The coordinate law `gaussianLaw μ S` is the point mass at `μ` when `S` is not positive
+semidefinite. -/
+theorem gaussianLaw_of_not_posSemidef (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : ¬S.PosSemidef) :
+    gaussianLaw μ S = Measure.dirac μ := by
+  rw [gaussianLaw_def, multivariateGaussian_of_not_posSemidef _ hS,
+    Measure.map_dirac' (WithLp.measurable_ofLp 2 _)]
+
+/-- If `Q` is not positive definite, then `Q⁻¹` is either `0` (for singular `Q`) or not positive
+semidefinite, so in both cases `gaussianLaw μ Q⁻¹` is the point mass at `μ`. -/
+theorem gaussianLaw_inv_of_not_posDef (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : ¬Q.PosDef) :
+    gaussianLaw μ Q⁻¹ = Measure.dirac μ := by
+  by_cases hdet : IsUnit Q.det
+  · refine gaussianLaw_of_not_posSemidef μ fun h ↦ hQ ?_
+    simpa [Matrix.nonsing_inv_nonsing_inv Q hdet] using
+      ((h.posDef_iff_isUnit).2 (Matrix.isUnit_nonsing_inv_det Q hdet |>
+        (Matrix.isUnit_iff_isUnit_det _).2)).inv
+  · rw [Matrix.nonsing_inv_apply_not_isUnit _ hdet, gaussianLaw_zero_right]
+
+/-- **Affine images of a Gaussian law on coordinate space.** The image of `N(μ, S)` under
+`x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`. The matrix `A` may be rectangular, and no rank hypothesis is
+needed. -/
+@[simp]
+theorem map_affine_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : ι → ℝ)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) (c : κ → ℝ) :
+    (gaussianLaw μ S).map (fun x ↦ A *ᵥ x + c) = gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ) := by
+  have h := map_affine_multivariateGaussian (WithLp.toLp 2 μ) hS A (WithLp.toLp 2 c)
+  rw [Matrix.toLpLin_toLp, ← WithLp.toLp_add] at h
+  have hm : Measurable fun x : ι → ℝ ↦ A *ᵥ x + c :=
+    ((continuous_const.matrix_mulVec continuous_id).add continuous_const).measurable
+  rw [gaussianLaw_def, gaussianLaw_def, ← h, Measure.map_map hm (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  exact congrArg (Measure.map · _) (funext fun x ↦ by simp)
+
+/-- **Linear images of a Gaussian law on coordinate space.** The image of `N(μ, S)` under
+`x ↦ A x` is `N(A μ, A S Aᵀ)`. -/
+@[simp]
+theorem map_mulVec_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : ι → ℝ)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    (gaussianLaw μ S).map (A *ᵥ ·) = gaussianLaw (A *ᵥ μ) (A * S * Aᵀ) := by
+  simpa using map_affine_gaussianLaw μ hS A 0
+
 end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+open TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A random vector of law `N(μ, S)` on `ι → ℝ`, sent through `x ↦ A x + c`, has law
+`N(A μ + c, A S Aᵀ)`. -/
+theorem HasLaw.affine_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ι → ℝ} {μ : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (gaussianLaw μ S) P) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) (c : κ → ℝ) :
+    HasLaw (fun ω ↦ A *ᵥ X ω + c) (gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ)) P :=
+  (HasLaw.mk ((continuous_const.matrix_mulVec continuous_id).add continuous_const).aemeasurable
+    (map_affine_gaussianLaw μ hS A c)).comp hX
+
+/-- A random vector of law `N(μ, S)` on `ι → ℝ`, sent through `x ↦ A x`, has law
+`N(A μ, A S Aᵀ)`. -/
+theorem HasLaw.mulVec_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ι → ℝ} {μ : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (gaussianLaw μ S) P) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    HasLaw (fun ω ↦ A *ᵥ X ω) (gaussianLaw (A *ᵥ μ) (A * S * Aᵀ)) P :=
+  (HasLaw.mk (continuous_const.matrix_mulVec continuous_id).aemeasurable
+    (map_mulVec_gaussianLaw μ hS A)).comp hX
+
+end ProbabilityTheory

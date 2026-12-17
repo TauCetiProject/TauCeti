@@ -50,6 +50,8 @@ differential of the homogeneous component of that element one degree lower.
   inverse sends the class of a homogeneous cycle of `ℳ` to the class of the corresponding cycle.
 * `TauCeti.isZero_shiftedModuleComplex_homology_iff`: the cohomology of the shifted complex
   vanishes in degree `n` exactly when `H^{n + p}(ℳ)` does.
+* `TauCeti.isZero_indexGradedPieceComplex_homology`: the cohomology of the `p`-th graded piece
+  vanishes in degree `n` when `H^{n + p}(ℳ)` does.
 
 ## References
 
@@ -545,6 +547,19 @@ theorem isZero_shiftedModuleComplex_homology_iff (p n : ℤ) :
       hM.cohomologyGrading (n + p) = ⊥ := by
   rw [ModuleCat.isZero_iff_subsingleton, ← Submodule.subsingleton_iff_eq_bot]
   exact (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n).toEquiv.subsingleton_congr
+
+/-- **The cohomology of a graded piece of the index filtration vanishes where that of `ℳ` does.**
+If the piece `H^{n + p}(ℳ)` of the cohomology of `ℳ` vanishes, then the `p`-th graded piece
+`⊕_{ind x = p} ℳ ⊗ ⟨x⟩` has no cohomology in degree `n`, since that cohomology is a product of
+copies of `H^{n + p}(ℳ)` (`TauCeti.indexGradedPieceHomologyIso`). -/
+theorem isZero_indexGradedPieceComplex_homology {P : Type uP} [Fintype P]
+    [SMulCommClass R Aᵐᵒᵖ M] (ind : P → ℤ) {p n : ℤ} (hH : hM.cohomologyGrading (n + p) = ⊥) :
+    IsZero ((indexGradedPieceComplex hM ind p).homology n) := by
+  classical
+  refine IsZero.of_iso ?_ (indexGradedPieceHomologyIso hM ind (p := p) n)
+  rw [IsZero.iff_id_eq_zero]
+  exact Pi.hom_ext _ _ fun _ ↦
+    ((isZero_shiftedModuleComplex_homology_iff.{uR, uA, uM, uP} hM p n).2 hH).eq_of_tgt _ _
 
 /-- `shiftedModuleComplexHomologyEquiv` in degree `k - p`: the cohomology of
 `shiftedModuleComplex hM p` in degree `k - p` is the piece `H^k(ℳ)` of the cohomology of `ℳ`.

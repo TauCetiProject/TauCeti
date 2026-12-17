@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationTh
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Continuous
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Group.Integral
 
 /-!
@@ -427,9 +428,8 @@ theorem koopmanGroup_indicatorConstLp (hp : p ≠ ∞) {A : Set X} (hA : Measura
 
 /-- For a finite measure `μ`, the Koopman group fixes the constant classes of `Lᵖ(μ)`. -/
 theorem koopmanGroup_const [IsFiniteMeasure μ] (hp : p ≠ ∞) (c : E) (t : ℝ) :
-    koopmanGroup μ E p hp t (Lp.const p μ c) = Lp.const p μ c := by
-  rw [← indicatorConstLp_univ, koopmanGroup_indicatorConstLp]
-  simp only [Set.preimage_univ]
+    koopmanGroup μ E p hp t (Lp.const p μ c) = Lp.const p μ c :=
+  (koopmanGroup_apply μ E p hp t _).trans (Lp.compMeasurePreserving_const _ c)
 
 /-- On `L²(μ)` with values in a complex inner product space, such as complex `L²(μ)`, the Koopman
 group is unitary. -/

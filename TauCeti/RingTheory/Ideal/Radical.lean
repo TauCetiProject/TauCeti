@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import Mathlib.RingTheory.PrincipalIdealDomain
-
-import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Radicals of finitely generated subideals and principal ideals
@@ -25,10 +24,13 @@ ideals, for instance the vanishing of `Tor` of radical quotients of perfect ring
 For a principal ideal `I` containing a squarefree element `s`, its principal generator is
 squarefree (`Ideal.squarefree_generator`), and in a decomposition monoid `I` is radical
 (`Ideal.isRadical_of_mem_squarefree`), yielding kernel radicality and power-vanishing for any ring
-homomorphism with principal kernel.
+homomorphism with principal kernel. In a domain, the ideal of a product `p * q` of two
+non-associated primes is radical (`Ideal.isRadical_span_singleton_mul`), with no decomposition
+hypothesis.
 
 ## Main results
 
+* `Ideal.le_nilradical_of_isNilpotent`: a nilpotent ideal is contained in the nilradical.
 * `Ideal.directed_radical_fg`: the radicals of the finitely generated subideals of `I` form a
   directed family.
 * `Ideal.iSup_radical_fg`: their supremum is the radical of `I`.
@@ -38,6 +40,10 @@ homomorphism with principal kernel.
 * `Ideal.squarefree_generator` and `Ideal.isRadical_of_mem_squarefree`: a principal ideal
   containing a squarefree element has squarefree generator and (in a decomposition monoid) is
   radical.
+* `Ideal.isRadical_span_singleton_mul`: in a domain, the ideal of a product of two non-associated
+  primes is radical.
+* `Ideal.sup_span_singleton_pow_eq_top_of_forall_prime`: if `x, y` are coprime and every prime
+  containing `L` contains `x`, then `L ⊔ (y ^ k) = ⊤`.
 * `RingHom.squarefree_generator_ker`, `RingHom.isRadical_ker_of_map_squarefree_eq_zero`, and
   `RingHom.map_eq_zero_of_map_pow_eq_zero_of_squarefree`: kernel radicality and power-vanishing
   for ring homomorphisms with principal kernel.
@@ -48,6 +54,11 @@ public section
 namespace Ideal
 
 variable {R : Type*} [CommSemiring R]
+
+/-- A nilpotent ideal is contained in the nilradical. -/
+theorem le_nilradical_of_isNilpotent {I : Ideal R} (hI : IsNilpotent I) : I ≤ nilradical R := by
+  obtain ⟨n, hn⟩ := hI
+  exact fun _ hx ↦ mem_nilradical.mpr ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
 
 /-- The radicals of the finitely generated subideals of an ideal `I` form a directed family. -/
 theorem directed_radical_fg (I : Ideal R) :
@@ -89,6 +100,25 @@ theorem isRadical_of_mem_squarefree [DecompositionMonoid R] (I : Ideal R) [I.IsP
     {s : R} (hs : Squarefree s) (hsI : s ∈ I) : I.IsRadical := by
   simpa only [span_singleton_generator] using
     isRadical_iff_span_singleton.mp (I.squarefree_generator hs hsI).isRadical
+
+/-- In a domain, the ideal of a product `p * q` of two non-associated prime elements is
+radical. -/
+theorem isRadical_span_singleton_mul [IsDomain R] {p q : R} (hp : Prime p) (hq : Prime q)
+    (hpq : ¬Associated p q) : (span {p * q}).IsRadical := by
+  rintro x ⟨n, hn⟩
+  rw [mem_span_singleton] at hn ⊢
+  obtain ⟨y, rfl⟩ := hp.dvd_of_dvd_pow ((dvd_mul_right p q).trans hn)
+  refine mul_dvd_mul_left p <| (hq.dvd_or_dvd (hq.dvd_of_dvd_pow
+    ((dvd_mul_left q p).trans hn))).resolve_left fun h ↦ hpq (hq.associated_of_dvd hp h).symm
+
+/-- If `x` and `y` are coprime and every prime containing `L` contains `x`, then `L` is comaximal
+with every power of `y`. -/
+theorem sup_span_singleton_pow_eq_top_of_forall_prime {L : Ideal R} {x y : R} (hxy : IsCoprime x y)
+    (hs : ∀ P : Ideal R, P.IsPrime → L ≤ P → x ∈ P) (k : ℕ) : L ⊔ span {y ^ k} = ⊤ :=
+  (coprime_of_no_prime_ge fun P hLP hp hP ↦ by
+    have := hP
+    exact hP.notMem_of_isCoprime_of_mem hxy (hs P hP hLP)
+      (hP.mem_of_pow_mem _ ((span_singleton_le_iff_mem P).mp hp))).sup_eq
 
 end Ideal
 

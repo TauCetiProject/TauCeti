@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal
 
 /-!
@@ -17,7 +18,10 @@ Let `V` be a finite-dimensional real inner product space. Its orthogonal group
 `so(V) = skewAdjointLieSubalgebra (innerₗ V)` by the Lie algebra isomorphism
 `Ψ = TauCeti.orthogonalLieAlgebraEquiv`, the differential of the inclusion `O(V) → V →L[ℝ] V` at the
 identity. The fundamental vector field of `ξ` is the linear vector field `ξ_V(v) = Ψ(ξ) v`
-(`TauCeti.fundamentalVectorField_unitary`).
+(`TauCeti.fundamentalVectorField_unitary`). Read in `V`, the infinitesimal action of `ξ` is the
+skew-adjoint endomorphism attached to `ξ` by `Unitary.lieAlgebraEquiv`
+(`TauCeti.fundamentalLinearMap_unitary_apply`); this is how the local potentials of a connection
+form on an orthonormal frame bundle act on the associated vectors.
 
 For Euclidean three-space `ℝ³ = EuclideanSpace ℝ (Fin 3)`, identify `so(3)` with `ℝ³` by the hat
 map `u ↦ (v ↦ u ⨯₃ v)` (`TauCeti.euclideanSoThreeEquiv`), and write `u_ξ` for the vector whose hat
@@ -40,6 +44,8 @@ the identity `[ξ_V, η_V] = ⁅ξ, η⁆_V`, which holds for right actions, fai
 ## Main results
 
 * `TauCeti.fundamentalVectorField_unitary`: `ξ_V(v) = Ψ(ξ) v`.
+* `TauCeti.fundamentalLinearMap_unitary_apply`: the infinitesimal action of `ξ` on `V` is the
+  skew-adjoint endomorphism `Unitary.lieAlgebraEquiv ξ`.
 * `TauCeti.fundamentalVectorField_unitary_euclideanSpace`: `ξ_V(x) = u_ξ ⨯₃ x` on `ℝ³`.
 * `TauCeti.euclideanSoThreeEquiv_symm_orthogonalLieAlgebraEquiv_lie`: the bracket of the Lie
   algebra of `O(3)` is the cross product.
@@ -82,6 +88,21 @@ theorem fundamentalVectorField_unitary
     (Unitary.contMDiff_val.mdifferentiableAt (by simp)), coe_orthogonalLieAlgebraEquiv_apply]
   -- Both sides apply the differential of the inclusion at `1` to `v`; the base point `↑1` of the
   -- tangent-space cast on the left is `1`.
+  rfl
+
+/-- **The infinitesimal action of the orthogonal group on `V`.** The infinitesimal action of an
+element `ξ` of the Lie algebra of `O(V)` on `V` is the skew-adjoint endomorphism of `V` attached
+to `ξ` by `Unitary.lieAlgebraEquiv`, the differential of the inclusion `O(V) → V →L[ℝ] V` at the
+identity. -/
+theorem fundamentalLinearMap_unitary_apply
+    (ξ : GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V))) (v : V) :
+    fundamentalLinearMap (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) V ξ v =
+      (Unitary.lieAlgebraEquiv (V →L[ℝ] V) ξ : V →L[ℝ] V) v := by
+  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, fundamentalVectorField_unitary,
+    coe_orthogonalLieAlgebraEquiv_apply, Unitary.coe_lieAlgebraEquiv_apply]
+  -- The sides differ by `NormedSpace.fromTangentSpace v`, the identity of `V`, and by the coercion
+  -- of a continuous linear map to an endomorphism. `NormedSpace.fromTangentSpace_apply` does not
+  -- rewrite here, because the tangent space at `v` and `V` only agree up to unfolding.
   rfl
 
 end Orthogonal

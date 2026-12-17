@@ -60,20 +60,11 @@ variable (A : FiniteQuadraticModule) {H : AddSubgroup A}
 theorem gaussSum_eq_card_mul_gaussSum_orthogonalQuotient (hH : A.IsIsotropic H) :
     A.gaussSum = Nat.card H * (A.orthogonalQuotient H hH).gaussSum := by
   rw [← A.gaussSum_restrict_orthogonalComplement hH]
-  have hle : H ≤ A.toFiniteBilinearModule.orthogonalComplement H :=
-    (A.toFiniteBilinearModule.isIsotropic_iff_le_orthogonalComplement H).mp
-      hH.toFiniteBilinearModule
-  have hsub : A.subgroupInOrthogonalComplement H =
-      H.addSubgroupOf (A.toFiniteBilinearModule.orthogonalComplement H) := by
-    ext x
-    rw [A.mem_subgroupInOrthogonalComplement_iff, AddSubgroup.mem_addSubgroupOf]
-  have hc : Nat.card (A.subgroupInOrthogonalComplement H) = Nat.card H := by
-    rw [hsub]
-    exact Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe hle).toEquiv
+  have hc := Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe hH.le_orthogonalComplement).toEquiv
   have h := gaussSum_eq_card_mul_gaussSum_quotientOfLeQuadraticRadical
     (A.restrict (A.toFiniteBilinearModule.orthogonalComplement H))
-    (A.subgroupInOrthogonalComplement H)
-    (A.subgroupInOrthogonalComplement_le_quadraticRadical hH)
+    (H.addSubgroupOf (A.toFiniteBilinearModule.orthogonalComplement H))
+    (A.addSubgroupOf_orthogonalComplement_le_quadraticRadical hH)
   -- The quotient is the same construction; only the order of the copy of H changes.
   convert h using 1
   congr 1

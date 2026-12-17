@@ -50,8 +50,9 @@ vector bundles over `B`, the Euler class of the pulled-back class is the Euler c
 original one (`TauCeti.eulerClass_thomPairMapOfFiberwise_id`).
 
 The pullback map of Thom pairs (`TauCeti.pullbackThomPairMap`) is the case where every `φ b'` is
-the identity of `E_{g b'}`. The oriented statements, for the integral Thom and Euler classes of
-oriented bundles, are in `TauCeti.Topology.VectorBundle.Orientation.FiberwiseEquiv`.
+the identity of `E_{g b'}` (`TauCeti.thomPairMapOfFiberwise_refl_eq_pullbackThomPairMap`). The
+oriented statements, for the integral Thom and Euler classes of oriented bundles, are in
+`TauCeti.Topology.VectorBundle.Orientation.FiberwiseEquiv`.
 
 A fibrewise automorphism `A` of `E` over the identity need not preserve a fibre gauge `ρ`. If
 instead a self-map `σ` of `(D_ρ(E), S_ρ(E))` sends `v` to `c v • A v` in the fibre of `v`, with
@@ -138,8 +139,6 @@ theorem fiberThomPairMap_comp_thomPairMapOfFiberwise
     TopPair.Hom.fst (fiberThomPairMap F E (g b')) (TopPair.Hom.fst (φ b').complZeroPairIso.hom x)
   simp only [fiberThomPairMap_fst_apply, thomPairMapOfFiberwise_fst_apply,
     ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply]
-  -- `TotalSpace.mk'` is `TotalSpace.mk` with the fibre made explicit.
-  rfl
 
 /-- The map of Thom pairs of a fibrewise isomorphism over `g` covers `g`. -/
 theorem thomPairMapOfFiberwise_fst_comp_thomPairProj
@@ -151,6 +150,23 @@ theorem thomPairMapOfFiberwise_fst_comp_thomPairProj
       (congrArg g (thomPairProj_apply F' E' v).symm)
 
 end Map
+
+section Pullback
+
+variable {B : Type w} [TopologicalSpace B] {F : Type*} {E : B → Type w}
+  [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] {B' : Type w} [TopologicalSpace B']
+
+/-- The map of Thom pairs of the pullback `f*E` is the map of Thom pairs of the bundle map
+`f♯ : f*E → E`, which is the identity on every fibre. -/
+theorem thomPairMapOfFiberwise_refl_eq_pullbackThomPairMap (f : C(B', B)) :
+    thomPairMapOfFiberwise (F' := F) (E' := (⇑f) *ᵖ E) (g := f)
+        (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) (Pullback.continuous_lift F E f) =
+      pullbackThomPairMap F E f :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦
+    (thomPairMapOfFiberwise_fst_apply _ v).trans (pullbackThomPairMap_fst_apply F E f v).symm)
+
+end Pullback
 
 section Iso
 

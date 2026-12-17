@@ -130,7 +130,7 @@ private theorem SemianalyticAt.exists_partition_analyticDim (hA : SemianalyticAt
         ∃ C ∈ 𝒞, C ⊆ A ∧ (B = C ∨ analyticDim B < analyticDim C) := by
   -- Decompose inside a neighbourhood `W` on which the local dimension of `A` is attained.
   obtain ⟨W, hW, hWeq⟩ := exists_mem_nhds_analyticDim_inter_eq A x
-  obtain ⟨U, 𝒞, hUo, hxU, hUW, -, h𝒞fin, -, h𝒞cov, h𝒞cell, h𝒞front, h𝒞dim, -⟩ :=
+  obtain ⟨U, 𝒞, hUo, hxU, hUW, -, h𝒞fin, -, h𝒞cov, -, h𝒞cell, h𝒞front, h𝒞dim, -⟩ :=
     exists_isAnalyticSubmanifold_partition_subset_or_disjoint (fun _ : Unit ↦ hA) hW
   -- Read off the cell data once, forgetting semianalyticity and the bound `d ≤ n`.
   have hcell : ∀ C ∈ 𝒞, IsConnected C ∧ (∃ d, IsAnalyticSubmanifold d C) ∧
@@ -250,7 +250,7 @@ theorem SemianalyticAt.exists_mem_nhds_semialgebraicDim_closure_inter {x : Fin n
     (hs : SemianalyticAt s x) :
     ∃ U ∈ 𝓝 x, semialgebraicDim (closure s ∩ U) ≤ semialgebraicDim (s ∩ U) ∧
       ((s ∩ U).Nonempty → semialgebraicDim ((closure s \ s) ∩ U) < semialgebraicDim (s ∩ U)) := by
-  obtain ⟨U, 𝒞, hUo, hxU, -, -, h𝒞fin, -, h𝒞cov, h𝒞cell, h𝒞front, h𝒞dim, -⟩ :=
+  obtain ⟨U, 𝒞, hUo, hxU, -, -, h𝒞fin, -, h𝒞cov, -, h𝒞cell, h𝒞front, h𝒞dim, -⟩ :=
     exists_isAnalyticSubmanifold_partition_subset_or_disjoint (fun _ : Unit ↦ hs) univ_mem
   -- A piece inside `s` has dimension at most that of `s ∩ U`.
   have hsU (C : Set (Fin n → ℝ)) (hC : C ∈ 𝒞) (hCs : C ⊆ s) :
@@ -331,7 +331,7 @@ theorem IsSemianalytic.semialgebraicDim_le_zero_iff (hs : IsSemianalytic s) :
   refine ⟨fun h ↦ ?_, fun h ↦ h.2.semialgebraicDim_le_zero⟩
   -- It suffices that `s` meets some neighborhood of each point in a finite set.
   refine isClosed_and_isDiscrete_iff_forall_finite_inter.2 fun x ↦ ?_
-  obtain ⟨U, 𝒞, hUo, hxU, -, -, h𝒞fin, -, h𝒞cov, h𝒞cell, -⟩ :=
+  obtain ⟨U, 𝒞, hUo, hxU, -, -, h𝒞fin, -, h𝒞cov, -, h𝒞cell, -⟩ :=
     exists_isAnalyticSubmanifold_partition_subset_or_disjoint (fun _ : Unit ↦ hs.semianalyticAt x)
       univ_mem
   refine ⟨U, hUo.mem_nhds hxU, ?_⟩

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.IntervalCases
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Checks: symmetry is needed for the one-step energy inequality; Lax–Friedrichs beyond CFL
@@ -147,7 +147,7 @@ theorem friedrichsStep_counterexampleState_apply (j : Fin 1 → ℤ) :
           (rotationMatrix *ᵥ (counterexampleValue (j 0 + 1) - counterexampleValue (j 0 - 1))) := by
   rw [friedrichsStep_apply, Fin.sum_univ_one]
   simp only [counterexampleState_apply, Pi.add_apply, Pi.sub_apply, Pi.single_eq_same,
-    Finsupp.coe_zero, Pi.zero_apply, zero_mulVec, sub_zero, smul_zero, add_zero, Nat.cast_one]
+    FunLike.coe_zero, Pi.zero_apply, zero_mulVec, sub_zero, smul_zero, add_zero, Nat.cast_one]
   norm_num
 
 /-- **Check.** Without symmetry of `A¹` the one-step inequality fails: with

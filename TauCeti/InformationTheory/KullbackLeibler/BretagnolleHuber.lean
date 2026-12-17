@@ -41,6 +41,8 @@ for the exponential under `P` gives `exp (-(klDiv P Q).toReal / 2) ≤ ρ`, and 
 
 * `TauCeti.exp_neg_toReal_klDiv_div_two_le_hellingerAffinity`:
   `exp (-(klDiv P Q).toReal / 2) ≤ ρ` when `klDiv P Q ≠ ∞`;
+* `TauCeti.ofReal_sqHellinger_le_klDiv`: its consequence that the squared Hellinger distance
+  `sqHellinger P Q = 2 (1 - ρ)` is at most `klDiv P Q`;
 * `TauCeti.half_exp_neg_klDiv_le`: the Bretagnolle–Huber inequality;
 * `TauCeti.half_exp_neg_klDiv_le_measureReal_add_measureReal_compl`: its form for the two error
   probabilities of a test.
@@ -52,7 +54,8 @@ for the exponential under `P` gives `exp (-(klDiv P Q).toReal / 2) ≤ ρ`, and 
 
 * J. Bretagnolle and C. Huber, *Estimation des densités : risque minimax*, Z. Wahrsch. Verw.
   Gebiete **47** (1979), 119–137.
-* A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.6, p. 89.
+* A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.4, p. 87,
+  and Lemma 2.6, p. 89.
 * T. Lattimore and Cs. Szepesvári, *Bandit Algorithms*, Cambridge University Press, 2020,
   Theorem 14.2.
 -/
@@ -95,6 +98,18 @@ theorem exp_neg_toReal_klDiv_div_two_le_hellingerAffinity (h : klDiv P Q ≠ ∞
   -- Jensen's inequality for the convex function `exp`.
   exact convexOn_exp.map_integral_le continuousOn_exp isClosed_univ (ae_of_all _ fun _ ↦ trivial)
     (hllr.div_const 2).neg (by simpa [Function.comp_def, neg_div] using hint)
+
+/-- **Hellinger and Kullback–Leibler.** For probability measures `P` and `Q`, the squared
+Hellinger distance is at most the Kullback–Leibler divergence. -/
+theorem ofReal_sqHellinger_le_klDiv :
+    ENNReal.ofReal (sqHellinger P Q) ≤ klDiv P Q := by
+  by_cases h : klDiv P Q = ∞
+  · simp [h]
+  -- `exp (-k / 2) ≤ ρ` and `1 - k / 2 ≤ exp (-k / 2)` give `2 (1 - ρ) ≤ k`.
+  have hρ := exp_neg_toReal_klDiv_div_two_le_hellingerAffinity h
+  rw [← ENNReal.ofReal_toReal h, sqHellinger_def]
+  refine ENNReal.ofReal_le_ofReal ?_
+  linarith [add_one_le_exp (-(klDiv P Q).toReal / 2)]
 
 /-- **The Bretagnolle–Huber inequality.** For probability measures with finite Kullback–Leibler
 divergence, `exp (-(klDiv P Q).toReal) / 2 ≤ 1 - tvDist P Q / 2`. By

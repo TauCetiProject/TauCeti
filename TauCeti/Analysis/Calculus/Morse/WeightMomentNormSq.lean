@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import TauCeti.Analysis.Calculus.Morse.Index
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.WeightMomentNormSq
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -50,7 +52,21 @@ it for `p`, near every critical point `x₀`, with residual `b = u(x₀)`.
   with `b` (`TauCeti.morseIndex_norm_add_sum_smul_sq`), and `Σ` is a maximal subspace on which the
   Hessian is positive semidefinite
   (`TauCeti.finrank_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq`,
-  `TauCeti.eq_of_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq`).
+  `TauCeti.eq_of_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq`), whose dimension
+  is that of `W × ℂ^ι` minus the Morse index
+  (`TauCeti.finrank_add_morseIndex_norm_add_sum_smul_sq`).
+* **Pulling back along a submersion.** In slice coordinates the norm square of a moment map is
+  `p ∘ Φ` for a map `Φ` whose derivative has a continuous right inverse. Minimal degeneracy passes
+  to `p ∘ Φ` along `Φ⁻¹ Σ`: near a critical point `x`, the function is bounded below by its value at
+  `x` there (`TauCeti.eventually_le_of_eventuallyEq_norm_add_sum_smul_sq_comp`), its critical
+  points are the points of `Φ⁻¹ Σ` where it takes that value
+  (`TauCeti.eventually_fderiv_eq_zero_iff_of_eventuallyEq_norm_add_sum_smul_sq_comp`), and the
+  preimage of `Σ` under `DΦ(x)` is a maximal subspace on which the Hessian is positive
+  semidefinite (`TauCeti.hessianQuadraticForm_nonneg_of_eventuallyEq_norm_add_sum_smul_sq_comp`,
+  `TauCeti.finrank_comap_add_morseIndex_of_eventuallyEq_norm_add_sum_smul_sq_comp`). The critical
+  points of `f` near `x` all have the residual `u(Φ x)`
+  (`TauCeti.eventually_add_sum_smul_eq_of_eventuallyEq_norm_add_sum_smul_sq_comp`), so the
+  subspace `Σ` of `x` is also the subspace of each of them.
 
 Here `ℂ` is a real inner product space, `⟪z, z'⟫ = re (conj z * z')`.
 
@@ -233,6 +249,15 @@ private theorem isCompl_range_descExt_ker_descRestr (b : E) :
   LinearMap.isCompl_range_ker_of_leftInverse (descRestr_descExt b)
 
 omit [Fintype ι] in
+/-- `Σ` is the kernel of the restriction to the descending directions. -/
+private theorem prod_pi_eq_ker_descRestr (b : E) :
+    (⊤ : Submodule ℝ W).prod (Submodule.pi {i | ⟪b, w i⟫ < 0} fun _ ↦ (⊥ : Submodule ℝ ℂ)) =
+      LinearMap.ker (descRestr W w b) := by
+  ext v
+  rw [mem_ker_descRestr]
+  simp
+
+omit [Fintype ι] in
 private theorem finrank_range_descExt [Finite ι] (b : E) :
     finrank ℝ (LinearMap.range (descExt W w b)) = 2 * {i | ⟪b, w i⟫ < 0}.ncard := by
   have := Fintype.ofFinite {i // ⟪b, w i⟫ < 0}
@@ -272,6 +297,21 @@ theorem morseIndex_norm_add_sum_smul_sq {x₀ : W × (ι → ℂ)}
   rw [morseIndex_def, sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀,
     finrank_range_descExt]
 
+/-- **The dimension of `Σ`.** At a critical point `x₀` of `p = ‖u‖²`, with residual `b = u(x₀)`, the
+dimension of `Σ = {v | vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}` plus the Morse index of `p` at `x₀` is the
+dimension of `W × ℂ^ι`. So `Σ` attains the bound `TauCeti.finrank_add_morseIndex_le` for the
+subspaces on which the Hessian is positive semidefinite. -/
+theorem finrank_add_morseIndex_norm_add_sum_smul_sq {x₀ : W × (ι → ℂ)}
+    (hx₀ : fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ = 0) :
+    finrank ℝ ((⊤ : Submodule ℝ W).prod
+      (Submodule.pi {i | ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ < 0}
+        fun _ ↦ (⊥ : Submodule ℝ ℂ))) +
+      morseIndex (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ =
+      finrank ℝ (W × (ι → ℂ)) := by
+  rw [prod_pi_eq_ker_descRestr, morseIndex_def,
+    sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀, add_comm]
+  exact Submodule.finrank_add_eq_of_isCompl (isCompl_range_descExt_ker_descRestr _)
+
 /-- **`Σ` is a maximal subspace on which the Hessian is positive semidefinite.** At a critical
 point `x₀` of `p = ‖u‖²`, with residual `b = u(x₀)`, every subspace on which the Hessian of `p` is
 nonnegative has dimension at most that of `Σ = {v | vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}`. -/
@@ -284,20 +324,8 @@ theorem finrank_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq
     finrank ℝ V ≤ finrank ℝ ((⊤ : Submodule ℝ W).prod
       (Submodule.pi {i | ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ < 0}
         fun _ ↦ (⊥ : Submodule ℝ ℂ))) := by
-  have hle := QuadraticForm.sigPos_add_finrank_le_of_nonpos (Q := -hessianQuadraticForm
-    (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀) (V := V)
-    fun v hv ↦ neg_nonpos.2 (hV v hv)
-  rw [sigPos_neg, sigNeg_hessianQuadraticForm_eq_finrank_range_descExt hx₀] at hle
-  set b := ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i
-  have hS : (⊤ : Submodule ℝ W).prod
-      (Submodule.pi {i | ⟪b, w i⟫ < 0} fun _ ↦ (⊥ : Submodule ℝ ℂ)) =
-      LinearMap.ker (descRestr W w b) := by
-    ext v
-    rw [mem_ker_descRestr]
-    simp
-  rw [hS]
-  have := Submodule.finrank_add_eq_of_isCompl
-    (isCompl_range_descExt_ker_descRestr (W := W) (w := w) b)
+  have h₁ := finrank_add_morseIndex_le hV
+  have h₂ := finrank_add_morseIndex_norm_add_sum_smul_sq hx₀
   omega
 
 /-- **`Σ` is a maximal subspace on which the Hessian is positive semidefinite.** At a critical
@@ -318,5 +346,131 @@ theorem eq_of_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq
         fun _ ↦ (⊥ : Submodule ℝ ℂ)) :=
   (Submodule.eq_of_le_of_finrank_le hSV
     (finrank_le_of_forall_nonneg_hessianQuadraticForm_norm_add_sum_smul_sq hx₀ hV)).symm
+
+/-! ### Pulling back along a submersion
+
+In slice coordinates the norm square of a moment map is `p ∘ Φ` for a submersion `Φ` onto the
+variables of `W × ℂ^ι`. Minimal degeneracy passes from `p` to `p ∘ Φ`, along the preimage `Φ⁻¹ Σ`,
+whose tangent space at a point is the preimage of `Σ` under the derivative of `Φ`. -/
+
+section Comp
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → ℝ}
+  {Φ : F → W × (ι → ℂ)} {x : F} {R : W × (ι → ℂ) →L[ℝ] F}
+
+omit [FiniteDimensional ℝ W] in
+/-- Near a point where `f = p ∘ Φ` for a `C¹` map `Φ` whose derivative has a continuous right
+inverse, the critical points of `f` are the points mapped by `Φ` to critical points of `p`. -/
+private theorem eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 1 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) :
+    ∀ᶠ y in 𝓝 x, fderiv ℝ f y = 0 ↔
+      fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) (Φ y) = 0 :=
+  eventually_fderiv_eq_zero_iff_of_eventuallyEq_comp hf
+    ((hΦ.eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt one_ne_zero)
+    (hΦ.fderiv_right (m := 0) le_rfl).continuousAt hR
+    (Eventually.of_forall fun _ ↦
+      (contDiff_norm_add_sum_smul_sq (n := 1)).differentiable one_ne_zero _)
+
+omit [FiniteDimensional ℝ W] in
+/-- **The norm square read through a submersion is minimal on `Φ⁻¹ Σ`.** Let `f = p ∘ Φ` near a
+critical point `x` of `f`, where `p = ‖u‖²` and `Φ` is `C¹` with derivative at `x` having a
+continuous right inverse. With residual `b = u(Φ x)`, near `x` the function `f` is bounded below by
+`f x` at the points `y` with `Φ y ∈ Σ = {zᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}`. -/
+theorem eventually_le_of_eventuallyEq_norm_add_sum_smul_sq_comp
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 1 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) (hx : fderiv ℝ f x = 0) :
+    ∀ᶠ y in 𝓝 x,
+      (∀ i, ⟪ν + (Φ x).1 + ∑ j, ‖(Φ x).2 j‖ ^ 2 • w j, w i⟫ < 0 → (Φ y).2 i = 0) → f x ≤ f y := by
+  have hp := (eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq hf hΦ hR).self_of_nhds.1 hx
+  filter_upwards [hf] with y hy hS
+  rw [hy, hf.self_of_nhds]
+  exact norm_add_sum_smul_sq_le_of_fderiv_eq_zero hp hS
+
+omit [FiniteDimensional ℝ W] in
+/-- **Minimal degeneracy read through a submersion.** Let `f = p ∘ Φ` near a critical point `x` of
+`f`, where `p = ‖u‖²` and `Φ` is `C¹` with derivative at `x` having a continuous right inverse.
+With residual `b = u(Φ x)`, near `x` the critical points of `f` are exactly the points `y` with
+`Φ y ∈ Σ = {zᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}` at which `f` takes its minimum value `f x` there
+(`TauCeti.eventually_le_of_eventuallyEq_norm_add_sum_smul_sq_comp`). -/
+theorem eventually_fderiv_eq_zero_iff_of_eventuallyEq_norm_add_sum_smul_sq_comp
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 1 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) (hx : fderiv ℝ f x = 0) :
+    ∀ᶠ y in 𝓝 x, fderiv ℝ f y = 0 ↔
+      (∀ i, ⟪ν + (Φ x).1 + ∑ j, ‖(Φ x).2 j‖ ^ 2 • w j, w i⟫ < 0 → (Φ y).2 i = 0) ∧
+        f y = f x := by
+  have hcrit := eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq hf hΦ hR
+  filter_upwards [hcrit, hΦ.continuousAt.eventually
+    (eventually_fderiv_norm_add_sum_smul_sq_eq_zero_iff_and_eq (hcrit.self_of_nhds.1 hx)), hf]
+    with y h₁ h₂ hy
+  rw [h₁, h₂, hy, hf.self_of_nhds, Function.comp_apply, Function.comp_apply]
+
+omit [FiniteDimensional ℝ W] in
+/-- **The residual is constant along the critical set.** Let `f = p ∘ Φ` near a critical point `x`
+of `f`, where `p = ‖u‖²` and `Φ` is `C¹` with derivative at `x` having a continuous right inverse.
+Then every critical point `y` of `f` near `x` has the residual of `x`: `u(Φ y) = u(Φ x)`. So the
+subspace `Σ = {zᵢ = 0 whenever ⟪u, wᵢ⟫ < 0}` attached to the residual is the same at all these
+critical points. -/
+theorem eventually_add_sum_smul_eq_of_eventuallyEq_norm_add_sum_smul_sq_comp
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 1 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) (hx : fderiv ℝ f x = 0) :
+    ∀ᶠ y in 𝓝 x, fderiv ℝ f y = 0 →
+      ν + (Φ y).1 + ∑ i, ‖(Φ y).2 i‖ ^ 2 • w i = ν + (Φ x).1 + ∑ i, ‖(Φ x).2 i‖ ^ 2 • w i := by
+  have hcrit := eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq hf hΦ hR
+  filter_upwards [hcrit, hΦ.continuousAt.eventually
+    (eventually_fderiv_norm_add_sum_smul_sq_eq_zero_iff (hcrit.self_of_nhds.1 hx))]
+    with y h₁ h₂ hy
+  exact (h₂.1 (h₁.1 hy)).1
+
+omit [FiniteDimensional ℝ W] in
+/-- **The Hessian read through a submersion is positive semidefinite on the tangent space of
+`Φ⁻¹ Σ`.** Let `f = p ∘ Φ` near a critical point `x` of `f`, where `p = ‖u‖²` and `Φ` is `C²` with
+derivative at `x` having a continuous right inverse. With residual `b = u(Φ x)`, the Hessian of `f`
+at `x` is nonnegative on every `v` with `DΦ(x) v ∈ Σ = {vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}`. -/
+theorem hessianQuadraticForm_nonneg_of_eventuallyEq_norm_add_sum_smul_sq_comp
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 2 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) (hx : fderiv ℝ f x = 0) {v : F}
+    (hv : ∀ i, ⟪ν + (Φ x).1 + ∑ j, ‖(Φ x).2 j‖ ^ 2 • w j, w i⟫ < 0 → (fderiv ℝ Φ x v).2 i = 0) :
+    0 ≤ hessianQuadraticForm f x v := by
+  have hp := (eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq hf (hΦ.of_le one_le_two)
+    hR).self_of_nhds.1 hx
+  rw [hessianQuadraticForm_congr_of_eventuallyEq hf,
+    hessianQuadraticForm_comp contDiff_norm_add_sum_smul_sq.contDiffAt hΦ hp]
+  exact hessianQuadraticForm_norm_add_sum_smul_sq_nonneg hv
+
+/-- **The tangent space of `Φ⁻¹ Σ` is a maximal subspace on which the Hessian is positive
+semidefinite.** Let `f = p ∘ Φ` near a critical point `x` of `f`, where `p = ‖u‖²` and `Φ` is `C²`
+with derivative at `x` having a continuous right inverse. With residual `b = u(Φ x)`, the preimage
+under `DΦ(x)` of `Σ = {vᵢ = 0 whenever ⟪b, wᵢ⟫ < 0}` has dimension that of `F` minus the Morse
+index of `f` at `x`, the bound of `TauCeti.finrank_add_morseIndex_le`. -/
+theorem finrank_comap_add_morseIndex_of_eventuallyEq_norm_add_sum_smul_sq_comp
+    [FiniteDimensional ℝ F]
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 2 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) (hx : fderiv ℝ f x = 0) :
+    finrank ℝ (((⊤ : Submodule ℝ W).prod
+      (Submodule.pi {i | ⟪ν + (Φ x).1 + ∑ j, ‖(Φ x).2 j‖ ^ 2 • w j, w i⟫ < 0}
+        fun _ ↦ (⊥ : Submodule ℝ ℂ))).comap (fderiv ℝ Φ x : F →ₗ[ℝ] W × (ι → ℂ))) +
+      morseIndex f x = finrank ℝ F := by
+  have hp := (eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq hf (hΦ.of_le one_le_two)
+    hR).self_of_nhds.1 hx
+  have hsurj : Function.Surjective (fderiv ℝ Φ x) := fun z ↦
+    ⟨R z, by simpa using DFunLike.congr_fun hR z⟩
+  -- The Morse index of `f` at `x` is that of `p` at `Φ x`.
+  have hidx : morseIndex f x =
+      morseIndex (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) (Φ x) := by
+    rw [morseIndex_congr_of_eventuallyEq hf,
+      morseIndex_comp_of_surjective contDiff_norm_add_sum_smul_sq.contDiffAt hΦ hp hsurj]
+  refine le_antisymm (finrank_add_morseIndex_le fun v hv ↦
+    hessianQuadraticForm_nonneg_of_eventuallyEq_norm_add_sum_smul_sq_comp hf hΦ hR hx
+      fun i hi ↦ ?_) ?_
+  · simpa using (Submodule.mem_pi.1 (Submodule.mem_prod.1 (Submodule.mem_comap.1 hv)).2) i hi
+  · have h₁ := Submodule.finrank_add_finrank_le_finrank_comap_add_finrank
+      (fderiv ℝ Φ x : F →ₗ[ℝ] W × (ι → ℂ)) ((⊤ : Submodule ℝ W).prod
+        (Submodule.pi {i | ⟪ν + (Φ x).1 + ∑ j, ‖(Φ x).2 j‖ ^ 2 • w j, w i⟫ < 0}
+          fun _ ↦ (⊥ : Submodule ℝ ℂ)))
+    have h₂ := finrank_add_morseIndex_norm_add_sum_smul_sq hp
+    omega
+
+end Comp
 
 end TauCeti

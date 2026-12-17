@@ -17,6 +17,9 @@ inverses are their conjugates, to the conjugate character. It also carries integ
 integer powers, and pulling homomorphisms back along a surjection onto their domain before
 extending by zero is injective.
 
+Restricting a character to a submonoid, `MulChar.domRestrict`, is such a zero extension; it
+commutes with inversion, and restricting to the top subring changes no values.
+
 ## Main results
 
 * `MulChar.ofUnitHom_inv`: `ofUnitHom χ⁻¹ = (ofUnitHom χ)⁻¹`.
@@ -24,6 +27,8 @@ extending by zero is injective.
 * `MulChar.ofUnitHom_zpow`: `ofUnitHom (χ ^ n) = ofUnitHom χ ^ n`.
 * `MulChar.ofUnitHom_comp_injective`: for a surjection `f : Rˣ →* G`, the map
   `χ ↦ ofUnitHom (χ.comp f)` is injective.
+* `MulChar.domRestrict_inv`: `(χ.domRestrict T)⁻¹ = χ⁻¹.domRestrict T`.
+* `MulChar.domRestrict_top_apply`: `χ.domRestrict ⊤ x = χ x`.
 -/
 
 public section
@@ -56,5 +61,20 @@ theorem ofUnitHom_inv_eq_star {R K : Type*} [CommRing R] [Finite Rˣ] [RCLike K]
   ext a
   simpa using RCLike.inv_eq_conj
     (((Units.coeHom K).comp χ).isOfFinOrder (isOfFinOrder_of_finite a)).norm_eq_one
+
+/-- Restricting a character to a submonoid commutes with inversion. -/
+@[simp]
+theorem domRestrict_inv {R R' S : Type*} [CommMonoid R] [CommMonoidWithZero R'] [SetLike S R]
+    [SubmonoidClass S R] (T : S) (χ : MulChar R R') :
+    (χ.domRestrict T)⁻¹ = χ⁻¹.domRestrict T :=
+  (map_inv (domRestrictHom T R') χ).symm
+
+/-- Restricting a character of a ring to the top subring does not change its values. -/
+theorem domRestrict_top_apply {A R' : Type*} [CommRing A] [CommMonoidWithZero R']
+    (χ : MulChar A R') (x : (⊤ : Subring A)) : χ.domRestrict ⊤ x = χ x := by
+  rw [domRestrict_apply]
+  split_ifs with h
+  · rfl
+  · exact (χ.map_nonunit fun h' ↦ h ((isUnit_map_iff Subring.topEquiv x).mp h')).symm
 
 end MulChar

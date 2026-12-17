@@ -568,6 +568,11 @@ theorem coefficient_ofSymbol (b : Symbol n V W m) (p : CoordinateSpace n × Coor
     (ofSymbol b : WeakParameterSymbol n R V W d m).coefficient p r = b.coefficient p :=
   indicator_of_mem (s := (R : Set ℂ)) hr fun _ => b.coefficient p
 
+/-- The zero symbol, read as a parameter-independent symbol, is zero. -/
+@[simp]
+theorem ofSymbol_zero : (ofSymbol (0 : Symbol n V W m) : WeakParameterSymbol n R V W d m) = 0 :=
+  ext_of_mem fun p r hr => by simp [hr]
+
 @[simp]
 theorem toSymbol_ofSymbol (b : Symbol n V W m) {r : ℂ} (hr : r ∈ R) :
     (ofSymbol b : WeakParameterSymbol n R V W d m).toSymbol hr = b :=

@@ -39,18 +39,11 @@ theorem spectrum_schurMatrix_eq_range (μ : YoungDiagram) [DecidableEq (BoundedS
     spectrum 𝕜 (schurMatrix μ A) = Set.range (fun T : BoundedSSYT N μ ↦
       ∏ i : Fin N, (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜) ^ T.weight i) := by
   let D := diagonal fun i : Fin N ↦ (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜)
-  have hD : D.IsHermitian := by simp [D, Matrix.IsHermitian]
-  -- The sorted list is indexed by `Fin (card (Fin N))`, while `D` uses `Fin N`.
-  have hc : D.charpoly = A.charpoly := by
-    rw [Matrix.charpoly_diagonal, hA.charpoly_eq_prod_eigenvalues₀]
-    exact (finCongr (Fintype.card_fin N).symm).prod_comp
-      (fun i ↦ Polynomial.X - Polynomial.C (hA.eigenvalues₀ i : 𝕜))
-  obtain ⟨U, hU, hUD⟩ := hD.exists_unitary_conj_of_eigenvalues₀_eq hA
-    ((hD.eigenvalues₀_eq_eigenvalues₀_iff hA).2 hc)
+  obtain ⟨U, hU, hUD⟩ := hA.exists_unitary_conj_diagonal_eigenvalues₀
   let u := Units.map (schurMatrixHom (R := 𝕜) (N := N) μ) (Unitary.toUnits ⟨U, hU⟩)
   have h : schurMatrix μ A = u.val * schurMatrix μ D * (u⁻¹).val := by
     rw [hUD]
-    simp [u]
+    simp [u, D]
   rw [h, spectrum.units_conjugate, schurMatrix_diagonal, spectrum_diagonal]
 
 /-- The largest real eigenvalue of the Schur matrix of a positive semidefinite matrix is

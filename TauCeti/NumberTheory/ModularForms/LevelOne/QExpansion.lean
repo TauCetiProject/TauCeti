@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
+public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Evaluation
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
@@ -46,6 +47,8 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
 * `TauCeti.ModularForm.map_eisensteinQExpansionRat_eq_qExpansion_E`: the rational series agrees
   with the analytic `q`-expansion in even weights at least four.
+* `ModularForm.qExpansion_mul_restrict_E`: multiplication by a restricted level-one Eisenstein
+  series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
   series has rational coefficients.
 * `TauCeti.ModularForm.E₄_qExpansion_coeff_of_ne_zero`,
@@ -253,6 +256,31 @@ theorem map_eisensteinQExpansionRat_eq_qExpansion_E {k : ℕ} (hk : 3 ≤ k) (he
   rw [PowerSeries.coeff_map, coeff_eisensteinQExpansionRat, E_qExpansion_coeff hk heven]
   split_ifs <;> simp [eisensteinMultiplier_def]
 
+end TauCeti.ModularForm
+
+namespace ModularForm
+
+open TauCeti.ModularForm in
+/-- If `f` has rational expansion `S` at period one and its cusp function is analytic at zero,
+then multiplying `f` by the restriction of the level-one Eisenstein series of even weight
+`k ≥ 4` gives the rational expansion `S * eisensteinQExpansionRat k`. -/
+theorem qExpansion_mul_restrict_E
+    {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetPlusMinusOne]
+    {w : ℤ} (f : ModularForm Γ w) (hΓ : Γ ≤ (Matrix.SpecialLinearGroup.mapGL ℝ).range)
+    (hf₀ : AnalyticAt ℂ (cuspFunction 1 f) 0)
+    {k : ℕ} (hk : 3 ≤ k) (he : Even k)
+    {S : PowerSeries ℚ} (hS : S.map (Rat.castHom ℂ) = qExpansion 1 f) :
+    (S * eisensteinQExpansionRat k).map (Rat.castHom ℂ) =
+      qExpansion 1 (f.mul ((E hk).restrict hΓ)) := by
+  have hE := ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos
+    one_mem_strictPeriods_SL
+  rw [ModularForm.coe_mul, ModularForm.coe_restrict, UpperHalfPlane.qExpansion_mul hf₀ hE,
+    map_mul, hS, map_eisensteinQExpansionRat_eq_qExpansion_E hk he]
+
+end ModularForm
+
+namespace TauCeti.ModularForm
+
 /-- The `q`-expansion of a normalised Eisenstein series of weight `k ≥ 3` has rational
 coefficients, so it is the image of a power series over `K` under every ring homomorphism
 `φ : K →+* ℂ`. For odd `k` the series vanishes. -/
@@ -337,10 +365,8 @@ positive integral period is the image of a power series over `K` under every rin
 theorem qExpansion_natCast_E_mem_range_map {K : Type*} [Field K] (φ : K →+* ℂ) {k : ℕ}
     (hk : 3 ≤ k) : qExpansion N (E hk) ∈ (PowerSeries.map φ).range := by
   have hperiod : qExpansion N (E hk) =
-      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) := by
-    simpa using TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
-      (SlashInvariantFormClass.periodic_comp_ofComplex (E hk) one_mem_strictPeriods_SL)
-      (ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos one_mem_strictPeriods_SL)
+      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) :=
+    ModularFormClass.qExpansion_natCast_eq_expand (E hk) one_mem_strictPeriods_SL
   obtain ⟨P, hP⟩ := qExpansion_E_mem_range_map φ hk
   exact ⟨PowerSeries.expand N (NeZero.ne N) P, by rw [PowerSeries.map_expand, hP, hperiod]⟩
 
@@ -356,11 +382,8 @@ theorem qExpansion_natCast_E_coeff_mem {K : Subfield ℂ} {k : ℕ} (hk : 3 ≤ 
 theorem qExpansion_natCast_discriminant :
     qExpansion N discriminant =
       PowerSeries.expand N (NeZero.ne N) (qExpansion 1 discriminant) := by
-  simpa using TauCeti.qExpansion_nat_mul one_ne_zero (Nat.pos_of_ne_zero (NeZero.ne N))
-    (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL)
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL)
+  simpa only [CuspForm.coe_discriminant] using ModularFormClass.qExpansion_natCast_eq_expand
+    (m := N) CuspForm.discriminant one_mem_strictPeriods_SL
 
 omit [NeZero N] in
 /-- The coefficients of `Δ` at period `N` vanish below `N`. -/

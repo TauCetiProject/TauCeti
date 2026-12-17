@@ -135,6 +135,20 @@ theorem e_two (i : Fin (2 - 1)) : e 2 i = cap ≫ cup := by
   ext1
   simp [e_eq_pad, diagram_pad]
 
+/-- The last generator on `n + 2` points is the composite `cap ≫ cup` to the right of `n`
+straight strands. -/
+theorem e_last {n : ℕ} : e (n + 2) (Fin.last n) = of n ◁ (cap ≫ cup) := by
+  ext1
+  -- The generator has `n + 2 - 2 - n` straight strands on its right: none, but not by definition.
+  have key : ∀ (k : ℕ), k = 0 → ∀ (D : TLDiagram (n + 2) (n + 2)) (h₁ : n + 2 + k = n + 2)
+      (h₂ : n + 2 + k = n + 2), TLDiagram.cast h₁ h₂ (D.tensor (TLDiagram.id k)) = D := by
+    rintro _ rfl D h₁ h₂
+    simp
+  rw [diagram_e]
+  simp only [Fin.val_last]
+  refine (key _ (by simp) _ _ _).trans ?_
+  simp [TLDiagram.tensor_comp_tensor]
+
 /-- The generators have no closed circles. -/
 @[simp]
 theorem circles_e (n : ℕ) (i : Fin (n - 1)) : (e n i).diagram.circles = 0 := by

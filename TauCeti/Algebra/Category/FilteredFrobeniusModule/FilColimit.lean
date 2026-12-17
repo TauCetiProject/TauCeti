@@ -43,6 +43,8 @@ that their torsion category `MF_tor` is abelian, with strict morphisms.
 * `TauCeti.FilteredFrobeniusModule.filColimitLift g hg`: the semilinear map out of `M~` induced by
   semilinear maps `g i` out of the steps `Fil^i M` compatible with the relations.
 * `TauCeti.FilteredFrobeniusModule.totalPhi M`: the total divided Frobenius map `φ_M : M~ → M`.
+* `TauCeti.FilteredFrobeniusModule.filColimitMapOfLE g hg`: the map `M~ → Ñ` induced by a linear
+  map `g` preserving the filtrations.
 * `TauCeti.FilteredFrobeniusModule.filColimitMap f`: the map `M~ → Ñ` induced by a morphism
   `f : M ⟶ N`.
 
@@ -243,18 +245,39 @@ section Map
 
 variable {M N P : FilteredFrobeniusModule.{v} σ ϖ}
 
-/-- The map `M~ → Ñ` induced by a morphism `f : M ⟶ N`, applying `f` in each degree. -/
-def filColimitMap (f : M ⟶ N) : M.FilColimit →ₗ[W] N.FilColimit :=
-  M.filColimitLift (fun i => N.filColimitMk i ∘ₗ f.hom.restrict fun _ hx => f.map_fil i hx)
+/-- The map `M~ → Ñ` induced by a linear map `g : M → N` carrying each `Fil^i M` into `Fil^i N`,
+applying `g` in each degree. The module `M~` only depends on the filtration of `M`, so `g` need
+not commute with the divided Frobenius maps. -/
+def filColimitMapOfLE (g : M →ₗ[W] N) (hg : ∀ i, M.fil i ≤ (N.fil i).comap g) :
+    M.FilColimit →ₗ[W] N.FilColimit :=
+  M.filColimitLift (fun i => N.filColimitMk i ∘ₗ g.restrict fun _ hx => hg i hx)
     fun i x hx => by
       simp only [LinearMap.comp_apply, LinearMap.restrict_apply]
-      rw [filColimitMk_succ _ (f.map_fil _ hx)]
-      exact filColimitMk_congr rfl (map_smul f.hom ϖ x).symm _ _
+      rw [filColimitMk_succ _ (hg _ hx)]
+      exact filColimitMk_congr rfl (map_smul g ϖ x).symm _ _
+
+@[simp]
+theorem filColimitMapOfLE_filColimitMk (g : M →ₗ[W] N) (hg : ∀ i, M.fil i ≤ (N.fil i).comap g)
+    (i : ℤ) (x : M.fil i) :
+    filColimitMapOfLE g hg (M.filColimitMk i x) = N.filColimitMk i ⟨g x, hg i x.property⟩ := by
+  rw [filColimitMapOfLE, filColimitLift_filColimitMk, LinearMap.comp_apply,
+    LinearMap.restrict_apply]
+
+theorem filColimitMapOfLE_comp (g₁ : M →ₗ[W] N) (hg₁ : ∀ i, M.fil i ≤ (N.fil i).comap g₁)
+    (g₂ : N →ₗ[W] P) (hg₂ : ∀ i, N.fil i ≤ (P.fil i).comap g₂) :
+    filColimitMapOfLE (g₂ ∘ₗ g₁) (fun i _ hx => hg₂ i (hg₁ i hx)) =
+      filColimitMapOfLE g₂ hg₂ ∘ₗ filColimitMapOfLE g₁ hg₁ := by
+  ext
+  simp
+
+/-- The map `M~ → Ñ` induced by a morphism `f : M ⟶ N`, applying `f` in each degree. -/
+def filColimitMap (f : M ⟶ N) : M.FilColimit →ₗ[W] N.FilColimit :=
+  filColimitMapOfLE f.hom f.map_fil
 
 @[simp]
 theorem filColimitMap_filColimitMk (f : M ⟶ N) (i : ℤ) (x : M.fil i) :
-    filColimitMap f (M.filColimitMk i x) = N.filColimitMk i ⟨f.hom x, f.map_fil i x.property⟩ := by
-  rw [filColimitMap, filColimitLift_filColimitMk, LinearMap.comp_apply, LinearMap.restrict_apply]
+    filColimitMap f (M.filColimitMk i x) = N.filColimitMk i ⟨f.hom x, f.map_fil i x.property⟩ :=
+  filColimitMapOfLE_filColimitMk _ _ i x
 
 @[simp]
 theorem filColimitMap_id : filColimitMap (𝟙 M) = LinearMap.id := by

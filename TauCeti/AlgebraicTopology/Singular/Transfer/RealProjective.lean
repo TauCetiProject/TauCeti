@@ -77,9 +77,18 @@ namespace `TauCeti.RealProjectiveSpace`,
 `singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode` and
 `localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`. So for even
 `N` a nonzero class of `H_N(Sᴺ)`, such as the fundamental class `[Sᴺ]`, reads `(u, -u)` at the
-two points with `u ≠ 0`. Informally, and not formalized here: for `[Sᴺ]` with integer coefficients
-`u` is a generator of the local homology at `b`, so the reading is `±(1, -1)`. The twisted
-coefficients absorb this sign.
+two points with `u ≠ 0`. In the namespace `TauCeti.RealProjectiveSpace` the relation `(u, -u)`
+is `singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_comp_of_even`, with
+its form on classes
+`localHomologyRestriction_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even`, and `u ≠ 0`
+is `localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`.
+The reading of a fundamental class of `Sᴺ` generates the local homology of `ℝPᴺ` at `b`, since
+the local homology isomorphisms of the cover carry generators to generators. So with integer
+coefficients `u` is a generator, and through any identification of that local homology with `ℤ`,
+a local orientation at `b`, the reading is `±(1, -1)`, which in the same namespace is
+`exists_unit_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even`.
+It is nonzero, although `ℝPᴺ` has no integral fundamental class, and its sign is set by the
+choice of the local orientation. The twisted coefficients absorb this sign.
 
 ## Main definitions
 
@@ -103,6 +112,14 @@ coefficients absorb this sign.
 * In the namespace `TauCeti.RealProjectiveSpace`,
   `localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`:
   the reading of a nonzero class with coefficients in a module is nonzero.
+* In the namespace `TauCeti.RealProjectiveSpace`,
+  `singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_comp_of_even` and
+  `localHomologyRestriction_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even`: for even
+  `n + 1`, the reading at `-x`, carried back to the image of `x`, is minus the reading at `x`.
+* In the namespace `TauCeti.RealProjectiveSpace`,
+  `exists_unit_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even`: for even `n + 1`,
+  through a local orientation at `b`, a fundamental class of `Sⁿ⁺¹` reads `(ε, -ε)` for a unit
+  `ε` at the two points over `b`; with integer coefficients this is `(1, -1)` or `(-1, 1)`.
 
 ## References
 
@@ -460,10 +477,11 @@ the reading at `x` is read at the image of `-x` by restriction along the equalit
 points. For even `n + 1`, as for the double cover `S² → ℝP²`, a nonzero class such as the
 fundamental class `[Sⁿ⁺¹]` thus reads `(u, -u)` at the two points of the fibre, with `u ≠ 0`
 (`localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`).
-Informally, and not formalized here: for `[Sⁿ⁺¹]` with integer coefficients `u` is a generator, so
-the reading is `±(1, -1)`. Read instead with coefficients pulled back from the orientation local
-system of `ℝPⁿ⁺¹`, the two factors of the local orientation at `b` contract and the sign is
-absorbed, which is why the twisted class `[ℝPⁿ⁺¹]_or` lives over the fundamental class
+For `[Sⁿ⁺¹]` with integer coefficients `u` is a generator, so the reading is `±(1, -1)`
+(`exists_unit_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even`). Read instead
+with coefficients pulled back from the orientation local system of `ℝPⁿ⁺¹`, the two factors of
+the local orientation at `b` contract and the sign is absorbed, which is why the twisted class
+`[ℝPⁿ⁺¹]_or` lives over the fundamental class
 (`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero`). -/
 theorem singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode
     (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) :
@@ -482,8 +500,9 @@ theorem singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode
             (congrFun (coverHom_comp_antipode (n + 1)) x))) (n + 1)) := by
   have hdeck := localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom R
     (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
-    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph (antipode (n + 1)).val.isOpenEmbedding
-    (congrFun (coverHom_comp_antipode (n + 1))) x (n + 1)
+    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph (a := (antipode (n + 1)).val.toContinuousMap)
+    (congrFun (coverHom_comp_antipode (n + 1))) x
+    (fun _ hy ↦ (antipode (n + 1)).val.injective hy) (n + 1)
   have hsq : (-1 : ℤ) ^ (n + 2) * (-1 : ℤ) ^ (n + 2) = 1 := by
     rw [← mul_pow]
     norm_num
@@ -521,6 +540,117 @@ theorem localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_
   exact (ConcreteCategory.injective_of_mono_of_preservesPullback
     (localHomologyIsoOfIsLocalHomeomorph N
       (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph x (n + 1)).hom) (h.trans (map_zero _).symm)
+
+/-- **For even `n + 1`, the reading at `-x`, carried back to the image of `x`, is minus the
+reading at `x`.** Read the classes of `Hₙ₊₁(Sⁿ⁺¹; R)` at `x` and at the antipodal point `-x` in
+the local homology of `ℝPⁿ⁺¹` at their common image `b`, through the local homology isomorphisms
+of the cover.
+Carried back to the local homology at the image of `x` along the equality of the two image points,
+the reading at `-x` is minus the reading at `x`: this is
+`singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode`, where the sign
+`(-1) ^ (n + 2)` is `-1`. -/
+theorem singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_comp_of_even
+    (hn : Even (n + 1)) (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) :
+    (TopPair.ofSubset ({(antipode (n + 1)).val x}ᶜ :
+          Set (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)))).singularHomologyπ
+          R (n + 1) ≫
+        (localHomologyIsoOfIsLocalHomeomorph R (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
+          ((antipode (n + 1)).val x) (n + 1)).hom ≫
+        localHomologyRestriction R (Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2
+          (congrFun (coverHom_comp_antipode (n + 1)) x).symm)) (n + 1) =
+      -((TopPair.ofSubset ({x}ᶜ :
+            Set (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)))).singularHomologyπ
+            R (n + 1) ≫
+          (localHomologyIsoOfIsLocalHomeomorph R (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
+            x (n + 1)).hom) := by
+  have h := singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode R n x =≫
+    localHomologyRestriction R (Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2
+      (congrFun (coverHom_comp_antipode (n + 1)) x).symm)) (n + 1)
+  -- The two restrictions between the local homology at the two equal image points compose to the
+  -- identity.
+  have e : ((-1 : ℤ) ^ (n + 2) •
+      ((TopPair.ofSubset ({x}ᶜ :
+          Set (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)))).singularHomologyπ
+          R (n + 1) ≫
+        (localHomologyIsoOfIsLocalHomeomorph R (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
+          x (n + 1)).hom ≫
+        localHomologyRestriction R (Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2
+          (congrFun (coverHom_comp_antipode (n + 1)) x))) (n + 1))) ≫
+      localHomologyRestriction R (Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2
+        (congrFun (coverHom_comp_antipode (n + 1)) x).symm)) (n + 1) =
+      -((TopPair.ofSubset ({x}ᶜ :
+            Set (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)))).singularHomologyπ
+            R (n + 1) ≫
+          (localHomologyIsoOfIsLocalHomeomorph R (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
+            x (n + 1)).hom) := by
+    have hsign : (-1 : ℤ) ^ (n + 2) = -1 := Odd.neg_one_pow hn.add_one
+    rw [Preadditive.zsmul_comp, Category.assoc, Category.assoc, localHomologyRestriction_comp,
+      localHomologyRestriction_refl, Category.comp_id, hsign, neg_one_zsmul]
+  -- The two image points agree only up to unfolding the composite `coverHom ∘ antipode`, so the
+  -- pieces are chained by unification rather than by rewriting.
+  exact (Category.assoc _ _ _).symm.trans (h.trans e)
+
+/-- `singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_comp_of_even`
+evaluated at a class `μ` of `Hₙ₊₁(Sⁿ⁺¹; N)`: for even `n + 1`, the reading of `μ` at `-x`, carried
+back to the local homology of `ℝPⁿ⁺¹` at the image of `x`, is minus its reading at `x`. -/
+theorem localHomologyRestriction_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even
+    {k : Type} [Ring k] (N : ModuleCat.{0} k) (hn : Even (n + 1))
+    (μ : (SSet.homology (TopCat.toSSet.obj (TopCat.of (sphere
+      (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1))) N (n + 1) : ModuleCat.{0} k))
+    (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) :
+    localHomologyRestriction N (Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2
+        (congrFun (coverHom_comp_antipode (n + 1)) x).symm)) (n + 1)
+        ((localHomologyIsoOfIsLocalHomeomorph N (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
+          ((antipode (n + 1)).val x) (n + 1)).hom
+          (singularHomologyToLocalHomology N ((antipode (n + 1)).val x) (n + 1) μ)) =
+      -(localHomologyIsoOfIsLocalHomeomorph N (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph x
+          (n + 1)).hom (singularHomologyToLocalHomology N x (n + 1) μ) := by
+  rw [singularHomologyToLocalHomology_eq_singularHomologyπ,
+    singularHomologyToLocalHomology_eq_singularHomologyπ]
+  exact congrArg (fun φ ↦ φ.hom μ)
+    (singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_comp_of_even N n hn x)
+
+/-- **A fundamental class of `Sⁿ⁺¹` reads `(ε, -ε)` over `ℝPⁿ⁺¹` for a unit `ε`, for even
+`n + 1`.**
+Let `k` be a ring in which every left inverse is a two-sided inverse, such as `ℤ`. Choose a local
+orientation `o` of `ℝPⁿ⁺¹` at the image `b` of `x`, that is, an identification of the local
+homology `Hₙ₊₁(ℝPⁿ⁺¹, ℝPⁿ⁺¹ ∖ {b}; k)` with `k`. Read a fundamental class of `Sⁿ⁺¹` at `x` and at
+`-x` through the cover and through `o`, the reading at `-x` carried back to `b` along the equality
+of the two image points. The two readings are `(ε, -ε)` for a unit `ε` of `k`, the unit being set
+by the choice of `o`. For `k = ℤ` they are `(1, -1)` or `(-1, 1)`, and for `n + 1 = 2` this is the
+untwisted reading of `[S²]` over `ℝP²`: it is nonzero although `ℝP²` has no integral fundamental
+class, and the twisted coefficients of
+`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero` absorb its
+sign. -/
+theorem exists_unit_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even
+    {k : Type} [Ring k] [IsDedekindFiniteMonoid k] (hn : Even (n + 1))
+    {μ : (SSet.homology (TopCat.toSSet.obj (TopCat.of (sphere
+      (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1))) (ModuleCat.of k k) (n + 1) :
+        ModuleCat.{0} k)}
+    (hμ : IsFundamentalClass μ) (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1)
+    (o : (localHomology (ModuleCat.of k k) {coverHom (n + 1) x} (n + 1) : ModuleCat.{0} k) ≃ₗ[k]
+      k) :
+    ∃ ε : kˣ,
+      o ((localHomologyIsoOfIsLocalHomeomorph (ModuleCat.of k k)
+          (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph x (n + 1)).hom
+          (singularHomologyToLocalHomology (ModuleCat.of k k) x (n + 1) μ)) = ε ∧
+      o (localHomologyRestriction (ModuleCat.of k k) (Set.singleton_subset_iff.2
+          (Set.mem_singleton_iff.2 (congrFun (coverHom_comp_antipode (n + 1)) x).symm)) (n + 1)
+          ((localHomologyIsoOfIsLocalHomeomorph (ModuleCat.of k k)
+            (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph ((antipode (n + 1)).val x)
+              (n + 1)).hom
+            (singularHomologyToLocalHomology (ModuleCat.of k k) ((antipode (n + 1)).val x) (n + 1)
+              μ))) = -ε := by
+  rw [localHomologyRestriction_localHomologyIsoOfIsLocalHomeomorph_hom_antipode_of_even n _ hn,
+    map_neg]
+  -- The localization of `μ` at `x` generates the local homology of the sphere, and the
+  -- isomorphism of the cover followed by `o` carries it to a unit of `k`.
+  obtain ⟨ε, hε⟩ := (LinearEquiv.span_singleton_eq_top_iff_isUnit
+    ((localHomologyIsoOfIsLocalHomeomorph (ModuleCat.of k k)
+      (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph x (n + 1)).toLinearEquiv.trans o)).1
+    ((isFundamentalClass_iff μ).1 hμ x)
+  rw [LinearEquiv.trans_apply, Iso.toLinearEquiv_apply] at hε
+  exact ⟨ε, hε.symm, by rw [hε]⟩
 
 end FiberReading
 

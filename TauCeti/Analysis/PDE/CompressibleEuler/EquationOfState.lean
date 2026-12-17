@@ -383,6 +383,23 @@ theorem soundSpeed_idealGas_sq {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
   -- Holding entropy fixed gives the polytrope with coefficient `k * exp s`.
   BarotropicEquationOfState.soundSpeed_polytropic_sq (mul_pos hk (Real.exp_pos _)) hγ hz
 
+/-- Where the pressure at entropy `s` is `k ρ ^ γ` for every positive density, the density
+derivative at a positive density `ρ` is `k γ ρ ^ (γ - 1)`. -/
+theorem densityDerivative_of_pressure_eq (e : EquationOfState) {k γ s : ℝ}
+    (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s) = k * ρ ^ γ) {ρ : ℝ} (hρ : 0 < ρ) :
+    e.densityDerivative (ρ, s) = k * γ * ρ ^ (γ - 1) := by
+  rw [densityDerivative_def, Filter.EventuallyEq.deriv_eq (f := fun r ↦ k * r ^ γ)
+    (by filter_upwards [Ioi_mem_nhds hρ] with r hr using hP r hr),
+    BarotropicEquationOfState.deriv_const_mul_rpow]
+
+/-- A pressure law `k ρ ^ γ` at entropy `s` with every positive density admissible has
+`k γ > 0`. -/
+theorem mul_pos_of_pressure_eq (e : EquationOfState) {k γ s : ℝ}
+    (hdom : ∀ ρ, 0 < ρ → (ρ, s) ∈ e.domain) (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s) = k * ρ ^ γ) :
+    0 < k * γ := by
+  have h := e.densityDerivative_pos (hdom 1 one_pos)
+  rwa [e.densityDerivative_of_pressure_eq hP one_pos, Real.one_rpow, mul_one] at h
+
 end EquationOfState
 
 namespace BarotropicEquationOfState

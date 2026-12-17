@@ -55,7 +55,9 @@ along a middle boundary and counts the circles closed there, is not defined here
   conjugates the rotation to its inverse.
 * `TauCeti.TLDiagram.reflect_dragRight`: horizontal reflection exchanges the two corner drags;
   `TauCeti.TLDiagram.verticalReflect_dragRight` and `TauCeti.TLDiagram.verticalReflect_dragLeft`:
-  vertical reflection turns dragging a bottom corner up into dragging a top corner down.
+  vertical reflection turns dragging a bottom corner up into dragging a top corner down, and
+  `TauCeti.TLDiagram.verticalReflect_dragRight_symm` and
+  `TauCeti.TLDiagram.verticalReflect_dragLeft_symm` are the converse statements.
 * `TauCeti.TLDiagram.dragRight_id_one`, `TauCeti.TLDiagram.dragLeft_id_one`,
   `TauCeti.TLDiagram.dragRight_symm_id_one`: dragging a corner of the identity on one strand
   gives the cup or the cap.
@@ -285,6 +287,14 @@ theorem verticalReflect_verticalReflect (x : TLDiagram n m) :
 theorem verticalReflect_symm (n m : ℕ) : (verticalReflect n m).symm = verticalReflect m n :=
   Equiv.ext fun x => (Equiv.symm_apply_eq _).mpr (verticalReflect_verticalReflect x).symm
 
+/-- Vertical reflection commutes with transporting a diagram along equalities of boundary sizes,
+exchanging the two equalities. -/
+@[simp]
+theorem verticalReflect_cast (hn : n = n') (hm : m = m') (x : TLDiagram n m) :
+    verticalReflect n' m' (cast hn hm x) = cast hm hn (verticalReflect n m x) := by
+  subst hn hm
+  simp
+
 /-- **Horizontal reflection** of a diagram `n → m`: the diagram mirrored left to right. It
 reverses the counterclockwise numbering by `a ↦ n - 1 - a` modulo `n + m`, which maps the bottom
 points `0, …, n - 1` and the top points `n, …, n + m - 1` to themselves; so its matching is the
@@ -375,6 +385,22 @@ theorem verticalReflect_dragLeft (x : TLDiagram (n + 1) m) :
       PlanarMatching.cast_rotate]
   · simp
 
+/-- Vertical reflection turns dragging the top-right corner down into dragging the bottom-right
+corner up. -/
+theorem verticalReflect_dragRight_symm (x : TLDiagram n (m + 1)) :
+    verticalReflect (n + 1) m ((dragRight n m).symm x) =
+      dragRight m n (verticalReflect n (m + 1) x) := by
+  apply (verticalReflect m (n + 1)).injective
+  rw [verticalReflect_verticalReflect, verticalReflect_dragRight, verticalReflect_verticalReflect]
+
+/-- Vertical reflection turns dragging the top-left corner down into dragging the bottom-left
+corner up. -/
+theorem verticalReflect_dragLeft_symm (x : TLDiagram n (m + 1)) :
+    verticalReflect (n + 1) m ((dragLeft n m).symm x) =
+      dragLeft m n (verticalReflect n (m + 1) x) := by
+  apply (verticalReflect m (n + 1)).injective
+  rw [verticalReflect_verticalReflect, verticalReflect_dragLeft, verticalReflect_verticalReflect]
+
 /-! ### The identity, the cup and the cap -/
 
 /-- The **identity diagram** on `n` strands: each bottom point is joined to the top point straight
@@ -411,6 +437,10 @@ def cup : TLDiagram 0 2 :=
 @[simp]
 theorem cup_matching_val : cup.matching.val.val = swap 0 1 := (rfl)
 
+/-- The matching of the cup is the fully nested matching of two points. -/
+theorem cup_matching : cup.matching = PlanarMatching.nested 1 :=
+  (PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _
+
 @[simp]
 theorem circles_cup : cup.circles = 0 := (rfl)
 
@@ -420,6 +450,10 @@ def cap : TLDiagram 2 0 :=
 
 @[simp]
 theorem cap_matching_val : cap.matching.val.val = swap 0 1 := (rfl)
+
+/-- The matching of the cap is the fully nested matching of two points. -/
+theorem cap_matching : cap.matching = PlanarMatching.nested 1 :=
+  (PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _
 
 @[simp]
 theorem circles_cap : cap.circles = 0 := (rfl)

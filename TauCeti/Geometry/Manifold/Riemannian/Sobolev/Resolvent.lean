@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenspace
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 
 /-!
 # The resolvent of the Laplacian on a closed manifold
@@ -134,7 +134,7 @@ end TauCeti.Manifold.SobolevH1
 
 namespace TauCeti.Manifold.SobolevH1
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

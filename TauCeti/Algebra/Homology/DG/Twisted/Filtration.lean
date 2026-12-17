@@ -673,6 +673,33 @@ theorem TwistingCocycle.twistedIndexSubobject_eq_bot {p : ℤ} (hp : ∀ x, p < 
   exact (mem_twistedIndexFiltration_iff (R := R) ind).mp
     (m.twistedIndexCochainComplexXEquiv hM p n f).property.1 x (hp x)
 
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the stage `F_p` of the index
+filtration vanishes in each degree `k` with `k + p < k₀`: the component of an element of degree `k`
+at a generator `x` lies in `ℳ (k + ind x)`, and it vanishes unless `ind x ≤ p`. -/
+theorem TwistingCocycle.isZero_twistedIndexCochainComplex_X {k₀ : ℤ}
+    (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexCochainComplex hM p).X k) := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun f g ↦ (m.twistedIndexCochainComplexXEquiv hM p k).injective
+    (Subtype.ext (funext fun x ↦ ?_))⟩
+  have hf := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k f).property
+  have hg := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k g).property
+  rcases lt_or_ge p (ind x) with hx | hx
+  · rw [hf.1 x hx, hg.1 x hx]
+  · have hfx := hf.2 x
+    have hgx := hg.2 x
+    rw [hℳ _ (by omega), Submodule.mem_bot] at hfx hgx
+    rw [hfx, hgx]
+
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the subobject `F_p` of the
+index filtration vanishes in each degree `k` with `k + p < k₀`. -/
+theorem TwistingCocycle.isZero_twistedIndexSubobject_X {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥)
+    {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexSubobject hM p : CochainComplex (ModuleCat.{max uP uM} R) ℤ).X k) := by
+  rw [m.twistedIndexSubobject_eq_mk]
+  exact (m.isZero_twistedIndexCochainComplex_X hM hℳ hpk).of_iso
+    ((HomologicalComplex.eval _ _ k).mapIso (Subobject.underlyingIso _))
+
 /-- The actual subcomplex filtration is bounded below and exhaustive for finite generators. -/
 theorem TwistingCocycle.twistedIndexSubobject_bounded :
     ∃ a b : ℤ, m.twistedIndexSubobject hM a = ⊥ ∧ m.twistedIndexSubobject hM b = ⊤ := by

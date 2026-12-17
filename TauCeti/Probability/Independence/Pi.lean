@@ -33,6 +33,9 @@ finite set `s` has the image of the product of the marginal laws under the linea
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.indepFun_pi_of_indepFun`
+* `ProbabilityTheory.Kernel.indepFun_select_iff_range`: independence of a selection of
+  coordinates only depends on the set of selected coordinates.
+* `ProbabilityTheory.Kernel.indepFun_select_select_iff_range`: the same for two selections.
 * `ProbabilityTheory.iIndepFun.hasLaw_sum_mul`
 * `TauCeti.Probability.hasLaw_iff_iIndepFun_of_map_eq_pi`
 -/
@@ -82,6 +85,48 @@ theorem iIndepFun.indepFun_pi_of_indepFun {X : ι → Ω → α} {Y : ι → Ω 
     (fun i ↦ hY i) (h.precomp Subtype.val_injective) fun i ↦ hXY i
   exact hK.comp (φ := fun x (i : I) ↦ x ⟨i, Finset.mem_union_left J i.property⟩)
     (ψ := fun y (j : J) ↦ y ⟨j, Finset.mem_union_right I j.property⟩) (by fun_prop) (by fun_prop)
+
+/-- Independence of a family of selected coordinates `F ω (p k)` from `G` only depends on the
+set of selected coordinates: it is equivalent to the same statement indexed by the range of `p`.
+Stated for kernels, this covers both independence and conditional independence. -/
+theorem Kernel.indepFun_select_iff_range {α' Ω' β' γ δ κ : Type*} {_ : MeasurableSpace α'}
+    {_ : MeasurableSpace Ω'} [MeasurableSpace γ] [MeasurableSpace δ] {K : Kernel α' Ω'}
+    {μ : Measure α'} {F : Ω' → β' → γ} {G : Ω' → δ} (p : κ → β') :
+    Kernel.IndepFun (fun ω k ↦ F ω (p k)) G K μ ↔
+      Kernel.IndepFun (fun ω (c : Set.range p) ↦ F ω c) G K μ := by
+  constructor
+  · intro h
+    have e : (fun ω (c : Set.range p) ↦ F ω c) =
+        (fun (w : κ → γ) (c : Set.range p) ↦ w c.property.choose) ∘ fun ω k ↦ F ω (p k) := by
+      funext ω c
+      simp only [Function.comp_apply, c.property.choose_spec]
+    rw [e]
+    exact h.comp (ψ := id) (by fun_prop) measurable_id
+  · intro h
+    exact h.comp (φ := fun w k ↦ w ⟨p k, Set.mem_range_self k⟩) (ψ := id) (by fun_prop)
+      measurable_id
+
+/-- Independence of two families of selected coordinates `F ω (p k)` and `F ω (q t)` only
+depends on the two sets of selected coordinates. Stated for kernels, this covers both
+independence and conditional independence. -/
+theorem Kernel.indepFun_select_select_iff_range {α' Ω' β' γ κ τ : Type*}
+    {_ : MeasurableSpace α'} {_ : MeasurableSpace Ω'} [MeasurableSpace γ] {K : Kernel α' Ω'}
+    {μ : Measure α'} (F : Ω' → β' → γ) (p : κ → β') (q : τ → β') :
+    Kernel.IndepFun (fun ω k ↦ F ω (p k)) (fun ω t ↦ F ω (q t)) K μ ↔
+      Kernel.IndepFun (fun ω (c : Set.range p) ↦ F ω c) (fun ω (c : Set.range q) ↦ F ω c) K μ := by
+  rw [Kernel.indepFun_select_iff_range p]
+  exact ⟨fun h ↦ ((Kernel.indepFun_select_iff_range q).1 h.symm).symm,
+    fun h ↦ ((Kernel.indepFun_select_iff_range q).2 h.symm).symm⟩
+
+/-- Independence of two coordinate selections depends only on their ranges. -/
+theorem indepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
+    {_ : MeasurableSpace Ω'} [MeasurableSpace γ] {μ : Measure Ω'}
+    (F : Ω' → β' → γ) (p : κ → β') (q : τ → β') :
+    IndepFun (fun ω k ↦ F ω (p k)) (fun ω t ↦ F ω (q t)) μ ↔
+      IndepFun (fun ω (c : Set.range p) ↦ F ω c) (fun ω (c : Set.range q) ↦ F ω c) μ := by
+  simpa only [IndepFun] using
+    Kernel.indepFun_select_select_iff_range (K := Kernel.const Unit μ)
+      (μ := Measure.dirac ()) F p q
 
 /-- **Laws of linear combinations of independent variables.** If the variables indexed by `s` are
 independent with laws `μ i`, then `∑ i ∈ s, a i * X i` has the image of the product law

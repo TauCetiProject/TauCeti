@@ -30,16 +30,6 @@ of `SingleObj Aᵐᵒᵖ` is T-nilpotent. -/
 @[simp]
 theorem isTNilpotent_singleObjOrderIso_iff (I : Ideal A) :
     (singleObjOrderIso A I).IsTNilpotent ↔ IsLeftTNilpotent (I : Set A) := by
-  -- Passing through the multiplicative opposite puts the newest factor on the right.
-  have unop_map_eq_prod {c : ℕ → SingleObj Aᵐᵒᵖ} (f : ∀ i, c i ⟶ c (i + 1)) (n : ℕ) :
-      MulOpposite.unop ((Functor.ofSequence f).map (homOfLE (Nat.zero_le n))) =
-        ((List.range n).map fun i ↦ MulOpposite.unop (f i)).prod := by
-    induction n with
-    | zero => simp [SingleObj.id_as_one]
-    | succ n ih =>
-      rw [Functor.ofSequence_map_homOfLE_le_succ f (Nat.zero_le n),
-        SingleObj.comp_as_mul, MulOpposite.unop_mul, ih,
-        List.prod_range_succ]
   rw [isTNilpotent_iff, isLeftTNilpotent_iff]
   constructor
   · intro h a ha
@@ -47,9 +37,10 @@ theorem isTNilpotent_singleObjOrderIso_iff (I : Ideal A) :
     let f : ∀ i, c i ⟶ c (i + 1) := fun i ↦ MulOpposite.op (a i)
     obtain ⟨n, hn⟩ := h c f fun i ↦ by simpa [f] using ha i
     refine ⟨n, ?_⟩
-    simpa [f, hn] using (unop_map_eq_prod f n).symm
+    simpa [f, hn] using (SingleObj.unop_ofSequence_map_homOfLE_zero f n).symm
   · intro h c f hf
     obtain ⟨n, hn⟩ := h (fun i ↦ MulOpposite.unop (f i)) fun i ↦ by simpa using hf i
-    exact ⟨n, MulOpposite.unop_injective (by simpa [unop_map_eq_prod] using hn)⟩
+    exact ⟨n, MulOpposite.unop_injective <| by
+      simpa [SingleObj.unop_ofSequence_map_homOfLE_zero] using hn⟩
 
 end TauCeti.LeftMorphismIdeal

@@ -46,11 +46,22 @@ This is the bundle version of the density of smooth maps,
   larger compact sets give sections `ψₙ • s` whose frame coefficients agree with those of `s` near
   any given compact set for large `n`, so they converge to `s`.
 
+The approximation can be made relative to a closed set `S` near which the section is already
+smooth: such a section is a limit of smooth sections equal to it near `S`
+(`ContMDiffSection.mem_closure_setOf_contMDiff_and_eventually_eq`). For a smooth cutoff `χ` equal
+to one near `S` and supported where `s` is smooth, the map `t ↦ χ • s + (1 - χ) • t` is continuous,
+fixes `s`, sends smooth sections to smooth sections, and makes every section equal to `s` near `S`;
+it carries the smooth approximations of `s` to relative ones. Perturbation arguments that must keep
+a structure fixed near a prescribed region, such as the choice of almost complex structures with a
+prescribed germ, use this form.
+
 ## Main results
 
 * `ContMDiffSection.smul_mem_closure_setOf_contMDiff`: the product of a `C^N` section with a
   compactly supported `C^N` function is a limit of smooth sections.
 * `ContMDiffSection.dense_setOf_contMDiff`: the smooth sections are dense in the `C^N` sections.
+* `ContMDiffSection.mem_closure_setOf_contMDiff_and_eventually_eq`: a `C^N` section smooth near a
+  closed set is a limit of smooth sections equal to it near that set.
 
 ## References
 
@@ -246,5 +257,51 @@ theorem dense_setOf_contMDiff :
   filter_upwards [(isOpen_interior.preimage continuous_subtypeVal).mem_nhdsSet.2 hsub]
     with x hx
   simp [hψ', (hψ1 n).self_of_nhdsSet _ (interior_subset hx)]
+
+/-- **Relative smoothing.** A `C^N` section `s` that is smooth near a closed set `S` is a limit of
+smooth sections equal to `s` near `S`, for the frame topology of any specified family of smooth
+frames. -/
+theorem mem_closure_setOf_contMDiff_and_eventually_eq (s : Cₛ^N⟮I; F, V⟯) {S : Set M}
+    (hS : IsClosed S)
+    (hs : ∀ᶠ x in 𝓝ˢ S, ContMDiffAt I (I.prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) x) :
+    let _ := frameTopology (I := I) (n := N) e U hU
+    s ∈ closure {t : Cₛ^N⟮I; F, V⟯ |
+      ContMDiff I (I.prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F x (t x)) ∧
+        ∀ᶠ x in 𝓝ˢ S, t x = s x} := by
+  intro _
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- A smooth cutoff `χ`, equal to one near `S`, supported where `s` is smooth.
+  obtain ⟨W, hWo, hSW, hW⟩ := mem_nhdsSet_iff_exists.1 hs
+  obtain ⟨O, hOo, hSO, hOW⟩ := normal_exists_closure_subset hS hWo hSW
+  obtain ⟨χ, hχ1, hχ0, -⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := ⊤) hS
+    (hSO.trans (interior_maximal subset_closure hOo))
+  have hχW : _root_.tsupport χ ⊆ W :=
+    (closure_minimal (s := support χ) (fun x (hx : χ x ≠ 0) ↦ by_contra fun h ↦ hx (hχ0 x h))
+      isClosed_closure).trans hOW
+  have hχs : ContMDiff I (I.prod 𝓘(ℝ, F)) ∞ fun x ↦ TotalSpace.mk' F x (χ x • s x) :=
+    ContMDiffOn.smul_section_of_tsupport χ.contMDiff.contMDiffOn hWo hχW
+      fun x hx ↦ (hW hx).contMDiffWithinAt
+  -- The continuous map `t ↦ χ • s + (1 - χ) • t` fixes `s`, keeps smooth sections smooth and
+  -- makes every section equal to `s` near `S`.
+  have : IsTopologicalAddGroup Cₛ^N⟮I; F, V⟯ := isTopologicalAddGroup_frameTopology e U hU
+  have hle : ((N : ℕ∞) : ℕ∞ω) ≤ ∞ := WithTop.coe_le_coe.2 le_top
+  let χN : C^N⟮I, M; ℝ⟯ := ⟨χ, χ.contMDiff.of_le hle⟩
+  let ψN : C^N⟮I, M; ℝ⟯ := ⟨fun x ↦ 1 - χ x, (contMDiff_const.sub χ.contMDiff).of_le hle⟩
+  let Φ (t : Cₛ^N⟮I; F, V⟯) : Cₛ^N⟮I; F, V⟯ := χN • s + ψN • t
+  have hΦ (t : Cₛ^N⟮I; F, V⟯) (x : M) : Φ t x = χ x • s x + (1 - χ x) • t x := by
+    rw [coe_add, Pi.add_apply, smul_apply, smul_apply, ContMDiffMap.coeFn_mk,
+      ContMDiffMap.coeFn_mk]
+  have hΦs : Φ s = s := ext fun x ↦ by rw [hΦ, ← add_smul, add_sub_cancel, one_smul]
+  have h := map_mem_closure
+    (continuous_const.add (continuous_smul_function_frameTopology e U hU ψN))
+    (dense_setOf_contMDiff e U hU s) (f := Φ) (t := {t : Cₛ^N⟮I; F, V⟯ |
+      ContMDiff I (I.prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F x (t x)) ∧
+        ∀ᶠ x in 𝓝ˢ S, t x = s x}) fun t ht ↦ ⟨?_, ?_⟩
+  · rwa [hΦs] at h
+  · simpa only [hΦ, Pi.add_apply, Pi.smul_apply'] using
+      hχs.add_section ((contMDiff_const.sub χ.contMDiff).smul_section ht)
+  · filter_upwards [hχ1] with x hx
+    rw [hΦ, hx, sub_self, zero_smul, one_smul, add_zero]
 
 end ContMDiffSection

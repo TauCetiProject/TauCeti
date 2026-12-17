@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.InvariantMeasure
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Dynamics.Billiard.ConvexTable.Jacobian
 import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # The billiard lift preserves `ds ⊗ sin δ dδ` on the strip

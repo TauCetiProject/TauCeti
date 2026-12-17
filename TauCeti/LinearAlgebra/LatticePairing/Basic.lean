@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Data.ZMod.QuotientRing
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.SetTheory.Cardinal.Finite
 
@@ -38,6 +40,9 @@ of its transpose is constructed in `TauCeti.LinearAlgebra.LatticePairing.Discrim
 * `TauCeti.LatticePairing.IsNondegenerate`: injective adjoint with finite cokernel.
 * `TauCeti.LatticePairing.natCard_smul_mem_range`: the order of the cokernel times any
   functional lies in the image of the adjoint.
+* `TauCeti.LatticePairing.IsNondegenerate.of_injective`: an injective adjoint between lattices
+  of the same finite rank has finite cokernel.
+* `TauCeti.LatticePairing.componentGroupEquiv`: isomorphic pairings have isomorphic cokernels.
 * `TauCeti.LatticePairing.rankOne`: the pairing `(y, x) ↦ n y x` on `ℤ × ℤ`.
 * `TauCeti.LatticePairing.rankOneClass`, `TauCeti.LatticePairing.rankOneDualClass`: the classes
   of `x ↦ r x` in the cokernels of `rankOne n` and of its transpose.
@@ -89,6 +94,42 @@ theorem natCard_smul_mem_range (u : LatticePairing X Y) (a : X →ₗ[ℤ] ℤ) 
     Nat.card u.componentGroup • a ∈ LinearMap.range u := by
   rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
   exact card_nsmul_eq_zero'
+
+/-- A lattice pairing with injective adjoint is nondegenerate as soon as `X` is free of finite
+rank equal to that of `Y`: the image of the adjoint then has full rank in `Hom(X, ℤ)`. -/
+theorem IsNondegenerate.of_injective [Module.Free ℤ X] [Module.Finite ℤ X]
+    {u : LatticePairing X Y} (hu : Function.Injective u)
+    (h : Module.finrank ℤ Y = Module.finrank ℤ X) : u.IsNondegenerate where
+  injective := hu
+  finite_componentGroup := Submodule.finiteQuotientOfFreeOfRankEq _ <| by
+    rw [LinearMap.finrank_range_of_inj hu, Module.finrank_linearMap_self, h]
+
+section Congr
+
+variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+
+/-- Two lattice pairings identified by isomorphisms `eX : X ≃ X'` and `eY : Y ≃ Y'` have
+isomorphic cokernels: precomposition with `eX⁻¹` carries `Hom(X, ℤ)` onto `Hom(X', ℤ)` and the
+image of the adjoint of `u` onto that of `u'`. -/
+noncomputable def componentGroupEquiv {u : LatticePairing X Y} {u' : LatticePairing X' Y'}
+    (eX : X ≃ₗ[ℤ] X') (eY : Y ≃ₗ[ℤ] Y') (h : ∀ y x, u' (eY y) (eX x) = u y x) :
+    u.componentGroup ≃ₗ[ℤ] u'.componentGroup :=
+  Submodule.Quotient.equiv _ _ (eX.arrowCongr (LinearEquiv.refl ℤ ℤ)) <| by
+    have hu' : u' = (eX.arrowCongr (LinearEquiv.refl ℤ ℤ)).toLinearMap ∘ₗ u ∘ₗ
+        eY.symm.toLinearMap := by
+      ext y x
+      simp [← h]
+    rw [hu', LinearMap.range_comp, LinearMap.range_comp_of_range_eq_top _
+      (LinearEquiv.range eY.symm)]
+
+@[simp] theorem componentGroupEquiv_mk {u : LatticePairing X Y} {u' : LatticePairing X' Y'}
+    (eX : X ≃ₗ[ℤ] X') (eY : Y ≃ₗ[ℤ] Y') (h : ∀ y x, u' (eY y) (eX x) = u y x)
+    (a : X →ₗ[ℤ] ℤ) :
+    componentGroupEquiv eX eY h (Submodule.Quotient.mk a) =
+      Submodule.Quotient.mk (a ∘ₗ eX.symm.toLinearMap) :=
+  (rfl)
+
+end Congr
 
 /-! ### The rank-one pairings -/
 

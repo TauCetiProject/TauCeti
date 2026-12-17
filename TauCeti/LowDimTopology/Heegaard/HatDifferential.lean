@@ -264,6 +264,13 @@ noncomputable def hatDifferential (χ : Region → ℤ) :
   Finsupp.linearCombination (ZMod 2) fun x =>
     Finsupp.equivFunOnFinite.symm (H.hatCoefficient χ x)
 
+/-- The hat differential is the linear map on the free module on generators with matrix
+coefficients `TauCeti.HeegaardRegionSystem.hatCoefficient`. -/
+theorem hatDifferential_def (χ : Region → ℤ) :
+    H.hatDifferential χ = Finsupp.linearCombination (ZMod 2) fun x =>
+      Finsupp.equivFunOnFinite.symm (H.hatCoefficient χ x) :=
+  (rfl)
+
 variable {χ : Region → ℤ}
 
 /-- The matrix coefficients of the hat differential are the counts

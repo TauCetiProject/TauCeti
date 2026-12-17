@@ -51,6 +51,8 @@ semiring `S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-tors
   criterion and induction principle for `rationalPDPreEnvelope T J`.
 * `TauCeti.rationalPDPreEnvelope.isTorsionFree_int`: `rationalPDPreEnvelope T J` is
   `ℤ`-torsion-free.
+* `TauCeti.rationalPDPreEnvelope.subsingleton_of_natCast_eq_zero`: if `p ≠ 0` maps to `0` in `T`,
+  then `rationalPDPreEnvelope T J` is a subsingleton.
 * `TauCeti.rationalPDPreEnvelope.algebraMap_mem_factorialDvdPowIdeal`: every `x ∈ J` maps into
   `TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`.
 * `AlgHom.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope`: if `h : T →ₐ[ℤ] B` sends `J`
@@ -182,6 +184,13 @@ instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J
   have _ : Module.IsTorsionFree ℤ (T ⊗[ℤ] ℚ) :=
     Module.IsTorsionFree.trans_faithfulSMul ℤ ℚ (T ⊗[ℤ] ℚ)
   exact Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective (fun _ _ => rfl)
+
+/-- If `p ≠ 0` maps to `0` in `T`, then `rationalPDPreEnvelope T J` is a subsingleton. -/
+theorem subsingleton_of_natCast_eq_zero {p : ℕ} (hp : p ≠ 0) (h0 : (p : T) = 0) :
+    Subsingleton (rationalPDPreEnvelope T J) :=
+  have _ : Subsingleton (T ⊗[ℤ] ℚ) :=
+    Algebra.TensorProduct.subsingleton_of_natCast_eq_zero (Nat.cast_ne_zero.mpr hp) h0
+  inferInstance
 
 /-- The scalar tower of the pre-envelope acting on itself, registered directly: the
 generic subalgebra tower instance leads typeclass search through the ambient tensor

@@ -33,10 +33,22 @@ generators (DLMF §31.2(v); Ronveaux Part A, §2.1):
 The fifth parameter `ε` is unchanged by the last two maps (for the last one,
 `TauCeti.heunEps_moebius_div_sub_one`). The power is principal (`Complex.cpow`).
 
+Composing the generators gives the homographies that move `a` and `∞` to `0`, which carry the local
+solution at `0` to local solutions at `a` and at `∞` (DLMF 31.3.8–31.3.11):
+
+* `z ↦ (a - z)/(a - 1)` (`TauCeti.heun_moebius_sub_div_sub_one`), for `a ≠ 1`: `w((a - z)/(a - 1))`
+  solves the equation with `(a, q; α, β, γ, δ)` if `w` solves it with
+  `(a/(a - 1), (aαβ - q)/(a - 1); α, β, ε, δ)`;
+* `z ↦ 1/z` (`TauCeti.heun_moebius_inv`), for `a ≠ 0`: on an open set in the slit plane avoiding
+  `1` and `a`, `z ^ (-α) w(1/z)` solves it with `(a, q; α, β, γ, δ)` if `w` solves it with
+  `(1/a, q/a - α(β - ε) - (α/a)(β - δ); α, α - γ + 1, α - β + 1, δ)`.
+
 ## Main results
 
 * `TauCeti.heun_moebius_div`, `TauCeti.heun_moebius_one_sub`, `TauCeti.heun_moebius_div_sub_one`:
-  the three homographies.
+  the three generating homographies.
+* `TauCeti.heun_moebius_sub_div_sub_one`, `TauCeti.heun_moebius_inv`: the homographies sending `a`
+  and `∞` to `0`.
 
 ## References
 
@@ -228,5 +240,84 @@ theorem heun_moebius_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U : Set
       ((hwa z hz).comp_of_eq (hφa z hz) rfl)).differentiableAt.differentiableWithinAt
   rw [heun_lhs_moebius_div_sub_one ha (hUs z hz).1 (hUs z hz).2 (hU' z hz) (hwa z hz),
     hw.eq ⟨z, hz, rfl⟩, mul_zero]
+
+/-! ### Composite homographies -/
+
+/-- **The homography `z ↦ (a - z)/(a - 1)`** (DLMF 31.3.8), which sends `a, 1, 0` to
+`0, 1, a/(a - 1)`: for `a ≠ 1`, if `w` solves Heun's equation with parameters
+`(a/(a - 1), (aαβ - q)/(a - 1); α, β, ε, δ)` on the image of `U`, then `w((a - z)/(a - 1))` solves
+it with `(a, q; α, β, γ, δ)` on `U`. It is the composite of `z ↦ 1 - z`, `z ↦ z/(1 - a)` and
+`z ↦ 1 - z`. -/
+theorem heun_moebius_sub_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U : Set ℂ} {w : ℂ → ℂ}
+    (hw : IsHeunSolutionOn (a / (a - 1)) ((a * α * β - q) / (a - 1)) α β (heunEps α β γ δ) δ w
+      ((fun z ↦ (a - z) / (a - 1)) '' U)) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ w ((a - z) / (a - 1))) U := by
+  have ha' : 1 - a ≠ 0 := sub_ne_zero.2 ha.symm
+  have ha'' : a - 1 ≠ 0 := sub_ne_zero.2 ha
+  have hφ (z : ℂ) : 1 - (1 - z) / (1 - a) = (a - z) / (a - 1) := by
+    field_simp
+    ring
+  -- the parameters of the equation in the variable `(1 - z)/(1 - a)`
+  have hp : IsHeunSolutionOn (1 - (1 - a)⁻¹) (α * β - (α * β - q) / (1 - a)) α β
+      (heunEps α β δ γ) δ w
+      ((fun s ↦ 1 - s) '' ((fun u ↦ u / (1 - a)) '' ((fun z ↦ 1 - z) '' U))) := by
+    have e₁ : 1 - (1 - a)⁻¹ = a / (a - 1) := by
+      field_simp
+      ring
+    have e₂ : α * β - (α * β - q) / (1 - a) = (a * α * β - q) / (a - 1) := by
+      field_simp
+      ring
+    rw [e₁, e₂, heunEps_swap, Set.image_image, Set.image_image]
+    simpa only [hφ] using hw
+  simpa only [hφ] using heun_moebius_one_sub (heun_moebius_div ha' (heun_moebius_one_sub hp))
+
+/-- **The homography `z ↦ 1/z`** (DLMF 31.3.10), which exchanges `0` and `∞`: for `a ≠ 0`, on an
+open set `U` in the slit plane avoiding `1` and `a`, if `w` solves Heun's equation with parameters
+`(1/a, q/a - α(β - ε) - (α/a)(β - δ); α, α - γ + 1, α - β + 1, δ)` on the image of `U` under
+`z ↦ z⁻¹`, then `z ^ (-α) w(z⁻¹)` solves it with `(a, q; α, β, γ, δ)` on `U`. The power is
+principal. The accessory parameter is the corrected one of the online DLMF; it is the negative of
+the value printed in 2010. The map is the composite of `z ↦ 1 - z`, `z ↦ z/(z - 1)` and
+`z ↦ 1 - z`. -/
+theorem heun_moebius_inv {a q α β γ δ : ℂ} (ha : a ≠ 0) {U : Set ℂ} (hU : IsOpen U)
+    (h₁ : 1 ∉ U) (ha' : a ∉ U) (hU' : U ⊆ slitPlane) {w : ℂ → ℂ}
+    (hw : IsHeunSolutionOn a⁻¹ (q / a - α * (β - heunEps α β γ δ) - α / a * (β - δ)) α
+      (α - γ + 1) (α - β + 1) δ w ((fun z ↦ z⁻¹) '' U)) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ z ^ (-α) * w z⁻¹) U := by
+  set V := (fun z : ℂ ↦ 1 - z) '' U
+  have hVo : IsOpen V := isOpenMap_sub_left 1 U hU
+  have hVs : ∀ u ∈ V, u ≠ 0 ∧ u ≠ 1 - a := by
+    rintro _ ⟨z, hz, rfl⟩
+    exact ⟨fun h ↦ h₁ (by rwa [sub_eq_zero.1 h]), fun h ↦ ha' (by rwa [← sub_right_inj.1 h])⟩
+  have hVs' : ∀ u ∈ V, 1 - u ∈ slitPlane := by
+    rintro _ ⟨z, hz, rfl⟩
+    simpa using hU' hz
+  have hφ {z : ℂ} (hz : z ≠ 0) : 1 - (1 - z) / (1 - z - 1) = z⁻¹ := by
+    have : 1 - z - 1 = -z := by ring
+    rw [this]
+    field_simp
+    ring
+  -- the parameters of the equation in the variable `1 - (1 - z)/(1 - z - 1)`
+  have hp : IsHeunSolutionOn (1 - (1 - a) / (1 - a - 1))
+      (α * (α + 1 - γ) - -(α * β - q - (1 - a) * α * δ) / (1 - a - 1)) α (α + 1 - γ)
+      (α + 1 - β) δ w ((fun s ↦ 1 - s) '' ((fun u ↦ u / (u - 1)) '' V)) := by
+    have e₀ : 1 - a - 1 = -a := by ring
+    have e₁ : 1 - (1 - a) / (1 - a - 1) = a⁻¹ := by
+      rw [e₀]
+      field_simp
+      ring
+    have e₂ : α * (α + 1 - γ) - -(α * β - q - (1 - a) * α * δ) / (1 - a - 1) =
+        q / a - α * (β - heunEps α β γ δ) - α / a * (β - δ) := by
+      rw [e₀]
+      simp only [heunEps]
+      field_simp
+      ring
+    rw [e₁, e₂, show α + 1 - γ = α - γ + 1 by ring, show α + 1 - β = α - β + 1 by ring]
+    refine hw.mono ?_
+    rintro _ ⟨_, ⟨_, ⟨z, hz, rfl⟩, rfl⟩, rfl⟩
+    exact ⟨z, hz, (hφ (slitPlane_ne_zero (hU' hz))).symm⟩
+  have h := heun_moebius_one_sub (heun_moebius_div_sub_one (a := 1 - a) (q := α * β - q)
+    (β := β) (γ := δ) (δ := γ) (by simpa using ha) hVo hVs hVs' (heun_moebius_one_sub hp))
+  refine h.congr hU fun z hz ↦ ?_
+  simp only [sub_sub_cancel, hφ (slitPlane_ne_zero (hU' hz))]
 
 end TauCeti

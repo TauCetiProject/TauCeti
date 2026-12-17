@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
 # Diffeomorphisms between manifolds glued along their boundaries
@@ -44,6 +45,9 @@ the negative half, which is not smooth at `0`.
   collar.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_symm`: the inverse of the induced map is induced by
   the inverses.
+* `TauCeti.BoundaryPushout.isSmoothEmbedding_inr`: for `1 ≤ k`, the inclusion of `N` into
+  `M ∪_e N` is a smooth embedding, since exchanging the pieces carries it to the inclusion of `N`
+  into `N ∪_{e⁻¹} M`.
 
 ## References
 
@@ -167,6 +171,26 @@ theorem coe_swapDiffeomorph_symm :
     ⇑(swapDiffeomorph c d e).symm =
       (swap e.toHomeomorph e.symm_toHomeomorph).symm :=
   (rfl)
+
+/-- **The inclusion of `N` into `M ∪_e N` is a smooth embedding**, for `1 ≤ k`: it is the inclusion
+of `N` into `N ∪_{e⁻¹} M`, a smooth embedding by `TauCeti.BoundaryPushout.isSmoothEmbedding_inl`,
+followed by the diffeomorphism exchanging the pieces. -/
+theorem isSmoothEmbedding_inr (hk : 1 ≤ k) :
+    letI := chartedSpace c d e
+    Manifold.IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k
+      (pushout.inr (seamInl M) (seamInr e.toHomeomorph)) := by
+  let := chartedSpace c d e
+  let := chartedSpace d c e.symm
+  have := isManifold c d e
+  have := isManifold d c e.symm
+  have h : pushout.inr (seamInl M) (seamInr e.toHomeomorph) =
+      (swapDiffeomorph c d e).symm ∘ pushout.inl (seamInl N) (seamInr e.symm.toHomeomorph) := by
+    ext y
+    rw [Function.comp_apply, ← swap_inr e.toHomeomorph e.symm_toHomeomorph, ← coe_swapDiffeomorph,
+      Diffeomorph.symm_apply_apply]
+  rw [h]
+  exact isSmoothEmbedding_diffeomorph_comp (isSmoothEmbedding_inl d c e.symm hk)
+    (swapDiffeomorph c d e).symm
 
 /-! ### Diffeomorphisms of the pieces -/
 

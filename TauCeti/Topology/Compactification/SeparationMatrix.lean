@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Topology.Instances.EReal
 import Mathlib.Order.Filter.AtTopBot.Archimedean
@@ -36,7 +37,11 @@ The separation matrices themselves are the extended separation matrices with no 
 when they differ by a constant (`TauCeti.separationMatrix_eq_separationMatrix_iff`), and the
 separation matrix is a homeomorphism from the families modulo the constants, with the quotient
 topology, onto the set of separation matrices, with the topology of `S → S → EReal`
-(`TauCeti.separationMatrixHomeomorph`).
+(`TauCeti.separationMatrixHomeomorph`). Reindexing along an equivalence `S ≃ T` identifies the
+families modulo the constants on `S` and on `T` (`TauCeti.quotientSpanOneCongrLeft`). On at most
+one index the only extended separation matrix is `0` (`TauCeti.IsSeparationMatrix.eq_zero`), and
+on two indices `i ≠ j` the entry `D i j` identifies the extended separation matrices with
+`EReal = [-∞, ∞]` (`TauCeti.isSeparationMatrixHomeomorphEReal`).
 
 This is the topology of the compactified spaces of broken trajectories in Morse theory when the
 trajectories are parametrized by time shifts, as for the Euclidean quartic: a sequence of
@@ -49,6 +54,9 @@ trajectories converges to a broken trajectory when the differences of its time s
 * `TauCeti.IsSeparationMatrix D`: `D` is antisymmetric and additive whenever the sum is defined.
 * `TauCeti.separationMatrixHomeomorph`: the families modulo the constants are homeomorphic to
   their separation matrices.
+* `TauCeti.quotientSpanOneCongrLeft`: reindexing the families modulo the constants.
+* `TauCeti.isSeparationMatrixHomeomorphEReal`: on two indices, the extended separation matrices
+  are homeomorphic to `EReal`.
 
 ## Main results
 
@@ -63,6 +71,8 @@ trajectories converges to a broken trajectory when the differences of its time s
   extended separation matrices.
 * `TauCeti.mem_range_separationMatrix_iff`: the separation matrices are the extended separation
   matrices with finite entries.
+* `TauCeti.IsSeparationMatrix.eq_zero`: on at most one index, the only extended separation matrix
+  is `0`.
 -/
 
 public section
@@ -194,7 +204,7 @@ theorem apply_eq_top_of_ne_bot_of_eq_top {i j k : S} (h₁ : D i j ≠ ⊥) (h�
   rw [hD.apply_add i j k (.inr (by simp [h₂])) (.inl h₁), h₂, EReal.add_top_of_ne_bot h₁]
 
 /-- Indices at a finite separation are infinitely far ahead of the same indices. -/
-private theorem setOf_apply_eq_top_eq {i j : S} {x : ℝ} (hx : D i j = x) :
+theorem setOf_apply_eq_top_eq {i j : S} {x : ℝ} (hx : D i j = x) :
     {k | D i k = ⊤} = {k | D j k = ⊤} := by
   ext k
   simp only [Set.mem_ofPred_eq, hD.apply_eq_coe_add hx k]
@@ -311,6 +321,66 @@ theorem mem_range_separationMatrix_iff {D : S → S → EReal} :
   rw [separationMatrix_apply, hD.apply_eq_coe_add hx.symm, ← hy, ← EReal.coe_add,
     EReal.toReal_coe, EReal.toReal_coe, add_sub_cancel_right]
 
+/-! ### At most two indices -/
+
+/-- On at most one index, the only extended separation matrix is `0`. -/
+theorem IsSeparationMatrix.eq_zero [Subsingleton S] {D : S → S → EReal}
+    (hD : IsSeparationMatrix D) : D = 0 := funext₂ fun i j ↦ by
+  obtain rfl := Subsingleton.elim i j
+  exact hD.apply_self i
+
+section TwoIndices
+
+variable {i j : S}
+
+/-- On two indices `i` and `j`, an extended separation matrix is determined by its entry `D i j`. -/
+private theorem injective_isSeparationMatrix_apply (hS : ∀ k, k = i ∨ k = j) :
+    Function.Injective fun D : {D : S → S → EReal // IsSeparationMatrix D} ↦ D.val i j := by
+  rintro ⟨D, hD⟩ ⟨D', hD'⟩ (h : D i j = D' i j)
+  refine Subtype.ext <| funext₂ fun k l ↦ ?_
+  dsimp only
+  rcases hS k with rfl | rfl <;> rcases hS l with rfl | rfl
+  · exact (hD.apply_self _).trans (hD'.apply_self _).symm
+  · exact h
+  · rw [hD.apply_swap, hD'.apply_swap, h]
+  · exact (hD.apply_self _).trans (hD'.apply_self _).symm
+
+/-- For `i ≠ j`, the entry `D i j` of the extended separation matrices takes every value in
+`EReal`: its range is compact, hence closed, and contains the dense set of real numbers. -/
+private theorem surjective_isSeparationMatrix_apply (hij : i ≠ j) :
+    Function.Surjective fun D : {D : S → S → EReal // IsSeparationMatrix D} ↦ D.val i j := by
+  classical
+  have : CompactSpace {D : S → S → EReal // IsSeparationMatrix D} :=
+    isCompact_iff_compactSpace.1 isCompact_setOf_isSeparationMatrix
+  have hclosed := (isCompact_range ((continuous_apply_apply i j).comp
+    (continuous_subtypeVal (p := fun D : S → S → EReal ↦ IsSeparationMatrix D)))).isClosed
+  have hreal : range ((↑) : ℝ → EReal) ⊆
+      range fun D : {D : S → S → EReal // IsSeparationMatrix D} ↦ D.val i j := by
+    rintro _ ⟨r, rfl⟩
+    exact ⟨⟨separationMatrix (Pi.single i r), isSeparationMatrix_separationMatrix _⟩,
+      by simp [hij.symm]⟩
+  refine range_eq_univ.1 (eq_univ_of_forall fun x ↦ closure_minimal hreal hclosed ?_)
+  rw [EReal.range_coe_eq_Ioo, closure_Ioo bot_ne_top]
+  exact ⟨bot_le, le_top⟩
+
+/-- **On two indices `i ≠ j`**, the entry `D i j` is a homeomorphism from the extended separation
+matrices onto the closed interval `EReal = [-∞, ∞]`. -/
+def isSeparationMatrixHomeomorphEReal (hij : i ≠ j) (hS : ∀ k, k = i ∨ k = j) :
+    {D : S → S → EReal // IsSeparationMatrix D} ≃ₜ EReal :=
+  haveI : CompactSpace {D : S → S → EReal // IsSeparationMatrix D} :=
+    isCompact_iff_compactSpace.1 isCompact_setOf_isSeparationMatrix
+  ((continuous_apply_apply i j).comp continuous_subtypeVal).homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective _
+      ⟨injective_isSeparationMatrix_apply hS, surjective_isSeparationMatrix_apply hij⟩)
+
+@[simp]
+theorem isSeparationMatrixHomeomorphEReal_apply (hij : i ≠ j) (hS : ∀ k, k = i ∨ k = j)
+    (D : {D : S → S → EReal // IsSeparationMatrix D}) :
+    isSeparationMatrixHomeomorphEReal hij hS D = D.val i j :=
+  (rfl)
+
+end TwoIndices
+
 /-! ### The families modulo the constants -/
 
 section Homeomorph
@@ -369,6 +439,35 @@ theorem separationMatrixHomeomorph_symm_mk (τ : S → ℝ) :
     separationMatrixHomeomorph.symm ⟨separationMatrix τ, mem_range_self τ⟩ =
       Submodule.Quotient.mk τ :=
   separationMatrixHomeomorph.symm_apply_eq.2 (separationMatrixHomeomorph_mk τ).symm
+
+variable {T : Type*}
+
+/-- **Reindexing families of times modulo the constants.** An equivalence `e : S ≃ T` of index
+sets identifies the families on `S` modulo the constants with those on `T`, with their quotient
+topologies, by sending the class of `τ` to that of `τ ∘ e.symm`. -/
+def quotientSpanOneCongrLeft (e : S ≃ T) :
+    ((S → ℝ) ⧸ ℝ ∙ (1 : S → ℝ)) ≃ₜ ((T → ℝ) ⧸ ℝ ∙ (1 : T → ℝ)) :=
+  Homeomorph.Quotient.congr (Homeomorph.piCongrLeft (Y := fun _ : T ↦ ℝ) e)
+    fun τ τ' ↦ by
+      simp only [Submodule.quotientRel_def, Submodule.mem_span_singleton]
+      refine ⟨fun ⟨a, ha⟩ ↦ ⟨a, funext fun t ↦ ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a, funext fun s ↦ ?_⟩⟩
+      · obtain ⟨s, rfl⟩ := e.surjective t
+        simpa using congr_fun ha s
+      · simpa using congr_fun ha (e s)
+
+@[simp]
+theorem quotientSpanOneCongrLeft_mk (e : S ≃ T) (τ : S → ℝ) :
+    quotientSpanOneCongrLeft e (Submodule.Quotient.mk τ) = Submodule.Quotient.mk (τ ∘ e.symm) :=
+  congrArg Submodule.Quotient.mk <| funext <| e.forall_congr_right.1 fun s ↦ by
+    simp [Homeomorph.piCongrLeft_apply_apply]
+
+@[simp]
+theorem quotientSpanOneCongrLeft_symm (e : S ≃ T) :
+    (quotientSpanOneCongrLeft e).symm = quotientSpanOneCongrLeft e.symm := by
+  ext x
+  induction x using Submodule.Quotient.induction_on
+  rw [Homeomorph.symm_apply_eq, quotientSpanOneCongrLeft_mk, quotientSpanOneCongrLeft_mk]
+  simp [Function.comp_assoc]
 
 end Homeomorph
 

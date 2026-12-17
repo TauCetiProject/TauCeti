@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Hodge.Tate.Twist
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
 public import TauCeti.Geometry.Hodge.WeilOperator
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Hodge structures as representations of the Deligne torus
 
@@ -120,8 +122,9 @@ theorem complexDeligneAction_mu_apply_of_mem (hs : HodgeStructureOn W ω n) {p :
 @[simp]
 theorem complexDeligneAction_weight (hs : HodgeStructureOn W ω n) (r : ℂˣ) (x : W) :
     hs.complexDeligneAction (weight ℂ r) x = ((r ^ n : ℂˣ) : ℂ) • x := by
-  refine hs.piece_induction_on (motive := fun x ↦ hs.complexDeligneAction (weight ℂ r) x =
-    ((r ^ n : ℂˣ) : ℂ) • x) x (fun p y hy ↦ ?_) fun y z hy hz ↦ ?_
+  refine DirectSum.IsInternal.induction hs.isInternal_piece
+    (motive := fun x ↦ hs.complexDeligneAction (weight ℂ r) x = ((r ^ n : ℂˣ) : ℂ) • x)
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ ?_) x
   · have hexp : -(-p + (p - n)) = n := by ring
     rw [hs.complexDeligneAction_apply_of_mem _ hy, characterGroup_weight, hexp]
   · rw [map_add, hy, hz, smul_add]
@@ -132,10 +135,10 @@ theorem conj_complexDeligneAction (hs : HodgeStructureOn W ω n)
     (f : WithConv (DeligneTorus.S →ₐ[ℝ] ℂ)) (x : W) :
     ω.toEquiv (hs.complexDeligneAction f (ω.toEquiv x)) =
       hs.complexDeligneAction (AlgHom.mapValue Complex.conjAe.toAlgHom f) x := by
-  refine hs.piece_induction_on (motive := fun x ↦
+  refine DirectSum.IsInternal.induction hs.isInternal_piece (motive := fun x ↦
     ω.toEquiv (hs.complexDeligneAction f (ω.toEquiv x)) =
-      hs.complexDeligneAction (AlgHom.mapValue Complex.conjAe.toAlgHom f) x) x
-    (fun p y hy ↦ ?_) fun y z hy hz ↦ ?_
+      hs.complexDeligneAction (AlgHom.mapValue Complex.conjAe.toAlgHom f) x)
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ ?_) x
   · have h₁ : -(n - p) = p - n := by ring
     have h₂ : n - p - n = -p := by ring
     rw [hs.complexDeligneAction_apply_of_mem _ (hs.conj_mem_piece hy),
@@ -303,14 +306,14 @@ theorem tensorProduct_complexDeligneAction (hs₁ : HodgeStructureOn W₁ ω₁ 
     (hs₁.tensorProduct hs₂).complexDeligneAction f =
       TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) := by
   refine TensorProduct.ext' fun x y ↦ ?_
-  refine hs₁.piece_induction_on (motive := fun x ↦ ∀ y,
+  refine DirectSum.IsInternal.induction hs₁.isInternal_piece (motive := fun x ↦ ∀ y,
     (hs₁.tensorProduct hs₂).complexDeligneAction f (x ⊗ₜ y) =
-      TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y)) x
-    (fun p x hx y ↦ ?_) (fun x x' hx hx' y ↦ ?_) y
-  · refine hs₂.piece_induction_on (motive := fun y ↦
+      TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y))
+    (fun p x hx y ↦ ?_) (fun y ↦ by simp) (fun x x' hx hx' y ↦ ?_) x y
+  · refine DirectSum.IsInternal.induction hs₂.isInternal_piece (motive := fun y ↦
       (hs₁.tensorProduct hs₂).complexDeligneAction f (x ⊗ₜ y) =
-        TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y)) y
-      (fun q y hy ↦ ?_) fun y y' hy hy' ↦ ?_
+        TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y))
+      (fun q y hy ↦ ?_) (by simp) (fun y y' hy hy' ↦ ?_) y
     · have hpair : (-(p + q), p + q - (n₁ + n₂)) = (-p, p - n₁) + (-q, q - n₂) := by
         ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> ring
       rw [(hs₁.tensorProduct hs₂).complexDeligneAction_apply_of_mem _

@@ -8,10 +8,9 @@ module
 import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
-import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Algebra.Order.Archimedean.Basic
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Maps of the strip commuting with the deck translation
@@ -50,6 +49,9 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
   commuting with the deck translation and does not change the induced homeomorphism.
 * `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
   a tube lemma uniform in `x`.
+* `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
+  deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
+  itself.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -115,21 +117,21 @@ translation and continuous along a horizontal line takes every real value along 
 theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
     (hc : Continuous fun x : ℝ => (F (x, y)).1) :
-    Surjective fun x : ℝ => (F (x, y)).1 := by
-  intro z
-  have hg (n : ℤ) : (F (n * ℓ, y)).1 = (F (0, y)).1 + n * ℓ := by
-    simpa using congrArg Prod.fst (apply_add_int_mul_of_apply_add hF n 0 y)
-  obtain ⟨k, hk⟩ := exists_lt_zsmul hℓ |z - (F (0, y)).1|
-  rw [zsmul_eq_mul] at hk
-  have hk' := hg (-k)
-  have hkk := hg k
-  push_cast at hk'
-  have hk0 : 0 ≤ (k : ℝ) * ℓ := (abs_nonneg _).trans hk.le
-  obtain ⟨x, -, hx⟩ := intermediate_value_Icc (show (-k : ℝ) * ℓ ≤ k * ℓ by linarith)
-    hc.continuousOn (show z ∈ Icc (F (-k * ℓ, y)).1 (F (k * ℓ, y)).1 by
-      rw [hk', hkk]
-      constructor <;> linarith [neg_abs_le (z - (F (0, y)).1), le_abs_self (z - (F (0, y)).1)])
-  exact ⟨x, hx⟩
+    Surjective fun x : ℝ => (F (x, y)).1 :=
+  hc.surjective_of_forall_add_eq_add hℓ fun x ↦ congrArg Prod.fst (hF (x, y))
+
+/-- For a nonzero period, a map of the strip commuting with the deck translation, continuous along
+the horizontal line at height `y` and mapping that line into itself, maps it onto itself. -/
+theorem image_setOf_snd_eq_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
+    (hc : Continuous fun x : ℝ => (F (x, y)).1) (hy : ∀ x : ℝ, (F (x, y)).2 = y) :
+    F '' {p | p.2 = y} = {p | p.2 = y} := by
+  refine Subset.antisymm (image_subset_iff.2 fun p hp ↦ ?_) fun q hq ↦ ?_
+  · obtain ⟨x, y'⟩ := p
+    simp only [mem_ofPred_eq, mem_preimage] at hp ⊢
+    exact hp ▸ hy x
+  · obtain ⟨x, hx⟩ := surjective_fst_apply_of_apply_add hℓ hF hc q.1
+    exact ⟨(x, y), rfl, Prod.ext hx ((hy x).trans hq.symm)⟩
 
 /-- For a map `F` of the strip commuting with the deck translation and a fixed height `y`, the
 function of `x : ℝ` sending `x` to `F (x, y)` with its first coordinate reduced modulo `ℓ` is

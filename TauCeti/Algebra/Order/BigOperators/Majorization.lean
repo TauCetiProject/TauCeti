@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Majorization and weak majorization of vectors
@@ -29,8 +30,9 @@ larger one, and on `Fin n` majorization is the classical comparison of the prefi
 decreasing rearrangements `x ∘ Tuple.sortDesc x`, which is the dominance order
 `TauCeti.Dominates` between them; for antitone tuples no rearrangement is needed. In an ordered
 cancellative additive monoid, two vectors majorize each other exactly when one is a permutation
-of the other. Over a linearly ordered semifield, the constant vector with the same total is
-majorized by every vector.
+of the other. In an ordered additive group, weak majorization is the comparison of the sums
+`∑ j, max (a j - c) 0` at all levels `c`. Over a linearly ordered semifield, the constant vector
+with the same total is majorized by every vector.
 
 ## Main definitions
 
@@ -46,6 +48,7 @@ majorized by every vector.
 * `TauCeti.majorizes_comp_equiv_iff`, `TauCeti.majorizes_comp_perm_left_iff`,
   `TauCeti.majorizes_comp_perm_right_iff`, and the same for `TauCeti.WeaklyMajorizes`:
   invariance under reindexing and under permuting either vector.
+* `TauCeti.WeaklyMajorizes.sup_le_sup`: weak majorization bounds the largest coordinate.
 * `TauCeti.Majorizes.smul`, `TauCeti.WeaklyMajorizes.smul`: scaling both vectors by a
   nonnegative scalar.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
@@ -57,6 +60,8 @@ majorized by every vector.
   `TauCeti.majorizes_iff_prefixSum_of_antitone`,
   `TauCeti.weaklyMajorizes_iff_prefixSum_of_antitone`: the same for antitone tuples, without
   rearranging.
+* `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
+  stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
 * `TauCeti.majorizes_both_iff_exists_perm`: in an ordered cancellative additive monoid, `a ≺ b`
   and `b ≺ a` exactly when `a` is a permutation of `b`.
 * `TauCeti.majorizes_const_sum_div_card`: over a linearly ordered semifield, the constant vector
@@ -201,6 +206,21 @@ theorem weaklyMajorizes_comp_perm_right_iff (σ : Equiv.Perm ι) :
     WeaklyMajorizes a (b ∘ σ) ↔ WeaklyMajorizes a b := by
   simp only [weaklyMajorizes_iff, maxSubsetSum_comp_perm, Function.comp_apply, Equiv.sum_comp σ]
 
+/-- The largest coordinate of a weakly majorized vector is at most that of the larger vector. -/
+theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
+    univ.sup a ≤ univ.sup b := by
+  refine Finset.sup_le fun i _ ↦ ?_
+  rcases Nat.lt_or_ge 1 (Fintype.card ι) with hc | hc
+  · -- With two or more coordinates, compare the largest sums of one coordinate.
+    have h1 := h.sums ⟨1, hc⟩
+    rw [maxSubsetSum_of_val_eq_one rfl, maxSubsetSum_of_val_eq_one rfl] at h1
+    exact (le_sup' a (mem_univ i)).trans (h1.trans (sup'_le _ _ fun j _ ↦ le_sup (mem_univ j)))
+  · -- With one coordinate, compare the totals.
+    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hc
+    have hs := h.sum_le
+    rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
+    exact hs.trans (le_sup (mem_univ i))
+
 section Ordered
 
 variable [IsOrderedAddMonoid M]
@@ -268,6 +288,40 @@ theorem majorizes_iff_dominates (x y : Fin n → M) :
   exact and_congr_left' eq_comm
 
 end Ordered
+
+/-- **The stop-loss form of weak majorization**: in an ordered additive group, `x ≺_w y` exactly
+when `∑ᵢ max (xᵢ - c) 0 ≤ ∑ᵢ max (yᵢ - c) 0` for every level `c`. -/
+theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] (x y : ι → M) :
+    WeaklyMajorizes x y ↔ ∀ c, ∑ i, max (x i - c) 0 ≤ ∑ i, max (y i - c) 0 := by
+  classical
+  refine ⟨fun h c ↦ ?_, fun h ↦ ⟨?_, fun k ↦ ?_⟩⟩
+  · -- The coordinates of `x` above `c` form one subset whose sum is controlled by `y`.
+    set S := univ.filter fun i ↦ c < x i
+    have hx : ∑ i, max (x i - c) 0 = ∑ i ∈ S, x i - #S • c := by
+      rw [← sum_const, ← sum_sub_distrib, sum_filter]
+      refine sum_congr rfl fun i _ ↦ ?_
+      split_ifs with hi
+      · exact max_eq_left (sub_nonneg.2 hi.le)
+      · exact max_eq_right (sub_nonpos.2 (not_lt.1 hi))
+    rw [hx, sub_le_iff_le_add]
+    rcases (card_le_univ S).lt_or_eq with hlt | heq
+    · calc ∑ i ∈ S, x i ≤ maxSubsetSum ⟨#S, hlt⟩ x := sum_le_maxSubsetSum rfl
+        _ ≤ maxSubsetSum ⟨#S, hlt⟩ y := h.sums _
+        _ ≤ _ := maxSubsetSum_le_sum_max_sub_add _ y c
+    · rw [eq_univ_of_card S heq, ← sum_const, ← sum_add_distrib]
+      exact h.sum_le.trans (sum_le_sum fun i _ ↦ sub_le_iff_le_add.1 (le_max_left _ _))
+  · -- At a level below every coordinate of `y`, the stop-loss sums give the totals.
+    obtain ⟨c, hc⟩ := Finite.exists_ge y
+    have h1 : ∑ i, (x i - c) ≤ ∑ i, max (x i - c) 0 := sum_le_sum fun i _ ↦ le_max_left _ _
+    have := (h1.trans (h c)).trans_eq (sum_max_sub_eq_of_le fun i _ ↦ hc i)
+    rwa [sum_sub_distrib, sum_sub_distrib, sub_le_sub_iff_right] at this
+  · -- The largest sums of `k` coordinates through the attained stop-loss bound.
+    obtain ⟨c, hc⟩ := exists_sum_max_sub_add_eq_maxSubsetSum k y
+    calc maxSubsetSum k x ≤ ∑ j, max (x j - c) 0 + (k : ℕ) • c :=
+          maxSubsetSum_le_sum_max_sub_add k x c
+      _ ≤ ∑ j, max (y j - c) 0 + (k : ℕ) • c := add_le_add_left (h c) _
+      _ = maxSubsetSum k y := hc
 
 /-- Two vectors majorize each other exactly when one is a permutation of the other. -/
 theorem majorizes_both_iff_exists_perm [IsOrderedCancelAddMonoid M] {x y : ι → M} :

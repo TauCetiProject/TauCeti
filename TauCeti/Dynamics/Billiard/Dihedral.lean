@@ -92,7 +92,9 @@ theorem range_dihedralIsometry :
   have hconj : (sr 1 : DihedralGroup n) = sr 0 * sr (-1) * sr 0 := by
     simp [sr_mul_sr, r_mul_sr]
   refine le_antisymm ?_ (reflectionGroup_le_iff.2 ?_)
-  · rw [MonoidHom.range_eq_map, ← closure_dihedralSr_zero_one, MonoidHom.map_closure,
+  · have h01 := closure_dihedralSr_add_one (0 : ZMod n)
+    rw [zero_add] at h01
+    rw [MonoidHom.range_eq_map, ← h01, MonoidHom.map_closure,
       Subgroup.closure_le, image_pair, insert_subset_iff, singleton_subset_iff, SetLike.mem_coe,
       SetLike.mem_coe, dihedralIsometry_sr_zero, hconj, map_mul, map_mul,
       dihedralIsometry_sr_zero, dihedralIsometry_sr_neg_one]

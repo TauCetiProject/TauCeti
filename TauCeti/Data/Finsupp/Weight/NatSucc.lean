@@ -114,22 +114,3 @@ noncomputable def natSuccWeightEquiv (w : ℕ) :
 
 
 end TauCeti
-
-/-- A finitely supported function of successor-weight one equals `Finsupp.single 0 1`. -/
-theorem Finsupp.eq_single_zero_of_weight_succ_eq_one {d : ℕ →₀ ℕ}
-    (hd : Finsupp.weight Nat.succ d = 1) : d = Finsupp.single 0 1 := by
-  classical
-  have hz (i : ℕ) (hi : i ≠ 0) : d i = 0 := by
-    by_contra hn
-    have bound := Finsupp.le_weight_of_ne_zero' Nat.succ hn
-    rw [hd] at bound
-    omega
-  have he : d = Finsupp.single 0 (d 0) := by
-    ext i
-    by_cases hi : i = 0
-    · subst i
-      simp
-    · simp [hi, hz i hi]
-  rw [he, Finsupp.weight_single] at hd
-  have h0 : d 0 = 1 := by simpa using hd
-  simpa only [h0] using he

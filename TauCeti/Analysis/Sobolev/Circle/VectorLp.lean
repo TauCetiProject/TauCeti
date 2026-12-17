@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Circle.Lp
+public import TauCeti.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.Fourier.Uniqueness
 
@@ -75,75 +76,33 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-! ### The vector-valued Fourier modes -/
 
-/-- The continuous function `t ↦ AddCircle.fourier n t • x` on the circle. -/
-private def fourierModeFun (n : ℤ) (x : E) : C(AddCircle T, E) :=
-  ⟨fun t ↦ AddCircle.fourier n t • x, by fun_prop⟩
-
-omit hT in
-private theorem fourierModeFun_apply (n : ℤ) (x : E) (t : AddCircle T) :
-    fourierModeFun T n x t = AddCircle.fourier n t • x :=
-  (rfl)
-
-/-- The inner product of two vector-valued Fourier modes is the inner product of the scalar
-Fourier modes times the inner product of their values. -/
-private theorem inner_toLp_fourierModeFun (m n : ℤ) (x y : E) :
-    ⟪ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T m x),
-      ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T n y)⟫_ℂ =
-      (if m = n then 1 else 0) * ⟪x, y⟫_ℂ := by
-  have h := orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := T)) m n
-  rw [AddCircle.fourierLp, AddCircle.fourierLp, ContinuousMap.inner_toLp] at h
-  rw [L2.inner_def, ← h, ← integral_mul_const]
-  refine integral_congr_ae ?_
-  filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) haarAddCircle (fourierModeFun T m x),
-    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) haarAddCircle (fourierModeFun T n y)] with t hm hn
-  rw [hm, hn, fourierModeFun_apply, fourierModeFun_apply, inner_smul_left, inner_smul_right]
-  ring
-
-/-- The Fourier mode `x ↦ e_n x`, `(e_n x)(t) = AddCircle.fourier n t • x`, as a linear map into
-`L²(AddCircle T, E)`. -/
-private def fourierModeₗ (n : ℤ) : E →ₗ[ℂ] Lp E 2 (haarAddCircle (T := T)) where
-  toFun x := ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T n x)
-  map_add' x y := by
-    rw [← map_add]
-    congr 1
-    ext t
-    simp [fourierModeFun_apply, smul_add]
-  map_smul' c x := by
-    rw [← map_smul]
-    congr 1
-    ext t
-    rw [ContinuousMap.smul_apply, fourierModeFun_apply, fourierModeFun_apply]
-    exact smul_comm (AddCircle.fourier n t) c x
-
-/-- The Fourier mode `e_n x` is, by definition, the `L²` class of `t ↦ fourier n t • x`. -/
-private theorem fourierModeₗ_apply (n : ℤ) (x : E) :
-    fourierModeₗ T n x = ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T n x) :=
-  rfl
-
 /-- **The vector-valued Fourier modes.** The isometric embedding `x ↦ e_n x` of `E` into
 `L²(AddCircle T, E)`, for normalized Haar measure, where `(e_n x)(t) = fourier n t • x`. -/
 def fourierModeₗᵢ (n : ℤ) : E →ₗᵢ[ℂ] Lp E 2 (haarAddCircle (T := T)) :=
-  (fourierModeₗ T n).isometryOfInner fun x y ↦ by
-    rw [fourierModeₗ_apply, fourierModeₗ_apply]
-    exact (inner_toLp_fourierModeFun T n n x y).trans (by simp)
+  { (fourierModeLp (T := T) 2 n).toLinearMap with
+    norm_map' := norm_fourierModeLp n }
 
-/-- The Fourier mode `e_n x` is the `L²` class of the continuous function
-`t ↦ AddCircle.fourier n t • x`. -/
-private theorem fourierModeₗᵢ_apply (n : ℤ) (x : E) :
-    fourierModeₗᵢ T n x = ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T n x) := by
-  rw [fourierModeₗᵢ, LinearMap.coe_isometryOfInner, fourierModeₗ_apply]
+/-- The Hilbert-space Fourier mode is the general `Lᵖ` mode at exponent two. -/
+theorem fourierModeₗᵢ_apply (n : ℤ) (x : E) :
+    fourierModeₗᵢ T n x = fourierModeLp (T := T) 2 n x := by
+  simp only [fourierModeₗᵢ, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
 
 /-- The Fourier mode `e_n x` is almost everywhere the function `t ↦ AddCircle.fourier n t • x`. -/
 theorem coeFn_fourierModeₗᵢ (n : ℤ) (x : E) :
     fourierModeₗᵢ T n x =ᵐ[haarAddCircle] fun t ↦ AddCircle.fourier n t • x := by
   rw [fourierModeₗᵢ_apply]
-  exact ContinuousMap.coeFn_toLp (E := E) haarAddCircle (fourierModeFun T n x)
+  exact coeFn_fourierModeLp n x
 
 /-- The Fourier modes are orthonormal in the sense that `⟪e_m x, e_n y⟫ = δ_{mn} ⟪x, y⟫`. -/
 theorem inner_fourierModeₗᵢ_fourierModeₗᵢ (m n : ℤ) (x y : E) :
     ⟪fourierModeₗᵢ T m x, fourierModeₗᵢ T n y⟫_ℂ = (if m = n then 1 else 0) * ⟪x, y⟫_ℂ := by
-  rw [fourierModeₗᵢ_apply, fourierModeₗᵢ_apply]
-  exact inner_toLp_fourierModeFun T m n x y
+  have h := orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := T)) m n
+  rw [AddCircle.fourierLp, AddCircle.fourierLp, ContinuousMap.inner_toLp] at h
+  rw [L2.inner_def, ← h, ← integral_mul_const]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_fourierModeₗᵢ T m x, coeFn_fourierModeₗᵢ T n y] with t hm hn
+  rw [hm, hn, inner_smul_left, inner_smul_right]
+  ring
 
 /-- The vector-valued Fourier modes form an orthogonal family. -/
 theorem orthogonalFamily_fourierModeₗᵢ :
@@ -169,11 +128,7 @@ theorem inner_fourierModeₗᵢ_left (n : ℤ) (x : E) (f : Lp E 2 (haarAddCircl
 theorem fourierCoeff_fourierModeₗᵢ (n : ℤ) (x : E) :
     AddCircle.fourierCoeff (fourierModeₗᵢ T n x) = Pi.single n x := by
   funext m
-  refine ext_inner_left ℂ fun y ↦ ?_
-  rw [← inner_fourierModeₗᵢ_left, inner_fourierModeₗᵢ_fourierModeₗᵢ]
-  rcases eq_or_ne m n with rfl | hmn
-  · simp
-  · simp [hmn]
+  simp only [fourierModeₗᵢ_apply, fourierCoeff_fourierModeLp, Pi.single_apply]
 
 /-- **The vector-valued Parseval theorem.** `L²(AddCircle T, E)` is the Hilbert sum of the
 Fourier modes `x ↦ e_n x`. -/

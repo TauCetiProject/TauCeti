@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.RingTheory.Noetherian.ULift
 public import TauCeti.Topology.NoetherianSpace.ConnectedComponents
 import Mathlib.AlgebraicGeometry.Properties
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sober
 

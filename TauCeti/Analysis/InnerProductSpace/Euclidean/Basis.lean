@@ -31,7 +31,10 @@ Euclidean domains.
   complete nontrivially normed field (`Module.Basis.fderiv_comp_equivFunL_symm_single`).
 * `Module.Basis.measurePreserving_euclideanEquivL` and
   `Module.Basis.measurePreserving_euclideanEquivL_symm`: transport between the Haar measure
-  of a real basis and Lebesgue measure.
+  of a real basis and Lebesgue measure; so do the coordinates `Module.Basis.equivFunL`
+  (`Module.Basis.measurePreserving_equivFunL`), and for an orthonormal basis of an inner product
+  space they carry Lebesgue measure to its volume
+  (`OrthonormalBasis.measurePreserving_toBasis_equivFunL_symm`).
 -/
 
 public section
@@ -136,9 +139,35 @@ theorem map_euclideanEquivL_symm_volume :
     (volume : Measure (EuclideanSpace ℝ ι)).map b.euclideanEquivL.symm = b.addHaar :=
   b.measurePreserving_euclideanEquivL_symm.map_eq
 
+/-- The inverse of the coordinate map `Module.Basis.equivFunL` to `ι → ℝ` preserves Lebesgue
+measure and the Haar measure of the basis. -/
+theorem measurePreserving_equivFunL_symm :
+    MeasurePreserving b.equivFunL.symm volume b.addHaar :=
+  b.measurePreserving_euclideanEquivL_symm.comp (PiLp.volume_preserving_toLp ι)
+
+/-- The coordinate map `Module.Basis.equivFunL` to `ι → ℝ` preserves the Haar measure of the basis
+and Lebesgue measure. -/
+theorem measurePreserving_equivFunL :
+    MeasurePreserving b.equivFunL b.addHaar volume :=
+  MeasurePreserving.symm b.equivFunL.symm.toHomeomorph.toMeasurableEquiv
+    b.measurePreserving_equivFunL_symm
+
 end Measure
 
 end Module.Basis
+
+namespace OrthonormalBasis
+
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (b : OrthonormalBasis ι ℝ E)
+
+/-- The linear coordinates `y ↦ ∑ᵢ yᵢ bᵢ` of an orthonormal basis carry Lebesgue measure on `ι → ℝ`
+to the volume of `E`. -/
+theorem measurePreserving_toBasis_equivFunL_symm :
+    MeasurePreserving b.toBasis.equivFunL.symm volume volume := by
+  simpa only [b.addHaar_eq_volume] using b.toBasis.measurePreserving_equivFunL_symm
+
+end OrthonormalBasis
 
 namespace Module.Basis
 

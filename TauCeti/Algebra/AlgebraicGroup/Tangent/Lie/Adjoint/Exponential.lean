@@ -49,8 +49,8 @@ algebraic-closedness assumption on `G`:
    `Module.Finite k (Bialgebra.CotangentSpace k H)`, `expAdSubgroup k e` is realized inside any
    closed subgroup whose Lie algebra contains `Lie(C_G(e))`, in particular `C_G(e)(k)`, lifting
    Kostant's conjugacy of `sl₂` triples sharing `e` to rational points of `C_G(e)` and such closed
-   subgroups. Over an algebraically closed field and when `G` is of finite type, this specializes to
-   the connected centralizer `C_G(e)°(k)`.
+   subgroups. When `G` is of finite type, this specializes to the connected centralizer
+   `C_G(e)°(k)`.
 2. **The inner automorphism group `Int(𝔤)` (when `𝔤` is Killing).** Every `ad`-nilpotent element
    `x ∈ 𝔤` acts nilpotently on every finite-dimensional representation of `𝔤`
    (`TauCeti.isNilpotent_apply_of_isNilpotent_ad`). Thus `x` induces a locally nilpotent
@@ -60,9 +60,8 @@ algebraic-closedness assumption on `G`:
    finite-dimensional cotangent space assumption. Assuming
    `Module.Finite k (Bialgebra.CotangentSpace k H)`, `Int(𝔤)` is realized inside any closed subgroup
    with full Lie algebra (and, under `Algebra.FiniteType k H`, inside `G(k)` with `expAdPoint hx`
-   acting as `exp (ad x)`). Over an algebraically closed field and when `G` is of finite type,
-   `expAdPoint hx` lands in `G°(k)` (and `C_G(y)°(k)` when `⁅x, y⁆ = 0`), and `Int(𝔤)` is
-   realized in `G°(k)`.
+   acting as `exp (ad x)`). When `G` is of finite type, `expAdPoint hx` lands in `G°(k)` (and
+   `C_G(y)°(k)` when `⁅x, y⁆ = 0`), and `Int(𝔤)` is realized in `G°(k)`.
 
 ## Main declarations
 
@@ -81,7 +80,7 @@ algebraic-closedness assumption on `G`:
   **Kostant's conjugacy theorem at fixed `e`** in any closed subgroup containing `Lie(C_G(e))`
   (when the cotangent space is finite-dimensional), specialized to `C_G(e)(k)` in
   `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizerHopfIdeal_basePointsRepresentation_e_eq`
-  and (over an algebraically closed field, for finite-type `G`) to `C_G(e)°(k)` in
+  and (for finite-type `G`) to `C_G(e)°(k)` in
   `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq`.
 * `TauCeti.exists_iterate_leftInvariantDerivation_cotangentDualLieEquiv_eq_zero`,
   `TauCeti.intLieAlgebra_le_map_quotientPointsSubgroup`,
@@ -92,8 +91,8 @@ algebraic-closedness assumption on `G`:
   `TauCeti.intLieAlgebra_le_map_quotientPointsSubgroup_identityComponent`:
   when `𝔤` is Killing, `ad`-nilpotent elements integrate to `G` (via `TauCeti.expAdPoint`, without
   finite-type hypotheses), `Int(𝔤)` is realized by closed subgroups with full Lie algebra when the
-  cotangent space is finite-dimensional, and (over an algebraically closed field, when `G` is of
-  finite type) `expAdPoint` and `Int(𝔤)` land in `G°(k)`.
+  cotangent space is finite-dimensional, and (when `G` is of finite type) `expAdPoint` and
+  `Int(𝔤)` land in `G°(k)`.
 
 ## References
 
@@ -475,16 +474,15 @@ theorem intLieAlgebra_le_range_basePointsRepresentation [LieAlgebra ℚ 𝔤] :
 
 end Field
 
-section IsAlgClosed
+section IdentityComponent
 
-variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
+variable {k : Type u} [Field k] [CharZero k]
   {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   [LieAlgebra.IsKilling k (Module.Dual k (Bialgebra.CotangentSpace k H))]
 
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 
-/-- **Over an algebraically closed field, `expAdPoint hx` lies in the identity component `G°(k)`.**
--/
+/-- **`expAdPoint hx` lies in the identity component `G°(k)`.** -/
 theorem expAdPoint_mem_identityComponent {x : 𝔤} (hx : IsNilpotent (LieAlgebra.ad k 𝔤 x)) :
     expAdPoint (H := H.obj) hx ∈
       CommHopfAlgCat.quotientPointsSubgroup H.obj
@@ -529,7 +527,7 @@ theorem map_expAdSubgroup_le_map_quotientPointsSubgroup_centralizer_identityComp
   map_expAdSubgroup_le_map_quotientPointsSubgroup e
     (centralizerHopfIdeal H.obj e).lieSubalgebra_identityComponent.ge
 
-end IsAlgClosed
+end IdentityComponent
 
 end TauCeti
 
@@ -581,12 +579,12 @@ theorem exists_mem_quotientPointsSubgroup_centralizerHopfIdeal_basePointsReprese
 
 end Subgroup
 
-/-- **Kostant's conjugacy theorem at fixed nilpositive element, in `C_G(e)°(k)`.** Over an
-algebraically closed field `k` of characteristic zero, if `G = Spec H` is of finite type, any two
+/-- **Kostant's conjugacy theorem at fixed nilpositive element, in `C_G(e)°(k)`.** Over a
+field `k` of characteristic zero, if `G = Spec H` is of finite type, any two
 `sl₂` triples `(h, e, f)` and `(h', e, f')` in `Lie(G)` sharing `e` are conjugate by a rational
 point of the connected centralizer `C_G(e)°`. -/
 theorem exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq
-    {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
+    {k : Type u} [Field k] [CharZero k]
     {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     {h f h' f' e : Module.Dual k (Bialgebra.CotangentSpace k H)}
     (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e f') :

@@ -43,6 +43,8 @@ the bundle isomorphism `D|_U ≅ Hom(D|_U, TU ⧸ D|_U)` over that set. For a re
 
 * `TauCeti.distributionLeviForm_distributionOpensEquiv`: the Levi form of the restriction of `D`
   to `U` is the Levi form of `D`, read through the identifications of fibres and normal spaces.
+* `TauCeti.distributionLeviForm_comp_subtypeVal`: the same for the pointwise restriction
+  `y ↦ D y`, with no identifications.
 * `TauCeti.exists_bundleDiffeomorph_distributionLeviFormL_comap_mfderiv_subtypeVal_iff`: the Levi
   form of `D|_U` is a bundle isomorphism `D|_U ≅ Hom(D|_U, TU ⧸ D|_U)` exactly when the Levi form
   of `D` is nondegenerate on `U`.
@@ -60,7 +62,7 @@ public section
 noncomputable section
 
 open Function Bundle Module TopologicalSpace
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -102,6 +104,33 @@ theorem distributionLeviForm_distributionOpensEquiv (hD : IsContMDiffDistributio
       exact congrArg Submodule.Quotient.mk (Manifold.mfderiv_subtype_val_apply x w)
   rw [he, he, hq] at h
   exact h
+
+/-- **The Levi form of a restriction, pointwise form.** At a point `x` of an open subset `U` of
+`M`, the Levi form of the restriction `y ↦ D y` of a `C^n` distribution `D`, with `1 ≤ n`, is the
+Levi form of `D`. It reads `D x` in the tangent space of `U`, which is that of `M` by definition of
+`TangentSpace`, so no identification of fibres or of normal spaces is needed; the pullback form
+`TauCeti.distributionLeviForm_distributionOpensEquiv` is the one stated through them. -/
+theorem distributionLeviForm_comp_subtypeVal (hD : IsContMDiffDistribution I n k D) (hn : 1 ≤ n)
+    (x : U) (u v : D x) :
+    distributionLeviForm (I := I) (fun y : U ↦ D y) x u v = distributionLeviForm D x u v := by
+  have hDU : ∀ᶠ z in 𝓝 x, (fun y : U ↦ D y) z =
+      (D z).comap (mfderiv I I (Subtype.val : U → M) z).toLinearMap :=
+    .of_forall fun z ↦ (Submodule.comap_mfderiv_subtype_val _).symm
+  have hf := isLocalDiffeomorph_subtype_val (I := I) (n := 2) (U := U) x
+  have h := distributionLeviForm_mfderivRestrictEquiv hD hn hf le_rfl hDU u v
+  -- The differential of the inclusion is the identity of the common tangent space.
+  have he (w : D x) : hf.mfderivRestrictEquiv (D := fun y : U ↦ D y) (D' := D) two_ne_zero
+      hDU.self_of_nhds w = w :=
+    Subtype.ext ((hf.coe_mfderivRestrictEquiv_apply (D := fun y : U ↦ D y) (D' := D) _ _ w).trans
+      (Manifold.mfderiv_subtype_val_apply x _))
+  rw [he, he] at h
+  rw [h]
+  induction distributionLeviForm (I := I) (fun y : U ↦ D y) x u v using
+    Submodule.Quotient.induction_on with
+  | H w =>
+    refine Eq.trans ?_
+      (hf.mfderivQuotientEquiv_mk (D := fun y : U ↦ D y) (D' := D) _ _ w).symm
+    exact congrArg Submodule.Quotient.mk (Manifold.mfderiv_subtype_val_apply x w).symm
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
 

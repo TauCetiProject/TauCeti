@@ -31,6 +31,8 @@ read at each point in the trivialization of `V ⊠ W` induced by those of `V` an
 coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
 transition maps of `V` and `W`. Likewise the local frame of that trivialization consists of the
 pure tensors of the local frames of `V` and `W` (`Bundle.Trivialization.localFrame_externalTensor`).
+Scalar functions on the factors pass through the external tensor product of sections:
+`(f s) ⊗ (g t) = (f(x) g(y)) (s ⊗ t)` (`ContMDiffSection.smul_externalTensor_smul`).
 
 External tensor products are the coefficient bundles of distributional kernels: an operator from
 sections of `W` to distributional sections of a bundle over `M` has a kernel on `M × N` whose
@@ -279,6 +281,19 @@ theorem externalTensor_apply_mk_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.
   rfl
 
 /-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
+reads the pure tensor `v ⊗ w` as the pure tensor of the readings of `v` by `t` and of `w` by
+`t'`. -/
+theorem continuousLinearMapAt_externalTensor_tmul {p : M × N}
+    (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (v : V p.1) (w : W p.2) :
+    (t.externalTensor 𝕜 t').continuousLinearMapAt 𝕜 p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      ProjectiveTensor.mk
+        (t.continuousLinearMapAt 𝕜 p.1 v ⊗ₜ[𝕜] t'.continuousLinearMapAt 𝕜 p.2 w) := by
+  rw [continuousLinearMapAt_apply_of_mem (R := 𝕜) (t.externalTensor 𝕜 t')
+      (by rwa [baseSet_externalTensor]),
+    externalTensor_apply_mk_tmul hp, continuousLinearMapAt_apply_of_mem (R := 𝕜) t hp.1,
+    continuousLinearMapAt_apply_of_mem (R := 𝕜) t' hp.2]
+
+/-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
 reads the pure tensor `v ⊗ w` of model vectors back as `t⁻¹ v ⊗ t'⁻¹ w`. -/
 theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (v : F)
     (w : G) :
@@ -421,6 +436,18 @@ def externalTensor (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
 theorem externalTensor_apply (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) (p : M × N) :
     s.externalTensor t p = (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) :=
   (rfl)
+
+/-- **Scalar functions pass through the external tensor product of sections.** For `C^n`
+functions `f` on `M` and `g` on `N`, `(f s) ⊗ (g t)` is the product `(x, y) ↦ f x * g y` times
+`s ⊗ t`. -/
+theorem smul_externalTensor_smul (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯) (g : C^n⟮J, N; 𝕜⟯)
+    (t : Cₛ^n⟮J; G, W⟯) :
+    (f • s).externalTensor (g • t) =
+      (f.comp ContMDiffMap.fst * g.comp ContMDiffMap.snd) • s.externalTensor t :=
+  ContMDiffSection.ext fun p ↦ by
+    simp only [ContMDiffSection.smul_apply, externalTensor_apply, ContMDiffMap.coe_mul,
+      Pi.mul_apply, ContMDiffMap.comp_apply]
+    exact TensorProduct.smul_tmul_smul _ _ _ _
 
 /-- The external tensor product of sections is supported in the product of the supports. -/
 theorem tsupport_externalTensor_subset (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :

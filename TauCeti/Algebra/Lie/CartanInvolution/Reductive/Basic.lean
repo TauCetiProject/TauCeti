@@ -34,6 +34,10 @@ extend uniquely via `LieEquiv.ofIsCompl` to a reductive Cartan involution of `L`
 
 ## Main results
 
+* `LieEquiv.cartanP_derivedSeriesCongr`: the `-1`-eigenspace of the restriction of `θ` to a
+  term of the derived series is the preimage of `𝔭`.
+* `LieEquiv.cartanP_inf_center_sup_cartanP_inf_derivedSeries`: if `L = Z(L) ⊕ [L, L]`, then
+  `𝔭 = (𝔭 ∩ Z(L)) + (𝔭 ∩ [L, L])` for every automorphism `θ` with `-1`-eigenspace `𝔭`.
 * `LieEquiv.isReductiveCartanInvolution_ofIsCompl_iff`: an automorphism built from `(θZ, θD)` on
   `Z(L) ⊕ [L, L]` is a reductive Cartan involution iff `θZ` is involutive and `θD` is a Cartan
   involution.
@@ -55,6 +59,39 @@ public section
 open LieAlgebra
 
 namespace LieEquiv
+
+section CommRing
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {θ : L ≃ₗ⁅R⁆ L}
+
+/-- The `-1`-eigenspace of the restriction of `θ` to the `k`-th term of the derived series is the
+preimage of the `-1`-eigenspace `𝔭` of `θ`. -/
+@[simp]
+theorem cartanP_derivedSeriesCongr (θ : L ≃ₗ⁅R⁆ L) (k : ℕ) :
+    (θ.derivedSeriesCongr k).cartanP =
+      θ.cartanP.comap (derivedSeries R L k).toSubmodule.subtype := by
+  ext y
+  rw [Submodule.mem_comap, Submodule.subtype_apply]
+  simp [mem_cartanP, Subtype.ext_iff]
+
+/-- **`𝔭 = (𝔭 ∩ 𝔷(L)) + (𝔭 ∩ [L, L])`** when `L = 𝔷(L) ⊕ [L, L]`: the components of `x ∈ 𝔭` in
+the centre and in the derived algebra are again in `𝔭`, since `θ` preserves both. -/
+theorem cartanP_inf_center_sup_cartanP_inf_derivedSeries
+    (hc : IsCompl (center R L) (derivedSeries R L 1)) :
+    θ.cartanP ⊓ (center R L).toSubmodule ⊔ θ.cartanP ⊓ (derivedSeries R L 1).toSubmodule =
+      θ.cartanP := by
+  refine le_antisymm (sup_le inf_le_left inf_le_left) fun x hx ↦ ?_
+  -- Split `x` along the eigenspace decomposition `𝔭 ≃ 𝔭_{Z(L)} × 𝔭_{[L, L]}`.
+  obtain ⟨⟨⟨z, hz⟩, ⟨d, hd⟩⟩, hp⟩ :=
+    (θ.eigenspaceCenterDerivedEquiv hc (-1)).surjective ⟨x, θ.cartanP_eq_eigenspace ▸ hx⟩
+  simp only [Subtype.ext_iff, coe_eigenspaceCenterDerivedEquiv_apply] at hp
+  subst hp
+  rw [Module.End.mem_eigenspace_iff] at hz hd
+  exact Submodule.add_mem_sup
+    ⟨mem_cartanP.mpr (by simpa [Subtype.ext_iff] using hz), z.property⟩
+    ⟨mem_cartanP.mpr (by simpa [Subtype.ext_iff] using hd), d.property⟩
+
+end CommRing
 
 variable {K L L' : Type*} [Field K] [LinearOrder K]
   [LieRing L] [LieAlgebra K L] [LieRing L'] [LieAlgebra K L']

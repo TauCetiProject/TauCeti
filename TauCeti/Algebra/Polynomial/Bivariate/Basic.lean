@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Taylor
 
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Coefficient maps, variable swaps, and evaluation of bivariate polynomials
@@ -17,7 +18,7 @@ import Mathlib.Algebra.Polynomial.BigOperators
 Evaluating a bivariate polynomial at a point `(x, y)` is `eval₂` of the evaluation at `x`
 of its coefficients, read at `y`. The bivariate-to-multivariate equivalence also commutes
 with coefficient maps, evaluation, and total-degree bounds. The coefficients of `f(X + Y)` are
-binomial multiples of those of `f`.
+binomial multiples of those of `f`, and the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 
 This file also provides coefficient and natural-degree formulas for `Bivariate.swap`, and a
 rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agrees with nested
@@ -37,6 +38,7 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `equivMvPolynomial R F` from outer and coefficient natural-degree bounds.
 * `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is
   `(a + b).choose b * f_{a+b}`.
+* `Polynomial.coeff_aeval_C_X_mul_Y`: the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 * `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
   `a * z' ^ s * z ^ r` evaluated at `(z, z')`.
 * `Polynomial.coeff_coeff_swap`: coefficients of `Bivariate.swap P` swap indices.
@@ -172,6 +174,25 @@ theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [A
   | add p q hp hq => simp only [map_add, hp, hq, eval₂_add]
   | monomial n a => simp [← C_mul_X_pow_eq_monomial]
 
+/-- In an algebra tower, evaluating the coefficient polynomials in the intermediate algebra
+and the resulting univariate polynomial in the top algebra gives bivariate evaluation. -/
+theorem aeval_map_aeval {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    (x : A) (y : B) (p : R[X][Y]) :
+    aeval y (p.map (aeval x : R[X] →ₐ[R] A).toRingHom) =
+      aevalAeval (algebraMap A B x) y p := by
+  rw [aeval_def, eval₂_map, aevalAeval_eq_eval₂]
+  congr 1
+  exact RingHom.ext fun q ↦ (aeval_algHom_apply (IsScalarTower.toAlgHom R A B) x q).symm
+
+/-- Algebra homomorphisms commute with evaluation in both variables. -/
+theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) (x y : A) (p : R[X][Y]) :
+    aevalAeval (g x) (g y) p = g (aevalAeval x y p) := by
+  suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
+  apply (aevalAevalEquiv R B).symm.injective
+  simp [aevalAevalEquiv_symm_apply]
+
 /-- The bivariate-to-multivariate equivalence commutes with coefficient maps. -/
 @[simp]
 theorem Bivariate.equivMvPolynomial_symm_map {R S : Type*} [CommSemiring R] [CommSemiring S]
@@ -242,10 +263,16 @@ theorem coeff_coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (a b
       ((a + b).choose b : R) * f.coeff (a + b) := by
   -- `f(X + Y)` is the Taylor expansion of `f(Y)` at `X`, whose coefficients are the Hasse
   -- derivatives of `f`.
-  have h : aeval (C X + Y : R[X][Y]) f = taylor X (f.map C) := by
-    rw [taylor_apply, comp, eval₂_map, aeval_def, add_comm,
-      IsScalarTower.algebraMap_eq R R[X] R[X][X], algebraMap_eq, algebraMap_eq]
-  rw [h, taylor_coeff, hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, add_comm, ← taylor_apply, taylor_coeff,
+    hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+
+/-- The coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`. -/
+@[simp]
+theorem coeff_aeval_C_X_mul_Y {R : Type*} [CommSemiring R] (f : R[X]) (n : ℕ) :
+    (aeval (C X * Y : R[X][Y]) f).coeff n = monomial n (f.coeff n) := by
+  -- `f(X * Y)` is `f(Y)` with `Y` scaled by `X`.
+  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, comp_C_mul_X_coeff, coeff_map,
+    C_mul_X_pow_eq_monomial]
 
 /-- Evaluation of the `j`-th outer derivative of the bivariate monomial `a * z' ^ s * z ^ r` over
 any commutative semiring. -/

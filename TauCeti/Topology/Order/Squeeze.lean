@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Topology.Order.Basic
 
 /-!
@@ -19,6 +20,10 @@ filter in a preordered space with the order topology.
 `Filter.exists_gt_frequently_le_of_not_tendsto` is the contrapositive of the one-sided squeeze in
 a linear order: a function eventually bounded below by `a` that does not tend to `a` is
 frequently at least some `c > a`.
+
+`Filter.tendsto_nhds_one_of_forall_lt_eventually_le_pow` recognizes convergence to `1` of a function
+with values in `[0, 1]` from eventual lower bounds `σ ≤ g ^ n` for every `σ < 1`, as for the
+squared modulus of a function of modulus at most one.
 -/
 
 public section
@@ -46,3 +51,15 @@ theorem Filter.exists_gt_frequently_le_of_not_tendsto {ι α : Type*} [LinearOrd
   by_contra H
   push Not at H
   exact h (tendsto_order.2 ⟨fun b hb ↦ hg.mono fun i hi ↦ hb.trans_le hi, H⟩)
+
+/-- A function eventually with values in `[0, 1]` whose `n`-th power, for `n ≠ 0`, is eventually at
+least `σ` for every `σ < 1`, tends to `1`. For instance, a function of modulus at most one whose
+squared modulus eventually exceeds every `σ < 1` has modulus tending to one. -/
+theorem Filter.tendsto_nhds_one_of_forall_lt_eventually_le_pow {ι M₀ : Type*} [MonoidWithZero M₀]
+    [LinearOrder M₀] [PosMulMono M₀] [DenselyOrdered M₀] [TopologicalSpace M₀] [OrderTopology M₀]
+    {l : Filter ι} {g : ι → M₀} {n : ℕ} (hn : n ≠ 0) (h₀ : ∀ᶠ i in l, 0 ≤ g i)
+    (h₁ : ∀ᶠ i in l, g i ≤ 1) (h : ∀ σ < 1, ∀ᶠ i in l, σ ≤ g i ^ n) : Tendsto g l (𝓝 1) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ h₁.mono fun i hi ↦ hi.trans_lt ha⟩
+  obtain ⟨σ, haσ, hσ⟩ := exists_between ha
+  filter_upwards [h₀, h₁, h σ hσ] with i hi₀ hi₁ hi
+  exact haσ.trans_le (hi.trans (pow_le_of_le_one hi₀ hi₁ hn))

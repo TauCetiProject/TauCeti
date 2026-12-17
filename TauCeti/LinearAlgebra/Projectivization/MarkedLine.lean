@@ -84,6 +84,10 @@ with two elements the line has exactly three points, and the marked line is stil
 `p = q`, an injective `A` cannot send the distinct points `[1 : 1]` and `[1 : 0]` to the same
 point.
 
+A marked line is determined by its three marked points: the points `[1 : 0]`, `[0 : 1]` and
+`[1 : 1]` form a projective frame of `ℙ¹`, so two injective linear maps `K² → V` whose induced maps
+agree there differ by a nonzero scalar (`TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`).
+
 For `V = Rⁿ⁺¹` the homogeneous coordinates `A : R² → Rⁿ⁺¹` of marked lines are themselves
 identified with `R²ⁿ⁺²` by their two columns (`TauCeti.markedLineCoords`), and the value of `A` at
 a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
@@ -115,6 +119,12 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   on `H` is the map it induces.
 * `TauCeti.not_exists_markedLine_of_mem_projectivization`: there is none when `p` lies on `H` and
   `q` does not.
+* `TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`: two marked lines with the same three
+  marked points differ by a nonzero scalar.
+* `TauCeti.exists_injective_map_eq_of_submodule_le_sup`: three distinct collinear points are the
+  marked points of a marked line.
+* `TauCeti.injective_markedPoints`: the marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹`
+  are pairwise distinct.
 
 ## References
 
@@ -419,6 +429,114 @@ theorem not_exists_markedLine_of_mem_projectivization {p q : ℙ K V}
   have hb₀ : b = 0 := (mul_eq_zero.1 hφb).resolve_right hq
   have : A (Pi.single 0 1) = 0 := by rw [← hb, hb₀, zero_smul]
   exact (Pi.single_ne_zero_iff.2 one_ne_zero) (hA (this.trans (map_zero A).symm))
+
+/-! ### A marked line is determined by its marked points -/
+
+/-- **A marked line is determined by its three marked points.** If two injective linear maps
+`A B : K² → V` induce maps `ℙ(K²) → ℙ(V)` which agree at the marked points `[0 : 1]`, `[1 : 1]`
+and `[1 : 0]`, then `A` is a nonzero multiple of `B`; so the two maps agree everywhere
+(`Projectivization.map_smul_eq_map`). The three points `[1 : 0]`, `[0 : 1]` and `[1 : 1]` form a
+projective frame of `ℙ¹`. -/
+theorem exists_smul_eq_of_map_eq_of_map_eq_of_map_eq {A B : (Fin 2 → K) →ₗ[K] V}
+    (hA : Injective A) (hB : Injective B)
+    (h₀ : map A hA (mk K (Pi.single 1 1) (by simp)) = map B hB (mk K (Pi.single 1 1) (by simp)))
+    (h₁ : map A hA (mk K 1 one_ne_zero) = map B hB (mk K 1 one_ne_zero))
+    (h₂ : map A hA (mk K (Pi.single 0 1) (by simp)) = map B hB (mk K (Pi.single 0 1) (by simp))) :
+    ∃ c : Kˣ, c • B = A := by
+  rw [map_mk, map_mk, mk_eq_mk_iff'] at h₀ h₁ h₂
+  obtain ⟨β, hβ⟩ := h₀
+  obtain ⟨γ, hγ⟩ := h₁
+  obtain ⟨α, hα⟩ := h₂
+  -- The values of `B` at the basis vectors are independent, and `A 1 = A [1 : 0] + A [0 : 1]`
+  -- forces the three scalars to agree.
+  have hind : LinearIndependent K ![B (Pi.single 0 1), B (Pi.single 1 1)] := by
+    have := ((Pi.basisFun K (Fin 2)).linearIndependent.map' B (LinearMap.ker_eq_bot.2 hB))
+    convert this using 1
+    ext i
+    fin_cases i <;> simp
+  have hsum : (α - γ) • B (Pi.single 0 1) + (β - γ) • B (Pi.single 1 1) = 0 := by
+    have hA1 := A.map_single_one_one_eq_sub
+    have hB1 := eq_sub_iff_add_eq.1 B.map_single_one_one_eq_sub
+    rw [← hα, ← hβ, ← hγ, ← hB1] at hA1
+    linear_combination (norm := module) hA1
+  obtain ⟨hαγ, hβγ⟩ := LinearIndependent.pair_iff.1 hind _ _ hsum
+  rw [sub_eq_zero] at hαγ hβγ
+  have hγ₀ : γ ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at hγ
+    exact one_ne_zero (hA (hγ.symm.trans (map_zero A).symm))
+  refine ⟨Units.mk0 γ hγ₀, (Pi.basisFun K (Fin 2)).ext fun i ↦ ?_⟩
+  fin_cases i
+  · simpa [hαγ] using hα
+  · simpa [hβγ] using hβ
+
+/-- **Three distinct collinear points are the marked points of a marked line.** If a point `p₁`
+of `ℙ(V)`, other than `p₀` and `p₂`, lies on the line through `p₀` and `p₂`, then some injective
+linear map `A : K² → V` induces a map `ℙ(K²) → ℙ(V)` sending `[0 : 1]` to `p₀`, `[1 : 1]` to `p₁`
+and `[1 : 0]` to `p₂`, and its range is the plane of that line. This is the existence counterpart
+of `TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`, by which `A` is unique up to a nonzero
+scalar. -/
+theorem exists_injective_map_eq_of_submodule_le_sup {p₀ p₁ p₂ : ℙ K V} (h₀₁ : p₀ ≠ p₁)
+    (h₁₂ : p₁ ≠ p₂) (h : p₁.submodule ≤ p₀.submodule ⊔ p₂.submodule) :
+    ∃ (A : (Fin 2 → K) →ₗ[K] V) (hA : Injective A),
+      map A hA (mk K (Pi.single 1 1) (by simp)) = p₀ ∧ map A hA (mk K 1 one_ne_zero) = p₁ ∧
+        map A hA (mk K (Pi.single 0 1) (by simp)) = p₂ ∧
+        LinearMap.range A = p₀.submodule ⊔ p₂.submodule := by
+  -- Write `p₁ = a p₀ + b p₂`; both coefficients are nonzero, since `p₁` is neither point.
+  obtain ⟨x, hx, y, hy, hxy⟩ :=
+    mem_sup.1 (h (by rw [submodule_eq]; exact mem_span_singleton_self _))
+  rw [submodule_eq, mem_span_singleton] at hx hy
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  have hne {v w : ℙ K V} {c : K} (hvw : v ≠ w) (hc : c • w.rep = v.rep) : False := by
+    refine hvw ?_
+    rw [← mk_rep v, ← mk_rep w, mk_eq_mk_iff']
+    exact ⟨c, hc⟩
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact hne h₁₂ (by simpa using hxy)
+  have hb : b ≠ 0 := by
+    rintro rfl
+    exact hne h₀₁.symm (by simpa using hxy)
+  -- The outer points are distinct: otherwise `p₁` would lie on the line of `p₀`.
+  have h₀₂ : p₀ ≠ p₂ := by
+    rintro rfl
+    rw [sup_idem] at h
+    exact h₀₁ (submodule_injective (Submodule.eq_of_le_of_finrank_le h
+      (by rw [finrank_submodule, finrank_submodule]))).symm
+  have hind : LinearIndependent K ![b • p₂.rep, a • p₀.rep] := by
+    refine LinearIndependent.pair_iff.2 fun s t hst ↦ ?_
+    obtain ⟨hs, ht⟩ := LinearIndependent.pair_iff.1 (linearIndependent_pair_iff_ne.2 h₀₂.symm)
+      (s * b) (t * a) (by simpa [mul_smul] using hst)
+    exact ⟨(mul_eq_zero.1 hs).resolve_right hb, (mul_eq_zero.1 ht).resolve_right ha⟩
+  refine ⟨Fintype.linearCombination K ![b • p₂.rep, a • p₀.rep],
+    hind.fintypeLinearCombination_injective, ?_, ?_, ?_, ?_⟩
+  · conv_rhs => rw [← mk_rep p₀]
+    rw [map_mk, mk_eq_mk_iff']
+    exact ⟨a, by simp [Fintype.linearCombination_apply]⟩
+  · conv_rhs => rw [← mk_rep p₁]
+    rw [map_mk, mk_eq_mk_iff']
+    exact ⟨1, by simp [Fintype.linearCombination_apply, Fin.sum_univ_two, ← hxy, add_comm]⟩
+  · conv_rhs => rw [← mk_rep p₂]
+    rw [map_mk, mk_eq_mk_iff']
+    exact ⟨b, by simp [Fintype.linearCombination_apply]⟩
+  · rw [Fintype.range_linearCombination, Matrix.range_cons_cons_empty, span_insert,
+      span_singleton_smul_eq (IsUnit.mk0 _ hb), span_singleton_smul_eq (IsUnit.mk0 _ ha),
+      submodule_eq, submodule_eq, sup_comm]
+
+/-- The marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹` are pairwise distinct. -/
+theorem injective_markedPoints :
+    Injective ![mk K (Pi.single 1 1 : Fin 2 → K) (by simp), mk K (1 : Fin 2 → K) one_ne_zero,
+      mk K (Pi.single 0 1 : Fin 2 → K) (by simp)] := by
+  -- Two of them are proportional only if their coordinates are, which they are not.
+  intro l l' h
+  fin_cases l <;> fin_cases l' <;>
+    first
+    | rfl
+    | (obtain ⟨a, ha⟩ := (mk_eq_mk_iff' _ _ _ _ _).1 h
+       have h₀ := congrFun ha 0
+       have h₁ := congrFun ha 1
+       simp_all)
 
 /-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
 

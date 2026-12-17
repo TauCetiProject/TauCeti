@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.FunctionField
@@ -171,6 +172,13 @@ instance locallyOfFinitePresentation_specialFiber_hom {R : Type u} [CommRing R] 
     {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [LocallyOfFinitePresentation toBase] :
     LocallyOfFinitePresentation (specialFiber R toBase).hom := by
   rw [specialFiber_hom]
+  infer_instance
+
+/-- The special fibre of a proper scheme over a local ring is proper over its residue field. -/
+instance isProper_specialFiber_over {R : Type u} [CommRing R] [IsLocalRing R]
+    {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsProper toBase] :
+    IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R))) := by
+  rw [OverClass.fromOver_over, specialFiber_hom]
   infer_instance
 
 section GenericPoint

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # Escape criterion and complete time-dependent flows
@@ -57,6 +58,9 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
   the flow solve `γ' u = X u (γ u)` at all times.
 * `TauCeti.timeDependentFlowDomain_eq_univ` and `TauCeti.timeDependentFlowOf_trans`: for a complete
   suspension, the flow is defined everywhere and satisfies the two-time composition law.
+* `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_sub`: for a complete suspension, the flow of
+  the field run backwards from `θ`, `u ↦ -X (θ - u)`, from `s` to `t` is the flow of `X` from
+  `θ - s` to `θ - t`.
 * `TauCeti.isMIntegralCurveOn_timeDependentFlowOf`: for a complete suspension, on the times where
   `X` is an autonomous field `v`, the curves of the flow are integral curves of `v`.
 * `TauCeti.contMDiff_timeDependentFlowOf`: for a complete suspension, the flow is jointly `C^n`
@@ -267,6 +271,31 @@ theorem timeDependentFlowOf_trans [T2Space M] [IsManifold I 1 M] [BoundarylessMa
   (timeDependentFlowOf_trans_of_mem hX
     (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))
     (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))).2
+
+/-- **Reversing time.** If the suspension of `X` is complete and `X'` is `X` run backwards from the
+time `θ`, `X' u = -X (θ - u)`, then flowing `X'` from time `s` to time `t` is flowing `X` from time
+`θ - s` to time `θ - t`. -/
+theorem timeDependentFlowOf_eq_timeDependentFlowOf_sub [T2Space M] [IsManifold I 1 M]
+    [BoundarylessManifold I M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {X' : ℝ → (x : M) → TangentSpace I x}
+    (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X' p.1 p.2⟩ : TangentBundle I M)))
+    {θ : ℝ} (hX'X : ∀ u y, X' u y = -X (θ - u) y) (s t : ℝ) :
+    timeDependentFlowOf X' s t = timeDependentFlowOf X (θ - s) (θ - t) := by
+  funext y
+  -- The curve of the flow of `X` through `y` at time `θ - s`, run backwards, solves the equation
+  -- of `X'`.
+  have hγ (u : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ timeDependentFlowOf X (θ - s) (θ - u) y) u
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (X' u (timeDependentFlowOf X (θ - s) (θ - u) y))) :=
+    (hasMFDerivAt_timeDependentFlowOf hX (mem_timeDependentFlowDomain.2
+      (hcomplete.mem_flowDomain _ _))).comp_const_sub.congr_mfderiv (by
+      -- Both derivatives send `1` to `-X (θ - u)` at the current point.
+      ext
+      exact (smul_neg (1 : ℝ) _).symm.trans (congrArg ((1 : ℝ) • ·) (hX'X _ _).symm))
+  simpa only [timeDependentFlowOf_self] using
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX' hγ s t
 
 /-- If the suspension is complete, then on the times where the time-dependent field `X` is an
 autonomous field `v`, the curves of its time-dependent flow are integral curves of `v`. -/

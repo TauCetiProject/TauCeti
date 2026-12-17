@@ -22,7 +22,11 @@ Cauchy problem `P u = f`, `u(·, 0) = g` on `ℝⁿ × [0, T]` is covariant: the
 translated coefficients and translated data `(f(· + v, ·), g(· + v))` is the translate of the
 solution (`TauCeti.ParabolicC2HolderSpace.euclideanInitialDataCLE_symm_translate`). When the
 coefficients are invariant under the translation, the solution operator commutes with it
-(`TauCeti.ParabolicC2HolderSpace.euclideanInitialDataCLE_symm_translate_of_invariant`).
+(`TauCeti.ParabolicC2HolderSpace.euclideanInitialDataCLE_symm_translate_of_invariant`). The same
+holds for the backward operator `P_back u = ∂ₜu + A·D_x²u + B·D_xu + C·u` and the solution operator
+of the terminal-value problem `P_back u = f`, `u(·, T) = g`
+(`TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE_symm_translate` and
+`TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE_symm_translate_of_invariant`).
 
 ## Main declarations
 
@@ -32,10 +36,14 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
   traces.
 * `parabolicOperatorL_translateLIE` and `euclideanParabolicOperatorL_translateLIE`: translating
   the coefficients and the solution translates the forcing.
+* `backwardParabolicOperatorL_translateLIE` and `euclideanBackwardParabolicOperatorL_translateLIE`:
+  the same for the backward operator.
 * `ellipticity_compIsometryEquivLIE`: translated coefficients stay uniformly elliptic.
 * `euclideanInitialDataCLE_symm_translate`: translation covariance of the solution operator.
 * `euclideanInitialDataCLE_symm_translate_of_invariant`: the solution operator commutes with
   translations that leave the coefficients invariant.
+* `euclideanTerminalDataCLE_symm_translate` and
+  `euclideanTerminalDataCLE_symm_translate_of_invariant`: the same for the terminal-value problem.
 
 ## References
 
@@ -196,6 +204,24 @@ theorem parabolicOperatorL_translateLIE (hα : α ≤ 1) (v : E)
   ext p
   simp
 
+/-- Translating the coefficient fields `A`, `B`, `C` and the map `u` translates
+`P_back u = ∂ₜu + A·D_x²u + B·D_xu + C·u`. -/
+@[simp]
+theorem backwardParabolicOperatorL_translateLIE (hα : α ≤ 1) (v : E)
+    (A : HolderSpace α (slab (E := E) a b) ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F))
+    (B : HolderSpace α (slab (E := E) a b) ((E →L[ℝ] F) →L[ℝ] F))
+    (C : HolderSpace α (slab (E := E) a b) (F →L[ℝ] F))
+    (u : ParabolicC2HolderSpace α E F hab) :
+    backwardParabolicOperatorL hα
+        (HolderSpace.compIsometryEquivLIE α _ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) A)
+        (HolderSpace.compIsometryEquivLIE α _ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) B)
+        (HolderSpace.compIsometryEquivLIE α _ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) C)
+        (translateLIE α F hab v u) =
+      HolderSpace.compIsometryEquivLIE α F (slabSpaceIsometryEquiv (IsometryEquiv.addRight v))
+        (backwardParabolicOperatorL hα A B C u) := by
+  ext p
+  simp
+
 end Translation
 
 section Euclidean
@@ -220,6 +246,27 @@ theorem euclideanParabolicOperatorL_translateLIE {t₀ t₁ : ℝ} {ht : t₀ < 
           (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) c) (translateLIE α ℝ ht v u) =
       HolderSpace.compIsometryEquivLIE α ℝ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v))
         (euclideanParabolicOperatorL hα a b c u) := by
+  ext p
+  simp
+
+/-- Translating the scalar coefficients `aⁱʲ`, `bⁱ`, `c` and the map `u` translates
+`P_back u = ∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u`. -/
+@[simp]
+theorem euclideanBackwardParabolicOperatorL_translateLIE {t₀ t₁ : ℝ} {ht : t₀ < t₁} (hα : α ≤ 1)
+    (v : EuclideanSpace ℝ ι)
+    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
+    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
+    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
+    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
+    euclideanBackwardParabolicOperatorL hα
+        (fun i j ↦ HolderSpace.compIsometryEquivLIE α ℝ
+          (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) (a i j))
+        (fun i ↦ HolderSpace.compIsometryEquivLIE α ℝ
+          (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) (b i))
+        (HolderSpace.compIsometryEquivLIE α ℝ
+          (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) c) (translateLIE α ℝ ht v u) =
+      HolderSpace.compIsometryEquivLIE α ℝ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v))
+        (euclideanBackwardParabolicOperatorL hα a b c u) := by
   ext p
   simp
 
@@ -290,6 +337,60 @@ theorem euclideanInitialDataCLE_symm_translate_of_invariant (v : EuclideanSpace 
           CkHolderSpace.translateLIE 2 α ℝ v g) =
       translateLIE α ℝ hT v ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
   have h := euclideanInitialDataCLE_symm_translate (hα₀ := hα₀) (hα₁ := hα₁) (hT := hT) (b := b)
+    (c := c) v ha f g
+  simpa only [ha_inv, hb_inv, hc_inv] using h
+
+/-- **Translation covariance of the terminal-value problem.** The solution of the terminal-value
+problem `P_back u = f(· + v, ·)`, `u(·, T) = g(· + v)` for the backward operator with translated
+coefficients `aⁱʲ(· + v, ·)`, `bⁱ(· + v, ·)`, `c(· + v, ·)` is the translate `u(· + v, ·)` of the
+solution of `P_back u = f`, `u(·, T) = g` for the original coefficients. -/
+theorem euclideanTerminalDataCLE_symm_translate (v : EuclideanSpace ℝ ι)
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    (f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
+    (euclideanTerminalDataCLE hα₀ hα₁ hT
+        (fun i j ↦ HolderSpace.compIsometryEquivLIE α ℝ
+          (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) (a i j))
+        (fun i ↦ HolderSpace.compIsometryEquivLIE α ℝ
+          (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) (b i))
+        (HolderSpace.compIsometryEquivLIE α ℝ
+          (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) c)
+        (ellipticity_compIsometryEquivLIE _ ha)).symm
+        (HolderSpace.compIsometryEquivLIE α ℝ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) f,
+          CkHolderSpace.translateLIE 2 α ℝ v g) =
+      translateLIE α ℝ hT v ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, euclideanTerminalDataCLE_apply,
+    euclideanBackwardParabolicOperatorL_translateLIE, spatialTraceL_translateLIE,
+    euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply,
+    spatialTraceL_euclideanTerminalDataCLE_symm_apply]
+
+/-- **The terminal-value solution operator commutes with translations leaving the coefficients
+invariant.** If `aⁱʲ(· + v, ·) = aⁱʲ`, `bⁱ(· + v, ·) = bⁱ` and `c(· + v, ·) = c`, then the solution
+of the terminal-value problem `P_back u = f(· + v, ·)`, `u(·, T) = g(· + v)` is the translate
+`u(· + v, ·)` of the solution of `P_back u = f`, `u(·, T) = g`. -/
+theorem euclideanTerminalDataCLE_symm_translate_of_invariant (v : EuclideanSpace ℝ ι)
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    (ha_inv : ∀ i j, HolderSpace.compIsometryEquivLIE α ℝ
+      (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) (a i j) = a i j)
+    (hb_inv : ∀ i, HolderSpace.compIsometryEquivLIE α ℝ
+      (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) (b i) = b i)
+    (hc_inv : HolderSpace.compIsometryEquivLIE α ℝ
+      (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) c = c)
+    (f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
+    (euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm
+        (HolderSpace.compIsometryEquivLIE α ℝ (slabSpaceIsometryEquiv (IsometryEquiv.addRight v)) f,
+          CkHolderSpace.translateLIE 2 α ℝ v g) =
+      translateLIE α ℝ hT v ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
+  have h := euclideanTerminalDataCLE_symm_translate (hα₀ := hα₀) (hα₁ := hα₁) (hT := hT) (b := b)
     (c := c) v ha f g
   simpa only [ha_inv, hb_inv, hc_inv] using h
 

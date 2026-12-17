@@ -15,7 +15,9 @@ morphism `n • 𝟙 X`, which is also the image of `n` in the endomorphism ring
 (`CategoryTheory.End.intCast_asHom`, `CategoryTheory.End.natCast_asHom`). It commutes with every
 morphism (`CategoryTheory.End.intCast_asHom_comp`, `CategoryTheory.End.natCast_asHom_comp`).
 An endomorphism that an isomorphism conjugates to multiplication by an integer is itself
-multiplication by that integer (`CategoryTheory.Iso.eq_zsmul_id_of_zsmul_id_comp_hom`).
+multiplication by that integer (`CategoryTheory.Iso.eq_zsmul_id_of_zsmul_id_comp_hom`), and two
+endomorphisms that an isomorphism intertwines are multiplication by the same integers
+(`CategoryTheory.Iso.eq_zsmul_id_iff_of_comp_hom_eq_hom_comp`).
 Multiplication by an integer vanishes on isomorphic objects simultaneously
 (`CategoryTheory.Iso.zsmul_id_eq_zero_iff`), and multiplication by `a` and by `b` are compatible
 with an isomorphism exactly when `b − a` kills its target
@@ -65,6 +67,14 @@ theorem Iso.eq_zsmul_id_of_zsmul_id_comp_hom {X Y : C} (e : X ≅ Y) (d : ℤ) {
     (h : (d • 𝟙 X) ≫ e.hom = e.hom ≫ g) : g = d • 𝟙 Y := by
   rw [← cancel_epi e.hom, ← h, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp,
     Category.comp_id]
+
+/-- If an isomorphism `e` intertwines endomorphisms `f` and `g`, `f ≫ e = e ≫ g`, then `f` is
+multiplication by an integer `c` exactly when `g` is. -/
+theorem Iso.eq_zsmul_id_iff_of_comp_hom_eq_hom_comp {X Y : C} (e : X ≅ Y) {f : X ⟶ X}
+    {g : Y ⟶ Y} (h : f ≫ e.hom = e.hom ≫ g) (c : ℤ) : f = c • 𝟙 X ↔ g = c • 𝟙 Y := by
+  refine ⟨fun hf ↦ e.eq_zsmul_id_of_zsmul_id_comp_hom c (hf ▸ h), fun hg ↦
+    e.symm.eq_zsmul_id_of_zsmul_id_comp_hom c ?_⟩
+  rw [Iso.symm_hom, ← hg, Iso.eq_inv_comp, ← reassoc_of% h, Iso.hom_inv_id, Category.comp_id]
 
 /-- Multiplication by an integer `m` vanishes on isomorphic objects simultaneously. -/
 theorem Iso.zsmul_id_eq_zero_iff {X Y : C} (e : X ≅ Y) (m : ℤ) : m • 𝟙 X = 0 ↔ m • 𝟙 Y = 0 := by

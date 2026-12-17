@@ -44,6 +44,11 @@ loop only changes by a reparametrization, contractibility of a periodic curve su
 change of time that carries one period onto another
 (`Function.Periodic.exists_nullhomotopic_comp_iff`).
 
+Running a periodic curve over `n` periods traces the `n`-th power of its loop over one period in
+the fundamental group (`Function.Periodic.fromPath_mk_loop_nsmul`): the loop over `n + 1` periods is
+a reparametrization of the loop over `n` periods followed by the loop over one more period
+(`Function.Periodic.loop_nsmul_succ_homotopic_trans`).
+
 Null-homotopy of a loop does not depend on its constant speed: a null-homotopic loop
 `g : AddCircle T → X`, run at speed `a ≠ 0` (backwards when `a < 0`), is the null-homotopic loop
 `t ↦ g (t * a)` on `AddCircle (T / |a|)` (`ContinuousMap.Nullhomotopic.exists_addCircle_comp_mul`).
@@ -67,6 +72,8 @@ Through the winding number (`AddCircle.windingNumber`), the loop `t ↦ n • (t
 * `ContinuousMap.nullhomotopic_addCircle_of_simplyConnectedSpace`: every continuous map from a
   circle `AddCircle p` with `0 < p` into a simply connected space is null-homotopic.
 * `Function.Periodic.loop`: the loop traced by a continuous periodic curve over one period.
+* `Function.Periodic.fromPath_mk_loop_nsmul`: the loop of a periodic curve over `n` periods is the
+  `n`-th power of its loop over one period.
 * `Function.Periodic.exists_nullhomotopic_iff_loop_homotopic_refl`: a continuous periodic curve is
   contractible exactly when its loop over a period is null-homotopic.
 * `Function.Periodic.exists_nullhomotopic_comp_iff`: contractibility of a periodic curve is
@@ -193,6 +200,71 @@ def loop (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) : Path (γ s) (γ 
 theorem loop_apply (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) (t : I) :
     hp.loop hγ s t = γ (s + t * p) :=
   (rfl)
+
+/-- The loop traced by a periodic curve over `n + 1` periods is homotopic to its loop over `n`
+periods followed by its loop over one period: it is a reparametrization of that concatenation,
+which runs the first `n` periods on the first half of the unit interval. -/
+theorem loop_nsmul_succ_homotopic_trans (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) (n : ℕ) :
+    ((hp.nsmul (n + 1)).loop hγ s).Homotopic (((hp.nsmul n).loop hγ s).trans (hp.loop hγ s)) := by
+  -- The reparametrization `g` runs `[0, 1 / 2]` onto `[0, n / (n + 1)]` and `[1 / 2, 1]` onto
+  -- `[n / (n + 1), 1]`, both linearly.
+  have hn : (0 : ℝ) < n + 1 := by positivity
+  let g : ℝ → ℝ := fun t ↦ (2 * n * min t (1 / 2) + 2 * max (t - 1 / 2) 0) / (n + 1)
+  have hmem (t : I) : g t ∈ I := by
+    have := t.property.1
+    have := t.property.2
+    refine ⟨by positivity, (div_le_one hn).2 ?_⟩
+    rcases le_total (t : ℝ) (1 / 2) with h | h
+    · rw [min_eq_left h, max_eq_right (by linarith)]
+      nlinarith
+    · rw [min_eq_right h, max_eq_left (by linarith)]
+      nlinarith
+  let f : I → I := fun t ↦ ⟨g t, hmem t⟩
+  have hf : Continuous f := by fun_prop
+  have hf₀ : f 0 = 0 := Subtype.ext (by simp [f, g])
+  have hf₁ : f 1 = 1 := Subtype.ext (by
+    simp only [f, g, Set.Icc.coe_one]
+    rw [min_eq_right (by norm_num), max_eq_left (by norm_num)]
+    field_simp
+    ring)
+  have heq : ((hp.nsmul (n + 1)).loop hγ s).reparam f hf hf₀ hf₁ =
+      ((hp.nsmul n).loop hγ s).trans (hp.loop hγ s) := by
+    ext t
+    simp only [Path.reparam, Path.coe_mk_mk, Path.trans_apply, Function.comp_apply, loop_apply, f,
+      g, nsmul_eq_mul]
+    split_ifs with h
+    · rw [min_eq_left h, max_eq_right (by linarith)]
+      congr 1
+      field_simp
+      push_cast
+      ring
+    · push Not at h
+      rw [min_eq_right h.le, max_eq_left (by linarith)]
+      -- On the second half the last period is shifted back by `n` periods.
+      have hshift := (hp.nsmul n) (s + (2 * t - 1) * p)
+      rw [nsmul_eq_mul] at hshift
+      rw [← hshift]
+      congr 1
+      field_simp
+      push_cast
+      ring
+  exact heq ▸ ⟨Path.Homotopy.reparam _ f hf hf₀ hf₁⟩
+
+/-- **The loop over `n` periods is the `n`-th power of the loop over one period.** For a continuous
+`p`-periodic curve `γ`, the loop `t ↦ γ (s + t * n p)` that it traces over `n` periods is, in the
+fundamental group at `γ s`, the `n`-th power of the loop `t ↦ γ (s + t * p)` over one period. -/
+theorem fromPath_mk_loop_nsmul (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) (n : ℕ) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk ((hp.nsmul n).loop hγ s)) =
+      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (hp.loop hγ s)) ^ n := by
+  induction n with
+  | zero =>
+    have h : (hp.nsmul 0).loop hγ s = Path.refl (γ s) := by
+      ext t
+      simp
+    rw [pow_zero, h, Path.Homotopic.Quotient.mk_refl, FundamentalGroup.one_def]
+  | succ n ih =>
+    rw [Path.Homotopic.Quotient.eq.2 (loop_nsmul_succ_homotopic_trans hp hγ s n),
+      Path.Homotopic.Quotient.mk_trans, pow_succ', ← ih, FundamentalGroup.mul_def]
 
 /-- **A periodic curve is contractible exactly when its loop over a period is.** For `0 < p`, the
 map `ℝ ⧸ pℤ → X` induced by a continuous `p`-periodic curve `γ` is null-homotopic exactly when

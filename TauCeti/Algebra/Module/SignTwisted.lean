@@ -305,13 +305,8 @@ theorem even_finrank_signTwisted_domRestrict_ker_inf {K : Type*} [Field K] [Modu
     (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
     (hφ : ∀ χ : G →+ ZMod 2, χ.domRestrict ι.ker ≠ φ) :
     Even (Module.finrank K ↥(signTwisted K (j.domRestrict ι.ker) φ ⊓ S)) := by
-  -- For `ι = 0` the cover is trivial and `φ` is the restriction of itself.
-  rcases eq_or_ne ι 0 with rfl | hι
-  · exact (hφ (φ.comp ((AddMonoidHom.id G).codRestrict _ fun g ↦ by simp)) (by ext; simp)).elim
-  obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
-  have h₁ : φ ⟨g₀ + g₀, ι.add_self_mem_ker_zmod_two g₀⟩ = 1 :=
-    ZMod.ne_zero_iff_eq_one.1 fun h ↦
-      ((AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two hg₀).2 h).elim fun χ hχ ↦ hφ χ hχ
+  obtain ⟨g₀, -, h₁⟩ :=
+    AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne hφ
   exact Module.End.even_finrank_of_mul_self_eq_neg_one hK (signTwistedTranslate_mul_self hS h₁)
 
 section Quotient
@@ -628,12 +623,8 @@ private theorem natCast_finrank_signTwisted_domRestrict_ker_inf {S : Submodule K
   · obtain ⟨χ, rfl⟩ := hψ
     have hset : {χ' : G →+ ZMod 2 | χ'.domRestrict ι.ker = χ.domRestrict ι.ker} = {χ, χ + ι} := by
       ext χ'
-      have hsub : χ'.domRestrict ι.ker = χ.domRestrict ι.ker ↔
-          (χ' - χ).domRestrict ι.ker = 0 := by
-        rw [← sub_eq_zero]
-        exact Iff.of_eq (congrArg (· = 0) (by ext; simp))
-      simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, hsub,
-        AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_iff_eq_add', add_zero]
+      rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι,
+        Set.mem_insert_iff, Set.mem_singleton_iff]
     have hne : χ ≠ χ + ι := fun h ↦ hι (by simpa using h)
     -- The two summands lie in the maps twisted along `ker ι`, so they are finite-dimensional.
     have h₁ : signTwisted K j χ ⊓ S ≤

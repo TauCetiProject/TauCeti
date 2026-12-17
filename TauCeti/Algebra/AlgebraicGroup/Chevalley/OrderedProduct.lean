@@ -144,12 +144,12 @@ theorem parameters_mem_of_list_prod_rootSubgroupPoints_mem
     have h := mul_pos (Nat.cast_pos.mpr hn : (0 : ℚ) < n) (hdegree γ hγ)
     rw [hdegreeℤ'] at h
     exact_mod_cast h
+  have hAll := kostantForm_chevalleySystem_smul_mem D.representation D.lattice
+    D.representation_mem_lattice D.isNilpotent_representation_rootGenerator
+  have hnil := isNilpotent_apply_ι_chevalleySystem D.representation
+    D.isNilpotent_representation_rootGenerator
   apply parameters_mem_of_list_prod_kostantRootSubgroupMatrix_mem
-    (t.chevalleySystem ht) (t.lieBasis ht).h D.representation D.lattice
-    (kostantForm_chevalleySystem_smul_mem D.representation D.lattice
-      D.representation_mem_lattice D.isNilpotent_representation_rootGenerator)
-    (isNilpotent_apply_ι_chevalleySystem D.representation
-      D.isNilpotent_representation_rootGenerator)
+    (t.chevalleySystem ht) (t.lieBasis ht).h D.representation D.lattice hAll hnil
     (b := D.basis) (wt := D.weight) (α := (t.simplyConnectedRootDatum ht).root)
     (degree := degreeℤ) D.isCartanWeightVector_basis
     (hl.map (t.simplyConnectedRootDatum ht).root.injective)
@@ -158,19 +158,13 @@ theorem parameters_mem_of_list_prod_rootSubgroupPoints_mem
     obtain ⟨m, w, hmw, hw⟩ := D.exists_isPrimitive_chevalleySystem_apply γ
     refine ⟨m, ?_⟩
     have heq : kostantRootOperator (t.chevalleySystem ht) (t.lieBasis ht).h
-        D.representation D.lattice
-        (kostantForm_chevalleySystem_smul_mem D.representation D.lattice
-          D.representation_mem_lattice D.isNilpotent_representation_rootGenerator) γ m = w := by
+        D.representation D.lattice hAll γ m = w := by
       apply Subtype.ext
       simpa only [coe_kostantRootOperator_apply] using hmw
     exact heq.symm ▸ hw
   · have hroot (γ : Fin t.numRoots) :
         kostantRootSubgroupMatrix (t.chevalleySystem ht) (t.lieBasis ht).h
-          D.representation D.lattice
-          (kostantForm_chevalleySystem_smul_mem D.representation D.lattice
-            D.representation_mem_lattice D.isNilpotent_representation_rootGenerator)
-          γ (isNilpotent_apply_ι_chevalleySystem D.representation
-            D.isNilpotent_representation_rootGenerator γ) D.basis
+          D.representation D.lattice hAll γ (hnil γ) D.basis
           ((AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).symm
             (Multiplicative.ofAdd (u γ))) =
           (D.rootSubgroupPoints γ A (Multiplicative.ofAdd (u γ)) :

@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.TensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Spectrum
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.ExternalTensor
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor.Density
 
 /-!
-# The intersection of `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)` lies in `H¹(V ⊠ W)`
+# `H¹(V ⊠ W)` is the intersection of `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)`
 
 Let `M` and `N` be closed manifolds with smooth Riemannian metrics, give `M × N` the product
 metric, and let `∇¹` and `∇²` be smooth metric connections on vector bundles `V → M` and `W → N`
@@ -22,20 +24,33 @@ of the amplifications `J₁ ⊗ 1` and `1 ⊗ J₂` of the value maps `J : H¹ �
 (`ContinuousLinearMap.rTensorCompletion`, `ContinuousLinearMap.lTensorCompletion`): the sections
 with one covariant derivative along `M`, respectively along `N`.
 
-This file shows that every `f` in both images is, through `U`, the value of a section in the
-Sobolev space `H¹(V ⊠ W)` of the external tensor product connection `∇¹ ⊠ ∇²`, with the norm
+This file shows that the Sobolev space `H¹(V ⊠ W)` of the external tensor product connection
+`∇¹ ⊠ ∇²` is the intersection of these two images,
+
+`U f ∈ H¹(V ⊠ W) ↔ f ∈ H¹(V) ⊗̂ L²(W) ∧ f ∈ L²(V) ⊗̂ H¹(W)`
+
+(`CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff`), with the norm
 identity
 
 `‖w‖²_{H¹(V ⊠ W)} + ‖w‖²_{L²} = ‖x‖²_{H¹(V) ⊗̂ L²(W)} + ‖y‖²_{L²(V) ⊗̂ H¹(W)}`
 
-for the representatives `x` and `y` of `f` in the two tensor products
-(`CovariantDerivative.SobolevH1.exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq`,
-`CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp`). This is one of
-the two inclusions of the comparison between `H¹(V ⊠ W)` and the common domain
-`(H¹(V) ⊗̂ L²(W)) ∩ (L²(V) ⊗̂ H¹(W))` of the amplified first order operators of the two factors;
-for functions, where both inclusions hold, the comparison is
-`TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`. The converse inclusion asks that the pure
-tensors `u ⊗ v` span a dense subspace of `H¹(V ⊠ W)`, and is not proved here.
+for the representatives `x` and `y` of `w` in the two tensor products
+(`CovariantDerivative.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`). Since
+`‖[w]‖_{L²} ≤ ‖w‖_{H¹}` (`CovariantDerivative.SobolevH1.norm_toLp_le`), the norm of `H¹(V ⊠ W)`
+and the norm `(‖x‖² + ‖y‖²)^{1/2}` of the intersection are equivalent, within a factor of `√2`.
+For amplifications `D_P ⊗ 1` and `1 ⊗ D_Q` of first order elliptic operators on the two factors,
+whose graph spaces are `H¹`, the intersection is their common domain, the domain of the external
+product `D_P ⊗ 1 + Γ ⊗ D_Q`. This is the bundle form of
+`TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff` and
+`TauCeti.Manifold.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq` for functions.
+
+The inclusion of `H¹(V ⊠ W)` in the intersection is
+`CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp` and
+`CovariantDerivative.SobolevH1.mem_range_lTensorCompletion_of_mem_range_toLp`. This file proves the
+converse, with the norm identity
+(`CovariantDerivative.SobolevH1.exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq`), and the norm
+identity then holds for every `w`, since the value map of `H¹(V ⊠ W)` is injective for the metric
+connection `∇¹ ⊠ ∇²`.
 
 ## The argument
 
@@ -52,6 +67,16 @@ coordinates `a i j = ⟪b i ⊗ b' j, f⟫`, the hypotheses on `f` say that `∑
 `H¹(V ⊠ W)`, with squared norms `μ i + ν j + 1`. So the expansion `w = ∑ a i j (u i ⊗ v j)`
 converges in `H¹(V ⊠ W)` exactly because `∑ (μ i + ν j + 1) (a i j)²` is finite, its value is
 `U f`, and its squared norm is that sum, which is `‖x‖² + ‖y‖² - ‖f‖²`.
+
+## Main results
+
+* `CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff`: `H¹(V ⊠ W)`
+  is the intersection of `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)` inside
+  `L²(V ⊠ W) = L²(V) ⊗̂ L²(W)`.
+* `CovariantDerivative.SobolevH1.exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq`: a common element
+  of the two tensor products is the value of an element of `H¹(V ⊠ W)`, with the norm identity.
+* `CovariantDerivative.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`: the norm of
+  `H¹(V ⊠ W)` in terms of the norms of the two tensor products.
 
 ## References
 
@@ -214,13 +239,9 @@ theorem exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq (hcov₁ : cov₁.IsMetri
   have hJu' (i : s) : toLp cov₁ (u i) = b i := by rw [hJu, hb]
   have hJv' (j : t) : toLp cov₂ (v j) = b' j := by rw [hJv, hb']
   have hu (i : s) (z : cov₁.SobolevH1) : ⟪u i, z⟫_ℝ = (μ i + 1) * ⟪b i, toLp cov₁ z⟫_ℝ := by
-    have h := hQ i z
-    rw [energyForm_apply, hJu'] at h
-    linear_combination h
+    rw [inner_eq_add_one_mul_inner_toLp (hQ i) z, hJu']
   have hv (j : t) (z : cov₂.SobolevH1) : ⟪v j, z⟫_ℝ = (ν j + 1) * ⟪b' j, toLp cov₂ z⟫_ℝ := by
-    have h := hQ' j z
-    rw [energyForm_apply, hJv'] at h
-    linear_combination h
+    rw [inner_eq_add_one_mul_inner_toLp (hQ' j) z, hJv']
   set f := (toLp cov₁).rTensorCompletion _ x
   set B := b.tensorProduct b'
   set U := (LpSection.completedTensorProdEquiv (𝕜 := ℝ) (F := F) (V := V) (G := G) (W := W)
@@ -246,31 +267,57 @@ theorem exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq (hcov₁ : cov₁.IsMetri
     refine (hw.mapL (toLp _)).unique ?_
     convert U.toContinuousLinearEquiv.toContinuousLinearMap.hasSum (B.hasSum_repr f) using 1
     · funext p
-      simp [U, B, toLp_externalTensor, hJu', hJv', HilbertBasis.tensorProduct_apply',
-        LpSection.completedTensorProdEquiv_coe_tmul, HilbertBasis.repr_apply_apply]
+      simp [U, B, toLp_externalTensor_eq_mapₗᵢ_tensorProduct hJu' hJv',
+        HilbertBasis.repr_apply_apply]
     · simp
   refine ⟨w, hwf, ?_⟩
   rw [hnorm.unique hkf, hwf, U.norm_map]
   ring
 
-/-- **`H¹(V ⊠ W)` contains the intersection of `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)`.** For metric
-connections on bundles over closed manifolds, if `f ∈ L²(V) ⊗̂ L²(W)` lies both in the range of
-the amplification `J₁ ⊗ 1` of the value map of `H¹(V)` and in that of the amplification `1 ⊗ J₂`
-of the value map of `H¹(W)`, then the section `U f` of `V ⊠ W`, where `U` sends `s ⊗ t` to
-`(x, y) ↦ s x ⊗ t y`, lies in `H¹(V ⊠ W)` for the external tensor product connection. -/
-theorem castₗᵢ_completedTensorProdEquiv_mem_range_toLp (hcov₁ : cov₁.IsMetricCompatible)
+/-- **`H¹(V ⊠ W)` is the intersection of `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)`.** Let `∇¹`
+and `∇²` be smooth metric connections on vector bundles `V → M` and `W → N` with smooth fibre
+metrics over closed Riemannian manifolds, and identify `L²(V ⊠ W)` with `L²(V) ⊗̂ L²(W)` through
+the unitary `U` sending `s ⊗ t` to `(x, y) ↦ s x ⊗ t y`. Then `U f` is the value of an element of
+`H¹(V ⊠ W)`, for the external tensor product connection, if and only if `f` lies both in the range
+of the amplification `J₁ ⊗ 1` of the value map of `H¹(V)` and in that of the amplification
+`1 ⊗ J₂` of the value map of `H¹(W)`. -/
+theorem castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff (hcov₁ : cov₁.IsMetricCompatible)
     (hcov₂ : cov₂.IsMetricCompatible)
     {f : Completion (LpSection ℝ F V 2 (riemannianVolume I M) ⊗[ℝ]
-      LpSection ℝ G W 2 (riemannianVolume J N))}
-    (h₁ : f ∈ Set.range ((toLp cov₁).rTensorCompletion (LpSection ℝ G W 2 (riemannianVolume J N))))
-    (h₂ : f ∈ Set.range
-      ((toLp cov₂).lTensorCompletion (LpSection ℝ F V 2 (riemannianVolume I M)))) :
+      LpSection ℝ G W 2 (riemannianVolume J N))} :
     LpSection.castₗᵢ riemannianVolume_prod.symm (LpSection.completedTensorProdEquiv f) ∈
-      Set.range (toLp (cov₁.externalTensor cov₂)) := by
-  obtain ⟨x, rfl⟩ := h₁
-  obtain ⟨y, hy⟩ := h₂
+        Set.range (toLp (cov₁.externalTensor cov₂)) ↔
+      f ∈ Set.range ((toLp cov₁).rTensorCompletion (LpSection ℝ G W 2 (riemannianVolume J N))) ∧
+        f ∈ Set.range
+          ((toLp cov₂).lTensorCompletion (LpSection ℝ F V 2 (riemannianVolume I M))) := by
+  refine ⟨fun hf ↦ ⟨mem_range_rTensorCompletion_of_mem_range_toLp cov₁ cov₂ hcov₁ hcov₂ hf,
+    mem_range_lTensorCompletion_of_mem_range_toLp cov₁ cov₂ hcov₁ hcov₂ hf⟩, ?_⟩
+  rintro ⟨⟨x, rfl⟩, y, hy⟩
   obtain ⟨w, hw, -⟩ := exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq hcov₁ hcov₂ x y hy.symm
   exact ⟨w, hw⟩
+
+/-- **The norm of `H¹(V ⊠ W)`.** Let `∇¹` and `∇²` be smooth metric connections on vector bundles
+`V → M` and `W → N` with smooth fibre metrics over closed Riemannian manifolds, and identify
+`L²(V ⊠ W)` with `L²(V) ⊗̂ L²(W)` through the unitary `U` sending `s ⊗ t` to
+`(x, y) ↦ s x ⊗ t y`. If `w ∈ H¹(V ⊠ W)`, for the external tensor product connection, has the
+representatives `x ∈ H¹(V) ⊗̂ L²(W)` and `y ∈ L²(V) ⊗̂ H¹(W)`, that is, the value of `w` is the
+image under `U` of the amplified values of `x` and of `y`, then
+`‖w‖²_{H¹} + ‖w‖²_{L²} = ‖x‖² + ‖y‖²`. -/
+theorem norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq (hcov₁ : cov₁.IsMetricCompatible)
+    (hcov₂ : cov₂.IsMetricCompatible) (w : (cov₁.externalTensor cov₂).SobolevH1)
+    {x : Completion (cov₁.SobolevH1 ⊗[ℝ] LpSection ℝ G W 2 (riemannianVolume J N))}
+    {y : Completion (LpSection ℝ F V 2 (riemannianVolume I M) ⊗[ℝ] cov₂.SobolevH1)}
+    (hx : LpSection.castₗᵢ riemannianVolume_prod.symm
+      (LpSection.completedTensorProdEquiv ((toLp cov₁).rTensorCompletion _ x)) = toLp _ w)
+    (hy : LpSection.castₗᵢ riemannianVolume_prod.symm
+      (LpSection.completedTensorProdEquiv ((toLp cov₂).lTensorCompletion _ y)) = toLp _ w) :
+    ‖w‖ ^ 2 + ‖toLp _ w‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
+  -- The two representatives have the same value, so they give an element of `H¹(V ⊠ W)` with the
+  -- norm identity, which is `w` since the value map is injective.
+  obtain ⟨w', hw', hnorm⟩ := exists_toLp_eq_and_norm_sq_add_norm_toLp_sq_eq hcov₁ hcov₂ x y
+    (LpSection.completedTensorProdEquiv.injective
+      ((LpSection.castₗᵢ riemannianVolume_prod.symm).injective (hx.trans hy.symm)))
+  rwa [toLp_injective (hcov₁.externalTensor hcov₂) (hw'.trans hx)] at hnorm
 
 end SobolevH1
 

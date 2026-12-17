@@ -31,7 +31,12 @@ proves:
   (`TauCeti.mfderiv_mgradient_comp_subtypeVal_scalarRegularSublevel`);
 * `j` preserves the lengths of `C¹` curves, so `d_N(j x, j y) ≤ d_D(x, y)`
   (`TauCeti.pathELength_subtypeVal_comp_scalarRegularSublevel`,
-  `TauCeti.riemannianEDist_le_scalarRegularSublevel`).
+  `TauCeti.riemannianEDist_le_scalarRegularSublevel`);
+* the Riemannian manifold `D` does not depend on the function defining it: if
+  `{f ≤ a} = {f' ≤ a'}` for a second smooth `f'` with regular value `a'`, the identity of points is
+  a Riemannian isometry between the two structures
+  (`TauCeti.scalarRegularSublevelRiemannianIsometryOfEq`). So the boundary geometry of `D`, such as
+  its second fundamental form and its convexity, may be computed from any defining function.
 
 The metric-free facts about `D` live with the topology of regular sublevels: `a - f` is a global
 boundary defining function of `D` (`TauCeti.isBoundaryDefiningFunctionOn_scalarRegularSublevel`),
@@ -181,5 +186,102 @@ theorem riemannianEDist_le_scalarRegularSublevel (x y : {x | f x ≤ a}) :
   letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
     ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
   (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn).riemannianEDist_le x y
+
+section OfEq
+
+variable {f' : N → ℝ} {a' : ℝ} (hf' : ContMDiff I 𝓘(ℝ) ∞ f')
+  (hreg' : IsRegularValue I 𝓘(ℝ) f' a') (h : {x | f x ≤ a} = {x | f' x ≤ a'})
+
+/-- **A regular domain does not depend on its defining function.** If the smooth functions `f` and
+`f'` with regular values `a` and `a'` have the same sublevel `{f ≤ a} = {f' ≤ a'}`, then the
+identity of points is a Riemannian isometry from the regular sublevel built from `f` onto the one
+built from `f'`, each with its atlas and its pulled-back metric. Its underlying diffeomorphism is
+`TauCeti.scalarRegularSublevelDiffeomorphOfEq`. -/
+def scalarRegularSublevelRiemannianIsometryOfEq :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI := scalarRegularSublevelChartedSpace (hf'.of_le ENat.LEInfty.out) hreg' hn
+    haveI := isManifold_scalarRegularSublevel hreg' hn ENat.LEInfty.out hf'
+    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+    letI : RiemannianBundle (fun x : {x | f' x ≤ a'} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf' hreg' hn).toRiemannianMetric⟩
+    RiemannianIsometry (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) {x | f x ≤ a} {x | f' x ≤ a'} :=
+  letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+  haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  letI := scalarRegularSublevelChartedSpace (hf'.of_le ENat.LEInfty.out) hreg' hn
+  haveI := isManifold_scalarRegularSublevel hreg' hn ENat.LEInfty.out hf'
+  letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+    ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+  letI : RiemannianBundle (fun x : {x | f' x ≤ a'} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+    ⟨(scalarRegularSublevelMetric hf' hreg' hn).toRiemannianMetric⟩
+  let Φ := scalarRegularSublevelDiffeomorphOfEq hreg hn hreg' ENat.LEInfty.out hf hf' h
+  -- The inclusion of the `f'`-sublevel composed with `Φ` is the inclusion of the `f`-sublevel,
+  -- and both inclusions are local Riemannian isometries.
+  have hcomp : (Subtype.val : {x | f' x ≤ a'} → N) ∘ Φ = Subtype.val :=
+    funext (coe_scalarRegularSublevelDiffeomorphOfEq_apply hreg hn hreg' ENat.LEInfty.out hf hf' h)
+  have hΦ : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ :=
+    .of_comp_left (hcomp ▸ isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn)
+      (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf' hreg' hn) Φ.contMDiff
+  { toDiffeomorph := Φ
+    inner_mfderiv' := hΦ.inner_mfderiv }
+
+/-- The underlying diffeomorphism of `TauCeti.scalarRegularSublevelRiemannianIsometryOfEq` is
+`TauCeti.scalarRegularSublevelDiffeomorphOfEq`. -/
+@[simp]
+theorem toDiffeomorph_scalarRegularSublevelRiemannianIsometryOfEq :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI := scalarRegularSublevelChartedSpace (hf'.of_le ENat.LEInfty.out) hreg' hn
+    haveI := isManifold_scalarRegularSublevel hreg' hn ENat.LEInfty.out hf'
+    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+    letI : RiemannianBundle (fun x : {x | f' x ≤ a'} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf' hreg' hn).toRiemannianMetric⟩
+    (scalarRegularSublevelRiemannianIsometryOfEq hf hreg hn hf' hreg' h).toDiffeomorph =
+      scalarRegularSublevelDiffeomorphOfEq hreg hn hreg' ENat.LEInfty.out hf hf' h :=
+  (rfl)
+
+/-- The Riemannian isometry `TauCeti.scalarRegularSublevelRiemannianIsometryOfEq` is the identity on
+points. -/
+@[simp]
+theorem coe_scalarRegularSublevelRiemannianIsometryOfEq_apply (x : {x | f x ≤ a}) :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI := scalarRegularSublevelChartedSpace (hf'.of_le ENat.LEInfty.out) hreg' hn
+    haveI := isManifold_scalarRegularSublevel hreg' hn ENat.LEInfty.out hf'
+    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+    letI : RiemannianBundle (fun x : {x | f' x ≤ a'} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf' hreg' hn).toRiemannianMetric⟩
+    (scalarRegularSublevelRiemannianIsometryOfEq hf hreg hn hf' hreg' h x : N) = x :=
+  coe_scalarRegularSublevelDiffeomorphOfEq_apply hreg hn hreg' ENat.LEInfty.out hf hf' h x
+
+/-- The inverse of the Riemannian isometry `TauCeti.scalarRegularSublevelRiemannianIsometryOfEq` is
+the identity on points. -/
+@[simp]
+theorem coe_scalarRegularSublevelRiemannianIsometryOfEq_symm_apply (x : {x | f' x ≤ a'}) :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI := scalarRegularSublevelChartedSpace (hf'.of_le ENat.LEInfty.out) hreg' hn
+    haveI := isManifold_scalarRegularSublevel hreg' hn ENat.LEInfty.out hf'
+    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+    letI : RiemannianBundle (fun x : {x | f' x ≤ a'} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf' hreg' hn).toRiemannianMetric⟩
+    ((scalarRegularSublevelRiemannianIsometryOfEq hf hreg hn hf' hreg' h).symm x : N) = x := by
+  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  let := scalarRegularSublevelChartedSpace (hf'.of_le ENat.LEInfty.out) hreg' hn
+  have := isManifold_scalarRegularSublevel hreg' hn ENat.LEInfty.out hf'
+  let : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+    ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+  let : RiemannianBundle (fun x : {x | f' x ≤ a'} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+    ⟨(scalarRegularSublevelMetric hf' hreg' hn).toRiemannianMetric⟩
+  rw [RiemannianIsometry.coe_symm, toDiffeomorph_scalarRegularSublevelRiemannianIsometryOfEq]
+  exact
+    coe_scalarRegularSublevelDiffeomorphOfEq_symm_apply hreg hn hreg' ENat.LEInfty.out hf hf' h x
+
+end OfEq
 
 end TauCeti

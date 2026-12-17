@@ -43,8 +43,11 @@ The radial factorization comes from the polar-coordinate formula
 ## Main results
 
 * `TauCeti.Probability.support_uniformSphereMeasure`: the uniform sphere law has full support.
+* `Continuous.integrable_uniformSphereMeasure`: continuous functions are integrable on the
+  sphere.
 * `LinearIsometryEquiv.map_uniformSphereMeasure`: invariance under linear isometric
-  equivalences.
+  equivalences, and `LinearIsometryEquiv.integral_comp_uniformSphereMeasure`, the corresponding
+  change of variables for integrals.
 * `TauCeti.Probability.integral_coe_uniformSphereMeasure`: the embedded mean is zero.
 * `TauCeti.Probability.map_sphereDirection_prod_norm_withDensity`: the joint law of direction
   and radius of a finite radial density is the product of the uniform law and the radius law.
@@ -143,6 +146,14 @@ instance isFiniteMeasure_uniformSphereMeasure : IsFiniteMeasure (uniformSphereMe
     infer_instance
   · infer_instance
 
+/-- A continuous function on `E`, restricted to the unit sphere, is integrable for the uniform
+law on the sphere. -/
+theorem _root_.Continuous.integrable_uniformSphereMeasure {G : Type*} [NormedAddCommGroup G]
+    {g : E → G} (hg : Continuous g) :
+    Integrable (fun x : sphere (0 : E) 1 ↦ g x) (uniformSphereMeasure E) :=
+  (hg.comp continuous_subtypeVal).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
+
 /-- The exponential of every real linear observable of a uniform sphere point is integrable. -/
 theorem integrable_exp_inner_uniformSphereMeasure (η : E) :
     Integrable (fun x : sphere (0 : E) 1 ↦ Real.exp ⟪η, (x : E)⟫_ℝ) (uniformSphereMeasure E) := by
@@ -177,6 +188,21 @@ theorem map_uniformSphereMeasure (f : E ≃ₗᵢ[ℝ] F) :
     f.measurePreserving.map_eq, toSphere_volume_apply_univ, toSphere_volume_apply_univ,
     f.toLinearEquiv.finrank_eq]
   exact (f.continuous.measurable.subtype_map _).aemeasurable
+
+/-- **Change of variables on the sphere under a linear isometry.** Integrating `g ∘ f` against
+the uniform law on the sphere of `E` is integrating `g` against the uniform law on the sphere
+of `F`. No integrability or measurability of `g` is needed. -/
+theorem integral_comp_uniformSphereMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (f : E ≃ₗᵢ[ℝ] F) (g : F → G) :
+    ∫ x : sphere (0 : E) 1, g (f x) ∂uniformSphereMeasure E =
+      ∫ y : sphere (0 : F) 1, g y ∂uniformSphereMeasure F := by
+  let e : sphere (0 : E) 1 ≃ᵐ sphere (0 : F) 1 :=
+    (f.toHomeomorph.subtype fun x ↦ by simp).toMeasurableEquiv
+  -- The measurable equivalence `e` is `f` restricted to the spheres, by construction.
+  have he : (⇑e : sphere (0 : E) 1 → sphere (0 : F) 1) =
+      Subtype.map f fun x hx ↦ by simpa using hx := (rfl)
+  rw [← f.map_uniformSphereMeasure, ← he, integral_map_equiv, he]
+  simp only [Subtype.map_coe]
 
 end LinearIsometryEquiv
 

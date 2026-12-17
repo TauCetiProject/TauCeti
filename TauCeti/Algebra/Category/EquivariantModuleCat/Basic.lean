@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.End
+public import Mathlib.CategoryTheory.Adjunction.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Action
 
 /-!
@@ -354,6 +355,24 @@ theorem equivalenceModuleSkewMonoidAlgebra_functor :
 @[simp]
 theorem equivalenceModuleSkewMonoidAlgebra_inverse :
     (equivalenceModuleSkewMonoidAlgebra.{v} A Γ).inverse = ofModuleSkewMonoidAlgebra A Γ :=
+  (rfl)
+
+variable (A Γ) in
+/-- The skew monoid algebra comparison as an adjunction between the named functors. -/
+def adjunctionModuleSkewMonoidAlgebra :
+    toModuleSkewMonoidAlgebra.{v} A Γ ⊣ ofModuleSkewMonoidAlgebra.{v} A Γ :=
+  (equivalenceModuleSkewMonoidAlgebra A Γ).toAdjunction
+
+/-- The adjunction unit at an equivariant module is the canonical round-trip comparison. -/
+@[simp] theorem adjunctionModuleSkewMonoidAlgebra_unit_app
+    (X : EquivariantModuleCat.{v} A Γ) :
+    (adjunctionModuleSkewMonoidAlgebra A Γ).unit.app X = (unitIso X).hom :=
+  (rfl)
+
+/-- The adjunction counit at a skew monoid algebra module is the canonical round-trip comparison. -/
+@[simp] theorem adjunctionModuleSkewMonoidAlgebra_counit_app
+    (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (adjunctionModuleSkewMonoidAlgebra A Γ).counit.app M = (counitIso M).hom :=
   (rfl)
 
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=

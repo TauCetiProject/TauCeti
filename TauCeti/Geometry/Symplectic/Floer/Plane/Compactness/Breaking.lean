@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The Floer cylinder breaking off at the end of PSS planes in a closed manifold
@@ -125,12 +126,8 @@ private theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_
   -- The half-strip lies in the band `(max T₀ 2 - R, ∞) × (0, 1)` up to a null set.
   have hsub : Ici (max T₀ 2 - R + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume]
       Ioi (max T₀ 2 - R) ×ˢ Ioo (0 : ℝ) (0 + 1) := by
-    have h : Ici (max T₀ 2 - R + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume]
-        Ioi (max T₀ 2 - R) ×ˢ Ico (0 : ℝ) 1 :=
-      Eventually.of_forall fun y (hy : y ∈ Ici (max T₀ 2 - R + 1) ×ˢ Ico (0 : ℝ) 1) ↦
-        ⟨mem_Ioi.2 (by linarith [mem_Ici.1 hy.1]), hy.2⟩
     rw [zero_add]
-    exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
+    exact Ici_prod_Ico_ae_le_Ioi_prod_Ioo (lt_add_one _) 0 1
   have hnn := (ae_restrict_iff' (measurableSet_Ioi.prod measurableSet_Ioo)).2
     (ae_of_all volume fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ _) ((hend 0).2.1 y hy))
   exact ⟨fun z hz ↦ (hend (z.2 - 1 / 2)).2.1 z

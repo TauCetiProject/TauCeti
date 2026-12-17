@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
+import TauCeti.Topology.Frontier
 
 /-!
 # Weak maximum principles with a variable ellipticity function
@@ -38,6 +39,11 @@ This file proves:
   nonnegative bound for `f` on `frontier K` bounds `f` on `K`;
 * **the comparison principle** and **uniqueness for the Dirichlet problem** for
   `L u - c u` (Gilbarg–Trudinger, Corollary 3.3);
+* the same four principles in Gilbarg–Trudinger's form, on a bounded open set `Ω` for
+  `f ∈ C²(Ω) ∩ C⁰(closure Ω)`, with every hypothesis imposed on `Ω` only and the boundary values
+  taken on `frontier Ω`: the theorems with the suffix `_of_isOpen`, for instance
+  `TauCeti.PDE.le_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_le_frontier_of_isOpen`. The
+  principles on `K` are their case `Ω = interior K`;
 * **the a priori bound** (Gilbarg–Trudinger, Theorem 3.7): if `|L f - c f| ≤ F λ` in the interior
   of `K`, that is `sup |L f - c f| / λ ≤ F`, then
   `sup_K |f| ≤ sup_{frontier K} |f| + (exp ((β + 1) diam K) - 1) F`, with a constant depending
@@ -86,6 +92,36 @@ private theorem one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_l
 
 variable [Nonempty ι]
 
+/-- **The weak maximum principle with a variable ellipticity function on a bounded open set.** Let
+`Ω` be a bounded open set, and on `Ω` let `λ > 0` be a function with `λ ‖ξ‖² ≤ ξᵀ a ξ`, let
+`‖b‖ ≤ β λ` and `c ≥ 0`. If `f` is continuous on `closure Ω`, `C²` on `Ω`, and satisfies
+`c f ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf` there, then every nonnegative bound `m` for `f` on `frontier Ω`
+bounds `f` on `closure Ω` (Gilbarg–Trudinger, Corollary 3.2, for `f ∈ C²(Ω) ∩ C⁰(closure Ω)`). -/
+theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f lam : EuclideanSpace ℝ ι → ℝ} {β m : ℝ} (hlam : ∀ ⦃x⦄, x ∈ Ω → 0 < lam x)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β * lam x) (hc : ∀ ⦃x⦄, x ∈ Ω → 0 ≤ c x)
+    (hm : 0 ≤ m) (hcont : ContinuousOn f (closure Ω)) (hcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x)
+    (hsub : ∀ ⦃x⦄, x ∈ Ω → c x * f x ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier Ω → f x ≤ m) :
+    ∀ ⦃x⦄, x ∈ closure Ω → f x ≤ m :=
+  le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen
+    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
+    (c := fun x ↦ (lam x)⁻¹ * c x) hΩo hΩ one_pos
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).1)
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).2)
+    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hm hcont hcd
+    (fun x hx ↦ by
+      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, mul_assoc]
+      exact mul_le_mul_of_nonneg_left (hsub hx) (inv_nonneg.2 (hlam hx).le))
+    hbdry
+
 /-- **The weak maximum principle with a variable ellipticity function.** Let `K` be compact, and
 on its interior let `λ > 0` be a function with `λ ‖ξ‖² ≤ ξᵀ a ξ`, let `‖b‖ ≤ β λ` and `c ≥ 0`. If
 `f` is continuous on `K`, `C²` on its interior, and satisfies `c f ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf`
@@ -103,17 +139,37 @@ theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
     ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
-  le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier (a := fun x ↦ (lam x)⁻¹ • a x)
-    (b := fun x ↦ (lam x)⁻¹ • b x) (c := fun x ↦ (lam x)⁻¹ * c x) hK one_pos
-    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
-      (ha hx) (hb hx)).1)
-    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
-      (ha hx) (hb hx)).2)
-    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hm hcont hcd
-    (fun x hx ↦ by
-      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (hsub hx) (inv_nonneg.2 (hlam hx).le))
-    hbdry
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul_of_isOpen
+      isOpen_interior (hK.isBounded.subset interior_subset) hlam ha hb hc hm
+      (hcont.mono hK.isClosed.closure_interior_subset) hcd hsub) hbdry
+
+/-- **The weak maximum principle without zeroth-order term on a bounded open set.** Let `Ω` be a
+bounded open set, and on `Ω` let `λ > 0` be a function with `λ ‖ξ‖² ≤ ξᵀ a ξ` and let
+`‖b‖ ≤ β λ`. If `f` is continuous on `closure Ω`, `C²` on `Ω`, and satisfies
+`0 ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf` there, then every bound `m` for `f` on `frontier Ω`, of either sign,
+bounds `f` on `closure Ω` (Gilbarg–Trudinger, Theorem 3.1, for `f ∈ C²(Ω) ∩ C⁰(closure Ω)`). -/
+theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_le_frontier_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f lam : EuclideanSpace ℝ ι → ℝ} {β m : ℝ} (hlam : ∀ ⦃x⦄, x ∈ Ω → 0 < lam x)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β * lam x) (hcont : ContinuousOn f (closure Ω))
+    (hcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x)
+    (hsub : ∀ ⦃x⦄, x ∈ Ω → 0 ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier Ω → f x ≤ m) :
+    ∀ ⦃x⦄, x ∈ closure Ω → f x ≤ m := by
+  intro x hx
+  -- Without a zeroth-order term, `f - m` is a subsolution with the nonnegative bound `0`.
+  have hd : fderiv ℝ (fun y ↦ f y - m) = fderiv ℝ f := funext fun _ ↦ fderiv_sub_const m
+  have h := le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul_of_isOpen
+    (f := fun y ↦ f y - m) (c := 0) (m := 0) hΩo hΩ hlam ha hb (fun _ _ ↦ le_rfl) le_rfl
+    (hcont.sub continuousOn_const) (fun y hy ↦ (hcd hy).sub contDiffAt_const)
+    (fun y hy ↦ by simpa only [hd, Pi.zero_apply, zero_mul] using hsub hy)
+    (fun y hy ↦ sub_nonpos.mpr (hbdry hy)) hx
+  exact sub_nonpos.mp h
 
 /-- **The weak maximum principle without zeroth-order term.** Let `K` be compact, and on its
 interior let `λ > 0` be a function with `λ ‖ξ‖² ≤ ξᵀ a ξ` and let `‖b‖ ≤ β λ`. If `f` is
@@ -131,16 +187,45 @@ theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_le_frontier
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  intro x hx
-  -- Without a zeroth-order term, `f - m` is a subsolution with the nonnegative bound `0`.
-  have hd : fderiv ℝ (fun y ↦ f y - m) = fderiv ℝ f := funext fun _ ↦ fderiv_sub_const m
-  have h := le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul
-    (f := fun y ↦ f y - m) (c := 0) (m := 0) hK hlam ha hb (fun _ _ ↦ le_rfl) le_rfl
-    (hcont.sub continuousOn_const) (fun y hy ↦ (hcd hy).sub contDiffAt_const)
-    (fun y hy ↦ by simpa only [hd, Pi.zero_apply, zero_mul] using hsub hy)
-    (fun y hy ↦ sub_nonpos.mpr (hbdry hy)) hx
-  exact sub_nonpos.mp h
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_sum_mul_fderiv_fderiv_add_fderiv_nonneg_le_frontier_of_isOpen isOpen_interior
+      (hK.isBounded.subset interior_subset) hlam ha hb
+      (hcont.mono hK.isClosed.closure_interior_subset) hcd hsub) hbdry
+
+/-- **The comparison principle with a variable ellipticity function on a bounded open set.**
+Write `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu - c u` with `a`, `b`, `c` and `λ` as in
+`le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul_of_isOpen`. If `f` and
+`g` are continuous on `closure Ω` and `C²` on `Ω`, `L g ≤ L f` there and `f ≤ g` on
+`frontier Ω`, then `f ≤ g` on `closure Ω`. -/
+theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f g lam : EuclideanSpace ℝ ι → ℝ} {β : ℝ} (hlam : ∀ ⦃x⦄, x ∈ Ω → 0 < lam x)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β * lam x) (hc : ∀ ⦃x⦄, x ∈ Ω → 0 ≤ c x)
+    (hfcont : ContinuousOn f (closure Ω)) (hgcont : ContinuousOn g (closure Ω))
+    (hfcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x) (hgcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 g x)
+    (hL : ∀ ⦃x⦄, x ∈ Ω →
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier Ω → f x ≤ g x) :
+    ∀ ⦃x⦄, x ∈ closure Ω → f x ≤ g x :=
+  le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen
+    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
+    (c := fun x ↦ (lam x)⁻¹ * c x) hΩo hΩ one_pos
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).1)
+    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
+      (ha hx) (hb hx)).2)
+    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hfcont hgcont hfcd hgcd
+    (fun x hx ↦ by
+      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, sum_smul_mul_fderiv_fderiv_add_fderiv_smul,
+        mul_assoc, mul_assoc, ← mul_sub, ← mul_sub]
+      exact mul_le_mul_of_nonneg_left (hL hx) (inv_nonneg.2 (hlam hx).le))
+    hbdry
 
 /-- **The comparison principle with a variable ellipticity function.** Write
 `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu - c u` with `a`, `b`, `c` and `λ` as in
@@ -164,19 +249,36 @@ theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ g x) :
     ∀ ⦃x⦄, x ∈ K → f x ≤ g x :=
-  le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier
-    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
-    (c := fun x ↦ (lam x)⁻¹ * c x) hK one_pos
-    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
-      (ha hx) (hb hx)).1)
-    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
-      (ha hx) (hb hx)).2)
-    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hfcont hgcont hfcd hgcd
-    (fun x hx ↦ by
-      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, sum_smul_mul_fderiv_fderiv_add_fderiv_smul,
-        mul_assoc, mul_assoc, ← mul_sub, ← mul_sub]
-      exact mul_le_mul_of_nonneg_left (hL hx) (inv_nonneg.2 (hlam hx).le))
-    hbdry
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul_of_isOpen
+      isOpen_interior (hK.isBounded.subset interior_subset) hlam ha hb hc
+      (hfcont.mono hK.isClosed.closure_interior_subset)
+      (hgcont.mono hK.isClosed.closure_interior_subset) hfcd hgcd hL) hbdry
+
+/-- **Uniqueness for the Dirichlet problem with a variable ellipticity function on a bounded open
+set.** With `L` as in
+`le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul_of_isOpen`, two
+functions that are continuous on `closure Ω`, `C²` on `Ω`, have the same values of `L` there and
+agree on `frontier Ω` agree on `closure Ω`. -/
+theorem
+    eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_norm_le_mul_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f g lam : EuclideanSpace ℝ ι → ℝ} {β : ℝ} (hlam : ∀ ⦃x⦄, x ∈ Ω → 0 < lam x)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam x * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β * lam x) (hc : ∀ ⦃x⦄, x ∈ Ω → 0 ≤ c x)
+    (hfcont : ContinuousOn f (closure Ω)) (hgcont : ContinuousOn g (closure Ω))
+    (hfcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x) (hgcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 g x)
+    (hL : ∀ ⦃x⦄, x ∈ Ω →
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x =
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x)
+    (hbdry : Set.EqOn f g (frontier Ω)) : Set.EqOn f g (closure Ω) := fun _ hx ↦ le_antisymm
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul_of_isOpen hΩo hΩ
+    hlam ha hb hc hfcont hgcont hfcd hgcd (fun _ hy ↦ (hL hy).ge) (fun _ hy ↦ (hbdry hy).le) hx)
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul_of_isOpen hΩo hΩ
+    hlam ha hb hc hgcont hfcont hgcd hfcd (fun _ hy ↦ (hL hy).le) (fun _ hy ↦ (hbdry hy).ge) hx)
 
 /-- **Uniqueness for the Dirichlet problem with a variable ellipticity function.** With `L` as in
 `le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul`, two functions
@@ -197,19 +299,11 @@ theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x =
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x)
-    (hbdry : Set.EqOn f g (frontier K)) : Set.EqOn f g K :=
-  eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier
-    (a := fun x ↦ (lam x)⁻¹ • a x) (b := fun x ↦ (lam x)⁻¹ • b x)
-    (c := fun x ↦ (lam x)⁻¹ * c x) hK one_pos
-    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
-      (ha hx) (hb hx)).1)
-    (fun _ hx ↦ (one_mul_norm_sq_le_toQuadraticForm'_inv_smul_and_norm_inv_smul_le (hlam hx)
-      (ha hx) (hb hx)).2)
-    (fun _ hx ↦ mul_nonneg (inv_nonneg.2 (hlam hx).le) (hc hx)) hfcont hgcont hfcd hgcd
-    (fun x hx ↦ by
-      rw [sum_smul_mul_fderiv_fderiv_add_fderiv_smul, sum_smul_mul_fderiv_fderiv_add_fderiv_smul,
-        mul_assoc, mul_assoc, ← mul_sub, ← mul_sub, hL hx])
-    hbdry
+    (hbdry : Set.EqOn f g (frontier K)) : Set.EqOn f g K := fun _ hx ↦ le_antisymm
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul hK hlam ha hb
+    hc hfcont hgcont hfcd hgcd (fun _ hy ↦ (hL hy).ge) (fun _ hy ↦ (hbdry hy).le) hx)
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_norm_le_mul hK hlam ha hb
+    hc hgcont hfcont hgcd hfcd (fun _ hy ↦ (hL hy).le) (fun _ hy ↦ (hbdry hy).ge) hx)
 
 /-- **The a priori bound with a variable ellipticity function.** Let `a`, `b`, `c` and `λ` be as
 in `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_norm_le_mul`, and let `f`,

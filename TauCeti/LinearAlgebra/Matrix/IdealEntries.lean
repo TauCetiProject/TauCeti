@@ -40,6 +40,8 @@ closure proof performs when it propagates a relation through a matrix identity.
   every entry of `A`.
 * `Matrix.mul_apply_mem_left`, `Matrix.mul_apply_mem_right`: the same for one-sided products
   `P * A` (for a left ideal) and `A * Q`.
+* `Matrix.mulVec_apply_mem_left`, `Matrix.vecMul_apply_mem_right`: the same for the products
+  `M *ᵥ y` (for a left ideal) and `p ᵥ* M` of a matrix and a vector with entries in the ideal.
 * `Matrix.mul_apply_mem_mul`: every entry of `A * B` lies in `I * J` when the entries of `A` lie
   in `I` and those of `B` lie in `J`.
 * `Matrix.sum_smul_apply_mem`: every entry of `∑ a, c a • F a` lies in a submodule containing
@@ -93,6 +95,20 @@ theorem mul_apply_mem_right [Semiring S] [Fintype n] {A : Matrix m n S} {I : Ide
   rw [Matrix.mul_apply]
   exact Ideal.sum_mem _ fun k _ => I.mul_mem_right _ (hA i k)
 
+/-- **A left ideal containing the entries of a vector contains the entries of its image under any
+matrix.** -/
+theorem mulVec_apply_mem_left [Semiring S] [Fintype n] {I : Ideal S} (M : Matrix m n S)
+    {y : n → S} (hy : ∀ j, y j ∈ I) (i : m) : (M *ᵥ y) i ∈ I := by
+  rw [Matrix.mulVec, dotProduct]
+  exact Ideal.sum_mem _ fun j _ => I.mul_mem_left _ (hy j)
+
+/-- **A two-sided ideal containing the entries of a vector contains the entries of its product
+with any matrix.** -/
+theorem vecMul_apply_mem_right [Semiring S] [Fintype m] {I : Ideal S} [I.IsTwoSided]
+    (M : Matrix m n S) {p : m → S} (hp : ∀ i, p i ∈ I) (j : n) : (p ᵥ* M) j ∈ I := by
+  rw [Matrix.vecMul, dotProduct]
+  exact Ideal.sum_mem _ fun i _ => I.mul_mem_right _ (hp i)
+
 /-- **The entries of a product of matrices with entries in two ideals lie in the product
 ideal.** -/
 theorem mul_apply_mem_mul [Semiring S] [Fintype m] {I J : Ideal S} {A : Matrix l m S}
@@ -123,8 +139,8 @@ theorem mul_eq_zero_of_mul_eq_bot [Semiring S] [Fintype m] {I J : Ideal S} (hIJ 
 /-- The entries of a matrix lie in the kernel of `f` exactly when its image under `f` is zero. -/
 theorem forall_mem_ker_iff_map_eq_zero {R : Type*} [Semiring R] [Semiring S] {F : Type*}
     [FunLike F R S] [RingHomClass F R S] {f : F} {D : Matrix m n R} :
-    (∀ i j, D i j ∈ RingHom.ker f) ↔ D.map f = 0 := by
-  simp only [RingHom.mem_ker, ← Matrix.ext_iff, map_apply, Matrix.zero_apply]
+    (∀ i j, D i j ∈ RingHom.ker (f : R →+* S)) ↔ D.map f = 0 := by
+  simp only [RingHom.mem_ker, RingHom.coe_coe, ← Matrix.ext_iff, map_apply, Matrix.zero_apply]
 
 /-- A matrix lies in `I • M_n(R)` exactly when all its entries lie in the ideal `I`. -/
 theorem mem_ideal_smul_top_iff {R : Type*} [CommSemiring R] [Finite n] (I : Ideal R)
@@ -192,7 +208,7 @@ theorem map_mk_eq_map_mk_iff [CommRing S] {r : S} {A A' : Matrix m n S} :
 /-- **A matrix killed by a ring homomorphism with principal kernel.** If `ker f = (r)`, a matrix
 vanishes under `f` exactly when it is `r` times a matrix. -/
 theorem map_eq_zero_iff_exists_eq_smul [CommSemiring S] {T F : Type*} [Semiring T] [FunLike F S T]
-    [RingHomClass F S T] {f : F} {r : S} (hf : RingHom.ker f = Ideal.span {r})
+    [RingHomClass F S T] {f : F} {r : S} (hf : RingHom.ker (f : S →+* T) = Ideal.span {r})
     {M : Matrix m n S} : M.map f = 0 ↔ ∃ C : Matrix m n S, M = r • C := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hdvd (i : m) (j : n) : ∃ c, M i j = r * c := by

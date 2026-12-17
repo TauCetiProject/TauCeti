@@ -49,6 +49,9 @@ finitely many such neighbourhoods cover `M`.
 * `TauCeti.Manifold.exists_integral_abs_rpow_rpow_le_mul_integral_mgradient_sq_add`: the same
   inequality squared and written with integrals,
   `(∫ |u| ^ p' dV) ^ (2 / p') ≤ K (∫ |∇u|² dV + ∫ u² dV)` for `p' = 2 n / (n - 2)`.
+* `TauCeti.Manifold.sum_integral_norm_mgradient_mul_sq_le`: localizing the Dirichlet energy along
+  a partition of unity by squares `∑ᵢ gᵢ² = 1` on a compact manifold,
+  `∑ᵢ ∫ |∇(gᵢ u)|² dV ≤ (1 + δ) ∫ |∇u|² dV + (1 + δ⁻¹) G ∫ u² dV` when `∑ᵢ |∇gᵢ|² ≤ G`.
 
 ## References
 
@@ -249,5 +252,35 @@ theorem exists_integral_abs_rpow_rpow_le_mul_integral_mgradient_sq_add [CompactS
     _ = 2 * ((K : ℝ) + 1) ^ 2 * (B + D) := by
       rw [hB2, hD2]
       ring
+
+omit [I.Boundaryless] in
+/-- **Localizing the Dirichlet energy along a partition of unity by squares.** On a compact
+manifold, if `∑ᵢ gᵢ² = 1` and `∑ᵢ |∇gᵢ|² ≤ G`, then for every `δ > 0` and `C¹` function `u`,
+`∑ᵢ ∫ |∇(gᵢ u)|² dV ≤ (1 + δ) ∫ |∇u|² dV + (1 + δ⁻¹) G ∫ u² dV`. -/
+theorem sum_integral_norm_mgradient_mul_sq_le [CompactSpace M] {ι : Type*} [Fintype ι]
+    {g : ι → M → ℝ} (hg : ∀ i, ContMDiff I 𝓘(ℝ) 1 (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1)
+    {G : ℝ} (hG : ∀ x, ∑ i, ‖mgradient I (g i) x‖ ^ 2 ≤ G) {u : M → ℝ}
+    (hu : ContMDiff I 𝓘(ℝ) 1 u) {δ : ℝ} (hδ : 0 < δ) :
+    ∑ i, ∫ x, ‖mgradient I (g i * u) x‖ ^ 2 ∂riemannianVolume I M ≤
+      (1 + δ) * ∫ x, ‖mgradient I u x‖ ^ 2 ∂riemannianVolume I M +
+        (1 + δ⁻¹) * G * ∫ x, u x ^ 2 ∂riemannianVolume I M := by
+  have hint (f : M → ℝ) (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
+    hf.integrable_of_hasCompactSupport (.of_compactSpace f)
+  have hgu (i : ι) : ContMDiff I 𝓘(ℝ) 1 (g i * u) := (hg i).mul hu
+  have h₁ : Continuous fun x ↦ (1 + δ) * ‖mgradient I u x‖ ^ 2 :=
+    continuous_const.mul (continuous_norm_sq_mgradient hu)
+  have h₂ : Continuous fun x ↦ (1 + δ⁻¹) * G * u x ^ 2 :=
+    continuous_const.mul (hu.continuous.pow 2)
+  rw [← integral_finsetSum _ fun i _ ↦ hint _ (continuous_norm_sq_mgradient (hgu i)),
+    ← integral_const_mul, ← integral_const_mul, ← integral_add (hint _ h₁) (hint _ h₂)]
+  refine integral_mono (hint _ (continuous_finsetSum _ fun i _ ↦
+    continuous_norm_sq_mgradient (hgu i))) (hint _ (h₁.add h₂)) fun x ↦ ?_
+  refine (sum_norm_mgradient_mul_sq_le (fun i ↦ (hg i).mdifferentiableAt one_ne_zero) (hsum x)
+    (hu.mdifferentiableAt one_ne_zero) hδ).trans ?_
+  have : (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 ≤ (1 + δ⁻¹) * G * u x ^ 2 := by
+    rw [mul_right_comm]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG x) (by positivity))
+      (sq_nonneg _)
+  linarith
 
 end TauCeti.Manifold

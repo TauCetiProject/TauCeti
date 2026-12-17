@@ -49,6 +49,12 @@ orientation of the arcs near such a configuration, through the limit of their co
   `B₂` on the unstable directions of `b`: this is the dual λ-lemma for normal coordinates
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_stableNormal_comp_of_broken`), applied to the passage
   of the orbits of `X₁` near `b`.
+* **Derivatives along the frames.** The same passage near `b` stretches the derivatives of a
+  function `g ∘ Ψ_{Tₙ} ∘ Φ` at `wₙ`, on the parameter velocity and the unstable frame, by `e^{Tₙ}`:
+  rescaled by `e^{-Tₙ}` they tend to `dg_{x₀} ∘ F_b(x₀) ∘ A`, by the λ-lemma on frames
+  (`TauCeti.IsAdaptedPseudoGradient.tendsto_exp_smul_mvfderiv_comp_flow_comp`). This reads the
+  orientation of the arcs through the flow of `X₁`
+  (`TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.Direction`).
 * **The orientation of the limiting kernel.** When `ind b = ind p + 1` and `ind b = ind r + 1`,
   under the Morse–Smale conditions `A` and `B` are isomorphisms
   (`TauCeti.IsAdaptedPseudoGradient.bijective_parametrizedPairComparison`,
@@ -76,6 +82,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `tendsto_parametrizedPairComparison_of_targetBroken`: the comparison maps near a configuration
   broken at the target tend to `snd ∘ C_{br}(x₀) ∘ C_{pb}(z₀)`.
+* `tendsto_exp_smul_mvfderiv_comp_flow_comp_prodMap_unstableFrame_of_targetBroken`: the λ-lemma on
+  frames near `b`: rescaled by `e^{-Tₙ}`, the derivatives of `g ∘ Ψ_{Tₙ} ∘ Φ` on the parameter
+  velocity and the unstable frame tend to `dg_{x₀} ∘ F_b(x₀) ∘ C_{pb}(z₀)`.
 * `surjective_snd_comp_trajectoryComparison_comp_parametrizedPairComparison`: for
   `ind b = ind p + 1 = ind r + 1` this limit is onto, so its kernel is a line.
 * `basis_orientation_eq_shortExactLeft_ker_iff_of_parametrizedTargetBroken`: the orientation of
@@ -124,6 +133,59 @@ include hφp hφb hφr
 
 /-! ### The limit of the comparison maps -/
 
+omit hφr in
+/-- **The orbits near a configuration broken at the target of a family cross the chart of `b`
+linearly.** Let `z₀` be a pair with `z₀.2 ∈ W^u_{X₀}(p)` and `Φ z₀ ∈ W^s_{X₁}(b)`, and `x₀` a point
+of `W^u_{X₁}(b)`. Let `wₙ` be pairs with `wₙ.2 ∈ W^u_{X₀}(p)` tending to `z₀`, with
+`Ψ_{Tₙ} (Φ wₙ) → x₀` for the flow `Ψ` of `X₁`. There are a time `a` of linear forward flow of
+`Φ z₀` and a time `c` of linear backward flow of `x₀` in `φb` such that the derivative of the family
+on the parameter velocity and the unstable frame of `W^u_{X₀}(p)` at `wₙ`, read through
+`φb ∘ Ψ_a`, converges to the one at `z₀`, and eventually the orbit of `Φ wₙ` crosses the chart of
+`b` along the linear flow between the times `a` and `Tₙ - c`. These are the hypotheses of the
+λ-lemmas near `b`. -/
+private theorem exists_linearTimes_of_parametrizedTargetBroken (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+    {z₀ : ℝ × M} {x₀ : M}
+    (hz₀ : z₀ ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b)
+    (hx₀ : x₀ ∈ hX₁.flow.unstableSet b) {ι : Type*} {l : Filter ι} {w : ι → ℝ × M} {T : ι → ℝ}
+    (hw : Tendsto w l (𝓝 z₀)) (hwu : ∀ᶠ n in l, (w n).2 ∈ hX₀.flow.unstableSet p)
+    (hx : Tendsto (fun n ↦ hX₁.flow (T n) (Φ (w n).1 (w n).2)) l (𝓝 x₀)) :
+    ∃ a ∈ hX₁.linearForwardTimes φb (Φ z₀.1 z₀.2), ∃ c ∈ hX₁.linearBackwardTimes φb x₀,
+      Tendsto (fun n ↦ (mvfderiv 𝓘(ℝ, E) (φb.toChart ∘ hX₁.flow a) (Φ (w n).1 (w n).2)).comp
+          ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (w n)).comp
+            ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp (w n).2)))) l
+        (𝓝 ((mvfderiv 𝓘(ℝ, E) (φb.toChart ∘ hX₁.flow a) (Φ z₀.1 z₀.2)).comp
+          ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z₀).comp
+            ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z₀.2))))) ∧
+      ∀ᶠ n in l, ∀ t ∈ Icc 0 (T n - a - c),
+        φb.coord.symm (φb.linearFlow t (φb.coord (φb.toChart (hX₁.flow a (Φ (w n).1 (w n).2))))) ∈
+          φb.toChart.target := by
+  obtain ⟨a, ha⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφb hz₀.2
+  obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearBackwardTimes hφb hf₁ hx₀
+  replace ha := ha.self_of_nhds hz₀.2
+  replace hc := hc.self_of_nhds hx₀
+  have hy : Tendsto (fun n ↦ Φ (w n).1 (w n).2) l (𝓝 (Φ z₀.1 z₀.2)) :=
+    (hΦ.continuous.tendsto z₀).comp hw
+  have hga := eventually_flow_mem_source_of_mem_linearForwardTimes ha
+  have hG : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1
+      ((φb.toChart ∘ hX₁.flow a) ∘ uncurry Φ) z₀ :=
+    (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes ha).comp z₀ (hΦ z₀)
+  have hL := ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀ hG
+    hz₀.1.2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hw, hwu⟩))
+  -- The chain rule for `(φb ∘ Ψ_a) ∘ Φ` near `z₀`, where `Φ` lands in the source of the chart.
+  have hchain : ∀ᶠ n in 𝓝 z₀, (mvfderiv 𝓘(ℝ, E) (φb.toChart ∘ hX₁.flow a) (Φ n.1 n.2)).comp
+      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) n).comp
+        ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp n.2))) =
+      (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) ((φb.toChart ∘ hX₁.flow a) ∘ uncurry Φ) n).comp
+        ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp n.2)) := by
+    filter_upwards [hΦ.continuous.continuousAt.eventually hga] with n hn
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    exact (mvfderiv_comp_apply n ((hX₁.contMDiffAt_one_toChart_comp_flow hn).mdifferentiableAt
+      one_ne_zero) ((hΦ n).mdifferentiableAt one_ne_zero) _).symm
+  rw [← hchain.self_of_nhds] at hL
+  exact ⟨a, ha, c, hc, hL.congr' ((hw.eventually hchain).mono fun n hn ↦ hn.symm),
+    eventually_forall_linearFlow_mem_target_of_broken hφb hf₁ hz₀.2 ha hx₀ hc hy hx⟩
+
 /-- **Comparison maps of a family of pairs near a configuration broken at the target.** Let `z₀`
 be a pair with `z₀.2 ∈ W^u_{X₀}(p)` and `Φ z₀ ∈ W^s_{X₁}(b)`, and `x₀` a point of
 `W^u_{X₁}(b) ∩ W^s_{X₁}(r)`, on a trajectory of `X₁` from `b` to `r`. Let `wₙ` be pairs with
@@ -146,37 +208,13 @@ theorem tendsto_parametrizedPairComparison_of_targetBroken (hf₀ : IsMorse 𝓘
     Tendsto (fun n ↦ hX₀.parametrizedPairComparison hX₁ φp φr Φ (w n)) l
       (𝓝 ((ContinuousLinearMap.snd ℝ ℝ _).comp ((hX₁.trajectoryComparison φb φr x₀).comp
         (hX₀.parametrizedPairComparison hX₁ φp φb Φ z₀)))) := by
-  -- Times of linear forward flow of `Φ z₀` and of linear backward flow of `x₀` in the chart `φb`.
-  obtain ⟨a, ha⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφb hz₀.2
-  obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearBackwardTimes hφb hf₁ hx₀.1
-  replace ha := ha.self_of_nhds hz₀.2
-  replace hc := hc.self_of_nhds hx₀.1
-  have hy : Tendsto (fun n ↦ Φ (w n).1 (w n).2) l (𝓝 (Φ z₀.1 z₀.2)) :=
-    (hΦ.continuous.tendsto z₀).comp hw
-  -- The frames `dΦ ∘ (id × F_p)` at `wₙ`, read through `φb ∘ Ψ_a`, converge: this is the
-  -- continuity of the derivative of `G = (φb ∘ Ψ_a) ∘ Φ` along `ℝ × W^u_{X₀}(p)`.
-  have hga := eventually_flow_mem_source_of_mem_linearForwardTimes ha
-  have hG : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1
-      ((φb.toChart ∘ hX₁.flow a) ∘ uncurry Φ) z₀ :=
-    (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes ha).comp z₀ (hΦ z₀)
-  have hL := ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀ hG
-    hz₀.1.2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hw, hwl.mono fun _ hn ↦ hn.1.2⟩))
-  -- The chain rule for `G` at the points where `φb ∘ Ψ_a` is differentiable.
-  have hchain : ∀ᶠ n in 𝓝 z₀, (mvfderiv 𝓘(ℝ, E) (φb.toChart ∘ hX₁.flow a) (Φ n.1 n.2)).comp
-      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) n).comp
-        ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp n.2))) =
-      (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) ((φb.toChart ∘ hX₁.flow a) ∘ uncurry Φ) n).comp
-        ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp n.2)) := by
-    filter_upwards [hΦ.continuous.continuousAt.eventually hga] with n hn
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    exact (mvfderiv_comp_apply n ((hX₁.contMDiffAt_one_toChart_comp_flow hn).mdifferentiableAt
-      one_ne_zero) ((hΦ n).mdifferentiableAt one_ne_zero) _).symm
-  rw [← hchain.self_of_nhds] at hL
-  replace hL := hL.congr' ((hw.eventually hchain).mono fun n hn ↦ hn.symm)
-  -- The dual λ-lemma near `b` for the normal coordinates of `W^s_{X₁}(r)`.
-  have hlim := tendsto_stableNormal_comp_of_broken hφb hφr ha hc hx₀.2 hy
-    (hwl.mono fun _ hn ↦ hn.2) hL hT
-    (eventually_forall_linearFlow_mem_target_of_broken hφb hf₁ hz₀.2 ha hx₀.1 hc hy hx) hx
+  -- The orbits of `Φ wₙ` cross the chart `φb` linearly, and the dual λ-lemma for the normal
+  -- coordinates of `W^s_{X₁}(r)` near `b` applies to the derivatives of the family on the
+  -- parameter velocity and the unstable frame of `W^u_{X₀}(p)`.
+  obtain ⟨a, ha, c, hc, hL, hcross⟩ := exists_linearTimes_of_parametrizedTargetBroken hφp hφb hf₀
+    hf₁ hΦ hz₀ hx₀.1 hw (hwl.mono fun _ hn ↦ hn.1.2) hx
+  have hlim := tendsto_stableNormal_comp_of_broken hφb hφr ha hc hx₀.2
+    ((hΦ.continuous.tendsto z₀).comp hw) (hwl.mono fun _ hn ↦ hn.2) hL hT hcross hx
   have hG' : (ContinuousLinearMap.snd ℝ ℝ _).comp ((hX₁.trajectoryComparison φb φr x₀).comp
       (hX₀.parametrizedPairComparison hX₁ φp φb Φ z₀)) =
       (hX₁.stableNormal φr x₀).comp ((hX₁.unstableFrame φb x₀).comp
@@ -186,14 +224,60 @@ theorem tendsto_parametrizedPairComparison_of_targetBroken (hf₀ : IsMorse 𝓘
     refine ContinuousLinearMap.ext fun v ↦ ?_
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_snd', trajectoryComparison_apply, parametrizedPairComparison_apply]
-    -- Both sides apply the same maps, by the componentwise definition of
-    -- `ContinuousLinearMap.prodMap`.
     rfl
   rw [hG']
   refine hlim.congr fun n ↦ ContinuousLinearMap.ext fun v ↦ ?_
   rw [parametrizedPairComparison_apply]
-  -- The comparison map is, by definition, the normal coordinates after the derivative of the
-  -- family on the parameter direction and the unstable frame.
+  rfl
+
+omit hφr in
+/-- **Derivatives along the unstable frame near a configuration broken at the target of a family
+(the λ-lemma on frames).** Let `z₀` be a pair with `z₀.2 ∈ W^u_{X₀}(p)` and `Φ z₀ ∈ W^s_{X₁}(b)`,
+and `x₀` a point of `W^u_{X₁}(b)`. Let `wₙ` be pairs with `wₙ.2 ∈ W^u_{X₀}(p)` tending to `z₀`, and
+`Tₙ → ∞` with `Ψ_{Tₙ} (Φ wₙ) → x₀` for the flow `Ψ` of `X₁`. Then for every function `g` which is
+`C¹` at `x₀`, the derivatives of `(λ, y) ↦ g (Ψ_{Tₙ} (Φ λ y))` at `wₙ` on the parameter velocity and
+the unstable frame of `W^u_{X₀}(p)`, rescaled by `e^{-Tₙ}`, tend to
+
+`dg_{x₀} ∘ F_b(x₀) ∘ C_{pb}(z₀)`,
+
+the derivative of `g` along the unstable frame of `W^u_{X₁}(b)` at `x₀`, after the comparison map
+of the point `z₀`. -/
+theorem tendsto_exp_smul_mvfderiv_comp_flow_comp_prodMap_unstableFrame_of_targetBroken
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ)) {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {g : M → F} {z₀ : ℝ × M} {x₀ : M}
+    (hz₀ : z₀ ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b)
+    (hx₀ : x₀ ∈ hX₁.flow.unstableSet b) (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) 1 g x₀)
+    {ι : Type*} {l : Filter ι} {w : ι → ℝ × M} {T : ι → ℝ} (hw : Tendsto w l (𝓝 z₀))
+    (hwu : ∀ᶠ n in l, (w n).2 ∈ hX₀.flow.unstableSet p) (hT : Tendsto T l atTop)
+    (hx : Tendsto (fun n ↦ hX₁.flow (T n) (Φ (w n).1 (w n).2)) l (𝓝 x₀)) :
+    Tendsto (fun n ↦ Real.exp (-T n) •
+        (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (g ∘ hX₁.flow (T n) ∘ uncurry Φ) (w n)).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp (w n).2))) l
+      (𝓝 ((mvfderiv 𝓘(ℝ, E) g x₀).comp
+        ((hX₁.unstableFrame φb x₀).comp (hX₀.parametrizedPairComparison hX₁ φp φb Φ z₀)))) := by
+  obtain ⟨a, ha, c, hc, hL, hcross⟩ := exists_linearTimes_of_parametrizedTargetBroken hφp hφb hf₀
+    hf₁ hΦ hz₀ hx₀ hw hwu hx
+  have hlim := hX₁.tendsto_exp_smul_mvfderiv_comp_flow_comp hφb ha hc hg
+    ((hΦ.continuous.tendsto z₀).comp hw) hL hT hcross hx
+  have hC : (hX₁.stableNormal φb (Φ z₀.1 z₀.2)).comp
+      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z₀).comp
+        ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z₀.2))) =
+      hX₀.parametrizedPairComparison hX₁ φp φb Φ z₀ :=
+    ContinuousLinearMap.ext fun v ↦ (parametrizedPairComparison_apply _ _ _ _ _ _ v).symm
+  rw [← hC]
+  -- By the chain rule through `Φ`, the derivatives of `g ∘ Ψ_{Tₙ} ∘ Φ` are those of `g ∘ Ψ_{Tₙ}`
+  -- at `Φ wₙ`, once `g` is differentiable at `Ψ_{Tₙ} (Φ wₙ)`, near `x₀`.
+  have hgd : ∀ᶠ y in 𝓝 x₀, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g y :=
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hg).mono fun _ h ↦
+      h.mdifferentiableAt one_ne_zero
+  refine hlim.congr' ?_
+  filter_upwards [hx.eventually hgd] with n hn
+  rw [← Function.comp_assoc, mvfderiv_comp (w n) (MDifferentiableAt.comp _ hn
+    ((hX₁.contMDiff_flow_apply (T n)).mdifferentiable (by simp) _))
+    ((hΦ (w n)).mdifferentiableAt one_ne_zero)]
+  -- `(uncurry Φ ∘ w) n` is `uncurry Φ (w n)`, and composition of continuous linear maps is
+  -- associative by definition.
   rfl
 
 /-! ### The orientation of the limiting kernel -/

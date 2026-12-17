@@ -46,6 +46,10 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
   additive map by `Valuation.periodFrobeniusAddHom`.
 * `Valuation.PeriodTruncation.map`: the ring map of truncations induced by a field map `E → E'`
   along which the two valuations are equivalent.
+* `Valuation.periodFrobeniusSemilinearMap`: `φᵢ` as a `σ`-semilinear map over a ring `Λ` with a
+  Frobenius lift `σ` acting on the integers of `v`.
+* `Valuation.PeriodTruncation.mapAlgHom`: `Valuation.PeriodTruncation.map` as a `Λ`-algebra map,
+  for a field map compatible with the actions of `Λ` on the integers.
 
 ## Main results
 
@@ -193,7 +197,7 @@ theorem periodFiltration_zero : v.periodFiltration p r 0 = ⊤ := by
 /-- The ideals `{x | v x ^ p ≤ v p ^ i}` decrease in `i`. -/
 theorem periodFiltrationIdeal_antitone : Antitone (v.periodFiltrationIdeal p) := fun _ _ hij =>
   Ideal.span_mono fun _ hx =>
-    Set.mem_ofPred.2 (hx.trans (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p) hij))
+    Set.mem_ofPred.2 (hx.trans (pow_le_pow_right_of_le_one (v.map_natCast_le_one p) hij))
 
 /-- The filtration `Filⁱ A` is decreasing in `i`. -/
 theorem periodFiltration_antitone : Antitone (v.periodFiltration p r) := fun _ _ hij =>
@@ -210,7 +214,7 @@ theorem periodIdeal_le_periodFiltrationIdeal [hp : Fact p.Prime] {i : ℕ} (hi :
   have h₂ := pow_lt_pow_left₀ hx zero_le hp.out.ne_zero
   rw [← pow_mul, ← pow_mul, mul_comm p] at h₁
   rw [← pow_mul, ← pow_mul] at h₂
-  exact (h₁.trans h₂).not_ge (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p)
+  exact (h₁.trans h₂).not_ge (pow_le_pow_right_of_le_one (v.map_natCast_le_one p)
     (by nlinarith [Nat.sub_le p 1]))
 
 /-- The ideal `{x | v x ^ p ≤ v p ^ i}` lies in the period ideal for `r < i`, as
@@ -312,7 +316,7 @@ private lemma frobLift_mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0)
         rw [← pow_mul, ← pow_add]; congr 1; have := hp.out.one_le; zify [this]; ring
     _ ≤ v (p : E) ^ r * (v (p : E) ^ i) ^ (p - 1) := by
         rw [← pow_mul]
-        exact mul_le_mul_right (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p)
+        exact mul_le_mul_right (pow_le_pow_right_of_le_one (v.map_natCast_le_one p)
           (Nat.mul_le_mul_right _ hi)) _
     _ = (v (p : E) ^ i) ^ (p - 1) * v (p : E) ^ r := mul_comm _ _
 
@@ -436,6 +440,36 @@ theorem periodFrobenius_smul_of_isFrobeniusLift [Fact p.Prime] (hp0 : (p : E) �
   rw [← neg_sub, ← _root_.map_sub, hc, _root_.map_mul, map_natCast]
   exact neg_mem (Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr))
 
+section Semilinear
+
+variable {Λ : Type*} [CommRing Λ] [Algebra Λ v.integer] {σ : Λ →+* Λ}
+
+variable (v p r) in
+/-- The divided Frobenius `φᵢ : Filⁱ A → A` of the truncation `A = Valuation.PeriodTruncation v p r`
+as a `σ`-semilinear map over a ring `Λ` with a Frobenius lift `σ` acting on the integers of
+`v`. -/
+noncomputable def periodFrobeniusSemilinearMap [Fact p.Prime]
+    (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
+    (hr : r + 1 < p) (i : ℕ) :
+    (v.periodFiltration p r i).restrictScalars Λ →ₛₗ[σ] v.PeriodTruncation p r where
+  toFun a := v.periodFrobenius p r i ⟨a, a.property⟩
+  map_add' a b := periodFrobenius_add hp0 hp1 hr ⟨a, a.property⟩ ⟨b, b.property⟩
+  map_smul' c a := by
+    refine (congrArg _ (Subtype.ext ?_)).trans ((periodFrobenius_smul_of_isFrobeniusLift hp0 hp1
+      hr hσ (algebraMap Λ v.integer) c ⟨a, a.property⟩).trans ?_)
+    · simp [Algebra.smul_def]
+    · simp [Algebra.smul_def]
+
+@[simp]
+theorem periodFrobeniusSemilinearMap_apply [Fact p.Prime]
+    (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
+    (hr : r + 1 < p) (i : ℕ) (a : (v.periodFiltration p r i).restrictScalars Λ) :
+    v.periodFrobeniusSemilinearMap p r hσ hp0 hp1 hr i a =
+      v.periodFrobenius p r i ⟨a, a.property⟩ :=
+  (rfl)
+
+end Semilinear
+
 /-! ### Functoriality -/
 
 namespace PeriodTruncation
@@ -482,6 +516,37 @@ theorem map_comp {g : E →+* E'} {g' : E' →+* E''} (hg : (v'.comap g).IsEquiv
     (hg' : (v''.comap g').IsEquiv v') (hgg' : (v''.comap (g'.comp g)).IsEquiv v) :
     map p r (g'.comp g) hgg' = (map p r g' hg').comp (map p r g hg) :=
   Ideal.Quotient.ringHom_ext (RingHom.ext fun _ => by simp)
+
+section Algebra
+
+variable {Λ : Type*} [CommRing Λ] [Algebra Λ v.integer] [Algebra Λ v'.integer]
+
+/-- The truncation map along a field map compatible with the actions of `Λ` on the integers is
+compatible with the actions of `Λ` on the truncations. -/
+theorem map_algebraMap {g : E →+* E'} (hg : (v'.comap g).IsEquiv v)
+    (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) (c : Λ) :
+    map p r g hg (algebraMap Λ (v.PeriodTruncation p r) c) =
+      algebraMap Λ (v'.PeriodTruncation p r) c := by
+  rw [← Ideal.Quotient.mk_algebraMap, map_mk, ← Ideal.Quotient.mk_algebraMap]
+  exact congrArg _ (Subtype.ext (hgΛ c))
+
+variable (p r) in
+/-- The `Λ`-algebra map of truncations `A(E) → A(E')` induced by a field map `g : E → E'` along
+which the valuations are equivalent and which is compatible with the actions of `Λ` on the
+integers. -/
+noncomputable def mapAlgHom (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
+    (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) :
+    v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r where
+  __ := map p r g hg
+  commutes' := map_algebraMap hg hgΛ
+
+@[simp]
+theorem coe_mapAlgHom {g : E →+* E'} (hg : (v'.comap g).IsEquiv v)
+    (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) :
+    ⇑(mapAlgHom p r g hg hgΛ) = map p r g hg :=
+  (rfl)
+
+end Algebra
 
 /-- The truncation map respects the filtrations: it carries `Filⁱ A(E)` into `Filⁱ A(E')`. -/
 theorem periodFiltration_le_comap_map {g : E →+* E'} (hg : (v'.comap g).IsEquiv v) (i : ℕ) :

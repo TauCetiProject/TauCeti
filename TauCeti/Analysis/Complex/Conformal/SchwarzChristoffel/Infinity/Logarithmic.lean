@@ -10,9 +10,10 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Asy
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Primitive
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Basic
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -314,9 +315,10 @@ theorem tendsto_schwarzChristoffelBoundary_sub_log_atTop_of_sum_eq_neg_one
       atTop (𝓝 (schwarzChristoffelLogConstantAtInfinity a e z₀)) := by
   have hlog : Tendsto (fun x : ℝ => log ((x : ℂ) + Complex.I) - (Real.log x : ℂ))
       atTop (𝓝 0) := by
-    refine (tendsto_log_ofReal_add_sub_log_ofReal Complex.I).congr' ?_
+    refine ((tendsto_log_add_sub_log Complex.I Real.pi_pos).comp
+      (tendsto_ofReal_atTop_cobounded_sector le_rfl)).congr' ?_
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    rw [ofReal_log hx.le]
+    rw [Function.comp_apply, ofReal_log hx.le]
   simpa only [sub_add_sub_cancel, add_zero] using
     (tendsto_schwarzChristoffelBoundary_sub_log_add_I a e z₀ hsum tendsto_abs_atTop_atTop).add
       hlog

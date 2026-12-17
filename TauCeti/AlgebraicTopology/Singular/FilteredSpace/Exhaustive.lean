@@ -98,8 +98,6 @@ theorem exists_mem_range_singularChainFiltration_arrow (hX : Monotone X)
     refine ⟨q, (chainFiltrationIso ((singularChainComplexFunctor _).obj M) X q).inv.f m z, ?_⟩
     rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
       ← chainFiltrationIso_hom_comp_chainFiltrationι, Iso.inv_hom_id_assoc, chainFiltrationι_def]
-    -- The two sides differ only in the coercion of a linear map to a function.
-    rfl
   · push Not at hm
     refine ⟨0, ?_⟩
     rw [(ModuleCat.isZero_iff_subsingleton.1 (isZero_extend_X _ _ m hm)).elim x 0]

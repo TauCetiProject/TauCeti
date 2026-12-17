@@ -12,6 +12,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Connected.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Algebra.Order.Interval.Set.Monoid
+import TauCeti.Topology.Homeomorph.IsEmbedding
 
 /-!
 # Sections and sectors of a stack
@@ -517,9 +518,8 @@ theorem isOpenEmbedding_cons_image_cylinder_sectorSet {S : Set (Fin n → ℝ)} 
   funext y
   obtain ⟨z, rfl⟩ := e.surjective y
   simp only [comp_apply, Homeomorph.symm_apply_apply]
-  -- Here `rfl` unfolds the forward map of `homeomorphImage`, whose `toHomeomorph`
-  -- applies the cylinder map; its final `setCongr` changes only the membership proof.
-  have hz : (e z : Fin (n + 1) → ℝ) = cylinder S z := rfl
+  have hz : (e z : Fin (n + 1) → ℝ) = cylinder S z :=
+    isEmbedding_cylinder.homeomorphImage_apply_coe _ z
   funext l
   cases l using Fin.cases <;> simp [hz, g]
 

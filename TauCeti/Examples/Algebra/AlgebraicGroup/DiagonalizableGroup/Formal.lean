@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Formal
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Formal.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!

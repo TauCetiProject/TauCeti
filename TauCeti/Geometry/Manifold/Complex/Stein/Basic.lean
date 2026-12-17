@@ -42,6 +42,16 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
   `IsCompact.mem_mholomorphicHull_iff` characterizing it on compact sets by suprema.
 * `TauCeti.mholomorphicHull_eq_holomorphicHull_univ`: on `ℂ` it is the planar holomorphic hull
   `TauCeti.holomorphicHull Set.univ`.
+* `TauCeti.exists_mdifferentiable_norm_lt_one_lt_of_notMem_mholomorphicHull`: a point outside
+  the hull of `K` is separated from `K` by a global holomorphic function of modulus less than one
+  on `K` and greater than one at the point.
+* `IsCompact.exists_mdifferentiable_norm_lt_one_lt_of_disjoint_mholomorphicHull`: a compact set
+  `L` disjoint from the hull of `K` is separated from `K` by finitely many such functions.
+* `IsCompact.exists_mdifferentiable_eventually_norm_lt_of_disjoint_mholomorphicHull`: when `K` is
+  compact as well, powers of these separators are smaller than any `ε > 0` near `K`, while at
+  each point of `L` one of them exceeds any given bound.
+* `IsCompact.exists_mdifferentiable_sum_norm_sq_lt`: finite separators whose total squared
+  modulus is small on `K` and large on `L`.
 * `TauCeti.IsSteinManifold`: the class of Stein manifolds.
 * `TauCeti.IsSteinManifold.self`: a complex normed space with compact closed balls is Stein.
 * `TauCeti.IsSteinManifold.of_subsingleton`: a complex manifold of dimension zero is Stein.
@@ -58,8 +68,8 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
 
 public section
 
-open Set Function Topology
-open scoped Manifold
+open Set Function Filter Topology
+open scoped Manifold BigOperators
 
 namespace TauCeti
 
@@ -71,32 +81,24 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSp
 /-- The holomorphic hull of a subset `K` of a complex manifold `M`: the points at which every
 global holomorphic function `M → ℂ` satisfies every real modulus bound it satisfies on `K`. For
 compact `K` these are the points `x` with `‖f x‖ ≤ sup_K ‖f‖` for every holomorphic `f`
-(`IsCompact.mem_mholomorphicHull_iff`); the hull of the empty set is empty. -/
-def mholomorphicHull (K : Set M) : Set M :=
-  {x | ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ∀ B : ℝ, (∀ y ∈ K, ‖f y‖ ≤ B) → ‖f x‖ ≤ B}
+(`IsCompact.mem_mholomorphicHull_iff`); the hull of the empty set is empty. It is the closure
+operator `extentClosure` of the relation `‖f x‖ ≤ B` between points `x` and pairs `(f, B)`. -/
+def mholomorphicHull : ClosureOperator (Set M) :=
+  extentClosure fun x (fB : {f : M → ℂ // MDifferentiable I 𝓘(ℂ) f} × ℝ) ↦ ‖fB.1.val x‖ ≤ fB.2
 
 variable {I} {K L : Set M} {x : M}
 
 /-- Membership in `TauCeti.mholomorphicHull`. -/
 theorem mem_mholomorphicHull_iff :
     x ∈ mholomorphicHull I K ↔
-      ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ∀ B : ℝ, (∀ y ∈ K, ‖f y‖ ≤ B) → ‖f x‖ ≤ B :=
-  Iff.rfl
+      ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ∀ B : ℝ, (∀ y ∈ K, ‖f y‖ ≤ B) → ‖f x‖ ≤ B := by
+  simp [mholomorphicHull, mem_lowerPolar_iff, mem_upperPolar_iff, Prod.forall]
 
 /-- Any modulus bound satisfied on `K` by a global holomorphic function also holds on the
 holomorphic hull of `K`. -/
 theorem norm_le_of_mem_mholomorphicHull (hx : x ∈ mholomorphicHull I K) {f : M → ℂ}
     (hf : MDifferentiable I 𝓘(ℂ) f) {B : ℝ} (hB : ∀ y ∈ K, ‖f y‖ ≤ B) : ‖f x‖ ≤ B :=
-  hx f hf B hB
-
-/-- A set is contained in its holomorphic hull. -/
-theorem subset_mholomorphicHull : K ⊆ mholomorphicHull I K :=
-  fun x hx _ _ _ hB ↦ hB x hx
-
-/-- The holomorphic hull is monotone. -/
-@[gcongr]
-theorem mholomorphicHull_mono (h : K ⊆ L) : mholomorphicHull I K ⊆ mholomorphicHull I L :=
-  fun _ hx f hf B hB ↦ hx f hf B fun y hy ↦ hB y (h hy)
+  mem_mholomorphicHull_iff.1 hx f hf B hB
 
 /-- The holomorphic hull of the empty set is empty. -/
 @[simp]
@@ -106,12 +108,6 @@ theorem mholomorphicHull_empty : mholomorphicHull I (∅ : Set M) = ∅ :=
     have := norm_le_of_mem_mholomorphicHull hx mdifferentiable_const (f := fun _ ↦ 1) (B := 0)
       (by simp)
     norm_num at this
-
-/-- The holomorphic hull is idempotent. -/
-@[simp]
-theorem mholomorphicHull_idem : mholomorphicHull I (mholomorphicHull I K) = mholomorphicHull I K :=
-  subset_mholomorphicHull.antisymm' fun _ hx f hf B hB ↦
-    hx f hf B fun _ hy ↦ hy f hf B hB
 
 /-- The holomorphic hull is closed, as an intersection of sublevel sets of the continuous
 functions `‖f‖`. -/
@@ -130,6 +126,7 @@ empty, the supremum of the empty set of reals being `0`. -/
 theorem _root_.IsCompact.mem_mholomorphicHull_iff (hK : IsCompact K) :
     x ∈ mholomorphicHull I K ↔
       ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ‖f x‖ ≤ sSup ((‖f ·‖) '' K) := by
+  rw [TauCeti.mem_mholomorphicHull_iff]
   refine ⟨fun hx f hf ↦ hx f hf _ fun y hy ↦ ?_, fun h f hf B hB ↦ ?_⟩
   · exact le_csSup ((hK.image hf.continuous.norm).bddAbove) (mem_image_of_mem _ hy)
   · rcases K.eq_empty_or_nonempty with rfl | hne
@@ -149,7 +146,7 @@ theorem mholomorphicHull_eq_holomorphicHull_univ (K : Set ℂ) :
 theorem mholomorphicHull_eq_self_of_subsingleton [Subsingleton E] (K : Set M) :
     mholomorphicHull I K = K := by
   classical
-  refine subset_antisymm (fun x hx ↦ ?_) subset_mholomorphicHull
+  refine subset_antisymm (fun x hx ↦ ?_) ((mholomorphicHull I).le_closure K)
   by_contra hxK
   -- Every function is holomorphic, in particular the indicator function of `x`, which vanishes
   -- on `K`.
@@ -158,6 +155,131 @@ theorem mholomorphicHull_eq_self_of_subsingleton [Subsingleton E] (K : Set M) :
       have hyx : y ≠ x := fun h ↦ hxK (h ▸ hy)
       simp [hyx]
   norm_num at this
+
+/-! ### Holomorphic separators -/
+
+/-- A point outside the holomorphic hull of `K` is separated from `K` by a global holomorphic
+function whose modulus is less than one on `K` and greater than one at the point. -/
+theorem exists_mdifferentiable_norm_lt_one_lt_of_notMem_mholomorphicHull
+    (hx : x ∉ mholomorphicHull I K) :
+    ∃ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f ∧ (∀ y ∈ K, ‖f y‖ < 1) ∧ 1 < ‖f x‖ := by
+  simp only [mem_mholomorphicHull_iff, not_forall, not_le] at hx
+  obtain ⟨f, hf, B, hB, hfx⟩ := hx
+  rcases K.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
+  · exact ⟨fun _ ↦ 2, mdifferentiable_const, by simp, by norm_num⟩
+  -- Divide `f` by a constant `c` strictly between the bound `B ≥ 0` on `K` and `‖f x‖`.
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB y₀ hy₀)
+  set c : ℝ := (B + ‖f x‖) / 2 with hc_def
+  have hc : 0 < c := by linarith
+  have hnorm (y : M) : ‖((c : ℂ)⁻¹ • f) y‖ = c⁻¹ * ‖f y‖ := by
+    rw [Pi.smul_apply, smul_eq_mul, norm_mul, norm_inv, Complex.norm_of_nonneg hc.le]
+  refine ⟨(c : ℂ)⁻¹ • f, hf.const_smul _, fun y hy ↦ ?_, ?_⟩
+  · rw [hnorm, inv_mul_lt_one₀ hc]
+    linarith [hB y hy]
+  · rw [hnorm, one_lt_inv_mul₀ hc]
+    linarith
+
+/-- **Holomorphic separators of a compact set.** If a compact set `L` is disjoint from the
+holomorphic hull of `K`, there are finitely many global holomorphic functions whose moduli are less
+than one on `K`, such that at every point of `L` one of them has modulus greater than one. -/
+theorem _root_.IsCompact.exists_mdifferentiable_norm_lt_one_lt_of_disjoint_mholomorphicHull
+    (hL : IsCompact L) (hLK : Disjoint L (mholomorphicHull I K)) :
+    ∃ (m : ℕ) (f : Fin m → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+      (∀ i, ∀ y ∈ K, ‖f i y‖ < 1) ∧ ∀ x ∈ L, ∃ i, 1 < ‖f i x‖ := by
+  have hsep (x : M) (hx : x ∈ L) :=
+    exists_mdifferentiable_norm_lt_one_lt_of_notMem_mholomorphicHull (hLK.notMem_of_mem_left hx)
+  choose! g hg hgK hgx using hsep
+  -- The open sets `{x | 1 < ‖g b x‖}`, for `b ∈ L`, cover `L`; keep finitely many of them.
+  obtain ⟨t, htL, hLt⟩ := hL.elim_nhds_subcover (fun b ↦ {x | 1 < ‖g b x‖}) fun b hb ↦
+    (isOpen_lt continuous_const (hg b hb).continuous.norm).mem_nhds (hgx b hb)
+  have hmem (i : Fin t.card) : (t.equivFin.symm i : M) ∈ L := htL _ (t.equivFin.symm i).property
+  refine ⟨t.card, fun i ↦ g (t.equivFin.symm i), fun i ↦ hg _ (hmem i),
+    fun i ↦ hgK _ (hmem i), fun x hx ↦ ?_⟩
+  obtain ⟨b, hbt, hxb⟩ := mem_iUnion₂.1 (hLt hx)
+  exact ⟨t.equivFin ⟨b, hbt⟩, by simpa using hxb⟩
+
+/-- **Small and large holomorphic separators.** Let `K` and `L` be compact sets with `L` disjoint
+from the holomorphic hull of `K`. For every `ε > 0` and every bound `A`, there are finitely many
+global holomorphic functions whose moduli are less than `ε` on a neighbourhood of `K`, such that at
+every point of `L` one of them has modulus greater than `A`. -/
+theorem _root_.IsCompact.exists_mdifferentiable_eventually_norm_lt_of_disjoint_mholomorphicHull
+    (hK : IsCompact K) (hL : IsCompact L) (hLK : Disjoint L (mholomorphicHull I K)) {ε : ℝ}
+    (hε : 0 < ε) (A : ℝ) :
+    ∃ (m : ℕ) (f : Fin m → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+      (∀ᶠ y in 𝓝ˢ K, ∀ i, ‖f i y‖ < ε) ∧ ∀ x ∈ L, ∃ i, A < ‖f i x‖ := by
+  obtain ⟨m, g, hg, hgK, hgL⟩ :=
+    hL.exists_mdifferentiable_norm_lt_one_lt_of_disjoint_mholomorphicHull hLK
+  -- The values of the separators form a map `Φ` to `ℂᵐ`, whose sup norm is less than one on `K`
+  -- and greater than one on `L`; by compactness both inequalities hold with a margin.
+  set Φ : M → Fin m → ℂ := fun y i ↦ g i y
+  have hΦ : Continuous Φ := continuous_pi fun i ↦ (hg i).continuous
+  obtain ⟨ρ, hρ0, hρ1, hKρ⟩ : ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ y ∈ K, ‖Φ y‖ < ρ := by
+    rcases K.eq_empty_or_nonempty with rfl | hKne
+    · exact ⟨1 / 2, by norm_num, by norm_num, by simp⟩
+    obtain ⟨y₀, hy₀, hmax⟩ := hK.exists_isMaxOn hKne hΦ.norm.continuousOn
+    have h1 : ‖Φ y₀‖ < 1 := (pi_norm_lt_iff one_pos).2 fun i ↦ hgK i y₀ hy₀
+    refine ⟨(‖Φ y₀‖ + 1) / 2, by positivity, by linarith, fun y hy ↦ ?_⟩
+    linarith [show ‖Φ y‖ ≤ ‖Φ y₀‖ from hmax hy]
+  obtain ⟨r, hr1, hLr⟩ : ∃ r : ℝ, 1 < r ∧ ∀ x ∈ L, r ≤ ‖Φ x‖ := by
+    rcases L.eq_empty_or_nonempty with rfl | hLne
+    · exact ⟨2, by norm_num, by simp⟩
+    obtain ⟨x₀, hx₀, hmin⟩ := hL.exists_isMinOn hLne hΦ.norm.continuousOn
+    obtain ⟨i, hi⟩ := hgL x₀ hx₀
+    exact ⟨‖Φ x₀‖, hi.trans_le (norm_le_pi_norm (Φ x₀) i), fun x hx ↦ hmin hx⟩
+  -- Raise the separators to a power `k` with `ρ ^ k < ε` and `A < r ^ k`.
+  obtain ⟨k₁, hk₁⟩ := exists_pow_lt_of_lt_one hε hρ1
+  obtain ⟨k₂, hk₂⟩ := pow_unbounded_of_one_lt A hr1
+  refine ⟨m, fun i ↦ g i ^ (k₁ + k₂), fun i ↦ (hg i).pow _, ?_, fun x hx ↦ ?_⟩
+  · filter_upwards [(isOpen_lt hΦ.norm continuous_const).mem_nhdsSet.2 hKρ] with y hy i
+    simp only [Pi.pow_apply, norm_pow]
+    calc ‖g i y‖ ^ (k₁ + k₂) ≤ ρ ^ (k₁ + k₂) :=
+          pow_le_pow_left₀ (norm_nonneg _) ((norm_le_pi_norm (Φ y) i).trans hy.le) _
+      _ ≤ ρ ^ k₁ := pow_le_pow_of_le_one hρ0.le hρ1.le (Nat.le_add_right _ _)
+      _ < ε := hk₁
+  · -- Some separator has modulus at least `r` at `x`, since otherwise `‖Φ x‖ < r`.
+    obtain ⟨i, hi⟩ : ∃ i, r ≤ ‖g i x‖ := by
+      by_contra! h
+      exact (hLr x hx).not_gt ((pi_norm_lt_iff (by linarith)).2 h)
+    refine ⟨i, ?_⟩
+    simp only [Pi.pow_apply, norm_pow]
+    calc A < r ^ k₂ := hk₂
+      _ ≤ r ^ (k₁ + k₂) := pow_le_pow_right₀ hr1.le (Nat.le_add_left _ _)
+      _ ≤ ‖g i x‖ ^ (k₁ + k₂) := pow_le_pow_left₀ (by linarith) hi _
+
+/-- Finite holomorphic separators with a bound on the total squared modulus. On `K` the
+sum is smaller than `ε`, whereas on the compact set `L`, disjoint from the holomorphic hull
+of `K`, it is larger than `A`. -/
+theorem _root_.IsCompact.exists_mdifferentiable_sum_norm_sq_lt
+    {K L : Set M} (hK : IsCompact K) (hL : IsCompact L)
+    (hLK : Disjoint L (mholomorphicHull I K)) {ε : ℝ} (hε : 0 < ε) (A : ℝ) :
+    ∃ (m : ℕ) (f : Fin m → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+      (∀ x ∈ K, (∑ i, ‖f i x‖ ^ 2) < ε) ∧ ∀ x ∈ L, A < ∑ i, ‖f i x‖ ^ 2 := by
+  obtain ⟨m, g, hg, hgK, hgL⟩ :=
+    hK.exists_mdifferentiable_eventually_norm_lt_of_disjoint_mholomorphicHull
+      hL hLK (by norm_num : (0 : ℝ) < 1 / 2) (max A 1)
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (div_pos hε (by positivity : (0 : ℝ) < m + 1))
+    (by norm_num : (1 / 2 : ℝ) < 1)
+  refine ⟨m, fun i ↦ g i ^ (k + 1), fun i ↦ (hg i).pow _, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · have hsmall (i : Fin m) : ‖(g i ^ (k + 1)) x‖ ^ 2 ≤ (1 / 2 : ℝ) ^ k := by
+      have hgi : ‖g i x‖ ≤ (1 / 2 : ℝ) := (hgK.self_of_nhdsSet x hx i).le
+      simp only [Pi.pow_apply, norm_pow]
+      calc (‖g i x‖ ^ (k + 1)) ^ 2 ≤ ((1 / 2 : ℝ) ^ (k + 1)) ^ 2 := by gcongr
+        _ ≤ (1 / 2 : ℝ) ^ k := by
+          rw [← pow_mul]
+          exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    calc (∑ i, ‖(g i ^ (k + 1)) x‖ ^ 2) ≤ m * (1 / 2 : ℝ) ^ k := by
+          simpa using Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ hsmall i)
+      _ < ε := by
+        have := (lt_div_iff₀ (by positivity : (0 : ℝ) < m + 1)).mp hk
+        nlinarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k]
+  · obtain ⟨i, hi⟩ := hgL x hx
+    have h1 : 1 ≤ ‖g i x‖ := (le_max_right A 1).trans hi.le
+    have hpow : ‖g i x‖ ≤ ‖g i x‖ ^ (k + 1) := le_self_pow₀ h1 (by omega)
+    have hsq : ‖g i x‖ ≤ (‖g i x‖ ^ (k + 1)) ^ 2 :=
+      hpow.trans (le_self_pow₀ (h1.trans hpow) (by norm_num))
+    exact ((lt_of_le_of_lt (le_max_left A 1) hi).trans_le hsq).trans_le
+      (by simpa using Finset.single_le_sum (fun j (_ : j ∈ Finset.univ) ↦
+        sq_nonneg ‖(g j ^ (k + 1)) x‖) (Finset.mem_univ i))
 
 /-! ### Stein manifolds -/
 

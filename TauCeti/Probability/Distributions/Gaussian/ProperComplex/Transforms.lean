@@ -113,6 +113,17 @@ theorem charFun_map_re_dotProduct_properComplexGaussianMeasure (m q : ι → ℂ
   congr 1
   ring
 
+/-- A real projection `Re (w * z)` of a standard scalar proper complex Gaussian is a centered
+Gaussian with variance `‖w‖ ^ 2 / 2`. -/
+theorem map_re_mul_properComplexGaussianScalar (w : ℂ) :
+    properComplexGaussianScalar.map (fun z ↦ (w * z).re) =
+      gaussianReal 0 (‖w‖ ^ 2 / 2).toNNReal := by
+  have h := map_re_dotProduct_properComplexGaussianMeasure (fun _ : Unit ↦ (0 : ℂ))
+    (fun _ ↦ star w) (Matrix.PosSemidef.one : (1 : Matrix Unit Unit ℂ).PosSemidef)
+  rw [properComplexGaussianScalar_def, Measure.map_map (by fun_prop) (by fun_prop)]
+  simpa [Function.comp_def, dotProduct, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+    ← Complex.ofReal_pow] using h
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory

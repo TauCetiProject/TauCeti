@@ -96,7 +96,7 @@ theorem natCard_cyclicSubgroup : Nat.card (cyclicSubgroup n) = n := by
 /-- Membership in the cyclic subgroup is given by the standard circle character. -/
 theorem mem_cyclicSubgroup_iff {g : SU2} :
     g ∈ cyclicSubgroup n ↔ ∃ j : ZMod n, torusHom (ZMod.toCircle j) = g := by
-  simp [cyclicSubgroup, MonoidHom.mem_range, Multiplicative.ofAdd.surjective.exists]
+  simp [cyclicSubgroup, Multiplicative.ofAdd.surjective.exists]
 
 /-- The cyclic subgroup lies in the diagonal maximal torus. -/
 theorem cyclicSubgroup_le_torus : cyclicSubgroup n ≤ torus := by

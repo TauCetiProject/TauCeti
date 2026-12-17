@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.MurrayVonNeumann
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Cancellation
-import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Projection cancellation over `ℝ` and `ℂ`

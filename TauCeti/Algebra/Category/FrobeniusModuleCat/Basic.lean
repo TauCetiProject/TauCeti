@@ -51,6 +51,8 @@ category is symmetric monoidal: the tensor product of two linearized Frobenius m
 * `TauCeti.FrobeniusModuleCat.map_comp_linearization_hom_iff`: a module map intertwines the
   linearizations exactly when it intertwines the Frobenii.
 * `TauCeti.FrobeniusModuleCat.span_range_frobenius`: the image of the Frobenius spans the module.
+* `TauCeti.FrobeniusModuleCat.induction_on_smul_frobenius`: induction on elements as finite sums
+  of `s • F m`.
 * `TauCeti.FrobeniusModuleCat.frobenius_eq_zero_iff`: the Frobenius vanishes only on the zero
   module.
 * `TauCeti.FrobeniusModuleCat.tensor_frobenius_tmul` and
@@ -205,6 +207,19 @@ theorem span_range_frobenius : Submodule.span S (Set.range M.frobenius) = ⊤ :=
   have hq : N.mkQ = 0 := congrArg ModuleCat.Hom.hom
     ((cancel_epi M.linearization.hom).mp (h.trans Limits.comp_zero.symm))
   rw [← N.ker_mkQ, hq, LinearMap.ker_zero]
+
+/-- **Induction on elements of a linearized Frobenius module.** Every element is a finite sum of
+elements `s • F m`, since the linearization `s ⊗ m ↦ s • F m` is surjective. So a property that
+holds for every `s • F m` and is closed under addition holds everywhere. -/
+@[elab_as_elim]
+theorem induction_on_smul_frobenius {motive : M.carrier → Prop} (m : M.carrier)
+    (smul : ∀ (s : S) (m : M.carrier), motive (s • M.frobenius m))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive m := by
+  obtain ⟨t, rfl⟩ : ∃ t, M.linearization.hom t = m := ⟨M.linearization.inv m, by simp⟩
+  induction t using TensorProduct.inductionOn with
+  | tmul s m' => exact (congrArg motive (M.linearization_hom_tmul s m')).mpr (smul s m')
+  | add x y hx hy =>
+    exact (congrArg motive (map_add M.linearization.hom.hom x y)).mpr (add _ _ hx hy)
 
 /-- The Frobenius of a linearized Frobenius module vanishes only on the zero module. -/
 theorem frobenius_eq_zero_iff : M.frobenius = 0 ↔ Subsingleton M.carrier := by

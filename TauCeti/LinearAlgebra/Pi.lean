@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -58,6 +59,8 @@ weights.
 * `Submodule.span_image_map_pi_bot`: over a finite index type, the families vanishing on `J` with
   coefficients in `S` are spanned by the coordinatewise images under a ring map `R →+* S` of
   those with coefficients in `R`.
+* `Submodule.span_pi_eq_top`: over a finite index type, families of vectors of spanning
+  submodules span the product.
 * `Submodule.isCompl_pi_bot_of_single_mem`: a submodule of `ι → R` containing `Pi.single i 1` at
   every coordinate `i` where it does not vanish is complemented by the families vanishing there.
 * `LinearEquiv.piCongrLeft_apply_apply` and `LinearEquiv.piCongrLeft_single`: reindexing the
@@ -85,6 +88,8 @@ weights.
   inclusion `s ⊆ t` is a linear equivalence whenever all omitted factors are subsingletons.
 * `LinearEquiv.conj_lsmul_eq_piMap`: conjugating by an `A`-linear equivalence onto a product
   turns the action of `a : A` into the coordinatewise action of `a` on the factors.
+* `Algebra.lmul_pi`: multiplication by `x` on a product of algebras is the coordinatewise map
+  `LinearMap.piMap` of multiplication by the coordinates of `x`.
 * `LinearMap.compLeft_single`: applying a linear map coordinatewise to the one-point family
   `Pi.single i x` gives the one-point family `Pi.single i (f x)`.
 * `LinearMap.map_single_one_one_eq_sub`: a linear map on `Fin 2 → K` takes `Pi.single 1 1` to
@@ -139,7 +144,7 @@ namespace Submodule
 
 /-- When every coordinate projection is a scalar action, every submodule splits into its
 coordinate submodules. -/
-public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι]
     (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0) :
@@ -147,38 +152,23 @@ public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype 
   refine
     { toFun := fun N k ↦ N.comap (LinearMap.single R X k)
       invFun := fun N ↦ Submodule.pi Set.univ N
-      left_inv := ?_
-      right_inv := ?_ }
-  · intro N
-    ext x
-    simp only [Submodule.mem_pi, Set.mem_univ, true_implies, Submodule.mem_comap,
-      LinearMap.single_apply]
-    refine ⟨fun hx ↦ ?_, fun hx k ↦ ?_⟩
-    · rw [← Finset.univ_sum_single x]
-      exact N.sum_mem fun k _ ↦ hx k
-    · obtain ⟨r, hr⟩ := h k
-      have he : Pi.single k (x k) = r • x := by
-        funext l
-        rw [Pi.smul_apply, hr]
-        by_cases hl : l = k
-        · subst l
-          simp
-        · simp [hl]
-      exact he ▸ N.smul_mem r hx
-  · intro N
-    funext k
-    ext x
-    simp only [Submodule.mem_comap, LinearMap.single_apply, Submodule.mem_pi, Set.mem_univ,
-      true_implies]
-    refine ⟨fun hx ↦ by simpa using hx k, fun hx l ↦ ?_⟩
+      left_inv := fun N ↦ (pi_comap_single_eq_iff N).2 ?_
+      right_inv := fun N ↦ funext fun k ↦ comap_single_pi N (Set.mem_univ k) }
+  intro x hx k
+  obtain ⟨r, hr⟩ := h k
+  have he : Pi.single k (x k) = r • x := by
+    funext l
+    rw [Pi.smul_apply, hr]
     by_cases hl : l = k
     · subst l
-      simpa using hx
-    · simp [Pi.single_eq_of_ne hl]
+      simp
+    · simp [hl]
+  rw [he]
+  exact N.smul_mem r hx
 
 /-- The forward scalar-action splitting takes the preimage under each coordinate inclusion. -/
 @[simp]
-public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : Submodule R (∀ k, X k)) (k : ι) :
@@ -187,7 +177,7 @@ public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*}
 
 /-- The inverse of the scalar-action splitting forms the product submodule. -/
 @[simp]
-public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : ∀ k, Submodule R (X k)) :
@@ -291,6 +281,19 @@ public theorem span_image_map_pi_bot {R S ι : Type*} [Semiring R] [Semiring S] 
         by_cases hj : j = i
         · subst hj; simp
         · simp [hj]
+
+/-- Over a finite index type, if each `M i` spans `V i` over `A`, then the families with every
+coordinate in `M i` span `∀ i, V i` over `A`. -/
+public theorem span_pi_eq_top {R A ι : Type*} [Semiring R] [Semiring A] [Finite ι] {V : ι → Type*}
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)] [∀ i, Module A (V i)]
+    {M : ∀ i, Submodule R (V i)} (h : ∀ i, span A (M i : Set (V i)) = ⊤) :
+    span A (pi Set.univ M : Set (∀ i, V i)) = ⊤ := by
+  classical
+  rw [eq_top_iff, ← pi_top Set.univ, ← iSup_map_single]
+  refine iSup_le fun i ↦ ?_
+  rw [← h i, map_span, span_le]
+  rintro _ ⟨x, hx, rfl⟩
+  exact subset_span (le_comap_single_pi M hx)
 
 /-- **A coordinate complement.** If a submodule `W` of `ι → R` contains the standard basis vector
 `Pi.single i 1` at every coordinate `i` on which some vector of `W` does not vanish, then `W` is
@@ -588,6 +591,14 @@ public theorem conj_lsmul_eq_piMap {R A M : Type*} [CommSemiring R] [Semiring A]
   simp [LinearEquiv.conj_apply]
 
 end LinearEquiv
+
+/-- Multiplication by `x` on a product of algebras acts coordinatewise: it is
+`LinearMap.piMap` of multiplication by the coordinates of `x`. -/
+public theorem Algebra.lmul_pi {R ι : Type*} [CommSemiring R] {A : ι → Type*}
+    [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] (x : ∀ i, A i) :
+    lmul R (∀ i, A i) x = LinearMap.piMap fun i ↦ lmul R (A i) (x i) := by
+  ext
+  simp
 
 namespace LinearMap
 

@@ -16,6 +16,8 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 sections of the holomorphic structure sheaf using `MvPolynomial.aeval`.
 `TauCeti.ComplexAnalyticSpace.polynomialToHolomorphic_X` computes the section of a variable,
 and `MvPolynomial.polynomialToHolomorphic_apply` computes any polynomial section at a point.
+`TauCeti.ComplexAnalyticSpace.holomorphicGerm` takes the germ at a point of the section of a
+polynomial.
 Near each point, the section of a polynomial is the evaluation of the polynomial
 (`MvPolynomial.toFilterGerm_germ_polynomialToHolomorphic`).
 -/
@@ -60,6 +62,18 @@ theorem polynomialToHolomorphic_X (i : Fin n) :
     polynomialToHolomorphic n (MvPolynomial.X i) = holomorphicCoordinate i :=
   MvPolynomial.aeval_X _ _
 
+/-- The germ at `z` of the holomorphic function of a polynomial. -/
+def holomorphicGerm (z : 𝒰) :
+    MvPolynomial (Fin n) ℂ →+* (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.stalk z :=
+  (ConcreteCategory.hom ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.Γgerm z)).comp
+    (polynomialToHolomorphic n).toRingHom
+
+/-- The germ of a polynomial is the germ at `z` of its holomorphic function. -/
+theorem holomorphicGerm_apply (z : 𝒰) (p : 𝒫) :
+    holomorphicGerm z p = (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.Γgerm z
+      (polynomialToHolomorphic n p) :=
+  (rfl)
+
 end TauCeti.ComplexAnalyticSpace
 
 open TauCeti.ComplexAnalyticSpace
@@ -73,19 +87,11 @@ theorem polynomialToHolomorphic_apply (p : 𝒫) (x : 𝒰) :
     holomorphicStructureSheaf.toFun (no_index 𝓘(ℂ, Fin n → ℂ)) (no_index 𝒰) (no_index (op ⊤))
       (no_index (polynomialToHolomorphic n p)) (no_index ⟨x, trivial⟩) =
         MvPolynomial.eval x.val p := by
-  let F := (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf
-  have heval (g : F.obj (op ⊤)) :
-      holomorphicStructureSheaf.eval 𝓘(ℂ, Fin n → ℂ) 𝒰 x (F.Γgerm x g) =
-        holomorphicStructureSheaf.toFun 𝓘(ℂ, Fin n → ℂ) 𝒰 (op ⊤) g ⟨x, trivial⟩ :=
-    holomorphicStructureSheaf.eval_germ _ _ ⊤ x trivial g
-  let e : F.obj (op ⊤) →ₐ[ℂ] ℂ := {
-    __ := (holomorphicStructureSheaf.eval 𝓘(ℂ, Fin n → ℂ) 𝒰 x).comp (F.Γgerm x).hom
-    commutes' := fun c ↦ (heval _).trans (holomorphicStructureSheaf.algebraMap_apply _ c _) }
-  have he (g : F.obj (op ⊤)) :
-      e g = holomorphicStructureSheaf.toFun 𝓘(ℂ, Fin n → ℂ) 𝒰 (op ⊤) g ⟨x, trivial⟩ := heval g
-  rw [← he, polynomialToHolomorphic, MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
+  rw [← holomorphicStructureSheaf.evalTopAlgHom_apply 𝓘(ℂ, Fin n → ℂ) 𝒰 x,
+    polynomialToHolomorphic, MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
   apply congrArg (fun coords : Fin n → ℂ ↦ MvPolynomial.aeval coords p)
-  exact funext fun i ↦ (he (holomorphicCoordinate i)).trans (holomorphicCoordinate_apply i x)
+  exact funext fun i ↦
+    (holomorphicStructureSheaf.evalTopAlgHom_apply _ _ _ _).trans (holomorphicCoordinate_apply i x)
 
 /-- The germ at a point of the holomorphic section attached to a polynomial is the germ of the
 evaluation of the polynomial. -/

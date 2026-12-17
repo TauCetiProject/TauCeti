@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -33,7 +34,8 @@ exactly when its blocks are. So is the `1 × 1` criterion: such a matrix over a 
 star-ordered ring without zero divisors is positive definite exactly when its single entry is
 positive. So is the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
 star, such as `ℝ`, and the positive definiteness of a two-block diagonal matrix
-`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite. On at most two
+`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite, and, over a field,
+the Schur complement criterion for positive definiteness of `fromBlocks A B Bᴴ D`. On at most two
 indices over a linearly ordered ring with trivial star, a symmetric matrix is positive definite if
 its diagonal entries and order-two principal minors are positive.
 
@@ -42,6 +44,8 @@ its diagonal entries and order-two principal minors are positive.
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
 * `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix is positive definite exactly when
   its blocks are.
+* `Matrix.posDef_of_forall_fiber`: a matrix vanishing between distinct fibres of a map is positive
+  definite when its square block on every fibre is.
 * `Matrix.posDef_fin_one_iff`: a `1 × 1` matrix is positive definite exactly when its single
   entry is positive.
 * `Matrix.IsSymm.posDef_of_card_le_two`: positive diagonal entries and order-two principal
@@ -52,6 +56,10 @@ its diagonal entries and order-two principal minors are positive.
   definite simultaneously.
 * `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`: a block diagonal matrix is positive definite
   exactly when both diagonal blocks are.
+* `Matrix.posDef_fromBlocks₂₂_iff`: over a field, a block matrix whose lower diagonal block is
+  positive definite is positive definite exactly when its Schur complement is.
+* `Matrix.posDef_submatrix_equiv`: reindexing along an equivalence preserves positive
+  definiteness.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `Matrix.PosDef.one_of_star_mul_self_pos` and
@@ -73,6 +81,8 @@ its diagonal entries and order-two principal minors are positive.
   with `Tr M = Tr M⁻¹` are equal.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_eq_zero_iff`: for positive definite `S`, the
   congruence `M S Mᴴ` vanishes exactly when `M` does.
+* `Matrix.PosDef.dotProduct_mulVec_eq_zero_iff`: the quadratic form of a positive definite matrix
+  vanishes only at `0`.
 * `Matrix.PosDef.inv_add_conjTranspose_mul_inv_mul`: for positive definite `P` and positive
   semidefinite `R`, the information matrix `P⁻¹ + Cᴴ R⁻¹ C` is positive definite.
 * `Matrix.PosSemidef.mul_mul_transpose_same`: over a ring with trivial star, a congruence
@@ -142,6 +152,26 @@ theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [Pa
   · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
       ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
 
+/-- Over a field, a Hermitian block matrix `fromBlocks A B Bᴴ D` with `D` positive definite is
+positive definite exactly when the Schur complement `A - B * D⁻¹ * Bᴴ` is. This is the positive
+definite counterpart of `Matrix.PosDef.fromBlocks₂₂`. -/
+theorem posDef_fromBlocks₂₂_iff {m n 𝕜 : Type*} [Finite m] [Fintype n] [DecidableEq n]
+    [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜] [StarOrderedRing 𝕜] [IsProperStar 𝕜]
+    (A : Matrix m m 𝕜) (B : Matrix m n 𝕜) {D : Matrix n n 𝕜} (hD : D.PosDef) [Invertible D] :
+    (fromBlocks A B Bᴴ D).PosDef ↔ (A - B * D⁻¹ * Bᴴ).PosDef := by
+  classical
+  have := Fintype.ofFinite m
+  -- Over a field, positive definite means positive semidefinite with nonzero determinant.
+  simp only [posDef_iff_posSemidef_and_mulVec_injective, mulVec_injective_iff_isUnit,
+    isUnit_iff_isUnit_det, PosDef.fromBlocks₂₂ _ _ hD, det_fromBlocks₂₂, invOf_eq_nonsing_inv,
+    IsUnit.mul_iff, isUnit_det_of_invertible, true_and]
+
+/-- Reindexing a matrix along an equivalence does not change positive definiteness. -/
+@[simp]
+theorem posDef_submatrix_equiv {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    {M : Matrix n n R} (e : m ≃ n) : (M.submatrix e e).PosDef ↔ M.PosDef :=
+  ⟨fun h ↦ by simpa using h.submatrix e.symm.injective, fun h ↦ h.submatrix e.injective⟩
+
 end Matrix
 
 namespace TauCeti
@@ -203,6 +233,35 @@ theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [Partial
   rw [hsum]
   exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
     ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
+
+/-- **A matrix that is block diagonal along the fibres of a map is positive definite when each of
+its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, and the square block of `M` on every fibre
+`{i // b i = c}` is positive definite, then so is `M`. -/
+theorem _root_.Matrix.posDef_of_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [Finite m] {M : _root_.Matrix m m R} (b : m → ι)
+    (hM : ∀ i j, b i ≠ b j → M i j = 0)
+    (hpd : ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef) :
+    M.PosDef := by
+  classical
+  have := Fintype.ofFinite m
+  refine _root_.Matrix.PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
+  · ext i j
+    rw [_root_.Matrix.conjTranspose_apply]
+    by_cases hij : b i = b j
+    · exact (hpd (b j)).isHermitian.apply ⟨i, hij⟩ ⟨j, rfl⟩
+    · rw [hM j i (Ne.symm hij), hM i j hij, star_zero]
+  -- Sum over the fibres of `b` corestricted to its (finite) range.
+  let b' := Set.rangeFactorization b
+  have hpd' (c : Set.range b) :
+      (M.submatrix (Subtype.val : {i // b' i = c} → m) Subtype.val).PosDef :=
+    (_root_.Matrix.posDef_submatrix_equiv (M := M.submatrix (Subtype.val : {i // b i = c} → m)
+      Subtype.val) (Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff)).mpr (hpd c)
+  rw [_root_.Matrix.star_dotProduct_mulVec_eq_sum_fiber b'
+    (fun i j h ↦ hM i j fun e ↦ h (Subtype.ext e)) x]
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
+  exact Finset.sum_pos' (fun c _ ↦ (hpd' c).posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨b' i₀, Finset.mem_univ _, (hpd' _).dotProduct_mulVec_pos
+      (Function.ne_iff.mpr ⟨⟨i₀, rfl⟩, hi₀⟩)⟩
 
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/
@@ -416,6 +475,36 @@ end TauCeti
 
 namespace Matrix.PosDef
 
+/-- The principal block of a positive definite matrix along an injective map is invertible. -/
+theorem isUnit_det_submatrix {ι m K : Type*} [Fintype m] [DecidableEq m] [Field K]
+    [PartialOrder K] [StarRing K] {M : Matrix ι ι K} (hM : M.PosDef) {e : m → ι}
+    (he : Function.Injective e) : IsUnit (M.submatrix e e).det :=
+  (isUnit_iff_isUnit_det _).mp (hM.submatrix he).isUnit
+
+/-- On an index type covered by two indices, an entry of the inverse of a positive definite
+matrix vanishes exactly when the corresponding entry does. This also covers coinciding indices,
+when both diagonal entries are positive. -/
+theorem inv_apply_eq_zero_iff_of_eq_or_eq {ι K : Type*} [Fintype ι] [DecidableEq ι]
+    [Field K] [PartialOrder K] [StarRing K] {Q : Matrix ι ι K} (hQ : Q.PosDef)
+    (i j : ι) (hι : ∀ k, k = i ∨ k = j) : Q⁻¹ i j = 0 ↔ Q i j = 0 := by
+  by_cases hij : i = j
+  · subst j
+    exact iff_of_false hQ.inv.diag_pos.ne' hQ.diag_pos.ne'
+  have hrow : Q i i * Q⁻¹ i j + Q i j * Q⁻¹ j j = 0 := by
+    have h := congrArg (fun M : Matrix ι ι K ↦ M i j)
+      (mul_nonsing_inv Q ((isUnit_iff_isUnit_det Q).mp hQ.isUnit))
+    rw [Matrix.mul_apply, Finset.sum_eq_add i j hij (fun k _ hk ↦ ?_)
+      (by simp) (by simp), one_apply_ne hij] at h
+    · exact h
+    · exact False.elim ((hι k).elim hk.1 hk.2)
+  constructor
+  · intro h0
+    rw [h0, mul_zero, zero_add] at hrow
+    exact (mul_eq_zero.1 hrow).resolve_right hQ.inv.diag_pos.ne'
+  · intro h0
+    rw [h0, zero_mul, add_zero] at hrow
+    exact (mul_eq_zero.1 hrow).resolve_left hQ.diag_pos.ne'
+
 section TrivialStar
 
 variable {B K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [StarRing K]
@@ -521,6 +610,13 @@ theorem mul_mul_conjTranspose_same_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef
   have hrow : (Mᴴ)ᵀ i = star (M i) := by ext; simp
   rw [hrow] at hdiag
   simp [hdiag] at hpos
+
+/-- The quadratic form `star w ⬝ᵥ S *ᵥ w` of a positive definite matrix `S` vanishes only at
+`w = 0`. -/
+theorem dotProduct_mulVec_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef) {w : n → R} :
+    star w ⬝ᵥ S *ᵥ w = 0 ↔ w = 0 := by
+  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ by simp [h]⟩
+  exact (hS.dotProduct_mulVec_pos hw).ne' h
 
 end MulMulConjTranspose
 

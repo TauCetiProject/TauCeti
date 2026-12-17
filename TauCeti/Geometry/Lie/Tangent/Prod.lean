@@ -87,6 +87,26 @@ theorem groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inr
   ext ξ
   simp
 
+/-- **Annihilators of a sum of factor subspaces.** For subspaces `S ⊆ 𝔤` and `S' ⊆ 𝔨`, the
+covector of `G × K` defined by `(ν, ν')` annihilates the sum of the images of `S` and `S'` under
+the inclusions of the two factors exactly when `ν` annihilates `S` and `ν'` annihilates `S'`. -/
+theorem groupLieAlgebraDualProdDualEquivDual_mem_dualAnnihilator_sup_map_iff
+    {S : Submodule 𝕜 (GroupLieAlgebra I G)} {S' : Submodule 𝕜 (GroupLieAlgebra J K)}
+    (ν : Module.Dual 𝕜 (GroupLieAlgebra I G) × Module.Dual 𝕜 (GroupLieAlgebra J K)) :
+    groupLieAlgebraDualProdDualEquivDual 𝕜 I G J K ν ∈
+        (S.map ((MonoidHom.inl G K).groupLieAlgebraMap I (I.prod J)).toLinearMap ⊔
+          S'.map ((MonoidHom.inr G K).groupLieAlgebraMap J (I.prod J)).toLinearMap
+            ).dualAnnihilator ↔
+      ν.1 ∈ S.dualAnnihilator ∧ ν.2 ∈ S'.dualAnnihilator := by
+  have h₁ := LinearMap.congr_fun
+    (groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inl (I := I) (J := J) ν)
+  have h₂ := LinearMap.congr_fun
+    (groupLieAlgebraDualProdDualEquivDual_comp_groupLieAlgebraMap_inr (I := I) (J := J) ν)
+  simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe] at h₁ h₂
+  simp only [Submodule.dualAnnihilator_sup_eq, Submodule.mem_inf, Submodule.mem_dualAnnihilator,
+    Submodule.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
+    ContinuousLinearMap.coe_coe, h₁, h₂]
+
 /-- A covector of `G × K` is the covector defined by its restrictions along the inclusions of the
 two factors. -/
 @[simp]

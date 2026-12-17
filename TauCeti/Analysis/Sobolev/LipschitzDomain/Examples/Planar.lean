@@ -45,6 +45,9 @@ So a definition of Lipschitz domains through cone conditions alone would accept 
 * `TauCeti.slitUnitDisc_eq_ball_inter`: the slit disc is the open unit disc minus the closed ray
   `[0, ∞) × {0}`; hence `TauCeti.isOpen_slitUnitDisc` (it is open) and
   `TauCeti.slitUnitDisc_ae_eq_ball` (it is a.e. equal to the open unit disc).
+* `TauCeti.slitUnitDiscOpens`: the slit disc as an open subset; `TauCeti.starConvex_slitUnitDisc`
+  and `TauCeti.isPathConnected_slitUnitDisc`: it is star-convex about `(-1/2, 0)`, hence
+  path-connected.
 * `TauCeti.mem_frontier_openUnitSquare`: the frontier of the square is the union of its four
   closed sides; `TauCeti.mem_frontier_openUnitSquare_of_fst_eq_zero` and
   `TauCeti.fst_eq_zero_of_mem_frontier_openUnitSquare`: the closed left side lies in the
@@ -379,6 +382,47 @@ theorem slitUnitDisc_ae_eq_ball : slitUnitDisc =ᵐ[volume] ball (0 : WithLp 2 (
     measure_empty], measure_mono_null (fun x hx => ?_) h⟩
   by_contra h'
   exact hx.2 (mem_slitUnitDisc.2 ⟨mem_ball_zero_iff.1 hx.1, fun _ => by simpa using h'⟩)
+
+/-- The slit disc as an open subset of the Euclidean plane, the domain of Sobolev spaces on it. -/
+def slitUnitDiscOpens : TopologicalSpace.Opens (WithLp 2 (ℝ × ℝ)) :=
+  ⟨slitUnitDisc, isOpen_slitUnitDisc⟩
+
+@[simp]
+theorem coe_slitUnitDiscOpens :
+    (slitUnitDiscOpens : Set (WithLp 2 (ℝ × ℝ))) = slitUnitDisc :=
+  (rfl)
+
+/-- Membership in the slit disc as an open subset. -/
+@[simp]
+theorem mem_slitUnitDiscOpens {x : WithLp 2 (ℝ × ℝ)} :
+    x ∈ slitUnitDiscOpens ↔ x ∈ slitUnitDisc :=
+  Iff.rfl
+
+/-- **The slit disc is star-convex** about `(-1/2, 0)`: the segment from this point to a point off
+the axis meets the axis only at `(-1/2, 0)`, and the segment to a point of the axis to the left of
+the slit stays to the left of the slit. -/
+theorem starConvex_slitUnitDisc :
+    StarConvex ℝ (WithLp.toLp 2 (-(1 / 2 : ℝ), (0 : ℝ))) slitUnitDisc := by
+  rw [slitUnitDisc_eq_ball_inter]
+  refine ((convex_ball _ _).starConvex ?_).inter fun y hy a b ha hb hab ↦ ?_
+  · rw [mem_ball_zero_iff, WithLp.prod_norm_eq_norm_fst_of_snd_eq_zero rfl]
+    norm_num
+  · simp only [mem_ofPred_eq, WithLp.add_fst, WithLp.smul_fst, WithLp.add_snd,
+      WithLp.smul_snd, WithLp.toLp_fst, WithLp.toLp_snd, smul_eq_mul, mul_zero, zero_add] at hy ⊢
+    rcases eq_or_lt_of_le hb with rfl | hb'
+    · left
+      linarith
+    rcases hy with hy | hy
+    · left
+      nlinarith
+    · exact Or.inr (mul_ne_zero hb'.ne' hy)
+
+/-- The slit disc is path-connected: it is star-convex
+(`TauCeti.starConvex_slitUnitDisc`). -/
+theorem isPathConnected_slitUnitDisc : IsPathConnected slitUnitDisc :=
+  starConvex_slitUnitDisc.isPathConnected <| by
+    rw [mem_slitUnitDisc, WithLp.prod_norm_eq_norm_fst_of_snd_eq_zero rfl]
+    norm_num
 
 /-- Every slit point lies on the frontier of the slit disc. -/
 theorem mem_frontier_slitUnitDisc {p : WithLp 2 (ℝ × ℝ)} (hp : p.fst ∈ Ico 0 1)

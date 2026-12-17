@@ -1,8 +1,11 @@
 % Tau Ceti bibliography. Add BibTeX entries here to cite them from docstrings.
 %
-% A docstring cites an entry with the markdown reference-link form
+% A Markdown docstring cites an entry with the reference-link form
 % `[A. Author, *Title*][key]`, which doc-gen4 resolves against this file. A key with no
 % entry here renders as a bare bracketed word, so every key used under `TauCeti/` needs one.
+% A Verso docstring writes `{cite "key"}[A. Author, _Title_]` (Mathlib's role), which warns,
+% and so fails the build, when the key has no entry. The role reads `docs/references.bib`,
+% a link to this file.
 % Keys are ordered alphabetically.
 %
 % Eleven keys are shared with mathlib4's `docs/references.bib` (Apache 2.0): bbd-1982,

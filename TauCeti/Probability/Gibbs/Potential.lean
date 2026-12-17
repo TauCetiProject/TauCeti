@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import TauCeti.Probability.Gibbs.Quasilocal
 
 /-!
 # Potentials and their Hamiltonians
@@ -25,20 +27,26 @@ No structure on the spin space `S` is needed to state any of this.
 
 A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at every site `i`,
 `∑_{B ∋ i} ‖Φ_B‖∞ < ∞`, with the sup norm `‖Φ_B‖∞` given by `TauCeti.Potential.supNorm`.
+The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
+`TauCeti.Potential.smul` forms the potential `βΦ` with energies `β * Φ_B`.
 
 ## Main statements
 
 * `TauCeti.Potential.IsAbsSummable.hasSum_hamiltonian`: for an absolutely summable potential
   with bounded energies the series defining `H_Λ(ω)` converges absolutely, and
   `TauCeti.Potential.IsAbsSummable.abs_hamiltonian_le` bounds it by `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`.
+* `TauCeti.Potential.abs_hamiltonian_sub_le_tsum_osc`: changing only the spin at `j` changes
+  `H_Λ` by at most the summed oscillations of the sets meeting `Λ` and containing `j`, assuming
+  summable sup norms and bounded energies for the sets meeting `Λ`.
 * `TauCeti.Potential.hamiltonian_eq_hamiltonian_add_tsum`: for `Λ ⊆ Δ`, `H_Δ` is `H_Λ` plus the
   energy of the sets meeting `Δ` but not `Λ`; so, when the series of `H_Δ` converges at every
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
   (`TauCeti.Potential.dependsOn_hamiltonian_sub_hamiltonian`). This is the identity behind the
   consistency of the Gibbs distributions of a potential.
-* `TauCeti.Potential.IsAbsSummable.exists_abs_hamiltonian_sub_le`: the Hamiltonian of an
-  absolutely summable potential with bounded energies is quasilocal: for every `ε > 0` there is a
-  finite `Δ` such that `H_Λ` moves by at most `ε` between configurations that agree on `Δ`.
+* `TauCeti.Potential.IsAbsSummable.isQuasilocalFun_hamiltonian`: the Hamiltonian of an
+  absolutely summable potential with bounded energies is quasilocal (`TauCeti.IsQuasilocalFun`):
+  for every `ε > 0` there is a finite `Δ` such that `H_Λ` moves by at most `ε` between
+  configurations that agree on `Δ`.
   Over a discrete spin space the Hamiltonian is therefore continuous
   (`TauCeti.Potential.IsAbsSummable.continuous_hamiltonian`).
 * `TauCeti.Potential.measurable_hamiltonian`: on countably many sites, the Hamiltonian of a
@@ -52,7 +60,8 @@ A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at 
 The Hamiltonian is an unconditional sum (`tsum`) over the finite sets meeting `Λ`; it takes the
 junk value `0` at a configuration where the series does not converge. The sup norm is a real
 supremum, with the junk value `0` for an unbounded energy, so the results that need bounded
-energies assume it; for a finite spin space every energy is bounded
+energies assume it. The oscillation is defined using `Metric.diam` and also takes the junk value
+`0` for an unbounded energy. For a finite spin space every energy is bounded
 (`TauCeti.Potential.bddAbove_range_abs_apply`).
 
 ## References
@@ -157,6 +166,79 @@ theorem isAbsSummable_iff :
     Φ.IsAbsSummable ↔ ∀ i : I, Summable fun B : {B : Finset I | i ∈ B} ↦ Φ.supNorm B :=
   Iff.rfl
 
+/-! ### The oscillation and multiples of a potential -/
+
+/-- The oscillation `δ(Φ_B) = sup_{ω, η} |Φ_B(ω) - Φ_B(η)|` of the energy of `B`. It is the junk
+value `0` when the energy is unbounded. -/
+noncomputable def osc (B : Finset I) : ℝ :=
+  Metric.diam (range (Φ B))
+
+theorem osc_def (B : Finset I) : Φ.osc B = Metric.diam (range (Φ B)) :=
+  (rfl)
+
+theorem osc_nonneg (B : Finset I) : 0 ≤ Φ.osc B :=
+  Metric.diam_nonneg
+
+@[simp]
+theorem osc_empty : Φ.osc ∅ = 0 := by
+  apply Metric.diam_subsingleton
+  rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
+  simp
+
+/-- An unbounded absolute energy has oscillation zero, the diameter's junk value. -/
+theorem osc_of_not_bddAbove {B : Finset I} (hB : ¬BddAbove (range fun ω ↦ |Φ B ω|)) :
+    Φ.osc B = 0 := by
+  apply Metric.diam_eq_zero_of_unbounded
+  intro h
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 h
+  exact hB ⟨M, by rintro _ ⟨ω, rfl⟩; simpa using hM _ (mem_range_self ω)⟩
+
+theorem abs_sub_le_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) (ω η : I → S) :
+    |Φ B ω - Φ B η| ≤ Φ.osc B := by
+  have hb : Bornology.IsBounded (range (Φ B)) := by
+    obtain ⟨M, hM⟩ := hB
+    exact isBounded_iff_forall_norm_le.2 ⟨M, by
+      rintro _ ⟨x, rfl⟩; simpa using hM (mem_range_self x)⟩
+  exact Metric.dist_le_diam_of_mem hb (mem_range_self ω) (mem_range_self η)
+
+theorem osc_le {B : Finset I} {c : ℝ} (hc : 0 ≤ c) (h : ∀ ω η, |Φ B ω - Φ B η| ≤ c) :
+    Φ.osc B ≤ c := by
+  apply Metric.diam_le_of_forall_dist_le hc
+  rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
+  exact h ω η
+
+/-- The oscillation of an energy is at most twice its sup norm. -/
+theorem osc_le_two_mul_supNorm (B : Finset I) : Φ.osc B ≤ 2 * Φ.supNorm B := by
+  by_cases hB : BddAbove (range fun ω ↦ |Φ B ω|)
+  · apply Metric.diam_le_of_subset_closedBall (Φ.supNorm_nonneg B) (x := (0 : ℝ))
+    rintro _ ⟨ω, rfl⟩
+    simpa [Metric.mem_closedBall, Real.dist_eq] using Φ.abs_apply_le_supNorm hB ω
+  · rw [Φ.osc_of_not_bddAbove hB]
+    exact mul_nonneg (by norm_num) (Φ.supNorm_nonneg B)
+
+/-- The potential `β Φ`, with energies `β Φ_B`: the potential `Φ` at inverse temperature `β`. -/
+def smul (β : ℝ) : Potential I S where
+  toFun B ω := β * Φ B ω
+  dependsOn' B _ _ h := congrArg (β * ·) (Φ.dependsOn B h)
+  toFun_empty' := funext fun _ ↦ by simp
+
+@[simp]
+theorem smul_apply (β : ℝ) (B : Finset I) (ω : I → S) : Φ.smul β B ω = β * Φ B ω :=
+  (rfl)
+
+@[simp]
+theorem supNorm_smul (β : ℝ) (B : Finset I) : (Φ.smul β).supNorm B = |β| * Φ.supNorm B := by
+  simp only [supNorm_def, smul_apply, abs_mul, Real.mul_iSup_of_nonneg (abs_nonneg β)]
+
+@[simp]
+theorem osc_smul (β : ℝ) (B : Finset I) : (Φ.smul β).osc B = |β| * Φ.osc B := by
+  have hfun : (Φ.smul β) B = fun ω ↦ β • Φ B ω := funext fun ω ↦ Φ.smul_apply β B ω
+  rw [osc_def, osc_def, hfun, Set.range_smul, diam_smul₀, Real.norm_eq_abs]
+
+variable {Φ} in
+theorem IsAbsSummable.smul (hΦ : Φ.IsAbsSummable) (β : ℝ) : (Φ.smul β).IsAbsSummable :=
+  fun i ↦ by simpa only [supNorm_smul] using (hΦ i).mul_left |β|
+
 /-! ### The Hamiltonian -/
 
 /-- The Hamiltonian `H_Λ(ω) = ∑_{B ∩ Λ ≠ ∅} Φ_B(ω)` in the finite volume `Λ`: the energy of all
@@ -172,6 +254,12 @@ theorem hamiltonian_def (Λ : Finset I) (ω : I → S) :
 @[simp]
 theorem hamiltonian_empty (ω : I → S) : Φ.hamiltonian ∅ ω = 0 := by
   simp [hamiltonian_def]
+
+/-- Scaling a potential scales its Hamiltonian, including at the unconditional sum's junk value. -/
+@[simp]
+theorem hamiltonian_smul (β : ℝ) (Λ : Finset I) (ω : I → S) :
+    (Φ.smul β).hamiltonian Λ ω = β * Φ.hamiltonian Λ ω := by
+  simp only [hamiltonian_def, smul_apply, tsum_mul_left]
 
 variable {Φ}
 
@@ -196,13 +284,21 @@ theorem IsAbsSummable.summable_supNorm (hΦ : Φ.IsAbsSummable) (Λ : Finset I) 
   Summable.of_nonneg_of_le (fun _ ↦ Φ.supNorm_nonneg _)
     (fun B ↦ supNorm_le_sum_indicator B.property) ((summable_sum_indicator_supNorm hΦ Λ).subtype _)
 
-/-- For an absolutely summable potential with bounded energies, the series defining the
-Hamiltonian converges (absolutely) to it. -/
-theorem IsAbsSummable.hasSum_hamiltonian (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) (ω : I → S) :
+/-- The Hamiltonian series converges when the sup norms are summable and the energies are
+bounded for the sets meeting the volume. -/
+theorem hasSum_hamiltonian (Λ : Finset I)
+    (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
+    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|)) (ω : I → S) :
     HasSum (fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω) (Φ.hamiltonian Λ ω) :=
-  (Summable.of_norm_bounded (hΦ.summable_supNorm Λ) fun B ↦
-    (Real.norm_eq_abs _).le.trans (Φ.abs_apply_le_supNorm (hb B) ω)).hasSum
+  (Summable.of_norm_bounded hs fun B ↦
+    (Real.norm_eq_abs _).le.trans (Φ.abs_apply_le_supNorm (hb B B.property) ω)).hasSum
+
+/-- For an absolutely summable potential with bounded energies in the volume, the series
+defining the Hamiltonian converges absolutely to it. -/
+theorem IsAbsSummable.hasSum_hamiltonian (hΦ : Φ.IsAbsSummable)
+    (Λ : Finset I) (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|)) (ω : I → S) :
+    HasSum (fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω) (Φ.hamiltonian Λ ω) :=
+  Potential.hasSum_hamiltonian Λ (hΦ.summable_supNorm Λ) hb ω
 
 /-- The Hamiltonian in `Λ` of an absolutely summable potential with bounded energies is bounded by
 `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`. -/
@@ -212,7 +308,8 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
   have hg := summable_sum_indicator_supNorm hΦ Λ
   calc |Φ.hamiltonian Λ ω|
       ≤ ∑' B : {B : Finset I | ¬Disjoint B Λ}, Φ.supNorm B :=
-        (hΦ.hasSum_hamiltonian hb Λ ω).norm_le_of_bounded (hΦ.summable_supNorm Λ).hasSum
+        (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) ω).norm_le_of_bounded
+          (hΦ.summable_supNorm Λ).hasSum
           fun B ↦ Φ.abs_apply_le_supNorm (hb B) ω
     _ ≤ ∑' B : {B : Finset I | ¬Disjoint B Λ},
           ∑ i ∈ Λ, {B : Finset I | i ∈ B}.indicator Φ.supNorm B :=
@@ -224,6 +321,36 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
     _ = ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, Φ.supNorm B := by
         rw [Summable.tsum_finsetSum fun i _ ↦ summable_subtype_iff_indicator.mp (hΦ i)]
         simp_rw [tsum_subtype]
+
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
+summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming bounded
+energies and summable sup norms only for sets meeting `Λ`.
+Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+theorem abs_hamiltonian_sub_le_tsum_osc
+    (Λ : Finset I) (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
+    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
+    {j : I} {ω η : I → S}
+    (h : ∀ k, k ≠ j → ω k = η k) :
+    |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
+  set T := {B : Finset I | ¬Disjoint B Λ}
+  have hg : Summable fun B : T ↦ {B : Finset I | j ∈ B}.indicator Φ.osc B :=
+    Summable.of_nonneg_of_le (fun _ ↦ indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
+      (fun B ↦ (indicator_le_self' (fun _ _ ↦ Φ.osc_nonneg _) (B : Finset I)).trans
+        (Φ.osc_le_two_mul_supNorm _)) (hs.mul_left 2)
+  calc |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η|
+      ≤ ∑' B : T, {B : Finset I | j ∈ B}.indicator Φ.osc B := by
+        refine ((hasSum_hamiltonian Λ hs hb ω).sub
+          (hasSum_hamiltonian Λ hs hb η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
+        by_cases hjB : j ∈ (B : Finset I)
+        · rw [indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB]
+          exact Φ.abs_sub_le_osc (hb B B.property) ω η
+        · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
+          exact (norm_zero (E := ℝ)).le.trans (indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
+    _ = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
+        rw [tsum_subtype T, indicator_indicator]
+        exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.osc).symm
 
 variable (Φ)
 
@@ -262,11 +389,11 @@ variable {Φ}
 /-- The Hamiltonian of an absolutely summable potential with bounded energies is quasilocal: for
 every `ε > 0` there is a finite set `Δ` of sites such that `H_Λ` moves by at most `ε` between
 configurations that agree on `Δ`. -/
-theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) {ε : ℝ} (hε : 0 < ε) :
-    ∃ Δ : Finset I, ∀ ω η : I → S, (∀ i ∈ Δ, ω i = η i) →
-      |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤ ε := by
+theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable)
+    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+    IsQuasilocalFun (Φ.hamiltonian Λ) := by
   classical
+  refine isQuasilocalFun_iff.2 fun ε hε ↦ ?_
   set s := {B : Finset I | ¬Disjoint B Λ}
   set g := s.indicator Φ.supNorm
   have hg : Summable g := summable_subtype_iff_indicator.mp (hΦ.summable_supNorm Λ)
@@ -299,7 +426,8 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
   have hsum : HasSum (fun B ↦ s.indicator (Φ · ω) B - s.indicator (Φ · η) B)
       (Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η) := by
     have := (hasSum_subtype_iff_indicator (s := s) (f := fun B ↦ Φ B ω - Φ B η)).mp
-      ((hΦ.hasSum_hamiltonian hb Λ ω).sub (hΦ.hasSum_hamiltonian hb Λ η))
+      ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) ω).sub
+        (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hb B) η))
     rwa [indicator_sub] at this
   have hc : HasSum ((F : Set (Finset I))ᶜ.indicator fun B ↦ 2 * g B)
       (2 * ∑' B : ↥((F : Set (Finset I))ᶜ), g B) :=
@@ -309,18 +437,11 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
   linarith
 
 /-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential with bounded
-energies is a continuous function of the configuration: by quasilocality it moves by at most `ε`
-on the open set of configurations agreeing with a given one on a large enough finite set. -/
+energies is a continuous function of the configuration, since it is quasilocal. -/
 theorem IsAbsSummable.continuous_hamiltonian [TopologicalSpace S] [DiscreteTopology S]
     (hΦ : Φ.IsAbsSummable) (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
-    Continuous (Φ.hamiltonian Λ) := by
-  refine Metric.continuous_iff'.2 fun ω ε hε ↦ ?_
-  obtain ⟨Δ, hΔ⟩ := hΦ.exists_abs_hamiltonian_sub_le hb Λ (half_pos hε)
-  have hev : ∀ i ∈ Δ, ∀ᶠ η : I → S in 𝓝 ω, η i = ω i := fun i _ ↦
-    (continuous_apply i).continuousAt.eventually_mem ((isOpen_discrete {ω i}).mem_nhds rfl)
-  filter_upwards [(Δ.eventually_all).2 hev] with η hη
-  rw [Real.dist_eq]
-  exact (hΔ η ω hη).trans_lt (half_lt_self hε)
+    Continuous (Φ.hamiltonian Λ) :=
+  (hΦ.isQuasilocalFun_hamiltonian hb Λ).continuous
 
 variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since

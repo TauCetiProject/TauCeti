@@ -45,7 +45,9 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
 `1` on `[1, ∞)`. The results are:
 
 * `TauCeti.Floer.PSSPlane.perturbation_eq_zero_of_norm_le`: the perturbation vanishes on the
-  closed pole disc `‖w‖ ≤ exp (2π)`, where the Morse incidence condition is imposed;
+  closed pole disc `‖w‖ ≤ exp (2π)`, where the Morse incidence condition is imposed, and so do its
+  components on a set of real coordinates inside that disc
+  (`TauCeti.Floer.PSSPlane.perturbation_eq_zero_of_forall_norm_le`);
 * `TauCeti.Floer.PSSPlane.contMDiff_perturbation`: it is smooth on the whole of `ℂ × M`,
   including across the pole, and its components in the real coordinates `ℝ × ℝ ≃ ℂ` are `C^n`
   for a `C^n` Hamiltonian (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation`, and
@@ -66,6 +68,11 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   those of the positive plane traversed backwards
   (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_endSign_mul`), and its angular coordinate
   is the negative of that of the positive plane (`TauCeti.Floer.PSSPlane.im_endCoord_negative`).
+  The end lift of the negative plane is also the end lift `z ↦ 2 exp (-2πz)` of the output end at
+  `∞` of the thrice-punctured sphere, shifted by `log 2 / (2π)`
+  (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_eq_inf_add`). The inversion `w ↦ 2 / w`
+  carries the end lift of the positive plane onto that output end lift
+  (`TauCeti.Floer.PSSPlane.coordInv_inf_cylindricalEndLift_positive`).
 
 The angular coordinate is defined only modulo `1`, which is why `H` is required to have period
 one. Smoothness across the ray where it jumps reuses the corresponding statement for the end at
@@ -181,6 +188,37 @@ theorem cylindricalEndLift_negative_endSign_mul (R t : ℝ) :
   simp only [endSign_negative, endSign_positive]
   push_cast
   ring
+
+/-- **The end of the negative plane is the output end of the pair of pants, shifted.** The end
+lift `z ↦ exp (-2πz)` of the negative plane is the end lift `z ↦ 2 exp (-2πz)` of the output end
+at `∞` of the pair of pants shifted by `log 2 / (2π)`. -/
+theorem cylindricalEndLift_negative_eq_inf_add (z : ℂ) :
+    negative.cylindricalEndLift z =
+      ThricePuncturedSphere.Puncture.inf.cylindricalEndLift (z + (Real.log 2 / (2 * π) : ℝ)) := by
+  have h2 : Complex.exp (-((Real.log 2 : ℝ) : ℂ)) = 1 / 2 := by
+    rw [← Complex.ofReal_neg, ← Complex.ofReal_exp, Real.exp_neg, Real.exp_log two_pos]
+    push_cast
+    ring
+  have he : -(2 * (π : ℂ)) * (z + ((Real.log 2 / (2 * π) : ℝ) : ℂ)) =
+      ((2 * π * negative.endSign : ℝ) : ℂ) * z + -((Real.log 2 : ℝ) : ℂ) := by
+    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+    push_cast [endSign_negative]
+    field_simp
+    ring
+  simp only [cylindricalEndLift_def, ThricePuncturedSphere.Puncture.cylindricalEndLift_inf]
+  rw [he, Complex.exp_add, h2]
+  ring
+
+/-- **The end of the positive plane is the output end of the pair of pants, inverted.** The
+inversion `w ↦ 2 / w` carries the end lift `z ↦ exp (2πz)` of the positive plane onto the end lift
+`z ↦ 2 exp (-2πz)` of the output end at `∞` of the pair of pants. -/
+theorem coordInv_inf_cylindricalEndLift_positive (z : ℂ) :
+    ThricePuncturedSphere.Puncture.inf.coordInv (positive.cylindricalEndLift z) =
+      ThricePuncturedSphere.Puncture.inf.cylindricalEndLift z := by
+  rw [ThricePuncturedSphere.Puncture.cylindricalEndLift_inf_eq, cylindricalEndLift_def,
+    endSign_positive]
+  push_cast
+  ring_nf
 
 /-- The end lift sends the circle `s = ε R` of the end to the circle of radius `exp (2πR)`,
 run through with angle `2π ε t`. -/
@@ -513,6 +551,14 @@ theorem eventually_perturbation_eq_zero {w : ℂ} (hw : ‖w‖ < Real.exp (2 * 
     ∀ᶠ w' in 𝓝 w, ∀ x : M, p.perturbation H w' x = 0 := by
   filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds hw] with w' hw' x
   exact perturbation_eq_zero_of_norm_le (le_of_lt hw') x
+
+/-- The components of the perturbation, in the real coordinates `ℝ × ℝ ≃ ℂ`, vanish at every
+point of a set `U` of the closed pole disc `‖w‖ ≤ exp (2π)`. -/
+theorem perturbation_eq_zero_of_forall_norm_le {U : Set (ℝ × ℝ)}
+    (hcore : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π)) (v : ℂ) {z : ℝ × ℝ}
+    (hz : z ∈ U) : (fun x : M ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) = 0 := by
+  funext x
+  simp [perturbation_eq_zero_of_norm_le (hcore z hz) x]
 
 /-- **The perturbation on the end.** At every point of the cylinder, the pullback of the
 perturbation along the end lift `φ` is the continuation datum `β(ε s - 1) H(t) dt`: it sends a

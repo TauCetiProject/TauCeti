@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -20,7 +21,9 @@ the chi law with degrees of freedom equal to the dimension. Multiplying that nor
 scale gives the corresponding scaled chi law. Dimension zero is included and gives a point mass
 at zero.
 
-The squared radius has the corresponding chi-squared law, also in dimension zero.
+The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
+moment of a standard Gaussian vector is the dimension; in lower Lebesgue integral form,
+`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`.
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -91,6 +94,30 @@ theorem stdGaussian_map_norm_sq (E : Type*) [NormedAddCommGroup E] [InnerProduct
   have h := congrArg (fun μ : Measure ℝ ↦ μ.map (fun x ↦ x ^ 2)) (stdGaussian_map_norm E)
   rw [Measure.map_map (by fun_prop) (by fun_prop), chiMeasure_map_sq zero_lt_one] at h
   simpa only [one_pow, one_mul, Measure.map_id', Function.comp_def] using h
+
+/-- The second moment of a standard Gaussian vector is the dimension. -/
+@[simp]
+theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
+    integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
+
+/-- The average over a standard Gaussian vector `x` of `C + K * ‖x‖ ^ 2`, for `C, K ≥ 0`, is
+`C + K * d`, where `d` is the dimension, as a lower Lebesgue integral. -/
+theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
+    ∫⁻ x, ENNReal.ofReal (C + K * ‖x‖ ^ 2) ∂stdGaussian E =
+      ENNReal.ofReal (C + K * Module.finrank ℝ E) := by
+  have hint : Integrable (fun x : E ↦ ‖x‖ ^ 2) (stdGaussian E) :=
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow two_ne_zero
+  have hf : Integrable (fun x : E ↦ C + K * ‖x‖ ^ 2) (stdGaussian E) :=
+    (integrable_const C).add (hint.const_mul K)
+  rw [← ofReal_integral_eq_lintegral_ofReal hf
+    (Filter.Eventually.of_forall fun x ↦ by positivity), integral_add (integrable_const C)
+    (hint.const_mul K), integral_const, probReal_univ, one_smul, integral_const_mul,
+    integral_norm_sq_stdGaussian]
 
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 

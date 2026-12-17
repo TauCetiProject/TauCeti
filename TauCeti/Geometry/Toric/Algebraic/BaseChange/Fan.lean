@@ -38,7 +38,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
-* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone.
+* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone, which is
+  dominant (`TauCeti.Toric.Fan.isDominant_affineChartι`).
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
@@ -94,6 +95,20 @@ theorem affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ σ) :
 
 variable {Φ}
 
+/-- The restriction `R[P_σ] → R[P_τ]` of chart rings along an inclusion of cones `τ ≤ σ`, as a
+morphism of commutative rings. It is the ring map underlying `TauCeti.Toric.faceAffineChartRingMap`
+(`TauCeti.Toric.faceAffineChartRingMap_toRingHom`). -/
+noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
+    CommRingCat.of (affineChartRing R Φ.lattice σ.val) ⟶
+      CommRingCat.of (affineChartRing R Φ.lattice τ.val) :=
+  CommRingCat.ofHom
+    (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
+
+/-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
+theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
+    Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
+  rw [affineChartDiagram_map, faceAffineChartMap_def, faceAffineChartRingMap_toRingHom]
+
 /-- Every morphism of the diagram of affine charts is an open immersion. -/
 instance isOpenImmersion_affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ σ) :
     IsOpenImmersion ((Φ.affineChartDiagram R).map f) := by
@@ -117,11 +132,14 @@ variable (Φ)
 /-- The toric scheme `X_{Φ,R}` of a finite fan `Φ` over a commutative ring `R`: the colimit of its
 diagram of affine charts, which glues the charts `Spec R[P_σ]` along the open immersions of their
 faces. No regularity of the cones and no hypothesis on `R` is required. -/
-noncomputable def finiteFanScheme : Scheme.{u} :=
+-- Expose the colimit so that sheaves of modules glued along the chart diagram
+-- (`TauCeti.ModulesGlueData`) live on the toric scheme in importing modules.
+@[expose] noncomputable def finiteFanScheme : Scheme.{u} :=
   colimit (Φ.affineChartDiagram R)
 
 /-- The inclusion of the affine chart of a cone into the toric scheme of a finite fan. -/
-noncomputable def affineChartι (σ : Φ.cones) :
+-- Expose the colimit inclusion for the gluing of sheaves of modules along the chart diagram.
+@[expose] noncomputable def affineChartι (σ : Φ.cones) :
     affineChart R Φ.lattice σ ⟶ Φ.finiteFanScheme R :=
   colimit.ι (Φ.affineChartDiagram R) σ
 
@@ -224,6 +242,16 @@ theorem denseRange_affineChartι_bot (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.co
       congrArg (fun f : affineChart R Φ.lattice ⊥ ⟶ Φ.finiteFanScheme R ↦ f z)
         (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface)
   rwa [← Set.range_comp, hcomp] at hy
+
+/-- Every affine chart of a finite fan is a dominant open subscheme of the toric scheme, since it
+contains the dense zero-cone chart. -/
+instance isDominant_affineChartι (σ : Φ.cones) : IsDominant (Φ.affineChartι R σ) := by
+  have h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones := Φ.bot_mem σ.property
+  have hface := (Φ.isToricCone σ.property).salient.bot_isFaceOf
+  have : IsDominant (faceAffineChartMap R Φ.lattice hface ≫ Φ.affineChartι R σ) := by
+    rw [Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
+    exact ⟨Φ.denseRange_affineChartι_bot R h₀⟩
+  exact IsDominant.of_comp (faceAffineChartMap R Φ.lattice hface) _
 
 /-- The canonical affine open cover of the toric scheme of a finite fan, indexed by its cones. -/
 -- Expose the cover so that its index type is the cone type in importing modules.

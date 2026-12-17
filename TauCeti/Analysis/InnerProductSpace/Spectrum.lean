@@ -14,7 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
@@ -609,6 +609,25 @@ theorem eigenvalues_neg (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (i
     ((hT.eigenvectorBasis hn).reindex Fin.revPerm).toBasis
     (fun _ _ hjk ↦ neg_le_neg (hT.eigenvalues_antitone hn (Fin.rev_le_rev.2 hjk)))
     fun j ↦ by simp [hT.apply_eigenvectorBasis]) i
+
+/-! ### Eigenvalues of intertwined operators -/
+
+/-- Symmetric operators intertwined by an injective linear map between spaces of the same
+dimension have the same ordered eigenvalues. In particular the ordered eigenvalues are invariant
+under conjugation by a linear isometric equivalence. -/
+theorem eigenvalues_eq_of_comp_eq {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
+    [FiniteDimensional 𝕜 E'] {T' : E' →ₗ[𝕜] E'} (hT : T.IsSymmetric)
+    (hn : Module.finrank 𝕜 E = n) (hT' : T'.IsSymmetric) (hn' : Module.finrank 𝕜 E' = n)
+    {f : E →ₗ[𝕜] E'} (hf : Function.Injective f) (h : f ∘ₗ T = T' ∘ₗ f) :
+    hT.eigenvalues hn = hT'.eigenvalues hn' := by
+  let e : E ≃ₗ[𝕜] E' := LinearEquiv.ofBijective f
+    ⟨hf, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hn.trans hn'.symm)).1 hf⟩
+  have hconj : T' = e.conj T := by
+    ext x
+    obtain ⟨y, rfl⟩ := e.surjective x
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+    exact (LinearMap.congr_fun h y).symm
+  rw [eigenvalues_eq_eigenvalues_iff hT hn hT' hn', hconj, LinearEquiv.charpoly_conj]
 
 /-! ### Determinant of an affine function of the operator -/
 

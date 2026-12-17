@@ -386,32 +386,17 @@ The support of the Schwartz kernel of `P` meets each `M × L`, for `L ⊆ M` com
 set. -/
 theorem isCompact_dsupport_sectionPseudodifferentialKernel_inter_univ_prod
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {L : Set M} (hL : IsCompact L) :
-    IsCompact (dsupport (sectionPseudodifferentialKernel hP) ∩ univ ×ˢ L) := by
-  have hP' := isSectionProperlySupported_iff.1
-    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
-  refine ContinuousLinearMap.isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod _
-    (fun L hL ↦ ?_) hL
-  obtain ⟨L', hL', hPL', -⟩ := hP' L hL
-  refine ⟨L', hL', fun t ht ↦ ?_⟩
-  -- The coercion of a bundle test `t` to a section elaborates to
-  -- `((ofCompactlySupported _ V E).symm t).val`, so `ht` is a support bound for that section.
-  have := hPL' ((ofCompactlySupported _ V E).symm t).val (by rwa [ContMDiffSection.tsupport_def])
-  simpa [ContMDiffSection.tsupport_def] using this
+    IsCompact (dsupport (sectionPseudodifferentialKernel hP) ∩ univ ×ˢ L) :=
+  ContinuousLinearMap.isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod _
+    (fun _ hL ↦ exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset hP hL) hL
 
 /-- **The kernel of a pseudodifferential operator has proper support over the first factor.** The
 support of the Schwartz kernel of `P` meets each `K × M`, for `K ⊆ M` compact, in a compact set. -/
 theorem isCompact_dsupport_sectionPseudodifferentialKernel_inter_prod_univ
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {K : Set M} (hK : IsCompact K) :
-    IsCompact (dsupport (sectionPseudodifferentialKernel hP) ∩ K ×ˢ univ) := by
-  have hP' := isSectionProperlySupported_iff.1
-    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
-  refine ContinuousLinearMap.isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ _
-    (fun K hK ↦ ?_) hK
-  obtain ⟨K', hK', -, hPK'⟩ := hP' K hK
-  refine ⟨K', hK', fun t ht x hx ↦ ?_⟩
-  rw [sectionPseudodifferentialCLM_apply]
-  -- `t y` elaborates to `((ofCompactlySupported _ V E).symm t).val y`, the section in `hPK'`.
-  exact hPK' _ ht x hx
+    IsCompact (dsupport (sectionPseudodifferentialKernel hP) ∩ K ×ˢ univ) :=
+  ContinuousLinearMap.isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ _
+    (fun _ hK ↦ exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero hP hK) hK
 
 /-! ### The kernel as a distributional section -/
 

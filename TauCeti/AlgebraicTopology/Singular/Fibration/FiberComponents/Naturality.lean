@@ -22,11 +22,11 @@ with coefficients in `H₀(F)`,
 
 `E²_{n,0} ≅ Hₙ(C, D; H₀(F))`
 
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`), carries the first morphism to
-the change of coefficients along the second
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality`). The fibres
-need not be path connected; when a fibre has several components, `f` may identify or permute them,
-and the map on the second page records this through the coefficients.
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`), carries the first
+morphism to the change of coefficients along the second
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality`). The
+fibres need not be path connected; when a fibre has several components, `f` may identify or permute
+them, and the map on the second page records this through the coefficients.
 
 The proof follows the construction of the identification.
 
@@ -56,8 +56,8 @@ is `(a, b) = (1 - 2n, n - 1)`.
 * `TauCeti.TopCat.serreFiberClassFirstPageXIso_hom_naturality`: so is the identification of the
   row `q = 0` of the first page with cellular chains with coefficients in `H₀(F)`.
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom_naturality`,
-  `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality`: so are the
-  identifications of the row `q = 0` of the second page with cellular homology and with twisted
+  `TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality`: so are
+  the identifications of the row `q = 0` of the second page with cellular homology and with twisted
   singular homology `Hₙ(C, D; H₀(F))`.
 
 ## References
@@ -195,20 +195,20 @@ include hp hp' in
 `B` between Serre fibrations `p` and `p'`, and `C ⊆ B` a relative CW complex with base `D`. The
 identifications `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` of the row `q = 0` of the second page with the
 homology of `C` relative to `D` with coefficients in the local system of `H₀` of the fibres
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`) carry the morphism of Serre
-spectral sequences induced by `f` to the change of coefficients along the morphism
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`) carry the morphism of
+Serre spectral sequences induced by `f` to the change of coefficients along the morphism
 `TauCeti.TopCat.serreFiberLocalSystemOnMap`, which acts on the fibre over each point `b` of `C` by
 the map `H₀(p⁻¹(b); R) ⟶ H₀(p'⁻¹(b); R)` induced by `f`. -/
 @[reassoc]
-theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality (n : ℕ) (pq : ℤ × ℤ)
-    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
+theorem serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality (n : ℕ)
+    (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((serreSpectralSequenceMapOver C R hf).hom 3).f pq ≫
-        (serreSpectralSequenceSecondPageXIsoTwistedHomology C hp' R n pq hb ha).hom =
-      (serreSpectralSequenceSecondPageXIsoTwistedHomology C hp R n pq hb ha).hom ≫
+        (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp' R n pq hb ha).hom =
+      (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp R n pq hb ha).hom ≫
         (complexBasePair C).twistedHomologyCoefficientMap
           (serreFiberLocalSystemOnMap C R hp hp' hf 0) n := by
-  rw [serreSpectralSequenceSecondPageXIsoTwistedHomology_hom,
-    serreSpectralSequenceSecondPageXIsoTwistedHomology_hom,
+  rw [serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom,
+    serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom,
     serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom_naturality_assoc C hp hp' R hf,
     twistedCellularSingularHomologyIso_hom_naturality_coefficient, Category.assoc]
 

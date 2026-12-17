@@ -187,7 +187,7 @@ theorem eigenvalue_eq_rayleighMinMax_of_forall_mem (hb : ∀ k, P.inclusion (u k
     (hlam : Monotone lam) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {L : Submodule 𝕜 V}
     {n : ℕ} (hL : ∀ i ≤ n, u i ∈ L) :
     lam n = P.rayleighMinMax L n := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   have hspan := finrank_span_eq_of_orthonormal hu n
   have hspanL : Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ≤ L :=
     Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ hL i i.is_le)
@@ -204,7 +204,7 @@ theorem tendsto_rayleighMinMax_of_tendsto_infDist {α : Type*} {l : Filter α}
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {n : ℕ}
     (hL : ∀ i ≤ n, Tendsto (fun m ↦ infDist (u i) (L m : Set V)) l (𝓝 0)) :
     Tendsto (fun m ↦ P.rayleighMinMax (L m) n) l (𝓝 (lam n)) := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   have key {ε : ℝ} (hε : 0 < ε) :=
     eventually_exists_forall_mem_energy_sum_lt (fun _ hi ↦ hlam hi) hu heq hL hε
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩

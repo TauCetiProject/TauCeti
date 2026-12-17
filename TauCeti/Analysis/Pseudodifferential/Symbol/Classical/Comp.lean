@@ -14,6 +14,11 @@ Pointwise composition adds the orders of two classical symbols. The homogeneous 
 degree drop `k` is the sum of the composites of coefficients at degree drops `i` and `k - i`.
 In particular, the principal symbol of a composite is the composite of its principal symbols.
 
+The remainders of a composite `b ∘ a` have the right order by induction on the number of terms:
+removing the leading term `χ(ξ) b₀` of `b` splits the remainder at large frequencies into
+`χ(ξ) b₀` composed with a remainder of `a` and a remainder of `(b - χ(ξ) b₀) ∘ a`
+(`TauCeti.ClassicalSymbol.coefficient_comp_sub_sum_compTerms_succ_of_two_le_norm`).
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Definition 18.1.5
@@ -81,6 +86,26 @@ theorem coefficient_compTerms_succ (k : ℕ) (z : CoordinateSpace n × Coordinat
 
 end CompTerms
 
+/-- **Removing the leading term of the left factor.** At frequencies of norm at least `2`,
+`b ∘ a - ∑_{k ≤ N} χ cₖ = χ b₀ ∘ (a - ∑_{j ≤ N} χ aⱼ) + (b₁ ∘ a - ∑_{k < N} χ cₖ')`, where
+`b₁ = b - χ b₀` is the tail of `b`, of order `m' - 1`, and the `cₖ'` are the terms of `b₁ ∘ a`. -/
+theorem coefficient_comp_sub_sum_compTerms_succ_of_two_le_norm
+    (χ : FrequencyCutoff (CoordinateSpace n)) (b : ClassicalSymbol n W U m')
+    (a : ClassicalSymbol n V W m) (N : ℕ) {x ξ : CoordinateSpace n} (hξ : 2 ≤ ‖ξ‖) :
+    (b.toSymbol.comp a.toSymbol).coefficient (x, ξ) -
+        ∑ k ∈ Finset.range (N + 1), χ ξ • (compTerms b.term a.term k).coefficient (x, ξ) =
+      ((cutoffSymbol χ b.principal).comp (a.remainder χ (N + 1))).coefficient (x, ξ) +
+        (((b.tail χ).toSymbol.comp a.toSymbol).coefficient (x, ξ) -
+          ∑ k ∈ Finset.range N, χ ξ • (compTerms (b.tail χ).term a.term k).coefficient (x, ξ)) := by
+  have hχ := χ.apply_eq_one_of_two_le_norm hξ
+  have ht := funext (b.term_tail χ)
+  simp only [Symbol.coefficient_comp, ht, coefficient_remainder, coefficient_toSymbol_tail,
+    coefficient_cutoffSymbol, coefficient_principal, hχ, one_smul, Finset.sum_range_succ' _ N,
+    coefficient_compTerms_succ, coefficient_compTerms_zero, ContinuousLinearMap.comp_sub,
+    ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_finsetSum,
+    Finset.sum_add_distrib]
+  abel
+
 /-- The remainders of the pointwise composition of classical symbols after `N` terms have
 order `m' + m - N`. -/
 private theorem exists_remainder_comp (χ : FrequencyCutoff (CoordinateSpace n))
@@ -99,7 +124,6 @@ private theorem exists_remainder_comp (χ : FrequencyCutoff (CoordinateSpace n))
     -- `‖ξ‖ ≥ 2`, where `cₖ'` are the terms of `b₁ ∘ a`, and both summands have order
     -- `m' + m - (N + 1)`.
     obtain ⟨R, hR⟩ := ih (b.tail χ)
-    have ht := funext (b.term_tail χ)
     obtain ⟨r, hr⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm
       ((b.toSymbol.comp a.toSymbol).contDiff_coefficient.sub
         (Symbol.contDiff_sum_coefficient (Finset.range (N + 1))
@@ -108,14 +132,9 @@ private theorem exists_remainder_comp (χ : FrequencyCutoff (CoordinateSpace n))
           ((cutoffSymbol χ b.principal).comp (a.remainder χ (N + 1))) +
         Symbol.inclusion (le_of_eq (by push_cast; ring)) R : Symbol n V U (m' + m - (N + 1 : ℕ)))
       2 fun x ξ hξ => by
-      have hχ := χ.apply_eq_one_of_two_le_norm hξ
       simp only [Finset.sum_apply, Symbol.coefficient_add, Pi.add_apply,
-        Symbol.coefficient_inclusion, Symbol.coefficient_comp, hR, ht, coefficient_remainder,
-        coefficient_toSymbol_tail, coefficient_cutoffSymbol, coefficient_principal, hχ,
-        one_smul, Finset.sum_range_succ' _ N, coefficient_compTerms_succ,
-        coefficient_compTerms_zero, ContinuousLinearMap.comp_sub, ContinuousLinearMap.sub_comp,
-        ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_finsetSum, Finset.sum_add_distrib]
-      abel
+        Symbol.coefficient_inclusion, hR, coefficient_cutoffSymbol]
+      exact coefficient_comp_sub_sum_compTerms_succ_of_two_le_norm χ b a N hξ
     exact ⟨r, fun p => by simp [hr, Finset.sum_apply]⟩
 
 /-- **Pointwise composition.** The pointwise composition `(x, ξ) ↦ b(x, ξ) ∘ a(x, ξ)` of classical

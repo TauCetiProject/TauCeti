@@ -39,8 +39,9 @@ closure on short exact sequences (hence `ObjectProperty.IsClosedClass`), invaria
   sequences.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_iff_of_bijective`: invariance under
   morphisms inducing bijections on `TotalExt`.
-* `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_retract`: stability under retracts
-  compatible with `lerayHirsch`.
+* `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_sum_retract`,
+  `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_retract`: stability under finite-sum
+  and single-term retracts compatible with `lerayHirsch`.
 
 ## Provenance
 
@@ -58,7 +59,7 @@ public section
 
 open CategoryTheory Limits DirectSum
 
-universe w w' v u v' u' uI
+universe w w' v u v' u' uI uJ
 
 namespace CategoryTheory.Abelian.TotalExt
 
@@ -254,6 +255,53 @@ theorem isFiniteLerayHirsch_iff_of_bijective {N N' : C} (u : TotalExt.{w} N' N)
     exact ⟨(huF.of_comp_iff' _).mp (hcomm ▸ hbij.comp hmap),
       Finite.of_equiv _ (Equiv.ofBijective _ huL).symm⟩
 
+/-- Stability of `IsFiniteLerayHirsch` under finite-sum retractions on `TotalExt`: if the identity
+on `TotalExt N L` and `TotalExt (Φ.obj N) F` factors as finite sums `∑ j ∈ t, r j ∘ s j` and
+`∑ j ∈ t, r' j ∘ s' j` through `N'` compatible with `lerayHirsch`, then
+`IsFiniteLerayHirsch Φ θ N'` implies `IsFiniteLerayHirsch Φ θ N`. -/
+theorem isFiniteLerayHirsch_of_sum_retract {J : Type uJ} (t : Finset J) {N N' : C}
+    (r : J → TotalExt.{w} N' L →+ TotalExt.{w} N L)
+    (s : J → TotalExt.{w} N L →+ TotalExt.{w} N' L)
+    (r' : J → TotalExt.{w'} (Φ.obj N') F →+ TotalExt.{w'} (Φ.obj N) F)
+    (s' : J → TotalExt.{w'} (Φ.obj N) F →+ TotalExt.{w'} (Φ.obj N') F)
+    (hrs : ∀ x, ∑ j ∈ t, r j (s j x) = x) (hrs' : ∀ y, ∑ j ∈ t, r' j (s' j y) = y)
+    (hr : ∀ j ∈ t, ∀ w, r' j (lerayHirsch Φ θ N' w) =
+      lerayHirsch Φ θ N (DirectSum.map (fun _ ↦ r j) w))
+    (hs : ∀ j ∈ t, ∀ w, s' j (lerayHirsch Φ θ N w) =
+      lerayHirsch Φ θ N' (DirectSum.map (fun _ ↦ s j) w))
+    (hN' : IsFiniteLerayHirsch Φ θ N') : IsFiniteLerayHirsch Φ θ N := by
+  obtain ⟨hN'bij, hN'fin⟩ := (isFiniteLerayHirsch_iff Φ θ N').mp hN'
+  let a : (⨁ _ : I, TotalExt.{w} N L) → (t → ⨁ _ : I, TotalExt.{w} N' L) :=
+    fun w j ↦ DirectSum.map (fun _ ↦ s j.val) w
+  let c : (t → ⨁ _ : I, TotalExt.{w} N' L) → (⨁ _ : I, TotalExt.{w} N L) :=
+    fun f ↦ ∑ j : t, DirectSum.map (fun _ ↦ r j.val) (f j)
+  let b : TotalExt.{w'} (Φ.obj N) F → (t → TotalExt.{w'} (Φ.obj N') F) :=
+    fun y j ↦ s' j.val y
+  let d : (t → TotalExt.{w'} (Φ.obj N') F) → TotalExt.{w'} (Φ.obj N) F :=
+    fun g ↦ ∑ j : t, r' j.val (g j)
+  refine (isFiniteLerayHirsch_iff Φ θ N).mpr ⟨Function.bijective_of_retract
+    (a := a) (b := b) (c := c) (d := d) (Φ' := fun f j ↦ lerayHirsch Φ θ N' (f j))
+    (Function.Bijective.piMap fun _ ↦ hN'bij)
+    (fun w ↦ funext fun j ↦ (hs j.val j.property w).symm)
+    (fun f ↦ by simp [c, d, map_sum, Finset.sum_congr rfl fun j _ ↦ hr j.val j.property (f j)])
+    (fun w ↦ by
+      classical
+      induction w using DirectSum.induction_on with
+      | zero => simp [a, c]
+      | of i x =>
+        simp only [a, c, DirectSum.map_of, ← map_sum]
+        rw [Finset.sum_coe_sort t (fun j ↦ r j (s j x)), hrs]
+      | add w₁ w₂ h₁ h₂ =>
+        simpa [a, c, map_add, Finset.sum_add_distrib] using congrArg₂ (· + ·) h₁ h₂)
+    (fun y ↦ by
+      simp only [b, d]
+      rw [Finset.sum_coe_sort t (fun j ↦ r' j (s' j y)), hrs']), ?_⟩
+  exact Finite.of_injective (fun x (j : t) ↦ s j.val x) fun x₁ x₂ hx ↦ by
+    have h := congrArg (fun f : t → TotalExt.{w} N' L ↦ ∑ j : t, r j.val (f j)) hx
+    rw [Finset.sum_coe_sort t (fun j ↦ r j (s j x₁)),
+      Finset.sum_coe_sort t (fun j ↦ r j (s j x₂)), hrs, hrs] at h
+    exact h
+
 /-- Stability of `IsFiniteLerayHirsch` under retracts on `TotalExt` compatible with
 `lerayHirsch`. -/
 theorem isFiniteLerayHirsch_of_retract {N N' : C}
@@ -263,13 +311,9 @@ theorem isFiniteLerayHirsch_of_retract {N N' : C}
     (hrs : ∀ x, r (s x) = x) (hrs' : ∀ y, r' (s' y) = y)
     (hr : ∀ w, r' (lerayHirsch Φ θ N' w) = lerayHirsch Φ θ N (DirectSum.map (fun _ ↦ r) w))
     (hs : ∀ w, s' (lerayHirsch Φ θ N w) = lerayHirsch Φ θ N' (DirectSum.map (fun _ ↦ s) w))
-    (hN' : IsFiniteLerayHirsch Φ θ N') : IsFiniteLerayHirsch Φ θ N := by
-  obtain ⟨hN'bij, hN'fin⟩ := (isFiniteLerayHirsch_iff Φ θ N').mp hN'
-  refine (isFiniteLerayHirsch_iff Φ θ N).mpr
-    ⟨Function.bijective_of_retract (a := DirectSum.map fun _ ↦ s) (c := DirectSum.map fun _ ↦ r)
-      (b := s') (d := r') hN'bij (fun w ↦ (hs w).symm) (fun w ↦ (hr w).symm)
-      (fun w ↦ by ext i; simp [DirectSum.map_apply, hrs]) hrs',
-      Finite.of_injective s (Function.LeftInverse.injective hrs)⟩
+    (hN' : IsFiniteLerayHirsch Φ θ N') : IsFiniteLerayHirsch Φ θ N :=
+  isFiniteLerayHirsch_of_sum_retract Φ θ {()} (fun _ ↦ r) (fun _ ↦ s) (fun _ ↦ r') (fun _ ↦ s')
+    (by simpa using hrs) (by simpa using hrs') (fun _ _ ↦ hr) (fun _ _ ↦ hs) hN'
 
 end LerayHirsch
 

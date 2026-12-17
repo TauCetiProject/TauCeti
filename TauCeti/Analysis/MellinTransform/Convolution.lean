@@ -54,6 +54,8 @@ convergence.
   `mellinConv (fun y ↦ f y⁻¹ / y) h x = ∫₀^∞ f(t) h(xt) dt`.
 * `TauCeti.hasMellin_integral_mul_comp_mul`: if `f` is Mellin convergent at `1 - z` and `h` at
   `z`, the Mellin transform of `∫₀^∞ f(t) h(xt) dt` is `𝓜f(1 - z) 𝓜h(z)` (DLMF 2.5.3–2.5.4).
+* `TauCeti.hasMellin_integral_conj_mul_comp_mul`: if `g` is Mellin convergent at `s` and `h` at
+  `1 - conj s`, the Mellin transform of `∫₀^∞ conj (h t) g(xt) dt` is `𝓜g(s) conj (𝓜h(1 - conj s))`.
 * `TauCeti.integral_mul_comp_mul_eq_mellinInv`: the Parseval formula (DLMF 2.5.5), under the
   hypotheses above.
 
@@ -76,7 +78,7 @@ proofs here go through logarithmic coordinates instead.
 
 public section
 
-open MeasureTheory Complex Set Filter
+open MeasureTheory Complex ComplexConjugate Set Filter
 open scoped Topology
 
 /-- Logarithmic coordinates turn the raw multiplicative convolution into ordinary
@@ -288,6 +290,18 @@ theorem hasMellin_integral_mul_comp_mul {f h : ℝ → ℂ} {z : ℂ} (hf : Mell
   have hmel : mellin (fun y : ℝ => f y⁻¹ / y) z = mellin f (1 - z) := by
     simpa only [smul_eq_mul, div_eq_inv_mul] using mellin_inv_smul_comp_inv f z
   rwa [hmel] at he
+
+/-- The Mellin transform of the autocorrelation `x ↦ ∫₀^∞ conj (h t) g(xt) dt` of `g` against
+`h`: if `𝓜g(s)` and `𝓜h(1 - conj s)` converge absolutely, it is
+`𝓜g(s) conj (𝓜h(1 - conj s))`, with absolute convergence. -/
+theorem hasMellin_integral_conj_mul_comp_mul {g h : ℝ → ℂ} {s : ℂ} (hg : MellinConvergent g s)
+    (hh : MellinConvergent h (1 - conj s)) :
+    HasMellin (fun x ↦ ∫ t in Ioi 0, conj (h t) * g (x * t)) s
+      (mellin g s * conj (mellin h (1 - conj s))) := by
+  have hc : MellinConvergent (fun t ↦ conj (h t)) (1 - s) := by
+    rwa [mellinConvergent_conj_iff, map_sub, map_one]
+  have hm := hasMellin_integral_mul_comp_mul hc hg
+  rwa [mellin_conj, map_sub, map_one, mul_comm] at hm
 
 /-- DLMF 2.5.5, the Parseval formula: if `𝓜f(1 - z)` and `𝓜h(z)` converge absolutely on the line
 `Re z = c`, their product is integrable along that line, and `I(x) = ∫₀^∞ f(t) h(xt) dt` is

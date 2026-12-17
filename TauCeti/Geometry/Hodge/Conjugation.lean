@@ -9,8 +9,9 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.Complex.Conjugation
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Basic.Complex.ConjZPow
@@ -43,6 +44,7 @@ models.
 * `TauCeti.Hodge.Conjugation.tensorProduct_toEquiv_tmul`: its action on pure tensors.
 * `TauCeti.Hodge.Conjugation.internalHom`: conjugation on the space of complex-linear maps,
   acting by conjugating the input and output.
+* `TauCeti.Hodge.Conjugation.pi`: the product of a family of conjugations, acting coordinatewise.
 * `TauCeti.Hodge.Conjugation.conjFiltration`: the conjugate of a complex filtration.
 * `TauCeti.Hodge.concreteLatticeConj`: conjugation on the tensor model `ℂ ⊗[ℤ] V`.
 * `TauCeti.Hodge.latticeConj`: conjugation on an abstract complex base-change model.
@@ -224,9 +226,8 @@ theorem apply_apply (ω : Conjugation W) (x : W) : ω.toEquiv (ω.toEquiv x) = x
 coordinates. -/
 theorem repr_toEquiv_of_fixed (ω : Conjugation W) {ι : Type*} (e : Module.Basis ι ℂ W)
     (he : ∀ i, ω.toEquiv (e i) = e i) (x : W) (i : ι) :
-    e.repr (ω.toEquiv x) i = starRingEnd ℂ (e.repr x i) := by
-  have h : ω.toEquiv = e.coordConj := e.ext' fun i ↦ by rw [he, e.coordConj_self]
-  rw [h, e.repr_coordConj, starRingEnd_apply]
+    e.repr (ω.toEquiv x) i = starRingEnd ℂ (e.repr x i) :=
+  e.repr_map_of_forall_map_eq ω.toEquiv.toLinearMap he x i
 
 /-- In a basis `e` of `W` fixed by a conjugation `ω`, the identification
 `ℂ ⊗[ℝ] (ι → ℝ) ≃ W` intertwines the canonical conjugation of the complexification with `ω`. -/
@@ -293,6 +294,24 @@ theorem internalHom_toEquiv_eq_self_iff (ω₁ : Conjugation W₁) (ω₂ : Conj
   · rw [internalHom_toEquiv_apply_apply, h, apply_apply]
 
 end InternalHom
+
+section Pi
+
+variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module ℂ (W i)]
+
+/-- The product of a family of conjugations, acting coordinatewise on the product of the complex
+vector spaces. -/
+def pi (ω : ∀ i, Conjugation (W i)) : Conjugation (∀ i, W i) where
+  toEquiv := LinearEquiv.piCongrRightₛₗ fun i ↦ (ω i).toEquiv
+  involutive x := funext fun i ↦ by simp
+
+/-- The product conjugation acts coordinatewise. -/
+@[simp]
+theorem pi_toEquiv_apply (ω : ∀ i, Conjugation (W i)) (x : ∀ i, W i) (i : ι) :
+    (pi ω).toEquiv x i = (ω i).toEquiv (x i) :=
+  LinearEquiv.piCongrRightₛₗ_apply _ x i
+
+end Pi
 
 /-- Mapping a complex subspace twice by a conjugation returns the original subspace. -/
 @[simp]
@@ -917,7 +936,7 @@ theorem integralMapToComplex_injective (h₁ : IsBaseChange ℂ ι₁) (h₂ : I
     Function.Injective (integralMapToComplex h₁ ι₂ f) := by
   have hmodel : integralMapToComplex h₁ ι₂ f =
       h₂.equiv.toLinearMap ∘ₗ f.baseChange ℂ ∘ₗ h₁.equiv.symm.toLinearMap :=
-    h₁.algHom_ext _ _ fun x ↦ by simp [h₁.equiv_symm_apply, h₂.equiv_tmul]
+    h₁.algHom_ext _ _ fun x ↦ by simp [h₁.equiv_symm_apply]
   rw [hmodel, LinearMap.coe_comp, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
   exact h₂.equiv.injective.comp
     ((Module.Flat.lTensor_preserves_injective_linearMap f hf).comp h₁.equiv.symm.injective)
@@ -1021,7 +1040,8 @@ theorem isBaseChange_tensorLatticeMap (hℂ : IsBaseChange ℂ ιℂ) (h'ℂ : I
 theorem tensorLatticeMap_injective [Module.Flat ℤ (V ⊗[ℤ] V')]
     (hℂ : IsBaseChange ℂ ιℂ)
     (h'ℂ : IsBaseChange ℂ ι'ℂ) : Function.Injective (tensorLatticeMap ιℂ ι'ℂ) :=
-  (isBaseChange_tensorLatticeMap hℂ h'ℂ).injective_of_tensorProduct_mk_injective
+  (LinearMap.injective_iff_tensorProduct_mk_injective
+    (isBaseChange_tensorLatticeMap hℂ h'ℂ).liftBaseChange_injective).mpr
     (Module.Flat.tensorProduct_mk_injective ℤ (V ⊗[ℤ] V') ℂ)
 
 /-- Lattice conjugation of a tensor product of complexifications conjugates both factors of a

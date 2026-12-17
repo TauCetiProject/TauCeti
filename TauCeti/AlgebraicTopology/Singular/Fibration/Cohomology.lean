@@ -30,7 +30,8 @@ singular chains with coefficients in `R` are projective, so the relative cohomol
 the same range (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeleton`).
 
 * **Vanishing below the `s`-axis.** The object at `(s, t)` on the first page vanishes when `t < 0`
-  (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X`).
+  (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X`), and, for any map `f`, when
+  `s < 0` (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X_of_neg`).
 * **Strong convergence.** When `C` contains the image of `f`, with no finiteness or dimension
   bound on `C`, the filtration of the cochains is complete and separated in each degree, since
   every singular simplex of `E` lies over a finite skeleton. The induced filtration
@@ -126,6 +127,22 @@ theorem isZero_serreCohomologySpectralSequence_page_one_X (s t : ℤ) (ht : t < 
   · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hpos
     exact (isZero_singularCohomology_preimageSkeleton hf R k M C s n (by lia)).of_iso
       (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _ _ s t (s - 1) s rfl rfl n hn)
+
+variable (C) in
+/-- **The first page of the cohomological Serre spectral sequence vanishes left of the `t`-axis.**
+The object at `(s, t)` on the first page vanishes when `s < 0`, for any map `f`: both stages
+`f⁻¹(C^(s))` and `f⁻¹(C^(s-1))` of the filtration are then the preimage of the base `D`. -/
+theorem isZero_serreCohomologySpectralSequence_page_one_X_of_neg (s t : ℤ) (hs : s < 0) :
+    IsZero (((serreCohomologySpectralSequence C f R k M).page 1).X (s, t)) := by
+  rcases lt_or_ge (s + t) 0 with hst | hst
+  · exact isZero_filteredSpaceCohomologySpectralSequence_page_one_X _ _ _ _ s t hst
+  refine IsZero.of_iso ?_ (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _
+    (monotone_preimageSkeleton (C := C) f) s t (s - 1) s rfl rfl (s + t).toNat (by lia))
+  exact TopPair.isZero_singularCohomology_of_surjective_map _ _ _ _ (fun y ↦ by
+    refine ⟨⟨y.val, ?_⟩, rfl⟩
+    rw [preimageSkeleton_of_neg (C := C) f (by lia : s - 1 < 0),
+      ← preimageSkeleton_of_neg (C := C) f hs]
+    exact y.property) _
 
 include hf in
 variable (C) in

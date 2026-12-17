@@ -38,6 +38,9 @@ The main results are:
   admissible states is a classical solution exactly when it satisfies the conservation laws
   `∂ₜ ρ + div (ρ v) = 0`, `∂ₜ (ρ vʷ) + div (ρ vʷ v) + ∂_w P = 0` for every `w` (with
   `vʷ = ⟪v, w⟫`), and `∂ₜ (ρ s) + div (ρ s v) = 0`;
+* `TauCeti.CompressibleEuler.EquationOfState.IsSolution.inner_fderivWithin_velocity_polytropic`:
+  for the polytropic law `P = k ρ ^ γ`, the momentum equation in enthalpy form `Bv = −∇h`,
+  `h = c² / (γ − 1)`;
 * congruence with fields agreeing on `D`, restriction to smaller sets, spacetime translates (in
   particular the translates by a period lattice), constant states, and the expanding flow
   `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is a solution for every equation of state.
@@ -346,6 +349,48 @@ theorem isSolution_iff_conservative (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn �
     rw [fderivWithin_entropy_add_sum_eq (hD q hq) (hdiff q hq), hmass q hq, mul_zero, zero_add]
       at hent
     exact (mul_eq_zero.1 hent).resolve_left (hρ q hq).ne'
+
+/-- **The momentum equation of a polytropic gas in enthalpy form.** For the polytropic law
+`P = k ρ ^ γ` with `γ ≠ 1`, the enthalpy is `h = c² / (γ − 1)`, and along a classical solution
+the momentum equation reads `Bv = −∇h`: for every spatial vector `w`,
+`⟪Bv, w⟫ = −(2 / (γ − 1)) c ∂_w c`, with `c` the sound speed of the solution. -/
+theorem IsSolution.inner_fderivWithin_velocity_polytropic {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
+    (hγ1 : γ ≠ 1)
+    (h : (BarotropicEquationOfState.polytropic k γ hk hγ).toEquationOfState.IsSolution D U)
+    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : q ∈ D) (w : EuclideanSpace ℝ (Fin n)) :
+    ⟪(fderivWithin ℝ U D q (1, (U q).2.1)).2.1, w⟫ =
+      -(2 / (γ - 1)) * (BarotropicEquationOfState.polytropic k γ hk hγ).soundSpeed (U q).1 *
+        fderivWithin ℝ (fun r ↦ (BarotropicEquationOfState.polytropic k γ hk hγ).soundSpeed
+          (U r).1) D q (0, w) := by
+  set P := BarotropicEquationOfState.polytropic k γ hk hγ
+  have hρ (r) (hr : r ∈ D) : 0 < (U r).1 := h.density_pos hr
+  have hρq := hρ q hq
+  have hU := ((h.contDiffOn.differentiableOn one_ne_zero) q hq).hasFDerivWithinAt
+  set Dρ := (ContinuousLinearMap.fst ℝ ℝ _).comp (fderivWithin ℝ U D q)
+  have hρd : HasFDerivWithinAt (fun r ↦ (U r).1) Dρ D q := hU.fst
+  -- The pressure along the solution is `k ρ ^ γ`.
+  have hP : fderivWithin ℝ (fun r ↦ P.toEquationOfState.pressure ((U r).1, (U r).2.2)) D q =
+      k • ((γ * (U q).1 ^ (γ - 1)) • Dρ) := by
+    refine (((hρd.rpow_const (.inl hρq.ne')).const_mul k).congr (fun r hr ↦ ?_) ?_).fderivWithin
+      (h.uniqueDiffOn q hq)
+    · simp [P, hρ r hr]
+    · simp [P, hρq]
+  -- The sound speed along the solution is `√(k γ ρ ^ (γ - 1))`.
+  have hc (r) (hr : r ∈ D) : P.soundSpeed (U r).1 = √(k * γ * (U r).1 ^ (γ - 1)) := by
+    rw [← BarotropicEquationOfState.soundSpeed_polytropic_sq hk hγ (hρ r hr),
+      Real.sqrt_sq (P.soundSpeed_pos (by simpa [P] using hρ r hr)).le]
+  have hX : 0 < k * γ * (U q).1 ^ (γ - 1) := by positivity
+  have hC : fderivWithin ℝ (fun r ↦ P.soundSpeed (U r).1) D q =
+      (1 / (2 * √(k * γ * (U q).1 ^ (γ - 1)))) •
+        ((k * γ) • (((γ - 1) * (U q).1 ^ (γ - 1 - 1)) • Dρ)) := by
+    refine ((((hρd.rpow_const (.inl hρq.ne')).const_mul (k * γ)).sqrt hX.ne').congr
+      (fun r hr ↦ hc r hr) (hc q hq)).fderivWithin (h.uniqueDiffOn q hq)
+  rw [h.momentum q hq w, hP, hC, hc q hq]
+  simp only [smul_apply, smul_eq_mul]
+  have hs : √(k * γ * (U q).1 ^ (γ - 1)) ≠ 0 := (Real.sqrt_pos.2 hX).ne'
+  have hγ1' : γ - 1 ≠ 0 := sub_ne_zero.2 hγ1
+  rw [Real.rpow_sub_one hρq.ne' (γ - 1)]
+  field_simp
 
 end EquationOfState
 

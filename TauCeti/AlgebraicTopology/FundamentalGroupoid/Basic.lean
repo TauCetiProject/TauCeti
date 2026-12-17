@@ -19,7 +19,9 @@ induced by a continuous map is injective on objects exactly when the map is inje
 `CategoryTheory.Subgroupoid.im` requires), membership of a path class in a subgroupoid is
 unchanged by transporting its endpoints along equalities, a path that stays at its start has the
 class of an identity, paths that agree at every time have the same class, and the induced functor
-of a composite acts on a single morphism as the composite of the induced functors.
+of a composite acts on a single morphism as the composite of the induced functors. The inverse of
+the class of a path is the class of the reversed path, and following the class of a path by an
+`eqToHom` is the class of the cast path.
 
 ## Main declarations
 
@@ -36,6 +38,9 @@ of a composite acts on a single morphism as the composite of the induced functor
 * `FundamentalGroupoid.map_comp_map`: the morphism-level form of `FundamentalGroupoid.map_comp`.
 * `FundamentalGroupoid.fromPath_naturality_eqToHom`: naturality of `fromPath` up to `eqToHom`
   along a continuous map carrying one path to another.
+* `FundamentalGroupoid.inv_fromPath_mk`, `FundamentalGroupoid.fromPath_mk_comp_eqToHom`: the
+  inverse of the class of a path, and the class of a path followed by an `eqToHom`, are classes
+  of the reversed and of the cast path.
 * `FundamentalGroupoidFunctor.homotopicMapsNatIso_app`: the component at `x` of the natural
   isomorphism induced by a homotopy is the class of its trace at `x`.
 -/
@@ -125,6 +130,22 @@ lemma fromPath_naturality_eqToHom {A : Type*} [TopologicalSpace A] {B : Type*}
   exact (comp_eqToHom_iff _ _ _).2 <|
     ((Category.assoc _ _ _).trans
       (conj_eqToHom (p := .mk (p.map φ.continuous)) h₁.symm h₂.symm)).symm
+
+/-- The inverse of the class of a path in the fundamental groupoid is the class of the reversed
+path. -/
+theorem inv_fromPath_mk {a b : X} (p : Path a b) :
+    inv (fromPath (Path.Homotopic.Quotient.mk p)) =
+      fromPath (Path.Homotopic.Quotient.mk p.symm) :=
+  -- The groupoid inverse of the fundamental groupoid is reversal of paths by definition.
+  (Groupoid.inv_eq_inv _).symm
+
+/-- Following the class of a path by the `eqToHom` of an equality of its end gives the class of
+the path cast along that equality. -/
+theorem fromPath_mk_comp_eqToHom {a b b' : X} (p : Path a b) (h : b = b') :
+    fromPath (Path.Homotopic.Quotient.mk p) ≫ eqToHom (congrArg _root_.FundamentalGroupoid.mk h) =
+      fromPath (Path.Homotopic.Quotient.mk (p.cast rfl h.symm)) := by
+  subst h
+  simp
 
 end FundamentalGroupoid
 

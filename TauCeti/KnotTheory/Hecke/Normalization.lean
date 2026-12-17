@@ -28,7 +28,10 @@ trace satisfies the unknot, unlink, strand-inclusion, and skein identities, and 
 (`TauCeti.heckeQuadraticBraidInvariant`). Any `R`-algebra carrying a chosen unit root receives this
 universal invariant via `AdjoinRoot.algHomEquiv`
 (`TauCeti.MarkovBraid.algHomEquiv_symm_heckeQuadraticTrace` and
-`TauCeti.algHomEquiv_symm_heckeQuadraticBraidInvariant`).
+`TauCeti.algHomEquiv_symm_heckeQuadraticBraidInvariant`). Choosing the other square root `-l`
+changes the unlink factor to `-C` and multiplies the trace of a braid on `n + 1` strands with
+exponent sum `w` by `(-1) ^ (n + w)`, which is `(-1) ^ (c - 1)` for the number `c` of components
+of the closure (`TauCeti.MarkovBraid.algHomEquiv_symm_neg_root_heckeQuadraticTrace`).
 
 ## Main definitions
 
@@ -50,6 +53,9 @@ universal invariant via `AdjoinRoot.algHomEquiv`
 * `TauCeti.MarkovBraid.algHomEquiv_symm_heckeQuadraticTrace` and
   `TauCeti.algHomEquiv_symm_heckeQuadraticBraidInvariant`: specializing along any `R`-algebra choice
   of unit square root recovers the normalized Ocneanu braid trace and invariant in that algebra.
+* `TauCeti.MarkovBraid.algHomEquiv_symm_neg_root_heckeQuadraticTrace`: the endomorphism
+  exchanging the two square roots multiplies the trace by `(-1) ^ (c - 1)`, `c` the number of
+  components of the closure.
 
 ## References
 
@@ -217,6 +223,27 @@ theorem algHomEquiv_symm_heckeQuadraticTrace {S : Type*} [CommRing S] [Algebra R
     simpa using h
   rw [heckeQuadraticTrace_eq_mul_algebraMap, heckeTrace_def, map_mul, map_mul, map_pow, hφinv,
     hφzpow, AlgHom.commutes, ocneanuTrace_braidHom_algebraMap hq]
+
+/-- **The other choice of square root.** The `R`-algebra endomorphism of
+`AdjoinRoot (X ^ 2 - C (b * a⁻¹))` sending the adjoined root to its negative, which is the other
+square root of `b * a⁻¹`, multiplies `heckeQuadraticTrace` by `(-1) ^ (c - 1)`, `c` the number of
+components of the closure. Equivalently, for a braid on `n + 1` strands with exponent sum `w`, the
+sign is `(-1) ^ (n + w)`: the root `l` becomes `-l` and the unlink factor `(l * a)⁻¹` becomes its
+negative (`TauCeti.MarkovBraid.heckeTrace_neg`). -/
+theorem algHomEquiv_symm_neg_root_heckeQuadraticTrace (β : MarkovBraid) (q a b : Rˣ) :
+    (AdjoinRoot.algHomEquiv _ (X ^ 2 - C ((b * a⁻¹ : Rˣ) : R))).symm
+        ⟨-AdjoinRoot.root (X ^ 2 - C ((b * a⁻¹ : Rˣ) : R)), by simp⟩
+        (β.heckeQuadraticTrace q a b) =
+      (-1) ^ (β.componentCount - 1) * β.heckeQuadraticTrace q a b := by
+  have hl : ((-heckeRootUnit a b : (AdjoinRoot (X ^ 2 - C ((b * a⁻¹ : Rˣ) : R)))ˣ) :
+      AdjoinRoot (X ^ 2 - C ((b * a⁻¹ : Rˣ) : R))) ^ 2 =
+        algebraMap R _ ((b * a⁻¹ : Rˣ) : R) := by
+    rw [Units.val_neg, neg_sq, heckeRootUnit_sq]
+  have h := β.algHomEquiv_symm_heckeQuadraticTrace q a b
+    (q' := Units.map (algebraMap R (AdjoinRoot (X ^ 2 - C ((b * a⁻¹ : Rˣ) : R)))).toMonoidHom q)
+    (by simp) _ hl
+  simp only [Units.val_neg, coe_heckeRootUnit] at h
+  rw [h, neg_mul, inv_neg, Units.val_neg, heckeTrace_neg, heckeQuadraticTrace_def]
 
 end MarkovBraid
 

@@ -54,6 +54,8 @@ spatial derivative is the shear `w ↦ w + (t g'(x i) w i) • v`.
 
 * `TauCeti.final_torusTranslationDiffeotopy_eq_refl_iff`: the translation diffeotopy is a loop
   exactly when `v` lies in the period lattice.
+* `TauCeti.fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff`: its final translation has
+  no fixed points exactly when `v` does not lie in the period lattice.
 * `TauCeti.mfderiv_cylinderMap_torusTranslationDiffeotopy_apply`: the derivative of its motion;
   `TauCeti.mfderiv_cylinderMap_torusTranslationDiffeotopy_apply_one` and
   `TauCeti.mfderiv_cylinderMap_torusTranslationDiffeotopy_comp_inl` are its velocity `v` and its
@@ -172,6 +174,17 @@ theorem final_torusTranslationDiffeotopy_eq_refl_iff :
   · intro h
     refine Diffeomorph.ext fun x ↦ funext fun i ↦ ?_
     simp [h i]
+
+/-- **Translations without fixed points.** The translation `x ↦ x + [v]` of the torus
+`∀ i, AddCircle (p i)` has no fixed points exactly when `v` is not in the period lattice: some
+`v i` is not an integer multiple of `p i`. Otherwise it is the identity
+(`TauCeti.final_torusTranslationDiffeotopy_eq_refl_iff`). -/
+theorem fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff :
+    Function.fixedPoints (torusTranslationDiffeotopy (n := n) p v).final = ∅ ↔
+      ¬ ∀ i, v i ∈ AddSubgroup.zmultiples (p i) := by
+  simp only [Set.eq_empty_iff_forall_notMem, Function.mem_fixedPoints, Function.IsFixedPt,
+    final_torusTranslationDiffeotopy_apply, add_eq_left, forall_const, funext_iff, Pi.zero_apply,
+    AddCircle.coe_eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
 
 /-- **The derivative of the motion of a translation diffeotopy.** The motion
 `(x, t) ↦ x + [t v]` of the torus has derivative `(w, τ) ↦ w + τ' • v`, where `τ'` is the image of

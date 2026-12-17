@@ -134,6 +134,10 @@ the closure of `H`.
 * `TauCeti.apply_fixedField_stabilizer_smul` and
   `TauCeti.apply_fixedField_stabilizer_out_of_injective`: every `K`-algebra isomorphism invariant
   of intermediate fields is constant along orbits and along equivariant injections
+* `TauCeti.zpowers_eq_top_of_range_eq_fixedPoints`: an automorphism with fixed field `K` generates
+  `M ≃ₐ[K] M`
+* `IntermediateField.restrictScalars_fixedField`: the fixed field of a subgroup of `Gal(M/L)`,
+  viewed over a smaller base `K`, is the fixed field of its image under restriction of scalars
 -/
 
 public section
@@ -635,6 +639,18 @@ namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
 
+/-- **The fixed field commutes with restriction of scalars.** For a tower of fields `M / L / K`
+and a subgroup `H` of `Gal(M/L)`, the fixed field of `H` over `L`, viewed over `K`, is the fixed
+field of the image of `H` under `AlgEquiv.restrictScalarsHom K`. -/
+theorem restrictScalars_fixedField {L : Type*} [Field L] [Algebra K L] [Algebra L M]
+    [IsScalarTower K L M] (H : Subgroup (M ≃ₐ[L] M)) :
+    (fixedField H).restrictScalars K =
+      fixedField (H.map (AlgEquiv.restrictScalarsHom K : (M ≃ₐ[L] M) →* (M ≃ₐ[K] M))) := by
+  ext x
+  simp only [mem_restrictScalars, mem_fixedField_iff]
+  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image,
+    AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
+
 /-- By Artin's theorem, `M` has degree `orderOf σ` over the field fixed by an automorphism `σ`.
 When `σ` has infinite order both sides are `0`. -/
 theorem finrank_fixedField_zpowers_eq_orderOf (σ : M ≃ₐ[K] M) :
@@ -938,5 +954,17 @@ theorem finrank_fixedField_stabilizer_out (K : Type*) [Field K] {M X : Type*}
         Module.finrank K (IntermediateField.fixedField
           (MulAction.stabilizer (M ≃ₐ[K] M) x)) :=
   apply_fixedField_stabilizer_out K (fun e ↦ e.toLinearEquiv.finrank_eq) hx
+
+/-- If `σ : M ≃ₐ[K] M` has fixed field `K` in a finite-dimensional extension `M/K`, then `σ`
+generates `M ≃ₐ[K] M`. -/
+theorem zpowers_eq_top_of_range_eq_fixedPoints {K M : Type*} [Field K] [Field M] [Algebra K M]
+    [FiniteDimensional K M] {σ : M ≃ₐ[K] M}
+    (hσ : Set.range (algebraMap K M) = Function.fixedPoints σ) :
+    Subgroup.zpowers σ = ⊤ := by
+  ext τ; simp only [Subgroup.mem_top, iff_true]
+  refine (IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers σ)).le fun a ↦ ?_
+  obtain ⟨y, hy⟩ : (a : M) ∈ Set.range (algebraMap K M) :=
+    hσ.ge (a.property ⟨σ, Subgroup.mem_zpowers σ⟩)
+  simp [← hy]
 
 end TauCeti

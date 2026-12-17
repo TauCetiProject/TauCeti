@@ -45,7 +45,7 @@ namespace TraceFormulaMatrixModule
 /-- The coefficient of a nonzero scalar class in Popa–Zagier's element is `1/6`. -/
 theorem coeff_popaZagierElement_scalar {k : Type*} [DivisionRing k] [CharZero k]
     {n : ℤ} (a : ℤ) (h : a * a = n) (ha : a ≠ 0) :
-    (popaZagierElement k n).coeff (mk (TraceFormulaMatrix.diagonal a a h)) = 1 / 6 := by
+    (popaZagierElement k n).coeff (mk (FixedDetMatrix.diagonal a a h)) = 1 / 6 := by
   rw [coeff_popaZagierElement_mk]
   rcases lt_or_gt_of_ne ha with h | h <;>
     simp [PopaZagier.weight, PopaZagier.weight₁, PopaZagier.weight₂,
@@ -55,19 +55,19 @@ theorem coeff_popaZagierElement_scalar {k : Type*} [DivisionRing k] [CharZero k]
 /-- A scalar matrix acts on degree-`w` binary forms by `aʷ`. -/
 theorem binaryFormAction_scalar {R : Type*} [CommRing R] {n : ℤ}
     (w : ℕ) (hw : Even w) (a : ℤ) (h : a * a = n) :
-    binaryFormAction (R := R) hw (mk (TraceFormulaMatrix.diagonal a a h)) =
+    binaryFormAction (R := R) hw (mk (FixedDetMatrix.diagonal a a h)) =
       (a : R) ^ w • (1 : Module.End R (homogeneousSubmodule (Fin 2) R w)) := by
-  simpa only [binaryFormAction_mk, TraceFormulaMatrix.val_diagonal] using
+  simpa only [binaryFormAction_mk, FixedDetMatrix.val_diagonal] using
     (binaryFormRep_op_scalar (R := R) (w := w) a)
 
 /-- The coefficient-weighted scalar action has trace `(w + 1) aʷ / 6`. -/
 theorem coeff_popaZagierElement_mul_trace_binaryFormAction_scalar
     {k : Type*} [Field k] [CharZero k] {n : ℤ}
     (w : ℕ) (hw : Even w) (a : ℤ) (h : a * a = n) (ha : a ≠ 0) :
-    (popaZagierElement k n).coeff (mk (TraceFormulaMatrix.diagonal a a h)) *
+    (popaZagierElement k n).coeff (mk (FixedDetMatrix.diagonal a a h)) *
         LinearMap.trace k (homogeneousSubmodule (Fin 2) k w)
           (binaryFormAction (R := k) hw
-            (mk (TraceFormulaMatrix.diagonal a a h))) =
+            (mk (FixedDetMatrix.diagonal a a h))) =
       (w + 1 : ℕ) * (a : k) ^ w / 6 := by
   rw [coeff_popaZagierElement_scalar a h ha, binaryFormAction_scalar w hw a h]
   simp only [map_smul, LinearMap.trace_one, finrank_homogeneousSubmodule_fin_two, smul_eq_mul]
@@ -79,8 +79,8 @@ theorem trace_periodAction_single_scalar {k : Type*} [Field k] [CharZero k]
     {n : ℤ} (w : ℕ) (hw : Even w) (a : ℤ) (h : a * a = n) (ha : a ≠ 0) :
     LinearMap.trace k (homogeneousSubmodule (Fin 2) k w)
         (periodAction (R := k) hw
-          (single (mk (TraceFormulaMatrix.diagonal a a h))
-            ((popaZagierElement k n).coeff (mk (TraceFormulaMatrix.diagonal a a h))))) =
+          (single (mk (FixedDetMatrix.diagonal a a h))
+            ((popaZagierElement k n).coeff (mk (FixedDetMatrix.diagonal a a h))))) =
       (w + 1 : ℕ) * (a : k) ^ w / 6 := by
   rw [periodAction_single, map_smul, smul_eq_mul]
   exact coeff_popaZagierElement_mul_trace_binaryFormAction_scalar w hw a h ha
@@ -92,9 +92,9 @@ theorem trace_periodAction_single_scalar_eq_neg_dickson_eval_mul_hurwitzClassNum
     (w : ℕ) (hw : Even w) (a : ℤ) (h : a * a = n) (ha : a ≠ 0) :
     LinearMap.trace k (homogeneousSubmodule (Fin 2) k w)
           (periodAction (R := k) hw
-            (single (mk (TraceFormulaMatrix.diagonal a a h))
+            (single (mk (FixedDetMatrix.diagonal a a h))
               ((popaZagierElement k n).coeff
-                (mk (TraceFormulaMatrix.diagonal a a h))))) =
+                (mk (FixedDetMatrix.diagonal a a h))))) =
       -((Polynomial.dickson 2 (n : k) w).eval (2 * (a : k)) *
             (hurwitzClassNumber 0 : k) +
           (Polynomial.dickson 2 (n : k) w).eval (-2 * (a : k)) *

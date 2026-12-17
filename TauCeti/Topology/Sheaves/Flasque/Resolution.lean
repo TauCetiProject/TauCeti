@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
 public import TauCeti.Topology.Sheaves.Flasque.Locality
 public import TauCeti.Topology.Sheaves.Flasque.Module
@@ -126,7 +126,9 @@ lemma toRightDerivedZero_app_comp_rightDerivedΓObjIsoOfIsFlasque_hom :
       (((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj
         K).liftCycles ((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map
           (fromSingle₀Equiv K F ι).val) 1 (by simp)
-          ((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map_fromSingle₀Equiv_val_comp_d ι) ≫
+          (CochainComplex.map_augmentation_comp_d
+            (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+            (fromSingle₀Equiv K F ι).property) ≫
         (((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj
           K).homologyπ 0 :=
   Functor.toRightDerivedZero_app_comp_rightDerivedObjIsoOfResolution_hom _ _ _ _ _ ι
