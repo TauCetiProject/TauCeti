@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LocalProperties.Fiber
 import Mathlib.RingTheory.LocalProperties.Projective
 import TauCeti.Algebra.Exact.Split
 import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -139,18 +140,8 @@ theorem exists_leftInverse_and_comp_add_comp_eq_id_of_residueField
   have he (x : N) : e x = (r x, q x) := by
     simp [e]
   have hei (x : N ⧸ range f) : e (i x) = (0, x) := e.apply_symm_apply (0, x)
-  obtain ⟨s, hs⟩ := (d.exists_leftInverse_iff_forall_injective_lTensor_residueField).2 (fun I _ ↦ by
-    let k := I.ResidueField
-    apply ker_eq_bot.mp
-    rw [Submodule.eq_bot_iff]
-    intro z hz
-    obtain ⟨x, rfl⟩ := lTensor_surjective k (Submodule.mkQ_surjective _) z
-    have hx : x ∈ ker (g.lTensor k) := by
-      rwa [mem_ker, ← hd, lTensor_comp, comp_apply]
-    obtain ⟨y, rfl⟩ := (h I).linearMap_ker_eq ▸ hx
-    -- Keep the quotient map in its named form so its composite with `f` rewrites.
-    change (q.lTensor k) ((f.lTensor k) y) = 0
-    rw [← comp_apply, ← lTensor_comp, hq, lTensor_zero, LinearMap.zero_apply])
+  obtain ⟨s, hs⟩ := (d.exists_leftInverse_iff_forall_injective_lTensor_residueField).2
+    fun I _ ↦ (exact_lTensor_iff_injective_lTensor_liftQ I.ResidueField _).mp (h I)
   refine ⟨r, i ∘ₗ s, hr, ?_⟩
   have hsg : (i ∘ₗ s) ∘ₗ g = i ∘ₗ q := by
     rw [← hd]

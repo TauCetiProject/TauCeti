@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Gradient
-public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace
+public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 

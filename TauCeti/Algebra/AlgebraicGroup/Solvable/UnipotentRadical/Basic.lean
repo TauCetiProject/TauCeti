@@ -168,7 +168,7 @@ theorem mem_quotientPointsSubgroup_unipotentRadical_iff (g : WithConv (G →ₐ[
     (hss _).eq_one_of_isUnipotent (hg.mapDomain ι.hom)
   rw [BialgHom.mapDomain_apply] at h1
   have hmem := (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff ι (CommAlgCat.of k k) g).mp h1
-  rwa [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR] at hmem
+  rwa [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR] at hmem
 
 /-- **The unipotent radical of a reduced connected solvable group is the common kernel of its
 characters**, scheme-theoretically, over an algebraically closed field and in every
@@ -201,8 +201,8 @@ theorem unipotentRadicalDefiningIdeal_eq_characterKernelIdeal :
       rintro _ ⟨y, rfl⟩
       have hy := y.isGroupLikeElem_val
       simpa [hy.counit_eq_one] using hφ ⟨ι.hom y, hy.map ι.hom⟩
-    rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR, ← HopfIdeal.toIdeal_le_toIdeal,
-      ← CommHopfAlgCat.mkQuotient_ker G.obj C]
+    rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR,
+      ← HopfIdeal.toIdeal_le_toIdeal, ← CommHopfAlgCat.mkQuotient_ker G.obj C]
     exact (CommHopfAlgCat.kernelHopfIdeal_toIdeal_le_ker_iff ι φ).mpr hcomp
   · exact characterKernelIdeal_le_unipotentRadicalDefiningIdeal G
 

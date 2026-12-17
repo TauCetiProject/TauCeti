@@ -90,8 +90,9 @@ theorem restrictCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] 
 
 /-- Restriction commutes with multiplication by a smooth function. -/
 @[simp]
-theorem restrictCLM_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    (restrictCLM (smulLeftCLM hg T) : 𝓓'^{n}(Ω', F)) = smulLeftCLM hg (restrictCLM T) := by
+theorem restrictCLM_smulLeftCLM (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (smulLeftCLM Ω F n g T) : 𝓓'^{n}(Ω', F)) =
+      smulLeftCLM Ω' F n g (restrictCLM T) := by
   ext φ
   simp
 

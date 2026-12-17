@@ -312,7 +312,6 @@ theorem finrank_simplyBlockedHomologyGrading_piece_of_toGridLink_eq_unknot (hG :
     finrank_simplyBlockedHomologyGrading_piece_eq_coeff,
     bigradedSimplyBlockedHomologyPoincareSeries_twoByTwo, AddMonoidAlgebra.one_def,
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- **The homology at the simply blocked values of the unknot is one-dimensional in bidegree
 `(0, 0)`.** For a grid diagram of the unknot and any blocked column, the homology at the simply

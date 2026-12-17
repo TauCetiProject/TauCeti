@@ -68,9 +68,8 @@ the images of the generators of the Lazard ring in a polynomial ring.
   leading coefficient, then `X^a * b` minus `lc b` times the product of `b₀` of the same degree
   normalized to leading coefficient one is a monomial multiple of the S-polynomial
   `m.sPolynomial b b₀`.
-* `MonomialOrder.smul_sPolynomial_eq_monomial_mul_sPolynomial_add_monomial_mul_sPolynomial`: if
-  the leading monomial of `p` divides `lcm(lm g₁, lm g₂)`, then `lc(p) • S(g₁, g₂)` is a sum of
-  term multiples of `S(g₁, p)` and `S(p, g₂)`.
+* `MonomialOrder.C_leadingCoeff_mul_sPolynomial`: if `deg p ≤ deg g₁ ⊔ deg g₂`, then
+  `lc p * S(g₁, g₂)` is a sum of monomial multiples of `S(g₁, p)` and `S(p, g₂)`.
 * `MonomialOrder.degree_map_of_injective`, `MonomialOrder.leadingCoeff_map_of_injective`,
   `MonomialOrder.leadingTerm_map_of_injective`, `MonomialOrder.sPolynomial_map_of_injective`: an
   injective coefficient map `φ` preserves leading monomials and commutes with leading
@@ -289,34 +288,22 @@ theorem monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial [CommRing R] {a : 
   simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, smul_eq_C_mul,
     C_mul_monomial, e₁, e₂, hc, mul_comm (m.leadingCoeff b)]
 
-/-- **The three-term identity of S-polynomials.** If the leading monomial of `p` divides
-`lcm(lm g₁, lm g₂)`, then `lc(p) • S(g₁, g₂) = lc(g₂) X^s₁ S(g₁, p) + lc(g₁) X^s₂ S(p, g₂)`, where
-`s₁ = lcm(lm g₁, lm g₂) - lcm(lm g₁, lm p)` and `s₂ = lcm(lm g₁, lm g₂) - lcm(lm p, lm g₂)`. -/
-theorem smul_sPolynomial_eq_monomial_mul_sPolynomial_add_monomial_mul_sPolynomial [CommRing R]
-    {g₁ g₂ p : MvPolynomial σ R}
+/-- **The chain identity of S-polynomials.** If `deg p ≤ L = deg g₁ ⊔ deg g₂`, then
+`lc p * S(g₁, g₂) = lc g₂ X^(L - deg g₁ ⊔ deg p) * S(g₁, p) + lc g₁ X^(L - deg p ⊔ deg g₂) *
+S(p, g₂)`. -/
+theorem C_leadingCoeff_mul_sPolynomial [CommRing R] {g₁ g₂ p : MvPolynomial σ R}
     (hle : m.degree p ≤ m.degree g₁ ⊔ m.degree g₂) :
-    m.leadingCoeff p • m.sPolynomial g₁ g₂ =
+    C (m.leadingCoeff p) * m.sPolynomial g₁ g₂ =
       monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree g₁ ⊔ m.degree p) (m.leadingCoeff g₂) *
           m.sPolynomial g₁ p +
         monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree p ⊔ m.degree g₂) (m.leadingCoeff g₁) *
           m.sPolynomial p g₂ := by
-  simp only [sPolynomial_def]
-  generalize m.degree g₁ = d₁ at hle ⊢
-  generalize m.degree g₂ = d₂ at hle ⊢
-  generalize m.degree p = d at hle ⊢
-  have hL₁ : d₁ ⊔ d ≤ d₁ ⊔ d₂ := sup_le le_sup_left hle
-  have hL₂ : d ⊔ d₂ ≤ d₁ ⊔ d₂ := sup_le hle le_sup_right
-  -- The exponents of the products of monomials on the right-hand side.
-  have e₁ : d₁ ⊔ d₂ - d₁ ⊔ d + (d₁ ⊔ d - d₁) = d₁ ⊔ d₂ - d₁ :=
-    tsub_add_tsub_cancel hL₁ le_sup_left
-  have e₂ : d₁ ⊔ d₂ - d₁ ⊔ d + (d₁ ⊔ d - d) = d₁ ⊔ d₂ - d :=
-    tsub_add_tsub_cancel hL₁ le_sup_right
-  have e₃ : d₁ ⊔ d₂ - d ⊔ d₂ + (d ⊔ d₂ - d) = d₁ ⊔ d₂ - d :=
-    tsub_add_tsub_cancel hL₂ le_sup_left
-  have e₄ : d₁ ⊔ d₂ - d ⊔ d₂ + (d ⊔ d₂ - d₂) = d₁ ⊔ d₂ - d₂ :=
-    tsub_add_tsub_cancel hL₂ le_sup_right
-  simp only [mul_sub, ← mul_assoc, monomial_mul_monomial, smul_sub, smul_eq_C_mul, C_mul_monomial,
-    e₁, e₂, e₃, e₄, mul_comm (m.leadingCoeff p), mul_comm (m.leadingCoeff g₂) (m.leadingCoeff g₁)]
+  have h₁ : m.degree g₁ ⊔ m.degree p ≤ m.degree g₁ ⊔ m.degree g₂ := sup_le le_sup_left hle
+  have h₂ : m.degree p ⊔ m.degree g₂ ≤ m.degree g₁ ⊔ m.degree g₂ := sup_le hle le_sup_right
+  simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, C_mul_monomial,
+    tsub_add_tsub_cancel h₁ le_sup_left, tsub_add_tsub_cancel h₁ le_sup_right,
+    tsub_add_tsub_cancel h₂ le_sup_left, tsub_add_tsub_cancel h₂ le_sup_right,
+    mul_comm (m.leadingCoeff g₂), mul_comm (m.leadingCoeff g₁) (m.leadingCoeff p)]
   ring
 
 section XPow
