@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
-public import TauCeti.RepresentationTheory.SU11.ComplementaryWeight
+public import TauCeti.RepresentationTheory.SU11.Complementary.Weight
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Symmetry
@@ -61,23 +61,6 @@ open scoped ComplexConjugate Real
 
 namespace TauCeti
 
-/-- The Gamma factors in the reflection `τ ↦ -τ - 1` of the matrix elements in terms of the
-weights: `Γ(τ - k + 1) Γ(τ + k + 1) = (-1)ᵏ w(k) π / sin (π (τ + 1))` for `τ` not an integer. -/
-private theorem Gamma_mul_Gamma_eq_complementaryWeight {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (k : ℤ) :
-    Real.Gamma (τ - k + 1) * Real.Gamma (τ + k + 1) =
-      (-1) ^ k * complementaryWeight τ k * (π / Real.sin (π * (τ + 1))) := by
-  have hw := complementaryWeight_ne_zero hτ k
-  rw [complementaryWeight_def, div_ne_zero_iff] at hw
-  -- the reflection formula of `Γ` at `τ + k + 1`
-  have h := Real.Gamma_mul_Gamma_one_sub (τ + k + 1)
-  rw [show 1 - (τ + k + 1) = -τ - k by ring, show π * (τ + k + 1) = π * (τ + 1) + k * π by ring,
-    Real.sin_add_int_mul_pi, mul_comm ((-1 : ℝ) ^ k), ← div_div, div_eq_mul_inv _ ((-1 : ℝ) ^ k),
-    ← inv_zpow, inv_neg_one] at h
-  rw [complementaryWeight_def]
-  refine mul_right_cancel₀ hw.2 ?_
-  linear_combination Real.Gamma (τ - k + 1) * h -
-    (-1) ^ k * (π / Real.sin (π * (τ + 1))) * div_mul_cancel₀ (Real.Gamma (τ - k + 1)) hw.2
-
 namespace SU11
 
 /-- **The reflection of the degree in terms of the weights.** For real `τ` not an integer,
@@ -105,19 +88,20 @@ theorem boostMatrixElement_reflect_complementaryWeight {τ : ℝ} (hτ : ∀ m :
   have hw (k : ℤ) : (complementaryWeight τ k : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (complementaryWeight_ne_zero hτ k)
   have hs (k : ℤ) : (-1 : ℂ) ^ k ≠ 0 := zpow_ne_zero k (neg_ne_zero.2 one_ne_zero)
-  have hA (k : ℤ) : (-1 : ℂ) ^ k * complementaryWeight τ k *
-      ((π / Real.sin (π * (τ + 1)) : ℝ) : ℂ) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (hs k) (hw k)) hsin
   have hsign : (-1 : ℂ) ^ (m - n) * (-1) ^ m = (-1) ^ n := by
-    rw [← zpow_add₀ (neg_ne_zero.2 one_ne_zero), show m - n + m = 2 * (m - n) + n by ring,
-      zpow_add₀ (neg_ne_zero.2 one_ne_zero), zpow_mul]
-    simp
-  rw [hmn, ← mul_inv, ← mul_inv, hG, hG, ← div_eq_mul_inv, ← div_eq_mul_inv,
-    div_eq_div_iff (hA m) (hA n)] at h
-  rw [ofReal_div, div_mul_eq_mul_div, eq_div_iff (hw n)]
-  refine mul_right_cancel₀ (mul_ne_zero (hs n) hsin) ?_
-  linear_combination h + boostMatrixElement τ m n t * complementaryWeight τ m *
-    ((π / Real.sin (π * (τ + 1)) : ℝ) : ℂ) * hsign
+    -- `(-1)ᵏ` squares to `1`
+    have hsq (k : ℤ) : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by rw [← mul_zpow]; norm_num
+    rw [zpow_sub₀ (neg_ne_zero.2 one_ne_zero)]
+    field_simp
+    linear_combination hsq m - hsq n
+  -- the Gamma factors of `h` in terms of the weights
+  simp only [hmn, ← mul_inv, hG] at h
+  rw [ofReal_div]
+  have hwm := hw m
+  have hwn := hw n
+  field_simp at h ⊢
+  refine mul_left_cancel₀ (hs n) ?_
+  linear_combination h + complementaryWeight τ m * boostMatrixElement τ m n t * hsign
 
 /-- **Weighted unitarity of the complementary series** (Vilenkin–Klimyk, §6.5.1 (8)): for an integer
 `n`, real `t` and `w = complementaryWeight τ`, `∑_{k ∈ ℤ} w(k) / w(n) |𝔓^τ_{kn}(cosh t)|² = 1`. The
@@ -139,8 +123,10 @@ theorem hasSum_complementarySeries_weighted_norm_sq {τ : ℝ} (hτ : ∀ m : �
   have hconj := conj_boostMatrixElement τ n (k - n) t
   rw [hk, conj_ofReal] at hconj
   rw [Function.comp_apply, Equiv.subRight_apply, hk', boostMatrixElement_neg_neg, hk,
-    boostMatrixElement_reflect_complementaryWeight hτ, mul_left_comm, ofReal_mul, ofReal_pow,
-    ← mul_conj', hconj]
+    boostMatrixElement_reflect_complementaryWeight hτ]
+  push_cast
+  rw [← mul_conj', hconj]
+  ring
 
 /-- **The bound of the complementary series**: for real `-1 < τ < 0`, integers `m`, `n` and real
 `t`, `(w(m) / w(n))^{1/2} |𝔓^τ_{mn}(cosh t)| ≤ 1` with `w = complementaryWeight τ`. It says that
