@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The characteristic function of a measure with a density
@@ -61,11 +62,8 @@ theorem AEMeasurable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ}
     (hk : AEMeasurable k F) (hk0 : ∀ᵐ ω ∂F, 0 ≤ k ω) (t : E) :
     charFun (F.withDensity fun ω ↦ ENNReal.ofReal (k ω)) t =
       ∫ ω, (k ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F := by
-  rw [charFun_apply, integral_withDensity_eq_integral_toReal_smul₀
-    hk.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae ?_
-  filter_upwards [hk0] with ω hω
-  simp only [ENNReal.toReal_ofReal hω, Complex.real_smul]
+  rw [charFun_apply, TauCeti.MeasureTheory.integral_withDensity_ofReal hk hk0]
+  simp_rw [Complex.real_smul]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
