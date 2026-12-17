@@ -132,11 +132,9 @@ noncomputable def factorIso (f : β ↪o α) (hjoin : ∀ x, sSup (f '' {y | f y
     { extent := {y | f y ≤ x}
       intent := {y | x ≤ f y}
       upperPolar_extent := upperPolar_le.trans
-        (f.upperBounds_setOfPred_apply_le <| by
-          simpa only [hjoin x] using isLUB_sSup (f '' {y | f y ≤ x}))
+        (f.upperBounds_setOfPred_apply_le <| isLUB_iff_sSup_eq.2 (hjoin x))
       lowerPolar_intent := lowerPolar_le.trans
-        (f.lowerBounds_setOfPred_le_apply <| by
-          simpa only [hmeet x] using isGLB_sInf (f '' {y | x ≤ f y})) }
+        (f.lowerBounds_setOfPred_le_apply <| isGLB_iff_sInf_eq.2 (hmeet x)) }
   left_inv A := by
     ext y
     simp only [left_mk, mem_ofPred_eq]
@@ -190,9 +188,8 @@ of `f : β ↪o α` are order-dense in the complete linear order `α`, every int
 side of a cut of `β`. -/
 theorem surjective_factorEmbedding_of_forall_lt (f : β ↪o α)
     (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) : Surjective (factorEmbedding f) :=
-  surjective_factorEmbedding f
-    (f.sSup_image_setOfPred_apply_le fun a b h ↦ (hf a b h).imp fun _ h ↦ ⟨h.1, h.2.le⟩)
-    (f.sInf_image_setOfPred_le_apply fun a b h ↦ (hf a b h).imp fun _ h ↦ ⟨h.1.le, h.2⟩)
+  surjective_factorEmbedding f (f.sSup_image_setOfPred_apply_le_of_forall_lt hf)
+    (f.sInf_image_setOfPred_le_apply_of_forall_lt hf)
 
 end CompleteLinearOrder
 
@@ -220,8 +217,7 @@ theorem existsUnique_orderIso_comp_eq_comp {f : γ ↪o α} {g : δ ↪o β}
   -- corresponding `g (ι c)`, so it is determined by `ι`.
   have key (F : α ≃o β) (hF : ⇑F ∘ f = g ∘ ι) (x : α) :
       IsLUB ((g ∘ ι) '' {c | f c ≤ x}) (F x) := by
-    have hx : IsLUB (f '' {c | f c ≤ x}) x := by
-      simpa only [hfjoin x] using isLUB_sSup (f '' {c | f c ≤ x})
+    have hx : IsLUB (f '' {c | f c ≤ x}) x := isLUB_iff_sSup_eq.2 (hfjoin x)
     rwa [← F.isLUB_image', ← image_comp, hF] at hx
   have hG : ⇑((factorIso f hfjoin hfmeet).symm.trans
       ((map ι).trans (factorIso g hgjoin hgmeet))) ∘ f = g ∘ ι := by
@@ -243,15 +239,15 @@ theorem existsUnique_orderIso_extending {D : Set α} {E : Set β}
     (ι : D ≃o E) : ∃! F : α ≃o β, ∀ d : D, F d = ι d := by
   let f := OrderEmbedding.subtype (· ∈ D)
   let g := OrderEmbedding.subtype (· ∈ E)
+  have hf : ∀ a b, a < b → ∃ d, a < f d ∧ f d < b := fun a b hab ↦
+    let ⟨d, hd, had⟩ := hD a b hab; ⟨⟨d, hd⟩, had⟩
+  have hg : ∀ a b, a < b → ∃ e, a < g e ∧ g e < b := fun a b hab ↦
+    let ⟨e, he, hae⟩ := hE a b hab; ⟨⟨e, he⟩, hae⟩
   have h := existsUnique_orderIso_comp_eq_comp
-    (f.sSup_image_setOfPred_apply_le fun a b hab ↦
-      let ⟨d, hd, had, hdb⟩ := hD a b hab; ⟨⟨d, hd⟩, had, hdb.le⟩)
-    (f.sInf_image_setOfPred_le_apply fun a b hab ↦
-      let ⟨d, hd, had, hdb⟩ := hD a b hab; ⟨⟨d, hd⟩, had.le, hdb⟩)
-    (g.sSup_image_setOfPred_apply_le fun a b hab ↦
-      let ⟨e, he, hae, heb⟩ := hE a b hab; ⟨⟨e, he⟩, hae, heb.le⟩)
-    (g.sInf_image_setOfPred_le_apply fun a b hab ↦
-      let ⟨e, he, hae, heb⟩ := hE a b hab; ⟨⟨e, he⟩, hae.le, heb⟩) ι
+    (f.sSup_image_setOfPred_apply_le_of_forall_lt hf)
+    (f.sInf_image_setOfPred_le_apply_of_forall_lt hf)
+    (g.sSup_image_setOfPred_apply_le_of_forall_lt hg)
+    (g.sInf_image_setOfPred_le_apply_of_forall_lt hg) ι
   simpa [f, g, funext_iff] using h
 
 end ExtensionLinear

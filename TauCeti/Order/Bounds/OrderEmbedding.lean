@@ -25,7 +25,10 @@ order-dense: every interval `(a, x]` with `a < x` contains some `f y`, and duall
 * `OrderEmbedding.upperBounds_setOfPred_apply_le`: `upperBounds {y | f y ≤ x} = {y | x ≤ f y}`.
 * `OrderEmbedding.lowerBounds_setOfPred_le_apply`: `lowerBounds {y | x ≤ f y} = {y | f y ≤ x}`.
 * `OrderEmbedding.sSup_image_setOfPred_apply_le`: `sSup (f '' {y | f y ≤ x}) = x` for order-dense
-  values in a complete linear order, and the dual `OrderEmbedding.sInf_image_setOfPred_le_apply`.
+  values in a complete linear order, and the dual `OrderEmbedding.sInf_image_setOfPred_le_apply`;
+  `OrderEmbedding.sSup_image_setOfPred_apply_le_of_forall_lt` and
+  `OrderEmbedding.sInf_image_setOfPred_le_apply_of_forall_lt` are the forms for values that are
+  order-dense in open intervals.
 
 ## References
 
@@ -89,6 +92,20 @@ theorem sInf_image_setOfPred_le_apply (f : β ↪o α)
     sInf (f '' {y | x ≤ f y}) = x :=
   sSup_image_setOfPred_apply_le (α := αᵒᵈ) (β := βᵒᵈ) f.dual
     (fun a b hab ↦ let ⟨y, hby, hya⟩ := hf b a hab; ⟨y, hya, hby⟩) x
+
+/-- If the values of `f` are order-dense in a complete linear order, every interval `(a, b)` with
+`a < b` containing some `f y`, then every `x` is the supremum of the values of `f` below it. -/
+theorem sSup_image_setOfPred_apply_le_of_forall_lt (f : β ↪o α)
+    (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) (x : α) :
+    sSup (f '' {y | f y ≤ x}) = x :=
+  f.sSup_image_setOfPred_apply_le (fun a b hab ↦ (hf a b hab).imp fun _ h ↦ ⟨h.1, h.2.le⟩) x
+
+/-- If the values of `f` are order-dense in a complete linear order, every interval `(a, b)` with
+`a < b` containing some `f y`, then every `x` is the infimum of the values of `f` above it. -/
+theorem sInf_image_setOfPred_le_apply_of_forall_lt (f : β ↪o α)
+    (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) (x : α) :
+    sInf (f '' {y | x ≤ f y}) = x :=
+  f.sInf_image_setOfPred_le_apply (fun a b hab ↦ (hf a b hab).imp fun _ h ↦ ⟨h.1.le, h.2⟩) x
 
 end CompleteLinearOrder
 
