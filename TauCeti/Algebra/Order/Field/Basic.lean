@@ -400,10 +400,7 @@ theorem mul_mem_Icc_inv_of_mem_Icc_inv_mul {α : Type*} [Semifield α] [LinearOr
   · simpa using Or.inr ha
   have hk : 0 ≤ k := nonneg_of_mul_nonneg_left (inv_nonneg.1 (ha.1.trans ha.2)) hc
   refine ⟨mul_nonneg hk ha.1, ?_⟩
-  rcases hk.eq_or_lt with rfl | hk
-  · simpa using hc.le
-  · calc k * a ≤ k * (k * c)⁻¹ := by gcongr; exact ha.2
-      _ = c⁻¹ := by field
+  exact mul_le_of_le_inv_mul₀ (inv_nonneg.2 hc.le) hk (by simpa only [mul_inv] using ha.2)
 
 /-- For a finite family of nonnegative elements, `1 + ∑ i ∈ s, (x i)⁻¹` is positive. -/
 theorem one_add_sum_inv_pos {α ι : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]

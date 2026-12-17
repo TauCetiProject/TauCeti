@@ -235,11 +235,8 @@ theorem kernelDual_add_single (S : ι → X × Bool) [DecidableEq ι] (α : ι �
     simp [norm_smul, mul_pow, abs_labelSign]
   rw [hn]
   congr 2
-  rw [Finset.sum_eq_single i]
-  · rw [Pi.add_apply, Pi.single_eq_same, add_sub_cancel_left]
-  · intro j _ hj
-    rw [Pi.add_apply, Pi.single_eq_of_ne hj, add_zero, sub_self, mul_zero]
-  · simp
+  simp only [Pi.add_apply, add_sub_cancel_left]
+  exact dotProduct_single (v := fun j ↦ 1 - labelSign (S j).2 * kernelExpansion H S α (S j).1) t i
 
 /-- A maximizer of the dual objective on the box satisfies complementary slackness: moving one
 coordinate inside the box does not increase the dual objective. -/
@@ -358,7 +355,7 @@ private theorem eq_kernelExpansion_of_isMinOn (hlam : 0 < lam) (S : ι → X × 
   rw [svmObjective_kernelExpansion hlam S hα hmax] at hle
   have hsq : ‖h - kernelExpansion H S α‖ ^ 2 ≤ 0 := by nlinarith
   rw [← sub_eq_zero, ← norm_eq_zero]
-  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hsq (sq_nonneg _))
+  exact (sq_nonpos_iff _).mp hsq
 
 /-- For `C ≥ 0`, the dual objective has a maximizer on the box `[0, C]ⁿ`. -/
 theorem exists_isMaxOn_kernelDual {C : ℝ} (hC : 0 ≤ C) (S : ι → X × Bool) :
