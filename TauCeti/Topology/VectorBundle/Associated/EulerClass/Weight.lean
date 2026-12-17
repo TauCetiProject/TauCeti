@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Associated.EulerClass
+import TauCeti.LinearAlgebra.Basis.Diagonal
 import TauCeti.RepresentationTheory.Compact.Commutative
 
 /-!
@@ -24,7 +25,7 @@ transports to `V`:
 
 When `G` is a compact commutative group, every such representation has a weight basis
 (`Representation.exists_basis_apply_eq_smul_of_continuous`), so the Euler class of `P ×_G V` is
-always the cup product of the first Chern classes of the weight lines of `V`
+always a cup product of first Chern classes of continuous characters of `G`
 (`TauCeti.PrincipalBundle.exists_complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear`).
 For a torus and the finite stages of its universal bundle, this is the computation of the
 equivariant Euler class of a representation as the product of its weights; see
@@ -37,7 +38,7 @@ equivariant Euler class of a representation as the product of its weights; see
   weight basis of `V`.
 * `TauCeti.PrincipalBundle.exists_complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear`:
   for a compact commutative group, the Euler class of `P ×_G V` is a product of first Chern classes
-  of characters occurring in `V`.
+  of some continuous characters of `G`.
 
 ## References
 
@@ -76,22 +77,16 @@ theorem complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
     (hb : ∀ (g : G) j, g • b j = (χ j g : ℂ) • b j) (hV : finrank ℂ V = r + 1) :
     complexEulerClass V (AssociatedBundle G P V) hV =
       (TopCat.of B).degreeTwoCupMultilinear r fun j ↦ characterFirstChernClass P (χ j) := by
-  -- In the basis `b`, the `j`-th coordinate of `g • v` is `χⱼ(g)` times that of `v`: both sides
-  -- are linear in `v`, so it suffices to compare them on the basis vectors.
-  have hrepr (g : G) (j : Fin (r + 1)) :
-      (b.coord j).comp (DistribSMul.toLinearMap ℂ V g) = (χ j g : ℂ) • b.coord j :=
-    b.ext fun i ↦ by
-      rcases eq_or_ne i j with rfl | hij
-      · simp [hb]
-      · simp [hb, hij]
-  -- So the coordinates of `b` identify `V` equivariantly with `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}`.
+  -- In the basis `b`, the `j`-th coordinate of `g • v` is `χⱼ(g)` times that of `v`, so the
+  -- coordinates of `b` identify `V` equivariantly with `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}`.
   let L : V ≃L[ℂ] ((j : Fin (r + 1)) → CharacterLine (χ j)) :=
     b.equivFun.toContinuousLinearEquiv.trans
       (ContinuousLinearEquiv.piCongrRight fun j ↦ (CharacterLine.toComplex (χ j)).symm)
   have hL (g : G) (v : V) : L (g • v) = g • L v := by
     funext j
     apply (CharacterLine.toComplex (χ j)).injective
-    simpa [L, Circle.smul_def] using LinearMap.congr_fun (hrepr g j) v
+    simpa [L, Circle.smul_def] using b.repr_apply_eq_mul_of_apply_eq_smul b
+      (g := DistribSMul.toLinearMap ℂ V g) (w := fun j ↦ (χ j g : ℂ)) (hb g) v j
   have hpi : finrank ℂ ((j : Fin (r + 1)) → CharacterLine (χ j)) = r + 1 := by
     simp [Module.finrank_pi_fintype, CharacterLine.finrank_eq_one]
   rw [complexEulerClass_associatedBundle_congr P L hL hV hpi,
@@ -108,9 +103,9 @@ variable {G : Type} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [C
 
 /-- **The Euler class of a representation of a compact commutative group is a product of weights.**
 For a compact commutative group `G` acting continuously and complex linearly on `V` of complex
-dimension `r + 1`, there are continuous characters `χ₀, …, χ_r : G → U(1)`, the weights of `V`
-counted with multiplicity, such that
-`e(P ×_G V) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`. -/
+dimension `r + 1`, there are continuous characters `χ₀, …, χ_r : G → U(1)` such that
+`e(P ×_G V) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`. The proof takes for `χ` the characters of a
+weight basis of `V`. -/
 theorem exists_complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear
     (hV : finrank ℂ V = r + 1) :
     ∃ χ : Fin (r + 1) → G →ₜ* Circle,
