@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 public import TauCeti.Topology.MappingSpace.FreeLoop
 public import TauCeti.Topology.Circle.Loop
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Variation
-public import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Topology.Path.Basic
 
 /-!

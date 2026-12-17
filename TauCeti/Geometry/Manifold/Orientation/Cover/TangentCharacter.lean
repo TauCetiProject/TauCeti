@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 public import TauCeti.Geometry.Manifold.Topology
-public import TauCeti.AlgebraicTopology.FundamentalGroup.FreeLoop
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
 # The orientation character of a manifold and orientation-reversing loops
