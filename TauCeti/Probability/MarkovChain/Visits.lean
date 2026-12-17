@@ -114,10 +114,7 @@ theorem markovChainLaw_restrict_map_successiveVisit_eq_smul
   have hσ := Filtration.adapted_piLE.isStoppingTime_successiveVisit
     (X := fun n (x : ℕ → α) => x n) (measurableSet_singleton y) k
   have hlaw := markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul ν κ hσ
-    MeasurableSet.univ (y := y) fun x hx => by
-      obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hx.2
-      simp only [stoppedValue, ← hn, WithTop.untopD_coe]
-      exact (successiveVisit_eq_coe_iff.mp hn.symm).1
+    MeasurableSet.univ (y := y) fun _ hx => stoppedValue_successiveVisit hx.2
   simpa only [Set.univ_inter] using hlaw
 
 /-- **The number of visits has a geometric tail.** For every initial measure `ν`, the path measure
@@ -131,8 +128,8 @@ theorem markovChainLaw_setOf_lt_encard_setOf_eq (y : α) (k : ℕ) :
   simpa [Function.hittingAfter_empty, lt_top_iff_ne_top] using
     markovChainLaw_setOf_lt_encard_before_hittingAfter ν κ y MeasurableSet.empty k
 
-/-- **The visits of a chain to a state have a geometric tail.** The visit to `y` indexed by `k`,
-counting the first entrance as visit zero, exists with probability
+/-- **The visits of a chain to a state have a geometric tail.** The paths on which visit `k`
+to `y` exists (counting the first entrance as visit zero) have mass
 `ℙ_ν(H_y < ∞) · ρ_y ^ k`, where `ρ_y = ℙ_y(T_y⁺ < ∞)` is the return probability of `y`. -/
 theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
     markovChainLaw ν κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =

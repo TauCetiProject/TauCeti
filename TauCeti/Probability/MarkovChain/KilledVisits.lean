@@ -13,9 +13,10 @@ import TauCeti.Probability.Process.SuccessiveVisits
 /-!
 # Visits before hitting a set
 
-The tail of the number of visits to a state before entrance into a set factors into
-the probability of reaching the state first and a power of the probability of returning
-before entrance. Summing these tails yields the diagonal Green function of the killed walk.
+The mass of paths that visit `a` more than `k` times before hitting a set factors into
+the mass of paths reaching `a` first and the `k`th power of the probability of returning
+before entrance. For initial measure `dirac a`, summing these tails yields the diagonal
+Green function of the killed walk at `a`.
 Both times can be infinite, and a tie at infinity counts as neither event.
 
 The proof adapts the successive-visit strong Markov argument to a random horizon by
@@ -47,7 +48,7 @@ private theorem next_visit_before_hitting (a : α) (B : Set α) (k : ℕ) :
   · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h.ne_top
     rw [and_iff_left h, successiveVisit_succ_eq_hittingAfter hn.symm]
     rw [← hn] at h
-    simp only [stoppedValue, ← hn, WithTop.untopD_coe]
+    rw [stoppedValue_of_eq hn.symm]
     have hB_eq : Function.hittingAfter x B (0 + n) = Function.hittingAfter x B 0 :=
       le_antisymm (Function.le_hittingAfter fun s _ hs =>
         Function.hittingAfter_le_of_mem
@@ -85,10 +86,7 @@ theorem markovChainLaw_setOf_lt_encard_before_hittingAfter (hB : MeasurableSet B
     have hA : MeasurableSet[hσ.measurableSpace] {x | σ x < Function.hittingAfter x B 0} := by
       simpa only [Set.compl_ofPred, not_le] using (hτ.measurableSet_stopping_time_le hσ).compl
     have hlaw := markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul ν κ hσ
-      hA (y := a) fun x hx => by
-        obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hx.2
-        simp only [stoppedValue, ← hn, WithTop.untopD_coe]
-        exact (successiveVisit_eq_coe_iff.mp hn.symm).1
+      hA (y := a) fun _ hx => stoppedValue_successiveVisit hx.2
     rw [Set.inter_eq_left.mpr (fun x hx => LT.lt.ne_top hx)] at hlaw
     have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
       measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'

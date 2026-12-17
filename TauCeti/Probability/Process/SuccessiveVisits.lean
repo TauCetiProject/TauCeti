@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.SuccessorArray
 public import TauCeti.Combinatorics.Enumerative.ExcursionProcess
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Successive visits as stopping times
@@ -106,6 +107,13 @@ theorem successiveVisit_eq_coe_iff :
       fun h => h ▸ ⟨Nat.lt_succ_self _, le_rfl⟩⟩
   · simp only [hx, false_and]
     exact iff_false_intro fun h => (not_lt_of_ge h.2) h.1
+
+/-- At every finite visit to `a`, the stopped process value is `a`. -/
+theorem stoppedValue_successiveVisit (h : successiveVisit X a k ω ≠ ⊤) :
+    stoppedValue X (successiveVisit X a k) ω = a := by
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h
+  rw [stoppedValue_of_eq hn.symm]
+  exact (successiveVisit_eq_coe_iff.mp hn.symm).1
 
 /-- A missing visit is infinity, rather than the combinatorial visit time's junk value. -/
 @[simp]
@@ -417,8 +425,8 @@ theorem measurableSet_setOf_infinite_setOf_eq (hX : ∀ n, Measurable (X n))
   MeasurableSet.setOfPred_infinite.preimage
     (Measurable.of_mem fun n => measurableSet_setOfPred.1 (hX n ha))
 
-/-- With measurable coordinates and a measurable horizon `τ`, the number of visits to `a` strictly
-before `τ` is measurable. -/
+/-- If the coordinates, the singleton `{a}` and the horizon `τ` are measurable, then the number
+of visits to `a` strictly before `τ` is measurable. -/
 theorem measurable_encard_setOf_lt_and_eq (hX : ∀ n, Measurable (X n))
     (ha : MeasurableSet ({a} : Set α)) {τ : Ω → WithTop ℕ} (hτ : Measurable τ) :
     Measurable fun ω => {n : ℕ | (n : WithTop ℕ) < τ ω ∧ X n ω = a}.encard :=

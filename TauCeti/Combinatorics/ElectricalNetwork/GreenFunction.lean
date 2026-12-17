@@ -51,9 +51,9 @@ theorem isPositiveRecurrent_walk (N : ElectricalNetwork V) (a : V) :
         N.walk_apply_of_weight_eq_zero h.symm]
     exact hi.isPositiveRecurrent_of_apply_singleton_pos (by simp)
 
-/-- **Geometric tail of visits before hitting a vertex.** Counting time zero, the probability
-that the walk started at `a` visits `a` more than `k` times before reaching `z` is
-`(1 - escapeProb a z) ^ k`. -/
+/-- **Geometric tail of visits before hitting a vertex.** For `a ≠ z`, the probability that
+the walk started at `a` visits `a` more than `k` times before reaching `z`, counting time zero,
+is `(1 - escapeProb a z) ^ k`. -/
 theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
     (k : ℕ) :
     markovChainLaw (Measure.dirac a) N.walk {x | (k : ℕ∞) <
@@ -78,7 +78,7 @@ theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
   simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, not_lt]
   exact ⟨le_of_lt, fun h => h.lt_of_ne hne⟩
 
-/-- **Law of the visit count.** When escape has positive probability the count has
+/-- **Law of the visit count.** For `a ≠ z` and positive escape probability, the count has
 Mathlib's geometric law shifted up by one, since the initial visit counts. On a
 preconnected network positivity follows from `escapeProb_eq`, `weight_pos_of_preconnected`
 and `effResistance_pos`. -/
@@ -110,8 +110,8 @@ theorem hasLaw_encard_before_hittingAfter (ha : a ≠ z) (hp : 0 < N.escapeProb 
       ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2), ENNReal.ofReal_sub 1 hp.le,
       ENNReal.ofReal_one]
 
-/-- **Diagonal Green function.** The expected number of visits to `a` before first
-reaching `z` is `c(a) R(a ↔ z)`. Time zero counts exactly when `a ≠ z`. -/
+/-- **Diagonal Green function.** If `N.graph.Preconnected`, the expected number of visits to `a`
+before first reaching `z` is `c(a) R(a ↔ z)`. Time zero counts exactly when `a ≠ z`. -/
 theorem lintegral_encard_before_hittingAfter [DecidableEq V] (hN : N.graph.Preconnected)
     (a z : V) :
     ∫⁻ x, ({n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard : ℝ≥0∞)
