@@ -125,8 +125,8 @@ theorem mem_missingColors_of_ne (hd : IsRotation c d x σ) {z : V} (hzx : z ≠ 
   · rw [hd.apply_of_notMem _ hx] at he
     exact EdgeColoring.mem_missingColors.1 hp _ hze he
 
-/-- If `s(x, y₀)` is the only edge of colour `q` and `σ` sends only `z₀` to `y₀`, then `s(x, z₀)` is
-the only edge of colour `q` after the rotation. -/
+/-- If every edge of colour `q` is `s(x, y₀)` and `σ` sends only `z₀` to `y₀`, then after the
+rotation every edge of colour `q` is `s(x, z₀)`. -/
 theorem eq_of_apply_eq (hd : IsRotation c d x σ) {q : β} {y₀ z₀ : V}
     (hq : ∀ e : G.edgeSet, c e = q → (e : Sym2 V) = s(x, y₀)) (hz₀ : ∀ z, σ z = y₀ → z = z₀)
     (e : G.edgeSet) (he : d e = q) : (e : Sym2 V) = s(x, z₀) := by
