@@ -78,7 +78,7 @@ The stage `n + 1` has two parts.
   moved, and it is small enough to keep what was reached before and to create no new point of
   period `n + 1` in `K` (`IsCompact.eventually_forall_fixedPoints_iterate_comp_inter_eq`). The
   twists need the return maps to have determinant one, which holds because `φ ∘ Φ` preserves `σ`
-  (`TauCeti.SmoothForm.mpullback_comp_of_mem_compactHamiltonianGroup`,
+  (`TauCeti.SmoothForm.mpullback_comp_eq_self_of_mem_diffeomorphStabilizer`,
   `TauCeti.SmoothTwoForm.exists_hasMFDerivAt_iterate_det_eq_one`).
 
 On the plane this induction is `TauCeti.exists_forall_mem_Icc_isNondegenerateFixedPt_iterate_comp`.
@@ -338,18 +338,13 @@ private theorem exists_twist_at (hσ : σ.IsSymplectic) (hE : Module.finrank ℝ
   refine ⟨Φ, hΦ, ⟨L, hLc, hLUa.trans inter_subset_left, hΦL⟩, hΦO,
     hεR Φ ψ Φ.continuous hΦL hΦκ h₀ h₁, ?_, hεF Φ ψ Φ.continuous hΦL hΦκ h₀ h₁ fun y hy ↦
       (iterate_comp_apply_eq_of_forall_apply_iterate_eq fun i _ ↦ hΦO _ (hFO y hy i)).trans hy.1⟩
-  -- The twist has made the orbit of `a` nondegenerate in all its covers: `a` has least period
-  -- `n + 1` for `g ∘ Φ`, which therefore divides every period `k` of `a`.
-  rw [isNondegenerateCoversUpToPeriod_iff]
-  rintro k hk y rfl hfixk -
-  have hfix' : IsPeriodicPt (g ∘ Φ) (n + 1) y := (hga _).trans hfix
-  have hmp : minimalPeriod (g ∘ Φ) y = n + 1 := by
-    have hpos := hfix'.minimalPeriod_pos n.succ_pos
-    have hle := Nat.le_of_dvd n.succ_pos hfix'.minimalPeriod_dvd
-    by_contra hne
-    exact hlow _ hpos (by omega) ((hga _).symm.trans (isPeriodicPt_minimalPeriod (g ∘ Φ) y))
-  obtain ⟨m, rfl⟩ := hmp ▸ IsPeriodicPt.minimalPeriod_dvd (n := k) hfixk
-  exact hnd m (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk)
+  -- The twist has made the orbit of `a` nondegenerate in all its covers, and `a` has no period at
+  -- most `n` for `g ∘ Φ`.
+  refine isNondegenerateCoversUpToPeriod_succ (isNondegenerateCoversUpToPeriod_iff.2 ?_)
+    fun y hy _ _ m hm _ ↦ (mem_singleton_iff.1 hy) ▸ hnd m (Nat.pos_of_ne_zero hm)
+  rintro k - y rfl - ⟨j, hj, hjy⟩
+  rw [Finset.mem_Icc] at hj
+  exact absurd ((hga j).symm.trans hjy) (hlow j hj.1 (by omega))
 
 /-- Twists at the points of a finite set `T` of points of `K` of least period `n + 1`, one at a
 time, by `exists_twist_at`. They fix every point of a finite set `O` containing the orbits of the
@@ -380,8 +375,9 @@ private theorem exists_twist_finset (hσ : σ.IsSymplectic) (hE : Module.finrank
     have hg₁F {y : M} (hy : y ∈ fixedPoints g^[n + 1] ∩ K) (j : ℕ) : (g ∘ Ψ)^[j] y = g^[j] y :=
       iterate_comp_apply_eq_of_forall_apply_iterate_eq fun i _ ↦ hΨO _ (hFO y hy i)
     obtain ⟨Φ, hΦ, hΦL, hΦO, ⟨hRΦ, hVΦ⟩, haΦ, hFΦ⟩ := exists_twist_at hσ hE
-      (hg.comp Ψ.contMDiff) (SmoothForm.mpullback_comp_of_mem_compactHamiltonianGroup hg hgσ hΨ) hK
-      hU hO (hKU haF.2)
+      (hg.comp Ψ.contMDiff)
+      (SmoothForm.mpullback_comp_eq_self_of_mem_diffeomorphStabilizer hg hgσ
+        (SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer hΨ)) hK hU hO (hKU haF.2)
       ((hg₁F haF _).trans haF.1) (fun j hj hjn h ↦ halow j hj hjn ((hg₁F haF j).symm.trans h))
       (fun j ↦ (hg₁F haF j).symm ▸ hFO a haF j)
       (fun y hy j ↦ (hg₁F (hFΨ ▸ hy) j).symm ▸ hFO y (hFΨ ▸ hy) j) (hRQ _ hRΨ)
@@ -428,20 +424,14 @@ private theorem exists_twist (hσ : σ.IsSymplectic) (hE : Module.finrank ℝ E 
       (isStableUnderChartPerturbation_forall_isNondegenerateFixedPt hK (n + 1))))
     (fun _ h ↦ h.2.2) ⟨hPg, hP, hQ⟩ hSfin.toFinset fun x hx ↦ hSfin.mem_toFinset.1 hx
   refine ⟨Φ, hΦ, hΦL, hPΦ,
-    isNondegenerateCoversUpToPeriod_iff.2 fun k hk x hxK hfix ⟨j, hj, hjx⟩ ↦ ?_⟩
-  by_cases hsmall : ∃ j ∈ Finset.Icc 1 n, IsFixedPt (g ∘ Φ)^[j] x
-  · exact isNondegenerateCoversUpToPeriod_iff.1 hnΦ k hk x hxK hfix hsmall
-  push Not at hsmall
-  -- Otherwise `x` has least period `n + 1`, so it is one of the twisted points.
-  obtain rfl : j = n + 1 := by
-    rw [Finset.mem_Icc] at hj
-    by_contra hne
-    exact hsmall j (Finset.mem_Icc.2 ⟨hj.1, by omega⟩) hjx
+    isNondegenerateCoversUpToPeriod_succ hnΦ fun x hxK hjx hsmall m hm hmN ↦ ?_⟩
+  -- A point `x` of least period `n + 1` is one of the twisted points.
   have hxF : x ∈ fixedPoints g^[n + 1] ∩ K := hFΦ ▸ ⟨hjx, hxK⟩
   have hxS : x ∈ S := ⟨hxF, fun i hi hin hix ↦ hsmall i (Finset.mem_Icc.2 ⟨hi, by omega⟩)
     ((iterate_comp_apply_eq_of_forall_apply_iterate_eq fun l _ ↦ hΦO _ (hmemO hxF l)).trans hix)⟩
-  exact isNondegenerateCoversUpToPeriod_iff.1 (hVΦ x (hSfin.mem_toFinset.2 hxS)) k hk x rfl hfix
-    ⟨n + 1, by simp, hjx⟩
+  exact isNondegenerateCoversUpToPeriod_iff.1 (hVΦ x (hSfin.mem_toFinset.2 hxS)) _
+    (Finset.mem_Icc.2 ⟨Nat.one_le_iff_ne_zero.2 (mul_ne_zero n.succ_ne_zero hm), hmN⟩) x rfl
+    (IsPeriodicPt.mul_const hjx m) ⟨n + 1, by simp, hjx⟩
 
 /-- One step of the induction over the periods on a symplectic surface: from nondegeneracy of the
 periods at most `n` in all covers up to period `N`, reach it for the periods at most `n + 1`,
@@ -462,7 +452,8 @@ private theorem exists_step (hσ : σ.IsSymplectic) (hE : Module.finrank ℝ E =
       (hPs.and (isStableUnderChartPerturbation_isNondegenerateCoversUpToPeriod hK N n)) ⟨hPg, hP⟩
   obtain ⟨Φ₂, hΦ₂, hΦ₂L, hP₂, hn₂⟩ :=
     exists_twist hσ hE (hg.comp Φ₁.contMDiff)
-      (SmoothForm.mpullback_comp_of_mem_compactHamiltonianGroup hg hgσ hΦ₁) hK hU hKU hn₁ hQ₁ hPs
+      (SmoothForm.mpullback_comp_eq_self_of_mem_diffeomorphStabilizer hg hgσ
+        (SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer hΦ₁)) hK hU hKU hn₁ hQ₁ hPs
       hP₁
   obtain ⟨hΦ, hΦL, hcomp⟩ := mul_mem_and_comp_mul hΦ₁ hΦ₁L hΦ₂ hΦ₂L g
   exact ⟨Φ₁ * Φ₂, hΦ, hΦL, hcomp ▸ hP₂, hcomp ▸ hn₂⟩
@@ -504,7 +495,8 @@ theorem IsSymplectic.exists_forall_mem_Icc_isNondegenerateFixedPt_iterate_comp
     | succ n ih =>
       obtain ⟨Φ₀, hΦ₀, hΦ₀L, hP₀, hn₀⟩ := ih (by omega)
       obtain ⟨Φ, hΦ, hΦL, hP₁, hn₁⟩ := exists_step hσ hE (hφ.comp Φ₀.contMDiff)
-        (SmoothForm.mpullback_comp_of_mem_compactHamiltonianGroup hφ hφσ hΦ₀) hK hU hKU hn hn₀ hP
+        (SmoothForm.mpullback_comp_eq_self_of_mem_diffeomorphStabilizer hφ hφσ
+          (SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer hΦ₀)) hK hU hKU hn hn₀ hP
         hP₀
       obtain ⟨hΦ₀Φ, hΦ₀ΦL, hcomp⟩ := mul_mem_and_comp_mul hΦ₀ hΦ₀L hΦ hΦL φ
       exact ⟨Φ₀ * Φ, hΦ₀Φ, hΦ₀ΦL, hcomp ▸ hP₁, hcomp ▸ hn₁⟩

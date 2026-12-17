@@ -100,6 +100,8 @@ nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
   above, are examples (`TauCeti.isStableUnderChartPerturbation_forall_isNondegenerateFixedPt`,
   `TauCeti.isStableUnderChartPerturbation_forall_not_isFixedPt`,
   `TauCeti.isStableUnderChartPerturbation_mapsTo_iterate`).
+* `TauCeti.isNondegenerateCoversUpToPeriod_succ`: the invariant passes from `n` to `n + 1` once
+  the orbits of least period `n + 1` are nondegenerate in all their covers up to period `N`.
 * `TauCeti.isStableUnderChartPerturbation_isNondegenerateCoversUpToPeriod`: nondegeneracy of the
   covers of the periodic orbits of period at most `n` through `K` is stable under perturbations in
   charts.
@@ -791,6 +793,35 @@ theorem isNondegenerateCoversUpToPeriod_zero (g : M → M) (K : Set M) (N : ℕ)
     IsNondegenerateCoversUpToPeriod I g K N 0 := by
   rintro k - x - - ⟨j, hj, -⟩
   simp at hj
+
+/-- The successor step of `TauCeti.IsNondegenerateCoversUpToPeriod`: if the orbits of period at
+most `n` through `K` are nondegenerate in all their covers up to period `N`, and so are the orbits
+of least period `n + 1`, then so are the orbits of period at most `n + 1`. A point of `K` of
+period at most `n + 1` but of no period at most `n` has least period `n + 1`, so its periods are
+the multiples of `n + 1`. -/
+theorem isNondegenerateCoversUpToPeriod_succ {g : M → M} {K : Set M} {N n : ℕ}
+    (hP : IsNondegenerateCoversUpToPeriod I g K N n)
+    (hcov : ∀ x ∈ K, IsFixedPt g^[n + 1] x → (∀ j ∈ Finset.Icc 1 n, ¬IsFixedPt g^[j] x) →
+      ∀ m ≠ 0, (n + 1) * m ≤ N → IsNondegenerateFixedPt I g^[(n + 1) * m] x) :
+    IsNondegenerateCoversUpToPeriod I g K N (n + 1) := by
+  rw [isNondegenerateCoversUpToPeriod_iff] at hP ⊢
+  rintro k hk x hxK hfix ⟨j, hj, hjx⟩
+  by_cases hsmall : ∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x
+  · exact hP k hk x hxK hfix hsmall
+  simp only [not_exists, not_and] at hsmall
+  obtain rfl : j = n + 1 := by
+    rw [Finset.mem_Icc] at hj
+    by_contra hne
+    exact hsmall j (Finset.mem_Icc.2 ⟨hj.1, by omega⟩) hjx
+  -- The least period of `x` is `n + 1`, so `k` is a multiple of it.
+  have hmp : minimalPeriod g x = n + 1 := by
+    have hpos : 0 < minimalPeriod g x := IsPeriodicPt.minimalPeriod_pos (n := n + 1) n.succ_pos hjx
+    have hle : minimalPeriod g x ≤ n + 1 :=
+      Nat.le_of_dvd n.succ_pos (IsPeriodicPt.minimalPeriod_dvd (n := n + 1) hjx)
+    by_contra hne
+    exact hsmall _ (Finset.mem_Icc.2 ⟨hpos, by omega⟩) (isPeriodicPt_minimalPeriod g x)
+  obtain ⟨m, rfl⟩ : n + 1 ∣ k := hmp ▸ IsPeriodicPt.minimalPeriod_dvd (n := k) hfix
+  exact hcov x hxK hjx hsmall m (by rintro rfl; simp at hk) (Finset.mem_Icc.1 hk).2
 
 /-- **Nondegeneracy of the covers of short orbits is stable under perturbations in charts.** On a
 Hausdorff boundaryless manifold modelled on a finite-dimensional space, let `K` be compact and

@@ -426,33 +426,6 @@ private theorem exists_isPerturbation_forall_isNondegenerateFixedPt {g : ℂ →
   exact ((Module.End.isUnit_iff _).1
     ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 (hBdet m hm)))).1
 
-/-- If the periods at most `n` through `K` are nondegenerate in all covers up to period `N`, and
-so are the orbits of least period `n + 1`, then the periods at most `n + 1` are. -/
-private theorem isNondegenerateCoversUpToPeriod_succ {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {g : V → V} {K : Set V} {N n : ℕ}
-    (hP : IsNondegenerateCoversUpToPeriod 𝓘(ℝ, V) g K N n)
-    (hcov : ∀ x ∈ K, IsFixedPt g^[n + 1] x → (∀ j ∈ Finset.Icc 1 n, ¬IsFixedPt g^[j] x) →
-      ∀ m ≠ 0, IsNondegenerateFixedPt 𝓘(ℝ, V) g^[(n + 1) * m] x) :
-    IsNondegenerateCoversUpToPeriod 𝓘(ℝ, V) g K N (n + 1) := by
-  rw [isNondegenerateCoversUpToPeriod_iff] at hP ⊢
-  rintro k hk x hxK hfix ⟨j, hj, hjx⟩
-  by_cases hsmall : ∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x
-  · exact hP k hk x hxK hfix hsmall
-  simp only [not_exists, not_and] at hsmall
-  obtain rfl : j = n + 1 := by
-    rw [Finset.mem_Icc] at hj
-    by_contra hne
-    exact hsmall j (Finset.mem_Icc.2 ⟨hj.1, by omega⟩) hjx
-  -- The least period of `x` is `n + 1`, so `k` is a multiple of it.
-  have hmp : minimalPeriod g x = n + 1 := by
-    have hpos : 0 < minimalPeriod g x := IsPeriodicPt.minimalPeriod_pos (n := n + 1) n.succ_pos hjx
-    have hle : minimalPeriod g x ≤ n + 1 :=
-      Nat.le_of_dvd n.succ_pos (IsPeriodicPt.minimalPeriod_dvd (n := n + 1) hjx)
-    by_contra hne
-    exact hsmall _ (Finset.mem_Icc.2 ⟨hpos, by omega⟩) (isPeriodicPt_minimalPeriod g x)
-  obtain ⟨m, rfl⟩ : n + 1 ∣ k := hmp ▸ IsPeriodicPt.minimalPeriod_dvd (n := k) hfix
-  exact hcov x hxK hjx hsmall m (by rintro rfl; simp at hk)
-
 /-- The twisting step on the plane. Let `g` be area preserving, with the points of `K` of period
 at most `n` nondegenerate in all covers up to period `N`, and all points of `K` of period `n + 1`
 nondegenerate. Localized twists at one point of each orbit of least period `n + 1` through `K` make
@@ -507,7 +480,7 @@ private theorem exists_twist {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
   refine ⟨ψ, hψ, fun y ↦ (h₀ y).trans (min_le_right _ _), fun y ↦ (h₁ y).trans (min_le_right _ _),
     isNondegenerateCoversUpToPeriod_succ (isNondegenerateCoversUpToPeriod_iff.2 (hδP _ hg₂
       (fun y ↦ (h₀ y).trans (min_le_left _ _)) (fun y ↦ (h₁ y).trans (min_le_left _ _))))
-      fun x hxK hfix hsmall m hm ↦ ?_⟩
+      fun x hxK hfix hsmall m hm _ ↦ ?_⟩
   -- A point `x` of least period `n + 1` for `g ∘ ψ` lies on the orbit of some `p i`.
   have hxF : x ∈ F := hF₂ ▸ ⟨hfix, hxK⟩
   have hxS : x ∈ S := ⟨hxF, fun j hj hjn hjx ↦ hsmall j (Finset.mem_Icc.2 ⟨hj, by omega⟩)
