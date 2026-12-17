@@ -379,7 +379,7 @@ theorem le_rank_map_intCast_of_isUnit_submatrix {K S : Type*} [Field K] [CharZer
     t ≤ (A.map (Int.castRingHom K)).rank :=
   calc t = ((A.map (Int.castRingHom S)).submatrix e c).rank := by
         rw [rank_of_isUnit _ h, Fintype.card_fin]
-    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le _ _ _
+    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le_of_finite_width _ _ _
     _ ≤ (A.map (Int.castRingHom K)).rank := by
       refine rank_map_le_rank_map_of_ker_le _ _ _ ?_
       rw [(RingHom.injective_iff_ker_eq_bot _).1 (Int.cast_injective (α := K))]
