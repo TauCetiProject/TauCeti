@@ -863,7 +863,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
   obtain ⟨r, hr, t, ht, ht1, L, hL0, hQt, hQsub⟩ := exists_rescaled_beltrami_family
     (hJ.of_le (by exact_mod_cast le_add_self)) hJ0 hJJ
     (s := {q | ContDiffAt ℝ (n + 2) (uncurry J) q})
-    (hJ.eventually (by exact_mod_cast ENat.natCast_ne_coe_top (n + 2))) hη'
+    (hJ.eventually (by
+      exact_mod_cast (by simp : ∀ m : ℕ, (m : WithTop ℕ∞) ≠ (⊤ : ℕ∞)) (n + 2))) hη'
   -- For each `p`, `Q_p` is bounded by `η`, so it has Beltrami discs, which rescale back.
   have hQη := fun p (hp : p ∈ closedBall p₀ r) ↦
     fderiv_bounds_mono hη'η (hQt p hp).2.2.1 (hQt p hp).2.2.2.1

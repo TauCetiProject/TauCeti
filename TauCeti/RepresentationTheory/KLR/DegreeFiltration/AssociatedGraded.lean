@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Basic
+public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Grading
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
@@ -49,6 +50,8 @@ algebras, which is not proved here.
   surjective.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGraded_mem_range_symbol`: it sends the
   degree `d` piece of the grading to symbols of degree `d`.
+* `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGraded_prod_coloredGenerator`: it sends
+  every word in coloured generators to the symbol of the same word in its assigned degree.
 
 ## References
 
@@ -75,73 +78,9 @@ abbrev DegreeAssociatedGraded : Type _ :=
 
 variable {P n}
 
-section Symbols
-
-/-- The degree `d` symbol of `a`, with junk value `0` when `a` does not have filtration degree
-at most `d`. It avoids carrying membership proofs through the relation computations. -/
-private def sym (d : ℤ) (a : QuiverHeckeAlgebra P n) : DegreeAssociatedGraded P n := by
-  classical
-  exact if h : a ∈ degreeFiltration P n d then
-    symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d ⟨a, h⟩ else 0
-
-private theorem sym_of_mem {d : ℤ} {a : QuiverHeckeAlgebra P n} (h : a ∈ degreeFiltration P n d) :
-    sym d a = symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d ⟨a, h⟩ := by
-  classical
-  simp only [sym, h, ↓reduceDIte]
-
-private theorem sym_mul {d f : ℤ} {a b : QuiverHeckeAlgebra P n}
-    (ha : a ∈ degreeFiltration P n d) (hb : b ∈ degreeFiltration P n f) :
-    sym d a * sym f b = sym (d + f) (a * b) := by
-  rw [sym_of_mem ha, sym_of_mem hb, sym_of_mem (SetLike.mul_mem_graded ha hb),
-    symbol_mul_symbol]
-
-private theorem sym_one : sym 0 (1 : QuiverHeckeAlgebra P n) = 1 := by
-  rw [sym_of_mem (SetLike.one_mem_graded _), symbol_zero_one]
-
-private theorem sym_eq_zero {d : ℤ} {a : QuiverHeckeAlgebra P n}
-    (h : a ∈ degreeFiltration P n (d - 1)) : sym d a = 0 := by
-  classical
-  by_cases ha : a ∈ degreeFiltration P n d
-  · rw [sym_of_mem ha, symbol_eq_zero_iff]
-    exact h
-  · simp only [sym, ha, ↓reduceDIte]
-
-private theorem sym_zero (d : ℤ) : sym d (0 : QuiverHeckeAlgebra P n) = 0 :=
-  sym_eq_zero (zero_mem _)
-
-private theorem sym_add {d : ℤ} {a b : QuiverHeckeAlgebra P n}
-    (ha : a ∈ degreeFiltration P n d) (hb : b ∈ degreeFiltration P n d) :
-    sym d (a + b) = sym d a + sym d b := by
-  rw [sym_of_mem ha, sym_of_mem hb, sym_of_mem (add_mem ha hb), ← map_add]
-  exact congrArg _ (Subtype.ext (by simp))
-
-private theorem sym_sub {d : ℤ} {a b : QuiverHeckeAlgebra P n}
-    (ha : a ∈ degreeFiltration P n d) (hb : b ∈ degreeFiltration P n d) :
-    sym d (a - b) = sym d a - sym d b := by
-  rw [sym_of_mem ha, sym_of_mem hb, sym_of_mem (sub_mem ha hb), ← map_sub]
-  exact congrArg _ (Subtype.ext (by simp))
-
-private theorem sym_sum {d : ℤ} {ι : Type*} (s : Finset ι) {a : ι → QuiverHeckeAlgebra P n}
-    (ha : ∀ i ∈ s, a i ∈ degreeFiltration P n d) :
-    sym d (∑ i ∈ s, a i) = ∑ i ∈ s, sym d (a i) := by
-  classical
-  let b : s → degreeFiltration P n d := fun i ↦ ⟨a i, ha i i.property⟩
-  have hmem := sum_mem (fun i hi ↦ ha i hi)
-  calc
-    sym d (∑ i ∈ s, a i) =
-        symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d
-          (∑ i ∈ s.attach, b i) := by
-      rw [sym_of_mem hmem]
-      congr 1
-      apply Subtype.ext
-      simp only [Submodule.coe_sum, b]
-      exact (Finset.sum_attach s a).symm
-    _ = ∑ i ∈ s, sym d (a i) := by
-      rw [map_sum]
-      simp only [b, ← sym_of_mem]
-      exact Finset.sum_attach s (fun i ↦ sym d (a i))
-
-end Symbols
+/-- The degree `d` total symbol of an element of the quiver Hecke algebra, with junk value `0`
+when it does not have filtration degree at most `d`. -/
+local notation "sym" => totalSymbol _ (one_mem_degreeFiltration_one _ _)
 
 section Generators
 
@@ -159,7 +98,7 @@ private def gPsi (r : Fin (n - 1)) : DegreeAssociatedGraded P n :=
 /-- The symbol of an idempotent fixes, on the right, symbols of elements it fixes. -/
 private theorem sym_mul_gE {x : QuiverHeckeAlgebra P n} {d : ℤ} {i : Fin n → I}
     (hx : x * e i ∈ degreeFiltration P n d) : sym d (x * e i) * gE i = sym d (x * e i) := by
-  rw [gE, sym_mul hx (e_mem_degreeFiltration i), add_zero, mul_assoc,
+  rw [gE, totalSymbol_mul_totalSymbol _ hx (e_mem_degreeFiltration i), add_zero, mul_assoc,
     (isIdempotentElem_e P n i).eq]
 
 /-- A sum of symbols of coloured elements, cut down by the symbol of an idempotent. -/
@@ -169,8 +108,8 @@ private theorem sum_sym_mul_gE (x : QuiverHeckeAlgebra P n) (d : (Fin n → I) �
   rw [Finset.sum_mul, Finset.sum_eq_single j]
   · exact sym_mul_gE (hx j)
   · intro i _ hij
-    rw [gE, sym_mul (hx i) (e_mem_degreeFiltration j), mul_assoc, e_mul_e]
-    simp only [hij, ↓reduceIte, mul_zero, sym_zero]
+    rw [gE, totalSymbol_mul_totalSymbol _ (hx i) (e_mem_degreeFiltration j), mul_assoc, e_mul_e]
+    simp only [hij, ↓reduceIte, mul_zero, totalSymbol_zero]
   · simp
 
 private theorem gY_mul_gE (r : Fin n) (j : Fin n → I) :
@@ -185,7 +124,7 @@ private theorem gPsi_mul_gE (r : Fin (n - 1)) (j : Fin n → I) :
 /-- The symbol of an idempotent acts trivially on symbols of elements it fixes on the left. -/
 private theorem gE_mul_sym {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra P n}
     (hb : e j * b = b) (hbm : b ∈ degreeFiltration P n f) : gE j * sym f b = sym f b := by
-  rw [gE, sym_mul (e_mem_degreeFiltration j) hbm, zero_add, hb]
+  rw [gE, totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j) hbm, zero_add, hb]
 
 /-- Composition of symbols: if `X` acts on `gE j` as the symbol of `x e(j)`, it acts on the
 symbol of any `b` with `e(j) b = b` as the symbol of `x b`. -/
@@ -193,11 +132,11 @@ private theorem mul_sym {X : DegreeAssociatedGraded P n} {x b : QuiverHeckeAlgeb
     {j : Fin n → I} {d f : ℤ} (hX : X * gE j = sym d (x * e j))
     (hx : x * e j ∈ degreeFiltration P n d) (hb : e j * b = b)
     (hbm : b ∈ degreeFiltration P n f) : X * sym f b = sym (d + f) (x * b) := by
-  rw [← gE_mul_sym hb hbm, ← mul_assoc, hX, sym_mul hx hbm, mul_assoc, hb]
+  rw [← gE_mul_sym hb hbm, ← mul_assoc, hX, totalSymbol_mul_totalSymbol _ hx hbm, mul_assoc, hb]
 
 private theorem sum_gE : ∑ j, gE (P := P) (n := n) j = 1 := by
   unfold gE
-  rw [← sym_sum _ fun j _ => e_mem_degreeFiltration j, sum_e, sym_one]
+  rw [← totalSymbol_sum _ _ fun j _ => e_mem_degreeFiltration j, sum_e, totalSymbol_zero_one]
 
 /-- Two elements of the associated graded algebra agree once they agree after right
 multiplication by the symbol of every idempotent. -/
@@ -225,20 +164,23 @@ private theorem gPsi_mul_sym {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra
 
 private theorem gE_mul_gE (i j : Fin n → I) :
     gE (P := P) i * gE j = if i = j then gE i else 0 := by
-  rw [gE, gE, sym_mul (e_mem_degreeFiltration i) (e_mem_degreeFiltration j), add_zero, e_mul_e]
+  rw [gE, gE, totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration i) (e_mem_degreeFiltration j),
+    add_zero, e_mul_e]
   split_ifs
   · rfl
-  · exact sym_zero 0
+  · exact totalSymbol_zero _ 0
 
 private theorem gE_mul_gY (j : Fin n → I) (r : Fin n) :
     gE j * gY r = sym (2 * A.symmetrizer (j r)) (y r * e (P := P) j) := by
   rw [gY, Finset.mul_sum, Finset.sum_eq_single j]
-  · rw [gE, sym_mul (e_mem_degreeFiltration j) (y_mul_e_mem_degreeFiltration r j), zero_add,
+  · rw [gE, totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j)
+      (y_mul_e_mem_degreeFiltration r j), zero_add,
       ← mul_assoc, ← (commute_y_e r j).eq, mul_assoc, (isIdempotentElem_e P n _).eq]
   · intro i _ hij
-    rw [gE, sym_mul (e_mem_degreeFiltration j) (y_mul_e_mem_degreeFiltration r i),
+    rw [gE, totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j)
+      (y_mul_e_mem_degreeFiltration r i),
       ← mul_assoc, ← (commute_y_e r j).eq, mul_assoc, e_mul_e]
-    simp only [Ne.symm hij, ↓reduceIte, mul_zero, sym_zero]
+    simp only [Ne.symm hij, ↓reduceIte, mul_zero, totalSymbol_zero]
   · simp
 
 private theorem gE_mul_gPsi (j : Fin n → I) (r : Fin (n - 1)) :
@@ -247,17 +189,19 @@ private theorem gE_mul_gPsi (j : Fin n → I) (r : Fin (n - 1)) :
           ((j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ⟨r + 1, by omega⟩))
         (psi r * e (P := P) (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) := by
   rw [gPsi, Finset.mul_sum, Finset.sum_eq_single (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)]
-  · rw [gE, sym_mul (e_mem_degreeFiltration j) (psi_mul_e_mem_degreeFiltration r _), zero_add]
+  · rw [gE, totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j)
+      (psi_mul_e_mem_degreeFiltration r _), zero_add]
     have h := e_mul_psi_mul_of_e_mul_eq
       (isIdempotentElem_e P n (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)).eq r
     simp only [Function.comp_def, Equiv.swap_apply_self] at h
     exact congrArg (sym _) h
   · intro i _ hij
-    rw [gE, sym_mul (e_mem_degreeFiltration j) (psi_mul_e_mem_degreeFiltration r i),
+    rw [gE, totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j)
+      (psi_mul_e_mem_degreeFiltration r i),
       psi_mul_e, ← mul_assoc, e_mul_e]
     have : j ≠ i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := fun h => hij (by
       simp only [h, Function.comp_def, Equiv.swap_apply_self])
-    simp only [this, ↓reduceIte, zero_mul, sym_zero]
+    simp only [this, ↓reduceIte, zero_mul, totalSymbol_zero]
   · simp
 
 end Generators
@@ -276,8 +220,8 @@ private theorem orderedProdEval_sym {m : ℕ} {w : Fin m → ℕ} {x : Fin m →
     (fun t => ⟨x t, hx t⟩) hq
   have hfun : (fun t => sym (w t) (x t)) = fun t =>
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) (w t) ⟨x t, hx t⟩ :=
-    funext fun t => sym_of_mem (hx t)
-  rw [sym_of_mem (orderedProdEval_mem_of_mem_weightFiltration (degreeFiltration_mono P n)
+    funext fun t => totalSymbol_of_mem _ (hx t)
+  rw [totalSymbol_of_mem _ (orderedProdEval_mem_of_mem_weightFiltration (degreeFiltration_mono P n)
     (fun t => ⟨x t, hx t⟩) hq), ← h, hfun]
 
 private theorem gY_dots (r s : Fin n) : gY (P := P) r * gY s = gY s * gY r := by
@@ -326,7 +270,8 @@ private theorem sym_add_ite_mul_e {D : ℤ} (i : Fin n → I) (r : Fin (n - 1))
     sym D (a + (if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e i) =
       sym D a + (if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * gE i := by
   split_ifs with hc
-  · rw [one_mul, one_mul, sym_add ha (by rw [hD hc]; exact e_mem_degreeFiltration i), gE, hD hc]
+  · rw [one_mul, one_mul, totalSymbol_add _ ha (by rw [hD hc]; exact e_mem_degreeFiltration i), gE,
+      hD hc]
   · rw [zero_mul, zero_mul, add_zero, add_zero]
 
 private theorem gPsi_mul_gY_succ (r : Fin (n - 1)) (i : Fin n → I) :
@@ -389,7 +334,8 @@ private theorem orderedProdEval_gY_mul_gE_eq_sym {m : ℕ} (σ : Fin m → Fin n
   have h := orderedProdEval_sym (P := P) (x := fun t => y (σ t) * e i)
     (fun t => by exact_mod_cast y_mul_e_mem_degreeFiltration (σ t) i) hq
   push_cast at h
-  rw [h, gE, sym_mul (orderedProdEval_mem_of_mem_weightFiltration (degreeFiltration_mono P n)
+  rw [h, gE, totalSymbol_mul_totalSymbol _
+    (orderedProdEval_mem_of_mem_weightFiltration (degreeFiltration_mono P n)
       (fun t => ⟨y (σ t) * e i, by exact_mod_cast y_mul_e_mem_degreeFiltration (σ t) i⟩) hq)
     (e_mem_degreeFiltration i), add_zero,
     orderedProdEval_mul_eq_of_mul_eq (x' := fun t => y (σ t)) (fun t => by
@@ -409,7 +355,7 @@ private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
   set b := i ⟨r + 1, by omega⟩
   by_cases hab : a = b
   · rw [hab, Parameters.Q_self, Parameters.Q_self, map_zero, map_zero, zero_mul, zero_mul,
-      sym_zero]
+      totalSymbol_zero]
   let σ : Fin 2 → Fin n := ![⟨r, by omega⟩, ⟨r + 1, by omega⟩]
   have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1, by omega⟩] = fun t => gY (σ t) :=
     (Matrix.comp_vec2 _ _ _).symm
@@ -477,11 +423,11 @@ private theorem sym_braidPolynomial_mul_e (r : Fin (n - 1)) (hs : (r : ℕ) + 1 
   set b := i ⟨r + 1, by omega⟩
   rcases eq_or_ne a b with hab | hab
   · rw [hab, Parameters.braidPolynomial_self, Parameters.braidPolynomial_self, map_zero, map_zero,
-      zero_mul, zero_mul, sym_zero]
+      zero_mul, zero_mul, totalSymbol_zero]
   by_cases hz : A.cartan a b = 0
   · rw [P.braidPolynomial_of_cartan_eq_zero hab hz,
       P.homogeneousPart.braidPolynomial_of_cartan_eq_zero hab hz, map_zero, map_zero, zero_mul,
-      zero_mul, sym_zero]
+      zero_mul, totalSymbol_zero]
   have he : 1 ≤ edgeDegree A a b := edgeDegree_pos A hab hz
   let σ : Fin 3 → Fin n := ![⟨r, by omega⟩, ⟨r + 1 + 1, by omega⟩, ⟨r + 1, by omega⟩]
   have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1 + 1, by omega⟩, gY ⟨r + 1, by omega⟩] =
@@ -537,10 +483,10 @@ private theorem gPsi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin 
   have hword (u v w : QuiverHeckeAlgebra P n) :
       u * (v * (u * w)) - v * (u * (v * w)) = (u * v * u - v * u * v) * w := by
     simp only [sub_mul, mul_assoc]
-  rw [← sym_sub hX hY, hword, hrel]
+  rw [← totalSymbol_sub _ hX hY, hword, hrel]
   split_ifs with hac
   swap
-  · exact sym_zero _
+  · exact totalSymbol_zero _ _
   exact sym_braidPolynomial_mul_e hP r hs i hac
 
 end Relations
@@ -581,7 +527,7 @@ theorem toDegreeAssociatedGraded_e (i : Fin n → I) :
     toDegreeAssociatedGraded n hP (e i) =
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) 0
         ⟨e i, e_mem_degreeFiltration i⟩ := by
-  rw [toDegreeAssociatedGraded, lift_e, gE, sym_of_mem]
+  rw [toDegreeAssociatedGraded, lift_e, gE, totalSymbol_of_mem _]
 
 /-- A coloured dot maps to its symbol in degree twice the symmetrizer of its colour. -/
 @[simp]
@@ -589,7 +535,7 @@ theorem toDegreeAssociatedGraded_y_mul_e (r : Fin n) (i : Fin n → I) :
     toDegreeAssociatedGraded n hP (y r * e i) =
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
         (2 * A.symmetrizer (i r)) ⟨y r * e i, y_mul_e_mem_degreeFiltration r i⟩ := by
-  rw [toDegreeAssociatedGraded, map_mul, lift_y, lift_e, gY_mul_gE, sym_of_mem]
+  rw [toDegreeAssociatedGraded, map_mul, lift_y, lift_e, gY_mul_gE, totalSymbol_of_mem _]
 
 /-- A dot maps to the sum of the symbols of its coloured dots. -/
 theorem toDegreeAssociatedGraded_y (r : Fin n) :
@@ -597,7 +543,7 @@ theorem toDegreeAssociatedGraded_y (r : Fin n) :
       ∑ i, symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
         (2 * A.symmetrizer (i r)) ⟨y r * e i, y_mul_e_mem_degreeFiltration r i⟩ := by
   rw [toDegreeAssociatedGraded, lift_y, gY]
-  exact Finset.sum_congr rfl fun i _ => sym_of_mem _
+  exact Finset.sum_congr rfl fun i _ => totalSymbol_of_mem _ _
 
 /-- A crossing maps to the sum of the symbols of its coloured crossings. -/
 theorem toDegreeAssociatedGraded_psi (r : Fin (n - 1)) :
@@ -606,7 +552,7 @@ theorem toDegreeAssociatedGraded_psi (r : Fin (n - 1)) :
         (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩))
         ⟨psi r * e i, psi_mul_e_mem_degreeFiltration r i⟩ := by
   rw [toDegreeAssociatedGraded, lift_psi, gPsi]
-  exact Finset.sum_congr rfl fun i _ => sym_of_mem _
+  exact Finset.sum_congr rfl fun i _ => totalSymbol_of_mem _ _
 
 /-- A coloured crossing maps to its symbol in the crossing degree of its two colours. -/
 @[simp]
@@ -615,7 +561,7 @@ theorem toDegreeAssociatedGraded_psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
         (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩))
         ⟨psi r * e i, psi_mul_e_mem_degreeFiltration r i⟩ := by
-  rw [toDegreeAssociatedGraded, map_mul, lift_psi, lift_e, gPsi_mul_gE, sym_of_mem]
+  rw [toDegreeAssociatedGraded, map_mul, lift_psi, lift_e, gPsi_mul_gE, totalSymbol_of_mem _]
 
 /-- The elements of filtration degree at most `d` whose degree `d` symbol is hit by the
 comparison map. They form a multiplicative filtration containing the coloured generators. -/
@@ -630,16 +576,17 @@ private theorem mem_hitFiltration {d : ℤ} {a : QuiverHeckeAlgebra P n} :
   constructor
   · rintro ⟨b, hb, rfl⟩
     refine ⟨b.property, ?_⟩
-    rwa [Submodule.subtype_apply, sym_of_mem b.property]
+    rwa [Submodule.subtype_apply, totalSymbol_of_mem _ b.property]
   · rintro ⟨ha, hs⟩
-    exact ⟨⟨a, ha⟩, by rwa [sym_of_mem ha] at hs, rfl⟩
+    exact ⟨⟨a, ha⟩, by rwa [totalSymbol_of_mem _ ha] at hs, rfl⟩
 
 private instance : SetLike.GradedMonoid (hitFiltration (n := n) hP) where
-  one_mem := (mem_hitFiltration hP).mpr ⟨SetLike.one_mem_graded _, by rw [sym_one]; exact one_mem _⟩
+  one_mem := (mem_hitFiltration hP).mpr
+    ⟨SetLike.one_mem_graded _, by rw [totalSymbol_zero_one]; exact one_mem _⟩
   mul_mem _ _ _ _ ha hb := by
     rw [mem_hitFiltration] at ha hb ⊢
     exact ⟨SetLike.mul_mem_graded ha.1 hb.1, by
-      rw [← sym_mul ha.1 hb.1]
+      rw [← totalSymbol_mul_totalSymbol _ ha.1 hb.1]
       exact mul_mem ha.2 hb.2⟩
 
 private theorem hitFiltration_mono : Monotone (hitFiltration (n := n) hP) := by
@@ -647,7 +594,7 @@ private theorem hitFiltration_mono : Monotone (hitFiltration (n := n) hP) := by
   rw [mem_hitFiltration] at ha ⊢
   rcases hdf.lt_or_eq with hlt | rfl
   · refine ⟨degreeFiltration_mono P n hdf ha.1, ?_⟩
-    rw [sym_eq_zero (degreeFiltration_mono P n (by omega) ha.1)]
+    rw [totalSymbol_eq_zero_of_mem _ (degreeFiltration_mono P n (by omega) ha.1)]
     exact zero_mem _
   · exact ha
 
@@ -657,13 +604,15 @@ private theorem degreeFiltration_le_hitFiltration (d : ℤ) :
     fun r i => ?_⟩) d
   · apply (mem_hitFiltration hP).mpr
     exact ⟨e_mem_degreeFiltration i, (AlgHom.mem_range _).mpr ⟨e i, by
-      rw [toDegreeAssociatedGraded_e, sym_of_mem (e_mem_degreeFiltration i)]⟩⟩
+      rw [toDegreeAssociatedGraded_e, totalSymbol_of_mem _ (e_mem_degreeFiltration i)]⟩⟩
   · apply (mem_hitFiltration hP).mpr
     exact ⟨y_mul_e_mem_degreeFiltration r i, (AlgHom.mem_range _).mpr ⟨y r * e i, by
-      rw [toDegreeAssociatedGraded_y_mul_e, sym_of_mem (y_mul_e_mem_degreeFiltration r i)]⟩⟩
+      rw [toDegreeAssociatedGraded_y_mul_e,
+        totalSymbol_of_mem _ (y_mul_e_mem_degreeFiltration r i)]⟩⟩
   · apply (mem_hitFiltration hP).mpr
     exact ⟨psi_mul_e_mem_degreeFiltration r i, (AlgHom.mem_range _).mpr ⟨psi r * e i, by
-      rw [toDegreeAssociatedGraded_psi_mul_e, sym_of_mem (psi_mul_e_mem_degreeFiltration r i)]⟩⟩
+      rw [toDegreeAssociatedGraded_psi_mul_e,
+        totalSymbol_of_mem _ (psi_mul_e_mem_degreeFiltration r i)]⟩⟩
 
 /-- The comparison map onto the associated graded algebra of the degree filtration is
 surjective: the symbols of coloured generators generate the target as a `k`-algebra. -/
@@ -676,17 +625,10 @@ theorem toDegreeAssociatedGraded_surjective :
     refine iSup_le fun d => ?_
     rintro _ ⟨⟨a, ha⟩, rfl⟩
     have h := ((mem_hitFiltration hP).mp (degreeFiltration_le_hitFiltration hP d ha)).2
-    rwa [sym_of_mem ha] at h
+    rwa [totalSymbol_of_mem _ ha] at h
   have hc : c ∈ Subalgebra.toSubmodule (toDegreeAssociatedGraded n hP).range :=
     hsup (by rw [iSup_range_symbol]; exact Submodule.mem_top)
   exact (AlgHom.mem_range _).mp ((Subalgebra.mem_toSubmodule _).mp hc)
-
-/-- A symbol of degree `d` lies in the degree `d` piece of the symbol grading. -/
-private theorem sym_mem_gradedPiece {d : ℤ} {a : QuiverHeckeAlgebra P n}
-    (ha : a ∈ degreeFiltration P n d) :
-    sym d a ∈ laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n)
-      (one_mem_degreeFiltration_one P n) d :=
-  (laurentCoeffSubalgebra.mem_gradedPiece_iff _).mpr ⟨⟨a, ha⟩, (sym_of_mem ha).symm⟩
 
 variable (n) in
 /-- The comparison map bundled as a graded algebra homomorphism for the symbol grading
@@ -698,13 +640,13 @@ def toDegreeAssociatedGradedHom :
   liftGraded P.homogeneousPart (relations_symbols hP)
     (fun i => by
       rw [gE]
-      exact sym_mem_gradedPiece (e_mem_degreeFiltration i))
+      exact totalSymbol_mem_gradedPiece _ _ _)
     (fun r i => by
       rw [gY_mul_gE]
-      exact sym_mem_gradedPiece (y_mul_e_mem_degreeFiltration r i))
+      exact totalSymbol_mem_gradedPiece _ _ _)
     (fun r i => by
       rw [gPsi_mul_gE]
-      exact sym_mem_gradedPiece (psi_mul_e_mem_degreeFiltration r i))
+      exact totalSymbol_mem_gradedPiece _ _ _)
 
 /-- The underlying algebra homomorphism of the bundled graded comparison. -/
 @[simp]
@@ -727,6 +669,60 @@ theorem toDegreeAssociatedGraded_mem_range_symbol {d : ℤ}
   rw [← toDegreeAssociatedGradedHom_apply hP]
   exact LinearMap.mem_range.mpr ((laurentCoeffSubalgebra.mem_gradedPiece_iff _).mp
     (GradedFunLike.map_mem (toDegreeAssociatedGradedHom n hP) ha))
+
+/-- The filtered comparison sends a coloured generator to its symbol in its assigned degree. -/
+@[simp]
+theorem toDegreeAssociatedGraded_coloredGenerator (s : Generator I n × (Fin n → I)) :
+    toDegreeAssociatedGraded n hP (coloredGenerator P.homogeneousPart s) =
+      totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (generatorDegree A n s) (coloredGenerator P s) := by
+  obtain ⟨g, i⟩ := s
+  cases g with
+  | idempotent j =>
+    simp only [coloredGenerator_idempotent, generatorDegree_idempotent, map_mul,
+      toDegreeAssociatedGraded_e]
+    rw [← totalSymbol_of_mem _ (e_mem_degreeFiltration j),
+      ← totalSymbol_of_mem _ (e_mem_degreeFiltration i),
+      totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j) (e_mem_degreeFiltration i),
+      add_zero]
+  | dot r =>
+    simp only [coloredGenerator_dot, generatorDegree_dot, toDegreeAssociatedGraded_y_mul_e]
+    exact (totalSymbol_of_mem _ (y_mul_e_mem_degreeFiltration r i)).symm
+  | crossing r =>
+    simp only [coloredGenerator_crossing, generatorDegree_crossing,
+      toDegreeAssociatedGraded_psi_mul_e]
+    exact (totalSymbol_of_mem _ (psi_mul_e_mem_degreeFiltration r i)).symm
+
+/-- The filtered comparison sends any word in coloured generators to the symbol of the same
+word in the sum of the assigned degrees. This does not require the word to be reduced. -/
+theorem toDegreeAssociatedGraded_prod_coloredGenerator
+    (l : List (Generator I n × (Fin n → I))) :
+    toDegreeAssociatedGraded n hP (l.map (coloredGenerator P.homogeneousPart)).prod =
+      totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (l.map (generatorDegree A n)).sum (l.map (coloredGenerator P)).prod := by
+  induction l with
+  | nil => simp
+  | cons s l ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul,
+      toDegreeAssociatedGraded_coloredGenerator, ih]
+    exact totalSymbol_mul_totalSymbol _
+      (gradedPiece_le_degreeFiltration P n _ (coloredGenerator_mem_gradedPiece P s))
+      (gradedPiece_le_degreeFiltration P n _ (word_mem_gradedPiece P rfl))
+
+/-- A power of a coloured dot maps to its principal symbol, including the idempotent
+at exponent zero. -/
+@[simp]
+theorem toDegreeAssociatedGraded_y_pow_mul_e (r : Fin n) (i : Fin n → I) (m : ℕ) :
+    toDegreeAssociatedGraded n hP (y r ^ m * e i) =
+      totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (m • (2 * A.symmetrizer (i r) : ℤ)) (y r ^ m * e i) := by
+  cases m with
+  | zero => simp [totalSymbol_of_mem _ (e_mem_degreeFiltration i)]
+  | succ m =>
+    simpa only [List.map_replicate, List.prod_replicate, List.sum_replicate,
+      coloredGenerator_dot, generatorDegree_dot, (commute_y_e r i).mul_pow,
+      (isIdempotentElem_e _ n i).pow_succ_eq] using
+      toDegreeAssociatedGraded_prod_coloredGenerator hP (List.replicate (m + 1) (.dot r, i))
 
 end Comparison
 

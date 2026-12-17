@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -36,6 +36,14 @@ distances near the origin by factors arbitrarily close to one preserves them on 
 * `TauCeti.apply_smul_of_forall_dist_eq`: a map fixing the origin and preserving distances on a
   ball scales along rays, when the target is strictly convex.
 * `TauCeti.exists_linearIsometry_eqOn_ball`: such a map agrees on the ball with a linear isometry.
+* `TauCeti.exists_eventuallyEq_linearIsometry_add_of_mem_nhds`: a map preserving distances
+  on a neighborhood agrees there locally with a translated linear isometry.
+
+## References for the neighborhood version
+
+* B. Kleiner and J. Lott, *Notes on Perelman's papers*, Theorem 41.2 (Case 2).
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -145,5 +153,25 @@ theorem exists_linearIsometry_eqOn_ball (hρ : 0 < ρ) (h0 : A 0 = 0)
   have hL := hBiso.affineIsometryOfStrictConvexSpace.map_vsub v 0
   simp only [vsub_eq_sub, sub_zero, Isometry.affineIsometryOfStrictConvexSpace_apply, hB0] at hL
   rw [hL, hB v one_pos (by rwa [one_smul]), inv_one, one_smul, one_smul]
+
+/-- A map that preserves distances on a neighborhood of a point agrees there locally with a
+translated linear isometry when the target is a strictly convex real normed space. -/
+theorem exists_eventuallyEq_linearIsometry_add_of_mem_nhds {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [StrictConvexSpace ℝ F] {s : Set E} {x : E} (hs : s ∈ 𝓝 x) {f : E → F}
+    (hf : ∀ y ∈ s, ∀ z ∈ s, dist (f y) (f z) = dist y z) :
+    ∃ L : E →ₗᵢ[ℝ] F, f =ᶠ[𝓝 x] fun y ↦ L (y - x) + f x := by
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hs
+  let A : E → F := fun v ↦ f (x + v) - f x
+  have hmem {v : E} (hv : v ∈ Metric.ball (0 : E) r) : x + v ∈ s := by
+    apply hball
+    rw [← setOf_sub_mem_ball_eq_ball]
+    simpa only [mem_ofPred_eq, add_sub_cancel_left] using hv
+  obtain ⟨L, hL⟩ := exists_linearIsometry_eqOn_ball (A := A) hr (by simp [A])
+    (fun v hv w hw ↦ by simp only [A, dist_sub_right, hf _ (hmem hv) _ (hmem hw), dist_add_left])
+  refine ⟨L, ?_⟩
+  filter_upwards [Metric.ball_mem_nhds x hr] with y hy
+  rw [← setOf_sub_mem_ball_eq_ball] at hy
+  simpa only [A, add_sub_cancel, sub_eq_iff_eq_add] using hL hy
 
 end TauCeti

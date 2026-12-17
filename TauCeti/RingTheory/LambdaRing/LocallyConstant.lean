@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.LocallyConstant.Algebra
-public import TauCeti.RingTheory.LambdaRing.Basic
+public import TauCeti.RingTheory.LambdaRing.Adams
 
 /-!
 # Pointwise pre-λ structures on locally constant functions
@@ -18,13 +18,25 @@ functions, the target of the rank of a projective module over a ring with discon
 spectrum.
 
 Evaluation at a point and the inclusion of constant functions are morphisms, and the induced
-structure is the only one for which every evaluation is a morphism.
+structure is the only one for which every evaluation is a morphism. Since evaluations are
+morphisms, the Adams operations are pointwise as well. So the Adams operations `ψⁿ`, `n ≥ 1`, of
+the pointwise binomial structure are the identity, as they are for the binomial structure. When
+`1` is a line element, so is the characteristic function of every clopen set, whose values are `0`
+and `1`.
 
 ## Main definitions
 
 * `TauCeti.PreLambdaStructure.locallyConstant`: the pointwise pre-λ structure.
 * `TauCeti.PreLambdaStructure.locallyConstantEval`: evaluation at a point, as a morphism.
 * `TauCeti.PreLambdaStructure.locallyConstantConst`: the constant functions, as a morphism.
+
+## Main results
+
+* `TauCeti.PreLambdaStructure.isLine_locallyConstant_charFn`: characteristic functions of clopen
+  sets are line elements when `1` is.
+* `TauCeti.PreLambdaStructure.locallyConstant_adams_apply`: the Adams operations are pointwise.
+* `TauCeti.PreLambdaStructure.binomial_locallyConstant_adams_apply`: the Adams operations `ψⁿ`,
+  `n ≥ 1`, of the pointwise binomial structure are the identity.
 -/
 
 public noncomputable section
@@ -91,6 +103,28 @@ theorem isLine_locallyConstant_iff {f : LocallyConstant X R} :
   simp only [isLine_iff, LocallyConstant.ext_iff, locallyConstant_lambda_apply,
     FunLike.coe_zero, Pi.zero_apply]
   exact ⟨fun h x n hn => h n hn x, fun h n hn x => h x n hn⟩
+
+variable {Λ X} in
+/-- When `1` is a line element, so is the characteristic function of every clopen set, whose values
+are `0` and `1`. -/
+theorem isLine_locallyConstant_charFn (h1 : Λ.IsLine 1) {U : Set X} (hU : IsClopen U) :
+    (Λ.locallyConstant X).IsLine (LocallyConstant.charFn R hU) :=
+  (Λ.isLine_locallyConstant_iff X).2 fun x ↦ by
+    by_cases hx : x ∈ U <;> simp [LocallyConstant.coe_charFn, hx, h1, isLine_zero]
+
+/-- The Adams operations of the pointwise structure are pointwise. -/
+@[simp]
+theorem locallyConstant_adams_apply (n : ℕ) (f : LocallyConstant X R) (x : X) :
+    (Λ.locallyConstant X).adams n f x = Λ.adams n (f x) :=
+  (Λ.locallyConstantEval X x).map_adams n f
+
+variable {X} in
+/-- The Adams operations `ψⁿ`, `n ≥ 1`, of the pointwise binomial structure are the identity, as
+they are for the binomial structure. -/
+@[simp]
+theorem binomial_locallyConstant_adams_apply {A : Type*} [CommRing A] [BinomialRing A] {n : ℕ}
+    (hn : n ≠ 0) (f : LocallyConstant X A) : ((binomial A).locallyConstant X).adams n f = f :=
+  LocallyConstant.ext fun x ↦ by rw [locallyConstant_adams_apply, binomial_adams_apply hn]
 
 end PreLambdaStructure
 

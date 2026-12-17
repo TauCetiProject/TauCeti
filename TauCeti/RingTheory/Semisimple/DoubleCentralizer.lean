@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.RingTheory.SimpleRing.Basic
-public import TauCeti.LinearAlgebra.End.Centralizer
+public import TauCeti.LinearAlgebra.End.Centralizer.Basic
 public import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!

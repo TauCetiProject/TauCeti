@@ -517,7 +517,7 @@ private theorem coeff_coeff_prodSubst (p : LaurentPolynomial A) (m n : ℤ) :
     ((prodSubst R A p).coeff n).coeff m = if m = n then p.coeff n else 0 := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
-      simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+      simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
       split_ifs <;> simp
   | C_mul_T k a =>
       rw [prodSubst_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,

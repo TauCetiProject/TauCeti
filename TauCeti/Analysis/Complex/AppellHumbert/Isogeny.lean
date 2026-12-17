@@ -101,4 +101,18 @@ theorem comp_mul_twistedTranslate_mem_thetaSpace (h : IsIsogeny L L a N)
     simpa only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, riemannForm_appellHumbertData_apply,
       ← im_hermitianForm, heq] using exists_im_hermitianForm_eq_intCast L ⟨_, hu⟩ l
 
+/-- Pulling back `2 • sigmaSignData M` along a degree-`N` isogeny `L → M` yields
+`(2 * N) • sigmaSignData L`. -/
+theorem pullback_two_nsmul_sigmaSignData (h : IsIsogeny L M a N) :
+    (2 • sigmaSignData M).pullback _ h.mapsTo_lsmul = (2 * N) • sigmaSignData L := by
+  apply AppellHumbertData.ext
+  · simp only [AppellHumbertData.pullback_nsmul, AppellHumbertData.form_nsmul, sigmaSignData_def]
+    rw [h.form_pullback_eq_nsmul (isAppellHumbertMultiplier_sigmaSign (Λ := L))
+        (isAppellHumbertMultiplier_sigmaSign (Λ := M)),
+      AppellHumbertData.form_nsmul, ← mul_nsmul']
+  · funext l
+    simp only [AppellHumbertData.semichar_pullback, AppellHumbertData.semichar_nsmul,
+      ContinuousLinearMap.lsmul_apply, smul_eq_mul, Pi.pow_apply, sigmaSignData_def,
+      semichar_appellHumbertData, pow_mul, sigmaSign_sq, one_pow]
+
 end ZLattice.IsIsogeny

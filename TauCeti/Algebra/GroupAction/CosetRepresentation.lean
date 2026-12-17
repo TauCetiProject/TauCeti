@@ -32,12 +32,15 @@ representations, without assuming `H` normal or of finite index:
   (`Equiv.exists_conj_permutationRepresentation_quotient_apply_eq_iff`).
 * **Transport along homomorphisms and right cosets.** Pointwise action preserves index
   (`Subgroup.index_smul` in `TauCeti.GroupTheory.Index.Map`), giving the `ConjAct G`-subaction
-  `Subgroup.ofIndex` (with orbit identification `Subgroup.orbitOfIndexEquiv`) transported across
+  `Subgroup.ofIndex` (with orbit identification `Subgroup.orbitOfIndexEquiv`, and equality of
+  orbits as conjugacy, `Subgroup.ofIndex_mk_eq_mk_iff`) transported across
   `φ : G ≃* G'` by `MulEquiv.ofIndexEquiv`, `MulEquiv.ofIndexEquiv_conjAct_smul`, and
   `MulEquiv.orbitRelQuotientOfIndexEquiv`; see also
   `Equiv.permutationRepresentation_congrComapOfSurjectiveMk`,
   `Equiv.permutationRepresentation_congrOfMapEq`, `Subgroup.rightCosetPerm`,
-  `Equiv.permCongr_rightCosetPerm`, and `Subgroup.quotientEquivOp`.
+  `Equiv.permCongr_rightCosetPerm`, and `Subgroup.quotientEquivOp`. Right multiplication makes
+  the right coset space a `Gᵐᵒᵖ`-set (`Subgroup.instMulActionOpQuotientRightRel`, with
+  `Subgroup.op_smul_quotientRightRel_mk`).
 * **Normal core, centralizer, and conjugate count.** The kernel of the coset representation is
   `H.normalCore`, so its image is `G ⧸ H.normalCore`, of order `[G : H.normalCore]`
   (`Equiv.ker_permutationRepresentation_quotient`,
@@ -93,6 +96,15 @@ def orbitOfIndexEquiv {n : ℕ} (H : ofIndex G n) :
     exact MulAction.mem_orbit_iff.mpr ⟨c, Subtype.ext hc⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-- Two subgroups of index `n` lie in the same orbit of the conjugation action exactly when one is
+the image of the other under conjugation by an element of `G`. -/
+theorem ofIndex_mk_eq_mk_iff {n : ℕ} {H K : ofIndex G n} :
+    (Quotient.mk'' H : MulAction.orbitRel.Quotient (ConjAct G) (ofIndex G n)) = Quotient.mk'' K ↔
+      ∃ g : G, H.val.map (MulAut.conj g).toMonoidHom = K.val := by
+  rw [eq_comm, Quotient.eq'', MulAction.orbitRel_apply, SubMulAction.mem_orbit_subMul_iff,
+    TauCeti.mem_orbit_conjAct_iff]
+  simp only [MulEquiv.toMonoidHom_eq_coe]
 
 /-! ### Equivariant coset bijections for conjugate subgroups -/
 
@@ -167,6 +179,25 @@ theorem rightCosetPerm_out (H : Subgroup G) (g : G)
 @[simp] theorem rightCosetPerm_inv (H : Subgroup G) (g : G) :
     H.rightCosetPerm g⁻¹ = (H.rightCosetPerm g)⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← rightCosetPerm_mul, mul_inv_cancel, rightCosetPerm_one])
+
+/-- The right action of `G` on the right coset space `Quotient (QuotientGroup.rightRel H)`, written
+as a left action of the opposite group: `op g` sends the right coset `H x` to `H (x * g)`. -/
+instance instMulActionOpQuotientRightRel (H : Subgroup G) :
+    MulAction Gᵐᵒᵖ (Quotient (QuotientGroup.rightRel H)) where
+  smul g q := H.rightCosetPerm g.unop q
+  one_smul q := DFunLike.congr_fun H.rightCosetPerm_one q
+  mul_smul g₁ g₂ q := DFunLike.congr_fun (H.rightCosetPerm_mul g₁.unop g₂.unop) q
+
+/-- The right action of `G` on right cosets is right multiplication by the coset permutation. -/
+theorem op_smul_eq_rightCosetPerm (H : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel H)) : MulOpposite.op g • q = H.rightCosetPerm g q :=
+  (rfl)
+
+/-- The right action of `G` on right cosets sends `H x` to `H (x * g)`. -/
+@[simp] theorem op_smul_quotientRightRel_mk (H : Subgroup G) (g x : G) :
+    MulOpposite.op g • (Quotient.mk'' x : Quotient (QuotientGroup.rightRel H)) =
+      Quotient.mk'' (x * g) :=
+  (rfl)
 
 /-- Under `QuotientGroup.quotientRightRelEquivQuotientLeftRel H` (`H x ↦ x⁻¹ H`), right
 multiplication by `g` on right cosets corresponds to left translation by `g⁻¹` on left cosets. -/
