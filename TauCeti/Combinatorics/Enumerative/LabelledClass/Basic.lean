@@ -241,17 +241,28 @@ private theorem card_seq_component (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n 
   simp only [Nat.card_pi, ← count_def]
   exact sum_surjective_prod_fiber (fun B ↦ A.count #B) (by rw [card_empty, h0])
 
-/-- The coefficient of `xⁿ` in `SEQ(A)(x)` is that of `∑_{k ≤ n} A(x)ᵏ`. -/
-private theorem coeff_egf_seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
-    coeff n (A.seq.egf ℚ) = ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
+/-- Count labelled sequences by the number of blocks and the map assigning labels to blocks.
+An empty fibre contributes zero since there are no objects on the empty label set. -/
+@[simp]
+theorem count_seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
+    A.seq.count n = ∑ k ∈ range (n + 1), ∑ f : Fin n → Fin k, ∏ i, A.count #{j | f j = i} := by
   have : ∀ m, Finite (A.obj m) := hA
+  rw [count, seq_obj, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma]
+  simp_rw [card_seq_component hA h0]
+  exact Fin.sum_univ_eq_sum_range (fun k ↦ ∑ f : Fin n → Fin k, ∏ i, A.count #{j | f j = i}) _
+
+/-- The coefficient of `xⁿ` in `SEQ(A)(x)` is that of `∑_{k ≤ n} A(x)ᵏ`. -/
+theorem coeff_egf_seq (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
+    (h0 : A.count 0 = 0) (n : ℕ) :
+    coeff n (A.seq.egf R) = ∑ k ∈ range (n + 1), coeff n (A.egf R ^ k) := by
   have hc : (A.seq.count n : ℚ) = n ! * ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
-    rw [count, seq_obj, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma,
-      ← Fin.sum_univ_eq_sum_range (fun k ↦ coeff n (A.egf ℚ ^ k)), Nat.cast_sum, mul_sum]
+    rw [count_seq hA h0, Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun k _ ↦ ?_
-    rw [card_seq_component hA h0, egf, ← Fin.prod_const (k : ℕ), factorial_mul_coeff_prod_egf]
+    rw [egf, ← Fin.prod_const k, factorial_mul_coeff_prod_egf]
     simp only [Nat.cast_sum, Nat.cast_prod]
-  rw [coeff_egf, hc, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+  have hq : coeff n (A.seq.egf ℚ) = ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
+    rw [coeff_egf, hc, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+  simpa only [map_sum, ← coeff_map, map_pow, map_egf] using congrArg (algebraMap ℚ R) hq
 
 open PowerSeries.WithPiTopology in
 /-- The sequence identity over `ℚ`, from the geometric series of `A(x)`. -/
@@ -263,7 +274,7 @@ private theorem one_sub_egf_mul_egf_seq_rat (hA : A.FiniteSizes) (h0 : A.count 0
   have hE : constantCoeff (A.egf ℚ) = 0 := by rw [constantCoeff_egf, h0, Nat.cast_zero]
   have hs : HasSum (fun k : ℕ ↦ A.egf ℚ ^ k) (A.seq.egf ℚ) := by
     refine (hasSum_iff_hasSum_coeff ℚ).2 fun n ↦ ?_
-    rw [coeff_egf_seq hA h0]
+    rw [coeff_egf_seq ℚ hA h0]
     refine hasSum_sum_of_ne_finset_zero fun k hk ↦ coeff_pow_eq_zero_of_lt hE ?_
     exact Nat.lt_of_succ_le (not_lt.mp (mt mem_range.mpr hk))
   exact hs.tsum_eq ▸ one_sub_mul_tsum_pow_of_constantCoeff_eq_zero hE
