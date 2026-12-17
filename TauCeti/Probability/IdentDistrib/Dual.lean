@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Module.HahnBanach
+public import TauCeti.MeasureTheory.Measure.AEMeasurable
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 public import TauCeti.Probability.IdentDistrib.Embedding
 
@@ -61,28 +62,24 @@ theorem MeasureTheory.AEStronglyMeasurable.identDistrib_of_dual {E Ω Ω' : Type
     Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inl hω))
   have hgV : ∀ᵐ ω ∂ν, e (g ω) ∈ V := hgt.mono fun ω hω ↦
     Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inr hω))
-  obtain ⟨f₁, hf₁, hf₁V, hff₁⟩ := hf'.aemeasurable.exists_ae_eq_range_subset hfV
+  obtain ⟨f₀, hf₀, hff₀⟩ := hf'.aemeasurable.exists_measurable_subtype hfV
     ⟨0, V.zero_mem⟩
-  obtain ⟨g₁, hg₁, hg₁V, hgg₁⟩ := hg'.aemeasurable.exists_ae_eq_range_subset hgV
+  obtain ⟨g₀, hg₀, hgg₀⟩ := hg'.aemeasurable.exists_measurable_subtype hgV
     ⟨0, V.zero_mem⟩
-  let f₀ : Ω → V := fun ω ↦ ⟨f₁ ω, hf₁V (Set.mem_range_self ω)⟩
-  let g₀ : Ω' → V := fun ω ↦ ⟨g₁ ω, hg₁V (Set.mem_range_self ω)⟩
-  have hf₀ : Measurable f₀ := hf₁.subtype_mk
-  have hg₀ : Measurable g₀ := hg₁.subtype_mk
   have hid : IdentDistrib f₀ g₀ μ ν := by
     refine ⟨hf₀.aemeasurable, hg₀.aemeasurable, Measure.ext_of_map_dual fun L ↦ ?_⟩
     rw [Measure.map_map L.measurable hf₀, Measure.map_map L.measurable hg₀]
     obtain ⟨M, hM, -⟩ := exists_extension_norm_eq V L
-    have hLf : (M.comp e) ∘ f =ᵐ[μ] L ∘ f₀ := hff₁.mono fun ω hω ↦ by
+    have hLf : (M.comp e) ∘ f =ᵐ[μ] L ∘ f₀ := hff₀.mono fun ω hω ↦ by
       simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, hω] using hM (f₀ ω)
-    have hLg : (M.comp e) ∘ g =ᵐ[ν] L ∘ g₀ := hgg₁.mono fun ω hω ↦ by
+    have hLg : (M.comp e) ∘ g =ᵐ[ν] L ∘ g₀ := hgg₀.mono fun ω hω ↦ by
       simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, hω] using hM (g₀ ω)
     exact ((IdentDistrib.of_ae_eq (h (M.comp e)).aemeasurable_fst hLf).symm.trans
       (h (M.comp e)) |>.trans
       (IdentDistrib.of_ae_eq (h (M.comp e)).aemeasurable_snd hLg)).map_eq
   have hid' : IdentDistrib (e ∘ f) (e ∘ g) μ ν :=
-    (IdentDistrib.of_ae_eq hf'.aemeasurable hff₁).trans
+    (IdentDistrib.of_ae_eq hf'.aemeasurable hff₀).trans
       ((hid.comp measurable_subtypeVal).trans
-        (IdentDistrib.of_ae_eq hg'.aemeasurable hgg₁).symm)
+        (IdentDistrib.of_ae_eq hg'.aemeasurable hgg₀).symm)
   exact (UniformSpace.Completion.coe_isometry (α := E)).isEmbedding.isInducing.identDistrib_iff
     hf.aemeasurable hg.aemeasurable |>.1 hid'
