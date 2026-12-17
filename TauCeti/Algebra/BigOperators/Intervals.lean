@@ -137,6 +137,9 @@ monoid.
   `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
 * `Finset.prod_Icc_succ_bot`: the product over `Icc a (b + 1)` in `ℕ` is `f a` times the shifted
   product `∏_{a ≤ k ≤ b} f (k + 1)`; the bottom counterpart of Mathlib's `Finset.prod_Icc_succ_top`.
+* `Finset.sum_Ioc_add_sum_Ioc`: for `a ≤ b ≤ c` in a locally finite linear order, the sums over
+  the adjacent intervals `(a, b]` and `(b, c]` add up to the sum over `(a, c]`, extending Mathlib's
+  `Finset.sum_Ioc_consecutive` beyond `ℕ`.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
@@ -728,6 +731,15 @@ theorem prod_Icc_succ_bot {M : Type*} [CommMonoid M] {a b : ℕ} (hab : a ≤ b 
     ∏ k ∈ Icc a (b + 1), f k = f a * ∏ k ∈ Icc a b, f (k + 1) := by
   rw [← Ico_add_one_right_eq_Icc, prod_eq_prod_Ico_succ_bot (by omega),
     ← Ico_add_one_right_eq_Icc, prod_Ico_add']
+
+/-- For `a ≤ b ≤ c`, the product over `(a, b]` times the product over `(b, c]` is the product
+over `(a, c]`. -/
+@[to_additive /-- For `a ≤ b ≤ c`, the sum over `(a, b]` plus the sum over `(b, c]` is the sum
+over `(a, c]`. -/]
+theorem prod_Ioc_mul_prod_Ioc {α M : Type*} [LinearOrder α] [LocallyFiniteOrder α] [CommMonoid M]
+    (f : α → M) {a b c : α} (hab : a ≤ b) (hbc : b ≤ c) :
+    (∏ k ∈ Ioc a b, f k) * ∏ k ∈ Ioc b c, f k = ∏ k ∈ Ioc a c, f k := by
+  rw [← prod_union (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc hab hbc]
 
 /-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
 `x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/
