@@ -20,13 +20,13 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 At each point of an open set where a `C¹` map minimizes a `C²` gradient energy against
 smooth compactly supported variations, the integrand's Hessian is nonnegative on
-rank-one matrices (`TauCeti.PDE.hadamard_legendreHadamard`). The measure can be Lebesgue
+rank-one matrices (`IsOpen.hadamard_legendreHadamard`). The measure can be Lebesgue
 measure or any measure finite on compact sets and positive on nonempty open sets.
 
 We take the second variation on the support of each test map, assuming finite measure there
 (`TauCeti.PDE.integral_fderiv_fderiv_classicalGradMatrix_nonneg`). For any continuous
 field of bilinear forms, nonnegativity on test gradients after integration implies
-rank-one nonnegativity throughout the open set (`TauCeti.PDE.legendreHadamard_of_integral_nonneg`).
+rank-one nonnegativity throughout the open set (`IsOpen.legendreHadamard_of_integral_nonneg`).
 Testing with both sine and cosine of the same linear phase cancels the mixed terms.
 The coefficient of the squared frequency is then the pairing with a squared cutoff,
 to which `TauCeti.nonneg_of_forall_integral_sq_smul_nonneg` applies.
@@ -85,7 +85,7 @@ variable [IsFiniteMeasureOnCompacts μ]
 If a field of bilinear forms is continuous on an open set `Ω` and has nonnegative integral
 on gradients of smooth, compactly supported test maps in `Ω`, it is nonnegative on
 rank-one matrices at every point of `Ω`. -/
-theorem legendreHadamard_of_integral_nonneg [μ.IsOpenPosMeasure] (hΩ : IsOpen Ω)
+theorem _root_.IsOpen.legendreHadamard_of_integral_nonneg [μ.IsOpenPosMeasure] (hΩ : IsOpen Ω)
     (hA : ContinuousOn A Ω)
     (h : ∀ φ : EuclideanSpace ℝ ι → κ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
       tsupport φ ⊆ Ω →
@@ -146,7 +146,7 @@ positive on nonempty open sets. If a `C¹` map `u` on an open set `Ω` minimizes
 a `C²` function `F` of its gradient against smooth compactly supported variations in `Ω`,
 then for every `x ∈ Ω` the Hessian of `F` at `∇u(x)` is nonnegative on all rank-one
 directions. It suffices to compare energies on the topological support of each variation. -/
-theorem hadamard_legendreHadamard [μ.IsOpenPosMeasure] (hΩ : IsOpen Ω)
+theorem _root_.IsOpen.hadamard_legendreHadamard [μ.IsOpenPosMeasure] (hΩ : IsOpen Ω)
     {F : (κ × ι → ℝ) → ℝ} (hF : ContDiff ℝ 2 F) (hu : ContDiffOn ℝ 1 u Ω)
     (hmin : ∀ φ : EuclideanSpace ℝ ι → κ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
       tsupport φ ⊆ Ω →
@@ -159,7 +159,7 @@ theorem hadamard_legendreHadamard [μ.IsOpenPosMeasure] (hΩ : IsOpen Ω)
   have hA := ((hF.fderiv_right (m := 1) le_rfl).continuous_fderiv one_ne_zero).comp_continuousOn hg
   simp only [Function.comp_def] at hA
   simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  refine legendreHadamard_of_integral_nonneg (μ := μ) hΩ hA ?_ hx ζ η
+  refine hΩ.legendreHadamard_of_integral_nonneg (μ := μ) hA ?_ hx ζ η
   exact fun _ hφ hc hs ↦
     integral_fderiv_fderiv_classicalGradMatrix_nonneg hmin hF (hg.mono hs) hφ hc hs
       hc.isCompact.measure_lt_top
