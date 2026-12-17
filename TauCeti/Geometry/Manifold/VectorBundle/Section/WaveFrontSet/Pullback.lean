@@ -159,6 +159,10 @@ public section
 
 noncomputable section
 
+-- In this section, keep the restricted charts and their inverses visible to `simp`.
+-- The pullback formulas use `left_inv` on their sources before changing coordinates.
+attribute [-simp] TauCeti.coe_baseSetChart TauCeti.coe_baseSetChart_symm
+
 open Bundle Set Function TopologicalSpace Distribution ContinuousLinearMap InnerProductSpace
   MeasureTheory
 open scoped Manifold ContDiff Distributions Topology InnerProduct CompactConvergenceCLM
