@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Instances.Sigma
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
-import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sheaf.Sigma
-import TauCeti.Topology.Sheaves.Cech.DisjointUnion
+import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.DisjointUnion
 
 /-!
 # High twists of a divisor sheaf on a disjoint union
@@ -29,18 +28,6 @@ open scoped Manifold
 namespace TauCeti.RiemannSurface
 
 variable {ι : Type} {X : ι → Type} [∀ i, TopologicalSpace (X i)] [∀ i, ChartedSpace ℂ (X i)]
-
-/-- If the restriction of a divisor to each summand has vanishing first cohomology,
-so does the divisor on the disjoint union. -/
-theorem subsingleton_divisorCechCohomology_one_sigma {A : WeilDivisor (Σ i, X i)}
-    (h : ∀ i, Subsingleton (divisorCechCohomology
-      (WeilDivisor.pullback (f := Sigma.mk i) sigma_mk_injective A) 1)) :
-    Subsingleton (divisorCechCohomology A 1) :=
-  ModuleCat.isZero_iff_subsingleton.mp <|
-    isZero_cechCohomology_one_sigma (divisorSheaf A) fun i ↦
-      (ModuleCat.isZero_iff_subsingleton.mpr (h i)).of_iso
-        ((cechCohomology (TopCat.of (X i)) (ModuleCat.{0} ℂ) 1).mapIso
-          (divisorSheafSigmaRestrictIso A i))
 
 variable [∀ i, IsManifold 𝓘(ℂ) 1 (X i)] [∀ i, CompactSpace (X i)]
   [∀ i, T2Space (X i)] [∀ i, PreconnectedSpace (X i)]
