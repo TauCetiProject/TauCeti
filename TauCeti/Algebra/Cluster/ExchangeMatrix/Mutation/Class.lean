@@ -10,7 +10,7 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Data.Matrix.Block
 
 /-!
-# Mutation classes of block diagonal matrices
+# Mutation classes: block diagonal decomposition and relabelling
 
 The full mutation class of a block diagonal matrix is the product of the mutation classes
 of its blocks, embedded by the block diagonal construction. Arbitrary interleaved words
@@ -156,7 +156,7 @@ theorem range_matrixMutationWord_refl_submatrix_equiv (e : K₁ ≃ K₂) (B : M
   constructor
   · rintro ⟨w, rfl⟩
     exact ⟨matrixMutationWord (Function.Embedding.refl K₂) B (w.map e), ⟨_, rfl⟩,
-      (matrixMutationWord_refl_submatrix_equiv e B w).symm⟩
+      (matrixMutationWord_submatrix e.injective (fun _ ↦ rfl) B w).symm⟩
   · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
     exact ⟨w.map e.symm, matrixMutationWord_refl_submatrix_equiv_map_symm e B w⟩
 
