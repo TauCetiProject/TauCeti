@@ -19,8 +19,9 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 The Legendre transform exchanges the normalized powers of the norm with conjugate exponents.
 In particular the smooth strictly convex Hamiltonian `p ↦ p ^ 4 / 4` on the line has transform
 `q ↦ 3 / 4 * |q| ^ (4 / 3 : ℝ)`. This function is continuously differentiable everywhere,
-but the Hessian criterion of `StrictConvexOn.contDiffAt_legendreTransformToReal_iff` detects
-a loss of twice continuous differentiability precisely at zero.
+but the Hessian criterion
+`StrictConvexOn.contDiffAt_legendreTransformToReal_iff_of_superlinear` detects the loss of
+twice continuous differentiability precisely at zero.
 -/
 
 public section
@@ -103,7 +104,7 @@ theorem contDiffAt_legendreTransformToReal_pow_four_div_four_iff (q : ℝ) :
     exact hc.rightInverse_gradient_legendreTransformToReal_of_superlinear hs hd q
   have hzero : q ≠ 0 ↔ p ≠ 0 := by rw [← hp]; simp
   -- The Hessian at the primal point is multiplication by 3p².
-  rw [hc.contDiffAt_legendreTransformToReal_iff hs hd h₂.contDiffAt, hzero]
+  rw [hc.contDiffAt_legendreTransformToReal_iff_of_superlinear hs hd le_rfl h₂.contDiffAt, hzero]
   rw [← fderiv_gradient, hg, ← toSpanSingleton_deriv,
     ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
   norm_num [deriv_pow_field, p]

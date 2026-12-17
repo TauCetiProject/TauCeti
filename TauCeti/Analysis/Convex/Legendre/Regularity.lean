@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Superlinear
 public import TauCeti.Analysis.Convex.Hessian
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.FenchelMoreau
@@ -22,11 +23,10 @@ forces strict convexity of `L`. For convex `H` the converse holds as well.
 
 For differentiable, strictly convex `H`, the inverse gradient identities of
 `TauCeti.Analysis.Convex.Superlinear` give a homeomorphism with forward map `∇ H` and
-inverse `∇ L`. At a dual pair `p = ∇ L q` where `H` is twice continuously differentiable,
-`L` is twice continuously differentiable at `q` exactly when the Hessian of `H` at `p` is
-invertible. The Hessians are then inverse operators. In particular a positive strong
-convexity modulus suffices everywhere, as needed for the inverse flux derivative in the
-Lax–Oleinik formula.
+inverse `∇ L`. At a dual pair `p = ∇ L q` where `H` is `C^n` for `n ≥ 2`, the transform
+`L` is `C^n` at `q` exactly when the Hessian of `H` at `p` is invertible. The Hessians are
+then inverse operators. In particular a positive strong convexity modulus suffices everywhere,
+as needed for the inverse flux derivative in the Lax–Oleinik formula.
 
 ## References
 
@@ -126,7 +126,7 @@ include hc hs
 
 /-- At a dual point with invertible primal Hessian, the derivative of the inverse gradient
 is the inverse Hessian. No continuity of the Hessian is required. -/
-theorem hasFDerivAt_gradient_legendreTransformToReal {q : E}
+theorem hasFDerivAt_gradient_legendreTransformToReal_of_superlinear {q : E}
     (hlocal : ∀ᶠ p in 𝓝 (∇ (legendreTransformToReal H) q), DifferentiableAt ℝ H p)
     (hi : (hessianOperator H (∇ (legendreTransformToReal H) q)).IsInvertible) :
     HasFDerivAt (∇ (legendreTransformToReal H))
@@ -144,11 +144,12 @@ theorem hasFDerivAt_gradient_legendreTransformToReal {q : E}
 
 include hd
 
-/-- For a differentiable strictly convex superlinear Hamiltonian which is `C²` at the primal
-point, its transform is `C²` at the dual point exactly when the primal Hessian is invertible. -/
-theorem contDiffAt_legendreTransformToReal_iff {q : E}
-    (h₂ : ContDiffAt ℝ 2 H (∇ (legendreTransformToReal H) q)) :
-    ContDiffAt ℝ 2 (legendreTransformToReal H) q ↔
+/-- For a differentiable strictly convex superlinear Hamiltonian which is `C^n` at the primal
+point with `n ≥ 2`, its transform is `C^n` at the dual point exactly when the primal Hessian
+is invertible. -/
+theorem contDiffAt_legendreTransformToReal_iff_of_superlinear {q : E} {n : WithTop ℕ∞}
+    (hn : 2 ≤ n) (hH : ContDiffAt ℝ n H (∇ (legendreTransformToReal H) q)) :
+    ContDiffAt ℝ n (legendreTransformToReal H) q ↔
       (hessianOperator H (∇ (legendreTransformToReal H) q)).IsInvertible := by
   let e := (hc.gradientHomeomorph hs hd).toOpenPartialHomeomorph
   have hq : q ∈ e.target := mem_univ _
@@ -156,19 +157,37 @@ theorem contDiffAt_legendreTransformToReal_iff {q : E}
   · intro hL
     have hdiff : DifferentiableAt ℝ e.symm (e (e.symm q)) := by
       rw [e.right_inv hq]
-      exact hL.hasFDerivAt_gradient.differentiableAt
+      exact (hL.of_le hn).hasFDerivAt_gradient.differentiableAt
     rw [← fderiv_gradient]
-    exact e.isInvertible_fderiv (e.map_target hq) h₂.hasFDerivAt_gradient.differentiableAt hdiff
+    exact e.isInvertible_fderiv (e.map_target hq)
+      (hH.of_le hn).hasFDerivAt_gradient.differentiableAt hdiff
   · rintro ⟨A, hA⟩
-    have hder := h₂.hasFDerivAt_gradient
+    have hder := (hH.of_le hn).hasFDerivAt_gradient
     rw [← hA] at hder
-    have hg : ContDiffAt ℝ 1 (∇ (legendreTransformToReal H)) q :=
-      e.contDiffAt_symm hq hder (h₂.gradient_right le_rfl)
+    have hg {m : WithTop ℕ∞} (hm : m + 1 ≤ n) :
+        ContDiffAt ℝ m (∇ (legendreTransformToReal H)) q :=
+      e.contDiffAt_symm hq hder (hH.gradient_right hm)
+    have horder : n + 1 ≤ n ∨ ∃ m : ℕ, n = (m : WithTop ℕ∞) + 1 := by
+      match n with
+      | ⊤ | (⊤ : ℕ∞) => exact Or.inl le_rfl
+      | (m : ℕ) =>
+        cases m with
+        | zero => exact absurd hn (by decide)
+        | succ m => exact Or.inr ⟨m, Nat.cast_succ m⟩
+    rcases horder with hinf | ⟨m, rfl⟩
+    · -- At smooth and analytic orders the gradient retains the full order.
+      have hg' := hg hinf
+      refine ((hg'.inner ℝ contDiffAt_id).sub (hH.comp q hg')).congr_of_eventuallyEq ?_
+      refine Eventually.of_forall fun y ↦ eq_sub_iff_add_eq'.2 ?_
+      have hfin := hd.continuous.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hs
+      exact (add_legendreTransformToReal_eq_inner_iff_mem_subdifferential (hfin y)).2
+        ((hc.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear
+          hs _ y).2 rfl)
     have hL := hc.contDiff_legendreTransformToReal_of_superlinear hs
-    refine (contDiffAt_succ_iff_hasFDerivAt (n := 1)).2
+    refine (contDiffAt_succ_iff_hasFDerivAt (n := m)).2
       ⟨_, ⟨univ, univ_mem, fun y _ ↦ ((hL.differentiable one_ne_zero) y).hasGradientAt.hasFDerivAt⟩,
         ?_⟩
-    exact (InnerProductSpace.toDual ℝ E).contDiff.contDiffAt.comp q hg
+    exact (InnerProductSpace.toDual ℝ E).contDiff.contDiffAt.comp q (hg le_rfl)
 
 end StrictConvexOn
 
@@ -177,16 +196,16 @@ namespace StrongConvexOn
 variable {θ : ℝ} (hc : StrongConvexOn univ θ H) (hθ : 0 < θ)
 include hc hθ
 
-/-- A twice continuously differentiable strongly convex Hamiltonian with positive modulus
-has a twice continuously differentiable real Legendre transform. -/
-theorem contDiff_legendreTransformToReal (h₂ : ContDiff ℝ 2 H) :
-    ContDiff ℝ 2 (legendreTransformToReal H) := by
-  have hd := h₂.differentiable (by decide)
+/-- The real Legendre transform of a `C^n` strongly convex Hamiltonian with positive modulus
+is `C^n` for every `n ≥ 2`. -/
+theorem contDiff_legendreTransformToReal {n : WithTop ℕ∞} (hn : 2 ≤ n) (hH : ContDiff ℝ n H) :
+    ContDiff ℝ n (legendreTransformToReal H) := by
+  have hd := hH.differentiable (zero_lt_two.trans_le hn).ne'
   refine contDiff_iff_contDiffAt.2 fun q ↦ ?_
-  exact ((hc.strictConvexOn hθ).contDiffAt_legendreTransformToReal_iff
-    (hc.tendsto_div_norm_cocompact_atTop hθ) hd h₂.contDiffAt).2
+  exact ((hc.strictConvexOn hθ).contDiffAt_legendreTransformToReal_iff_of_superlinear
+    (hc.tendsto_div_norm_cocompact_atTop hθ) hd hn hH.contDiffAt).2
     (hc.isInvertible_hessianOperator hθ univ_mem (Eventually.of_forall hd)
-      ((h₂.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero _))
+      ((hH.fderiv_right (m := 1) hn).differentiable one_ne_zero _))
 
 /-- At dual points the Hessians of a strongly convex Hamiltonian and its Legendre transform
 are inverse operators. Only twice differentiability at the primal point is needed. -/
@@ -196,7 +215,7 @@ theorem hessianOperator_legendreTransformToReal {q : E}
     hessianOperator (legendreTransformToReal H) q =
       (hessianOperator H (∇ (legendreTransformToReal H) q)).inverse := by
   rw [← fderiv_gradient]
-  exact ((hc.strictConvexOn hθ).hasFDerivAt_gradient_legendreTransformToReal
+  exact ((hc.strictConvexOn hθ).hasFDerivAt_gradient_legendreTransformToReal_of_superlinear
     (hc.tendsto_div_norm_cocompact_atTop hθ) hd
     (hc.isInvertible_hessianOperator hθ univ_mem hd hd')).fderiv
 
