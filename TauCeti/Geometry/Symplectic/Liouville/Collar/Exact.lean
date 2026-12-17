@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Symplectic.Liouville.Collar.Basic
 
 /-!
@@ -25,11 +24,13 @@ file states them in the first. (In Lean, `λ` is a keyword, so the primitive is 
 * **Contact type.** If `dθ = -ω`, a hypersurface `ι : S → M` is of restricted contact type for `ω`
   with primitive `-θ` exactly when some smooth vector field `Z` with `ι_Z ω = -θ` is transverse
   along `ι` (`TauCeti.isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg`).
-* **The boundary form and its Reeb field.** For an embedded hypersurface `ι` transverse to such a
-  `Z`, with `ω` nondegenerate, the boundary form `α = -θ|_S = θ_D|_S` is a contact form. The
-  restriction `θ|_S = -α` is a contact form too, but its Reeb field is `-R_α`. So the two
-  conventions have the same boundary contact form `α`, with the same Reeb field, while the
-  boundary form `+θ|_S` would run the Reeb flow backwards.
+* **The boundary form and its Reeb field.** For an immersed hypersurface `ι` transverse to such
+  a `Z`, with `ω` nondegenerate, the boundary form `α = -θ|_S = θ_D|_S` is a contact form
+  (`TauCeti.isContactForm_mpullback_neg_of_mextDeriv_eq_neg`). The restriction `θ|_S = -α` is a
+  contact form too (`TauCeti.SmoothForm.isContactForm_neg_iff`), but its Reeb field is `-R_α`
+  (`TauCeti.SmoothForm.IsContactForm.reebVectorField_neg`). So the two conventions have the same
+  boundary contact form `α`, with the same Reeb field, while the boundary form `+θ|_S` would run
+  the Reeb flow backwards.
 * **The collar.** The local flow map `Φ(t, s) = φₜ(ι s)` of `Z` is a diffeomorphism from a collar
   `{(t, s) | |t| < ε s}` of `{0} × S` onto an open neighbourhood of `ι(S)`, and it pulls `-θ`
   back to `eᵗ α`, `θ` back to `eᵗ θ|_S`, and `ω` back to `d(eᵗ α)`
@@ -50,9 +51,10 @@ analytic smoothness in the `ContDiff` scope.
 
 * `TauCeti.isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg`: restricted contact type for the
   primitive `-θ` of `σ = -dθ`, through the Liouville fields `ι_Z σ = -θ`.
+* `TauCeti.isContactForm_mpullback_neg_of_mextDeriv_eq_neg`: the boundary form `-θ|_S` is a
+  contact form.
 * `TauCeti.exists_continuous_pos_partialDiffeomorph_mpullback_neg_eq_symplectization`: the
-  boundary form `-θ|_S`, the opposite Reeb field of `θ|_S`, and the Liouville collar, in the
-  convention `σ = -dθ`.
+  Liouville collar in the convention `σ = -dθ`.
 
 ## References
 
@@ -88,23 +90,40 @@ theorem isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg [IsManifold I 1 M]
   rw [isRestrictedContactType_iff, mextDeriv_neg, hθ, neg_neg]
   exact and_iff_right rfl
 
+variable {Z : (x : M) → TangentSpace I x}
+
+/-- **The boundary contact form in the convention `σ = -dθ`.** Let `σ` be a nondegenerate two-form
+with `σ = -dθ`, let `Z` be a smooth vector field with `ι_Z σ = -θ`, and let `ι : S → M` be a smooth
+immersion, transverse to `Z`, of a manifold of one dimension less. Then the boundary form
+`α = ι^* (-θ)`, which is `ι^* θ_D` for the primitive `θ_D = -θ` of the convention `σ = dθ_D`, is a
+contact form. The restriction `ι^* θ = -α` is then a contact form too, by
+`TauCeti.SmoothForm.isContactForm_neg_iff`, with Reeb field `-R_α`, by
+`TauCeti.SmoothForm.IsContactForm.reebVectorField_neg`. -/
+theorem isContactForm_mpullback_neg_of_mextDeriv_eq_neg [IsManifold I ∞ M] [IsManifold J 2 S]
+    {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {θ : SmoothForm I M ℝ 1}
+    (hθ : mextDeriv θ.val = -σ.val) (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z))
+    (hZθ : RoughForm.interior Z σ.val = -θ.val) (hZι : IsTransverseAlong J Z ι)
+    (hι : ContMDiff J I ∞ ι) (hιs : ∀ s, Function.Injective (mfderiv J I ι s))
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    (SmoothForm.mpullback ι hι (-θ)).IsContactForm := by
+  have hct : IsRestrictedContactType J σ.val (-θ).val ι := by
+    rw [NegMemClass.coe_neg]
+    exact (isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg hθ).2 ⟨Z, hZ, hZθ, hZι⟩
+  exact hct.isContactType.isContactForm_mpullback hσ hι hιs hdim
+
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  {Z : (x : M) → TangentSpace I x} [IsManifold J ∞ S] [Nonempty S] [FiniteDimensional ℝ E']
-  [J.Boundaryless] [TopologicalSpace.PseudoMetrizableSpace M]
-  [TopologicalSpace.PseudoMetrizableSpace S]
+  [IsManifold J ∞ S] [Nonempty S] [FiniteDimensional ℝ E'] [J.Boundaryless]
+  [TopologicalSpace.PseudoMetrizableSpace M] [TopologicalSpace.PseudoMetrizableSpace S]
 
 /-- **The Liouville collar in the convention `σ = -dθ`.** Let `σ` be a nondegenerate two-form with
 `σ = -dθ`, let `Z` be a smooth vector field with `ι_Z σ = -θ`, and let `ι : S → M` be a smooth
-embedding, transverse to `Z`, of a boundaryless manifold of one dimension less. Then:
+embedding, transverse to `Z`, of a boundaryless manifold of one dimension less, so that
+`α = ι^* (-θ)` is a contact form (`TauCeti.isContactForm_mpullback_neg_of_mextDeriv_eq_neg`).
+Then for some positive continuous width `ε : S → ℝ` the local flow map `Φ(t, s) = φₜ(ι s)` of `Z`,
+so with `Φ(0, s) = ι s`, is a diffeomorphism from `{(t, s) | |t| < ε s}` onto an open subset of
+`M`, which pulls `-θ` back to `eᵗ α`, `θ` back to `eᵗ ι^* θ`, and `σ` back to `d(eᵗ α)`.
 
-* the boundary form `α = ι^* (-θ)`, which is `ι^* θ_D` for the primitive `θ_D = -θ` of the
-  convention `σ = dθ_D`, is a contact form;
-* `ι^* θ = -α` is a contact form whose Reeb field is `-R_α`;
-* for some positive continuous width `ε : S → ℝ` the local flow map `Φ(t, s) = φₜ(ι s)` of `Z`,
-  so with `Φ(0, s) = ι s`, is a diffeomorphism from `{(t, s) | |t| < ε s}` onto an open subset of
-  `M`, which pulls `-θ` back to `eᵗ α`, `θ` back to `eᵗ ι^* θ`, and `σ` back to `d(eᵗ α)`.
-
-In the convention `σ = dθ_D` the third item is the collar identity `Φ^* θ_D = eᵗ α`. -/
+In the convention `σ = dθ_D` the first of these is the collar identity `Φ^* θ_D = eᵗ α`. -/
 theorem exists_continuous_pos_partialDiffeomorph_mpullback_neg_eq_symplectization
     {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {θ : SmoothForm I M ℝ 1}
     (hθ : mextDeriv θ.val = -σ.val) (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z))
@@ -112,38 +131,32 @@ theorem exists_continuous_pos_partialDiffeomorph_mpullback_neg_eq_symplectizatio
     (hι : ContMDiff J I ∞ ι)
     (hιs : ∀ s, Function.Injective (mfderiv J I ι s)) (hιe : Topology.IsInducing ι)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    (SmoothForm.mpullback ι hι (-θ)).IsContactForm ∧
-      (SmoothForm.mpullback ι hι θ).IsContactForm ∧
-      (∀ s, (SmoothForm.mpullback ι hι θ).reebVectorField s =
-        -(SmoothForm.mpullback ι hι (-θ)).reebVectorField s) ∧
-      ∃ ε : C(S, ℝ), (∀ s, 0 < ε s) ∧ ∃ Φ : PartialDiffeomorph (𝓘(ℝ).prod J) I (ℝ × S) M ∞,
-        Φ.source = {p : ℝ × S | |p.1| < ε p.2} ∧
-        (⇑Φ = fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ∧
-        (∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ (-θ.val) p =
-          (SmoothForm.mpullback ι hι (-θ)).symplectization.val p) ∧
-        (∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ θ.val p =
-          (SmoothForm.mpullback ι hι θ).symplectization.val p) ∧
-        ∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ σ.val p =
-          mextDeriv (SmoothForm.mpullback ι hι (-θ)).symplectization.val p := by
-  have hct : IsRestrictedContactType J σ.val (-θ).val ι :=
-    (isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg hθ).2 ⟨Z, hZ, hZθ, hZι⟩
-  have hα := hct.isContactType.isContactForm_mpullback hσ hι hιs hdim
-  -- In the convention `σ = dθ_D`, `Z` is the Liouville field of `θ_D = -θ`.
+    ∃ ε : C(S, ℝ), (∀ s, 0 < ε s) ∧ ∃ Φ : PartialDiffeomorph (𝓘(ℝ).prod J) I (ℝ × S) M ∞,
+      Φ.source = {p : ℝ × S | |p.1| < ε p.2} ∧
+      (⇑Φ = fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ∧
+      (∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ (-θ.val) p =
+        (SmoothForm.mpullback ι hι (-θ)).symplectization.val p) ∧
+      (∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ θ.val p =
+        (SmoothForm.mpullback ι hι θ).symplectization.val p) ∧
+      ∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ σ.val p =
+        mextDeriv (SmoothForm.mpullback ι hι (-θ)).symplectization.val p := by
+  have hα := isContactForm_mpullback_neg_of_mextDeriv_eq_neg hσ hθ hZ hZθ hZι hι hιs hdim
+  -- In the convention `σ = dθ_D`, `-θ` is a primitive of `σ` and `Z` is its Liouville field.
+  have hdθ : mextDeriv (-θ).val = σ.val := by
+    rw [NegMemClass.coe_neg, mextDeriv_neg, hθ, neg_neg]
   have hZα : (mextDeriv (-θ).val).interior Z = (-θ).val := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, hθ, neg_neg, hZθ]
+    rw [hdθ, NegMemClass.coe_neg, hZθ]
   obtain ⟨ε, hε, Φ, hs, hΦ, hΦα, hΦdα⟩ :=
     exists_continuous_pos_partialDiffeomorph_flowOf_comp hZ hι hdim hZα hα hιe
   have hneg : SmoothForm.mpullback ι hι θ = -SmoothForm.mpullback ι hι (-θ) := by
     rw [map_neg, neg_neg]
-  refine ⟨hα, hneg ▸ SmoothForm.isContactForm_neg_iff.2 hα, fun s ↦ ?_, ε, hε, Φ, hs, hΦ,
-    hΦα, fun p hp ↦ ?_, fun p hp ↦ ?_⟩
-  · rw [hneg, hα.reebVectorField_neg]
+  refine ⟨ε, hε, Φ, hs, hΦ, hΦα, fun p hp ↦ ?_, fun p hp ↦ ?_⟩
   · -- Pullback is linear, and the symplectization form of `-β` is minus that of `β`.
     have h := hΦα p hp
     rw [NegMemClass.coe_neg, map_neg] at h
     rw [hneg, SmoothForm.symplectization_neg, NegMemClass.coe_neg, Pi.neg_apply, ← h,
       Pi.neg_apply, neg_neg]
   · have h := hΦdα p hp
-    rwa [NegMemClass.coe_neg, mextDeriv_neg, hθ, neg_neg] at h
+    rwa [hdθ] at h
 
 end TauCeti
