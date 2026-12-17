@@ -51,8 +51,8 @@ theorem SimplifyingB.le_two_mul {T : ButcherTableau s} (hB : T.SimplifyingB p) :
   have hdeg : (X ^ ν * Lagrange.nodal univ T.c).degree < (p : WithBot ℕ) := by
     rw [degree_mul, degree_X_pow, Lagrange.degree_nodal, card_fin]
     exact_mod_cast (by omega : ν + s < p)
-  have hexact := sum_mul_eval_eq_integral_eval (a := 0) (b := 1) (s := univ) (w := T.b) (v := T.c)
-    (fun q hq ↦ by simpa using simplifyingB_iff.1 hB q hq) hdeg
+  have hexact := sum_mul_eval_eq_integral_eval (a := 0) (b := 1) (μ := MeasureTheory.volume)
+    (s := univ) (w := T.b) (v := T.c) (fun q hq ↦ by simpa using simplifyingB_iff.1 hB q hq) hdeg
   rw [sum_eq_zero fun i hi ↦ by simp [Lagrange.eval_nodal_at_node hi]] at hexact
   simpa [collocationMoment_def, Lagrange.eval_nodal] using hexact.symm
 
