@@ -442,37 +442,6 @@ theorem diffeomorphOfOrbitSubmersion_symm_apply
   obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
   exact ProperSMul.diffeomorphOfOrbitSubmersion_symm_apply 𝓘(ℝ, F) le_rfl p hp hp_surj hfib z
 
-omit [I'.Boundaryless] [ProperSMul G M] [FiniteDimensional ℝ F]
-  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
-/-- The orbit directions of `G_c` on the level are orbit directions of `G`: the inclusion of the
-level is `G_c`-equivariant, and `G_c` acts on `M` through its inclusion into `G`, so the
-differential of the inclusion carries the fundamental vector field of `ξ ∈ Lie(G_c)` to that of
-its image in `𝔤`. -/
-private theorem mfderiv_coe_fundamentalVectorField
-    [ChartedSpace F ((Lie.coadjointRepresentation ℝ I G).stabilizer c)]
-    [ChartedSpace (Fin n → ℝ) (h.levelSubMulAction c)]
-    [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, Fin n → ℝ) ∞ ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-      (h.levelSubMulAction c)]
-    (hGc : ContMDiff 𝓘(ℝ, F) I ∞
-      (Subtype.val : (Lie.coadjointRepresentation ℝ I G).stabilizer c → G))
-    (hi : ContMDiff 𝓘(ℝ, Fin n → ℝ) I' ∞ (Subtype.val : h.levelSubMulAction c → M))
-    (z : h.levelSubMulAction c)
-    (ξ : GroupLieAlgebra 𝓘(ℝ, F) ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) :
-    mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z
-        (fundamentalVectorField 𝓘(ℝ, Fin n → ℝ) ξ z) =
-      fundamentalVectorField I'
-        (((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
-          𝓘(ℝ, F) I ξ) (z : M) := by
-  have h1 := mfderiv_fundamentalVectorField_of_map_smul (I := 𝓘(ℝ, F))
-    (hi.mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, Fin n → ℝ)) (n := ∞)
-      z).mdifferentiableAt (by simp)) (fun g ↦ SubMulAction.val_smul g z) ξ
-  have h2 := MonoidHom.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := I') (M := M)
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype
-    (hGc.mdifferentiableAt (by simp)) (fun k x ↦ Subgroup.smul_def k x) ξ
-  rw [h2]
-  exact h1
-
 omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- **The orbit directions of the stabilizer on the level.** At a point `z` of the level
@@ -508,7 +477,14 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
   have hφ : φ.range = (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule :=
     Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation d
   -- The inclusion carries the generator of `ξ ∈ Lie(G_c)` to the generator of `φ ξ ∈ 𝔤`.
-  have hcomm := h.mfderiv_coe_fundamentalVectorField d.contMDiff_subtypeVal hemb.contMDiff z
+  have hcomm := fun ξ ↦ mfderiv_fundamentalVectorField_of_map_smul_monoidHom (I := 𝓘(ℝ, F))
+    (IR := I) ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype
+    (hemb.contMDiff.mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, Fin n → ℝ)) (n := ∞)
+      z).mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞)
+      (z : M)).mdifferentiableAt (by simp))
+    (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun g ↦ SubMulAction.val_smul g z) ξ
   ext v
   constructor
   · rintro ⟨u, hu, rfl⟩
