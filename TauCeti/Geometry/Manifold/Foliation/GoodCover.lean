@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Foliation.Chart
 public import Mathlib.Topology.Compactness.Paracompact
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Good covers of foliations
@@ -66,27 +65,6 @@ structure IsGoodFoliationCover (F : Foliation I n M k)
   snd_eq_iff : ∀ i j, ∀ x ∈ (φ i).source ∩ (φ j).source, ∀ y ∈ (φ i).source ∩ (φ j).source,
     (φ i x).2 = (φ i y).2 ↔ (φ j x).2 = (φ j y).2
 
-/-- Restrictions of a foliation chart to coordinate balls centred at the image of a given
-point form a neighbourhood basis at that point. -/
-theorem IsFoliationChart.nhds_basis
-    {ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
-    (hψ : F.IsFoliationChart ψ) {x : M} (hx : x ∈ ψ.source) :
-    (𝓝 x).HasBasis (fun φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m ↦
-      F.IsFoliationChart φ ∧ x ∈ φ.source ∧ (∃ r > 0, φ.target = Metric.ball (φ x) r) ∧
-      φ.source ⊆ ψ.source ∧ (φ : M → P × Q) = ψ) (fun φ ↦ φ.source) := by
-  refine (nhds_basis_opens x).to_hasBasis' ?_ fun φ hφ ↦ φ.open_source.mem_nhds hφ.2.1
-  rintro U ⟨hxU, hU⟩
-  have hsrc := ψ.restrOpen_source hU
-  obtain ⟨φ, r, hφ, hxφ, hr, hball, hsub, he⟩ :=
-    F.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (ψ.restrOpen U hU)
-      (fun y hy ↦ by
-        rw [PartialDiffeomorph.coe_restrOpen]
-        exact hψ.map_mfderiv_distribution y ((hsrc ▸ hy) : y ∈ ψ.source ∩ U).1)
-      (x := x) (hsrc ▸ ⟨hx, hxU⟩)
-  rw [hsrc] at hsub
-  exact ⟨φ, ⟨hφ, hxφ, ⟨r, hr, hball⟩, hsub.trans inter_subset_left,
-    he.trans (ψ.coe_restrOpen hU)⟩, hsub.trans inter_subset_right⟩
-
 /- A locally finite family of smaller domains lets us make the two-chart plaque comparison
 simultaneously for every chart that can meet a sufficiently small neighbourhood of x. -/
 private theorem exists_mem_nhds_forall_snd_eq_iff
@@ -134,17 +112,18 @@ theorem exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
     refinement_of_locallyCompact_sigmaCompact_of_nhds_basis fun x ↦
       ((hψ (a x)).nhds_basis (hsub _ (subset_closure (ha x)))).restrict_subset
         (inter_mem (hW x) ((hV _).mem_nhds (ha x)))
-  have hsmall (i) : (φ i).source ⊆ V (a (c i)) := (hφ i).2.trans inter_subset_right
+  simp only [forall_and] at hφ
+  obtain ⟨⟨hfol, hmem, hball, _, hcoe⟩, hres⟩ := hφ
+  have hsmall (i) : (φ i).source ⊆ V (a (c i)) := (hres i).trans inter_subset_right
   have hcl' (i) := (closure_mono (hsmall i)).trans (hcl _)
-  have hcoe (i) : (φ i : M → P × Q) = ψ (a (c i)) := (hφ i).1.2.2.2.2
-  refine ⟨α, countable_univ_iff.mp (hlf.countable_univ fun i ↦ ⟨c i, (hφ i).1.2.1⟩),
-    φ, ⟨fun i ↦ (hφ i).1.1, fun i ↦ ⟨_, (hφ i).1.2.2.1⟩,
+  refine ⟨α, countable_univ_iff.mp (hlf.countable_univ fun i ↦ ⟨c i, hmem i⟩),
+    φ, ⟨hfol, fun i ↦ ⟨_, hball i⟩,
       fun i ↦ ⟨_, hψ _, (hcl' i).trans (hKψ _), fun y _ ↦ congrFun (hcoe i) y⟩, hcover, hlf, ?_⟩,
     fun i ↦ (hK _).of_isClosed_subset isClosed_closure (hcl' i)⟩
   intro i j x hx y hy
   rw [hcoe i, hcoe j]
-  exact he (c i) (a (c j)) x ⟨((hφ i).2 hx.1).1, hsmall j hx.2⟩
-    y ⟨((hφ i).2 hy.1).1, hsmall j hy.2⟩
+  exact he (c i) (a (c j)) x ⟨(hres i hx.1).1, hsmall j hx.2⟩
+    y ⟨(hres i hy.1).1, hsmall j hy.2⟩
 
 namespace IsGoodFoliationCover
 
@@ -179,14 +158,15 @@ private theorem exists_transitionFun (i j : α) :
   have hinv : φ i ((φ i).symm (s v)) = s v := (φ i).right_inv hvt
   simpa only [Function.comp_apply, hinv] using he _ hv
 
+private theorem isOpen_snd_image_source_inter (i : α) {S : Set M} (hS : IsOpen S) :
+    IsOpen ((Prod.snd ∘ φ i) '' ((φ i).source ∩ S)) := by
+  rw [Set.image_comp]
+  exact isOpenMap_snd _ ((φ i).toOpenPartialHomeomorph.isOpen_image_source_inter hS)
+
 /-- The transverse transition from chart `i` to chart `j` sends each plaque meeting the overlap
 to the unique plaque of `j` that it meets. It has the regularity of the charts. -/
 def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
     PartialDiffeomorph 𝓘(ℝ, Q) 𝓘(ℝ, Q) Q Q m := by
-  have ho (a b : α) : IsOpen ((Prod.snd ∘ φ a) '' ((φ a).source ∩ (φ b).source)) := by
-    rw [Set.image_comp]
-    exact isOpenMap_snd _ ((φ a).toOpenPartialHomeomorph.isOpen_image_source_inter
-      (φ b).open_source)
   let f := (h.exists_transitionFun i j).choose
   let g := (h.exists_transitionFun j i).choose
   have hf := (h.exists_transitionFun i j).choose_spec
@@ -200,8 +180,8 @@ def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
       map_target' := ?_
       left_inv' := ?_
       right_inv' := ?_
-      open_source := ho i j
-      open_target := ho j i
+      open_source := isOpen_snd_image_source_inter i (φ j).open_source
+      open_target := isOpen_snd_image_source_inter j (φ i).open_source
       contMDiffOn_toFun := hf.2
       contMDiffOn_invFun := hg.2 }
   · rintro _ ⟨x, hx, rfl⟩
@@ -261,10 +241,8 @@ coordinate of each point of a triple overlap. -/
 theorem transition_comp_eventuallyEq {i j l : α} {x : M}
     (hi : x ∈ (φ i).source) (hj : x ∈ (φ j).source) (hl : x ∈ (φ l).source) :
     h.transition j l ∘ h.transition i j =ᶠ[𝓝 (φ i x).2] h.transition i l := by
-  have hopen : IsOpen ((Prod.snd ∘ φ i) '' ((φ i).source ∩ ((φ j).source ∩ (φ l).source))) := by
-    rw [Set.image_comp]
-    exact isOpenMap_snd _ ((φ i).toOpenPartialHomeomorph.isOpen_image_source_inter
-      ((φ j).open_source.inter (φ l).open_source))
+  have hopen := isOpen_snd_image_source_inter (φ := φ) i
+    ((φ j).open_source.inter (φ l).open_source)
   filter_upwards [hopen.mem_nhds (x := (φ i x).2) ⟨x, ⟨hi, hj, hl⟩, rfl⟩]
   rintro _ ⟨y, ⟨hyi, hyj, hyl⟩, rfl⟩
   simp [hyi, hyj, hyl]

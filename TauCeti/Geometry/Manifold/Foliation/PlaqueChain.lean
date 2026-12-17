@@ -86,9 +86,8 @@ theorem exists_transitionChain_of_isSliding (hm : m ≠ 0) (hs : F.IsSliding ι�
     refine ⟨b :: l, ?_⟩
     filter_upwards [hs.eventually_apply_mem t ((φ a).open_source.mem_nhds ha),
       hs.eventually_apply_mem t ((φ b).open_source.mem_nhds hb), hl] with z hza hzb hz
-    rw [h.transitionChain_cons, PartialDiffeomorph.trans_source, PartialDiffeomorph.coe_trans,
-      mem_inter_iff, mem_preimage, Function.comp_apply, h.transition_apply hza hzb]
-    exact ⟨⟨h.snd_mem_transition_source hza hzb, hz.1⟩, hz.2⟩
+    simpa [PartialDiffeomorph.trans_source, PartialDiffeomorph.coe_trans, hza, hzb, and_assoc]
+      using And.intro (h.snd_mem_transition_source hza hzb) hz
   have hloc : IsLocallyConstant B := (IsLocallyConstant.iff_eventually_eq B).mpr fun t ↦ by
     obtain ⟨a, ha⟩ := iUnion_eq_univ_iff.mp h.iUnion_source (γ t)
     have hc : Continuous (fun u : unitInterval ↦ γ u) :=
@@ -174,7 +173,9 @@ private theorem exists_isSliding_to_overlap (hm : 1 ≤ m)
   have hj : σ z₀ ∈ (φ j).source := hxσ ▸ hx.2
   have heq : ∀ᶠ z in 𝓝 z₀, σ z ∈ (φ i).source ∧ (φ i (σ z)).2 = (φ i (ι₀ z)).2 := by
     filter_upwards [ht] with z hz
-    exact ⟨(φ i).map_target hz, (congrArg Prod.snd ((φ i).right_inv hz) : (φ i (σ z)).2 = (s z).2)⟩
+    refine ⟨(φ i).map_target hz, ?_⟩
+    simpa only [σ, Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv, s] using
+      congrArg Prod.snd ((φ i).right_inv hz)
   refine ⟨σ, h.exists_isSliding_in_chart (i := i) hm h₀ hσ ?_, hσ, hj, ?_⟩
   · filter_upwards [hi', heq] with z hz hez
     exact ⟨hz, hez.1, hez.2.symm⟩
