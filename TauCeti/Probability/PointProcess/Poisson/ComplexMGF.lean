@@ -9,7 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.MeasureTheory.Integral.BoundedSupport
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
@@ -161,11 +161,12 @@ private theorem IsPoissonRandomMeasure.tendsto_complexMGF_integral
     ((h.hasLaw_toReal hS hΛS).integrable_exp_mul_map_cast_poissonMeasure (‖z‖ * c))
     (fun k ↦ ?_) ?_
   · filter_upwards [h.ae_lt_top hS hΛS] with ω hω
-    exact norm_cexp_mul_integral_le hω (hsc k) (hsS k) z
+    exact MeasureTheory.norm_cexp_mul_integral_le hω (hsc k) (hsS k) z
   · -- Where `N(S)` is finite, `∫ s k dN → ∫ f dN` by bounded convergence against `N ω`.
     filter_upwards [h.ae_lt_top hS hΛS] with ω hω
     exact ((continuous_ofReal.tendsto _).const_mul z).cexp.comp
-      (tendsto_integral_of_norm_le_of_support_subset (fun k ↦ (hs k).aestronglyMeasurable) hω
+      (MeasureTheory.tendsto_integral_of_norm_le_of_support_subset
+        (fun k ↦ (hs k).aestronglyMeasurable) hω
         (fun k x ↦ (Real.norm_eq_abs _).trans_le (hsc k x)) hsS (.of_forall hlim))
 
 variable {f : X → ℝ} {C : ℝ}
@@ -180,7 +181,7 @@ theorem IsPoissonRandomMeasure.integrable_cexp_mul_integral (h : IsPoissonRandom
     ((h.hasLaw_toReal hS hsupp).integrable_exp_mul_map_cast_poissonMeasure (‖z‖ * C))
     (h.aestronglyMeasurable_cexp_mul_integral hf z) ?_
   filter_upwards [h.ae_lt_top hS hsupp] with ω hω
-  exact norm_cexp_mul_integral_le hω hC subset_rfl z
+  exact MeasureTheory.norm_cexp_mul_integral_le hω hC subset_rfl z
 
 /-- **The finite-window formula.** For a Poisson random measure `N` with intensity `Λ` and a
 measurable `f` bounded by `C` whose support has finite intensity, the complex moment-generating
@@ -201,7 +202,7 @@ theorem IsPoissonRandomMeasure.complexMGF_integral (h : IsPoissonRandomMeasure P
   refine tendsto_nhds_unique (h.tendsto_complexMGF_integral (fun k ↦ (s k).measurable) hS hsupp
     hsC hsS hlim z) ?_
   simp_rw [hk]
-  exact (continuous_exp.tendsto _).comp (tendsto_integral_cexp_mul_sub_one
+  exact (continuous_exp.tendsto _).comp (MeasureTheory.tendsto_integral_cexp_mul_sub_one
     (fun k ↦ (s k).aestronglyMeasurable) hsupp hsC hsS (.of_forall hlim) z)
 
 /-- **The finite-window formula, real form.** For a Poisson random measure `N` with intensity `Λ`
