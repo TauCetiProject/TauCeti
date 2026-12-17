@@ -23,6 +23,8 @@ eigenvalues sum to the identity, and `Aʰ = ∑_μ μʰ P_μ`.
 
 * `Matrix.IsHermitian.starProjection_eigenspace_toEuclideanLin_apply`: the projection onto the
   eigenspace of `μ`, in the orthonormal eigenvector basis.
+* `Matrix.IsHermitian.toEuclideanLin_sum_vecMulVec_eigenvectorBasis`: the matrix `∑ vᵢ vᵢᴴ`, over
+  the eigenvector basis vectors with eigenvalue `μ`, is the matrix of the projection.
 * `Matrix.IsHermitian.sum_starProjection_eigenspace_toEuclideanLin_apply`: resolution of the
   identity, `∑_μ P_μ v = v`, over any finset containing every eigenvalue.
 * `Matrix.IsHermitian.toEuclideanLin_pow_apply_eq_sum`: spectral decomposition of the powers,
@@ -50,6 +52,22 @@ theorem starProjection_eigenspace_toEuclideanLin_apply (hA : A.IsHermitian) (μ 
   simp only [hA.eigenvectorBasis.repr_starProjection_eigenspace_apply_of_eigenbasis
       hA.toEuclideanLin_eigenvectorBasis, RCLike.ofReal_inj, ite_smul, zero_smul,
     OrthonormalBasis.repr_apply_apply]
+
+/-- The matrix `∑ vᵢ vᵢᴴ`, over the vectors `vᵢ` of the orthonormal eigenvector basis with
+eigenvalue `μ`, is the matrix of the orthogonal projection onto the eigenspace of `μ`. -/
+theorem toEuclideanLin_sum_vecMulVec_eigenvectorBasis (hA : A.IsHermitian) (μ : ℝ) :
+    toEuclideanLin (∑ i with hA.eigenvalues i = μ,
+        vecMulVec ⇑(hA.eigenvectorBasis i) (star ⇑(hA.eigenvectorBasis i))) =
+      ((eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection :
+        EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, hA.starProjection_eigenspace_toEuclideanLin_apply]
+  ext x
+  simp only [toLpLin_apply, mulVec, dotProduct, Matrix.sum_apply, vecMulVec_apply,
+    EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply,
+    Pi.smul_apply, smul_eq_mul, Pi.star_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
 
 /-- **Resolution of the identity.** A vector is the sum of its orthogonal projections onto the
 eigenspaces of a Hermitian matrix, over any finset of reals containing every eigenvalue. -/

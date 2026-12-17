@@ -21,10 +21,10 @@ variable {α β : Type*} {r : α → α → Prop} {s : β → β → Prop}
 
 /-- The equivalence underlying `f.symm` is the inverse of the one underlying `f`. -/
 @[simp]
-theorem symm_toEquiv (f : r ≃r s) : f.symm.toEquiv = f.toEquiv.symm := (rfl)
+theorem toEquiv_symm (f : r ≃r s) : f.symm.toEquiv = f.toEquiv.symm := (rfl)
 
 /-- The inverse of the equivalence underlying `f` is `f.symm` as a function. -/
 @[simp]
-theorem coe_toEquiv_symm (f : r ≃r s) : (f.toEquiv.symm : β → α) = f.symm := (rfl)
+theorem coe_symm_toEquiv (f : r ≃r s) : (f.toEquiv.symm : β → α) = f.symm := (rfl)
 
 end RelIso

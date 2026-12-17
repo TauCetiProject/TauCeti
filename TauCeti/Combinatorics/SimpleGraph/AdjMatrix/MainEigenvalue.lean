@@ -191,30 +191,26 @@ the real adjacency matrix whose eigenvalue is `θ` (the zero matrix when `θ` is
 eigenvalue). By `SimpleGraph.toEuclideanLin_adjEigenspaceProjection` it is the matrix of the
 orthogonal projection `P_θ` onto the `θ`-eigenspace. -/
 noncomputable def adjEigenspaceProjection (θ : ℝ) : Matrix V V ℝ :=
-  fun x y ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ),
-    (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i x *
-      (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i y
+  ∑ i with (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ,
+    vecMulVec ⇑((G.isHermitian_adjMatrix ℝ).eigenvectorBasis i)
+      ⇑((G.isHermitian_adjMatrix ℝ).eigenvectorBasis i)
 
 /-- The entries of `SimpleGraph.adjEigenspaceProjection`. -/
 theorem adjEigenspaceProjection_apply (θ : ℝ) (x y : V) :
     G.adjEigenspaceProjection θ x y =
       ∑ i with (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ,
         (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i x *
-          (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i y := (rfl)
+          (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i y := by
+  simp [adjEigenspaceProjection, Matrix.sum_apply, vecMulVec_apply]
 
 /-- **The eigenspace projection.** `adjEigenspaceProjection θ` is the matrix of the orthogonal
 projection onto `adjEigenspace θ`, a map that involves no choice of eigenvector basis. -/
 theorem toEuclideanLin_adjEigenspaceProjection (θ : ℝ) :
     toEuclideanLin (G.adjEigenspaceProjection θ) =
       ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) := by
-  refine LinearMap.ext fun v ↦ ?_
-  rw [ContinuousLinearMap.coe_coe, starProjection_adjEigenspace_apply]
-  ext x
-  simp only [toLpLin_apply, mulVec, dotProduct, adjEigenspaceProjection_apply,
-    EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply,
-    Pi.smul_apply, smul_eq_mul, star_trivial, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [adjEigenspaceProjection, adjEigenspace_def]
+  simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq] using
+    (G.isHermitian_adjMatrix ℝ).toEuclideanLin_sum_vecMulVec_eigenvectorBasis θ
 
 /-- The matrix `adjEigenspaceProjection θ` is zero when `θ` is not an adjacency eigenvalue. -/
 theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : θ ∉ G.adjSpectrum) :
@@ -414,7 +410,7 @@ theorem card_filter_isMainEigenvalue_eq_one_iff [Nonempty V] [DecidablePred G.Is
 theorem Iso.piLpCongrLeft_mem_adjEigenspace (φ : G ≃g G) {v : EuclideanSpace ℝ V}
     (hv : v ∈ G.adjEigenspace θ) :
     LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv v ∈ G.adjEigenspace θ := by
-  rw [mem_adjEigenspace_iff, LinearIsometryEquiv.ofLp_piLpCongrLeft, RelIso.coe_toEquiv_symm]
+  rw [mem_adjEigenspace_iff, LinearIsometryEquiv.ofLp_piLpCongrLeft, RelIso.coe_symm_toEquiv]
   exact G.adjMatrix_mulVec_comp_symm φ (mem_adjEigenspace_iff.mp hv)
 
 /-- An automorphism of `G` maps each eigenspace of the adjacency matrix onto itself. -/
@@ -426,7 +422,7 @@ theorem Iso.map_piLpCongrLeft_adjEigenspace (φ : G ≃g G) (θ : ℝ) :
     φ.piLpCongrLeft_mem_adjEigenspace hv) fun w hw ↦
       ⟨(LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).symm w, ?_,
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).apply_symm_apply w⟩
-  rw [LinearIsometryEquiv.piLpCongrLeft_symm, ← RelIso.symm_toEquiv]
+  rw [LinearIsometryEquiv.piLpCongrLeft_symm, ← RelIso.toEquiv_symm]
   exact φ.symm.piLpCongrLeft_mem_adjEigenspace hw
 
 /-- The orthogonal projection onto an eigenspace of the adjacency matrix commutes with the
