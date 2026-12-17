@@ -35,7 +35,9 @@ maps exactly the maximal ideal of `ℤ_[p]` into the open unit ball
 (`PadicInt.norm_coe_ringHom_lt_one_iff`); together with the norm bound, this is the hypothesis under
 which formal and normed Weierstrass degrees over `ℤ_[p]` are compared. A `ℚ_[p]`-linear form bounded
 by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
-(`PadicInt.norm_apply_le_of_mem_span_subring`).
+(`PadicInt.norm_apply_le_of_mem_span_subring`). The image of `ℤ_[p]` is a neighbourhood of zero in
+`ℚ_[p]` (`PadicInt.range_algebraMap_mem_nhds_zero`), and `0` is a limit of the powers of `p`
+(`PadicInt.zero_mem_closure_algebraMap_image_powers`).
 
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
@@ -164,6 +166,17 @@ embedding. -/
 theorem isEmbedding_algebraMap : Topology.IsEmbedding (algebraMap ℤ_[p] ℚ_[p]) := by
   rw [algebraMap_eq_coe_ringHom]
   exact isEmbedding_coe_ringHom
+
+/-- The image of `ℤ_[p]` is a neighbourhood of zero in `ℚ_[p]`. -/
+theorem range_algebraMap_mem_nhds_zero :
+    Set.range (algebraMap ℤ_[p] ℚ_[p]) ∈ nhds (0 : ℚ_[p]) :=
+  isOpenEmbedding_coe.isOpen_range.mem_nhds ⟨0, by simp⟩
+
+/-- `0` is a limit of powers of `p` in `ℚ_[p]`. -/
+theorem zero_mem_closure_algebraMap_image_powers :
+    (0 : ℚ_[p]) ∈ closure (algebraMap ℤ_[p] ℚ_[p] '' Submonoid.powers (p : ℤ_[p])) :=
+  mem_closure_of_tendsto (tendsto_pow_atTop_nhds_zero_of_norm_lt_one Padic.norm_p_lt_one)
+    (Filter.Eventually.of_forall fun n ↦ ⟨(p : ℤ_[p]) ^ n, ⟨n, rfl⟩, by simp⟩)
 
 /-- A `ℚ_[p]`-linear form whose values on a set `s` have absolute value at most `r` has values of
 absolute value at most `r` on the whole `ℤ_[p]`-span of `s`, by the ultrametric inequality. -/
