@@ -191,6 +191,18 @@ theorem ConnectedComponent.coe_vertsFinset_subset {V : Type*} [Finite V] {s : Se
   rw [coe_vertsFinset]
   exact Subtype.coe_image_subset _ _
 
+/-- The vertices of a component of a graph on a finset `s` lie in `s`, as an inclusion of
+finsets. -/
+theorem ConnectedComponent.vertsFinset_subset {V : Type*} [Finite V] {s : Finset V}
+    {H : SimpleGraph (s : Set V)} (c : H.ConnectedComponent) : c.vertsFinset ⊆ s :=
+  Finset.coe_subset.mp c.coe_vertsFinset_subset
+
+/-- The number of vertices in `c.vertsFinset` is the size of the support of `c`. -/
+theorem ConnectedComponent.card_vertsFinset {V : Type*} [Finite V] {s : Set V}
+    {H : SimpleGraph s} (c : H.ConnectedComponent) : c.vertsFinset.card = c.supp.ncard := by
+  rw [← Set.ncard_coe_finset, coe_vertsFinset,
+    Set.ncard_image_of_injective _ Subtype.val_injective]
+
 /-- A vertex of `s` outside a component `c` of the subgraph induced on `s` has no `G`-neighbour
 in `c`. -/
 theorem ConnectedComponent.not_adj_of_mem_vertsFinset {V : Type*} [Finite V] {G : SimpleGraph V}

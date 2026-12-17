@@ -76,11 +76,8 @@ theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOf
       (Adj.reachable (by simpa [H, haU, hbU] using hadj.symm))⟩)
   -- An odd component has at least three pairs in its edge boundary.
   have h3le (c) (hc : c ∈ H.coe.oddComponents) : 3 ≤ #(G.edgeBoundary (S c)) := by
-    have hcoe : (S c : Set V) = Subtype.val '' c.supp := c.coe_vertsFinset
-    have hcard : #(S c) = c.supp.ncard := by
-      rw [← Set.ncard_coe_finset, hcoe, Set.ncard_image_of_injective _ Subtype.val_injective]
     refine three_le_card_edgeBoundary_of_odd_degree (fun v _ ↦ by convert hodd v) hb ?_
-    simpa only [oddComponents, Set.mem_ofPred_eq, hcard] using hc
+    simpa only [oddComponents, Set.mem_ofPred_eq, S, ConnectedComponent.card_vertsFinset] using hc
   have hdisj : (H.coe.oddComponents.toFinset : Set _).PairwiseDisjoint
       fun c ↦ G.edgeBoundary (S c) := by
     intro c _ d _ hcd
