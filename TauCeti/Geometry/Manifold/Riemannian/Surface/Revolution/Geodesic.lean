@@ -67,6 +67,26 @@ variable {f g : ℝ → ℝ} {U : Opens P}
 
 include hmetric
 
+/-- A Riemannian metric given by the first fundamental form forces a nonzero radius and a regular
+profile at every point of the coordinate domain. -/
+theorem radius_ne_zero_and_profileSpeedSq_pos (p : U) :
+    f p.val.2 ≠ 0 ∧ 0 < profileSpeedSq f g p.val.2 := by
+  let e := (tangentSpaceOpenEquiv (I := IP) p).trans (NormedSpace.fromTangentSpace p.val)
+  have hp (w : P) (hw : w ≠ 0) : 0 < metric f g p.val w w := by
+    have hne : e.symm w ≠ 0 := by simpa using hw
+    have h := real_inner_self_pos.mpr hne
+    rw [hmetric] at h
+    have he : NormedSpace.fromTangentSpace p.val
+        (tangentSpaceOpenEquiv (I := IP) p (e.symm w)) = w := e.apply_symm_apply w
+    rwa [he] at h
+  have h₁ := hp (1, 0) (by norm_num)
+  have h₂ := hp (0, 1) (by norm_num)
+  simp only [metric_apply] at h₁ h₂
+  constructor
+  · intro hz
+    simp [hz] at h₁
+  · simpa using h₂
+
 /-- The Euclidean speed of the immersed curve equals its native Riemannian speed. -/
 theorem norm_derivWithin_parametrization_eq {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
     (hf : DifferentiableAt ℝ f (γ t).val.2) (hg : DifferentiableAt ℝ g (γ t).val.2)
@@ -121,23 +141,7 @@ theorem isGeodesicCurveOn_iff {γ : ℝ → U} {s : Set ℝ} (hs : UniqueDiffOn 
         (deriv f (c t).2 * deriv (deriv f) (c t).2 +
             deriv g (c t).2 * deriv (deriv g) (c t).2) / profileSpeedSq f g (c t).2 *
           (derivWithin c s t).2 ^ 2 = 0 := by
-  have hregular (p : U) : f p.val.2 ≠ 0 ∧ 0 < profileSpeedSq f g p.val.2 := by
-    let e := (tangentSpaceOpenEquiv (I := IP) p).trans
-      (NormedSpace.fromTangentSpace p.val)
-    have hp (w : P) (hw : w ≠ 0) : 0 < metric f g p.val w w := by
-      have hne : e.symm w ≠ 0 := by simpa using hw
-      have h := real_inner_self_pos.mpr hne
-      rw [hmetric] at h
-      have he : NormedSpace.fromTangentSpace p.val
-          (tangentSpaceOpenEquiv (I := IP) p (e.symm w)) = w := e.apply_symm_apply w
-      rwa [he] at h
-    have h₁ := hp (1, 0) (by norm_num)
-    have h₂ := hp (0, 1) (by norm_num)
-    simp only [metric_apply] at h₁ h₂
-    constructor
-    · intro hz
-      simp [hz] at h₁
-    · simpa using h₂
+  have hregular := radius_ne_zero_and_profileSpeedSq_pos hmetric
   rw [isGeodesicCurveOn_iff_christoffelSecondKind hmetric hs]
   apply and_congr_right
   intro _
