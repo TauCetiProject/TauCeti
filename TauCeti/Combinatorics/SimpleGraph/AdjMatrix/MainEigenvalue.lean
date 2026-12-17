@@ -154,16 +154,6 @@ theorem adjEigenspace_ne_bot_iff {θ : ℝ} : G.adjEigenspace θ ≠ ⊥ ↔ θ 
   rw [mem_adjSpectrum_iff, ← spectrum_toLpLin 2, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, adjEigenspace_def]
 
-/-- The orthogonal projection onto the `θ`-eigenspace of the adjacency matrix, in Mathlib's
-orthonormal eigenvector basis: it keeps the components along the basis vectors with eigenvalue
-`θ`. -/
-theorem starProjection_adjEigenspace_apply (θ : ℝ) (v : EuclideanSpace ℝ V) :
-    (G.adjEigenspace θ).starProjection v =
-      ∑ i with (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ,
-        inner ℝ ((G.isHermitian_adjMatrix ℝ).eigenvectorBasis i) v •
-          (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i :=
-  (G.isHermitian_adjMatrix ℝ).starProjection_eigenspace_toEuclideanLin_apply θ v
-
 /-- Every eigenvalue of the real adjacency matrix, in Mathlib's enumeration indexed by the
 vertices, lies in the adjacency spectrum. -/
 theorem eigenvalues_mem_adjSpectrum (x : V) :
@@ -371,7 +361,7 @@ theorem sum_mainAngle_sq [Nonempty V] : ∑ θ ∈ G.adjSpectrum.toFinset, G.mai
 
 variable {G}
 
-/-- The all-ones vector is an eigenvector for `θ` exactly when every vertex has degree `θ`. -/
+/-- The all-ones vector lies in the `θ`-eigenspace exactly when every vertex has degree `θ`. -/
 theorem onesVec_mem_adjEigenspace_iff :
     onesVec ∈ G.adjEigenspace θ ↔ ∀ x, (G.degree x : ℝ) = θ := by
   simp [mem_adjEigenspace_iff, funext_iff]

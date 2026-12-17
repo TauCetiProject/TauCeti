@@ -74,9 +74,9 @@ eigenspaces of a Hermitian matrix, over any finset of reals containing every eig
 theorem sum_starProjection_eigenspace_toEuclideanLin_apply (hA : A.IsHermitian) {s : Finset ℝ}
     (hs : ∀ i, hA.eigenvalues i ∈ s) (v : EuclideanSpace 𝕜 ι) :
     ∑ μ ∈ s, (eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v = v := by
-  simp_rw [hA.starProjection_eigenspace_toEuclideanLin_apply]
-  rw [Finset.sum_fiberwise_of_maps_to fun i _ ↦ hs i]
-  exact hA.eigenvectorBasis.sum_repr' v
+  simpa [Finset.sum_image fun _ _ _ _ h ↦ RCLike.ofReal_injective h] using
+    hA.eigenvectorBasis.sum_starProjection_eigenspace_apply_of_eigenbasis
+      hA.toEuclideanLin_eigenvectorBasis (fun i ↦ Finset.mem_image_of_mem _ (hs i)) v
 
 /-- **Spectral decomposition of the powers of a Hermitian matrix.** `Aʰ v = ∑ μʰ • P_μ v`, where
 `P_μ` is the orthogonal projection onto the eigenspace of `μ`, over any finset of reals containing
@@ -85,11 +85,8 @@ theorem toEuclideanLin_pow_apply_eq_sum (hA : A.IsHermitian) {s : Finset ℝ}
     (hs : ∀ i, hA.eigenvalues i ∈ s) (h : ℕ) (v : EuclideanSpace 𝕜 ι) :
     toEuclideanLin (A ^ h) v =
       ∑ μ ∈ s, (μ : 𝕜) ^ h • (eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v := by
-  conv_lhs => rw [← hA.sum_starProjection_eigenspace_toEuclideanLin_apply hs v, map_sum]
-  refine Finset.sum_congr rfl fun μ _ ↦ ?_
-  rw [toLpLin_pow]
-  rcases eq_or_ne ((eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v) 0 with h0 | h0
-  · rw [h0, map_zero, smul_zero]
-  · exact (hasEigenvector_iff.mpr ⟨Submodule.starProjection_apply_mem _ v, h0⟩).pow_apply h
+  simpa [toLpLin_pow, Finset.sum_image fun _ _ _ _ h ↦ RCLike.ofReal_injective h] using
+    hA.eigenvectorBasis.pow_apply_eq_sum_starProjection_eigenspace_of_eigenbasis
+      hA.toEuclideanLin_eigenvectorBasis (fun i ↦ Finset.mem_image_of_mem _ (hs i)) h v
 
 end Matrix.IsHermitian
