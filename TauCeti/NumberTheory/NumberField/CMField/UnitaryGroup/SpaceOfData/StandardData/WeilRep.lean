@@ -104,13 +104,12 @@ theorem dataWeilRep_ofFinite_mem_standardData_padic {F : Type*} [NormedField F]
         (not_not.1 hw) i j
   have hΔ : ((NormedField.valuation (K := F)).comap ι)
       (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ ≤ 1 := by
-    have hnorm : ‖ι (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)‖ = 1 :=
-      W.norm_map_finMultiplier_eq_one p ι fun v hv i j ↦ by
+    have hnorm : ‖ι (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)‖₊ = 1 :=
+      NNReal.coe_eq_one.1 <| W.norm_map_finMultiplier_eq_one p ι fun v hv i j ↦ by
         simpa only [Subgroup.coe_inv] using
           finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn
             (inv_mem hg) hv i j
-    rw [Valuation.comap_apply, map_inv₀, map_inv₀, NormedField.valuation_apply]
-    simp only [← NNReal.coe_le_coe, NNReal.coe_inv, coe_nnNorm, NNReal.coe_one, hnorm, inv_one,
+    simp only [Valuation.comap_apply, NormedField.valuation_apply, map_inv₀, hnorm, inv_one,
       le_refl]
   exact W.dataWeilRep_ofFinite_mem_standardData h₄ h₇ hgM hΔ hf
 

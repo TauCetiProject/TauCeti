@@ -318,10 +318,22 @@ theorem dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum
       (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ := by
     rw [W.finMultiplier_coe_inv, Complex.ofReal_pow, ← Complex.mul_conj',
       div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
-  rw [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite, map_smul,
-    W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g hr, hcoeff, smul_comm, map_smul,
-    smul_finsum]
-  simp only [map_smul]
+  calc W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.finHeisenbergOp s x (c • W.dataVacuum s))
+      = W.finHeisenbergOp s (g • x)
+          (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (c • W.dataVacuum s)) := by
+        rw [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite]
+    _ = W.finHeisenbergOp s (g • x)
+          (c • ((W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ •
+            ∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s))) := by
+        rw [map_smul, W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g hr, hcoeff]
+    _ = (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ • W.finHeisenbergOp s (g • x)
+          (c • ∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s)) := by
+        rw [smul_comm c, map_smul]
+    _ = (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ • W.finHeisenbergOp s (g • x)
+          (∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (c • W.dataVacuum s)) := by
+        congr 2
+        simp only [smul_finsum, map_smul]
 
 /-! ### The finite part -/
 

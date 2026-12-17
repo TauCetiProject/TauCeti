@@ -216,22 +216,25 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
   have hf (x : 𝔸ᶠ[E]) : f x = x v := IsDedekindDomain.FiniteAdeleRing.proj_apply v x
   have hproj : ∀ x ∈ integralAdeles (𝓞 E) E, f x ∈ O_v := fun x hx ↦ by
     rw [hf]
-    exact (mem_integralAdeles.1 hx) v
+    exact mem_subalgebraOfSubring.2
+      ((ValuationSubring.mem_toSubring _ _).2 ((mem_integralAdeles.1 hx) v))
   have hsat := hu.map (S' := O_v) f hproj
   have hone := isSaturating_one_of_mem (S := O_v) (g := map f g)
     (Subalgebra.mem_matrix.2 fun i j ↦ by
       rw [val_map_apply, Matrix.map_apply, hf]
-      exact hg i j)
+      exact mem_subalgebraOfSubring.2 ((ValuationSubring.mem_toSubring _ _).2 (hg i j)))
   obtain ⟨k, hk⟩ := hone.exists_eq_mul_map hsat
   rw [one_mul] at hk
-  have hdet : ((det u : 𝔸ᶠ[E]) v) = ((det k : O_v) : v.adicCompletion E) := by
-    have h := congrArg (fun M : GL n (v.adicCompletion E) ↦ (det M : v.adicCompletion E)) hk
-    rw [val_det_map, val_det_map, hf, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Subalgebra.coe_val] at h
-    exact h
+  have hdet : (det u : 𝔸ᶠ[E]) v = O_v.val.toRingHom (det k) := by
+    simpa only [val_det_map, hf] using
+      congrArg (fun M : GL n (v.adicCompletion E) ↦ (det M : v.adicCompletion E)) hk
+  let e : O_v →+* v.adicCompletionIntegers E :=
+    O_v.val.toRingHom.codRestrict (v.adicCompletionIntegers E) fun x ↦
+      (ValuationSubring.mem_toSubring _ _).1 (mem_subalgebraOfSubring.1 x.property)
   rw [hdet]
-  exact Valuation.Integers.one_of_isUnit' (R := v.adicCompletion E) (v := Valued.v)
-    (det k).isUnit fun x ↦ x.property
+  simpa only [e, RingHom.codRestrict_apply] using
+    IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1
+      ((det k).isUnit.map e)
 
 /-- **Bi-invariance.** `Δ(k g k') = Δ(g)` for `k`, `k' ∈ GL_n(Ô)`. -/
 theorem glMultiplier_map_mul_mul_map (k k' : GL n (integralAdeles (𝓞 E) E)) (g : GL n 𝔸ᶠ[E]) :

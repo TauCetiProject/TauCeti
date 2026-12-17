@@ -117,7 +117,8 @@ theorem entry_mem_adicCompletionIntegers_of_mem_integralOn {A : Set (HeightOneSp
         w.adicCompletionIntegers E := by
   obtain ⟨u, hu⟩ := mem_integralOn_iff.1 hg w hw
   rw [← proj_apply w g i j, ← hu]
-  exact (u.val i j).property
+  simpa only [GeneralLinearGroup.val_map_apply, Matrix.map_apply,
+    ValuationSubring.subtype_apply] using (u.val i j).property
 
 /-- The level at a larger set of places is smaller. -/
 theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦
