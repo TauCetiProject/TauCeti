@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Integral.Exp.BoundedIntegrand
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
