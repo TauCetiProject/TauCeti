@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.Regular
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
+import TauCeti.LinearAlgebra.SymmetricAlgebra.RegularSequence
 
 /-!
 # The Koszul complex with coefficients in an algebra
@@ -95,11 +95,8 @@ theorem baseChangeKoszulDifferential_tmul_ιMulti (k : ℕ) (a : A) (v : Fin (k 
     (i.removeNth v)
   rw [Finset.prod_const_one] at h
   have h₀ : (i.removeNth fun j ↦ (1 : A) ⊗ₜ[R] v j) = fun j ↦ (1 : A) ⊗ₜ[R] i.removeNth v j := rfl
-  rw [h₀, h, TensorProduct.smul_tmul', smul_eq_mul, mul_one, ← Int.cast_smul_eq_zsmul A,
-    TensorProduct.smul_tmul', smul_eq_mul]
-  congr 1
-  push_cast
-  ring
+  rw [h₀, h]
+  simp [TensorProduct.smul_tmul', mul_left_comm]
 
 /-- The Koszul differential with coefficients in `A` squares to zero. -/
 @[simp]
