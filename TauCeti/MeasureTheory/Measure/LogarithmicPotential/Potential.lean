@@ -167,6 +167,24 @@ private theorem lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add
   exact (continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hlin
     EReal.coe_ennreal_strictMono.monotone).ereal_add lowerSemicontinuous_const
 
+omit [OpensMeasurableSpace X] [SecondCountableTopology X] in
+/-- On a unit ball around `x₀`, the logarithmic potential of a probability measure carried by a
+bounded set `K` equals the single shifted lower integral at level `-diam (K ∪ ball x₀ 1)`. -/
+private theorem logPotential_eq_lintegral_sub_add_of_mem_ball {K : Set X}
+    (hK : Bornology.IsBounded K) {x₀ x : X} (hx : x ∈ Metric.ball x₀ 1)
+    {μ : ProbabilityMeasure X} (hμ : (μ : Measure X) Kᶜ = 0) :
+    μ.logPotential x =
+      ((∫⁻ w, (-ENNReal.log (edist x w) -
+          ((-Metric.diam (K ∪ Metric.ball x₀ 1) : ℝ) : EReal)).toENNReal
+        ∂(μ : Measure X) : ℝ≥0∞) : EReal) +
+        ((-Metric.diam (K ∪ Metric.ball x₀ 1) : ℝ) : EReal) := by
+  have hB : Bornology.IsBounded (K ∪ Metric.ball x₀ 1) :=
+    hK.union (Metric.isBounded_ball (x := x₀) (r := 1))
+  have hae : ∀ᵐ w ∂(μ : Measure X),
+      ((-Metric.diam (K ∪ Metric.ball x₀ 1) : ℝ) : EReal) ≤ -ENNReal.log (edist x w) :=
+    (ae_iff.mpr hμ).mono fun w hw ↦ hB.neg_diam_le_neg_log_edist (Or.inr hx) (Or.inl hw)
+  exact μ.logPotential_eq_lintegral_sub_add x hae
+
 /-- **Lower semicontinuity of the logarithmic potential** jointly in `(μ, x)` over probability
 measures carried by a bounded set `K`. -/
 theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded K) :
@@ -174,9 +192,7 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
       (fun p : ProbabilityMeasure X × X ↦ p.1.logPotential p.2)
       ({μ : ProbabilityMeasure X | (μ : Measure X) Kᶜ = 0} ×ˢ univ) := by
   intro ⟨μ₀, x₀⟩ h₀
-  set B := K ∪ Metric.ball x₀ 1
-  have hB : Bornology.IsBounded B := hK.union (Metric.isBounded_ball (x := x₀) (r := 1))
-  set a : ℝ := -Metric.diam B
+  set a : ℝ := -Metric.diam (K ∪ Metric.ball x₀ 1)
   let Φ : ProbabilityMeasure X × X → ProbabilityMeasure (X × X) :=
     fun p ↦ (diracProba p.2).prod p.1
   have hΦ : Continuous Φ :=
@@ -189,9 +205,7 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
     continuous_snd.continuousAt.preimage_mem_nhds
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one))
   filter_upwards [nhdsWithin_le_nhds hball, self_mem_nhdsWithin] with ⟨μ, x⟩ hx hpS
-  have hae : ∀ᵐ w ∂(μ : Measure X), (a : EReal) ≤ -ENNReal.log (edist x w) :=
-    (ae_iff.mpr hpS.1).mono fun w hw ↦ hB.neg_diam_le_neg_log_edist (Or.inr hx) (Or.inl hw)
-  rw [μ.logPotential_eq_lintegral_sub_add x hae]
+  rw [logPotential_eq_lintegral_sub_add_of_mem_ball hK hx hpS.1]
   symm
   congr 2
   have hm := (TauCeti.continuous_neg_log_edist_sub_toENNReal (α := X) a).measurable
@@ -206,9 +220,7 @@ theorem lowerSemicontinuous_logPotential {K : Set X} (hK : Bornology.IsBounded K
     {μ : ProbabilityMeasure X} (hμ : (μ : Measure X) Kᶜ = 0) :
     LowerSemicontinuous μ.logPotential := by
   intro x₀
-  set B := K ∪ Metric.ball x₀ 1
-  have hB : Bornology.IsBounded B := hK.union (Metric.isBounded_ball (x := x₀) (r := 1))
-  set a : ℝ := -Metric.diam B
+  set a : ℝ := -Metric.diam (K ∪ Metric.ball x₀ 1)
   have hcont := TauCeti.continuous_neg_log_edist_sub_toENNReal (α := X) a
   have hlin : LowerSemicontinuousAt
       (fun x : X ↦ ∫⁻ w, (-ENNReal.log (edist x w) - (a : EReal)).toENNReal ∂(μ : Measure X))
@@ -217,24 +229,17 @@ theorem lowerSemicontinuous_logPotential {K : Set X} (hK : Bornology.IsBounded K
       (fun x ↦ (hcont.comp (continuous_const.prodMk continuous_id)).measurable.aemeasurable)
       (Filter.Eventually.of_forall fun w ↦
         (hcont.comp (continuous_id.prodMk continuous_const)).continuousAt.lowerSemicontinuousAt)
-  have hshift : Continuous (fun u : ℝ≥0∞ ↦ (u : EReal) + (a : EReal)) :=
-    continuous_iff_continuousAt.mpr fun u ↦
-      (EReal.continuousAt_add (.inr (EReal.coe_ne_bot a)) (.inr (EReal.coe_ne_top a))).comp
-        ((continuous_coe_ennreal_ereal.prodMk continuous_const).continuousAt (x := u))
   have hlsc : LowerSemicontinuousAt
       (fun x : X ↦ ((∫⁻ w, (-ENNReal.log (edist x w) - (a : EReal)).toENNReal
         ∂(μ : Measure X) : ℝ≥0∞) : EReal) + (a : EReal)) x₀ :=
-    hshift.continuousAt.comp_lowerSemicontinuousAt hlin fun _ _ h ↦
-      add_le_add_left (EReal.coe_ennreal_strictMono.monotone h) (a : EReal)
-  have heq : (fun x : X ↦ ((∫⁻ w, (-ENNReal.log (edist x w) - (a : EReal)).toENNReal
-      ∂(μ : Measure X) : ℝ≥0∞) : EReal) + (a : EReal)) =ᶠ[𝓝 x₀] μ.logPotential := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one)] with x hx
-    have hae : ∀ᵐ w ∂(μ : Measure X), (a : EReal) ≤ -ENNReal.log (edist x w) :=
-      (ae_iff.mpr hμ).mono fun w hw ↦ hB.neg_diam_le_neg_log_edist (Or.inr hx) (Or.inl hw)
-    exact (μ.logPotential_eq_lintegral_sub_add x hae).symm
-  intro y hy
-  filter_upwards [hlsc y (lt_of_lt_of_eq hy heq.self_of_nhds.symm), heq] with x hx hxeq
-  exact lt_of_lt_of_eq hx hxeq
+    ((EReal.continuous_add_coe a).comp
+      continuous_coe_ennreal_ereal).continuousAt.comp_lowerSemicontinuousAt hlin fun _ _ h ↦
+        add_le_add_left (EReal.coe_ennreal_strictMono.monotone h) (a : EReal)
+  refine lowerSemicontinuousWithinAt_univ_iff.mp <|
+    (lowerSemicontinuousWithinAt_univ_iff.mpr hlsc).congr_of_eventuallyEq (mem_univ x₀) ?_
+  rw [nhdsWithin_univ]
+  filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one)] with x hx
+  exact (logPotential_eq_lintegral_sub_add_of_mem_ball hK hx hμ).symm
 
 /-- **Principle of descent for logarithmic potentials**: if probability measures `μᵢ` eventually
 carried by a bounded set `K` converge weakly to `μ` and `xᵢ → x`, then

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Logarithmic kernels for real-measure potentials
@@ -58,9 +59,7 @@ theorem continuous_neg_log_edist_sub_toENNReal {α : Type*} [PseudoEMetricSpace 
     (ENNReal.continuous_log.comp continuous_edist).neg
   have h2 : Continuous fun p : α × α ↦ -ENNReal.log (edist p.1 p.2) - (a : EReal) := by
     simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    exact continuous_iff_continuousAt.mpr fun p ↦
-      (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))).comp
-        ((h1.prodMk continuous_const).continuousAt (x := p))
+    exact (EReal.continuous_add_coe (-a)).comp h1
   exact EReal.continuous_toENNReal.comp h2
 
 end TauCeti
