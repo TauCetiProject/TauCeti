@@ -11,6 +11,7 @@ import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.PSeries.Truncated
 import TauCeti.Analysis.SpecificLimits.Kronecker
 import TauCeti.Data.Real.Truncation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Growth
@@ -34,12 +35,13 @@ identically distributed variables this happens only when `|X 0| ^ p` is integrab
 
 For `p = 1` sufficiency is the strong law `ProbabilityTheory.strong_law_ae_real`. For
 sufficiency with `p ≠ 1`, truncate `X k` at the level `k ^ (1 / p)`. Integrability of
-`|X 0| ^ p` gives `|X k| ^ p / k → 0`, so almost surely only finitely many terms are changed.
-The rescaled truncations `Y k / k ^ (1 / p)` are bounded and independent; their variances are
-summable, and so are their means, using `E X 0 = 0` when `p > 1`. Both sums are controlled by
-`E |X 0| ^ p` through the truncated `p`-series estimates of `TauCeti.Analysis.PSeries.Truncated`.
-Kolmogorov's two-series theorem makes `∑ Y k / k ^ (1 / p)` converge almost surely, and
-Kronecker's lemma turns this into `(∑_{k<n} Y k) / n ^ (1 / p) → 0`.
+`|X 0| ^ p` gives eventually `|X k| ^ p ≤ k`, so almost surely only finitely many terms are
+changed. The rescaled truncations `Y k / k ^ (1 / p)` are bounded and independent; their
+variances are summable, and so are their means, using `E X 0 = 0` when `p > 1`. Both sums are
+controlled by `E |X 0| ^ p` through the truncated `p`-series estimates of
+`TauCeti.Analysis.PSeries.Truncated`.
+Kolmogorov's two-series theorem makes `∑ Y k / k ^ (1 / p)` converge almost surely, hence also
+`∑ X k / k ^ (1 / p)`, and Kronecker's lemma turns this into `Sₙ / n ^ (1 / p) → 0`.
 
 ## Main results
 
@@ -63,7 +65,7 @@ Kronecker's lemma turns this into `(∑_{k<n} Y k) / n ^ (1 / p) → 0`.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Topology
-open Real (truncate measurable_truncate abs_truncate_le truncate_apply truncate_of_abs_le)
+open Real (truncate measurable_truncate truncate_apply truncate_of_abs_le)
 
 namespace TauCeti.Probability
 
@@ -272,8 +274,7 @@ private theorem summable_abs_integral_truncate_div_natCast_rpow [IsFiniteMeasure
     fun n ↦ ae_of_all _ fun ω ↦ sum_abs_sub_truncate_div_natCast_rpow_le hp1 n (X 0 ω)
     ).of_nonneg_of_le (fun _ ↦ abs_nonneg _) fun k ↦ ?_
   have htr : Integrable (fun ω ↦ truncate ((k : ℝ) ^ (1 / p)) (X 0 ω)) μ :=
-    .of_bound ((measurable_truncate _).comp_aemeasurable hX0).aestronglyMeasurable _
-      (ae_of_all _ fun ω ↦ abs_truncate_le (hc0 k) _)
+    memLp_one_iff_integrable.mp (hX0.memLp_truncate_comp _ 1)
   have hdisc : Integrable (fun ω ↦
       (X 0 ω - truncate ((k : ℝ) ^ (1 / p)) (X 0 ω)) / (k : ℝ) ^ (1 / p)) μ :=
     (hX0i.sub htr).div_const _
@@ -288,17 +289,16 @@ private theorem summable_abs_integral_truncate_div_natCast_rpow [IsFiniteMeasure
   simp only [abs_div, abs_of_nonneg (hc0 k)]
 
 /-- If `E |X 0| ^ p < ∞` for identically distributed `X k`, then almost surely the truncation of
-`X k` at the level `k ^ (1 / p)` changes only finitely many terms, since `|X k| ^ p / k → 0`. -/
+`X k` at the level `k ^ (1 / p)` changes only finitely many terms, since eventually
+`|X k| ^ p ≤ k`. -/
 private theorem ae_eventually_truncate_natCast_rpow_eq {X : ℕ → Ω → ℝ}
     (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hp : 0 < p)
     (hint : Integrable (fun ω ↦ |X 0 ω| ^ p) μ) :
     ∀ᵐ ω ∂μ, ∀ᶠ k : ℕ in atTop, truncate ((k : ℝ) ^ (1 / p)) (X k ω) = X k ω := by
   have hmeas : Measurable fun x : ℝ ↦ |x| ^ p := continuous_abs.measurable.pow_const p
-  filter_upwards [ae_tendsto_div_natCast_of_identDistrib (X := fun k ω ↦ |X k ω| ^ p)
-    (fun k ↦ (hid k).comp hmeas) hint] with ω hω
-  filter_upwards [hω.eventually (gt_mem_nhds one_pos), eventually_gt_atTop 0] with k hk hk0
-  refine truncate_of_abs_le ((abs_le_natCast_rpow_one_div_iff hp k _).2 ?_)
-  exact ((div_lt_one (by exact_mod_cast hk0)).1 hk).le
+  filter_upwards [ae_eventually_le_natCast_of_identDistrib (fun k ↦ (hid k).comp hmeas) hint]
+    with ω hω
+  exact hω.mono fun k hk ↦ truncate_of_abs_le ((abs_le_natCast_rpow_one_div_iff hp k _).2 hk)
 
 /-- **Sufficiency in the Marcinkiewicz–Zygmund strong law.** For independent identically
 distributed real random variables and `0 < p < 2`, if `E |X 0| ^ p < ∞` and, when `p ≥ 1`,
@@ -316,41 +316,26 @@ theorem ae_tendsto_partialSum_div_rpow_of_integrable (X : ℕ → Ω → ℝ) (h
     simpa [partialSum_apply, hmean le_rfl] using hω
   -- Otherwise, by the two-series theorem, the truncations `Y k` of `X k` at the levels
   -- `k ^ (1 / p)` make the series `∑ Y k / k ^ (1 / p)` converge almost surely.
-  have hc0 (k : ℕ) : (0 : ℝ) ≤ (k : ℝ) ^ (1 / p) := by positivity
   have hφ (k : ℕ) : Measurable fun x ↦ truncate ((k : ℝ) ^ (1 / p)) x / (k : ℝ) ^ (1 / p) :=
     (measurable_truncate _).div_const _
   have hL2 (k : ℕ) :
       MemLp (fun ω ↦ truncate ((k : ℝ) ^ (1 / p)) (X k ω) / (k : ℝ) ^ (1 / p)) 2 μ := by
-    refine MemLp.of_bound ((hφ k).comp_aemeasurable (hid k).aemeasurable_fst).aestronglyMeasurable
-      1 (ae_of_all _ fun ω ↦ ?_)
-    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (hc0 k)]
-    exact div_le_one_of_le₀ (abs_truncate_le (hc0 k) _) (hc0 k)
+    simpa only [div_eq_mul_inv] using
+      ((hid k).aemeasurable_fst.memLp_truncate_comp _ 2).mul_const ((k : ℝ) ^ (1 / p))⁻¹
   have hser := ae_exists_tendsto_partialSum_of_summable_variance _ (hind.comp _ hφ) hL2
     ⟨_, (summable_abs_integral_truncate_div_natCast_rpow hid hp hp1 hint hmean).of_abs.hasSum
       |>.tendsto_sum_nat⟩ (summable_variance_truncate_div_natCast_rpow hid hp hp2 hint)
   have hc_top : Tendsto (fun k : ℕ ↦ (k : ℝ) ^ (1 / p)) atTop atTop :=
     (tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
-  filter_upwards [hser, ae_eventually_truncate_natCast_rpow_eq hid hp hint] with ω ⟨l, hl⟩ hω
-  -- Kronecker's lemma gives `(∑_{i<n} Y i) / n ^ (1 / p) → 0`.
-  have hK : Tendsto (fun n : ℕ ↦ (∑ i ∈ range n, truncate ((i : ℝ) ^ (1 / p)) (X i ω)) /
-      (n : ℝ) ^ (1 / p)) atTop (𝓝 0) :=
+  filter_upwards [hser, ae_eventually_truncate_natCast_rpow_eq hid hp hint] with ω hl hω
+  -- Only finitely many terms are changed, so `∑ X k / k ^ (1 / p)` converges as well.
+  obtain ⟨l, hl⟩ := (exists_tendsto_partialSum_congr (Y := fun k ω ↦ X k ω / (k : ℝ) ^ (1 / p))
+    (hω.mono fun k hk ↦ by simp only [Function.comp_apply, hk])).1 hl
+  -- Kronecker's lemma gives `(∑_{i<n} X i) / n ^ (1 / p) → 0`.
+  simpa only [partialSum_apply] using
     tendsto_sum_div_of_tendsto_sum_div (fun a b hab ↦ Real.rpow_le_rpow (Nat.cast_nonneg _)
       (Nat.cast_le.2 hab) (by positivity)) hc_top (s := l)
-      (by simpa only [partialSum_apply, Function.comp_apply] using hl)
-  -- The parts discarded by the truncation have an eventually constant sum.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hω
-  have hD : Tendsto (fun n : ℕ ↦ (∑ i ∈ range n, (X i ω - truncate ((i : ℝ) ^ (1 / p)) (X i ω))) /
-      (n : ℝ) ^ (1 / p)) atTop (𝓝 0) := by
-    refine ((tendsto_const_nhds (x := ∑ i ∈ range N,
-      (X i ω - truncate ((i : ℝ) ^ (1 / p)) (X i ω)))).div_atTop hc_top).congr' ?_
-    filter_upwards [eventually_ge_atTop N] with n hn
-    rw [← sum_range_add_sum_Ico _ hn,
-      sum_eq_zero (s := Ico N n) fun i hi ↦ by rw [hN i (mem_Ico.1 hi).1, sub_self], add_zero]
-  have hKD := hK.add hD
-  rw [add_zero] at hKD
-  refine hKD.congr fun n ↦ ?_
-  rw [← add_div, ← sum_add_distrib, partialSum_apply]
-  simp only [add_sub_cancel]
+      (by simpa only [partialSum_apply] using hl)
 
 /-- **The Marcinkiewicz–Zygmund strong law.** For independent identically distributed real
 random variables and `0 < p < 2`, the normalized partial sums `Sₙ / n ^ (1 / p)` tend to `0`

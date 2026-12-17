@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.Analysis.Asymptotics.Sum.Rpow
 import TauCeti.Analysis.PSeries.Tail
 
 /-!
@@ -23,13 +21,11 @@ For a level `y ≥ 0`, the sums of `(y / k) ^ r` over the natural numbers `k ≥
 These are the deterministic estimates behind truncation arguments for strong laws of large
 numbers: when `y = |x| ^ p` is the `p`-th power of an observation `x` truncated at the levels
 `k ^ (1 / p)`, they bound the total contribution of the truncated moments by `E |x| ^ p`. The
-second rests on the comparison of a partial sum of the divergent series `∑ k ^ (-r)` with the
-integral of `x ^ (-r)`, `∑_{1 ≤ k ≤ n} k ^ (-r) ≤ n ^ (1 - r) / (1 - r)` for `0 ≤ r < 1`.
+second rests on the bound `∑_{1 ≤ k ≤ n} k ^ (-r) ≤ n ^ (1 - r) / (1 - r)` for `0 ≤ r < 1` on
+the partial sums of the divergent series `∑ k ^ (-r)` (`TauCeti.sum_range_add_one_rpow_le`).
 
 ## Main results
 
-* `TauCeti.sum_range_natCast_add_one_rpow_neg_le`:
-  `∑_{i < n} (i + 1) ^ (-r) ≤ n ^ (1 - r) / (1 - r)` for `0 ≤ r < 1`.
 * `TauCeti.sum_range_filter_le_div_rpow_le`: `∑_{k < n, y ≤ k} (y / k) ^ r ≤ r / (r - 1) * y`
   for `1 < r`.
 * `TauCeti.sum_range_filter_lt_div_rpow_le`: `∑_{k < n, k < y} (y / k) ^ r ≤ y / (1 - r)` for
@@ -45,19 +41,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-/-- **Partial sums of a divergent `p`-series.** For `0 ≤ r < 1`,
-`∑_{1 ≤ k ≤ n} k ^ (-r) ≤ n ^ (1 - r) / (1 - r)`, the integral of `x ^ (-r)` over `(0, n)`. -/
-theorem sum_range_natCast_add_one_rpow_neg_le {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (n : ℕ) :
-    ∑ i ∈ range n, ((i + 1 : ℕ) : ℝ) ^ (-r) ≤ (n : ℝ) ^ (1 - r) / (1 - r) := by
-  have h := AntitoneOn.sum_le_integral_of_integrableOn (x₀ := 0) (a := n)
-    (f := fun x : ℝ ↦ x ^ (-r))
-    ((Real.antitoneOn_rpow_Ioi_of_exponent_nonpos (neg_nonpos.2 hr0)).mono fun _ hx ↦ hx.1)
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le (by positivity)).1
-      (intervalIntegral.intervalIntegrable_rpow' (by linarith)))
-  rw [integral_rpow (Or.inl (by linarith)), Real.zero_rpow (by linarith), sub_zero,
-    zero_add] at h
-  simpa only [zero_add, show -r + 1 = 1 - r by ring] using h
 
 /-- **The tail of a `p`-series weighted by the cut-off.** For `r > 1` and `y ≥ 0`, the sum of
 `(y / k) ^ r` over the natural numbers `k ≥ y` (below any bound `n`) is at most
@@ -127,7 +110,8 @@ theorem sum_range_filter_lt_div_rpow_le {r y : ℝ} (hr0 : 0 < r) (hr1 : r < 1) 
         div_eq_mul_inv]
     _ ≤ y ^ r * ((m : ℝ) ^ (1 - r) / (1 - r)) := by
       gcongr
-      exact sum_range_natCast_add_one_rpow_neg_le hr0.le hr1 m
+      simpa only [Nat.cast_add, Nat.cast_one, show -r + 1 = 1 - r by ring] using
+        sum_range_add_one_rpow_le (neg_lt_neg hr1) (neg_nonpos.mpr hr0.le) m
     _ ≤ y ^ r * (y ^ (1 - r) / (1 - r)) := by gcongr
     _ = y / (1 - r) := by
       rw [← mul_div_assoc, ← Real.rpow_add' hy (by norm_num), add_sub_cancel, Real.rpow_one]
