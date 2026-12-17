@@ -127,8 +127,9 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
     exact (ofReal_mul_sub_add hac.le hcb.le).le
 
-/-- Bisection with a local lower bound on the length of admissible intervals
-through each point of `K`. No measurability assumption is needed on `K`. -/
+/-- Suppose admissible intervals through each point of `K` have a positive local
+lower bound on length. If both halves of every admissible interval with excess
+volume are admissible, `K` occupies at most a fraction `ε` of each admissible interval. -/
 theorem volume_inter_Icc_le_of_local_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop)
     (hlocal : ∀ t ∈ K, ∃ η : ℝ, 0 < η ∧
       ∀ c d, c < d → P c d → t ∈ Icc c d → η ≤ d - c)

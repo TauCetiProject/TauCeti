@@ -8,15 +8,12 @@ module
 public import Mathlib.Order.Height
 import Mathlib.Order.SuccPred.ENat
 public import Mathlib.Data.Finset.Card
-public import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Data.Finset.Max
-import Mathlib.Order.Preorder.Finite
 
 /-!
 # Bounds on the height of a relation
 
-Finite chains suffice to test a finite bound. For a partial order, an
-integer rank that increases strictly on the set gives such a bound.
+Finite chains suffice to test a finite bound. For a partial order, a strictly
+increasing map into a finite set bounds the height by the size of that set.
 -/
 
 public section
@@ -45,27 +42,17 @@ theorem chainHeight_le_natCast_iff {α : Type*} {s : Set α} {r : α → α → 
   have hb := h C hs hc
   omega
 
-/-- An integer rank from `1` to `k` bounds the size of every flag if
-strict inclusion strictly increases rank. -/
-theorem chainHeight_le_of_rank {A : Type*} [PartialOrder A] {P : Set A}
-    (r : A → ℕ) (h : StrictMonoOn r P) (hb : ∀ i ∈ P, r i ∈ Icc 1 k) :
-    P.chainHeight (· ≤ ·) ≤ k := by
+/-- A strictly increasing map to a finite set bounds the size of every chain. -/
+theorem chainHeight_le_of_rank {A β : Type*} [PartialOrder A] [Preorder β] {P : Set A}
+    (r : A → β) (h : StrictMonoOn r P) {s : Finset β} (hs : MapsTo r P s) :
+    P.chainHeight (· ≤ ·) ≤ s.card := by
   apply chainHeight_le_natCast_iff.mpr
-  intro C hs hc
-  rw [← Finset.card_range k]
-  refine Finset.card_le_card_of_injOn (fun i ↦ r i - 1) ?_ ?_
-  · intro i hi
-    have ⟨_, _⟩ := hb i (hs hi)
-    exact Finset.mem_range.mpr (by omega : r i - 1 < k)
+  intro C hC hc
+  refine Finset.card_le_card_of_injOn r (fun _ hi ↦ hs (hC hi)) ?_
   intro i hi j hj he
-  have hri := (hb i (hs hi)).1
-  have hrj := (hb j (hs hj)).1
-  dsimp only at he
   by_contra hne
   rcases hc.total hi hj with hle | hle
-  · have := h (hs hi) (hs hj) (lt_of_le_of_ne hle hne)
-    omega
-  · have := h (hs hj) (hs hi) (lt_of_le_of_ne hle (Ne.symm hne))
-    omega
+  · exact (h (hC hi) (hC hj) (lt_of_le_of_ne hle hne)).ne he
+  · exact (h (hC hj) (hC hi) (lt_of_le_of_ne hle (Ne.symm hne))).ne he.symm
 
 end Set

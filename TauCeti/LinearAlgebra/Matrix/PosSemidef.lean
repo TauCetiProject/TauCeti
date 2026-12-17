@@ -83,6 +83,8 @@ is used in the affine Dynkin classification.
   `fromBlocks A 0 0 D`.
 * `Matrix.PosSemidef.toBlocks₁₂_mulVec_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_mulVec_eq_zero`: block null-vector constraints.
+* `Matrix.PosSemidef.add_apply_eq_zero_of_two_rows`: two columns that cancel on their two
+  principal rows cancel on every row.
 * `Matrix.PosSemidef.toBlocks₁₂_eq_zero_of_toBlocks₂₂_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_eq_zero_of_toBlocks₂₂_eq_zero`: zero off-diagonal blocks
   when the lower-right diagonal block is zero.
@@ -438,6 +440,23 @@ theorem toBlocks₂₁_mulVec_eq_zero [Fintype ι] (hS : S.PosSemidef)
   rw [← fromBlocks_toBlocks S, fromBlocks_submatrix_sum_swap_sum_swap,
     toBlocks_fromBlocks₂₂, toBlocks_fromBlocks₁₂] at h
   exact h hx
+
+/-- If two columns of a positive-semidefinite matrix sum to zero on the two rows indexed by
+those columns, they sum to zero on every row. The index type need not be finite. -/
+theorem add_apply_eq_zero_of_two_rows {J : Type*} {A : Matrix J J R}
+    (hA : A.PosSemidef) (i j k : J)
+    (hi : A i i + A i j = 0) (hj : A j i + A j j = 0) : A k i + A k j = 0 := by
+  let f : Fin 2 ⊕ Unit → J := Sum.elim ![i, j] fun _ ↦ k
+  let B := A.submatrix f f
+  have hB : B.PosSemidef := hA.submatrix f
+  have htop : B.toBlocks₁₁ *ᵥ (fun _ ↦ 1) = 0 := by
+    apply funext
+    rw [Fin.forall_fin_two]
+    constructor
+    · simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₁₁, Fin.sum_univ_two] using hi
+    · simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₁₁, Fin.sum_univ_two] using hj
+  have h := congrFun (hB.toBlocks₂₁_mulVec_eq_zero htop) ()
+  simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₂₁, Fin.sum_univ_two] using h
 
 /-- If `B - A` is positive semidefinite, the quadratic form of `A` is bounded above
 by that of `B` at every vector. Neither matrix needs to be positive semidefinite. -/

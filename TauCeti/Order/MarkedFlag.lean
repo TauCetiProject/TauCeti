@@ -8,7 +8,6 @@ module
 public import TauCeti.Order.Height
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Data.Finset.Max
 import Mathlib.Order.Preorder.Finite
 
 /-!
@@ -24,7 +23,7 @@ public section
 
 open Set
 
-namespace Set
+namespace TauCeti
 
 variable {J : Type*} [Preorder J] {S : Set J}
   {X R : Type*} [LinearOrder R] {F : J → X → R}
@@ -66,7 +65,7 @@ theorem chainHeight_comparableSet_le (h : S.chainHeight (· ≤ ·) ≤ ↑(k + 
   rwa [Finset.card_insert_of_notMem hn, Nat.add_le_add_iff_right] at hh
 
 /-- Add one element to a flag obtained for its comparable candidates. -/
-theorem IsMarked.insert_of_comparable (hi : i ∈ S) (ht : F i t ∈ Icc δ ρ)
+theorem IsMarked.of_comparableSet (hi : i ∈ S) (ht : F i t ∈ Icc δ ρ)
     (h : IsMarked (comparableSet S i) F δ ρ t) : IsMarked S F δ ρ t := by
   classical
   obtain ⟨C, hs, hc, hC, hlarge⟩ := h
@@ -79,7 +78,7 @@ theorem IsMarked.insert_of_comparable (hi : i ∈ S) (ht : F i t ∈ Icc δ ρ)
   exact hlarge j ⟨hj, hn.1, hcomp.1⟩ hn.2 hcomp.2
 
 /-- If every candidate is large, the empty flag works. -/
-theorem isMarked_empty (h : ∀ i ∈ S, ρ ≤ F i t) : IsMarked S F δ ρ t := by
+theorem isMarked_of_forall_le (h : ∀ i ∈ S, ρ ≤ F i t) : IsMarked S F δ ρ t := by
   refine ⟨∅, by simp, by simp, by simp, ?_⟩
   exact fun i hi _ _ ↦ h i hi
 
@@ -89,16 +88,16 @@ theorem exists_lt_of_not_isMarked (hk : S.chainHeight (· ≤ ·) ≤ k)
   induction k generalizing S with
   | zero =>
     simp only [Nat.cast_zero, nonpos_iff_eq_zero, chainHeight_eq_zero_iff] at hk
-    exact (h (isMarked_empty (by simp [hk]))).elim
+    exact (h (isMarked_of_forall_le (by simp [hk]))).elim
   | succ k ih =>
     by_cases hlarge : ∀ i ∈ S, ρ ≤ F i t
-    · exact (h (isMarked_empty hlarge)).elim
+    · exact (h (isMarked_of_forall_le hlarge)).elim
     push Not at hlarge
     obtain ⟨i, hi, hi'⟩ := hlarge
     by_cases hsmall : F i t < δ
     · exact ⟨i, hi, hsmall⟩
     obtain ⟨j, hj, hj'⟩ := ih (chainHeight_comparableSet_le hk hi)
-      (fun hj ↦ h (hj.insert_of_comparable hi ⟨le_of_not_gt hsmall, hi'.le⟩))
+      (fun hj ↦ h (hj.of_comparableSet hi ⟨le_of_not_gt hsmall, hi'.le⟩))
     exact ⟨j, (mem_comparableSet.mp hj).1, hj'⟩
 
 /-- A marked point bounds the value of every candidate comparable to the flag.
@@ -141,4 +140,4 @@ theorem IsMarked.le_of_sup {A : Type*} [SemilatticeSup A] {P : Set A}
   obtain ⟨hm, hs⟩ := hext i hi hfi hji
   exact ⟨i ⊔ j, hm, hs, le_sup_left, fun _ _ hi' hj' ↦ sup_le hi' hj'⟩
 
-end Set
+end TauCeti
