@@ -29,26 +29,30 @@ vectors on a finite measure space, the matrix always exists and is additive in e
 ## Main results
 
 * `TauCeti.HasCrossCov.covariance_eval` identifies each entry with a coordinate covariance.
-* `TauCeti.exists_hasCrossCov` and `TauCeti.HasCrossCov.unique` give existence and uniqueness
-  for square-integrable random vectors under a finite measure.
+* `TauCeti.HasCrossCov.unique` gives uniqueness for arbitrary measures and functions.
+* `TauCeti.exists_hasCrossCov` gives existence for square-integrable random vectors under a
+  finite measure.
 * `ProbabilityTheory.IndepFun.hasCrossCov_zero` gives zero cross-covariance for independent,
   almost everywhere measurable random vectors.
-* `TauCeti.HasCrossCov.symm`, `TauCeti.HasCrossCov.add_left`, `TauCeti.HasCrossCov.sub_left`,
-  `TauCeti.HasCrossCov.add_right` and `TauCeti.HasCrossCov.sub_right` describe transposition,
-  sums and differences.
-* `TauCeti.HasCrossCov.map_left` and `TauCeti.HasCrossCov.map_right`: applying a matrix to either
-  random vector.
+* `TauCeti.HasCrossCov.symm` transposes the matrix when the two functions are exchanged.
+* `TauCeti.HasCrossCov.add_left`, `TauCeti.HasCrossCov.sub_left`, `TauCeti.HasCrossCov.add_right`
+  and `TauCeti.HasCrossCov.sub_right` describe sums and differences of square-integrable
+  vectors under a finite measure.
+* `TauCeti.HasCrossCov.map_left` and `TauCeti.HasCrossCov.map_right` describe the effect of
+  applying a matrix to either random vector.
 * `TauCeti.HasCrossCov.posSemidef` gives positivity of self-covariances.
   `TauCeti.HasCrossCov.eq_covMatrix_map` identifies them with covariance matrices of laws
   for almost everywhere measurable random vectors.
-* `TauCeti.HasCrossCov.integral_inner` computes the mean of `⟪U, V⟫`. The more general
-  `TauCeti.HasCrossCov.integral_inner_of_isFiniteMeasure` includes a mass correction.
-  `TauCeti.HasCrossCov.integral_norm_add_sq` gives the Pythagorean identity when `U` is
-  centred and uncorrelated with `V`.
-* `TauCeti.hasCrossCov_affineMap_pi_zero`: a random vector uncorrelated with each member of a finite
-  family is uncorrelated with every affine function of the family.
-* `Matrix.memLp_toEuclideanLin` and `Matrix.integral_toEuclideanLin`: applying a matrix to a
-  random vector preserves `L^q` membership and commutes with the mean.
+* `TauCeti.HasCrossCov.integral_inner` computes the mean of `⟪U, V⟫` for square-integrable
+  vectors on a probability space. `TauCeti.HasCrossCov.integral_inner_of_isFiniteMeasure`
+  includes a mass correction for general finite measures.
+* `TauCeti.HasCrossCov.integral_norm_add_sq` gives the Pythagorean identity for square-integrable
+  vectors under a finite measure when `U` is centred and uncorrelated with `V`.
+* `TauCeti.hasCrossCov_affineMap_pi_zero` concerns square-integrable vectors on a probability
+  space. A vector uncorrelated with each member of a finite family is uncorrelated with every
+  affine function of the family.
+* `Matrix.memLp_toEuclideanLin` and `Matrix.integral_toEuclideanLin` show that applying a matrix
+  preserves `L^q` membership and commutes with integration of integrable vectors.
 -/
 
 public section
@@ -142,20 +146,24 @@ end HasCrossCov
 theorem _root_.ProbabilityTheory.IndepFun.hasCrossCov_zero (h : IndepFun U V P)
     (hU : AEMeasurable U P) (hV : AEMeasurable V P) : HasCrossCov P U V 0 := by
   refine hasCrossCov_zero_iff.mpr fun a b ↦ ?_
-  let X := fun ω ↦ ⟪a, U ω⟫
-  let Y := fun ω ↦ ⟪b, V ω⟫
+  set X := fun ω ↦ ⟪a, U ω⟫ with hXdef
+  set Y := fun ω ↦ ⟪b, V ω⟫ with hYdef
+  have hXY : IndepFun X Y P := by
+    rw [hXdef, hYdef]
+    exact h.comp (by fun_prop) (by fun_prop)
   -- A nonzero integral forces integrability, and then independence forces unit mass.
   have hX : ∫ ω, X ω - P[X] ∂P = 0 := by
     by_cases hx : P[X] = 0
     · simp [hx]
     have hi : Integrable X P := by_contra fun hn ↦ hx (integral_undef hn)
-    have hi' : IndepFun X Y P := h.comp (by fun_prop) (by fun_prop)
     have := hi.isProbabilityMeasure_of_indepFun X Y
-      (fun hz ↦ hx (integral_eq_zero_of_ae hz)) hi'
+      (fun hz ↦ hx (integral_eq_zero_of_ae hz)) hXY
     rw [integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul, sub_self]
   -- Factor the integral of the centred product without requiring either second moment.
-  rw [covariance, h.integral_fun_comp_mul_comp (f := fun u ↦ ⟪a, u⟫ - P[X])
-    (g := fun v ↦ ⟪b, v⟫ - P[Y]) hU hV (by fun_prop) (by fun_prop), hX, zero_mul]
+  have hmX : AEMeasurable X P := by rw [hXdef]; fun_prop
+  have hmY : AEMeasurable Y P := by rw [hYdef]; fun_prop
+  rw [covariance, hXY.integral_fun_comp_mul_comp (f := fun x : ℝ ↦ x - P[X])
+    (g := fun y : ℝ ↦ y - P[Y]) hmX hmY (by fun_prop) (by fun_prop), hX, zero_mul]
 
 section FiniteMeasure
 
@@ -331,8 +339,8 @@ cross-covariance plus the inner product of their means. -/
 theorem integral_inner [IsProbabilityMeasure P] (h : HasCrossCov P U V S)
     (hU : MemLp U 2 P) (hV : MemLp V 2 P) :
     ∫ ω, ⟪U ω, V ω⟫ ∂P = S.trace + ⟪∫ ω, U ω ∂P, ∫ ω, V ω ∂P⟫ := by
-  rw [h.integral_inner_of_isFiniteMeasure hU hV, probReal_univ, ← one_add_one_eq_two,
-    add_sub_cancel_right, one_mul]
+  rw [h.integral_inner_of_isFiniteMeasure hU hV, probReal_univ]
+  norm_num
 
 /-- **Pythagoras for uncorrelated random vectors.** If the integral of `U` vanishes and `U`
 is uncorrelated with `V`, the integral of the squared norm of `U + V` is the sum of the
