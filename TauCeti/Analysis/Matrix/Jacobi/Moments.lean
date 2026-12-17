@@ -701,6 +701,109 @@ private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
         rw [← pow_add, ← pow_succ]
         congr 1; omega
 
+/-- The derivative matrix of the Jacobi moment map at `jacobiCoordEquiv n (a, b)` is lower
+triangular. -/
+theorem jacobiMomentMap_fderiv_isLowerTriangular (n : ℕ) (a : Fin (n + 1) → ℝ)
+    (b : Fin n → ℝ) :
+    (LinearMap.toMatrix'
+      (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
+        (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))).IsLowerTriangular := by
+  let x := jacobiCoordEquiv n (a, b)
+  let M := LinearMap.toMatrix'
+    (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
+  change M.IsLowerTriangular
+  intro r j hrj
+  have hrj' : r.val < j.val := hrj
+  dsimp only [M]
+  rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
+  have hconst : ∀ t, jacobiMomentMap n (Function.update x j t) r = jacobiMomentMap n x r := by
+    intro t
+    exact (symmJacobi_pow_eq_of_eq_lt (r.val + 1) 0
+      (fun k hk => by
+        simp only [jacobiCoordEquiv_symm_fst]
+        have hne : (⟨2 * k.val, by omega⟩ : Fin (2 * n + 1)) ≠ j := by
+          intro heq
+          have hv : 2 * k.val = j.val := congrArg Fin.val heq
+          simp only [Fin.val_zero, add_zero] at hk
+          omega
+        exact (Function.update_of_ne hne t x).symm)
+      (fun k hk => by
+        simp only [jacobiCoordEquiv_symm_snd]
+        have hne : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * n + 1)) ≠ j := by
+          intro heq
+          have hv : 2 * k.val + 1 = j.val := congrArg Fin.val heq
+          simp only [Fin.val_zero, add_zero] at hk
+          omega
+        exact (Function.update_of_ne hne t x).symm)).symm
+  simp_rw [hconst]
+  exact deriv_const (x j) _
+
+/-- Even-coordinate diagonal entries of the Jacobi moment-map Jacobian. -/
+theorem jacobiMomentMap_fderiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ)
+    (b : Fin n → ℝ) (k : Fin (n + 1)) :
+    (LinearMap.toMatrix'
+      (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
+        (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ)))
+        ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ =
+      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 := by
+  let x := jacobiCoordEquiv n (a, b)
+  let M := LinearMap.toMatrix'
+    (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
+  change M ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ = _
+  dsimp only [M]
+  rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
+  have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val, by omega⟩ t)
+      ⟨2 * k.val, by omega⟩) =
+      fun t => jacobiMomentMap n x ⟨2 * k.val, by omega⟩ +
+        (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 *
+          (t - x ⟨2 * k.val, by omega⟩) := by
+    funext t
+    have hsub := jacobiMomentMap_sub_even (x := x)
+      (x' := Function.update x ⟨2 * k.val, by omega⟩ t)
+      k fun c hc => (Function.update_of_ne (by intro heq; subst heq; simp at hc) t x).symm
+    simp only [x, MeasurableEquiv.symm_apply_apply, Function.update_self] at hsub
+    linarith
+  rw [hfn]
+  have hd := (((hasDerivAt_id' (x ⟨2 * k.val, by omega⟩)).sub_const
+    (x ⟨2 * k.val, by omega⟩)).const_mul
+    ((∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2)).const_add
+    (jacobiMomentMap n x ⟨2 * k.val, by omega⟩)
+  rw [hd.deriv, mul_one]
+
+/-- Odd-coordinate diagonal entries of the Jacobi moment-map Jacobian. -/
+theorem jacobiMomentMap_fderiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ)
+    (b : Fin n → ℝ) (k : Fin n) :
+    (LinearMap.toMatrix'
+      (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
+        (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ)))
+        ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ =
+      2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k := by
+  let x := jacobiCoordEquiv n (a, b)
+  let M := LinearMap.toMatrix'
+    (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
+  change M ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ = _
+  dsimp only [M]
+  rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
+  have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val + 1, by omega⟩ t)
+      ⟨2 * k.val + 1, by omega⟩) =
+      fun t => jacobiMomentMap n x ⟨2 * k.val + 1, by omega⟩ +
+        (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 *
+          (t ^ 2 - x ⟨2 * k.val + 1, by omega⟩ ^ 2) := by
+    funext t
+    have hsub := jacobiMomentMap_sub_odd (x := x)
+      (x' := Function.update x ⟨2 * k.val + 1, by omega⟩ t)
+      k fun c hc => (Function.update_of_ne (by intro heq; subst heq; simp at hc) t x).symm
+    simp only [x, MeasurableEquiv.symm_apply_apply, Function.update_self] at hsub
+    linarith
+  rw [hfn]
+  have hd := (((hasDerivAt_pow 2 (x ⟨2 * k.val + 1, by omega⟩)).sub_const
+    (x ⟨2 * k.val + 1, by omega⟩ ^ 2)).const_mul
+    ((∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2)).const_add
+    (jacobiMomentMap n x ⟨2 * k.val + 1, by omega⟩)
+  rw [hd.deriv]
+  simp only [x, jacobiCoordEquiv_apply_odd]
+  ring
+
 /-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
 Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
@@ -710,77 +813,15 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
   let M := LinearMap.toMatrix'
     (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
   have hlt : M.IsLowerTriangular := by
-    intro r j hrj
-    have hrj' : r.val < j.val := hrj
-    dsimp only [M]
-    rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
-    have hconst : ∀ t, jacobiMomentMap n (Function.update x j t) r = jacobiMomentMap n x r := by
-      intro t
-      exact (symmJacobi_pow_eq_of_eq_lt (r.val + 1) 0
-        (fun k hk => by
-          simp only [jacobiCoordEquiv_symm_fst]
-          have hne : (⟨2 * k.val, by omega⟩ : Fin (2 * n + 1)) ≠ j := by
-            intro heq
-            have hv : 2 * k.val = j.val := congrArg Fin.val heq
-            simp only [Fin.val_zero, add_zero] at hk
-            omega
-          exact (Function.update_of_ne hne t x).symm)
-        (fun k hk => by
-          simp only [jacobiCoordEquiv_symm_snd]
-          have hne : (⟨2 * k.val + 1, by omega⟩ : Fin (2 * n + 1)) ≠ j := by
-            intro heq
-            have hv : 2 * k.val + 1 = j.val := congrArg Fin.val heq
-            simp only [Fin.val_zero, add_zero] at hk
-            omega
-          exact (Function.update_of_ne hne t x).symm)).symm
-    simp_rw [hconst]
-    exact deriv_const (x j) _
+    simpa [M] using jacobiMomentMap_fderiv_isLowerTriangular n a b
   have hdiag_even : ∀ k : Fin (n + 1), M ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ =
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 := by
     intro k
-    dsimp only [M]
-    rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
-    have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val, by omega⟩ t)
-        ⟨2 * k.val, by omega⟩) =
-        fun t => jacobiMomentMap n x ⟨2 * k.val, by omega⟩ +
-          (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 *
-            (t - x ⟨2 * k.val, by omega⟩) := by
-      funext t
-      have hsub := jacobiMomentMap_sub_even (x := x)
-        (x' := Function.update x ⟨2 * k.val, by omega⟩ t)
-        k fun c hc => (Function.update_of_ne (by intro heq; subst heq; simp at hc) t x).symm
-      simp only [x, MeasurableEquiv.symm_apply_apply, Function.update_self] at hsub
-      linarith
-    rw [hfn]
-    have hd := (((hasDerivAt_id' (x ⟨2 * k.val, by omega⟩)).sub_const
-      (x ⟨2 * k.val, by omega⟩)).const_mul
-      ((∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2)).const_add
-      (jacobiMomentMap n x ⟨2 * k.val, by omega⟩)
-    rw [hd.deriv, mul_one]
+    simpa [M] using jacobiMomentMap_fderiv_apply_even n a b k
   have hdiag_odd : ∀ k : Fin n, M ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ =
       2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k := by
     intro k
-    dsimp only [M]
-    rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
-    have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val + 1, by omega⟩ t)
-        ⟨2 * k.val + 1, by omega⟩) =
-        fun t => jacobiMomentMap n x ⟨2 * k.val + 1, by omega⟩ +
-          (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 *
-            (t ^ 2 - x ⟨2 * k.val + 1, by omega⟩ ^ 2) := by
-      funext t
-      have hsub := jacobiMomentMap_sub_odd (x := x)
-        (x' := Function.update x ⟨2 * k.val + 1, by omega⟩ t)
-        k fun c hc => (Function.update_of_ne (by intro heq; subst heq; simp at hc) t x).symm
-      simp only [x, MeasurableEquiv.symm_apply_apply, Function.update_self] at hsub
-      linarith
-    rw [hfn]
-    have hd := (((hasDerivAt_pow 2 (x ⟨2 * k.val + 1, by omega⟩)).sub_const
-      (x ⟨2 * k.val + 1, by omega⟩ ^ 2)).const_mul
-      ((∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2)).const_add
-      (jacobiMomentMap n x ⟨2 * k.val + 1, by omega⟩)
-    rw [hd.deriv]
-    simp only [x, jacobiCoordEquiv_apply_odd]
-    ring
+    simpa [M] using jacobiMomentMap_fderiv_apply_odd n a b k
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix', Matrix.det_of_isLowerTriangular M hlt]
   rw [← (finSuccSumFinInterleaveEquiv n).prod_comp (fun r => M r r), Fintype.prod_sum_type]
   have heven (k : Fin (n + 1)) :

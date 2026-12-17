@@ -145,7 +145,8 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
       exact gramSchmidtNormed_ortho_span_Iio (𝕜 := ℝ) w k.succ hTrem
     linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (T (gramSchmidt ℝ w k.castSucc))]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
-    simp [e]
+    simpa [e] using
+      InnerProductSpace.inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ
   have hval : ⟪e k.succ, T (e k.castSucc)⟫ =
       ‖gramSchmidt ℝ w k.castSucc‖⁻¹ * ‖gramSchmidt ℝ w k.succ‖ := by
     -- Expand the normalized Gram-Schmidt vector so linearity can pull out its norm factor.

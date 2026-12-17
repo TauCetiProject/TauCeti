@@ -591,13 +591,22 @@ def jacobiSpectralWeight (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin 
     ∏ j ∈ Finset.univ.erase k, (lam k - lam j)
 
 /-- The unconditional Lagrange interpolation ratio defining `jacobiSpectralWeight`. -/
+private theorem jacobiSpectralWeight_apply_aux (a : Fin (n + 1) → ℝ)
+    (b : Fin n → ℝ) (k : Fin (n + 1)) :
+    jacobiSpectralWeight a b k =
+      ((((List.finRange (n + 1)).filter (· ≠ k)).map
+          fun j => symmJacobi a b - jacobiEigenvalues a b j •
+            (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
+        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := rfl
+
 theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     jacobiSpectralWeight a b k =
       ((((List.finRange (n + 1)).filter (· ≠ k)).map
           fun j => symmJacobi a b - jacobiEigenvalues a b j •
             (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
-        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := rfl
+        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) :=
+  jacobiSpectralWeight_apply_aux a b k
 
 private theorem list_prod_sub_smul_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
