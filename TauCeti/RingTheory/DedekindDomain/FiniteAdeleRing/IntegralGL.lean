@@ -14,9 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -333,19 +331,7 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
   let e : S →+* v.adicCompletionIntegers K :=
     S.val.toRingHom.codRestrict (v.adicCompletionIntegers K) fun x ↦
       mem_subalgebraOfSubring.1 x.property
-  have hcomp : (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)).comp e =
-      S.val.toRingHom := RingHom.ext fun _ ↦ rfl
-  have hdet : (Matrix.GeneralLinearGroup.det u : 𝔸ᶠ[R, K]) v =
-      ((Matrix.GeneralLinearGroup.map
-        (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))
-        (Matrix.GeneralLinearGroup.map e k) : GL ι (v.adicCompletion K)) :
-        Matrix ι ι (v.adicCompletion K)).det := by
-    rw [← hf, ← Matrix.GeneralLinearGroup.val_det_map, hk, ← hcomp,
-      Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply,
-      Matrix.GeneralLinearGroup.val_det_apply]
-  rw [hdet]
-  exact ((Valued.v : Valuation (v.adicCompletion K) _).isEquiv_valuation_valuationSubring
-    ).eq_one_iff_eq_one.2
-    ((v.adicCompletionIntegers K).valuation_det_map_eq_one (Matrix.GeneralLinearGroup.map e k))
+  rw [← hf, ← Matrix.GeneralLinearGroup.val_det_map, hk, Matrix.GeneralLinearGroup.val_det_map]
+  exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 (k.det.isUnit.map e)
 
 end IsDedekindDomain.FiniteAdeleRing
