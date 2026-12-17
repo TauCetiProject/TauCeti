@@ -117,8 +117,8 @@ theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
     φ(p, k) x = x ↔ x ∈ (padicMap p k).range := by
   refine ⟨fun h => ?_, fun ⟨q, hq⟩ => hq ▸ frobenius_padicMap q⟩
   let L := FractionRing k
-  letI : CharP L p := IsFractionRing.charP_of_isFractionRing k p
-  letI : PerfectRing L p := IsLocalization.perfectRing p (nonZeroDivisors k) L
+  let : CharP L p := IsFractionRing.charP_of_isFractionRing k p
+  let : PerfectRing L p := IsLocalization.perfectRing p (nonZeroDivisors k) L
   let i : k →+* L := algebraMap k L
   have hi : Function.Injective i := IsFractionRing.injective k L
   let f := _root_.WittVector.FractionRing.map (p := p) i hi
