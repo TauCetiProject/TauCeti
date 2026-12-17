@@ -167,7 +167,11 @@ theorem iteratedPointTwistCore_trivializationAt_apply (x : X) (m : ℕ) (w : F) 
 
 open Classical in
 variable (F) in
-/-- Lift a section away from `x` to the iterated twist using the leading coefficient at `x`. -/
+/-- Lift a section `σ` with a pole of order at most `m + 1` at `x` to `E((m + 1)x)`.
+The input `ρ` represents an extension of `pointTwistCoord x z ^ (m + 1) • σ z` from a
+punctured neighbourhood of `x`. Away from `x` the lift is the unique preimage of `σ z` under
+`iteratedPointTwistDiv`. At `x` it is the coordinate of `ρ x` in the preferred frame of `E`
+at `x`. The value `σ x` is ignored. -/
 def iteratedPointTwistOfPole (x : X) (m : ℕ) (σ ρ : ∀ z, E z) (z : X) :
     (iteratedPointTwistCore F E x m).Fiber z :=
   show F from if h : z = x then (trivializationAt F E x ⟨x, ρ x⟩).2

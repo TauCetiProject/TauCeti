@@ -45,7 +45,9 @@ multiplied by `φ z - φ x` off `x`, and reads `τ x` in the chart of `E` at `x`
 `C^n` exactly when the first is `C^n` off `x` and the second is `C^n` at `x`
 (`TauCeti.contMDiff_pointTwist_section_iff`). Conversely, `TauCeti.pointTwistOfPole` builds a
 `C^n` section of `E(x)` from every section of `E` that is `C^n` off `x` and whose product with
-`φ z - φ x` extends to a section `C^n` at `x`. Thus the holomorphic sections of `L(x)` are the
+`φ z - φ x` extends to a section `C^n` at `x`. The regularity proof appears in
+`PointTwist.Iterate` as the simple-pole case of the iterated lift
+(`TauCeti.contMDiff_pointTwistOfPole`). Thus the holomorphic sections of `L(x)` are the
 sections of `L` with at most a simple pole at `x`.
 
 In the proof of the Riemann–Roch theorem for holomorphic line bundles over a closed Riemann
