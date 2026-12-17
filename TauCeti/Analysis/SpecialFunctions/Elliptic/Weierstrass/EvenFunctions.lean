@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Order
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # Even elliptic functions with poles on the period lattice
@@ -29,7 +30,9 @@ For an elliptic function in the sense of `PeriodPair.IsEllipticFunction`, whose 
 removable singularities are arbitrary, the conclusion holds off a discrete set
 (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_eval_weierstrassP_of_even`): the meromorphic
 normal form of the function, which agrees with it off a discrete set, is analytic off the lattice
-and periodic (`Function.Periodic.toMeromorphicNFOn_univ`).
+and periodic (`Function.Periodic.toMeromorphicNFOn_univ`). The degree of the polynomial is half the
+order of the function (`PeriodPair.IsEllipticFunction.exists_polynomial_of_even`; Freitag and Busam,
+*Complex Analysis*, 2nd ed., Springer, 2009, Proposition V.3.1, p. 268).
 
 Adapted from Tau Ceti PR #50388 by sqrt-of-2.
 
@@ -170,6 +173,17 @@ theorem exists_eventuallyEq_eval_weierstrassP_of_even {f : ℂ → ℂ} (hf : L.
   refine ⟨P, hfF.trans ?_⟩
   filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.2 L.eventually_notMem_lattice] with z hz
     using hP hz
+
+/-- **Even elliptic functions with poles on the lattice** (Freitag-Busam Proposition V.3.1). An
+elliptic function whose germ at `0` is even and which has no poles off the lattice agrees off a
+discrete set with `p(℘)` for a polynomial `p` with `2 deg p` equal to the order of `f`. -/
+theorem exists_polynomial_of_even {f : ℂ → ℂ} (hf : L.IsEllipticFunction f)
+    (heven : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f (-z) = f z)
+    (hpole : ∀ z ∉ L.lattice, 0 ≤ meromorphicOrderAt f z) :
+    ∃ p : ℂ[X], (f =ᶠ[codiscrete ℂ] fun z ↦ p.eval (L.weierstrassP z)) ∧
+      2 * p.natDegree = L.ellipticOrder f := by
+  obtain ⟨p, hp⟩ := hf.exists_eventuallyEq_eval_weierstrassP_of_even heven hpole
+  exact ⟨p, hp, by rw [L.ellipticOrder_congr hp, ellipticOrder_eval_weierstrassP]⟩
 
 end IsEllipticFunction
 

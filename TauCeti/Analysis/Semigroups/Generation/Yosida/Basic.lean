@@ -140,7 +140,7 @@ def yosidaSemigroup (A : X →ₗ.[ℝ] X) (lambda : ℝ)
       ‖(StronglyContinuousSemigroup.ofBounded (yosidaApproximation A lambda)).toFun t‖ =
           ‖exp ((t : ℝ) • yosidaApproximation A lambda)‖ :=
         congrArg norm (StronglyContinuousSemigroup.ofBounded_apply _ t)
-      _ ≤ 1 := norm_exp_smul_yosidaApproximation_le_one hres hlambda t.property
+      _ ≤ 1 := norm_exp_smul_yosidaApproximation_le_one hres hlambda t.val_nonneg
 
 /-- The C₀-semigroup underlying the Yosida semigroup is the bounded-generator semigroup of the
 Yosida approximation. -/

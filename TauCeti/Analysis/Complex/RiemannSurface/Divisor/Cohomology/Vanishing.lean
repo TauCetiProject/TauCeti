@@ -85,7 +85,7 @@ private theorem eq_zero_of_divisorCechCohomologyMeromorphicMul {E E₁ : WeilDiv
     (Additive.ofMul (Units.mk0 g hg0))
   have hEE₂ : E ≤ E₂ := fun x ↦ by
     have := MeromorphicFunction.order_eq_principalDivisor_mk0 hg0 x ▸ hg x
-    simp only [E₂, Finsupp.add_apply]
+    simp only [E₂, add_apply]
     norm_cast at this
     omega
   have hginv (x : X) : ((E₁ x - E₂ x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g⁻¹ := by

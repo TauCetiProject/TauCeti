@@ -193,10 +193,7 @@ theorem of_forall_exists_abs_inner_sub_le [FiniteDimensional ℝ V] {s : Set V}
   have hν_pos : 0 < ‖ν‖ := norm_pos_iff.2 hν
   have hdist : infDist (y - x) (P : Set V) = |⟪y - x, ν⟫| / ‖ν‖ := by
     rw [← (ℝ ∙ ν).norm_starProjection_eq_infDist (y - x),
-      Submodule.starProjection_singleton ℝ (y - x), norm_smul, norm_div, RCLike.norm_ofReal,
-      abs_of_pos (pow_pos hν_pos 2), Real.norm_eq_abs, real_inner_comm]
-    have hne : ‖ν‖ ≠ 0 := hν_pos.ne'
-    field_simp
+      Submodule.norm_starProjection_singleton, Real.norm_eq_abs, real_inner_comm]
   rw [hdist, dist_eq_norm]
   exact (div_le_iff₀ hν_pos).2 (hcone y hy hyr)
 
