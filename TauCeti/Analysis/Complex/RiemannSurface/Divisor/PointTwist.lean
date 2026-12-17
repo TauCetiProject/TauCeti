@@ -78,7 +78,7 @@ def pointTwistCoefficient (D : WeilDivisor X) (U : Opens X) (x : U) :
   exact (meromorphicGerms.coeff (chartAt ℂ x.val x.val) (-D x.val - 1)).comp
     ((toChartGerm (D + WeilDivisor.ofPoint x.val) U x).codRestrict _ fun f ↦ by
       have hp : (WeilDivisor.ofPoint x.val) x.val = 1 := WeilDivisor.coeff_ofPoint_self _
-      simpa only [Finsupp.add_apply, hp, neg_add, sub_eq_add_neg] using
+      simpa only [add_apply, hp, neg_add, sub_eq_add_neg] using
         toChartGerm_mem_orderGE f x)
 
 /-- The point-twist coefficient is the meromorphic coefficient of its order-bounded
@@ -90,7 +90,7 @@ theorem pointTwistCoefficient_apply (D : WeilDivisor X) (U : Opens X) (x : U)
       meromorphicGerms.coeff (chartAt ℂ x.val x.val) (-D x.val - 1)
         ⟨toChartGerm (D + WeilDivisor.ofPoint x.val) U x f, by
           have hp : (WeilDivisor.ofPoint x.val) x.val = 1 := WeilDivisor.coeff_ofPoint_self _
-          simpa only [Finsupp.add_apply, hp, neg_add, sub_eq_add_neg] using
+          simpa only [add_apply, hp, neg_add, sub_eq_add_neg] using
             toChartGerm_mem_orderGE f x⟩ := by
   rfl
 
@@ -370,7 +370,7 @@ private theorem old_order_bound_of_pointTwistMap_eq_zero (D : WeilDivisor X) (x 
     have ho :=
       (isDivisorSectionAt_extend (divisorSheafSectionsEquiv _ U f).property
           y).neg_le_meromorphicOrderAt
-    simpa only [Finsupp.add_apply, hp, add_zero] using ho
+    simpa only [add_apply, hp, add_zero] using ho
 
 
 /-- **Exactness at the middle of the point-twist sequence.** A zero new coefficient is exactly
@@ -391,7 +391,7 @@ theorem pointTwistCoefficientStalk_surjective (D : WeilDivisor X) (x : X) :
   let n := -D x - 1
   have hn : -(D + WeilDivisor.ofPoint x) x = n := by
     have hp : (WeilDivisor.ofPoint x) x = 1 := WeilDivisor.coeff_ofPoint_self _
-    simp only [Finsupp.add_apply, hp, n, neg_add, sub_eq_add_neg]
+    simp only [add_apply, hp, n, neg_add, sub_eq_add_neg]
   obtain ⟨U, hx, f, hφ⟩ := exists_section_toChartGerm_eq (D + WeilDivisor.ofPoint x) x
     (meromorphicGerms.monomial a n c.down).val (by
       rw [hn]

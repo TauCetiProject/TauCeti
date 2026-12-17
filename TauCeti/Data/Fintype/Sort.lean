@@ -23,7 +23,12 @@ Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finse
 the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
 
 Every function on a finite type to a linear order is antitone along some listing of the type
-(`Fintype.exists_equiv_fin_antitone_comp_symm`), by Mathlib's `Tuple.sortDesc`.
+(`Fintype.exists_equiv_fin_antitone_comp_symm`), by Mathlib's `Tuple.sortDesc`, and likewise
+monotone along another one (`Fintype.exists_equiv_fin_monotone_comp_symm`). On a finite partial
+order, a monotone function is monotone along some linear extension, a monotone listing of the
+poset (`Monotone.exists_monotone_equiv_fin_monotone_comp_symm`): ties between values are broken
+by the number of strictly smaller elements. For a constant function this says that every finite
+partial order has a linear extension.
 -/
 
 public section
@@ -81,4 +86,39 @@ theorem exists_equiv_fin_antitone_comp_symm {α β : Type*} [Fintype α] [Linear
   rw [Equiv.symm_symm, Equiv.coe_trans, ← Function.comp_assoc]
   exact Tuple.antitone_sortDesc _
 
+/-- Every function `w` on a finite type to a linear order is monotone along some listing of the
+type: there is `σ : α ≃ Fin (card α)` such that `w ∘ σ.symm` is monotone. -/
+theorem exists_equiv_fin_monotone_comp_symm {α β : Type*} [Fintype α] [LinearOrder β]
+    (w : α → β) : ∃ σ : α ≃ Fin (card α), Monotone (w ∘ σ.symm) :=
+  (exists_equiv_fin_antitone_comp_symm (OrderDual.toDual ∘ w)).imp fun _ h ↦
+    antitone_toDual_comp_iff.1 (by rwa [Function.comp_assoc] at h)
+
 end Fintype
+
+namespace Monotone
+
+open Finset in
+/-- A monotone function `f` from a finite partial order to a linear order is monotone along some
+linear extension of `P`: there is a monotone bijection `e : P ≃ Fin (card P)` such that
+`f ∘ e.symm` is monotone. -/
+theorem exists_monotone_equiv_fin_monotone_comp_symm {P β : Type*} [PartialOrder P] [Fintype P]
+    [LinearOrder β] {f : P → β} (hf : Monotone f) :
+    ∃ e : P ≃ Fin (Fintype.card P), Monotone e ∧ Monotone (f ∘ e.symm) := by
+  classical
+  -- Ties between the values of `f` are broken by the number of strictly smaller elements, which
+  -- makes the sorting key strictly monotone on `P`.
+  let k : P → β ×ₗ ℕ := fun x ↦ toLex (f x, #{y | y < x})
+  have hk : StrictMono k := by
+    intro x y hxy
+    refine Prod.Lex.toLex_lt_toLex.2 ((hf hxy.le).lt_or_eq.imp_right fun h ↦ ⟨h, ?_⟩)
+    refine card_lt_card ((ssubset_iff_of_subset fun z hz ↦ ?_).2 ⟨x, by simpa using hxy, by simp⟩)
+    simp only [mem_filter, mem_univ, true_and] at hz ⊢
+    exact hz.trans hxy
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_monotone_comp_symm k
+  refine ⟨e, fun x y hxy ↦ ?_, fun i j hij ↦ by
+    simpa [k] using Prod.Lex.monotone_fst _ _ (he hij)⟩
+  rcases hxy.lt_or_eq with hxy | rfl
+  · exact le_of_not_gt fun h ↦ (hk hxy).not_ge (by simpa using he h.le)
+  · exact le_rfl
+
+end Monotone

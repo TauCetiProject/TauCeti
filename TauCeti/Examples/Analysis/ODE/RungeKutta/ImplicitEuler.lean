@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.RungeKutta.ImplicitEuler
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!

@@ -38,6 +38,9 @@ plane.
 * `Submodule.projectionGap_eq_max`: the gap is the larger of the two directed gaps.
 * `Submodule.directedProjectionGap_le_iff`: the directed gap from `U` to `V` is the least
   `s ≥ 0` with `‖P_{Vᗮ} u‖ ≤ s ‖u‖` for every `u ∈ U`.
+* `Submodule.sqrt_one_sub_directedProjectionGap_sq_mul_norm_le` and
+  `Submodule.directedProjectionGap_mul_le_mul_sqrt_iff`: the tangent form of the directed gap,
+  `s c ≤ t √(1 - s²)` exactly when `c ‖P_{Vᗮ} u‖ ≤ t ‖P_V u‖` for every `u ∈ U`.
 * `Submodule.disjoint_orthogonal_of_directedProjectionGap_lt_one`: if the directed gap from `U`
   to `V` is less than `1`, then `U ⊓ Vᗮ = ⊥`.
 * `Submodule.rank_eq_of_projectionGap_lt_one`, `Submodule.finrank_eq_of_projectionGap_lt_one`:
@@ -212,6 +215,74 @@ theorem directedProjectionGap_le_iff {s : ℝ} (hs : 0 ≤ s) :
   · simpa [starProjection_eq_self_iff.mpr hu] using h u
   · exact (h _ (U.starProjection_apply_mem x)).trans
       (mul_le_mul_of_nonneg_left (U.norm_starProjection_apply_le x) hs)
+
+/-- **The tangent form of the directed gap.** With `s` the directed gap from `U` to `V`, every
+vector `u` of `U` satisfies `√(1 - s²) ‖P_{Vᗮ} u‖ ≤ s ‖P_V u‖`: when `s < 1` and `P_V u ≠ 0`, the
+tangent of the angle between `u` and `V` is at most `s / √(1 - s²)`. -/
+theorem sqrt_one_sub_directedProjectionGap_sq_mul_norm_le {u : E} (hu : u ∈ U) :
+    √(1 - directedProjectionGap U V ^ 2) * ‖Vᗮ.starProjection u‖ ≤
+      directedProjectionGap U V * ‖V.starProjection u‖ := by
+  set s := directedProjectionGap U V
+  have hs0 : 0 ≤ s := directedProjectionGap_nonneg U V
+  have hs1 : s ≤ 1 := directedProjectionGap_le_one U V
+  -- `‖P_{Vᗮ} u‖ ≤ s ‖u‖` and Pythagoras give `(1 - s²) ‖P_{Vᗮ} u‖² ≤ s² ‖P_V u‖²`.
+  have hq := (directedProjectionGap_le_iff U V hs0).mp le_rfl u hu
+  have hpq := norm_sq_eq_add_norm_sq_starProjection u V
+  refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).mp ?_
+  rw [mul_pow, mul_pow, Real.sq_sqrt (by nlinarith)]
+  nlinarith [mul_self_le_mul_self (norm_nonneg _) hq]
+
+/-- **The directed gap as a tangent bound.** For `t ≥ 0`, the directed gap `s` from `U` to `V`
+satisfies `s c ≤ t √(1 - s²)` exactly when every vector `u` of `U` satisfies
+`c ‖P_{Vᗮ} u‖ ≤ t ‖P_V u‖`. For `c > 0` and `s < 1` both sides say that the tangent
+`s / √(1 - s²)` of the largest principal angle from `U` to `V` is at most `t / c`; for `c < 0`
+both sides hold. -/
+theorem directedProjectionGap_mul_le_mul_sqrt_iff {c t : ℝ} (ht : 0 ≤ t) :
+    directedProjectionGap U V * c ≤ t * √(1 - directedProjectionGap U V ^ 2) ↔
+      ∀ u ∈ U, c * ‖Vᗮ.starProjection u‖ ≤ t * ‖V.starProjection u‖ := by
+  set s := directedProjectionGap U V
+  have hs0 : 0 ≤ s := directedProjectionGap_nonneg U V
+  rcases lt_or_ge c 0 with hc | hc
+  · exact iff_of_true ((mul_nonpos_of_nonneg_of_nonpos hs0 hc.le).trans (by positivity))
+      fun u _ ↦ (mul_nonpos_of_nonpos_of_nonneg hc.le (norm_nonneg _)).trans (by positivity)
+  have hs1 : s ≤ 1 := directedProjectionGap_le_one U V
+  have hr : √(1 - s ^ 2) ^ 2 = 1 - s ^ 2 := Real.sq_sqrt (by nlinarith)
+  constructor
+  · intro h u hu
+    have hW := sqrt_one_sub_directedProjectionGap_sq_mul_norm_le U V hu
+    rcases (Real.sqrt_nonneg (1 - s ^ 2)).eq_or_lt with hr0 | hrpos
+    · -- If `√(1 - s²) = 0`, then `s = 1` and the hypothesis forces `c = 0`.
+      rw [← hr0] at h hr
+      have hc0 : c = 0 := by nlinarith
+      simpa [hc0] using mul_nonneg ht (norm_nonneg (V.starProjection u))
+    · -- `√(1 - s²) c ‖P_{Vᗮ} u‖ ≤ c s ‖P_V u‖ ≤ √(1 - s²) t ‖P_V u‖`.
+      refine le_of_mul_le_mul_left ?_ hrpos
+      nlinarith [mul_le_mul_of_nonneg_left hW hc,
+        mul_le_mul_of_nonneg_right h (norm_nonneg (V.starProjection u))]
+  · intro h
+    -- Squared, the hypothesis reads `c² ‖P_{Vᗮ} u‖² ≤ t² ‖P_V u‖²`; with Pythagoras this gives
+    -- `‖P_{Vᗮ} u‖ ≤ t / √(c² + t²) ‖u‖`, so `s² (c² + t²) ≤ t²`.
+    have h2 : s ^ 2 * c ^ 2 ≤ t ^ 2 * (1 - s ^ 2) := by
+      rcases (add_nonneg (sq_nonneg c) (sq_nonneg t)).eq_or_lt with hct | hct
+      · have hc0 : c = 0 := by nlinarith [sq_nonneg c, sq_nonneg t]
+        have ht0 : t = 0 := by nlinarith [sq_nonneg c, sq_nonneg t]
+        simp [hc0, ht0]
+      have hD : 0 < √(c ^ 2 + t ^ 2) := Real.sqrt_pos.2 hct
+      have hD2 : √(c ^ 2 + t ^ 2) ^ 2 = c ^ 2 + t ^ 2 := Real.sq_sqrt hct.le
+      have hle : s ≤ t / √(c ^ 2 + t ^ 2) := by
+        refine (directedProjectionGap_le_iff U V (by positivity)).mpr fun u hu => ?_
+        rw [div_mul_eq_mul_div, le_div_iff₀ hD]
+        refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).mp ?_
+        have hpq := norm_sq_eq_add_norm_sq_starProjection u V
+        have := mul_self_le_mul_self (by positivity) (h u hu)
+        rw [mul_pow, mul_pow, hD2, hpq]
+        nlinarith
+      rw [le_div_iff₀ hD] at hle
+      have := mul_self_le_mul_self (by positivity) hle
+      nlinarith
+    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).mp ?_
+    rw [mul_pow, mul_pow, hr]
+    exact h2
 
 /-- If the directed gap `‖P_{Vᗮ} P_U‖` from `U` to `V` is less than `1`, then no nonzero vector of
 `U` is orthogonal to `V`. -/

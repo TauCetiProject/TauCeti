@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.OfAeMem
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
@@ -80,27 +81,25 @@ namespace Floer
 of the pair of pants, as a conformal band chart of the capped surface `ℂ ∖ {1}`. Its center is
 the puncture `1`. -/
 def cappedBandChart : ConformalBandChart cappedDomain :=
-  { positiveEndBandChart one with
-    ae_mem := ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
-      thricePuncturedSphereReal_subset_cappedDomain hz }
+  (positiveEndBandChart one).ofAeMem
+    (ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
+      thricePuncturedSphereReal_subset_cappedDomain hz)
 
 @[simp]
-theorem cappedBandChart_chart : cappedBandChart.chart = positiveEndChart one :=
-  positiveEndBandChart_chart one
+theorem cappedBandChart_chart : cappedBandChart.chart = positiveEndChart one := by
+  simp [cappedBandChart]
 
 @[simp]
-theorem cappedBandChart_scale : cappedBandChart.scale = positiveEndChartScale one :=
-  positiveEndBandChart_scale one
+theorem cappedBandChart_scale : cappedBandChart.scale = positiveEndChartScale one := by
+  simp [cappedBandChart]
 
 @[simp]
-theorem cappedBandChart_bandCoord : cappedBandChart.bandCoord = endBandCoord one :=
-  positiveEndBandChart_bandCoord one
+theorem cappedBandChart_bandCoord : cappedBandChart.bandCoord = endBandCoord one := by
+  simp [cappedBandChart]
 
 @[simp]
 theorem cappedBandChart_center : cappedBandChart.center = Complex.equivRealProdCLM 1 := by
-  -- The center is inherited from `positiveEndBandChart one` through the structure update.
-  rw [show cappedBandChart.center = (positiveEndBandChart one).center from rfl,
-    positiveEndBandChart_center, endCenter_one]
+  simp [cappedBandChart]
 
 /-- A point of the plane is not the center of the band chart of the capped surface exactly when
 it lies in the capped surface. -/
@@ -115,8 +114,9 @@ center `1` of the end, so this is
 `TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
 theorem exists_forall_le_abs_cappedBandChart_chart_notMem {K : Set (ℝ × ℝ)}
     (hKU : K ⊆ cappedDomain) (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → cappedBandChart.chart ζ ∉ K :=
-  exists_forall_le_abs_positiveEndBandChart_chart_notMem one
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → cappedBandChart.chart ζ ∉ K := by
+  rw [cappedBandChart_chart, ← positiveEndBandChart_chart]
+  exact exists_forall_le_abs_positiveEndBandChart_chart_notMem one
     (fun _ hz ↦ by rw [endCenter_one]; exact mem_cappedDomain.1 (hKU hz)) hK
 
 /-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies
@@ -132,6 +132,23 @@ theorem two_pi_le_cappedBandChart_scale_mul_sqrt (ζ : ℝ × ℝ) :
   rw [inv_le_iff_one_le_mul₀ hρ] at h
   rw [cappedBandChart_scale, cappedBandChart_chart, positiveEndChartScale_apply, endCenter_one]
   nlinarith [Real.pi_pos]
+
+/-- **The chart of the capped surface leaves every compact subset as `s → +∞`.** For a compact
+subset `K` of the capped surface there is an `N` such that `φ'_1` misses `K` wherever `s ≥ N`; this
+is the half of `TauCeti.Floer.exists_forall_le_abs_cappedBandChart_chart_notMem` taken by the
+gluing theorems at the input end. -/
+theorem exists_forall_le_fst_cappedBandChart_chart_notMem {K : Set (ℝ × ℝ)}
+    (hKU : K ⊆ cappedDomain) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → cappedBandChart.chart ζ ∉ K := by
+  obtain ⟨N, hN⟩ := exists_forall_le_abs_cappedBandChart_chart_notMem hKU hK
+  exact ⟨N, fun ζ hζ ↦ hN ζ (hζ.trans (le_abs_self ζ.1))⟩
+
+/-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies `1 ≤ r √ρ`,
+for the conformal scale `r = 2π |w - 1|`, since `2π ≤ r √ρ`
+(`TauCeti.Floer.two_pi_le_cappedBandChart_scale_mul_sqrt`). -/
+theorem one_le_cappedBandChart_scale_mul_sqrt (ζ : ℝ × ℝ) :
+    1 ≤ cappedBandChart.scale ζ * √(cappedCylindricalWeight (cappedBandChart.chart ζ)) := by
+  linarith [two_pi_le_cappedBandChart_scale_mul_sqrt ζ, Real.two_le_pi]
 
 /-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies
 `r √ρ ≤ 8π`, for the conformal scale `r = 2π |w - 1|`: `|w - 1|² ρ ≤ 10`. -/
@@ -345,11 +362,11 @@ private theorem isFredholm_iff_and_index_eq_cappedCylindricalWeight :
   rw [← cappedBandChart_chart]
   exact ⟨ω.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart cappedBandChart hψ hU
       memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-      (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
+      (cappedBandChart_chart ▸ contDiff_positiveEndChart one 2) hend two_pi_pos
       two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs' hKt' hu' hF',
     ω.index_floerConformalSobolevOperator_eq_of_conformalBandChart cappedBandChart hψ hU
       memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-      (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
+      (cappedBandChart_chart ▸ contDiff_positiveEndChart one 2) hend two_pi_pos
       two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs' hKt' hu' hF'⟩
 
 include hM hJ hJB hKs hKt hu hF in

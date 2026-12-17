@@ -76,7 +76,7 @@ theorem toAdd_matrixUnitWeight_apply (i j : Fin n) (a : ULift.{u} (Fin n)) :
     ((Finsupp.single (ULift.up i) (1 : ℤ) - Finsupp.single (ULift.up j) 1) :
       ULift.{u} (Fin n) →₀ ℤ) a = _
   classical
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 /-- The diagonal character `e_i - e_i` is trivial. -/
 @[simp]

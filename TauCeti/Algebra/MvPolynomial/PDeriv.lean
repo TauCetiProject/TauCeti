@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.RingTheory.Ideal.Operations
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+import TauCeti.Data.Finsupp.DivMod
+import TauCeti.Data.Finsupp.Pointwise
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
@@ -126,6 +127,9 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   along the translates `a + d • b` at points of an algebra over the coefficient ring.
 * `MvPolynomial.aeval_add_smul_of_sq_eq_zero`: the exact first-order expansion
   `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`.
+* `MvPolynomial.mem_range_expand_of_forall_pderiv_eq_zero`: over a commutative semiring of
+  characteristic `p` without zero divisors, a polynomial with zero partial derivatives is a
+  polynomial in the `X i ^ p`.
 * `MvPolynomial.pderiv.ext`: over a commutative ring with `HasUniqueDiv`, a polynomial is
   determined by its formal partial derivatives and its constant coefficient.
 * `MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero`,
@@ -206,7 +210,7 @@ theorem vars_pderiv_subset (i : σ) (p : MvPolynomial σ R) : (pderiv i p).vars 
   rw [mem_support_iff, coeff_pderiv] at hm
   refine (mem_vars_iff_mem_support j).2
     ⟨m + Finsupp.single i 1, mem_support_iff.2 (left_ne_zero_of_mul hm), ?_⟩
-  simp only [Finsupp.mem_support_iff, Finsupp.add_apply] at hjm ⊢
+  simp only [Finsupp.mem_support_iff, add_apply] at hjm ⊢
   omega
 
 /-- Partial derivatives vanish outside the finitely many variables of a polynomial, so any family
@@ -310,7 +314,7 @@ theorem degreeOf_pderiv_le (i : σ) (p : MvPolynomial σ R) :
   refine degreeOf_le_iff.2 fun m hm ↦ ?_
   rw [mem_support_iff, coeff_pderiv] at hm
   have h := monomial_le_degreeOf i (mem_support_iff.2 (left_ne_zero_of_mul hm))
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
   omega
 
 /-- Partial differentiation along `Xⱼ` does not increase the degree in `Xᵢ`. -/
@@ -715,6 +719,29 @@ theorem aeval_add_smul_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S]
   rwa [hd, zero_dvd_iff, sub_sub, sub_eq_zero] at h
 
 end CommRing
+
+/-- Over a commutative semiring of characteristic `p` without zero divisors, a polynomial
+whose partial derivatives vanish is a polynomial in the `X i ^ p`. In characteristic zero,
+the image of expansion consists of constants. See Carbery and Iliopoulou, *Counting joints
+in vector spaces over arbitrary fields*, Lemma 2.4. -/
+theorem mem_range_expand_of_forall_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
+    [NoZeroDivisors R] (f : MvPolynomial σ R) (p : ℕ) [CharP R p]
+    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range := by
+  rw [f.as_sum]
+  refine sum_mem fun m hm ↦ ?_
+  have hdvd (i : σ) : p ∣ m i := by
+    by_cases hi : m i = 0
+    · simp [hi]
+    -- Read the coefficient one degree lower in variable i.
+    obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
+    have h := coeff_pderiv (i := i) f a
+    simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
+    have hz := (mul_eq_zero.mp h.symm).resolve_left (mem_support_iff.mp hm)
+    simpa [← CharP.cast_eq_zero_iff R p, add_comm] using hz
+  obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ ↦ p) hdvd
+  rw [Finsupp.const_pointwise_smul] at ha
+  rw [AlgHom.mem_range]
+  exact ⟨monomial a (f.coeff m), by rw [expand_monomial, ha]⟩
 
 section UniqueDiv
 
