@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import TauCeti.Analysis.Normed.Ring.CoordinateIntegral
-import TauCeti.Analysis.Matrix.Ultra.Basic
+import TauCeti.Analysis.Matrix.DeterminantBound
 
 /-!
 # Coordinate lattices and Auerbach bases
@@ -17,13 +17,15 @@ import TauCeti.Analysis.Matrix.Ultra.Basic
 The existing `TauCeti.IsCoordinateIntegralAt` predicate describes vectors whose coordinate images
 have norm at most one. For a finite-dimensional subspace, an Auerbach basis makes the coordinate
 functionals of a suitable subset dual to this basis, with all its vectors coordinate-integral.
-Over an ultrametric normed field, a subspace endomorphism preserving the existing
-`TauCeti.coordinateIntegralLattice` has determinant norm at most one.
+An endomorphism preserving the unit bounds of a compact separating family has determinant
+norm at most one. The coordinate lattice of a subspace is the finite-coordinate case.
 
 ## Main results
 
 * `RingHom.exists_auerbachBasis_submodule_coord`: a basis and dual coordinate functionals on a
   subspace.
+* `RingHom.norm_det_le_one_of_preserves_eval_unitBall`: determinant bound for a map preserving
+  the simultaneous unit bounds of a compact separating family.
 * `RingHom.norm_det_le_one_of_preserves_coordinateIntegralLattice`: determinant bound for a map
   that preserves the lattice on the subspace.
 * `RingHom.norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice`: determinant bound when
@@ -69,6 +71,44 @@ theorem exists_auerbachBasis_submodule_coord {ι : Type u} {𝕜 : Type*} {E : T
     fun k ↦ isCoordinateIntegralAt_def.mpr fun j ↦ by
       simpa [ℓ, Module.Basis.coord_apply] using hz j k⟩
 
+/-- An endomorphism preserving the simultaneous unit bounds of a compact separating family
+of linear forms has determinant norm at most one. In an Auerbach basis all powers of the
+endomorphism have entries bounded by one. The determinant bound on the powers then gives the
+bound on the original determinant. -/
+theorem norm_det_le_one_of_preserves_eval_unitBall {ι E 𝕜 K : Type*}
+    [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [NormedField K] [TopologicalSpace ι] [CompactSpace ι]
+    (place : 𝕜 →+* K) (ℓ : ι → Module.Dual 𝕜 E)
+    (hcont : ∀ x : E, Continuous fun i ↦ place (ℓ i x))
+    (hsep : ∀ x : E, (∀ i, ℓ i x = 0) → x = 0) (T : Module.End 𝕜 E)
+    (hT : ∀ x : E, (∀ i, ‖place (ℓ i x)‖ ≤ 1) → ∀ i, ‖place (ℓ i (T x))‖ ≤ 1) :
+    ‖place (LinearMap.det T)‖ ≤ 1 := by
+  classical
+  by_cases hfinite : ¬ Module.Finite 𝕜 E
+  · simp [LinearMap.det_eq_one_of_not_module_finite hfinite T]
+  let : Module.Finite 𝕜 E := not_not.mp hfinite
+  obtain ⟨a, z, hdual, hz⟩ := place.exists_auerbachBasis ℓ hcont hsep
+  have hcoord (i) : z.coord i = ℓ (a i) := by
+    apply z.ext
+    intro k
+    simp [Module.Basis.coord_apply, hdual, Finsupp.single_apply]
+  have hentry (n : ℕ) (i k) : ‖(place.mapMatrix (LinearMap.toMatrix z z (T ^ n))) i k‖ ≤ 1 := by
+    have hiter : ∀ j, ‖place (ℓ j ((T ^ n) (z k)))‖ ≤ 1 := by
+      induction n with
+      | zero => simpa using fun j ↦ hz j k
+      | succ n ih =>
+        rw [pow_succ']
+        exact hT _ ih
+    rw [RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.toMatrix_apply]
+    change ‖place (z.coord i ((T ^ n) (z k)))‖ ≤ 1
+    rw [hcoord]
+    exact hiter (a i)
+  by_contra! h
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ((Module.finrank 𝕜 E).factorial : ℝ) h
+  have hbound := Matrix.norm_det_le_factorial_mul_pow (hentry n)
+  rw [← RingHom.map_det, LinearMap.det_toMatrix, map_pow, map_pow, norm_pow] at hbound
+  exact hn.not_ge (by simpa using hbound)
+
 /-- An endomorphism preserving the local coordinate lattice on a subspace has determinant norm at
 most one. No basis of the subspace needs to be supplied. -/
 theorem norm_det_le_one_of_preserves_coordinateIntegralLattice {ι : Type u} {𝕜 : Type*}
@@ -78,23 +118,25 @@ theorem norm_det_le_one_of_preserves_coordinateIntegralLattice {ι : Type u} {�
     (hT : ∀ x : Z, (x : E) ∈ coordinateIntegralLattice place b →
       ((T x : Z) : E) ∈ coordinateIntegralLattice place b) :
     ‖place (LinearMap.det T)‖ ≤ 1 := by
-  classical
-  obtain ⟨a, z, hdual, hz⟩ := exists_auerbachBasis_submodule_coord place b Z
-  have hTz (k) : ((T (z k) : Z) : E) ∈ coordinateIntegralLattice place b :=
-    hT (z k) (mem_coordinateIntegralLattice.mpr (hz k))
-  have hcoordmap (i) : z.coord i = (b.coord (a i)).comp Z.subtype := by
-    apply z.ext
-    intro k
-    simp [Module.Basis.coord_apply, hdual, Finsupp.single_apply]
-  have hcoord (i k) : z.repr (T (z k)) i = b.repr ((T (z k) : Z) : E) (a i) := by
-    have h := DFunLike.congr_fun (hcoordmap i) (T (z k))
-    simpa only [Module.Basis.coord_apply, LinearMap.comp_apply, Submodule.coe_subtype] using h
-  rw [← LinearMap.det_toMatrix z T, RingHom.map_det]
-  have hM (i k) : ‖(place.mapMatrix (LinearMap.toMatrix z z T)) i k‖ ≤ 1 := by
-    rw [RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.toMatrix_apply, hcoord]
-    exact (isCoordinateIntegralAt_def.mp (mem_coordinateIntegralLattice.mp (hTz k))) (a i)
-  simpa only [Finset.prod_const_one] using
-    Matrix.norm_det_le_prod_of_norm_le (c := fun _ ↦ 1) hM
+  let : _root_.Finite ι := Module.Finite.finite_basis b
+  let : TopologicalSpace ι := ⊥
+  let : DiscreteTopology ι := ⟨rfl⟩
+  let : CompactSpace ι := inferInstance
+  let ℓ : ι → Module.Dual 𝕜 Z := fun i ↦ (b.coord i).comp Z.subtype
+  have hsep : ∀ x : Z, (∀ i, ℓ i x = 0) → x = 0 := by
+    intro x hx
+    apply Subtype.ext
+    apply b.repr.injective
+    ext i
+    simpa [ℓ, Module.Basis.coord_apply] using hx i
+  refine place.norm_det_le_one_of_preserves_eval_unitBall ℓ
+    (fun _ ↦ continuous_of_discreteTopology) hsep T ?_
+  intro x hx i
+  have hx' : (x : E) ∈ coordinateIntegralLattice place b :=
+    mem_coordinateIntegralLattice.mpr (isCoordinateIntegralAt_def.mpr fun i ↦ by
+      simpa [ℓ, Module.Basis.coord_apply] using hx i)
+  simpa [ℓ, Module.Basis.coord_apply] using
+    (isCoordinateIntegralAt_def.mp (mem_coordinateIntegralLattice.mp (hT x hx'))) i
 
 /-- If an auxiliary operator `Λ` with determinant norm at least `c > 0` clears `T` into the
 local coordinate lattice on `Z`, then `‖place (det T)‖ ≤ c⁻¹`. -/
