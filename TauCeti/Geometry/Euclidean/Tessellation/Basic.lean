@@ -132,6 +132,7 @@ def tessFaces (T : Set (NonemptyCompacts E)) (k : ℕ) : Set (NonemptyCompacts E
   {F | ∃ K ∈ T, F ∈ faces (K : Set E) k}
 
 /-- A nonempty compact set is a `k`-face of `T` exactly when it is a `k`-face of a cell of `T`. -/
+@[simp]
 theorem mem_tessFaces : F ∈ tessFaces T k ↔ ∃ K ∈ T, F ∈ faces (K : Set E) k := Iff.rfl
 
 /-- A set of cells is **face-to-face** when two cells meet, if at all, in a common face. -/
@@ -143,6 +144,7 @@ def IsFaceToFace (T : Set (NonemptyCompacts E)) : Prop :=
 exposed subset of the first; the empty intersection is an exposed subset of every set. -/
 theorem isFaceToFace_iff :
     IsFaceToFace T ↔ ∀ K ∈ T, ∀ L ∈ T, IsExposed ℝ (K : Set E) (K ∩ L : Set E) :=
+  -- IsExposed takes nonemptiness of the intersection as its first proof argument.
   ⟨fun h K hK L hL hne ↦ (h K hK L hL hne).1 hne,
     fun h K hK L hL _ ↦ ⟨h K hK L hL, inter_comm (L : Set E) K ▸ h L hL K hK⟩⟩
 
@@ -198,8 +200,7 @@ theorem coe_translate (x : E) (K : NonemptyCompacts E) :
 /-- A point lies in `K + x` exactly when its difference with `x` lies in `K`. -/
 @[simp]
 theorem mem_translate : y ∈ translate x K ↔ y - x ∈ K := by
-  rw [← SetLike.mem_coe, coe_translate, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
-    neg_add_eq_sub, SetLike.mem_coe]
+  simp [← SetLike.mem_coe, mem_vadd_set_iff_neg_vadd_mem, neg_add_eq_sub]
 
 /-- Translation by zero is the identity. -/
 @[simp]
@@ -233,6 +234,11 @@ theorem translate_mem_faces_iff :
   rw [mem_faces, mem_faces, hspan, coe_translate]
   refine and_congr_left fun _ ↦ ⟨fun hF ↦ ?_, h x⟩
   simpa only [neg_vadd_vadd] using h (-x) hF
+
+/-- Translating all cells preserves membership of the correspondingly translated face. -/
+theorem translate_mem_tessFaces_iff :
+    translate x F ∈ tessFaces (translate x '' T) k ↔ F ∈ tessFaces T k := by
+  simp only [mem_tessFaces, Set.exists_mem_image, coe_translate, translate_mem_faces_iff]
 
 namespace IsTessellation
 
@@ -342,21 +348,23 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {T : Set (NonemptyCompacts E)} {F K : NonemptyCompacts E} {k : ℕ}
 
+private theorem finiteDimensional_of_cell_interior (hK : (interior (K : Set E)).Nonempty) :
+    FiniteDimensional ℝ E := by
+  obtain ⟨x, hx⟩ := hK
+  exact .of_totallyBounded_nhds ℝ (mem_interior_iff_mem_nhds.1 hx) K.isCompact.totallyBounded
+
 /-- **Cells are polytopes.** Every cell of a tessellation of a real normed space, which is then
 finite-dimensional, is the convex hull of finitely many points. -/
 theorem IsTessellation.exists_finset_eq_convexHull (hT : IsTessellation T) (hK : K ∈ T) :
     ∃ s : Finset E, (K : Set E) = convexHull ℝ (s : Set E) := by
-  obtain ⟨x, hx⟩ := hT.nonempty_interior hK
-  have : FiniteDimensional ℝ E := .of_exists_totallyBounded_nhds ℝ
-    ⟨x, K, mem_interior_iff_mem_nhds.1 hx, K.isCompact.totallyBounded⟩
+  have := finiteDimensional_of_cell_interior (hT.nonempty_interior hK)
   exact isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
 
 /-- A nonempty compact set with nonempty interior is its only face of full dimension. -/
 theorem mem_faces_finrank_iff (hK : (interior (K : Set E)).Nonempty) :
     F ∈ faces (K : Set E) (finrank ℝ E) ↔ F = K := by
-  have : FiniteDimensional ℝ E := .of_exists_totallyBounded_nhds ℝ
-    ⟨hK.some, K, mem_interior_iff_mem_nhds.1 hK.some_mem, K.isCompact.totallyBounded⟩
+  have := finiteDimensional_of_cell_interior hK
   have hdim : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
     rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ E E
       (affineSpan_eq_top_of_nonempty_interior (hK.mono (interior_mono (subset_convexHull ℝ _)))),
