@@ -56,7 +56,7 @@ theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
     (hg : Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) : modularCharacter g = 1 := by
   have h : (modularCharacter : V → ℝ≥0) ∘ D = modularCharacter := by
     funext x
-    change modularCharacter (D x) = modularCharacter x
+    rw [Function.comp_apply]
     borelize V
     let ν : Measure V := haar
     rw [TauCeti.modularCharacter_apply, TauCeti.modularCharacter_apply,
