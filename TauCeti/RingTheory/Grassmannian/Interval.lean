@@ -99,6 +99,16 @@ theorem flagIntervalEquiv_apply_val {B : Type*} [CommRing B] [Algebra A B] {r : 
     Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, LinearMap.grassmannianComapEquiv_apply_val,
     mapEquivOfInjectiveBaseChange_apply_val]
 
+/-- Pull the kernel of `S` back along the quotient projection to `B ⊗[A] V`,
+then take its image under the inclusion into `B ⊗[A] M`. -/
+@[simp]
+theorem toSubmodule_flagIntervalEquiv_apply {B : Type*} [CommRing B] [Algebra A B] {r : ℕ}
+    (S : G(r, B ⊗[A] flagIntervalModule U V h; B)) :
+    (flagIntervalEquiv U V h r B S).val.toSubmodule =
+      (S.toSubmodule.comap ((flagInterval U V h).toSubmodule.mkQ.baseChange B)).map
+        (V.toSubmodule.subtype.baseChange B) := by
+  rw [flagIntervalEquiv_apply_val, toSubmodule_mapOfInjectiveBaseChange, toSubmodule_comap]
+
 /-- Recover the kernel in the interval by pulling back along the inclusion of `V`,
 then taking the image along the quotient projection. -/
 @[simp]
@@ -161,6 +171,19 @@ theorem flagIntervalMapEquiv_apply_val {r : ℕ}
     (flagIntervalMapEquiv B U V h r S).val =
       baseChangeEquiv A (flagIntervalEquiv U V h r B S).val := by
   simp only [flagIntervalMapEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+
+/-- In the tower, the image map for the inserted kernel is the inclusion of `V`
+followed by tensor cancellation. -/
+@[simp]
+theorem toSubmodule_flagIntervalMapEquiv_apply {r : ℕ}
+    (S : G(r, B ⊗[A] flagIntervalModule U V h; B)) :
+    (flagIntervalMapEquiv B U V h r S).val.toSubmodule =
+      (S.toSubmodule.comap
+          (((flagInterval U V h).toSubmodule.mkQ (M := V.toSubmodule)).baseChange B)).map
+        ((TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B M).toLinearMap ∘ₗ
+          V.toSubmodule.subtype.baseChange B) := by
+  simp only [flagIntervalMapEquiv_apply_val, toSubmodule_baseChangeEquiv,
+    toSubmodule_flagIntervalEquiv_apply, Submodule.map_comp]
 
 /-- Over a tower, pull the intermediate kernel back to `B ⊗[A] V` along the inclusion
 followed by tensor cancellation, then project to `B ⊗[A] (V / U)`. -/
