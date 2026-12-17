@@ -50,8 +50,9 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
   `TauCeti.martingaleTransform_eq_of_constant_after`: padding by zero differences does not change
   the transform; `TauCeti.martingaleTransform_ae_eq_of_constant_before` and
   `TauCeti.martingaleTransform_ae_eq_of_constant_after` are the almost everywhere versions.
-* `TauCeti.martingaleTransform_add_sub_min`: the transform of a process started at `a`, stopped
-  at `b` and shifted by `c` is `z c` plus the weighted differences over `(a, b]`.
+* `TauCeti.martingaleTransform_add_sub_min`: at any time `n ≤ b`, the transform of a process
+  started at `a`, stopped at `b` and shifted by `c` is `z c` plus the weighted differences over
+  `(a, n]`.
 
 ## References
 
@@ -165,16 +166,16 @@ theorem martingaleTransform_restrictScalars (𝕜' : Type*) [NormedField 𝕜'] 
 end Linear
 
 variable (z v) in
-/-- The transform at time `b` of `g` started at time `a ≤ b`, stopped at time `b` and shifted by
-`c`, namely `n ↦ c + (g (min n b) - g (min n a))`, is the initial coefficient applied to `c` plus
-the weighted differences of `g` over `(a, b]`. -/
-theorem martingaleTransform_add_sub_min (c : Ω → E) (hab : a ≤ b) (ω : Ω) :
-    martingaleTransform z v a (fun n ↦ c + (g (min n b) - g (min n a))) b ω =
-      z ω (c ω) + ∑ j ∈ Ioc a b, v j ω (g j ω - g (j - 1) ω) := by
+/-- The transform at a time `n ≤ b` of `g` started at time `a ≤ b`, stopped at time `b` and
+shifted by `c`, namely `k ↦ c + (g (min k b) - g (min k a))`, is the initial coefficient applied
+to `c` plus the weighted differences of `g` over `(a, n]`. -/
+theorem martingaleTransform_add_sub_min (c : Ω → E) (hab : a ≤ b) (hnb : n ≤ b) (ω : Ω) :
+    martingaleTransform z v a (fun k ↦ c + (g (min k b) - g (min k a))) n ω =
+      z ω (c ω) + ∑ j ∈ Ioc a n, v j ω (g j ω - g (j - 1) ω) := by
   rw [martingaleTransform_apply, min_eq_left hab, min_self, sub_self, add_zero]
   refine congrArg _ (sum_congr rfl fun j hj ↦ ?_)
   obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
-  rw [min_eq_left h₂, min_eq_right h₁.le, min_eq_left (by omega : j - 1 ≤ b),
+  rw [min_eq_left (h₂.trans hnb), min_eq_right h₁.le, min_eq_left (by omega : j - 1 ≤ b),
     min_eq_right (by omega : a ≤ j - 1)]
   simp
 

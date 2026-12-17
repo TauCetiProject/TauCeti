@@ -8,12 +8,13 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 
+import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
 # Disjoint sums of graphs
 
-Five gaps in Mathlib's `SimpleGraph.sum` API.
+Gaps in Mathlib's `SimpleGraph.sum` API.
 
 `SimpleGraph.sum` has no `DecidableRel` instance in Mathlib. Consequently, even when adjacency in
 both summands is decidable, `(G ⊕g H).edgeFinset` is not expressible without supplying an
@@ -54,10 +55,10 @@ between different fibers. This form supports decompositions such as deletion of 
   `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
 * `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
   disjoint sum is its degree in its summand.
-* `SimpleGraph.Iso.induceSumCompl` — a graph with no edges between `s` and `sᶜ` is isomorphic to
-  the disjoint sum of its restrictions to `s` and `sᶜ`;
-  `SimpleGraph.Iso.induceSumCompl_symm_apply_of_mem` and
-  `SimpleGraph.Iso.induceSumCompl_symm_apply_of_notMem` evaluate its inverse.
+* `SimpleGraph.Iso.sumInduceCompl`, `SimpleGraph.Iso.sumEmpty`,
+  `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
+  vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
+  have no other neighbours splits off as a copy of `K₂`.
 -/
 
 public section
@@ -214,49 +215,71 @@ theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
   rw [Embedding.sumInr_apply, neighborSet_sum_inr]
   exact Set.image_subset_range _ _
 
-/-- If no edge of `G` joins a set `s` of vertices to its complement, then `G` is isomorphic to the
-disjoint sum of the subgraphs induced on `s` and on `sᶜ`. `Equiv.Set.sumCompl` as a graph
-isomorphism. -/
-def Iso.induceSumCompl {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
-    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) : G.induce s ⊕g G.induce sᶜ ≃g G where
-  toEquiv := Equiv.Set.sumCompl s
-  map_rel_iff' := by
-    rintro (⟨a, ha⟩ | ⟨a, ha⟩) (⟨b, hb⟩ | ⟨b, hb⟩)
+/-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the subgraphs induced on
+`s` and on `sᶜ`. -/
+def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) : G.induce s ⊕g G.induce sᶜ ≃g G :=
+  ⟨Equiv.Set.sumCompl s, by
+    rintro (⟨x, hx⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩)
     · simp
-    · simpa using h a ha b hb
-    · simpa using fun hab ↦ h b hb a ha hab.symm
+    · simpa using h x hx y hy
+    · simpa using fun hxy ↦ h y hy x hx hxy.symm
+    · simp⟩
+
+@[simp]
+theorem Iso.sumInduceCompl_apply (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) (x : s ⊕ (sᶜ : Set V)) :
+    Iso.sumInduceCompl G s h x = Equiv.Set.sumCompl s x :=
+  by
+  rfl
+
+@[simp]
+theorem Iso.sumInduceCompl_symm_apply (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) (x : V) :
+    (Iso.sumInduceCompl G s h).symm x = (Equiv.Set.sumCompl s).symm x :=
+  by
+  rfl
+
+/-- A disjoint union with a graph on an empty vertex type is isomorphic to the first graph. -/
+def Iso.sumEmpty [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) : G ⊕g H ≃g G :=
+  ⟨Equiv.sumEmpty V W, by
+    rintro (a | a) (b | b)
     · simp
+    all_goals exact isEmptyElim ‹W›⟩
 
-/-- The underlying equivalence of `SimpleGraph.Iso.induceSumCompl` is `Equiv.Set.sumCompl`. -/
 @[simp]
-theorem Iso.toEquiv_induceSumCompl {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
-    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
-    (Iso.induceSumCompl s h).toEquiv = Equiv.Set.sumCompl s := (rfl)
+theorem Iso.sumEmpty_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) (x : V ⊕ W) :
+    Iso.sumEmpty G H x = Equiv.sumEmpty V W x :=
+  by
+  rfl
 
-/-- On the first summand, `SimpleGraph.Iso.induceSumCompl` is the inclusion of `s`. -/
 @[simp]
-theorem Iso.induceSumCompl_inl {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
-    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) (a : s) : Iso.induceSumCompl s h (.inl a) = a := (rfl)
+theorem Iso.sumEmpty_symm_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) (x : V) :
+    (Iso.sumEmpty G H).symm x = (Equiv.sumEmpty V W).symm x :=
+  by
+  rfl
 
-/-- On the second summand, `SimpleGraph.Iso.induceSumCompl` is the inclusion of `sᶜ`. -/
-@[simp]
-theorem Iso.induceSumCompl_inr {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
-    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) (a : (sᶜ : Set V)) :
-    Iso.induceSumCompl s h (.inr a) = a := (rfl)
-
-/-- The inverse of `SimpleGraph.Iso.induceSumCompl` sends a vertex of `s` to the first summand. -/
-@[simp]
-theorem Iso.induceSumCompl_symm_apply_of_mem {G : SimpleGraph V} {s : Set V}
-    [DecidablePred (· ∈ s)] (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) {v : V} (hv : v ∈ s) :
-    (Iso.induceSumCompl s h).symm v = .inl ⟨v, hv⟩ :=
-  Equiv.Set.sumCompl_symm_apply_of_mem hv
-
-/-- The inverse of `SimpleGraph.Iso.induceSumCompl` sends a vertex outside `s` to the second
-summand. -/
-@[simp]
-theorem Iso.induceSumCompl_symm_apply_of_notMem {G : SimpleGraph V} {s : Set V}
-    [DecidablePred (· ∈ s)] (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) {v : V} (hv : v ∉ s) :
-    (Iso.induceSumCompl s h).symm v = .inr ⟨v, hv⟩ :=
-  Equiv.Set.sumCompl_symm_apply_of_notMem hv
+/-- If `a` and `b` are adjacent and have no other neighbours, then `G` is the disjoint union of
+the edge `⊤` on `Fin 2` and the subgraph induced on the other vertices. -/
+theorem nonempty_iso_top_sum_induce_of_adj {G : SimpleGraph V} {a b : V} (hab : G.Adj a b)
+    (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
+    Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2)) ⊕g G.induce ({a, b}ᶜ : Set V)) := by
+  classical
+  let e := Iso.sumInduceCompl G {a, b} (by
+    rintro x (rfl | rfl) y hy hxy
+    · exact hy (.inr (ha y hxy))
+    · exact hy (.inl (hb y hxy)))
+  have hne := hab.ne
+  let f : Fin 2 → ({a, b} : Set V) := ![⟨a, .inl rfl⟩, ⟨b, .inr rfl⟩]
+  have hf : Function.Bijective f := by
+    refine ⟨fun i j hij ↦ ?_, ?_⟩
+    · fin_cases i <;> fin_cases j <;> simp_all [f, Subtype.ext_iff]
+    · rintro ⟨x, rfl | rfl⟩
+      exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
+  let g : (⊤ : SimpleGraph (Fin 2)) ≃g G.induce ({a, b} : Set V) :=
+    ⟨Equiv.ofBijective f hf, by
+      intro i j
+      fin_cases i <;> fin_cases j <;> simp [f, hab, hab.symm]⟩
+  exact ⟨e.symm.trans (g.symm.sumCongr .refl)⟩
 
 end SimpleGraph
