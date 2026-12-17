@@ -24,11 +24,6 @@ relative to `C` to a smooth map transverse to `g`, by a homotopy whose tracks st
 neighbourhood `D` of the diagonal of `P`. This is the transversality homotopy theorem in its
 relative form.
 
-The proof smooths `f` relative to a closed neighbourhood of `C` and then perturbs the smoothed map
-`h` to `q ↦ r (e (h q) + β q • s)`, through a submersive tubular retraction `r` of an embedding
-`e : P → V` and a cutoff `β` vanishing exactly on `C`. Generic small `s` give a map transverse to
-`g`, and shrinking `s` to `0` gives the homotopy.
-
 For sources with boundary or corners the hypotheses and conclusions concern each stratum, and
 transversality along `C` is needed on the boundary strata too: for `Q = [0, 1]`, `C = {0}`, `P` a
 circle, `Z` a point and `f` an immersion with `f 0 ∈ range g`, `f` is transverse to `g` on the
@@ -43,6 +38,13 @@ meets `g` without being transverse to it.
   modelled on a half-space, on the interior and the boundary separately.
 * `ContinuousMap.exists_contMDiff_homotopyRel_transverse_quadrant`: the same for a source
   modelled on a quadrant, on each depth stratum.
+
+## Implementation notes
+
+The proof smooths `f` relative to a closed neighbourhood of `C` and then perturbs the smoothed map
+`h` to `q ↦ r (e (h q) + β q • s)`, through a submersive tubular retraction `r` of an embedding
+`e : P → V` and a cutoff `β` vanishing exactly on `C`. Generic small `s` give a map transverse to
+`g`, and shrinking `s` to `0` gives the homotopy.
 
 ## References
 
