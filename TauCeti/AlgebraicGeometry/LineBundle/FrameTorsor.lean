@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
+public import TauCeti.CategoryTheory.Sites.Descent.LocalIsomorphisms
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
 
 /-!
@@ -24,10 +25,10 @@ site `Over S` whose sections over an `S`-scheme `h : T ⟶ S` are the isomorphis
 `h^* 𝒪_S ≅ h^* M`, that is, the isomorphisms `𝒪_T ≅ h^* M`
 (`AlgebraicGeometry.Scheme.Modules.frameSheafObjEquiv`). It is the subpresheaf of isomorphisms
 in Mathlib's presheaf of morphisms `Pseudofunctor.presheafHom 𝒪_S M` of the pullback
-pseudofunctor of modules. For quasi-coherent `M` it is a sheaf for every topology `J` coarser than
-the fpqc topology: the presheaf of morphisms is the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1),
-and being an isomorphism of quasi-coherent modules is fpqc local
-(`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
+pseudofunctor of modules (`CategoryTheory.Pseudofunctor.isomSubfunctor`). For quasi-coherent `M`
+it is a sheaf for every topology `J` coarser than the fpqc topology: the presheaf of morphisms is
+the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1), and being an isomorphism of quasi-coherent
+modules is fpqc local (`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
 
 The units `Γ(T, 𝒪_T)ˣ`, the sections of the sheaf of groups `𝔾_m`
 (`AlgebraicGeometry.Scheme.GmGrp`), act on the frames by `g • φ = φ ∘ g⁻¹`, where a unit acts on
@@ -111,54 +112,47 @@ variable {S : Scheme.{u}} {J : GrothendieckTopology Scheme.{u}}
 
 variable (M : S.Modules)
 
-/-- The frames of an `𝒪_S`-module `M`: the subpresheaf of the presheaf of morphisms
-`T ↦ (h^* 𝒪_S ⟶ h^* M)` on the big site of `S` given by the isomorphisms. -/
-def frameSubfunctor : Subfunctor (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M) where
-  obj _ := {e | IsIso e}
-  map f e he := by
-    have : IsIso e := he
-    exact isIso_pullHom e f.unop.left _ _ (Over.w f.unop) (Over.w f.unop)
-
-@[simp]
-lemma mem_frameSubfunctor_iff {T : (Over S)ᵒᵖ}
-    (e : (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M).obj T) :
-    e ∈ (frameSubfunctor M).obj T ↔ IsIso e :=
-  Iff.rfl
-
 variable {M} in
 /-- Being an isomorphism of quasi-coherent modules on the big site is local for every topology
 coarser than the fpqc topology: a morphism `h^* 𝒪_S ⟶ h^* M` whose restrictions along a covering
 sieve are isomorphisms is an isomorphism. -/
 lemma isIso_of_mem_sieveOfSection [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) {T : Over S}
     (e : (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M).obj (op T))
-    (he : (frameSubfunctor M).sieveOfSection e ∈ (J.over S) T) : IsIso e := by
+    (he : (modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).sieveOfSection e ∈ (J.over S) T) :
+    IsIso e := by
   rw [GrothendieckTopology.mem_over_iff] at he
-  let R := Sieve.overEquiv T ((frameSubfunctor M).sieveOfSection e)
+  let R :=
+    Sieve.overEquiv T ((modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).sieveOfSection e)
   refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj (𝟙_ S.Modules))
     (N := (pullback T.hom).obj M) e (X := fun i : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g} ↦ i.1)
     (fun i ↦ i.2.val) (fpqcTopology.superset_covering (fun Y g hg ↦ ?_) (hJ _ he)) fun i ↦ ?_
   · exact Sieve.ofArrows_mk _ _ (⟨Y, ⟨g, hg⟩⟩ : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g})
   · have hi : IsIso (pullHom (F := modulesPseudofunctor) e i.2.val (i.2.val ≫ T.hom)
-        (i.2.val ≫ T.hom) rfl rfl) := (Sieve.overEquiv_iff _ i.2.val).mp i.2.property
+        (i.2.val ≫ T.hom) rfl rfl) :=
+      (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp
+        ((Sieve.overEquiv_iff _ i.2.val).mp i.2.property)
     exact (isIso_pullHom_iff e i.2.val _ _ rfl rfl).mp hi
 
 /-- **The frames of a quasi-coherent module form a sheaf.** For a quasi-coherent `𝒪_S`-module `M`,
 the presheaf of isomorphisms `h^* 𝒪_S ≅ h^* M` is a sheaf for every topology coarser than the fpqc
 topology. -/
-theorem isSheaf_frameSubfunctor [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) :
-    Presieve.IsSheaf (J.over S) (frameSubfunctor M).toFunctor := by
+theorem isSheaf_isomSubfunctor_unit [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) :
+    Presieve.IsSheaf (J.over S)
+      (modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).toFunctor := by
   have h : Presieve.IsSheaf (J.over S) (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M) :=
     Presieve.isSheaf_iso _ (bigPresheafCompForgetIso M) (Presieve.isSheaf_of_le _
       (GrothendieckTopology.over_mono hJ S) (isSheaf_bigPresheaf_comp_forget_fpqcTopology M))
-  exact ((frameSubfunctor M).isSheaf_iff h).2 fun _ e he ↦ isIso_of_mem_sieveOfSection hJ e he
+  exact ((modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).isSheaf_iff h).2
+    fun _ e he ↦ (Pseudofunctor.mem_isomSubfunctor_obj_iff _ e).mpr
+      (isIso_of_mem_sieveOfSection hJ e he)
 
 /-- The sheaf of frames of a quasi-coherent `𝒪_S`-module `M` on the big site of `S`, for a topology
 `J` coarser than the fpqc topology: its sections over `h : T ⟶ S` are the isomorphisms
 `h^* 𝒪_S ⟶ h^* M` (`frameSheafObjEquiv`). -/
 noncomputable def frameSheaf [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) :
     Sheaf (J.over S) (Type u) :=
-  ⟨(frameSubfunctor M).toFunctor,
-    (isSheaf_iff_isSheaf_of_type _ _).2 (isSheaf_frameSubfunctor M hJ)⟩
+  ⟨(modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).toFunctor,
+    (isSheaf_iff_isSheaf_of_type _ _).2 (isSheaf_isomSubfunctor_unit M hJ)⟩
 
 section Quasicoherent
 
@@ -169,8 +163,8 @@ noncomputable def frameSheafObjEquiv (T : Over S) :
     (frameSheaf M hJ).obj.obj (op T) ≃
       ((pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) where
   toFun e := @asIso T.left.Modules _ ((pullback T.hom).obj (𝟙_ S.Modules)) ((pullback T.hom).obj M)
-    e.val e.property
-  invFun i := ⟨i.hom, i.isIso_hom⟩
+    e.val ((Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp e.property)
+  invFun i := ⟨i.hom, (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mpr i.isIso_hom⟩
   left_inv _ := rfl
   right_inv _ := by ext1; rfl
 
