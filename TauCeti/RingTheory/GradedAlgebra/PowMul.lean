@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Submodule.LinearMap
+public import TauCeti.Algebra.GradedMonoid
 
 /-!
 # Multiplication by powers between homogeneous pieces
@@ -15,11 +15,12 @@ For a multiplicative family of submodules and an element `ℓ` of degree one,
 `TauCeti.Lefschetz.powMul` maps degree `p` to degree `q ≥ p` by multiplying on the left
 by `ℓ ^ (q - p)`. These maps compose through intermediate degrees. Injectivity from
 degree `p` to degree `s` implies injectivity from `p` to every `q` with `p ≤ q ≤ s`.
-No unit in degree zero is needed.
 
 `powMul_bijective_iff_bijOn` expresses bijectivity using the ambient product.
 For complementary degrees `q` and `r - q` with `2 * q ≤ r`, `coe_powMul_lefschetz`
-gives the exponent `r - 2 * q`.
+gives the exponent `r - 2 * q`. Below the middle degree,
+`powMul_succ_injective_of_powMul_injective` gives injectivity of multiplication by `ℓ`
+from injectivity of the map to the complementary degree.
 -/
 
 public noncomputable section
@@ -28,30 +29,20 @@ open LinearMap Function
 
 namespace TauCeti.Lefschetz
 
-/-- Multiplication by the power with exponent `q - p` takes degree `p` to degree `q`. -/
-theorem pow_mul_mem_graded {R S : Type*} [Monoid R] [SetLike S R] {A : ℕ → S}
-    [SetLike.GradedMul A] (ℓ : A 1) {p q : ℕ} (h : p ≤ q) (x : R) (hx : x ∈ A p) :
-    (ℓ : R) ^ (q - p) * x ∈ A q := by
-  induction q, h using Nat.le_induction with
-  | base => simpa using hx
-  | succ q h ih =>
-    rw [Nat.succ_sub h, pow_succ', mul_assoc]
-    have hm := SetLike.mul_mem_graded ℓ.property ih
-    rwa [add_comm 1 q] at hm
-
 variable {K R : Type*} [Semiring K] [Semiring R] [Module K R] [SMulCommClass K R R]
   {A : ℕ → Submodule K R} [SetLike.GradedMul A] (ℓ : A 1) {p q s : ℕ}
 
 /-- Multiplication from degree `p` to degree `q` by the corresponding power of `ℓ`. -/
 def powMul (p q : ℕ) (h : p ≤ q) : A p →ₗ[K] A q :=
   (mulLeft K ((ℓ : R) ^ (q - p))).restrict
-    (by simpa only [mulLeft_apply] using pow_mul_mem_graded ℓ h)
+    (fun _ hx ↦ by simpa only [mulLeft_apply] using SetLike.pow_mul_mem_graded ℓ.property h hx)
 
 /-- The power map is left multiplication restricted to the source and target pieces. -/
 theorem powMul_def (p q : ℕ) (h : p ≤ q) :
     powMul ℓ p q h =
       (mulLeft K ((ℓ : R) ^ (q - p))).restrict
-        (by simpa only [mulLeft_apply] using pow_mul_mem_graded ℓ h) := (rfl)
+        (fun _ hx ↦ by
+          simpa only [mulLeft_apply] using SetLike.pow_mul_mem_graded ℓ.property h hx) := (rfl)
 
 /-- The underlying product in the algebra. -/
 @[simp] theorem coe_powMul (h : p ≤ q) (x : A p) :
@@ -69,7 +60,7 @@ theorem powMul_bijective_iff_bijOn (h : p ≤ q) :
     Bijective (powMul ℓ p q h) ↔
       Set.BijOn (fun a ↦ (ℓ : R) ^ (q - p) * a) (A p) (A q) := by
   have hm : Set.MapsTo (fun a ↦ (ℓ : R) ^ (q - p) * a) (A p) (A q) :=
-    fun x hx ↦ pow_mul_mem_graded ℓ h x hx
+    fun _ hx ↦ SetLike.pow_mul_mem_graded ℓ.property h hx
   have he : ⇑(powMul ℓ p q h) = hm.restrict _ _ _ := by
     funext x
     apply Subtype.ext
@@ -99,5 +90,12 @@ theorem powMul_injective_of_powMul_injective (hp : p ≤ q) (hs : q ≤ s)
     (hl : Injective (powMul ℓ p s (hp.trans hs))) : Injective (powMul ℓ p q hp) := by
   rw [← powMul_comp_powMul ℓ hp hs, LinearMap.coe_comp] at hl
   exact hl.of_comp
+
+/-- Below the middle degree, injectivity of the power map from degree `q` to degree `r - q`
+implies injectivity of multiplication by `ℓ` from degree `q` to degree `q + 1`. -/
+theorem powMul_succ_injective_of_powMul_injective {r : ℕ} (hq : 2 * q < r)
+    (hl : Injective (powMul ℓ q (r - q) (by omega))) :
+    Injective (powMul ℓ q (q + 1) (Nat.le_succ q)) :=
+  powMul_injective_of_powMul_injective (Nat.le_succ q) (by omega) hl
 
 end TauCeti.Lefschetz

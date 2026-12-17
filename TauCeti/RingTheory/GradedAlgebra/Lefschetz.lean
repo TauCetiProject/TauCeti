@@ -31,8 +31,6 @@ extension of the degree map works.
 
 * Under Poincaré duality over a field, `powMul_bijective_of_anisotropic` deduces hard
   Lefschetz from primitive anisotropy, in particular from Hodge–Riemann.
-* Below the middle degree, `powMul_succ_injective_of_powMul_bijective` gives injectivity
-  of multiplication by `ℓ` under hard Lefschetz in the source degree.
 * Over a ring of scalars, `isInternal_summand` decomposes each piece up to the middle
   into images of primitive spaces if hard Lefschetz holds in all strictly lower degrees.
   For commutative multiplication, `summand_le_orthogonal` gives pairwise orthogonality.
@@ -123,13 +121,6 @@ theorem primitive_succ_eq_ker_powMul (hq : 2 * (q + 1) ≤ r) :
   have hexp : r - q - (q + 1) = r - 2 * (q + 1) + 1 := by omega
   rw [hexp]
 
-/-- Below the middle degree, hard Lefschetz in degree `q` makes multiplication by `ℓ`
-from degree `q` to degree `q + 1` injective. -/
-theorem powMul_succ_injective_of_powMul_bijective (hq : 2 * q < r)
-    (hl : Bijective (powMul ℓ q (r - q) (by omega))) :
-    Injective (powMul ℓ q (q + 1) (Nat.le_succ q)) :=
-  powMul_injective_of_powMul_injective (Nat.le_succ q) (by omega) hl.1
-
 end Multiplication
 
 section Decomposition
@@ -160,7 +151,7 @@ theorem isInternal_summand (ht : primitive ℓ r 0 = ⊤) (hq : 2 * q ≤ r)
   | succ q ih =>
     have h := ih (by omega) (fun p hp ↦ hl p (by omega))
     have hprev := hl q (Nat.lt_succ_self q)
-    have hi := powMul_succ_injective_of_powMul_bijective (by omega) hprev
+    have hi := powMul_succ_injective_of_powMul_injective (by omega) hprev.injective
     apply h.map_of_isCompl_succAbove hi (Fin.last (q + 1))
     · rw [Fin.succAbove_last]
       exact summand_castSucc ℓ r q
@@ -327,15 +318,15 @@ end Duality
 
 section Dimensions
 
-/-- Up to the middle degree, hard Lefschetz in degree `q` makes the primitive dimension
-in degree `q + 1` the difference of the two consecutive dimensions. -/
+/-- If degree `q + 1` is finite-dimensional and `2 * (q + 1) ≤ r`, hard Lefschetz in degree `q`
+makes the primitive dimension in degree `q + 1` the difference of consecutive dimensions. -/
 theorem finrank_primitive_succ_add_finrank {K R : Type*} [DivisionRing K] [Semiring R]
     [Module K R] [SMulCommClass K R R] {A : ℕ → Submodule K R} [SetLike.GradedMul A]
     {ℓ : A 1} {r q : ℕ} [Module.Finite K (A (q + 1))] (hq : 2 * (q + 1) ≤ r)
     (hl : Bijective (powMul ℓ q (r - q) (by omega))) :
     finrank K (primitive ℓ r (q + 1)) + finrank K (A q) = finrank K (A (q + 1)) := by
   let : AddCommGroup R := Module.addCommMonoidToAddCommGroup K
-  have hi := powMul_succ_injective_of_powMul_bijective (by omega) hl
+  have hi := powMul_succ_injective_of_powMul_injective (by omega) hl.injective
   simpa only [finrank_range_of_inj hi] using
     Submodule.finrank_add_eq_of_isCompl (isCompl_range_powMul_primitive hq hl).symm
 
@@ -388,7 +379,7 @@ theorem sigPos_sub_sigNeg_restrict_primitive_succ [FiniteDimensional K (A (q + 1
   let Q := (form ℓ deg r q).toQuadraticMap
   let Q' := (form ℓ deg r (q + 1)).toQuadraticMap
   let f : A q →ₗ[K] A (q + 1) := powMul ℓ q (q + 1) (Nat.le_succ q)
-  have hi : Injective f := powMul_succ_injective_of_powMul_bijective (by omega) hl
+  have hi : Injective f := powMul_succ_injective_of_powMul_injective (by omega) hl.injective
   have := FiniteDimensional.of_injective f hi
   have hc : IsCompl (range f) (primitive ℓ r (q + 1)) := isCompl_range_powMul_primitive hq hl
   have ho : ∀ a ∈ range f, ∀ c ∈ primitive ℓ r (q + 1), QuadraticMap.polar Q' a c = 0 :=
