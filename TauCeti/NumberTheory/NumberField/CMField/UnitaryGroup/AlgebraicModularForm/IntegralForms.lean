@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PadicComponents
 public import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation.IntegralOn
 
 /-!
 # Integral algebraic modular forms
@@ -24,7 +23,7 @@ through the conjugates of the components `Φ_τ`.
 
 At a level that is integral at the primes induced by these embeddings, a form is integral at `1`
 exactly when the coordinates of its values at integral representatives of the classes lie in `𝒪`.
-Such representatives always exist.
+Such representatives always exist (`TauCeti.FramedHermitianSpace.exists_rep_mem_integralOn`).
 
 `Representation.coindIntegralAt` is the same condition for a coefficient space with an action of the
 finite adelic group itself. The gauge needs no such action, so `j` need not be surjective here.
@@ -40,8 +39,6 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 
 * `TauCeti.CMType.coords_coefficientRep_schurWeightRep_standard`: rational points act on coordinates
   through the conjugates of the embeddings of the CM type.
-* `TauCeti.CMType.exists_rep_mem_integralOn_range_padicPrime`: every class has a representative that
-  is integral at the induced primes.
 * `TauCeti.CMType.mem_integralFormsOfLevel_iff_forall_rep`: integrality is tested on the coordinates
   of the values at integral representatives.
 
@@ -139,15 +136,6 @@ theorem mem_integralFormsOfLevel {φ : (X).algebraicModularFormsOfLevel ρ K 1} 
 
 local notation "Classes" => DoubleCoset.Quotient
   (FramedHermitianSpace.finiteRationalPoints X : Set (finiteAdelicUnitaryGroup E (Fin n))) K
-
-variable (K) in
-omit [DecidableEq (InfinitePlace E)] [IsUltrametricDist F] in
-/-- Every class has a representative that is integral at the primes that the embeddings induce. -/
-theorem exists_rep_mem_integralOn_range_padicPrime :
-    ∃ c : Classes → finiteAdelicUnitaryGroup E (Fin n),
-      (∀ q, DoubleCoset.mk (X).finiteRationalPoints K (c q) = q) ∧
-        ∀ q, c q ∈ integralOn E (Fin n) 𝔓 :=
-  (X).exists_rep_mem_integralOn K (Set.finite_range _)
 
 /-- Let the level `K` be integral at the primes that the embeddings induce. Then a form is integral
 exactly when its values at representatives integral at these primes have coordinates in `𝒪`. -/
