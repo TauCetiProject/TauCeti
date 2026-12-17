@@ -161,13 +161,6 @@ section Slice
 
 variable {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {p : ℂ × ℂ}
 
-/-- A coordinate of the derivative of a normal slice is read off the derivative of the family. -/
-private theorem fderiv_slice_snd_apply_coord (hΦ : DifferentiableAt ℝ Φ p) (u : ℂ) (i : Fin 4) :
-    fderiv ℝ (fun z ↦ Φ (p.1, z) i) p.2 u = fderiv ℝ Φ p (0, u) i := by
-  rw [DifferentiableAt.fderiv_piLp_apply hΦ.hasFDerivAt_slice_snd.differentiableAt,
-    hΦ.hasFDerivAt_slice_snd.fderiv]
-  simp
-
 /-- The derivative of a base slice is read off the derivative of the family. -/
 private theorem fderiv_slice_fst_apply (hΦ : DifferentiableAt ℝ Φ p) (v : ℂ) :
     fderiv ℝ (fun w ↦ Φ (w, p.2)) p.1 v = fderiv ℝ Φ p (v, 0) := by
@@ -220,7 +213,7 @@ private theorem gaugeFixedOperator_slice_eq_jetOperator (hΦ : DifferentiableAt 
   rw [gradient, sliceGradients_apply]
   congr 1
   ext u
-  simpa using fderiv_slice_snd_apply_coord hΦ u j
+  simpa using hΦ.fderiv_slice_snd_piLp_apply j u
 
 variable {X}
 
@@ -245,7 +238,7 @@ private theorem continuous_gaugeFixedAdjoint_slice (hX : Continuous X) (hΦ : Co
   have hc := hΦ.continuous
   have hd (i : Fin 4) (u : ℂ) :
       Continuous fun p : ℂ × ℂ ↦ fderiv ℝ (fun z ↦ Φ (p.1, z) i) p.2 u := by
-    simp_rw [fun p : ℂ × ℂ ↦ fderiv_slice_snd_apply_coord (hΦ.differentiable one_ne_zero p) u i]
+    simp_rw [fun p : ℂ × ℂ ↦ (hΦ.differentiable one_ne_zero p).fderiv_slice_snd_piLp_apply i u]
     fun_prop
   have h₀ : Continuous fun p : ℂ × ℂ ↦
       Vortex.gaugeFixedAdjoint (fun z ↦ X (p.1, z)) (fun z ↦ Φ (p.1, z)) p.2 0 := by

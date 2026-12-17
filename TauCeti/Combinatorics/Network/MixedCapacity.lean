@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.ShortestAugmentation
-public import TauCeti.Combinatorics.Network.VertexSplitting
+public import TauCeti.Combinatorics.Network.VertexSplitting.Basic
 
 /-!
 # Flows with vertex and arrow capacities
@@ -134,16 +134,6 @@ theorem isMixedSeparator_empty_iff {X : Finset V} {s t : V} :
     IsMixedSeparator X (∅ : Finset (Σ v w, Q v w)) s t ↔
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t := by
   simp [isMixedSeparator_iff, reachableAvoiding_def]
-
-/-- For distinct terminals with no arrow from `s` to `t`, the vertices other than `s` and `t` form
-a mixed separator without arrows: every walk from `s` to `t` visits another vertex. -/
-theorem isMixedSeparator_filter_ne_and_ne [Fintype V] [DecidableEq V] {s t : V} (hst : s ≠ t)
-    (hadj : IsEmpty (Q s t)) :
-    IsMixedSeparator {v | v ≠ s ∧ v ≠ t} (∅ : Finset (Σ v w, Q v w)) s t := by
-  refine isMixedSeparator_empty_iff.2 ⟨by simp, by simp, fun h ↦ ?_⟩
-  obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-  obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
-  exact hp v hv (by simp [hvs, hvt])
 
 /-! ### Cuts of the split network and mixed separators -/
 
@@ -356,12 +346,20 @@ private def toSplitFlow (f : Flow cap s t) (hf : f.RespectsVertexCapacity c) :
 
 /-- The flow respecting the vertex capacities corresponding to an ordinary flow of the split
 network: its values on the original arrows. -/
-private def ofSplitFlow
+private def ofSplitFlow (hst : s ≠ t)
     (g : Flow (assignment cap (mixedSplitCapacity cap c s t)) (s, true) (t, false)) :
     {f : Flow cap s t // f.RespectsVertexCapacity c} where
-  val := g.splitProj
+  val :=
+    { toFun := originalAssignment g.toFun
+      mem_Icc := ⟨fun _ _ e ↦ by simpa using g.lower_le (original e),
+        fun _ _ e ↦ by simpa using g.le_upper (original e)⟩
+      conserve := fun v hs ht ↦ excessAt_originalAssignment_eq_zero
+        (g.conserve _ (by simp) (by simpa using ht)) (g.conserve _ (by simpa using hs) (by simp))
+      excessAt_sink_nonneg := by
+        rw [excessAt_originalAssignment, g.conserve (t, true) (by simpa using hst.symm) (by simp),
+          add_zero]
+        exact g.excessAt_sink_nonneg }
   property := Flow.respectsVertexCapacity_iff.2 fun v hs ht ↦ by
-    rw [Flow.splitProj_toFun]
     refine arrowSum_originalAssignment_univ_singleton_le v ?_
       (g.conserve _ (by simp) (by simpa using ht))
     simpa [mixedSplitCapacity_of_ne hs ht] using g.le_upper (split v)
@@ -375,15 +373,13 @@ def Flow.mixedSplitEquiv (hst : s ≠ t) :
     {f : Flow cap s t // f.RespectsVertexCapacity c} ≃
       Flow (assignment cap (mixedSplitCapacity cap c s t)) (s, true) (t, false) where
   toFun f := toSplitFlow f.val f.property
-  invFun := ofSplitFlow
-  left_inv f :=
-    Subtype.ext (Flow.ext ((Flow.splitProj_toFun _).trans (originalAssignment_assignment _ _)))
+  invFun := ofSplitFlow hst
+  left_inv f := Subtype.ext (Flow.ext (originalAssignment_assignment f.val.toFun _))
   right_inv g := by
-    refine Flow.ext (assignment_ext
-      ((originalAssignment_assignment _ _).trans (Flow.splitProj_toFun _)) fun v ↦ ?_)
+    refine Flow.ext (assignment_ext (originalAssignment_assignment _ _) fun v ↦ ?_)
     -- The split arrow of `v` carries the value forced by conservation at a copy of `v`.
     dsimp only [toSplitFlow, ofSplitFlow]
-    rw [assignment_split, Flow.splitProj_toFun]
+    rw [assignment_split]
     by_cases hvt : v = t
     · subst hvt
       have h := g.conserve (v, true) (by simpa using hst.symm) (by simp)
@@ -417,7 +413,7 @@ theorem Flow.mixedSplitEquiv_apply_split_self
 theorem Flow.mixedSplitEquiv_symm_apply_toFun
     (g : Flow (assignment cap (mixedSplitCapacity cap c s t)) (s, true) (t, false)) :
     ((Flow.mixedSplitEquiv hst).symm g).val.toFun = originalAssignment g.toFun :=
-  Flow.splitProj_toFun g
+  (rfl)
 
 /-- The correspondence preserves values. -/
 @[simp]

@@ -278,45 +278,6 @@ theorem arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices [Fintype V]
   · rw [ArrowWalk.vertices_eq_cons_map_target_arrows, List.mem_cons] at hvp
     exact hvp.resolve_left hv
 
-/-- A path brings nothing into its start. -/
-@[simp]
-theorem arrowSum_walkAssignment_univ_singleton_start_eq_zero [Fintype V]
-    [∀ x y, Fintype (Q x y)] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) (w : K) :
-    arrowSum (walkAssignment p w) univ {s} = 0 := by
-  classical
-  rw [arrowSum_walkAssignment_univ_singleton, List.count_eq_zero.2, zero_nsmul]
-  have hnodup := (ArrowWalk.isPath_def _).1 hp
-  rw [ArrowWalk.vertices_eq_cons_map_target_arrows] at hnodup ⊢
-  exact (List.nodup_cons.1 hnodup).1
-
-/-- A path weighted by `w` brings into every vertex `v ≠ s` the weight `w` if it visits `v`, and
-nothing otherwise. -/
-theorem arrowSum_walkAssignment_univ_singleton_eq_ite [Fintype V] [DecidableEq V]
-    [∀ x y, Fintype (Q x y)] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) (w : K) {v : V}
-    (hv : v ≠ s) : arrowSum (walkAssignment p w) univ {v} = if v ∈ p.vertices then w else 0 := by
-  split_ifs with h
-  · exact arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices hp hv h
-  · rw [arrowSum_walkAssignment_univ_singleton,
-      List.count_eq_zero.2 fun h' ↦ h (List.mem_of_mem_tail h'), zero_nsmul]
-
-variable {ι : Type*} [Fintype ι]
-
-/-- A family of paths from `s`, each weighted by `w`, brings into every vertex `v ≠ s` the weight
-`w` once for every member visiting `v`. -/
-theorem arrowSum_sum_walkAssignment_univ_singleton [Fintype V] [DecidableEq V]
-    [∀ x y, Fintype (Q x y)] {s t : V} {P : ι → ArrowWalk Q s t} (hP : ∀ i, (P i).IsPath) (w : K)
-    {v : V} (hv : v ≠ s) :
-    arrowSum (∑ i, walkAssignment (P i) w) univ {v} = #{i | v ∈ (P i).vertices} • w := by
-  simp_rw [arrowSum_sum, arrowSum_walkAssignment_univ_singleton_eq_ite (hP _) w hv]
-  rw [sum_ite, sum_const_zero, add_zero, sum_const]
-
-/-- A family of paths from `s` brings nothing into `s`. -/
-theorem arrowSum_sum_walkAssignment_univ_singleton_start_eq_zero [Fintype V]
-    [∀ x y, Fintype (Q x y)] {s t : V} {P : ι → ArrowWalk Q s t} (hP : ∀ i, (P i).IsPath) (w : K) :
-    arrowSum (∑ i, walkAssignment (P i) w) univ {s} = 0 := by
-  simp_rw [arrowSum_sum, arrowSum_walkAssignment_univ_singleton_start_eq_zero (hP _),
-    sum_const_zero]
-
 end AddCommMonoid
 
 section AddCommGroup

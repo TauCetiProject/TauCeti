@@ -214,10 +214,7 @@ theorem linearIndependent_prod_pow_mul_cexp {ι : Type*} [Fintype ι] :
   · simpa using hcoeff
   · intro p' hp' hne
     have hne1 : p'.1 ≠ p.1 := fun h1 ↦ hne (Prod.ext h1 (mem_filter.1 hp').2)
-    have hne' :
-        Finsupp.equivFunOnFinite.symm p'.1 ≠ Finsupp.equivFunOnFinite.symm p.1 :=
-      Finsupp.equivFunOnFinite.symm.injective.ne hne1
-    simp [MvPolynomial.coeff_monomial, hne']
+    simp [MvPolynomial.coeff_monomial, hne1.symm]
   · exact fun h ↦ (h (mem_filter.2 ⟨hp, rfl⟩)).elim
 
 /-- **Linear independence of multivariate complex exponential monomials** for a finite family whose
