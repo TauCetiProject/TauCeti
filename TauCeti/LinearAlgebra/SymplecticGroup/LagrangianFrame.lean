@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.SymplecticGroup
--- Non-public, used only in the proof: isotropic dual partners of an isotropic family, and the
--- criterion for a symplectic matrix in terms of its rows.
+-- Non-public, used only in the proofs: isotropic dual partners of an isotropic family, the block
+-- form of `Aᵀ N A` for `A = fromCols X Y`, and the criterion for a symplectic matrix in terms of
+-- its rows.
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -39,13 +41,6 @@ basis is in `TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis`.
 public section
 
 namespace Matrix
-
-/-- The matrix `Aᵀ N A` for `A = fromCols X Y`, in blocks. -/
-theorem transpose_fromCols_mul_mul_fromCols {m n₁ n₂ R : Type*} [Fintype m] [Semiring R]
-    (X : Matrix m n₁ R) (Y : Matrix m n₂ R) (N : Matrix m m R) :
-    (fromCols X Y)ᵀ * N * fromCols X Y =
-      fromBlocks (Xᵀ * N * X) (Xᵀ * N * Y) (Yᵀ * N * X) (Yᵀ * N * Y) := by
-  rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
 
 variable {l R : Type*} [DecidableEq l] [Fintype l] [CommRing R]
 
