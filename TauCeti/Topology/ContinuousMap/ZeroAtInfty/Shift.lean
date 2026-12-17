@@ -135,41 +135,57 @@ theorem rightShift_pow_apply_add (m : ℕ) (f : C₀(ℕ, E)) (i : ℕ) :
   simpa only [mul_apply_eq_comp, leftShift_pow_apply, one_apply_eq_self] using
     congr($(leftShift_pow_mul_rightShift_pow (E := E) 𝕜 m) f i)
 
+/-- A forward power inserts `m` zeros before the original sequence. -/
+theorem rightShift_pow_apply (m : ℕ) (f : C₀(ℕ, E)) (i : ℕ) :
+    (rightShift 𝕜 E ^ m) f i = if i < m then 0 else f (i - m) := by
+  split
+  · exact rightShift_pow_apply_of_lt 𝕜 ‹i < m› f
+  · simpa only [Nat.sub_add_cancel (by omega : m ≤ i)] using
+      rightShift_pow_apply_add 𝕜 m f (i - m)
+
+@[simp]
+theorem rightShift_single (i : ℕ) (x : E) :
+    rightShift 𝕜 E (single i x) = single (i + 1) x := by
+  ext j
+  cases j <;> simp [single_apply]
+
+@[simp]
+theorem leftShift_single_zero (x : E) : leftShift 𝕜 E (single 0 x) = 0 := by
+  ext j
+  simp [single_apply]
+
+@[simp]
+theorem leftShift_single_succ (i : ℕ) (x : E) :
+    leftShift 𝕜 E (single (i + 1) x) = single i x := by
+  rw [← rightShift_single 𝕜, leftShift_rightShift]
+
 /-- Forward powers translate a coordinate vector by the exponent. -/
 @[simp]
 theorem rightShift_pow_single (m i : ℕ) (x : E) :
     (rightShift 𝕜 E ^ m) (single i x) = single (i + m) x := by
-  ext j
-  by_cases h : j < m
-  · rw [rightShift_pow_apply_of_lt 𝕜 h, single_eq_of_ne (by omega)]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_gt h)
-    rw [Nat.add_comm m k, rightShift_pow_apply_add]
-    simp [single_apply]
+  induction m with
+  | zero => simp
+  | succ m ih => simp [pow_succ', mul_apply_eq_comp, ih, add_assoc]
 
 /-- The product in the other order projects onto the coordinates from `m` onwards. -/
 theorem rightShift_pow_mul_leftShift_pow (m : ℕ) :
     rightShift 𝕜 E ^ m * leftShift 𝕜 E ^ m = indicatorCLM 𝕜 (Set.Ici m) := by
   ext f i
-  rw [mul_apply_eq_comp, coe_indicatorCLM]
-  by_cases h : i < m
-  · rw [rightShift_pow_apply_of_lt 𝕜 h, Set.indicator_of_notMem (not_le.mpr h)]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_gt h)
-    rw [Nat.add_comm m k, rightShift_pow_apply_add, leftShift_pow_apply,
-      Set.indicator_of_mem (Nat.le_add_left _ _)]
+  rw [mul_apply_eq_comp, rightShift_pow_apply, coe_indicatorCLM]
+  split
+  · exact (Set.indicator_of_notMem (not_le.mpr ‹i < m› : i ∉ Set.Ici m) f).symm
+  · have hi := le_of_not_gt ‹¬i < m›
+    rw [leftShift_pow_apply, Nat.sub_add_cancel hi, Set.indicator_of_mem (Set.mem_Ici.mpr hi)]
 
 /-- The tail projections tend strongly to zero. -/
 theorem tendsto_sot_rightShift_pow_mul_leftShift_pow :
     Tendsto (fun m : ℕ ↦ toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) C₀(ℕ, E) C₀(ℕ, E)
       (rightShift 𝕜 E ^ m * leftShift 𝕜 E ^ m)) atTop (𝓝 0) := by
   refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr fun f ↦ ?_
-  have h := tendsto_indicatorCLM 𝕜 (s := fun m : ℕ ↦ Set.Iio m)
-    (l := atTop) (fun i ↦ eventually_gt_atTop i) f
-  have heq (m : ℕ) : f - indicatorCLM 𝕜 (Set.Iio m) f = indicatorCLM 𝕜 (Set.Ici m) f := by
-    apply sub_eq_iff_eq_add'.mpr
-    simpa only [_root_.add_apply, ContinuousLinearMap.id_apply, Set.compl_Iio] using
-      congr($((indicatorCLM_add_indicatorCLM_compl (R := 𝕜) (β := E) (Set.Iio m)).symm) f)
-  simpa only [toPointwiseConvergenceCLM_apply_apply, rightShift_pow_mul_leftShift_pow,
-    _root_.zero_apply, heq, sub_self] using (tendsto_const_nhds (x := f)).sub h
+  simp only [toPointwiseConvergenceCLM_apply_apply, rightShift_pow_mul_leftShift_pow,
+    _root_.zero_apply]
+  exact tendsto_indicatorCLM_zero 𝕜 (s := Set.Ici) (fun i ↦ by
+    simpa using eventually_gt_atTop i) f
 
 /-- The backward powers converge to zero in the strong operator topology. -/
 theorem tendsto_sot_leftShift_pow :
