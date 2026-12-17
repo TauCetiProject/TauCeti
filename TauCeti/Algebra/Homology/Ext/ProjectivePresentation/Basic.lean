@@ -106,7 +106,7 @@ theorem boundary_def (T : ProjectivePresentationChain C n X U) (f : U ⟶ Y) :
   simp only [boundary_def, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
 
 /-- Concatenation gives Yoneda composition, with the first chain acting first. -/
-theorem extension_append (T : ProjectivePresentationChain C p X U)
+@[simp] theorem extension_append (T : ProjectivePresentationChain C p X U)
     (B : ProjectivePresentationChain C q U V) :
     (T.append B).extension = T.extension.comp B.extension rfl := by
   induction B with
@@ -174,7 +174,7 @@ def boundaryOfShortExact (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
   map_add' := by simp [Ext.mk₀_add]
   map_smul' := by simp
 
-theorem boundaryOfShortExact_apply (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
+@[simp] theorem boundaryOfShortExact_apply (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
     (T : ProjectivePresentationChain C n X S.X₃) (hs : S.ShortExact) (Y : C) (f : S.X₁ ⟶ Y) :
     T.boundaryOfShortExact R hs Y f = T.extension.comp (homBoundary R hs Y f) rfl := (rfl)
 

@@ -63,13 +63,13 @@ abbrev generators := rightPiece G T.obj n
 abbrev induced := term G (T.generators G) n
 
 /-- The evaluation map onto the syzygy. -/
-abbrev projection := cover G T.obj n
+abbrev cover := RightInduced.cover G T.obj n
 
-instance projection_epi : Epi (T.projection G) := epi_cover G _ _ T.generated
+instance cover_epi : Epi (T.cover G) := epi_cover G _ _ T.generated
 
 /-- The induced presentation at every stage is short exact by generation in degree `n`. -/
 theorem shortExact : (presentation G T.obj n).ShortExact :=
-  shortExact_kernelι (T.projection G) ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)
+  shortExact_kernelι (T.cover G) ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)
 
 instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induced G) := by
   let := Module.projective_of_isSemisimpleRing (R := (G.piece 0)ᵐᵒᵖ) (M := T.generators G)
@@ -78,12 +78,12 @@ instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induc
 /-- Extend a stage by the kernel of its induced presentation. The kernel must reduce
 definitionally so that maps of presentations act on the next stage. -/
 @[expose] def next [hp : Projective (T.induced G)] : Stage G (n + 1) where
-  obj := kernelObj (T.projection G)
+  obj := kernelObj (T.cover G)
   chain := T.chain.snoc (T.shortExact G) hp
   generated := by
     obtain ⟨r, hr⟩ := h.exists_isLinear
     exact hr.isGeneratedInDegree_succ_kernelObj T.chain (isGeneratedInDegree_term G _ _)
-      (T.projection G) (cover_injOn G _ _)
+      (T.cover G) (cover_injOn G _ _)
 
 end Stage
 
