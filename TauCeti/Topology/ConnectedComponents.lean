@@ -964,6 +964,27 @@ theorem connectedComponentIn_compl_Icc_eq_Iio {α : Type*} [ConditionallyComplet
     (mem_connectedComponentIn fun h => not_lt.2 h.1 hx) hy ⟨hx.le, (hab.trans_lt hyb).le⟩)
     ⟨le_rfl, hab⟩
 
+/-- **Points outside the set occur arbitrarily close to a component minimum from the left.** In a
+densely ordered conditionally complete linear order, let `a` be the least point of a connected
+component of `S`. If `a` has nontrivial left neighborhoods, that is, if `a` is not the least
+element of the order, then there are points outside `S` arbitrarily close to `a` on the left. -/
+theorem frequently_notMem_nhdsLT_of_isLeast_connectedComponentIn {α : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    {S : Set α} {t a : α} [(𝓝[<] a).NeBot] (ha : IsLeast (connectedComponentIn S t) a) :
+    ∃ᶠ s in 𝓝[<] a, s ∉ S := by
+  refine Filter.not_eventually.1 fun hev => ?_
+  obtain ⟨b₀, hb₀⟩ : (Iio a).Nonempty := Filter.nonempty_of_mem (f := 𝓝[<] a) self_mem_nhdsWithin
+  obtain ⟨b, hb, hsub⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' hb₀).1 hev
+  have haS : a ∈ S := connectedComponentIn_subset S t ha.1
+  have hIoc : Ioc b a ⊆ connectedComponentIn S t := by
+    rw [connectedComponentIn_eq ha.1]
+    refine isPreconnected_Ioc.subset_connectedComponentIn ⟨hb, le_rfl⟩ fun s hs => ?_
+    rcases eq_or_lt_of_le hs.2 with rfl | hsa
+    · exact haS
+    · exact hsub ⟨hs.1, hsa⟩
+  obtain ⟨m, hbm, hma⟩ := exists_between hb
+  exact (ha.2 (hIoc ⟨hbm, hma.le⟩)).not_gt hma
+
 /-- In a preconnected space, let `t` and `t'` be closed sets covering the complement of a set `U`
 whose frontier is nonempty, and disjoint on `Uᶜ`. If `t'` misses the frontier of `U`, then it
 misses `Uᶜ`. -/

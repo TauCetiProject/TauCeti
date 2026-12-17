@@ -149,6 +149,10 @@ instance instHasDistribNeg : HasDistribNeg (CodeLoop θ) where
 instance instInvolutiveInv : InvolutiveInv (CodeLoop θ) where
   inv_inv x := by ext : 1 <;> simp [add_assoc, CharTwo.add_self_eq_zero]
 
+/-- The identity of a code loop is its own inverse. -/
+instance instInvOneClass : InvOneClass (CodeLoop θ) where
+  inv_one := by ext : 1 <;> simp
+
 /-- An element of a code loop times its inverse is the identity. -/
 @[simp]
 protected theorem mul_inv_cancel (x : CodeLoop θ) : x * x⁻¹ = 1 := by
@@ -249,6 +253,24 @@ theorem ofSign_mul_eq_self_iff {a : ZMod 2} {x : CodeLoop θ} : ofSign a * x = x
   rw [ofSign_mul]
   exact ⟨fun h ↦ by simpa using congrArg sign h, fun h ↦ by ext : 1 <;> simp [h]⟩
 
+/-- The signs of a code loop are their own inverses. -/
+@[simp]
+theorem inv_ofSign (a : ZMod 2) : (ofSign a : CodeLoop θ)⁻¹ = ofSign a := by
+  ext : 1 <;> simp
+
+/-- A sign moves out of the right factor of a product in the code loop. -/
+theorem mul_ofSign_mul (a : ZMod 2) (x y : CodeLoop θ) :
+    x * (ofSign a * y) = ofSign a * (x * y) := by
+  ext : 1
+  · simp only [mul_sign, mul_word, ofSign_sign, ofSign_word, zero_add, θ.apply_zero_left]
+    grind
+  · simp
+
+/-- Two signs in front of an element of the code loop multiply by adding their exponents. -/
+theorem ofSign_mul_ofSign_mul (a b : ZMod 2) (x : CodeLoop θ) :
+    ofSign a * (ofSign b * x) = ofSign (a + b) * x := by
+  rw [ofSign_add, ofSign_mul_mul]
+
 /-- Two elements of the code loop lie above the same codeword exactly when they agree up to
 sign. -/
 theorem word_eq_word_iff {x y : CodeLoop θ} : x.word = y.word ↔ x = y ∨ x = -y := by
@@ -282,6 +304,22 @@ theorem mul_eq_ofSign_mul_swap (x y : CodeLoop θ) :
       ← θ.apply_add_apply_swap]
     grind
   · simp [add_comm]
+
+/-- **Conjugation in a code loop**: conjugating an element above the codeword `e` by an element
+above `d` multiplies it by the sign `(-1) ^ (|d ∩ e| / 2)`. -/
+theorem mul_mul_inv_eq_ofSign_mul (x y : CodeLoop θ) :
+    x * y * x⁻¹ =
+      ofSign ((#{i | (x.word : ι → ZMod 2) i ≠ 0 ∧ (y.word : ι → ZMod 2) i ≠ 0} / 2 : ℕ) :
+        ZMod 2) * y := by
+  rw [mul_eq_ofSign_mul_swap x y, ofSign_mul_mul, CodeLoop.mul_inv_cancel_right]
+
+/-- Conjugation in a code loop, by the inverse of an element: it multiplies an element above the
+codeword `e` by the same sign `(-1) ^ (|d ∩ e| / 2)` as conjugation by the element itself. -/
+theorem inv_mul_mul_eq_ofSign_mul (x y : CodeLoop θ) :
+    x⁻¹ * y * x =
+      ofSign ((#{i | (x.word : ι → ZMod 2) i ≠ 0 ∧ (y.word : ι → ZMod 2) i ≠ 0} / 2 : ℕ) :
+        ZMod 2) * y := by
+  simpa only [inv_inv, inv_word] using mul_mul_inv_eq_ofSign_mul x⁻¹ y
 
 /-- Two elements of a code loop above the codewords `d` and `e` commute exactly when
 `|d ∩ e| / 2` is even. -/
@@ -332,6 +370,11 @@ theorem flexible : x * y * x = x * (y * x) := by
     grind
   · simp [add_assoc]
 
+/-- The flexible law of a code loop for an element and its inverse: a conjugate needs no
+brackets. -/
+theorem flexible_inv : x * y * x⁻¹ = x * (y * x⁻¹) := by
+  simp [mul_mul_eq_ofSign_mul x y, mul_dotProduct_left, θ.dotProduct_eq_zero]
+
 /-- **The left Moufang identity** of a code loop: `(z * x * z) * y = z * (x * (z * y))`. -/
 theorem moufang_left : z * x * z * y = z * (x * (z * y)) := by
   ext : 1
@@ -360,6 +403,15 @@ theorem moufang_middle : z * x * (y * z) = z * (x * y) * z := by
     _ = z * (x * z⁻¹ * (z * (y * z))) := moufang_left _ _ _
     _ = z * (x * y * z) := by rw [← flexible z y, moufang_right, hx]
     _ = z * (x * y) * z := (flexible _ _).symm
+
+/-! ### Homomorphisms -/
+
+/-- A homomorphism of code loops that preserves the identity preserves inverses. -/
+@[simp]
+protected theorem map_inv {κ : Type*} [Fintype κ] {D : LinearCode (ZMod 2) κ}
+    {θ' : LoopFactorSet D} {F : Type*} [FunLike F (CodeLoop θ) (CodeLoop θ')]
+    [MonoidHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F) (x : CodeLoop θ) : f x⁻¹ = (f x)⁻¹ :=
+  mul_right_cancel (b := f x) <| by simp [← map_mul]
 
 end CodeLoop
 

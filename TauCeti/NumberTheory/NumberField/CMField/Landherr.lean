@@ -36,6 +36,14 @@ at a time, the Hasse principle gives a rational `w` with `w* J w = s_j`, and an 
 the orthogonal complement of `w`. The equal-norm coefficients come from the valuation pairs of
 both adelic components (`Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq`).
 
+Both results are the case, for CM fields with these roots of unity, of statements that hold over
+every CM field and are not proved here: the Hasse principle for representing `1` by a hermitian
+form and Landherr's theorem have no condition on roots of unity. The roots of unity make `E / E⁺`
+unramified at every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), so
+that at a finite place of `E⁺` where `p` or `q` is a unit it is a sum of two squares
+(`NumberField.IsCMField.exists_sq_add_sq_or_of_isPrimitiveRoot`); at a finite place that ramifies
+in `E` a unit need not be a norm from `E`, and this argument does not apply.
+
 ## Main results
 
 * `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`: the Hasse principle for

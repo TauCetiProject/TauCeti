@@ -228,6 +228,12 @@ instance instSMul : SMul R he.Corner where
 @[simp]
 theorem val_smul (r : R) (b : he.Corner) : (r • b).val = r • b.val := (rfl)
 
+/-- A tower of scalar actions on the ambient algebra restricts to an idempotent corner. -/
+instance instIsScalarTowerScalars {S : Type*} [SMul S R] [SMul S A]
+    [SMulCommClass S A A] [IsScalarTower S A A] [IsScalarTower S R A] :
+    IsScalarTower S R he.Corner :=
+  ⟨fun a b x => Subtype.ext (smul_assoc a b x.val)⟩
+
 end Corner
 
 @[simp]

@@ -121,6 +121,10 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   `q` does not.
 * `TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`: two marked lines with the same three
   marked points differ by a nonzero scalar.
+* `TauCeti.exists_injective_map_eq_of_submodule_le_sup`: three distinct collinear points are the
+  marked points of a marked line.
+* `TauCeti.injective_markedPoints`: the marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹`
+  are pairwise distinct.
 
 ## References
 
@@ -465,6 +469,74 @@ theorem exists_smul_eq_of_map_eq_of_map_eq_of_map_eq {A B : (Fin 2 → K) →ₗ
   fin_cases i
   · simpa [hαγ] using hα
   · simpa [hβγ] using hβ
+
+/-- **Three distinct collinear points are the marked points of a marked line.** If a point `p₁`
+of `ℙ(V)`, other than `p₀` and `p₂`, lies on the line through `p₀` and `p₂`, then some injective
+linear map `A : K² → V` induces a map `ℙ(K²) → ℙ(V)` sending `[0 : 1]` to `p₀`, `[1 : 1]` to `p₁`
+and `[1 : 0]` to `p₂`, and its range is the plane of that line. This is the existence counterpart
+of `TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`, by which `A` is unique up to a nonzero
+scalar. -/
+theorem exists_injective_map_eq_of_submodule_le_sup {p₀ p₁ p₂ : ℙ K V} (h₀₁ : p₀ ≠ p₁)
+    (h₁₂ : p₁ ≠ p₂) (h : p₁.submodule ≤ p₀.submodule ⊔ p₂.submodule) :
+    ∃ (A : (Fin 2 → K) →ₗ[K] V) (hA : Injective A),
+      map A hA (mk K (Pi.single 1 1) (by simp)) = p₀ ∧ map A hA (mk K 1 one_ne_zero) = p₁ ∧
+        map A hA (mk K (Pi.single 0 1) (by simp)) = p₂ ∧
+        LinearMap.range A = p₀.submodule ⊔ p₂.submodule := by
+  -- Write `p₁ = a p₀ + b p₂`; both coefficients are nonzero, since `p₁` is neither point.
+  obtain ⟨x, hx, y, hy, hxy⟩ :=
+    mem_sup.1 (h (by rw [submodule_eq]; exact mem_span_singleton_self _))
+  rw [submodule_eq, mem_span_singleton] at hx hy
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  have hne {v w : ℙ K V} {c : K} (hvw : v ≠ w) (hc : c • w.rep = v.rep) : False := by
+    refine hvw ?_
+    rw [← mk_rep v, ← mk_rep w, mk_eq_mk_iff']
+    exact ⟨c, hc⟩
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact hne h₁₂ (by simpa using hxy)
+  have hb : b ≠ 0 := by
+    rintro rfl
+    exact hne h₀₁.symm (by simpa using hxy)
+  -- The outer points are distinct: otherwise `p₁` would lie on the line of `p₀`.
+  have h₀₂ : p₀ ≠ p₂ := by
+    rintro rfl
+    rw [sup_idem] at h
+    exact h₀₁ (submodule_injective (Submodule.eq_of_le_of_finrank_le h
+      (by rw [finrank_submodule, finrank_submodule]))).symm
+  have hind : LinearIndependent K ![b • p₂.rep, a • p₀.rep] := by
+    refine LinearIndependent.pair_iff.2 fun s t hst ↦ ?_
+    obtain ⟨hs, ht⟩ := LinearIndependent.pair_iff.1 (linearIndependent_pair_iff_ne.2 h₀₂.symm)
+      (s * b) (t * a) (by simpa [mul_smul] using hst)
+    exact ⟨(mul_eq_zero.1 hs).resolve_right hb, (mul_eq_zero.1 ht).resolve_right ha⟩
+  refine ⟨Fintype.linearCombination K ![b • p₂.rep, a • p₀.rep],
+    hind.fintypeLinearCombination_injective, ?_, ?_, ?_, ?_⟩
+  · conv_rhs => rw [← mk_rep p₀]
+    rw [map_mk, mk_eq_mk_iff']
+    exact ⟨a, by simp [Fintype.linearCombination_apply]⟩
+  · conv_rhs => rw [← mk_rep p₁]
+    rw [map_mk, mk_eq_mk_iff']
+    exact ⟨1, by simp [Fintype.linearCombination_apply, Fin.sum_univ_two, ← hxy, add_comm]⟩
+  · conv_rhs => rw [← mk_rep p₂]
+    rw [map_mk, mk_eq_mk_iff']
+    exact ⟨b, by simp [Fintype.linearCombination_apply]⟩
+  · rw [Fintype.range_linearCombination, Matrix.range_cons_cons_empty, span_insert,
+      span_singleton_smul_eq (IsUnit.mk0 _ hb), span_singleton_smul_eq (IsUnit.mk0 _ ha),
+      submodule_eq, submodule_eq, sup_comm]
+
+/-- The marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹` are pairwise distinct. -/
+theorem injective_markedPoints :
+    Injective ![mk K (Pi.single 1 1 : Fin 2 → K) (by simp), mk K (1 : Fin 2 → K) one_ne_zero,
+      mk K (Pi.single 0 1 : Fin 2 → K) (by simp)] := by
+  -- Two of them are proportional only if their coordinates are, which they are not.
+  intro l l' h
+  fin_cases l <;> fin_cases l' <;>
+    first
+    | rfl
+    | (obtain ⟨a, ha⟩ := (mk_eq_mk_iff' _ _ _ _ _).1 h
+       have h₀ := congrFun ha 0
+       have h₁ := congrFun ha 1
+       simp_all)
 
 /-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
 

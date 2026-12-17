@@ -198,7 +198,6 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer
   -- In the positive end chart, `u` is a Floer half-cylinder for `H'_q` asymptotic to `y(±t)`.
   obtain ⟨κ, hκ, A, hdecay⟩ := exists_pos_eventually_norm_sub_le_exp (a := a) (L := C)
     (J := J ∘ positiveEndChart q) (contDiff_uncurry_positiveEndHamiltonian (hHs q))
-    (periodic_positiveEndHamiltonian (hH q))
     (hu.comp (contDiff_positiveEndChart q 2).contDiffOn fun z hz ↦ hmem z hz.1)
     (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hc
     (fun z hz v ↦ hJc z (hab z hz.1) v) (fun z hz v ↦ hJM z (hab z hz.1) v)

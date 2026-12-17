@@ -178,9 +178,9 @@ private theorem mulLeft (c : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
     HasMicrolocalTranspose Ω (LinearMap.mulLeft ℝ c) 0 := by
   have hc : ContDiff ℝ ∞ c := contMDiff_iff_contDiff.1 c.contMDiff
   refine ⟨fun f ↦ tsupport_mul_subset_right, fun S ↦
-    ⟨smulLeftCLM hc S, fun φ ψ f hf hψ ↦ ?_, fun _ _ hS ↦ hS.smulLeftCLM hc,
+    ⟨smulLeftCLM Ω ℂ ⊤ c S, fun φ ψ f hf hψ ↦ ?_, fun _ _ hS ↦ hS.smulLeftCLM hc,
       fun _ _ _ hS ↦ by simpa using hS.smulLeftCLM hc⟩⟩
-  rw [smulLeftCLM_apply, show TestFunction.smulLeftCLM _ _ _ c φ = ψ from
+  rw [smulLeftCLM_apply_apply, show TestFunction.smulLeftCLM _ _ _ c φ = ψ from
     TestFunction.ext fun x ↦ by simp [hc, hψ, ← hf]]
 
 private theorem lineDerivation (v : E) :
@@ -318,7 +318,7 @@ private theorem exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp {n : ℕ} (b
           (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) α ∘ₗ
             LinearMap.mulLeft ℝ (d α))) f ∧
       S ψ = (∑ i ∈ multiIndicesLE n m,
-        (1 : ℂ) • smulLeftCLM (contMDiff_iff_contDiff.1 (d i.2).contMDiff)
+        (1 : ℂ) • smulLeftCLM Ω ℂ ⊤ (d i.2)
           (∂^{b ∘ TauCeti.multiIndexWord i.2 ∘ Fin.rev} S)) φ := by
   refine ⟨∑ i ∈ multiIndicesLE n m, (-1 : ℝ) ^ (∑ j, i.2 j) • ∂^{b ∘ TauCeti.multiIndexWord i.2}
       (TestFunction.smulLeftCLM _ _ _ (d i.2) φ), ?_, ?_⟩
@@ -336,7 +336,7 @@ private theorem exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp {n : ℕ} (b
       TauCeti.multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord,
       TestFunction.smulLeftCLM_apply (contMDiff_iff_contDiff.1 (d α).contMDiff),
       ContMDiffMap.coe_mul, hf, Pi.mul_def]
-  · simp only [map_sum, map_smul, _root_.sum_apply, one_smul, smulLeftCLM_apply,
+  · simp only [map_sum, map_smul, _root_.sum_apply, one_smul, smulLeftCLM_apply_apply,
       iteratedLineDerivOp_apply_apply, Function.comp_assoc, Fin.rev_involutive.comp_self,
       Function.comp_id]
 
@@ -375,13 +375,13 @@ theorem exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOp
     (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
       C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m) :
     ∃ (ι : Type) (t : Finset ι) (k : ι → ℕ) (v : ∀ i, Fin (k i) → E) (g : ι → E → ℝ)
-      (hg : ∀ i, ContDiff ℝ ∞ (g i)), (∀ i ∈ t, k i ≤ m) ∧
+      (_ : ∀ i, ContDiff ℝ ∞ (g i)), (∀ i ∈ t, k i ≤ m) ∧
       (∀ x ξ : E, TauCeti.principalSymbol t (fun i y ↦ 1 * (g i y : ℂ)) v m x ξ =
         (((-1) ^ m * TauCeti.smoothPrincipalSymbol 𝓘(ℝ, E) (x := x)
           BoundarylessManifold.isInteriorPoint ⟨D, hD⟩ (innerSL ℝ ξ : E →L[ℝ] ℝ) : ℝ) : ℂ)) ∧
       ∀ (Ω : Opens E) (S R : 𝓓'(Ω, ℂ)),
         (∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → R φ = S ψ) →
-        R = ∑ i ∈ t, (1 : ℂ) • smulLeftCLM (hg i) (∂^{v i} S) := by
+        R = ∑ i ∈ t, (1 : ℂ) • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{v i} S) := by
   let _ : MeasurableSpace E := borel E
   have _ : BorelSpace E := ⟨rfl⟩
   -- The formal transpose `D'` of `D` for a Haar measure, in coordinates `∑_{|α| ≤ m} d_α ∂^α`.
@@ -444,15 +444,16 @@ theorem IsMicrolocallySmoothAt.of_forall_mem_differentialOperators {ι : Type*} 
     rw [← b.eq_coordinateOperator_coordinateCoeff (hD' i j)] at hG
     exact (hT i j μ).symm.unique hG
   have hRS (j : ι) : R j = ∑ i, ∑ α ∈ multiIndicesLE _ m, (1 : ℂ) •
-      Distribution.smulLeftCLM (contMDiff_iff_contDiff.1 (d i j α.2).contMDiff)
+      Distribution.smulLeftCLM Ω ℂ ⊤ (d i j α.2)
         (∂^{b ∘ TauCeti.multiIndexWord α.2 ∘ Fin.rev} (S i)) := by
     ext φ
     choose ψ hψ hSψ using fun i ↦ exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp b m (d i j)
       (S i) φ (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
     rw [hR j φ ψ _ rfl fun i ↦ hDG i j ▸ hψ i, _root_.sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ hSψ i
-  refine IsMicrolocallySmoothAt.of_sum_sum_smul_smulLeftCLM_iteratedLineDerivOp _ (M := m)
+  refine IsMicrolocallySmoothAt.of_sum_sum_smul_smulLeftCLM_iteratedLineDerivOp ?hg (M := m)
     (fun α hα ↦ ?_) (fun j ↦ hRS j ▸ h j) ?_ i
+  case hg => exact fun i j α ↦ contMDiff_iff_contDiff.1 (d i j α.2).contMDiff
   · have hα' : α.1 ≤ m ∧ ∑ j, α.2 j = α.1 := by simpa [multiIndicesLE, Nat.lt_succ_iff] using hα
     exact hα'.2.le.trans hα'.1
   -- The principal symbols of the `∑_{|α| ≤ m} d_α ∂^α` are `σ(D' i j) = (-1) ^ m σ(D i j)`.
