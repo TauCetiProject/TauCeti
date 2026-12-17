@@ -367,6 +367,14 @@ theorem fwdDiff_descPochhammer_succ_eval {R : Type*} [Ring R] (n : ℕ) :
     (hx.sub_right (Nat.cast_commute n _).symm).eq, ← sub_mul, add_sub_sub_cancel,
     Nat.cast_add_one, add_comm (1 : R)]
 
+/-- Shifting a falling factorial by one adds its forward difference. -/
+theorem descPochhammer_succ_comp_X_add_one {R : Type*} [Ring R] (n : ℕ) :
+    (descPochhammer R (n + 1)).comp (X + 1) =
+      descPochhammer R (n + 1) + (n + 1) • descPochhammer R n := by
+  rw [← sub_eq_iff_eq_add', nsmul_eq_mul]
+  simpa only [fwdDiff, ← descPochhammer_map C, eval_map, eval₂_C_X, comp] using
+    congrFun (fwdDiff_descPochhammer_succ_eval (R := R[X]) n) X
+
 /-- **Forward differences of falling factorials.** The `k`-th forward difference of the falling
 factorial `x (x - 1) ⋯ (x - j + 1)` of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the falling
 factorial of degree `j - k`. In particular it vanishes for `k > j`. -/

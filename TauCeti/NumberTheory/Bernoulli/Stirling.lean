@@ -71,8 +71,8 @@ private theorem bernoulliEval_comp_X_add_one (p : ℚ[X]) :
   | monomial n a =>
     have hm (k : ℕ) : bernoulliEval (X ^ k * 1 ^ (n - k) * (n.choose k : ℚ[X])) =
         n.choose k * bernoulli k := by
-      rw [one_pow, mul_one, ← C_eq_natCast, mul_comm, C_mul_X_pow_eq_monomial,
-        bernoulliEval_monomial, mul_comm]
+      rw [← C_eq_natCast, mul_comm, bernoulliEval_C_mul]
+      simp [← monomial_one_right_eq_X_pow, bernoulliEval_monomial]
     rw [monomial_comp, bernoulliEval_C_mul, add_pow, map_sum, bernoulliEval_monomial,
       derivative_monomial, eval_monomial, sum_range_succ]
     simp only [hm]
@@ -85,29 +85,24 @@ private theorem bernoulliEval_eq_div {q s : ℚ[X]} {k : ℕ}
     bernoulliEval q = s.eval 0 / (k + 1) := by
   have hL := bernoulliEval_comp_X_add_one (X * s)
   have hk : (k + 1 : ℚ[X]) = C (k + 1 : ℚ) := by simp
-  rw [h, hk, map_add, bernoulliEval_C_mul, add_right_inj, derivative_mul, derivative_X, one_mul,
-    eval_add, eval_mul, eval_X, zero_mul, add_zero] at hL
-  rw [eq_div_iff (by positivity), mul_comm, hL]
+  rw [h, hk, map_add, bernoulliEval_C_mul] at hL
+  rw [eq_div_iff (by positivity), mul_comm]
+  simpa using hL
 
 /-- `L((X)_k) = (-1)^k k! / (k + 1)` for the falling factorial `(X)_k`. -/
 private theorem bernoulliEval_descPochhammer (k : ℕ) :
     bernoulliEval (descPochhammer ℚ k) = (-1) ^ k * k ! / (k + 1) := by
   have h0 : ((descPochhammer ℚ k).comp (X - 1)).eval 0 = (-1) ^ k * k ! := by
-    rw [eval_comp, eval_sub, eval_X, eval_one, zero_sub, descPochhammer_eval_neg,
-      ascPochhammer_eval_one]
+    simp [descPochhammer_eval_neg, ascPochhammer_eval_one]
   rw [← h0]
   refine bernoulliEval_eq_div ?_
-  have hs : ((X - 1 : ℚ[X])).comp (X + 1) = X := by simp
-  rw [← descPochhammer_succ_left, descPochhammer_succ_right]
-  nth_rw 1 [← descPochhammer_succ_right, descPochhammer_succ_left]
-  rw [mul_comp, X_comp, comp_assoc, hs, comp_X]
-  ring
+  rw [← descPochhammer_succ_left, descPochhammer_succ_comp_X_add_one, nsmul_eq_mul, Nat.cast_succ]
 
 /-- `L((X + 1) ⋯ (X + n)) = n! / (n + 1)`. -/
 private theorem bernoulliEval_ascPochhammer_comp (n : ℕ) :
     bernoulliEval ((ascPochhammer ℚ n).comp (X + 1)) = n ! / (n + 1) := by
   have h0 : ((ascPochhammer ℚ n).comp (X + 1)).eval 0 = n ! := by
-    rw [eval_comp, eval_add, eval_X, eval_one, zero_add, ascPochhammer_eval_one]
+    simp [ascPochhammer_eval_one]
   rw [← h0]
   refine bernoulliEval_eq_div ?_
   rw [← ascPochhammer_succ_left, ascPochhammer_succ_comp_X_add_one, nsmul_eq_mul, Nat.cast_succ]
