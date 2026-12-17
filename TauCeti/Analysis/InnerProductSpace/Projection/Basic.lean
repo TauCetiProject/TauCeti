@@ -189,8 +189,7 @@ theorem starProjection_congr {K₁ K₂ : Submodule 𝕜 E} [K₁.HasOrthogonalP
 to the complement of `Z` inside `V`. -/
 theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {Z V : Submodule 𝕜 E}
-    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection]
-    (hZ : Z ≤ V) {x : E} :
+    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection] (hZ : Z ≤ V) {x : E} :
     Z.starProjection x = V.starProjection x ↔ x ∈ (V ⊓ Zᗮ)ᗮ := by
   constructor
   · intro h

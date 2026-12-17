@@ -25,7 +25,10 @@ inequality.
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
-(`ConvexOn.sub_le_sub_of_le`).
+(`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
+above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
+(`ConvexOn.lt_of_le_abs_sub`). If a step of size `τ` in a direction does not increase a convex
+function, neither does any shorter step in that direction (`ConvexOn.map_add_smul_le_of_le`).
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
@@ -109,6 +112,41 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     _ = slope f t (t + c) := slope_comm f (t + c) t
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
+
+/-- A convex function on `I` which is below `m` at `x ∈ I`, and above `m` at `x - ε` and at
+`x + ε` for some `ε > 0`, is above `m` at every point of `I` at distance at least `ε` from `x`. -/
+theorem ConvexOn.lt_of_le_abs_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {φ : 𝕜 → 𝕜} {I : Set 𝕜} {x ε m a : 𝕜} (hφ : ConvexOn 𝕜 I φ)
+    (hx : x ∈ I) (ha : a ∈ I) (hε : 0 < ε) (hφx : φ x < m) (hl : m < φ (x - ε))
+    (hu : m < φ (x + ε)) (hax : ε ≤ |a - x|) : m < φ a := by
+  rcases le_abs'.1 hax with h | h
+  · rcases (show a ≤ x - ε by linarith).lt_or_eq with h' | rfl
+    · have hz : x - ε ∈ openSegment 𝕜 x a := by
+        rw [openSegment_symm, openSegment_eq_Ioo (by linarith)]
+        exact ⟨h', by linarith⟩
+      exact hl.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hl))
+    · exact hl
+  · rcases (show x + ε ≤ a by linarith).lt_or_eq with h' | rfl
+    · have hz : x + ε ∈ openSegment 𝕜 x a := by
+        rw [openSegment_eq_Ioo (by linarith)]
+        exact ⟨by linarith, h'⟩
+      exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
+    · exact hu
+
+/-- If a step of size `τ` in the direction `y` from `x` does not increase a convex function `f`,
+then neither does a step of any size `0 ≤ σ ≤ τ`: the point `x + σ • y` lies on the segment from `x`
+to `x + τ • y`, so it lies in the sublevel set `{z ∈ s | f z ≤ f x}`. -/
+theorem ConvexOn.map_add_smul_le_of_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) {x y : E} {σ τ : 𝕜} (hx : x ∈ s) (hτ : x + τ • y ∈ s)
+    (hfτ : f (x + τ • y) ≤ f x) (hσ : 0 ≤ σ) (hστ : σ ≤ τ) : f (x + σ • y) ≤ f x := by
+  rcases hσ.eq_or_lt with rfl | hσ
+  · simp
+  have hτ0 : 0 < τ := hσ.trans_le hστ
+  have h := (hf.convex_le (f x)).add_smul_mem ⟨hx, le_rfl⟩ ⟨hτ, hfτ⟩
+    ⟨div_nonneg hσ.le hτ0.le, div_le_one_of_le₀ hστ hτ0.le⟩
+  simpa [smul_smul, div_mul_cancel₀ σ hτ0.ne'] using h.2
 
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/

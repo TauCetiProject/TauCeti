@@ -34,6 +34,8 @@ a simple representation is finite-dimensional (`TauCeti.Comodule.finite_of_isSim
 * `TauCeti.GeneralLinear.dominates_highestWeight`: every weight `y` of `L` lies below the highest
   weight `x` in the dominance order: the two have the same total degree and
   `y₀ + ⋯ + yⱼ₋₁ ≤ x₀ + ⋯ + xⱼ₋₁` for every `j`.
+* `TauCeti.GeneralLinear.highestWeight_eq_of_forall_weightSpace_diagonalTorus_eq_bot_iff`: two
+  simple representations of `GLₙ` with the same weights have the same highest weight.
 * `TauCeti.GeneralLinear.highestWeight_eq_iff_exists_bijective`: two simple representations of
   `GLₙ` are isomorphic if and only if they have the same highest weight. So the highest weight
   is an injective map from the isomorphism classes of simple representations of `GLₙ` to the
@@ -177,6 +179,28 @@ theorem dominates_highestWeight {y : Multiplicative (ULift.{u} (Fin n) →₀ �
 variable {L' : Type*} [AddCommGroup L'] [Module k L']
   [Comodule k (coordinateHopfAlgebra k n) L']
   [IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) L')]
+
+variable (k n L) in
+/-- A simple representation of `GLₙ` has a nonzero vector of its highest weight. -/
+theorem weightSpace_highestWeight_ne_bot :
+    weightSpace L (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom
+      (highestWeight k n L) ≠ ⊥ := by
+  obtain ⟨v, hv, hv₀, -⟩ := exists_mem_weightSpace_highestWeight k n L
+  exact (Submodule.ne_bot_iff _).mpr ⟨v, hv, hv₀⟩
+
+/-- **The highest weight of a simple representation of `GLₙ` is determined by its weights.** Two
+simple representations of `GLₙ` over a field with the same weights for the diagonal torus have the
+same highest weight. -/
+theorem highestWeight_eq_of_forall_weightSpace_diagonalTorus_eq_bot_iff
+    (h : ∀ x, weightSpace L (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom x = ⊥ ↔
+      weightSpace L' (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom x = ⊥) :
+    highestWeight k n L = highestWeight k n L' := by
+  -- Each highest weight is a weight of the other representation, so the two dominate each other.
+  have h₁ := dominates_highestWeight (L := L')
+    ((h _).not.mp (weightSpace_highestWeight_ne_bot k n L))
+  have h₂ := dominates_highestWeight (L := L)
+    ((h _).not.mpr (weightSpace_highestWeight_ne_bot k n L'))
+  exact Multiplicative.toAdd.injective (Finsupp.ext fun ⟨a⟩ ↦ congrFun (h₁.antisymm h₂) a)
 
 /-- An injective morphism between simple representations of `GLₙ` preserves the highest
 weight. -/
