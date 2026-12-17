@@ -123,20 +123,20 @@ variable (R S A T : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] [Semi
 /-- Evaluating after scalar extension is induced by the map
 `a ⊗ₜ t ↦ (1 ⊗ₜ a) ⊗ₜ t`. -/
 def baseChangeMulEquiv : (A ⊗[R] T)ˣ ≃* ((S ⊗[R] A) ⊗[S] T)ˣ :=
-  Units.mapEquiv (Algebra.TensorProduct.baseChangeTensorEquiv R S A T).toMulEquiv
+  Units.mapEquiv (Algebra.TensorProduct.insertBaseChangeLeft R S A T).toMulEquiv
 
 /-- On underlying elements the unit comparison inserts the intermediate scalar one. -/
 @[simp]
 theorem coe_baseChangeMulEquiv (x : (A ⊗[R] T)ˣ) :
     (baseChangeMulEquiv R S A T x : (S ⊗[R] A) ⊗[S] T) =
-      Algebra.TensorProduct.baseChangeTensorEquiv R S A T (x : A ⊗[R] T) := by
+      Algebra.TensorProduct.insertBaseChangeLeft R S A T (x : A ⊗[R] T) := by
   simp [baseChangeMulEquiv]
 
 /-- On underlying elements the inverse unit comparison contracts the scalar tower. -/
 @[simp]
 theorem coe_baseChangeMulEquiv_symm (x : ((S ⊗[R] A) ⊗[S] T)ˣ) :
     ((baseChangeMulEquiv R S A T).symm x : A ⊗[R] T) =
-      (Algebra.TensorProduct.baseChangeTensorEquiv R S A T).symm
+      (Algebra.TensorProduct.insertBaseChangeLeft R S A T).symm
         (x : (S ⊗[R] A) ⊗[S] T) := by
   simp [baseChangeMulEquiv]
 
@@ -151,7 +151,7 @@ theorem baseChangeMulEquiv_map (g : T →ₐ[S] U) (x : (A ⊗[R] T)ˣ) :
       _ →* (S ⊗[R] A) ⊗[S] U) (baseChangeMulEquiv R S A T x) := by
   apply Units.ext
   simp only [coe_baseChangeMulEquiv, Units.coe_map]
-  exact Algebra.TensorProduct.baseChangeTensorEquiv_map g (x : A ⊗[R] T)
+  exact Algebra.TensorProduct.insertBaseChangeLeft_map g (x : A ⊗[R] T)
 
 end BaseChange
 

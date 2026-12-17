@@ -47,7 +47,7 @@ variable (R S A T)
 
 /-- Extending scalars in the first factor and then tensoring over the intermediate
 ring agrees with tensoring directly over the base ring. -/
-noncomputable def baseChangeTensorEquiv : A ⊗[R] T ≃ₐ[R] (S ⊗[R] A) ⊗[S] T :=
+noncomputable def insertBaseChangeLeft : A ⊗[R] T ≃ₐ[R] (S ⊗[R] A) ⊗[S] T :=
   (Algebra.TensorProduct.comm R A T).trans <|
     ((insertBaseChange R S A T).trans (Algebra.TensorProduct.comm S T (S ⊗[R] A))).restrictScalars R
 
@@ -55,24 +55,24 @@ variable {R S A T}
 
 /-- On pure tensors the intermediate scalar is one. -/
 @[simp]
-theorem baseChangeTensorEquiv_tmul (a : A) (t : T) :
-    baseChangeTensorEquiv R S A T (a ⊗ₜ[R] t) = ((1 : S) ⊗ₜ[R] a) ⊗ₜ[S] t := by
-  simp [baseChangeTensorEquiv]
+theorem insertBaseChangeLeft_tmul (a : A) (t : T) :
+    insertBaseChangeLeft R S A T (a ⊗ₜ[R] t) = ((1 : S) ⊗ₜ[R] a) ⊗ₜ[S] t := by
+  simp [insertBaseChangeLeft]
 
 /-- The inverse moves the middle scalar to the last tensor factor. -/
 @[simp]
-theorem baseChangeTensorEquiv_symm_tmul (s : S) (a : A) (t : T) :
-    (baseChangeTensorEquiv R S A T).symm ((s ⊗ₜ[R] a) ⊗ₜ[S] t) = a ⊗ₜ[R] (s • t) := by
-  apply (baseChangeTensorEquiv R S A T).injective
-  rw [AlgEquiv.apply_symm_apply, baseChangeTensorEquiv_tmul,
+theorem insertBaseChangeLeft_symm_tmul (s : S) (a : A) (t : T) :
+    (insertBaseChangeLeft R S A T).symm ((s ⊗ₜ[R] a) ⊗ₜ[S] t) = a ⊗ₜ[R] (s • t) := by
+  apply (insertBaseChangeLeft R S A T).injective
+  rw [AlgEquiv.apply_symm_apply, insertBaseChangeLeft_tmul,
     ← _root_.TensorProduct.smul_tmul, _root_.TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 variable {U : Type*} [Semiring U] [Algebra R U] [Algebra S U] [IsScalarTower R S U]
 
 /-- Insertion of intermediate scalars commutes with maps in the final algebra. -/
-theorem baseChangeTensorEquiv_map (g : T →ₐ[S] U) (x : A ⊗[R] T) :
-    baseChangeTensorEquiv R S A U (map (AlgHom.id R A) (g.restrictScalars R) x) =
-      map (AlgHom.id S (S ⊗[R] A)) g (baseChangeTensorEquiv R S A T x) := by
+theorem insertBaseChangeLeft_map (g : T →ₐ[S] U) (x : A ⊗[R] T) :
+    insertBaseChangeLeft R S A U (map (AlgHom.id R A) (g.restrictScalars R) x) =
+      map (AlgHom.id S (S ⊗[R] A)) g (insertBaseChangeLeft R S A T x) := by
   induction x using _root_.TensorProduct.inductionOn with
   | tmul a t => simp
   | add x y hx hy => simp only [map_add, hx, hy]
