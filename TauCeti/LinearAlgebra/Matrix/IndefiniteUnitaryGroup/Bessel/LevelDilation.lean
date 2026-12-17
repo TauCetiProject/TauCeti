@@ -120,8 +120,8 @@ theorem levelDilation_mem_unitaryGroupOf {t : Rˣ} (ht : star (t : R) = t)
   ext (a | i | a) (b | j | b)
   all_goals simp only [mul_diagonal, diagonal_mul, Pi.star_apply, hstar, hyperbolicGram_inl_inl,
     hyperbolicGram_inl_middle, hyperbolicGram_middle_inl, hyperbolicGram_middle_middle,
-    hyperbolicGram_inl_inr, hyperbolicGram_inr_inl, hyperbolicGram_middle_inr,
-    hyperbolicGram_inr_middle, hyperbolicGram_inr_inr, splitLevel_inl, splitLevel_middle,
+    hyperbolicGram_inl_eStar, hyperbolicGram_eStar_inl, hyperbolicGram_middle_eStar,
+    hyperbolicGram_eStar_middle, hyperbolicGram_eStar_eStar, splitLevel_inl, splitLevel_middle,
     splitLevel_eStar, mul_zero, zero_mul]
   · -- the pairing of `e_a` with `e*_b`
     rcases eq_or_ne a b with rfl | hab

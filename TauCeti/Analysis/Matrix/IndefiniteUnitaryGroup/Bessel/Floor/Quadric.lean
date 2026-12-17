@@ -75,7 +75,7 @@ theorem ae_floorQuadricMeasure [ContinuousStar A] [PolishSpace A] [BorelSpace A]
   have hs : MeasurableSet {y : SplitIndex ϱ μ → A | star y ⬝ᵥ splitGram ϱ T *ᵥ y = ↑P.δ⁻¹ * β} :=
     (isClosed_eq (by fun_prop) continuous_const).measurableSet
   rw [floorQuadricMeasure, ae_map_iff (by fun_prop) hs]
-  refine (P.ae_quadricMeasure β (isHermitian_hyperbolicGram _ isHermitian_one)).mono fun x hx ↦ ?_
+  refine (P.ae_quadricMeasure β (isHermitian_hyperbolicGram isHermitian_one)).mono fun x hx ↦ ?_
   rw [← hx, ← F.gram_floorBasis, star_dotProduct_conjTranspose_mul_mul_mulVec]
 
 /-- For `b ≤ ϱ` the quadric measure of floor `b` is carried by `V_b`: the coordinates of floor

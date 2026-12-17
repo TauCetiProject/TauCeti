@@ -295,7 +295,7 @@ theorem isHermitian_oddGluedGram_iff [NonAssocRing R] [StarRing R] [DecidableEq 
       cons_val_zero, star_neg, neg_inj] using hN
   · intro hN
     rw [oddGluedGram_def]
-    apply isHermitian_splitGram
+    apply isHermitian_hyperbolicGram
     refine IsHermitian.fromBlocks isHermitian_one (by simp) (IsHermitian.ext ?_)
     intro i j
     fin_cases i <;> fin_cases j <;> simp [hN]

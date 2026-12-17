@@ -413,7 +413,7 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
   have hAy : A *ᵥ y = c := by
     rw [mulVec_mulVec, mul_nonsing_inv A hA.isUnit_det, one_mulVec]
   have hJ : (splitGram ϱ (middleGram (κ := κ) (n : R))).IsHermitian :=
-    isHermitian_splitGram (isHermitian_middleGram hNs)
+    isHermitian_hyperbolicGram (isHermitian_middleGram hNs)
   have hn : star ((n⁻¹ : Rˣ) : R) = (n⁻¹ : Rˣ) :=
     (IsSelfAdjoint.of_mul_eq_one (hNs : IsSelfAdjoint (n : R)) (Units.mul_inv n)).star_eq
   have hx := star_elim_dotProduct_splitGram_mulVec_elim_eq_zero (κ := κ) (N := (n : R)) y
