@@ -59,7 +59,16 @@ diameter at most `2 r`. Conversely, if `μH[d] A ≠ 0` with `d ≥ 0`, the sums
 over all countable covers of `A`, of any size, are bounded below by a positive constant: this is
 the lower bound that Frostman's lemma needs, since its covers by dyadic cubes are not small.
 
+## Volume in real coordinates
+
+For the maximum norm on a finite product of real lines, a Lipschitz map with constant
+`K` expands volume by at most `K` to the power of the dimension. An antilipschitz bound
+gives the corresponding estimate on preimages within the domain.
+
 ## Main declarations
+
+* `LipschitzOnWith.volume_image_le` bounds the volume of an image.
+* `AntilipschitzWith.volume_inter_preimage_le` bounds the volume of a preimage.
 
 * `AntilipschitzWith.le_hausdorffMeasure_image_of_domRestrict`: localized lower image-measure bound.
 * `AntilipschitzWith.ae_hausdorffMeasure_of_image` and
@@ -505,3 +514,29 @@ theorem exists_pos_forall_le_tsum_ediam_rpow {X : Type*} [EMetricSpace X] [Measu
     _ = 0 := hlim.liminf_eq
 
 end TauCeti
+
+section Volume
+
+variable {ι : Type*} [Fintype ι]
+
+/-- A Lipschitz map in max-norm coordinates expands volume by at most
+the dimension power of its Lipschitz constant. -/
+theorem LipschitzOnWith.volume_image_le {L : ℝ≥0} {f : (ι → ℝ) → ι → ℝ}
+    {S : Set (ι → ℝ)} (h : LipschitzOnWith L f S) :
+    volume (f '' S) ≤ (L : ℝ≥0∞) ^ Fintype.card ι * volume S := by
+  have h' := h.hausdorffMeasure_image_le (Nat.cast_nonneg (Fintype.card ι))
+  rwa [hausdorffMeasure_pi_real, ENNReal.rpow_natCast] at h'
+
+/-- An inverse Lipschitz estimate bounds the volume of a preimage within
+its domain. The sets need not be measurable. -/
+theorem AntilipschitzWith.volume_inter_preimage_le {D : Set (ι → ℝ)}
+    {θ : (ι → ℝ) → ι → ℝ} {L : ℝ≥0}
+    (h : AntilipschitzWith L (D.domRestrict θ)) (A : Set (ι → ℝ)) :
+    volume (D ∩ θ ⁻¹' A) ≤ (L : ℝ≥0∞) ^ Fintype.card ι * volume A := by
+  have hi : AntilipschitzWith L ((D ∩ θ ⁻¹' A).domRestrict θ) :=
+    h.domRestrict_mono inter_subset_left
+  have he := hi.le_hausdorffMeasure_image_of_domRestrict (Nat.cast_nonneg (Fintype.card ι))
+  rw [hausdorffMeasure_pi_real, ENNReal.rpow_natCast] at he
+  exact he.trans (mul_le_mul_right (measure_mono (image_subset_iff.mpr inter_subset_right)) _)
+
+end Volume
