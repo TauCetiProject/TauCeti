@@ -342,22 +342,25 @@ theorem equivOfIsSepClosedFunctorCompInclIso_hom_app_apply (K : Type u) [Field K
         (FintypeCat.homMk fun _ ↦ y)).hom :=
   (rfl)
 
+open MonoidalCategory
+
 /-- The functor taking a finite étale scheme over a separably closed field to its
 set of sections is fully faithful. -/
 noncomputable def fullyFaithfulSections (K : Type u) [Field K] [IsSepClosed K] :
     ((finiteEtaleSchemeProperty (Spec (.of K))).ι ⋙
-      coyoneda.obj (op (Over.mk (𝟙 _)))).FullyFaithful :=
-  (Functor.FullyFaithful.ofFullyFaithful _).ofIso (equivOfIsSepClosedFunctorCompInclIso K)
+      coyoneda.obj (op (𝟙_ (Over (Spec (.of K)))))).FullyFaithful := by
+  have h : 𝟙_ (Over (Spec (.of K))) = Over.mk (𝟙 _) :=
+    congrArg Over.mk Over.tensorUnit_hom
+  rw [h]
+  exact (Functor.FullyFaithful.ofFullyFaithful _).ofIso (equivOfIsSepClosedFunctorCompInclIso K)
 
-open MonoidalCategory in
 /-- Morphisms between finite étale schemes over a separably closed field correspond
 bijectively to functions on their rational points. -/
 theorem postcomp_bijective {K : Type u} [Field K] [IsSepClosed K]
     (X Y : FiniteEtaleScheme (Spec (.of K))) :
     Function.Bijective
       (fun f : X.obj ⟶ Y.obj ↦ fun x : 𝟙_ (Over (Spec (.of K))) ⟶ X.obj ↦ x ≫ f) := by
-  -- The full subcategory forgets to Over, where the tensor unit is the identity on Spec K
-  -- and coyoneda acts by postcomposition.
+  -- The full subcategory forgets to Over, where coyoneda acts by postcomposition.
   exact TypeCat.homEquiv.bijective.comp
     (((fullyFaithfulSections K).map_bijective X Y).comp
       (((finiteEtaleSchemeProperty _).fullyFaithfulι.homEquiv (X := X) (Y := Y)).symm.bijective))

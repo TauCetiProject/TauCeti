@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
-import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Scheme
+import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
@@ -30,39 +30,25 @@ namespace TauCeti.GroupScheme
 
 variable (R : Type u) [CommRing R] (N : ℕ) [NeZero N]
 
--- Transport affine points to the group scheme built directly from the group algebra.
-private noncomputable def muSpecPointsMulEquiv :
-    ((Spec (.of R)).asOver (Spec (.of R)) ⟶ (mu (Spec (.of R)) N).X) ≃*
-      ((Spec (.of R)).asOver (Spec (.of R)) ⟶ (DiagonalizableGroup.groupScheme R
-        (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))).X) :=
-  let e : (mu (Spec (.of R)) N).X ≅ (DiagonalizableGroup.groupScheme R
-      (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))).X :=
+/-- Sections of `μ_N` over `Spec R` are the `N`-th roots of unity in `R`. -/
+noncomputable def muPointsMulEquiv :
+    (𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) ≃* rootsOfUnity N R :=
+  let e : (mu (Spec (.of R)) N).X ≅
+      (DiagonalizableGroup.groupScheme R
+        (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))).X :=
     (Grp.forget _).mapIso (diagonalizableSpecIso (ULift.{u} (ZMod N)) R)
   have : IsMonHom e.hom := by
     dsimp only [e]
     rw [Functor.mapIso_hom, Grp.forget_map]
     infer_instance
-  Hom.mulEquivCongrRight e _
-
-private theorem muSpecPointsMulEquiv_apply
-    (x : (Spec (.of R)).asOver (Spec (.of R)) ⟶ (mu (Spec (.of R)) N).X) :
-    muSpecPointsMulEquiv R N x =
-      x ≫ (diagonalizableSpecIso (ULift.{u} (ZMod N)) R).hom.hom.hom := by
-  -- The forgetful functor presents μ_N as the underlying object of a diagonalizable group.
-  erw [muSpecPointsMulEquiv, Hom.mulEquivCongrRight_apply, MonCat.hom_ofHom,
-    IsMonHom.monoidHom_apply, Functor.mapIso_hom, Grp.forget_map]
-
-/-- Sections of `μ_N` over `Spec R` are the `N`-th roots of unity in `R`. -/
-noncomputable def muPointsMulEquiv :
-    (𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) ≃* rootsOfUnity N R :=
-  (specSectionsMulEquiv R _).trans
-    ((muSpecPointsMulEquiv R N).trans
-      -- ULift (Multiplicative (ZMod N)) and Multiplicative (ULift (ZMod N))
-      -- give definitionally equal character groups.
-      (RootsOfUnityGroup.schemePointsMulEquiv (R := R) (A := R) N))
+  (specSectionsMulEquiv R _).trans <|
+    (Hom.mulEquivCongrRight e _).trans <|
+    (DiagonalizableGroup.schemePointsMulEquiv (R := R) (A := R)
+      (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))).trans <|
+    (AddEquiv.toMultiplicative AddEquiv.ulift).monoidHomCongrLeft.trans <|
+    RootsOfUnityGroup.characterMulEquivRootsOfUnity N
 
 /-- The root is the value of the corresponding character on the lifted generator. -/
-@[simp]
 theorem muPointsMulEquiv_apply
     (x : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) :
     (muPointsMulEquiv R N x : Rˣ) =
@@ -72,15 +58,27 @@ theorem muPointsMulEquiv_apply
           (diagonalizableSpecIso (ULift.{u} (ZMod N)) R).hom.hom.hom)
         (Multiplicative.ofAdd (ULift.up 1)) := by
   apply Units.ext
-  erw [muPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    specSectionsMulEquiv_apply, muSpecPointsMulEquiv_apply, Category.assoc,
-    RootsOfUnityGroup.schemePointsMulEquiv_apply_coe,
-    DiagonalizableGroup.schemePointsMulEquiv_apply_coe]
-  -- Both presentations of the lifted generator reduce to the lift of one.
-  rfl
+  unfold muPointsMulEquiv
+  extract_lets e he
+  have post (y : (Spec (.of R)).asOver (Spec (.of R)) ⟶ (mu (Spec (.of R)) N).X) :
+      Hom.mulEquivCongrRight e _ y = y ≫ e.hom := by
+    exact (Hom.mulEquivCongrRight_apply e _ y).trans
+      ((DFunLike.congr_fun (MonCat.hom_ofHom (IsMonHom.monoidHom e.hom _)) y).trans
+        (IsMonHom.monoidHom_apply e.hom _ y))
+  have gen : (AddEquiv.toMultiplicative AddEquiv.ulift).symm (RootsOfUnityGroup.generator N) =
+      Multiplicative.ofAdd (ULift.up.{u} 1) := by
+    simp only [AddEquiv.toMultiplicative_apply_symm_apply, RootsOfUnityGroup.generator,
+      toAdd_ofAdd, ← AddEquiv.coe_toEquiv_symm, ← AddEquiv.toEquiv_eq_coe, AddEquiv.ulift,
+      Equiv.ulift_symm_apply]
+  have eval (χ : FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))) →* Rˣ) :
+      (AddEquiv.toMultiplicative AddEquiv.ulift).monoidHomCongrLeft χ
+        (RootsOfUnityGroup.generator N) = χ (Multiplicative.ofAdd (ULift.up 1)) := by
+    rw [MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+    exact congrArg χ gen
+  simp only [MulEquiv.trans_apply, specSectionsMulEquiv_apply, post, e, Functor.mapIso_hom,
+    Grp.forget_map, Category.assoc, RootsOfUnityGroup.characterMulEquivRootsOfUnity_apply, eval]
 
 /-- The character of the section associated to a root takes the lifted generator to that root. -/
-@[simp↓]
 theorem muPointsMulEquiv_symm_apply_generator (ζ : rootsOfUnity N R) :
     DiagonalizableGroup.schemePointsMulEquiv (R := R) (A := R)
       (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))
@@ -113,14 +111,18 @@ theorem muPointsMulEquiv_muPow (a : ZMod N)
       FGCommGrpCat.hom_hom_ofHom]
   rw [Subgroup.coe_pow, muPointsMulEquiv_apply, muPointsMulEquiv_apply]
   have hn := DFunLike.congr_fun natural (Multiplicative.ofAdd (ULift.up 1))
-  have ha : (ULift.up.{u} a) * ULift.up 1 = ULift.up a := ULift.ext (mul_one a)
-  rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply,
+  have ha : (ULift.up.{u} a) * ULift.up 1 = ULift.up a := by
+    apply ULift.ext
+    simp only [ULift.mul_down, mul_one]
+  simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply,
     toAdd_ofAdd, AddMonoidHom.coe_mulLeft, ha] at hn
-  -- Lifting the generator equation also lifts its power, by the definition of powers on ULift.
   have hgen : Multiplicative.ofAdd (ULift.up.{u} (1 : ZMod N)) ^ a.val =
-      Multiplicative.ofAdd (ULift.up a) :=
-    congrArg ULift.up.{u}
-      (RootsOfUnityGroup.generator_pow_val N (Multiplicative.ofAdd a))
+      Multiplicative.ofAdd (ULift.up a) := by
+    rw [← ofAdd_nsmul]
+    apply congrArg Multiplicative.ofAdd
+    apply ULift.ext
+    simpa only [ULift.smul_down, toAdd_pow, RootsOfUnityGroup.generator, toAdd_ofAdd] using
+      congrArg Multiplicative.toAdd (RootsOfUnityGroup.generator_pow_val N (Multiplicative.ofAdd a))
   exact hn.trans ((congrArg (χ x) hgen.symm).trans (map_pow _ _ _))
 
 /-- Raising a root to a power corresponds to composing its section with the power map. -/

@@ -32,9 +32,6 @@ For a unit `a` modulo `N`, the diamond operator precomposes the embedding with t
 map `ζ ↦ ζ^a`. Pullback along a change of variables transports the marked points by the
 inverse coordinate change. These comparisons include levels one through three.
 
-This describes the geometric fibre to be counted in the rank formula. The count and the
-relative representability of the level problem are separate questions.
-
 ## References
 
 * M. Fütterer, *Motivic p-adic L-functions for families of modular forms*, doctoral thesis,

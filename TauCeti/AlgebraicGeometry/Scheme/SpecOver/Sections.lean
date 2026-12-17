@@ -31,9 +31,9 @@ variable (R : Type u) [CommRing R]
 in the category of schemes over `Spec R`. -/
 theorem Scheme.Spec_asOver_self_eq_tensorUnit :
     (Spec (.of R)).asOver (Spec (.of R)) = 𝟙_ (Over (Spec (.of R))) := by
-  simp [Scheme.asOver, OverClass.asOver, specOverSpec_over, Algebra.algebraMap_self]
-  -- The cartesian tensor unit in Over is defined as Over.mk of the identity.
-  rfl
+  simp only [Scheme.asOver, OverClass.asOver, specOverSpec_over, Algebra.algebraMap_self,
+    CommRingCat.ofHom_id, Spec.map_id]
+  exact congrArg Over.mk (Over.tensorUnit_hom (X := Spec (.of R))).symm
 
 variable (G : Over (Spec (.of R))) [MonObj G]
 
@@ -48,9 +48,12 @@ noncomputable def specSectionsMulEquiv :
 @[simp]
 theorem specSectionsMulEquiv_apply (x : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     specSectionsMulEquiv R G x = toUnit _ ≫ x := by
-  rw [← toUnit_unique (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit R)) (toUnit _)]
-  -- Yoneda acts on the opposite of the comparison by precomposition with its hom.
-  rfl
+  let e := eqToIso (Scheme.Spec_asOver_self_eq_tensorUnit R)
+  have h := (yonedaMonObj G).mapIso_hom e.op
+  simp only [Iso.op_hom, yonedaMonObj_map, Quiver.Hom.unop_op] at h
+  -- The multiplicative equivalence evaluates the forward monoid homomorphism.
+  exact (congrArg (fun f ↦ f.hom x) h).trans
+    (congrArg (· ≫ x) (toUnit_unique e.hom (toUnit _)))
 
 /-- A section is recovered from its evaluation on the self-algebra. -/
 @[simp]

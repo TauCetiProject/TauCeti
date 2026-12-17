@@ -40,7 +40,7 @@ theorem isClosedImmersion_iff_postcomp_injective (f : X.obj ⟶ Y.obj) :
   · intro h
     let i : X ⟶ Y := ObjectProperty.homMk f
     let F := (finiteEtaleSchemeProperty (Spec (.of K))).ι ⋙
-      coyoneda.obj (Opposite.op (Over.mk (𝟙 _)))
+      coyoneda.obj (Opposite.op (𝟙_ (Over (Spec (.of K)))))
     have : F.Faithful := (fullyFaithfulSections K).faithful
     -- F.map i postcomposes sections with the underlying map f.
     have : Mono i := F.mono_of_mono_map ((CategoryTheory.mono_iff_injective (F.map i)).mpr h)
