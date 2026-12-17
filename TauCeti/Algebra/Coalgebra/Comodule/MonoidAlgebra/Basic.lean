@@ -247,7 +247,7 @@ theorem weightProj_apply (g : G) (v : V) :
         (coact (R := R) (C := MonoidAlgebra R G) v) :=
   by rw [weightProj, coactComponent_apply]
 
-/-- The coaction of a comodule over `R[G]`, read off its coaction as a finitely supported
+/-- The weight components of a comodule over `R[G]`, read off its coaction as a finitely supported
 family. -/
 noncomputable def weightDecomposition : V →ₗ[R] (G →₀ V) :=
   (tensorCoeffEquiv R G V).toLinearMap ∘ₗ coact (R := R) (C := MonoidAlgebra R G) (M := V)
@@ -299,8 +299,7 @@ private theorem totalSum_comp_tensorCoeffEquiv :
 
 variable [Comodule R (MonoidAlgebra R G) V]
 
-/-- **Adding up the weight components of a vector gives the vector back.** This is the counit
-axiom of the coaction. -/
+/-- **The weight components of a vector sum to it.** This is the counit axiom of the coaction. -/
 theorem weightDecomposition_sum (v : V) :
     (weightDecomposition R G V v).sum (fun _ w => w) = v := by
   classical
@@ -369,7 +368,7 @@ variable [Comodule R (MonoidAlgebra R G) V]
 @[simp]
 theorem weightProj_weightProj_self (g : G) (v : V) :
     weightProj R G V g (weightProj R G V g v) = weightProj R G V g v := by
-  simp only [weightProj, weightProj_apply, coactComponent_coactComponent,
+  simp only [weightProj, coactComponent_coactComponent,
     coeff_comp_tensorComponent_comp_comul_self]
 
 /-- **The weight projections at distinct indices are orthogonal.** -/
@@ -431,7 +430,7 @@ theorem weightProj_mem_weightSpace (g : G) (v : V) :
     by_cases hh : g = h
     · subst hh
       simp
-    · simp [hh, weightProj_weightProj_of_ne (Ne.symm hh) hw]
+    · simp [hh, weightProj_weightProj_of_ne (Ne.symm hh)]
   rw [mem_weightSpace, coact_eq_symm_weightDecomposition, hsingle,
     tensorCoeffEquiv_symm_single]
 
@@ -829,7 +828,7 @@ theorem _root_.Module.Basis.comoduleWeightSpace_eq_span (g : G) :
   · rw [← weightProj_of_mem hv, ← b.linearCombination_repr v, Finsupp.linearCombination_apply,
       Finsupp.sum, map_sum]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [weightDecomposition_apply]
+    rw [map_smul]
     refine Submodule.smul_mem _ _ ?_
     by_cases hi : wt i = g
     · rw [← hi, weightProj_of_mem (hb i)]
