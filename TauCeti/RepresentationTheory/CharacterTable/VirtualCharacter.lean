@@ -480,6 +480,47 @@ theorem mem_virtualCharacters_iff {f : G → k} :
   rw [heq, eq_comm]
 
 omit [Invertible (Nat.card G : k)] in
+/-- If a character differs from a signed irreducible character by `n` times a virtual
+character, for `n ≥ 2`, that virtual character is a genuine character. This is the positivity
+argument in Glauberman (1968), Theorem 4 (a), p. 1478. -/
+theorem _root_.FDRep.exists_character_eq_of_sub_sign_eq_nsmul [Finite G] [CharZero k]
+    (V : FDRep k G) {θ f : G → k} (hθ : θ ∈ irreducibleCharacters k G)
+    (hf : f ∈ virtualCharacters k G) {n : ℕ} (hn : 2 ≤ n) (ε : ℤˣ)
+    (h : V.character - ((ε : ℤ) : k) • θ = n • f) :
+    ∃ W : FDRep k G, W.character = f := by
+  classical
+  let : Invertible (Nat.card G : k) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  obtain ⟨j, rfl⟩ := exists_irreducibleCharacter_eq k hθ
+  obtain ⟨c, hc⟩ := mem_virtualCharacters_iff.1 hf
+  let m i := finrank k (Representation.IntertwiningMap V.ρ (irreducibleRepresentation k i))
+  have heq : (fun i => (m i : k) - if i = j then ((ε : ℤ) : k) else 0) =
+      (fun i => (n : k) * (c i : k)) := by
+    apply (linearIndependent_irreducibleCharacter (k := k)).fintypeLinearCombination_injective
+    simp only [Fintype.linearCombination_apply, sub_smul, mul_smul, Finset.sum_sub_distrib,
+      ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    simp only [m, Nat.cast_smul_eq_nsmul]
+    rw [← character_eq_sum_nsmul_irreducibleCharacter, ← Finset.smul_sum, ← hc]
+    simpa only [Nat.cast_smul_eq_nsmul] using h
+  have hnonneg (i) : 0 ≤ c i := by
+    have hi : (m i : ℤ) - (if i = j then (ε : ℤ) else 0) = (n : ℤ) * c i :=
+      Int.cast_injective (α := k) (by simpa using congrFun heq i)
+    have hε : (ε : ℤ) ≤ 1 := by
+      rcases Int.units_eq_one_or ε with rfl | rfl <;> norm_num
+    have hm : 0 ≤ (m i : ℤ) := Int.natCast_nonneg _
+    have hn' : (2 : ℤ) ≤ n := by exact_mod_cast hn
+    by_contra! hneg
+    have hcneg : c i ≤ -1 := by omega
+    split_ifs at hi <;> nlinarith only [hi, hm, hn', hcneg, hε]
+  obtain ⟨W, hW⟩ := exists_character_eq_sum_nsmul Finset.univ
+    (fun i => FDRep.of (irreducibleRepresentation k i)) (fun i => (c i).toNat)
+  refine ⟨W, hW.trans ?_⟩
+  rw [hc]
+  simp only [FDRep.character_of, character_irreducibleRepresentation]
+  exact Finset.sum_congr rfl fun i _ => by
+    rw [← Nat.cast_smul_eq_nsmul k, ← Int.cast_natCast, Int.toNat_of_nonneg (hnonneg i)]
+
+omit [Invertible (Nat.card G : k)] in
 /-- **Virtual characters descend from `A`-coefficients to integer coefficients.** Let `A` be a
 subring of `k` admitting an additive map `t : A → ℤ` with `t 1 = 1`, such as `ℤ[ζ]` for a root of
 unity `ζ` in characteristic zero (`PowerBasis.exists_linearMap_apply_one`). If `V` is an additive

@@ -109,7 +109,7 @@ theorem glaubermanStep_apply_of_notMem_fixedPoints {U T : Subgroup S} [(U.subgro
 
 /-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U` in `C_Γ(U)`, is an
 irreducible character there when it is one of `C_Γ(T)`. -/
-private theorem restrict_quotientFixedPoints_mem_irreducibleCharacters (U T : Subgroup S)
+theorem _root_.Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters (U T : Subgroup S)
     [(U.subgroupOf T).Normal] {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
@@ -224,7 +224,7 @@ theorem glaubermanStep_mem_irreducibleCharacters {U T : Subgroup S} [Finite T]
   exact (mem_invariantIrreducibleCharacters_iff.1
     (cyclicCorrespondentInv_mem_invariantIrreducibleCharacters
       (FixedPoints.coprime_natCard_quotient hcop)
-      (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ))).1
+      (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ))).1
 
 /-- **One step is injective.** Two functions whose restrictions to `C_Γ(T)` are irreducible
 characters, and whose steps agree on `C_Γ(U)`, agree on `C_Γ(T)`. -/
@@ -239,8 +239,8 @@ theorem eqOn_of_eqOn_glaubermanStep {U T : Subgroup S} [Finite T] [(U.subgroupOf
     Set.EqOn μ ν (FixedPoints.subgroup T Γ) := by
   have hcop' := FixedPoints.coprime_natCard_quotient (α := Γ) (H := U.subgroupOf T) hcop
   have heq := (cyclicCorrespondentInv_bijOn hcop').injOn
-    (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ)
-    (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hν) <| funext fun x ↦ by
+    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ)
+    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hν) <| funext fun x ↦ by
       rw [← glaubermanStep_apply_coe, ← glaubermanStep_apply_coe]
       exact h (by rw [← FixedPoints.subgroup_subgroupOf hUT]; exact x.property)
   intro x hx
