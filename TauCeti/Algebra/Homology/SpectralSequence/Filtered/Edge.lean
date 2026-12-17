@@ -208,12 +208,6 @@ theorem homologyMap_comp_spectralSequencePageXToEInfty_EInftyToAbutment (pq : �
   congr 1
   simp
 
-/-- The object at `q` of the functor of a filtration vanishes when the piece `F_q` is `⊥`. -/
-lemma isZero_filtrationFunctor_obj_coe_of_eq_bot {q : ℤ} (hq : F q = ⊥) :
-    IsZero ((filtrationFunctor F hF).obj (q : EInt)) := by
-  rw [filtrationFunctor_obj_coe, hq]
-  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
-
 /-- **The edge map on the first page, for a filtration starting at `F_{q+1}`.** Let
 `pq = (p, q)` and `n = p + q`, and suppose that `F_q = ⊥`, so that `F_{q+1}/F_q` is `F_{q+1}`.
 The identification of `H^n(F_{q+1}/F_q)` with the first page at `pq`, followed by the map onto
