@@ -92,6 +92,7 @@ theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_tmul (x : A)
 
 /-- The comparison carries the scalar extension of the truncated shift to multiplication
 by `X`. -/
+@[simp]
 theorem piLatticeQuotientTensorEquiv_shift
     (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) :
     piLatticeQuotientTensorEquiv R A ι a b
@@ -164,6 +165,7 @@ theorem piLatticeQuotientTensorEquiv_projection_symm_mk {b' : ℤ} (h : b ≤ b'
 variable {B : Type*} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
 /-- Scalar extension along `A → B` corresponds to the coefficientwise map of Laurent windows. -/
+@[simp]
 theorem piLatticeQuotientTensorEquiv_rTensor
     (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) :
     piLatticeQuotientTensorEquiv R B ι a b

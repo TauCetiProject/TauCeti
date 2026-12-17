@@ -69,11 +69,11 @@ noncomputable abbrev latticeChartToSpec : latticeChart R n N ⟶ Spec (.of R) :=
   schemeStableLocusCoproductToSpec _ _
 
 /-- The coefficient window of pole order `N` has rank `2 N n` at every prime. -/
-theorem rankAtStalk_latticeQuotient (p : PrimeSpectrum R) :
+private theorem rankAtStalk_latticeChartWindow (p : PrimeSpectrum R) :
     Module.rankAtStalk (latticeQuotient R (Fin n → R) (-(N : ℤ)) N) p = 2 * N * n := by
   have : Nontrivial R := p.nontrivial
-  rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, finrank_latticeQuotient,
-    Module.finrank_fin_fun, show ((N : ℤ) - -(N : ℤ)).toNat = 2 * N by omega, Nat.cast_id]
+  rw [rankAtStalk_latticeQuotient, Module.finrank_fin_fun,
+    show ((N : ℤ) - -(N : ℤ)).toNat = 2 * N by omega]
 
 /-- The structure morphism of the chart over `Spec R`, descended from its summands, is
 `latticeChartToSpec`. -/
@@ -105,7 +105,7 @@ noncomputable def latticeChartEquiv :
       {f : Spec (.of A) ⟶ latticeChart R n N //
         f ≫ latticeChartToSpec R n N = Spec.map (CommRingCat.ofHom (algebraMap R A))} :=
   (ProjectiveLattice.boundedTensorEquiv R A (Fin n) N).trans
-    (stableQuotientEquiv A (2 * N * n) _ fun p ↦ (rankAtStalk_latticeQuotient R n N p).le)
+    (stableQuotientEquiv A (2 * N * n) _ fun p ↦ (rankAtStalk_latticeChartWindow R n N p).le)
 
 /-- The stable kernel classified by the point of a lattice is the kernel of the lattice in the
 scalar-extended window. -/
@@ -115,7 +115,8 @@ theorem stableCoproductKernel_latticeChartEquiv
     stableCoproductKernel _ _ (latticeChartEquiv R n N A Λ).val
         (latticeChartEquiv R n N A Λ).property =
       (ProjectiveLattice.boundedTensorEquiv R A (Fin n) N Λ).val := by
-  rw [← stableQuotientEquiv_symm_apply_coe (hM := fun p ↦ (rankAtStalk_latticeQuotient R n N p).le)]
+  rw [← stableQuotientEquiv_symm_apply_coe
+    (hM := fun p ↦ (rankAtStalk_latticeChartWindow R n N p).le)]
   exact congrArg Subtype.val ((stableQuotientEquiv A _ _ _).symm_apply_apply _)
 
 /-- The lattice of a point of the chart consists of the vectors of `X ^ (-N) A⟦X⟧ⁿ` whose class
@@ -189,7 +190,7 @@ noncomputable def latticeChartSuccι (r : Fin (2 * N * n + 1)) :
     (latticeChartTransitionRank n N r)
 
 /-- The summand inclusion is the coprojection of the summand of quotient rank `r + n`. -/
-theorem latticeChartSuccι_eq (r : Fin (2 * N * n + 1)) :
+theorem latticeChartSuccι_def (r : Fin (2 * N * n + 1)) :
     latticeChartSuccι R n N r = Sigma.ι (fun r : Fin (2 * (N + 1) * n + 1) ↦
       (schemeStableLocus (r : ℕ) (latticeQuotientShift R (Fin n → R) (-((N + 1 : ℕ) : ℤ))
         ((N + 1 : ℕ) : ℤ))).subscheme) (latticeChartTransitionRank n N r) :=
