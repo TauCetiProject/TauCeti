@@ -117,6 +117,7 @@ def movingEndBandChart (c a : ι → ℂ) :
 
 /-- The transfer along the band chart of the output end has the jet coefficient of the transfer
 along the positive end chart `φ'_∞` of the pair of pants. -/
+@[simp]
 theorem transferCoeff_movingEndBandChart_none {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] (ha : ∀ i, (none : Option ι) = some i → a i ≠ 0) (ρ β : ℝ × ℝ → ℝ) :
     (movingEndBandChart c a none ha).transferCoeff (V := V) ρ β =
