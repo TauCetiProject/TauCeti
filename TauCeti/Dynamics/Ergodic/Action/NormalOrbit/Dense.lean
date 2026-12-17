@@ -5,19 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.OrbitLiftFinite
-import TauCeti.MeasureTheory.Group.NormalModular
+public import TauCeti.MeasureTheory.Group.OrbitLift.Finite
+import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.RelativeInvariant.Left
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
-# Invariance under the closure of a normal orbit
+# Invariance from a normal subgroup and a stabilizer
 
 Lift a probability on a single group orbit to a locally finite measure on
 the group. The point stabilizer acts on the right and preserves the lift.
 A normal subgroup that preserves the probability acts on the right by a
 scale factor. If these two subgroups generate a dense subgroup, every left
 translation scales the lift and preserves the original probability.
+
+## References
+
+G. A. Margulis and G. M. Tomanov,
+*Invariant measures for actions of unipotent groups over local fields on homogeneous spaces*,
+Invent. Math. 116 (1994), Lemmas 10.1–10.2 and the proof in §10, pp. 386–387.
 -/
 
 public section
@@ -32,8 +39,9 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
   [MulAction G X] [ContinuousSMul G X] {μ : Measure X} [IsProbabilityMeasure μ]
 
-/-- A normal subgroup that preserves the probability and generates
-a dense subgroup with the stabilizer gives full group invariance. -/
+/-- Let a probability measure be carried by the orbit of y with discrete stabilizer.
+If a normal subgroup N preserves it and N together with the stabilizer generates
+a dense subgroup, then all of G preserves it. -/
 theorem smulInvariantMeasure_of_dense_sup_stabilizer
     {N : Subgroup G} [N.Normal] [LocallyCompactSpace N] [SMulInvariantMeasure N X μ]
     {y : X} [DiscreteTopology (stabilizer G y)] (hy : μ (orbit G y)ᶜ = 0)
@@ -47,13 +55,13 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
   obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y
     (continuous_id.smul continuous_const)
-  let a : OrbitLift G y μ := ⟨σ, hσ, hs, hy⟩
+  let a : OrbitLift G y μ := OrbitLift.ofSection hσ hs hy
   have := a.isLocallyFiniteMeasure
   have := a.neZero
   have : SMulInvariantMeasure N G a.measure := by
     constructor
     intro n s hs
-    have he := a.map_mul_left (g := n.val) (measurePreserving_smul n μ)
+    have he := a.map_mul_left_eq_self (g := n.val) (measurePreserving_smul n μ)
     exact (MeasurePreserving.mk (measurable_const_mul n.val) he).measure_preimage
       hs.nullMeasurableSet
   have hr : ∀ g ∈ (N ⊔ stabilizer G y : Subgroup G), ∃ c : ℝ≥0, a.measure.map (· * g) =
@@ -63,13 +71,12 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
     let b : N := ⟨n, hn⟩
     refine ⟨Measure.modularCharacter b, ?_⟩
     calc
-      _ = (a.measure.map (· * b.val)).map (· * s) := by
-        rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
-        simp only [Function.comp_def, mul_assoc, b]
+      _ = (a.measure.map (· * b.val)).map (· * s) :=
+        a.measure.map_mul_right_mul b.val s
       _ = _ := by
-        rw [map_mul_right_of_normal a.measure b,
+        rw [map_mul_right_eq_modularCharacter_smul_of_normal a.measure b,
           Measure.map_smul _ (measurable_mul_const s).aemeasurable,
-          a.map_mul_right ⟨s, hs⟩, ENNReal.smul_def]
+          a.map_mul_right_eq_self ⟨s, hs⟩, ENNReal.smul_def]
   constructor
   intro g s hs
   obtain ⟨r, he⟩ := exists_map_mul_left_eq_smul_of_dense hd hr g

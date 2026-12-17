@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
 import TauCeti.Topology.Instances.NNReal
 
@@ -136,9 +137,7 @@ theorem continuous_modularCharacter : Continuous (Measure.modularCharacter : G �
   have hfi : ∫ x, f x ∂(Measure.haar : Measure G) ≠ 0 :=
     (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hfc hfn hf1).ne'
   have hc : Continuous (fun g : G => ∫ x, f (x * g) ∂(Measure.haar : Measure G)) := by
-    have h := continuous_integral_apply_inv_mul (μ := (Measure.haar : Measure G).inv)
-      f.continuous hfc
-    simpa only [integral_inv_measure, inv_inv] using h
+    exact continuous_integral_apply_mul f.continuous hfc
   exact continuous_induced_rng.mpr <| (hc.div_const _).congr fun g =>
     (modularCharacter_eq_integral_div f.continuous hfc hfi g).symm
 
@@ -633,3 +632,53 @@ theorem integral_smul_inv_mul_eq_integral_modularCharacter_smul_of_regular
       fun z => g (x * z⁻¹) • u z
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+  [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+
+omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
+/-- Topological group isomorphisms preserve the modular character. -/
+@[simp] theorem modularCharacter_apply_equiv {H : Type*} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] [LocallyCompactSpace H] (e : G ≃ₜ* H) (b : G) :
+    Measure.modularCharacter (e b) = Measure.modularCharacter b := by
+  borelize G
+  borelize H
+  let ν : Measure G := Measure.haar
+  obtain ⟨f, hs, hn, h1⟩ := exists_continuous_nonneg_pos (1 : H)
+  have hf : ∫ x, f x ∂(ν.map e) ≠ 0 :=
+    (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hs hn h1).ne'
+  have he : Continuous (e : G → H) := e.continuous
+  have hg : ∫ x, f (e x) ∂ν ≠ 0 := by
+    rwa [integral_map he.aemeasurable f.continuous.aestronglyMeasurable] at hf
+  apply NNReal.eq
+  rw [TauCeti.modularCharacter_eq_integral_div f.continuous hs hf,
+    TauCeti.modularCharacter_eq_integral_div (f.continuous.comp e.continuous)
+      (hs.comp_homeomorph e.toHomeomorph) hg,
+    integral_map he.aemeasurable
+      (show Continuous (fun x : H ↦ f (x * e b)) by fun_prop).aestronglyMeasurable,
+    integral_map he.aemeasurable f.continuous.aestronglyMeasurable]
+  have heq (x : G) : e.toHomeomorph x = e x := rfl
+  simp only [Function.comp_apply, heq, map_mul]
+
+/-- A right invariant measure finite on compact sets scales under left
+translation by the modular character of the inverse. -/
+theorem map_mul_left_eq_modularCharacter_inv_smul [μ.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts μ] (a : G) :
+    μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ := by
+  by_cases hμ : μ = 0
+  · simp [hμ]
+  have : NeZero μ.inv := ⟨(Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ⟩
+  have : μ.inv.IsHaarMeasure := {}
+  have he := Measure.map_right_mul_eq_modularCharacter_smul_of_regular μ.inv a⁻¹
+  calc
+    μ.map (a * ·) = (μ.inv.map (· * a⁻¹)).inv := by
+      rw [← Measure.map_inv_comp, Measure.inv_def (μ := μ.inv.map _),
+        Measure.map_map measurable_inv (measurable_mul_const _)]
+      simp only [Function.comp_def, mul_inv_rev, inv_inv]
+    _ = _ := by rw [he, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable,
+      ← Measure.inv_def, Measure.inv_inv]
+
+end MeasureTheory

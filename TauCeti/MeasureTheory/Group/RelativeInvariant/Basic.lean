@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Right translations that scale a measure
@@ -29,14 +30,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [IsLocallyFiniteMeasure μ]
 
-omit [SecondCountableTopology G] [T2Space G] in
-private theorem continuous_integral_right (μ : Measure G) [IsLocallyFiniteMeasure μ]
-    (f : CompactlySupportedContinuousMap G ℝ) :
-    Continuous (fun g : G ↦ ∫ x, f (x * g) ∂μ) := by
-  have hf : Continuous (f : G → ℝ) := f.continuous
-  have h := continuous_integral_apply_inv_mul (μ := μ.inv) hf f.hasCompactSupport
-  simpa only [TauCeti.integral_inv_measure, inv_inv] using h
-
 /-- If right translations scale the measure for a dense set of elements,
 then they scale it by a continuous character on the group. -/
 theorem exists_continuous_character_of_dense_right_scales
@@ -53,7 +46,8 @@ theorem exists_continuous_character_of_dense_right_scales
     rw [he, integral_zero_measure]
   let c : G → ℝ≥0 := fun g ↦ Real.toNNReal ((∫ x, f (x * g) ∂μ) / ∫ x, f x ∂μ)
   have hc : Continuous c :=
-    continuous_real_toNNReal.comp ((continuous_integral_right μ f).div_const _)
+    continuous_real_toNNReal.comp ((TauCeti.continuous_integral_apply_mul (μ := μ)
+      f.continuous f.hasCompactSupport).div_const _)
   have hfc : Continuous (f : G → ℝ) := f.continuous
   have hc_eq (g : G) (r : ℝ≥0) (hr : μ.map (· * g) = r • μ) : c g = r := by
     unfold c
@@ -76,15 +70,13 @@ theorem exists_continuous_character_of_dense_right_scales
         hr, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
     rw [integral_map (measurable_mul_const g).aemeasurable hφc.aestronglyMeasurable,
       integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-    exact heq.closure (continuous_integral_right μ φ)
+    exact heq.closure (TauCeti.continuous_integral_apply_mul (μ := μ) hφc φ.hasCompactSupport)
       ((NNReal.continuous_coe.comp hc).mul continuous_const) (hS g)
   refine ⟨⟨⟨c, hc_eq 1 1 (by simp)⟩, ?_⟩, hc, he⟩
   intro a b
   apply hc_eq
   calc
-    μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
-      rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
-      simp only [Function.comp_def, mul_assoc]
+    μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := μ.map_mul_right_mul a b
     _ = _ := by
       rw [he a, Measure.map_smul _ (measurable_mul_const b).aemeasurable,
         he b, mul_smul]

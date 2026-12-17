@@ -241,6 +241,12 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+/-- Right multiplication by a product pushes a measure forward in two steps. -/
+theorem map_mul_right_mul {G : Type*} [Semigroup G] [MeasurableSpace G] [MeasurableMul G]
+    (μ : Measure G) (a b : G) : μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
+  rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
+  simp only [Function.comp_def, mul_assoc]
+
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
 `2 μ(K)`: inclusion–exclusion for the two translates of `K`. -/
