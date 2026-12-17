@@ -171,6 +171,10 @@ Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particu
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
 lies on (`Complex.exists_ball_re_notMem_and_lt_iff`,
 `Complex.exists_ball_re_add_ne_neg_natCast_and_lt_iff`).
+
+For a multiset of points in the closed unit disc, the absolute value of the real part
+of the sum is at most the cardinality. If the real part equals the cardinality, every
+point is one.
 -/
 
 public section

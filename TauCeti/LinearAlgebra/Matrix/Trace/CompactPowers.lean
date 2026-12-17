@@ -50,7 +50,7 @@ theorem norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly {z : �
   obtain ⟨m, hm, hmn⟩ := (hx.and_eventually (eventually_ge_atTop n)).exists
   have ht := hb _ hm
   have heq : Complex.ofRealHom.mapMatrix (M ^ m) *ᵥ v = z ^ m • v := by
-    rw [map_pow]
+    rw [map_pow, RingHom.mapMatrix_apply]
     exact Matrix.pow_mulVec_eq_pow_smul he m
   rw [heq, norm_smul, norm_pow] at ht
   exact ((div_lt_iff₀ (norm_pos_iff.mpr hv)).mp
@@ -85,7 +85,7 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
   have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
     Matrix.map_injective Complex.ofReal_injective
   refine ⟨Fintype.card ι, hinj ?_⟩
-  rw [map_pow, map_sub, map_one, map_zero]
+  rw [map_pow, map_sub, map_one, map_zero, RingHom.mapMatrix_apply]
   have h := Matrix.aeval_self_charpoly A
   rw [hp, map_pow, map_sub, aeval_X, map_one] at h
   exact h
@@ -102,8 +102,9 @@ theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [pow_succ', Matrix.mul_assoc, ih, mul_add, mul_smul_comm, hd, succ_nsmul, add_assoc]
-      simp [D, sub_mul]
+      have hB : M * B = D + B := by simp [D, sub_mul]
+      simp only [pow_succ', Matrix.mul_assoc, ih, mul_add, mul_smul_comm, hd, hB, succ_nsmul,
+        add_assoc]
   suffices D = 0 by simpa only [D] using this
   ext i j
   rw [Matrix.zero_apply]

@@ -31,6 +31,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 
 ## Main results
 
+* `Matrix.trace_eq_re_sum_roots_charpoly_map_ofReal` gives the real trace as the
+  real part of the sum of the complex roots of the characteristic polynomial.
 * `Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one`: an orthogonal real matrix `O` satisfies
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
