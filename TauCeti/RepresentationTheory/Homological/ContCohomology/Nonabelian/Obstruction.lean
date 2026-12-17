@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CentralDefect
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 
 /-!
@@ -142,7 +142,7 @@ private theorem H2pi_eq_of_equiv {c c' : Cocycle G C} (hcc' : c ≈ c') {b b' : 
   -- Twisting `b` by the preimage `u` lifts `c'`, and leaves the central defect unchanged.
   have hcomm (x : G × G) : Commute (defect b x) u := by
     rw [← hf]
-    exact (hcent (MonoidHom.mem_range.2 ⟨_, rfl⟩)).comm u
+    exact commute_of_range_le_center i hcent _ u
   have htw (x : G × G) : i (ofAdd ((f : G × G → M) x)) =
       defect (fun g ↦ u⁻¹ * b g * g • u) x := by
     rw [defect_twist_of_commute (hcomm x), hf]
