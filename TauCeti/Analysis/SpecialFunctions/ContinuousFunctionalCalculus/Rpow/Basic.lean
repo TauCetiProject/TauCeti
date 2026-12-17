@@ -20,6 +20,9 @@ number `c ≥ 0`, the real powers of `c • a` split as `(c • a) ^ y = c ^ y �
 (`CFC.smul_rpow`), the operator version of `Real.mul_rpow`. It is what makes real powers of
 positively homogeneous families of operators again positively homogeneous.
 
+For `c p : ℝ≥0`, `CFC.smul_nnrpow` gives `(c • a) ^ p = c ^ (p : ℝ) • a ^ p`
+even in a nonunital algebra.
+
 In particular the image `algebraMap ℝ≥0 A r = (r : ℝ) • 1` of a nonnegative real
 (`TauCeti.algebraMap_nnreal_eq_smul_one`) has the scalar powers
 `(algebraMap ℝ≥0 A r) ^ y = (r : ℝ) ^ y • 1` (`CFC.rpow_algebraMap_eq_smul_one`).
@@ -40,6 +43,21 @@ theorem algebraMap_nnreal_eq_smul_one {A : Type*} [Semiring A] [Algebra ℝ A] (
 end TauCeti
 
 namespace CFC
+
+variable {B : Type*} [PartialOrder B] [NonUnitalRing B] [TopologicalSpace B] [StarRing B]
+  [Module ℝ B] [SMulCommClass ℝ B B] [IsScalarTower ℝ B B] [StarOrderedRing B]
+  [NonUnitalContinuousFunctionalCalculus ℝ B IsSelfAdjoint] [IsSemitopologicalRing B] [T2Space B]
+
+/-- Taking the `p`-th power of a nonnegative multiple raises the scalar to the `p`-th power. -/
+theorem smul_nnrpow {p : ℝ≥0} (c : ℝ≥0) {x : B} (hx : 0 ≤ x) :
+    (c • x) ^ p = (c ^ (p : ℝ)) • x ^ p := by
+  rcases eq_zero_or_pos p with rfl | hp
+  · simp
+  have h0 : NNReal.nnrpow 0 p = 0 := NNReal.zero_rpow (by positivity : (p : ℝ) ≠ 0)
+  rw [CFC.nnrpow_def, CFC.nnrpow_def,
+    ← cfcₙ_comp_const_mul _ _ _ (NNReal.continuous_nnrpow_const p).continuousOn h0 hx,
+    ← cfcₙ_const_mul _ _ _ (NNReal.continuous_nnrpow_const p).continuousOn h0]
+  exact cfcₙ_congr fun t _ ↦ NNReal.mul_rpow
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
