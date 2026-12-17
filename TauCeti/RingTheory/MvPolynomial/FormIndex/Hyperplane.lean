@@ -410,7 +410,7 @@ example :
     set m' : Fin 1 × Fin 3 →₀ ℕ := Finsupp.single (0, 1) 1 + Finsupp.single (0, 2) 2
     have hP : P = monomial m 1 + monomial m' 1 := by simp [P, m, m', X, monomial_pow]
     have hne : m' ≠ m := fun h ↦ by simpa [m, m'] using congrArg (· (0, 1)) h
-    have hsupp : m ∈ P.support := by simp [hP, hne]
+    have hsupp : m ∈ P.support := by simp [hP, hne.symm]
     rw [formIndex_eq_iInf hM, hsub]
     exact nonpos_iff_eq_zero.mp ((iInf₂_le m hsupp).trans_eq (by simp [m]))
   · rw [hasseDeriv_zero, LinearMap.id_apply]

@@ -145,42 +145,33 @@ private theorem componentL_apply (i : Fin A.n) (u : CkHolderSpaceOn (k + 1) α (
     ContinuousLinearMap.id_apply, CkHolderSpaceOn.inclusionSuccL_apply,
     chartZeroOrderHolder_apply]
 
-/-- The chart components of the realization, before restricting to Hölder sections. -/
-private def dataL :
-    (∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) →L[ℝ]
-      ∀ i : Fin A.tangentHom.n, CkHolderSpaceOn k α (A.tangentHom.image i) (E →L[ℝ] F) :=
-  -- The charts of the atlas of one-forms are those of `A`, so `Fin A.tangentHom.n` is `Fin A.n`.
-  ContinuousLinearMap.pi fun i ↦ (componentL hcov hs A hconv hα i).comp
-    (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun i : Fin A.n ↦ CkHolderSpaceOn (k + 1) α (A.image i) F) i)
-
-/-- The chart components of `dataL` are the operators `componentL` of the charts. -/
-private theorem dataL_apply_eq_componentL
-    (u : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) (i : Fin A.n) :
-    dataL hcov hs A hconv hα u i = componentL hcov hs A hconv hα i (u i) :=
-  (rfl)
-
 include hcov in
-/-- In chart `i`, the chart components of the realization of an element of `C^{k+1,α}(V)` are the
-readings of the covariant derivative of its underlying section. -/
-private theorem dataL_apply (w : HolderSection A (k + 1) α) (i : Fin A.n)
+/-- In chart `i`, the operator `componentL` sends the reading of an element of `C^{k+1,α}(V)` to
+the reading of the covariant derivative of its underlying section. -/
+private theorem componentL_apply_coe (w : HolderSection A (k + 1) α) (i : Fin A.n)
     (y : A.tangentHom.image i) :
-    dataL hcov hs A hconv hα (w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i y =
+    componentL hcov hs A hconv hα i
+        ((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i) y =
       A.tangentHom.coord i (cov (HolderSection.toSection w)) y := by
   have hy : (y : E) ∈ A.image i := (A.image_tangentHom i).le y.property
-  rw [dataL_apply_eq_componentL, componentL_apply,
+  rw [componentL_apply,
     (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hy
       (HolderSection.mdifferentiableAt_toSection w _),
     CkHolderSpaceOn.fderivL_apply_eq_fderiv _ (HolderSection.coord_toSection w i),
     ← HolderSection.coord_toSection w i ⟨y, hy⟩]
 
+-- The components are stated one chart at a time: a statement about the whole tuple would carry
+-- the module structure of the finite product of the spaces `C^{k,α}` of one-forms, whose
+-- consistency check unfolds the Hölder spaces and exceeds the default heartbeat budget.
 include hcov in
 /-- The chart components of the realization of an element of `C^{k+1,α}(V)` are those of a
 `C^{k,α}` one-form. -/
-private theorem dataL_mem (w : HolderSection A (k + 1) α) :
-    dataL hcov hs A hconv hα (w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) ∈
+private theorem componentL_mem (w : HolderSection A (k + 1) α) :
+    (fun i : Fin A.tangentHom.n ↦ componentL hcov hs A hconv hα i
+        ((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i)) ∈
       A.tangentHom.holderSections k α :=
-  mem_holderSections_iff.2 ⟨cov (HolderSection.toSection w), dataL_apply hcov hs A hconv hα w⟩
+  mem_holderSections_iff.2
+    ⟨cov (HolderSection.toSection w), componentL_apply_coe hcov hs A hconv hα w⟩
 
 /-- **The realization of a `C^{k+1}` covariant derivative** `∇` as a bounded operator
 `C^{k+1,α}(V) → C^{k,α}(T*M ⊗ V)`, for an atlas with convex chart images and `α ≤ 1`. It sends an
@@ -188,14 +179,22 @@ element to the covariant derivative of its underlying section
 (`IsCovariantDerivativeOn.toSection_holderL`); in chart `i` a section with reading `sᵢ` is sent to
 `d sᵢ + Zᵢ sᵢ`, for the connection form `Zᵢ` of `∇` in chart `i`. -/
 def holderL : HolderSection A (k + 1) α →L[ℝ] HolderSection A.tangentHom k α :=
-  ((dataL hcov hs A hconv hα).comp (A.holderSections (k + 1) α).subtypeL).codRestrict
-    (A.tangentHom.holderSections k α) (dataL_mem hcov hs A hconv hα)
+  -- The charts of the atlas of one-forms are those of `A`, so `Fin A.tangentHom.n` is `Fin A.n`.
+  ((ContinuousLinearMap.pi
+      (φ := fun i : Fin A.tangentHom.n ↦
+        CkHolderSpaceOn k α (A.tangentHom.image i) (E →L[ℝ] F)) fun i ↦
+      (componentL hcov hs A hconv hα i).comp
+      (ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun i : Fin A.n ↦ CkHolderSpaceOn (k + 1) α (A.image i) F) i)).comp
+    (A.holderSections (k + 1) α).subtypeL).codRestrict
+    (A.tangentHom.holderSections k α) (componentL_mem hcov hs A hconv hα)
 
-/-- The chart components of the realization are those of `dataL`. -/
-private theorem coe_holderL (w : HolderSection A (k + 1) α) :
+/-- The chart components of the realization are the operators `componentL` of the charts. -/
+private theorem coe_holderL_apply (w : HolderSection A (k + 1) α) (i : Fin A.tangentHom.n) :
     (hcov.holderL hs A hconv hα w :
-        ∀ i : Fin A.tangentHom.n, CkHolderSpaceOn k α (A.tangentHom.image i) (E →L[ℝ] F)) =
-      dataL hcov hs A hconv hα (w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) :=
+        ∀ i : Fin A.tangentHom.n, CkHolderSpaceOn k α (A.tangentHom.image i) (E →L[ℝ] F)) i =
+      componentL hcov hs A hconv hα i
+        ((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i) :=
   (rfl)
 
 /-- **The realization is the covariant derivative.** The underlying one-form of the realization
@@ -204,7 +203,7 @@ of an element of `C^{k+1,α}(V)` is the covariant derivative of its underlying s
 theorem toSection_holderL (w : HolderSection A (k + 1) α) :
     HolderSection.toSection (hcov.holderL hs A hconv hα w) = cov (HolderSection.toSection w) :=
   HolderSection.toSection_eq_iff.2 fun i y ↦ by
-    rw [coe_holderL, dataL_apply hcov hs A hconv hα w i y]
+    rw [coe_holderL_apply, componentL_apply_coe hcov hs A hconv hα w i y]
 
 /-- **The chart formula.** In chart `i`, the covariant derivative of the underlying section of an
 element of `C^{k+1,α}(V)` reads as `d sᵢ + Zᵢ sᵢ`, for the reading `sᵢ` of the section and the
@@ -244,8 +243,9 @@ private theorem fderivL_component_eq (w : HolderSection A (k + 1) α) (i : Fin A
           ((HolderSection.inclusionSuccL A hconv hα w :
             ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) i) :=
   CkHolderSpaceOn.ext fun y ↦ by
-    rw [CkHolderSpaceOn.coe_sub, Pi.sub_apply, CkHolderSpaceOn.restrictL_apply, coe_holderL,
-      dataL_apply_eq_componentL, componentL_apply,
+    rw [CkHolderSpaceOn.coe_sub, Pi.sub_apply, CkHolderSpaceOn.restrictL_apply,
+      coe_holderL_apply hcov hs A hconv hα w i,
+      componentL_apply,
       ContinuousLinearMap.compCkHolderOn₂_apply, ContinuousLinearMap.id_apply,
       HolderSection.coe_inclusionSuccL, CkHolderSpaceOn.inclusionSuccL_apply,
       chartZeroOrderHolder_apply, add_sub_cancel_right]

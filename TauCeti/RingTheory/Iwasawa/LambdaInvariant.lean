@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.MuInvariant
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
 
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
@@ -401,7 +401,7 @@ theorem finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero
   rw [← isPseudoNull_iff_finite (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O))]
   refine ⟨fun h ↦ ⟨?_, h.lambdaInvariant_eq_zero⟩,
     fun ⟨hmu, hlam⟩ ↦ (charIdeal_eq_top_iff hM).mp ?_⟩
-  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, Finsupp.zero_apply]
+  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, zero_apply]
   · have hpoly : charPoly O M = 1 :=
       (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp
         ((lambdaInvariant_def (O := O) (M := M)) ▸ hlam)

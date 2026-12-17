@@ -146,7 +146,7 @@ theorem basis_repr_vec (j : ℤ) (i : Fin (m + 1)) :
   · obtain ⟨k, rfl⟩ : ∃ k : Fin (m + 1), (k : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
     rw [vec_coe, Basis.repr_self, Finsupp.single_apply]
     exact if_congr (by rw [eq_comm, Fin.ext_iff]; omega) rfl rfl
-  · rw [vec_eq_zero_iff.mpr (by omega), map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  · rw [vec_eq_zero_iff.mpr (by omega), map_zero, FunLike.coe_zero, Pi.zero_apply,
       ite_eq_right (by omega)]
 
 /-- The complex dimension of `L_m^ε` is `m + 1`. -/

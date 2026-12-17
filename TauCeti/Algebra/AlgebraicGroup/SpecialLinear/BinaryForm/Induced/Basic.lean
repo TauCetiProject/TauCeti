@@ -194,7 +194,7 @@ private theorem homogeneousComponent_eq_zero_of_columnOrbitHom_mem_rightWeightSu
   by_cases hle : p.totalDegree < e
   · exact MvPolynomial.homogeneousComponent_eq_zero e p hle
   · have h4 := congrArg (fun P : (coordinateHopfAlgebra R 2)[T;T⁻¹] ↦ P.coeff (e : ℤ)) h3
-    simp only [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    simp only [AddMonoidAlgebra.coeff_sum, sum_apply,
       LaurentPolynomial.coeff_C_mul_T, Nat.cast_inj, Finset.sum_ite_eq', Finset.mem_range] at h4
     rw [ite_eq_left (Nat.lt_succ_iff.mpr (not_lt.mp hle)), ite_eq_right he.symm] at h4
     exact columnOrbitHom_two_zero_injective (h4.trans (map_zero _).symm)

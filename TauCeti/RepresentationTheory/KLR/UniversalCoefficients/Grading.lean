@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.PolynomialExtension
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Graded.ExtendByZero
@@ -205,6 +206,22 @@ allows the coefficient grading to be combined with the signed degrees of KLR cro
 abbrev integerGradedPiece :
     ℤ → Submodule (HomogeneousCoefficients A) (FilteredCoefficients A) :=
   Graded.extendByZero (gradedPiece A)
+
+/-- Homogeneous reduction preserves the integer grading when homogeneous coefficients carry
+the trivial grading. -/
+theorem project_mem_trivialGrading {d : ℤ} {x : FilteredCoefficients A}
+    (hx : x ∈ integerGradedPiece A d) :
+    HomogeneousCoefficients.project A x ∈
+      trivialGrading (HomogeneousCoefficients A) (HomogeneousCoefficients A) d := by
+  rw [mem_trivialGrading_iff, or_iff_not_imp_left]
+  intro hd
+  rw [integerGradedPiece] at hx
+  by_cases hneg : d < 0
+  · rw [Graded.extendByZero_of_neg _ hneg, Submodule.mem_bot] at hx
+    rw [hx, map_zero]
+  · lift d to ℕ using (by omega : 0 ≤ d)
+    rw [Graded.extendByZero_natCast] at hx
+    exact project_eq_zero_of_mem_gradedPiece A (by exact_mod_cast hd) hx
 
 /-- Universal filtered coefficients are integer graded over homogeneous coefficients. -/
 instance : GradedAlgebra (integerGradedPiece A) :=
