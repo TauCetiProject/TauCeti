@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Prod.Basic
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Map
 
 /-!
 # Averaging on a probability product
@@ -52,7 +52,7 @@ theorem eLpNorm_integral_prod_left_le' [IsFiniteMeasure ν] (hp : 1 ≤ p) (f : 
     simpa only [hν] using
       Measure.eLpNorm_integral_bind_le (f := f) (c := (ν Set.univ).toNNReal) hp
         Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ by
-          rw [Measure.map_prodMk_univ, hν])
+          rw [Measure.map_apply_univ measurable_prodMk_left.aemeasurable, hν])
   · rcases eq_or_ne ν 0 with rfl | hν
     · have hzero : (fun x ↦ ∫ y, f (x, y) ∂(0 : Measure β)) = (0 : α → E) :=
         funext fun x ↦ by rw [integral_zero_measure, Pi.zero_apply]
@@ -71,7 +71,8 @@ theorem MemLp.integral_prod_left [IsFiniteMeasure ν] (hp : 1 ≤ p)
   rw [Measure.prod_eq_of_sfinite] at hfbind
   have havg := Measure.memLp_integral_bind (c := (ν Set.univ).toNNReal) hp
     Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ by
-      rw [Measure.map_prodMk_univ, ENNReal.coe_toNNReal (measure_ne_top ν Set.univ)]) hfbind
+      rw [Measure.map_apply_univ measurable_prodMk_left.aemeasurable,
+        ENNReal.coe_toNNReal (measure_ne_top ν Set.univ)]) hfbind
   exact (memLp_congr_ae (ae_integral_map_prodMk hf.aestronglyMeasurable)).1 havg
 
 variable [IsProbabilityMeasure ν]
