@@ -126,7 +126,9 @@ lemma mem_fullSubcategory_of_app_eq_zero {y : Y _⦋0⦌}
   exact absurd hi zero_ne_one
 
 /-- For the property that always holds, `C^⊗_P` is `C^⊗`. -/
-lemma fullSubcategory_top : fullSubcategory q (fun _ ↦ True) = ⊤ :=
+@[simp]
+lemma fullSubcategory_top :
+    fullSubcategory q (fun _ : (fiber q (FinPointed.mk 1).vertex).obj (op ⦋0⦌) ↦ True) = ⊤ :=
   top_le_iff.1 ((le_fullEnhancedSubcategory_iff _ _).2 fun _ _ _ _ _ _ _ ↦ trivial)
 
 variable (q P) in
@@ -158,17 +160,30 @@ lemma IsClosedUnderEquivalences.of_isCoCartesian (hP : IsClosedUnderEquivalences
     h.symm
   exact isClosedUnderEquivalences_iff.1 hP g hg hPz
 
+/-- Two composable `q`-coCartesian edges, the second ending over `⟨1⟩`, lie over the edges of
+maps `φ` and `ψ` of `Fin_*`, and some `q`-coCartesian edge with the same endpoints lies over the
+edge of `φ ≫ ψ`. -/
+private lemma exists_isCoCartesian_comp_edgeMk [InnerFibration q] {y v z : Y _⦋0⦌}
+    {f : Edge y v} {g : Edge v z} (hf : f.IsCoCartesian q) (hg : g.IsCoCartesian q)
+    (hz : q.app _ z = (FinPointed.mk 1).vertex) :
+    ∃ (φ : nerveEquiv (q.app _ y) ⟶ nerveEquiv (q.app _ v))
+      (ψ : nerveEquiv (q.app _ v) ⟶ FinPointed.mk 1) (h : Edge y z),
+      (f.map q).edge = (nerve.edgeMk φ).edge ∧ (g.map q).edge = (nerve.edgeMk ψ).edge ∧
+        h.IsCoCartesian q ∧ (h.map q).edge = (nerve.edgeMk (φ ≫ ψ)).edge := by
+  have hv' : q.app _ v = (nerveEquiv (q.app _ v)).vertex := (nerveEquiv.symm_apply_apply _).symm
+  obtain ⟨φ, hφ⟩ :=
+    nerve.exists_edge_eq_edgeMk (f.map q) (nerveEquiv.symm_apply_apply _).symm hv'
+  obtain ⟨ψ, hψ⟩ := nerve.exists_edge_eq_edgeMk (g.map q) hv' hz
+  obtain ⟨h, hh, hhe⟩ := nerve.exists_isCoCartesian_edgeMk_comp hf hg hφ hψ
+  exact ⟨φ, ψ, h, hφ, hψ, hh, hhe⟩
+
 /-- `C^⊗_P` is closed under the `q`-coCartesian edges lying over inert maps. -/
 lemma mem_fullSubcategory_of_isCoCartesian_of_inert [InnerFibration q] {y v : Y _⦋0⦌}
     (hy : y ∈ (fullSubcategory q P).obj (op ⦋0⦌)) (f : Edge y v) (hf : f.IsCoCartesian q)
     (hi : FinPointed.inert (f.map q).edge.hom) : v ∈ (fullSubcategory q P).obj (op ⦋0⦌) := by
   refine (mem_fullSubcategory_obj_zero_iff v).2 fun z g hg hgi hz ↦ ?_
-  have hy' : q.app _ y = (nerveEquiv (q.app _ y)).vertex := (nerveEquiv.symm_apply_apply _).symm
-  have hv' : q.app _ v = (nerveEquiv (q.app _ v)).vertex := (nerveEquiv.symm_apply_apply _).symm
-  obtain ⟨φ, hφ⟩ := nerve.exists_edge_eq_edgeMk (f.map q) hy' hv'
-  obtain ⟨ψ, hψ⟩ := nerve.exists_edge_eq_edgeMk (g.map q) hv' hz
   -- The composite of `f` and `g` is coCartesian over the composite of two inert maps.
-  obtain ⟨h, hh, hhe⟩ := nerve.exists_isCoCartesian_edgeMk_comp hf hg hφ hψ
+  obtain ⟨φ, ψ, h, hφ, hψ, hh, hhe⟩ := exists_isCoCartesian_comp_edgeMk hf hg hz
   refine (mem_fullSubcategory_obj_zero_iff y).1 hy h hh ?_ hz
   rw [nerve.morphismProperty_edge_hom_iff FinPointed.inert hhe]
   exact FinPointed.inert.comp_mem _ _ ((nerve.morphismProperty_edge_hom_iff _ hφ).1 hi)
@@ -315,21 +330,10 @@ private lemma exists_splitOne_comp_eq_zero (k : ℕ) (ψ : FinPointed.mk 2 ⟶ F
     have h₂' : ψ.toFun 2 = 1 := Fin.eq_one_of_ne_zero _ h₂
     exact absurd (((FinPointed.Hom.isInert_iff ψ).1 hψ 1 one_ne_zero).unique h₁' h₂') (by decide)
   obtain h | h := h
-  · refine ⟨0, ?_⟩
-    have h₀ : (splitOne (FinPointed.mk (k + 2))).toFun (0 : Fin (k + 2)).succ = 1 := by
-      simp [splitOne, Fin.succ_zero_eq_one]
-    rw [FinPointed.comp_toFun, h₀]
-    exact h
+  · exact ⟨0, by simpa [splitOne] using h⟩
   · refine ⟨⟨1, by simp⟩, ?_⟩
-    have h₁ : (⟨1, by simp⟩ : Fin (k + 2)).succ ≠ 0 := Fin.succ_ne_zero _
-    have h₂ : (⟨1, by simp⟩ : Fin (k + 2)).succ ≠ 1 := by
-      intro h'
-      have h'' := Fin.succ_injective _ (h'.trans Fin.succ_zero_eq_one.symm)
-      simp at h''
-    have h₀ : (splitOne (FinPointed.mk (k + 2))).toFun (⟨1, by simp⟩ : Fin (k + 2)).succ = 2 := by
-      simp only [splitOne, h₁, h₂, ↓reduceIte]
-    rw [FinPointed.comp_toFun, h₀]
-    exact h
+    simpa [splitOne, Fin.ext_iff, Nat.mod_eq_of_lt (show 2 < k + 2 + 1 by omega),
+      -Fin.val_eq_zero_iff] using h
 
 variable (q P) in
 /-- The target of every `q`-coCartesian edge over the fold map `⟨N⟩ ⟶ ⟨1⟩` with source in `C^⊗_P`
@@ -436,14 +440,11 @@ theorem IsTensorClosed.mem_of_isCoCartesian [CoCartesianFibration q]
     (hy : y ∈ (fullSubcategory q P).obj (op ⦋0⦌))
     (f : Edge y v) (hf : f.IsCoCartesian q) : v ∈ (fullSubcategory q P).obj (op ⦋0⦌) := by
   refine (mem_fullSubcategory_obj_zero_iff v).2 fun z g hg _ hz ↦ ?_
-  have hy' : q.app _ y = (nerveEquiv (q.app _ y)).vertex := (nerveEquiv.symm_apply_apply _).symm
-  have hv' : q.app _ v = (nerveEquiv (q.app _ v)).vertex := (nerveEquiv.symm_apply_apply _).symm
-  obtain ⟨φ, hφ⟩ := nerve.exists_edge_eq_edgeMk (f.map q) hy' hv'
-  obtain ⟨ψ, hψ⟩ := nerve.exists_edge_eq_edgeMk (g.map q) hv' hz
-  obtain ⟨h, hh, hhe⟩ := nerve.exists_isCoCartesian_edgeMk_comp hf hg hφ hψ
-  exact prop_of_isCoCartesian_of_active hP hy hy' hh hhe hz fun _ _ hw _ k hk hke hu ↦
-    isTensorClosed_iff.1 hT hw k hk ((nerve.morphismProperty_edge_hom_iff FinPointed.active hke).2
-      (FinPointed.inertActiveFactorizationData (φ ≫ ψ)).hp) hu
+  obtain ⟨φ, ψ, h, -, -, hh, hhe⟩ := exists_isCoCartesian_comp_edgeMk hf hg hz
+  exact prop_of_isCoCartesian_of_active hP hy (nerveEquiv.symm_apply_apply _).symm hh hhe hz
+    fun _ _ hw _ k hk hke hu ↦ isTensorClosed_iff.1 hT hw k hk
+      ((nerve.morphismProperty_edge_hom_iff FinPointed.active hke).2
+        (FinPointed.inertActiveFactorizationData (φ ≫ ψ)).hp) hu
 
 /-- The `q`-coCartesian edge starting at a vertex of `C^⊗_P` over an edge of `N(Fin_*)`, as an edge
 of `C^⊗_P`. -/

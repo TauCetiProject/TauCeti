@@ -321,6 +321,7 @@ lemma eq_fold_of_isActive (f : n ⟶ mk 1) (hf : f.IsActive) : f = fold n := by
       rfl
 
 /-- The fold map `⟨1⟩ ⟶ ⟨1⟩` is the identity. -/
+@[simp]
 lemma fold_one : fold (mk 1) = 𝟙 (mk 1) :=
   (eq_fold_of_isActive (𝟙 (mk 1)) (active.id_mem _)).symm
 
