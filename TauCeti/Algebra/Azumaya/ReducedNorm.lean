@@ -266,6 +266,28 @@ theorem reducedNormLaw_ground_algebraMap [Module.FaithfullyFlat A B]
   rw [Algebra.algebraMap_eq_smul_one, (isHomogeneousOfDegree_reducedNormLaw e).ground_smul,
     (isMultiplicative_reducedNormLaw e).ground_one, smul_eq_mul, mul_one]
 
+/-- A reduced-norm law is homogeneous of the degree of any faithfully flat splitting. -/
+theorem IsReducedNormLaw.isHomogeneousOfDegree {N : PolynomialLaw A R A}
+    (hN : IsReducedNormLaw d N) [Module.FaithfullyFlat A B]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) : N.IsHomogeneousOfDegree d := by
+  rw [hN.eq (isReducedNormLaw_reducedNormLaw e) e]
+  exact isHomogeneousOfDegree_reducedNormLaw e
+
+/-- A reduced-norm law is multiplicative when a faithfully flat splitting exists. -/
+theorem IsReducedNormLaw.isMultiplicative {N : PolynomialLaw A R A}
+    (hN : IsReducedNormLaw d N) [Module.FaithfullyFlat A B]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) : N.IsMultiplicative := by
+  rw [hN.eq (isReducedNormLaw_reducedNormLaw e) e]
+  exact isMultiplicative_reducedNormLaw e
+
+/-- A reduced-norm law raises central scalars to the power given by the splitting degree. -/
+theorem IsReducedNormLaw.ground_algebraMap {N : PolynomialLaw A R A}
+    (hN : IsReducedNormLaw d N) [Module.FaithfullyFlat A B]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (a : A) :
+    N.ground (algebraMap A R a) = a ^ d := by
+  rw [hN.eq (isReducedNormLaw_reducedNormLaw e) e]
+  exact reducedNormLaw_ground_algebraMap e a
+
 /-- The determinant law on a matrix algebra has the reduced-norm property. -/
 theorem isReducedNormLaw_det (A : Type u) [CommRing A] (d : ℕ) :
     IsReducedNormLaw d (PolynomialLaw.det (Fin d) A) := by
