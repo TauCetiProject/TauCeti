@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Module.Cotrace.Coreflection
-public import TauCeti.CategoryTheory.Abelian.SerreClass.Injective
+public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
 
 /-!
 # The largest submodule left orthogonal to an injective family

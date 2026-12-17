@@ -18,9 +18,12 @@ To test orthogonality of a simple, only the excluded modules need to be essentia
 extensions of the given simples.
 Whenever a map from a semisimple module has essential image and factors through the
 costandard, its image there is the socle.
-If every copy of the i-th simple is allowed at i, its embedding into the ambient module
-restricts to an essential embedding into the costandard. This describes the socle and
-implies indecomposability. For distinct representatives the condition reduces to i ≤ i.
+An essential embedding `u : S ⟶ E i` of a simple restricts to an essential embedding
+into the costandard when `u ≫ f = 0` for every map `f : E i ⟶ E j` with `¬j ≤ i`.
+Its image is then the socle and the costandard is indecomposable. If the excluded
+modules are essential extensions of simples, it suffices that every representative
+isomorphic to `S` has an allowed label. Indeed, `hom_eq_zero_of_not_le_iff` then
+makes every map from `S` to an excluded module zero.
 
 Isomorphisms between representatives extend to isomorphisms of their injective envelopes,
 which restrict to isomorphisms of the costandards. There is no assertion of uniqueness.

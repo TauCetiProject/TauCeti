@@ -26,9 +26,9 @@ a partial list of simple modules or to a family with repetitions.
 
 public section
 
-open CategoryTheory TauCeti
+open CategoryTheory
 
-namespace Set
+namespace TauCeti.Module
 
 universe u v w
 
@@ -44,7 +44,7 @@ the corresponding simple subquotients. -/
 theorem leftOrthogonal_iff_forall_simple_subquotient :
     (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
       ∀ j, (∃ (N : Submodule R M) (q : N →ₗ[R] L j), Function.Surjective q) → j ∈ s := by
-  refine Module.leftOrthogonal_ofObj_compl_iff_of_iff E s M ?_
+  refine leftOrthogonal_ofObj_compl_iff_of_iff E s M ?_
   intro j hj
   have := hL j hj
   exact ((hι j hj).exists_surjective_from_submodule_iff_exists_ne_zero M).symm
@@ -53,7 +53,7 @@ theorem leftOrthogonal_iff_forall_simple_subquotient :
 theorem leftOrthogonal_iff_jordanHolderMultiplicity [IsNoetherian R M] [IsArtinian R M] :
     (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
       ∀ j, jordanHolderMultiplicity R M (L j) ≠ 0 → j ∈ s := by
-  refine Module.leftOrthogonal_ofObj_compl_iff_of_iff E s M ?_
+  refine leftOrthogonal_ofObj_compl_iff_of_iff E s M ?_
   intro j hj
   have := hL j hj
   exact ((hι j hj).jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero M).symm
@@ -62,11 +62,11 @@ theorem leftOrthogonal_iff_jordanHolderMultiplicity [IsNoetherian R M] [IsArtini
 among the listed simples have allowed labels. The ambient module can have arbitrary length. -/
 theorem le_cotraceFamily_iff_jordanHolderMultiplicity (p : Submodule R M)
     [IsNoetherian R p] [IsArtinian R p] :
-    p ≤ Module.cotraceFamily R (fun j : {j // j ∉ s} ↦ ↥(E j)) M ↔
+    p ≤ cotraceFamily R (fun j : {j // j ∉ s} ↦ ↥(E j)) M ↔
       ∀ j, jordanHolderMultiplicity R p (L j) ≠ 0 → j ∈ s := by
   let F := fun j : {j // j ∉ s} ↦ E j
   have : ∀ j, Injective (F j) := fun j ↦ (hι j j.property).injective_obj
-  exact (Module.le_cotraceFamily_iff_leftOrthogonal F M p).trans
-    (s.leftOrthogonal_iff_jordanHolderMultiplicity hL hι (ModuleCat.of R p))
+  exact (le_cotraceFamily_iff_leftOrthogonal F M p).trans
+    (leftOrthogonal_iff_jordanHolderMultiplicity s hL hι (ModuleCat.of R p))
 
-end Set
+end TauCeti.Module

@@ -19,6 +19,9 @@ An element is superfluous if every element that joins with it to give the top is
 In a subobject lattice this describes the kernels of essential epimorphisms. The definition and
 the lattice results generalize the superfluous submodule API.
 
+Essential atoms are precisely the least nonzero elements. By order duality, superfluous
+coatoms are precisely the greatest proper elements.
+
 ## Reference
 
 * R. Wisbauer, *Foundations of Module and Ring Theory* (1991), §19.1 and §19.3 (2)–(3).

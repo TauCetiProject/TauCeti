@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.Algebra.Module.Cotrace.Basic
-public import TauCeti.CategoryTheory.ObjectProperty.OfObj
+public import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 

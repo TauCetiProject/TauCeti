@@ -45,7 +45,7 @@ theorem le_range_costandardι_iff_jordanHolderMultiplicity (p : Submodule R (E i
     p ≤ LinearMap.range (costandardι E i).hom ↔
       ∀ j, jordanHolderMultiplicity R p (L j) ≠ 0 → j ≤ i := by
   simp only [costandardι_hom, Submodule.range_subtype]
-  exact Set.le_cotraceFamily_iff_jordanHolderMultiplicity {j | j ≤ i} hL hι (E i) p
+  exact Module.le_cotraceFamily_iff_jordanHolderMultiplicity {j | j ≤ i} hL hι (E i) p
 
 include hL hι in
 /-- For a map to the ambient module it suffices to test the composition factors of its image.
