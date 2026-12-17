@@ -148,6 +148,11 @@ theorem mem_openCoverTupleIntersection (a : J → ι) (x : X) :
     x ∈ openCoverTupleIntersection U a ↔ ∀ j, x ∈ U (a j) := by
   simp [openCoverTupleIntersection]
 
+/-- A tuple intersection is contained in the intersection of any tuple of its indices. -/
+theorem openCoverTupleIntersection_subset_comp {K : Type} (a : J → ι) (g : K → J) :
+    openCoverTupleIntersection U a ⊆ openCoverTupleIntersection U (a ∘ g) :=
+  Set.iInter_mono' fun k ↦ ⟨g k, subset_rfl⟩
+
 /-- Inclusion of a tuple intersection into the wide pullback of the open-cover map. -/
 def openCoverTupleInclusion (a : J → ι) :
     TopCat.of (openCoverTupleIntersection U a) ⟶
