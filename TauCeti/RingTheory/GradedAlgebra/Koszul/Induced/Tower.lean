@@ -85,6 +85,12 @@ definitionally so that maps of presentations act on the next stage. -/
     exact hr.isGeneratedInDegree_succ_kernelObj T.chain (isGeneratedInDegree_term G _ _)
       (T.cover G) (cover_injOn G _ _)
 
+theorem next_obj [Projective (T.induced G)] :
+    (T.next G h).obj = kernelObj (T.cover G) := (rfl)
+
+theorem next_chain [hp : Projective (T.induced G)] :
+    (T.next G h).chain = T.chain.snoc (T.shortExact G) hp := (rfl)
+
 end Stage
 
 variable [IsSemisimpleRing (G.piece 0)]
@@ -99,6 +105,11 @@ objects used as the domains of lifted maps. -/
       (piece_eq_top_of_concentrated fun _ => G.rightAugmentationModule_piece_eq_bot
         h.piece_eq_bot_of_neg) }
   | n + 1 => (tower n).next G h
+
+@[simp] theorem tower_obj_zero : (tower G h 0).obj = H := (rfl)
+
+theorem tower_obj_succ (n : ℕ) :
+    (tower G h (n + 1)).obj = kernelObj ((tower G h n).cover G) := (rfl)
 
 @[simp] theorem tower_chain_zero : (tower G h 0).chain = .nil H := (rfl)
 

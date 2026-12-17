@@ -50,10 +50,7 @@ section
 
 variable [SetLike.GradedMonoid G.piece]
 
-/-- The induced right module of generators, before its internal shift. -/
-abbrev firstLetterModuleCarrier := BalancedTensorProduct k S₀ V₁ A
-
-local notation "P₁" => G.firstLetterModuleCarrier
+local notation "P₁" => BalancedTensorProduct k S₀ V₁ A
 
 section BundledModule
 
