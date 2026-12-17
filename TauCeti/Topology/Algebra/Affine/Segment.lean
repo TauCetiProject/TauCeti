@@ -10,7 +10,10 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
-# Stability of segment avoidance
+# Segments in topological affine spaces
+
+The points `AffineMap.lineMap p q t` of the line through `p` and `q` tend to `p` as `t` tends to
+`0` (`AffineMap.tendsto_lineMap_zero`).
 
 The endpoints of a closed segment avoiding a closed set in a topological real affine
 space can be perturbed while keeping the segment disjoint from that set.
@@ -23,7 +26,14 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 public section
 
-open Set
+open Set Filter Topology
+
+/-- The points `lineMap p q t` tend to `p` as `t` tends to `0`. -/
+theorem AffineMap.tendsto_lineMap_zero {R V P : Type*} [Ring R] [TopologicalSpace R]
+    [AddCommGroup V] [Module R V] [TopologicalSpace V] [ContinuousSMul R V] [AddTorsor V P]
+    [TopologicalSpace P] [IsTopologicalAddTorsor P] (p q : P) :
+    Tendsto (fun t : R => lineMap p q t) (𝓝 0) (𝓝 p) := by
+  simpa using (lineMap_continuous (R := R) (p := p) (q := q)).tendsto 0
 
 /-- Avoiding a closed set along an entire closed segment is an open condition on its endpoints. -/
 theorem IsClosed.isOpen_setOf_lineMap_notMem

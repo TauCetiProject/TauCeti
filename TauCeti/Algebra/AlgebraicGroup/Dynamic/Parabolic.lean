@@ -482,7 +482,6 @@ private theorem coeff_coeff_prodSubst (p : LaurentPolynomial A) (m n : ℤ) :
     ((prodSubst R A p).coeff n).coeff m = if m = n then p.coeff n else 0 := by
   rw [prodSubst_apply, LaurentPolynomial.coeff_comulRingHom,
     ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- **The cocycle identity for generic conjugation, on coefficients.** Conjugating
 `l(T) · g · l(T)⁻¹` once more by `l(T')` only produces monomials in `T · T'`: the coefficient of

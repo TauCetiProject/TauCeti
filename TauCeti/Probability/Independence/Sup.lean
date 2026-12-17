@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import TauCeti.Data.Option.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
 
 /-!
@@ -15,10 +16,16 @@ If `m₁` is independent of `m` and `m₂` is independent of `m₁ ⊔ m`, then 
 independent of `m`. The proof checks independence on the π-system of intersections generating the
 join.
 
+If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `ℬ` is independent of the join `⨆ i < j, 𝓛 i` of the
+first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, 𝓛 i`.
+
 ## Main declarations
 
 * `ProbabilityTheory.Indep.sup_left`: if `m₁` is independent of `m` and `m₂` is independent of
   `m₁ ⊔ m`, then `m₁ ⊔ m₂` is independent of `m`.
+* `ProbabilityTheory.iIndep.indep_elim_none_iSup_lt`,
+  `ProbabilityTheory.iIndep.indep_sup_iSup_lt_elim_some`: independence of `ℬ`, of the first `j`
+  of the `𝓛 i` and of `𝓛 j`, for an independent family `ℬ, 𝓛 0, 𝓛 1, …`.
 -/
 
 public section
@@ -52,5 +59,30 @@ theorem Indep.sup_left [IsZeroOrProbabilityMeasure μ] {m₁ m₂ m : Measurable
     -- `b ∈ m₂` is independent of `a ∈ m₁ ⊔ m`
     _ = μ (b ∩ a) * μ c := by rw [(Indep_iff _ _ _).1 h₂ b a hb ha', mul_assoc]
     _ = μ (a ∩ b) * μ c := by rw [Set.inter_comm]
+
+section OptionElim
+
+variable {ℬ : MeasurableSpace Ω} {𝓛 : ℕ → MeasurableSpace Ω}
+
+/-- If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `ℬ` is independent of the join `⨆ i < j, 𝓛 i` of
+the first `j` of the `𝓛 i`. -/
+theorem iIndep.indep_elim_none_iSup_lt (h : iIndep (fun o : Option ℕ => o.elim ℬ 𝓛) μ)
+    (hℬ : ℬ ≤ mΩ) (h𝓛 : ∀ i, 𝓛 i ≤ mΩ) (j : ℕ) : Indep ℬ (⨆ i < j, 𝓛 i) μ :=
+  indep_of_indep_of_le (indep_iSup_of_disjoint (Option.elim_le hℬ h𝓛) h
+      (S := {none}) (T := {none}ᶜ) disjoint_compl_right)
+    (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) none (Set.mem_singleton _))
+    (iSup₂_le fun i _ => le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some i) (by simp))
+
+/-- If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `𝓛 j` is independent of `ℬ` together with the
+first `j` of the `𝓛 i`. -/
+theorem iIndep.indep_sup_iSup_lt_elim_some (h : iIndep (fun o : Option ℕ => o.elim ℬ 𝓛) μ)
+    (hℬ : ℬ ≤ mΩ) (h𝓛 : ∀ i, 𝓛 i ≤ mΩ) (j : ℕ) : Indep (ℬ ⊔ ⨆ i < j, 𝓛 i) (𝓛 j) μ :=
+  indep_of_indep_of_le (indep_iSup_of_disjoint (Option.elim_le hℬ h𝓛) h
+      (S := {some j}ᶜ) (T := {some j}) disjoint_compl_left)
+    (sup_le (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) none (by simp))
+      (iSup₂_le fun i hi => le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some i) (by simp [hi.ne])))
+    (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some j) (Set.mem_singleton _))
+
+end OptionElim
 
 end ProbabilityTheory

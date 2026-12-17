@@ -18,7 +18,9 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 
 The column-stacking vectorization `Matrix.vec` is a measurable equivalence between `m × n`
 matrices and functions on `n × m`. It is packaged with target `WithLp p (n × m → α)`, so that for
-real entries and `p = 2` it identifies matrices with `EuclideanSpace ℝ (n × m)`.
+real entries and `p = 2` it identifies matrices with `EuclideanSpace ℝ (n × m)`. The row-major
+flattening, reading entry `(i, j)` at coordinate `(i, j)`, is packaged the same way with target
+`WithLp p (m × n → α)`.
 
 Matrix inversion is not continuous: it jumps at the singular matrices, where Mathlib's totalized
 inverse takes the value `0`. It is still measurable, because Cramer's rule writes it as the
@@ -29,6 +31,7 @@ of scalars is measurable even at zero.
 
 * `TauCeti.measurable_matrix_vec` — vectorization is measurable.
 * `TauCeti.matrixVecMeasurableEquiv` — vectorization as a measurable equivalence.
+* `TauCeti.matrixRowMajorMeasurableEquiv` — row-major flattening as a measurable equivalence.
 * `TauCeti.instMeasurableAddMatrix` — entrywise addition of matrices is measurable.
 * `TauCeti.instOpensMeasurableSpaceMatrix` — open sets of matrices are measurable when open
   sets of the second-countable entry space are.
@@ -81,6 +84,31 @@ theorem matrixVecMeasurableEquiv_apply {m n α : Type*} [MeasurableSpace α] (p 
 theorem matrixVecMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
     (x : WithLp p (n × m → α)) :
     (matrixVecMeasurableEquiv p).symm x = Matrix.of fun i j => x.ofLp (j, i) :=
+  (rfl)
+
+/-- The row-major flattening of matrices as a measurable equivalence onto the `L^p` copy of
+functions on the index pairs: entry `(i, j)` is read at coordinate `(i, j)`. For real entries and
+`p = 2` it identifies matrices with `EuclideanSpace ℝ (m × n)`. -/
+def matrixRowMajorMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal) :
+    Matrix m n α ≃ᵐ WithLp p (m × n → α) :=
+  (Matrix.ofMeasurableEquiv m n α).symm.trans <|
+    (MeasurableEquiv.curry m n α).symm.trans (MeasurableEquiv.toLp p _)
+
+@[simp]
+theorem matrixRowMajorMeasurableEquiv_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
+    (A : Matrix m n α) : matrixRowMajorMeasurableEquiv p A = WithLp.toLp p fun ij => A ij.1 ij.2 :=
+  (rfl)
+
+/-- As a function, the row-major flattening reads entry `(i, j)` at coordinate `(i, j)`. -/
+theorem coe_matrixRowMajorMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal) :
+    ⇑(matrixRowMajorMeasurableEquiv (m := m) (n := n) (α := α) p) =
+      fun A => WithLp.toLp p fun ij => A ij.1 ij.2 :=
+  (rfl)
+
+@[simp]
+theorem matrixRowMajorMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α]
+    (p : ENNReal) (x : WithLp p (m × n → α)) :
+    (matrixRowMajorMeasurableEquiv p).symm x = Matrix.of fun i j => x.ofLp (i, j) :=
   (rfl)
 
 section Triangular

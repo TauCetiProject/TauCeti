@@ -306,13 +306,9 @@ theorem map_eq_map_iff {x y : NonabelianH1 G A'} :
     rw [map_mk, map_mk] at h
     obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp h
     simp only [Cocycle.map_apply, ContinuousMonoidHom.id_toFun] at ha
-    -- Applying `p` to `i (f' g) = a⁻¹ * i (f g) * g • a` shows that `p a` is fixed by `G`.
-    have hfix : p a⁻¹ ∈ FixedPoints.subgroup G A'' := fun g ↦ by
-      have h := congrArg p (ha g)
-      simp only [_root_.map_mul, _root_.map_inv, hE.map_smul_right,
-        hE.mulExact.apply_apply_eq_one, mul_one] at h
-      rw [_root_.map_inv, smul_inv', inv_inj]
-      exact (inv_mul_eq_one.mp h.symm).symm
+    have hfix : p a⁻¹ ∈ FixedPoints.subgroup G A'' := by
+      simpa using apply_mem_fixedPoints_of_twist (p := p.toMonoidHom) (c := f) (d := f')
+        hE.map_smul_right hE.mulExact.apply_apply_eq_one ha
     exact ⟨⟨p a⁻¹, hfix⟩, hE.smul_mk_eq rfl fun g ↦ by simp [ha]⟩
   · rintro ⟨c, hc⟩
     obtain ⟨b, hb⟩ := hE.surjective c

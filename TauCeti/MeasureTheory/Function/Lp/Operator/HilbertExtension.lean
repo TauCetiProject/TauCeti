@@ -112,14 +112,14 @@ private theorem eLpNorm_sum_mul_pi [Fintype ι]
 /-- The Gaussian kernel `(s, z) ↦ ∑ i, φ i s * z i` of a finite family `φ` in `Lʳ(m)`,
 `0 < r < ∞`: it is strongly measurable, and supported over a set on which `m` is σ-finite. -/
 private theorem exists_sigmaFinite_kernel {X : Type*} [MeasurableSpace X] {m : Measure X}
-    {r : ℝ≥0∞} [Fintype ι] (hr₀ : r ≠ 0) (hr : r ≠ ∞) (φ : ι → Lp 𝕜 r m) :
+    {r : ℝ≥0∞} [Fintype ι] (hr : r ≠ ∞) (φ : ι → Lp 𝕜 r m) :
     ∃ A : Set X, SigmaFinite (m.restrict A) ∧
       StronglyMeasurable (fun x : X × (ι → 𝕜) ↦ ∑ i, φ i x.1 * x.2 i) ∧
       Function.support (fun x : X × (ι → 𝕜) ↦ ∑ i, φ i x.1 * x.2 i) ⊆ (A ×ˢ univ) := by
-  choose A _ hφA hAσ using fun i ↦ (Lp.finStronglyMeasurable (φ i) hr₀ hr).exists_set_sigmaFinite
+  choose A _ hφA hAσ using fun i ↦ (Lp.finStronglyMeasurable (φ i) hr).exists_set_sigmaFinite
   refine ⟨⋃ i, A i, Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite,
     Finset.stronglyMeasurable_fun_sum _ fun i _ ↦
-      ((Lp.finStronglyMeasurable (φ i) hr₀ hr).stronglyMeasurable.comp_measurable
+      ((Lp.finStronglyMeasurable (φ i) hr).stronglyMeasurable.comp_measurable
         measurable_fst).mul ((measurable_pi_apply i).comp measurable_snd).stronglyMeasurable,
     fun x hx ↦ ⟨?_, mem_univ _⟩⟩
   by_contra h
@@ -143,7 +143,7 @@ private theorem mul_eLpNorm_sqrt_sum_sq_le [Fintype ι]
     eLpNorm id q γ * eLpNorm (fun t ↦ √(∑ i, ‖φ i t‖ ^ 2)) q ν ≤
       eLpNorm (fun z : ι → 𝕜 ↦ ‖∑ i, z i • φ i‖ₑ) q (Measure.pi fun _ ↦ γ) := by
   have hq₀ : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
-  obtain ⟨B, _, hG, hGB⟩ := exists_sigmaFinite_kernel hq₀ hq φ
+  obtain ⟨B, _, hG, hGB⟩ := exists_sigmaFinite_kernel hq φ
   -- Exchange the two `L^q` norms of the swapped kernel `(z, t) ↦ ∑ i, φ i t * z i`.
   have hswap := eLpNorm_eLpNorm_swap_le_of_support_subset (μ := Measure.pi fun _ ↦ γ) (ν := ν)
     (hG.comp_measurable measurable_swap) (A := univ) (B := B)
@@ -164,7 +164,7 @@ private theorem eLpNorm_eNorm_sum_smul_le [Fintype ι]
     eLpNorm (fun z : ι → 𝕜 ↦ ‖∑ i, z i • ψ i‖ₑ) r (Measure.pi fun _ ↦ γ) ≤
       eLpNorm id r γ * eLpNorm (fun s ↦ √(∑ i, ‖ψ i s‖ ^ 2)) p μ := by
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  obtain ⟨A, _, hF, hFA⟩ := exists_sigmaFinite_kernel hp₀ hp ψ
+  obtain ⟨A, _, hF, hFA⟩ := exists_sigmaFinite_kernel hp ψ
   -- Minkowski's inequality moves the `Lᵖ` norm inside the `Lʳ` norm, as `p ≤ r`.
   have hswap := eLpNorm_eLpNorm_swap_le_of_support_subset (μ := μ)
     (ν := Measure.pi fun _ ↦ γ) hF (A := A) (B := univ) hFA hpr hr

@@ -228,7 +228,7 @@ private theorem exists_toeplitz_eq_of_inner_hardyBasis_succ {T : HardySpace →L
       ← ENNReal.ofReal_mul (norm_nonneg _)]
     exact ENNReal.ofReal_le_ofReal (norm_multiplicationOperator_toLp_apply_le hb hq)
   have hb_mem : MemLp (⇑b) ∞ AddCircle.haarAddCircle :=
-    memLp_iff.2 (hbT.trans_lt eNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (hbT.trans_lt eNorm_lt_top)
   refine ⟨hb_mem.toLp b, HilbertBasis.ext_inner_apply hardyBasis hardyBasis fun i j ↦ ?_⟩
   rw [inner_hardyBasis_toeplitz_hardyBasis, AddCircle.fourierCoeff_congr_ae hb_mem.coeFn_toLp, hb]
 

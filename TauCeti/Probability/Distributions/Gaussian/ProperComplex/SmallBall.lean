@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Matrix
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Module.Submodule.InfDist
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
@@ -159,12 +160,7 @@ theorem measureReal_infDist_add_smul_lt_le_of_pi_properComplexGaussianScalar
   have heq : toLp 2 (u + a • Y ω) = a • toLp 2 (a⁻¹ • u + Y ω) := by
     ext j
     simp [ha]
-  have hscale (y : EuclideanSpace ℂ ι) :
-      infDist (a • y) (U : Set _) = ‖a‖ * infDist y (U : Set _) := by
-    simpa only [← Submodule.coe_pointwise_smul,
-      Submodule.smul_eq_self_of_isUnit (isUnit_iff_ne_zero.mpr ha)] using
-      infDist_smul₀ a (U : Set _) y
-  simp only [mem_ofPred_eq, heq, hscale] at hω
+  simp only [mem_ofPred_eq, heq, U.infDist_smul] at hω
   exact ((mul_lt_mul_iff_right₀ (norm_pos_iff.mpr ha)).mp hω).le
 
 end ProbabilityTheory.HasLaw

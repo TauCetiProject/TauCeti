@@ -19,7 +19,8 @@ public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 The pushforward of an oriented Euclidean simplex along a Lipschitz map integrates the pullback
 test form formed with the almost-everywhere derivative. The pointwise calibration inequality
 bounds the mass by the integral of the Jacobian, and the area formula identifies this integral
-with the integral of the number of preimages in the simplex.
+with the integral of the number of preimages in the simplex. The pushforward is supported in the
+image of the simplex.
 
 ## References
 
@@ -130,6 +131,19 @@ theorem lipschitzPushforward_simplexCurrent_apply_of_lipschitzOnWith
   filter_upwards [ae_restrict_mem (isCompact_fullSimplex p).measurableSet,
     (convex_fullSimplex p).ae_eq_fderivWithin_fderiv_of_eqOn (μ := volume) hgf] with x hx hD
   rw [hgf hx, hD]
+
+/-- The pushforward of the simplex current along a map Lipschitz on the simplex is supported in
+the image of the simplex. -/
+theorem dsupport_lipschitzPushforward_simplexCurrent_subset
+    (hf : LipschitzOnWith K f (fullSimplex p)) :
+    dsupport (lipschitzPushforward (simplexCurrent p ⊤) f :
+      𝓓(Ω, F [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ) ⊆ f '' fullSimplex p := by
+  obtain ⟨g, hg, hgf⟩ := hf.extend_finite_dimension
+  rw [lipschitzPushforward_congr (hgf.mono (dsupport_simplexCurrent_subset _))]
+  refine (dsupport_lipschitzPushforward_subset (isNormal_simplexCurrent p ⊤)
+    (isCompact_dsupport_simplexCurrent p) (by simp) hg.lipschitzOnWith univ_mem).trans ?_
+  rintro _ ⟨t, ht, rfl⟩
+  exact ⟨t, dsupport_simplexCurrent_subset _ ht, hgf (dsupport_simplexCurrent_subset _ ht)⟩
 
 end Evaluation
 

@@ -77,10 +77,14 @@ if `f` and `g` have zero constant coefficient and `k ≥ 2`, then the order of `
 least one more than that of `f - g`, hence strictly larger unless `f = g`, when both differences
 are `0` (`MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow`).
 The degree-zero component of a series is its constant term
-(`MvPowerSeries.homogeneousComponent_zero`), a constant series has no component in positive degree
-(`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), over a nontrivial semiring every coordinate
-variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring without zero
-divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
+(`MvPowerSeries.homogeneousComponent_zero`), in finitely many variables the degree-one component is
+`∑ⱼ cⱼ Xⱼ` with `cⱼ` the coefficient of `Xⱼ` (`MvPowerSeries.homogeneousComponent_one_eq_sum`),
+a constant series has no component in positive degree
+(`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), the homogeneous components of a product are the
+convolutions of those of the factors (`MvPowerSeries.homogeneousComponent_mul`, and
+`MvPowerSeries.weightedHomogeneousComponent_mul` for weighted degrees), over a nontrivial semiring
+every coordinate variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring
+without zero divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
 (`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`).
 
 For two-variable series with linear coefficients one, the degree-one component is `X + Y`.
@@ -195,20 +199,28 @@ theorem homogeneousComponent_one_X (i : σ) :
   rw [coeff_homogeneousComponent, coeff_X]
   split_ifs with h₁ h₂ h₂ <;> simp_all
 
+/-- In finitely many variables, the degree-one homogeneous component of `f` is `∑ⱼ cⱼ Xⱼ`, where
+`cⱼ` is the coefficient of `Xⱼ` in `f`. -/
+theorem homogeneousComponent_one_eq_sum [Fintype σ] (f : MvPowerSeries σ R) :
+    homogeneousComponent 1 f = ∑ j, C (coeff (Finsupp.single j 1) f) * X j := by
+  classical
+  refine ext fun d ↦ ?_
+  simp only [coeff_homogeneousComponent, map_sum, coeff_C_mul, coeff_X, mul_ite, mul_one,
+    mul_zero]
+  split_ifs with hd
+  · obtain ⟨j, rfl⟩ := (Set.ext_iff.mp Finsupp.range_single_one d).mpr hd
+    simp [Finsupp.single_left_inj one_ne_zero]
+  · refine (Finset.sum_eq_zero fun j _ ↦ ?_).symm
+    have hj : d ≠ Finsupp.single j 1 := by
+      rintro rfl
+      simp at hd
+    simp [hj]
+
 /-- In one variable, the degree-one homogeneous component of `f` is `c X`, where `c` is the
 coefficient of `X` in `f`. -/
 theorem homogeneousComponent_one_eq_C_mul_X (f : MvPowerSeries Unit R) :
     homogeneousComponent 1 f = C (coeff (Finsupp.single () 1) f) * X () := by
-  classical
-  refine ext fun d ↦ ?_
-  rw [coeff_homogeneousComponent, coeff_C_mul, coeff_X]
-  by_cases h : d = Finsupp.single () 1
-  · subst h
-    simp
-  · have hd : d.degree ≠ 1 := fun hd ↦ h <| by
-      ext
-      simpa [Finsupp.degree_eq_sum] using hd
-    simp [h, hd]
+  simpa using homogeneousComponent_one_eq_sum f
 
 /-- A homogeneous component of positive degree has no constant coefficient. -/
 @[simp]
@@ -272,6 +284,29 @@ theorem homogeneousComponent_C_of_ne_zero {p : ℕ} (hp : p ≠ 0) (r : R) :
   ext d
   rw [coeff_homogeneousComponent, coeff_C, map_zero]
   split_ifs with hd h0 <;> simp_all
+
+/-- **The weighted homogeneous components of a product** are the convolutions of those of the
+factors. -/
+theorem weightedHomogeneousComponent_mul (w : σ → ℕ) (n : ℕ) (f g : MvPowerSeries σ R) :
+    weightedHomogeneousComponent w n (f * g) =
+      ∑ p ∈ Finset.antidiagonal n,
+        weightedHomogeneousComponent w p.1 f * weightedHomogeneousComponent w p.2 g := by
+  classical
+  ext d
+  simp only [coeff_weightedHomogeneousComponent, map_sum, coeff_mul]
+  rw [Finset.sum_comm, Finset.ite_sum_zero]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  -- The decomposition `d = q.1 + q.2` contributes to the single index `(weight q.1, weight q.2)`.
+  have hpair (p : ℕ × ℕ) : (Finsupp.weight w q.1 = p.1 ∧ Finsupp.weight w q.2 = p.2) ↔
+      (Finsupp.weight w q.1, Finsupp.weight w q.2) = p := by rw [Prod.ext_iff]
+  simp only [ite_zero_mul_ite_zero, hpair, Finset.sum_ite_eq, Finset.mem_antidiagonal,
+    ← Finset.mem_antidiagonal.mp hq, map_add]
+
+/-- **The homogeneous components of a product** are the convolutions of those of the factors. -/
+theorem homogeneousComponent_mul (n : ℕ) (f g : MvPowerSeries σ R) :
+    homogeneousComponent n (f * g) =
+      ∑ p ∈ Finset.antidiagonal n, homogeneousComponent p.1 f * homogeneousComponent p.2 g :=
+  weightedHomogeneousComponent_mul 1 n f g
 
 end Components
 
@@ -769,14 +804,7 @@ variable {R : Type*} {f : MvPowerSeries (Fin 2) R}
 theorem homogeneousComponent_one_eq_X_add_X [Semiring R]
     (hX : coeff (single 0 1) f = 1) (hY : coeff (single 1 1) f = 1) :
     homogeneousComponent 1 f = X 0 + X 1 := by
-  ext d
-  rw [coeff_homogeneousComponent]
-  by_cases hdeg : d.degree = 1
-  · obtain ⟨j, rfl⟩ := (Set.ext_iff.mp range_single_one d).mpr hdeg
-    fin_cases j <;> simp [hX, hY, coeff_X, single_eq_single_iff]
-  · have hX' : d ≠ single 0 1 := fun h ↦ hdeg (by simp [h])
-    have hY' : d ≠ single 1 1 := fun h ↦ hdeg (by simp [h])
-    simp [hdeg, coeff_X, hX', hY']
+  simpa [Fin.sum_univ_two, hX, hY] using homogeneousComponent_one_eq_sum f
 
 section Ring
 

@@ -117,7 +117,7 @@ augmentation ideal. -/
 noncomputable def tieIdeal (u : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] A) (p : O)
     (κ : K → J) (τ φ : K → G) (ε : J → Polynomial O) (ρ₀ : (MvPolynomial J O)[G]) :
     Ideal (MvPolynomial J O)[G] :=
-  (⨅ x, RingHom.ker (u x)) ⊔
+  (⨅ x, RingHom.ker (u x : (MvPolynomial J O)[G] →+* A)) ⊔
     Submodule.map (LinearMap.mulRight _ (algebraMap O (MvPolynomial J O)[G] p))
       (RingHom.ker (augmentation (MvPolynomial J O) G)) ⊔
     Submodule.span _ (Set.range fun k ↦ single (τ k) 1 - 1 -
@@ -132,7 +132,8 @@ variable {u : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] A} {p : O} {�
 /-- The tie ideal is the smallest left ideal that contains the elements every `u x` kills, the
 `p r` and `r ρ₀` for `r` in the augmentation ideal, and the ties. -/
 theorem tieIdeal_le_iff {𝔟 : Ideal (MvPolynomial J O)[G]} :
-    tieIdeal u p κ τ φ ε ρ₀ ≤ 𝔟 ↔ (⨅ x, RingHom.ker (u x)) ≤ 𝔟 ∧
+    tieIdeal u p κ τ φ ε ρ₀ ≤ 𝔟 ↔
+      (⨅ x, RingHom.ker (u x : (MvPolynomial J O)[G] →+* A)) ≤ 𝔟 ∧
       (∀ r ∈ RingHom.ker (augmentation (MvPolynomial J O) G), p • r ∈ 𝔟) ∧
       (∀ k, single (τ k) 1 - 1 - (MvPolynomial.X (κ k) : MvPolynomial J O) •
         (Polynomial.aeval (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) *
@@ -144,7 +145,8 @@ theorem tieIdeal_le_iff {𝔟 : Ideal (MvPolynomial J O)[G]} :
     and_assoc]
 
 /-- The elements that every `u x` kills lie in the tie ideal. -/
-theorem iInf_ker_le_tieIdeal : (⨅ x, RingHom.ker (u x)) ≤ tieIdeal u p κ τ φ ε ρ₀ :=
+theorem iInf_ker_le_tieIdeal :
+    (⨅ x, RingHom.ker (u x : (MvPolynomial J O)[G] →+* A)) ≤ tieIdeal u p κ τ φ ε ρ₀ :=
   (tieIdeal_le_iff.mp le_rfl).1
 
 /-- `p` times an element of the augmentation ideal lies in the tie ideal. -/

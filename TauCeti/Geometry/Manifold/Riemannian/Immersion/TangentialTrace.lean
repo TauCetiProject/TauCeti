@@ -6,13 +6,17 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 
 /-!
 # Tangential trace of an ambient bilinear form
 
 An injective derivative induces a Riemannian metric on the source. The tangential trace
-is the metric trace of the restricted ambient form in that induced metric.
+is the metric trace of the restricted ambient form in that induced metric. This trace is
+continuous for a continuously differentiable immersion when the form's diagonal is continuous
+on the ambient tangent bundle.
 
 ## References
 
@@ -22,8 +26,8 @@ is the metric trace of the restricted ambient form in that induced metric.
 
 public noncomputable section
 
-open Function
-open scoped Manifold
+open Filter Function TauCeti
+open scoped ContDiff Manifold
 
 namespace Bundle
 
@@ -98,5 +102,60 @@ theorem metricTracePullback_zero (x : M) :
     g₀.metricTracePullback_smul f hinj (fun _ ↦ 0) 0 x
 
 end RiemannianMetric
+
+namespace ContMDiffRiemannianMetric
+
+variable [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
+
+/-- The induced trace is the sum over any orthonormal basis for the smooth pullback metric. -/
+theorem metricTracePullback_eq_sum_pullback {ι : Type*} [Fintype ι]
+    (g : ContMDiffRiemannianMetric J n F (TangentSpace J : N → Type _)) (f : M → N)
+    (hf : ContMDiff I J (n + 1) f) (hinj : ∀ x, Injective (mfderiv I J f x))
+    (h : ∀ y : N, LinearMap.BilinForm ℝ (TangentSpace J y)) (x : M) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) :=
+      ⟨(g.pullback f hf hinj).toRiemannianMetric⟩
+    ∀ b : OrthonormalBasis ι ℝ (TangentSpace I x),
+      g.toRiemannianMetric.metricTracePullback f hinj h x =
+        ∑ i, h (f x) (mfderiv I J f x (b i)) (mfderiv I J f x (b i)) := by
+  rw [g.toRiemannianMetric_pullback f hf hinj]
+  exact g.toRiemannianMetric.metricTracePullback_eq_sum f hinj h x
+
+/-- A continuously differentiable immersion pulls a form with continuous diagonal on the
+ambient tangent bundle back to a form with continuous induced metric trace. -/
+theorem continuous_metricTracePullback
+    (g : ContMDiffRiemannianMetric J n F (TangentSpace J : N → Type _)) {f : M → N}
+    (hf : ContMDiff I J 1 f) (hinj : ∀ x, Injective (mfderiv I J f x))
+    {h : ∀ y : N, LinearMap.BilinForm ℝ (TangentSpace J y)}
+    (hh : Continuous fun v : TangentBundle J N ↦ h v.proj v.snd v.snd) :
+    Continuous (g.toRiemannianMetric.metricTracePullback f hinj h) := by
+  have hf' : ContMDiff I J (0 + 1) f := by simpa only [zero_add] using hf
+  let g₀ := g.ofLE (m := 0) (by simp)
+  let m := g₀.pullback f hf' hinj
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨m.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I 0 E (TangentSpace I : M → Type _) :=
+    ⟨m.inner, m.contMDiff, m.inner_eq⟩
+  rw [continuous_iff_continuousAt]
+  intro x
+  have : IsManifold I ((0 : ℕ∞ω) + 1) M := by
+    simpa only [zero_add] using (inferInstance : IsManifold I 1 M)
+  have : ContMDiffVectorBundle 0 E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  obtain ⟨U, hU, hx, e, he, horth⟩ :=
+    exists_isLocalFrameOn_orthonormal (I := I) (n := 0) (F := E) (V := TangentSpace I) x
+  have hval (i : Fin (Module.finrank ℝ E)) :
+      ContinuousAt (fun y ↦ h (f y) (mfderiv I J f y (e i y))
+        (mfderiv I J f y (e i y))) x := by
+    have hs := (hf' x).mfderiv_apply_sectionAlong (b := id) (he.contMDiffAt hU hx i) le_rfl
+    simpa only [Function.comp_def, id_eq] using hh.continuousAt.comp hs.continuousAt
+  have hsum : ContinuousAt (fun y ↦ ∑ i, h (f y)
+      (mfderiv I J f y (e i y)) (mfderiv I J f y (e i y))) x :=
+    tendsto_finsetSum Finset.univ fun i _ ↦ hval i
+  refine hsum.congr ?_
+  filter_upwards [hU.mem_nhds hx] with y hy
+  let b := OrthonormalBasis.mk (horth y hy) (he.generating hy).ge
+  have htrace := g₀.metricTracePullback_eq_sum_pullback f hf' hinj h y b
+  simpa only [g₀, toRiemannianMetric_ofLE, b, OrthonormalBasis.coe_mk] using htrace.symm
+
+end ContMDiffRiemannianMetric
 
 end Bundle

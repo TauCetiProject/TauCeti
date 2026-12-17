@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.SkewAdjoint
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -75,18 +76,18 @@ theorem IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_integral_sq
 namespace SolenoidalW1p
 
 /-- **The gradient energy on `H¹_σ` of an oriented plane is the enstrophy.** For `u ∈ H¹_σ(E)`,
-`∫ ‖∇u‖_HS² dμ = ∫ ω² dμ` for the scalar vorticity `ω = -trace (J ∇u)` of `u`, where `J` is the
-quarter turn of the orientation `o`. -/
+`∫ ‖∇u‖_HS² dμ = ∫ ω² dμ` for the weak scalar vorticity `ω = -trace (J ∇u)` of `u`
+(`Orientation.weakScalarVorticity`), where `J` is the quarter turn of the orientation `o`. -/
 theorem integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_sq (o : Orientation ℝ E (Fin 2))
     (u : SolenoidalW1p E 2 μ) :
     ∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x).hilbertSchmidtNorm ^ 2 ∂μ =
-      ∫ x, (-LinearMap.trace ℝ E ((o.rightAngleRotation : E →L[ℝ] E) ∘L
-        WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x : E →L[ℝ] E)) ^ 2 ∂μ :=
+      ∫ x, o.weakScalarVorticity (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u)) x ^ 2 ∂μ :=
   (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
     |>.integral_sq_hilbertSchmidtNorm_eq_integral_sq
       (WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E 2 μ u))
       (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
-      (.of_forall fun _ ↦ o.sub_adjoint_eq_neg_trace_smul_rightAngleRotation _)
+      (.of_forall fun _ ↦ by
+        rw [o.weakScalarVorticity_def, o.sub_adjoint_eq_neg_trace_smul_rightAngleRotation])
 
 end SolenoidalW1p
 

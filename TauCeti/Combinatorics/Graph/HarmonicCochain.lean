@@ -50,6 +50,13 @@ cochain `(1, 1)` harmonic.
 
 * `Graph.sum_mul_edgeDivergence`: the differential and the divergence are adjoint.
 * `Graph.orthogonal_exactCochains`: harmonic cochains are the orthogonal of the exact ones.
+* `Graph.orthogonal_harmonicCochains`: for nonzero lengths, exact cochains are the orthogonal of
+  the harmonic ones.
+* `Graph.edgePairing_edgeDifferential_indicator`: the pairing with the differential of an
+  indicator is the net current out of a set of vertices.
+* `Graph.sum_div_out_eq_sum_div_in_of_mem_harmonicCochains`: Kirchhoff's current law for cuts.
+* `Graph.apply_eq_zero_of_mem_harmonicCochains_of_crossing`: a harmonic cochain vanishes on an
+  edge of length nonzero in the coefficient field that is the only one crossing a cut.
 * `Graph.edgeDifferential_eq_zero_of_edgeDivergence_eq_zero`: a harmonic exact cochain is zero.
 * `Graph.isCompl_harmonic_exact`: harmonic and exact cochains are complementary.
 * `Graph.harmonic_exact_decomposition`: every cochain is uniquely harmonic plus exact.
@@ -207,13 +214,13 @@ theorem edgePairing_comm (c d : G.edgeSet → k) :
 theorem edgePairing_isRefl : (edgePairing (k := k) length).IsRefl := fun c d h ↦ by
   rwa [edgePairing_comm]
 
-/-- The edge pairing is nondegenerate when no length vanishes: its matrix is diagonal with
-nonzero entries. -/
-theorem edgePairing_nondegenerate [CharZero k] (hlen : ∀ e, length e ≠ 0) :
+/-- The edge pairing is nondegenerate when no length vanishes in the coefficient field: its
+matrix is diagonal with nonzero entries. -/
+theorem edgePairing_nondegenerate (hlen : ∀ e, (length e : k) ≠ 0) :
     (edgePairing (k := k) length).Nondegenerate := by
   classical
   rw [edgePairing, LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero, Matrix.det_diagonal]
-  exact Finset.prod_ne_zero_iff.2 fun e _ ↦ inv_ne_zero (Rat.cast_ne_zero.2 (hlen e))
+  exact Finset.prod_ne_zero_iff.2 fun e _ ↦ inv_ne_zero (hlen e)
 
 /-- The adjunction between the edge differential and the weighted divergence, summing over any
 finite set of vertices containing all endpoints: `∑ᵥ f v * div c v = (d f, c)_ℓ`. -/
@@ -281,7 +288,66 @@ theorem orthogonal_exactCochains :
       (Finset.univ.image tail ∪ Finset.univ.image head) (by simp) (by simp)]
     simp [h]
 
+/-- When no length vanishes in the coefficient field, the exact cochains are exactly the cochains
+orthogonal to all harmonic cochains for the edge pairing. -/
+theorem orthogonal_harmonicCochains (hlen : ∀ e, (length e : k) ≠ 0) :
+    (edgePairing (k := k) length).orthogonal (harmonicCochains k tail head length) =
+      exactCochains k tail head := by
+  rw [← orthogonal_exactCochains, LinearMap.BilinForm.orthogonal_orthogonal
+    (edgePairing_nondegenerate length hlen) (edgePairing_isRefl length)]
+
 end Divergence
+
+/-! ### Currents through a cut -/
+
+section Cut
+
+open Finset
+
+variable (tail head : G.edgeSet → G.vertexSet) {k : Type*} [Field k] [Fintype G.edgeSet]
+  (length : G.edgeSet → ℚ)
+
+/-- The edge pairing of a cochain with the differential of the indicator of a set `S` of vertices
+is the net current of the cochain out of `S`: the current on the edges with tail in `S` and head
+outside, minus the current on the edges with head in `S` and tail outside. -/
+theorem edgePairing_edgeDifferential_indicator (S : Set G.vertexSet) [DecidablePred (· ∈ S)]
+    (c : G.edgeSet → k) :
+    edgePairing length (edgeDifferential tail head (S.indicator 1)) c =
+      ∑ e with tail e ∈ S ∧ head e ∉ S, c e / length e -
+        ∑ e with head e ∈ S ∧ tail e ∉ S, c e / length e := by
+  rw [edgePairing_apply, sum_filter, sum_filter, ← sum_sub_distrib]
+  refine sum_congr rfl fun e _ ↦ ?_
+  by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp [ht, hh, neg_div]
+
+variable {tail head length}
+
+/-- *Kirchhoff's current law for cuts*: the current of a harmonic cochain out of any set of
+vertices equals its current into that set. -/
+theorem sum_div_out_eq_sum_div_in_of_mem_harmonicCochains {c : G.edgeSet → k}
+    (hc : c ∈ harmonicCochains k tail head length) (S : Set G.vertexSet) [DecidablePred (· ∈ S)] :
+    ∑ e with tail e ∈ S ∧ head e ∉ S, c e / length e =
+      ∑ e with head e ∈ S ∧ tail e ∉ S, c e / length e := by
+  rw [← orthogonal_exactCochains] at hc
+  have h := hc _ (edgeDifferential_mem_exactCochains tail head (S.indicator 1))
+  rwa [edgePairing_edgeDifferential_indicator, sub_eq_zero] at h
+
+/-- A harmonic cochain vanishes on an edge that is the only edge crossing a cut, that is, the
+only edge with exactly one endpoint in a given set of vertices, provided the length of that edge
+is nonzero in `k`. -/
+theorem apply_eq_zero_of_mem_harmonicCochains_of_crossing {c : G.edgeSet → k}
+    (hc : c ∈ harmonicCochains k tail head length) {e : G.edgeSet} (hlen : (length e : k) ≠ 0)
+    (S : Set G.vertexSet) (hS : ∀ e', ¬(tail e' ∈ S ↔ head e' ∈ S) ↔ e' = e) : c e = 0 := by
+  rw [← orthogonal_exactCochains] at hc
+  have h := hc _ (edgeDifferential_mem_exactCochains tail head (S.indicator 1))
+  rw [edgePairing_apply, sum_eq_single e (fun e' _ he' ↦ ?_) (by simp)] at h
+  · have he := (hS e).2 rfl
+    by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp_all
+  · have he' : tail e' ∈ S ↔ head e' ∈ S := not_not.1 fun h ↦ he' ((hS e').1 h)
+    by_cases ht : tail e' ∈ S
+    · simp [ht, he'.1 ht]
+    · simp [ht, mt he'.2 ht]
+
+end Cut
 
 /-! ### The harmonic/exact decomposition -/
 
@@ -371,10 +437,8 @@ theorem nondegenerate_restrict_harmonicCochains {k : Type*} [Field k] [CharZero 
     (hpos : ∀ e, 0 < length e) :
     ((edgePairing length).restrict (harmonicCochains k tail head length)).Nondegenerate := by
   rw [LinearMap.BilinForm.restrict_nondegenerate_iff_isCompl_orthogonal
-    (edgePairing_isRefl length), ← orthogonal_exactCochains,
-    LinearMap.BilinForm.orthogonal_orthogonal
-      (edgePairing_nondegenerate length fun e ↦ (hpos e).ne') (edgePairing_isRefl length),
-    orthogonal_exactCochains]
+    (edgePairing_isRefl length),
+    orthogonal_harmonicCochains tail head length fun e ↦ Rat.cast_ne_zero.2 (hpos e).ne']
   exact isCompl_harmonic_exact k tail head length hpos
 
 end Graph

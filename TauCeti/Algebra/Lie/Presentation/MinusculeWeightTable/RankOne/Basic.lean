@@ -245,10 +245,11 @@ theorem sl2BlockSL_injective (i : B) (hi : ∃ a, T.weight a i = -1) :
 @[simp]
 theorem sl2BlockSL_diag2nUnit (i : B) (u : Rˣ) :
     T.sl2BlockSL i (Matrix.SpecialLinearGroup.diag2nUnit
-      (by decide : (0 : Fin 2) ≠ 1) u) = diagGL (fun a ↦ u ^ T.weight a i) := by
+      (by decide : (0 : Fin 2) ≠ 1) u) = Matrix.GeneralLinearGroup.diagonal (fun a ↦
+          u ^ T.weight a i) := by
   apply Units.ext
   rw [coe_sl2BlockSL, Matrix.SpecialLinearGroup.diag2nUnit_coe,
-    sl2BlockMatrix_diagonal_unit, diagGL_coe]
+    sl2BlockMatrix_diagonal_unit, Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 end Fintype
 

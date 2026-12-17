@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -26,6 +27,10 @@ public section
 
 namespace Int
 
+/-- The sign of a nonzero integer squares to one. -/
+theorem sign_mul_sign_of_ne_zero {x : ℤ} (hx : x ≠ 0) : x.sign * x.sign = 1 := by
+  rw [← abs_mul_abs_self, abs_sign_of_ne_zero hx, one_mul]
+
 /-- For `x ≠ 0`, the sign factor `if x < 0 then -1 else 1` is the sign of `x`. -/
 theorem ite_lt_zero_eq_sign {x : ℤ} (hx : x ≠ 0) :
     (if x < 0 then -1 else 1 : ℤ) = x.sign := by
@@ -44,6 +49,15 @@ theorem sign_sub_mul_add_sign {a M : ℤ} (h : |a| < M) (m : ℤ) :
   · simp
   · rw [Int.sign_eq_neg_one_of_neg (by nlinarith), Int.sign_eq_one_of_pos hm]
     simp [hm.ne']
+
+/-- Integers with the same sign have the same absolute difference as their magnitudes. -/
+theorem abs_sub_eq_abs_abs_sub_abs_of_sign_eq {x y : ℤ} (h : x.sign = y.sign) :
+    |x - y| = |(|x| - |y|)| := by
+  rcases le_total 0 x with hx | hx
+  · have hy : 0 ≤ y := Int.sign_nonneg_iff.mp (h ▸ Int.sign_nonneg_iff.mpr hx)
+    rw [abs_of_nonneg hx, abs_of_nonneg hy]
+  · have hy : y ≤ 0 := Int.sign_nonpos_iff.mp (h ▸ Int.sign_nonpos_iff.mpr hx)
+    rw [abs_of_nonpos hx, abs_of_nonpos hy, neg_sub_neg, abs_sub_comm]
 
 end Int
 

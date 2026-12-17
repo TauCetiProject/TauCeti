@@ -240,16 +240,19 @@ private theorem detLineSign_restrictEigenspace_one_eq_detLineSign (hΛ : Λ' ≤
     (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL_quotientMapOfLE hΛ hν hμ hν' hμ' hqν hqμ
       hp_top)
 
-/-- **The sign on a cover through its invariant part.** Let `τE`, `τF` be involutions of the
-Sobolev sections and `(0,1)`-forms on `ℂ ⧸ Λ'` commuting with multiplication by `i`, with `∂bar`
-and with the realization `B` of `∂bar + ν' + μ' conj`, and `KE`, `KF` maps commuting with them and
-with the operators that square to `-1` on the `-1`-eigenspaces. If `∂bar` and `B` are bijective on
-the `-1`-eigenspaces, the determinant sign of `B` is that of its restriction to the
-`1`-eigenspaces, read from `∂bar`
+/-- **The sign on a cover through its invariant part.** Let `σE`, `σF` be endomorphisms of odd
+order dividing `n` of the Sobolev sections and `(0,1)`-forms on `ℂ ⧸ Λ'` commuting with `∂bar`
+and with the realization `B` of `∂bar + ν' + μ' conj`, and let their cyclic reflections `τE`,
+`τF` (`TauCeti.cyclicReflectionPoly`) be involutions commuting with multiplication by `i`, with
+`∂bar` and with `B`. If `∂bar` and `B` are bijective on the `-1`-eigenspaces, the determinant
+sign of `B` is that of its restriction to the `1`-eigenspaces, read from `∂bar`
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEigenspace_one`). -/
 private theorem detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspace_one
-    {τE KE : SobolevSection A' volume p 1 →L[ℝ] SobolevSection A' volume p 1}
-    {τF KF : zeroOneSobolevSections A' volume p 0 →L[ℝ] zeroOneSobolevSections A' volume p 0}
+    {σE τE : SobolevSection A' volume p 1 →L[ℝ] SobolevSection A' volume p 1}
+    {σF τF : zeroOneSobolevSections A' volume p 0 →L[ℝ] zeroOneSobolevSections A' volume p 0}
+    {n : ℕ} (hn : Odd n) (hσE : σE ^ n = 1) (hσF : σF ^ n = 1)
+    (hτE_def : aeval σE (cyclicReflectionPoly n) = τE)
+    (hτF_def : aeval σF (cyclicReflectionPoly n) = τF)
     (hτE : Function.Involutive τE) (hτF : Function.Involutive τF)
     (hJE : ∀ x, τE (SobolevSection.almostComplexStructure A' volume p 1 x) =
       SobolevSection.almostComplexStructure A' volume p 1 (τE x))
@@ -260,13 +263,11 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspa
         (μ := fun _ ↦ 0) contMDiff_const contMDiff_const p))
     (hBτ : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp τE =
       τF.comp (torusCauchyRiemannSobolevL A' hν' hμ' p))
-    (hKτE : KE.comp τE = τE.comp KE) (hKτF : KF.comp τF = τF.comp KF)
-    (hKE : ∀ x, τE x = -x → KE (KE x) = -x) (hKF : ∀ y, τF y = -y → KF (KF y) = -y)
-    (hAK : (torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
-      contMDiff_const p).comp KE = KF.comp (torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0)
+    (hAσ : (torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
+      contMDiff_const p).comp σE = σF.comp (torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0)
         (μ := fun _ ↦ 0) contMDiff_const contMDiff_const p))
-    (hBK : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp KE =
-      KF.comp (torusCauchyRiemannSobolevL A' hν' hμ' p))
+    (hBσ : (torusCauchyRiemannSobolevL A' hν' hμ' p).comp σE =
+      σF.comp (torusCauchyRiemannSobolevL A' hν' hμ' p))
     (hAc : Function.Bijective ((torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
       contMDiff_const contMDiff_const p).restrictEigenspace hAτ (-1)))
     (hBc : Function.Bijective ((torusCauchyRiemannSobolevL A' hν' hμ' p).restrictEigenspace hBτ
@@ -279,6 +280,8 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspa
           ((isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A' hν' p
             hμ' contMDiff_const contMDiff_const hp_top).restrictEigenspace_sub hAτ hBτ
               1)).detLineSign := by
+  subst hτE_def hτF_def
+  -- The complex structures `K = f(σ)` on the `-1`-eigenspaces of `τ`, which commute with `τ`.
   rw [torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero]
   exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEigenspace_one hτE
     hτF hJE hJF
@@ -286,7 +289,12 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspa
     (isFredholm_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
       contMDiff_const p hp hp_top)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A' hν' p hμ'
-      contMDiff_const contMDiff_const hp_top) hAτ hBτ hKτE hKτF hKE hKF hAK hBK hAc hBc
+      contMDiff_const contMDiff_const hp_top) hAτ hBτ
+    ((Commute.all (cyclicComplexStructurePoly n) (cyclicReflectionPoly n)).map (aeval σE)).eq
+    ((Commute.all (cyclicComplexStructurePoly n) (cyclicReflectionPoly n)).map (aeval σF)).eq
+    (fun _ hx ↦ aeval_cyclicComplexStructurePoly_apply_apply hn hσE hx)
+    (fun _ hy ↦ aeval_cyclicComplexStructurePoly_apply_apply hn hσF hy)
+    (comp_aeval_eq_aeval_comp hAσ _) (comp_aeval_eq_aeval_comp hBσ _) hAc hBc
 
 include hν hμ in
 /-- **The determinant sign on an odd cyclic cover.** Let `ℂ ⧸ Λ' → ℂ ⧸ Λ` be a cover of tori whose
@@ -330,13 +338,7 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_cyclic
     hqa hfib
   rw [← eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace hn.pos.ne' hσE] at hE
   rw [← eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace hn.pos.ne' hσF] at hF
-  -- The cyclic reflections `τ = 2 e(σ) - 1`, and the complex structures `K = f(σ)` on their
-  -- `-1`-eigenspaces, which commute with them.
-  have hKτE := ((Commute.all (cyclicComplexStructurePoly n) (cyclicReflectionPoly n)).map
-    (aeval (SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p
-      1))).eq
-  have hKτF := ((Commute.all (cyclicComplexStructurePoly n) (cyclicReflectionPoly n)).map
-    (aeval (torusZeroOneTranslateL A' p 0 a))).eq
+  -- The cyclic reflections `τ = 2 e(σ) - 1`.
   have hτE := involutive_aeval_cyclicReflectionPoly hσE
   have hτF := involutive_aeval_cyclicReflectionPoly hσF
   have hJτE := (SobolevSection.almostComplexStructure A' volume p 1).aeval_apply_comm hJE
@@ -349,10 +351,8 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_cyclic
   have hAc := bijective_restrictEigenspace_neg_one_dbar A A' hΛ hτE hτF hAτ hE hF hp hp_top
   have hBc := ((bijective_iff_bijective_restrictEigenspace_one_and_neg_one
     (torusCauchyRiemannSobolevL A' hν' hμ' p) hτE hτF hBτ).1 hb).2
-  exact (detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspace_one A' hν' hμ' hτE hτF
-    hJτE hJτF hAτ hBτ hKτE hKτF (fun _ hx ↦ aeval_cyclicComplexStructurePoly_apply_apply hn hσE hx)
-    (fun _ hy ↦ aeval_cyclicComplexStructurePoly_apply_apply hn hσF hy)
-    (comp_aeval_eq_aeval_comp hAσ _) (comp_aeval_eq_aeval_comp hBσ _) hAc hBc hp hp_top).trans
+  exact (detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspace_one A' hν' hμ' hn hσE
+    hσF rfl rfl hτE hτF hJτE hJτF hAτ hBτ hAσ hBσ hAc hBc hp hp_top).trans
     (detLineSign_restrictEigenspace_one_eq_detLineSign A A' hν hμ hν' hμ' hΛ hτE hτF hJτE hJτF hAτ
       hBτ hE hF hqν hqμ hp hp_top)
 

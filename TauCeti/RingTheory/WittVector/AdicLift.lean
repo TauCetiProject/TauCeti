@@ -155,7 +155,7 @@ private theorem adicLiftModPow_teichmuller (φ : k →+* A ⧸ I) (n : ℕ) (x :
     (ha : Ideal.Quotient.mk I a = φ ((iterateFrobeniusEquiv k p n).symm x)) :
     adicLiftModPow I φ n (teichmuller p x) = Ideal.Quotient.mk (I ^ (n + 1)) (a ^ p ^ n) := by
   rw [adicLiftModPow, RingHom.comp_apply, map_teichmuller, RingHom.comp_apply,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, ← ha, ghostComponentModPow_teichmuller_mk]
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← ha, ghostComponentModPow_teichmuller_mk]
 
 private theorem factorPowSucc_comp_adicLiftModPow (φ : k →+* A ⧸ I) (n : ℕ) :
     (Ideal.Quotient.factorPowSucc I (n + 1)).comp (adicLiftModPow I φ (n + 1)) =

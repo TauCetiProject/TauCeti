@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Limits.IsLimit
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
+import TauCeti.Topology.CWComplex.Classical.CompactSupport
 
 /-!
 # A relative CW complex is the colimit of its skeleta
@@ -17,9 +18,11 @@ inclusions into each other, form a sequential diagram in `TopCat` (`TauCeti.skel
 and their inclusions into `C` form a cocone over it (`TauCeti.skeletonCocone`).  This cocone is a
 colimit (`TauCeti.isColimitSkeletonCocone`): this is the weak topology of the complex, and maps
 out of `C` are built skeleton by skeleton with
-`TauCeti.exists_continuousMap_prod_complex_of_skeletonLT`.
+`TauCeti.exists_continuousMap_prod_complex_of_skeletonLT`. The inclusions of the skeleta are
+embeddings (`TauCeti.isEmbedding_skeletonCocone_ι_app`), and every compact subset of `C` lies in
+one of them (`TauCeti.exists_subset_range_skeletonCocone_ι_app`).
 
-The mathematical source is Hatcher, *Algebraic Topology*, Appendix, Proposition A.2.
+The mathematical source is Hatcher, *Algebraic Topology*, Appendix, Propositions A.1 and A.2.
 -/
 
 public section
@@ -48,6 +51,18 @@ abbrev skeletonFunctor : ℕ ⥤ TopCat.{w} where
 lemma coe_skeletonCocone_ι_app_apply (j : ℕ) (x : skeletonObj C j) :
     ((skeletonCocone C).ι.app j x).val = x.val :=
   (rfl)
+
+/-- The inclusions of the skeleta into a relative CW complex are embeddings. -/
+lemma isEmbedding_skeletonCocone_ι_app (n : ℕ) : IsEmbedding ((skeletonCocone C).ι.app n) :=
+  IsEmbedding.inclusion (skeletonLT C (n : ℕ∞)).subset_complex
+
+/-- **The skeleta of a relative CW complex absorb compact sets**: every compact subset of the
+complex lies in one of its skeleta. -/
+lemma exists_subset_range_skeletonCocone_ι_app {K : Set (skeletonCocone C).pt}
+    (hK : IsCompact K) : ∃ n, K ⊆ Set.range ((skeletonCocone C).ι.app n) := by
+  obtain ⟨n, hn⟩ := exists_subset_skeletonLT_of_isCompact (C := C)
+    (hK.image continuous_subtypeVal) (by rintro _ ⟨x, -, rfl⟩; exact x.property)
+  exact ⟨n, fun x hx ↦ ⟨⟨x.val, hn ⟨x, hx, rfl⟩⟩, rfl⟩⟩
 
 /-- A map out of a relative CW complex defined on each skeleton, compatibly with the inclusions
 of skeleta, is continuous: it is the value of the cocone `s` on any skeleton containing the

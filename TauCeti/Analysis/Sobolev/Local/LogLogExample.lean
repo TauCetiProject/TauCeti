@@ -268,48 +268,17 @@ theorem memLp_fderiv_logLogInterior {R : ℝ} (hR : R < 4) (hd : 2 ≤ finrank �
   rw [norm_fderiv_logLogInterior (ball_subset_ball hR.le hx) hx0]
 
 /-- In dimension `d ≥ 2` the mean `r⁻¹ ∫_{B(0, r)} |log log (4 / ‖x‖)|` tends to `0` as `r → 0⁺`:
-by `norm_logLogInterior_le` it is at most a multiple of `r ^ (d - 3/2)`. -/
+by `norm_logLogInterior_le` the function is dominated by `4 ‖x‖ ^ (-1/2)` on the unit ball. -/
 private theorem tendsto_inv_mul_integral_norm_logLogInterior (hd : 2 ≤ finrank ℝ E) :
     Tendsto (fun r ↦ r⁻¹ * ∫ x in ball (0 : E) r, ‖logLogInterior x‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
-  set d : ℝ := (finrank ℝ E : ℝ)
-  have hd2 : (2 : ℝ) ≤ d := by
-    simp only [d]
-    exact_mod_cast hd
-  have hs : -d < -(1 / 2 : ℝ) := by linarith
-  set C : ℝ := 4 * (d * μ.real (ball (0 : E) 1) / (d + -(1 / 2 : ℝ))) with hC
-  have hbound : ∀ r ∈ Ioc (0 : ℝ) 1,
-      r⁻¹ * ∫ x in ball (0 : E) r, ‖logLogInterior x‖ ∂μ ≤ C * r ^ (d - 3 / 2) := by
-    rintro r ⟨hr0, hr1⟩
-    have hint : IntegrableOn (fun x => ‖logLogInterior x‖) (ball (0 : E) r) μ :=
-      (memLp_one_iff_integrable.1 (memLp_logLogInterior (μ := μ) (by linarith)
-        ENNReal.one_ne_top)).norm
-    -- Compare with `∫_{B(0, r)} 4 ‖x‖ ^ (-1/2) = 4 d |B(0, 1)| r ^ (d - 1/2) / (d - 1/2)`.
-    have hle : ∫ x in ball (0 : E) r, ‖logLogInterior x‖ ∂μ ≤
-        ∫ x in ball (0 : E) r, 4 * ‖x‖ ^ (-(1 / 2 : ℝ)) ∂μ := by
-      refine setIntegral_mono_on hint ((integrableOn_norm_rpow_ball hs).const_mul 4)
-        measurableSet_ball fun x hx => ?_
-      rcases eq_or_ne x 0 with rfl | hx0
-      · simp [logLogInterior_def]
-      · exact norm_logLogInterior_le hx0 ((mem_ball_zero_iff.1 hx).le.trans hr1)
-    rw [integral_const_mul, integral_norm_rpow_ball hs hr0.le] at hle
-    calc r⁻¹ * ∫ x in ball (0 : E) r, ‖logLogInterior x‖ ∂μ
-        ≤ r⁻¹ * (4 * (d * μ.real (ball (0 : E) 1) *
-            (r ^ (d + -(1 / 2 : ℝ)) / (d + -(1 / 2 : ℝ))))) := by gcongr
-      _ = C * r ^ (d - 3 / 2) := by
-          have h1 : r ^ (d + -(1 / 2 : ℝ)) = r ^ (d - 3 / 2) * r := by
-            rw [← Real.rpow_add_one hr0.ne']
-            ring_nf
-          rw [h1, hC]
-          field_simp
-  have hlim : Tendsto (fun r : ℝ => C * r ^ (d - 3 / 2)) (𝓝[>] 0) (𝓝 0) := by
-    have hc : Continuous fun r : ℝ => C * r ^ (d - 3 / 2) :=
-      continuous_const.mul (continuous_id.rpow_const fun _ => Or.inr (by linarith))
-    simpa [Real.zero_rpow (by linarith : d - 3 / 2 ≠ 0)] using
-      (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  refine squeeze_zero' ?_ ?_ hlim
-  · filter_upwards [self_mem_nhdsWithin] with r hr
-    exact mul_nonneg (inv_nonneg.2 (le_of_lt hr)) (integral_nonneg fun _ => norm_nonneg _)
-  · filter_upwards [Ioc_mem_nhdsGT one_pos] with r hr using hbound r hr
+  have hd2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
+  refine tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow (C := 4)
+    (s := -(1 / 2 : ℝ)) (by linarith) 0 one_pos
+    (ae_restrict_of_forall_mem measurableSet_ball fun x hx => ?_)
+  rw [zero_sub, norm_neg]
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp [logLogInterior_def]
+  · exact norm_logLogInterior_le hx0 (mem_ball_zero_iff.1 hx).le
 
 /-- **The classical derivative of `log log (4 / ‖x‖)` is its weak derivative across the
 origin.** In dimension `d ≥ 2`, on the ball `ball 0 4` the function `u(x) = log log (4 / ‖x‖)`,

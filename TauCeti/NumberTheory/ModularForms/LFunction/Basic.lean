@@ -96,6 +96,26 @@ private lemma LSeries_eq_of_hasSum {a : ℕ → ℂ} {v : ℂ} (hs0 : s ≠ 0)
 
 namespace ModularForm
 
+/-- Bundling a modular form preserves its weak functional-equation pair. -/
+@[simp] theorem weakFEPair_modularForm [ModularFormClass F Γ k] (hk : 0 < k) (f : F) :
+    weakFEPair hk (ModularFormClass.modularForm f) = weakFEPair hk f := by
+  unfold weakFEPair
+  simp only [coe_translate, ModularFormClass.coe_modularForm]
+
+/-- Bundling a modular form preserves its completed L-function. -/
+@[simp] theorem Λ_modularForm [ModularFormClass F Γ k] (hk : 0 < k) (f : F) :
+    Λ hk (ModularFormClass.modularForm f) = Λ hk f :=
+  congrArg WeakFEPair.Λ (weakFEPair_modularForm hk f)
+
+/-- Bundling a modular form preserves its ordinary L-function at every argument. -/
+@[simp] theorem L_modularForm [ModularFormClass F Γ k] (hk : 0 < k) (f : F) :
+    L hk (ModularFormClass.modularForm f) = L hk f := by
+  funext s
+  by_cases hs : s = 0
+  · subst s
+    simp only [L_apply_zero, ModularFormClass.coe_modularForm]
+  · rw [L_apply_of_ne_zero hk _ hs, L_apply_of_ne_zero hk _ hs, Λ_modularForm]
+
 /-- In nonpositive weight `k ≤ 0`, the `q`-expansion coefficient L-series has abscissa of
 absolute convergence `⊥`, for any width `h`. -/
 theorem abscissaOfAbsConv_qExpansion_coeff_eq_bot_of_weight_nonpos (hk : k ≤ 0) {h : ℝ}

@@ -36,6 +36,9 @@ the kernel bound used when the straight-segment estimate is averaged over a ball
 the Poincaré--Wirtinger inequality.  When `d > 1`, the exponents `s = (1 - d) q` with
 `q < d / (d - 1)` are the ones met in Hölder's inequality against the Riesz potential in Morrey's
 inequality.  When `d = 1`, the kernel is constant and imposes no upper bound on `q`.
+For `s > 1 - d` the integral over `ball x r` is `o(r)`, so a function `f` dominated by
+`C ‖x - y‖ ^ s` near `x` has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e. `r⁻¹ ∫_{B(x, r)} ‖f‖` tends to `0`: the
+smallness at a point under which the point is removable for weak derivatives.
 
 On the real line, a pole may also sit off the line: for `e ∈ ℂ` and `s > -1`, the kernel
 `x ↦ |x - e| ^ s` has finite lower integral over every closed interval, since for `s ≤ 0` it is
@@ -48,6 +51,9 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
   supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
+* `TauCeti.tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow`: a function
+  dominated by `C ‖x - y‖ ^ s`, `s > 1 - d`, has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e.
+  `r⁻¹ ∫_{B(x, r)} ‖f‖ → 0`.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
@@ -71,6 +77,8 @@ at most `|x - Re e| ^ s`.
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
   centre.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
+* `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
+  from a power bound near zero and continuity away from zero.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
   continuous compactly supported `ψ`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
@@ -347,6 +355,34 @@ theorem locallyIntegrable_norm_sub_rpow {s : ℝ} (hs : -(Module.finrank ℝ E :
   obtain ⟨R, hKR⟩ := hK.isBounded.subset_ball x
   exact (integrableOn_norm_sub_rpow_ball (mu := mu) hs x).mono_set hKR
 
+open Filter Topology in
+/-- If `f` is continuous away from zero and `‖x‖^s ‖f x‖` is bounded near zero, with `s` less
+than the dimension, then `f` is locally integrable against Haar measure. -/
+theorem _root_.ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm {F : Type*}
+    [NormedAddCommGroup F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {f : E → F} (hf : ContinuousOn f {0}ᶜ) {s : ℝ} (hs : s < Module.finrank ℝ E)
+    (h : IsBoundedUnder (· ≤ ·) (𝓝[≠] 0) fun x ↦ ‖x‖ ^ s * ‖f x‖) : LocallyIntegrable f μ := by
+  cases subsingleton_or_nontrivial E with
+  | inl hE => exact (continuous_of_const fun x y ↦ congrArg f (hE.elim x y)).locallyIntegrable
+  | inr hE =>
+    intro x
+    by_cases hx : x = 0
+    · subst x
+      obtain ⟨C, hC⟩ := h
+      rw [eventually_map] at hC
+      obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.1 hC
+      have hm := hf.aestronglyMeasurable (μ := μ) (measurableSet_singleton 0).compl
+      rw [restrict_compl_singleton] at hm
+      refine ⟨ball 0 r, ball_mem_nhds _ hr, integrableOn_ball_of_norm_le_rpow
+        (C := C) (Module.finrank_pos (R := ℝ) (M := E)) hs ?_ hm⟩
+      filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)]
+        with y hy hy0
+      rw [Real.rpow_neg (norm_nonneg y), ← div_eq_mul_inv,
+        le_div_iff₀' (Real.rpow_pos_of_pos (norm_pos_iff.2 hy0) s)]
+      exact hball ⟨hy, hy0⟩
+    · simpa only [nhdsWithin_eq_nhds.mpr (isOpen_compl_singleton.mem_nhds hx)] using
+        hf.locallyIntegrableOn (μ := μ) (measurableSet_singleton 0).compl x hx
+
 /-- For `s > -dim E` and a continuous compactly supported `ψ`, the cut-off power
 `x ↦ ‖x‖ ^ s ψ(x)` is integrable. -/
 theorem integrable_norm_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : ℝ}
@@ -392,6 +428,44 @@ theorem integral_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) {R : ℝ} (hR
   have h := integral_norm_sub_rpow_ball (mu := mu) hs hR x
   simp only [Real.rpow_neg_one, ← sub_eq_add_neg] at h
   rw [h, ← Real.rpow_natCast, Nat.cast_sub hd.le, Nat.cast_one]
+
+open Filter Topology in
+/-- **Integral decay at a mild pole.** If `‖f y‖ ≤ C ‖x - y‖ ^ s` almost everywhere on a ball about
+`x`, with `1 - dim E < s`, then `∫_{B(x, r)} ‖f‖ = o(r)`: the quotient `r⁻¹ ∫_{B(x, r)} ‖f‖`
+tends to `0` as `r → 0⁺`, being at most a multiple of `r ^ (dim E + s - 1)`. This is the smallness
+under which a point is removable for weak derivatives (`TauCeti.HasWeakFDerivOn.of_diff_singleton`).
+-/
+theorem tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow {F : Type*}
+    [NormedAddCommGroup F] {f : E → F} {s C ρ : ℝ} (hs : 1 - (Module.finrank ℝ E : ℝ) < s)
+    (x : E) (hρ : 0 < ρ) (hle : ∀ᵐ y ∂mu.restrict (ball x ρ), ‖f y‖ ≤ C * ‖x - y‖ ^ s) :
+    Tendsto (fun r ↦ r⁻¹ * ∫ y in ball x r, ‖f y‖ ∂mu) (𝓝[>] 0) (𝓝 0) := by
+  set d : ℝ := (Module.finrank ℝ E : ℝ)
+  have hs' : -d < s := by linarith
+  have hds : 0 < d + s := by linarith
+  set K : ℝ := C * (d * mu.real (ball (0 : E) 1) / (d + s))
+  have hbound : ∀ r ∈ Ioc (0 : ℝ) ρ,
+      r⁻¹ * ∫ y in ball x r, ‖f y‖ ∂mu ≤ K * r ^ (d + s - 1) := by
+    rintro r ⟨hr0, hrρ⟩
+    -- Compare with `∫_{B(x, r)} C ‖x - y‖ ^ s = C d |B(0, 1)| r ^ (d + s) / (d + s)`.
+    have hint := integral_mono_of_nonneg (ae_of_all _ fun y => norm_nonneg (f y))
+      ((integrableOn_norm_sub_rpow_ball (mu := mu) hs' x (R := r)).const_mul C)
+      (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball hrρ) hle)
+    rw [integral_const_mul, integral_norm_sub_rpow_ball hs' hr0.le] at hint
+    calc r⁻¹ * ∫ y in ball x r, ‖f y‖ ∂mu
+        ≤ r⁻¹ * (C * (d * mu.real (ball (0 : E) 1) * (r ^ (d + s) / (d + s)))) := by gcongr
+      _ = K * r ^ (d + s - 1) := by
+          rw [Real.rpow_sub_one hr0.ne']
+          simp only [K]
+          field_simp
+  have hlim : Tendsto (fun r : ℝ => K * r ^ (d + s - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun r : ℝ => K * r ^ (d + s - 1) :=
+      continuous_const.mul (continuous_id.rpow_const fun _ => Or.inr (by linarith))
+    simpa [Real.zero_rpow (by linarith : d + s - 1 ≠ 0)] using
+      (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine squeeze_zero' ?_ ?_ hlim
+  · filter_upwards [self_mem_nhdsWithin] with r hr
+    exact mul_nonneg (inv_nonneg.2 (le_of_lt hr)) (integral_nonneg fun _ => norm_nonneg _)
+  · filter_upwards [Ioc_mem_nhdsGT hρ] with r hr using hbound r hr
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Where `‖κ t‖ ≤ A` and `s ≤ 0`, the integrand `‖x - t‖ ^ s * ‖κ t‖` is at most `A` times the
@@ -691,7 +765,8 @@ theorem _root_.Bornology.IsBounded.memLp_norm_rpow_restrict {K : Set E}
     MemLp (fun x : E => ‖x‖ ^ s) r (mu.restrict K) := by
   have hm : Measurable fun x : E => ‖x‖ ^ s := by fun_prop
   rcases eq_or_ne r 0 with rfl | hr0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm.aestronglyMeasurable
+  · exact memLp_zero_iff.2 ⟨hm.aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
   obtain ⟨R, hR⟩ := hK.subset_ball 0
   refine MemLp.mono_measure (Measure.restrict_mono hR le_rfl) ?_
   rw [← integrable_norm_rpow_iff hm.aestronglyMeasurable hr0 hr, norm_norm_rpow_rpow]
@@ -725,7 +800,8 @@ theorem _root_.Bornology.IsBounded.memLp_of_ae_norm_le_mul_norm_sub_rpow {F : Ty
   have hm : Measurable fun y : E => C * ‖x - y‖ ^ s := by fun_prop
   refine MemLp.of_le ?_ hf (hle.mono fun y hy => hy.trans (Real.le_norm_self _))
   rcases eq_or_ne r 0 with rfl | hr0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm.aestronglyMeasurable
+  · exact memLp_zero_iff.2 ⟨hm.aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
   rw [← integrable_norm_rpow_iff hm.aestronglyMeasurable hr0 hr]
   refine ((integrableOn_norm_sub_rpow_of_isBounded (mu := mu) hs hK x).const_mul
     (|C| ^ r.toReal)).congr (Filter.Eventually.of_forall fun y => ?_)

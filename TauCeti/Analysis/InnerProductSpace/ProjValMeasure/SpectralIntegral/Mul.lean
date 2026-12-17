@@ -23,6 +23,15 @@ The composition of two spectral integrals has domain equal to the domain of the
 right factor intersected with the domain of their product symbol. Its action there equals
 the spectral integral of the product symbol.
 
+For a bounded right factor this is the entire product-symbol domain. A bounded
+left factor retains the original unbounded domain.
+
+* `integral_apply_mem_spectralIntegral_domain_iff`: the natural domain of `f(P) ∘ b(P)`
+  is the domain of the spectral integral of `f * b`.
+* `spectralIntegral_apply_integral_apply`: its action on that domain is `(f * b)(P)`.
+* `integral_compPMap_spectralIntegral`: `b(P) ∘ f(P)` is the spectral integral of `b * f`
+  restricted to the domain of `f(P)`.
+
 ## References
 
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.24.
@@ -72,6 +81,86 @@ theorem spectralIntegral_apply_spectralIntegral_apply (P : ProjValMeasure X H)
   simpa only [Pi.mul_apply] using
     (P.inner_spectralIntegral_apply (hf.mul hg)
       ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf hg x).mp hx⟩ y).symm
+
+private theorem bounded_domain (P : ProjValMeasure X H) (b : BoundedBorelFunction X)
+    (x : H) : x ∈ (P.spectralIntegral b b.measurable).domain :=
+  P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
+    b.measurable (Filter.Eventually.of_forall fun _ => rfl)
+
+private theorem bounded_apply (P : ProjValMeasure X H) (b : BoundedBorelFunction X)
+    (x : H) (hx : x ∈ (P.spectralIntegral b b.measurable).domain) :
+    P.spectralIntegral b b.measurable ⟨x, hx⟩ = P.integral b x :=
+  P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+    b.measurable (Filter.Eventually.of_forall fun _ => rfl)
+
+/-- The full natural domain of an unbounded integral after a bounded integral. -/
+@[simp↓] theorem integral_apply_mem_spectralIntegral_domain_iff (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (b : BoundedBorelFunction X) (x : H) :
+    P.integral b x ∈ (P.spectralIntegral f hf).domain ↔
+      x ∈ (P.spectralIntegral (f * (b : X → ℂ)) (hf.mul b.measurable)).domain := by
+  have hx := bounded_domain P b x
+  have hv := bounded_apply P b x hx
+  simpa only [hv] using
+    P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf b.measurable ⟨x, hx⟩
+
+/-- The right bounded product acts on the entire domain of its product symbol. -/
+theorem spectralIntegral_apply_integral_apply (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (b : BoundedBorelFunction X) (x : H)
+    (hx : x ∈ (P.spectralIntegral (f * (b : X → ℂ)) (hf.mul b.measurable)).domain) :
+    P.spectralIntegral f hf
+        ⟨P.integral b x, (P.integral_apply_mem_spectralIntegral_domain_iff hf b x).mpr hx⟩ =
+      P.spectralIntegral (f * (b : X → ℂ)) (hf.mul b.measurable) ⟨x, hx⟩ := by
+  have hb := bounded_domain P b x
+  have hv := bounded_apply P b x hb
+  have hmem : P.spectralIntegral b b.measurable ⟨x, hb⟩ ∈
+      (P.spectralIntegral f hf).domain := by
+    rw [hv]
+    exact (P.integral_apply_mem_spectralIntegral_domain_iff hf b x).mpr hx
+  simpa only [hv] using
+    P.spectralIntegral_apply_spectralIntegral_apply hf b.measurable ⟨x, hb⟩ hmem
+
+/-- A bounded integral after an unbounded integral is the product integral restricted
+ to the original unbounded domain, with equality of entire partial maps. -/
+theorem integral_compPMap_spectralIntegral (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (b : BoundedBorelFunction X) :
+    (P.integral b).toLinearMap.compPMap (P.spectralIntegral f hf) =
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domRestrict
+        (P.spectralIntegral f hf).domain := by
+  have hmem (x : (P.spectralIntegral f hf).domain) := bounded_domain P b
+    (P.spectralIntegral f hf x)
+  have hle : (P.spectralIntegral f hf).domain ≤
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain := by
+    intro x hx
+    exact (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
+      b.measurable hf ⟨x, hx⟩).mp (hmem ⟨x, hx⟩)
+  -- By definition, composition with an everywhere-defined linear map keeps the right domain.
+  have hcompDomain :
+      ((P.integral b).toLinearMap.compPMap (P.spectralIntegral f hf)).domain =
+        (P.spectralIntegral f hf).domain := rfl
+  apply LinearPMap.ext (by
+    rw [hcompDomain, LinearPMap.domRestrict_domain]
+    exact (inf_eq_left.mpr hle).symm)
+  intro x hx hy
+  have hx' : x ∈ (P.spectralIntegral f hf).domain := by rwa [hcompDomain] at hx
+  have hy' : x ∈ (P.spectralIntegral f hf).domain ⊓
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain := by
+    rwa [LinearPMap.domRestrict_domain] at hy
+  have hcomp :
+      (P.integral b).toLinearMap.compPMap (P.spectralIntegral f hf) ⟨x, hx⟩ =
+        P.integral b (P.spectralIntegral f hf ⟨x, hx'⟩) :=
+    LinearMap.compPMap_apply (P.integral b).toLinearMap (P.spectralIntegral f hf) ⟨x, hx⟩
+  have hrestrict :
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domRestrict
+          (P.spectralIntegral f hf).domain ⟨x, hy⟩ =
+        P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy'.2⟩ :=
+    LinearPMap.domRestrict_apply rfl
+  have hv := bounded_apply P b (P.spectralIntegral f hf ⟨x, hx'⟩) (hmem ⟨x, hx'⟩)
+  have hproduct : P.integral b (P.spectralIntegral f hf ⟨x, hx'⟩) =
+      P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy'.2⟩ := by
+    simpa only [hv] using
+      P.spectralIntegral_apply_spectralIntegral_apply b.measurable hf
+        ⟨x, hx'⟩ (hmem ⟨x, hx'⟩)
+  exact hcomp.trans (hproduct.trans hrestrict.symm)
 
 /-- The fourth-moment domain of `‖f‖`, equivalently the second-moment domain of
 `‖star f * f‖` against the diagonal measure, is contained in the second-moment domain of `f`. -/
@@ -134,24 +223,14 @@ theorem mk_integral_mem_graph_spectralIntegral_of_ae_mul_eq (P : ProjValMeasure 
     {f : X → ℂ} (hf : Measurable f) (r g : BoundedBorelFunction X)
     (x : H) (hfg : f * ⇑r =ᵐ[P.diag x] ⇑g) :
     (P.integral r x, P.integral g x) ∈ (P.spectralIntegral f hf).graph := by
-  have hr : x ∈ (P.spectralIntegral r r.measurable).domain :=
-    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction (g := r) r.measurable
-      (Eventually.of_forall fun _ ↦ rfl)
   have hx : x ∈ (P.spectralIntegral (f * ⇑r) (hf.mul r.measurable)).domain :=
     P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
       (hf.mul r.measurable) hfg
-  have hm := (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-    hf r.measurable ⟨x, hr⟩).2 hx
-  have hv := (P.spectralIntegral_apply_spectralIntegral_apply
-    hf r.measurable ⟨x, hr⟩ hm).trans
-      (P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-        (hf.mul r.measurable) hfg)
-  have hR : P.spectralIntegral r r.measurable ⟨x, hr⟩ = P.integral r x :=
-    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction (g := r) r.measurable
-      (Eventually.of_forall fun _ ↦ rfl)
-  have hm' : P.integral r x ∈ (P.spectralIntegral f hf).domain := hR ▸ hm
-  apply (LinearPMap.exists_apply_eq_iff_mem_graph _).1
-  refine ⟨hm', ?_⟩
-  simpa only [hR] using hv
+  have hm : P.integral r x ∈ (P.spectralIntegral f hf).domain :=
+    (P.integral_apply_mem_spectralIntegral_domain_iff hf r x).2 hx
+  have hv := (P.spectralIntegral_apply_integral_apply hf r x hx).trans
+    (P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+      (hf.mul r.measurable) hfg)
+  exact (LinearPMap.exists_apply_eq_iff_mem_graph _).1 ⟨hm, hv⟩
 
 end TauCeti.ProjValMeasure

@@ -44,6 +44,8 @@ each of them, which again carries hypotheses of its own, such as those of
   nonzero.
 * `IsArithFrobAt.mk_pow_smul` — the `n`-th power of a Frobenius element acts on the residue ring
   by the `q ^ n`-th power map.
+* `AlgHom.IsArithFrobAt.mk_pow_apply` — the same for the `n`-th iterate of an arithmetic
+  Frobenius `φ : S →ₐ[R] S`.
 * `IsArithFrobAt.mul_of_mem_inertia` — a Frobenius element times an element of the inertia
   subgroup is again a Frobenius element.
 * `IsArithFrobAt.iff_mul_inv_mem_inertia` — given one Frobenius element at `Q`, the Frobenius
@@ -156,6 +158,15 @@ theorem mk_pow_smul (H : IsArithFrobAt R σ Q) (n : ℕ) (x : S) :
   | succ n ih =>
     rw [pow_succ', mul_smul, pow_succ, pow_mul, ← ih]
     exact H.mk_apply _
+
+/-- The `n`-th iterate of an arithmetic Frobenius `φ : S →ₐ[R] S` at `Q` acts on `S ⧸ Q` as the
+`q ^ n`-th power map, where `q = #(R ⧸ Q ∩ R)`. This is the `AlgHom` form of `mk_pow_smul`. -/
+theorem _root_.AlgHom.IsArithFrobAt.mk_pow_apply {φ : S →ₐ[R] S} (H : φ.IsArithFrobAt Q) (n : ℕ)
+    (x : S) :
+    Ideal.Quotient.mk Q ((φ ^ n) x) = Ideal.Quotient.mk Q x ^ Nat.card (R ⧸ Q.under R) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', AlgHom.mul_apply, H.mk_apply, ih, ← pow_mul, pow_succ]
 
 /-- **A Frobenius times an inertia element is a Frobenius.** If `σ` is an arithmetic Frobenius at
 an ideal `Q` and `τ` lies in the inertia subgroup of `Q`, then `σ * τ` is again an arithmetic

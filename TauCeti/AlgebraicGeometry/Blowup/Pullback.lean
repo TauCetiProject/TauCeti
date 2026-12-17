@@ -162,11 +162,12 @@ theorem blowupLift_blowupMap {T : Scheme.{u}} (f : T ⟶ X')
   I.eq_blowupLift hfg
     (by rw [Category.assoc, blowupMap_blowupToBase, blowupLift_blowupToBase_assoc])
 
-/-- The exceptional divisor of `Bl_I X` pulls back along the morphism of blowups to the exceptional
-divisor of `Bl_{I.comap g} X'`. -/
-theorem comap_comap_blowupMap :
-    (I.comap I.blowupToBase).comap (I.blowupMap g) =
-      (I.comap g).comap (I.comap g).blowupToBase := by
+/-- The inverse image of an ideal sheaf `J` of `X` in `Bl_I X` pulls back along the morphism of
+blowups to the inverse image of `J.comap g` in `Bl_{I.comap g} X'`. For `J = I`, the exceptional
+divisor of `Bl_I X` pulls back to the exceptional divisor of `Bl_{I.comap g} X'`. -/
+theorem comap_comap_blowupMap (J : X.IdealSheafData) :
+    (J.comap I.blowupToBase).comap (I.blowupMap g) =
+      (J.comap g).comap (I.comap g).blowupToBase := by
   rw [← comap_comp, blowupMap_blowupToBase, comap_comp]
 
 /-- The **comparison of blowups under base change**: the morphism

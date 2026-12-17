@@ -481,6 +481,29 @@ theorem gaugeFixedOperator_eq_add_gaugeFixedZerothOrder
       gaugeFixedZerothOrder_apply, gaugeFixedZerothOrderMatrix, Fin.sum_univ_four] <;>
     ring
 
+/-- Changing the field by at most `ε` at every point changes the gauge-fixed operator by at most
+`‖Z‖ ε` times the variation in `Lᵖ`, where `Z` is its zeroth-order part
+(`gaugeFixedOperator_eq_add_gaugeFixedZerothOrder`). -/
+theorem eLpNorm_gaugeFixedOperator_le_add {p : ENNReal} (hp : 1 ≤ p)
+    {x x' y : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x) (hx' : Continuous x')
+    (hy : Continuous y) {ε : ℝ} (hε : ∀ z, ‖x z - x' z‖ ≤ ε) :
+    eLpNorm (gaugeFixedOperator x y) p ≤
+      eLpNorm (gaugeFixedOperator x' y) p +
+        ENNReal.ofReal (‖gaugeFixedZerothOrder‖ * ε) * eLpNorm y p := by
+  calc eLpNorm (gaugeFixedOperator x y) p
+      = eLpNorm (gaugeFixedOperator x' y + fun z ↦
+          (gaugeFixedZerothOrder (x z - x' z) (y z) : EuclideanSpace ℝ (Fin 4))) p :=
+        by congr 1; funext z; exact gaugeFixedOperator_eq_add_gaugeFixedZerothOrder x x' y z
+    _ ≤ eLpNorm (gaugeFixedOperator x' y) p +
+          eLpNorm (fun z ↦ gaugeFixedZerothOrder (x z - x' z) (y z)) p := eLpNorm_add_le hp
+    _ ≤ eLpNorm (gaugeFixedOperator x' y) p +
+          ENNReal.ofReal (‖gaugeFixedZerothOrder‖ * ε) * eLpNorm y p := by
+        refine add_le_add le_rfl (eLpNorm_le_mul_eLpNorm_of_ae_le_mul ?_ (.of_forall fun z ↦ ?_) p)
+        · exact (gaugeFixedZerothOrder.continuous₂.comp₂ (hx.sub hx') hy).aestronglyMeasurable
+        · calc _ ≤ ‖gaugeFixedZerothOrder‖ * ‖x z - x' z‖ * ‖y z‖ :=
+                gaugeFixedZerothOrder.le_opNorm₂ _ _
+            _ ≤ _ := by gcongr; exact hε z
+
 /-- The formal adjoints `L_x*` and `L_x'*` at two fields differ by the transpose of the
 zeroth-order part of `L_x - L_x'`, pointwise and without any regularity of the test field. -/
 theorem inner_gaugeFixedAdjoint_eq_add_inner_gaugeFixedZerothOrder

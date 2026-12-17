@@ -24,6 +24,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
   ∫ z, F z ∂μ.prod ν` for `F` integrable for `μ.prod ν` when only `ν` is s-finite.
+* `TauCeti.integral_prod_smul_of_sFinite_right` factors the integral of `f x • g y` for the same
+  measures without assuming integrability.
 * `TauCeti.ae_eq_zero_of_ae_lintegral_eq_zero`: when only `ν` is s-finite, an almost everywhere
   measurable `g : α × β → ℝ≥0∞` vanishes `μ.prod ν`-almost everywhere if almost every section of
   `g` has zero lower integral.
@@ -101,6 +103,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.integral_integral_skew_product`: integrability and Fubini identity for a
   skew-product substitution `(k, g) ↦ (S k, T k g)` between product measure spaces where `S`
   preserves `ν → ν'` and `μ.map (T k) = μ'` for `ν`-a.e. `k`.
+* `MeasureTheory.integral_eq_of_probability_mean`: averaging a `μ`-integrable function over a
+  probability space of `ν`-a.e. `μ`-preserving transformations leaves its Bochner integral
+  unchanged.
 
 ## References
 
@@ -111,6 +116,10 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
   of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to substitutions between
   distinct product measure spaces and `∀ᵐ k ∂ν, μ.map (T k) = μ'`.
+* `MeasureTheory.integral_eq_of_probability_mean` generalizes `New.integral_eq_of_circle_mean` in
+  `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC)
+  from the Haar measure on `UnitAddCircle` to an arbitrary probability measure.
 
 -/
 
@@ -364,6 +373,24 @@ theorem integral_integral_eq_integral_prod [SFinite ν] {F : α × β → E}
     _ = ∫ z, F z ∂(μ.restrict hg.sigmaFiniteSet).prod ν :=
         (integral_prod _ (hprod ▸ hF.restrict)).symm
     _ = ∫ z, F z ∂μ.prod ν := by rw [hprod, setIntegral_eq_integral_of_ae_compl_eq_zero hF0]
+
+/-- The integral of a separated scalar product factors when only the second measure is
+s-finite. Neither factor needs to be integrable. -/
+theorem integral_prod_smul_of_sFinite_right [SFinite ν] {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    (f : α → 𝕜) (g : β → E) :
+    ∫ z, f z.1 • g z.2 ∂μ.prod ν = (∫ x, f x ∂μ) • ∫ y, g y ∂ν := by
+  -- Adapted from Mathlib's `MeasureTheory.integral_prod_smul`. Using one-sided Fubini
+  -- (`integral_integral_eq_integral_prod`) in the integrable case leaves `μ` arbitrary.
+  by_cases hE : CompleteSpace E
+  · by_cases hi : Integrable (fun z ↦ f z.1 • g z.2) (μ.prod ν)
+    · rw [← integral_integral_eq_integral_prod hi]
+      simp_rw [integral_smul, integral_smul_const]
+    have h : ¬Integrable f μ ∨ ¬Integrable g ν :=
+      not_and_or.mp fun h ↦ hi (h.1.smul_prod h.2)
+    rcases h with hf | hg
+    · rw [integral_undef hi, integral_undef hf, zero_smul]
+    · rw [integral_undef hi, integral_undef hg, smul_zero]
+  simp [integral_of_not_completeSpace hE]
 
 /-- If a separated product `f x * g y` is integrable and `g` is nonzero almost everywhere
 under a nonzero s-finite measure, then `f` is integrable. -/
@@ -852,6 +879,22 @@ theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [Mea
     _ = ∫ p : W' × Z', f p ∂(ν'.prod μ') :=
         h_preserving.hasLaw.integral_comp hf.aestronglyMeasurable
     _ = ∫ k : W', ∫ g : Z', f (k, g) ∂μ' ∂ν' := integral_prod f hf
+
+/-- **Invariance of a Bochner integral under a probability average of measure-preserving maps.**
+If `μ` is s-finite, `ν` is a probability measure, `T : W → Z → Z` is jointly measurable with
+`μ.map (T k) = μ` for `ν`-a.e. `k`, and `f : Z → X` is `μ`-integrable with
+`∫ k, f (T k x) ∂ν = g x` for `μ`-a.e. `x`, then `∫ x, f x ∂μ = ∫ x, g x ∂μ`. -/
+theorem integral_eq_of_probability_mean [IsProbabilityMeasure ν] {f g : Z → X} {T : W → Z → Z}
+    (hT_meas : Measurable T.uncurry) (hT : ∀ᵐ k ∂ν, μ.map (T k) = μ)
+    (hf : Integrable f μ) (hmean : ∀ᵐ x ∂μ, ∫ k : W, f (T k x) ∂ν = g x) :
+    ∫ x : Z, f x ∂μ = ∫ x : Z, g x ∂μ := by
+  by_cases hX : CompleteSpace X
+  · calc ∫ x : Z, f x ∂μ = ∫ _ : W, (∫ x : Z, f x ∂μ) ∂ν := by
+          rw [integral_const, probReal_univ, one_smul]
+      _ = ∫ x : Z, (∫ k : W, f (T k x) ∂ν) ∂μ :=
+          (integral_integral_skew_product (MeasurePreserving.id ν) hT (hf.comp_snd ν) hT_meas).symm
+      _ = ∫ x : Z, g x ∂μ := integral_congr_ae hmean
+  · simp [integral_of_not_completeSpace hX]
 
 end MeasureTheory
 

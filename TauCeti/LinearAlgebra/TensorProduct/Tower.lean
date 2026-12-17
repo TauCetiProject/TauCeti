@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
 # Scalar extension along algebra maps
@@ -87,6 +89,10 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `grh/src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>; Apache 2.0,
   Copyright 2026 Anthropic, PBC).
+* `AddMonoidHom.ext_on_of_span_one_tmul_eq_top` generalizes the spanning argument in
+  `Mei/Algebra/Lie/Logarithmic/Detection.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
+  ([Mei](https://github.com/yuma-mizuno-lean/Mei), Apache 2.0, Copyright 2026 Mei contributors,
+  original author Codex).
 -/
 
 public section
@@ -225,6 +231,22 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseCh
       simp only [LinearMap.comp_apply, tmul_add, map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
     | tmul b n => simp
 
+open TensorProduct.AlgebraTensorModule in
+/-- Distributing scalar extension over a tensor product commutes with linear maps in
+both tensor factors. -/
+theorem LinearMap.distribBaseChange_comp_baseChange_map
+    {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (f : M →ₗ[R] P) (g : N →ₗ[R] Q) :
+    (distribBaseChange R A P Q).toLinearMap ∘ₗ (TensorProduct.map f g).baseChange A =
+      TensorProduct.map (f.baseChange A) (g.baseChange A) ∘ₗ
+        (distribBaseChange R A M N).toLinearMap := by
+  refine LinearMap.ext fun x ↦ (distribBaseChange R A P Q).symm.injective ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+    using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
+      (distribBaseChange R A M N x)).symm
+
 /-- Pure-tensor form of `distribBaseChange_symm_comp_map_baseChange`. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange
     {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -265,6 +287,27 @@ theorem AlgHom.distribBaseChange_symm_rTensor_tmul {R A B M N : Type*} [CommSemi
     | tmul b n =>
       simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
         AlgebraTensorModule.distribBaseChange_symm_tmul, map_mul]
+
+namespace TensorProduct
+
+section NSMul
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+  {T : Type*} [AddCommMonoid T] [Module R T]
+
+/-- A natural multiple maps to scalar multiplication in the scalar extension. -/
+theorem one_tmul_nsmul (k : ℕ) (x : T) :
+    (1 : A) ⊗ₜ[R] (k • x) = (k : A) • ((1 : A) ⊗ₜ[R] x) := by
+  simpa only [mk_apply, Nat.cast_smul_eq_nsmul] using map_nsmul (mk R A T 1) k x
+
+/-- An equality of natural multiples gives an equality of scalar multiples of their images. -/
+theorem natCast_smul_one_tmul_eq_of_nsmul_eq {a b : ℕ} {x y : T} (h : a • x = b • y) :
+    (a : A) • ((1 : A) ⊗ₜ[R] x) = (b : A) • ((1 : A) ⊗ₜ[R] y) := by
+  rw [← one_tmul_nsmul, ← one_tmul_nsmul, h]
+
+end NSMul
+
+end TensorProduct
 
 /-- In `R ⊗[B] M`, for a subring `B` of `R`, an element `r ∈ B` can be moved across the tensor
 sign: `r ⊗ m = 1 ⊗ r • m`. -/
@@ -503,6 +546,19 @@ theorem AddMonoidHom.eq_liftBaseChangeSemilinear_iff {f : X →+ V} {σ : S →+
     g = f.liftBaseChangeSemilinear σ ↔ ∀ x : X, g (1 ⊗ₜ[ℤ] x) = f x :=
   LinearMap.eq_liftBaseChangeSemilinear_iff
 
+/-- Additive homomorphisms into an `S`-module are determined by their values on a set whose
+images under `x ↦ 1 ⊗ₜ x` span `S ⊗[ℤ] X` over `S`. -/
+theorem AddMonoidHom.ext_on_of_span_one_tmul_eq_top [Module S V] {f g : X →+ V} {s : Set X}
+    (hspan : Submodule.span S ((fun x : X ↦ (1 : S) ⊗ₜ[ℤ] x) '' s) = ⊤)
+    (h : Set.EqOn f g s) : f = g := by
+  have hlift : f.liftBaseChangeSemilinear (RingHom.id S) =
+      g.liftBaseChangeSemilinear (RingHom.id S) := by
+    refine LinearMap.ext_on hspan ?_
+    rintro _ ⟨x, hx, rfl⟩
+    simpa using h hx
+  ext x
+  simpa using DFunLike.congr_fun hlift ((1 : S) ⊗ₜ[ℤ] x)
+
 /-- Evaluating `F : V →ₗ[T] T` on `f.liftBaseChangeSemilinear σ z` agrees with `σ (φ z)` whenever
 they agree on every `1 ⊗ₜ[ℤ] x`. -/
 theorem AddMonoidHom.apply_liftBaseChangeSemilinear (f : X →+ V) (σ : S →+* T)
@@ -512,6 +568,27 @@ theorem AddMonoidHom.apply_liftBaseChangeSemilinear (f : X →+ V) (σ : S →+*
   LinearMap.apply_liftBaseChangeSemilinear _ F φ hF z
 
 end AddMonoidHomSemilinear
+
+/-- When the coefficient homomorphism `F → K` is surjective, restricting a linear map
+to `F` does not affect injectivity of its scalar extension to `E`. -/
+theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type*}
+    [CommSemiring F] [CommSemiring K] [CommSemiring E] [Algebra F K] [Algebra F E]
+    [Algebra K E] [IsScalarTower F K E] [AddCommMonoid D] [Module F D] [Module K D]
+    [IsScalarTower F K D] [AddCommMonoid W] [Module F W] [Module K W] [Module E W]
+    [IsScalarTower F K W] [IsScalarTower F E W] [IsScalarTower K E W]
+    (l : D →ₗ[K] W) (hq : Function.Surjective (algebraMap F K)) :
+    Function.Injective ((l.restrictScalars F).liftBaseChange E) ↔
+      Function.Injective (l.liftBaseChange E) := by
+  have : TensorProduct.CompatibleSMul F K E D := .of_algebraMap_surjective E D hq
+  let e := equivOfCompatibleSMul F K E E D
+  let i := (l.restrictScalars F).liftBaseChange E
+  have he : i.comp e.toLinearMap = l.liftBaseChange E := by
+    apply AlgebraTensorModule.ext
+    intro a x
+    exact (congrArg i (mapOfCompatibleSMul_tmul F K E E D a x)).trans
+      (LinearMap.liftBaseChange_tmul ..)
+  rw [← he, LinearMap.coe_comp]
+  exact (Function.Injective.of_comp_iff' i e.bijective).symm
 
 namespace TauCeti
 

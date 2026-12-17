@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
+import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
 
@@ -55,6 +57,19 @@ entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, th
 element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
 and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
 
+If the two routes through each cell of a rectangular grid give the same product,
+then the two routes along its boundary also give the same product, with labels
+multiplied in reverse traversal order.
+
+The all-pairs product `List.pairProd c xs` multiplies `c x y` over all ordered pairs of positions
+in `xs` with `x` preceding `y`, and is permutation-invariant when `c` is symmetric into a
+commutative monoid.
+
+The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
+
 ## Main results
 
 * `List.prod_map_mem_of_isChain`: along a nonempty `r`-chain `x :: l`, the product of the `f y`
@@ -87,8 +102,12 @@ and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` teles
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
+* `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
+  boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
+* `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
+  positions in a list, and its invariance under permutations when `c` is symmetric.
 -/
 
 public section
@@ -385,6 +404,55 @@ theorem prod_ofFn_mul_mul_inv {G : Type*} [Group G] {n : ℕ} (u : Fin (n + 1) �
       ofFn_succ (f := h), prod_cons]
     simp only [mul_assoc, inv_mul_cancel_left]
 
+/-- If the two routes through each cell of a rectangular grid give the same product,
+then the two routes along its boundary also give the same product. The first edge of
+each route is the rightmost factor. -/
+theorem prod_reverse_ofFn_grid_eq {G : Type*} [Monoid G] {m n : ℕ}
+    (horizontal : Fin m → Fin (n + 1) → G) (vertical : Fin (m + 1) → Fin n → G)
+    (hcell : ∀ a b, vertical a.succ b * horizontal a b.castSucc =
+      horizontal a b.succ * vertical a.castSucc b) :
+    (ofFn (vertical (Fin.last m))).reverse.prod * (ofFn (horizontal · 0)).reverse.prod =
+      (ofFn (horizontal · (Fin.last n))).reverse.prod * (ofFn (vertical 0)).reverse.prod := by
+  let prefixProd {l : ℕ} (u : Fin l → G) (k : ℕ) (hk : k ≤ l) :=
+    (ofFn (fun a : Fin k => u (Fin.castLE hk a))).reverse.prod
+  have prefixProd_succ {l : ℕ} (u : Fin l → G) (k : ℕ) (hk : k + 1 ≤ l) :
+      prefixProd u (k + 1) hk =
+        u ⟨k, Nat.lt_of_succ_le hk⟩ * prefixProd u k (Nat.le_of_succ_le hk) := by
+    have hlast : Fin.castLE hk (Fin.last k) = (⟨k, Nat.lt_of_succ_le hk⟩ : Fin l) :=
+      Fin.ext (by simp)
+    simp only [prefixProd, ofFn_succ', concat_eq_append, reverse_concat, prod_cons,
+      hlast, Fin.castLE_castSucc]
+  let row (b : Fin (n + 1)) (k : ℕ) (hk : k ≤ m) := prefixProd (horizontal · b) k hk
+  let col (a : Fin (m + 1)) (k : ℕ) (hk : k ≤ n) := prefixProd (vertical a) k hk
+  have row_succ (b) (k) (hk : k + 1 ≤ m) :
+      row b (k + 1) hk = horizontal ⟨k, by omega⟩ b * row b k (by omega) :=
+    prefixProd_succ (horizontal · b) k hk
+  have col_succ (a) (k) (hk : k + 1 ≤ n) :
+      col a (k + 1) hk = vertical a ⟨k, by omega⟩ * col a k (by omega) :=
+    prefixProd_succ (vertical a) k hk
+  -- Slide a vertical edge along a horizontal row.
+  have hrow (b : Fin n) (k : ℕ) (hk : k ≤ m) :
+      vertical ⟨k, by omega⟩ b * row b.castSucc k hk =
+        row b.succ k hk * vertical 0 b := by
+    induction k with
+    | zero => simp [row, prefixProd]
+    | succ k ih =>
+      have hc : vertical ⟨k + 1, by omega⟩ b * horizontal ⟨k, by omega⟩ b.castSucc =
+          horizontal ⟨k, by omega⟩ b.succ * vertical ⟨k, by omega⟩ b := hcell ⟨k, by omega⟩ b
+      rw [row_succ, row_succ, ← mul_assoc, hc, mul_assoc, ih (by omega), mul_assoc]
+  -- Slide the bottom row through successive vertical edges.
+  have hrect (k : ℕ) (hk : k ≤ n) :
+      col (Fin.last m) k hk * row 0 m (Nat.le_refl _) =
+        row ⟨k, by omega⟩ m (Nat.le_refl _) * col 0 k hk := by
+    induction k with
+    | zero => simp [col, prefixProd]
+    | succ k ih =>
+      have hs : vertical (Fin.last m) ⟨k, by omega⟩ * row ⟨k, by omega⟩ m (Nat.le_refl _) =
+          row ⟨k + 1, by omega⟩ m (Nat.le_refl _) * vertical 0 ⟨k, by omega⟩ :=
+        hrow ⟨k, by omega⟩ m (Nat.le_refl _)
+      rw [col_succ, col_succ, mul_assoc, ih (by omega), ← mul_assoc, hs, mul_assoc]
+  simpa [row, col, prefixProd, Fin.last] using hrect n (Nat.le_refl _)
+
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as
 `g₁, …, gₘ` can be chosen freely and then `g₀` is determined by the product. -/
@@ -399,6 +467,90 @@ theorem sum_comp_prod_ofFn {G A : Type*} [Group G] [Fintype G] [AddCommMonoid A]
   simp [e, Fintype.sum_prod_type_right]
 
 end OfFn
+
+section PairProd
+
+variable {α M : Type*} [Mul M] [One M]
+
+/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`,
+ordered first by the position of `x` and then by that of `y`. -/
+def pairProd (c : α → α → M) : List α → M
+  | [] => 1
+  | x :: xs => (xs.map (c x)).prod * pairProd c xs
+
+@[simp] theorem pairProd_nil (c : α → α → M) : ([] : List α).pairProd c = 1 := (rfl)
+
+@[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
+    (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
+
+/-- The pair product of concatenated lists is the product of the two internal pair products
+and the product over all pairs with the first entry in the left list and the second in the
+right list. -/
+theorem pairProd_append {N : Type*} [CommMonoid N] (c : α → α → N) (u v : List α) :
+    (u ++ v).pairProd c = u.pairProd c * v.pairProd c *
+      ∏ i : Fin u.length, ∏ j : Fin v.length, c u[i] v[j] := by
+  induction u with
+  | nil => simp
+  | cons x u ih =>
+    simp only [List.cons_append, pairProd_cons, List.map_append, List.prod_append, ih,
+      List.length_cons, Fin.prod_univ_succ, Fin.getElem_fin, Fin.val_zero, Fin.val_succ,
+      List.getElem_cons_zero, List.getElem_cons_succ]
+    rw [Fin.prod_univ_fun_getElem v (c x)]
+    ac_rfl
+
+/-- Permuting a list preserves its pair product in a commutative monoid when the weight is
+symmetric on pairs of entries in the list. -/
+theorem Perm.pairProd_eq {N : Type*} [CommMonoid N] {c : α → α → N} {xs ys : List α}
+    (h : xs.Perm ys) (hc : xs.Pairwise fun x y => c x y = c y x) :
+    xs.pairProd c = ys.pairProd c := by
+  induction h with
+  | nil => rfl
+  | cons x h ih =>
+    rw [pairProd_cons, pairProd_cons, ih (pairwise_cons.mp hc).2, (h.map (c x)).prod_eq]
+  | swap x y xs =>
+    have hxy := (pairwise_cons.mp hc).1 x mem_cons_self
+    simp only [pairProd_cons, List.map_cons, List.prod_cons, hxy]
+    ac_rfl
+  | trans h _ ih ih' => exact (ih hc).trans (ih' (hc.perm h fun hxy => hxy.symm))
+
+/-- Expresses the pair product as a product over all increasing pairs of indices. -/
+theorem pairProd_eq_prod_prod_Ioi {N : Type*} [CommMonoid N] (c : α → α → N) (w : List α) :
+    w.pairProd c = ∏ i : Fin w.length, ∏ j ∈ Finset.Ioi i, c w[i] w[j] := by
+  induction w with
+  | nil => simp
+  | cons x w ih =>
+    rw [pairProd_cons, ih]
+    simp only [length_cons]
+    rw [Fin.prod_univ_succ, Fin.prod_Ioi_zero]
+    simp only [Fin.prod_Ioi_succ]
+    exact congrArg (· * _) (Fin.prod_univ_fun_getElem w (c x)).symm
+
+/-- Reordering a product of the factors `κ i * a i` moves the `κ` factors before the `a` factors.
+If crossing `a i` past `κ j` for each pair of positions with `i` before `j` contributes
+the scalar `c i j`, the total scalar is the pair product. -/
+theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
+    [MulAction R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    {a κ : α → A} {c : α → α → R}
+    (w : List α) (haκ : w.Pairwise fun i j => a i * κ j = c i j • (κ j * a i)) :
+    (w.map fun i => κ i * a i).prod = w.pairProd c • ((w.map κ).prod * (w.map a).prod) := by
+  have move (i : α) (v : List α) (hv : ∀ j ∈ v, a i * κ j = c i j • (κ j * a i)) :
+      a i * (v.map κ).prod = (v.map (c i)).prod • ((v.map κ).prod * a i) := by
+    induction v with
+    | nil => simp
+    | cons j v ih =>
+      simpa only [List.map_cons, List.prod_cons] using
+        TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right (hv j mem_cons_self)
+          (ih fun k hk => hv k (mem_cons_of_mem j hk))
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    obtain ⟨hi, hw⟩ := pairwise_cons.mp haκ
+    simp only [List.map_cons, List.prod_cons, ih hw, pairProd_cons]
+    rw [← mul_smul_comm (w.pairProd c), ← mul_assoc, mul_assoc (κ i), move i w hi,
+      mul_smul_comm _ (κ i), smul_mul_smul_comm]
+    simp only [mul_assoc]
+
+end PairProd
 
 end List
 

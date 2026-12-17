@@ -33,6 +33,8 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
+* `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
+  its norm times `1`.
 -/
 
 public section
@@ -108,3 +110,22 @@ theorem TauCeti.convex_setOf_isStrictlyPositive : Convex ℝ {p : A | IsStrictly
   exact (hp.smul hu).add_nonneg_of_cfc (smul_nonneg hv.le hq.nonneg)
 
 end StrictPositivity
+
+/-- A self-adjoint element of a unital C⋆-algebra is at most its norm times `1`: the scalar
+multiplication form of `IsSelfAdjoint.le_algebraMap_norm_self`. -/
+theorem IsSelfAdjoint.le_norm_smul_one {A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {a : A} (ha : IsSelfAdjoint a) : a ≤ ‖a‖ • (1 : A) := by
+  rw [← Algebra.algebraMap_eq_smul_one]
+  exact ha.le_algebraMap_norm_self
+
+/-- A nonnegative scalar in a complex C⋆-algebra is the image of its norm. -/
+theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {x : A} (hx : 0 ≤ x) (h : x ∈ Set.range (algebraMap ℂ A)) :
+    x = algebraMap ℂ A (‖x‖ : ℂ) := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact Subsingleton.elim _ _
+  obtain ⟨z, rfl⟩ := h
+  have hz : (‖algebraMap ℂ A z‖ : ℂ) = z := by
+    simpa [spectrum.scalar_eq] using
+      spectrum.algebraMap_mem ℂ (CStarAlgebra.norm_mem_spectrum_of_nonneg _ hx)
+  exact congrArg (algebraMap ℂ A) hz.symm
