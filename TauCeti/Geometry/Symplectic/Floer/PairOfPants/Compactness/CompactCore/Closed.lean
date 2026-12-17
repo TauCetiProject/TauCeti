@@ -133,21 +133,21 @@ theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbati
     fun q hq x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ (hDS q hq) x w
 
 omit [CompactSpace M] in
-/-- Each component `K(z)(w) + δ_p(z)` of the core-perturbed datum is `C³` jointly in the parameter,
-the domain point of `S` and the target point, so its Hamiltonian vector field read in the chart at
-`α` is `C²` on `(W ∩ P × S) × (chart target)`. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add
+/-- Each component `K(z)(w) + δ_p(z)` of the core-perturbed datum is `C^(n+1)` jointly in the
+parameter, the domain point of `S` and the target point when the Hamiltonians and `δ` are, so its
+Hamiltonian vector field read in the chart at `α` is `C^n` on `(W ∩ P × S) × (chart target)`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add {n : ℕ∞}
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    {δ : P → ℝ × ℝ → M → ℝ} (hδ : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 3
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q)))
+    {δ : P → ℝ × ℝ → M → ℝ} (hδ : ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (n + 1)
       (fun q : (P × (ℝ × ℝ)) × M ↦ δ q.1.1 q.1.2 q.2))
     (W : Set (P × (ℝ × ℝ))) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
         pairOfPantsPerturbation H (equivRealProdCLM.symm z) x w + δ p z x))
       ((W ∩ univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
-  (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ ×ˢ thricePuncturedSphereReal)
-    (fun r hr x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ hr.2 x w).of_le
-      (by norm_num)) α).mono (prod_mono inter_subset_right subset_rfl)
+  (hω.contDiffOn_hamiltonianVectorFieldInChartAt (U := univ ×ˢ thricePuncturedSphereReal)
+    (fun _ hr x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation_add hH hHs hδ hr.2 x w) α).mono
+    (prod_mono inter_subset_right subset_rfl)
 
 variable [I.Boundaryless] [FiniteDimensional ℝ P] {B : Puncture → ℝ}
 
@@ -244,9 +244,10 @@ theorem
       (Kt := fun p z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt p z x)
       he he_inj hWS hA hD' (subset_inter hAD'W (prod_mono (subset_univ _) hD'S))
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδs W 1)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt W
-        Complex.I)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+        hH hHs hδs W 1)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+        hH hHs hδt W Complex.I)
       (fun p hp z hz ↦ hJt p hp z (hD'S hz)) hκ hJc hLs hLt
   refine ⟨c, hc, δ, hδ, fun Ω p u x E hΩ hΩD hpA hu hfl hx harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hD'S
@@ -373,12 +374,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPertur
       (J := J) hWS hA hAWS (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
       (fun α ↦ by
         simp only [uncurry_def, coreOneForm_apply_one]
-        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδs W
-          1 α)
+        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+          hH hHs hδs W 1 α)
       (fun α ↦ by
         simp only [uncurry_def, coreOneForm_apply_I]
-        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt W
-          Complex.I α) hJt hJc
+        exact hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+          hH hHs hδt W Complex.I α) hJt hJc
       (fun D' hD' hD'S ↦ by
         have hL (δ' : P → ℝ × ℝ → M → ℝ) hδ' (w : ℂ) :=
           exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH
