@@ -338,7 +338,7 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
     filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet, ae_restrict_of_ae hae]
       with y hyi hy
     obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hyi
-    have hxs := A.dom_subset_baseSetChart_source i hx
+    have hxs := A.dom_subset_dualDensityCenterChart_source i hx
     have hb := A.dom_subset_baseSet i hx
     rw [A.coord_def, (A.chart i).left_inv (A.dom_subset_chart_source i hx), hval x hxs,
       chartCutoff_squareChartPartition_apply, Bundle.Trivialization.symmL_apply _ hb,
