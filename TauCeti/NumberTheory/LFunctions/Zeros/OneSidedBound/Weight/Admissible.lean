@@ -15,6 +15,7 @@ The shift at index `i` adds `(i + 1) * r ^ 8` to the base weight. On admissible 
 these shifts are bounded by `x ^ 42` through index `4m`. A weight at least as large as
 the smaller cutoff weight can absorb the shift at a logarithmic cost of at most `1/x`.
 In particular the weights of the lifts, which use even shift indices, are at most `2b`.
+The half-gap `r ^ 8` is also at least `5 r`.
 
 The bounds are those of `New.Data.shiftedWeight_mem_Icc`, `New.Data.log_shiftedWeight_le`
 and `New.Data.liftWeight_le_two_mul_b` in `grh/src/New/Reduction/Data/LevelAndTwists.lean`
@@ -29,6 +30,13 @@ open scoped NNReal
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The half-gap `(3 ^ e') ^ 8` is at least `5 · 3 ^ e'`. -/
+theorem five_mul_rank_le_halfGap (D : AdmissibleData P vacuumBound x) :
+    5 * 3 ^ D.e' ≤ ((3 : ℕ) ^ D.e') ^ 8 := by
+  have hr3 : 3 ≤ 3 ^ D.e' := le_self_pow (by norm_num) D.e'_pos.ne'
+  rw [pow_succ _ 7]
+  exact Nat.mul_le_mul_right _ (le_trans (by norm_num : 5 ≤ 3 ^ 7) (Nat.pow_le_pow_left hr3 7))
 
 /-- Through shift index `4m`, the increase in any base weight is at most `x ^ 42`. -/
 theorem shiftedWeight_mem_Icc (D : AdmissibleData P vacuumBound x) (κ : ℕ) {i : ℕ}

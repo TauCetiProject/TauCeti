@@ -45,6 +45,8 @@ and the singleton of a code fixed by every permutation of the carrier is isomorp
   codes on `ℕ` is analytic exactly when it is a projective class along `LHom.sumInl`.
 * `FirstOrder.Language.LHom.setOf_pcMem_ne_singleton`: with uncountably many relation symbols, no
   projective class along an injective language map is a singleton.
+* `TauCeti.RelationalConfiguration.modelsOf_ne_singleton`: in particular, with uncountably many
+  relation symbols no model class of a sentence on a nonempty carrier is a singleton.
 
 ## References
 
@@ -163,6 +165,18 @@ end FirstOrder.Language.LHom
 namespace TauCeti.RelationalConfiguration
 
 open FirstOrder FirstOrder.Language
+
+/-- **No model class is a single code when there are uncountably many symbols.** If the relational
+language `L` has uncountably many relation symbols, then on a nonempty carrier the model class of
+an `L_{ω₁ω}` sentence `φ` is never a single code: `φ` mentions only countably many relation
+symbols, and reversing the value of an unmentioned symbol in a model gives a second model. This is
+the case of the identity language map in `FirstOrder.Language.LHom.setOf_pcMem_ne_singleton`. -/
+theorem modelsOf_ne_singleton {L : FirstOrder.Language.{u, v}} [L.IsRelational] {V : Type w}
+    [Nonempty V] (hL : ¬ Countable (Σ n, L.Relations n)) (φ : L.Sentenceω)
+    (c : RelationalConfiguration L V) : modelsOf φ ≠ {c} := by
+  have hid : (LHom.id L).reductConfiguration (V := V) = id := funext LHom.id_reductConfiguration
+  have h := LHom.setOf_pcMem_ne_singleton (LHom.id L) ⟨fun h => h, fun h => h⟩ hL φ c
+  rwa [LHom.setOf_pcMem_eq_image_modelsOf, hid, Set.image_id] at h
 
 variable {L : FirstOrder.Language.{u, v}} [L.IsRelational] [∀ n, Countable (L.Relations n)]
 

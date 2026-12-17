@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 import TauCeti.Analysis.SpecificLimits.Basic

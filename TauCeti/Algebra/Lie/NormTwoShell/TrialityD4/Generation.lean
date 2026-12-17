@@ -96,8 +96,8 @@ private theorem basis_repr_lie_invariantRoot_inl (neg₁ neg₂ : Bool) (o₁ o�
                 else 0).natAbs) *
               (root neg₁ i : Fin 4 → ℤ) k
           else 0 := by
-  simp only [lie_invariantRoot_eq_sum, map_sum, map_zsmul, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul, ShellLieAlgebra.basis_repr_rootBracket_inl,
+  simp only [lie_invariantRoot_eq_sum, map_sum, map_zsmul, sum_apply,
+    smul_apply, smul_eq_mul, ShellLieAlgebra.basis_repr_rootBracket_inl,
     orderedSignForm_apply]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -118,8 +118,8 @@ private theorem basis_repr_lie_invariantRoot_inr (neg₁ neg₂ : Bool) (o₁ o�
                     (root neg₂ j : Fin 4 → ℤ) s
                 else 0).natAbs
           else 0 := by
-  simp only [lie_invariantRoot_eq_sum, map_sum, map_zsmul, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul, ShellLieAlgebra.basis_repr_rootBracket_inr,
+  simp only [lie_invariantRoot_eq_sum, map_sum, map_zsmul, sum_apply,
+    smul_apply, smul_eq_mul, ShellLieAlgebra.basis_repr_rootBracket_inr,
     orderedSignForm_apply]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -174,13 +174,9 @@ private theorem lie_fixedBasis_inr_eq_zsmul {negative : Bool} {o₁ o₂ o₃ : 
     ⁅fixedBasis (.inr (negative, o₁)), fixedBasis (.inr (negative, o₂))⁆ =
       c • fixedBasis (.inr (negative, o₃)) := by
   refine fixedBasis.repr.injective (Finsupp.ext fun idx ↦ ?_)
-  rw [fixedBasis_repr_lie_inr, h idx, map_zsmul, Module.Basis.repr_self, Finsupp.smul_apply,
+  rw [fixedBasis_repr_lie_inr, h idx, map_zsmul, Module.Basis.repr_self, smul_apply,
     Finsupp.single_apply, smul_eq_mul]
-  split_ifs with hidx hidx' hidx''
-  · ring
-  · exact absurd hidx.symm hidx'
-  · exact absurd hidx''.symm hidx
-  · ring
+  split_ifs <;> ring
 
 private theorem lie_invariantRoot_eq_zsmul_of_lie_fixedBasis {negative : Bool}
     {o₁ o₂ o₃ : Fin 6} {c : ℤ}
@@ -365,10 +361,10 @@ private def coordDvdSubmodule (A : Type*) [CommRing A] (n cut : ℕ) :
     (n : A) ∣ (fixedSubalgebraBaseChangeBasis A).repr y (.inr (false, o))}
   zero_mem' _ _ := by simp
   add_mem' {x y} hx hy o ho := by
-    rw [map_add, Finsupp.add_apply]
+    rw [map_add, add_apply]
     exact dvd_add (hx o ho) (hy o ho)
   smul_mem' c {x} hx o ho := by
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [map_smul, smul_apply, smul_eq_mul]
     exact dvd_mul_of_dvd_right (hx o ho) c
 
 private theorem mem_coordDvdSubmodule_iff (A : Type*) [CommRing A] (n cut : ℕ)
@@ -402,9 +398,9 @@ private theorem lieSpan_le_coordDvdSubmodule (A : Type*) [CommRing A] {n cut : �
     obtain ⟨neg_g, k, rfl⟩ := (mem_foldedGenerators_iff A x).mp hx
     rw [mem_coordDvdSubmodule_iff] at hy ⊢
     intro o ho
-    rw [← b.sum_repr y, lie_sum, map_sum, Finsupp.finsetSum_apply]
+    rw [← b.sum_repr y, lie_sum, map_sum, sum_apply]
     refine Finset.dvd_sum fun idx _ ↦ ?_
-    rw [lie_smul, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [lie_smul, map_smul, smul_apply, smul_eq_mul,
       fixedSubalgebraBaseChangeBasis_repr_lie]
     by_cases hidx : ∃ o' : Fin 6, cut ≤ o'.val ∧ idx = .inr (false, o')
     · rcases hidx with ⟨o', ho', rfl⟩

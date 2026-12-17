@@ -5,18 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Filter
-public import Mathlib.Data.Finset.Range
+public import Mathlib.Data.Finset.Card
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.UpperLower.Basic
 
 /-!
-# Filtering natural ranges
+# Initial segments of the natural numbers
 
+A finite set closed under predecessors is a range (`Finset.eq_range_card_iff`).
 Filtering `range h` by `c * s ≤ m` truncates the range at `m / c + 1` when `c > 0`.
 -/
 
 public section
 
 namespace Finset
+
+/-- A finite set of naturals is an initial segment exactly when it is closed under
+predecessors of positive elements. -/
+theorem eq_range_card_iff (s : Finset ℕ) :
+    s = range s.card ↔ ∀ k, k + 1 ∈ s → k ∈ s := by
+  constructor
+  · intro hs k
+    rw [hs, mem_range, mem_range]
+    exact Nat.lt_of_succ_lt
+  · intro hdown
+    have hlower : IsLowerSet (s : Set ℕ) := fun _ _ hle hk ↦
+      Nat.decreasingInduction (motive := fun t _ ↦ t ∈ s) (fun t _ ↦ hdown t) hk hle
+    obtain ⟨n, hn⟩ := hlower.eq_univ_or_Iio.resolve_left
+      ((Set.ne_univ_iff_exists_notMem _).mpr s.exists_notMem)
+    have hs : s = range n := by
+      rw [← Nat.Iio_eq_range, ← coe_inj, coe_Iio, hn]
+    rw [hs, card_range]
 
 /-- For `c > 0`, filtering `range h` by `c * s ≤ m` yields
 `range (min h (m / c + 1))`. -/

@@ -67,16 +67,9 @@ theorem completionNormalizedAbsValue_ideleInfiniteCoord_ideleNormMap (v : Infini
 private theorem prod_infiniteFactors_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
     (∏ v, completionNormalizedAbsValue v (v.ideleInfiniteCoord (ideleNormMap K L x))) =
       ∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord x) := by
-  classical
-  rw [← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap K L))]
-  apply Finset.prod_congr rfl
-  intro v _
-  rw [completionNormalizedAbsValue_ideleInfiniteCoord_ideleNormMap]
-  let e : {w : InfinitePlace L // w.comap (algebraMap K L) = v} ≃
-      {w : InfinitePlace L // w.LiesOver v} := Equiv.subtypeEquivRight fun w ↦
-    ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ LiesOver.comap_eq w v⟩
-  rw [finprod_eq_prod_of_fintype]
-  exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
+  rw [prod_eq_prod_finprod_liesOver (K := L) K]
+  exact Finset.prod_congr rfl fun v _ ↦
+    completionNormalizedAbsValue_ideleInfiniteCoord_ideleNormMap v x
 
 private theorem prod_finiteFactors_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
     (∏ᶠ v : HeightOneSpectrum (𝓞 K),

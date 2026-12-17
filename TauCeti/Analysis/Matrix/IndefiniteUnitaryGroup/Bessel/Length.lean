@@ -105,4 +105,17 @@ theorem scaledBesselLength_le_iff (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)
     1 ≤ L ∧ besselLength y ≤ L * b ^ (6 * ((s + 1) / 2)) := by
   rw [scaledBesselLength_def, max_le_iff, div_le_iff₀ (pow_pos hb _)]
 
+/-- For `2 ≤ b`, if `b ^ (6 * ((s + 1) / 2) + 2) / 2 ≤ besselLength y`, then
+`b ≤ scaledBesselLength y b`. -/
+theorem le_scaledBesselLength_of_le_besselLength {b : ℝ} (hb : 2 ≤ b)
+    {y : unitaryGroupOf (gradedGram X s (1 : 𝕜))}
+    (hy : b ^ (6 * ((s + 1) / 2) + 2) / 2 ≤ besselLength y) :
+    b ≤ scaledBesselLength y b := by
+  have hb0 : 0 < b := by linarith
+  have hpow : b * b ^ (6 * ((s + 1) / 2)) ≤ b ^ (6 * ((s + 1) / 2) + 2) / 2 := by
+    rw [pow_add, pow_two]
+    nlinarith [mul_nonneg hb0.le (pow_nonneg hb0.le (6 * ((s + 1) / 2)))]
+  rw [scaledBesselLength_def]
+  exact ((le_div_iff₀ (pow_pos hb0 _)).mpr (hpow.trans hy)).trans (le_max_right _ _)
+
 end TauCeti

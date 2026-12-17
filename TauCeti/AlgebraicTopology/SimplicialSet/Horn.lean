@@ -198,6 +198,14 @@ lemma horn.isIso_ι_one (i j : Fin 2) (hij : j ≠ i) : IsIso (horn.ι.{u} i j h
       rw [← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext (horn.ι i k hk ≫ _) (𝟙 _),
         Category.id_comp, Category.comp_id]⟩
 
+/-- Restricting an edge to a one-dimensional horn specifies its corresponding vertex. -/
+lemma horn.δ_yonedaEquiv_eq_iff_one {i j : Fin 2} (hj : j ≠ i)
+    {a : (Λ[1, i] : SSet) ⟶ X} {b : Δ[1] ⟶ X} :
+    X.δ j (yonedaEquiv b) = yonedaEquiv (horn.ι i j hj ≫ a) ↔ Λ[1, i].ι ≫ b = a := by
+  have := horn.isIso_ι_one i j hj
+  rw [← cancel_epi (horn.ι i j hj), horn.ι_ι_assoc, ← stdSimplex.yonedaEquiv_δ_comp,
+    Equiv.apply_eq_iff_eq]
+
 /-- A quasicategory in which all outer horns `Λ[n + 2, 0]` and `Λ[n + 2, Fin.last (n + 2)]` extend
 to `Δ[n + 2]` is a Kan complex. -/
 theorem kanComplex_of_outerHornFilling (Z : SSet.{u}) [Quasicategory Z]

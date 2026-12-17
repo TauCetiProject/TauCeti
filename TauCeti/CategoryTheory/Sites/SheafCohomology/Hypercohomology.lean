@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
+public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 
 /-!
@@ -104,14 +105,9 @@ noncomputable def rightDerivedFunctorCompHypercohomologyShiftIso (n : ℤ) :
   let e : Z' ≅ pb.mapDerivedCategory.obj Z :=
     (singleFunctor _ 0).mapIso c ≪≫ (pb.mapDerivedCategorySingleFunctor 0).symm.app _
   let a := adj.mapDerivedCategoryAdjunction
-  let η : pf.rightDerivedFunctor ⋙ (hypercohomology (J := J)) ≅
-      preadditiveCoyoneda.obj (Opposite.op (pb.mapDerivedCategory.obj Z)) :=
-    NatIso.ofComponents (fun X ↦ (a.homAddEquiv Z X).symm.toAddCommGrpIso) (fun f ↦ by
-      ext x
-      exact a.homEquiv_naturality_right_symm x f)
   let ζ : pf.rightDerivedFunctor ⋙ (hypercohomology (J := J)) ≅
       hypercohomology (J := K) :=
-    η ≪≫ preadditiveCoyoneda.mapIso e.op
+    a.compPreadditiveCoyonedaObjIso Z ≪≫ preadditiveCoyoneda.mapIso e.op
   exact isoWhiskerLeft _ ((hypercohomology (J := J)).isoShift n).symm ≪≫
     (Functor.associator _ _ _).symm ≪≫
     isoWhiskerRight (pf.rightDerivedFunctor.commShiftIso n).symm _ ≪≫
@@ -134,6 +130,8 @@ lemma rightDerivedFunctorCompHypercohomologyShiftIso_hom_app_apply (n : ℤ)
             (((hypercohomology (J := J)).isoShift n).inv.app _ y ≫
               (pf.rightDerivedFunctor.commShiftIso n).inv.app X)) := by
   intro y
+  rw [← Adjunction.compPreadditiveCoyonedaObjIso_hom_app_apply]
+  -- The rest of the comparison is a composite of isomorphisms that unfolds definitionally.
   rfl
 
 end CategoryTheory.Functor

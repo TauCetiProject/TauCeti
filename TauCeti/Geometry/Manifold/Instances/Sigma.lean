@@ -46,9 +46,9 @@ namespace ChartedSpace
 space over `H`: the chart at `⟨i, x⟩` is the chart of `M i` at `x`, lifted along `Sigma.mk i`. -/
 @[instance_reducible]
 noncomputable def sigmaOfNonempty [Nonempty H] : ChartedSpace H (Σ i, M i) where
-  atlas := ⋃ i, (fun e ↦ e.lift_openEmbedding (IsOpenEmbedding.sigmaMk (σ := M) (i := i))) ''
+  atlas := ⋃ i, (fun e ↦ e.liftOpenEmbedding (IsOpenEmbedding.sigmaMk (σ := M) (i := i))) ''
     atlas H (M i)
-  chartAt x := (chartAt H x.2).lift_openEmbedding IsOpenEmbedding.sigmaMk
+  chartAt x := (chartAt H x.2).liftOpenEmbedding IsOpenEmbedding.sigmaMk
   mem_chart_source x := ⟨x.2, mem_chart_source H x.2, rfl⟩
   chart_mem_atlas x := mem_iUnion.2 ⟨x.1, _, chart_mem_atlas H x.2, rfl⟩
 
@@ -64,7 +64,7 @@ noncomputable instance sigma : ChartedSpace H (Σ i, M i) := by
 embedding `Sigma.mk i`. -/
 lemma sigma_chartAt (x : Σ i, M i) :
     haveI : Nonempty H := nonempty_of_chartedSpace x.2
-    chartAt H x = (chartAt H x.2).lift_openEmbedding IsOpenEmbedding.sigmaMk := by
+    chartAt H x = (chartAt H x.2).liftOpenEmbedding IsOpenEmbedding.sigmaMk := by
   simp +instances only [chartAt, sigma, nonempty_of_chartedSpace x.2, ↓reduceDIte]
   rfl
 
@@ -75,7 +75,7 @@ lemma sigma_chartAt_mk_apply {i : ι} {x y : M i} :
     chartAt H (⟨i, x⟩ : Σ i, M i) ⟨i, y⟩ = chartAt H x y := by
   have : Nonempty H := nonempty_of_chartedSpace x
   rw [sigma_chartAt]
-  exact OpenPartialHomeomorph.lift_openEmbedding_apply _ _
+  exact OpenPartialHomeomorph.liftOpenEmbedding_apply _ _
 
 /-- The source of the chart of a disjoint union at `⟨i, x⟩` is the copy of the source of the
 chart of `M i` at `x`. -/
@@ -84,7 +84,7 @@ lemma sigma_chartAt_source {i : ι} {x : M i} :
     (chartAt H (⟨i, x⟩ : Σ i, M i)).source = Sigma.mk i '' (chartAt H x).source := by
   have : Nonempty H := nonempty_of_chartedSpace x
   rw [sigma_chartAt]
-  exact OpenPartialHomeomorph.lift_openEmbedding_source _ _
+  exact OpenPartialHomeomorph.liftOpenEmbedding_source _ _
 
 /-- The target of the chart of a disjoint union at `⟨i, x⟩` is the target of the chart of `M i`
 at `x`. -/
@@ -93,13 +93,13 @@ lemma sigma_chartAt_target {i : ι} {x : M i} :
     (chartAt H (⟨i, x⟩ : Σ i, M i)).target = (chartAt H x).target := by
   have : Nonempty H := nonempty_of_chartedSpace x
   rw [sigma_chartAt]
-  exact OpenPartialHomeomorph.lift_openEmbedding_target _ _
+  exact OpenPartialHomeomorph.liftOpenEmbedding_target _ _
 
 /-- The atlas of a disjoint union consists of the charts in the atlases of the components, each
 lifted along the corresponding open embedding `Sigma.mk i`. -/
 lemma mem_atlas_sigma [h : Nonempty H] {e : OpenPartialHomeomorph (Σ i, M i) H} :
     e ∈ atlas H (Σ i, M i) ↔
-      ∃ i, ∃ f ∈ atlas H (M i), e = f.lift_openEmbedding (IsOpenEmbedding.sigmaMk (σ := M)) := by
+      ∃ i, ∃ f ∈ atlas H (M i), e = f.liftOpenEmbedding (IsOpenEmbedding.sigmaMk (σ := M)) := by
   simp +instances only [atlas, sigma, sigmaOfNonempty, h, ↓reduceDIte, mem_iUnion, mem_image,
     eq_comm]
 
@@ -122,7 +122,7 @@ instance sigma : IsManifold I n (Σ i, M i) where
     obtain ⟨j, g, hg, rfl⟩ := ChartedSpace.mem_atlas_sigma.1 he'
     by_cases hij : i = j
     · subst j
-      rw [f.lift_openEmbedding_trans g IsOpenEmbedding.sigmaMk]
+      rw [f.liftOpenEmbedding_symm_trans g IsOpenEmbedding.sigmaMk]
       exact (contDiffGroupoid n I).compatible hf hg
     · refine ContDiffGroupoid.mem_of_source_eq_empty _ <| eq_empty_of_forall_notMem ?_
       rintro x ⟨-, y, -, hxy⟩

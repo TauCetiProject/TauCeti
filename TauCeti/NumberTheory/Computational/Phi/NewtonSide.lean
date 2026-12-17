@@ -333,7 +333,7 @@ theorem coeff_phiResidualPolynomial (p : ℕ) (φ f : ℤ[X]) (s u e h d j : ℕ
     (phiResidualPolynomial p φ f s u e h d).coeff j =
       if j ≤ d then phiResidualCoeff p φ (phiExpansion φ f (s + e * j)) (u - h * j) else 0 := by
   rw [phiResidualPolynomial_def, finsetSum_coeff]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', mem_range,
+  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, mem_range,
     Nat.lt_succ_iff]
 
 /-- For `j ≤ d`, the coefficient of the residual polynomial at `Y ^ j` is the residual

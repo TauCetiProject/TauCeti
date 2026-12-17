@@ -66,6 +66,8 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 * `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant`: the standard bideterminants
   are weight vectors, the diagonal matrices acting on them through the content of the tableau.
+* `TauCeti.DualWeylModule.eval_columnMinor_highestWeight`: evaluating a column minor of the
+  highest-weight tableau at a matrix `M` gives the leading minor of `M` of size `μ.colLen j`.
 
 ## References
 
@@ -183,6 +185,24 @@ theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ 
     (ssytFilling (BoundedSSYT.highestWeight μ hN) i j h : ℕ) = i := by
   simp [SemistandardYoungTableau.highestWeight_apply, h]
 
+/-- Evaluating the `j`-th column minor of the highest-weight tableau at a matrix `M` gives the
+leading `μ.colLen j × μ.colLen j` minor of `M`. -/
+@[simp]
+theorem eval_columnMinor_highestWeight {S : Type*} [CommRing S] {m n : ℕ} {μ : YoungDiagram}
+    (hm : μ.colLen 0 ≤ m) (hn : μ.colLen 0 ≤ n) (M : Matrix (Fin m) (Fin n) S) (j : ℕ) :
+    eval (fun p ↦ M p.fst p.snd)
+        (columnMinor S μ hn (ssytFilling (BoundedSSYT.highestWeight μ hm)) j) =
+      (M.submatrix
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn))).det := by
+  rw [eval_columnMinor]
+  congr 1; ext a b
+  have ha : ssytFilling (BoundedSSYT.highestWeight μ hm) a.val j
+      (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt) =
+      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm) a := by
+    ext; exact val_ssytFilling_highestWeight μ hm _
+  simp only [Matrix.submatrix_apply, ha]
+
 variable (R) in
 /-- The highest-weight bideterminant evaluates to `1` at the rectangular identity matrix
 `(i, j) ↦ δ_{i, j}`. -/
@@ -286,7 +306,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
   have h_apply (j : ℕ) : borderExponent μ ν hμ j s =
       if ν.colLen j < μ.colLen j ∧ (s : ℕ) = ν.colLen j then 1 else 0 := by
     by_cases h₁ : ν.colLen j < μ.colLen j
-    · simp [borderExponent_of_lt hμ h₁, h₁, Finsupp.single_apply, Fin.ext_iff, eq_comm]
+    · simp [borderExponent_of_lt hμ h₁, h₁, Finsupp.single_apply, Fin.ext_iff]
     · simp [borderExponent_of_not_lt hμ h₁, h₁]
   -- The column `j` holds a cell of `μ / ν` in the row `s` exactly for `ν.rowLen s ≤ j <
   -- μ.rowLen s`.
@@ -308,7 +328,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
       have h₃ := hA.mp hμ'
       have h₄ : ¬ (s : ℕ) < ν.colLen j := fun h' => absurd (hB.mpr h') (not_lt.mpr hν)
       exact ⟨hμ'.trans_le hμs, by omega, by omega⟩
-  simp only [Finsupp.finsetSum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
+  simp only [sum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
     YoungDiagram.rowLenDiff_apply, Nat.cast_id]
 
 /-- **Bordering a bideterminant.** Let `T` be a tableau of shape `ν` in `N` letters, `ν`
