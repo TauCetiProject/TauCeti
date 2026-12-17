@@ -43,14 +43,6 @@ Lagrangian Grassmannians. -/
 noncomputable def isotropicProduct : Over (Spec (.of R)) :=
   ∏ᶜ (isotropicFactors ω d r)
 
-/-- Identify the product with the finite power in the over category, so that results on
-the structure morphism of a finite power apply to the isotropic product. -/
-theorem isotropicProduct_eq :
-    isotropicProduct ω d r =
-      ∏ᶜ fun _ : Fin r ↦ Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d) := by
-  -- The product is defined using this constant family in the over category.
-  rfl
-
 -- Give the categorical projection its source and target as schemes so that
 -- reassociation does not depend on unfolding the product or its constant factors.
 private noncomputable def isotropicFactorπ (i : Fin r) :

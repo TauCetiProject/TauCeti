@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.Basic.Finite.Sum
-import Mathlib.LinearAlgebra.Prod
 
 /-!
 # Coordinates of tuples in a finite basis
@@ -18,9 +15,6 @@ import Mathlib.LinearAlgebra.Prod
 A finite basis `b` of `M`, indexed by `ι`, identifies `M` with `ι → R` through
 `Module.Basis.equivFun`. Applying this to each entry of a `J`-indexed tuple and uncurrying
 identifies `J → M` with functions on `J × ι`; the index type `J` need not be finite.
-
-For a basis indexed by `ι ⊕ κ`, the two blocks give coordinate maps into `M` with
-independent images. The two index types may have different cardinalities.
 
 Over a family of rings `A o`, the product ring `∀ o, A o` acts on a product `∀ o, M o` of
 `A o`-modules componentwise (`Pi.module'`). If every `M o` has a basis indexed by the same finite
@@ -30,8 +24,6 @@ an algebra split by central idempotents, is shown to be free of a uniform rank.
 
 ## Main results
 
-* `Module.Basis.ofInlCoords` and `Module.Basis.ofInrCoords` embed the two coordinate
-  blocks of a sum-indexed basis. Their images intersect only at zero.
 * `Module.Basis.piEquivFun`: the coordinates of `J`-indexed tuples in a finite basis.
 * `Module.Basis.piEquivFun_apply`: each coordinate of a tuple is a basis coordinate of an entry.
 * `Module.Basis.repr_piEquivFun_symm_apply`: the tuple with prescribed coordinates has those
@@ -45,75 +37,6 @@ public section
 namespace Module.Basis
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Finite ι]
-
-section Sum
-
-variable {κ : Type*} [Finite κ] (b : Basis (ι ⊕ κ) R M)
-
-/-- Insert a vector of coordinates into the left block of a sum-indexed basis. -/
-noncomputable def ofInlCoords : (ι → R) →ₗ[R] M :=
-  ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
-    (LinearMap.inl R _ _)
-
-/-- Insert a vector of coordinates into the right block of a sum-indexed basis. -/
-noncomputable def ofInrCoords : (κ → R) →ₗ[R] M :=
-  ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
-    (LinearMap.inr R _ _)
-
-/-- The left coordinates after insertion into the left block. -/
-@[simp] theorem repr_ofInlCoords_inl (x : ι → R) (i : ι) :
-    b.repr (b.ofInlCoords x) (.inl i) = x i := by
-  rw [← Basis.equivFun_apply]
-  simp [ofInlCoords]
-
-/-- The right coordinates after insertion into the left block. -/
-@[simp] theorem repr_ofInlCoords_inr (x : ι → R) (i : κ) :
-    b.repr (b.ofInlCoords x) (.inr i) = 0 := by
-  rw [← Basis.equivFun_apply]
-  simp [ofInlCoords]
-
-/-- The left coordinates after insertion into the right block. -/
-@[simp] theorem repr_ofInrCoords_inl (x : κ → R) (i : ι) :
-    b.repr (b.ofInrCoords x) (.inl i) = 0 := by
-  rw [← Basis.equivFun_apply]
-  simp [ofInrCoords]
-
-/-- The right coordinates after insertion into the right block. -/
-@[simp] theorem repr_ofInrCoords_inr (x : κ → R) (i : κ) :
-    b.repr (b.ofInrCoords x) (.inr i) = x i := by
-  rw [← Basis.equivFun_apply]
-  simp [ofInrCoords]
-
-/-- Inserting a single unit entry into the left block gives its basis vector. -/
-@[simp] theorem ofInlCoords_single_one [DecidableEq ι] (i : ι) :
-    b.ofInlCoords (Pi.single i 1) = b (.inl i) := by
-  classical
-  apply b.repr.injective
-  ext k
-  cases k <;> simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
-
-/-- Inserting a single unit entry into the right block gives its basis vector. -/
-@[simp] theorem ofInrCoords_single_one [DecidableEq κ] (j : κ) :
-    b.ofInrCoords (Pi.single j 1) = b (.inr j) := by
-  classical
-  apply b.repr.injective
-  ext k
-  cases k <;> simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
-
-/-- The two coordinate blocks have equal images only on the pair of zero vectors. -/
-@[simp] theorem ofInlCoords_eq_ofInrCoords_iff (x : ι → R) (y : κ → R) :
-    b.ofInlCoords x = b.ofInrCoords y ↔ x = 0 ∧ y = 0 := by
-  constructor
-  · intro h
-    constructor
-    · funext i
-      simpa using congrArg (fun z ↦ b.repr z (.inl i)) h
-    · funext j
-      simpa using congrArg (fun z ↦ b.repr z (.inr j)) h.symm
-  · rintro ⟨rfl, rfl⟩
-    rw [map_zero, map_zero]
-
-end Sum
 
 variable (J : Type*) in
 /-- Coordinates in a finite basis `b` identify `J`-indexed tuples of vectors with functions on
