@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Slab
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Topology.Instances.Matrix.MulVec
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Classical solutions from the integrated equation

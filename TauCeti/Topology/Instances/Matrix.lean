@@ -34,10 +34,11 @@ Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, t
 (`Units.continuousSMul`).
 
 A matrix-valued function is continuous on a set when each of its entries is
-(`TauCeti.continuousOn_matrix`). Left and right multiplication by a constant matrix preserve
-continuity under continuous addition and separately continuous multiplication
-(`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`). The Vandermonde matrix varies
-continuously with its nodes (`Continuous.matrix_vandermonde`).
+(`TauCeti.continuousOn_matrix`), and the product `x ↦ A x *ᵥ v x` of a matrix field and a vector
+field continuous on a set is continuous there (`ContinuousOn.matrix_mulVec`). Left and right
+multiplication by a constant matrix preserve continuity under continuous addition and separately
+continuous multiplication (`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`). The
+Vandermonde matrix varies continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -163,6 +164,15 @@ theorem continuousOn_matrix {X m n R : Type*} [TopologicalSpace X] [TopologicalS
   continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => h i j
 
 end TauCeti
+
+open Matrix in
+/-- If `A` and `v` are continuous on `s`, then so is the matrix-vector product
+`x ↦ A x *ᵥ v x`, the relative version of Mathlib's `Continuous.matrix_mulVec`. -/
+theorem ContinuousOn.matrix_mulVec {X R m n : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [NonUnitalNonAssocSemiring R] [ContinuousAdd R] [ContinuousMul R] [Fintype n]
+    {A : X → Matrix m n R} {v : X → n → R} {s : Set X} (hA : ContinuousOn A s)
+    (hv : ContinuousOn v s) : ContinuousOn (fun x ↦ A x *ᵥ v x) s :=
+  (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn (hA.prodMk hv)
 
 namespace Matrix
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Limit
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
-import TauCeti.Topology.Instances.Matrix.MulVec
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The limit of Friedrichs' scheme satisfies the integrated equation
