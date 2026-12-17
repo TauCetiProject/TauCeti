@@ -101,9 +101,8 @@ theorem rademacherTypeConstant_def (n : ℕ) : rademacherTypeConstant E n =
 private theorem typeConstant_test_le_sqrt {n : ℕ}
     (x : {x : PiLp 2 (fun _ : Fin n ↦ E) // ‖x‖ ≤ 1}) :
     rademacherSecondMoment (WithLp.ofLp x.val) ≤ √n := by
-  exact (rademacherSecondMoment_le_sum_norm _).trans
-    ((PiLp.sum_norm_le_sqrt_card_mul_norm x.val).trans (by
-      simpa using mul_le_mul_of_nonneg_left x.property (Real.sqrt_nonneg (n : ℝ))))
+  exact (rademacherSecondMoment_le_sqrt_card_mul _).trans (by
+    simpa using mul_le_mul_of_nonneg_left x.property (Real.sqrt_nonneg (n : ℝ)))
 
 private theorem bounded_typeConstant_tests (n : ℕ) :
     BddAbove (Set.range fun x : {x : PiLp 2 (fun _ : Fin n ↦ E) // ‖x‖ ≤ 1} ↦
@@ -159,9 +158,7 @@ theorem rademacherTypeConstant_monotone : Monotone (rademacherTypeConstant E) :=
   intro x
   let e : Fin m ↪ Fin n := Fin.castLEEmb hmn
   have hnorm : ‖WithLp.toLp 2 (Function.extend e (WithLp.ofLp x.val) 0)‖ = ‖x.val‖ := by
-    rw [← funext (LinearIsometry.piLpExtendByZero_apply_ofLp 2 ℤ E e x.val),
-      WithLp.toLp_ofLp]
-    exact (LinearIsometry.piLpExtendByZero 2 ℤ E e).norm_map x.val
+    simpa only [WithLp.toLp_ofLp] using PiLp.norm_toLp_extend_zero e (WithLp.ofLp x.val)
   have h := rademacherSecondMoment_le_typeConstant
     (Function.extend e (WithLp.ofLp x.val) 0) (hnorm.trans_le x.property)
   rwa [rademacherSecondMoment_extend_zero e.injective] at h
@@ -176,9 +173,7 @@ theorem rademacherTypeConstant_le_iff {n : ℕ} {C : ℝ} (hC : 0 ≤ C) :
   constructor
   · intro h x
     by_cases hN : ‖WithLp.toLp 2 x‖ = 0
-    · exact (rademacherSecondMoment_le_sum_norm x).trans (by
-        simpa only [WithLp.ofLp_toLp, hN, mul_zero] using
-          PiLp.sum_norm_le_sqrt_card_mul_norm (WithLp.toLp 2 x))
+    · simpa [hN] using rademacherSecondMoment_le_sqrt_card_mul x
     have hNpos : 0 < ‖WithLp.toLp 2 x‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hN)
     have hunit : ‖WithLp.toLp 2 (fun i ↦ ‖WithLp.toLp 2 x‖⁻¹ • x i)‖ ≤ 1 := by
       rw [← Pi.smul_def, WithLp.toLp_smul]
@@ -196,28 +191,6 @@ theorem rademacherTypeConstant_le_iff {n : ℕ} {C : ℝ} (hC : 0 ≤ C) :
 theorem rademacherSecondMoment_le_typeConstant_mul {n : ℕ} (x : Fin n → E) :
     rademacherSecondMoment x ≤ rademacherTypeConstant E n * ‖WithLp.toLp 2 x‖ :=
   (rademacherTypeConstant_le_iff (rademacherTypeConstant_nonneg n)).mp le_rfl x
-
-/-- Type two with constant `C` is equivalent to a common bound `C` on all the finite
-type-two constants. -/
-theorem hasType_two_iff_forall_typeConstant_le {C : ℝ≥0} :
-    HasType E 2 C ↔ ∀ n, rademacherTypeConstant E n ≤ C := by
-  simp only [hasType_iff, rademacherTypeConstant_le_iff C.coe_nonneg]
-
-/-- On a space with nonzero seminorm, every positive-length type constant is at least one. -/
-theorem one_le_rademacherTypeConstant [NontrivialTopology E] {n : ℕ} (hn : 0 < n) :
-    1 ≤ rademacherTypeConstant E n := by
-  obtain ⟨x, hx⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
-  have hnorm : ‖WithLp.toLp 2 (Pi.single (⟨0, hn⟩ : Fin n) x : Fin n → E)‖ = 1 := by
-    rw [PiLp.toLp_single, PiLp.norm_single, hx]
-  have h := rademacherSecondMoment_le_typeConstant
-    (Pi.single (⟨0, hn⟩ : Fin n) x) hnorm.le
-  simpa only [rademacherSecondMoment_single, hx] using h
-
-/-- The length-one type constant is one when the seminorm is nonzero. -/
-@[simp]
-theorem rademacherTypeConstant_one [NontrivialTopology E] : rademacherTypeConstant E 1 = 1 :=
-  le_antisymm (by simpa using rademacherTypeConstant_le_sqrt (E := E) 1)
-    (one_le_rademacherTypeConstant Nat.one_pos)
 
 end UnitBall
 
@@ -295,12 +268,8 @@ theorem finiteTypeTwoConstant_monotone : Monotone (finiteTypeTwoConstant E) := b
   apply (finiteTypeTwoConstant_le_iff (finiteTypeTwoConstant_nonneg n)).2
   intro y
   let e : Fin m ↪ Fin n := Fin.castLEEmb hmn
-  have he : ‖WithLp.toLp 2 (Function.extend e y 0)‖ = ‖WithLp.toLp 2 y‖ := by
-    rw [← funext (LinearIsometry.piLpExtendByZero_apply_ofLp 2 ℤ E e (WithLp.toLp 2 y)),
-      WithLp.toLp_ofLp]
-    exact (LinearIsometry.piLpExtendByZero 2 ℤ E e).norm_map (WithLp.toLp 2 y)
   have h := rademacherSecondMoment_le_finiteTypeTwoConstant_mul (Function.extend e y 0)
-  rwa [rademacherSecondMoment_extend_zero e.injective y, he] at h
+  rwa [rademacherSecondMoment_extend_zero e.injective y, PiLp.norm_toLp_extend_zero] at h
 
 /-- The constant at length one is exactly one when the seminorm is nonzero. -/
 @[simp]
@@ -311,6 +280,14 @@ theorem finiteTypeTwoConstant_one [NontrivialTopology E] : finiteTypeTwoConstant
     (Pi.single (0 : Fin 1) x)
   simp only [rademacherSecondMoment_single, PiLp.toLp_single, PiLp.norm_single] at h
   exact one_le_of_le_mul_right₀ (lt_of_le_of_ne (norm_nonneg x) hx.symm) h
+
+/-- On a group with nonzero seminorm, every positive-length homogeneous type-two constant
+is at least one. -/
+theorem one_le_finiteTypeTwoConstant [NontrivialTopology E] {n : ℕ} (hn : 0 < n) :
+    1 ≤ finiteTypeTwoConstant E n := by
+  simpa only [finiteTypeTwoConstant_one] using
+    (finiteTypeTwoConstant_monotone (E := E) hn :
+      finiteTypeTwoConstant E 1 ≤ finiteTypeTwoConstant E n)
 
 /-- Type two with a fixed constant is equivalent to a uniform bound on the finite
 optimal constants. -/
@@ -426,6 +403,24 @@ end Homogeneous
 section RealSpace
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Type two with constant `C` is equivalent to a common bound `C` on all the finite
+type-two constants. -/
+theorem hasType_two_iff_forall_typeConstant_le {C : ℝ≥0} :
+    HasType E 2 C ↔ ∀ n, rademacherTypeConstant E n ≤ C := by
+  simpa only [finiteTypeTwoConstant_eq_rademacherTypeConstant] using hasType_two_iff (E := E)
+
+/-- On a space with nonzero seminorm, every positive-length type constant is at least one. -/
+theorem one_le_rademacherTypeConstant [NontrivialTopology E] {n : ℕ} (hn : 0 < n) :
+    1 ≤ rademacherTypeConstant E n := by
+  simpa only [finiteTypeTwoConstant_eq_rademacherTypeConstant] using
+    one_le_finiteTypeTwoConstant (E := E) hn
+
+/-- The length-one type constant is one when the seminorm is nonzero. -/
+@[simp]
+theorem rademacherTypeConstant_one [NontrivialTopology E] : rademacherTypeConstant E 1 = 1 := by
+  simpa only [finiteTypeTwoConstant_eq_rademacherTypeConstant] using
+    finiteTypeTwoConstant_one (E := E)
 
 /-- Finite Rademacher type constants are submultiplicative in the length. -/
 theorem rademacherTypeConstant_mul_le (m n : ℕ) :
