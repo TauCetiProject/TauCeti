@@ -48,7 +48,7 @@ theorem tendsto_sum_Ioc_of_tendsto_atBot {G : Type*} [AddCommGroup G] [Topologic
   have heq (j : ℤ) (hj : 0 ≤ j) : g j = g 0 + ∑ k ∈ Ioc 0 j, d k := by
     refine tendsto_nhds_unique (hg j) (((hg 0).add_const _).congr' ?_)
     filter_upwards [eventually_le_atBot (0 : ℤ)] with a ha
-    exact sum_Ioc_add_sum_Ioc d ha hj
+    exact sum_Ioc_consecutive' d ha hj
   have hr : Tendsto (fun j ↦ ∑ k ∈ Ioc 0 j, d k) atTop (𝓝 (t - g 0)) := by
     refine (ht.sub_const _).congr' ?_
     filter_upwards [eventually_ge_atTop (0 : ℤ)] with j hj
@@ -82,7 +82,7 @@ theorem Filter.Tendsto.exists_tendsto_sum_Ioc_atBot {G : Type*} [AddCommGroup G]
     refine h.congr' ?_
     filter_upwards [tendsto_fst.eventually (eventually_le_atBot 0),
       tendsto_snd.eventually (eventually_ge_atTop 0)] with p ha hb
-    exact (sum_Ioc_add_sum_Ioc d ha hb).symm
+    exact (sum_Ioc_consecutive' d ha hb).symm
   obtain ⟨l, r, hl, hr, hlr⟩ := h'.exists_tendsto_add_prod
     (u := fun a : ℤ ↦ ∑ k ∈ Ioc a 0, d k) (v := fun b : ℤ ↦ ∑ k ∈ Ioc 0 b, d k)
   refine ⟨fun j ↦ l + (∑ k ∈ Ioc 0 j, d k) - ∑ k ∈ Ioc j 0, d k, fun j ↦ ?_, ?_⟩
@@ -90,9 +90,9 @@ theorem Filter.Tendsto.exists_tendsto_sum_Ioc_atBot {G : Type*} [AddCommGroup G]
     filter_upwards [eventually_le_atBot (min 0 j)] with a ha
     rcases le_total 0 j with hj | hj
     · simp only [Ioc_eq_empty_of_le hj, sum_empty, sub_zero]
-      exact sum_Ioc_add_sum_Ioc d (ha.trans (min_le_left _ _)) hj
+      exact sum_Ioc_consecutive' d (ha.trans (min_le_left _ _)) hj
     · simp only [Ioc_eq_empty_of_le hj, sum_empty, add_zero]
-      exact (sub_eq_iff_eq_add).2 (sum_Ioc_add_sum_Ioc d (ha.trans (min_le_right _ _)) hj).symm
+      exact (sub_eq_iff_eq_add).2 (sum_Ioc_consecutive' d (ha.trans (min_le_right _ _)) hj).symm
   · rw [← hlr]
     refine (hr.const_add l).congr' ?_
     filter_upwards [eventually_ge_atTop (0 : ℤ)] with j hj

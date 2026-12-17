@@ -63,6 +63,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
+* `SimpleGraph.exists_walk_of_adjMatrix_pow_apply_pos`, `SimpleGraph.adjMatrix_pow_apply_pos_iff`:
+  an entry of the `k`-th power of the adjacency matrix is positive exactly when a walk of length
+  `k` joins the two vertices.
 * `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
   `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -71,8 +74,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
-  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
-  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
+  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
+  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
+  eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
@@ -261,6 +265,26 @@ theorem adjMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClas
   rw [adjMatrix_apply]
   split_ifs with h <;> simp [h]
 
+/-- A positive entry of the `k`-th power of the adjacency matrix gives a walk of length `k`
+between the two vertices. -/
+theorem exists_walk_of_adjMatrix_pow_apply_pos [Fintype V] [DecidableEq V] [Semiring R]
+    [PartialOrder R] {k : ℕ} {u v : V} (h : 0 < (G.adjMatrix R ^ k) u v) :
+    ∃ p : G.Walk u v, p.length = k := by
+  rw [adjMatrix_pow_apply_eq_card_walk] at h
+  obtain ⟨⟨p, hp⟩⟩ : Nonempty {p : G.Walk u v | p.length = k} :=
+    Fintype.card_pos_iff.mp <| Nat.pos_of_ne_zero fun h0 ↦ (h0 ▸ h).ne (by simp)
+  exact ⟨p, hp⟩
+
+variable (G) in
+/-- An entry of the `k`-th power of the adjacency matrix is positive if and only if a walk of
+length `k` joins the two vertices. -/
+theorem adjMatrix_pow_apply_pos_iff [Fintype V] [DecidableEq V] [Semiring R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {k : ℕ} {u v : V} :
+    0 < (G.adjMatrix R ^ k) u v ↔ ∃ p : G.Walk u v, p.length = k := by
+  refine ⟨exists_walk_of_adjMatrix_pow_apply_pos, fun ⟨p, hp⟩ ↦ ?_⟩
+  rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
+  exact ⟨⟨p, hp⟩⟩
+
 variable (G) in
 /-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
 `diagonal ε` anticommutes with the adjacency matrix. -/
@@ -319,6 +343,13 @@ theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {
     (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
   simpa [mulVec, dotProduct] using
     adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+/-- For a graph that is regular of degree `d`, the all-ones vector is an eigenvector of the
+adjacency matrix for the eigenvalue `d`: `A 𝟙 = d 𝟙`. -/
+theorem IsRegularOfDegree.adjMatrix_mulVec_one [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) : G.adjMatrix R *ᵥ 1 = (d : R) • 1 := by
+  ext v
+  simpa using adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/

@@ -71,7 +71,7 @@ off the split quadratic subalgebra.
   of `octonionRep` along the octonion automorphism.
 * `TauCeti.Octonion.trace_map_of_mem_automorphismGroup` and
   `TauCeti.Octonion.norm_map_of_mem_automorphismGroup`: automorphisms preserve the trace and the
-  norm.
+  norm, hence also its polar form (`TauCeti.Octonion.polar_map_of_mem_automorphismGroup`).
 * `TauCeti.Octonion.map_conj_of_mem_automorphismGroup`: automorphisms commute with conjugation.
 * `TauCeti.Octonion.map_imaginary_of_mem_automorphismGroup`: automorphisms map the imaginary
   octonions onto themselves.
@@ -191,6 +191,15 @@ theorem norm_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octon
   have h := congrArg Octonion.a (trace_smul_map_eq_of_mem_automorphismGroup hg x)
   simp [trace_map_of_mem_automorphismGroup hg] at h
   linear_combination -h
+
+/-- **Automorphisms of `𝕆` preserve the polar form of the norm**, since they preserve the norm and
+are additive. -/
+theorem polar_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octonion R))
+    (x y : Octonion R) :
+    QuadraticMap.polar (normQuadraticForm R) (g x) (g y) =
+      QuadraticMap.polar (normQuadraticForm R) x y := by
+  simp only [QuadraticMap.polar, normQuadraticForm_apply, ← map_add,
+    norm_map_of_mem_automorphismGroup hg]
 
 /-- **Automorphisms of `𝕆` commute with conjugation**, since `conj x = trace x • 1 - x`. -/
 @[simp]
