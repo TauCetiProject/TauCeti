@@ -21,9 +21,6 @@ bialgebra structure of `Λ_R` makes it a connected graded bialgebra for this gra
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.mem_summand_iff_forall_isHomogeneous_specialization`: a symmetric
-  function is of degree `n` exactly when all its specializations to finite alphabets are homogeneous
-  of degree `n`.
 * `TauCeti.SymmetricFunction.isHomogeneous_comul`: the comultiplication preserves degree.
 * `TauCeti.SymmetricFunction.algebraMap_summand_zero_surjective`: every symmetric function of
   degree `0` is a scalar.
@@ -42,19 +39,6 @@ open DirectSum MvPolynomial
 open scoped TensorProduct
 
 namespace TauCeti.SymmetricFunction
-
-/-- **Homogeneity is detected in finite alphabets**: a symmetric function is of degree `n` exactly
-when all its specializations to finite alphabets are homogeneous of degree `n`. -/
-theorem mem_summand_iff_forall_isHomogeneous_specialization {R : Type*} [CommSemiring R] {n : ℕ}
-    {x : SymmetricFunction R} :
-    x ∈ summand R (fun k => stableSymmetricSubmodule R k) n ↔
-      ∀ d, (specialization R d x).IsHomogeneous n := by
-  refine mem_summand.trans ⟨?_, fun h => ⟨x n, ext_specialization fun d => ?_⟩⟩
-  · rintro ⟨f, rfl⟩ d
-    rw [specialization_of]
-    exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).2
-  · rw [specialization_of, ← homogeneousComponent_specialization,
-      homogeneousComponent_eq_self (h d)]
 
 variable (R : Type*) [CommRing R]
 
