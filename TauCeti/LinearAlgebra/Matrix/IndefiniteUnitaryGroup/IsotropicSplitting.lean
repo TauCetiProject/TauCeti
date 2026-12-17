@@ -239,6 +239,24 @@ theorem lCoord_def : D.lCoord = D.kᴴ * A := (rfl)
 
 theorem ιCoord_def : D.ιCoord = A₀⁻¹ * D.ιᴴ * A := (rfl)
 
+section CopyCoord
+
+variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀)
+
+@[simp] theorem copy_kCoord : (D.copy hA hA₀).kCoord = D.kCoord := by
+  subst hA hA₀
+  rfl
+
+@[simp] theorem copy_lCoord : (D.copy hA hA₀).lCoord = D.lCoord := by
+  subst hA hA₀
+  rfl
+
+@[simp] theorem copy_ιCoord : (D.copy hA hA₀).ιCoord = D.ιCoord := by
+  subst hA hA₀
+  rfl
+
+end CopyCoord
+
 @[simp]
 theorem conjTranspose_l_mul : D.lᴴ * A = D.kCoord := (rfl)
 

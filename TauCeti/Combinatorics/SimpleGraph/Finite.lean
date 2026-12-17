@@ -135,6 +135,13 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
 
+/-- **Double counting over neighbourhoods.** Summing `f` over the neighbours of every vertex
+counts `f v` once for each neighbour of `v`. -/
+theorem sum_sum_neighborFinset (G : SimpleGraph V) [Fintype V] [G.LocallyFinite]
+    [AddCommMonoid M] (f : V → M) :
+    ∑ u, ∑ v ∈ G.neighborFinset u, f v = ∑ v, G.degree v • f v := by
+  simp [G.sum_neighborFinset_comm fun _ v ↦ f v, sum_const, card_neighborFinset_eq_degree]
+
 /-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
 `v`. -/
 theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
