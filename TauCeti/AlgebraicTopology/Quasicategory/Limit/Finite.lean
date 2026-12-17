@@ -117,7 +117,7 @@ private theorem exists_isColimit_of_dimension (d : ℕ) :
           intro y hy
           exact (Nat.not_lt_of_ge (K.dim_le_of_nonDegenerate ⟨_, y.nonDegenerate⟩ n))
             (N.dim_lt_of_lt hy)
-        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_of_isMax_card_lt x hx
+        obtain ⟨A, f, sq, hcard⟩ := exists_isPushout_boundary_and_card_lt_of_isMax x hx
         rw [hp] at hcard
         exact exists_isColimit_of_cellAttachment hpush sq p (hm _ hcard (A.ι ≫ p) rfl)
           (ih (∂Δ[n].ι ≫ yonedaEquiv.symm x.val ≫ p))

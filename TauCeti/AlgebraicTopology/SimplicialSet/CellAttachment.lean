@@ -121,7 +121,7 @@ theorem exists_isPushout_boundary_of_isMax (x : K.nonDegenerate n)
 /-- If there are finitely many nondegenerate `n`-simplices, one can attach a maximal
 nondegenerate `n`-simplex along its boundary to a subcomplex with strictly fewer
 nondegenerate `n`-simplices. -/
-theorem exists_isPushout_boundary_of_isMax_card_lt [Finite (K.nonDegenerate n)]
+theorem exists_isPushout_boundary_and_card_lt_of_isMax [Finite (K.nonDegenerate n)]
     (x : K.nonDegenerate n) (hx : IsMax (N.mk x.val x.property)) :
     ∃ (A : K.Subcomplex) (t : (∂Δ[n] : SSet.{u}) ⟶ A),
       IsPushout t ∂Δ[n].ι A.ι (yonedaEquiv.symm x.val) ∧
