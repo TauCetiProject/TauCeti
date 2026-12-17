@@ -50,6 +50,8 @@ finitely many free variables; this is why the free variables are indexed by a fi
   formula at ground names is coded in the ground.
 * `TauCeti.Forcing.CodedPreorder.isCoded_setOf_exists_forces`: so is the set of conditions forcing
   it at ground names and some ground name for its last bound variable.
+* `TauCeti.Forcing.CodedPreorder.definable_forces_sumElim`: forcing a formula with some of its
+  free variables fixed to ground names is definable over the model in the codes of the others.
 
 ## References
 
@@ -313,6 +315,45 @@ theorem isCoded_setOf_forces [Finite α] (φ : Language.set.BoundedFormula α n)
   rw [Set.mem_preimage, mem_forcesSet_iff (w := F u) (τ := Sum.elim v xs) (fun i ↦ (hc i).1)
     fun i ↦ (hc i).2]
   simp [F, Sum.elim_comp_inl, Sum.elim_comp_inr]
+
+/-- **Forcing with fixed parameters is definable over the ground.** Let `P` be a preorder coded in
+a transitive model `M` of ZF, and `φ` a formula of set theory whose free variables are split into
+parameters, indexed by a finite type `α` and assigned ground names `v`, and variables, indexed by a
+finite type `β`. The set of tuples `w` of elements of `M` indexed by `Option β`, whose entries other
+than `none` are name codes, decoding to ground names `τ`, and whose entry `none` is a condition
+forcing `φ` at `v` and `τ`, the quantifiers ranging over the ground names, is definable over `M`. -/
+theorem definable_forces_sumElim [Finite α] [Finite β] (φ : Language.set.Formula (α ⊕ β))
+    (v : α → P.groundNames) :
+    (Set.univ : Set M).Definable Language.set {w : Option β → M |
+      ∃ (hc : (w none : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) (τ : β → P.groundNames),
+        (∀ i, P.IsNameCode (w (some i)) ∧ P.decodeName (w (some i)) = τ i) ∧
+          PName.Forces P.groundNames φ (Sum.elim v τ) Fin.elim0 ⟨w none, hc⟩} := by
+  obtain ⟨c, hc⟩ := exists_isNameCode_decodeName_eq v
+  -- Fix the codes `c` of the parameters, keeping the condition and the variables as entries.
+  let F : (Option β → M) → Option ((α ⊕ β) ⊕ Fin 0) → M :=
+    fun w j ↦ j.elim (w none) (Sum.elim (Sum.elim c (w ∘ some)) Fin.elim0)
+  have hF : (Set.univ : Set M).DefinableMap Language.set F := by
+    rintro (_ | (a | b) | i)
+    · exact Set.DefinableFun.proj (L := Language.set) (i := none)
+    · exact Language.definableFun_const (L := Language.set) _ (Set.mem_univ (c a))
+    · exact Set.DefinableFun.proj (L := Language.set) (i := some b)
+    · exact i.elim0
+  convert (definable_forcesSet (P := P) hM φ).preimage_map hF using 1
+  ext w
+  by_cases hw : ∀ i, P.IsNameCode (w (some i))
+  · rw [Set.mem_preimage, mem_forcesSet_iff (w := F w)
+      (τ := Sum.elim (Sum.elim v (groundNamesOf hw)) Fin.elim0)
+      (by rintro ((a | b) | i); exacts [(hc a).1, hw b, i.elim0])
+      (by rintro ((a | b) | i); exacts [(hc a).2, rfl, i.elim0])]
+    simp only [Set.mem_ofPred_eq, Sum.elim_comp_inl, Sum.elim_comp_inr]
+    constructor
+    · rintro ⟨hc', τ, hτ, hF⟩
+      obtain rfl : τ = groundNamesOf hw := funext fun i ↦ Subtype.ext (hτ i).2.symm
+      exact ⟨hc', hF⟩
+    · rintro ⟨hc', hF⟩
+      exact ⟨hc', groundNamesOf hw, fun i ↦ ⟨hw i, rfl⟩, hF⟩
+  · refine iff_of_false (fun ⟨_, _, h, _⟩ ↦ hw fun i ↦ (h i).1) (notMem_forcesSet fun h ↦ ?_)
+    exact hw fun b ↦ h (Sum.inl (Sum.inr b))
 
 /-- **Witnessed forcing over the ground names is coded in the ground.** Let `P` be a preorder coded
 in a transitive model `M` of ZF, and `φ` a bounded formula of set theory, with `n + 1` bound

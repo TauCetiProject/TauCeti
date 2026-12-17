@@ -53,7 +53,9 @@ On the dual `E*` of a finite-dimensional space, write a gradient as `dF(c) = b �
 map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to a gradient on all of
 `E*` which agrees with it near a closed subset of `W` and vanishes outside a closed subset of `W`
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
-(`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`).
+(`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
+gradient `k = ∇F` gives the gradient of the translate of `F`
+(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`).
 
 ## References
 
@@ -153,6 +155,21 @@ theorem exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed {W K : Set (StrongDu
   · simp [fderiv_of_notMem_tsupport ℝ hc]
 
 end Cutoff
+
+/-- **Translating a gradient.** If `k = ∇F` is smooth on `V`, then `c ↦ k (c - d)` is smooth and
+is the gradient of the smooth function `c ↦ F (c - d)` on every set `W` mapped into `V` by
+`c ↦ c - d`. -/
+theorem contDiffOn_and_hasFDerivAt_comp_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {V W : Set (StrongDual ℝ E)} {d : StrongDual ℝ E}
+    (hWV : MapsTo (fun c ↦ c - d) W V) {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ}
+    (hk : ContDiffOn ℝ ∞ k V) (hF : ContDiffOn ℝ ∞ F V)
+    (hkF : ∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
+    ContDiffOn ℝ ∞ (fun c ↦ k (c - d)) W ∧ ContDiffOn ℝ ∞ (fun c ↦ F (c - d)) W ∧
+      ∀ c ∈ W, HasFDerivAt (fun c ↦ F (c - d))
+        (NormedSpace.inclusionInDoubleDual ℝ E (k (c - d))) c :=
+  ⟨hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
+    hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
+    fun _ hc ↦ (hasFDerivAt_comp_sub d).2 (hkF _ (hWV hc))⟩
 
 end TauCeti
 
