@@ -139,10 +139,13 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
+* `MeasureTheory.TendstoInMeasure.tendsto_measure_dist_ge_prod`: a family converging in measure
+  is Cauchy in measure, by composing with the distance.
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
-  measurable functions on finite measure spaces.
+  measurable functions on finite measure spaces, and its real-measure norm form
+  `MeasureTheory.tendsto_measureReal_norm_ge_atTop`.
 * `MeasureTheory.TendstoInMeasure.smul`, `Filter.Tendsto.smul_tendstoInMeasure`, and
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
@@ -680,6 +683,18 @@ theorem TendstoInMeasure.uniformContinuous₂_comp [PseudoEMetricSpace E₁] [Ps
     TendstoInMeasure μ (fun i x ↦ Ψ (f₁ i x) (f₂ i x)) l (fun x ↦ Ψ (g₁ x) (g₂ x)) :=
   (hf₁.prodMk hf₂).uniformContinuous_comp hΨ
 
+/-- A family converging in measure is Cauchy in measure: for every `ε > 0`, the measure of the
+set where two of its members are at least `ε` apart tends to `0` as both indices tend along `l`.
+No measurability or finiteness assumption is needed. -/
+theorem TendstoInMeasure.tendsto_measure_dist_ge_prod [PseudoMetricSpace E] {f : ι → α → E}
+    {g : α → E} (h : TendstoInMeasure μ f l g) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun p : ι × ι ↦ μ {x | ε ≤ dist (f p.1 x) (f p.2 x)}) (l ×ˢ l) (𝓝 0) := by
+  have hd : TendstoInMeasure μ (fun p x ↦ dist (f p.1 x) (f p.2 x)) (l ×ˢ l)
+      (fun x ↦ dist (g x) (g x)) :=
+    TendstoInMeasure.uniformContinuous₂_comp (Ψ := fun a b : E ↦ dist a b) uniformContinuous_dist
+      (h.comp tendsto_fst) (h.comp tendsto_snd)
+  simpa only [dist_self, Real.dist_0_eq_abs, abs_dist] using tendstoInMeasure_iff_dist.1 hd ε hε
+
 /-- Pointwise addition preserves convergence in measure in any uniform additive group and on
 any measure space. -/
 theorem TendstoInMeasure.add [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGroup E]
@@ -764,6 +779,14 @@ theorem tendsto_measure_dist_ge_atTop [PseudoMetricSpace E] [IsFiniteMeasure μ]
   refine hlim.congr fun r ↦ measure_congr ?_
   filter_upwards [hg.ae_eq_mk] with x hx
   simp [g', hx]
+
+/-- On a finite measure space, the real measure of the upper tail `{x | r ≤ ‖g x‖}` tends to `0`
+as `r → ∞` for every almost-everywhere strongly measurable function `g`. -/
+theorem tendsto_measureReal_norm_ge_atTop [SeminormedAddGroup E] [IsFiniteMeasure μ]
+    {g : α → E} (hg : AEStronglyMeasurable g μ) :
+    Tendsto (fun r : ℝ ↦ μ.real {x | r ≤ ‖g x‖}) atTop (𝓝 0) := by
+  simpa [measureReal_def, Function.comp_def, dist_zero_right] using
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (tendsto_measure_dist_ge_atTop hg 0)
 
 /-- On a finite measure space, let extended nonnegative functions `f i` tend to zero in measure,
 in the sense that their upper tails `{x | ε ≤ f i x}` have measure tending to zero. Then so do
