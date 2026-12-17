@@ -116,8 +116,8 @@ theorem coadjointOrbitPlaneMomentMap_apply (c : ℝ × ℝ) (ξ : GroupLieAlgebr
     coadjointOrbitPlaneMomentMap r c ξ =
       c.1 * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1 +
         c.2 * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1 +
-        r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.2 :=
-  (add_assoc ..).symm
+        r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.2 := by
+  simp [coadjointOrbitPlaneMomentMap, LinearMap.coprod_apply, LinearMap.mulLeft_apply, add_assoc]
 
 /-- **The momentum map in the plane coordinates is equivariant.** The coadjoint action of
 `g = (x, y, z)` moves `(p, q, r)` to `(p + r y, q - r x, r)`. -/
@@ -241,9 +241,8 @@ theorem fromTangentSpace_coadjointOrbitPlaneAction_apply (hr : r ≠ 0)
         -(r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1)) := by
   rw [coadjointOrbitPlaneAction, SmoothTwoForm.IsSymplectic.comomentAction_apply,
     (SymplecticForm.isNondegenerate_constSmooth _).hamiltonianVectorField_smul (inv_ne_zero hr),
-    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply, inv_inv, Pi.smul_apply,
-    map_smul, ContinuousLinearEquiv.apply_symm_apply, Prod.smul_mk, smul_eq_mul, smul_eq_mul,
-    mul_neg]
+    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply, inv_inv]
+  simp
 
 /-- **`(p, q) ↦ (p, q, r)` is a momentum map of the plane action.** For `r ≠ 0`, the inclusion of
 the plane `μ Z = r` into the dual of the Lie algebra of Nil is a momentum map of the action
