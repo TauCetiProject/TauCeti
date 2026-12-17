@@ -18,7 +18,9 @@ nondegenerate. When every scalar is a square, the similitude can be chosen to be
 The spaces can have arbitrary dimension.
 
 For a vector `v`, write `N(v)` for the transvection generator `x ↦ B x v • v`.
-Fix a nonzero vector `e`. The Lie equivalence sends `N(e)` to a nonzero multiple of `N(d)`.
+By passing to the inverse equivalence if necessary, take the target form to be nondegenerate.
+For a nontrivial source, the source form is then nonzero. Choose `e` outside its radical,
+so `B e ≠ 0`. The Lie equivalence sends `N(e)` to a nonzero multiple of `N(d)`.
 The centralizer of `N(e)` is the kernel of evaluation at `e`. Descending along evaluation
 therefore gives a linear bijection `A` between the spaces. The double-bracket formula identifies
 the images of all `N(v)` with the same scalar multiple of `N(A v)`, first off the orthogonal
