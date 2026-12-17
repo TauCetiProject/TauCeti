@@ -91,6 +91,10 @@ unless `p² = 1`.
   `TauCeti.SiegelThreefold.plusCompatibleStrata_bundleWeight_zero_neg_two`,
   `TauCeti.SiegelThreefold.minusCompatibleStrata_bundleWeight_zero_neg_two`: the compatible strata
   of the four weights `κ_r(0, -2)` are those of lengths `r` and `3 - r`.
+* `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_flip_iff`: when a cocharacter is dominant, and
+  `TauCeti.SiegelThreefold.klingenSlope_le_of_rootConeLE`,
+  `TauCeti.SiegelThreefold.siegelSlope_le_of_rootConeLE`: the slopes along `t₁` and `t₂` are
+  monotone for cone dominance.
 * `TauCeti.SiegelThreefold.siegelSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector`,
   `TauCeti.SiegelThreefold.klingenSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector`:
   the values of the bounds `A_w` on `t₂` and `t₁`.
@@ -132,7 +136,8 @@ open GLSymplecticFin SymplecticSimilitude RootPairing
 the torus weight `ν_w(κ)` of the weight `κ = (m, u)` on the stratum of Kostant's representative `w`
 of length `r` (`TauCeti.SiegelThreefold.stratumTorusWeight_kostantRep`), inverse to
 `TauCeti.SiegelThreefold.bundleWeight r`. In derived coordinates they are `(3 - κ₂, 3 - κ₁)`,
-`(κ₂ - 1, 3 - κ₁)`, `(2 - κ₁, κ₂)` and `(κ₁, κ₂)`, and the central coordinate is negated. -/
+`(κ₂ - 1, 3 - κ₁)`, `(2 - κ₁, κ₂)` and `(κ₁, κ₂)`, and the central coordinate is negated
+(`TauCeti.SiegelThreefold.centralDegree_torusWeight`). -/
 def torusWeight (r : Fin 4) (κ : Weight 2) : Weight 2 :=
   ![(-κ.1 - 3, ![3 - κ.2 1, 3 - κ.2 0]),
     (-κ.1 - κ.2 1 - 1, ![κ.2 1 - 1, 3 - κ.2 0]),
@@ -178,6 +183,12 @@ theorem torusWeight_bundleWeight (r : Fin 4) (ν : Weight 2) :
   fin_cases r <;> ext i <;> try fin_cases i
   all_goals simp
   all_goals ring
+
+/-- **The central coordinate of `ν_r(κ)` is that of `κ` negated.** -/
+@[simp↓]
+theorem centralDegree_torusWeight (r : Fin 4) (κ : Weight 2) :
+    centralDegree 2 (torusWeight r κ) = -centralDegree 2 κ := by
+  rw [← neg_eq_iff_eq_neg, ← centralDegree_bundleWeight, bundleWeight_torusWeight]
 
 /-- **The torus weights of the Siegel threefold**: on the stratum of Kostant's representative of
 length `r`, the torus weight `ν_w(κ) = -w⁻¹ w₀,M (κ + ρ) - ρ` of a lattice weight `κ` is the
@@ -258,6 +269,30 @@ theorem minusCompatibleStrata_bundleWeight_zero_neg_two (m : ℤ) (r : Fin 4) :
     serreDualWeight_stratumBundleWeight_kostantRep, stratumBundleWeight_kostantRep]
   simpa using plusCompatibleStrata_bundleWeight_zero_neg_two (-m + 2) r.rev
 
+/-! ### Pairings with cocharacters -/
+
+/-- **The pairing in coordinates**: the pairing of the weight `a ⊗ (u, m)` with the coweight
+`b ⊗ (e, s)` is `ab (u₁e₁ + u₂e₂ + ms)`. -/
+theorem toLinearMap_tmul_tmul (a b : ℚ) (x : (ULift.{0} (Fin 2) →₀ ℤ) × ℤ)
+    (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
+    rootPairing.toLinearMap (a ⊗ₜ[ℤ] x) (b ⊗ₜ[ℤ] t) =
+      a * b * (x.1 ⟨0⟩ * t.1 ⟨0⟩ + x.1 ⟨1⟩ * t.1 ⟨1⟩ + x.2 * t.2 : ℤ) := by
+  rw [baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul, gspRootDatum_toLinearMap_apply,
+    SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _,
+    ← Equiv.ulift.symm.sum_comp, Fin.sum_univ_two]
+  simp
+
+/-- **Dominance of coweights for `TauCeti.SiegelThreefold.base`**: for `a > 0`, the coweight
+`a ⊗ (e, s)` is dominant exactly when `e₂ ≤ e₁` and `2e₁ ≤ s`. -/
+theorem tmul_mem_dominantChamber_flip_iff {a : ℚ} (ha : 0 < a) (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
+    a ⊗ₜ[ℤ] t ∈ dominantChamber rootPairing.flip base.flip ↔
+      t.1 ⟨1⟩ ≤ t.1 ⟨0⟩ ∧ 2 * t.1 ⟨0⟩ ≤ t.2 := by
+  simp only [mem_dominantChamber, Base.flip_support, mem_base_support, forall_eq_or_imp, forall_eq,
+    coroot', flip_toLinearMap, flip_coroot, LinearMap.flip_apply, baseChange_root,
+    toLinearMap_tmul_tmul, gspRootDatum_root_difference, gspRootDatum_root_negativeLong, one_mul,
+    mul_nonneg_iff_of_pos_left ha, Int.cast_nonneg_iff]
+  simp
+
 /-! ### The cocharacters `t₁` and `t₂` -/
 
 /-- **The cocharacter `t₁`**, `z₁ = p⁻¹`, `z₂ = p⁻²`, `t = p⁻²`: its value at `p` is
@@ -271,21 +306,39 @@ the antidiagonal symplectic basis. Boxer and Pilloni write it `(-1/2, -1/2; -1/2
 def siegelSlopeCocharacter : (ULift.{0} (Fin 2) → ℤ) × ℤ :=
   (fun _ ↦ -1, -1)
 
+/-- The exponents of `z₁` and `z₂` in `t₁` are `-1` and `-2`. -/
+@[simp]
+theorem klingenSlopeCocharacter_fst_apply (i : ULift.{0} (Fin 2)) :
+    klingenSlopeCocharacter.1 i = ![-1, -2] i.down :=
+  (rfl)
+
+/-- The exponent of `t` in `t₁` is `-2`. -/
+@[simp]
+theorem klingenSlopeCocharacter_snd : klingenSlopeCocharacter.2 = -2 :=
+  (rfl)
+
+/-- The exponents of `z₁` and `z₂` in `t₂` are `-1`. -/
+@[simp]
+theorem siegelSlopeCocharacter_fst_apply (i : ULift.{0} (Fin 2)) :
+    siegelSlopeCocharacter.1 i = -1 :=
+  (rfl)
+
+/-- The exponent of `t` in `t₂` is `-1`. -/
+@[simp]
+theorem siegelSlopeCocharacter_snd : siegelSlopeCocharacter.2 = -1 :=
+  (rfl)
+
 /-- `t₁` is dominant for the base of Boxer and Pilloni: both simple roots are nonnegative on it. -/
 theorem one_tmul_klingenSlopeCocharacter_mem_dominantChamber :
     (1 : ℚ) ⊗ₜ[ℤ] klingenSlopeCocharacter ∈ dominantChamber rootPairing.flip base.flip := by
-  rw [mem_dominantChamber, Base.flip_support]
-  intro i hi
-  rcases (mem_base_support i).1 hi with rfl | rfl <;>
-    simp [gspRootDatum_toLinearMap_apply, SplitTorus.dotPairing_apply, klingenSlopeCocharacter]
+  rw [tmul_mem_dominantChamber_flip_iff one_pos]
+  simp
 
 /-- `t₂` is dominant for the base of Boxer and Pilloni: both simple roots are nonnegative on it. -/
 theorem one_tmul_siegelSlopeCocharacter_mem_dominantChamber :
     (1 : ℚ) ⊗ₜ[ℤ] siegelSlopeCocharacter ∈ dominantChamber rootPairing.flip base.flip := by
-  rw [mem_dominantChamber, Base.flip_support]
-  intro i hi
-  rcases (mem_base_support i).1 hi with rfl | rfl <;>
-    simp [gspRootDatum_toLinearMap_apply, SplitTorus.dotPairing_apply, siegelSlopeCocharacter]
+  rw [tmul_mem_dominantChamber_flip_iff one_pos]
+  simp
 
 /-- **The slope along `t₁`**: the linear form `λ ↦ ⟨λ, t₁⟩` on the rational weight space. -/
 noncomputable def klingenSlope : ℚ ⊗[ℤ] ((ULift.{0} (Fin 2) →₀ ℤ) × ℤ) →ₗ[ℚ] ℚ :=
@@ -310,31 +363,33 @@ theorem siegelSlope_apply (x : ℚ ⊗[ℤ] ((ULift.{0} (Fin 2) →₀ ℤ) × �
 theorem klingenSlope_tmul (a : ℚ) (wt : Weight 2) :
     klingenSlope (a ⊗ₜ[ℤ] toGspCharacterLattice 2 wt) =
       a * (-2 * wt.1 - wt.2 0 - 2 * wt.2 1 : ℤ) := by
-  rw [klingenSlope_apply, baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul, mul_one,
-    gspRootDatum_toLinearMap_apply]
-  congr 1
-  simp [SplitTorus.dotPairing_apply, Finsupp.sum_fintype, ← Equiv.ulift.symm.sum_comp,
-    Fin.sum_univ_two, klingenSlopeCocharacter]
+  rw [klingenSlope_apply, toLinearMap_tmul_tmul, mul_one]
+  congr 2
+  simp
   ring
 
 /-- The slope of `a ⊗ (m, u)` along `t₂` is `a (-m - u₁ - u₂)`. -/
 @[simp]
 theorem siegelSlope_tmul (a : ℚ) (wt : Weight 2) :
     siegelSlope (a ⊗ₜ[ℤ] toGspCharacterLattice 2 wt) = a * (-wt.1 - wt.2 0 - wt.2 1 : ℤ) := by
-  rw [siegelSlope_apply, baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul, mul_one,
-    gspRootDatum_toLinearMap_apply]
-  congr 1
-  simp [SplitTorus.dotPairing_apply, Finsupp.sum_fintype, ← Equiv.ulift.symm.sum_comp,
-    Fin.sum_univ_two, siegelSlopeCocharacter]
+  rw [siegelSlope_apply, toLinearMap_tmul_tmul, mul_one]
+  congr 2
+  simp
   ring
+
+/-- **The slope along `t₁` is monotone for cone dominance**, since `t₁` is nonnegative on the
+simple roots. -/
+theorem klingenSlope_le_of_rootConeLE {x y : ℚ ⊗[ℤ] ((ULift.{0} (Fin 2) →₀ ℤ) × ℤ)}
+    (h : rootPairing.rootConeLE base x y) : klingenSlope x ≤ klingenSlope y :=
+  rootPairing.toLinearMap_apply_le_of_rootConeLE base h
+    (by simpa using one_tmul_klingenSlopeCocharacter_mem_dominantChamber)
 
 /-- **The slope along `t₂` is monotone for cone dominance**, since `t₂` is nonnegative on the
 simple roots. -/
 theorem siegelSlope_le_of_rootConeLE {x y : ℚ ⊗[ℤ] ((ULift.{0} (Fin 2) →₀ ℤ) × ℤ)}
-    (h : rootPairing.rootConeLE base x y) : siegelSlope x ≤ siegelSlope y := by
-  have h₂ := one_tmul_siegelSlopeCocharacter_mem_dominantChamber
-  rw [mem_dominantChamber, Base.flip_support] at h₂
-  exact rootPairing.toLinearMap_apply_le_of_rootConeLE base h h₂
+    (h : rootPairing.rootConeLE base x y) : siegelSlope x ≤ siegelSlope y :=
+  rootPairing.toLinearMap_apply_le_of_rootConeLE base h
+    (by simpa using one_tmul_siegelSlopeCocharacter_mem_dominantChamber)
 
 /-! ### The sharp bounds -/
 
@@ -366,6 +421,15 @@ theorem klingenSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector
   congr 1
   fin_cases r <;> simp <;> ring
 
+/-- **The stratum of length `1` is not compatible with `κ = (m, (k₁, k₂))` when `k₂ > 2`**, for the
+`+` supports: the first derived coordinate `k₂ - 1` of `ν₁(κ)` is then greater than `1`. -/
+theorem kostantRep_one_notMem_plusCompatibleStrata {k₁ k₂ : ℤ} (h₂ : 2 < k₂) (m : ℤ) :
+    kostantRep 1 ∉ plusCompatibleStrata rootPairing base leviSet shortReflection
+      ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (m, ![k₁, k₂])) := by
+  rw [kostantRep_mem_plusCompatibleStrata_iff]
+  simp
+  omega
+
 /-- **The strict slope condition from the bounds `A_w`**: for `κ = (m, (k₁, k₂))` with
 `k₁ + 1 ≥ k₂ > 2`, a `t₂`-slope `s` lies strictly below the value on `t₂` of the bound `A_w` of
 every stratum `w` that is not compatible with `κ` for the `+` supports exactly when
@@ -381,12 +445,9 @@ theorem forall_lt_siegelSlope_iff {k₁ k₂ : ℤ} (h₁ : k₂ ≤ k₁ + 1)
                 weylVector rootPairing base) + weylVector rootPairing base)) ↔
       s < (1 - m - k₁ : ℤ) := by
   refine ⟨fun h ↦ ?_, fun hs w hw hwC ↦ ?_⟩
-  · have := h (kostantRep 1) (isMinimalCosetRep_kostantRep_inv 1) (by
-      rw [kostantRep_mem_plusCompatibleStrata_iff]
-      simp
-      omega)
-    rwa [siegelSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector]
-      at this
+  · have := h (kostantRep 1) (isMinimalCosetRep_kostantRep_inv 1)
+      (kostantRep_one_notMem_plusCompatibleStrata h₂ m)
+    rwa [siegelSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector] at this
   · obtain ⟨r, rfl⟩ := isMinimalCosetRep_inv_iff.1 hw
     rw [kostantRep_mem_plusCompatibleStrata_iff] at hwC
     rw [siegelSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector]
@@ -483,10 +544,8 @@ theorem forall_lt_or_lt_siegelSlope_iff {k₁ k₂ : ℤ} (h₁ : k₂ ≤ k₁ 
       s < (-m - k₁ : ℤ) := by
   simp only [map_add]
   refine ⟨fun h ↦ ?_, fun hs w hw hwC ↦ ?_⟩
-  · have := h (kostantRep 1) (isMinimalCosetRep_kostantRep_inv 1) (by
-      rw [kostantRep_mem_plusCompatibleStrata_iff]
-      simp
-      omega)
+  · have := h (kostantRep 1) (isMinimalCosetRep_kostantRep_inv 1)
+      (kostantRep_one_notMem_plusCompatibleStrata h₂ m)
     rw [siegelSlope_inv_kostantRep_mul_shortReflection_smul,
       siegelSlope_inv_kostantRep_smul_twoParabolicWeylVector] at this
     simpa using this
@@ -610,11 +669,8 @@ theorem toLinearMap_inv_kostantRep_mul_shortReflection_smul_add_weylVector_five_
           weylVector rootPairing base)
         ((1 : ℚ) ⊗ₜ[ℤ] ((fun i ↦ ![-1, -2] i.down, -1) : (ULift.{0} (Fin 2) → ℤ) × ℤ)) =
       (![1, 2, 7, 11] r : ℤ) := by
-  rw [inv_kostantRep_mul_shortReflection_smul_add_weylVector_five_three, baseChange_toLinearMap,
-    LinearMap.baseChangePairing_tmul_tmul, gspRootDatum_toLinearMap_apply]
-  fin_cases r <;>
-    simp [SplitTorus.dotPairing_apply, Finsupp.sum_fintype, ← Equiv.ulift.symm.sum_comp,
-      Fin.sum_univ_two]
+  rw [inv_kostantRep_mul_shortReflection_smul_add_weylVector_five_three, toLinearMap_tmul_tmul]
+  fin_cases r <;> simp
 
 /-- **The bounds `a_w` and `a_w + w⁻¹ 2ρ_nc` of `κ = (5, 3; -8)`**: on the strata of lengths
 `0, 1, 2, 3` the weights `a_w = w⁻¹ w₀,M κ` are `(3, 5), (-3, 5), (5, -3), (-5, -3)` and the
