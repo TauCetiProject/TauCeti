@@ -12,8 +12,9 @@ public import TauCeti.Statistics.Samples.EmpiricalMean
 # Bernstein's inequality for empirical means
 
 For `n` independent draws `z` from a probability law `P`, given by the product measure
-`Measure.pi fun _ ↦ P`, the centred terms `± (g - ∫ g dP) / n` of the empirical mean of a function
-`g` with values in `[0, b]` satisfy Bernstein's condition with second moment at most `b m / n²` for
+`Measure.pi fun _ ↦ P`, the centred terms `± (g - ∫ g dP) / n` of the empirical mean of an
+a.e. strongly measurable `g` with values in `[0, b]` satisfy Bernstein's condition with second
+moment at most `b m / n²` for
 any `m ≥ ∫ g dP` (`MeasureTheory.Measure.hasSubgammaMGF_sub_integral` and
 `TauCeti.HasSubgammaMGF.const_mul`). Their sums over the draws are sub-gamma
 (`TauCeti.HasSubgammaMGF.sum_pi`). The quantile bound gives Bernstein's inequality for the
@@ -23,7 +24,7 @@ empirical mean: it deviates from `∫ g dP` by more than
 ## Main results
 
 * `MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le`: Bernstein's inequality
-  for the empirical mean of a function with values in `[0, b]`.
+  for the empirical mean of an a.e. measurable function with values in `[0, b]`.
 
 ## References
 
@@ -40,8 +41,9 @@ namespace TauCeti
 
 variable {Z : Type*} [MeasurableSpace Z] (P : Measure Z) {g : Z → ℝ} {b : ℝ} {n : ℕ}
 
-/-- **Bernstein's inequality for an empirical mean of a bounded function.** If `0 ≤ g ≤ b` almost
-everywhere and `∫ g dP ≤ m` for a probability law `P`, then for `n ≥ 1` independent draws from `P`
+/-- **Bernstein's inequality for an empirical mean of a bounded function.** If `g` is a.e. strongly
+measurable, `0 ≤ g ≤ b` a.e. and `∫ g dP ≤ m` for a probability law `P`, then for `n ≥ 1` draws
+independently sampled from `P`
 and every `δ > 0`, the empirical mean of `g` deviates from `∫ g dP` by more than
 `√(2 b m log(2/δ) / n) + b log(2/δ) / (3 n)` with probability at most `δ`. -/
 theorem _root_.MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le
@@ -57,9 +59,8 @@ theorem _root_.MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le
   have hm0 : 0 ≤ m := (integral_nonneg_of_ae (hg.mono fun _ hu ↦ hu.1)).trans hm
   obtain ⟨hY, hY'⟩ := P.hasSubgammaMGF_sub_integral hgm hg hm
   have hsum (z : Fin n → Z) : ∑ i, (g (z i) - μg) / n = empiricalMean g z - μg := by
-    rw [empiricalMean_def, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    field_simp
+    rw [← Finset.sum_div, empiricalMean_eq_finiteMean, ← finiteMean_sub_const, Function.comp_def,
+      finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul, inv_mul_eq_div]
   have hsum' (z : Fin n → Z) : ∑ i, (μg - g (z i)) / n = -(empiricalMean g z - μg) := by
     rw [← hsum, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring

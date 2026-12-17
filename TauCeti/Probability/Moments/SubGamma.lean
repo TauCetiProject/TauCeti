@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Moments.Bernstein.Basic
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Pi
+import TauCeti.Probability.Moments.Variance.Bounded
 
 /-!
 # Sub-gamma random variables
@@ -45,8 +46,9 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
-* `MeasureTheory.Measure.hasSubgammaMGF_sub_integral`: for `0 ≤ g ≤ b` with `∫ g dμ ≤ m`, the
-  centred variables `± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`;
+* `MeasureTheory.Measure.hasSubgammaMGF_sub_integral`: for a.e. measurable `g` with
+  `0 ≤ g ≤ b` a.e. and `∫ g dμ ≤ m`, the centred variables `± (g - ∫ g dμ)` are sub-gamma
+  with variance factor `b m` and scale `b / 3`;
 * `TauCeti.HasSubgammaMGF.const_mul`: scaling by `r ≥ 0` multiplies the variance factor by `r²`
   and the scale by `r`;
 * `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
@@ -320,8 +322,7 @@ theorem sum_pi {ι : Type*} [Fintype ι] (h : HasSubgammaMGF X v c μ) :
     exact Integrable.fintype_prod fun _ ↦ h.integrable_exp_mul ht hct
   · calc mgf (fun z : ι → Ω ↦ ∑ i, X (z i)) (Measure.pi fun _ ↦ μ) t
         = mgf X μ t ^ Fintype.card ι := by
-          simp only [mgf, hexp]
-          exact integral_fintype_prod_eq_pow fun ω ↦ exp (t * X ω)
+          simpa using mgf_sum_pi (μ := fun _ : ι ↦ μ) (fun _ ↦ X) t
       _ ≤ exp (v * t ^ 2 / (2 * (1 - c * t))) ^ Fintype.card ι :=
           pow_le_pow_left₀ mgf_nonneg (h.mgf_le ht hct) _
       _ = exp ((Fintype.card ι * v : ℝ≥0) * t ^ 2 / (2 * (1 - c * t))) := by
@@ -453,9 +454,9 @@ theorem _root_.MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le [IsProbabilityMeasure
   gcongr
 
 variable (μ) in
-/-- **Bernstein's condition for a bounded function.** If `0 ≤ g ≤ b` almost everywhere and
-`∫ g dμ ≤ m` for a probability law `μ`, then the centred variables `± (g - ∫ g dμ)` are sub-gamma
-with variance factor `b m` and scale `b / 3`. -/
+/-- **Bernstein's condition for a bounded function.** If `g` is a.e. strongly measurable,
+`0 ≤ g ≤ b` almost everywhere and `∫ g dμ ≤ m` for a probability law `μ`, then the centred variables
+`± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`. -/
 theorem _root_.MeasureTheory.Measure.hasSubgammaMGF_sub_integral [IsProbabilityMeasure μ]
     {g : Ω → ℝ} {b : ℝ} (hgm : AEStronglyMeasurable g μ) (hg : ∀ᵐ u ∂μ, g u ∈ Set.Icc 0 b)
     {m : ℝ} (hm : ∫ u, g u ∂μ ≤ m) :

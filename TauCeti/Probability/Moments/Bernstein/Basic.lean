@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-public import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Variance.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.Basic
@@ -27,8 +27,6 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
 
 * `TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp`: optimising the Chernoff bound with
   Bernstein's moment-generating-function bound over the parameter `t`;
-* `TauCeti.variance_le_mul_integral_of_ae_mem_Icc`: a variable with values in `[0, b]` has
-  variance at most `b` times its mean;
 * `MeasureTheory.MemLp.mgf_le_exp_of_ae_exp_le_quadratic`: if `exp (t X) ≤ 1 + t X + k X²`
   almost surely, then `E exp (t X) ≤ exp (t E X + k E X²)`;
 * `MeasureTheory.MemLp.mgf_le_exp_of_ae_le`: if `E X = 0`, `E X² < ∞` and `X ≤ b` almost
@@ -102,18 +100,6 @@ theorem TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp {p v b ε : ℝ} (hv 
   simp only [t]
   field_simp
   ring
-
-/-- **The variance of a variable with values in `[0, b]`.** If `0 ≤ X ≤ b` almost surely under a
-probability measure, then `Var X ≤ b E X`: this is the second-moment bound of Bernstein's
-inequality for bounded nonnegative variables. -/
-theorem TauCeti.variance_le_mul_integral_of_ae_mem_Icc [IsProbabilityMeasure μ] {X : Ω → ℝ}
-    {b : ℝ} (hX : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc 0 b) (hXm : AEMeasurable X μ) :
-    variance X μ ≤ b * μ[X] := by
-  have h0 : 0 ≤ μ[X] := integral_nonneg_of_ae (hX.mono fun _ h ↦ h.1)
-  calc variance X μ ≤ (b - μ[X]) * (μ[X] - 0) := variance_le_sub_mul_sub hX hXm
-    _ ≤ b * μ[X] := by
-      rw [sub_zero]
-      exact mul_le_mul_of_nonneg_right (sub_le_self _ h0) h0
 
 namespace MeasureTheory.MemLp
 

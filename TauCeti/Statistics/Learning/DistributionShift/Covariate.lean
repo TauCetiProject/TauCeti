@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Learning.Risk.Basic
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Moments.Sample.Mean
+import TauCeti.Probability.Moments.Variance.Bounded
 import TauCeti.Statistics.Samples.EmpiricalMean.Bernstein
 
 /-!
@@ -21,9 +23,11 @@ source error, half the divergence and the best joint error of the class:
 `R_T(h) ≤ R_S(h) + d / 2 + inf_{g ∈ H} (R_S(g) + R_T(g))`. Error masses are outer masses, so no
 measurability of the classifiers is needed.
 
-Under covariate shift the target law is the source law reweighted by a density ratio `w(x)` of the
-features (`MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`). For a bounded ratio
-`0 ≤ w ≤ B` with `E_S w = 1` and a loss with values in `[0, 1]`, the weighted mean
+Suppose the laws share a conditional kernel for labels given features and the target feature
+marginal is absolutely continuous with respect to the source feature marginal. The density ratio
+`w(x)` then reweights the source law to the target law
+(`MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`). For `0 ≤ w ≤ B` with
+`E_S w = 1` and an a.e. strongly measurable loss with values in `[0, 1]`, the weighted mean
 `n⁻¹ ∑ w(Xᵢ) L(Xᵢ, Yᵢ)` of `n ≥ 1` independent source pairs is unbiased for `R_T = E_S[w L]`, has
 mean squared error at most `B / n`, and by Bernstein's inequality deviates from `R_T` by more than
 `√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
@@ -107,17 +111,7 @@ theorem Subsingleton.hDeltaHDivergence_eq_zero {H : Set (X → Bool)} (hH : H.Su
     simp [hH p.1.property p.2.property]
   simp [hDeltaHDivergence_def, h]
 
-/-- For finite measures, the terms of the supremum defining the `HΔH`-divergence are bounded. -/
-private theorem bddAbove_abs_measureReal_sub (H : Set (X → Bool)) (PS PT : Measure (X × Bool))
-    [IsFiniteMeasure PS] [IsFiniteMeasure PT] :
-    BddAbove (range fun p : H × H ↦
-      |PS.real {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1} -
-        PT.real {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}|) := by
-  refine ⟨PS.real univ + PT.real univ, forall_mem_range.2 fun p ↦ (abs_sub _ _).trans ?_⟩
-  rw [abs_of_nonneg measureReal_nonneg, abs_of_nonneg measureReal_nonneg]
-  exact add_le_add (measureReal_mono (subset_univ _)) (measureReal_mono (subset_univ _))
-
-/-- If twice the difference of the masses of every disagreement region `{h ≠ h'}`, `h, h' ∈ H`,
+/-- If twice the absolute difference in mass of each disagreement region `{h ≠ h'}`, `h, h' ∈ H`,
 under the two laws is at most `c ≥ 0`, then the `HΔH`-divergence is at most `c`. -/
 theorem hDeltaHDivergence_le_of_forall {H : Set (X → Bool)} {PS PT : Measure (X × Bool)} {c : ℝ}
     (hc : 0 ≤ c) (hle : ∀ h ∈ H, ∀ h' ∈ H,
@@ -132,26 +126,24 @@ theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × B
     H.hDeltaHDivergence PS PT ≤ 2 := by
   refine hDeltaHDivergence_le_of_forall zero_le_two fun h _ h' _ ↦ ?_
   refine mul_le_of_le_one_right zero_le_two ?_
-  -- both masses of the disagreement region lie in `[0, 1]`
-  set s := {z : X × Bool | h z.1 ≠ h' z.1}
-  refine abs_sub_le_iff.2 ⟨?_, ?_⟩
-  · linarith [measureReal_le_one (μ := PS) (s := s), measureReal_nonneg (μ := PT) (s := s)]
-  · linarith [measureReal_le_one (μ := PT) (s := s), measureReal_nonneg (μ := PS) (s := s)]
+  exact abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one
+    measureReal_nonneg measureReal_le_one
 
 end Set
 
 namespace MeasureTheory.Measure
 
-/-- For finite measures and classifiers `h, h' ∈ H`, twice the difference of the masses of the
-disagreement region `{h ≠ h'}` under the two laws is at most the `HΔH`-divergence. -/
+/-- For finite measures and classifiers `h, h' ∈ H`, twice the absolute difference in mass
+of the disagreement region `{h ≠ h'}` under the two laws is at most the `HΔH`-divergence. -/
 theorem two_mul_abs_measureReal_sub_le_hDeltaHDivergence
     {H : Set (X → Bool)} (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS] [IsFiniteMeasure PT]
     {h h' : X → Bool} (hh : h ∈ H) (hh' : h' ∈ H) :
     2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤
       H.hDeltaHDivergence PS PT := by
   rw [hDeltaHDivergence_def]
-  exact mul_le_mul_of_nonneg_left
-    (le_ciSup (bddAbove_abs_measureReal_sub H PS PT) (⟨h, hh⟩, ⟨h', hh'⟩)) zero_le_two
+  have hb := PS.bddAbove_abs_measureReal_sub PT fun p : H × H ↦
+    {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}
+  exact mul_le_mul_of_nonneg_left (le_ciSup hb (⟨h, hh⟩, ⟨h', hh'⟩)) zero_le_two
 
 /-! ### The domain-adaptation bound -/
 
@@ -199,9 +191,9 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y]
   have : NeZero n := ⟨hn.ne'⟩
   set g : X × Y → ℝ := fun u ↦ w u.1 * L u
   set Q := Measure.pi fun _ : Fin n ↦ PS
-  -- `E_S w = 1` makes the weight integrable, hence strongly measurable.
+  -- `E_S w = 1` makes `w ∘ Prod.fst` integrable, hence a.e. strongly measurable.
   have hwint : Integrable (fun z : X × Y ↦ w z.1) PS :=
-    Integrable.of_integral_ne_zero (by rw [hw1]; exact one_ne_zero)
+    integrable_of_integral_eq_one hw1
   have hgm : AEStronglyMeasurable g PS := hwint.aestronglyMeasurable.mul hL
   have hg0 : ∀ᵐ u ∂PS, 0 ≤ g u := by
     filter_upwards [hwB, hL01] with u hu hl using mul_nonneg hu.1 hl.1
@@ -211,8 +203,7 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y]
     filter_upwards [hgw, hwB] with u h1 h2 using h1.trans h2.2
   have hgIcc : ∀ᵐ u ∂PS, g u ∈ Icc 0 B := hg0.and hgB
   have hB : 0 ≤ B := by obtain ⟨u, hu⟩ := hwB.exists; exact hu.1.trans hu.2
-  have hgint : Integrable g PS := hwint.mono' hgm (by
-    filter_upwards [hg0, hgw] with u h0 h1; rw [Real.norm_eq_abs, abs_of_nonneg h0]; exact h1)
+  have hgint : Integrable g PS := hwint.mono_nonneg hgm hg0 hgw
   have hR1 : ∫ u, g u ∂PS ≤ 1 := hw1 ▸ integral_mono_ae hgint hwint hgw
   have hunb : ∫ z, empiricalMean g z ∂Q = ∫ u, g u ∂PS := integral_empiricalMean PS hgint
   refine ⟨hunb, ?_, ?_⟩

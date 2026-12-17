@@ -90,8 +90,8 @@ theorem integral_compProd_eq_integral_rnDeriv_smul {α β E : Type*} [Measurable
   have hm : Measurable fun z : α × β ↦ ν.rnDeriv μ z.1 :=
     (measurable_rnDeriv ν μ).comp measurable_fst
   have hlt : ∀ᵐ z ∂(μ ⊗ₘ κ), ν.rnDeriv μ z.1 < ∞ :=
-    ae_compProd_of_ae_ae (measurableSet_lt hm measurable_const)
-      ((rnDeriv_lt_top ν μ).mono fun _ hx ↦ .of_forall fun _ ↦ hx)
+    ae_compProd_of_ae_fst κ (measurableSet_lt (measurable_rnDeriv ν μ) measurable_const)
+      (rnDeriv_lt_top ν μ)
   conv_lhs => rw [← withDensity_rnDeriv_eq ν μ hac]
   rw [withDensity_compProd (measurable_rnDeriv ν μ),
     integral_withDensity_eq_integral_toReal_smul hm hlt]
