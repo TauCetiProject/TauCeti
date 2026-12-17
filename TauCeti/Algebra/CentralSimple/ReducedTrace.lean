@@ -140,9 +140,7 @@ private theorem exists_splitting_trace_eq_algebraMap {L : Type*} [Field L] [Alge
     ∃ e' : Ω ⊗[K] A ≃ₐ[Ω] Matrix m m Ω, ∀ a : A,
       (e' (1 ⊗ₜ a)).trace = algebraMap L Ω (e (1 ⊗ₜ a)).trace := by
   classical
-  refine ⟨(TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans
-    ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans (matrixBaseChangeAlgEquiv L Ω m)),
-    fun a ↦ ?_⟩
+  refine ⟨e.baseChangeMatrix (IsScalarTower.toAlgHom K L Ω), fun a ↦ ?_⟩
   simp [AddMonoidHom.map_trace]
 
 end Splitting

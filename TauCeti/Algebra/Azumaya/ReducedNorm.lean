@@ -62,10 +62,9 @@ private theorem splitDet_mem_range [Module.FaithfullyFlat A B]
     SetLike.mem_coe, RingHom.mem_eqLocus]
   have h : l (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det =
       r (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det := by
-    rw [← AlgHom.restrictScalars_apply A l, ← AlgHom.restrictScalars_apply A r,
-      e.map_det_baseChangeMatrix, e.map_det_baseChangeMatrix,
-      ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
-      ← AlgHom.comp_toLinearMap, ← AlgHom.comp_toLinearMap, hlr]
+    rw [← AlgHom.restrictScalars_apply A l, ← AlgHom.restrictScalars_apply A r]
+    simp only [e.map_det_baseChangeMatrix, ← LinearMap.rTensor_comp_apply,
+      ← AlgHom.comp_toLinearMap, hlr]
     exact e.det_baseChangeMatrix_eq _ e _ _
   exact h
 
@@ -208,12 +207,12 @@ theorem IsReducedNormLaw.eq {N P : PolynomialLaw A R A} (hN : IsReducedNormLaw d
   let j : B →ₐ[A] W ⊗[A] B := includeRight
   let eW := e.baseChangeMatrix j
   apply eq_of_includeLeft_rid B
-  -- apply_tensorProduct_rid uses the A-algebra version of rid, with the same underlying map.
-  change i (Algebra.TensorProduct.rid A A W _) = i (Algebra.TensorProduct.rid A A W _)
-  rw [i.apply_tensorProduct_rid, i.apply_tensorProduct_rid,
-    PolynomialLaw.isCompat_apply', PolynomialLaw.isCompat_apply',
-    PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun]
-  exact ((isReducedNormLaw_iff.mp hN) _ eW _).trans ((isReducedNormLaw_iff.mp hP) _ eW _).symm
+  rw [Algebra.TensorProduct.coe_rid A W W, ← Algebra.TensorProduct.coe_rid A A W,
+    i.apply_tensorProduct_rid, i.apply_tensorProduct_rid,
+    PolynomialLaw.isCompat_apply', PolynomialLaw.isCompat_apply']
+  simpa only [Algebra.TensorProduct.coe_rid, PolynomialLaw.toFun'_eq_toFun] using
+    ((isReducedNormLaw_iff.mp hN) _ eW (i.toLinearMap.rTensor R y)).trans
+      ((isReducedNormLaw_iff.mp hP) _ eW _).symm
 
 /-- The descended law is independent of the faithfully flat splitting of a given size. -/
 theorem reducedNormLaw_eq [Module.FaithfullyFlat A B] [Module.FaithfullyFlat A S]
