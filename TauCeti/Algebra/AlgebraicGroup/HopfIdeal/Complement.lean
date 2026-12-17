@@ -48,6 +48,8 @@ question, not addressed here.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsComplement`: complements of a normal closed subgroup.
+* `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_leftInverse`: the image of a section of a
+  homomorphism is a complement of its kernel.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_bijective`: a closed subgroup mapping
   isomorphically onto the target of a homomorphism is a complement of its kernel.
 * `TauCeti.HopfIdeal.isComplement_augmentation_bot` and
@@ -287,6 +289,24 @@ open TauCeti TauCeti.CommHopfAlgCat
 
 universe u v
 
+/-- **The image of a section is a complement of the kernel.** Let `f` be the coordinate map of a
+homomorphism `G → Q` of affine groups and `s` a retraction of `f`, the coordinate map of a section
+of `G → Q`. If the Hopf ideal `J` is the kernel of `s`, so that it cuts out the image of the
+section, then that closed subgroup is a complement of the kernel of `G → Q`. This holds over every
+commutative base ring. -/
+theorem isComplement_kernelHopfIdeal_of_leftInverse {R : Type u} [CommRing R]
+    {H K : CommHopfAlgCat.{v} R} (f : H ⟶ K) {J : HopfIdeal R K} (s : K →+* H)
+    (hs : Function.LeftInverse s f.hom) (hker : RingHom.ker s = J.toIdeal) :
+    (kernelHopfIdeal f).IsComplement J := by
+  -- The two quotients of `K` are identified by an isomorphism fixing every class.
+  have hbij := (Ideal.quotEquivOfEq hker).bijective.comp
+    (bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse f s hs)
+  refine HopfIdeal.isComplement_iff.mpr ?_
+  convert hbij using 1
+  funext x
+  simp only [Function.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.quotEquivOfEq_mk]
+
 /-- **A closed subgroup mapping isomorphically onto the target of a homomorphism is a complement
 of its kernel.** Let `f` be the coordinate map of a homomorphism `G → Q` of affine groups and `L`
 the closed subgroup of `G` cut out by `J`. If the coordinate map of `L → G → Q` is bijective, then
@@ -308,13 +328,6 @@ theorem isComplement_kernelHopfIdeal_of_bijective {R : Type u} [CommRing R]
     ext x
     rw [RingHom.mem_ker, RingHom.comp_apply]
     exact (map_eq_zero_iff e.symm.toRingHom e.symm.injective).trans Ideal.Quotient.eq_zero_iff_mem
-  -- The two quotients of `K` are identified by an isomorphism fixing every class.
-  have hbij := (Ideal.quotEquivOfEq hker).bijective.comp
-    (bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse f s hs)
-  refine HopfIdeal.isComplement_iff.mpr ?_
-  convert hbij using 1
-  funext x
-  simp only [Function.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.quotEquivOfEq_mk]
+  exact isComplement_kernelHopfIdeal_of_leftInverse f s hs hker
 
 end CommHopfAlgCat.Hom
