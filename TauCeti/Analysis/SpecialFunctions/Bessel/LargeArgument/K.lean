@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Laplace
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Hankel's expansion of `K_ν` for large argument
@@ -95,7 +94,8 @@ private theorem isBigO_besselK_sub_sum_of_neg_half_lt {ν : ℂ} (hν : -(1 / 2)
           (2 * z)⁻¹ ^ k := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [ringChoose_sub_half_mul_Gamma_add_half_add hν, mul_inv, mul_pow, inv_pow, inv_pow]
+      rw [ringChoose_sub_half_mul_Gamma_add_half_add (ne_neg_natCast_of_re_pos hre), mul_inv,
+        mul_pow, inv_pow, inv_pow]
       generalize Gamma (ν + 1 / 2) = G at hΓ
       field_simp
     rw [besselK_eq_integral_one_add_div hν (mem_slitPlane_of_abs_arg_le hδ hz hz0), hsum]

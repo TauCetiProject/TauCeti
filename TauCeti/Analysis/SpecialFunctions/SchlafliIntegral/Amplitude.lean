@@ -795,16 +795,16 @@ end Complex
 
 namespace TauCeti
 
-/-- The Gamma–binomial form of Hankel's coefficients, for `Re ν > -1/2`:
+/-- The Gamma–binomial form of Hankel's coefficients, for `ν + 1/2` off the poles of `Γ`:
 `(ν - 1/2 choose k) Γ(ν + 1/2 + k) = 2^k a_k(ν) Γ(ν + 1/2)`. -/
-theorem ringChoose_sub_half_mul_Gamma_add_half_add {ν : ℂ} (hν : -(1 / 2) < ν.re) (k : ℕ) :
+theorem ringChoose_sub_half_mul_Gamma_add_half_add {ν : ℂ} (hν : ∀ m : ℕ, ν + 1 / 2 ≠ -m)
+    (k : ℕ) :
     Ring.choose (ν - 1 / 2) k * Gamma (ν + 1 / 2 + k) =
       2 ^ k * hankelCoeff ν k * Gamma (ν + 1 / 2) := by
-  have hre : 0 < (ν + 1 / 2).re := by simp; linarith
   have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
   have hchoose := TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow (ν - 1 / 2) k
   rw [neg_sub] at hchoose
-  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul (ne_neg_natCast_of_re_pos hre),
+  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul hν,
     hankelCoeff_eq_ascPochhammer, ← hchoose, add_comm ν,
     show (-2 : ℂ) = -1 * 2 by norm_num, mul_pow]
   field_simp
