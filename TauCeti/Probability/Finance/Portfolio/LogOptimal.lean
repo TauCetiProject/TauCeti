@@ -15,7 +15,7 @@ import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
-# Log-optimal portfolios and the Kuhn-Tucker conditions
+# Log-optimal portfolios: the Kuhn-Tucker conditions, existence and uniqueness
 
 A market of one period with assets indexed by a finite type `ι` is a random vector
 `X : Ω → ι → ℝ` of nonnegative price relatives under a probability measure `P`. A portfolio is a
@@ -42,6 +42,10 @@ positive and whose logarithmic return relative to the total `∑ j, X j` is inte
   nonnegative with almost surely positive total, then `b` is log-optimal if and only if `b` is a
   portfolio and every score at `b` is at most `1`; at a log-optimal `b` the score of every asset
   with `0 < b j` is `1` (the Kuhn-Tucker conditions).
+* `TauCeti.Finance.exists_isLogOptimal`: under the same hypotheses a log-optimal portfolio
+  exists.
+* `TauCeti.Finance.ae_eq_of_isLogOptimal`: any two log-optimal portfolios have almost surely equal
+  returns.
 * `TauCeti.Finance.IsAdmissible.integral_log_dotProduct_div`: the difference of the relative
   growth rates of two admissible portfolios is the expected logarithm of their return ratio.
 * `TauCeti.Finance.integral_dotProduct_div`: if every score at `b` is finite, then the expected
@@ -51,7 +55,11 @@ positive and whose logarithmic return relative to the total `∑ j, X j` is inte
 
 * Paul H. Algoet and Thomas M. Cover, *Asymptotic optimality and asymptotic equipartition
   properties of log-optimum investment*, Annals of Probability 16 (1988), no. 2, 876-898,
-  doi:10.1214/aop/1176991793. Definition (15) and Theorem 1, p. 881.
+  doi:10.1214/aop/1176991793. Definition (15) and Theorem 1, p. 881; existence and uniqueness of
+  the log-optimal return, p. 882 and Theorem 2, p. 883.
+* Leo Breiman, *Optimal gambling systems for favorable games*, Proceedings of the Fourth Berkeley
+  Symposium on Mathematical Statistics and Probability, vol. 1 (1961), 65-78. Proposition 1, p. 67,
+  uniqueness of the log-optimal return for finitely many outcomes.
 -/
 
 public section
@@ -448,5 +456,189 @@ theorem isLogOptimal_iff_score_le_one [IsProbabilityMeasure P] (hXm : AEMeasurab
   ⟨⟨fun hb ↦ ⟨hb.isAdmissible.mem_simplex, hb.score_le_one hXm hX⟩,
     fun h ↦ isLogOptimal_of_score_le_one hXm hX hsum h.1 h.2⟩,
     fun hb _ hj ↦ hb.score_eq_one hXm hX hj⟩
+
+/-! ### Existence and uniqueness of the log-optimal return -/
+
+/-- For a portfolio `b` and nonnegative price relatives, the relative logarithmic return of `b`
+is almost surely nonpositive. -/
+theorem ae_log_div_sum_nonpos (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : b ∈ simplex ι) :
+    ∀ᵐ ω ∂P, Real.log (b ⬝ᵥ X ω / ∑ j, X ω j) ≤ 0 := by
+  filter_upwards [hX] with ω hω
+  have hS : 0 ≤ ∑ j, X ω j := sum_nonneg fun j _ ↦ hω j
+  exact Real.log_nonpos (div_nonneg (dotProduct_nonneg_of_nonneg (mem_simplex_iff.1 hb).1 hω) hS)
+    (div_le_one_of_le₀ (dotProduct_le_sum_of_mem_simplex hb hω) hS)
+
+/-- For a portfolio `b` and nonnegative price relatives, the relative growth rate of `b` is
+nonpositive. -/
+theorem relGrowthRate_nonpos (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : b ∈ simplex ι) :
+    relGrowthRate P X b ≤ 0 :=
+  integral_nonpos_of_ae (ae_log_div_sum_nonpos hX hb)
+
+/-- The uniform portfolio is admissible when the total of the price relatives is almost surely
+positive: its relative return is the constant `(Fintype.card ι)⁻¹`. -/
+theorem isAdmissible_const_inv_card [Nonempty ι] [IsFiniteMeasure P]
+    (hsum : ∀ᵐ ω ∂P, 0 < ∑ j, X ω j) : IsAdmissible P X fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
+  have hdot (x : ι → ℝ) : (fun _ ↦ (Fintype.card ι : ℝ)⁻¹) ⬝ᵥ x = (Fintype.card ι : ℝ)⁻¹ *
+      ∑ j, x j := by
+    simp only [dotProduct, mul_sum]
+  have hcard : 0 < (Fintype.card ι : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+  refine isAdmissible_iff.2 ⟨const_inv_card_mem_simplex, ?_, (integrable_const
+    (Real.log (Fintype.card ι : ℝ)⁻¹)).congr ?_⟩
+  · filter_upwards [hsum] with ω h
+    rw [hdot]
+    exact mul_pos hcard h
+  · filter_upwards [hsum] with ω h
+    rw [hdot, mul_div_assoc, div_self h.ne', mul_one]
+
+/-- If positive reals `y n` tend to `y₀` and the `liminf` of `ofReal (-log (y n))` is finite, then
+`0 < y₀` and this `liminf` is `ofReal (-log y₀)`. -/
+private lemma pos_and_liminf_ofReal_neg_log_eq {y : ℕ → ℝ} {y₀ : ℝ} (hy : ∀ n, 0 < y n)
+    (h : Tendsto y atTop (𝓝 y₀))
+    (hfin : liminf (fun n ↦ ENNReal.ofReal (-Real.log (y n))) atTop < ∞) :
+    0 < y₀ ∧ liminf (fun n ↦ ENNReal.ofReal (-Real.log (y n))) atTop =
+      ENNReal.ofReal (-Real.log y₀) := by
+  rcases (ge_of_tendsto' h fun n ↦ (hy n).le).lt_or_eq with h0 | rfl
+  · exact ⟨h0, (ENNReal.tendsto_ofReal
+      ((Real.continuousAt_log h0.ne').tendsto.comp h).neg).liminf_eq⟩
+  · -- At `y₀ = 0` the functions tend to `∞`, contradicting the finite `liminf`.
+    have h' : Tendsto y atTop (𝓝[>] 0) :=
+      tendsto_nhdsWithin_iff.2 ⟨h, Eventually.of_forall hy⟩
+    have htop : liminf (fun n ↦ ENNReal.ofReal (-Real.log (y n))) atTop = ∞ :=
+      (ENNReal.tendsto_ofReal_atTop.comp (tendsto_neg_atBot_atTop.comp
+        (Real.tendsto_log_nhdsGT_zero.comp h'))).liminf_eq
+    exact absurd htop hfin.ne
+
+/-- If admissible portfolios `c n` tend to `b` and their relative growth rates tend to `r`, then
+`b` is admissible and its relative growth rate is at least `r`: by Fatou's lemma, applied to the
+nonnegative functions `-log (c n ⬝ᵥ X / ∑ j, X j)`, the relative growth rate is upper
+semicontinuous on the simplex, with value `-∞` off the admissible portfolios. -/
+private lemma isAdmissible_and_le_relGrowthRate_of_tendsto (hXm : AEMeasurable X P)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)
+    {c : ℕ → ι → ℝ} (hc : ∀ n, IsAdmissible P X (c n)) (hb : b ∈ simplex ι)
+    (hcb : Tendsto c atTop (𝓝 b)) {r : ℝ}
+    (hr : Tendsto (fun n ↦ relGrowthRate P X (c n)) atTop (𝓝 r)) :
+    IsAdmissible P X b ∧ r ≤ relGrowthRate P X b := by
+  set f : ℕ → Ω → ℝ≥0∞ := fun n ω ↦ ENNReal.ofReal (-Real.log (c n ⬝ᵥ X ω / ∑ j, X ω j))
+  set L : Ω → ℝ≥0∞ := fun ω ↦ liminf (fun n ↦ f n ω) atTop
+  have hfm (n : ℕ) : AEMeasurable (f n) P :=
+    (by fun_prop : Measurable fun x : ι → ℝ ↦
+      ENNReal.ofReal (-Real.log (c n ⬝ᵥ x / ∑ j, x j))).comp_aemeasurable hXm
+  have hr0 : r ≤ 0 := le_of_tendsto' hr fun n ↦ relGrowthRate_nonpos hX (hc n).mem_simplex
+  -- Fatou's lemma bounds the lower integral of `L` by `-r`.
+  have hfint (n : ℕ) : ∫⁻ ω, f n ω ∂P = ENNReal.ofReal (-relGrowthRate P X (c n)) := by
+    rw [relGrowthRate_def, ← integral_neg, ofReal_integral_eq_lintegral_ofReal
+      (f := fun ω ↦ -Real.log (c n ⬝ᵥ X ω / ∑ j, X ω j)) (hc n).integrable.neg
+      ((ae_log_div_sum_nonpos hX (hc n).mem_simplex).mono fun ω h ↦ neg_nonneg.2 h)]
+  have hL : ∫⁻ ω, L ω ∂P ≤ ENNReal.ofReal (-r) := by
+    refine (lintegral_liminf_le' hfm).trans_eq ?_
+    simp_rw [hfint]
+    exact (ENNReal.tendsto_ofReal hr.neg).liminf_eq
+  have hLfin : ∀ᵐ ω ∂P, L ω < ∞ :=
+    ae_lt_top' (AEMeasurable.liminf hfm) (hL.trans_lt ENNReal.ofReal_lt_top).ne
+  -- Pointwise, `L` is `-log (b ⬝ᵥ X / ∑ j, X j)` where the return of `b` is positive and `∞`
+  -- where it vanishes, so the return of `b` is almost surely positive.
+  have hpt : ∀ᵐ ω ∂P, 0 < b ⬝ᵥ X ω ∧
+      L ω = ENNReal.ofReal (-Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) := by
+    filter_upwards [hX, ae_all_iff.2 fun n ↦ (hc n).ae_pos, hLfin] with ω hω hpos hfin
+    have hS : 0 < ∑ j, X ω j :=
+      (hpos 0).trans_le (dotProduct_le_sum_of_mem_simplex (hc 0).mem_simplex hω)
+    obtain ⟨h0, hLω⟩ := pos_and_liminf_ofReal_neg_log_eq (fun n ↦ div_pos (hpos n) hS)
+      ((((continuous_id.dotProduct continuous_const).tendsto b).comp hcb).div_const _) hfin
+    exact ⟨(div_pos_iff_of_pos_right hS).1 h0, hLω⟩
+  have hpos : ∀ᵐ ω ∂P, 0 < b ⬝ᵥ X ω := hpt.mono fun _ h ↦ h.1
+  have hnn : ∀ᵐ ω ∂P, 0 ≤ -Real.log (b ⬝ᵥ X ω / ∑ j, X ω j) :=
+    (ae_log_div_sum_nonpos hX hb).mono fun _ h ↦ neg_nonneg.2 h
+  have hlint : ∫⁻ ω, ENNReal.ofReal (-Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) ∂P ≤
+      ENNReal.ofReal (-r) :=
+    (lintegral_congr_ae (hpt.mono fun _ h ↦ h.2.symm)).trans_le hL
+  have hint : Integrable (fun ω ↦ -Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) P :=
+    (lintegral_ofReal_ne_top_iff_integrable (aestronglyMeasurable_log_div_sum hXm b).neg hnn).1
+      (hlint.trans_lt ENNReal.ofReal_lt_top).ne
+  refine ⟨isAdmissible_iff.2 ⟨hb, hpos, by simpa using hint.neg⟩, ?_⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal hint hnn,
+    ENNReal.ofReal_le_ofReal_iff (neg_nonneg.2 hr0), integral_neg, ← relGrowthRate_def] at hlint
+  linarith
+
+/-- **Existence of a log-optimal portfolio.** If the price relatives are almost surely
+nonnegative and their total is almost surely positive, then a log-optimal portfolio exists. -/
+theorem exists_isLogOptimal [IsFiniteMeasure P] [NeZero P] (hXm : AEMeasurable X P)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hsum : ∀ᵐ ω ∂P, 0 < ∑ j, X ω j) :
+    ∃ b, IsLogOptimal P X b := by
+  have : Nonempty ι := by
+    obtain ⟨ω, hω⟩ := hsum.exists
+    obtain ⟨j, -, -⟩ := exists_ne_zero_of_sum_ne_zero hω.ne'
+    exact ⟨j⟩
+  -- Take admissible portfolios whose relative growth rates tend to the supremum `sSup A` of all
+  -- admissible relative growth rates, and a limit point `b` of them in the compact simplex.
+  set A := relGrowthRate P X '' {b | IsAdmissible P X b}
+  have hA : A.Nonempty := ⟨_, _, isAdmissible_const_inv_card hsum, rfl⟩
+  have hA' : BddAbove A := ⟨0, by
+    rintro _ ⟨b, hb, rfl⟩
+    exact relGrowthRate_nonpos hX hb.mem_simplex⟩
+  obtain ⟨u, -, hu, huA⟩ := exists_seq_tendsto_sSup hA hA'
+  choose c hc hcu using huA
+  obtain ⟨b, hb, φ, hφ, hcb⟩ := (isCompact_simplex ι).tendsto_subseq fun n ↦ (hc n).mem_simplex
+  have hr : Tendsto (fun n ↦ relGrowthRate P X (c (φ n))) atTop (𝓝 (sSup A)) := by
+    simpa only [Function.comp_def, hcu] using hu.comp hφ.tendsto_atTop
+  obtain ⟨hadm, hle⟩ := isAdmissible_and_le_relGrowthRate_of_tendsto hXm hX
+    (fun n ↦ hc (φ n)) hb hcb hr
+  exact ⟨b, isLogOptimal_iff.2 ⟨hadm, fun b' hb' ↦ (le_csSup hA' ⟨b', hb', rfl⟩).trans hle⟩⟩
+
+/-- Two log-optimal portfolios have the same relative growth rate. -/
+theorem IsLogOptimal.relGrowthRate_eq (hb : IsLogOptimal P X b) (hb' : IsLogOptimal P X b') :
+    relGrowthRate P X b = relGrowthRate P X b' :=
+  le_antisymm (hb'.relGrowthRate_le hb.isAdmissible) (hb.relGrowthRate_le hb'.isAdmissible)
+
+/-- For positive `u` and `v` with midpoint `m = (u + v) / 2`, the sum
+`log (m / u) + log (m / v)` is nonnegative, and it vanishes only when `u = v`. -/
+private lemma log_midpoint_div_add_log_midpoint_div {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
+    0 ≤ Real.log ((u + v) / 2 / u) + Real.log ((u + v) / 2 / v) ∧
+      (Real.log ((u + v) / 2 / u) + Real.log ((u + v) / 2 / v) = 0 → u = v) := by
+  have hm : 0 < (u + v) / 2 := by positivity
+  rw [← Real.log_mul (div_pos hm hu).ne' (div_pos hm hv).ne', div_mul_div_comm]
+  have hq : 0 < (u + v) / 2 * ((u + v) / 2) / (u * v) := by positivity
+  refine ⟨Real.log_nonneg ((one_le_div (mul_pos hu hv)).2 (by nlinarith [sq_nonneg (u - v)])),
+    fun h ↦ ?_⟩
+  rcases Real.log_eq_zero.1 h with h | h | h
+  · exact absurd h hq.ne'
+  · rw [div_eq_one_iff_eq (mul_pos hu hv).ne'] at h
+    have h2 : (u - v) ^ 2 = 0 := by nlinarith
+    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2)
+  · linarith
+
+/-- **Uniqueness of the log-optimal return.** If the price relatives are almost surely
+nonnegative, then any two log-optimal portfolios have almost surely equal returns. -/
+theorem ae_eq_of_isLogOptimal [IsFiniteMeasure P] (hXm : AEMeasurable X P)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : IsLogOptimal P X b) (hb' : IsLogOptimal P X b') :
+    (fun ω ↦ b ⬝ᵥ X ω) =ᵐ[P] fun ω ↦ b' ⬝ᵥ X ω := by
+  -- Compare both portfolios with their midpoint `c`, which is admissible.
+  set c : ι → ℝ := (2⁻¹ : ℝ) • b + (2⁻¹ : ℝ) • b' with hc
+  have hdot (x : ι → ℝ) : c ⬝ᵥ x = (b ⬝ᵥ x + b' ⬝ᵥ x) / 2 := by
+    rw [hc, add_dotProduct, smul_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
+    ring
+  have hmem : c ∈ simplex ι := convex_simplex ι hb.isAdmissible.mem_simplex
+    hb'.isAdmissible.mem_simplex (by norm_num) (by norm_num) (by norm_num)
+  have hadm : IsAdmissible P X c := hb.isAdmissible.mono hXm hX hmem (c := 2⁻¹) (by norm_num) <| by
+    filter_upwards [hX] with ω hω
+    rw [hdot]
+    linarith [dotProduct_nonneg_of_nonneg (w := X ω)
+      (mem_simplex_iff.1 hb'.isAdmissible.mem_simplex).1 hω]
+  set g : Ω → ℝ := fun ω ↦ Real.log (c ⬝ᵥ X ω / b ⬝ᵥ X ω) + Real.log (c ⬝ᵥ X ω / b' ⬝ᵥ X ω)
+  have hpt : ∀ᵐ ω ∂P, 0 ≤ g ω ∧ (g ω = 0 → b ⬝ᵥ X ω = b' ⬝ᵥ X ω) := by
+    filter_upwards [hb.isAdmissible.ae_pos, hb'.isAdmissible.ae_pos] with ω h h'
+    simpa only [g, hdot] using log_midpoint_div_add_log_midpoint_div h h'
+  have hg0 : 0 ≤ᵐ[P] g := hpt.mono fun _ h ↦ h.1
+  have hgi : Integrable g P := (hb.isAdmissible.integrable_log_dotProduct_div hX hadm).add
+    (hb'.isAdmissible.integrable_log_dotProduct_div hX hadm)
+  -- The integral of `g` is the sum of two nonpositive differences of relative growth rates.
+  have hint : ∫ ω, g ω ∂P = 0 := by
+    refine le_antisymm ?_ (integral_nonneg_of_ae hg0)
+    rw [integral_add (hb.isAdmissible.integrable_log_dotProduct_div hX hadm)
+      (hb'.isAdmissible.integrable_log_dotProduct_div hX hadm),
+      hb.isAdmissible.integral_log_dotProduct_div hX hadm,
+      hb'.isAdmissible.integral_log_dotProduct_div hX hadm]
+    linarith [hb.relGrowthRate_le hadm, hb'.relGrowthRate_le hadm]
+  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hg0 hgi).1 hint, hpt] with ω h0 h
+  exact h.2 h0
 
 end TauCeti.Finance
