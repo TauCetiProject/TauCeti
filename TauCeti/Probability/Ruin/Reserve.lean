@@ -20,11 +20,13 @@ its reserve at time `t ≥ 0` is
 u + c t − (Z 0 + ⋯ + Z (N t − 1)).
 ```
 
-Between two claims the reserve moves linearly, so it can first become negative only at a claim,
-or, when `c < 0`, just before the next one. This file shows that, for nonnegative claims, the
-reserve is strictly negative at some time exactly when the embedded walk with increments
-`Z i − c T i` strictly exceeds `u` at some time. This reduces ruin of the continuous-time reserve
-to the ruin probability `TauCeti.Probability.ruinProb` of a random walk.
+Between two claims the reserve moves linearly. For `c ≥ 0` it can therefore first become
+negative only at a claim. For `c < 0` it falls between claims, so, when the claims are
+nonnegative, a reserve that is negative at some time is also negative at the next claim.
+This file shows that, for nonnegative claims, the reserve is strictly negative at some time
+exactly when the embedded walk with increments `Z i − c T i` strictly exceeds `u` at some time.
+This reduces ruin of the continuous-time reserve to the ruin probability
+`TauCeti.Probability.ruinProb` of a random walk.
 
 ## Main results
 
