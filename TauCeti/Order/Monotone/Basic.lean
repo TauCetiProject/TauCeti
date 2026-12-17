@@ -46,6 +46,10 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
 its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
 
+An injective function is weakly increasing on every level set of a map `f` exactly when it is
+strictly increasing on every level set of `f`
+(`Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt`).
+
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
 it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both bounds when `l ≤ u`.
@@ -102,6 +106,14 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
 public section
 
 open Function Set
+
+/-- An injective function `u` is weakly increasing on every level set of `f` exactly when it is
+strictly increasing on every level set of `f`. -/
+theorem Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt {ι α β : Type*} [PartialOrder ι]
+    [PartialOrder β] {u : ι → β} (hu : Function.Injective u) {f : ι → α} :
+    (∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b) ↔ ∀ ⦃a b⦄, a < b → f a = f b → u a < u b :=
+  ⟨fun h _ _ hab heq ↦ (h hab.le heq).lt_of_ne (hu.ne hab.ne), fun h _ _ hab heq ↦
+    hab.eq_or_lt.elim (fun e ↦ e ▸ le_rfl) fun hlt ↦ (h hlt heq).le⟩
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
