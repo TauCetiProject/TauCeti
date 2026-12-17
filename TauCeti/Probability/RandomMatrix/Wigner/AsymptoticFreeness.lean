@@ -219,8 +219,17 @@ theorem tendsto_inv_mul_integral_trace_list_ofFn_wignerMatrix [DecidableEq κ] {
       set L := ∑ Q : {Q : NoncrossingPartition (univ : Finset (Fin (2 * m))) // Q.val.IsPairing},
         ∏ p ∈ Q.val.val.orderedPairs, diagonal (fun a ↦ (s a : ℂ)) (c p.1) (c p.2)
       rw [tendsto_iff_norm_sub_tendsto_zero]
-      have hlead :=
-        ((tendsto_natCast_inv_mul_descFactorial_succ_mul_inv_pow m).mul_const L).sub_const L
+      have hratio : Tendsto (fun n : ℕ ↦ (n : ℝ) / n) atTop (𝓝 1) :=
+        tendsto_const_nhds.congr' <| (eventually_ne_atTop 0).mono fun n hn ↦ by simp [hn]
+      have hnorm : Tendsto
+          (fun n : ℕ ↦ (n : ℂ)⁻¹ * (n.descFactorial (m + 1) : ℂ) * (n : ℂ)⁻¹ ^ m)
+          atTop (𝓝 1) := by
+        convert Complex.continuous_ofReal.tendsto (1 ^ m) |>.comp
+          ((tendsto_natCast_atTop_atTop (R := ℝ)).natCast_descFactorial_add_one_div_mul_pow
+            (eventually_ne_atTop 0) hratio m) using 1
+        · funext n; simp only [Function.comp_apply]; push_cast; ring
+        · simp
+      have hlead := (hnorm.mul_const L).sub_const L
       rw [one_mul, sub_self] at hlead
       have hrem : Tendsto (fun n : ℕ ↦ (m : ℝ) ^ (2 * m) * B / n) atTop (𝓝 0) := by
         simpa using tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop

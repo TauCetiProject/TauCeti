@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Topology.Algebra.Order.Field
-public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
-import Mathlib.Order.Filter.AtTopBot.Archimedean
 
 /-!
 # Falling factorials of proportional sequences
@@ -67,18 +65,3 @@ theorem Filter.Tendsto.natCast_descFactorial_add_one_div_mul_pow {ι 𝕜 : Type
   have h := Nat.succ_descFactorial_succ (p i - 1) k
   rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi)] at h
   rw [h, Nat.cast_mul, mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hi)]
-
-/-- For each fixed `m`, the normalized falling factorial
-`n⁻¹ n.descFactorial (m + 1) n⁻ᵐ` tends to `1` in `ℂ`. -/
-theorem TauCeti.tendsto_natCast_inv_mul_descFactorial_succ_mul_inv_pow (m : ℕ) :
-    Tendsto (fun n : ℕ ↦ (n : ℂ)⁻¹ * (n.descFactorial (m + 1) : ℂ) * (n : ℂ)⁻¹ ^ m) atTop
-      (𝓝 1) := by
-  have h := (tendsto_natCast_atTop_atTop (R := ℝ)).natCast_descFactorial_add_one_div_mul_pow
-    (p := fun n ↦ n) (y := 1) (eventually_ne_atTop 0) ?_ m
-  · rw [one_pow] at h
-    refine (Complex.continuous_ofReal.tendsto 1 |>.comp h).congr fun n ↦ ?_
-    simp only [Function.comp_apply, Complex.ofReal_div, Complex.ofReal_natCast,
-      Complex.ofReal_mul, Complex.ofReal_pow]
-    ring
-  · exact tendsto_const_nhds.congr' <| (eventually_ne_atTop 0).mono fun n hn ↦ by
-      simp [div_self (Nat.cast_ne_zero.mpr hn : (n : ℝ) ≠ 0)]

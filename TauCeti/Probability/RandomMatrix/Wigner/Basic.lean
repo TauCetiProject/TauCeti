@@ -777,6 +777,18 @@ theorem iIndepFun_prod_sumElim_ofReal_subtype_lt {κ : Type*} {n : ℕ}
   refine (hindep.precomp hinj).congr fun r ↦ ?_
   rcases r with ⟨a, ij | i⟩ <;> rfl
 
+/-- View independent corner entries of one Wigner array as a family indexed by `Unit`. -/
+theorem iIndepFun_unit_family_of_iIndepFun {n : ℕ}
+    (hindep : iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
+        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P) :
+    iIndepFun
+      (fun r : Unit × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ (fun _ : Unit ↦ ξ) r.1 ij.val)
+          (fun i ω ↦ ((fun _ : Unit ↦ η) r.1 i.val ω : ℂ)) r.2) P := by
+  refine (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h)).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
 end Independence
 
 section IndependentEdges
