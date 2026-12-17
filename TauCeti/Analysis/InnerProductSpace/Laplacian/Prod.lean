@@ -17,6 +17,8 @@ of a finite-dimensional real inner product space `E`. Its Laplacian in `z` at fi
 joint derivatives of `f` in `(p, z)` solve the differentiated equations, because the Laplacian in
 `z` commutes with joint differentiation:
 
+* `TauCeti.laplacian_comp_prodMk_congr`: families agreeing near `(p, z)` have the same Laplacian
+  in `z` there;
 * `ContDiffAt.laplacian_comp_prodMk_eq_sum`: for an orthonormal basis `b` of `E`, the Laplacian in
   `z` is the sum `∑ᵢ D²f (p, z) ((0, bᵢ), (0, bᵢ))` of second derivatives of `f` along `P × E`;
 * `ContDiffAt.laplacian_comp_prodMk_fderiv`: for `f` of class `C³` at `(p, z)`, the Laplacian
@@ -40,6 +42,15 @@ open Filter Topology InnerProductSpace Laplacian
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+omit [NormedSpace ℝ P] in
+/-- Families agreeing near `w` have the same Laplacian in the second variable at `w`. -/
+theorem laplacian_comp_prodMk_congr {f f' : P × E → F} {w : P × E} (h : f' =ᶠ[𝓝 w] f) :
+    Δ (fun y ↦ f' (w.1, y)) w.2 = Δ (fun y ↦ f (w.1, y)) w.2 := by
+  have ht : Tendsto (fun y : E ↦ (w.1, y)) (𝓝 w.2) (𝓝 w) := by
+    simpa using (continuous_const.prodMk continuous_id).tendsto w.2
+  have hnear : (fun y ↦ f' (w.1, y)) =ᶠ[𝓝 w.2] fun y ↦ f (w.1, y) := ht.eventually h
+  exact (laplacian_congr_nhds hnear).eq_of_nhds
 
 /-- **The Laplacian in the second variable as a sum of second derivatives.** For `f : P × E → F`
 of class `C²` at `(p, z)` and an orthonormal basis `b` of `E`,

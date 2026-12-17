@@ -48,11 +48,18 @@ the determinant character: its sections are the maps `ξ : P → 𝔬(2)` with `
 **The two cases.** The component stabilizer `S` contains `SO(2)`, which has index two, so it is
 either `SO(2)` or `O(2)` (`Matrix.GeneralLinearGroup.eq_top_or_forall_mem_iff_det_eq_one`), and it
 is `O(2)` exactly when the total space of `P` is connected
-(`TauCeti.PrincipalBundle.componentStabilizer_eq_top_iff`). Since `SO(2)` is connected, the total
-space is connected exactly when the double cover `P / SO(2) → B` is, that is, when the orientation
-character of `P` is nontrivial; this reformulation is not formalized here.
+(`TauCeti.PrincipalBundle.componentStabilizer_eq_top_iff`).
 
-* **Connected total space**, such as for an `O(2)`-bundle with nontrivial orientation character:
+**The orientation character.** An orientation of `P` is a locally constant `ε : P → ℝˣ` with
+`ε(y · g) = ε(y) det g`; it trivializes the orientation character of `P`, the determinant
+`O(2) → {±1}` read through the bundle. An orientation exists exactly when the determinant is `1` on
+the component stabilizer (`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`),
+that is, when `S = SO(2)`. So `P` is orientable exactly when its total space is disconnected, and
+its orientation character is nontrivial exactly when its total space is connected
+(`exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace`, in the namespace
+`TauCeti.Examples.OrthogonalTwo`).
+
+* **Connected total space**, that is, nontrivial orientation character:
   `S = O(2)`, and `I_P` is the centre `{±1}` of `O(2)`, a group with two elements
   (`exists_mem_gaugeIneffectiveKernel_apply_eq_iff_of_preconnectedSpace`, in the namespace
   `TauCeti.Examples.OrthogonalTwo`, and
@@ -62,8 +69,9 @@ character of `P` is nontrivial; this reformulation is not formalized here.
   contains no nonconstant one-parameter group `exp(t ξ)`
   (`forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_eq_zero_of_preconnectedSpace`, in
   the namespace `TauCeti.Examples.OrthogonalTwo`).
-* **Disconnected total space**, such as for the trivial bundle `B × O(2)`: `S = SO(2)`, and `I_P`
-  is `SO(2)` (`TauCeti.Examples.OrthogonalTwo.gaugeIneffectiveKernelEquivOfNotPreconnectedSpace`),
+* **Disconnected total space**, that is, an orientable bundle such as the trivial bundle
+  `B × O(2)`: `S = SO(2)`, and `I_P` is `SO(2)`
+  (`TauCeti.Examples.OrthogonalTwo.gaugeIneffectiveKernelEquivOfNotPreconnectedSpace`),
   its values at `x₀` being the rotations
   (`exists_mem_gaugeIneffectiveKernel_apply_eq_iff_of_not_preconnectedSpace`, in the namespace
   `TauCeti.Examples.OrthogonalTwo`). Every vector of `𝔬(2)` is the value at `x₀` of a locally
@@ -170,6 +178,38 @@ theorem centralizer_componentStabilizer_of_not_preconnectedSpace
   exact SetLike.ext fun c ↦
     GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.trans
       GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.symm
+
+/-- **An `O(2)`-bundle over a connected base is orientable exactly when its total space is
+disconnected.** An orientation is a locally constant `ε : P → ℝˣ` with `ε(y · g) = ε(y) det g`,
+that is, a trivialization of the orientation character of `P`. Such an `ε` exists exactly when
+the determinant is trivial on the component stabilizer
+(`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`). The component stabilizer
+is `O(2)` for a connected total space, which contains a reflection, and `SO(2)` otherwise
+(`TauCeti.Examples.OrthogonalTwo.coe_componentStabilizer_of_not_preconnectedSpace`). So the
+orientation character of `P` is nontrivial exactly when the total space is connected. -/
+theorem exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace
+    [LocallyConnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)]
+    [Nonempty (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)] :
+    (∃ ε : ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P → ℝˣ, IsLocallyConstant ε ∧
+      ∀ y (g : unitarySubgroup (GL (Fin 2) ℝ)),
+        ε (op g • y) = ε y * GeneralLinearGroup.det (g : GL (Fin 2) ℝ)) ↔
+      ¬PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P) := by
+  obtain ⟨x₀⟩ := ‹Nonempty (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)›
+  refine (MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff
+    (GeneralLinearGroup.det.comp (unitarySubgroup (GL (Fin 2) ℝ)).subtype) x₀).trans
+    ⟨fun hle hP ↦ ?_, fun hP g hg ↦ ?_⟩
+  · -- For a connected total space the reflection `diag(1, -1)`, of determinant `-1`, lies in the
+    -- component stabilizer.
+    have hr := MonoidHom.mem_ker.1 (hle ((componentStabilizer_eq_top_iff x₀).2 hP ▸
+      Subgroup.mem_top (unitarySubgroupUnitsEquiv.symm (orthogonalDiagonalReflection ℝ 1))))
+    have hdet := congrArg Units.val hr
+    norm_num [det_orthogonalDiagonalReflection] at hdet
+  · -- Otherwise the component stabilizer is `SO(2)`, on which the determinant is `1`.
+    have hg' : g ∈ connectedComponent 1 := by
+      rw [← coe_componentStabilizer_of_not_preconnectedSpace hP x₀]
+      exact hg
+    exact MonoidHom.mem_ker.2 (Units.ext (by
+      simpa using GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hg'))
 
 /-- **For a connected total space, `H⁰(𝔷_P) = 0`**: a locally constant section of the adjoint
 bundle vanishes, since its value at a point is fixed by the adjoint action of the component
