@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
@@ -145,12 +146,19 @@ theorem complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodiffe
     (isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection o hkl')]
   generalize isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection o hkl' = h
   have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl' hkl
-  obtain ⟨hP, hP', hQ, hQ'⟩ :=
-    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl' hkl
+  have hP := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M k
+  have hP' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl'
+  have hQ := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M (k + 1)
+  have hQ' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl
   -- The elliptic theory states the result for `Δ_ℂ` written as `d_ℂ d*_ℂ + d*_ℂ d_ℂ`; the
   -- complementarity `h` mentions `Δ_ℂ`, so it is rewritten along with the goal.
   revert h
-  rw [← comp_add_comp_eq_complexifyLinearMap_hodgeLaplacianSection o hkl' hkl]
+  rw [(complexifyLinearMap_hodgeLaplacianSection_add_one_add_one_eq_comp_add_comp o hkl'
+    hkl).trans (add_comm _ _)]
   intro h
   complexified_gram_metrics n M
   have hG := hΔ.groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators

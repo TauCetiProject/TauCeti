@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
+import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative.Complexification
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
@@ -111,6 +111,27 @@ local macro "complexified_gram_metrics " n:term:max M:term:max : tactic => `(tac
   have _ (j : ℕ) := (gramMetric (n := $n) $M j).continuousFiberNorm_complexification))
 
 section Ends
+
+omit [T2Space M] [CompactSpace M] in
+/-- The zero operator on the smooth sections of `ℂ ⊗ Λʲ T*M`, read with the complexified Gram
+metric, is formally self-adjoint for every measure. -/
+private theorem integral_inner_zero_complexifiedGramMetric {_ : MeasurableSpace M} (μ : Measure M)
+    (j : ℕ) :
+    letI := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
+    letI := (gramMetric (n := n) M j).complexificationInnerProductSpace
+    ∀ u v, ∫ x, ⟪(0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) u x, v x⟫_ℂ ∂μ =
+        ∫ x, ⟪u x, (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) v x⟫_ℂ ∂μ := by
+  intro u v
+  let := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
+  let := (gramMetric (n := n) M j).complexificationInnerProductSpace
+  simp only [LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+  exact integral_congr_ae (.of_forall fun x ↦ (inner_zero_left _).trans (inner_zero_right _).symm)
 
 /-- The elliptic-complex form of
 `TauCeti.exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_mextDerivSection`. -/

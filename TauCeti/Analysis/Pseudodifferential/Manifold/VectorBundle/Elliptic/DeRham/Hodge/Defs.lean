@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
@@ -89,19 +87,6 @@ abbrev gramMetric (j : ℕ) :
       (fun x : M ↦ TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ) :=
   alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (fun x : M ↦ TangentSpace I₀ x) ∞ j
 
-omit [T2Space M] [CompactSpace M] in
-/-- Strictly between degree `0` and the top degree, the complexified Hodge Laplacian is
-`d_ℂ d*_ℂ + d*_ℂ d_ℂ`. -/
-theorem comp_add_comp_eq_complexifyLinearMap_hodgeLaplacianSection
-    (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
-    complexifyLinearMap (mextDerivSection I₀ M k) ∘ₗ
-        complexifyLinearMap (codifferentialSection o hkl) +
-      complexifyLinearMap (codifferentialSection o hkl') ∘ₗ
-        complexifyLinearMap (mextDerivSection I₀ M (k + 1)) =
-      complexifyLinearMap (hodgeLaplacianSection o hkl) := by
-  rw [complexifyLinearMap_hodgeLaplacianSection_add_one_add_one_eq_comp_add_comp o hkl hkl']
-  exact add_comm _ _
-
 omit [CompactSpace M] in
 /-- The Laplacian `d_ℂ d*_ℂ + d*_ℂ d_ℂ` of the complexified de Rham complex at `ℂ ⊗ Λᵏ⁺¹ T*M`, the
 complexified Hodge Laplacian, is elliptic of order `2 * 1`. -/
@@ -112,71 +97,13 @@ theorem isSectionClassicalElliptic_complexifiedDeRhamLaplacian
           complexifyLinearMap (codifferentialSection o hkl) +
         complexifyLinearMap (codifferentialSection o hkl') ∘ₗ
           complexifyLinearMap (mextDerivSection I₀ M (k + 1))) := by
-  rw [comp_add_comp_eq_complexifyLinearMap_hodgeLaplacianSection o hkl hkl', mul_one]
+  rw [← (complexifyLinearMap_hodgeLaplacianSection_add_one_add_one_eq_comp_add_comp o hkl
+    hkl').trans (add_comm _ _), mul_one]
   exact isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o hkl
-
-omit [CompactSpace M] in
-/-- The operators `d_ℂ` and `d*_ℂ` around `ℂ ⊗ Λᵏ⁺¹ T*M` are classical pseudodifferential operators
-of order `1`. -/
-theorem mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham
-    (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
-    complexifyLinearMap (mextDerivSection I₀ M k) ∈ sectionClassicalPseudodifferentialOperators 1 ∧
-      complexifyLinearMap (codifferentialSection o hkl) ∈
-        sectionClassicalPseudodifferentialOperators 1 ∧
-      complexifyLinearMap (mextDerivSection I₀ M (k + 1)) ∈
-        sectionClassicalPseudodifferentialOperators 1 ∧
-      complexifyLinearMap (codifferentialSection o hkl') ∈
-        sectionClassicalPseudodifferentialOperators 1 :=
-  ⟨complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M k,
-    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl,
-    complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M (k + 1),
-    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
-      hkl'⟩
 
 end Metric
 
-omit [T2Space M] [CompactSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I₀ x)]
-  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : M ↦ TangentSpace I₀ x)] in
-/-- **A complex subspace of complex sections read through real and imaginary parts.** If a smooth
-section of `ℂ ⊗ Λʲ T*M` lies in `K` exactly when its real and imaginary parts, read as smooth
-`j`-forms, lie in `H`, then the complex dimension of `K` is the real dimension of `H`. -/
-theorem finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection {j : ℕ}
-    {K : Submodule ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯}
-    {H : Submodule ℝ (SmoothForm I₀ M ℝ j)}
-    (h : ∀ u, u ∈ K ↔
-      SmoothBundleForm.ofContMDiffSection (realPartLinearMap I₀ _ ∞ _ u) ∈ H ∧
-        SmoothBundleForm.ofContMDiffSection (imaginaryPartLinearMap I₀ _ ∞ _ u) ∈ H) :
-    finrank ℂ K = finrank ℝ H := by
-  set e := SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) j
-  rw [← e.finrank_map_eq]
-  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
-  rw [h, Submodule.mem_map_equiv, Submodule.mem_map_equiv,
-    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
-    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
-
 /-! ### The ends of the complex, with the zero operator as missing neighbour -/
-
-omit [T2Space M] [CompactSpace M] in
-/-- The zero operator on the smooth sections of `ℂ ⊗ Λʲ T*M`, read with the complexified Gram
-metric, is formally self-adjoint for every measure. -/
-theorem integral_inner_zero_complexifiedGramMetric {_ : MeasurableSpace M} (μ : Measure M)
-    (j : ℕ) :
-    letI := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
-    letI := (gramMetric (n := n) M j).complexificationInnerProductSpace
-    ∀ u v, ∫ x, ⟪(0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
-        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
-          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
-            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) u x, v x⟫_ℂ ∂μ =
-        ∫ x, ⟪u x, (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
-          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
-          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
-            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) v x⟫_ℂ ∂μ := by
-  intro u v
-  let := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
-  let := (gramMetric (n := n) M j).complexificationInnerProductSpace
-  simp only [LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
-  exact integral_congr_ae (.of_forall fun x ↦ (inner_zero_left _).trans (inner_zero_right _).symm)
 
 omit [CompactSpace M] in
 /-- On functions, the Laplacian `0 + d*_ℂ d_ℂ` of the complexified de Rham complex, extended by

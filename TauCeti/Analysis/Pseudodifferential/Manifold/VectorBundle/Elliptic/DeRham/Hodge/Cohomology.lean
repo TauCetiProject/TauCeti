@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Green
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
@@ -26,7 +25,9 @@ representative (`TauCeti.sub_complexifiedDeRhamCohomologySuccEquivHarmonic_mk_me
 finite-dimensional (`TauCeti.finiteDimensional_complexifiedDeRhamCohomologySucc`), of the dimension
 of the harmonic sections (`TauCeti.finrank_complexifiedDeRhamCohomologySucc`).
 
-The setting and the Hodge decomposition are in
+The setting is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs`, and the
+Hodge decomposition in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Basic`.
 
 ## References
@@ -101,8 +102,14 @@ noncomputable def complexifiedDeRhamCohomologySuccEquivHarmonic (hkl : k + 1 + (
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) := by
   have hkl' : k + 1 + 1 + l = m := by omega
   have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
-  obtain ⟨hP, hP', hQ, hQ'⟩ :=
-    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  have hP := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M k
+  have hP' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl
+  have hQ := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M (k + 1)
+  have hQ' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl'
   complexified_gram_metrics n M
   exact hΔ.kerQuotientRangeEquiv hasSmoothPositiveDensity_riemannianVolume
     (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
@@ -121,8 +128,14 @@ theorem complexifiedDeRhamCohomologySuccEquivHarmonic_symm_apply (hkl : k + 1 + 
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) := by
   have hkl' : k + 1 + 1 + l = m := by omega
   have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
-  obtain ⟨hP, hP', hQ, hQ'⟩ :=
-    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  have hP := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M k
+  have hP' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl
+  have hQ := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M (k + 1)
+  have hQ' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl'
   complexified_gram_metrics n M
   exact hΔ.kerQuotientRangeEquiv_symm_apply hasSmoothPositiveDensity_riemannianVolume
     (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
@@ -144,8 +157,14 @@ theorem sub_complexifiedDeRhamCohomologySuccEquivHarmonic_mk_mem_range (hkl : k 
       LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)) := by
   have hkl' : k + 1 + 1 + l = m := by omega
   have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
-  obtain ⟨hP, hP', hQ, hQ'⟩ :=
-    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  have hP := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M k
+  have hP' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl
+  have hQ := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M (k + 1)
+  have hQ' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl'
   complexified_gram_metrics n M
   exact hΔ.sub_kerQuotientRangeEquiv_mk_mem_range hasSmoothPositiveDensity_riemannianVolume
     (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
@@ -160,8 +179,14 @@ theorem finiteDimensional_complexifiedDeRhamCohomologySucc (hkl : k + 1 + (l + 1
     FiniteDimensional ℂ (complexifiedDeRhamCohomologySucc n M k) := by
   have hkl' : k + 1 + 1 + l = m := by omega
   have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
-  obtain ⟨hP, hP', hQ, hQ'⟩ :=
-    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  have hP := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M k
+  have hP' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl
+  have hQ := complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators
+    (n := n) M (k + 1)
+  have hQ' :=
+    complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hkl'
   complexified_gram_metrics n M
   exact hΔ.finiteDimensional_ker_quotient_range hasSmoothPositiveDensity_riemannianVolume
     (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
