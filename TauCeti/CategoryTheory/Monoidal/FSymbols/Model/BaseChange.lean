@@ -150,8 +150,8 @@ theorem mapFunctor_full_iff (f : R →+* S) :
   let i : (simple P N.unit).basis N.unit := default
   exact congr_apply hg N.unit i i
 
-/-- A ring isomorphism induces an equivalence of the underlying model categories. This uses the
-entrywise base change functor, so its forward map is the specified coefficient isomorphism. -/
+/-- A ring isomorphism induces an equivalence of the underlying model categories. Its forward
+functor is the entrywise base change functor `mapFunctor P f.toRingHom`. -/
 def mapEquivalence (f : R ≃+* S) : Model P ≌ Model (P.map f.toRingHom) := by
   letI := mapFunctorFaithful P f.toRingHom f.injective
   letI := mapFunctorFull P f.toRingHom f.surjective

@@ -20,12 +20,12 @@ F-symbols and R-symbols can be transported in two independent directions.
   F-symbols for `N` along `σ` gives F-symbols for `N'` whose entries at `σa, σb, σc, σd` are those
   of the original ones at `a, b, c, d`; likewise for R-symbols. Relabelings of `N` by itself are
   the symmetries of the fusion rules, such as inversion of an abelian group.
-* **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends F-symbols over `R` to
-  F-symbols over `S`, and R-symbols to R-symbols. The inverse laws, the pentagon, the triangle and
-  the hexagons are polynomial identities in the entries, so they are preserved. Base change to a
-  quotient ring is how one reduces a presentation modulo a prime, and base change to an extension
-  can create R-symbols: the F-symbols of `ℤ/2` with `F^{111}_1 = -1` carry no R-symbols over `ℤ`,
-  but carry `R^{11}_0 = ±i` over `ℤ[i]`.
+* **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends pre-F-symbols over
+  `R` to pre-F-symbols over `S`, preserving the inverse laws and the triangle. Base change of
+  F-symbols extends this by preserving the pentagon, and base change of R-symbols also preserves
+  the hexagons. Base change to a quotient ring is how one reduces a presentation modulo a prime,
+  and base change to an extension can create R-symbols: the F-symbols of `ℤ/2` with
+  `F^{111}_1 = -1` carry no R-symbols over `ℤ`, but carry `R^{11}_0 = ±i` over `ℤ[i]`.
 
 ## Main definitions
 
@@ -35,7 +35,9 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
 * `TauCeti.FSymbols.reindex σ P` and `TauCeti.RSymbols.reindex σ Q`: relabeling.
-* `TauCeti.FSymbols.map f P` and `TauCeti.RSymbols.map f Q`: base change.
+* `TauCeti.PreFSymbols.map f P`: base change of pre-F-symbols, preserving the inverse laws and the
+  triangle; `TauCeti.FSymbols.map f P` extends it by preserving the pentagon, and
+  `TauCeti.RSymbols.map f Q` base-changes R-symbols.
 
 ## Main results
 
@@ -44,7 +46,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
-  `TauCeti.FSymbols.map_id` and `TauCeti.FSymbols.map_map`. The corresponding laws
+  `TauCeti.PreFSymbols.map_id`, `TauCeti.PreFSymbols.map_map`, `TauCeti.FSymbols.map_id` and
+  `TauCeti.FSymbols.map_map`. The corresponding laws
   `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`, `TauCeti.RSymbols.map_id`
   and `TauCeti.RSymbols.map_map` are equalities of R-symbols after transport along these
   F-symbol equalities.
