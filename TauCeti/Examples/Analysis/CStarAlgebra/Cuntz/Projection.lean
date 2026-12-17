@@ -34,8 +34,8 @@ theorem cuntzLE_e₁₁_e₂₂ :
 /-- `diag(1, 0)` and `diag(0, 1)` are mutually Cuntz subequivalent in `M₂(ℂ)`. -/
 theorem antisymmRel_cuntzLE_e₁₁_e₂₂ :
     AntisymmRel CuntzLE ⟨matrixUnit (0 : Fin 2) 0, (isStarProjection_matrixUnit 0).nonneg⟩
-      ⟨matrixUnit (1 : Fin 2) 1, (isStarProjection_matrixUnit 1).nonneg⟩ :=
-  antisymmRel_cuntzLE_of_star_mul_self_eq_of_mul_star_self_eq (isStarProjection_matrixUnit 0)
-    (isStarProjection_matrixUnit 1) (v := matrixUnit 1 0) (by simp) (by simp)
+      ⟨matrixUnit (1 : Fin 2) 1, (isStarProjection_matrixUnit 1).nonneg⟩ := by
+  convert antisymmRel_cuntzLE_star_mul_self_mul_star_self (matrixUnit (1 : Fin 2) 0) using 2 <;>
+    simp
 
 end TauCeti.CuntzProjectionExample
