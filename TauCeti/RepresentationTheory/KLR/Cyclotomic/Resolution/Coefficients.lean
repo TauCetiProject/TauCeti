@@ -42,22 +42,6 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   (a n m : ℕ) (h : a + n ≤ m) (β : I →₀ ℕ)
   {b : ℕ} (hb : b + 1 ≤ m) (hab : a + n ≤ b ∨ b + 1 ≤ a) (ν : I →₀ ℕ)
 
-/-- A cyclotomic coefficient whose compression to the block content is zero annihilates
-that content projection. -/
-theorem rightAction_blockContentProjection_eq_zero
-    (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
-    (hz : ((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
-        (isMulCentral_mkAlgHom_contentIdempotent β)) z.unop = 0) :
-    rightAction P Λ a n m h z * blockContentProjection P Λ a n m h β hb hab ν = 0 := by
-  have hzero : CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β) * z.unop = 0 := by
-    simpa only [IsIdempotentElem.val_compressAlgHom, IsIdempotentElem.Corner.val_zero] using
-      congrArg Subtype.val hz
-  rw [blockContentProjection_def, ← mul_assoc, ← map_mul]
-  have hop : z * MulOpposite.op
-      (CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β)) = 0 := by
-    exact MulOpposite.unop_injective hzero
-  rw [hop, map_zero, zero_mul]
-
 /-- Polynomial scalars in the kernel of content compression annihilate the corresponding
 partial cyclotomic content cut. -/
 theorem polynomialRightAction_blockContentProjection_eq_zero
