@@ -231,7 +231,7 @@ private theorem det_mul_colon_mem_newtonEliminatorIdeal [DecidableEq σ] (t : R)
     simpa only [Matrix.mulVec, dotProduct] using hmul
   let v : ι →₀ R := ∑ j : s, Finsupp.single (col j) (MvPolynomial.eval a g * u j)
   have hvK (k : ι) : v k ∈ K := by
-    simp only [v, Finset.sum_apply']
+    simp only [v, sum_apply]
     refine K.sum_mem fun j _ ↦ ?_
     by_cases hkj : col j = k
     · subst hkj; simpa using K.mul_mem_left (MvPolynomial.eval a g) (huK j)

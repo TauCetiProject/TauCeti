@@ -22,7 +22,9 @@ one-sided at the endpoints.
 
 * First order, `w'` `M`-Lipschitz: `‖w u - w s - (u - s) • w' s‖ ≤ M (u - s)² / 2` for `s`, `u`
   in `[a, b]` in either order (`TauCeti.norm_sub_sub_smul_le_of_lipschitzOnWith`). With `u > s`
-  this is the forward Taylor residual, with `u < s` the backward one. Asymptotically, it suffices
+  this is the forward Taylor residual, with `u < s` the backward one, which for `s = t + h`,
+  `u = t` reads `‖w (t + h) - w t - h • w' (t + h)‖ ≤ M h² / 2`
+  (`TauCeti.norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith`). Asymptotically, it suffices
   that `w` be differentiable near `s` with `w' r - w' s = O(r - s)` as `r → s`: then
   `w (s + h) - w s - h • w' s = O(h²)` as `h → 0` (`TauCeti.isBigO_add_sub_sub_smul_sq`).
 * Second order, `w'` with derivative `w''` and `w''` `M`-Lipschitz:
@@ -83,6 +85,20 @@ theorem norm_sub_sub_smul_le_of_lipschitzOnWith
   convert key using 1
   · rw [sub_self, zero_smul, sub_zero, sub_right_comm]
   · norm_num [sq_abs]
+
+/-- **The backward Taylor residual.** If `w` has derivative `w' r` within `[a, b]` at every
+`r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `t` and `t + h` in `[a, b]`,
+`‖w (t + h) - w t - h • w' (t + h)‖ ≤ M h ^ 2 / 2`. -/
+theorem norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith
+    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
+    (hM : LipschitzOnWith M w' (Icc a b)) {t h : ℝ} (ht : t ∈ Icc a b) (hth : t + h ∈ Icc a b) :
+    ‖w (t + h) - w t - h • w' (t + h)‖ ≤ M * h ^ 2 / 2 :=
+  calc ‖w (t + h) - w t - h • w' (t + h)‖ = ‖w t - w (t + h) - (t - (t + h)) • w' (t + h)‖ := by
+        rw [← norm_neg]
+        congr 1
+        module
+    _ ≤ M * (t - (t + h)) ^ 2 / 2 := norm_sub_sub_smul_le_of_lipschitzOnWith hw hM hth ht
+    _ = M * h ^ 2 / 2 := by ring
 
 /-- **The second-order Taylor residual.** If `w` has derivative `w' r` and `w'` has derivative
 `w'' r` within `[a, b]` at every `r ∈ [a, b]`, and `w''` is `M`-Lipschitz on `[a, b]`, then for `s`,

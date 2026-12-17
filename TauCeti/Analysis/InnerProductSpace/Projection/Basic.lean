@@ -14,15 +14,12 @@ import TauCeti.Algebra.Group.Semiconj
 /-!
 # Products and norms of orthogonal projections
 
-For submodules `U` and `V` of an inner product space admitting orthogonal projections `P_U` and
-`P_V`, the two products `P_U P_V` and `P_V P_U` have the same operator norm. Since
-`P_V P_U = (P_U P_V)†`, this is the identity `‖T‖ = ‖T†‖`, stated here without any completeness
-hypothesis on the ambient space, where the adjoint of a bounded operator need not exist.
+Orthogonal projections onto submodules `U`, `V` satisfy `‖P_U P_V‖ = ‖P_V P_U‖` by the adjoint
+identity `‖T†‖ = ‖T‖`, without assuming completeness of the ambient inner product space.
 
-A linear map `T P_U` that factors through the projection onto `U` has rank at most `rank U`, hence
-at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the same finite
-dimension, `U ⊓ Vᗮ` and `V ⊓ Uᗮ` have the same dimension. The orthogonal complement of a nonzero
-vector has codimension one.
+Composing a linear map with `P_U` bounds its rank by `rank U`. Equal-dimensional finite subspaces
+satisfy `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)`. The orthogonal complement of a nonzero vector has
+codimension one.
 
 The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`.
 
@@ -609,7 +606,7 @@ theorem span_range_starProjection_orthogonal_basis_succ
   set t := b.repr w 0 / b.repr v 0
   -- `w - t • v` has zeroth coordinate zero, so it is a combination of the other basis vectors.
   have h0 : b.repr (w - t • v) 0 = 0 := by
-    simp only [map_sub, map_smul, Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply,
+    simp only [map_sub, map_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
       Pi.smul_apply, smul_eq_mul, t]
     field_simp
     ring
@@ -739,8 +736,7 @@ section Commute
 theorem apply_starProjection_eq_of_forall_mem_orthogonal
     {F : Type*} [AddZeroClass F] {G : Type*} [FunLike G E F] [AddHomClass G E F]
     {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] {T : G}
-    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) :
-    T (U.starProjection x) = T x := by
+    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) : T (U.starProjection x) = T x := by
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
 
@@ -762,6 +758,12 @@ theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjec
   ext x
   simpa only [_root_.mul_apply_eq_comp] using
     U.apply_starProjection_eq_of_forall_mem_orthogonal hker x
+
+/-- `T * U.starProjection` vanishes exactly when the bounded operator `T` vanishes on `U`. -/
+theorem mul_starProjection_eq_zero_iff {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
+    {T : E →L[𝕜] E} : T * U.starProjection = 0 ↔ ∀ u ∈ U, T u = 0 :=
+  ⟨fun h u hu ↦ by simpa [U.starProjection_eq_self_iff.2 hu] using congr($h u),
+    fun h ↦ ContinuousLinearMap.ext fun x ↦ h _ (U.starProjection_apply_mem x)⟩
 
 /-- An operator into `E` is fixed by left composition with `U.starProjection` exactly when its
 range lies in `U`. -/
@@ -841,8 +843,8 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
     [V.HasOrthogonalProjection] (hV : Module.rank 𝕜 V ≤ n) :
     (T ∘L V.starProjection).rank ≤ n := by
   rw [toLinearMap_comp]
-  exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
-    (by simpa using hV)
+  exact Cardinal.lift_le_natCast_iff.mp <|
+    (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans (by simpa using hV)
 
 /-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
 `r` exactly when `r` fixes `a`: `r * a = a`. -/

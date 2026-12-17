@@ -19,7 +19,7 @@ import Mathlib.Tactic.FieldSimp
   `TauCeti.ButcherTableau.stabilityFunction_heun`).
 * The explicit tableau `TauCeti.ButcherTableau.heunEulerPair.lower`, with `A = (0, 0; 1, 0)` and
   `b = (1, 0)`, has `R z = 1 + z`: the coefficient of `z ^ 2` is `bᵀ A 𝟙 = 0`.
-* The implicit Euler tableau `TauCeti.Examples.ButcherTableau.implicitOne`, with `A = (1)`,
+* The implicit Euler tableau `TauCeti.implicitEuler`, with `A = (1)`,
   `b = (1)`, `c = (1)`, has `R z = 1 / (1 - z)` for `z ≠ 1`, and the junk value `R 1 = 1`, where
   `det (1 - z A) = 0`. On the test equation `y' = λ y` on `ℂ` its step is `y / (1 - h λ)`.
 * The explicit Euler method has `‖R (-i h)‖ ^ 2 = 1 + h ^ 2`, the energy factor of one step on
@@ -51,36 +51,36 @@ theorem stabilityFunction_heunEulerPair_lower (z : ℂ) :
 /-! ### The implicit Euler method -/
 
 /-- For the implicit Euler tableau, `det (1 - z A) = 1 - z`. -/
-theorem det_one_sub_smul_implicitOne (z : ℂ) :
-    (1 - z • implicitOne.A.map ((↑) : ℝ → ℂ)).det = 1 - z := by
+theorem det_one_sub_smul_implicitEuler (z : ℂ) :
+    (1 - z • implicitEuler.A.map ((↑) : ℝ → ℂ)).det = 1 - z := by
   simp [det_unique]
 
 /-- The implicit Euler tableau has `R z = 1 / (1 - z)` for `z ≠ 1`. -/
-theorem stabilityFunction_implicitOne {z : ℂ} (hz : z ≠ 1) :
-    implicitOne.stabilityFunction z = 1 / (1 - z) := by
+theorem stabilityFunction_implicitEuler {z : ℂ} (hz : z ≠ 1) :
+    implicitEuler.stabilityFunction z = 1 / (1 - z) := by
   have hz' : 1 - z ≠ 0 := sub_ne_zero.mpr hz.symm
   rw [stabilityFunction_eq_of_forall_eq (u := fun _ ↦ 1 / (1 - z))
-    (by rwa [det_one_sub_smul_implicitOne]) fun i ↦ by
-      simp only [implicitOne_A, Fin.sum_univ_one, of_apply, cons_val', cons_val_fin_one,
+    (by rwa [det_one_sub_smul_implicitEuler]) fun i ↦ by
+      simp only [implicitEuler_A, Fin.sum_univ_one, of_apply, cons_val', cons_val_fin_one,
         empty_val', Complex.ofReal_one, one_mul]
       field_simp
       ring]
-  simp only [implicitOne_b, Fin.sum_univ_one, cons_val_fin_one, Complex.ofReal_one, one_mul]
+  simp only [implicitEuler_b, Fin.sum_univ_one, cons_val_fin_one, Complex.ofReal_one, one_mul]
   field_simp
   ring
 
 /-- At `z = 1`, where `det (1 - z A) = 0`, the implicit Euler tableau has the junk value
 `R 1 = 1`. -/
-theorem stabilityFunction_implicitOne_one : implicitOne.stabilityFunction 1 = 1 :=
-  stabilityFunction_of_det_eq_zero _ (by rw [det_one_sub_smul_implicitOne, sub_self])
+theorem stabilityFunction_implicitEuler_one : implicitEuler.stabilityFunction 1 = 1 :=
+  stabilityFunction_of_det_eq_zero _ (by rw [det_one_sub_smul_implicitEuler, sub_self])
 
 /-- On the test equation `y' = λ y` on `ℂ` with `h λ ≠ 1`, one step of the implicit Euler method
 is `y / (1 - h λ)`. -/
 example {lam y : ℂ} {t h : ℝ} (hhl : (h : ℂ) * lam ≠ 1) :
-    y + h • implicitOne.increment (fun _ u ↦ lam • u) t y h = y / (1 - h * lam) := by
+    y + h • implicitEuler.increment (fun _ u ↦ lam • u) t y h = y / (1 - h * lam) := by
   rw [add_smul_increment_eq_stabilityFunction_smul
-      (by rw [det_one_sub_smul_implicitOne]; exact sub_ne_zero.mpr hhl.symm),
-    stabilityFunction_implicitOne hhl, smul_eq_mul]
+      (by rw [det_one_sub_smul_implicitEuler]; exact sub_ne_zero.mpr hhl.symm),
+    stabilityFunction_implicitEuler hhl, smul_eq_mul]
   ring
 
 /-! ### The harmonic oscillator -/

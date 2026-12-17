@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Map
+public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Pi
 
@@ -50,6 +51,8 @@ perturbation lemma for complete filtered contractions, where the series need not
   coordinatewise, is complete and separated.
 * `TauCeti.IsCompleteFiltration.comap`: the preimage of a complete filtration under an injection
   whose range contains `F 0` is complete.
+* `TauCeti.IsCompleteFiltration.restrictScalars`: a complete filtration by submodules over a ring
+  stays complete when they are read as submodules over a ring of scalars below it.
 * `TauCeti.isCompleteFiltration_pi`: the filtration of a product `∀ i, E i` by vanishing of the
   coordinates of weight below `n` is complete and separated.
 
@@ -210,6 +213,18 @@ theorem IsCompleteFiltration.comap {N : Type*} [AddCommGroup N] [Module R N]
     refine ⟨u + x 0, fun n ↦ Submodule.mem_comap.2 ?_⟩
     rw [map_sub, map_add, hu, sub_add_cancel]
     exact hL n
+
+variable (R) in
+/-- **Restricting scalars.** A complete separated filtration of an `S`-module by `S`-submodules,
+read as a filtration by `R`-submodules through a scalar tower `R → S → M`, is complete and
+separated. For instance, a complete separated filtration of an `R`-algebra by ideals is one by
+`R`-submodules. -/
+theorem IsCompleteFiltration.restrictScalars {S : Type*} [Ring S] [Module S M] [SMul R S]
+    [IsScalarTower R S M] {F : ℕ → Submodule S M} (hF : IsCompleteFiltration F) :
+    IsCompleteFiltration fun n ↦ (F n).restrictScalars R where
+  antitone _ _ h := Submodule.restrictScalars_mono R (hF.antitone h)
+  eq_zero_of_forall_mem := hF.eq_zero_of_forall_mem
+  exists_limit := hF.exists_limit
 
 end TauCeti
 
