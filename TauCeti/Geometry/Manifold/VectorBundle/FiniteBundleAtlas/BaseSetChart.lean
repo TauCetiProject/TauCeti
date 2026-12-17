@@ -94,7 +94,7 @@ theorem dualDensityCenterChart_apply_eq_chart (i : Fin A.n) (x : M) :
 
 /-- The dual-density center chart and the atlas chart have the same inverse function,
 even outside the target of the center chart. -/
-theorem dualDensityCenterChart_symm_apply (i : Fin A.n) (y : E) :
+@[simp] theorem dualDensityCenterChart_symm_apply (i : Fin A.n) (y : E) :
     (A.dualDensityCenterChart i).symm y = (A.chart i).symm y := by
   rw [dualDensityCenterChart, coe_baseSetChart_symm, extChartAt_model_symm_eq_chartAt_symm, chart]
 
