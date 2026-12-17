@@ -42,11 +42,7 @@ theorem lipschitzWith_of_tendsto {ι X M : Type*} [PseudoMetricSpace X] [PseudoE
   have hxy_top : edist x y ≠ ⊤ := edist_ne_top x y
   have hright : Tendsto (fun i => (l i : ℝ≥0∞) * edist x y) F
       (𝓝 ((L : ℝ≥0∞) * edist x y)) :=
-    ENNReal.Tendsto.mul (ENNReal.continuous_coe.tendsto L |>.comp hl_tendsto)
-      (by
-        by_cases hL : L = 0
-        · exact Or.inr hxy_top
-        · exact Or.inl (ENNReal.coe_ne_zero.mpr hL))
+    ENNReal.Tendsto.mul (ENNReal.continuous_coe.tendsto L |>.comp hl_tendsto) (Or.inr hxy_top)
       tendsto_const_nhds
       (Or.inr ENNReal.coe_ne_top)
   refine le_of_tendsto_of_tendsto hleft hright (Eventually.of_forall fun i => ?_)

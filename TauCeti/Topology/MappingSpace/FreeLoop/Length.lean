@@ -95,8 +95,9 @@ private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
     have hscale : LipschitzOnWith Lnn (fun t : I => L * (t : ℝ)) univ := by
       rw [lipschitzOnWith_iff_dist_le_mul]
       intro s _ t _
-      rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hLnonneg,
-        hLnn]
+      have hdist : dist (L * (s : ℝ)) (L * (t : ℝ)) = L * dist (s : ℝ) (t : ℝ) := by
+        rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hLnonneg]
+      rw [hdist, Subtype.dist_eq, hLnn]
     have hmaps : MapsTo (fun t : I => L * (t : ℝ)) univ (Icc 0 L) := by
       intro t _
       constructor

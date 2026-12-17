@@ -302,12 +302,6 @@ theorem circleMapHomeomorphClosedUnitPath_const (q : Q) :
       ⟨ContinuousMap.const I q, rfl⟩ :=
   Subtype.ext (ContinuousMap.ext fun _ ↦ circleMapHomeomorphClosedUnitPath_apply _ _)
 
-@[simp]
-theorem circleMapHomeomorphClosedUnitPath_symm_const (q : Q) :
-    circleMapHomeomorphClosedUnitPath.symm ⟨ContinuousMap.const I q, rfl⟩ =
-      ContinuousMap.const Circle q :=
-  circleMapHomeomorphClosedUnitPath.injective (by simp)
-
 /-- The free loop associated with a closed unit-interval path. -/
 noncomputable def mkLoop (p : C(I, Q)) (hp : p 0 = p 1) : C(Circle, Q) :=
   circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩
@@ -335,7 +329,9 @@ lemma mkLoop_def (p : C(I, Q)) (hp : p 0 = p 1) :
       (by simp : (ContinuousMap.const I q) 0 = (ContinuousMap.const I q) 1) =
       ContinuousMap.const Circle q := by
   rw [mkLoop_def]
-  exact circleMapHomeomorphClosedUnitPath_symm_const q
+  apply circleMapHomeomorphClosedUnitPath.injective
+  rw [circleMapHomeomorphClosedUnitPath.apply_symm_apply]
+  simp
 
 /-- The round trip of `mkLoop` and `circleMapHomeomorphClosedUnitPath`. -/
 @[simp]

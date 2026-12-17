@@ -15,7 +15,6 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Length
-import TauCeti.Geometry.Manifold.Instances.Sphere
 
 /-!
 # Existence of a shortest loop in a free homotopy class
