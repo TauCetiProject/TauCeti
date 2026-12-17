@@ -26,13 +26,11 @@ The file also describes two maps between submodule lattices: the inverse of the 
 isomorphism `Submodule.mapIic` is the inverse image along the inclusion, and an injective map
 restricted to `B` carries the trace `A.comap B.subtype` of `A` in `B` onto the trace of `A.map f`
 in `B.map f`. The subquotient identifications in
-`TauCeti/Algebra/Module/Submodule/Quotient/Basic.lean` use both.
-An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
-lies in `p` (`Submodule.mem_submoduleOf`). For a surjective semilinear map, inverse image
-identifies the target's submodules with the source's submodules containing the kernel, including
-when the scalar homomorphism is a surjection rather than an isomorphism. For a scalar tower
-`k`-`A`-`M` and any `k`-submodule `I` of `A`, every `A`-linear map sends the scalar product `I • ⊤`
-into `I • ⊤` (`Submodule.map_mem_smul_top`).
+`TauCeti/Algebra/Module/Submodule/Quotient/Basic.lean` use both. For a surjective semilinear map,
+inverse image identifies the target's submodules with the source's submodules containing the
+kernel, including when the scalar homomorphism is a surjection rather than an isomorphism. For a
+scalar tower `k`-`A`-`M` and any `k`-submodule `I` of `A`, every `A`-linear map sends the scalar
+product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
 
 ## Main results
 
@@ -56,8 +54,7 @@ into `I • ⊤` (`Submodule.map_mem_smul_top`).
   an eigenvector with a unit eigenvalue onto itself.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
-* `Submodule.mem_submoduleOf`: membership in the trace `p.submoduleOf q` is membership of the
-  underlying vector in `p`.
+* `Submodule.isAtom_map_subtype_iff`: the inclusion of a submodule preserves and reflects atoms.
 * `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
   maps a vector into `q` precisely when the vector lies in `p`.
 * `LinearEquiv.map_comap_subtype_ofSubmodules`: a semilinear equivalence restricted to `p` and
@@ -114,11 +111,12 @@ theorem mapIic_symm_apply (p : Submodule R M) (N : Set.Iic p) :
     p.mapIic.symm N = (N : Submodule R M).comap p.subtype :=
   rfl
 
-/-- Membership in the trace `p.submoduleOf q` of `p` in `q` is membership of the underlying vector
-in `p`. Mathlib's `Submodule.submoduleOf` is a comap along `q.subtype`, so this holds by
-definition. -/
-theorem mem_submoduleOf {p q : Submodule R M} {x : q} : x ∈ p.submoduleOf q ↔ (x : M) ∈ p :=
-  Iff.rfl
+/-- A submodule of `P` is an atom precisely when its image in the ambient module is an atom. -/
+@[simp]
+theorem isAtom_map_subtype_iff {P : Submodule R M} (W : Submodule R P) :
+    IsAtom (W.map P.subtype) ↔ IsAtom W := by
+  rw [← coe_mapIic_apply, ← P.mapIic.isAtom_iff W]
+  exact ⟨fun h ↦ h.Iic (P.mapIic W).property, IsAtom.of_isAtom_coe_Iic⟩
 
 section Equiv
 

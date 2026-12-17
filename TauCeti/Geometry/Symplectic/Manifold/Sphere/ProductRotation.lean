@@ -65,6 +65,8 @@ Conjugating a product rotation by the swap exchanges its two factors
 
 ## Main results
 
+* `TauCeti.moebiusProdHom_injective`: a pair of Möbius transformations is determined by its
+  product transformation.
 * `TauCeti.pullback_moebiusProdHom_ofComplexManifold_prod`: the product Möbius transformations
   preserve the product complex structure `J₀ = i × i`.
 * `TauCeti.moebiusProdHom_mem_diffeomorphStabilizer_iff`: the product Möbius transformations
@@ -114,6 +116,15 @@ theorem moebiusProdHom_apply (g : PSL(2, ℂ) × PSL(2, ℂ)) :
 theorem moebiusProdHom_apply_apply (g : PSL(2, ℂ) × PSL(2, ℂ)) (x : OnePoint ℂ × OnePoint ℂ) :
     moebiusProdHom g x = (g.1 • x.1, g.2 • x.2) :=
   Diffeomorph.prodSMulContinuousMonoidHom_apply_apply g x
+
+/-- **The product Möbius transformations are faithful**: `PSL(2, ℂ)` acts faithfully on the
+Riemann sphere, so a pair of Möbius transformations is determined by its product transformation. -/
+theorem moebiusProdHom_injective : Function.Injective moebiusProdHom := by
+  intro g g' h
+  refine Prod.ext (eq_of_smul_eq_smul fun z : OnePoint ℂ ↦ ?_)
+    (eq_of_smul_eq_smul fun w : OnePoint ℂ ↦ ?_)
+  · simpa using congrArg Prod.fst (DFunLike.congr_fun h (z, z))
+  · simpa using congrArg Prod.snd (DFunLike.congr_fun h (w, w))
 
 /-- **The product Möbius transformations preserve the product complex structure.** Pulling the
 product `J₀ = i × i` of the complex structures of the two Riemann spheres back along the product

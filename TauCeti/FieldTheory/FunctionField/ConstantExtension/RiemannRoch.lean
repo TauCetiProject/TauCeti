@@ -112,7 +112,7 @@ theorem repr_constantBasis_mem_riemannRochSpace (hex : IsIntegrallyClosedIn k F)
     rw [Divisor.coeff_conorm, hP'] at hord
     linarith
   have hrepr := (Place.isIntegralBasis_constantBasis hex h b P).isIntegral_iff_repr_mem.1 hint i
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, ← hx, Place.mem_integers_iff_ord_nonneg,
+  rw [map_smul, smul_apply, smul_eq_mul, ← hx, Place.mem_integers_iff_ord_nonneg,
     P.ord_mul hs0 hx0, hs] at hrepr
   linarith
 

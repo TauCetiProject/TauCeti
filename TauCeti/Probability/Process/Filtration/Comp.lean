@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Stopping
-import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Sampling a filtration
@@ -64,7 +63,7 @@ filtration. -/
 instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ] (c : NNReal) :
     SigmaFiniteFiltration (c • μ) ℱ where
   SigmaFinite i := by
-    rw [Measure.trim_smul]
+    rw [trim_smul]
     infer_instance
 
 /-- If the trim at time `n` is sigma-finite, sampling at times at least `n` gives a sigma-finite
