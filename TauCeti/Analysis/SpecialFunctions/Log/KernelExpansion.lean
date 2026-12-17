@@ -78,7 +78,7 @@ theorem abs_log_sub_sub_taylor_le {x x₀ y ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ :
       = |-log (1 - q) - ∑ l ∈ Finset.Icc 1 n, q ^ l / (l : ℝ)| := by congr 1; ring
     _ ≤ |q| ^ (n + 1) / ((n + 1) * (1 - |q|)) := hbound
     _ ≤ ρ ^ (n + 1) / ((n + 1) * (1 - ρ)) := by gcongr
-    _ = ρ ^ (n + 1) / ((n + 1 : ℕ) * (1 - ρ)) := by push_cast; rfl
+    _ = ρ ^ (n + 1) / ((n + 1 : ℕ) * (1 - ρ)) := by rw [Nat.cast_add_one]
 
 /-- **The logarithmic kernel on separated intervals.** For `x ∈ [a, b]` and `y ≥ c > b`, with
 `x₀ = (a + b) / 2`, `η = (b - a) / (c - b)` and `r ≥ 1`, the Taylor expansion of `log (y - x)` in

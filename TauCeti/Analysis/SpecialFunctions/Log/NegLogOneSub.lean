@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Taylor
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -233,32 +233,33 @@ theorem neg_log_one_sub_sub_sum_Icc_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 
 theorem abs_neg_log_one_sub_sub_sum_Icc_le_div {x : ℝ} (hx : |x| < 1) (n : ℕ) :
     |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| ≤
       |x| ^ (n + 1) / ((n + 1) * (1 - |x|)) := by
-  -- This is Mathlib's bound for the complex logarithm at `-x`, read along the reals.
-  have hz : ‖-(x : ℂ)‖ < 1 := by rwa [norm_neg, Complex.norm_real]
-  have h := Complex.norm_log_sub_logTaylor_le n hz
-  have hsum : ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ) =
-      ∑ i ∈ Finset.range n, x ^ (i + 1) / ((i : ℝ) + 1) := by
-    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [add_comm 1 i, Nat.cast_add, Nat.cast_one]
-  have hcast : Complex.log (1 + -(x : ℂ)) - Complex.logTaylor (n + 1) (-x) =
-      ((-(-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)) : ℝ) : ℂ) := by
-    rw [sub_eq_add_neg, Complex.neg_logTaylor_succ_neg_eq_sum, hsum]
-    push_cast [Complex.ofReal_log (sub_nonneg.2 (abs_lt.1 hx).2.le)]
-    ring_nf
-  rw [hcast, norm_neg, Complex.norm_real, Complex.norm_real, norm_neg, norm_eq_abs,
-    norm_eq_abs] at h
-  exact h.trans_eq (by rw [← div_eq_mul_inv, div_div, mul_comm (1 - |x|)])
+  -- This is the bound `Complex.norm_log_one_sub_inv_sub_sum_Icc_le` read along the reals.
+  have h := Complex.norm_log_one_sub_inv_sub_sum_Icc_le n (z := (x : ℂ))
+    (by rwa [Complex.norm_real, Real.norm_eq_abs])
+  have hlog : Complex.log (1 - (x : ℂ))⁻¹ = ((-log (1 - x) : ℝ) : ℂ) := by
+    rw [← Real.log_inv, Complex.ofReal_log (inv_nonneg.2 (sub_nonneg.2 (abs_lt.1 hx).2.le)),
+      Complex.ofReal_inv, Complex.ofReal_sub, Complex.ofReal_one]
+  have hcast : Complex.log (1 - (x : ℂ))⁻¹ - ∑ j ∈ Finset.Icc 1 n, (x : ℂ) ^ j / j =
+      ((-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ) : ℝ) : ℂ) := by
+    rw [hlog]
+    push_cast
+    ring
+  simp only [hcast, Complex.norm_real, Real.norm_eq_abs] at h
+  exact h.trans_eq (by rw [div_mul_eq_div_div_swap]; ring)
 
 /-- For `|x| ≤ 1 / 2`, the truncated power-series remainder of `-log (1 - x)` has absolute value at
 most `2 |x| ^ (n + 1)`. -/
 theorem abs_neg_log_one_sub_sub_sum_Icc_le {x : ℝ} (hx : |x| ≤ 1 / 2) (n : ℕ) :
     |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| ≤ 2 * |x| ^ (n + 1) := by
   refine (abs_neg_log_one_sub_sub_sum_Icc_le_div (hx.trans_lt (by norm_num)) n).trans ?_
-  have h : 1 ≤ ((n + 1) * (1 - |x|)) * 2 := by
-    nlinarith [mul_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ n) (by linarith : 0 ≤ 1 - |x|)]
+  -- The denominator `(n + 1) (1 - |x|)` is at least `1 / 2`.
+  have h : 1 / 2 ≤ ((n : ℝ) + 1) * (1 - |x|) := by
+    calc (1 / 2 : ℝ) ≤ 1 - |x| := by linarith
+      _ ≤ ((n : ℝ) + 1) * (1 - |x|) :=
+        le_mul_of_one_le_left (by linarith) (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
   rw [div_le_iff₀ (by linarith)]
-  nlinarith [pow_nonneg (abs_nonneg x) (n + 1)]
+  calc |x| ^ (n + 1) = 2 * |x| ^ (n + 1) * (1 / 2) := by ring
+    _ ≤ 2 * |x| ^ (n + 1) * (((n : ℝ) + 1) * (1 - |x|)) := by gcongr
 
 /-- For `1 < x`, the truncated harmonic power-series remainder
 `-log (1 - x⁻¹) - ∑_{1 ≤ k ≤ n} 1 / (k x ^ k)` is nonnegative. -/
