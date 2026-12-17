@@ -160,6 +160,7 @@ instance (f : R →+* S) : (mapFunctor P f).Additive where
     exact map_add f _ _
 
 /-- Base change is semilinear on morphisms with respect to its ring homomorphism. -/
+@[simp]
 theorem mapFunctor_map_smul (f : R →+* S) {X Y : Model P} (r : R) (g : X ⟶ Y) :
     (mapFunctor P f).map (r • g) = f r • (mapFunctor P f).map g := by
   ext a i j
