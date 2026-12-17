@@ -323,19 +323,6 @@ theorem Base.card_orbitIndices_eq_two_and_orbitSum_eq_typeAFoldAxis (i : Fin n) 
   obtain ⟨hcard, hsum⟩ := interval_pair hrev he hac hne
   exact ⟨hcard, hsum.trans (by rw [chord_middle, sub_zero, typeAFoldAxis])⟩
 
-include hrev he in
-/-- Each short positive coordinate vector admits a fixed positive lift and a positive lift
-with a two-element orbit. Both orbits sum to the same vector. -/
-theorem Base.exists_isPos_orbitSum_eq_typeAFoldAxis (i : Fin n) :
-    (∃ r, b.IsPos r ∧ σ.indexEquiv r = r ∧ P.orbitSum σ r = b.typeAFoldAxis e i) ∧
-    (∃ r, b.IsPos r ∧ (P.orbitIndices σ r).card = 2 ∧
-      P.orbitSum σ r = b.typeAFoldAxis e i) := by
-  obtain ⟨hfix, hroot⟩ := indexEquiv_eq_self_and_orbitSum_eq_typeAFoldAxis hrev he i
-  obtain ⟨hcard, hsum⟩ := card_orbitIndices_eq_two_and_orbitSum_eq_typeAFoldAxis hrev he i
-  have hpos (p : PositiveInterval (2 * n + 1)) : b.IsPos (typeAPosRootEquiv he p) :=
-    (mem_posRoots P b _).mp ((mem_posRootsFinset P b _).mp (typeAPosRootEquiv he p).property)
-  exact ⟨⟨_, hpos _, hfix, hroot⟩, ⟨_, hpos _, hcard, hsum⟩⟩
-
 include hrev in
 private theorem orbitSum_interval_cases {a c : Fin (2 * n + 1)} (hac : a < c) :
     let x := P.orbitSum σ (typeAPosRootEquiv he ⟨(a, c), hac⟩)
@@ -378,15 +365,15 @@ theorem Base.exists_isPos_orbitSum_eq_iff_of_evenTypeA {x : M} :
     have hrp : (typeAPosRootEquiv he ⟨(a, c), hac⟩ : ι) = r := congrArg Subtype.val hp
     rw [← hrp]
     exact orbitSum_interval_cases hrev he hac
+  have hpos (r : posRootsFinset P b) : b.IsPos r :=
+    (mem_posRoots P b _).mp ((mem_posRootsFinset P b _).mp r.property)
   rintro ⟨i, rfl | ⟨j, hij, h⟩⟩
-  · obtain ⟨r, hr, -, hs⟩ := (exists_isPos_orbitSum_eq_typeAFoldAxis hrev he i).1
-    exact ⟨r, hr, hs⟩
+  · exact ⟨_, hpos _, (indexEquiv_eq_self_and_orbitSum_eq_typeAFoldAxis hrev he i).2⟩
   let a : Fin (2 * n + 1) := i.castLE (by omega)
   let c : Fin (2 * n + 1) := j.castLE (by omega)
   have lift (z : Fin (2 * n + 1)) (haz : a < z) (hne : z ≠ a.rev)
       (hx : x = chord e a - chord e z) : ∃ r, b.IsPos r ∧ P.orbitSum σ r = x := by
-    refine ⟨typeAPosRootEquiv he ⟨(a, z), haz⟩, ?_, (interval_pair hrev he haz hne).2.trans hx.symm⟩
-    exact (mem_posRoots P b _).mp ((mem_posRootsFinset P b _).mp (Subtype.property _))
+    exact ⟨_, hpos _, (interval_pair hrev he haz hne).2.trans hx.symm⟩
   have hac : a < c := hij
   have hca : c < a.rev := by simp only [a, c, Fin.lt_def, Fin.val_rev, Fin.val_castLE]; omega
   rcases h with rfl | rfl
