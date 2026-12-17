@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
