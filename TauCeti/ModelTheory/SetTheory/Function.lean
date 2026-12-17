@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.ModelTheory.Definability
 public import Mathlib.SetTheory.ZFC.Cardinal
 public import TauCeti.ModelTheory.SetTheory.Pair
 
@@ -36,10 +37,13 @@ injection in the universe of sets need not belong to `M`.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
   comparison with cardinalities.
+* `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
+  natural number.
 * `FirstOrder.Language.set.isFuncFormula`, `FirstOrder.Language.set.isInjFuncFormula`,
   `FirstOrder.Language.set.isSurjFuncFormula`: the formulas.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
   `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
+* `ZFSet.IsTransitive.definable_isInjFunc`: hence injections are definable over a transitive set.
 
 ## References
 
@@ -175,6 +179,17 @@ theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ c
     obtain ⟨rfl, hcb'⟩ := pair_injective hc'
     exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
 
+/-- A set is finite exactly when it injects into a natural number, written as a von Neumann
+ordinal. -/
+theorem finite_coe_iff_exists_isInjFunc :
+    (x : Set ZFSet.{u}).Finite ↔ ∃ n : ℕ, ∃ f, IsInjFunc x (n : Ordinal.{u}).toZFSet f := by
+  simp only [exists_isInjFunc_iff_card_le, Ordinal.card_toZFSet, Ordinal.card_nat]
+  rw [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
+    lift_lt_aleph0]
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt natCast_lt_aleph0⟩
+  obtain ⟨n, hn⟩ := lt_aleph0.1 h
+  exact ⟨n, hn.le⟩
+
 end ZFSet
 
 namespace FirstOrder
@@ -266,5 +281,16 @@ theorem IsTransitive.realize_isSurjFuncFormula (hM : M.IsTransitive) (v : Fin 3 
   simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
     Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 1).prop,
     hM.exists_mem_mem_and_iff_exists_mem (v 0).prop]
+
+/-- In a transitive set `M`, the condition that `f` is the graph of an injective function from `x`
+to `y`, between entries of a tuple of elements of `M`, is definable over `M`. -/
+theorem IsTransitive.definable_isInjFunc (hM : M.IsTransitive) {α : Type*} (A : Set M)
+    (i j k : α) :
+    A.Definable Language.set
+      {v : α → M | IsInjFunc (v i : ZFSet.{u}) (v j : ZFSet.{u}) (v k : ZFSet.{u})} := by
+  refine (Set.empty_definable_iff.2 ⟨set.isInjFuncFormula.relabel ![i, j, k], ?_⟩).mono
+    (Set.empty_subset A)
+  ext v
+  simp [Formula.realize_relabel, hM.realize_isInjFuncFormula]
 
 end ZFSet
