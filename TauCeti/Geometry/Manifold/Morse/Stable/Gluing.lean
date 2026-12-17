@@ -51,7 +51,8 @@ collar of the compactified space of trajectories from `p` to `r` along its face 
 broken once at `x`. When `ind p = ind x + 1 = ind r + 2` the ball is a point, and the orbits form a
 half-open arc whose closure adds exactly the broken trajectory and is homeomorphic to a closed
 interval: the local model at the broken trajectories of the compactified space of index-two
-trajectories. Assembling these local models into a manifold with corners is not done here.
+trajectories. The charts of the compactified spaces of trajectories deduced from these local models
+are in `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Chart`.
 
 ## Main results
 
@@ -187,10 +188,8 @@ theorem continuousAt_splitQuadraticFlow_splitEntryTime (φ : MorseChart E f x) {
         (φ.splitCoord (φ.coord (φ.toChart w))))
       w := by
   have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
-  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
-    simp only [splitEntryTime_def]
-    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).log
-      (div_pos (norm_pos_iff.2 hu) hε).ne'
+  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w :=
+    (continuousAt_splitEntryTime hε.ne' hu).tendsto.comp hΦ
   exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
     splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 
@@ -206,10 +205,8 @@ theorem continuousAt_splitQuadraticFlow_splitExitTime (φ : MorseChart E f x) {�
         (φ.splitCoord (φ.coord (φ.toChart w))))
       w := by
   have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
-  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
-    simp only [splitExitTime_def]
-    exact (continuousAt_const.div ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ)
-      (norm_pos_iff.2 hv).ne').log (div_pos hε (norm_pos_iff.2 hv)).ne'
+  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w :=
+    (continuousAt_splitExitTime hε.ne' hv).tendsto.comp hΦ
   exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
     splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 
@@ -424,8 +421,9 @@ ball `S` of parameters `(s, t)`:
   `splitGluingPairs ε r₀ (g (s, ·)) (k (t, ·))` of entrance and exit points joined by the model
   passage map is homeomorphic to `[0, r₀] × S`,
   with the gluing coordinate `‖v‖ / ε` of the entrance point as first inverse coordinate, a pair of
-  the arc of `(s, t)` at positive gluing coordinate, and the broken pair
-  `((g (s, 0), 0), (0, k (t, 0)))` at gluing coordinate `0`;
+  the arc of `(s, t)` at positive gluing coordinate, the parameter `(s, t)` as second inverse
+  coordinate on that arc, and the broken pair `((g (s, 0), 0), (0, k (t, 0)))` at gluing
+  coordinate `0`;
 * the closure adds exactly these broken pairs;
 * the broken pairs and the pairs on the arcs consist of the entrance point of the model orbit of a
   point of the first level cut in a prescribed neighbourhood `U` of `y₁` and the exit point of the
@@ -475,6 +473,9 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs
             (fun v ↦ g ((q : ℝ × (EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂))).2.1, v))
             (fun u ↦ k ((q : ℝ × (EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂))).2.2, u)))
           ∧
+        (∀ q ∈ closedBall (0 : EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂)) ρ,
+          ∀ w, w.val ∈ splitGluingPairs ε r₀ (fun v ↦ g (q.1, v)) (fun u ↦ k (q.2, u)) →
+            (e.symm w : ℝ × (EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂))).2 = q) ∧
         ∀ q (hq : q ∈ closedBall (0 : EuclideanSpace ℝ (Fin m₁) × EuclideanSpace ℝ (Fin m₂)) ρ),
           (e ⟨(0, q), left_mem_Icc.2 hr₀.le, hq⟩).val =
             (WithLp.toLp 2 (g (q.1, 0), 0), WithLp.toLp 2 (0, k (q.2, 0)))) ∧
@@ -634,7 +635,7 @@ theorem IsMorseSmale.exists_homeomorph_closure_splitGluingPairs {hX : IsAdaptedP
           splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w.2))))
             (φ.splitCoord (φ.coord (φ.toChart w.2)))) ∈ splitGluingPairs ε r₀ g k := by
   -- Take `m₁ = m₂ = 0`, for which the parameter ball is a point.
-  obtain ⟨r₀, ρ, hr₀, hρ, g, k, hg₀, hk₀, ⟨e, hcoord, -, he₀⟩, hcl, -, hpairs, hev⟩ :=
+  obtain ⟨r₀, ρ, hr₀, hρ, g, k, hg₀, hk₀, ⟨e, hcoord, -, -, he₀⟩, hcl, -, hpairs, hev⟩ :=
     h.exists_homeomorph_closure_biUnion_splitGluingPairs (m₁ := 0) (m₂ := 0) hf (by omega)
       (by omega) φ hy₁ hy₁φ hy₂ hy₂φ hloc₁ hloc₂ hε hy₁ε hy₂ε hU hV
   set Z := EuclideanSpace ℝ (Fin 0) × EuclideanSpace ℝ (Fin 0)

@@ -108,18 +108,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The norms of the two split coordinates of a Morse chart are continuous at the points of the
-chart. -/
-private theorem MorseChart.continuousAt_norm_fst_and_norm_snd {q y : M} (φ : MorseChart E f q)
-    (hy : y ∈ φ.toChart.source) :
-    ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖) y ∧
-      ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) y :=
-  ⟨(WithLp.continuous_fst 2 _ _).norm.continuousAt.comp
-      (φ.continuousAt_splitCoord_coord_toChart hy),
-    (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
-      (φ.continuousAt_splitCoord_coord_toChart hy)⟩
-
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **Near a face of a Morse box.** Let `a` and `b` be the norms of the two split coordinates of a
 Morse chart `φ`, in either order, and let `P` hold at the points of the chart in the cube of
@@ -400,7 +388,8 @@ theorem eventually_of_morseBox_entranceFace (hX : IsAdaptedPseudoGradient f X) {
       (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0)) ∧
     Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
       ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₁) (𝓝 0) := by
-  obtain ⟨hfst, hsnd⟩ := φ.continuousAt_norm_fst_and_norm_snd hy₁φ
+  have hfst := φ.continuousAt_norm_fst_splitCoord hy₁φ
+  have hsnd := φ.continuousAt_norm_snd_splitCoord hy₁φ
   have hy₁fst := hfst.tendsto
   have hy₁snd := hsnd.tendsto
   rw [hy₁ε] at hy₁fst
@@ -426,7 +415,8 @@ theorem eventually_of_morseBox_exitFace (hX : IsAdaptedPseudoGradient f X) {q y�
       (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0)) ∧
     Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
       ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₂) (𝓝 0) := by
-  obtain ⟨hfst, hsnd⟩ := φ.continuousAt_norm_fst_and_norm_snd hy₂φ
+  have hfst := φ.continuousAt_norm_fst_splitCoord hy₂φ
+  have hsnd := φ.continuousAt_norm_snd_splitCoord hy₂φ
   have hy₂fst := hfst.tendsto
   have hy₂snd := hsnd.tendsto
   rw [hy₂u, norm_zero] at hy₂fst

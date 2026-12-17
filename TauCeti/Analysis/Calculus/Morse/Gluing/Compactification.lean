@@ -362,7 +362,8 @@ the family have disjoint entrance discs or disjoint exit discs. Then the closure
 entrance and exit pairs of all members is homeomorphic to `[0, r₀] × S`. The first coordinate of
 the inverse is the gluing parameter, the norm of the expanding entrance coordinate divided by the
 box radius; the parameter `0` gives the broken pairs, and a positive parameter `r` paired with `p`
-gives an unbroken pair of the member `p`.
+gives an unbroken pair of the member `p`, the second coordinate of the inverse being `p` on these
+pairs.
 
 In the gluing of broken trajectories, `p` ranges over pairs of a trajectory into the middle
 critical point and a trajectory out of it. In the split box, this is the model chart from which a
@@ -383,6 +384,7 @@ theorem exists_homeomorph_closure_biUnion_splitGluingPairs [CompleteSpace Eᵤ]
       (∀ x, (e.symm x : ℝ × P).1 = ‖x.val.1.snd‖ / ε) ∧
       (∀ q : (Icc 0 r₀ ×ˢ S : Set (ℝ × P)), 0 < (q : ℝ × P).1 →
         (e q).val ∈ splitGluingPairs ε r₀ (g (q : ℝ × P).2) (k (q : ℝ × P).2)) ∧
+      (∀ p ∈ S, ∀ x, x.val ∈ splitGluingPairs ε r₀ (g p) (k p) → (e.symm x : ℝ × P).2 = p) ∧
       ∀ p (hp : p ∈ S), (e ⟨(0, p), left_mem_Icc.2 hr₀.le, hp⟩).val =
         (WithLp.toLp 2 (g p 0, 0), WithLp.toLp 2 (0, k p 0)) := by
   obtain ⟨F, hF, hFD, himage, hF₀, hnorm, hdisc⟩ :=
@@ -415,10 +417,15 @@ theorem exists_homeomorph_closure_biUnion_splitGluingPairs [CompleteSpace Eᵤ]
   let e := hf.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f ⟨hfinj, hfsurj⟩)
   -- Both `homeoOfEquivCompactToT2` and `Equiv.ofBijective` keep `f` as the forward map.
   have he (q : (Icc 0 r₀ ×ˢ S : Set (ℝ × P))) : (e q).val = F q := rfl
-  refine ⟨e, fun x ↦ ?_, fun q hq ↦ ?_, fun p hp ↦ he _ ▸ hF₀ p hp⟩
+  refine ⟨e, fun x ↦ ?_, fun q hq ↦ ?_, fun p hp x hx ↦ ?_, fun p hp ↦ he _ ▸ hF₀ p hp⟩
   · rw [← e.apply_symm_apply x, he, hnorm _ (e.symm x).property, e.apply_symm_apply]
   · rw [he, ← himage _ q.property.2]
     exact ⟨_, ⟨hq, q.property.1.2⟩, rfl⟩
+  · rw [← himage p hp] at hx
+    obtain ⟨r, hr, hrx⟩ := hx
+    have hmem : (r, p) ∈ Icc 0 r₀ ×ˢ S := ⟨Ioc_subset_Icc_self hr, hp⟩
+    have hx' : x = e ⟨(r, p), hmem⟩ := Subtype.ext hrx.symm
+    rw [hx', e.symm_apply_apply]
 
 /-- The local compactified gluing space is a closed interval. Its inverse gluing coordinate
 is the expanding entrance norm divided by the box radius, and parameter zero is the broken
@@ -434,7 +441,7 @@ theorem exists_homeomorph_closure_splitGluingPairs [CompleteSpace Eᵤ]
       (∀ p, (e.symm p : ℝ) = ‖p.val.1.snd‖ / ε) ∧
       (e ⟨0, by constructor <;> linarith⟩).val =
         (WithLp.toLp 2 (g 0, 0), WithLp.toLp 2 (0, k 0)) := by
-  obtain ⟨e, hcoord, -, he₀⟩ :=
+  obtain ⟨e, hcoord, -, -, he₀⟩ :=
     exists_homeomorph_closure_biUnion_splitGluingPairs (S := (univ : Set Unit))
       (g := fun _ ↦ g) (k := fun _ ↦ k) (fun _ _ ↦ hg) (fun _ _ ↦ hgε) (fun _ _ ↦ hk)
       (fun _ _ ↦ hkε) (fun _ _ ↦ continuousOn_const) (fun _ _ ↦ continuousOn_const) hε hr₀ hr₀₁ hK
@@ -493,6 +500,8 @@ theorem exists_homeomorph_closure_biUnion_splitGluingPairs_prod [CompleteSpace E
         (∀ q : (Icc 0 r₀ ×ˢ closedBall (0 : P × Q) ρ : Set (ℝ × (P × Q))),
           0 < (q : ℝ × (P × Q)).1 → (e q).val ∈ splitGluingPairs ε r₀
             (fun y ↦ g ((q : ℝ × (P × Q)).2.1, y)) (fun x ↦ k ((q : ℝ × (P × Q)).2.2, x))) ∧
+        (∀ p ∈ closedBall (0 : P × Q) ρ, ∀ w, w.val ∈ splitGluingPairs ε r₀
+          (fun y ↦ g (p.1, y)) (fun x ↦ k (p.2, x)) → (e.symm w : ℝ × (P × Q)).2 = p) ∧
         ∀ p (hp : p ∈ closedBall (0 : P × Q) ρ), (e ⟨(0, p), left_mem_Icc.2 hr₀.le, hp⟩).val =
           (WithLp.toLp 2 (g (p.1, 0), 0), WithLp.toLp 2 (0, k (p.2, 0)))) ∧
       closure (⋃ p ∈ closedBall (0 : P × Q) ρ,

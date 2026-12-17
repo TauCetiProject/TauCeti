@@ -47,6 +47,9 @@ stable and unstable manifolds are then studied.
   `TauCeti.MorseChart.continuousAt_toChart_symm_coord_symm_splitCoord_symm`: the split coordinates
   of the points of the chart, and the points of the chart with given split coordinates, depend
   continuously on each other.
+* `TauCeti.MorseChart.continuousAt_norm_fst_splitCoord` and
+  `TauCeti.MorseChart.continuousAt_norm_snd_splitCoord`: the norms of the two split coordinates
+  are continuous on the chart.
 * `TauCeti.MorseChart.max_norm_fst_norm_snd_splitCoord`: the sup norm of the coordinates is the
   larger of the norms of the two factors of the split coordinates.
 * `TauCeti.MorseChart.norm_fst_splitCoord_eq_norm_of_snd_eq_zero`,
@@ -411,6 +414,16 @@ theorem continuousAt_splitCoord_coord_toChart {y : M} (hy : y ∈ φ.toChart.sou
     ContinuousAt (fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))) y :=
   (φ.splitCoordL.continuous.continuousAt.comp (φ.toChart.continuousAt hy)).congr
     (.of_forall fun _ ↦ φ.splitCoordL_apply _)
+
+/-- The norm of the contracting split coordinate is continuous at the points of the chart. -/
+theorem continuousAt_norm_fst_splitCoord {y : M} (hy : y ∈ φ.toChart.source) :
+    ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖) y :=
+  (WithLp.continuous_fst 2 _ _).norm.continuousAt.comp (φ.continuousAt_splitCoord_coord_toChart hy)
+
+/-- The norm of the expanding split coordinate is continuous at the points of the chart. -/
+theorem continuousAt_norm_snd_splitCoord {y : M} (hy : y ∈ φ.toChart.source) :
+    ContinuousAt (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) y :=
+  (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp (φ.continuousAt_splitCoord_coord_toChart hy)
 
 /-- Reading split coordinates back on `M` through a Morse chart is continuous at the coordinates of
 points of the chart. -/

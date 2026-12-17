@@ -69,9 +69,8 @@ hypotheses `hj`, `hιj`, `hU` and `hUι` of
 spaces, and `hUA` follows from the injectivity of concatenation. Of its other hypotheses, the
 charts on the unbroken trajectories hold in every index difference
 (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the charts on the boundary hold in
-index difference at most three, and its collar in index difference at most two. In index difference
-at most two:
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), and the charts on the boundary and
+its collar hold in index difference at most three. In index difference at most two:
 
 * the boundary is empty when `ind x ≤ ind y + 1`
   (`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`, in
@@ -86,12 +85,14 @@ at most two:
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`).
 
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing` puts these together into
-representing chain systems in index difference at most two. In index difference three the boundary
+representing chain systems in index difference at most three. In index difference three the boundary
 is still a manifold at its corners, where two faces meet, charted by the collars of the index-two
 spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The collar of the boundary there, and
-its charts beyond index difference three, come from the gluing of trajectories broken several times
-and are not proved here.
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`), and it is collared, by the gluing of
+trajectories broken twice
+(`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_three`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.TwiceBroken`). The charts and the collar beyond
+index difference three are not proved here.
 
 ## Main results
 

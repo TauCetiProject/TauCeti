@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Basic
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -26,6 +27,13 @@ those. The half-ball `[0, δ) × B(0, δ)` and the corner balls `[0, δ)^ι × B
 `TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall` and
 `TauCeti.Geometry.Manifold.Corners.CornerBall` are the cases where `S` is a closed half-space or
 orthant and `S'` its interior.
+
+Such a map `Ξ` is often obtained by reading a set `G` through a map `Ψ` continuous and injective on
+the closure of `G` in a compact neighbourhood of `y`, with values in a closed set `D`, and
+composing with the inverse of a homeomorphism `e : P ≃ₜ D` from a parameter set. If every small
+parameter is the reading of a point of `G`, then `Ξ = e⁻¹ ∘ Ψ` is continuous and injective on the
+closure of `G` near `y`, and the parameters are realized by points of `G` tending to `y`
+(`TauCeti.exists_chart_closure_of_reading`).
 -/
 
 public section
@@ -107,5 +115,73 @@ theorem exists_homeomorph_of_injOn_of_inter_ball_eq [Zero Y] {S S' : Set Y} (hS 
   refine ⟨O, δ, χ.trans (Homeomorph.setCongr hset), hO, hwO, hON, hδ, fun ρ ↦ ?_⟩
   rw [Homeomorph.trans_apply, Homeomorph.setCongr_apply]
   exact hχ ρ
+
+/-- **A chart of a closure from a reading in a closed set.** Let `Ψ` be continuous and injective on
+the closure of `G ∪ {y}` in a compact neighbourhood `K` of `y`, and let `e : P ≃ₜ D` be a
+homeomorphism onto a closed set with `e z₀ = Ψ y`. If `Ψ` maps the points of `G` near `y` into `D`
+and every `s` near `z₀` along a filter `l` is the parameter `e⁻¹ (Ψ m)` of a point `m` of `G` in
+`K`, then `y` lies in the closure of `G`, and `Ξ = e⁻¹ ∘ Ψ` is a continuous injective map on the
+closure of `G` in an open set `V ∋ y`, as small as we like, and every `s` near `z₀` along `l` is
+the value of `Ξ` at a point of `G` tending to `y` as `s` tends to `z₀`. -/
+theorem exists_chart_closure_of_reading {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] {G K : Set X} {y : X}
+    {Ψ : X → Y} (hK : K ∈ 𝓝 y) (hKc : IsCompact K)
+    (hΨ : ContinuousOn Ψ (closure (insert y G) ∩ K)) (hinj : InjOn Ψ (closure (insert y G) ∩ K))
+    {P : Set Z} {D : Set Y} (hD : IsClosed D) (e : P ≃ₜ D) (z₀ : P) (hz₀ : (e z₀ : Y) = Ψ y)
+    (hGD : ∀ᶠ m in 𝓝 y, m ∈ G → Ψ m ∈ D) {l : Filter Z} [l.NeBot] (hl : l ≤ 𝓝 (z₀ : Z))
+    (hreal : ∀ᶠ s in l, ∃ m ∈ G ∩ K, ∃ hs : s ∈ P, Ψ m = e ⟨s, hs⟩) {W : Set X} (hW : W ∈ 𝓝 y) :
+    y ∈ closure G ∧ ∃ V ⊆ W, IsOpen V ∧ y ∈ V ∧ ∃ Ξ : X → Z,
+      ContinuousOn Ξ (closure G ∩ V) ∧ InjOn Ξ (closure G ∩ V) ∧ Ξ y = z₀ ∧
+      (∀ m ∈ closure G ∩ V, ∃ hm : Ψ m ∈ D, Ξ m = e.symm ⟨Ψ m, hm⟩) ∧
+      ∃ t : Z → X, Tendsto t l (𝓝 y) ∧ ∀ᶠ s in l, t s ∈ G ∧ Ξ (t s) = s := by
+  classical
+  have hyC : y ∈ closure (insert y G) ∩ K := ⟨subset_closure (mem_insert y G), mem_of_mem_nhds hK⟩
+  have : Nonempty X := ⟨y⟩
+  obtain ⟨t, ht⟩ := Filter.skolem.1 hreal
+  -- The points with parameter `s` converge to `y` as `s` tends to `z₀`.
+  have hlP : map (Subtype.val : P → Z) (comap Subtype.val l) = l := by
+    rw [map_comap, Subtype.range_coe, inf_eq_left, le_principal_iff]
+    exact ht.mono fun s hs ↦ hs.2.1
+  have hlim : Tendsto (fun s ↦ Ψ (t s)) l (𝓝 (Ψ y)) := by
+    rw [← hlP, tendsto_map'_iff, ← hz₀]
+    have hle : comap (Subtype.val : P → Z) l ≤ 𝓝 z₀ := by
+      rw [nhds_subtype_eq_comap]
+      exact comap_mono hl
+    refine Tendsto.congr' ?_
+      (((continuous_subtypeVal.comp e.continuous).tendsto z₀).mono_left hle)
+    have h : ∀ᶠ s : P in comap Subtype.val l, t s ∈ G ∩ K ∧ ∃ hs : (s : Z) ∈ P,
+      Ψ (t s) = e ⟨s, hs⟩ := tendsto_comap.eventually ht
+    exact h.mono fun s hs ↦ hs.2.2.symm
+  have hsub : G ∩ K ⊆ closure (insert y G) ∩ K :=
+    inter_subset_inter_left _ ((subset_insert y G).trans subset_closure)
+  have htlim : Tendsto t l (𝓝 y) := (hKc.inter_left isClosed_closure).tendsto_nhds_of_tendsto_comp
+    hΨ hinj (ht.mono fun s hs ↦ hsub hs.1) hyC hlim
+  have hy : y ∈ closure G := mem_closure_of_tendsto htlim (ht.mono fun s hs ↦ hs.1.1)
+  obtain ⟨V, hVK, hV, hyV⟩ := mem_nhds_iff.1 (inter_mem hW (inter_mem hK hGD))
+  have hsub' : closure G ∩ V ⊆ closure (insert y G) ∩ K :=
+    inter_subset_inter (closure_mono (subset_insert y G)) fun m hm ↦ (hVK hm).2.1
+  -- The reading maps the closure of `G` in `V` into the closed set `D`.
+  have hmem : ∀ m ∈ closure G ∩ V, Ψ m ∈ D := fun m hm ↦ by
+    have h := ((hΨ.mono hsub') m hm).mono (inter_subset_inter_left V subset_closure)
+    exact hD.closure_eq ▸ h.mem_closure (hV.closure_inter hm)
+      fun m' hm' ↦ (hVK hm'.2).2.2 hm'.1
+  set Ξ : X → Z := fun m ↦ if hm : Ψ m ∈ D then e.symm ⟨Ψ m, hm⟩ else z₀
+  have hΞ {m : X} (hm : Ψ m ∈ D) : Ξ m = e.symm ⟨Ψ m, hm⟩ := dite_eq_left hm
+  refine ⟨hy, V, fun m hm ↦ (hVK hm).1, hV, hyV, Ξ, ?_, ?_, ?_, fun m hm ↦ ⟨hmem m hm, hΞ _⟩, ?_⟩
+  · rw [continuousOn_iff_continuous_domRestrict]
+    have h : Continuous fun m : ↑(closure G ∩ V) ↦ (e.symm ⟨Ψ m, hmem m m.property⟩ : Z) :=
+      continuous_subtypeVal.comp (e.symm.continuous.comp
+        ((continuousOn_iff_continuous_domRestrict.1 (hΨ.mono hsub')).subtype_mk _))
+    exact h.congr fun m ↦ (hΞ (hmem m m.property)).symm
+  · intro m hm m' hm' hmm'
+    rw [hΞ (hmem m hm), hΞ (hmem m' hm')] at hmm'
+    exact hinj (hsub' hm) (hsub' hm')
+      (congrArg Subtype.val (e.symm.injective (Subtype.ext hmm')))
+  · have h : Ψ y ∈ D := hz₀ ▸ (e z₀).property
+    rw [hΞ h]
+    exact congrArg Subtype.val (e.symm_apply_eq.2 (Subtype.ext hz₀.symm))
+  · refine ⟨t, htlim, ht.mono fun s ⟨hsG, hs, hse⟩ ↦ ⟨hsG.1, ?_⟩⟩
+    rw [hΞ (hse ▸ (e _).property)]
+    exact congrArg Subtype.val (e.symm_apply_eq.2 (Subtype.ext hse : _ = e ⟨s, hs⟩))
 
 end TauCeti

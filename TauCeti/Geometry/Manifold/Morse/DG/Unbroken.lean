@@ -24,13 +24,13 @@ chain system on these spaces representing classes of `H_{ind x - ind y - 1}(L(x,
 the fundamental classes relative to the boundary.
 
 In general the existence and uniqueness of such representing chain systems rest on the corner
-structure of the compactified trajectory spaces, which gives existence in index differences at
-most two
+structure of the compactified trajectory spaces. In index differences at most three it gives
+existence
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`),
-uniqueness up to homotopy of chain systems representing the same classes in index differences at
-most three (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`),
-and uniqueness of chain systems representing the fundamental classes in index differences at most
-two (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`).
+uniqueness up to homotopy of chain systems representing the same classes
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`),
+and uniqueness of chain systems representing the fundamental classes
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`).
 This file treats, in every index difference, the case in which no trajectory breaks: the boundary
 `∂L(x, y)` is empty whenever `ind y < ind x`, as it is when no critical value lies strictly
 between two others
@@ -59,7 +59,7 @@ results `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty` and
 
 These are in the namespace `TauCeti.IsAdaptedPseudoGradient`. With broken trajectories,
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.existsUnique_isFundamentalClassRel` gives the
-fundamental classes when the boundary is collared (index difference at most two); without them
+fundamental classes when the boundary is collared (index difference at most three); without them
 there is no boundary to collar. The height function on the sphere, where every trajectory space
 has empty boundary, is treated in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic`.
 

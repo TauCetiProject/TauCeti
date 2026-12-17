@@ -221,7 +221,8 @@ ball of radius `ρ` in `P × Q`:
   `splitGluingPairs ε r₀ (g (s, ·)) (k (t, ·))` of unbroken orbits is homeomorphic to
   `[0, r₀] × S`, with the gluing coordinate `‖y‖ / ε` of the entrance point as first inverse
   coordinate, a positive gluing coordinate paired with `(s, t)` giving a pair of the member
-  `(s, t)`, and the broken pairs `((g (s, 0), 0), (0, k (t, 0)))` at gluing coordinate zero;
+  `(s, t)` and `(s, t)` being the second inverse coordinate of such a pair, and the broken pairs
+  `((g (s, 0), 0), (0, k (t, 0)))` at gluing coordinate zero;
 * these broken pairs are the entry point of the orbit through a point of the slice `c = s` of `ψ`
   on the stable set and the exit point of the orbit through a point of the slice `d = t` of `χ`
   on the unstable set;
@@ -262,6 +263,8 @@ theorem exists_homeomorph_closure_biUnion_splitGluingPairs_of_hasStrictFDerivAt
         (∀ q : (Icc 0 r₀ ×ˢ closedBall (0 : P × Q) ρ : Set (ℝ × (P × Q))),
           0 < (q : ℝ × (P × Q)).1 → (e q).val ∈ splitGluingPairs ε r₀
             (fun y ↦ g ((q : ℝ × (P × Q)).2.1, y)) (fun x ↦ k ((q : ℝ × (P × Q)).2.2, x))) ∧
+        (∀ p ∈ closedBall (0 : P × Q) ρ, ∀ w, w.val ∈ splitGluingPairs ε r₀
+          (fun y ↦ g (p.1, y)) (fun x ↦ k (p.2, x)) → (e.symm w : ℝ × (P × Q)).2 = p) ∧
         ∀ p (hp : p ∈ closedBall (0 : P × Q) ρ), (e ⟨(0, p), left_mem_Icc.2 hr₀.le, hp⟩).val =
           (WithLp.toLp 2 (g (p.1, 0), 0), WithLp.toLp 2 (0, k (p.2, 0)))) ∧
       closure (⋃ p ∈ closedBall (0 : P × Q) ρ,
@@ -382,7 +385,7 @@ theorem exists_homeomorph_closure_splitGluingPairs_of_hasStrictFDerivAt
         (splitQuadraticFlow (splitEntryTime ε (ψ q.1)) (ψ q.1),
           splitQuadraticFlow (splitExitTime ε (χ q.2)) (χ q.2)) ∈ splitGluingPairs ε r₀ g k := by
   -- Take the trivial parameters in `Unit`, for which the parameter ball is a point.
-  obtain ⟨r₀, ρ, hr₀, hρ, g, k, hg₀, hk₀, ⟨e, hcoord, -, he₀⟩, hcl, -, hpairs, hev⟩ :=
+  obtain ⟨r₀, ρ, hr₀, hρ, g, k, hg₀, hk₀, ⟨e, hcoord, -, -, he₀⟩, hcl, -, hpairs, hev⟩ :=
     exists_homeomorph_closure_biUnion_splitGluingPairs_of_hasStrictFDerivAt
       (P := Unit) (Q := Unit) (c := fun _ ↦ 0) (d := fun _ ↦ 0) hψ (hasStrictFDerivAt_const _ _)
       (ContinuousLinearMap.isInvertible_zero_prod_iff.2 hψ') hψ₀ rfl hx₀ hχ

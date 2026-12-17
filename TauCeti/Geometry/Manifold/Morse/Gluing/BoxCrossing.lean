@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Passage
 import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 
 /-!
 # Orbits near a broken trajectory cross a Morse box once
@@ -37,6 +38,9 @@ theorem `TauCeti.exists_homeomorph_closure_splitGluingPairs`.
   sends the model entrance point of a trajectory near a broken one to its model exit point.
 * `TauCeti.IsAdaptedPseudoGradient.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div`: the
   same, with one bound `‖u‖ ‖v‖ / ε < ε / (n + 1)` for the closeness of the model orbits to `x`.
+* `TauCeti.IsAdaptedPseudoGradient.eventually_splitPassage_eq`: the same for points near a point of
+  the stable plane and a point of the unstable plane of one trajectory between two other critical
+  points.
 * `TauCeti.IsAdaptedPseudoGradient.forall_norm_splitQuadraticFlow_le_of_flow_eq`: an orbit from
   a point with small contracting coordinate to a point with small expanding coordinate of a Morse
   box stays in the box.
@@ -53,7 +57,7 @@ theorem `TauCeti.exists_homeomorph_closure_splitGluingPairs`.
 
 public section
 
-open Function Set
+open Filter Function Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -334,6 +338,79 @@ theorem splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div (hX : IsAdaptedPs
   obtain ⟨hκ₂', hn₂⟩ := hbound (by positivity) hκ₂
   exact hX.splitPassage_splitEntryTime_eq_splitExitTime φ hφ hε hε₂ hw₁ hw₁f hw₁f' hw₁s hw₁s' hw₂
     hw₂s hw₂s' hw₂f hw₂f' hκ₁' hn₁ hκ₂' hn₂ hanti ht
+
+/-- **A trajectory near a broken one crosses the box.** Let `y` and `y'` be points of the stable and
+of the unstable plane of a Morse chart `φ` at `q`, other than `q`, in the box of radius `ε`. For
+points `m.1` near `y` and `m.2` near `y'` of one trajectory from `p` to `r`, with `q` distinct from
+both, the split coordinates of `m.1` are nonzero, and the model passage map of the box joins the
+entrance point of the model orbit of `m.1` to the exit point of the model orbit of `m.2`. -/
+theorem eventually_splitPassage_eq (hX : IsAdaptedPseudoGradient f X) {p q r : M}
+    (φ : MorseChart E f q)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
+    (hpq : p ≠ q) (hqr : q ≠ r) (hpr : p ≠ r) {y y' : M} (hyφ : y ∈ φ.toChart.source)
+    (hloc : ∀ᶠ w in 𝓝 y, (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0 → w ∈ hX.flow.stableSet q)
+    (hysnd : (φ.splitCoord (φ.coord (φ.toChart y))).snd = 0)
+    (hyfst : (φ.splitCoord (φ.coord (φ.toChart y))).fst ≠ 0)
+    (hyε : ‖(φ.splitCoord (φ.coord (φ.toChart y))).fst‖ ≤ ε) (hy'φ : y' ∈ φ.toChart.source)
+    (hloc' : ∀ᶠ w in 𝓝 y', (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0 →
+      w ∈ hX.flow.unstableSet q)
+    (hy'fst : (φ.splitCoord (φ.coord (φ.toChart y'))).fst = 0)
+    (hy'snd : (φ.splitCoord (φ.coord (φ.toChart y'))).snd ≠ 0)
+    (hy'ε : ‖(φ.splitCoord (φ.coord (φ.toChart y'))).snd‖ ≤ ε) :
+    ∀ᶠ m : M × M in 𝓝 (y, y'), m.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r →
+      ∀ t, hX.flow t m.1 = m.2 →
+        (φ.splitCoord (φ.coord (φ.toChart m.1))).fst ≠ 0 ∧
+        (φ.splitCoord (φ.coord (φ.toChart m.1))).snd ≠ 0 ∧
+        splitPassage ε (splitQuadraticFlow
+            (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m.1))))
+            (φ.splitCoord (φ.coord (φ.toChart m.1)))) =
+          splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m.2))))
+            (φ.splitCoord (φ.coord (φ.toChart m.2))) := by
+  have hn₁ := φ.continuousAt_norm_fst_splitCoord hyφ
+  have hn₂ := φ.continuousAt_norm_snd_splitCoord hyφ
+  have hn₁' := φ.continuousAt_norm_fst_splitCoord hy'φ
+  have hn₂' := φ.continuousAt_norm_snd_splitCoord hy'φ
+  have hsrc {w : M} (hw : w ∈ φ.toChart.source) : ∀ᶠ w' in 𝓝 w, w' ∈ φ.toChart.source :=
+    φ.toChart.open_source.mem_nhds hw
+  have hη : 0 < ε / (Module.finrank ℝ E + 1) := by positivity
+  -- Near `y` and near `y'`, the bounds under which an orbit crosses the box once.
+  have h₁ : ∀ᶠ w in 𝓝 y, w ∈ φ.toChart.source ∧
+      0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
+        ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ / ε < ε / (Module.finrank ℝ E + 1) :=
+    (hsrc hyφ).and <|
+      (hn₁.eventually (lt_mem_nhds (norm_pos_iff.2 hyfst))).and <|
+      (hn₁.eventually (gt_mem_nhds (by linarith))).and <|
+      (hn₂.eventually (gt_mem_nhds (by beta_reduce; rwa [hysnd, norm_zero]))).and <|
+      ((hn₁.mul hn₂).div_const ε).eventually
+        (gt_mem_nhds (by simpa [hysnd] using hη))
+  have h₂ : ∀ᶠ w in 𝓝 y', w ∈ φ.toChart.source ∧
+      0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
+        ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ / ε < ε / (Module.finrank ℝ E + 1) :=
+    (hsrc hy'φ).and <|
+      (hn₂'.eventually (lt_mem_nhds (norm_pos_iff.2 hy'snd))).and <|
+      (hn₂'.eventually (gt_mem_nhds (by linarith))).and <|
+      (hn₁'.eventually (gt_mem_nhds (by beta_reduce; rwa [hy'fst, norm_zero]))).and <|
+      ((hn₁'.mul hn₂').div_const ε).eventually
+        (gt_mem_nhds (by simpa [hy'fst] using hη))
+  filter_upwards [(h₁.and hloc).prodMk_nhds (h₂.and hloc')]
+  rintro ⟨m, m'⟩ ⟨⟨⟨hmφ, hf, hf', hs, hκ⟩, hl⟩, ⟨hm'φ, hs₂, hs₂', hf₂, hκ₂⟩, hl'⟩ hm t ht
+  -- The trajectory goes from `p` to `r`, so it avoids the stable and unstable sets of `q`.
+  have hm0 : (φ.splitCoord (φ.coord (φ.toChart m))).snd ≠ 0 := fun h0 ↦
+    (Flow.disjoint_stableSet hqr).ne_of_mem (hl h0) hm.2 rfl
+  have hm'0 : (φ.splitCoord (φ.coord (φ.toChart m'))).fst ≠ 0 := fun h0 ↦
+    (Flow.disjoint_unstableSet hpq).ne_of_mem
+      (ht ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hm.1) (hl' h0) rfl
+  exact ⟨norm_pos_iff.1 hf, hm0, (hX.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div φ hφ hε
+    hε₂ hmφ (norm_pos_iff.1 hf) hf' hm0 hs hm'φ (norm_pos_iff.1 hs₂) hs₂' hm'0 hf₂ hκ hκ₂
+    (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpr hm) ht).2⟩
 
 /-- **An orbit between the two halves of a Morse box stays in the box.** Let `X` be linear in the
 Morse chart `φ` at `x`, whose coordinate cube of radius `ε` lies in the chart. Let `z` be split

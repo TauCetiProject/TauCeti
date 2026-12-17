@@ -14,6 +14,9 @@ Two maps into a Hausdorff space that agree near a point `x` within a set `s` who
 neighbourhood of `x`, and that are continuous within `s` at every point near `x`, agree on a full
 neighbourhood of `x`. This is a germ-level analogue of `Set.EqOn.of_subset_closure`. For
 example, it extends identities across a coordinate hyperplane whose complement is dense.
+
+Similarly, an equality of two maps on `G ∩ W`, for an open set `W`, holds on `closure G ∩ W` when
+both maps are continuous there (`Set.EqOn.closure_inter_of_isOpen`).
 -/
 
 public section
@@ -32,3 +35,11 @@ theorem Filter.EventuallyEq.eventuallyEq_nhds_of_closure_mem_nhds {X Y : Type*}
     with z hzs hfz hgz hz
   have := mem_closure_iff_nhdsWithin_neBot.mp hzs
   exact tendsto_nhds_unique_of_eventuallyEq hfz hgz (eventually_nhdsWithin_iff.mpr hz)
+
+/-- An equality of two maps on `G` in an open set `W` is valid on the closure of `G` in `W`, if the
+maps are continuous there. -/
+theorem Set.EqOn.closure_inter_of_isOpen {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [T2Space Y] {G W : Set X} {F F' : X → Y} (h : Set.EqOn F F' (G ∩ W)) (hW : IsOpen W)
+    (hF : ContinuousOn F (closure G ∩ W)) (hF' : ContinuousOn F' (closure G ∩ W)) :
+    Set.EqOn F F' (closure G ∩ W) :=
+  h.of_subset_closure hF hF' (Set.inter_subset_inter_left _ subset_closure) hW.closure_inter

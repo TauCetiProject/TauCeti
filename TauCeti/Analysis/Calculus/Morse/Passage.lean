@@ -65,7 +65,11 @@ the `L²` product norm carried by `WithLp 2` plays no role.
   `TauCeti.eq_zero_of_norm_snd_splitQuadraticFlow_eq`: off the stable plane, `‖y‖` determines the
   point of an orbit.
 * `TauCeti.splitEntryTime`, `TauCeti.splitExitTime`: the entry and exit times, characterized by
-  `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`.
+  `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`,
+  and continuous off the planes `x = 0` and `y = 0` (`TauCeti.continuousAt_splitEntryTime`,
+  `TauCeti.continuousAt_splitExitTime`).
+* `TauCeti.splitExit_eq_smul_splitEntry`: the exit point `a` and the entrance point `b` of an orbit
+  determine each other, `a.fst = r • b.fst` and `b.snd = r • a.snd` with `r = ‖a.fst‖ / ε`.
 * `TauCeti.splitPassage`: the passage map from the entrance face to the exit face.
 * `TauCeti.fst_splitPassage`, `TauCeti.snd_splitPassage`, `TauCeti.norm_fst_splitPassage`: its
   explicit form, and `TauCeti.fst_splitPassage_symm`, `TauCeti.snd_splitPassage_symm`,
@@ -142,6 +146,18 @@ theorem splitEntryTime_nonpos [SeminormedAddCommGroup Eₛ] (hzε : ‖z.fst‖ 
   have hε : 0 ≤ ε := (norm_nonneg _).trans hzε
   Real.log_nonpos (div_nonneg (norm_nonneg _) hε) (div_le_one_of_le₀ hzε hε)
 
+/-- The entry time is continuous at the points whose first coordinate is nonzero. -/
+theorem continuousAt_splitEntryTime [NormedAddCommGroup Eₛ] [TopologicalSpace Eᵤ] (hε : ε ≠ 0)
+    (hz : z.fst ≠ 0) : ContinuousAt (splitEntryTime ε) z :=
+  ((WithLp.continuous_fst 2 Eₛ Eᵤ).norm.continuousAt.div_const ε).log
+    (div_ne_zero (norm_ne_zero_iff.2 hz) hε)
+
+/-- The exit time is continuous at the points whose second coordinate is nonzero. -/
+theorem continuousAt_splitExitTime [TopologicalSpace Eₛ] [NormedAddCommGroup Eᵤ] (hε : ε ≠ 0)
+    (hz : z.snd ≠ 0) : ContinuousAt (splitExitTime ε) z :=
+  (continuousAt_const.div (WithLp.continuous_snd 2 Eₛ Eᵤ).norm.continuousAt
+    (norm_ne_zero_iff.2 hz)).log (div_ne_zero hε (norm_ne_zero_iff.2 hz))
+
 /-- **Long passages near the stable set.** If points approach the stable set `y = 0` from outside
 it, their exit times tend to `+∞`. -/
 theorem tendsto_splitExitTime_atTop [NormedAddCommGroup Eᵤ] {ι : Type*} {l : Filter ι}
@@ -207,6 +223,23 @@ theorem norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le (hz₁ : ‖z.f
   · nlinarith [h2 (-s) (by rwa [abs_neg]), Real.exp_pos (-s), norm_nonneg z.fst]
   · nlinarith [h2 s hs, Real.exp_pos s, norm_nonneg z.snd]
 
+/-- For short times, the split flow keeps the points near a point of an open box in the box. -/
+theorem exists_forall_abs_lt_norm_splitQuadraticFlow_le {c : ℝ} (h₁ : ‖z.fst‖ < c)
+    (h₂ : ‖z.snd‖ < c) :
+    ∃ η > 0, ∀ᶠ z' in 𝓝 z, ∀ s : ℝ, |s| < η →
+      ‖(splitQuadraticFlow s z').fst‖ ≤ c ∧ ‖(splitQuadraticFlow s z').snd‖ ≤ c := by
+  have h₁c : ContinuousAt (fun q : ℝ × WithLp 2 (Eₛ × Eᵤ) ↦ Real.exp (-q.1) * ‖q.2.fst‖) (0, z) :=
+    Continuous.continuousAt (by fun_prop)
+  have h₂c : ContinuousAt (fun q : ℝ × WithLp 2 (Eₛ × Eᵤ) ↦ Real.exp q.1 * ‖q.2.snd‖) (0, z) :=
+    Continuous.continuousAt (by fun_prop)
+  obtain ⟨S, hS, Z, hZ, hSZ⟩ := mem_nhds_prod_iff.1
+    ((h₁c.eventually (Iic_mem_nhds (by simpa using h₁))).and
+      (h₂c.eventually (Iic_mem_nhds (by simpa using h₂))))
+  obtain ⟨η, hη, hηS⟩ := Metric.mem_nhds_iff.1 hS
+  refine ⟨η, hη, Filter.mem_of_superset hZ fun z' hz' s hs ↦ ?_⟩
+  rw [norm_fst_splitQuadraticFlow, norm_snd_splitQuadraticFlow]
+  exact hSZ (mk_mem_prod (hηS (by rwa [mem_ball_zero_iff, Real.norm_eq_abs])) hz')
+
 /-! ### Entry and exit along an orbit -/
 
 /-- The first coordinate of the orbit of `z` has norm at most `ε` exactly from the entry time on. -/
@@ -243,6 +276,22 @@ theorem splitQuadraticFlow_splitExitTime (hε : 0 < ε) (hz : z.snd ≠ 0) :
   rw [splitQuadraticFlow_apply, splitExitTime, Real.exp_neg,
     Real.exp_log (div_pos hε (norm_pos_iff.2 hz)), inv_div]
 
+/-- The exit point from the box of radius `ε` is the same for all points of an orbit of the split
+flow. -/
+theorem splitQuadraticFlow_splitExitTime_splitQuadraticFlow (hε : ε ≠ 0)
+    (hz : z.snd ≠ 0) (t : ℝ) :
+    splitQuadraticFlow (splitExitTime ε (splitQuadraticFlow t z)) (splitQuadraticFlow t z) =
+      splitQuadraticFlow (splitExitTime ε z) z := by
+  rw [splitExitTime_splitQuadraticFlow hε hz, ← Flow.map_add, sub_add_cancel]
+
+/-- The entrance point into the box of radius `ε` is the same for all points of an orbit of the
+split flow. -/
+theorem splitQuadraticFlow_splitEntryTime_splitQuadraticFlow (hε : ε ≠ 0)
+    (hz : z.fst ≠ 0) (t : ℝ) :
+    splitQuadraticFlow (splitEntryTime ε (splitQuadraticFlow t z)) (splitQuadraticFlow t z) =
+      splitQuadraticFlow (splitEntryTime ε z) z := by
+  rw [splitEntryTime_splitQuadraticFlow hε hz, ← Flow.map_add, sub_add_cancel]
+
 /-- The point of the orbit of `z` at its entry time, in coordinates. -/
 theorem splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :
     splitQuadraticFlow (splitEntryTime ε z) z =
@@ -277,6 +326,24 @@ theorem norm_snd_splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst �
   have h := norm_fst_mul_norm_snd_splitQuadraticFlow (splitEntryTime ε z) z
   rw [norm_fst_splitQuadraticFlow_splitEntryTime hε hz] at h
   rw [eq_div_iff hε.ne', mul_comm, h]
+
+/-- **Entrance and exit determine each other.** The exit point `a` and the entrance point `b` of an
+orbit of the split flow off the coordinate planes satisfy `a.fst = r • b.fst` and
+`b.snd = r • a.snd` with `r = ‖a.fst‖ / ε`. -/
+theorem splitExit_eq_smul_splitEntry (hε : 0 < ε) (hz₁ : z.fst ≠ 0) (hz₂ : z.snd ≠ 0) :
+    (splitQuadraticFlow (splitExitTime ε z) z).fst ≠ 0 ∧
+      (splitQuadraticFlow (splitExitTime ε z) z).fst =
+        (‖(splitQuadraticFlow (splitExitTime ε z) z).fst‖ / ε) •
+          (splitQuadraticFlow (splitEntryTime ε z) z).fst ∧
+      (splitQuadraticFlow (splitEntryTime ε z) z).snd =
+        (‖(splitQuadraticFlow (splitExitTime ε z) z).fst‖ / ε) •
+          (splitQuadraticFlow (splitExitTime ε z) z).snd := by
+  have _ := norm_pos_iff.2 hz₁
+  have h₂ := norm_pos_iff.2 hz₂
+  rw [splitQuadraticFlow_splitExitTime hε hz₂, splitQuadraticFlow_splitEntryTime hε hz₁]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, norm_smul, Real.norm_of_nonneg (div_pos h₂ hε).le,
+    smul_smul]
+  refine ⟨smul_ne_zero (div_pos h₂ hε).ne' hz₁, ?_, ?_⟩ <;> congr 1 <;> field_simp
 
 /-! ### The passage map -/
 
@@ -322,12 +389,12 @@ def splitPassage (ε : ℝ) :
   left_inv' := by
     rintro z hz
     obtain ⟨hε, hx0⟩ := pos_and_fst_ne_zero_of_entrance hz
-    rw [splitEntryTime_splitQuadraticFlow hε.ne' hx0, ← Flow.map_add, sub_add_cancel,
+    rw [splitQuadraticFlow_splitEntryTime_splitQuadraticFlow hε.ne' hx0,
       splitEntryTime_eq_zero hz.1, Flow.map_zero_apply]
   right_inv' := by
     rintro z hz
     obtain ⟨hε, hy0⟩ := pos_and_snd_ne_zero_of_exit hz
-    rw [splitExitTime_splitQuadraticFlow hε.ne' hy0, ← Flow.map_add, sub_add_cancel,
+    rw [splitQuadraticFlow_splitExitTime_splitQuadraticFlow hε.ne' hy0,
       splitExitTime_eq_zero hz.1, Flow.map_zero_apply]
   continuousOn_toFun := by
     refine splitQuadraticFlow.cont'.comp_continuousOn (ContinuousOn.prodMk ?_ continuousOn_id)

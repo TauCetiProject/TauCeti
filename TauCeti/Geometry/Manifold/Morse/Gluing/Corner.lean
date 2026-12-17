@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Gluing.Corner
+public import TauCeti.Geometry.Manifold.Morse.EuclideanSplitCoord
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Passage
 public import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -22,7 +23,7 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 Let `f` be a Morse function on a compact boundaryless manifold `M` and `X` a Morse–Smale
 pseudo-gradient adapted to `f`. Near a trajectory from `p` to `q₃` broken twice, at critical
 points `q₁` and `q₂` with `ind p = ind q₁ + 1 = ind q₂ + 2`, the compactified space of trajectories
-from `p` to `q₃` is expected to have a corner, with one gluing parameter at each break. This file
+from `p` to `q₃` has a corner, with one gluing parameter at each break. This file
 instantiates the model of that corner in two split hyperbolic boxes
 (`TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`) for the flow of `X`, in Morse
 charts `φ₁` at `q₁` and `φ₂` at `q₂` in which `X` is linear
@@ -57,6 +58,10 @@ injective derivative. So the first box is read with Euclidean norms on the two f
 is a round sphere; the model flow and the gluing are the same, and a Euclidean box of
 radius `ε` lies in the sup-norm box of the same radius.
 
+The chart of the compactified space of trajectories itself is deduced from this model in
+`TauCeti.Geometry.Manifold.Morse.Gluing.TwiceBroken` and
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.TwiceBroken`.
+
 The two boxes exist at every twice-broken trajectory: the first, with round faces, at `q₁`
 (`TauCeti.IsAdaptedPseudoGradient.exists_euclideanMorseBox_of_broken`), and the second at `q₂`, with
 the flow carrying the exit point of the first to the entrance point of the second
@@ -64,10 +69,17 @@ the flow carrying the exit point of the first to the entrance point of the secon
 their faces, the stable or unstable set of the centre of each box lies in a coordinate plane, as
 the corner chart requires.
 
-## Main results
+## Main definitions and results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `secondBoxEntry`: the entrance point into the second box of the orbit of a point of the first box.
+* `continuousAt_secondBoxEntry`, `eventually_exists_flow_eq_secondBoxEntry`: it is continuous, and
+  the flow carries the point of the first box to it.
+* `IsMorseSmale.exists_entranceGraph`: the entrance trace of an unstable manifold in the first box
+  is a Lipschitz graph.
+* `exists_mem_nhds_injOn_secondBoxEntry`: near the broken exit point, the entrance into the second
+  box determines a point of the exit face of the first box.
 * `IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`: the corner chart of
   glued trajectories at a twice-broken trajectory, in the split coordinates of the two boxes.
 * `exists_morseBoxes_of_twiceBroken`: the two Morse boxes at a twice-broken trajectory, with the
@@ -413,14 +425,91 @@ private theorem exists_exitDirection (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
   rw [hσ0]
   exact hinv
 
-/-- **The entry into the second box determines the point on the first slice.** With `Ψ` the flow at
-time `T` from the split coordinates of `φ₁`, with Euclidean norms, to those of `φ₂`, and `X` linear
-in both charts, two points `a` and `a'` near the broken exit point `(0, w₀)` whose expanding
-coordinates have Euclidean norm `ε`, and whose images under `Ψ` lie on one model orbit of `φ₂`, are
-equal. Indeed their points on `M` then lie on one orbit of `X`, at a short time `t` apart, so `a'`
-is the image of `a` under the split hyperbolic flow at time `t`, which multiplies the expanding
-coordinate by `eᵗ`. -/
-private theorem exists_mem_nhds_eq_of_splitEntryTime_eq {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
+/-- **The entrance into the second box.** The point with Euclidean split coordinates `a` in the
+Morse chart `φ₁` is carried by the flow at time `T` into the Morse chart `φ₂`;
+`hX.secondBoxEntry φ₁ φ₂ δ T a` is the point where its model orbit there enters the box of radius
+`δ`, in the split coordinates of `φ₂`. -/
+noncomputable def secondBoxEntry (hX : IsAdaptedPseudoGradient f X) {q₁ q₂ : M}
+    (φ₁ : MorseChart E f q₁) (φ₂ : MorseChart E f q₂) (δ T : ℝ)
+    (a : WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
+      EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})) :
+    WithLp 2 (({i // φ₂.weight i = 1} → ℝ) × ({i // ¬φ₂.weight i = 1} → ℝ)) :=
+  splitQuadraticFlow (splitEntryTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart
+      (hX.flow T (φ₁.ofEuclideanSplitCoord a))))))
+    (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T (φ₁.ofEuclideanSplitCoord a)))))
+
+theorem secondBoxEntry_def {q₁ q₂ : M} (φ₁ : MorseChart E f q₁) (φ₂ : MorseChart E f q₂)
+    (δ T : ℝ) (a) :
+    hX.secondBoxEntry φ₁ φ₂ δ T a = splitQuadraticFlow (splitEntryTime δ (φ₂.splitCoord
+        (φ₂.coord (φ₂.toChart (hX.flow T (φ₁.ofEuclideanSplitCoord a))))))
+      (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T (φ₁.ofEuclideanSplitCoord a))))) :=
+  (rfl)
+
+/-- The entrance into the second box is continuous at a point `a` of the Euclidean box of radius
+`ε` of the first chart which the flow at time `T` carries into the second chart, off its stable
+plane. -/
+theorem continuousAt_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
+    (φ₂ : MorseChart E f q₂) {ε δ : ℝ} (hδ : 0 < δ)
+    (hε : ∀ z, ‖z‖ ≤ ε → φ₁.coord.symm z ∈ φ₁.toChart.target) (T : ℝ)
+    {a : WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
+      EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})} (h₁ : ‖a.fst‖ ≤ ε) (h₂ : ‖a.snd‖ ≤ ε)
+    (hs : hX.flow T (φ₁.ofEuclideanSplitCoord a) ∈ φ₂.toChart.source)
+    (hu : (φ₂.splitCoord (φ₂.coord (φ₂.toChart
+      (hX.flow T (φ₁.ofEuclideanSplitCoord a))))).fst ≠ 0) :
+    ContinuousAt (hX.secondBoxEntry φ₁ φ₂ δ T) a := by
+  simp only [funext (hX.secondBoxEntry_def φ₁ φ₂ δ T)]
+  exact (φ₂.continuousAt_splitQuadraticFlow_splitEntryTime hδ hs hu).comp
+    (f := fun a ↦ hX.flow T (φ₁.ofEuclideanSplitCoord a))
+    ((hX.contMDiff_flow_apply T).continuous.continuousAt.comp
+      (φ₁.continuousAt_ofEuclideanSplitCoord hε h₁ h₂))
+
+/-- Near the broken exit point `y₂` of the first box, the point of `M` with Euclidean split
+coordinates `a` reaches the point of the second box with split coordinates
+`hX.secondBoxEntry φ₁ φ₂ δ T a` at a time `T + τ` with `τ` small. -/
+theorem eventually_exists_flow_eq_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
+    (φ₂ : MorseChart E f q₂)
+    (hφ₂ : ∀ y ∈ φ₂.toChart.source, φ₂.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ₂.toChart y (X y)) =
+      fun i ↦ -(φ₂.weight i * φ₂.coord (φ₂.toChart y) i))
+    {ε δ : ℝ} (hδ : 0 < δ) (hε : ∀ z, ‖z‖ ≤ ε → φ₁.coord.symm z ∈ φ₁.toChart.target)
+    (hδ₂ : ∀ z, ‖z‖ ≤ 2 * δ → φ₂.coord.symm z ∈ φ₂.toChart.target)
+    {y₂ y₃ : M} (hy₂φ : y₂ ∈ φ₁.toChart.source) (hy₂₁ : ‖(φ₁.euclideanSplitCoord y₂).fst‖ ≤ ε)
+    (hy₂₂ : ‖(φ₁.euclideanSplitCoord y₂).snd‖ ≤ ε) {T : ℝ} (hT : hX.flow T y₂ = y₃)
+    (hy₃φ : y₃ ∈ φ₂.toChart.source)
+    (hy₃snd : (φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).snd = 0)
+    (hy₃δ : ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).fst‖ = δ) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ a in 𝓝 (φ₁.euclideanSplitCoord y₂), ∃ τ, |τ| < η ∧
+      hX.flow (τ + T) (φ₁.ofEuclideanSplitCoord a) = φ₂.toChart.symm (φ₂.coord.symm
+        (φ₂.splitCoord.symm (hX.secondBoxEntry φ₁ φ₂ δ T a))) := by
+  have hN : Tendsto (fun a ↦ hX.flow T (φ₁.ofEuclideanSplitCoord a))
+      (𝓝 (φ₁.euclideanSplitCoord y₂)) (𝓝 y₃) := by
+    have h := (hX.contMDiff_flow_apply T).continuous.continuousAt.comp
+      (φ₁.continuousAt_ofEuclideanSplitCoord hε hy₂₁ hy₂₂)
+    rwa [ContinuousAt, Function.comp_apply, φ₁.ofEuclideanSplitCoord_euclideanSplitCoord hy₂φ,
+      hT] at h
+  have hτ : ContinuousAt (fun w ↦ |splitEntryTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w)))|)
+      y₃ :=
+    ((continuousAt_splitEntryTime hδ.ne' (norm_ne_zero_iff.1 (hy₃δ.trans_ne hδ.ne'))).tendsto.comp
+      (φ₂.continuousAt_splitCoord_coord_toChart hy₃φ)).abs
+  -- Near `y₃` the orbits enter the second box after a short time, along the model flow.
+  filter_upwards [hN.eventually (φ₂.toChart.open_source.eventually_mem hy₃φ),
+    hN.eventually ((φ₂.continuousAt_norm_fst_splitCoord hy₃φ).eventually (gt_mem_nhds
+      (by linarith : _ < 2 * δ))),
+    hN.eventually ((φ₂.continuousAt_norm_snd_splitCoord hy₃φ).eventually
+      (gt_mem_nhds (by beta_reduce; rwa [hy₃snd, norm_zero] : _ < δ))),
+    hN.eventually (hτ.eventually (gt_mem_nhds
+      (by beta_reduce; rwa [splitEntryTime_eq_zero hy₃δ, abs_zero] : _ < η)))]
+    with a h₁ h₂ h₃ h₄
+  refine ⟨_, h₄, ?_⟩
+  rw [Flow.map_add, secondBoxEntry_def]
+  exact hX.flow_splitEntryTime_of_norm_lt φ₂ hφ₂ hδ hδ₂ h₁ h₂ h₃
+
+/-- **The entry into the second box determines the point on the first slice.** Let `X` be linear in
+both charts. Two points `a` and `a'` near the broken exit point of the first box, with expanding
+coordinates of Euclidean norm `ε` and with the same entrance into the second box, are equal. Indeed
+their points on `M` then lie on one orbit of `X`, at a short time `t` apart, so `a'` is the image of
+`a` under the split hyperbolic flow at time `t`, which multiplies the expanding coordinate by
+`eᵗ`. -/
+theorem exists_mem_nhds_injOn_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
     (φ₂ : MorseChart E f q₂)
     (hφ₁ : ∀ y ∈ φ₁.toChart.source, φ₁.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ₁.toChart y (X y)) =
       fun i ↦ -(φ₁.weight i * φ₁.coord (φ₁.toChart y) i))
@@ -434,158 +523,73 @@ private theorem exists_mem_nhds_eq_of_splitEntryTime_eq {q₁ q₂ : M} (φ₁ :
     {T : ℝ} (hT : hX.flow T y₂ = y₃) (hy₃φ : y₃ ∈ φ₂.toChart.source)
     (hy₃snd : (φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).snd = 0)
     (hy₃δ : ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).fst‖ = δ) :
-    ∃ A ∈ 𝓝 (WithLp.toLp 2 (0, WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd) :
-        WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
-          EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})),
-      ∀ a ∈ A, ∀ a' ∈ A, ‖a.snd‖ = ε → ‖a'.snd‖ = ε →
-        splitQuadraticFlow (splitEntryTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-          (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm
-            ((EuclideanSpace.equiv _ ℝ).withLpProdCongr 2 (EuclideanSpace.equiv _ ℝ) a)))))))))
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm
-              ((EuclideanSpace.equiv _ ℝ).withLpProdCongr 2 (EuclideanSpace.equiv _ ℝ) a)))))))) =
-        splitQuadraticFlow (splitEntryTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-          (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm
-            ((EuclideanSpace.equiv _ ℝ).withLpProdCongr 2 (EuclideanSpace.equiv _ ℝ) a')))))))))
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm
-              ((EuclideanSpace.equiv _ ℝ).withLpProdCongr 2 (EuclideanSpace.equiv _ ℝ) a')))))))) →
-        a = a' := by
-  -- Outline: choose a neighbourhood of the broken exit point on which the entry times into the
-  -- second box are short and the flow there is the model flow; then two points with the same entry
-  -- lie on one orbit a short time apart, which in the first box scales the expanding coordinate.
-  set S := (EuclideanSpace.equiv {i // φ₁.weight i = 1} ℝ).withLpProdCongr 2
-    (EuclideanSpace.equiv {i // ¬φ₁.weight i = 1} ℝ) with hS
-  set Φ₁i : WithLp 2 (({i // φ₁.weight i = 1} → ℝ) × ({i // ¬φ₁.weight i = 1} → ℝ)) → M :=
-    fun b ↦ φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm b)) with hΦ₁i
-  set Φ₂ : M → WithLp 2 (({i // φ₂.weight i = 1} → ℝ) × ({i // ¬φ₂.weight i = 1} → ℝ)) :=
-    fun w ↦ φ₂.splitCoord (φ₂.coord (φ₂.toChart w)) with hΦ₂
-  set N := fun a ↦ hX.flow T (Φ₁i (S a))
-    with hN
-  set a₀ : WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
-    EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) :=
-    WithLp.toLp 2 (0, WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd)
-  have h₀ : S a₀ =
-      φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂)) := withLpProdCongr_toLp_zero_snd_splitCoord φ₁ hy₂fst
-  have hN0 : N a₀ = y₃ := by
-    simp only [hN, h₀, hΦ₁i, hT,
-      φ₁.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hy₂φ]
-  -- `N` and its reading in `φ₂` are continuous at the broken exit point.
-  have hNc : ContinuousAt N a₀ := by
-    have htgt : φ₁.coord.symm (φ₁.splitCoord.symm
-        (S a₀)) ∈ φ₁.toChart.target := by
-      rw [h₀]
-      simpa using φ₁.toChart.map_source hy₂φ
-    exact (hX.contMDiff_flow_apply T).continuous.continuousAt.comp
-      ((φ₁.continuousAt_toChart_symm_coord_symm_splitCoord_symm htgt).comp
-        (S).continuous.continuousAt)
-  have hΨc : ContinuousAt (fun a ↦ Φ₂ (N a)) a₀ := by
-    have hΦ₂c : ContinuousAt Φ₂ (N a₀) := by
-      rw [hN0]
-      exact φ₂.continuousAt_splitCoord_coord_toChart hy₃φ
-    exact hΦ₂c.comp hNc
-  have hy₃fst : (Φ₂ (N a₀)).fst ≠ 0 := by
-    rw [hN0]
-    exact norm_ne_zero_iff.1 (hy₃δ.trans_ne hδ.ne')
-  have hτc : ContinuousAt (fun a ↦ splitEntryTime δ (Φ₂ (N a))) a₀ := by
-    simp only [splitEntryTime_def]
-    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΨc).div_const δ).log
-      (div_pos (norm_pos_iff.2 hy₃fst) hδ).ne'
-  have hτ0 : splitEntryTime δ (Φ₂ (N a₀)) = 0 := by
-    rw [hN0]
-    exact splitEntryTime_eq_zero hy₃δ
+    ∃ A ∈ 𝓝 (φ₁.euclideanSplitCoord y₂),
+      InjOn (hX.secondBoxEntry φ₁ φ₂ δ T) (A ∩ {a | ‖a.snd‖ = ε}) := by
+  -- If `y₂` is not on the exit face, no point near it is.
+  by_cases hy₂ε : ‖(φ₁.euclideanSplitCoord y₂).snd‖ = ε
+  swap
+  · exact ⟨_, (WithLp.continuous_snd 2 _ _).norm.continuousAt.eventually_ne hy₂ε,
+      fun a ha ↦ (ha.1 ha.2).elim⟩
+  have hfst : ∀ᶠ a in 𝓝 (φ₁.euclideanSplitCoord y₂), ‖a.fst‖ ≤ ε :=
+    (WithLp.continuous_fst 2 _ _).norm.continuousAt.eventually (Iic_mem_nhds (by
+      beta_reduce; rwa [φ₁.fst_euclideanSplitCoord, hy₂fst, WithLp.toLp_zero, norm_zero]))
   have hlog : 0 < Real.log 2 / 2 := by positivity
-  refine ⟨{a | ‖(S a).fst‖ ≤ ε ∧
-    N a ∈ φ₂.toChart.source ∧
-    ‖(Φ₂ (N a)).fst‖ < 2 * δ ∧ ‖(Φ₂ (N a)).snd‖ < δ ∧
-    |splitEntryTime δ (Φ₂ (N a))| ≤ Real.log 2 / 2}, ?_, ?_⟩
-  · have hfst : ∀ᶠ a in 𝓝 a₀,
-        ‖(S a).fst‖ ≤ ε := by
-      refine ((WithLp.continuous_fst 2 _ _).norm.comp
-        (S).continuous).continuousAt
-        |>.eventually (Iic_mem_nhds ?_)
-      simp only [Function.comp_apply, h₀, hy₂fst, norm_zero, hε]
-    have hsrc : ∀ᶠ a in 𝓝 a₀, N a ∈ φ₂.toChart.source :=
-      hNc.eventually (by rw [hN0]; exact φ₂.toChart.open_source.mem_nhds hy₃φ)
-    have h₁ : ∀ᶠ a in 𝓝 a₀, ‖(Φ₂ (N a)).fst‖ < 2 * δ :=
-      ((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΨc).eventually
-        (Iio_mem_nhds (by simp only [Function.comp_apply, hN0, hΦ₂, hy₃δ]; linarith))
-    have h₂ : ∀ᶠ a in 𝓝 a₀, ‖(Φ₂ (N a)).snd‖ < δ :=
-      ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΨc).eventually
-        (Iio_mem_nhds (by simp only [Function.comp_apply, hN0, hΦ₂, hy₃snd, norm_zero, hδ]))
-    have h₃ : ∀ᶠ a in 𝓝 a₀, |splitEntryTime δ (Φ₂ (N a))| ≤ Real.log 2 / 2 :=
-      (continuous_abs.continuousAt.comp hτc).eventually
-        (Iic_mem_nhds (by simp only [Function.comp_apply, hτ0, abs_zero, hlog]))
-    filter_upwards [hfst, hsrc, h₁, h₂, h₃] with a ha₁ ha₂ ha₃ ha₄ ha₅
-    exact ⟨ha₁, ha₂, ha₃, ha₄, ha₅⟩
-  rintro a ⟨ha₁, haφ, ha₂, ha₃, ha₄⟩ a' ⟨ha₁', haφ', ha₂', ha₃', ha₄'⟩ hεa hεa' heq
+  refine ⟨_, inter_mem hfst (hX.eventually_exists_flow_eq_secondBoxEntry φ₁ φ₂ hφ₂ hδ hε₂ hδ₂ hy₂φ
+    (by rw [φ₁.fst_euclideanSplitCoord, hy₂fst, WithLp.toLp_zero, norm_zero]; positivity)
+    (by linarith) hT hy₃φ hy₃snd hy₃δ hlog), ?_⟩
+  rintro a ⟨⟨ha, τ, hτ, hm⟩, haε⟩ a' ⟨⟨ha', τ', hτ', hm'⟩, haε'⟩ heq
+  simp only [mem_ofPred_eq] at ha ha' haε haε'
   -- The points of `a` and `a'` on `M` lie on one orbit, at a short time apart.
-  have he := hX.flow_splitEntryTime_of_norm_lt φ₂ hφ₂ hδ hδ₂ haφ ha₂ ha₃
-  have he' := hX.flow_splitEntryTime_of_norm_lt φ₂ hφ₂ hδ hδ₂ haφ' ha₂' ha₃'
-  set τ := splitEntryTime δ (Φ₂ (N a))
-  set τ' := splitEntryTime δ (Φ₂ (N a'))
-  have hflow : hX.flow τ (N a) = hX.flow τ' (N a') := by
-    rw [he, he']
-    exact congrArg (fun b ↦ φ₂.toChart.symm (φ₂.coord.symm (φ₂.splitCoord.symm b))) heq
-  have hm : Φ₁i (S a') =
-      hX.flow (τ - τ') (Φ₁i (S a)) := by
-    have := congrArg (hX.flow (-(τ' + T))) hflow
-    simp only [hN, ← Flow.map_add] at this
-    have h₁ : -(τ' + T) + (τ' + T) = 0 := neg_add_cancel _
-    have h₂ : -(τ' + T) + (τ + T) = τ - τ' := by ring
-    rw [h₁, Flow.map_zero_apply, h₂] at this
-    exact this.symm
+  have hflow : φ₁.ofEuclideanSplitCoord a' = hX.flow (τ - τ') (φ₁.ofEuclideanSplitCoord a) := by
+    have h := congrArg (hX.flow (-(τ' + T))) (hm.trans (heq ▸ hm'.symm))
+    rw [Flow.map_neg_apply_map, ← Flow.map_add] at h
+    rw [← h]
+    congr 1
+    ring
+  have ht : |τ - τ'| ≤ Real.log 2 := (abs_sub _ _).trans (by linarith)
   -- In the first box this is the split hyperbolic flow, which scales the expanding coordinate.
-  have hsup : ∀ b : WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
-      EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}), ‖b.snd‖ = ε →
-      ‖(S b).snd‖ ≤ ε := fun b hb ↦ by
-    rw [ContinuousLinearEquiv.snd_withLpProdCongr, EuclideanSpace.equiv_apply, ← hb]
-    exact PiLp.norm_ofLp_le b.snd
-  have ht : |τ - τ'| ≤ Real.log 2 :=
-    (abs_sub _ _).trans (by linarith)
-  have hm₂ := hX.flow_toChart_symm_splitCoord_symm_of_abs_le φ₁ hφ₁ hε₂ ha₁ (hsup a hεa) ht
-  have key : S a' =
-      splitQuadraticFlow (τ - τ') (S a) := by
-    refine φ₁.injOn_toChart_symm_coord_symm_splitCoord_symm ?_ ?_ (hm.trans hm₂)
-    · exact MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₂ (by linarith)
-        (by linarith [hsup a' hεa'])
-    · obtain ⟨h₁, h₂⟩ :=
-        norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le ha₁ (hsup a hεa) ht
-      exact MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₂ h₁ h₂
+  have hbox (s : ℝ) (hs : s ∈ uIcc 0 (τ - τ')) :=
+    norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le ha haε.le
+      ((by simpa using abs_sub_left_of_mem_uIcc hs : |s| ≤ |τ - τ'|).trans ht)
+  rw [hX.flow_ofEuclideanSplitCoord φ₁ hφ₁ hε₂ hbox] at hflow
+  have haa' : a' = splitQuadraticFlow (τ - τ') a := by
+    have hb := hbox _ right_mem_uIcc
+    have h := congrArg φ₁.euclideanSplitCoord hflow
+    rwa [φ₁.euclideanSplitCoord_ofEuclideanSplitCoord hε₂ (by linarith) (by linarith [haε'.le]),
+      φ₁.euclideanSplitCoord_ofEuclideanSplitCoord hε₂ hb.1 hb.2] at h
   -- The expanding coordinates have the same norm, so the time is zero.
-  have hflow' : splitQuadraticFlow (τ - τ') a = a' := S.injective <| by
-    rw [key]
-    simp [hS, EuclideanSpace.equiv_apply]
   have ht0 : τ - τ' = 0 := eq_zero_of_norm_snd_splitQuadraticFlow_eq
-    (by rw [hflow', hεa', hεa]) (norm_ne_zero_iff.1 (hεa.trans_ne hε.ne'))
-  rwa [ht0, Flow.map_zero_apply] at hflow'
+    (by rw [← haa', haε', haε]) (norm_ne_zero_iff.1 (haε.trans_ne hε.ne'))
+  rw [haa', ht0, Flow.map_zero_apply]
 
 /-- **The entrance trace of an unstable manifold, with Euclidean norms.** Let `y₁` be a point of a
 trajectory from `p` to `q₁`, `ind p = ind q₁ + 1`, near which the stable manifold of `q₁` is the
 stable plane of a Morse chart `φ₁`, with Euclidean norm `ε` of its contracting split coordinate.
 Read with Euclidean norms on the two factors of the split coordinates, the entrance points into the
 box of radius `ε` of the model orbits of the points of `W^u(p) ∩ {f = f y₁}` near `y₁` form, near
-the broken entrance point, a Lipschitz graph `y ↦ (g y, y)` in the entrance face. -/
-private theorem exists_entranceGraph (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ : M}
+the broken entrance point, a Lipschitz graph `y ↦ (g y, y)` in the entrance face: every point of the
+graph is one of these entrance points, and those of the points close to `y₁` lie on the graph. -/
+theorem IsMorseSmale.exists_entranceGraph (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    {p q₁ : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₁ + 1)
     (φ₁ : MorseChart E f q₁) {ε : ℝ} (hε : 0 < ε) {y₁ : M}
     (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁) (hy₁φ : y₁ ∈ φ₁.toChart.source)
     (hloc₁ : ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.stableSet q₁ →
       (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd = 0)
-    (hy₁ε : ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₁))).fst :
-      EuclideanSpace ℝ {i // φ₁.weight i = 1})‖ = ε) {U : Set M} (hU : U ∈ 𝓝 y₁) :
+    (hy₁ε : ‖(φ₁.euclideanSplitCoord y₁).fst‖ = ε) {U : Set M} (hU : U ∈ 𝓝 y₁) :
     ∃ s₀ > 0, ∃ (K : ℝ≥0) (g : EuclideanSpace ℝ {i // ¬φ₁.weight i = 1} →
         EuclideanSpace ℝ {i // φ₁.weight i = 1}),
-      LipschitzOnWith K g (closedBall 0 s₀) ∧
-      g 0 = WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₁))).fst ∧
-      ∀ y ∈ closedBall 0 s₀, ‖g y‖ = ε ∧ ∃ w ∈ U, w ∈ hX.flow.unstableSet p ∧ f w = f y₁ ∧
-        splitQuadraticFlow (splitEntryTime ε (WithLp.toLp 2
-            (WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst,
-              WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd)))
-          (WithLp.toLp 2 (WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst,
-            WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd)) =
-          WithLp.toLp 2 (g y, y) := by
-  obtain ⟨F, ι, ψ', hι0, hι, hιs, hψ, hψinv, -⟩ :=
+      LipschitzOnWith K g (closedBall 0 s₀) ∧ g 0 = (φ₁.euclideanSplitCoord y₁).fst ∧
+      (∀ y ∈ closedBall 0 s₀, ‖g y‖ = ε ∧ ∃ w ∈ U, w ∈ hX.flow.unstableSet p ∧ f w = f y₁ ∧
+        splitQuadraticFlow (splitEntryTime ε (φ₁.euclideanSplitCoord w))
+          (φ₁.euclideanSplitCoord w) = WithLp.toLp 2 (g y, y)) ∧
+      ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.unstableSet p → f w = f y₁ →
+        (splitQuadraticFlow (splitEntryTime ε (φ₁.euclideanSplitCoord w))
+          (φ₁.euclideanSplitCoord w)).fst =
+        g (splitQuadraticFlow (splitEntryTime ε (φ₁.euclideanSplitCoord w))
+          (φ₁.euclideanSplitCoord w)).snd := by
+  simp only [φ₁.euclideanSplitCoord_def, WithLp.toLp_fst] at hy₁ε ⊢
+  obtain ⟨F, ι, ψ', hι0, hι, hιs, hψ, hψinv, hexh⟩ :=
     h.exists_unstableSet_level_param hf hind φ₁ hy₁ hy₁φ hloc₁
   set S := ((EuclideanSpace.equiv {i // φ₁.weight i = 1} ℝ).withLpProdCongr 2
     (EuclideanSpace.equiv {i // ¬φ₁.weight i = 1} ℝ)).symm with hS
@@ -608,13 +612,19 @@ private theorem exists_entranceGraph (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
   have hU₁ : {z | ι z ∈ U ∧ ι z ∈ hX.flow.unstableSet p ∧ f (ι z) = f y₁} ∈ 𝓝 (0 : F) := by
     filter_upwards [hι.eventually (by rw [hι0]; exact hU), hιs] with z hz₁ hz₂
     exact ⟨hz₁, hz₂⟩
-  obtain ⟨s₀, hs₀, K, g, hg, hg₀, hpts, -⟩ :=
+  obtain ⟨s₀, hs₀, K, g, hg, hg₀, hpts, hgraph⟩ :=
     exists_splitQuadraticFlow_splitEntryTime_eq_graph hψE hψE' hψ₀ hy₁ε hε hU₁
-  refine ⟨s₀, hs₀, K, g, hg, hg₀, fun y hy ↦ ?_⟩
-  obtain ⟨hgy, z, ⟨hzU, hzu, hzf⟩, hz⟩ := hpts y hy
-  simp only [hS, ContinuousLinearEquiv.withLpProdCongr_symm,
-    ContinuousLinearEquiv.withLpProdCongr_apply, PiLp.continuousLinearEquiv_symm_apply] at hz
-  exact ⟨hgy, ι z, hzU, hzu, hzf, hz⟩
+  refine ⟨s₀, hs₀, K, g, hg, hg₀, fun y hy ↦ ?_, ?_⟩
+  · obtain ⟨hgy, z, ⟨hzU, hzu, hzf⟩, hz⟩ := hpts y hy
+    simp only [hS, ContinuousLinearEquiv.withLpProdCongr_symm,
+      ContinuousLinearEquiv.withLpProdCongr_apply, PiLp.continuousLinearEquiv_symm_apply] at hz
+    exact ⟨hgy, ι z, hzU, hzu, hzf, hz⟩
+  · -- Points of the level cut near `y₁` come from small parameters.
+    filter_upwards [hexh _ hgraph] with w hw hwu hwf
+    obtain ⟨z, hz, rfl⟩ := hw hwu hwf
+    simpa only [hS, ContinuousLinearEquiv.withLpProdCongr_symm,
+      ContinuousLinearEquiv.withLpProdCongr_apply, PiLp.continuousLinearEquiv_symm_apply]
+      using hz
 
 /-- **The exit trace of a stable manifold, as a family of discs.** For a point `y₄` of a trajectory
 from `q₂` to `q₃`, `ind q₂ = ind q₃ + m + 1`, near which the unstable manifold of `q₂` is the
@@ -665,15 +675,15 @@ box, and leaves the second box at a point `y₄` of `W^u(q₂) ∩ W^s(q₃)`. T
 Euclidean norms on the two factors of the split coordinates of `φ₁`, of radius `ε`, and the second
 with the sup norms of `φ₂`, of radius `δ`.
 
-The theorem provides the entrance trace `y ↦ (g y, y)` of `W^u(p)` in the first box, and maps `g₂`
-and `k` describing the entrance and exit faces of the second box, such that, writing `P(r, v)` for
-the split coordinates in `φ₂` of the point carried by the flow at time `T` from the point
-`(r g(r v), v)` of the first box, and `E(r, v)` for the entrance point into the second box of its
-model orbit:
+The theorem provides the entrance trace `y ↦ (g y, y)` of `W^u(p)` in the first box, with `g`
+continuous, on which lie the entrance points of all points of `W^u(p) ∩ {f = f y₁}` near `y₁`, and
+maps `g₂` and `k` describing the entrance and exit faces of the second box, such that, writing
+`E(r, v)` for the entrance into the second box of the point `(r g(r v), v)` of the first one
+(`TauCeti.IsAdaptedPseudoGradient.secondBoxEntry`):
 
 * the closure of the union over `(r, t)` in a closed ball of `ℝ × ℝᵐ` of the arcs
   `splitGluingPairs δ r₀ (g₂ (r, ·)) (k (t, ·))` is homeomorphic to `[0, r₀]` times this ball, the
-  broken pairs sitting at gluing parameter `0`;
+  broken pairs sitting at gluing parameter `0` and the arc of the member `(r, t)` over `(r, t)`;
 * the entrance points of the broken pairs and of the arcs of the member `(r, t)` are points
   `E(r, v)` with `v` on the Euclidean sphere of radius `ε`, in a prescribed neighbourhood `O` of the
   exit direction of `y₂`, and with `‖r v‖ ≤ s₀`, and their exit points are those of points of
@@ -693,7 +703,8 @@ correspond to trajectories from `p`. Restricted to `r ≥ 0`, the second-box glu
 `0`. This is the local model, in the split coordinates of the two boxes, of the corner of the
 compactified space of trajectories from `p` to `q₃` at a trajectory broken at `q₁` and `q₂`, with a
 codimension-two stratum of twice-broken trajectories, of dimension `m`. The theorem does not
-itself build a chart of that space of trajectories. -/
+itself build a chart of that space of trajectories; this is done from it in
+`TauCeti.Geometry.Manifold.Morse.Gluing.TwiceBroken`. -/
 theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ q₂ q₃ y₁ y₂ y₃ y₄ : M} {m : ℕ}
     (hpq₁ : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₁ + 1)
@@ -710,13 +721,11 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁) (hy₁φ : y₁ ∈ φ₁.toChart.source)
     (hloc₁ : ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.stableSet q₁ →
       (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd = 0)
-    (hy₁ε : ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₁))).fst :
-      EuclideanSpace ℝ {i // φ₁.weight i = 1})‖ = ε)
+    (hy₁ε : ‖(φ₁.euclideanSplitCoord y₁).fst‖ = ε)
     (hy₂ : y₂ ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂) (hy₂φ : y₂ ∈ φ₁.toChart.source)
     (hloc₂ : ∀ᶠ w in 𝓝 y₂, w ∈ hX.flow.unstableSet q₁ →
       (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst = 0)
-    (hy₂ε : ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd :
-      EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})‖ = ε)
+    (hy₂ε : ‖(φ₁.euclideanSplitCoord y₂).snd‖ = ε)
     {T : ℝ} (hT : hX.flow T y₂ = y₃) (hy₃φ : y₃ ∈ φ₂.toChart.source)
     (hloc₃ : ∀ᶠ w in 𝓝 y₃, w ∈ hX.flow.stableSet q₂ →
       (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd = 0)
@@ -726,22 +735,24 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
       (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst = 0)
     (hy₄δ : ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₄))).snd‖ = δ)
     {U V : Set M} {O : Set (EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})} (hU : U ∈ 𝓝 y₁)
-    (hO : O ∈ 𝓝 (WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd))
+    (hO : O ∈ 𝓝 (φ₁.euclideanSplitCoord y₂).snd)
     (hV : V ∈ 𝓝 y₄) :
     ∃ (r₀ ρ s₀ : ℝ) (hr₀ : 0 < r₀) (_ : 0 < ρ) (_ : 0 < s₀)
       (g : EuclideanSpace ℝ {i // ¬φ₁.weight i = 1} → EuclideanSpace ℝ {i // φ₁.weight i = 1})
       (g₂ : ℝ × ({i // ¬φ₂.weight i = 1} → ℝ) → {i // φ₂.weight i = 1} → ℝ)
       (k : EuclideanSpace ℝ (Fin m) × ({i // φ₂.weight i = 1} → ℝ) → {i // ¬φ₂.weight i = 1} → ℝ),
-      g 0 = WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₁))).fst ∧
+      g 0 = (φ₁.euclideanSplitCoord y₁).fst ∧
       g₂ 0 = (φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).fst ∧
       k 0 = (φ₂.splitCoord (φ₂.coord (φ₂.toChart y₄))).snd ∧
       (∀ y, ‖y‖ ≤ s₀ → ‖g y‖ = ε ∧ ∃ w ∈ U, w ∈ hX.flow.unstableSet p ∧ f w = f y₁ ∧
-        splitQuadraticFlow (splitEntryTime ε (WithLp.toLp 2
-            (WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst,
-              WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd)))
-          (WithLp.toLp 2 (WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst,
-            WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd)) =
-          WithLp.toLp 2 (g y, y)) ∧
+        splitQuadraticFlow (splitEntryTime ε (φ₁.euclideanSplitCoord w))
+          (φ₁.euclideanSplitCoord w) = WithLp.toLp 2 (g y, y)) ∧
+      ContinuousOn g (closedBall 0 s₀) ∧
+      (∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.unstableSet p → f w = f y₁ →
+        (splitQuadraticFlow (splitEntryTime ε (φ₁.euclideanSplitCoord w))
+          (φ₁.euclideanSplitCoord w)).fst =
+        g (splitQuadraticFlow (splitEntryTime ε (φ₁.euclideanSplitCoord w))
+          (φ₁.euclideanSplitCoord w)).snd) ∧
       (∃ e : (Icc 0 r₀ ×ˢ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ :
           Set (ℝ × (ℝ × EuclideanSpace ℝ (Fin m)))) ≃ₜ
           closure (⋃ q ∈ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ,
@@ -752,6 +763,9 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
           0 < (q : ℝ × (ℝ × EuclideanSpace ℝ (Fin m))).1 → (e q).val ∈ splitGluingPairs δ r₀
             (fun y ↦ g₂ ((q : ℝ × (ℝ × EuclideanSpace ℝ (Fin m))).2.1, y))
             (fun x ↦ k ((q : ℝ × (ℝ × EuclideanSpace ℝ (Fin m))).2.2, x))) ∧
+        (∀ q ∈ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ, ∀ w, w.val ∈
+          splitGluingPairs δ r₀ (fun y ↦ g₂ (q.1, y)) (fun x ↦ k (q.2, x)) →
+            (e.symm w : ℝ × (ℝ × EuclideanSpace ℝ (Fin m))).2 = q) ∧
         ∀ q (hq : q ∈ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ),
           (e ⟨(0, q), left_mem_Icc.2 hr₀.le, hq⟩).val =
             (WithLp.toLp 2 (g₂ (q.1, 0), 0), WithLp.toLp 2 (0, k (q.2, 0)))) ∧
@@ -763,59 +777,33 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
           closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ ∧
       (∀ q ∈ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ,
         (∃ v ∈ O, ‖v‖ = ε ∧ ‖q.1 • v‖ ≤ s₀ ∧
-          splitQuadraticFlow (splitEntryTime δ
-            (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-              (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-                (WithLp.ofLp (q.1 • g (q.1 • v)), WithLp.ofLp v))))))))))
-            (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-              (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-                (WithLp.ofLp (q.1 • g (q.1 • v)), WithLp.ofLp v))))))))) =
+          hX.secondBoxEntry φ₁ φ₂ δ T (WithLp.toLp 2 (q.1 • g (q.1 • v), v)) =
             WithLp.toLp 2 (g₂ (q.1, 0), 0)) ∧
         ∃ w ∈ V, w ∈ hX.flow.stableSet q₃ ∧ f w = f y₄ ∧
           splitQuadraticFlow (splitExitTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))))
             (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))) = WithLp.toLp 2 (0, k (q.2, 0))) ∧
       (∀ q ∈ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ,
         ∀ a ∈ splitGluingPairs δ r₀ (fun y ↦ g₂ (q.1, y)) (fun x ↦ k (q.2, x)),
-        (∃ v ∈ O, ‖v‖ = ε ∧ ‖q.1 • v‖ ≤ s₀ ∧ splitQuadraticFlow (splitEntryTime δ
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-              (WithLp.ofLp (q.1 • g (q.1 • v)), WithLp.ofLp v))))))))))
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-              (WithLp.ofLp (q.1 • g (q.1 • v)), WithLp.ofLp v))))))))) = a.1) ∧
+        (∃ v ∈ O, ‖v‖ = ε ∧ ‖q.1 • v‖ ≤ s₀ ∧
+          hX.secondBoxEntry φ₁ φ₂ δ T (WithLp.toLp 2 (q.1 • g (q.1 • v), v)) = a.1) ∧
         ∃ w ∈ V, w ∈ hX.flow.stableSet q₃ ∧ f w = f y₄ ∧
           splitQuadraticFlow (splitExitTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))))
             (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))) = a.2) ∧
       ∀ᶠ x : (ℝ × EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) × M in
-        𝓝 ((0, WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd), y₄),
+        𝓝 ((0, (φ₁.euclideanSplitCoord y₂).snd), y₄),
         ‖x.1.2‖ = ε → x.2 ∈ hX.flow.stableSet q₃ → f x.2 = f y₄ →
-        (splitQuadraticFlow (splitEntryTime δ
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-              (WithLp.ofLp (x.1.1 • g (x.1.1 • x.1.2)), WithLp.ofLp x.1.2))))))))))
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-              (WithLp.ofLp (x.1.1 • g (x.1.1 • x.1.2)), WithLp.ofLp x.1.2)))))))))).snd ≠ 0 →
-        splitPassage δ (splitQuadraticFlow (splitEntryTime δ
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-              (WithLp.ofLp (x.1.1 • g (x.1.1 • x.1.2)), WithLp.ofLp x.1.2))))))))))
-          (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-            (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-              (WithLp.ofLp (x.1.1 • g (x.1.1 • x.1.2)), WithLp.ofLp x.1.2)))))))))) =
+        (hX.secondBoxEntry φ₁ φ₂ δ T
+          (WithLp.toLp 2 (x.1.1 • g (x.1.1 • x.1.2), x.1.2))).snd ≠ 0 →
+        splitPassage δ (hX.secondBoxEntry φ₁ φ₂ δ T
+            (WithLp.toLp 2 (x.1.1 • g (x.1.1 • x.1.2), x.1.2))) =
           splitQuadraticFlow (splitExitTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart x.2))))
             (φ₂.splitCoord (φ₂.coord (φ₂.toChart x.2))) →
         ∃ t, (x.1.1, t) ∈ closedBall (0 : ℝ × EuclideanSpace ℝ (Fin m)) ρ ∧
-          (splitQuadraticFlow (splitEntryTime δ
-            (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-              (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-                (WithLp.ofLp (x.1.1 • g (x.1.1 • x.1.2)), WithLp.ofLp x.1.2))))))))))
-            (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
-              (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (WithLp.toLp 2
-                (WithLp.ofLp (x.1.1 • g (x.1.1 • x.1.2)), WithLp.ofLp x.1.2))))))))),
+          (hX.secondBoxEntry φ₁ φ₂ δ T (WithLp.toLp 2 (x.1.1 • g (x.1.1 • x.1.2), x.1.2)),
             splitQuadraticFlow (splitExitTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart x.2))))
               (φ₂.splitCoord (φ₂.coord (φ₂.toChart x.2)))) ∈
             splitGluingPairs δ r₀ (fun y ↦ g₂ (x.1.1, y)) (fun x' ↦ k (t, x')) := by
+  simp only [φ₁.snd_euclideanSplitCoord] at hy₂ε hO ⊢
   -- Outline: build the four inputs of the two-box model, apply
   -- `TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`, and translate its
   -- conclusions from parameters of the discs to points of the sphere and of the level cut.
@@ -825,12 +813,13 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
   have hy₃snd : (φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).snd = 0 := hloc₃.self_of_nhds hy₃.2
   -- The inputs of the model gluing: the entrance trace of `W^u(p)`, the exit directions from the
   -- first box, the injectivity of the reading in the second box, and the exit trace of `W^s(q₃)`.
-  obtain ⟨s₀, hs₀, K, g, hg, hg₀, hgpts⟩ :=
-    exists_entranceGraph h hf hpq₁ φ₁ hε hy₁ hy₁φ hloc₁ hy₁ε hU
+  obtain ⟨s₀, hs₀, K, g, hg, hg₀, hgpts, hgraph⟩ :=
+    h.exists_entranceGraph hf hpq₁ φ₁ hε hy₁ hy₁φ hloc₁ hy₁ε hU
   obtain ⟨F, σ, σ', hσ, hσ0, hσε, hinv, hcov⟩ :=
     exists_exitDirection h hf hq₁q₂ φ₁ φ₂ hφ₁ hε hε₂ hy₂ hy₂φ hloc₂ hy₂ε hT hy₃φ hloc₃
-  obtain ⟨A, hA, hΨA⟩ := exists_mem_nhds_eq_of_splitEntryTime_eq (hX := hX) φ₁ φ₂ hφ₁ hφ₂ hε hδ
+  obtain ⟨A, hA, hΨA⟩ := exists_mem_nhds_injOn_secondBoxEntry (hX := hX) φ₁ φ₂ hφ₁ hφ₂ hε hδ
     hε₂ hδ₂ hy₂φ hy₂fst hT hy₃φ hy₃snd hy₃δ
+  rw [φ₁.euclideanSplitCoord_def, hy₂fst, WithLp.toLp_zero, ← hσ0] at hA
   obtain ⟨G, ι, χ', d, V', hχ, hd, hχ₀, hV'0, hV', hχinj, hexh⟩ :=
     exists_exitDisc h hf hq₂q₃ φ₂ hy₄ hy₄φ hloc₄ hV
   -- The flow from the first box to the second.
@@ -865,7 +854,9 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     fun z hz z' hz' heq ↦ by rw [hχinj z hz z' hz' _ _ heq]
   obtain ⟨r₀, ρ, hr₀, hρ, g₂, k, hg₂, hk, he, hcl, hbroken, hpairs, hev⟩ :=
     TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner hg (closedBall_mem_nhds 0 hs₀)
-      (fun y hy ↦ (hgpts y hy).1) hε hσ hσε hΨ hinv hΨ₀ hy₃δ (hσ0 ▸ hA) hΨA hχ
+      (fun y hy ↦ (hgpts y hy).1) hε hσ hσε hΨ hinv hΨ₀ hy₃δ hA
+      (fun a ha a' ha' haε haε' heq ↦ hΨA ⟨ha, haε⟩ ⟨ha', haε'⟩
+        (by simpa only [secondBoxEntry_def, φ₁.ofEuclideanSplitCoord_def] using heq)) hχ
       d.hasStrictFDerivAt hd hχ₀ (map_zero d) hy₄δ hδ hUc hV'0 hχV
   -- The model's entrance and exit points, read on the sphere and on the level cut.
   have hpts : ∀ (r : ℝ) t x₁ x₂, ((∃ h', (r, h') ∈
@@ -885,11 +876,11 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     obtain ⟨hzV, hzs, hzf⟩ := hV' z hz
     exact ⟨⟨σ h', hh'O, hh'ε, hh's, hh'e⟩, ι z, hzV, hzs, hzf, hze⟩
   refine ⟨r₀, ρ, s₀, hr₀, hρ, hs₀, g, g₂, k, hg₀, hg₂, hk,
-    fun y hy ↦ hgpts y (mem_closedBall_zero_iff.2 hy), he, hcl, fun q hq ↦ ?_,
-    fun q hq a ha ↦ ?_, ?_⟩
-  · simpa only [hΨdef, ContinuousLinearEquiv.withLpProdCongr_toLp, EuclideanSpace.equiv_apply]
+    fun y hy ↦ hgpts y (mem_closedBall_zero_iff.2 hy), hg.continuousOn, hgraph, he, hcl,
+    fun q hq ↦ ?_, fun q hq a ha ↦ ?_, ?_⟩
+  · simpa only [hΨdef, secondBoxEntry_def, φ₁.ofEuclideanSplitCoord_def]
       using hpts _ _ _ _ (hbroken q hq)
-  · simpa only [hΨdef, ContinuousLinearEquiv.withLpProdCongr_toLp, EuclideanSpace.equiv_apply]
+  · simpa only [hΨdef, secondBoxEntry_def, φ₁.ofEuclideanSplitCoord_def]
       using hpts _ _ _ _ (hpairs q hq a ha)
   · -- Points of the sphere near `w₀` and of the level cut near `y₄` come from small parameters.
     obtain ⟨B, hB, C, hC, hBC⟩ := mem_nhds_prod_iff.1 hev
@@ -900,26 +891,27 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     obtain ⟨h', hh'B, hσh'⟩ := hv hxε
     obtain ⟨z, hzC, hιz⟩ := hw hxs hxf
     obtain ⟨hball, hgood⟩ := hBC (mk_mem_prod (hB₁₂ (mk_mem_prod hr hh'B)) hzC)
-    simp only [hΨdef, ContinuousLinearEquiv.withLpProdCongr_toLp, hσh', hιz] at hball hgood
+    simp only [secondBoxEntry_def, φ₁.ofEuclideanSplitCoord_def] at hne hpass ⊢
+    simp only [hΨdef, hσh', hιz] at hball hgood
     exact ⟨d z, hball, hgood hne hpass⟩
 
 /-! ### Morse boxes at a twice-broken trajectory -/
 
 /-- Near a point of a Morse chart `φ` at `q` lying in a cube of radius `ρ` on which the stable and
-unstable sets of `q` are the coordinate planes, these sets still lie in the coordinate planes. -/
+unstable sets of `q` are the coordinate planes, these sets are still the coordinate planes. -/
 private theorem eventually_mem_coordPlanes_of_norm_coord_lt {q y : M} (φ : MorseChart E f q)
     {ρ : ℝ} (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
       (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
       (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
     (hy : y ∈ φ.toChart.source) (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ) :
     ∀ᶠ w in 𝓝 y,
-      (w ∈ hX.flow.stableSet q → (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
-      (w ∈ hX.flow.unstableSet q → (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0) := by
+      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
+      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0) := by
   have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
     φ.continuous_coord.norm.continuousAt.comp (φ.toChart.continuousAt hy)
   filter_upwards [φ.toChart.open_source.mem_nhds hy, hcont.eventually (gt_mem_nhds hyρ)]
     with w hw hwρ
-  exact ⟨(hloc w hw hwρ).1.1, (hloc w hw hwρ).2.1⟩
+  exact hloc w hw hwρ
 
 /-- **Two Morse boxes at a twice-broken trajectory.** Let `a₁`, `a₂` and `a₃` be points of
 trajectories from `p` to `q₁`, from `q₁` to `q₂` and from `q₂` to `q₃`, with `p ≠ q₁`, `q₁ ≠ q₂` and
@@ -934,8 +926,8 @@ read with the sup norms of `φ₂`, such that the broken trajectory
 
 The cubes of radii `2 ε` and `2 δ` lie in the two charts, on cubes of radii `ρ₁ > 2 ε` and
 `ρ₂ > 2 δ` the stable and unstable sets of `q₁` and `q₂` are the coordinate planes, and near each of
-the four points the stable or unstable set of the centre of its box lies in the corresponding
-coordinate plane. These are the data of a twice-broken trajectory that the corner chart of glued
+the four points the stable or unstable set of the centre of its box is the corresponding coordinate
+plane. These are the data of a twice-broken trajectory that the corner chart of glued
 trajectories `IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner` takes. -/
 theorem exists_morseBoxes_of_twiceBroken (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ q₂ q₃ a₁ a₂ a₃ : M}
     (hpq₁ : p ≠ q₁) (hq₁q₂ : q₁ ≠ q₂) (hq₂q₃ : q₂ ≠ q₃)
@@ -959,21 +951,19 @@ theorem exists_morseBoxes_of_twiceBroken (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ q
         (w ∈ hX.flow.unstableSet q₂ ↔ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst = 0)) ∧
       hX.flow T₁ a₁ = y₁ ∧ hX.flow T₂ a₂ = y₂ ∧ hX.flow T y₂ = y₃ ∧ hX.flow T₄ a₃ = y₄ ∧
       y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁ ∧ y₁ ∈ φ₁.toChart.source ∧
-      (∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.stableSet q₁ →
+      (∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.stableSet q₁ ↔
         (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd = 0) ∧
-      ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₁))).fst :
-        EuclideanSpace ℝ {i // φ₁.weight i = 1})‖ = ε ∧
+      ‖(φ₁.euclideanSplitCoord y₁).fst‖ = ε ∧
       y₂ ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂ ∧ y₂ ∈ φ₁.toChart.source ∧
-      (∀ᶠ w in 𝓝 y₂, w ∈ hX.flow.unstableSet q₁ →
+      (∀ᶠ w in 𝓝 y₂, w ∈ hX.flow.unstableSet q₁ ↔
         (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst = 0) ∧
-      ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd :
-        EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})‖ = ε ∧
+      ‖(φ₁.euclideanSplitCoord y₂).snd‖ = ε ∧
       y₃ ∈ φ₂.toChart.source ∧
-      (∀ᶠ w in 𝓝 y₃, w ∈ hX.flow.stableSet q₂ →
+      (∀ᶠ w in 𝓝 y₃, w ∈ hX.flow.stableSet q₂ ↔
         (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd = 0) ∧
       ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).fst‖ = δ ∧
       y₄ ∈ hX.flow.unstableSet q₂ ∩ hX.flow.stableSet q₃ ∧ y₄ ∈ φ₂.toChart.source ∧
-      (∀ᶠ w in 𝓝 y₄, w ∈ hX.flow.unstableSet q₂ →
+      (∀ᶠ w in 𝓝 y₄, w ∈ hX.flow.unstableSet q₂ ↔
         (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst = 0) ∧
       ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₄))).snd‖ = δ := by
   -- The first box, with round faces, at `q₁`, and the second box at `q₂`.
@@ -985,10 +975,10 @@ theorem exists_morseBoxes_of_twiceBroken (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ q
     hδ₂, hloc₁, hloc₂, rfl, rfl, by rw [← Flow.map_add, sub_add_cancel], rfl,
     hX.flow.isInvariant_unstableSet_inter_stableSet p q₁ T₁ ha₁, hy₁φ,
     (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₁ hloc₁ hy₁φ (by linarith)).mono
-      fun _ h ↦ h.1, hy₁ε,
+      fun _ h ↦ h.1, by rwa [φ₁.fst_euclideanSplitCoord],
     hX.flow.isInvariant_unstableSet_inter_stableSet q₁ q₂ T₂ ha₂, hy₂φ,
     (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₁ hloc₁ hy₂φ (by linarith)).mono
-      fun _ h ↦ h.2, hy₂ε, hy₃φ,
+      fun _ h ↦ h.2, by rwa [φ₁.snd_euclideanSplitCoord], hy₃φ,
     (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₂ hloc₂ hy₃φ (by linarith)).mono
       fun _ h ↦ h.1, hy₃δ,
     hX.flow.isInvariant_unstableSet_inter_stableSet q₂ q₃ T₄ ha₃, hy₄φ,
