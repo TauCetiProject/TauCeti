@@ -40,8 +40,8 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
   `P, Q` is an eigenvector of `P` or `Q`.
 - `LinearPMap.expectation`, `LinearPMap.centeredApply`, `LinearPMap.stddev` : expectation,
   centered image and standard deviation of a partial linear operator on unit vectors, with
-  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`, and
-  `stddev_eq_zero_iff`.
+  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`,
+  `stddev_eq_zero_iff`, and `stddev_sq_eq`.
 - `LinearPMap.IsFormalAdjoint.inner_self_apply_eq_ofReal_expectation` : for formally self-adjoint
   `A`, the diagonal inner product `⟪ψ, A ψ⟫_ℂ` is the real expectation.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_le` :
@@ -207,6 +207,19 @@ public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈
     (hψ : ‖ψ‖ = 1) :
     stddev A ψ hψA hψ = 0 ↔ A ⟨ψ, hψA⟩ = (expectation A ψ hψA hψ : ℂ) • ψ := by
   rw [stddev_def, norm_eq_zero, centeredApply_def, sub_eq_zero]
+
+/-- The squared standard deviation is `‖A ψ‖² - ⟨A⟩_ψ²`. -/
+public theorem stddev_sq_eq (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
+    (hψ : ‖ψ‖ = 1) :
+    stddev A ψ hψA hψ ^ 2 = ‖A ⟨ψ, hψA⟩‖ ^ 2 - expectation A ψ hψA hψ ^ 2 := by
+  have hre : RCLike.re (⟪A ⟨ψ, hψA⟩, ψ⟫_ℂ) = expectation A ψ hψA hψ := by
+    rw [expectation_def]
+    exact inner_re_symm _ _
+  have hmul (r : ℝ) (z : ℂ) : RCLike.re ((r : ℂ) * z) = r * RCLike.re z :=
+    Complex.re_ofReal_mul r z
+  rw [stddev_def, centeredApply_def, norm_sub_sq (𝕜 := ℂ), inner_smul_right, norm_smul, hψ,
+    hmul, hre, Complex.norm_real, Real.norm_eq_abs, mul_one, sq_abs]
+  ring
 
 namespace IsFormalAdjoint
 
