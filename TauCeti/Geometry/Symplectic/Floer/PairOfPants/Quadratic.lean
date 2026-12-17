@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
-import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL

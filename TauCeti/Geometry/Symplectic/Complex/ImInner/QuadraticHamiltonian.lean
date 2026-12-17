@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Complex.Module.Exp
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic

@@ -19,7 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Family.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
-import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The index of a pair of pants in terms of the Conley–Zehnder indices of its ends

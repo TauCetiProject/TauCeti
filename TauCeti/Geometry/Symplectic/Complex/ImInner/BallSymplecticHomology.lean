@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Vanishing
+public import TauCeti.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-public import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 
 /-!
 # Continuation systems on the generators of the ball, and their vanishing direct limits
