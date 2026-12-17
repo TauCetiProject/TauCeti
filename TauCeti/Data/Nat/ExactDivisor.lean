@@ -302,7 +302,7 @@ theorem factorization_prodPrimePow (q : ℕ) :
     (prodPrimePow N s).factorization q = if q ∈ s then N.factorization q else 0 := by
   rw [prodPrimePow,
     Nat.factorization_prod fun p _ ↦ (Nat.ordProj_pos N p).ne',
-    Finset.sum_apply', ← Finset.sum_ite_eq' s q (fun p ↦ N.factorization p)]
+    sum_apply, ← Finset.sum_ite_eq s q (fun p ↦ N.factorization p)]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   by_cases hp : p.Prime
   · simp [hp.factorization, Finsupp.single_apply]
@@ -496,7 +496,7 @@ theorem primeFactors_mul (Q R : ExactDivisor N) :
   simp only [val_mul, Finset.mem_symmDiff, ← Nat.support_factorization, Finsupp.mem_support_iff,
     sq, Nat.factorization_div (mul_dvd_mul (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)),
     Nat.factorization_mul hQ0 hR0, Nat.factorization_mul hg0 hg0, Nat.factorization_gcd hQ0 hR0,
-    Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.inf_apply]
+    Finsupp.tsub_apply, add_apply, Finsupp.inf_apply]
   omega
 
 /-- Exact divisors form a Boolean commutative group under symmetric-difference multiplication;

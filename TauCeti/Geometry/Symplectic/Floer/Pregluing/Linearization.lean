@@ -368,25 +368,28 @@ theorem tendstoUniformlyOn_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
     ((hBst t ht).trans (le_abs_self Bst))
   linarith
 
-/-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
-bounded by `B_v`, the structure `J_t(v(ζ))` is bounded by `B_v`: it is the leading coefficient. -/
+/-- At a point `ζ` where the coefficient field on jets of the datum `Hv(s, t) dt` along a map `v`
+is bounded by `B_v`, for any Hamiltonian field `Hv`, the structure `J_t(v(ζ))` is bounded by
+`B_v`: it is the leading coefficient. -/
 theorem norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (ω : SymplecticForm V)
-    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ} {ζ : ℝ × ℝ}
+    {Jq : ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {Bv : ℝ} {ζ : ℝ × ℝ}
     (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     ‖(Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
   (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB)
 
-/-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
-bounded by `B_v`, its composite with the rotation of `J_t(v(ζ))` by a unit vector `c`
-(`TauCeti.AlmostComplexStructure.rotation`) is bounded by `(1 + B_v) B_v`. -/
+/-- At a point `ζ` where the coefficient field on jets of the datum `Hv(s, t) dt` along a map `v`
+is bounded by `B_v`, for any Hamiltonian field `Hv`, its composite with the rotation of
+`J_t(v(ζ))` by a unit vector `c` (`TauCeti.AlmostComplexStructure.rotation`) is bounded by
+`(1 + B_v) B_v`. -/
 theorem norm_rotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
-    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ} {ζ c : ℝ × ℝ} (hc : c.1 ^ 2 + c.2 ^ 2 = 1)
+    {Jq : ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {Bv : ℝ} {ζ c : ℝ × ℝ}
+    (hc : c.1 ^ 2 + c.2 ^ 2 = 1)
     (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     ‖((Jq ζ.2 (v ζ)).rotation c).comp
       (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
+        (fun _ _ ↦ 0) Hv v ζ)‖ ≤ (1 + Bv) * Bv := by
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans hvB
   have hJb := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le hvB
   exact (opNorm_comp_le _ _).trans (mul_le_mul (((Jq ζ.2 (v ζ)).norm_rotation_le hc).trans
@@ -821,21 +824,21 @@ private theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
     (fun _ ↦ (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hw
 
 /-- **The rotated coefficient field is essentially bounded.** Let `c` be a continuous field of unit
-vectors on the cylinder. Along a `C¹` map `v` along which the coefficient field `D_v` on jets of the
-datum `H_t dt` is bounded, the rotations of `J_t(v)` and of `-J_t(v)` by `c`
-(`TauCeti.AlmostComplexStructure.rotation`), inverse to each other, and the coefficient field of
-`D_v` are essentially bounded on the cylinder. -/
-theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) (hHs : ContDiff ℝ 2 (uncurry H))
-    {Jq : ℝ → V → AlmostComplexStructure V}
+vectors on the cylinder and `Hv` a `C²` Hamiltonian field on it. Along a `C¹` map `v` along which
+the coefficient field `D_v` on jets of the datum `Hv(s, t) dt` is bounded, the rotations of
+`J_t(v)` and of `-J_t(v)` by `c` (`TauCeti.AlmostComplexStructure.rotation`), inverse to each
+other, and the coefficient field of `D_v` are essentially bounded on the cylinder. -/
+theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hv : ContDiff ℝ 1 v) {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c)
     (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1) {Bv : ℝ}
     (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     MemLp (fun ζ ↦ (Jq ζ.2 (v ζ)).rotation (c ζ)) ∞ stripMeasure ∧
       MemLp (fun ζ ↦ (-Jq ζ.2 (v ζ)).rotation (c ζ)) ∞ stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞ stripMeasure := by
+        (fun _ _ ↦ 0) Hv v) ∞ stripMeasure := by
   have hJv : Continuous fun ζ : ℝ × ℝ ↦ (Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap :=
     hJq.continuous.comp (continuous_snd.prodMk hv.continuous)
   have hJb ζ := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (hvB ζ)
@@ -846,9 +849,13 @@ theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) (hHs : ContDiff
     refine memLp_top_of_bound ?_ (1 + Bv)
       (.of_forall fun ζ ↦ ((K ζ).norm_rotation_le (hc ζ)).trans (by linarith [hKb ζ]))
     exact (AlmostComplexStructure.continuous_rotation hK hcc).aestronglyMeasurable
-  refine ⟨hR hJv hJb, hR ?_ ?_, memLp_top_of_bound
-    (continuous_floerJetCoeff_snd ω (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-      hJq hHs hv).aestronglyMeasurable Bv (.of_forall hvB)⟩ <;>
+  have hFc : Continuous (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v) :=
+    ω.continuous_floerJetCoeff
+      (fun _ ↦ (hJq.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
+      (fun _ ↦ contDiffAt_const) (fun _ ↦ hHv.contDiffAt) hv
+  refine ⟨hR hJv hJb, hR ?_ ?_, memLp_top_of_bound hFc.aestronglyMeasurable Bv
+    (.of_forall hvB)⟩ <;>
     simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
   exacts [hJv.neg, hJb]
 
