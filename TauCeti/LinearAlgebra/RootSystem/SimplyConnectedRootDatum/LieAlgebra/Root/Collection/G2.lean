@@ -213,7 +213,7 @@ theorem exists_prod_of_mem_iSup_posRoots_chevalleyRootSubgroup_G2 {ht : G2.Valid
 open scoped Classical in
 /-- In G₂, the positive root groups other than one simple root admit ordered collection
 over every commutative value ring, using the native six-row commutator filtration. -/
-theorem exists_prod_of_mem_iSup_punctured_posRoots_G2 {ht : G2.Valid}
+theorem exists_prod_of_mem_iSup_punctured_posRoots_chevalleyRootSubgroup_G2 {ht : G2.Valid}
     (ρ : _root_.UniversalEnvelopingAlgebra ℚ (G2.lieAlgebra ht) →ₐ[ℚ] Module.End ℚ V)
     (M : AddSubgroup V)
     (hM : ∀ z ∈ TauCeti.UniversalEnvelopingAlgebra.kostantForm

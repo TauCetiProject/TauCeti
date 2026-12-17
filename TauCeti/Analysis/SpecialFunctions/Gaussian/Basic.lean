@@ -31,6 +31,8 @@ derivative of `w ↦ exp (a (w - b)²)`.
 
 * `TauCeti.one_add_pow_mul_exp_neg_mul_sq_le`: an explicit upper bound for
   `(1 + r) ^ m * exp (-a r²)`.
+* `TauCeti.abs_pow_mul_exp_neg_mul_sq_le`: the bound `√(n! / (2 a) ^ n)` for
+  `|y| ^ n * exp (-a y²)`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
 * `TauCeti.exp_neg_mul_sq_sub_mul_le`: uniform completing-the-square bound for
@@ -103,6 +105,23 @@ theorem one_add_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (m : ℕ) {r : 
       _ = m ! / (a / 2) ^ m * Real.exp a := by
         rw [mul_assoc, mul_left_comm (Real.exp (a / 2 * u ^ 2)), ← Real.exp_add, add_neg_cancel,
           Real.exp_zero, mul_one]
+
+/-- For `0 < a`, a Gaussian absorbs a monomial with an explicit constant:
+`|y| ^ n * exp (-a y²) ≤ √(n! / (2 a) ^ n)`. -/
+theorem abs_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (n : ℕ) (y : ℝ) :
+    |y| ^ n * Real.exp (-a * y ^ 2) ≤ √(n ! / (2 * a) ^ n) := by
+  rw [Real.le_sqrt (by positivity) (by positivity), le_div_iff₀ (by positivity)]
+  have h := Real.pow_div_factorial_le_exp (x := 2 * a * y ^ 2) (by positivity) n
+  rw [div_le_iff₀ (by positivity)] at h
+  have he : Real.exp (-a * y ^ 2) ^ 2 * Real.exp (2 * a * y ^ 2) = 1 := by
+    rw [← Real.exp_natCast_mul, ← Real.exp_add,
+      show ((2 : ℕ) : ℝ) * (-a * y ^ 2) + 2 * a * y ^ 2 = 0 by push_cast; ring, Real.exp_zero]
+  calc (|y| ^ n * Real.exp (-a * y ^ 2)) ^ 2 * (2 * a) ^ n
+      = (2 * a * y ^ 2) ^ n * Real.exp (-a * y ^ 2) ^ 2 := by
+        rw [mul_pow, pow_right_comm, sq_abs]
+        ring
+    _ ≤ Real.exp (2 * a * y ^ 2) * n ! * Real.exp (-a * y ^ 2) ^ 2 := by gcongr
+    _ = n ! := by linear_combination (n ! : ℝ) * he
 
 /-- The monomial of degree `j` times the standard Gaussian is bounded in absolute value by
 `j! exp(1 - |x|)`. -/

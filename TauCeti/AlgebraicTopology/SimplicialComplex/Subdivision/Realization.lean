@@ -82,8 +82,8 @@ theorem barycentricSubdivisionLinearMap_apply (K : AbstractSimplicialComplex ι)
     barycentricSubdivisionLinearMap K a v =
       ∑ σ ∈ a.support, a σ * if v ∈ σ.val then (σ.val.card : ℝ)⁻¹ else 0 := by
   rw [barycentricSubdivisionLinearMap, Finsupp.linearCombination_apply, Finsupp.sum,
-    Finset.sum_apply']
-  simp only [Finsupp.smul_apply, smul_eq_mul, faceBarycenter_apply]
+    sum_apply]
+  simp only [smul_apply, smul_eq_mul, faceBarycenter_apply]
 
 private theorem barycentricSubdivisionLinearMap_mem_closedSimplex
     (K : AbstractSimplicialComplex ι) {ρ : Finset (Face K)} (σ : Face K)
@@ -130,7 +130,7 @@ theorem barycentricSubdivisionFaceMap_apply (K : AbstractSimplicialComplex ι)
     (Finsupp.mem_supported ℝ x.val).mpr (StandardSimplex.support_subset x)
   rw [barycentricSubdivisionFaceMap_val, barycentricSubdivisionLinearMap,
     Finsupp.linearCombination_apply_of_mem_supported ℝ hsupp]
-  simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+  simp only [sum_apply, smul_apply, smul_eq_mul]
 
 /-- The barycentric-subdivision face map is continuous. -/
 theorem continuous_barycentricSubdivisionFaceMap (K : AbstractSimplicialComplex ι)
