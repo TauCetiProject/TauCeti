@@ -126,7 +126,7 @@ theorem exists_integral_eq_of_noArbitrage_snoc [Finite Ω] [IsProbabilityMeasure
 /-- If `a` is the mean of `f` under an equivalent martingale measure `Q`, then the conditional
 expectations of `f` under `Q` are a price process of `f` starting at `a` whose addition leaves
 the market free of arbitrage. -/
-theorem exists_noArbitrage_snoc_of_integral_eq [Finite Ω] [IsProbabilityMeasure P]
+theorem exists_noArbitrage_snoc_of_integral_eq [Finite Ω]
     (hX : ∀ t ≤ T, StronglyMeasurable[ℱ t] (X t))
     (h0 : ∀ s, MeasurableSet[ℱ 0] s → s = ∅ ∨ s = univ) {f : Ω → ℝ}
     (hf : StronglyMeasurable[ℱ T] f) {a : ℝ} {Q : Measure Ω}
