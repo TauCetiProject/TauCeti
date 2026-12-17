@@ -343,8 +343,8 @@ private theorem norm_rieszThorinFun_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (h
   lift M₀ to ℝ≥0 using hM₀
   lift M₁ to ℝ≥0 using hM₁
   have key := eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
-    (eLpNorm_apply_le_of_norm_le T₀ (T₀.opNorm_le_bound M₀.property h₀))
-    (eLpNorm_apply_le_of_norm_le T₁ (T₁.opNorm_le_bound M₁.property h₁)) hf
+    (eLpNorm_apply_le_of_norm_le T₀ (T₀.opNorm_le_bound M₀.val_nonneg h₀))
+    (eLpNorm_apply_le_of_norm_le T₁ (T₁.opNorm_le_bound M₁.val_nonneg h₁)) hf
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf)]
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top f))
     key).trans_eq ?_

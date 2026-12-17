@@ -22,6 +22,9 @@ that normalization sum is one. Isometric changes of Kraus family preserve the ma
 
 `krausMapLinearMap` is `Matrix.krausMap` on ordinary matrices, and its Choi matrix is
 `∑ i, Matrix.vecMulVec (V i)ᴴ.vec (star (V i)ᴴ.vec)` by `choiMatrix_krausMapLinearMap`.
+Equivalently it is the Gram matrix `Aᴴ * A` of the matrix `A` with rows `(V i)ᵀ.vec`
+(`choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self`); `choiMatrix_krausMap` reads the same
+Choi matrix off `Matrix.krausMap V` on `CStarMatrix`.
 
 The normalization criterion connects the Heisenberg and Schrödinger pictures of
 a finite-dimensional quantum channel.
@@ -140,6 +143,22 @@ theorem choiMatrix_krausMapLinearMap [DecidableEq n] (V : ι → Matrix n m ℂ)
   refine Finset.sum_congr rfl fun i _ => ?_
   simpa only [Matrix.conjTranspose_conjTranspose] using
     ((V i)ᴴ).choiMatrix_mul_mul_conjTranspose
+
+/-- The Choi matrix of a Kraus map is the Gram matrix `Aᴴ * A` of the matrix `A` whose `k`-th row
+is the column-stacked transpose of the `k`-th Kraus operator. -/
+theorem choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self [DecidableEq n]
+    (V : ι → Matrix n m ℂ) :
+    choiMatrix (krausMapLinearMap V) =
+      (Matrix.of fun k => (V k)ᵀ.vec)ᴴ * Matrix.of fun k => (V k)ᵀ.vec := by
+  rw [choiMatrix_krausMapLinearMap]
+  ext p q
+  simp [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.sum_apply, Matrix.vec]
+
+/-- The Choi matrix of the Kraus map of `V`, read on `M_n(ℂ)`, is that of `krausMapLinearMap V`. -/
+theorem choiMatrix_krausMap [DecidableEq n] (V : ι → Matrix n m ℂ) :
+    choiMatrix (ofMatrix.symm ∘ Matrix.krausMap V ∘ ofMatrix) =
+      choiMatrix (krausMapLinearMap V) :=
+  congrArg choiMatrix (funext fun X => by simp [Matrix.krausMap_apply])
 
 end TauCeti
 

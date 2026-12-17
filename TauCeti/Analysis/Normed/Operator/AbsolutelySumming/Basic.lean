@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.Weak
-import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+public import TauCeti.Analysis.Normed.Lp.Weak.Basic
 public import TauCeti.Analysis.OperatorIdeal.Carrier
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 
 /-!
 # Absolutely summing operators

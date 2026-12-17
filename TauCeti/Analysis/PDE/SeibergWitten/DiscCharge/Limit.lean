@@ -256,7 +256,7 @@ theorem limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm [FiniteDimensional �
   set K := tsupport φ
   have hK : IsCompact K := hφc
   have hΘ (k : ι) : Continuous (cutoffCurrent χ (b k) (α k)) :=
-    (contDiff_cutoffCurrent (m := 0) (n := 1) (hα k) (hb k) hχ hχ₀ (by norm_num)).continuous
+    continuous_cutoffCurrent (hα k) (hb k) hχ hχ₀
   have hm : ‖ContinuousAlternatingMap.apply ℝ E ℝ m‖ ≤ ∏ i, ‖m i‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun c ↦ by
       simpa [mul_comm] using c.le_opNorm m
@@ -297,7 +297,7 @@ theorem eq_empty_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E] [Measurab
   have hZU : μH[2] (extChartAt 𝓘(ℝ, E) y '' (Z ∩ U)) ≠ ⊤ := by
     rw [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, image_id, inter_comm]
     exact ne_top_of_le_ne_top hUZ.ne (Measure.le_restrict_apply _ _)
-  obtain ⟨σ, hσ, hσ0, hnc, u, hu, hhol⟩ :=
+  obtain ⟨σ, hσ, hσ0, -, hnc, u, hu, hhol⟩ :=
     exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZU
   have h := hpos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩
   rw [limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm (μ := μ) hα hb hχ hχ₀ hvac hmass σ] at h

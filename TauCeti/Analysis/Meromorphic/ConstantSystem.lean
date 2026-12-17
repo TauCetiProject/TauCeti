@@ -81,9 +81,9 @@ def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
   carrier := {F | ∀ k : ℤ, (q : K) ^ k • (F k * A) = B * F k}
   zero_mem' := by simp
   add_mem' {F G} hF hG k := by
-    simp only [Finsupp.add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
+    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
   smul_mem' c F hF k := by
-    simp only [Finsupp.smul_apply, Matrix.smul_mul, Matrix.mul_smul,
+    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
       smul_comm ((q : K) ^ k) c, hF k]
 
 /-- Membership in the Laurent submodule is the intertwining equation in every degree. -/

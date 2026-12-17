@@ -11,14 +11,16 @@ public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
 public import TauCeti.Geometry.Symplectic.Liouville.Graph.ContactForm
 public import TauCeti.Geometry.Symplectic.Liouville.Graph.Region
 import TauCeti.Geometry.Manifold.ContMDiff.Log
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # A smooth exhaustion function of a Liouville graph in an ambient manifold
 
 Let `W` be a Liouville domain in a manifold `M` (`TauCeti.IsLiouvilleDomain`), with primitive `α`
 and complete Liouville field `Z`, with flow `φ`, let `ι : S → M` be a smooth injective immersion of
-a compact manifold of one dimension less onto the frontier `∂W`, and let `f > 1` be smooth on `S`.
+a boundaryless manifold of one dimension less onto the frontier `∂W`, and let `f > 1` be smooth
+on `S`. The flow-out embeds `S` at time zero onto the compact frontier, so `S` is compact.
 The Liouville graph `Σ_f = {φ_{log f(s)}(ι s)}` (`TauCeti.liouvilleGraph`) is a hypersurface
 outside `W` on which `α` restricts to the contact form `f ι^* α`, and it bounds the region
 `U_f = W ∪ {φ_t(ι s) | t < log f(s)}` (`TauCeti.liouvilleGraphRegion`), which deformation retracts
@@ -62,14 +64,14 @@ This is how Corollary E follows from an almost existence theorem for the regular
 functions negative on a given set, such as Theorems A and C of Barraud, Damian, Humilière and
 Oancea in a cotangent bundle: the set lies in `W`, hence in `{G < 0}`.
 
-The function `G` is the smooth lower truncation of `L` at a level below its values on `W`, capped
-smoothly at the value `2` far out along the flow-out, extended by its constant values to the points
-of `W` and of `M` that the flow-out misses, and finally raised by a nonnegative smooth proper
-function vanishing on a compact set containing everything below the cap
-(`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure`). The cap makes
+The function `G` is the smooth lower truncation of `L` at an upper bound for its values
+on `W`, capped smoothly at the value `2` far out along the flow-out, extended by its constant
+values to the points of `W` and of `M` that the flow-out misses, and finally raised by a nonnegative
+smooth proper function vanishing on a compact set containing everything below the cap
+(`ContMDiff.exists_exhaustion_of_isCompact_closure_lt`). The cap makes
 the extension smooth: a point of `M` outside the flow-out and outside `W` has a neighbourhood on
-which the extended core is the cap `2`, since the points of the flow-out below the cap lie in the
-image of a compact set.
+which the extended core is the cap `2`, since the part of the flow-out below the cap outside
+`W` lies in the image of a compact strip.
 
 ## Main results
 
@@ -107,7 +109,7 @@ namespace TauCeti
 /-! ### The profile of the exhaustion function -/
 
 /-- The profile `y ↦ -τ₂(-τ₁(y))` of the exhaustion function, where `τ₁` is the smooth lower
-truncation at `a < b` and `τ₂` that at `-2 < -1`: the constant `a` on `(-∞, a]`, the identity on
+truncation at `a < b ≤ 0` and `τ₂` that at `-2 < -1`: the constant `a` on `(-∞, a]`, the identity on
 `[b, 1]` and the constant `2` on `[2, ∞)`. -/
 private noncomputable def graphProfile (a b y : ℝ) : ℝ :=
   -smoothLowerTruncation (-2) (-1) (-smoothLowerTruncation a b y)
@@ -130,9 +132,9 @@ private theorem graphProfile_eq_of_lt_one {a b y : ℝ} (hy : graphProfile a b y
   rw [graphProfile]
   linarith
 
-private theorem graphProfile_of_le_left {a b y : ℝ} (hab : a < b) (ha : a ≤ 1) (hy : y ≤ a) :
+private theorem graphProfile_of_le_left {a b y : ℝ} (hab : a ≤ b) (ha : a ≤ 1) (hy : y ≤ a) :
     graphProfile a b y = a := by
-  have h1 : smoothLowerTruncation a b y = a := smoothLowerTruncation_of_le_left hab.le hy
+  have h1 : smoothLowerTruncation a b y = a := smoothLowerTruncation_of_le_left hab hy
   rw [graphProfile_of_le_one (h1.trans_le ha), h1]
 
 private theorem graphProfile_of_two_le {a b y : ℝ} (hb : b ≤ 2) (hab : a < b) (hy : 2 ≤ y) :
@@ -140,29 +142,10 @@ private theorem graphProfile_of_two_le {a b y : ℝ} (hb : b ≤ 2) (hab : a < b
   rw [graphProfile, smoothLowerTruncation_of_right_le hab (hb.trans hy),
     smoothLowerTruncation_of_le_left (by norm_num) (by linarith), neg_neg]
 
-private theorem le_graphProfile {a b : ℝ} (hab : a < b) (ha : a ≤ 2) (y : ℝ) :
-    a ≤ graphProfile a b y := by
-  have hz := le_smoothLowerTruncation hab.le y
-  rcases le_or_gt (smoothLowerTruncation a b y) 1 with h1 | -
-  · rw [graphProfile_of_le_one h1]
-    exact hz
-  · -- Beyond `1`, the cap is at least `min (τ₁ y) 2 ≥ a`.
-    rw [graphProfile]
-    rcases le_or_gt (-2) (-smoothLowerTruncation a b y) with h2 | h2
-    · linarith [smoothLowerTruncation_le_self (b := -1) h2]
-    · rw [smoothLowerTruncation_of_le_left (by norm_num) h2.le]
-      linarith
-
 private theorem graphProfile_lt_zero_iff {a b y : ℝ} (hab : a < b) (hb : b ≤ 0) :
     graphProfile a b y < 0 ↔ y < 0 := by
   refine Iff.trans ?_ (smoothLowerTruncation_lt_iff (a := a) hab hb)
   refine ⟨fun h ↦ graphProfile_eq_of_lt_one (h.trans one_pos) ▸ h, fun h ↦ ?_⟩
-  rwa [graphProfile_of_le_one (h.le.trans zero_le_one)]
-
-private theorem graphProfile_eq_zero_iff {a b y : ℝ} (hab : a < b) (hb : b ≤ 0) :
-    graphProfile a b y = 0 ↔ y = 0 := by
-  refine Iff.trans ?_ (smoothLowerTruncation_eq_iff (a := a) hab hb)
-  refine ⟨fun h ↦ graphProfile_eq_of_lt_one (h.trans_lt one_pos) ▸ h, fun h ↦ ?_⟩
   rwa [graphProfile_of_le_one (h.le.trans zero_le_one)]
 
 /-- On `[b, 1]` the profile is the identity. -/
@@ -174,9 +157,8 @@ private theorem graphProfile_of_mem {a b y : ℝ} (hab : a < b) (hb : b ≤ y) (
 /-- Where the profile lies strictly between `b` and `1`, it is the identity. -/
 private theorem graphProfile_eq_self {a b y : ℝ} (hab : a < b) (hb : b < graphProfile a b y)
     (h1 : graphProfile a b y < 1) : graphProfile a b y = y := by
-  rw [graphProfile_eq_of_lt_one h1] at hb ⊢
-  exact smoothLowerTruncation_of_right_le hab
-    (not_lt.1 fun hy ↦ (smoothLowerTruncation_lt_of_lt hab hy).not_gt hb)
+  have heq := graphProfile_eq_of_lt_one h1
+  exact ((smoothLowerTruncation_eq_iff hab hb.le).1 heq.symm).symm
 
 /-! ### The core function on the flow-out -/
 
@@ -188,249 +170,147 @@ variable (Z W ι f) in
 open scoped Classical in
 /-- The core of the exhaustion function: the profile of `t - log f(s)` at the point `φ_t(ι s)` of
 the flow-out, the constant `a` at the other points of `W` and the cap `2` elsewhere. -/
-private noncomputable def graphCore (a b : ℝ) (x : M) : ℝ :=
-  if hx : x ∈ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) then
-    graphProfile a b (hx.choose.1 - Real.log (f hx.choose.2))
-  else if x ∈ W then a else 2
-
-private theorem graphCore_of_notMem_of_mem {a b : ℝ} {x : M}
-    (hx : x ∉ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))) (hxW : x ∈ W) :
-    graphCore Z W ι f a b x = a := by
-  rw [graphCore, dite_eq_right hx, ite_eq_left hxW]
-
-private theorem graphCore_of_notMem_of_notMem {a b : ℝ} {x : M}
-    (hx : x ∉ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))) (hxW : x ∉ W) :
-    graphCore Z W ι f a b x = 2 := by
-  rw [graphCore, dite_eq_right hx, ite_eq_right hxW]
-
-variable (Z W ι) in
-/-- The set `W ∪ {φ_t(ι s) | 0 ≤ t ≤ T}`, outside which the core is the cap `2` once
-`log f(s) + 2 ≤ T` for every `s`. -/
-private noncomputable abbrev graphCoreSupport (T : ℝ) : Set M :=
-  W ∪ (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) '' (Icc 0 T ×ˢ univ)
-
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
-  [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S] [CompactSpace S]
-  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M] in
-/-- For a continuous `f > 1` on a compact space, a level `a < 0` with `-log f ≤ a` and a time `T`
-with `log f + 2 ≤ T`. -/
-private theorem exists_log_bounds (hf : Continuous f) (hf₁ : ∀ s, 1 < f s) :
-    ∃ a < 0, ∃ T, (∀ s, -Real.log (f s) ≤ a) ∧ ∀ s, Real.log (f s) + 2 ≤ T := by
-  obtain ⟨B, hB⟩ := (isCompact_range (hf.log fun s ↦ (zero_lt_one.trans (hf₁ s)).ne')).bddAbove
-  have hT (s : S) : Real.log (f s) + 2 ≤ B + 2 := by linarith [hB (mem_range_self s)]
-  rcases isEmpty_or_nonempty S with hS | hS
-  · exact ⟨-1, by norm_num, B + 2, fun s ↦ isEmptyElim s, hT⟩
-  obtain ⟨s₀, -, hs₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
-  exact ⟨-Real.log (f s₀), neg_neg_of_pos (Real.log_pos (hf₁ s₀)), B + 2, fun s ↦ neg_le_neg
-    (Real.log_le_log (zero_lt_one.trans (hf₁ s₀)) (isMinOn_iff.1 hs₀ s (mem_univ s))), hT⟩
-
-namespace IsLiouvilleDomain
-
-variable (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-  (hc : IsCompleteVectorField Z) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
-  (hιs : ∀ s, Injective (mfderiv J I ι s)) (hinj : Injective ι) (hιW : range ι = frontier W)
-  (hdim : finrank ℝ E' + 1 = finrank ℝ E) (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f)
-  (hf₁ : ∀ s, 1 < f s)
+private noncomputable def graphCore (a b : ℝ) : M → ℝ :=
+  Function.extend (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))
+    (fun p ↦ graphProfile a b (p.1 - Real.log (f p.2))) (fun x ↦ if x ∈ W then a else 2)
 
 section Core
 
-variable {a b T : ℝ} (hab : a < b) (hb : b ≤ 0) (ha : ∀ s, -Real.log (f s) ≤ a)
-  (hT : ∀ s, Real.log (f s) + 2 ≤ T)
+variable {a b : ℝ}
 
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW in
-private theorem graphCore_flowOf (t : ℝ) (s : S) :
-    graphCore Z W ι f a b (flowOf Z t (ι s)) = graphProfile a b (t - Real.log (f s)) := by
-  have hΦi := h.injective_flowOf_comp hZ hc hinj (hιW ▸ mem_range_self ·)
-  have hx : flowOf Z t (ι s) ∈ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) := ⟨(t, s), rfl⟩
-  rw [graphCore, dite_eq_left hx, @hΦi hx.choose (t, s) hx.choose_spec]
+/-- Evaluating the core in flow coordinates requires only injectivity of the flow-out. -/
+private theorem graphCore_flowOf
+    (hΦ : Injective (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))) (t : ℝ) (s : S) :
+    graphCore Z W ι f a b (flowOf Z t (ι s)) = graphProfile a b (t - Real.log (f s)) :=
+  hΦ.extend_apply _ _ (t, s)
 
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW in
-/-- Case analysis on the core: it is the profile of `t - log f(s)` at the point `φ_t(ι s)` of the
-flow-out, the constant `a` at the other points of `W` and the cap `2` elsewhere. -/
+/-- To reason from a value of the core, any preimage chosen in its definition suffices. -/
 private theorem graphCore_cases (P : M → ℝ → Prop)
     (hΦ : ∀ t s, P (flowOf Z t (ι s)) (graphProfile a b (t - Real.log (f s))))
-    (hW : ∀ x ∈ W, x ∉ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) → P x a)
-    (h2 : ∀ x ∉ W, x ∉ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) → P x 2) (x : M) :
+    (hW : ∀ x ∈ W, P x a) (h2 : ∀ x ∉ W, P x 2) (x : M) :
     P x (graphCore Z W ι f a b x) := by
-  by_cases hxΦ : x ∈ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))
-  · obtain ⟨⟨t, s⟩, rfl⟩ := hxΦ
-    rw [h.graphCore_flowOf hZ hc hinj hιW]
-    exact hΦ t s
-  by_cases hxW : x ∈ W
-  · rw [graphCore_of_notMem_of_mem hxΦ hxW]
-    exact hW x hxW hxΦ
-  · rw [graphCore_of_notMem_of_notMem hxΦ hxW]
-    exact h2 x hxW hxΦ
+  classical
+  rw [graphCore, Function.extend_def]
+  split_ifs with hx hxW
+  · have hp := hΦ hx.choose.1 hx.choose.2
+    rwa [hx.choose_spec] at hp
+  · exact hW x hxW
+  · exact h2 x hxW
 
-include h hZ hc hι hιs hinj hιW hdim in
-/-- The set `W ∪ {φ_t(ι s) | 0 ≤ t ≤ T}` is compact. -/
-private theorem isCompact_graphCoreSupport : IsCompact (graphCoreSupport Z W ι T) :=
-  h.isCompact.union ((isCompact_Icc.prod isCompact_univ).image
-    (h.isOpenEmbedding_flowOf_comp hZ hc hι hιs hinj (hιW ▸ mem_range_self ·)
-      hdim.symm).continuous)
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hab hb hT in
-/-- Outside `W` and the flow-out up to the time `T`, the core is the cap `2`. -/
-private theorem graphCore_eq_two {x : M} (hx : x ∉ graphCoreSupport Z W ι T) :
-    graphCore Z W ι f a b x = 2 := by
-  refine h.graphCore_cases hZ hc hinj hιW (a := a) (b := b)
-    (fun x y ↦ x ∉ graphCoreSupport Z W ι T → y = 2) (fun t s hx ↦ ?_)
-    (fun _ hxW _ hx ↦ (hx (Or.inl hxW)).elim) (fun _ _ _ _ ↦ rfl) x hx
-  have ht : 0 < t := not_le.1 fun ht ↦
-    hx (Or.inl ((h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW ▸ mem_range_self s)).2 ht))
-  have hTt : T < t := not_le.1 fun hTt ↦ hx (Or.inr ⟨(t, s), ⟨⟨ht.le, hTt⟩, mem_univ _⟩, rfl⟩)
-  exact graphProfile_of_two_le (by linarith) hab (by linarith [hT s])
-
-include h hZ hc hι hιs hinj hιW hdim hf hf₁ hab hb ha hT in
-/-- The core is smooth on all of `M`. -/
-private theorem contMDiff_graphCore :
-    ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) (graphCore Z W ι f a b) := by
-  set Φ := fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)
-  have hιW' (s : S) : ι s ∈ frontier W := hιW ▸ mem_range_self s
-  have hΦi : Injective Φ := h.injective_flowOf_comp hZ hc hinj hιW'
-  have hΦl := h.isLocalDiffeomorph_flowOf_comp hZ hc hι hιs hιW' hdim.symm
-  have hopen : IsOpen (range Φ) := (h.isOpenEmbedding_flowOf_comp hZ hc hι hιs hinj hιW'
-    hdim.symm).isOpen_range
-  intro x
-  by_cases hxΦ : x ∈ range Φ
-  · -- On the open flow-out the core is the profile of `t - log f(s)`, read off by the smooth
-    -- inverse of `Φ`.
-    have : Nonempty S := ⟨hxΦ.choose.2⟩
-    have hinv : ContMDiffAt I (𝓘(ℝ).prod J) (⊤ : ℕ∞) (invFunOn Φ univ) x := by
-      have := (hΦl.isLocalDiffeomorphOn univ).contMDiffOn_invFunOn isOpen_univ hΦi.injOn
-      rw [image_univ] at this
-      exact this.contMDiffAt (hopen.mem_nhds hxΦ)
-    have hev : graphCore Z W ι f a b =ᶠ[𝓝 x] fun y ↦ graphProfile a b
-        ((invFunOn Φ univ y).1 - Real.log (f (invFunOn Φ univ y).2)) := by
-      filter_upwards [hopen.mem_nhds hxΦ] with y ⟨⟨t, s⟩, hy⟩
-      rw [← hy, hΦi.injOn.leftInvOn_invFunOn (mem_univ (t, s))]
-      exact h.graphCore_flowOf hZ hc hinj hιW t s
-    refine ContMDiffAt.congr_of_eventuallyEq ?_ hev
-    exact (contDiff_graphProfile a b).contDiffAt.comp_contMDiffAt ((contMDiffAt_fst.comp x hinv).sub
-      (((hf _).comp x (contMDiffAt_snd.comp x hinv)).log
-        (zero_lt_one.trans (hf₁ _)).ne'))
-  by_cases hxW : x ∈ W
-  · -- In the interior of `W` the core is the constant `a`.
-    have hxi : x ∈ interior W := by
-      by_contra hxi
-      obtain ⟨s, hs⟩ : x ∈ range ι := hιW ▸ ⟨subset_closure hxW, hxi⟩
-      exact hxΦ ⟨(0, s), by simp only [Φ, flowOf_zero, hs]⟩
-    refine (contMDiffAt_const : ContMDiffAt I 𝓘(ℝ) _ (fun _ ↦ a) x).congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_interior.mem_nhds hxi] with y hy
-    refine h.graphCore_cases hZ hc hinj hιW (a := a) (b := b)
-      (fun y v ↦ y ∈ interior W → v = a) (fun t s hy ↦ ?_) (fun _ _ _ _ ↦ rfl)
-      (fun _ hyW _ hy ↦ (hyW (interior_subset hy)).elim) y hy
-    have ht := (h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW' s)).1 (interior_subset hy)
-    exact graphProfile_of_le_left hab (by linarith) (by linarith [ha s])
-  · -- Outside `W` and the flow-out, the core is the cap `2` near `x`.
-    have hxC : x ∉ graphCoreSupport Z W ι T := fun hxC ↦
-      hxC.elim hxW fun ⟨p, _, hp⟩ ↦ hxΦ ⟨p, hp⟩
-    refine (contMDiffAt_const : ContMDiffAt I 𝓘(ℝ) _ (fun _ ↦ (2 : ℝ)) x).congr_of_eventuallyEq ?_
-    filter_upwards [(h.isCompact_graphCoreSupport hZ hc hι hιs hinj hιW hdim).isClosed.isOpen_compl
-      |>.mem_nhds hxC] with y hy
-    exact h.graphCore_eq_two hZ hc hinj hιW hab hb hT hy
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hab hb in
-/-- The level `0` of the core is the Liouville graph. -/
-private theorem graphCore_eq_zero_iff {x : M} :
-    graphCore Z W ι f a b x = 0 ↔ x ∈ range (liouvilleGraph Z ι f) := by
-  have hΦi := h.injective_flowOf_comp hZ hc hinj (hιW ▸ mem_range_self ·)
-  have hne {x : M} (hxΦ : x ∉ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))) :
-      x ∉ range (liouvilleGraph Z ι f) := fun ⟨s, hs⟩ ↦
-    hxΦ ⟨(Real.log (f s), s), by rw [← hs, liouvilleGraph_apply]⟩
-  refine h.graphCore_cases hZ hc hinj hιW (a := a) (b := b)
-    (fun x y ↦ y = 0 ↔ x ∈ range (liouvilleGraph Z ι f)) (fun t s ↦ ?_)
-    (fun _ _ hxΦ ↦ iff_of_false (hab.trans_le hb).ne (hne hxΦ))
-    (fun _ _ hxΦ ↦ iff_of_false two_ne_zero (hne hxΦ)) x
-  rw [graphProfile_eq_zero_iff hab hb, sub_eq_zero]
-  refine ⟨fun ht ↦ ⟨s, by rw [liouvilleGraph_apply, ht]⟩, fun ⟨s', hs'⟩ ↦ ?_⟩
-  rw [liouvilleGraph_apply] at hs'
-  obtain ⟨ht, rfl⟩ := Prod.mk_inj.1 (@hΦi (Real.log (f s'), s') (t, s) hs')
-  exact ht.symm
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hf₁ hab hb in
-/-- The sublevel set `{G < 0}` of the core is the region bounded by the Liouville graph. -/
-private theorem graphCore_lt_zero_iff {x : M} :
-    graphCore Z W ι f a b x < 0 ↔ x ∈ liouvilleGraphRegion Z W ι f := by
-  have hιW' (s : S) : ι s ∈ frontier W := hιW ▸ mem_range_self s
-  have hΦi := h.injective_flowOf_comp hZ hc hinj hιW'
-  refine h.graphCore_cases hZ hc hinj hιW (a := a) (b := b)
-    (fun x y ↦ y < 0 ↔ x ∈ liouvilleGraphRegion Z W ι f) (fun t s ↦ ?_)
-    (fun _ hxW _ ↦ iff_of_true (hab.trans_le hb) (mem_liouvilleGraphRegion.2 (Or.inl hxW)))
-    (fun _ hxW hxΦ ↦ iff_of_false (by norm_num) fun hx ↦ (mem_liouvilleGraphRegion.1 hx).elim hxW
-      fun ⟨t, s, _, hts⟩ ↦ hxΦ ⟨(t, s), hts⟩) x
-  rw [mem_liouvilleGraphRegion, graphProfile_lt_zero_iff hab hb, sub_neg]
-  refine ⟨fun ht ↦ Or.inr ⟨t, s, ht, rfl⟩, ?_⟩
-  rintro (hW | ⟨t', s', ht', heq⟩)
-  · -- A point of the trajectory through `ι s` lies in `W` only at a time `t ≤ 0 < log f(s)`.
-    linarith [(h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW' s)).1 hW, Real.log_pos (hf₁ s)]
-  · obtain ⟨rfl, rfl⟩ := Prod.mk_inj.1 (@hΦi (t', s') (t, s) heq)
-    exact ht'
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hab in
-/-- The core is at least `a`. -/
-private theorem le_graphCore (ha₂ : a ≤ 2) (x : M) : a ≤ graphCore Z W ι f a b x :=
-  h.graphCore_cases hZ hc hinj hιW (fun _ y ↦ a ≤ y) (fun _ _ ↦ le_graphProfile hab ha₂ _)
-    (fun _ _ _ ↦ le_rfl) (fun _ _ _ ↦ ha₂) x
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hab in
-/-- Where `|graphCore| < ε` for `ε ≤ -b` and `ε ≤ 1`, the core is `t - log f(s)` at a point
-`φ_t(ι s)`. -/
-private theorem exists_graphCore_eq {ε : ℝ} (hεb : ε ≤ -b) (hε₁ : ε ≤ 1) {x : M}
-    (hx : |graphCore Z W ι f a b x| < ε) :
-    ∃ t s, flowOf Z t (ι s) = x ∧ graphCore Z W ι f a b x = t - Real.log (f s) :=
-  h.graphCore_cases hZ hc hinj hιW (a := a) (b := b)
-    (fun x y ↦ |y| < ε → ∃ t s, flowOf Z t (ι s) = x ∧ y = t - Real.log (f s))
-    (fun t s hx ↦ ⟨t, s, rfl, graphProfile_eq_self hab (by linarith [(abs_lt.1 hx).1])
-      (by linarith [(abs_lt.1 hx).2])⟩)
-    (fun _ _ _ hx ↦ by linarith [(abs_lt.1 hx).1]) (fun _ _ _ hx ↦ by linarith [(abs_lt.1 hx).2])
-    x hx
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hab hb hT in
-/-- Adding a nonnegative function vanishing where the core is below the cap does not change the
-level `0`. -/
-private theorem graphCore_add_eq_zero_iff {ρ : M → ℝ} (hρ₀ : ∀ x, 0 ≤ ρ x)
-    (hρ : EqOn ρ 0 (graphCoreSupport Z W ι T)) {x : M} :
-    graphCore Z W ι f a b x + ρ x = 0 ↔ x ∈ range (liouvilleGraph Z ι f) := by
-  rw [← h.graphCore_eq_zero_iff hZ hc hinj hιW hab hb]
-  by_cases hx : x ∈ graphCoreSupport Z W ι T
-  · rw [hρ hx, Pi.zero_apply, add_zero]
-  · rw [h.graphCore_eq_two hZ hc hinj hιW hab hb hT hx]
-    exact iff_of_false (by linarith [hρ₀ x]) two_ne_zero
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace S] [CompactSpace S] in
-include h hZ hc hinj hιW hf₁ hab hb hT in
-/-- Adding a nonnegative function vanishing where the core is below the cap does not change the
-sublevel set `{G < 0}`. -/
-private theorem graphCore_add_lt_zero_iff {ρ : M → ℝ} (hρ₀ : ∀ x, 0 ≤ ρ x)
-    (hρ : EqOn ρ 0 (graphCoreSupport Z W ι T)) {x : M} :
-    graphCore Z W ι f a b x + ρ x < 0 ↔ x ∈ liouvilleGraphRegion Z W ι f := by
-  rw [← h.graphCore_lt_zero_iff hZ hc hinj hιW hf₁ hab hb]
-  by_cases hx : x ∈ graphCoreSupport Z W ι T
-  · rw [hρ hx, Pi.zero_apply, add_zero]
-  · rw [h.graphCore_eq_two hZ hc hinj hιW hab hb hT hx]
-    exact iff_of_false (by linarith [hρ₀ x]) (by norm_num)
+/-- In the band where the profile is the identity, every point comes from the flow-out. -/
+private theorem exists_graphCore_eq (hab : a < b) {x : M}
+    (hx : graphCore Z W ι f a b x ∈ Ioo b 1) :
+    ∃ t s, flowOf Z t (ι s) = x ∧ graphCore Z W ι f a b x = t - Real.log (f s) := by
+  refine graphCore_cases (a := a) (b := b)
+    (fun x y ↦ y ∈ Ioo b 1 → ∃ t s, flowOf Z t (ι s) = x ∧ y = t - Real.log (f s))
+    (fun t s hy ↦ ⟨t, s, rfl, graphProfile_eq_self hab hy.1 hy.2⟩)
+    (fun _ _ hy ↦ (hab.asymm hy.1).elim) (fun _ _ hy ↦ ?_) x hx
+  exact (one_lt_two.asymm hy.2).elim
 
 end Core
 
+/-! ### Smoothness and compact sublevels -/
+
+variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
+
+/-- Check smoothness in flow coordinates and on the two constant pieces off the flow-out. -/
+private theorem contMDiff_graphCore {a b : ℝ} {C : Set M}
+    (hΦ : Injective (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)))
+    (hl : IsLocalDiffeomorph (𝓘(ℝ).prod J) I (⊤ : ℕ∞) (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)))
+    (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f) (hf₀ : ∀ s, f s ≠ 0)
+    (hfront : frontier W ⊆ range ι) (hW : EqOn (graphCore Z W ι f a b) (fun _ ↦ a) W)
+    (hC : IsClosed C) (hsub : C ⊆ W ∪ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)))
+    (hcap : ∀ x ∉ C, graphCore Z W ι f a b x = 2) :
+    ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) (graphCore Z W ι f a b) := by
+  intro x
+  by_cases hx : x ∈ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))
+  · obtain ⟨p, rfl⟩ := hx
+    apply ((hl p).contMDiffAt_comp_iff le_rfl).1
+    simp only [Function.comp_def, graphCore_flowOf hΦ]
+    exact (contDiff_graphProfile a b).contDiffAt.comp_contMDiffAt
+      (contMDiffAt_fst.sub (((hf _).comp p contMDiffAt_snd).log (hf₀ _)))
+  by_cases hxW : x ∈ W
+  · have hxi : x ∈ interior W := by
+      by_contra hxi
+      obtain ⟨s, hs⟩ := hfront ⟨subset_closure hxW, hxi⟩
+      exact hx ⟨(0, s), (flowOf_zero Z _).trans hs⟩
+    exact contMDiffAt_const.congr_of_eventuallyEq
+      (hW.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hxi))
+  · have hxC : x ∉ C := fun h ↦ (hsub h).elim hxW hx
+    refine (contMDiffAt_const (c := (2 : ℝ))).congr_of_eventuallyEq ?_
+    filter_upwards [hC.isOpen_compl.mem_nhds hxC] with y hy using hcap y hy
+
+variable [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
+
+namespace IsLiouvilleDomain
+
+variable [I.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+  (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+  (hc : IsCompleteVectorField Z) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
+  (hιs : ∀ s, Injective (mfderiv J I ι s)) (hinj : Injective ι) (hιW : range ι = frontier W)
+  (hdim : finrank ℝ E' + 1 = finrank ℝ E)
+
+include h hZ hc hι hιs hinj hιW hdim
+
+section Graph
+
+variable (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f) (hf₁ : ∀ s, 1 < f s)
+
+include hf hf₁
+
 /-! ### The exhaustion function -/
 
-include h hZ hc hι hιs hinj hιW hdim hf hf₁ in
+/-- Choose the truncation levels and the compact part of the flow-out, then raise the cap. -/
+private theorem exists_exhaustion_graphCore [SigmaCompactSpace M] :
+    ∃ a b : ℝ, a < b ∧ b < 0 ∧ ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) G ∧
+      (∀ c, IsCompact {x | G x ≤ c}) ∧ graphCore Z W ι f a b ≤ G ∧
+      (∀ x, graphCore Z W ι f a b x < 2 → G x = graphCore Z W ι f a b x) ∧
+      ∀ x ∈ W, G x = a := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
+  have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
+  have hf₀ (s : S) := (zero_lt_one.trans (hf₁ s)).ne'
+  have hlog := hf.continuous.log hf₀
+  -- The negative lower bound `-d` for the core dominates `t - log f(s)` on `W`.
+  obtain ⟨d, hd, hd'⟩ := isCompact_univ.exists_forall_le' hlog.continuousOn
+    (fun s _ ↦ Real.log_pos (hf₁ s))
+  obtain ⟨T, hT⟩ := (isCompact_range (hlog.add (continuous_const (y := (2 : ℝ))))).bddAbove
+  obtain ⟨b, hab, hb⟩ := exists_between (neg_lt_zero.2 hd)
+  let Φ := fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)
+  have hιW' (s : S) : ι s ∈ frontier W := hιW ▸ mem_range_self s
+  have hΦ : Injective Φ := h.injective_flowOf_comp hZ hc hinj hιW'
+  have hl := h.isLocalDiffeomorph_flowOf_comp hZ hc hι hιs hιW' hdim.symm
+  let C := W ∪ Φ '' (Icc 0 T ×ˢ univ)
+  have hC : IsCompact C :=
+    h.isCompact.union ((isCompact_Icc.prod isCompact_univ).image hl.contMDiff.continuous)
+  -- The two constant pieces agree with the profile wherever they overlap the flow-out.
+  have hW : EqOn (graphCore Z W ι f (-d) b) (fun _ ↦ -d) W := by
+    intro x hx
+    refine graphCore_cases (a := -d) (b := b) (fun y v ↦ y ∈ W → v = -d)
+      (fun t s hy ↦ ?_) (fun _ _ _ ↦ rfl) (fun _ hy h ↦ (hy h).elim) x hx
+    have ht := (h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW' s)).1 hy
+    exact graphProfile_of_le_left hab.le (by linarith) (by linarith [hd' s (mem_univ s)])
+  have hcap (x : M) (hx : x ∉ C) : graphCore Z W ι f (-d) b x = 2 := by
+    refine graphCore_cases (a := -d) (b := b) (fun y v ↦ y ∉ C → v = 2)
+      (fun t s hy ↦ ?_) (fun _ hy hnot ↦ (hnot (Or.inl hy)).elim) (fun _ _ _ ↦ rfl) x hx
+    have ht : 0 < t := not_le.1 fun ht ↦
+      hy (Or.inl ((h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW' s)).2 ht))
+    have hTt : T < t := not_le.1 fun hle ↦ hy (Or.inr ⟨(t, s), ⟨⟨ht.le, hle⟩, mem_univ _⟩, rfl⟩)
+    have hTs : Real.log (f s) + 2 ≤ T := hT (mem_range_self s)
+    exact graphProfile_of_two_le (by linarith) hab (by linarith)
+  have hg := contMDiff_graphCore hΦ hl hf hf₀ hιW.ge hW hC.isClosed
+    (union_subset_union_right _ (image_subset_range _ _)) hcap
+  have hsub : {x | graphCore Z W ι f (-d) b x < 2} ⊆ C :=
+    fun x hx ↦ by_contra fun hxC ↦ (not_lt_of_ge (hcap x hxC).ge) hx
+  obtain ⟨G, hG, hGc, hle, heq⟩ := hg.exists_exhaustion_of_isCompact_closure_lt
+    (hC.closure_of_subset hsub)
+  exact ⟨-d, b, hab, hb, G, hG, hGc, hle, fun _ hx ↦ heq hx, fun x hx ↦
+    (heq ((hW hx).trans_lt ((neg_lt_zero.2 hd).trans zero_lt_two))).trans (hW hx)⟩
+
 /-- **A smooth exhaustion function of a Liouville graph.** Let `W` be a Liouville domain in a
 σ-compact manifold `M` whose Liouville field `Z` is complete, with flow `φ`, let `ι : S → M` be a
-smooth injective immersion of a compact boundaryless manifold of one dimension less onto the
+smooth injective immersion of a boundaryless manifold of one dimension less onto the
 frontier of `W`, and let `f > 1` be smooth on `S`. Then there is a smooth function `G` on `M` with
 compact sublevel sets whose level `0` is the Liouville graph of `f` and whose sublevel set
 `{G < 0}` is the region bounded by the graph, and which near the graph is the logarithm of `r / f`
@@ -442,50 +322,55 @@ theorem exists_smooth_exhaustion_liouvilleGraph [SigmaCompactSpace M] :
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       ∃ ε > 0, (∀ t s, |t - Real.log (f s)| < ε → G (flowOf Z t (ι s)) = t - Real.log (f s)) ∧
         ∀ x, |G x| < ε → ∃ t s, flowOf Z t (ι s) = x ∧ |t - Real.log (f s)| < ε := by
-  -- Levels `a < b < 0` below `t - log f(s)` on `W`, and a time `T` beyond the graph.
-  obtain ⟨a, ha₀, T, ha, hT⟩ := exists_log_bounds hf.continuous hf₁
-  set b := a / 2 with hb_def
-  have hab : a < b := by linarith
-  have hb₀ : b < 0 := by linarith
-  have hb : b ≤ 0 := hb₀.le
-  -- Add a smooth proper function vanishing on the compact set `C` off which the core is `2`.
-  set C := graphCoreSupport Z W ι T
-  obtain ⟨ρ, hρp, hρ₀, hρC⟩ :=
-    (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure I).2
-      (h.isCompact_graphCoreSupport hZ hc hι hιs hinj hιW hdim : IsCompact C).closure
-  have hG : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) fun x ↦ graphCore Z W ι f a b x + ρ x :=
-    (h.contMDiff_graphCore hZ hc hι hιs hinj hιW hdim hf hf₁ hab hb ha hT).add ρ.contMDiff
-  set ε := min (-b) 1
-  refine ⟨fun x ↦ graphCore Z W ι f a b x + ρ x, hG, fun c ↦ ?_,
-    Set.ext fun x ↦ h.graphCore_add_eq_zero_iff hZ hc hinj hιW hab hb hT hρ₀ hρC,
-    Set.ext fun x ↦ h.graphCore_add_lt_zero_iff hZ hc hinj hιW hf₁ hab hb hT hρ₀ hρC, ε,
-    lt_min (neg_pos.2 hb₀) one_pos, fun t s hts ↦ ?_, fun x hx ↦ ?_⟩
-  · -- The core is at least `a`, so `{G ≤ c}` is a closed subset of the compact `ρ⁻¹[0, c - a]`.
-    refine (hρp.isCompact_preimage (isCompact_Icc (a := 0) (b := c - a))).of_isClosed_subset
-      (isClosed_le hG.continuous continuous_const) fun x (hx : _ ≤ c) ↦ ⟨hρ₀ x, ?_⟩
-    linarith [h.le_graphCore hZ hc hinj hιW hab (by linarith) (b := b) (f := f) x]
-  · -- Near the graph the point lies in `C`, and the core is `t - log f(s)`.
-    have hts' := abs_lt.1 hts
-    have hxC : flowOf Z t (ι s) ∈ C := Or.inr ⟨(t, s), ⟨⟨by linarith [ha s, min_le_left (-b) 1],
-      by linarith [hT s, min_le_right (-b) 1]⟩, mem_univ _⟩, rfl⟩
-    beta_reduce
-    rw [hρC hxC, Pi.zero_apply, add_zero, h.graphCore_flowOf hZ hc hinj hιW]
-    exact graphProfile_of_mem hab (by linarith [min_le_left (-b) 1])
-      (by linarith [min_le_right (-b) 1])
-  · -- Where `|G| < ε ≤ 1`, the point lies in `C`, where `G` is the core.
-    beta_reduce at hx
-    have hxC : x ∈ C := by_contra fun hxC ↦ by
-      linarith [h.graphCore_eq_two hZ hc hinj hιW hab hb hT hxC, hρ₀ x, (abs_lt.1 hx).2,
-        min_le_right (-b) 1]
-    rw [hρC hxC, Pi.zero_apply, add_zero] at hx
-    obtain ⟨t, s, rfl, hGt⟩ :=
-      h.exists_graphCore_eq hZ hc hinj hιW hab (min_le_left _ _) (min_le_right _ _) hx
-    exact ⟨t, s, rfl, hGt ▸ hx⟩
+  obtain ⟨a, b, hab, hb, G, hG, hGc, hle, heq, hW⟩ :=
+    h.exists_exhaustion_graphCore hZ hc hι hιs hinj hιW hdim hf hf₁
+  have hΦ := h.injective_flowOf_comp hZ hc hinj (hιW ▸ mem_range_self ·)
+  have hflow (t : ℝ) (s : S) (hy : t - Real.log (f s) ∈ Ioo b 1) :
+      G (flowOf Z t (ι s)) = t - Real.log (f s) := by
+    have he := (graphCore_flowOf (W := W) (f := f) hΦ t s).trans
+      (graphProfile_of_mem hab hy.1.le hy.2.le)
+    exact (heq _ (he.trans_lt (hy.2.trans one_lt_two))).trans he
+  have hband (x : M) (hx : G x ∈ Ioo b 1) :
+      ∃ t s, flowOf Z t (ι s) = x ∧ G x = t - Real.log (f s) := by
+    have he := heq x ((hle x).trans_lt (hx.2.trans one_lt_two))
+    rw [he] at hx ⊢
+    exact exists_graphCore_eq hab hx
+  let ε := min (-b) 1
+  have hε {y : ℝ} (hy : |y| < ε) : y ∈ Ioo b 1 :=
+    ⟨by linarith [(abs_lt.1 hy).1, min_le_left (-b) 1],
+      (abs_lt.1 hy).2.trans_le (min_le_right _ _)⟩
+  refine ⟨G, hG, hGc, Set.ext fun x ↦ ?_, Set.ext fun x ↦ ?_, ε, lt_min (neg_pos.2 hb) one_pos,
+    fun t s hts ↦ hflow t s (hε hts), fun x hx ↦ ?_⟩
+  · -- The zero level is the central slice of the band.
+    rw [Set.mem_ofPred_eq]
+    have hz : (0 : ℝ) ∈ Ioo b 1 := ⟨hb, one_pos⟩
+    constructor
+    · intro hx
+      obtain ⟨t, s, rfl, he⟩ := hband x (hx.symm ▸ hz)
+      exact ⟨s, by rw [liouvilleGraph_apply, ← sub_eq_zero.1 (he.symm.trans hx)]⟩
+    · rintro ⟨s, rfl⟩
+      rw [liouvilleGraph_apply, hflow _ _ (by rwa [sub_self]), sub_self]
+  · -- Below the graph the profile preserves the sign of the logarithmic coordinate.
+    rw [Set.mem_ofPred_eq]
+    constructor
+    · intro hx
+      refine graphCore_cases (a := a) (b := b) (fun y v ↦ v < 0 → y ∈ liouvilleGraphRegion Z W ι f)
+        (fun t s hy ↦ flowOf_mem_liouvilleGraphRegion
+          (sub_neg.1 ((graphProfile_lt_zero_iff hab hb.le).1 hy)))
+        (fun _ hy _ ↦ subset_liouvilleGraphRegion hy) (fun _ _ hy ↦ by linarith)
+        x ((hle x).trans_lt hx)
+    · intro hx
+      rcases mem_liouvilleGraphRegion.1 hx with hxW | ⟨t, s, ht, rfl⟩
+      · exact (hW x hxW).trans_lt (hab.trans hb)
+      have hy := (graphProfile_lt_zero_iff hab hb.le).2 (sub_neg.2 ht)
+      rw [heq _ (by rw [graphCore_flowOf hΦ]; exact hy.trans zero_lt_two), graphCore_flowOf hΦ]
+      exact hy
+  · obtain ⟨t, s, rfl, he⟩ := hband x (hε hx)
+    exact ⟨t, s, rfl, he ▸ hx⟩
 
-include h hZ hc hι hιs hinj hιW hdim hf hf₁ in
 /-- **Almost existence on a Liouville graph in an ambient manifold gives a closed characteristic on
 the graph.** Let `W` be a Liouville domain in a σ-compact manifold `M` with primitive `α` and
-complete Liouville field `Z`, let `ι : S → M` be a smooth injective immersion of a compact
+complete Liouville field `Z`, let `ι : S → M` be a smooth injective immersion of a
 boundaryless manifold of one dimension less onto the frontier of `W`, and let `f > 1` be smooth on
 `S`. Then there is a smooth function `G` on `M` with compact sublevel sets and regular value `0`,
 whose level `0` is the Liouville graph of `f` and whose sublevel set `{G < 0}` is the region bounded
@@ -498,6 +383,7 @@ theorem exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteris
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       (ω.HasContractibleAlmostExistence univ G 0 →
         ω.HasContractibleClosedCharacteristic univ G 0) := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
   obtain ⟨G, hG, hGc, h0, hneg, ε, hε, hGt, hGx⟩ :=
     h.exists_smooth_exhaustion_liouvilleGraph hZ hc hι hιs hinj hιW hdim hf hf₁
   have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
@@ -515,12 +401,11 @@ theorem exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteris
     h0, hneg, (h.isLiouvilleVectorField hZ).hasContractibleClosedCharacteristic_univ
       h.isNondegenerate hc hZ1 hε hGd htr⟩
 
-include h hZ hc hι hιs hinj hιW hdim hf hf₁ in
 /-- **Almost existence on a Liouville graph in an ambient manifold gives a contractible closed Reeb
 orbit**, the step from almost existence to closed Reeb orbits in Corollary E of
 Barraud–Damian–Humilière–Oancea, without a completion. Let `W` be a Liouville domain in a
 σ-compact manifold `M` with primitive `α` and complete Liouville field, let `ι : S → M` be a smooth
-injective immersion of a compact boundaryless manifold of one dimension less onto the frontier of
+injective immersion of a boundaryless manifold of one dimension less onto the frontier of
 `W`, and let `f > 1` be smooth on `S`. Then there is a smooth function `G` on `M` with compact
 sublevel sets and regular value `0`, whose level `0` is the Liouville graph `j` of `f` and whose
 sublevel set `{G < 0}` is the region bounded by the graph, such that if the level `0` has the
@@ -533,11 +418,15 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       (ω.HasContractibleAlmostExistence univ G 0 →
         ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
-            (contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
-              fun s ↦ (zero_lt_one.trans (hf₁ s)).ne') α).reebVectorField ∧
+            -- `contMDiff_liouvilleGraph` needs the ambient model to be finite-dimensional.
+            (have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
+             contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
+                fun s ↦ (zero_lt_one.trans (hf₁ s)).ne') α).reebVectorField ∧
           (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
             ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
+  have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
   obtain ⟨G, hG, hGc, hreg, h0, hneg, hcc⟩ :=
     h.exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic hZ hc hι hιs hinj
       hιW hdim hf hf₁
@@ -546,12 +435,13 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
       hinj hιs (hιW ▸ mem_range_self ·) hf (fun s ↦ zero_lt_one.trans (hf₁ s)) hdim
       (hG.of_le (by simp)) hreg h0 (hcc hae)⟩
 
-include h hZ hc hι hιs hinj hιW hdim in
+end Graph
+
 /-- **Corollary E of Barraud–Damian–Humilière–Oancea, reduced to almost existence.** Let `W` be a
 Liouville domain in a σ-compact manifold `M` with primitive `α` and complete Liouville field `Z`,
-let `ι : S → M` be a smooth injective immersion of a compact boundaryless manifold of one dimension
-less onto the frontier of `W`, and let `β` be a contact form on `S` with the contact distribution
-of `ι^* α`, with either coorientation. Then there is a smooth function `G` on `M` with compact
+let `ι : S → M` be a smooth injective immersion of a boundaryless manifold of one dimension
+less onto the frontier of `W`, and let `β` be a smooth one-form on `S` with the same kernel as
+`ι^* α`. Thus `β` is contact, with either coorientation. There is a smooth function `G` with compact
 sublevel sets and regular value `0` such that `W ⊆ {G < 0}`, and such that if the level `0` has the
 contractible almost existence property in `M`, then `β` has a closed Reeb orbit `γ` whose loop
 `ι ∘ γ` on the boundary of `W`, run at another speed, is contractible in `M`.
@@ -562,8 +452,7 @@ a cotangent bundle, with `K` the image of a closed manifold, gives a contractibl
 of every contact form defining the contact structure of the boundary of `W`. The function `G` is
 only guaranteed to satisfy `W ⊆ {G < 0}`; its level `0` is not described here. -/
 theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
-    [SigmaCompactSpace M] [FiniteDimensional ℝ E'] {β : SmoothForm J S ℝ 1}
-    (hβ : β.IsContactForm)
+    [SigmaCompactSpace M] {β : SmoothForm J S ℝ 1}
     (hker : β.kerDistribution = (SmoothForm.mpullback ι hι α).kerDistribution) :
     ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) G ∧ (∀ c, IsCompact {x | G x ≤ c}) ∧
       IsRegularValue I 𝓘(ℝ) G 0 ∧ W ⊆ {x | G x < 0} ∧
@@ -571,6 +460,20 @@ theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
         ∃ γ : ℝ → S, IsMIntegralCurve γ β.reebVectorField ∧ (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
             ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
+  have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
+  rcases isEmpty_or_nonempty S with hempty | hs
+  · -- On an empty boundary even a Reeb orbit for the constant rescaling is impossible.
+    obtain ⟨G, hG, hGc, hreg, _, hneg, hReeb⟩ :=
+      h.exists_smooth_exhaustion_liouvilleGraph_reebVectorField hZ hc hι hιs
+        hinj hιW hdim (f := fun _ ↦ 2) contMDiff_const (fun _ ↦ one_lt_two)
+    refine ⟨G, hG, hGc, hreg, hneg ▸ subset_liouvilleGraphRegion, fun hae ↦ ?_⟩
+    obtain ⟨γ, _⟩ := hReeb hae
+    exact isEmptyElim (γ 0)
+  obtain ⟨s⟩ := hs
+  have : FiniteDimensional ℝ E' := finiteDimensional_of_injective_mfderiv (hιs s)
+  have hα := h.isContactForm_mpullback hι (hιW ▸ mem_range_self ·) hιs hdim
+  have hβ := hα.isContactForm_of_kerDistribution_eq hker
   -- The graph of a suitable `f > 1` turns closed characteristics into closed Reeb orbits of `β`.
   obtain ⟨f, hf, hf₁, hE⟩ := h.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField hZ hc
     hι hinj hιs (hιW ▸ mem_range_self ·) hdim hβ hker

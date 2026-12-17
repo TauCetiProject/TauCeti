@@ -15,6 +15,9 @@ public import TauCeti.Algebra.QuadraticAlgebra.UnitMatrix
 -- `Algebra.leftMulMatrix_quadraticAlgebra`.
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import Mathlib.GroupTheory.Index
+-- `ZMod.castHom` occurs in the statements over `ℤ/mʳ`; `QuadraticAlgebra.natCard_units_zmod_pow`
+-- is what they run on.
+public import TauCeti.Algebra.QuadraticAlgebra.LocalHom
 -- `MonoidHom.range_eq_map_conj`, in two proofs.
 import TauCeti.GroupTheory.Subgroup.RangeConj
 -- `QuadraticAlgebra.algEquivProdOfIdempotent`, in one proof only.
@@ -25,6 +28,10 @@ import TauCeti.Algebra.QuadraticAlgebra.DualNumber
 import Mathlib.Algebra.QuadraticAlgebra.AlgHom
 -- `TauCeti.commute_fin_two_iff_entries`, in one proof only.
 import TauCeti.LinearAlgebra.Matrix.Commute
+-- `Nat.totient_pow_succ`, in two proofs.
+import TauCeti.Data.Nat.Totient
+-- `ZMod.card_units_eq_totient` and `ZMod.pow_card`.
+import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Cartan subgroups of `GL₂` attached to quadratic algebras
@@ -66,6 +73,12 @@ subgroup is a non-split torus of `GL₂(R)`; Tau Ceti's `TauCeti.GL2NonSplitToru
 torus from an abstract quadratic extension through the same embedding
 `TauCeti.unitsLeftMulMatrix`.
 
+Over `ℤ/mʳ` with `m ≠ 0`, an element of the algebra is a unit exactly when its reduction modulo `m`
+is, so the order of the Cartan subgroup is `m^(2(r - 1))` times that of the reduced algebra over
+`ℤ/m` (`natCard_cartan_zmod_pow`). Modulo a prime power `pʳ` the three shapes of the reduction give
+the orders `φ(pʳ)²` (split), `φ(pʳ) · pʳ` (ramified) and `p^(2(r - 1)) (p² - 1)` (non-split, the
+units of the unramified quadratic extension of `ℤ_p` modulo `pʳ`).
+
 The Cartan subgroup depends on the presentation of `A` only up to conjugacy: a change of
 generator `ω ↦ uω + k` with `u` a unit conjugates it by `!![1, k; 0, u]`
 (`cartan_eq_map_conj_changeGeneratorEquiv`), and more generally the matrix of any isomorphism of
@@ -93,6 +106,13 @@ the basis `(ω, 1)`, is the conjugate of `cartan a b` by `!![1, b; 0, 1]`
   `|Rˣ| · |R|` elements.
 * `QuadraticAlgebra.natCard_cartan_of_no_root`: the Cartan subgroup of a quadratic field extension
   of `K` has `|K|² - 1` elements.
+* `QuadraticAlgebra.natCard_cartan_zmod_pow`: over `ℤ/mʳ` the Cartan subgroup has `m^(2(r - 1))`
+  times as many elements as the Cartan subgroup of the reduction modulo `m`. According to the shape
+  of the reduction it has `φ(mʳ)²` elements (`natCard_cartan_zmod_pow_of_algEquiv_prod`),
+  `φ(mʳ) · mʳ` elements (`natCard_cartan_zmod_pow_of_double_root`), or, modulo a prime power `pʳ`
+  with no root modulo `p`, `p^(2(r - 1)) (p² - 1)` elements
+  (`natCard_cartan_zmod_prime_pow_of_no_root`); the extended non-split Cartan subgroup has twice
+  as many (`natCard_extendedCartan_zmod_prime_pow_of_no_root`).
 * `QuadraticAlgebra.map_det_cartan`: the determinant of the Cartan subgroup is the image of the
   norm.
 * `QuadraticAlgebra.starGL_mul_unitsLeftMulMatrix_mul_starGL`: conjugation by `starGL b` acts as
@@ -738,5 +758,88 @@ theorem periodMatrixGroup_eq_map_conj_cartan :
   rw [← hp]
   exact MonoidHom.range_eq_map_conj _ _ (MonoidHom.id _) Function.surjective_id _
     fun z ↦ (coe_periodUnitMatrixEquiv z).trans (h z)
+
+section ZModPow
+
+/-! ### Orders over `ℤ/mʳ`
+
+A unit of a quadratic algebra over `ℤ/mʳ` is an element whose reduction modulo `m` is a unit
+(`QuadraticAlgebra.natCard_units_zmod_pow`), so the order of a Cartan subgroup of `GL₂(ℤ/mʳ)` is
+`m^(2(r - 1))` times the order of the Cartan subgroup of the reduced algebra over `ℤ/m`. The shape
+of the reduction decides the order; no lifting of a splitting or of a double root from `ℤ/m` to
+`ℤ/mʳ` is needed. -/
+
+variable {m r : ℕ} [NeZero m]
+
+/-- **The order of a Cartan subgroup over `ℤ/mʳ`.** For `m ≠ 0` and `r ≠ 0`, the Cartan subgroup of
+`GL₂(ℤ/mʳ)` attached to `QuadraticAlgebra (ZMod (m ^ r)) a b` has `m^(2(r - 1))` times as many
+elements as the Cartan subgroup of `GL₂(ℤ/m)` attached to the reduction of `a` and `b`. -/
+theorem natCard_cartan_zmod_pow (hr : r ≠ 0) (a b : ZMod (m ^ r)) :
+    Nat.card (cartan a b) =
+      m ^ (2 * (r - 1)) *
+        Nat.card (cartan (ZMod.castHom (dvd_pow_self m hr) (ZMod m) a)
+          (ZMod.castHom (dvd_pow_self m hr) (ZMod m) b)) := by
+  rw [natCard_cartan, natCard_cartan, natCard_units_zmod_pow hr]
+
+/-- **The split Cartan subgroup over `ℤ/mʳ`.** If the reduction of the algebra modulo `m` is split,
+`≃ ℤ/m × ℤ/m`, then the Cartan subgroup of `GL₂(ℤ/mʳ)` has `φ(mʳ)²` elements. -/
+theorem natCard_cartan_zmod_pow_of_algEquiv_prod (hr : r ≠ 0) {a b : ZMod (m ^ r)}
+    (e : QuadraticAlgebra (ZMod m) (ZMod.castHom (dvd_pow_self m hr) (ZMod m) a)
+      (ZMod.castHom (dvd_pow_self m hr) (ZMod m) b) ≃ₐ[ZMod m] ZMod m × ZMod m) :
+    Nat.card (cartan a b) = (m ^ r).totient ^ 2 := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hr
+  rw [natCard_cartan_zmod_pow hr, natCard_cartan_of_algEquiv_prod e, Nat.card_eq_fintype_card,
+    ZMod.card_units_eq_totient, Nat.totient_pow_succ, Nat.add_sub_cancel]
+  ring
+
+/-- **The ramified Cartan subgroup over `ℤ/mʳ`.** If the defining polynomial reduces modulo `m` to
+`(X - x)²`, then the Cartan subgroup of `GL₂(ℤ/mʳ)` has `φ(mʳ) · mʳ` elements, as many as the
+units of the dual numbers over `ℤ/mʳ`. This applies to an imaginary quadratic order modulo `pʳ`
+for a prime `p` dividing its discriminant. -/
+theorem natCard_cartan_zmod_pow_of_double_root (hr : r ≠ 0) {a b : ZMod (m ^ r)} (x : ZMod m)
+    (ha : ZMod.castHom (dvd_pow_self m hr) (ZMod m) a = -x ^ 2)
+    (hb : ZMod.castHom (dvd_pow_self m hr) (ZMod m) b = 2 * x) :
+    Nat.card (cartan a b) = (m ^ r).totient * m ^ r := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hr
+  rw [natCard_cartan_zmod_pow hr, natCard_cartan_of_double_root x ha hb, Nat.card_eq_fintype_card,
+    ZMod.card_units_eq_totient, Nat.card_zmod, Nat.totient_pow_succ, Nat.add_sub_cancel]
+  ring
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **The non-split Cartan subgroup over `ℤ/pʳ`.** If the defining polynomial `X² - bX - a` has no
+root modulo the prime `p`, so that the algebra reduces to the field `𝔽_{p²}` modulo `p`, then the
+Cartan subgroup of `GL₂(ℤ/pʳ)` has `p^(2(r - 1)) · (p² - 1)` elements. -/
+theorem natCard_cartan_zmod_prime_pow_of_no_root (hr : r ≠ 0) {a b : ZMod (p ^ r)}
+    (h : ∀ x : ZMod p, x ^ 2 ≠ ZMod.castHom (dvd_pow_self p hr) (ZMod p) a +
+      ZMod.castHom (dvd_pow_self p hr) (ZMod p) b * x) :
+    Nat.card (cartan a b) = p ^ (2 * (r - 1)) * (p ^ 2 - 1) := by
+  have : Fact (∀ x : ZMod p, x ^ 2 ≠ ZMod.castHom (dvd_pow_self p hr) (ZMod p) a +
+      ZMod.castHom (dvd_pow_self p hr) (ZMod p) b * x) := ⟨h⟩
+  rw [natCard_cartan_zmod_pow hr, natCard_cartan_of_no_root, Nat.card_zmod]
+
+/-- **The extended non-split Cartan subgroup over `ℤ/pʳ`.** If `X² - bX - a` has no root modulo the
+prime `p`, then the extended Cartan subgroup of `GL₂(ℤ/pʳ)` has `2 p^(2(r - 1)) (p² - 1)` elements,
+twice the order of the Cartan subgroup. No assumption on `p` is needed: when `2 = 0` and `b = 0`
+in `ℤ/pʳ`, that is `pʳ = 2` and `b = 0`, the polynomial `X² - a` has the root `a` in `𝔽₂`. -/
+theorem natCard_extendedCartan_zmod_prime_pow_of_no_root (hr : r ≠ 0) {a b : ZMod (p ^ r)}
+    (h : ∀ x : ZMod p, x ^ 2 ≠ ZMod.castHom (dvd_pow_self p hr) (ZMod p) a +
+      ZMod.castHom (dvd_pow_self p hr) (ZMod p) b * x) :
+    Nat.card (extendedCartan a b) = 2 * (p ^ (2 * (r - 1)) * (p ^ 2 - 1)) := by
+  rw [natCard_extendedCartan, ← natCard_cartan, natCard_cartan_zmod_prime_pow_of_no_root hr h]
+  rintro ⟨h2, rfl⟩
+  -- Reducing `2 = 0` modulo `p` forces `p = 2`, where every element is a root of `X² - X`.
+  have hp : p = 2 := by
+    have h2p : (2 : ZMod p) = 0 := by
+      simpa only [map_ofNat, map_zero] using congr(ZMod.castHom (dvd_pow_self p hr) (ZMod p) $h2)
+    refine (Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp ?_
+    exact (ZMod.natCast_eq_zero_iff 2 p).mp (by exact_mod_cast h2p)
+  set x := ZMod.castHom (dvd_pow_self p hr) (ZMod p) a
+  have hx : x ^ 2 = x := by
+    convert ZMod.pow_card x using 2
+    exact hp.symm
+  exact h x (by simp [hx])
+
+end ZModPow
 
 end QuadraticAlgebra
