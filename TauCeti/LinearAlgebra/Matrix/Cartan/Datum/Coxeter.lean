@@ -140,27 +140,6 @@ theorem pairing_weightCoxeterHom_coweightCoxeterHom (w : D.coxeterMatrix.Group) 
   | one => simp
   | mul u v hu hv => simp only [map_mul, mul_apply_eq_comp, hu, hv]
 
-omit [DecidableEq ι] in
-/-- The pairing of an integral combination `Σⱼ cⱼ αⱼ` of simple roots with the coroot `hᵢ` is
-`Σⱼ cⱼ aᵢⱼ`. -/
-theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
-    D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) =
-      Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
-  rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
-  congr 1
-  ext j
-  simp
-
-omit [DecidableEq ι] in
-/-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
-coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
-private theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
-    D.reflection i (Finsupp.linearCombination ℤ D.root c) =
-      Finsupp.linearCombination ℤ D.root
-        (c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1) := by
-  rw [CartanDatum.reflection_apply, pairing_linearCombination_root_coroot, map_sub, map_zsmul,
-    Finsupp.linearCombination_single, one_smul]
-
 /-- Every element of the Coxeter group acts on the simple roots of the datum and on those of a
 realization `R` of its Cartan matrix by the same integral matrix. -/
 private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Field K]
