@@ -45,16 +45,18 @@ spaces of different dimensions.
   `exp (-π ‖w‖²)` is its own Fourier transform, and it gives the factor
   `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`). Its bases
   `r ^ (1 / r)` are positive for every exponent `r ≠ 0`, including `r = ∞`
-  (`ENNReal.toReal_rpow_inv_toReal_pos`).
+  (`ENNReal.toReal_rpow_inv_toReal_pos` in `TauCeti.Data.ENNReal.Holder`).
 
-Iterating these, with `F_d` the best Fourier bound in dimension `d ≥ 1` at the conjugate exponents
-`(p, p')`, `1 ≤ p ≤ 2`:
-
-`(p ^ (1 / p) / p' ^ (1 / p')) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`
-
+Iterating these transfers admissible bounds between positive dimensions
 (`TauCeti.FourierBound.pow_finrank`, `TauCeti.FourierBound.of_finrank_le`, and
 `TauCeti.fourierBound_euclideanSpace_dimension` on `ℝᵈ`). In particular a Banach space has Fourier
 type `p` in one positive dimension exactly when it has Fourier type `p` in every positive dimension.
+For `F_d = TauCeti.fourierENorm X (EuclideanSpace ℝ (Fin d)) p p'`, the comparison
+
+`(p ^ (1 / p) / p' ^ (1 / p')) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`
+
+at conjugate exponents `(p, p')`, `1 ≤ p ≤ 2`, and `d ≥ 1` is proved by
+`TauCeti.fourierENorm_euclideanSpace_dimension` in `TauCeti.Analysis.Fourier.FourierType.Norm`.
 
 ## References
 
@@ -69,14 +71,6 @@ noncomputable section
 
 open MeasureTheory Filter Module WithLp ContinuousLinearMap
 open scoped ENNReal NNReal FourierTransform Real RealInnerProductSpace SchwartzMap
-
-/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
-`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
-theorem ENNReal.toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
-    0 < r.toReal ^ (r⁻¹).toReal := by
-  rcases eq_or_ne r ∞ with rfl | hr'
-  · simp
-  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 namespace TauCeti
 
@@ -293,8 +287,7 @@ theorem FourierBound.of_finrank_le [CompleteSpace X] (h : FourierBound X W p q A
 exponent, and `d ≥ 1`. A Fourier bound `A` for `X` on `ℝ` gives the Fourier bound `A ^ d` on `ℝᵈ`,
 and a Fourier bound `A` on `ℝᵈ` gives the Fourier bound
 `A (q ^ (1 / q) / p ^ (1 / p)) ^ ((d - 1) / 2)` on `ℝ`. Hence `X` has Fourier type `p` on `ℝ`
-exactly when it has Fourier type `p` on `ℝᵈ`, and with `F_d` the best constant,
-`(p ^ (1 / p) / q ^ (1 / q)) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`. -/
+exactly when it has Fourier type `p` on `ℝᵈ`. -/
 theorem fourierBound_euclideanSpace_dimension [CompleteSpace X] {d : ℕ} (hd : 0 < d)
     (hp : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) (A : ℝ≥0) :
     (FourierBound X (EuclideanSpace ℝ (Fin 1)) p q A →
