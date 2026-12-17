@@ -78,6 +78,11 @@ antisymmetrization is also such a map.
   Chapter VII, §7 (dense embeddings and the correspondence of their generic filters).
 * Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 14 (dense
   embeddings of forcing notions).
+* James Cummings, *Iterated forcing and elementary embeddings*, in *Handbook of Set Theory*,
+  Springer (2010), the section on projections and quotient forcing (restriction to the quotient
+  and the quotient lemma `Order.PFilter.isGeneric_map_subtype`).
+* Asaf Karagila, *Forcing and Symmetric Extensions*, lecture notes, §6.1, Theorem 6.6 (the quotient
+  forcing of a two-step iteration).
 -/
 
 public section
