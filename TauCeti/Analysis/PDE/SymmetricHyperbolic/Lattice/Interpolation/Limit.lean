@@ -21,8 +21,9 @@ integral identity), with meshes `h a → 0` and time steps `k a`, let
 the forward difference quotients `D₊ᵢ (v a m)`.
 
 At the grid points `x_j = h j` the interpolants take the lattice values (`interp_gridPoint`,
-`timeInterp_natCast_mul_gridPoint` at the time nodes). If `U_a → u` and `W_{a,i} → wᵢ` uniformly on
-`[0, T] × ℝⁿ`, then:
+`timeInterp_natCast_mul_gridPoint` at the time nodes), and a uniform limit of the interpolants is
+continuous (`continuousOn_of_tendstoUniformlyOn_timeInterp`). If `U_a → u` and `W_{a,i} → wᵢ`
+uniformly on `[0, T] × ℝⁿ`, then:
 
 * if the meshes are eventually nonzero, the time steps eventually positive with `k a → 0` and the
   time nodes eventually cover the slab, `T ≤ M a k a`, the values `v a ⌊t/k⌋₊ (⌊x/h⌋)` at the
@@ -115,6 +116,18 @@ theorem timeInterp_natCast_mul_gridPoint {h k : ℝ} (hh : h ≠ 0) (hk : 0 < k)
 
 end GridPoint
 
+/-- **Continuity of the limit.** A uniform limit on a set `s` of space-time interpolants along a
+nontrivial filter is continuous on `s`, since every interpolant is continuous. -/
+theorem continuousOn_of_tendstoUniformlyOn_timeInterp {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [UniformSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] [l.NeBot] {h k : ι → ℝ}
+    {M : ι → ℕ} {v : ι → ℕ → (Fin n → ℤ) → E} {u : ℝ → EuclideanSpace ℝ (Fin n) → E}
+    {s : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    (hU : TendstoUniformlyOn (fun a (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
+      timeInterp (h a) (k a) (M a) (v a) p.1 p.2) (uncurry u) l s) :
+    ContinuousOn (uncurry u) s :=
+  hU.continuousOn (Frequently.of_forall fun a ↦
+    (continuous_uncurry_timeInterp (h a) (k a) (M a) (v a)).continuousOn)
+
 /-! ### Limits -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k : ι → ℝ} {M : ι → ℕ}
@@ -134,8 +147,7 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
   have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ Set.univ) :=
-    hU.continuousOn (Frequently.of_forall fun a ↦
-      (continuous_uncurry_timeInterp (h a) (k a) (M a) (v a)).continuousOn)
+    continuousOn_of_tendstoUniformlyOn_timeInterp hU
   -- The lower time node `k ⌊t/k⌋₊ = ⌊t k⁻¹⌋₊ / k⁻¹` tends to `t`, since `k⁻¹ → ∞`.
   have hkt : Tendsto (fun a ↦ (⌊t / k a⌋₊ : ℝ) * k a) l (𝓝 t) :=
     ((tendsto_nat_floor_mul_div_atTop ht.1).comp (tendsto_inv_nhdsGT_zero.comp
@@ -169,11 +181,9 @@ private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a
       ∫ σ in 0..s, w t (x + σ • EuclideanSpace.single i 1) := by
   set e : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single i 1
   have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ Set.univ) :=
-    hU.continuousOn (Frequently.of_forall fun a ↦
-      (continuous_uncurry_timeInterp (h a) (k a) (M a) (v a)).continuousOn)
+    continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw : ContinuousOn (uncurry w) (Icc 0 T ×ˢ Set.univ) :=
-    hW.continuousOn (Frequently.of_forall fun _ ↦
-      (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
+    continuousOn_of_tendstoUniformlyOn_timeInterp hW
   have hline : Continuous fun σ : ℝ ↦ ((t, x + σ • e) : ℝ × EuclideanSpace ℝ (Fin n)) := by
     fun_prop
   have hmem (σ : ℝ) : ((t, x + σ • e) : ℝ × EuclideanSpace ℝ (Fin n)) ∈ Icc 0 T ×ˢ Set.univ :=
@@ -243,8 +253,7 @@ theorem hasDerivAt_of_tendstoUniformlyOn_timeInterp [l.NeBot] (hh : ∀ᶠ a in 
     {t : ℝ} (ht : t ∈ Icc 0 T) (x : EuclideanSpace ℝ (Fin n)) :
     HasDerivAt (fun r : ℝ ↦ u t (x + r • EuclideanSpace.single i 1)) (w t x) 0 := by
   have hw : ContinuousOn (uncurry w) (Icc 0 T ×ˢ Set.univ) :=
-    hW.continuousOn (Frequently.of_forall fun _ ↦
-      (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
+    continuousOn_of_tendstoUniformlyOn_timeInterp hW
   have hc : Continuous fun σ : ℝ ↦ w t (x + σ • EuclideanSpace.single i 1) :=
     hw.comp_continuous (by fun_prop : Continuous fun σ : ℝ ↦
       ((t, x + σ • EuclideanSpace.single i 1) : ℝ × EuclideanSpace ℝ (Fin n)))
@@ -313,8 +322,7 @@ theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
   rcases l.eq_or_neBot with rfl | _
   · exact eventually_bot
   have hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ Set.univ) :=
-    hU.continuousOn (Frequently.of_forall fun c ↦
-      (continuous_uncurry_timeInterp (h c) (k c) (M c) (v c)).continuousOn)
+    continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have h1 := eventually_norm_sub_lt (φ := fun s y (_ : ℝ) ↦ f s y) (k := k)
     (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
     continuousOn_const (fun ε hε ↦ by simp [hε]) (half_pos hε)

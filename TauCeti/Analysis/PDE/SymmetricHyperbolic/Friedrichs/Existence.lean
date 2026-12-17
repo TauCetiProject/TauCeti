@@ -113,10 +113,8 @@ theorem isClassicalSolution_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [
   have hk0 : Tendsto (fun c ↦ μ * h c) l (𝓝 0) := by simpa using hh0.const_mul μ
   have hM : ∀ᶠ c in l, T + 1 ≤ ⌈(T + 1) / (μ * h c)⌉₊ * (μ * h c) :=
     Eventually.of_forall fun c ↦ le_ceil_div_mul (hk c)
-  have hu := hU.continuousOn
-    (Frequently.of_forall fun c ↦ (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
-  have hw (i : Fin n) := (hW i).continuousOn
-    (Frequently.of_forall fun c ↦ (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
+  have hu := continuousOn_of_tendstoUniformlyOn_timeInterp hU
+  have hw (i : Fin n) := continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
   have hu0 : u 0 = u₀ := funext fun x ↦ by
     refine tendsto_nhds_unique (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
       (Eventually.of_forall fun c ↦ (hh c).ne') hh0 (Eventually.of_forall hk) hk0 hM hU

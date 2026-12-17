@@ -120,10 +120,10 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
       (hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ univ)) : ContinuousOn (fun s ↦ f s x) (Icc 0 T) :=
     hf.comp (Continuous.continuousOn (by fun_prop :
       Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))) fun s hs ↦ ⟨hs, mem_univ _⟩
-  have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ univ) := hU.continuousOn
-    (Frequently.of_forall fun c ↦ (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
-  have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) := (hW i).continuousOn
-    (Frequently.of_forall fun c ↦ (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
+  have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ univ) :=
+    continuousOn_of_tendstoUniformlyOn_timeInterp hU
+  have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
+    continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
   have eU := eventually_norm_apply_sub_lt hh' hk hM hU hJ
   have eW (i : Fin n) := eventually_norm_apply_sub_lt hh' hk hM (hW i) hJ
   have eW' (i : Fin n) := eventually_norm_apply_sub_lt hh' hk hM (hW i)
@@ -192,10 +192,10 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
   have hk : ∀ᶠ c in l, 0 < μ * h c := hh.mono fun c hc ↦ mul_pos hμ hc
   have hk0 : Tendsto (fun c ↦ μ * h c) l (𝓝 0) := by simpa using hh0.const_mul μ
   have hh' : ∀ᶠ c in l, h c ≠ 0 := hh.mono fun c hc ↦ hc.ne'
-  have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ univ) := hU.continuousOn
-    (Frequently.of_forall fun c ↦ (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
-  have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) := (hW i).continuousOn
-    (Frequently.of_forall fun c ↦ (continuous_uncurry_timeInterp _ _ _ _).continuousOn)
+  have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ univ) :=
+    continuousOn_of_tendstoUniformlyOn_timeInterp hU
+  have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
+    continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
   have hline : MapsTo (fun s : ℝ ↦ (s, x)) (Icc 0 t) (Icc 0 T ×ˢ univ) :=
     fun s hs ↦ ⟨⟨hs.1, hs.2.trans ht.2⟩, mem_univ _⟩
   have hcx := (by fun_prop : Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))
