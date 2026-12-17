@@ -17,7 +17,7 @@ For a commutative ring `k`, a group `G`, and a subgroup `H ≤ G`, this module c
 subgroup restriction functor `TauCeti.projResFunctor` and identifies the subgroup restriction
 homomorphism `TauCeti.projResK0 : K₀(proj k[G]) →+ K₀(proj k[H])` (for finite `G`, from
 `TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction`) with the map on
-`K₀` induced by that functor (`TauCeti.projResK0_def`). The subgroup induction
+`K₀` induced by that functor (`TauCeti.projResK0_eq_map`). The subgroup induction
 homomorphism `TauCeti.projIndK0 : K₀(proj k[H]) →+ K₀(proj k[G])` (from
 `TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction`) is given by the
 balanced scalar extension `k[G] ⊗_{k[H]} -`. The canonical `k[G]`-linear equivalence
@@ -94,7 +94,7 @@ theorem isConflationExact_projResFunctor (H : Subgroup G) [H.FiniteIndex] :
 /-- The subgroup restriction homomorphism `TauCeti.projResK0` is the map on `K₀` induced
 by `TauCeti.projResFunctor` via `TauCeti.ExactK0.map`: both send the class of a projective
 module to the class of its scalar restriction. -/
-theorem projResK0_def (H : Subgroup G) [H.FiniteIndex] :
+theorem projResK0_eq_map (H : Subgroup G) [H.FiniteIndex] :
     projResK0 k H =
       ExactK0.map.{u, u} (projResFunctor k H) (isConflationExact_projResFunctor k H) := by
   refine ExactK0.hom_ext fun P ↦ ?_
@@ -160,7 +160,7 @@ theorem cartanMap_projResK0 [Finite G] (H : Subgroup G)
   have h := DFunLike.congr_fun (ExactK0.map_comp_fromSplit.{u, u} (projResFunctor k H)
     (isConflationExact_projResFunctor k H)) x
   rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply] at h
-  rw [projResK0_def, h]
+  rw [projResK0_eq_map, h]
   have hc := (MonoidAlgebra.mapDomainRingHom k H.subtype
     ).cartanMap_fromSplit_finiteProjectiveModulesK0Restrict (projRes_moduleFinite k H)
       (projRes_moduleProjective k H) x
@@ -181,7 +181,7 @@ map `RingHom.finiteProjectiveModulesK0Extend` along `k[H] →+* k[G]`: both send
 of a projective module to the class of its extension of scalars. (Main's `projIndK0` is
 not definitionally exposed outside its module, so this is proved on generators rather
 than by `rfl`.) -/
-theorem projIndK0_def (H : Subgroup G) :
+theorem projIndK0_eq_finiteProjectiveModulesK0Extend (H : Subgroup G) :
     projIndK0 k H =
       (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Extend := by
   refine ExactK0.hom_ext fun Q ↦ ?_

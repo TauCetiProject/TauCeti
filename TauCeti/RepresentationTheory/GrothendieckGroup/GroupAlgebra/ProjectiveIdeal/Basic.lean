@@ -124,32 +124,6 @@ theorem isConflationExact_fdRepTensorLeftProjFunctor (V : FDRep k G) :
   rw [finiteProjectiveModulesExactStructure_eq_split]
   exact ExactStructure.isConflationExact_split _
 
-private noncomputable def fdRepProjBiadditiveInvariant :
-    ExactK0.BiadditiveInvariant (ExactStructure.abelian (FDRep k G))
-      (finiteProjectiveModulesExactStructure k[G])
-      (ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) where
-  obj V P := ExactK0.of.{u} (V.tensorProjObj P)
-  map_iso₁ {V V'} e P :=
-    (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P V).symm).trans
-      ((ExactK0.of_congr.{u} ((fdRepTensorRightProjFunctor P).mapIso e)).trans
-        (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P V')))
-  map_conflation₂ V {S} hS := by
-    have h := ExactK0.of_conflation.{u}
-      ((isConflationExact_fdRepTensorLeftProjFunctor V).map_conflation hS)
-    rw [ShortComplex.map_X₂, ShortComplex.map_X₁, ShortComplex.map_X₃] at h
-    rw [ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₂),
-      ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₁),
-      ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₃)] at h
-    exact h
-  map_conflation₁ {S} hS P := by
-    have h := ExactK0.of_conflation.{u}
-      ((isConflationExact_fdRepTensorRightProjFunctor P).map_conflation hS)
-    rw [ShortComplex.map_X₂, ShortComplex.map_X₁, ShortComplex.map_X₃] at h
-    rw [ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₂),
-      ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₁),
-      ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₃)] at h
-    exact h
-
 variable (k G) in
 /-- Biadditive action homomorphism `G₀(k[G]) →+ K₀(proj k[G]) →+ K₀(proj k[G])` induced by
 diagonal tensoring of representations with finitely generated projective `k[G]`-modules. -/
@@ -157,8 +131,10 @@ noncomputable def groupAlgebraProjSMulHom :
     ExactK0.{u} (finiteModulesExactStructure k[G]) →+
       ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) →+
         ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) :=
-  (ExactK0.BiadditiveInvariant.bilift.{u, u}
-    (fdRepProjBiadditiveInvariant (k := k) (G := G))).comp
+  (ExactK0.map₂.{u, u, u, u, u, u, u + 1, u + 1, u + 1} fdRepTensorBifunctor
+    (fun P ↦ (isConflationExact_fdRepTensorRightProjFunctor P).of_iso
+      (fdRepTensorBifunctorFlipIsoRight P))
+    (fun V ↦ isConflationExact_fdRepTensorBifunctor_obj V)).comp
       (fdRepK0RingEquiv k G).symm.toAddMonoidHom
 
 /-- On generator classes `[V]` and `[P]`, `groupAlgebraProjSMulHom` sends `([V], [P])` to
@@ -171,8 +147,8 @@ theorem _root_.FDRep.groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of (V : FDRep k
       (fdRepK0RingEquiv k G (ExactK0.of.{u} V)) = ExactK0.of.{u} V :=
     (fdRepK0RingEquiv k G).symm_apply_apply (ExactK0.of.{u} V)
   rw [groupAlgebraProjSMulHom, AddMonoidHom.comp_apply, h,
-    ExactK0.BiadditiveInvariant.bilift_of_of]
-  rfl
+    ExactK0.map₂_of_of]
+  exact ExactK0.of_congr.{u} (fdRepTensorBifunctorObjIso V P)
 
 /-- Unitality of `groupAlgebraProjSMulHom`: `1` in `G₀(k[G])` acts as the identity on
 `K₀(proj k[G])`. -/

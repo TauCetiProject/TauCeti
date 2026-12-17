@@ -12,7 +12,6 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.RingTheory.Finiteness.Finsupp
-import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Finite morphisms of group algebras
@@ -115,27 +114,16 @@ theorem mapDomainRingHom_moduleFinite_of_forall_exists_mul {ι M N : Type*} [Mon
 of the coset representatives span, by
 `TauCeti.MonoidAlgebra.mapDomainRingHom_moduleFinite_of_forall_exists_mul` applied to the
 family of inverse coset representatives. Injectivity of `p` is not needed. The coset
-factorization of `n⁻¹` comes from
-`Subgroup.groupEquivQuotientProdSubgroup_symm_apply`. -/
+factorization of `n⁻¹` comes from `QuotientGroup.mk_out_eq_mul`. -/
 theorem moduleFinite_mapDomainRingHom (R : Type*) [Semiring R] {M N : Type*} [Group M]
     [Group N] (p : M →* N) [Finite (N ⧸ p.range)] :
     letI := (mapDomainRingHom R p).toModule
     Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) :=
   mapDomainRingHom_moduleFinite_of_forall_exists_mul R p (fun q : N ⧸ p.range => q.out⁻¹)
     fun n ↦ by
-      obtain ⟨⟨q, x⟩, hqx⟩ : ∃ y : (N ⧸ p.range) × p.range,
-          Subgroup.groupEquivQuotientProdSubgroup (s := p.range) n⁻¹ = y := ⟨_, rfl⟩
-      obtain ⟨m, hm⟩ := x.property
-      refine ⟨q, m⁻¹, ?_⟩
-      have hnx : n⁻¹ = q.out * p m := by
-        have h2 : (Subgroup.groupEquivQuotientProdSubgroup (s := p.range)).symm (q, x) =
-            n⁻¹ := by
-          rw [← hqx]
-          exact Equiv.symm_apply_apply _ _
-        rw [Subgroup.groupEquivQuotientProdSubgroup_symm_apply, ← hm] at h2
-        exact h2.symm
-      calc n = (q.out * p m)⁻¹ := by rw [← hnx, inv_inv]
-        _ = p m⁻¹ * q.out⁻¹ := by rw [mul_inv_rev, map_inv]
+      obtain ⟨⟨_, m, rfl⟩, h⟩ := QuotientGroup.mk_out_eq_mul p.range n⁻¹
+      exact ⟨QuotientGroup.mk n⁻¹, m, by
+        rw [h, mul_inv_rev, inv_inv, ← mul_assoc, mul_inv_cancel, one_mul]⟩
 
 section CommGroup
 

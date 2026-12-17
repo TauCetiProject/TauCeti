@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.RepresentationTheory.Rep.Iso
-public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 import TauCeti.RepresentationTheory.OfModule
 
 /-!
