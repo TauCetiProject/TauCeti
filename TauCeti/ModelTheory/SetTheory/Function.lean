@@ -37,6 +37,8 @@ injection in the universe of sets need not belong to `M`.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
   comparison with cardinalities.
+* `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
+  natural number.
 * `FirstOrder.Language.set.isFuncFormula`, `FirstOrder.Language.set.isInjFuncFormula`,
   `FirstOrder.Language.set.isSurjFuncFormula`: the formulas.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
@@ -176,6 +178,17 @@ theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ c
     obtain ⟨rfl, hcb⟩ := pair_injective hc
     obtain ⟨rfl, hcb'⟩ := pair_injective hc'
     exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+
+/-- A set is finite exactly when it injects into a natural number, written as a von Neumann
+ordinal. -/
+theorem finite_coe_iff_exists_isInjFunc :
+    (x : Set ZFSet.{u}).Finite ↔ ∃ n : ℕ, ∃ f, IsInjFunc x (n : Ordinal.{u}).toZFSet f := by
+  simp only [exists_isInjFunc_iff_card_le, Ordinal.card_toZFSet, Ordinal.card_nat]
+  rw [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
+    lift_lt_aleph0]
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt natCast_lt_aleph0⟩
+  obtain ⟨n, hn⟩ := lt_aleph0.1 h
+  exact ⟨n, hn.le⟩
 
 end ZFSet
 

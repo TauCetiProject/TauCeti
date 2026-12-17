@@ -23,7 +23,7 @@ constructions whose description is definable over `M`:
 * the range of a function `F` on an element `x ∈ M` when `F` maps the elements of `x` into `M` and
   its graph is definable over `M`, by the Replacement schema;
 * unions, unordered pairs, singletons, binary unions and intersections, insertion and Kuratowski
-  ordered pairs;
+  ordered pairs, and hence finite sets of elements of `M`;
 * the operation `C ↦ {⟨c, o⟩ | c ∈ C}` for a fixed `o ∈ M`, whose graph is definable over `M`;
 * the subsets in `M` of an element of `M`, by the Power Set Axiom, and products;
 * the operation `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}`, whose graph is definable over `M`.
@@ -55,6 +55,7 @@ its result.
   Kuratowski ordered pairs, with `ZFSet.IsTransitive.empty_mem`, `ZFSet.IsTransitive.insert_mem`,
   `ZFSet.IsTransitive.singleton_mem`, `ZFSet.IsTransitive.union_mem` and
   `ZFSet.IsTransitive.inter_mem`.
+* `ZFSet.IsTransitive.mem_of_subset_of_finite`: a finite set of elements of `M` belongs to `M`.
 * `ZFSet.IsTransitive.range_pair_const_mem`, `ZFSet.IsTransitive.definable_eq_range_pair_const`:
   closure under `C ↦ {⟨c, o⟩ | c ∈ C}`, whose graph is definable.
 * `ZFSet.IsTransitive.inter_powerset_mem`, `ZFSet.IsTransitive.prod_mem`: closure under the
@@ -316,6 +317,36 @@ theorem IsTransitive.inter_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) :
 element of `M`. -/
 theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : insert x y ∈ M :=
   insert_eq x y ▸ hM.union_mem (hM.singleton_mem hx) hy
+
+/-- **Finite subsets of a transitive model of ZF.** A finite set of elements of a transitive model
+`M` of ZF is an element of `M`. -/
+theorem IsTransitive.mem_of_subset_of_finite {s : ZFSet.{u}} (hsM : s ⊆ M)
+    (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M := by
+  -- Induction on the finite set of elements of `s`, adding one element at a time.
+  suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S →
+      s ⊆ M → s ∈ M from h _ hs s rfl hsM
+  intro S hS
+  induction S, hS using Set.Finite.induction_on with
+  | empty =>
+    intro s hs _
+    rw [← coe_empty, SetLike.coe_set_eq] at hs
+    exact hs ▸ hM.empty_mem
+  | @insert a T ha _ ih =>
+    intro s hs hsM
+    have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
+    have hmem (z : ZFSet.{u}) : z ∈ s ↔ z = a ∨ z ∈ T := by
+      rw [← SetLike.mem_coe, hs, Set.mem_insert_iff]
+    -- Removing `a` from `s` leaves a set with elements `T`, which belongs to `M`.
+    have htM : s.sep (· ≠ a) ∈ M := by
+      refine ih _ (Set.ext fun z ↦ ?_) fun z hz ↦ hsM (mem_sep.1 hz).1
+      simp only [SetLike.mem_coe, mem_sep, hmem]
+      exact ⟨fun ⟨h, hne⟩ ↦ h.resolve_left hne, fun h ↦ ⟨.inr h, ne_of_mem_of_not_mem h ha⟩⟩
+    convert hM.insert_mem (hsM has) htM using 1
+    ext z
+    simp only [mem_insert_iff, mem_sep]
+    by_cases hz : z = a
+    · simp [hz, has]
+    · simp [hz]
 
 /-- In a transitive model of ZF, the Kuratowski ordered pair of two elements of `M` is an element
 of `M`. -/

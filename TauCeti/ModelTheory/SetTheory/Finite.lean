@@ -12,17 +12,16 @@ public import TauCeti.ModelTheory.SetTheory.Rank
 # Finite sets in a transitive model of ZF
 
 Let `M` be a transitive set satisfying ZF, with the inherited membership. This file shows that
-`M` computes finiteness correctly, and that it contains the finite subsets of its elements.
+`M` computes finiteness correctly, and that the finite subsets of an element of `M` form an
+element of `M`. It builds on two facts proved earlier: a set is finite exactly when it injects into
+a natural number (`ZFSet.finite_coe_iff_exists_isInjFunc`), and every finite set of elements of `M`
+belongs to `M` (`ZFSet.IsTransitive.mem_of_subset_of_finite`).
 
-* **Finite subsets.** Every finite set of elements of `M` belongs to `M`
-  (`ZFSet.IsTransitive.mem_of_subset_of_finite`): it is obtained from the empty set by adding its
-  elements one at a time, and `M` is closed under `insert`.
-* **Finiteness is definable.** A set is finite exactly when it injects into a natural number
-  (`ZFSet.finite_coe_iff_exists_isInjFunc`). For an element `s` of `M`, the graph of such an
-  injection is a finite set of elements of `M`, so it belongs to `M`; hence `s` is finite exactly
-  when `M` contains an injection of `s` into an element of `ω`, and finiteness is definable over
-  `M` with `ω`, which belongs to `M` (`ZFSet.IsTransitive.toZFSet_omega0_mem`), as a parameter
-  (`ZFSet.IsTransitive.definable_finite`).
+* **Finiteness is definable.** For an element `s` of `M`, the graph of an injection of `s` into
+  a natural number is a finite set of elements of `M`, so it belongs to `M`; hence `s` is finite
+  exactly when `M` contains an injection of `s` into an element of `ω`, and finiteness is
+  definable over `M` with `ω`, which belongs to `M` (`ZFSet.IsTransitive.toZFSet_omega0_mem`), as
+  a parameter (`ZFSet.IsTransitive.definable_finite`).
 * **The set of finite subsets.** For `x ∈ M`, the finite subsets of `x` form an element of `M`
   (`ZFSet.IsTransitive.sep_finite_mem`): they all belong to `M`, so they are separated, by the
   definable predicate of finiteness, from the subsets of `x` lying in `M`.
@@ -32,10 +31,6 @@ conditions, such as the finite partial functions of Cohen forcing.
 
 ## Main declarations
 
-* `ZFSet.finite_coe_iff_exists_isInjFunc`: a set is finite exactly when it injects into a natural
-  number.
-* `ZFSet.IsTransitive.mem_of_subset_of_finite`: a transitive model of ZF contains its finite
-  subsets.
 * `ZFSet.IsTransitive.finite_coe_iff_exists_mem_isInjFunc`: an element of a transitive model of
   ZF is finite exactly when the model contains an injection of it into a natural number.
 * `ZFSet.IsTransitive.definable_finite`: finiteness is definable over a transitive model of ZF.
@@ -60,49 +55,8 @@ namespace ZFSet
 
 variable {M x : ZFSet.{u}}
 
-/-- A set is finite exactly when it injects into a natural number, written as a von Neumann
-ordinal. -/
-theorem finite_coe_iff_exists_isInjFunc :
-    (x : Set ZFSet.{u}).Finite ↔ ∃ n : ℕ, ∃ f, IsInjFunc x (n : Ordinal.{u}).toZFSet f := by
-  simp only [exists_isInjFunc_iff_card_le, Ordinal.card_toZFSet, Ordinal.card_nat]
-  rw [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
-    lift_lt_aleph0]
-  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt natCast_lt_aleph0⟩
-  obtain ⟨n, hn⟩ := lt_aleph0.1 h
-  exact ⟨n, hn.le⟩
-
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
-
-/-- **Finite subsets of a transitive model of ZF.** A finite set of elements of a transitive model
-`M` of ZF is an element of `M`. -/
-theorem IsTransitive.mem_of_subset_of_finite {s : ZFSet.{u}} (hsM : s ⊆ M)
-    (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M := by
-  -- Induction on the finite set of elements of `s`, adding one element at a time.
-  suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S →
-      s ⊆ M → s ∈ M from h _ hs s rfl hsM
-  intro S hS
-  induction S, hS using Set.Finite.induction_on with
-  | empty =>
-    intro s hs _
-    rw [← coe_empty, SetLike.coe_set_eq] at hs
-    exact hs ▸ hM.empty_mem
-  | @insert a T ha _ ih =>
-    intro s hs hsM
-    have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
-    have hmem (z : ZFSet.{u}) : z ∈ s ↔ z = a ∨ z ∈ T := by
-      rw [← SetLike.mem_coe, hs, Set.mem_insert_iff]
-    -- Removing `a` from `s` leaves a set with elements `T`, which belongs to `M`.
-    have htM : s.sep (· ≠ a) ∈ M := by
-      refine ih _ (Set.ext fun z ↦ ?_) fun z hz ↦ hsM (mem_sep.1 hz).1
-      simp only [SetLike.mem_coe, mem_sep, hmem]
-      exact ⟨fun ⟨h, hne⟩ ↦ h.resolve_left hne, fun h ↦ ⟨.inr h, ne_of_mem_of_not_mem h ha⟩⟩
-    convert hM.insert_mem (hsM has) htM using 1
-    ext z
-    simp only [mem_insert_iff, mem_sep]
-    by_cases hz : z = a
-    · simp [hz, has]
-    · simp [hz]
 
 /-- **Finiteness is absolute.** An element `s` of a transitive model `M` of ZF is finite exactly
 when `M` contains the graph of an injection of `s` into a natural number. -/
