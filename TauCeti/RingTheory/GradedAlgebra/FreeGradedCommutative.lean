@@ -89,7 +89,7 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
   standard monomial; `TauCeti.mul_standardMonomial_eq_zero`: it is zero when the generator
   squares to zero and already occurs.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
-* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sum_elim_ofLex`: the
+* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sumElim_ofLex`: the
   standard monomial of `f + g`, every index of `f` preceding every index of `g`, is the product
   of those of `f` and `g`; in particular a standard monomial over an ordered sum `ι ⊕ₗ κ` is that
   of its restriction to `ι` followed by that of its restriction to `κ`.
@@ -198,7 +198,7 @@ theorem standardMonomial_add_of_le {f g : ι →₀ ℕ}
 
 /-- A standard monomial in a family on `ι ⊕ₗ κ` splits as the standard monomial in its left part
 followed by the standard monomial in its right part. -/
-theorem standardMonomial_sum_elim_ofLex {κ : Type*} [LinearOrder κ] (y : κ → R) (g : ι →₀ ℕ)
+theorem standardMonomial_sumElim_ofLex {κ : Type*} [LinearOrder κ] (y : κ → R) (g : ι →₀ ℕ)
     (h : κ →₀ ℕ) :
     standardMonomial (Sum.elim x y ∘ ofLex) (g.mapDomain (toLex ∘ Sum.inl) +
       h.mapDomain (toLex ∘ Sum.inr)) = standardMonomial x g * standardMonomial y h := by

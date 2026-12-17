@@ -104,7 +104,7 @@ private theorem standardMonomial_comp_sumEquiv
     funext fun i ↦ (GradedTensorProduct.includeLeft_apply 𝒜 ℬ (x i)).symm
   have hr : (fun j ↦ (1 : A) ᵍ⊗ₜ[K] y j) = GradedTensorProduct.includeRight 𝒜 ℬ ∘ y :=
     funext fun j ↦ (GradedTensorProduct.includeRight_apply 𝒜 ℬ (y j)).symm
-  rw [Function.comp_apply, coe_exponentVectorSumEquiv, hl, hr, standardMonomial_sum_elim_ofLex,
+  rw [Function.comp_apply, coe_exponentVectorSumEquiv, hl, hr, standardMonomial_sumElim_ofLex,
     ← map_standardMonomial, ← map_standardMonomial, GradedTensorProduct.includeLeft_apply,
     GradedTensorProduct.includeRight_apply, GradedTensorProduct.tmul_one_mul_one_tmul,
     Module.Basis.map_apply, Module.Basis.tensorProduct_apply', basis_apply, basis_apply]

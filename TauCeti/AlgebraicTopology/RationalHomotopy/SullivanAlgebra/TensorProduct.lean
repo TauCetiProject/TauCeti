@@ -76,7 +76,7 @@ private theorem one_tmul_mem_adjoin_Iio {j : κ} {b : B}
 /-- The tensor product of two Sullivan algebras `(A, d_A)` and `(B, d_B)`, with the differential
 `TauCeti.dgTensorDifferential` of their tensor product, is a Sullivan algebra on the generators
 `x i ᵍ⊗ₜ 1` and `1 ᵍ⊗ₜ y j`, ordered with those of `A` first. -/
-theorem IsSullivanAlgebra.gradedTensorProduct (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
+theorem IsSullivanAlgebra.gradedTensorProduct (hA : dA 1 = 0) (hB : dB 1 = 0)
     (hx : IsSullivanAlgebra 𝒜 dA x degx) (hy : IsSullivanAlgebra ℬ dB y degy) :
     IsSullivanAlgebra (gradedTensorGrading 𝒜 ℬ) (dgTensorDifferential 𝒜 ℬ dA dB)
       (Sum.elim (fun i ↦ x i ᵍ⊗ₜ[K] (1 : B)) (fun j ↦ (1 : A) ᵍ⊗ₜ[K] y j) ∘ ofLex)
@@ -90,17 +90,17 @@ theorem IsSullivanAlgebra.gradedTensorProduct (hA : IsDGAlgebra 𝒜 dA) (hB : I
     obtain ⟨i | j, rfl⟩ := toLex.surjective a
     · -- `d (x i ᵍ⊗ₜ 1)` is the image of `d (x i)` under the inclusion of the left factor.
       rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl,
-        dgTensorDifferential_tmul_one hB.map_one_eq_zero]
+        dgTensorDifferential_tmul_one hB]
       exact tmul_one_mem_adjoin_Iio (hx.d_mem_adjoin i)
     · -- `d (1 ᵍ⊗ₜ y j)` is the image of `d (y j)` under the inclusion of the right factor.
       rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr,
-        dgTensorDifferential_one_tmul hA.map_one_eq_zero]
+        dgTensorDifferential_one_tmul hA]
       exact one_tmul_mem_adjoin_Iio (hy.d_mem_adjoin j)
 
 /-- The tensor product of two minimal Sullivan algebras is a minimal Sullivan algebra on the
 generators `x i ᵍ⊗ₜ 1` and `1 ᵍ⊗ₜ y j`, ordered with those of `A` first. -/
-theorem IsMinimalSullivanAlgebra.gradedTensorProduct (hA : IsDGAlgebra 𝒜 dA)
-    (hB : IsDGAlgebra ℬ dB) (hx : IsMinimalSullivanAlgebra 𝒜 dA x degx)
+theorem IsMinimalSullivanAlgebra.gradedTensorProduct (hA : dA 1 = 0) (hB : dB 1 = 0)
+    (hx : IsMinimalSullivanAlgebra 𝒜 dA x degx)
     (hy : IsMinimalSullivanAlgebra ℬ dB y degy) :
     IsMinimalSullivanAlgebra (gradedTensorGrading 𝒜 ℬ) (dgTensorDifferential 𝒜 ℬ dA dB)
       (Sum.elim (fun i ↦ x i ᵍ⊗ₜ[K] (1 : B)) (fun j ↦ (1 : A) ᵍ⊗ₜ[K] y j) ∘ ofLex)
@@ -109,12 +109,12 @@ theorem IsMinimalSullivanAlgebra.gradedTensorProduct (hA : IsDGAlgebra 𝒜 dA)
   d_mem_mul a := by
     obtain ⟨i | j, rfl⟩ := toLex.surjective a
     · rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl,
-        dgTensorDifferential_tmul_one hB.map_one_eq_zero,
+        dgTensorDifferential_tmul_one hB,
         ← gradedTensorIncludeLeft_apply 𝒜 ℬ]
       exact (gradedTensorIncludeLeft 𝒜 ℬ).map_positivePart_mul_positivePart_le
         ⟨_, hx.d_mem_mul i, rfl⟩
     · rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr,
-        dgTensorDifferential_one_tmul hA.map_one_eq_zero,
+        dgTensorDifferential_one_tmul hA,
         ← gradedTensorIncludeRight_apply 𝒜 ℬ]
       exact (gradedTensorIncludeRight 𝒜 ℬ).map_positivePart_mul_positivePart_le
         ⟨_, hy.d_mem_mul j, rfl⟩
