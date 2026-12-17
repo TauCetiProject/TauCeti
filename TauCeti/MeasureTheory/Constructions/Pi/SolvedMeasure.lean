@@ -36,6 +36,7 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
 * `TauCeti.IsSolvedIn.exists_inner_chart`: given inner coordinates `inner : ι → κ` off the block,
   the coordinates outside the block split into the inner ones and the rest, and `ρ` is the product
   measure `volume` in both times the kernel in the block.
+* `TauCeti.card_eq_of_inner_chart`: such a chart has `|κ| - |ι| - |B|` outer coordinates.
 * `TauCeti.setLIntegral_pi_le_of_inner_chart`: in such a chart, for `ℝ≥0∞`-valued functions `T` and
   `H`, `H` measurable, with `T ≤ H(y, w)` at outer coordinates `y` and inner coordinates `w`, the
   integral of `T` over the box of `R` is at most `M` times that of `H` over the boxes of `R`.
@@ -174,6 +175,14 @@ theorem IsSolvedIn.exists_inner_chart [SigmaFinite (volume : Measure A)] {ι : T
   rw [h_eq]
   exact h_chart.comp h_base
 
+/-- The number of outer coordinates of a chart `e : (η ⊕ ι) ⊕ B ≃ κ`, as in
+`TauCeti.IsSolvedIn.exists_inner_chart`, is `|κ| - |ι| - |B|`. -/
+theorem card_eq_of_inner_chart [Fintype κ] [Fintype B] {η ι : Type*} [Fintype η] [Fintype ι]
+    (e : (η ⊕ ι) ⊕ B ≃ κ) :
+    Fintype.card η = Fintype.card κ - Fintype.card ι - Fintype.card B := by
+  rw [← Fintype.card_congr e, Fintype.card_sum, Fintype.card_sum]
+  omega
+
 /-- Let the measure of `A` be σ-finite and `κ` finite. Let `ρ` be the image of `(dy × dw) ⊗ ζ` under
 joining the coordinates along `e : (η ⊕ ι) ⊕ B ≃ κ`, as in `TauCeti.IsSolvedIn.exists_inner_chart`,
 where `ζ` is an s-finite kernel and `ζ_q` has mass at most `M` on the box of a measurable `R` for
@@ -221,9 +230,6 @@ theorem IsSolvedIn.setLIntegral_le [Fintype κ] [Fintype B] [SigmaFinite (volume
       volume R ^ (Fintype.card κ - Fintype.card ι - Fintype.card B) * M *
         ∫⁻ w in univ.pi fun _ ↦ R, G w := by
   obtain ⟨η, _, e, ζ, rfl, rfl, _, h_chart, h_mass⟩ := h.exists_inner_chart h_inj
-  have h_card : Fintype.card η = Fintype.card κ - Fintype.card ι - Fintype.card B := by
-    rw [← Fintype.card_congr e, Fintype.card_sum, Fintype.card_sum]
-    omega
   have h_inner (p : ((η → A) × (ι → A)) × (B → A)) :
       (Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘ e.symm) ∘ e ∘ Sum.inl ∘ Sum.inr = p.1.2 := by
     ext i
@@ -231,7 +237,8 @@ theorem IsSolvedIn.setLIntegral_le [Fintype κ] [Fintype B] [SigmaFinite (volume
   refine (setLIntegral_pi_le_of_inner_chart e h_chart hR (.of_forall h_mass)
     (H := fun q ↦ G q.2) (by fun_prop) fun p ↦ by rw [h_inner]).trans_eq ?_
   rw [setLIntegral_prod (fun q : (η → A) × (ι → A) ↦ G q.2) (by fun_prop)]
-  simp only [setLIntegral_const, volume_pi_pi, Finset.prod_const, Finset.card_univ, h_card]
+  simp only [setLIntegral_const, volume_pi_pi, Finset.prod_const, Finset.card_univ,
+    card_eq_of_inner_chart e]
   ring
 
 end TauCeti

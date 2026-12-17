@@ -235,13 +235,7 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq κ] [Fintype B] [Fintype B'] {bl
   obtain ⟨η', _, e', ζ', h_inner, rfl, _, h_chart', h_mass'⟩ := h'.exists_inner_chart h_inj'
   obtain ⟨η, _, e, ζ, rfl, rfl, _, h_chart, h_mass⟩ := h.exists_inner_chart h_inj_blk
   choose out h_out using exists_outer_eq e e' h_inj
-  have h_card : Fintype.card κ - Fintype.card ι - Fintype.card B = Fintype.card η := by
-    rw [← Fintype.card_congr e, Fintype.card_sum, Fintype.card_sum]
-    omega
-  have h_card' : Fintype.card κ - Fintype.card ι - Fintype.card B' = Fintype.card η' := by
-    rw [← Fintype.card_congr e', Fintype.card_sum, Fintype.card_sum]
-    omega
-  rw [h_card, h_card']
+  rw [← card_eq_of_inner_chart e, ← card_eq_of_inner_chart e']
   rw [← join_eq] at h_chart h_chart'
   exact fourierSqNormLe_of_join P h_chart h_chart' h_mass h_mass' hR' h_inner h_out hJ ξ
 
