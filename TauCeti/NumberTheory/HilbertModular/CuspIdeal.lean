@@ -18,31 +18,33 @@ import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 Let `R` be a domain with fraction field `K`, let `N` be an ideal of `R` and `b` a fractional ideal.
 The component group `Γ₀(N, b)` (`TauCeti.Gamma0Component`) acts on `K²` and on the projective line
-`ℙ¹(K)`, whose orbits are the cusps. A pair of cusp coordinates `(a, c)` has two invariants:
+`ℙ¹(K)`. It allows every unit of `R` as a determinant. The Hilbert modular groups of level `N` on
+the component `b`, whose determinants are totally positive or equal to one, are subgroups of it. A
+**cusp** of such a subgroup `Γ` is a `Γ`-orbit on `ℙ¹(K)`. Distinct cusps of `Γ` can lie in the same
+orbit of `Γ₀(N, b)`.
+
+A pair of coordinates `(a, c)` of a point of `ℙ¹(K)` has two invariants:
 
 * the **cusp ideal** `𝔰 = (a) + (c) b⁻¹` (`TauCeti.HilbertModular.cuspIdeal`);
 * the **level ideal** `𝔐 = N + (c) (b 𝔰)⁻¹` (`TauCeti.HilbertModular.cuspLevelIdeal`).
 
-Both are unchanged by `Γ₀(N, b)`. Rescaling `(a, c)` by `x` multiplies `𝔰` by `(x)` and leaves `𝔐`
-unchanged, so a cusp determines the ideal class of `𝔰` and the ideal `𝔐`. For invertible `b` the
-level ideal is integral, `N ≤ 𝔐 ≤ R`, so over a Dedekind domain it is a divisor of `N`. The cusps
-of a Hilbert modular group are classified by these invariants together with residue data modulo `𝔐`
-and `N 𝔐⁻¹`.
+Both are unchanged by `Γ₀(N, b)`, and therefore by each of its subgroups `Γ`. Rescaling `(a, c)` by
+a nonzero `x` in `K` multiplies `𝔰` by `(x)` and leaves `𝔐` unchanged, so `𝔐` depends only on the
+cusp of `Γ` represented by `(a : c)`. For invertible `b` the level ideal is integral,
+`N ≤ 𝔐 ≤ R`.
 
-Over a Dedekind domain every cusp has coordinates `a ∈ R`, `c ∈ b` with `𝔰` integral and coprime to
-a given nonzero `N`.
-
-The group `Γ₀(N, b)` allows every unit of `R` as a determinant. The Hilbert modular groups, whose
-determinants are totally positive or equal to one, are subgroups of it, and the invariance
-statements apply to them.
+Suppose now that `R` is a Dedekind domain and `b` is nonzero. Then `𝔐` divides `N`, the ideal `𝔰`
+is invertible, and its ideal class depends only on the cusp. If `N` is also nonzero, every point of
+`ℙ¹(K)` has coordinates `a ∈ R`, `c ∈ b` with `𝔰` integral and coprime to `N`.
 
 ## Main definitions
 
 * `TauCeti.HilbertModular.cuspIdeal`, `TauCeti.HilbertModular.cuspLevelIdeal`: the fractional
   ideals `𝔰` and `𝔐` of a pair of coordinates.
-* `TauCeti.HilbertModular.cuspIdealClass`: the ideal class of `𝔰`, as a function on `ℙ¹(K)`.
-* `TauCeti.HilbertModular.cuspLevelDivisor`: the level ideal, as a function from `ℙ¹(K)` to the
-  ideals of `R`.
+* `TauCeti.HilbertModular.cuspIdealClass`: over a Dedekind domain and for invertible `b`, the ideal
+  class of `𝔰`, as a function on `ℙ¹(K)`.
+* `TauCeti.HilbertModular.cuspLevelDivisor`: the elements of `R` in the level ideal, as a function
+  from `ℙ¹(K)` to the ideals of `R`. For invertible `b` this is the level ideal itself.
 
 ## Main results
 
@@ -50,10 +52,12 @@ statements apply to them.
   invariance under `Γ₀(N, b)`.
 * `TauCeti.HilbertModular.cuspLevelIdeal_le_one`: the level ideal is integral for invertible `b`.
 * `TauCeti.HilbertModular.cuspIdealClass_smul`, `TauCeti.HilbertModular.cuspLevelDivisor_smul`: the
-  ideal class of `𝔰` and the divisor `𝔐` are constant on the orbits of `Γ₀(N, b)` on `ℙ¹(K)`.
-* `TauCeti.HilbertModular.cuspLevelDivisor_dvd`: over a Dedekind domain, `𝔐` divides `N`.
-* `TauCeti.HilbertModular.exists_mk_eq_and_isCoprime_cuspIdeal`: every point of `ℙ¹(K)` has
-  coordinates whose cusp ideal is integral and coprime to `N`.
+  ideal class of `𝔰` and the level divisor are constant on the orbits of `Γ₀(N, b)` on `ℙ¹(K)`.
+* `TauCeti.HilbertModular.cuspLevelDivisor_dvd`: over a Dedekind domain, the level divisor
+  divides `N`.
+* `TauCeti.HilbertModular.exists_mk_eq_and_isCoprime_cuspIdeal`: over a Dedekind domain and for
+  nonzero `N` and `b`, every point of `ℙ¹(K)` has coordinates `a ∈ R`, `c ∈ b` whose cusp ideal is
+  integral and coprime to `N`.
 
 ## References
 
@@ -297,8 +301,8 @@ theorem cuspLevelDivisor_dvd [IsDedekindDomain R] (N : Ideal R) (b : FractionalI
     (p : ℙ K (Fin 2 → K)) : cuspLevelDivisor N b p ∣ N :=
   Ideal.dvd_iff_le.2 (le_cuspLevelDivisor N b p)
 
-/-- **The level divisor is constant on cusps**: it is invariant under the action of `Γ₀(N, b)` on
-`ℙ¹(K)`. -/
+/-- **The level divisor is constant on the orbits of `Γ₀(N, b)`** on `ℙ¹(K)`, and so on the cusps
+of each subgroup of `Γ₀(N, b)`. -/
 theorem cuspLevelDivisor_smul [IsDomain R] {N : Ideal R} {b : FractionalIdeal R⁰ K}
     {γ : GL (Fin 2) K} (hγ : γ ∈ Gamma0Component N b) (p : ℙ K (Fin 2 → K)) :
     cuspLevelDivisor N b (γ • p) = cuspLevelDivisor N b p := by
@@ -351,8 +355,8 @@ theorem cuspIdealClass_one :
       simp [Fin.exists_fin_two, eq_comm]
     simp [cuspIdeal_def, hrange, Submodule.span_insert]
 
-/-- **The cusp ideal class is constant on cusps**: it is invariant under the action of `Γ₀(N, b)`
-on `ℙ¹(K)`, for every level `N`. -/
+/-- **The cusp ideal class is constant on the orbits of `Γ₀(N, b)`** on `ℙ¹(K)`, for every level
+`N`, and so on the cusps of each subgroup of `Γ₀(N, b)`. -/
 theorem cuspIdealClass_smul {N : Ideal R} {b : (FractionalIdeal R⁰ K)ˣ} {γ : GL (Fin 2) K}
     (hγ : γ ∈ Gamma0Component N (b : FractionalIdeal R⁰ K)) (p : ℙ K (Fin 2 → K)) :
     cuspIdealClass b (γ • p) = cuspIdealClass b p := by
