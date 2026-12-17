@@ -27,7 +27,7 @@ For `N ≤ 1` there are no interior points. The matrix is then empty and has no 
 
 * `TauCeti.isIrreduciblyDiagDominant_fivePointMatrix_iff`: it is irreducibly diagonally dominant if
   and only if `2 ≤ N`.
-* `TauCeti.inv_fivePointMatrix_apply_pos`: for `N ≥ 2` every inverse entry is positive.
+* `TauCeti.inv_fivePointMatrix_apply_pos`: every inverse entry is positive.
 
 ## References
 
@@ -65,41 +65,33 @@ theorem isIrreducible_map_norm_fivePointMatrix (N : ℕ) :
     (Relation.ReflTransGen.mono (fun a b hab ↦ ?_) _ _ hreach)
   simpa using fivePointMatrix_apply_ne_zero hab
 
-/-- In every row of the five-point matrix the diagonal entry is the sum of the absolute values of
-the off-diagonal entries plus the row sum. -/
-private theorem norm_fivePointMatrix_apply_self (p : Fin (N - 1) × Fin (N - 1)) :
-    ‖fivePointMatrix N p p‖ =
-      ∑ q ∈ Finset.univ.erase p, ‖fivePointMatrix N p q‖ + ∑ q, fivePointMatrix N p q := by
-  have h : ∑ q ∈ Finset.univ.erase p, ‖fivePointMatrix N p q‖ =
-      -∑ q ∈ Finset.univ.erase p, fivePointMatrix N p q := by
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun q hq ↦
-      Real.norm_of_nonpos (fivePointMatrix_apply_nonpos (Finset.ne_of_mem_erase hq).symm)
-  rw [h, ← Finset.add_sum_erase _ _ (Finset.mem_univ p), Real.norm_of_nonneg (by simp)]
-  ring
-
 /-- The five-point matrix is irreducibly diagonally dominant if and only if there is an interior
 grid point, that is, `2 ≤ N`. -/
 theorem isIrreduciblyDiagDominant_fivePointMatrix_iff :
     (fivePointMatrix N).IsIrreduciblyDiagDominant ↔ 2 ≤ N := by
+  have hrow (p : Fin (N - 1) × Fin (N - 1)) :=
+    norm_apply_self_eq_sum_norm_add_sum (A := fivePointMatrix N) (i := p) (by simp)
+      fun q hq ↦ fivePointMatrix_apply_nonpos hq.symm
   refine ⟨fun h ↦ ?_, fun hN ↦ ⟨isIrreducible_map_norm_fivePointMatrix N, fun p ↦ ?_, ?_⟩⟩
   · obtain ⟨p, -⟩ := h.exists_lt
     have := p.1.isLt
     omega
-  · rw [norm_fivePointMatrix_apply_self]
+  · rw [hrow]
     exact le_add_of_nonneg_right (sum_fivePointMatrix_apply_nonneg N p)
   · -- The corner point has at most two neighbours.
     have h0 : 0 < N - 1 := by omega
     refine ⟨(⟨0, h0⟩, ⟨0, h0⟩), ?_⟩
-    rw [norm_fivePointMatrix_apply_self, lt_add_iff_pos_right, sum_fivePointMatrix_apply]
+    rw [hrow, lt_add_iff_pos_right, sum_fivePointMatrix_apply]
     refine mul_pos (by positivity) ?_
     simp only [lt_self_iff_false, ite_false]
     split_ifs <;> norm_num
 
-/-- For `N ≥ 2` every entry of the inverse of the five-point matrix is positive. -/
-theorem inv_fivePointMatrix_apply_pos (hN : 2 ≤ N) (p q : Fin (N - 1) × Fin (N - 1)) :
-    0 < (fivePointMatrix N)⁻¹ p q :=
-  (isUnit_and_inv_pos_of_isIrreduciblyDiagDominant (by simp)
+/-- Every entry of the inverse of the five-point matrix is positive. (For `N ≤ 1` there are no
+entries.) -/
+theorem inv_fivePointMatrix_apply_pos (p q : Fin (N - 1) × Fin (N - 1)) :
+    0 < (fivePointMatrix N)⁻¹ p q := by
+  have hN : 2 ≤ N := by have := p.1.isLt; omega
+  exact (isUnit_and_inv_pos_of_isIrreduciblyDiagDominant (by simp)
     (fun _ _ ↦ fivePointMatrix_apply_nonpos)
     (isIrreduciblyDiagDominant_fivePointMatrix_iff.2 hN)).2 p q
 

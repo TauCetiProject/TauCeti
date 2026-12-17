@@ -32,6 +32,9 @@ entrywise nonnegative and not zero is entrywise positive.
 ## Main results
 
 * `Matrix.det_ne_zero_of_isIrreduciblyDiagDominant`: Taussky's theorem.
+* `Matrix.norm_apply_self_eq_sum_norm_add_sum`: in a real row with nonnegative diagonal and
+  nonpositive off-diagonal entries, the diagonal entry is the sum of the off-diagonal norms plus
+  the row sum.
 * `Matrix.isUnit_and_inv_pos_of_isIrreduciblyDiagDominant`: an irreducibly diagonally dominant
   real matrix with nonnegative diagonal and nonpositive off-diagonal entries is invertible, and
   every entry of its inverse is positive.
@@ -124,6 +127,17 @@ theorem det_ne_zero_of_isIrreduciblyDiagDominant (hA : A.IsIrreduciblyDiagDomina
   rw [← sum_mul] at hrow
   exact (ne_of_lt (mul_lt_mul_of_pos_right hs hpos)) hrow
 
+/-- In a row of a real matrix with nonnegative diagonal entry and nonpositive off-diagonal entries,
+the diagonal entry is the sum of the norms of the off-diagonal entries plus the row sum. -/
+theorem norm_apply_self_eq_sum_norm_add_sum {A : Matrix n n ℝ} {i : n} (hdiag : 0 ≤ A i i)
+    (hoff : ∀ j, j ≠ i → A i j ≤ 0) :
+    ‖A i i‖ = ∑ j ∈ univ.erase i, ‖A i j‖ + ∑ j, A i j := by
+  have hsum : ∑ j ∈ univ.erase i, ‖A i j‖ = -∑ j ∈ univ.erase i, A i j := by
+    rw [← sum_neg_distrib]
+    exact sum_congr rfl fun j hj ↦ Real.norm_of_nonpos (hoff j (ne_of_mem_erase hj))
+  rw [hsum, ← add_sum_erase _ _ (mem_univ i), Real.norm_of_nonneg hdiag]
+  ring
+
 /-- An irreducibly diagonally dominant real matrix with nonnegative diagonal and nonpositive
 off-diagonal entries is a nonsingular M-matrix with an entrywise positive inverse: it is
 invertible, and every entry of its inverse is positive. -/
@@ -134,12 +148,8 @@ theorem isUnit_and_inv_pos_of_isIrreduciblyDiagDominant {A : Matrix n n ℝ}
     (det_ne_zero_of_isIrreduciblyDiagDominant hA).isUnit
   refine ⟨hAu, inv_apply_pos_of_isIrreducibleGenerator_neg hoff (fun i ↦ ?_)
     (isIrreducibleGenerator_iff.2 fun i j ↦ ?_) hAu⟩
-  · have hsum : ∑ j ∈ univ.erase i, ‖A i j‖ = -∑ j ∈ univ.erase i, A i j := by
-      rw [← sum_neg_distrib]
-      exact sum_congr rfl fun j hj ↦ Real.norm_of_nonpos (hoff i j (ne_of_mem_erase hj).symm)
-    have h := hA.row_le i
-    rw [hsum, Real.norm_of_nonneg (hdiag i)] at h
-    rw [← add_sum_erase _ _ (mem_univ i)]
+  · have h := hA.row_le i
+    rw [norm_apply_self_eq_sum_norm_add_sum (hdiag i) fun j hj ↦ hoff i j hj.symm] at h
     linarith
   · have h := ((isIrreducible_iff_forall_transGen hA.irreducible.nonneg).1 hA.irreducible i j)
     refine (leadsTo_iff_reflTransGen_pos.2 h.to_reflTransGen).mono fun a b hab hpos ↦ ?_
