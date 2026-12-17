@@ -27,8 +27,7 @@ A functor `F` to abelian groups therefore preserves the coproduct of a family `X
 the additive map from the direct sum of the `F (X j)` to `F (∐ X)` is bijective
 (`AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective`). Through the five lemma,
 preservation of a coproduct passes to the middle term of an exact sequence of five such functors
-(`AddCommGrpCat.preservesColimit_discreteFunctor_of_exact`), and it passes to retracts of
-functors (`AddCommGrpCat.preservesColimit_discreteFunctor_of_retract`); this is how compactness is
+(`AddCommGrpCat.preservesColimit_discreteFunctor_of_exact`); this is how compactness is
 propagated along the long exact Hom sequences of distinguished triangles.
 -/
 
@@ -134,32 +133,6 @@ theorem preservesColimit_discreteFunctor_of_exact
     (DirectSum.exact_map_iff.2 fun _ ↦ h₁ _) (DirectSum.exact_map_iff.2 fun _ ↦ h₂ _)
     (DirectSum.exact_map_iff.2 fun _ ↦ h₃ _) (h₁ _) (h₂ _) (h₃ _)
     (hb (F := F₁)).2 hb hb (hb (F := F₅)).1
-
-/-- A retract of a functor to abelian groups that preserves the coproduct of `X` preserves it
-too. -/
-theorem preservesColimit_discreteFunctor_of_retract {F G : S ⥤ AddCommGrpCat.{max v w}}
-    (h : Retract F G) [PreservesColimit (Discrete.functor X) G] :
-    PreservesColimit (Discrete.functor X) F := by
-  classical
-  have hG := (preservesColimit_discreteFunctor_iff_bijective X G).1 inferInstance
-  have hri (Y : S) (y : F.obj Y) : (h.r.app Y).hom ((h.i.app Y).hom y) = y := by
-    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, h.retract, NatTrans.id_app,
-      ConcreteCategory.id_apply]
-  have hi := comp_toAddMonoid_map_sigmaι X h.i
-  have hr := comp_toAddMonoid_map_sigmaι X h.r
-  rw [preservesColimit_discreteFunctor_iff_bijective]
-  refine ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩
-  · -- The comparison for `G` detects equality after applying the split monomorphism `h.i`.
-    refine (DirectSum.map_injective _).2 (fun j ↦ Function.LeftInverse.injective (hri (X j)))
-      (hG.1 ?_)
-    calc _ = (h.i.app (∐ X)).hom (DirectSum.toAddMonoid (fun j ↦ (F.map (Sigma.ι X j)).hom) x) :=
-          (DFunLike.congr_fun hi x).symm
-      _ = (h.i.app (∐ X)).hom (DirectSum.toAddMonoid (fun j ↦ (F.map (Sigma.ι X j)).hom) y) :=
-          congrArg _ hxy
-      _ = _ := DFunLike.congr_fun hi y
-  · obtain ⟨w, hw⟩ := hG.2 ((h.i.app (∐ X)).hom z)
-    refine ⟨DirectSum.map (fun j ↦ (h.r.app (X j)).hom) w, ?_⟩
-    simpa [hw, hri] using congr($hr.symm w)
 
 end Preserves
 

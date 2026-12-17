@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Compact
 
+import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
@@ -84,23 +85,6 @@ private lemma preservesColimitsOfShape_of_isZero {L : T} (hL : IsZero L) (J : Ty
     · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
   exact preservesColimitsOfShape_of_discrete _
 
-/-- A retract of an object whose Hom functor, restricted along `ι`, preserves coproducts has the
-same property. -/
-private lemma preservesColimitsOfShape_of_retract {L L' : T} (h : Retract L L') (J : Type v)
-    [PreservesColimitsOfShape (Discrete J) (ι ⋙ preadditiveCoyoneda.obj (op L'))] :
-    PreservesColimitsOfShape (Discrete J) (ι ⋙ preadditiveCoyoneda.obj (op L)) := by
-  let G : Tᵒᵖ ⥤ S ⥤ AddCommGrpCat.{v} :=
-    preadditiveCoyoneda ⋙ (Functor.whiskeringLeft S T AddCommGrpCat.{v}).obj ι
-  have (X : J → S) :
-      PreservesColimit (Discrete.functor X) (ι ⋙ preadditiveCoyoneda.obj (op L)) := by
-    by_cases hX : HasCoproduct X
-    · -- `G.obj (op L')` is the restricted Hom functor from `L'` by definition.
-      have : PreservesColimit (Discrete.functor X) (G.obj (op L')) :=
-        inferInstanceAs (PreservesColimit _ (ι ⋙ preadditiveCoyoneda.obj (op L')))
-      exact AddCommGrpCat.preservesColimit_discreteFunctor_of_retract X (h.op.map G)
-    · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
-  exact preservesColimitsOfShape_of_discrete _
-
 variable [HasShift T ℤ]
 
 /-- The objects `L` such that for every integer `n` the additive Hom functor from `L⟦n⟧`,
@@ -133,8 +117,9 @@ lemma shift {L : T} (hL : compactAlong ι L) (a : ℤ) : compactAlong ι (L⟦a�
 /-- `TauCeti.compactAlong ι` is closed under direct summands. -/
 lemma of_retract {L L' : T} (h : Retract L L') (hL' : compactAlong ι L') :
     compactAlong ι L := fun n J ↦
-  have := hL' n J
-  preservesColimitsOfShape_of_retract ι (h.map (shiftFunctor T n)) J
+  ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
+    ((h.map (shiftFunctor T n)).op.map
+      (preadditiveCoyoneda ⋙ (Functor.whiskeringLeft S T AddCommGrpCat.{v}).obj ι)) (hL' n J)
 
 /-- Zero objects lie in `TauCeti.compactAlong ι`. -/
 lemma of_isZero [∀ n : ℤ, (shiftFunctor T n).PreservesZeroMorphisms] {L : T} (hL : IsZero L) :

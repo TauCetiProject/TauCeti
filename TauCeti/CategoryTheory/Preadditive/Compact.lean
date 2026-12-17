@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
 
+import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
@@ -122,42 +123,13 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
     PreservesColimit (Discrete.functor X) (preadditiveCoyoneda.obj (op G)) ↔
       Function.Surjective (sigmaComparisonAddHom G X) := by
   classical
-  let F := preadditiveCoyoneda.obj (op G)
-  let c := Cofan.mk (F.obj (∐ X)) (fun j ↦ F.map (Sigma.ι X j))
-  let hc := AddCommGrpCat.directSumCofanIsColimit (fun j ↦ F.obj (X j))
-  have hdesc : hc.desc c = AddCommGrpCat.ofHom (sigmaComparisonAddHom G X) := by
-    rw [AddCommGrpCat.directSumCofanIsColimit_desc]
-    ext1
-    refine DirectSum.addHom_ext fun j g ↦ ?_
-    simp only [c, F, ConcreteCategory.hom_ofHom, DirectSum.toAddMonoid_of, Cofan.inj,
-      Cofan.mk_ι_app]
-    -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
-    -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula.
-    exact (sigmaComparisonAddHom_of G X j g).symm
-  constructor
-  · intro h
-    have : PreservesColimit (Discrete.functor X) F := h
-    let e := hc.coconePointUniqueUpToIso (isColimitOfHasCoproductOfPreservesColimit F X)
-    have he : e.hom = hc.desc c :=
-      hc.hom_ext fun j ↦ by
-        -- Both sides are the inclusions of the mapped coproduct cocone, which are those of `c`.
-        rw [IsColimit.comp_coconePointUniqueUpToIso_hom, hc.fac]
-    have hs : Function.Surjective e.hom := fun y ↦ ⟨e.inv y, by simp⟩
-    rw [he, hdesc] at hs
-    -- Definitional: the Hom groups `F.obj (X j)` and `F.obj (∐ X)` unfold to `G ⟶ X j` and
-    -- `G ⟶ ∐ X`, and `AddCommGrpCat.ofHom` is undone by `ConcreteCategory.hom`.
-    exact hs
-  · intro h
-    let e : (AddCommGrpCat.directSumCofan (fun j ↦ F.obj (X j))).pt ≅ c.pt :=
-      (AddEquiv.ofBijective (sigmaComparisonAddHom G X)
-        ⟨sigmaComparisonAddHom_injective G X, h⟩).toAddCommGrpIso
-    -- Definitional: `toAddCommGrpIso` has hom `AddCommGrpCat.ofHom` of the underlying additive
-    -- map of the equivalence, and `AddEquiv.ofBijective` has underlying map the comparison.
-    -- The cofan points are the Hom groups only up to unfolding, so a rewrite does not apply.
-    have he : hc.desc c = e.hom := hdesc
-    have : IsIso (hc.desc c) := he.symm ▸ (inferInstance : IsIso e.hom)
-    exact preservesColimit_of_preserves_colimit_cocone (coproductIsCoproduct X)
-      ((isColimitMapCoconeCofanMkEquiv F X _).symm hc.ofPointIso)
+  have hcomp : (DirectSum.toAddMonoid fun j ↦
+      ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
+    DirectSum.addHom_ext fun j g ↦ by
+      rw [DirectSum.toAddMonoid_of]
+      exact (sigmaComparisonAddHom_of G X j g).symm
+  rw [AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective, hcomp]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨sigmaComparisonAddHom_injective G X, h⟩⟩
 
 /-- An object is compact exactly when every map from it into an existing small coproduct
 is a finite sum of maps through the summands. -/
@@ -213,13 +185,9 @@ theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply {G : C}
 
 /-- A retract of a compact object is compact. -/
 theorem IsCompactForCoproducts.of_retract {G G' : C} (h : Retract G G')
-    (hG' : IsCompactForCoproducts G') : IsCompactForCoproducts G := by
-  classical
-  rw [isCompactForCoproducts_iff_surjective] at hG' ⊢
-  intro J X _ g
-  obtain ⟨a, ha⟩ := hG' J X (h.r ≫ g)
-  refine ⟨DirectSum.map (fun j ↦ Preadditive.leftComp (X j) h.i) a, ?_⟩
-  rw [sigmaComparisonAddHom_precomp, ha, h.retract_assoc]
+    (hG' : IsCompactForCoproducts G') : IsCompactForCoproducts G := fun J ↦
+  ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
+    (h.op.map preadditiveCoyoneda) (hG' J)
 
 /-- A zero object is compact for coproducts. -/
 theorem isCompactForCoproducts_of_isZero {G : C} (hG : IsZero G) : IsCompactForCoproducts G := by
