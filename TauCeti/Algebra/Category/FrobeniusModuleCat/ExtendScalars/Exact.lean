@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
@@ -79,7 +78,16 @@ theorem faithful_extendScalars_of_faithfullyFlat (hf : f.FaithfullyFlat) :
         (ModuleCat.extendScalars f).map ψ.hom.f := by
       rw [← extendScalars_map_hom_f f h φ, ← extendScalars_map_hom_f f h ψ]
       exact congrArg (fun u ↦ u.hom.f) hφψ
-    exact LinearMap.ext fun y ↦ congrArg (fun u ↦ u.hom y) h'
+    have hbc := congrArg (· ≫ (ModuleCat.extendScalarsAlgebraMapIso (S := S) N.carrier).hom) h'
+    dsimp only at hbc
+    -- `algebraize [f]` gives `algebraMap R S` definitionally equal to `f` via `f.toAlgebra`.
+    change (ModuleCat.extendScalars (algebraMap R S)).map φ.hom.f ≫
+        (ModuleCat.extendScalarsAlgebraMapIso (S := S) N.carrier).hom =
+      (ModuleCat.extendScalars (algebraMap R S)).map ψ.hom.f ≫
+        (ModuleCat.extendScalarsAlgebraMapIso (S := S) N.carrier).hom at hbc
+    rw [ModuleCat.extendScalarsAlgebraMapIso_hom_naturality,
+      ModuleCat.extendScalarsAlgebraMapIso_hom_naturality, cancel_epi] at hbc
+    simpa only [ModuleCat.hom_ofHom] using congrArg ModuleCat.Hom.hom hbc
 
 /-- Scalar extension along a faithfully flat ring map preserves and reflects short exact
 sequences of linearized Frobenius modules when module scalar extension along `σ` and `τ`

@@ -296,14 +296,21 @@ variable {D E} in
 /-- The inverse of an equivariant horizontal isomorphism is equivariant. -/
 theorem IsEquivariant.inv {f : M ⟶ N} [IsIso f] (hf : D.IsEquivariant E f) :
     E.IsEquivariant D (CategoryTheory.inv f) := by
-  rw [isEquivariant_iff] at hf ⊢
-  intro g v
-  have : IsIso f.hom.f := Functor.map_isIso (forget _) f
-  apply (ConcreteCategory.isIso_iff_bijective f.hom.f).mp inferInstance |>.injective
-  have hinv (y : N.carrier) : f.hom.f ((CategoryTheory.inv f).hom.f y) = y :=
-    congrArg (fun u : N ⟶ N ↦ u.hom.f y) (IsIso.inv_hom_id f)
-  exact (hf g ((CategoryTheory.inv f).hom.f v)).symm.trans
-    ((congrArg (E.representation g) (hinv v)).trans (hinv _).symm)
+  let e := (forget (τ : L →+* L)).mapIso (asIso f)
+  refine ⟨fun g ↦ Function.Semiconj.inverse_left (hf.isIntertwining g) ?_ ?_⟩
+  · intro x
+    rw [ModuleCat.restrictScalars.map_apply]
+    exact ModuleCat.inv_hom_apply e x
+  · intro y
+    rw [ModuleCat.restrictScalars.map_apply]
+    exact ModuleCat.hom_inv_apply e y
+
+/-- Equal equivariant horizontal maps descend to the same horizontal map. -/
+theorem descendMap_congr {f₁ f₂ : M ⟶ N} (hf₁ : D.IsEquivariant E f₁)
+    (hf₂ : D.IsEquivariant E f₂) (hfg : f₁ = f₂) :
+    D.descendMap h E f₁ hf₁ = D.descendMap h E f₂ hf₂ := by
+  subst hfg
+  rfl
 
 /-- Descend an equivariant horizontal isomorphism to an isomorphism of the descended modules. -/
 def descendMapIso (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
@@ -312,16 +319,12 @@ def descendMapIso (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
   inv := E.descendMap h D e.inv (by
     rw [← IsIso.inv_eq_of_hom_inv_id e.hom_inv_id]
     exact he.inv)
-  hom_inv_id := by
-    rw [descendMap_comp]
-    apply hom_ext; apply ModuleCat.hom_ext; ext v; apply Subtype.ext
-    rw [descendMap_val, id_hom_f]
-    exact congrArg (fun u : M ⟶ M ↦ u.hom.f v.val) e.hom_inv_id
-  inv_hom_id := by
-    rw [descendMap_comp]
-    apply hom_ext; apply ModuleCat.hom_ext; ext v; apply Subtype.ext
-    rw [descendMap_val, id_hom_f]
-    exact congrArg (fun u : N ⟶ N ↦ u.hom.f v.val) e.inv_hom_id
+  hom_inv_id :=
+    (D.descendMap_comp h E D _ _).trans <|
+      (D.descendMap_congr h D _ D.isEquivariant_id e.hom_inv_id).trans (D.descendMap_id h)
+  inv_hom_id :=
+    (E.descendMap_comp h D E _ _).trans <|
+      (E.descendMap_congr h E _ E.isEquivariant_id e.inv_hom_id).trans (E.descendMap_id h)
 
 /-- The forward map of a descended isomorphism is the descent of the original forward map. -/
 @[simp]
