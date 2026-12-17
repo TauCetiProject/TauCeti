@@ -267,11 +267,6 @@ private theorem IsAlgebraicCurvature.reactionIsotropicTerm_eq {r : FourTensor V}
 
 variable {κ : Type*} [Fintype κ]
 
-/-- A double sum of a function minus its transpose vanishes. -/
-private theorem sum_sum_sub_swap (g : κ → κ → ℝ) : ∑ p, ∑ q, (g p q - g q p) = 0 := by
-  simp only [Finset.sum_sub_distrib]
-  rw [Finset.sum_comm, sub_self]
-
 /-- **The complement block of the isotropic expression of the reaction is nonnegative** when the
 Brendle–Schoen block matrix `L = isotropicComplementMatrix r e f` is positive semidefinite. The
 block is `2 (tr(AB) + tr(EF) - tr(C²) - tr(D²))` plus a sum of squares, and the trace expression is
@@ -284,7 +279,12 @@ theorem IsAlgebraicCurvature.sum_reactionIsotropicTerm_nonneg {r : FourTensor V}
   have htrace := hL.trace_transpose_mul_mul_mul_nonneg hL
     (fromBlocks 0 (fromBlocks 1 0 0 (-1)) (fromBlocks (-1) 0 0 1) 0)
   rw [trace_pairing_isotropicComplementMatrix] at htrace
-  -- Summing the pointwise identity, the antisymmetric remainder cancels.
+  -- Summing the pointwise identity, the antisymmetric remainder cancels: exchanging the order
+  -- of summation turns its double sum into its own negative.
+  have hskew : ∑ p, ∑ q, (reactionIsotropicSkew r e (f p) (f q) -
+      reactionIsotropicSkew r e (f q) (f p)) = 0 := by
+    simp only [Finset.sum_sub_distrib]
+    rw [Finset.sum_comm, sub_self]
   have hsum : ∑ p, ∑ q, reactionIsotropicTerm r e (f p) (f q) =
       2 * ((isotropicComplementA r e f * isotropicComplementB r e f).trace +
           (isotropicComplementE r e f * isotropicComplementF r e f).trace -
@@ -293,7 +293,7 @@ theorem IsAlgebraicCurvature.sum_reactionIsotropicTerm_nonneg {r : FourTensor V}
         ∑ p, ∑ q, ((r ![e 0, e 2, f p, f q] - r ![e 1, e 3, f p, f q]) ^ 2 +
           (r ![e 0, e 3, f p, f q] + r ![e 1, e 2, f p, f q]) ^ 2) := by
     simp only [hr.reactionIsotropicTerm_eq, Finset.sum_add_distrib,
-      sum_sum_sub_swap fun p q ↦ reactionIsotropicSkew r e (f p) (f q), add_zero]
+      hskew, add_zero]
     simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, trace, diag_apply, Matrix.mul_apply,
       isotropicComplementA_apply, isotropicComplementB_apply, isotropicComplementC_apply,
       isotropicComplementD_apply, isotropicComplementE_apply, isotropicComplementF_apply,
