@@ -222,9 +222,9 @@ theorem binaryFormCoeff_invSub (a : R) (v : Fin n → Fin 2 → R) :
   rw [Pi.smul_apply, binaryFormSubstEquiv_apply, binaryFormCoeff_eq_degreeLTEquiv v hdeg,
     LinearEquiv.symm_apply_apply]
   simp only [binaryFormCoeff_apply, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
-  rw [hprod, Finset.prod_congr rfl fun i _ => hlin i, Finset.prod_neg, Finset.card_univ,
-    Fintype.card_fin, ← C_1, ← C_neg, ← C_pow, coeff_C_mul, ← mul_assoc, ← mul_pow, neg_one_mul,
-    neg_neg, one_pow, one_mul]
+  rw [hprod, Finset.prod_congr rfl fun i _ => hlin i, Finset.prod_neg, ← C_1, ← C_neg, ← C_pow,
+    coeff_C_mul]
+  simp [← mul_assoc, ← mul_pow]
 
 end BinaryFormSubst
 

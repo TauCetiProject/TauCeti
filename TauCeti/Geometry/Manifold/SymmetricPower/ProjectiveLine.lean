@@ -242,4 +242,14 @@ theorem binaryFormDiffeomorph_apply (t : Sym (OnePoint ℂ) n) :
     binaryFormDiffeomorph t = binaryForm (t.map (OnePoint.equivProjectivization ℂ)) :=
   onePointBinaryForm_apply t
 
+/-- The inverse of the biholomorphism `Sym.binaryFormDiffeomorph` is the inverse of the binary
+form homeomorphism `Sym.binaryFormHomeomorph`, read on the Riemann sphere. -/
+@[simp]
+theorem binaryFormDiffeomorph_symm_apply (P : ℙ ℂ (Fin (n + 1) → ℂ)) :
+    letI := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
+    binaryFormDiffeomorph.symm P =
+      (binaryFormHomeomorph.symm P).map (OnePoint.equivProjectivization ℂ).symm := by
+  change onePointBinaryForm.symm P = _
+  simp [onePointBinaryForm, equivCongr]
+
 end Sym
