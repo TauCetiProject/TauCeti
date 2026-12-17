@@ -7,10 +7,10 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Order.Filter.TendstoCofinite
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.Data.Rat.Cast.CharZero
 
 /-!
 # Reciprocal stabilizer weights on orbits
@@ -36,18 +36,6 @@ open TauCeti
 namespace MulAction.orbitRel.Quotient
 
 variable {G V : Type*} [Group G] [MulAction G V]
-
-/-- For a finite acting group, the orbit projection has finite fibres.
-This permits pulling back a Northcott height to representatives. -/
-instance instTendstoCofiniteMk [Finite G] :
-    Filter.TendstoCofinite (Quotient.mk (orbitRel G V)) := by
-  rw [Filter.tendstoCofinite_iff_finite_preimage_singleton]
-  intro (q : orbitRel.Quotient G V)
-  have h : Quotient.mk (orbitRel G V) ⁻¹' {q} = q.orbit := by
-    ext v
-    rw [Set.mem_preimage, Set.mem_singleton_iff, mem_orbit]
-  rw [h, orbit_eq_orbit_out q Quotient.out_eq']
-  exact Finite.finite_mulAction_orbit _
 
 /-- The reciprocal of the order of the stabilizer of an orbit representative.
 An infinite stabilizer has weight zero. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Density
+public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 public import TauCeti.GroupTheory.GroupAction.Orbit.Mass
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 
@@ -63,6 +64,22 @@ theorem weightedOrbitCount_nonneg (X : ℝ) : 0 ≤ F.weightedOrbitCount S X := 
   classical
   rw [weightedOrbitCount_apply]
   exact Finset.sum_nonneg fun q _ ↦ q.stabilizerWeight_nonneg
+
+/-- Enlarging the subfamily can only increase the weighted orbit count. -/
+theorem weightedOrbitCount_mono_set {S T : Set (orbitRel.Quotient G V)} (h : S ⊆ T) (X : ℝ) :
+    F.weightedOrbitCount S X ≤ F.weightedOrbitCount T X := by
+  classical
+  rw [weightedOrbitCount_apply, weightedOrbitCount_apply]
+  exact Finset.sum_mono_set_of_nonneg stabilizerWeight_nonneg
+    (Finset.monotone_filter_right _ fun _ _ hq ↦ h hq)
+
+/-- The weighted orbit count is monotone in the height cutoff. -/
+theorem weightedOrbitCount_mono : Monotone (F.weightedOrbitCount S) := by
+  classical
+  intro X Y h
+  rw [weightedOrbitCount_apply, weightedOrbitCount_apply]
+  exact Finset.sum_mono_set_of_nonneg stabilizerWeight_nonneg
+    (Finset.filter_subset_filter _ (F.heightLE_mono h))
 
 /-- For a finite acting group, counting representatives with the pulled-back height
 multiplies the mass by the order of the group. The space of representatives may be infinite. -/
