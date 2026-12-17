@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Arcsine.Basic
 public import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
 /-!
@@ -18,7 +19,9 @@ and zero elsewhere. Identifying it with the beta density supplies the density,
 `HasPDF`, and Radon–Nikodym interfaces without another normalization argument.
 The assigned endpoint values are zero; the density is unbounded near both endpoints.
 Transported to `[-1, 1]` by `t ↦ 2 * t - 1`, the law has density `π⁻¹ * √(1 - x²)⁻¹` on
-`(-1, 1)` (`TauCeti.Probability.arcsineMeasure_map_two_mul_sub_one_eq_withDensity`).
+`(-1, 1)` (`TauCeti.Probability.arcsineMeasure_map_two_mul_sub_one_eq_withDensity`), and
+transported to `[-2, 2]` by `t ↦ 4 * t - 2` it has density `π⁻¹ * √(4 - x²)⁻¹` on `(-2, 2)`
+(`TauCeti.Probability.arcsineMeasure_map_four_mul_sub_two_eq_withDensity`).
 
 ## References
 
@@ -123,6 +126,35 @@ theorem arcsineMeasure_map_two_mul_sub_one_eq_withDensity :
   dsimp only
   rw [beta_one_half_one_half, show (1 : ℝ) / 2 - 1 = -(1 / 2) by norm_num, rpow_neg hx,
     ← sqrt_eq_rpow, ← sqrt_inv, div_eq_inv_mul]
+
+/-- Transported to `[-2, 2]` by `t ↦ 4 * t - 2`, the arcsine law has density
+`π⁻¹ * √(4 - x²)⁻¹` on `(-2, 2)`. -/
+theorem arcsineMeasure_map_four_mul_sub_two_eq_withDensity :
+    arcsineMeasure.map (fun t ↦ 4 * t - 2) =
+      (volume.restrict (Ioo (-2) 2)).withDensity
+        fun x ↦ ENNReal.ofReal (π⁻¹ * √(4 - x ^ 2)⁻¹) := by
+  have hcomp : (fun t : ℝ ↦ 4 * t - 2) = (fun x ↦ 0 + 2 * x) ∘ fun t ↦ 2 * t - 1 := by
+    funext t
+    simp only [Function.comp_apply]
+    ring
+  rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop),
+    arcsineMeasure_map_two_mul_sub_one_eq_withDensity, ← withDensity_indicator measurableSet_Ioo,
+    map_affine_withDensity_volume _ two_ne_zero, ← withDensity_indicator measurableSet_Ioo]
+  congr 1
+  funext y
+  rw [affineDensity_apply, sub_zero]
+  by_cases hy : y ∈ Ioo (-2 : ℝ) 2
+  · have hy' : y / 2 ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [hy.1], by linarith [hy.2]⟩
+    have hval : |(2 : ℝ)|⁻¹ * (π⁻¹ * √(1 - (y / 2) ^ 2)⁻¹) = π⁻¹ * √(4 - y ^ 2)⁻¹ := by
+      -- Extract the squared dilation `2 ^ 2` from the radicand, so that `Real.sqrt_mul` splits
+      -- off a factor `2` cancelling the Jacobian factor `|2|⁻¹`.
+      rw [show 4 - y ^ 2 = 2 ^ 2 * (1 - (y / 2) ^ 2) by ring,
+        Real.sqrt_inv, Real.sqrt_inv, Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two,
+        abs_two, mul_inv]
+      ring
+    rw [indicator_of_mem hy, indicator_of_mem hy', ← ENNReal.ofReal_mul (by positivity), hval]
+  · have hy' : y / 2 ∉ Ioo (-1 : ℝ) 1 := fun h ↦ hy ⟨by linarith [h.1], by linarith [h.2]⟩
+    rw [indicator_of_notMem hy, indicator_of_notMem hy', mul_zero]
 
 /-- An arcsine random variable has a probability density. -/
 theorem hasPDF_of_hasLaw_arcsineMeasure {Ω : Type*} [MeasurableSpace Ω]

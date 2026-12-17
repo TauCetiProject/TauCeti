@@ -39,6 +39,7 @@ yields `TauCeti.artinSlopeList K L M`.
   `TauCeti.mem_artinSlopeList_iff`, `TauCeti.mem_artinSlopeList_self_iff`: multiplicity and
   membership characterizations.
 * `TauCeti.index_lowerRamificationGroup_succ_sup_embeddingSubgroup`,
+  `TauCeti.relIndex_embeddingSubgroup_lowerRamificationGroup_succ`,
   `TauCeti.length_artinSlopeList`, `TauCeti.artinSlopeList_eq_nil_iff`,
   `TauCeti.exists_nat_eq_of_mem_artinSlopeList_self`: wild indices, length `w(L/K)`, tameness, and
   Hasse–Arf integrality.
@@ -424,10 +425,9 @@ theorem artinSlopeList_self_left : artinSlopeList K K M = [] := by
 theorem one_lt_of_mem_artinSlopeList {a : ℝ} (ha : a ∈ artinSlopeList K L M) : 1 < a := by
   obtain ⟨j, -, hj⟩ := List.mem_flatMap.1 ha
   obtain ⟨-, rfl⟩ := List.mem_replicate.1 hj
-  have hpos := Subtype.coe_lt_coe.2 (herbrand_strictMono K M
-    (Subtype.mk_lt_mk.2 (by positivity) : (⟨0, by norm_num⟩ : RamificationIndexDomain) <
-      ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩))
-  rw [herbrand_of_coe_le_zero K M le_rfl] at hpos; linarith
+  have hpos := (coe_herbrand_pos_iff K M
+    (u := ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩)).2 (by positivity)
+  linarith
 
 /-- `artinSlopeList K L M` is sorted in nondecreasing order. -/
 theorem pairwise_le_artinSlopeList : (artinSlopeList K L M).Pairwise (· ≤ ·) := by
@@ -506,9 +506,7 @@ private theorem exists_gt_forall_upperRamificationGroup_eq_of_ne_succ
     ∃ w : RamificationIndexDomain, u < w ∧ ∀ v : RamificationIndexDomain, u < v → v ≤ w →
       upperRamificationGroup K M v = upperRamificationGroup K M u := by
   set x := inverseHerbrand K M u
-  have hx_pos : (0 : ℝ) < x := by
-    have hψ := inverseHerbrand_strictMono K M (Subtype.mk_lt_mk.2 hu : (⟨0, by norm_num⟩ : _) < u)
-    rw [inverseHerbrand_of_coe_le_zero K M le_rfl] at hψ; exact Subtype.coe_lt_coe.2 hψ
+  have hx_pos : (0 : ℝ) < x := (coe_inverseHerbrand_pos_iff K M).2 hu
   let j := ⌊(x : ℝ)⌋₊
   have hxj₁ : (j : ℝ) < x := lt_of_le_of_ne (Nat.floor_le hx_pos.le) fun h ↦ by
     cases hj : j with
@@ -681,6 +679,30 @@ theorem index_lowerRamificationGroup_succ_sup_embeddingSubgroup (k : ℕ) :
         (lowerRamificationGroup_antitone K M (by omega : ((k + 1 : ℕ) : ℤ) ≤ ((k + 2 : ℕ) : ℤ)))
         _), ih, ← pow_natLog_relIndex_lowerRamificationGroup_sup_embeddingSubgroup K L M k,
       Finset.sum_range_succ, pow_add]; ring
+
+/-- Wild index of `H` in the lower ramification groups: for every `k : ℕ`,
+`[G_{k + 1} : G_{k + 1} ∩ H] = p ^ ∑_{k ≤ j < J} log_p [G_{j + 1} H : G_{j + 2} H]`, where
+`J = largestLowerJump K M` and `H = embeddingSubgroup K L M`. -/
+theorem relIndex_embeddingSubgroup_lowerRamificationGroup_succ (k : ℕ) :
+    (embeddingSubgroup K L M).relIndex (lowerRamificationGroup K M ((k + 1 : ℕ) : ℤ)) =
+      ringChar 𝓀[K] ^ ∑ j ∈ Finset.Ico k (largestLowerJump K M).toNat,
+        Nat.log (ringChar 𝓀[K])
+          ((lowerRamificationGroup K M ((j + 2 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M).relIndex
+            (lowerRamificationGroup K M ((j + 1 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M)) := by
+  rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, sup_comm]
+  by_cases hk : k ≤ (largestLowerJump K M).toNat
+  · have hmul := Subgroup.relIndex_mul_index (le_sup_right : embeddingSubgroup K L M ≤
+      lowerRamificationGroup K M ((k + 1 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M)
+    have hJ := index_lowerRamificationGroup_succ_sup_embeddingSubgroup K L M
+      (largestLowerJump K M).toNat
+    rw [lowerRamificationGroup_toNat_largestLowerJump_add_one, bot_sup_eq,
+      ← Finset.sum_range_add_sum_Ico _ hk, pow_add] at hJ
+    rw [index_lowerRamificationGroup_succ_sup_embeddingSubgroup, hJ] at hmul
+    exact Nat.eq_of_mul_eq_mul_right (Nat.mul_pos (Nat.mul_pos (inertiaDegree_pos (K := K)
+      (L := L)) (tameRamificationIndex_pos K L)) (pow_pos (CharP.prime_ringChar 𝓀[K]).pos _))
+      (hmul.trans (by ring))
+  · rw [lowerRamificationGroup_eq_bot_of_largestLowerJump_lt (by omega), bot_sup_eq,
+      Subgroup.relIndex_self, Finset.Ico_eq_empty (by omega), Finset.sum_empty, pow_zero]
 
 /-- The number of Artin slopes (counted with multiplicity) equals `wildRamificationExponent K L`. -/
 @[simp]
