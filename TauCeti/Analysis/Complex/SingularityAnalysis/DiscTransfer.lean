@@ -20,12 +20,12 @@ import TauCeti.Topology.Circle.Metric
 
 The transfer theorems of singularity analysis bound the Taylor coefficients `aₙ` of a function `f`
 that is holomorphic in a Δ-domain, beyond the unit disc, from its size near `1`. When the
-singularity is large, no continuation is needed: if `∑ aₙ zⁿ = f z` on the open unit disc and
+singularity is large, no continuation is needed: if `∑ zⁿ • aₙ = f z` on the open unit disc and
 `‖f z‖ ≤ C ‖1 - z‖ ^ (-α)` there for some `α > 1`, then `aₙ = O(n ^ (α - 1))`
 (`TauCeti.coeff_isBigO_of_norm_le_on_ball`; Flajolet–Sedgewick, Note VI.10). Holomorphy of `f` on
 the disc is not a hypothesis, since it follows from the convergence of the series. The order is that
-of the coefficients of `(1 - z) ^ (-α)` itself. For values in any complex seminormed space,
-`TauCeti.norm_coeff_le_of_norm_le_on_ball` gives the bound
+of the coefficients of `(1 - z) ^ (-α)` itself. The values lie in any complex seminormed space,
+and `TauCeti.norm_coeff_le_of_norm_le_on_ball` gives the explicit bound
 `‖aₙ‖ ≤ e (1 + π) ^ α / (π (α - 1)) * C * (n + 1) ^ (α - 1)` for every `n`.
 
 The proof is Cauchy's estimate in `L¹` form
@@ -34,7 +34,7 @@ together with the bound
 `∫ θ in 0..2π, ‖1 - r e^{iθ}‖ ^ (-α) ≤ 2 (1 + π) ^ α / (α - 1) * (1 - r) ^ (1 - α)` for `0 ≤ r < 1`
 (`TauCeti.integral_norm_one_sub_circleMap_rpow_neg_le`), which follows from the comparison
 `1 - r + |θ| ≤ (1 + π) ‖1 - r e^{iθ}‖` for `|θ| ≤ π`
-(`TauCeti.one_sub_add_abs_le_mul_norm_one_sub_circleMap`).
+(`TauCeti.one_sub_add_abs_le_mul_norm_one_sub_circleMap` in `TauCeti.Topology.Circle.Metric`).
 
 ## References
 
@@ -48,33 +48,6 @@ open Asymptotics Filter Metric
 open scoped Real
 
 namespace TauCeti
-
-/-- For `r ≥ 0` and `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` dominates `1 - r + |θ|` up to
-the factor `1 + π`. -/
-theorem one_sub_add_abs_le_mul_norm_one_sub_circleMap {r θ : ℝ} (hr : 0 ≤ r) (hθ : |θ| ≤ π) :
-    1 - r + |θ| ≤ (1 + π) * ‖1 - circleMap 0 r θ‖ := by
-  have hnorm : ‖circleMap 0 r θ‖ = r := by rw [norm_circleMap_zero, abs_of_nonneg hr]
-  -- The radial part, and the same bound for the distance from `r e^{iθ}` to `e^{iθ}`.
-  have habs : |1 - r| ≤ ‖1 - circleMap 0 r θ‖ := by
-    simpa only [norm_one, hnorm] using abs_norm_sub_norm_le (1 : ℂ) (circleMap 0 r θ)
-  have hradial : dist (circleMap 0 r θ) (circleMap 0 1 θ) = |1 - r| := by
-    rw [dist_comm, dist_eq_norm, circleMap_zero, circleMap_zero, ← sub_mul, norm_mul,
-      Complex.norm_exp_ofReal_mul_I, mul_one, ← Complex.ofReal_sub, Complex.norm_real,
-      Real.norm_eq_abs]
-  -- The angular part: the arc `|θ|` is at most `π / 2` times the chord from `1` to `e^{iθ}`.
-  have harc : |θ| ≤ π / 2 * dist (circleMap 0 1 θ) 1 := by
-    simpa [circleMap_zero] using
-      abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := θ) (θ' := 0) (by simpa using hθ)
-  have hchord : dist (circleMap 0 1 θ) 1 ≤ 2 * ‖1 - circleMap 0 r θ‖ := by
-    have := dist_triangle_left (circleMap 0 1 θ) 1 (circleMap 0 r θ)
-    rw [hradial, dist_comm, dist_comm (circleMap 0 r θ), dist_eq_norm (1 : ℂ) (circleMap 0 r θ)]
-      at this
-    rw [dist_comm]
-    linarith
-  calc 1 - r + |θ|
-      ≤ ‖1 - circleMap 0 r θ‖ + π / 2 * (2 * ‖1 - circleMap 0 r θ‖) :=
-        add_le_add ((le_abs_self _).trans habs) (harc.trans (by gcongr))
-    _ = (1 + π) * ‖1 - circleMap 0 r θ‖ := by ring
 
 /-- For `α > 1` and `0 ≤ r < 1`, the integral of `‖1 - z‖ ^ (-α)` over the angle of the circle of
 radius `r` about `0` is `O((1 - r) ^ (1 - α))`, with the explicit constant
@@ -189,10 +162,11 @@ theorem norm_coeff_le_of_norm_le_on_ball {E : Type*} [SeminormedAddCommGroup E] 
         field_simp
 
 /-- **Transfer for large exponents without continuation** (Flajolet–Sedgewick, Note VI.10): if
-`f z = ∑ aₙ zⁿ` satisfies `‖f z‖ ≤ C ‖1 - z‖ ^ (-α)` on the whole open unit disc, for some
-`α > 1`, then `aₙ = O(n ^ (α - 1))`. -/
-theorem coeff_isBigO_of_norm_le_on_ball {f : ℂ → ℂ} {a : ℕ → ℂ} {α C : ℝ} (hα : 1 < α)
-    (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ a n * z ^ n) (f z))
+`f z = ∑ zⁿ • aₙ` satisfies `‖f z‖ ≤ C ‖1 - z‖ ^ (-α)` on the whole open unit disc, for some
+`α > 1`, then `aₙ = O(n ^ (α - 1))`. The values lie in any complex seminormed space. -/
+theorem coeff_isBigO_of_norm_le_on_ball {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℂ → E} {a : ℕ → E} {α C : ℝ} (hα : 1 < α)
+    (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z))
     (hC : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ≤ C * ‖1 - z‖ ^ (-α)) :
     a =O[atTop] fun n ↦ (n : ℝ) ^ (α - 1) := by
   have hC0 : 0 ≤ C := (norm_nonneg (f 0)).trans (by simpa using hC 0 (by simp))
@@ -203,8 +177,7 @@ theorem coeff_isBigO_of_norm_le_on_ball {f : ℂ → ℂ} {a : ℕ → ℂ} {α 
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   rw [Real.norm_of_nonneg (by positivity)]
   calc ‖a n‖ ≤ K * (n + 1 : ℝ) ^ (α - 1) :=
-        norm_coeff_le_of_norm_le_on_ball hα
-          (fun z hz ↦ by simpa only [smul_eq_mul, mul_comm] using ha z hz) hC n
+        norm_coeff_le_of_norm_le_on_ball hα ha hC n
     _ ≤ K * (2 * n : ℝ) ^ (α - 1) := by
         gcongr
         linarith
