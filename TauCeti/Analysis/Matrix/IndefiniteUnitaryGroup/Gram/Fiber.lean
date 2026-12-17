@@ -19,6 +19,7 @@ import Mathlib.Topology.Metrizable.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Fiber
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -525,11 +526,12 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
 /-- For a Hermitian involution, impose the orthogonality constraints first and then the
 Gram constraint on the remaining columns. The resulting fiber dominates the scaled
 Cayley measure on orthonormal bases of the definite complement. -/
-theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure {a b : ℕ} {J : Matrix n n ℂ}
+theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure [Fintype m] [DecidableEq m]
+    {b : ℕ} {J : Matrix n n ℂ}
     (hJ : J.IsHermitian) (hJJ : J * J = 1)
-    {E : Matrix n (Fin a) ℂ} {R : Matrix n (Fin b) ℂ}
+    {E : Matrix n m ℂ} {R : Matrix n (Fin b) ℂ}
     (hE : Eᴴ * E = 1) (hR : Rᴴ * R = 1) (hER : Eᴴ * R = 0) (hJR : J * R = R)
-    (hc : a + b = Fintype.card n)
+    (hc : Fintype.card m + b = Fintype.card n)
     [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))]
     [BorelSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))] :
     IsLeFiberMeasure volume (volume.prod (hermitianLebesgue b))
@@ -545,8 +547,8 @@ theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure {a b : ℕ} {J : Matrix n n
     ((J * E)ᴴ * R)
   rw [hDR] at hlin
   simp only [Matrix.mul_zero, zero_add, conjTranspose_mul, hJ.eq] at hlin
-  have hgram := isLeFiberMeasure_gram_mul_cayleyMeasure hJ
-    (show Rᴴ * J * R = 1 by rw [Matrix.mul_assoc, hJR, hR]) isUnit_one
+  have hgram := isLeFiberMeasure_gram_mul_cayleyMeasure (A := 1) (R := R) hJ
+    (by rw [Matrix.mul_assoc, hJR, hR]) isUnit_one
   rw [Matrix.mul_assoc Eᴴ, hJR, hER]
   simpa only [det_one, eNorm_one, one_pow, mul_one] using
     hlin.trans hgram hJ.continuous_gram
@@ -578,17 +580,16 @@ theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) �
       let M := (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id f
       Mᴴ * M = 1 := by
     intro M
-    rw [conjTranspose_submatrix, conjTranspose_one,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul, submatrix_one _ hf]
+    rw [conjTranspose_submatrix, conjTranspose_one]
+    exact submatrix_one_mul_submatrix_one ⟨f, hf⟩
   have hER : Eᴴ * R = 0 := by
     rw [conjTranspose_submatrix, conjTranspose_one,
       ← submatrix_mul _ _ _ _ _ Function.bijective_id,
       Matrix.one_mul]
     ext i j
     simp
-  have hj : (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e = fromCols E R := by
-    ext i j
-    cases j <;> rfl
+  have hj : (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e = fromCols E R :=
+    (fromCols_toCols ((1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e)).symm
   let ν := cayleyMeasure (1 : Matrix (Fin b) (Fin b) ℂ) (skewHermitianLebesgue b)
   have : IsFiniteMeasure ν := ⟨by simp [ν, cayleyMeasure_one_univ]⟩
   have hm : Measurable fun g : unitaryGroupOf J ↦ (g.val : Matrix (Fin r) (Fin r) ℂ) * R :=
@@ -596,7 +597,7 @@ theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) �
   have : IsFiniteMeasure η := by
     rw [← Measure.isFiniteMeasure_map_iff hm.aemeasurable, hact]
     exact Measure.isFiniteMeasure_map ν _
-  have hb := isLeFiberMeasure_gram_mconv hJ ⟨⟨J, J, hJJ, hJJ⟩, rfl⟩ e hj
+  have hb := isLeFiberMeasure_gram_mconv hJ (IsUnit.of_mul_eq_one J hJJ) e hj
     (η := ((2 : ℝ≥0∞) ^ b)⁻¹ • η) hμ (by
       rw [Measure.map_smul _ hm.aemeasurable, hact,
         ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable]
@@ -610,8 +611,8 @@ theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) �
   rw [smul_smul, ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_smul,
     smul_smul] at hs
   have hpow : (2 : ℝ≥0∞) ^ r = 2 ^ b * 2 ^ a := by rw [← hc, add_comm, pow_add]
-  rw [hpow, ENNReal.mul_inv (by simp) (by simp), ← mul_assoc,
-    ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_mul] at hs
+  rw [hpow, ENNReal.mul_inv (by simp) (by simp),
+    ENNReal.mul_inv_cancel_left (by positivity) (by finiteness)] at hs
   exact hs
 
 end unitaryGroupOf
