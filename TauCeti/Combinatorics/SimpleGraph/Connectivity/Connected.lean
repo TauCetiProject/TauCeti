@@ -23,7 +23,8 @@ A graph homomorphism maps the support of a component into the support of its ima
 injective one takes components with infinite support to components with infinite support.
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
-lies in the same component.
+lies in the same component. In a preconnected graph, every set of vertices other than the empty
+set and the whole vertex set has an edge leaving it.
 Deleting any vertex leaves each connected component not containing it as a single component.
 Removing finitely many edges from a graph with an infinite connected component leaves an infinite
 component: a vertex of the old component is still joined to one of the finitely many endpoints of
@@ -36,11 +37,15 @@ components.
 
 * `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
   reachability.
+* `SimpleGraph.Reachable.imp_of_adj`: a predicate preserved along the edges is preserved along
+  reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
 * `SimpleGraph.reachable_of_reachable_of_adj`: if every edge of `H` away from `x` is an edge of
   `K` and `u` is the only neighbour of `x` in `H`, a vertex joined to `x` in `H` is joined to `u`
   in `K`.
+* `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
+  containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.exists_supp_infinite_of_finite_edgeSet_sdiff`: removing finitely many edges from a
   graph with an infinite connected component, and adding any, leaves an infinite component.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
@@ -215,6 +220,11 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
   | nil => rfl
   | cons hadj _ ih => exact (hf hadj).trans ih
 
+/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
+theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
+    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
+  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
+
 /-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
 `G₁`. -/
 theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V}
@@ -223,6 +233,15 @@ theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V
   rw [reachable_iff_reflTransGen] at huv ⊢
   exact Relation.ReflTransGen.lift' id
     (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
+/-- In a preconnected graph, a set of vertices that contains one vertex and misses another has a
+vertex with a neighbour outside it. -/
+theorem Preconnected.exists_adj_of_mem_of_notMem {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) {s : Set V} {a b : V} (ha : a ∈ s) (hb : b ∉ s) :
+    ∃ v ∈ s, ∃ w ∉ s, G.Adj v w := by
+  obtain ⟨p⟩ := hG a b
+  obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart s ha hb
+  exact ⟨d.fst, hd, d.snd, hd', d.adj⟩
 
 /-- If every edge of `G` at a vertex outside `W` is an edge of `H`, then a vertex joined in `G` to
 a vertex of `W` is joined in `H` to a vertex of `W`, possibly a different one: the walk in `G` runs

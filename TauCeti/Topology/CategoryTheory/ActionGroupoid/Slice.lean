@@ -93,6 +93,8 @@ so the refined presentation maps to `G ⋉ M` by a topological essential equival
   in the namespace `CategoryTheory.InducedCategory`: refining the slices along a local
   homeomorphism whose image still meets every orbit gives a topological essential equivalence of
   presentations.
+* `CategoryTheory.InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel`: when every orbit
+  meets the image of `σ`, the coarse space of the pullback is the orbit space `M ⧸ G`.
 
 ## References
 
@@ -297,6 +299,32 @@ theorem isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_
   rw [h]
   exact (TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses G M).isOpenMap _
     (MulAction.isOpenQuotientMap_quotientMk.isOpenMap _ (hΦ.isOpenMap _ (isOpen_univ.prod hV)))
+
+/-- **The coarse space of the pullback along a slice is the orbit space.** If the slice map
+`(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M`, `G` acts by homeomorphisms and every orbit
+meets the image of `σ`, the coarse space of the pullback of `G ⋉ M` along `σ`, its space of
+isomorphism classes, is homeomorphic to the orbit space `M ⧸ G`, by the homeomorphism sending the
+class of `x` to the orbit of `σ x`. -/
+theorem exists_homeomorph_isomorphismClasses_orbitRel [ContinuousConstSMul G M]
+    (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
+    ∃ e : _root_.Quotient (isIsomorphicSetoid (InducedCategory (ActionCategory G M)
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x))) ≃ₜ MulAction.orbitRel.Quotient G M,
+      ∀ x, e (_root_.Quotient.mk _ x) = _root_.Quotient.mk _ (σ x) := by
+  refine ⟨((isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul hΦ
+    hsurj).homeomorph _).trans
+      (TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses G M).symm, fun x ↦ ?_⟩
+  -- The map on isomorphism classes sends the class of `x` to that of the object of `σ x`. Its
+  -- domain is the coarse space of the bundled category, a type equal to the one in the statement
+  -- only up to unfolding `Cat.of`, so the step is applied as a term rather than rewritten.
+  refine (congrArg (TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses G M).symm
+    ((inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).isomorphismClasses_map_mk
+      x)).trans ?_
+  -- The inverse of `objEquiv` is `ActionCategory.back`.
+  have hback : (ActionCategory.objEquiv G M (σ x)).back = σ x :=
+    (ActionCategory.objEquiv G M).symm_apply_apply (σ x)
+  rw [inducedFunctor_obj, TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses_symm_mk,
+    hback]
 
 end CategoryTheory.InducedCategory
 
