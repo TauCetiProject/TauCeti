@@ -528,48 +528,40 @@ private noncomputable abbrev crossSequence : ShortComplex A :=
 variable {D}
 
 private lemma crossSequence_shortExact (h₁ : D.X₁.ShortExact) (h₂ : D.X₂.Exact)
-    [Mono D.X₂.f] (h₃' : (D.map ShortComplex.π₃).Exact) [Mono (D.map ShortComplex.π₃).f] :
+    [Mono D.X₂.f] (h₃' : (D.map ShortComplex.π₃).Exact) [hm : Mono (D.map ShortComplex.π₃).f] :
     (crossSequence D).ShortExact := by
   have := h₁.mono_f
   have := h₁.epi_g
-  have : Mono D.f.τ₃ := inferInstanceAs (Mono (D.map ShortComplex.π₃).f)
+  have : Mono D.f.τ₃ := by simpa only [ShortComplex.map_f, ShortComplex.π₃_map] using hm
   have : Mono (crossSequence D).f := mono_of_mono_fac (biprod.lift_fst D.X₁.f (-D.f.τ₁))
   have : Epi (crossSequence D).g := by
     rw [epi_iff_surjective_up_to_refinements]
     intro B y
     -- Lift the image of y in X₂₃ first to X₁₃, then up to refinement to X₁₂.
-    obtain ⟨a, ha⟩ := h₃'.lift' (y ≫ incl D ≫ D.X₂.g) (by
-      rw [ShortComplex.map_g, ShortComplex.π₃_map, Category.assoc, Category.assoc,
-        kernel.condition, comp_zero])
+    obtain ⟨a, ha⟩ := h₃'.lift' (y ≫ incl D ≫ D.X₂.g) (by simp)
     rw [ShortComplex.map_f, ShortComplex.π₃_map] at ha
     obtain ⟨B', π, _, b, hb⟩ := surjective_up_to_refinements_of_epi D.X₁.g a
     -- The remaining difference lifts along the middle row, so the middle column is not needed.
     have hc : (π ≫ y ≫ incl D - b ≫ D.f.τ₂) ≫ D.X₂.g = 0 := by
-      rw [Preadditive.sub_comp, Category.assoc, Category.assoc, Category.assoc, D.f.comm₂₃,
-        ← Category.assoc b, ← hb, Category.assoc, ha, sub_self]
+      simp [D.f.comm₂₃, ← reassoc_of% hb, ha]
     obtain ⟨c, hc'⟩ := h₂.lift' _ hc
     refine ⟨B', π, inferInstance, biprod.lift b c, ?_⟩
-    rw [← cancel_mono (incl D), Category.assoc, Category.assoc, toK_incl, biprod.lift_desc, hc',
-      add_sub_cancel]
+    rw [← cancel_mono (incl D)]
+    simp [toK_incl, hc']
   refine { exact := ?_ }
   rw [ShortComplex.exact_iff_exact_up_to_refinements]
   intro B x hx
   have hx' : x ≫ biprod.fst ≫ D.f.τ₂ + x ≫ biprod.snd ≫ D.X₂.f = 0 := by
-    have e := hx =≫ incl D
-    rwa [Category.assoc, toK_incl, zero_comp, biprod.desc_eq, Preadditive.comp_add] at e
+    simpa [toK_incl, biprod.desc_eq] using hx =≫ incl D
   -- The first component of `x` comes from `X₁₁`.
   have hb : (x ≫ biprod.fst) ≫ D.X₁.g = 0 := by
-    rw [← cancel_mono D.f.τ₃, Category.assoc, Category.assoc, ← D.f.comm₂₃, zero_comp,
-      ← Category.assoc biprod.fst, ← Category.assoc x, eq_neg_of_add_eq_zero_left hx',
-      Preadditive.neg_comp, Category.assoc, Category.assoc, D.X₂.zero, comp_zero, comp_zero,
-      neg_zero]
+    rw [← cancel_mono D.f.τ₃]
+    simpa [D.f.comm₂₃] using hx' =≫ D.X₂.g
   refine ⟨B, 𝟙 B, inferInstance, h₁.exact.lift _ hb, ?_⟩
   ext
-  · rw [Category.id_comp, Category.assoc, biprod.lift_fst, h₁.exact.lift_f]
-  · rw [Category.id_comp, Category.assoc, biprod.lift_snd, ← cancel_mono D.X₂.f]
-    simp only [Category.assoc, Preadditive.comp_neg, Preadditive.neg_comp, D.f.comm₁₂]
-    rw [← Category.assoc (h₁.exact.lift _ hb), h₁.exact.lift_f, Category.assoc]
-    exact eq_neg_of_add_eq_zero_right hx'
+  · simp
+  · rw [← cancel_mono D.X₂.f]
+    simpa [D.f.comm₁₂] using eq_neg_of_add_eq_zero_right hx'
 
 /-- The morphism from the cross sequence to the first row: the identity on `X₁₁` and the first
 projection on `X₁₂ ⊞ X₂₁`. -/
