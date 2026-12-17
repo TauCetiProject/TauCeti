@@ -67,7 +67,8 @@ private theorem affine_change (m : Measure N) [m.IsHaarMeasure] [m.Regular]
   refine ⟨fun v ↦ a * D v, (mulEquivHaarChar D : ℝ≥0∞)⁻¹, fun v ↦ ?_, fun S ↦ ?_⟩
   · simp only [a, D, Subgroup.coe_mul, Subgroup.coe_normalizerConj_apply, Subgroup.coe_inv]
     group
-  · exact measure_preimage_mul_normalizerConj m ⟨g, hg⟩ a S
+  · change m (((a * ·) ∘ N.normalizerConj ⟨g, hg⟩) ⁻¹' S) = _
+    rw [Set.preimage_comp, measure_preimage_normalizerConj, measure_preimage_mul]
 
 variable [MeasurableSpace X] {μ : Measure X}
 
@@ -112,7 +113,8 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
   have hkb : B ⊆ K := by
     intro u hu
     have h := mem_of_mem_nhds hw1
-    simpa [K] using mul_mem_mul (mul_mem_mul h (show u.val ∈ W from hu)) h
+    apply Set.mem_preimage.mpr
+    simpa only [one_mul, mul_one] using mul_mem_mul (mul_mem_mul h (Set.mem_preimage.mp hu)) h
   obtain ⟨δ, hd, hs⟩ := ENNReal.exists_pos_mul_lt (a := m B + m K)
     (ENNReal.add_ne_top.mpr ⟨hb.measure_lt_top.ne, hk.measure_lt_top.ne⟩)
     (mul_ne_zero hpos hpos)
@@ -123,13 +125,13 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     (mul_le_mul_right hq'.le (m K)).trans_lt ((mul_comm _ _).trans_lt he')
   have hK : IsClosed K :=
     (isClosed_closure.mul_left_of_isCompact (hw.mul hw)).preimage continuous_subtypeVal
-  obtain ⟨A, hA, ha, he⟩ := hK.measurableSet.exists_measure_visits_compl_le hq hle
+  obtain ⟨A, hA, ha, he⟩ := hK.measurableSet.exists_measure_visits_le hq.compl hle
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
   obtain ⟨θ, q, ht, heq⟩ := affine_change m hcg
   obtain ⟨hθ, hθ'⟩ := mapsTo_triple_product hg hc ht
   have hsmall : m B * m (K ∩ (· • x) ⁻¹' Qᶜ) + m K * m (K ∩ (· • g • x) ⁻¹' Qᶜ) <
       m B * m B := by
-    rw [mul_comm, mul_comm (m K)]
+    rw [mul_comm (m B), mul_comm (m K)]
     apply lt_of_le_of_lt _ hs
     rw [mul_add]
     exact add_le_add (mul_le_mul_left (he _ hx) _) (mul_le_mul_left (he _ hy) _)

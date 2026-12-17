@@ -34,6 +34,12 @@ product of jointly measurable actions is jointly measurable (`Prod.instMeasurabl
 and a scalar action of a countable measurable space with measurable singletons is jointly
 measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`).
 
+The volume `m (B ∩ (· • x) ⁻¹' A)` of visits to `A` is measurable in `x`
+(`MeasurableSet.measurable_visits`). Its integral is `m B * μ A`
+(`MeasurableSet.lintegral_visits`). If this product is less than `δ * μ univ`, the
+visit volume is at most `δ` on a set of positive measure
+(`MeasurableSet.exists_measure_visits_le`).
+
 For a monoid `G` carrying a right-invariant probability measure `μ`, such as normalized Haar
 measure on a compact group, the law `μ.map (· • x)` of the orbit map at `x` is the same for all
 points of an orbit (`map_smul_const_smul`), so for a transitive action it does not depend on the
@@ -281,17 +287,17 @@ theorem MeasurableSet.lintegral_visits {μ : Measure X} [SFinite μ]
   ext u
   simp
 
-/-- A positive measure set of starting points spends at most `δ` parameter measure
-outside `Q` when the mean time outside `Q` is strictly smaller than `δ`. -/
-theorem MeasurableSet.exists_measure_visits_compl_le {μ : Measure X}
+/-- If `m K * μ E < δ * μ univ`, there is a set of positive measure on which the volume
+of parameters in `K` that send a point into `E` is at most `δ`. -/
+theorem MeasurableSet.exists_measure_visits_le {μ : Measure X}
     [SMulInvariantMeasure H X μ] [SFinite μ]
     {K : Set H} (hk : MeasurableSet K)
-    {Q : Set X} (hq : MeasurableSet Q) {δ : ℝ≥0∞} (hd : m K * μ Qᶜ < δ * μ univ) :
-    ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, m (K ∩ (· • x) ⁻¹' Qᶜ) ≤ δ := by
-  let A := {x | m (K ∩ (· • x) ⁻¹' Qᶜ) ≤ δ}
-  refine ⟨A, measurableSet_le (hk.measurable_visits hq.compl) measurable_const,
+    {E : Set X} (hE : MeasurableSet E) {δ : ℝ≥0∞} (hd : m K * μ E < δ * μ univ) :
+    ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, m (K ∩ (· • x) ⁻¹' E) ≤ δ := by
+  let A := {x | m (K ∩ (· • x) ⁻¹' E) ≤ δ}
+  refine ⟨A, measurableSet_le (hk.measurable_visits hE) measurable_const,
     fun h ↦ hd.not_ge ?_, fun _ hx ↦ hx⟩
-  rw [← hk.lintegral_visits hq.compl]
+  rw [← hk.lintegral_visits hE]
   calc
     δ * μ univ = ∫⁻ _ : X, δ ∂μ := (lintegral_const _).symm
     _ ≤ _ := lintegral_mono_ae ((measure_eq_zero_iff_ae_notMem.mp h).mono
