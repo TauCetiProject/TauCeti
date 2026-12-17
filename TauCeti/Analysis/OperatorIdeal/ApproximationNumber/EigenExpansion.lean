@@ -105,17 +105,25 @@ theorem hasSum_inner_apply (he : IsEigenExpansion T lam φ) (y x : E) :
     HasSum (fun j ↦ (lam j : 𝕜) * (⟪φ j, x⟫_𝕜 * ⟪y, φ j⟫_𝕜)) ⟪y, T x⟫_𝕜 := by
   simpa only [innerSL_apply_apply, inner_smul_right] using (he.hasSum x).mapL (innerSL 𝕜 y)
 
+/-- A vector at a positive eigenvalue has norm one. -/
+theorem norm_eq_one (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
+    ‖φ k‖ = 1 :=
+  he.orthonormal.1 ⟨k, hk⟩
+
+/-- Vectors at distinct indices with positive eigenvalues are orthogonal. -/
+theorem inner_eq_zero (he : IsEigenExpansion T lam φ) {i j : ℕ}
+    (hi : 0 < lam i) (hj : 0 < lam j) (hij : i ≠ j) : ⟪φ i, φ j⟫_𝕜 = 0 :=
+  he.orthonormal.2 (i := ⟨i, hi⟩) (j := ⟨j, hj⟩) fun h ↦ hij (congrArg Subtype.val h)
+
 /-- `φ k` is an eigenvector with eigenvalue `λ k`, if `λ k` is positive. -/
 theorem apply_eq (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
     T (φ k) = (lam k : 𝕜) • φ k := by
   refine (he.hasSum (φ k)).unique ?_
   convert hasSum_single k fun j hj ↦ ?_ using 1
-  · rw [inner_self_eq_one_of_norm_eq_one (he.orthonormal.1 ⟨k, hk⟩), one_smul]
+  · rw [inner_self_eq_one_of_norm_eq_one (he.norm_eq_one hk), one_smul]
   · rcases (he.nonneg j).eq_or_lt with h0 | h0
     · simp [← h0]
-    · have : ⟪φ j, φ k⟫_𝕜 = 0 :=
-        he.orthonormal.2 (i := ⟨j, h0⟩) (j := ⟨k, hk⟩) fun h ↦ hj (congrArg Subtype.val h)
-      simp [this]
+    · simp [he.inner_eq_zero h0 hk hj]
 
 /-- An operator with an eigen-expansion is positive. -/
 theorem isPositive (he : IsEigenExpansion T lam φ) : T.IsPositive := by
@@ -133,7 +141,7 @@ theorem isPositive (he : IsEigenExpansion T lam φ) : T.IsPositive := by
 theorem inner_apply_self (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
     ⟪T (φ k), φ k⟫_𝕜 = lam k := by
   rw [he.apply_eq hk, inner_smul_left, RCLike.conj_ofReal,
-    inner_self_eq_one_of_norm_eq_one (he.orthonormal.1 ⟨k, hk⟩), mul_one]
+    inner_self_eq_one_of_norm_eq_one (he.norm_eq_one hk), mul_one]
 
 /-- If the first `k` eigenvalues are positive, the first `k` vectors are orthonormal. -/
 theorem orthonormal_fin (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : ∀ j < k, 0 < lam j) :
@@ -157,9 +165,7 @@ private theorem pairwise_inner_eq_zero (he : IsEigenExpansion T lam φ) (x : E) 
   · simp [← hi]
   rcases (he.nonneg j).eq_or_lt with hj | hj
   · simp [← hj]
-  have : ⟪φ i, φ j⟫_𝕜 = 0 :=
-    he.orthonormal.2 (i := ⟨i, hi⟩) (j := ⟨j, hj⟩) fun h ↦ hij (congrArg Subtype.val h)
-  simp [inner_smul_left, inner_smul_right, this]
+  simp [inner_smul_left, inner_smul_right, he.inner_eq_zero hi hj hij]
 
 /-- **The norm in an eigen-expansion**: `‖T x‖² = ∑ⱼ λⱼ² |⟪φⱼ, x⟫|²`. -/
 theorem hasSum_norm_apply_sq (he : IsEigenExpansion T lam φ) (x : E) :
@@ -168,8 +174,7 @@ theorem hasSum_norm_apply_sq (he : IsEigenExpansion T lam φ) (x : E) :
     (he.hasSum x) using 2 with j
   rcases (he.nonneg j).eq_or_lt with hj | hj
   · simp [← hj]
-  · have : ‖φ j‖ = 1 := he.orthonormal.1 ⟨j, hj⟩
-    simp [norm_smul, this, mul_pow]
+  · simp [norm_smul, he.norm_eq_one hj, mul_pow]
 
 /-- On vectors orthogonal to the first `n` eigenvectors, `T` is bounded by `λ n`. -/
 private theorem norm_apply_le (he : IsEigenExpansion T lam φ) {n : ℕ} {x : E}
@@ -313,8 +318,7 @@ private theorem exists_isEigenExpansion_of_completeSpace [CompleteSpace E] (hpos
       exact hn (by simp [h0])
 
 /-- **Existence of eigen-expansions.** A compact positive operator has an eigen-expansion whose
-eigenvalues are its approximation numbers. The space need not be complete: the extension of a
-compact operator to the completion takes values in `E`, so its eigenvectors lie in `E`. -/
+eigenvalues are its approximation numbers. The space need not be complete. -/
 theorem IsPositive.exists_isEigenExpansion (hpos : T.IsPositive) (hT : IsCompactOperator T) :
     ∃ φ : ℕ → E, IsEigenExpansion T (fun j ↦ (T.singularValue j : ℝ)) φ := by
   suffices h : ∃ lam φ, IsEigenExpansion T lam φ by
@@ -325,7 +329,7 @@ theorem IsPositive.exists_isEigenExpansion (hpos : T.IsPositive) (hT : IsCompact
       fun e ↦ (T.completion_apply_coe e).symm]
     exact (hT.clm_comp (Completion.toComplL : E →L[𝕜] Completion E)).fromCompletion
   obtain ⟨lam, ψ, h⟩ := exists_isEigenExpansion_of_completeSpace hpos.completion hcpt
-  -- The eigenvectors with positive eigenvalue lie in `E`.
+  -- The extension takes values in `E`, so its eigenvectors with positive eigenvalue lie in `E`.
   have hψ (j : ℕ) : ∃ y : E, 0 < lam j → (y : Completion E) = ψ j := by
     rcases (h.nonneg j).eq_or_lt with hj | hj
     · exact ⟨0, fun h0 ↦ (h0.ne hj).elim⟩

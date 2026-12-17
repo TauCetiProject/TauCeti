@@ -32,6 +32,13 @@ public section
 
 open Filter Finset Topology
 
+/-- A family converging along the cofinite filter exceeds any level above its limit
+at only finitely many indices. -/
+theorem Filter.Tendsto.finite_setOf_lt {ι α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIciTopology α] {r : ι → α} {l a : α} (hr : Tendsto r cofinite (𝓝 l)) (ha : l < a) :
+    {i | a < r i}.Finite := by
+  simpa only [Filter.eventually_cofinite, not_le] using hr.eventually_le_const ha
+
 namespace TauCeti
 
 variable {ι : Type*} {r : ι → ℝ}
@@ -225,9 +232,7 @@ theorem exists_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) {n 
     (hn : 0 < decreasingRearrangement r n) : ∃ i, r i = decreasingRearrangement r n := by
   classical
   set x := decreasingRearrangement r n
-  have hfin : {i | x / 2 < r i}.Finite := by
-    simpa only [Filter.eventually_cofinite, not_le] using
-      hr.eventually_le_const (half_pos hn)
+  have hfin := hr.finite_setOf_lt (half_pos hn)
   let t := (hfin.toFinset.filter (fun i ↦ r i < x)).image r
   let s := insert (x / 2) t
   have hs : s.Nonempty := ⟨_, mem_insert_self _ _⟩
@@ -260,19 +265,16 @@ theorem tendsto_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
   classical
   refine tendsto_order.mpr ⟨fun a ha ↦ Eventually.of_forall fun n ↦
     ha.trans_le (decreasingRearrangement_nonneg n), fun ε hε ↦ ?_⟩
-  have hfin : {i | ε / 2 ≤ r i}.Finite := by
-    simpa only [Filter.eventually_cofinite, not_lt] using
-      hr.eventually_lt_const (half_pos hε)
+  have hfin := hr.finite_setOf_lt (half_pos hε)
   filter_upwards [eventually_ge_atTop hfin.toFinset.card] with n hn
   exact (decreasingRearrangement_le_of_card_le (half_pos hε).le hn
-    (fun i hi ↦ le_of_lt (lt_of_not_ge (by simpa using hi)))).trans_lt (half_lt_self hε)
+    (fun i hi ↦ le_of_not_gt (by simpa using hi))).trans_lt (half_lt_self hε)
 
 /-- The rearrangement of a family tending to zero takes every positive value with the same
 multiplicity as the family. -/
 theorem ncard_setOf_decreasingRearrangement_eq (hr : Tendsto r cofinite (𝓝 0)) {c : ℝ}
     (hc : 0 < c) : {n | decreasingRearrangement r n = c}.ncard = {i | r i = c}.ncard := by
-  have hfin {a : ℝ} (ha : 0 < a) : {i | a < r i}.Finite := by
-    simpa only [Filter.eventually_cofinite, not_le] using hr.eventually_le_const ha
+  have hfin {a : ℝ} (ha : 0 < a) := hr.finite_setOf_lt ha
   -- A threshold `a < c` without entries of the family in between.
   obtain ⟨a, ha, hac, hgap⟩ : ∃ a, 0 < a ∧ a < c ∧ ∀ i, a < r i → c ≤ r i := by
     have h1 : ∀ᶠ a in 𝓝[<] c, ∀ i ∈ {i | c / 2 < r i}, a < r i → c ≤ r i := by
@@ -318,14 +320,12 @@ theorem exists_equiv_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0
         ⟨fun i ↦ (i.val.property.trans_eq i.property).not_ge hc⟩
       exact ⟨Equiv.equivOfIsEmpty _ _⟩
     · have h := ncard_setOf_decreasingRearrangement_eq hr hc
-      have h1 : {i | r i = c}.Finite := by
-        refine Set.Finite.subset (s := {i | c / 2 < r i}) ?_
-          fun i hi ↦ (half_lt_self hc).trans_eq (Eq.symm hi)
-        simpa only [Filter.eventually_cofinite, not_le] using hr.eventually_le_const (half_pos hc)
-      have h2 : {n | decreasingRearrangement r n = c}.Finite := by
-        have := (tendsto_decreasingRearrangement hr).eventually_lt_const hc
-        rw [← Nat.cofinite_eq_atTop, Filter.eventually_cofinite] at this
-        exact this.subset fun n hn ↦ not_lt.2 (Eq.ge hn)
+      have h1 : {i | r i = c}.Finite :=
+        (hr.finite_setOf_lt (half_pos hc)).subset fun i hi ↦ (half_lt_self hc).trans_eq (Eq.symm hi)
+      have ht := tendsto_decreasingRearrangement hr
+      rw [← Nat.cofinite_eq_atTop] at ht
+      have h2 : {n | decreasingRearrangement r n = c}.Finite :=
+        (ht.finite_setOf_lt (half_pos hc)).subset fun n hn ↦ (half_lt_self hc).trans_eq (Eq.symm hn)
       have := h1.to_subtype
       have := h2.to_subtype
       obtain ⟨e⟩ := Finite.card_eq.1 h

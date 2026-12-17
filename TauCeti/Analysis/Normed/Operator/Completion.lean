@@ -198,12 +198,11 @@ theorem eNorm_toComplL_comp (f : E →SL[σ₁₂] F) :
   rw [← ofReal_norm, ← ofReal_norm, norm_toComplL_comp]
 
 omit [RingHomIsometric σ₁₂] in
-/-- **The extension of a compact operator to the completions takes values in the uncompleted
-space**: the image of a ball lies in a compact subset of `F`, which remains closed in the completion
-of `F`. -/
+/-- The extension of a compact operator to the completions takes values in `F`. -/
 theorem _root_.IsCompactOperator.exists_coe_eq_completion_apply {f : E →SL[σ₁₂] F}
     (hf : IsCompactOperator f) (z : Completion E) :
     ∃ y : F, (y : Completion F) = f.completion z := by
+  -- The compact set containing the image of a neighborhood of zero stays closed in Completion F.
   obtain ⟨K, hK, hKf⟩ := hf
   have hcl : IsClosed ((fun y : F ↦ (y : Completion F)) '' K) :=
     (hK.image (Completion.continuous_coe F)).isClosed
