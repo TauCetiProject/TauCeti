@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.LineBundle
+public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.LineBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Zeros
 
 /-!
@@ -52,13 +52,16 @@ theorem exists_divisorSheaf_iso_of_section {σ : ∀ x, L x}
     rw [← setOf_analyticOrderNatAt_preferredChartReading_pos_eq_setOf_section_eq_zero hσ hne] at hf
     refine hf.subset fun x hx ↦ Nat.pos_of_ne_zero fun h ↦ ?_
     exact hx (by simp [m, h])
-  refine ⟨Finsupp.ofSupportFinite m hm, fun _ ↦ rfl,
+  refine ⟨Finsupp.ofSupportFinite m hm, fun x ↦ congrFun Finsupp.ofSupportFinite_coe x,
     ⟨holomorphicSectionSheafIsoDivisorSheaf σ (fun x ↦ ?_) (fun x ↦ ?_)⟩⟩
   · rw [meromorphicAt_def, ← preferredChartReading_eq_comp]
     exact (analyticAt_preferredChartReading (hσ x)).meromorphicAt
   · rw [meromorphicOrderAt_def, ← preferredChartReading_eq_comp,
       (analyticAt_preferredChartReading (hσ x)).meromorphicOrderAt_eq]
     have hfin := analyticOrderAt_preferredChartReading_ne_top_of_contMDiff hσ hne x
-    exact congrArg (ENat.map (Nat.cast : ℕ → ℤ)) (ENat.natCast_toNat hfin).symm
+    rw [Finsupp.ofSupportFinite_coe]
+    unfold m analyticOrderNatAt
+    exact (congrArg (ENat.map (Nat.cast : ℕ → ℤ)) (ENat.natCast_toNat hfin).symm).trans
+      (ENat.map_natCast _ _)
 
 end TauCeti.RiemannSurface
