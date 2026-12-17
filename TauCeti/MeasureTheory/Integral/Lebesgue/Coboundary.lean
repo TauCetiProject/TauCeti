@@ -32,7 +32,7 @@ namespace AEMeasurable
 
 /-- On a finite measure space, the positive and negative parts of the difference of two
 equidistributed observables have equal integrals. Both integrals can be infinite. -/
-theorem lintegral_sub_symm (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+theorem lintegral_ofReal_sub_symm (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (he : μ.map f = μ.map g) :
     ∫⁻ x, ENNReal.ofReal (f x - g x) ∂μ = ∫⁻ x, ENNReal.ofReal (g x - f x) ∂μ := by
   rw [TauCeti.lintegral_ofReal_sub_eq_lintegral_measure μ hg hf,
@@ -51,7 +51,7 @@ theorem lintegral_sub_symm (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
 
 /-- On a finite measure space, a constant plus the difference of two equidistributed functions
 has the same integral as the constant if the sum is nonnegative almost everywhere. -/
-theorem lintegral_add_sub_eq (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+theorem lintegral_ofReal_add_sub_eq (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (he : μ.map f = μ.map g) {c : ℝ}
     (hp : ∀ᵐ x ∂μ, 0 ≤ c + f x - g x) :
     ∫⁻ x, ENNReal.ofReal (c + f x - g x) ∂μ = ENNReal.ofReal c * μ univ := by
@@ -62,7 +62,7 @@ theorem lintegral_add_sub_eq (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     calc
       _ ≤ ∫⁻ x, ENNReal.ofReal (f x - g x) ∂μ := by
         exact lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (by linarith)
-      _ = ∫⁻ x, ENNReal.ofReal (g x - f x) ∂μ := lintegral_sub_symm hf hg he
+      _ = ∫⁻ x, ENNReal.ofReal (g x - f x) ∂μ := lintegral_ofReal_sub_symm hf hg he
       _ = 0 := by
         rw [← lintegral_zero (μ := μ)]
         apply lintegral_congr_ae
@@ -80,7 +80,7 @@ theorem lintegral_add_sub_eq (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
   have hfg : AEMeasurable (fun x ↦ ENNReal.ofReal (f x - g x)) μ :=
     (hf.sub hg).ennreal_ofReal
   rw [← lintegral_add_right' _ hgf, ← lintegral_const,
-    ← lintegral_sub_symm hf hg he, ← lintegral_add_right' _ hfg]
+    ← lintegral_ofReal_sub_symm hf hg he, ← lintegral_add_right' _ hfg]
   apply lintegral_congr_ae
   filter_upwards [hp] with x hx using ENNReal.ofReal_add_sub_balance hc hx
 
@@ -98,6 +98,6 @@ theorem lintegral_coboundary {ν : Measure X} [IsProbabilityMeasure ν] {T : X �
   have he : ν.map f = ν.map (f ∘ T) := by
     rw [← hf'.map_map_of_aemeasurable hT.aemeasurable, hT.map_eq]
   simpa only [measure_univ, mul_one, Function.comp_apply] using
-    hf.lintegral_add_sub_eq (hf.comp_quasiMeasurePreserving hT.quasiMeasurePreserving) he hp
+    hf.lintegral_ofReal_add_sub_eq (hf.comp_quasiMeasurePreserving hT.quasiMeasurePreserving) he hp
 
 end MeasureTheory.MeasurePreserving

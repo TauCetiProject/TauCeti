@@ -7,7 +7,6 @@ module
 
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
-import TauCeti.Probability.Kernel.CondDistrib
 
 /-!
 # Conditional measures and masses of labels

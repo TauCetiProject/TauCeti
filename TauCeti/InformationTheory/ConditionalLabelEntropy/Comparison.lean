@@ -107,9 +107,7 @@ theorem conditionalLabelEntropy_le_and_eq_iff [StandardBorelSpace Z] [Nonempty Z
     conditionalLabelEntropy μ b a ≤ ∫⁻ x, atomInformation (ν x (b ⁻¹' {b x})) ∂μ ∧
     (conditionalLabelEntropy μ b a = (∫⁻ x, atomInformation (ν x (b ⁻¹' {b x})) ∂μ) ↔
       ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map b = (ν x).map b) := by
-  have hne : ∀ᵐ x ∂μ, ν x (b ⁻¹' {b x}) ≠ 0 := by
-    filter_upwards [ae_lt_top' (measurable_atomInformation.comp hm).aemeasurable hfin] with x hx
-    exact mt atomInformation_eq_top_iff.mpr hx.ne
+  have hne := ae_ne_zero_of_lintegral_atomInformation_ne_top hm.aemeasurable hfin
   have hratio := lintegral_conditionalMass_ratio_le ha hb hν hconst hm
   rw [measure_univ] at hratio
   rw [conditionalLabelEntropy_eq_lintegral_mass ha hb,

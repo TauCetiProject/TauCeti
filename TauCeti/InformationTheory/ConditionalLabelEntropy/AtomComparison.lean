@@ -81,8 +81,16 @@ theorem atomInformation_add_one_le_and_eq_iff (hp : p ≠ 0) (hp1 : p ≤ 1) (q 
     (h₁.trans_lt hlt).trans_le le_add_self
   exact ⟨h.le, iff_of_false h.ne (hp1.trans_lt hq1).ne⟩
 
-variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
-  {P Q : X → ℝ≥0∞}
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {P Q : X → ℝ≥0∞}
+
+/-- A finite integral of information implies that the weights are nonzero
+almost everywhere. -/
+theorem ae_ne_zero_of_lintegral_atomInformation_ne_top (hQ : AEMeasurable Q μ)
+    (hfin : (∫⁻ x, atomInformation (Q x) ∂μ) ≠ ∞) : ∀ᵐ x ∂μ, Q x ≠ 0 := by
+  filter_upwards [ae_lt_top' (measurable_atomInformation.comp_aemeasurable hQ) hfin] with x hx
+  exact mt atomInformation_eq_top_iff.mpr hx.ne
+
+variable [IsProbabilityMeasure μ]
 
 /-- Integrated logarithm inequality. The comparison weights can leave
 some probability unassigned. If the mean information of `Q` is finite, equality
@@ -94,9 +102,7 @@ theorem lintegral_atomInformation_le_and_eq_iff
     (∫⁻ x, atomInformation (P x) ∂μ) ≤ (∫⁻ x, atomInformation (Q x) ∂μ) ∧
       ((∫⁻ x, atomInformation (P x) ∂μ) = (∫⁻ x, atomInformation (Q x) ∂μ) ↔ P =ᵐ[μ] Q) := by
   have hm : AEMeasurable (fun x ↦ Q x / P x) μ := hQ.div hP
-  have hQ0 : ∀ᵐ x ∂μ, Q x ≠ 0 := by
-    filter_upwards [ae_lt_top' (measurable_atomInformation.comp_aemeasurable hQ) hfin] with x hx
-    exact mt atomInformation_eq_top_iff.mpr hx.ne
+  have hQ0 := ae_ne_zero_of_lintegral_atomInformation_ne_top hQ hfin
   have hP0 : ∀ᵐ x ∂μ, P x ≠ 0 := by
     filter_upwards [hQ0, ae_lt_top' hm (ne_top_of_le_ne_top ENNReal.one_ne_top hr)]
       with x hx hrx
