@@ -31,9 +31,9 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
-* `TauCeti.twoRhoOn_congr_sign`, `TauCeti.lowestKType_congr_sign`,
-  `TauCeti.lowestKType_comp_of_injective`: `twoRhoOn` and the lowest `K`-type depend on a
-  signature only through its equality pattern, so they are unchanged by a sign relabelling.
+* `TauCeti.twoRhoOn_congr_sign`, `TauCeti.lowestKType_congr_sign`: `twoRhoOn` and the
+  lowest `K`-type depend on a signature only through its equality pattern, so they are
+  unchanged by a sign relabelling.
 
 ## Provenance
 
@@ -123,12 +123,5 @@ theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
     {s : n → α} {s' : n → β} (h : ∀ i j, s i = s j ↔ s' i = s' j) (l : n → ℤ) (a : n) :
     lowestKType s l a = lowestKType s' l a := by
   rw [lowestKType_def, lowestKType_def, twoRhoOn_congr_sign h]
-
-/-- The lowest `K`-type is unchanged by composing the signature with an injective
-relabelling. -/
-theorem lowestKType_comp_of_injective {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {f : α → β} (hf : Function.Injective f) (s : n → α) (l : n → ℤ) (a : n) :
-    lowestKType (f ∘ s) l a = lowestKType s l a :=
-  lowestKType_congr_sign (fun _i _j ↦ hf.eq_iff) l a
 
 end TauCeti

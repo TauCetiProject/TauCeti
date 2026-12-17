@@ -9,7 +9,6 @@ public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
-public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.RelativeWeight
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.Basic.Complex.Basic
@@ -273,9 +272,12 @@ private theorem layerRows_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
       have hne : fockRelWeight s t γ l (x : I) ≠ 0 :=
         hm.fockRelWeight_layerRow_ne_zero k u v x
       have hprod : ((s (x : I) * t (hm.layerCol k u v x) : ℤˣ) : ℤ) = 1 := by
-        rw [Int.units_eq_ite_of_decide_eq (hm.layerRow_sign x),
-          Int.units_eq_ite_of_decide_eq (hm.layerCol_spec k u v x).2, ← huv]
-        cases u <;> simp
+        have hbool : boolSign s (x : I) = boolSign t (hm.layerCol k u v x) :=
+          (hm.layerRow_sign x).trans (huv.trans (hm.layerCol_spec k u v x).2.symm)
+        have heq : s (x : I) = t (hm.layerCol k u v x) :=
+          Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hbool)
+        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
+        simp only [heq, ite_true]
       obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
         (hm.layerCol_spec k u v x).1 hne
         (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab))
@@ -336,9 +338,17 @@ private theorem layerRows_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
       have hne : fockRelWeight s t γ l (x : I) ≠ 0 :=
         hm.fockRelWeight_layerRow_ne_zero k u v x
       have hprod : ((s (x : I) * t (hm.layerCol k u v x) : ℤˣ) : ℤ) = -1 := by
-        rw [Int.units_eq_ite_of_decide_eq (hm.layerRow_sign x),
-          Int.units_eq_ite_of_decide_eq (hm.layerCol_spec k u v x).2]
-        cases u <;> cases v <;> simp_all
+        have hne : s (x : I) ≠ t (hm.layerCol k u v x) := by
+          intro h
+          apply huv
+          have hbool : boolSign s (x : I) = boolSign t (hm.layerCol k u v x) := by
+            rw [boolSign_apply, boolSign_apply, h]
+          exact (hm.layerRow_sign x).symm.trans
+            (hbool.trans (hm.layerCol_spec k u v x).2)
+        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
+        split_ifs with hcon
+        · exact absurd hcon hne
+        · rfl
       obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
         (hm.layerCol_spec k u v x).1 hne
         (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab.symm))
@@ -463,9 +473,12 @@ private theorem layerCols_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
       have hne : fockRelWeight t s γ' m (hm.layerCol k u v x) ≠ 0 :=
         hm.fockRelWeight_layerCol_ne_zero k u v x
       have hprod : ((t (hm.layerCol k u v x) * s (x : I) : ℤˣ) : ℤ) = 1 := by
-        rw [Int.units_eq_ite_of_decide_eq hspec,
-          Int.units_eq_ite_of_decide_eq (hm.layerRow_sign x), ← huv]
-        cases u <;> simp
+        have hbool : boolSign t (hm.layerCol k u v x) = boolSign s (x : I) :=
+          hspec.trans (huv.symm.trans (hm.layerRow_sign x).symm)
+        have heq : t (hm.layerCol k u v x) = s (x : I) :=
+          Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hbool)
+        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
+        simp only [heq, ite_true]
       obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
         hgap' (hm.layerCol_spec k u v x).1.symm hne
         (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab))
@@ -508,8 +521,16 @@ private theorem layerCols_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
       have hne : fockRelWeight t s γ' m (hm.layerCol k u v x) ≠ 0 :=
         hm.fockRelWeight_layerCol_ne_zero k u v x
       have hprod : ((t (hm.layerCol k u v x) * s (x : I) : ℤˣ) : ℤ) = -1 := by
-        rw [Int.units_eq_ite_of_decide_eq hspec, Int.units_eq_ite_of_decide_eq (hm.layerRow_sign x)]
-        cases v <;> cases u <;> simp_all
+        have hne : t (hm.layerCol k u v x) ≠ s (x : I) := by
+          intro h
+          apply huv
+          have hbool : boolSign t (hm.layerCol k u v x) = boolSign s (x : I) := by
+            rw [boolSign_apply, boolSign_apply, h]
+          exact (hm.layerRow_sign x).symm.trans (hbool.symm.trans hspec)
+        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
+        split_ifs with hcon
+        · exact absurd hcon hne
+        · rfl
       obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
         hgap' (hm.layerCol_spec k u v x).1.symm hne
         (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab.symm))
@@ -617,10 +638,12 @@ private theorem layerRows_sum_step (hm : IsMatching gap s t γ' γ l m)
           exact ⟨h1.symm, ⟨c₀, h_pair₀, h2.symm⟩, hk⟩
       have hval : (if boolSign s a = boolSign t c₀ then (1 : K) else -1) =
           ((fockRelWeight s t γ l a).sign : K) := by
-        have h1 : s a = if boolSign s a then 1 else -1 := Int.units_eq_ite_of_decide_eq rfl
-        have h2 : t c₀ = if boolSign t c₀ then 1 else -1 := Int.units_eq_ite_of_decide_eq rfl
-        rw [← h_sign₀, h1, h2]
-        cases hb1 : boolSign s a <;> cases hb2 : boolSign t c₀ <;> simp
+        have hprod : ((s a * t c₀ : ℤˣ) : ℤ) = if s a = t c₀ then 1 else -1 := by
+          rw [Units.val_mul, Int.units_coe_mul_eq_ite]
+        have hcond : (boolSign s a = boolSign t c₀) ↔ s a = t c₀ :=
+          decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq
+        rw [← h_sign₀, hprod]
+        by_cases h : s a = t c₀ <;> simp [h, hcond]
       rw [Finset.sum_eq_single (boolSign s a, boolSign t c₀)]
       -- Definitional: the index pair `(boolSign s a, boolSign t c₀)` projects to its two signs.
       · dsimp only
@@ -720,10 +743,15 @@ private theorem layerCols_sum_step (hm : IsMatching gap s t γ' γ l m)
         hm.layerCol_range_mem_iff k c h_pair₀ hk
       have hval : (if boolSign s r₀ = boolSign t c then (1 : K) else -1) =
           ((fockRelWeight t s γ' m c).sign : K) := by
-        have h1 : t c = if boolSign t c then 1 else -1 := Int.units_eq_ite_of_decide_eq rfl
-        have h2 : s r₀ = if boolSign s r₀ then 1 else -1 := Int.units_eq_ite_of_decide_eq rfl
-        rw [← h_sign₀, h1, h2]
-        cases hb1 : boolSign t c <;> cases hb2 : boolSign s r₀ <;> simp
+        have hprod : ((t c * s r₀ : ℤˣ) : ℤ) = if t c = s r₀ then 1 else -1 := by
+          rw [Units.val_mul, Int.units_coe_mul_eq_ite]
+        have hcond : (boolSign s r₀ = boolSign t c) ↔ s r₀ = t c :=
+          decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq
+        rw [← h_sign₀, hprod]
+        rcases eq_or_ne (s r₀) (t c) with h | h
+        · simp [h, hcond]
+        · have h' : t c ≠ s r₀ := fun hh => h hh.symm
+          simp [h, h', hcond]
       rw [Finset.sum_eq_single (boolSign s r₀, boolSign t c)]
       -- Definitional: the index pair `(boolSign s r₀, boolSign t c)` projects to its two signs.
       · dsimp only

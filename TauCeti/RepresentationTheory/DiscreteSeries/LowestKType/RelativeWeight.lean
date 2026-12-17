@@ -46,7 +46,7 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
 * `TauCeti.two_mul_fockRelWeight`, `TauCeti.DiscreteSeries.HasGap.two_mul_fockRelWeight`: twice
   the relative weight as the shifted entry plus sums of signs.
 * `TauCeti.DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq`: on rows of one sign, the
-  relative weight is antitone in `l`.
+  relative weight is monotone in `l`.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
 * `TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg`: when the gap is at least
@@ -119,7 +119,7 @@ theorem DiscreteSeries.HasGap.two_mul_fockRelWeight (hg : HasGap gap ε l) (r : 
       ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign - ∑ c, (ε r : ℤ) * ε' c :=
   TauCeti.two_mul_fockRelWeight hg.injective r (hg.parity r)
 
-/-- **The relative weight is antitone in `l` on rows of one sign.** For a `HasGap`
+/-- **The relative weight is monotone in `l` on rows of one sign.** For a `HasGap`
 parameter, if the rows `a` and `b` carry the same sign and `l b < l a`, then the relative
 weight at `b` is at most the relative weight at `a`: the lowest `K`-type is dominant. -/
 theorem DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq (hg : HasGap gap ε l)
