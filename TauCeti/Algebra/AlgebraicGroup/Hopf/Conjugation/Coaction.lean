@@ -153,7 +153,7 @@ theorem conjugationInvariants_def :
 `f ⊗ 1`. -/
 theorem mem_conjugationInvariants {f : H} :
     f ∈ conjugationInvariants R H ↔ conjugationCoactAlgHom R H f = f ⊗ₜ[R] 1 := by
-  letI := conjugationComoduleAlgebra (R := R) (H := H)
+  let := conjugationComoduleAlgebra (R := R) (H := H)
   rw [conjugationInvariants_def, ComoduleAlgebra.mem_coinvariants,
     conjugationComoduleAlgebra_coact_apply]
 

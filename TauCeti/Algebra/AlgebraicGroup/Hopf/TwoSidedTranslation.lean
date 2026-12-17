@@ -103,6 +103,7 @@ private theorem twoSidedTranslation_left :
   have ha (p : P) : a.ofConv p = 1 ⊗ₜ[R] φ₁ (antipode R p) := by
     simp only [a, WithConv.algHom_inv_def, ofConv_toConv, AlgHom.antipodeComp_apply,
       mapDomain_apply, AlgHom.comp_apply, includeRight_apply]
+    rfl
   have h :
       ((Algebra.TensorProduct.lmul' R).comp
         (Algebra.TensorProduct.map a.ofConv t.ofConv)).toLinearMap =
@@ -116,6 +117,7 @@ private theorem twoSidedTranslation_left :
   refine LinearMap.ext fun p ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Comodule.toLinearMap_leftRegularCoactAlgHom, Comodule.leftRegularCoact_apply]
+  rfl
 
 /-- Multiplication of the outer tensor factors implements the coalgebra map
 `p ⊗ q ↦ φ₁ p * φ₂ q` on the two acting factors. -/
@@ -135,7 +137,7 @@ private theorem twoSidedTranslation_tensor :
   have hb (p : P) : b.ofConv p = 1 ⊗ₜ[R] φ₂ p := by
     simp [b]
   have hm (p q : P) : m (p ⊗ₜ[R] q) = φ₁ p * φ₂ q := by
-    simp [m, Bialgebra.coe_mulBialgHom]
+    simp [m]
   have h :
       LinearMap.mul' R (P ⊗[R] B) ∘ₗ TensorProduct.map d b.ofConv.toLinearMap =
         TensorProduct.map LinearMap.id m.toLinearMap ∘ₗ
@@ -162,7 +164,7 @@ theorem twoSidedTranslationCoactAlgHom_toLinearMap :
       Comodule.corestrictCoact (M := P)
         ((Bialgebra.mulBialgHom R B).comp
           (Bialgebra.TensorProduct.map φ₁ φ₂)).toCoalgHom := by
-  letI := Comodule.biregular R P
+  let := Comodule.biregular R P
   apply toConv_injective
   rw [← ofConv_toConv (twoSidedTranslationCoactAlgHom φ₁ φ₂),
     toConv_twoSidedTranslationCoactAlgHom, AlgHom.toLinearMap_convMul,
@@ -191,7 +193,7 @@ noncomputable def twoSidedTranslationComoduleAlgebra : ComoduleAlgebra R B P := 
 theorem twoSidedTranslationComoduleAlgebra_coact_apply (a : P) :
     letI := twoSidedTranslationComoduleAlgebra φ₁ φ₂
     Comodule.coact (R := R) (C := B) a = twoSidedTranslationCoactAlgHom φ₁ φ₂ a := by
-  dsimp only [twoSidedTranslationComoduleAlgebra]
+  let := Comodule.biregular R P
   rw [IsRightComoduleAlgebra.toComoduleAlgebra_toComodule,
     Comodule.corestrict_coact]
   exact LinearMap.congr_fun (twoSidedTranslationCoactAlgHom_toLinearMap φ₁ φ₂).symm a
@@ -201,7 +203,7 @@ theorem twoSidedTranslationComoduleAlgebra_coact_apply (a : P) :
 theorem twoSidedTranslationComoduleAlgebra_coactAlgHom :
     letI := twoSidedTranslationComoduleAlgebra φ₁ φ₂
     ComoduleAlgebra.coactAlgHom R B P = twoSidedTranslationCoactAlgHom φ₁ φ₂ := by
-  letI := twoSidedTranslationComoduleAlgebra φ₁ φ₂
+  let := twoSidedTranslationComoduleAlgebra φ₁ φ₂
   refine AlgHom.ext fun a ↦ ?_
   rw [ComoduleAlgebra.coactAlgHom_apply,
     twoSidedTranslationComoduleAlgebra_coact_apply]
