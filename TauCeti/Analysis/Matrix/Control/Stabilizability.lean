@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.PositivelyStable
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Control.Hautus
 import TauCeti.LinearAlgebra.Matrix.Control.KalmanDecomposition
 import TauCeti.LinearAlgebra.Matrix.Control.Pole.Shifting
@@ -81,7 +81,7 @@ theorem exists_isHurwitz_add_mul_iff (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
     mulVec_surjective_iff_exists_right_inverse.mpr ⟨S.map φ, Q.map_mul_map_eq_one φ hQS⟩
   refine notMem_spectrum_of_mulVec_fromCols_surjective (D := A₂₂.map φ) hQ ?_ ?_
     (hrank μ h) ?_
-  · exact (TauCeti.gradedMatrix_map_mul_map_eq_map_mul_map hQA.symm φ).symm
+  · rw [← Matrix.map_mul, hQA, Matrix.map_mul]
   · rw [← Matrix.map_mul, hQB, Matrix.map_zero _ (map_zero _)]
   · rwa [mem_spectrum_iff_isRoot_charpoly, charpoly_map]
 
