@@ -163,7 +163,8 @@ variable (R H)
 /-- The Hochschild complex with the coefficients last, as a functor of the comodule. -/
 -- Exposed because the functor's objects must compute in the types of its component and
 -- homology comparisons, as for `Cohomology.cochainComplexFunctor`.
-@[expose] noncomputable def cochainComplexFunctor :
+@[expose, simps! obj]
+noncomputable def cochainComplexFunctor :
     ComoduleCat.{u, v, v} R H ⥤ CochainComplex (ModuleCat.{v} R) ℕ :=
   (Cohomology.cochainComplexFunctor R H).copyObj
     (fun M ↦ hochschildCoefficientLastComplex.{u, v, v} R H M)
