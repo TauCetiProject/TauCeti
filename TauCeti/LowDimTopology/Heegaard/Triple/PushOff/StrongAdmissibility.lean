@@ -28,10 +28,12 @@ the Euler characteristics `Sum.elim χ 1`.
 
 * **Periodic domains of `H`.** A domain `D` of `H` read in the triple
   (`TauCeti.HeegaardRegionSystem.pushOffAlphaBetaRegion`) has the point measure of `D` at every
-  point of `α ∩ β`. At a point of `α ∩ γ` or of `β ∩ γ` all four corners lie in the two regions
-  of `H` on either side of an arc of `β`, so the point measures there and the Euler
-  characteristics of the thin pieces cancel, and the Euler measure of `D` read in the triple is
-  that of `D` (`TauCeti.HeegaardRegionSystem.eulerMeasure_comp_pushOffAlphaBetaRegion`).
+  point of `α ∩ β`. At the copy `q'` in `α ∩ γ` of a point `q` the four corners lie in the
+  regions of `H` to the right of the `β`-arcs ending and starting at `q`, and at a point of
+  `β ∩ γ` on `βⱼ` they lie in the two regions of `H` on either side of the `β`-arc starting at
+  `pⱼ`. So the point measures there and the Euler characteristics of the thin pieces cancel, and
+  the Euler measure of `D` read in the triple is that of `D`
+  (`TauCeti.HeegaardRegionSystem.eulerMeasure_comp_pushOffAlphaBetaRegion`).
 * **Thin annuli.** A sum `Q` of thin annuli has point measure half its coefficient at the points
   of `α ∩ β` and of `α ∩ γ` on the curve, and zero at the points of `β ∩ γ`, where the bigon of the
   finger cancels the strip. So its Euler measure vanishes
@@ -46,10 +48,11 @@ the Euler characteristics `Sum.elim χ 1`.
   a nonzero sum of thin annuli, of index zero, with multiplicity `cⱼ` on the piece after `θⱼ¹` and
   `-cⱼ` on the bigon. So the push-off triple is strongly admissible at `E` exactly when `H` is
   strongly admissible at `x` (`TauCeti.HeegaardRegionSystem.stronglyAdmissible_pushOffTriple_iff`).
-  Then the nonnegative triangle domains of each Maslov index in the class of `E`, up to copies of
-  the whole surface, are finitely many
-  (`StronglyAdmissible.finite_setOf_nonneg_sub_mem_maslovIndex_eq` in the namespace
-  `TauCeti.HeegaardTripleRegionSystem`).
+  When the Euler characteristics `Sum.elim χ 1` satisfy the closed-surface identity `hχ` of
+  `StronglyAdmissible.finite_setOf_nonneg_sub_mem_maslovIndex_eq` (in the namespace
+  `TauCeti.HeegaardTripleRegionSystem`), that lemma then makes the nonnegative triangle domains
+  of each Maslov index in the class of `E`, up to copies of the whole surface, finitely many;
+  this file does not prove that identity for the push-off triple.
 
 ## Main results
 
