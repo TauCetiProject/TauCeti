@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
@@ -232,6 +233,42 @@ theorem mapHomFunctor_obj (a b : D) (m : LooseHom a b) :
 @[simp]
 theorem mapHomFunctor_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
     (F.mapHomFunctor a b).map α = F.mapGlobular α := (rfl)
+
+/-- Under `LooseArrow.looseHomToFiber`, the fiber functor induced by `F.mapLooseArrow` over
+`(a, b)` agrees strictly with `F.mapHomFunctor a b`. -/
+theorem looseHomToFiber_comp_mapSquare (a b : D) :
+    LooseArrow.looseHomToFiber a b ⋙
+        Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b) =
+      F.mapHomFunctor a b ⋙ LooseArrow.looseHomToFiber (F.obj a) (F.obj b) := by
+  refine Functor.hext (fun _ => rfl) fun {m n} α => heq_of_eq (Functor.Fiber.hom_ext ?_)
+  rw [Functor.comp_map, Functor.comp_map, Functor.Fiber.fiberInclusion_map_mapSquare_map]
+  exact LooseArrow.Hom.ext (F.map_id a) (F.map_id b) <|
+    (Cell.cast_eq_iff_heq _ _ _ _).mpr <|
+      (Cell.cast_heq (F.mapCell α) _ _).symm.trans (heq_of_eq (F.mapGlobular_def α).symm)
+
+/-- The induced fiber functor of `F.mapLooseArrow` over `(a, b)` is an equivalence iff
+`F.mapHomFunctor a b` is an equivalence. -/
+theorem isEquivalence_mapSquare_iff_mapHomFunctor (a b : D) :
+    (Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b)).IsEquivalence ↔
+      (F.mapHomFunctor a b).IsEquivalence := by
+  have h1 : (LooseArrow.looseHomToFiber a b).IsEquivalence := by
+    rw [← LooseArrow.fiberEquivLooseHom_inverse a b]
+    exact (LooseArrow.fiberEquivLooseHom a b).isEquivalence_inverse
+  have h2 : (LooseArrow.looseHomToFiber (F.obj a) (F.obj b)).IsEquivalence := by
+    rw [← LooseArrow.fiberEquivLooseHom_inverse (F.obj a) (F.obj b)]
+    exact (LooseArrow.fiberEquivLooseHom (F.obj a) (F.obj b)).isEquivalence_inverse
+  constructor
+  · intro _
+    have : (F.mapHomFunctor a b ⋙ LooseArrow.looseHomToFiber (F.obj a) (F.obj b)).IsEquivalence :=
+      (F.looseHomToFiber_comp_mapSquare a b) ▸ inferInstance
+    exact Functor.isEquivalence_of_comp_right (F.mapHomFunctor a b)
+      (LooseArrow.looseHomToFiber (F.obj a) (F.obj b))
+  · intro _
+    have : (LooseArrow.looseHomToFiber a b ⋙
+        Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b)).IsEquivalence :=
+      (F.looseHomToFiber_comp_mapSquare a b).symm ▸ inferInstance
+    exact Functor.isEquivalence_of_comp_left (LooseArrow.looseHomToFiber a b)
+      (Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b))
 
 /-- A prelax double functor preserves invertible cells. -/
 def mapCellIso {a b c d : D} {m : Loose a b} {n : Loose c d} {e₁ : a ≅ c} {e₂ : b ≅ d}

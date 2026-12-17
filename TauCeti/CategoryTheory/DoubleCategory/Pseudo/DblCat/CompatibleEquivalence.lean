@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic
 import TauCeti.CategoryTheory.Adjunction.HEq
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
@@ -668,4 +669,265 @@ theorem exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences (F : D ⟶
   ⟨fun ⟨e, he⟩ => ⟨he ▸ e.toCompatibleEquivalences⟩,
     fun ⟨C⟩ => ⟨C.toEquivalence, C.toEquivalence_hom⟩⟩
 
+namespace CompatibleEquivalences
+
+private theorem proj_unitIso_hom {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse)
+    (hunit : ∀ X : LooseArrow D,
+      P.map (C.looseArrow.unitIso.hom.app X) ≍ C.tight.unitIso.hom.app (P.obj X))
+    (X : LooseArrow D) :
+    P.map (C.looseArrow.unitIso.hom.app X) ≫
+        eqToHom ((Functor.congr_obj hinv (C.looseArrow.functor.obj X)).trans
+          (congrArg C.tight.inverse.obj (Functor.congr_obj
+            (C.looseArrow_functor_comp_proj P Q hF) X))) =
+      C.tight.unitIso.hom.app (P.obj X) := by
+  have hx : P.obj (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
+      C.tight.inverse.obj (C.tight.functor.obj (P.obj X)) :=
+    (Functor.congr_obj hinv (C.looseArrow.functor.obj X)).trans
+      (congrArg C.tight.inverse.obj (Functor.congr_obj
+        (C.looseArrow_functor_comp_proj P Q hF) X))
+  have h' := (conj_eqToHom_iff_heq' (C.tight.unitIso.hom.app (P.obj X))
+    (P.map (C.looseArrow.unitIso.hom.app X)) rfl hx).mpr (hunit X).symm
+  simpa using h'.symm
+
+private theorem proj_counitIso_hom {F : D ⟶ E} (C : CompatibleEquivalences F)
+    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
+    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse)
+    (hcounit : ∀ Y : LooseArrow E,
+      Q.map (C.looseArrow.counitIso.hom.app Y) ≍ C.tight.counitIso.hom.app (Q.obj Y))
+    (Y : LooseArrow E) :
+    eqToHom ((Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF)
+          (C.looseArrow.inverse.obj Y)).trans
+        (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))) ≫
+        C.tight.counitIso.hom.app (Q.obj Y) =
+      Q.map (C.looseArrow.counitIso.hom.app Y) := by
+  have hx : Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
+      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
+    (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF)
+      (C.looseArrow.inverse.obj Y)).trans
+      (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
+  have h' := (conj_eqToHom_iff_heq' _ _ hx rfl).mpr (hcounit Y)
+  simpa using h'.symm
+
+private theorem toFiberCompatibleEquivalence_inverse_comp {F : D ⟶ E}
+    (C : CompatibleEquivalences F) :
+    C.looseArrow.inverse ⋙ PseudoDoubleCategory.srcTgt D =
+      PseudoDoubleCategory.srcTgt E ⋙ (C.tight.prod C.tight).inverse := by
+  refine CategoryTheory.Functor.ext
+      (fun Y : LooseArrow E => _root_.Prod.ext (Functor.congr_obj C.inverse_src Y)
+        (Functor.congr_obj C.inverse_tgt Y))
+      fun {Y₁ Y₂} g => CategoryTheory.Prod.hom_ext ?_ ?_
+  · rw [← CategoryTheory.Prod.fst_map (C := D) (D := D),
+      ← CategoryTheory.Prod.fst_map (C := D) (D := D)]
+    simp only [Functor.map_comp]
+    simp only [Functor.comp_map, CategoryTheory.Prod.fst_map,
+      CategoryTheory.eqToHom_fst, Functor.prod_map, Equivalence.prod_inverse]
+    exact Functor.congr_hom C.inverse_src g
+  · rw [← CategoryTheory.Prod.snd_map (C := D) (D := D),
+      ← CategoryTheory.Prod.snd_map (C := D) (D := D)]
+    simp only [Functor.map_comp]
+    simp only [Functor.comp_map, CategoryTheory.Prod.snd_map,
+      CategoryTheory.eqToHom_snd, Functor.prod_map, Equivalence.prod_inverse]
+    exact Functor.congr_hom C.inverse_tgt g
+
+private theorem toFiberCompatibleEquivalence_unit_isHomLift {F : D ⟶ E}
+    (C : CompatibleEquivalences F) (X : LooseArrow D) :
+    (PseudoDoubleCategory.srcTgt D).IsHomLift
+      ((C.tight.prod C.tight).unit.app ((PseudoDoubleCategory.srcTgt D).obj X))
+      (C.looseArrow.unit.app X) := by
+  have hx₁ :
+      ((PseudoDoubleCategory.srcTgt D).obj
+        ((C.looseArrow.functor ⋙ C.looseArrow.inverse).obj X)).1 =
+      (((C.tight.prod C.tight).functor ⋙ (C.tight.prod C.tight).inverse).obj
+        ((PseudoDoubleCategory.srcTgt D).obj X)).1 :=
+    (Functor.congr_obj C.inverse_src (C.looseArrow.functor.obj X)).trans
+      (congrArg C.tight.inverse.obj (Functor.congr_obj
+        (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src) X))
+  have hx₂ :
+      ((PseudoDoubleCategory.srcTgt D).obj
+        ((C.looseArrow.functor ⋙ C.looseArrow.inverse).obj X)).2 =
+      (((C.tight.prod C.tight).functor ⋙ (C.tight.prod C.tight).inverse).obj
+        ((PseudoDoubleCategory.srcTgt D).obj X)).2 :=
+    (Functor.congr_obj C.inverse_tgt (C.looseArrow.functor.obj X)).trans
+      (congrArg C.tight.inverse.obj (Functor.congr_obj
+        (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt) X))
+  refine IsHomLift.of_commsq (PseudoDoubleCategory.srcTgt D) _ _ rfl
+    (_root_.Prod.ext hx₁ hx₂) ?_
+  refine CategoryTheory.Prod.hom_ext ?_ ?_
+  · rw [← CategoryTheory.Prod.fst_map (C := D) (D := D),
+      ← CategoryTheory.Prod.fst_map (C := D) (D := D)]
+    simp only [Functor.map_comp]
+    simp only [CategoryTheory.Prod.fst_map, CategoryTheory.eqToHom_fst,
+      CategoryTheory.eqToHom_refl, CategoryTheory.prod_id_fst, Functor.id_obj,
+      CategoryTheory.Equivalence.unit, CategoryTheory.Equivalence.prod_unitIso,
+      CategoryTheory.NatIso.prod_hom, CategoryTheory.NatTrans.prod_app_fst]
+    exact (C.proj_unitIso_hom (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
+      F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src C.inverse_src C.unitIso_hom_left X).trans
+      (Category.id_comp _).symm
+  · rw [← CategoryTheory.Prod.snd_map (C := D) (D := D),
+      ← CategoryTheory.Prod.snd_map (C := D) (D := D)]
+    simp only [Functor.map_comp]
+    simp only [CategoryTheory.Prod.snd_map, CategoryTheory.eqToHom_snd,
+      CategoryTheory.eqToHom_refl, CategoryTheory.prod_id_snd, Functor.id_obj,
+      CategoryTheory.Equivalence.unit, CategoryTheory.Equivalence.prod_unitIso,
+      CategoryTheory.NatIso.prod_hom, CategoryTheory.NatTrans.prod_app_snd]
+    exact (C.proj_unitIso_hom (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
+      F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt C.inverse_tgt C.unitIso_hom_right X).trans
+      (Category.id_comp _).symm
+
+private theorem toFiberCompatibleEquivalence_counit_isHomLift {F : D ⟶ E}
+    (C : CompatibleEquivalences F) (Y : LooseArrow E) :
+    (PseudoDoubleCategory.srcTgt E).IsHomLift
+      ((C.tight.prod C.tight).counit.app ((PseudoDoubleCategory.srcTgt E).obj Y))
+      (C.looseArrow.counit.app Y) := by
+  have hx₁ :
+      ((PseudoDoubleCategory.srcTgt E).obj
+        ((C.looseArrow.inverse ⋙ C.looseArrow.functor).obj Y)).1 =
+      (((C.tight.prod C.tight).inverse ⋙ (C.tight.prod C.tight).functor).obj
+        ((PseudoDoubleCategory.srcTgt E).obj Y)).1 :=
+    (Functor.congr_obj (C.looseArrow_functor_comp_proj _ _
+        F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src) (C.looseArrow.inverse.obj Y)).trans
+      (congrArg C.tight.functor.obj (Functor.congr_obj C.inverse_src Y))
+  have hx₂ :
+      ((PseudoDoubleCategory.srcTgt E).obj
+        ((C.looseArrow.inverse ⋙ C.looseArrow.functor).obj Y)).2 =
+      (((C.tight.prod C.tight).inverse ⋙ (C.tight.prod C.tight).functor).obj
+        ((PseudoDoubleCategory.srcTgt E).obj Y)).2 :=
+    (Functor.congr_obj (C.looseArrow_functor_comp_proj _ _
+        F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt) (C.looseArrow.inverse.obj Y)).trans
+      (congrArg C.tight.functor.obj (Functor.congr_obj C.inverse_tgt Y))
+  refine IsHomLift.of_commsq (PseudoDoubleCategory.srcTgt E) _ _ (_root_.Prod.ext hx₁ hx₂)
+    rfl ?_
+  refine CategoryTheory.Prod.hom_ext ?_ ?_
+  · rw [← CategoryTheory.Prod.fst_map (C := E) (D := E),
+      ← CategoryTheory.Prod.fst_map (C := E) (D := E)]
+    simp only [Functor.map_comp]
+    simp only [CategoryTheory.Prod.fst_map, CategoryTheory.eqToHom_fst,
+      CategoryTheory.eqToHom_refl, CategoryTheory.prod_id_fst, Functor.id_obj,
+      CategoryTheory.Equivalence.counit, CategoryTheory.Equivalence.prod_counitIso,
+      CategoryTheory.NatIso.prod_hom, CategoryTheory.NatTrans.prod_app_fst]
+    exact (Category.comp_id _).trans
+      (C.proj_counitIso_hom (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
+        F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src C.inverse_src
+        C.counitIso_hom_left Y).symm
+  · rw [← CategoryTheory.Prod.snd_map (C := E) (D := E),
+      ← CategoryTheory.Prod.snd_map (C := E) (D := E)]
+    simp only [Functor.map_comp]
+    simp only [CategoryTheory.Prod.snd_map, CategoryTheory.eqToHom_snd,
+      CategoryTheory.eqToHom_refl, CategoryTheory.prod_id_snd, Functor.id_obj,
+      CategoryTheory.Equivalence.counit, CategoryTheory.Equivalence.prod_counitIso,
+      CategoryTheory.NatIso.prod_hom, CategoryTheory.NatTrans.prod_app_snd]
+    exact (Category.comp_id _).trans
+      (C.proj_counitIso_hom (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
+        F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt C.inverse_tgt
+        C.counitIso_hom_right Y).symm
+
+/-- View `DblCat.CompatibleEquivalences` as a `Functor.CompatibleEquivalence` between the
+source–target functors over `C.tight.prod C.tight`. -/
+-- Exposed so `.equiv` reduces definitionally in downstream compatibility statements.
+@[expose]
+def toFiberCompatibleEquivalence {F : D ⟶ E} (C : CompatibleEquivalences F) :
+    Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D) (PseudoDoubleCategory.srcTgt E)
+      (C.tight.prod C.tight) where
+  equiv := C.looseArrow
+  functor_comp := by
+    rw [C.looseArrow_functor, Equivalence.prod_functor, C.tight_functor]
+    exact F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt
+  inverse_comp := by exact toFiberCompatibleEquivalence_inverse_comp C
+  unit_isHomLift := by exact toFiberCompatibleEquivalence_unit_isHomLift C
+  counit_isHomLift := by exact toFiberCompatibleEquivalence_counit_isHomLift C
+
+@[simp]
+theorem toFiberCompatibleEquivalence_equiv {F : D ⟶ E} (C : CompatibleEquivalences F) :
+    C.toFiberCompatibleEquivalence.equiv = C.looseArrow :=
+  (rfl)
+
+end CompatibleEquivalences
+
 end TauCeti.DblCat
+
+namespace CategoryTheory.Functor.CompatibleEquivalence
+
+open TauCeti TauCeti.DblCat
+
+variable {D E : DblCat.{u, v, w, x}} {F : D ⟶ E} {e₀ : CategoryTheory.Equivalence D E}
+
+/-- Reassemble a `DblCat.CompatibleEquivalences F` from a `Functor.CompatibleEquivalence` between
+the source–target functors over a product equivalence `e₀.prod e₀`. -/
+-- Exposed so `.tight` and `.looseArrow` reduce definitionally in round-trip simp lemmas.
+@[expose]
+def toDblCatCompatibleEquivalences
+    (e : CompatibleEquivalence (PseudoDoubleCategory.srcTgt D) (PseudoDoubleCategory.srcTgt E)
+      (e₀.prod e₀))
+    (h₀ : e₀.functor = F.toFunctor)
+    (h₁ : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    CompatibleEquivalences F where
+  tight := e₀
+  looseArrow := e.equiv
+  tight_functor := h₀
+  looseArrow_functor := h₁
+  inverse_src := congrArg (· ⋙ CategoryTheory.Prod.fst D D) e.inverse_comp
+  inverse_tgt := congrArg (· ⋙ CategoryTheory.Prod.snd D D) e.inverse_comp
+  unitIso_hom_left X := by
+    have := e.unit_isHomLift X
+    have hfac := (CategoryTheory.Prod.fst D D).congr_map
+      (IsHomLift.fac (PseudoDoubleCategory.srcTgt D)
+        ((e₀.prod e₀).unit.app ((PseudoDoubleCategory.srcTgt D).obj X)) (e.equiv.unit.app X))
+    simp only [Functor.map_comp] at hfac
+    simp only [CategoryTheory.Prod.fst_map, CategoryTheory.eqToHom_fst,
+      CategoryTheory.Equivalence.unit, CategoryTheory.Equivalence.prod_unitIso,
+      CategoryTheory.NatIso.prod_hom, CategoryTheory.NatTrans.prod_app_fst] at hfac
+    dsimp only [PseudoDoubleCategory.srcTgt] at hfac
+    exact ((conj_eqToHom_iff_heq' (e₀.unitIso.hom.app X.src)
+      (e.equiv.unitIso.hom.app X).left _ _).mp hfac).symm
+  unitIso_hom_right X := by
+    have := e.unit_isHomLift X
+    have hfac := (CategoryTheory.Prod.snd D D).congr_map
+      (IsHomLift.fac (PseudoDoubleCategory.srcTgt D)
+        ((e₀.prod e₀).unit.app ((PseudoDoubleCategory.srcTgt D).obj X)) (e.equiv.unit.app X))
+    simp only [Functor.map_comp] at hfac
+    simp only [CategoryTheory.Prod.snd_map, CategoryTheory.eqToHom_snd,
+      CategoryTheory.Equivalence.unit, CategoryTheory.Equivalence.prod_unitIso,
+      CategoryTheory.NatIso.prod_hom, CategoryTheory.NatTrans.prod_app_snd] at hfac
+    dsimp only [PseudoDoubleCategory.srcTgt] at hfac
+    exact ((conj_eqToHom_iff_heq' (e₀.unitIso.hom.app X.tgt)
+      (e.equiv.unitIso.hom.app X).right _ _).mp hfac).symm
+
+@[simp]
+theorem toDblCatCompatibleEquivalences_tight
+    (e : CompatibleEquivalence (PseudoDoubleCategory.srcTgt D) (PseudoDoubleCategory.srcTgt E)
+      (e₀.prod e₀))
+    (h₀ : e₀.functor = F.toFunctor)
+    (h₁ : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    (e.toDblCatCompatibleEquivalences h₀ h₁).tight = e₀ :=
+  (rfl)
+
+@[simp]
+theorem toDblCatCompatibleEquivalences_looseArrow
+    (e : CompatibleEquivalence (PseudoDoubleCategory.srcTgt D) (PseudoDoubleCategory.srcTgt E)
+      (e₀.prod e₀))
+    (h₀ : e₀.functor = F.toFunctor)
+    (h₁ : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    (e.toDblCatCompatibleEquivalences h₀ h₁).looseArrow = e.equiv :=
+  (rfl)
+
+@[simp]
+theorem toDblCatCompatibleEquivalences_toFiberCompatibleEquivalence
+    (C : CompatibleEquivalences F) :
+    C.toFiberCompatibleEquivalence.toDblCatCompatibleEquivalences
+        C.tight_functor C.looseArrow_functor = C :=
+  CompatibleEquivalences.ext rfl rfl
+
+@[simp]
+theorem toFiberCompatibleEquivalence_toDblCatCompatibleEquivalences
+    (e : CompatibleEquivalence (PseudoDoubleCategory.srcTgt D) (PseudoDoubleCategory.srcTgt E)
+      (e₀.prod e₀))
+    (h₀ : e₀.functor = F.toFunctor)
+    (h₁ : e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow) :
+    (e.toDblCatCompatibleEquivalences h₀ h₁).toFiberCompatibleEquivalence = e := by
+  ext <;> rfl
+
+end CategoryTheory.Functor.CompatibleEquivalence
