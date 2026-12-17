@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.BoundedCoefficients
 import Mathlib.Analysis.Complex.LocallyUniformLimit
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.FieldTheory.IsAlgClosed.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.PolynomialRoots
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 
@@ -51,8 +50,8 @@ which is pure of weight `0`, the partial L-function is the Riemann zeta function
 product diverges at `s = 1`.
 
 The definition takes the polynomials as a family of complex polynomials indexed by all finite
-places; only their values off `S` enter. A compatible system supplies this family after applying
-`ι` to its Frobenius polynomials.
+places; only their values off `S` enter (`TauCeti.LFunctions.partialLFunction_congr`). A compatible
+system supplies this family after applying `ι` to its Frobenius polynomials.
 
 ## Main definitions
 
@@ -66,12 +65,22 @@ places; only their values off `S` enter. A compatible system supplies this famil
 * `TauCeti.LFunctions.partialLFunction_ne_zero`: nonvanishing on `Re s > 1 + w/2`.
 * `TauCeti.LFunctions.differentiableOn_partialLFunction` and
   `TauCeti.LFunctions.analyticOnNhd_partialLFunction`: holomorphy on `Re s > 1 + w/2`.
+* `TauCeti.LFunctions.partialLFunction_congr`: the partial L-function depends only on the
+  polynomials `Q_v` with `v ∉ S`.
 * `TauCeti.LFunctions.partialLFunction_C_mul_comp_C_mul_X`: dividing the roots of every `Q_v`
   by `q_v ^ k` shifts the partial L-function by `k`.
 * `TauCeti.LFunctions.partialLFunction_one_X_sub_C`: in rank one, `Q_v = X - a_v` gives
   `TauCeti.primeEulerProduct` of the coefficients `a_v`, set to zero on `S`; for a completely
   multiplicative `χ` with `|χ| ≤ 1` and `a_v = χ(v)`, `S = ∅`, this is the Dirichlet series
   `∑_I χ(I) N(I) ^ (-s)` (`TauCeti.LFunctions.hasSum_partialLFunction_one_X_sub_C`).
+
+## Provenance
+
+The convergence argument (the bounds for the local factors, the exponential form and the
+nonvanishing) is adapted from the rank-one case `TauCeti.primeEulerProduct` in
+`TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.BoundedCoefficients`, which is itself
+adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
+PBC), file `src/Lib/ClassField/HeckeL/EulerProduct.lean`.
 
 ## References
 
@@ -107,70 +116,14 @@ theorem partialLFunction_def (n : ℕ) (Q : HeightOneSpectrum (𝓞 F) → ℂ[X
       (Q v).eval ((Ideal.absNorm v.val.asIdeal : ℂ) ^ s) := by
   rw [partialLFunction]
 
-/-! ### The local factors -/
-
-/-- The factor of a monic complex polynomial `Q` of degree `n` at `T ≠ 0` in exponential form:
-if `1 - α / T ≠ 0` for every root `α`, then `T ^ n / Q(T) = ∏_α (1 - α / T)⁻¹`, which is
-`exp (∑_α -log (1 - α / T))`, the roots counted with multiplicity. -/
-private theorem pow_div_eval_eq_exp {Q : ℂ[X]} {n : ℕ} (hQ : Q.Monic) (hn : Q.natDegree = n)
-    {T : ℂ} (hT : T ≠ 0) (hroots : ∀ α ∈ Q.roots, 1 - α / T ≠ 0) :
-    T ^ n / Q.eval T = exp (Q.roots.map fun α ↦ -log (1 - α / T)).sum := by
-  have hcard : Multiset.card Q.roots = n := IsAlgClosed.card_roots_eq_natDegree.trans hn
-  -- `Q = ∏_α (X - α)` and `T ^ n = ∏_α T`, so the factor is `∏_α T / (T - α)`.
-  conv_lhs => rw [← prod_multiset_X_sub_C_of_monic_of_roots_card_eq hQ
-    (IsAlgClosed.card_roots_eq_natDegree), eval_multiset_prod, Multiset.map_map]
-  rw [← hcard, ← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_div,
-    exp_multiset_sum, Multiset.map_map]
-  refine congrArg Multiset.prod (Multiset.map_congr rfl fun α hα ↦ ?_)
-  simp only [Function.comp_apply, eval_sub, eval_X, eval_C]
-  rw [exp_neg, exp_log (hroots α hα), one_sub_div hT, inv_div]
-
-variable {w σ : ℝ} {α s : ℂ}
-
-/-- A root `α` with `|α| ≤ q_v ^ (w/2)` gives a ratio `α q_v ^ (-s)` of modulus at most
-`q_v ^ (-(σ - w/2))` whenever `σ ≤ Re s`. -/
-private theorem norm_div_absNorm_cpow_le (v : HeightOneSpectrum (𝓞 F))
-    (hα : ‖α‖ ≤ (Ideal.absNorm v.asIdeal : ℝ) ^ (w / 2)) (hσ : σ ≤ s.re) :
-    ‖α / (Ideal.absNorm v.asIdeal : ℂ) ^ s‖ ≤ (Ideal.absNorm v.asIdeal : ℝ) ^ (-(σ - w / 2)) := by
-  have hq : (1 : ℝ) ≤ Ideal.absNorm v.asIdeal := one_le_two.trans (two_le_absNorm_asIdeal_real v)
-  rw [v.norm_div_absNorm_cpow]
-  calc ‖α‖ * (Ideal.absNorm v.asIdeal : ℝ) ^ (-s.re)
-      ≤ (Ideal.absNorm v.asIdeal : ℝ) ^ (w / 2) * (Ideal.absNorm v.asIdeal : ℝ) ^ (-s.re) := by
-        gcongr
-    _ = (Ideal.absNorm v.asIdeal : ℝ) ^ (w / 2 + -s.re) :=
-        (Real.rpow_add (by positivity) _ _).symm
-    _ ≤ (Ideal.absNorm v.asIdeal : ℝ) ^ (-(σ - w / 2)) :=
-        Real.rpow_le_rpow_of_exponent_le hq (by linarith)
-
-/-- For `1 + w/2 ≤ σ ≤ Re s`, the logarithm of a factor `(1 - α q_v ^ (-s))⁻¹` with
-`|α| ≤ q_v ^ (w/2)` has modulus at most `3/2 q_v ^ (-(σ - w/2))`. -/
-private theorem norm_neg_log_one_sub_div_absNorm_cpow_le (v : HeightOneSpectrum (𝓞 F))
-    (hα : ‖α‖ ≤ (Ideal.absNorm v.asIdeal : ℝ) ^ (w / 2)) (hwσ : 1 + w / 2 ≤ σ) (hσ : σ ≤ s.re) :
-    ‖-log (1 - α / (Ideal.absNorm v.asIdeal : ℂ) ^ s)‖ ≤
-      3 / 2 * (Ideal.absNorm v.asIdeal : ℝ) ^ (-(σ - w / 2)) := by
-  have hle := norm_div_absNorm_cpow_le v hα hσ
-  have hhalf : ‖α / (Ideal.absNorm v.asIdeal : ℂ) ^ s‖ ≤ 1 / 2 :=
-    hle.trans (Real.rpow_neg_le_half (two_le_absNorm_asIdeal_real v) (by linarith))
-  rw [norm_neg, sub_eq_add_neg]
-  refine (norm_log_one_add_half_le_self (by rwa [norm_neg])).trans ?_
-  rw [norm_neg]
-  gcongr
-
-/-- For `Re s ≥ 1 + w/2`, a factor `1 - α q_v ^ (-s)` with `|α| ≤ q_v ^ (w/2)` lies in the slit
-plane: the ratio has modulus at most `1/2`. -/
-private theorem one_sub_div_absNorm_cpow_mem_slitPlane (v : HeightOneSpectrum (𝓞 F))
-    (hα : ‖α‖ ≤ (Ideal.absNorm v.asIdeal : ℝ) ^ (w / 2)) (hs : 1 + w / 2 ≤ s.re) :
-    1 - α / (Ideal.absNorm v.asIdeal : ℂ) ^ s ∈ slitPlane := by
-  have hhalf : ‖α / (Ideal.absNorm v.asIdeal : ℂ) ^ s‖ ≤ 1 / 2 :=
-    (norm_div_absNorm_cpow_le v hα le_rfl).trans
-      (Real.rpow_neg_le_half (two_le_absNorm_asIdeal_real v) (by linarith))
-  rw [sub_eq_add_neg]
-  exact mem_slitPlane_of_norm_lt_one (by rw [norm_neg]; linarith)
-
-/-- The norm power `q_v ^ s` never vanishes, since `q_v ≠ 0`. -/
-private theorem absNorm_cpow_ne_zero (v : HeightOneSpectrum (𝓞 F)) (s : ℂ) :
-    (Ideal.absNorm v.asIdeal : ℂ) ^ s ≠ 0 :=
-  cpow_ne_zero_iff.mpr (Or.inl v.natCast_absNorm_ne_zero)
+/-- **Only the polynomials off `S` matter**: two families that agree at every `v ∉ S` have the same
+partial L-function. -/
+theorem partialLFunction_congr (n : ℕ) {Q Q' : HeightOneSpectrum (𝓞 F) → ℂ[X]}
+    {S : Set (HeightOneSpectrum (𝓞 F))} (h : ∀ v ∉ S, Q v = Q' v) :
+    partialLFunction n Q S = partialLFunction n Q' S := by
+  funext s
+  rw [partialLFunction_def, partialLFunction_def]
+  exact tprod_congr fun v ↦ by rw [h v v.property]
 
 /-! ### Twisting by powers of the norm -/
 
@@ -204,7 +157,7 @@ theorem partialLFunction_one_X_sub_C (a : HeightOneSpectrum (𝓞 F) → ℂ)
     (X - C (a v)).eval ((Ideal.absNorm v.asIdeal : ℂ) ^ s)).trans (tprod_congr fun v ↦ ?_)
   by_cases hv : v ∈ Sᶜ
   · rw [Set.mulIndicator_of_mem hv, Set.indicator_of_mem hv, pow_one, eval_sub, eval_X, eval_C,
-      one_sub_div (absNorm_cpow_ne_zero v s), inv_div]
+      one_sub_div (v.natCast_absNorm_cpow_ne_zero s), inv_div]
   · rw [Set.mulIndicator_of_notMem hv, Set.indicator_of_notMem hv, zero_div, sub_zero, inv_one]
 
 /-- **Rank one, as a Dirichlet series.** For a completely multiplicative `χ` on the ideals of
@@ -223,6 +176,7 @@ theorem hasSum_partialLFunction_one_X_sub_C (χ : Ideal (𝓞 F) →*₀ ℂ) (h
 section Convergence
 
 variable {n : ℕ} {Q : HeightOneSpectrum (𝓞 F) → ℂ[X]} {S : Set (HeightOneSpectrum (𝓞 F))}
+  {w σ : ℝ} {s : ℂ}
 
 /-- The logarithm of the factor at `v ∉ S`, a sum over the `n` roots of `Q_v`, has modulus at most
 `n · 3/2 q_v ^ (-(σ - w/2))` for `1 + w/2 ≤ σ ≤ Re s`. -/
@@ -236,7 +190,8 @@ private theorem norm_sum_neg_log_le (hn : ∀ v ∉ S, (Q v).natDegree = n)
   refine (Multiset.sum_le_card_nsmul _
     (3 / 2 * (Ideal.absNorm v.val.asIdeal : ℝ) ^ (-(σ - w / 2))) fun x hx ↦ ?_).trans_eq ?_
   · obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.mp hx
-    exact norm_neg_log_one_sub_div_absNorm_cpow_le v.val (hroots v v.property α hα) hwσ hσ
+    exact norm_neg_log_one_sub_div_absNorm_cpow_le (hroots v v.property α hα) (hwσ.trans hσ)
+      (by linarith)
   · rw [Multiset.card_map, IsAlgClosed.card_roots_eq_natDegree, hn v v.property, nsmul_eq_mul]
 
 /-- The bounds `n · 3/2 q_v ^ (-(σ - w/2))` are summable over `v ∉ S` for `σ > 1 + w/2`. -/
@@ -257,8 +212,8 @@ private theorem differentiableOn_sum_neg_log
   have key : ∀ α ∈ (Q v).roots, DifferentiableOn ℂ
       (fun s : ℂ ↦ -log (1 - α / (Ideal.absNorm v.val.asIdeal : ℂ) ^ s)) {s | σ < s.re} :=
     fun α hα s hs ↦ (((differentiableAt_const _).sub ((differentiableAt_const _).div
-      (differentiableAt_id.const_cpow (Or.inl hq)) (absNorm_cpow_ne_zero v.val s))).clog
-      (one_sub_div_absNorm_cpow_mem_slitPlane v.val (hroots v v.property α hα)
+      (differentiableAt_id.const_cpow (Or.inl hq)) (v.val.natCast_absNorm_cpow_ne_zero s))).clog
+      (one_sub_div_absNorm_cpow_mem_slitPlane (hroots v v.property α hα)
         (hwσ.trans (le_of_lt hs)))).neg.differentiableWithinAt
   generalize (Q v).roots = m at key
   induction m using Multiset.induction_on with
@@ -286,10 +241,10 @@ theorem hasProd_exp_tsum_sum_neg_log (hs : 1 + w / 2 < s.re) :
     (norm_sum_neg_log_le hn hroots hs.le le_rfl)
   convert hsum.hasSum.cexp using 1
   funext v
-  rw [Function.comp_apply]
-  exact pow_div_eval_eq_exp (hQ v v.property) (hn v v.property) (absNorm_cpow_ne_zero v.val s)
+  rw [Function.comp_apply, ← hn v v.property]
+  exact (hQ v v.property).pow_natDegree_div_eval_eq_exp (v.val.natCast_absNorm_cpow_ne_zero s)
     fun α hα ↦ slitPlane_ne_zero
-      (one_sub_div_absNorm_cpow_mem_slitPlane v.val (hroots v v.property α hα) hs.le)
+      (one_sub_div_absNorm_cpow_mem_slitPlane (hroots v v.property α hα) hs.le)
 
 /-- **The partial L-function converges** on `Re s > 1 + w/2`, when every `Q_v` with `v ∉ S` is
 monic of degree `n` with roots of absolute value at most `q_v ^ (w/2)`: the Euler product
@@ -298,8 +253,8 @@ theorem hasProd_partialLFunction (hs : 1 + w / 2 < s.re) :
     HasProd (fun v : ↥Sᶜ ↦ ((Ideal.absNorm v.val.asIdeal : ℂ) ^ s) ^ n /
         (Q v).eval ((Ideal.absNorm v.val.asIdeal : ℂ) ^ s))
       (partialLFunction n Q S s) := by
-  rw [partialLFunction_def, (hasProd_exp_tsum_sum_neg_log hQ hn hroots hs).tprod_eq]
-  exact hasProd_exp_tsum_sum_neg_log hQ hn hroots hs
+  have h := hasProd_exp_tsum_sum_neg_log hQ hn hroots hs
+  rwa [partialLFunction_def, h.tprod_eq]
 
 /-- **The partial L-function as an exponential.** On `Re s > 1 + w/2`, under the hypotheses of
 `TauCeti.LFunctions.hasProd_partialLFunction`,
