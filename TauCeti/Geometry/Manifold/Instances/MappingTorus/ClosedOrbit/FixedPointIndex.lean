@@ -58,14 +58,17 @@ integral time period `H₁(Y_φ; ℤ) → ℤ` is injective, as for a surface di
 injective, so the transported orbit zeta function is determined by its specialization: it is the
 fixed-point index zeta function of `φ` at `t = e^g` for the class `g` of time period one
 (`TauCeti.SmoothMappingTorus.orbitZeta_symm_congrDiffeotopy_eq_ofPowerSeries_fixedPointIndexZeta`),
-and two perturbations have equal transported orbit zeta functions, in every period or in every
-period up to a common cutoff of nondegeneracy
-(`TauCeti.SmoothMappingTorus.orbitZeta_symm_congrDiffeotopy_eq_orbitZeta_symm_congrDiffeotopy`,
-`TauCeti.SmoothMappingTorus.`
+and two perturbations that are nondegenerate up to a common cutoff have transported orbit zeta
+functions that agree in every period up to the cutoff
+(`TauCeti.SmoothMappingTorus.`
 `orbitZeta_symm_congrDiffeotopy_sub_orbitZeta_symm_congrDiffeotopy_mem_periodFiltration`). When
 the time period is not injective, the specialization forgets the components of the classes in its
 kernel, the image of the fibre `H₁(M; ℤ) / (1 - φ_*)`: torsion classes, and also free classes when
-`b₁(Y_φ) > 1`, as for the identity of a torus. These results say nothing about those components.
+`b₁(Y_φ) > 1`, as for the identity of a torus. For perturbations that are nondegenerate in every
+period, the transported orbit zeta functions are nevertheless equal in `H₁(Y_φ; ℤ)`, those
+components included, by comparing the fixed points class by class along the isotopy
+(`TauCeti.SmoothMappingTorus.orbitZeta_symm_congrDiffeotopy_eq_orbitZeta_symm_congrDiffeotopy`, in
+`TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.IsotopyInvariance`).
 
 The fixed-point index zeta function `ContinuousMap.fixedPointIndexZeta` is defined for every
 continuous map and needs no product over primitive periodic orbits, so it is the extension of the
@@ -99,11 +102,10 @@ that map is degenerate.
 * `TauCeti.SmoothMappingTorus.orbitZeta_symm_congrDiffeotopy_eq_ofPowerSeries_fixedPointIndexZeta`:
   when the time period of `Y_φ` is injective, the transported orbit zeta function is the
   fixed-point index zeta function of `φ` at `e^g`, for the class `g` of time period one.
-* `TauCeti.SmoothMappingTorus.orbitZeta_symm_congrDiffeotopy_eq_orbitZeta_symm_congrDiffeotopy` and
-  `TauCeti.SmoothMappingTorus.`
+* `TauCeti.SmoothMappingTorus.`
   `orbitZeta_symm_congrDiffeotopy_sub_orbitZeta_symm_congrDiffeotopy_mem_periodFiltration`:
-  independence of the perturbation in `H₁(Y_φ; ℤ)` when the time period is injective, in every
-  period or below a cutoff.
+  independence of the perturbation in `H₁(Y_φ; ℤ)` below a cutoff when the time period is
+  injective.
 
 ## References
 
@@ -340,41 +342,6 @@ theorem orbitZeta_symm_congrDiffeotopy_eq_ofPowerSeries_fixedPointIndexZeta
     hrep k Φ hΦ hnd, mapRingHom_ofPowerSeries (hφγ := hpos), PowerSeries.map_id]
   congr 2
   exact hg.symm
-
-include hxd hd hmin hrep in
-/-- **Independence of the perturbation in `H₁(Y_φ; ℤ)`.** Let `ψ ∘ Φ₁ = φ` and `ψ' ∘ Φ'₁ = φ` for
-diffeotopies `Φ` and `Φ'` of a compact boundaryless manifold, all iterates of `ψ` and `ψ'` having
-only nondegenerate fixed points, with orbit representatives `x i` of least periods `d i` and `x' i`
-of least periods `d' i`. If the integral time period of `φ` is injective, as for a surface
-diffeomorphism with `det (1 - φ_*) = ±1` on `H₁`
-(`TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_isUnit_det`), then over a field `k` of
-characteristic zero the orbit zeta functions of `ψ` and `ψ'`, transported to the Novikov completion
-of `H₁(Y_φ; ℤ)`, are equal: both push forward to the fixed-point index zeta function of `φ`. -/
-theorem orbitZeta_symm_congrDiffeotopy_eq_orbitZeta_symm_congrDiffeotopy
-    (hnd : ∀ N, IsNondegenerateUpToPeriod I ψ N)
-    {ψ' : M ≃ₘ⟮I, I⟯ M} (Φ' : Diffeotopy I ∞ M) (hΦ' : ψ' * Φ'.final = φ)
-    {ι' : Type*} {x' : ι' → M} {d' : ι' → ℕ}
-    (hxd' : ∀ i, IsPeriodicPt ψ' (d' i) (x' i)) (hd' : ∀ i, 0 < d' i)
-    (hmin' : ∀ i, minimalPeriod ψ' (x' i) = d' i)
-    (hrep' : ∀ y ∈ periodicPts ψ', ∃! i, ∃ j, (⇑ψ')^[j] (x' i) = y)
-    (hnd' : ∀ N, IsNondegenerateUpToPeriod I ψ' N)
-    (hinj : Function.Injective (intTimePeriodHom φ)) :
-    orbitZeta k (timePeriodHom φ) (fun i ↦ ContinuousMap.singularHomologyMap ℤ 1
-          (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
-            (closedOrbitHomologyClass (hxd i)))
-        (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-          fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))) =
-      orbitZeta k (timePeriodHom φ) (fun i ↦ ContinuousMap.singularHomologyMap ℤ 1
-          (congrDiffeotopy Φ' hΦ' le_rfl).symm.toHomeomorph.toContinuousMap
-            (closedOrbitHomologyClass (hxd' i)))
-        (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-          fixedPointDerivative I (⇑ψ')^[d' i * n] ⟨x' i, ((hxd' i).mul_const n).eq⟩))) :=
-  mapRingHom_injective (RingHom.id k) (intTimePeriodHom φ)
-    (exists_period_rescale_intTimePeriodHom φ) injective_id hinj <| by
-      rw [mapRingHom_orbitZeta_symm_congrDiffeotopy_eq_ofPowerSeries_fixedPointIndexZeta hxd hd
-          hmin hrep k Φ hΦ hnd,
-        mapRingHom_orbitZeta_symm_congrDiffeotopy_eq_ofPowerSeries_fixedPointIndexZeta hxd' hd'
-          hmin' hrep' k Φ' hΦ' hnd']
 
 include hxd hd hmin hrep in
 /-- **Independence of the perturbation in `H₁(Y_φ; ℤ)`, below a cutoff.** Let `ψ ∘ Φ₁ = φ` and
