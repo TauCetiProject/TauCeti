@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Nat
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
-# Legendre functions of the second kind of integer degree
+# The polynomial `Wₙ` in the formula for the Legendre function `Q_{n+1}`
 
 For `n : ℕ` the Legendre function of the second kind `Qₙ` on `(1, ∞)` (`Complex.legendreQ`,
 Heine's integral) satisfies `Q_{n+1}(x) = P_{n+1}(x) Q₀(x) - Wₙ(x)`, where
@@ -79,10 +79,10 @@ theorem legendreW_zero (z : K) : legendreW 0 z = 1 := by
 @[simp]
 theorem legendreW_one (z : K) : legendreW 1 z = 3 / 2 * z := by
   rcases eq_or_ne (2 : K) 0 with h2 | h2
-  · norm_num [legendreW_def]
-    exact .inr (.inr h2)
-  · norm_num [legendreW_def, shiftedLegendre_one]
-    left
+  · conv_lhs => norm_num [legendreW_def]
+    rw [h2]
+    simp
+  · conv_lhs => norm_num [legendreW_def, shiftedLegendre_one]
     field_simp
     ring
 
@@ -146,7 +146,7 @@ private theorem legendreWCoeff_of_odd {n j r : ℕ} (hn : n + 1 = j + r) (hr : O
   rw [legendreWCoeff, hn, Nat.add_sub_cancel_left, hr.neg_one_pow, h1, h2, sub_neg_eq_add,
     one_add_one_eq_two]
   push_cast
-  rfl
+  ring
 
 /-- `Wₙ = ∑_{j<N} cₙ(j) (2j + 1) Pⱼ` for every `N > n`: the terms with `j > n` vanish. -/
 private theorem legendreW_eq_sum_legendreWCoeff [CharZero K] {n N : ℕ} (hn : n < N) (z : K) :
