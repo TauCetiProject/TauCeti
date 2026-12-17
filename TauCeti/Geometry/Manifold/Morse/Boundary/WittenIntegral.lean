@@ -54,9 +54,6 @@ with the differentials. On the circle with `f = δ cos (2 (θ - r))` this is
 ## Main definitions
 
 * `TauCeti.MorseOrientation.wittenIntegralZero`: the Witten integration map on functions.
-* `TauCeti.IsAdaptedPseudoGradient.indexOneTrajectorySign`: the sign of a trajectory from a
-  critical point of index `1` to one of index `0`, measured against the orientation data at its
-  start.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne`: the Witten integration map on `1`-forms.
 
 ## Main results
@@ -68,9 +65,6 @@ with the differentials. On the circle with `f = δ cos (2 (θ - r))` this is
   manifold, to the cochain `q ↦ η_q`.
 * `TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero`: on a
   connected manifold with a critical point of index `0`, it is injective on the kernel of `d_t`.
-* `TauCeti.IsAdaptedPseudoGradient.finsum_mem_indexOneTrajectorySign`: the signs of the
-  trajectories from `p` to `q` add up to the augmentation sign of `q` times the boundary
-  coefficient.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_single`: the value of the integration map on
   `1`-forms at a critical point of index `1`, as a signed sum of orbit integrals.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_wittenExtDerivₗ`: the cochain identity
@@ -179,31 +173,6 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
   {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} (hX : IsAdaptedPseudoGradient (⇑f) X) (𝔬 : MorseOrientation (⇑f) X)
   (hf : IsMorse 𝓘(ℝ, E) f)
 
-/-- The sign of a trajectory from a critical point `p` of index `1` to a critical point `q` of
-index `0` through `y`, measured against the orientation `𝔬` of `W^u(p)` at `p` and the positive
-orientation of the point `W^u(q)`, that of the empty basis. It is `1` when `𝔬` orients `W^u(p)`
-in the direction in which `f` increases, against the flow, and `-1` when it orients it along the
-flow (`TauCeti.IsAdaptedPseudoGradient.trajectorySign_eq_signBasis`). -/
-def indexOneTrajectorySign
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
-    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (y : M) : ℤ :=
-  hX.trajectorySign (𝔬.chart p.val) (𝔬.chart q.val) (𝔬.orientation p.val)
-    (Module.finBasisOfFinrankEq ℝ _ (𝔬.chart q.val).finrank_negativeWeight_fun).orientation
-    (by rw [p.property, q.property]) y
-
-omit [IsManifold 𝓘(ℝ, E) 1 M] in
-/-- The sign of a trajectory from a critical point of index `1` to one of index `0` is the
-trajectory sign against the orientation of `W^u(p)` chosen by `𝔬` and the orientation of the empty
-basis at `q`. -/
-theorem indexOneTrajectorySign_def
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
-    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (y : M) :
-    hX.indexOneTrajectorySign 𝔬 p q y =
-      hX.trajectorySign (𝔬.chart p.val) (𝔬.chart q.val) (𝔬.orientation p.val)
-        (Module.finBasisOfFinrankEq ℝ _ (𝔬.chart q.val).finrank_negativeWeight_fun).orientation
-        (by rw [p.property, q.property]) y :=
-  (rfl)
-
 /-- **The Witten integration map in degree one.** For an adapted pseudo-gradient of a Morse
 function `f`, orientation data of its unstable manifolds and `t : ℝ`, the linear map sending a
 `1`-form `α` to the integral Morse cochain of index `1` whose value at a critical point `p` of
@@ -259,41 +228,6 @@ theorem wittenIntegralOne_single (h : hX.IsMorseSmale) (t : ℝ) (α : SmoothFor
   simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     orbitIntegralₗ_apply, smul_eq_mul]
 
-omit [IsManifold 𝓘(ℝ, E) 1 M] in
-/-- The signs of the trajectories from `p` to a critical point `q` of index `0`, measured against
-the positive orientation at `q`, add up to the boundary coefficient of `q` in the boundary of `p`
-times the augmentation sign of `q`. -/
-theorem finsum_mem_indexOneTrajectorySign
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
-    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) :
-    ∑ᶠ y ∈ hX.morseTrajectorySlice p.val.val q.val.val, hX.indexOneTrajectorySign 𝔬 p q y =
-      𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p.val q.val := by
-  have hpq : manifoldMorseIndex 𝓘(ℝ, E) f p.val = manifoldMorseIndex 𝓘(ℝ, E) f q.val + 1 := by
-    rw [p.property, q.property]
-  rw [𝔬.augmentationSign_of_morseIndex_eq_zero q.property,
-    signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
-    mul_finsum_mem]
-  exact finsum_mem_congr rfl fun y _ ↦ by
-    rw [indexOneTrajectorySign_def]
-    exact (signBasis_mul_trajectorySign _ _).symm
-
-omit [IsManifold 𝓘(ℝ, E) 1 M] in
-/-- The boundary coefficients of a critical point, weighted by the augmentation signs, add up to
-zero over the critical points of index `0`, the only ones with a nonzero augmentation sign. -/
-private theorem sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) [Fintype (criticalPoints 𝓘(ℝ, E) f)] (p : criticalPoints 𝓘(ℝ, E) f) :
-    ∑ q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0},
-      𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p q.val = 0 := by
-  classical
-  have h0 := h.finsum_augmentationSign_mul_signedMorseBoundaryCoeff hf 𝔬 p
-  rw [finsum_eq_sum_of_fintype, ← Fintype.sum_subtype_add_sum_subtype
-    (fun q : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f q = 0)] at h0
-  have hne : ∑ q : {q : criticalPoints 𝓘(ℝ, E) f // ¬manifoldMorseIndex 𝓘(ℝ, E) f q = 0},
-      𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p q.val = 0 :=
-    Finset.sum_eq_zero fun q _ ↦ by
-      rw [𝔬.augmentationSign_of_morseIndex_ne_zero q.property, zero_mul]
-  rwa [hne, add_zero] at h0
-
 /-- **The cochain identity of the Witten integration map in degree zero.** For an adapted
 pseudo-gradient of a Morse function satisfying the Morse–Smale condition and all orientation data,
 the Witten integration maps intertwine the Witten differential `d_t` with the integral Morse
@@ -332,7 +266,7 @@ theorem wittenIntegralOne_wittenExtDerivₗ (h : hX.IsMorseSmale) (t : ℝ)
   -- The coefficients weighted by the augmentation signs add up to zero.
   have hzero : ∑ q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0},
       ((𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p.val q.val : ℤ) : ℝ) = 0 := by
-    exact_mod_cast sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero h hf p.val
+    exact_mod_cast h.sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero hf 𝔬 p.val
   simp only [hval, finsum_eq_sum_of_fintype, MorseOrientation.wittenIntegralZero_single, hψ,
     mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hzero, zero_mul, sub_zero, neg_inj]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
