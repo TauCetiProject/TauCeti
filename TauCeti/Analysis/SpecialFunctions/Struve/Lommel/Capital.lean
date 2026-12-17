@@ -13,7 +13,7 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.OnePair
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
@@ -202,15 +202,29 @@ theorem lommelCapitalS_neg (μ ν z : ℂ) : lommelCapitalS μ (-ν) z = lommelC
 open scoped Classical in
 /-- Near any `μ₀`, `1/Γ(½(μ + c))` is `(μ − μ₀)^m q(μ)` with `q` analytic and nonzero at `μ₀`,
 where `m = 1` if `½(μ₀ + c)` is a pole of `Γ` and `m = 0` otherwise: the simple zeros of `1/Γ`
-(`Complex.exists_inv_Gamma_eq_sub_pow_mul`) at `s = ½(μ + c)`. -/
+(`Complex.analyticOrderAt_inv_Gamma_neg_nat`) at `s = ½(μ + c)`. -/
 private theorem exists_inv_Gamma_eq_pow_mul (c μ₀ : ℂ) : ∃ q : ℂ → ℂ, AnalyticAt ℂ q μ₀ ∧
-    q μ₀ ≠ 0 ∧ ∀ μ, (Gamma ((μ + c) / 2))⁻¹ =
+    q μ₀ ≠ 0 ∧ ∀ᶠ μ in 𝓝 μ₀, (Gamma ((μ + c) / 2))⁻¹ =
       (μ - μ₀) ^ (if ∃ n : ℕ, (μ₀ + c) / 2 = -n then 1 else 0) * q μ := by
-  obtain ⟨q, hq, hq0, h⟩ := exists_inv_Gamma_eq_sub_pow_mul ((μ₀ + c) / 2)
-  refine ⟨fun μ => 2⁻¹ ^ (if ∃ n : ℕ, (μ₀ + c) / 2 = -n then 1 else 0) * q ((μ + c) / 2),
-    ((hq.comp (by fun_prop)).const_mul _).analyticAt μ₀,
-    mul_ne_zero (pow_ne_zero _ (by norm_num)) hq0, fun μ => ?_⟩
-  rw [h, show (μ + c) / 2 - (μ₀ + c) / 2 = (μ - μ₀) * 2⁻¹ by ring, mul_pow, mul_assoc]
+  have ha : AnalyticAt ℂ (fun μ : ℂ => (μ + c) / 2) μ₀ :=
+    (analyticAt_id.add analyticAt_const).div_const
+  have hi := differentiable_one_div_Gamma.analyticAt ((μ₀ + c) / 2)
+  split_ifs with h
+  · obtain ⟨n, hn⟩ := h
+    have hord : analyticOrderAt (fun s : ℂ => (Gamma s)⁻¹) ((μ₀ + c) / 2) = ↑(1 : ℕ) := by
+      rw [hn, Nat.cast_one, analyticOrderAt_inv_Gamma_neg_nat]
+    obtain ⟨q, hq, hq0, he⟩ := hi.analyticOrderAt_eq_natCast.mp hord
+    refine ⟨fun μ => 2⁻¹ * q ((μ + c) / 2),
+      analyticAt_const.mul (hq.comp (f := fun μ : ℂ => (μ + c) / 2) ha),
+      mul_ne_zero (by norm_num) hq0, ?_⟩
+    filter_upwards [ha.continuousAt.eventually he] with μ hμ
+    simp only [pow_one, smul_eq_mul] at hμ ⊢
+    rw [hμ]
+    ring
+  · simp only [not_exists] at h
+    exact ⟨fun μ => (Gamma ((μ + c) / 2))⁻¹,
+      hi.comp (f := fun μ : ℂ => (μ + c) / 2) ha, inv_ne_zero (Gamma_ne_zero h),
+      Eventually.of_forall fun μ => by rw [pow_zero, one_mul]⟩
 
 /-- `μ − ν = −(2n + 1)` exactly when `a = ½(μ − ν + 1) = −n`, and `1/Γ(a)` vanishes there. -/
 private theorem inv_Gamma_eq_zero_of_sub {μ ν : ℂ} {n : ℕ} (h : μ - ν = -(2 * n + 1)) :
@@ -228,12 +242,12 @@ private theorem eventually_regular (ν μ₀ : ℂ) : ∀ᶠ μ in 𝓝[≠] μ�
   obtain ⟨qA, hqA, hqA0, hA⟩ := exists_inv_Gamma_eq_pow_mul (1 - ν) μ₀
   obtain ⟨qB, hqB, hqB0, hB⟩ := exists_inv_Gamma_eq_pow_mul (1 + ν) μ₀
   filter_upwards [nhdsWithin_le_nhds (hqA.continuousAt.eventually_ne hqA0),
-    nhdsWithin_le_nhds (hqB.continuousAt.eventually_ne hqB0), self_mem_nhdsWithin]
-    with μ hμA hμB hμ
+    nhdsWithin_le_nhds (hqB.continuousAt.eventually_ne hqB0), self_mem_nhdsWithin,
+    nhdsWithin_le_nhds hA, nhdsWithin_le_nhds hB] with μ hμA hμB hμ ha hb
   have hx : ∀ m : ℕ, (μ - μ₀) ^ m ≠ 0 := fun m => pow_ne_zero _ (sub_ne_zero.2 hμ)
   refine ⟨fun n h => ?_, fun n h => ?_⟩
-  · exact mul_ne_zero (hx _) hμA ((hA μ).symm.trans (inv_Gamma_eq_zero_of_sub h))
-  · exact mul_ne_zero (hx _) hμB ((hB μ).symm.trans (inv_Gamma_eq_zero_of_add h))
+  · exact mul_ne_zero (hx _) hμA (ha.symm.trans (inv_Gamma_eq_zero_of_sub h))
+  · exact mul_ne_zero (hx _) hμB (hb.symm.trans (inv_Gamma_eq_zero_of_add h))
 
 /-! ### Joint analyticity of the divided differences of the numerator -/
 
@@ -343,14 +357,15 @@ private theorem exists_lommelCapitalSFormula_eq_mul (ν μ₀ : ℂ) :
     ∃ H : ℂ → ℂ, ∃ D : ℂ × ℂ → ℂ, AnalyticAt ℂ H μ₀ ∧
       (∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ D q) ∧
       (∀ z ≠ 0, Differentiable ℂ fun μ => D (μ, z)) ∧
-      ∀ μ, (μ ≠ μ₀ ∨ (∀ n : ℕ, μ₀ - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, μ₀ + ν ≠ -(2 * n + 1)) →
+      ∀ᶠ μ in 𝓝 μ₀, (μ ≠ μ₀ ∨ (∀ n : ℕ, μ₀ - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, μ₀ + ν ≠ -(2 * n + 1)) →
         ∀ z ≠ 0, lommelCapitalSFormula μ ν z = H μ * D (μ, z) := by
   obtain ⟨qA, hqA, hqA0, hA⟩ := exists_inv_Gamma_eq_pow_mul (1 - ν) μ₀
   obtain ⟨qB, hqB, hqB0, hB⟩ := exists_inv_Gamma_eq_pow_mul (1 + ν) μ₀
   obtain ⟨D, hD, hDd, hND⟩ := exists_lommelNumerator_eq_pow_mul ν μ₀
-  refine ⟨fun μ => 2 ^ (μ - 1) * (qA μ * qB μ)⁻¹, D, ?_, hD, hDd, fun μ hμ z hz => ?_⟩
+  refine ⟨fun μ => 2 ^ (μ - 1) * (qA μ * qB μ)⁻¹, D, ?_, hD, hDd, ?_⟩
   · exact (analyticAt_const.cpow (analyticAt_id.sub analyticAt_const) (by simp)).mul
       ((hqA.mul hqB).inv (mul_ne_zero hqA0 hqB0))
+  filter_upwards [hA, hB] with μ ha hb hμ z hz
   set mA := if ∃ n : ℕ, (μ₀ + (1 - ν)) / 2 = -n then 1 else 0
   set mB := if ∃ n : ℕ, (μ₀ + (1 + ν)) / 2 = -n then 1 else 0
   have hx : (μ - μ₀) ^ mA * (μ - μ₀) ^ mB ≠ 0 := by
@@ -363,9 +378,9 @@ private theorem exists_lommelCapitalSFormula_eq_mul (ν μ₀ : ℂ) :
         fun ⟨n, hn⟩ => h₂ n (by linear_combination 2 * hn)
       simp [mA, mB, hnA, hnB]
   have hGA : Gamma ((μ - ν + 1) / 2) = ((μ - μ₀) ^ mA * qA μ)⁻¹ := by
-    rw [← hA μ, inv_inv, show (μ + (1 - ν)) / 2 = (μ - ν + 1) / 2 by ring]
+    rw [← ha, inv_inv, show (μ + (1 - ν)) / 2 = (μ - ν + 1) / 2 by ring]
   have hGB : Gamma ((μ + ν + 1) / 2) = ((μ - μ₀) ^ mB * qB μ)⁻¹ := by
-    rw [← hB μ, inv_inv, show (μ + (1 + ν)) / 2 = (μ + ν + 1) / 2 by ring]
+    rw [← hb, inv_inv, show (μ + (1 + ν)) / 2 = (μ + ν + 1) / 2 by ring]
   rw [lommelCapitalSFormula_eq, hGA, hGB, hND μ z hz, pow_add]
   calc _ = 2 ^ (μ - 1) * (qA μ * qB μ)⁻¹ * D (μ, z) *
         (((μ - μ₀) ^ mA * (μ - μ₀) ^ mB)⁻¹ * ((μ - μ₀) ^ mA * (μ - μ₀) ^ mB)) := by ring
@@ -382,13 +397,13 @@ private theorem exists_lommelCapitalS_eq_mul (ν μ₀ : ℂ) :
       ∀ᶠ μ in 𝓝 μ₀, ∀ z ≠ 0, lommelCapitalS μ ν z = H μ * D (μ, z) := by
   obtain ⟨H, D, hH, hD, hDd, hHD⟩ := exists_lommelCapitalSFormula_eq_mul ν μ₀
   refine ⟨H, D, hH, hD, hDd, ?_⟩
-  filter_upwards [eventually_nhdsWithin_iff.mp (eventually_regular ν μ₀)] with μ hμ z hz
+  filter_upwards [eventually_nhdsWithin_iff.mp (eventually_regular ν μ₀), hHD] with μ hμ he z hz
   by_cases hμ₀ : μ ≠ μ₀
   · obtain ⟨h₁, h₂⟩ := hμ hμ₀
-    rw [lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂, hHD μ (Or.inl hμ₀) z hz]
+    rw [lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂, he (Or.inl hμ₀) z hz]
   obtain rfl : μ = μ₀ := not_not.1 hμ₀
   by_cases hr : (∀ n : ℕ, μ - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, μ + ν ≠ -(2 * n + 1)
-  · rw [lommelCapitalS_eq_lommelCapitalSFormula hr.1 hr.2, hHD _ (Or.inr hr) z hz]
+  · rw [lommelCapitalS_eq_lommelCapitalSFormula hr.1 hr.2, he (Or.inr hr) z hz]
   have hex : ∃ n : ℕ, μ - ν = -(2 * n + 1) ∨ μ + ν = -(2 * n + 1) := by
     by_contra h
     exact hr ⟨fun n hn => h ⟨n, Or.inl hn⟩, fun n hn => h ⟨n, Or.inr hn⟩⟩
@@ -396,7 +411,8 @@ private theorem exists_lommelCapitalS_eq_mul (ν μ₀ : ℂ) :
     hH.continuousAt.mul (hDd z hz).continuous.continuousAt
   rw [lommelCapitalS, ite_eq_left hex]
   refine Tendsto.limUnder_eq ((hc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_)
-  exact eventually_nhdsWithin_of_forall fun μ' hμ' => (hHD μ' (Or.inl hμ') z hz).symm
+  filter_upwards [nhdsWithin_le_nhds hHD, self_mem_nhdsWithin] with μ' he' hμ'
+  exact (he' (Or.inl hμ') z hz).symm
 
 /-- The Lommel function `S_{μ,ν}(z)` is jointly analytic in `μ` and in `z` in the slit plane. -/
 theorem analyticAt_uncurry_lommelCapitalS (ν : ℂ) {p : ℂ × ℂ} (hp : p.2 ∈ slitPlane) :

@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Complex.Sector.Bounds
@@ -60,7 +59,6 @@ These bounds control the growth of hypergeometric coefficients.
 ## Main results
 
 * `Complex.analyticAt_Gamma` — Gamma is analytic away from the nonpositive integers.
-* `Complex.exists_inv_Gamma_eq_sub_pow_mul` — the zeros of `1 / Γ` are simple.
 * `Real.analyticAt_Gamma` — the real Gamma function is real-analytic away from the nonpositive
   integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
@@ -922,29 +920,6 @@ namespace Complex
 theorem analyticAt_Gamma {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n : ℂ)) : AnalyticAt ℂ Gamma s := by
   have h := (differentiable_one_div_Gamma.analyticAt s).inv (inv_ne_zero (Gamma_ne_zero hs))
   simpa only [Pi.inv_def, inv_inv] using h
-
-open scoped Classical in
-/-- The zeros of `1 / Γ` are simple: for every `s₀`, `1 / Γ(s) = (s − s₀)^m q(s)` with `q` entire
-and `q(s₀) ≠ 0`, where `m = 1` if `s₀` is a pole `−n` of `Γ` and `m = 0` otherwise. -/
-theorem exists_inv_Gamma_eq_sub_pow_mul (s₀ : ℂ) : ∃ q : ℂ → ℂ, Differentiable ℂ q ∧
-    q s₀ ≠ 0 ∧ ∀ s, (Gamma s)⁻¹ = (s - s₀) ^ (if ∃ n : ℕ, s₀ = -n then 1 else 0) * q s := by
-  split_ifs with h
-  · obtain ⟨n, rfl⟩ := h
-    refine ⟨fun s => (ascPochhammer ℂ n).eval s * (Gamma (s + (n + 1 : ℕ)))⁻¹,
-      (Polynomial.differentiable _).mul (differentiable_one_div_Gamma.comp (by fun_prop)), ?_,
-      fun s => ?_⟩
-    · have h1 : -(n : ℂ) + (n + 1 : ℕ) = 1 := by push_cast; ring
-      have h2 : (descPochhammer ℂ n).eval (n : ℂ) ≠ 0 := by
-        rw [descPochhammer_eval_eq_descFactorial, Nat.descFactorial_self]
-        exact_mod_cast n.factorial_ne_zero
-      simp only [h1, Gamma_one, inv_one, mul_one, ascPochhammer_eval_neg_eq_descPochhammer]
-      exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) h2
-    · rw [inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast _ (n + 1),
-        ascPochhammer_succ_eval, sub_neg_eq_add, pow_one]
-      ring
-  · simp only [not_exists] at h
-    exact ⟨fun s => (Gamma s)⁻¹, differentiable_one_div_Gamma, inv_ne_zero (Gamma_ne_zero h),
-      fun s => by rw [pow_zero, one_mul]⟩
 
 end Complex
 
