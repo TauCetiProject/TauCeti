@@ -18,6 +18,7 @@ records that a graph of nonzero diameter is connected.
 
 ## Main results
 
+* `SimpleGraph.exists_dist_eq_and_dist_eq_sub_of_le_dist`: split a distance at any index.
 * `SimpleGraph.exists_dist_eq_of_le_diam`: for `i ≤ G.diam` there are vertices at distance `i`.
 * `SimpleGraph.dist_eq_two_of_diam_eq_two`: in a graph of diameter `2`, distinct nonadjacent
   vertices are at distance `2`.
@@ -30,20 +31,26 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
+/-- A prescribed distance along a shortest walk splits the endpoint distance additively.
+If the endpoints are disconnected, their natural distance is zero and one can take `u`. -/
+theorem exists_dist_eq_and_dist_eq_sub_of_le_dist {u v : V} {i : ℕ} (hi : i ≤ G.dist u v) :
+    ∃ w, G.dist u w = i ∧ G.dist w v = G.dist u v - i := by
+  by_cases h : G.dist u v = 0
+  · exact ⟨u, by rw [dist_self]; omega, by omega⟩
+  obtain ⟨p, hp⟩ := (Reachable.of_dist_ne_zero h).exists_walk_length_eq_dist
+  have htake := (G.dist_le (p.take i)).trans (Walk.take_length p i ▸ inf_le_left)
+  have hdrop := G.dist_le (p.drop i)
+  have htri := (p.take i).reachable.dist_triangle_left v
+  rw [Walk.drop_length] at hdrop
+  exact ⟨p.getVert i, by omega, by omega⟩
+
 /-- Every distance up to the diameter occurs: for `i ≤ G.diam` there are two vertices at distance
 `i`. -/
 theorem exists_dist_eq_of_le_diam [Nonempty V] {i : ℕ} (hi : i ≤ G.diam) :
     ∃ u v, G.dist u v = i := by
   obtain ⟨u, v, huv⟩ := G.exists_dist_eq_diam
-  obtain hd | hd := eq_or_ne G.diam 0
-  · exact ⟨u, u, by rw [dist_self]; omega⟩
-  obtain ⟨p, hp⟩ := (Reachable.of_dist_ne_zero (huv ▸ hd)).exists_walk_length_eq_dist
-  refine ⟨u, p.getVert i, le_antisymm ?_ ?_⟩
-  · exact (G.dist_le (p.take i)).trans (Walk.take_length p i ▸ inf_le_left)
-  · have hdrop := G.dist_le (p.drop i)
-    have htri := (p.take i).reachable.dist_triangle_left v
-    rw [Walk.drop_length] at hdrop
-    omega
+  obtain ⟨w, hw, _⟩ := exists_dist_eq_and_dist_eq_sub_of_le_dist (hi.trans_eq huv.symm)
+  exact ⟨u, w, hw⟩
 
 /-- In a graph of diameter `2`, two distinct nonadjacent vertices are at distance `2`. -/
 theorem dist_eq_two_of_diam_eq_two (hd : G.diam = 2) {x y : V} (hne : x ≠ y)
