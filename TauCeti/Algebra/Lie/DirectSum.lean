@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.DirectSum
 public import TauCeti.Algebra.Lie.Basic
+public import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # External direct sums of Lie modules
@@ -69,12 +70,6 @@ open scoped DirectSum
 universe u v w w₁ w₂ w₃ w₄
 
 namespace DirectSum
-
-/-- The ranges of the linear summand inclusions span the external direct sum. -/
-theorem iSup_range_lof (R : Type u) (ι : Type w₂) (P : ι → Type w₁)
-    [Semiring R] [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)] [DecidableEq ι] :
-    (⨆ i, LinearMap.range (lof R ι P i)) = ⊤ := by
-  simpa only [lof] using (DFinsupp.iSup_range_lsingle (R := R) (M := P))
 
 section LieModules
 

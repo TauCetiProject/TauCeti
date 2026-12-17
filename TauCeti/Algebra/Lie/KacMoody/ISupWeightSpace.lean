@@ -100,11 +100,9 @@ theorem coe_weightSpaceISupWeightSpaceEquiv_symm (μ : Module.Dual K H)
 
 /-- The sum of weight spaces is a weight module, even if `M` is not. -/
 theorem iSup_weightSpace_iSupWeightSpace_eq_top :
-    ⨆ μ, weightSpace R (iSupWeightSpace R M) μ = ⊤ := by
-  classical
-  simpa only [LieSubmodule.kacMoodyWeightSpace_eq_comap] using
-    (DirectSum.isInternal_submodule_comap_subtype (iSupIndep_weightSpace R M)
-      (iSupWeightSpace_toSubmodule R M).symm).submodule_iSup_eq_top
+    ⨆ μ, weightSpace R (iSupWeightSpace R M) μ = ⊤ :=
+  (iSupWeightSpace R M).iSup_kacMoodyWeightSpace_eq_top_of_le
+    (le_of_eq (iSupWeightSpace_toSubmodule R M))
 
 variable {R M}
 

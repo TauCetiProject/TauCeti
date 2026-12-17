@@ -17,8 +17,9 @@ are arbitrary functionals on the full Cartan realization. In particular, affine 
 central coordinates are retained, and modules need not be finitely generated.
 
 We prove closure under submodules, quotients and finite direct sums over any field. In
-characteristic zero, every highest-weight module, including the Verma module and its simple
-quotient, belongs to `O`. The integrable part is
+characteristic zero, every highest-weight module, including the Verma module and its canonical
+quotient `L(λ)`, belongs to `O`. Under the generalized Cartan matrix hypotheses, this quotient
+is simple. The integrable part is
 specified by combining these conditions with local nilpotence of the simple generators.
 
 This definition differs from the finitely generated BGG category in
@@ -56,10 +57,19 @@ structure IsCategoryO (R : CartanRealization (A.map (Int.cast : ℤ → K)) H) (
   exists_finset_upper : ∃ s : Finset (Module.Dual K H),
     ∀ μ, weightSpace R M μ ≠ ⊥ → ∃ lam ∈ s, R.RootLE μ lam
 
+/-- Membership in category `O` is equivalent to its three defining conditions. -/
+theorem isCategoryO_iff : IsCategoryO R M ↔
+    (⨆ μ, weightSpace R M μ) = ⊤ ∧
+      (∀ μ, FiniteDimensional K (weightSpace R M μ)) ∧
+      ∃ s : Finset (Module.Dual K H),
+        ∀ μ, weightSpace R M μ ≠ ⊥ → ∃ lam ∈ s, R.RootLE μ lam :=
+  ⟨fun h => ⟨h.iSup_weightSpace_eq_top, h.finiteDimensional_weightSpace,
+    h.exists_finset_upper⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩
+
 namespace IsCategoryO
 
-/-- In characteristic zero, a highest-weight module belongs to `O`, with its highest weight
-as a single upper bound. -/
+/-- In characteristic zero, a highest-weight module belongs to `O`.
+See `rootLE_of_weightSpace_ne_bot` for the explicit highest-weight bound. -/
 theorem of_highestWeight [CharZero K] {lam : Module.Dual K H} {v : M}
     (hv : v ∈ weightSpace R M lam) (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0)
     (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤) : IsCategoryO R M where
@@ -146,6 +156,7 @@ theorem of_equiv (hM : IsCategoryO R M) (e : M ≃ₗ⁅K,PresentedLieAlgebra R�
 end IsCategoryO
 
 /-- In characteristic zero, every Verma module is an object of Kac's category `O`. -/
+@[simp]
 theorem isCategoryO_vermaModule [CharZero K] (lam : Module.Dual K H) :
     IsCategoryO R (VermaModule R lam) :=
   IsCategoryO.of_highestWeight (vermaGenerator_mem_weightSpace R lam)
@@ -153,6 +164,7 @@ theorem isCategoryO_vermaModule [CharZero K] (lam : Module.Dual K H) :
     (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _)
 
 /-- In characteristic zero, the canonical highest-weight quotient `L(λ)` belongs to category `O`. -/
+@[simp]
 theorem isCategoryO_irreducibleModule [CharZero K] (lam : Module.Dual K H) :
     IsCategoryO R (IrreducibleModule R lam) :=
   IsCategoryO.of_highestWeight (irreducibleGenerator_mem_weightSpace R lam)
@@ -165,6 +177,10 @@ structure IsIntegrableO (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
     [LieModule K (PresentedLieAlgebra R) M] : Prop extends IsCategoryO R M where
   /-- The simple raising and lowering generators act locally nilpotently. -/
   isIntegrable : IsIntegrable R M
+
+/-- Integrable category `O` combines category membership and integrability. -/
+theorem isIntegrableO_iff : IsIntegrableO R M ↔ IsCategoryO R M ∧ IsIntegrable R M :=
+  ⟨fun h => ⟨h.toIsCategoryO, h.isIntegrable⟩, fun h => ⟨h.1, h.2⟩⟩
 
 namespace IsIntegrableO
 

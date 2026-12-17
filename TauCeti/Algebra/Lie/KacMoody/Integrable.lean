@@ -90,25 +90,23 @@ theorem of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
     (h : ∀ i, IsIntegrable R (V i)) (f : ∀ i, V i →ₗ⁅K,PresentedLieAlgebra R⁆ M)
     (hf : (⨆ i, LinearMap.range (f i : V i →ₗ[K] M)) = ⊤) : IsIntegrable R M := by
   have hnil (x : PresentedLieAlgebra R)
-      (hx : ∀ y, ∃ n : ℕ, (ad K (PresentedLieAlgebra R) x ^ n) y = 0)
       (hv : ∀ i m, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) (V i) x ^ n) m = 0)
       (m : M) : ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M x ^ n) m = 0 := by
-    have htop : (locallyNilpotentSubmodule K M x hx).toSubmodule = ⊤ := by
+    have htop : (toEnd K (PresentedLieAlgebra R) M x).maxGenEigenspace 0 = ⊤ := by
       apply top_unique
       rw [← hf]
       refine iSup_le fun i => ?_
       rintro _ ⟨v, rfl⟩
       obtain ⟨n, hn⟩ := hv i v
-      exact mem_locallyNilpotentSubmodule.mpr
-        ⟨n, by simp only [LieModuleHom.coe_toLinearMap, toEnd_pow_apply_map (f i),
-          hn, map_zero]⟩
-    have hm : m ∈ (locallyNilpotentSubmodule K M x hx).toSubmodule := by
+      simp only [Module.End.mem_maxGenEigenspace, zero_smul, sub_zero]
+      exact ⟨n, by simp only [LieModuleHom.coe_toLinearMap, toEnd_pow_apply_map (f i),
+        hn, map_zero]⟩
+    have hm : m ∈ (toEnd K (PresentedLieAlgebra R) M x).maxGenEigenspace 0 := by
       rw [htop]
       exact Submodule.mem_top
-    exact mem_locallyNilpotentSubmodule.mp hm
-  refine ⟨?_, fun i => hnil _ (locallyNilpotent_positiveGenerator R i)
-    (fun j => (h j).2.1 i), fun i => hnil _ (locallyNilpotent_negativeGenerator R i)
-    (fun j => (h j).2.2 i)⟩
+    simpa only [Module.End.mem_maxGenEigenspace, zero_smul, sub_zero] using hm
+  refine ⟨?_, fun i => hnil _ (fun j => (h j).2.1 i),
+    fun i => hnil _ (fun j => (h j).2.2 i)⟩
   exact iSup_weightSpace_eq_top_of_iSup_range_eq_top f (fun i => (h i).1) hf
 
 /-- A surjective image of an integrable module is integrable. -/

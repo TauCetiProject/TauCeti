@@ -263,22 +263,29 @@ theorem _root_.LieSubmodule.kacMoodyWeightSpace_eq_comap
   ext m
   exact P.coe_mem_kacMoodyWeightSpace_iff.symm
 
-/-- A Lie submodule of a weight module is a weight module. -/
-theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top
+/-- A Lie submodule contained in the sum of ambient weight spaces is a weight module. -/
+theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top_of_le
     (P : LieSubmodule K (PresentedLieAlgebra R) M)
-    (hM : (⨆ μ, weightSpace R M μ) = ⊤) : (⨆ μ, weightSpace R P μ) = ⊤ := by
+    (hP : P.toSubmodule ≤ ⨆ μ, weightSpace R M μ) :
+    (⨆ μ, weightSpace R P μ) = ⊤ := by
   classical
   have hsup : (⨆ μ, P.toSubmodule ⊓ weightSpace R M μ) = P.toSubmodule := by
-    rw [← P.inf_iSup_kacMoodyWeightSpace, hM, inf_top_eq]
+    rw [← P.inf_iSup_kacMoodyWeightSpace, inf_eq_left.mpr hP]
   have hind := (iSupIndep_weightSpace R M).mono fun μ =>
     (inf_le_right : P.toSubmodule ⊓ weightSpace R M μ ≤ weightSpace R M μ)
   have h := (DirectSum.isInternal_submodule_comap_subtype hind hsup).submodule_iSup_eq_top
   simpa only [Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq,
     ← P.kacMoodyWeightSpace_eq_comap] using h
 
+/-- A Lie submodule of a weight module is a weight module. -/
+theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top
+    (P : LieSubmodule K (PresentedLieAlgebra R) M)
+    (hM : (⨆ μ, weightSpace R M μ) = ⊤) : (⨆ μ, weightSpace R P μ) = ⊤ :=
+  P.iSup_kacMoodyWeightSpace_eq_top_of_le (by rw [hM]; exact le_top)
+
 omit [LieRingModule (PresentedLieAlgebra R) M] [LieModule K (PresentedLieAlgebra R) M] in
 /-- If images of weight modules span a module, all their weight-space images together span it. -/
-theorem iSup_iSup_map_weightSpace_eq_top {ι : Type*} {V : ι → Type*}
+private theorem iSup_iSup_map_weightSpace_eq_top {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
     [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
     [∀ i, LieModule K (PresentedLieAlgebra R) (V i)]
@@ -307,6 +314,18 @@ theorem iSup_map_weightSpace_eq_of_iSup_range_eq_top {ι : Type*} {V : ι → Ty
   have htop : (⨆ ν, W ν) = ⊤ :=
     iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M)) hV hf
   exact congrFun ((iSupIndep_weightSpace R M).le_iff_eq_of_iSup_eq_top htop |>.mp hle) μ
+
+/-- A surjection from a weight module maps each weight space onto the target weight space. -/
+theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_eq_of_surjective
+    {N : Type*} [AddCommGroup N] [Module K N]
+    [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
+    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hM : (⨆ μ, weightSpace R M μ) = ⊤) (hf : Function.Surjective f)
+    (μ : Module.Dual K H) :
+    (weightSpace R M μ).map (f : M →ₗ[K] N) = weightSpace R N μ := by
+  simpa only [iSup_const] using
+    iSup_map_weightSpace_eq_of_iSup_range_eq_top (ι := Unit) (fun _ => f)
+      (fun _ => hM) (by simpa using LinearMap.range_eq_top.mpr hf) μ
 
 /-- A module spanned by images of weight modules is itself spanned by its weight spaces. -/
 theorem iSup_weightSpace_eq_top_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}

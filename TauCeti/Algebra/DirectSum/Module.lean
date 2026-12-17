@@ -27,6 +27,14 @@ open scoped DirectSum
 
 namespace DirectSum
 
+universe u w₁ w₂
+
+/-- The ranges of the linear summand inclusions span the external direct sum. -/
+theorem iSup_range_lof (R : Type u) (ι : Type w₂) (P : ι → Type w₁)
+    [Semiring R] [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)] [DecidableEq ι] :
+    (⨆ i, LinearMap.range (lof R ι P i)) = ⊤ := by
+  simpa only [lof] using (DFinsupp.iSup_range_lsingle (R := R) (M := P))
+
 /-- Componentwise evaluation of the inverse of `DirectSum.linearEquivFunOnFintype`. -/
 @[simp]
 theorem linearEquivFunOnFintype_symm_apply (A ι : Type*) {M : ι → Type*}
