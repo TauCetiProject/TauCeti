@@ -31,8 +31,6 @@ evaluate to `J`.
 * `SimpleGraph.trace_aeval_adjMatrix`: `tr p(A) = ∑ p(θ)` over the adjacency spectrum.
 * `SimpleGraph.aeval_adjMatrix_eq_zero_iff`: `p(A) = 0` if and only if `p` vanishes on the
   adjacency spectrum.
-* `SimpleGraph.IsRegularOfDegree.le_of_mem_adjSpectrum`: in a `k`-regular graph every adjacency
-  eigenvalue is at most `k`.
 * `SimpleGraph.IsRegularOfDegree.aeval_adjMatrix_eq_of_eval`: in a connected `k`-regular graph
   on `n` vertices, `f(A) = J` when `f(k) = n` and `f` vanishes at the other eigenvalues.
 
@@ -68,14 +66,6 @@ theorem aeval_adjMatrix_eq_zero_iff (p : ℝ[X]) :
 
 variable {G}
 
-/-- In a `k`-regular graph every adjacency eigenvalue is at most `k`. -/
-theorem IsRegularOfDegree.le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
-    (hθ : θ ∈ G.adjSpectrum) : θ ≤ k := by
-  have : Nonempty V := by
-    rw [← Fintype.card_pos_iff, ← G.card_adjSpectrum]
-    exact Multiset.card_pos_iff_exists_mem.2 ⟨θ, hθ⟩
-  exact hk.largestEigenvalue_eq ▸ G.le_largestEigenvalue_of_mem_adjSpectrum hθ
-
 /-- In a connected `k`-regular graph on `n` vertices, a real polynomial `f` with `f(k) = n` that
 vanishes at every other adjacency eigenvalue satisfies `f(A) = J`, the all-ones matrix. -/
 theorem IsRegularOfDegree.aeval_adjMatrix_eq_of_eval {k : ℕ} (hk : G.IsRegularOfDegree k)
@@ -110,12 +100,9 @@ theorem IsRegularOfDegree.aeval_adjMatrix_eq_of_eval {k : ℕ} (hk : G.IsRegular
   obtain ⟨x₀⟩ := ‹Nonempty V›
   have hconst (x y : V) : M x y = M x₀ x₀ := by
     rw [hcol y x x₀, hsymm, hcol x₀ y x₀]
-  have hcount : G.adjSpectrum.count (k : ℝ) = 1 := by
-    rw [← hk.largestEigenvalue_eq]
-    exact hc.perronFrobenius.1
   have htr : M.trace = Fintype.card V := by
     rw [hM, trace_aeval_adjMatrix, Multiset.sum_map_eq_nsmul_single (k : ℝ)
-      fun θ hθk hθ ↦ hf θ hθ hθk, hcount, one_smul, hfk]
+      fun θ hθk hθ ↦ hf θ hθ hθk, hk.count_adjSpectrum_eq_one hc, one_smul, hfk]
   have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   simp only [Matrix.trace, Matrix.diag_apply] at htr
   rw [Finset.sum_congr rfl fun x _ ↦ hconst x x, Finset.sum_const, Finset.card_univ,

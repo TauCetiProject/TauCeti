@@ -229,6 +229,15 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
 
+variable {G} in
+/-- In a `k`-regular graph every adjacency eigenvalue is at most `k`. -/
+theorem IsRegularOfDegree.le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
+    (hθ : θ ∈ G.adjSpectrum) : θ ≤ k := by
+  have : Nonempty V := by
+    rw [← Fintype.card_pos_iff, ← G.card_adjSpectrum]
+    exact Multiset.card_pos_iff_exists_mem.2 ⟨θ, hθ⟩
+  exact hk.largestEigenvalue_eq ▸ G.le_largestEigenvalue_of_mem_adjSpectrum hθ
+
 /-! ### The algebraic connectivity of a regular graph -/
 
 variable {G} in
