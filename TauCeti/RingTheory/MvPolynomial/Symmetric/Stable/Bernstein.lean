@@ -80,17 +80,6 @@ variable {R : Type*} [CommRing R]
 
 /-! ### Skewing by elementary symmetric functions -/
 
-/-- `⟨e_c, h_a⟩` is `1` when `c = a ≤ 1` and `0` otherwise: for `c = a` it pairs the Schur
-functions of the one-column and the one-row partition, which agree only when `a ≤ 1`. -/
-private theorem hallInner_esymm_hsymm (c a : ℕ) :
-    hallInner R (of _ c (stableEsymm R c)) (of _ a (stableHsymm R a)) =
-      if c = a ∧ a ≤ 1 then 1 else 0 := by
-  rcases eq_or_ne c a with rfl | h
-  · rw [hallInner_of_of, ← stableSchur_ones, ← stableSchur_indiscrete,
-      stableHallInner_stableSchur]
-    exact if_congr (by rw [← Nat.Partition.card_parts_le_one_iff]; simp) rfl rfl
-  · simp [h]
-
 /-- `e_c^⊥ h_k` is `h_k` for `c = 0`, `h_(k-1)` for `c = 1`, and `0` for `c ≥ 2`. -/
 private theorem skew_esymm_hsymmInt (c : ℕ) (k : ℤ) :
     skew R (of _ c (stableEsymm R c)) (hsymmInt R k) =
@@ -98,18 +87,8 @@ private theorem skew_esymm_hsymmInt (c : ℕ) (k : ℤ) :
   rcases lt_or_ge k 0 with hk | hk
   · simp [hsymmInt_of_neg hk, hsymmInt_of_neg (show k - 1 < 0 by omega)]
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk
-  rw [hsymmInt_natCast, skew_apply, comul_of_stableHsymm]
-  simp only [map_sum, LinearMap.rTensor_tmul, TensorProduct.lid_tmul, hallInner_esymm_hsymm,
-    ite_smul, one_smul, zero_smul]
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  rcases le_or_gt c 1 with hc | hc
-  · simp_rw [show ∀ x : ℕ, (c = x ∧ x ≤ 1) ↔ c = x from fun _ => ⟨And.left, fun h => ⟨h, h ▸ hc⟩⟩,
-      Finset.sum_ite_eq, Finset.mem_range]
-    interval_cases c
-    · simp
-    · rcases n with _ | n <;> simp
-  · simp only [show c ≠ 0 by omega, show c ≠ 1 by omega, ↓reduceIte]
-    exact Finset.sum_eq_zero fun i _ => by simp only [ite_eq_right_iff]; omega
+  rw [hsymmInt_natCast, skew_of_stableEsymm_apply_of_stableHsymm]
+  rcases c with _ | _ | c <;> simp
 
 /-- The generating series `g ↦ ∑_c tᶜ e_c^⊥ g` of the skewing operators of the elementary
 symmetric functions, a ring homomorphism into power series over `Λ_R` because
