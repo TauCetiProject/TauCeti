@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Independence.Sign
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.Probability.IndependentSeries.Reflection
 
@@ -51,30 +52,16 @@ theorem eLpNorm_finsetSum_le_of_subset {Z : ι → Ω → E} {s t : Finset ι}
     eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤
       eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
   classical
-  have := hi.isProbabilityMeasure
-  let R (i : t) (ω : Ω) := if (i : ι) ∈ s then Z i ω else -Z i ω
-  have hid (i : t) : IdentDistrib (Z i) (R i) μ μ := by
-    by_cases his : (i : ι) ∈ s
-    · simpa only [R, ite_eq_left his] using IdentDistrib.refl (hZ i i.property).aemeasurable
-    · simpa only [R, ite_eq_right his, neg_one_smul] using
-        ((TauCeti.symmetricLaw_iff.mp (TauCeti.symmetricLaw_real_iff.2
-          ⟨(hZ i i.property).aemeasurable, hs i i.property his⟩)) (-1) (by simp)).symm
-  have hjoint := IdentDistrib.pi hid hi
-    (hi.comp (fun i z ↦ if (i : ι) ∈ s then z else -z) (fun i ↦ by
-      split_ifs <;> fun_prop))
-  have hsum : AEStronglyMeasurable (fun z : t → E ↦ ∑ i, z i)
-      (μ.map fun ω (i : t) ↦ Z i ω) := by
-    rw [hi.map_fun_eq_pi_map (fun (i : t) ↦ (hZ i i.property).aemeasurable)]
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hZ i i.property).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
-        (measurePreserving_eval (fun i : t ↦ μ.map (Z i)) i).quasiMeasurePreserving
-  have href := (hjoint.comp_of_aemeasurable hsum.aemeasurable).eLpNorm_eq p
-  have hfull (ω : Ω) : (∑ i : t, Z i ω) = ∑ i ∈ t, Z i ω :=
-    Finset.sum_coe_sort t (fun i ↦ Z i ω)
-  have hreflect (ω : Ω) : (∑ i : t, R i ω) =
-      ∑ i ∈ t, if i ∈ s then Z i ω else -Z i ω :=
-    Finset.sum_coe_sort t (fun i ↦ if i ∈ s then Z i ω else -Z i ω)
-  simp only [Function.comp_def, hfull, hreflect] at href
+  obtain rfl | ⟨j, hj⟩ := s.eq_empty_or_nonempty
+  · simp
+  let ε : t → ℤˣ := fun i ↦ if (i : ι) ∈ s then 1 else -1
+  have href : eLpNorm (fun ω ↦ ∑ i ∈ t, if i ∈ s then Z i ω else -Z i ω) p μ =
+      eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
+    simpa only [ε, ite_smul, one_smul, Units.neg_smul, Finset.restrict_def,
+      ← Finset.sum_coe_sort t] using
+      hi.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne
+        (fun i ↦ hZ i i.property) ⟨j, hst hj⟩ ε
+        (fun i hi ↦ hs i i.property (by intro his; simp [ε, his, hj] at hi)) p
   have heq : (fun ω ↦ ∑ i ∈ s, Z i ω) = (2⁻¹ : ℝ) •
       ((fun ω ↦ ∑ i ∈ t, Z i ω) +
         fun ω ↦ ∑ i ∈ t, if i ∈ s then Z i ω else -Z i ω) := by
@@ -91,7 +78,7 @@ theorem eLpNorm_finsetSum_le_of_subset {Z : ι → Ω → E} {s t : Finset ι}
           eLpNorm (fun ω ↦ ∑ i ∈ t, if i ∈ s then Z i ω else -Z i ω) p μ) :=
       mul_le_mul' le_rfl (eLpNorm_add_le hp)
     _ = eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
-      rw [← href, ← two_mul]
+      rw [href, ← two_mul]
       norm_num [Real.eNorm_eq_ofReal, ENNReal.ofReal_div_of_pos, ← mul_assoc,
         ENNReal.inv_mul_cancel]
 
