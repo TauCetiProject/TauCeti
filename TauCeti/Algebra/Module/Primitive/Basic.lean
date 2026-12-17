@@ -91,6 +91,11 @@ theorem IsPrimitive.ne_zero {v : M} (h : IsPrimitive v) : v ≠ 0 := by
   obtain ⟨f, hf⟩ := h
   simp at hf
 
+/-- An injective additive homomorphism sends a primitive element to a nonzero element. -/
+theorem IsPrimitive.map_ne_zero {A : Type*} [AddZeroClass A] {v : M} (hv : IsPrimitive v)
+    {f : M →+ A} (hf : Function.Injective f) : f v ≠ 0 :=
+  (map_ne_zero_iff f hf).mpr hv.ne_zero
+
 /-- A primitive vector cannot be a nontrivial natural multiple of another vector. -/
 theorem IsPrimitive.eq_one_of_eq_nsmul {v w : M} (hv : IsPrimitive v) {m : ℕ}
     (hvw : v = m • w) : m = 1 := by
