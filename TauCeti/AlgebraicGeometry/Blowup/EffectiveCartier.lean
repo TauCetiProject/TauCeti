@@ -107,16 +107,10 @@ theorem isEffectiveCartier_comap_blowupToBase : (I.comap I.blowupToBase).IsEffec
 theorem range_blowupToBase_subset_closure :
     Set.range I.blowupToBase ⊆ closure (I.support.compl : Set X) := by
   -- The complement of the exceptional divisor is dense in `Bl_I X` and maps into `X ∖ V(I)`.
-  have hd := I.isEffectiveCartier_comap_blowupToBase.dense_support_compl
-  calc Set.range I.blowupToBase
-      = I.blowupToBase '' closure ((I.comap I.blowupToBase).support.compl : Set I.blowup) := by
-        rw [hd.closure_eq, Set.image_univ]
-    _ ⊆ closure (I.blowupToBase '' ((I.comap I.blowupToBase).support.compl : Set I.blowup)) :=
-        image_closure_subset_closure_image I.blowupToBase.continuous
-    _ ⊆ closure (I.support.compl : Set X) := by
-        refine closure_mono ?_
-        rintro _ ⟨y, hy, rfl⟩ h
-        exact hy (by rw [support_comap]; exact h)
+  refine (I.blowupToBase.continuous.range_subset_closure_image_dense
+    I.isEffectiveCartier_comap_blowupToBase.dense_support_compl).trans (closure_mono ?_)
+  rintro _ ⟨y, hy, rfl⟩ h
+  exact hy (by rw [support_comap]; exact h)
 
 /-- The blowup along an ideal sheaf whose support is everything, such as the zero ideal or a
 nilpotent ideal, is empty. -/

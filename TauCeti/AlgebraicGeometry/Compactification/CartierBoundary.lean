@@ -55,14 +55,14 @@ empty boundary, which misses the whole boundary of `X ⨿ X`.
   compactifications with Cartier boundary are dense.
 * `TauCeti.Compactification.cartierBoundaryProperty_blowup`: blowing up along an ideal supported
   exactly on the boundary gives Cartier boundary.
-* `TauCeti.Compactification.surjective_j_of_cartierBoundaryProperty`: a compactification with
-  Cartier boundary in which `X` is closed has empty boundary.
+* `TauCeti.Compactification.j_surjective_of_cartierBoundaryProperty_of_isClosed_range`: a
+  compactification with Cartier boundary in which `X` is closed has empty boundary.
 * `TauCeti.Compactification.range_blowupHom_hom_h`,
   `TauCeti.Compactification.opensRange_blowup_j_eq_top`: if `X` is closed, blowing up along an
   ideal supported exactly on the boundary gives empty boundary, and the image of the blowup is the
   interior.
 * `TauCeti.Compactification.not_cartierBoundaryProperty_coprodSelf`,
-  `TauCeti.Compactification.opensRange_blowup_coprodSelf_j`,
+  `TauCeti.Compactification.opensRange_blowup_coprodSelf_j_eq_top`,
   `TauCeti.Compactification.range_blowupHom_coprodSelf`: the example `X ⨿ X`.
 * `TauCeti.Compactification.exists_strict_cartierBoundary`: on a locally noetherian ambient
   scheme, every compactification is strictly refined by one with Cartier boundary.
@@ -121,15 +121,15 @@ theorem isSchemeTheoreticallyDominant_of_cartierBoundaryProperty {C : Compactifi
 
 /-- A compactification with Cartier boundary in which `X` is closed has empty boundary: an
 effective Cartier divisor with open support is empty. -/
-theorem surjective_j_of_cartierBoundaryProperty {C : Compactification f}
+theorem j_surjective_of_cartierBoundaryProperty_of_isClosed_range {C : Compactification f}
     (hC : cartierBoundaryProperty f C) (h : IsClosed (Set.range C.j)) :
     Function.Surjective C.j := by
   obtain ⟨I, hI, hIC⟩ := hC
   have hsupp : (I.support : Set C.Xbar) = (Set.range C.j)ᶜ := by
     rw [← Scheme.Hom.coe_opensRange, ← hIC, TopologicalSpace.Closeds.coe_compl, compl_compl]
   obtain rfl := hI.isOpen_support_iff.mp (hsupp ▸ h.isOpen_compl)
-  rw [← Set.range_eq_univ, ← compl_compl (Set.range C.j), ← hsupp, support_top,
-    TopologicalSpace.Closeds.coe_bot, Set.compl_empty]
+  -- The unit ideal sheaf has empty support, so the complement of `C.j(X)` is empty.
+  simpa [support_top, Set.range_eq_univ] using hsupp.symm
 
 section Blowup
 
@@ -241,18 +241,19 @@ variable (f) [IsProper f]
 the support of the kernel of its inclusion. -/
 theorem compl_support_ker_inr :
     (coprod.inr : X ⟶ X ⨿ X).ker.support.compl = (coprodSelf f).j.opensRange := by
-  apply TopologicalSpace.Opens.ext
-  rw [TopologicalSpace.Closeds.coe_compl, Scheme.Hom.support_ker,
-    (coprod.inr : X ⟶ X ⨿ X).isClosedEmbedding.isClosed_range.closure_eq,
-    (isCompl_range_inl_inr X X).symm.compl_eq, Scheme.Hom.coe_opensRange, coprodSelf_j]
+  ext1
+  -- The second copy is closed, and it is the complement of the first.
+  simpa [Scheme.Hom.support_ker,
+    (coprod.inr : X ⟶ X ⨿ X).isClosedEmbedding.isClosed_range.closure_eq] using
+    (isCompl_range_inl_inr X X).symm.compl_eq
 
 /-- For nonempty `X`, the boundary of the compactification `X ⨿ X` of a proper morphism is not an
 effective Cartier divisor: it is open and nonempty. -/
 theorem not_cartierBoundaryProperty_coprodSelf [Nonempty X] :
     ¬ cartierBoundaryProperty f (coprodSelf f) := fun hC ↦ by
   obtain ⟨x⟩ := ‹Nonempty X›
-  obtain ⟨y, hy⟩ := surjective_j_of_cartierBoundaryProperty hC
-    (coprod.inl : X ⟶ X ⨿ X).isClosedEmbedding.isClosed_range ((coprod.inr : X ⟶ X ⨿ X) x)
+  obtain ⟨y, hy⟩ := j_surjective_of_cartierBoundaryProperty_of_isClosed_range hC
+    (isClosed_range_coprodSelf_j f) ((coprod.inr : X ⟶ X ⨿ X) x)
   exact inl_ne_inr X X y x hy
 
 /-- The kernel of the inclusion of the second copy of `X` in `X ⨿ X` pulls back to an effective
@@ -263,20 +264,17 @@ theorem isEffectiveCartier_comap_ker_inr :
 
 /-- Blowing up `X ⨿ X` along its boundary, the second copy of `X`, gives a compactification with
 empty boundary. -/
-theorem opensRange_blowup_coprodSelf_j :
+theorem opensRange_blowup_coprodSelf_j_eq_top :
     ((coprodSelf f).blowup _ (isEffectiveCartier_comap_ker_inr f)
-      (IsClosedImmersion.locallyOfFinitePresentation_iff.mp inferInstance)).j.opensRange = ⊤ :=
-  opensRange_blowup_j_eq_top _ _ _ _ (compl_support_ker_inr f)
-    (coprod.inl : X ⟶ X ⨿ X).isClosedEmbedding.isClosed_range
+      IsClosedImmersion.fg_ideal_ker).j.opensRange = ⊤ :=
+  opensRange_blowup_j_eq_top _ _ _ _ (compl_support_ker_inr f) (isClosed_range_coprodSelf_j f)
 
 /-- The blowup of `X ⨿ X` along its boundary, the second copy of `X`, maps onto the first copy,
 missing the whole boundary. -/
 theorem range_blowupHom_coprodSelf :
     Set.range ((coprodSelf f).blowupHom _ (isEffectiveCartier_comap_ker_inr f)
-      (IsClosedImmersion.locallyOfFinitePresentation_iff.mp inferInstance)).hom.h =
-      Set.range (coprod.inl : X ⟶ X ⨿ X) :=
-  range_blowupHom_hom_h _ _ _ _ (compl_support_ker_inr f)
-    (coprod.inl : X ⟶ X ⨿ X).isClosedEmbedding.isClosed_range
+      IsClosedImmersion.fg_ideal_ker).hom.h = Set.range (coprod.inl : X ⟶ X ⨿ X) :=
+  range_blowupHom_hom_h _ _ _ _ (compl_support_ker_inr f) (isClosed_range_coprodSelf_j f)
 
 end CoprodSelf
 
