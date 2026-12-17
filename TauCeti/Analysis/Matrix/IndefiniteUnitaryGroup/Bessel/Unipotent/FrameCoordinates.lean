@@ -98,11 +98,17 @@ noncomputable def besselUFrameFreeEntries (hN : star N = N) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).1 p).trans (besselUFreeEntries_fst_apply _ _)
   refine Prod.ext (funext fun ⟨⟨a, b⟩, h⟩ ↦ ?_) (Prod.ext (funext fun i ↦ funext fun j ↦ ?_)
     (Prod.ext (funext fun p ↦ ?_) ?_))
+  -- In splitEntries, prodAssoc and prodCongr reduce to pairing the projections.
+  -- Each sumPiEquivProdPi restricts along inl or inr, and piCongrLeft.symm
+  -- is definitionally the Equiv map in read. The first restriction selects the frame.
   · dsimp only
-    rw [besselFrame_eq_inl (b := a) (Fin.val_lt_last (Fin.ne_last_of_lt h))]
+    conv_rhs => rw [← Fin.castSucc_castPred a (Fin.ne_last_of_lt h), besselFrame_castSucc]
     exact read (.inl ⟨(a, b), h⟩)
+  -- On the middle restriction curry evaluates at the pair (i, j) by definition.
   · exact read (.inr (.inl (i, j)))
+  -- The dual restriction passes p unchanged through refl.
   · exact read (.inr (.inr p))
+  -- The outer prodCongr uses refl on the diagonal, so this is the original second projection.
   · exact funext (besselUFreeEntries_snd_apply _)
 
 /-- The frame entries and the remaining free entries have product Lebesgue measure. -/
