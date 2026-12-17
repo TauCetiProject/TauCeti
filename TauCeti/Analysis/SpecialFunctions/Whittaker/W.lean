@@ -171,6 +171,7 @@ theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠
 /-! ### Symmetry in `μ` -/
 
 /-- **DLMF 13.14.31** on the logarithmic plane: Whittaker's `W` is even in `μ`. -/
+@[simp]
 theorem whittakerWLog_neg (κ μ w : ℂ) : whittakerWLog κ (-μ) w = whittakerWLog κ μ w := by
   rw [whittakerWLog_def, whittakerWLog_def, kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub,
     show 1 / 2 + -μ - κ - (1 + 2 * -μ) + 1 = 1 / 2 + μ - κ by ring,
@@ -180,6 +181,7 @@ theorem whittakerWLog_neg (κ μ w : ℂ) : whittakerWLog κ (-μ) w = whittaker
 
 /-- **The symmetry of Whittaker's `W` in `μ`** (DLMF 13.14.31): `W_{κ,−μ}(z) = W_{κ,μ}(z)` for all
 complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DLMF 13.2.40). -/
+@[simp]
 theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
   rw [← whittakerWLog_log _ _ hz, whittakerWLog_neg, whittakerWLog_log _ _ hz]
 
