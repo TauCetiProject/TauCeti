@@ -57,6 +57,31 @@ theorem mk_mem_edgeFinset (D : PerfectMatching α) (a b : α) :
   · intro h
     exact ⟨a, Or.inl ⟨rfl, h⟩⟩
 
+/-- The edge of a perfect matching through a vertex is the pair of that vertex and its
+partner. -/
+theorem eq_mk_of_mem_edgeFinset (D : PerfectMatching α) {e : Sym2 α} (he : e ∈ D.edgeFinset)
+    {a : α} (ha : a ∈ e) : e = s(a, D.val a) := by
+  obtain ⟨c, rfl⟩ := (D.mem_edgeFinset e).mp he
+  rcases Sym2.mem_iff.mp ha with rfl | rfl
+  · rfl
+  · rw [D.apply_apply, Sym2.eq_swap]
+
+/-- Composing a permutation `σ` with the transposition of the two vertices of one edge of a
+perfect matching of `S` does not change `σ` on the vertices of any other edge. -/
+theorem mul_swap_apply_of_mem_edgeFinset {ι : Type*} [DecidableEq ι] {S : Finset ι}
+    (M : PerfectMatching S) (σ : Equiv.Perm ι) {a : S} {e : Sym2 S} (he : e ∈ M.edgeFinset)
+    (hne : e ≠ s(a, M.val a)) {d : S} (hd : d ∈ e) :
+    (σ * Equiv.swap (a : ι) (M.val a)) d = σ d := by
+  have hda : d ≠ a := by
+    rintro rfl
+    exact hne (M.eq_mk_of_mem_edgeFinset he hd)
+  have hdb : d ≠ M.val a := by
+    rintro rfl
+    rw [M.eq_mk_of_mem_edgeFinset he hd, M.apply_apply, Sym2.eq_swap] at hne
+    exact hne rfl
+  rw [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne (Subtype.val_injective.ne hda)
+    (Subtype.val_injective.ne hdb)]
+
 /-- No edge of a perfect matching is diagonal. -/
 theorem not_isDiag_of_mem_edgeFinset (D : PerfectMatching α) {e : Sym2 α}
     (he : e ∈ D.edgeFinset) : ¬e.IsDiag := by

@@ -340,7 +340,7 @@ noncomputable def finSeminorm (n : ℕ) : Seminorm ℝ (Fin n → ℝ) where
   add_le' x y := by
     rw [← NNReal.coe_add, NNReal.coe_le_coe]
     refine (Φ.mono fun k => ?_).trans (Φ.map_add_le _ _)
-    simp only [Finsupp.indicator_apply, Finsupp.coe_add, Pi.add_apply]
+    simp only [Finsupp.indicator_apply, FunLike.coe_add, Pi.add_apply]
     split_ifs
     · exact nnNorm_add_le _ _
     · simp
@@ -349,7 +349,7 @@ noncomputable def finSeminorm (n : ℕ) : Seminorm ℝ (Fin n → ℝ) where
     have : (Finsupp.indicator (range n) fun k hk => ‖(c • x) ⟨k, mem_range.1 hk⟩‖₊) =
         ‖c‖₊ • Finsupp.indicator (range n) fun k hk => ‖x ⟨k, mem_range.1 hk⟩‖₊ := by
       ext k
-      simp only [Finsupp.indicator_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      simp only [Finsupp.indicator_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       split_ifs <;> simp
     rw [this, map_smul, NNReal.coe_mul, coe_nnNorm]
 
@@ -398,7 +398,7 @@ theorem apply_le_apply_of_forall_sum_le {a b : ℕ →₀ ℝ≥0} (ha : Antiton
   have hle := (Φ.isSymmetricGauge_finSeminorm N).apply_le_of_prefixSum_le
     (y := fun i => b i) (z := fun i => a i)
     (fun i j hij => NNReal.coe_le_coe.2 (ha (Fin.le_def.1 hij))) (fun i =>
-        (a i).property) fun k => by
+        (a i).val_nonneg) fun k => by
       rw [prefixSum_eq_sum_range k fun n => (a n : ℝ), prefixSum_eq_sum_range k fun n => (b n : ℝ)]
       exact_mod_cast h (min k N)
   rwa [hrestrict a (subset_union_left.trans hN), hrestrict b (subset_union_right.trans hN),

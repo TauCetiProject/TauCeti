@@ -279,7 +279,7 @@ theorem mapAddMonoidHom_smul_mapRingHom (g : S →ₗ[R] R) (s : S) (x : complet
     mapAddMonoidHom Γ g.toAddMonoidHom (s • mapRingHom Γ (algebraMap R S) x) = g s • x :=
   ext fun U ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun a ↦ by
     simp only [coeff_proj_mapAddMonoidHom, map_smul, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, coeff_proj_mapRingHom, LinearMap.toAddMonoidHom_coe, smul_eq_mul]
+      smul_apply, coeff_proj_mapRingHom, LinearMap.toAddMonoidHom_coe, smul_eq_mul]
     rw [mul_comm s, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
 
 variable {R S Γ} in
@@ -350,7 +350,7 @@ private theorem baseChange_comp_baseChangeInvAux {ι : Type*} [Fintype ι]
   apply MonoidAlgebra.coeff_injective
   ext a
   simp only [map_sum, map_smul, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, coeff_proj_mapRingHom,
+    sum_apply, smul_apply, coeff_proj_mapRingHom,
     coeff_proj_mapAddMonoidHom, LinearMap.toAddMonoidHom_coe, Module.Basis.coord_apply,
     smul_eq_mul, mul_comm (b _), ← Algebra.smul_def]
   exact b.sum_repr ((proj S Γ U y).coeff a)

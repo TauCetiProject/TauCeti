@@ -52,8 +52,8 @@ theorem mapDomain_coeff_single_mul_apply {A G : Type*} [Semiring A] [Group G]
     (fun b₁ b₂ h₁ h₂ ↦ by simp [mul_add, Finsupp.mapDomain_add, h₁, h₂]) fun y s ↦ ?_
   simp only [single_mul_single, coeff_single, Finsupp.mapDomain_single, Finsupp.single_apply,
     mul_ite, mul_zero]
-  have h_eq : ((x * y : G) : G ⧸ U) = (g : G ⧸ U) ↔
-      (y : G ⧸ U) = ((x⁻¹ * g : G) : G ⧸ U) := by simp [QuotientGroup.eq, mul_assoc]
+  have h_eq : (g : G ⧸ U) = ((x * y : G) : G ⧸ U) ↔
+      ((x⁻¹ * g : G) : G ⧸ U) = (y : G ⧸ U) := by simp [QuotientGroup.eq, mul_assoc]
   simp [h_eq]
 
 /-! ### The left ideal of elements with vanishing coset function -/
@@ -77,12 +77,12 @@ noncomputable def _root_.Subgroup.cosetFunctionKer (U : Subgroup G) (A : Type*) 
   smul_mem' c b hb := by
     simp only [Set.mem_ofPred_eq, smul_eq_mul] at hb ⊢
     refine Finsupp.ext fun q ↦ QuotientGroup.induction_on q fun g ↦ ?_
-    rw [Finsupp.zero_apply]
+    rw [_root_.zero_apply]
     induction c using induction_linear with
     | zero => simp
     | add c₁ c₂ h₁ h₂ =>
-      rw [add_mul, coeff_add, Finsupp.mapDomain_add, Finsupp.add_apply, h₁, h₂, add_zero]
-    | single x r => simp only [mapDomain_coeff_single_mul_apply, hb, Finsupp.zero_apply, mul_zero]
+      rw [add_mul, coeff_add, Finsupp.mapDomain_add, _root_.add_apply, h₁, h₂, add_zero]
+    | single x r => simp only [mapDomain_coeff_single_mul_apply, hb, _root_.zero_apply, mul_zero]
 
 /-- An element lies in `𝔍_U` exactly when its coset function on `G ⧸ U` vanishes. -/
 @[simp]

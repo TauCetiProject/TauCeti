@@ -406,9 +406,9 @@ theorem exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico
   refine ⟨fun j ↦ ⌊(integralBasis I M).repr x j / (2 * π)⌋, fun j ↦ ?_⟩
   simp only [ContMDiffMap.circleLogDerivClass_prod, ContMDiffMap.circleLogDerivClass_zpow,
     circleLogDerivClass_eq_of_circlePeriodHom_eq (hu _), map_sub, map_sum, map_zsmul, map_smul,
-    Basis.repr_self, Finsupp.sub_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+    Basis.repr_self, sub_apply, sum_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, zsmul_eq_mul,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   exact ⟨Int.sub_floor_div_mul_nonneg _ Real.two_pi_pos,
     Int.sub_floor_div_mul_lt _ Real.two_pi_pos⟩
 

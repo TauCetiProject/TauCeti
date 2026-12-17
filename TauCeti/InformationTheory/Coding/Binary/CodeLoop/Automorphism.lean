@@ -376,6 +376,13 @@ theorem coe_diagonalStandardAut_apply (χ : Multiplicative (Module.Dual (ZMod 2)
 theorem diagonalStandardAut_injective : Function.Injective (diagonalStandardAut θ) :=
   fun _ _ h ↦ diagonalAut_injective congr(($h : MulAut (CodeLoop θ) × permutationAut C).1)
 
+/-- The diagonal automorphisms of a code loop underlie standard automorphisms. -/
+theorem range_diagonalAut_le_range_standardAutToMulAut :
+    (diagonalAut θ).range ≤ (standardAutToMulAut θ).range := by
+  rintro _ ⟨χ, rfl⟩
+  exact ⟨diagonalStandardAut θ χ, by
+    rw [standardAutToMulAut_apply, coe_diagonalStandardAut_apply]⟩
+
 /-- **The standard automorphisms above the identity permutation are the diagonal
 automorphisms.** -/
 theorem range_diagonalStandardAut :

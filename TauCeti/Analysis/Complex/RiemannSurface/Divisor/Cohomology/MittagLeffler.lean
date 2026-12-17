@@ -226,7 +226,7 @@ theorem mittagLefflerConnecting_meromorphicMul [ConnectedSpace X] (f : Meromorph
   have hE : ∀ x, ((E x - (D' + (E - D)) x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f :=
     fun x ↦ by
       have hx : E x - (D' + (E - D)) x = D x - D' x := by
-        rw [Finsupp.add_apply, Finsupp.sub_apply]
+        rw [add_apply, sub_apply]
         ring
       exact hx ▸ hf x
   have hμ : μ ∈ boundedBy D E := mem_boundedBy_boundingDivisor μ

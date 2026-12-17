@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-public import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
@@ -72,10 +71,9 @@ theorem mk_hsymm_mul_mk_neg_one_pow_mul_esymm_eq_one {σ : Type*} [Fintype σ] [
     (R : Type*) [CommRing R] :
     PowerSeries.mk (fun n => MvPolynomial.hsymm σ R n) *
         PowerSeries.mk (fun n => (-1 : MvPolynomial σ R) ^ n * MvPolynomial.esymm σ R n) = 1 := by
-  rw [mk_hsymm_eq_prod_mk_pow, mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X,
-    ← Finset.prod_mul_distrib]
-  exact Finset.prod_eq_one fun i _ =>
-    powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (MvPolynomial.X i)
+  rw [mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X]
+  simpa only [MvPolynomial.aeval_X_left_apply] using
+    mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R) (MvPolynomial.X : σ → MvPolynomial σ R)
 
 /-- **The `h`--`e` convolution**: `∑_{r + s = m} hᵣ · (-1)ˢ eₛ = δ_{m0}`, the coefficient form
 of `TauCeti.mk_hsymm_mul_mk_neg_one_pow_mul_esymm_eq_one`. -/
