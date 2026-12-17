@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Enumerative.RiordanArray.Group
 import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
-import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
