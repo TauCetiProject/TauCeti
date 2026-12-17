@@ -18,6 +18,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.RingTheory.Trace.NormalClosure
 
 /-!
 # Siegel's lemma relative to a field extension
@@ -184,13 +185,7 @@ private theorem relativeSubspaceArakelovHeight_ker_le_prod_of_ne_zero (A : Matri
   have : NumberField L := NumberField.of_module_finite K L
   have hcard : Fintype.card (F →ₐ[K] L) = finrank K F := by
     rw [Fintype.card_congr (normalClosure.algHomEquiv K F (AlgebraicClosure F)), AlgHom.card]
-  have htr (z : F) : algebraMap K L (Algebra.trace K F z) = ∑ σ : F →ₐ[K] L, σ z := by
-    apply Subtype.val_injective
-    rw [IntermediateField.coe_sum, IntermediateField.coe_algebraMap_apply,
-      trace_eq_sum_embeddings (AlgebraicClosure F)]
-    -- `normalClosure.algHomEquiv σ` is `σ` followed by the inclusion of `L`.
-    exact (Fintype.sum_equiv (normalClosure.algHomEquiv K F (AlgebraicClosure F)) _ _
-      fun _ ↦ rfl).symm
+  have htr := normalClosure.algebraMap_trace_eq_sum K F (AlgebraicClosure F)
   have hσ (σ : F →ₐ[K] L) (y : ι → F) : height2 (σ ∘ y) = height2 y := by
     simpa [absoluteHeight2_eq] using (σ : F →+* L).absoluteHeight2_comp y
   set b := Module.finBasis K F

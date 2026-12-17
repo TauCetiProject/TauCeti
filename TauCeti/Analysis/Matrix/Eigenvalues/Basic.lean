@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -569,12 +570,7 @@ theorem PosSemidef.rank_le_iff_eigenvalues₀_eq_zero (hA : A.PosSemidef)
   classical
   refine ⟨fun h i hi ↦ hA.eigenvalues₀_eq_zero_of_rank_le h i hi, fun h ↦ ?_⟩
   rw [hA.isHermitian.rank_eq_card_non_zero_eigenvalues₀]
-  let f : {i : Fin (Fintype.card ι) // hA.isHermitian.eigenvalues₀ i ≠ 0} → Fin d :=
-    fun i ↦ ⟨i.val.val, lt_of_not_ge fun hi ↦ i.property (h i.val hi)⟩
-  have hf : Function.Injective f := by
-    intro i j hij
-    exact Subtype.ext (Fin.ext (congrArg (fun x : Fin d ↦ x.val) hij))
-  simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
+  exact Fin.card_subtype_le_of_forall_val_lt fun i hi ↦ lt_of_not_ge fun hi' ↦ hi (h i hi')
 
 open Polynomial in
 /-- **Padding by a zero block.** The sorted eigenvalues of `[[0, 0], [0, A]]` for a

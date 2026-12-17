@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Projective.CartanMap
 
