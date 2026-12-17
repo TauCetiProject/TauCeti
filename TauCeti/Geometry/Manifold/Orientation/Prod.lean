@@ -30,6 +30,10 @@ when the product `m * n` of the dimensions is even, and reverses it when `m * n`
 `TauCeti.Manifold.Orientation.isOrientationReversingAt_swap_prod`). The two products are indexed by
 `Fin (m + n)` and `Fin (n + m)`, identified by `TauCeti.Manifold.Orientation.reindex`.
 
+Reassociating `(M × M') × M'' → M × (M' × M'')` preserves the product orientations at every point,
+the index types `Fin (m + n + p)` and `Fin (m + (n + p))` being identified by `reindex`
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodAssoc`).
+
 When the factors are modelled on normed spaces `E` and `E'`, the same product charts with values in
 the normed space `E × E'` (`TauCeti.chartedSpaceProd`) make `M × M'` a manifold for the model
 `𝓘(ℝ, E × E')`, which is orientable as soon as the factors are
@@ -355,6 +359,80 @@ theorem isOrientationReversingAt_swap_prod (o : Orientation I M (Fin m))
       Prod.swap x := by
   rw [isOrientationReversingAt_iff_of_coe_eq _ _ _ _ _ (coe_mfderivSwapEquiv x),
     map_mfderivSwapEquiv_orientationAt_prod, h.neg_one_pow, Module.Ray.neg_units_smul, one_smul]
+
+section Assoc
+
+variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  [FiniteDimensional ℝ E''] [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+  [TopologicalSpace M''] [ChartedSpace H'' M''] [IsManifold I'' 1 M''] {p : ℕ}
+
+/-- The derivative of `Equiv.prodAssoc M M' M''` at `x`, as a continuous linear equivalence of
+tangent spaces. -/
+private def mfderivAssocEquiv (x : (M × M') × M'') :
+    TangentSpace ((I.prod I').prod I'') x ≃L[ℝ]
+      TangentSpace (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'' x) :=
+  ContinuousLinearEquiv.prodAssoc ℝ (TangentSpace I x.1.1) (TangentSpace I' x.1.2)
+    (TangentSpace I'' x.2)
+
+omit [IsManifold I 1 M] [IsManifold I' 1 M'] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  [FiniteDimensional ℝ E''] [IsManifold I'' 1 M''] in
+private theorem coe_mfderivAssocEquiv (x : (M × M') × M'') :
+    (mfderivAssocEquiv (I := I) (I' := I') (I'' := I'') x :
+      TangentSpace ((I.prod I').prod I'') x →L[ℝ]
+        TangentSpace (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'' x)) =
+      mfderiv ((I.prod I').prod I'') (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'') x := by
+  have h1 : MDifferentiableAt ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x :=
+    mdifferentiableAt_fst.comp x mdifferentiableAt_fst
+  have h2 : MDifferentiableAt ((I.prod I').prod I'') I'
+      (fun q : (M × M') × M'' ↦ q.1.2) x :=
+    mdifferentiableAt_snd.comp x mdifferentiableAt_fst
+  have h3 : MDifferentiableAt ((I.prod I').prod I'') I'' (fun q : (M × M') × M'' ↦ q.2) x :=
+    mdifferentiableAt_snd
+  rw [show (Equiv.prodAssoc M M' M'' : (M × M') × M'' → M × (M' × M'')) =
+      fun q ↦ (q.1.1, (q.1.2, q.2)) from rfl,
+    mfderiv_prodMk h1 (h2.prodMk h3), mfderiv_prodMk h2 h3]
+  ext v
+  have d1 : mfderiv ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x =
+      (mfderiv (I.prod I') I Prod.fst x.1).comp (mfderiv ((I.prod I').prod I'') (I.prod I')
+        Prod.fst x) := mfderiv_comp x mdifferentiableAt_fst mdifferentiableAt_fst
+  have d2 : mfderiv ((I.prod I').prod I'') I' (fun q : (M × M') × M'' ↦ q.1.2) x =
+      (mfderiv (I.prod I') I' Prod.snd x.1).comp (mfderiv ((I.prod I').prod I'') (I.prod I')
+        Prod.fst x) := mfderiv_comp x mdifferentiableAt_snd mdifferentiableAt_fst
+  have a1 : mfderiv ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x v = v.1.1 :=
+    (congrArg (fun L ↦ L v) d1).trans (by
+      rw [ContinuousLinearMap.comp_apply, mfderiv_fst_apply, mfderiv_fst_apply])
+  have a2 : mfderiv ((I.prod I').prod I'') I' (fun q : (M × M') × M'' ↦ q.1.2) x v = v.1.2 :=
+    (congrArg (fun L ↦ L v) d2).trans (by
+      rw [ContinuousLinearMap.comp_apply, mfderiv_snd_apply, mfderiv_fst_apply])
+  exact Prod.ext a1.symm (Prod.ext a2.symm (mfderiv_snd_apply x v).symm)
+
+/-- Reassociating carries the tangent orientation of `(o × o') × o''` at `x` to that of
+`o × (o' × o'')`, up to the identification of the index types. -/
+private theorem map_mfderivAssocEquiv_orientationAt_prod (o : Orientation I M (Fin m))
+    (o' : Orientation I' M' (Fin n)) (o'' : Orientation I'' M'' (Fin p))
+    (x : (M × M') × M'') :
+    _root_.Orientation.map (Fin (m + n + p))
+        (mfderivAssocEquiv (I := I) (I' := I') (I'' := I'') x).toLinearEquiv
+        (((o.prod o').prod o'').orientationAt x) =
+      ((o.prod (o'.prod o'')).reindex (finCongr (add_assoc m n p).symm)).orientationAt
+        (Equiv.prodAssoc M M' M'' x) := by
+  rw [orientationAt_reindex, orientationAt_prod, orientationAt_prod, orientationAt_prod,
+    orientationAt_prod]
+  exact _root_.Orientation.map_prodAssoc_prod _ _ _ _ _ _
+
+/-- **Associativity of product orientations.** Reassociating `(M × M') × M''` as `M × (M' × M'')`
+preserves the product orientations at every point, once the index types `Fin (m + n + p)` and
+`Fin (m + (n + p))` are identified. -/
+theorem isOrientationPreservingAt_prodAssoc (o : Orientation I M (Fin m))
+    (o' : Orientation I' M' (Fin n)) (o'' : Orientation I'' M'' (Fin p))
+    (x : (M × M') × M'') :
+    IsOrientationPreservingAt ((o.prod o').prod o'')
+      ((o.prod (o'.prod o'')).reindex (finCongr (add_assoc m n p).symm))
+      (Equiv.prodAssoc M M' M'') x := by
+  rw [isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ _ (coe_mfderivAssocEquiv x),
+    map_mfderivAssocEquiv_orientationAt_prod]
+
+end Assoc
 
 end TauCeti.Manifold.Orientation
 
