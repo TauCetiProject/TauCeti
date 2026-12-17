@@ -75,8 +75,6 @@ identification of the second page with the homology of the base with coefficient
   complexes induced by a morphism of DG right modules.
 * `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap`: the induced morphism of
   index spectral sequences.
-* `TauCeti.shiftedModuleComplexMap`: the morphism of shifted module complexes induced by a
-  morphism of DG right modules.
 * `TauCeti.RowFiniteTwistingCocycle.indexCohomologyComplexMap`: the induced morphism of classical
   complexes on cohomology.
 
@@ -128,107 +126,6 @@ variable {R : Type uR} {A : Type uA} {M N K : Type uM}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒦]
   {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {dK : K →ₗ[R] K}
   (hM : IsDGRightModule hA ℳ dM) (hN : IsDGRightModule hA 𝒩 dN) (hK : IsDGRightModule hA 𝒦 dK)
-
-/-! ### The coefficient map on the shifted complexes of the module -/
-
-/-- The restriction `ℳ (n + p) → 𝒩 (n + p)` of a morphism of DG right modules, on the degree-`n`
-terms of the shifted module complexes. -/
-private noncomputable def shiftedModuleComplexMapX (f : DGRightModuleHom hM hN) (p n : ℤ) :
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n →ₗ[R]
-      (shiftedModuleComplex.{uR, uA, uM, uP} hN p).X n :=
-  (shiftedModuleComplexXEquiv hN p n).symm.toLinearMap ∘ₗ
-    ((f.toLinearMap.restrictScalars R ∘ₗ (ℳ (n + p)).subtype).codRestrict _ fun x ↦
-      GradedFunLike.map_mem f x.property) ∘ₗ (shiftedModuleComplexXEquiv hM p n).toLinearMap
-
-private theorem shiftedModuleComplexXEquiv_shiftedModuleComplexMapX (f : DGRightModuleHom hM hN)
-    (p n : ℤ) (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
-    (shiftedModuleComplexXEquiv hN p n (shiftedModuleComplexMapX hM hN f p n α) : N) =
-      f (shiftedModuleComplexXEquiv hM p n α : M) := by
-  simp only [shiftedModuleComplexMapX, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-  -- The corestriction applies the underlying linear map of `f`, which is `f` by definition.
-  rfl
-
-/-- **The morphism of shifted module complexes of a morphism of DG coefficients**: a morphism
-`f : ℳ → 𝒩` of DG right modules, restricted to the pieces `ℳ (n + p) → 𝒩 (n + p)`, as a morphism
-from `shiftedModuleComplex hM p` to `shiftedModuleComplex hN p`. On the summands of the first page
-of the index spectral sequence it induces the morphism of index spectral sequences of `f`
-(`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap_hom_two_f_comp`). -/
-noncomputable def shiftedModuleComplexMap (f : DGRightModuleHom hM hN) (p : ℤ) :
-    shiftedModuleComplex.{uR, uA, uM, uP} hM p ⟶ shiftedModuleComplex.{uR, uA, uM, uP} hN p where
-  f n := ModuleCat.ofHom (shiftedModuleComplexMapX hM hN f p n)
-  comm' i j hij := by
-    obtain rfl : i + 1 = j := hij
-    refine ModuleCat.hom_ext (LinearMap.ext fun α ↦
-      (shiftedModuleComplexXEquiv hN p (i + 1)).injective (Subtype.ext ?_))
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
-    rw [shiftedModuleComplexXEquiv_shiftedModuleComplexMapX, shiftedModuleComplexXEquiv_d,
-      shiftedModuleComplexXEquiv_d, shiftedModuleComplexXEquiv_shiftedModuleComplexMapX]
-    exact f.map_d' _
-
-/-- `shiftedModuleComplexMap` applies `f` to the underlying elements of `ℳ`. -/
-@[simp]
-theorem shiftedModuleComplexXEquiv_shiftedModuleComplexMap_f (f : DGRightModuleHom hM hN)
-    (p n : ℤ) (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
-    (shiftedModuleComplexXEquiv hN p n (((shiftedModuleComplexMap hM hN f p).f n).hom α) : N) =
-      f (shiftedModuleComplexXEquiv hM p n α : M) :=
-  shiftedModuleComplexXEquiv_shiftedModuleComplexMapX hM hN f p n α
-
-/-- The identity of a DG right module induces the identity of the shifted module complexes. -/
-@[simp]
-theorem shiftedModuleComplexMap_id (p : ℤ) :
-    shiftedModuleComplexMap.{uR, uA, uM, uP} hM hM (DGRightModuleHom.id hM) p = 𝟙 _ := by
-  ext n α : 3
-  exact (shiftedModuleComplexXEquiv hM p n).injective (Subtype.ext (by simp))
-
-/-- A composite of morphisms of DG right modules induces the composite of the morphisms of
-shifted module complexes. -/
-@[simp]
-theorem shiftedModuleComplexMap_comp (f : DGRightModuleHom hM hN) (g : DGRightModuleHom hN hK)
-    (p : ℤ) :
-    shiftedModuleComplexMap.{uR, uA, uM, uP} hM hK (g.comp f) p =
-      shiftedModuleComplexMap hM hN f p ≫ shiftedModuleComplexMap hN hK g p := by
-  ext n α : 3
-  exact (shiftedModuleComplexXEquiv hK p n).injective
-    (Subtype.ext (by simp [DGRightModuleHom.comp_apply]))
-
-/-- **The coefficient map on the cohomology of the shifted complexes is the map on cohomology**:
-under the identifications `shiftedModuleComplexHomologyEquiv` of the cohomology of the shifted
-complexes with `H^{n + p}(ℳ)` and `H^{n + p}(𝒩)`, the map induced by `shiftedModuleComplexMap` is
-the map `f.cohomologyGradingMap (n + p)` induced by `f` on cohomology. -/
-@[simp]
-theorem shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap
-    (f : DGRightModuleHom hM hN) (p n : ℤ)
-    (c : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology n) :
-    shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hN p n
-        ((HomologicalComplex.homologyMap (shiftedModuleComplexMap hM hN f p) n).hom c) =
-      f.cohomologyGradingMap (n + p)
-        (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n c) := by
-  obtain ⟨α, hα, rfl⟩ := (shiftedModuleComplex.{uR, uA, uM, uP} hM
-    p).exists_homologyπ_moduleCatCyclesMk_eq (n + 1) (by simp) c
-  refine Subtype.ext ?_
-  rw [HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
-    shiftedModuleComplexHomologyEquiv_homologyπ, DGRightModuleHom.coe_cohomologyGradingMap_apply,
-    shiftedModuleComplexHomologyEquiv_homologyπ, DGRightModuleHom.cohomologyMap_mk]
-  congr 1
-  ext
-  rw [shiftedModuleComplexXEquiv_shiftedModuleComplexMap_f, DGRightModuleHom.cyclesMap_apply_coe]
-
-/-- `shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap` in degree `k - p`, for
-the identifications `shiftedModuleComplexHomologySubEquiv` with `H^k(ℳ)` and `H^k(𝒩)`. -/
-@[simp]
-theorem shiftedModuleComplexHomologySubEquiv_homologyMap_shiftedModuleComplexMap
-    (f : DGRightModuleHom hM hN) (p k : ℤ)
-    (c : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology (k - p)) :
-    shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hN p k
-        ((HomologicalComplex.homologyMap (shiftedModuleComplexMap hM hN f p) (k - p)).hom c) =
-      f.cohomologyGradingMap k (shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hM p k c) :=
-  Subtype.ext <| by
-    rw [coe_shiftedModuleComplexHomologySubEquiv_apply,
-      shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      coe_shiftedModuleComplexHomologySubEquiv_apply]
 
 namespace RowFiniteTwistingCocycle
 
@@ -592,6 +489,7 @@ variable (k : ℤ)
 /-- **The entries of the classical complex on cohomology are natural in the coefficients**: the
 map induced on `H^k` by a morphism of DG right modules commutes with the endomorphisms
 `(-1)^k [m x y]`, since it commutes with the action of `H⁰(A)`. -/
+@[simp]
 theorem cohomologyGradingMap_indexCohomologyEntry (f : DGRightModuleHom hM hN) {x y : P}
     (hxy : ind x = ind y + 1) (c : hM.cohomologyGrading k) :
     f.cohomologyGradingMap k (indexCohomologyEntry hM hm k hxy c) =

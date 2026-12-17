@@ -209,6 +209,7 @@ theorem cohomologyGradingMap_comp (g : DGRightModuleHom hN hP) (f : DGRightModul
 /-- **Cohomology maps commute with the action of the cohomology algebra**: the map induced by a
 morphism of DG right modules intertwines the actions of a class `c` of `H(A)` on `H(ℳ)` and on
 `H(𝒩)`. -/
+@[simp]
 theorem cohomologyMap_cohomologyAction (f : DGRightModuleHom hM hN) (c : h.Cohomology)
     (x : hM.Cohomology) :
     f.cohomologyMap ((hM.cohomologyAction c).unop x) =
@@ -220,6 +221,7 @@ theorem cohomologyMap_cohomologyAction (f : DGRightModuleHom hM hN) (c : h.Cohom
 
 /-- The map induced on the cohomology of degree `p` intertwines the actions of a class of
 `H⁰(A)`. -/
+@[simp]
 theorem cohomologyGradingMap_cohomologyGradingAction (f : DGRightModuleHom hM hN)
     {c : h.Cohomology} (hc : c ∈ h.cohomologyGrading 0) (p : ℤ) (x : hM.cohomologyGrading p) :
     f.cohomologyGradingMap p (hM.cohomologyGradingAction hc p x) =
