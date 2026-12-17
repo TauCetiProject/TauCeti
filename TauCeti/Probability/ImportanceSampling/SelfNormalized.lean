@@ -226,9 +226,9 @@ theorem snisAsymptoticVariance_const [IsZeroOrProbabilityMeasure p] (q : Measure
 centred Gaussian with variance `TauCeti.snisAsymptoticVariance p q f` (Owen, (9.8)). The square
 integrability holds in particular when `w` and `f w` are in `L²(q)`.
 
-The proof applies the ratio central limit theorem
-`TauCeti.tendstoInDistribution_sqrt_mul_sum_div_sum_sub` to the numerator `f w` and the
-denominator `w`, whose mean under `q` is `p(α) = 1`. -/
+This is the special case of the ratio central limit theorem
+`TauCeti.tendstoInDistribution_sqrt_mul_sum_div_sum_sub` with numerator `f w` and denominator
+`w`. -/
 theorem tendstoInDistribution_snisEstimator {Ω' : Type*} {mΩ' : MeasurableSpace Ω'}
     [IsProbabilityMeasure p] (hpq : p ≪ q)
     (hf : MemLp (fun x ↦ (f x - ∫ y, f y ∂p) * isWeight p q x) 2 q) {P : Measure Ω}
