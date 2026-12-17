@@ -16,17 +16,16 @@ Every unit of an absolutely integrally closed ring `D` has an `n`-th root for ev
 that root is again a unit, so the unit group `Dˣ` is `ℕ`-rootable. Hence every unit `x` of `D` is
 `r (ofAdd 1)` for a homomorphism `r : Multiplicative ℚ →* Dˣ`: a compatible system of roots of
 `x`. This is `TauCeti.exists_monoidHom_rat_apply_ofAdd_one x` with the instance
-`TauCeti.IsAbsolutelyIntegrallyClosed.unitsRootableByNat` (see the example at the end of the
+`TauCeti.IsAbsolutelyIntegrallyClosed.unitsIsRootableByNat` (see the example at the end of the
 file). More precisely, `TauCeti.factorialRootsEquiv` identifies such homomorphisms with the
 compatible systems of factorial roots `y (n + 1) ^ (n + 1) = y n` in `Dˣ`, and every unit starts
 one.
 
 ## Main results
 
-* `TauCeti.IsAbsolutelyIntegrallyClosed.unitsRootableByNat`: the unit group of an absolutely
-  integrally closed ring is `ℕ`-rootable. Like `TauCeti.IsAlgClosed.unitsRootableByNat` it is
-  built with `TauCeti.unitsRootableByNatOfExistsPow`, so for an algebraically closed field the two
-  instances agree definitionally.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.unitsIsRootableByNat`: the unit group of an absolutely
+  integrally closed ring is `ℕ`-rootable. Like `TauCeti.IsAlgClosed.unitsIsRootableByNat` it is
+  proved with `TauCeti.isRootableBy_units_nat_of_exists_pow`.
 
 ## References
 
@@ -46,12 +45,13 @@ namespace TauCeti.IsAbsolutelyIntegrallyClosed
 
 /-- The unit group of an absolutely integrally closed ring is `ℕ`-rootable: an `n`-th root of a
 unit, which exists in the ring, is a unit. -/
-noncomputable instance unitsRootableByNat : RootableBy Dˣ ℕ :=
-  unitsRootableByNatOfExistsPow fun _ hn x ↦ exists_pow_nat_eq (x : D) (Nat.pos_of_ne_zero hn)
+instance unitsIsRootableByNat : IsRootableBy Dˣ ℕ :=
+  isRootableBy_units_nat_of_exists_pow fun _ hn x ↦
+    exists_pow_nat_eq (x : D) (Nat.pos_of_ne_zero hn)
 
 end TauCeti.IsAbsolutelyIntegrallyClosed
 
 /-- Every unit `x` of an absolutely integrally closed ring is `r (ofAdd 1)` for a homomorphism
-`r : Multiplicative ℚ →* Dˣ`, by the instance `unitsRootableByNat`. -/
+`r : Multiplicative ℚ →* Dˣ`, by the instance `unitsIsRootableByNat`. -/
 example : ∀ x : Dˣ, ∃ r : Multiplicative ℚ →* Dˣ, r (ofAdd 1) = x :=
   TauCeti.exists_monoidHom_rat_apply_ofAdd_one

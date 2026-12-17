@@ -65,7 +65,7 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
   have hg : (mapHomotopyCategory q).map (homMk f') =
     (mapHomotopyCategory q).map (homMk f) ≫ homMk g := isHomLift_iff_map_eq.1 ‹_›
   obtain ⟨c⟩ : Nonempty (Edge.CompStruct (f.map q) g (f'.map q)) :=
-    homMk_comp_homMk_eq_homMk_iff.1 hg.symm
+    (homMk_comp_homMk_eq_iff _ _ _).1 hg.symm
   -- The factorization fills a horn `Λ[2, 0]` over `c`.
   obtain ⟨χ, d, hd⟩ := Edge.exists_compStruct_of_exists_lift_horn_zero q c.simplex f f'
     c.d₂ c.d₁ fun σ₀ hσ₀ hτ ↦ hf.exists_lift_horn_zero σ₀ hσ₀ _ hτ
@@ -77,7 +77,7 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
   obtain ⟨ψ, rfl⟩ := homMk_surjective ψ
   have hψ : (mapHomotopyCategory q).map (homMk ψ) = homMk g := isHomLift_iff_map_eq.1 hψ
   have hψg : ψ.map q = g := homMk_injective hψ
-  obtain ⟨e⟩ := homMk_comp_homMk_eq_homMk_iff.1 hψ'
+  obtain ⟨e⟩ := (homMk_comp_homMk_eq_iff _ _ _).1 hψ'
   -- Uniqueness fills a horn `Λ[3, 0]` over a degenerate `3`-simplex.
   have he : (d.map q).simplex = (e.map q).simplex :=
     IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0)

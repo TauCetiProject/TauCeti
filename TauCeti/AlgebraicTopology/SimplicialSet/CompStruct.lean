@@ -24,6 +24,8 @@ the required simplices belong to them.
   composite.
 * `SSet.Edge.sigma_ext`: two edges with the same `1`-simplex are equal, together with their
   endpoints.
+* `SSet.Edge.map_map_edge_of_comp_eq`: when `f ≫ g = h`, the image of an edge under `f` and then
+  `g` has the same `1`-simplex as its image under `h`.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
 * `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
@@ -59,6 +61,12 @@ lemma sigma_ext {x' y' : X _⦋0⦌} {e : Edge x y} {e' : Edge x' y'} (h : e.edg
   obtain rfl : x = x' := by rw [← e.src_eq, h, e'.src_eq]
   obtain rfl : y = y' := by rw [← e.tgt_eq, h, e'.tgt_eq]
   rw [Edge.ext h]
+/-- When `f ≫ g = h`, the image of an edge under `f` and then `g` has the same `1`-simplex as its
+image under `h`. -/
+lemma map_map_edge_of_comp_eq (e : Edge x y) {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : f ≫ g = h) : ((e.map f).map g).edge = (e.map h).edge := by
+  subst hfg
+  rw [map_comp]
 
 end SSet.Edge
 

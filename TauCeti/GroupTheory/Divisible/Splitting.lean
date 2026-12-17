@@ -41,9 +41,8 @@ namespace IsDivisible
 injective `ℤ`-modules. -/
 theorem exists_retraction {D : AddSubgroup A} (hD : D.IsDivisible) :
     ∃ r : A →+ D, ∀ x : D, r x = x := by
-  obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.1 hD
-  let : DivisibleBy D ℤ := AddGroup.divisibleByIntOfDivisibleByNat D
-  obtain ⟨r, hr⟩ := (Module.Baer.of_divisible D).extension_property_addMonoidHom D.subtype
+  have := isDivisible_iff_isDivisibleBy.1 hD
+  obtain ⟨r, hr⟩ := (Module.Baer.of_isDivisibleBy D).extension_property_addMonoidHom D.subtype
     Subtype.val_injective (AddMonoidHom.id D)
   exact ⟨r, fun x ↦ DFunLike.congr_fun hr x⟩
 

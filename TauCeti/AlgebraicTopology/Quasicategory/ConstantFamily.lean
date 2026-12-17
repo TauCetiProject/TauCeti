@@ -76,7 +76,7 @@ lemma mapConstHom_homMk (f : X ⟶ Y) {x y : X _⦋0⦌}
     (e : Edge ((constMaps K X).app _ x) ((constMaps K X).app _ y))
     {e' : Edge ((constMaps K Y).app _ (f.app _ x)) ((constMaps K Y).app _ (f.app _ y))}
     (h : e'.edge = (e.map ((ihom K).map f)).edge) : mapConstHom K f (homMk e) = homMk e' :=
-  (homMk_eq_of_edge_eq h _ _).symm
+  (congr_eqToHom_comp_homMk_comp_eqToHom _ e' h.symm _ _ rfl rfl).trans (by simp)
 
 /-- The action of `f` is compatible with composition of morphisms. -/
 @[simp]
@@ -137,9 +137,11 @@ lemma mapConstHom_comp_homMk_component {f g : X ⟶ Y}
     (θ : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)) :
     mapConstHom K f θ ≫ homMk ((H.component y).map (constMaps K Y)) =
       homMk ((H.component x).map (constMaps K Y)) ≫ mapConstHom K g θ := by
-  have hc (z : X _⦋0⦌) := homMk_eq_of_edge_eq (H.component_ihomMap_constMaps_edge K z).symm
-    (congrArg mk (ihom_map_app_constMaps_app K f z).symm)
-    (congrArg mk (ihom_map_app_constMaps_app K g z))
+  have hc (z : X _⦋0⦌) := by
+    simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
+      (congr_eqToHom_comp_homMk_comp_eqToHom _ _ (H.component_ihomMap_constMaps_edge K z)
+        (congrArg mk (ihom_map_app_constMaps_app K f z).symm)
+        (congrArg mk (ihom_map_app_constMaps_app K g z)) rfl rfl).symm
   have key := (H.ihomMap K).mapHomotopyCategory_map_comp_homMk_component θ
   rw [hc, hc, mapConstHom, mapConstHom]
   exact (TauCeti.eqToHom_conjugate_square _
@@ -164,8 +166,11 @@ lemma mapConstHom_eq_homMk_iff (f : X ⟶ Y) {x y : X _⦋0⦌}
     {e' : Edge ((constMaps K Y).app _ (f.app _ x)) ((constMaps K Y).app _ (f.app _ y))}
     (h : e'.edge = e.edge) :
     mapConstHom K f θ = homMk e' ↔ (mapHomotopyCategory ((ihom K).map f)).map θ = homMk e := by
-  rw [homMk_eq_of_edge_eq h (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
-    (congrArg mk (ihom_map_app_constMaps_app K f y))]
+  have he : homMk e' = eqToHom (congrArg mk (ihom_map_app_constMaps_app K f x).symm) ≫ homMk e ≫
+      eqToHom (congrArg mk (ihom_map_app_constMaps_app K f y)) := by
+    simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
+      (congr_eqToHom_comp_homMk_comp_eqToHom e e' h.symm _ _ rfl rfl).symm
+  rw [he]
   exact TauCeti.eqToHom_conjugate_inj _ _
 
 /-- If postcomposition with `f` induces a fully faithful functor of homotopy categories, the action

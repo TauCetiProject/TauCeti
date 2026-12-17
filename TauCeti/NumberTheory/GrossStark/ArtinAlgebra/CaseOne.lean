@@ -56,7 +56,8 @@ enter there: its normal form, and the fact that `π^r` survives in `𝔪^r / �
 * `TauCeti.GrossStark.CaseOneAlgebra.pi_pow_card_notMem_pow_succ`: if `r ≤ s` then
   `π^r ∉ 𝔪^(r+1)`, so `π^r` has nonzero class in `𝔪^r / 𝔪^(r+1)`. This is the case `n = r` of
   `TauCeti.GrossStark.CaseOneAlgebra.pi_pow_notMem_pow_succ`: `π^n ∉ 𝔪^(n+1)` for `n < s`, and
-  for `n = s` when `r ≤ s`.
+  for `n = s` when `r ≤ s`. More precisely, in these cases `c • π^n ∈ 𝔪^(n+1)` only for `c = 0`
+  (`TauCeti.GrossStark.CaseOneAlgebra.smul_pi_pow_mem_pow_succ_iff`).
 
 The basis uses `π^s` and omits `ε_ι`, which the top relation expresses as a multiple of `π^s`.
 This choice needs no hypothesis on `a`: for `a = 0` the element `ε_ι` vanishes while `π^s` does
@@ -380,12 +381,12 @@ private def epsExp (J : Finset ι) : Option ι →₀ ℕ :=
 
 omit [Fintype ι] in
 private lemma epsExp_none (J : Finset ι) : epsExp J none = 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply]
+  simp [epsExp, sum_apply]
 
 omit [Fintype ι] in
 private lemma epsExp_some [DecidableEq ι] (J : Finset ι) (i : ι) :
     epsExp J (some i) = if i ∈ J then 1 else 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [epsExp, sum_apply, Finsupp.single_apply]
 
 private lemma degree_epsExp_univ : (epsExp (Finset.univ : Finset ι)).degree = Fintype.card ι := by
   simp [epsExp, map_sum, Finsupp.degree_single]
@@ -667,7 +668,7 @@ private lemma mk_monomial_eq_zero_of_not_isNormalExp {m : Option ι →₀ ℕ}
     · rintro (_ | j)
       · simp
         omega
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, reduceCtorEq,
+      · simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, reduceCtorEq,
           ite_false, zero_add, Option.some.injEq]
         split_ifs with hj
         · subst hj
@@ -774,38 +775,53 @@ private lemma basis_repr_mk (p : MvPolynomial (Option ι) R) :
     (span_basisFun R a)]
   exact (basis R ι s a).repr_linearCombination _
 
+/-- The coordinate of `π^n = π^(j+1)` in the normal-form basis vanishes on `𝔪^(n+1)`, where `𝔪` is
+the augmentation ideal, for `n < s`, and for `n = s` when `r ≤ s`. -/
+private lemma basis_repr_inl_eq_zero_of_mem_pow_succ {n : ℕ} {j : Fin s} (hj : (j : ℕ) + 1 = n)
+    (h : n < s ∨ Fintype.card ι ≤ n) {x : CaseOneAlgebra R ι s a}
+    (hx : x ∈ RingHom.ker (augmentation R ι s a : CaseOneAlgebra R ι s a →+* R) ^ (n + 1)) :
+    (basis R ι s a).repr x (.inl j) = 0 := by
+  rw [ker_augmentation_eq_map, ← Ideal.map_pow,
+    Ideal.mem_map_iff_of_surjective
+      (mk R ι s a : MvPolynomial (Option ι) R →+* CaseOneAlgebra R ι s a)
+      (mk_surjective R ι s a), RingHom.coe_coe] at hx
+  obtain ⟨p, hp, rfl⟩ := hx
+  rw [basis_repr_mk, p.as_sum, map_sum, sum_apply]
+  refine Finset.sum_eq_zero fun m hm => ?_
+  rw [coordMap_monomial, smul_apply]
+  by_contra hne
+  have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp m hm
+  rcases coordOf_inl_ne_zero R a (right_ne_zero_of_smul hne) with h' | ⟨rfl, hjt⟩
+  · rw [h', Finsupp.degree_single] at hdeg
+    omega
+  · rw [degree_epsExp_univ] at hdeg
+    have := topIndex_add_one (s := s)
+    rw [← hjt, hj] at this
+    omega
+
+/-- **The leading line, with coefficients.** A multiple `c • π^n` lies in `𝔪^(n+1)`, where `𝔪` is
+the augmentation ideal, only for `c = 0`, when `n < s`, and when `n = s` with `r ≤ s`. -/
+theorem smul_pi_pow_mem_pow_succ_iff {n : ℕ} (hn : n ≤ s) (h : n < s ∨ Fintype.card ι ≤ n)
+    {c : R} :
+    c • pi R ι s a ^ n ∈
+      RingHom.ker (augmentation R ι s a : CaseOneAlgebra R ι s a →+* R) ^ (n + 1) ↔ c = 0 := by
+  refine ⟨fun hmem => ?_, fun hc => by rw [hc, zero_smul]; exact zero_mem _⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hpos
+  · simpa using hmem
+  let j : Fin s := ⟨n - 1, by omega⟩
+  have hj : (j : ℕ) + 1 = n := Nat.sub_add_cancel hpos
+  have h1 : (basis R ι s a).repr (c • pi R ι s a ^ n) (.inl j) = c := by
+    rw [map_smul, smul_apply, ← hj, ← basis_inl, Module.Basis.repr_self,
+      Finsupp.single_eq_same, smul_eq_mul, mul_one]
+  exact h1.symm.trans (basis_repr_inl_eq_zero_of_mem_pow_succ R a hj h hmem)
+
 /-- The leading line: the power `π^n` does not lie in `𝔪^(n+1)`, where `𝔪` is the augmentation
 ideal, for `n < s`, and for `n = s` when `r ≤ s`. -/
 theorem pi_pow_notMem_pow_succ [Nontrivial R] {n : ℕ} (hn : n ≤ s)
     (h : n < s ∨ Fintype.card ι ≤ n) :
     pi R ι s a ^ n ∉
       RingHom.ker (augmentation R ι s a : CaseOneAlgebra R ι s a →+* R) ^ (n + 1) := by
-  intro hmem
-  rcases Nat.eq_zero_or_pos n with rfl | hpos
-  · simp at hmem
-  rw [ker_augmentation_eq_map, ← Ideal.map_pow,
-    Ideal.mem_map_iff_of_surjective
-      (mk R ι s a : MvPolynomial (Option ι) R →+* CaseOneAlgebra R ι s a)
-      (mk_surjective R ι s a), RingHom.coe_coe] at hmem
-  obtain ⟨p, hp, hpx⟩ := hmem
-  let j : Fin s := ⟨n - 1, by omega⟩
-  have hj : (j : ℕ) + 1 = n := Nat.sub_add_cancel hpos
-  have h1 : (basis R ι s a).repr (pi R ι s a ^ n) (.inl j) = 1 := by
-    rw [← hj, ← basis_inl, Module.Basis.repr_self, Finsupp.single_eq_same]
-  have h0 : (basis R ι s a).repr (pi R ι s a ^ n) (.inl j) = 0 := by
-    rw [← hpx, basis_repr_mk, p.as_sum, map_sum, Finsupp.finsetSum_apply]
-    refine Finset.sum_eq_zero fun m hm => ?_
-    rw [coordMap_monomial, Finsupp.smul_apply]
-    by_contra hne
-    have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp m hm
-    rcases coordOf_inl_ne_zero R a (right_ne_zero_of_smul hne) with rfl | ⟨rfl, hjt⟩
-    · rw [Finsupp.degree_single] at hdeg
-      omega
-    · rw [degree_epsExp_univ] at hdeg
-      have := topIndex_add_one (s := s)
-      rw [← hjt, hj] at this
-      omega
-  exact one_ne_zero (h1.symm.trans h0)
+  simpa using (smul_pi_pow_mem_pow_succ_iff R a hn h (c := 1)).not.mpr one_ne_zero
 
 /-- If `r ≤ s`, then `π^r` has nonzero class in `𝔪^r / 𝔪^(r+1)`: it does not lie in
 `𝔪^(r+1)`, where `𝔪` is the augmentation ideal and `r` is the number of the `ε_i`. -/

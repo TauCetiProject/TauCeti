@@ -86,7 +86,7 @@ theorem exists_inertProjectionLifts [CoCartesianFibration p] (hp : IsSegal p) (n
       f.IsCoCartesian p ∧ (f.map p).edge = (nerve.edgeMk (FinPointed.ρ i)).edge := by
     obtain ⟨f, hf⟩ := homMk_surjective (homMk ((T i).toHomotopy.component a) ≫
       homMk ((g' i).map (fiber p (FinPointed.mk 1).vertex).ι))
-    obtain ⟨d⟩ := homMk_comp_homMk_eq_homMk_iff.1 hf.symm
+    obtain ⟨d⟩ := (homMk_comp_homMk_eq_iff _ _ _).1 hf.symm
     refine ⟨f, ((T i).isCoCartesian_component a).of_compStruct (((hg' i).map _).isCoCartesian p) d,
       ?_⟩
     have hid : (((g' i).map (fiber p (FinPointed.mk 1).vertex).ι).map p).edge =

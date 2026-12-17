@@ -60,7 +60,8 @@ theorem top_le_iSup_range_smul_top [Projective R M] :
     simpa [Finsupp.linearCombination_apply] using (LinearMap.congr_fun hs m).symm
   rw [hm]
   exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem_smul
-    (Submodule.mem_iSup_of_mem ((Finsupp.lapply x).comp s) (LinearMap.mem_range_self _ m))
+    (Submodule.mem_iSup_of_mem ((FunLike.evalLinearMap _ _ x).comp s)
+      (LinearMap.mem_range_self _ m))
     Submodule.mem_top
 
 /-- **Generators are stable under base change**: if `∑ φᵢ(mᵢ) = 1` in `R`, then the base changes
