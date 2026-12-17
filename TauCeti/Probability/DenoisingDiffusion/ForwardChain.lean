@@ -170,6 +170,11 @@ theorem forwardMarginal_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ 
     forwardMarginal μ₀ β t = noiseKernel (alphaBar β t) ∘ₘ μ₀ :=
   (rfl)
 
+instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (β : ℕ → ℝ) (t : ℕ) :
+    SFinite (forwardMarginal μ₀ β t) := by
+  rw [forwardMarginal_def]
+  infer_instance
+
 instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀] (β : ℕ → ℝ) (t : ℕ) :
     IsFiniteMeasure (forwardMarginal μ₀ β t) := by
   rw [forwardMarginal_def]
