@@ -49,7 +49,8 @@ from the unit disk to the half-plane.
 
 ## References
 
-* M. Duverney, *Hypergeometric Functions*, Exercise 3.17, (3.64), for `a₀ = 1`.
+* D. Duverney, *An Introduction to Hypergeometric Functions*, Birkhäuser, 2024, Exercise 3.17,
+  (3.64), for `a₀ = 1`.
 * NIST Digital Library of Mathematical Functions, equation 16.5.3, <https://dlmf.nist.gov/16.5.E3>.
 -/
 
@@ -110,8 +111,9 @@ theorem regularizedHGFun_cons_eq_laplace {a₀ : ℂ} {a b : Multiset ℂ} (h : 
     rw [integral_norm_exp_neg_mul_cpow (hs n), add_re, natCast_re,
       Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
         (fun m => by linarith [m.cast_nonneg (α := ℝ)]),
-      regularizedHGFunCoeff_cons_left, norm_mul, norm_mul, heval, norm_real,
-      Real.norm_of_nonneg (ascPochhammer_pos n σ ha₀).le, norm_mul, norm_pow]
+      regularizedHGFunCoeff_cons_left]
+    simp only [norm_mul, norm_pow, heval, norm_real,
+      Real.norm_of_nonneg (ascPochhammer_pos n σ ha₀).le]
     ring
   have hI := hasSum_integral_of_summable_integral_norm hint hnorm
   rw [setIntegral_congr_fun measurableSet_Ioi fun t ht => (hsum t ht).tsum_eq] at hI
