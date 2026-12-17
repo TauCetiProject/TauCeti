@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.Algebra.Module.Lattice
+public import TauCeti.LinearAlgebra.Dual.Lattice
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Finiteness.Bilinear
 
 /-!
@@ -20,6 +22,11 @@ with any submodule `M` embeds in the ambient tensor product and is isomorphic to
 The image is free when `M` is also free. Thus the embedded lattice retains the tensor product
 of the integral modules, rather than merely its rank. This is needed for tensor operations on
 vector spaces with period lattices.
+
+The tensor lattice is spanned by the tensor products of the ambient bases extended from lattice
+bases. Taking integral duals commutes with forming tensor lattices: the integral dual of the
+tensor lattice of two free full lattices is the image of the tensor lattice of their integral
+duals under `TensorProduct.dualDistrib` (`Submodule.dualLattice_map₂_tensorProductMk`).
 
 The tensor map and range formula in `TensorProduct.Submodule` use Mathlib's
 `TensorProduct.map₂_eq_range_lift_comp_mapIncl`. The embedding uses
@@ -115,6 +122,43 @@ theorem isFullLattice_map₂_tensorProductMk_of_isLocalization
     rw [← map₂_span_span K (TensorProduct.mk K V W),
       IsFullLattice.span_eq_top, IsFullLattice.span_eq_top,
       TensorProduct.map₂_mk_top_top_eq_top]
+
+/-- The tensor lattice of two full lattices is the `R`-span of the tensor products of the
+ambient bases extended from lattice bases. -/
+theorem _root_.Module.Basis.map₂_tensorProductMk_eq_span_range_tensorProduct {ι κ : Type*}
+    {L : Submodule R V} {M : Submodule R W} [L.IsFullLattice K] [M.IsFullLattice K]
+    (b : Basis ι R L) (c : Basis κ R M) :
+    map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M =
+      span R (Set.range ((b.extendOfIsFullLattice K).tensorProduct
+        (c.extendOfIsFullLattice K))) := by
+  conv_lhs => rw [← b.span_range_extendOfIsFullLattice (K := K),
+    ← c.span_range_extendOfIsFullLattice (K := K), map₂_span_span]
+  congr 1
+  ext x
+  simp [Set.mem_image2, Basis.tensorProduct_apply']
+
+/-- The integral dual of the tensor lattice of two free full lattices is the tensor lattice of
+their integral duals, embedded in the dual of the tensor product by
+`TensorProduct.dualDistrib`. -/
+theorem dualLattice_map₂_tensorProductMk (L : Submodule R V) (M : Submodule R W)
+    [L.IsFullLattice K] [M.IsFullLattice K] [Module.Free R L] [Module.Free R M] :
+    (map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M).dualLattice K =
+      (map₂ ((TensorProduct.mk K (Dual K V) (Dual K W)).restrictScalars₁₂ R R)
+        (L.dualLattice K) (M.dualLattice K)).map
+          ((TensorProduct.dualDistrib K V W).restrictScalars R) := by
+  classical
+  have := IsLattice.finite K L
+  have := IsLattice.finite K M
+  let b := Module.Free.chooseBasis R L
+  let c := Module.Free.chooseBasis R M
+  rw [b.map₂_tensorProductMk_eq_span_range_tensorProduct c, Basis.dualLattice_span,
+    b.dualLattice_eq_span_range_dualBasis, c.dualLattice_eq_span_range_dualBasis, map₂_span_span,
+    map_span]
+  congr 1
+  ext φ
+  simp only [Set.mem_range, Set.mem_image, Set.mem_image2, Prod.exists,
+    Basis.dualBasis_tensorProduct_apply]
+  aesop
 
 end CommRing
 

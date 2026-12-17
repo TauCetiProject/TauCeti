@@ -102,27 +102,13 @@ theorem exists_partialDiffeomorph_normalExp_subset [SecondCountableTopology N] [
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   have : T2Space M := f.isEmbedding.t2Space
-  have : SecondCountableTopology M := f.isEmbedding.isInducing.secondCountableTopology
-  have : LocallyCompactSpace G := J.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : MetrizableSpace N := Manifold.metrizableSpace J N
-  have : MetrizableSpace (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :=
-    Manifold.metrizableSpace (I.prod 𝓘(ℝ, P)) _
-  have : Nonempty (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :=
-    Nonempty.map (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn)) inferInstance
   have hcore : f.normalExp (P := P) hn ∘ zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) =
       f :=
     funext (f.normalExp_zeroSection hn)
-  obtain ⟨Φ, hzeroΦ, hΦD, hΦO, htarget, hΦ⟩ :=
-    exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt
-      (f.isLocalDiffeomorphAt_normalExp_zeroSection hn hm hm1 hdim)
-      (f.isOpen_normalExpDomain hn hdim) (range_subset_iff.2 (f.zeroSection_mem_normalExpDomain hn))
-      hO (by rwa [hcore]) (_root_.Bundle.Trivialization.continuous_zeroSection ℝ)
-      (π P (fun x ↦ f.isImmersion.NormalSpace x hn)) (FiberBundle.continuous_proj _ _)
-      (fun _ => rfl) (by rw [hcore]; exact f.isEmbedding.isInducing)
-  exact ⟨Φ, fun x => hzeroΦ (mem_range_self x), hΦD, hΦO, htarget, hΦ⟩
+  exact exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt
+    (f.isLocalDiffeomorphAt_normalExp_zeroSection hn hm hm1 hdim)
+    (f.isOpen_normalExpDomain hn hdim) (f.zeroSection_mem_normalExpDomain hn) hO
+    (by rwa [hcore]) (by rw [hcore]; exact f.isEmbedding.isInducing)
 
 omit [ENat.LEInfty m] [IsManifold I (m + 1) M] [I.Boundaryless] in
 /-- The radial compression step of the Riemannian tubular neighbourhood theorem: a partial
