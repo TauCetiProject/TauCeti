@@ -36,9 +36,9 @@ characteristic two it is not the special orthogonal group of a nondegenerate qua
 instance, over a ring `A` of characteristic two, `a ↦ [[1 + a, a], [a, 1 + a]]` embeds the additive
 group of `A` in the points of `SO₂`, whereas the split special orthogonal group of rank two is a
 torus. So the rank-two torus and reductivity statements are not expected to hold in characteristic
-two, and nothing is claimed here in higher dimension. The characteristic-free group, the kernel of
-the Dickson invariant in even rank, is not yet in the library; its ingredients are under
-`TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/`.
+two, and nothing is claimed here in higher dimension. The special orthogonal group of a
+nondegenerate quadratic form is, in even rank, the kernel of the Dickson invariant, which agrees
+with the determinant-one condition only when `2` is invertible.
 
 ## Main declarations
 
@@ -153,9 +153,9 @@ unipotent radical trivial.
 This scheme is the determinant-one group of the standard symmetric bilinear form, which in
 characteristic two is not the special orthogonal group of a nondegenerate quadratic form, and the
 theorem makes no claim there. In rank two the statement is not expected to hold in characteristic
-two (see the module docstring); in higher rank the question is not addressed. The
-characteristic-free group, the kernel of the Dickson invariant in even rank, is not yet in the
-library; see `TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/`. -/
+two (see the module docstring); in higher rank the question is not addressed. The special orthogonal
+group of a nondegenerate quadratic form is, in even rank, the kernel of the Dickson invariant, which
+agrees with the determinant-one condition only when `2` is invertible. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
     (k : Type u) [Field k] [NeZero (2 : k)] (n : Nat) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) :=

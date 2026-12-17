@@ -304,7 +304,7 @@ variable (k : Type u) [Field k] [NeZero (2 : k)]
 
 /-- **The standard two-dimensional special orthogonal group is a torus** over every field of
 characteristic different from two. It need not be split over the ground field.
-The hypothesis that `2` is invertible is not a limitation of the proof: reductivity is not claimed
+The hypothesis that `2` is invertible is not a limitation of the proof: being a torus is not claimed
 in characteristic two, and the statement is not expected to hold there (see the module docstring of
 `TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
 theorem torusCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra_two :
