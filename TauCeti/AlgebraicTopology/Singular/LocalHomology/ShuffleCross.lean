@@ -266,35 +266,13 @@ private lemma singularHomologyMap_prodPairIso_shufflePair_naturality {M N N' : T
            (q + r)) ≫
         localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hxy
           (q + r) := by
-  -- `g` as a morphism of `TopCat`, as in `singularHomologyMap_prodPairIso_comp_localHomologyMap`.
-  let g' : TopCat.of N ⟶ TopCat.of N' := TopCat.ofHom g
-  have hgm : MapsTo g' ({y}ᶜ : Set N) ({y'}ᶜ : Set (TopCat.of N')) := hg
-  -- Naturality of the shuffle map and of the cross product of chain complexes.
-  have hsh := TopCat.shufflePair_naturality (TopCat.of M) (TopCat.of N) {x}ᶜ {y}ᶜ
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) (𝟙 (TopCat.of M)) (fun _ h ↦ h) g' hgm
+  -- Naturality of the cross product followed by the shuffle map, with the identity of `M`.
+  have hmor := TopCat.homologyCross_comp_homologyMap_shufflePair_naturality (TopCat.of M)
+    (TopCat.of N) {x}ᶜ {y}ᶜ (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) q r (q + r) rfl
+    (𝟙 (TopCat.of M)) (fun _ h ↦ h) (Y' := TopCat.of N') (TopCat.ofHom g) hg
   have hid : TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (fun _ h ↦ h) =
       𝟙 (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))) := TopPair.ofSubsetMap_id _
-  rw [hid, TopPair.singularChainComplexMap_id] at hsh
-  have hcr := HomologicalComplex.homologyCross_naturality
-    (𝟙 ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularChainComplex
-      (ModuleCat.of ℤ (ULift.{0} ℤ))))
-    (TopPair.singularChainComplexMap (TopPair.ofSubsetMap g' hgm) (𝟙_ (ModuleCat.{0} ℤ)))
-    q r (q + r) rfl
-  rw [HomologicalComplex.homologyMap_id] at hcr
-  -- `hsh` with its left side written as in `hcr`: `TopCat.shufflePair_naturality` states it with
-  -- the tensor product of chain maps of `TopCat.ofHom g`, which agrees with this form only up to
-  -- unfolding, so the rewrite in `hmor` below needs this restatement.
-  have hsh' : HomologicalComplex.tensorHom
-      (𝟙 ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularChainComplex
-        (ModuleCat.of ℤ (ULift.{0} ℤ))))
-      (TopPair.singularChainComplexMap (TopPair.ofSubsetMap g' hgm) (𝟙_ (ModuleCat.{0} ℤ))) ≫
-      TopCat.shufflePair (TopCat.of M) (TopCat.of N') {x}ᶜ {y'}ᶜ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) = _ := hsh
-  have hmor := (hcr =≫ HomologicalComplex.homologyMap
-      (TopCat.shufflePair (TopCat.of M) (TopCat.of N') {x}ᶜ {y'}ᶜ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))) (q + r))
-  rw [Category.assoc, Category.assoc, ← HomologicalComplex.homologyMap_comp, hsh',
-    HomologicalComplex.homologyMap_comp] at hmor
+  rw [hid, TopPair.singularHomologyMap_id] at hmor
   have hmor2 := hmor =≫ ((TopPair.ofSubset (fst (TopCat.of M) (TopCat.of N') ⁻¹' {x}ᶜ ∪
       snd (TopCat.of M) (TopCat.of N') ⁻¹' {y'}ᶜ)).singularHomologyCoefficientMap
         (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom (q + r) ≫
