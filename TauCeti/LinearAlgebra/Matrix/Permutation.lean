@@ -31,6 +31,8 @@ lying in the support of a matrix `K` and together covering it, has the zero patt
   `permMatrixHom σ` permutes rows by `σ.symm`.
 * `Matrix.mul_permMatrixHom`, `Matrix.mul_permMatrixHom_apply`: multiplying on the right by
   `permMatrixHom σ` permutes columns by `σ`.
+* `Matrix.diagonal_mul_permMatrix`: moving a diagonal matrix past a permutation matrix relabels
+  its diagonal entries.
 * `LinearMap.toMatrix_basisSingleOne_lmapDomain`: in `Finsupp.basisSingleOne`, the matrix of
   `Finsupp.lmapDomain R R σ` is `Matrix.permMatrixHom σ`.
 * `Matrix.weight_le_sum_permMatrix`: a nonnegative weighted sum of permutation matrices has entries
@@ -93,6 +95,20 @@ theorem mul_permMatrixHom_apply {l m R : Type*} [Fintype m] [DecidableEq m] [Non
     (M : Matrix l m R) (σ : Equiv.Perm m) (i : l) (j : m) :
     (M * permMatrixHom (R := R) σ) i j = M i (σ j) := by
   rw [mul_permMatrixHom, submatrix_apply, id]
+
+/-- Moving a diagonal matrix past the permutation matrix of `σ` relabels its diagonal entries by
+`σ.symm`. -/
+theorem diagonal_mul_permMatrix {m R : Type*} [Fintype m] [DecidableEq m] [NonAssocSemiring R]
+    (σ : Equiv.Perm m) (x : m → R) :
+    diagonal x * σ.permMatrix R = σ.permMatrix R * diagonal (x ∘ σ.symm) := by
+  ext i j
+  rw [diagonal_mul, mul_diagonal]
+  simp only [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
+    Option.mem_def, Option.some.injEq, Function.comp_apply]
+  split_ifs with h
+  · subst h
+    simp
+  · simp
 
 end Matrix
 

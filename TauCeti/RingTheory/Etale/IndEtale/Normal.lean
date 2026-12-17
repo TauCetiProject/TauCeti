@@ -57,13 +57,13 @@ section Stage
 variable {D : Type*} [CommRing D] [_root_.Algebra R D] (g : D →ₐ[R] A)
 
 /-- The map `g : D → A` into a local ring sends the complement of `g⁻¹(𝔪_A)` to units. -/
-private theorem isUnit_of_mem_primeCompl (s : ((maximalIdeal A).comap g).primeCompl) :
+private theorem isUnit_of_mem_primeCompl (s : ((maximalIdeal A).comap (g : D →+* A)).primeCompl) :
     IsUnit (g s) :=
   notMem_maximalIdeal.mp s.property
 
 /-- The map `D_𝔮 → A` through which `g : D → A` factors, for `𝔮 = g⁻¹(𝔪_A)`. -/
 private noncomputable def localizationLift :
-    Localization.AtPrime ((maximalIdeal A).comap g) →+* A :=
+    Localization.AtPrime ((maximalIdeal A).comap (g : D →+* A)) →+* A :=
   IsLocalization.lift (isUnit_of_mem_primeCompl g)
 
 private theorem localizationLift_algebraMap (d : D) :
@@ -76,10 +76,10 @@ variable [_root_.Algebra.Etale R D] [IsDomain (Localization.AtPrime ((maximalIde
 /-- For an étale `R`-algebra `D` with an `R`-algebra map `g : D → A`, the localization of `D` at
 `g⁻¹(𝔪_A)` is an integrally closed domain when that of `R` at the prime under `𝔪_A` is. -/
 private theorem isDomain_and_isIntegrallyClosed_localization :
-    IsDomain (Localization.AtPrime ((maximalIdeal A).comap g)) ∧
-      IsIntegrallyClosed (Localization.AtPrime ((maximalIdeal A).comap g)) := by
+    IsDomain (Localization.AtPrime ((maximalIdeal A).comap (g : D →+* A))) ∧
+      IsIntegrallyClosed (Localization.AtPrime ((maximalIdeal A).comap (g : D →+* A))) := by
   -- The prime `g⁻¹(𝔪_A)` of `D` lies over the prime of `R` under `𝔪_A`.
-  have h : ((maximalIdeal A).comap g).under R = (maximalIdeal A).under R := by
+  have h : ((maximalIdeal A).comap (g : D →+* A)).under R = (maximalIdeal A).under R := by
     ext r
     simp [Ideal.under]
   -- Transport the hypotheses on the localization of `R` along `h`.
@@ -98,7 +98,7 @@ in the normal domain `D_𝔮`, `𝔮 = g⁻¹(𝔪_A)`, through which `g` factor
 private theorem map_dvd_map_of_eval_scaleRoots_eq_zero {q : D[X]} (hq : q.Monic) {u v : D}
     (h : (q.scaleRoots v).eval u = 0) : g v ∣ g u := by
   obtain ⟨_, _⟩ := isDomain_and_isIntegrallyClosed_localization g
-  let φ := algebraMap D (Localization.AtPrime ((maximalIdeal A).comap g))
+  let φ := algebraMap D (Localization.AtPrime ((maximalIdeal A).comap (g : D →+* A)))
   have hL : ((q.map φ).scaleRoots (φ v)).eval (φ u) = 0 := by
     rw [← map_eval_scaleRoots _ (hq.natDegree_map φ), h, map_zero]
   simpa only [φ, localizationLift_algebraMap] using
@@ -169,7 +169,7 @@ theorem isDomain_of_isLocalRing : IsDomain A := by
       (MvPolynomial.X 0 * MvPolynomial.X 1) (by simpa using hab)
     obtain ⟨_, -⟩ := isDomain_and_isIntegrallyClosed_localization g
     -- In the domain `D_𝔮` one of the two factors vanishes, and `g` factors through `D_𝔮`.
-    have hL : algebraMap D (Localization.AtPrime ((maximalIdeal A).comap g)) (y 0) *
+    have hL : algebraMap D (Localization.AtPrime ((maximalIdeal A).comap (g : D →+* A))) (y 0) *
         algebraMap D _ (y 1) = 0 := by
       rw [← map_mul, show y 0 * y 1 = 0 by simpa using hP, map_zero]
     rcases mul_eq_zero.mp hL with h | h

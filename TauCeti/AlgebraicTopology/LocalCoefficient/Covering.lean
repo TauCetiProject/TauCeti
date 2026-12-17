@@ -15,7 +15,9 @@ import Mathlib.LinearAlgebra.Finsupp.Defs
 A covering transports its fibre along paths by monodromy. Applying the free-module construction
 to this set-valued local system gives a module-valued local coefficient system whose fibres are
 the finitely supported formal sums of sheets. This is the permutation local system used to
-describe singular transfer for finite covers, including covers that are not regular.
+describe singular transfer for finite covers, including covers that are not regular. Its fibre
+over `x` is identified with the module of finitely supported functions on the sheets over `x` by
+`IsCoveringMap.permutationLocalSystemObjEquiv`.
 
 The construction does not require finite fibres: finiteness is needed only by later transfer
 formulas, not to define the local system. The basis-vector formula records the sheet-level
@@ -75,6 +77,28 @@ theorem permutationLocalSystem_obj (hp : IsCoveringMap p) (R : Type v) [Ring R]
     (hp.permutationLocalSystem R).obj x =
       ModuleCat.of R ((p ⁻¹' {x.as}) →₀ R) :=
   rfl
+
+/-- The fibre of the permutation local system over `x` is the module of finitely supported
+functions on the sheets over `x`. The two are equal by definition, but their module structures
+agree only after unfolding, so computations in the fibre pass through this equivalence. -/
+noncomputable def permutationLocalSystemObjEquiv (hp : IsCoveringMap p) (R : Type v) [Ring R]
+    (x : FundamentalGroupoid B) :
+    (hp.permutationLocalSystem R).obj x ≃ₗ[R] ((p ⁻¹' {x.as}) →₀ R) :=
+  LinearEquiv.refl R _
+
+/-- The identification of a fibre of the permutation local system with the module of finitely
+supported functions on the sheets is the identity. -/
+theorem permutationLocalSystemObjEquiv_apply (hp : IsCoveringMap p) (R : Type v) [Ring R]
+    (x : FundamentalGroupoid B) (f : (hp.permutationLocalSystem R).obj x) :
+    hp.permutationLocalSystemObjEquiv R x f = f :=
+  (rfl)
+
+/-- The inverse identification of a fibre of the permutation local system with the module of
+finitely supported functions on the sheets is the identity. -/
+theorem permutationLocalSystemObjEquiv_symm_apply (hp : IsCoveringMap p) (R : Type v) [Ring R]
+    (x : FundamentalGroupoid B) (f : (p ⁻¹' {x.as}) →₀ R) :
+    (hp.permutationLocalSystemObjEquiv R x).symm f = f :=
+  (rfl)
 
 /-- Evaluating transport in the permutation local system is the linear extension of monodromy. -/
 @[simp]

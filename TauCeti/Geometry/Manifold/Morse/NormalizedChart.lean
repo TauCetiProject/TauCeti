@@ -41,7 +41,9 @@ above the critical value; in dimension two this is the index-one saddle model
   chart, with `TauCeti.MorseChart.inner_normalizedCoord`: their Euclidean inner product is half
   the dot product of the chart coordinates.
 * `TauCeti.MorseChart.normalizedChart`: a Morse chart as a partial diffeomorphism into Euclidean
-  space, with `TauCeti.MorseChart.eq_quadratic_normalizedChart` its sum-of-squares equation.
+  space, with `TauCeti.MorseChart.eq_quadratic_normalizedChart` its sum-of-squares equation and
+  `TauCeti.MorseChart.abs_sub_le_norm_normalizedChart_sq` the resulting bound
+  `|f y - f x| ≤ ‖ψ y‖²`.
 * `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_normalized_morseChart`: the normalized
   Morse lemma on a manifold with an arbitrary boundaryless model.
 * `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_normalized_morseChart_subset`: a
@@ -193,6 +195,15 @@ theorem eq_quadratic_normalizedChart {y : M} (hy : y ∈ φ.toChart.source) :
     f y = f x + ∑ i, (if i.val < manifoldMorseIndex 𝓘(ℝ, E) f x then -1 else 1) *
       φ.normalizedChart y i ^ 2 := by
   rw [normalizedChart_apply, sum_ite_mul_normalizedCoord_sq, φ.eq_quadratic y hy]
+
+/-- On the source of a Morse chart, `f` differs from its critical value by at most the squared
+norm of the normalized coordinates: `|f y - f x| ≤ ‖ψ y‖²`, with equality on the coordinate axes
+of `ψ`. -/
+theorem abs_sub_le_norm_normalizedChart_sq {y : M} (hy : y ∈ φ.toChart.source) :
+    |f y - f x| ≤ ‖φ.normalizedChart y‖ ^ 2 := by
+  rw [φ.eq_quadratic_normalizedChart hy, add_sub_cancel_left, EuclideanSpace.real_norm_sq_eq]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  split_ifs <;> rw [abs_mul, abs_pow, sq_abs] <;> simp
 
 end MorseChart
 

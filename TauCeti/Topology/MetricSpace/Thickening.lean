@@ -13,6 +13,7 @@ import Mathlib.Topology.Compactness.LocallyFinite
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.AtTopBotIxx
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -42,8 +43,10 @@ the closed `δ`-thickening of a set `t`, its own closed `δ`-thickening does not
 (`IsCompact.disjoint_cthickening_left`). A point is not in the closed `δ`-thickening of the
 complement of a ball around it of larger radius (`TauCeti.notMem_cthickening_compl_ball`). A ball
 `B(y, r)` meeting a set has the concentric ball `B(y, ρ)` in its `δ`-thickening when `ρ + r ≤ δ`
-(`TauCeti.ball_subset_thickening_of_inter_nonempty`). In a proper space, the closed
-`δ`-thickening of a compact set is compact
+(`TauCeti.ball_subset_thickening_of_inter_nonempty`). If `g = 1` on the topological support of
+`f` and `h = 1` on the closed `R`-thickening of the topological support of `g`, then `h = 1` on
+the topological support of `f` (`TauCeti.forall_mem_tsupport_eq_one_of_cthickening`). In a proper
+space, the closed `δ`-thickening of a compact set is compact
 (`TopologicalSpace.Compacts.cthickening`). If balls of radius `η` cover a set `T`, the closed
 balls of radius `η` meeting `T` among them lie in the closed `2 η`-thickening of `T`, so their
 union contains `T` and has extended diameter at most `ediam T + 4 η`
@@ -67,8 +70,11 @@ ends have pairwise disjoint closed intervals around them forming a locally finit
 a vertical line contains a tube around it, whose radius is locally bounded below by positive
 constants (`IsOpen.exists_tube_subset`). An open subset of `ℝ × X` invariant under the integer
 translations of the first coordinate and containing `ℝ × K`, for a compact `K`, contains a band
-`ℝ × thickening δ K` (`IsCompact.exists_univ_prod_thickening_subset_open`). The `δ`-thickening of a
-nonempty closed interval `[a, b]` is the open interval `(a - δ, b + δ)` (`Real.thickening_Icc`).
+`ℝ × thickening δ K` (`IsCompact.exists_univ_prod_thickening_subset_open`). So a continuous
+function on `ℝ × X`, `1`-periodic in the first coordinate and positive on `ℝ × K`, is bounded below
+by a positive constant on such a band (`IsCompact.exists_pos_forall_le_of_periodic`). The
+`δ`-thickening of a nonempty closed interval `[a, b]` is the open interval `(a - δ, b + δ)`
+(`Real.thickening_Icc`).
 
 For an open set `s` with nonempty complement and `δ → 0`, the sets `{y | δ < infDist y sᶜ}`
 exhaust `s` from the inside, eventually containing a ball around each point of `s`
@@ -83,7 +89,9 @@ closure inside `Ω` containing all closed balls of small enough radius about its
 (`IsCompact.exists_isOpen_closedBall_subset`).
 Under a `K`-Lipschitz map, the `R / K`-thickening of a preimage lies in the preimage of the
 `R`-thickening (`LipschitzWith.thickening_preimage_subset_preimage_thickening`), and likewise for
-closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`).
+closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`). A map that
+is `K`-Lipschitz with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of its image
+(`LipschitzWith.image_thickening_subset`).
 -/
 
 public section
@@ -247,6 +255,30 @@ theorem _root_.LipschitzWith.cthickening_preimage_subset_preimage_cthickening
   refine hle.trans ((mul_le_mul' le_rfl hx).trans ?_)
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
     mul_div_cancel₀ _ (by simpa using hK)]
+
+/-- A `K`-Lipschitz map with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of
+its image. -/
+theorem _root_.LipschitzWith.image_thickening_subset
+    {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {f : X → Y} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (hK : K ≤ 1) (δ : ℝ) (A : Set X) :
+    f '' thickening δ A ⊆ thickening δ (f '' A) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨a, ha, hxa⟩ := mem_thickening_iff.1 hx
+  refine mem_thickening_iff.2 ⟨f a, mem_image_of_mem f ha, ?_⟩
+  calc dist (f x) (f a) ≤ K * dist x a := hf.dist_le_mul x a
+    _ ≤ 1 * dist x a := by gcongr; exact_mod_cast hK
+    _ < δ := by rwa [one_mul]
+
+/-- If `g` is equal to `1` on the topological support of `f` and `h` is equal to `1` on the closed
+`R`-thickening of the topological support of `g`, then `h` is equal to `1` on the topological
+support of `f`. -/
+theorem forall_mem_tsupport_eq_one_of_cthickening {X β γ δ : Type*} [PseudoEMetricSpace X]
+    [Zero β] [Zero γ] [One γ] [NeZero (1 : γ)] [One δ] {f : X → β} {g : X → γ} {h : X → δ}
+    {R : ℝ} (hfg : ∀ x ∈ tsupport f, g x = 1)
+    (hgh : ∀ x ∈ cthickening R (tsupport g), h x = 1) : ∀ x ∈ tsupport f, h x = 1 :=
+  fun x hx ↦ hgh x <| self_subset_cthickening _ <| subset_tsupport g <| by
+    rw [mem_support, hfg x hx]
+    exact one_ne_zero
 
 end TauCeti
 
@@ -463,6 +495,31 @@ theorem IsCompact.exists_univ_prod_thickening_subset_open {X : Type*} [PseudoMet
       rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
       exact hyz⟩
   simpa using hper _ _ ⌊x⌋ h
+
+/-- **A positive lower bound on a periodic band.** A continuous function on `ℝ × X`, `1`-periodic in
+the first coordinate and positive on `ℝ × K` for a compact set `K`, is bounded below by a positive
+constant on a band `ℝ × thickening δ K` for some `δ > 0`. -/
+theorem IsCompact.exists_pos_forall_le_of_periodic {X : Type*} [PseudoMetricSpace X]
+    {K : Set X} (hK : IsCompact K) {g : ℝ × X → ℝ} (hg : Continuous g)
+    (hper : ∀ x y, g (x + 1, y) = g (x, y)) (hpos : ∀ x, ∀ y ∈ K, 0 < g (x, y)) :
+    ∃ m > 0, ∃ δ > 0, ∀ x, ∀ y ∈ thickening δ K, m ≤ g (x, y) := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
+  · exact ⟨1, one_pos, 1, one_pos, by simp⟩
+  have hint (x : ℝ) (y : X) (k : ℤ) : g (x + k, y) = g (x, y) := by
+    simpa using apply_add_int_mul_of_periodic_fst hper k x y
+  -- The minimum of `g` over `[0, 1] × K` bounds `g` below on `ℝ × K`.
+  obtain ⟨p₀, hp₀, hmin⟩ := (isCompact_Icc.prod hK : IsCompact (Icc (0 : ℝ) 1 ×ˢ K)).exists_isMinOn
+    ⟨(0, y₀), left_mem_Icc.2 zero_le_one, hy₀⟩ hg.continuousOn
+  have hp₀pos : 0 < g p₀ := hpos p₀.1 p₀.2 hp₀.2
+  have hstrip (x : ℝ) (y : X) (hy : y ∈ K) : g p₀ ≤ g (x, y) :=
+    calc g p₀ ≤ g (Int.fract x, y) := hmin ⟨⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩, hy⟩
+      _ = g (x, y) := by rw [← hint (Int.fract x) y ⌊x⌋, Int.fract_add_floor]
+  -- The open set where `g > g p₀ / 2` contains `ℝ × K` and is periodic, so it contains a band.
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_univ_prod_thickening_subset_open
+    (W := {p | g p₀ / 2 < g p}) (isOpen_lt continuous_const hg)
+    (fun x y k h ↦ by rw [mem_ofPred_eq] at h ⊢; rwa [hint])
+    fun p hp ↦ by rw [mem_ofPred_eq]; linarith [hstrip p.1 p.2 hp.2]
+  exact ⟨g p₀ / 2, half_pos hp₀pos, δ, hδ, fun x y hy ↦ le_of_lt (hsub ⟨mem_univ _, hy⟩)⟩
 
 /-- **Interior exhaustion by the distance to the complement.** If `δ` tends to `0`, then every
 point `z` of an open set `s` with nonempty complement has a closed ball around it which eventually

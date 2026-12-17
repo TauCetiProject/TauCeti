@@ -16,6 +16,7 @@ import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.Normalize
 -- Proof-only: membership in Mathlib's `Localization.subalgebra.ofField` as a quotient.
 import TauCeti.RingTheory.Localization.AsSubring
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Adic valuations on the fraction field of a Dedekind domain
@@ -63,6 +64,9 @@ by the class-group interface and the multiplicative value can be read off from o
   quotient-to-residue equivalence.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField_valuationSubring`: its residue field is
   finite whenever the quotient of the original domain by the prime is finite.
+* `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one` and
+  `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one_of_eq`: the
+  uniformisers of the valuation ring at `v` are the elements of valuation `exp (-1)`.
 * `IsDedekindDomain.HeightOneSpectrum.isTrivialOn_valuation`: adic valuations are trivial on
   semifield constants.
 * `IsDedekindDomain.HeightOneSpectrum.exists_mem_intValuation_eq_exp_neg_one`: a set generating a
@@ -331,6 +335,25 @@ instance finite_residueField_valuationSubring
   Finite.of_equiv (R ⧸ v.asIdeal)
     (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
       (v.valuation K).valuationSubring).toEquiv
+
+/-- **Uniformisers of the valuation ring at `v`.** An element of the valuation ring of `K` at
+`v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/
+theorem irreducible_iff_valuation_eq_exp_neg_one (π : (v.valuation K).valuationSubring) :
+    Irreducible π ↔ v.valuation K π = WithZero.exp (-1) := by
+  have hg : ((Valuation.IsRankOneDiscrete.generator (v.valuation K) : ℤᵐ⁰ˣ) : ℤᵐ⁰) =
+      WithZero.exp (-1) := by
+    rw [Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
+      (v.valuation_surjective K), Units.val_mk0]
+  rw [(v.valuation K).irreducible_iff_isUniformizer, Valuation.IsUniformizer.iff, hg]
+
+/-- **Uniformisers of a valuation subring equal to the valuation ring at `v`.** An element of
+such a valuation subring `O` of `K` is irreducible exactly when it has `v`-adic valuation
+`exp (-1)`. -/
+theorem irreducible_iff_valuation_eq_exp_neg_one_of_eq {O : ValuationSubring K}
+    (hO : O = (v.valuation K).valuationSubring) (π : O) :
+    Irreducible π ↔ v.valuation K π = WithZero.exp (-1) := by
+  subst O
+  exact v.irreducible_iff_valuation_eq_exp_neg_one π
 
 end IsDedekindDomain.HeightOneSpectrum
 

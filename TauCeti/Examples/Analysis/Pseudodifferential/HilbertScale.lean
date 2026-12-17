@@ -117,7 +117,7 @@ private theorem eLpNorm_bump_pos : 0 < eLpNorm (bump n) 2 volume := by
   exact absurd h0 one_ne_zero
 
 private theorem eLpNorm_bump_ne_top : eLpNorm (bump n) 2 volume ≠ ⊤ := by
-  have h := ((bumpSmul (0 : CoordinateSpace n) (1 : ℂ)).memLp 2).eLpNorm_ne_top
+  have h := ((bumpSmul (0 : CoordinateSpace n) (1 : ℂ)).memLp 2 two_ne_zero).eLpNorm_ne_top
   rwa [eLpNorm_bumpSmul, eNorm_one, one_mul] at h
 
 /-- On the support of the translate of the bump by `k e_j`, the coordinate `x_j` exceeds

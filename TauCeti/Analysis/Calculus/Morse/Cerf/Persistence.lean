@@ -75,6 +75,10 @@ and `TauCeti.Analysis.Calculus.Morse.Cerf.Cubic`.
   points satisfy it.
 * `HasBirthDeathCriticalPointsOn.finite_setOf_fderiv_eq_zero_and_not_isNondegenerateCriticalPoint`:
   finitely many degenerate critical points in a compact set.
+* `TauCeti.HasBirthDeathCriticalPointsOn.eventually_isNondegenerateCriticalPoint`: near a point
+  with only birth–death degeneracies, every other critical point is nondegenerate.
+* `TauCeti.HasBirthDeathCriticalPointsOn.exists_ker_eq_span_singleton_and_mul_ne_zero`: a
+  degenerate critical point is a birth–death point, in the form used by Cerf's normal form.
 * `TauCeti.HasBirthDeathCriticalPointsOn.exists_pos_forall_hasBirthDeathCriticalPointsOn`:
   persistence under perturbations that are small up to third derivatives on a compact set.
 * `TauCeti.HasBirthDeathCriticalPointsOn.eventually_hasBirthDeathCriticalPointsOn`: openness in a
@@ -192,6 +196,51 @@ theorem finite_setOf_fderiv_eq_zero_and_not_isNondegenerateCriticalPoint [Finite
     {z ∈ K | fderiv ℝ (f z.1) z.2 = 0 ∧ ¬ IsNondegenerateCriticalPoint (f z.1) z.2}.Finite :=
   TauCeti.finite_setOf_fderiv_eq_zero_and_not_isNondegenerateCriticalPoint hK hf
     (fun _ hz hz₀ ↦ (h hz hz₀).1) fun _ hz hz₀ ↦ (h hz hz₀).2
+
+/-- **Degeneracies are isolated at a point where only birth–death degeneracies occur.** If `f` has
+only birth–death degeneracies at `z` and is jointly `C³` there, then every critical point of the
+family near `z`, other than `z` itself, is nondegenerate. At a critical point `z` this is
+`TauCeti.eventually_isNondegenerateCriticalPoint_of_fderiv_eq_zero`; otherwise the family has no
+critical point near `z` at all. -/
+theorem eventually_isNondegenerateCriticalPoint [FiniteDimensional ℝ E] {f : ℝ → E → ℝ}
+    {z : ℝ × E} (h : HasBirthDeathCriticalPointsOn f {z})
+    (hf : ContDiffAt ℝ 3 (uncurry f) z) :
+    ∀ᶠ w in 𝓝[≠] z, fderiv ℝ (f w.1) w.2 = 0 → IsNondegenerateCriticalPoint (f w.1) w.2 := by
+  by_cases hz : fderiv ℝ (f z.1) z.2 = 0
+  · obtain ⟨hs, h3⟩ := h (mem_singleton z) hz
+    exact TauCeti.eventually_isNondegenerateCriticalPoint_of_fderiv_eq_zero hf hs h3
+  · have hG : ContinuousAt (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) z :=
+      (hf.fderiv_slice (m := 2) le_rfl).continuousAt
+    filter_upwards [nhdsWithin_le_nhds (hG.eventually_ne hz)] with w hw hw₀
+    exact absurd hw₀ hw
+
+/-- **A degenerate critical point of a family with only birth–death degeneracies is a birth–death
+point.** Let `f` have only birth–death degeneracies at `(t, x)` and be jointly `C²` there, and let
+`x` be a degenerate critical point of `f t`. Then the kernel of the Hessian of `f t` at `x` is a
+line `ℝ v`, along which neither the third derivative nor the parameter derivative of the
+differential vanishes:
+
+`D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v ≠ 0`.
+
+These are the hypotheses of Cerf's normal form `TauCeti.exists_birthDeathPotential_chart`. -/
+theorem exists_ker_eq_span_singleton_and_mul_ne_zero [FiniteDimensional ℝ E] {f : ℝ → E → ℝ}
+    {t : ℝ} {x : E} (h : HasBirthDeathCriticalPointsOn f {(t, x)})
+    (hf : ContDiffAt ℝ 2 (uncurry f) (t, x)) (hc : fderiv ℝ (f t) x = 0)
+    (hdeg : ¬ IsNondegenerateCriticalPoint (f t) x) :
+    ∃ v, (fderiv ℝ (fderiv ℝ (f t)) x).ker = ℝ ∙ v ∧
+      fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v * deriv (fun s ↦ fderiv ℝ (f s) x) t v ≠ 0 := by
+  obtain ⟨hs, h3⟩ := h (mem_singleton (t, x)) hc
+  have hdim : Module.finrank ℝ E = Module.finrank ℝ (StrongDual ℝ E) := by
+    simp [ContinuousLinearMap.dual_finrank_eq]
+  -- The Hessian of a degenerate critical point is not injective.
+  obtain ⟨v, hv, hv0⟩ : ∃ v, fderiv ℝ (fderiv ℝ (f t)) x v = 0 ∧ v ≠ 0 := by
+    by_contra! hk
+    exact hdeg ⟨hf.comp x (contDiffAt_const.prodMk contDiffAt_id), hc,
+      (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
+        ((injective_iff_map_eq_zero _).2 hk)⟩
+  exact ⟨v, ker_fderiv_fderiv_eq_span_singleton hf hs hv0 hv,
+    mul_ne_zero (fun h0 ↦ hv0 (h3 v hv h0))
+      fun h0 ↦ hv0 ((surjective_fderiv_fderiv_iff hf).1 hs v hv h0)⟩
 
 end HasBirthDeathCriticalPointsOn
 

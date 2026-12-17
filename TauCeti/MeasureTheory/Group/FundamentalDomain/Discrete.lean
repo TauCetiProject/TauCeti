@@ -24,6 +24,8 @@ measure `μ` that is finite on compact sets.
   action of a discrete subgroup, for every measure.
 * `Subgroup.hasFundamentalDomain_mul_left`: the same in the form of the class
   `HasFundamentalDomain Λ T μ`.
+* `MonoidHom.hasFundamentalDomain_mul_left`: the same for a group acting by left multiplication
+  through an injective homomorphism with discrete image.
 * `Subgroup.exists_isFundamentalDomain_measure_lt_top`: a measurable fundamental domain of finite
   measure when the quotient is compact and the invariant measure is finite on compact sets.
 
@@ -73,6 +75,21 @@ fundamental domain for its left action on `T`, for every measure: the class
 theorem hasFundamentalDomain_mul_left [MeasurableSpace T] [OpensMeasurableSpace T]
     (μ : Measure T) : HasFundamentalDomain Λ T μ :=
   ⟨(Λ.exists_isFundamentalDomain_mul_left μ).imp fun _ ↦ And.right⟩
+
+/-- A group `H` acting on a second countable locally compact Hausdorff group `T` by
+`h • x = j h * x`, through an injective homomorphism `j : H →* T` with discrete image, has a
+fundamental domain for every measure on `T`: one for the image `j.range` serves. -/
+theorem _root_.MonoidHom.hasFundamentalDomain_mul_left [MeasurableSpace T]
+    [OpensMeasurableSpace T] {H : Type*} [Group H] [MulAction H T] (j : H →* T)
+    (hj : Function.Injective j) [DiscreteTopology j.range]
+    (h_smul : ∀ (h : H) (x : T), h • x = j h * x) (μ : Measure T) : HasFundamentalDomain H T μ := by
+  obtain ⟨s, hs⟩ := (j.range.hasFundamentalDomain_mul_left μ).ExistsIsFundamentalDomain
+  refine ⟨s, hs.preimage_of_equiv (f := id) (.id μ) (MonoidHom.ofInjective hj).symm.bijective
+    fun γ x ↦ ?_⟩
+  -- the element of `H` corresponding to `γ ∈ j.range` acts on `T` as `γ` does
+  have hγ : j ((MonoidHom.ofInjective hj).symm γ) = γ := by
+    rw [← MonoidHom.ofInjective_apply hj, MulEquiv.apply_symm_apply]
+  simp only [id, h_smul, hγ, Subgroup.smul_def, smul_eq_mul]
 
 variable [CompactSpace (MulAction.orbitRel.Quotient Λ T)]
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 
 /-!
@@ -39,6 +39,11 @@ vector with itself is the covariance matrix of its law, hence positive semidefin
 * `TauCeti.HasCrossCov.eq_covMatrix_map` and `TauCeti.HasCrossCov.posSemidef`: the
   cross-covariance of a square-integrable random vector with itself is the covariance matrix of its
   law, hence positive semidefinite.
+* `TauCeti.HasCrossCov.integral_inner`: the mean of `⟪U, V⟫` is the trace of the cross-covariance
+  plus the inner product of the means; `TauCeti.HasCrossCov.integral_norm_add_sq`: if `U` is
+  centred and uncorrelated with `V`, then `E ‖U + V‖² = E ‖U‖² + E ‖V‖²`.
+* `TauCeti.hasCrossCov_affineMap_pi_zero`: a random vector uncorrelated with each member of a finite
+  family is uncorrelated with every affine function of the family.
 * `Matrix.memLp_toEuclideanLin` and `Matrix.integral_toEuclideanLin`: applying a matrix to a
   random vector preserves `L^q` membership and commutes with the mean.
 -/
@@ -232,6 +237,77 @@ theorem posSemidef [IsFiniteMeasure P] {U : Ω → EuclideanSpace ℝ n} {S : Ma
     (h : HasCrossCov P U U S) (hU : MemLp U 2 P) : S.PosSemidef :=
   h.eq_covMatrix_map hU ▸ posSemidef_covMatrix_map hU
 
+/-- The mean of the inner product of two square-integrable random vectors is the trace of their
+cross-covariance matrix plus the inner product of their means. -/
+theorem integral_inner [IsProbabilityMeasure P] {U V : Ω → EuclideanSpace ℝ n}
+    {S : Matrix n n ℝ} (h : HasCrossCov P U V S) (hU : MemLp U 2 P) (hV : MemLp V 2 P) :
+    ∫ ω, ⟪U ω, V ω⟫ ∂P = S.trace + ⟪∫ ω, U ω ∂P, ∫ ω, V ω ∂P⟫ := by
+  -- Expand both inner products in the standard basis `b i` and use, coordinate by coordinate,
+  -- that the mean of a product is the covariance plus the product of the means.
+  let b : n → EuclideanSpace ℝ n := fun i ↦ EuclideanSpace.single i 1
+  have hinner (x y : EuclideanSpace ℝ n) : ⟪x, y⟫ = ∑ i, ⟪b i, x⟫ * ⟪b i, y⟫ := by
+    simp [b, PiLp.inner_apply, mul_comm]
+  have hcoord (i : n) : ∫ ω, ⟪b i, U ω⟫ * ⟪b i, V ω⟫ ∂P =
+      S i i + ⟪b i, ∫ ω, U ω ∂P⟫ * ⟪b i, ∫ ω, V ω ∂P⟫ := by
+    have hcov := covariance_eq_sub (hU.const_inner (b i)) (hV.const_inner (b i))
+    rw [h (b i) (b i)] at hcov
+    rw [← _root_.integral_inner (hU.integrable one_le_two),
+      ← _root_.integral_inner (hV.integrable one_le_two)]
+    have hS : ⟪b i, S.toEuclideanLin (b i)⟫ = S i i := by
+      simp only [b]
+      rw [EuclideanSpace.inner_single_left]
+      simp [toLpLin_apply, mulVec_single]
+    simp only [Pi.mul_def] at hcov
+    linarith
+  rw [integral_congr_ae (ae_of_all _ fun ω ↦ hinner (U ω) (V ω)), hinner (∫ ω, U ω ∂P),
+    integral_finsetSum _ fun i _ ↦ (hU.const_inner (b i)).integrable_mul (hV.const_inner (b i))]
+  simp_rw [hcoord, Finset.sum_add_distrib, trace, diag_apply]
+
+/-- **Pythagoras for uncorrelated random vectors.** If `U` has mean zero and is uncorrelated with
+`V`, the mean squared norm of `U + V` is the sum of the mean squared norms of `U` and `V`. -/
+theorem integral_norm_add_sq [IsProbabilityMeasure P] {U V : Ω → EuclideanSpace ℝ n}
+    (h : HasCrossCov P U V 0) (hU : MemLp U 2 P) (hV : MemLp V 2 P)
+    (hU0 : ∫ ω, U ω ∂P = 0) :
+    ∫ ω, ‖U ω + V ω‖ ^ 2 ∂P = ∫ ω, ‖U ω‖ ^ 2 ∂P + ∫ ω, ‖V ω‖ ^ 2 ∂P := by
+  obtain ⟨SU, hSU⟩ := exists_hasCrossCov hU hU
+  obtain ⟨SV, hSV⟩ := exists_hasCrossCov hV hV
+  have hW : MemLp (fun ω ↦ U ω + V ω) 2 P := hU.add hV
+  have hUV := hSU.add_right hU hU hV h
+  have hVV := h.symm.add_right hV hU hV hSV
+  simp_rw [← real_inner_self_eq_norm_sq]
+  rw [(hUV.add_left hU hV hW hVV).integral_inner hW hW,
+    hSU.integral_inner hU hU, hSV.integral_inner hV hV,
+    integral_add (hU.integrable one_le_two) (hV.integrable one_le_two), hU0]
+  simp only [add_zero, zero_add, transpose_zero, trace_add, inner_zero_left]
+  ring
+
 end HasCrossCov
+
+omit [DecidableEq m] in
+/-- A square-integrable random vector `U` that is uncorrelated with each member `Y j` of a finite
+family of square-integrable random vectors is uncorrelated with every affine function of the
+family. -/
+theorem hasCrossCov_affineMap_pi_zero [IsProbabilityMeasure P] [Fintype p] [DecidableEq p]
+    {σ : Type*} [Finite σ] {Y : Ω → σ → EuclideanSpace ℝ n} (hU : MemLp U 2 P)
+    (hY : ∀ j, MemLp (fun ω ↦ Y ω j) 2 P) (h : ∀ j, HasCrossCov P U (fun ω ↦ Y ω j) 0)
+    (F : (σ → EuclideanSpace ℝ n) →ᵃ[ℝ] EuclideanSpace ℝ p) :
+    HasCrossCov P U (fun ω ↦ F (Y ω)) 0 := by
+  classical
+  have := Fintype.ofFinite σ
+  refine hasCrossCov_zero_iff.mpr fun a b ↦ ?_
+  -- `⟪b, F t⟫` is a sum of the inner products `⟪c j, t j⟫` plus a constant.
+  obtain ⟨c, hF⟩ : ∃ c : σ → EuclideanSpace ℝ n,
+      ∀ t, ⟪b, F t⟫ = ∑ j, ⟪c j, t j⟫ + ⟪b, F 0⟫ := by
+    refine ⟨fun j ↦ LinearMap.adjoint
+      (F.linear ∘ₗ LinearMap.single ℝ (fun _ ↦ EuclideanSpace ℝ n) j) b, fun t ↦ ?_⟩
+    conv_lhs => rw [F.decomp, ← Finset.univ_sum_single t]
+    simp only [Pi.add_apply, map_sum, inner_add_right, inner_sum, LinearMap.adjoint_inner_left,
+      LinearMap.comp_apply, LinearMap.coe_single]
+  have hc (j : σ) : MemLp (fun ω ↦ ⟪c j, Y ω j⟫) 2 P := (hY j).const_inner (c j)
+  rw [show (fun ω ↦ ⟪b, F (Y ω)⟫) = fun ω ↦ ∑ j, ⟪c j, Y ω j⟫ + ⟪b, F 0⟫ from
+      funext fun ω ↦ hF (Y ω),
+    covariance_add_const_right ((memLp_finsetSum _ fun j _ ↦ hc j).integrable one_le_two),
+    covariance_fun_sum_right hc (hU.const_inner a)]
+  simp [hasCrossCov_zero_iff.mp (h _)]
 
 end TauCeti

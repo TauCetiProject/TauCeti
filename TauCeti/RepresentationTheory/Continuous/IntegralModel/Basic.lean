@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.StableLattice
+public import TauCeti.RepresentationTheory.Continuous.StableLattice.Basic
 
 /-!
 # Integral models of continuous representations

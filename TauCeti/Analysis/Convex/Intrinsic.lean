@@ -47,7 +47,8 @@ and the cells of a hyperplane arrangement.
 
 Read in the ambient space, `x` is an intrinsic interior point of `s` when it lies in the affine
 span of `s` and the points of that span near `x` lie in `s`
-(`TauCeti.mem_intrinsicInterior_iff_eventually`). A subset `u` of a convex set `s` which meets the
+(`TauCeti.mem_intrinsicInterior_iff_eventually`). The intrinsic interior of a convex set is
+convex (`Convex.intrinsicInterior`). A subset `u` of a convex set `s` which meets the
 intrinsic interior of `s` has its intrinsic interior inside that of `s`
 (`TauCeti.intrinsicInterior_mono_of_inter_intrinsicInterior_nonempty`). Consequently, if the
 intrinsic interiors of two convex sets meet, the intrinsic interior of their intersection is the
@@ -142,6 +143,12 @@ theorem isOpen_preimage_val_intrinsicInterior :
   convert isOpen_interior (s := ((↑) : affineSpan 𝕜 s → P) ⁻¹' s) using 1
   ext y
   simp only [mem_preimage, mem_intrinsicInterior, Subtype.coe_inj, exists_eq_right]
+
+/-- The intrinsic interior is a neighbourhood of each of its points within the affine span. -/
+theorem intrinsicInterior_mem_nhdsWithin_affineSpan {x : P} (hx : x ∈ intrinsicInterior 𝕜 s) :
+    intrinsicInterior 𝕜 s ∈ nhdsWithin x (affineSpan 𝕜 s) := by
+  rw [nhdsWithin_eq_map_subtypeVal (intrinsicInterior_subset_affineSpan hx), Filter.mem_map]
+  exact isOpen_preimage_val_intrinsicInterior.mem_nhds (Set.mem_preimage.2 hx)
 
 /-- The intrinsic interior of the whole space is the whole space. -/
 @[simp]
@@ -632,6 +639,13 @@ namespace Convex
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+
+/-- The intrinsic interior of a convex set is convex. -/
+protected theorem intrinsicInterior {s : Set V} (hs : Convex ℝ s) :
+    Convex ℝ (intrinsicInterior ℝ s) :=
+  convex_iff_openSegment_subset.2 fun _ hx _ hy =>
+    hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
+      (subset_intrinsicClosure (intrinsicInterior_subset hy))
 
 /-- A convex set meeting a set and avoiding its intrinsic frontier meets its affine span
 only inside that set. Neither set needs to be closed. -/

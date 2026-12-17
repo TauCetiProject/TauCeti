@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Classical.Basic
 public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
+import TauCeti.Analysis.PDE.Wave.DAlembert.Estimates
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
-import TauCeti.MeasureTheory.Function.Lp.Translation
-import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
 # The wave propagators on the line and the absence of Strichartz estimates
@@ -27,7 +26,7 @@ data is d'Alembert's formula (`TauCeti.waveSolution_eq_dAlembert`), every classi
 line being given by it (`TauCeti.PDE.eq_dAlembert_of_deriv_deriv_eq`).
 
 d'Alembert's formula gives the bounds of the one-dimensional equation in every `Lʳ`, `1 ≤ r ≤ ∞`,
-not only in `L²`:
+not only in `L²`; the first two are cases of `TauCeti.PDE.eLpNorm_dAlembert_le`:
 
 * `‖cos(tD) f‖_r ≤ ‖f‖_r` (`TauCeti.eLpNorm_waveCosPropagator_toLp_le`), since translations
   preserve the `Lʳ` norm;
@@ -128,43 +127,19 @@ theorem coeFn_waveSinPropagator_toLp (g : 𝓢(ℝ, F)) (t : ℝ) :
 `‖cos(tD) f‖_r ≤ ‖f‖_r` for every Schwartz function `f` on `ℝ` and every time `t`. -/
 theorem eLpNorm_waveCosPropagator_toLp_le {r : ℝ≥0∞} (hr : 1 ≤ r) (f : 𝓢(ℝ, F)) (t : ℝ) :
     eLpNorm (waveCosPropagator F t (f.toLp 2)) r volume ≤ eLpNorm f r volume := by
-  rw [eLpNorm_congr_ae (coeFn_waveCosPropagator_toLp f t)]
-  calc eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • (f (x + t) + f (x - t))) r volume
-      = ‖(2 : ℝ)⁻¹‖ₑ * eLpNorm (fun x ↦ f (x + t) + f (x - t)) r volume :=
-        eLpNorm_const_smul (2 : ℝ)⁻¹ (fun x ↦ f (x + t) + f (x - t)) r volume
-    _ ≤ ‖(2 : ℝ)⁻¹‖ₑ * (eLpNorm (fun x ↦ f (x + t)) r volume +
-          eLpNorm (fun x ↦ f (x - t)) r volume) := by
-        gcongr
-        exact eLpNorm_add_le (f := fun x ↦ f (x + t)) (g := fun x ↦ f (x - t)) hr
-    _ = eLpNorm f r volume := by
-        rw [eLpNorm_comp_add_right, eLpNorm_comp_sub_right, ← two_mul, ← mul_assoc]
-        simp [ENNReal.inv_mul_cancel]
+  have h := PDE.eLpNorm_dAlembert_le (f := ⇑f) (g := 0) aestronglyMeasurable_zero hr t
+  rwa [funext (PDE.dAlembert_zero_right (⇑f) t), eLpNorm_zero, mul_zero, add_zero,
+    ← eLpNorm_congr_ae (coeFn_waveCosPropagator_toLp f t)] at h
 
 /-- **The finite-time bound for `D⁻¹ sin(tD)` on the line**, for every `1 ≤ r ≤ ∞`:
 `‖D⁻¹ sin(tD) g‖_r ≤ |t| ‖g‖_r` for every Schwartz function `g` on `ℝ`. -/
 theorem eLpNorm_waveSinPropagator_toLp_le {r : ℝ≥0∞} (hr : 1 ≤ r) (g : 𝓢(ℝ, F)) (t : ℝ) :
     eLpNorm (waveSinPropagator F t (g.toLp 2)) r volume ≤
       ENNReal.ofReal |t| * eLpNorm g r volume := by
-  have hae := coeFn_waveSinPropagator_toLp g t
-  have key (x : ℝ) : ‖∫ y in x - t..x + t, g y‖ = ‖∫ s in Ι (-t) t, g (x + s)‖ := by
-    rw [← intervalIntegral.norm_integral_eq_norm_integral_uIoc,
-      intervalIntegral.integral_comp_add_left, sub_eq_add_neg]
-  rw [eLpNorm_congr_ae hae]
-  calc eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • ∫ y in x - t..x + t, g y) r volume
-      ≤ eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • ∫ s in Ι (-t) t, g (x + s)) r volume :=
-        eLpNorm_mono_eNorm ((Lp.aestronglyMeasurable _).congr hae) fun x ↦ by
-          simp only [← ofReal_norm, norm_smul, key, le_refl]
-    _ = ‖(2 : ℝ)⁻¹‖ₑ * eLpNorm (fun x ↦ ∫ s in Ι (-t) t, g (x + s)) r volume :=
-        eLpNorm_const_smul (2 : ℝ)⁻¹ (fun x ↦ ∫ s in Ι (-t) t, g (x + s)) r volume
-    _ ≤ ‖(2 : ℝ)⁻¹‖ₑ * ∫⁻ s in Ι (-t) t, eLpNorm (fun x ↦ g (x + s)) r volume := by
-        gcongr
-        exact eLpNorm_integral_le_lintegral_eLpNorm (F := fun x s ↦ g (x + s))
-          (g.continuous.comp continuous_add).aestronglyMeasurable
-          (fun s ↦ g.continuous.comp (continuous_add_const s)) hr
-    _ = 2⁻¹ * (eLpNorm g r volume * (2 * ENNReal.ofReal |t|)) := by
-        simp [eLpNorm_comp_add_right, Real.volume_uIoc, ← two_mul, abs_mul, ENNReal.ofReal_mul]
-    _ = ENNReal.ofReal |t| * eLpNorm g r volume := by
-        rw [mul_left_comm, ENNReal.inv_mul_cancel_left two_ne_zero ENNReal.ofNat_ne_top, mul_comm]
+  have h := PDE.eLpNorm_dAlembert_le (f := 0) (g := ⇑g) g.continuous.aestronglyMeasurable hr t
+  rwa [show PDE.dAlembert 0 (⇑g) t = fun x ↦ (2 : ℝ)⁻¹ • ∫ y in x - t..x + t, g y from
+    funext fun x ↦ by simp [PDE.dAlembert_def], eLpNorm_zero, zero_add,
+    ← eLpNorm_congr_ae (coeFn_waveSinPropagator_toLp g t)] at h
 
 /-- **No dispersive decay on the line.** If the Schwartz function `f` vanishes outside `(-R, R)`
 and `|t| ≥ R`, then `‖f‖_r ≤ 2 ‖cos(tD) f‖_r` for every exponent `r`: the two translates in

@@ -74,7 +74,8 @@ theorem exists_hasWeakFDerivOn_heatSemigroup [NormedSpace ℝ F] [CompleteSpace 
     eLpNorm_congr_norm_ae hmeas
       (hu₁.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
       (ae_of_all _ fun x ↦ (norm_iteratedFDeriv_one u).symm)
-  exact hnorm.trans_lt ((hC hp ht f hu₁.continuous hfu).trans_lt (by finiteness))
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+    (hnorm.trans_lt ((hC hp ht f hu₁.continuous hfu).trans_lt (by finiteness)))
 
 variable [InnerProductSpace ℝ F] [CompleteSpace F]
 

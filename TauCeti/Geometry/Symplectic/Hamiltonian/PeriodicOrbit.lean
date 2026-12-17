@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.ShortPeriod
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # One-periodic orbits of time-dependent Hamiltonians on manifolds
@@ -99,6 +100,8 @@ homology.
 * `exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image` (in
   `TauCeti.SmoothTwoForm.IsNondegenerate`): for small `ε > 0`, the contractible 1-periodic orbits
   of `ε F` are the constant curves at the critical points of `F`.
+* `SmoothTwoForm.IsNondegenerate.pos_of_isMIntegralCurve_hamiltonianVectorField`: a nonconstant
+  orbit of a nonnegative Hamiltonian `F` lies where `F` is positive, hence in the support of `F`.
 
 ## References
 
@@ -416,6 +419,28 @@ theorem exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_s
   refine (contractiblePeriodicSolutions_subset.trans (hper ε hε hεε₀).le).antisymm ?_
   rintro _ ⟨x, hx, rfl⟩
   exact h.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul hε.ne' hx
+
+omit [T2Space M] in
+/-- **Nonconstant orbits of a nonnegative Hamiltonian lie where it is positive.** Let `σ` be a
+nondegenerate two-form on a boundaryless manifold modelled on a finite-dimensional space, and
+`F ≥ 0` a `C¹` function. A nonconstant integral curve of `X_F` lies in the set where `F` is
+positive. In particular it lies in the support of `F`. -/
+theorem pos_of_isMIntegralCurve_hamiltonianVectorField (h : σ.IsNondegenerate) {F : M → ℝ}
+    (hF : ContMDiff I 𝓘(ℝ) 1 F) (hF0 : ∀ x, 0 ≤ F x) {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ (σ.hamiltonianVectorField F)) (hne : ∃ t, γ t ≠ γ 0) (t : ℝ) :
+    0 < F (γ t) := by
+  refine (hF0 _).lt_of_ne' fun hz ↦ ?_
+  obtain ⟨t₁, ht₁⟩ := hne
+  -- By conservation of energy `F` vanishes along `γ`, so every point of `γ` is a minimum of `F`,
+  -- hence a critical point, where `X_F` vanishes.
+  have hzero (s : ℝ) : σ.hamiltonianVectorField F (γ s) = 0 := by
+    have hlev : F (γ s) = 0 := by
+      rw [(h.isHamiltonianVectorField_hamiltonianVectorField F).apply_eq_of_isMIntegralCurve hγ
+        (fun _ ↦ hF.mdifferentiableAt one_ne_zero) t s, hz]
+    exact h.hamiltonianVectorField_eq_zero_iff.2 <| mem_criticalPoints.1 <|
+      (isMinOn_univ_iff.2 fun y ↦ hlev ▸ hF0 y).mem_criticalPoints
+        BoundarylessManifold.isInteriorPoint
+  exact ht₁ (hγ.apply_eq_of_forall_eq_zero hzero 0 t₁)
 
 end SmoothTwoForm.IsNondegenerate
 

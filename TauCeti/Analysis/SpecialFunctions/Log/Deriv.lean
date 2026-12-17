@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 
@@ -21,8 +22,9 @@ a continuous `f` the derivative of `log f` is `0`. Where `g` is differentiable a
 the chain rule for `log (g ^ 2)` gives `dg = (g / 2) d log (g ^ 2)`.
 The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, together with its
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n / x` wherever
-`x ≠ 0`, that of `r ↦ log (c / r)` wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives
-`iteratedDeriv k Real.log` for `k ≥ 1`.
+`x ≠ 0`, that of `1 / (x log x)` wherever `log x ≠ 0`, that of `r ↦ log (c / r)` wherever
+`c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Real.log` for `k ≥ 1`, together
+with those of `-log t` and of `-log (1 - t)`.
 
 ## Main results
 
@@ -40,8 +42,14 @@ real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n 
   exponent, assuming `log x > 0`.
 * `TauCeti.Real.hasDerivAt_log_pow_div`: the derivative of `log x ^ n / x` for every natural
   exponent, assuming `x ≠ 0`.
+* `TauCeti.Real.hasDerivAt_inv_div_log`: the derivative `-(1 + log x) / (x log x)²` of
+  `1 / (x log x)`, assuming `log x ≠ 0`.
 * `Real.hasDerivAt_log_const_div`: the derivative of `log (c / r)` is `-r⁻¹`.
 * `Real.iteratedDeriv_log`: for `k ≥ 1`, `iteratedDeriv k log x = (-1)^(k-1) (k-1)! / x^k`.
+* `Real.iteratedDeriv_neg_log`, `Real.iteratedDeriv_neg_log_one_sub`: for `k ≥ 1`, the `k`-th
+  derivatives of `-log t` and of `-log (1 - t)` are `(-1)^k (k-1)! / t^k` and `(k-1)! / (1 - t)^k`.
+* `Real.contDiffAt_neg_log_one_sub`, `Real.deriv_neg_log_one_sub`: `-log (1 - t)` is smooth away
+  from `t = 1`, with derivative `(1 - t)⁻¹`.
 
 The reciprocal-log-power derivative is adapted from the Ramanujan estimates in the
 [PrimeNumberTheoremAnd project][PNTLogPower].
@@ -193,6 +201,17 @@ theorem hasDerivAt_log_pow_div (j : ℕ) {t : ℝ} (ht : t ≠ 0) :
   simp only [id, Pi.pow_apply]
   field_simp
 
+/-- The derivative of `t ↦ 1 / (t log t)` is `-(1 + log t) / (t log t)²` wherever
+`log t ≠ 0`. -/
+theorem hasDerivAt_inv_div_log {t : ℝ} (ht : Real.log t ≠ 0) :
+    HasDerivAt (fun u ↦ u⁻¹ / Real.log u) (-((1 + Real.log t) / (t * Real.log t) ^ 2)) t := by
+  have ht₀ : t ≠ 0 := by
+    intro h
+    exact ht (by simp [h])
+  convert (hasDerivAt_inv ht₀).div (Real.hasDerivAt_log ht₀) ht using 1
+  field_simp
+  ring
+
 end TauCeti.Real
 
 namespace Real
@@ -214,5 +233,31 @@ theorem iteratedDeriv_log {k : ℕ} (hk : 1 ≤ k) (x : ℝ) :
   conv_lhs => rw [hk_eq, iteratedDeriv_succ', deriv_log']
   simpa [one_div, Nat.sub_add_cancel hk] using
     TauCeti.iteratedDeriv_const_div (k - 1) (1 : ℝ) x
+
+/-- For `k ≥ 1`, the `k`-th derivative of `t ↦ -log t` at `x` is `(-1) ^ k * (k - 1)! / x ^ k` (at
+`x = 0` both sides vanish). -/
+theorem iteratedDeriv_neg_log {k : ℕ} (hk : 1 ≤ k) (x : ℝ) :
+    iteratedDeriv k (fun t ↦ -log t) x = (-1 : ℝ) ^ k * ((k - 1)! : ℝ) / x ^ k := by
+  rw [iteratedDeriv_fun_neg, iteratedDeriv_log hk]
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [Nat.add_sub_cancel, pow_succ]
+  ring
+
+/-- For `k ≥ 1`, the `k`-th derivative of `t ↦ -log (1 - t)` at `t` is `(k - 1)! / (1 - t) ^ k`
+(at `t = 1` both sides vanish). -/
+theorem iteratedDeriv_neg_log_one_sub {k : ℕ} (hk : 1 ≤ k) (t : ℝ) :
+    iteratedDeriv k (fun t ↦ -log (1 - t)) t = ((k - 1)! : ℝ) / (1 - t) ^ k := by
+  simp only [iteratedDeriv_comp_const_sub k (fun t ↦ -log t), smul_eq_mul,
+    iteratedDeriv_neg_log hk, ← mul_div_assoc, ← mul_assoc, ← mul_pow]
+  norm_num
+
+/-- The derivative of `t ↦ -log (1 - t)` at `t` is `(1 - t)⁻¹` (at `t = 1` both sides vanish). -/
+theorem deriv_neg_log_one_sub (t : ℝ) : deriv (fun t ↦ -log (1 - t)) t = (1 - t)⁻¹ := by
+  simpa using iteratedDeriv_neg_log_one_sub le_rfl t
+
+/-- `t ↦ -log (1 - t)` is smooth away from `t = 1`. -/
+theorem contDiffAt_neg_log_one_sub {n : WithTop ℕ∞} {t : ℝ} (ht : t ≠ 1) :
+    ContDiffAt ℝ n (fun t ↦ -log (1 - t)) t :=
+  ((contDiffAt_const.sub contDiffAt_id).log (sub_ne_zero.2 ht.symm)).neg
 
 end Real

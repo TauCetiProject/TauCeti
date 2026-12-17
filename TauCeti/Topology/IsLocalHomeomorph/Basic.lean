@@ -50,6 +50,8 @@ groupoid.
 
 * `IsLocalHomeomorphOn.isOpen_image`: a local homeomorphism on an open set maps it to an open
   set.
+* `IsLocalHomeomorphOn.isLocalHomeomorph_domRestrict`: a local homeomorphism on an open set
+  restricts to a local homeomorphism on that set.
 * `IsLocalHomeomorphOn.congr_of_eventuallyEq`: being a local homeomorphism at a point depends only
   on the germ of the map there.
 * `IsClosedMap.isLocalHomeomorphOn_preimage`: a continuous closed map that sends the preimage of
@@ -95,6 +97,14 @@ theorem _root_.IsLocalHomeomorphOn.isOpen_image {f : E → B} {s : Set E}
     (hf : IsLocalHomeomorphOn f s) (hs : IsOpen s) : IsOpen (f '' s) :=
   isOpen_iff_mem_nhds.2 <| Set.forall_mem_image.2 fun _ hx ↦
     hf.map_nhds_eq hx ▸ Filter.image_mem_map (hs.mem_nhds hx)
+
+/-- The restriction of a map to an open set on which it is a local homeomorphism is a local
+homeomorphism. -/
+theorem _root_.IsLocalHomeomorphOn.isLocalHomeomorph_domRestrict {f : E → B} {s : Set E}
+    (hf : IsLocalHomeomorphOn f s) (hs : IsOpen s) : IsLocalHomeomorph (s.domRestrict f) :=
+  isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.2 <|
+    hf.comp hs.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
+      fun x _ ↦ x.property
 
 /-- Being a local homeomorphism at the points of `s` only depends on the germs of the map at
 those points. -/

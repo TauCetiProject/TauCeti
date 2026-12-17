@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -49,6 +50,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.extDeriv_deRhamLieDeriv`: `extDeriv R S` commutes with `δ.deRhamLieDeriv hδ`.
 * `Derivation.deRhamLieDeriv_unique`: uniqueness of `δ.deRhamLieDeriv hδ` as a `k`-derivation of
   `ExteriorAlgebra S Ω[S⁄R]` extending `δ` on `S` and commuting with `extDeriv R S` on `S`.
+* `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add`: the Cartan homotopy formula
+  `L_δ = d ∘ ι_δ + ι_δ ∘ d` for an `R`-derivation `δ`, where `ι_δ` is contraction with the
+  `S`-linear form on `Ω[S⁄R]` that `δ` induces.
 * `Derivation.deRhamLieDeriv_congr`, `Derivation.deRhamLieDeriv_zero`,
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
@@ -223,6 +227,32 @@ theorem deRhamLieDeriv_unique (δ : Derivation k S S)
     simp
   | mul x y ihx ihy => rw [hleib, deRhamLieDeriv_mul, ihx, ihy]
   | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+
+/-- **The Cartan homotopy formula.** For an `R`-derivation `δ` of `S`, the Lie derivative along `δ`
+is `d ∘ ι_δ + ι_δ ∘ d`, where `ι_δ` is contraction with the `S`-linear form
+`δ.liftKaehlerDifferential` on `Ω[S⁄R]` induced by `δ`. In particular `L_δ` is null-homotopic on
+the de Rham complex. -/
+theorem deRhamLieDeriv_eq_extDeriv_contractLeft_add (δ : Derivation R S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    δ.deRhamLieDeriv hδ x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+          δ.liftKaehlerDifferential x) +
+        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) δ.liftKaehlerDifferential
+          (extDeriv R S x) := by
+  let κ := (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+    δ.liftKaehlerDifferential).restrictScalars R
+  refine LinearMap.congr_fun (δ.deRhamLieDeriv_unique hδ
+    (L := extDeriv R S ∘ₗ κ + κ ∘ₗ extDeriv R S)
+    (TauCeti.mem_derivationLieAlgebra.mpr fun x y ↦ ?_) (fun s ↦ ?_) (fun s ↦ ?_)).symm x
+  · -- `d` and `ι_δ` are both derivations twisted by the grade involution, so their
+    -- anticommutator is an untwisted derivation.
+    simp only [κ, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      contractLeft_mul, extDeriv_mul, map_add, involute_contractLeft, extDeriv_involute,
+      involute_involute, neg_mul, mul_add, add_mul]
+    abel
+  · simp [κ]
+  · simp [κ]
 
 /-- `deRhamLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
 theorem deRhamLieDeriv_congr {δ₁ δ₂ : Derivation k S S}

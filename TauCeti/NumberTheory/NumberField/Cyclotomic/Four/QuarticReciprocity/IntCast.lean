@@ -92,7 +92,7 @@ private theorem quartic_reciprocity_natCast_prime_of_mod_four_eq_one {π : 𝓞 
     (σ := τ) hτ hq (by omega)
   have hβ0 : span {β} ≠ ⊥ := by simpa using hβ
   have hτβ0 : span {τ β} ≠ ⊥ := by
-    rw [← Set.image_singleton, ← map_span]
+    rw [← Set.image_singleton, ← RingHom.coe_coe τ, ← map_span]
     exact (map_eq_bot_iff_of_injective τ.injective).not.mpr hβ0
   have hLmax : (span {β}).IsMaximal :=
     (isPrime_of_irreducible_absNorm (hNβ ▸ hq)).isMaximal hβ0
@@ -109,7 +109,8 @@ private theorem quartic_reciprocity_natCast_prime_of_mod_four_eq_one {π : 𝓞 
   rw [hNβ, hπ.stickelbergerPhi_span_singleton_four_eq hτ, map_mul, map_pow, map_mul, map_pow]
     at hstick
   have hττ : ∀ z : 𝓞 K, τ (τ z) = z := apply_apply_eq_self_of_four hτ
-  have hmapL : (span {β}).map τ = span {τ β} := by rw [map_span, Set.image_singleton]
+  have hmapL : (span {β}).map τ = span {τ β} := by
+    rw [map_span, Set.image_singleton, RingHom.coe_coe]
   have hconj : powerResidueSymbol (span {β}) 4 (Ideal.Quotient.mk _ (τ π)) ^ 3 =
       powerResidueSymbolIdeal (span {τ β}) 4 (Ideal.Quotient.mk _ π) := by
     by_cases h0 : Ideal.Quotient.mk (span {β}) (τ π) = 0
@@ -404,8 +405,9 @@ private theorem coe_quartic_reciprocity_intCast_of_prime_of_odd {π : 𝓞 K}
     rcases Int.isUnit_iff.mp hu with rfl | rfl
     · simp
     · simp only [Int.cast_neg, Int.cast_one]
+      rw [hπ.powerResidueSymbolIdeal_mk_neg_one]
       push_cast
-      rw [one_mul, hπ.powerResidueSymbolIdeal_mk_neg_one]
+      rw [one_mul]
       exact zpow_eq_zpow_of_modEq (n := 2) (by norm_num)
         (Int.modEq_iff_dvd.mpr ⟨-N4, by ring⟩)
   | h₃ m' p hm'0 hp_int ih =>

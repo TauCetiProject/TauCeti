@@ -444,6 +444,11 @@ theorem isSmooth_iff_exists_openSubgroup :
     IsSmooth ρ ↔ ∀ v, ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v := by
   simp only [isSmooth_iff_forall_mem_smoothVectors, mem_smoothVectors_iff_exists_openSubgroup]
 
+/-- A representation on which an open subgroup acts trivially is smooth. -/
+theorem isSmooth_of_isOpen_of_forall_apply_eq {N : Subgroup G} (hN : IsOpen (N : Set G))
+    (hc : ∀ m ∈ N, ∀ v, ρ m v = v) : IsSmooth ρ :=
+  ⟨fun v ↦ Subgroup.isOpen_mono (fun m hm ↦ mem_stabilizer.2 (hc m hm v)) hN⟩
+
 /-- `V^∞` is the largest smooth subrepresentation: a subrepresentation lies in it exactly when it
 is smooth. -/
 theorem le_smoothVectors_iff {ρ' : Subrepresentation ρ} :

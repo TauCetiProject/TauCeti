@@ -6,12 +6,16 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
+public import Mathlib.Order.SupIndep
 
 /-!
 # Submodules under restriction of scalars
 
 When every scalar in the larger semiring acts as a scalar from the smaller semiring, restriction
-of scalars gives a bijection on submodules.
+of scalars gives a bijection on submodules (`Submodule.equivOfScalarAction`).
+
+Restriction of scalars also preserves and reflects independence of families of submodules
+(`Submodule.iSupIndep_restrictScalars_iff`).
 -/
 
 public section
@@ -48,6 +52,14 @@ theorem mem_equivOfScalarAction (h : ∀ a : A, ∃ r : R, ∀ x : X, r • x = 
 theorem equivOfScalarAction_symm_apply (h : ∀ a : A, ∃ r : R, ∀ x : X, r • x = a • x)
     (N : Submodule A X) : (equivOfScalarAction h).symm N = N.restrictScalars R :=
   (rfl)
+
+variable (R) in
+/-- A family of submodules is independent after restricting scalars if and only if it is
+independent over the original scalars. -/
+@[simp]
+theorem iSupIndep_restrictScalars_iff {ι : Sort*} {p : ι → Submodule A X} :
+    (iSupIndep fun i ↦ (p i).restrictScalars R) ↔ iSupIndep p := by
+  simp only [iSupIndep, ← restrictScalars_iSup, disjoint_restrictScalars_iff]
 
 end Semiring
 

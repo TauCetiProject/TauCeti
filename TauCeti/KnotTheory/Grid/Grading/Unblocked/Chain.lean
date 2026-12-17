@@ -308,7 +308,8 @@ theorem monomialBidegree_add_of_mem_unblockedRectangles
   have hA := G.alexanderℤ_sub_card_OColumns (G.val.disjoint_XSet_of_mem_unblockedRectangles hr)
   rw [← bidegree_fst, ← bidegree_fst] at hM
   rw [← bidegree_snd, ← bidegree_snd] at hA
-  simpa only [monomialBidegree] using GridChainMinus.sub_two_mul_degree_add_sum_single hM hA e
+  simpa only [monomialBidegree] using
+    GridChainMinus.sub_two_mul_degree_add_sum_single (1, 0) hM (hA.trans (sub_zero _).symm) e
 
 /-! ### The homogeneous pieces of `GC⁻` -/
 
@@ -444,6 +445,11 @@ theorem isInternal_bigradedChainMinusPiece (R : Type*) [CommRing R] :
 noncomputable def bigradedChainMinusGrading (R : Type*) [CommRing R] :
     InternalGrading R (GridChainMinus R n) (ℤ × ℤ) :=
   GridChainMinus.monomialDegreeGrading R G.monomialBidegree
+
+/-- The `(O-Maslov, Alexander)` grading of `GC⁻` is the grading by the bidegree of monomials. -/
+theorem bigradedChainMinusGrading_eq_monomialDegreeGrading (R : Type*) [CommRing R] :
+    G.bigradedChainMinusGrading R = GridChainMinus.monomialDegreeGrading R G.monomialBidegree :=
+  (rfl)
 
 /-- The pieces of the bundled chain grading are the bigraded chain pieces. -/
 @[simp]
@@ -610,13 +616,13 @@ theorem coeff_decompose_alexanderChainMinusGrading (R : Type*) [CommRing R]
   | zero => simp
   | add c d hc hd =>
     simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
-      Finsupp.add_apply, AddMonoidAlgebra.coeff_add, hc, hd]
+      add_apply, AddMonoidAlgebra.coeff_add, hc, hd]
     split_ifs <;> simp
   | single y p =>
     induction p using MvPolynomial.induction_on' with
     | add p q hp hq =>
       simp only [Finsupp.single_add, DirectSum.decompose_add, DirectSum.add_apply,
-        Submodule.coe_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, hp, hq]
+        Submodule.coe_add, add_apply, AddMonoidAlgebra.coeff_add, hp, hq]
       split_ifs <;> simp
     | monomial d r =>
       have hm : Finsupp.single y (monomial d r) ∈
@@ -627,7 +633,7 @@ theorem coeff_decompose_alexanderChainMinusGrading (R : Type*) [CommRing R]
       by_cases ha : G.alexanderℤ y - (d.degree : ℤ) = a <;>
         [rw [DirectSum.decompose_of_mem_same _ (ha ▸ hm)];
           rw [DirectSum.decompose_of_mem_ne _ hm ha]] <;>
-        by_cases hy : y = x <;> by_cases he : d = e <;> simp_all
+        by_cases hy : y = x <;> by_cases he : e = d <;> simp_all
 
 /-- The unblocked grid differential is homogeneous of degree zero for the Alexander grading. -/
 theorem isHomogeneous_unblockedDifferential_alexanderChainMinusGrading

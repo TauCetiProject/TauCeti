@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Group.CrossedModule.Equivariant
+public import TauCeti.Topology.Algebra.Group.Exact
 
 /-!
 # Continuous homomorphisms attached to crossed modules with discrete source
@@ -14,8 +16,13 @@ public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 For a crossed module `∂ : T → H` whose source `T` is discrete, the boundary is continuous for any
 topology on `H`. This file bundles it as a continuous homomorphism `T →ₜ* H`, together with its
 equivariance for a compatible action of a topological group `G`, in the form taken by the maps
-induced on continuous nonabelian cohomology (`TauCeti.NonabelianH1.map`). It is shared by the
-continuous cohomology of crossed modules in each degree.
+induced on continuous nonabelian cohomology (`TauCeti.NonabelianH1.map`). A map `p : H → Q` that
+is exact after the bundled boundary kills the boundary (`Function.MulExact.apply_boundary_eq_one`),
+which is the form in which the projection of a short exact sequence `1 → T → H → Q → 1` is used.
+When moreover the boundary is a topological embedding, two continuous maps to `H` with the same
+image in `Q` differ by the boundary of a continuous map to `T`
+(`Function.MulExact.exists_continuous_eq_boundary_mul`).
+It is shared by the continuous cohomology of crossed modules in each degree.
 
 In the same way, the source component `f.left : T →* T'` of a morphism of crossed modules `f`
 with discrete source is bundled as a continuous homomorphism `T →ₜ* T'`, together with its
@@ -47,6 +54,37 @@ def continuousBoundary : T →ₜ* H :=
 @[simp]
 theorem continuousBoundary_apply (t : T) : M.continuousBoundary t = M.boundary t :=
   (rfl)
+
+/-- A map out of `H` whose kernel is the image of the boundary kills the boundary. -/
+theorem _root_.Function.MulExact.apply_boundary_eq_one {Q : Type*} [One Q] {p : H → Q}
+    (h : Function.MulExact M.continuousBoundary p) (t : T) : p (M.boundary t) = 1 :=
+  h.apply_apply_eq_one t
+
+variable {M} in
+/-- **Continuous lifts along the boundary**: if the boundary is a topological embedding onto the
+kernel of `p`, two continuous maps `b, b'` to `H` with the same image under `p` satisfy
+`b' x = ∂ (m x) * b x` for a continuous map `m` to `T`. -/
+theorem _root_.Function.MulExact.exists_continuous_eq_boundary_mul [IsTopologicalGroup H]
+    {Q F X : Type*} [MulOneClass Q] [FunLike F H Q] [MonoidHomClass F H Q] [TopologicalSpace X]
+    {p : F} (h : Function.MulExact M.continuousBoundary p)
+    (hi : Topology.IsEmbedding M.continuousBoundary) {b b' : X → H} (hb : Continuous b)
+    (hb' : Continuous b') (hbb' : ∀ x, p (b' x) = p (b x)) :
+    ∃ m : X → T, Continuous m ∧ ∀ x, b' x = M.boundary (m x) * b x :=
+  h.exists_continuous_eq_mul (i := M.continuousBoundary.toMonoidHom)
+    (q := MonoidHom.ofClass p) hi hb hb' hbb'
+
+variable {M} in
+/-- **Continuous lifts of kernel-valued maps along the boundary**: if the boundary is a
+topological embedding onto the kernel of `p`, a continuous map `b` to `H` killed by `p` is
+`x ↦ ∂ (m x)` for a continuous map `m` to `T`. -/
+theorem _root_.Function.MulExact.exists_continuous_eq_boundary [IsTopologicalGroup H]
+    {Q F X : Type*} [MulOneClass Q] [FunLike F H Q] [MonoidHomClass F H Q] [TopologicalSpace X]
+    {p : F} (h : Function.MulExact M.continuousBoundary p)
+    (hi : Topology.IsEmbedding M.continuousBoundary) {b : X → H} (hb : Continuous b)
+    (hpb : ∀ x, p (b x) = 1) : ∃ m : X → T, Continuous m ∧ ∀ x, b x = M.boundary (m x) := by
+  obtain ⟨m, hm, hbm⟩ := h.exists_continuous_eq_boundary_mul hi (b := fun _ ↦ 1)
+    (b' := b) continuous_const hb fun x ↦ by rw [hpb, map_one]
+  exact ⟨m, hm, fun x ↦ by rw [hbm, mul_one]⟩
 
 /-- The equivariance of the boundary, stated as the compatibility of the pair
 `(ContinuousMonoidHom.id G, M.continuousBoundary)` taken by `TauCeti.NonabelianH1.map`. -/

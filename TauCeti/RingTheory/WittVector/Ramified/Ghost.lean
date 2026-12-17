@@ -53,10 +53,15 @@ are the case `Q = X ^ q` of those in `TauCeti.RingTheory.WittVector.Ramified.Twi
 * `TauCeti.ramifiedGhost_injective`: the ghost map is injective when `π` is a nonzerodivisor.
 * `TauCeti.not_injective_ramifiedGhost_of_algebraMap_eq_zero`: it is not injective when `π` maps
   to `0` in a nontrivial algebra.
+* `TauCeti.dvd_sub_of_forall_le_pow_succ_dvd_ramifiedGhost_sub`: if `π ∣ q` and `π` is a
+  nonzerodivisor, ghost components congruent modulo `π ^ (k + 1)` for `k ≤ n` force the
+  coordinates up to `n` to be congruent modulo `π`.
 * `TauCeti.exists_ramifiedGhost_eq_iff`: the ramified Dwork criterion for the ghost image.
 * `TauCeti.exists_ramifiedGhost_natCard_residueField_eq_iff`: the criterion over a local ring
   whose maximal ideal lies in `(π)`, with `q = Nat.card` of the residue field. This is zero when
   the residue field is infinite.
+* `TauCeti.existsUnique_ramifiedGhost_natCard_residueField_eq`: the preimage is unique when `π`
+  is moreover a nonzerodivisor.
 
 ## References
 
@@ -198,6 +203,15 @@ theorem pow_succ_dvd_ramifiedGhost_sub_ramifiedGhost (hq : algebraMap O A π ∣
   simpa only [twistedGhost_X_pow] using
     pow_succ_dvd_twistedGhost_sub_twistedGhost hq map_X_pow_eq_X_pow h
 
+/-- Conversely, if `π ∣ q`, `π` is a nonzerodivisor of `A`, and `w_k(x) ≡ w_k(y)` modulo
+`π ^ (k + 1)` for every `k ≤ n`, then `x_k ≡ y_k` modulo `π` for every `k ≤ n`. -/
+theorem dvd_sub_of_forall_le_pow_succ_dvd_ramifiedGhost_sub (hq : algebraMap O A π ∣ (q : A))
+    (hπ : algebraMap O A π ∈ nonZeroDivisors A) {n : ℕ} {x y : ℕ → A}
+    (h : ∀ k ≤ n, algebraMap O A π ^ (k + 1) ∣ ramifiedGhost π q k x - ramifiedGhost π q k y) :
+    ∀ k ≤ n, algebraMap O A π ∣ x k - y k :=
+  dvd_sub_of_forall_le_pow_succ_dvd_twistedGhost_sub (Q := Polynomial.X ^ q) hq
+    map_X_pow_eq_X_pow hπ (by simpa only [twistedGhost_X_pow] using h)
+
 /-- If `π ∣ q` and `σ` lifts `a ↦ a ^ q` modulo `π`, then every sequence of ghost components
 satisfies Dwork's congruence `w_{n+1}(x) ≡ σ (w_n(x))` modulo `π ^ (n + 1)`. -/
 theorem pow_succ_dvd_ramifiedGhost_succ_sub (hq : algebraMap O A π ∣ (q : A)) (σ : A →ₐ[O] A)
@@ -229,8 +243,19 @@ theorem exists_ramifiedGhost_natCard_residueField_eq_iff [IsLocalRing O]
     (y : ℕ → A) :
     (∃ x : ℕ → A, ∀ n, ramifiedGhost π (Nat.card (IsLocalRing.ResidueField O)) n x = y n) ↔
       ∀ n, algebraMap O A π ^ (n + 1) ∣ y (n + 1) - σ (y n) := by
-  exact exists_ramifiedGhost_eq_iff
-    (by simpa using map_dvd (algebraMap O A) (dvd_natCard_residueField hπ)) σ hσ y
+  exact exists_ramifiedGhost_eq_iff (algebraMap_dvd_natCard_residueField hπ) σ hσ y
+
+/-- If moreover `π` is a nonzerodivisor of `A`, the ghost preimage in
+`exists_ramifiedGhost_natCard_residueField_eq_iff` is unique. -/
+theorem existsUnique_ramifiedGhost_natCard_residueField_eq [IsLocalRing O]
+    (hπ : IsLocalRing.maximalIdeal O ≤ Ideal.span {π})
+    (hπA : algebraMap O A π ∈ nonZeroDivisors A) (σ : A →ₐ[O] A)
+    (hσ : ∀ a, algebraMap O A π ∣ σ a - a ^ Nat.card (IsLocalRing.ResidueField O))
+    {y : ℕ → A} (hy : ∀ n, algebraMap O A π ^ (n + 1) ∣ y (n + 1) - σ (y n)) :
+    ∃! x : ℕ → A, ∀ n, ramifiedGhost π (Nat.card (IsLocalRing.ResidueField O)) n x = y n := by
+  obtain ⟨x, hx⟩ := (exists_ramifiedGhost_natCard_residueField_eq_iff hπ σ hσ y).2 hy
+  exact ⟨x, hx, fun x' hx' ↦
+    ramifiedGhost_injective hπA (funext fun n ↦ (hx' n).trans (hx n).symm)⟩
 
 end Dwork
 

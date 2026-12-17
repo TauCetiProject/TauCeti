@@ -217,9 +217,9 @@ theorem ker_partiallyBlockedSpecialization :
   ext c
   rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_blockedChains_iff]
   refine ⟨fun h x => (hκ _).1 ?_, fun h => Finsupp.ext fun g => ?_⟩
-  · rw [← partiallyBlockedSpecialization_apply, h, Finsupp.coe_zero, Pi.zero_apply]
+  · rw [← partiallyBlockedSpecialization_apply, h, FunLike.coe_zero, Pi.zero_apply]
   · obtain ⟨x, rfl⟩ := G.gridStateEquivGenerator.surjective g
-    rw [partiallyBlockedSpecialization_apply, Finsupp.coe_zero, Pi.zero_apply, hκ]
+    rw [partiallyBlockedSpecialization_apply, FunLike.coe_zero, Pi.zero_apply, hκ]
     exact h x
 
 /-- **The partially blocked grid differential is the Heegaard Floer differential with `X = 0` and
@@ -252,7 +252,7 @@ theorem partiallyBlockedSpecialization_X_smul (t : {c : Fin n // c ∉ S}) (c : 
       (MvPolynomial.X t : A) • G.partiallyBlockedSpecialization S c := by
   refine Finsupp.ext fun g => ?_
   obtain ⟨x, rfl⟩ := G.gridStateEquivGenerator.surjective g
-  simp only [partiallyBlockedSpecialization_apply, Finsupp.smul_apply, smul_eq_mul, map_mul]
+  simp only [partiallyBlockedSpecialization_apply, smul_apply, smul_eq_mul, map_mul]
   rw [← rename_X (R := ZMod 2) Subtype.val t, killCompl_rename_app]
 
 /-- The specialization of a chain is a cycle of the full differential at the partially blocked

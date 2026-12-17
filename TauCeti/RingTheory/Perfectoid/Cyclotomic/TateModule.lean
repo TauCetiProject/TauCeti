@@ -128,9 +128,7 @@ private def ofTateModule (y : TateModule p (Additive Aˣ)) : Additive (tateSubgr
     (by
       rw [untilt_ofRoots]
       -- the zeroth level is a first root of unity
-      have h : (TateModule.proj 0 y : Additive Aˣ) = 0 := by
-        simpa using AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj 0 y).property
-      rw [h, toMul_zero, Units.val_one])
+      rw [TateModule.coe_proj_zero, toMul_zero, Units.val_one])
 
 private theorem untilt_iterate_ofTateModule (y : TateModule p (Additive Aˣ)) (n : ℕ) :
     (((frobeniusEquiv (PreTilt A p) p).symm^[n]) (ofTateModule y).toMul.val.val).untilt =

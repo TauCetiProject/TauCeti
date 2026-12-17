@@ -500,8 +500,9 @@ theorem singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode
             (congrFun (coverHom_comp_antipode (n + 1)) x))) (n + 1)) := by
   have hdeck := localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom R
     (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
-    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph (antipode (n + 1)).val.isOpenEmbedding
-    (congrFun (coverHom_comp_antipode (n + 1))) x (n + 1)
+    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph (a := (antipode (n + 1)).val.toContinuousMap)
+    (congrFun (coverHom_comp_antipode (n + 1))) x
+    (fun _ hy ↦ (antipode (n + 1)).val.injective hy) (n + 1)
   have hsq : (-1 : ℤ) ^ (n + 2) * (-1 : ℤ) ^ (n + 2) = 1 := by
     rw [← mul_pow]
     norm_num

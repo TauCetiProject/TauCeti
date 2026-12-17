@@ -126,6 +126,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
 * `TauCeti.add_le_mul_add_mul_of_le_of_le`: `U + Y ≤ (2 + (2 M² + 1) (2 / c) (a + b)) (Z + W)` from
   `U ≤ 2 Z + 2 M² Y` and `c / 2 * Y ≤ a Z + b W`.
 * `TauCeti.le_two_mul_of_le_add_mul`: `J ≤ 2 * Y` from `J ≤ Y + X * J`, `X ≤ 1 / 2` and `0 ≤ J`.
+* `TauCeti.le_div_of_le_add_mul`: `x ≤ R / (1 - c)` from `x ≤ R + c * x` and `c < 1`.
 * `TauCeti.exists_pos_le_mul_and_mul_lt_mul_inv`: choosing a uniform cutoff constant `c > 0`
   yielding both `δ ≤ cutoff` and `M * L < weight * δ⁻¹` from `δ ≤ c / L`.
 * `TauCeti.ciSup_le_two_mul_of_le_add_mul`: the same absorption for the supremum of a bounded
@@ -142,6 +143,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_neg_one_zero`: an element of `(-1, 0)` is never an integer.
 * `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
   integer multiple of `p`.
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
@@ -157,6 +159,12 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
 public section
 
 namespace TauCeti
+
+/-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
+theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {p q : K} (hp : 0 < p) (hpq : p ≤ q) (hq : 2 ≤ q ^ 2) : q / (q ^ 2 - 1) ≤ 2 / p := by
+  apply (div_le_div_iff₀ (by linarith) hp).mpr
+  nlinarith only [mul_le_mul_of_nonneg_right hpq (hp.le.trans hpq), hq]
 
 /-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
 theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -470,6 +478,13 @@ theorem le_two_mul_of_le_add_mul {α : Type*} [Field α] [LinearOrder α] [IsStr
     {J X Y : α} (hJ : 0 ≤ J) (hX : X ≤ 1 / 2) (h : J ≤ Y + X * J) : J ≤ 2 * Y := by
   nlinarith [mul_le_mul_of_nonneg_right hX hJ]
 
+/-- Absorbing the term `c * x` with `c < 1` into the left side: `x ≤ R + c * x` gives
+`x ≤ R / (1 - c)`. -/
+theorem le_div_of_le_add_mul {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {x R c : α} (hc : c < 1) (h : x ≤ R + c * x) : x ≤ R / (1 - c) := by
+  rw [le_div_iff₀ (sub_pos.2 hc)]
+  linarith
+
 /-- **Absorption of a supremum.** If `Φ ≥ 0` is bounded above and every value of `Φ` is at most
 `X` plus `c ≤ 1 / 2` times another value, then the supremum of `Φ` is at most `2 X`. -/
 theorem ciSup_le_two_mul_of_le_add_mul {α : Type*} [Field α] [ConditionallyCompleteLinearOrder α]
@@ -631,6 +646,13 @@ theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
     (m : ℤ) : -δ ≠ m := fun hm ↦
   ne_intCast_of_mem_Ioo_zero_one hδ (-m) (by rw [Int.cast_neg, ← hm, neg_neg])
+
+/-- An element of `(-1, 0)` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_neg_one_zero {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (-1) 0)
+    (m : ℤ) : δ ≠ m := by
+  simpa only [neg_neg] using neg_ne_intCast_of_mem_Ioo_zero_one (δ := -δ)
+    ⟨neg_pos.mpr hδ.2, by simpa only [neg_neg] using neg_lt_neg_iff.mpr hδ.1⟩ m
 
 /-- For `0 < p`, an element strictly between the consecutive multiples `p m` and `p (m + 1)` of `p`
 is not an integer multiple of `p`. -/

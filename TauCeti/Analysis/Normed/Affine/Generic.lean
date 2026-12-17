@@ -32,10 +32,10 @@ Relatively, finitely many affine subspaces covering all points of an affine subs
 near one of its points
 include one whose direction contains that of `A`.
 
-For affine obstacles of codimension at least two, a freely chosen intermediate
-vertex can avoid all the affine spans with either endpoint. This constructs two
-segments avoiding every obstacle while fixing both endpoints. Finite exceptional
-arrangements support union and transport by affine equivalences.
+For affine obstacles of codimension at least two, a freely chosen vertex can
+avoid all the affine spans with a countable family of fixed endpoints. This
+constructs segments avoiding every obstacle. Finite exceptional arrangements
+support union and transport by affine equivalences.
 
 For a set covered by such obstacles, the endpoints need only avoid the set
 itself, and the vertex may simultaneously avoid additional proper affine
@@ -189,62 +189,30 @@ variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [MetricSpace P] [NormedAddTorsor V P] [FiniteDimensional ℝ V]
 
 /-- A set covered by countably many affine subspaces of codimension at least
-two can be avoided by both full lines from two fixed allowed endpoints to a
-vertex in any nonempty open set. The vertex may simultaneously avoid any
+two can be avoided by all full lines from countably many fixed allowed endpoints
+to a vertex in any nonempty open set. The vertex may simultaneously avoid any
 additional countable family of proper affine subspaces.
 
 The endpoints are required to avoid the actual set only; they may lie in its
 affine cover. The prescribed open set constrains the vertex, not the lines. -/
-theorem exists_mem_open_two_lineMaps_avoid_set {ι κ : Type*} [Countable ι] [Countable κ]
+theorem exists_mem_open_lineMaps_avoid_set {ι κ α : Type*}
+    [Countable ι] [Countable κ] [Countable α]
     (S : κ → AffineSubspace ℝ P)
     (hS : ∀ k, Module.finrank ℝ (S k).direction + 1 < Module.finrank ℝ V)
     (A : ι → AffineSubspace ℝ P) (hA : ∀ i, A i ≠ ⊤)
     {E : Set P} (hE : E ⊆ ⋃ k, (S k : Set P))
-    {x y : P} (hx : x ∉ E) (hy : y ∉ E)
+    (x : α → P) (hx : ∀ a, x a ∉ E)
     {U : Set P} (hU : IsOpen U) (hne : U.Nonempty) :
-    ∃ z ∈ U, (∀ i, z ∉ A i) ∧ ∀ t : ℝ,
-      AffineMap.lineMap x z t ∉ E ∧ AffineMap.lineMap y z t ∉ E := by
-  let B : (κ ⊕ κ) ⊕ ι → AffineSubspace ℝ P := Sum.elim
-    (Sum.elim (fun k => affineSpan ℝ (insert x (S k : Set P)))
-      (fun k => affineSpan ℝ (insert y (S k : Set P)))) A
+    ∃ z ∈ U, (∀ i, z ∉ A i) ∧ ∀ a (t : ℝ), AffineMap.lineMap (x a) z t ∉ E := by
+  let B : (α × κ) ⊕ ι → AffineSubspace ℝ P := Sum.elim
+    (fun (a, k) => affineSpan ℝ (insert (x a) (S k : Set P))) A
   have hB : ∀ i, B i ≠ ⊤ := by
-    intro i
-    rcases i with k | i
-    · rcases k with k | k
-      · exact (S k).affineSpan_insert_ne_top_of_finrank (hS k) x
-      · exact (S k).affineSpan_insert_ne_top_of_finrank (hS k) y
+    rintro (⟨a, k⟩ | i)
+    · exact (S k).affineSpan_insert_ne_top_of_finrank (hS k) (x a)
     · exact hA i
   obtain ⟨z, hzU, hz⟩ := exists_mem_open_genericLocus B hB hU hne
-  have havoid (p : P) (hp : p ∉ E)
-      (hzp : ∀ k, z ∉ affineSpan ℝ (insert p (S k : Set P))) (t : ℝ) :
-      AffineMap.lineMap p z t ∉ E := by
-    by_cases ht : t = 0
-    · simpa [ht] using hp
-    · intro htE
-      obtain ⟨k, htk⟩ := Set.mem_iUnion.mp (hE htE)
-      exact (S k).lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero (hzp k) ht htk
-  exact ⟨z, hzU, fun i => hz (.inr i), fun t =>
-    ⟨havoid x hx (fun k => hz (.inl (.inl k))) t,
-      havoid y hy (fun k => hz (.inl (.inr k))) t⟩⟩
-
-/-- Between endpoints outside countably many affine obstacles of codimension at
-least two, an intermediate vertex can be chosen in any nonempty open set so
-that both full lines, and hence both segments, avoid every obstacle.
-
-Only the vertex is varied: both endpoints remain fixed. -/
-theorem exists_mem_open_two_lineMaps_avoid {ι : Type*} [Countable ι]
-    (S : ι → AffineSubspace ℝ P)
-    (hS : ∀ i, Module.finrank ℝ (S i).direction + 1 < Module.finrank ℝ V)
-    {x y : P} (hx : ∀ i, x ∉ S i) (hy : ∀ i, y ∉ S i)
-    {U : Set P} (hU : IsOpen U) (hne : U.Nonempty) :
-    ∃ z ∈ U, ∀ i (t : ℝ),
-      AffineMap.lineMap x z t ∉ S i ∧ AffineMap.lineMap y z t ∉ S i := by
-  obtain ⟨z, hzU, _, hz⟩ := exists_mem_open_two_lineMaps_avoid_set S hS
-    (fun i : Empty => nomatch i) (fun i => nomatch i) (E := ⋃ i, (S i : Set P))
-    Subset.rfl (by simpa using hx) (by simpa using hy) hU hne
-  exact ⟨z, hzU, fun i t =>
-    ⟨fun h => (hz t).1 (mem_iUnion.mpr ⟨i, h⟩),
-      fun h => (hz t).2 (mem_iUnion.mpr ⟨i, h⟩)⟩⟩
+  exact ⟨z, hzU, fun i => hz (.inr i), fun a t =>
+    TauCeti.lineMap_notMem_of_subset_iUnion S hE (hx a) (fun k => hz (.inl (a, k))) t⟩
 
 end Topology
 

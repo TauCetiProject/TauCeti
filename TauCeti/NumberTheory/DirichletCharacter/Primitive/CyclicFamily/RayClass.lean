@@ -50,7 +50,7 @@ theorem mem_cyclicFamilyRayClass {ψ : PrimitiveDirichletCharacter}
 
 /-- The rational ray class family has as many members as the order of the generator. -/
 @[simp] theorem card_cyclicFamilyRayClass (ψ : PrimitiveDirichletCharacter) :
-    ψ.cyclicFamilyRayClass.card = orderOf ψ.character := by
+    ψ.cyclicFamilyRayClass.card = orderOf ψ := by
   simp [cyclicFamilyRayClass]
 
 /-- The trivial ray class character belongs to every rational cyclic family. -/

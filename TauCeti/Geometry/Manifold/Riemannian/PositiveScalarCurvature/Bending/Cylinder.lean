@@ -304,8 +304,7 @@ theorem scalarCurvature_eq_of_forall_inner_eq_cylinder [I.Boundaryless] [FiniteD
     ((g t).toNondegenerateMetric.chartMetric x (extChartAt I x x)).toBilinForm = A at hAeq hgram ⊢
   have hA : IsUnit A := by
     rw [Matrix.isUnit_iff_isUnit_det, ← hA']
-    exact ((LinearMap.nondegenerate_iff_det_ne_zero b).1
-      ((g t).toNondegenerateMetric.nondegenerate_chartMetric hz₀)).isUnit
+    exact ((g t).toNondegenerateMetric.det_toMatrix₂_chartMetric_ne_zero b hz₀).isUnit
   have hAs : A.IsSymm := by
     rw [hAeq]
     exact IsSymm.ext fun i j ↦ by simp [(g t).symm x (b i) (b j)]

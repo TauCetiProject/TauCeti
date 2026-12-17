@@ -45,7 +45,9 @@ empty configuration is the only one in class `0` (`TauCeti.configurationCount_ze
 the same reason the count vanishes in every nonzero class of nonpositive area
 (`TauCeti.configurationCount_eq_zero_of_area_nonpos`), in particular in every nonzero torsion
 class (`TauCeti.configurationCount_eq_zero_of_isOfFinAddOrder`): a torsion class has zero area
-but is not the class of the empty configuration.
+but is not the class of the empty configuration. The class of a configuration lies in every
+additive submonoid containing the classes of the candidates, so the count vanishes outside such a
+submonoid (`TauCeti.configurationCount_eq_zero_of_notMem`).
 
 With an intersection form `B` on `H`, intersection numbers with the class of a configuration
 expand over its components (`TauCeti.apply_eq_sum_of_mem_compatibleConfigurations`). This gives
@@ -108,6 +110,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.configurationCount_zero`, `TauCeti.configurationCount_eq_zero_of_area_neg`: the
   counts in class zero and in classes of negative area.
 * `TauCeti.configurationCount_empty`: the counts with no candidates.
+* `TauCeti.configurationCount_eq_zero_of_notMem`: the count vanishes outside an additive submonoid
+  containing the classes of the candidates.
 * `TauCeti.configurationCount_image_equiv`, `TauCeti.configurationCount_insert_eq_insert`: the
   count does not change when the candidates are relabeled, or one of them is replaced, keeping
   classes, weights and compatibility.
@@ -214,6 +218,14 @@ theorem sum_support_smul_eq_of_mem_compatibleConfigurations
     (hl : l ∈ compatibleConfigurations r cls s A) :
     ∑ c : l.support, l c • cls c = A := by
   rw [← hl.2.2, Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl]
+
+/-- If the classes of the candidates lie in an additive submonoid `S`, so does the class of every
+configuration: there are no configurations in a class outside `S`. -/
+theorem compatibleConfigurations_eq_empty_of_notMem {S : AddSubmonoid H}
+    (hcls : ∀ c ∈ s, cls c ∈ S) (hA : A ∉ S) : compatibleConfigurations r cls s A = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ hl ↦ hA <|
+    sum_support_smul_eq_of_mem_compatibleConfigurations hl ▸
+      S.sum_mem fun c _ ↦ S.nsmul_mem (hcls c (hl.1 c.property)) _
 
 /-- A configuration has only one class: the configurations in distinct classes are disjoint. -/
 theorem pairwise_disjoint_compatibleConfigurations :
@@ -367,6 +379,13 @@ theorem configurationCount_eq_of_forall_support_subset (hts : t ⊆ s)
     configurationCount r cls w t A = configurationCount r cls w s A := by
   rw [configurationCount_def, configurationCount_def,
     compatibleConfigurations_eq_of_forall_support_subset hts h]
+
+/-- If the classes of the candidates lie in an additive submonoid `S`, the count vanishes in every
+class outside `S`. -/
+theorem configurationCount_eq_zero_of_notMem {S : AddSubmonoid H} (hcls : ∀ c ∈ s, cls c ∈ S)
+    (hA : A ∉ S) : configurationCount r cls w s A = 0 := by
+  rw [configurationCount_def, compatibleConfigurations_eq_empty_of_notMem hcls hA,
+    finsum_mem_empty]
 
 /-- **Relabeling the candidates.** If a permutation `σ` of the candidates preserves, on `s`, the
 mutual compatibility of distinct candidates, their classes and their weights, then the count of

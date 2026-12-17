@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.NoncentralT.Basic
 import TauCeti.MeasureTheory.Measure.Mixture.Basic
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 
 /-!
 # Densities of noncentral t laws
@@ -200,7 +200,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem pdf_eq_noncentralTPDF_of_hasLaw_noncentralTMeasure
     (hX : HasLaw X (noncentralTMeasure ν δ) P) :
     pdf X P volume =ᵐ[volume] noncentralTPDF ν δ := by
-  apply pdf_eq_of_hasLaw_withDensity (measurable_noncentralTPDF ν δ).aemeasurable
+  refine HasLaw.pdf_eq ?_ (measurable_noncentralTPDF ν δ).aemeasurable
   rwa [← noncentralTMeasure_eq_withDensity]
 
 end TauCeti.Probability

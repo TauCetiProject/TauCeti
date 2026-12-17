@@ -29,7 +29,9 @@ read from the side of the one-object category, this is
 `TauCeti.ModCat.balancedFlat_moduleCatEquivModCat_inverse_obj_iff`.
 The same holds over the small model of `SingleObj Aᵐᵒᵖ` in a universe `v` in which `A` is small
 (`TauCeti.balancedFlat_iff_flat_smallModel`), also for the degree-`n` opcycles of a chain complex
-(`TauCeti.balancedFlat_opcycles_iff_smallModel`).
+(`TauCeti.balancedFlat_opcycles_iff_smallModel`). Likewise, a right `A`-module is flat exactly when
+the corresponding module over the opposite of that small model is
+(`TauCeti.balancedFlat_mulOpposite_iff_flat_smallModelOp`).
 -/
 
 public section
@@ -98,6 +100,18 @@ theorem balancedFlat_iff_flat_smallModel (M : ModuleCat.{v} A) :
     Module.BalancedFlat A M ↔ ((moduleCatEquivModCatSmallModel A).functor.obj M).Flat :=
   Module.balancedFlat_iff_flat_singleObj.trans
     ((equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.flat_restrictModCat_functor_iff _).symm
+
+/-- A right module is flat exactly when the corresponding right module over the small model of
+`SingleObj Aᵐᵒᵖ` is flat. -/
+theorem balancedFlat_mulOpposite_iff_flat_smallModelOp (N : ModuleCat.{v} Aᵐᵒᵖ) :
+    Module.BalancedFlat Aᵐᵒᵖ N ↔
+      ((moduleCatMulOppositeEquivModCatSmallModelOp A).functor.obj N).Flat := by
+  let m := SingleObj.mulOppositeEquiv Aᵐᵒᵖ
+  have : m.symm.functor.Additive := inferInstanceAs m.inverse.Additive
+  -- Both sides restrict the module over `SingleObj Aᵐᵒᵖᵐᵒᵖ` along equivalences.
+  exact Module.balancedFlat_iff_flat_singleObj.trans
+    ((m.symm.flat_restrictModCat_functor_iff _).symm.trans
+      ((equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.op.flat_restrictModCat_functor_iff _).symm)
 
 /-- The degree-`n` opcycles (the cokernel of the incoming differential) of a chain complex of left
 modules are flat exactly when the degree-`n` opcycles of the corresponding complex of modules over

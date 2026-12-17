@@ -43,9 +43,12 @@ Borel measurable structure on the scalar field.
 * `TauCeti.hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc`: a function on real Euclidean
   space vanishing wherever some coordinate leaves its interval, so outside a coordinate box, has
   compact support.
+* `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
+* `EuclideanSpace.measurableSet_setOf_neg_and_pos`: the set where one real coordinate is negative
+  and another is positive is measurable.
 * `EuclideanSpace.ext_continuousLinearMap_single`: continuous linear maps on Euclidean space are
   determined by their values on the standard basis vectors.
 * `EuclideanSpace.add_sub_smul_single_apply`: the point `x + (t - xᵢ) eᵢ` is `x` with its `i`-th
@@ -109,6 +112,9 @@ Borel measurable structure on the scalar field.
   a copy in `EuclideanSpace 𝕜 ι` with the same norms and mutual inner products.
 * `EuclideanSpace.sumEquivProd_apply_fst` and `EuclideanSpace.sumEquivProd_apply_snd`: the
   coordinates of the two blocks of `EuclideanSpace.sumEquivProd`.
+* `EuclideanSpace.inner_finAddEquivProd_symm_mk_zero` and
+  `EuclideanSpace.inner_finAddEquivProd_symm_zero_mk`: pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector supported
+  in one block of `EuclideanSpace.finAddEquivProd` only sees the corresponding block of `ζ`.
 * `EuclideanSpace.sumComplEquivProd`: splitting the coordinates along a predicate `p` identifies
   `EuclideanSpace 𝕜 ι` with `EuclideanSpace 𝕜 {i // p i} × EuclideanSpace 𝕜 {i // ¬p i}`.
 * `EuclideanSpace.finsetComplEquivProd`: splitting the coordinates of `𝕜ⁿ` into those outside a
@@ -163,12 +169,25 @@ theorem OrthonormalBasis.singleton_repr_symm {ι 𝕜 : Type*} [Unique ι] [RCLi
 
 namespace EuclideanSpace
 
+/-- `EuclideanSpace.equiv` reads a Euclidean vector as its vector of coordinates. It is a rewrite
+rule, not a simp lemma, so that the proofs which unfold the abbreviation with
+`PiLp.coe_continuousLinearEquiv` keep their simp normal form. -/
+theorem equiv_apply {𝕜 ι : Type*} [RCLike 𝕜] (x : EuclideanSpace 𝕜 ι) :
+    EuclideanSpace.equiv ι 𝕜 x = WithLp.ofLp x :=
+  rfl
+
 /-- The dot product of the coordinates of a real Euclidean vector with themselves is its squared
 norm. -/
 theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ ι) :
     WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = ‖x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
+
+open scoped ComplexConjugate in
+/-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
+theorem sum_conj_mul_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (x : EuclideanSpace 𝕜 ι) : ∑ j, conj (x j) * x j = (‖x‖ : 𝕜) ^ 2 := by
+  simpa only [PiLp.inner_apply, RCLike.inner_apply'] using inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) x
 
 /-- The positive orthant in finite real Euclidean space is measurable. -/
 theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
@@ -177,6 +196,14 @@ theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
   rw [Set.ofPred_forall]
   exact MeasurableSet.iInter fun i ↦
     measurableSet_lt (measurable_const (a := (0 : ℝ))) (by fun_prop)
+
+/-- The set of real Euclidean vectors whose `i`-th coordinate is negative and whose `j`-th
+coordinate is positive is measurable. -/
+theorem measurableSet_setOf_neg_and_pos {ι : Type*} (i j : ι) :
+    MeasurableSet {x : EuclideanSpace ℝ ι | x i < 0 ∧ 0 < x j} :=
+  (measurableSet_lt (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x i)
+    measurable_const).inter
+    (measurableSet_lt measurable_const (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x j))
 
 /-- A quadratic form `∑ i, w i * x i ^ 2` that is diagonal in the coordinates of real Euclidean
 space is positive definite exactly when all of its weights are positive. This is
@@ -720,6 +747,25 @@ theorem sumEquivProd_apply_snd (x : EuclideanSpace 𝕜 (ι ⊕ κ)) (k : κ) :
   rfl
 
 end sumEquivProd
+
+section finAddEquivProd
+
+/-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the first block `𝕜ⁿ` only sees the first block of `ζ`. -/
+theorem inner_finAddEquivProd_symm_mk_zero (ζ : EuclideanSpace 𝕜 (Fin (n + m)))
+    (w : EuclideanSpace 𝕜 (Fin n)) :
+    inner 𝕜 ζ ((finAddEquivProd (𝕜 := 𝕜) (n := n) (m := m)).symm (w, 0)) =
+      inner 𝕜 (finAddEquivProd ζ).1 w := by
+  simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
+
+/-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the second block `𝕜ᵐ` only sees the second block of
+`ζ`. -/
+theorem inner_finAddEquivProd_symm_zero_mk (ζ : EuclideanSpace 𝕜 (Fin (n + m)))
+    (w : EuclideanSpace 𝕜 (Fin m)) :
+    inner 𝕜 ζ ((finAddEquivProd (𝕜 := 𝕜) (n := n) (m := m)).symm (0, w)) =
+      inner 𝕜 (finAddEquivProd ζ).2 w := by
+  simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
+
+end finAddEquivProd
 
 section sumCompl
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Dominant
 import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly

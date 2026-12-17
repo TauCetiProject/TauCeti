@@ -26,6 +26,8 @@ stated:
 * `OpenPartialHomeomorph.hasCompactSupport_indicator_comp`: the extension of a compactly supported
   `g` whose closed support lies in the target is compactly supported, when the closed support of
   the extension lies in the source;
+* `OpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport`: the image under
+  `e⁻¹` of the closed support of a compactly supported `g` inside the target is compact;
 * `OpenPartialHomeomorph.tsupport_indicator_comp_subset_image`,
   `OpenPartialHomeomorph.continuous_indicator_comp`: on a Hausdorff `M`, the extension of a
   continuous `g` with compact support in the target is continuous, with closed support in the image
@@ -75,12 +77,18 @@ theorem tsupport_indicator_comp_mono {γ : Type*} [Zero γ] {g : H → β} {g' :
   rw [mem_support, indicator_of_mem hxs] at hx ⊢
   exact h hx
 
+/-- The image under `e⁻¹` of the closed support of a compactly supported function `g` on `H` whose
+closed support lies in the target of `e` is compact. -/
+theorem isCompact_symm_image_tsupport_of_hasCompactSupport {g : H → β} (hg : HasCompactSupport g)
+    (hgt : tsupport g ⊆ e.target) : IsCompact (e.symm '' tsupport g) :=
+  hg.isCompact.image_of_continuousOn (e.continuousOn_symm.mono hgt)
+
 /-- `g` read in `e` and extended by `0` has compact support when `g` has compact support inside the
 target of `e` and the closed support of the extension lies in the source of `e`. -/
 theorem hasCompactSupport_indicator_comp {g : H → β} (hg : HasCompactSupport g)
     (hgt : tsupport g ⊆ e.target) (hs : tsupport (e.source.indicator (g ∘ e)) ⊆ e.source) :
     HasCompactSupport (e.source.indicator (g ∘ e)) := by
-  refine (hg.isCompact.image_of_continuousOn (e.continuousOn_symm.mono hgt)).of_isClosed_subset
+  refine (e.isCompact_symm_image_tsupport_of_hasCompactSupport hg hgt).of_isClosed_subset
     (isClosed_tsupport _) fun x hx ↦ ⟨e x, ?_, e.left_inv (hs hx)⟩
   -- Off the closed support of `g`, the extension vanishes near `x`.
   by_contra h
@@ -92,7 +100,7 @@ theorem tsupport_indicator_comp_subset_image [T2Space M] {g : H → β} (hg : Ha
     (hgt : tsupport g ⊆ e.target) :
     tsupport (e.source.indicator (g ∘ e)) ⊆ e.symm '' tsupport g := by
   refine closure_minimal (fun x hx ↦ ?_)
-    (hg.image_of_continuousOn (e.continuousOn_symm.mono hgt)).isClosed
+    (e.isCompact_symm_image_tsupport_of_hasCompactSupport hg hgt).isClosed
   have hxs : x ∈ e.source := by_contra fun h ↦ hx (indicator_of_notMem h _)
   rw [mem_support, indicator_of_mem hxs] at hx
   exact ⟨e x, subset_tsupport g hx, e.left_inv hxs⟩

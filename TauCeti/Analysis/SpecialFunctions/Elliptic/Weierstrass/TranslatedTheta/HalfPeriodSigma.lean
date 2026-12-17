@@ -43,9 +43,8 @@ a half-period. Cancelling it gives the classical identities at a point `t` of or
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §23.2(ii) (the functions `σ_j`) and §23.10
-  (their addition and duplication formulas).
-* E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, §20.421.
+* E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, §20.421 (the functions
+  `σ₁`, `σ₂`, `σ₃`).
 * The theta function `θ` compared here with `σ_{W,t}` is that of a lattice with a point of order
   two in the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, which does not use `σ_{W,t}`.
@@ -119,23 +118,13 @@ theorem halfPeriodSigma_add_mul_halfPeriodSigma_sub (ht : t ∉ L.lattice)
         (3 * ℘[L] t ^ 2 - L.g₂ / 4) * L.weierstrassSigma z ^ 2 * L.weierstrassSigma w ^ 2 := by
   have h := L.translatedTheta_add_mul_translatedTheta_sub ht h2t z w
   simp only [L.translatedTheta_eq_halfPeriodSigma_mul h2t, L.reducedSigma_def] at h
-  set s := L.sigmaCorrection
-  -- both sides of the identity for `θ` and `σ` carry the factor `exp (-s₂ (z² + w²))`
-  have h₁ : exp (-(s * (z + w) ^ 2 / 2)) * exp (-(s * (z - w) ^ 2 / 2)) =
-      exp (-(s * (z ^ 2 + w ^ 2))) := by
-    rw [← exp_add]
-    congr 1
-    ring
-  have h₂ : exp (-(s * z ^ 2 / 2)) ^ 2 * exp (-(s * w ^ 2 / 2)) ^ 2 =
-      exp (-(s * (z ^ 2 + w ^ 2))) := by
-    rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
-    congr 1
-    push_cast
-    ring
-  refine mul_right_cancel₀ (exp_ne_zero (-(s * (z ^ 2 + w ^ 2)))) ?_
-  linear_combination h - L.halfPeriodSigma t (z + w) * L.halfPeriodSigma t (z - w) * h₁ +
-    (L.halfPeriodSigma t z ^ 2 * L.halfPeriodSigma t w ^ 2 -
-      (3 * ℘[L] t ^ 2 - L.g₂ / 4) * L.weierstrassSigma z ^ 2 * L.weierstrassSigma w ^ 2) * h₂
+  -- both sides of the identity for `θ` and `σ` carry the factor `g (z)² g (w)²`, where
+  -- `g (z) = exp (-s₂ z² / 2)` and `g (z + w) g (z - w) = g (z)² g (w)²`
+  refine mul_right_cancel₀ (mul_ne_zero (pow_ne_zero 2 (exp_ne_zero
+    (-(L.sigmaCorrection * z ^ 2 / 2)))) (pow_ne_zero 2 (exp_ne_zero
+      (-(L.sigmaCorrection * w ^ 2 / 2))))) ?_
+  linear_combination h - L.halfPeriodSigma t (z + w) * L.halfPeriodSigma t (z - w) *
+    L.exp_sigmaCorrection_add_mul_exp_sigmaCorrection_sub z w
 
 /-- **The duplication formula of `σ_{W,t}`.** At a half-period `t ∉ Λ`,
 `σ_{W,t} (2 z) = σ_{W,t} (z)⁴ - (3 ℘ (t)² - g₂ / 4) σ_W (z)⁴` for every `z`. -/

@@ -51,6 +51,7 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.expSMulEquiv f t k`: multiplication of smooth `k`-forms by `e^{t f}`.
 * `TauCeti.wittenExtDerivₗ f t k`: the Witten deformation `d_t` of the exterior derivative.
 * `TauCeti.wittenComplex f t`: the cochain complex of smooth forms with differential `d_t`.
+* `TauCeti.compactlySupportedForms.wittenExtDerivₗ f t k`: `d_t` on compactly supported forms.
 
 ## Main results
 
@@ -376,6 +377,40 @@ theorem wittenExtDerivₗ_mem_compactlySupportedForms (f : C^∞⟮I, M; ℝ⟯)
   rw [wittenExtDerivₗ_def, expSMulEquiv_mem_compactlySupportedForms_iff]
   exact mextDerivₗ_mem_compactlySupportedForms I
     ((expSMulEquiv_mem_compactlySupportedForms_iff f t).2 hφ)
+
+namespace compactlySupportedForms
+
+/-- The Witten differential `d_t` of compactly supported smooth forms, which does not enlarge
+supports. -/
+def wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ) :
+    compactlySupportedForms I M k →ₗ[ℝ] compactlySupportedForms I M (k + 1) :=
+  (TauCeti.wittenExtDerivₗ f t k).restrict fun _ ↦ wittenExtDerivₗ_mem_compactlySupportedForms f t
+
+/-- The Witten differential of a compactly supported form is its Witten differential as a smooth
+form. -/
+@[simp]
+theorem coe_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ)
+    (φ : compactlySupportedForms I M k) :
+    (wittenExtDerivₗ f t k φ : SmoothForm I M ℝ (k + 1)) = TauCeti.wittenExtDerivₗ f t k φ :=
+  (rfl)
+
+/-- At `t = 0` the Witten differential of compactly supported forms is the exterior derivative. -/
+@[simp]
+theorem wittenExtDerivₗ_zero (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
+    wittenExtDerivₗ f 0 k = mextDerivₗ I M k := by
+  ext φ : 2
+  simp
+
+/-- Successive Witten differentials of compactly supported forms compose to zero. -/
+@[simp]
+theorem wittenExtDerivₗ_comp_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ) :
+    wittenExtDerivₗ f t (k + 1) ∘ₗ wittenExtDerivₗ f t k = 0 := by
+  ext φ : 2
+  have h := LinearMap.congr_fun (TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) φ.val
+  rw [LinearMap.comp_apply] at h
+  simpa using h
+
+end compactlySupportedForms
 
 end WittenSupport
 

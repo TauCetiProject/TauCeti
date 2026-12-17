@@ -19,6 +19,11 @@ cost of discarding the short orbits in a theta-chain loss estimate. The restrict
 argument is the dyadic cyclotomic one (Washington, *Introduction to Cyclotomic Fields*,
 Chapter 3).
 
+The estimate needs only the two sign classes modulo `2 ^ (n + 2)`
+(`sum_log_div_le_of_natCast_eq_one_or_neg_one_two_pow` in
+`TauCeti.NumberTheory.Harmonic.Progressions`), so it applies to any family of discarded primes
+that are `±1` at that level.
+
 This adapts the formalization by @sqrt-of-2 in
 https://github.com/TauCetiProject/TauCeti/pull/48077: the finite estimate
 `sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin` here, the dyadic sign-power
@@ -45,18 +50,10 @@ theorem sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n k : ℕ}
     {s : Finset ℕ} {X : ℝ} (hX : 1 ≤ X)
     (hs : ∀ p ∈ s, 2 ≤ p → (p : ℝ) ≤ X ∧ ∃ hp : p.Coprime N,
       ¬ 2 ^ (k + 1) ∣ orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp))) :
-    ∑ p ∈ s, Real.log p / (p : ℝ) ≤ Real.log X * (1 + Real.log X) / (2 : ℝ) ^ n := by
-  have hsum := sum_log_div_le_mul_harmonic_of_natCast_eq_one_or_neg_one
-      (q := 2 ^ (n + 2)) fun p hp hp₂ ↦ by
+    ∑ p ∈ s, Real.log p / (p : ℝ) ≤ Real.log X * (1 + Real.log X) / (2 : ℝ) ^ n :=
+  sum_log_div_le_of_natCast_eq_one_or_neg_one_two_pow hX fun p hp hp₂ ↦ by
     obtain ⟨hpX, hcop, horder⟩ := hs p hp hp₂
     exact ⟨hpX,
       natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin h hcop E hE horder⟩
-  calc
-    _ ≤ _ := hsum
-    _ ≤ Real.log X * ((4 / (↑(2 ^ (n + 2) : ℕ) : ℝ)) * (1 + Real.log X)) := by
-      gcongr
-      · exact Real.log_nonneg hX
-      · exact harmonic_floor_le_one_add_log X hX
-    _ = _ := by push_cast; rw [pow_add]; ring
 
 end TauCeti.IsCyclotomicExtension.Rat

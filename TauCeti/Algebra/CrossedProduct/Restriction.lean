@@ -210,7 +210,7 @@ theorem range_restrictHom_eq_centralizer [NoZeroDivisors E] :
     obtain ⟨x, rfl⟩ := hy
     apply (basis c).repr.injective
     ext σ
-    simp only [← smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul, repr_mul_inc]
+    simp only [← smul_def, map_smul, smul_apply, smul_eq_mul, repr_mul_inc]
     by_cases hσ : σ ∈ Set.range (AlgEquiv.restrictScalars K : (E ≃ₐ[L] E) → E ≃ₐ[K] E)
     · obtain ⟨τ, rfl⟩ := hσ
       rw [AlgEquiv.restrictScalars_apply, τ.commutes]
@@ -220,7 +220,7 @@ theorem range_restrictHom_eq_centralizer [NoZeroDivisors E] :
     by_contra hn
     have hfix (x : L) : σ (algebraMap L E x) = algebraMap L E x := by
       have h := congrArg (fun b => (basis c).repr b σ) (ha _ ⟨x, rfl⟩)
-      simp only [← smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul, repr_mul_inc] at h
+      simp only [← smul_def, map_smul, smul_apply, smul_eq_mul, repr_mul_inc] at h
       exact mul_left_cancel₀ hn (h.symm.trans (mul_comm _ _))
     exact hσ ⟨AlgEquiv.ofCommutes (e := σ.toRingEquiv) hfix,
       AlgEquiv.ext fun _ => rfl⟩

@@ -42,6 +42,28 @@ namespace MonoidAlgebra
 
 variable {R : Type u} [CommSemiring R] {H : Type v}
 
+/-- The comultiplication of `single m 1` in `R[H]`, as a representation `single m 1 ⊗ single m 1`
+indexed by `Unit`. -/
+noncomputable def reprSingle (m : H) : Coalgebra.Repr R (single m (1 : R)) Unit where
+  index := {()}
+  left _ := single m 1
+  right _ := single m 1
+  eq := by simp
+
+/-- The comultiplication of a basis element has one summand. -/
+@[simp]
+theorem reprSingle_index (m : H) : (reprSingle (R := R) m).index = {()} := (rfl)
+
+/-- The left factor in the comultiplication of a basis element is itself. -/
+@[simp]
+theorem reprSingle_left (m : H) (i : Unit) :
+    (reprSingle (R := R) m).left i = single m 1 := (rfl)
+
+/-- The right factor in the comultiplication of a basis element is itself. -/
+@[simp]
+theorem reprSingle_right (m : H) (i : Unit) :
+    (reprSingle (R := R) m).right i = single m 1 := (rfl)
+
 /-- Under `MonoidAlgebra.tensorEquiv`, comultiplication maps indices along the diagonal. -/
 @[to_additive (dont_translate := R) (attr := simp)
 /-- Under `AddMonoidAlgebra.tensorEquiv`, comultiplication maps indices along the diagonal. -/]

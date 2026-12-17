@@ -117,7 +117,7 @@ along the identity from `p` to `r` is empty. -/
 theorem morseContinuationCocycle_id_ν_eq_zero {p r : criticalPoints 𝓘(ℝ, E) f} (hpr : p ≠ r)
     (hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r) :
     (hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
-      hθ T).ν p r = 0 := by
+      hθ (θ.comp (ContinuousMap.id M)) (fun _ ↦ rfl) T).ν p r = 0 := by
   have : IsEmpty (hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p r) :=
     isEmpty_coe_sort.2 (h.morseContinuationSpace_id_eq_empty hf (Subtype.coe_ne_coe.2 hpr) hle)
   rw [morseContinuationCocycle_ν (hθ₀ := hθ), Subsingleton.elim (T.chain p r) 0, map_zero]
@@ -131,7 +131,7 @@ theorem loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (u : hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p) :
     loopChainToGroupAlgebra Y y₀ R
         ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
-          hθ T).ν p p) =
+          hθ (θ.comp (ContinuousMap.id M)) (fun _ ↦ rfl) T).ν p p) =
       algebraMap R _ (NormalizedCubicalChain.augment _ R (T.chain p p 0)) *
         MonoidAlgebra.of R _ (MooreLoopSpace.fundamentalGroupHom y₀
           (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
@@ -166,7 +166,7 @@ theorem isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (hT : IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0))) :
     IsUnit (loopChainToGroupAlgebra Y y₀ R
       ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
-        hθ T).ν p p)) := by
+        hθ (θ.comp (ContinuousMap.id M)) (fun _ ↦ rfl) T).ν p p)) := by
   rw [h.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀ hc₁ hdense₀ hdense₁ hθ
     T p ⟨_, (eq_singleton_iff_unique_mem.1 (h.morseContinuationSpace_id_self_eq_singleton hf
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property))).1⟩]

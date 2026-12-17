@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Orientation
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Basic
 
 /-!
@@ -24,6 +26,12 @@ of `Y_φ` (`TauCeti.SmoothMappingTorus.orientation_suspensionForm`). Informally,
 coordinates `(s, t, x)` a basis `(∂_s, ∂_t, b)` is positive for `Ω` exactly when `b` is positive
 for the symplectic orientation of `σ`: the orientation of `Ω` is `ds ∧ dt` followed by the fibre
 symplectic orientation.
+
+Consequently, when `σ` lives on a surface and `X_φ` carries the metric `g(u, w) = Ω(u, J w)` of a
+block almost complex structure `J`
+(`TauCeti.SmoothMappingTorus.suspensionAlmostComplexStructure`), the structure `J` is compatible
+with the metric and with this product orientation
+(`TauCeti.SmoothMappingTorus.isCompatibleOrientation_suspensionAlmostComplexStructure`).
 
 The proof is pointwise linear algebra. In the coordinates `(s, t, x)` the form `Ω` is
 `ds ∧ dt + σ` (`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_mk`), the direct sum of the standard
@@ -42,6 +50,9 @@ orientations only relabels the index (`Orientation.map_prodAssoc_prod`); togethe
 * `TauCeti.SmoothMappingTorus.orientation_suspensionForm`: the symplectic orientation of
   `Ω = ds ∧ dt + σ_v` is the product of the orientation of the circle and the orientation of the
   mapping torus given by `dt` and the symplectic orientation of `σ`.
+* `TauCeti.SmoothMappingTorus.isCompatibleOrientation_suspensionAlmostComplexStructure`: for
+  nondegenerate `σ` on a surface and the metric of `(Ω, J)`, the block structure `J` is compatible
+  with the product orientation of `X_φ`.
 
 ## References
 
@@ -56,8 +67,8 @@ public section
 
 noncomputable section
 
-open Function Module
-open scoped Manifold ContDiff
+open Bundle Function Module
+open scoped Manifold ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
@@ -144,6 +155,38 @@ theorem orientation_suspensionForm (hN : σ.IsNondegenerate) (hm : finrank ℝ E
   -- they differ only in how the point `x = (t, x).2` and its tangent spaces are written.
   exact (Orientation.map_prod _ _ _ _ (LinearEquiv.refl ℝ ℝ) D.toLinearEquiv).trans
     (by rw [Orientation.map_refl]; rfl)
+
+section Metric
+
+variable {K : ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace I p.2)}
+  {hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+    (fun p ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+      p.2 (K p).toLinearMap.toContinuousLinearMap)}
+  {hs : ∀ p : (ℝ × ℝ) × M, K (p.1 + (1, 0), p.2) = K p}
+  {ht : ∀ (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+    mfderiv I I φ.symm p.2 (K p v) = K (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v)}
+  [RiemannianBundle
+    (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)]
+
+/-- **The block structure is compatible with the product orientation.** Let `σ` be nondegenerate
+on a surface and let the metric of `X_φ = (ℝ / ℤ) × Y_φ` be `g(u, w) = Ω(u, J w)` for the block
+structure `J`. Then `J` is compatible with the metric and with the orientation of `X_φ` given by
+the circle followed by the orientation of `Y_φ` (`dt`, then the symplectic orientation of `σ`),
+which is the symplectic orientation of `Ω = ds ∧ dt + σ_v`. -/
+theorem isCompatibleOrientation_suspensionAlmostComplexStructure (hσn : σ.IsNondegenerate)
+    (hE : finrank ℝ E = 2)
+    (hg : ∀ q u w, ⟪u, w⟫ =
+      (suspensionForm φ σ hσ).eval₂ q u (suspensionAlmostComplexStructure φ hK hs ht q w)) :
+    (suspensionAlmostComplexStructure φ hK hs ht).IsCompatibleOrientation
+      ((AddCircle.orientation 1).prod (orientation φ (hσn.orientation hE)
+        (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ))) := by
+  refine SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic _
+    ((isNondegenerate_suspensionForm_iff (hσ := hσ)).2 hσn) hg fun q ↦ ?_
+  rw [← orientation_suspensionForm hσn hE,
+    SmoothTwoForm.IsNondegenerate.orientationAt_orientation]
+
+end Metric
 
 end SmoothMappingTorus
 

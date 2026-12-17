@@ -251,7 +251,8 @@ variable {N : Type*} [Ring R] [Ring S] [SMul R S]
 and `e` has degree zero, for the product gradings. -/
 theorem isHomogeneous_homologyProdEquiv :
     LinearMap.IsHomogeneous ((d.homologyProdEquiv e hd he).restrictScalars R).toLinearMap
-      ((GM.prod GN).homology (hdG.prodMap heG) (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece
+      ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
+        (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece
       ((GM.homology hdG hd).prod (GN.homology heG he)).piece 0 :=
   LinearMap.isHomogeneous_def.2 fun p y hy => by
     obtain ⟨z, hzp, rfl⟩ := ((GM.prod GN).mem_homology_piece_iff _ _).1 hy
@@ -269,7 +270,7 @@ theorem isHomogeneous_homologyProdEquiv :
 is the product of the degree-`p` pieces of the homologies of `d` and `e`, by
 `LinearMap.homologyProdEquiv`. -/
 noncomputable def homologyProdPieceEquiv (p : ι) :
-    ((GM.prod GN).homology (hdG.prodMap heG)
+    ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
         (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p ≃ₗ[R]
       (GM.homology hdG hd).piece p × (GN.homology heG he).piece p :=
   (GM.isHomogeneous_homologyProdEquiv GN hdG heG hd he).pieceEquiv p ≪≫ₗ
@@ -279,7 +280,7 @@ noncomputable def homologyProdPieceEquiv (p : ι) :
 `LinearMap.homologyProdEquiv`. -/
 @[simp]
 theorem coe_homologyProdPieceEquiv_apply_fst (p : ι)
-    (y : ((GM.prod GN).homology (hdG.prodMap heG)
+    (y : ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
       (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p) :
     ((GM.homologyProdPieceEquiv GN hdG heG hd he p y).1 : d.homology hd) =
       (d.homologyProdEquiv e hd he y).1 := by
@@ -289,7 +290,7 @@ theorem coe_homologyProdPieceEquiv_apply_fst (p : ι)
 `LinearMap.homologyProdEquiv`. -/
 @[simp]
 theorem coe_homologyProdPieceEquiv_apply_snd (p : ι)
-    (y : ((GM.prod GN).homology (hdG.prodMap heG)
+    (y : ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
       (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p) :
     ((GM.homologyProdPieceEquiv GN hdG heG hd he p y).2 : e.homology he) =
       (d.homologyProdEquiv e hd he y).2 := by

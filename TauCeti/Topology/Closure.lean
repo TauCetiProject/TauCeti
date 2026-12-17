@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Inseparable
 public import Mathlib.Topology.NhdsWithin
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.Data.Set.Lattice
 
 /-!
@@ -38,7 +39,9 @@ Membership in a closed set passes to limits, so pointwise limits of maps into a 
 into it.
 
 In a T1 space, when the closure of a set `P` adds only finitely many points, near any point the
-closure adds only that point.
+closure adds only that point. In particular, when `P = R '' S` records the points of a set `S`,
+read back by a map `π`, and the added points are not read back into `S`, the points of the closure
+read back into `S` are records, form an open set, and surround every point of the closure.
 
 ## Main declarations
 
@@ -73,6 +76,9 @@ closure adds only that point.
   are dense in `s`, those lying in an open subset of `s` are dense in it.
 * `TauCeti.nhdsWithin_closure_le_nhdsWithin_insert`: if the closure of `P` adds finitely many
   points, then near any point `w` it contains only `w` and points of `P`.
+* `TauCeti.isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset`: in the closure of the
+  records `R '' S` of the points of `S`, adding only finitely many points not read back into `S`,
+  the points read back into `S` are records, form an open set, and surround every point.
 * `IsOpen.closure_sdiff_of_isClosed`: the closure of an open set with a closed subset removed.
 * `TauCeti.interior_biUnion_of_isClosed_of_pairwiseDisjoint`: the interior of a finite union of
   pairwise-disjoint closed sets is the union of their interiors.
@@ -238,6 +244,39 @@ theorem nhdsWithin_closure_le_nhdsWithin_insert [T1Space X] {P : Set X}
   by_contra hxP
   rw [mem_insert_iff, not_or] at hxP
   exact hx ⟨⟨hxc, hxP.2⟩, hxP.1⟩
+
+/-- **The records in the closure of the records of a set.** Let `R : Y → X` record the points of a
+set `S`, read back by `π : X → Y`, and let the limits of records of points of `S` be such records
+or points of a finite set `B`, none of which `π` sends into `S`. In the closure of the records of
+the points of `S`, the points that `π` sends into `S` form an open set, on which each point is the
+record of its image under `π`; the other points are those of `B`; and near every point the other
+points are sent into `S`. -/
+theorem isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset [T1Space X]
+    {Y : Type*} {R : Y → X} {π : X → Y} {S : Set Y} {B : Set X}
+    (hπR : ∀ y ∈ S, π (R y) = y) (hcl : closure (R '' S) ⊆ R '' S ∪ B)
+    (hBS : ∀ w ∈ B, π w ∉ S) (hB : B.Finite) :
+    IsOpen {w : closure (R '' S) | π w ∈ S} ∧
+      (∀ w : closure (R '' S), π w ∈ S → (w : X) = R (π w)) ∧
+      (∀ w : closure (R '' S), (w : X) ∈ B ↔ π w ∉ S) ∧
+      ∀ x : closure (R '' S), ∀ᶠ w : closure (R '' S) in 𝓝[≠] x, π w ∈ S := by
+  have hB' (w : closure (R '' S)) : (w : X) ∈ B ↔ π w ∉ S :=
+    ⟨hBS w, fun hw ↦ (hcl w.property).resolve_left fun ⟨y, hy, hyw⟩ ↦
+      hw (by rw [← hyw, hπR y hy]; exact hy)⟩
+  have hfin : ((↑) ⁻¹' B : Set (closure (R '' S))).Finite :=
+    hB.preimage Subtype.val_injective.injOn
+  refine ⟨?_, fun w hw ↦ ?_, hB', fun x ↦ ?_⟩
+  · have : {w : closure (R '' S) | π w ∈ S} = ((↑) ⁻¹' B)ᶜ := by
+      ext w
+      exact ((not_congr (hB' w)).trans not_not).symm
+    rw [this]
+    exact hfin.isClosed.isOpen_compl
+  · rcases hcl w.property with ⟨y, hy, hyw⟩ | hw'
+    · rw [← hyw, hπR y hy]
+    · exact absurd hw ((hB' w).1 hw')
+  · -- The points of `B` are finitely many, so they avoid a punctured neighbourhood of `x`.
+    filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.1 hfin.compl_mem_codiscrete x] with w hw
+    by_contra hwS
+    exact hw ((hB' w).2 hwS)
 
 section FiniteHoles
 

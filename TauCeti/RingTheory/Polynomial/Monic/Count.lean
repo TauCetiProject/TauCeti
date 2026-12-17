@@ -67,6 +67,75 @@ public section
 
 namespace Polynomial
 
+/-- A monic polynomial of degree at most `d` is a monic polynomial of some degree in
+`Fin (d + 1)`. -/
+def boundedMonicEquiv (R : Type*) [Semiring R] (d : ℕ) :
+    (Σ n : Fin (d + 1), {p : R[X] // p.Monic ∧ p.natDegree = n.val}) ≃
+      {p : R[X] // p.Monic ∧ p.natDegree ≤ d} :=
+  let degree (p : {p : R[X] // p.Monic ∧ p.natDegree ≤ d}) : Fin (d + 1) :=
+    ⟨p.val.natDegree, Nat.lt_succ_of_le p.property.2⟩
+  (Equiv.sigmaCongrRight fun n ↦
+    { toFun := fun p ↦
+        ⟨⟨p.val, p.property.1, p.property.2.trans_le (Nat.le_of_lt_succ n.isLt)⟩,
+          Fin.ext p.property.2⟩
+      invFun := fun p ↦ ⟨p.val.val, p.val.property.1, congrArg Fin.val p.property⟩
+      left_inv := fun _ ↦ Subtype.ext rfl
+      right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }).trans (Equiv.sigmaFiberEquiv degree)
+
+/-- The forward bounded-degree equivalence preserves the polynomial. -/
+@[simp]
+theorem coe_boundedMonicEquiv_apply {R : Type*} [Semiring R] {d : ℕ}
+    (p : Σ n : Fin (d + 1), {p : R[X] // p.Monic ∧ p.natDegree = n.val}) :
+    (boundedMonicEquiv R d p).val = p.2.val := by
+  rfl
+
+/-- The inverse bounded-degree equivalence records the degree. -/
+@[simp]
+theorem boundedMonicEquiv_symm_apply_degree {R : Type*} [Semiring R] {d : ℕ}
+    (p : {p : R[X] // p.Monic ∧ p.natDegree ≤ d}) :
+    ((boundedMonicEquiv R d).symm p).1.val = p.val.natDegree := by
+  rfl
+
+/-- The inverse bounded-degree equivalence preserves the polynomial. -/
+@[simp]
+theorem coe_boundedMonicEquiv_symm_apply {R : Type*} [Semiring R] {d : ℕ}
+    (p : {p : R[X] // p.Monic ∧ p.natDegree ≤ d}) :
+    ((boundedMonicEquiv R d).symm p).2.val = p.val := by
+  rfl
+
+/-- A monic polynomial of degree at most `d` has a unique degree deficit. -/
+def monicWithDegreeDeficitEquiv (R : Type*) [Semiring R] (d : ℕ) :
+    {t : ℕ × {p : R[X] // p.Monic} // t.1 + t.2.val.natDegree = d} ≃
+      {p : R[X] // p.Monic ∧ p.natDegree ≤ d} where
+  toFun t := ⟨t.val.2, t.val.2.property, by have := t.property; omega⟩
+  invFun p := ⟨(d - p.val.natDegree, ⟨p.val, p.property.1⟩), Nat.sub_add_cancel p.property.2⟩
+  left_inv t := by
+    apply Subtype.ext
+    refine Prod.ext ?_ rfl
+    exact Nat.sub_eq_of_eq_add t.property.symm
+  right_inv p := Subtype.ext rfl
+
+/-- Dropping the degree deficit preserves the polynomial. -/
+@[simp]
+theorem coe_monicWithDegreeDeficitEquiv_apply {R : Type*} [Semiring R] {d : ℕ}
+    (t : {t : ℕ × {p : R[X] // p.Monic} // t.1 + t.2.val.natDegree = d}) :
+    (monicWithDegreeDeficitEquiv R d t).val = t.val.2.val := by
+  rfl
+
+/-- The inverse comparison recovers the degree deficit by subtraction. -/
+@[simp]
+theorem monicWithDegreeDeficitEquiv_symm_apply_fst {R : Type*} [Semiring R] {d : ℕ}
+    (p : {p : R[X] // p.Monic ∧ p.natDegree ≤ d}) :
+    ((monicWithDegreeDeficitEquiv R d).symm p).val.1 = d - p.val.natDegree := by
+  rfl
+
+/-- The inverse comparison leaves the underlying polynomial unchanged. -/
+@[simp]
+theorem coe_monicWithDegreeDeficitEquiv_symm_apply_snd {R : Type*} [Semiring R] {d : ℕ}
+    (p : {p : R[X] // p.Monic ∧ p.natDegree ≤ d}) :
+    ((monicWithDegreeDeficitEquiv R d).symm p).val.2.val = p.val := by
+  rfl
+
 /-- At most `q ^ (r - 1)` monic polynomials of degree `r` over a finite commutative ring with `q`
 elements vanish at a given point `a`: each is `X - C a` times a monic polynomial of degree
 `r - 1`. -/

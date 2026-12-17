@@ -174,7 +174,7 @@ vanishing at `x`. -/
 theorem ker_evalAlgHom_eq_idealOfSet {X : Type*} (S R : Type*) [TopologicalSpace X]
     [CommSemiring S] [CommSemiring R] [Algebra S R] [TopologicalSpace R]
     [IsTopologicalSemiring R] (x : X) :
-    RingHom.ker (evalAlgHom S R x) = idealOfSet R ({x}ᶜ : Set X) := by
+    RingHom.ker (evalAlgHom S R x : C(X, R) →+* R) = idealOfSet R ({x}ᶜ : Set X) := by
   ext f
   simp
 
@@ -184,7 +184,7 @@ vanishing at `x`. -/
 theorem ker_evalStarAlgHom_eq_idealOfSet {X : Type*} (S R : Type*) [TopologicalSpace X]
     [CommSemiring S] [CommSemiring R] [Algebra S R] [StarRing R] [TopologicalSpace R]
     [IsTopologicalSemiring R] [ContinuousStar R] (x : X) :
-    RingHom.ker (evalStarAlgHom S R x) = idealOfSet R ({x}ᶜ : Set X) := by
+    RingHom.ker (evalStarAlgHom S R x : C(X, R) →+* R) = idealOfSet R ({x}ᶜ : Set X) := by
   ext f
   simp
 
@@ -196,7 +196,7 @@ instance instIsMaximalIdealOfSetComplSingleton {X R : Type*} [TopologicalSpace X
     [DivisionRing R] [TopologicalSpace R] [IsTopologicalSemiring R] (x : X) :
     (idealOfSet R ({x}ᶜ : Set X)).IsMaximal := by
   have := IsTopologicalSemiring.toIsTopologicalRing (R := R) inferInstance
-  let ev : C(X, R) →+* R := (Pi.evalRingHom (fun _ ↦ R) x).comp coeFnRingHom
+  let ev : C(X, R) →+* R := (Pi.evalRingHom (fun _ ↦ R) x).comp (FunLike.coeRingHom C(X, R))
   have hker : RingHom.ker ev = idealOfSet R ({x}ᶜ : Set X) := by
     ext f
     simp [ev]

@@ -308,6 +308,36 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+/-- **The recentred output end of the left capping family as an end read through an affine map.**
+For the member `K_{L,c}`, `L ≥ 2`, `0 ≤ c ≤ 1`, of the left capping family, read through the
+translation `w ↦ c + 1 w` in the positive end chart of the output end: beyond the height `max T₀ 2`
+the datum is `H_∞(t) dt`, structures equal to `J_∞(t)` beyond `T₀` in the chart
+`(s, t) ↦ φ_∞(-s, t) + (c, 0)` are the end structures `J_∞(-t)`, with the time reversed by the
+positive end chart, and the end lies in `S₁ = ℂ ∖ {1}`. These are the hypotheses on the data of the
+results along ends read through affine maps, such as
+`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`. -/
+theorem
+    cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem
+    {T₀ L c : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t) + (c, 0)) x = Jq t x) :
+    (∀ w x, max T₀ 2 ≤ inf.endSign * (inf.endCoord w).re →
+      (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
+        H inf (inf.endCoord w).im x • inf.endAngularForm w) ∧
+      (∀ s t x, max T₀ 2 ≤ s →
+        J (realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf (s, t))) x = Jq (-t) x) ∧
+      ∀ ζ : ℝ × ℝ, max T₀ 2 < ζ.1 →
+        realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf ζ) ∈
+          {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} := by
+  refine ⟨fun w x hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀
+    hc₁ w x ((le_max_right T₀ 2).trans hw), fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk] using
+      hJe s (-t) x ((le_max_left T₀ 2).trans hs)
+  · rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
+    exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
+      (two_pos.trans_le ((le_max_right T₀ 2).trans hζ.le))
+
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The recentred output end of a solution of the left capping family is a Floer
 half-cylinder.** Let `L ≥ 2` and `0 ≤ c ≤ 1`, and let `u` be a `Cⁿ` solution, `n ≥ 1`, of the
@@ -346,20 +376,13 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
         (fun z ↦ u (endChart inf (-z) + (c, 0)))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
       ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w x ↦ -H inf (-w.2) x) (fun z ↦ u (endChart inf (-z) + (c, 0))) z ≤ E₀ := by
+  have hk :=
+    cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem
+      (H := H) hL hc₀ hc₁ hJe
   have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
     (K := cappedExchangePerturbation H L c) (q := inf) (c := c) (a := 1) one_ne_zero
-    (T := max T₀ 2)
-    (fun w x hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁
-      w x ((le_max_right T₀ 2).trans hw))
-    hH hHs (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
-    (fun ζ hζ ↦ by
-      rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
-      exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
-        (lt_of_lt_of_le two_pos ((le_max_right T₀ 2).trans hζ.le)))
-    hn hu (Jq := fun t ↦ Jq (-t))
-    (fun s t x hs ↦ by
-      rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
-      exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) (fun t x ↦ hJt (-t) x) hfl hE0 hE
+    (T := max T₀ 2) hk.1 hH hHs (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    hk.2.2 hn hu (Jq := fun t ↦ Jq (-t)) hk.2.1 (fun t x ↦ hJt (-t) x) hfl hE0 hE
     (b := max T₀ 2 + 1) (lt_add_one _)
   rwa [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
     positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend

@@ -750,11 +750,11 @@ function, are smooth. -/
 theorem contDiff_coefficient_slice_apply (a : Amplitude n V W m) (x ξ : CoordinateSpace n)
     (u : 𝓢(CoordinateSpace n, V)) : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) (u y) := by
   have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
-    ℝ).isBoundedBilinearMap.contDiff.comp
+    ℝ ℝ).isBoundedBilinearMap.contDiff.comp
       ((a.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
         fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
-  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.id_apply] using h
+  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply] using h
 
 /-- The `k`-th derivative of an input-position slice `y ↦ a(x, y, ξ)` at `y` is bounded by
 `(∑_r C_r) ⟨ξ⟩ ^ m` if each mixed derivative `∂_y^r a(x, y, ξ)` of order `k` is bounded by
@@ -786,7 +786,7 @@ theorem exists_norm_iteratedFDeriv_slice_apply_le (u : 𝓢(CoordinateSpace n, V
       ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ) (u y)) y‖ ≤
         G * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
-    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ ℝ
   set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
   refine ⟨‖P‖ * ∑ l ∈ Finset.range (k + 1), (k.choose l : ℝ) * D l * S (k - l),
     mul_nonneg P.opNorm_nonneg (Finset.sum_nonneg fun l _ ↦
@@ -796,8 +796,8 @@ theorem exists_norm_iteratedFDeriv_slice_apply_le (u : 𝓢(CoordinateSpace n, V
     a.contDiff_coefficient.comp (by fun_prop)
   have hP : (fun y ↦ a.coefficient (x, y, ξ) (u y)) =
       fun y ↦ P (a.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
-    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.id_apply]
+    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply]
   rw [hP]
   refine (P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' y (n := k) (by simp)).trans ?_
   have hterm : ∀ l ∈ Finset.range (k + 1), (k.choose l : ℝ) *

@@ -133,8 +133,9 @@ theorem memLp_floerConformalJetCoeff_preglueEnd (ω : SymplecticForm V)
       (isOpen_thricePuncturedSphereReal.mem_nhds hz))
     (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHd (hJeq q) (hK q)
       hxq hxp hu hF hv hvp hvF hR p hz hzR)
-    (tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp hux hvy hR)
-    (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp _ hδ hδv hR)
+    (fun p ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp (hux p) hvy hR)
+    (fun p ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp
+      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p) hδv hR)
 
 end CoefficientBound
 
@@ -237,8 +238,9 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (fun z hz ↦ hJc z hz _)
     (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHd (hJeq q) (hK q)
       hxq (hxp q) hu hF hv hvp hvF hR p hz hzR)
-    (tendstoUniformlyOn_preglueEnd_positiveEndChart (hxp q) hvp hux hvy hR)
-    (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart (hxp q) hvp _ hδ hδv hR)
+    (fun p ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart (hxp q) hvp (hux p) hvy hR)
+    (fun p ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart (hxp q) hvp
+      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p) hδv hR)
 
 /-- **The linearized operator along the pre-glued pair of pants is onto for long necks.** Let `F`
 be a finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, and

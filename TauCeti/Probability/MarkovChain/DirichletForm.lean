@@ -13,8 +13,10 @@ import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.Moments.Variance
+import TauCeti.Analysis.SpecialFunctions.Pow.StroockVaropoulos
 
 /-!
 # The Dirichlet form and the spectral gap of a finite Markov chain
@@ -24,6 +26,13 @@ For a kernel `κ` on a finite state space `S` and a measure `π`, the Dirichlet 
 `E(f) = ½ Σ_{x,y} (f x - f y)² π {x} κ x {y}`. The spectral gap `γ = Kernel.spectralGap κ π` is
 the infimum of the Rayleigh quotients `E(f) / Var_π f` over the functions of nonzero variance; it
 is the junk value `0` when every function has variance `0`, as happens when `π` is a point mass.
+
+The bilinear Dirichlet form `E(f, g) = ½ Σ_{x,y} (f x - f y) (g x - g y) π {x} κ x {y}` is the
+symmetric bilinear form whose diagonal is `E(f)`. For a nonnegative `g` and `q ≥ 1` it satisfies
+the Stroock–Varopoulos inequality `E(g, g ^ (q - 1)) ≥ 4 (q - 1) / q² · E(g ^ (q / 2))`, which
+compares the energy produced by differentiating `Σ_x π {x} g x ^ q` along a Markov semigroup with
+the energy of `g ^ (q / 2)`; this is how a logarithmic Sobolev inequality, applied to
+`g ^ (q / 2)`, controls `L^q` norms.
 
 By definition every function satisfies the Poincaré inequality `γ Var_π f ≤ E(f)`, and for a
 probability measure `π` the infimum is attained as soon as some function has nonzero variance.
@@ -44,14 +53,23 @@ reversible chain and Cheeger's inequality.
 
 * `ProbabilityTheory.Kernel.dirichletForm`: the Dirichlet form `E(f)`.
 * `ProbabilityTheory.Kernel.spectralGap`: the spectral gap `γ`.
+* `ProbabilityTheory.Kernel.dirichletBilinForm`: the bilinear Dirichlet form `E(f, g)`.
+* `ProbabilityTheory.Kernel.mul_dirichletForm_rpow_div_two_le_dirichletBilinForm`: the
+  Stroock–Varopoulos inequality `4 (q - 1) / q² · E(g ^ (q / 2)) ≤ E(g, g ^ (q - 1))`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_sub_sum_mulVec`: for an invariant `π`,
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec`: for a
+  reversible `π`, `E(f, g) = ⟨f, g⟩_π - ⟨f, P g⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.dirichletForm_sub`: for a reversible `π`,
+  `E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
   that is almost everywhere constant under an invariant measure has zero Dirichlet form.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
+* `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
+  states at least as often as another has the larger Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
   Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_posPart_add_dirichletForm_negPart_le`: splitting `f`
@@ -75,6 +93,11 @@ reversible chain and Cheeger's inequality.
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
   second edition, American Mathematical Society, 2017, Section 13.2 (Lemma 13.6), Lemma 13.18
   and Exercise 12.3.
+* D. Aldous and J. A. Fill, *Reversible Markov chains and random walks on graphs*, Chapter 8,
+  Section 4, where the Stroock–Varopoulos inequality enters the proof that a logarithmic Sobolev
+  inequality implies hypercontractivity.
+* N. Th. Varopoulos, *Hardy–Littlewood theory for semigroups*, Journal of Functional Analysis
+  63 (1985), 240–260.
 -/
 
 public section
@@ -184,6 +207,19 @@ theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
   simpa using dirichletForm_smul κ π f (-1)
 
+/-- The Dirichlet form only sees the moves between distinct states: if `κ₂` moves from `x` to `y`
+at most as often as `κ₁` whenever `x ≠ y`, then `E₂(f) ≤ E₁(f)` for every `f`, where `E₁` and `E₂`
+are the Dirichlet forms of `κ₁` and `κ₂` with respect to the same measure. -/
+theorem dirichletForm_le_of_offDiag_le {κ₁ κ₂ : Kernel S S}
+    (h : ∀ x y, x ≠ y → (κ₂ x).real {y} ≤ (κ₁ x).real {y}) :
+    κ₂.dirichletForm π f ≤ κ₁.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletForm_def]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · exact mul_le_mul_of_nonneg_left (h x y hxy) (by positivity)
+
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
     κ.dirichletForm π (φ ∘ f) ≤ κ.dirichletForm π f := by
@@ -234,6 +270,86 @@ theorem dirichletForm_lazyKernel [MeasurableSingletonClass S] :
 
 end DirichletForm
 
+section BilinForm
+
+/-- The bilinear Dirichlet form `E(f, g) = ½ Σ_{x,y} (f x - f y) (g x - g y) π {x} κ x {y}` of a
+kernel `κ` and a measure `π` on a finite state space. Its diagonal is the Dirichlet form
+`E(f) = E(f, f)`. -/
+def dirichletBilinForm (κ : Kernel S S) (π : Measure S) : LinearMap.BilinForm ℝ (S → ℝ) :=
+  LinearMap.mk₂ ℝ
+    (fun f g => (∑ x, ∑ y, (f x - f y) * (g x - g y) * π.real {x} * (κ x).real {y}) / 2)
+    (fun _ _ _ => by
+      simp only [Pi.add_apply, Finset.sum_div, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_div, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.add_apply, Finset.sum_div, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_div, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+
+variable (κ : Kernel S S) (π : Measure S) (f g : S → ℝ)
+
+/-- The defining formula of the bilinear Dirichlet form. -/
+theorem dirichletBilinForm_apply :
+    κ.dirichletBilinForm π f g =
+      (∑ x, ∑ y, (f x - f y) * (g x - g y) * π.real {x} * (κ x).real {y}) / 2 := (rfl)
+
+/-- The diagonal of the bilinear Dirichlet form is the Dirichlet form. -/
+@[simp]
+theorem dirichletBilinForm_self : κ.dirichletBilinForm π f f = κ.dirichletForm π f := by
+  simp only [dirichletBilinForm_apply, dirichletForm_def, sq]
+
+/-- The bilinear Dirichlet form is symmetric. -/
+theorem dirichletBilinForm_comm : κ.dirichletBilinForm π f g = κ.dirichletBilinForm π g f := by
+  simp only [dirichletBilinForm_apply, mul_comm (f _ - f _) (g _ - g _)]
+
+/-- The bilinear Dirichlet form is a symmetric bilinear form. -/
+theorem isSymm_dirichletBilinForm : (κ.dirichletBilinForm π).IsSymm :=
+  LinearMap.BilinForm.isSymm_def.2 (dirichletBilinForm_comm κ π)
+
+/-- The bilinear Dirichlet form vanishes when its second argument is constant. -/
+@[simp]
+theorem dirichletBilinForm_const_right (c : ℝ) : κ.dirichletBilinForm π f (fun _ => c) = 0 := by
+  simp [dirichletBilinForm_apply]
+
+/-- The bilinear Dirichlet form vanishes when its first argument is constant. -/
+@[simp]
+theorem dirichletBilinForm_const_left (c : ℝ) : κ.dirichletBilinForm π (fun _ => c) f = 0 := by
+  simp [dirichletBilinForm_apply]
+
+/-- Polarization: `E(f + g) = E(f) + 2 E(f, g) + E(g)`. -/
+theorem dirichletForm_add :
+    κ.dirichletForm π (f + g) =
+      κ.dirichletForm π f + 2 * κ.dirichletBilinForm π f g + κ.dirichletForm π g := by
+  simp only [← dirichletBilinForm_self, map_add, LinearMap.add_apply,
+    dirichletBilinForm_comm κ π g f]
+  ring
+
+/-- Polarization: `E(f - g) = E(f) - 2 E(f, g) + E(g)`. -/
+theorem dirichletForm_sub :
+    κ.dirichletForm π (f - g) =
+      κ.dirichletForm π f - 2 * κ.dirichletBilinForm π f g + κ.dirichletForm π g := by
+  rw [sub_eq_add_neg, dirichletForm_add, map_neg, dirichletForm_neg]
+  ring
+
+/-- **The Stroock–Varopoulos inequality.** For a nonnegative function `g` and `1 ≤ q`,
+`4 (q - 1) / q² · E(g ^ (q / 2)) ≤ E(g, g ^ (q - 1))`, for every kernel and every measure. -/
+theorem mul_dirichletForm_rpow_div_two_le_dirichletBilinForm {g : S → ℝ} (hg : 0 ≤ g) {q : ℝ}
+    (hq : 1 ≤ q) :
+    4 * (q - 1) / q ^ 2 * κ.dirichletForm π (fun x => g x ^ (q / 2)) ≤
+      κ.dirichletBilinForm π g (fun x => g x ^ (q - 1)) := by
+  rw [dirichletForm_def, dirichletBilinForm_apply, mul_div_assoc']
+  simp only [Finset.mul_sum, ← mul_assoc]
+  gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
+  rw [mul_comm (g x - g y)]
+  exact Real.mul_sq_rpow_div_two_sub_rpow_div_two_le (hg y) (hg x) hq
+
+end BilinForm
+
 section Invariant
 
 /-- An observable that is almost everywhere constant under an invariant measure has zero
@@ -257,26 +373,64 @@ theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const
 variable [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
   [IsFiniteMeasure π]
 
+/-- For a Markov kernel with invariant measure `π`, the bilinear Dirichlet form is
+`E(f, g) = ⟨f, g⟩_π - (⟨f, P g⟩_π + ⟨P f, g⟩_π) / 2`, where `⟨f, g⟩_π = Σ_x f x g x π {x}` and
+`P` is the real transition matrix. -/
+theorem Invariant.dirichletBilinForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f g : S → ℝ) :
+    κ.dirichletBilinForm π f g = ∑ x, f x * g x * π.real {x} -
+      (∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} +
+        ∑ x, (κ.transitionMatrix *ᵥ f) x * g x * π.real {x}) / 2 := by
+  -- Expand the product and sum the four terms using the row sums and the invariance of `π`.
+  have hfg : ∑ x, ∑ y, f x * g y * π.real {x} * (κ x).real {y} =
+      ∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} := by
+    simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply, Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  have hgf : ∑ x, ∑ y, f y * g x * π.real {x} * (κ x).real {y} =
+      ∑ x, (κ.transitionMatrix *ᵥ f) x * g x * π.real {x} := by
+    simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  have hexp : ∑ x, ∑ y, (f x - f y) * (g x - g y) * π.real {x} * (κ x).real {y} =
+      ∑ x, ∑ y, f x * g x * π.real {x} * (κ x).real {y} -
+        ∑ x, ∑ y, f x * g y * π.real {x} * (κ x).real {y} -
+          ∑ x, ∑ y, f y * g x * π.real {x} * (κ x).real {y} +
+            ∑ x, ∑ y, f y * g y * π.real {x} * (κ x).real {y} := by
+    simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+  rw [dirichletBilinForm_apply, hexp, sum_sum_mul_measureReal_left,
+    hπ.sum_sum_mul_measureReal_right (fun y => f y * g y), hfg, hgf]
+  ring
+
 /-- For a Markov kernel with invariant measure `π`, the Dirichlet form is
 `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`, where `⟨f, g⟩_π = Σ_x f x g x π {x}` and `P` is the real
 transition matrix. -/
 theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f : S → ℝ) :
     κ.dirichletForm π f =
       ∑ x, f x * f x * π.real {x} - ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} := by
-  -- Expand the square and sum the three terms using the row sums and the invariance of `π`.
-  have h₃ : ∑ x, ∑ y, f x * f y * π.real {x} * (κ x).real {y} =
-      ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} := by
-    simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply, Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-  have hexp : ∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y} =
-      ∑ x, ∑ y, f x ^ 2 * π.real {x} * (κ x).real {y} -
-        2 * ∑ x, ∑ y, f x * f y * π.real {x} * (κ x).real {y} +
-          ∑ x, ∑ y, f y ^ 2 * π.real {x} * (κ x).real {y} := by
-    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-  rw [dirichletForm_def, hexp, sum_sum_mul_measureReal_left, hπ.sum_sum_mul_measureReal_right, h₃]
-  simp only [sq]
+  rw [← dirichletBilinForm_self, hπ.dirichletBilinForm_eq_sum_sub_sum_mulVec]
+  simp only [mul_comm ((κ.transitionMatrix *ᵥ f) _) (f _)]
   ring
+
+/-- For a Markov kernel reversible with respect to `π`, the bilinear Dirichlet form is the form of
+the self-adjoint operator `1 - P` on `ℓ²(π)`: `E(f, g) = ⟨f, g⟩_π - ⟨f, P g⟩_π`. -/
+theorem IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec (hrev : κ.IsReversible π)
+    (f g : S → ℝ) :
+    κ.dirichletBilinForm π f g =
+      ∑ x, f x * g x * π.real {x} - ∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} := by
+  rw [hrev.invariant.dirichletBilinForm_eq_sum_sub_sum_mulVec,
+    hrev.sum_transitionMatrix_mulVec_mul f g]
+  ring
+
+/-- For a Markov kernel reversible with respect to `π`, the Dirichlet form is the quadratic form
+of the self-adjoint operator `1 - P` on `ℓ²(π)`, so
+`E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`. -/
+theorem IsReversible.dirichletForm_sub (hrev : κ.IsReversible π) (g u : S → ℝ) :
+    κ.dirichletForm π (g - u) = κ.dirichletForm π g -
+      2 * ∑ x, π.real {x} * (u x - (κ.transitionMatrix *ᵥ u) x) * g x +
+        κ.dirichletForm π u := by
+  rw [Kernel.dirichletForm_sub, hrev.dirichletBilinForm_eq_sum_sub_sum_mulVec,
+    ← Finset.sum_sub_distrib]
+  congr 3
+  exact Finset.sum_congr rfl fun x _ => by ring
 
 /-- For a Markov kernel with invariant finite measure `π`, the Dirichlet form is at most twice
 the variance: `E(f) ≤ 2 Var_π f`. -/
@@ -288,7 +442,7 @@ theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f :
   -- Bound `(f x - f y) ^ 2 ≤ 2 g x + 2 g y` and sum using the row sums and invariance of `π`.
   calc (∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) / 2
       ≤ (∑ x, ∑ y, (2 * g x + 2 * g y) * π.real {x} * (κ x).real {y}) / 2 := by
-        gcongr with x _ y _
+        gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
         nlinarith [sq_nonneg (f x - m + (f y - m))]
     _ = ∑ x, ∑ y, g x * π.real {x} * (κ x).real {y} +
           ∑ x, ∑ y, g y * π.real {x} * (κ x).real {y} := by

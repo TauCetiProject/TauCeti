@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Lipschitz control of limits of maps with bounded derivatives
@@ -42,9 +43,8 @@ theorem lipschitzOnWith_ball_of_tendsto [l.NeBot] {x : E} {r C : ℝ}
     (hu : ∀ᶠ i in l, ∀ y ∈ ball x r, DifferentiableAt ℝ (u i) y ∧ ‖fderiv ℝ (u i) y‖ ≤ C)
     (hlim : ∀ y ∈ ball x r, Tendsto (fun i ↦ u i y) l (𝓝 (v y))) :
     LipschitzOnWith C.toNNReal v (ball x r) := by
-  refine lipschitzOnWith_iff_restrict.2 <| (isClosed_setOfPred_lipschitzWith _).mem_of_tendsto
-    (tendsto_pi_nhds.2 fun y ↦ hlim y y.property) (hu.mono fun i hi ↦ ?_)
-  refine lipschitzOnWith_iff_restrict.1 <| Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
+  refine holderOnWith_one.1 (HolderOnWith.of_tendsto hlim (hu.mono fun i hi ↦ ?_))
+  refine holderOnWith_one.2 <| Convex.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
     (fun y hy ↦ (hi y hy).1) (fun y hy ↦ ?_) (convex_ball x r)
   rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
   exact (hi y hy).2.trans (le_max_left _ _)

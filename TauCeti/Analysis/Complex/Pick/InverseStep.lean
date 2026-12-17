@@ -56,6 +56,11 @@ theorem schurUnstep_apply (γ : ℂ) (g : ℂ → ℂ) (z : ℂ) :
     schurUnstep γ g z = (γ + z * g z) / (1 + (starRingEnd ℂ) γ * z * g z) := by
   rw [schurUnstep]
 
+/-- The inverse Schur step of a function continuous at `0` is continuous at `0`. -/
+theorem continuousAt_schurUnstep_zero (γ : ℂ) {g : ℂ → ℂ} (hg : ContinuousAt g 0) :
+    ContinuousAt (schurUnstep γ g) 0 :=
+  ContinuousAt.div (by fun_prop) (by fun_prop) (by simp)
+
 /-- The inverse Schur step at `γ` takes the value `γ` at `0`. -/
 @[simp]
 theorem schurUnstep_apply_zero (γ : ℂ) (g : ℂ → ℂ) : schurUnstep γ g 0 = γ := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigma
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Addition
 
 /-!
@@ -39,6 +40,8 @@ of Weber's cubic `(X + 16)³ - j(Λ) X` (`PeriodPair.prod_X_sub_C_scaledDiscr`).
 * `PeriodPair.kleinForm_smul`: `𝔨(c u; c Λ) = c 𝔨(u; Λ)` for `c ∈ ℂˣ`.
 * `PeriodPair.kleinForm_eq_zero_iff`: `𝔨(u; Λ) = 0` exactly when `u ∈ Λ`; in particular
   `PeriodPair.kleinForm_coe`: `𝔨(l; Λ) = 0` for `l ∈ Λ`.
+* `PeriodPair.torsionValue_translatedTheta`: the torsion value of the translated theta function
+  `L.translatedTheta t` at `u` is `𝔨(t; Λ)⁻¹ exp(-π i Im(u conj(t)) / A) 𝔨(u + t; Λ)`.
 * `PeriodPair.kleinForm_pow_four_mul_deriv_derivWeierstrassP`: `𝔨(u; Λ)⁴ ℘''(u) = 2` at a point
   `u` of order two.
 * `PeriodPair.scaledDiscr_eq_kleinForm_pow_twelve_mul_Δ`: `s_Λ(u) = 𝔨(u; Λ)¹² Δ(Λ)` at a point
@@ -130,6 +133,29 @@ theorem kleinForm_eq_zero_iff {u : ℂ} : L.kleinForm u = 0 ↔ u ∈ L.lattice 
 @[simp]
 theorem kleinForm_coe (l : L.lattice) : L.kleinForm l = 0 :=
   L.kleinForm_eq_zero_iff.mpr l.property
+
+/-- **Torsion values of the translated theta function through Klein forms.** For `t, u ∈ ℂ`, the
+torsion value of `θ = L.translatedTheta t` at `u` is
+`θ[u] = 𝔨(t; Λ)⁻¹ exp(-π i Im(u conj(t)) / A) 𝔨(u + t; Λ)`, where `A` is the covolume of `Λ`.
+For `t ∈ Λ` both sides vanish, as `θ = 0` and `𝔨(t; Λ) = 0`. -/
+theorem torsionValue_translatedTheta (t u : ℂ) :
+    (ZLattice.sigmaSignData L.lattice).torsionValue (L.translatedTheta t) u =
+      (L.kleinForm t)⁻¹ *
+        exp (-(Real.pi * I * ((u * conj t).im / ZLattice.covolume L.lattice : ℝ))) *
+          L.kleinForm (u + t) := by
+  by_cases ht : t ∈ L.lattice
+  · simp [AppellHumbertData.torsionValue_eq, ht]
+  set D := ZLattice.sigmaSignData L.lattice
+  -- `T_t σ = 𝔨(t; Λ) θ`, and twisting by `t` moves the torsion value from `u` to `u + t`
+  have hθ : D.twistedTranslate t L.reducedSigma = L.kleinForm t • L.translatedTheta t := by
+    rw [kleinForm_eq_torsionValue_reducedSigma, AppellHumbertData.torsionValue_def]
+    exact L.twistedTranslate_reducedSigma_eq_smul_translatedTheta ht
+  have h := D.torsionValue_twistedTranslate L.reducedSigma u t
+  rw [hθ, ← kleinForm_eq_torsionValue_reducedSigma, ZLattice.riemannForm_sigmaSignData_apply,
+    AppellHumbertData.torsionValue_eq, Pi.smul_apply, smul_eq_mul] at h
+  rw [AppellHumbertData.torsionValue_eq, mul_assoc,
+    eq_inv_mul_iff_mul_eq₀ (L.kleinForm_eq_zero_iff.not.mpr ht), ← h]
+  ring
 
 variable {L} {u : ℂ}
 

@@ -55,6 +55,9 @@ concludes.
 * `SimpleGraph.Subgraph.IsAugmentingPath.verts_symmDiffEdges` and
   `SimpleGraph.Subgraph.IsAugmentingPath.encard_edgeSet_symmDiffEdges`: exchanging an augmenting
   path adds its two ends to the matched vertices and one edge to the matching.
+* `SimpleGraph.Subgraph.IsMatching.exists_isAugmentingPath_or_exists_isMatching`: on a finite
+  vertex type, for matchings `M` and `N` and a vertex `x` of `N` missed by `M`, either `M` has an
+  augmenting path ending at `x`, or `x` can be exchanged in `N` for a vertex of `M` missed by `N`.
 * `SimpleGraph.Subgraph.IsMatching.exists_isAugmentingPath_of_ncard_verts_lt`: on a finite vertex
   type, a matching with fewer vertices than another matching has an augmenting path.
 * `SimpleGraph.Subgraph.isMaximumMatching_iff_forall_not_isAugmentingPath`: **Berge's theorem**.
@@ -210,6 +213,26 @@ theorem IsMatching.verts_symmDiffEdges_toSubgraph (hM : M.IsMatching) {p : G.Wal
   by_cases hxv : x = v
   · subst hxv
     simp [hM.end_mem_verts_symmDiffEdges_toSubgraph_iff hp huv, hv, hxu]
+  simp [hM.mem_verts_symmDiffEdges_toSubgraph_iff hp halt hxu hxv, hxu, hxv]
+
+/-- Exchanging in a matching `M` a path from `u` to `v` that alternates with respect to `M`, whose
+first and last edges lie in `M`, removes `u` and `v` from the vertices of `M`. -/
+theorem IsMatching.verts_symmDiffEdges_toSubgraph_of_adj (hM : M.IsMatching) {p : G.Walk u v}
+    (hp : p.IsPath) (halt : p.toSubgraph.spanningCoe.IsAlternating M.spanningCoe)
+    (hu : M.Adj u p.snd) (hv : M.Adj v p.penultimate) :
+    (M.symmDiffEdges p.toSubgraph).verts = M.verts \ {u, v} := by
+  -- A path from `u` to itself is trivial, and its first edge would be a loop.
+  have huv : u ≠ v := by
+    rintro rfl
+    rw [Walk.eq_nil_iff_nil.mpr (Walk.isPath_iff_nil.mp hp)] at hu
+    exact (M.adj_sub hu).ne rfl
+  ext x
+  by_cases hxu : x = u
+  · subst hxu
+    simp [hM.start_mem_verts_symmDiffEdges_toSubgraph_iff hp huv, hu]
+  by_cases hxv : x = v
+  · subst hxv
+    simp [hM.end_mem_verts_symmDiffEdges_toSubgraph_iff hp huv, hv]
   simp [hM.mem_verts_symmDiffEdges_toSubgraph_iff hp halt hxu hxv, hxu, hxv]
 
 /-! ### Augmenting paths -/
@@ -395,11 +418,13 @@ private lemma notMem_verts_of_forall_symmDiffEdges_adj (hM : M.IsMatching) (hN :
 variable [Finite V]
 
 /-- Let `M` and `N` be matchings of a finite graph and `x` a vertex matched by `N` and missed by
-`M`. Either `M` has an augmenting path, or some vertex `z` is matched by `M` and missed by `N`, and
-some matching has the vertices of `N` with `x` replaced by `z`. -/
-private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
+`M`. Either some vertex `z` matched by `N` is joined to `x` by an augmenting path for `M`, and some
+matching has the vertices of `N` other than `z` and `x`; or some vertex `z` is matched by `M` and
+missed by `N`, and some matching has the vertices of `N` with `x` replaced by `z`. -/
+theorem IsMatching.exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
     (hN : N.IsMatching) (hxN : x ∈ N.verts) (hxM : x ∉ M.verts) :
-    (∃ (u v : V) (p : G.Walk u v), M.IsAugmentingPath p) ∨
+    (∃ z ∈ N.verts, ∃ p : G.Walk z x, M.IsAugmentingPath p ∧
+        ∃ N' : G.Subgraph, N'.IsMatching ∧ N'.verts = N.verts \ {z, x}) ∨
       ∃ z ∈ M.verts, z ∉ N.verts ∧
         ∃ N' : G.Subgraph, N'.IsMatching ∧ N'.verts = insert z (N.verts \ {x}) := by
   set H := M.symmDiffEdges N with hH
@@ -418,24 +443,27 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
     exact hxy.ne this.symm
   have hnil : ¬q.Nil := Walk.not_nil_of_ne hzx
   have huniq (w) := eq_snd_of_symmDiffEdges_adj (w := w) hM hN hxM hxy hq hqH hmax hzx
+  have haltq : q.toSubgraph.spanningCoe.IsAlternating N.spanningCoe := by
+    refine IsAlternating.mono ?_ hle
+    rw [hH, symmDiffEdges_comm]
+    exact hN.isAlternating_symmDiffEdges hM
+  have hx : N.Adj x q.penultimate := by
+    rw [(hxH _).mp (hqH (q.toSubgraph_adj_penultimate hnil)).symm]
+    exact hxy
   rcases xor_def.mp (symmDiffEdges_adj.mp (hqH (q.toSubgraph_adj_snd hnil))) with
     ⟨hMz, hNz⟩ | ⟨hNz, hMz⟩
   · -- The path ends at `z` with an edge of `M`: exchange it in `N`.
     have hzN := notMem_verts_of_forall_symmDiffEdges_adj hM hN hMz hNz huniq
-    have haltN : H.spanningCoe.IsAlternating N.spanningCoe := by
-      rw [hH, symmDiffEdges_comm]
-      exact hN.isAlternating_symmDiffEdges hM
-    have hx : N.Adj x q.penultimate := by
-      rw [(hxH _).mp (hqH (q.toSubgraph_adj_penultimate hnil)).symm]
-      exact hxy
-    have haltq := haltN.mono hle
     exact .inr ⟨z, hMz.fst_mem, hzN, _, hN.symmDiffEdges_toSubgraph hq haltq (absurd · hzN)
       fun _ ↦ hx, hN.verts_symmDiffEdges_toSubgraph hq hzx haltq hzN hx⟩
-  · -- The path ends at `z` with an edge of `N`, so `z` is missed by `M`: the path is augmenting.
+  · -- The path ends at `z` with an edge of `N`, so `z` is missed by `M`: the path is augmenting,
+    -- and exchanging it in `N` removes both of its ends.
     have hzM := notMem_verts_of_forall_symmDiffEdges_adj hN hM hNz hMz
       fun w hw ↦ huniq w (by rwa [symmDiffEdges_comm])
-    exact .inl ⟨z, x, q, isAugmentingPath_iff_isAlternating.mpr
-      ⟨hq, hzx, hzM, hxM, (hM.isAlternating_symmDiffEdges hN).mono hle⟩⟩
+    exact .inl ⟨z, hNz.fst_mem, q, isAugmentingPath_iff_isAlternating.mpr
+      ⟨hq, hzx, hzM, hxM, (hM.isAlternating_symmDiffEdges hN).mono hle⟩, _,
+      hN.symmDiffEdges_toSubgraph hq haltq (fun _ ↦ hNz) fun _ ↦ hx,
+      hN.verts_symmDiffEdges_toSubgraph_of_adj hq haltq hNz hx⟩
 
 /-- If a matching `N` of a finite graph has more vertices than a matching `M`, then `M` has an
 augmenting path. -/
@@ -448,9 +476,9 @@ theorem IsMatching.exists_isAugmentingPath_of_ncard_verts_lt (hM : M.IsMatching)
     by_contra h'
     rw [not_nonempty_iff_eq_empty, sdiff_eq_empty] at h'
     exact (ncard_le_ncard h').not_gt h
-  obtain h' | ⟨z, hzM, hzN, N', hN', hverts⟩ :=
-    exists_isAugmentingPath_or_exists_isMatching hM hN hxN hxM
-  · exact h'
+  obtain ⟨z, -, p, hp, -⟩ | ⟨z, hzM, hzN, N', hN', hverts⟩ :=
+    hM.exists_isAugmentingPath_or_exists_isMatching hN hxN hxM
+  · exact ⟨z, x, p, hp⟩
   refine ih _ ?_ hN' ?_ rfl
   · rw [← hn, hverts, insert_sdiff_of_mem _ hzM]
     exact ncard_lt_ncard ((ssubset_iff_of_subset (sdiff_subset_sdiff_left sdiff_subset)).mpr

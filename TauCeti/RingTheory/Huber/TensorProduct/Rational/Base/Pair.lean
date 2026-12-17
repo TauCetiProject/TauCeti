@@ -114,20 +114,20 @@ theorem map_plus_completionLocBaseEquiv :
         (W.plus.toAddSubgroup.isClosed_of_isOpen W.isRingOfIntegralElements.isOpen)
         (continuous_completionLocBaseEquiv P₀ T₀ s₀ S₀ hden₀ α β hαc hβc hα hβ)
         (fun b hb ↦ by
-          simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, e,
+          simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, e,
             completionLocBaseEquiv_inl] using UB.inl_mem_completedTensor_plus (A := A) UC hb)
         (fun c hc ↦ by
-          simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, e,
+          simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, e,
             completionLocBaseEquiv_inr] using UB.inr_mem_completedTensor_plus (A := A) UC hc)
     · exact UB.completedTensor_plus_le_comap (A := A) UC
         (W₀.plus.toAddSubgroup.isClosed_of_isOpen W₀.isRingOfIntegralElements.isOpen)
         (continuous_completionLocBaseEquiv_symm P₀ T₀ s₀ S₀ hden₀ α β hαc hβc hα hβ)
         (fun b hb ↦ by
-          simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, e,
+          simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, e,
             completionLocBaseEquiv_symm_inl] using
               UB.inl_mem_completedTensor_plus (A := Completion S₀) UC hb)
         (fun c hc ↦ by
-          simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, e,
+          simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, e,
             completionLocBaseEquiv_symm_inr] using
               UB.inr_mem_completedTensor_plus (A := Completion S₀) UC hc)
 

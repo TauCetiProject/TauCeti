@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.MultivariateHypergeometric.Aggregation
 public import TauCeti.Probability.Distributions.Multinomial.Basic
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Moments of the multivariate hypergeometric distribution

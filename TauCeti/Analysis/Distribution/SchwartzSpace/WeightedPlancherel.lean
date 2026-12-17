@@ -74,7 +74,7 @@ variable [NormedAddCommGroup H] [NormedSpace ℂ H]
 /-- For a Schwartz function `σ`, the function `⟪x, m⟫ ^ (2N) ‖𝓕⁻ σ x‖²` is integrable. -/
 theorem integrable_inner_pow_mul_norm_fourierInv_sq (σ : 𝓢(V, H)) (m : V) (N : ℕ) :
     Integrable fun x ↦ ⟪x, m⟫ ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2 := by
-  refine ((((𝓕⁻ ((∂_{m})^[N] σ)).memLp 2).integrable_norm_pow two_ne_zero).const_mul
+  refine ((((𝓕⁻ ((∂_{m})^[N] σ)).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero).const_mul
     ((2 * π) ^ (2 * N))⁻¹).congr (.of_forall fun x ↦ ?_)
   simp only [norm_fourierInv_iterate_lineDerivOp_sq]
   field_simp
@@ -142,7 +142,7 @@ theorem integral_inner_pow_mul_norm_fourierInv_sq (σ : 𝓢(V, H)) (m : V) (N :
       ‖((∂_{m})^[N] σ).toLp 2‖ ^ 2 := by
   rw [← norm_fourierInv_toL2_eq, ← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
   refine integral_congr_ae ?_
-  filter_upwards [(𝓕⁻ ((∂_{m})^[N] σ)).coeFn_toLp 2] with x hx
+  filter_upwards [(𝓕⁻ ((∂_{m})^[N] σ)).coeFn_toLp two_ne_zero] with x hx
   rw [hx, norm_fourierInv_iterate_lineDerivOp_sq]
 
 /-- **The weighted Plancherel bound**: for a Schwartz function `σ`, an orthonormal basis `b` of
@@ -187,7 +187,7 @@ theorem setIntegral_closedBall_norm_fourierInv_le (σ : 𝓢(V, H)) {R : ℝ} (h
       ofReal_integral_eq_lintegral_ofReal ((Lp.memLp _).integrable_norm_pow two_ne_zero)
         (.of_forall fun _ ↦ by positivity)]
     refine lintegral_congr_ae ?_
-    filter_upwards [(𝓕⁻ σ).coeFn_toLp 2] with x hx
+    filter_upwards [(𝓕⁻ σ).coeFn_toLp two_ne_zero] with x hx
     rw [hx, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two,
       Real.rpow_two]
   have hle : ∫⁻ x in closedBall (0 : V) R, ‖𝓕⁻ σ x‖ₑ ≤

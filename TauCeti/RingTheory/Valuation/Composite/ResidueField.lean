@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.Quotient
 
 /-!
 # The residue field of a composite valuation subring
@@ -24,11 +25,15 @@ second one. With this identification, composing three valuations is associative.
   that of `U`.
 * `ValuationSubring.comapResidue_comapResidue`: composing `A` with `U`, then with a valuation
   subring `R` of `κ(U)`, is composing `A` with the composite `U.comapResidue R`.
+* `ValuationSubring.natCard_quotient_span_residueComapResidue`: reduction preserves the size of
+  the quotient by a principal ideal whose generator is a unit in `A`.
 
 ## References
 
 * M. Temkin, *Tame distillation and desingularization by p-alterations*, Ann. of Math. 186
   (2017), §2.6.1.
+* A. Prestel and P. Roquette, *Formally p-adic Fields*, Lecture Notes in Mathematics 1050,
+  Springer, 1984, pp. 25–27.
 -/
 
 public section
@@ -54,6 +59,13 @@ theorem residueComapResidue_surjective : Function.Surjective (residueComapResidu
   intro u
   obtain ⟨a, ha⟩ := residue_surjective (u : ResidueField A)
   exact ⟨⟨a, coe_mem_comapResidue_iff.mpr (ha ▸ u.property)⟩, Subtype.ext ha⟩
+
+/-- An element of the composite has nonzero residue in `U` exactly when it is a unit in
+the coarser ring `A`. -/
+theorem residueComapResidue_ne_zero_iff_isUnit (a : A.comapResidue U) :
+    residueComapResidue U a ≠ 0 ↔ IsUnit (inclusion _ A comapResidue_le a) := by
+  rw [← Subtype.val_injective.ne_iff, coe_residueComapResidue_apply]
+  exact residue_ne_zero_iff_isUnit _
 
 /-- An element of the composite whose residue in `κ(A)` is a unit of `U` is a unit of the
 composite, so `isUnit_map_iff` characterizes the units of the composite through their residues. -/
@@ -84,5 +96,38 @@ theorem comapResidue_comapResidue (R : ValuationSubring (ResidueField U)) :
   simp only [mem_comapResidue_iff, mem_comap, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     residueFieldComapResidueEquiv_residue]
   exact ⟨fun ⟨⟨hxA, hU⟩, hR⟩ ↦ ⟨hxA, hU, hR⟩, fun ⟨hxA, hU, hR⟩ ↦ ⟨⟨hxA, hU⟩, hR⟩⟩
+
+/-- Reduction preserves the quotient cardinality for a principal ideal of the composite
+whose generator is a unit in the coarser ring. -/
+theorem natCard_quotient_span_residueComapResidue
+    {a : A.comapResidue U} (ha : IsUnit (inclusion _ A comapResidue_le a)) :
+    Nat.card (U ⧸ Ideal.span {residueComapResidue U a}) =
+      Nat.card (A.comapResidue U ⧸ Ideal.span {a}) := by
+  have hne := (residueComapResidue_ne_zero_iff_isUnit U a).mpr ha
+  have hmap : (Ideal.span {a}).map (residueComapResidue U) =
+      Ideal.span {residueComapResidue U a} := by rw [Ideal.map_span, Set.image_singleton]
+  have hb := Ideal.quotientMap_bijective_of_map_ne_bot _ (residueComapResidue_surjective U)
+    (hmap.trans_ne (Ideal.span_singleton_eq_bot.not.mpr hne))
+  rw [Nat.card_congr (Equiv.ofBijective _ hb), hmap]
+
+variable (A) {V : ValuationSubring K} (h : V ≤ A)
+
+/-- The induced valuation on the residue field of a coarsening has the same residue
+field cardinality as the original valuation. -/
+@[simp]
+theorem natCard_residueField_mapResidue :
+    Nat.card (ResidueField (A.mapResidue h)) = Nat.card (ResidueField V) := by
+  obtain ⟨U, rfl⟩ := exists_comapResidue_eq h
+  rw [mapResidue_comapResidue, Nat.card_congr (residueFieldComapResidueEquiv U).toEquiv]
+
+/-- Reduction to the residue field of a coarsening preserves the order of the quotient
+by a natural number that is a unit in the coarser ring. -/
+theorem natCard_quotient_span_natCast_mapResidue {n : ℕ} (hn : IsUnit (n : A)) :
+    Nat.card (A.mapResidue h ⧸ Ideal.span {(n : A.mapResidue h)}) =
+      Nat.card (V ⧸ Ideal.span {(n : V)}) := by
+  obtain ⟨U, rfl⟩ := exists_comapResidue_eq h
+  rw [mapResidue_comapResidue, ← map_natCast (residueComapResidue U)]
+  apply natCard_quotient_span_residueComapResidue
+  simpa only [map_natCast] using hn
 
 end ValuationSubring

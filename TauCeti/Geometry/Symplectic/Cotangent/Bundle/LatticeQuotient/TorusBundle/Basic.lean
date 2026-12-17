@@ -542,27 +542,24 @@ omit [FiniteDimensional ℝ E] in
 /-- The quotient map `T*B → T*B/Λ` has smooth local deck transformations: two covectors with the
 same class differ by an integer combination of a lattice frame near the first, and the translation
 by that combination is smooth and commutes with the quotient map nearby. -/
-private theorem exists_contMDiffAt_eq_and_eventuallyEq {z w : CotangentBundle I B}
-    (h : mk hΛ z = mk hΛ w) :
-    ∃ φ : CotangentBundle I B → CotangentBundle I B,
-      ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ φ z ∧ φ z = w ∧
-        mk hΛ ∘ φ =ᶠ[𝓝 z] mk hΛ := by
+private theorem contMDiffTransitions_mk :
+    ContMDiffTransitions (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (mk hΛ) := by
+  intro z w h
   have := Fintype.ofFinite ι
   obtain ⟨U, hU, hzU, α, hα⟩ := hΛ z.proj
   obtain ⟨k, hk⟩ := (mk_eq_mk_iff_exists_latticeTranslate hΛ hα hzU).mp h.symm
-  exact ⟨latticeTranslate α k, (latticeTranslate α k).contMDiff.contMDiffAt, hk.symm,
+  exact ⟨latticeTranslate α k, hk.symm, (latticeTranslate α k).contMDiff.contMDiffAt,
     mk_comp_latticeTranslate_eventuallyEq hΛ hα hU hzU k⟩
 
 /-- **`T*B/Λ` is a smooth manifold**, modelled on the model of `T*B`. -/
 instance : IsManifold (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (TorusBundle Λ hΛ) :=
-  (isLocalHomeomorph_mk hΛ).isManifold_chartedSpaceOfRightInverse (mk_out hΛ)
-    fun _ _ h ↦ exists_contMDiffAt_eq_and_eventuallyEq hΛ h
+  (isLocalHomeomorph_mk hΛ).isManifold_of_rightInverse (mk_out hΛ) (contMDiffTransitions_mk hΛ)
 
 /-- The quotient map `T*B → T*B/Λ` is a local diffeomorphism. -/
 theorem isLocalDiffeomorph_mk :
     IsLocalDiffeomorph (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (mk hΛ) :=
   (isLocalHomeomorph_mk hΛ).isLocalDiffeomorph_chartedSpaceOfRightInverse (mk_out hΛ)
-    fun _ _ h ↦ exists_contMDiffAt_eq_and_eventuallyEq hΛ h
+    (contMDiffTransitions_mk hΛ)
 
 /-- The quotient map `T*B → T*B/Λ` is smooth. -/
 theorem contMDiff_mk :

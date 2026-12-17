@@ -202,8 +202,9 @@ private theorem exists_eLpNormWkp_one_ball_le_real (hr : 1 < r) (hr_top : r ≠ 
   -- The particular solution `ξ₀ = ½ Re T (1_K (f + I g))`.
   set ξ₀ : ℂ → ℝ := fun w ↦ (2 : ℝ)⁻¹ *
     (cauchyTransform (K.indicator fun z ↦ (f z : ℂ) + I * g z) w).re
-  have hξ₀K : MemLp ξ₀ r (volume.restrict K) := memLp_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top
-    (by finiteness [hfK.eLpNorm_ne_top, hgK.eLpNorm_ne_top]) (hCpb f g hfK hgK))
+  have hξ₀K : MemLp ξ₀ r (volume.restrict K) :=
+    memLp_of_eLpNormWkp_ne_top (zero_lt_one.trans hr).ne' (ne_top_of_le_ne_top
+      (by finiteness [hfK.eLpNorm_ne_top, hgK.eLpNorm_ne_top]) (hCpb f g hfK hgK))
   have hξ₀w : eLpNormWkp r K 1 ξ₀ ≤ Cp * X := (hCpb f g hfK hgK).trans (by
     gcongr
     refine le_trans ?_ le_self_add
