@@ -35,7 +35,11 @@ of a scheme over `Spec R` acts on its global `p`-forms. As automorphisms compose
 pullback reverses composition, the left action is by inverse pullback,
 `differentialFormsRepresentation R X p g = (g⁻¹)^*`. Its kernel is the group of automorphisms whose
 pullback fixes every global `p`-form (`mem_ker_differentialFormsRepresentation_iff`). For the
-global two-forms on a surface this is the condition defining symplectic automorphisms.
+global two-forms on a surface this is the condition defining symplectic automorphisms. An
+isomorphism `e : X ≅ Y` over `Spec R` intertwines the two representations through the pullback
+equivalence along `e` (`differentialFormsPullbackEquiv`), so conjugation by `e` carries one kernel
+onto the other
+(`map_ker_differentialFormsRepresentation_autMulEquivOfIso`).
 
 On smooth schemes, the canonical line `det Ω_{X/R}` pulls back along any `f` whose cotangent map is
 an isomorphism, such as an open immersion: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`, the pullback comparison
@@ -48,8 +52,11 @@ of determinants followed by the determinant of the cotangent map.
   case `differentialFormsPullbackHom_one`;
 * `TauCeti.AlgebraicGeometry.differentialFormsPullback`: the `R`-linear pullback of global
   `p`-forms, with `differentialFormsPullback_id` and `differentialFormsPullback_comp`;
+* `TauCeti.AlgebraicGeometry.differentialFormsPullbackEquiv`: pullback of global `p`-forms along
+  an isomorphism over `Spec R`, as a linear equivalence;
 * `TauCeti.AlgebraicGeometry.differentialFormsRepresentation`: the representation of the
-  automorphism group of `X` over `Spec R` on global `p`-forms by inverse pullback.
+  automorphism group of `X` over `Spec R` on global `p`-forms by inverse pullback, with
+  `map_ker_differentialFormsRepresentation_autMulEquivOfIso` for its kernel under conjugation;
 * `TauCeti.AlgebraicGeometry.pullbackDetRelativeDifferentialsIso`: the isomorphism
   `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map.
 
@@ -349,6 +356,58 @@ lemma differentialFormsPullback_comp_apply (f : X ⟶ Y) (g : Y ⟶ Z)
       differentialFormsPullback R f p (differentialFormsPullback R g p s) := by
   rw [differentialFormsPullback_comp, LinearMap.comp_apply]
 
+/-- Pullback of global `p`-forms along an isomorphism `e : X ≅ Y` over `Spec R` is a linear
+equivalence `Γ(Y, Ωᵖ_{Y/R}) ≃ₗ[R] Γ(X, Ωᵖ_{X/R})`, with inverse the pullback along `e⁻¹`. -/
+def differentialFormsPullbackEquiv
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ) :
+    Γ(differentialForms R (Y ↘ Spec (.of R)) p, ⊤) ≃ₗ[R]
+      Γ(differentialForms R (X ↘ Spec (.of R)) p, ⊤) :=
+  LinearEquiv.ofLinearMap (differentialFormsPullback R (X := X) (Y := Y) e.hom.left p)
+    (differentialFormsPullback R (X := Y) (Y := X) e.inv.left p)
+    (by
+      rw [← differentialFormsPullback_comp]
+      exact (differentialFormsPullback_congr R (Over.hom_left_inv_left e) p).trans
+        (differentialFormsPullback_id R p))
+    (by
+      rw [← differentialFormsPullback_comp]
+      exact (differentialFormsPullback_congr R (Over.inv_left_hom_left e) p).trans
+        (differentialFormsPullback_id R p))
+
+/-- The linear equivalence `differentialFormsPullbackEquiv R e p` is pullback along `e`. -/
+@[simp]
+lemma toLinearMap_differentialFormsPullbackEquiv
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ) :
+    (differentialFormsPullbackEquiv R e p).toLinearMap =
+      differentialFormsPullback R (X := X) (Y := Y) e.hom.left p :=
+  (rfl)
+
+/-- The inverse of `differentialFormsPullbackEquiv R e p` is pullback along `e⁻¹`. -/
+@[simp]
+lemma toLinearMap_differentialFormsPullbackEquiv_symm
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ) :
+    (differentialFormsPullbackEquiv R e p).symm.toLinearMap =
+      differentialFormsPullback R (X := Y) (Y := X) e.inv.left p :=
+  (rfl)
+
+/-- Applying `differentialFormsPullbackEquiv R e p` to a form is pulling it back along `e`. -/
+@[simp]
+lemma differentialFormsPullbackEquiv_apply
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ)
+    (s : Γ(differentialForms R (Y ↘ Spec (.of R)) p, ⊤)) :
+    differentialFormsPullbackEquiv R e p s =
+      differentialFormsPullback R (X := X) (Y := Y) e.hom.left p s :=
+  (rfl)
+
+/-- Applying the inverse of `differentialFormsPullbackEquiv R e p` to a form is pulling it back
+along `e⁻¹`. -/
+@[simp]
+lemma differentialFormsPullbackEquiv_symm_apply
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ)
+    (s : Γ(differentialForms R (X ↘ Spec (.of R)) p, ⊤)) :
+    (differentialFormsPullbackEquiv R e p).symm s =
+      differentialFormsPullback R (X := Y) (Y := X) e.inv.left p s :=
+  (rfl)
+
 end GlobalSections
 
 section Automorphisms
@@ -391,6 +450,36 @@ theorem mem_ker_differentialFormsRepresentation_iff (p : ℕ)
   rw [← inv_mem_iff, MonoidHom.mem_ker, differentialFormsRepresentation_inv_apply,
     LinearMap.ext_iff]
   simp only [one_apply_eq_self]
+
+variable {X} {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+
+/-- Conjugating an automorphism `g` of `X` by an isomorphism `e : X ≅ Y` over `Spec R` conjugates
+its action on global `p`-forms by the pullback equivalence along `e`: the automorphism
+`e ∘ g ∘ e⁻¹` of `Y` acts as `(e⁻¹)^* ∘ (g⁻¹)^* ∘ e^*`. -/
+theorem differentialFormsRepresentation_autMulEquivOfIso (p : ℕ)
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R)))
+    (g : Aut (Over.mk (X ↘ Spec (.of R)))) :
+    differentialFormsRepresentation R Y p (Aut.autMulEquivOfIso e g) =
+      (differentialFormsPullbackEquiv R e p).symm.conj
+        (differentialFormsRepresentation R X p g) := by
+  simp only [LinearEquiv.conj_apply, LinearEquiv.symm_symm,
+    toLinearMap_differentialFormsPullbackEquiv, toLinearMap_differentialFormsPullbackEquiv_symm,
+    differentialFormsRepresentation_apply]
+  rw [← differentialFormsPullback_comp, ← differentialFormsPullback_comp]
+  exact differentialFormsPullback_congr R (by simp) p
+
+/-- Conjugation by an isomorphism `e : X ≅ Y` over `Spec R` carries the automorphisms of `X` acting
+trivially on global `p`-forms onto those of `Y`. -/
+theorem map_ker_differentialFormsRepresentation_autMulEquivOfIso (p : ℕ)
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) :
+    (differentialFormsRepresentation R X p).ker.map (Aut.autMulEquivOfIso e).toMonoidHom =
+      (differentialFormsRepresentation R Y p).ker := by
+  ext g'
+  obtain ⟨g, rfl⟩ := (Aut.autMulEquivOfIso e).surjective g'
+  rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply, MonoidHom.mem_ker, MonoidHom.mem_ker,
+    differentialFormsRepresentation_autMulEquivOfIso]
+  exact ((differentialFormsPullbackEquiv R e p).symm.conj.injective.eq_iff'
+    (LinearEquiv.conj_id _)).symm
 
 end Automorphisms
 

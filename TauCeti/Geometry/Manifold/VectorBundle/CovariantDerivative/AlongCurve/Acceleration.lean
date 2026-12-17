@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Chart
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
 # The covariant acceleration of a curve
@@ -42,7 +43,9 @@ along-curve derivative.  Under a reparametrization `φ` the acceleration obeys t
 * `CovariantDerivative.accelerationWithin_eq_zero_iff`: the acceleration vanishes exactly when
   `u'' + Γ (u', u')` does in the chart at the current point.
 * `CovariantDerivative.accelerationWithin_comp` and `CovariantDerivative.acceleration_comp`: the
-  chain rule for the acceleration under reparametrization.
+  chain rule for the acceleration under reparametrization, and
+  `CovariantDerivative.accelerationWithin_comp_of_contDiffOn` its form for a `C²` curve and a `C²`
+  change of parameter.
 * `CovariantDerivative.accelerationWithin_congr_covariantDerivative` and
   `CovariantDerivative.acceleration_congr_covariantDerivative`: dependence on the connection only
   through vector fields differentiable at the point.
@@ -299,6 +302,22 @@ theorem accelerationWithin_eq_symmL {x : M} {s : Set 𝕜} {t : 𝕜} (hs : Uniq
       (differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ ht
         (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
     accelerationWithin_def]
+
+/-- **The chain rule for the covariant acceleration of a `C²` curve** under a `C²` change of
+parameter `φ` from `u` into `s`: `D_t (γ ∘ φ)' = φ''(t) γ'(φ t) + φ'(t)² D_t γ'(φ t)`.  This is
+`CovariantDerivative.accelerationWithin_comp` with its differentiability side conditions
+discharged by the `C²` regularity of `γ` and `φ`. -/
+theorem accelerationWithin_comp_of_contDiffOn {φ : 𝕜 → 𝕜} {s u : Set 𝕜} {t : 𝕜}
+    (hs : UniqueDiffOn 𝕜 s) (hγ : ContMDiffOn 𝓘(𝕜, 𝕜) I 2 γ s) (hu : UniqueDiffOn 𝕜 u)
+    (hφ : ContDiffOn 𝕜 2 φ u) (hmaps : MapsTo φ u s) (ht : t ∈ u) :
+    accelerationWithin cov (γ ∘ φ) u t =
+      derivWithin (derivWithin φ u) u t • curveVelocityWithin I γ s (φ t) +
+        derivWithin φ u t ^ 2 • accelerationWithin cov γ s (φ t) :=
+  accelerationWithin_comp cov γ hu ht (hφ.differentiableOn (by norm_num))
+    ((hφ.derivWithin hu (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)).differentiableOn one_ne_zero t ht)
+    hmaps (hγ.mdifferentiableOn (by norm_num))
+    (differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ (hmaps ht)
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ (φ t))))
 
 end Chart
 

@@ -30,7 +30,9 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
 * `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup, containing the value of a
   nonzero `x` exactly when `x, x⁻¹ ∈ S` (`ValuationSubring.mk0_valuation_mem_convexKerMapOfLE_iff`);
   `ValuationSubring.convexKerMapOfLE_eq_bot_iff`, `ValuationSubring.convexKerMapOfLE_eq_top_iff`:
-  it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`.
+  it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`;
+  `ValuationSubring.convexKerMapOfLE_le_convexKerMapOfLE_iff`: these kernels are ordered like the
+  coarsenings.
 * `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
   with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
 * `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
@@ -90,6 +92,14 @@ theorem mem_convexKerMapOfLE {γ : R.ValueGroupˣ} :
     γ ∈ convexKerMapOfLE R S h ↔ R.mapOfLE S h γ = 1 := by
   simp [convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff]
 
+variable {R S} in
+/-- The value of a unit `x` of `K` lies in the kernel of `Γ_R → Γ_S` exactly when `x` is a unit of
+the coarsening `S`. -/
+theorem units_mk0_valuation_mem_convexKerMapOfLE_iff (x : Kˣ) :
+    Units.mk0 (R.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) ∈
+      convexKerMapOfLE R S h ↔ x ∈ S.unitGroup := by
+  rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply, mem_unitGroup_iff]
+
 variable {R S h}
 
 /-- A nonzero `x` has its valuation `|x|` in the kernel of `Γ_R → Γ_S` exactly when `x` and `x⁻¹`
@@ -129,6 +139,17 @@ theorem convexKerMapOfLE_eq_top_iff : convexKerMapOfLE R S h = ⊤ ↔ S = ⊤ :
     ext γ
     obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
     simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0]
+
+/-- The kernels of `Γ_R → Γ_S` and `Γ_R → Γ_T` are ordered like the coarsenings `S` and `T`. -/
+theorem convexKerMapOfLE_le_convexKerMapOfLE_iff {T : ValuationSubring K} (hS : R ≤ S)
+    (hT : R ≤ T) : convexKerMapOfLE R S hS ≤ convexKerMapOfLE R T hT ↔ S ≤ T := by
+  rw [← unitGroup_le_unitGroup]
+  refine ⟨fun h x hx ↦ ?_, fun h γ hγ ↦ ?_⟩
+  · exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT x).mp
+      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS x).mpr hx))
+  · obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT (Units.mk0 x hx0)).mpr
+      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS (Units.mk0 x hx0)).mp hγ))
 
 end MapOfLE
 

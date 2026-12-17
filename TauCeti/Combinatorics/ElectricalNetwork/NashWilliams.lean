@@ -26,6 +26,9 @@ the flow. Applied to the unit current, whose energy is the effective resistance,
 
 ## Main statements
 
+* `TauCeti.ElectricalNetwork.exists_mem_edges_of_cond_pos_start`,
+  `TauCeti.ElectricalNetwork.exists_mem_edges_of_cond_pos_end`: the edges of positive conductance
+  at either terminal form a cutset.
 * `TauCeti.ElectricalNetwork.IsUnitFlow.two_le_sum_sum_abs`: the cut estimate.
 * `TauCeti.ElectricalNetwork.IsUnitFlow.inv_sum_edgeCond_le`: the energy of a unit flow across a
   cutset is at least the inverse of its total conductance.
@@ -49,6 +52,26 @@ namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {N : ElectricalNetwork V} {a z : V}
   {θ : V → V → ℝ} {cut : Finset (Sym2 V)}
+
+omit [Fintype V] [DecidableEq V] in
+/-- The edges of positive conductance at the start form a cutset: a walk from `a` to `z ≠ a`
+contains an edge of every set of unordered pairs that contains each edge of positive conductance
+at `a`. -/
+theorem exists_mem_edges_of_cond_pos_start (h : a ≠ z)
+    (hcut : ∀ y, 0 < N.cond a y → s(a, y) ∈ cut) (p : N.graph.Walk a z) :
+    ∃ e ∈ p.edges, e ∈ cut :=
+  have hp := p.not_nil_of_ne h
+  ⟨_, p.mk_start_snd_mem_edges hp, hcut _ (N.cond_pos_of_adj (p.adj_snd hp))⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- The edges of positive conductance at the end form a cutset: a walk from `a` to `z ≠ a`
+contains an edge of every set of unordered pairs that contains each edge of positive conductance
+at `z`. -/
+theorem exists_mem_edges_of_cond_pos_end (h : a ≠ z)
+    (hcut : ∀ y, 0 < N.cond y z → s(y, z) ∈ cut) (p : N.graph.Walk a z) :
+    ∃ e ∈ p.edges, e ∈ cut :=
+  have hp := p.not_nil_of_ne h
+  ⟨_, p.mk_penultimate_end_mem_edges hp, hcut _ (N.cond_pos_of_adj (p.adj_penultimate hp))⟩
 
 /-- **The cut estimate**: a unit flow from `a` to `z` carries a total current of at least `1`
 across every set of unordered pairs that contains an edge of every walk from `a` to `z`. The sum

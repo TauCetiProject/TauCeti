@@ -70,12 +70,12 @@ theorem backwardReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 
       rw [intervalIntegral.integral_const_mul, ← mul_assoc,
         mul_div_cancel₀ _ hQ.ne']
 
-/-- Parabolic rescaling multiplies the square-time action by `√Q`. -/
-theorem regularizedReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q)
-    (α : ℝ → M) (a b : ℝ) :
-    regularizedReducedAction I (parabolicRescale g t₀ hQ) (Q * (T - t₀))
-      (fun s ↦ α (s / Real.sqrt Q)) (Real.sqrt Q * a) (Real.sqrt Q * b) =
-    Real.sqrt Q * regularizedReducedAction I g T α a b := by
+/-- The square-time density is unchanged after reparametrizing the rescaled curve. -/
+theorem regularizedReducedActionDensity_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q)
+    (α : ℝ → M) (s : ℝ) :
+    regularizedReducedActionDensity (parabolicRescale g t₀ hQ) (Q * (T - t₀))
+      (fun r ↦ α (r / Real.sqrt Q)) (Real.sqrt Q * s) =
+    regularizedReducedActionDensity g T α s := by
   have hroot := Real.sqrt_pos.2 hQ
   have hroot_sq := Real.sq_sqrt hQ.le
   have htime (s : ℝ) : t₀ + (Q * (T - t₀) - (Real.sqrt Q * s) ^ 2) / Q =
@@ -83,21 +83,45 @@ theorem regularizedReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ :
     rw [mul_pow, hroot_sq]
     field_simp [hQ.ne']
     ring
-  rw [regularizedReducedAction_def, ← intervalIntegral.smul_integral_comp_mul_left,
-    smul_eq_mul, regularizedReducedAction_def]
-  congr 1
-  apply intervalIntegral.integral_congr
-  intro s _
   have hpair := (g (T - s ^ 2)).toRiemannianMetric.inner_curveVelocity_comp_div
     α (Real.sqrt Q) (Real.sqrt Q * s)
   simp only [ContMDiffRiemannianMetric.toRiemannianMetric_inner] at hpair
-  simp only [parabolicRescale_inner, scalarCurvature_parabolicRescale, htime,
+  simp only [regularizedReducedActionDensity_def, parabolicRescale_inner,
+    scalarCurvature_parabolicRescale, htime,
     hpair]
   have hparameter := mul_div_cancel_left₀ s hroot.ne'
   rw [hparameter]
   simp only [mul_pow, hroot_sq]
   rw [inv_pow, hroot_sq]
   field_simp [hQ.ne']
+
+/-- A positive parabolic scaling preserves interval integrability of the square-time density
+on a dilated interval. -/
+theorem intervalIntegrable_regularizedReducedActionDensity_parabolicRescale_iff
+    (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q) (α : ℝ → M) (a b : ℝ) :
+    IntervalIntegrable (regularizedReducedActionDensity (parabolicRescale g t₀ hQ)
+      (Q * (T - t₀)) (fun s ↦ α (s / Real.sqrt Q)))
+      volume (Real.sqrt Q * a) (Real.sqrt Q * b) ↔
+    IntervalIntegrable (regularizedReducedActionDensity g T α) volume a b := by
+  have hc := (Real.sqrt_pos.2 hQ).ne'
+  simpa only [mul_div_cancel_left₀ _ hc, regularizedReducedActionDensity_parabolicRescale] using
+    (IntervalIntegrable.comp_mul_left_iff
+      (f := regularizedReducedActionDensity (parabolicRescale g t₀ hQ)
+        (Q * (T - t₀)) (fun s ↦ α (s / Real.sqrt Q)))
+      (a := Real.sqrt Q * a) (b := Real.sqrt Q * b) hc).symm
+
+/-- Parabolic rescaling multiplies the square-time action by `√Q`. -/
+theorem regularizedReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q)
+    (α : ℝ → M) (a b : ℝ) :
+    regularizedReducedAction I (parabolicRescale g t₀ hQ) (Q * (T - t₀))
+      (fun s ↦ α (s / Real.sqrt Q)) (Real.sqrt Q * a) (Real.sqrt Q * b) =
+    Real.sqrt Q * regularizedReducedAction I g T α a b := by
+  rw [regularizedReducedAction_def, ← intervalIntegral.smul_integral_comp_mul_left,
+    smul_eq_mul, regularizedReducedAction_def]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro s _
+  exact regularizedReducedActionDensity_parabolicRescale t₀ T hQ α s
 
 /-- A backward path's action divided by twice the square root of its terminal backward
 time is invariant under parabolic rescaling. -/

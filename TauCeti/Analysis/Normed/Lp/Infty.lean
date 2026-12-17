@@ -65,7 +65,7 @@ variable {ι : Type*}
 theorem infty_coeFn_add_smul_one (v : lp (fun _ : ι ↦ ℝ) ∞) (c : ℝ) :
     ⇑(v + c • 1) = fun i ↦ v i + c := by
   ext i
-  simp only [lp.coeFn_add, lp.coeFn_smul, lp.infty_coeFn_one, Pi.add_apply, Pi.smul_apply,
+  simp only [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_one, Pi.add_apply, Pi.smul_apply,
     Pi.one_apply, smul_eq_mul, mul_one]
 
 /-- The absolute value of each value of a bounded real function is at most its sup norm. -/
@@ -101,14 +101,14 @@ theorem lipschitzWith_of_mono_of_le_add_const {γ : ℝ≥0}
   have key (v w : lp (fun _ : ι ↦ ℝ) ∞) (i : ι) : T v i - T w i ≤ γ * ‖v - w‖ := by
     have hle (j : ι) : v j ≤ (w + ‖v - w‖ • 1 : lp (fun _ : ι ↦ ℝ) ∞) j := by
       have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (v - w) j
-      simp only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs] at h
+      simp only [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs] at h
       rw [infty_coeFn_add_smul_one]
       linarith [le_abs_self (v j - w j)]
     linarith [mono hle i, le_add_const w ‖v - w‖ (norm_nonneg _) i]
   refine LipschitzWith.of_dist_le_mul fun v w ↦ ?_
   rw [dist_eq_norm, dist_eq_norm]
   refine lp.norm_le_of_forall_le (by positivity) fun i ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨key v w i, norm_sub_rev v w ▸ key w v i⟩
 
 open Filter Topology in
@@ -207,7 +207,7 @@ theorem exists_countable_norm_sub_le_of_isSeparable {S : Set (BoundedFn T)} (hS 
     have hsmall : ‖d - d'‖ < ((n : ℝ) + 1)⁻¹ := by
       by_contra hge
       have hle := lp.norm_le_of_forall_le (sub_nonneg.2 (not_lt.1 hge))
-        fun t ↦ (by simpa [P, lp.coeFn_sub, Real.norm_eq_abs] using fun h ↦ hP ⟨t, h⟩ :
+        fun t ↦ (by simpa [P, FunLike.coe_sub, Real.norm_eq_abs] using fun h ↦ hP ⟨t, h⟩ :
           ‖(d - d') t‖ ≤ ‖d - d'‖ - ((n : ℝ) + 1)⁻¹)
       have : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
       linarith
@@ -229,7 +229,7 @@ theorem exists_countable_eNorm_eq_iSup_of_isSeparable {S : Set (BoundedFn T)}
   refine le_antisymm ?_ hge
   -- Both `z` and `0` lie in the set normed by `T₀`, and `|z t| ≤ c` for `t ∈ T₀`.
   have h := hnorm z (Or.inl hz) 0 (Or.inr rfl) c.toReal ENNReal.toReal_nonneg fun t ht ↦ by
-    rw [lp.coeFn_zero, Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ← toReal_eNorm]
+    rw [FunLike.coe_zero, Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ← toReal_eNorm]
     exact ENNReal.toReal_mono hc (le_iSup (fun t : T₀ ↦ ‖z t‖ₑ) ⟨t, ht⟩)
   rw [sub_zero] at h
   rw [← ofReal_norm, ← ENNReal.ofReal_toReal hc]
@@ -269,7 +269,7 @@ noncomputable def iSupAbs (x : κ → BoundedFn ι) : BoundedFn ι :=
 @[simp]
 theorem iSupAbs_apply {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) (i : ι) :
     iSupAbs x i = ⨆ k, |x k i| := by
-  simp only [iSupAbs, hx, ↓reduceDIte]
+  simp only [iSupAbs, hx, ↓reduceDIte, lp.coe_mk]
 
 /-- A family with unbounded norms has coordinatewise supremum of absolute values `0`. -/
 theorem iSupAbs_of_not_bddAbove {x : κ → BoundedFn ι} (hx : ¬BddAbove (range fun k ↦ ‖x k‖)) :
@@ -355,7 +355,7 @@ theorem norm_iSupAbs_sub_iSupAbs_le {x y : κ → BoundedFn ι}
       linarith [abs_sub_abs_le_abs_sub (x k i) (y k i), abs_apply_le_iSupAbs_apply hy k i,
         (lp.infty_abs_apply_sub_le_norm (x k) (y k) i).trans (h k)]
   refine lp.norm_le_of_forall_le hc fun i ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨by linarith [key x y hy h i],
     by linarith [key y x hx (fun k ↦ norm_sub_rev (x k) (y k) ▸ h k) i]⟩
 
@@ -401,7 +401,7 @@ theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
     linarith [abs_sub_abs_le_abs_sub (x j i) (x (k ⟨y, hy⟩) i),
       abs_apply_le_iSupAbs_apply (x := fun j : s ↦ x j) (finite_range _).bddAbove ⟨_, hks⟩ i]
   have hge : iSupAbs (fun j : s ↦ x j) i ≤ iSupAbs x i := iSupAbs_comp_apply_le hb _ i
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
 
 end iSupAbs

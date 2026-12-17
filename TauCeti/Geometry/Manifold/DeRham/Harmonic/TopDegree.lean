@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeZero
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
 # The harmonic projection, Green operator and primitive selector in the top degree
@@ -75,6 +76,8 @@ class of `G φ` is orthogonal to them and is sent by `(d*_w)† d*_w` to the cla
 * `TauCeti.integralTopForm_inner_sub_harmonicProjectionTop_eq_zero`: `φ - H φ` is orthogonal to
   the harmonic forms.
 * `TauCeti.integralTopForm_harmonicProjectionTop`: `∫_M H φ = ∫_M φ`.
+* `TauCeti.coe_harmonicProjectionTop_eq_smul`: on a connected manifold,
+  `H φ = (∫_M φ / ∫_M vol) vol`.
 * `TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionTop`: the Poisson equation `Δβ = φ` is
   solvable exactly when `φ` is exact.
 * `TauCeti.hodgeLaplacian_greenOperatorTop`, `TauCeti.harmonicProjectionTop_greenOperatorTop`,
@@ -577,5 +580,35 @@ theorem toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential
   exact L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential_top o hk _
 
 end L2
+
+/-! ### Connected manifolds -/
+
+section Connected
+
+variable [PreconnectedSpace M]
+
+/-- **The harmonic projection on a connected manifold is the mean value times the volume form**:
+`H φ = (∫_M φ / ∫_M vol) vol`. The harmonic top forms of a connected manifold are the constant
+multiples of the volume form, and `H` preserves integrals. -/
+theorem coe_harmonicProjectionTop_eq_smul
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    (harmonicProjectionTop o rfl φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)).val =
+      (integralTopForm o φ.val / integralTopForm o (riemannianVolumeForm o)) •
+        riemannianVolumeForm o := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact funext fun x ↦ isEmptyElim x
+  obtain ⟨c, hc⟩ := (mem_harmonicForms_top_iff_of_preconnectedSpace o rfl _).1
+    (harmonicProjectionTop o rfl φ).property
+  have h := integralTopForm_harmonicProjectionTop o φ
+  rw [hc, integralTopForm_smul] at h
+  -- A smooth metric is continuous, which is what the positivity of the volume asks for.
+  have : IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+  rw [hc, ← h, mul_div_cancel_right₀ _ (integralTopForm_riemannianVolumeForm_pos o).ne']
+
+end Connected
 
 end TauCeti

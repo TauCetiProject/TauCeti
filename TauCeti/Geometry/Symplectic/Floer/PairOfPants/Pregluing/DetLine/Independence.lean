@@ -458,7 +458,8 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
                 hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ h t := by
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
+    cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have :=
     finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω q hHs hJq hv hvB
   have hQu' := hQu
@@ -473,7 +474,7 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
   have hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), (0 : ℝ) <
       (positiveEndCoord q z).1 →
         (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal)) σ z = 0 :=
-    fun _ ↦ (Lp.coeFn_zero V 2 _).mono fun z hz _ ↦ by rw [zero_apply]; exact hz
+    fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
   have hι₂ : ∀ σ, ∀ᵐ ζ ∂StripSobolev.stripMeasure, ζ.1 < -(0 : ℝ) →
       (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) σ ζ = 0 :=
     fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
@@ -483,8 +484,8 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
     hM hι₁ hι₂ hQ₁ hQ₂ hι₁ hι₂ hQ₁ hQ₂ C₁] with R hR
   intro Q Q' hQ hQ' hQn hQ'n h h'
   obtain ⟨hb, hb', c, hc, hct⟩ := hR _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω q R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω q R hQ')
+    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ)
+    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ')
     (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
   have hA₁ := (rightInverse_of_comp hQ₁).surjective
   have hA₂ := (rightInverse_of_comp hQ₂).surjective

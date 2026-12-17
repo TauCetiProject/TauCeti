@@ -72,6 +72,8 @@ locus is empty, since `|ϖ⁻¹|ᵃ > 1`; in particular a Tate pair has no forma
 ## Main results
 
 * `TauCeti.OlivineSpectrum.continuous_toSpa`: `h` is continuous.
+* `TauCeti.OlivineSpectrum.specializes_of_point_specializes_of_generization_eq`: two points with
+  the same rank-at-most-one component specialize as soon as their images in `Spa(A, A⁺)` do.
 * `TauCeti.OlivineSpectrum.toSpa_surjective`: over a Huber ring, `h` is surjective.
 * `TauCeti.OlivineSpectrum.eq_of_point_eq`: a fibre of `h` contains at most one discrete and at
   most one d-analytic point.
@@ -181,6 +183,25 @@ theorem continuous_iff_isOpen_preimage_localization {X : Type*} [TopologicalSpac
   refine continuous_generateFrom_iff.mpr ?_
   rintro _ (⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩)
   exacts [hU b₁ b₂, hN b₁ b₂]
+
+/-- A point specializes to another with the same rank-at-most-one component as soon as their
+points of `Spa(A, A⁺)` specialize: the classical localizations are pulled back from `Spa(A, A⁺)`
+and the analytic ones only see the rank-at-most-one component. -/
+theorem specializes_of_point_specializes_of_generization_eq {x y : OlivineSpectrum Aplus}
+    (h : x.point ⤳ y.point) (hg : x.generization = y.generization) : x ⤳ y := by
+  rw [specializes_iff_forall_open]
+  intro s hs hy
+  induction hs with
+  | basic s hs =>
+    rcases hs with ⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩
+    · exact h.mem_open (isOpen_basicOpen b₁ b₂) hy
+    · rw [mem_analyticLocalization_iff] at hy ⊢
+      rwa [hg]
+  | univ => trivial
+  | inter s t _ _ hs ht => exact ⟨hs hy.1, ht hy.2⟩
+  | sUnion S _ hS =>
+    obtain ⟨t, ht, hyt⟩ := hy
+    exact ⟨t, ht, hS t ht hyt⟩
 
 /-! ### The projection to the adic spectrum -/
 
