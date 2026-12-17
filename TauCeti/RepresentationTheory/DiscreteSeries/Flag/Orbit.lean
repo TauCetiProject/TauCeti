@@ -218,8 +218,7 @@ theorem coe_mem_openFlagOrbit_one (o : n → ℤ) (y : GL n ℂ) :
     (y : Matrix n n ℂ) ∈ openFlagOrbit 1 o := by
   obtain ⟨U, b, hb, h⟩ := GeneralLinearGroup.exists_mem_blockTriangularGroup_toUnits_mul_eq y o
   have hU : Unitary.toUnits U ∈ Fock.unitaryGroup (1 : n → ℤˣ) := by
-    rw [Fock.unitaryGroup, Fock.signMatrix_eq_diagonal]
-    simp [unitaryGroupOf_one]
+    simp [Fock.unitaryGroup_one]
   exact h ▸ coe_mul_mem_openFlagOrbit hU hb
 
 /-- **The derivative of the unitary factor.** Let `o` be injective and write each `y` of `G B` as

@@ -91,8 +91,8 @@ theorem subgroupCharSum_coeff [DecidablePred (· ∈ H)] (g : G) :
   classical
   simp [subgroupCharSum_def, MonoidAlgebra.coeff_sum, Finsupp.single_apply]
   split_ifs with hg
-  · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq' (⟨g, hg⟩ : H) fun h : H => χ h
-  · simp [fun h : H => ne_of_mem_of_not_mem h.property hg]
+  · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq (⟨g, hg⟩ : H) fun h : H => χ h
+  · simp [fun h : H => (ne_of_mem_of_not_mem h.property hg).symm]
 
 /-- Left multiplication by a member of `H` scales the character sum by `χ` of its inverse. -/
 @[simp]

@@ -222,11 +222,11 @@ theorem lie_rootIntMatrix_inl_inr (i : Fin (n + 1)) :
   rw [LinearMap.toMatrix_apply, Matrix.diagonal_apply]
   simp only [H, kostantCartanOperator_apply_of_isCartanWeightVector _ _ _ _ _
     (isCartanWeightVector_latticeBasis n b) i, map_zsmul, Module.Basis.repr_self,
-    Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    smul_apply, Finsupp.single_apply, smul_eq_mul]
   by_cases h : a = b
   · subst b
     simp only [↓reduceIte, mul_one]
-  · simp only [h, Ne.symm h, ↓reduceIte, mul_zero]
+  · simp only [h, ↓reduceIte, mul_zero]
 
 -- Compute the endpoint identities over ℚ, then restrict to the invariant lattice before
 -- reducing coefficients. In particular no division by two occurs in the value ring.

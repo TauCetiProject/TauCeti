@@ -24,7 +24,9 @@ the disc inside such a circle onto it, and is the identity outside a circle of r
 by a radial clamp which pulls the outside of a circle of radius less than `1/2` onto it, and is the
 identity inside such a circle, carries the inserted pair of pants into the plumbed sphere
 (`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_plumbingMap_mem_plumbedSphere`). These clamps
-turn maps of the plumbed sphere into maps of the two pairs of pants.
+turn maps of the plumbed sphere into maps of the two pairs of pants. The second clamp, composed
+with the plumbing map, is continuous on the whole plane
+(`TauCeti.ThricePuncturedSphere.Puncture.continuous_realChart_radialClamp_plumbingMap`).
 -/
 
 public section
@@ -96,5 +98,20 @@ theorem radialClamp_plumbingMap_mem_plumbedSphere (hq : q ≠ inf) {a b : ℝ}
     exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr
       (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq (radialClamp_ne_of_pos hpc hpos)
         (by rw [hn]; linarith [hg.2]))) (by rw [hn]; linarith)
+
+/-- **The plumbing map followed by the radial clamp of the inserted half is continuous** in the
+real chart. The clamp about the center `c_q` which pulls the outside of the circle `s_q = L/2` onto
+it and is the identity inside the circle `s_q = L/2 + 1` is continuous, its center included. -/
+theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
+    Continuous (TauCeti.Complex.realChart (radialClamp q.endCenter (q.endRadius (L / 2))
+      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) := by
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
+  have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
+  have hψ : Continuous (q.plumbingMap L) :=
+    ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
+  -- the real chart of the clamped plumbing map is a composition of continuous maps
+  exact (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
+    Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦
+      (TauCeti.Complex.realChart_apply _ z).symm
 
 end TauCeti.ThricePuncturedSphere.Puncture

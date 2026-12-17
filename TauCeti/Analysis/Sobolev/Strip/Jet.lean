@@ -40,8 +40,9 @@ over the strip: the Sobolev space with boundary conditions in
 fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
 
 * `TauCeti.StripSobolev.stripMeasure` is Lebesgue measure on `ℝ × [0, 1]`; it is the product of
-  Lebesgue measure on `ℝ` and on `[0, 1]` (`TauCeti.StripSobolev.stripMeasure_eq_prod`), and
-  Lebesgue measure on the bands `ℝ × [0, 1)` and `ℝ × (0, 1)`
+  Lebesgue measure on `ℝ` and on `[0, 1]` (`TauCeti.StripSobolev.stripMeasure_eq_prod`), or on
+  `(0, 1]`, the measure of paths on the segment (`TauCeti.StripSobolev.stripMeasure_eq_prod_Ioc`),
+  and Lebesgue measure on the bands `ℝ × [0, 1)` and `ℝ × (0, 1)`
   (`TauCeti.StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico`,
   `TauCeti.StripSobolev.stripMeasure_eq_restrict_univ_prod_Ioo`).
   A section that is bounded on a box `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ`
@@ -131,6 +132,13 @@ theorem stripMeasure_eq_prod :
     stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
   unfold stripMeasure
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+
+/-- The strip measure is the product of Lebesgue measure on `ℝ` and on `(0, 1]`, the measure of
+paths on the segment: the two differ by the null line `ℝ × {0}`. -/
+theorem stripMeasure_eq_prod_Ioc :
+    stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Ioc (0 : ℝ) 1)) := by
+  rw [stripMeasure_eq_prod, Measure.restrict_congr_set (μ := volume (α := ℝ))
+    (Ioc_ae_eq_Icc (a := (0 : ℝ)) (b := 1)).symm]
 
 /-- The strip measure is Lebesgue measure on the band `ℝ × [0, 1)`: the two differ by the null
 line `ℝ × {1}`. -/
