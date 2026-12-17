@@ -107,8 +107,9 @@ theorem glaubermanStep_apply_of_notMem_fixedPoints {U T : Subgroup S} [(U.subgro
     glaubermanStep U T μ x = 0 :=
   glaubermanStep_apply_of_notMem U T μ (by rwa [FixedPoints.subgroup_subgroupOf hUT])
 
-/-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U` in `C_Γ(U)`, is an
-irreducible character there when it is one of `C_Γ(T)`. -/
+/-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U.subgroupOf T`
+in the fixed subgroup of `U`, viewed as a subgroup of `T` (this is `C_Γ(U)` when `U ≤ T`),
+is an irreducible character there when it is one of `C_Γ(T)`. -/
 theorem _root_.Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters (U T : Subgroup S)
     [(U.subgroupOf T).Normal] {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈

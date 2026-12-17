@@ -54,6 +54,9 @@ complex character that is an integer combination of characters of representation
 
 ## Main results
 
+* `FDRep.exists_character_eq_of_sub_smul_eq_nsmul`: if a character minus a signed irreducible
+  character is `n ≥ 2` times a virtual character, that virtual character is a genuine character.
+
 * `TauCeti.mem_virtualCharacters_iff_exists_eq_character_sub_character`: the virtual characters
   are exactly the differences of two characters, with `TauCeti.exists_eq_character_sub_character`
   its forward direction.
@@ -483,7 +486,7 @@ omit [Invertible (Nat.card G : k)] in
 /-- If a character differs from a signed irreducible character by `n` times a virtual
 character, for `n ≥ 2`, that virtual character is a genuine character. This is the positivity
 argument in Glauberman (1968), Theorem 4 (a), p. 1478. -/
-theorem _root_.FDRep.exists_character_eq_of_sub_sign_eq_nsmul [Finite G] [CharZero k]
+theorem _root_.FDRep.exists_character_eq_of_sub_smul_eq_nsmul [Finite G] [CharZero k]
     (V : FDRep k G) {θ f : G → k} (hθ : θ ∈ irreducibleCharacters k G)
     (hf : f ∈ virtualCharacters k G) {n : ℕ} (hn : 2 ≤ n) (ε : ℤˣ)
     (h : V.character - ((ε : ℤ) : k) • θ = n • f) :

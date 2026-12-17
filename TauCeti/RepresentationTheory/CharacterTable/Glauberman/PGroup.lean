@@ -37,7 +37,7 @@ variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Gro
 
 /-- For a cyclic `p`-group factor `T/(U ∩ T)`, a single inverse-correspondence step restricts to
 the input character up to sign and `p` times a character of `C_Γ(T)`. -/
-theorem glaubermanStep_exists_sub_sign_eq_nsmul_character {U T : Subgroup S} [Finite T]
+theorem glaubermanStep_exists_sub_smul_eq_nsmul_character {U T : Subgroup S} [Finite T]
     [(U.subgroupOf T).Normal] [IsCyclic (T ⧸ U.subgroupOf T)]
     (hA : IsPGroup p (T ⧸ U.subgroupOf T)) (hcop : (Nat.card Γ).Coprime (Nat.card T))
     {μ : Γ → k} (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
@@ -77,7 +77,7 @@ namespace GroupCompositionSeries
 variable [Finite S] (s : GroupCompositionSeries S)
 
 /-- The signed restriction formula at every stage, with a virtual remainder. -/
-private theorem glaubermanStage_exists_sub_sign_eq_nsmul_virtualCharacter
+private theorem glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter
     (hS : IsPGroup p S) (hcop : (Nat.card Γ).Coprime (Nat.card S))
     {θ : FixedPoints.subgroup S Γ → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ))
@@ -92,7 +92,7 @@ private theorem glaubermanStage_exists_sub_sign_eq_nsmul_virtualCharacter
   | cast i ih =>
     have := s.isCyclic_quotient i
     obtain ⟨ε₁, f₁, hf₁, h₁⟩ := ih
-    obtain ⟨ε₀, W, h₀⟩ := glaubermanStep_exists_sub_sign_eq_nsmul_character
+    obtain ⟨ε₀, W, h₀⟩ := glaubermanStep_exists_sub_smul_eq_nsmul_character
       (U := s i.castSucc)
       ((hS.to_subgroup (s i.succ)).to_quotient ((s i.castSucc).subgroupOf (s i.succ)))
       (hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card)
@@ -114,7 +114,8 @@ private theorem glaubermanStage_exists_sub_sign_eq_nsmul_virtualCharacter
       Pi.add_apply, smul_eq_mul, nsmul_eq_mul, zsmul_eq_mul,
       Units.val_mul, Int.cast_mul]
     -- The inclusions of fixed subgroups leave the underlying element of `Γ` unchanged.
-    have hι : ((ι x : FixedPoints.subgroup (s i.succ) Γ) : Γ) = (x : Γ) := rfl
+    have hι : ((ι x : FixedPoints.subgroup (s i.succ) Γ) : Γ) = (x : Γ) :=
+      Subgroup.coe_inclusion hfix x
     rw [hι] at hx₀
     simp only [f₀, Function.comp_apply, Pi.mul_apply, Pi.intCast_apply]
     linear_combination hx₀ + ((ε₀ : ℤ) : k) * hx₁
@@ -123,7 +124,7 @@ private theorem glaubermanStage_exists_sub_sign_eq_nsmul_virtualCharacter
 For any composition series of a finite `p`-group acting coprimely, the restriction of its
 Glauberman lift differs from a signed copy of the input irreducible character by `p` times
 a genuine character. The remainder is allowed to be zero. -/
-theorem glaubermanLift_exists_sub_sign_eq_nsmul_character
+theorem glaubermanLift_exists_sub_smul_eq_nsmul_character
     (hS : IsPGroup p S) (hcop : (Nat.card Γ).Coprime (Nat.card S))
     {θ : FixedPoints.subgroup S Γ → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
@@ -132,7 +133,7 @@ theorem glaubermanLift_exists_sub_sign_eq_nsmul_character
         ((ε : ℤ) : k) • θ = p • W.character := by
   have := hS.isNilpotent
   obtain ⟨ε, f, hf, h⟩ :=
-    s.glaubermanStage_exists_sub_sign_eq_nsmul_virtualCharacter hS hcop hθ 0
+    s.glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter hS hcop hθ 0
   rw [glaubermanStage_zero] at h
   obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
     (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
@@ -140,7 +141,7 @@ theorem glaubermanLift_exists_sub_sign_eq_nsmul_character
   have hR : R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
     simp only [R, FDRep.character_of, Representation.character_comp]
     exact congrArg (fun f : Γ → k ↦ f ∘ (FixedPoints.subgroup S Γ).subtype) hV
-  obtain ⟨W, hW⟩ := R.exists_character_eq_of_sub_sign_eq_nsmul hθ hf
+  obtain ⟨W, hW⟩ := R.exists_character_eq_of_sub_smul_eq_nsmul hθ hf
     (Fact.out : p.Prime).two_le ε (by rw [hR]; exact h)
   exact ⟨ε, W, by rwa [hW]⟩
 
