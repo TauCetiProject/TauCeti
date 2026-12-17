@@ -485,10 +485,10 @@ omit [I.Boundaryless] [T2Space M] in
 /-- **Closed loops from endpoint-periodic fields.**  Let `γ` be a closed curve with
 `hγ1 : γ 1 = γ 0`, and let `V` be a field along `γ` whose values at the endpoints agree after
 transport along `hγ1` (`hVend : hγ1 ▸ V 1 = V 0`).  Then every curve of the exponential variation
-`(s, t) ↦ exp_{γ t}(s • V t)` is a closed loop `F s 0 = F s 1`. -/
+`(s, t) ↦ exp_{γ t}(s • V t)` is a closed loop `F s 1 = F s 0`. -/
 theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ1 : γ 1 = γ 0) (hVend : hγ1 ▸ V 1 = V 0) (s : ℝ) :
-    exponentialVariation I γ V s 0 = exponentialVariation I γ V s 1 := by
+    exponentialVariation I γ V s 1 = exponentialVariation I γ V s 0 := by
   have htot : TotalSpace.mk' E (γ 0) (V 0) = TotalSpace.mk' E (γ 1) (V 1) := by
     rw [← hVend, eqRec_eq_cast]
     exact TotalSpace.mk_cast hγ1 (V 1)
@@ -496,7 +496,7 @@ theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, T
     congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.snd)) htot
   have hexp :=
     congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) hsmul
-  simpa only [exponentialVariation_apply] using hexp
+  simpa only [exponentialVariation_apply] using hexp.symm
 
 /-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
 theorem eventually_forall_unitInterval_smul_mem_expDomain

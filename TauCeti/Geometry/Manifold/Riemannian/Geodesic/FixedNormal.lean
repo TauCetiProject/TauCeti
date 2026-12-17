@@ -82,7 +82,6 @@ theorem exists_parallel_normal_field_of_holonomy
         alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
       H w = hγ1 ▸ P 1) :
     ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
@@ -112,8 +111,7 @@ theorem exists_parallel_normal_field_of_holonomy
     rw [hγ.inner_eq_of_parallel (P := V) (Q := curveVelocity I γ)
       (fun u ↦ (hVpar u).1) (fun u ↦ (hγ.curveVelocity_smooth_parallel u).1)
       (fun u ↦ (hVpar u).2) (fun u ↦ (hγ.curveVelocity_smooth_parallel u).2) t, hV0, hvorth]
-  have hV1 : V 0 ≠ 0 := by rw [hV0]; exact hv0
-  exact ⟨V, hV1, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
+  exact ⟨V, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩
 
 omit [I.Boundaryless] [T2Space M] in
@@ -134,7 +132,6 @@ theorem exists_parallel_normal_field_of_holonomy_even
         alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
       H w = hγ1 ▸ P 1) :
     ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
@@ -167,7 +164,6 @@ theorem exists_parallel_normal_field_of_holonomy_odd
         alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
       H w = hγ1 ▸ P 1) :
     ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
@@ -205,7 +201,6 @@ theorem exists_parallel_normal_field_of_orientable_of_even
     (hvelne : curveVelocity I γ 0 ≠ 0)
     (heven : Even (Module.finrank ℝ E)) :
     ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
@@ -228,7 +223,6 @@ theorem exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one
     (hchar : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
         (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = -1) :
     ∃ V : ∀ t, TangentSpace I (γ t),
-      V 0 ≠ 0 ∧
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧

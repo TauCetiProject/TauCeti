@@ -349,11 +349,10 @@ theorem IsGeodesicCurve.holonomy_det_neg_iff_orientationCharacter_eq_neg_one
     exact Units.ne_zero _
   constructor
   · intro hneg
-    rcases Int.units_eq_one_or
-        (TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
-          (FundamentalGroup.fromPath (.mk (hγ.loopPath hper)))) with h | h
-    · exact absurd (hpos.mpr h) (not_lt.mpr hneg.le)
-    · exact h
+    have hne : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+          (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 :=
+      fun h ↦ absurd (hpos.mpr h) (not_lt.mpr hneg.le)
+    exact Int.units_ne_iff_eq_neg.mp hne
   · intro hchar
     have hnot : ¬ 0 < LinearMap.det
         ((hγ.holonomy hper).toLinearEquiv :
@@ -361,7 +360,7 @@ theorem IsGeodesicCurve.holonomy_det_neg_iff_orientationCharacter_eq_neg_one
       intro hpos'
       have h1 := hpos.mp hpos'
       rw [hchar] at h1
-      exact (neg_units_ne_self (1 : ℤˣ)) h1
+      exact (Int.units_ne_iff_eq_neg.mpr h1.symm) rfl
     exact lt_of_le_of_ne (le_of_not_gt hnot) hdet_ne
 
 

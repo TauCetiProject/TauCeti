@@ -30,7 +30,7 @@ positive. The homotopy and shortest-loop results add closedness and endpoint per
   of the exponential variation `F s` is joined to the loop of `γ` in `C(Circle, M)`, i.e. the
   exponential variation is a free homotopy through closed loops.  This is what turns local length
   minimality in the free homotopy class into the length inequality required by the second variation.
-* `TauCeti.Manifold.false_of_isLocalMin_of_parallel_periodic_normal`: the contradiction for a
+* `TauCeti.Manifold.false_of_isLocalMin_of_parallel_normal`: the contradiction for a
   nonconstant geodesic with a parallel normal field, assuming the exponential variation has a
   local minimum of length at `s = 0`.
 * `TauCeti.Manifold.false_of_freeLoop_length_min`: the contradiction from the shortest-loop
@@ -41,7 +41,7 @@ positive. The homotopy and shortest-loop results add closedness and endpoint per
 
 * `hγ : IsGeodesicCurve I γ` is an all-time geodesic and `hvelne : ∀ t, curveVelocity I γ t ≠ 0`
   is nonconstancy. Closedness `hγ1 : γ 1 = γ 0` and endpoint periodicity `hVend` are used only by
-  the homotopy and free-loop results, not by `false_of_isLocalMin_of_parallel_periodic_normal`.
+  the homotopy and free-loop results, not by `false_of_isLocalMin_of_parallel_normal`.
 * `V : ∀ t, TangentSpace I (γ t)` is a global field along `γ`, smooth to order `3` (order `3` is
   all that the second variation needs; `C^∞` suffices), parallel (`alongCurve ... = 0`), normal to
   the velocity, and nowhere zero. For the homotopy and free-loop results it is additionally
@@ -129,7 +129,7 @@ private lemma homotopicWith_loopOfClosedCurve_exponentialVariation
       (Path.ofLine ((contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).continuousOn)
         (rfl : TauCeti.Manifold.exponentialVariation I γ V s 0 =
           TauCeti.Manifold.exponentialVariation I γ V s 0)
-        (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s).symm).toContinuousMap
+        (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s)).toContinuousMap
       (fun p => p 0 = p 1) := by
   let H : C(unitInterval × unitInterval, M) :=
     ⟨fun p : unitInterval × unitInterval =>
@@ -153,7 +153,7 @@ private lemma homotopicWith_loopOfClosedCurve_exponentialVariation
     change H (u, 0) = H (u, 1)
     rw [hH_apply (u, 0), hH_apply (u, 1)]
     simpa only [exponentialVariation_apply, Set.Icc.coe_zero, Set.Icc.coe_one] using
-      exponentialVariation_apply_eq_of_endpoint hγ1 hVend ((u : ℝ) * s)
+      (exponentialVariation_apply_eq_of_endpoint hγ1 hVend ((u : ℝ) * s)).symm
 
 /-- **The exponential variation is a free homotopy through closed loops.**  Let `γ` be closed
 (`hγ1 : γ 1 = γ 0`), `V` endpoint-periodic (`hVend : hγ1 ▸ V 1 = V 0`) with a `C³` lift, and assume
@@ -172,7 +172,7 @@ theorem joined_loopOfClosedCurve_exponentialVariation
     {s : ℝ} (hs : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t))
     (hs' : ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
       (u * s) • V t ∈ TauCeti.Manifold.expDomain I M (γ t)) :
-    Joined (loopOfClosedCurve γ hγcont hγ1.symm)
+    Joined (loopOfClosedCurve γ hγcont hγ1)
       (loopOfClosedCurve (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
         ((contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).continuousOn)
         (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s)) := by
@@ -180,13 +180,13 @@ theorem joined_loopOfClosedCurve_exponentialVariation
   let p₁ : Path (TauCeti.Manifold.exponentialVariation I γ V s 0)
       (TauCeti.Manifold.exponentialVariation I γ V s 0) :=
     Path.ofLine ((contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).continuousOn) rfl
-      (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s).symm
+      (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s)
   have hHom : p₀.toContinuousMap.HomotopicWith p₁.toContinuousMap (fun p => p 0 = p 1) :=
     homotopicWith_loopOfClosedCurve_exponentialVariation hγcont hγ1 hVend hVsmooth hs hs'
   have hJoined : Joined p₀.toCircle p₁.toCircle :=
     (Path.joined_toCircle_iff_homotopicWith p₀ p₁).mpr hHom
-  have hp₀ : p₀.toCircle = loopOfClosedCurve γ hγcont hγ1.symm :=
-    eq_loopOfClosedCurve_of_eqOn_unitToCircle hγcont hγ1.symm (fun t ↦ by
+  have hp₀ : p₀.toCircle = loopOfClosedCurve γ hγcont hγ1 :=
+    eq_loopOfClosedCurve_of_eqOn_unitToCircle hγcont hγ1 (fun t ↦ by
       simp [p₀])
   have hp₁ : p₁.toCircle =
       loopOfClosedCurve (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
@@ -215,7 +215,7 @@ theorem eventually_joined_exponentialVariation
       ∃ ℓ : C(Circle, M),
         (∀ t : unitInterval, ℓ (TauCeti.unitToCircle t) =
           TauCeti.Manifold.exponentialVariation I γ V s (t : ℝ)) ∧
-        Joined (loopOfClosedCurve γ hγcont hγ1.symm) ℓ := by
+        Joined (loopOfClosedCurve γ hγcont hγ1) ℓ := by
   filter_upwards [eventually_forall_unitInterval_smul_mem_expDomain (γ := γ) (V := V)
     hVsmooth] with s hs
   have hsmul : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
@@ -249,7 +249,7 @@ curvature is positive on every linearly independent pair of tangent vectors (`hK
 exponential variation `F s t = exp_{γ t}(s • V t)` has a local minimum of length at `s = 0`
 (`hmin`), then `False`. The smoothness hypothesis `hVsmooth` is global `C³`; the parallel, normal
 and nonzero hypotheses are global as well. -/
-theorem false_of_isLocalMin_of_parallel_periodic_normal
+theorem false_of_isLocalMin_of_parallel_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
     (hvelne : ∀ t, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
@@ -297,7 +297,7 @@ This is exactly what local length minimality of `γ` in its free homotopy class 
 `eventually_joined_exponentialVariation`, every `F s` (for small `s`) is a closed loop freely
 homotopic to `γ`, so an ambient length minimizer in the free homotopy class cannot be shorter.  The
 present theorem isolates that single length inequality as the only minimality input. -/
-private theorem false_of_length_le_of_parallel_periodic_normal
+private theorem false_of_length_le_of_parallel_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
     (hvelne : ∀ t, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
@@ -310,7 +310,7 @@ private theorem false_of_length_le_of_parallel_periodic_normal
     (hmin : ∀ᶠ s in 𝓝 (0 : ℝ), Manifold.pathELength I γ 0 1 ≤
       Manifold.pathELength I (TauCeti.Manifold.exponentialVariation I γ V s) 0 1) :
     False :=
-  false_of_isLocalMin_of_parallel_periodic_normal hγ hvelne hVsmooth hVpar hVnormal hVne
+  false_of_isLocalMin_of_parallel_normal hγ hvelne hVsmooth hVpar hVnormal hVne
     hK (by
       rw [IsLocalMin, IsMinFilter, TauCeti.Manifold.exponentialVariation_zero]
       exact hmin)
@@ -383,7 +383,7 @@ private lemma eventually_pathELength_le_eVariationOn_exponentialVariation
     (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
     (hmin : ∀ ⦃ℓ : C(Circle, M)⦄,
-      Joined (loopOfClosedCurve γ hγcont hγ1.symm) ℓ →
+      Joined (loopOfClosedCurve γ hγcont hγ1) ℓ →
       Manifold.pathELength I γ 0 1 ≤
         eVariationOn (fun t : unitInterval => ℓ (TauCeti.unitToCircle t)) univ) :
     ∀ᶠ s in 𝓝 (0 : ℝ), Manifold.pathELength I γ 0 1 ≤
@@ -424,13 +424,13 @@ theorem false_of_freeLoop_length_min
     (hK : ∀ x (u v : TangentSpace I x), LinearIndependent ℝ ![u, v] →
       0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor x u v v) u)
     (hmin : ∀ ⦃ℓ : C(Circle, M)⦄,
-      Joined (loopOfClosedCurve γ hγcont hγ1.symm) ℓ →
+      Joined (loopOfClosedCurve γ hγcont hγ1) ℓ →
       Manifold.pathELength I γ 0 1 ≤
         eVariationOn (fun t : unitInterval => ℓ (TauCeti.unitToCircle t)) univ) :
     False := by
   -- For small `s`, `F s` is a closed loop freely homotopic to `γ`, and its total variation
   -- equals its Riemannian path length; `hmin` then gives the path-length inequality.
-  refine false_of_length_le_of_parallel_periodic_normal hγ hvelne hVsmooth
+  refine false_of_length_le_of_parallel_normal hγ hvelne hVsmooth
     hVpar hVnormal hVne hK ?_
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1
       hVend hVsmooth hmin,

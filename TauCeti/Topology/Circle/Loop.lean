@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Loops as maps out of the circle
@@ -245,19 +246,18 @@ variable {M : Type*} [TopologicalSpace M]
 /-- The free loop `C(Circle, M)` represented by a closed curve `γ` on `[0, 1]`.  The circle point
 `unitToCircle t` is sent to `γ t`. -/
 def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1))
-    (hclosed : γ 0 = γ 1) : C(Circle, M) :=
-  (Path.ofLine hcont rfl hclosed.symm).toCircle
+    (hclosed : γ 1 = γ 0) : C(Circle, M) :=
+  (Path.ofLine hcont rfl hclosed).toCircle
 
 /-- The loop `loopOfClosedCurve γ hcont hclosed` sends `unitToCircle t` to `γ t`. -/
 @[simp] theorem loopOfClosedCurve_unitToCircle (γ : ℝ → M)
-    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 0 = γ 1) (t : unitInterval) :
+    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 1 = γ 0) (t : unitInterval) :
     loopOfClosedCurve γ hcont hclosed (unitToCircle t) = γ (t : ℝ) := by
-  simp only [loopOfClosedCurve, Path.toCircle_unitToCircle]
-  rfl
+  simp only [loopOfClosedCurve, Path.toCircle_unitToCircle, Path.ofLine_apply]
 
 /-- A free loop whose values on `unitToCircle` agree with `γ` is the loop of `γ`. -/
 theorem eq_loopOfClosedCurve_of_eqOn_unitToCircle {γ : ℝ → M}
-    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 0 = γ 1)
+    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 1 = γ 0)
     {ℓ : C(Circle, M)} (h : ∀ t : unitInterval, ℓ (unitToCircle t) = γ (t : ℝ)) :
     ℓ = loopOfClosedCurve γ hcont hclosed := by
   apply ContinuousMap.ext_unitToCircle
