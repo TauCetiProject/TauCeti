@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 
 /-!
 # Coefficient uniqueness from a common cusp-tail sum
@@ -46,25 +46,20 @@ theorem UpperHalfPlane.coeff_eq_of_hasSum_qParam_atImInfty {w : ℝ} (hw : 0 < w
   let p := FormalMultilinearSeries.ofScalars ℂ a
   let q := FormalMultilinearSeries.ofScalars ℂ b
   obtain ⟨τ, hτa, hτb⟩ := (ha.and hb).exists
-  have radius_pos {c : ℕ → ℂ}
-      (hc : HasSum (fun n ↦ c n * Function.Periodic.qParam w τ ^ n) (F τ)) :
-      0 < (FormalMultilinearSeries.ofScalars ℂ c).radius := by
-    let z := Function.Periodic.qParam w τ
-    refine lt_of_lt_of_le ?_ ((FormalMultilinearSeries.ofScalars ℂ c).le_radius_of_tendsto
-      (r := ‖z‖₊) (l := 0) ?_)
-    · simpa [z] using
-        eNorm_pos.mpr (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ))
-    · simpa [FormalMultilinearSeries.ofScalars_norm] using
-        hc.summable.tendsto_atTop_zero.norm
-  have hp : 0 < p.radius := radius_pos hτa
-  have hq : 0 < q.radius := radius_pos hτb
+  have hp : 0 < p.radius := FormalMultilinearSeries.ofScalars_radius_pos_of_summable
+    (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)) hτa.summable
+  have hq : 0 < q.radius := FormalMultilinearSeries.ofScalars_radius_pos_of_summable
+    (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)) hτb.summable
   have heq_comp :
       (p.sum ∘ fun τ : ℍ ↦ Function.Periodic.qParam w τ) =ᶠ[atImInfty]
         (q.sum ∘ fun τ : ℍ ↦ Function.Periodic.qParam w τ) := by
     filter_upwards [ha, hb] with τ hτa hτb
-    simpa [p, q, FormalMultilinearSeries.sum,
-      FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, mul_comm] using
-      hτa.tsum_eq.trans hτb.tsum_eq.symm
+    change FormalMultilinearSeries.ofScalarsSum (E := ℂ) a
+      (Function.Periodic.qParam w τ) = FormalMultilinearSeries.ofScalarsSum (E := ℂ) b
+      (Function.Periodic.qParam w τ)
+    rw [FormalMultilinearSeries.ofScalars_sum_eq,
+      FormalMultilinearSeries.ofScalars_sum_eq]
+    simpa only [smul_eq_mul] using hτa.tsum_eq.trans hτb.tsum_eq.symm
   have heq_ne : p.sum =ᶠ[𝓝[≠] 0] q.sum := by
     rw [← UpperHalfPlane.map_qParam_atImInfty hw]
     simpa only [Filter.EventuallyEq, Filter.eventually_map, Function.comp_apply] using heq_comp
