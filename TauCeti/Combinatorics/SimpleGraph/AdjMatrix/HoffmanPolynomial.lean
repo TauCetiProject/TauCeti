@@ -90,7 +90,7 @@ theorem Connected.ones_eq_aeval_hoffmanPolynomial (hG : G.Connected) {k : ℕ}
   -- So the columns of `Q(A)` are constant, and by symmetry its rows are too.
   have hsymm : (aeval A Q).IsSymm :=
     ((G.isHermitian_adjMatrix ℝ).isSelfAdjoint.aeval Q).isHermitian.isSymm
-  have hconst (u v : V) := hG.eq_of_lapMatrix_mul_eq_zero hsymm hLQ u v x₀ x₀
+  have hconst (u v : V) := hG.preconnected.eq_of_lapMatrix_mul_eq_zero hsymm hLQ u v x₀ x₀
   -- The row sums of `Q(A)` are `Q(k) = 1`.
   have heval : Q.eval (k : ℝ) = 1 := Lagrange.eval_basis_self (Set.injOn_id _) hkS
   have hsum : (aeval A Q *ᵥ 1) x₀ = (Q.eval (k : ℝ) • (1 : V → ℝ)) x₀ :=

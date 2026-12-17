@@ -375,12 +375,12 @@ theorem IsRegularOfDegree.aeval_adjMatrix_mulVec_one [Fintype V] [DecidableEq V]
     aeval (G.adjMatrix R) p *ᵥ 1 = p.eval (d : R) • 1 := by
   refine p.induction_on ?_ ?_ ?_
   · intro a
-    rw [aeval_C, Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec, eval_C]
+    simp [Algebra.algebraMap_eq_smul_one, smul_mulVec]
   · intro p q hp hq
-    rw [map_add, add_mulVec, hp, hq, eval_add, add_smul]
+    simp [add_mulVec, hp, hq, add_smul]
   · intro n a ih
-    rw [pow_succ, ← mul_assoc, eval_mul, eval_X, map_mul, aeval_X, ← mulVec_mulVec,
-      hd.adjMatrix_mulVec_one, mulVec_smul, ih, smul_smul, mul_comm (d : R)]
+    rw [pow_succ', mul_left_comm, map_mul, ← mulVec_mulVec, ih]
+    simp [mulVec_smul, hd.adjMatrix_mulVec_one, smul_smul, mul_comm (d : R)]
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
