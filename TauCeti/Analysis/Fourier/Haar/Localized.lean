@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.Reciprocal
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Localized
-import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Real.Pi.Bounds
 
 /-!
 # Removing the even Haar cutoff on a frequency band
@@ -30,10 +30,6 @@ open MeasureTheory Set
 open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
-
-/-- The numerical bound `π ^ 2 / 4 + π ≤ 9`. -/
-theorem pi_sq_div_four_add_pi_le_nine : Real.pi ^ 2 / 4 + Real.pi ≤ 9 := by
-  nlinarith [Real.pi_pos, Real.pi_lt_d2]
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {C : ℝ≥0}
@@ -61,7 +57,7 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
   apply hb.mono
   apply mul_le_mul_of_nonneg_right (α := ℝ≥0) _ (by positivity)
   have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
-    nlinarith only [pi_sq_div_four_add_pi_le_nine]
+    nlinarith only [Real.pi_sq_div_four_add_pi_le_nine]
   dsimp only [M, K]
   exact_mod_cast hnum
 

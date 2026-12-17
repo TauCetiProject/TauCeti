@@ -150,7 +150,7 @@ common randomized bound. On a reference interval the cost is the right endpoint 
 integral of the derivative norm, multiplied by the Hilbert multiplier constant.
 The intervals may overlap and the dilations may have either sign. The estimate holds on the
 full inverse Fourier core for every `1 ≤ p ≤ ∞`. -/
-theorem FourierMultiplierBound.randomized_localized_affine
+theorem FourierMultiplierBound.randomized_localized_affine_le
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
@@ -163,18 +163,14 @@ theorem FourierMultiplierBound.randomized_localized_affine
       𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X)
         ((ξ - u i) / r i)) (g i ξ)) z.1) p
       (volume.prod (Measure.pi fun _ : ι ↦ ν)) ≤
-      ((‖φ b‖₊ + ⟨∫ t in Icc a b, ‖deriv φ t‖,
-        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C : ℝ≥0) *
+      ((‖φ b‖₊ + NNReal.mk (∫ t in Icc a b, ‖deriv φ t‖)
+        (integral_nonneg fun _ ↦ norm_nonneg _)) * C : ℝ≥0) *
         eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
   classical
   by_cases hab : a ≤ b
   swap
   · simp [Ioo_eq_empty_of_le (le_of_not_ge hab), Real.fourierInv_eq]
-  set D : ℝ≥0 := ⟨∫ t in Icc a b, ‖deriv φ t‖, integral_nonneg fun _ ↦ norm_nonneg _⟩
-    with hD_def
-  have hD_coe : (D : ℝ) = ∫ t in Icc a b, ‖deriv φ t‖ :=
-    congrArg (fun r : ℝ≥0 ↦ (r : ℝ)) hD_def
   let A (i : ι) (t : ℝ) := if 0 < r i then u i + r i * a else u i + r i * t
   let B (i : ι) (t : ℝ) := if 0 < r i then u i + r i * t else u i + r i * a
   let F (z : ℝ × (ι → Circle)) :=
@@ -198,24 +194,25 @@ theorem FourierMultiplierBound.randomized_localized_affine
   rw [heq]
   refine (eLpNorm_sub_le hp).trans ?_
   rw [eLpNorm_const_smul]
-  have hmass : (∫⁻ t in Icc a b, (‖deriv φ t‖₊ : ℝ≥0∞)) = (D : ℝ≥0∞) := by
-    simp only [← eNorm_eq_nnNorm]
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi, ← hD_coe, ENNReal.ofReal_coe_nnreal]
-  rw [hmass] at hG
+  simp only [← eNorm_eq_nnNorm] at hG
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hi] at hG
   calc
     _ ≤ ‖φ b‖ₑ * (C * eLpNorm
           (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ : ι ↦ ν))) +
-        (C : ℝ≥0∞) * D * eLpNorm
+        (C : ℝ≥0∞) * ENNReal.ofReal (∫ t in Icc a b, ‖deriv φ t‖) * eLpNorm
           (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
       exact add_le_add (mul_le_mul' le_rfl hF) hG
-    _ = _ := by simp only [eNorm_eq_nnNorm, ENNReal.coe_mul, ENNReal.coe_add]; ring
+    _ = _ := by
+      simp only [eNorm_eq_nnNorm, ENNReal.coe_mul, ENNReal.coe_add, ENNReal.ofReal,
+        Real.toNNReal_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+      ring
 
 /-- A uniform derivative bound gives the interval length times that bound in the randomized
 estimate for independently translated and dilated scalar cutoffs. The intervals may overlap
 and the nonzero dilations may have either sign. -/
-theorem FourierMultiplierBound.randomized_localized_affine_le
+theorem FourierMultiplierBound.randomized_localized_affine_le_of_deriv_le
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
@@ -231,19 +228,12 @@ theorem FourierMultiplierBound.randomized_localized_affine_le
       ((M + Real.toNNReal (b - a) * K) * C : ℝ≥0) *
         eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
-  have hi : IntegrableOn (deriv φ) (Icc a b) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
-      (ae_restrict_of_forall_mem measurableSet_Icc hK)
-  refine (h.randomized_localized_affine hp hφ hd hi u r hr g hg hgp).trans ?_
+  have hi := integrableOn_deriv_of_norm_le hK
+  refine (h.randomized_localized_affine_le hp hφ hd hi u r hr g hg hgp).trans ?_
   gcongr
-  apply add_le_add
   · exact_mod_cast hM
-  · have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
-        (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
-    have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
-    have hbound : (∫ t in Icc a b, ‖deriv φ t‖) ≤ Real.toNNReal (b - a) * K := by
-      simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
-        Real.coe_toNNReal', max_eq_left (sub_nonneg.mpr hab), mul_comm] using hb
+  · have hbound := setIntegral_norm_deriv_le hK
+    rw [Real.toNNReal_of_nonneg (sub_nonneg.mpr hab)] at hbound ⊢
     exact_mod_cast hbound
 
 end TauCeti

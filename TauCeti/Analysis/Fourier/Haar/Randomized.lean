@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.Localized
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Averaging
+import TauCeti.Analysis.Real.Pi.Bounds
 
 /-!
 # Randomized reciprocal Haar cutoffs
@@ -59,7 +60,8 @@ theorem FourierMultiplierBound.randomized_localized_inv_fourier_shiftCorrelation
   let K : ℝ≥0 := NNReal.mk (2 * Real.pi) (by positivity)
   have hd {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2 : ℝ) 1) :=
     differentiableAt_inv_fourier_shiftCorrelation_haarStep hξ
-  have hb := h.randomized_localized_affine_le (ν := ν) hp (by norm_num : (1 / 2 : ℝ) ≤ 1)
+  have hb := h.randomized_localized_affine_le_of_deriv_le (ν := ν) hp
+    (by norm_num : (1 / 2 : ℝ) ≤ 1)
     (fun ξ hξ ↦ (hd hξ).continuousAt.continuousWithinAt)
     (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ))
     (M := M) (K := K) (norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num))
@@ -69,6 +71,6 @@ theorem FourierMultiplierBound.randomized_localized_inv_fourier_shiftCorrelation
   rw [← NNReal.coe_le_coe]
   push_cast [M, K]
   norm_num
-  nlinarith only [pi_sq_div_four_add_pi_le_nine]
+  nlinarith only [Real.pi_sq_div_four_add_pi_le_nine]
 
 end TauCeti

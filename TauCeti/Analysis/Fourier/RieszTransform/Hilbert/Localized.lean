@@ -86,6 +86,24 @@ theorem indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol
       grind
     simp [intervalProjectionSymbol_apply, hout]
 
+/-- A uniformly bounded derivative is integrable on a bounded closed interval. -/
+theorem integrableOn_deriv_of_norm_le {K : ℝ≥0}
+    (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
+    IntegrableOn (deriv φ) (Icc a b) :=
+  Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
+    (ae_restrict_of_forall_mem measurableSet_Icc hK)
+
+/-- The integral of the derivative norm is at most the interval length times a uniform
+bound on the derivative. The positive part of the length also covers empty intervals. -/
+theorem setIntegral_norm_deriv_le {K : ℝ≥0}
+    (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
+    (∫ t in Icc a b, ‖deriv φ t‖) ≤ Real.toNNReal (b - a) * K := by
+  have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
+    (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
+  have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
+  simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
+    Real.coe_toNNReal', mul_comm] using hb
+
 variable {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- Uniform interval-projection bounds control an interval-localized scalar symbol by its
@@ -98,21 +116,21 @@ theorem FourierMultiplierBound.localized
     FourierMultiplierBound p
       ((Ioo a b).indicator (fun ξ ↦ φ ξ • ContinuousLinearMap.id ℂ X))
       ((‖φ b‖₊ + ⟨∫ t in Icc a b, ‖deriv φ t‖, integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
-  set D : ℝ≥0 := ⟨∫ t in Icc a b, ‖deriv φ t‖, integral_nonneg fun _ ↦ norm_nonneg _⟩
-    with hD_def
-  have hD_coe : (D : ℝ) = ∫ t in Icc a b, ‖deriv φ t‖ := by
-    exact congrArg (fun r : ℝ≥0 ↦ (r : ℝ)) hD_def
   have hm : StronglyMeasurable (fun z : ℝ × ℝ ↦
       deriv φ z.1 • intervalProjectionSymbol X a z.1 z.2) := by
     exact ((stronglyMeasurable_deriv φ).comp_measurable measurable_fst).smul
       (stronglyMeasurable_intervalProjectionSymbol_uncurry a)
   have hb (t ξ : ℝ) :=
     norm_smul_intervalProjectionSymbol_le (X := X) (deriv φ t) a t ξ
-  have hD : ∫⁻ t in Icc a b, (‖deriv φ t‖₊ * C : ℝ≥0) ≤ (D * C : ℝ≥0) := by
+  have hD : ∫⁻ t in Icc a b, (‖deriv φ t‖₊ * C : ℝ≥0) ≤
+      (NNReal.mk (∫ t in Icc a b, ‖deriv φ t‖) (integral_nonneg fun _ ↦ norm_nonneg _) * C :
+        ℝ≥0) := by
     simp only [ENNReal.coe_mul]
     rw [lintegral_mul_const' _ _ ENNReal.coe_ne_top]
     simp only [← eNorm_eq_nnNorm]
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi, ← hD_coe, ENNReal.ofReal_coe_nnreal]
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi]
+    simp only [ENNReal.ofReal, Real.toNNReal_of_nonneg
+      (integral_nonneg fun _ ↦ norm_nonneg _), le_refl]
   have hbound := FourierMultiplierBound.integral (μ := volume.restrict (Icc a b)) hp hm
     hi.norm hb (Filter.Eventually.of_forall fun t ↦
       (hI t).smul (deriv φ t)) hD
@@ -136,18 +154,12 @@ theorem FourierMultiplierBound.localized_of_deriv_le
     FourierMultiplierBound p
       ((Ioo a b).indicator (fun ξ ↦ φ ξ • ContinuousLinearMap.id ℂ X))
       ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
-  have hi : IntegrableOn (deriv φ) (Icc a b) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
-      (ae_restrict_of_forall_mem measurableSet_Icc hK)
+  have hi := integrableOn_deriv_of_norm_le hK
   apply (FourierMultiplierBound.localized hI hp hφ hd hi).mono
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   apply add_le_add (by exact_mod_cast hM)
-  have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
-      (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
-  have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
-  have hbound : (∫ t in Icc a b, ‖deriv φ t‖) ≤ (b - a) * K := by
-    simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
-      max_eq_left (sub_nonneg.mpr hab), mul_comm] using hb
+  have hbound := setIntegral_norm_deriv_le hK
+  rw [Real.toNNReal_of_nonneg (sub_nonneg.mpr hab)] at hbound
   exact_mod_cast hbound
 
 end TauCeti
