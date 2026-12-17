@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.ComplexMeasure
+public import TauCeti.Analysis.Fourier.ComplexMeasure.Basic
 public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
