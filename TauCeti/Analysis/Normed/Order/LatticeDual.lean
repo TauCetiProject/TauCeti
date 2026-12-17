@@ -172,37 +172,37 @@ private theorem rkPosPart_apply_le_of_le {f h : LatticeDual E}
 
 /-- The Riesz–Kantorovich lattice operations. At `x ≥ 0` they take the supremum and infimum
 of `f y + g (x - y)` over `0 ≤ y ≤ x`. -/
-noncomputable instance instLattice : Lattice (LatticeDual E) := by
-  exact {
-    sup f g := g + toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
-    le_sup_left f g x hx := by
-      have h := le_rkPosPart_apply (f - g) hx le_rfl
-      simp only [sub_apply] at h
-      simp only [← rkPosPart_eq, add_apply]
-      linarith
-    le_sup_right f g x hx := by
-      simp only [← rkPosPart_eq, add_apply]
-      linarith [rkPosPart_apply_nonneg (f - g) hx]
-    sup_le f g h hf hg x hx := by
-      have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hg)
-        (sub_le_sub_right hf g) hx
-      simp only [sub_apply] at hb
-      simp only [← rkPosPart_eq, add_apply]
-      linarith
-    inf f g := f - toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
-    inf_le_left f g x hx := by
-      simp only [← rkPosPart_eq, sub_apply]
-      linarith [rkPosPart_apply_nonneg (f - g) hx]
-    inf_le_right f g x hx := by
-      have h := le_rkPosPart_apply (f - g) hx le_rfl
-      simp only [← rkPosPart_eq, sub_apply] at h ⊢
-      linarith
-    le_inf h f g hf hg x hx := by
-      have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hf)
-        (sub_le_sub_left hg f) hx
-      simp only [← rkPosPart_eq, sub_apply] at hb ⊢
-      linarith
-  }
+noncomputable instance instLattice : Lattice (LatticeDual E) where
+  -- Public instance data must use the public strong-dual construction. The proof fields
+  -- fold it back to the private abbreviation to reuse the positive-part estimates.
+  sup f g := g + toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
+  le_sup_left f g x hx := by
+    have h := le_rkPosPart_apply (f - g) hx le_rfl
+    simp only [sub_apply] at h
+    simp only [← rkPosPart_eq, add_apply]
+    linarith
+  le_sup_right f g x hx := by
+    simp only [← rkPosPart_eq, add_apply]
+    linarith [rkPosPart_apply_nonneg (f - g) hx]
+  sup_le f g h hf hg x hx := by
+    have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hg)
+      (sub_le_sub_right hf g) hx
+    simp only [sub_apply] at hb
+    simp only [← rkPosPart_eq, add_apply]
+    linarith
+  inf f g := f - toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
+  inf_le_left f g x hx := by
+    simp only [← rkPosPart_eq, sub_apply]
+    linarith [rkPosPart_apply_nonneg (f - g) hx]
+  inf_le_right f g x hx := by
+    have h := le_rkPosPart_apply (f - g) hx le_rfl
+    simp only [← rkPosPart_eq, sub_apply] at h ⊢
+    linarith
+  le_inf h f g hf hg x hx := by
+    have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hf)
+      (sub_le_sub_left hg f) hx
+    simp only [← rkPosPart_eq, sub_apply] at hb ⊢
+    linarith
 
 private theorem sup_eq_add_rkPosPart (f g : LatticeDual E) :
     f ⊔ g = g + rkPosPart (f - g) := rfl
@@ -261,8 +261,8 @@ theorem sup_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
     StrongDual.bddAbove_image_Icc (toStrongDual (f - g)) x
   rw [sup_eq_add_rkPosPart, add_apply, ← posPart_eq_rkPosPart, posPart_apply_eq_sSup _ hx]
   calc
-    _ = sSup ((OrderIso.addLeft (g x)) '' ((⇑(f - g)) '' Icc 0 x)) :=
-      (OrderIso.addLeft (g x)).map_csSup' hn hb
+    _ = sSup ((OrderIso.addLeft (g x)) '' ((⇑(f - g)) '' Icc 0 x)) := by
+      simpa only [OrderIso.addLeft_apply] using (OrderIso.addLeft (g x)).map_csSup' hn hb
     _ = _ := by
       rw [Set.image_image]
       apply congrArg sSup
@@ -278,16 +278,13 @@ theorem inf_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
   have hn := (nonempty_Icc.2 hx).image (⇑(g - f))
   have hb : BddAbove ((⇑(g - f)) '' Icc 0 x) :=
     StrongDual.bddAbove_image_Icc (toStrongDual (g - f)) x
-  let e := OrderIso.subLeft (g x)
-  have he := e.map_csSup' hn hb
-  -- The supremum in the real order dual is the infimum in the real order.
-  change g x - sSup ((⇑(g - f)) '' Icc 0 x) =
-    sInf ((fun y : ℝ ↦ g x - y) '' ((⇑(g - f)) '' Icc 0 x)) at he
-  rw [he, Set.image_image]
+  have he := (OrderIso.addLeft (g x)).map_csInf' hn.neg (bddBelow_neg.mpr hb)
+  rw [csInf_neg hn hb, OrderIso.addLeft_apply] at he
+  rw [sub_eq_add_neg, he, ← Set.image_neg_eq_neg, Set.image_image, Set.image_image]
   apply congrArg sInf
   apply Set.image_congr
   intro y _
-  simp only [sub_apply, map_sub]
+  simp only [OrderIso.addLeft_apply, sub_apply, map_sub]
   ring
 
 /-- The dual modulus is the interval supremum of the signed split evaluations. -/
@@ -299,7 +296,7 @@ theorem abs_apply_of_nonneg (f : LatticeDual E) {x : E} (hx : 0 ≤ x) :
 /-! ### The solid norm -/
 
 /-- `|f y| ≤ |f|(|y|)`. -/
-theorem abs_apply_le (f : LatticeDual E) (y : E) : |f y| ≤ |f| |y| := by
+theorem abs_apply_le_abs_apply_abs (f : LatticeDual E) (y : E) : |f y| ≤ |f| |y| := by
   have hp : ∀ x, 0 ≤ x → f x ≤ |f| x := fun x hx ↦ le_def.1 (le_abs_self f) x hx
   have hn : ∀ x, 0 ≤ x → -f x ≤ |f| x := fun x hx ↦ by
     rw [← neg_apply]
@@ -336,7 +333,7 @@ instance instHasSolidNorm : HasSolidNorm (LatticeDual E) where
   solid f g h := by
     refine (toStrongDual f).opNorm_le_bound (norm_nonneg g) fun y => ?_
     rw [Real.norm_eq_abs, toStrongDual_apply]
-    calc |f y| ≤ |f| |y| := abs_apply_le f y
+    calc |f y| ≤ |f| |y| := abs_apply_le_abs_apply_abs f y
       _ ≤ |g| |y| := le_def.1 h _ (abs_nonneg y)
       _ ≤ ‖g‖ * ‖|y|‖ := abs_apply_le_norm_mul_norm g (abs_nonneg y)
       _ = ‖g‖ * ‖y‖ := by rw [norm_abs_eq_norm]
