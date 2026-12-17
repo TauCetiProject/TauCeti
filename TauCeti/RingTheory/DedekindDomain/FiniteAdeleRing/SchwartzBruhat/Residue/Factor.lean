@@ -32,8 +32,9 @@ namespace TauCeti
 variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Finite ι] {M N : Ideal R} {S T : Set (HeightOneSpectrum R)}
 
-/-- If two sets of places agree at every prime dividing `N`, the residue at the first set
-is the reduction of the residue at the second for every point in both boxes. -/
+/-- Suppose `T` and `S` agree at every prime dividing `N`. For a point in both boxes,
+reducing its residue modulo `M` at `T` to a residue modulo `N` gives its residue at `S`
+modulo `N`. -/
 theorem integralBoxResidue_factor (h : M ≤ N)
     (hST : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → (v ∈ T ↔ v ∈ S))
     {x : ι → FiniteAdeleRing R K} (hx : x ∈ integralBox T) (hxS : x ∈ integralBox S) :
@@ -60,8 +61,8 @@ theorem integralBoxResidueLift_factor (h : M ≤ N)
           (fun _ ↦ 1) := by
   funext x
   have hmem : x ∈ integralBox (S ∪ T) ↔ x ∈ integralBox S ∧ x ∈ integralBox T := by
-    rw [← SetLike.mem_coe, ← coe_integralBox_inter_coe_integralBox]
-    exact Iff.rfl
+    rw [← SetLike.mem_coe, ← coe_integralBox_inter_coe_integralBox, Set.mem_inter_iff,
+      SetLike.mem_coe, SetLike.mem_coe]
   rw [Pi.mul_apply]
   by_cases hx : x ∈ integralBox (S ∪ T)
   · obtain ⟨hxS, hxT⟩ := hmem.mp hx
