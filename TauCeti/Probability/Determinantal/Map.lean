@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Map
 public import TauCeti.Probability.Determinantal.ChangeOfKernel
 public import TauCeti.Probability.Determinantal.Ensemble
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -75,18 +76,6 @@ variable {Ω S T 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
   [TopologicalSpace T] [MeasurableSpace T] [BorelSpace T]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
 
-/-- `MeasurableEquiv.piCongrRight e` applies `e i` in each coordinate `i`. -/
-private theorem coe_measurableEquiv_piCongrRight {ι : Type*} {α β : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)] (e : ∀ i, α i ≃ᵐ β i) :
-    ⇑(MeasurableEquiv.piCongrRight e) = fun x i ↦ e i (x i) :=
-  rfl
-
-/-- The inverse of `MeasurableEquiv.piCongrRight e` applies `(e i).symm` in each coordinate `i`. -/
-private theorem coe_measurableEquiv_piCongrRight_symm {ι : Type*} {α β : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)] (e : ∀ i, α i ≃ᵐ β i) :
-    ⇑(MeasurableEquiv.piCongrRight e).symm = fun x i ↦ (e i).symm (x i) :=
-  rfl
-
 section Homeomorph
 
 omit [RCLike 𝕜] in
@@ -98,7 +87,7 @@ private theorem submatrix_piCongrRight_toMeasurableEquiv {ι : Type*} (e : S ≃
         (MeasurableEquiv.piCongrRight (fun _ ↦ e.toMeasurableEquiv) x) =
       (Matrix.of K).submatrix x x := by
   ext i j
-  simp [coe_measurableEquiv_piCongrRight]
+  simp
 
 /-- **Images of determinantal point processes.** Moving every point of a determinantal point
 process with kernel `K` with respect to `μ` by a homeomorphism `e` gives a determinantal point
@@ -121,7 +110,7 @@ theorem IsDeterminantal.map_homeomorph [SigmaFinite μ] (h : IsDeterminantal P N
   · have hpre : (MeasurableEquiv.piCongrRight fun _ ↦ e.toMeasurableEquiv) ⁻¹'
         univ.pi (fun i ↦ B (c i)) = univ.pi fun i ↦ e ⁻¹' B (c i) := by
       ext x
-      simp [coe_measurableEquiv_piCongrRight]
+      simp
     simp only [PointMeasure.factorialCountMoment_map]
     rw [h.lintegral_factorialCountMoment (fun j ↦ e ⁻¹' B j) c (fun j ↦ e.measurable (hB j))
         (fun j ↦ e.preimage_closure (B j) ▸ e.isCompact_preimage.2 (hBc j))
@@ -242,11 +231,11 @@ theorem map_determinantalEnsemble (μ : Measure E) [SigmaFinite μ] (e : E ≃�
   have hT : MeasurePreserving (MeasurableEquiv.piCongrRight fun _ : ι ↦ e)
       (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ.map e) :=
     measurePreserving_pi _ _ fun _ ↦ e.measurable.measurePreserving μ
-  rw [← coe_measurableEquiv_piCongrRight fun _ : ι ↦ e, determinantalEnsemble_def,
+  rw [← MeasurableEquiv.coe_piCongrRight fun _ : ι ↦ e, determinantalEnsemble_def,
     MeasurableEquiv.map_withDensity, hT.map_eq, determinantalEnsemble_def]
   congr 1
   funext y
-  simp [determinantalDensity_def, coe_measurableEquiv_piCongrRight_symm]
+  simp [determinantalDensity_def]
 
 /-- **Scaling the reference measure of a finite determinantal ensemble.** For a finite `r`, the
 labelled ensemble of `φ` with respect to `r • μ` is the labelled ensemble of the functions
