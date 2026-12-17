@@ -220,9 +220,8 @@ lemma mapPullHom_eq_of_mapPullHom_eq [η.IsLocallyFaithful J] [G.IsPrestack J]
     (h : η.mapPullHom y = η.mapPullHom y') : ψ.mapPullHom y = ψ.mapPullHom y' := by
   obtain ⟨R, hR, h₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y'
     (η.mapPullHom_eq_mapPullHom_iff.1 h)
-  have h₂ : (ψ.app _).toFunctor.map y = (ψ.app _).toFunctor.map y' :=
+  exact ψ.mapPullHom_eq_mapPullHom_iff.2 <|
     IsPrestack.hom_ext hR fun T g hg ↦ by rw [← mapPullHom_map, ← mapPullHom_map, h₁ g hg]
-  rw [mapPullHom_def, mapPullHom_def, h₂]
 
 variable [η.IsLocallyFull J] [η.IsLocallyFaithful J] [G.IsPrestack J] {U : C}
   {M N Q : F.obj (.mk (op U))}
