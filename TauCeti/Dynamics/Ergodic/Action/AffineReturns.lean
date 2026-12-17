@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
 # Simultaneous returns along a normal subgroup
@@ -64,11 +65,15 @@ private theorem affine_change (m : Measure N) [m.IsHaarMeasure] [m.Regular]
     exact Subgroup.mem_top _
   let D := N.normalizerConj ⟨g, hg⟩
   let a := (⟨_, h⟩ : N)
-  refine ⟨fun v ↦ a * D v, (mulEquivHaarChar D : ℝ≥0∞)⁻¹, fun v ↦ ?_, fun S ↦ ?_⟩
-  · simp only [a, D, Subgroup.coe_mul, Subgroup.coe_normalizerConj_apply, Subgroup.coe_inv]
+  refine ⟨(a * ·) ∘ D, (mulEquivHaarChar D : ℝ≥0∞)⁻¹, fun v ↦ ?_, fun S ↦ ?_⟩
+  · simp only [Function.comp_apply, a, D, Subgroup.coe_mul, Subgroup.coe_normalizerConj_apply,
+      Subgroup.coe_inv]
     group
-  · change m (((a * ·) ∘ N.normalizerConj ⟨g, hg⟩) ⁻¹' S) = _
-    rw [Set.preimage_comp, measure_preimage_normalizerConj, measure_preimage_mul]
+  · rw [Set.preimage_comp]
+    have he := mulEquivHaarChar_smul_preimage m (X := (a * ·) ⁻¹' S) D
+    rw [ENNReal.smul_def, smul_eq_mul, measure_preimage_mul] at he
+    rw [← he, ENNReal.inv_mul_cancel_left (by exact_mod_cast (mulEquivHaarChar_pos D).ne')
+      ENNReal.coe_ne_top]
 
 variable [MeasurableSpace X] {μ : Measure X}
 

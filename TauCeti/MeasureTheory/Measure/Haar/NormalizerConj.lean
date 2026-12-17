@@ -33,8 +33,6 @@ dilations, and to compact groups normalising `U`.
 
 ## Main results
 
-* `MeasureTheory.measure_preimage_normalizerConj` gives the measure of the preimage
-  of `S` under conjugation by `t` as `χ(t)⁻¹ * μ S`.
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_mul`: the factor of a conjugation is
   multiplicative in the conjugating element.
 * `MeasureTheory.Measure.exists_forall_mulEquivHaarChar_normalizerConj_le`: the factors by which
@@ -144,22 +142,3 @@ theorem isMulRightInvariant_of_forall_exists_conj_mem (μ : Measure U) [μ.IsHaa
   simp [mul_assoc]
 
 end MeasureTheory.Measure
-
-namespace MeasureTheory
-
-/-- The inverse Haar character gives the measure of the preimage of any set under
-conjugation by a normalizer element. -/
-theorem measure_preimage_normalizerConj {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {N : Subgroup G} [MeasurableSpace N] [BorelSpace N]
-    [LocallyCompactSpace N] (m : Measure N) [m.IsHaarMeasure] [m.Regular]
-    (g : Subgroup.normalizer (N : Set G)) (S : Set N) :
-    m (N.normalizerConj g ⁻¹' S) =
-      (mulEquivHaarChar (N.normalizerConj g) : ℝ≥0∞)⁻¹ * m S := by
-  let D := N.normalizerConj g
-  have he := mulEquivHaarChar_smul_preimage m (X := S) D
-  rw [ENNReal.smul_def, smul_eq_mul] at he
-  rw [← he,
-    ENNReal.inv_mul_cancel_left (by exact_mod_cast (mulEquivHaarChar_pos D).ne')
-    ENNReal.coe_ne_top]
-
-end MeasureTheory
