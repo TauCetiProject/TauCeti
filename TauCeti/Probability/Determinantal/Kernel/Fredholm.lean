@@ -30,9 +30,9 @@ The series uses the values of `K` on the diagonals `xᵢ = xⱼ`, which may be n
 function of the kernel and not of its integral operator on `L²(μ)`. For Lebesgue measure on
 `[0, 1]`, the kernel `1_{x = y}` defines the zero operator, whose determinant is `1`, while each of
 its kernel determinants is `1` almost everywhere and its series is `e⁻¹`. For suitable kernels,
-for instance continuous positive semidefinite kernels on a compact space (by Mercer's theorem),
-the series is the determinant of the trace-class integral operator; that identification is not
-made here.
+for instance continuous positive semidefinite kernels on a compact metric space with a finite
+Borel measure (by Mercer's theorem), the series is the determinant of the trace-class integral
+operator; that identification is not made here.
 
 When `μ` is finite and carried by a set `s` on which `K` is bounded by `c`, Hadamard's inequality
 bounds the `n`-th kernel determinant by `(√n * c) ^ n`, so the `n`-th term of the series has norm
@@ -51,8 +51,8 @@ depends only on the values of the kernel there, and a gauge change `h x * K x y 
 it unchanged. A rank-one kernel `φ x * ψ y` has vanishing kernel determinants of every size
 `n ≥ 2`, and its Fredholm determinant is `1 - ∫ φ ψ dμ` (`TauCeti.fredholmDet_vecMulVec`). For
 `K = λ φ ⊗ conj φ` with `‖φ‖₂ = 1` this is `1 - λ`, which is negative for `λ > 1` and so is the
-void probability of no point process: the kernel of a determinantal point process must be a
-contraction.
+void probability of no point process: if `λ > 1` and `φ` vanishes outside a bounded window, this
+positive semidefinite rank-one kernel is the kernel of no determinantal point process.
 
 ## Main definitions
 
@@ -94,8 +94,8 @@ absolutely when `μ` is finite and `K` is bounded on a set carrying `μ`
 (`TauCeti.hasSum_fredholmDet`); the Fredholm determinant on a set `A` is
 `fredholmDet K (μ.restrict A)`. The series depends on the values of `K` on the diagonals, so it is
 not determined by the integral operator of `K` on `L²(μ)`; for suitable kernels, for instance
-continuous positive semidefinite kernels on a compact space, it is the determinant of that
-operator. -/
+continuous positive semidefinite kernels on a compact metric space with a finite Borel measure, it
+is the determinant of that operator. -/
 def fredholmDet (K : S → S → 𝕜) (μ : Measure S) : 𝕜 :=
   ∑' n : ℕ, (-1) ^ n / n.factorial *
     ∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)
