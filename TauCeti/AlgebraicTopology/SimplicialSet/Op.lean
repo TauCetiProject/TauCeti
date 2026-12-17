@@ -35,7 +35,8 @@ fillings, along the opposite.
 * `SSet.boundary.opIso`, `SSet.boundary.exists_extension_iff_op`: boundary reversal and
   invariance of boundary extension under reversal.
 * `SSet.horn.opIso`, `SSet.horn.exists_extension_iff_op`: horn reversal `(Λ[n, i])ᵒᵖ ≅ Λ[n, i.rev]`,
-  compatible with horn inclusions and edges, and invariance of horn extension under reversal.
+  compatible with horn inclusions, edges and simplices of faces (`SSet.horn.map_ι_comp_opIso_inv`),
+  and invariance of horn extension under reversal.
 * `SSet.Edge.opEquiv`: the edges of `Xᵒᵖ` are the edges of `X` with source and target exchanged,
   compatibly with images along maps (`SSet.Edge.opEquiv_map_edge`).
 * `SSet.Edge.CompStruct.opEquiv`: a `2`-simplex of `X` exhibiting `e₀₂` as a composite of `e₀₁`
@@ -300,6 +301,20 @@ lemma opIso_inv_opFunctor_map_ι (n : ℕ) (i : Fin (n + 1)) :
     (opIso.{u} n i).inv ≫ opFunctor.map Λ[n, i].ι =
       Λ[n, i.rev].ι ≫ (stdSimplex.opIso ⦋n⦌).inv :=
   (rfl)
+
+/-- Inverse horn reversal sends the simplex `f'` of the face `j'` of `Λ[n + 1, i.rev]` to the
+reversal of the simplex `f` of the face `j` of `Λ[n + 1, i]`, provided that the two simplices of
+`Δ[n + 1]` that they span are reverses of each other. -/
+@[reassoc]
+lemma map_ι_comp_opIso_inv {m n : ℕ} {i : Fin (n + 2)} (f f' : ⦋m⦌ ⟶ ⦋n⦌)
+    (j : Fin (n + 2)) (hj : j ≠ i) (j' : Fin (n + 2)) (hj' : j' ≠ i.rev)
+    (h : SimplexCategory.rev.map (f' ≫ SimplexCategory.δ j') = f ≫ SimplexCategory.δ j) :
+    stdSimplex.map f' ≫ horn.ι.{u} i.rev j' hj' ≫ (opIso (n + 1) i).inv =
+      (stdSimplex.opIso ⦋m⦌).inv ≫ opFunctor.map (stdSimplex.map f ≫ horn.ι i j hj) := by
+  apply (cancel_mono (opFunctor.map Λ[n + 1, i].ι)).1
+  simp only [Category.assoc, ← Functor.map_comp, horn.ι_ι, opIso_inv_opFunctor_map_ι,
+    horn.ι_ι_assoc, CosimplicialObject.δ]
+  rw [← Category.assoc, ← Functor.map_comp, stdSimplex.map_comp_opIso_inv, h]
 
 /-- Inverse horn reversal sends the edge of `Λ[n, i.rev]` from `b.rev` to `a.rev` to the edge of
 `Λ[n, i]` from `a` to `b`, read in the opposite simplicial set. -/

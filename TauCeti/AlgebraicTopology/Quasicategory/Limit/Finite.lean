@@ -168,38 +168,6 @@ private lemma isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
   exact h₁.symm.trans ((coslice.isColimit_iff_isColimit_coprod_targets_of_isInitialVertex
     ((isInitialVertex_iff_isTerminalVertex_op _).2 hs) d).trans h₂)
 
-private lemma op_horn₂₀_face_vertex
-    (i : Fin 2) (j : Fin 3) (hj : j ≠ 0) (i' : Fin 2) (j' : Fin 3) (hj' : j' ≠ 2)
-    (h : SimplexCategory.δ i ≫ SimplexCategory.δ j =
-      SimplexCategory.rev.map (SimplexCategory.δ i' ≫ SimplexCategory.δ j')) :
-    (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ i ≫ horn.ι 0 j hj) =
-      stdSimplex.δ i' ≫ horn.ι 2 j' hj' ≫ (horn.opIso 2 0).inv := by
-  -- The reversal of the horn `Λ[2, 0]` is the horn `Λ[2, 2]`, as `(0 : Fin 3).rev = 2`.
-  have hι : (horn.opIso.{u} 2 0).inv ≫ opFunctor.map Λ[2, 0].ι =
-      Λ[2, 2].ι ≫ (stdSimplex.opIso ⦋2⦌).inv :=
-    horn.opIso_inv_opFunctor_map_ι 2 0
-  apply (cancel_mono (opFunctor.map Λ[2, 0].ι)).1
-  simp only [Category.assoc, ← Functor.map_comp, horn.ι_ι, hι, horn.ι_ι_assoc,
-    CosimplicialObject.δ]
-  rw [← Category.assoc, ← Functor.map_comp, stdSimplex.map_comp_opIso_inv, h]
-
-/-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so it carries the two
-targets of the span `Λ[2, 0]` to the two sources of the cospan `Λ[2, 2]`, in swapped order. -/
-private lemma coprodComparison_comp_opFunctor_map_ιTargets :
-    ((coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
-      coprod.map (stdSimplex.opIso ⦋0⦌).inv (stdSimplex.opIso ⦋0⦌).inv ≫
-        coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]) ≫ opFunctor.map horn₂₀.ιTargets =
-      horn₂₂.ιSources ≫ (horn.opIso 2 0).inv := by
-  apply coprod.hom_ext
-  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inl_desc_assoc, coprod.inr_map_assoc,
-      inr_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inr_ιTargets,
-      horn₂₂.inl_ιSources_assoc] using
-        op_horn₂₀_face_vertex 0 1 (by decide) 1 1 (by decide) (by decide)
-  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc, coprod.inl_map_assoc,
-      inl_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inl_ιTargets,
-      horn₂₂.inr_ιSources_assoc] using
-        op_horn₂₀_face_vertex 0 2 (by decide) 1 0 (by decide) (by decide)
-
 /-- If the source `0` of the cospan `q` is a terminal vertex of `C`, then the source of the
 corresponding span `s` in `Cᵒᵖ` is a terminal vertex of `Cᵒᵖᵒᵖ`. -/
 private lemma isTerminalVertex_op_op_of_isTerminalVertex {q : (Λ[2, 2] : SSet.{u}) ⟶ C}
@@ -213,7 +181,8 @@ private lemma isTerminalVertex_op_op_of_isTerminalVertex {q : (Λ[2, 2] : SSet.{
   let v : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁
   have hv : (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map v =
       stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ (horn.opIso 2 0).inv :=
-    op_horn₂₀_face_vertex 1 2 (by decide) 0 1 (by decide) (by decide)
+    (horn.map_ι_comp_opIso_inv (i := 0) (SimplexCategory.δ 1) (SimplexCategory.δ 0)
+      2 (by decide) 1 (by decide) (by decide)).symm
   have hw : (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (v ≫ s) ≫ E.hom =
       stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q := by
     simp only [Functor.map_comp, ← Category.assoc, hv, ← hs]
@@ -242,7 +211,7 @@ theorem isLimit_iff_isLimit_coprod_sources_of_isTerminalVertex
   let k := (coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
     coprod.map e₀.inv e₀.inv ≫ coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]
   have hk : k ≫ opFunctor.map horn₂₀.ιTargets = horn₂₂.ιSources ≫ e.inv :=
-    coprodComparison_comp_opFunctor_map_ιTargets
+    horn₂₂.ιSources_comp_opIso_inv.symm
   let d := (map e.hom E.inv hs).app _ c
   have h := isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
     (isTerminalVertex_op_op_of_isTerminalVertex hs hq) d
