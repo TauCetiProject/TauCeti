@@ -13,7 +13,6 @@ import TauCeti.Topology.VectorBundle.Frame.Periodic
 import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.FiberCast
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Holonomy of a closed geodesic
@@ -30,8 +29,8 @@ determinant is the orientation character of the tangent bundle along the loop
 (`IsGeodesicCurve.holonomy_det_neg_iff_orientationCharacter_eq_neg_one`), computed from the
 monodromy of the parallel frame.
 
-A geodesic velocity is parallel, so the holonomy fixes the velocity when the velocity is periodic
-(`IsGeodesicCurve.holonomy_curveVelocity`).
+A geodesic velocity is parallel, so the holonomy fixes the velocity whenever the endpoint velocity
+lifts agree (`IsGeodesicCurve.holonomy_curveVelocity_of_endpoint`).
 
 ## References
 
@@ -177,14 +176,6 @@ theorem IsGeodesicCurve.holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurv
     hγ.holonomy hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
   have h := hγ.holonomy_apply_eq_parallel hper hγ.curveVelocity_smooth_parallel
   rw [h, hvel]
-
-/-- **The holonomy fixes the velocity** of a periodic geodesic whose velocity is periodic. -/
-theorem IsGeodesicCurve.holonomy_curveVelocity (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
-    (hvel : Function.Periodic (curveVelocity I γ) 1) :
-    hγ.holonomy hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
-  exact hγ.holonomy_curveVelocity_of_endpoint hper
-    (curveVelocity_cast_eq_of_curveVelocityLift_eq hper
-      (curveVelocityLift_eq_of_periodic hper hvel))
 
 /-! ### The loop path and its lift to the orientation cover -/
 

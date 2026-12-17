@@ -13,6 +13,7 @@ public import TauCeti.Topology.MappingSpace.FreeLoop
 public import TauCeti.Topology.Circle.Loop
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Variation
 public import TauCeti.Topology.Homotopy.Homotopic.With
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Second-variation contradiction for a minimizing closed geodesic
@@ -118,11 +119,6 @@ private lemma continuous_exponentialVariation_mul
       (continuous_subtypeVal.comp continuous_snd)
   exact (continuousOn_exponentialVariation_mul hVsmooth hs').comp_continuous hfcont hsub
 
-omit [T2Space M] in
-private lemma pathOfLine_apply {γ : ℝ → M} {x y : M}
-    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (h0 : γ 0 = x) (h1 : γ 1 = y)
-    (t : unitInterval) : (Path.ofLine hcont h0 h1) t = γ (t : ℝ) := rfl
-
 /-- The homotopy `(u, t) ↦ exp_{γ t}((u * s) • V t)` joins the loop of `γ` to the loop of the
 exponential variation `F s`, among loops satisfying the endpoint condition `p 0 = p 1`. -/
 private lemma homotopicWith_loopOfClosedCurve_exponentialVariation
@@ -153,10 +149,10 @@ private lemma homotopicWith_loopOfClosedCurve_exponentialVariation
     prop' := ?_ }⟩
   · intro t
     rw [hH_apply (0, t)]
-    simp [pathOfLine_apply]
+    simp [Path.ofLine_apply]
   · intro t
     rw [hH_apply (1, t)]
-    simp [pathOfLine_apply]
+    simp [Path.ofLine_apply]
   · intro u
     -- The component maps are `H (u, ·)`; expose their endpoint values before rewriting.
     change H (u, 0) = H (u, 1)
@@ -194,17 +190,17 @@ theorem joined_loopOfClosedCurve_exponentialVariation
     homotopicWith_loopOfClosedCurve_exponentialVariation hγcont hγ1 hVend hVsmooth hs hs'
   have hJoined : Joined p₀.toCircle p₁.toCircle :=
     (Path.joined_toCircle_iff_homotopicWith p₀ p₁).mpr hHom
-  have hp₀ : p₀.toCircle = loopOfClosedCurve γ hγcont hγ1.symm := by
-    apply ContinuousMap.ext_unitToCircle
-    intro t
-    simp [p₀, pathOfLine_apply, loopOfClosedCurve_unitToCircle]
+  have hp₀ : p₀.toCircle = loopOfClosedCurve γ hγcont hγ1.symm :=
+    eq_loopOfClosedCurve_of_eqOn_unitToCircle hγcont hγ1.symm (fun t ↦ by
+      simp [p₀])
   have hp₁ : p₁.toCircle =
       loopOfClosedCurve (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
         ((contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).continuousOn)
-        (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s) := by
-    apply ContinuousMap.ext_unitToCircle
-    intro t
-    simp [p₁, pathOfLine_apply, loopOfClosedCurve_unitToCircle]
+        (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s) :=
+    eq_loopOfClosedCurve_of_eqOn_unitToCircle
+      ((contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).continuousOn)
+      (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s) (fun t ↦ by
+        simp [p₁])
   simpa only [hp₀, hp₁] using hJoined
 
 /-- **Eventual free homotopy through closed loops.**  If `γ` is closed and `V` is

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.FixedVector
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Holonomy
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 
@@ -29,17 +30,15 @@ nonzero parallel normal field with matching endpoint values.
   `TauCeti.Manifold.exists_parallel_normal_field_of_holonomy_odd`: the even-dimensional
   orientation-preserving case (`det H > 0`) and the odd-dimensional orientation-reversing case
   (`det H < 0`), stated using only the sign of the determinant.
-* `TauCeti.Manifold.curveVelocityLift_eq_of_periodic` and
-  `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq` (in `MFDeriv/Curve/Lift.lean`):
-  periodic velocity gives equality of the velocity lifts at `0` and `1`, and endpoint matching of
-  the lifts gives endpoint matching of the velocities.
+* `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq` (in
+  `MFDeriv/Curve/Lift.lean`): equality of the velocity lifts at the endpoints gives endpoint
+  matching of the velocities.
 * `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_holonomy_apply_eq`: the parallel-transport
   universal property of the holonomy isometry.
 * `TauCeti.Manifold.exists_parallel_normal_field_of_orientable_of_even` and
   `TauCeti.Manifold.exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one`:
   the concrete closed-geodesic fixed-normal fields in the even-dimensional orientable and
-  odd-dimensional orientation-reversing cases, with endpoint velocity matching; periodic velocity
-  input is converted by `curveVelocityLift_eq_of_periodic`.
+  odd-dimensional orientation-reversing cases, with endpoint velocity matching.
 
 The determinant-sign arguments use `Unitary.det_eq_one_or_eq_neg_one` and
 `Unitary.det_coe_symm_linearIsometryEquiv` from

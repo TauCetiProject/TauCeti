@@ -109,15 +109,6 @@ theorem not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
 
 /-! ### Nontriviality of the free homotopy class -/
 
-/-- The free-loop orientation character of `γ.toCircle` is the tangent orientation character of
-the based homotopy class of `γ`. -/
-lemma freeLoopOrientationCharacter_toCircle_eq_tangentOrientationCharacter {x : M} (γ : Path x x) :
-    TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x) (Fintype.card_fin (Module.finrank ℝ E)) γ.toCircle =
-      tangentOrientationCharacter I x
-        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) := by
-  rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle]
-
 /-- **An orientation-reversing free loop is not freely homotopic to a constant loop.** The free
 loop `f` is not joined in `C(S¹, M)` to any constant loop. -/
 theorem not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one {f : C(Circle, M)}
@@ -147,7 +138,7 @@ theorem not_joined_const_of_tangentOrientationCharacter_eq_neg_one {x : M} (γ :
   have hf : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
       (fun x : M => TangentSpace I x) (Fintype.card_fin (Module.finrank ℝ E))
       γ.toCircle = -1 := by
-    rw [freeLoopOrientationCharacter_toCircle_eq_tangentOrientationCharacter]
+    rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle]
     exact hγ
   exact not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one (I := I) hf y
 

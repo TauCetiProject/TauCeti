@@ -112,15 +112,6 @@ theorem curveVelocityLift_snd (γ : 𝕜 → M) (t : 𝕜) :
     (curveVelocityLift I γ t).snd = curveVelocity I γ t := by
   rw [curveVelocityLift_apply]
 
-/-- A periodic velocity lift at the endpoints, for a geodesic loop with periodic velocity. -/
-theorem curveVelocityLift_eq_of_periodic (hγ1 : γ 1 = γ 0)
-    (hvel : Function.Periodic (curveVelocity I γ) 1) :
-    curveVelocityLift I γ 0 = curveVelocityLift I γ 1 := by
-  rw [curveVelocityLift_apply, curveVelocityLift_apply]
-  have hc : curveVelocity I γ 1 = curveVelocity I γ 0 := hvel.eq
-  apply TotalSpace.ext hγ1.symm
-  exact (heq_of_eq hc).symm
-
 /-- Endpoint velocity matching from equality of the velocity lifts at `0` and `1`. -/
 theorem curveVelocity_cast_eq_of_curveVelocityLift_eq (hper : γ 1 = γ 0)
     (hvel : curveVelocityLift I γ 0 = curveVelocityLift I γ 1) :
