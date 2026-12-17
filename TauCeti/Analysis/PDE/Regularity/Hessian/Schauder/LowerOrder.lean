@@ -41,6 +41,10 @@ No sign condition on `c` is needed for the estimates.
   the Hölder constant of `D²u` and the bounds of `Du` and `D²u` are at most
   `C ([L u]_α + ‖u‖_∞)`, with `C` depending only on `n`, `α`, the ellipticity constants and the
   bounds on the coefficients.
+* The same global estimate normalized by the ellipticity constant,
+  `exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_of_le_mul`: with the
+  Hölder constants and bounds of the coefficients at most `M λ`, the right side is
+  `C ([L u]_α / λ + ‖u‖_∞)` with `C` depending only on `n`, `α`, `M` and a bound for `Λ / λ`.
 
 The file also records bounds for the operator itself on a set: the pointwise bound
 (`TauCeti.PDE.abs_sum_smul_fderiv_fderiv_add_fderiv_add_mul_le`) and the Hölder constant
@@ -364,5 +368,65 @@ theorem
     linarith
   · linarith
   · linarith
+
+/-- **The global Schauder estimate with lower-order terms on the whole space, normalized by the
+ellipticity constant.** Let `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ`
+and every bound `M` there is a constant `C`, depending only on `n`, `α`, `ratio` and `M`, with the
+following property. Let `a` be a matrix-valued coefficient on `ℝ^{n+1}` which is uniformly
+elliptic and bounded with constants `λ ≤ Λ ≤ ratio · λ` (`UniformlyEllipticOn univ a λ Λ`) and
+globally `α`-Hölder entrywise with constant `L`, and let `b` be a vector field and `c` a function,
+both globally `α`-Hölder with constant `L` and bounded by `B`, where `L ≤ M λ` and `B ≤ M λ`. Put
+`𝓛 u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u`. Let `u` be `C²` with `|u| ≤ N`, and with `D²u` globally
+`α`-Hölder (with any constant). If `𝓛 u` is globally `α`-Hölder with constant `K`, then `D²u` is
+globally `α`-Hölder with constant `C (K / λ + N)`, and `‖Du‖` and `‖D²u‖` are bounded by
+`C (K / λ + N)`.
+
+Replacing `(a, b, c)` by `(a / λ, b / λ, c / λ)` divides `𝓛 u` by `λ`, so the estimate is invariant
+under this normalization. Compare
+`exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`,
+whose constant depends on `λ`, `Λ`, `L` and `B` separately. -/
+theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+      {lam Lam : ℝ} {L B : ℝ≥0},
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      (∀ i j, HolderWith L α (fun x => a x i j)) →
+      HolderWith L α b → (∀ x, ‖b x‖ ≤ B) → HolderWith L α c → (∀ x, |c x| ≤ B) →
+      (L : ℝ) ≤ M * lam → (B : ℝ) ≤ M * lam →
+      ∀ {u : E → ℝ} {N K : ℝ≥0}, ContDiff ℝ 2 u → (∀ x, |u x| ≤ N) →
+      MemHolder α (iteratedFDeriv ℝ 2 u) →
+      HolderWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
+          c x * u x) →
+      HolderWith (C * (K / lam + N)).toNNReal α (iteratedFDeriv ℝ 2 u) ∧
+        (∀ x, ‖fderiv ℝ u x‖ ≤ C * (K / lam + N)) ∧
+          ∀ x, ‖iteratedFDeriv ℝ 2 u x‖ ≤ C * (K / lam + N) := by
+  obtain ⟨C, hC⟩ :=
+    exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
+      (n := n) hα hα1 1 ratio M M
+  refine ⟨C, C.coe_nonneg, fun {a b c lam Lam L B} hEll hratio hLa hLb hBb hLc hBc hLM hBM
+    {u N K} hu hN hmem hK => ?_⟩
+  have hlam := hEll.pos
+  have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
+  have hLM' : L * ‖lam⁻¹‖₊ ≤ M := by
+    rw [← NNReal.coe_le_coe]
+    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using hLM)
+  have hB : lam⁻¹ * B ≤ M := (inv_mul_le_iff₀ hlam).2 (by linarith)
+  have hK' := hK.smul lam⁻¹
+  rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK'
+  obtain ⟨h2, h1, h2'⟩ := hC (hEll.inv_smul_of_le_mul hratio)
+    (fun i j => ((hLa i j).smul lam⁻¹).mono hLM') ((hLb.smul lam⁻¹).mono hLM')
+    (fun x => by
+      rw [Pi.smul_apply, norm_smul, hnorm]
+      exact (mul_le_mul_of_nonneg_left (hBb x) (inv_nonneg.2 hlam.le)).trans hB)
+    ((hLc.smul lam⁻¹).mono hLM')
+    (fun x => by
+      rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 hlam)]
+      exact (mul_le_mul_of_nonneg_left (hBc x) (inv_nonneg.2 hlam.le)).trans hB)
+    hu hN hmem hK'
+  have hc : ((C * (K * ‖lam⁻¹‖₊ + N) : ℝ≥0) : ℝ) = C * (K / lam + N) := by
+    simp [abs_of_pos hlam, div_eq_mul_inv]
+  refine ⟨h2.mono ?_, fun x => (h1 x).trans_eq hc, fun x => (h2' x).trans_eq hc⟩
+  rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (hc ▸ NNReal.coe_nonneg _), hc]
 
 end TauCeti.PDE
