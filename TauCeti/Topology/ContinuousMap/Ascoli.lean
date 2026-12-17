@@ -728,8 +728,9 @@ theorem isCompact_setOfPred_lipschitzWith {X Y : Type*} [PseudoEMetricSpace X]
   rw [Subtype.range_coe] at hrange
   exact hrange.of_isClosed_subset hA subset_closure
 
-/-- For maps that are `l n`-Lipschitz with `l n → L`, a subsequence converges in `C(X, M)`.
-No separate bound on the Lipschitz constants is needed: boundedness follows from convergence. -/
+/-- Between compact spaces, maps that are `l n`-Lipschitz with `l n → L` have a subsequence
+converging in `C(X, M)`, along which the constants still tend to `L`. No separate bound on the
+Lipschitz constants is needed: boundedness follows from convergence. -/
 theorem exists_tendsto_subseq_of_lipschitzWith_of_tendsto {X M : Type*} [PseudoEMetricSpace X]
     [CompactSpace X] [PseudoEMetricSpace M] [CompactSpace M] {l : ℕ → ℝ≥0} {L : ℝ≥0}
     (hl_tendsto : Tendsto l atTop (𝓝 L)) {q : ℕ → C(X, M)}

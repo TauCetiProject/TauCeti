@@ -128,7 +128,7 @@ private lemma continuous_homotopyFun {p : C(I, M)} (hfin : eVariationOn p univ <
   have hAcont : Continuous fun z : I × I =>
       (1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
         (z.1 : ℝ) * variationOnFromTo p univ 0 z.2 := by
-    have : Continuous (variationOnFromTo p univ 0) := continuous_variationOnFromTo hfin
+    have : Continuous (variationOnFromTo p univ 0) := continuous_variationOnFromTo_unitInterval hfin
     fun_prop
   have hAmaps : ∀ z : I × I,
       (1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
@@ -141,7 +141,7 @@ private lemma continuous_homotopyFun {p : C(I, M)} (hfin : eVariationOn p univ <
     have ht1 : (t : ℝ) ≤ 1 := unitInterval.le_one t
     have hLnonneg : 0 ≤ (eVariationOn p univ).toReal := ENNReal.toReal_nonneg
     have hvt : variationOnFromTo p univ 0 t ∈ Icc 0 (eVariationOn p univ).toReal :=
-      variationOnFromTo_mem_Icc hfin t
+      variationOnFromTo_unitInterval_mem_Icc hfin t
     have hLt0 : 0 ≤ (eVariationOn p univ).toReal * (t : ℝ) := mul_nonneg hLnonneg ht0
     have hLt1 : (eVariationOn p univ).toReal * (t : ℝ) ≤ (eVariationOn p univ).toReal := by
       nlinarith [hLnonneg, ht0, ht1]
@@ -162,7 +162,7 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
   let L : ℝ := (eVariationOn p univ).toReal
   let v : I → ℝ := variationOnFromTo p univ 0
   have hv0 : v 0 = 0 := variationOnFromTo.self p univ 0
-  have hv1 : v 1 = L := variationOnFromTo_one hfin
+  have hv1 : v 1 = L := variationOnFromTo_unitInterval_one hfin
   let Hfun : I × I → M :=
     fun z => g ((1 - (z.1 : ℝ)) * (L * (z.2 : ℝ)) + (z.1 : ℝ) * v z.2)
   have hHcont : Continuous Hfun := continuous_homotopyFun hfin hgLip

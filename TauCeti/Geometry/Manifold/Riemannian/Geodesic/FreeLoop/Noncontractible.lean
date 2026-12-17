@@ -62,7 +62,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- Without a given metric-space structure, a compact connected non-simply-connected Riemannian
 manifold carries a smooth free loop not freely homotopic to a constant loop; the proof equips the
 manifold with its Riemannian distance. -/
-theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpaceSpace_of_connectedSpace
+theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace_of_connectedSpace
     [ConnectedSpace M] [CompactSpace M] (h : ¬ SimplyConnectedSpace M) :
     ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧
       γ ∉ TauCeti.contractibleLoops M := by
