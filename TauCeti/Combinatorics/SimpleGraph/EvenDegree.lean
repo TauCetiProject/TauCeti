@@ -174,9 +174,7 @@ theorem exists_isCycle_odd_countP_edges_of_forall_even_degree {R : Set (Sym2 V)}
   -- edges, even degrees, and an odd number of edges in `R`, so a cycle of the rest serves.
   have hsub : G.deleteEdges c.edgeSet ≤ G := G.deleteEdges_le _
   have : Finite (G.deleteEdges c.edgeSet).edgeSet := Finite.Set.subset _ (edgeSet_mono hsub)
-  have : (G.deleteEdges c.edgeSet).LocallyFinite := fun v ↦
-    have := Finite.Set.subset _ (neighborSet_mono hsub v)
-    Fintype.ofFinite _
+  have : (G.deleteEdges c.edgeSet).LocallyFinite := .ofLE hsub
   have hcR : (c.edgeSet ∩ R).ncard = c.edges.countP (· ∈ R) := by
     classical
     have : c.edgeSet ∩ R = ↑(c.edges.toFinset.filter (· ∈ R)) := by

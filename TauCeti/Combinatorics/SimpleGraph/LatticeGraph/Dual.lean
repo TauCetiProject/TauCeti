@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Walk.Decomp
 public import Mathlib.Data.Fin.VecNotation
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Combinatorics.SimpleGraph.EvenDegree
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Data.Int.Interval
@@ -451,26 +452,16 @@ and enters `s` equally often. -/
 private theorem even_degree_dualBoundary (s : Set (Fin 2 → ℤ)) (u : Fin 2 → ℤ)
     [Fintype ((dualBoundary s).neighborSet u)] : Even ((dualBoundary s).degree u) := by
   classical
-  -- The neighbours of `u` are among the four points `u ± eᵢ`.
-  let f := Sum.elim (fun i : Fin 2 => u + Pi.single i 1) fun i => u - Pi.single i 1
-  have hN : (dualBoundary s).neighborFinset u =
-      (Finset.univ.filter fun j => (dualBoundary s).Adj u (f j)).image f := by
-    ext y
-    simp only [mem_neighborFinset, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
-      true_and]
-    refine ⟨fun h => ?_, fun ⟨_, hj, hy⟩ => hy ▸ hj⟩
-    obtain ⟨i, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 (dualBoundary_le_latticeGraph s h)
-    exacts [⟨.inl i, h, rfl⟩, ⟨.inr i, h, rfl⟩]
   have h0 : u - Pi.single 0 1 + 1 = u + Pi.single 1 1 := by
     rw [one_eq_single_add_single]
     abel
   have h1 : u - Pi.single 1 1 + 1 = u + Pi.single 0 1 := by
     rw [one_eq_single_add_single]
     abel
-  rw [← card_neighborFinset_eq_degree, hN,
-    Finset.card_image_of_injective _ (injective_sumElim_add_sub_single u), Finset.card_filter,
+  -- The neighbours of `u` are among the four points `u ± eᵢ`.
+  rw [degree_eq_card_filter_of_le_latticeGraph (dualBoundary_le_latticeGraph s), Finset.card_filter,
     Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_two]
-  simp only [f, Sum.elim_inl, Sum.elim_inr, dualBoundary_adj_add_single,
+  simp only [Sum.elim_inl, Sum.elim_inr, dualBoundary_adj_add_single,
     dualBoundary_adj_sub_single, h0, h1]
   by_cases ha : u ∈ s <;> by_cases hb : u + Pi.single 0 1 ∈ s <;>
     by_cases hc : u + 1 ∈ s <;> by_cases hd : u + Pi.single 1 1 ∈ s <;>
@@ -548,9 +539,7 @@ theorem exists_isCycle_surrounds_of_finite (G : SimpleGraph (Fin 2 → ℤ))
   have hle : dualBoundary s ≤ closedDualGraph G := closedDualGraph_anti fun a b hab =>
     (fromRel_adj _ a b).2 ⟨hab.ne, .inl ((G.connectedComponentMk 0).mem_supp_congr_adj hab)⟩
   have : Finite (dualBoundary s).edgeSet := (finite_edgeSet_dualBoundary h).to_subtype
-  have : (dualBoundary s).LocallyFinite := fun v =>
-    have := Finite.Set.subset _ (neighborSet_mono (dualBoundary_le_latticeGraph s) v)
-    Fintype.ofFinite _
+  have : (dualBoundary s).LocallyFinite := .ofLE (dualBoundary_le_latticeGraph s)
   obtain ⟨u, c, hc, hodd⟩ := exists_isCycle_odd_countP_edges_of_forall_even_degree
     (fun v => even_degree_dualBoundary s v)
     (odd_ncard_edgeSet_dualBoundary_inter_rayEdges h (ConnectedComponent.mem_supp_iff _ _ |>.2 rfl))

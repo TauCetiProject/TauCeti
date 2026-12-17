@@ -82,6 +82,15 @@ noncomputable def neighborSetFintypeOfFinite [Finite V] (G : SimpleGraph V) (v :
     Fintype (G.neighborSet v) :=
   Fintype.ofFinite _
 
+/-- A subgraph of a locally finite graph is locally finite: each neighbour set lies in the finite
+neighbour set of the larger graph. This is not an instance, since instance search cannot find the
+hypothesis `H ≤ G`. -/
+@[instance_reducible]
+noncomputable def LocallyFinite.ofLE {H G : SimpleGraph V} (h : H ≤ G) [G.LocallyFinite] :
+    H.LocallyFinite := fun v ↦
+  have := Finite.Set.subset _ (neighborSet_mono h v)
+  Fintype.ofFinite _
+
 /-- The number of common neighbours is the number of vertices adjacent to both endpoints. -/
 theorem card_commonNeighbors_eq_card_filter (G : SimpleGraph V) [Fintype V]
     [DecidableRel G.Adj] (v w : V) :
