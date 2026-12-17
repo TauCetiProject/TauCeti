@@ -211,21 +211,10 @@ variation of its measure. -/
 theorem variation_le_of_fourierMultiplierBound_one (μ : ComplexMeasure V) {C : ℝ≥0}
     (h : TauCeti.FourierMultiplierBound 1 (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ ℂ) C) :
     μ.variation Set.univ ≤ C := by
-  have hdense : DenseRange (SchwartzMap.toZeroAtInftyCLM ℂ V ℂ) := by
-    apply Metric.denseRange_iff.mpr
-    intro f ε hε
-    obtain ⟨g, hg⟩ := (map_continuous f).exists_schwartzMap_norm_sub_le
-      f.zero_at_infty' (half_pos hε)
-    refine ⟨g, lt_of_le_of_lt ?_ (half_lt_self hε)⟩
-    rw [dist_eq_norm]
-    apply (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr
-    intro x
-    simpa only [FunLike.coe_sub, Pi.sub_apply,
-      SchwartzMap.toZeroAtInftyCLM_apply] using hg x
   have hnorm : ‖μ.integralZeroAtInfty‖ ≤ C := by
     apply μ.integralZeroAtInfty.opNorm_le_bound C.coe_nonneg
     intro f
-    refine hdense.induction_on f
+    refine (SchwartzMap.denseRange_toZeroAtInftyCLM ℂ V ℂ).induction_on f
       (isClosed_le (μ.integralZeroAtInfty.continuous.norm)
         (continuous_const.mul continuous_norm)) ?_
     intro g
@@ -249,13 +238,11 @@ theorem fourierMultiplierBound (μ : ComplexMeasure V) {p : ℝ≥0∞} (hp : 1 
     · exact .of_forall fun ξ ↦ by simpa [norm_smul] using μ.norm_fourier_le ξ
     · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
         μ.continuous_fourier.aestronglyMeasurable.smul_const x
-  refine ⟨hm.smul_id, fun {a} ha hap ↦ ?_⟩
+  refine TauCeti.FourierMultiplierBound.of_eLpNorm_le (zero_lt_one.trans_le hp).ne'
+    hm.smul_id fun a ha _ ↦ ?_
   have hb := μ.eLpNorm_fourierInv_smul_le ha hp
   rw [← ENNReal.coe_toNNReal (measure_ne_top μ.variation Set.univ)] at hb
-  have hmem : MemLp (𝓕⁻ (fun ξ ↦ μ.fourier ξ • a ξ)) p volume :=
-    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').mpr
-      (hb.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hap.eLpNorm_lt_top))
-  simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using And.intro hmem hb
+  simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using hb
 
 /-- The L¹ Fourier multiplier norm of a finite complex measure's Fourier–Stieltjes
 transform is exactly its total variation, on every nonzero complex Banach fibre. -/

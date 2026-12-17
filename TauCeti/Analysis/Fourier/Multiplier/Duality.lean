@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.Multiplier.Density
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Adjoint estimates for operator-valued Fourier multipliers
@@ -158,34 +159,28 @@ theorem eLpNorm_fourierInv_scalar_adjoint_fourier_le {p q : ℝ≥0∞}
   have hm : AEStronglyMeasurable m := by
     simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
       smul_eq_mul, mul_one] using (isFourierSymbol_iff.mp h.isFourierSymbol).2 (1 : ℂ)
-  let L : ℂ →L[ℂ] StrongDual ℂ ℂ := toSpanSingleton ℂ (ContinuousLinearMap.id ℂ ℂ)
-  let g := f.postcompCLM L
+  let L := (ContinuousLinearMap.toSpanSingletonLIE ℂ ℂ).toLinearIsometry
+  let g := f.postcompCLM L.toContinuousLinearMap
   obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
   have hb := eLpNorm_fourierInv_precomp_fourier_le (q := q) hp
     (hm.smul_const (ContinuousLinearMap.id ℂ ℂ)) hB
     (fun a ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2) g
   have hin : 𝓕 (g : V → StrongDual ℂ ℂ) = fun ξ ↦ L (𝓕 (f : V → ℂ) ξ) :=
-    funext (L.fourier_comp f.integrable)
+    funext (L.toContinuousLinearMap.fourier_comp f.integrable)
   have heq : (fun ξ ↦ precomp ℂ (m (-ξ) • ContinuousLinearMap.id ℂ ℂ)
       (𝓕 (g : V → StrongDual ℂ ℂ) ξ)) =
       fun ξ ↦ L (m (-ξ) * 𝓕 (f : V → ℂ) ξ) := by
     ext ξ
-    simp [hin, L, mul_comm, mul_left_comm]
+    simp [hin, L, mul_left_comm]
   have hfi : Integrable (𝓕 (f : V → ℂ)) := by
     simpa only [SchwartzMap.fourier_coe] using (𝓕 f).integrable
   have hi : Integrable (fun ξ ↦ m (-ξ) * 𝓕 (f : V → ℂ) ξ) := by
     simpa using h.comp_neg.isFourierSymbol.integrable_apply hfi
-  rw [heq, funext (L.fourierInv_comp hi)] at hb
-  have hnorm (z : ℂ) : ‖L z‖ = ‖z‖ := by simp [L, norm_smul]
-  have hleft := eLpNorm_congr_norm_ae (μ := (volume : Measure V)) (p := q)
-    (L.continuous.comp hi.continuous_fourierInv).aestronglyMeasurable
-    hi.continuous_fourierInv.aestronglyMeasurable
-    (.of_forall fun x ↦ hnorm (𝓕⁻ (fun ξ ↦ m (-ξ) * 𝓕 (f : V → ℂ) ξ) x))
-  have hright := eLpNorm_congr_norm_ae (μ := (volume : Measure V)) (p := q)
-    g.continuous.aestronglyMeasurable f.continuous.aestronglyMeasurable
-    (.of_forall fun x ↦ hnorm (f x))
-  simp only [Function.comp_def] at hleft
-  rw [hleft] at hb
-  simpa only [g, SchwartzMap.postcompCLM_apply, hright] using hb
+  have hFi := funext (L.toContinuousLinearMap.fourierInv_comp hi)
+  simp only [LinearIsometry.coe_toContinuousLinearMap] at hFi
+  have hg : (g : V → StrongDual ℂ ℂ) = fun x ↦ L (f x) :=
+    funext (SchwartzMap.postcompCLM_apply L.toContinuousLinearMap f)
+  rw [heq, hFi, hg, L.eLpNorm_comp, L.eLpNorm_comp] at hb
+  exact hb
 
 end TauCeti
