@@ -37,6 +37,30 @@ open scoped NNReal
 
 namespace Convexity.StdSimplex
 
+/-- The probability mass function with the weights of `p`. -/
+private noncomputable def toPMF {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι) : PMF ι :=
+  PMF.ofFintype (fun i ↦ ENNReal.ofReal (p.weights i)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ p.weights_nonneg i), p.total_of_fintype,
+      ENNReal.ofReal_one])
+
+private theorem toReal_toPMF_apply {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι) (i : ι) :
+    (p.toPMF i).toReal = p.weights i := by
+  rw [toPMF, PMF.ofFintype_apply, ENNReal.toReal_ofReal (p.weights_nonneg i)]
+
+private theorem integral_toMeasure_toPMF {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] (p : StdSimplex ℝ ι) (g : ι → ℝ) :
+    ∫ i, g i ∂p.toPMF.toMeasure = ⇑p.weights ⬝ᵥ g := by
+  rw [PMF.integral_eq_sum, dotProduct]
+  simp only [toReal_toPMF_apply, smul_eq_mul]
+
+private theorem ae_mem_Icc_toPMF {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] (p : StdSimplex ℝ ι) {f : ι → ℝ} {a b : ℝ}
+    (hf : ∀ i ∈ p.weights.support, f i ∈ Set.Icc a b) :
+    ∀ᵐ i ∂p.toPMF.toMeasure, f i ∈ Set.Icc a b := by
+  rw [ae_iff, p.toPMF.toMeasure_apply_eq_zero_iff (Set.toFinite _).measurableSet]
+  refine Set.disjoint_left.2 fun i hi hbad ↦ hbad (hf i ?_)
+  exact Finsupp.mem_support_iff.2 fun hz ↦ (p.toPMF.mem_support_iff i).1 hi (by simp [toPMF, hz])
+
 /-- For weights `p` in the standard simplex and values `f` in `Set.Icc a b` on their support,
 the weighted exponential sum is bounded by the exponential of the weighted mean times `t` plus the
 Hoeffding correction `t ^ 2 * (b - a) ^ 2 / 8`. -/
@@ -46,16 +70,11 @@ theorem sum_weights_mul_exp_le {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι)
       Real.exp (t * (⇑p.weights ⬝ᵥ f) + t ^ 2 * (b - a) ^ 2 / 8) := by
   classical
   let : MeasurableSpace ι := ⊤
-  let q : PMF ι := PMF.ofFintype (fun i ↦ ENNReal.ofReal (p.weights i)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ p.weights_nonneg i), p.total_of_fintype,
-      ENNReal.ofReal_one])
-  have hIntegral (g : ι → ℝ) : ∫ i, g i ∂q.toMeasure = ⇑p.weights ⬝ᵥ g := by
-    rw [q.integral_eq_sum, dotProduct]
-    simp only [q, PMF.ofFintype_apply, ENNReal.toReal_ofReal (p.weights_nonneg _), smul_eq_mul]
-  have hBounded : ∀ᵐ i ∂q.toMeasure, f i ∈ Set.Icc a b := by
-    rw [ae_iff, q.toMeasure_apply_eq_zero_iff MeasurableSpace.measurableSet_top]
-    refine Set.disjoint_left.2 fun i hi hbad ↦ hbad (hf i ?_)
-    exact Finsupp.mem_support_iff.2 fun hz ↦ (q.mem_support_iff i).1 hi (by simp [q, hz])
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  let q : PMF ι := p.toPMF
+  have hIntegral (g : ι → ℝ) : ∫ i, g i ∂q.toMeasure = ⇑p.weights ⬝ᵥ g :=
+    p.integral_toMeasure_toPMF g
+  have hBounded : ∀ᵐ i ∂q.toMeasure, f i ∈ Set.Icc a b := p.ae_mem_Icc_toPMF hf
   have hBound := ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc
     (μ := q.toMeasure) measurable_from_top.aemeasurable hBounded
   have hShift : ProbabilityTheory.mgf f q.toMeasure t =
@@ -134,19 +153,10 @@ theorem sum_filter_prod_weights_le_exp {ι : Type*} [Fintype ι] [DecidableEq ι
   -- Realize the draws as the coordinates of a product of probability measures.
   let (i : ι) : MeasurableSpace (Ω i) := ⊤
   have (i : ι) : MeasurableSingletonClass (Ω i) := ⟨fun _ ↦ trivial⟩
-  let q (i : ι) : PMF (Ω i) := PMF.ofFintype (fun y ↦ ENNReal.ofReal ((p i).weights y)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun y _ ↦ (p i).weights_nonneg y),
-      (p i).total_of_fintype, ENNReal.ofReal_one])
-  have hae (i : ι) : ∀ᵐ y ∂(q i).toMeasure, X i y ∈ Set.Icc (a i) (b i) := by
-    rw [ae_iff, (q i).toMeasure_apply_eq_zero_iff MeasurableSpace.measurableSet_top]
-    refine Set.disjoint_left.2 fun y hy hbad ↦ hbad (hX i y ?_)
-    exact Finsupp.mem_support_iff.2 fun hz ↦ ((q i).mem_support_iff y).1 hy (by simp [q, hz])
-  have htail := measureReal_pi_sum_sub_integral_ge_le_exp (fun i ↦ (q i).toMeasure)
-    (fun i ↦ (measurable_of_countable (X i)).aemeasurable) hae ht
-  have hmean (i : ι) : ∫ y, X i y ∂(q i).toMeasure = ⇑(p i).weights ⬝ᵥ X i := by
-    rw [PMF.integral_eq_sum, dotProduct]
-    simp [q, ENNReal.toReal_ofReal ((p i).weights_nonneg _)]
-  simp only [hmean] at htail
+  have htail := measureReal_pi_sum_sub_integral_ge_le_exp (fun i ↦ (p i).toPMF.toMeasure)
+    (fun i ↦ (measurable_of_countable (X i)).aemeasurable)
+    (fun i ↦ (p i).ae_mem_Icc_toPMF (hX i)) ht
+  simp only [StdSimplex.integral_toMeasure_toPMF] at htail
   -- The probability of the event is the sum of the weights of its tuples.
   refine le_of_eq_of_le ?_ htail
   have hset : {x : ∀ i, Ω i | t ≤ ∑ i, (X i (x i) - ⇑(p i).weights ⬝ᵥ X i)} =
@@ -156,7 +166,6 @@ theorem sum_filter_prod_weights_le_exp {ι : Type*} [Fintype ι] [DecidableEq ι
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), PMF.ofFintype_apply,
-    ENNReal.toReal_ofReal ((p i).weights_nonneg _)]
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), StdSimplex.toReal_toPMF_apply]
 
 end TauCeti.Probability
