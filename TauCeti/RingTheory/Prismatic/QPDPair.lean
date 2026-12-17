@@ -43,7 +43,8 @@ Tor-amplitude in some interval `[a, b]` (`TauCeti.DerivedDeRham.HasCompleteTorAm
 every `D ⧸ p`-module `N`, the derived tensor product `(D ⧸ (q - 1) ⊗^L_D D ⧸ p) ⊗^L_{D ⧸ p} N` has
 cohomology only in degrees `a` to `b`.
 
-Since `δ q = 0`, the congruence `δ [p]_q ≡ 1` modulo `[p]_q` makes `[p]_q` distinguished, so
+Since `δ q = 0`, the congruence `δ [p]_q ≡ 1` modulo `[p]_q`, together with `[p]_q` lying in the
+Jacobson radical of `D` (as `D` is derived `(p, [p]_q)`-complete), makes `[p]_q` distinguished, so
 `(D, ([p]_q))` is a bounded prism (`TauCeti.QCrys.QPDPair.prism`). Maps of `q`-PD pairs are
 `δ`-maps preserving `q` and the ideals, and they are maps of these prisms
 (`TauCeti.QCrys.QPDPair.Hom.toPrismHom`).

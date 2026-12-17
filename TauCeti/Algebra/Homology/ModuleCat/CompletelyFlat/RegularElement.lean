@@ -57,9 +57,7 @@ variable {A : Type u} [CommRing A] {f : A} [HasDerivedCategory.{w} (ModuleCat.{u
 
 /-- **`A ⧸ (f)` has complete Tor-amplitude `[-1, 0]`.** For a nonzerodivisor `f` and every ideal
 `I`, the quotient `A ⧸ (f)` placed in degree zero of `D(A)` has `I`-complete Tor-amplitude in
-`[-1, 0]`: its derived reduction is the reduction modulo `I` of the two-term resolution
-`A --f--> A`, a K-flat complex in degrees `-1` and `0`, so its derived tensor product with an
-`A ⧸ I`-module in degree zero lives in these degrees. -/
+`[-1, 0]`. -/
 theorem hasCompleteTorAmplitude_quotient (hf : f ∈ nonZeroDivisors A) (I : Ideal A)
     [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))] :
     HasCompleteTorAmplitude I (-1) 0
