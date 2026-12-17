@@ -20,6 +20,11 @@ This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `T
 
 It proves symmetry (`IsHermitian`) of `openChainAdj`, `openHamiltonian`, and `positionOp`.
 
+This is Layer 1 of the roadmap `OpenTightBindingChain`. It supplies the chain, its two observables
+(the Hamiltonian and the position) and its fundamental mode: the objects on which the later layers
+of that roadmap state the step time and the travel-time bound, and which `TightBindingAlphaModel`
+uses to read the coherence constant as an uncertainty ratio of the chain.
+
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4,
@@ -59,7 +64,7 @@ theorem positionOp_def (a : ℝ) (N : ℕ) :
 
 /-- Diagonal entries of `positionOp a N`: `positionOp a N i i = a * ((i : ℝ) + 1)`. -/
 @[simp]
-theorem positionOp_apply_same (a : ℝ) (N : ℕ) (i : Fin N) :
+theorem positionOp_apply_eq (a : ℝ) (N : ℕ) (i : Fin N) :
     positionOp a N i i = a * ((i : ℝ) + 1) := by
   simp [positionOp_def]
 
