@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Polynomial.Path
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.MvPolynomial.Polynomial
+import Mathlib.RingTheory.Polynomial.Basic
 
 /-!
 # Matrix products and polynomial tests on paths
@@ -23,18 +25,10 @@ open Polynomial TauCeti.Polynomial
 
 variable {ι κ σ : Type*} {d e : ℕ}
 
-namespace Polynomial
-
-/-- Constant coordinates have degree zero. -/
-theorem isPolynomialPath_const (v : ι → ℝ) : IsPolynomialPath 0 (fun _ ↦ v) :=
-  ⟨fun i ↦ ⟨C (v i), (natDegree_C _).le, fun _ ↦ eval_C⟩⟩
-
-end Polynomial
-
 namespace TauCeti.Polynomial
 
 /-- The degree bound for the scalar product is the sum of the two bounds. -/
-theorem IsPolynomialPath.dotProduct [Fintype ι] {v w : ℝ → ι → ℝ}
+theorem IsPolynomialPath.exists_polynomial_dotProduct [Fintype ι] {v w : ℝ → ι → ℝ}
     (hv : IsPolynomialPath d v) (hw : IsPolynomialPath e w) :
     ∃ p : ℝ[X], p.natDegree ≤ d + e ∧ ∀ t, p.eval t = _root_.dotProduct (v t) (w t) := by
   choose p hp hv' using hv.exists_polynomial
@@ -52,7 +46,7 @@ theorem IsPolynomialPath.mulVec [Fintype κ] {M : ℝ → Matrix ι κ ℝ}
   refine ⟨fun i ↦ ?_⟩
   have hrow : IsPolynomialPath d (fun t ↦ M t i) :=
     ⟨fun j ↦ hM.exists_polynomial (i, j)⟩
-  exact hrow.dotProduct (isPolynomialPath_const v)
+  exact hrow.exists_polynomial_dotProduct (IsPolynomialPath.const v)
 
 /-- The degree bound for matrix products is the sum of the two bounds. -/
 theorem IsPolynomialPath.matrix_mul [Fintype κ] {M : ℝ → Matrix ι κ ℝ}
@@ -65,34 +59,20 @@ theorem IsPolynomialPath.matrix_mul [Fintype κ] {M : ℝ → Matrix ι κ ℝ}
     ⟨fun k ↦ hM.exists_polynomial (i, k)⟩
   have hcol : IsPolynomialPath e (fun t k ↦ N t k j) :=
     ⟨fun k ↦ hN.exists_polynomial (k, j)⟩
-  exact hrow.dotProduct hcol
+  exact hrow.exists_polynomial_dotProduct hcol
+
+/-- Substituting a path of degree at most `d` into a polynomial of total
+degree `k` gives a univariate polynomial of degree at most `k * d`. -/
+theorem IsPolynomialPath.exists_polynomial_mvPolynomial_eval {f : ℝ → ι → ℝ}
+    (hf : IsPolynomialPath d f) (P : MvPolynomial ι ℝ) :
+    ∃ q : ℝ[X], q.natDegree ≤ P.totalDegree * d ∧
+      ∀ t, q.eval t = MvPolynomial.eval (f t) P := by
+  choose p hdeg he using hf.exists_polynomial
+  refine ⟨MvPolynomial.aeval p P, MvPolynomial.aeval_natDegree_le P le_rfl p hdeg, fun t ↦ ?_⟩
+  have hC : (evalRingHom t).comp C = RingHom.id ℝ := by ext; simp
+  rw [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂, hC]
+  simp only [he]
+  -- Evaluation uses the identity homomorphism on the coefficients.
+  rfl
 
 end TauCeti.Polynomial
-
-namespace MvPolynomial
-
-/-- Composition with a polynomial preserves a uniform degree bound.
-The new bound depends only on the polynomial and the old bound. -/
-theorem exists_degree_bound_eval (d : ℕ) (p : MvPolynomial ι ℝ) :
-    ∃ k : ℕ, ∀ f : ℝ → ι → ℝ, IsPolynomialPath d f →
-      ∃ q : ℝ[X], q.natDegree ≤ k ∧ ∀ t, q.eval t = eval (f t) p := by
-  induction p using MvPolynomial.induction_on with
-  | C a =>
-    exact ⟨0, fun _ _ ↦ ⟨Polynomial.C a, by simp, fun _ ↦ by simp⟩⟩
-  | add p q hp hq =>
-    obtain ⟨m, hm⟩ := hp
-    obtain ⟨n, hn⟩ := hq
-    refine ⟨max m n, fun f hf ↦ ?_⟩
-    obtain ⟨a, ha, he⟩ := hm f hf
-    obtain ⟨b, hb, he'⟩ := hn f hf
-    exact ⟨a + b, Polynomial.natDegree_add_le _ _ |>.trans (max_le_max ha hb),
-      fun t ↦ by simp [he, he']⟩
-  | mul_X p i hp =>
-    obtain ⟨m, hm⟩ := hp
-    refine ⟨m + d, fun f hf ↦ ?_⟩
-    obtain ⟨a, ha, he⟩ := hm f hf
-    obtain ⟨b, hb, he'⟩ := hf.exists_polynomial i
-    exact ⟨a * b, Polynomial.natDegree_mul_le.trans (Nat.add_le_add ha hb),
-      fun t ↦ by simp [he, he']⟩
-
-end MvPolynomial

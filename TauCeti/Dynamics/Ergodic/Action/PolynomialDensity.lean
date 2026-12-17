@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Polynomial.MatrixPath
 public import TauCeti.Dynamics.Ergodic.Action.DenseTails
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.MvPolynomial
-import TauCeti.RingTheory.Polynomial.DegreeLT
-import TauCeti.Topology.Algebra.Polynomial.Convergence
+import TauCeti.Analysis.Polynomial.Recurrence
 
 /-!
 # Polynomial identities on stabilizers
@@ -23,6 +22,14 @@ holds on the image of the whole subgroup.
 For each lift of a return, an inverse translate belongs to the stabilizer.
 The resulting polynomials have roots at arbitrarily large times near every
 parameter. Passing to the limit lowers the common degree bound by one.
+
+## References
+
+N. A. Shah, *Unipotent flows on homogeneous spaces*, TIFR thesis (1994),
+Theorem 2.4(3) and Proposition 2.12, pp. 18–22. Shah uses exterior powers
+and recurrence in projective space. Here we prove the polynomial identity
+directly from the loss of degree at escaping roots. The use of polynomial
+divergence also occurs in the work of Dani and Margulis on unipotent flows.
 -/
 
 public section
@@ -32,37 +39,9 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- A family of polynomials of bounded degree vanishes if each parameter
-can be approximated by parameters with arbitrarily large positive roots.
-Only pointwise continuity in the parameter is required. -/
-theorem eq_zero_of_frequently_eval_eq_zero {Y : Type*} [TopologicalSpace Y] {d : ℕ}
-    {p : Y → ℝ[X]} (hp : ∀ a, (p a).natDegree ≤ d)
-    (hc : ∀ s, Continuous fun a ↦ (p a).eval s)
-    (hz : ∀ a, ∃ᶠ z in 𝓝 a ×ˢ (atTop : Filter ℝ), (p z.1).eval z.2 = 0) :
-    ∀ a, p a = 0 := by
-  have drop (k : ℕ) (hk : ∀ a, (p a).natDegree ≤ k) (a : Y) :
-      (p a).degree < (k : WithBot ℕ) := by
-    let Z := {z : Y × ℝ | (p z.1).eval z.2 = 0}
-    let l := (𝓝 a ×ˢ (atTop : Filter ℝ)) ⊓ 𝓟 Z
-    have : l.NeBot := frequently_mem_iff_neBot.mp (hz a)
-    have ht : Tendsto Prod.snd l atTop := tendsto_snd.mono_left inf_le_left
-    have hf : Tendsto Prod.fst l (𝓝 a) := tendsto_fst.mono_left inf_le_left
-    exact degree_lt_of_tendsto_of_escaping_root (p := fun z : Y × ℝ ↦ p z.1)
-      (t := Prod.snd) (.of_forall fun z ↦ hk z.1) (fun s ↦ ((hc s).tendsto a).comp hf)
-      ht.inv_tendsto_atTop (ht.eventually_ne_atTop 0)
-      ((show l ≤ 𝓟 Z from inf_le_right) (mem_principal_self Z))
-  induction d with
-  | zero =>
-    intro a
-    ext i
-    rw [coeff_zero]
-    exact (degree_lt_iff_coeff_zero _ 0).mp (drop 0 hp a) i (Nat.zero_le _)
-  | succ d ih =>
-    exact ih fun a ↦ mem_degreeLT_succ_iff_natDegree_le.mp (mem_degreeLT.mpr (drop _ hp a))
-
 variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
   [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
-  [LocallyCompactSpace G] [SecondCountableTopology G] [LocallyCompactSpace X] [T2Space X]
+  [SigmaCompactSpace G] [LocallyCompactSpace X] [T2Space X]
   {H : Subgroup G} {x : X} {u : ℝ → G} (hd : HasDenseTails u H x)
   (hH : IsClosed (H : Set G)) (ho : IsClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
 
@@ -85,8 +64,8 @@ theorem HasDenseTails.eq_zero_of_polynomial_translates {F : H → ℝ} (hc : Con
     rintro ⟨c, t⟩ h
     rw [he]
     apply hz
-    rw [mem_stabilizer_iff, mul_smul, h]
-    exact inv_smul_smul (⟨u t, hu t⟩ : H) x
+    rw [mem_stabilizer_iff, mul_smul, h, Subgroup.smul_def, Subgroup.coe_inv]
+    exact inv_smul_smul (u t) x
   have h := he (⟨u 0, hu 0⟩ * a) 0
   rw [eq_zero_of_frequently_eval_eq_zero hdeg hcont hroot, eval_zero, inv_mul_cancel_left] at h
   exact h.symm
@@ -100,9 +79,8 @@ theorem HasDenseTails.eval_eq_zero_of_stabilizer {ι : Type*} {c : H → ι → 
     (hp : ∀ a : H, IsPolynomialPath d (fun t ↦ c ((⟨u t, hu t⟩ : H)⁻¹ * a)))
     {P : MvPolynomial ι ℝ} (hz : ∀ a ∈ stabilizer H x, MvPolynomial.eval (c a) P = 0)
     (a : H) : MvPolynomial.eval (c a) P = 0 := by
-  obtain ⟨k, hk⟩ := MvPolynomial.exists_degree_bound_eval d P
   exact hd.eq_zero_of_polynomial_translates hH ho hu (P.continuous_eval.comp hc)
-    (d := k) (fun b ↦ hk _ (hp b)) hz a
+    (d := P.totalDegree * d) (fun b ↦ (hp b).exists_polynomial_mvPolynomial_eval P) hz a
 
 /-- In a continuous real matrix representation with polynomial entries
 along the inverse trajectory, the stabilizer image is Zariski dense
@@ -119,10 +97,10 @@ theorem HasDenseTails.eval_matrix_eq_zero_of_stabilizer {ι : Type*} [Fintype ι
       (fun t ↦ Function.uncurry (ρ (⟨u t, hu t⟩ : H)⁻¹).val) :=
     ⟨fun ⟨i, j⟩ ↦ ⟨p i j, Finset.le_sup (f := D) (Finset.mem_univ (i, j)), he i j⟩⟩
   refine hd.eval_eq_zero_of_stabilizer hH ho hu (c := fun b ↦ Function.uncurry (ρ b).val)
-    ?_ (d := Finset.univ.sup D + 0) ?_ hz a
+    ?_ (d := Finset.univ.sup D) ?_ hz a
   · exact continuous_pi fun ij ↦ (Units.continuous_val.comp hρ).matrix_elem ij.1 ij.2
   · intro b
     simp only [map_mul, Matrix.GeneralLinearGroup.coe_mul]
-    exact hm.matrix_mul (N := fun _ ↦ (ρ b).val) (isPolynomialPath_const _)
+    exact hm.matrix_mul (N := fun _ ↦ (ρ b).val) (IsPolynomialPath.const _)
 
 end TauCeti
