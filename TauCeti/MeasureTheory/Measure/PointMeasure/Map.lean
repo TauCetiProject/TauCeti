@@ -137,9 +137,10 @@ theorem map_refl (ξ : PointMeasure S) : ξ.map (Homeomorph.refl S) = ξ :=
 
 /-- Mapping along `e`, then along `e'`, is mapping along their composite. -/
 theorem map_map (e : S ≃ₜ T) (e' : T ≃ₜ U) (ξ : PointMeasure S) :
-    (ξ.map e).map e' = ξ.map (e.trans e') :=
-  ext (by rw [toMeasure_map, toMeasure_map, toMeasure_map, Measure.map_map e'.measurable
-    e.measurable]; rfl)
+    (ξ.map e).map e' = ξ.map (e.trans e') := by
+  have he : ⇑(e.trans e') = e' ∘ e := funext (e.trans_apply e')
+  apply ext
+  rw [toMeasure_map, toMeasure_map, toMeasure_map, Measure.map_map e'.measurable e.measurable, he]
 
 /-- Mapping along `e`, then back along `e.symm`, returns the original point measure. -/
 @[simp]

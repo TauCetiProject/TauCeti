@@ -75,6 +75,18 @@ variable {Ω S T 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
   [TopologicalSpace T] [MeasurableSpace T] [BorelSpace T]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
 
+/-- `MeasurableEquiv.piCongrRight e` applies `e i` in each coordinate `i`. -/
+private theorem coe_measurableEquiv_piCongrRight {ι : Type*} {α β : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)] (e : ∀ i, α i ≃ᵐ β i) :
+    ⇑(MeasurableEquiv.piCongrRight e) = fun x i ↦ e i (x i) :=
+  rfl
+
+/-- The inverse of `MeasurableEquiv.piCongrRight e` applies `(e i).symm` in each coordinate `i`. -/
+private theorem coe_measurableEquiv_piCongrRight_symm {ι : Type*} {α β : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)] (e : ∀ i, α i ≃ᵐ β i) :
+    ⇑(MeasurableEquiv.piCongrRight e).symm = fun x i ↦ (e i).symm (x i) :=
+  rfl
+
 section Homeomorph
 
 omit [RCLike 𝕜] in
@@ -86,7 +98,7 @@ private theorem submatrix_piCongrRight_toMeasurableEquiv {ι : Type*} (e : S ≃
         (MeasurableEquiv.piCongrRight (fun _ ↦ e.toMeasurableEquiv) x) =
       (Matrix.of K).submatrix x x := by
   ext i j
-  simp [MeasurableEquiv.piCongrRight]
+  simp [coe_measurableEquiv_piCongrRight]
 
 /-- **Images of determinantal point processes.** Moving every point of a determinantal point
 process with kernel `K` with respect to `μ` by a homeomorphism `e` gives a determinantal point
@@ -109,7 +121,7 @@ theorem IsDeterminantal.map_homeomorph [SigmaFinite μ] (h : IsDeterminantal P N
   · have hpre : (MeasurableEquiv.piCongrRight fun _ ↦ e.toMeasurableEquiv) ⁻¹'
         univ.pi (fun i ↦ B (c i)) = univ.pi fun i ↦ e ⁻¹' B (c i) := by
       ext x
-      simp [MeasurableEquiv.piCongrRight]
+      simp [coe_measurableEquiv_piCongrRight]
     simp only [PointMeasure.factorialCountMoment_map]
     rw [h.lintegral_factorialCountMoment (fun j ↦ e ⁻¹' B j) c (fun j ↦ e.measurable (hB j))
         (fun j ↦ e.preimage_closure (B j) ▸ e.isCompact_preimage.2 (hBc j))
@@ -230,14 +242,11 @@ theorem map_determinantalEnsemble (μ : Measure E) [SigmaFinite μ] (e : E ≃�
   have hT : MeasurePreserving (MeasurableEquiv.piCongrRight fun _ : ι ↦ e)
       (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ.map e) :=
     measurePreserving_pi _ _ fun _ ↦ e.measurable.measurePreserving μ
-  have hTc : ⇑(MeasurableEquiv.piCongrRight fun _ : ι ↦ e) = fun x i ↦ e (x i) := by
-    ext x i
-    simp [MeasurableEquiv.piCongrRight]
-  rw [← hTc, determinantalEnsemble_def, MeasurableEquiv.map_withDensity, hT.map_eq,
-    determinantalEnsemble_def]
+  rw [← coe_measurableEquiv_piCongrRight fun _ : ι ↦ e, determinantalEnsemble_def,
+    MeasurableEquiv.map_withDensity, hT.map_eq, determinantalEnsemble_def]
   congr 1
   funext y
-  simp [determinantalDensity_def, MeasurableEquiv.piCongrRight]
+  simp [determinantalDensity_def, coe_measurableEquiv_piCongrRight_symm]
 
 /-- **Scaling the reference measure of a finite determinantal ensemble.** For a finite `r`, the
 labelled ensemble of `φ` with respect to `r • μ` is the labelled ensemble of the functions
@@ -261,11 +270,12 @@ theorem determinantalEnsemble_smul_measure (μ : Measure E) [SigmaFinite μ] {r 
         ((√(r : ℝ≥0∞).toReal : ℝ) : 𝕜) • Matrix.of fun i j ↦ φ i (x j) := by
       ext i j
       simp
-    rw [determinantalDensity_def, determinantalDensity_def, hc, det_smul, norm_mul, norm_pow,
-      RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, ← pow_mul, mul_comm _ 2,
-      pow_mul, Real.sq_sqrt ENNReal.toReal_nonneg, mul_div_assoc,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal ENNReal.coe_ne_top]
+    -- The scalar factor: `‖(√r)ⁿ‖² = rⁿ`.
+    have hs : ‖((√(r : ℝ≥0∞).toReal : ℝ) : 𝕜) ^ Fintype.card ι‖ ^ 2 =
+        (r : ℝ) ^ Fintype.card ι := by
+      simp [pow_right_comm _ _ 2]
+    simp only [determinantalDensity_def, hc, det_smul, norm_mul, mul_pow, hs, mul_div_assoc]
+    simp [ENNReal.ofReal_mul, ENNReal.ofReal_pow]
   rw [determinantalEnsemble_def, hpi, withDensity_smul_measure, determinantalEnsemble_def,
     ← withDensity_smul' _ _ (ENNReal.pow_ne_top ENNReal.coe_ne_top)]
   congr 1
