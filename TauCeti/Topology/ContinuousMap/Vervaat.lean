@@ -254,12 +254,12 @@ theorem cyclicShift_apply_of_one_le_add (g : C(I, ℝ)) {u t : I} (h : 1 ≤ (u 
 
 /-- The cyclic shift starts at `0`. -/
 @[simp] theorem cyclicShift_apply_zero (g : C(I, ℝ)) (u : I) : cyclicShift g u 0 = 0 := by
-  simpa [cyclicShift_apply] using sub_eq_zero.2 (driftCorrected_projIcc_fract g u)
+  rw [cyclicShift_apply, Set.Icc.coe_zero, add_zero, driftCorrected_projIcc_fract, sub_self]
 
 /-- The cyclic shift ends at `0`. -/
 @[simp] theorem cyclicShift_apply_one (g : C(I, ℝ)) (u : I) : cyclicShift g u 1 = 0 := by
-  simpa [cyclicShift_apply, Int.fract_add_one] using
-    sub_eq_zero.2 (driftCorrected_projIcc_fract g u)
+  rw [cyclicShift_apply, Set.Icc.coe_one, Int.fract_add_one, driftCorrected_projIcc_fract,
+    sub_self]
 
 /-- **The continuous Vervaat transform**: the cyclic shift to the first minimum of the
 drift-corrected path. -/
@@ -271,16 +271,17 @@ theorem vervaat_def (g : C(I, ℝ)) :
     vervaat g = cyclicShift g (firstArgmin (driftCorrected g)) := (rfl)
 
 /-- The Vervaat transform is nonnegative. -/
-theorem vervaat_nonneg (g : C(I, ℝ)) (t : I) : 0 ≤ vervaat g t :=
-  sub_nonneg.2 (apply_firstArgmin_le _ _)
+theorem vervaat_nonneg (g : C(I, ℝ)) (t : I) : 0 ≤ vervaat g t := by
+  rw [vervaat_def, cyclicShift_apply]
+  exact sub_nonneg.2 (apply_firstArgmin_le _ _)
 
 /-- The Vervaat transform starts at `0`. -/
-@[simp] theorem vervaat_apply_zero (g : C(I, ℝ)) : vervaat g 0 = 0 :=
-  cyclicShift_apply_zero _ _
+@[simp] theorem vervaat_apply_zero (g : C(I, ℝ)) : vervaat g 0 = 0 := by
+  rw [vervaat_def, cyclicShift_apply_zero]
 
 /-- The Vervaat transform ends at `0`. -/
-@[simp] theorem vervaat_apply_one (g : C(I, ℝ)) : vervaat g 1 = 0 :=
-  cyclicShift_apply_one _ _
+@[simp] theorem vervaat_apply_one (g : C(I, ℝ)) : vervaat g 1 = 0 := by
+  rw [vervaat_def, cyclicShift_apply_one]
 
 /-- The Vervaat transform is a nonnegative path vanishing at `0` and `1`. -/
 theorem vervaat_nonneg_zero_one (g : C(I, ℝ)) :
@@ -294,11 +295,14 @@ namespace TauCeti
 /-- The cyclic shift is jointly continuous in the path and the shift. -/
 theorem continuous_uncurry_cyclicShift :
     Continuous fun p : C(I, ℝ) × I ↦ cyclicShift p.1 p.2 :=
-  ContinuousMap.continuous_of_continuous_uncurry _ continuous_uncurry_cyclicShiftFun
+  ContinuousMap.continuous_of_continuous_uncurry _ <| by
+    simpa only [Function.uncurry_def, coe_cyclicShift] using continuous_uncurry_cyclicShiftFun
 
 /-- The Vervaat transform is Borel measurable on all of `C(I, ℝ)`. -/
-theorem measurable_vervaat : Measurable vervaat :=
-  continuous_uncurry_cyclicShift.measurable.comp
+theorem measurable_vervaat : Measurable vervaat := by
+  have hv : vervaat = fun g ↦ cyclicShift g (firstArgmin (driftCorrected g)) := funext vervaat_def
+  rw [hv]
+  exact continuous_uncurry_cyclicShift.measurable.comp
     (measurable_id.prodMk (measurable_firstArgmin.comp continuous_driftCorrected.measurable))
 
 /-- If the drift-corrected path of `g` has a single minimum time in `[0, 1)`, then the cyclic
@@ -339,6 +343,7 @@ theorem tendsto_cyclicShift_vervaat {g : C(I, ℝ)}
       (𝓝ˢ ({g} ×ˢ {s | ∀ t, driftCorrected g s ≤ driftCorrected g t})) (𝓝 (vervaat g)) := by
     refine continuous_uncurry_cyclicShift.tendsto_nhdsSet_nhds ?_
     rintro ⟨g', s⟩ ⟨rfl, hs⟩
+    rw [vervaat_def]
     exact cyclicShift_eq_of_forall_le hmin hs (apply_firstArgmin_le (driftCorrected g'))
   rw [isCompact_singleton.nhdsSet_prod_eq
     (driftCorrected g).continuous.isClosed_setOf_forall_apply_le.isCompact,
@@ -351,9 +356,9 @@ single time. -/
 theorem continuousAt_vervaat_of_unique_min {g : C(I, ℝ)}
     (hmin : {s : I | (s : ℝ) < 1 ∧
       ∀ t, driftCorrected g s ≤ driftCorrected g t}.Subsingleton) : ContinuousAt vervaat g :=
-  tendsto_cyclicShift_vervaat hmin tendsto_id tendsto_const_nhds
+  (tendsto_cyclicShift_vervaat hmin tendsto_id tendsto_const_nhds
     (u := fun h ↦ firstArgmin (driftCorrected h)) fun h t ↦ by
-      simpa using apply_firstArgmin_le (driftCorrected h) t
+      simpa using apply_firstArgmin_le (driftCorrected h) t).congr fun h ↦ (vervaat_def h).symm
 
 /-- **Continuity of the Vervaat transform at loops with a unique minimum** (Vervaat, p. 144): at
 every path `g` with `g 0 = g 1` that attains its minimum over `[0, 1)` at a single time. -/
