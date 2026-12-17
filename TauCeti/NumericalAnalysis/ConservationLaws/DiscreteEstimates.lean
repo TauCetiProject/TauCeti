@@ -24,8 +24,6 @@ taken in `ℝ≥0∞`, and the initial data may have infinite variation.
   most `K (p + q + 1)` times the grid variation, for a flux `K`-Lipschitz on the stencil values.
 * `TauCeti.tsum_eNorm_conservativeUpdate_sub_self_le`: one step of the conservative update moves
   the data in `ℓ¹` by at most `‖μ‖ K (p + q + 1)` times their grid variation.
-* `TauCeti.IsTVDOn.iterate`: the iterates of a total variation diminishing operator that preserves
-  the admissible data are total variation diminishing.
 * `TauCeti.iterate_conservativeUpdate_bounds`: the three bounds for the iterates of a monotone
   scheme.
 
@@ -90,17 +88,6 @@ theorem tsum_eNorm_conservativeUpdate_sub_self_le {R : Type*} [NonUnitalSeminorm
   rw [conservativeUpdate_def, sub_sub_cancel_left, eNorm_neg]
   simp only [eNorm_eq_nnNorm]
   exact_mod_cast nnNorm_mul_le _ _
-
-/-- If `S` is total variation diminishing on the data with values in `I` and maps such data to such
-data, then so are its iterates. -/
-theorem IsTVDOn.iterate {S : (ℤ → ℝ) → ℤ → ℝ} {I : Set ℝ} (hS : IsTVDOn S I)
-    (hI : MapsTo S (univ.pi fun _ ↦ I) (univ.pi fun _ ↦ I)) (n : ℕ) : IsTVDOn S^[n] I := by
-  refine isTVDOn_iff.2 fun v hv ↦ ?_
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact (isTVDOn_iff.1 hS _ fun j ↦ hI.iterate n (fun j _ ↦ hv j) j (mem_univ j)).trans ih
 
 /-- **Discrete estimates for monotone schemes.** Suppose that the conservative update is monotone
 on the grid functions with values in `[m, M]`, and that its flux is `L`-Lipschitz on the stencil
