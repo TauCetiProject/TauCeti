@@ -425,7 +425,7 @@ variable {ι H EG HG EH HH : Type*}
 /-- The nonabelian Čech `H¹` transition-cocycle class of the extended principal bundle
 `Extend P ρ hρ` is the pushforward along `ρ` of the transition-cocycle class of `P`. -/
 theorem mk_coordChange_extend (u : ι → B) {U : ι → Set B}
-    (hu : ∀ i, (trivializationAt G P (u i)).baseSet = U i)
+    (hu : ∀ i, U i ⊆ (trivializationAt G P (u i)).baseSet)
     (ρ : G →* H) (hρ : Continuous ρ) (hρ' : ContMDiff IG IH n ρ) :
     mk (fun i j x ↦ (trivializationAt H (Extend P ρ hρ) (u i)).coordChange
           (trivializationAt H (Extend P ρ hρ) (u j)) x 1)
@@ -433,14 +433,14 @@ theorem mk_coordChange_extend (u : ι → B) {U : ι → Set B}
           Extend.contMDiffFiberBundle (P := P) (IB := IB) (hρ := hρ) IG hρ'
         isContMDiffGroupCocycle_coordChange IB IH n
           (fun i ↦ trivializationAt H (Extend P ρ hρ) (u i))
-          (fun i ↦ (Extend.baseSet_trivializationAt ρ hρ (u i)).trans (hu i))) =
+          (fun i ↦ (hu i).trans (Extend.baseSet_trivializationAt (P := P) ρ hρ (u i)).ge)) =
       map ρ hρ'
         (mk (fun i j x ↦ (trivializationAt G P (u i)).coordChange (trivializationAt G P (u j)) x 1)
           (isContMDiffGroupCocycle_coordChange IB IG n
             (fun i ↦ trivializationAt G P (u i)) hu)) := by
   rw [map_mk]
   refine mk_eq_mk_iff.2 (.of_eqOn fun i j x hx ↦ ?_)
-  rw [Extend.coordChange_trivializationAt ρ hρ ((hu i).symm ▸ hx.1) ((hu j).symm ▸ hx.2) 1, mul_one]
+  rw [Extend.coordChange_trivializationAt ρ hρ (hu i hx.1) (hu j hx.2) 1, mul_one]
 end TauCeti.NonabelianCechH1
 end SmoothBase
 
