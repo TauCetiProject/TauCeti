@@ -7,9 +7,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 
-import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowBijective
-import Mathlib.Tactic.NormNum
 
 /-!
 # Point counts for `y² = x³ + D`

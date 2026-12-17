@@ -9,32 +9,31 @@ public import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.OrderOfElement
 
 /-!
-# Bijective power maps on finite fields
+# Bijective power maps on finite groups with zero
 
-On a finite field `F`, the `n`-th power map is a bijection when `n ≠ 0` is coprime to
-`|F| - 1`, the order of the unit group. For `|F| ≡ 2 (mod 3)` this makes cubing a bijection, and
-such a field has characteristic different from three.
+On a finite group with zero `G₀`, for example a finite field, the `n`-th power map is a bijection
+when `n ≠ 0` is coprime to `|G₀| - 1`, the order of the unit group. For `|G₀| ≡ 2 (mod 3)` this
+makes cubing a bijection.
 
 ## Main results
 
 * `TauCeti.FiniteField.pow_bijective_of_coprime`: `x ↦ x ^ n` is bijective when `n ≠ 0` and
-  `(|F| - 1).Coprime n`.
+  `(|G₀| - 1).Coprime n`.
 * `TauCeti.FiniteField.pow_three_bijective_of_card_mod_three_eq_two`: cubing is bijective when
-  `|F| ≡ 2 (mod 3)`.
-* `TauCeti.FiniteField.three_ne_zero_of_card_mod_three_eq_two`: such a field has characteristic
-  different from three.
+  `|G₀| ≡ 2 (mod 3)`.
 -/
 
 public section
 
 namespace TauCeti.FiniteField
 
-variable {F : Type*} [Field F]
+variable {G₀ : Type*} [GroupWithZero G₀]
 
-/-- On a finite field, `x ↦ x ^ n` is bijective when `n ≠ 0` is coprime to `|F| - 1`. -/
-theorem pow_bijective_of_coprime [Finite F] {n : ℕ} (hn0 : n ≠ 0)
-    (hn : (Nat.card F - 1).Coprime n) : Function.Bijective (fun x : F ↦ x ^ n) := by
-  have hu : (Nat.card Fˣ).Coprime n := by rwa [Nat.card_units]
+/-- On a finite group with zero, `x ↦ x ^ n` is bijective when `n ≠ 0` is coprime to
+`|G₀| - 1`. -/
+theorem pow_bijective_of_coprime [Finite G₀] {n : ℕ} (hn0 : n ≠ 0)
+    (hn : (Nat.card G₀ - 1).Coprime n) : Function.Bijective (fun x : G₀ ↦ x ^ n) := by
+  have hu : (Nat.card G₀ˣ).Coprime n := by rwa [Nat.card_units]
   refine Finite.injective_iff_bijective.mp fun x y h ↦ ?_
   by_cases hx : x = 0
   · subst hx
@@ -49,29 +48,12 @@ theorem pow_bijective_of_coprime [Finite F] {n : ℕ} (hn0 : n ≠ 0)
       Units.val_mk0] using h))
   simpa only [Units.val_mk0] using congrArg Units.val huv
 
-/-- Cubing is a bijection when the field cardinality is two modulo three. -/
-theorem pow_three_bijective_of_card_mod_three_eq_two (hq : Nat.card F % 3 = 2) :
-    Function.Bijective (fun x : F ↦ x ^ 3) := by
-  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
+/-- Cubing is a bijection when the cardinality is two modulo three. -/
+theorem pow_three_bijective_of_card_mod_three_eq_two (hq : Nat.card G₀ % 3 = 2) :
+    Function.Bijective (fun x : G₀ ↦ x ^ 3) := by
+  have : Finite G₀ := Nat.finite_of_card_ne_zero (by omega)
   refine pow_bijective_of_coprime (by norm_num) ?_
   rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_three]
   omega
-
-/-- A field whose cardinality is two modulo three has characteristic different from three. -/
-theorem three_ne_zero_of_card_mod_three_eq_two (hq : Nat.card F % 3 = 2) :
-    (3 : F) ≠ 0 := by
-  let : Finite F := Nat.finite_of_card_ne_zero (by omega)
-  let : Fintype F := Fintype.ofFinite F
-  have hq' : Fintype.card F % 3 = 2 := by
-    simpa only [Nat.card_eq_fintype_card] using hq
-  have hcard : Fintype.card F = 3 * (Fintype.card F / 3) + 2 := by omega
-  intro h
-  have hc := Nat.cast_card_eq_zero F
-  rw [hcard, Nat.cast_add, Nat.cast_mul] at hc
-  have htwo : (2 : F) = 0 := by
-    simpa only [Nat.cast_ofNat, h, zero_mul, zero_add] using hc
-  have h32 : (3 : F) = 2 + 1 := by norm_num
-  rw [h, htwo, zero_add] at h32
-  exact zero_ne_one h32
 
 end TauCeti.FiniteField

@@ -43,6 +43,10 @@ characteristic: multiplication by `q` is injective on such torsion.
   of its unit group.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
+* `TauCeti.FiniteField.natCast_ne_zero_of_not_dvd_natCard`: a prime that does not divide the order
+  of a finite nontrivial ring is nonzero in it.
+* `TauCeti.FiniteField.three_ne_zero_of_card_mod_three_eq_two`: a ring of order two modulo three
+  does not have characteristic three.
 -/
 
 public section
@@ -190,5 +194,29 @@ theorem dvd_natCard_units_of_natCard_modEq {A : Type*} [MonoidWithZero A] [IsLef
     exact h.symm.dvd'
 
 end Units
+
+section NatCast
+
+/-- **A prime that does not divide the order of a finite nontrivial ring is nonzero in it.** If
+`(p : R) = 0`, then the characteristic is a divisor of `p` other than one, so it is `p`. The
+characteristic also divides `Nat.card R`. -/
+theorem natCast_ne_zero_of_not_dvd_natCard {R : Type*} [NonAssocRing R] [Nontrivial R]
+    [Finite R] {p : ℕ} (hp : p.Prime) (h : ¬p ∣ Nat.card R) : (p : R) ≠ 0 := by
+  intro hp0
+  have hchar : ringChar R = p :=
+    ((Nat.dvd_prime hp).mp ((ringChar.spec R p).1 hp0)).resolve_left CharP.ringChar_ne_one
+  let := Fintype.ofFinite R
+  apply h
+  rw [← hchar, Nat.card_eq_fintype_card]
+  exact (ringChar.spec R _).1 (Nat.cast_card_eq_zero R)
+
+/-- A ring whose order is two modulo three does not have characteristic three. -/
+theorem three_ne_zero_of_card_mod_three_eq_two {R : Type*} [NonAssocRing R]
+    (hq : Nat.card R % 3 = 2) : (3 : R) ≠ 0 := by
+  have : Finite R := Nat.finite_of_card_ne_zero (by omega)
+  have : Nontrivial R := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+  exact_mod_cast natCast_ne_zero_of_not_dvd_natCard Nat.prime_three (by omega)
+
+end NatCast
 
 end TauCeti.FiniteField
