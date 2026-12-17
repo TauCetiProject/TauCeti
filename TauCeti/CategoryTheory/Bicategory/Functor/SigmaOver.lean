@@ -651,6 +651,7 @@ lemma _root_.CategoryTheory.Pseudofunctor.sigmaOver_mapId'_hom_app_fiber
   exact (congrArg Iso.hom (eqIso_refl F _ _ _)).symm
 
 /-- The flexible composition isomorphism of `sigmaOver F` is `sigmaOver.mapComp`. -/
+@[simp]
 lemma _root_.CategoryTheory.Pseudofunctor.sigmaOver_mapComp'_hom_app
     {T T' T'' : LocallyDiscrete Cᵒᵖ} (u : T ⟶ T') (v : T' ⟶ T'') (uv : T ⟶ T'')
     (huv : u ≫ v = uv) (X : Obj F T.as.unop) :
@@ -698,7 +699,9 @@ def ιNatIso {T T' : C} {a : T ⟶ S} {b : T' ⟶ S} (φ : Over.mk b ⟶ Over.mk
       dsimp only [Functor.comp_obj, Functor.comp_map, ι, comp_fiber, isoMk_hom, map_obj_base,
         map_obj_fiber, map_map_fiber]
       simp [isoMk_hom_fiber, pullComp_hom_naturality, pullId_inv_naturality_assoc]
-      rfl)
+      -- The two sides now differ only in the implicit objects of the compositions, where the
+      -- right side still has the projection `(Obj.mk b _).base` for `b`; `dsimp only` reduces it.
+      dsimp only)
 
 /-- The fibre component of `ιNatIso` is the comparison `pullComp` for the factorization of `φ`
 through the lift of `φ.left`. -/
@@ -730,8 +733,12 @@ lemma ιNatIso_hom_app_comp_mapId_hom_app {T : C} (a : T ⟶ S)
   rw [comp_mapId_eq_mapId']
   ext
   refine (comp_fiber _ _).trans ?_
+  -- By `comp_mapId_eq_mapId'`, the unit of the restriction `(sigmaOver F).over S` is the flexible
+  -- unit of `sigmaOver F` at the image of `𝟙 (Over.mk a)` under `(Over.forget S).op`. It acts on
+  -- the fibre `((sigmaOver F).over S).obj _`, which is `Obj F T` only by unfolding the composite
+  -- pseudofunctor, so `sigmaOver_mapId'_hom_app_fiber`, stated on `Obj F T`, needs `erw`.
   erw [sigmaOver_mapId'_hom_app_fiber]
-  dsimp only [ιNatIso, NatIso.ofComponents, ι, isoMk_hom]
+  rw [ιNatIso_hom_app_fiber, ι_map_fiber]
   exact ιNatIso_mapId_aux F a x
 
 variable (F) in
@@ -804,6 +811,9 @@ private lemma ιNatIso_mapComp_aux {T₀ T₁ T₂ : C} {a : T₀ ⟶ S} {b : T�
     (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (by ext; simp) (by ext; simp) (by ext; simp)
     (by ext; simp) ((pull F (lift φ.left a)).obj x)
   rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
+  -- `key` and `e₄` match their subterms of the goal only up to unfolding the implicit objects
+  -- of the compositions (fibres of `F` over the sources of `Over.homMk ψ.left _` and of the
+  -- lifts), so plain `rw` does not find them and they are rewritten with `erw`.
   erw [key]
   rw [Functor.map_comp_assoc, reassoc_of% e₃]
   erw [reassoc_of% e₄]
@@ -822,9 +832,15 @@ lemma ιNatIso_hom_app_comp_mapComp_hom_app {T₀ T₁ T₂ : C} {a : T₀ ⟶ S
   rw [comp_mapComp_eq_mapComp', ← F.mapComp'_eq_mapComp φ.op.toLoc ψ.op.toLoc]
   ext
   refine (comp_fiber _ _).trans ?_
-  erw [sigmaOver_mapComp'_hom_app, comp_fiber, comp_fiber, ιNatIso_hom_app_fiber,
-    mapComp_hom_app_fiber, ι_map_fiber]
-  erw [map_map_fiber, ιNatIso_hom_app_fiber, ιNatIso_hom_app_fiber]
+  -- By `comp_mapComp_eq_mapComp'`, the composition isomorphism of the restriction
+  -- `(sigmaOver F).over S` is the flexible one of `sigmaOver F` at the images of `φ` and `ψ` under
+  -- `(Over.forget S).op`. It acts on the fibres `((sigmaOver F).over S).obj _`, which are
+  -- `Obj F _` only by unfolding the composite pseudofunctor, so `sigmaOver_mapComp'_hom_app` and
+  -- `mapComp_hom_app_fiber`, stated on `Obj F _`, need `erw`.
+  erw [sigmaOver_mapComp'_hom_app]
+  rw [comp_fiber, comp_fiber, ιNatIso_hom_app_fiber]
+  erw [mapComp_hom_app_fiber]
+  rw [ι_map_fiber, map_map_fiber, ιNatIso_hom_app_fiber, ιNatIso_hom_app_fiber]
   exact ιNatIso_mapComp_aux F φ ψ x (by simp) (by simp [base_eq_left_comp φ, base_eq_left_comp ψ])
     (by simp [base_eq_left_comp φ])
 
@@ -856,6 +872,15 @@ def sigmaOver.ιStrongTrans (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', 
 lemma sigmaOver.ιStrongTrans_app_toFunctor (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'})
     (Y : LocallyDiscrete (Over S)ᵒᵖ) :
     ((ιStrongTrans F).app Y).toFunctor = ι F Y.as.unop.hom :=
+  rfl
+
+/-- The naturality isomorphisms of `ιStrongTrans` are the isomorphisms `ιNatIso`. -/
+@[simp]
+lemma sigmaOver.ιStrongTrans_naturality_hom_toNatTrans_app
+    (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'}) {Y Y' : LocallyDiscrete (Over S)ᵒᵖ}
+    (φ : Y ⟶ Y') (x : F.obj Y) :
+    ((ιStrongTrans F).naturality φ).hom.toNatTrans.app x =
+      (ιNatIso F (a := Y.as.unop.hom) (b := Y'.as.unop.hom) φ.as.unop).hom.app x :=
   rfl
 
 end CategoryTheory.Pseudofunctor

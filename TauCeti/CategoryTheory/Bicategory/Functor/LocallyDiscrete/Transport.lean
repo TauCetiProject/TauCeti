@@ -27,6 +27,7 @@ when `F` is, is `CategoryTheory.Pseudofunctor.isStack_transport_iff`, in
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.transport`: the pseudofunctor with fibres `P b`.
+* `CategoryTheory.Pseudofunctor.transport_obj`: its fibres.
 * `CategoryTheory.Pseudofunctor.transport_map_toFunctor`,
   `CategoryTheory.Pseudofunctor.transport_mapId_hom_toNatTrans_app` and
   `CategoryTheory.Pseudofunctor.transport_mapComp'_hom_toNatTrans_app`: its pullback functors and
@@ -138,6 +139,11 @@ abbrev transport.equivalence (b : LocallyDiscrete B₀) : F.obj b ≌ (F.transpo
   e b.as
 
 variable {F e}
+
+/-- The fibre of `F.transport e` over `b` is `P b`. -/
+@[simp]
+lemma transport_obj (b : LocallyDiscrete B₀) : (F.transport e).obj b = Cat.of (P b.as) :=
+  rfl
 
 /-- The pullback functors of `F.transport e` are those of `F`, conjugated by the equivalences
 `transport.equivalence`. -/

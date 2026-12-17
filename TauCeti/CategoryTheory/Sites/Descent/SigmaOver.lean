@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.SigmaOver
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
+public import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # The extension of a stack on a slice is a stack
@@ -74,23 +75,6 @@ lemma ofArrows_overFamily_mem (a : U ⟶ S) (hf : Sieve.ofArrows X f ∈ J U) :
     Sieve.ofArrows _ (overFamily f a) ∈ J.over S (Over.mk a) :=
   (J.ofArrows_mem_over_iff _ _).2 hf
 
-/-- Two morphisms `U ⟶ S` that agree after composition with a covering family are equal, when
-`yoneda.obj S` is a sheaf. -/
-private lemma eq_of_comp_eq (hS : Presieve.IsSheaf J (yoneda.obj S)) (hf : Sieve.ofArrows X f ∈ J U)
-    {a b : U ⟶ S} (h : ∀ i, f i ≫ a = f i ≫ b) : a = b :=
-  ((Presieve.isSheafFor_iff_generate _).2 (hS _ hf)).isSeparatedFor.ext fun _ _ ⟨i⟩ ↦ h i
-
-/-- Morphisms `X i ⟶ S` that agree on the overlaps of a covering family glue to a morphism
-`U ⟶ S`, when `yoneda.obj S` is a sheaf. -/
-private lemma exists_comp_eq (hS : Presieve.IsSheaf J (yoneda.obj S))
-    (hf : Sieve.ofArrows X f ∈ J U)
-    (b : ∀ i, X i ⟶ S) (hb : ∀ i j (Z : C) (g₁ : Z ⟶ X i) (g₂ : Z ⟶ X j),
-      g₁ ≫ f i = g₂ ≫ f j → g₁ ≫ b i = g₂ ≫ b j) :
-    ∃ a : U ⟶ S, ∀ i, f i ≫ a = b i := by
-  obtain ⟨a, ha, -⟩ := (Presieve.isSheafFor_arrows_iff _ f).1
-    ((Presieve.isSheafFor_iff_generate _).2 (hS _ hf)) b hb
-  exact ⟨a, ha⟩
-
 variable [F.IsPrestack (J.over S)]
 
 /-- Over a morphism `a : U ⟶ S`, the descent functor of `sigmaOver F` along a covering family is
@@ -114,7 +98,7 @@ noncomputable def fullyFaithfulToDescentData (hS : Presieve.IsSheaf J (yoneda.ob
   have : ((sigmaOver F).toDescentData f).Full := ⟨fun {P Q} m ↦ by
     obtain ⟨a, x⟩ := P
     obtain ⟨b, y⟩ := Q
-    obtain rfl : a = b := eq_of_comp_eq f hS hf fun i ↦ Hom.base_eq (m.hom i)
+    obtain rfl : a = b := hS.hom_ext_ofArrows f hf fun i ↦ Hom.base_eq (m.hom i)
     exact ⟨_, (fullyFaithfulιCompToDescentData F f a hf).map_preimage m⟩⟩
   .ofFullyFaithful _
 
@@ -140,7 +124,7 @@ lemma essSurj_toDescentData (hS : Presieve.IsSheaf J (yoneda.obj S))
     (hf : Sieve.ofArrows X f ∈ J U) : ((sigmaOver F).toDescentData f).EssSurj where
   mem_essImage D := by
     -- The morphisms to `S` glue to `a : U ⟶ S`.
-    obtain ⟨a, ha⟩ := exists_comp_eq f hS hf (fun i ↦ (D.obj i).base)
+    obtain ⟨a, ha⟩ := hS.exists_ofArrows_comp_eq f hf (fun i ↦ (D.obj i).base)
       fun i j Z g₁ g₂ h ↦ Hom.base_eq (D.hom (g₁ ≫ f i) g₁ g₂ rfl h.symm)
     -- Over `a`, the descent datum `D` comes from a descent datum for `F`, which is effective.
     let e := DescentData.overEquivalence (sigmaOver F) (overFamily f a)

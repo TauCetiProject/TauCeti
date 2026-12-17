@@ -76,7 +76,9 @@ private lemma map_unit_comp_mapId'_hom (U : LocallyDiscrete Cᵒᵖ) (y : F.obj 
   -- The unit of `e` ends at `(e.functor ⋙ e.inverse).obj y`, which is `e.inverse.obj
   -- (e.functor.obj y)` only after unfolding `Functor.comp`, hence `erw`.
   erw [mapId'_hom_naturality]
-  simp
+  simp only [Functor.id_obj, Functor.map_comp, Category.assoc]
+  exact (congrArg (_ ≫ ·) ((transport.equivalence F e U).functor_unit_comp y)).trans
+    (Category.comp_id _)
 
 /-- The composition law of `uliftStrongTrans`, componentwise and before lifting the universes. -/
 private lemma map_unit_comp_mapComp'_hom {U₀ U₁ U₂ : LocallyDiscrete Cᵒᵖ} (f : U₀ ⟶ U₁)
