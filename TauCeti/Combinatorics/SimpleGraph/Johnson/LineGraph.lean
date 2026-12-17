@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import TauCeti.Combinatorics.SimpleGraph.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Johnson
+public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 
 /-!
 # The triangular graph is the line graph of the complete graph
@@ -23,8 +23,8 @@ endpoint exactly when the corresponding `2`-subsets meet, which is adjacency in 
 
 ## Main results
 
-* `TauCeti.johnsonGraph_two_adj`: two `2`-subsets are adjacent in `J(|α|, 2)` exactly when they are
-  distinct and meet.
+* `TauCeti.coe_lineGraphTopIsoJohnsonGraph_apply`, `TauCeti.lineGraphTopIsoJohnsonGraph_apply_mk`:
+  the isomorphism sends the edge `s(a, b)` to the `2`-subset `{a, b}`.
 * `TauCeti.nonempty_iso_johnsonGraph_two_lineGraph`: `J(|α|, 2)` is isomorphic to the line graph
   of the complete graph on `α`.
 
@@ -42,19 +42,6 @@ namespace TauCeti
 
 variable {α : Type*} [DecidableEq α]
 
-/-- Two `2`-subsets are adjacent in the triangular graph `J(|α|, 2)` exactly when they are distinct
-and share a point. -/
-theorem johnsonGraph_two_adj {s t : {s : Finset α | s.card = 2}} :
-    (johnsonGraph α 2).Adj s t ↔ s ≠ t ∧ ((s : Finset α) ∩ t).Nonempty := by
-  have hs : #(s : Finset α) = 2 := s.property
-  have ht : #(t : Finset α) = 2 := t.property
-  rw [johnsonGraph_adj, ← card_pos]
-  refine and_congr_right fun hst ↦ ?_
-  have hsub : (s : Finset α) ∩ t ⊂ s := inter_subset_left.ssubset_of_ne fun h ↦
-    hst <| Subtype.ext <| eq_of_subset_of_card_le (inter_eq_left.1 h) (by rw [hs, ht])
-  have := card_lt_card hsub
-  omega
-
 variable (α)
 
 /-- The line graph of the complete graph on `α` is isomorphic to the triangular graph
@@ -71,7 +58,19 @@ noncomputable def lineGraphTopIsoJohnsonGraph :
       (_root_.SimpleGraph.topEdgeSetEquivFinsetCardTwo α).injective.ne_iff]
     simp [Finset.Nonempty, key]
 
-/-- `J(n, 2)` is the line graph of `Kₙ`. -/
+@[simp]
+theorem coe_lineGraphTopIsoJohnsonGraph_apply (e : (⊤ : _root_.SimpleGraph α).edgeSet) :
+    ((lineGraphTopIsoJohnsonGraph α e : {s : Finset α | s.card = 2}) : Finset α) =
+      (e : Sym2 α).toFinset :=
+  _root_.SimpleGraph.coe_topEdgeSetEquivFinsetCardTwo_apply e
+
+@[simp]
+theorem lineGraphTopIsoJohnsonGraph_apply_mk {x y : α} (hxy : x ≠ y) :
+    lineGraphTopIsoJohnsonGraph α ⟨s(x, y), hxy⟩ = ⟨{x, y}, card_pair hxy⟩ :=
+  _root_.SimpleGraph.topEdgeSetEquivFinsetCardTwo_apply_mk hxy
+
+/-- `J(|α|, 2)` is isomorphic to the line graph of the complete graph on `α`; for `α = Fin n`
+this is `J(n, 2) ≅ L(Kₙ)`. -/
 theorem nonempty_iso_johnsonGraph_two_lineGraph :
     Nonempty (johnsonGraph α 2 ≃g (⊤ : _root_.SimpleGraph α).lineGraph) :=
   ⟨(lineGraphTopIsoJohnsonGraph α).symm⟩
