@@ -54,7 +54,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- An interior point of a regular level is in the closure of both strict sublevels. This is the
 content of the local submersion normal form; we only need the filter statement that a map at a
 regular point is open (`TauCeti.IsRegularPoint.map_nhds_eq`). -/
-private theorem mem_closure_lt_of_isRegularValue (hm : 1 ≤ m) [IsManifold I m M]
+private theorem mem_closure_lt_of_isRegularValue (hm : 1 ≤ m)
     (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) m f) {x : M} (hx : f x = a) :
     x ∈ closure {y | f y < a} := by
   have hmap := (hreg.isRegularPoint hx).map_nhds_eq (hf.contMDiffAt.of_le hm)
