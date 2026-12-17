@@ -351,44 +351,6 @@ theorem exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_eqOn_fronti
 
 /-! ### Normalization by the ellipticity constant -/
 
-/-- **Dividing the coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ` on
-`closure Ω` and entries `α`-Hölder with constant `L λ` and bounded by `M λ` there, and `b` and `c`
-are `α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`, then `λ⁻¹ • a`, `λ⁻¹ • b` and
-`λ⁻¹ • c` satisfy the same bounds with `λ = 1`. -/
-private theorem inv_smul_coefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio : ℝ}
-    {L M B lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
-    (hlam : 0 < lam)
-    (hEll : ∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
-    (hEll' : ∀ z ∈ closure Ω, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2)
-    (hL : ∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) (closure Ω))
-    (hM : ∀ z ∈ closure Ω, ∀ i j, |a z i j| ≤ M * lam)
-    (hHb : HolderOnWith (B * lam) α b Ω) (hb : ∀ z ∈ Ω, ‖b z‖ ≤ B * lam)
-    (hHc : HolderOnWith (B * lam) α c Ω) (hc : ∀ z ∈ Ω, |c z| ≤ B * lam) :
-    (∀ z ∈ closure Ω, ∀ ξ : E, 1 * ‖ξ‖ ^ 2 ≤ (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ) ∧
-      (∀ z ∈ closure Ω, ∀ ξ : E, (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ ≤ ratio * ‖ξ‖ ^ 2) ∧
-      (∀ i j, HolderOnWith L α (fun z => ((lam : ℝ)⁻¹ • a) z i j) (closure Ω)) ∧
-      (∀ z ∈ closure Ω, ∀ i j, |((lam : ℝ)⁻¹ • a) z i j| ≤ M) ∧
-      HolderOnWith B α ((lam : ℝ)⁻¹ • b) Ω ∧ (∀ z ∈ Ω, ‖((lam : ℝ)⁻¹ • b) z‖ ≤ B) ∧
-      HolderOnWith B α ((lam : ℝ)⁻¹ • c) Ω ∧ ∀ z ∈ Ω, |((lam : ℝ)⁻¹ • c) z| ≤ B := by
-  have hlamR : (0 : ℝ) < lam := hlam
-  have ht : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
-  have hcancel : ∀ P : ℝ≥0, P * lam * ‖(lam : ℝ)⁻¹‖₊ = P := fun P => by
-    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
-  refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
-    (hcancel L).le, fun z hz i j => ?_, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
-    (hHc.smul _).mono_const (hcancel B).le, fun z hz => ?_⟩
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
-      one_mul]
-    exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
-    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring))
-  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-    exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j)
-  · simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
-    exact (inv_mul_le_iff₀' hlamR).2 (hb z hz)
-  · simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-    exact (inv_mul_le_iff₀' hlamR).2 (hc z hz)
-
 /-- **The global Schauder estimate with `C^{2,α}` boundary values, normalized by the ellipticity
 constant.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C^{2,α}` boundary
 (`Set.HasC2HolderBoundary`). Let `ratio`, `L`, `M` and `B` be given. Then there is a constant `C`,
