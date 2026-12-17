@@ -51,11 +51,12 @@ theorem exists_isIdempotentElem_span_eq_of_mul_eq_bot (J : TwoSidedIdeal A)
   have hdiff : x * x - x ∈ I := by
     apply Ideal.Quotient.eq_zero_iff_mem.mp
     rw [map_sub, map_mul, hπx, hu.eq, sub_self]
+  have hzero : x * (x * x - x) * x = 0 := by
+    simpa only [hJIJ, Ideal.mem_bot] using Ideal.mul_mem_mul (Ideal.mul_mem_mul hx hdiff) hx
   have hfour : x * x * x * x = x * x * x := by
-    have h := Ideal.mul_mem_mul (Ideal.mul_mem_mul hx hdiff) hx
-    rwa [hJIJ, Ideal.mem_bot, mul_sub, sub_mul, ← mul_assoc, sub_eq_zero] at h
+    simpa only [mul_sub, sub_mul, ← mul_assoc, sub_eq_zero] using hzero
   have he : IsIdempotentElem (x * x * x) := by
-    rw [IsIdempotentElem, ← mul_assoc (x * x * x), ← mul_assoc (x * x * x), hfour, hfour, hfour]
+    simp only [IsIdempotentElem, ← mul_assoc, hfour]
   refine ⟨_, he, le_antisymm (span_le.mpr (Set.singleton_subset_iff.mpr ?_)) ?_⟩
   · exact mem_asIdeal.mp (J.asIdeal.mul_mem_left _ hx)
   -- The middle factor in J³ can be replaced by an element of K modulo I.
