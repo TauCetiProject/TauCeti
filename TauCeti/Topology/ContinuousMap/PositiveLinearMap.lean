@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Algebra.Order.Module.PositiveLinearMap
 import TauCeti.Analysis.Normed.Order.OrderUnit
+import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 
 /-!
 # Positive linear maps between spaces of continuous functions
@@ -46,11 +47,9 @@ variable {X Y : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y
 `|L f y| ≤ ‖f‖ * L 1 y` at every point `y`. -/
 theorem abs_apply_apply_le (L : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) (f : C(X, ℝ)) (y : Y) :
     |L f y| ≤ ‖f‖ * L 1 y := by
-  have hf : |f| ≤ ‖f‖ • (1 : C(X, ℝ)) := ContinuousMap.le_def.mpr fun x ↦ by
-    simpa [ContinuousMap.abs_apply] using f.norm_coe_le_norm x
-  have h := (L.abs_apply_le_apply_abs f).trans (OrderHomClass.mono L hf)
-  rw [map_smul] at h
-  simpa [ContinuousMap.abs_apply] using ContinuousMap.le_def.mp h y
+  simpa [mul_comm] using abs_apply_le_mul_norm
+    ((ContinuousMap.evalCLM ℝ y).toLinearMap ∘ₗ L.toLinearMap)
+    (fun _ _ h ↦ ContinuousMap.le_def.mp (OrderHomClass.mono L h) y) le_norm_smul_one f
 
 /-- A positive linear map between the spaces of real-valued continuous functions on compact spaces
 satisfies `‖L f‖ ≤ ‖L 1‖ * ‖f‖`. -/

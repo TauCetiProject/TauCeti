@@ -111,20 +111,15 @@ theorem tendsto_of_forall_tendsto_test_of_pos (g a : ι → C(X, ℝ))
   intro η hη
   set ε : ℝ := η / (2 * (‖e‖ + 1))
   have hε : 0 < ε := by positivity
-  -- Dominate `(f x e y - f y e x) / e x` on `X × X`.
-  obtain ⟨C, hC, hdom⟩ := isCompact_univ.exists_abs_le_add_mul (X := X × X)
-    (F := fun p ↦ (f p.1 * e p.2 - f p.2 * e p.1) / e p.1)
-    (P := fun p ↦ (∑ i, a i p.2 * g i p.1) / e p.1)
-    (ContinuousOn.div (by fun_prop) (by fun_prop) fun p _ ↦ (he p.1).ne')
-    (ContinuousOn.div (by fun_prop) (by fun_prop) fun p _ ↦ (he p.1).ne')
-    (fun p _ ↦ div_nonneg (hP _ _) (he _).le)
-    (fun p _ hp ↦ by
-      rw [div_eq_zero_iff, or_iff_left (he p.1).ne', hP₀] at hp
-      rw [hp, sub_self, zero_div]) hε
-  have hbound (n : α) := norm_mul_sub_mul_le (L n) hε.le hC (g := g) (a := a) fun x y ↦ by
-    have h1 := hdom (x, y) (mem_univ _)
-    rwa [abs_div, abs_of_pos (he x), div_le_iff₀ (he x), add_mul, mul_assoc C,
-      div_mul_cancel₀ _ (he x).ne'] at h1
+  -- Subtract the positive error term so that the difference is negative on the diagonal.
+  obtain ⟨C, hC, hdom⟩ := isCompact_univ.exists_pos_forall_lt_mul (X := X × X)
+    (f := fun p ↦ |f p.1 * e p.2 - f p.2 * e p.1| - ε * e p.1)
+    (w := fun p ↦ ∑ i, a i p.2 * g i p.1)
+    (by fun_prop) (by fun_prop) (fun p _ ↦ hP _ _) (fun p _ hp ↦ by
+      rw [(hP₀ _ _).mp hp, sub_self, abs_zero, sub_neg]
+      exact mul_pos hε (he _))
+  have hbound (n : α) := norm_mul_sub_mul_le (L n) hε.le hC.le (g := g) (a := a) fun x y ↦
+    (sub_lt_iff_lt_add'.mp (hdom (x, y) (mem_univ _))).le
   have hlim : Tendsto (fun n ↦ ε * ‖L n e‖ + C * ‖∑ i, a i * L n (g i)‖) l (𝓝 (ε * ‖e‖)) := by
     simpa using (hLe'.const_mul ε).add (hD.norm.const_mul C)
   have hsmall : ε * ‖e‖ < η := by
