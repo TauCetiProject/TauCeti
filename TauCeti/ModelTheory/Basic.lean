@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Basic
 import Mathlib.Basic.Countable.Basic
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # Basic facts about first-order languages
@@ -28,6 +29,9 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
 
 ## Main definitions
 
+* `FirstOrder.Language.sumSymbolsEquiv`, `FirstOrder.Language.finite_symbols_sum`: equivalence
+  splitting `(L.sum L').Symbols` into `L.Symbols ⊕ L'.Symbols` and finiteness of symbols for
+  sums of finite-symbol languages.
 * `FirstOrder.Language.relStructure`: the structure interpreting one binary relation symbol by a
   given relation, every other relation symbol as empty and every function symbol as a constant.
 -/
@@ -66,6 +70,29 @@ instance countable_relations_sum {L' : Language} [Countable (Σ n, L.Relations n
 instance Countable.countable_relations [Countable L.Symbols] : Countable (Σ n, L.Relations n) :=
   Function.Injective.countable
     (f := (Sum.inr : (Σ n, L.Relations n) → L.Symbols)) Sum.inr_injective
+
+/-- Equivalence splitting `(L.sum L').Symbols` into `L.Symbols ⊕ L'.Symbols`. -/
+def sumSymbolsEquiv (L L' : Language) :
+    (L.sum L').Symbols ≃ L.Symbols ⊕ L'.Symbols where
+  toFun
+    | .inl ⟨n, .inl f⟩ => .inl (.inl ⟨n, f⟩)
+    | .inl ⟨n, .inr f⟩ => .inr (.inl ⟨n, f⟩)
+    | .inr ⟨n, .inl R⟩ => .inl (.inr ⟨n, R⟩)
+    | .inr ⟨n, .inr R⟩ => .inr (.inr ⟨n, R⟩)
+  invFun
+    | .inl (.inl ⟨n, f⟩) => .inl ⟨n, .inl f⟩
+    | .inl (.inr ⟨n, R⟩) => .inr ⟨n, .inl R⟩
+    | .inr (.inl ⟨n, f⟩) => .inl ⟨n, .inr f⟩
+    | .inr (.inr ⟨n, R⟩) => .inr ⟨n, .inr R⟩
+  left_inv
+    | .inl ⟨_, .inl _⟩ | .inl ⟨_, .inr _⟩ | .inr ⟨_, .inl _⟩ | .inr ⟨_, .inr _⟩ => rfl
+  right_inv
+    | .inl (.inl _) | .inl (.inr _) | .inr (.inl _) | .inr (.inr _) => rfl
+
+/-- The sum of two languages with finitely many symbols has finitely many symbols. -/
+instance finite_symbols_sum {L' : Language} [Finite L.Symbols] [Finite L'.Symbols] :
+    Finite (L.sum L').Symbols :=
+  Finite.of_equiv _ (sumSymbolsEquiv L L').symm
 
 /-- A nonempty type carries some `L`-structure: Mathlib's `Inhabited.trivialStructure` for a
 chosen element. -/

@@ -39,6 +39,8 @@ reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a 
 * `FirstOrder.Language.LHom.onTerm_injective`: a language map that is injective on function
   symbols acts injectively on terms; `FirstOrder.Language.LHom.Injective.onTerm_injective`
   specializes it to injective language maps.
+* `FirstOrder.Language.LHom.sumInl_onTerm_bijective`: when `L'` is relational, `LHom.sumInl` acts
+  bijectively on terms.
 * `FirstOrder.Language.LHom.constantsToVars_addConstants_onTerm`,
   `FirstOrder.Language.LHom.addConstants_onTerm_varsToConstants`,
   `FirstOrder.Language.Term.constantsToVars_lhomWithConstants_onTerm` and
@@ -201,6 +203,21 @@ theorem onTerm_injective {g : L →ᴸ L'}
 theorem Injective.onTerm_injective {g : L →ᴸ L'} (hg : g.Injective) {β : Type*} :
     Function.Injective (g.onTerm : L.Term β → L'.Term β) :=
   LHom.onTerm_injective fun {_} => hg.onFunction
+
+/-- When `L'` is relational, every term of `L.sum L'` is uniquely the image of a term of `L`
+under `LHom.sumInl`. -/
+theorem sumInl_onTerm_bijective [L'.IsRelational] {β : Type*} :
+    Function.Bijective ((LHom.sumInl : L →ᴸ L.sum L').onTerm (α := β)) := by
+  refine ⟨LHom.sumInl_injective.onTerm_injective, fun t => ?_⟩
+  induction t with
+  | var x => exact ⟨.var x, rfl⟩
+  | func f ts ih =>
+    rcases f with f | f
+    · choose gs hgs using ih
+      refine ⟨.func f gs, ?_⟩
+      simp only [LHom.onTerm, LHom.sumInl_onFunction]
+      congr 1; exact funext hgs
+    · exact isEmptyElim f
 
 /-- Turning constants into variables commutes with extending a language map by `addConstants`. -/
 @[simp]
