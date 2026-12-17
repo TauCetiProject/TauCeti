@@ -56,8 +56,11 @@ statements on the fibres of the canonical `Spinᶜ` structure are in
 
 **The Dirac equation.** If `∑ᵢ c(bᵢ) (L(bᵢ) u₀ + wᵢ) = 0`, then
 `2 ‖∂bar L‖ ‖u₀‖ = ‖∑ᵢ c(bᵢ) wᵢ‖`
-(`TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`). For the
-Dirac equation of `ψ = α u₀ + β` in a unitary frame `(e₀, e₁, e₂, e₃)`, `J e₀ = e₁` and
+(`TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`).
+Cauchy–Schwarz gives `‖∂bar L‖ ‖u₀‖ ≤ √(∑ᵢ ‖wᵢ‖²)` in any orthonormal basis
+(`TauCeti.SeibergWitten.norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`).
+
+For the Dirac equation of `ψ = α u₀ + β` in a unitary frame `(e₀, e₁, e₂, e₃)`, `J e₀ = e₁` and
 `J e₂ = e₃`, one has `wₖ = α ∇_{eₖ} u₀ + ∇_{eₖ} β`, where `∇_{eₖ} u₀` is the derivative of `u₀` for
 the canonical connection, normalized as in `TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac`.
 There `‖D_{A₀} u₀‖ = ‖dω‖ ‖u₀‖ / 2`, so for a unit spinor `u₀`
@@ -155,6 +158,26 @@ theorem two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero
   simp only [map_add, map_smul, Finset.sum_add_distrib] at hdirac
   rw [← norm_sum_smul_ι_apply_of_cliffordProjection_apply_eq_self hQ hJ b h₁ h₂ hρ hψ hD,
     eq_neg_of_add_eq_zero_left hdirac, norm_neg]
+
+include hQ hJ in
+/-- **The projected Dirac bound in any orthonormal basis.** If `P_α ψ = ψ` and
+`∑ᵢ c(bᵢ) (L(bᵢ) ψ + wᵢ) = 0`, the complex-antilinear part `D` of `L` satisfies
+`‖D‖ ‖ψ‖ ≤ √(∑ᵢ ‖wᵢ‖²)`. For a constant canonical spinor `ψ`, one can take `L = ∇_a α` and
+`wᵢ = ∇_{bᵢ} β` directly, without differentiating the canonical projection. -/
+theorem norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {ψ : positiveHalfSpinors o ρ}
+    (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ) (L : V →L[ℝ] ℂ)
+    (hD : ∀ v, D v = (L v + Complex.I * L (J v)) / 2) {w : κ → W}
+    (hdirac : ∑ i, ρ (ι Q (b i)) (L (b i) • (ψ : W) + w i) = 0) :
+    ‖D‖ * ‖ψ‖ ≤ √(∑ i, ‖w i‖ ^ 2) := by
+  obtain ⟨g, p, hre, him⟩ := b.exists_inner_eq_re_and_inner_eq_im L
+  have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ b hre him
+    hρ hψ hD hdirac
+  have h := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ b w)
+  rw [Submodule.norm_coe, mul_assoc, ← finrank_eq_card_basis b.toBasis,
+    Fact.out (p := finrank ℝ V = 4), Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
+    Real.sqrt_sq two_pos.le] at h
+  exact le_of_mul_le_mul_left h two_pos
 
 include hQ hJ in
 /-- If `P_α ψ = ψ` and `v` is dual to the real part of `2 ∂bar L`, then the Dirac symbol

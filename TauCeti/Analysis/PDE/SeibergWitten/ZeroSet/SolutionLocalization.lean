@@ -49,7 +49,7 @@ the canonical line and `u₁` a unit spinor of the complementary line, with
 * **The bound on `∂bar_a α`.** Clifford multiplication on the canonical line sees only the
   antilinear part of `∇_a α`, so the Dirac equation `D (α u₀) = -D (β u₁)` gives
   `|∂bar_a α| ≤ (∑ₖ |∇_{eₖ} β|²)^(1/2)`
-  (`TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`, with `u₀` constant).
+  (`TauCeti.SeibergWitten.norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`).
   Hence `q² ≤ 4 ∑ₖ |∇_{eₖ} β|²`
   (`TauCeti.SeibergWitten.sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero`), and Taubes's
   coarse gradient bound `|∇_a α|² + r |∇β|² ≤ C r max (1 - |α|²) 0 + C` makes `q² ≤ 8 C` once
@@ -237,77 +237,69 @@ theorem abs_neg_laplacian_norm_sq_div_two_add_le_of_cliffordProjection_eq_zero
   simp_rw [hnorm₀, hnorm₁, hcov] at H
   exact H
 
-include h₀ h₂₃ hQ hρ hw hw₁ hw₁' in
+section ConstantSpinor
+
+variable (hJ : ∀ v w, inner ℝ (J v) (J w) = inner ℝ v w)
+  {κ : Type*} [Fintype κ] (f : OrthonormalBasis κ ℝ V)
+
+include hQ hρ hw hw₁ hw₁' hJ
+
 /-- **The Dirac equation bounds `∂bar_a α` by the covariant derivative of the complementary
-coefficient.** Let `e` be a unitary frame of `V`, `J e₀ = e₁` and `J e₂ = e₃`, and let `u₀ = w 0`
-be a unit spinor of the canonical line and `u₁ = w 1` a unit spinor. If `(b, α 0 u₀ + α 1 u₁)`
+coefficient.** Let `f` be an orthonormal basis of `V` and `J` an isometry. Let `u₀ = w 0`
+be a unit canonical spinor and `u₁ = w 1` a unit spinor. If `(b, α 0 u₀ + α 1 u₁)`
 solves the Dirac equation at `x`, written in the frame, then the `J`-antilinear part of
-`∇_a (α 0)` satisfies `∑ₖ |∂bar_a (α 0) (eₖ)|² ≤ 4 ∑ₖ |∇_{eₖ} (α 1)|²` at `x`. -/
+`∇_a (α 0)` satisfies `∑ₖ |∂bar_a (α 0) (fₖ)|² ≤ 4 ∑ₖ |∇_{fₖ} (α 1)|²` at `x`. -/
 theorem sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero
     {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : Fin 2 → V → ℂ} {x : V}
-    (hD : ∑ k, ∑ j, covariantDeriv b (α j) x (e k) • ρ (ι Q (e k)) (w j : W) = 0) :
-    ∑ k, ‖covariantDBar J b (α 0) x (e k)‖ ^ 2 ≤
-      4 * ∑ k, ‖covariantDeriv b (α 1) x (e k)‖ ^ 2 := by
+    (hD : ∑ k, ∑ j, covariantDeriv b (α j) x (f k) • ρ (ι Q (f k)) (w j : W) = 0) :
+    ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2 ≤
+      4 * ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 := by
   set L := covariantDeriv b (α 0) x
-  set S := ∑ k, ‖covariantDeriv b (α 1) x (e k)‖ ^ 2
-  have hdirac : ∑ k, ρ (ι Q (e k)) (L (e k) • ((w 0 : positiveHalfSpinors o ρ) : W) +
-      ((0 : ℂ) • ((0 : V → positiveHalfSpinors o ρ) (e k) : W) +
-        covariantDeriv b (α 1) x (e k) • (w 1 : W))) = 0 := by
-    simp only [Fin.sum_univ_two] at hD
-    simp only [zero_smul, zero_add, map_add, map_smul]
-    exact hD
-  -- The Dirac equation `∑ₖ c(eₖ) (∇_{eₖ} (α 0) u₀ + ∇_{eₖ} (α 1) u₁) = 0` bounds the antilinear
-  -- part of `∇_a (α 0)` by `(∑ₖ |∇_{eₖ} (α 1) u₁|²)^(1/2)`, with no derivative of `u₀`.
-  have H := norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ h₀ h₂₃
-    (g₁ := (InnerProductSpace.toDual ℝ V).symm (Complex.reCLM.comp L))
-    (p := (InnerProductSpace.toDual ℝ V).symm (Complex.imCLM.comp L))
-    (fun v ↦ by rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply,
-      Complex.reCLM_apply])
-    (fun v ↦ by rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply,
-      Complex.imCLM_apply])
-    hρ hw (by rw [Submodule.norm_coe, hw₁]) (θ := 0) (by simp)
-    (by simp [twoVectorAlternatingSum_def]) (u := 0) (by simp) (by simp)
-    (covariantDBar_apply J b (α 0) x) 0 hdirac
-  have hy (k : Fin 4) : ‖covariantDeriv b (α 1) x (e k) • (w 1 : W)‖ =
-      ‖covariantDeriv b (α 1) x (e k)‖ := by
-    rw [norm_smul, Submodule.norm_coe, hw₁', mul_one]
-  simp_rw [hy] at H
+  set S := ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2
+  have hdirac : ∑ k, ρ (ι Q (f k)) (L (f k) • ((w 0 : positiveHalfSpinors o ρ) : W) +
+      covariantDeriv b (α 1) x (f k) • (w 1 : W)) = 0 := by
+    simpa only [Fin.sum_univ_two, L, map_add, map_smul] using hD
+  have H := norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ f hρ hw L
+    (covariantDBar_apply J b (α 0) x) hdirac
+  simp only [hw₁, mul_one, norm_smul, Submodule.norm_coe, hw₁'] at H
+  have hcard : Fintype.card κ = 4 := (finrank_eq_card_basis f.toBasis).symm.trans Fact.out
   have hS : 0 ≤ S := by positivity
-  calc ∑ k, ‖covariantDBar J b (α 0) x (e k)‖ ^ 2
-      ≤ ∑ _k : Fin 4, ‖covariantDBar J b (α 0) x‖ ^ 2 := by
+  calc ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2
+      ≤ ∑ _k : κ, ‖covariantDBar J b (α 0) x‖ ^ 2 := by
         gcongr with k
-        simpa [e.orthonormal.1 k] using (covariantDBar J b (α 0) x).le_opNorm (e k)
-    _ = 4 * ‖covariantDBar J b (α 0) x‖ ^ 2 := by simp
+        simpa [f.orthonormal.1 k] using (covariantDBar J b (α 0) x).le_opNorm (f k)
+    _ = 4 * ‖covariantDBar J b (α 0) x‖ ^ 2 := by simp [hcard]
     _ ≤ 4 * S := by
         gcongr
         exact (pow_le_pow_left₀ (norm_nonneg _) H 2).trans (Real.sq_sqrt hS).le
 
-include h₀ h₂₃ hQ hρ hw hw₁ hw₁' in
 /-- With Taubes's coarse gradient bound
-`∑ₖ |∇_{eₖ} (α 0)|² + r ∑ₖ |∇_{eₖ} (α 1)|² ≤ C r max (1 - |α 0|²) 0 + C` at a parameter
-`r ≥ 1`, the Dirac equation gives `∑ₖ |∂bar_a (α 0) (eₖ)|² ≤ 8 C`. -/
+`∑ₖ |∇_{fₖ} (α 0)|² + r ∑ₖ |∇_{fₖ} (α 1)|² ≤ C r max (1 - |α 0|²) 0 + C` at a parameter
+`r ≥ 1`, the Dirac equation gives `∑ₖ |∂bar_a (α 0) (fₖ)|² ≤ 8 C`. -/
 private theorem sum_norm_covariantDBar_sq_le_eight_mul
     {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : Fin 2 → V → ℂ} {x : V} {r C : ℝ} (hr : 1 ≤ r)
-    (hD : ∑ k, ∑ j, covariantDeriv b (α j) x (e k) • ρ (ι Q (e k)) (w j : W) = 0)
-    (hgrad : ∑ k, ‖covariantDeriv b (α 0) x (e k)‖ ^ 2 +
-        r * ∑ k, ‖covariantDeriv b (α 1) x (e k)‖ ^ 2 ≤ C * r * max (1 - ‖α 0 x‖ ^ 2) 0 + C) :
-    ∑ k, ‖covariantDBar J b (α 0) x (e k)‖ ^ 2 ≤ 8 * C := by
-  have H := sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero h₀ h₂₃ hQ hρ hw hw₁ hw₁' hD
+    (hD : ∑ k, ∑ j, covariantDeriv b (α j) x (f k) • ρ (ι Q (f k)) (w j : W) = 0)
+    (hgrad : ∑ k, ‖covariantDeriv b (α 0) x (f k)‖ ^ 2 +
+        r * ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 ≤ C * r * max (1 - ‖α 0 x‖ ^ 2) 0 + C) :
+    ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2 ≤ 8 * C := by
+  have H := sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero hQ hρ hw hw₁ hw₁' hJ f hD
   have hmax : max (1 - ‖α 0 x‖ ^ 2) 0 ≤ 1 :=
     max_le (by linarith [sq_nonneg ‖α 0 x‖]) zero_le_one
   have hwp : 0 ≤ max (1 - ‖α 0 x‖ ^ 2) 0 := le_max_right _ _
-  have hS₀ : 0 ≤ ∑ k, ‖covariantDeriv b (α 0) x (e k)‖ ^ 2 := by positivity
-  have hS₁ : 0 ≤ ∑ k, ‖covariantDeriv b (α 1) x (e k)‖ ^ 2 := by positivity
-  -- The coarse gradient bound forces `C ≥ 0`, and then `∑ₖ |∇_{eₖ} (α 1)|² ≤ 2 C`.
+  have hS₀ : 0 ≤ ∑ k, ‖covariantDeriv b (α 0) x (f k)‖ ^ 2 := by positivity
+  have hS₁ : 0 ≤ ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 := by positivity
+  -- The coarse gradient bound forces `C ≥ 0`, and then `∑ₖ |∇_{fₖ} (α 1)|² ≤ 2 C`.
   have hC : 0 ≤ C := by
     have hpos : 0 < r * max (1 - ‖α 0 x‖ ^ 2) 0 + 1 := by nlinarith
     refine le_of_mul_le_mul_right ?_ hpos
     nlinarith [mul_nonneg (zero_le_one.trans hr) hS₁]
-  have hdb : r * ∑ k, ‖covariantDeriv b (α 1) x (e k)‖ ^ 2 ≤ r * (2 * C) := by
+  have hdb : r * ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 ≤ r * (2 * C) := by
     have hCr : 0 ≤ C * r := mul_nonneg hC (zero_le_one.trans hr)
     linarith [mul_le_mul_of_nonneg_left hmax hCr, mul_le_mul_of_nonneg_left hr hC]
   have := le_of_mul_le_mul_left hdb (zero_lt_one.trans_le hr)
   linarith
+
+end ConstantSpinor
 
 /-! ### Uniform localization for families of solutions -/
 
@@ -407,7 +399,8 @@ private theorem uniformLocalization_hypotheses
   · have := (hr₀ i).le
     exact (hup i y).trans (by gcongr)
   · rw [hq]
-    exact (sum_norm_covariantDBar_sq_le_eight_mul h₀ h₂₃ hQ hρ hw hw₁ hw₁' hi (hD i y)
+    exact (sum_norm_covariantDBar_sq_le_eight_mul hQ hρ hw hw₁ hw₁'
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) e hi (hD i y)
       (hgrad i y)).trans h8C
   · exact fun i x σ h₁ h₂ ↦ (hbound i x σ h₁ h₂).trans (ENNReal.ofReal_le_ofReal (by gcongr))
 
