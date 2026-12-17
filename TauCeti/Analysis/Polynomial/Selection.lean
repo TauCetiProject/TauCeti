@@ -82,8 +82,14 @@ theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Mat
       (hp 0) (hi.mono fun _ h ↦ h.ne_zero 0).exists
     let l := Matrix.entryLinearMap K K i j
     have hx' : l x ≠ 0 := by simpa only [l, Matrix.entryLinearMap_apply] using hx
+    have hl : Continuous l := by
+      have he : ⇑l = fun a ↦ a i j := by
+        ext a
+        simp only [l, Matrix.entryLinearMap_apply]
+      rw [he]
+      exact continuous_id.matrix_elem i j
     have ht' : Tendsto (fun t ↦ l ((t ^ m)⁻¹ • f t 0)) atTop (𝓝 (l x)) :=
-      Matrix.tendsto_iff_tendsto_apply.mp ht i j
+      (hl.tendsto x).comp ht
     have hne : ∀ᶠ t in atTop, l (f t 0) ≠ 0 := by
       filter_upwards [ht'.eventually_ne hx'] with t h
       intro he
@@ -92,7 +98,6 @@ theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Mat
     have hxV : x ∈ innerLimitOfSelections atTop V :=
       mem_innerLimitOfSelections_iff.mpr
         ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
-    have hl : Continuous l := continuous_id.matrix_elem i j
     have hlt : innerLimitOfSelections atTop W < innerLimitOfSelections atTop V :=
       innerLimitOfSelections_inf_ker_lt hl hxV hx'
     let g := fun t (k : Fin d) ↦ l (f t 0) • f t k.succ - l (f t k.succ) • f t 0

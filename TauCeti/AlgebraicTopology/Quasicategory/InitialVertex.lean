@@ -49,9 +49,11 @@ as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set 
 vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
 `SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
 vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
-`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`). Cocones under a span `Λ[2, 0] ⟶ Y` whose
-source is an initial vertex are, up to a trivial fibration, pairs of cocones under its two targets
-with a common cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
+`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
+exactly when the target of a trivial fibration out of it does
+(`SSet.exists_isInitialVertex_iff_of_rlp`). Cocones under a span `Λ[2, 0] ⟶ Y` whose source is an
+initial vertex are, up to a trivial fibration, pairs of cocones under its two targets with a common
+cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
 
 ## References
 
@@ -227,6 +229,18 @@ lemma isTerminalVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
   rw [← isInitialVertex_op_iff, ← isInitialVertex_op_iff,
     ← isInitialVertex_app_iff_of_rlp_monomorphisms ((rlp_monomorphisms_opFunctor_map_iff q).2 hq)]
   simp [opFunctor_map]
+
+open MorphismProperty in
+/-- A simplicial set has an initial vertex exactly when the target of a trivial fibration out of it
+has one. -/
+theorem exists_isInitialVertex_iff_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) :
+    (∃ x, X.IsInitialVertex x) ↔ ∃ y, Y.IsInitialVertex y := by
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨_, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).2 hx⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
+    exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
 
 /-- Initiality is invariant under equivalence. Both evaluations from the quasicategory of
 equivalences are trivial fibrations, so they detect initiality of the vertex given by the edge. -/
