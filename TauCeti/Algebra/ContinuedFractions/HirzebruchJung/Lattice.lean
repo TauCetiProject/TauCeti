@@ -120,7 +120,6 @@ theorem hjQuotientProd_add (v₁ : F →+* ℝ) (w : F) (i j : ℕ) :
   simp only [hjQuotientProd_def, Finset.prod_range_add, ← hjStream_add, add_assoc]
 
 /-- Over one period the product of the complete quotients is the multiplier. -/
-@[simp]
 theorem hjQuotientProd_length_hjPeriod (v₁ : F →+* ℝ) (w : F) :
     hjQuotientProd v₁ w (hjPeriod v₁ w).length = hjMultiplier v₁ w := by
   rw [hjQuotientProd_def, hjMultiplier_def, length_hjPeriod]
