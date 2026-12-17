@@ -114,6 +114,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   values below (respectively above) it.
 * `TauCeti.forall_manifoldMorseIndex_ne_add_one_of_even`: if every critical point has even index,
   no two critical points have indices differing by one.
+* `TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank`: the Morse index of `-f` is
+  the dimension minus the Morse index of `f`.
 * `TauCeti.IsMorse.criticalPointsIndexNegEquiv`: the critical points of `-f` of index `j` are those
   of `f` of index `dim M - j`.
 
@@ -862,6 +864,19 @@ theorem IsMorse.manifoldMorseIndex_neg_eq_iff (hf : IsMorse I f) (hx : x ∈ cri
     manifoldMorseIndex I (-f) x = j ↔ manifoldMorseIndex I f x = k := by
   have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
+/-- **The Morse index of `-f` is the dimension minus the Morse index of `f`**, at every critical
+point of the Morse function `f`, read on the critical points of `f` through the identification
+`Set.equivOfEq criticalPoints_neg`. -/
+theorem IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank (hf : IsMorse I f)
+    (p : criticalPoints I (-f)) :
+    (manifoldMorseIndex I (-f) p : ℤ) =
+      -(manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg p) : ℤ) +
+        Module.finrank ℝ E := by
+  simp only [Set.equivOfEq_apply]
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
 
 /-- **Critical points of complementary index.** For a Morse function `f`, the critical points of

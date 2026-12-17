@@ -62,7 +62,8 @@ associated bilinear form and so requires `2` to be invertible in `R`, which fail
 * `TauCeti.BinaryQuadraticForm.discrim`: its discriminant `b² - 4 a c`.
 * `TauCeti.BinaryQuadraticForm.eval`: its value `a x² + b x y + c y²` at `(x, y)`.
 * `TauCeti.BinaryQuadraticForm.map`: the form with coefficients mapped along a ring homomorphism,
-  for instance an integral form read over `ℤ_p` or `ℚ`.
+  for instance an integral form read over `ℤ_p` or `ℚ`; `TauCeti.BinaryQuadraticForm.map_val_mk`
+  says that the canonical integral lift of a form modulo `n` reduces back to it.
 * The instance `MulAction SL(2, R) (TauCeti.BinaryQuadraticForm R)`: the action
   `γ • f = f ∘ γ⁻¹`, for a commutative ring `R`.
 * `TauCeti.BinaryQuadraticForm.formsOfDiscrim D`: the binary quadratic forms over `R` of fixed
@@ -347,6 +348,12 @@ theorem map_map (φ : R →+* S) (ψ : S →+* T) (f : BinaryQuadraticForm R) :
 theorem eval_map (φ : R →+* S) (f : BinaryQuadraticForm R) (x y : R) :
     (f.map φ).eval (φ x) (φ y) = φ (f.eval x y) := by
   simp [eval_def]
+
+/-- The integral form with the canonical lifts `ZMod.val` of the coefficients of a form modulo
+`n` reduces back to that form. -/
+theorem map_val_mk {n : ℕ} [NeZero n] (f : BinaryQuadraticForm (ZMod n)) :
+    (⟨f.a.val, f.b.val, f.c.val⟩ : BinaryQuadraticForm ℤ).map (Int.castRingHom _) = f := by
+  ext <;> simp
 
 end Map
 
