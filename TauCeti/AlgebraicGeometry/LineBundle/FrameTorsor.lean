@@ -114,16 +114,15 @@ variable (M : S.Modules)
 
 variable {M} in
 /-- Being an isomorphism of quasi-coherent modules on the big site is local for every topology
-coarser than the fpqc topology: a morphism `h^* 𝒪_S ⟶ h^* M` whose restrictions along a covering
+coarser than the fpqc topology: a morphism `h^* N ⟶ h^* M` whose restrictions along a covering
 sieve are isomorphisms is an isomorphism. -/
-lemma isIso_of_mem_sieveOfSection [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) {T : Over S}
-    (e : (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M).obj (op T))
-    (he : (modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).sieveOfSection e ∈ (J.over S) T) :
+lemma isIso_of_mem_sieveOfSection {N : S.Modules} [N.IsQuasicoherent] [M.IsQuasicoherent]
+    (hJ : J ≤ fpqcTopology) {T : Over S} (e : (modulesPseudofunctor.presheafHom N M).obj (op T))
+    (he : (modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e ∈ (J.over S) T) :
     IsIso e := by
   rw [GrothendieckTopology.mem_over_iff] at he
-  let R :=
-    Sieve.overEquiv T ((modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).sieveOfSection e)
-  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj (𝟙_ S.Modules))
+  let R := Sieve.overEquiv T ((modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e)
+  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj N)
     (N := (pullback T.hom).obj M) e (X := fun i : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g} ↦ i.1)
     (fun i ↦ i.2.val) (fpqcTopology.superset_covering (fun Y g hg ↦ ?_) (hJ _ he)) fun i ↦ ?_
   · exact Sieve.ofArrows_mk _ _ (⟨Y, ⟨g, hg⟩⟩ : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g})
@@ -161,12 +160,8 @@ variable [M.IsQuasicoherent] {hJ : J ≤ fpqcTopology}
 /-- The frames of `M` over an `S`-scheme `h : T ⟶ S` are the isomorphisms `h^* 𝒪_S ≅ h^* M`. -/
 noncomputable def frameSheafObjEquiv (T : Over S) :
     (frameSheaf M hJ).obj.obj (op T) ≃
-      ((pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) where
-  toFun e := @asIso T.left.Modules _ ((pullback T.hom).obj (𝟙_ S.Modules)) ((pullback T.hom).obj M)
-    e.val ((Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp e.property)
-  invFun i := ⟨i.hom, (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mpr i.isIso_hom⟩
-  left_inv _ := rfl
-  right_inv _ := by ext1; rfl
+      ((pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) :=
+  modulesPseudofunctor.isomSubfunctorObjEquiv (𝟙_ S.Modules) M (op T)
 
 /-- An `S`-scheme `h : T ⟶ S` carries a frame of `M` exactly when `h^* M` is isomorphic to `𝒪_T`. -/
 lemma nonempty_frameSheaf_obj_iff (T : Over S) :
@@ -219,7 +214,9 @@ lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
     (frameSheafObjEquiv M T ((frameSheaf M hJ).obj.map f.op e)).hom =
       pullHom (F := modulesPseudofunctor) (M₁ := 𝟙_ S.Modules) (M₂ := M) (f₁ := T'.hom)
         (f₂ := T'.hom) (frameSheafObjEquiv M T' e).hom f.left T.hom T.hom (Over.w f) (Over.w f) :=
-  (rfl)
+  (Pseudofunctor.isomSubfunctorObjEquiv_apply_hom _ _ _ _ _).trans
+    (congrArg (fun φ ↦ pullHom (F := modulesPseudofunctor) φ f.left T.hom T.hom (Over.w f)
+      (Over.w f)) (Pseudofunctor.isomSubfunctorObjEquiv_apply_hom _ _ _ _ _).symm)
 
 /-- The action of `𝔾_m` on frames commutes with restriction. -/
 lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj.obj (op T'))
@@ -450,7 +447,9 @@ lemma mk_frameTorsor_tensorUnit :
   refine (Sheaf.NonabelianH1.mk_eq_one_iff _).2
     ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _), fun {T T'} f ↦ ?_⟩
   refine (frameSheafObjEquiv (hJ := hJ) _ T'.unop).injective (Iso.ext ?_)
-  exact (frameSheafObjEquiv_map_hom _ f.unop _).trans (Pseudofunctor.pullHom_id_self _ _ _ _)
+  refine (frameSheafObjEquiv_map_hom (hJ := hJ) _ f.unop _).trans ?_
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact Pseudofunctor.pullHom_id_self _ _ _ _
 
 variable {M} [isInvertible S M]
 
