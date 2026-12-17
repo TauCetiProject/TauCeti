@@ -206,7 +206,7 @@ theorem generatorGrading_inv (M A : ℤ) :
 theorem generatorGrading_zpow (M A z : ℤ) :
     generatorGrading M A ^ z = generatorGrading (z * M) (z * A) := by
   ext i
-  · simp [generatorGrading, zpow_maslov, linking_fin_four]
+  · simp [generatorGrading, linking_fin_four]
     ring
   · simp [generatorGrading, mul_smul]
 
@@ -216,7 +216,7 @@ theorem framingGrading_zpow (n j : ℤ) :
     framingGrading n ^ j = StrandGradingGroup.mk (-(j * (n + 1)) / 2)
       (j • (Pi.single 0 1 + n • Pi.single 1 1 - Pi.single 2 1 - n • Pi.single 3 1)) := by
   ext i
-  · simp [framingGrading, zpow_maslov, linking_fin_four]
+  · simp [framingGrading, linking_fin_four]
     ring
   · simp [framingGrading]
 

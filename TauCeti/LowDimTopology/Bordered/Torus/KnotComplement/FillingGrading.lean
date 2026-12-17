@@ -156,13 +156,15 @@ theorem chainGrading_eq_generatorGrading_mul (r : ℤ) :
   · fin_cases i <;> simp
     ring
 
-private theorem grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
+/-- The powers of `c = λ gr(ρ₂) gr(ρ₁)`, the element whose fixed points grade the solid-torus
+module `torusRho₂Rho₁TypeA`: `cʲ` has Maslov component `-j / 2` and boundary `j ([2] - [0])`. -/
+theorem lambda_mul_grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
     ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
       (single (0 : Fin 4) 1 (by decide)).grading) ^ j =
         StrandGradingGroup.mk (-j / 2) (j • (Pi.single 2 1 - Pi.single 0 1)) := by
   rw [grading_single (by decide), grading_single (by decide)]
   ext i
-  · simp [zpow_maslov, linking_fin_four]
+  · simp [linking_fin_four]
     ring
   · fin_cases i <;> simp
 
@@ -174,7 +176,7 @@ theorem chainGrading_add_mul (r n j : ℤ) :
       ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
         (single (0 : Fin 4) 1 (by decide)).grading) ^ j * chainGrading r *
           framingGrading n ^ j := by
-  rw [grading_one_two_mul_grading_zero_one_zpow, framingGrading_zpow, lambda_zpow_mul]
+  rw [lambda_mul_grading_one_two_mul_grading_zero_one_zpow, framingGrading_zpow, lambda_zpow_mul]
   ext i
   · simp [linking_fin_four]
     ring
@@ -208,8 +210,8 @@ theorem lambda_zpow_smul_mk_chainGrading_eq_iff {n : ℤ} {s₀ : S} {t : T}
     -- Some `chainGrading r⁻¹ λ⁻ᵏ cᵐ chainGrading r'` is a power `P_nʲ`; its boundaries at `1` and
     -- `0` give `r' = r + j n` and `m = -j`, and its Maslov component then gives `k`.
     obtain ⟨m, j, hj⟩ := BalancedProduct.exists_zpow_eq_of_center_smul_mk_eq hs₀ ht h
-    rw [Subgroup.coe_zpow, framingGrading_zpow, grading_one_two_mul_grading_zero_one_zpow,
-      ← zpow_neg, lambda_zpow_mul] at hj
+    rw [Subgroup.coe_zpow, framingGrading_zpow,
+      lambda_mul_grading_one_two_mul_grading_zero_one_zpow, ← zpow_neg, lambda_zpow_mul] at hj
     have h1 : j * n = -r + r' := by
       simpa using congrFun (congrArg StrandGradingGroup.boundary hj) 1
     have h0 : j = -m := by
@@ -223,8 +225,6 @@ theorem lambda_zpow_smul_mk_chainGrading_eq_iff {n : ℤ} {s₀ : S} {t : T}
       linear_combination hM
     exact_mod_cast this
   · rintro ⟨j, rfl, rfl⟩
-    have hct : c ^ j • s₀ = s₀ := MulAction.mem_stabilizer_iff.1
-      (zpow_mem (MulAction.mem_stabilizer_iff.2 hcs₀) j)
     have hPjt : framingGrading n ^ j • t = t := MulAction.mem_stabilizer_iff.1
       (zpow_mem (MulAction.mem_stabilizer_iff.2 hPt) j)
     symm
@@ -237,7 +237,7 @@ theorem lambda_zpow_smul_mk_chainGrading_eq_iff {n : ℤ} {s₀ : S} {t : T}
         _ = BalancedProduct.mk _ s₀
             (lambda ^ (2 * j * (r + 1) + n * j * (j - 1)) • chainGrading r • t) := by
           -- `cʲ` moves across to `s₀`, which absorbs it.
-          rw [mul_smul, BalancedProduct.mk_smul_right, inv_smul_eq_iff.2 hct.symm]
+          rw [mul_smul, BalancedProduct.mk_zpow_smul_right_of_smul_eq hcs₀]
         _ = _ := by rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow]
 
 variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G]
@@ -278,8 +278,6 @@ theorem lambda_zpow_smul_mk_typeDGrading_inl_eq_iff {n : ℤ} {s₀ : S} {t : T}
     rw [hj0, zpow_zero, ← generatorGrading_zero_zero, generatorGrading_inj] at hj
     omega
   · rintro rfl
-    have hc : generatorGrading (-2) (-1) ^ (𝔤.alexander b - 𝔤.alexander a) • s₀ = s₀ :=
-      MulAction.mem_stabilizer_iff.1 (zpow_mem (MulAction.mem_stabilizer_iff.2 hcs₀) _)
     rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow, smul_smul,
       lambda_zpow_mul_generatorGrading]
     have : generatorGrading (𝔤.maslov a + ((𝔤.maslov b - 2 * 𝔤.alexander b) -
@@ -288,7 +286,7 @@ theorem lambda_zpow_smul_mk_typeDGrading_inl_eq_iff {n : ℤ} {s₀ : S} {t : T}
           generatorGrading (𝔤.maslov b) (𝔤.alexander b) := by
       rw [generatorGrading_zpow, generatorGrading_mul]
       congr 1 <;> ring
-    rw [this, mul_smul, BalancedProduct.mk_smul_right, inv_smul_eq_iff.2 hc.symm]
+    rw [this, mul_smul, BalancedProduct.mk_zpow_smul_right_of_smul_eq hcs₀]
 
 /-! ### The filling with `M₀` -/
 
@@ -413,7 +411,7 @@ theorem mk_typeDGrading_inr {s₀ : S}
     -- absorbs.
     rw [typeDGrading_horizChain, smul_smul, smul_smul]
     rw [horizChain_grading_eq, chainMaslov_horizChain, chainLabel_horizChain, mul_smul,
-      BalancedProduct.mk_smul_right, inv_smul_eq_iff.2 hcs₀.symm]
+      BalancedProduct.mk_smul_right_of_smul_eq hcs₀]
   · by_cases hn : n < 2 * C.tau
     · rw [𝔤.typeDGrading_unstableChain_of_lt hn, smul_smul, smul_smul, vertChain_grading_eq,
         𝔤.chainMaslov_unstableChain_of_lt hn, 𝔤.chainLabel_unstableChain_of_lt hn, zero_sub]

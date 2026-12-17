@@ -112,6 +112,18 @@ in the first. Not `@[simp]`: together with `mk_smul_left` it would loop. -/
 theorem mk_smul_right (g : G) (e : E) (a : A) : mk G e (g • a) = mk G (g⁻¹ • e) a := by
   rw [mk_smul_left, inv_inv]
 
+/-- An element fixing `e` can be dropped from the second coordinate of the class of `(e, a)`. -/
+theorem mk_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (a : A) :
+    mk G e (g • a) = mk G e a := by
+  rw [mk_smul_right, inv_smul_eq_iff.2 h.symm]
+
+/-- Every integer power of an element fixing `e` can be dropped from the second coordinate of the
+class of `(e, a)`. -/
+theorem mk_zpow_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (j : ℤ) (a : A) :
+    mk G e (g ^ j • a) = mk G e a :=
+  mk_smul_right_of_smul_eq
+    (MulAction.mem_stabilizer_iff.1 (zpow_mem (MulAction.mem_stabilizer_iff.2 h) j)) a
+
 /-- A property of the balanced product holds everywhere once it holds for the class of every
 pair. -/
 @[elab_as_elim]
