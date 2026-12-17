@@ -41,8 +41,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
 * `finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even` and
   `finrank_singularHomology_sublevelPair_eq_zero_of_odd_of_orientation_of_even`: perfection of a
   compact band over every such `K`, and vanishing of its odd relative Betti numbers, when the
-  negative normal bundles are oriented and the pieces have even index and vanishing odd Betti
-  numbers.
+  negative normal bundles are oriented and the pieces in the band have even index and vanishing
+  odd Betti numbers.
 
 ## References
 
@@ -64,9 +64,6 @@ open scoped ContDiff Manifold Polynomial
 
 universe u
 
-
-/-! ### The inequalities for a compact band with untwisted coefficients -/
-
 namespace TauCeti.IsMorseBottFamily
 
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -79,23 +76,17 @@ variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ j, (J j).Boundaryless] [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (H' j) (S j)]
   [∀ j, IsManifold (J j) ∞ (S j)] [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)]
   [∀ j, FiniteDimensional ℝ (P j)] {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I ∞ (S j) M}
-  (hn : (∞ : ℕ∞ω) ≠ 0) (h : IsMorseBottFamily i f) (K : Type u) [CommRing K]
-  [IsNoetherianRing K] [HasRankNullity.{u} K] {r : ι → ℕ}
+  (hn : (∞ : ℕ∞ω) ≠ 0) (h : IsMorseBottFamily i f)
+
+/-! ## The inequalities for a compact band with untwisted coefficients -/
+
+section Untwisted
+
+variable (K : Type u) [CommRing K] [IsNoetherianRing K] [HasRankNullity.{u} K] {r : ι → ℕ}
   {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
   (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
-  [SecondCountableTopology M] [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, (J j).Boundaryless]
-  [∀ j, IsManifold (J j) ∞ (S j)] [IsNoetherianRing K] [HasRankNullity.{u} K] in
-/-- If every piece has even index `r j` and vanishing odd Betti numbers over `K`, the count
-`cₖ = ∑ b_{k - r j}(S j; K)` of a band, over its pieces of index at most `k`, vanishes for odd
-`k`. -/
-private theorem finsum_bettiNumber_eq_zero_of_odd (heven : ∀ j, Even (r j))
-    (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0) {k : ℕ} (hk : Odd k) :
-    ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc a b) ∧ r j ≤ k}, bettiNumber K (S j) (k - r j) = 0 :=
-  finsum_mem_of_eqOn_zero fun j hj ↦ hodd j _ (Nat.Odd.sub_even hj.2 hk (heven j))
-
-/-! #### Negative normal bundles with Thom classes -/
+/-! ### Negative normal bundles with Thom classes -/
 
 section ThomClass
 
@@ -225,7 +216,7 @@ theorem exists_sum_range_monomial_finsum_eq_sublevelPair_add_mul_of_isThomClass 
 
 end ThomClass
 
-/-! #### Oriented negative normal bundles -/
+/-! ### Oriented negative normal bundles -/
 
 section Orientation
 
@@ -324,17 +315,18 @@ theorem exists_sum_range_monomial_finsum_eq_sublevelPair_add_mul_of_orientation 
 
 section Even
 
-variable (heven : ∀ j, Even (r j)) (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0)
+variable (heven : ∀ j, (∀ x, f (i j x) ∈ Ioc a b) → Even (r j))
+  (hodd : ∀ j, (∀ x, f (i j x) ∈ Ioc a b) → ∀ m, Odd m → bettiNumber K (S j) m = 0)
 
 include heven hodd
 
 /-- **A Morse–Bott function with oriented negative normal bundles and pieces of even index is
 perfect on a compact band.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on
-a boundaryless manifold `M`, not necessarily compact, the piece `S j` having even index `r j`, let
-`g j` be smooth fibre metrics on the normal bundles of the pieces, and suppose that the negative
-normal bundle of every piece relative to `g j` is oriented. Let `K` be a commutative noetherian ring
-with the rank-nullity property, such as `ℚ` or `ℤ`, and let `a ≤ b` be regular values of `f` with
-compact band `f⁻¹[a, b]`. If the odd Betti numbers of every piece over `K` vanish, then
+a boundaryless manifold `M`, not necessarily compact. Let `g j` be smooth fibre metrics on the
+normal bundles of the pieces, and suppose that the negative normal bundle of every piece relative
+to `g j` is oriented. Let `K` be a commutative noetherian ring with the rank-nullity property, such
+as `ℚ` or `ℤ`, and let `a ≤ b` be regular values of `f` with compact band `f⁻¹[a, b]`. If each piece
+with value in `(a, b]` has even index `r j` and vanishing odd Betti numbers over `K`, then
 `rank Hₙ({f ≤ b}, {f ≤ a}; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
 in `(a, b]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even (n : ℕ) :
@@ -360,5 +352,7 @@ theorem finrank_singularHomology_sublevelPair_eq_zero_of_odd_of_orientation_of_e
 end Even
 
 end Orientation
+
+end Untwisted
 
 end TauCeti.IsMorseBottFamily

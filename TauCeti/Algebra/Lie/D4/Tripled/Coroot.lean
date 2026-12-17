@@ -59,13 +59,14 @@ and then including the weight torus in the integral carrier. -/
 def corootCocharacter (i : Fin 4) :
     (GeneralLinear.coordinateHopfAlgebra ℤ 24 ⧸ definingIdeal.toIdeal) →ₐc[ℤ]
       LaurentPolynomial ℤ :=
-  weightTorusIntegralCoordinateMap.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative
+  weightTorusIntegralCoordinateMap.hom.cocharacter
+    (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative
 
 /-- The simple cocharacter is induced by the corresponding fundamental-weight coordinate. -/
 theorem corootCocharacter_def (i : Fin 4) :
     corootCocharacter i =
       weightTorusIntegralCoordinateMap.hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the named simple coroot of the simply connected D₄ datum,

@@ -95,12 +95,12 @@ theorem tangentMatrixLieHom_cartanVector (i : Fin 7) :
 /-- The cocharacter defined by the `i`-th fundamental-weight coordinate of the weight torus. -/
 def corootCocharacter (i : Fin 7) : coordinateHopfAlgebra R →ₐc[R] LaurentPolynomial R :=
   (weightTorusToBaseChangeCoordinateMap R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative
 
 /-- The coroot cocharacter factors through the existing weight-torus map. -/
 theorem corootCocharacter_def (i : Fin 7) :
     corootCocharacter R i = (weightTorusToBaseChangeCoordinateMap R).hom.cocharacter
-      (Finsupp.applyAddHom i).toMultiplicative :=
+      (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the named Bourbaki simple coroot of the E₇ root datum. -/

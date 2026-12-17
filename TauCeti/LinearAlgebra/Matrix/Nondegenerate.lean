@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -26,6 +28,9 @@ For a right-separating matrix `M` over any commutative semiring (for example a n
 over the field with two elements as well), two nonzero vectors `x` and `y` have a common vector `z`
 pairing nontrivially with both `M *ᵥ x` and `M *ᵥ y`.
 
+The dot product itself, as the bilinear map `Matrix.dotProductBilin`, is left-separating: pairing a
+vector with the standard basis vectors recovers its coordinates.
+
 ## Main results
 
 * `Matrix.SeparatingLeft.exists_ortho_and_not_ortho_of_notMem_span` and
@@ -36,6 +41,7 @@ pairing nontrivially with both `M *ᵥ x` and `M *ᵥ y`.
 * `Matrix.notMem_span_of_dotProduct_mulVec` and
   `Matrix.notMem_span_of_dotProduct_mulVec_of_ne_zero`: separating a vector from `R ∙ a` when
   `v ⬝ᵥ M *ᵥ ·` vanishes on one of `a`, `z` and not the other.
+* `Matrix.separatingLeft_dotProductBilin`: the dot product is a left-separating bilinear map.
 -/
 
 public section
@@ -119,5 +125,14 @@ theorem notMem_span_of_dotProduct_mulVec_of_ne_zero {m n R : Type*} [Fintype m] 
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hza
   obtain rfl : c = 0 := by simpa [mulVec_smul, ha] using hz
   exact hz₀ (zero_smul R a)
+
+/-- The dot product on `m → A` is left-separating: a vector pairing to zero with every vector is
+zero, as its pairing with the standard basis vector `Pi.single i 1` is its `i`-th coordinate. -/
+theorem separatingLeft_dotProductBilin {m R S A : Type*} [Fintype m] [Semiring R] [Semiring S]
+    [NonAssocSemiring A] [Module R A] [Module S A] [SMulCommClass S R A] [SMulCommClass S A A]
+    [IsScalarTower R A A] :
+    (dotProductBilin R S : (m → A) →ₗ[R] (m → A) →ₗ[S] A).SeparatingLeft := by
+  classical
+  exact fun u hu ↦ funext fun i ↦ by simpa using hu (Pi.single i 1)
 
 end Matrix

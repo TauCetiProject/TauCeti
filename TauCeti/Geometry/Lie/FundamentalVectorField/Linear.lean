@@ -60,6 +60,8 @@ of a principal connection into the curvature of the induced connection.
   bilinear map acts infinitesimally by skew maps.
 * `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
   skew-adjoint maps.
+* `ContinuousLinearMap.map_fundamentalLinearMap`: an equivariant linear map intertwines the
+  infinitesimal actions.
 * `ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add`: the Leibniz rule of the
   infinitesimal action on the values of an equivariant bilinear map.
 * `TauCeti.fundamentalLinearMap_apply_smul`: the infinitesimal action is linear over every field of
@@ -377,6 +379,21 @@ theorem apply_fundamentalLinearMap_left {F : Type*} [NormedAddCommGroup F] [Norm
   rw [fundamentalLinearMap_apply, fundamentalLinearMap_apply, hfst, hsnd]
   rw [zero_apply, add_comm] at hzero
   exact eq_neg_of_add_eq_zero_left hzero.symm
+
+/-- **Equivariant linear maps intertwine the infinitesimal actions.** If a continuous linear map
+`L : V → W` between linear representations of `G` is equivariant, `L (g • v) = g • L v`, then
+`L (ξ_V v) = ξ_W (L v)` for every `ξ` in the Lie algebra. This is the derivative at the identity
+of the equivariance identity. -/
+theorem map_fundamentalLinearMap {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    [DistribMulAction G W] [SMulCommClass G 𝕜 W] [ContMDiffSMul I 𝓘(𝕜, W) 1 G W]
+    (L : V →L[𝕜] W) (hL : ∀ (g : G) v, L (g • v) = g • L v) (ξ : GroupLieAlgebra I G) (v : V) :
+    L (fundamentalLinearMap I G V ξ v) = fundamentalLinearMap I G W ξ (L v) := by
+  have hv := (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, V)) (n := 1) v)
+    |>.mdifferentiableAt one_ne_zero (x := (1 : G))
+  -- The orbit map of `L v` is `L` composed with the orbit map of `v`.
+  have horbit : (fun g : G ↦ g • L v) = L ∘ fun g : G ↦ g • v :=
+    funext fun g ↦ (hL g v).symm
+  rw [fundamentalLinearMap_apply, fundamentalLinearMap_apply, horbit, L.mvfderiv_comp_apply hv]
 
 /-- **The Leibniz rule of the infinitesimal action for an equivariant bilinear map.** If a
 continuous bilinear map `B : V × W → U` between linear representations of `G` is equivariant,
