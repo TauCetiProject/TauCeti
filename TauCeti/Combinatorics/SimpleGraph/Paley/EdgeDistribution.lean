@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ExpanderMixing
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # Edge distribution in the Paley graph
@@ -61,11 +62,6 @@ variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
 
 attribute [local instance] Fintype.ofFinite
 
-/-- For an odd natural number `n`, the natural number `(n - 1)/2` has real value `(n - 1)/2`. -/
-private theorem cast_sub_one_div_two {n : ℕ} (hn : n % 2 = 1) :
-    (((n - 1) / 2 : ℕ) : ℝ) = ((n : ℝ) - 1) / 2 := by
-  rw [Nat.cast_div (by omega) two_ne_zero, Nat.cast_sub (by omega), Nat.cast_one, Nat.cast_ofNat]
-
 /-- **The expander mixing lemma for the Paley graph.** For a finite field with `q ≡ 1 (mod 4)`
 elements and sets `S`, `T` of `s` and `t` vertices, the number `e(S, T)` of ordered adjacent
 pairs in `S × T` satisfies `|e(S, T) - (q - 1) s t / (2 q)| ≤ (√q + 1)/2 · √(s t (1 - s/q)
@@ -77,7 +73,7 @@ theorem abs_card_interedges_paleyGraph_sub_le' (hF : Nat.card F % 4 = 1) (S T : 
   have h := abs_card_interedges_sub_le (paleyGraph_isSRGWith hF).regular
     (fun _ ↦ (paleyGraph F).abs_adjEigenvalues_le_nontrivialSpectralRadius) S T
   rwa [nontrivialSpectralRadius_paleyGraph hF, ← Nat.card_eq_fintype_card,
-    cast_sub_one_div_two (by omega)] at h
+    Nat.cast_sub_one_div_two (by omega)] at h
 
 /-- **Edge distribution in the Paley graph.** For a finite field with `q ≡ 1 (mod 4)` elements
 and sets `S`, `T` of vertices, the number `e(S, T)` of ordered adjacent pairs in `S × T` differs
@@ -89,7 +85,7 @@ theorem abs_card_interedges_paleyGraph_sub_le (hF : Nat.card F % 4 = 1) (S T : F
     (fun _ ↦ (paleyGraph F).abs_adjEigenvalues_le_nontrivialSpectralRadius)
     (paleyGraph F).nontrivialSpectralRadius_nonneg S T
   rw [nontrivialSpectralRadius_paleyGraph hF, ← Nat.card_eq_fintype_card,
-    cast_sub_one_div_two (by omega)] at h
+    Nat.cast_sub_one_div_two (by omega)] at h
   have hle (U : Finset F) : (#U : ℝ) ≤ Nat.card F := by
     rw [Nat.card_eq_fintype_card]
     exact_mod_cast card_le_univ U
