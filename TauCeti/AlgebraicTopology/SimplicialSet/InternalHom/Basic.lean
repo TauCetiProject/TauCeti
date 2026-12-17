@@ -79,6 +79,10 @@ open CategoryTheory MonoidalCategory MonoidalClosed CartesianMonoidalCategory Li
 
 namespace SSet
 
+/-- The self-enrichment of simplicial sets uses the closed structure's currying map. -/
+lemma eHomEquiv_eq_curry' {X Y : SSet.{u}} (g : X ⟶ Y) :
+    eHomEquiv SSet g = curry' g := (rfl)
+
 /-- Composition of simplicial maps agrees with the composition obtained by currying. -/
 lemma eComp_eq_comp (X Y Z : SSet.{u}) : eComp SSet X Y Z = MonoidalClosed.comp X Y Z := by
   apply (eq_curry_iff (compTranspose X Y Z) (eComp SSet X Y Z)).2
