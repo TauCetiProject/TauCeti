@@ -152,8 +152,8 @@ the classical Nagell–Lutz statement — recognisably in short form. -/
 
 It is nonetheless worth stating and tagging `@[simp]`: `simp` does not automatically unfold
 `baseChange`, which carries no simp lemma of its own, so `map_shortCurve` never fires on a
-`baseChange` spelling by itself.
--/
+`baseChange` spelling. This lemma is that missing normalisation step, not a wrapper to name by
+hand. -/
 @[simp] lemma baseChange_shortCurve [Algebra R S] :
     (shortCurve A B).baseChange S = shortCurve (algebraMap R S A) (algebraMap R S B) :=
   map_shortCurve A B _
@@ -261,7 +261,7 @@ does not unfold `baseChange`, so `map_ofCInvariants` never fires on it by itself
   map_ofCInvariants _ c₄ c₆
 
 /-- A point lies on the canonical equation of `(c₄, c₆)` exactly when it satisfies
-`y² = x³ - c₄/48)x - c₆/864`. -/
+`y² = x³ - (c₄/48)x - c₆/864`. -/
 @[simp] lemma ofCInvariants_equation_iff (c₄ c₆ x y : K) :
     (ofCInvariants c₄ c₆).toAffine.Equation x y ↔ y ^ 2 = x ^ 3 - c₄ / 48 * x - c₆ / 864 := by
   rw [ofCInvariants_eq_shortCurve, shortCurve_equation_iff, neg_div, neg_div]
