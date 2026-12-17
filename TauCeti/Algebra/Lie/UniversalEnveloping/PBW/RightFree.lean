@@ -60,23 +60,18 @@ theorem free_scalars_of_isCompl {R : Type u} {L : Type v} [CommRing R] [LieRing 
   let _ : Module R (BalancedExtension.Scalars f) :=
     .compHom _ (algebraMap R (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ)
   have : IsScalarTower R (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ (BalancedExtension.Scalars f) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    .of_compHom _ _ _
   let e : _root_.UniversalEnvelopingAlgebra R L ≃ₗ[R] BalancedExtension.Scalars f :=
-    { BalancedExtension.Scalars.of f with
-      map_smul' r x := by
-        have hr : f (algebraMap R _ r) = algebraMap R _ r :=
-          AlgHomClass.commutes (UniversalEnvelopingAlgebra.map R B.incl) r
-        calc BalancedExtension.Scalars.of f (r • x)
-            = MulOpposite.op (algebraMap R _ r) • BalancedExtension.Scalars.of f x := by
-              rw [BalancedExtension.Scalars.op_smul_of, hr, ← Algebra.commutes, Algebra.smul_def]
-          _ = r • BalancedExtension.Scalars.of f x := rfl }
+    (BalancedExtension.Scalars.of f).toLinearEquiv fun r x ↦ by
+      have hr : f (algebraMap R _ r) = algebraMap R _ r :=
+        AlgHomClass.commutes (UniversalEnvelopingAlgebra.map R B.incl) r
+      rw [← algebraMap_smul (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ r
+        (BalancedExtension.Scalars.of f x)]
+      simp [hr, Algebra.smul_def, Algebra.commutes]
   exact .of_basis <| (bB.pbwBasis.map (MulOpposite.opLinearEquiv R)).ofSMulTower'
     ((relativePBWBasis B hA bA bB).map e)
     (fun α ↦ .of f (pbwMonomial R L (fun i ↦ (bA i : L)) (α.toMultiset.sort (· ≤ ·))))
-    fun α β ↦ by
-      rw [Basis.map_apply, relativePBWBasis_apply, Basis.map_apply, MulOpposite.coe_opLinearEquiv,
-        BalancedExtension.Scalars.op_smul_of]
-      rfl
+    fun α β ↦ by simp [e, f, relativePBWBasis_apply]
 
 /-- **The enveloping algebra is free over that of a Lie subalgebra.** Over a field, `U(L)` is a
 free right `U(B)`-module for every Lie subalgebra `B` of `L`. -/

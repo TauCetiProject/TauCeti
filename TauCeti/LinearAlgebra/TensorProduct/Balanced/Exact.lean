@@ -57,50 +57,14 @@ variable {k A M N N' N'' : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup N'] [Module k N'] [Module A N'] [IsScalarTower k A N']
   [AddCommGroup N''] [Module k N''] [Module A N''] [IsScalarTower k A N'']
 
-section Basis
-
-variable {ι : Type*} (b : Module.Basis ι Aᵐᵒᵖ M)
-
-/-- The coordinates of `M ⊗_A N` along a right basis of `M` are natural in `N`. -/
-private theorem balancedTensorProductEquiv_comp_lTensor (g : N →ₗ[A] N') :
-    b.balancedTensorProductEquiv.toLinearMap ∘ₗ lTensor k M g =
-      Finsupp.mapRange.linearMap (g.restrictScalars k) ∘ₗ
-        b.balancedTensorProductEquiv.toLinearMap := by
-  have hg (a : A) (n : N) : g.restrictScalars k (a • n) = a • g.restrictScalars k n :=
-    g.map_smul a n
-  rw [← b.balancedTensorProductEquiv_map _ hg]
-  exact hom_ext fun _ _ ↦ by simp
-
-include b
-
 /-- `M ⊗_A -` preserves exact sequences if the right module `M` has a basis. -/
-private theorem lTensor_exact_of_basis {g : N →ₗ[A] N'} {g' : N' →ₗ[A] N''}
-    (h : Function.Exact g g') : Function.Exact (lTensor k M g) (lTensor k M g') :=
+private theorem lTensor_exact_of_basis {ι : Type*} (b : Module.Basis ι Aᵐᵒᵖ M)
+    {g : N →ₗ[A] N'} {g' : N' →ₗ[A] N''} (h : Function.Exact g g') :
+    Function.Exact (lTensor k M g) (lTensor k M g') :=
   (Function.Exact.iff_of_ladder_linearEquiv
-    (balancedTensorProductEquiv_comp_lTensor b g).symm
-    (balancedTensorProductEquiv_comp_lTensor b g').symm).mp
+    (b.balancedTensorProductEquiv_comp_lTensor g).symm
+    (b.balancedTensorProductEquiv_comp_lTensor g').symm).mp
     (Finsupp.exact_mapRange (map_zero g) (map_zero g') h)
-
-end Basis
-
-section Retract
-
-variable {F : Type*} [AddCommGroup F] [Module k F] [Module Aᵐᵒᵖ F] [IsScalarTower k Aᵐᵒᵖ F]
-  {s : M →ₗ[Aᵐᵒᵖ] F} {p : F →ₗ[Aᵐᵒᵖ] M}
-
-/-- If `M` is a retract of `F`, then `M ⊗_A P` is a retract of `F ⊗_A P`. -/
-private theorem rTensor_rTensor_of_comp_eq_id (hps : p ∘ₗ s = .id) {P : Type*} [AddCommGroup P]
-    [Module k P] [Module A P] (x : BalancedTensorProduct k A M P) :
-    rTensor k P p (rTensor k P s x) = x := by
-  rw [← LinearMap.comp_apply, ← rTensor_comp, hps, rTensor_id, LinearMap.id_apply]
-
-/-- Maps of the two factors commute. -/
-private theorem rTensor_lTensor_apply (f : M →ₗ[Aᵐᵒᵖ] F) (g : N →ₗ[A] N')
-    (x : BalancedTensorProduct k A M N) :
-    rTensor k N' f (lTensor k M g x) = lTensor k F g (rTensor k N f x) :=
-  LinearMap.congr_fun (rTensor_comp_lTensor_comm f g) x
-
-end Retract
 
 variable [Module.Projective Aᵐᵒᵖ M]
 
@@ -109,16 +73,21 @@ variable [Module.Projective Aᵐᵒᵖ M]
 `M ⊗_A N'`. -/
 theorem lTensor_exact_of_projective {g : N →ₗ[A] N'} {g' : N' →ₗ[A] N''}
     (h : Function.Exact g g') : Function.Exact (lTensor k M g) (lTensor k M g') := by
-  -- `M` is a retract of the free module `F`, so `M ⊗_A -` is a retract of `F ⊗_A -`.
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective Aᵐᵒᵖ M›
-  have hF := lTensor_exact_of_basis (k := k) (Finsupp.basisSingleOne (ι := M) (R := Aᵐᵒᵖ)) h
   refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨z, hz⟩ := (hF (rTensor k N' s y)).mp (by rw [← rTensor_lTensor_apply, hy, map_zero])
-    exact ⟨rTensor k N _ z, by
-      rw [← rTensor_lTensor_apply, hz, rTensor_rTensor_of_comp_eq_id hs]⟩
+  · -- `M` is a retract of a free module `F`, by `s : M → F` and `p : F → M`.
+    obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective Aᵐᵒᵖ M›
+    let p := Finsupp.linearCombination Aᵐᵒᵖ (id : M → M)
+    have hF := lTensor_exact_of_basis (k := k) (Finsupp.basisSingleOne (ι := M) (R := Aᵐᵒᵖ)) h
+    obtain ⟨z, hz⟩ := (hF (rTensor k N' s y)).mp <|
+      (LinearMap.congr_fun (rTensor_comp_lTensor_comm s g') y).symm.trans (by simp [hy])
+    exact ⟨rTensor k N p z, calc
+      lTensor k M g (rTensor k N p z) = rTensor k N' p (lTensor k _ g z) :=
+        (LinearMap.congr_fun (rTensor_comp_lTensor_comm p g) z).symm
+      _ = (rTensor k N' p ∘ₗ rTensor k N' s) y := by rw [hz, LinearMap.comp_apply]
+      _ = y := by rw [← rTensor_comp, hs, rTensor_id, LinearMap.id_apply]⟩
   · rintro ⟨x, rfl⟩
-    rw [← rTensor_rTensor_of_comp_eq_id hs (lTensor k M g' (lTensor k M g x)),
-      rTensor_lTensor_apply s, rTensor_lTensor_apply s, hF.apply_apply_eq_zero, map_zero]
+    have h₀ : lTensor k M (g' ∘ₗ g) = 0 := hom_ext fun m n ↦ by simp [h.apply_apply_eq_zero]
+    rw [← LinearMap.comp_apply, ← lTensor_comp, h₀, LinearMap.zero_apply]
 
 /-- Tensoring with a projective right module preserves injections. -/
 theorem lTensor_injective_of_projective {g : N →ₗ[A] N'} (hg : Function.Injective g) :
@@ -135,30 +104,20 @@ namespace BalancedExtension
 
 variable {R S : Type*} [Ring R] [Ring S] {f : R →+* S}
   {P P' P'' : Type*} [AddCommGroup P] [Module R P] [AddCommGroup P'] [Module R P']
-  [AddCommGroup P''] [Module R P'']
-
-/-- Extension of scalars acts on maps by tensoring on the left with `S`. -/
-private theorem coe_map_eq_lTensor (g : P →ₗ[R] P') :
-    ⇑(map f g) = BalancedTensorProduct.lTensor ℤ (Scalars f) g := by
-  funext x
-  induction x using induction_on with
-  | tmul s p => rw [map_tmul, tmul_def, tmul_def, BalancedTensorProduct.lTensor_tmul]
-  | add x y hx hy => rw [_root_.map_add, _root_.map_add, hx, hy]
-
-variable [Module.Projective Rᵐᵒᵖ (Scalars f)]
+  [AddCommGroup P''] [Module R P''] [Module.Projective Rᵐᵒᵖ (Scalars f)]
 
 /-- **Extension of scalars along `f : R →+* S` is exact** if `S` is a projective right
 `R`-module. -/
 theorem map_exact_of_projective {g : P →ₗ[R] P'} {g' : P' →ₗ[R] P''} (h : Function.Exact g g') :
     Function.Exact (map f g) (map f g') := by
-  rw [coe_map_eq_lTensor, coe_map_eq_lTensor]
+  rw [map_eq_lTensor, map_eq_lTensor]
   exact BalancedTensorProduct.lTensor_exact_of_projective h
 
 /-- Extension of scalars along `f : R →+* S` preserves injections if `S` is a projective right
 `R`-module. -/
 theorem map_injective_of_projective {g : P →ₗ[R] P'} (hg : Function.Injective g) :
     Function.Injective (map f g) := by
-  rw [coe_map_eq_lTensor]
+  rw [map_eq_lTensor]
   exact BalancedTensorProduct.lTensor_injective_of_projective hg
 
 end BalancedExtension

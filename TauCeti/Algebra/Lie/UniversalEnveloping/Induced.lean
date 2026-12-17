@@ -100,8 +100,10 @@ noncomputable def toSpanSingleton :
   { LinearMap.toSpanSingleton R E v with
     map_smul' := TauCeti.UniversalEnvelopingAlgebra.map_smul_of_map_ι_smul
       (LinearMap.toSpanSingleton R E v) fun x a ↦ by
-        rw [LinearMap.toSpanSingleton_apply, LinearMap.toSpanSingleton_apply, smul_eq_lift_mul,
-          UniversalEnvelopingAlgebra.lift_ι_apply, mul_comm, mul_smul, ← hv, smul_comm] }
+        have hx : UniversalEnvelopingAlgebra.ι R x • a = χ' x * a := by
+          rw [smul_eq_lift_mul, UniversalEnvelopingAlgebra.lift_ι_apply]
+        simp only [LinearMap.toSpanSingleton_apply, hx, smul_comm _ a, hv]
+        module }
 
 /-- The map `χ'.toSpanSingleton hv` sends `a` to `a • v`. -/
 @[simp]

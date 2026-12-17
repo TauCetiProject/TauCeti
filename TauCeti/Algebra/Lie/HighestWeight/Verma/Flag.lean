@@ -83,22 +83,6 @@ variable {E ι : Type*} [AddCommGroup E] [Module K E]
   [Module (_root_.UniversalEnvelopingAlgebra K (borelSubalgebra H b)) E]
   [IsScalarTower K (_root_.UniversalEnvelopingAlgebra K (borelSubalgebra H b)) E]
 
-/-- In a nonempty finite family of weights, some weight does not become another weight of the family
-by adding a positive root. -/
-private theorem exists_forall_ne_add_root [Finite ι] [Nonempty ι] (μ : ι → Dual K H) :
-    ∃ i, ∀ α ∈ posRoots (IsKilling.rootSystem H) b, ∀ j,
-      μ j ≠ μ i + (IsKilling.rootSystem H).root α := by
-  let P := IsKilling.rootSystem H
-  let _ : LE (Dual K H) := ⟨P.rootLE b⟩
-  have : IsTrans (Dual K H) LE.le := ⟨fun _ _ _ ↦ P.rootLE_trans b⟩
-  obtain ⟨i, -, hi⟩ := Set.finite_univ.exists_maximalFor μ Set.univ Set.univ_nonempty
-  refine ⟨i, fun α hα j hj ↦ P.ne_zero α ?_⟩
-  have hle : P.rootLE b (μ i) (μ j) := by
-    rw [P.rootLE_iff_sub_mem_posRootCone, hj, add_sub_cancel_left]
-    exact root_mem_posRootCone_of_mem_posRoots P b hα
-  rw [P.rootLE_antisymm b hle (hi (Set.mem_univ j) hle)] at hj
-  exact left_eq_add.mp hj
-
 variable {b}
 
 /-- Let `E` have a basis of weight vectors `e i`, of weights `μ i`. If no basis vector has weight
@@ -119,8 +103,9 @@ private theorem ι_smul_eq_zero_of_mem_rootSpace (e : Basis ι K E) {μ : ι →
       Subtype.ext (by simpa using IsKilling.lie_eq_smul_of_mem_rootSpace hx h)
     have hU := congrArg (UniversalEnvelopingAlgebra.ι K) hbr
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_smul, sub_eq_iff_eq_add] at hU
-    rw [← mul_smul, hU, add_smul, mul_smul, hf, smul_assoc, smul_comm _ (μ i h), ← add_smul,
-      add_comm, LinearMap.add_apply]
+    rw [← mul_smul, hU]
+    simp [-UniversalEnvelopingAlgebra.ι_apply, add_smul, mul_smul, hf, smul_comm _ (μ i h),
+      add_comm]
   refine e.repr.injective (Finsupp.ext fun j ↦ ?_)
   rw [map_zero]
   exact e.repr_eq_zero_of_weight_ne
@@ -152,10 +137,17 @@ private theorem ι_smul_eq_borelCharacter_smul (e : Basis ι K E) {μ : ι → D
     · exact ⟨zero_mem _, by rw [← ZeroMemClass.zero_def, map_zero, zero_smul]⟩
     · rintro y z ⟨hy, hy₀⟩ ⟨hz, hz₀⟩
       exact ⟨add_mem hy hz, by
-        rw [← AddMemClass.mk_add_mk _ _ _ hy hz, map_add, add_smul, hy₀, hz₀, add_zero]⟩
-  have hx : x = ⟨y, le_borelSubalgebra H b hy⟩ + ⟨n, hn'⟩ := Subtype.ext hyn.symm
-  rw [hx, map_add, add_smul, hn₀, he i _ hy, map_add, borelCharacter_apply_of_mem_cartan H b _ hy,
-    borelCharacter_apply_of_mem_positiveNilradical H b _ hn, add_zero, add_zero]
+        rw [← AddMemClass.mk_add_mk _ _ _ hy hz, map_add]
+        simp [-UniversalEnvelopingAlgebra.ι_apply, add_smul, hy₀, hz₀]⟩
+  -- Both sides are additive in `x = y + n`, and they agree at `y ∈ H` and at `n`.
+  have hy' : UniversalEnvelopingAlgebra.ι K (⟨y, le_borelSubalgebra H b hy⟩ : borelSubalgebra H b) •
+      e i = borelCharacter H b (μ i) ⟨y, le_borelSubalgebra H b hy⟩ • e i := by
+    rw [he i _ hy, borelCharacter_apply_of_mem_cartan H b _ hy]
+  have hn₁ : UniversalEnvelopingAlgebra.ι K (⟨n, hn'⟩ : borelSubalgebra H b) • e i =
+      borelCharacter H b (μ i) ⟨n, hn'⟩ • e i := by
+    rw [hn₀, borelCharacter_apply_of_mem_positiveNilradical H b _ hn, zero_smul]
+  rw [show x = ⟨y, le_borelSubalgebra H b hy⟩ + ⟨n, hn'⟩ from Subtype.ext hyn.symm]
+  simp only [map_add, add_smul, hy', hn₁]
 
 /-- **Induced modules have Verma flags.** Let `E` be a `U(𝔟)`-module with a finite basis of weight
 vectors `e i`, of weights `μ i`. Then the induced module `U(L) ⊗_{U(𝔟)} E` has a Verma flag with
@@ -173,7 +165,7 @@ theorem _root_.Module.Basis.hasVermaFlag_balancedExtension [Fintype ι] (e : Bas
     exact Submodule.hasFiltrationFactors_zero_iff.mpr (Subsingleton.elim _ _)
   | succ n ih =>
     have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-    obtain ⟨i, hi⟩ := exists_forall_ne_add_root b μ
+    obtain ⟨i, hi⟩ := (IsKilling.rootSystem H).exists_forall_ne_add_root b μ
     -- The line through `e i` is a copy of the one-dimensional `𝔟`-module of weight `μ i`.
     let _ := (borelCharacter H b (μ i)).envelopingModule
     let φ := (borelCharacter H b (μ i)).toSpanSingleton (ι_smul_eq_borelCharacter_smul e he hi)
