@@ -238,7 +238,8 @@ theorem baseChange_cartan_mem_center_iff (y : A ⊗[ℤ] Y) :
       ∀ i, (P.root' i).baseChange A y = 0 := by
   constructor
   · intro h i
-    have hi := congrArg (fun z ↦ (baseChangeEquiv c A z).2 i) (h (1 ⊗ₜ[ℤ] root c i))
+    have hi := congrArg (fun z ↦ (baseChangeEquiv c A z).2 i)
+      ((LieModule.mem_maxTrivSubmodule _ _ _ _).mp h (1 ⊗ₜ[ℤ] root c i))
     rw [← lie_skew, baseChange_cartan_lie_root] at hi
     simpa using hi
   · intro h
@@ -251,7 +252,7 @@ theorem baseChange_cartan_mem_center_iff (y : A ⊗[ℤ] Y) :
         simpa using baseChange_cartan_lie_root c A y 1 i |>.trans (by
           rw [h i]
           simp)
-    intro x
+    refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ ?_
     rw [← lie_skew]
     exact neg_eq_zero.mpr (LinearMap.congr_fun hz x)
 
@@ -297,13 +298,14 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
     (baseChangeEquiv c A).injective (by rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr)
   constructor
   · intro hx
+    have hlie := (LieModule.mem_maxTrivSubmodule _ _ _ _).mp hx
     have hr : (baseChangeEquiv c A x).2 = 0 := by
       ext i
       refine P.eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero i
         (fun y ↦ ?_) fun z ↦ ?_
-      · rw [zsmul_eq_mul, ← hcoord, hx, map_zero, Prod.snd_zero, zero_apply]
+      · rw [zsmul_eq_mul, ← hcoord, hlie, map_zero, Prod.snd_zero, zero_apply]
       · have h := baseChangeEquiv_lie_root_reflectionPerm_fst c A x i
-        rw [← lie_skew, hx, neg_zero, map_zero, Prod.fst_zero] at h
+        rw [← lie_skew, hlie, neg_zero, map_zero, Prod.fst_zero] at h
         simpa [RootPairing.coroot'] using
           congrArg (Module.Dual.baseChange A (P.toLinearMap z)) h.symm
     exact ⟨hr, (baseChange_cartan_mem_center_iff c A _).mp (heq hr ▸ hx)⟩

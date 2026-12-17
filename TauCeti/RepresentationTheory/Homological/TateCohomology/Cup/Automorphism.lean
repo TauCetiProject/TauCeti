@@ -19,7 +19,7 @@ import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDe
 
 An automorphism `α` of a finite group `G`, paired with the identity of a module `A` on which `G`
 acts trivially, is a compatible pair, so it acts on the Tate cohomology `Ĥʳ(G, A)` in every integer
-degree `r` through `TauCeti.TateCohomology.map`. In positive degrees this is the pullback along
+degree `r` through Mathlib's `TateCohomology.map`. In positive degrees this is the pullback along
 `α⁻¹`; for an element `σ` of a larger group normalizing `G`, the action of conjugation
 `α = (x ↦ σ x σ⁻¹)` is the conjugation action of `σ` on the cohomology of `G`.
 
@@ -82,7 +82,8 @@ variable {G : Type} [CommGroup G] [Fintype G] {g : G} (hg : ∀ x, x ∈ Subgrou
 /-- **The pullback of the periodicity class.** If `α⁻¹ g = g ^ d`, then the automorphism `α`
 multiplies the periodicity class `u ∈ Ĥ²(G, ℤ)` by `d`. -/
 theorem map_intPeriodicityClass (α : G ≃* G) {d : ℕ} (hd : α.symm g = g ^ d) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (α : G →* G)) 2 (intPeriodicityClass hg) =
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (α : G →* G)).toRes 2
+        (intPeriodicityClass hg) =
       d • intPeriodicityClass hg := by
   have hφ := Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (α : G →* G)
   let I := (_root_.TateCohomology.isoGroupCohomology 2).app (Rep.trivial ℤ G ℤ)
@@ -99,7 +100,8 @@ theorem map_intPeriodicityClass (α : G ≃* G) {d : ℕ} (hd : α.symm g = g ^ 
       LinearMap.congr_fun (IsIntertwiningMap.ofRes_hom_toLinearMap hφ) 1
     exact Rep.FiniteCyclicGroup.map_groupCohomologyπEven_two _ g hg _ hg d hd _ d rfl _ _
       (by simpa using congrArg ((d : ℤ) * ·) h1.symm)
-  have key := ConcreteCategory.congr_hom (map_comp_isoGroupCohomology_hom hφ 2)
+  have key := ConcreteCategory.congr_hom
+    (map_comp_isoGroupCohomology_hom hφ.toRes (IsIntertwiningMap.ofRes hφ) (by simp) 2)
     (intPeriodicityClass hg)
   apply I.toLinearEquiv.injective
   rw [map_nsmul]
@@ -115,22 +117,22 @@ variable (A : Type) [AddCommGroup A]
 up to the factor `d`. -/
 private theorem map_unitor_cup (α : G ≃* G) {d : ℕ} (hd : α.symm g = g ^ d) {r r' : ℤ}
     (h : r + 2 = r') (x : tateCohomology (Rep.trivial ℤ G A) r) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r'
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r'
         ((tateCohomologyFunctor r').map (ρ_ (Rep.trivial ℤ G A)).hom
           (cup _ (Rep.trivial ℤ G ℤ) r 2 r' h x (intPeriodicityClass hg))) =
       d • (tateCohomologyFunctor r').map (ρ_ (Rep.trivial ℤ G A)).hom
         (cup _ (Rep.trivial ℤ G ℤ) r 2 r' h
-          (map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r x)
+          (TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x)
           (intPeriodicityClass hg)) := by
   have hA := Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)
   have hZ := Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (α : G →* G)
   -- The right unitor is natural along the pairs `(α, id ⊗ id)` and `(α, id)`.
-  have hnat := ConcreteCategory.congr_hom (tateCohomologyFunctor_map_comp_map (hA.tensor hZ) hA
-    (ρ_ (Rep.trivial ℤ G A)).hom (ρ_ (Rep.trivial ℤ G A)).hom
+  have hnat := ConcreteCategory.congr_hom (tateCohomologyFunctor_map_comp_map_toRes
+    (hA.tensor hZ) hA (ρ_ (Rep.trivial ℤ G A)).hom (ρ_ (Rep.trivial ℤ G A)).hom
     (TensorProduct.ext' fun _ _ ↦ rfl) r')
     (cup _ (Rep.trivial ℤ G ℤ) r 2 r' h x (intPeriodicityClass hg))
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hnat
-  refine hnat.trans ((congrArg _ (map_cup hA hZ r 2 r' h x _)).trans ?_)
+  refine hnat.trans ((congrArg _ (map_cup_toRes hA hZ r 2 r' h x _)).trans ?_)
   rw [map_intPeriodicityClass hg α hd, map_nsmul, map_nsmul]
 
 include hg in
@@ -138,10 +140,10 @@ include hg in
 private theorem weight_add_two (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
     (hd : α.symm g = g ^ ((c⁻¹ : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val) (r : ℤ)
     (hr : ∀ x : tateCohomology (Rep.trivial ℤ G A) r,
-      map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r x =
+      TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x =
         ((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • x)
     (y : tateCohomology (Rep.trivial ℤ G A) (r + 2)) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) (r + 2) y =
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes (r + 2) y =
       ((c⁻¹ ^ ((r + 2 + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • y := by
   have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
   obtain ⟨x, rfl⟩ := (rightUnitor_cup_intPeriodicityClass_bijective hg _ (r := r) rfl).2 y
@@ -155,10 +157,10 @@ include hg in
 private theorem weight_of_add_two (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
     (hd : α.symm g = g ^ ((c⁻¹ : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val) (r : ℤ)
     (hr : ∀ y : tateCohomology (Rep.trivial ℤ G A) (r + 2),
-      map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) (r + 2) y =
+      TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes (r + 2) y =
         ((c⁻¹ ^ ((r + 2 + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • y)
     (x : tateCohomology (Rep.trivial ℤ G A) r) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r x =
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x =
       ((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • x := by
   have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
   have hX : ∀ y : tateCohomology (Rep.trivial ℤ G A) r, Nat.card G • y = 0 :=
@@ -191,16 +193,17 @@ with the identity of `A`, acts on `Ĥʳ(G, A)` as multiplication by `c ^ (-⌈r
 theorem map_trivial_eq_nsmul (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
     (hα : α g = g ^ (c : ZMod (Nat.card G)).val) (r : ℤ)
     (x : tateCohomology (Rep.trivial ℤ G A) r) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r x =
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x =
       ((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • x := by
   have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
   have hd := α.symm_apply_eq_pow_val_inv c hα
   -- Degrees `0` and `-1` have weight `1`, and two-periodicity reaches every degree.
   have key : ∀ k : ℤ, (∀ x : tateCohomology (Rep.trivial ℤ G A) (2 * k),
-      map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) (2 * k) x =
+      TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes (2 * k) x =
         ((c⁻¹ ^ ((2 * k + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • x) ∧
       (∀ x : tateCohomology (Rep.trivial ℤ G A) (2 * k - 1),
-      map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) (2 * k - 1) x =
+      TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes
+          (2 * k - 1) x =
         ((c⁻¹ ^ ((2 * k - 1 + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • x) := by
     intro k
     induction k using Int.induction_on with
@@ -229,7 +232,7 @@ theorem map_trivial_eq_nsmul (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
 @[simp]
 theorem map_zmodNormKernelClass {G : Type} [Group G] [Fintype G] {n : ℕ} (hn : n ∣ Nat.card G)
     (α : G ≃* G) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)) (-1)
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes (-1)
       (zmodNormKernelClass hn) = zmodNormKernelClass hn := by
   rw [map_trivial_negOne_eq_id, ModuleCat.id_apply]
 
@@ -237,7 +240,7 @@ theorem map_zmodNormKernelClass {G : Type} [Group G] [Fintype G] {n : ℕ} (hn :
 `t ∈ Ĥ⁻²(G, ℤ/n)` of the periodicity class by `c`. -/
 theorem map_zmodPeriodicityClassInv (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
     (hα : α g = g ^ (c : ZMod (Nat.card G)).val) (n : ℕ) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)) (-2)
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes (-2)
       (zmodPeriodicityClassInv hg) = (c : ZMod (Nat.card G)).val • zmodPeriodicityClassInv hg := by
   rw [map_trivial_eq_nsmul hg _ α c hα, show (-2 + 1) / 2 = (-1 : ℤ) by decide, zpow_neg_one,
     inv_inv]
@@ -246,7 +249,7 @@ theorem map_zmodPeriodicityClassInv (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
 `u ∈ Ĥ²(G, ℤ/n)` by `c⁻¹`. -/
 theorem map_zmodPeriodicityClass (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
     (hα : α g = g ^ (c : ZMod (Nat.card G)).val) (n : ℕ) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)) 2
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes 2
       (zmodPeriodicityClass hg) =
         ((c⁻¹ : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • zmodPeriodicityClass hg := by
   rw [map_trivial_eq_nsmul hg _ α c hα, show (2 + 1) / 2 = (1 : ℤ) by decide, zpow_one]
@@ -255,7 +258,7 @@ theorem map_zmodPeriodicityClass (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
 `b ∈ Ĥ¹(G, ℤ/n)` of the homomorphism `g ↦ 1` by `c⁻¹`. -/
 theorem map_zmodCharacterClass (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
     (hα : α g = g ^ (c : ZMod (Nat.card G)).val) {n : ℕ} (hn : n ∣ Nat.card G) :
-    map (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)) 1
+    TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes 1
       (zmodCharacterClass hg hn) =
         ((c⁻¹ : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • zmodCharacterClass hg hn := by
   rw [map_trivial_eq_nsmul hg _ α c hα, show (1 + 1) / 2 = (1 : ℤ) by decide, zpow_one]
@@ -343,7 +346,9 @@ by every automorphism of `G` if and only if it is zero or `p - 1` divides `⌈r/
 `t ^ ((p - 1) j) e`, for `j : ℤ`. -/
 theorem forall_map_trivial_eq_self_iff {p : ℕ} [Fact p.Prime] (hG : Nat.card G = p) {r : ℤ}
     (x : tateCohomology (Rep.trivial ℤ G A) r) :
-    (∀ α : G ≃* G, map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r x = x) ↔
+    (∀ α : G ≃* G,
+        TateCohomology.map α (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x =
+          x) ↔
       x = 0 ∨ ((p : ℤ) - 1) ∣ (r + 1) / 2 := by
   subst hG
   have : IsCyclic G := isCyclic_of_prime_card rfl
@@ -352,7 +357,7 @@ theorem forall_map_trivial_eq_self_iff {p : ℕ} [Fact p.Prime] (hG : Nat.card G
   let := AddCommGroup.zmodModule (natCard_nsmul_eq_zero (A := Rep.trivial ℤ G A) (n := r))
   -- The weight of `g ↦ g ^ c` is `c⁻¹ ^ k`, and `(ℤ/p)ˣ` is cyclic of order `p - 1`.
   have hw : ∀ (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ), α g = g ^ (c : ZMod (Nat.card G)).val →
-      map (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)) r x =
+      TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x =
         ((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)) • x := fun α c hα ↦ by
     rw [map_trivial_eq_nsmul hg A α c hα, ← Nat.cast_smul_eq_nsmul (ZMod (Nat.card G)),
       ZMod.natCast_zmod_val]
