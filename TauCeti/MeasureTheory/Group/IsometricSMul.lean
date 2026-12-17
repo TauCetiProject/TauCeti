@@ -34,7 +34,7 @@ variable {G X : Type*} [Group G] [PseudoMetricSpace X] [MeasurableSpace X]
 
 /-- Distinct elements of a faithful isometric action agree only on a null set, provided all
 perpendicular bisectors of distinct points are null. -/
-theorem setOf_smul_eq_smul_eq_zero_of_ne
+theorem measure_setOf_smul_eq_smul_eq_zero_of_ne
     (hμ : ∀ ⦃p q : X⦄, p ≠ q → μ {x | dist x p = dist x q} = 0)
     {a b : G} (hab : a ≠ b) :
     μ {x : X | a • x = b • x} = 0 := by
@@ -59,7 +59,7 @@ theorem exists_eq_of_frequently_smul_eq
   have hne (i : ι) : a ≠ b i := fun hi ↦ h ⟨i, hi⟩
   have hae : ∀ᵐ x ∂μ, ∀ i, a • x ≠ b i • x :=
     ae_all_iff.2 fun i ↦
-      measure_eq_zero_iff_ae_notMem.1 (μ.setOf_smul_eq_smul_eq_zero_of_ne hμ (hne i))
+      measure_eq_zero_iff_ae_notMem.1 (μ.measure_setOf_smul_eq_smul_eq_zero_of_ne hμ (hne i))
   obtain ⟨x, hx, i, hi⟩ := (hae.and_frequently hcover).exists
   exact hx i hi
 
