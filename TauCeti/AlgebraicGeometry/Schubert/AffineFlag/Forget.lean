@@ -43,8 +43,9 @@ proper.
   equations.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv_comp_flagSchemeForget`: on points the forgetful
   morphism restricts a flag to the steps indexed by `e`.
-* `TauCeti.AlgebraicGeometry.flagSchemeForget_comp` and `IsBaseChange.flagSchemeHom_forget`
-  describe how forgetting steps commutes with composition and base change.
+* `TauCeti.AlgebraicGeometry.flagSchemeForget_comp` and
+  `IsBaseChange.flagSchemeHom_comp_flagSchemeForget` describe how forgetting steps commutes
+  with composition and base change.
 * `TauCeti.AlgebraicGeometry.isProper_flagScheme_hom`: the flag scheme of a finite module is
   proper over the base.
 
@@ -204,7 +205,8 @@ theorem flagSchemeHomEquiv_comp_flagSchemeForget {e : Fin m → Fin n} (he : Mon
 
 /-- Base change respects restriction to any monotone list of retained steps. -/
 @[reassoc]
-theorem _root_.IsBaseChange.flagSchemeHom_forget {S N : Type u} [CommRing S] [Algebra R S]
+theorem _root_.IsBaseChange.flagSchemeHom_comp_flagSchemeForget {S N : Type u}
+    [CommRing S] [Algebra R S]
     [AddCommGroup N] [Module S N] [Module R N] [IsScalarTower R S N]
     {f : M →ₗ[R] N} (hf : IsBaseChange S f) (q : Fin n → ℕ)
     {e : Fin m → Fin n} (he : Monotone e) :
