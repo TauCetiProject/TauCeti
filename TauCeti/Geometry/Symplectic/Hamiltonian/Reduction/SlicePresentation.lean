@@ -58,15 +58,21 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   locally free counterpart of the Marsden–Weinstein–Meyer theorem
   (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`), whose identity
   `π^* ω_red = i^* σ` it replaces when `G_c` acts with finite stabilizers.
-* **The Morita bibundle.** When the slices meet every orbit, the principal bundle `X × G_c` is a
-  biprincipal bibundle between the slice presentation and the action groupoid `G_c ⋉ Z`
+* **The Morita bibundle.** The principal bundle `X × G_c` carries the actions of the slice
+  presentation and of the action groupoid `G_c ⋉ Z`, the latter by `(x, t) ↦ (x, t k⁻¹)` for the
+  arrow labelled `k`. When the slices meet every orbit, both are principal Lie groupoid actions
   (`isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`): the arrows of
-  the slice presentation act on it principally over the map `(x, t) ↦ t⁻¹ • s x` to the level, and
-  `G_c ⋉ Z` acts on it, by `(x, t) ↦ (x, t k⁻¹)` for the arrow labelled `k`, principally over the
-  projection to the slices. The arrow of the slice presentation carrying `(x, t)` to `(x', t')` is
-  the element `t' t⁻¹ ∈ G_c`, which carries `s x` to `s x'`. The two maps out of `X × G_c` in the
-  identity of the previous item are the two anchors of this bibundle: the reduced form on `X` and
-  the level form on `Z` pull back to the same form on it.
+  the slice presentation act principally over the map `(x, t) ↦ t⁻¹ • s x` to the level, and
+  `G_c ⋉ Z` acts principally over the projection to the slices. The two actions commute
+  (`TauCeti.GroupoidAction.isBibundle_inducedActionCategoryProd_actionCategoryProd`), `G_c ⋉ Z`
+  acts smoothly (`TauCeti.isLieGroupoidAction_actionCategoryProd`), and the arrows of the slice
+  presentation act smoothly when `G_c` acts properly on `Z`
+  (`TauCeti.isLieGroupoidAction_inducedActionCategoryProd`). For a proper action these are the
+  ingredients of the Morita bibundle between the slice presentation and `G_c ⋉ Z`. The arrow of
+  the slice presentation carrying `(x, t)` to `(x', t')` is the element `t' t⁻¹ ∈ G_c`, which
+  carries `s x` to `s x'`. The two maps out of `X × G_c` in the identity of the previous item are
+  the two anchors of these actions: the reduced form on `X` and the level form on `Z` pull back to
+  the same form on `X × G_c`.
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. No freeness
 of `G_c` on the level and no quotient manifold is used. A single slice through a locally free
@@ -84,8 +90,9 @@ presentation here glues all such charts at once, through all the arrows between 
 * `existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq`: it is the unique
   form on the slices whose pullback to the principal bundle of the presentation is the pullback of
   the level form.
-* `isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`: the principal
-  bundle is a Morita bibundle between the slice presentation and `G_c ⋉ Z`.
+* `isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`: the actions of
+  the slice presentation and of `G_c ⋉ Z` on the principal bundle are principal Lie groupoid
+  actions.
 
 ## References
 
@@ -343,16 +350,19 @@ section Morita
 
 open scoped ActionGroupoid
 
-/-- **The Morita bibundle of a locally free level.** Let `c` be a regular value of the equivariant
-momentum map `μ`, give the coadjoint stabilizer `G_c` the Lie group structure `d`, and let
-`s : X → μ⁻¹(c)` be a map whose slice map `(g, x) ↦ g • s x` is a smooth local diffeomorphism
-`G_c × X → μ⁻¹(c)` and whose image meets every `G_c`-orbit. Give the arrows of the slice
-presentation the charts of `X` pulled back along the source, and the arrows of the action groupoid
-`G_c ⋉ μ⁻¹(c)` the product charts of labels and sources. Then the principal bundle `X × G_c` is a
-biprincipal bibundle between the two: the arrows of the slice presentation act on it principally
-over the map `(x, t) ↦ t⁻¹ • s x` to the level, and `G_c ⋉ μ⁻¹(c)` acts on it principally over the
-projection `(x, t) ↦ x` to the slices. The arrow carrying `(x, t)` to `(x', t')` over the level is
-the element `t' t⁻¹ ∈ G_c` with `t' t⁻¹ • s x = s x'`. -/
+/-- **The principal actions on the Morita bibundle of a locally free level.** Let `c` be a regular
+value of the equivariant momentum map `μ`, give the coadjoint stabilizer `G_c` the Lie group
+structure `d`, and let `s : X → μ⁻¹(c)` be a map whose slice map `(g, x) ↦ g • s x` is a smooth
+local diffeomorphism `G_c × X → μ⁻¹(c)` and whose image meets every `G_c`-orbit. Give the arrows of
+the slice presentation the charts of `X` pulled back along the source, and the arrows of the action
+groupoid `G_c ⋉ μ⁻¹(c)` the product charts of labels and sources. Then both actions on the
+principal bundle `X × G_c` are principal Lie groupoid actions: the arrows of the slice presentation
+act principally over the map `(x, t) ↦ t⁻¹ • s x` to the level, and `G_c ⋉ μ⁻¹(c)` acts principally
+over the projection `(x, t) ↦ x` to the slices. The arrow carrying `(x, t)` to `(x', t')` over the
+level is the element `t' t⁻¹ ∈ G_c` with `t' t⁻¹ • s x = s x'`. The two actions commute
+(`TauCeti.GroupoidAction.isBibundle_inducedActionCategoryProd_actionCategoryProd`); their
+smoothness is `TauCeti.isLieGroupoidAction_actionCategoryProd` and, for a proper action of `G_c` on
+the level, `TauCeti.isLieGroupoidAction_inducedActionCategoryProd`. -/
 theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd
     [FiniteDimensional ℝ EX] [J.Boundaryless] :
     letI := d.chartedSpace
