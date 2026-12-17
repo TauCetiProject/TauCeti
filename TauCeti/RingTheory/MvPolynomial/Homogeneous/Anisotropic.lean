@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -159,19 +158,10 @@ theorem Anisotropic.map_residue_quotient [CommRing R] [IsLocalRing R] {I : Ideal
     [IsLocalRing (R ⧸ I)] {f : MvPolynomial σ R}
     (h : (map (residue R) f).Anisotropic) :
     (map (residue (R ⧸ I)) (map (Ideal.Quotient.mk I) f)).Anisotropic := by
-  let ψ := (IsScalarTower.toAlgHom R (R ⧸ I) (ResidueField (R ⧸ I))).comp (Ideal.Quotient.mkₐ R I)
-  have hψr (r : R) : ψ r = residue (R ⧸ I) (Ideal.Quotient.mk I r) := by
-    rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq,
-      Ideal.Quotient.mkₐ_eq_mk]
-  have hψ : Function.Surjective ψ := fun y ↦ by
-    obtain ⟨r, rfl⟩ := (residue_surjective.comp Ideal.Quotient.mk_surjective) y
-    exact ⟨r, hψr r⟩
-  let e := TauCeti.residueFieldAlgEquivOfSurjective hψ
-  have he : (e.symm.toRingEquiv.toRingHom.comp (residue (R ⧸ I))).comp (Ideal.Quotient.mk I) =
-      residue R := RingHom.ext fun r ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, ← hψr]
-    exact TauCeti.residueFieldAlgEquivOfSurjective_symm_apply hψ r
-  exact .of_map (φ := e.symm.toRingEquiv.toRingHom) e.symm.injective (by rwa [map_map, map_map, he])
+  let e := TauCeti.residueFieldEquivOfSurjective (Ideal.Quotient.mk_surjective (I := I))
+  have he : (e.symm.toRingHom.comp (residue (R ⧸ I))).comp (Ideal.Quotient.mk I) = residue R :=
+    RingHom.ext fun r ↦ by simp [e]
+  exact .of_map (φ := e.symm.toRingHom) e.symm.injective (by rwa [map_map, map_map, he])
 
 end IsLocalRing
 
