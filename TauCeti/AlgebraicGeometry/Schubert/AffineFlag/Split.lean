@@ -33,6 +33,18 @@ variable (R : Type u) [CommRing R] (M : Type u) [AddCommGroup M] [Module R M]
 local notation "ι₁" => Fin.castLE (Nat.succ_le_succ (Nat.le_add_right k m))
 local notation "ι₂" => Fin.natAdd k (m := m + 1)
 
+-- The prefix agrees with the left branch of Fin.addCases up to the shared step.
+-- At that step the two indices coincide definitionally, so both projections have
+-- the same target Grassmannian even for a rank list q that depends on the index.
+private theorem castLE_castSucc_eq_castAdd (i : Fin k) :
+    ι₁ i.castSucc = i.castAdd (m + 1) := by
+  apply Fin.ext
+  simp
+
+private theorem castLE_last_eq_natAdd_zero : ι₁ (Fin.last k) = ι₂ 0 := by
+  apply Fin.ext
+  simp
+
 private theorem exists_glue_flag
     (U : ∀ i, G(q (ι₁ i), M; R)) (V : ∀ i, G(q (ι₂ i), M; R))
     (hu : ∀ ⦃i j⦄, i < j → (U i).toSubmodule ≤ (U j).toSubmodule)
@@ -45,7 +57,15 @@ private theorem exists_glue_flag
     (m := k) (n := m + 1) (fun i ↦ U i.castSucc) V
   have hl (i : Fin k) : W (i.castAdd (m + 1)) = U i.castSucc := Fin.addCases_left i
   have hr (i : Fin (m + 1)) : W (ι₂ i) = V i := Fin.addCases_right i
-  refine ⟨W, ?_, Fin.lastCases ((hr 0).trans h.symm) hl, hr⟩
+  -- The rank of W depends on its index, so transport W along the two index equalities.
+  have hprefix (i : Fin (k + 1)) : W (ι₁ i) = U i := by
+    induction i using Fin.lastCases with
+    | last =>
+      refine (eq_of_heq (congr_arg_heq W (castLE_last_eq_natAdd_zero k m))).trans ?_
+      exact (hr 0).trans h.symm
+    | cast i =>
+      exact (eq_of_heq (congr_arg_heq W (castLE_castSucc_eq_castAdd k m i))).trans (hl i)
+  refine ⟨W, ?_, hprefix, hr⟩
   intro i j
   induction i using Fin.addCases <;> induction j using Fin.addCases
   · rw [hl, hl]
@@ -69,8 +89,10 @@ theorem isPullback_flagSchemeForget_split :
       (flagSchemeForget R M q (e := ι₂) (Fin.strictMono_natAdd k).monotone).left
       (flagSchemeπ R M (q ∘ ι₁) (Fin.last k)) (flagSchemeπ R M (q ∘ ι₂) 0) := by
   refine Scheme.isPullback_of_forall_spec ?_ fun A a b hab ↦ ?_
-  · exact (flagSchemeForget_π R M q _ _).trans
-      (flagSchemeForget_π R M q (e := ι₂) (Fin.strictMono_natAdd k).monotone 0).symm
+  · have hcut : flagSchemeπ R M q (ι₁ (Fin.last k)) = flagSchemeπ R M q (ι₂ 0) :=
+      eq_of_heq (congr_arg_heq (flagSchemeπ R M q) (castLE_last_eq_natAdd_zero k m))
+    exact (flagSchemeForget_π R M q _ _).trans (hcut.trans
+      (flagSchemeForget_π R M q (e := ι₂) (Fin.strictMono_natAdd k).monotone 0).symm)
   have hbase : a ≫ (flagScheme R M (q ∘ ι₁)).hom = b ≫ (flagScheme R M (q ∘ ι₂)).hom := by
     rw [← flagSchemeπ_toSpec R M _ (Fin.last k), ← flagSchemeπ_toSpec R M (q ∘ ι₂) 0,
       ← Category.assoc, ← Category.assoc]
@@ -90,7 +112,7 @@ theorem isPullback_flagSchemeForget_split :
       (x : Over.mk (Spec.algebraMap R A) ⟶ flagScheme R M (q ∘ e))
       (hx : ∀ i, W (e i) = (flagSchemeHomEquiv x).val i) :
       c.left ≫ (flagSchemeForget R M q he).left = x.left := by
-    apply congrArg Over.Hom.left (show c ≫ flagSchemeForget R M q he = x from ?_)
+    suffices c ≫ flagSchemeForget R M q he = x from congrArg Over.Hom.left this
     apply flagSchemeHomEquiv.injective
     refine Subtype.ext (funext fun i ↦ ?_)
     simp only [flagSchemeHomEquiv_comp_flagSchemeForget, c, Equiv.apply_symm_apply]
@@ -106,7 +128,8 @@ theorem isPullback_flagSchemeForget_split :
   intro i
   induction i using Fin.addCases with
   | left i =>
-    simpa using! congrArg (· ≫ flagSchemeπ R M (q ∘ ι₁) i.castSucc) hd₁
+    rw [← castLE_castSucc_eq_castAdd k m i]
+    simpa using congrArg (· ≫ flagSchemeπ R M (q ∘ ι₁) i.castSucc) hd₁
   | right i => simpa using congrArg (· ≫ flagSchemeπ R M (q ∘ ι₂) i) hd₂
 
 end TauCeti.AlgebraicGeometry
