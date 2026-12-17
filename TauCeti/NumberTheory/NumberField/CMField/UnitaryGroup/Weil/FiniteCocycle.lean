@@ -540,9 +540,8 @@ private theorem unitaryFinMultiplier_cocycle_eq_one_of_forall_proj_inv_mem {ζ�
     -- ratio.
     have hS : Disjoint {w} (conjPlace ⁻¹' {w}) :=
       Set.disjoint_singleton_left.2 (by simpa using hw)
-    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P := Set.ext fun u ↦ by
-      simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_preimage, P, Set.mem_insert_iff]
-      rw [Function.Involutive.eq_iff conjPlace_conjPlace]
+    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P :=
+      Function.Involutive.singleton_union_preimage conjPlace_conjPlace w
     rw [← hSP] at hs ha
     exact eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne (conjPlace_conjPlace_ne hw)
       (fun t q ↦ (h_smul t q).1) h_kill (W.norm_unitaryFinMultiplier_cocycle g s)

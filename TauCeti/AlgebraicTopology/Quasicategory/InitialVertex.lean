@@ -11,6 +11,10 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import TauCeti.AlgebraicTopology.Quasicategory.Isom
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
 # Initial vertices of simplicial sets
@@ -33,15 +37,23 @@ an edge from an initial vertex to every vertex (`SSet.IsInitialVertex.nonempty_e
 `2`-simplex filling every triangle starting at an initial vertex
 (`SSet.IsInitialVertex.nonempty_compStruct`), and inverses of the edges between initial vertices
 (`SSet.IsInitialVertex.nonempty_invStruct`), so that initial vertices are unique up to
-equivalence. Conversely, terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
+equivalence. In a quasicategory, initiality is invariant under equivalence
+(`SSet.Edge.IsEquivalence.isInitialVertex_iff`).
+
+Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
 (`SSet.isInitialVertex_op_iff`). Since the nerve of `Cᵒᵖ` is the opposite of the nerve of `C`
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
 initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
-as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). Trivial fibrations preserve and
-reflect initial vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`). Cocones under a
-span `Λ[2, 0] ⟶ Y` whose source is an initial vertex are, up to a trivial fibration, pairs of
-cocones under its two targets with a common cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
+as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set with an initial
+vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
+`SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
+vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
+`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
+exactly when the target of a trivial fibration out of it does
+(`SSet.exists_isInitialVertex_iff_of_rlp`). Cocones under a span `Λ[2, 0] ⟶ Y` whose source is an
+initial vertex are, up to a trivial fibration, pairs of cocones under its two targets with a common
+cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
 
 ## References
 
@@ -163,6 +175,21 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
       (opFunctorCompOpFunctorIso.hom.app X),
     ← coslice.opSliceIso_inv_comp_π, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
+/-- A simplicial set with an initial vertex is weakly contractible. -/
+lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
+    IsWeaklyContractible X := by
+  -- The projection `X_{x/} ⟶ X` is a trivial fibration from a weakly contractible coslice.
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
+    ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
+  rw [yonedaEquiv_symm_zero] at this
+  exact (isWeaklyContractible_iff_of_isWeakHomotopyEquivalence
+    (coslice.π (const x : Δ[0] ⟶ X))).1 inferInstance
+
+/-- A simplicial set with a terminal vertex is weakly contractible. -/
+lemma IsTerminalVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsTerminalVertex x) :
+    IsWeaklyContractible X :=
+  (isWeaklyContractible_op_iff X).1 ((isInitialVertex_op_iff x).2 hx).isWeaklyContractible
+
 /-- Every vertex of a terminal simplicial set, such as `Δ[0]`, is initial. -/
 lemma isInitialVertex_of_isTerminal (hX : IsTerminal X) (x : X _⦋0⦌) : X.IsInitialVertex x :=
   (isInitialVertex_iff x).2 fun _ _ _ ↦ ⟨hX.from _, hX.hom_ext _ _⟩
@@ -193,6 +220,47 @@ theorem isInitialVertex_app_iff_of_rlp_monomorphisms {f : X ⟶ Y}
     rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h₀
     obtain ⟨σ, hσ⟩ := h sq₀.lift h₀
     exact ⟨σ ≫ f, by rw [← sq₀.fac_right, hσ, Category.assoc]⟩
+
+open MorphismProperty in
+/-- Trivial fibrations preserve and reflect terminal vertices. -/
+lemma isTerminalVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
+    (hq : (monomorphisms SSet.{u}).rlp q) (x : X _⦋0⦌) :
+    Y.IsTerminalVertex (q.app _ x) ↔ X.IsTerminalVertex x := by
+  rw [← isInitialVertex_op_iff, ← isInitialVertex_op_iff,
+    ← isInitialVertex_app_iff_of_rlp_monomorphisms ((rlp_monomorphisms_opFunctor_map_iff q).2 hq)]
+  simp [opFunctor_map]
+
+open MorphismProperty in
+/-- A simplicial set has an initial vertex exactly when the target of a trivial fibration out of it
+has one. -/
+theorem exists_isInitialVertex_iff_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) :
+    (∃ x, X.IsInitialVertex x) ↔ ∃ y, Y.IsInitialVertex y := by
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨_, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).2 hx⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
+    exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
+
+/-- Initiality is invariant under equivalence. Both evaluations from the quasicategory of
+equivalences are trivial fibrations, so they detect initiality of the vertex given by the edge. -/
+theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
+    {x y : X _⦋0⦌} {e : Edge x y} (he : e.IsEquivalence) :
+    X.IsInitialVertex x ↔ X.IsInitialVertex y := by
+  let v : (isom X : SSet) _⦋0⦌ := ⟨(ihomObj₀Equiv Δ[1] X).symm (yonedaEquiv.symm e.edge), by
+    rw [mem_isom_obj_zero_iff, Equiv.apply_symm_apply]
+    apply (Edge.isEquivalence_iff_of_edge_eq (e' := e) ?_).2 he
+    have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+      ext i
+      fin_cases i <;> rfl
+    rw [Edge.mk'_edge, h, ← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]⟩
+  have h (i : Fin 2) := isInitialVertex_app_iff_of_rlp_monomorphisms (isom.rlp_evalAt i) v
+  have hv (i : Fin 2) : X.IsInitialVertex
+      ((yonedaEquiv.symm e.edge).app _ (stdSimplex.obj₀Equiv.symm i)) ↔ IsInitialVertex v := by
+    rw [← evalAt_app_ihomObj₀Equiv_symm]
+    exact h i
+  simpa only [e.yonedaEquiv_symm_edge_app_zero, e.yonedaEquiv_symm_edge_app_one] using
+    (hv 0).trans (hv 1).symm
 
 namespace coslice
 
@@ -255,6 +323,20 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
     (by rw [pullback.lift_snd, pullback.lift_snd, f₂])
 
 end coslice
+
+namespace HomotopyCategory
+
+/-- Parallel edges out of an initial vertex have the same class. -/
+lemma edgeClass_eq_of_isInitialVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
+    (ha : IsInitialVertex a) (η : Q.Edge a b) (η' : Q.Edge a b') (hb : b = b') {z z' : T _⦋0⦌}
+    (h h' h'') :
+    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h h'' := by
+  subst hb h h'
+  obtain ⟨s⟩ := ha.nonempty_compStruct (.id a) η η'
+  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
+    rw [Edge.id_edge, σ_naturality_apply]), Category.id_comp]
+
+end HomotopyCategory
 
 end SSet
 

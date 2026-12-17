@@ -65,7 +65,7 @@ theorem basisTw_repr_mul_eq_pow_mul_of_forall_mul_T_eq_smul
       (cs.simple_mem_parabolic hi) (cs.isRightDescent_iff_not_isRightDescent_mul.mp hdesc)
     have hc := congrArg (fun y => (basisTw q cs).repr y (d * (v * cs.simple i))) (hx i hi)
     simp only [basisTw_repr_mul_T, hn, ite_false, zero_add, mul_assoc,
-      cs.simple_mul_simple_cancel_right, map_smul, Finsupp.smul_apply, smul_eq_mul] at hc
+      cs.simple_mul_simple_cancel_right, map_smul, smul_apply, smul_eq_mul] at hc
     rw [hc, ih _ hshort hvs rfl, ← mul_assoc, ← pow_succ',
       cs.isRightDescent_iff.mp hdesc, hlen]
 
@@ -80,7 +80,7 @@ theorem eq_smul_parabolicEigenSum_of_mem_parabolic
   classical
   apply (basisTw q cs).repr.injective
   ext w
-  rw [map_smul, Finsupp.smul_apply, basisTw_repr_parabolicEigenSum, smul_eq_mul]
+  rw [map_smul, smul_apply, basisTw_repr_parabolicEigenSum, smul_eq_mul]
   by_cases hw : w ∈ cs.parabolic J
   · rw [ite_eq_left hw, mul_comm]
     simpa only [one_mul] using
@@ -101,8 +101,8 @@ theorem exists_mul_parabolicEigenSum_of_forall_mul_T_eq_smul
       (h d : TypeAHeckeAlgebra R q n) * T q i = a • (h d : TypeAHeckeAlgebra R q n) := by
     let b : parabolic (R := R) q J := ⟨T q i, T_mem_parabolic hi⟩
     have hc := congrArg (fun z => (parabolicCosetEquivRight q cs J).symm z d) (hx i hi)
-    rw [parabolicCosetEquivRight_symm_mul cs J x b, map_smul, Finsupp.smul_apply,
-      Finsupp.smul_apply] at hc
+    rw [parabolicCosetEquivRight_symm_mul cs J x b, map_smul, smul_apply,
+      smul_apply] at hc
     simpa only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
       Subalgebra.coe_mul, Subalgebra.coe_smul] using congrArg Subtype.val hc
   have hcoeff (d : {d : W // cs.IsMinimalCosetRep J d}) :

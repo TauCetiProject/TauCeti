@@ -106,8 +106,8 @@ theorem mem_iff_isIntegral_of_comap_eq {B : ValuationSubring L} {A : ValuationSu
   · intro hxB
     let E := IntermediateField.adjoin K {x}
     have : Algebra.IsAlgebraic K E := IntermediateField.isAlgebraic_adjoin_simple hx.isIntegral
-    have hE : (B.comap (algebraMap E L)).comap (algebraMap K E) = A := by
-      rwa [comap_comap, ← IsScalarTower.algebraMap_eq]
+    have hE : (B.comap (algebraMap E L)).comap (algebraMap K E) = A :=
+      B.comap_comap_algebraMap.trans hB
     let y : E := ⟨x, IntermediateField.mem_adjoin_simple_self K x⟩
     have hy : IsIntegral A y := isIntegral_of_mem_of_comap_eq hE (mem_comap.mpr hxB)
     simpa [y] using hy.map (IsScalarTower.toAlgHom A E L)

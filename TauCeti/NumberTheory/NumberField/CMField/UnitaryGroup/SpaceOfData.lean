@@ -198,6 +198,12 @@ theorem dataVacuum_eq (s : n → ℤˣ) :
       (μ := W.vacuumMeasure n) (e := W.adelicVacuum n) :=
   (rfl)
 
+/-- **The reproducing property at the vacuum**: `⟨vac, u⟩ = u 0`. -/
+@[simp]
+theorem innerSL_dataVacuum (s : n → ℤˣ) (u : W.spaceOfData s) :
+    ReproducingModel.innerSL (W.dataVacuum s) u = u 0 := by
+  rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum]
+
 /-- The **vacuum vector of the space of data is nonzero**: it takes the value `1` at `0`. -/
 theorem dataVacuum_ne_zero (s : n → ℤˣ) : W.dataVacuum s ≠ 0 :=
   ReproducingModel.vacuum_ne_zero

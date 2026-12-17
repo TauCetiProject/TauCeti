@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.Nat.Digits.Defs
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # Rows `1442, …, 2808` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in `Suz`

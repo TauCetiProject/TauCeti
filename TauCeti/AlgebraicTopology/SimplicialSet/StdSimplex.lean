@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
-public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import TauCeti.Order.Fin.Basic
@@ -78,7 +78,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
 * `SSet.boundary.edgeZero`: the degenerate edge at vertex `0` of `∂Δ[n + 1]`, whose underlying
-  simplex is constant (`SSet.boundary.edgeZero_val`).
+  simplex is constant (`SSet.boundary.edgeZero_val`). In the boundary this edge corresponds
+  to the constant map at vertex zero (`SSet.boundary.edgeZero_eq_yonedaEquiv_const`).
 -/
 
 public section
@@ -319,6 +320,13 @@ lemma const_comp_δ {X : SSet.{u}} {n : ℕ} (k : Fin (n + 2)) (e : Fin (n + 1))
   rw [SSet.const_comp]
   exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
 
+/-- The vertex `a` of `Δ[1]` is the face opposite to the other vertex `a.rev`. This combines
+`SSet.stdSimplex.δ_one_eq_const` and `SSet.stdSimplex.δ_zero_eq_const`. -/
+lemma const_const_eq_δ_rev (a : Fin 2) :
+    (SSet.const (stdSimplex.const 1 a _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ a.rev := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ ?_)
+  fin_cases a <;> fin_cases t <;> rfl
+
 /-- Maps to `Δ[n + 1]` are equal when their composites with two different degeneracies
 `Δ[n + 1] ⟶ Δ[n]` are: no two vertices are identified by both. -/
 lemma hom_ext_σ {X : SSet.{u}} {n : ℕ} {f g : X ⟶ Δ[n + 1]} {i j : Fin (n + 1)} (hij : i ≠ j)
@@ -531,5 +539,18 @@ noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1�
 lemma boundary.edgeZero_val (n : ℕ) :
     (boundary.edgeZero.{u} n).val = stdSimplex.const (n + 1) 0 _ :=
   stdSimplex.ext _ _ fun _ ↦ rfl
+
+/-- The edge over the first vertex of the simplex boundary is degenerate. -/
+lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
+    boundary.edgeZero.{u} n = yonedaEquiv (const (boundary.vertex n 0)) := by
+  apply Subtype.ext
+  rw [boundary.edgeZero_val]
+  -- The inclusion of the boundary acts by projection from the subtype.
+  change _ = ∂Δ[n + 1].ι.app _ (yonedaEquiv (const (boundary.vertex n 0)))
+  rw [← yonedaEquiv_comp, const_comp]
+  -- Projecting the chosen vertex lets us use its value in the standard simplex.
+  change _ = yonedaEquiv (const (boundary.vertex n 0).val)
+  rw [boundary.vertex_val]
+  exact stdSimplex.ext _ _ fun _ ↦ rfl
 
 end SSet

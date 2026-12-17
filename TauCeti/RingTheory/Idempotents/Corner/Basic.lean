@@ -228,6 +228,12 @@ instance instSMul : SMul R he.Corner where
 @[simp]
 theorem val_smul (r : R) (b : he.Corner) : (r • b).val = r • b.val := (rfl)
 
+/-- A tower of scalar actions on the ambient algebra restricts to an idempotent corner. -/
+instance instIsScalarTowerScalars {S : Type*} [SMul S R] [SMul S A]
+    [SMulCommClass S A A] [IsScalarTower S A A] [IsScalarTower S R A] :
+    IsScalarTower S R he.Corner :=
+  ⟨fun a b x => Subtype.ext (smul_assoc a b x.val)⟩
+
 end Corner
 
 @[simp]
@@ -255,6 +261,12 @@ theorem val_zero : (0 : he.Corner).val = 0 := (rfl)
 
 @[simp]
 theorem val_add (b c : he.Corner) : (b + c).val = b.val + c.val := (rfl)
+
+/-- The underlying element of a finite sum in the corner is the sum of the underlying elements. -/
+@[simp]
+theorem val_sum {ι : Type*} (s : Finset ι) (f : ι → he.Corner) :
+    (∑ i ∈ s, f i).val = ∑ i ∈ s, (f i).val :=
+  map_sum (⟨⟨Subtype.val, val_zero⟩, val_add⟩ : he.Corner →+ A) f s
 
 /-- An idempotent of the corner `eAe`, read in `A`, is an idempotent of `A`. -/
 theorem isIdempotentElem_val {b : he.Corner} (hb : IsIdempotentElem b) :

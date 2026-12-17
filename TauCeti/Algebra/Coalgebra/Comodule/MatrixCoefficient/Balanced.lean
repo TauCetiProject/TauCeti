@@ -59,6 +59,8 @@ coefficient space (`TauCeti.Comodule.balancedMatrixCoefficientEquiv`).
 
 * `TauCeti.Comodule.balancingSubmodule`: the relations `φ ⊗ f m - (φ ∘ f) ⊗ m` in `M* ⊗ M`, for
   comodule endomorphisms `f`.
+* `TauCeti.Comodule.balancingSubmodule_eq_bot_of_forall_exists_eq_smul_id`: there are no balancing
+  relations when every comodule endomorphism of `M` is a scalar.
 * `TauCeti.Comodule.balancedTensorRelations_eq_balancingSubmodule`: the balancing relations are
   the relations of the tensor product of `M*` and `M` balanced over the ring of comodule
   endomorphisms of `M`.
@@ -112,6 +114,17 @@ theorem balancingSubmodule_le_iff {N : Submodule R (Module.Dual R M ⊗[R] M)} :
       φ ⊗ₜ[R] f m - (φ ∘ₗ f.toLinearMap) ⊗ₜ[R] m ∈ N := by
   rw [balancingSubmodule, Submodule.span_le, Set.range_subset_iff]
   exact ⟨fun h f φ m ↦ h (f, φ, m), fun h x ↦ h x.1 x.2.1 x.2.2⟩
+
+/-- A comodule all of whose endomorphisms are scalars has no balancing relations: the relation
+`φ ⊗ f m - (φ ∘ f) ⊗ m` of the scalar endomorphism `f = c` is `φ ⊗ c m - c φ ⊗ m = 0`. -/
+theorem balancingSubmodule_eq_bot_of_forall_exists_eq_smul_id
+    (hM : ∀ f : Hom R C M M, ∃ c : R, f = c • Hom.id R C M) : balancingSubmodule R C M = ⊥ := by
+  rw [eq_bot_iff, balancingSubmodule_le_iff]
+  intro f φ m
+  obtain ⟨c, rfl⟩ := hM f
+  simp only [Hom.smul_apply, Hom.id_apply, Hom.smul_toLinearMap, Hom.id_toLinearMap,
+    LinearMap.comp_smul, LinearMap.comp_id, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
+    sub_self, Submodule.zero_mem]
 
 variable (R C M) in
 /-- The matrix coefficient map kills the balancing relations: pushing the vector forward along a

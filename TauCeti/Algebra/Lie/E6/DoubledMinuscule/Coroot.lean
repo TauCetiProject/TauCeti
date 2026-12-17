@@ -116,12 +116,13 @@ theorem tangentMatrixLieHom_cartanVector (i : Fin 6) :
 /-- The cocharacter obtained by evaluating the `i`th fundamental-weight coordinate in the
 integral carrier's weight torus. -/
 def corootCocharacter (i : Fin 6) : H →ₐc[ℤ] LaurentPolynomial ℤ :=
-  weightTorusIntegralCoordinateMap.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative
+  weightTorusIntegralCoordinateMap.hom.cocharacter
+    (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative
 
 /-- The simple-coroot cocharacter is evaluation at its fundamental-weight coordinate. -/
 theorem corootCocharacter_def (i : Fin 6) :
     corootCocharacter i = weightTorusIntegralCoordinateMap.hom.cocharacter
-      (Finsupp.applyAddHom i).toMultiplicative :=
+      (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the named simple coroot of the simply connected E₆ datum. -/

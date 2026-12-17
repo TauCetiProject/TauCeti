@@ -27,8 +27,8 @@ in `j₁₂`, whose coefficient of `j₁₂ - 1` is positive, so they agree once
 the range of `j₁₂`. For the 6-j symbol the recursion is
 `TauCeti.SU2.sixJRecursion_sixJDivTriangle_eq_zero`. When `j₁ + j₂ ≤ j₃ + J` the top is the
 stretched `j₁₂ = j₁ + j₂`: there the recoupling coefficient is a quotient `C₂ C₃ / C₁` of three
-Clebsch–Gordan coefficients (`TauCeti.SU2.recouplingCoefficient_mul_clebschGordan_right_top` at
-`m₁₂ = j₁₂`) and the 6-j symbol is a single term of Racah's sum. Otherwise the row symmetry
+Clebsch–Gordan coefficients (`TauCeti.SU2.sum_clebschGordan_mul_coupledRightCoeff` at
+`m₁₂ = j₁₂`, `M = J`) and the 6-j symbol is a single term of Racah's sum. Otherwise the row symmetry
 `TauCeti.SU2.recouplingCoefficient_swap_rows` exchanges `(j₁, j₂)` with `(j₃, J)`.
 
 ## Implementation notes
@@ -38,8 +38,8 @@ The recursion of the recoupling coefficient follows the operator argument of [SG
 vectors, so pairing the two gives the recursion. It is proved at `M = J`; by
 `TauCeti.SU2.recouplingCoefficient_eq_of_le` the recoupling coefficient is the same at every `M`.
 
-By `TauCeti.SU2.recouplingCoefficient_mul_clebschGordan_left_top` the recoupling coefficient at
-`M = J` is the projection of the left coupled vector at `m₁ = j₁` on the coefficients
+By `TauCeti.SU2.sum_clebschGordan_mul_coupledLeftCoeff` the recoupling coefficient at `M = J`, times
+a top coefficient, is the projection of the left coupled vector at `m₁ = j₁` on the coefficients
 `(j₂ m₂ j₃ m₃ | j₂₃ m₂₃)`. At `m₁ = j₁` and `M = J` both coefficients of the left coupled vector are
 single terms of Racah's sum [Edmonds, §3.6], so the vector has a closed form (the *profile*). The
 operator `2 J₂·J₃`, whose eigenvectors are the coefficients of spin `j₂₃`
@@ -635,7 +635,7 @@ private theorem sixJRecursion_recouplingCoefficientDivTriangle_eq_zero_of_isTria
       triangleCoefficient a b e' * triangleCoefficient e' c D) * clebschGordan a f D a l₀ D =
         ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
           clebschGordan b c f q r l₀ * leftTop a b c e' D q r := fun e' ↦ by
-    rw [div_mul_eq_mul_div, recouplingCoefficient_mul_clebschGordan_left_top, sum_div]
+    rw [div_mul_eq_mul_div, ← sum_clebschGordan_mul_coupledLeftCoeff, sum_div]
     refine sum_congr rfl fun q _ ↦ ?_
     rw [sum_div]
     refine sum_congr rfl fun r _ ↦ ?_
@@ -733,9 +733,8 @@ private theorem recouplingCoefficient_stretched_div {x y z u v w : ℕ} (hf : y 
       clebschGordan (x + y) (x + z) (y + z) (x + y) (z - u) w *
         clebschGordan (u + v) (y + z) (v + w) (u + v) w (v + w) /
           clebschGordan (u + v + (x + y)) (x + z) (v + w) (u + v + (x + y)) (z - u) (v + w) := by
-  have hE := recouplingCoefficient_mul_clebschGordan_right_top (u + v) (x + y) (x + z)
-    (u + v + (x + y)) (y + z) (v + w)
-  rw [show (v + w + (x + z) - (u + v + (x + y))) / 2 = z - u by omega] at hE
+  have hE := (sum_clebschGordan_mul_coupledRightCoeff (u + v) (x + y) (x + z)
+    (u + v + (x + y)) (y + z) (v + w) (v + w) (u + v + (x + y)) (z - u)).symm
   -- Only `(m₁, m₂) = (j₁, j₂)` contributes to the stretched coefficient at its top.
   rw [sum_eq_single (u + v) (fun p hp hpa ↦ sum_eq_zero fun q hq ↦ by
       rw [clebschGordan_eq_zero_of_ne (by simp only [mem_range] at hp hq; omega), zero_mul])

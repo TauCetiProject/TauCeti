@@ -178,7 +178,7 @@ private theorem H1.exists_fg_forall_mem_range_lTensor {w : G → X ⊗[O] B}
   have hE (a) (t : X ⊗[O] B) : κ (E a • t) i₀ = κ t a := by
     induction t using TensorProduct.inductionOn with
     | tmul x b => simp [κ, E, smul_tmul', equivFinsuppOfBasisLeft_apply_tmul]
-    | add t t' ht ht' => simp only [smul_add, map_add, Finsupp.add_apply, ht, ht']
+    | add t t' ht ht' => simp only [smul_add, map_add, _root_.add_apply, ht, ht']
   have key : LinearMap.ker (Finsupp.linearCombination O v) ≤
       LinearMap.ker (Finsupp.linearCombination O W) := fun r hr ↦ by
     -- the relation `∑ r_{g,a} δ_g E_a` holds on `Z_L`, so `w` obeys it

@@ -94,6 +94,9 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   section over a quasi-compact open is quasi-compact;
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
   an affine open `U` lies in `X_s` for some section `s` over `U`;
+* `AlgebraicGeometry.Scheme.Modules.exists_basicOpen_inf_nonvanishingLocus_eq`: on a
+  quasi-compact quasi-separated open `U`, for every section `t` over `X_g ⊆ U` some section `s`
+  over `U` satisfies `X_g ∩ X_s = X_t`;
 * `AlgebraicGeometry.Scheme.Modules.exists_finset_iSup_nonvanishingLocus_eq_top`: on a
   quasi-compact scheme, finitely many nonvanishing loci from a pointwise cover already cover it;
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_sub`: subtracting a section vanishing
@@ -561,6 +564,37 @@ theorem exists_mem_nonvanishingLocus_of_isAffineOpen {U : X.Opens} (hU : IsAffin
   exact ((X.mem_basicOpen _ _ hx).mp hxf).pow n
 
 variable (M) in
+/-- **Nonvanishing loci from a basic open.** Let `U` be a quasi-compact quasi-separated open of
+`X` and `g` a function on `U`. For every section `t` of an invertible sheaf over the basic open
+`X_g ⊆ U`, some section `s` over `U` satisfies `X_g ∩ X_s = X_t`. -/
+theorem exists_basicOpen_inf_nonvanishingLocus_eq {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) :
+    ∃ s : Γ(M, U), X.basicOpen g ⊓ M.nonvanishingLocus s = M.nonvanishingLocus t := by
+  have : M.IsQuasicoherent :=
+    TauCeti.AlgebraicGeometry.InvertibleSheaf.isQuasicoherent_obj ⟨M, ‹_›⟩
+  obtain ⟨⟨s, ⟨_, k, rfl⟩⟩, hs⟩ := (M.isLocalizedModule_basicOpenRestrict_of_qcqs hU hU' g).surj t
+  refine ⟨s, ?_⟩
+  -- The restriction of `s` to `X_g` is `g ^ k • t`, and `X_t ⊆ X_g ⊆ X_{g ^ k}`.
+  have h := congrArg M.nonvanishingLocus hs
+  simp only [Submonoid.smul_def, basicOpen_smul_def, nonvanishingLocus_smul, X.basicOpen_res,
+    basicOpenRestrict_apply, nonvanishingLocus_map] at h
+  rw [← h, inf_eq_right.mpr (le_inf (nonvanishingLocus_le t) ?_)]
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simpa using (nonvanishingLocus_le t).trans (X.basicOpen_le g)
+  · rw [X.basicOpen_pow g hk]
+    exact nonvanishingLocus_le t
+
+variable (M) in
+/-- **Extending a generating section from a basic open.** Let `U` be a quasi-compact
+quasi-separated open of `X` and `g` a function on `U`. If a section of an invertible sheaf over the
+basic open `X_g ⊆ U` does not vanish at `x`, then some section over `U` does not vanish at `x`
+either. -/
+theorem exists_mem_nonvanishingLocus_of_basicOpen {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) {x : X}
+    (hx : x ∈ M.nonvanishingLocus t) : ∃ s : Γ(M, U), x ∈ M.nonvanishingLocus s :=
+  (M.exists_basicOpen_inf_nonvanishingLocus_eq hU hU' g t).imp fun _ hs ↦ (hs ▸ hx).2
+
+variable (M) in
 /-- **Finitely many nonvanishing loci cover a quasi-compact scheme.** If every point `x` of a
 quasi-compact scheme lies in the nonvanishing locus of a chosen global section `t x`, then the
 loci of finitely many of these sections already cover the scheme. -/
@@ -987,6 +1021,17 @@ theorem mk_eq_one_of_top_le_nonvanishingLocus {L : InvertibleSheaf X}
       exact (Scheme.Modules.le_nonvanishingLocus_iff s (𝟙 ⊤)).mp h W.unop W.unop.leTop
   exact mk_eq_one_iff.mpr
     ⟨(asIso (L.obj.unitHomEquiv.symm (L.obj.sectionsEquivTop.symm s))).symm⟩
+
+/-- If `L` is a line bundle of class `aⁿ` and `s` is a global section of `L`, then the restriction
+of `a` to the nonvanishing locus `X_s` has trivial `n`-th power: `s` vanishes nowhere on `X_s`, so
+it trivializes the restriction of `L`. -/
+theorem pullback_nonvanishingLocus_ι_pow_eq_one {a : LineBundleClass X} {n : ℕ}
+    {L : InvertibleSheaf X} (hL : LineBundleClass.mk L = a ^ n) (s : Γ(L.obj, ⊤)) :
+    pullback (L.obj.nonvanishingLocus s).ι a ^ n = 1 := by
+  let ι := (L.obj.nonvanishingLocus s).ι
+  rw [← pullback_pow, ← hL, pullback_mk]
+  exact mk_eq_one_of_top_le_nonvanishingLocus (ι.pullbackSections L.obj ⊤ s)
+    ((ι.nonvanishingLocus_pullbackSections s).trans (Scheme.Opens.ι_preimage_self _)).ge
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
 
