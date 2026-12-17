@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Discrete.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
 
 /-!
@@ -17,16 +18,21 @@ double functor preserves identities and composition of strict 2-functors.
 
 This supplies functoriality of the double presentation, including for strict
 2-categories whose 1-cells are free paths. No vertical representation is required.
+Conversely, for any strict double category `D`, `TauCeti.StrictDoubleCategory.ofGlobularDouble`
+canonically embeds the globular double presentation of `D.HorizontalBicategory` into `D`,
+naturally in strict double functors.
 
 ## References
 
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
   Structures **34** (2026), article 26; Definitions 2.1 and 3.1.
+* T. M. Fiore, S. Paoli, and D. A. Pronk, *Model structures on the category of small double
+  categories*, Algebraic & Geometric Topology **8** (2008), 1855–1959; Proposition 2.5.
 -/
 
 public section
 
-universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+universe s s₁ s₂ w w₁ w₂ w₃ v v₁ v₂ v₃ u u₁ u₂ u₃ h h₁ h₂
 
 namespace CategoryTheory.StrictPseudofunctor
 
@@ -172,3 +178,201 @@ theorem globularDoubleFunctor_homEquivalence (F : StrictPseudofunctor B C) (a b 
     simp [Category.assoc]
 
 end CategoryTheory.StrictPseudofunctor
+
+namespace TauCeti.StrictDoubleCategory
+
+open CategoryTheory DoubleCategoryStruct
+open scoped Bicategory
+
+variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
+  (D : StrictDoubleCategory.{s} O H V)
+
+private theorem ofGlobularDouble_hId_cell (a : D.HorizontalBicategory) :
+    (GlobularDouble.cellEquiv D.HorizontalBicategory (𝟙 a) (𝟙 a)
+      ((GlobularDouble.doubleCategory D.HorizontalBicategory).hId
+        (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) a))).cell =
+      (D.hId (edgeId V a.obj)).cast rfl rfl rfl rfl := by
+  rw [GlobularDouble.cellEquiv_hId, HorizontalGlobular.id_cell, Cell.cast_rfl]
+  exact (D.hId_id a.obj).symm
+
+private theorem ofGlobularDouble_vId_cell {a b : D.HorizontalBicategory} (p : a ⟶ b) :
+    (GlobularDouble.cellEquiv D.HorizontalBicategory p p
+      ((GlobularDouble.doubleCategory D.HorizontalBicategory).vId p)).cell =
+      (D.vId p.edge).cast rfl rfl rfl rfl := by
+  rw [GlobularDouble.cellEquiv_vId, HorizontalGlobular.id_cell, Cell.cast_rfl]
+
+private theorem ofGlobularDouble_hComp_cell {a b c : D.HorizontalBicategory}
+    {p r : a ⟶ b} {q t : b ⟶ c}
+    (α : (GlobularDouble.doubleCategory D.HorizontalBicategory).Cell p r
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) a)
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) b))
+    (β : (GlobularDouble.doubleCategory D.HorizontalBicategory).Cell q t
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) b)
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) c)) :
+    (GlobularDouble.cellEquiv D.HorizontalBicategory (p ≫ q) (r ≫ t)
+      ((GlobularDouble.doubleCategory D.HorizontalBicategory).hComp α β)).cell =
+      (D.hComp (GlobularDouble.cellEquiv D.HorizontalBicategory p r α).cell
+        (GlobularDouble.cellEquiv D.HorizontalBicategory q t β).cell).cast rfl rfl rfl rfl := by
+  rw [GlobularDouble.cellEquiv_hComp, HorizontalBicategory.hComp_cell, Cell.cast_rfl]
+
+private theorem ofGlobularDouble_vComp_cell {a b : D.HorizontalBicategory}
+    {p q r : a ⟶ b}
+    (α : (GlobularDouble.doubleCategory D.HorizontalBicategory).Cell p q
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) a)
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) b))
+    (β : (GlobularDouble.doubleCategory D.HorizontalBicategory).Cell q r
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) a)
+      (@Quiver.Path.nil _ (GlobularDouble.emptyQuiver _) b)) :
+    (GlobularDouble.cellEquiv D.HorizontalBicategory p r
+      ((GlobularDouble.doubleCategory D.HorizontalBicategory).vComp α β)).cell =
+      (D.vComp (GlobularDouble.cellEquiv D.HorizontalBicategory p q α).cell
+        (GlobularDouble.cellEquiv D.HorizontalBicategory q r β).cell).cast rfl rfl
+        (Category.id_comp (self := V) (edgeId V a.obj))
+        (Category.id_comp (self := V) (edgeId V b.obj)) := by
+  rw [GlobularDouble.cellEquiv_vComp, HorizontalGlobular.comp_cell]
+
+/-- Include the globular double presentation of `D.HorizontalBicategory` into `D` by
+forgetting the globular wrapper on objects, horizontal edges, and cells, and sending empty
+vertical paths to vertical identity edges. -/
+@[expose]
+noncomputable def ofGlobularDouble :
+    StrictDoubleFunctor (GlobularDouble.doubleCategory D.HorizontalBicategory) D :=
+  let vF : @CategoryTheory.Functor (Paths D.HorizontalBicategory)
+      (pathCategory D.HorizontalBicategory (GlobularDouble.emptyQuiver D.HorizontalBicategory))
+      O V :=
+    @Paths.lift D.HorizontalBicategory (GlobularDouble.emptyQuiver D.HorizontalBicategory)
+      O V (@Prefunctor.mk D.HorizontalBicategory (GlobularDouble.emptyQuiver D.HorizontalBicategory)
+        O V.toQuiver HorizontalBicategory.obj (fun {_ _} f ↦ f.elim))
+  { obj a := a.obj
+    hMap p := p.edge
+    hMap_id _ := rfl
+    hMap_comp _ _ := rfl
+    vMap := @CategoryTheory.Functor.map _
+      (pathCategory _ (GlobularDouble.emptyQuiver _)) _ V vF
+    vMap_id := @CategoryTheory.Functor.map_id _
+      (pathCategory _ (GlobularDouble.emptyQuiver _)) _ V vF
+    vMap_comp := @CategoryTheory.Functor.map_comp _
+      (pathCategory _ (GlobularDouble.emptyQuiver _)) _ V vF
+    map {a b c d p q l r} α := by
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id a =>
+      induction r using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id b =>
+      exact (GlobularDouble.cellEquiv D.HorizontalBicategory p q α).cell
+    map_hId {a _} l := by
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id a =>
+      exact ofGlobularDouble_hId_cell D a
+    map_vId p := by exact ofGlobularDouble_vId_cell D p
+    map_hComp {_ _ _ _ _ _ p q r t l m n} α β := by
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction m using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction n using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      exact ofGlobularDouble_hComp_cell D α β
+    map_vComp {_ _ _ _ _ _ p q r l m n t} α β := by
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction m using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction n using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction t using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      exact ofGlobularDouble_vComp_cell D α β }
+
+variable {D}
+
+@[simp]
+theorem ofGlobularDouble_obj (a : D.HorizontalBicategory) :
+    D.ofGlobularDouble.obj a = a.obj := (rfl)
+
+@[simp]
+theorem ofGlobularDouble_hMap {a b : D.HorizontalBicategory}
+    (p : Edge (StrictBicategory.category D.HorizontalBicategory) a b) :
+    D.ofGlobularDouble.hMap p = p.edge := (rfl)
+
+@[simp]
+theorem ofGlobularDouble_vMap_nil (a : D.HorizontalBicategory) :
+    D.ofGlobularDouble.vMap
+      (@Quiver.Path.nil D.HorizontalBicategory
+        (GlobularDouble.emptyQuiver D.HorizontalBicategory) a) =
+      edgeId V a.obj := (rfl)
+
+@[simp]
+theorem ofGlobularDouble_map {a b : D.HorizontalBicategory} {p q : a ⟶ b}
+    (α : (GlobularDouble.doubleCategory D.HorizontalBicategory).Cell p q
+      (@Quiver.Path.nil D.HorizontalBicategory
+        (GlobularDouble.emptyQuiver D.HorizontalBicategory) a)
+      (@Quiver.Path.nil D.HorizontalBicategory
+        (GlobularDouble.emptyQuiver D.HorizontalBicategory) b)) :
+    D.ofGlobularDouble.map α =
+      (GlobularDouble.cellEquiv D.HorizontalBicategory p q α).cell := (rfl)
+
+end TauCeti.StrictDoubleCategory
+
+namespace TauCeti.StrictDoubleFunctor
+
+open CategoryTheory TauCeti.StrictDoubleCategory TauCeti.DoubleCategoryStruct
+open scoped Bicategory
+
+variable {O₁ : Type u₁} {H₁ : Category.{h₁} O₁} {V₁ : Category.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Category.{h₂} O₂} {V₂ : Category.{v₂} O₂}
+  {D₁ : StrictDoubleCategory.{s₁} O₁ H₁ V₁}
+  {D₂ : StrictDoubleCategory.{s₂} O₂ H₂ V₂}
+
+/-- The canonical inclusion `ofGlobularDouble` is natural in all strict double functors. -/
+theorem ofGlobularDouble_naturality (F : StrictDoubleFunctor D₁ D₂) :
+    F.mapHorizontalBicategory.globularDoubleFunctor.comp D₂.ofGlobularDouble =
+      D₁.ofGlobularDouble.comp F := by
+  apply StrictDoubleFunctor.hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b l
+    induction l using @IsDiscrete.homRec D₁.HorizontalBicategory
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id a =>
+    exact heq_of_eq (F.vMap_id a.obj).symm
+  · intro a b c d p q l r α
+    induction l using @IsDiscrete.homRec D₁.HorizontalBicategory
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    induction r using @IsDiscrete.homRec D₁.HorizontalBicategory
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    dsimp only [comp_map]
+    -- Unfold the empty-path boundary maps of `globularDoubleFunctor` across the cell equality.
+    erw [StrictDoubleCategory.ofGlobularDouble_map, StrictPseudofunctor.globularDoubleFunctor_map,
+      mapHorizontalBicategory_map₂_cell]
+    exact Cell.cast_heq _ _ _ _ _
+
+end TauCeti.StrictDoubleFunctor
+
+namespace TauCeti.StrictDoubleCategory.GlobularDouble
+
+open CategoryTheory TauCeti.DoubleCategoryStruct
+open scoped Bicategory
+
+variable (B : Type u) [Bicategory.{w, v} B] [Bicategory.Strict B]
+
+/-- For the globular double presentation of a strict bicategory `B`, `ofGlobularDouble`
+agrees with the double functor induced by `evaluation B`. -/
+@[simp]
+theorem ofGlobularDouble_doubleCategory :
+    (doubleCategory B).ofGlobularDouble = (evaluation B).globularDoubleFunctor := by
+  apply StrictDoubleFunctor.hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b _
+    exact heq_of_eq (@Subsingleton.elim _ (Quiver.subsingleton_path_of_isEmpty _ _ _) _ _)
+  · intro a b c d p q l r α
+    induction l using @IsDiscrete.homRec ((doubleCategory B).HorizontalBicategory)
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    induction r using @IsDiscrete.homRec ((doubleCategory B).HorizontalBicategory)
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    apply heq_of_eq
+    apply (cellEquiv B _ _).injective
+    -- Bridge the `doubleCategory` cell equivalence with `(evaluation B).globularDoubleFunctor`.
+    erw [ofGlobularDouble_map]
+    exact (StrictPseudofunctor.globularDoubleFunctor_map (evaluation B) α).symm
+
+end TauCeti.StrictDoubleCategory.GlobularDouble

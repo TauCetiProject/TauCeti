@@ -34,7 +34,8 @@ embedding of `w.Completion`, whose restriction to `F` realizes `w`.
 
 When `F / K` is algebraic, every infinite place of `K` has an absolute value of `F` lying over it
 (`NumberField.nonempty_setOf_liesOver_infinitePlace`); when `F / K` is a finite field extension,
-only finitely many do (`NumberField.finite_setOf_liesOver_infinitePlace`).
+only finitely many do (`NumberField.finite_setOf_liesOver_infinitePlace`), and accordingly only
+finitely many infinite places of `F` lie over `v` (`NumberField.InfinitePlace.finite_placesOver`).
 
 ## Main results
 
@@ -50,6 +51,8 @@ only finitely many do (`NumberField.finite_setOf_liesOver_infinitePlace`).
 * `NumberField.nonempty_setOf_liesOver_infinitePlace` and
   `NumberField.finite_setOf_liesOver_infinitePlace`: nonemptiness (for algebraic extensions) and
   finiteness (for finite field extensions) of `{w : AbsoluteValue F ℝ | w.LiesOver v.1}`.
+* `NumberField.InfinitePlace.finite_placesOver`: in a finite field extension, finitely many
+  infinite places lie over `v`.
 
 ## References
 
@@ -159,6 +162,17 @@ theorem finite_setOf_liesOver_infinitePlace [Module.Finite K F] (v : InfinitePla
                 commutes' := fun x ↦ RingHom.congr_fun h x },
       congrArg Subtype.val ((InfinitePlace.mk_conjugate_eq u.embedding).trans
         (InfinitePlace.mk_embedding u))⟩
+
+/-- In a finite field extension `F / K`, only finitely many infinite places of `F` lie over a
+given infinite place `v` of `K`. -/
+theorem InfinitePlace.finite_placesOver [Module.Finite K F] (v : InfinitePlace K) :
+    (v.placesOver F).Finite :=
+  (finite_setOf_liesOver_infinitePlace F v).preimage Subtype.val_injective.injOn
+
+/-- The infinite places of a finite field extension `F / K` above an infinite place `v` of `K`
+form a finite type. -/
+instance [Module.Finite K F] (v : InfinitePlace K) : Finite (v.placesOver F) :=
+  (InfinitePlace.finite_placesOver v).to_subtype
 
 end Field
 

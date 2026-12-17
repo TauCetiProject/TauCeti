@@ -39,8 +39,10 @@ subgroup order.
 * `TauCeti.character_indFDRep_mulEquiv`: induced characters are natural under a group isomorphism
   carrying one finite-index subgroup onto another; it is the specialization of
   `Subgroup.indClassFun_mulEquiv` to a character.
-* `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field of
-  characteristic zero, a subgroup from which the character of a simple representation is induced
+* `TauCeti.ofCharacter_ind_of_injective`: the character of a representation induced along an
+  injective homomorphism is the class function induced from its range.
+* `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field, a subgroup
+  from which the character of a simple representation of nonzero degree in the field is induced
   contains the centre.
 
 ## References
@@ -228,6 +230,33 @@ theorem character_indFDRep_mulEquiv [S.FiniteIndex] {G' : Type*} [Group G'] {S' 
     Subgroup.indClassFun_mulEquiv S φ hφ A'.char_conj]
   simp only [hA]
 
+/-- **The character of a representation induced along an injective homomorphism.** Along an
+injective `φ : G →* H` whose range has finite index, the character of `Representation.ind φ ρ` is
+the class function induced from the range of `φ` by the character of `ρ`, transported to the range
+along `MonoidHom.ofInjective`. -/
+theorem ofCharacter_ind_of_injective {H : Type*} [Group H] {V : Type u} [AddCommGroup V]
+    [Module k V] [FiniteDimensional k V] {φ : G →* H} (hφ : Function.Injective φ)
+    [φ.range.FiniteIndex] (ρ : Representation k G V) :
+    ClassFunction.ofCharacter (Representation.ind φ ρ) =
+      Subgroup.indClassFunction φ.range
+        (ClassFunction.comap (MonoidHom.ofInjective hφ).symm.toMonoidHom
+          (ClassFunction.ofCharacter ρ)) := by
+  set e := MonoidHom.ofInjective hφ
+  have hφe : φ.range.subtype.comp e.toMonoidHom = φ := MonoidHom.ext fun _ => rfl
+  -- Induction along `φ` is induction from its range, and `TauCeti.character_indFDRep` computes
+  -- the character of the latter.
+  have hchar := Representation.char_iso (Representation.indCompMulEquiv φ.range.subtype e ρ)
+  rw [hφe] at hchar
+  let A := FDRep.of (ρ.comp e.symm.toMonoidHom)
+  refine Subtype.ext (funext fun h => ?_)
+  rw [ClassFunction.ofCharacter_apply, hchar, Subgroup.indClassFunction_apply,
+    ← FDRep.of_ρ' (ρ.comp e.symm.toMonoidHom), ← character_indFDRep A h,
+    ← Subgroup.indClassFun_ofFDRep_character]
+  congr 1
+  funext s
+  rw [ClassFunction.comap_apply, ClassFunction.ofCharacter_apply, ← FDRep.character_ρ,
+    FDRep.of_ρ', Representation.character_comp, Function.comp_apply]
+
 end ClassFun
 
 section Center
@@ -235,12 +264,13 @@ section Center
 variable {k : Type u} {G : Type v} [Field k] [Group G]
 
 /-- **An irreducible induced character forces its subgroup to contain the centre.** Over an
-algebraically closed field of characteristic zero, if the character of a simple representation `W`
-is induced from a finite-index subgroup `H`, then `H` contains the centre of `G`: by Schur's lemma
-a central element acts on `W` by a nonzero scalar, so the character does not vanish there, whereas
-an induced class function vanishes at every central element outside `H`. -/
-theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [CharZero k]
-    (W : FDRep k G) [Simple W] {H : Subgroup G} [H.FiniteIndex] {f : H → k}
+algebraically closed field, if the degree of a simple representation `W` is nonzero in the field
+and its character is induced from a finite-index subgroup `H`, then `H` contains the centre of
+`G`: by Schur's lemma a central element acts on `W` by a nonzero scalar, so the character does not
+vanish there, whereas an induced class function vanishes at every central element outside `H`. -/
+theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k]
+    (W : FDRep k G) [Simple W] (hdim : (Module.finrank k W : k) ≠ 0)
+    {H : Subgroup G} [H.FiniteIndex] {f : H → k}
     (hW : W.character = H.indClassFun f) : Subgroup.center G ≤ H := by
   intro z hz
   have hirr := FDRep.isIrreducible_of_simple W
@@ -257,7 +287,7 @@ theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [Char
     -- `FDRep.character` is by definition the character of the underlying representation.
     have hρ : W.character z = Representation.character W.ρ z := rfl
     rw [hρ, Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0
+    exact mul_ne_zero hdim hc0
   by_contra h
   apply hchar
   rw [hW, H.indClassFun_apply]

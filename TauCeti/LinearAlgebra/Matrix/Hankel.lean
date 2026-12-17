@@ -11,6 +11,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
@@ -45,6 +46,11 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   homomorphisms, in particular with the cast from `ℤ`.
 * `TauCeti.one_le_norm_hankelDet_intCast`: a nonzero integer Hankel determinant has norm at least
   `1` in `ℝ` or `ℂ`.
+* `TauCeti.trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul`: a rectangular section of
+  exponential samples factors through two rectangular Vandermonde matrices and the diagonal
+  matrix of weights.
+* `TauCeti.rank_trajectoryHankel`: over an integral domain, a section on `M` distinct nodes has
+  rank `M` if each dimension is at least `M` and all shifted weights are nonzero.
 * `TauCeti.of_apply_mul_eq_mul_hankelMatrix_mul`: the Gram matrix of `(p, q) ↦ L (p * q)` on two
   families of polynomials factors through the Hankel matrix of the moments of `L`.
 * `TauCeti.det_apply_mul_eq_prod_coeff_mul_hankelDet`,
@@ -161,6 +167,77 @@ theorem one_le_norm_hankelDet_intCast {K : Type*} [RCLike K] {m : ℕ → ℤ} {
     (h : hankelDet m n ≠ 0) : 1 ≤ ‖hankelDet (fun k => (m k : K)) n‖ := by
   rw [← Int.cast_hankelDet, ← RCLike.ofReal_intCast, RCLike.norm_ofReal, ← Int.cast_abs]
   exact_mod_cast Int.one_le_abs h
+
+section ExponentialSums
+
+/-- The rectangular Hankel matrix of an exponential sum factors through the node space.
+The two Vandermonde matrices evaluate monomials of degrees below `L` and `K` at the nodes. -/
+theorem trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul [CommRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (z c : ι → R) (L K : ℕ) :
+    (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (i.val + k.val)) =
+      (rectVandermonde z 1 L)ᵀ * diagonal c * rectVandermonde z 1 K := by
+  ext i k
+  rw [Matrix.mul_apply]
+  simp [Matrix.mul_diagonal, rectVandermonde_apply, pow_add, mul_assoc, mul_comm]
+
+/-- A square Hankel section with one row per term of the exponential sum factors through
+the ordinary Vandermonde matrix of the nodes. -/
+theorem hankelMatrix_sum_mul_pow [CommRing R] {M : ℕ} (z c : Fin M → R) :
+    hankelMatrix (fun n ↦ ∑ j, c j * z j ^ n) M =
+      (vandermonde z)ᵀ * diagonal c * vandermonde z := by
+  calc _ = Matrix.of (fun i k : Fin M ↦ ∑ j, c j * z j ^ (i.val + k.val)) := by
+          ext i k
+          simp only [hankelMatrix_apply, Matrix.of_apply]
+    _ = _ := by
+          simpa only [vandermonde_eq_projVandermonde, projVandermonde]
+            using trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul z c M M
+
+/-- For distinct nodes and nonzero weights in an integral domain, the Hankel determinant of
+the exponential sum at the number of terms is nonzero. -/
+theorem hankelDet_sum_mul_pow_ne_zero [CommRing R] [IsDomain R] {M : ℕ}
+    (z c : Fin M → R) (hz : Function.Injective z) (hc : ∀ j, c j ≠ 0) :
+    hankelDet (fun n ↦ ∑ j, c j * z j ^ n) M ≠ 0 := by
+  have hV := det_vandermonde_ne_zero_iff.mpr hz
+  rw [← det_hankelMatrix, hankelMatrix_sum_mul_pow, det_mul, det_mul, det_diagonal, det_transpose]
+  exact mul_ne_zero (mul_ne_zero hV (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hc j)) hV
+
+/-- A rectangular Hankel matrix of samples of an exponential sum on `M` distinct nodes has rank
+`M` over an integral domain when both dimensions are at least `M` and every shifted weight
+`c j * z j ^ s` is nonzero. At shift zero a node may itself vanish.
+
+See Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §10.2, Lemma 10.6. -/
+theorem rank_trajectoryHankel [CommRing R] [IsDomain R] {M L K : ℕ}
+    {z : Fin M → R} (c : Fin M → R) (s : ℕ) (hz : Function.Injective z)
+    (hc : ∀ j, c j * z j ^ s ≠ 0) (hL : M ≤ L) (hK : M ≤ K) :
+    (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (s + i.val + k.val)).rank = M := by
+  let d (j : Fin M) := c j * z j ^ s
+  let h (n : ℕ) := ∑ j, d j * z j ^ n
+  let H := Matrix.of fun (i : Fin L) (k : Fin K) ↦ h (i.val + k.val)
+  have shift (i k : ℕ) : ∑ j, c j * z j ^ (s + i + k) = h (i + k) := by
+    simp only [h, d, Nat.add_assoc, pow_add, mul_assoc]
+  have hshift : (Matrix.of fun (i : Fin L) (k : Fin K) ↦
+      ∑ j, c j * z j ^ (s + i.val + k.val)) = H := by
+    ext i k
+    simp only [H, Matrix.of_apply, shift]
+  rw [hshift]
+  refine le_antisymm ?_ ?_
+  · -- The rectangular Vandermonde factorization goes through the node space.
+    let V := (rectVandermonde z 1 L)ᵀ * diagonal d
+    have hfactor : H = V * rectVandermonde z 1 K :=
+      trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul z d L K
+    rw [hfactor]
+    exact (rank_mul_le_left ..).trans V.rank_le_width
+  · -- The leading square section has the shifted weights on its diagonal factor.
+    have hdet : (hankelMatrix h M).det ≠ 0 := by
+      rw [det_hankelMatrix]
+      exact hankelDet_sum_mul_pow_ne_zero z d hz hc
+    have hminor : H.submatrix (Fin.castLE hL) (Fin.castLE hK) = hankelMatrix h M := by
+      ext i k
+      simp only [submatrix_apply, H, Matrix.of_apply, Fin.val_castLE, hankelMatrix_apply]
+    have hsub := rank_submatrix_le H (Fin.castLE hL) (Fin.castLE hK)
+    simpa only [hminor, rank_of_det_ne_zero hdet, Fintype.card_fin] using hsub
+
+end ExponentialSums
 
 section ChangeOfBasis
 

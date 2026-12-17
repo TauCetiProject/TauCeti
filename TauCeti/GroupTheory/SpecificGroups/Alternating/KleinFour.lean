@@ -105,7 +105,7 @@ theorem kleinFour_eq_bot_of_card_lt_four (hα : Nat.card α < 4) :
   rw [Set.mem_ofPred_eq] at hg
   have hsum : (g : Perm α).cycleType.sum ≤ Nat.card α := by
     rw [sum_cycleType, Nat.card_eq_fintype_card]
-    exact (g : Perm α).support.card_le_univ
+    exact (g : Perm α).supportFinset.card_le_univ
   have h4 : (g : Perm α).cycleType.sum = 4 := by
     rw [hg]
     decide
@@ -167,12 +167,12 @@ theorem smul_ne_self_of_mem_kleinFour (hα : Nat.card α ≤ 4) {g : alternating
   · rw [← SetLike.mem_coe, alternatingGroup.coe_kleinFour_of_card_eq_four hα4,
       Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hg
     have hc : (g : Perm α).cycleType = {2, 2} := hg.resolve_left hne
-    have hsupp : (g : Perm α).support = Finset.univ := by
+    have hsupp : (g : Perm α).supportFinset = Finset.univ := by
       apply Finset.eq_univ_of_card
       rw [← sum_cycleType, hc, ← Nat.card_eq_fintype_card, hα4]
       decide
     rw [Subgroup.smul_def, Perm.smul_def]
-    exact mem_support.mp (hsupp ▸ Finset.mem_univ a)
+    exact mem_supportFinset_iff.mp (hsupp ▸ Finset.mem_univ a)
 
 /-- For `Nat.card α ≤ 4`, the action of `alternatingGroup.kleinFour α` on `α` has trivial point
 stabilizers. -/

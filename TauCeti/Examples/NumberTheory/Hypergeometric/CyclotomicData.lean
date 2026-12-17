@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Hypergeometric.WildPrimes
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Examples of cyclotomic data
@@ -67,10 +68,7 @@ def cyclotomicQuarter : CyclotomicData where
   totient_sum_eq := by decide
 
 theorem phiA_cyclotomicQuarter : cyclotomicQuarter.phiA ℤ = X ^ 2 + 1 := by
-  have h : cyclotomic 4 ℤ = 1 + X ^ 2 := by
-    simpa [Finset.sum_range_succ] using
-      cyclotomic_prime_pow_eq_geom_sum (R := ℤ) Nat.prime_two (n := 1)
-  simp [CyclotomicData.phiA_def, cyclotomicQuarter, h, add_comm]
+  simp [CyclotomicData.phiA_def, cyclotomicQuarter]
 
 theorem phiB_cyclotomicQuarter : cyclotomicQuarter.phiB ℤ = X ^ 2 - 1 := by
   simp [CyclotomicData.phiB_def, cyclotomicQuarter, cyclotomic_two]

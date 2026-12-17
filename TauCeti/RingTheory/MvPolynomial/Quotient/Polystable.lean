@@ -105,7 +105,7 @@ private theorem expand_eq_pow_sub_pow :
 private theorem span_le_comap_expand :
     Ideal.span {Φ (ϖ ^ n)} ≤ (Ideal.span {Φ ϖ}).comap (expand n : P →ₐ[R] P) :=
   (Ideal.span_singleton_le_iff_mem _).2 <| Ideal.mem_span_singleton.2 <| by
-    rw [expand_eq_pow_sub_pow]
+    rw [RingHom.coe_coe, expand_eq_pow_sub_pow]
     exact sub_dvd_pow_sub_pow _ _ n
 
 /-- The **root map** `X_i ↦ X_i ^ n` from the block with parameter `ϖ ^ n` to the block with
@@ -141,6 +141,10 @@ noncomputable instance : Module (PolystableBlock R σ (ϖ ^ n)) (RootStage σ n 
 theorem smul_toRootStage (a : PolystableBlock R σ (ϖ ^ n)) (b : PolystableBlock R σ ϖ) :
     a • toRootStage n ϖ b = toRootStage n ϖ (rootMap n ϖ a * b) :=
   (rfl)
+
+/-- The product of the coordinates is the parameter in the block. -/
+theorem mk_prod_X : (π ϖ) (∏ i : σ, (X i : P)) = (π ϖ) (C ϖ) :=
+  Ideal.Quotient.eq.2 (Ideal.subset_span rfl)
 
 /-! ### The projection trace -/
 
@@ -336,6 +340,11 @@ theorem projectionPairing_flip :
   obtain ⟨b, rfl⟩ := (toRootStage n ϖ).surjective y
   rw [LinearMap.flip_apply, projectionPairing_toRootStage, projectionPairing_toRootStage,
     mul_comm]
+
+/-- The projection pairing is symmetric, elementwise. -/
+theorem projectionPairing_comm (x y : RootStage σ n ϖ) :
+    projectionPairing n ϖ x y = projectionPairing n ϖ y x := by
+  rw [← LinearMap.flip_apply (projectionPairing n ϖ) x y, projectionPairing_flip]
 
 variable [Nonempty σ]
 

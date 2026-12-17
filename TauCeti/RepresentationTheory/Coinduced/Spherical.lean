@@ -71,7 +71,7 @@ theorem coindV_val_mul_of_le_stabilizer {f : σ.coindV H.subtype}
     (hf : K ≤ (σ.coind H.subtype).stabilizer f) (h : H) {k : G} (hk : k ∈ K) :
     f.val (h * k) = σ h (f.val 1) := by
   have hk' : f.val k = f.val 1 := by
-    simpa [coind_apply_coe_apply] using congrArg (fun g : σ.coindV H.subtype ↦ g.val 1) (hf hk)
+    simpa [coe_coind_apply] using congrArg (fun g : σ.coindV H.subtype ↦ g.val 1) (hf hk)
   simpa [hk'] using f.property h k
 
 /-- **Uniqueness of `K`-fixed vectors in coinduction.** Under the Iwasawa decomposition

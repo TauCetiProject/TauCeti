@@ -77,10 +77,8 @@ def cylinderBoundaryι₀ : X ⟶ (cylinderBoundaryPair X).snd :=
 def cylinderBoundaryι₁ : X ⟶ (cylinderBoundaryPair X).snd :=
   TopCat.ofHom ⟨fun x ↦ ⟨(x, 1), (mem_cylinderBoundary X).2 (Or.inr rfl)⟩, by fun_prop⟩
 
-@[simp]
 lemma cylinderBoundaryι₀_apply (x : X) : (cylinderBoundaryι₀ X x).val = (x, 0) := (rfl)
 
-@[simp]
 lemma cylinderBoundaryι₁_apply (x : X) : (cylinderBoundaryι₁ X x).val = (x, 1) := (rfl)
 
 lemma isEmbedding_cylinderBoundaryι₀ : IsEmbedding (cylinderBoundaryι₀ X) :=
@@ -105,7 +103,6 @@ lemma cylinderBoundaryPairMap_fst_apply {Y : TopCat.{w}} (g : X ⟶ Y) (p : X ×
   TopPair.ofSubsetMap_fst_apply (X := TopCat.of (X × I)) _ _ p
 
 variable {X} in
-@[simp]
 lemma cylinderBoundaryPairMap_snd_apply {Y : TopCat.{w}} (g : X ⟶ Y)
     (p : (cylinderBoundaryPair X).snd) :
     (TopPair.Hom.snd (cylinderBoundaryPairMap g) p).val = (g p.val.1, p.val.2) :=

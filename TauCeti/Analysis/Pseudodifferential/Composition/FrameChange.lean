@@ -291,9 +291,9 @@ theorem frameChange_frameChange (hΦ' : ContDiff ℝ ∞ Φ') (hΨ' : ContDiff �
     (hΨ'c : HasCompactSupport Ψ') :
     (a.frameChange Φ Ψ hΦ hΨ hΨc).frameChange Φ' Ψ' hΦ' hΨ' hΨ'c =
       a.frameChange (fun x ↦ (Φ' x).comp (Φ x)) (fun x ↦ (Ψ x).comp (Ψ' x))
-        ((((ContinuousLinearMap.compL ℂ W W' W'').bilinearRestrictScalars ℝ
+        ((((ContinuousLinearMap.compL ℂ W W' W'').bilinearRestrictScalars ℝ ℝ
           ).isBoundedBilinearMap.contDiff (n := ∞)).comp (hΦ'.prodMk hΦ))
-        ((((ContinuousLinearMap.compL ℂ V'' V' V).bilinearRestrictScalars ℝ
+        ((((ContinuousLinearMap.compL ℂ V'' V' V).bilinearRestrictScalars ℝ ℝ
           ).isBoundedBilinearMap.contDiff (n := ∞)).comp (hΨ.prodMk hΨ'))
         (hΨ'c.mono fun y hy h ↦ hy (by simp [h])) := by
   ext1

@@ -245,7 +245,7 @@ theorem IsReducing.hasCompactResolvent_restrict (hR : A.IsReducing U)
     (hA : A.HasCompactResolvent) : (A.restrict hR.isInvariant.apply_mem).HasCompactResolvent := by
   obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 hA
   have hT := hR.isResolventAt_restrict (isResolventAt_resolvent hz)
-  refine HasCompactResolvent.of_isCompactOperator_resolvent hT.mem_resolventSet ?_
+  refine HasCompactResolvent.of_isCompactOperator_resolvent hT.mem_continuousResolventSet ?_
   rw [resolvent_eq_of_isResolventAt hT]
   exact hc.restrict (fun _ ↦ hR.apply_mem_of_isResolventAt (isResolventAt_resolvent hz))
     U.isClosed_of_hasOrthogonalProjection

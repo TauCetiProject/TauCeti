@@ -171,7 +171,7 @@ density. -/
 theorem hasPDF_of_hasLaw_wrappedCauchyAngleMeasure {X : Ω → ℝ}
     (hX : HasLaw X (wrappedCauchyAngleMeasure m γ) P) (hγ : 0 < γ) : HasPDF X P := by
   rw [wrappedCauchyAngleMeasure_eq_withDensity_volume m hγ] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedCauchyAnglePDF m γ).aemeasurable hX
+  exact hX.hasPDF (measurable_wrappedCauchyAnglePDF m γ).aemeasurable
 
 /-- The density of a real random variable with a positive-scale wrapped Cauchy angle law is the
 named fixed-chart density. -/
@@ -179,7 +179,7 @@ theorem pdf_eq_wrappedCauchyAnglePDF_of_hasLaw_wrappedCauchyAngleMeasure {X : Ω
     (hX : HasLaw X (wrappedCauchyAngleMeasure m γ) P) (hγ : 0 < γ) :
     pdf X P =ᵐ[volume] wrappedCauchyAnglePDF m γ := by
   rw [wrappedCauchyAngleMeasure_eq_withDensity_volume m hγ] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedCauchyAnglePDF m γ).aemeasurable hX
+  exact hX.pdf_eq (measurable_wrappedCauchyAnglePDF m γ).aemeasurable
 
 /-- Every chosen angle lies in the half-open chart, including at the seam. -/
 theorem ae_mem_Ico_wrappedCauchyAngleMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) :

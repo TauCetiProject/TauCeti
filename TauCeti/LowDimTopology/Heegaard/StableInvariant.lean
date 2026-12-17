@@ -372,7 +372,7 @@ noncomputable def hatHomologyAddBasepointEquiv (hr₀ : r₀ ∈ Set.range H.bas
       H.hatHomology χ hd ⊗[ZMod 2] (ZMod 2 × ZMod 2) :=
   ((H.addBasepointProdEquiv r₀).homologyEquiv _ _
       (addBasepointProdEquiv_comp_hatDifferential hr₀)).trans
-    ((H.hatDifferential χ).homologyRTensorProdEquiv hd)
+    ((H.hatDifferential χ).homologyRTensorEquiv _ hd)
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of
 a cycle `z` tensored with `w` to the class of the cycle
@@ -386,7 +386,7 @@ theorem hatHomologyAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.range H.
         LinearMap.map_mem_ker_of_comp_eq (H.addBasepointProdEquiv r₀).symm.toLinearMap
           (H.hatDifferential_comp_addBasepointProdEquiv_symm hr₀).symm
           (LinearMap.tmul_mem_ker_rTensor z.property w)⟩ := by
-  simp [hatHomologyAddBasepointEquiv, LinearEquiv.symm_apply_eq, -addBasepointProdEquiv_symm_tmul]
+  simp [hatHomologyAddBasepointEquiv, -addBasepointProdEquiv_symm_tmul]
 
 /-- `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of a cycle `z` to
 `[z₀] ⊗ (1, 0) + [z₁] ⊗ (0, 1)`, where `z₀` and `z₁` are the components of `z` at the generators

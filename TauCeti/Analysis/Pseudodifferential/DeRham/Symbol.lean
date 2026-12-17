@@ -48,6 +48,13 @@ only in dimension at most one (`TauCeti.HomogeneousSymbol.isElliptic_extDeriv_ze
 instance on `ℝ²` the symbol at `ξ = (1, 0)` has image spanned by `dx`, while on `ℝ` it is the
 invertible scalar `i ξ`.
 
+In degrees `1 ≤ k ≤ dim E` no exterior derivative is elliptic: for `ξ ≠ 0`, completing `ξ` to
+linearly independent vectors `ξ, v₁, …, vₖ₋₁` gives the nonzero `k`-vector
+`ξ ∧ v₁ ∧ ⋯ ∧ vₖ₋₁`, which `ξ ∧ ·` kills. Above the dimension both exterior powers are zero, so
+`σ(d)` on `k`-forms is elliptic exactly when `dim E < k`, or `k = 0` and `dim E ≤ 1`
+(`TauCeti.HomogeneousSymbol.isElliptic_extDeriv_iff`). In dimension at least two the exterior
+derivative is elliptic in no degree up to the dimension; only the de Rham complex is.
+
 ## References
 
 * M. F. Atiyah, I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
@@ -255,6 +262,36 @@ theorem isElliptic_extDeriv_zero_iff [Nonempty X] :
       ⟨injective_extDeriv_zero hξ, ?_⟩
     exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
       (f := ((extDeriv X E 0).coefficient (x, ξ) : _ →ₗ[ℂ] _))).1 (injective_extDeriv_zero hξ)
+
+/-- **The exterior derivative is elliptic only on functions in dimension at most one, or above the
+dimension.** For `1 ≤ k ≤ dim E` and `ξ ≠ 0`, the symbol `i ξ ∧ ·` on complex `k`-forms kills the
+nonzero `k`-vector `ξ ∧ v₁ ∧ ⋯ ∧ vₖ₋₁`, for vectors completing `ξ` to a linearly independent family;
+for `k > dim E` both `(⋀ᵏ E)_ℂ` and `(⋀ᵏ⁺¹ E)_ℂ` are zero. -/
+theorem isElliptic_extDeriv_iff [Nonempty X] (k : ℕ) :
+    (extDeriv X E k).IsElliptic ↔ finrank ℝ E < k ∨ k = 0 ∧ finrank ℝ E ≤ 1 := by
+  rcases k with _ | k
+  · rw [isElliptic_extDeriv_zero_iff]
+    omega
+  rw [isElliptic_iff_bijective]
+  refine ⟨fun h ↦ .inl ?_, fun hE x ξ _ ↦ ?_⟩
+  · -- For `k + 1 ≤ dim E`, the symbol at a nonzero `ξ` kills `ω = ξ ∧ v₁ ∧ ⋯ ∧ vₖ ≠ 0`.
+    by_contra! hE
+    have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
+    obtain ⟨ξ, hξ⟩ := exists_ne (0 : E)
+    obtain ⟨ω, hω, hξω⟩ := ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero hξ
+      (lt_rank_of_lt_finrank (by omega : k < finrank ℝ E))
+    have h₀ := (h (Classical.arbitrary X) ξ hξ).injective
+      (a₁ := WithLp.toLp 2 (Complexification.ofReal ω)) (a₂ := 0) (by
+        simp [coefficient_extDeriv, ContinuousLinearMap.complexifyL2_toLp_ofReal, hξω])
+    exact hω (by simpa using congrArg (fun z ↦ z.ofLp.re) h₀)
+  · -- Above the dimension both complexified exterior powers are zero.
+    have hsub (d : ℕ) (hd : finrank ℝ E < d) :
+        Subsingleton (WithLp 2 (Complexification (⋀[ℝ]^d E))) :=
+      Module.finrank_zero_iff (R := ℂ) |>.1 <| by
+        simp [WithLp.finrank_complexification, Nat.choose_eq_zero_of_lt hd]
+    have := hsub (k + 1) (by omega)
+    have := hsub (k + 1 + 1) (by omega)
+    exact ⟨fun a b _ ↦ Subsingleton.elim a b, fun b ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 end HomogeneousSymbol
 

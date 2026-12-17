@@ -38,6 +38,8 @@ polynomial exists: `p₁² - p₂ = 2 e₂`.
   `(n + 1) e_(n + 1) = ∑_{i + j = n} (-1)ʲ eᵢ p_(j + 1)`.
 * `TauCeti.X_mul_derivative_mk_esymm`: the same identities as the logarithmic derivative
   `t E'(t) = E(t) ∑_{k ≥ 1} (-1)^(k-1) pₖ tᵏ` of the generating function `E(t) = ∑ₙ eₙ tⁿ`.
+* `TauCeti.X_mul_derivative_mk_neg_one_pow_mul_esymm`: the signed version
+  `t E'(t) = -E(t) ∑_{k ≥ 1} pₖ tᵏ` for `E(t) = ∑ₙ (-1)ⁿ eₙ tⁿ`.
 * `TauCeti.esymmPsumPoly_succ`,
   `TauCeti.mul_esymmPsumPoly_succ`: Newton's recursion for `E_n`.
 * `TauCeti.aeval_psum_esymmPsumPoly`: in a finite alphabet, `E_n` evaluated at
@@ -99,6 +101,24 @@ theorem X_mul_derivative_mk_esymm (σ : Type*) [Fintype σ] (R : Type*) [CommRin
     zero_add]
   refine sum_congr rfl fun x _ => ?_
   ring
+
+open PowerSeries in
+/-- **The logarithmic derivative of the signed generating function of the elementary symmetric
+polynomials**: `t E'(t) = -E(t) P(t)`, where `E(t) = ∑ₙ (-1)ⁿ eₙ tⁿ = ∏ᵢ (1 - xᵢ t)` and
+`P(t) = ∑_{k ≥ 1} pₖ tᵏ` is the generating function of the power sums. This is
+`TauCeti.X_mul_derivative_mk_esymm` at `-t`. -/
+theorem X_mul_derivative_mk_neg_one_pow_mul_esymm (σ : Type*) [Fintype σ] (R : Type*)
+    [CommRing R] :
+    PowerSeries.X * d⁄dX (mk fun n => (-1) ^ n * esymm σ R n) =
+      -((mk fun n => (-1) ^ n * esymm σ R n) * mk fun n => if n = 0 then 0 else psum σ R n) := by
+  have h := congrArg (rescale (-1 : MvPolynomial σ R)) (X_mul_derivative_mk_esymm σ R)
+  rw [rescale_X_mul_derivative, map_mul, rescale_mk, rescale_mk] at h
+  rw [h, ← mul_neg]
+  congr 1
+  ext n
+  by_cases hn : n = 0
+  · simp [hn]
+  · simp [hn, pow_succ, ← mul_assoc, ← pow_add]
 
 section
 

@@ -417,9 +417,9 @@ theorem lambdas_eq_partition (h : r.IsValidFor P) (hs : s ∈ r.triples) :
 fixed points, padded by one part equal to one for each fixed point. -/
 theorem lambdas_eq_cycleType_add (h : r.IsValidFor P) (hs : s ∈ r.triples) :
     r.lambdas =
-      (s.val.1.cycleType + Multiset.replicate (n - s.val.1.support.card) 1,
-        s.val.2.1.cycleType + Multiset.replicate (n - s.val.2.1.support.card) 1,
-        s.val.2.2.cycleType + Multiset.replicate (n - s.val.2.2.support.card) 1) := by
+      (s.val.1.cycleType + Multiset.replicate (n - s.val.1.supportFinset.card) 1,
+        s.val.2.1.cycleType + Multiset.replicate (n - s.val.2.1.supportFinset.card) 1,
+        s.val.2.2.cycleType + Multiset.replicate (n - s.val.2.2.supportFinset.card) 1) := by
   rw [h.lambdas_eq_partition hs]
   simp only [Perm.parts_partition, Fintype.card_fin]
 

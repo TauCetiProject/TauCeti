@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Serre.Convex.Hull
-public import TauCeti.Combinatorics.Graph.Serre.Degree
-public import TauCeti.Combinatorics.Graph.Serre.Dist
+public import TauCeti.Combinatorics.Graph.Serre.Leaf
 public import TauCeti.Combinatorics.Graph.Serre.Iso
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
@@ -334,31 +333,25 @@ vertices, which forces it to be fixed. -/
 theorem IsTree.smul_eq_of_three_le_degree [Finite Γ.V] (h : Γ.IsTree) (φ : Γ.Aut) {a : Γ.V}
     (ha : φ • a = a) (hdeg : ∀ v, φ • v ≠ v → 3 ≤ Γ.degree v) (v : Γ.V) : φ • v = v := by
   by_contra hv
-  obtain ⟨w, hw, hmax⟩ :=
-    Set.Finite.exists_maximalFor (Γ.dist a) {x | φ • x ≠ x} (Set.toFinite _) ⟨v, hv⟩
-  obtain ⟨q, hq, -⟩ := h.existsUnique_isReduced a w
-  cases q with
-  | nil => exact hw ha
-  | cons q g =>
-    -- Every dart at `w` other than the reverse of the last dart of `q` leads to a fixed vertex.
-    have key (e : Γ.E) (hes : Γ.src e = w) (her : e ≠ Γ.rev g.val) : φ • Γ.tgt e = Γ.tgt e := by
-      by_contra hne
-      have h₁ := h.isAcyclic.dist_tgt_eq_succ hq hes her
-      have h₂ := hmax hne (by omega)
-      omega
-    obtain ⟨e₁, e₂, e₃, h₁, h₂, h₃, h₁₂, h₁₃, h₂₃⟩ := three_le_degree_iff.mp (hdeg w hw)
-    obtain ⟨e, f, hes, hfs, hef, her, hfr⟩ : ∃ e f, Γ.src e = w ∧ Γ.src f = w ∧ e ≠ f ∧
-        e ≠ Γ.rev g.val ∧ f ≠ Γ.rev g.val := by
-      by_cases hr₁ : e₁ = Γ.rev g.val
-      · exact ⟨e₂, e₃, h₂, h₃, h₂₃, fun h ↦ h₁₂ (hr₁.trans h.symm),
-          fun h ↦ h₁₃ (hr₁.trans h.symm)⟩
-      by_cases hr₂ : e₂ = Γ.rev g.val
-      · exact ⟨e₁, e₃, h₁, h₃, h₁₃, hr₁, fun h ↦ h₂₃ (hr₂.trans h.symm)⟩
-      · exact ⟨e₁, e₂, h₁, h₂, h₁₂, hr₁, hr₂⟩
-    apply hw
-    rw [← hfs]
-    exact Aut.smul_src_eq_of_smul_tgt_eq h.isAcyclic φ hef (hes.trans hfs.symm) (key e hes her)
-      (key f hfs hfr)
+  -- A moved vertex `w` farthest from `a` has a dart `g` such that every other dart at `w` leads
+  -- to a fixed vertex.
+  obtain ⟨w, hw, g, -, hfar⟩ :=
+    h.exists_mem_forall_tgt_notMem (S := {x | φ • x ≠ x}) (fun h ↦ h ha) ⟨v, hv⟩
+  have key (e : Γ.E) (hes : Γ.src e = w) (her : e ≠ g) : φ • Γ.tgt e = Γ.tgt e :=
+    not_not.1 (hfar e hes her).2
+  obtain ⟨e₁, e₂, e₃, h₁, h₂, h₃, h₁₂, h₁₃, h₂₃⟩ := three_le_degree_iff.mp (hdeg w hw)
+  obtain ⟨e, f, hes, hfs, hef, her, hfr⟩ : ∃ e f, Γ.src e = w ∧ Γ.src f = w ∧ e ≠ f ∧
+      e ≠ g ∧ f ≠ g := by
+    by_cases hr₁ : e₁ = g
+    · exact ⟨e₂, e₃, h₂, h₃, h₂₃, fun h ↦ h₁₂ (hr₁.trans h.symm),
+        fun h ↦ h₁₃ (hr₁.trans h.symm)⟩
+    by_cases hr₂ : e₂ = g
+    · exact ⟨e₁, e₃, h₁, h₃, h₁₃, hr₁, fun h ↦ h₂₃ (hr₂.trans h.symm)⟩
+    · exact ⟨e₁, e₂, h₁, h₂, h₁₂, hr₁, hr₂⟩
+  apply hw
+  rw [← hfs]
+  exact Aut.smul_src_eq_of_smul_tgt_eq h.isAcyclic φ hef (hes.trans hfs.symm) (key e hes her)
+    (key f hfs hfr)
 
 /-- **Rigidity of automorphisms of finite trees.** In a tree with finitely many vertices, an
 automorphism fixing a vertex is the identity, provided every vertex it moves has degree at least

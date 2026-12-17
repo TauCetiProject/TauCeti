@@ -474,7 +474,7 @@ theorem ricciTensor_leviCivitaConnection_rescale
     rw [← b.sum_inner_mul_inner a c]
     simp only [real_inner_comm a]
   have hdim : ∑ i, ⟪b i, b i⟫ = Module.finrank ℝ E := by
-    rw [b.sum_inner_self, Fintype.card_fin, TauCeti.finrank_tangentSpace]
+    simp [TauCeti.finrank_tangentSpace]
   have hΔ : ∑ i, ⟪b i, CovariantDerivative.leviCivitaConnection I M (mgradient I φ) x (b i)⟫ =
       laplaceBeltrami I φ x := by
     simp only [laplaceBeltrami_eq_sum_hessian I φ x b,

@@ -148,7 +148,8 @@ theorem proj_eq_zero_iff {x : MonoidAlgebra O G} :
 variable (Ψ) in
 /-- The kernel of `α_Ψ : O[G] → R_Ψ` is the intersection of the kernels of the evaluations at the
 members of `Ψ`. When `O` is a commutative ring, this gives `R_Ψ ≅ O[G] / ⋂_{ψ ∈ Ψ} ker ψ`. -/
-theorem ker_proj : RingHom.ker (proj Ψ) = ⨅ ψ ∈ Ψ, RingHom.ker ψ.charEval := by
+theorem ker_proj : RingHom.ker (proj Ψ : MonoidAlgebra O G →+* Ψ.charGroupRing) =
+    ⨅ ψ ∈ Ψ, RingHom.ker (ψ.charEval : MonoidAlgebra O G →+* O) := by
   ext x
   simp [RingHom.mem_ker, proj_eq_zero_iff]
 

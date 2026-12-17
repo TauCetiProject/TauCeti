@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.ModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Reflection
 public import TauCeti.LinearAlgebra.IntegralLattice.Quadratic
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
@@ -37,6 +38,8 @@ their transvections outside one small exception, these statements reduce the sur
   nonsingular when `L` is unimodular.
 * `TauCeti.IntegralLattice.reduceModTwo_quadraticForm_mk_eq_one_iff`: `Q₂` is `1` on the class of
   `x` exactly when `B(x, x) ≡ 2 [ZMOD 4]`.
+* `TauCeti.IntegralLattice.reduceModTwo_quadraticForm_of_mem_normClassesModTwo`: `Q₂` is `t / 2`
+  modulo two on the classes represented by vectors of norm `t`.
 * `TauCeti.IntegralLattice.Isometry.reductionModTwoHom`: the homomorphism `O(L) → O(Q₂)`, acting
   as `TauCeti.IntegralLattice.Isometry.reductionHom` (`coe_reductionModTwoHom_apply`), with kernel
   `congruenceSubgroup L 2` (`ker_reductionModTwoHom`).
@@ -93,6 +96,15 @@ theorem reduceModTwo_quadraticForm_mk_eq_one_iff (x : L) :
   rw [QuadraticForm.reduceModTwo_mk, quadraticForm_apply, hq, ZMod.intCast_eq_one_iff_odd,
     Int.odd_iff, Int.ModEq]
   omega
+
+/-- **The value of `Q₂` on a norm shell.** For an even lattice `L`, the reduction `Q₂` of
+`B(x, x) / 2` modulo two takes the value `t / 2` modulo two on every class of `L / 2L` represented
+by a vector of norm `t`. -/
+theorem reduceModTwo_quadraticForm_of_mem_normClassesModTwo {t : ℤ} {c : QuotSMulTop (2 : ℤ) L}
+    (hc : c ∈ L.normClassesModTwo t) :
+    (L.quadraticForm hL).reduceModTwo c = ((t / 2 : ℤ) : ZMod 2) := by
+  obtain ⟨x, hx, rfl⟩ := L.mem_normClassesModTwo.mp hc
+  rw [QuadraticForm.reduceModTwo_mk, quadraticForm_apply, L.mem_vectorsOfNorm_intCast.mp hx]
 
 namespace Isometry
 

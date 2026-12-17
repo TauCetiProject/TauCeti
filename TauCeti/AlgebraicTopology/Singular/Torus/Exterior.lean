@@ -199,34 +199,22 @@ private lemma surjective_pontryaginExteriorPower_add_two
     exact (of_mul_apply _).trans (hr x)
   have := isIso_singularHomologyKunneth_of_projective_homology (TopCat.of (ULift.{u} Circle))
     (TopCat.of B) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) (n + 2)
-  -- the quotient by the image of the Pontryagin map kills the image of every cross product, hence
-  -- the image of the Künneth map, which is everything
-  let Q := ModuleCat.ofHom (LinearMap.range (pontryaginExteriorPower k (TopCat.of G) (n + 2))).mkQ
-  have hQ : singularHomologyKunneth (TopCat.of (ULift.{u} Circle)) (TopCat.of B)
-      (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) (n + 2) ≫
-        ((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).map (λ_ (𝟙_ _)).hom).app _ ≫
-        ((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map e ≫ Q = 0 := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    rw [ι_singularHomologyKunneth_assoc, Limits.comp_zero]
-    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
-      Q, ModuleCat.hom_ofHom, Submodule.mkQ_apply]
-    exact (Submodule.Quotient.mk_eq_zero _).2
+  -- the classes whose image under `e` lies in the image of the Pontryagin map contain every cross
+  -- product, hence are everything
+  have hS := eq_top_of_forall_singularHomologyCross_mem (TopCat.of (ULift.{u} Circle))
+    (TopCat.of B) (n + 2)
+    ((LinearMap.range (pontryaginExteriorPower k (TopCat.of G) (n + 2))).comap
+      (((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map e).hom)
+    fun p q h a b ↦ Submodule.mem_comap.2
       (map_cross_mem_range_pontryaginExteriorPower k f g hB n p q h a b)
-  have he : ((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map e ≫ Q = 0 := by
-    rw [← cancel_epi (((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).map
-      (λ_ (𝟙_ _)).hom).app _), ← cancel_epi (singularHomologyKunneth (TopCat.of (ULift.{u} Circle))
-        (TopCat.of B) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) (n + 2)), hQ, Limits.comp_zero,
-      Limits.comp_zero]
   intro y
   -- `y` is the image under `e` of its image under `r`
   have hy : y = ((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map e
       (((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map ρ y) := by
     rw [← CategoryTheory.comp_apply, ← Functor.map_comp, hre, CategoryTheory.Functor.map_id,
       CategoryTheory.id_apply]
-  rw [← LinearMap.mem_range, ← Submodule.Quotient.mk_eq_zero, hy, ← Submodule.mkQ_apply]
-  exact congrArg (fun φ ↦ φ (((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj
-    (𝟙_ _)).map ρ y)) he
+  rw [← LinearMap.mem_range, hy]
+  exact Submodule.mem_comap.1 (Submodule.eq_top_iff'.1 hS _)
 
 end Step
 

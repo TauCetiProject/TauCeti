@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 
 /-!
@@ -24,6 +25,8 @@ It is built from `TauCeti.columnRowFixingSubgroup` and the kernel of the determi
 
 * `TauCeti.rootSL_def`: `rootSL R a a'` as an intersection of subgroups.
 * `TauCeti.mem_rootSL_iff`: membership in terms of entries and the determinant.
+* `TauCeti.rootSL_le_leviSubgroup`: the root subgroup lies in the Levi when its two indices have
+  the same label.
 
 The definition is adapted from `New.rootSL` in the file
 `New/UpperBound/ElementaryDivisors/RootLemma.lean` of grh-lean
@@ -68,5 +71,17 @@ theorem mem_rootSL_iff {a a' : ι} {g : GL ι R} :
   · rintro ⟨h, hdet⟩
     exact ⟨⟨fun j hj i ↦ h i j (.inr (by simpa using hj)),
       fun i hi j ↦ h i j (.inl (by simpa using hi))⟩, hdet⟩
+
+/-- The root subgroup on two indices with the same label is contained in the Levi subgroup. -/
+theorem rootSL_le_leviSubgroup {α : Type*} {τ : ι → α} {a a' : ι} (h : τ a = τ a') :
+    rootSL R a a' ≤ leviSubgroup τ R := by
+  intro g hg
+  apply (mem_leviSubgroup τ).mpr
+  intro i j hij
+  have hoff : (i ≠ a ∧ i ≠ a') ∨ (j ≠ a ∧ j ≠ a') := by
+    by_contra hn
+    simp only [not_or, not_and_or, not_ne_iff] at hn
+    rcases hn with ⟨hi | hi, hj | hj⟩ <;> simp_all
+  rw [(mem_rootSL_iff.mp hg).1 i j hoff, one_apply_ne (ne_of_apply_ne τ hij)]
 
 end TauCeti

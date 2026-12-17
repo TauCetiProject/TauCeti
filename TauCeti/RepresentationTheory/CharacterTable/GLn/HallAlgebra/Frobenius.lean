@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Algebra.BigOperators.Finset.Average
+import TauCeti.Algebra.BigOperators.Expect
 
 /-!
 # Frobenius reciprocity for the Hall algebra
@@ -315,7 +315,7 @@ private theorem rankInner_prod_rankPart_insert (F : ι → HallAlgebra k) {m : �
     rankInner_mul_eq_rankInner_mulAdjoint _ (fun c hc ↦ by simp [hc]), ih _ hs']
   refine Eq.trans ?_ (Fintype.expect_bijective (assemble hb) (assemble_bijective hb) _ _
     fun _ ↦ rfl)
-  simp only [Fintype.expect_prod_type]
+  simp only [TauCeti.expect_prod_type]
   refine Finset.expect_congr rfl fun h _ ↦ ?_
   rw [toClassFunction_apply, mulAdjoint_toLin', Finset.mul_expect]
   refine Finset.expect_congr rfl fun c _ ↦ ?_

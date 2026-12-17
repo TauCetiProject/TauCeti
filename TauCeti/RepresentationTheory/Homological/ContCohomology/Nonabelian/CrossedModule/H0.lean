@@ -440,7 +440,7 @@ theorem toH1_eq_toH1_iff {x y : H0 G M} :
 comes from `Hᴳ`. -/
 theorem toH1_eq_one_iff {x : H0 G M} : toH1 x = 1 ↔ x ∈ (ofFixedPoints G M).range := by
   rw [← toH1_one (G := G) (M := M), eq_comm, toH1_eq_toH1_iff]
-  simp [MonoidHom.mem_range]
+  simp
 
 /-- **Exactness at `H¹(G, T)`**: a class of `H¹(G, T)` comes from `H⁰(G, T → H)` exactly when its
 image in `H¹(G, H)` is the base point. -/
@@ -530,7 +530,7 @@ variable [TopologicalSpace H] [ContinuousMul H] [ContinuousSMul G H] [Topologica
 `H⁰(G, T → H) → Qᴳ` is bijective. -/
 theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p) :
     Function.Bijective (toFixedPoints (G := G) (M := M) p.toMonoidHom hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+      hE.mulExact.apply_boundary_eq_one) := by
   refine ⟨(injective_iff_map_eq_one _).mpr fun x hx ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
   · induction x using induction_on with | mk z =>
     obtain ⟨t, ht⟩ := (hE.mulExact z.elem).mp (congrArg Subtype.val hx)

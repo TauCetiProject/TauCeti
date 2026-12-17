@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
+public import TauCeti.MeasureTheory.Group.DecayMajorant
 import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.MeasureTheory.Group.OrbitalMajorant
@@ -56,13 +57,12 @@ theorem exists_normalized_orbital_norm_majorant {S E : Type*} [Group S] [Measura
       B * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂μq)
     (hdecay : ∀ y, w y * ‖W y‖ₑ ≤
       ∫⁻ s, C * ENNReal.ofReal (‖((x⁻¹ * (j s * y)).val : Matrix n n 𝕜)‖ ^ (-p)) ∂ν) :
-    ∃ (c : ℝ) (A : unitaryGroupOf J → ℝ≥0∞) (a : ℝ≥0∞),
-      (∫⁻ y, ‖c • W y‖ₑ ^ 2 ∂μq) = N ∧ Measurable A ∧
-      (∀ s y, A (j s * y) = A y) ∧ (∀ y, w y * ‖c • W y‖ₑ ≤ A y) ∧
-      (∀ y, A y ≤ a) ∧ a ≠ ∞ ∧
-      a * (∫⁻ y, A y ∂μq) ≤
-        C * ENNReal.ofReal (3 ^ finrank ℝ (Matrix n n 𝕜) * p / (p - 2 * finrank ℝ (Matrix n n 𝕜))) *
-        B * N * ∫⁻ g, C * ENNReal.ofReal (‖(g.val : Matrix n n 𝕜)‖ ^ (-p)) ∂μ := by
+    ∃ (c : ℝ) (A : unitaryGroupOf J → ℝ≥0∞) (a : ℝ≥0∞), (∫⁻ y, ‖c • W y‖ₑ ^ 2 ∂μq) = N ∧
+      TauCeti.IsDecayMajorant j μq w
+        (C * ENNReal.ofReal (3 ^ finrank ℝ (Matrix n n 𝕜) * p /
+            (p - 2 * finrank ℝ (Matrix n n 𝕜))) * B * N *
+          ∫⁻ g, C * ENNReal.ofReal (‖(g.val : Matrix n n 𝕜)‖ ^ (-p)) ∂μ)
+        (fun _ : Unit ↦ c • W) A a := by
   let d := finrank ℝ (Matrix n n 𝕜)
   let K : ℝ := 3 ^ d * p / (p - 2 * d)
   let F (g : unitaryGroupOf J) := ENNReal.ofReal (‖(g.val : Matrix n n 𝕜)‖ ^ (-p))
@@ -91,9 +91,10 @@ theorem exists_normalized_orbital_norm_majorant {S E : Type*} [Group S] [Measura
   have hne : (∫⁻ y, ‖W y‖ₑ ^ 2 ∂μq) ≠ 0 := by
     intro h
     exact hpos (nonpos_iff_eq_zero.mp (by simpa only [h, mul_zero] using hball))
-  obtain ⟨c, A, a, hn, hm, hi, hd, ha, htop, hcharge⟩ :=
+  obtain ⟨c, A, a, hn, hD⟩ :=
     hunfold.exists_smul_lintegral_orbital_majorant hφ N hne hfinite hdecay hbound
-  refine ⟨c, A, a, hn, hm, hi, hd, ha, htop, ?_⟩
+  refine ⟨c, A, a, hn, { hD with bound_mul_lintegral_le := ?_ }⟩
+  have hcharge := hD.bound_mul_lintegral_le
   have hleft : (∫⁻ g, φ g ∂μ) = ∫⁻ g, C * F g ∂μ :=
     lintegral_mul_left_eq_self (fun g ↦ C * F g) x⁻¹
   simpa only [hleft, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, K, d, F] using hcharge

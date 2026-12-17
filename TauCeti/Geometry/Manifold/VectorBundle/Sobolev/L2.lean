@@ -219,7 +219,8 @@ theorem exists_norm_toLp_le_norm_sectionChartReading_zero
       _ ≤ _ := by gcongr with ik; exact hC ik.1 (f ik)
   have hF (ik : ι × κ) :
       eLpNorm ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)) 2 volume ≠ ⊤ :=
-    ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)).memLp 2 volume |>.eLpNorm_ne_top
+    ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)).memLp 2 two_ne_zero volume
+      |>.eLpNorm_ne_top
   have hF' (ik : ι × κ) : (D ik.1 : ℝ≥0∞) * (C ik.1 *
       eLpNorm ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)) 2 volume) ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (hF ik))

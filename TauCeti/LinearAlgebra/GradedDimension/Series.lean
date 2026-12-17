@@ -196,6 +196,19 @@ theorem coeff_gradedDimensionSeries (h : HasLaurentSeriesSupport R V) (d : ℤ) 
     (gradedDimensionSeries R V h).coeff d = Module.finrank R (V d) := by
   simp only [gradedDimensionSeries, HahnSeries.coeff_ofSuppBddBelow]
 
+/-- For pieces concentrated in nonnegative degrees, Laurent-series graded dimension is the
+image of the power series of the natural-degree ranks. -/
+theorem gradedDimensionSeries_eq_ofPowerSeries (h : HasLaurentSeriesSupport R V)
+    (hneg : ∀ d < 0, Subsingleton (V d)) :
+    gradedDimensionSeries R V h = HahnSeries.ofPowerSeries ℤ ℤ
+      (PowerSeries.mk fun n : ℕ ↦ (Module.finrank R (V n) : ℤ)) := by
+  ext d
+  rw [coeff_gradedDimensionSeries, PowerSeries.coeff_coe]
+  split_ifs with hd
+  · let _ := hneg d hd
+    simp [Module.finrank_zero_of_subsingleton]
+  · rw [PowerSeries.coeff_mk, Int.natAbs_of_nonneg (le_of_not_gt hd)]
+
 /-- A lower bound on nonzero homogeneous pieces bounds the order of graded dimension. -/
 theorem le_orderTop_gradedDimensionSeries (h : HasLaurentSeriesSupport R V) {b : ℤ}
     (hb : ∀ d < b, Subsingleton (V d)) :

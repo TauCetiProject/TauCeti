@@ -117,9 +117,10 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_apply_block {q r : ℝ≥0∞} [F
             (𝓝 0) ∧
         eLpNorm (fun b ↦ ‖U b‖ₑ) q ρ ≤ C * ‖u‖ₑ := by
   obtain ⟨C, hC⟩ := hloc
-  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L, hL⟩ := TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
     (G := F) (s := σ) (q := 1) φ
   set K : ℝ≥0 := ∑ d ∈ Finset.Ico (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal
@@ -150,9 +151,10 @@ theorem ae_ae_eq_apply_of_tendsto_eLpNorm_sub_sum_apply_block [Nontrivial V] {σ
     (hU : ∀ᵐ b ∂ρ, Tendsto (fun s : Finset ℤ ↦
       eLpNorm (⇑(U b) - ⇑(∑ j ∈ s, T b (u.block j))) r volume) atTop (𝓝 0)) :
     ∀ᵐ b ∂ρ, ⇑(U b) =ᵐ[volume] ⇑(T b f) := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   have hL2 := φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm f
   filter_upwards [hU] with b hb
   -- Along the partial sums over `(-N, N]`, the series tends to `U(b)` in `L^r` and to `T(b) f` in
@@ -173,9 +175,10 @@ private theorem exists_forall_eLpNorm_apply_block_le {r : ℝ≥0∞} [Fact (1 �
             C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) * ‖x‖ₑ) →
       ∀ (u : TauCeti.HomogeneousBesovSpace F φ σ 2 1) (j : ℤ),
         eLpNorm (A (u.block j)) r volume ≤ K * C * ‖u.weightedBlocks j‖ₑ := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L, hL⟩ := TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
     (G := F) (s := σ) (q := 1) φ
   refine ⟨∑ d ∈ Finset.Ico (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal, fun A C hC u j ↦ ?_⟩
@@ -201,9 +204,10 @@ theorem tendsto_eLpNorm_apply_block_sub {r q : ℝ≥0∞} [Fact (1 ≤ r)] {β 
     (u : TauCeti.HomogeneousBesovSpace F φ σ 2 q) (j : ℤ) (b₀ : β) :
     Tendsto (fun b ↦ eLpNorm (⇑(T b (u.block j)) - ⇑(T b₀ (u.block j))) r volume) (𝓝 b₀)
       (𝓝 0) := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L, hL⟩ := TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
     (G := F) (s := σ) (q := q) φ
   set S := Finset.Ico (-(L : ℤ)) L
@@ -266,7 +270,8 @@ theorem exists_continuous_tendsto_iSup_eLpNorm_sub_sum_apply_block {r : ℝ≥0�
     rw [hw]
     finiteness
   have hmem (b : β) (j : ℤ) : MemLp (T b (u.block j)) r volume :=
-    (hpiece b j).trans_lt ((le_tsum w j).trans_lt hw_top.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((hpiece b j).trans_lt ((le_tsum w j).trans_lt hw_top.lt_top))
   set v : β → ℤ → Lp F r (volume : Measure V) := fun b j ↦ (hmem b j).toLp
   have hv (b : β) (j : ℤ) : ‖v b j‖ₑ ≤ w j := by
     rw [Lp.eNorm_def, eLpNorm_congr_ae (hmem b j).coeFn_toLp]

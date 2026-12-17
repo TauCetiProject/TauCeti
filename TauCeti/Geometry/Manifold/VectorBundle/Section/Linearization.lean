@@ -385,6 +385,9 @@ theorem
   have hgc := hasFDerivAt_comp_chartAt_symm_sectionLinearization continuousAt_id hze hg hz
   have hpt : chartAt X z z = Λ.symm (φ z) := (Λ.symm_apply_apply _).symm
   rw [hpt] at hgc
+  -- Read the linearization as a map out of `X` itself, not out of its tangent space at `z`.
+  replace hgc : HasFDerivAt _ ((e.continuousLinearMapAt 𝕜 z).comp
+      (sectionLinearization (F := F) 𝓘(𝕜, X) id s z) : X →L[𝕜] F) _ := hgc
   have h₂ := hgc.comp (φ z) Λ.symm.hasFDerivAt
   convert h₂ using 1
   · ext v

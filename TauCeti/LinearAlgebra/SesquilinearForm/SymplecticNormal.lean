@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Symplectic normal spaces of forms with values in a module
@@ -37,7 +39,9 @@ The preimage of the image of `L` under the quotient projection, viewed in `V`, i
 If `W ≤ L ≤ W^⊥`, this preimage is `L` (`LinearMap.map_comap_symplecticNormalSubmodule_of_le`).
 Conversely, reducing the preimage of any quotient submodule recovers that submodule
 (`LinearMap.symplecticNormalSubmodule_map_comap`). When `W ≤ W^⊥`, every such preimage contains
-`W` (`LinearMap.le_map_comap_symplecticNormal`). The quotient is zero exactly when `W^⊥ ≤ W`
+`W` (`LinearMap.le_map_comap_symplecticNormal`), and over a field the preimage of a
+finite-dimensional `U` has dimension `dim U + dim W` when `W` is finite-dimensional
+(`LinearMap.finrank_map_comap_symplecticNormal`). The quotient is zero exactly when `W^⊥ ≤ W`
 (`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
 
 The main case is that of a line: `Q` is one-dimensional and `B` is nondegenerate, in the sense
@@ -298,6 +302,26 @@ theorem symplecticNormalSubmodule_eq_map (W : Submodule K V) :
     B.symplecticNormalSubmodule X W =
       (W.comap (X.orthogonalBilin B).subtype).map (X.comap (X.orthogonalBilin B).subtype).mkQ :=
   (rfl)
+
+/-- The reduction of a Noetherian submodule is finitely generated. In particular, reduction
+preserves finite dimensionality even when the ambient space is infinite-dimensional. -/
+instance instFiniteSymplecticNormalSubmodule [IsNoetherian K W] :
+    Module.Finite K (B.symplecticNormalSubmodule X W) := by
+  have : Module.Finite K (W.comap (X.orthogonalBilin B).subtype) :=
+    Module.Finite.of_injective ((X.orthogonalBilin B).subtype.restrict (q := W) fun _ hx ↦ hx)
+      ((injective_restrict_iff _).mpr (by simp))
+  rw [symplecticNormalSubmodule_eq_map]
+  exact Module.Finite.map _ _
+
+/-- Reduction by `X` preserves a sum if the second summand lies in `Xᗮ`. -/
+theorem symplecticNormalSubmodule_sup_of_le_orthogonalBilin {B : V →ₗ[K] V →ₗ[K] Q}
+    {X Y W : Submodule K V} (hY : Y ≤ X.orthogonalBilin B) :
+    B.symplecticNormalSubmodule X (W ⊔ Y) =
+      B.symplecticNormalSubmodule X W ⊔ B.symplecticNormalSubmodule X Y := by
+  have h : Y ≤ range (X.orthogonalBilin B).subtype := by rwa [Submodule.range_subtype]
+  rw [sup_comm W Y, sup_comm (B.symplecticNormalSubmodule X W)]
+  simp only [symplecticNormalSubmodule_eq_map, Submodule.comap_sup_eq_of_le_range h,
+    Submodule.map_sup]
 
 /-- In the original space the preimage of the reduced subspace is
 `(W ∩ Xᗮ) + (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `(W ∩ Xᗮ) + X`. -/
@@ -599,6 +623,20 @@ theorem finrank_symplecticNormal_add_finrank_inf_add_finrank_eq_finrank_add_finr
   have horth := BilinForm.finrank_add_finrank_orthogonal' (B := B) W
   rw [BilinForm.orthogonal] at horth
   omega
+
+omit [FiniteDimensional K V] in
+/-- If `X ≤ Xᗮ` and `X` is finite-dimensional, the pullback to `V` of a finite-dimensional subspace
+`U` of the symplectic normal space of `X` has dimension `dim U + dim X`. -/
+theorem finrank_map_comap_symplecticNormal {X : Submodule K V} [FiniteDimensional K X]
+    (hX : X ≤ X.orthogonalBilin B) (U : Submodule K (B.SymplecticNormal X))
+    [FiniteDimensional K U] :
+    finrank K ((U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+      (X.orthogonalBilin B).subtype) = finrank K U + finrank K X := by
+  have : FiniteDimensional K (ker (X.comap (X.orthogonalBilin B).subtype).mkQ) := by
+    rw [Submodule.ker_mkQ]
+    exact (Submodule.comapSubtypeEquivOfLe hX).symm.finiteDimensional
+  rw [Submodule.finrank_map_subtype_eq, finrank_comap_of_surjective (Submodule.mkQ_surjective _),
+    Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hX).finrank_eq]
 
 variable (W) in
 /-- **Dimension of the symplectic normal space.** If `V` is finite-dimensional, the bilinear map

@@ -115,7 +115,7 @@ theorem forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpa
     let g : LocallyConstant X E := (LocallyConstant.const X (μ.real Uᶜ • v)).indicator hU -
       (LocallyConstant.const X (μ.real U • v)).indicator hU.compl
     have hint : ∫ z, g z ∂μ = 0 := by
-      simp only [g, LocallyConstant.coe_sub, Pi.sub_apply, LocallyConstant.indicator_apply,
+      simp only [g, FunLike.coe_sub, Pi.sub_apply, LocallyConstant.indicator_apply,
         LocallyConstant.coe_const, ← Function.const_def]
       rw [integral_sub ((integrable_const _).indicator hU.isOpen.measurableSet)
         ((integrable_const _).indicator hU.compl.isOpen.measurableSet),
@@ -123,7 +123,7 @@ theorem forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpa
         integral_indicator_const _ hU.compl.isOpen.measurableSet]
       module
     have hgx := congrFun (h g g.isLocallyConstant hint) x
-    simp only [g, LocallyConstant.coe_sub, Pi.sub_apply, LocallyConstant.indicator_of_mem _ _ hx,
+    simp only [g, FunLike.coe_sub, Pi.sub_apply, LocallyConstant.indicator_of_mem _ _ hx,
       LocallyConstant.indicator_of_notMem _ _ (notMem_compl_iff.2 hx), LocallyConstant.coe_const,
       Function.const_apply, sub_zero, Pi.zero_apply, smul_eq_zero] at hgx
     exact hgx.elim ((measureReal_ne_zero_iff).2 (hU.compl.isOpen.measure_ne_zero μ ⟨y, hy⟩)) hv

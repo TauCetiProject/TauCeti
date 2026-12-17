@@ -324,7 +324,7 @@ theorem ad_pow_lie_typeBSimpleNegativeRootMatrix_typeBSimpleNegativeRootMatrix (
   rw [map_zero, LieHom.map_ad_pow, LieHom.map_lie,
     he i, he j] at h
   simp only [neg_lie, lie_neg, neg_neg] at h
-  simpa only [neg_neg] using ad_neg_pow_apply_eq_zero h
+  exact ad_neg_pow_apply_eq_zero_iff.mp h
 
 end Ring
 

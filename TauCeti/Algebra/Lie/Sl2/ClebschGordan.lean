@@ -175,7 +175,7 @@ theorem cgVector_ne_zero (hkm : k ≤ m) : cgVector K m n k ≠ 0 := by
   have hval : ((basis K m).tensorProduct (basis K n)).repr (cgVector K m n k)
       (⟨k, by omega⟩, ⟨0, by omega⟩) = 1 := by
     rw [cgVector]
-    simp only [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, map_smul, Finsupp.coe_smul,
+    simp only [map_sum, FunLike.coe_sum, Finset.sum_apply, map_smul, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, Basis.tensorProduct_repr_tmul_apply, basis_repr_apply,
       basisVector_apply]
     rw [Finset.sum_eq_single 0]

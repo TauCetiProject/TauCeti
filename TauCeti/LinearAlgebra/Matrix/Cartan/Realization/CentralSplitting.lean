@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Hom
 
 /-!
 # Central splittings of Cartan realizations
@@ -17,6 +17,8 @@ one only by central directions. We compute the dimension of these extra central 
 For the construction `CartanRealization.restrict` in `Realization/Basic.lean`, we characterize
 minimality by `cartanCenter ⊓ M ≤ corootSpan` in `isMinimal_restrict_iff`. We then prove the
 central splitting and compute the dimension of a complement to any minimal sub-realization.
+The realization morphisms `Hom.ofRestrict` and `Hom.toRestrict` give the inclusion and projection
+along a central complement.
 
 The mathematical source is V. G. Kac, *Infinite-dimensional Lie algebras*, third edition,
 §1.1, Proposition 1.1 and Proposition 1.6.
@@ -45,6 +47,38 @@ theorem root_projection (h : IsCompl M Z) (hz : Z ≤ R.cartanCenter) (i : I) (x
   have hzero := (R.mem_cartanCenter_iff _).mp (hz (Submodule.projection_apply_mem h.symm x)) i
   simpa only [map_add, hzero, add_zero] using
     congrArg (R.root i) (Submodule.projection_add_projection_eq_self h x)
+
+namespace Hom
+
+variable (M Z : Submodule K H) (hc : R.corootSpan ≤ M)
+  (hs : M ⊔ R.cartanCenter = ⊤) (h : IsCompl M Z) (hz : Z ≤ R.cartanCenter)
+
+/-- The inclusion of the restricted Cartan space is a realization morphism. -/
+def ofRestrict : CartanRealization.Hom (R.restrict M hc hs) R where
+  toLinearMap := M.subtype
+  map_coroot i := R.coe_restrict_coroot M hc hs i
+  root_map i m := (R.restrict_root_apply M hc hs i m).symm
+
+@[simp]
+theorem ofRestrict_toLinearMap :
+    (ofRestrict R M hc hs).toLinearMap = M.subtype := by rfl
+
+/-- The projection onto the restricted Cartan space along a central complement is a
+realization morphism. -/
+noncomputable def toRestrict : CartanRealization.Hom R (R.restrict M hc hs) where
+  toLinearMap := M.projectionOnto Z h
+  map_coroot i := by
+    apply Subtype.ext
+    simpa using congrArg Subtype.val
+      (Submodule.projectionOnto_apply_of_mem_left h (hc (R.coroot_mem_corootSpan i)))
+  root_map i x := by
+    simp only [R.restrict_root_apply, Submodule.coe_projectionOnto_apply, R.root_projection h hz]
+
+@[simp]
+theorem toRestrict_toLinearMap :
+    (toRestrict R M Z hc hs h hz).toLinearMap = M.projectionOnto Z h := by rfl
+
+end Hom
 
 end Complement
 

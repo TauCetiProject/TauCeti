@@ -61,11 +61,11 @@ variable {D : CartanDatum I X Y} {q : K}
 variable (D q) in
 /-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the Serre half algebra, through which the torus acts. -/
 def halfSerreScale (c : I → K) : HalfSerre D q →ₐ[K] HalfSerre D q :=
-  HalfQuotient.scale _ (fun c _ hx => freeHalfScale_mem_halfSerreIdeal c hx) c
+  HalfQuotient.scale _ (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c
 
 @[simp]
 theorem halfSerreScale_halfSerreMk (c : I → K) (x : FreeAlgebra K I) :
-    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (freeHalfScale c x) :=
+    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (diagScale c x) :=
   HalfQuotient.scale_mk _ _ c x
 
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Contraction.Linear.Normalization
+public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.Algebra.Homology.SquareZero.HomotopyEquiv
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
@@ -41,6 +42,12 @@ correction `t = f α - β f` is applied to the first coordinate only and enters 
 is the vertexwise input to the comparison of hypercubes of chain complexes whose vertex maps are
 homotopy equivalences (`TauCeti.Algebra.Homology.Hypercube.HomotopyEquiv`).
 
+The construction respects gradings. If `dM` and `dN` have degree `-c` and the homotopy equivalence
+is graded with homotopies of degree `c` (`TauCeti.LinearHomotopyEquiv.IsGraded`), then the
+contracting homotopy of the cone has degree `c` for the grading of the cone by the product of the
+shift of the grading of `M` by `-c` and the grading of `N`
+(`TauCeti.LinearHomotopyEquiv.IsGraded.isHomogeneous_coneContraction_homotopy`).
+
 ## Main definitions
 
 * `TauCeti.LinearContraction.toLinearHomotopyEquiv`: the homotopy equivalence underlying a
@@ -52,6 +59,8 @@ homotopy equivalences (`TauCeti.Algebra.Homology.Hypercube.HomotopyEquiv`).
 
 * `TauCeti.LinearHomotopyEquiv.coneContraction_homotopy`: the explicit homotopy of the cone
   contraction.
+* `TauCeti.LinearHomotopyEquiv.IsGraded.isHomogeneous_coneContraction_homotopy`: the cone
+  contraction of a graded homotopy equivalence is graded.
 
 ## References
 
@@ -63,7 +72,11 @@ public section
 
 namespace TauCeti
 
-variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [AddCommGroup M] [AddCommGroup N]
+
+section Semiring
+
+variable [Semiring R] [Module R M] [Module R N]
 
 /-- **A contraction is a homotopy equivalence**: a contraction of `(M, dM)` onto `(N, dN)` gives
 the homotopy equivalence from `(N, dN)` to `(M, dM)` whose forward map is the inclusion and whose
@@ -209,5 +222,71 @@ theorem coneContraction_homotopy (hM : dM ∘ₗ dM = 0) (hN : dN ∘ₗ dN = 0)
   simp
 
 end LinearHomotopyEquiv
+
+end Semiring
+
+/-! ### Gradings -/
+
+section Ring
+
+variable [Ring R] [Module R M] [Module R N]
+
+namespace LinearHomotopyEquiv
+
+variable {dM : Module.End R M} {dN : Module.End R N} {e : LinearHomotopyEquiv dM dN}
+  {ι : Type*} [AddCommGroup ι] {𝒜 : ι → Submodule R M} {ℬ : ι → Submodule R N} {c : ι}
+
+/-- The correction term `φ = k f - f h` of a graded homotopy equivalence has the degree `c` of its
+homotopies. -/
+private theorem IsGraded.isHomogeneous_conePhi (he : e.IsGraded 𝒜 ℬ c) :
+    LinearMap.IsHomogeneous e.conePhi 𝒜 ℬ c := by
+  have h₁ := he.homotopyInvHomId.comp he.hom
+  have h₂ := he.hom.comp he.homotopyHomInvId
+  rw [zero_add] at h₁
+  rw [add_zero] at h₂
+  exact h₁.sub h₂
+
+/-- The cone homotopy `(x, y) ↦ (g y + h x, -k y + φ (g y) + φ (h x))` of a graded homotopy
+equivalence with homotopies of degree `c` has degree `c` for the grading of the mapping cone. -/
+private theorem IsGraded.isHomogeneous_coneHomotopy (he : e.IsGraded 𝒜 ℬ c) :
+    LinearMap.IsHomogeneous e.coneHomotopy (Graded.prod (Graded.shift 𝒜 (-c)) ℬ)
+      (Graded.prod (Graded.shift 𝒜 (-c)) ℬ) c := by
+  rw [LinearMap.isHomogeneous_def]
+  intro p x hx
+  rw [Graded.mem_prod, Graded.shift_apply] at hx
+  rw [coneHomotopy_apply, Graded.mem_prod, Graded.shift_apply, add_neg_cancel_right]
+  have hg := he.inv.map_mem hx.2
+  have hh := he.homotopyHomInvId.map_mem hx.1
+  rw [add_zero] at hg
+  rw [neg_add_cancel_right] at hh
+  have hφ := he.isHomogeneous_conePhi
+  exact ⟨add_mem hg hh, add_mem (add_mem (neg_mem (he.homotopyInvHomId.map_mem hx.2))
+    (hφ.map_mem hg)) (hφ.map_mem hh)⟩
+
+/-- **The contraction of the mapping cone of a graded homotopy equivalence is graded.** Let the
+endomorphisms `dM` and `dN` have degree `-c`, and let the homotopy equivalence `e` be graded with
+homotopies of degree `c`. Then the contracting homotopy of its mapping cone
+(`TauCeti.LinearHomotopyEquiv.coneContraction`) has degree `c` for the grading of the cone by the
+product of the shift of `𝒜` by `-c` and `ℬ` (`LinearMap.IsHomogeneous.mappingCone`), in which an
+element of degree `p` of `M` has degree `p + c`. -/
+theorem IsGraded.isHomogeneous_coneContraction_homotopy (he : e.IsGraded 𝒜 ℬ c)
+    (hdM : LinearMap.IsHomogeneous dM 𝒜 𝒜 (-c)) (hdN : LinearMap.IsHomogeneous dN ℬ ℬ (-c))
+    (hM : dM ∘ₗ dM = 0) (hN : dN ∘ₗ dN = 0) :
+    LinearMap.IsHomogeneous (e.coneContraction hM hN).homotopy
+      (Graded.prod (Graded.shift 𝒜 (-c)) ℬ) (Graded.prod (Graded.shift 𝒜 (-c)) ℬ) c := by
+  rw [coneContraction]
+  -- The normalization lemma is stated for endomorphisms of degree `q` and homotopies of degree
+  -- `-q`; here `q = -c`.
+  convert LinearContraction.isHomogeneous_normalize_homotopy _ _
+    (ℬ := fun _ ↦ (⊤ : Submodule R PUnit)) (hdM.mappingCone hdN he.hom) ?hi ?hp ?hh using 1
+  · rw [neg_neg]
+  case hi | hp => exact LinearMap.isHomogeneous_zero _ _ _
+  case hh =>
+    rw [neg_neg]
+    exact he.isHomogeneous_coneHomotopy
+
+end LinearHomotopyEquiv
+
+end Ring
 
 end TauCeti

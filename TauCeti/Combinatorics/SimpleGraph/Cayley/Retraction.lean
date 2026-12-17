@@ -71,7 +71,6 @@ theorem exists_retraction_mulCayley {V : Type u} [Finite V] [Nonempty V] (G : Si
   have hact (g : G ≃g G) ⦃x y : V⦄ (hxy : G.Adj x y) : G.Adj (g • x) (g • y) := by
     simpa only [RelIso.smul_def] using g.map_adj_iff.2 hxy
   have : MulAction.IsPretransitive (G ≃g G) V := isVertexTransitive_iff_isPretransitive.1 hvt
-  have : Finite (G ≃g G) := Finite.of_injective _ RelIso.toEquiv_injective
   obtain ⟨f, hrf⟩ := exists_retraction_mulCayley_cayleySet G hact v
   exact ⟨G ≃g G, inferInstance, Fintype.ofFinite _, cayleySet (G ≃g G) G v, f,
     mulCayleyOrbitHom G hact v, inv_cayleySet G hact v, by simp, hrf⟩

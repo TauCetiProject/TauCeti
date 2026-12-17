@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+public import Mathlib.AlgebraicGeometry.Stalk
 public import TauCeti.Algebra.Category.CommAlgCat.Localization
 
 /-!
@@ -19,6 +21,12 @@ transition maps are open immersions (`Submonoid.localizationAwaySpecConeIsLimit`
 `M = p.primeCompl` this presents `Spec Rₚ` as the limit of the principal open neighbourhoods of
 `p`, which is the starting point for spreading out from a local scheme (Stacks, Lemma 32.20.3
 (0BQ5)).
+
+For a point `x` of an affine open `U` of a scheme `X`, this specializes to a presentation of
+`Spec 𝒪_{X,x}` as the limit of the principal open neighbourhoods of `x` in `U`
+(`AlgebraicGeometry.IsAffineOpen.specStalkConeIsLimit`), with stage maps to `X` that are open
+immersions containing `x` in their image and compatible with
+`AlgebraicGeometry.Scheme.fromSpecStalk`.
 -/
 
 public section
@@ -90,6 +98,11 @@ instance {s s' : (Finset M)ᵒᵖ} (f : s ⟶ s') :
     rw [localizationAwaySpecDiagram_map_localizationAwaySpecToSpec]; infer_instance
   .of_comp _ (M.localizationAwaySpecToSpec s')
 
+/-- The transition maps of `Submonoid.localizationAwaySpecDiagram` are affine. -/
+instance {s s' : (Finset M)ᵒᵖ} (f : s ⟶ s') :
+    IsAffineHom ((M.localizationAwaySpecDiagram).map f) :=
+  isAffineHom_of_isAffine _
+
 variable (S : Type u) [CommRing S] [Algebra R S] [IsLocalization M S]
 
 /-- The cone over `Submonoid.localizationAwaySpecDiagram` with point `Spec S`, given by the maps
@@ -125,3 +138,85 @@ lemma localizationAwaySpecCone_π_app_localizationAwaySpecToSpec (s : (Finset M)
   exact M.localizationAwayRingCocone_ι_app_comp_algebraMap S s.unop
 
 end Submonoid
+
+namespace AlgebraicGeometry.IsAffineOpen
+
+variable {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) {x : X} (hx : x ∈ U)
+
+/-- The principal open neighbourhoods `Spec Γ(X, U)[1/∏ s]` of a point `x` of an affine open `U`,
+for finite sets `s` of sections not vanishing at `x`. Their limit is `Spec 𝒪_{X,x}`
+(`AlgebraicGeometry.IsAffineOpen.specStalkConeIsLimit`). -/
+abbrev specStalkDiagram : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ ⥤ Scheme.{u} :=
+  (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl.localizationAwaySpecDiagram
+
+/-- The cone over `AlgebraicGeometry.IsAffineOpen.specStalkDiagram` with point `Spec 𝒪_{X,x}`. -/
+abbrev specStalkCone : Cone (hU.specStalkDiagram hx) :=
+  letI := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hx⟩
+  haveI := hU.isLocalization_stalk ⟨x, hx⟩
+  (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl.localizationAwaySpecCone (X.presheaf.stalk x)
+
+/-- `Spec 𝒪_{X,x}` is the cofiltered limit of the principal open neighbourhoods of `x` in an
+affine open `U` (Stacks, Lemma 32.20.3, 0BQ5, for the presentation). -/
+def specStalkConeIsLimit : IsLimit (hU.specStalkCone hx) :=
+  letI := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hx⟩
+  haveI := hU.isLocalization_stalk ⟨x, hx⟩
+  (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl.localizationAwaySpecConeIsLimit
+    (X.presheaf.stalk x)
+
+/-- The open immersion of a principal open neighbourhood of `x` in `U` into `X`. -/
+def specStalkDiagramι (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    (hU.specStalkDiagram hx).obj t ⟶ X :=
+  Submonoid.localizationAwaySpecToSpec _ t ≫ hU.fromSpec
+
+/-- The stage map `AlgebraicGeometry.IsAffineOpen.specStalkDiagramι` is the inclusion of a
+principal open of `Spec Γ(X, U)` followed by `AlgebraicGeometry.IsAffineOpen.fromSpec`. -/
+lemma specStalkDiagramι_def (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    hU.specStalkDiagramι hx t = Submonoid.localizationAwaySpecToSpec _ t ≫ hU.fromSpec := by
+  rw [specStalkDiagramι]
+
+/-- The stage maps `AlgebraicGeometry.IsAffineOpen.specStalkDiagramι` are open immersions. -/
+instance (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    IsOpenImmersion (hU.specStalkDiagramι hx t) := by
+  rw [specStalkDiagramι_def]
+  infer_instance
+
+/-- Every principal open neighbourhood of `x` in `AlgebraicGeometry.IsAffineOpen.specStalkDiagram`
+lies in `U`. -/
+lemma opensRange_specStalkDiagramι_le
+    (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    (hU.specStalkDiagramι hx t).opensRange ≤ U := by
+  rintro _ ⟨y, rfl⟩
+  rw [specStalkDiagramι_def, Scheme.Hom.comp_apply]
+  exact hU.range_fromSpec.subset ⟨_, rfl⟩
+
+/-- The transition maps of `AlgebraicGeometry.IsAffineOpen.specStalkDiagram` commute with the
+open immersions into `X`. -/
+@[reassoc]
+lemma specStalkDiagram_map_specStalkDiagramι
+    {t t' : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ} (a : t ⟶ t') :
+    (hU.specStalkDiagram hx).map a ≫ hU.specStalkDiagramι hx t' = hU.specStalkDiagramι hx t :=
+  Submonoid.localizationAwaySpecDiagram_map_localizationAwaySpecToSpec_assoc _ a _
+
+/-- The legs of `AlgebraicGeometry.IsAffineOpen.specStalkCone`, followed by the open immersions
+into `X`, are `AlgebraicGeometry.Scheme.fromSpecStalk`. -/
+@[reassoc]
+lemma specStalkCone_π_app_specStalkDiagramι
+    (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    (hU.specStalkCone hx).π.app t ≫ hU.specStalkDiagramι hx t = X.fromSpecStalk x := by
+  rw [specStalkDiagramι_def,
+    Submonoid.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
+    ← hU.fromSpecStalk_eq_fromSpecStalk hx, IsAffineOpen.fromSpecStalk,
+    TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨x, hx⟩, CommRingCat.ofHom_hom]
+
+/-- Every principal open neighbourhood of `x` in `AlgebraicGeometry.IsAffineOpen.specStalkDiagram`
+contains `x`. -/
+lemma mem_opensRange_specStalkDiagramι
+    (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
+    x ∈ (hU.specStalkDiagramι hx t).opensRange := by
+  have h : ((hU.specStalkCone hx).π.app t ≫ hU.specStalkDiagramι hx t)
+      (IsLocalRing.closedPoint (X.presheaf.stalk x)) = x := by
+    rw [specStalkCone_π_app_specStalkDiagramι]
+    exact Scheme.fromSpecStalk_closedPoint
+  exact Scheme.Hom.mem_opensRange.mpr ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans h⟩
+
+end AlgebraicGeometry.IsAffineOpen

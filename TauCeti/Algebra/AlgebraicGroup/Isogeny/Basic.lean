@@ -180,7 +180,7 @@ theorem isIso_iff_surjective (hf : IsIsogeny f) :
 theorem isIso_iff_kernelHopfIdeal_eq_augmentation (hf : IsIsogeny f) :
     IsIso f ↔ kernelHopfIdeal f = HopfIdeal.augmentation R K := by
   rw [hf.isIso_iff_surjective,
-    surjective_iff_kernelHopfIdeal_eq_augmentation f hf.finite]
+    f.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite hf.finite]
 
 /-- A finite coordinate morphism is in particular of finite type. -/
 theorem finiteType (hf : IsIsogeny f) : f.hom.toAlgHom.FiniteType :=
