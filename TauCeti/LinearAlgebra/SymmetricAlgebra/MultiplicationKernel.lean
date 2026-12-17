@@ -87,10 +87,7 @@ theorem coe_scalarCommutatorQuotientEquiv_mk (z : T) :
 theorem scalarCommutatorQuotientEquiv_symm_ι_mul_ι (x y : V) (h : ι₁ x * ι₁ y ∈ H₂) :
     (scalarCommutatorQuotientEquiv k V).symm ⟨ι₁ x * ι₁ y, h⟩ =
       Submodule.Quotient.mk (tm x y) := by
-  rw [LinearEquiv.symm_apply_eq, scalarCommutatorQuotientEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    ← squareQuotientEquiv_symm_mul R x y (ι_mul_ι_mem_lengthPiece_two R x y),
-    LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.symm_apply_eq]
   exact Subtype.ext (by simp)
 
 end TauCeti.RelativeQuadraticAlgebra

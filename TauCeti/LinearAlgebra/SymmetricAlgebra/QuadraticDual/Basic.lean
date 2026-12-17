@@ -146,7 +146,8 @@ theorem symmetricQuadraticDualEquiv_ι (f : D) :
 @[simp]
 theorem symmetricQuadraticDualEquiv_symm_ι (f : Module.Dual k V) :
     (symmetricQuadraticDualEquiv k V).symm (ExteriorAlgebra.ι k f) =
-      ι (orthogonal C) (f.extendScalarsOfSurjective (MulOpposite.surjective_algebraMap k)) := by
+      ι (orthogonal C) (f.extendScalarsOfSurjective
+        (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2) := by
   rw [AlgEquiv.symm_apply_eq, symmetricQuadraticDualEquiv_ι]
   rw [LinearMap.restrictScalars_extendScalarsOfSurjective]
 

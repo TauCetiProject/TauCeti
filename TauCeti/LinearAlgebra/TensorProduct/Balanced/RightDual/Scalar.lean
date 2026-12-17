@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Opposite
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 
@@ -40,7 +39,7 @@ variable (k V : Type*) [CommSemiring k] [AddCommMonoid V] [Module k V] [Module k
 def scalarDualEquiv : BimoduleRightDual k V ≃ₗ[k] Module.Dual k V :=
   (LinearMap.extendScalarsOfSurjectiveEquiv
     (R := k) (S := kᵐᵒᵖ) (M := V) (N := k)
-    (MulOpposite.surjective_algebraMap k)).symm
+    (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2).symm
 
 /-- A right-linear functional gives a linear form by restriction of scalars. -/
 @[simp]
@@ -53,7 +52,7 @@ theorem scalarDualEquiv_apply (f : BimoduleRightDual k V) :
 theorem scalarDualEquiv_symm_apply (f : Module.Dual k V) :
     (scalarDualEquiv k V).symm f =
       f.extendScalarsOfSurjective (S := kᵐᵒᵖ)
-        (MulOpposite.surjective_algebraMap k) := by
+        (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2 := by
   rw [LinearEquiv.symm_apply_eq, scalarDualEquiv_apply,
     LinearMap.restrictScalars_extendScalarsOfSurjective]
 

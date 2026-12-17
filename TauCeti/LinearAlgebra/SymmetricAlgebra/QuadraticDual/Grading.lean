@@ -39,14 +39,11 @@ local notation "C" => scalarCommutatorRelations k V
 theorem map_lengthPiece_symmetricQuadraticDualEquiv (n : ℕ) :
     (lengthPiece (orthogonal C) n).map (symmetricQuadraticDualEquiv k V).toLinearMap =
       ⋀[k]^n (Module.Dual k V) := by
-  have h : (symmetricQuadraticDualEquiv k V).toLinearMap.comp (ι (orthogonal C)) =
-      (ExteriorAlgebra.ι k).comp (BimoduleRightDual.scalarDualEquiv k V).toLinearMap := by
-    ext f
-    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, symmetricQuadraticDualEquiv_ι,
-      LinearEquiv.coe_toLinearMap, BimoduleRightDual.scalarDualEquiv_apply]
-  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap, h,
-    LinearEquiv.range_comp] using
-    map_lengthPiece_eq_pow_range (orthogonal C) (symmetricQuadraticDualEquiv k V).toAlgHom n
+  have h := map_lengthPiece_eq_pow_range (orthogonal C) (symmetricQuadraticDualEquiv k V).toAlgHom
+    ((ExteriorAlgebra.ι k).comp (BimoduleRightDual.scalarDualEquiv k V).toLinearMap)
+    (fun f ↦ by simp) n
+  rw [LinearEquiv.range_comp] at h
+  exact h
 
 /-- The quadratic-dual equivalence restricts to an equivalence of each length piece with the
 corresponding exterior power. -/

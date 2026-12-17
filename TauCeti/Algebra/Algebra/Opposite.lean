@@ -10,19 +10,10 @@ public import Mathlib.Algebra.Algebra.Opposite
 /-!
 # Algebra homomorphisms from commutative algebras into opposites
 
-For a commutative semiring the algebra map to its opposite is surjective.
-For homomorphisms out of a commutative algebra, commutativity of the domain supplies the
-commutation hypothesis of `AlgHom.toOpposite`.
+Package `AlgHom.toOpposite` when commutativity of the domain supplies its commutation hypothesis.
 -/
 
 public section
-
-/-- Every element of the opposite of a commutative semiring comes from a scalar. -/
-theorem MulOpposite.surjective_algebraMap (R : Type*) [CommSemiring R] :
-    Function.Surjective (algebraMap R Rᵐᵒᵖ) := by
-  intro x
-  exact ⟨x.unop, by rw [MulOpposite.algebraMap_apply, Algebra.algebraMap_self_apply,
-    MulOpposite.op_unop]⟩
 
 variable {K L A : Type*} [CommSemiring K] [CommSemiring L] [Semiring A] [Algebra K L]
   [Algebra K A]

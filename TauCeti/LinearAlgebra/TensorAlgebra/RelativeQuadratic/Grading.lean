@@ -104,15 +104,16 @@ theorem lengthPiece_eq_pow_range_ι [Module kᵐᵒᵖ V] [IsScalarTower k kᵐ�
       rintro x hx _ ⟨v, rfl⟩
       exact SetLike.mul_mem_graded (ih hx) (ι_mem_lengthPiece_one R v)
 
-/-- Under an algebra homomorphism, the scalar length-`n` piece maps to the `n`-th power of the
-range of the transported generator map. -/
+/-- If an algebra homomorphism sends the generators to a linear map `j`, then it sends
+the scalar length-`n` piece onto the `n`-th power of the range of `j`. -/
 theorem map_lengthPiece_eq_pow_range [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
     {A : Type*} [Semiring A] [Algebra k A] (P : Relations k k V)
-    (e : RelativeQuadraticAlgebra P →ₐ[k] A) (n : ℕ) :
-    (lengthPiece P n).map e.toLinearMap = LinearMap.range (e.toLinearMap.comp (ι P)) ^ n := by
-  rw [lengthPiece_eq_pow_range_ι]
-  simpa only [LinearMap.range_comp] using
-    Submodule.map_pow (LinearMap.range (ι P)) e n
+    (e : RelativeQuadraticAlgebra P →ₐ[k] A) (j : V →ₗ[k] A)
+    (h : ∀ x, e (ι P x) = j x) (n : ℕ) :
+    (lengthPiece P n).map e.toLinearMap = LinearMap.range j ^ n := by
+  have he : e.toLinearMap.comp (ι P) = j := LinearMap.ext h
+  rw [lengthPiece_eq_pow_range_ι, ← he, LinearMap.range_comp]
+  exact Submodule.map_pow (LinearMap.range (ι P)) e n
 
 local notation "L" => fun n ↦ Subtype (fun x ↦ x ∈ lengthPiece R n)
 local notation "G" => ⨁ n, lengthPiece R n
