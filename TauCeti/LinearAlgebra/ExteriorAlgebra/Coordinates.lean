@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior creation and contraction in the coordinates of an exterior basis
@@ -27,7 +28,9 @@ In coordinates `εᵢ` moves the coefficient of `s` to `insert i s` and `ιᵢ` 
 `s` to `s.erase i`, each with the shuffle sign `TauCeti.ExteriorAlgebra.basisEraseSign` that moves
 `i` to the front (`Module.Basis.exteriorAlgebra_repr_ι_mul` in `Basis.repr` for arbitrary index
 types, and `Module.Basis.exteriorCreation_apply`, `Module.Basis.exteriorContraction_apply` for
-finite index types).
+finite index types). In these coordinates the exterior power `⋀ⁿ M` consists of the elements whose
+only nonzero coordinates are at subsets with `n` elements
+(`Module.Basis.mem_exteriorPower_iff_exteriorAlgebra_repr`).
 So they depend only on the index type of the basis, not on the basis itself
 (`Module.Basis.exteriorCreation_eq_exteriorCreation`,
 `Module.Basis.exteriorContraction_eq_exteriorContraction`).
@@ -105,6 +108,16 @@ theorem exteriorAlgebra_repr_ι_mul (i : I) (x : _root_.ExteriorAlgebra R M) (s 
     · rfl
     · have : insert i t ≠ s := fun h ↦ hi (h ▸ Finset.mem_insert_self i t)
       simp [this]
+
+/-- An element of `⋀ M` lies in `⋀ⁿ M` exactly when its only nonzero coordinates in the exterior
+basis `b.ExteriorAlgebra` are at subsets with `n` elements. -/
+theorem mem_exteriorPower_iff_exteriorAlgebra_repr {n : ℕ} {x : _root_.ExteriorAlgebra R M} :
+    x ∈ ⋀[R]^n M ↔ ∀ s, b.ExteriorAlgebra.repr x s ≠ 0 → s.card = n := by
+  refine ⟨fun hx s hs => by_contra fun hn => hs (b.exteriorAlgebra_repr_coe_of_card_ne ⟨x, hx⟩ hn),
+    fun h => ?_⟩
+  rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply]
+  exact Submodule.finsuppSum_mem _ _ _ _ fun s hs =>
+    Submodule.smul_mem _ _ (h s hs ▸ ExteriorAlgebra.basis_mem_exteriorPower b s)
 
 end Repr
 
