@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Trace.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
+import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
 # Trace forms of newforms and the separation of Galois orbits
@@ -85,8 +86,8 @@ it is the same for Galois conjugates and separates the Galois orbits
   form of the orbit of `f` is the trace form of `f`.
 * `HeckeRing.GL2.Newform.linearIndependent_orbitTraceForm`: the orbit trace forms are linearly
   independent over `ℂ`.
-* `HeckeRing.GL2.Newform.linearIndependent_orbitTraceVector`: their first `B` Fourier coefficients
-  give linearly independent trace vectors.
+* `HeckeRing.GL2.Newform.linearIndependent_qExpansion_coeff_orbitTraceForm`: the coefficient
+  vectors `(a₁, …, a_B)` of the orbit trace forms are linearly independent over `ℂ`.
 * `HeckeRing.GL2.Newform.finsum_mem_biUnion_orbit`: **additivity**, the sum of the members of a
   union of distinct orbits is the sum of their trace forms.
 * `HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`: distinct Galois orbits
@@ -336,8 +337,8 @@ form of `f`, for each member `f` of the orbit. -/
 theorem orbitTraceForm_mk (f : Newform N k) : orbitTraceForm ⟦f⟧ = f.traceForm :=
   (orbitTraceForm_eq_finsum _).trans (traceForm_eq_finsum_orbit f).symm
 
-/-- **The trace forms of the Galois orbits are linearly independent.** In a linear combination of
-trace forms the coefficient of a newform is the scalar attached to its orbit. -/
+/-- The trace forms `orbitTraceForm O` of the Galois orbits of newforms of level `N` and
+weight `k` are linearly independent cusp forms over `ℂ`. -/
 theorem linearIndependent_orbitTraceForm :
     LinearIndependent ℂ (orbitTraceForm (N := N) (k := k)) := by
   classical
@@ -371,23 +372,16 @@ theorem finsum_mem_biUnion_orbit
     ∑ᶠ g ∈ ⋃ O ∈ S, O.orbit, g.toCuspForm = ∑ O ∈ S, orbitTraceForm O :=
   MulAction.finsum_mem_biUnion_orbit S (fun g ↦ g.toCuspForm) fun _ _ ↦ Set.toFinite _
 
-/-- **Linear independence of the trace vectors.** The first `B` Fourier coefficients of a
-linear combination of orbit trace forms determine all its scalars, where `B` is the Sturm bound. -/
-theorem linearIndependent_orbitTraceVector :
+/-- The complex coefficient vectors `(a₁, …, a_B)` of the orbit trace forms are linearly
+independent over `ℂ`, where `B` is the Sturm bound. -/
+theorem linearIndependent_qExpansion_coeff_orbitTraceForm :
     LinearIndependent ℂ (fun (O : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))
       (i : Fin (sturmBound N k)) ↦ (qExpansion 1 (orbitTraceForm O)).coeff (i.val + 1)) := by
-  let L := LinearMap.pi fun i : Fin (sturmBound N k) ↦
-    CuspForm.qExpansionCoeffₗ zero_lt_one (one_mem_strictPeriods_Gamma1_map N) k (i.val + 1)
-  have hL : Function.Injective L := by
-    intro f g h
-    apply CuspForm.eq_of_sturm_bound_SL2Z
-    rw [strictWidthInfty_Gamma1, ← sturmBound_def]
-    intro n hn hnB
-    simpa only [L, LinearMap.pi_apply, CuspForm.qExpansionCoeffₗ_apply,
-      Nat.sub_add_cancel (Nat.succ_le_of_lt hn)] using congrFun h ⟨n - 1, by omega⟩
-  convert linearIndependent_orbitTraceForm.map' L (LinearMap.ker_eq_bot.mpr hL) using 1
+  convert linearIndependent_orbitTraceForm.map'
+    (CuspForm.sturmCoeffsₗ (𝒢 := (Gamma1 N).map (mapGL ℝ)) k)
+    (LinearMap.ker_eq_bot.mpr CuspForm.sturmCoeffsₗ_injective) using 1
   ext O i
-  simp [L]
+  simp [strictWidthInfty_Gamma1]
 
 /-- **Orbit separation**: distinct Galois orbits of newforms of level `N` and weight `k` have
 distinct trace vectors `(a₁, …, a_B)`, up to the Sturm bound `B = sturmBound N k`. -/
@@ -396,7 +390,7 @@ theorem eq_of_forall_qExpansion_coeff_orbitTraceForm_eq
     (h : ∀ n, 0 < n → n ≤ sturmBound N k →
       (qExpansion 1 (orbitTraceForm O₁)).coeff n = (qExpansion 1 (orbitTraceForm O₂)).coeff n) :
     O₁ = O₂ :=
-  linearIndependent_orbitTraceVector.injective
+  linearIndependent_qExpansion_coeff_orbitTraceForm.injective
     (funext fun i ↦ h (i.val + 1) (Nat.succ_pos _) i.isLt)
 
 /-! ### Checks -/
