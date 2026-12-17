@@ -99,6 +99,12 @@ private theorem isOrthogonalityMeasure_jacobiMeasure_one_one :
     IsOrthogonalityMeasure (jacobiMeasure 1 1) :=
   isOrthogonalityMeasure_jacobiMeasure (by norm_num) (by norm_num)
 
+/-- The Jacobi measure for `α = β = 0`, Lebesgue measure on `(-1, 1)`, is an orthogonality
+measure. -/
+private theorem isOrthogonalityMeasure_jacobiMeasure_zero_zero :
+    IsOrthogonalityMeasure (jacobiMeasure 0 0) :=
+  isOrthogonalityMeasure_jacobiMeasure (by norm_num) (by norm_num)
+
 /-- **The Legendre–Gauss–Lobatto nodes are increasing.** -/
 theorem lglNodes_strictMono (n : ℕ) : StrictMono (lglNodes n) := by
   have hμ := isOrthogonalityMeasure_jacobiMeasure_one_one
@@ -207,18 +213,27 @@ theorem isLegendreGalerkinSolution_iff {α : ℝ} {n : ℕ} {f : ℝ → ℝ} {U
             ∫ x in (-1 : ℝ)..1, (lglInterpolant n f).eval x * v.eval x :=
   Iff.rfl
 
+/-- The form `∫ p q` over `[-1, 1]` on real polynomials, the pairing of the Jacobi measure for
+`α = β = 0`. -/
+private def legendreForm : LinearMap.BilinForm ℝ ℝ[X] :=
+  LinearMap.mk₂ ℝ (pairing (jacobiMeasure 0 0))
+    (pairing_add_left isOrthogonalityMeasure_jacobiMeasure_zero_zero.integrable_pow)
+    (pairing_smul_left _)
+    (pairing_add_right isOrthogonalityMeasure_jacobiMeasure_zero_zero.integrable_pow)
+    (pairing_smul_right _)
+
+private theorem legendreForm_apply (p q : ℝ[X]) :
+    legendreForm p q = pairing (jacobiMeasure 0 0) p q :=
+  rfl
+
 /-- The form `∫ (p' q' + α p q)` over `[-1, 1]` on real polynomials. -/
 private def galerkinForm (α : ℝ) : LinearMap.BilinForm ℝ ℝ[X] :=
-  let hint := (isOrthogonalityMeasure_jacobiMeasure (α := 0) (β := 0) (by norm_num)
-    (by norm_num)).integrable_pow
-  let M : LinearMap.BilinForm ℝ ℝ[X] := LinearMap.mk₂ ℝ (pairing (jacobiMeasure 0 0))
-    (pairing_add_left hint) (pairing_smul_left _) (pairing_add_right hint) (pairing_smul_right _)
-  M.comp derivative derivative + α • M
+  legendreForm.comp derivative derivative + α • legendreForm
 
 private theorem galerkinForm_apply (α : ℝ) (p q : ℝ[X]) :
     galerkinForm α p q = pairing (jacobiMeasure 0 0) (derivative p) (derivative q) +
       α * pairing (jacobiMeasure 0 0) p q := by
-  simp [galerkinForm, LinearMap.BilinForm.comp_apply]
+  simp [galerkinForm, LinearMap.BilinForm.comp_apply, legendreForm_apply]
 
 private theorem integral_eq_galerkinForm (α : ℝ) (p q : ℝ[X]) :
     ∫ x in (-1 : ℝ)..1, ((derivative p).eval x * (derivative q).eval x +
@@ -233,7 +248,7 @@ private theorem integral_eq_galerkinForm (α : ℝ) (p q : ℝ[X]) :
 /-- For `α ≥ 0` the form is positive at a nonzero polynomial that vanishes at `-1`. -/
 private theorem galerkinForm_self_pos {α : ℝ} (hα : 0 ≤ α) {p : ℝ[X]} (hp : p ≠ 0)
     (h : p.eval (-1) = 0) : 0 < galerkinForm α p p := by
-  have hμ := isOrthogonalityMeasure_jacobiMeasure (α := 0) (β := 0) (by norm_num) (by norm_num)
+  have hμ := isOrthogonalityMeasure_jacobiMeasure_zero_zero
   have hd : derivative p ≠ 0 := by
     intro hd
     have hC := eq_C_of_derivative_eq_zero hd
@@ -264,9 +279,7 @@ theorem existsUnique_legendreGalerkin {α : ℝ} (hα : 0 ≤ α) (n : ℕ) (f :
       galerkinForm_self_pos hα (fun h ↦ hp (Subtype.ext h)) ((hV p).1 p.property).2.1
     constructor <;> intro p hp <;> by_contra h <;> exact (hpos p h).ne' (hp p)
   -- The load is a linear functional on the trial space.
-  let L : Module.Dual ℝ V := (IsLinearMap.mk' (pairing (jacobiMeasure 0 0) (lglInterpolant n f))
-    ⟨pairing_add_right (isOrthogonalityMeasure_jacobiMeasure (by norm_num)
-      (by norm_num)).integrable_pow _, fun c ↦ pairing_smul_right _ c _⟩).comp V.subtype
+  let L : Module.Dual ℝ V := (legendreForm (lglInterpolant n f)).comp V.subtype
   have hsol (U : V) : IsLegendreGalerkinSolution α n f U ↔ B.toDual hB U = L := by
     obtain ⟨hdeg, hl, hr⟩ := (hV U).1 U.property
     simp only [isLegendreGalerkinSolution_iff, hdeg, hl, hr, true_and, integral_eq_galerkinForm,
