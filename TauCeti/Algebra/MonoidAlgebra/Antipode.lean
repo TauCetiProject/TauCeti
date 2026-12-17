@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+import Mathlib.Algebra.Group.Units.Opposite
 
 /-!
 # The antipode of a group algebra
@@ -28,6 +29,7 @@ the two factors of a Young symmetrizer, are both fixed by `S`.
 
 * `MonoidAlgebra.antipode_antipode` and `MonoidAlgebra.antipode_bijective`: the antipode is
   involutive, hence bijective.
+* `MonoidAlgebra.isUnit_antipode_iff`: the antipode preserves and reflects units.
 * `MonoidAlgebra.antipode_mapRingHom`, `MonoidAlgebra.antipode_mapAlgHom` and
   `MonoidAlgebra.antipode_domCongr`: the antipode commutes with mapping the coefficients and with
   transport along a group isomorphism.
@@ -61,6 +63,13 @@ theorem antipode_antipode {k G : Type*} [CommSemiring k] [Group G] (x : MonoidAl
 theorem antipode_bijective {k G : Type*} [CommSemiring k] [Group G] :
     Function.Bijective (HopfAlgebra.antipode k : MonoidAlgebra k G →ₗ[k] MonoidAlgebra k G) :=
   Function.Involutive.bijective antipode_antipode
+
+/-- **The antipode of a group algebra preserves units, and reflects them**: it reverses products,
+and it is involutive. -/
+@[simp]
+theorem isUnit_antipode_iff {k G : Type*} [CommSemiring k] [Group G] {x : MonoidAlgebra k G} :
+    IsUnit (HopfAlgebra.antipode k x) ↔ IsUnit x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> simpa using (h.map (HopfAlgebra.antipodeAlgHomOp k _)).unop
 
 /-- The antipode commutes with mapping the coefficients of a group algebra along a ring
 homomorphism. -/

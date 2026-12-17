@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-import Mathlib.Algebra.Group.Units.Opposite
-import Mathlib.RingTheory.HopfAlgebra.Convolution
 
 /-!
 # Reversal of loops on the chain algebra of the Moore loop space
@@ -40,9 +38,8 @@ In degree zero, read in the group ring `R[π₁(B, b)] = H₀(Ω_b B; R)` throug
 `TauCeti.loopChainToGroupAlgebra`, reversal is the antipode of the group ring, which sends the class
 of a loop to its inverse (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`). The antipode
 reverses products, so a chain is a unit in the group ring exactly when its reversal is
-(`TauCeti.isUnit_loopChainToGroupAlgebra_unop_loopChainReversal_iff`): the diagonal entries of a
-continuation cocycle stay units of the group ring when the cocycle is transposed and carried back
-along the reversal.
+(`MonoidAlgebra.isUnit_antipode_iff`): the diagonal entries of a continuation cocycle stay units of
+the group ring when the cocycle is transposed and carried back along the reversal.
 
 ## Main definitions
 
@@ -60,8 +57,6 @@ along the reversal.
   the two morphisms are mutually inverse.
 * `TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`: in the group ring, reversal is the
   antipode.
-* `TauCeti.isUnit_loopChainToGroupAlgebra_unop_loopChainReversal_iff`: a chain is a unit in the
-  group ring exactly when its reversal is.
 
 ## References
 
@@ -196,34 +191,12 @@ theorem loopChainToGroupAlgebra_unop_loopChainReversal (a : loopChainAlgebra B b
     dsimp only
     cases n with
     | zero =>
-      rw [SingularCube.eq_point σ, ← cubicalChainPoint_def, loopChainReversal_cubicalChainPoint,
-        GradedOpposite.unop_op, loopChainToGroupAlgebra_cubicalChainPoint,
-        loopChainToGroupAlgebra_cubicalChainPoint, MonoidAlgebra.antipode_single,
-        MooreLoopSpace.fundamentalGroupHom_symm, CommSemiring.antipode_eq_id, LinearMap.id_apply]
-    | succ k =>
-      rw [loopChainReversal_lof, GradedOpposite.unop_op, loopChainToGroupAlgebra_lof_succ,
-        loopChainToGroupAlgebra_lof_succ, map_zero]
-  | zero => simp only [map_zero, GradedOpposite.unop_zero]
-  | add x y _ _ hx hy =>
-    rw [map_add, GradedOpposite.unop_add, map_add, hx, hy, map_add, map_add]
-  | smul r x _ hx =>
-    rw [map_smul, GradedOpposite.unop_smul, map_smul, hx, map_smul, map_smul]
-
-/-- **A chain is a unit in the group ring exactly when its reversal is**, since reversal is the
-antipode there, which reverses products, and reversal is an involution. -/
-theorem isUnit_loopChainToGroupAlgebra_unop_loopChainReversal_iff (a : loopChainAlgebra B b R) :
-    IsUnit (loopChainToGroupAlgebra B b R (GradedOpposite.unop
-        (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a))) ↔
-      IsUnit (loopChainToGroupAlgebra B b R a) := by
-  -- The antipode is an algebra map into the opposite ring, so it carries units to units.
-  have key : ∀ a : loopChainAlgebra B b R, IsUnit (loopChainToGroupAlgebra B b R a) →
-      IsUnit (loopChainToGroupAlgebra B b R (GradedOpposite.unop
-        (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a))) :=
-    fun a ha ↦ by
-      rw [loopChainToGroupAlgebra_unop_loopChainReversal]
-      simpa using IsUnit.unop (ha.map (HopfAlgebra.antipodeAlgHomOp R _))
-  refine ⟨fun h ↦ ?_, key a⟩
-  simpa using key _ h
+      rw [SingularCube.eq_point σ, ← cubicalChainPoint_def]
+      simp [MooreLoopSpace.fundamentalGroupHom_symm]
+    | succ k => simp
+  | zero => simp
+  | add x y _ _ hx hy => simp [hx, hy]
+  | smul r x _ hx => simp [hx]
 
 end DegreeZero
 

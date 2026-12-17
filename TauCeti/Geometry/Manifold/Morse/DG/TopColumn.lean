@@ -684,9 +684,8 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom (hMS : hX.
   -- The other critical points of index `n` have no entry into `x_max`.
   refine (coe_dgMorseMaxComponent_homologyMap_continuationHom hX hf hdense hθ₀ hc S 𝓕 hmax hmax
     rfl _ (fun x hx hne ↦ ?_) (dgMorseComplexCollapseHom_def ..) α).trans ?_
-  · rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
-    exact TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne hθ₀ hθ₁ H T
-      (hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (hx.trans hmax.symm).le) hne
+  · exact hX.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf hdense hθ₀ hθ₁ hc H hMS T
+      (hx.trans hmax.symm).le hne
   · -- The diagonal entry at `x_max` is the point chain of the track, a chain of degree zero.
     rw [ContinuationCocycle.indexClassicalClass_def, quotientMk_eq_groupAlgebraToLoopChainCohomology
         ((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν_mem_zero_of_eq

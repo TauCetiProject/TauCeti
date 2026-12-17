@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.ContinuationQuasiIso
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Identity
+import TauCeti.Algebra.MonoidAlgebra.Antipode
 
 /-!
 # DG Morse continuation maps, direct maps and cochain pullbacks along the identity
@@ -57,8 +58,9 @@ group ring, since both factors have these properties
 (`TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos` and
 `TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`). Transposition keeps the vanishing, and
 reversal acts on the group ring as the antipode, which keeps units
-(`TauCeti.isUnit_loopChainToGroupAlgebra_unop_loopChainReversal_iff`). So in DG Morse cohomology
-`id^*` is an isomorphism; that it is the identity map is again not proved here.
+(`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`, `MonoidAlgebra.isUnit_antipode_iff`).
+So in DG Morse cohomology `id^*` is an isomorphism; that it is the identity map is again not proved
+here.
 
 ## Main results
 
@@ -239,6 +241,16 @@ variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] {Y₀ : Type*} [Topologic
   (Tm : S₀.MarkedHomotopy
     (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense₀ hc₀))
 
+omit [Countable ι] in
+/-- The continuation cocycle of the homotopy of collapse maps in the direct map of the identity
+vanishes between distinct critical points of equal index. -/
+private theorem barraudCorneaCollapseCocycle_id_ν_eq_zero (x y : criticalPoints 𝓘(ℝ, E) f)
+    (hxy : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = manifoldMorseIndex 𝓘(ℝ, E) f y) (hne : x ≠ y) :
+    (hX.barraudCorneaCollapseCocycle (θ₁ := θ.comp (ContinuousMap.id M)) hf hdense₀
+      (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm).ν x y = 0 :=
+  hX.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf hdense₀ _ hθ hc₀ H h Tm
+    (by exact_mod_cast hxy.le) hne
+
 /-- **The continuation cocycle of the direct map of the identity vanishes between distinct critical
 points of equal index.** It is the composite of the continuation cocycle of the homotopy of
 collapse maps with the continuation cocycle along the identity, and both vanish there. -/
@@ -249,8 +261,7 @@ theorem morseDirectCocycle_id_ν_eq_zero {p r : criticalPoints 𝓘(ℝ, E) f}
   rw [morseDirectCocycle_def (hθφ := hθ)]
   exact ContinuationCocycle.comp_ν_eq_zero_of_nonpos
     (fun _ hn ↦ cubicalChainGrading_eq_bot _ R hn) _ _
-    (fun x y hxy hxy' ↦ hX.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf hdense₀ _ hθ hc₀ H h Tm
-      (by exact_mod_cast hxy.le) hxy')
+    (h.barraudCorneaCollapseCocycle_id_ν_eq_zero hf hc₀ hdense₀ hθ hθ₀ g hg H Tm)
     (fun x y hxy hxy' ↦ h.morseContinuationCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T
       hxy' (by exact_mod_cast hxy.le))
     (by exact_mod_cast hpr) hne
@@ -265,16 +276,15 @@ theorem isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self (p : critic
       ((hX.morseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ hθ g
         hg H Tm T).ν p p)) := by
   rw [morseDirectCocycle_def (hθφ := hθ), ContinuationCocycle.comp_ν_self_of_nonpos
-    (fun _ hn ↦ cubicalChainGrading_eq_bot _ R hn) _ _ ?_ p, map_mul]
-  · refine IsUnit.mul ?_ (h.isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀
-      hc₁ hdense₀ hdense₁ hθ T p hT)
-    -- The collapse map of the identity is `θ ∘ id`, which `hθ` covers only after unfolding, so the
-    -- diagonal of the collapse cocycle is computed by elaborating the lemma at `hθ₁ := hθ`.
-    have e := hX.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self hf hdense₀
-      (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm p
-    exact (congrArg IsUnit e).mpr ((Group.isUnit _).map (MonoidAlgebra.of R _))
-  · exact fun x y hxy hxy' ↦ hX.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf hdense₀ _ hθ hc₀ H
-      h Tm (by exact_mod_cast hxy.le) hxy'
+    (fun _ hn ↦ cubicalChainGrading_eq_bot _ R hn) _ _
+    (h.barraudCorneaCollapseCocycle_id_ν_eq_zero hf hc₀ hdense₀ hθ hθ₀ g hg H Tm) p, map_mul]
+  refine IsUnit.mul ?_ (h.isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀
+    hc₁ hdense₀ hdense₁ hθ T p hT)
+  -- The collapse map of the identity is `θ ∘ id`, which `hθ` covers only after unfolding, so the
+  -- diagonal of the collapse cocycle is computed by elaborating the lemma at `hθ₁ := hθ`.
+  have e := hX.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self hf hdense₀
+    (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm p
+  exact (congrArg IsUnit e).mpr ((Group.isUnit _).map (MonoidAlgebra.of R _))
 
 /-- **The cochain pullback along the identity is a quasi-isomorphism.** For a continuation chain
 system `T` on the continuation spaces along the identity whose diagonal chains have unit
@@ -298,15 +308,15 @@ theorem quasiIso_dgMorseCochainPullbackHom_id
         hdense₀ hdense₁ hθ T hθ₀ g hg H Tm (by omega) (Ne.symm hne), map_zero,
         GradedOpposite.unop_zero, smul_zero]
     · rw [morseDirectCochainCocycle_ν (hθφ := hθ), sub_self, InternalGrading.quadraticExponent_zero,
-        Int.negOnePow_zero, one_smul, isUnit_loopChainToGroupAlgebra_unop_loopChainReversal_iff]
+        Int.negOnePow_zero, one_smul, loopChainToGroupAlgebra_unop_loopChainReversal,
+        MonoidAlgebra.isUnit_antipode_iff]
       exact h.isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self hf hc₀ hc₁ hdense₀
         hdense₁ hθ T hθ₀ g hg H Tm x (hT x)
   rw [dgMorseCochainPullbackHom_def (hθφ := hθ)]
-  -- The identification of the pulled-back coefficients is an isomorphism; instance search does not
-  -- see through the DG Morse cochain complexes to the twisted complexes it relates, so the
-  -- quasi-isomorphism of its inverse is given explicitly.
-  exact quasiIso_comp (hφ := hν)
-    (hφ' := @quasiIso_of_isIso _ _ _ _ _ _ _ _ (CategoryTheory.Iso.isIso_inv _) _ _) _ _
+  -- The identification of the pulled-back coefficients is an isomorphism. Naming it lets instance
+  -- search find `IsIso` of its inverse in its own category.
+  exact quasiIso_comp (hφ := hν) (hφ' := quasiIso_of_isIso ((hX.barraudCorneaCochainCocycle hf
+    hdense₀ hθ₀ hc₀ S₀).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv) _ _
 
 end CochainPullback
 
