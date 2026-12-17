@@ -40,7 +40,7 @@ and `W h` is a divergence of the constant `h`.
   to the functionals of `W`.
 * `TauCeti.IsIsonormal.mem_divergenceDom_iff`: the description of the domain, and the uniqueness of
   the divergence when `gaussianL2 W P = ⊤`; `TauCeti.IsIsonormal.divergence_add` and
-  `TauCeti.IsIsonormal.divergence_smul_left` are then the linearity of `δ`.
+  `TauCeti.IsIsonormal.divergence_const_smul` are then the linearity of `δ`.
 * `TauCeti.IsIsonormal.integral_divergence`: `E δ(u) = 0`.
 * `TauCeti.IsIsonormal.isDivergence_const`, `TauCeti.IsIsonormal.divergence_const`: `δ(h) = W h`.
 
@@ -102,17 +102,16 @@ theorem unique (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (hG : IsDive
   have h := hG.sub_mem_orthogonal hW hG'
   rwa [hgen, Submodule.top_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at h
 
-/-- A divergence has mean zero: test it against the constant `1`, whose derivative is `0`. -/
+/-- A divergence has mean zero. -/
 theorem integral_eq_zero [CompleteSpace H] (hW : IsIsonormal W P) (hG : IsDivergence W P u G) :
     ∫ ω, G ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
   have h1 : toL2 P (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ 1 := (memLp_const 1).coeFn_toL2
   have h := hG _ (mem_sobolev12_of_ae_eq_const h1)
-  rw [hW.malliavinDeriv_of_ae_eq_const h1, inner_zero_left, L2.inner_def] at h
+  rw [hW.malliavinDeriv_of_ae_eq_const h1, inner_zero_left] at h
   rw [← h]
-  refine integral_congr_ae ?_
-  filter_upwards [h1] with ω hω
-  rw [hω, Real.inner_apply, one_mul]
+  simpa [Real.inner_apply] using
+    ((memLp_const (μ := P) (1 : ℝ)).inner_toL2 (𝕜 := ℝ) (Lp.memLp G)).symm
 
 end IsDivergence
 
@@ -135,7 +134,8 @@ theorem IsDivergence.mem_divergenceDom (hG : IsDivergence W P u G) : u ∈ diver
 
 open Classical in
 /-- The **divergence**, or Skorokhod integral, `δ u`: a divergence of `u`, and `0` outside the
-domain. It is the only divergence of `u` if every element of `L²(P)` is a functional of `W`
+domain. It is the only divergence of `u` if `W` is isonormal and every element of `L²(P)` is a
+functional of `W`
 (`TauCeti.IsDivergence.unique`), and an unspecified one otherwise. -/
 noncomputable def divergence (W : H → Ω → ℝ) (P : Measure Ω) (u : Lp H 2 P) : Lp ℝ 2 P :=
   if h : ∃ G, IsDivergence W P u G then h.choose else 0
@@ -217,7 +217,7 @@ theorem divergence_add (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤)
 
 /-- The divergence commutes with multiplication by real numbers, if every element of `L²(P)` is a
 functional of `W`. -/
-theorem divergence_smul_left (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (c : ℝ)
+theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (c : ℝ)
     (u : Lp H 2 P) : divergence W P (c • u) = c • divergence W P u := by
   by_cases hu : u ∈ divergenceDom W P
   · exact hW.divergence_eq_of_isDivergence hgen ((isDivergence_divergence hu).smul c)
@@ -229,22 +229,15 @@ theorem divergence_smul_left (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤
 
 /-! ### Constants -/
 
-/-- **The divergence of a constant**: `W h` is a divergence of the constant `h`, by Gaussian
-integration by parts on `𝔻^{1,2}`. -/
+/-- **The divergence of a constant**: `W h` is a divergence of the constant `h`. -/
 theorem isDivergence_const (hW : IsIsonormal W P) (h : H) :
     IsDivergence W P (toL2 P fun _ ↦ h) (toL2 P (W h)) := fun F hF ↦ by
   have := hW.isProbabilityMeasure
   calc ⟪F, toL2 P (W h)⟫ = ∫ ω, F ω * W h ω ∂P := by
-        rw [L2.inner_def]
-        refine integral_congr_ae ?_
-        filter_upwards [(hW.memLp_two h).coeFn_toL2] with ω hω
-        rw [hω, Real.inner_apply]
+        simpa [Real.inner_apply, mul_comm] using (Lp.memLp F).inner_toL2 (𝕜 := ℝ) (hW.memLp_two h)
     _ = ∫ ω, ⟪malliavinDeriv W P F ω, h⟫ ∂P := (hW.integral_inner_malliavinDeriv hF h).symm
     _ = ⟪malliavinDeriv W P F, toL2 P fun _ ↦ h⟫ := by
-        rw [L2.inner_def]
-        refine integral_congr_ae ?_
-        filter_upwards [(memLp_const (μ := P) h).coeFn_toL2] with ω hω
-        rw [hω]
+        simpa using ((Lp.memLp (malliavinDeriv W P F)).inner_toL2 (𝕜 := ℝ) (memLp_const h)).symm
 
 /-- If every element of `L²(P)` is a functional of `W`, the divergence of the constant `h`
 is `W h`. -/
