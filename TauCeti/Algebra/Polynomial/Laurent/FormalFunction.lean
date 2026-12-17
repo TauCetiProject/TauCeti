@@ -34,7 +34,7 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 private theorem formal_smul_add_apply (g h : R[T;T⁻¹]) (f : ℤ → M) (n : ℤ) :
     ((g + h) • f) n = (g • f) n + (h • f) n := by
   simp only [AddMonoidAlgebra.smul_apply_addAction, AddMonoidAlgebra.coeff_add,
-    vadd_eq_add, sub_eq_add_neg, add_comm]
+    vadd_eq_add, add_comm]
   change (g.coeff + h.coeff).sum (fun k a ↦ a • f (n - k)) =
     g.coeff.sum (fun k a ↦ a • f (n - k)) + h.coeff.sum (fun k a ↦ a • f (n - k))
   exact Finsupp.sum_add_index' (fun _ ↦ zero_smul R _)
