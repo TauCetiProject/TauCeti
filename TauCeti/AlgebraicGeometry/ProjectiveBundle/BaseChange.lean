@@ -405,6 +405,33 @@ theorem pullbackHom_pullback_universalQuotient :
   exact Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen (projection X _) g
     fun U hU V hV hVU s ↦ pullbackHom_pullback_universalQuotient_app g F hU hV hVU s
 
+/-- The universal quotient commutes with base change under the canonical source and twist
+comparisons. -/
+@[reassoc]
+theorem pullbackHom_pullback_universalQuotient_comp_pullbackHomTwistingSheafIso_hom :
+    let π := projection Y F.obj
+    let π' := projection X ((QuasicoherentSheaf.pullback g).obj F).obj
+    let m := pullbackHom g F
+    (Scheme.Modules.pullback m).map (universalQuotient Y F.obj) ≫
+        (pullbackHomTwistingSheafIso g F 1).hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq
+          (⟨pullbackHom_projection g F⟩ : CommSq m π' π g)).hom.app F.obj ≫
+        (Scheme.Modules.pullback π').map (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) ≫
+        universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj := by
+  intro π π' m
+  have hc := Scheme.Modules.pullbackCompIsoOfCommSq_hom_app
+    (⟨pullbackHom_projection g F⟩ : CommSq m π' π g) F.obj
+  have hcomp := congrArg (· ≫ (Scheme.Modules.pullback π').map
+      (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) ≫
+      universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj) hc
+  simp only [Category.assoc] at hcomp
+  calc
+    _ = (Scheme.Modules.pullback m).map (universalQuotient Y F.obj) ≫
+        pullbackHomTwistingSheafHom g F 1 :=
+      congrArg (_ ≫ ·) (pullbackHomTwistingSheafIso_hom g F 1)
+    _ = _ := ((Iso.inv_comp_eq ((Scheme.Modules.pullbackComp m π).app F.obj)).mp
+      (pullbackHom_pullback_universalQuotient g F)).trans hcomp.symm
+
 end TwistingSheaf
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
