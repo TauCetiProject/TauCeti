@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidImage
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Image
 
 /-!
 # Strings in the braid images of the root generators
@@ -18,7 +18,6 @@ candidate inverse on the generators.
 
 ## Main results
 
-* `adStringF_succ_mul_e_sub`: the commutator of a lowering string `yᵣ₊₁` with `Eᵢ`.
 * `qCommString_normalizedE_adStringF`, `qCommString_normalizedF_adStringE`: the strings of
   `Kᵢ⁻¹Eᵢ` with the top lowering string, and of `FᵢKᵢ` with the top raising string.
 * `qCommString_braidImage_f`, `qCommString_braidImage_e`: the braid images of the strings.
@@ -39,32 +38,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K}
-
-/-- Raising a lowering string: `yᵣ₊₁ Eᵢ - Eᵢ yᵣ₊₁ = -[-aᵢⱼ - r]ᵢ yᵣ Kᵢ` for `i ≠ j`. -/
-theorem adStringF_succ_mul_e_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
-    (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
-    adStringF D q i j (r + 1) * e D q i - e D q i * adStringF D q i j (r + 1) =
-      -quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) •
-        (adStringF D q i j r * simpleK D q i) := by
-  simpa [simpleKInv_def, simpleK_def] using
-    congrArg (chevalleyInvolution D q) (adStringE_succ_mul_f_sub hij r hr)
-
-/-- `Kᵢ⁻¹Eᵢ yᵣ₊₁ = qᵢ^(aᵢⱼ + 2r + 2) yᵣ₊₁ Kᵢ⁻¹Eᵢ + [-aᵢⱼ - r]ᵢ qᵢ^(aᵢⱼ + 2r) yᵣ` for `i ≠ j`. -/
-theorem normalizedE_mul_adStringF_succ {i j : ι} (hij : i ≠ j) (r : ℕ)
-    (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
-    normalizedE D q i * adStringF D q i j (r + 1) =
-      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((r : ℤ) + 1)) •
-          (adStringF D q i j (r + 1) * normalizedE D q i) +
-        (quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) *
-          (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r)) • adStringF D q i j r := by
-  have h := congrArg (simpleKInv D q i * ·) (adStringF_succ_mul_e_sub hij r hr)
-  have hK1 := simpleKInv_mul_adStringF (D := D) (q := q) i j (r + 1)
-  have hK0 := simpleKInv_mul_adStringF (D := D) (q := q) i j r
-  simp only [mul_sub, mul_smul_comm, ← mul_assoc, hK1, hK0, smul_mul_assoc] at h
-  simp only [mul_assoc, simpleKInv_mul_simpleK, mul_one] at h
-  rw [normalizedE_def, mul_assoc]
-  push_cast at h ⊢
-  linear_combination (norm := module) -h
 
 /-- The `Kᵢ⁻¹Eᵢ`-string in the parameter `qᵢ⁻¹` lowers the top lowering string `yₙ`, `n = -aᵢⱼ`:
 its `r`-th term is `qᵢ^(r(n - r - 1)) yₙ₋ᵣ`. -/

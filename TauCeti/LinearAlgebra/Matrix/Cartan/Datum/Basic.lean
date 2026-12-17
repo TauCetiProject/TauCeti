@@ -36,7 +36,8 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan`: its generalized Cartan matrix, `cartan i j = ⟨αⱼ, hᵢ⟩`.
 * `TauCeti.CartanDatum.coreflection`: the simple reflection `y ↦ y − ⟨αᵢ, y⟩ hᵢ` of `Y`, and
   `TauCeti.CartanDatum.reflection`: the simple reflection `λ ↦ λ − ⟨λ, hᵢ⟩ αᵢ` of `X`, both
-  Mathlib's `Module.reflection`.
+  Mathlib's `Module.reflection`; `TauCeti.CartanDatum.rootLatticeReflection`: the simple
+  reflection of the root lattice `ι →₀ ℤ`.
 * `TauCeti.CartanDatum.simpleTorus`: the toral direction `dᵢ hᵢ ∈ Y`.
 * `TauCeti.CartanDatum.Hom`: a morphism of Cartan data, a linear map of coweight lattices carrying
   coroots to coroots and compatible with the roots, such as the one induced by a central isogeny.
@@ -208,6 +209,28 @@ lemma coreflection_of_pairing_eq_zero {i : ι} {y : Y} (h : D.pairing (D.root i)
 lemma reflection_of_pairing_eq_zero {i : ι} {x : X} (h : D.pairing x (D.coroot i) = 0) :
     D.reflection i x = x := by
   rw [reflection_apply, h, zero_smul, sub_zero]
+
+/-- The simple reflection `sᵢ` of the root lattice `ι →₀ ℤ`: `sᵢ c = c - ⟨c, hᵢ⟩ εᵢ`, where
+`⟨εⱼ, hᵢ⟩ = aᵢⱼ` and `εᵢ = Finsupp.single i 1`. It is Mathlib's `Module.reflection`. -/
+noncomputable def rootLatticeReflection (i : ι) : (ι →₀ ℤ) ≃ₗ[ℤ] (ι →₀ ℤ) :=
+  Module.reflection (f := Finsupp.linearCombination ℤ (D.cartan i)) (x := Finsupp.single i 1)
+    (by simp)
+
+lemma rootLatticeReflection_apply (i : ι) (c : ι →₀ ℤ) :
+    D.rootLatticeReflection i c =
+      c - Finsupp.linearCombination ℤ (D.cartan i) c • Finsupp.single i 1 :=
+  Module.reflection_apply c _
+
+@[simp]
+lemma rootLatticeReflection_single (i j : ι) :
+    D.rootLatticeReflection i (Finsupp.single j 1) =
+      Finsupp.single j 1 - D.cartan i j • Finsupp.single i 1 := by
+  simp [rootLatticeReflection_apply]
+
+@[simp]
+lemma rootLatticeReflection_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
+    D.rootLatticeReflection i (D.rootLatticeReflection i c) = c :=
+  Module.involutive_reflection _ c
 
 /-- The two simple reflections at a node are adjoint for the pairing. -/
 lemma pairing_reflection (i : ι) (x : X) (y : Y) :

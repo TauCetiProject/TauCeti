@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
+import Mathlib.Tactic.Ring
+
 /-!
 # Twisted commutator strings in quantum divided powers
 
@@ -25,6 +27,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 * `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`.
 * `TauCeti.commutator_twistedComm_left`, `TauCeti.commutator_twistedComm_right`: twisted
   Leibniz rules for commutators with a twisted commutator.
+* `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q` is a
+  multiple of the string in the parameter `q⁻¹`.
 -/
 
 public section
@@ -149,6 +153,49 @@ theorem qCommString_smul (q : K) (a : ℤ) (c d : K) (z w : A) (r : ℕ) :
   congr 1
   rw [← Nat.sub_add_cancel ht, pow_add, Nat.add_sub_cancel]
   ring
+
+/-- A subalgebra contains the `q`-commutator strings of its elements. -/
+theorem _root_.Subalgebra.qCommString_mem (S : Subalgebra K A) {z w : A} (hz : z ∈ S) (hw : w ∈ S)
+    (q : K) (a : ℤ) (r : ℕ) : qCommString q a z w r ∈ S := by
+  rw [qCommString_def]
+  exact S.sum_mem fun t _ => S.smul_mem (S.mul_mem (S.mul_mem
+    (S.quantumDividedPower_mem hz _ _) hw) (S.quantumDividedPower_mem hz _ _)) _
+
+/-- An element commuting with `z` and `w` commutes with every `q`-commutator string of `z` and
+`w`. -/
+theorem _root_.Commute.qCommString_right {x z w : A} (hz : Commute x z) (hw : Commute x w)
+    (q : K) (a : ℤ) (r : ℕ) : Commute x (qCommString q a z w r) := by
+  rw [qCommString_def]
+  exact Commute.sum_right _ _ _ fun t _ => (((hz.symm.quantumDividedPower_left _ _).symm.mul_right
+    hw).mul_right (hz.symm.quantumDividedPower_left _ _).symm).smul_right _
+
+open MulOpposite in
+/-- Reading a `q`-commutator string backwards: the string of `op z` and `op w` in `Aᵐᵒᵖ` is the sum
+`∑_{t ≤ r} (-1)^t q^(t(a + r - 1)) z^(t) w z^(r - t)` in `A`. -/
+theorem unop_qCommString_op (q : K) (a : ℤ) (z w : A) (r : ℕ) :
+    unop (qCommString q a (op z) (op w) r) = ∑ t ∈ range (r + 1),
+      ((-1 : K) ^ t * q ^ ((t : ℤ) * (a + r - 1))) •
+        (quantumDividedPower q z t * w * quantumDividedPower q z (r - t)) := by
+  simp [qCommString_def, ← op_quantumDividedPower, mul_assoc]
+
+open MulOpposite in
+/-- Reading a `q`-commutator string backwards gives, up to the factor `(-1)^r q^(r(a + r - 1))`,
+the string in the parameter `q⁻¹`. -/
+theorem unop_qCommString_op_eq_smul {q : K} (hq : q ≠ 0) (a : ℤ) (z w : A) (r : ℕ) :
+    unop (qCommString q a (op z) (op w) r) =
+      ((-1 : K) ^ r * q ^ ((r : ℤ) * (a + r - 1))) • qCommString q⁻¹ a z w r := by
+  rw [unop_qCommString_op, qCommString_def, smul_sum, ← sum_range_reflect]
+  refine sum_congr rfl fun t ht => ?_
+  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
+  rw [Nat.add_sub_cancel, Nat.sub_sub_self ht, quantumDividedPower_inv, quantumDividedPower_inv,
+    smul_smul]
+  congr 1
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le ht
+  rw [Nat.add_sub_cancel_left, inv_zpow', pow_add, mul_mul_mul_comm, ← zpow_add₀ hq,
+    show ((t + d : ℕ) : ℤ) * (a + (t + d : ℕ) - 1) + -((t : ℤ) * (a + (t + d : ℕ) - 1)) =
+      d * (a + (t + d : ℕ) - 1) by push_cast; ring]
+  rw [mul_right_comm ((-1 : K) ^ t), ← mul_pow]
+  norm_num
 
 end QCommString
 
