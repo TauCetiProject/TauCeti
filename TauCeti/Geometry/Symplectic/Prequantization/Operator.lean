@@ -35,6 +35,9 @@ where `X_f` is the Hamiltonian vector field of `f`, normalized by `ι_{X_f} σ =
   (`TauCeti.SmoothTwoForm.prequantumOperator_smul_right`), where `{f, g} = σ(X_f, X_g)` is the
   Poisson bracket. Dually, `∇_v (Q_g s) = iℏ ∇_v (∇_{X_g} s) + g ∇_v s + dg(v) s` for a connection
   commuting with complex scalars (`TauCeti.SmoothTwoForm.covariantDerivative_prequantumOperator`).
+* **Symmetry up to a derivative.** If `∇` is compatible with the real fibre metric, then
+  `⟪s, Q_f t⟫ = ⟪Q_f s, t⟫ + iℏ d⟪s, t⟫(X_f)` for the Hermitian metric `⟪z, w⟫ = conj z w`
+  (`TauCeti.SmoothTwoForm.inner_prequantumOperator_right`).
 * **The commutator.** If `σ` is symplectic, `∇` commutes with complex scalars and has curvature
   `R(X, Y) = -(i/ℏ) σ(X, Y)` at `x`, then for `C²` functions `f`, `g` and a `C²` section `s`,
 
@@ -151,6 +154,20 @@ theorem prequantumOperator_smul_right (f : M → ℝ) (hg : MDifferentiableAt I 
   simp only [prequantumOperator_def, hl, add_apply,
     smul_apply, ContinuousLinearMap.smulRight_apply, Pi.smul_apply',
     poissonBracket_eq_neg_mvfderiv, Complex.real_smul, Complex.ofReal_neg]
+  ring
+
+/-- **The prequantum operator is formally symmetric up to a derivative.** For a connection `∇` on
+the trivial complex line compatible with the real fibre metric, a real function `f` and sections
+`s`, `t` differentiable at `x`, `⟪s, Q_f t⟫ = ⟪Q_f s, t⟫ + iℏ d⟪s, t⟫(X_f)` at `x`, where
+`⟪z, w⟫ = conj z w`. -/
+theorem inner_prequantumOperator_right (hcov : cov.IsMetricCompatible)
+    (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s x) (ht : MDifferentiableAt I 𝓘(ℝ, ℂ) t x) :
+    inner ℂ (s x) (σ.prequantumOperator cov ℏ f t x) =
+      inner ℂ (σ.prequantumOperator cov ℏ f s x) (t x) +
+        Complex.I * ℏ *
+          mvfderiv I (fun y ↦ inner ℂ (s y) (t y)) x (σ.hamiltonianVectorField f x) := by
+  rw [hcov.mvfderiv_inner_complex hs ht, prequantumOperator_def, prequantumOperator_def]
+  simp only [RCLike.inner_apply', map_add, map_mul, Complex.conj_I, Complex.conj_ofReal]
   ring
 
 /-- **The covariant derivative of a prequantum operator.** If `∇` is a `C¹` connection commuting

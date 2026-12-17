@@ -173,7 +173,7 @@ private theorem exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_and_forall_ne
     ∃ (ι : Type) (t : Finset ι) (k : ι → ℕ) (v : ∀ i, Fin (k i) → CoordinateSpace n)
       (g : ι → CoordinateSpace n → ℝ) (hg : ∀ i, ContDiff ℝ ∞ (g i)), (∀ i ∈ t, k i ≤ r) ∧
       (∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ 1 * g i x) v r ξ ≠ 0) ∧
-      R = ∑ i ∈ t, (1 : ℂ) • Distribution.smulLeftCLM (hg i) (∂^{v i} S) := by
+      R = ∑ i ∈ t, (1 : ℂ) • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{v i} S) := by
   obtain ⟨ι, t, k, v, g, hg, hk, hσD, hRS⟩ :=
     exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators hD
   refine ⟨ι, t, k, v, g, hg, hk, fun ξ hξ ↦ ?_, hRS Ω S R hR⟩
@@ -385,13 +385,12 @@ variable {n : ℕ} {Ω : Opens (CoordinateSpace n)} {ι : Type*} [Fintype ι] [D
 omit [DecidableEq ι] in
 /-- The `j`-th frame component of the system `∑ i j, bⱼ (∑ a ∈ t (i, j), g a ∂^(v a)) bᵢ*` applied
 to `T` is `∑ i, ∑ a ∈ t (i, j), g a ∂^(v a) (bᵢ* ∘ T)`. -/
-private theorem mapCLM_coord_sum_sigma (b : Module.Basis ι ℂ V)
-    (hg : ∀ p a, ContDiff ℝ ∞ (g p a)) (T : 𝓓'(Ω, V)) (j : ι) :
+private theorem mapCLM_coord_sum_sigma (b : Module.Basis ι ℂ V) (T : 𝓓'(Ω, V)) (j : ι) :
     mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ)
       (∑ a ∈ Finset.univ.sigma t, mapCLM
         (((b.coord a.1.1).toContinuousLinearMap.smulRight (b a.1.2)).restrictScalars ℝ)
-        (smulLeftCLM (hg a.1 a.2) (∂^{v a.1 a.2} T))) =
-      ∑ i, ∑ a ∈ t (i, j), (1 : ℂ) • smulLeftCLM (hg (i, j) a)
+        (smulLeftCLM Ω V ⊤ (g a.1 a.2) (∂^{v a.1 a.2} T))) =
+      ∑ i, ∑ a ∈ t (i, j), (1 : ℂ) • smulLeftCLM Ω ℂ ⊤ (g (i, j) a)
         (∂^{v (i, j) a} (mapCLM ((b.coord i).toContinuousLinearMap.restrictScalars ℝ) T)) := by
   classical
   ext φ
@@ -569,13 +568,14 @@ theorem IsLocallySobolevAt.of_forall_mem_differentialOperators
     ∑ i, mapCLM ((ContinuousLinearMap.toSpanSingleton ℂ (b i)).restrictScalars ℝ) (u i)
   have hUu (i : ι) : mapCLM ((b.coord i).toContinuousLinearMap.restrictScalars ℝ) U = u i :=
     mapCLM_coord_sum_mapCLM_toSpanSingleton b u i
-  have hPU (j : ι) := mapCLM_coord_sum_sigma (t := t) (v := v) b hg U j
+  have hPU (j : ι) := mapCLM_coord_sum_sigma (t := t) (v := v) (g := g) b U j
   simp only [hUu, ← hT _ ⊤ _ _ (hR' _)] at hPU
   have hloc := restrictCLM_sum_eq_restrictCLM_of_forall_mem_differentialOperators hD hR hBΩ hu hR'
   -- So `P U` is `H^s` near `x`, and `P` is elliptic near `x`.
   have hPx : x ∉ (∑ a ∈ Finset.univ.sigma t, mapCLM
       (((b.coord a.1.1).toContinuousLinearMap.smulRight (b a.1.2)).restrictScalars ℝ)
-      (Distribution.smulLeftCLM (hg a.1 a.2) (∂^{v a.1 a.2} U))).vectorSobolevSingularSupport s :=
+      (Distribution.smulLeftCLM ⊤ _ ⊤ (g a.1 a.2) (∂^{v a.1 a.2} U))).vectorSobolevSingularSupport
+        s :=
     (notMem_vectorSobolevSingularSupport_iff_forall_basis b hx').2 fun j ↦ by
       rw [hPU j, ← isLocallySobolevAt_restrictCLM_iff le_top hxB, hloc j,
         isLocallySobolevAt_restrictCLM_iff hBΩ hxB]
@@ -661,7 +661,7 @@ private theorem memSobolev_cutoffTempered_of_isEllipticAbove_sigma {p : ℝ≥0�
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hg : ∀ q a, ContDiff ℝ ∞ (g q a)) {r : ℕ}
     (hk : ∀ a ∈ Finset.univ.sigma t, k a.1 a.2 ≤ r) {S R : ι → 𝓓'(Ω, ℂ)}
     (hRS : ∀ j, R j = ∑ i, ∑ a ∈ t (i, j),
-      (1 : ℂ) • smulLeftCLM (hg (i, j) a) (∂^{v (i, j) a} (S i)))
+      (1 : ℂ) • smulLeftCLM Ω ℂ ⊤ (g (i, j) a) (∂^{v (i, j) a} (S i)))
     {χ ψ φ : 𝓓(Ω, ℂ)} (hχψ : ∀ y ∈ tsupport ψ, χ y = 1) (hχφ : ∀ y ∈ tsupport φ, χ y = 1)
     {β : (Σ q : ι × ι, τ q) → CoordinateSpace n → EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι}
     (hβ : ∀ a ∈ Finset.univ.sigma t, ContDiff ℝ ∞ (β a)) {R₀ : ℝ}
@@ -746,7 +746,7 @@ theorem IsLocallyMemSobolevAt.of_forall_mem_differentialOperators {p : ℝ≥0�
     exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators (hD q.1 q.2)
       (S q.1)
   have hRS (j : ι) : R j = ∑ i, ∑ a ∈ t (i, j),
-      (1 : ℂ) • Distribution.smulLeftCLM (hg (i, j) a) (∂^{v (i, j) a} (S i)) := by
+      (1 : ℂ) • Distribution.smulLeftCLM Ω ℂ ⊤ (g (i, j) a) (∂^{v (i, j) a} (S i)) := by
     rw [eq_sum_of_forall_mem_differentialOperators hD hR hR' j]
     exact Finset.sum_congr rfl fun i _ ↦ hT (i, j) Ω (S i) (R' (i, j)) (hR' (i, j))
   -- The system with coefficients `g a • bⱼ bᵢ*` is elliptic near `x`; freeze it and cut it off.

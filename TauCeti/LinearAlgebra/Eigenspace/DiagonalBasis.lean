@@ -91,7 +91,7 @@ by `q(a i)`. -/
 theorem _root_.Module.Basis.repr_aeval_apply_of_apply_basis (b : Module.Basis ι K V)
     (hf : ∀ i, f (b i) = a i • b i) (q : K[X]) (w : V) (i : ι) :
     b.repr (aeval f q w) i = q.eval (a i) * b.repr w i := by
-  let F := Finsupp.lapply i ∘ₗ (b.repr : V →ₗ[K] ι →₀ K)
+  let F := FunLike.evalLinearMap _ _ i ∘ₗ (b.repr : V →ₗ[K] ι →₀ K)
   have h : algebraMap K (Module.End K K) (a i) ∘ₗ F = F ∘ₗ f :=
     LinearMap.ext fun v ↦ by
       rw [LinearMap.comp_apply, Module.algebraMap_end_apply]
@@ -116,7 +116,7 @@ theorem _root_.Module.Basis.repr_eq_zero_of_weight_ne (b : Module.Basis ι K V)
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hi
   have hcoord := b.repr_apply_eq_mul_of_apply_eq_smul b (g := f j) (w := fun k => a k j)
     (fun k => hf k j) w i
-  rw [hw j, map_smul, Finsupp.smul_apply, smul_eq_mul] at hcoord
+  rw [hw j, map_smul, smul_apply, smul_eq_mul] at hcoord
   by_contra hne
   exact hj (mul_right_cancel₀ hne hcoord).symm
 
@@ -135,7 +135,7 @@ theorem _root_.Module.Basis.aeval_apply_eq_zero_iff_repr_mem_supported (b : Modu
     (hf : ∀ i, f (b i) = a i • b i) {q : K[X]} {S : Set ι} (hq : ∀ i, q.eval (a i) = 0 ↔ i ∈ S)
     (w : V) : aeval f q w = 0 ↔ b.repr w ∈ Finsupp.supported K K S := by
   rw [← b.repr.map_eq_zero_iff, Finsupp.mem_supported', Finsupp.ext_iff]
-  simp only [b.repr_aeval_apply_of_apply_basis hf, Finsupp.coe_zero, Pi.zero_apply, mul_eq_zero,
+  simp only [b.repr_aeval_apply_of_apply_basis hf, FunLike.coe_zero, Pi.zero_apply, mul_eq_zero,
     hq, or_iff_not_imp_left]
 
 end NoZeroDivisors
@@ -151,7 +151,7 @@ coordinate and multiplies the `k`-th one by `a k - a j`. -/
 private theorem repr_sub_smul_apply (b : Module.Basis ι K V) (hf : ∀ i, f (b i) = a i • b i)
     (w : V) (j k : ι) :
     b.repr (f w - a j • w) k = (a k - a j) * b.repr w k := by
-  rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply,
+  rw [map_sub, map_smul, sub_apply, smul_apply,
     b.repr_apply_eq_mul_of_apply_eq_smul b hf, smul_eq_mul, sub_mul]
 
 /-- The cleared vector has strictly smaller support: it loses the `j`-th coordinate and gains
@@ -274,11 +274,11 @@ theorem _root_.Module.Basis.exists_apply_eq_and_mem_span_singleton (b : Module.B
   classical
   have hcoord : ∀ k : ι, a k * b.repr w k = c * b.repr w k := by
     intro k
-    rw [← b.repr_apply_eq_mul_of_apply_eq_smul b hf, hfw, map_smul, Finsupp.smul_apply,
+    rw [← b.repr_apply_eq_mul_of_apply_eq_smul b hf, hfw, map_smul, smul_apply,
       smul_eq_mul]
   have hrne : b.repr w ≠ 0 := fun h => hw (b.repr.map_eq_zero_iff.1 h)
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hrne
-  rw [Finsupp.coe_zero, Pi.zero_apply] at hi
+  rw [FunLike.coe_zero, Pi.zero_apply] at hi
   have hci : a i = c := mul_right_cancel₀ hi (hcoord i)
   refine ⟨i, hci, ?_⟩
   have hsupp : (b.repr w).support ⊆ {i} := fun k hk =>
