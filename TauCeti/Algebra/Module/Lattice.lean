@@ -50,8 +50,8 @@ of `L`.
   the images of its lattice coordinates.
 * `Module.Basis.toAddSubgroup_eq_closure_range_extendOfIsFullLattice`: the additive
   closure of an extended lattice basis is the lattice's underlying additive subgroup.
-* `Submodule.IsFullLattice.relIndex_ne_zero`: a full `ℤ`-lattice has finite index in every
-  full `ℤ`-lattice.
+* `Submodule.IsFullLattice.isFiniteRelIndex`: a full `ℤ`-lattice has finite relative index in
+  every `ℤ`-lattice.
 * `Submodule.IsFullLattice.relIndex_span_eq_abs_det_mul`: the indices of a full `ℤ`-lattice
   in the `ℤ`-spans of two `ℚ`-bases differ by the determinant of the change of basis.
 * `Submodule.toAddSubgroup_submoduleOf`: taking the underlying additive subgroup commutes
@@ -306,32 +306,37 @@ theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijec
     ((LinearMap.ker_eq_bot.mpr hbij.1).trans_le bot_le)
     (le_top.trans_eq (LinearMap.range_eq_top.mpr hbij.2).symm)
 
+/-- The sum of a full lattice and a lattice of arbitrary rank is full. -/
+instance (priority := low) _root_.Submodule.IsFullLattice.sup_left {R K V : Type*}
+    [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [AddCommGroup V]
+    [Module R V] [Module K V] [IsScalarTower R K V] (L M : Submodule R V)
+    [L.IsFullLattice K] [M.IsLattice K] : (L ⊔ M).IsFullLattice K :=
+  Submodule.IsFullLattice.of_le K le_sup_left
+
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
-/-- A full `ℤ`-submodule has finite index in every full `ℤ`-submodule: its index is that of its
-intersection with it. -/
-theorem _root_.Submodule.IsFullLattice.relIndex_ne_zero {N M : Submodule ℤ V} [N.IsFullLattice ℚ]
-    [M.IsFullLattice ℚ] : N.toAddSubgroup.relIndex M.toAddSubgroup ≠ 0 := by
-  classical
-  -- needed for the `IsFullLattice.inf` instance on `N ⊓ M`
-  have := Module.Finite.of_isFullLattice (R := ℤ) (A := ℚ) N
-  have key {P : Submodule ℤ V} [P.IsFullLattice ℚ] (hle : P ≤ M) :
-      P.toAddSubgroup.relIndex M.toAddSubgroup ≠ 0 := by
-    have := _root_.Submodule.IsLattice.free ℚ M
-    have := _root_.Submodule.IsLattice.finite ℚ M
-    have := _root_.Submodule.IsLattice.free ℚ P
-    let bM := Module.Free.chooseBasis ℤ M
-    let eM := bM.extendOfIsFullLattice ℚ
-    let bP := (Module.Free.chooseBasis ℤ P).reindex
-      (((Module.Free.chooseBasis ℤ P).extendOfIsFullLattice ℚ).indexEquiv eM)
-    have hidx := AddSubgroup.relIndex_eq_abs_det _ _ ((Submodule.toAddSubgroup_le _ _).mpr hle)
-      (bP.extendOfIsFullLattice ℚ) eM bP.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
-      bM.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
+/-- A full integer lattice has finite relative index in any integer lattice, since the
+sum of the two lattices is full. -/
+instance _root_.Submodule.IsFullLattice.isFiniteRelIndex (L M : Submodule ℤ V)
+    [L.IsFullLattice ℚ] [M.IsLattice ℚ] :
+    L.toAddSubgroup.IsFiniteRelIndex M.toAddSubgroup where
+  relIndex_ne_zero := by
+    classical
+    rw [← AddSubgroup.relIndex_sup_left, ← Submodule.sup_toAddSubgroup]
+    have := _root_.Submodule.IsLattice.free ℚ (L ⊔ M)
+    have := _root_.Submodule.IsLattice.finite ℚ (L ⊔ M)
+    have := _root_.Submodule.IsLattice.free ℚ L
+    let b := Module.Free.chooseBasis ℤ ↥(L ⊔ M)
+    let e := b.extendOfIsFullLattice ℚ
+    let bL := (Module.Free.chooseBasis ℤ L).reindex
+      (((Module.Free.chooseBasis ℤ L).extendOfIsFullLattice ℚ).indexEquiv e)
+    have hidx := AddSubgroup.relIndex_eq_abs_det _ _
+      ((Submodule.toAddSubgroup_le L (L ⊔ M)).mpr le_sup_left)
+      (bL.extendOfIsFullLattice ℚ) e bL.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
+      b.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
     intro h
     rw [h, Nat.cast_zero, eq_comm, abs_eq_zero] at hidx
-    exact (eM.isUnit_det _).ne_zero hidx
-  rw [← AddSubgroup.inf_relIndex_right]
-  exact key (P := N ⊓ M) inf_le_right
+    exact (e.isUnit_det _).ne_zero hidx
 
 /-- **Indices of a common full sublattice differ by a determinant.** If a full `ℤ`-submodule `N`
 lies in the `ℤ`-spans of two `ℚ`-bases `b` and `c`, then its index in the span of `b` is
