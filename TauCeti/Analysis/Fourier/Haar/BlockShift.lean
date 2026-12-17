@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 import TauCeti.Probability.Distributions.Rademacher.Moment
@@ -371,18 +372,7 @@ theorem eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
         haarBlockGenerator r a (j - 1) x • haarCoeff f j) =
       ∑ i : Fin M, ∑ j ∈ Finset.Ico (τ' i.val) (τ' (i.val + 1)),
         haarBlockGenerator r a (j - 1) x • haarCoeff f j := by
-    simp_rw [Finset.sum_Ico_eq_sub _ (hτ (Nat.le_succ _)),
-      Finset.sum_Ico_eq_sub _ (hτ' (Nat.le_succ _))]
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦
-      (∑ j ∈ Finset.range (τ (i + 1)), haarBlockGenerator r a (j - 1) x • haarCoeff f j) -
-        ∑ j ∈ Finset.range (τ i), haarBlockGenerator r a (j - 1) x • haarCoeff f j) N,
-      Fin.sum_univ_eq_sum_range (fun i ↦
-      (∑ j ∈ Finset.range (τ' (i + 1)), haarBlockGenerator r a (j - 1) x • haarCoeff f j) -
-        ∑ j ∈ Finset.range (τ' i), haarBlockGenerator r a (j - 1) x • haarCoeff f j) M,
-      Finset.sum_range_sub (fun i ↦ ∑ j ∈ Finset.range (τ i),
-        haarBlockGenerator r a (j - 1) x • haarCoeff f j) N,
-      Finset.sum_range_sub (fun i ↦ ∑ j ∈ Finset.range (τ' i),
-        haarBlockGenerator r a (j - 1) x • haarCoeff f j) M]
+    rw [Fin.sum_univ_sum_Ico hτ, Fin.sum_univ_sum_Ico hτ']
     simp [τ', M, Nat.add_sub_of_le (hτ (Nat.zero_le N))]
   simp_rw [he]
   exact hl.trans (by
