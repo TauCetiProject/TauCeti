@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
-import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
 # Haar measure in local coordinates
@@ -87,25 +87,6 @@ private theorem ControlsTranslations.overlap_le (hc : ControlsTranslations φ U 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G] [FiniteDimensional ℝ V]
 
-private theorem overlap_integral (m : Measure G) [SFinite m] [m.IsMulLeftInvariant]
-    (ν : Measure V) [SFinite ν] (hφ : Continuous φ) (ha : IsCompact A)
-    (hb : IsCompact B) :
-    (∫⁻ g, ν {x | x ∈ A ∧ φ x * g ∈ φ '' B} ∂m) = m (φ '' B) * ν A := by
-  let S := {p : G × V | p.2 ∈ A ∧ φ p.2 * p.1 ∈ φ '' B}
-  have hs : MeasurableSet S := (ha.measurableSet.preimage measurable_snd).inter
-    ((hb.image hφ).measurableSet.preimage (hφ.comp continuous_snd |>.mul continuous_fst).measurable)
-  -- The set in the integrand is the section of S at g by the definition of S.
-  change (∫⁻ g, ν (Prod.mk g ⁻¹' S) ∂m) = _
-  rw [← Measure.prod_apply hs, Measure.prod_apply_symm hs,
-    ← lintegral_indicator_const ha.measurableSet]
-  refine lintegral_congr fun x ↦ ?_
-  by_cases hx : x ∈ A
-  · rw [indicator_of_mem hx, ← measure_preimage_mul m (φ x) (φ '' B)]
-    congr 1
-    ext g
-    simp [S, hx]
-  · simp [S, hx]
-
 /-- Compare the volumes of two compact sets with the Haar measures of their images. -/
 theorem ControlsTranslations.measure_mul_le (hc : ControlsTranslations φ U K)
     (m : Measure G) [SFinite m] [m.IsMulLeftInvariant] [m.IsInvInvariant] (hφ : Continuous φ)
@@ -113,8 +94,14 @@ theorem ControlsTranslations.measure_mul_le (hc : ControlsTranslations φ U K)
     m (φ '' B) * μH[Module.finrank ℝ V] A ≤
       (K : ℝ≥0∞) ^ Module.finrank ℝ V * (m (φ '' A) * μH[Module.finrank ℝ V] B) := by
   let ν : Measure V := μH[Module.finrank ℝ V]
-  rw [← overlap_integral m ν hφ ha hb, ← overlap_integral m ν hφ hb ha,
-    ← lintegral_inv_eq_self (μ := m) (fun g ↦ ν {x | x ∈ B ∧ φ x * g ∈ φ '' A}),
+  have hpre {T : Set V} (ht : IsCompact T) :
+      MeasurableSet {p : V × G | φ p.1 • p.2 ∈ φ '' T} :=
+    (ht.image hφ).measurableSet.preimage ((hφ.comp continuous_fst).mul continuous_snd).measurable
+  have hpres (x : V) : MeasurePreserving (φ x • ·) m m := measurePreserving_mul_left m (φ x)
+  rw [← lintegral_measure_smul_mem ν (hpre hb) hpres (hb.image hφ).measurableSet ha.measurableSet,
+    ← lintegral_measure_smul_mem ν (hpre ha) hpres (ha.image hφ).measurableSet hb.measurableSet]
+  simp only [smul_eq_mul]
+  rw [← lintegral_inv_eq_self (μ := m) (fun g ↦ ν {x | x ∈ B ∧ φ x * g ∈ φ '' A}),
     ← lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.coe_ne_top)]
   exact lintegral_mono (hc.overlap_le haU hbU)
 

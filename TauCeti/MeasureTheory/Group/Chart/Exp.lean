@@ -48,15 +48,17 @@ theorem exists_controlsTranslations_exp {G : Type*} [Monoid G]
   refine ⟨_, inter_mem h₁ (inter_mem hu hu'), 4 * C.toNNReal, ?_⟩
   apply controlsTranslations_iff.mpr
   rintro g x ⟨hx, hxu, -⟩ y ⟨hy, -⟩ z ⟨hz, -, hzu⟩ w ⟨hw', -⟩ hzx hwy
+  have hmul (u v : V) (h : φ v = φ u * g) : exp (v : E) = exp (u : E) * ρ g := by
+    simpa only [map_mul, he] using congrArg ρ h
   have hg : ‖ρ g‖ ≤ (C.toNNReal : ℝ) := by
     have hb : ‖f (x, z)‖ < C := hs (mk_mem_prod hxu hzu)
+    have hinv : exp (-(x : E)) * exp (x : E) = 1 := by
+      rw [← exp_add_of_commute (Commute.refl _).neg_left, neg_add_cancel, exp_zero]
     have heq : f (x, z) = ρ g := by
-      simp only [f]
-      rw [← he z, hzx, map_mul, he, ← mul_assoc, ← exp_add_of_commute (Commute.refl _).neg_left,
-        neg_add_cancel, exp_zero, one_mul]
+      simp only [f, hmul x z hzx, ← mul_assoc, hinv, one_mul]
     exact heq ▸ hb.le.trans (Real.le_coe_toNNReal _)
   have hm : exp (z : E) - exp (w : E) = (exp (x : E) - exp (y : E)) * ρ g := by
-    rw [← he, ← he, ← he, ← he, hzx, hwy, map_mul, map_mul, sub_mul]
+    rw [hmul x z hzx, hmul y w hwy, sub_mul]
   rw [dist_eq_norm, dist_eq_norm]
   simp only [← Submodule.norm_coe, Submodule.coe_sub]
   calc

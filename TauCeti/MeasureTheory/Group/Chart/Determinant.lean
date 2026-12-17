@@ -13,10 +13,11 @@ import TauCeti.Data.ENNReal.Pow
 /-!
 # Haar factors in a linear chart
 
-A contracting linear map and the group automorphism in a unimodular group have
-the same volume factor if the chart intertwines them. The inverse factor
-is the reciprocal determinant in the leaf entropy bound of Margulis and
-Tomanov (1994), Proposition 9.6.
+Assume that Haar measure is invariant under inversion. A continuous chart covers
+a neighborhood of the identity and controls translations near zero. If it
+intertwines a contracting linear map and a group automorphism, their volume
+factors agree. The inverse factor is the reciprocal determinant in the leaf
+entropy bound of Margulis and Tomanov (1994), Proposition 9.6.
 -/
 
 public section
@@ -57,7 +58,8 @@ private theorem image_measure_iterate (he : Function.Semiconj φ F D) (A : Set V
   | zero => simp
   | succ n ih =>
     have hi : φ '' (F^[n + 1] '' A) = D '' (φ '' (F^[n] '' A)) := by
-      rw [Function.iterate_succ', image_comp, ← image_comp, he.comp_eq, image_comp]
+      rw [Function.iterate_succ', image_comp]
+      exact he.set_image (F^[n] '' A)
     have hs := mulEquivHaarChar_smul_preimage m (X := D '' (φ '' (F^[n] '' A))) D
     rw [preimage_image_eq _ D.injective, ENNReal.smul_def, smul_eq_mul, ih] at hs
     rw [hi, ← hs, pow_succ', mul_assoc]
@@ -65,8 +67,10 @@ private theorem image_measure_iterate (he : Function.Semiconj φ F D) (A : Set V
 variable [FiniteDimensional ℝ V] [m.IsInvInvariant]
 
 include m in
-/-- If the chart intertwines an automorphism with a contracting linear map `F`,
-the Haar factor of the automorphism is `|det F|`. -/
+/-- Let `m` be a Haar measure invariant under inversion. Suppose the continuous
+chart `φ` covers a neighborhood of `1` and satisfies `ControlsTranslations` near `0`.
+If `φ` intertwines the contracting linear map `F` with the automorphism `D`,
+the Haar factor of `D` is `|det F|`. -/
 theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ 𝓝 1)
     (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
@@ -101,17 +105,25 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
       hc.measure_mul_le m hφ ha (ha.image hcont) hA hB
     have h₂ : m (φ '' A) * ν (F^[n] '' A) ≤ c * (m (φ '' (F^[n] '' A)) * ν A) :=
       hc.measure_mul_le m hφ (ha.image hcont) ha hB hA
-    rw [hμ, hν, mul_left_comm (m (φ '' A))] at h₁ h₂
-    simp only [← mul_assoc, ENNReal.mul_le_mul_iff_left hq hv,
-      ENNReal.mul_le_mul_iff_left hp hm] at h₁ h₂
-    exact ⟨h₁, h₂⟩
+    -- Both inequalities have the same positive finite factor m (φ '' A) * ν A.
+    have ha' : m (φ '' (F^[n] '' A)) * ν A = a ^ n * (m (φ '' A) * ν A) := by
+      rw [hμ, mul_assoc]
+    have hb' : m (φ '' A) * ν (F^[n] '' A) = b ^ n * (m (φ '' A) * ν A) := by
+      rw [hν, mul_left_comm]
+    rw [ha', hb', ← mul_assoc c] at h₁ h₂
+    have hpos := mul_ne_zero hp hq
+    have hfin := ENNReal.mul_ne_top hm hv
+    exact ⟨(ENNReal.mul_le_mul_iff_left hpos hfin).mp h₁,
+      (ENNReal.mul_le_mul_iff_left hpos hfin).mp h₂⟩
   have hc' : c ≠ ∞ := ENNReal.pow_ne_top ENNReal.coe_ne_top
   exact le_antisymm (ENNReal.le_of_forall_pow_le_mul_pow hc' (fun n ↦ (hp n).1))
     (ENNReal.le_of_forall_pow_le_mul_pow hc' (fun n ↦ (hp n).2))
 
 include m in
-/-- The inverse automorphism expands leaf volume by the reciprocal
-of the absolute determinant of the contracting map. -/
+/-- Let `m` be a Haar measure invariant under inversion. Suppose the continuous
+chart `φ` covers a neighborhood of `1` and satisfies `ControlsTranslations` near `0`.
+If `φ` intertwines the contracting linear map `F` with the automorphism `D`,
+the Haar factor of `D.symm` is the reciprocal of `|det F|`. -/
 theorem mulEquivHaarChar_symm_eq_inv_abs_det (hφ : Continuous φ) (ho : range φ ∈ 𝓝 1)
     (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
