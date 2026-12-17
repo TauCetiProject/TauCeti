@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.ChowlaSelberg
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Lattice
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Section
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
-import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass
+import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.SquareIdealRepresentative
 import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice.PeriodBasis
@@ -53,33 +53,6 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {ι : K →+* ℂ} {d : ℕ}
 
-/-- The lattice of `L` is `c ι(I)`. -/
-private def IsIdealLattice (ι : K →+* ℂ) (L : PeriodPair) (I : FractionalIdeal (𝓞 K)⁰ K)
-    (c : ℂ) : Prop := ∀ z, z ∈ L.lattice ↔ ∃ y ∈ I, c * ι y = z
-
-/-- A lattice stable under `ι(𝓞 K)`, for a non-real `ι`, is `c ι(I)` for a fractional ideal `I`. -/
-private theorem exists_isIdealLattice (hι : ¬ ComplexEmbedding.IsReal ι) {L : PeriodPair}
-    (hL : ∀ y : 𝓞 K, ∀ l ∈ L.lattice, ι y * l ∈ L.lattice) :
-    ∃ (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (c : ℂˣ), IsIdealLattice ι L I c := by
-  obtain ⟨I, c, hI⟩ := NumberFieldOrder.exists_lattice_smul_eq_image
-    (O := maximalNumberFieldOrder K) hι (L := L) (by
-      rintro _ ⟨x, hx, rfl⟩
-      exact Submodule.mem_leftOrder_iff.mpr fun l hl ↦ hL ⟨x, by simpa using hx⟩ l hl)
-  rw [lattice_smul, Submodule.map_coe] at hI
-  have hmem : ∀ z, z ∈ L.lattice ↔
-      ∃ y ∈ maximalOrderFractionalIdealEquiv K I, ((c⁻¹ : ℂˣ) : ℂ) * ι y = z := fun z ↦ by
-    have := Set.ext_iff.1 hI (c * z)
-    simp only [Set.mem_image, SetLike.mem_coe, LinearMap.mulLeft_apply,
-      mul_right_inj' c.ne_zero, exists_eq_right] at this
-    simp only [this, mem_maximalOrderFractionalIdealEquiv]
-    exact exists_congr fun _ ↦ and_congr_right' (by
-      rw [Units.val_inv_eq_inv_val, inv_mul_eq_iff_eq_mul₀ c.ne_zero])
-  have h0 : maximalOrderFractionalIdealEquiv K I ≠ 0 := fun h0 ↦ by
-    obtain ⟨y, hy, e⟩ := (hmem _).1 L.ω₁_mem_lattice
-    rw [h0, mem_zero_iff] at hy
-    exact L.ω₁_ne_zero (by rw [← e, hy, map_zero, mul_zero])
-  exact ⟨Units.mk0 _ h0, c⁻¹, hmem⟩
-
 /-- `c ι(J)` is the lattice of a CM lattice, for some `c`. -/
 private theorem exists_isCMLattice_isIdealLattice (hK : finrank ℚ K = 2)
     (hι : ¬ ComplexEmbedding.IsReal ι) {y₀ : 𝓞 K} (hy₀ : ι y₀ = cmOmega d)
@@ -94,7 +67,8 @@ private theorem exists_isCMLattice_isIdealLattice (hK : finrank ℚ K = 2)
     obtain ⟨y, hy, rfl⟩ := (hPmem l).1 hl
     refine (hPmem _).2 ⟨y₀ * y, ?_, by rw [map_mul, hy₀]⟩
     simpa [Algebra.smul_def] using (J : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.smul_mem y₀ hy
-  exact ⟨c • P, r, b₁, c, h, fun z ↦ by simp [lattice_smul, hPmem]⟩
+  exact ⟨c • P, r, b₁, c, h, isIdealLattice_iff.mpr fun z ↦ by
+    simp [lattice_smul, hPmem]⟩
 
 /-- If multiplying by `s ι(z)`, `z ∈ 𝔟`, maps `x ι(A)` into `y ι(B)`, then `s x = y ι(ξ)` with
 `ξ 𝔟 A ≤ B`. -/
@@ -103,6 +77,7 @@ private theorem exists_le_of_mul_mem {L M : PeriodPair} {A B 𝔟 : FractionalId
     (hM : IsIdealLattice ι M B y) (h : ∀ z ∈ 𝔟, ∀ l ∈ L.lattice, s * ι z * l ∈ M.lattice) :
     ∃ ξ : K, y * ι ξ = s * x ∧ spanSingleton (𝓞 K)⁰ ξ * 𝔟 * A ≤ B := by
   obtain ⟨z₀, hz₀, hz₀𝔟⟩ := exists_ne_zero_mem_isInteger h𝔟
+  rw [isIdealLattice_iff] at hL hM
   obtain ⟨α₀, -, e₀⟩ := (hL _).1 L.ω₁_mem_lattice
   obtain ⟨β₀, -, e⟩ := (hM _).1 (h _ hz₀𝔟 _ L.ω₁_mem_lattice)
   have hz : ι (algebraMap (𝓞 K) K z₀) ≠ 0 := by simpa using hz₀
@@ -138,8 +113,8 @@ private theorem conj_mul_mem (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ) (hσ : ∀ x,
     (hz : z ∈ 𝔟) {l : ℂ} (hl : l ∈ L'.lattice) : σ ((y : ℂ) / x) * ι z * l ∈ M'.lattice := by
   obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := (y : ℂ) / x * ι z) fun _ hw ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hw
-    obtain ⟨α, hα, rfl⟩ := (hL l).1 hl
-    refine (hM _).2 ⟨z * α, h (mul_mem_mul hz hα), ?_⟩
+    obtain ⟨α, hα, rfl⟩ := (isIdealLattice_iff.mp hL l).1 hl
+    refine (isIdealLattice_iff.mp hM _).2 ⟨z * α, h (mul_mem_mul hz hα), ?_⟩
     simp only [map_mul, smul_eq_mul]
     field_simp
   simpa [map_mul, hσ] using hC.conjugate_mul_mem hD hd hN σ hC' hD' hl
@@ -168,7 +143,8 @@ private theorem isIdealLattice_conj (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ) (hσ :
   rw [eq_inv_of_mul_eq_one_right hξη] at h₂
   rw [← hξ]
   rw [eq_of_le_of_le hξ0 h₁ h₂, mul_assoc] at hM'
-  exact fun z ↦ by simp [hM' z, mem_singleton_mul, mul_assoc]
+  refine isIdealLattice_iff.mpr fun z ↦ ?_
+  simp [isIdealLattice_iff.mp hM' z, mem_singleton_mul, mul_assoc]
 
 /-- The area of `c ι(I)` is `|c|² N(I) √|d_K| / 2`. -/
 private theorem IsIdealLattice.covolume_eq (hK : finrank ℚ K = 2)
@@ -179,7 +155,7 @@ private theorem IsIdealLattice.covolume_eq (hK : finrank ℚ K = 2)
   have hL : L.lattice = c • ((I : Submodule (𝓞 K) K).restrictScalars ℤ).map
       ι.toAddMonoidHom.toIntLinearMap := by
     ext z
-    simp [h z, Submodule.mem_smul_pointwise_iff_exists]
+    simp [isIdealLattice_iff.mp h z, Submodule.mem_smul_pointwise_iff_exists]
   have : IsTotallyComplex K := .of_finrank_le_two_of_not_isReal hK.le hι
   rw [← Units.val_mk0 hc, ← mixedEmbedding.covolume_smul_map_fractionalIdeal hK ι I,
     Units.val_mk0, ← hL]
@@ -233,6 +209,45 @@ private theorem not_isReal_and_mul_mem (hp : d.Prime)
     simpa [e, add_mul, mul_assoc] using
       add_mem (zsmul_mem hl m) (zsmul_mem (hM.isCMPoint.cmOmega_mul_mem hl) n)
 
+/-- Apply the class mean to a family of scaled ideal lattices indexed by a translate
+of the ideal classes. The norm product fixes the scale of the base lattice. -/
+private theorem covolume_mul_norm_sq_of_idealLattices [NeZero d]
+    (hD : discr K = -(d : ℤ)) (χ : DirichletCharacter ℂ d)
+    (hχ : ∀ s : ℂ, 1 < s.re → dedekindZeta K s = riemannZeta s * χ.LFunction s)
+    (hK : finrank ℚ K = 2) (hιr : ¬ ComplexEmbedding.IsReal ι)
+    {𝔠 : ClassGroup (𝓞 K) → (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    (h_class : ∀ C, ClassGroup.mk K (𝔠 C) = C) (h_prod : ∏ C, 𝔠 C = 1)
+    {L' : PeriodPair} {A' : (FractionalIdeal (𝓞 K)⁰ K)ˣ} {x' : ℂˣ}
+    (hL' : IsIdealLattice ι L' A' x') {M' : ClassGroup (𝓞 K) → PeriodPair}
+    {m : ClassGroup (𝓞 K) → ℂ} (hs : ∀ C, m C ≠ 0)
+    (hM'I : ∀ C, IsIdealLattice ι (M' C) ↑(𝔠 C * A') (m C * x')) {v : ℂ}
+    (hvp : ‖v‖ ^ (12 * Fintype.card (ClassGroup (𝓞 K))) =
+      ∏ C, ‖m C‖ ^ 12 * ‖(M' C).weierstrassCurve.Δ‖) :
+    ZLattice.covolume L'.lattice * ‖v‖ ^ 2 = π * Real.exp (Real.eulerMascheroniConstant -
+      (deriv χ.LFunction 1 / χ.LFunction 1).re) * (2 * π / √d) := by
+  have hcov (𝒞 : ClassGroup (𝓞 K)) : ZLattice.covolume (M' 𝒞).lattice =
+      ‖m 𝒞‖ ^ 2 * (absNorm (𝔠 𝒞 : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
+        ZLattice.covolume L'.lattice := by
+    rw [(hM'I 𝒞).covolume_eq hK hιr (mul_ne_zero (hs 𝒞) x'.ne_zero),
+      hL'.covolume_eq hK hιr x'.ne_zero, Units.val_mul, map_mul, norm_mul]
+    push_cast
+    ring
+  set e := Equiv.mulRight (ClassGroup.mk K A')⁻¹
+  have hre := congrArg Complex.re (chowlaSelberg_classMean_covolume ι d hD χ hχ (fun 𝒞 ↦ M' (e 𝒞))
+    fun 𝒞 ↦ have hc := mul_ne_zero (hs (e 𝒞)) x'.ne_zero
+      ⟨𝔠 (e 𝒞) * A', by simp [e, h_class], _, inv_ne_zero hc, by
+        ext; simp only [Set.mem_image, SetLike.mem_coe, isIdealLattice_iff.mp (hM'I (e 𝒞)) _,
+          exists_exists_and_eq_and, inv_mul_cancel_left₀ hc]⟩)
+  rw [Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re, Fintype.sum_equiv e _
+    (fun 𝒞 ↦ Real.log (ZLattice.covolume (M' 𝒞).lattice MeasureTheory.volume / π) +
+      Real.log ‖(M' 𝒞).weierstrassCurve.Δ‖ / 6) fun _ ↦ rfl] at hre
+  simp only [hcov] at hre
+  exact mul_sq_eq_of_mean (ZLattice.covolume_pos _ _) (norm_nonneg _)
+    (div_pos (by positivity) (Real.sqrt_pos.2 (by exact_mod_cast NeZero.pos d)))
+    (fun 𝒞 ↦ norm_ne_zero_iff.2 (hs 𝒞)) (fun 𝒞 ↦ by simp)
+    (fun 𝒞 ↦ norm_ne_zero_iff.2 (M' 𝒞).weierstrassCurve_Δ_ne_zero)
+    (by simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]) hvp hre
+
 /-- **One scale for the conjugates of a CM lattice.** Let `d ≡ 7 (mod 8)` be prime, `K` quadratic
 of discriminant `-d` with `ι(𝓞 K) = ℤ + ℤ ω`, `χ` the character with `ζ_K = ζ · L(·, χ)` and
 `(L, t, a₁)` a CM lattice. There is `u` with `area(Λ_{L'}) |σ u|² = π exp(γ - Re (L'/L)(1, χ)) ·
@@ -267,13 +282,6 @@ theorem exists_covolume_mul_norm_sq_eq [NeZero d] (hp : d.Prime)
     obtain ⟨B', y', hB'⟩ := exists_isIdealLattice hιr (hst (hM' 𝒞))
     exact isIdealLattice_conj hd σ hσ hC (hM 𝒞) hC'.isNormalizedPointed
       (hM' 𝒞).isNormalizedPointed hL (hMI 𝒞) hL' hB'
-  have hcov (𝒞 : ClassGroup (𝓞 K)) : ZLattice.covolume (M' 𝒞).lattice =
-      ‖σ ((y 𝒞 : ℂ) / x)‖ ^ 2 * (absNorm (𝔠 𝒞 : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
-        ZLattice.covolume L'.lattice := by
-    rw [(hM'I 𝒞).covolume_eq hK hιr (mul_ne_zero (hs 𝒞) x'.ne_zero),
-      hL'.covolume_eq hK hιr x'.ne_zero, Units.val_mul, map_mul, norm_mul]
-    push_cast
-    ring
   have hvp : ‖σ u‖ ^ (12 * Fintype.card (ClassGroup (𝓞 K))) =
       ∏ 𝒞, ‖σ ((y 𝒞 : ℂ) / x)‖ ^ 12 * ‖(M' 𝒞).weierstrassCurve.Δ‖ := by
     rw [← norm_pow, ← map_pow, hu, map_prod, norm_prod]
@@ -281,20 +289,6 @@ theorem exists_covolume_mul_norm_sq_eq [NeZero d] (hp : d.Prime)
     rw [(hM' 𝒞).isNormalizedPointed.weierstrassCurve_Δ,
       (hM 𝒞).isNormalizedPointed.weierstrassCurve_Δ]
     simp [map_ofNat]
-  set e := Equiv.mulRight (ClassGroup.mk K A')⁻¹
-  have hre := congrArg Complex.re (chowlaSelberg_classMean_covolume ι d hD χ hχ (fun 𝒞 ↦ M' (e 𝒞))
-    fun 𝒞 ↦ have hc := mul_ne_zero (hs (e 𝒞)) x'.ne_zero
-      ⟨𝔠 (e 𝒞) * A', by simp [e, h_class], _, inv_ne_zero hc, by
-        ext; simp only [Set.mem_image, SetLike.mem_coe, hM'I (e 𝒞) _, exists_exists_and_eq_and,
-          inv_mul_cancel_left₀ hc]⟩)
-  rw [Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re, Fintype.sum_equiv e _
-    (fun 𝒞 ↦ Real.log (ZLattice.covolume (M' 𝒞).lattice MeasureTheory.volume / π) +
-      Real.log ‖(M' 𝒞).weierstrassCurve.Δ‖ / 6) fun _ ↦ rfl] at hre
-  simp only [hcov] at hre
-  exact mul_sq_eq_of_mean (ZLattice.covolume_pos _ _) (norm_nonneg _)
-    (div_pos (by positivity) (Real.sqrt_pos.2 (by exact_mod_cast hp.pos)))
-    (fun 𝒞 ↦ norm_ne_zero_iff.2 (hs 𝒞)) (fun 𝒞 ↦ by simp)
-    (fun 𝒞 ↦ norm_ne_zero_iff.2 (M' 𝒞).weierstrassCurve_Δ_ne_zero)
-    (by simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]) hvp hre
+  exact covolume_mul_norm_sq_of_idealLattices hD χ hχ hK hιr h_class h_prod hL' hs hM'I hvp
 
 end TauCeti.NumberField

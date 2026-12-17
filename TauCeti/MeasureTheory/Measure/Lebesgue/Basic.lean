@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
 # Lebesgue measure of intervals and centered interval differences
@@ -47,6 +48,8 @@ For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a,
 null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
 For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of length
 `2 min |t| (b - a)`, and on a null set if `b ≤ a` (`TauCeti.volume_Ioo_sub_sub_symmDiff_Ioo`).
+The rays `(-∞, a]` and `(-∞, b]` differ on a set of length `|b - a|`
+(`TauCeti.volume_Iic_symmDiff_Iic`).
 Multiplication by `c > 0` sends Lebesgue measure on the ray `[a, ∞)` to `c⁻¹` times Lebesgue
 measure on the ray `[a c, ∞)` (`TauCeti.map_volume_restrict_Ici_mul_right`).
 
@@ -220,6 +223,11 @@ theorem volume_Ioo_sub_sub_symmDiff_Ioo (a b t : ℝ) :
     hdiff nullMeasurableSet_Ioo (by rw [Real.volume_Ioo]; ring_nf) hinter,
     hdiff nullMeasurableSet_Ioo Real.volume_Ioo (by rw [inter_comm, hinter]),
     ← ENNReal.ofReal_add (by positivity) (by positivity), two_mul]
+
+/-- The rays `(-∞, a]` and `(-∞, b]` differ on a set of length `|b - a|`. -/
+theorem volume_Iic_symmDiff_Iic (a b : ℝ) :
+    volume (Iic a ∆ Iic b) = ENNReal.ofReal |b - a| := by
+  rw [Iic_symmDiff_Iic, Real.volume_uIoc]
 
 open Metric in
 /-- If `ℓ, ℓ' ≤ r`, then a rectangle in `ℝ × ℝ` with sides of lengths at least `ℓ` and `ℓ'` meets
