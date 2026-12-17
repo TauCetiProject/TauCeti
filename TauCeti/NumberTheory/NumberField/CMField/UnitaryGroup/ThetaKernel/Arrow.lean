@@ -16,13 +16,15 @@ Let `Θ = (ω, θ)` be a theta kernel for hermitian spaces `S` and `T`, with the
 datum `φ` is an *arrow* from `e` to `e'` if every form `y` of type `e` on `S` has rapid decay and
 `L_φ y` is (the function of) a form of type `e'` on `T`. The lift by an arrow is then a linear map
 from forms of type `e` to forms of type `e'`, and the transposition and adjointness of theta lifts
-hold for forms of a type.
+hold for forms of a type. On a subspace of arrows, the lift is bilinear in the datum and the form.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow`: `φ` is an arrow from `e` to `e'`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.formLift`: the lift `y ↦ L_φ y` by an arrow,
   as a linear map between spaces of forms of a type.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.formLiftLinear`: on a subspace `M` of arrows,
+  the bilinear map `(φ, y) ↦ L_φ y` from `M` and forms of type `e` to forms of type `e'`.
 
 ## Main results
 
@@ -30,6 +32,9 @@ hold for forms of a type.
   `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.toRepresentation_formLift`: over
   `Γ_S \ G(s)`, `ω (k, k') φ` is an arrow for finite points `k`, `k'`, and right translation of
   `L_φ y` by `k'` is `L_{ω (k, k') φ}` of the right translate of `y` by `k`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.toRepresentation_formLift_of_eq_smul`:
+  if `ω (k, k') φ = c • φ`, right translation of `L_φ y` by `k'` gives `c` times the lift by `φ`
+  of the right translate of `y` by `k`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.integral_mul_formLift_swap`: if `φ` is also
   an arrow from `ε'` to `ε` for the kernel with the groups exchanged, `∫ z · L_φ y = ∫ y · L^t_φ z`
   for forms `y` of type `e` and `z` of type `ε'`.
