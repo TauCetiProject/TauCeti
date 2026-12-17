@@ -73,14 +73,6 @@ theorem hasProd_coloredEulerSeries (b : ℕ → ℕ) :
       (coloredEulerSeries b) :=
   Nat.Partition.hasProd_genFun fun m l => Nat.multichoose (b m) l
 
-/-- Mapping the native colored-partition series to `ℤ` maps each coefficient by the natural
-cast. -/
-@[simp]
-theorem coeff_map_coloredEulerSeries (b : ℕ → ℕ) (n : ℕ) :
-    PowerSeries.coeff (R := ℤ) n ((coloredEulerSeries b).map (Nat.castRingHom ℤ)) =
-      (PowerSeries.coeff (R := ℕ) n (coloredEulerSeries b) : ℤ) := by
-  simp
-
 /-- The positive-weight multichoose series is the corresponding expanded inverse Euler factor. -/
 theorem one_add_tsum_eq_coloredEulerFactor (d m : ℕ) (hm : m ≠ 0) :
     1 + ∑' j, (Nat.multichoose d (j + 1) : ℤ) •
