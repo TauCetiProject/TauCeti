@@ -200,8 +200,7 @@ theorem shift_def (s t : ℤ) :
 @[simp]
 theorem shift_algebraMap (s t : ℤ) (P : MvPolynomial (Fin 2) K) :
     shift s t (algebraMap _ (RatFunc₂ K) P) = algebraMap _ (RatFunc₂ K) (polyShift s t P) := by
-  rw [shift_def, IsFractionRing.coe_liftAlgHom, IsFractionRing.lift_algebraMap,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
+  simp [shift_def, IsFractionRing.liftAlgHom_apply]
 
 /-- Shifts of rational functions compose additively. -/
 @[simp]
@@ -232,7 +231,12 @@ theorem shift_zero_natCast_of_shift_eq {r : RatFunc₂ K} (hr : shift 0 1 r = r)
     shift 0 i r = r := by
   induction i with
   | zero => exact shift_zero_zero r
-  | succ i ih => rw [Nat.cast_succ, add_comm, ← zero_add (0 : ℤ), ← shift_shift, ih, hr]
+  | succ i ih =>
+    -- Shift by `i`, then by `1`.
+    have h := shift_shift (K := K) 0 1 0 i r
+    rw [ih, hr, add_zero, add_comm (1 : ℤ)] at h
+    rw [Nat.cast_succ]
+    exact h.symm
 
 /-- If `f / g` is fixed by `k ↦ k + 1`, then `f(a, b + i) g(a, b) = f(a, b) g(a, b + i)` for every
 `i : ℕ`. -/
