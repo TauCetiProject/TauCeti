@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Marking
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
 import TauCeti.Algebra.Module.Torsion.Basic
@@ -25,6 +26,17 @@ frame of the `N`-torsion of the complex Tate curve for every positive `N`.
 * `UpperHalfPlane.weilPairing_complexTateTorsionFrame_standard` gives the value `ζ_N`
   of the algebraic Weil pairing on this ordered frame. Thus sending the pairing value
   to the second point gives the canonical multiplicative marking.
+* `UpperHalfPlane.coe_complexTateTorsionFrame_eq_zpow_mul_zpow` gives the multiplicative
+  representative `(q^(1/N))^c ζ_N^d` of the row `(c, d)`.
+* `UpperHalfPlane.weilPairing_complexTateTorsionFrame_intCast` computes the pairing of
+  any two integer rows `(a, b)` and `(c, d)` as `ζ_N^(ad - bc)`.
+* `UpperHalfPlane.isPrimitiveRoot_weilPairing_complexTateTorsionFrame` shows that this value
+  is primitive when the determinant is coprime to `N`, so it defines a multiplicative marking
+  by `IsPrimitiveRoot.weilPairingMarking`.
+* `UpperHalfPlane.weilPairing_complexTateTorsionFrame_of_det_eq_one` identifies the pairing
+  with `ζ_N` in `μ_N` for a classical change of frame of determinant one.
+* `UpperHalfPlane.weilPairingMarking_complexTateTorsionFrame_apply_of_det_eq_one` shows that
+  the resulting marking sends `ζ_N` to the point represented by `(q^(1/N))^c ζ_N^d`.
 
 ## References
 
@@ -78,6 +90,21 @@ theorem coe_complexTateTorsionFrame_intCast (a b : ℤ) :
     PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, periodPair_ω₁,
     periodPair_ω₂, mul_one] using (PointedWeierstrassCurve.mk.inj h).2
 
+/-- In multiplicative coordinates the row `(c, d)` represents `(q^(1/N))^c ζ_N^d`,
+with the root of `q` fixed by `τ`. -/
+theorem coe_complexTateTorsionFrame_eq_zpow_mul_zpow (c d : ℤ) :
+    (τ.complexTateTorsionFrame hq N ![c, d] : (complexTateCurve q).toAffine.Point) =
+      τ.complexTateUniformization hq
+        (.ofMul ↑(Units.mk0 (cexp (2 * π * I * τ / N)) (exp_ne_zero _) ^ c *
+          Units.mk0 (cexp (2 * π * I / N)) (exp_ne_zero _) ^ d)) := by
+  rw [coe_complexTateTorsionFrame_intCast]
+  congr 3
+  apply Units.ext
+  simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0, ← exp_intCast_mul,
+    ← exp_add]
+  congr 1
+  ring
+
 /-- The first frame point is the chosen `N`th root of `q` in multiplicative coordinates. -/
 @[simp]
 theorem coe_complexTateTorsionFrame_one_zero :
@@ -129,5 +156,56 @@ theorem weilPairing_complexTateTorsionFrame_standard_swap :
         ℂˣ) : ℂ) =
       (cexp (2 * π * I / N))⁻¹ := by
   rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair_standard_swap]
+
+/-- The pairing of two rows is `ζ_N` raised to their determinant. In particular a classical
+change of frame of determinant one preserves the value `ζ_N`. -/
+theorem weilPairing_complexTateTorsionFrame_intCast (a b c d : ℤ) :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    (((weilPairing (complexTateCurve q) N (NeZero.ne _)
+      (τ.complexTateTorsionFrame hq N ![a, b])
+      (τ.complexTateTorsionFrame hq N ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ^ (a * d - b * c) := by
+  rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair, ← exp_intCast_mul]
+  push_cast
+  congr 1
+  ring
+
+variable (a b c d : ℤ)
+
+/-- Rows of determinant coprime to `N` have a primitive `N`-th root as their pairing. -/
+theorem isPrimitiveRoot_weilPairing_complexTateTorsionFrame
+    (h : IsCoprime (a * d - b * c) (N : ℤ)) :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    IsPrimitiveRoot (((weilPairing (complexTateCurve q) N (NeZero.ne _)
+      (τ.complexTateTorsionFrame hq N ![a, b])
+      (τ.complexTateTorsionFrame hq N ![c, d])).toMul : ℂˣ) : ℂ) N := by
+  rw [weilPairing_complexTateTorsionFrame_intCast]
+  exact (isPrimitiveRoot_exp N (NeZero.ne _)).zpow_of_gcd_eq_one _
+    (Int.isCoprime_iff_gcd_eq_one.mp h)
+
+variable (hdet : a * d - b * c = 1)
+
+include hdet in
+/-- A change of frame of determinant one preserves the distinguished element `ζ_N` of `μ_N`. -/
+theorem weilPairing_complexTateTorsionFrame_of_det_eq_one :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    weilPairing (complexTateCurve q) N (NeZero.ne _)
+      (τ.complexTateTorsionFrame hq N ![a, b]) (τ.complexTateTorsionFrame hq N ![c, d]) =
+        .ofMul (isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity := by
+  refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
+  rw [toMul_ofMul, IsPrimitiveRoot.val_toRootsOfUnity_coe,
+    weilPairing_complexTateTorsionFrame_intCast, hdet, zpow_one]
+
+/-- For a classical change of frame of determinant one, the multiplicative marking sends
+`ζ_N = exp(2π i / N)` to the point with coordinates `(c, d)`. -/
+@[simp]
+theorem weilPairingMarking_complexTateTorsionFrame_apply_of_det_eq_one :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    (τ.isPrimitiveRoot_weilPairing_complexTateTorsionFrame hq N a b c d
+      (by rw [hdet]; exact isCoprime_one_left)).weilPairingMarking
+        (.ofMul (isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity) =
+      τ.complexTateTorsionFrame hq N ![c, d] := by
+  simp only [← τ.weilPairing_complexTateTorsionFrame_of_det_eq_one hq N a b c d hdet,
+    IsPrimitiveRoot.weilPairingMarking_apply_weilPairing]
 
 end UpperHalfPlane
