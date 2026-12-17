@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.IndependentSeries.LevyOttaviani
-import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.Quantile.Median
 
 /-!
@@ -71,19 +71,16 @@ private theorem inv_two_le_measureReal_partialSum_sub_nonneg (hind : iIndepFun X
     {k n : ℕ} (hk : k ≤ n) :
     2⁻¹ ≤ μ.real {ω | 0 ≤ partialSum X n ω - partialSum X k ω} := by
   have := hind.isProbabilityMeasure
-  -- Negating every summand preserves the joint law, hence the law of the increment.
-  have hid := IdentDistrib.pi hs (hind.comp (fun _ x ↦ -x) fun _ ↦ measurable_neg) hind
-  have hmeas : Measurable fun z : ℕ → ℝ ↦ ∑ i ∈ Finset.Ico k n, z i := by fun_prop
-  have hT : IdentDistrib (fun ω ↦ -∑ i ∈ Finset.Ico k n, X i ω)
-      (fun ω ↦ ∑ i ∈ Finset.Ico k n, X i ω) μ μ := by
-    simpa only [Function.comp_def, Finset.sum_neg_distrib] using hid.comp hmeas
   have hTm : Measurable fun ω ↦ ∑ i ∈ Finset.Ico k n, X i ω := by fun_prop
   have : (μ.map fun ω ↦ ∑ i ∈ Finset.Ico k n, X i ω).IsNegInvariant :=
-    ⟨by rw [Measure.neg, Measure.map_map measurable_neg hTm]; exact hT.map_eq⟩
+    hind.isNegInvariant_map_sum _ (fun i _ ↦ (hX i).aemeasurable) fun i _ ↦
+      ⟨by rw [Measure.neg_def, Measure.map_map measurable_neg (hX i)]; exact (hs i).map_eq⟩
   have h := (Measure.isMedian_iff.1 (Measure.isMedian_zero
     (μ := μ.map fun ω ↦ ∑ i ∈ Finset.Ico k n, X i ω))).2
   rw [map_measureReal_apply hTm measurableSet_Ici] at h
-  simpa only [partialSum_sub_partialSum X hk, Set.preimage, Set.mem_Ici] using h
+  convert h using 2
+  ext ω
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Ici, partialSum_sub_partialSum X hk]
 
 end TauCeti.Probability
 

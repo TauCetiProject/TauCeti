@@ -23,6 +23,8 @@ changes leave unchanged. When the joint law of random scalars `rᵢ` has this in
 
 * `ProbabilityTheory.iIndepFun.map_units_smul_eq`: the joint law of independent random
   variables is invariant under sign changes at coordinates with symmetric laws.
+* `ProbabilityTheory.iIndepFun.isNegInvariant_map_sum`: a finite sum of independent random
+  variables with laws invariant under negation has a law invariant under negation.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne`:
   sign changes preserve the norm of an independent vector sum when all but one law is
   invariant under negation.
@@ -64,6 +66,32 @@ theorem _root_.ProbabilityTheory.iIndepFun.map_units_smul_eq [Finite ι] {E : Ty
     simpa [h, Function.comp_def] using
       ((AEMeasurable.map_map_of_aemeasurable measurable_neg.aemeasurable (hr i)).symm.trans
         (Measure.map_neg_eq_self _))
+
+/-- A finite sum of independent random variables whose laws are invariant under negation has a
+law invariant under negation. -/
+theorem _root_.ProbabilityTheory.iIndepFun.isNegInvariant_map_sum {E : Type*} [AddCommGroup E]
+    [MeasurableSpace E] [MeasurableNeg E] [MeasurableAdd₂ E] {μ : Measure Ω} {X : ι → Ω → E}
+    (hind : iIndepFun X μ) (s : Finset ι) (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
+    (hsymm : ∀ i ∈ s, (μ.map (X i)).IsNegInvariant) :
+    (μ.map fun ω ↦ ∑ i ∈ s, X i ω).IsNegInvariant := by
+  -- Negating every summand preserves the joint law of `X i`, `i ∈ s`, hence the law of the sum.
+  have hJ : AEMeasurable (fun ω (i : s) ↦ X i ω) μ := AEMeasurable.of_eval fun i ↦ hX _ i.property
+  have hF : Measurable fun z : s → E ↦ ∑ i, z i :=
+    Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
+  have hneg := (hind.precomp Subtype.val_injective).map_units_smul_eq (fun i ↦ hX _ i.property)
+    (ε := fun _ ↦ -1) fun i _ ↦ hsymm _ i.property
+  simp only [Units.neg_smul, one_smul] at hneg
+  have hJneg : AEMeasurable (fun ω (i : s) ↦ -X i ω) μ :=
+    AEMeasurable.of_eval fun i ↦ (hX _ i.property).neg
+  have hsum : (fun ω ↦ ∑ i ∈ s, X i ω) = fun ω ↦ ∑ i : s, X i ω :=
+    funext fun ω ↦ (Finset.sum_coe_sort s fun i ↦ X i ω).symm
+  constructor
+  rw [Measure.neg_def, AEMeasurable.map_map_of_aemeasurable measurable_neg.aemeasurable
+    (Finset.aemeasurable_fun_sum s hX), hsum]
+  have h₁ := AEMeasurable.map_map_of_aemeasurable hF.aemeasurable hJneg
+  have h₂ := AEMeasurable.map_map_of_aemeasurable hF.aemeasurable hJ
+  rw [hneg, h₂] at h₁
+  simpa only [Function.comp_def, Finset.sum_neg_distrib] using h₁.symm
 
 section VectorSum
 

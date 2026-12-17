@@ -99,9 +99,8 @@ and `n : ℕ`. For `1 ≤ k ≤ n`, let `Y k` be a real random variable determin
 `c ≤ P(B k)`. If `b < Y k` and `B k` together force the event `T`, then
 `c * P(∃ k ∈ [1, n], b < Y k) ≤ P(T)`.
 
-The proof splits the left event at the first time `k` with `b < Y k`; that this time is `k` is
-independent of `B k`. This is the common skeleton of the Lévy–Ottaviani inequality and of Lévy's
-inequality for symmetric summands. -/
+This is the common skeleton of the Lévy–Ottaviani inequality and of Lévy's inequality for
+symmetric summands. -/
 theorem mul_measureReal_exists_lt_le {β : Type*} [MeasurableSpace β] {X : ℕ → Ω → β}
     (hind : iIndepFun X μ) (hX : ∀ i, Measurable (X i)) {n : ℕ} {Y : ℕ → Ω → ℝ}
     {B : ℕ → Set Ω} {T : Set Ω} {b c : ℝ}
