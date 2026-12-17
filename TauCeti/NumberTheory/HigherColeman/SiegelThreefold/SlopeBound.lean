@@ -91,8 +91,7 @@ unless `p² = 1`.
   `TauCeti.SiegelThreefold.plusCompatibleStrata_bundleWeight_zero_neg_two`,
   `TauCeti.SiegelThreefold.minusCompatibleStrata_bundleWeight_zero_neg_two`: the compatible strata
   of the four weights `κ_r(0, -2)` are those of lengths `r` and `3 - r`.
-* `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_flip_iff`: when a cocharacter is dominant, and
-  `TauCeti.SiegelThreefold.klingenSlope_le_of_rootConeLE`,
+* `TauCeti.SiegelThreefold.klingenSlope_le_of_rootConeLE`,
   `TauCeti.SiegelThreefold.siegelSlope_le_of_rootConeLE`: the slopes along `t₁` and `t₂` are
   monotone for cone dominance.
 * `TauCeti.SiegelThreefold.siegelSlope_inv_kostantRep_mul_shortReflection_smul_add_weylVector`,
@@ -268,30 +267,6 @@ theorem minusCompatibleStrata_bundleWeight_zero_neg_two (m : ℤ) (r : Fin 4) :
     (fun _ hv ↦ length_le_length_shortReflection hv), ← stratumBundleWeight_kostantRep,
     serreDualWeight_stratumBundleWeight_kostantRep, stratumBundleWeight_kostantRep]
   simpa using plusCompatibleStrata_bundleWeight_zero_neg_two (-m + 2) r.rev
-
-/-! ### Pairings with cocharacters -/
-
-/-- **The pairing in coordinates**: the pairing of the weight `a ⊗ (u, m)` with the coweight
-`b ⊗ (e, s)` is `ab (u₁e₁ + u₂e₂ + ms)`. -/
-theorem toLinearMap_tmul_tmul (a b : ℚ) (x : (ULift.{0} (Fin 2) →₀ ℤ) × ℤ)
-    (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
-    rootPairing.toLinearMap (a ⊗ₜ[ℤ] x) (b ⊗ₜ[ℤ] t) =
-      a * b * (x.1 ⟨0⟩ * t.1 ⟨0⟩ + x.1 ⟨1⟩ * t.1 ⟨1⟩ + x.2 * t.2 : ℤ) := by
-  rw [baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul, gspRootDatum_toLinearMap_apply,
-    SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _,
-    ← Equiv.ulift.symm.sum_comp, Fin.sum_univ_two]
-  simp
-
-/-- **Dominance of coweights for `TauCeti.SiegelThreefold.base`**: for `a > 0`, the coweight
-`a ⊗ (e, s)` is dominant exactly when `e₂ ≤ e₁` and `2e₁ ≤ s`. -/
-theorem tmul_mem_dominantChamber_flip_iff {a : ℚ} (ha : 0 < a) (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
-    a ⊗ₜ[ℤ] t ∈ dominantChamber rootPairing.flip base.flip ↔
-      t.1 ⟨1⟩ ≤ t.1 ⟨0⟩ ∧ 2 * t.1 ⟨0⟩ ≤ t.2 := by
-  simp only [mem_dominantChamber, Base.flip_support, mem_base_support, forall_eq_or_imp, forall_eq,
-    coroot', flip_toLinearMap, flip_coroot, LinearMap.flip_apply, baseChange_root,
-    toLinearMap_tmul_tmul, gspRootDatum_root_difference, gspRootDatum_root_negativeLong, one_mul,
-    mul_nonneg_iff_of_pos_left ha, Int.cast_nonneg_iff]
-  simp
 
 /-! ### The cocharacters `t₁` and `t₂` -/
 
@@ -689,8 +664,9 @@ theorem inv_kostantRep_mul_shortReflection_smul_five_three (r : Fin 4) :
   constructor <;> congr 2 <;> fin_cases r <;> ext i <;> try fin_cases i
   all_goals simp
 
-/-- **The shifted slope condition at `κ = (5, 3; -8)`** is `s < 1`: the shifted bounds are
-`0, 1, 1, 5`, so the slope `0` is admitted and the slope `1` is not. -/
+/-- **The shifted slope condition at `κ = (5, 3; -8)`** is `s < 1`. The stratum of length `0`, with
+shifted bound `0`, is compatible with `κ` and so excluded; the other strata have the shifted bounds
+`1, 1, 5`. So the slope `0` is admitted and the slope `1` is not. -/
 theorem forall_add_three_lt_siegelSlope_five_three (s : ℚ) :
     (∀ w : rootPairing.weylGroup,
         (weylCoxeterSystem rootPairing base).IsMinimalCosetRep leviSet w⁻¹ →
@@ -703,7 +679,9 @@ theorem forall_add_three_lt_siegelSlope_five_three (s : ℚ) :
   rw [forall_add_three_lt_siegelSlope_iff (by norm_num) (by norm_num)]
   norm_num
 
-/-- **The slope condition from the bounds `A_w` at `κ = (5, 3; -8)`** is `s < 4`. -/
+/-- **The slope condition from the bounds `A_w` at `κ = (5, 3; -8)`** is `s < 4`: the stratum of
+length `0`, with bound `3`, is compatible with `κ` and so excluded, and the other strata have the
+bounds `4, 4, 8`. -/
 theorem forall_lt_siegelSlope_five_three (s : ℚ) :
     (∀ w : rootPairing.weylGroup,
         (weylCoxeterSystem rootPairing base).IsMinimalCosetRep leviSet w⁻¹ →
