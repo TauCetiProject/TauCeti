@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import TauCeti.Analysis.Distribution.TestFunction.Transport.Lp
 public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+public import TauCeti.MeasureTheory.Function.Lp.PointReflection
 
 /-!
 # The weighted spaces in the reversed coordinate and at a degenerate end at `-∞`
@@ -72,21 +72,11 @@ local notation:max "𝓡" => ContinuousLinearEquiv.transportTestFunction (V := (
 
 namespace DegenerateEndWeight
 
-private theorem lineDerivOp_reflect (ξ : 𝓓ℝ) : ∂_{(1 : ℝ)} (𝓡 ξ) = -𝓡 (∂_{(1 : ℝ)} ξ) := by
-  rw [ContinuousLinearEquiv.lineDerivOp_transportTestFunction, ContinuousLinearEquiv.symm_neg,
-    ContinuousLinearEquiv.neg_apply, lineDerivOp_left_neg, map_neg]
-
 variable (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
-variable (E) in
-private def reflectLp : Lp E q (volume : Measure ℝ) ≃ₗᵢ[ℝ] Lp E q (volume : Measure ℝ) :=
-  Lp.compMeasurePreservingₗᵢEquiv ℝ (Measure.measurePreserving_neg volume)
-    (Measure.measurePreserving_neg volume) (.of_forall fun s ↦ neg_neg s)
-
-private theorem ambientToLp_reflect (ξ : 𝓓ℝ) : toLpℝ q (𝓡 ξ) = reflectLp E q (toLpℝ q ξ) :=
+private theorem ambientToLp_reflect (ξ : 𝓓ℝ) : toLpℝ q (𝓡 ξ) = Measure.negLp volume q (toLpℝ q ξ) :=
   (ContinuousLinearEquiv.ambientToLp_transportTestFunction _ _
-    (Measure.measurePreserving_neg volume) ξ).trans
-    (Lp.compMeasurePreservingₗᵢEquiv_apply ℝ _ _ _ _).symm
+    (Measure.measurePreserving_neg volume) ξ).trans (Measure.negLp_apply _ _ _).symm
 
 variable (w : DegenerateEndWeight E)
 
@@ -144,14 +134,14 @@ private def reflectSobolevAmbient :
     PiLp 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) ≃ₗᵢ[ℝ]
       PiLp 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) :=
   LinearIsometryEquiv.piLpCongrRight 1
-    ![reflectLp E q, (reflectLp E q).trans (LinearIsometryEquiv.neg ℝ),
-      (reflectLp E q).trans (LinearIsometryEquiv.neg ℝ)]
+    ![Measure.negLp volume q, (Measure.negLp volume q).trans (LinearIsometryEquiv.neg ℝ),
+      (Measure.negLp volume q).trans (LinearIsometryEquiv.neg ℝ)]
 
 /-- The reflection of the `ℓ¹` sum of two copies of `L^q(ℝ, E)`, componentwise. -/
 private def reflectLpAmbient :
     PiLp 1 (fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) ≃ₗᵢ[ℝ]
       PiLp 1 (fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) :=
-  LinearIsometryEquiv.piLpCongrRight 1 fun _ ↦ reflectLp E q
+  LinearIsometryEquiv.piLpCongrRight 1 fun _ ↦ Measure.negLp volume q
 
 private theorem reflectSobolevAmbient_weightedSobolevEmbedding (ξ : 𝓓ℝ) :
     reflectSobolevAmbient q (w.weightedSobolevEmbedding q ξ) =
@@ -260,19 +250,23 @@ theorem reflectWeightedLp_symm_toWeightedLp (η : 𝓓ℝ) :
     (w.reflectWeightedLp q).symm (w.reflect.toWeightedLp q η) = w.toWeightedLp q (𝓡 η) := by
   rw [LinearIsometryEquiv.symm_apply_eq, reflectWeightedLp_toWeightedLp, reflect_reflect_apply]
 
-/-- The reflected weight data varies slowly with the same constant as `w`. -/
-private theorem reflect_bounds {K : ℝ}
-    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
-    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) :
-    (∀ s, |deriv (fun s ↦ √(w.reflect.weight s)) s| ≤ K * √(w.reflect.weight s)) ∧
-      ∀ s, w.reflect.weight s * ‖deriv w.reflect.proj s‖ ≤ K * √(w.reflect.weight s) := by
-  refine ⟨fun s ↦ ?_, fun s ↦ ?_⟩
-  · simpa only [reflect_weight, deriv_comp_neg (f := fun s : ℝ ↦ √(w.weight s)), abs_neg]
-      using hρ (-s)
-  · have h : deriv w.reflect.proj s = -deriv w.proj (-s) := by
-      rw [show w.reflect.proj = fun s ↦ w.proj (-s) from funext w.reflect_proj]
-      exact deriv_comp_neg (f := w.proj) (x := s)
-    simpa only [reflect_weight, h, norm_neg] using hP (-s)
+/-- If the square root of the weight of `w` varies slowly with constant `K`, so does that of the
+reflected weight data: `|(√σ)'| ≤ K √σ` is preserved by `s ↦ -s`. -/
+theorem abs_deriv_sqrt_reflect_weight_le {K : ℝ}
+    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s)) (s : ℝ) :
+    |deriv (fun s ↦ √(w.reflect.weight s)) s| ≤ K * √(w.reflect.weight s) := by
+  simpa only [reflect_weight, deriv_comp_neg (f := fun s : ℝ ↦ √(w.weight s)), abs_neg]
+    using hρ (-s)
+
+/-- If the operators of `w` vary slowly relative to its weight with constant `K`, so do those of
+the reflected weight data: `σ ‖P'‖ ≤ K √σ` is preserved by `s ↦ -s`. -/
+theorem reflect_weight_mul_norm_deriv_proj_le {K : ℝ}
+    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (s : ℝ) :
+    w.reflect.weight s * ‖deriv w.reflect.proj s‖ ≤ K * √(w.reflect.weight s) := by
+  have h : deriv w.reflect.proj s = -deriv w.proj (-s) := by
+    rw [show w.reflect.proj = fun s ↦ w.proj (-s) from funext w.reflect_proj]
+    exact deriv_comp_neg (f := w.proj) (x := s)
+  simpa only [reflect_weight, h, norm_neg] using hP (-s)
 
 variable [CompleteSpace E]
 
@@ -285,15 +279,16 @@ theorem derivCLM_reflectWeightedSobolev {K : ℝ}
     (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q) :
     w.reflect.derivCLM q (w.reflectWeightedSobolev q x) =
       -w.reflectWeightedLp q (w.derivCLM q x) := by
-  obtain ⟨hρ', hP'⟩ := reflect_bounds w hρ hP
+  have hρ' := w.abs_deriv_sqrt_reflect_weight_le hρ
+  have hP' := w.reflect_weight_mul_norm_deriv_proj_le hP
   refine (w.denseRange_toWeightedSobolev q).induction_on (p := fun x ↦
     w.reflect.derivCLM q (w.reflectWeightedSobolev q x) = -w.reflectWeightedLp q (w.derivCLM q x))
     x (isClosed_eq
     ((w.reflect.derivCLM q).continuous.comp (w.reflectWeightedSobolev q).continuous)
     ((w.reflectWeightedLp q).continuous.comp (w.derivCLM q).continuous).neg) fun ξ ↦ ?_
   rw [reflectWeightedSobolev_toWeightedSobolev, w.reflect.derivCLM_toWeightedSobolev q hρ' hP',
-    w.derivCLM_toWeightedSobolev q hρ hP, reflectWeightedLp_toWeightedLp, lineDerivOpCLM_apply,
-    lineDerivOpCLM_apply, lineDerivOp_reflect, map_neg]
+    w.derivCLM_toWeightedSobolev q hρ hP]
+  simp
 
 end DegenerateEndWeight
 
@@ -313,7 +308,7 @@ def ofVelocityAtBot (v : ℝ → E) (c a : ℝ) (hv : ContDiff ℝ ∞ v) (hne :
 
 /-- The weight data of a degenerate end at `-∞` is the reflection of the tail weight data of the
 reversed velocity. -/
-theorem ofVelocityAtBot_eq (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c) :
+theorem ofVelocityAtBot_def (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c) :
     ofVelocityAtBot v c a hv hne hc =
       (ofVelocity (fun s ↦ v (-s)) c a (hv.comp contDiff_neg) (fun s ↦ hne (-s)) hc).reflect :=
   (rfl)
@@ -326,7 +321,7 @@ reversed velocity, so the reflections `TauCeti.DegenerateEndWeight.reflectWeight
 theorem reflect_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c) :
     (ofVelocityAtBot v c a hv hne hc).reflect =
       ofVelocity (fun s ↦ v (-s)) c a (hv.comp contDiff_neg) (fun s ↦ hne (-s)) hc := by
-  rw [ofVelocityAtBot_eq, reflect_reflect]
+  rw [ofVelocityAtBot_def, reflect_reflect]
 
 /-- The weight of a degenerate end at `-∞` is the reflected tail weight of the reversed
 velocity. -/
@@ -359,7 +354,7 @@ theorem exists_bound_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s
     simpa [Function.comp_def, hderiv] using htop.comp_tendsto tendsto_neg_atBot_atTop
   obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) (hv.comp contDiff_neg)
     (fun s ↦ hne (-s)) hc hfold₁ (hderiv ▸ hfold₁'.neg_left) hbot₁
-  exact ⟨K, reflect_bounds _ hρ hP⟩
+  exact ⟨K, abs_deriv_sqrt_reflect_weight_le _ hρ, reflect_weight_mul_norm_deriv_proj_le _ hP⟩
 
 variable (q : ℝ≥0∞) [Fact (1 ≤ q)]
 

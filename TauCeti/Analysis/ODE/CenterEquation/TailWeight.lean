@@ -461,8 +461,9 @@ theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hn
     have hr : 0 < √‖γ s‖⁻¹ := Real.sqrt_pos.2 (inv_pos.2 (norm_pos_iff.2 h0))
     have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun s ↦ √‖γ s‖⁻¹ :=
       (eventually_gt_nhds hs).mono fun r hr ↦ by simp only [tailWeight_of_add_one_le hr.le]
-    rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le, one_mul, Real.norm_eq_abs,
-      Real.norm_of_nonneg (by positivity), abs_div, abs_of_pos hr, div_le_iff₀ hr]
+    rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le]
+    simp only [one_mul, norm_mul, norm_inv, Real.norm_eq_abs, abs_norm, abs_div, abs_of_pos hr]
+    rw [div_le_iff₀ hr]
     exact abs_deriv_sqrt_inv_norm_le (hγ.differentiable (by norm_num) s) h0
   obtain ⟨K, hK⟩ :=
     isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop, hbot⟩)
