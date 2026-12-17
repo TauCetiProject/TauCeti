@@ -20,8 +20,10 @@ operator `Tᵢ` on the generators of `QuantizedEnvelopingAlgebra D q`: `Tᵢ(E�
 
 (divided powers in `qᵢ = q^(dᵢ)`), and proves that they satisfy the torus relations, the toral
 conjugation relations, both commutator relations, and the quantum Serre relations for the pairs
-`(i, j)`. Not proved here are the quantum Serre relations for the pairs `(j, i)` and `(j, l)` with
-`j, l ≠ i`, among the `Tᵢ(Eₗ)` and among the `Tᵢ(Fₗ)`.
+`(i, j)`. The quantum Serre relations for the pairs `(j, i)` and `(j, l)` with `j, l ≠ i` are
+proved, when all quantum factorials are nonzero, in
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Serre`, and the automorphism `Tᵢ`
+is `TauCeti.QuantizedEnvelopingAlgebra.braidOperator`.
 These are the operators fixed among the variants of Lusztig1993 §37.1.3 by the values on `Eᵢ`,
 `Fᵢ` and the coefficient `qᵢ^(-r)` on the term with `Eᵢ^(r)` on the right
 (`braidImage_e_of_cartan_eq_neg_one`). The relations need `[1 - aᵢⱼ]ᵢ! ≠ 0`, that is, the
