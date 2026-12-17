@@ -43,14 +43,14 @@ theorem exists_integral_coordinates :
     have hc : (fun i ↦ (b.equivFun y i : ℝ)) = e y := by
       ext i
       simp only [e, Module.Basis.equivFun_apply, Module.Basis.ofZLatticeBasis_repr_apply]
-    rw [hc, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.symm_apply_apply,
-      Submodule.subtype_apply]
+    rw [hc]
+    simp [B]
   refine ⟨_, B, D, he, fun x ↦ ⟨fun hx ↦ ?_, ?_⟩⟩
-  · let y : M := ⟨⟨x, subset_span hx⟩, hx⟩
+  · let y : M := ⟨⟨x, subset_span hx⟩, (ZLattice.mem_comap ℝ L W.subtype).mpr hx⟩
     exact ⟨b.equivFun y, hb y⟩
   · rintro ⟨v, rfl⟩
     obtain ⟨y, rfl⟩ := b.equivFun.surjective v
     rw [hb]
-    exact y.property
+    exact (ZLattice.mem_comap ℝ L W.subtype).mp y.property
 
 end Submodule
