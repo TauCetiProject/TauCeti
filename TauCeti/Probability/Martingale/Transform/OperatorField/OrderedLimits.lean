@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
-import TauCeti.Analysis.Normed.Group.IntervalSums
+import TauCeti.Topology.Algebra.Group.Telescoping
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
