@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Density
 import TauCeti.Data.Matrix.DotProduct
 
@@ -39,6 +40,9 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 * `SimpleGraph.dotProduct_degMatrix_mulVec_nonneg`, `SimpleGraph.posSemidef_degMatrix`:
   `0 ≤ xᵀ D x` over a linearly ordered ring, so `D` is positive semidefinite when the star is
   trivial.
+* `SimpleGraph.one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset`,
+  `SimpleGraph.one_dotProduct_degMatrix_mulVec_one_pos`: `𝟙ᵀ D 𝟙 = 2 #E`, which is positive for a
+  graph with an edge.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
@@ -95,6 +99,20 @@ theorem dotProduct_degMatrix_mulVec_nonneg {R : Type*} [Ring R] [LinearOrder R] 
   refine sum_nonneg fun e _ ↦ ?_
   induction e using Sym2.ind with
   | _ a b => rw [Sym2.lift_mk]; exact add_nonneg (sq_nonneg _) (sq_nonneg _)
+
+/-- The degree quadratic form at the all-ones vector counts each edge twice:
+`𝟙ᵀ D 𝟙 = 2 #E`. -/
+theorem one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset {R : Type*}
+    [NonAssocSemiring R] : (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) = 2 * (#G.edgeFinset : R) := by
+  simp only [dotProduct, degMatrix_mulVec_apply, Pi.one_apply, one_mul, mul_one]
+  rw [← Nat.cast_sum, sum_degrees_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
+
+variable {G} in
+/-- In a graph with an edge, the all-ones vector `𝟙` has `𝟙ᵀ D 𝟙 > 0`. -/
+theorem one_dotProduct_degMatrix_mulVec_one_pos {R : Type*} [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] (hG : G ≠ ⊥) : 0 < (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) := by
+  rw [one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset]
+  exact mul_pos two_pos (Nat.cast_pos.2 (card_pos.2 (edgeFinset_nonempty.2 hG)))
 
 /-- The degree matrix is positive semidefinite. -/
 theorem posSemidef_degMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]

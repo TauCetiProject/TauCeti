@@ -117,16 +117,6 @@ theorem signlessBottom_mul_le (x : V → ℝ) :
   · exact (le_div_iff₀ h).1 (G.signlessBottom_le_div x h)
 
 variable {G} in
-/-- In a graph with an edge, the all-ones vector `𝟙` has `𝟙ᵀ D 𝟙 > 0`. -/
-private theorem one_dotProduct_degMatrix_mulVec_one_pos (hG : G ≠ ⊥) :
-    0 < (fun _ ↦ (1 : ℝ)) ⬝ᵥ (G.degMatrix ℝ *ᵥ fun _ ↦ 1) := by
-  obtain ⟨u, v, huv⟩ := ne_bot_iff_exists_adj.1 hG
-  rw [dotProduct_mulVec_degMatrix]
-  simp only [mul_one]
-  exact sum_pos' (fun i _ ↦ Nat.cast_nonneg _)
-    ⟨u, mem_univ u, Nat.cast_pos.2 (G.degree_pos_iff_exists_adj u |>.2 ⟨v, huv⟩)⟩
-
-variable {G} in
 /-- For a graph with an edge, every `c` with `c xᵀ D x ≤ xᵀ (D + A) x` for all real vectors `x` is
 at most the signless bottom. -/
 theorem le_signlessBottom (hG : G ≠ ⊥) {c : ℝ}
