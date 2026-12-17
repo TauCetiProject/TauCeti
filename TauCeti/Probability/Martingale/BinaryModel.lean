@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
+import TauCeti.MeasureTheory.Measure.DyadicLevel.Independent
+import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Independence.Sup
 
 /-!
 # Sampling a dyadic martingale as a finite binary martingale
@@ -35,6 +39,12 @@ expectation onto `ℱ j` is the average over the prefix cells of length `k j`
 `f n` over the prefix cells recovers `f j` at the generation `k j` almost everywhere. A constant
 initial value is recovered at generation zero.
 
+Two levels sampled at the same generation agree up to null sets. On an atomless space the
+generations can therefore be made strictly increasing
+(`MeasureTheory.Martingale.exists_binaryModel_strictMono_ae_eq`): adjoining to the level `ℱ j` the
+first `j` of a sequence of fair labels independent of `ℱ n` keeps the levels dyadic and `f` a
+martingale, and each label inserts a fresh binary split between two consecutive levels.
+
 Combined with approximation by dyadic martingales, this reduces inequalities for general
 martingales to finite binary models.
 
@@ -56,6 +66,8 @@ martingales to finite binary models.
 * `MeasureTheory.Martingale.exists_binaryModel_ae_eq`: a martingale whose levels up to time `n`
   are dyadic levels is sampled, at monotone generations ending at the last one, by a finite
   binary model on the whole space.
+* `MeasureTheory.Martingale.exists_binaryModel_strictMono_ae_eq`: on an atomless space, the
+  generations can be chosen strictly increasing.
 
 ## References
 
@@ -249,7 +261,7 @@ theorem binaryModel_setAverage {s : Set Ω} (hs : MeasurableSet s) (hμs : 0 < �
 
 end TauCeti
 
-open TauCeti
+open TauCeti ProbabilityTheory
 
 namespace MeasureTheory.Martingale
 
@@ -259,15 +271,20 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 /-- **Sampling a dyadic martingale by a finite binary model.** Let `f` be a martingale whose levels
 `ℱ 0, …, ℱ n` are dyadic levels of `μ`. Then there are a finite binary model `g` of some length
 `N` on the whole space and monotone generations `t 0 ≤ ⋯ ≤ t n = N` such that `f j = g (t j)`
-almost everywhere for every `j ≤ n`. If `f 0` is almost everywhere constant, then `t 0 = 0`. -/
+almost everywhere for every `j ≤ n`. If `f 0` is almost everywhere constant, then `t 0 = 0`.
+Two levels sampled at the same generation agree up to null sets: if `i ≤ j` and `t i = t j`, then
+every set of `ℱ j` agrees almost everywhere with a set of `ℱ i`. -/
 theorem exists_binaryModel_ae_eq {F : Filtration ℕ m} {f : ℕ → Ω → E} (hf : Martingale f F μ)
     {n : ℕ} (hdy : ∀ j ≤ n, DyadicLevel μ (F j)) :
     ∃ (N : ℕ) (g : ℕ → Ω → E) (t : Fin (n + 1) → ℕ), BinaryModel μ univ N g ∧ Monotone t ∧
       t (Fin.last n) = N ∧ (∀ j : Fin (n + 1), f j =ᵐ[μ] g (t j)) ∧
-      ((∃ x : E, f 0 =ᵐ[μ] fun _ => x) → t 0 = 0) := by
+      ((∃ x : E, f 0 =ᵐ[μ] fun _ => x) → t 0 = 0) ∧
+      ∀ i j : Fin (n + 1), i ≤ j → t i = t j → ∀ A, MeasurableSet[F j] A →
+        ∃ B, MeasurableSet[F i] B ∧ A =ᵐ[μ] B := by
   classical
   have := (hdy 0 n.zero_le).isProbabilityMeasure (F.le 0)
-  obtain ⟨k, bit, hk, hbitm, hmass, hcond⟩ := exists_bit_condExp_ae_eq_setAverage (E := E) hdy
+  obtain ⟨k, bit, hk, hbitm, hmass, hcond, hsame⟩ :=
+    exists_bit_condExp_ae_eq_setAverage (E := E) hdy
   -- The model: the averages of `f n` over the prefix cells.
   set g : ℕ → Ω → E := fun j => univ.indicator fun ω =>
     ⨍ x in univ ∩ {x | ∀ t : Fin j, bit t x = bit t ω}, f n x ∂μ with hg
@@ -293,7 +310,7 @@ theorem exists_binaryModel_ae_eq {F : Filtration ℕ m} {f : ℕ → Ω → E} (
       exact (hf.condExp_ae_eq hj).symm.trans (hcond j hj _ (hf.integrable n))
   refine ⟨t (Fin.last n), g, t, binaryModel_setAverage MeasurableSet.univ
     (Measure.measure_univ_pos.2 (NeZero.ne μ)) (measure_lt_top _ _) hbitm (fun j hj e => ?_)
-    (hf.integrable n).integrableOn, ?_, rfl, ht, fun hz => by simp [t, hz]⟩
+    (hf.integrable n).integrableOn, ?_, rfl, ht, fun hz => by simp [t, hz], fun i j hij hteq => ?_⟩
   · rw [univ_inter, hmass j (hj.trans (by simp only [t]; split_ifs <;> simp)), measure_univ,
       one_div, ENNReal.inv_pow]
   · intro i j hij
@@ -301,5 +318,75 @@ theorem exists_binaryModel_ae_eq {F : Filtration ℕ m} {f : ℕ → Ω → E} (
     have := hk hij'
     simp only [t]
     split_ifs with h1 h2 h2 <;> first | omega | exact absurd ⟨h2.1, by omega⟩ h1
+  · -- A later generation is `k j`, and the generation of an earlier level is at most its `k i`.
+    rcases eq_or_ne (j : ℕ) 0 with hj | hj
+    · obtain rfl : i = j := Fin.ext (by have := Fin.le_def.1 hij; omega)
+      exact fun A hA => ⟨A, hA, .rfl⟩
+    have hti : t i ≤ k i := by simp only [t]; split_ifs <;> simp
+    have htj : t j = k j := by
+      simp only [t]
+      split_ifs with h
+      exacts [absurd h.2 hj, rfl]
+    exact hsame i j hij (Nat.lt_succ_iff.1 j.isLt) (le_antisymm (hk hij) (htj ▸ hteq ▸ hti))
+
+/-- **Sampling a dyadic martingale at strictly increasing generations.** On an atomless space, let
+`f` be a martingale whose levels `ℱ 0, …, ℱ n` are dyadic levels of `μ`. Then there are a finite
+binary model `g` of some length `N` on the whole space and strictly increasing generations
+`t 0 < ⋯ < t n = N` such that `f j = g (t j)` almost everywhere for every `j ≤ n`. If `f 0` is
+almost everywhere constant, then `t 0 = 0`.
+
+The levels are enlarged by fair labels independent of `ℱ n`, the first `j` of them at time `j`
+(`TauCeti.DyadicLevel.exists_seq_indep_uniform`). Each label is an idle binary split between two
+consecutive levels, and independence keeps `f` a martingale for the enlarged levels. -/
+theorem exists_binaryModel_strictMono_ae_eq [NoAtoms μ] {F : Filtration ℕ m} {f : ℕ → Ω → E}
+    (hf : Martingale f F μ) {n : ℕ} (hdy : ∀ j ≤ n, DyadicLevel μ (F j)) :
+    ∃ (N : ℕ) (g : ℕ → Ω → E) (t : Fin (n + 1) → ℕ), BinaryModel μ univ N g ∧ StrictMono t ∧
+      t (Fin.last n) = N ∧ (∀ j : Fin (n + 1), f j =ᵐ[μ] g (t j)) ∧
+      ((∃ x : E, f 0 =ᵐ[μ] fun _ => x) → t 0 = 0) := by
+  have := (hdy n le_rfl).isProbabilityMeasure (F.le n)
+  obtain ⟨ξ, hξm, hξμ, hind⟩ := (hdy n le_rfl).exists_seq_indep_uniform (F.le n) 1
+  -- `K j` is generated by the first `j` labels.
+  set L : ℕ → MeasurableSpace Ω := fun i => MeasurableSpace.comap (ξ i) ⊤
+  set K : ℕ → MeasurableSpace Ω := fun j => ⨆ l < j, L l with hK
+  have hKm (j : ℕ) : K j ≤ m := iSup₂_le fun i _ => (hξm i).comap_le
+  have hKsucc (j : ℕ) : K (j + 1) = K j ⊔ L j := Nat.iSup_lt_succ _ _
+  -- The labels revealed so far are independent of `ℱ n`, and they generate a dyadic level.
+  have hKind (j : ℕ) : Indep (F n) (K j) μ ∧ DyadicLevel μ (K j) := by
+    induction j with
+    | zero =>
+      rw [show K 0 = ⊥ by simp [hK]]
+      exact ⟨indep_bot_right _, dyadicLevel_bot⟩
+    | succ j ih =>
+      rw [hKsucc]
+      exact ⟨(ih.1.symm.sup_left (sup_comm (F n) (K j) ▸ (hind j).symm) (hKm j) (hξm j).comap_le
+        (F.le n)).symm, ih.2.sup (dyadicLevel_comap (by simp) (hξμ j))
+          (indep_of_indep_of_le_left (hind j) le_sup_right)⟩
+  -- The enlarged filtration `𝒢 j = ℱ j ⊔ K j`.
+  let G : Filtration ℕ m :=
+    { seq j := F j ⊔ K j
+      mono' i j hij := sup_le_sup (F.mono hij) (biSup_mono fun _ hl => hl.trans_le hij)
+      le' j := sup_le (F.le j) (hKm j) }
+  have hGdy (j : ℕ) (hj : j ≤ n) : DyadicLevel μ (G j) :=
+    (hdy j hj).sup (hKind j).2 (indep_of_indep_of_le_left (hKind j).1 (F.mono hj))
+  -- Conditioning on `𝒢 j` instead of `ℱ j` does not change `f j`.
+  have hfG (j : ℕ) (hj : j ≤ n) : μ[f n | G j] =ᵐ[μ] f j :=
+    ((hKind j).1.condExp_sup_eq (F.mono hj) (F.le n) (hKm j)
+      (hf.stronglyAdapted n).aestronglyMeasurable).trans (hf.condExp_ae_eq hj)
+  obtain ⟨N, g, t, hg, ht, htN, hfg, ht0, hsame⟩ :=
+    (martingale_condExp (f n) G μ).exists_binaryModel_ae_eq hGdy
+  refine ⟨N, g, t, hg, Fin.strictMono_iff_lt_succ.2 fun j => (ht (Fin.castSucc_le_succ j)).lt_of_ne
+    fun hteq => ?_, htN, fun j => (hfG j (Nat.lt_succ_iff.1 j.isLt)).symm.trans (hfg j),
+    fun ⟨x, hx⟩ => ht0 ⟨x, (hfG 0 n.zero_le).trans hx⟩⟩
+  -- Equal generations would make the fresh label at time `j` agree almost everywhere with an
+  -- event of `𝒢 j`, from which it is independent, so its fibres could not have mass `1 / 2`.
+  set C := ξ j ⁻¹' {0}
+  have hC : MeasurableSet[G (j + 1)] C := le_sup_right (a := F (j + 1)) _ <|
+    (hKsucc j).symm ▸ le_sup_right (a := K j) _ ⟨{0}, trivial, rfl⟩
+  obtain ⟨B, hB, hCB⟩ := hsame _ _ (Fin.castSucc_le_succ j) hteq C hC
+  have hBC := (Indep_iff _ _ μ).1 (hind j) B C
+    (sup_le_sup_right (F.mono j.isLt.le) (K j) _ hB) ⟨{0}, trivial, rfl⟩
+  rw [measure_congr (hCB.symm.inter .rfl), Set.inter_self, ← measure_congr hCB, hξμ] at hBC
+  have := congrArg ENNReal.toReal hBC
+  norm_num at this
 
 end MeasureTheory.Martingale
