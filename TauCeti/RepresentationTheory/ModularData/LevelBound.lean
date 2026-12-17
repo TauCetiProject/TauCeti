@@ -27,8 +27,8 @@ import TauCeti.RepresentationTheory.OfGL
 Let `ρ` be a representation of `SL₂(ℤ/n)` on a finite-dimensional vector space over a field in
 which `n` is invertible, and suppose that the translation `t = ρ !![1, 1; 0, 1]` has exact order
 `n`. For a unit `u` modulo `n`, the translation is conjugate to its `u²`-th power
-(`Matrix.SpecialLinearGroup.isConj_transvection_one_pow_val_sq`), so the eigenvalues of `t` are
-permuted by `λ ↦ λ^(u²)`. After extending scalars to an algebraic closure, if `p^e ∣ n` with `p`
+(`Matrix.SpecialLinearGroup.isConj_transvection_one_pow_val_sq`), so `λ ↦ λ^(u²)` sends eigenvalues
+of `t` to eigenvalues of `t`. After extending scalars to an algebraic closure, if `p^e ∣ n` with `p`
 prime and `e > 0`, some eigenvalue has order divisible by `p^e`
 (`Module.End.exists_hasEigenvalue_pow_dvd_orderOf`), and distinct squares of units modulo `p^e` give
 distinct eigenvalues. So the number of square units modulo `p^e` is at most the dimension. This part
@@ -38,9 +38,9 @@ dimension at most `12` it bounds the prime powers dividing `n`, and `n` divides
 
 ## Main results
 
-* `TauCeti.ModularData.hasEigenvalue_pow_val_sq`: the eigenvalues of a transvection with parameter
-  `1`, such as the translation, are permuted by `μ ↦ μ ^ (u²)`.
-* `TauCeti.ModularData.length_le_finrank`: the square-unit bound.
+* `TauCeti.ModularData.hasEigenvalue_pow_val_sq`: `μ ↦ μ ^ (u²)` sends eigenvalues of a transvection
+  with parameter `1`, such as the translation, to eigenvalues of the same transvection.
+* `TauCeti.ModularData.length_le_finrank_of_nodup_map_sq`: the square-unit bound.
 * `TauCeti.ModularData.level_dvd`: the uniform level bound in dimension at most `12`.
 
 ## References
@@ -57,9 +57,10 @@ open Matrix Matrix.SpecialLinearGroup Module
 
 variable {n : ℕ} {N : Type*} [Fintype N] [DecidableEq N] {i j : N}
 
-/-- For every unit `u` modulo `n`, the eigenvalues of a transvection with parameter `1` are permuted
-by `μ ↦ μ ^ (u²)` in every representation of `SL_N(ℤ/n)`, because the transvection is conjugate to
-its `u²`-th power. For `SL₂(ℤ/n)` this applies to the translation `!![1, 1; 0, 1]`. -/
+/-- For every unit `u` modulo `n`, `μ ↦ μ ^ (u²)` sends eigenvalues of a transvection with parameter
+`1` to eigenvalues of the same transvection in every representation of `SL_N(ℤ/n)`. This follows
+because the transvection is conjugate to its `u²`-th power. For `SL₂(ℤ/n)` this
+applies to the translation `!![1, 1; 0, 1]`. -/
 theorem hasEigenvalue_pow_val_sq {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
     (F : SpecialLinearGroup N (ZMod n) →* End K V) (hij : i ≠ j) {μ : K}
     (hμ : (F (transvection hij 1)).HasEigenvalue μ) (u : (ZMod n)ˣ) :
@@ -76,8 +77,9 @@ theorem hasEigenvalue_pow_val_sq {K V : Type*} [CommRing K] [AddCommGroup V] [Mo
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- The square-unit bound `length_le_finrank` over an algebraically closed field. -/
-private theorem length_le_finrank_of_isAlgClosed [FiniteDimensional K V] [IsAlgClosed K]
+/-- The square-unit bound `length_le_finrank_of_nodup_map_sq` over an algebraically closed field. -/
+private theorem length_le_finrank_of_nodup_map_sq_of_isAlgClosed
+    [FiniteDimensional K V] [IsAlgClosed K]
     (F : SpecialLinearGroup N (ZMod n) →* End K V) (hij : i ≠ j)
     (hF : orderOf (F (transvection hij 1)) = n) (hnK : (n : K) ≠ 0) {p e : ℕ} (hp : p.Prime)
     (he : 0 < e) (hpe : p ^ e ∣ n) {xs : List ℕ} (hxs : ∀ x ∈ xs, x.Coprime p)
@@ -125,7 +127,7 @@ finite-dimensional vector space over a field in which `n` is invertible, such th
 with parameter `1` (for `SL₂(ℤ/n)`, the translation `!![1, 1; 0, 1]`) has exact order `n`. If
 `p ^ e ∣ n` for a prime `p` and `e > 0`, then a list of natural numbers prime to `p` whose squares
 are distinct modulo `p ^ e` has length at most the dimension. -/
-theorem length_le_finrank [FiniteDimensional K V]
+theorem length_le_finrank_of_nodup_map_sq [FiniteDimensional K V]
     (F : SpecialLinearGroup N (ZMod n) →* End K V) (hij : i ≠ j)
     (hF : orderOf (F (transvection hij 1)) = n) (hnK : (n : K) ≠ 0) {p e : ℕ} (hp : p.Prime)
     (he : 0 < e) (hpe : p ^ e ∣ n) {xs : List ℕ} (hxs : ∀ x ∈ xs, x.Coprime p)
@@ -135,7 +137,7 @@ theorem length_le_finrank [FiniteDimensional K V]
   let φ : End K V →* End (AlgebraicClosure K) (AlgebraicClosure K ⊗[K] V) :=
     (End.baseChangeHom K (AlgebraicClosure K) V).toRingHom.toMonoidHom
   have hφ : Function.Injective φ := LinearMap.baseChangeHom_injective ..
-  have h := length_le_finrank_of_isAlgClosed (φ.comp F) hij
+  have h := length_le_finrank_of_nodup_map_sq_of_isAlgClosed (φ.comp F) hij
     (by rw [MonoidHom.comp_apply, orderOf_injective φ hφ, hF])
     (by simpa using (map_ne_zero (algebraMap K (AlgebraicClosure K))).2 hnK) hp he hpe hxs hsq
   rwa [finrank_baseChange] at h
@@ -206,8 +208,8 @@ theorem level_dvd {K ι : Type*} [Field K] [Fintype ι]
   intro p k hp hpk
   by_contra hC
   obtain ⟨j, hj, hjk, xs, hlen, hxs, hsq⟩ := exists_nodup_sq_of_not_dvd hp hC
-  have := length_le_finrank (Representation.ofGL ρ) _ hF hnK hp hj ((pow_dvd_pow p hjk).trans hpk)
-    hxs hsq
+  have := length_le_finrank_of_nodup_map_sq (Representation.ofGL ρ) _ hF hnK hp hj
+    ((pow_dvd_pow p hjk).trans hpk) hxs hsq
   rw [Module.finrank_fintype_fun_eq_card] at this
   omega
 
