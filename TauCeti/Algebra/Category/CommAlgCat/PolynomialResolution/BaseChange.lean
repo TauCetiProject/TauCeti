@@ -103,9 +103,12 @@ theorem polynomialBaseChangeComplexIso_hom_comp_augmentation_f_zero
   -- square is naturality of the module comparison at the polynomial counit.
   simp only [polynomialModuleResolution_π, polynomialBaseChangeAugmentation, comp_f,
     AlternatingFaceMapComplex.ε_app_f_zero]
-  erw [polynomialBaseChangeComplexIso_hom_f, Category.assoc]
-  -- The target of the augmentation is the underlying module of B by definition.
-  -- Factor out the transport from the projective resolution on both sides.
+  rw [polynomialBaseChangeComplexIso_hom_f]
+  -- For associativity, the two complexes in degree zero are definitionally the
+  -- values of U ⋙ F and extendScalars A S ⋙ V on the zeroth resolution term.
+  erw [Category.assoc]
+  -- For map_comp, the target of the whiskered augmentation is definitionally
+  -- U.obj B, the module resolved by B.polynomialModuleResolution.
   erw [Functor.map_comp]
   apply congrArg ((F).map ((eqToHom (polynomialModuleResolution_complex B)).f 0) ≫ ·)
   exact NatIso.naturality_1 (extendScalarsForgetIso A S)
@@ -121,9 +124,11 @@ theorem quasiIsoAt_zero_polynomialBaseChangeAugmentation (B : CommAlgCat.{u} A) 
     (ChainComplex.single₀ _).map ((extendScalarsForgetIso A S).app B).hom
   have hop : opcyclesMap (e.hom ≫ ε) 0 ≫ (singleObjOpcyclesSelfIso (.down ℕ) 0 X).inv =
       P.fromLeftDerivedZero' F := by
+    -- Precompose with the quotient map to compare maps on degree-zero terms.
     rw [← cancel_epi ((((F).mapHomologicalComplex _).obj P.complex).pOpcycles 0),
-      p_opcyclesMap_assoc, ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero',
-      pOpcycles_singleObjOpcyclesSelfIso_inv, ChainComplex.single₀ObjXSelf,
+      p_opcyclesMap_assoc, ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero']
+    -- Identify the opcycles of the single complex with X to recover the augmentation square.
+    rw [pOpcycles_singleObjOpcyclesSelfIso_inv, ChainComplex.single₀ObjXSelf,
       Iso.refl_hom, Category.comp_id]
     exact polynomialBaseChangeComplexIso_hom_comp_augmentation_f_zero S B
   have h : homologyMap (e.hom ≫ ε) 0 ≫ (singleObjHomologySelfIso (.down ℕ) 0 X).hom =
