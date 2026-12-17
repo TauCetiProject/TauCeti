@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Iterate
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Minus
 public import TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Summand
+import TauCeti.InformationTheory.Coding.Binary.Subword
 
 /-!
 # The graded hat homology of `#ᵏ (S¹ × S²)` is an exterior algebra
@@ -110,47 +111,40 @@ theorem iterateSumCircleTimesSphereLensSpaceGenerator_def (k : ℕ) (s : Finset 
         fun i => if i ∈ s then 1 else 0 :=
   (rfl)
 
-/-- **The generators of `#ᵏ (S¹ × S²)` are indexed by the subsets of `Fin k`.** -/
-theorem iterateSumCircleTimesSphereLensSpaceGenerator_bijective (k : ℕ) :
-    Function.Bijective (iterateSumCircleTimesSphereLensSpaceGenerator k) := by
-  classical
-  refine ⟨fun s t hst => ?_, fun g => ?_⟩
-  · have h := congrArg ((lensSpace 1 1 0).iterateSumCircleTimesSphereGeneratorEquiv 0 k).symm hst
-    simp only [iterateSumCircleTimesSphereLensSpaceGenerator_def,
-      iterateSumCircleTimesSphereGeneratorEquiv_symm_apply, Prod.mk.injEq, true_and] at h
-    ext i
-    have hi := congrFun h i
-    by_cases hs : i ∈ s <;> by_cases ht : i ∈ t <;> simp_all
-  · obtain ⟨⟨x, ε⟩, rfl⟩ :=
-      ((lensSpace 1 1 0).iterateSumCircleTimesSphereGeneratorEquiv 0 k).surjective g
-    obtain ⟨a, rfl⟩ := lensSpaceGenerator_bijective.2 x
-    refine ⟨Finset.univ.filter fun i => ε i = 1, ?_⟩
-    rw [iterateSumCircleTimesSphereGeneratorEquiv_apply, Subsingleton.elim a 0,
-      iterateSumCircleTimesSphereLensSpaceGenerator_def]
-    congr 1
-    funext i
-    obtain h | h : ε i = 0 ∨ ε i = 1 := by omega
-    all_goals simp [h]
-
-/-- The generators of `#ᵏ (S¹ × S²)`, indexed by the subsets of `Fin k`. -/
+/-- The generators of `#ᵏ (S¹ × S²)`, indexed by the subsets of `Fin k`: a subset is sent to its
+indicator function (`TauCeti.binaryWordEquivFinset`), paired with the unique generator of `S³`. -/
 noncomputable def iterateSumCircleTimesSphereLensSpaceGeneratorEquiv (k : ℕ) :
     Finset (Fin k) ≃ ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).Generator :=
-  Equiv.ofBijective _ (iterateSumCircleTimesSphereLensSpaceGenerator_bijective k)
+  binaryWordEquivFinset.symm.trans <|
+    (Equiv.uniqueProd (Fin k → ZMod 2) (ZMod 1)).symm.trans <|
+      ((Equiv.ofBijective _ lensSpaceGenerator_bijective).prodCongr (Equiv.refl _)).trans <|
+        (lensSpace 1 1 0).iterateSumCircleTimesSphereGeneratorEquiv 0 k
 
 /-- The equivalence sends `s` to the generator of `s`. -/
 @[simp]
 theorem iterateSumCircleTimesSphereLensSpaceGeneratorEquiv_apply (k : ℕ) (s : Finset (Fin k)) :
     iterateSumCircleTimesSphereLensSpaceGeneratorEquiv k s =
-      iterateSumCircleTimesSphereLensSpaceGenerator k s :=
-  (rfl)
+      iterateSumCircleTimesSphereLensSpaceGenerator k s := by
+  refine ((lensSpace 1 1 0).iterateSumCircleTimesSphereGeneratorEquiv_apply 0 k
+    (lensSpaceGenerator 1 1 0 default, binaryWordEquivFinset.symm s)).trans ?_
+  rw [iterateSumCircleTimesSphereLensSpaceGenerator_def, Subsingleton.elim default 0]
+  congr
+  funext i
+  exact binaryWordEquivFinset_symm_apply s i
 
 /-- The inverse equivalence reads off the subset of a generator. -/
 @[simp]
 theorem iterateSumCircleTimesSphereLensSpaceGeneratorEquiv_symm_apply (k : ℕ)
     (s : Finset (Fin k)) :
     (iterateSumCircleTimesSphereLensSpaceGeneratorEquiv k).symm
-      (iterateSumCircleTimesSphereLensSpaceGenerator k s) = s :=
-  (iterateSumCircleTimesSphereLensSpaceGeneratorEquiv k).symm_apply_apply s
+      (iterateSumCircleTimesSphereLensSpaceGenerator k s) = s := by
+  rw [← iterateSumCircleTimesSphereLensSpaceGeneratorEquiv_apply, Equiv.symm_apply_apply]
+
+/-- **The generators of `#ᵏ (S¹ × S²)` are indexed by the subsets of `Fin k`.** -/
+theorem iterateSumCircleTimesSphereLensSpaceGenerator_bijective (k : ℕ) :
+    Function.Bijective (iterateSumCircleTimesSphereLensSpaceGenerator k) :=
+  funext (iterateSumCircleTimesSphereLensSpaceGeneratorEquiv_apply k) ▸
+    (iterateSumCircleTimesSphereLensSpaceGeneratorEquiv k).bijective
 
 /-- **The Maslov gradings of `#ᵏ (S¹ × S²)`.** For every Maslov grading, the generator of `s` lies
 `#s` degrees below the top generator, that of `∅`. -/
