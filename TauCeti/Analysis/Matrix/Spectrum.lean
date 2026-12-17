@@ -65,8 +65,6 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 
 ## Main results
 
-* `Matrix.IsHermitian.exists_unitary_eq_mul_diagonal_mul` — the spectral theorem as
-  `A = U * diagonal λ * Uᴴ` with `U` unitary;
 * `Matrix.IsHermitian.apply_eq_sum_eigenvalues` — the entrywise spectral expansion
   `B i j = ∑ k, λ k * U i k * conj (U j k)`;
 * `Matrix.IsHermitian.inner_toEuclideanLin_sum_smul_eigenvectorBasis` — the quadratic form of
@@ -151,15 +149,6 @@ open Unitary
 open scoped InnerProductSpace
 
 namespace Matrix.IsHermitian
-
-/-- **The spectral theorem** in the form `A = U * diagonal λ * Uᴴ`: a Hermitian matrix is a
-unitary conjugate of the real diagonal matrix of its eigenvalues. -/
-theorem exists_unitary_eq_mul_diagonal_mul {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
-    {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    ∃ U ∈ unitary (Matrix n n 𝕜), A = U * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * Uᴴ := by
-  refine ⟨hA.eigenvectorUnitary, SetLike.coe_mem _, ?_⟩
-  conv_lhs => rw [hA.spectral_theorem]
-  rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Matrix ι ι 𝕜}
   (hB : B.IsHermitian)

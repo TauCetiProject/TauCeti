@@ -97,8 +97,16 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
     (h₁ : ρ₁.IsHermitian) (h₂ : ρ₂.IsHermitian) :
     (ρ₁ ⊗ₖ ρ₂).vonNeumannEntropy =
       RCLike.re ρ₂.trace * ρ₁.vonNeumannEntropy + RCLike.re ρ₁.trace * ρ₂.vonNeumannEntropy := by
-  obtain ⟨U₁, hU₁, e₁⟩ := h₁.exists_unitary_eq_mul_diagonal_mul
-  obtain ⟨U₂, hU₂, e₂⟩ := h₂.exists_unitary_eq_mul_diagonal_mul
+  set U₁ : Matrix ι ι 𝕜 := h₁.eigenvectorUnitary.val
+  have hU₁ : U₁ ∈ unitary (Matrix ι ι 𝕜) := h₁.eigenvectorUnitary.property
+  have e₁ : ρ₁ = U₁ * diagonal (fun i ↦ (h₁.eigenvalues i : 𝕜)) * U₁ᴴ := by
+    conv_lhs => rw [h₁.spectral_theorem]
+    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
+  set U₂ : Matrix κ κ 𝕜 := h₂.eigenvectorUnitary.val
+  have hU₂ : U₂ ∈ unitary (Matrix κ κ 𝕜) := h₂.eigenvectorUnitary.property
+  have e₂ : ρ₂ = U₂ * diagonal (fun i ↦ (h₂.eigenvalues i : 𝕜)) * U₂ᴴ := by
+    conv_lhs => rw [h₂.spectral_theorem]
+    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
   have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 :=
     (kronecker_mem_unitary hU₁ hU₂).1
   have hρ : ρ₁ ⊗ₖ ρ₂ = (U₁ ⊗ₖ U₂) *
@@ -193,8 +201,16 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
       (RCLike.re ρ₂.trace : EReal) * relativeEntropy ρ₁ σ₁ +
         (RCLike.re ρ₁.trace : EReal) * relativeEntropy ρ₂ σ₂ := by
   -- Conjugate by the eigenvector unitaries of `σ₁` and `σ₂`, which makes them diagonal.
-  obtain ⟨U₁, hU₁m, e₁⟩ := hσ₁.exists_unitary_eq_mul_diagonal_mul
-  obtain ⟨U₂, hU₂m, e₂⟩ := hσ₂.exists_unitary_eq_mul_diagonal_mul
+  set U₁ : Matrix ι ι 𝕜 := hσ₁.eigenvectorUnitary.val
+  have hU₁m : U₁ ∈ unitary (Matrix ι ι 𝕜) := hσ₁.eigenvectorUnitary.property
+  have e₁ : σ₁ = U₁ * diagonal (fun i ↦ (hσ₁.eigenvalues i : 𝕜)) * U₁ᴴ := by
+    conv_lhs => rw [hσ₁.spectral_theorem]
+    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
+  set U₂ : Matrix κ κ 𝕜 := hσ₂.eigenvectorUnitary.val
+  have hU₂m : U₂ ∈ unitary (Matrix κ κ 𝕜) := hσ₂.eigenvectorUnitary.property
+  have e₂ : σ₂ = U₂ * diagonal (fun i ↦ (hσ₂.eigenvalues i : 𝕜)) * U₂ᴴ := by
+    conv_lhs => rw [hσ₂.spectral_theorem]
+    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
   have hU₁ : U₁ᴴ * U₁ = 1 := hU₁m.1
   have hU₂ : U₂ᴴ * U₂ = 1 := hU₂m.1
   have hρ₁e : ρ₁ = U₁ * (U₁ᴴ * ρ₁ * U₁) * U₁ᴴ :=
