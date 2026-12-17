@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.GaloisField

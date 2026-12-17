@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.StdBasis
-public import Mathlib.Algebra.Group.Subgroup.Ker
+public import TauCeti.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # The semilinear group
@@ -44,29 +43,6 @@ def semilinearGroup : Subgroup (V ≃ₗ[ℤ] V) where
 theorem mem_semilinearGroup_iff {f : V ≃ₗ[ℤ] V} :
     f ∈ semilinearGroup K V ↔ ∃ σ : RingAut K, ∀ (c : K) (v : V), f (c • v) = σ c • f v :=
   Iff.rfl
-
-/-- Forget the scalar structure of a linear automorphism. -/
-def linearToInt : (V ≃ₗ[K] V) →* (V ≃ₗ[ℤ] V) where
-  toFun := LinearEquiv.restrictScalars ℤ
-  map_one' := rfl
-  map_mul' _ _ := rfl
-
-/-- Restricting scalars leaves the underlying function unchanged. -/
-@[simp] theorem linearToInt_apply (f : V ≃ₗ[K] V) (v : V) :
-    linearToInt K V f v = f v := (rfl)
-
-/-- Forgetting the scalar structure preserves distinct automorphisms. -/
-theorem linearToInt_injective : Function.Injective (linearToInt K V) :=
-  LinearEquiv.restrictScalars_injective ℤ
-
-/-- An additive automorphism is linear precisely when it preserves scalar multiplication. -/
-theorem mem_range_linearToInt_iff {f : V ≃ₗ[ℤ] V} :
-    f ∈ (linearToInt K V).range ↔ ∀ (c : K) (v : V), f (c • v) = c • f v := by
-  constructor
-  · rintro ⟨g, rfl⟩ c v
-    simp
-  · intro h
-    exact ⟨{ f.toAddEquiv with map_smul' := h }, rfl⟩
 
 /-- Linear automorphisms belong to the semilinear group. -/
 theorem range_linearToInt_le_semilinearGroup :

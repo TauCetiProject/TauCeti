@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.Basic
 public import TauCeti.FieldTheory.Finite.RingAut
-import Mathlib.GroupTheory.Index
 
 /-!
 # Order of the semilinear group

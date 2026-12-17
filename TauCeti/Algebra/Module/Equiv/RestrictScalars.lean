@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Equiv.Basic
 
 /-!
-# Restriction of scalars as an isomorphism of groups of linear automorphisms
+# Restriction of scalars for groups of linear automorphisms
 
 Let `M` be a module over two semirings `R` and `S`. If every `S`-linear endomorphism of `M`
 commutes with the `R`-scalars and every `R`-linear endomorphism commutes with the `S`-scalars
 (Mathlib's `LinearMap.CompatibleSMul M M R S` and `LinearMap.CompatibleSMul M M S R`), then `M` has
 the same linear automorphisms over `R` as over `S`, and `LinearEquiv.restrictScalars` is an
 isomorphism between the two groups.
+
+For a module over a division ring, restriction to ℤ embeds the linear automorphisms into
+the additive automorphisms. Its image consists of those that commute with every scalar.
 
 Both hypotheses hold when every additive endomorphism of `M` is linear over `R` and over `S`. For
 `R = ℤ` and `S = ZMod n` they are Mathlib's `LinearMap.CompatibleSMul.intModule` and the instance
@@ -25,6 +29,7 @@ group of additive automorphisms of `V` be handled without naming a modulus.
 ## Main definitions
 
 * `LinearEquiv.restrictScalarsMulEquiv`: the group isomorphism `(M ≃ₗ[S] M) ≃* (M ≃ₗ[R] M)`.
+* `TauCeti.linearToInt`: the embedding `(V ≃ₗ[K] V) →* (V ≃ₗ[ℤ] V)`.
 -/
 
 public section
@@ -63,3 +68,32 @@ theorem restrictScalarsMulEquiv_symm_apply (e : M ≃ₗ[R] M) :
   (rfl)
 
 end LinearEquiv
+
+namespace TauCeti
+
+variable (K : Type*) [DivisionRing K] (V : Type*) [AddCommGroup V] [Module K V]
+
+/-- Forget the scalar structure of a linear automorphism. -/
+def linearToInt : (V ≃ₗ[K] V) →* (V ≃ₗ[ℤ] V) where
+  toFun := LinearEquiv.restrictScalars ℤ
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- Restricting scalars leaves the underlying function unchanged. -/
+@[simp] theorem linearToInt_apply (f : V ≃ₗ[K] V) (v : V) :
+    linearToInt K V f v = f v := (rfl)
+
+/-- Forgetting the scalar structure preserves distinct automorphisms. -/
+theorem linearToInt_injective : Function.Injective (linearToInt K V) :=
+  LinearEquiv.restrictScalars_injective ℤ
+
+/-- An additive automorphism is linear precisely when it preserves scalar multiplication. -/
+theorem mem_range_linearToInt_iff {f : V ≃ₗ[ℤ] V} :
+    f ∈ (linearToInt K V).range ↔ ∀ (c : K) (v : V), f (c • v) = c • f v := by
+  constructor
+  · rintro ⟨g, rfl⟩ c v
+    simp
+  · intro h
+    exact ⟨{ f.toAddEquiv with map_smul' := h }, rfl⟩
+
+end TauCeti
