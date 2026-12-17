@@ -48,13 +48,13 @@ open scoped InnerProductSpace
 namespace TauCeti
 
 variable {X ι : Type*} [MeasurableSpace X] {𝓜 : Set (Measure X)} {P ν : Measure X}
-  [SigmaFinite ν] {F : PathFamily 𝓜 P ν ι}
+  [SigmaFinite ν]
 
 /-- **Chain rule for pathwise derivatives.** Composing the parameter values with a map that is
 differentiable at their common value at `0` composes the pathwise derivative. -/
 theorem HasPathwiseDerivative.comp_hasFDerivAt {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {value : ι → ℝ → E}
-    {ψ' : Lp ℝ 2 P →L[ℝ] E} (hψ : HasPathwiseDerivative F value ψ') {θ : E}
+    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {F : PathFamily 𝓜 P ν ι}
+    {value : ι → ℝ → E} {ψ' : Lp ℝ 2 P →L[ℝ] E} (hψ : HasPathwiseDerivative F value ψ') {θ : E}
     (hval : ∀ i, value i 0 = θ) {h : E → G} {Dh : E →L[ℝ] G} (hh : HasFDerivAt h Dh θ) :
     HasPathwiseDerivative F (fun i t ↦ h (value i t)) (Dh ∘L ψ') :=
   hasPathwiseDerivative_iff.mpr fun i ↦ by
