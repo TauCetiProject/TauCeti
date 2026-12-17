@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.TypeA
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Folding the even type-A chain by reversal
@@ -83,11 +84,15 @@ noncomputable def evenTypeASupportEquiv : Fin n ≃ F.base.support :=
       obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp u.property
       obtain ⟨k, hk⟩ := e.surjective ⟨j, hj⟩
       have hku : P.orbitSum σ (e k) = (u.val : M) := by rw [hk]; exact hju
-      by_cases h : k.val < n
-      · exact ⟨⟨k, h⟩, Subtype.ext (Subtype.ext hku)⟩
-      · refine ⟨⟨k.rev, by rw [Fin.val_rev]; omega⟩, Subtype.ext (Subtype.ext ?_)⟩
-        exact (congrArg (P.orbitSum σ) (hrev k).symm).trans
-          ((P.orbitSum_indexEquiv σ _).trans hku))
+      have hleft (i : Fin n) :
+          finSumFinRevEquiv n n (2 * n) (two_mul n).symm (.inl i) = i.castLE (by omega) :=
+        Fin.ext (finSumFinRevEquiv_inl_val _ _ _ _ i)
+      obtain ⟨i | i, rfl⟩ := (finSumFinRevEquiv n n (2 * n) (two_mul n).symm).surjective k
+      · rw [hleft] at hku
+        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩
+      · rw [← Sum.swap_inl (x := i), finSumFinRevEquiv_swap, hleft, ← hrev,
+          orbitSum_indexEquiv] at hku
+        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩)
 
 @[simp]
 theorem coe_evenTypeASupportEquiv (i : Fin n) :
@@ -195,9 +200,11 @@ private theorem chord_middle : chord e ⟨n, by omega⟩ = 0 := by
 private theorem tailSum_sub_eq_sum {a c : Fin (2 * n + 1)} (hac : a < c) :
     tailSum e a - tailSum e c =
       ∑ k : Fin (2 * n), if a.val ≤ k.val ∧ k.val < c.val then P.root (e k) else 0 := by
-  rw [tailSum, tailSum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  split_ifs <;> first | omega | simp
+  have hcut (k : Fin (2 * n)) : a.val ≤ k.val ∧ c.val ≤ k.val ↔ c.val ≤ k.val :=
+    and_iff_right_of_imp (Nat.le_trans hac.le)
+  simp only [tailSum, ← Finset.sum_filter]
+  rw [← Finset.sum_filter_add_sum_filter_not _ (fun k : Fin (2 * n) ↦ c.val ≤ k.val)]
+  simp only [Finset.filter_filter, hcut, not_le, add_sub_cancel_left]
 
 variable (b) in
 /-- The short coordinate vector `fᵢ = eᵢ - e_{2n-i}` in zero-based letter coordinates.
