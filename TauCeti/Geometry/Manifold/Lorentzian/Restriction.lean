@@ -68,11 +68,14 @@ theorem restrictOpenTangentSpace_apply (g : LorentzianMetric I M k) (U : Opens M
   rw [← val_apply, val_restrictOpenTangentSpace,
     ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply, val_apply]
 
-/-- The inclusion of an open submanifold `U` pulls `g` back to its restriction to `U`. -/
+/-- The inclusion of an open submanifold `U` pulls `g` back to its restriction to `U`; this is
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_mfderiv_subtype_val` for Lorentzian
+metrics. -/
 theorem apply_mfderiv_subtype_val (g : LorentzianMetric I M k) (U : Opens M) (x : U)
     (v w : TangentSpace I x) :
     g x (mfderiv I I (Subtype.val : U → M) x v) (mfderiv I I (Subtype.val : U → M) x w) =
       g.restrictOpenTangentSpace U x v w := by
-  simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe, restrictOpenTangentSpace_apply]
+  rw [← val_apply g x, ContMDiffNondegenerateMetric.apply_mfderiv_subtype_val,
+    ← val_restrictOpenTangentSpace, val_apply]
 
 end TauCeti.Manifold.LorentzianMetric

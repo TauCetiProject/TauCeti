@@ -148,7 +148,8 @@ def restrict (T : g.TimelikeVectorField) (U : Opens M) :
 @[simp]
 theorem restrict_apply (T : g.TimelikeVectorField) (U : Opens M) (x : U) :
     T.restrict U x = (tangentSpaceOpenEquiv (I := I) x).symm (T x) := by
-  simp [restrict, pullback_apply, mpullback_apply, ContinuousLinearMap.inverse_equiv]; rfl
+  rw [restrict, pullback_apply, mpullback_apply, mfderiv_subtype_val,
+    ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe]
 
 /-- Restricting the opposite field gives the opposite of the restriction. -/
 @[simp]
