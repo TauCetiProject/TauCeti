@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
@@ -24,7 +25,7 @@ in any complex Banach space. Nonconstant Fourier modes vanish by the Riemann–L
 uniform approximation by Fourier polynomials gives the result for continuous functions.
 
 Applied to powers of pointwise norms, this gives the periodic averaging limit for continuous
-Banach-valued inputs used in transferring Fourier multiplier estimates to the torus.
+normed-space-valued inputs used in transferring Fourier multiplier estimates to the torus.
 
 ## References
 
@@ -149,7 +150,7 @@ theorem tendsto_integral_periodic_mul {k : EuclideanSpace ℝ d → ℝ} (hk : I
 
 /-- The `Lᵖ` norm of a window times a rapidly oscillating continuous periodic input tends to
 the product of their `Lᵖ` norms. This holds for every finite positive exponent. -/
-theorem tendsto_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+theorem tendsto_lpNorm_window_smul_periodic {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
     Tendsto (fun R : ℝ ↦ lpNorm
@@ -157,34 +158,27 @@ theorem tendsto_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [Norm
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
   let g : C(UnitAddTorus d, ℝ) := ⟨fun z ↦ ‖f z‖ ^ p.toReal, by fun_prop⟩
   have h := tendsto_integral_periodic_mul (hw.integrable_norm_rpow hp0 hp) g
-  have hroot := (Real.continuous_rpow_const (q := p.toReal⁻¹) (by positivity)).tendsto
-    ((∫ z, g z) * ∫ x, ‖w x‖ ^ p.toReal) |>.comp h
-  have hmeas (R : ℝ) : AEStronglyMeasurable
-      (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) volume :=
-    hw.aestronglyMeasurable.smul (f.continuous.comp
-      (continuous_euclidean_coe.comp (continuous_const_smul R))).aestronglyMeasurable
-  convert hroot using 1
-  · ext R
-    rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp (hmeas R)]
-    congr 1
-    apply integral_congr_ae
-    exact .of_forall fun x ↦ by simp [g, norm_smul, Real.mul_rpow, mul_comm]
-  · rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hw.aestronglyMeasurable,
-      lpNorm_eq_integral_norm_rpow_toReal hp0 hp f.continuous.aestronglyMeasurable]
-    dsimp only [g, ContinuousMap.coe_mk]
-    rw [Real.mul_rpow (integral_nonneg fun z ↦ Real.rpow_nonneg (norm_nonneg _) _)
-        (integral_nonneg fun x ↦ Real.rpow_nonneg (norm_nonneg _) _)]
-    simp [mul_comm]
+  apply tendsto_lpNorm_smul_comp_of_tendsto_integral hp0 hp hw.aestronglyMeasurable
+    f.continuous.aestronglyMeasurable (.of_forall fun R ↦
+      hw.aestronglyMeasurable.smul (f.continuous.comp
+        (continuous_euclidean_coe.comp (continuous_const_smul R))).aestronglyMeasurable)
+  rw [volume_eq_pi_haarAddCircle] at h ⊢
+  simp only [g, ContinuousMap.coe_mk] at h
+  simp_rw [mul_comm (‖f _‖ ^ p.toReal)] at h
+  exact h
 
-/-- The normalized periodic averaging limit for a continuous Banach-valued torus input.
-For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
-theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
+/-- Rescaling a periodic averaging limit gives the normalized expanding-window limit.
+No regularity of either factor is needed for this change of variables. -/
+theorem tendsto_rpow_mul_lpNorm_window_smul_of_tendsto
+    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {p : ℝ≥0∞} {w : EuclideanSpace ℝ d → 𝕜} {f : UnitAddTorus d → X}
+    (hav : Tendsto (fun R : ℝ ↦ lpNorm
+      (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) p volume) atTop
+      (𝓝 (lpNorm w p volume * lpNorm f p volume))) :
     Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
       (fun x ↦ w (ε • x) • f (fun i ↦ (x i : UnitAddCircle))) p volume) (𝓝[>] 0)
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
-  have h := (tendsto_lpNorm_window_smul_periodic hp0 hp hw f).comp tendsto_inv_nhdsGT_zero
+  have h := hav.comp tendsto_inv_nhdsGT_zero
   apply h.congr'
   filter_upwards [self_mem_nhdsWithin] with ε hε
   have hεpos : 0 < ε := hε
@@ -198,5 +192,18 @@ theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike �
   rw [heq, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
     toReal_eLpNorm, toReal_eLpNorm, abs_of_pos hεpos, finrank_euclideanSpace] at hs
   exact hs
+
+
+/-- The normalized periodic averaging limit for a continuous normed-space-valued torus input.
+For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
+theorem tendsto_rpow_mul_lpNorm_window_smul_periodic
+    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
+    Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
+      (fun x ↦ w (ε • x) • f (fun i ↦ (x i : UnitAddCircle))) p volume) (𝓝[>] 0)
+      (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
+  exact tendsto_rpow_mul_lpNorm_window_smul_of_tendsto
+    (tendsto_lpNorm_window_smul_periodic hp0 hp hw f)
 
 end TauCeti.UnitAddTorus
