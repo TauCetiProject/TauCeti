@@ -228,7 +228,8 @@ private theorem smulTopLift_bcFrobenius_oneTmul {z : P} (hz : z ∈ (I • ⊤ :
     simp [LinearMap.map_smulₛₗ]
   | add x hx y hy ihx ihy =>
     rw [show (⟨_, h⟩ : (I' • ⊤ : Submodule S' _)) =
-        ⟨_, oneTmul_mem_smul_top f.le_comap hx⟩ + ⟨_, oneTmul_mem_smul_top f.le_comap hy⟩ from
+        ⟨_, ModuleCat.ExtendScalars.oneTmul_mem_smul_top f.le_comap hx⟩ +
+          ⟨_, ModuleCat.ExtendScalars.oneTmul_mem_smul_top f.le_comap hy⟩ from
       Subtype.ext (map_add _ _ _), map_add, ihx, ihy, ← map_add, ← map_add]
     -- `⟨x, _⟩ + ⟨y, _⟩` and `⟨x + y, _⟩` are the same element of `Q`.
     rfl
@@ -244,7 +245,8 @@ private theorem bcDivFrobenius_oneTmul (D : W.submodule.NormalDecomposition I) {
   set D' := D.extendScalars (f : S →+* S') I' f.le_comap
   have hcod : (LinearMap.codRestrict (I' • ⊤) (D'.T.projection D'.L D'.isCompl.symm ∘ₗ
       (W.submodule.extendScalarsFiltration (f : S →+* S') I').subtype)
-        (W.projection_T_mem f D)) ⟨_, h⟩ = ⟨_, oneTmul_mem_smul_top f.le_comap hT⟩ :=
+        (W.projection_T_mem f D)) ⟨_, h⟩ =
+          ⟨_, ModuleCat.ExtendScalars.oneTmul_mem_smul_top f.le_comap hT⟩ :=
     Subtype.ext (D.extendScalars_projection_T_oneTmul _ I' f.le_comap y)
   simp only [bcDivFrobenius, LinearMap.add_apply, LinearMap.comp_apply,
     Submodule.subtype_apply]

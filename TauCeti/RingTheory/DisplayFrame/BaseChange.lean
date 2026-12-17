@@ -95,16 +95,6 @@ theorem oneTmul_mem_extendScalarsFiltration {x : M} (hx : x ∈ M₁) :
 theorem smul_top_le_extendScalarsFiltration : I' • ⊤ ≤ M₁.extendScalarsFiltration f I' :=
   le_sup_right
 
-/-- For `f I ⊆ I'`, the map `x ↦ 1 ⊗ x` carries `I M` into `I' (S' ⊗ M)`. -/
-theorem oneTmul_mem_smul_top {I : Ideal S} (hf : I ≤ I'.comap f) {x : M}
-    (hx : x ∈ (I • ⊤ : Submodule S M)) :
-    ExtendScalars.oneTmul f (of S M) x ∈
-      (I' • ⊤ : Submodule S' ((ModuleCat.extendScalars f).obj (of S M))) :=
-  (smul_le.mpr fun r hr y _ ↦ by
-      rw [mem_comap, map_smulₛₗ]
-      exact smul_mem_smul (hf hr) mem_top :
-    I • ⊤ ≤ (I' • ⊤ : Submodule S' _).comap (ExtendScalars.oneTmul f (of S M))) hx
-
 /-- Two semilinear maps out of the extended filtration are equal when they agree on `1 ⊗ x` for
 `x ∈ M₁` and on `a • z` for `a ∈ I'`, since these elements generate it. -/
 theorem semilinearMap_ext_extendScalarsFiltration {R₂ : Type*} [Semiring R₂] {τ : S' →+* R₂}

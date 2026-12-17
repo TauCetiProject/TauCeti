@@ -552,6 +552,16 @@ theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
   rw [hom_ofHom, hom_zero] at h'
   rw [← P.ker_mkQ, h', LinearMap.ker_zero]
 
+variable {f} in
+/-- For `f I ⊆ I'`, the map `m ↦ 1 ⊗ m` carries `I M` into `I' (S ⊗_{R,f} M)`. -/
+theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
+    (hf : I ≤ I'.comap f) {m : M} (hm : m ∈ (I • ⊤ : Submodule R M)) :
+    ExtendScalars.oneTmul f M m ∈ (I' • ⊤ : Submodule S ((extendScalars f).obj M)) :=
+  (Submodule.smul_le.mpr fun r hr y _ ↦ by
+      rw [Submodule.mem_comap, map_smulₛₗ]
+      exact Submodule.smul_mem_smul (hf hr) Submodule.mem_top :
+    I • ⊤ ≤ (I' • ⊤ : Submodule S _).comap (ExtendScalars.oneTmul f M)) hm
+
 /-- The basis `1 ⊗ bᵢ` of the extension of scalars along `f` of a module with basis `(bᵢ)`. -/
 noncomputable def ExtendScalars.basis {M : ModuleCat.{w} R} {ι : Type*}
     (b : Module.Basis ι R M) : Module.Basis ι S ((extendScalars f).obj M) :=
