@@ -34,9 +34,6 @@ universe of the ring (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`):
 forgetful functor it is the forgetful functor followed by the universe lift of types
 (`ModuleCat.uliftFunctorForgetIso`), and the forgetful functor of modules preserves filtered
 colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them.
-
-Over a commutative ring `S`, a morphism into a module `M` out of `S`, lifted to the universe of `M`,
-is determined by its value at `1` (`ModuleCat.homULiftSelfLinearEquiv`).
 -/
 
 public section
@@ -123,33 +120,6 @@ instance uliftFunctor_preservesFilteredColimitsOfSize :
     have : ReflectsColimitsOfShape J (forget (ModuleCat.{max w' w} R)) :=
       reflectsColimitsOfShape_of_reflectsIsomorphisms
     exact preservesColimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, w'} R) (forget _)
-
-section CommRing
-
-variable {S : Type v} [CommRing S]
-
-/-- A morphism into `M` out of the ring `S`, lifted to the universe of `M`, is determined by its
-value at `1`. This is `LinearMap.ringLmapEquivSelf` for morphisms of `ModuleCat` out of
-`ULift S`. -/
-def homULiftSelfLinearEquiv (M : ModuleCat.{max v w} S) :
-    (of S (ULift.{w} S) ⟶ M) ≃ₗ[S] M :=
-  homLinearEquiv.trans
-    ((LinearEquiv.congrLeft M S ULift.moduleEquiv).trans (LinearMap.ringLmapEquivSelf S S M))
-
-/-- `ModuleCat.homULiftSelfLinearEquiv` sends a morphism to its value at `1`. -/
-@[simp]
-theorem homULiftSelfLinearEquiv_apply (M : ModuleCat.{max v w} S)
-    (f : of S (ULift.{w} S) ⟶ M) :
-    homULiftSelfLinearEquiv M f = f.hom ⟨1⟩ :=
-  (rfl)
-
-/-- The inverse of `ModuleCat.homULiftSelfLinearEquiv` sends `m` to the morphism `r ↦ r • m`. -/
-@[simp]
-theorem homULiftSelfLinearEquiv_symm_apply (M : ModuleCat.{max v w} S) (m : M) (r : ULift.{w} S) :
-    ((homULiftSelfLinearEquiv M).symm m).hom r = r.down • m :=
-  (rfl)
-
-end CommRing
 
 end ModuleCat
 

@@ -27,12 +27,10 @@ Since the fundamental groupoid is a groupoid, reversing paths turns the contrava
 More generally, for an `R`-module `M` the **Hom system** `Hom_R(L, M)`
 (`TauCeti.LocalCoefficientSystem.homSystem`) has fibre the module of morphisms `L(x) ⟶ M` at `x`,
 and transports a morphism along `γ` by precomposing it with transport in `L` along `γ⁻¹`
-(`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). For `M = ModuleCat.of R (ULift R)`
-(or `M = R` when the fibres of `L` live in the universe of `R`) its fibres are the duals
-`Hom_R(L(x), R)`; no comparison with the dual system, whose fibres live in another universe, is
-made here. It is contravariant in `L`
-(`TauCeti.LocalCoefficientSystem.homSystemMap`), and the Hom system of a constant system is
-constant (`TauCeti.LocalCoefficientSystem.homSystemConstantIso`).
+(`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). It is contravariant in `L`
+(`TauCeti.LocalCoefficientSystem.homSystemMap`). When the fibres of `L` live in the universe of `R`,
+the Hom system with values in `R` is the dual system
+(`TauCeti.LocalCoefficientSystem.dualIsoHomSystem`).
 
 The dual system is the coefficient system of the cochains dual to the chains with coefficients in
 `L`. In Morse theory, the twisted Morse boundary of `-f` with coefficients in `L^∨` is the signed
@@ -46,6 +44,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 * `TauCeti.LocalCoefficientSystem.homSystem`: the Hom system `x ↦ Hom_R(L(x), M)`.
 * `TauCeti.LocalCoefficientSystem.homSystemMap`: the morphism of Hom systems induced by a morphism
   of local coefficient systems.
+* `TauCeti.LocalCoefficientSystem.dualIsoHomSystem`: the dual system is the Hom system with values
+  in `R`.
 * `TauCeti.LocalCoefficientSystem.dualDualEval`: the evaluation morphism `L ⟶ L^∨∨`,
   `a ↦ (φ ↦ φ a)`.
 
@@ -248,26 +248,30 @@ theorem homSystemMap_comp {N : LocalCoefficientSystem.{u, v, w} R X} (η : L ⟶
   ext x φ
   exact Category.assoc (η.app x) (θ.app x) (φ : N.obj x ⟶ M)
 
-variable (X) in
-/-- The Hom system of the constant system with fibre `N` is the constant system with fibre the
-module of morphisms `N ⟶ M`. -/
-noncomputable def homSystemConstantIso (N : ModuleCat.{w} R) :
-    ((constantFunctor X).obj N).homSystem M ≅ (constantFunctor X).obj (ModuleCat.of R (N ⟶ M)) :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun γ ↦ by
-    ext φ
-    -- A constant system transports by identities, so the Hom system does too.
-    exact Category.id_comp (φ : N ⟶ M)
+/-- **The dual system is a Hom system.** When the fibres of `L` live in the universe of `R`, the
+dual system of `L` is its Hom system with values in `R`: a linear form on `L(x)` is a morphism
+`L(x) ⟶ R` of modules. -/
+noncomputable def dualIsoHomSystem (L : LocalCoefficientSystem.{u, v, u} R X) :
+    L.dual ≅ L.homSystem (ModuleCat.of R R) :=
+  NatIso.ofComponents (fun x ↦ (ModuleCat.homLinearEquiv (M := L.obj x)
+      (N := ModuleCat.of R R)).symm.toModuleIso) fun γ ↦ by
+    ext φ : 2
+    -- Both systems transport by precomposition with the action of `γ⁻¹` on `L`.
+    exact ModuleCat.hom_ext (dual_map_hom_apply L γ φ)
 
-/-- The comparison of the Hom system of a constant system with a constant system is the identity
-on every fibre. -/
+/-- The comparison of the dual system with the Hom system reads a linear form as a morphism. -/
 @[simp]
-theorem homSystemConstantIso_hom_app (N : ModuleCat.{w} R) (x : FundamentalGroupoid X) :
-    (homSystemConstantIso X M N).hom.app x = 𝟙 _ :=
+theorem dualIsoHomSystem_hom_app_hom_apply (L : LocalCoefficientSystem.{u, v, u} R X)
+    (x : FundamentalGroupoid X) (φ : Module.Dual R (L.obj x)) :
+    (L.dualIsoHomSystem.hom.app x).hom φ = (ModuleCat.ofHom φ : L.obj x ⟶ ModuleCat.of R R) :=
   (rfl)
 
+/-- The inverse comparison of the Hom system with the dual system reads a morphism as a linear
+form. -/
 @[simp]
-theorem homSystemConstantIso_inv_app (N : ModuleCat.{w} R) (x : FundamentalGroupoid X) :
-    (homSystemConstantIso X M N).inv.app x = 𝟙 _ :=
+theorem dualIsoHomSystem_inv_app_hom_apply (L : LocalCoefficientSystem.{u, v, u} R X)
+    (x : FundamentalGroupoid X) (φ : L.obj x ⟶ ModuleCat.of R R) :
+    (L.dualIsoHomSystem.inv.app x).hom φ = φ.hom :=
   (rfl)
 
 end HomSystem

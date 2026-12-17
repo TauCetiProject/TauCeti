@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Dual
-import TauCeti.Algebra.Category.ModuleCat.ULift
 
 /-!
 # Direct cochains with values in a Hom system are cochains on twisted chains
@@ -31,34 +30,17 @@ and the direct coboundary transports the value on the face back along the invers
 the Hom system is precomposition with the forward transport in `L`. This identifies the two
 complexes (`TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso`), naturally in `L`
 (`TauCeti.LocalCoefficientSystem.cochainComplexCoefficientMap_homSystemMap_comp`), and hence their
-cohomology (`TauCeti.LocalCoefficientSystem.cohomologyHomSystemIso`). When `M` is the ring `R`
-viewed as a module in the universe of the fibres of `L` (through `ULift` in general), the fibres of
-the Hom system are the duals `Hom_R(L(x), R)` of the fibres of `L`, as in Hatcher §3.H. This file
-proves no comparison with `TauCeti.LocalCoefficientSystem.dual`, whose fibres live in another
-universe. Cochains with values in `L` itself, with no reflexivity hypothesis on its fibres, are not
-of this form.
-
-For a constant system with fibre `N`, the twisted chains are the singular chains with coefficients
-in `N` (`TauCeti.LocalCoefficientSystem.twistedChainComplexConstantIso`) and the Hom system is
-constant with fibre `N ⟶ M` (`TauCeti.LocalCoefficientSystem.homSystemConstantIso`). So the direct
-cochains with values in the constant system with fibre `N ⟶ M` are the singular cochains
-`Hom(C_*(X; N), M)` (`TauCeti.LocalCoefficientSystem.cochainComplexConstantHomIso`), a cochain being
-sent to the morphism whose restriction to the summand of each simplex `σ` is its value at `σ`
-(`TauCeti.LocalCoefficientSystem.ι_cochainComplexConstantHomIso_hom_f`). Taking `N` to be `R`,
-lifted to the universe of `M`, and reading a morphism out of `R` as its value at `1`, the direct
-cochains with values in the constant system with fibre `M` are the singular cochains
-`Hom(C_*(X; R), M)` (`TauCeti.LocalCoefficientSystem.cochainComplexConstantIso`). This is the
-comparison of direct cochains of constant systems with ordinary singular cochains, and of their
-cohomology (`TauCeti.LocalCoefficientSystem.cohomologyConstantIso`).
+cohomology (`TauCeti.LocalCoefficientSystem.cohomologyHomSystemIso`). When the fibres of `L` live
+in the universe of `R`, the Hom system with values in `R` is the dual system of `L`, and this
+comparison specializes to the identification of cochains with values in the dual system with linear
+forms on twisted chains (`TauCeti.LocalCoefficientSystem.cochainComplexDualIso`), as in
+Hatcher §3.H. Cochains with values in `L` itself, with no reflexivity hypothesis on its fibres, are
+not of this form.
 
 ## Main definitions
 
 * `TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso`: direct cochains with values in
   `Hom_R(L, M)` are the twisted cochains `Hom(C_*(X; L), M)`.
-* `TauCeti.LocalCoefficientSystem.cochainComplexConstantHomIso`: direct cochains with values in the
-  constant system with fibre `N ⟶ M` are the singular cochains `Hom(C_*(X; N), M)`.
-* `TauCeti.LocalCoefficientSystem.cochainComplexConstantIso`: direct cochains with values in the
-  constant system with fibre `M` are the singular cochains `Hom(C_*(X; R), M)`.
 
 ## Main results
 
@@ -67,9 +49,6 @@ cohomology (`TauCeti.LocalCoefficientSystem.cohomologyConstantIso`).
   comparison on the summand of a simplex.
 * `TauCeti.LocalCoefficientSystem.cochainComplexCoefficientMap_homSystemMap_comp`: the comparison
   is natural in the local coefficient system.
-* `TauCeti.LocalCoefficientSystem.ι_cochainComplexConstantIso_hom_f_apply`,
-  `TauCeti.LocalCoefficientSystem.cochainComplexEval_cochainComplexConstantIso_inv_f`: the
-  constant-system comparison on a simplex.
 
 ## References
 
@@ -207,151 +186,5 @@ lemma cochainComplexCoefficientMap_homSystemMap_comp (η : L ⟶ K) :
     homSystemMap_app_hom_apply]
 
 end HomSystem
-
-section ConstantHom
-
-variable (X) (M N : ModuleCat.{max v w} R)
-
-/-- **Direct cochains of a constant Hom system are singular cochains.** The direct singular
-cochains of `X` with values in the constant system with fibre `N ⟶ M` are the singular cochains
-`Hom(C_*(X; N), M)`. -/
-def cochainComplexConstantHomIso :
-    ((constantFunctor X).obj (ModuleCat.of R (N ⟶ M))).cochainComplex ≅
-      X.singularCochainComplex N R M :=
-  (cochainComplexFunctor R X).mapIso (homSystemConstantIso X M N).symm ≪≫
-    ((constantFunctor X).obj N).cochainComplexHomSystemIso M ≪≫
-      twistedCochainComplexConstantIso R M X N
-
-/-- The comparison sends a direct cochain `c` to the singular cochain whose restriction to the
-summand of a simplex `σ` is the value of `c` at `σ`. -/
-lemma ι_cochainComplexConstantHomIso_hom_f (n : ℕ)
-    (c : ((constantFunctor X).obj (ModuleCat.of R (N ⟶ M))).cochainComplex.X n)
-    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    Sigma.ι (fun _ : (TopCat.toSSet.obj X) _⦋n⦌ ↦ N) σ ≫
-        ((cochainComplexConstantHomIso X M N).hom.f n c :
-          (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max v w} R)).obj N).obj
-            X).X n ⟶ M) =
-      cochainComplexEval _ n σ c := by
-  rw [cochainComplexConstantHomIso, Iso.trans_hom, Iso.trans_hom, HomologicalComplex.comp_f,
-    HomologicalComplex.comp_f, twistedCochainComplexConstantIso_hom]
-  -- The map induced on cochains by the comparison of chains is precomposition with it, and on the
-  -- summand of `σ` the inverse comparison of chains is the inclusion of the twisted summand.
-  -- `ChainComplex.linearYonedaFunctor_map_f_hom_apply` states this precomposition, but rewriting
-  -- with it fails: `twistedCochainComplexConstantIso_hom` replaces the isomorphism by a map between
-  -- `linearYonedaFunctor` objects, which are the twisted and singular cochain complexes only after
-  -- unfolding, so the goal no longer typechecks at the transparency used by `rw` and `simp`
-  -- (`erw` applies the lemma, but the reassociation after it then fails for the same reason).
-  -- Hence the definitional unfolding by `change`, which also states the resulting goal.
-  change (Sigma.ι _ σ ≫ (twistedChainComplexConstantIso X N).inv.f n) ≫ _ = _
-  rw [ι_twistedChainComplexConstantIso_inv_f]
-  refine (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f _ M n _ σ).trans ?_
-  refine (cochainComplexCoefficientMap_eval (homSystemConstantIso X M N).inv n c σ).trans ?_
-  rw [homSystemConstantIso_inv_app]
-  exact ModuleCat.id_apply _ _
-
-/-- The inverse comparison sends a singular cochain `f` to the direct cochain whose value at a
-simplex `σ` is the restriction of `f` to the summand of `σ`. -/
-lemma cochainComplexEval_cochainComplexConstantHomIso_inv_f (n : ℕ)
-    (f : (X.singularCochainComplex N R M).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    cochainComplexEval _ n σ ((cochainComplexConstantHomIso X M N).inv.f n f) =
-      (Sigma.ι (fun _ : (TopCat.toSSet.obj X) _⦋n⦌ ↦ N) σ ≫
-        (f : (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max v w} R)).obj N).obj
-          X).X n ⟶ M) : N ⟶ M) := by
-  have h := ι_cochainComplexConstantHomIso_hom_f X M N n
-    ((cochainComplexConstantHomIso X M N).inv.f n f) σ
-  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-    HomologicalComplex.id_f, ModuleCat.id_apply] at h
-  exact h.symm
-
-/-- The cohomology of `X` with values in the constant system with fibre `N ⟶ M` is the singular
-cohomology `H^*(X; N, M)`. -/
-def cohomologyConstantHomIso (n : ℕ) :
-    ((constantFunctor X).obj (ModuleCat.of R (N ⟶ M))).cohomology n ≅
-      X.singularCohomology N R M n :=
-  (HomologicalComplex.homologyFunctor _ _ n).mapIso (cochainComplexConstantHomIso X M N)
-
-@[simp]
-lemma cohomologyConstantHomIso_hom (n : ℕ) :
-    (cohomologyConstantHomIso X M N n).hom =
-      HomologicalComplex.homologyMap (cochainComplexConstantHomIso X M N).hom n := (rfl)
-
-@[simp]
-lemma cohomologyConstantHomIso_inv (n : ℕ) :
-    (cohomologyConstantHomIso X M N n).inv =
-      HomologicalComplex.homologyMap (cochainComplexConstantHomIso X M N).inv n := (rfl)
-
-end ConstantHom
-
-section Constant
-
-variable (X) (M : ModuleCat.{max u v w} R)
-
-/-- The constant system with fibre `M` is the constant system with fibre the morphisms from `R`
-into `M`. -/
-private def constantUliftHomIso :
-    (constantFunctor X).obj (ModuleCat.of R (ModuleCat.of R (ULift.{max v w} R) ⟶ M)) ≅
-      (constantFunctor X).obj M :=
-  (constantFunctor X).mapIso (ModuleCat.homULiftSelfLinearEquiv.{u, max v w} M).toModuleIso
-
-/-- **Direct cochains of a constant system are singular cochains.** The direct singular cochains
-of `X` with values in the constant system with fibre `M` are the singular cochains
-`Hom(C_*(X; R), M)`, with `R` lifted to the universe of `M`. -/
-def cochainComplexConstantIso :
-    ((constantFunctor X).obj M).cochainComplex ≅
-      X.singularCochainComplex (ModuleCat.of R (ULift.{max v w} R)) R M :=
-  (cochainComplexFunctor R X).mapIso (constantUliftHomIso X M).symm ≪≫
-    cochainComplexConstantHomIso.{u, v, max u w} X M (ModuleCat.of R (ULift.{max v w} R))
-
-/-- The comparison sends a direct cochain `c` to the singular cochain whose value on the simplex
-`σ` is the value of `c` at `σ`. -/
-lemma ι_cochainComplexConstantIso_hom_f_apply (n : ℕ)
-    (c : ((constantFunctor X).obj M).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    (Sigma.ι (fun _ : (TopCat.toSSet.obj X) _⦋n⦌ ↦ ModuleCat.of R (ULift.{max v w} R)) σ ≫
-        ((cochainComplexConstantIso X M).hom.f n c :
-          (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max u v w} R)).obj
-            (ModuleCat.of R (ULift.{max v w} R))).obj X).X n ⟶ M)).hom ⟨1⟩ =
-      cochainComplexEval _ n σ c := by
-  -- Restricted to `σ`, the cochain is the value at `σ` of `c` read with values in the morphisms
-  -- from `R` into `M`, and evaluating such a morphism at `1` recovers the value of `c`.
-  have h := ι_cochainComplexConstantHomIso_hom_f.{u, v, max u w} X M
-    (ModuleCat.of R (ULift.{max v w} R)) n
-    ((cochainComplexCoefficientMap (constantUliftHomIso X M).inv).f n c) σ
-  rw [cochainComplexCoefficientMap_eval] at h
-  exact (congrArg (fun φ ↦ φ.hom ⟨1⟩) h).trans
-    ((ModuleCat.homULiftSelfLinearEquiv_symm_apply.{u, max v w} M _ ⟨1⟩).trans (one_smul R _))
-
-/-- The inverse comparison sends a singular cochain `f` to the direct cochain whose value at a
-simplex `σ` is the value of `f` on `σ`. -/
-lemma cochainComplexEval_cochainComplexConstantIso_inv_f (n : ℕ)
-    (f : (X.singularCochainComplex (ModuleCat.of R (ULift.{max v w} R)) R M).X n)
-    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    cochainComplexEval _ n σ ((cochainComplexConstantIso X M).inv.f n f) =
-      (Sigma.ι (fun _ : (TopCat.toSSet.obj X) _⦋n⦌ ↦ ModuleCat.of R (ULift.{max v w} R)) σ ≫
-        (f : (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max u v w} R)).obj
-          (ModuleCat.of R (ULift.{max v w} R))).obj X).X n ⟶ M)).hom ⟨1⟩ := by
-  have h := ι_cochainComplexConstantIso_hom_f_apply X M n
-    ((cochainComplexConstantIso X M).inv.f n f) σ
-  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-    HomologicalComplex.id_f, ModuleCat.id_apply] at h
-  exact h.symm
-
-/-- The cohomology of `X` with values in the constant system with fibre `M` is the singular
-cohomology `H^*(X; R, M)`. -/
-def cohomologyConstantIso (n : ℕ) :
-    ((constantFunctor X).obj M).cohomology n ≅
-      X.singularCohomology (ModuleCat.of R (ULift.{max v w} R)) R M n :=
-  (HomologicalComplex.homologyFunctor _ _ n).mapIso (cochainComplexConstantIso X M)
-
-@[simp]
-lemma cohomologyConstantIso_hom (n : ℕ) :
-    (cohomologyConstantIso X M n).hom =
-      HomologicalComplex.homologyMap (cochainComplexConstantIso X M).hom n := (rfl)
-
-@[simp]
-lemma cohomologyConstantIso_inv (n : ℕ) :
-    (cohomologyConstantIso X M n).inv =
-      HomologicalComplex.homologyMap (cochainComplexConstantIso X M).inv n := (rfl)
-
-end Constant
 
 end TauCeti.LocalCoefficientSystem
