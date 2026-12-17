@@ -19,7 +19,7 @@ come from independent projections followed by diagonal embeddings.
 ## Main results
 
 * `BialgHom.twoSidedTranslationCoactAlgHom`: the coordinate map of two-sided translation.
-* `BialgHom.twoSidedTranslationCoactAlgHom_toLinearMap`: the corestriction formula.
+* `BialgHom.toLinearMap_twoSidedTranslationCoactAlgHom`: the corestriction formula.
 * `BialgHom.twoSidedTranslationComoduleAlgebra`: the corresponding comodule algebra.
 * `BialgHom.twoSidedTranslationCoactAlgHom_eq_tmul_one_iff`: the pointwise invariance criterion.
 
@@ -144,7 +144,7 @@ private theorem twoSidedTranslation_tensor :
     LinearMap.congr_fun h (Comodule.leftRegularCoact R P p ⊗ₜ[R] q)
 
 /-- The translation coaction is the corestriction of the biregular coaction. -/
-theorem twoSidedTranslationCoactAlgHom_toLinearMap :
+theorem toLinearMap_twoSidedTranslationCoactAlgHom :
     letI := Comodule.biregular R P
     (twoSidedTranslationCoactAlgHom φ₁ φ₂).toLinearMap =
       Comodule.corestrictCoact (M := P)
@@ -170,7 +170,7 @@ noncomputable def twoSidedTranslationComoduleAlgebra : ComoduleAlgebra R B P := 
   letI := Comodule.Corestrict (M := P) m
   have h : (twoSidedTranslationCoactAlgHom φ₁ φ₂).toLinearMap =
       Comodule.coact (R := R) (C := B) (M := P) :=
-    (twoSidedTranslationCoactAlgHom_toLinearMap φ₁ φ₂).trans
+    (toLinearMap_twoSidedTranslationCoactAlgHom φ₁ φ₂).trans
       (Comodule.corestrict_coact (M := P) m).symm
   exact (IsRightComoduleAlgebra.of_toLinearMap_eq_coact h).toComoduleAlgebra
 
@@ -182,7 +182,7 @@ theorem twoSidedTranslationComoduleAlgebra_coact_apply (a : P) :
   let := Comodule.biregular R P
   rw [IsRightComoduleAlgebra.toComoduleAlgebra_toComodule,
     Comodule.corestrict_coact]
-  exact LinearMap.congr_fun (twoSidedTranslationCoactAlgHom_toLinearMap φ₁ φ₂).symm a
+  exact LinearMap.congr_fun (toLinearMap_twoSidedTranslationCoactAlgHom φ₁ φ₂).symm a
 
 /-- The algebra morphism of the translation comodule algebra is the translation coaction. -/
 @[simp]
@@ -195,7 +195,7 @@ theorem twoSidedTranslationComoduleAlgebra_coactAlgHom :
     twoSidedTranslationComoduleAlgebra_coact_apply]
 
 /-- A function fixed by the translation coaction has equal values at translated points. -/
-theorem twoSidedTranslation_apply_eq_of_coact_eq_tmul_one {f : P}
+theorem apply_eq_of_twoSidedTranslationCoactAlgHom_eq_tmul_one {f : P}
     (hf : twoSidedTranslationCoactAlgHom φ₁ φ₂ f = f ⊗ₜ[R] 1)
     {A : Type x} [CommSemiring A] [Algebra R A]
     (t : WithConv (P →ₐ[R] A)) (g : WithConv (B →ₐ[R] A)) :
@@ -211,7 +211,8 @@ theorem twoSidedTranslationCoactAlgHom_eq_tmul_one_iff {f : P} :
       ∀ (A : Type (max v w)) [CommSemiring A] [Algebra R A]
         (t : WithConv (P →ₐ[R] A)) (g : WithConv (B →ₐ[R] A)),
         ((mapDomain φ₁ g)⁻¹ * t * mapDomain φ₂ g).ofConv f = t.ofConv f := by
-  refine ⟨fun hf _ _ _ t g ↦ twoSidedTranslation_apply_eq_of_coact_eq_tmul_one φ₁ φ₂ hf t g, ?_⟩
+  refine ⟨fun hf _ _ _ t g ↦
+    apply_eq_of_twoSidedTranslationCoactAlgHom_eq_tmul_one φ₁ φ₂ hf t g, ?_⟩
   intro h
   have hp := h (P ⊗[R] B) (toConv includeLeft) (toConv includeRight)
   rw [← ofConv_toConv (twoSidedTranslationCoactAlgHom φ₁ φ₂),
