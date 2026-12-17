@@ -405,7 +405,7 @@ variable {R C M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
 
 /-- A functional whose left and right contractions of comultiplication agree
 defines an endomorphism of every right comodule. -/
-noncomputable def coactComponentEndOfCentral (q : C →ₗ[R] R)
+@[expose] noncomputable def coactComponentEndOfCentral (q : C →ₗ[R] R)
     (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
       tensorComponent (M := C) q ∘ₗ Coalgebra.comul) : Comodule.Hom R C M M where
   toLinearMap := coactComponent q
@@ -421,15 +421,15 @@ noncomputable def coactComponentEndOfCentral (q : C →ₗ[R] R)
 theorem coactComponentEndOfCentral_toLinearMap (q : C →ₗ[R] R)
     (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
       tensorComponent (M := C) q ∘ₗ Coalgebra.comul) :
-    (q.coactComponentEndOfCentral (M := M) h).toLinearMap = coactComponent q := by
-  simp only [coactComponentEndOfCentral]
+    (q.coactComponentEndOfCentral (M := M) h).toLinearMap = coactComponent q :=
+  rfl
 
 /-- Applying the endomorphism to a vector gives the selected coaction component. -/
 @[simp]
 theorem coactComponentEndOfCentral_apply (q : C →ₗ[R] R)
     (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
       tensorComponent (M := C) q ∘ₗ Coalgebra.comul) (m : M) :
-    q.coactComponentEndOfCentral h m = coactComponent q m := by
-  rw [← Comodule.Hom.coe_toLinearMap, coactComponentEndOfCentral_toLinearMap]
+    q.coactComponentEndOfCentral h m = coactComponent q m :=
+  rfl
 
 end LinearMap

@@ -8,16 +8,16 @@ module
 public import TauCeti.GroupTheory.TitsSystem.Comap
 public import TauCeti.GroupTheory.TitsSystem.TypeA
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Monomial
 
 /-!
 # The standard Tits systems of the special linear groups
 
 Let `B` be the subgroup of upper-triangular matrices in `SLₙ₊₁(k)` and let `N` be the subgroup of
-determinant-one monomial matrices. Over a field whose unit group is nontrivial, these form a Tits
-system whose Weyl group is the symmetric group on the coordinates, with the adjacent
-transpositions `(i i+1)` as simple reflections. In particular, the general Bruhat decomposition of
-a Tits system applies to `SLₙ₊₁(k)`.
+determinant-one monomial matrices. Over every field, these form a Tits system whose Weyl group is
+the symmetric group on the coordinates, with the adjacent transpositions `(i i+1)` as simple
+reflections. In particular, the general Bruhat decomposition of a Tits system applies to
+`SLₙ₊₁(k)`.
 
 The Tits system is pulled back from the standard Tits system of `GLₙ₊₁(k)` along the inclusion
 `SLₙ₊₁(k) → GLₙ₊₁(k)`: every invertible matrix is a determinant-one matrix times the diagonal
@@ -60,9 +60,7 @@ universe u
 
 noncomputable section
 
-variable (k : Type u) [Field k]
-
-variable [Nontrivial kˣ] (n : ℕ)
+variable (k : Type u) [Field k] (n : ℕ)
 
 /-- Every invertible matrix is a determinant-one matrix times an element of `B ∩ N` for the
 standard `GLₙ₊₁` Tits system. -/
@@ -71,12 +69,9 @@ private theorem exists_toGL_mul_mem_inf (g : GL (Fin (n + 1)) k) :
       ∃ t ∈ (glTitsSystem k n).subgroupB ⊓ (glTitsSystem k n).subgroupN,
         SpecialLinearGroup.toGL x * t = g := by
   obtain ⟨x, u, hxu⟩ := g.exists_toGL_mul_eq
-  refine ⟨x, GeneralLinearGroup.diagonal u, Subgroup.mem_inf.mpr ⟨?_, ?_⟩, hxu⟩
-  · rw [glTitsSystem_subgroupB]
-    exact UpperTriangularGroup.diagonalTorus_le
-      (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨u, rfl⟩)
-  · rw [glTitsSystem_subgroupN]
-    exact Subgroup.le_normalizer (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨u, rfl⟩)
+  refine ⟨x, GeneralLinearGroup.diagonal u, ?_, hxu⟩
+  rw [glTitsSystem_subgroupB_inf_subgroupN]
+  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨u, rfl⟩
 
 /-- The standard Tits system of `SLₙ₊₁(k)`: `B` is the upper-triangular subgroup, `N` is the
 subgroup of monomial matrices, and the simple reflections are the classes corresponding to the
@@ -101,13 +96,11 @@ theorem mem_slTitsSystem_subgroupB_iff {g : SpecialLinearGroup (Fin (n + 1)) k} 
   rw [slTitsSystem_subgroupB, Subgroup.mem_comap, UpperTriangularGroup.mem_iff,
     SpecialLinearGroup.coe_GL_coe_matrix]
 
-/-- The `N` subgroup of the standard `SLₙ₊₁` Tits system is the preimage of the normalizer of the
-diagonal torus of `GLₙ₊₁`, that is, the subgroup of determinant-one monomial matrices. -/
+/-- The `N` subgroup of the standard `SLₙ₊₁` Tits system is the preimage of the monomial subgroup
+of `GLₙ₊₁`, that is, the subgroup of determinant-one monomial matrices. -/
 @[simp]
 theorem slTitsSystem_subgroupN :
-    (slTitsSystem k n).subgroupN =
-      (Subgroup.normalizer (diagonalTorus k (n + 1) : Set (GL (Fin (n + 1)) k))).comap
-        SpecialLinearGroup.toGL := by
+    (slTitsSystem k n).subgroupN = (monomialGL k (n + 1)).comap SpecialLinearGroup.toGL := by
   rw [slTitsSystem, TitsSystem.comap_subgroupN, glTitsSystem_subgroupN]
 
 /-- When the determinant-one diagonal torus separates coordinates, the `N` subgroup of the
@@ -118,9 +111,7 @@ theorem slTitsSystem_subgroupN_eq_normalizer
       Subgroup.normalizer
         (SpecialLinearGroup.diagonalTorus k (n + 1) :
           Set (SpecialLinearGroup (Fin (n + 1)) k)) := by
-  ext g
-  rw [slTitsSystem_subgroupN, Subgroup.mem_comap,
-    SpecialLinearGroup.mem_normalizer_diagonalTorus_iff_toGL_mem hsep]
+  rw [slTitsSystem_subgroupN, SpecialLinearGroup.normalizer_diagonalTorus_eq_comap_monomialGL hsep]
 
 /-- The Weyl group of the standard `SLₙ₊₁` Tits system is the permutation group of its
 coordinates. It is the Weyl group of the standard `GLₙ₊₁` Tits system, transported along the
@@ -160,7 +151,7 @@ theorem slTitsSystem_subgroupB_inf_subgroupN :
       SpecialLinearGroup.diagonalTorus k (n + 1) := by
   ext g
   rw [slTitsSystem_subgroupB, slTitsSystem_subgroupN, ← Subgroup.comap_inf,
-    UpperTriangularGroup.inf_normalizer_diagonalTorus_eq, Subgroup.mem_comap,
+    UpperTriangularGroup.inf_monomialGL_eq, Subgroup.mem_comap,
     SpecialLinearGroup.mem_diagonalTorus_iff_toGL_mem]
 
 /-- The normal core `⋂ g B g⁻¹` of the `B` subgroup of the standard `SLₙ₊₁` Tits system is the

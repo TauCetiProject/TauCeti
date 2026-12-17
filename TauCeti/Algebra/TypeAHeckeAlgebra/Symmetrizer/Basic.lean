@@ -110,7 +110,7 @@ theorem smul_parabolicEigenSum_injective (a : R) :
     Function.Injective (fun r : R => r • parabolicEigenSum (q := q) cs J a) := by
   intro r s h
   have hc := congrArg (fun x => (basisTw q cs).repr x 1) h
-  simpa only [map_smul, Finsupp.smul_apply, basisTw_repr_parabolicEigenSum,
+  simpa only [map_smul, smul_apply, basisTw_repr_parabolicEigenSum,
     Subgroup.one_mem, ite_true, cs.length_one, pow_zero, smul_eq_mul, mul_one] using hc
 
 /-- The standard coset vectors of any parabolic weighted sum are linearly independent,
@@ -160,7 +160,7 @@ theorem T_mul_parabolicEigenSum {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a 
   apply (basisTw q cs).repr.injective
   ext w
   rw [basisTw_repr_T_mul]
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, basisTw_repr_parabolicEigenSum]
+  simp only [map_smul, smul_apply, smul_eq_mul, basisTw_repr_parabolicEigenSum]
   have hmem : cs.simple i * w ∈ cs.parabolic J ↔ w ∈ cs.parabolic J := by
     exact ⟨fun h ↦ by simpa using mul_mem (cs.simple_mem_parabolic hi) h,
       fun h ↦ mul_mem (cs.simple_mem_parabolic hi) h⟩
@@ -181,7 +181,7 @@ theorem parabolicEigenSum_mul_T {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a 
   apply (basisTw q cs).repr.injective
   ext w
   rw [basisTw_repr_mul_T]
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, basisTw_repr_parabolicEigenSum]
+  simp only [map_smul, smul_apply, smul_eq_mul, basisTw_repr_parabolicEigenSum]
   have hmem : w * cs.simple i ∈ cs.parabolic J ↔ w ∈ cs.parabolic J := by
     exact ⟨fun h ↦ by simpa using mul_mem h (cs.simple_mem_parabolic hi),
       fun h ↦ mul_mem h (cs.simple_mem_parabolic hi)⟩

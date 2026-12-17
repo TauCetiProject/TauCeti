@@ -117,6 +117,8 @@ is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`). Through
 * `TauCeti.isIrreducible_irreducibleQuotient` and
   `TauCeti.isHighestWeightVector_irreducibleQuotientGenerator`: **`L(lam)` is irreducible and its
   canonical generator is a highest weight vector of weight `lam`**, for every `lam`.
+* `TauCeti.ker_irreducibleQuotientMk`: the kernel of the projection `M(lam) → L(lam)` is the
+  maximal submodule of `M(lam)`.
 
 ## References
 
@@ -449,6 +451,12 @@ theorem isIrreducible_irreducibleQuotient :
 
 instance : LieModule.IsIrreducible K L (irreducibleQuotient b lam) :=
   isIrreducible_irreducibleQuotient b lam
+
+/-- The kernel of the projection `M(lam) → L(lam)` is the maximal submodule of `M(lam)`. -/
+@[simp]
+theorem ker_irreducibleQuotientMk :
+    (irreducibleQuotientMk b lam).ker = maximalSubmodule H (VermaModule b lam) lam :=
+  LieSubmodule.Quotient.mk'_ker _
 
 /-- **`L(lam)` carries a highest weight vector of weight `lam`**, its canonical generator; the
 anti-vacuity companion of `TauCeti.isIrreducible_irreducibleQuotient`, without which any family of
