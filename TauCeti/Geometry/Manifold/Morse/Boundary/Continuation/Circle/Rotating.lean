@@ -306,7 +306,7 @@ theorem eventually_signedContinuationMap_circleRotatingContinuationField_single_
       MorseOrientation.augmentationSign_of_morseIndex_ne_zero _ (by
         rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ]; exact one_ne_zero), zero_add, zero_add]
   · rw [ite_eq_right fun h ↦ hq (Subtype.ext (by
-        rw [coe_circleCosTwoMaxCrit, hij, h, coe_circleCosTwoMaxCrit])), ite_eq_right hq,
+        rw [coe_circleCosTwoMaxCrit, hij, h, coe_circleCosTwoMaxCrit])), ite_eq_right (Ne.symm hq),
       Int.cast_zero]
 
 /-- **A rotating continuation field sends a minimum to its residual rotation.** In the setting of
@@ -345,7 +345,7 @@ theorem eventually_signedContinuationMap_circleRotatingContinuationField_single_
         rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one),
       add_zero, add_zero]
   · rw [ite_eq_right fun h ↦ hq (Subtype.ext (by
-        rw [coe_circleCosTwoMinCrit, hij, h, coe_circleCosTwoMinCrit])), ite_eq_right hq,
+        rw [coe_circleCosTwoMinCrit, hij, h, coe_circleCosTwoMinCrit])), ite_eq_right (Ne.symm hq),
       Int.cast_zero]
 
 end Coeff

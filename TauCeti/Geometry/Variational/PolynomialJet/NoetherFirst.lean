@@ -355,7 +355,7 @@ theorem evolutionaryDeriv_characteristic_eq_totalDivergence {ξ : ι →₀ Poly
     (h : prolongation ξ φ L + L * totalDivergence R ι α ξ = totalDivergence R ι α B) :
     evolutionaryDeriv (characteristic ξ φ) L = totalDivergence R ι α (B - L • ξ) := by
   rw [map_sub, ← h, prolongation_apply]
-  simp only [totalDivergence_eq_sum, Finsupp.smul_apply, smul_eq_mul, Derivation.leibniz,
+  simp only [totalDivergence_eq_sum, smul_apply, smul_eq_mul, Derivation.leibniz,
     Finset.mul_sum, Finset.sum_add_distrib]
   ring
 

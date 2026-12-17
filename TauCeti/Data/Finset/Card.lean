@@ -20,7 +20,8 @@ import Mathlib.Data.Rat.Cast.Order
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 * `Finset.card_compl_of_card_eq`: the complement of an `m`-element set of positions in
   `Fin (m + n)` has `n` elements.
-
+* `Finset.card_filter_eq_of_forall_ne`: two maps on a finite type whose fibers over every value
+  other than `c` have equal cardinalities also have fibers of equal cardinality over `c`.
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
   type) shares its value under a map with another element, every fiber over the image has at least
@@ -52,6 +53,8 @@ import Mathlib.Data.Rat.Cast.Order
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
 * `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
   (`k ∈ s`) strictly increases its cardinality.
+* `Finset.card_filter_ne_eq_card_filter_lt_add_card_filter_lt`: the number of elements at which
+  `f` differs from `x` is the number above `x` plus the number below `x`.
 * `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
   set `u` lying below all of `s` leaves at least as many elements in every lower set.
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
@@ -80,6 +83,29 @@ theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
 theorem card_compl_of_card_eq {m n : ℕ} {s : Finset (Fin (m + n))} (h : #s = m) : #sᶜ = n := by
   rw [card_compl, Fintype.card_fin, h, Nat.add_sub_cancel_left]
 
+/-- If two maps on a finite type take every value other than `c` equally often, then they also
+take the value `c` equally often. -/
+theorem card_filter_eq_of_forall_ne {ι α : Type*} [Fintype ι] [DecidableEq α] {f g : ι → α}
+    {c : α} (h : ∀ a ≠ c, #{i | f i = a} = #{i | g i = a}) :
+    #{i | f i = c} = #{i | g i = c} := by
+  set s := (univ.image f ∪ univ.image g).erase c
+  -- The indices where a map is not `c` are counted fiberwise over the values in `s`.
+  have hne (u : ι → α) (hu : ∀ i, u i ≠ c → u i ∈ s) :
+      #{i | u i ≠ c} = ∑ a ∈ s, #{i | u i = a} := by
+    rw [card_eq_sum_card_fiberwise fun i hi ↦ hu i (mem_filter.1 hi).2]
+    refine sum_congr rfl fun a ha ↦ congrArg card ?_
+    ext i
+    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
+    exact fun hi ↦ hi ▸ ne_of_mem_erase ha
+  have hf := hne f fun i hi ↦ mem_erase.2 ⟨hi, mem_union_left _ (mem_image_of_mem _ (mem_univ i))⟩
+  have hg := hne g fun i hi ↦ mem_erase.2 ⟨hi, mem_union_right _ (mem_image_of_mem _ (mem_univ i))⟩
+  have hsum : ∑ a ∈ s, #{i | f i = a} = ∑ a ∈ s, #{i | g i = a} :=
+    sum_congr rfl fun a ha ↦ h a (ne_of_mem_erase ha)
+  have hf' := card_filter_add_card_filter_not (s := univ) (fun i ↦ f i = c)
+  have hg' := card_filter_add_card_filter_not (s := univ) (fun i ↦ g i = c)
+  simp only [ne_eq] at hf hg
+  omega
+
 /-- If every element of `s` shares its value under `f` with another element of `s`, then
 every fiber of `f` on `s` over `s.image f` has at least two elements. -/
 theorem two_le_card_filter_eq_of_no_singleton_fiber_on {ι β : Type*} [DecidableEq β]
@@ -99,6 +125,15 @@ theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f
   card_lt_card <| ssubset_iff_of_subset
     (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
     |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
+
+/-- The number of elements of `s` at which `f` differs from `x` is the number at which it lies
+above `x` plus the number at which it lies below `x`. -/
+theorem card_filter_ne_eq_card_filter_lt_add_card_filter_lt {α β : Type*} [LinearOrder β]
+    (s : Finset α) (f : α → β) (x : β) :
+    #{i ∈ s | f i ≠ x} = #{i ∈ s | x < f i} + #{i ∈ s | f i < x} := by
+  classical
+  rw [← card_union_of_disjoint (disjoint_filter.2 fun _ _ h ↦ (lt_asymm h).elim), ← filter_or]
+  exact congrArg card (filter_congr fun _ _ ↦ ne_iff_gt_or_lt)
 
 /-- A finset with at least two more elements than `s` has two distinct elements outside `s`.
 Mathlib's `Finset.exists_mem_notMem_of_card_lt_card` gives one such element when `#s < #t`. -/
@@ -124,6 +159,17 @@ theorem card_sdiff_insert_add_one {S T : Finset ι} {a : ι} (ha : a ∈ T \ S) 
 theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ s) :
     #(insert b (s.erase a)) = #s := by
   rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
+
+/-- Exchanging a member for a nonmember preserves the filtered count if both satisfy
+`p` or neither does. -/
+theorem card_filter_insert_erase (s : Finset ι) {a b : ι} (p : ι → Prop) [DecidablePred p]
+    (ha : a ∈ s) (hb : b ∉ s) (h : p a ↔ p b) :
+    #((insert b (s.erase a)).filter p) = #(s.filter p) := by
+  rw [filter_insert, filter_erase]
+  by_cases hp : p b
+  · rw [ite_eq_left hp]
+    exact card_insert_erase (mem_filter.mpr ⟨ha, h.mpr hp⟩) fun hx ↦ hb (mem_filter.mp hx).1
+  · rw [ite_eq_right hp, erase_eq_of_notMem fun hx ↦ hp (h.mp (mem_filter.mp hx).2)]
 
 /-- Exchanging an element `a ∈ t` for an element `b ∉ t` changes the size of the intersection with
 a set `s` by `+1` if `b ∈ s` and by `-1` if `a ∈ s`. -/
