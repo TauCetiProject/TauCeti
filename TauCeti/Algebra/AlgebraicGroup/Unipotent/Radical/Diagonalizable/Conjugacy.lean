@@ -206,7 +206,7 @@ theorem exists_conjugate_le_of_isIso (G : FiniteTypeCommHopfAlgCat.{u, u} k) {J 
     have hU : CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G) A =
         (BialgHom.mapDomain (A := A) ι.hom).ker :=
       (congrArg (CommHopfAlgCat.quotientPointsSubgroup G.obj · A)
-        (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq
+        (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
           (isNormal_unipotentRadicalDefiningIdeal G)).symm).trans
         (CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor ι A)
     have hmap := HopfIdeal.map_quotientPointsSubgroup_kerOfSurjective ι φ hφ A

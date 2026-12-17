@@ -385,6 +385,12 @@ theorem contDiff_cutoffCurrent {m n : WithTop ℕ∞} (hα : ContDiff ℝ (n + 1
     ContDiff ℝ m (cutoffCurrent χ b α) :=
   (contDiff_extDeriv (contDiff_cutoffPhaseForm hα hb hχ hχ₀) hmn).sub (contDiff_extDeriv hb hmn)
 
+/-- The cutoff current of a `C²` section and a `C¹` connection form is continuous, for a `C¹`
+cutoff vanishing near `0`. -/
+theorem continuous_cutoffCurrent (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) : Continuous (cutoffCurrent χ b α) :=
+  (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
+
 /-- The cutoff current is closed. -/
 theorem extDeriv_cutoffCurrent (hα : ContDiff ℝ 3 α) (hb : ContDiff ℝ 2 b) (hχ : ContDiff ℝ 2 χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) : extDeriv (cutoffCurrent χ b α) = 0 := by

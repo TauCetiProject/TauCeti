@@ -459,7 +459,8 @@ for a right-invariant probability measure `ν₀` on the core quotient, there is
 theorem exists_hasZeroTermValues : ∃ L, D.HasZeroTermValues W μ θ θ₀ L := by
   simp_rw [hasZeroTermValues_iff, D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
   -- A point `g` adapted to `1` carries the coordinates of `H_p ⊕ V₀` to the adelic frames.
-  obtain ⟨_, _, _, _, g, -, e, hs, hg₁, hg₂⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
+  obtain ⟨_, _, _, _, -, -, g, -, e, hs, hg₁, hg₂⟩ :=
+    D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
   rw [adelicFramesAt_one_one] at hg₁ hg₂
   have hg := D.smul_adelicSplitEquiv_zero (X := (_, _)) hg₁ hg₂
   obtain ⟨c, hc⟩ := D.exists_kMean_dataWeilRep_boxProd_eq_mul W μ hθ h₄ h₇ hθ₀ hs hg

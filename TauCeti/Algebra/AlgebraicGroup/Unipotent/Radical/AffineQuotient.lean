@@ -166,7 +166,7 @@ theorem unipotentRadicalDefiningIdeal_coinvariants_eq_augmentation
   let p : Q.obj ⟶ G.obj := CommHopfAlgCat.coinvariantsι hR
   exact unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_unipotentRadical p
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR)
-    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR)
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR)
 
 end FiniteTypeCommHopfAlgCat
 

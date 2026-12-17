@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Center
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FormallySmooth
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -70,7 +71,7 @@ theorem unipotentRadicalCenter_induction {motive : FiniteTypeCommHopfAlgCat.{u, 
   have hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat :=
     CommHopfAlgCat.faithfullyFlat_coinvariantsι hN.isNormal
   have hker : CommHopfAlgCat.kernelHopfIdeal p = _ :=
-    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hN.isNormal
+    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hN.isNormal
   have : IsReduced Q := isReduced_of_injective p.hom.toAlgHom.toRingHom hp.injective
   refine extension Q G p hU hp hker (ih _ ?_ Q rfl)
   rw [← hn]

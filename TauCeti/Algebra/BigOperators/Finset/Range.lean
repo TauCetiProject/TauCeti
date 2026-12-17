@@ -39,6 +39,9 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `x - f x`) over `range n` is trivial when `f^[n] x = x`.
 * `Finset.prod_range_ite_even`, `Finset.sum_range_ite_even`: keeping only the even-indexed factors
   among the first `N` gives the first `(N + 1) / 2` values `g k` at the halved indices.
+* `Finset.prod_range_succ_eq_prod_two_mul`, `Finset.sum_range_succ_eq_sum_two_mul`: a product
+  over `range (n + 1)` whose odd-index factors are trivial is the product of the factors at the
+  even indices `2k`, `k ≤ n / 2`.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
 * `Finset.sum_range_min_diag_flip`: reindex a three-variable truncated triangle as a slice of
@@ -206,6 +209,19 @@ theorem prod_range_ite_even {M : Type*} [CommMonoid M] (g : ℕ → M) (N : ℕ)
         prod_range_succ, show (k + k) / 2 = (k + k + 1) / 2 by omega]
     · rw [ite_eq_right (Nat.not_even_iff_odd.2 ⟨k, rfl⟩), mul_one,
         show (2 * k + 1 + 1 + 1) / 2 = (2 * k + 1 + 1) / 2 by omega]
+
+/-- A product over `j ≤ n` whose odd-index factors are `1` is the product of its even-index
+factors, `∏_{k ≤ n/2} f (2k)`. -/
+@[to_additive sum_range_succ_eq_sum_two_mul /-- A sum over `j ≤ n` whose odd-index terms vanish
+is the sum of its even-index terms, `∑_{k ≤ n/2} f (2k)`. -/]
+theorem prod_range_succ_eq_prod_two_mul {M : Type*} [CommMonoid M] {n : ℕ} {f : ℕ → M}
+    (hf : ∀ k, 2 * k + 1 ≤ n → f (2 * k + 1) = 1) :
+    ∏ j ∈ range (n + 1), f j = ∏ k ∈ range (n / 2 + 1), f (2 * k) := by
+  rw [show n / 2 + 1 = (n + 1 + 1) / 2 by omega, ← prod_range_ite_even]
+  refine prod_congr rfl fun j hj ↦ ?_
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
+  · simp
+  · rw [ite_eq_right (Nat.not_even_iff_odd.2 ⟨k, rfl⟩), hf k (by simpa [Nat.lt_succ_iff] using hj)]
 
 /-- Restricting a product over `range n` to the indices below `x ≤ n`, by replacing the other
 factors with `1`, gives the product over `range x`. -/

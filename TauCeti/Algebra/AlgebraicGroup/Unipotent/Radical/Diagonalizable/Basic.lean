@@ -105,7 +105,8 @@ kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augmentation_
           CommHopfAlgCat.mkQuotient G.obj I) =
       HopfIdeal.augmentation k (CommHopfAlgCat.quotient G.obj I) := by
   rw [CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff,
-    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq (isNormal_unipotentRadicalDefiningIdeal G)]
+    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
+      (isNormal_unipotentRadicalDefiningIdeal G)]
   exact sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned G hI
 
 /-- **A torus of a reduced group maps to the quotient by the unipotent radical with trivial

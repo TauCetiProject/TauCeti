@@ -291,14 +291,24 @@ theorem finiteProjectiveModulesExactStructure_eq_split :
       ExactStructure.split (finiteProjectiveModules R).FullSubcategory :=
   ExactStructure.fullSubcategory_eq_split (finiteProjectiveModules_le_isProjective R)
 
+/-- Every conflation in the exact structure on finitely generated projective modules
+splits: the exact structure is the split one
+(`TauCeti.finiteProjectiveModulesExactStructure_eq_split`). This is the hypothesis that
+`ExactK0.fromSplitEquiv` requires. -/
+theorem finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation
+    {S : ShortComplex (finiteProjectiveModules R).FullSubcategory}
+    (hS : (finiteProjectiveModulesExactStructure R).Conflation S) :
+    Nonempty S.Splitting := by
+  simpa only [finiteProjectiveModulesExactStructure_eq_split,
+    ExactStructure.split_conflation] using hS
+
 /-- The comparison from split to exact `K₀` of the finitely generated projective modules is
 injective, because their exact structure is the split one. -/
 theorem fromSplit_finiteProjectiveModules_injective :
     Function.Injective (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)) := by
   intro x y h
   apply (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure R)
-    (fun hS ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
-      ExactStructure.split_conflation] using hS)).injective
+    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation R)).injective
   simpa only [ExactK0.fromSplitEquiv_apply] using h
 
 /-- The conflations of finitely generated modules are the short exact sequences of `R`-modules

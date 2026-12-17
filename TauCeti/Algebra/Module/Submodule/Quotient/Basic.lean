@@ -320,7 +320,7 @@ theorem mem_span_range_smul_iff (b : Basis ι R M) (a : ι → R) {x : M} :
     | mem y hy =>
       obtain ⟨i, rfl⟩ := hy
       intro i'
-      rw [map_smul, b.repr_self, Finsupp.smul_apply]
+      rw [map_smul, b.repr_self, smul_apply]
       rcases eq_or_ne i i' with rfl | h
       · simp
       · simp [Finsupp.single_eq_of_ne' h]

@@ -53,6 +53,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
 * `RingHom.toIntAlgHom_id`, `RingHom.toIntAlgHom_comp`: `RingHom.toIntAlgHom` is functorial.
 * `RingHom.toIntAlgHom_toRingHom`, `AlgHom.toRingHom_toIntAlgHom`: it is inverse to
   `AlgHom.toRingHom` in both directions.
+* `RingHom.toIntAlgHom'`: a ring homomorphism as a `ℤ`-algebra homomorphism for arbitrary
+  `ℤ`-algebra structures on the source and the target.
 * `AlgHom.units_map_units_map_algebraMap`: an algebra homomorphism sends the image of a unit of
   the base ring to the image of the same unit.
 * `AlgHom.augmentation_surjective`: an augmentation `A →ₐ[R] R` is surjective.
@@ -166,6 +168,31 @@ Stated through the coercion, for the reason given above. -/
 @[simp]
 theorem AlgHom.toRingHom_toIntAlgHom (φ : R →ₐ[ℤ] S) : (φ : R →+* S).toIntAlgHom = φ :=
   AlgHom.ext fun _ ↦ rfl
+
+/-- **A ring homomorphism as a `ℤ`-algebra homomorphism, for arbitrary `ℤ`-algebra structures.**
+Mathlib's `RingHom.toIntAlgHom` uses the canonical structures `algebraInt`; this variant accepts
+any `Algebra ℤ` instances on the source and the target, as arise for instance from a
+localization or a tensor product. All of them agree with the canonical one, since `ℤ`-algebra
+structures are unique. -/
+def RingHom.toIntAlgHom' [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) : R →ₐ[ℤ] S :=
+  { f with
+    commutes' := fun n => by rw [eq_intCast (algebraMap ℤ R), eq_intCast (algebraMap ℤ S)]; simp }
+
+@[simp]
+theorem RingHom.coe_toIntAlgHom' [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) :
+    ⇑f.toIntAlgHom' = ⇑f :=
+  (rfl)
+
+theorem RingHom.toIntAlgHom'_apply [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) (x : R) :
+    f.toIntAlgHom' x = f x :=
+  (rfl)
+
+/-- Reading a ring homomorphism as a `ℤ`-algebra homomorphism for arbitrary `ℤ`-algebra
+structures and back recovers it. -/
+@[simp]
+theorem RingHom.toIntAlgHom'_toRingHom [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) :
+    (f.toIntAlgHom' : R →+* S) = f :=
+  RingHom.ext fun _ ↦ rfl
 
 end ToIntAlgHom
 

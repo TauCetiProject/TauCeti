@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
+public import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # Contravariant duals of comodules
@@ -61,6 +62,8 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
   corestriction along a coalgebra morphism `f` with `f ∘ θ ∘ S = θ' ∘ S ∘ f`. For coordinate Hopf
   algebras and Hopf algebra morphisms, this is restriction along a group homomorphism
   intertwining the anti-automorphisms.
+* `TauCeti.Comodule.corestrict_dual`: the case of the ordinary dual and a bialgebra morphism,
+  that is, restriction of representations along a group homomorphism commutes with duals.
 * `TauCeti.Comodule.Hom.contravariantDualMap`: the transpose of a comodule morphism is a morphism
   of contravariant duals, so contravariant duality reverses arrows.
 * `TauCeti.Comodule.contravariantDualEval`: when `θ ∘ S` is an involution, evaluation is a
@@ -195,6 +198,23 @@ theorem corestrict_contravariantDual {K : Type*} [Semiring K] [HopfAlgebra R K]
   ext m
   rw [dualTensorHom_contravariantDual_coact_apply, f.matrixCoefficient_corestrict, ← h]
   exact dualTensorHom_lTensor_contravariantDual_coact_apply f.toLinearMap θ φ m
+
+/-- **The dual commutes with corestriction along a bialgebra morphism.** For a bialgebra morphism
+`f : H → K` of Hopf algebras, corestricting the dual of `M` along `f` gives the dual of the
+corestriction of `M`.
+
+If `H` and `K` are coordinate Hopf algebras of affine group schemes, `f` is the coordinate map of
+a group homomorphism, and this says that restricting representations along it commutes with
+duals. -/
+theorem corestrict_dual {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
+    (letI : Comodule R H (Module.Dual R M) := dual R H M
+     (Corestrict f.toCoalgHom : Comodule R K (Module.Dual R M))) =
+      (letI : Comodule R K M := Corestrict f.toCoalgHom
+       dual R K M) := by
+  let _ : Comodule R K M := Corestrict f.toCoalgHom
+  have h := corestrict_contravariantDual (M := M) f.toCoalgHom (CoalgHom.id R H)
+    (CoalgHom.id R K) fun a ↦ by simp
+  rwa [contravariantDual_id, contravariantDual_id] at h
 
 /-! ### Contravariant duality reverses arrows -/
 

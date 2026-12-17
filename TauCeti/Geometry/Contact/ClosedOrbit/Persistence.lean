@@ -104,9 +104,7 @@ private theorem eventually_forall_isNondegenerateOrbit_period_le
     characteristicVectorField_mextDerivₗ (α a) ▸
       (hα a).isStableHamiltonian.flowOf_period_point _ δ
   exact hpa.2 (δ.period, δ.point)
-    ⟨⟨(ha.self_of_nhdsSet δ.point (mem_univ _)) δ.period δ.period_pos
-        ((hc a).mem_flowDomain _ _) hp, hγ⟩,
-      mem_univ _⟩ hp
+    ⟨⟨(ha.self_of_nhdsSet δ.point (mem_univ _)) δ.period δ.period_pos hp, hγ⟩, mem_univ _⟩ hp
 
 /-- For a family of contact forms on a compact boundaryless phase manifold, parametrized by a
 boundaryless manifold and with jointly `C¹` Reeb fields, the parameters where all closed Reeb

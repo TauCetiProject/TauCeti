@@ -66,6 +66,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
   above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_ge` is the second as a formula
   for `|p(c)|`, for `c` at or below all the nodes.
+* `Lagrange.eval_nodal_nonneg_of_forall_le`: in an ordered commutative ring, the nodal polynomial
+  is nonnegative at and above all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
   distances to the nodes.
@@ -85,6 +87,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
   the image of a point is the image of the value.
+* `Lagrange.eval_basis_id_self` and `Lagrange.eval_basis_id_of_ne`: `Lagrange.eval_basis_self`
+  and `Lagrange.eval_basis_of_ne` for nodes `s : Finset F` taken as themselves, stated at `μ`
+  rather than `id μ` so that they rewrite.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
 * `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
@@ -320,6 +325,18 @@ theorem neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt (hc : ∀ i ∈ s, c < 
 
 end IsStrictOrderedRing
 
+section PartialOrder
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+/-- At a point `c` at or above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is
+nonnegative. -/
+theorem eval_nodal_nonneg_of_forall_le (hc : ∀ i ∈ s, v i ≤ c) : 0 ≤ (nodal s v).eval c := by
+  rw [eval_nodal]
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi)
+
+end PartialOrder
+
 section IsOrderedRing
 
 variable [LinearOrder K] [IsOrderedRing K]
@@ -484,6 +501,33 @@ theorem basis_eq_zero_iff : Lagrange.basis s v i = 0 ↔ ∃ j ∈ s, j ≠ i �
   exact ⟨fun ⟨j, ⟨hji, hj⟩, h⟩ ↦ ⟨j, hj, hji, h.symm⟩, fun ⟨j, hj, hji, h⟩ ↦ ⟨j, ⟨hji, hj⟩, h.symm⟩⟩
 
 end Basis
+
+section IdNodes
+
+variable {F : Type*} [Field F] [DecidableEq F] {s : Finset F} {μ ν : F}
+
+/-- The Lagrange basis polynomial of a node takes the value `1` there: `Lagrange.eval_basis_self`
+for the identity node map, stated at `μ` rather than `id μ` so that it rewrites. -/
+@[simp]
+theorem eval_basis_id_self (hμ : μ ∈ s) : (Lagrange.basis s id μ).eval μ = 1 :=
+  eval_basis_self (Set.injOn_id _) hμ
+
+/-- The Lagrange basis polynomial of a node vanishes at the other nodes: `Lagrange.eval_basis_of_ne`
+for the identity node map, stated at `ν` rather than `id ν` so that it rewrites. -/
+@[simp]
+theorem eval_basis_id_of_ne (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
+  eval_basis_of_ne (v := id) h hν
+
+/-- The value of the Lagrange basis polynomial of `μ` at a node `ν`: `1` if `ν = μ` and `0`
+otherwise. -/
+theorem eval_basis_id_of_mem (hν : ν ∈ s) :
+    (Lagrange.basis s id μ).eval ν = if ν = μ then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    exact eval_basis_id_self hν
+  · exact eval_basis_id_of_ne (Ne.symm h) hν
+
+end IdNodes
 
 section Interpolate
 

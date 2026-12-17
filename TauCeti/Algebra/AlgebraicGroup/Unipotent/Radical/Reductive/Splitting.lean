@@ -137,7 +137,7 @@ theorem exists_isIso_coinvariantsι_unipotentRadical_comp_mkQuotient
   let ι := CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G)
   obtain ⟨q, hq⟩ := exists_comp_eq_id_of_linearlyReductive G hD ι
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι _).injective
-    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq _)
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced _)
   refine ⟨HopfIdeal.kerOfSurjective q.hom (Hom.surjective_of_comp_eq_id hq), ?_⟩
   rw [Hom.comp_mkQuotient_eq_quotientKerOfSurjectiveIso_inv hq]
   infer_instance
