@@ -146,7 +146,7 @@ theorem tendstoInDistribution_uStatistic (P : Measure X)
       ← mul_sum, Fin.sum_univ_eq_sum_range (fun i ↦ g (ω i)) n]
     linear_combination (∑ i ∈ range n, g (ω i) - n * θ) * hsq
   have hRL2 (n : ℕ) : MemLp (R n) 2 (Measure.pi fun _ ↦ P) :=
-    (memLp_uStatistic_sub_sub_mul_sum P hL2 θ
+    (memLp_uStatistic_sub_sub_mul_sum hL2 θ
       ((memLp_integral_finCons (fun _ ↦ P) one_le_two hL2).sub (memLp_const θ)) n).const_mul _
   have hFm (n : ℕ) : Measurable (F n) := ((measurable_uStatistic hmeas).sub_const θ).const_mul _
   -- The difference tends to `0` in mean square, hence in probability.

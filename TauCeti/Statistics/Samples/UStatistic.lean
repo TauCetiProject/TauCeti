@@ -14,6 +14,7 @@ import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -49,8 +50,9 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
   kernel gives that constant.
 * `TauCeti.uStatistic_sub_sub_mul_sum_eq_uStatistic`: for `m ≤ n`, subtracting a constant `θ` and
   `(m/n) ∑ᵢ g(xᵢ)` from the U-statistic of `h` gives the U-statistic of `h(z) - θ - ∑ⱼ g(zⱼ)`;
-  `MeasureTheory.Measure.memLp_uStatistic_sub_sub_mul_sum`: that difference is square integrable
+  `TauCeti.memLp_uStatistic_sub_sub_mul_sum`: that difference is square integrable
   for square-integrable `h` and `g`.
+* `TauCeti.memLp_uStatistic` preserves membership in `Lᵖ` under finite product laws.
 * `TauCeti.integrable_uStatistic`: under a finite law `P`, the U-statistic of a `Pᵐ`-integrable
   kernel is `Pⁿ`-integrable.
 * `TauCeti.integral_uStatistic`: for a probability measure `P`, `m ≤ n` and `h` integrable under
@@ -211,9 +213,10 @@ theorem uStatistic_sub_sub_mul_sum_eq_uStatistic (hmn : m ≤ n)
   · obtain rfl : m = 0 := by omega
     simp [uStatistic_def, Finset.filter_true_of_mem, Function.injective_of_subsingleton]
   have hn : (n : ℝ) ≠ 0 := by positivity
-  have hS := Fin.natCast_mul_sum_filter_injective_sum_apply (R := ℝ) m n (fun i ↦ g (x i))
+  have hS := natCast_mul_sum_filter_injective_sum_apply (α := Fin m) (fun i ↦ g (x i))
+  simp only [Fintype.card_fin] at hS
   rw [uStatistic_def, uStatistic_def, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
-    Finset.sum_const, ← Fintype.card_subtype, Fintype.card_subtype_injective, Fintype.card_fin,
+    Finset.sum_const, card_filter_injective, Fintype.card_fin,
     Fintype.card_fin, nsmul_eq_mul]
   simp only [Function.comp_apply]
   field_simp
@@ -229,22 +232,21 @@ theorem measurable_uStatistic {h : (Fin m → E) → ℝ} (hh : Measurable h) :
   exact measurable_const.mul
     (Finset.measurable_sum _ fun f _ ↦ hh.comp (by fun_prop))
 
-/-- For a finite measure `P` on `E`, if the kernel is integrable under `Pᵐ`, then the U-statistic
-is integrable under `Pⁿ`. -/
-theorem integrable_uStatistic (P : Measure E) [IsFiniteMeasure P] {h : (Fin m → E) → ℝ}
-    (hh : Integrable h (Measure.pi fun _ : Fin m ↦ P)) :
-    Integrable (uStatistic m n h) (Measure.pi fun _ : Fin n ↦ P) := by
+/-- For a finite measure `P`, a kernel in `Lᵖ(Pᵐ)` gives a U-statistic in `Lᵖ(Pⁿ)`. -/
+theorem memLp_uStatistic {P : Measure E} [IsFiniteMeasure P] {p : ENNReal}
+    {h : (Fin m → E) → ℝ} (hh : MemLp h p (Measure.pi fun _ : Fin m ↦ P)) :
+    MemLp (uStatistic m n h) p (Measure.pi fun _ : Fin n ↦ P) := by
   rcases eq_zero_or_neZero P with rfl | hP
   · -- For `P = 0` the sample space carries the zero measure, or is a point if `n = 0`.
     rcases n with _ | n
-    · exact (integrable_const (uStatistic m 0 h Fin.elim0)).congr
+    · exact (memLp_const (uStatistic m 0 h Fin.elim0)).ae_eq
         (.of_forall fun x ↦ congrArg _ (Subsingleton.elim _ _))
     · have h0 : (Measure.pi fun _ : Fin (n + 1) ↦ (0 : Measure E)) = 0 :=
         Measure.measure_univ_eq_zero.1 (by simp [Measure.pi_univ])
       rw [h0]
-      exact integrable_zero_measure
+      exact memLp_measure_zero
   -- Otherwise normalize `P` to the probability measure `Q`; this rescales `Pᵏ` by a positive
-  -- finite constant, which changes no integrability.
+  -- finite constant, which preserves membership in Lᵖ.
   -- `Q` is Mathlib's normalization `(P univ)⁻¹ • P`, written with an `ℝ≥0` scalar for
   -- `Measure.pi_smul`.
   have hP0 := (measureUnivNNReal_pos (NeZero.ne P)).ne'
@@ -253,26 +255,31 @@ theorem integrable_uStatistic (P : Measure E) [IsFiniteMeasure P] {h : (Fin m �
     rw [hQ_def, ENNReal.smul_def, ENNReal.coe_inv hP0, coe_measureUnivNNReal]
   have : IsProbabilityMeasure Q := hQP ▸ inferInstance
   have hQ (k : ℕ) (f : (Fin k → E) → ℝ) :
-      Integrable f (Measure.pi fun _ ↦ Q) ↔ Integrable f (Measure.pi fun _ ↦ P) := by
-    rw [Measure.pi_smul, ENNReal.smul_def, integrable_smul_measure (by simp [hP0]) (by simp)]
+      MemLp f p (Measure.pi fun _ ↦ Q) ↔ MemLp f p (Measure.pi fun _ ↦ P) := by
+    rw [Measure.pi_smul, memLp_smul_measure_nnreal_iff (by simp [hP0])]
   rw [← hQ] at hh ⊢
-  refine funext (uStatistic_eq_expect m n h) ▸ integrable_expect fun f _ ↦ ?_
-  exact (measurePreserving_pi_comp_embedding (fun _ ↦ Q) f).integrable_comp_of_integrable hh
+  refine funext (uStatistic_eq_sum_embedding m n h) ▸ ?_
+  exact (memLp_finsetSum _ fun f _ ↦ hh.comp_measurePreserving
+    (measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ Q) f)).const_mul _
+
+/-- For a finite measure `P` on `E`, if the kernel is integrable under `Pᵐ`, then the U-statistic
+is integrable under `Pⁿ`. -/
+theorem integrable_uStatistic (P : Measure E) [IsFiniteMeasure P] {h : (Fin m → E) → ℝ}
+    (hh : Integrable h (Measure.pi fun _ : Fin m ↦ P)) :
+    Integrable (uStatistic m n h) (Measure.pi fun _ : Fin n ↦ P) := by
+  exact memLp_one_iff_integrable.mp (memLp_uStatistic (memLp_one_iff_integrable.mpr hh))
 
 /-- For a square-integrable kernel `h` of order `m`, a square-integrable `g` and a constant `θ`,
 `Uₙ - θ - (m/n) ∑ᵢ g(xᵢ)` is square integrable for every sample size `n`. -/
-theorem _root_.MeasureTheory.Measure.memLp_uStatistic_sub_sub_mul_sum (P : Measure E)
+theorem memLp_uStatistic_sub_sub_mul_sum {P : Measure E}
     [IsProbabilityMeasure P] {h : (Fin m → E) → ℝ}
     (h2 : MemLp h 2 (Measure.pi fun _ : Fin m ↦ P)) (θ : ℝ) {g : E → ℝ} (hg2 : MemLp g 2 P)
     (n : ℕ) :
     MemLp (fun x : Fin n → E ↦ uStatistic m n h x - θ - (m / n : ℝ) * ∑ i, g (x i)) 2
       (Measure.pi fun _ ↦ P) := by
-  refine ((?_ : MemLp (fun x ↦ uStatistic m n h x) 2 _).sub (memLp_const θ)).sub
+  exact ((memLp_uStatistic (n := n) h2).sub (memLp_const θ)).sub
     ((memLp_finsetSum _ fun i _ ↦
       hg2.comp_measurePreserving (measurePreserving_eval _ i)).const_mul _)
-  simp only [uStatistic_eq_sum_embedding]
-  exact (memLp_finsetSum _ fun f _ ↦ h2.comp_measurePreserving
-    (measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ P) f)).const_mul _
 
 /-- **Unbiasedness.** Under an i.i.d. sample of size `n ≥ m` from `P`, the U-statistic with a
 `Pᵐ`-integrable kernel `h` has mean `∫ h d(Pᵐ)`. -/

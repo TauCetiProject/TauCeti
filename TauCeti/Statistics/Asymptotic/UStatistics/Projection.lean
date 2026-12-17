@@ -28,7 +28,7 @@ The remainder is the U-statistic of the kernel `r(z) = h(z) - θ - ∑ⱼ g(zⱼ
 one-coordinate conditional means vanish (`r` is *degenerate*). Two terms `r(x ∘ f)` and
 `r(x ∘ f')` whose index sets share at most one index are orthogonal: integrate out the
 coordinates of `f` other than the shared one. At most `(n)ₖ k³ (k - 1) n^(k - 2)` ordered pairs of
-injections share two indices (`Fin.card_filter_exists_ne_apply_mem_range_le`), which gives the
+injections share two indices (`TauCeti.card_filter_exists_ne_apply_mem_range_le`), which gives the
 bound. The general facts about the partial integral `a ↦ ∫ h(a, y) dPᵐ(y)` of a square-integrable
 kernel are `TauCeti.memLp_integral_finCons`, `TauCeti.integral_integral_finCons` and
 `TauCeti.ae_integrable_finCons`.
@@ -51,7 +51,7 @@ kernel are `TauCeti.memLp_integral_finCons`, `TauCeti.integral_integral_finCons`
 
 That the remainder is the U-statistic of `r`, and square integrable for every `n`, is
 `TauCeti.uStatistic_sub_sub_mul_sum_eq_uStatistic` and
-`MeasureTheory.Measure.memLp_uStatistic_sub_sub_mul_sum`.
+`TauCeti.memLp_uStatistic_sub_sub_mul_sum`.
 
 ## References
 
@@ -334,8 +334,8 @@ theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E)
           rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul]
       _ ≤ _ := by
           refine mul_le_mul_of_nonneg_right ?_ hV
-          have := Fin.card_filter_exists_ne_apply_mem_range_le (k := m + 1) (n := n) f
-          simp only [add_tsub_cancel_right] at this
+          have := TauCeti.card_filter_exists_ne_apply_mem_range_le f
+          simp only [Fintype.card_fin, add_tsub_cancel_right] at this
           exact_mod_cast this
   calc ∑ f ∈ I, ∫ x, ∑ f' ∈ I, r (x ∘ f) * r (x ∘ f') ∂(Measure.pi fun _ ↦ P)
       = ∑ f ∈ I, ∑ f' ∈ I, ∫ x, r (x ∘ f) * r (x ∘ f') ∂(Measure.pi fun _ ↦ P) :=
@@ -344,7 +344,7 @@ theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E)
         sum_le_sum fun f hf ↦ sum_le_sum fun f' hf' ↦ hterm f hf f' hf'
     _ ≤ ∑ _f ∈ I, ((m + 1) ^ 3 * m * n ^ (m + 1 - 2) : ℕ) * V := sum_le_sum hcount
     _ = _ := by
-        rw [sum_const, ← Fintype.card_subtype, Fintype.card_subtype_injective, Fintype.card_fin,
+        rw [sum_const, card_filter_injective, Fintype.card_fin,
           Fintype.card_fin, nsmul_eq_mul]
         push_cast
         ring
