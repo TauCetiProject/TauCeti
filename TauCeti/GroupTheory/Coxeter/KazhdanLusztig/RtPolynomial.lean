@@ -30,6 +30,9 @@ and `TauCeti.RConditions.isMonicOfDegree` to the positive recursion.
 ## Main results
 
 * `CoxeterSystem.existsUnique_rtConditions` gives existence and uniqueness.
+* `CoxeterSystem.rtPolynomial_one` gives the values at upper endpoint one.
+  `CoxeterSystem.rtPolynomial_eq_of_isRightDescent` and
+  `CoxeterSystem.rtPolynomial_eq_of_not_isRightDescent` give the two recursion rules.
 * `CoxeterSystem.toLaurent_expand_rPolynomial_eq` gives the change of variables, under which
   `CoxeterSystem.rtConditions_iff_rConditions` identifies the two characterizations.
 * `TauCeti.RtConditions.isMonicOfDegree` and `TauCeti.RtConditions.coeff_eq_zero_of_mod_two_ne`
@@ -66,6 +69,13 @@ structure RtConditions (Rt : W → W → ℕ[X]) : Prop where
   /-- A right descent of the upper endpoint alone gives the two-term recursion. -/
   ascent : ∀ u w i, cs.IsRightDescent w i → ¬cs.IsRightDescent u i →
     Rt u w = Rt (u * cs.simple i) (w * cs.simple i) + X * Rt u (w * cs.simple i)
+
+variable {cs}
+
+/-- At upper endpoint one, only the diagonal entry survives. -/
+theorem RtConditions.apply_one {Rt : W → W → ℕ[X]} (h : RtConditions cs Rt) (u : W)
+    [Decidable (u = 1)] : Rt u 1 = if u = 1 then 1 else 0 := by
+  grind [cs.bruhatLE_one_iff, h.zero_of_not_bruhatLE u 1, h.diagonal 1]
 
 end TauCeti
 
@@ -181,6 +191,24 @@ theorem rtConditions_rtPolynomial (cs : CoxeterSystem M W) : RtConditions cs cs.
   · intro u w i hw hu
     rw [rtPolynomial_eq_iff_eval₂, hw.rtLaurent_ascent hu, eval₂_add, eval₂_mul, eval₂_X, he, he]
 
+/-- At upper endpoint one, the tilde-R polynomial is one on the diagonal and zero elsewhere. -/
+theorem rtPolynomial_one (u : W) [Decidable (u = 1)] :
+    cs.rtPolynomial u 1 = if u = 1 then 1 else 0 :=
+  cs.rtConditions_rtPolynomial.apply_one u
+
+/-- A common right descent cancels from both endpoints of a tilde-R polynomial. -/
+theorem rtPolynomial_eq_of_isRightDescent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (hu : cs.IsRightDescent u i) :
+    cs.rtPolynomial u w = cs.rtPolynomial (u * cs.simple i) (w * cs.simple i) :=
+  cs.rtConditions_rtPolynomial.descent u w i hw hu
+
+/-- A right descent of the upper endpoint alone gives the two-term tilde-R recursion. -/
+theorem rtPolynomial_eq_of_not_isRightDescent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (hu : ¬cs.IsRightDescent u i) :
+    cs.rtPolynomial u w = cs.rtPolynomial (u * cs.simple i) (w * cs.simple i) +
+      X * cs.rtPolynomial u (w * cs.simple i) :=
+  cs.rtConditions_rtPolynomial.ascent u w i hw hu
+
 end CoxeterSystem
 
 namespace TauCeti.RtConditions
@@ -189,22 +217,17 @@ variable {cs} {Rt : W → W → ℕ[X]} (h : RtConditions cs Rt)
 
 include h
 
-/-- At upper endpoint one, only the diagonal entry survives. -/
-theorem apply_one (u : W) [Decidable (u = 1)] : Rt u 1 = if u = 1 then 1 else 0 := by
-  grind [cs.bruhatLE_one_iff, h.zero_of_not_bruhatLE u 1, h.diagonal 1]
-
 /-- Any solution of the positive recursion is the tilde-R family. -/
 theorem eq_rtPolynomial : Rt = cs.rtPolynomial := by
-  have ht := cs.rtConditions_rtPolynomial
   funext u w
   induction w using cs.induction_on_rightDescent generalizing u with
   | one =>
     classical
-    rw [h.apply_one, ht.apply_one]
+    rw [h.apply_one, cs.rtPolynomial_one]
   | step w i hi ih =>
     by_cases hu : cs.IsRightDescent u i
-    · rw [h.descent u w i hi hu, ht.descent u w i hi hu, ih]
-    · rw [h.ascent u w i hi hu, ht.ascent u w i hi hu, ih, ih]
+    · rw [h.descent u w i hi hu, cs.rtPolynomial_eq_of_isRightDescent hi hu, ih]
+    · rw [h.ascent u w i hi hu, cs.rtPolynomial_eq_of_not_isRightDescent hi hu, ih, ih]
 
 /-- On an interval, the tilde-R polynomial is monic of degree the length difference. -/
 theorem isMonicOfDegree {u w : W} (huw : cs.BruhatLE u w) :
@@ -216,14 +239,11 @@ theorem isMonicOfDegree {u w : W} (huw : cs.BruhatLE u w) :
   | step w i hi ih =>
     have hw := cs.isRightDescent_iff.mp hi
     by_cases hu : cs.IsRightDescent u i
-    · have hsub : cs.BruhatLE (u * cs.simple i) (w * cs.simple i) := by
-        simpa only [mul_inv_rev, cs.inv_simple, inv_inv] using
-          (huw.inv.simple_mul_simple_mul_of_isLeftDescent (cs.isLeftDescent_inv_iff.mpr hu)).inv
-      have := cs.isRightDescent_iff.mp hu
+    · have := cs.isRightDescent_iff.mp hu
       have hd : cs.length w - cs.length u =
           cs.length (w * cs.simple i) - cs.length (u * cs.simple i) := by omega
       rw [h.descent u w i hi hu, hd]
-      exact ih hsub
+      exact ih (huw.mul_simple_mul_simple_of_isRightDescent hu)
     · have hsub := huw.bruhatLE_mul_simple hu
       have := hsub.length_le
       have hul := cs.not_isRightDescent_iff.mp hu
@@ -356,9 +376,9 @@ theorem rtPolynomial_one_simple_mul_simple_mul_simple {i j : B}
       intro he
       simp [he] at hst
     simpa using h.length_lt_of_ne hne
-  have ht := cs.rtConditions_rtPolynomial
-  rw [ht.ascent 1 _ i hi (cs.not_isRightDescent_one i), one_mul, simple_mul_simple_cancel_right,
-    h₁, ht.ascent 1 _ j hj (cs.not_isRightDescent_one j)]
+  rw [rtPolynomial_eq_of_not_isRightDescent hi (cs.not_isRightDescent_one i), one_mul,
+    simple_mul_simple_cancel_right, h₁,
+    rtPolynomial_eq_of_not_isRightDescent hj (cs.not_isRightDescent_one j)]
   simp [h₂, pow_succ, add_comm, mul_assoc]
 
 end CoxeterSystem
