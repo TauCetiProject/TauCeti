@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.MvPolynomial
+public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
@@ -20,7 +21,8 @@ many coordinates over a Noetherian commutative ring.
 
 public section
 
-open Set MvPolynomial
+open Set
+open MvPolynomial (eval aeval aeval_eq_eval)
 
 namespace TauCeti
 
@@ -38,8 +40,6 @@ theorem isAlgebraicSet_iff :
       ∀ x : G, (∀ p : MvPolynomial ι R, (∀ y ∈ S, eval (c y) p = 0) → eval (c x) p = 0) →
         x ∈ S := Iff.rfl
 
-namespace IsAlgebraicSet
-
 /-- The ideal of all polynomials that vanish on the coordinate image of `S`. -/
 noncomputable def vanishingIdeal (c : G → ι → R) (S : Set G) : Ideal (MvPolynomial ι R) :=
   ⨅ x ∈ S, RingHom.ker (eval (c x))
@@ -54,6 +54,21 @@ theorem vanishingIdeal_antitone (c : G → ι → R) : Antitone (vanishingIdeal 
   intro S T h
   unfold vanishingIdeal
   exact iInf_le_iInf_of_subset h
+
+/-- Over a field this is the vanishing ideal of the coordinate image. -/
+theorem vanishingIdeal_eq {K : Type*} [Field K] (c : G → ι → K) (S : Set G) :
+    vanishingIdeal c S = MvPolynomial.vanishingIdeal K (c '' S) := by
+  ext p
+  simp only [mem_vanishingIdeal_iff, MvPolynomial.mem_vanishingIdeal_iff, Set.forall_mem_image,
+    MvPolynomial.aeval_eq_eval]
+
+/-- Evaluate a polynomial after substitution into an algebra with a given evaluation map. -/
+theorem eval_aeval_of_forall_eq {A : Type*} [CommSemiring A] [Algebra R A]
+    (φ : A →ₐ[R] R) {q : ι → A} {y : ι → R} (h : ∀ i, φ (q i) = y i)
+    (p : MvPolynomial ι R) : φ (aeval q p) = eval y p := by
+  rw [MvPolynomial.comp_aeval_apply, funext h, aeval_eq_eval]
+
+namespace IsAlgebraicSet
 
 /-- A point belongs to an algebraic set if and only if all polynomials in its
 vanishing ideal vanish at the point. -/
@@ -71,12 +86,17 @@ end IsAlgebraicSet
 /-- Algebraic sets are precisely the common zero sets of families of polynomials. -/
 theorem isAlgebraicSet_iff_exists :
     IsAlgebraicSet c S ↔
-      ∃ P : Set (MvPolynomial ι R), S = {x | ∀ p ∈ P, eval (c x) p = 0} := by
+      ∃ P : Set (MvPolynomial ι R),
+        S = c ⁻¹' affineZeroLocus (fun p : P ↦ (p : MvPolynomial ι R)) := by
   constructor
   · intro h
-    exact ⟨↑(IsAlgebraicSet.vanishingIdeal c S), Set.ext fun _ ↦ h.mem_iff⟩
-  rintro ⟨P, rfl⟩ x hx p hp
-  exact hx p fun _ hy ↦ hy p hp
+    refine ⟨↑(vanishingIdeal c S), ?_⟩
+    ext x
+    rw [h.mem_iff, mem_preimage, mem_affineZeroLocus]
+    exact ⟨fun h p ↦ h p.val p.property, fun h p hp ↦ h ⟨p, hp⟩⟩
+  rintro ⟨P, rfl⟩ x hx
+  refine mem_affineZeroLocus.mpr fun p ↦ hx p.val fun y hy ↦ ?_
+  exact mem_affineZeroLocus.mp hy p
 
 namespace IsAlgebraicSet
 
@@ -91,14 +111,6 @@ theorem iInter {κ : Sort*} {s : κ → Set G} (h : ∀ i, IsAlgebraicSet c (s i
   intro x hx
   exact mem_iInter.mpr fun i ↦ h i x fun p hp ↦ hx p fun y hy ↦ hp y (mem_iInter.mp hy i)
 
-theorem isClosed [TopologicalSpace G] [TopologicalSpace R] [T1Space R]
-    [IsTopologicalSemiring R] (h : IsAlgebraicSet c S) (hc : Continuous c) : IsClosed S := by
-  apply isClosed_of_closure_subset
-  intro x hx
-  apply h
-  intro p hp
-  exact ((continuous_eval p).comp hc).continuousWithinAt.eq_const_of_mem_closure hx hp
-
 /-- Inverse images under polynomial changes of coordinates are algebraic. -/
 theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f : H → G}
     (hf : ∀ i, ∃ q : MvPolynomial κ R, ∀ y, eval (d y) q = c (f y) i) :
@@ -106,7 +118,9 @@ theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f
   choose q hq using hf
   have hei (y : H) (p : MvPolynomial ι R) :
       eval (d y) (aeval q p) = eval (c (f y)) p := by
-    simpa only [aeval_eq_eval, hq] using MvPolynomial.comp_aeval_apply (f := q) (aeval (d y)) p
+    simpa only [aeval_eq_eval] using
+      eval_aeval_of_forall_eq (aeval (d y)) (q := q) (y := c (f y))
+        (fun i ↦ by rw [aeval_eq_eval, hq]) p
   intro x hx
   apply h
   intro p hp
@@ -115,6 +129,26 @@ theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f
   intro y hy
   rw [hei]
   exact hp _ hy
+
+/-- The times at which a polynomial path belongs to an algebraic set are
+either finite or all times. No uniform bound on the degrees is necessary. -/
+theorem mem_of_polynomial_path {K G ι : Type*} [CommRing K] [IsDomain K]
+    {c : G → ι → K} {S : Set G} (hS : IsAlgebraicSet c S) {f : K → G}
+    (hp : ∀ i, ∃ q : Polynomial K, ∀ t, q.eval t = c (f t) i)
+    (hs : (f ⁻¹' S).Infinite) (t : K) : f t ∈ S := by
+  choose q hq using hp
+  apply isAlgebraicSet_iff.mp hS
+  intro p h
+  have he (s : K) : (MvPolynomial.aeval q p).eval s = MvPolynomial.eval (c (f s)) p := by
+    simpa only [Polynomial.coe_aeval_eq_eval] using
+      eval_aeval_of_forall_eq (Polynomial.aeval s) (q := q) (y := c (f s))
+        (fun i ↦ by rw [Polynomial.coe_aeval_eq_eval, hq]) p
+  have hz : MvPolynomial.aeval q p = 0 := by
+    apply Polynomial.eq_of_infinite_eval_eq
+    refine hs.mono ?_
+    intro s hmem
+    rw [Set.mem_ofPred_eq, he, h _ (Set.mem_preimage.mp hmem), Polynomial.eval_zero]
+  rw [← he, hz, Polynomial.eval_zero]
 
 /-- Minimize an arbitrary property among algebraic subsets of a given set. -/
 theorem exists_minimal [IsNoetherianRing (MvPolynomial ι R)] (hS : IsAlgebraicSet c S)

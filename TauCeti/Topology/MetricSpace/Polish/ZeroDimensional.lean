@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.InductiveDimension.Classes
 public import Mathlib.Topology.MetricSpace.Polish
 
+import Mathlib.Data.Nat.Nth
 import Mathlib.Topology.InductiveDimension.Functions
 import TauCeti.Topology.InductiveDimension.Pi
 import TauCeti.Topology.Separation.DisjointCover
@@ -32,11 +33,19 @@ For a complete metric, the maps for `ε = 1 / (n + 1)` are the coordinates of a 
 `1 / (n + 1)`-close, so a sequence whose images converge is Cauchy. No refinement between the
 partitions at different scales is needed.
 
+A clopen set that is not compact can moreover be partitioned into infinitely many nonempty clopen
+pieces of small mesh (`IsClopen.exists_nat_partition_of_not_isCompact`): refine an open cover of it
+without finite subcover, and note that the pieces meeting it cannot be finitely many. This is the
+splitting step of the characterization of Baire space among zero-dimensional Polish spaces.
+
 ## Main results
 
 * `TauCeti.exists_continuous_nat_dist_lt`: a second countable zero-dimensional pseudometric space
   has, for each `ε > 0`, a continuous map to `ℕ` such that any two points in the same fibre are at
   distance less than `ε`.
+* `IsClopen.exists_nat_partition_of_not_isCompact`: in a second countable zero-dimensional
+  pseudometric space, a clopen set that is not compact is, for each `ε > 0`, a disjoint union of
+  infinitely many nonempty clopen sets of mesh less than `ε`.
 * `TauCeti.exists_isClosedEmbedding_nat_nat`: a zero-dimensional Polish space admits a closed
   embedding into `ℕ → ℕ`.
 * `TauCeti.exists_isClosedEmbedding_baire_iff`: a space admits a closed embedding into `ℕ → ℕ` if
@@ -50,7 +59,9 @@ partitions at different scales is needed.
 
 public section
 
-open Filter Set Topology TopologicalSpace
+open Filter Function Set Topology TopologicalSpace
+
+universe u
 
 namespace TauCeti
 
@@ -70,6 +81,78 @@ theorem exists_continuous_nat_dist_lt {X : Type*} [PseudoMetricSpace X]
   calc dist x y ≤ dist x z + dist z y := dist_triangle x z y
     _ < ε / 2 + ε / 2 := add_lt_add (Metric.mem_ball.1 (hz rfl)) (Metric.mem_ball'.1 (hz h.symm))
     _ = ε := add_halves ε
+
+/-- A clopen set `U` that is not compact, in a second countable zero-dimensional pseudometric space,
+meets infinitely many fibres of some continuous map `c` to `ℕ` whose fibres through points of `U`
+have mesh less than `ε`. -/
+private theorem exists_continuous_nat_infinite_image {X : Type u} [PseudoMetricSpace X]
+    [SecondCountableTopology X] [ZeroDimensionalSpace X] {U : Set X} (hU : IsClopen U)
+    (hUc : ¬IsCompact U) {ε : ℝ} (hε : 0 < ε) :
+    ∃ c : X → ℕ, Continuous c ∧ (c '' U).Infinite ∧ ∀ x ∈ U, ∀ y, c y = c x → dist x y < ε := by
+  classical
+  -- An open cover `V` of `U` without finite subcover.
+  obtain ⟨ι, V, hVo, hUV, hfin⟩ : ∃ (ι : Type u) (V : ι → Set X), (∀ i, IsOpen (V i)) ∧
+      U ⊆ ⋃ i, V i ∧ ∀ t : Finset ι, ¬U ⊆ ⋃ i ∈ t, V i := by
+    by_contra! h
+    exact hUc (isCompact_of_finite_subcover fun V hVo hUV ↦ h _ V hVo hUV)
+  -- Refine the cover of `X` by `Uᶜ` and the sets `V i ∩ ball x (ε / 2)` by a clopen partition.
+  let W : Option (ι × X) → Set X := fun o ↦ o.elim Uᶜ fun q ↦ V q.1 ∩ Metric.ball q.2 (ε / 2)
+  have hWo : ∀ o, IsOpen (W o) := fun o ↦ by
+    cases o with
+    | none => exact hU.isClosed.isOpen_compl
+    | some q => exact (hVo q.1).inter Metric.isOpen_ball
+  have hW : ⋃ o, W o = univ := iUnion_eq_univ_iff.2 fun x ↦ by
+    by_cases hx : x ∈ U
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 (hUV hx)
+      exact ⟨some (i, x), hi, Metric.mem_ball_self (half_pos hε)⟩
+    · exact ⟨none, hx⟩
+  obtain ⟨c, hc, hcW⟩ := (IsOpenCover.of_sets hWo hW).exists_continuous_nat_subordinate
+  -- The fibre through a point of `U` lies in some `V i ∩ ball z (ε / 2)`.
+  have hsmall : ∀ x ∈ U, ∃ i z, c ⁻¹' {c x} ⊆ V i ∩ Metric.ball z (ε / 2) := by
+    intro x hx
+    obtain ⟨o, ho⟩ := hcW x
+    cases o with
+    | none => exact absurd (ho (mem_preimage.2 rfl)) (not_not.2 hx)
+    | some q => exact ⟨q.1, q.2, ho⟩
+  obtain ⟨x₀, hx₀⟩ : U.Nonempty := by
+    by_contra! h
+    exact hUc (by rw [h]; exact isCompact_empty)
+  have : Nonempty X := ⟨x₀⟩
+  have : Nonempty ι := (mem_iUnion.1 (hUV hx₀)).nonempty
+  choose! r z hrz using hsmall
+  refine ⟨c, hc, fun hS ↦ ?_, fun x hx y hy ↦ ?_⟩
+  · -- Finitely many fibres meeting `U` would give a finite subcover of `V`.
+    refine hfin ((hS.image fun k ↦ r (invFunOn c U k)).toFinset) fun x hx ↦ ?_
+    have hk : c x ∈ c '' U := mem_image_of_mem c hx
+    refine mem_iUnion₂.2 ⟨_, (Finite.mem_toFinset _).2 (mem_image_of_mem _ hk), ?_⟩
+    exact (hrz _ (invFunOn_mem hk) (invFunOn_eq hk).symm).1
+  · calc dist x y ≤ dist x (z x) + dist y (z x) := dist_triangle_right x y (z x)
+      _ < ε / 2 + ε / 2 := add_lt_add (hrz x hx rfl).2 (hrz x hx hy).2
+      _ = ε := add_halves ε
+
+/-- **Infinite clopen partitions of small mesh.** In a second countable zero-dimensional
+pseudometric space, a clopen set `U` that is not compact is, for every `ε > 0`, the union of
+pairwise disjoint nonempty clopen sets `P 0, P 1, …`, any two points of each of which are at
+distance less than `ε`. -/
+theorem _root_.IsClopen.exists_nat_partition_of_not_isCompact {X : Type u} [PseudoMetricSpace X]
+    [SecondCountableTopology X] [ZeroDimensionalSpace X] {U : Set X} (hU : IsClopen U)
+    (hUc : ¬IsCompact U) {ε : ℝ} (hε : 0 < ε) :
+    ∃ P : ℕ → Set X, (∀ i, IsClopen (P i)) ∧ (∀ i, (P i).Nonempty) ∧
+      Pairwise (Disjoint on P) ∧ ⋃ i, P i = U ∧ ∀ i, ∀ x ∈ P i, ∀ y ∈ P i, dist x y < ε := by
+  obtain ⟨c, hc, hS, hdist⟩ := exists_continuous_nat_infinite_image hU hUc hε
+  -- The pieces are the nonempty traces on `U` of the fibres of `c`, listed in increasing order.
+  refine ⟨fun k ↦ c ⁻¹' {Nat.nth (· ∈ c '' U) k} ∩ U,
+    fun k ↦ ((isClopen_discrete _).preimage hc).inter hU, fun k ↦ ?_, fun k l hkl ↦ ?_, ?_,
+    fun k x hx y hy ↦ hdist x hx.2 y (hy.1.trans hx.1.symm)⟩
+  · obtain ⟨x, hx, hcx⟩ := Nat.nth_mem_of_infinite hS k
+    exact ⟨x, hcx, hx⟩
+  · exact disjoint_left.2 fun x hx hy ↦ hkl (Nat.nth_injective hS (hx.1.symm.trans hy.1))
+  · ext x
+    refine ⟨fun hx ↦ (mem_iUnion.1 hx).elim fun _ h ↦ h.2, fun hx ↦ ?_⟩
+    obtain ⟨k, hk⟩ : c x ∈ range (Nat.nth (· ∈ c '' U)) := by
+      rw [Nat.range_nth_of_infinite (p := (· ∈ c '' U)) hS]
+      exact mem_image_of_mem c hx
+    exact mem_iUnion.2 ⟨k, hk.symm, hx⟩
 
 /-- **Zero-dimensional Polish spaces embed as closed subsets of Baire space.** Every
 zero-dimensional Polish space admits a closed embedding into `ℕ → ℕ`. -/

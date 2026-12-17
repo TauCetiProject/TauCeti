@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Ring.Invertible
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Vec
@@ -28,6 +29,9 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
 
 * `Matrix.trace_transpose_mul_eq_sum`: the trace pairing is the sum of entrywise products.
 * `Matrix.trace_transpose_mul_comm`: the trace pairing is symmetric.
+* `Matrix.sum_mul_transpose_eq_neg_of_skew`: transposition negates the pairing with a skew matrix.
+* `Matrix.sum_mul_antisymmetrize_eq_of_skew`: the pairing with a skew matrix depends only on the
+  skew part of the other matrix.
 * `Matrix.IsSymm.trace_transpose_mul_eq_zero`: symmetric and skew-symmetric matrices are
   orthogonal for the trace pairing.
 * `Matrix.trace_transpose_mul_self_nonneg`, `Matrix.trace_transpose_mul_self_eq_zero_iff`: over a
@@ -54,6 +58,25 @@ theorem trace_transpose_mul_eq_sum [AddCommMonoid R] [Mul R] (A B : Matrix m n R
 theorem trace_transpose_mul_comm [AddCommMonoid R] [CommMagma R] (A B : Matrix m n R) :
     (Aᵀ * B).trace = (Bᵀ * A).trace := by
   rw [← trace_transpose, transpose_mul, transpose_transpose]
+
+/-- Transposing the second matrix negates its contraction against a skew matrix. -/
+theorem sum_mul_transpose_eq_neg_of_skew [NonUnitalNonAssocRing R]
+    (A U : Matrix n n R) (hA : Aᵀ = -A) :
+    (∑ i, ∑ j, A i j * Uᵀ i j) = -(∑ i, ∑ j, A i j * U i j) := by
+  rw [← trace_transpose_mul_eq_sum, ← trace_transpose_mul_eq_sum, trace_transpose_mul A U,
+    hA, Matrix.neg_mul, trace_neg, neg_neg]
+
+/-- Contracting a skew matrix against a test matrix is unchanged by antisymmetrizing the test. -/
+theorem sum_mul_antisymmetrize_eq_of_skew [Ring R] [Invertible (2 : R)]
+    (A U : Matrix n n R) (hA : Aᵀ = -A) :
+    (∑ i, ∑ j, A i j * ((U - Uᵀ) i j * ⅟(2 : R))) = ∑ i, ∑ j, A i j * U i j := by
+  calc
+    _ = (∑ i, ∑ j, (A i j * U i j - A i j * Uᵀ i j)) * ⅟(2 : R) := by
+      simp only [Matrix.sub_apply, ← mul_assoc, mul_sub, Finset.sum_mul]
+    _ = _ := by
+      simp only [Finset.sum_sub_distrib, sum_mul_transpose_eq_neg_of_skew A U hA,
+        sub_neg_eq_add, ← mul_two]
+      rw [mul_assoc, mul_invOf_self, mul_one]
 
 /-- A symmetric and a skew-symmetric matrix are orthogonal for the trace pairing. -/
 theorem IsSymm.trace_transpose_mul_eq_zero [CommRing R] [NoZeroDivisors R] [CharZero R]

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
+public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.Topology.Algebra.Group.Matrix
@@ -13,7 +14,6 @@ import Mathlib.Algebra.Group.AddChar
 import Mathlib.Topology.Instances.Rat
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
-import TauCeti.RingTheory.Nilpotent.BinomialPow
 
 /-!
 # Polynomial coordinates of unipotent flows
@@ -70,46 +70,14 @@ theorem Continuous.eval_eq_of_polynomial_progressions {f : ℝ → ℝ} (hf : Co
 
 namespace TauCeti
 
-variable {A K : Type*} [Ring A] [Field K] {d : ℕ}
-
-/-- The Newton polynomial for an additive coordinate of the powers of `a`. -/
-noncomputable def unipotentPower (d : ℕ) (a : A) (f : A →+ K) : K[X] :=
-  ∑ k ∈ Finset.range d, C (f ((a - 1) ^ k) / k.factorial) * descPochhammer K k
-
-/-- The term of order `k` uses the coordinate of `(a - 1) ^ k`. -/
-theorem unipotentPower_def (d : ℕ) (a : A) (f : A →+ K) :
-    unipotentPower d a f =
-      ∑ k ∈ Finset.range d, C (f ((a - 1) ^ k) / k.factorial) * descPochhammer K k :=
-  (rfl)
-
-/-- The natural degree is less than the truncation order when the order is positive. -/
-theorem natDegree_unipotentPower_le (d : ℕ) (a : A) (f : A →+ K) :
-    (unipotentPower d a f).natDegree ≤ d - 1 := by
-  rw [unipotentPower_def]
-  apply natDegree_sum_le_of_forall_le
-  intro k hk
-  apply (natDegree_C_mul_le _ _).trans
-  rw [descPochhammer_natDegree]
-  exact Nat.le_sub_one_of_lt (Finset.mem_range.mp hk)
-
-/-- If `(a - 1) ^ d = 0`, the polynomial of order `d` gives the coordinate
-of `a ^ n` at each natural number `n`. -/
-@[simp]
-theorem eval_unipotentPower_nat [CharZero K] {a : A} (ha : (a - 1) ^ d = 0)
-    (f : A →+ K) (n : ℕ) : (unipotentPower d a f).eval (n : K) = f (a ^ n) := by
-  have hu : IsNilpotent (a - 1) := ⟨d, ha⟩
-  rw [unipotentPower_def, eval_finsetSum, ← binomialPow_natCast (R := ℤ) hu,
-    binomialPow_eq_sum ha, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Ring.choose_natCast, natCast_zsmul, eval_mul, eval_C, map_nsmul, nsmul_eq_mul,
-    Nat.cast_choose_eq_descPochhammer_div, div_mul_comm]
+variable {A : Type*} [Ring A] {d : ℕ}
 
 /-- A continuous additive coordinate of a unipotent flow is the Newton polynomial
 of the time-one element. Only this element needs a specified nilpotence bound. -/
-theorem eval_unipotentPower_flow {u : ℝ → A}
+theorem eval_newtonPolyPow_flow {u : ℝ → A}
     (hm : ∀ s t, u (s + t) = u s * u t) (hn : ∀ s, IsNilpotent (u s - 1))
     (hd : (u 1 - 1) ^ d = 0) (f : A →+ ℝ) (hc : Continuous (f ∘ u)) (t : ℝ) :
-    (unipotentPower d (u 1) f).eval t = f (u t) := by
+    (newtonPolyPow d (u 1) f).eval t = f (u t) := by
   have hunit : IsUnit (u 0) := by simpa using (hn 0).isUnit_add_one
   have h0 : u 0 = 1 := hunit.mul_left_cancel (by rw [← hm, add_zero, mul_one])
   have hp (s : ℝ) (n : ℕ) : u (n * s) = u s ^ n := by
@@ -119,11 +87,11 @@ theorem eval_unipotentPower_flow {u : ℝ → A}
   · intro a s
     obtain ⟨k, hk⟩ := hn s
     let g := f.comp (AddMonoidHom.mulLeft (u a))
-    refine ⟨unipotentPower k (u s) g, fun n ↦ ?_⟩
-    rw [eval_unipotentPower_nat hk, Function.comp_apply, hm, hp]
+    refine ⟨newtonPolyPow k (u s) g, fun n ↦ ?_⟩
+    rw [eval_newtonPolyPow_nat hk, Function.comp_apply, hm, hp]
     simp only [g, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft]
   · intro n
-    rw [eval_unipotentPower_nat hd, ← hp, mul_one, Function.comp_apply]
+    rw [eval_newtonPolyPow_nat hd, ← hp, mul_one, Function.comp_apply]
 
 end TauCeti
 
@@ -140,5 +108,21 @@ theorem Continuous.exists_polynomial_entry_of_unipotent_flow {ι : Type*} [Finty
       (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent (hn 1)).eq_zero
     exact Matrix.pow_eq_zero_of_charpoly_eq_X_pow he
   let f := Matrix.entryAddMonoidHom ℝ i j
-  exact ⟨_, natDegree_unipotentPower_le _ (u 1) f,
-    eval_unipotentPower_flow hm hn hd f (hc.matrix_elem i j)⟩
+  exact ⟨_, natDegree_newtonPolyPow_le _ (u 1) f,
+    eval_newtonPolyPow_flow hm hn hd f (hc.matrix_elem i j)⟩
+
+namespace TauCeti.IsAlgebraicSet
+
+/-- A continuous real unipotent flow lies in an algebraic set if it
+meets that set at infinitely many times in the given representation. -/
+theorem mem_of_unipotent_flow {G ι : Type*} [Fintype ι] [DecidableEq ι]
+    {ρ : G → Matrix ι ι ℝ} {S : Set G}
+    (hS : IsAlgebraicSet (fun g ↦ Function.uncurry (ρ g)) S) {u : ℝ → G}
+    (hc : Continuous (ρ ∘ u)) (hm : ∀ s t, ρ (u (s + t)) = ρ (u s) * ρ (u t))
+    (hn : ∀ t, IsNilpotent (ρ (u t) - 1)) (hs : (u ⁻¹' S).Infinite) (t : ℝ) : u t ∈ S := by
+  refine hS.mem_of_polynomial_path ?_ hs t
+  rintro ⟨i, j⟩
+  obtain ⟨p, -, hp⟩ := hc.exists_polynomial_entry_of_unipotent_flow hm hn i j
+  exact ⟨p, hp⟩
+
+end TauCeti.IsAlgebraicSet
