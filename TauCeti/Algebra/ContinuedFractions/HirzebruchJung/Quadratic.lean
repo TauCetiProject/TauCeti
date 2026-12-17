@@ -74,6 +74,8 @@ periodic continued fraction attached to a digit cycle is
 * `TauCeti.HirzebruchJung.IsReduced.mem_periodicPts`,
   `TauCeti.HirzebruchJung.IsReduced.hjPeriod_ne_nil`: the stream of a reduced quadratic
   irrational is purely periodic, with a nonempty period.
+* `TauCeti.HirzebruchJung.IsReduced.exists_mem_hjPeriod_two_lt`: the period of a reduced element
+  is never all `2`s.
 * `TauCeti.HirzebruchJung.exists_hjStream_mem_periodicPts`: the stream of a quadratic irrational
   with `v₁ w ≠ v₂ w` is eventually periodic.
 
@@ -259,6 +261,42 @@ theorem IsReduced.two_le_of_mem_hjPeriod (h : IsReduced v₁ v₂ w) {b : ℤ}
     (hb : b ∈ hjPeriod v₁ w) : 2 ≤ b := by
   obtain ⟨j, -, rfl⟩ := mem_hjPeriod.1 hb
   exact h.two_le_hjDigit j
+
+/-- At a reduced element with digit `2`, the step strictly increases the second embedding:
+`v₂ w < 1 / (2 - v₂ w)` for `0 < v₂ w < 1`. -/
+private theorem IsReduced.map_lt_map_hjStep (h : IsReduced v₁ v₂ w) (h2 : ⌈v₁ w⌉ = 2) :
+    v₂ w < v₂ (hjStep v₁ w) := by
+  obtain ⟨-, h0, h1⟩ := h
+  rw [map_hjStep, h2, Int.cast_ofNat, ← one_div, lt_div_iff₀ (by linarith)]
+  nlinarith
+
+/-- **The period of a reduced element is not all `2`s**: some digit is at least `3`. Along a
+run of digits `2` the second embedding strictly increases, so the stream could not return to
+`w`. Hence the cycle of self-intersection numbers `-bᵢ` is never the degenerate all-`(-2)`
+cycle. -/
+theorem IsReduced.exists_mem_hjPeriod_two_lt (h : IsReduced v₁ v₂ w)
+    (hp : hjPeriod v₁ w ≠ []) : ∃ b ∈ hjPeriod v₁ w, 2 < b := by
+  by_contra! hall
+  set d := (hjPeriod v₁ w).length with hd
+  have hd0 : 0 < d := List.length_pos_iff.2 hp
+  -- Every digit of the period equals `2`.
+  have hdig (j : ℕ) (hj : j < d) : ⌈v₁ (hjStream v₁ w j)⌉ = 2 := by
+    rw [← hjDigit_def]
+    exact le_antisymm (hall _ (List.mem_iff_getElem.2 ⟨j, hj, getElem_hjPeriod v₁ w hj⟩))
+      (h.two_le_hjDigit j)
+  -- So the second embedding increases strictly along the first `d` steps.
+  have hlt (j : ℕ) (hj : j < d) : v₂ w < v₂ (hjStream v₁ w (j + 1)) := by
+    induction j with
+    | zero => rw [hjStream_succ, hjStream_zero]; exact h.map_lt_map_hjStep (hdig 0 hd0)
+    | succ j ih =>
+      rw [hjStream_succ]
+      exact (ih (by omega)).trans
+        ((isReduced_hjStream h (j + 1)).map_lt_map_hjStep (hdig (j + 1) hj))
+  have hret : hjStream v₁ w d = w := by
+    rw [hd, ← zero_add (hjPeriod v₁ w).length, hjStream_add_length_hjPeriod, hjStream_zero]
+  have := hlt (d - 1) (by omega)
+  rw [Nat.sub_add_cancel hd0, hret] at this
+  exact lt_irrefl _ this
 
 /-- The Hirzebruch–Jung step is injective on reduced elements: the digit of a reduced
 predecessor is determined by its successor, because the predecessor lies in `(0, 1)` at `v₂`. -/

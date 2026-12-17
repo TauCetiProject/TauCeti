@@ -46,7 +46,8 @@ the kernels of the differential of the norm
 (`TauCeti.CotangentBundle.range_mfderiv_coe_cosphereBundle`).
 
 Dividing a nonzero covector by its norm (`TauCeti.CotangentBundle.normalize`) lands in `S*M`, and
-normalizing a smooth family of nonzero covectors gives a smooth map into `S*M`
+normalizing a smooth family of nonzero covectors gives a smooth map into `T*M`
+(`TauCeti.CotangentBundle.contMDiff_normalize`), and into `S*M`
 (`TauCeti.CotangentBundle.contMDiff_normalize_cosphereBundle`).
 
 For a continuous one-form `σ` and `0 < c` with `‖σ‖ + c ≤ 1`, the fibrewise affine map
@@ -90,8 +91,9 @@ Humilière and Oancea (their Proposition 5.9) applies, including domains missing
 * `TauCeti.CotangentBundle.instIsManifoldCosphereBundle`: `S*M` is a smooth manifold.
 * `TauCeti.CotangentBundle.isSmoothEmbedding_coe_cosphereBundle`: its inclusion into `T*M` is a
   smooth embedding.
-* `TauCeti.CotangentBundle.contMDiff_normalize_cosphereBundle`: normalizing a smooth family of
-  nonzero covectors is smooth into `S*M`.
+* `TauCeti.CotangentBundle.contMDiff_normalize`,
+  `TauCeti.CotangentBundle.contMDiff_normalize_cosphereBundle`: normalizing a smooth family of
+  nonzero covectors is smooth, into `T*M` and into `S*M`.
 
 ## References
 
@@ -590,6 +592,22 @@ theorem contMDiffAt_norm_snd_of_mem_cosphereBundle (z : CotangentBundle I M)
   have : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
   exact contMDiffAt_norm_snd (snd_ne_zero_of_mem_cosphereBundle hz)
 
+/-- **Normalizing a smooth family of nonzero covectors is smooth**: dividing each covector by its
+norm, which is smooth away from the zero section. -/
+theorem contMDiff_normalize {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace G N] {f : N → CotangentBundle I M}
+    (hf : ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f) (hf0 : ∀ y, (f y).snd ≠ 0) :
+    ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun y ↦ normalize (f y) := by
+  have : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  -- The inverse norm of the family is smooth, since the norm is smooth away from zero.
+  have hc : ContMDiff J 𝓘(ℝ) ∞ fun y ↦ ‖(f y).snd‖⁻¹ := fun y ↦
+    ((contMDiffAt_norm_snd (n := ∞) (hf0 y)).comp y (hf y)).inv₀
+      ((norm_ne_zero_iff (a := (f y).snd)).2 (hf0 y))
+  -- Read in the cotangent bundle, the normalized family is `y ↦ ‖(f y).snd‖⁻¹ • f y`.
+  simp only [normalize_eq_mk_smul]
+  exact hc.smul_totalSpace hf
+
 variable [I.Boundaryless]
 
 /-- The unit cosphere bundle of a smooth Riemannian manifold without boundary, with the atlas of
@@ -630,15 +648,7 @@ theorem contMDiff_normalize_cosphereBundle {F : Type*} [NormedAddCommGroup F] [N
     (hf : ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f) (hf0 : ∀ y, (f y).snd ≠ 0) :
     ContMDiff J 𝓘(ℝ, Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) ∞
       (fun y ↦ (⟨normalize (f y), normalize_mem_cosphereBundle (hf0 y)⟩ : cosphereBundle I M)) := by
-  have : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  -- The inverse norm of the family is smooth, since the norm is smooth away from zero.
-  have hc : ContMDiff J 𝓘(ℝ) ∞ fun y ↦ ‖(f y).snd‖⁻¹ := fun y ↦
-    ((contMDiffAt_norm_snd (n := ∞) (hf0 y)).comp y (hf y)).inv₀
-      ((norm_ne_zero_iff (a := (f y).snd)).2 (hf0 y))
-  -- Read in the cotangent bundle, the normalized family is `y ↦ ‖(f y).snd‖⁻¹ • f y`.
-  have hval : ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun y ↦ normalize (f y) := by
-    simp only [normalize_eq_mk_smul]
-    exact hc.smul_totalSpace hf
+  have hval := contMDiff_normalize hf hf0
   exact (ContMDiff.iff_comp_isImmersion isSmoothEmbedding_coe_cosphereBundle.isImmersion).2
     ⟨hval.continuous.subtype_mk _, hval⟩
 

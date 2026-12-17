@@ -42,7 +42,15 @@ with the shifted twisted complex.
   isomorphism, and it is natural in `M`
   (`TauCeti.TwistingCocycle.twistedCochainComplexRightShiftNatIso`).
 
-On cohomology both give `Hᵏ(M[n] ⊗ ⟨P⟩) ≅ Hᵏ⁺ⁿ(M ⊗ ⟨P⟩)`
+A third shift moves the generators instead of the coefficients. For a grading `ind' = ind + c` of
+the generators, the same matrix is a twisting cocycle for `ind'`
+(`TauCeti.TwistingCocycle.regrade`), and its twisted complex `M ⊗ ⟨P, ind'⟩` is
+`(M ⊗ ⟨P, ind⟩)[c]` (`TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`). The terms agree,
+but the differential of the shifted complex carries the sign `(-1)^c`, so the isomorphism is the
+identity of `P → M` times `(-1)^(c k)` in degree `k`
+(`TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply`).
+
+On cohomology the first two give `Hᵏ(M[n] ⊗ ⟨P⟩) ≅ Hᵏ⁺ⁿ(M ⊗ ⟨P⟩)`
 (`TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
 `TauCeti.TwistingCocycle.twistedHomologyRightShiftIso`).
 
@@ -62,6 +70,7 @@ is `η_gr = η₀[n]`, and this is the comparison of the twisted complexes with 
 * `TauCeti.TwistingCocycle.twistedCochainComplexShiftIso`: `M[n] ⊗ ⟨P⟩ ≅ (M ⊗ ⟨P⟩)[n]`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexRightShiftIso`:
   `(M ⊗ R[n]) ⊗ ⟨P⟩ ≅ (M ⊗ ⟨P⟩)[n]`.
+* `TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`: `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]`.
 * `TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
   `TauCeti.TwistingCocycle.twistedHomologyRightShiftIso`: the isomorphisms on cohomology.
 
@@ -71,6 +80,8 @@ is `η_gr = η₀[n]`, and this is the comparison of the twisted complexes with 
   the shift isomorphism is the identity of `P → M`.
 * `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRightShiftIso_hom_f_apply`:
   the right-shift isomorphism multiplies each coefficient of degree `p` by `(-1)^(n p)`.
+* `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply`:
+  the regrading isomorphism is the identity of `P → M` times `(-1)^(c k)` in degree `k`.
 
 ## References
 
@@ -336,6 +347,95 @@ noncomputable def twistedHomologyRightShiftIso (k k' : ℤ) (hk : n + k = k') :
     (CochainComplex.ShiftSequence.shiftIso _ n k k' hk).app _
 
 end RightShift
+
+/-! ### Regrading the generators -/
+
+section Regrade
+
+variable (M : DGRightModuleCat.{uR, uA, uM} h) {ind' : P → ℤ} (c : ℤ)
+  (hc : ∀ x, ind' x = ind x + c)
+
+/-- The degree-`k` part of the isomorphism `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]`: the identity of
+`P → M` times the sign `(-1)^(c k)`. -/
+private noncomputable def twistedCochainComplexRegradeXEquiv (k : ℤ) :
+    ((m.regrade c hc).twistedCochainComplex M.differential M.isDGRightModule).X k ≃ₗ[R]
+      ((m.twistedCochainComplex M.differential M.isDGRightModule)⟦c⟧).X k :=
+  (twistedCochainComplexXEquiv (m.regrade c hc).mem_graded (m.regrade c hc).twisting
+    M.isDGRightModule k).trans <|
+    (LinearEquiv.ofEq _ _ (twistedTotalGrading_eq_of_add hc k)).trans <|
+      (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule (k + c)).symm.trans
+        (LinearEquiv.smulOfUnit (Units.map (Int.castRingHom R).toMonoidHom (c * k).negOnePow))
+
+/-- The degree-`k` part of the regrading isomorphism is the identity of the underlying elements,
+times `(-1)^(c k)`. -/
+private theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv (k : ℤ)
+    (g : ((m.regrade c hc).twistedCochainComplex M.differential M.isDGRightModule).X k) :
+    (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule (k + c)
+        (m.twistedCochainComplexRegradeXEquiv M c hc k g) : P → M) =
+      (c * k).negOnePow • (twistedCochainComplexXEquiv (m.regrade c hc).mem_graded
+        (m.regrade c hc).twisting M.isDGRightModule k g : P → M) := by
+  simp [twistedCochainComplexRegradeXEquiv, LinearEquiv.smulOfUnit, Units.smul_def,
+    ← Int.cast_smul_eq_zsmul R]
+
+/-- **Regrading the generators shifts the twisted complex**: for `ind' = ind + c`, the twisted
+complex `M ⊗ ⟨P, ind'⟩` of the regraded cocycle (`TauCeti.TwistingCocycle.regrade`) is the shift
+`(M ⊗ ⟨P, ind⟩)[c]`, through the identity of `P → M` times `(-1)^(c k)` in degree `k`. The sign
+matches the differential `(-1)^c D` of the shifted complex with the twisted differential `D`
+of the regraded one. -/
+noncomputable def twistedCochainComplexRegradeIso :
+    (m.regrade c hc).twistedCochainComplex M.differential M.isDGRightModule ≅
+      (m.twistedCochainComplex M.differential M.isDGRightModule)⟦c⟧ :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun k ↦ (m.twistedCochainComplexRegradeXEquiv M c hc k).toModuleIso) fun i j hij ↦ by
+      obtain rfl : i + 1 = j := hij
+      ext g
+      apply (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule
+        (i + 1 + c)).injective
+      apply Subtype.ext
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, CochainComplex.shiftFunctor_obj_d',
+        Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply]
+      rw [map_zsmul, Submodule.coe_smul_of_tower,
+        twistedCochainComplexXEquiv_d_of_add_one_eq m.mem_graded m.twisting M.isDGRightModule
+          (by ring),
+        twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv,
+        twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv,
+        twistedCochainComplexXEquiv_d]
+      -- The sign `(-1)^c` of the shifted differential and the sign in degree `i` combine into the
+      -- sign in degree `i + 1`.
+      have hsign : (c * (i + 1)).negOnePow = c.negOnePow * (c * i).negOnePow := by
+        rw [mul_add, mul_one, Int.negOnePow_add, mul_comm]
+      -- The regraded cocycle has the same matrix, so the same twisted differential.
+      simp [hsign, mul_smul, Units.smul_def]
+
+/-- The regrading isomorphism is the identity of the underlying elements of `P → M`, times the sign
+`(-1)^(c k)` in degree `k`. -/
+theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply (k : ℤ)
+    (g : ((m.regrade c hc).twistedCochainComplex M.differential M.isDGRightModule).X k) :
+    (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule (k + c)
+        (((m.twistedCochainComplexRegradeIso M c hc).hom.f k).hom g) : P → M) =
+      (c * k).negOnePow • (twistedCochainComplexXEquiv (m.regrade c hc).mem_graded
+        (m.regrade c hc).twisting M.isDGRightModule k g : P → M) :=
+  m.twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv M c hc k g
+
+/-- The inverse of the regrading isomorphism is again the identity of the underlying elements of
+`P → M`, times the sign `(-1)^(c k)` in degree `k`. -/
+theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply (k : ℤ)
+    (g : ((m.twistedCochainComplex M.differential M.isDGRightModule)⟦c⟧).X k) :
+    (twistedCochainComplexXEquiv (m.regrade c hc).mem_graded (m.regrade c hc).twisting
+        M.isDGRightModule k (((m.twistedCochainComplexRegradeIso M c hc).inv.f k).hom g) :
+          P → M) =
+      (c * k).negOnePow • (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule
+        (k + c) g : P → M) := by
+  -- The inverse is the inverse of the degreewise equivalence, which undoes the sign.
+  have h := m.twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv M c hc k
+    ((m.twistedCochainComplexRegradeXEquiv M c hc k).symm g)
+  rw [LinearEquiv.apply_symm_apply] at h
+  simp only [twistedCochainComplexRegradeIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
+
+end Regrade
 
 end TwistingCocycle
 

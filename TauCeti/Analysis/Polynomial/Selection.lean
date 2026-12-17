@@ -9,6 +9,7 @@ public import TauCeti.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Order.Polynomial
 public import TauCeti.Topology.Algebra.Module.InnerLimitOfSelections
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 
 /-!
 # Limits of subspaces along polynomial curves
@@ -80,26 +81,20 @@ theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Mat
   | succ d ih =>
     obtain ⟨m, x, i, j, hx, ht⟩ := exists_tendsto_inv_pow_smul_of_polynomial (f := fun t ↦ f t 0)
       (hp 0) (hi.mono fun _ h ↦ h.ne_zero 0).exists
-    let l := Matrix.entryLinearMap K K i j
-    have hx' : l x ≠ 0 := by simpa only [l, Matrix.entryLinearMap_apply] using hx
-    have hl : Continuous l := by
-      have he : ⇑l = fun a ↦ a i j := by
-        ext a
-        simp only [l, Matrix.entryLinearMap_apply]
-      rw [he]
-      exact continuous_id.matrix_elem i j
+    let l := Matrix.entryContinuousLinearMap K K i j
+    have hx' : l x ≠ 0 := by simpa only [l, Matrix.coe_entryContinuousLinearMap] using hx
     have ht' : Tendsto (fun t ↦ l ((t ^ m)⁻¹ • f t 0)) atTop (𝓝 (l x)) :=
-      (hl.tendsto x).comp ht
+      (l.continuous.tendsto x).comp ht
     have hne : ∀ᶠ t in atTop, l (f t 0) ≠ 0 := by
       filter_upwards [ht'.eventually_ne hx'] with t h
       intro he
       exact h (by rw [map_smul, he, smul_zero])
-    let W := fun t ↦ V t ⊓ LinearMap.ker l
+    let W := fun t ↦ V t ⊓ LinearMap.ker l.toLinearMap
     have hxV : x ∈ innerLimitOfSelections atTop V :=
       mem_innerLimitOfSelections_iff.mpr
         ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
     have hlt : innerLimitOfSelections atTop W < innerLimitOfSelections atTop V :=
-      innerLimitOfSelections_inf_ker_lt hl hxV hx'
+      innerLimitOfSelections_inf_ker_lt l.continuous hxV hx'
     let g := fun t (k : Fin d) ↦ l (f t 0) • f t k.succ - l (f t k.succ) • f t 0
     apply Nat.succ_le_of_lt
     apply lt_of_le_of_lt _ (Submodule.finrank_lt_finrank_of_lt hlt)
@@ -108,9 +103,9 @@ theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Mat
       choose p he using hp
       refine ⟨p 0 i j * p k.succ a b - p k.succ i j * p 0 a b, fun t ↦ ?_⟩
       simp only [eval_sub, eval_mul, he, g, Matrix.sub_apply, Matrix.smul_apply,
-        smul_eq_mul, l, Matrix.entryLinearMap_apply]
+        smul_eq_mul, l, Matrix.coe_entryContinuousLinearMap]
     · exact (hi.and_eventually hne).mono fun _ h ↦
-        h.1.fin_succ_smul_sub_smul l (fun _ _ he ↦ mul_right_cancel₀ h.2 he)
+        h.1.fin_succ_smul_sub_smul l.toLinearMap (fun _ _ he ↦ mul_right_cancel₀ h.2 he)
     · filter_upwards [hm] with t h
       intro k
       refine ⟨(V t).sub_mem ((V t).smul_mem _ (h _)) ((V t).smul_mem _ (h _)), ?_⟩

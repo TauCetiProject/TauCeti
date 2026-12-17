@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
+import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -219,20 +220,9 @@ theorem IsDisintegration.unique [ContinuousStar A] [PolishSpace A] [BorelSpace A
     (hl : P.IsDisintegration J μ l) (hl' : P.IsDisintegration J μ l') : l = l' := by
   have := hl.regular
   have := hl'.regular
-  -- The skew element `β` with `δ⁻¹β = c`, read off measurably from `c` through a measurable
-  -- retraction `r` of `A` onto the skew elements.
-  obtain ⟨r, hr, hr_id⟩ := TauCeti.isClosed_skewAdjoint.measurableSet.exists_measurable_proj
-    ⟨0, zero_mem (skewAdjoint A)⟩
-  set π : A → skewAdjoint A := fun c ↦ r (↑P.δ * c)
-  have hπ : Measurable π := hr.comp (measurable_const_mul _)
-  have hπδ (β : skewAdjoint A) : π (↑P.δ⁻¹ * β) = β := by
-    simpa only [π, Units.mul_inv_cancel_left] using hr_id β
-  have key (m : skewAdjoint A → Measure (ι → A)) (hm : P.IsDisintegration J μ m)
-      (F : skewAdjoint A × (ι → A) → ℝ≥0∞) (hF : Measurable F) :
-      ∫⁻ x, F (π (star x ⬝ᵥ J *ᵥ x), x) ∂μ = ∫⁻ β, ∫⁻ x, F (β, x) ∂m β ∂P.ν := by
-    simpa [hπδ] using hm.lintegral_eq (fun p ↦ F (π p.1, p.2)) (hF.comp (hπ.prodMap measurable_id))
   exact eq_of_continuous_lintegral_of_disintegration hl.continuous_lintegral
-    hl'.continuous_lintegral (key l hl) (key l' hl')
+    hl'.continuous_lintegral (fun _ hF ↦ P.lintegral_quadricIndex hl.lintegral_eq hF)
+    (fun _ hF ↦ P.lintegral_quadricIndex hl'.lintegral_eq hF)
 
 /-- If `M` has a left inverse `L` and pulls the form `J` back to `T`, then the pushforwards of a
 disintegration `(l_β)` of `μ` along `T` disintegrate `μ.map M.mulVec` along `J`. -/
