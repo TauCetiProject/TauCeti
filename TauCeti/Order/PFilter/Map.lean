@@ -33,6 +33,10 @@ antisymmetrization is also such a map.
   `G.map f` are exactly those with the local range condition (`Order.PFilter.exists_map_eq_iff`).
   Density of the range does not give this condition, and neither does meeting the range once: a
   filter of `Q` may contain an element of the range without having one below each of its members.
+* **Restriction.** A filter `G` of `P` contained in a set `s` of conditions is also a filter of the
+  subtype `s`, its restriction `G.restrict s h`; its upward closure in `P` is `G` again
+  (`Order.PFilter.map_restrict`). In forcing, `s` is the quotient of `P` by a filter of a forcing
+  that `P` projects to.
 * **Genericity.** A filter of `Q` that meets, for every `q`, the set of conditions lying in the
   range of `f` and below `q`, or incompatible with `q`, has the local range condition
   (`Order.PFilter.IsGeneric.exists_apply_mem_and_le`). When the range of `f` is dense, these sets
@@ -51,8 +55,10 @@ antisymmetrization is also such a map.
   order-reflecting monotone map, characterised by `Order.PFilter.mem_comap`.
 * `Order.PFilter.map_comap`, `Order.PFilter.comap_map`, `Order.PFilter.exists_map_eq_iff`: forward
   and reverse transport are inverse to each other on the filters with the local range condition.
-* `Order.PFilter.isGeneric_map_iff`, `Order.PFilter.isGeneric_comap_iff`: transport of
-  genericity for arbitrary families of tests.
+* `Order.PFilter.restrict`: a filter as a filter of a set of conditions containing it,
+  characterised by `Order.PFilter.mem_restrict`.
+* `Order.PFilter.isGeneric_map_iff`, `Order.PFilter.isGeneric_comap_iff`,
+  `Order.PFilter.isGeneric_restrict_iff`: transport of genericity for arbitrary families of tests.
 * `Order.PFilter.IsGeneric.exists_apply_mem_and_le`,
   `Order.PFilter.IsGeneric.exists_apply_mem_and_le_of_isCoinitial`: genericity implies the local
   range condition.
@@ -256,6 +262,39 @@ theorem isGeneric_comap_iff : (H.comap f hf h).IsGeneric 𝒟 ↔ H.IsGeneric (i
     fun ⟨_, hq, p, hpD, hpq⟩ ↦ ⟨p, hpq ▸ hq, hpD⟩⟩
 
 end Comap
+
+/-! ### Restriction to a set of conditions containing a filter -/
+
+section Restrict
+
+variable {G : PFilter P} {s : Set P} {h : (G : Set P) ⊆ s} {ℰ : Set (Set s)}
+
+/-- The restriction of a filter `G` of `P` to a set `s` of conditions containing it: the members
+of `G`, as a filter of the subtype `s` with the inherited order. It is the pullback of `G` along the
+inclusion of `s`. -/
+def restrict (G : PFilter P) (s : Set P) (h : (G : Set P) ⊆ s) : PFilter s :=
+  G.comap (OrderEmbedding.subtype (· ∈ s)) (fun _ _ ↦ (OrderEmbedding.subtype (· ∈ s)).le_iff_le.1)
+    fun p hp ↦ ⟨⟨p, h hp⟩, hp, le_rfl⟩
+
+@[simp]
+theorem mem_restrict {p : s} : p ∈ G.restrict s h ↔ (p : P) ∈ G :=
+  (Iff.rfl)
+
+theorem coe_restrict : (G.restrict s h : Set s) = Subtype.val ⁻¹' (G : Set P) :=
+  (rfl)
+
+/-- The upward closure in `P` of the restriction of `G` is `G`. -/
+@[simp]
+theorem map_restrict : (G.restrict s h).map (OrderEmbedding.subtype (· ∈ s)) = G := by
+  rw [restrict, map_comap]
+
+/-- The restriction of `G` to `s` meets every test of a family `ℰ` of subsets of `s` exactly when
+`G` meets the image in `P` of every test. -/
+theorem isGeneric_restrict_iff :
+    (G.restrict s h).IsGeneric ℰ ↔ G.IsGeneric (image Subtype.val '' ℰ) := by
+  rw [restrict, isGeneric_comap_iff, OrderEmbedding.coe_subtype]
+
+end Restrict
 
 /-! ### Genericity and the local range condition -/
 
