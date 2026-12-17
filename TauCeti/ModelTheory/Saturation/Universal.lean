@@ -32,7 +32,7 @@ open scoped Cardinal
 
 namespace FirstOrder.Language
 
-universe w
+universe w w'
 
 variable {L : Language} {M N : Type*} [L.Structure M] [L.Structure N]
 
@@ -61,16 +61,6 @@ private theorem realize_iff_of_forall_finset_subset {S : Set N} {g : N → M}
   let f : s → T := fun x => ⟨x.val.val, hsT x.val x.property⟩
   exact (Formula.realize_relabel (g := f)).symm.trans
     ((hT (ψ.relabel f)).trans (Formula.realize_relabel (g := f)))
-
-/-- An element of `N` gives an element of any structure elementarily equivalent to `N`. -/
-private theorem nonempty_of_elementarilyEquivalent (hNM : N ≅[L] M) (n : N) : Nonempty M := by
-  have := (hNM.realize_sentence (∃' (⊤ : L.BoundedFormula Empty 1))).1 (by
-    simp only [Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-      BoundedFormula.realize_top]
-    exact ⟨n, trivial⟩)
-  simp only [Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex,
-    BoundedFormula.realize_top] at this
-  exact ⟨this.choose⟩
 
 /-- Over no parameters, every map agrees with the inclusion on all formulas, by elementary
 equivalence. -/
@@ -108,23 +98,20 @@ variable {κ : Cardinal.{w}}
 private theorem mk_setOf_lt_lt {N : Type w} (e : N ↪ κ.ord.ToType) (n : N) :
     #{m | e m < e n} < κ :=
   calc #{m | e m < e n} ≤ #(Set.Iio (e n)) :=
-        Cardinal.mk_le_of_injective (f := fun m : {m | e m < e n} =>
-            (⟨e m, m.property⟩ : Set.Iio (e n)))
-          fun x y hxy => Subtype.ext (e.injective (congrArg Subtype.val hxy))
+        Cardinal.mk_preimage_of_injective e (Set.Iio (e n)) e.injective
     _ < #κ.ord.ToType := Cardinal.mk_Iio_lt _ (by simp)
     _ = κ := Cardinal.mk_ord_toType κ
 
-/-- A `κ`-saturated structure is `κ`-universal: every elementarily equivalent structure with at
-most `κ` elements embeds elementarily into it. -/
-theorem exists_elementaryEmbedding {N : Type w} [L.Structure N] (h : L.IsSaturated κ M)
-    (hNM : N ≅[L] M) (hN : #N ≤ κ) : Nonempty (N ↪ₑ[L] M) := by
+/-- `exists_elementaryEmbedding` for `N` in the universe of `κ`. -/
+private theorem exists_elementaryEmbedding_aux {N : Type w} [L.Structure N]
+    (h : L.IsSaturated κ M) (hNM : N ≅[L] M) (hN : #N ≤ κ) : Nonempty (N ↪ₑ[L] M) := by
   classical
   -- Well-order `N` by an injection into the initial ordinal of `κ`.
   obtain ⟨e⟩ : Nonempty (N ↪ κ.ord.ToType) := (Cardinal.le_def _ _).1 (by simpa using hN)
   let I : N → Set N := fun n => {m | e m < e n}
   -- Each element is sent to a match for it over its predecessors, if they agree on formulas.
   let step (n : N) (rec : ∀ m, e m < e n → M) : M :=
-    haveI : Nonempty M := nonempty_of_elementarilyEquivalent hNM n
+    haveI : Nonempty M := hNM.nonempty (Mn := ⟨n⟩)
     Classical.epsilon fun y : M =>
       (∀ φ : L.Formula (I n), φ.Realize ((↑) : I n → N) ↔
           φ.Realize fun m : I n => rec m.val m.property) →
@@ -145,7 +132,7 @@ theorem exists_elementaryEmbedding {N : Type w} [L.Structure N] (h : L.IsSaturat
   have hJ (n : N) : Agree {m | e m ≤ e n} := by
     refine hwf.induction (C := fun n => Agree {m | e m ≤ e n}) n fun n ih => ?_
     have hIn : Agree (I n) := hfin _ fun m hm => ih m hm
-    have : Nonempty M := nonempty_of_elementarilyEquivalent hNM n
+    have : Nonempty M := hNM.nonempty (Mn := ⟨n⟩)
     obtain ⟨y, hy⟩ := h.exists_realize_formula_iff_sum_unit (mk_setOf_lt_lt e n) hIn n
     refine realize_iff_of_subset_insert (S := I n)
       (fun x (hx : e x ≤ e n) => Or.imp_right (fun hx => e.injective hx) hx.lt_or_eq) ?_
@@ -160,11 +147,27 @@ theorem exists_elementaryEmbedding {N : Type w} [L.Structure N] (h : L.IsSaturat
   rw [Formula.realize_relabel, Formula.realize_relabel] at this
   exact this.symm
 
+/-- A `κ`-saturated structure is `κ`-universal: every elementarily equivalent structure with at
+most `κ` elements, in any universe, embeds elementarily into it. -/
+theorem exists_elementaryEmbedding {N : Type w'} [L.Structure N] (h : L.IsSaturated κ M)
+    (hNM : N ≅[L] M) (hN : Cardinal.lift.{w} #N ≤ Cardinal.lift.{w'} κ) :
+    Nonempty (N ↪ₑ[L] M) := by
+  -- Move `N` to the universe of `κ` along an equivalence, which is an elementary embedding.
+  obtain ⟨e⟩ : Nonempty (N ↪ κ.ord.ToType) := Cardinal.lift_mk_le'.1 (by simpa using hN)
+  have : Small.{w} N := small_of_injective e.injective
+  let := _root_.Equiv.inducedStructure (L := L) (equivShrink N)
+  let E : N ≃[L] Shrink.{w} N := _root_.Equiv.inducedStructureEquiv (equivShrink N)
+  obtain ⟨f⟩ := exists_elementaryEmbedding_aux h
+    ((StrongHomClass.elementarilyEquivalent E).symm.trans hNM)
+    ((Cardinal.mk_le_of_injective (e.injective.comp (equivShrink N).symm.injective)).trans
+      (Cardinal.mk_ord_toType κ).le)
+  exact ⟨f.comp E.toElementaryEmbedding⟩
+
 /-- An `ℵ₀`-saturated structure is countably universal: every countable elementarily equivalent
-structure embeds elementarily into it. -/
-theorem exists_elementaryEmbedding_of_countable {N : Type w} [L.Structure N] [Countable N]
+structure, in any universe, embeds elementarily into it. -/
+theorem exists_elementaryEmbedding_of_countable {N : Type w'} [L.Structure N] [Countable N]
     (h : L.IsSaturated (ℵ₀ : Cardinal.{w}) M) (hNM : N ≅[L] M) : Nonempty (N ↪ₑ[L] M) :=
-  h.exists_elementaryEmbedding hNM Cardinal.mk_le_aleph0
+  h.exists_elementaryEmbedding hNM (by simp)
 
 end IsSaturated
 
