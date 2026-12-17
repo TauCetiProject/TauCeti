@@ -142,23 +142,10 @@ theorem unop_reflectedTranspose_leftCornerGL (a : GL (Fin n) A) (y : Fin n → A
         (transposeMulEquiv (Fin n) a).unop * permutationGL (finRotate n))
         (y ∘ finRotate n) := by
   refine Units.ext <| Matrix.ext fun i j ↦ ?_
-  rw [coe_unop_reflectedTranspose_apply]
-  induction i using Fin.cases with
-  | zero =>
-    induction j using Fin.cases with
-    | zero => rw [Equiv.swap_apply_left, coe_leftCornerGL_last_last, coe_rightCornerGL_zero_zero]
-    | succ j =>
-      rw [Equiv.swap_apply_left, Fin.swap_zero_last_succ, coe_leftCornerGL_castSucc_last,
-        coe_rightCornerGL_zero_succ, Function.comp_apply]
-  | succ i =>
-    induction j using Fin.cases with
-    | zero =>
-      rw [Equiv.swap_apply_left, Fin.swap_zero_last_succ, coe_leftCornerGL_last_castSucc,
-        coe_rightCornerGL_succ_zero]
-    | succ j =>
-      rw [Fin.swap_zero_last_succ, Fin.swap_zero_last_succ, coe_leftCornerGL_castSucc_castSucc,
-        coe_rightCornerGL_succ_succ, coe_permutationGL_inv_mul_mul_permutationGL_apply,
-        coe_unop_transposeMulEquiv, transpose_apply]
+  -- Excluding `coe_mul_permutationGL_apply` lets the conjugation lemma act on the whole block.
+  cases i using Fin.cases <;> cases j using Fin.cases <;>
+    simp [Fin.swap_zero_last_succ, coe_permutationGL_inv_mul_mul_permutationGL_apply,
+      -coe_mul_permutationGL_apply]
 
 /-- **The reflected transpose of a right corner matrix** is a left corner matrix:
 `τ R(b, p) = L(a, y)`, where `a` is the transpose of `b` with its indices rotated back by one,
@@ -169,23 +156,9 @@ theorem unop_reflectedTranspose_rightCornerGL (b : GL (Fin n) A) (p : Fin n → 
         (transposeMulEquiv (Fin n) b).unop * permutationGL (finRotate n).symm)
         (p ∘ (finRotate n).symm) := by
   refine Units.ext <| Matrix.ext fun i j ↦ ?_
-  rw [coe_unop_reflectedTranspose_apply]
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => rw [Equiv.swap_apply_right, coe_rightCornerGL_zero_zero, coe_leftCornerGL_last_last]
-    | cast j =>
-      rw [Equiv.swap_apply_right, Fin.swap_zero_last_castSucc, coe_rightCornerGL_succ_zero,
-        coe_leftCornerGL_last_castSucc]
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last =>
-      rw [Equiv.swap_apply_right, Fin.swap_zero_last_castSucc, coe_rightCornerGL_zero_succ,
-        coe_leftCornerGL_castSucc_last, Function.comp_apply]
-    | cast j =>
-      rw [Fin.swap_zero_last_castSucc, Fin.swap_zero_last_castSucc, coe_rightCornerGL_succ_succ,
-        coe_leftCornerGL_castSucc_castSucc, coe_permutationGL_inv_mul_mul_permutationGL_apply,
-        coe_unop_transposeMulEquiv, transpose_apply]
+  cases i using Fin.lastCases <;> cases j using Fin.lastCases <;>
+    simp [Fin.swap_zero_last_castSucc, coe_permutationGL_inv_mul_mul_permutationGL_apply,
+      -coe_mul_permutationGL_apply]
 
 /-! ## Change of rings -/
 

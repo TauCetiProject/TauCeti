@@ -208,8 +208,8 @@ theorem standardFormValue_reflectedTranspose (g : GL (Fin (n + 1)) A) :
       Subtype.ext ((standardFormValue_eq_value κ hrel hconj s).trans
         ((StandardForm.value_def κ s).trans (map_mul κ _ _).symm))
     rw [standardFormValue_eq_value κ hrel hconj s.reflectedTranspose,
-      StandardForm.value_reflectedTranspose κ hrot, h₁, MonoidHom.rangeOpMulEquiv_rangeRestrict,
-      unop_op, MonoidHom.coe_rangeRestrict, map_mul, unop_mul, map_mul]
+      StandardForm.value_reflectedTranspose κ hrot, h₁, MonoidHom.rangeOpMulEquiv_rangeRestrict]
+    simp
 
 include hrel hconj hrot htr in
 /-- **The conjugation stabilizer of the value function is stable under the reflected transpose**:
