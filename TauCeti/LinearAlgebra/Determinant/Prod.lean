@@ -399,10 +399,11 @@ theorem det_prodMap_sub_prodComm {R M : Type*} [CommRing R] [AddCommGroup M] [Mo
     rw [h, ← mul_assoc, ← det_comp,
       show (-1 : Module.End R M) ∘ₗ (-1) = 1 from LinearMap.ext fun _ ↦ by simp,
       Module.End.one_eq_id, det_id, one_mul]
+  -- Swapping the factors twice is the identity, so `det c * det c = det (c ∘ₗ c) = 1`.
+  have hcc : c.det * c.det = 1 := by
+    rw [← det_comp, show c ∘ₗ c = LinearMap.id from LinearMap.ext fun z ↦ by simp [c], det_id]
   rw [← hdet]
-  calc (A.prodMap B - c).det = (A.prodMap B - c).det * (c.det * c.det) := by
-        rw [show c.det * c.det = 1 from LinearEquiv.det_mul_det_symm (LinearEquiv.prodComm R M M),
-          mul_one]
+  calc (A.prodMap B - c).det = (A.prodMap B - c).det * (c.det * c.det) := by rw [hcc, mul_one]
     _ = c.det * ((A.prodMap B - c).det * c.det) := mul_left_comm _ _ _
 
 end LinearMap

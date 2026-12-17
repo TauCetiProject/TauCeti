@@ -748,9 +748,11 @@ theorem exists_sign_det_one_sub_fderiv_comp_periodDoubling [FiniteDimensional �
   set σ := SignType.sign
     (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E).det
   have hσ : σ * σ = 1 := by
-    rw [← sign_mul]
-    exact (congrArg SignType.sign
-      (LinearEquiv.det_mul_det_symm (LinearEquiv.prodComm ℝ E E))).trans sign_one
+    -- Swapping the factors twice is the identity, so `det c * det c = det (c ∘ₗ c) = 1`.
+    have hcc : ((ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) : E × E →ₗ[ℝ] E × E) ∘ₗ
+        (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) = LinearMap.id :=
+      LinearMap.ext fun z ↦ by simp
+    rw [← sign_mul, ContinuousLinearMap.det, ← LinearMap.det_comp, hcc, LinearMap.det_id, sign_one]
   have hσx {x y : SignType} (h : σ * x = y) : x = σ * y := by
     rw [← h, ← mul_assoc, hσ, one_mul]
   obtain ⟨V, hV, hdV⟩ := exists_mem_nhds_eventually_forall_differentiableAt hφ hp.continuousAt
