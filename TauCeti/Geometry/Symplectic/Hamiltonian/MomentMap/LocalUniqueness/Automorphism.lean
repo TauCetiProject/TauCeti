@@ -30,9 +30,9 @@ function `F` on `V`, with gradient `k : 𝔤* → 𝔤`, such that
 `Φ y = exp (k (μ y)) • y` whenever `μ y ∈ V`
 
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_mem_hasFDerivAt_eqOn_momentTwist`). This holds
-at every value of the polytope: over its interior, where the action is free
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_momentTwist`), at its
-vertices, where the action has a fixed point
+at every value of the polytope: over open star-convex subsets of its interior, where the action is
+free (`exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range` in the namespace
+`TauCeti.SmoothTwoForm.HamiltonianTorusData`), at its vertices, where the action has a fixed point
 (`exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints` in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`), and over the relative interiors of all other faces, where the
 stabilizers are proper nontrivial subtori. In the uniqueness half of Delzant's classification, two
