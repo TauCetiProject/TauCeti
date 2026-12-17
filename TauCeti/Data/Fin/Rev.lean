@@ -39,6 +39,9 @@ reversal of vertices with a simplicial differential.
 `Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
 `Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
 `Fin (2 * ϱ + 1)`.
+
+Reading a tuple reversed, through a map `f`, turns the update of an entry `k` into the update of
+the entry `rev k`: `Fin.comp_update_comp_rev`.
 -/
 
 public section
@@ -130,6 +133,15 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
+
+/-- Reading a tuple reversed through a map `f` turns the update of the entry `k` into the update of
+the entry `rev k`. -/
+theorem comp_update_comp_rev {α β : Sort*} {n : ℕ} [DecidableEq (Fin n)] (f : α → β)
+    (c : Fin n → α) (k : Fin n) (z : α) :
+    (fun l => f (Function.update c k z l.rev)) =
+      Function.update (fun l => f (c l.rev)) k.rev (f z) := by
+  funext l
+  simp only [Function.update_apply, rev_eq_iff, apply_ite f]
 
 /-- The middle index `ϱ` of `Fin (2 * ϱ + 1)` is fixed by reversal. -/
 @[simp] theorem rev_mid {ϱ : ℕ} : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=

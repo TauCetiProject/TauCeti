@@ -28,6 +28,9 @@ null-measurable set and its complement both have positive measure
 (`TauCeti.ergodicSMul_dirac`); a point mass at a point fixed by every element is invariant
 (`TauCeti.smulInvariantMeasure_dirac_of_forall_smul_eq`).
 
+For a cyclic group, preservation by the generator implies preservation by the group.
+Conversely, ergodicity of the cyclic group gives ergodicity of the generator.
+
 ## Main results
 
 * `ErgodicSMul.of_ergodic_smul`, `ErgodicVAdd.of_ergodic_vadd`: an invariant measure for which one
@@ -96,3 +99,41 @@ theorem ergodicSMul_dirac (x : X) [SMulInvariantMeasure M X (Measure.dirac x)] :
     eventuallyEmptyOrUniv_ae_dirac hs.nullMeasurableSet
 
 end TauCeti
+
+section Cyclic
+
+variable {H Y : Type*} [Group H] [MeasurableSpace Y] [MulAction H Y]
+  [MeasurableConstSMul H Y] {ν : Measure Y} {b : H}
+
+/-- If a group element preserves a measure, so does the cyclic group it generates. -/
+theorem MeasureTheory.MeasurePreserving.smulInvariantMeasure_zpowers
+    (hb : MeasurePreserving (b • ·) ν ν) : SMulInvariantMeasure (Subgroup.zpowers b) Y ν := by
+  have hp (n : ℕ) : MeasurePreserving (b ^ n • ·) ν ν := by
+    simpa only [smul_iterate] using hb.iterate n
+  refine ⟨fun c s hs ↦ ?_⟩
+  have hc : MeasurePreserving (c.val • ·) ν ν := by
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp c.property
+    rw [← hk]
+    cases k with
+    | ofNat n => simpa using hp n
+    | negSucc n =>
+      rw [zpow_negSucc]
+      exact MeasurePreserving.symm (MeasurableEquiv.smul _) (hp (n + 1))
+  exact hc.measure_preimage hs.nullMeasurableSet
+
+/-- Ergodicity of a cyclic group action gives ergodicity of its generator. -/
+theorem ErgodicSMul.ergodic_of_zpowers [ErgodicSMul (Subgroup.zpowers b) Y ν] :
+    Ergodic (b • ·) ν := by
+  let a : Subgroup.zpowers b := ⟨b, Subgroup.mem_zpowers b⟩
+  refine ⟨measurePreserving_smul a ν, ⟨fun s hs hi ↦ ?_⟩⟩
+  have ha : a⁻¹ ∈ MulAction.aestabilizer (Subgroup.zpowers b) ν s := by
+    rw [MulAction.mem_aestabilizer, ← preimage_smul]
+    exact hi
+  apply MeasureTheory.aeconst_of_forall_preimage_smul_ae_eq (Subgroup.zpowers b) hs
+  intro c
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp c.property
+  have hc : a ^ k = c := Subtype.ext hk
+  rw [preimage_smul, ← MulAction.mem_aestabilizer, ← hc, ← inv_zpow]
+  exact Subgroup.zpow_mem _ ha k
+
+end Cyclic
