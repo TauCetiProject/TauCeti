@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.CovariancePseudoInverse
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Combinatorics.ElectricalNetwork.Energy
 
 /-!
 # Effective resistances and the Laplacian pseudoinverse: the Kirchhoff index
@@ -58,18 +57,9 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (N : ElectricalNetwork V)
 /-- The Moore–Penrose inverse of the Laplacian vanishes on constant potentials: `L⁺ 𝟙 = 0`. -/
 @[simp]
 theorem moorePenroseInverse_laplacian_mulVec_one :
-    N.laplacian.moorePenroseInverse *ᵥ 1 = 0 := by
-  have hL := N.posSemidef_laplacian
-  -- A positive semidefinite matrix commutes with its pseudoinverse, so `L⁺ = L⁺ L L⁺ = L⁺ L⁺ L`.
-  have hc : Commute N.laplacian N.laplacian.moorePenroseInverse := by
-    simpa only [covariancePseudoInverse_eq_moorePenroseInverse hL] using
-      commute_covariancePseudoInverse N.laplacian
-  calc N.laplacian.moorePenroseInverse *ᵥ 1
-      = (N.laplacian.moorePenroseInverse * (N.laplacian.moorePenroseInverse * N.laplacian)) *ᵥ
-          1 := by
-        rw [← hc.eq, ← Matrix.mul_assoc, moorePenroseInverse_mul_self_mul]
-    _ = 0 := by
-        rw [← mulVec_mulVec, ← mulVec_mulVec, laplacian_mulVec_one, mulVec_zero, mulVec_zero]
+    N.laplacian.moorePenroseInverse *ᵥ 1 = 0 :=
+  moorePenroseInverse_mulVec_eq_zero <| by
+    rw [conjTranspose_eq_transpose_of_trivial, N.isSymm_laplacian.eq, laplacian_mulVec_one]
 
 /-- **Effective resistance through the Laplacian pseudoinverse**: on a preconnected network the
 effective resistance `R(a ↔ z)` is the quadratic form `(δ_a - δ_z) ⬝ᵥ L⁺ (δ_a - δ_z)` of the
