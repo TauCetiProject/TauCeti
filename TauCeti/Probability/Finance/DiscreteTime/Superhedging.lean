@@ -15,10 +15,6 @@ which some adapted holdings `H` dominate the claim almost surely: `f ≤ a + gai
 The set is closed upwards, shrinks as the claim grows, contains the price of every
 replication of the claim, and depends only on the null sets of the reference measure.
 
-Two one-period markets show its shape. In the trinomial market with returns `(1, 0, -1)`
-the call `(1, 0, 0)` has the superhedging prices `[1/2, ∞)`; with returns `1` and `2` on two
-states the market has an arbitrage and every real number is a superhedging price.
-
 For an American claim with a discounted payoff process `Z`, the superhedging prices are the
 initial capitals from which some adapted holdings keep the wealth above the payoff at every date
 up to `T`, almost surely. The last date alone gives the European superhedging prices of `Z T`.
@@ -30,14 +26,18 @@ up to `T`, almost surely. The last date alone gives the European superhedging pr
 
 ## Main results
 
-* `TauCeti.Finance.superhedgingPrices_trinomial_call`: the prices of the trinomial call.
-* `TauCeti.Finance.superhedgingPrices_two_point_positive`: with an arbitrage every price
-  superhedges.
+* `TauCeti.Finance.superhedgingPrices_eq_of_absolutelyContinuous` and
+  `TauCeti.Finance.americanSuperhedgingPrices_eq_of_absolutelyContinuous`: the superhedging
+  prices depend only on the null sets of the reference measure.
+* `TauCeti.Finance.americanSuperhedgingPrices_subset_superhedgingPrices`: superhedging an
+  American claim superhedges its payoff at the horizon.
 
 ## References
 
 * Christa Cuchiero, *Mathematical Finance in discrete time*, lecture notes, University of
   Vienna, June 2016, Remark 2.4.5.
+* P. Kevei, *Financial mathematics and risk theory*, lecture notes, University of Szeged,
+  version of 19 November 2026, §5.2.
 -/
 
 public section
@@ -69,7 +69,7 @@ theorem mem_superhedgingPrices_of_le (ha : a ∈ superhedgingPrices P ℱ X T f)
   exact ⟨H, hH, hf.trans (.of_forall fun ω ↦ by simpa using hab)⟩
 
 /-- The superhedging prices are closed upwards. -/
-theorem upperSet_superhedgingPrices : IsUpperSet (superhedgingPrices P ℱ X T f) :=
+theorem isUpperSet_superhedgingPrices : IsUpperSet (superhedgingPrices P ℱ X T f) :=
   fun _ _ hab ha ↦ mem_superhedgingPrices_of_le ha hab
 
 /-- A larger claim is harder to superhedge. -/
@@ -102,7 +102,7 @@ theorem superhedgingPrices_eq_of_absolutelyContinuous (hPQ : P ≪ Q) (hQP : Q �
 
 /-- The superhedging prices of an American claim with discounted payoff process `Z`: the initial
 capitals from which some adapted holdings keep the wealth above the payoff at every date up to
-`T`, almost surely. -/
+`T`, almost surely (Kevei, §5.2). -/
 def americanSuperhedgingPrices (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ)
     (T : ℕ) (Z : ℕ → Ω → ℝ) : Set ℝ :=
   {a | ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
@@ -120,53 +120,40 @@ theorem mem_americanSuperhedgingPrices_of_le {Z : ℕ → Ω → ℝ}
   obtain ⟨H, hH, hZ⟩ := ha
   exact ⟨H, hH, fun t ht ↦ (hZ t ht).trans (.of_forall fun ω ↦ by simpa using hab)⟩
 
+/-- The superhedging prices of an American claim are closed upwards. -/
+theorem isUpperSet_americanSuperhedgingPrices {Z : ℕ → Ω → ℝ} :
+    IsUpperSet (americanSuperhedgingPrices P ℱ X T Z) :=
+  fun _ _ hab ha ↦ mem_americanSuperhedgingPrices_of_le ha hab
+
+/-- A larger American claim is harder to superhedge. -/
+theorem americanSuperhedgingPrices_anti {Z W : ℕ → Ω → ℝ} (hZW : ∀ t ≤ T, Z t ≤ᵐ[P] W t) :
+    americanSuperhedgingPrices P ℱ X T W ⊆ americanSuperhedgingPrices P ℱ X T Z :=
+  fun _ ⟨H, hH, hW⟩ ↦ ⟨H, hH, fun t ht ↦ (hZW t ht).trans (hW t ht)⟩
+
+/-- American claims equal almost surely up to the horizon have the same superhedging prices. -/
+theorem americanSuperhedgingPrices_congr_ae {Z W : ℕ → Ω → ℝ}
+    (hZW : ∀ t ≤ T, Z t =ᵐ[P] W t) :
+    americanSuperhedgingPrices P ℱ X T Z = americanSuperhedgingPrices P ℱ X T W :=
+  (americanSuperhedgingPrices_anti fun t ht ↦ (hZW t ht).symm.le).antisymm
+    (americanSuperhedgingPrices_anti fun t ht ↦ (hZW t ht).le)
+
+/-- An American superhedge almost surely under `P` is one almost surely under every `Q ≪ P`. -/
+theorem americanSuperhedgingPrices_subset_of_absolutelyContinuous {Z : ℕ → Ω → ℝ}
+    (hQP : Q ≪ P) :
+    americanSuperhedgingPrices P ℱ X T Z ⊆ americanSuperhedgingPrices Q ℱ X T Z :=
+  fun _ ⟨H, hH, hZ⟩ ↦ ⟨H, hH, fun t ht ↦ hQP.ae_le (hZ t ht)⟩
+
+/-- The superhedging prices of an American claim depend only on the null sets of the reference
+measure. -/
+theorem americanSuperhedgingPrices_eq_of_absolutelyContinuous {Z : ℕ → Ω → ℝ} (hPQ : P ≪ Q)
+    (hQP : Q ≪ P) :
+    americanSuperhedgingPrices P ℱ X T Z = americanSuperhedgingPrices Q ℱ X T Z :=
+  (americanSuperhedgingPrices_subset_of_absolutelyContinuous hQP).antisymm
+    (americanSuperhedgingPrices_subset_of_absolutelyContinuous hPQ)
+
 /-- Superhedging an American claim superhedges its payoff at the horizon. -/
-theorem americanSuperhedgingPrices_subset {Z : ℕ → Ω → ℝ} :
+theorem americanSuperhedgingPrices_subset_superhedgingPrices {Z : ℕ → Ω → ℝ} :
     americanSuperhedgingPrices P ℱ X T Z ⊆ superhedgingPrices P ℱ X T (Z T) :=
   fun _ ⟨H, hH, hZ⟩ ↦ ⟨H, hH, hZ T le_rfl⟩
-
-/-! ### One-period examples -/
-
-/-- The trinomial market: price `1` at time zero and returns `1`, `0`, `-1`. -/
-def trinomialPrice (t : ℕ) (ω : Fin 3) (_ : Fin 1) : ℝ :=
-  if t = 0 then 1 else 1 + ![1, 0, -1] ω
-
-/-- In the trinomial market with trivial initial information and every state charged, the call
-`(X 1 - 1)⁺ = (1, 0, 0)` has the superhedging prices `[1/2, ∞)`: the middle state forces
-`a ≥ 0`, the outer states force `a + h ≥ 1` and `a - h ≥ 0`, and `h = 1/2` attains `1/2`. -/
-theorem superhedgingPrices_trinomial_call {P : Measure (Fin 3)}
-    {ℱ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 3))} (hℱ : ℱ 0 = ⊥)
-    (hP : ∀ ω, P {ω} ≠ 0) :
-    superhedgingPrices P ℱ trinomialPrice 1 (fun ω ↦ if ω = 0 then 1 else 0) =
-      Set.Ici (1 / 2) := by
-  ext a
-  simp only [Set.mem_Ici]
-  constructor
-  · rintro ⟨H, hH, hf⟩
-    have hm := hH 0
-    rw [hℱ, stronglyMeasurable_bot_iff] at hm
-    obtain ⟨c, hc⟩ := hm
-    have h0 := (ae_iff_of_countable.mp hf) 0 (hP 0)
-    have h2 := (ae_iff_of_countable.mp hf) 2 (hP 2)
-    simp [gains_one, hc, trinomialPrice] at h0 h2
-    linarith
-  · intro ha
-    refine ⟨fun _ _ _ ↦ 1 / 2, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
-    fin_cases ω <;> simp [gains_one, trinomialPrice] <;> linarith
-
-/-- With returns `1` and `2` the long position is an arbitrage, and every capital superhedges
-every claim: a large enough long position covers both states. -/
-theorem superhedgingPrices_two_point_positive (P : Measure Bool)
-    (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool)) (f : Bool → ℝ) :
-    superhedgingPrices P ℱ (fun t ω (_ : Fin 1) ↦
-      if t = 0 then 0 else if ω then (1 : ℝ) else 2) 1 f = Set.univ := by
-  refine Set.eq_univ_of_forall fun a ↦ ?_
-  set h := |f true - a| + |f false - a|
-  refine ⟨fun _ _ _ ↦ h, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
-  have h1 := le_abs_self (f true - a)
-  have h2 := le_abs_self (f false - a)
-  have h3 := abs_nonneg (f true - a)
-  have h4 := abs_nonneg (f false - a)
-  cases ω <;> simp [gains_one, h] <;> linarith
 
 end TauCeti.Finance
