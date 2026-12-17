@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.OutputEnd
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Error
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 
@@ -30,18 +29,11 @@ by the Newton iteration along a family of approximate solutions
 (`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_add`) for the metric
 `ρ_c (ds² + dt²)`, which has bounded geometry on the capped surface
 (`TauCeti.Floer.hasBoundedGeometry_cappedCylindricalWeight`), and `2 < p < ∞`. This file supplies
-its inputs at the recentred output end, uniformly in `R`, and the resulting gluing theorems.
+the resulting gluing theorems at the recentred output end.
 
-* **The recentred end as a band chart.** The output end chart of the pair of pants moved by
-  `(c, 0)` is a conformal band chart of the capped surface (`TauCeti.Floer.cappedOutputBandChart`)
-  with the conformal scale of the output end chart. Beyond the height `0` it lands in the capped
-  surface (`TauCeti.Floer.cappedOutputBandChart_chart_mem`), and its conformal scale `r` satisfies
-  `π ≤ r √ρ_c ≤ 13π` there (`TauCeti.Floer.pi_le_cappedOutputBandChart_scale_mul_sqrt`,
-  `TauCeti.Floer.cappedOutputBandChart_scale_mul_sqrt_le`), since the recentred end stays off the
-  disc `|w| < 1/2` on which `ρ_c` differs from the cylindrical weight of the pair of pants. So the
-  estimates at a translated end of a domain with a band chart
-  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply with
-  `U = ℂ ∖ {1}`.
+Two of the inputs of the iteration, uniformly in `R`, are proved in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Error`:
+
 * **A bounded `t`-derivative in the metric**: `ρ_c^(-1/2) ∂t w_R` is bounded on the capped surface
   independently of `R` (in the namespace `TauCeti.Floer`,
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_cappedDomain`).
@@ -49,6 +41,9 @@ its inputs at the recentred output end, uniformly in `R`, and the resulting glui
   `p` (in the namespace `TauCeti.SymplecticForm`, the pre-gluing error bound
   `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_`
   `cappedDomain`).
+
+This file combines them with the third input, taken as a hypothesis:
+
 * **Gluing.** Given right inverses of the linearized operator
   `D_{w_R} : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)`
   (`TauCeti.SymplecticForm.floerConformalW1pOperator`) of norm at most `C₁` for every large `R`,
@@ -74,19 +69,11 @@ The target is a symplectic vector space. The uniformly bounded right inverses on
 
 ## Main results
 
-In the namespace `TauCeti.Floer`:
-
-* `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_cappedDomain`:
-  the `t`-derivative of the capped surface pre-glued at its recentred output end, in the metric
-  `ρ_c (ds² + dt²)`, is bounded uniformly in the gluing parameter.
-
 In the namespace `TauCeti.SymplecticForm`:
 
-* `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_`
-  `cappedDomain`: its pre-gluing error for the capped input-exchange datum is `O(e^{-κ R})` in
-  `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)`.
 * `exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_of_cappedDomain`:
-  given uniformly bounded right inverses, it is within `C' e^{-κ R}` of a weak solution.
+  given uniformly bounded right inverses, the map pre-glued at the recentred output end of the
+  capped surface is within `C' e^{-κ R}` of a weak solution.
 * `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain`: for `C^ℓ`
   data, it is within `C' e^{-κ R}` of a classical `C^ℓ` solution.
 
@@ -111,129 +98,12 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-namespace Floer
-
-open Real
-
-/-! ### The derivative of the map pre-glued at the recentred output end -/
-
-/-- **The `t`-derivative of the capped surface pre-glued at its recentred output end is bounded
-uniformly in the gluing parameter.** Let `0 ≤ c ≤ 1`, let `u` be differentiable on the capped
-surface `ℂ ∖ {1}` with derivative at most `B` in its cylindrical metric `ρ_c (ds² + dt²)`, let `v`
-be differentiable with derivative at most `B`, of period one in `t`, and let `x` be a loop of period
-one with derivative `X`. Suppose that `u` read in the output end chart recentred at `c`,
-`ζ ↦ u(φ'_∞(ζ) + (c, 0))`, converges to `x` in `C¹` as `s → ∞`, and `v` to `x` in `C⁰` as
-`s → -∞`, at an exponential rate, uniformly for `t ∈ [0, 1]`. Then the `t`-derivative of the map
-`w_R = preglueAffineEnd c 1 ∞ x u v R` pre-glued at the recentred output end, measured in the
-metric `ρ_c (ds² + dt²)`, is bounded on the capped surface by a constant independent of every large
-gluing parameter `R`. This is the counterpart at the recentred output end of the bound at the input
-end, in the namespace `TauCeti.Floer`,
-`exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_of_cappedDomain`. -/
-theorem
-exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_cappedDomain
-    {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : DifferentiableOn ℝ u cappedDomain)
-    (hv : Differentiable ℝ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {B C κ : ℝ}
-    (hκ : 0 ≤ κ)
-    (huB : ∀ z ∈ cappedDomain, ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) -
-        (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s)) :
-    ∃ B', ∀ᶠ R in atTop, ∀ z ∈ cappedDomain,
-      ‖(√(cappedCylindricalWeight z))⁻¹ •
-          fderiv ℝ (preglueAffineEnd c 1 inf x u v R) z (0, 1)‖ ≤ B' :=
-  exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_cappedDomain (cappedOutputBandChart c) (cappedOutputBandChart_chart c)
-    (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) (Or.inl rfl) pi_pos
-    (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
-    (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ)
-    hx hxp hu hv hvp hκ huB hvB hux hdux hvx
-
-end Floer
-
 namespace SymplecticForm
 
 open Floer Real
 
 variable [FiniteDimensional ℝ V] {H : Puncture → ℝ → V → ℝ} {L c : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
-
-/-! ### The pre-gluing error -/
-
-/-- **The pre-gluing error at the recentred output end of the capped surface, in `Lᵖ` of its
-cylindrical metric.** For a neck length `L ≥ 2` and `0 ≤ c ≤ 1`, let `H_∞` be a `C²` Hamiltonian
-of period one, and let `J` be almost complex structures equal to a continuous family `J_e(t)` beyond
-the height `R₁` of the output end recentred at `c`, read in the chart `ζ ↦ φ'_∞(ζ) + (c, 0)`. Let
-`u` be `C¹` on the capped surface `ℂ ∖ {1}` and solve there the Floer equation of the member `c` of
-the capped input-exchange family `TauCeti.Floer.cappedExchangePerturbation H L c`, with `u` read in
-the recentred chart converging to a one-periodic orbit `x` of the end Hamiltonian `H'_∞` in `C¹` at
-the exponential rate `κ > 0`, and let `v` be a `C¹` Floer cylinder of period one in `t` for
-`(J_e, H'_∞)` converging to `x` at the same rate as `s → -∞`. Then for every exponent `p` and every
-large `R` the Floer operator of the map `w_R = preglueAffineEnd c 1 ∞ x u v R` pre-glued at the
-recentred output end, measured in the cylindrical metric `ρ_c (ds² + dt²)` of the capped surface,
-is exponentially small: `ρ_c^(-1/2) F(w_R)` lies in `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` with norm at most
-`C' e^{-κ R}`. This is the counterpart at the recentred output end of the bound at the input end,
-in the namespace `TauCeti.SymplecticForm`,
-`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of_cappedDomain`. -/
-theorem
-exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_cappedDomain
-    (ω : SymplecticForm V) (hH : Periodic (H inf) 1) (hHs : ContDiff ℝ 2 (uncurry (H inf)))
-    (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
-    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2)
-    {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u cappedDomain)
-    (huF : ∀ z ∈ cappedDomain,
-      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u z = 0)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
-    {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C * exp (κ * s))
-    (p : ℝ≥0∞) :
-    ∃ C', ∀ᶠ R in atTop,
-      MemLp (fun z ↦ (√(cappedCylindricalWeight z))⁻¹ •
-          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦
-              cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-            (preglueAffineEnd c 1 inf x u v R) z) p
-          (areaMeasure cappedDomain cappedCylindricalWeight) ∧
-        (eLpNorm (fun z ↦ (√(cappedCylindricalWeight z))⁻¹ •
-          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦
-              cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-            (preglueAffineEnd c 1 inf x u v R) z) p
-          (areaMeasure cappedDomain cappedCylindricalWeight)).toReal ≤
-          C' * exp (-(κ * R)) :=
-  exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart
-    ω isOpen_cappedDomain measurable_cappedCylindricalWeight.aemeasurable
-    (cappedOutputBandChart c) (cappedOutputBandChart_chart c) (cappedOutputBandChart_scale c)
-    (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) pi_pos
-    (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
-    (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ)
-    (T₀ := max R₁ 2)
-    (fun w y hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁ w
-      y ((le_max_right R₁ 2).trans hw))
-    hH hHs (fun ζ hζ ↦ hJeq ζ ((le_max_left R₁ 2).trans hζ)) hJe hx hxp hu huF hv hvp hvF hκ hux
-    hdux hvx hdvx p
 
 /-! ### Gluing -/
 
@@ -340,7 +210,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
       huB hvB hux hdux hvx
   obtain ⟨CF, hCF⟩ :=
 exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_cappedDomain
-      ω hH hHs hL hc₀ hc₁ hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
+      ω hH hHs hL hc₀ hc₁ hJeq hJe hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G')
     hasBoundedGeometry_cappedCylindricalWeight finite_compl_cappedDomain hκ ?_ hB' hp hpt hCF hJc
@@ -446,7 +316,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
       ((hv.of_le hℓ').differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux hvx
   obtain ⟨CF, hCF⟩ :=
 exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_cappedDomain
-      ω (hH inf) hHs2 (by linarith) hc₀ hc₁ hJe hJeq hx hxp (hu.of_le hℓ') huF (hv.of_le hℓ') hvp
+      ω (hH inf) hHs2 (by linarith) hc₀ hc₁ hJeq hJe hx hxp (hu.of_le hℓ') huF (hv.of_le hℓ') hvp
       hvF hκ hux hdux hvx hdvx p
   -- The orbit `x` is as regular as the end Hamiltonian, so `w_R` is `C^ℓ` on the capped surface.
   have hxℓ : ContDiff ℝ ℓ x := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField
