@@ -93,7 +93,7 @@ theorem integralClosureIndex_ne_zero (hΛ : IsOrder ℚ Λ) : Λ.integralClosure
     (integralClosure_isOrder_of_etale (R := ℤ) (F := ℚ) (E := E))
   have := isOrder_iff_isFullLattice.1 hΛ
   rw [Subalgebra.integralClosureIndex_def]
-  exact Submodule.IsFullLattice.relIndex_ne_zero
+  exact AddSubgroup.relIndex_ne_zero
 
 /-- **Finiteness of overorders.** A `ℤ`-order `Λ` in an étale `ℚ`-algebra is contained in only
 finitely many orders: each overorder lies between `n 𝓞_E` and `𝓞_E`, where `n` is the index of

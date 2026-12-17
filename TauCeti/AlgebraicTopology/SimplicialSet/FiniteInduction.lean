@@ -16,6 +16,9 @@ import Mathlib.Data.Fintype.Option
 A property of finite simplicial sets holds for all finite shapes if it holds for empty
 shapes and standard simplices and passes to pushouts along monomorphisms. At each
 skeleton the attaching map is a finite coproduct of boundary inclusions.
+
+The attaching pushouts come from Joël Riou's construction `SSet.relativeCellComplexOfMono`
+in Mathlib's `AlgebraicTopology/SimplicialSet/Skeleton.lean`.
 -/
 
 public section
@@ -33,9 +36,9 @@ variable {P : SSet.{u} → Prop}
     IsPushout t l r b → P A → P B → P D → P K)
 
 include glue in
-private lemma of_iso {X Y : SSet.{u}} [X.Finite] (e : X ≅ Y) (h : P X) : P Y :=
-  glue (IsPushout.of_horiz_isIso
-    (show CommSq (𝟙 X) (𝟙 X) e.hom e.hom from ⟨rfl⟩)) h h h
+private lemma of_iso {X Y : SSet.{u}} [X.Finite] (e : X ≅ Y) (h : P X) : P Y := by
+  have sq : CommSq (𝟙 X) (𝟙 X) e.hom e.hom := ⟨rfl⟩
+  exact glue (IsPushout.of_horiz_isIso sq) h h h
 
 include empty glue in
 private lemma sigma_const {X : SSet.{u}} [X.Finite] (h : P X) (ι : Type u) [_root_.Finite ι] :

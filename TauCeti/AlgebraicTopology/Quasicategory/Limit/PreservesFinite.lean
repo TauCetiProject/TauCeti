@@ -399,10 +399,7 @@ private lemma mapsColimitsOfShape_of_isPushout [Quasicategory C] [Quasicategory 
     exact hB _ _ (hGB ▸ hcB)
   · rw [coslice.ComparisonSpan.map_coconeRight]
     exact hL _ _ (hGL ▸ hcL)
-  · rw [show yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ (G.map F).span) =
-        (coslice.map (𝟙 A) F (by simp [Category.assoc])).app _
-          (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ G.span)) by
-      rw [coslice.ComparisonSpan.map_span, ← yonedaEquiv_comp, Category.assoc, Category.assoc]]
+  · rw [coslice.ComparisonSpan.map_coconeOverlap]
     exact hA _ _ (hGA ▸ hcA)
 
 /-- **HTT Proposition 4.4.2.7 (colimits):** a functor `F : C ⟶ D` between quasicategories, where
@@ -526,10 +523,37 @@ theorem preservesFiniteLimits_iff_of_exists_isLimit [Quasicategory C] [Quasicate
   obtain ⟨y, rfl⟩ := C.opObjEquiv.symm.surjective x
   rw [isInitialVertex_op_iff] at hx
   have hFy : (opFunctor.{u}.map F).app (op ⦋0⦌) (C.opObjEquiv.symm y) =
-      D.opObjEquiv.symm (F.app (op ⦋0⦌) y) := rfl
+      D.opObjEquiv.symm (F.app (op ⦋0⦌) y) := by
+    rw [opFunctor_map, Equiv.apply_symm_apply]
   rw [hFy, isInitialVertex_op_iff]
   exact hterm y hx
 
 end Characterization
+
+variable [C.Quasicategory] [D.Quasicategory]
+
+/-- A functor between pointed quasicategories whose source has finite limits preserves them
+if and only if it preserves zero vertices and pullback squares. -/
+theorem preservesFiniteLimits_iff_of_hasZeroVertex (hC : C.HasZeroVertex) (hD : D.HasZeroVertex)
+    (F : C ⟶ D) (hlim : ∀ (K : SSet.{u}) [K.Finite] (p : K ⟶ C),
+      ∃ c, slice.IsLimit p c) :
+    PreservesFiniteLimits F ↔
+      (∀ x : C _⦋0⦌, C.IsZeroVertex x → D.IsZeroVertex (F.app _ x)) ∧
+      (∀ σ : Δ[1] ⊗ Δ[1] ⟶ C, IsPullbackSquare σ → IsPullbackSquare (σ ≫ F)) := by
+  rw [preservesFiniteLimits_iff_of_exists_isLimit F hlim]
+  simp only [isTerminalVertex_iff_isZeroVertex_of_hasZeroVertex hC,
+    isTerminalVertex_iff_isZeroVertex_of_hasZeroVertex hD]
+
+/-- A functor between pointed quasicategories whose source has finite colimits preserves them
+if and only if it preserves zero vertices and pushout squares. -/
+theorem preservesFiniteColimits_iff_of_hasZeroVertex (hC : C.HasZeroVertex) (hD : D.HasZeroVertex)
+    (F : C ⟶ D) (hcolim : ∀ (K : SSet.{u}) [K.Finite] (p : K ⟶ C),
+      ∃ c, coslice.IsColimit p c) :
+    PreservesFiniteColimits F ↔
+      (∀ x : C _⦋0⦌, C.IsZeroVertex x → D.IsZeroVertex (F.app _ x)) ∧
+      (∀ σ : Δ[1] ⊗ Δ[1] ⟶ C, IsPushoutSquare σ → IsPushoutSquare (σ ≫ F)) := by
+  rw [preservesFiniteColimits_iff_of_exists_isColimit F hcolim]
+  simp only [isInitialVertex_iff_isZeroVertex_of_hasZeroVertex hC,
+    isInitialVertex_iff_isZeroVertex_of_hasZeroVertex hD]
 
 end SSet

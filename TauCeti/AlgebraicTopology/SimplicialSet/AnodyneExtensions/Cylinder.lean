@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 
 /-!
 # Lifting homotopies along left and right fibrations
@@ -33,6 +33,11 @@ in Tau Ceti), following the proof by Joël Riou and Jack McKoen in Mathlib that 
 
 The last vertex of a standard simplex is right anodyne
 (`SSet.stdSimplex.rightAnodyneExtensions_const_last`).
+
+Consequently, a monomorphism `i : A ⟶ B` is right anodyne as soon as there is a homotopy from the
+identity of `B` to a map into `A` which preserves `A` throughout
+(`SSet.rightAnodyneExtensions.of_homotopy`): lifting such a homotopy backwards along a right
+fibration solves every lifting problem of `i` against it.
 
 ## References
 
@@ -108,6 +113,12 @@ lemma rightAnodyneExtensions_ι₁ (Z : SSet.{u}) :
   simpa only [cylinderEnd_one] using
     hasLiftingProperty_cylinderEnd Z 1 p
 
+/-- A right fibration lifts homotopies with prescribed final endpoint. -/
+instance RightFibration.hasLiftingProperty_ι₁ {X Y K : SSet.{u}}
+    (p : X ⟶ Y) [RightFibration p] :
+    HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p :=
+  (rightAnodyneExtensions_ι₁ K).hasLiftingProperty p
+
 /-- The end `Z ⊗ {0}` of the cylinder `Z ⊗ Δ[1]` is an anodyne extension. -/
 lemma anodyneExtensions_ι₀ (Z : SSet.{u}) : anodyneExtensions (ι₀ : Z ⟶ Z ⊗ Δ[1]) :=
   leftAnodyneExtensions_le_anodyneExtensions _ (leftAnodyneExtensions_ι₀ Z)
@@ -161,43 +172,6 @@ private lemma exists_lift_cylinderEnd {A B X Y : SSet.{u}} (k : Fin 2) (i : A �
     rw [e, Category.assoc, sq.fac_left]
     simp [φ]
 
-namespace stdSimplex
-
-/-- The inclusion of the last vertex `Δ[0] ⟶ Δ[n]` is a right anodyne extension: `contractionLast`
-exhibits it as a retract of the pushout-product of `const (last n)` with `Λ[1, 1] ⟶ Δ[1]`. -/
-lemma rightAnodyneExtensions_const_last (n : ℕ) :
-    rightAnodyneExtensions
-      (SSet.const (obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) := by
-  let i : (Δ[0] : SSet.{u}) ⟶ Δ[n] := SSet.const (obj₀Equiv.symm (Fin.last n))
-  have : Mono i := mono_of_mono_fac (stdSimplex.isTerminalObj₀.hom_ext
-    (i ≫ stdSimplex.isTerminalObj₀.from Δ[n]) (𝟙 Δ[0]))
-  let sq := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet.{u}) i Λ[1, 1].ι
-  have hsq : rightAnodyneExtensions sq.ι :=
-    rightAnodyneExtensions_pushoutObjObjι sq (.horn_ι (by decide))
-  refine rightAnodyneExtensions.of_retract ?_ hsq
-  let s : Δ[0] ⟶ sq.pt := ι₀ ≫ sq.inr
-  let r : sq.pt ⟶ Δ[0] := stdSimplex.isTerminalObj₀.from sq.pt
-  refine { i := Arrow.homMk s ι₀ ?_, r := Arrow.homMk r (contractionLast n).h ?_, retract := ?_ }
-  · dsimp [s]
-    rw [Category.assoc, sq.inr_ι, curriedTensor_map_app]
-    ext : 1 <;> simp [i, ι₀, comp_const]
-  · refine sq.hom_ext ?_ ?_
-    · dsimp [r]
-      rw [sq.inl_ι_assoc, curriedTensor_obj_map, whiskerLeft_horn_one_ι, Category.assoc]
-      have h1 : lift (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm 1)) ≫ (contractionLast n).h =
-          SSet.const (obj₀Equiv.symm (Fin.last n)) := (contractionLast n).h₁
-      rw [h1, comp_const]
-    · dsimp [r]
-      rw [sq.inr_ι_assoc, curriedTensor_map_app]
-      have h : i ▷ Δ[1] = lift (SSet.const (obj₀Equiv.symm (Fin.last n))) (snd Δ[0] Δ[1]) := by
-        ext : 1 <;> simp [i, comp_const]
-      rw [h, lift_const_last_contractionLast_h]
-  · apply Arrow.hom_ext
-    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
-    · exact (contractionLast n).h₀
-
-end stdSimplex
-
 /-- The covering homotopy extension property of a left fibration `p : X ⟶ Y` with respect to a
 monomorphism `i : A ⟶ B`: a homotopy `H : B ⊗ Δ[1] ⟶ Y` lifts along `p`, extending a lift `g` of
 its start and a lift `L` of its restriction to `A ⊗ Δ[1]` which agree on `A ⊗ {0}`. -/
@@ -228,5 +202,46 @@ theorem exists_lift_cylinder_ι₁_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
     exists_lift_cylinderEnd 1 i p H g L
       (by simpa only [cylinderEnd_one] using hg)
       hL (by simpa only [cylinderEnd_one] using hgL)
+
+/-- A monomorphism `i : A ⟶ B` is right anodyne if there is a homotopy `H` from the identity of `B`
+to a map `i ∘ r` with values in `A`, whose restriction to `A` takes values in `A`. -/
+lemma rightAnodyneExtensions.of_homotopy {A B : SSet.{u}} {i : A ⟶ B} [Mono i] (H : B ⊗ Δ[1] ⟶ B)
+    (h₀ : ι₀ ≫ H = 𝟙 B) (r : B ⟶ A) (hr : ι₁ ≫ H = r ≫ i) (k : A ⊗ Δ[1] ⟶ A)
+    (hk : i ▷ Δ[1] ≫ H = k ≫ i) : rightAnodyneExtensions i := by
+  rw [rightAnodyneExtensions_eq_llp]
+  intro E S p hp
+  have : RightFibration p := ⟨hp⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  have hrk : i ≫ r = ι₁ ≫ k := by
+    rw [← cancel_mono i, Category.assoc, Category.assoc, ← hr, ← hk, ι₁_comp_assoc]
+  have hk₀ : ι₀ ≫ k = 𝟙 A := by
+    rw [← cancel_mono i, Category.assoc, ← hk, ι₀_comp_assoc, h₀, Category.comp_id,
+      Category.id_comp]
+  -- Lift the homotopy `H ≫ b` backwards from `r ≫ a`, extending `k ≫ a`, and restrict to its start.
+  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono i p (H ≫ b) (r ≫ a) (k ≫ a)
+    (by simp [sq.w, reassoc_of% hr]) (by simp [sq.w, reassoc_of% hk]) (by rw [reassoc_of% hrk])
+  refine ⟨⟨ι₀ ≫ L, ?_, ?_⟩⟩
+  · rw [← ι₀_comp_assoc, hL, reassoc_of% hk₀]
+  · rw [Category.assoc, hLp, reassoc_of% h₀]
+
+namespace stdSimplex
+
+/-- The inclusion of the last vertex `Δ[0] ⟶ Δ[n]` is a right anodyne extension since
+`contractionLast` preserves this vertex throughout. -/
+lemma rightAnodyneExtensions_const_last (n : ℕ) :
+    rightAnodyneExtensions
+      (SSet.const (obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) := by
+  let i : (Δ[0] : SSet.{u}) ⟶ Δ[n] := SSet.const (obj₀Equiv.symm (Fin.last n))
+  have : Mono i := mono_of_mono_fac (stdSimplex.isTerminalObj₀.hom_ext
+    (i ≫ stdSimplex.isTerminalObj₀.from Δ[n]) (𝟙 Δ[0]))
+  refine rightAnodyneExtensions.of_homotopy (contractionLast n).h (contractionLast n).h₀
+    (stdSimplex.isTerminalObj₀.from Δ[n]) ?_ (fst Δ[0] Δ[1]) ?_
+  · rw [comp_const]
+    exact (contractionLast n).h₁
+  · have h : i ▷ Δ[1] = lift (SSet.const (obj₀Equiv.symm (Fin.last n))) (snd Δ[0] Δ[1]) := by
+      ext : 1 <;> simp [i, comp_const]
+    rw [h, lift_const_last_contractionLast_h, comp_const]
+
+end stdSimplex
 
 end SSet

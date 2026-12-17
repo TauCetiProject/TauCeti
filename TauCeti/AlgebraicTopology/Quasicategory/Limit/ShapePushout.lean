@@ -402,13 +402,9 @@ comparison span are colimit cocones, `p` has a colimit exactly when the span of 
 pushout. -/
 theorem exists_isColimit_iff :
     (∃ c, coslice.IsColimit p c) ↔ ∃ c, coslice.IsColimit F.pointSpan c := by
-  constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ := exists_app_eq_of_rlp (F.rlp_toCoslice hL hR hA) c
-    exact ⟨_, (F.isColimit_toCoslice_iff hL hR hA w).1 hc⟩
-  · rintro ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ := exists_app_eq_of_rlp F.rlp_toCoslicePointSpan c
-    exact ⟨_, (F.isColimit_toCoslice_iff hL hR hA w).2 hc⟩
+  simpa only [isColimit_iff] using
+    (exists_isInitialVertex_iff_of_rlp (F.rlp_toCoslice hL hR hA)).symm.trans
+      (exists_isInitialVertex_iff_of_rlp F.rlp_toCoslicePointSpan)
 
 end Colimit
 
@@ -477,6 +473,13 @@ lemma map_coconeRight :
 @[simp]
 lemma map_span :
     (F.map G).span = F.span ≫ coslice.map (𝟙 A) G (by simp [Category.assoc]) := by rfl
+
+/-- Postcomposition carries the cocone on the overlap to the mapped overlap cocone. -/
+lemma map_coconeOverlap :
+    yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ (F.map G).span) =
+      (coslice.map (𝟙 A) G (by simp [Category.assoc])).app _
+        (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ F.span)) := by
+  rw [map_span, ← yonedaEquiv_comp, Category.assoc, Category.assoc]
 
 lemma map_pointSpan : (F.map G).pointSpan = F.pointSpan ≫ G := by
   simp only [ComparisonSpan.map, pointSpan, Category.assoc, coslice.map_π]
