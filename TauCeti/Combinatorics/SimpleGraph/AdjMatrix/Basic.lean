@@ -43,10 +43,6 @@ spectra under adding edges rest on this decomposition.
 The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT), `ASGT/GraphSpectra/SpectralTheory.lean`.
 
-The block decomposition `SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix` is from Vilin97's
-formalization of star complements in
-[TauCetiProject/TauCeti#58416](https://github.com/TauCetiProject/TauCeti/pull/58416).
-
 ## Main results
 
 * `SimpleGraph.adjMatrix_map`: the adjacency matrix is preserved by any map sending `0` to `0`
@@ -81,9 +77,8 @@ formalization of star complements in
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
-* `SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix`: reindexed along a set `X` of vertices
-  and its complement, `θ • 1 - A` is the block matrix of the shifted principal blocks and the
-  negated off-diagonal blocks.
+* `SimpleGraph.toBlock_adjMatrix_eq_induce`: the principal block of the adjacency matrix on a
+  finite set of vertices is the adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -351,36 +346,13 @@ theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G
     (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
   (Embedding.induce s).submatrix_adjMatrix R
 
-/-! ### Block decomposition along a set of vertices -/
-
-variable (G) in
-/-- Reindexed along a set `X` of vertices and its complement, the shifted adjacency matrix
-`θ • 1 - A` is the block matrix whose diagonal blocks are the shifted principal adjacency blocks
-and whose off-diagonal blocks are the negated adjacency blocks across the cut. The blocks are
-Mathlib's `Matrix.toBlock` of the adjacency matrix. The reindexing equivalence restricts to the
-inclusions of `X` and of `Xᶜ`. -/
-theorem exists_submatrix_smul_one_sub_adjMatrix [Fintype V] [DecidableEq V] [NonAssocRing R]
-    (θ : R) (X : Finset V) :
-    ∃ e : X ⊕ ↥Xᶜ ≃ V, (∀ x : X, e (.inl x) = x) ∧ (∀ x : ↥Xᶜ, e (.inr x) = x) ∧
-      (θ • (1 : Matrix V V R) - G.adjMatrix R).submatrix e e =
-        fromBlocks (θ • 1 - (G.adjMatrix R).toBlock (· ∈ X) (· ∈ X))
-          (-(G.adjMatrix R).toBlock (· ∈ X) (· ∈ Xᶜ))
-          (-(G.adjMatrix R).toBlock (· ∈ Xᶜ) (· ∈ X))
-          (θ • 1 - (G.adjMatrix R).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ)) := by
-  let e : X ⊕ ↥Xᶜ ≃ V :=
-    ((Equiv.refl X).sumCongr (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl)).trans
-      (Equiv.sumCompl (· ∈ X))
-  have hinl (x : X) : e (.inl x) = x := by simp [e]
-  have hinr (x : ↥Xᶜ) : e (.inr x) = x := by simp [e]
-  refine ⟨e, hinl, hinr, ?_⟩
-  have hne (x : X) (y : ↥Xᶜ) : (x : V) ≠ y :=
-    fun h ↦ (Finset.mem_compl.mp y.property) (h ▸ x.property)
-  have hne' (x : ↥Xᶜ) (y : X) : (x : V) ≠ y := (hne y x).symm
-  ext (x | x) (y | y) <;>
-    simp only [submatrix_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
-      hinl, hinr, Matrix.one_apply, Subtype.ext_iff, hne, hne', ite_false,
-      smul_zero, zero_sub, fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂]
+/-- The principal block `Matrix.toBlock` of the adjacency matrix on a finite set `s` of vertices
+is the adjacency matrix of the graph induced on `s`. -/
+theorem toBlock_adjMatrix_eq_induce [Zero R] [One R] (s : Finset V)
+    [DecidableRel (G.induce (s : Set V)).Adj] :
+    (G.adjMatrix R).toBlock (· ∈ s) (· ∈ s) = (G.induce (s : Set V)).adjMatrix R := by
+  ext x y
+  simp
 
 section Minors
 

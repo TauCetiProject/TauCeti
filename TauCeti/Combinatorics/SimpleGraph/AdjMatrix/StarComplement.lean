@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Block.ToBlock
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -31,8 +32,8 @@ definition of a star set and the theorems of this file with their proofs, and th
 results that now live in more general files. These are the principal-minor theorem
 `Matrix.IsSymm.exists_finset_card_eq_rank_and_principalMinor_ne_zero`
 (`TauCeti/LinearAlgebra/Matrix/Symmetric/PrincipalMinor.lean`), the block decomposition
-`SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix`
-(`TauCeti/Combinatorics/SimpleGraph/AdjMatrix/Basic.lean`), and the rank form
+`Matrix.exists_submatrix_smul_one_sub`
+(`TauCeti/LinearAlgebra/Matrix/Block/ToBlock.lean`), and the rank form
 `SimpleGraph.rank_add_count_adjSpectrum` of the eigenvalue multiplicity
 (`TauCeti/Combinatorics/SimpleGraph/Spectrum.lean`).
 
@@ -72,9 +73,7 @@ theorem exists_isStarSet (θ : ℝ) : ∃ X, G.IsStarSet θ X := by
   · have hr : M.rank + G.adjSpectrum.count θ = Fintype.card V :=
       G.rank_add_count_adjSpectrum θ
     rw [Finset.card_compl, hY, ← hr, Nat.add_sub_cancel_left]
-  · have hself : (G.adjMatrix ℝ).toBlock (· ∈ Y) (· ∈ Y) = (G.induce (Y : Set V)).adjMatrix ℝ :=
-      G.submatrix_adjMatrix_induce _
-    rw [compl_compl, mem_adjSpectrum_iff, ← hself,
+  · rw [compl_compl, mem_adjSpectrum_iff, ← G.toBlock_adjMatrix_eq_induce Y,
       spectrum.notMem_iff_isUnit_smul_one_sub, isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
     have hshifted : θ • (1 : Matrix Y Y ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ Y) (· ∈ Y) =
         M.submatrix (Subtype.val : Y → V) Subtype.val := by
@@ -111,9 +110,8 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
   let B := (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ Xᶜ)
   let D := (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X)
   let A := θ • (1 : Matrix X X ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X)
-  have hself : (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ Xᶜ) =
-      (G.induce (↑Xᶜ : Set V)).adjMatrix ℝ := G.submatrix_adjMatrix_induce _
-  rw [isStarSet_def, (G.induce (↑Xᶜ : Set V)).mem_adjSpectrum_iff, ← hself,
+  rw [isStarSet_def, (G.induce (↑Xᶜ : Set V)).mem_adjSpectrum_iff,
+    ← G.toBlock_adjMatrix_eq_induce Xᶜ,
     and_comm (a := X.card = G.adjSpectrum.count θ)]
   refine and_congr_right fun hC ↦ ?_
   have hu : IsUnit C := spectrum.notMem_iff_isUnit_smul_one_sub.mp hC
@@ -124,7 +122,7 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
   simp only [Matrix.neg_mul, Matrix.mul_neg, neg_neg, C.rank_of_isUnit hu,
     Fintype.card_coe] at hblock
   -- Decompose along `Xᶜ`, so that the invertible block `C` comes first.
-  have hdec := G.exists_submatrix_smul_one_sub_adjMatrix θ Xᶜ
+  have hdec := exists_submatrix_smul_one_sub θ (G.adjMatrix ℝ) Xᶜ
   rw [compl_compl] at hdec
   obtain ⟨e, -, -, he⟩ := hdec
   have hs := rank_submatrix (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) e e
@@ -150,7 +148,7 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
   let u : X → ℝ := fun x ↦ v x
   let w : ↥Xᶜ → ℝ := fun x ↦ v x
   have hd := C.isUnit_iff_isUnit_det.mp (spectrum.notMem_iff_isUnit_smul_one_sub.mp hC)
-  obtain ⟨e, hinl, hinr, he⟩ := G.exists_submatrix_smul_one_sub_adjMatrix θ X
+  obtain ⟨e, hinl, hinr, he⟩ := exists_submatrix_smul_one_sub θ (G.adjMatrix ℝ) X
   let M := θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ
   have hshift : M *ᵥ v = 0 ↔ G.adjMatrix ℝ *ᵥ v = θ • v := by
     simpa only [M, smul_one_eq_diagonal] using
