@@ -179,6 +179,16 @@ theorem isLocallyStable_multiscaleDensity [DecidableEq S] (W : Set S) (β : ℝ�
         rw [multiscaleDensity_def, card_insert_of_notMem hξ, pow_succ]
         ring
 
+private lemma pow_pairsIn_insert_le [DecidableEq S] {α : Type*} [MonoidWithZero α]
+    [LinearOrder α] [ZeroLEOneClass α] [PosMulMono α] {c : α} (hc : 0 ≤ c)
+    (a b : ℝ) (ξ : S) {d : ℕ} (hx : #x ≤ d) :
+    c ^ pairsIn a b (insert ξ x) ≤ c ^ pairsIn a b x * max 1 c ^ d := by
+  rcases le_total c 1 with h | h
+  · exact (pow_le_pow_of_le_one hc h (pairsIn_mono a b (subset_insert ξ x))).trans
+      (le_mul_of_one_le_right (pow_nonneg hc _) (one_le_pow₀ (le_max_left _ _)))
+  · rw [max_eq_right h, ← pow_add]
+    exact pow_le_pow_right₀ h ((pairsIn_insert_le a b ξ x).trans (add_le_add le_rfl hx))
+
 /-- **Local stability with a bounded number of points**: if `γ₀ ≤ 1` and the configurations in
 `W` where the multiscale function is nonzero have at most `n₀` points, the multiscale function is
 locally stable on `W` with the constant bound `β ∏_{i ≠ 0} max(1, γᵢ) ^ (n₀ - 1)`. -/
@@ -197,24 +207,14 @@ theorem isLocallyStable_multiscaleDensity_of_card_le [DecidableEq S] (W : Set S)
     rw [card_insert_of_notMem hξ] at h
     omega
   -- Each pair count grows by at most `#x ≤ n₀ - 1`.
-  have key (c : ℝ≥0) {m n d : ℕ} (hmn : m ≤ n) (hnd : n ≤ m + d) :
-      c ^ n ≤ c ^ m * max 1 c ^ d := by
-    rcases le_total c 1 with hc | hc
-    · exact (pow_le_pow_of_le_one zero_le hc hmn).trans
-        (le_mul_of_one_le_right zero_le (one_le_pow₀ (le_max_left _ _)))
-    · rw [max_eq_right hc, ← pow_add]
-      exact pow_le_pow_right₀ hc hnd
-  have hs (i : Fin (k + 1)) := pairsIn_mono (R i.castSucc) (R i.succ) (subset_insert ξ x)
-  have hs' (i : Fin (k + 1)) := (pairsIn_insert_le (R i.castSucc) (R i.succ) ξ x).trans
-    (add_le_add le_rfl hcard)
   calc multiscaleDensity β γ R (insert ξ x)
       ≤ β ^ #(insert ξ x) * (γ 0 ^ pairsIn (R (Fin.castSucc 0)) (R (Fin.succ 0)) x *
           ∏ i ∈ univ.erase 0, (γ i ^ pairsIn (R i.castSucc) (R i.succ) x *
             max 1 (γ i) ^ (n₀ - 1))) := by
         rw [multiscaleDensity_def, ← mul_prod_erase univ _ (mem_univ 0)]
         gcongr _ * (?_ * ∏ i ∈ _, ?_) with i
-        · exact pow_le_pow_of_le_one zero_le hγ0 (hs 0)
-        · exact key _ (hs i) (hs' i)
+        · exact pow_le_pow_of_le_one zero_le hγ0 (pairsIn_mono _ _ (subset_insert ξ x))
+        · exact pow_pairsIn_insert_le zero_le _ _ ξ hcard
     _ = (β * ∏ i ∈ univ.erase 0, max 1 (γ i) ^ (n₀ - 1)) * multiscaleDensity β γ R x := by
         rw [multiscaleDensity_def, card_insert_of_notMem hξ, pow_succ, prod_mul_distrib,
           ← mul_prod_erase univ (fun i ↦ γ i ^ pairsIn (R i.castSucc) (R i.succ) x) (mem_univ 0)]
@@ -261,7 +261,11 @@ theorem pairsIn_insert [DecidableEq S] (a b : ℝ) (hξ : ξ ∉ x) :
   rw [closePairs_insert _ hξ, closePairs_insert _ hξ, ← closePairs_min_add_pairsIn a b x] at h
   have split := card_filter_add_card_filter_not (s := x.filter fun η ↦ dist ξ η ≤ b)
     (fun η ↦ dist ξ η ≤ a)
-  simp only [filter_filter, not_le, ← le_min_iff, and_comm] at split ⊢
+  have hmin : x.filter (fun η ↦ dist ξ η ≤ b ∧ dist ξ η ≤ a) =
+      x.filter (fun η ↦ dist ξ η ≤ min a b) := filter_congr (by grind)
+  have hinterval : x.filter (fun η ↦ dist ξ η ≤ b ∧ ¬dist ξ η ≤ a) =
+      x.filter (fun η ↦ a < dist ξ η ∧ dist ξ η ≤ b) := filter_congr (by grind)
+  rw [filter_filter, filter_filter, hmin, hinterval] at split
   omega
 
 /-- A configuration has no pair at a distance in `(a, b]` exactly when the distance of any two
@@ -335,9 +339,8 @@ theorem exists_card_le_of_multiscaleDensity_ne_zero {W : Set S}
     intro u hu v hv huv
     have h := pairsIn_eq_zero_iff.1 h0 hu hv huv
     have hd : R 1 < dist u v := lt_of_not_ge fun hle ↦ h ⟨hR0.trans_lt (dist_pos.2 huv), hle⟩
-    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]
-    rw [two_mul, NNReal.coe_add, coe_nnDist, hεR, add_halves]
-    exact hd
+    apply (ENNReal.toReal_lt_toReal ENNReal.coe_ne_top (edist_ne_top u v)).mp
+    simpa [← dist_edist, hεR, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hd
   have bound := (hsep.encard_le_packingNumber hxW).trans
     ((Metric.packingNumber_two_mul_le_externalCoveringNumber ε W).trans
       hcover.externalCoveringNumber_le_encard)
