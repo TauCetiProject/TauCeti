@@ -219,6 +219,21 @@ theorem localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub {g : X → ℂ}
     localMultiplicity_eq_analyticOrderNatAt he (chart_mem_maximalAtlas (g x)) hx
       (mem_chart_source ℂ (g x)) hg
 
+/-- Subtracting a complex-valued map from a constant leaves its local multiplicity unchanged. -/
+theorem localMultiplicity_const_sub {g : X → ℂ} (c : ℂ)
+    (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g y) :
+    localMultiplicity (fun y ↦ c - g y) x = localMultiplicity g x := by
+  have hneg : (fun z ↦ c - g ((chartAt ℂ x).symm z) - (c - g x)) =
+      -fun z ↦ g ((chartAt ℂ x).symm z) - g x := by
+    ext z
+    simp only [Pi.neg_apply]
+    ring
+  rw [localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (g := fun y ↦ c - g y)
+      (chart_mem_maximalAtlas x) (mem_chart_source ℂ x)
+      (hg.mono fun _ h ↦ mdifferentiableAt_const.sub h),
+    localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (chart_mem_maximalAtlas x)
+      (mem_chart_source ℂ x) hg, hneg, analyticOrderNatAt, analyticOrderNatAt, analyticOrderAt_neg]
+
 /-! ### Vanishing and positivity -/
 
 /-- For a map holomorphic near `x`, the local multiplicity at `x` vanishes exactly when the map
@@ -418,6 +433,11 @@ theorem localMultiplicity_id (x : X) : localMultiplicity (id : X → X) x = 1 :=
   · rfl
   · filter_upwards [(chartAt ℂ x).open_target.mem_nhds (mem_chart_target ℂ x)] with z hz
     simp [(chartAt ℂ x).right_inv hz]
+
+/-- The identity of a Riemann surface is constant near no point. -/
+theorem not_eventuallyConst_id (x : X) : ¬ EventuallyConst (id : X → X) (𝓝 x) :=
+  (localMultiplicity_pos_iff (.of_forall fun _ ↦ mdifferentiableAt_id)).1
+    (by rw [localMultiplicity_id]; exact one_pos)
 
 /-- A chart of the maximal atlas has local multiplicity `1` at every point of its domain. -/
 theorem localMultiplicity_eq_one_of_mem_maximalAtlas {e : OpenPartialHomeomorph X ℂ}

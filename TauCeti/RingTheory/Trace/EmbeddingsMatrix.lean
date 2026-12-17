@@ -110,7 +110,7 @@ theorem linearIndependent_embeddingsMatrix_row [NoZeroDivisors Ω] [FiniteDimens
     simpa [Λ, Finset.sum_apply, Matrix.row] using congr_arg j (congr_fun hc σ)
   apply hj
   simpa [Λ, hψα, Finsupp.single_apply, hk] using
-    LinearMap.congr_fun hΛ ((Algebra.linearMap F L).comp ((Finsupp.lapply k).comp ψ))
+    LinearMap.congr_fun hΛ ((Algebra.linearMap F L).comp ((FunLike.evalLinearMap _ _ k).comp ψ))
 
 /-- If `Ω` is an integral domain and there are at least `[K : F]` algebra maps `K →ₐ[F] Ω`, the
 vectors `(σ (α i))_σ` are linearly independent over `Ω` exactly when `α` is linearly independent

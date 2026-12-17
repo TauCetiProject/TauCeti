@@ -18,7 +18,7 @@ sending a commutative ring `R` to its group of units written additively (`Additi
 It is defined by composing `forget₂ CommRingCat CommMonCat`, `CommMonCat.units`, and
 `commGroupAddCommGroupEquivalence.functor`, so it is a right adjoint and preserves limits.
 If `Rˣ` is `ℕ`-rootable, then `additiveUnits.obj R` is `ℕ`-divisible
-(`CommRingCat.instDivisibleByNatAdditiveUnits`, from `Additive.instDivisibleByNat`).
+(`CommRingCat.instIsDivisibleByNatAdditiveUnits`, from `Additive.instIsDivisibleByNat`).
 The canonical additive equivalence `CommRingCat.additiveUnitsEquiv` identifies `Additive Rˣ`
 with `CommRingCat.additiveUnits.obj R` (`CommRingCat.toMul_additiveUnitsEquiv`,
 `CommRingCat.toMul_additiveUnitsEquiv_symm`, `CommRingCat.additiveUnits_map_additiveUnitsEquiv`).
@@ -26,7 +26,7 @@ with `CommRingCat.additiveUnits.obj R` (`CommRingCat.toMul_additiveUnitsEquiv`,
 ## References
 
 * https://github.com/TauCetiProject/TauCeti/pull/52087 (weiwensangsang):
-  the `DivisibleBy` instance is adapted from it.
+  the divisibility instance is adapted from it.
 -/
 
 public section
@@ -68,8 +68,8 @@ theorem additiveUnits_map_additiveUnitsEquiv {R S : CommRingCat.{u}} (f : R ⟶ 
   rfl
 
 /-- If `Rˣ` is `ℕ`-rootable, then `CommRingCat.additiveUnits.obj R` is `ℕ`-divisible. -/
-noncomputable instance instDivisibleByNatAdditiveUnits (R : CommRingCat.{u}) [RootableBy Rˣ ℕ] :
-    DivisibleBy (additiveUnits.obj R) ℕ :=
-  inferInstanceAs (DivisibleBy (Additive Rˣ) ℕ)
+instance instIsDivisibleByNatAdditiveUnits (R : CommRingCat.{u}) [IsRootableBy Rˣ ℕ] :
+    IsDivisibleBy (additiveUnits.obj R) ℕ :=
+  inferInstanceAs (IsDivisibleBy (Additive Rˣ) ℕ)
 
 end CommRingCat
