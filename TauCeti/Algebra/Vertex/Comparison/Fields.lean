@@ -166,7 +166,7 @@ def regularCoefficientsEquivNativeFields :
 theorem regularCoefficientsEquivNativeFields_apply
     (Y : {Y : StateCoefficients R V M // IsRegular Y}) :
     regularCoefficientsEquivNativeFields Y = toNativeFields Y.val Y.property := by
-  simp only [regularCoefficientsEquivNativeFields, Equiv.coe_fn_mk, Equiv.symm_mk]
+  simp only [regularCoefficientsEquivNativeFields, Equiv.coe_fn_mk]
 
 /-- The inverse equivalence projection recovers every exponent coefficient. -/
 @[simp]

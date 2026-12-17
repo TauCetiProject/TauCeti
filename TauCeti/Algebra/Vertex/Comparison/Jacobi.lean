@@ -254,7 +254,7 @@ theorem exponentHomEquivNative_apply_toLinearMap (A : FormalVertexAxioms R V)
       f (B.field.toVertexExponentCoefficients a j x) =
         C.field.toVertexExponentCoefficients a j (f x)}) :
     (exponentHomEquivNative A B C f).toLinearMap = f.val := by
-  simp only [exponentHomEquivNative, Equiv.symm_mk, Equiv.coe_fn_mk]
+  simp only [exponentHomEquivNative, Equiv.coe_fn_mk]
 
 /-- The inverse Hom dictionary preserves the underlying linear map. -/
 @[simp]
