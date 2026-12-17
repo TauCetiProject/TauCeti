@@ -45,9 +45,11 @@ of `P` have the same image exactly when an arrow carries one to the other
 (`TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`), and `π` is onto exactly when every orbit of `G`
 meets the image of `σ` (`TauCeti.surjective_sliceBundleMap_iff`), as it does for a covering family
 of slices. Then the orbits of the arrows on `P` are in bijection with the points of `M`, and the
-right action of `G` descends to `z · k = k⁻¹ • z`. For a locally free action of a torus on a
-regular level of a moment map, the bundle is intended to serve as the level principal torus bundle
-of locally free reduction; this file does not prove that identification.
+right action of `G` descends to `z · k = k⁻¹ • z`. Written as a left action of the action groupoid
+`G ⋉ M` along `π`, this right action makes `P` the Morita bibundle between the pullback and
+`G ⋉ M` (`TauCeti.Geometry.Manifold.Etale.Proper.Slice.Bibundle`). For a locally free action of a
+torus on a regular level of a moment map, the bundle is intended to serve as the level principal
+torus bundle of locally free reduction; this file does not prove that identification.
 
 When the slice map is a `C^n` local diffeomorphism and `G` is a Lie group, `π` is a `C^n` local
 diffeomorphism too, as the slice map composed with the diffeomorphism `(x, t) ↦ (t⁻¹, x)`
