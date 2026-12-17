@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Order.OfLT
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Basic
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 
@@ -40,11 +41,6 @@ section Strict
 
 variable [LT I] (P : I → ModuleCat.{v} R) (i : I)
 
-/-- At `i` the pseudostandard relation allows every label that is not strictly higher. -/
-@[simp]
-theorem ofLT_le_iff {j i : I} : (LE.ofLT I).le j i ↔ ¬ i < j :=
-  Iff.rfl
-
 /-- The pseudostandard kernel excludes exactly the strictly higher labels. -/
 noncomputable abbrev pseudostandardKernel : Submodule R (P i) :=
   @standardKernel R _ I (LE.ofLT I) P i
@@ -55,7 +51,7 @@ theorem pseudostandardKernel_eq_traceFamily :
   rw [pseudostandardKernel, @standardKernel_def R _ I (LE.ofLT I)]
   have h : (fun j ↦ ¬ (LE.ofLT I).le j i) = (fun j ↦ i < j) := by
     funext j
-    simp only [ofLT_le_iff, not_not]
+    simp only [LE.ofLT_le_iff, not_not]
   rw [h]
 
 /-- The pseudostandard quotient uses the relation `j ↦ ¬ i < j` at the label `i`. -/
@@ -88,13 +84,13 @@ theorem existsUnique_pseudostandardQuotientπ_comp_eq (N : ModuleCat.{v} R)
     (hN : ∀ j, i < j → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
     ∃! f : pseudostandardQuotient P i ⟶ N, pseudostandardQuotientπ P i ≫ f = g :=
   @existsUnique_standardQuotientπ_comp_eq R _ I (LE.ofLT I) P i N
-    (fun j hj ↦ hN j (by simpa only [ofLT_le_iff, not_not] using hj)) g
+    (fun j hj ↦ hN j (by simpa only [LE.ofLT_le_iff, not_not] using hj)) g
 
 /-- A projective at a strictly higher label has no nonzero map to the pseudostandard. -/
 theorem hom_pseudostandardQuotient_eq_zero (j : I) (hij : i < j)
     [Projective (P j)] (f : P j ⟶ pseudostandardQuotient P i) : f = 0 :=
   @hom_standardQuotient_eq_zero R _ I (LE.ofLT I) P i j
-    (by simpa only [ofLT_le_iff, not_not] using hij) _ f
+    (by simpa only [LE.ofLT_le_iff, not_not] using hij) _ f
 
 end Strict
 
@@ -106,7 +102,7 @@ variable [Preorder I] (P : I → ModuleCat.{v} R) (i : I)
 theorem pseudostandardKernel_le_standardKernel :
     pseudostandardKernel P i ≤ standardKernel P i :=
   standardKernel_le_of_le P (LE.ofLT I).le i fun _ h ↦
-    ofLT_le_iff.mpr (not_lt_of_ge h)
+    LE.ofLT_le_iff.mpr (not_lt_of_ge h)
 
 /-- The canonical comparison from the pseudostandard to the standard quotient. -/
 noncomputable def pseudostandardComparison : pseudostandardQuotient P i ⟶ standardQuotient P i :=
