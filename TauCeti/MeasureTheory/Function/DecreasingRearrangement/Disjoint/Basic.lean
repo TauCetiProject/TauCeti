@@ -57,10 +57,8 @@ theorem integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
   rw [lintegral_congr_ae hsplit, lintegral_add_left' (hf.sub_const c)]
   calc
     _ ≤ ENNReal.ofReal a + ENNReal.ofReal a + ENNReal.ofReal t * c :=
-      add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl (by
-        simpa only [integratedDecreasingRearrangement_apply] using hbf))
-        (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl (by
-          simpa only [integratedDecreasingRearrangement_apply] using hbg))) _
+      add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl hbf)
+        (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl hbg)) _
     _ = _ := by
       simp only [two_mul a, ENNReal.ofReal_add (add_nonneg ha ha) (mul_nonneg hl ht),
         ENNReal.ofReal_add ha ha, ENNReal.ofReal_mul hl, c, mul_comm (ENNReal.ofReal l)]

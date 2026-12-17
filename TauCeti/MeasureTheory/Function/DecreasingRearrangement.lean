@@ -928,15 +928,16 @@ theorem integratedDecreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurab
 /-- The integral of the truncated rearrangement equals the integral up to the clipped
 superlevel mass minus the level times that mass. -/
 theorem setLIntegral_decreasingRearrangement_tsub (c : ℝ≥0∞) (t : ℝ) :
-    let m := (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal
     ∫⁻ r in Ioc 0 t, (μ.decreasingRearrangement f r - c) =
-      (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) - ENNReal.ofReal m * c := by
+      (∫⁻ r in Ioc 0 (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal,
+        μ.decreasingRearrangement f r) -
+        ENNReal.ofReal (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal * c := by
   rcases eq_or_ne c ∞ with rfl | hc
   · simp
   rcases lt_or_ge t 0 with ht | ht
   · simp [ENNReal.ofReal_eq_zero.2 ht.le, Ioc_eq_empty_of_le ht.le]
   -- Split at the end of the superlevel set, clipped to the integration interval.
-  intro m
+  set m := (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal
   let d := μ {x | c < f x}
   have hm0 : 0 ≤ m := ENNReal.toReal_nonneg
   have hmfin : min (ENNReal.ofReal t) d ≠ ∞ :=
@@ -976,7 +977,7 @@ theorem setLIntegral_decreasingRearrangement_tsub (c : ℝ≥0∞) (t : ℝ) :
 
 private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
     {a l : ℝ} (hl : 0 ≤ l)
-    (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
+    (hb : ∀ s > 0, μ.integratedDecreasingRearrangement f s ≤
       ENNReal.ofReal (a + l * s)) (n : ℕ) :
     ∫⁻ r in Ioc 0 (n : ℝ), (μ.decreasingRearrangement f r - ENNReal.ofReal l) ≤
       ENNReal.ofReal a := by
@@ -986,7 +987,7 @@ private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
   · simp [← hm]
   calc
     _ ≤ ENNReal.ofReal (a + l * m) - ENNReal.ofReal m * ENNReal.ofReal l :=
-      tsub_le_tsub_right (hb m hm) _
+      tsub_le_tsub_right (by simpa only [integratedDecreasingRearrangement_apply] using hb m hm) _
     _ = _ := by
       rw [← ENNReal.ofReal_mul' hl, mul_comm m l, ← ENNReal.ofReal_sub _ (mul_nonneg hl hm.le),
         add_sub_cancel_right]
@@ -996,7 +997,7 @@ the integral of the part of `f` above level `l`.
 Adapted from the affine-bound argument in `GM.lintegral_rearr_add_le_of_disjoint`. -/
 theorem lintegral_tsub_le_of_affine_rearrangement_bound
     (hf : AEMeasurable f μ) {a l : ℝ} (hl : 0 ≤ l)
-    (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
+    (hb : ∀ s > 0, μ.integratedDecreasingRearrangement f s ≤
       ENNReal.ofReal (a + l * s)) :
     ∫⁻ x, (f x - ENNReal.ofReal l) ∂μ ≤ ENNReal.ofReal a := by
   rw [← μ.iSup_integratedDecreasingRearrangement (hf.sub_const _)]
