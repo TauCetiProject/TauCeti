@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
@@ -381,6 +382,69 @@ theorem coeff_mul_coeff (hF : IsAutomorphyFrame Γ' k U F) (hF' : IsAutomorphyFr
         zero_mul]
   · rw [hF.coeff_of_notMem hΓ _ fun h ↦ hyV h.1, hF'.coeff_of_notMem hΓ _ fun h ↦ hyV h.1,
       mul_zero]
+
+/-- The order of a local form upstairs is the ramification-weighted order of its coefficient
+downstairs plus the order of the local frame upstairs. The image of `τ` must lie in both the
+form domain `U` and the frame domain `V`. -/
+theorem analyticOrderAt_section {V : Opens Γ.CompactifiedQuotient}
+    {F G : ℍ → ℂ} (hF : IsAutomorphyFrame Γ' k V F)
+    (hle : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
+    (hG : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) G)
+    {τ : ℍ} (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U ⊓ V) :
+    analyticOrderAt (G ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) =
+      analyticOrderAt (hF.coeff hle hG ∘
+        (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))).symm)
+        (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))
+          (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
+        Nat.card (stabilizer Γ τ) +
+      analyticOrderAt (F ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) := by
+  let p := ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)
+  have hp := Γ.mdifferentiable_ofQuotient_comp_quotientMk.continuous
+  have hd := V.isOpen.mem_nhds hτ.2
+  have hu : ∀ᶠ σ in 𝓝 τ, p σ ∈ V :=
+    (hp.continuousAt (x := τ)).eventually hd
+  have hf : AnalyticAt ℂ (F ∘ (chartAt ℂ τ).symm)
+      (chartAt ℂ τ τ) := by
+    apply TauCeti.analyticAt_comp_chartAt_symm
+    filter_upwards [hu] with σ hσ
+    exact hF.isAutomorphySection.mdifferentiableAt σ hσ
+  have hc : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω (hF.coeff hle hG) (p τ) := by
+    refine (TauCeti.contMDiffAt_iff_eventually_mdifferentiableAt (by simp)).2 ?_
+    filter_upwards [U.isOpen.mem_nhds hτ.1, hd] with y hy hy'
+    exact hF.mdifferentiableAt_coeff hle hG ⟨hy, hy'⟩
+  have heq : G ∘ (chartAt ℂ τ).symm =ᶠ[𝓝 (chartAt ℂ τ τ)]
+      ((hF.coeff hle hG ∘ p) ∘ (chartAt ℂ τ).symm) *
+        (F ∘ (chartAt ℂ τ).symm) := by
+    filter_upwards [((chartAt ℂ τ).tendsto_symm (mem_chart_source ℂ τ)).eventually hu] with z hz
+    exact hF.eq_coeff_mul hle hG hz
+  have hpull := hc.comp τ Γ.contMDiff_ofQuotient_comp_quotientMk.contMDiffAt
+  have ha := hpull.analyticAt_comp_chartAt_symm
+  have hord := analyticOrderAt_comp_ofQuotient_quotientMk_comp_chartAt_symm τ hc
+  rw [analyticOrderAt_congr heq, analyticOrderAt_mul ha hf, hord]
+
+/-- A local frame has finite analytic order in the chart at every lift of its domain
+when the image of `Γ'` in `PSL(2, ℝ)` contains `Γ`, so the transformation law propagates
+vanishing across each `Γ`-orbit. -/
+theorem analyticOrderAt_ne_top {F : ℍ → ℂ}
+    (hF : IsAutomorphyFrame Γ' k U F)
+    (hle : Γ ≤ Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))))
+    {τ : ℍ} (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U) :
+    analyticOrderAt (F ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) ≠ ⊤ := by
+  intro ht
+  have hz : {σ : ℍ | F σ = 0} ∈ 𝓝 τ :=
+    ((chartAt ℂ τ).eventually_nhds' (fun σ ↦ F σ = 0) (mem_chart_source ℂ τ)).mp
+      (analyticOrderAt_eq_top.mp ht)
+  have hp : IsOpenMap (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ) : ℍ → Γ.CompactifiedQuotient) :=
+    isOpenMap_ofQuotient.comp isOpenMap_quotient_mk'_mul
+  have hx := hF.subset_closure_ne_zero hτ
+  obtain ⟨_, ⟨σ, hσ, rfl⟩, ρ, heq, hρ⟩ :=
+    mem_closure_iff_nhds.mp hx _ (hp.image_mem_nhds hz)
+  obtain ⟨γ, hγ⟩ := orbitRel_apply.mp (Quotient.exact (ofQuotient_injective heq))
+  obtain ⟨g, hg, hmap⟩ := _root_.Subgroup.mem_map.mp (hle γ.property)
+  simp only [Subgroup.smul_def] at hγ
+  rw [← hmap, QuotientGroup.mk'_apply, UpperHalfPlane.pslMk_smul] at hγ
+  apply hρ
+  rw [← hγ, hF.isAutomorphySection.apply_smul g hg σ, hσ, mul_zero]
 
 end IsAutomorphyFrame
 

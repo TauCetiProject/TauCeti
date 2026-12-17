@@ -177,7 +177,7 @@ private theorem norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero {x : V}
     (Eventually.of_forall fun _ ↦ hu₀) (Eventually.of_forall fun _ ↦ hu₀₁) hα
     (((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp x hβ)
     (fun w ↦ by simp) e (by simp) J
-    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) rfl hD
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hu₀ hD
   simp only [hcoe, Submodule.norm_coe] at hθ
   calc ‖covariantDBar J b α x v‖ ^ 2 ≤ (‖covariantDBar J b α x‖ * ‖v‖) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) ((covariantDBar J b α x).le_opNorm v) 2

@@ -56,6 +56,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   deletions counts each edge once for every vertex other than its two endpoints.
 * `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
   inside a finset `s` of vertices.
+* `SimpleGraph.card_edgeFinset_eq_card_choose_two_iff` — a graph on `n` vertices is complete
+  exactly when it has `n.choose 2` edges.
 * `SimpleGraph.prod_filter_le_le_eq_prod_Icc_edgeFinset` and its additive version
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
   `F` and `H` of a function of their edge finsets is the product (sum) of that function over
@@ -132,6 +134,13 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
   sum_comm' fun i j ↦ by
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
+
+/-- **Double counting over neighbourhoods.** Summing `f` over the neighbours of every vertex
+counts `f v` once for each neighbour of `v`. -/
+theorem sum_sum_neighborFinset (G : SimpleGraph V) [Fintype V] [G.LocallyFinite]
+    [AddCommMonoid M] (f : V → M) :
+    ∑ u, ∑ v ∈ G.neighborFinset u, f v = ∑ v, G.degree v • f v := by
+  simp [G.sum_neighborFinset_comm fun _ v ↦ f v, sum_const, card_neighborFinset_eq_degree]
 
 /-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
 `v`. -/
@@ -238,6 +247,19 @@ theorem card_edgeFinset_top_inter_sym2 (s : Finset V) :
   congr 1
   ext e
   simp [and_comm]
+
+omit [DecidableEq V] in
+/-- **A graph is complete exactly when it has `C(n, 2)` edges**, `n` the number of vertices. -/
+theorem card_edgeFinset_eq_card_choose_two_iff {G : SimpleGraph V} [Fintype G.edgeSet] :
+    #G.edgeFinset = (Fintype.card V).choose 2 ↔ G = ⊤ := by
+  classical
+  refine ⟨fun h ↦ edgeFinset_inj.1 (eq_of_subset_of_card_le (edgeFinset_mono le_top) ?_),
+    fun h ↦ ?_⟩
+  · rw [card_edgeFinset_top_eq_card_choose_two, h]
+  · subst h
+    -- `convert` identifies the given `Fintype` instance on the edge set of `⊤` with the canonical
+    -- one used by `card_edgeFinset_top_eq_card_choose_two`.
+    convert card_edgeFinset_top_eq_card_choose_two (V := V)
 
 variable [CommMonoid M]
 
