@@ -41,9 +41,9 @@ the boundary coordinates, twists them by `B`, and acts on the torus coordinates 
 * `TauCeti.Toric.IsRegularCone`: a toric cone admitting an extending basis.
 * `TauCeti.Toric.isRegularCone_bot`: the zero cone, whose affine chart is the dense torus, is
   regular.
-* `TauCeti.Toric.isRegularCone_hull_singleton`: the cone spanned by a primitive lattice vector,
-  whose affine chart is the mixed chart `ℂ × (ℂ ^ *) ^ (n - 1)` with a single boundary coordinate,
-  is regular.
+* `TauCeti.Toric.isRegularCone_hull_singleton` and `TauCeti.Toric.isRegularCone_rayCone`: the
+  cone spanned by a primitive lattice vector, whose affine chart is the mixed chart
+  `ℂ × (ℂ ^ *) ^ (n - 1)` with a single boundary coordinate, is regular.
 * `TauCeti.Toric.IsRegularCone.of_isFaceOf` and `TauCeti.Toric.IsRegularCone.face`: a face of a
   regular cone is regular. Since the pairwise intersections of the cones of a fan are faces, this
   also makes the overlaps of the affine charts of a regular fan regular.
@@ -206,6 +206,12 @@ theorem isRegularCone_hull_singleton (hi : IsIntegralLattice i) {v : N} (hv : Is
     ρ.toPointedCone_eq_of_hull_singleton.ge (PointedCone.subset_hull (Set.mem_singleton (i v)))
   simp only [Function.Embedding.coeFn_mk, hbj]
   exact isPrimitiveGenerator_iff.2 ⟨hmem, hv⟩
+
+/-- The cone spanned by a primitive lattice vector is regular. -/
+theorem isRegularCone_rayCone (hi : IsIntegralLattice i) {v : N} (hv : IsPrimitive v) :
+    IsRegularCone i (rayCone i v) := by
+  rw [rayCone_def]
+  exact isRegularCone_hull_singleton hi hv
 
 /-! ### Faces -/
 

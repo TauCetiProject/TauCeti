@@ -409,6 +409,9 @@ theorem ofReal_realScale_ne_zero (w : InfinitePlace E) : (W.realScale w : ℂ) �
 /-- The Hecke character `χ_𝔸(x) = υ(x) |x|^{−1/2}`. -/
 def adelicChar : HeckeCharacter E := W.υ * HeckeCharacter.normPow E (-(2⁻¹ : ℂ))
 
+/-- The defining formula `χ_𝔸 = υ |·|^{−1/2}`. -/
+theorem adelicChar_def : W.adelicChar = W.υ * HeckeCharacter.normPow E (-(2⁻¹ : ℂ)) := (rfl)
+
 /-- The defining formula `χ_𝔸(x) = υ(x) |x|^{−1/2}`. -/
 @[simp]
 theorem adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :

@@ -81,6 +81,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with
   `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
+* `TauCeti.ascPochhammer_eq_prod_range`: `ascPochhammer R n` is the product of the linear factors
+  `X + j` for `j < n`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
 * `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`.
@@ -113,6 +115,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.sum_choose_mul_descPochhammer_eval`: the Chu–Vandermonde identity
   `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}` for falling factorials of commuting
   `u` and `v`.
+* `Nat.choose_succ_mul_descPochhammer_succ_eval`: the recurrence
+  `C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)` of `C(n, k) x^{(k)}` in `k`,
+  for the falling factorials `x^{(k)}`.
 * `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval`,
   `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two`: the products
   `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
@@ -487,6 +492,24 @@ theorem sum_choose_mul_descPochhammer_eval {R : Type*} [Ring R] (n : ℕ) {u v :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [hbridge, hbridge, mul_assoc]
 
+/-- **The recurrence of `C(n, k) x^{(k)}` in `k`**: for natural numbers `n` and `k` and `x : R`,
+`C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)`, where `x^{(k)}` is the
+falling factorial `(descPochhammer R k).eval x`. -/
+theorem _root_.Nat.choose_succ_mul_descPochhammer_succ_eval {R : Type*} [Ring R] (n k : ℕ)
+    (x : R) :
+    (n.choose (k + 1) : R) * (descPochhammer R (k + 1)).eval x * (k + 1) =
+      n.choose k * (descPochhammer R k).eval x * ((n - k : ℕ) * (x - k)) := by
+  rw [descPochhammer_succ_eval]
+  calc (n.choose (k + 1) : R) * ((descPochhammer R k).eval x * (x - k)) * (k + 1)
+      = ((n.choose (k + 1) * (k + 1) : ℕ) : R) * ((descPochhammer R k).eval x * (x - k)) := by
+        rw [← Nat.cast_succ, mul_assoc, ← (Nat.cast_commute (k + 1) _).eq, ← mul_assoc,
+          ← Nat.cast_mul]
+    _ = n.choose k * ((n - k : ℕ) * ((descPochhammer R k).eval x * (x - k))) := by
+        rw [Nat.choose_succ_right_eq, Nat.cast_mul, mul_assoc]
+    _ = n.choose k * (descPochhammer R k).eval x * ((n - k : ℕ) * (x - k)) := by
+        rw [← mul_assoc ((n - k : ℕ) : R), (Nat.cast_commute (n - k) _).eq, mul_assoc,
+          ← mul_assoc]
+
 section Ascending
 
 variable {R : Type*}
@@ -514,13 +537,20 @@ theorem ascPochhammer_succ_eval_left [Semiring R] (n : ℕ) (x : R) :
     (ascPochhammer R (n + 1)).eval x = x * (ascPochhammer R n).eval (x + 1) := by
   rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
 
+/-- Over a commutative semiring, the rising factorial polynomial `ascPochhammer R n` is the
+product of the linear factors `X + j` for `j < n`, the ascending counterpart of
+`descPochhammer_eq_prod_range`. -/
+theorem ascPochhammer_eq_prod_range [CommSemiring R] (n : ℕ) :
+    ascPochhammer R n = ∏ j ∈ Finset.range n, (X + (j : R[X])) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [ascPochhammer_succ_right, ih, Finset.prod_range_succ]
+
 /-- The rising factorial `(x)ₙ` is the product `x (x + 1) ⋯ (x + n - 1)` over
 `Finset.range n`, the ascending counterpart of `descPochhammer_eval_eq_prod_range`. -/
 theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :
     (ascPochhammer R n).eval x = ∏ j ∈ Finset.range n, (x + j) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [ascPochhammer_succ_eval, ih, Finset.prod_range_succ]
+  simp [ascPochhammer_eq_prod_range, eval_prod]
 
 /-- The multiplication formula for rising factorials on an equally spaced grid. -/
 theorem prod_ascPochhammer_eval_div {K : Type*} [Semifield K] (x : K) (m n : ℕ) :
