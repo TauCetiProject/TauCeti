@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.RandomizedInterval
 public import TauCeti.Analysis.Fourier.Multiplier.Average
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Localized
 import TauCeti.Probability.Distributions.Steinhaus.Product
 
 /-!
@@ -22,6 +23,10 @@ can be derivatives of scalar cutoffs, and the intervals can depend on the integr
 parameter and the frequency band. Independent uniform phases give contraction with constant
 one, while Minkowski's inequality passes the estimate to the averaged symbols.
 
+Independently translated, dilated and reflected copies of a differentiable scalar cutoff
+therefore have one randomized bound, with cost equal to the endpoint modulus plus the
+integral of the derivative modulus on the reference interval.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -30,7 +35,7 @@ one, while Minkowski's inequality passes the estimate to the averaged symbols.
 
 public noncomputable section
 
-open MeasureTheory
+open MeasureTheory Set
 open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
@@ -104,5 +109,109 @@ theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
     (fun _ t ↦ B t) (fun _ ↦ hB) hmB g hg hslice).trans_eq ?_
   rw [lintegral_mul_const'' _ hmeas]
   ac_rfl
+
+variable {a b : ℝ} {φ : ℝ → ℂ}
+
+private theorem fourierInv_affine_cutoff_eq
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hi : IntegrableOn (deriv φ) (Icc a b))
+    {c : ℝ} (hc : c ≠ 0) (d : ℝ) {g : ℝ → X} (hg : Integrable g) :
+    𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator
+      (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) (c * ξ + d)) (g ξ)) =
+      φ b • 𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X a b (c * ξ + d) (g ξ)) -
+        𝓕⁻ (fun ξ ↦ (∫ t in Icc a b,
+          deriv φ t • intervalProjectionSymbol X a t (c * ξ + d)) (g ξ)) := by
+  let A : ℝ ≃L[ℝ] ℝ := Units.mk0 c hc • ContinuousLinearEquiv.refl ℝ ℝ
+  have hA (ξ : ℝ) : A ξ = c * ξ := by simp [A]
+  have hP := (h.intervalProjection_of_hilbert hp a b).comp_affine A d
+  have hL := (FourierMultiplierBound.localized
+    (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hφ hd hi).comp_affine A d
+  simp only [hA] at hP hL
+  have hidentity (ξ : ℝ) := indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol
+    (X := X) hφ hd ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hi) (c * ξ + d)
+  have hS : Integrable (fun ξ ↦ (∫ t in Icc a b,
+      deriv φ t • intervalProjectionSymbol X a t (c * ξ + d)) (g ξ)) := by
+    apply ((hP.isFourierSymbol.integrable_apply hg).smul (φ b)).sub
+      (hL.isFourierSymbol.integrable_apply hg) |>.congr
+    exact .of_forall fun ξ ↦ by
+      simp only [hidentity, FunLike.coe_sub, Pi.sub_apply,
+        FunLike.coe_smul, Pi.smul_apply]
+      abel
+  have heq : (fun ξ ↦ ((Ioo a b).indicator
+      (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) (c * ξ + d)) (g ξ)) =
+      (φ b • fun ξ ↦ intervalProjectionSymbol X a b (c * ξ + d) (g ξ)) -
+        (fun ξ ↦ (∫ t in Icc a b,
+          deriv φ t • intervalProjectionSymbol X a t (c * ξ + d)) (g ξ)) := by
+    ext ξ
+    simp only [hidentity, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply]
+  rw [heq, ((hP.isFourierSymbol.integrable_apply hg).smul (φ b)).fourierInv_sub hS,
+    Real.fourierInv_const_smul]
+
+/-- Independently translated, dilated and reflected copies of a scalar cutoff obey one
+randomized multiplier estimate. Its constant is the Hilbert bound multiplied by the sum of
+the endpoint modulus and the integral of the derivative modulus. No separation or
+disjointness of the frequency bands is required. -/
+theorem FourierMultiplierBound.randomized_affine_cutoff_le
+    {ι : Type*} [Fintype ι]
+    {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hi : IntegrableOn (deriv φ) (Icc a b))
+    (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
+    (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
+    (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
+    eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+      𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator
+        (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) (c i * ξ + d i)) (g i ξ)) z.1) p
+      (volume.prod (Measure.pi fun _ : ι ↦ ν)) ≤
+      ((‖φ b‖₊ + ⟨∫ t in Icc a b, ‖deriv φ t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C : ℝ≥0) *
+        eLpNorm (fun z : ℝ × (ι → Circle) ↦
+          ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
+          (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
+  let l (i : ι) (t : ℝ) := if 0 < c i then (a - d i) / c i else (t - d i) / c i
+  let u (i : ι) (t : ℝ) := if 0 < c i then (t - d i) / c i else (a - d i) / c i
+  have htransport (i : ι) (t ξ : ℝ) :
+      intervalProjectionSymbol X a t (c i * ξ + d i) =
+        intervalProjectionSymbol X (l i t) (u i t) ξ :=
+    intervalProjectionSymbol_comp_affine a t (c i) (d i) ξ (hc i)
+  have havg := h.randomized_integral_intervalProjection_le (ν := ν)
+    (μ := volume.restrict (Icc a b)) hp l u (fun i ↦ by dsimp [l]; fun_prop)
+    (fun i ↦ by dsimp [u]; fun_prop) (fun _ ↦ deriv φ)
+    (fun _ ↦ measurable_deriv φ) (fun t ↦ ‖deriv φ t‖₊) hi.norm
+    (.of_forall fun _ _ ↦ le_rfl) g hg hgp
+  have hproj := h.randomized_intervalProjection_le (ν := ν) hp
+    (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
+  let D : ℝ≥0 := ⟨∫ t in Icc a b, ‖deriv φ t‖,
+    integral_nonneg fun _ ↦ norm_nonneg _⟩
+  have hnorm : (∫⁻ t in Icc a b, (‖deriv φ t‖₊ : ℝ≥0∞)) =
+      (D : ℝ≥0∞) := by
+    simp only [← eNorm_eq_nnNorm]
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi]
+    exact ENNReal.ofReal_coe_nnreal (p := D)
+  rw [hnorm] at havg
+  have hconst (R : ℝ≥0∞) : (‖φ b‖₊ : ℝ≥0∞) * (C * R) + C * D * R =
+      ((‖φ b‖₊ + D) * C : ℝ≥0) * R := by
+    push_cast
+    ring
+  have heq (z : ℝ × (ι → Circle)) :
+      (∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator
+        (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) (c i * ξ + d i)) (g i ξ)) z.1) =
+      φ b • (∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦
+        intervalProjectionSymbol X (l i b) (u i b) ξ (g i ξ)) z.1) -
+      (∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ (∫ t in Icc a b,
+        deriv φ t • intervalProjectionSymbol X (l i t) (u i t) ξ) (g i ξ)) z.1) := by
+    simp only [fourierInv_affine_cutoff_eq h hp hab hφ hd hi (hc _) (d _) (hg _),
+      Pi.sub_apply, Pi.smul_apply, htransport, smul_sub, Finset.sum_sub_distrib,
+      Finset.smul_sum, smul_comm _ (φ b)]
+  simp_rw [heq]
+  refine (eLpNorm_sub_le hp).trans ?_
+  rw [← Pi.smul_def, eLpNorm_const_smul, eNorm_eq_nnNorm]
+  exact (add_le_add (mul_le_mul_right hproj _) havg).trans_eq (hconst _)
 
 end TauCeti
