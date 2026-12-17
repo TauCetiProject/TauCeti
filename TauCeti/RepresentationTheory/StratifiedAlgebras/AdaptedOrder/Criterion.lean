@@ -106,7 +106,7 @@ theorem standardKernel_eq_of_le_of_lt_le (i : I) :
   rw [← (@isIso_pseudostandardComparison_iff R _ I r D.P i).mp
     (@isIso_pseudostandardComparison R _ I r D h i)]
   exact @standardKernel_le_of_le R _ I s.toLE D.P (@LE.ofLT I r.toLT).le i
-    fun j hji ↦ (@pseudostandard_le_iff I r.toLT j i).mpr fun hij ↦
+    fun j hji ↦ (@ofLT_le_iff I r.toLT j i).mpr fun hij ↦
       ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 hji
 
 /-- The canonical isomorphism from the standard for a refining preorder that preserves

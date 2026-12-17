@@ -61,7 +61,7 @@ theorem higherKernelHeads_def :
       f ≠ 0 → i < j := (Iff.rfl)
 
 /-- Every total preorder is adapted. -/
-theorem isAdapted_of_isTotal [Std.Total (α := I) (· ≤ ·)] : IsAdapted D := by
+theorem isAdapted_of_total [Std.Total (α := I) (· ≤ ·)] : IsAdapted D := by
   intro i j hij hji
   exact (Std.Total.total (r := (· ≤ ·)) i j).elim (fun h ↦ (hij h).elim) fun h ↦ (hji h).elim
 

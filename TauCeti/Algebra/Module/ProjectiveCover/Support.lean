@@ -33,6 +33,12 @@ variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
 namespace LabelledCovers
 
+/-- A module with a simple quotient receives a nonzero map from its covering projective. -/
+theorem exists_ne_zero_of_epi {i : I} {M : ModuleCat.{v} R} (p : M ⟶ D.L i) [Epi p] :
+    ∃ f : D.P i ⟶ M, f ≠ 0 := by
+  obtain ⟨f, hf⟩ := Projective.factors (D.projection i) p
+  exact ⟨f, fun h ↦ D.projection_ne_zero i (by rw [← hf, h, Limits.zero_comp])⟩
+
 /-- The Serre class of modules supported on `s`, tested by maps from the projective covers
 outside `s`. This definition also applies to modules without a composition series. -/
 abbrev supportedOn (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=

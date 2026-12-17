@@ -44,7 +44,7 @@ theorem isIso_pseudostandardComparison_of_forall_lt (i : I)
     (le_antisymm (pseudostandardKernel_le_standardKernel D.P i) ?_)
   exact @le_standardKernel_of_forall_hom_ne_zero R _ I D (LE.ofLT I) i
     (standardKernel D.P i) _ (fun j f hf ↦ by
-      simpa only [pseudostandard_le_iff, not_not] using h j f hf)
+      simpa only [ofLT_le_iff, not_not] using h j f hf)
 
 /-- Invertibility at `i` forces all simple quotients of its standard kernel to have
 strictly higher labels. This implication needs no coatomicity. -/
@@ -53,7 +53,7 @@ theorem forall_lt_of_isIso_pseudostandardComparison (i : I)
     ∀ j, ∀ f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j, f ≠ 0 → i < j := by
   rw [← (isIso_pseudostandardComparison_iff D.P i).1 h]
   intro j f hf
-  simpa only [pseudostandard_le_iff, not_not] using
+  simpa only [ofLT_le_iff, not_not] using
     @not_le_of_standardKernel_hom_ne_zero R _ I D (LE.ofLT I) i j f hf
 
 /-- **Pseudostandard criterion via simple quotients of standard kernels.** When the standard

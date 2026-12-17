@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Support
 import TauCeti.Algebra.Category.ModuleCat.Simple
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Comparing standard kernels
@@ -57,9 +58,7 @@ theorem le_standardKernel_of_forall_hom_ne_zero (i : I) (K : Submodule R (D.P i)
   let g := (standardQuotientπ D.P i).hom.comp K.subtype
   let M := ModuleCat.of R (LinearMap.range g)
   have hsurj := g.surjective_rangeRestrict
-  have : IsCoatomic (Submodule R M) :=
-    (Submodule.orderIsoMapComap g.quotKerEquivRange).isCoatomic_iff.mp
-      ((Submodule.comapMkQRelIso (LinearMap.ker g)).isCoatomic_iff.mpr inferInstance)
+  have : IsCoatomic (Submodule R M) := g.isCoatomic_submodule_range
   have hm : IsZero M := by
     by_contra hn
     obtain ⟨S, hS, p, hp⟩ := ModuleCat.exists_epi_simple M hn

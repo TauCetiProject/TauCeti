@@ -82,8 +82,8 @@ theorem isAdapted_iff_supportedOn_of_maximal :
   refine ⟨fun h _ _ ↦ h.supportedOn_of_maximal, ?_⟩
   rw [isAdapted_def]
   intro h i j _ hji M p s hp hs
-  obtain ⟨f, hf⟩ := ((D.cover i).isEssentialEpi.exists_mono_epi_iff_exists_ne_zero M).mp
-    ⟨M, 𝟙 M, p, inferInstance, hp.epi⟩
+  have := hp.epi
+  obtain ⟨f, hf⟩ := D.exists_ne_zero_of_epi p
   by_contra he
   exact hji (D.mem_of_supportedOn_range hs hf
     (h i M f fun k hk hik ↦ he ⟨k, hk, .inl hik⟩))
@@ -118,8 +118,8 @@ theorem isAdapted_iff_exists_common_factor :
   constructor
   · intro h i j hij hji M p s hp hs
     apply h.exists_common_factor hij hji s hs
-    exact ((D.cover i).isEssentialEpi.exists_mono_epi_iff_exists_ne_zero M).mp
-      ⟨M, 𝟙 M, p, inferInstance, hp.epi⟩
+    have := hp.epi
+    exact D.exists_ne_zero_of_epi p
   · rw [isAdapted_def]
     intro h i j hij hji M p s hp hs
     obtain ⟨k, hk, hik, -⟩ := h i j hij hji M p s hp hs
