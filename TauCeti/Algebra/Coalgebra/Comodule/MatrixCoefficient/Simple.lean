@@ -31,9 +31,12 @@ The relations among the matrix coefficients of a simple comodule over any field 
 balancing relations `φ ⊗ f m - (φ ∘ f) ⊗ m` for its comodule endomorphisms `f`
 (`TauCeti.Comodule.ker_matrixCoefficientTensor`). Over an algebraically closed field the
 endomorphisms are scalars by Schur's lemma, so there are no relations
-(`TauCeti.Comodule.balancingSubmodule_eq_bot`). No linear reductivity assumption on the coalgebra
-is needed. For an affine group this identifies the individual blocks in the algebraic Peter--Weyl
-decomposition, including in positive characteristic.
+(`TauCeti.Comodule.balancingSubmodule_eq_bot`). More generally, over any field the matrix
+coefficient map `M* ⊗ M → C` of a simple comodule whose endomorphisms are all scalars is
+injective (`TauCeti.Comodule.matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id`). No
+linear reductivity assumption on the coalgebra is needed. For an affine group this identifies the
+individual blocks in the algebraic Peter--Weyl decomposition, including in positive
+characteristic.
 
 Over an arbitrary field the comodule endomorphisms of a simple comodule `M` form a division
 algebra `E`, and the coefficient space of `M` is the tensor product of `M*` and `M` balanced over
@@ -48,6 +51,8 @@ by rotations, `E = ℂ` and the coefficient space is spanned by the two coordina
 * `TauCeti.Comodule.finrank_matrixCoefficientSubmodule_mul_finrank_hom`: over any field, the
   dimension of the coefficient space of a simple comodule `M` times the dimension of its
   endomorphism algebra is `(dim M)²`.
+* `TauCeti.Comodule.matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id`: over any
+  field, the map `M* ⊗ M → C` of a simple comodule with only scalar endomorphisms is injective.
 * `TauCeti.Comodule.matrixCoefficientTensorEquiv`: over an algebraically closed field, the
   coefficient space of a simple comodule `M` is `M* ⊗ M`.
 * `TauCeti.Comodule.linearIndependent_coefficientMatrix`: over an algebraically closed field, the
@@ -124,6 +129,25 @@ theorem finrank_matrixCoefficientSubmodule :
 
 end Field
 
+section ScalarEndomorphisms
+
+variable {k C M : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C]
+  [AddCommGroup M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
+
+/-- The matrix coefficient tensor map of a simple comodule over any field is injective when
+every comodule endomorphism is a scalar: its kernel consists of the balancing relations, and
+scalar endomorphisms give none. -/
+theorem matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id
+    (hM : ∀ f : Hom k C M M, ∃ c : k, f = c • Hom.id k C M) :
+    Function.Injective (matrixCoefficientTensor (R := k) (C := C) (M := M)) := by
+  have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+  have hmem : z ∈ balancingSubmodule k C M :=
+    (ker_matrixCoefficientTensor isCompletelyReducible_of_isSimpleOrder).le hz
+  rwa [balancingSubmodule_eq_bot_of_forall_exists_eq_smul_id hM, Submodule.mem_bot] at hmem
+
+end ScalarEndomorphisms
+
 section Finite
 
 variable {k C M : Type*} [Field k] [IsAlgClosed k]
@@ -136,24 +160,15 @@ variable (k C M) in
 /-- Over an algebraically closed field, a simple comodule has no balancing relations, since its
 endomorphisms are scalars. -/
 @[simp]
-theorem balancingSubmodule_eq_bot : balancingSubmodule k C M = ⊥ := by
-  rw [eq_bot_iff, balancingSubmodule_le_iff]
-  intro f φ m
-  obtain ⟨c, rfl⟩ := f.exists_eq_smul_id
-  simp only [Hom.smul_apply, Hom.id_apply, Hom.smul_toLinearMap, Hom.id_toLinearMap,
-    LinearMap.comp_smul, LinearMap.comp_id, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
-    sub_self, Submodule.zero_mem]
+theorem balancingSubmodule_eq_bot : balancingSubmodule k C M = ⊥ :=
+  balancingSubmodule_eq_bot_of_forall_exists_eq_smul_id fun f ↦ f.exists_eq_smul_id
 
 omit [Module.Finite k M] in
 /-- The matrix coefficient tensor map of a simple comodule over an algebraically closed field is
 injective. -/
 theorem matrixCoefficientTensor_injective :
-    Function.Injective (matrixCoefficientTensor (R := k) (C := C) (M := M)) := by
-  have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  have hmem : z ∈ balancingSubmodule k C M :=
-    (ker_matrixCoefficientTensor isCompletelyReducible_of_isSimpleOrder).le hz
-  rwa [balancingSubmodule_eq_bot, Submodule.mem_bot] at hmem
+    Function.Injective (matrixCoefficientTensor (R := k) (C := C) (M := M)) :=
+  matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id fun f ↦ f.exists_eq_smul_id
 
 /-- The coefficient tensor identifies a simple comodule's tensor product `M* ⊗ M` with the
 underlying module of its coefficient subcoalgebra. -/

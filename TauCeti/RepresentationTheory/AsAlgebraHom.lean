@@ -79,6 +79,8 @@ the group algebra to the vanishing of the norm map.
   representation through the augmentation.
 * `Representation.trivialAsModuleSemilinearEquiv`: a monoid isomorphism `G ≃* H` identifies the
   modules of the trivial representations, semilinearly over `k[G] ≃+* k[H]`.
+* `Representation.trivialAsModuleCompHomEquiv`: along a monoid homomorphism `f : H →* G`, the
+  module of the trivial representation of `G`, restricted to `k[H]`, is that of `H`.
 * `Representation.Equiv.conjAlgEquiv_asAlgebraHom`: an equivalence of representations conjugates
   the action of the monoid algebra.
 * `Representation.asAlgebraHom_quotient_mk`: the action on a quotient representation is induced
@@ -358,6 +360,41 @@ theorem asModuleEquiv_trivialAsModuleSemilinearEquiv (e : G ≃* H)
   (trivial k H V).asModuleEquiv.apply_symm_apply _
 
 end MulEquiv
+
+section MonoidHom
+
+variable {H : Type*} [Monoid H]
+
+variable (k V) in
+/-- Restriction of the trivial representation along a monoid homomorphism `f : H →* G`: the module
+of the trivial representation of `G` on `V`, with `k[H]` acting through
+`MonoidAlgebra.mapDomainRingHom k f`, is the module of the trivial representation of `H` on `V`,
+since both monoid algebras act through their augmentations. The underlying map is the identity of
+`V`. -/
+def trivialAsModuleCompHomEquiv (f : H →* G) :
+    letI := Module.compHom (trivial k G V).asModule (MonoidAlgebra.mapDomainRingHom k f)
+    (trivial k H V).asModule ≃ₗ[MonoidAlgebra k H] (trivial k G V).asModule :=
+  letI := Module.compHom (trivial k G V).asModule (MonoidAlgebra.mapDomainRingHom k f)
+  { (trivial k H V).asModuleEquiv.toAddEquiv.trans
+      (trivial k G V).asModuleEquiv.symm.toAddEquiv with
+    map_smul' := fun x v ↦ by
+      -- `k[H]` acts through `mapDomainRingHom k f`, by definition of `Module.compHom`.
+      have hx (w : (trivial k G V).asModule) :
+          x • w = MonoidAlgebra.mapDomainRingHom k f x • w := rfl
+      have ha : MonoidAlgebra.augmentation k G (MonoidAlgebra.mapDomainRingHom k f x) =
+          MonoidAlgebra.augmentation k H x :=
+        RingHom.congr_fun (MonoidAlgebra.augmentation_comp_mapDomainRingHom k f) x
+      apply (trivial k G V).asModuleEquiv.injective
+      simp only [RingHom.id_apply, hx, trivial_asModule_smul, ha]
+      simp }
+
+/-- `Representation.trivialAsModuleCompHomEquiv` is the identity on the underlying space `V`. -/
+theorem asModuleEquiv_trivialAsModuleCompHomEquiv (f : H →* G) (v : (trivial k H V).asModule) :
+    (trivial k G V).asModuleEquiv (trivialAsModuleCompHomEquiv k V f v) =
+      (trivial k H V).asModuleEquiv v :=
+  (trivial k G V).asModuleEquiv.apply_symm_apply _
+
+end MonoidHom
 
 end Representation
 
