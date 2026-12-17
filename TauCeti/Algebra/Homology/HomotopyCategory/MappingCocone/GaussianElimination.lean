@@ -266,24 +266,26 @@ noncomputable def gaussianEliminationHomotopyEquiv :
   ((mappingCone.gaussianEliminationContraction f e he g hg).homotopyEquiv.shift (-1)).symm
 
 /-- The map `mappingCocone f ⟶ mappingCocone g` of `gaussianEliminationHomotopyEquiv` is the
-shifted projection of `CochainComplex.mappingCone.gaussianEliminationContraction`. -/
+map of mapping cocones induced by the square of the projection of
+`CochainComplex.mappingCone.gaussianEliminationContraction`. -/
 lemma gaussianEliminationHomotopyEquiv_hom :
     (gaussianEliminationHomotopyEquiv f e he g hg).hom =
-      (mappingCone.map f g biprod.snd
-        (biprod.desc (𝟙 L₁) (-(e.inv ≫ biprod.inl ≫ f ≫ biprod.fst)))
-        (mappingCone.gaussianElimination_comm_hom f e he g hg))⟦(-1 : ℤ)⟧' := by
+      map f g biprod.snd (biprod.desc (𝟙 L₁) (-(e.inv ≫ biprod.inl ≫ f ≫ biprod.fst)))
+        (mappingCone.gaussianElimination_comm_hom f e he g hg) := by
   rw [gaussianEliminationHomotopyEquiv, HomotopyEquiv.symm_hom, HomotopyEquiv.shift_inv,
-    TauCeti.Contraction.homotopyEquiv_inv, mappingCone.gaussianEliminationContraction_proj]
+    TauCeti.Contraction.homotopyEquiv_inv, mappingCone.gaussianEliminationContraction_proj,
+    map_def]
 
 /-- The homotopy inverse `mappingCocone g ⟶ mappingCocone f` of
-`gaussianEliminationHomotopyEquiv` is the shifted inclusion of
-`CochainComplex.mappingCone.gaussianEliminationContraction`. -/
+`gaussianEliminationHomotopyEquiv` is the map of mapping cocones induced by the square of the
+inclusion of `CochainComplex.mappingCone.gaussianEliminationContraction`. -/
 lemma gaussianEliminationHomotopyEquiv_inv :
     (gaussianEliminationHomotopyEquiv f e he g hg).inv =
-      (mappingCone.map g f (biprod.lift (-(biprod.inr ≫ f ≫ biprod.snd ≫ e.inv)) (𝟙 K₂))
-        biprod.inl (mappingCone.gaussianElimination_comm_inv f e he g hg))⟦(-1 : ℤ)⟧' := by
+      map g f (biprod.lift (-(biprod.inr ≫ f ≫ biprod.snd ≫ e.inv)) (𝟙 K₂)) biprod.inl
+        (mappingCone.gaussianElimination_comm_inv f e he g hg) := by
   rw [gaussianEliminationHomotopyEquiv, HomotopyEquiv.symm_inv, HomotopyEquiv.shift_hom,
-    TauCeti.Contraction.homotopyEquiv_hom, mappingCone.gaussianEliminationContraction_incl]
+    TauCeti.Contraction.homotopyEquiv_hom, mappingCone.gaussianEliminationContraction_incl,
+    map_def]
 
 /-- The homotopy inverse of `gaussianEliminationHomotopyEquiv` is a section of it on the nose. -/
 @[reassoc (attr := simp)]
@@ -295,7 +297,8 @@ lemma gaussianEliminationHomotopyEquiv_inv_hom_id :
   rw [Functor.map_comp, CategoryTheory.Functor.map_id,
     mappingCone.gaussianEliminationContraction_incl,
     mappingCone.gaussianEliminationContraction_proj] at h
-  rw [gaussianEliminationHomotopyEquiv_hom, gaussianEliminationHomotopyEquiv_inv]
+  rw [gaussianEliminationHomotopyEquiv_hom, gaussianEliminationHomotopyEquiv_inv, map_def,
+    map_def]
   -- `h` is stated for `(mappingCone g)⟦-1⟧`, which is `mappingCocone g` by definition.
   exact h
 
@@ -305,7 +308,7 @@ lemma gaussianEliminationHomotopyEquiv_inv_hom_id :
 lemma gaussianEliminationHomotopyEquiv_hom_comp_fst :
     (gaussianEliminationHomotopyEquiv f e he g hg).hom ≫ fst g = fst f ≫ biprod.snd := by
   rw [gaussianEliminationHomotopyEquiv_hom]
-  exact shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  exact map_fst _ _ _ _ _
 
 /-- The homotopy inverse `mappingCocone g ⟶ mappingCocone f` is compatible with the projections
 to `K₂` and `K₁ ⊞ K₂`: on the first component it is `b ↦ (-e⁻¹ f₂₂ b, b)`. -/
@@ -314,7 +317,7 @@ lemma gaussianEliminationHomotopyEquiv_inv_comp_fst :
     (gaussianEliminationHomotopyEquiv f e he g hg).inv ≫ fst f =
       fst g ≫ biprod.lift (-(biprod.inr ≫ f ≫ biprod.snd ≫ e.inv)) (𝟙 K₂) := by
   rw [gaussianEliminationHomotopyEquiv_inv]
-  exact shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  exact map_fst _ _ _ _ _
 
 /-- On the second component, the equivalence `mappingCocone f ⟶ mappingCocone g` is
 `(x, y) ↦ x - f₁₁ e⁻¹ y`. -/
@@ -324,7 +327,7 @@ lemma gaussianEliminationHomotopyEquiv_hom_f_snd_v (p : ℤ) :
       (snd f).v p (p + -1) rfl ≫
         (biprod.desc (𝟙 L₁) (-(e.inv ≫ biprod.inl ≫ f ≫ biprod.fst))).f (p + -1) := by
   rw [gaussianEliminationHomotopyEquiv_hom]
-  exact shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ _ p
+  exact map_f_snd_v _ _ _ _ _ p
 
 /-- On the second component, the homotopy inverse `mappingCocone g ⟶ mappingCocone f` is the
 inclusion `L₁ ⟶ L₁ ⊞ L₂`. -/
@@ -333,7 +336,7 @@ lemma gaussianEliminationHomotopyEquiv_inv_f_snd_v (p : ℤ) :
     (gaussianEliminationHomotopyEquiv f e he g hg).inv.f p ≫ (snd f).v p (p + -1) rfl =
       (snd g).v p (p + -1) rfl ≫ (biprod.inl : L₁ ⟶ L₁ ⊞ L₂).f (p + -1) := by
   rw [gaussianEliminationHomotopyEquiv_inv]
-  exact shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ _ p
+  exact map_f_snd_v _ _ _ _ _ p
 
 end mappingCocone
 

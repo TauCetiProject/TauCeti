@@ -22,6 +22,8 @@ the required simplices belong to them.
 
 * `SSet.Edge.map_id_hom`, `SSet.Edge.map_comp`: the image of an edge under an identity and under a
   composite.
+* `SSet.Edge.map_map_edge_of_comp_eq`: when `f ≫ g = h`, the image of an edge under `f` and then
+  `g` has the same `1`-simplex as its image under `h`.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
 * `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
@@ -50,6 +52,13 @@ lemma map_id_hom (e : Edge x y) : e.map (𝟙 X) = e :=
 /-- The image of an edge under a composite is its iterated image. -/
 lemma map_comp (e : Edge x y) (f : X ⟶ Y) (g : Y ⟶ Z) : e.map (f ≫ g) = (e.map f).map g :=
   Edge.ext (by simp only [map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply])
+
+/-- When `f ≫ g = h`, the image of an edge under `f` and then `g` has the same `1`-simplex as its
+image under `h`. -/
+lemma map_map_edge_of_comp_eq (e : Edge x y) {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : f ≫ g = h) : ((e.map f).map g).edge = (e.map h).edge := by
+  subst hfg
+  rw [map_comp]
 
 end SSet.Edge
 

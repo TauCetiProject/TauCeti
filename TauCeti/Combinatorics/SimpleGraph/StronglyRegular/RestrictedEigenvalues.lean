@@ -24,17 +24,8 @@ graph is neither complete nor edgeless, then both `r` and `s` are restricted eig
 vertex `z` is adjacent to a vertex `x` and not to a vertex `y ≠ z`, so `(A - s I)(e_x - e_y)` has
 the entry `1` at `z`, and it is an eigenvector for `r` whose entries sum to zero.
 
-## Main definitions
-
-* `SimpleGraph.restrictedEigenvalues G`: the eigenvalues of the adjacency matrix with an
-  eigenvector whose entries sum to zero.
-
 ## Main results
 
-* `SimpleGraph.IsRegularOfDegree.spectrum_adjMatrix_eq_insert`: the adjacency spectrum of a
-  regular graph consists of the degree and the restricted eigenvalues.
-* `SimpleGraph.Connected.natCast_notMem_restrictedEigenvalues`: the degree of a connected regular
-  graph is not a restricted eigenvalue.
 * `SimpleGraph.IsRegularOfDegree.restrictedEigenvalues_subset_pair_iff`: the restricted
   eigenvalues lie in `{r, s}` exactly when `(A - r I)(A - s I)` is a multiple of `J`.
 * `SimpleGraph.restrictedEigenvalues_eq_pair_of_mul_eq_smul`: in that case, if the graph is
@@ -68,56 +59,9 @@ open Finset Matrix TauCeti
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ} {θ r s : ℝ}
-
-/-! ### Restricted eigenvalues -/
-
-variable (G) in
-/-- The **restricted eigenvalues** of a graph: the eigenvalues of the adjacency matrix with an
-eigenvector whose entries sum to zero. For a regular graph they are the eigenvalues of the
-adjacency matrix on the orthogonal complement of the all-ones vector. -/
-def restrictedEigenvalues : Set ℝ :=
-  {θ | ∃ u : V → ℝ, u ≠ 0 ∧ ∑ x, u x = 0 ∧ G.adjMatrix ℝ *ᵥ u = θ • u}
-
-/-- A real number is a restricted eigenvalue exactly when it has an eigenvector whose entries sum
-to zero. -/
-theorem mem_restrictedEigenvalues_iff :
-    θ ∈ G.restrictedEigenvalues ↔
-      ∃ u : V → ℝ, u ≠ 0 ∧ ∑ x, u x = 0 ∧ G.adjMatrix ℝ *ᵥ u = θ • u :=
-  Iff.rfl
-
-/-- **The degree of a connected regular graph is not a restricted eigenvalue.** -/
-theorem Connected.natCast_notMem_restrictedEigenvalues (hc : G.Connected)
-    (hk : G.IsRegularOfDegree k) : (k : ℝ) ∉ G.restrictedEigenvalues := by
-  classical
-  rintro ⟨u, hu, hsum, hA⟩
-  have := hc.nonempty
-  -- An eigenvector for `k` is in the kernel of the Laplacian matrix, so it is constant.
-  have hL : G.lapMatrix ℝ *ᵥ u = 0 := by
-    ext x
-    simp [lapMatrix, sub_mulVec, degMatrix_mulVec_apply, hA, hk.degree_eq]
-  have hconst (x y : V) : u x = u y :=
-    G.lapMatrix_mulVec_eq_zero_iff_forall_reachable.1 hL x y (hc x y)
-  refine hu (funext fun x ↦ ?_)
-  simpa [hconst _ x] using hsum
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ} {r s : ℝ}
 
 variable [DecidableEq V]
-
-/-- The adjacency spectrum of a regular graph consists of the degree and the restricted
-eigenvalues. -/
-theorem IsRegularOfDegree.spectrum_adjMatrix_eq_insert [Nonempty V]
-    (hk : G.IsRegularOfDegree k) :
-    spectrum ℝ (G.adjMatrix ℝ) = insert (k : ℝ) G.restrictedEigenvalues := by
-  ext θ
-  rw [Set.mem_insert_iff]
-  refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hθ ↦ ?_, ?_⟩
-  · obtain ⟨u, hu, hA⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 h
-    have hsum := hk.sum_adjMatrix_mulVec u
-    simp only [hA, Pi.smul_apply, smul_eq_mul, ← mul_sum] at hsum
-    exact ⟨u, hu, (mul_eq_mul_right_iff.1 hsum).resolve_left hθ, hA⟩
-  · rintro (rfl | ⟨u, hu, -, hA⟩)
-    · exact hk.mem_spectrum_adjMatrix (R := ℝ)
-    · exact mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨u, hu, hA⟩
 
 /-! ### Two restricted eigenvalues -/
 
@@ -148,7 +92,7 @@ private theorem IsRegularOfDegree.sub_mul_sub_mul_eq_zero (hk : G.IsRegularOfDeg
     rw [← mulVec_mulVec, sub_mul_sub_mulVec hA]
     by_cases hu : Q *ᵥ u = 0
     · rw [hu, smul_zero]
-    · rcases h ⟨_, hu, hsum, hA⟩ with h | h
+    · rcases h (mem_restrictedEigenvalues_iff.2 ⟨_, hu, hsum, hA⟩) with h | h
       · rw [h, sub_self, zero_mul, zero_smul]
       · rw [Set.mem_singleton_iff.1 h, sub_self, mul_zero, zero_smul]
   exact congrFun hzero x
@@ -170,7 +114,8 @@ theorem IsRegularOfDegree.restrictedEigenvalues_subset_pair_iff (hk : G.IsRegula
     simp only [Matrix.mul_assoc, sub_mul, hk.adjMatrix_mul_of_one, smul_mul_assoc, Matrix.one_mul,
       ← sub_smul, mul_smul_comm, smul_smul]
     module
-  · rintro ⟨c, hc⟩ θ ⟨u, hu, hsum, hA⟩
+  · rintro ⟨c, hc⟩ θ hθ
+    obtain ⟨u, hu, hsum, hA⟩ := mem_restrictedEigenvalues_iff.1 hθ
     have h := sub_mul_sub_mulVec (r := r) (s := s) hA
     rw [hc, smul_mulVec, of_const_mulVec, one_mul, hsum] at h
     have h0 : ((θ - r) * (θ - s)) • u = 0 := by
@@ -193,6 +138,7 @@ private theorem IsRegularOfDegree.mem_restrictedEigenvalues_of_mul_eq_smul
     exact ⟨b, hab⟩
   let w : V → ℝ := Pi.single x 1 - Pi.single y 1
   have hw : ∑ v, w v = 0 := by simp [w]
+  apply mem_restrictedEigenvalues_iff.2
   refine ⟨(G.adjMatrix ℝ - s • 1) *ᵥ w, fun h0 ↦ ?_, ?_, ?_⟩
   · have hz := congrFun h0 z
     simp [w, mulVec_sub, hzx, hnzy, hzx.ne, hzy] at hz

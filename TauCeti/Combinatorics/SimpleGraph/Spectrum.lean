@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # The adjacency, Laplacian and signless Laplacian spectra of a graph
@@ -47,8 +48,15 @@ adjacency spectrum with multiplicities.
 
 * `SimpleGraph.adjSpectrum`: the adjacency spectrum, as a multiset of reals.
 
+* `SimpleGraph.restrictedEigenvalues G`: the eigenvalues of the adjacency matrix with an
+  eigenvector whose entries sum to zero.
+
 ## Main results
 
+* `SimpleGraph.IsRegularOfDegree.spectrum_adjMatrix_eq_insert`: the adjacency spectrum of a
+  regular graph consists of the degree and the restricted eigenvalues.
+* `SimpleGraph.Connected.natCast_notMem_restrictedEigenvalues`: the degree of a connected regular
+  graph is not a restricted eigenvalue.
 * `SimpleGraph.mem_adjSpectrum_iff`: membership is membership in the real spectrum.
 * `SimpleGraph.adjSpectrum_bot`: the empty graph has adjacency spectrum `0ⁿ`.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
@@ -56,7 +64,10 @@ adjacency spectrum with multiplicities.
   characteristic polynomial.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
-  `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
+  `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`; as multisets
+  (`SimpleGraph.IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum`,
+  `SimpleGraph.IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum`), the Laplacian and
+  signless Laplacian spectra are the values `k - θ` and `k + θ` over the adjacency spectrum.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
   triangles.
@@ -80,7 +91,11 @@ adjacency spectrum with multiplicities.
 The definitions and proofs are adapted from `ASGT/GraphSpectra/Basic.lean` and
 `ASGT/GraphSpectra/SpectralTheory.lean` of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT), where the Laplacian eigenvalues are listed in increasing
-order.
+order. The multiset forms of the regular-graph Laplacian and signless Laplacian spectra,
+`SimpleGraph.IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum` and
+`SimpleGraph.IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum`, are adapted from
+`IsRegularOfDegree.lapSpectrum` and `IsRegularOfDegree.signlessLapSpectrum` in
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the same project.
 -/
 
 public section
@@ -88,6 +103,61 @@ public section
 open Finset Matrix Module Polynomial
 
 namespace SimpleGraph
+
+section RestrictedEigenvalues
+
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} {θ : ℝ}
+
+/-! ### Restricted eigenvalues -/
+
+variable (G) in
+/-- The **restricted eigenvalues** of a graph: the eigenvalues of the adjacency matrix with an
+eigenvector whose entries sum to zero. For a regular graph they are the eigenvalues of the
+adjacency matrix on the orthogonal complement of the all-ones vector. -/
+def restrictedEigenvalues : Set ℝ :=
+  {θ | ∃ u : V → ℝ, u ≠ 0 ∧ ∑ x, u x = 0 ∧ G.adjMatrix ℝ *ᵥ u = θ • u}
+
+/-- A real number is a restricted eigenvalue exactly when it has an eigenvector whose entries sum
+to zero. -/
+theorem mem_restrictedEigenvalues_iff :
+    θ ∈ G.restrictedEigenvalues ↔
+      ∃ u : V → ℝ, u ≠ 0 ∧ ∑ x, u x = 0 ∧ G.adjMatrix ℝ *ᵥ u = θ • u :=
+  Iff.rfl
+
+/-- **The degree of a connected regular graph is not a restricted eigenvalue.** -/
+theorem Connected.natCast_notMem_restrictedEigenvalues (hc : G.Connected)
+    (hk : G.IsRegularOfDegree k) : (k : ℝ) ∉ G.restrictedEigenvalues := by
+  classical
+  rintro ⟨u, hu, hsum, hA⟩
+  have := hc.nonempty
+  -- An eigenvector for `k` is in the kernel of the Laplacian matrix, so it is constant.
+  have hL : G.lapMatrix ℝ *ᵥ u = 0 := by
+    ext x
+    simp [lapMatrix, sub_mulVec, degMatrix_mulVec_apply, hA, hk.degree_eq]
+  have hconst (x y : V) : u x = u y :=
+    G.lapMatrix_mulVec_eq_zero_iff_forall_reachable.1 hL x y (hc x y)
+  refine hu (funext fun x ↦ ?_)
+  simpa [hconst _ x] using hsum
+
+variable [DecidableEq V]
+
+/-- The adjacency spectrum of a regular graph consists of the degree and the restricted
+eigenvalues. -/
+theorem IsRegularOfDegree.spectrum_adjMatrix_eq_insert [Nonempty V]
+    (hk : G.IsRegularOfDegree k) :
+    spectrum ℝ (G.adjMatrix ℝ) = insert (k : ℝ) G.restrictedEigenvalues := by
+  ext θ
+  rw [Set.mem_insert_iff]
+  refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hθ ↦ ?_, ?_⟩
+  · obtain ⟨u, hu, hA⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 h
+    have hsum := hk.sum_adjMatrix_mulVec u
+    simp only [hA, Pi.smul_apply, smul_eq_mul, ← mul_sum] at hsum
+    exact ⟨u, hu, (mul_eq_mul_right_iff.1 hsum).resolve_left hθ, hA⟩
+  · rintro (rfl | ⟨u, hu, -, hA⟩)
+    · exact hk.mem_spectrum_adjMatrix (R := ℝ)
+    · exact mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨u, hu, hA⟩
+
+end RestrictedEigenvalues
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
@@ -171,6 +241,26 @@ theorem IsRegularOfDegree.lapEigenvalues_eq {k : ℕ} (hG : G.IsRegularOfDegree 
       hA.eigenvalues₀_neg_add_smul_one _ hL', adjEigenvalues_def]
   · rw [signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_congr hQ _ hQ',
       hA.eigenvalues₀_add_smul_one _ hQ', Pi.add_apply, add_comm, adjEigenvalues_def]
+
+variable {G} in
+/-- For a `k`-regular graph the Laplacian spectrum consists of the values `k - θ` for `θ` in the
+adjacency spectrum. -/
+theorem IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    G.lapSpectrum = G.adjSpectrum.map fun θ ↦ (k : ℝ) - θ := by
+  have h : G.lapEigenvalues = (fun θ ↦ (k : ℝ) - θ) ∘ G.adjEigenvalues ∘ Fin.revPerm :=
+    funext fun i ↦ by
+      simp only [Function.comp_apply, Fin.revPerm_apply, (hG.lapEigenvalues_eq G i).1]
+  rw [lapSpectrum_eq_map_lapEigenvalues, h, ← Multiset.map_map, ← Multiset.map_map,
+    Multiset.map_univ_val_equiv, adjSpectrum_def]
+
+variable {G} in
+/-- For a `k`-regular graph the signless Laplacian spectrum consists of the values `k + θ` for `θ`
+in the adjacency spectrum. -/
+theorem IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum {k : ℕ}
+    (hG : G.IsRegularOfDegree k) :
+    G.signlessLapSpectrum = G.adjSpectrum.map fun θ ↦ (k : ℝ) + θ := by
+  rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, adjSpectrum_def, Multiset.map_map]
+  exact Multiset.map_congr rfl fun i _ ↦ (hG.lapEigenvalues_eq G i).2
 
 /-! ### Second and third spectral moments -/
 
