@@ -15,8 +15,8 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 
 The homogeneous relations define an integral closed subscheme over the ground
 field. Over a perfect ground field its scalar extension to a complete valued
-field is the reduced closure of the analytic image. With finitely many
-coordinates the dimension therefore does not depend on the valued extension.
+field is the reduced closure of the analytic image. Over any ground field the closure maps
+to this model and, for finitely many coordinates, has the same dimension.
 
 ## References
 
@@ -87,7 +87,7 @@ theorem comap_ker_projι_homogeneousRelations [PerfectField K] :
 
 include hU hs in
 /-- The closure has the dimension of the single ground-field model. -/
-theorem topologicalKrullDim_weightedEvalImageIdeal [PerfectField K] [Finite σ] :
+theorem topologicalKrullDim_weightedEvalImageIdeal [Finite σ] :
     topologicalKrullDim (weightedEvalImageIdeal B hn).subscheme =
       topologicalKrullDim (homogeneousRelations K B).projι.ker.subscheme := by
   rw [weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn,
@@ -95,19 +95,20 @@ theorem topologicalKrullDim_weightedEvalImageIdeal [PerfectField K] [Finite σ] 
   exact topologicalKrullDim_projectiveVanishingIdeal_map σ K F _
 
 /-- The map from the analytic image closure to its model over the ground field. -/
-noncomputable def weightedEvalImageMap [PerfectField K] (hU : U ∈ 𝓝 0)
+noncomputable def weightedEvalImageMap (hU : U ∈ 𝓝 0)
     (B : σ → MvPowerSeries (Fin k) K)
     (hs : ∀ z ∈ U, ∀ i, Summable fun d ↦ ‖weightedEvalTerm (algebraMap K F) z (B i) d‖)
     (hn : ∀ z ∈ U, (fun i ↦ weightedEval (algebraMap K F) z (B i)) ≠ 0) :
     (weightedEvalImageIdeal B hn).subscheme ⟶
       (homogeneousRelations K B).projι.ker.subscheme :=
   subschemeMap _ _ (projectiveCoeffMap σ K F) (by
-    rw [← comap_ker_projι_homogeneousRelations hU B hs hn]
-    exact Scheme.IdealSheafData.le_map_comap _ _)
+    rw [le_map_iff_comap_le, weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn,
+      projectiveVanishingIdeal_def, ← le_support_iff_le_vanishingIdeal, support_comap,
+      HomogeneousIdeal.ker_projι, support_projectiveVanishingIdeal, preimage_projectiveZeroLocus])
 
 /-- The map of image closures lies over the change of coefficients. -/
 @[reassoc (attr := simp)]
-theorem weightedEvalImageMap_subschemeι [PerfectField K] :
+theorem weightedEvalImageMap_subschemeι :
     weightedEvalImageMap hU B hs hn ≫
         (homogeneousRelations K B).projι.ker.subschemeι =
       (weightedEvalImageIdeal B hn).subschemeι ≫ projectiveCoeffMap σ K F :=
