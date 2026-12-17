@@ -240,6 +240,7 @@ theorem detLineEndGenerator_eq_det_smul (hT : Function.Bijective T) :
 
 /-- At a bijective endomorphism, the bijective trivialization
 `LinearMap.detLineEquivOfBijective` reads the normalized generator as `det T`. -/
+@[simp]
 theorem detLineEquivOfBijective_detLineEndGenerator (hT : Function.Bijective T) :
     T.detLineEquivOfBijective hT T.detLineEndGenerator = LinearMap.det T := by
   rw [detLineEndGenerator_eq_det_smul T hT, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul,

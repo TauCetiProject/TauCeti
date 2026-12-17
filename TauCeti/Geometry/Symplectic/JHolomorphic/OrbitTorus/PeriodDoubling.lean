@@ -50,8 +50,8 @@ appears, with return map `Q = D₂ D₁` the derivative of `φ₁²` at `q`. The
   orbit of period four passes through `U`; for instance when no orbit of period four passes
   through `U` along the homotopy (`ContinuousMap.Homotopy.IsPeriodDoubling.det_one_add_comp_pos`).
   For a smooth family it also holds close to the bifurcation for another reason (see below):
-  there `Q` is close to `P²` for a return map `P` with eigenvalue `-1`, and `det (1 + Q) > 0` for
-  every plane map `Q` close to `P²` (`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`).
+  there `Q` is close to `P²` for a return map `P` with eigenvalue `-1`, and
+  `det (1 + P²) = 2 + 2 (det P)² > 0` (`Matrix.det_one_add_sq_of_det_one_add_eq_zero`).
 
 Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of `p₁` and
 of `{q, φ₁ q}`, all with the labels that their return maps prescribe, under these conditions on

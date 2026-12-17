@@ -37,8 +37,6 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 * `ContinuousLinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
 * `ContinuousLinearMap.det_prodMap_sub_prodComm`: the determinant of `(u, w) ↦ (A u - w, B w - u)`
   is `det (1 - B ∘L A)` times that of the exchange of factors.
-* `ContinuousLinearMap.det_prodComm_mul_self`: the determinant of the exchange of factors squares
-  to one.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
@@ -100,13 +98,6 @@ theorem det_prodMap_sub_prodComm {M : Type*} [TopologicalSpace M] [AddCommGroup 
     (A.prodMap B - (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M)).det =
       (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M).det * (1 - B ∘L A).det :=
   LinearMap.det_prodMap_sub_prodComm (A : M →ₗ[R] M) B
-
-/-- The determinant of the exchange of the factors of `M × M` squares to one. This is
-`LinearMap.det_prodComm_mul_self` for the underlying linear map. -/
-theorem det_prodComm_mul_self {M : Type*} [TopologicalSpace M] [AddCommGroup M] [Module R M] :
-    (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M).det *
-      (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M).det = 1 :=
-  LinearMap.det_prodComm_mul_self
 
 section toMatrix'
 
