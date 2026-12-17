@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.MulAction
+import Mathlib.Topology.Algebra.Group.Pointwise
+import TauCeti.Topology.Algebra.GroupAction.Covering
 
 /-!
 # A local box for a group action
@@ -16,14 +18,19 @@ Choose a compact set of representatives at a base point and a closed
 identity neighborhood. In this box a sufficiently small displacement
 is unique. If all the powers of a displacement stay in the neighborhood,
 the displacement is trivial.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Lemma 9.2.
 -/
 
-@[expose] public section
+public section
 
 open Set Filter
 open scoped Topology
 
-namespace MulAction
+namespace TauCeti
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
 
@@ -34,13 +41,13 @@ structure LocalBox (G X : Type*) [Group G] [TopologicalSpace G] [MulAction G X] 
   /-- Group representatives for the closed box. -/
   K : Set G
   /-- The set of representatives is compact. -/
-  compact : IsCompact K
+  isCompact_K : IsCompact K
   /-- The range of small displacements. -/
   U : Set G
   /-- This range contains an identity neighborhood. -/
-  nhds : U ∈ 𝓝 1
+  U_mem_nhds : U ∈ 𝓝 1
   /-- Limits of small displacements stay in range. -/
-  closed : IsClosed U
+  isClosed_U : IsClosed U
   /-- Ratios of representatives stay in range. -/
   small : ∀ p ∈ K, ∀ q ∈ K, q / p ∈ U
   /-- A small displacement between two points has only one value. -/
@@ -58,8 +65,8 @@ def domain : Set X := (fun g : G ↦ g • L.center) '' L.K
 @[simp] theorem mem_domain {x : X} : x ∈ L.domain ↔ ∃ g ∈ L.K, g • L.center = x :=
   Iff.rfl
 
-theorem compact_domain [TopologicalSpace X] [ContinuousSMul G X] : IsCompact L.domain :=
-  L.compact.image (continuous_id.smul continuous_const)
+theorem isCompact_domain [TopologicalSpace X] [ContinuousSMul G X] : IsCompact L.domain :=
+  L.isCompact_K.image (continuous_id.smul continuous_const)
 
 /-- The local representative, with default value one outside the box. -/
 noncomputable def lift (x : X) : G := by
@@ -71,22 +78,25 @@ theorem lift_spec {x : X} (hx : x ∈ L.domain) :
   rw [lift, dite_eq_left hx]
   exact Classical.choose_spec hx
 
+theorem lift_eq_one_of_notMem {x : X} (h : x ∉ L.domain) : L.lift x = 1 := by
+  rw [lift, dite_eq_right h]
+
 theorem lift_smul {p : G} (hp : p ∈ L.K) : L.lift (p • L.center) = p := by
   obtain ⟨h, he⟩ := L.lift_spec (show p • L.center ∈ L.domain from ⟨p, hp, rfl⟩)
-  have h1 := L.unique p hp _ h 1 (mem_of_mem_nhds L.nhds)
+  have h1 := L.unique p hp _ h 1 (mem_of_mem_nhds L.U_mem_nhds)
     ((one_smul G _).trans he.symm)
   exact div_eq_one.mp h1.symm
 
-theorem ratio_mem {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
+theorem div_lift_mem {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
     L.lift y / L.lift x ∈ L.U :=
   L.small _ (L.lift_spec hx).1 _ (L.lift_spec hy).1
 
-theorem ratio_smul {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
+theorem div_lift_smul {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
     (L.lift y / L.lift x) • x = y := by
   have he := (L.lift_spec hx).2
   rw [div_eq_mul_inv, mul_smul, inv_smul_eq_iff.mpr he.symm, (L.lift_spec hy).2]
 
-theorem eq_ratio {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain)
+theorem eq_div_lift {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain)
     {g : G} (hg : g ∈ L.U) (he : g • x = y) :
     g = L.lift y / L.lift x := by
   apply L.unique _ (L.lift_spec hx).1 _ (L.lift_spec hy).1 g hg
@@ -106,57 +116,39 @@ theorem eq_one_of_mapsTo {s : Set X} (hs : s ⊆ L.domain) (hne : s.Nonempty)
     | zero => simp
     | succ n ih =>
       rw [pow_succ', mul_smul]
-      have he := L.eq_ratio (hs (hn n)) (hs (hm (hn n))) hc rfl
+      have he := L.eq_div_lift (hs (hn n)) (hs (hm (hn n))) hc rfl
       conv_lhs => rw [ih]
       exact (congrArg (· * (L.lift (c ^ n • x) / L.lift x)) he).trans (div_mul_div_cancel _ _ _)
   apply L.powers
   intro n
   rw [he n]
-  exact L.ratio_mem (hs hx) (hs (hn n))
+  exact L.div_lift_mem (hs hx) (hs (hn n))
 
-variable [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
+variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
-/-- An identity neighborhood can give the displacement bound. Discreteness
-of the stabilizer then gives a box with representatives near the identity. -/
+/-- Suppose the stabilizer of `z` is discrete and only the identity has all its powers in
+the identity neighborhood `O`. Then some local box centered at `z` has `K ∈ 𝓝 1` and `U ⊆ O`. -/
 theorem exists_of_discrete (z : X) [DiscreteTopology (MulAction.stabilizer G z)]
     {O : Set G} (hO : O ∈ 𝓝 1) (hnss : ∀ g : G, (∀ n : ℕ, g ^ n ∈ O) → g = 1) :
     ∃ L : LocalBox G X, L.center = z ∧ L.K ∈ 𝓝 1 ∧ L.U ⊆ O := by
-  have hd : IsDiscrete (MulAction.stabilizer G z : Set G) :=
-    isDiscrete_iff_discreteTopology.mpr inferInstance
-  obtain ⟨W, hw, he⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hd 1
-    (MulAction.stabilizer G z).one_mem
-  have h1 : (1 : G) ∈ W := (show (1 : G) ∈ W ∩ (MulAction.stabilizer G z : Set G) by
-    rw [he]; exact mem_singleton _).1
-  let F (p : G × G × G) := p.2.2⁻¹ * p.1 * p.2.1
-  have hF : Continuous F := by unfold F; fun_prop
-  have ht : F ⁻¹' W ∈ 𝓝 ((1 : G), (1 : G), (1 : G)) :=
-    hF.continuousAt.preimage_mem_nhds (hw.mem_nhds (by simpa [F] using h1))
-  obtain ⟨U₀, hU₀, R, hR, hW⟩ := mem_nhds_prod_iff.mp ht
-  obtain ⟨P, hP, Q, hQ, hR'⟩ := mem_nhds_prod_iff.mp hR
-  obtain ⟨U, hU, hU1, hu⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.mpr (inter_mem hO hU₀))
-  have hU' : U ⊆ O ∩ U₀ := hu.trans interior_subset
+  obtain ⟨V, hv, hi⟩ := isLocallyInjective_iff_nhds.mp
+    (isLocallyInjective_smul_const (y := z)) (1 : G)
+  obtain ⟨A, ha, hmul⟩ := exists_nhds_one_split hv
+  obtain ⟨U, hU, hcl, hu⟩ := exists_mem_nhds_isClosed_subset (inter_mem hO ha)
   have hdiv : {p : G × G | p.2 / p.1 ∈ U} ∈ 𝓝 ((1 : G), (1 : G)) :=
-    (continuous_snd.div' continuous_fst).continuousAt.preimage_mem_nhds
-      (by simpa using mem_interior_iff_mem_nhds.mp hU1)
-  obtain ⟨P', hP', Q', hQ', hdiv'⟩ := mem_nhds_prod_iff.mp hdiv
+    (continuous_snd.div' continuous_fst).continuousAt.preimage_mem_nhds (by simpa using hU)
+  obtain ⟨P, hP, Q, hQ, hdiv'⟩ := mem_nhds_prod_iff.mp hdiv
   obtain ⟨K, hK, hK1, hk⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.mpr (inter_mem (inter_mem hP hQ) (inter_mem hP' hQ')))
-  have hk' : K ⊆ (P ∩ Q) ∩ (P' ∩ Q') := hk.trans interior_subset
-  refine ⟨⟨z, K, hK, U, mem_interior_iff_mem_nhds.mp hU1, hU.isClosed, ?_, ?_, ?_⟩, rfl,
-    mem_interior_iff_mem_nhds.mp hK1, hU'.trans inter_subset_left⟩
+    (mem_interior_iff_mem_nhds.mpr (inter_mem (inter_mem ha hv) (inter_mem hP hQ)))
+  have hk' : K ⊆ (A ∩ V) ∩ (P ∩ Q) := hk.trans interior_subset
+  refine ⟨⟨z, K, hK, U, hU, hcl, ?_, ?_, ?_⟩, rfl,
+    mem_interior_iff_mem_nhds.mp hK1, hu.trans inter_subset_left⟩
   · exact fun p hp q hq ↦ hdiv' (a := (p, q)) ⟨(hk' hp).2.1, (hk' hq).2.2⟩
   · intro p hp q hq g hg h
-    have hm : q⁻¹ * g * p ∈ W ∩ (MulAction.stabilizer G z : Set G) := by
-      refine ⟨hW (a := (g, p, q)) ⟨(hU' hg).2,
-        hR' ⟨(hk' hp).1.1, (hk' hq).1.2⟩⟩, ?_⟩
-      change (q⁻¹ * g * p) • z = z
-      rw [mul_smul, mul_smul, h, inv_smul_smul]
-    rw [he] at hm
     rw [eq_div_iff_mul_eq']
-    exact (inv_mul_eq_one.mp ((mul_assoc _ _ _).symm.trans (mem_singleton_iff.mp hm))).symm
-  · exact fun g hg ↦ hnss g fun n ↦ (hU' (hg n)).1
+    exact hi (hmul g (hu hg).2 p (hk' hp).1.1) (hk' hq).1.2 (by simpa only [mul_smul] using h)
+  · exact fun g hg ↦ hnss g fun n ↦ (hu (hg n)).1
 
 end LocalBox
 
-end MulAction
+end TauCeti

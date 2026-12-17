@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.GroupTheory.Coset.Conjugacy.Orbit
 public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Conjugacy in topological groups
@@ -99,6 +100,17 @@ theorem toMulEquiv_normalizerConj (H : Subgroup G) (g : normalizer (H : Set G)) 
 theorem coe_normalizerConj_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
     (H.normalizerConj g h : G) = g * h * g⁻¹ :=
   H.normalizerMonoidHom_apply_apply_coe g h
+
+/-- Under the inclusion of a subgroup, iterates of conjugation by a normalizer element
+agree with the iterates in the ambient group. -/
+theorem iterate_normalizerConj {H : Subgroup G} (s : Subgroup.normalizer (H : Set G))
+    (n : ℕ) (v : H) : ((H.normalizerConj s)^[n] v : G) =
+      (TauCeti.ContinuousAut.conj (s : G))^[n] v := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
+      Subgroup.coe_normalizerConj_apply, ih, TauCeti.ContinuousAut.conj_apply, Subgroup.coe_inv]
 
 @[simp]
 theorem coe_normalizerConj_symm_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :

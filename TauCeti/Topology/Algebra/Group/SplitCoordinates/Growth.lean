@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.SplitCoordinates
+public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Basic
 
 /-!
 # Growth of split displacements
 
-Bounded trajectories converge to their neutral coordinates. On the
-contracting subgroup the neutral coordinates also vanish. Finitely many
-scales give one geometric rate of contraction on the entire subgroup.
+A forward orbit in a compact set converges. Finitely many scales give
+one geometric rate of contraction for all orbits that converge to the identity.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §9.
 -/
 
 public section
@@ -20,30 +24,39 @@ public section
 open Set Filter
 open scoped Topology
 
-namespace MulAction.SplitCoordinates
+namespace TauCeti.SplitCoordinates
 
 variable {G E ι : Type*} [Group G] [TopologicalSpace G] [NormedRing E] [NormedAlgebra ℝ E]
   [Fintype ι] {D : G ≃ₜ* G} (C : SplitCoordinates D E ι)
 
 theorem norm_coord_iterate (n : ℕ) (g : G) (i : ι) :
     ‖C.coord (D^[n] g) i‖ = C.scale i ^ n * ‖C.coord g i‖ := by
-  rw [C.coord_iterate, norm_mul, Real.norm_of_nonneg (pow_nonneg (C.positive i).le n)]
+  rw [C.coord_iterate, norm_mul, Real.norm_of_nonneg (pow_nonneg (C.scale_pos i).le n)]
+
+theorem tendsto_coord_iterate_of_scale_lt_one (g : G) {i : ι} (hi : C.scale i < 1) :
+    Tendsto (fun n ↦ C.coord (D^[n] g) i) atTop (𝓝 0) := by
+  simp_rw [C.coord_iterate]
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (C.scale_pos i).le hi).mul_const
+    (C.coord g i)
+
+theorem norm_coord_iterate_le_of_scale_le {b : ℝ} {i : ι} (hi : C.scale i ≤ b)
+    (n : ℕ) (g : G) : ‖C.coord (D^[n] g) i‖ ≤ b ^ n * ‖C.coord g‖ := by
+  rw [C.norm_coord_iterate]
+  exact mul_le_mul (pow_le_pow_left₀ (C.scale_pos i).le hi n)
+    (norm_le_pi_norm _ _) (norm_nonneg _) (pow_nonneg ((C.scale_pos i).le.trans hi) n)
 
 include C in
-/-- In a compact set, expanding coordinates vanish and only neutral
-coordinates remain in the limit. -/
-theorem tendsto_of_compact {U : Set G} (hU : IsCompact U)
+/-- A forward `D`-orbit that stays in a compact set converges. -/
+theorem exists_tendsto_of_isCompact {U : Set G} (hU : IsCompact U)
     (g : G) (h : ∀ n : ℕ, D^[n] g ∈ U) :
     ∃ c, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 c) := by
   let z (i : ι) := if C.scale i < 1 then 0 else C.coord g i
   have ht : Tendsto (fun n ↦ C.coord (D^[n] g)) atTop (𝓝 z) := by
     rw [tendsto_pi_nhds]
     intro i
-    simp_rw [C.coord_iterate]
     rcases lt_trichotomy (C.scale i) 1 with hi | hi | hi
-    · simpa [z, hi] using
-        (tendsto_pow_atTop_nhds_zero_of_lt_one (C.positive i).le hi).mul_const (C.coord g i)
-    · simp [z, hi]
+    · simpa only [z, ite_eq_left hi] using C.tendsto_coord_iterate_of_scale_lt_one g hi
+    · simp [z, hi, C.coord_iterate]
     · have hz : C.coord g i = 0 := by
         by_contra hne
         obtain ⟨M, hM⟩ := hU.exists_bound_of_continuousOn C.continuous_coord.continuousOn
@@ -51,7 +64,7 @@ theorem tendsto_of_compact {U : Set G} (hU : IsCompact U)
         obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (M / ‖C.coord g i‖) hi
         rw [div_lt_iff₀ hp, ← C.norm_coord_iterate] at hn
         exact hn.not_ge ((norm_le_pi_norm _ _).trans (hM _ (h n)))
-      simp [hz, z]
+      simp [hz, z, C.coord_iterate]
   have hz : z ∈ C.coord '' U := (hU.image C.continuous_coord).isClosed.mem_of_tendsto ht
     (Eventually.of_forall fun n ↦ mem_image_of_mem _ (h n))
   obtain ⟨c, _, he⟩ := hz
@@ -73,11 +86,9 @@ theorem contracting_iff (g : G) :
       rw [C.norm_coord_iterate]
       exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hi)
   · intro h i
-    simp only [Function.comp_apply, Pi.zero_apply, C.coord_iterate]
     rcases lt_or_ge (C.scale i) 1 with hi | hi
-    · simpa using
-        (tendsto_pow_atTop_nhds_zero_of_lt_one (C.positive i).le hi).mul_const (C.coord g i)
-    · simp [h i hi]
+    · exact C.tendsto_coord_iterate_of_scale_lt_one g hi
+    · simp [C.coord_iterate, h i hi]
 
 /-- One exponential rate works for every contracting displacement. -/
 theorem exists_rate :
@@ -95,20 +106,15 @@ theorem exists_rate :
   refine ⟨a, ha, ha1, fun g hg n ↦ ?_⟩
   rw [pi_norm_le_iff_of_nonneg (by positivity)]
   intro i
-  rw [C.norm_coord_iterate]
   rcases lt_or_ge (C.scale i) 1 with hi | hi
-  · exact mul_le_mul (pow_le_pow_left₀ (C.positive i).le (hall i hi) n)
-      (norm_le_pi_norm _ _) (norm_nonneg _) (by positivity)
-  · rw [(C.contracting_iff g).mp hg i hi, norm_zero, mul_zero]
+  · exact C.norm_coord_iterate_le_of_scale_le (hall i hi) n g
+  · rw [C.norm_coord_iterate, (C.contracting_iff g).mp hg i hi, norm_zero, mul_zero]
     positivity
 
 /-- Any common upper bound on the scales controls all forward iterates. -/
 theorem norm_iterate_le {b : ℝ} (hb : 0 ≤ b) (h : ∀ i, C.scale i ≤ b)
     (n : ℕ) (g : G) : ‖C.coord (D^[n] g)‖ ≤ b ^ n * ‖C.coord g‖ := by
   rw [pi_norm_le_iff_of_nonneg (by positivity)]
-  intro i
-  rw [C.norm_coord_iterate]
-  exact mul_le_mul (pow_le_pow_left₀ (C.positive i).le (h i) n)
-    (norm_le_pi_norm _ _) (norm_nonneg _) (by positivity)
+  exact fun i ↦ C.norm_coord_iterate_le_of_scale_le (h i) n g
 
-end MulAction.SplitCoordinates
+end TauCeti.SplitCoordinates

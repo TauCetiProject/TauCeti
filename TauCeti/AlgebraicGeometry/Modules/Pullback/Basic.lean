@@ -316,6 +316,34 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
       (pullbackId X).inv.app M ≫ (pullbackCongr h).inv.app M ≫ (pullbackComp f g).inv.app M :=
   (rfl)
 
+/-- For a section `a` of `t`, the identification of `a^* t^* f^* M` with `f^* M` agrees
+with the comparison induced by `a ≫ t ≫ f = f`. -/
+@[reassoc]
+lemma pullbackComp_inv_app_comp_pullbackCompIsoId_hom_app
+    {a : X ⟶ Y} {t : Y ⟶ X} (ha : a ≫ t = 𝟙 X) (f : X ⟶ Z) (M : Z.Modules) :
+    (pullbackComp a (t ≫ f)).inv.app M ≫
+        (pullback a).map ((pullbackComp t f).inv.app M) ≫
+          (pullbackCompIsoId ha).hom.app ((pullback f).obj M) =
+      (pullbackCongr ((reassoc_of% ha) f)).hom.app M := by
+  have h := pullbackComp_hom_app_comp_pullbackCongr_hom_app_comp_pullbackComp_inv_app a t f ha M
+  simp only [pullbackCompIsoId_hom_app]
+  rw [← reassoc_of% h, Iso.inv_hom_id_app_assoc, pseudofunctor_right_unitality_app]
+  simp [pullbackCongr]
+
+/-- For a section `a` of `t`, the inverse identification of the iterated pullback of `M`
+is the composite of the inverse pullback comparisons for `a ≫ t ≫ f = f`. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app
+    {a : X ⟶ Y} {t : Y ⟶ X} {f : X ⟶ Z}
+    (ha : a ≫ t = 𝟙 X) (M : Z.Modules) :
+    (pullbackCongr ((reassoc_of% ha) f)).inv.app M ≫ (pullbackComp a (t ≫ f)).inv.app M ≫
+      (pullback a).map ((pullbackComp t f).inv.app M) =
+      (pullbackCompIsoId ha).inv.app ((pullback f).obj M) := by
+  rw [← cancel_mono ((pullbackCompIsoId ha).hom.app ((pullback f).obj M)),
+    Category.assoc, Category.assoc,
+    pullbackComp_inv_app_comp_pullbackCompIsoId_hom_app ha f M]
+  simp only [Iso.inv_hom_id_app, Functor.id_obj]
+
 /-- For equal sections `s = s'` of `p`, the identifications `M ≅ s^* p^* M` and `M ≅ s'^* p^* M`
 agree through `s^* = s'^*`. -/
 @[reassoc]
