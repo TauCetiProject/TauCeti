@@ -304,9 +304,8 @@ variable (k : Type u) [Field k] [NeZero (2 : k)]
 
 /-- **The standard two-dimensional special orthogonal group is a torus** over every field of
 characteristic different from two. It need not be split over the ground field.
-The hypothesis that `2` is invertible is not a limitation of the proof: being a torus is not claimed
-in characteristic two, and the statement is not expected to hold there (see the module docstring of
-`TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
+In characteristic two the statement fails: the rank-two scheme is not smooth there, so it is not a
+torus (see the module docstring of `TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
 theorem torusCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra_two :
     torusCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k 2) := by
   let K := AlgebraicClosure k
@@ -323,8 +322,8 @@ theorem torusCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra_two :
 
 /-- **The standard two-dimensional special orthogonal group is reductive** over every field of
 characteristic different from two.
-The hypothesis that `2` is invertible is not a limitation of the proof: reductivity is not claimed
-in characteristic two, and the statement is not expected to hold there (see the module docstring of
+In characteristic two the statement fails: the rank-two scheme is not smooth there, so it is not
+reductive (see the module docstring of
 `TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra_two :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k 2) :=

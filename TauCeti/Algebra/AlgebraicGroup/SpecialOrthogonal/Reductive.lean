@@ -33,12 +33,15 @@ torus, this makes every standard special orthogonal group reductive away from ch
 
 Here `SOₙ` is the determinant-one group of the standard symmetric bilinear form, and in
 characteristic two and rank at least two it is not the special orthogonal group of a nondegenerate
-quadratic form. For instance, over a ring `A` of characteristic two, `a ↦ [[1 + a, a], [a, 1 + a]]`
-embeds the additive group of `A` in the points of `SO₂`, whereas the split special orthogonal group
-of rank two is a torus. So the rank-two torus and reductivity statements are not expected to hold in
-characteristic two, and nothing is claimed here in higher dimension. The special orthogonal group of
-a nondegenerate quadratic form is, in even rank, the kernel of the Dickson invariant, which agrees
-with the determinant-one condition only when `2` is invertible.
+quadratic form. In rank two it is not even smooth over a field of characteristic two: on its
+coordinate ring the function `x₀₀ + x₀₁ + 1` squares to zero, because `x₀₀² + x₀₁² = 1`, and it is
+not zero, because it takes the value `ε` at the point `diag(1 + ε, 1 + ε)` over the dual numbers. So
+the coordinate ring is not reduced, the scheme is not smooth, and it is neither a torus nor
+reductive. Its points also contain the additive group, through `a ↦ [[1 + a, a], [a, 1 + a]]`.
+Nothing is claimed here in rank at least three. For a nondegenerate quadratic form `q` of positive
+even rank, the special orthogonal group is the kernel of the Dickson invariant on `O(q)` (Conrad,
+Definition C.2.10); it is the kernel of the determinant on `O(q)` when `2` is invertible, whereas in
+characteristic two the determinant is trivial on `O(q)` (Conrad, Corollary C.3.2).
 
 ## Main declarations
 
@@ -54,6 +57,8 @@ with the determinant-one condition only when `2` is invertible.
 
 * J. S. Milne, *Algebraic Groups* (2017), §§ 4.a, 19.b, and 21.
 * T. A. Springer, *Linear Algebraic Groups*, §§ 2.2, 2.4, and Chapter 8.
+* B. Conrad, *Reductive group schemes*, in *Autour des schémas en groupes I*, Panoramas et Synthèses
+  42–43 (2014), Appendix C, Definition C.2.10 and Corollary C.3.2.
 * Formal proof architecture: `TauCeti.Algebra.AlgebraicGroup.Symplectic.Reductive.Basic`.
 -/
 
@@ -152,11 +157,9 @@ unipotent radical trivial.
 
 This scheme is the determinant-one group of the standard symmetric bilinear form, which in
 characteristic two and rank at least two is not the special orthogonal group of a nondegenerate
-quadratic form; the theorem makes no claim in characteristic two. In rank two the statement is not
-expected to hold in characteristic two (see the module docstring); in higher rank the question is
-not addressed. The special orthogonal group of a nondegenerate quadratic form is, in even rank, the
-kernel of the Dickson invariant, which agrees with the determinant-one condition only when `2` is
-invertible. -/
+quadratic form. The theorem does not extend to characteristic two: in rank two the scheme is not
+smooth there, so it is not reductive (see the module docstring). In rank at least three the question
+is not addressed. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
     (k : Type u) [Field k] [NeZero (2 : k)] (n : Nat) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) :=

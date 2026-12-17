@@ -66,12 +66,10 @@ theorem finiteTypeCoordinateHopfAlgebraIsoSpecialOrthogonal_def (hi : i * i = -1
 /-- **`SO_l^J` is reductive** over every field of characteristic different from two, whether or
 not that field contains a square root of `-1`.
 
-The hypothesis that `2` is invertible comes from the proof, which goes through the isomorphism
-with the identity-form group `TauCeti.SpecialOrthogonal`. In characteristic two the antidiagonal
-model behaves differently from the identity-form model: for even `l` the form `J_l` has zero
-diagonal, so it is alternating there, and the scheme is the group of a nondegenerate alternating
-form (a symplectic group), which this theorem does not cover. Nothing is claimed here for odd `l`
-in characteristic two. -/
+In characteristic two the antidiagonal model differs from the identity-form model: for even `l` the
+form `J_l` has zero diagonal, so it is alternating there, and the scheme is the group of a
+nondegenerate alternating form (a symplectic group), which this theorem does not cover. Nothing is
+claimed here for odd `l` in characteristic two. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k]
     [NeZero (2 : k)] (l : ℕ) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k l) := by
