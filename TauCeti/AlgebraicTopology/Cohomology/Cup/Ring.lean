@@ -57,7 +57,9 @@ of `d * m = n` (`TopCat.singularCohomologyPow`), as the component of degree `n` 
 (`DirectSum.of_pow_eq_of_apply`); for a class of degree one, `aᵈ` thus lies in degree `d` itself.
 It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ = cᵈ • aᵈ`, in particular
 `(-a)ᵈ = (-1)ᵈ • aᵈ`, and pullback commutes with cup powers
-(`TopCat.singularCohomologyMap_singularCohomologyPow`).
+(`TopCat.singularCohomologyMap_singularCohomologyPow`). For a class of degree two, `aⁱ` is also the
+`i`-th power of `a` in the even cohomology ring
+(`TopCat.singularCohomologyPow_eq_of_one_pow_apply`).
 
 ## Main definitions
 
@@ -93,6 +95,8 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
   `TopCat.singularCohomologyPow_succ`: `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`.
+* `TopCat.singularCohomologyPow_eq_of_one_pow_apply`: for a class of degree two, `aⁱ` is the
+  `i`-th power of `a` in the even cohomology ring.
 * `TopCat.singularCohomologyPow_smul`, `TopCat.singularCohomologyPow_neg`: `(c • a)ᵈ = cᵈ • aᵈ`
   and `(-a)ᵈ = (-1)ᵈ • aᵈ`.
 
@@ -663,6 +667,26 @@ theorem singularCohomologyPow_succ {m : ℕ}
     (𝟙_ (ModuleCat.{w} k)) n : Type w)) (n + m)
   rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
     pow_succ]
+
+/-- **The cup powers of a class of degree two in the even cohomology ring.** For `a ∈ H²(X; k)`,
+the cup power `aⁱ ∈ H²ⁱ(X; k)` is the component of index `i` of the `i`-th power of `a` in the even
+cohomology ring `⨁ i, H²ⁱ(X; k)` (`TopCat.evenSingularCohomologyGCommRing`), where `a` has index
+one. -/
+theorem singularCohomologyPow_eq_of_one_pow_apply
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 2) (i : ℕ) :
+    singularCohomologyPow a i (mul_comm i 2) =
+      (DirectSum.of (fun i ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+        (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) 1 a ^ i) i := by
+  -- The degrees `2 * 0` and `0`, and `2 * (i + 1)` and `2 * i + 2`, agree by evaluating `Nat.mul`,
+  -- so the closing `exact`s compare classes of the same group.
+  induction i with
+  | zero =>
+    rw [pow_zero, one_evenSingularCohomology, DirectSum.of_eq_same]
+    exact singularCohomologyPow_zero a
+  | succ i ih =>
+    rw [pow_succ, DirectSum.of_one_pow_eq_of_apply, ← ih, of_mul_of_evenSingularCohomology,
+      DirectSum.of_eq_same]
+    exact singularCohomologyPow_succ a i (mul_comm i 2)
 
 /-- The cup power of a multiple is the multiple of the cup power: `(c • a)ᵈ = cᵈ • aᵈ`. -/
 theorem singularCohomologyPow_smul {m : ℕ} (c : k)

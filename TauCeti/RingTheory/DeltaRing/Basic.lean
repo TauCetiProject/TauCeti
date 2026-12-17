@@ -46,6 +46,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 * `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
   into the ideal `(p, x)`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
+  ideal `I` into `I + (p)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
@@ -53,6 +55,9 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 * `TauCeti.DeltaRing.isDeltaMap_intCastRingHom`: the ring homomorphism `ℤ →+* A` into a
   `δ`-ring is a `δ`-map, so `δ` of the image in `A` of an integer `n` is the image in `A` of the
   exact integer quotient `(n - n ^ p) / p` (`delta_intCast`).
+* `TauCeti.DeltaRing.IsFrobeniusLift.of_semiconj_algebraMap`: if a Frobenius lift on an algebra
+  with a residue point is semilinear for an endomorphism of the base, then that endomorphism is a
+  Frobenius lift.
 * `TauCeti.DeltaRing.eq_of_isDeltaMap_of_surjective`: at most one `δ`-structure on the target of a
   surjective ring homomorphism out of a `δ`-ring makes it a `δ`-map.
 * `TauCeti.DeltaRing.isEmpty_of_natCast_eq_zero`: a nonzero ring in which `p = 0` has no
@@ -168,6 +173,18 @@ theorem isFrobeniusLift_iff_mk_eq (f : A →+* A) :
         Ideal.Quotient.mk (Ideal.span {(p : A)}) (x ^ p) := by
   simp only [isFrobeniusLift_iff, Ideal.Quotient.eq, Ideal.mem_span_singleton]
 
+/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
+of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
+theorem IsFrobeniusLift.of_semiconj_algebraMap {R : Type*} [CommRing R] [Algebra R A] {σ : A →+* A}
+    (hσ : IsFrobeniusLift p σ) {F : R →+* R} (hσF : Function.Semiconj (algebraMap R A) F σ)
+    (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : IsFrobeniusLift p F := by
+  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    simpa using Ideal.Quotient.mk_singleton_self (p : R)
+  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
+  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
+  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
+  simpa [← hσF r, hp, sub_eq_zero] using h
+
 /-- A Frobenius lift `f` satisfies `f x ≡ x ^ p` modulo `p`. -/
 theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
     Ideal.Quotient.mk (Ideal.span {(p : A)}) (f x) =
@@ -202,6 +219,14 @@ theorem IsFrobeniusLift.mem_span_natCast_self {f : A →+* A} (hf : IsFrobeniusL
   refine Ideal.mem_span_pair.mpr ⟨y, x ^ (p - 1), ?_⟩
   rw [← pow_succ, Nat.sub_add_cancel hp]
   linear_combination -hy
+
+/-- A Frobenius lift carries an ideal `I` into `I + (p)`, since `f x ≡ x ^ p` modulo `p`. -/
+theorem IsFrobeniusLift.map_le_sup_span_natCast {f : A →+* A} (hf : IsFrobeniusLift p f)
+    (I : Ideal A) : I.map f ≤ I ⊔ Ideal.span {(p : A)} := by
+  refine Ideal.map_le_iff_le_comap.mpr fun x hx => ?_
+  have h := hf.mem_span_natCast_self x
+  rw [Ideal.span_insert, sup_comm] at h
+  exact sup_le_sup_right ((Ideal.span_singleton_le_iff_mem _).mpr hx) _ h
 
 /-- A ring endomorphism is a Frobenius lift as soon as it lifts the `p`-th power map modulo `p`
 on a set generating its source as a ring: the elements `x` with `p ∣ f x - x ^ p` form a

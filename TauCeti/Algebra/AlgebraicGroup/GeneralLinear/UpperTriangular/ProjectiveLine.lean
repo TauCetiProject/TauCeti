@@ -21,14 +21,14 @@ algebraically closed field, the representation of `GL_(n+2)/P_({0}ᶜ)` by proje
 (`GeneralLinear.standardWeightComplZeroIsoProjectiveOrbitPoints`) specializes to the
 representation of `GL₂/B` by the projective line `ℙ¹ = P(k²)`, which is proper over `k`.
 
-Since `B` is a Borel subgroup, the characterization of parabolic subgroups by properness holds
-for `GL₂`: every scheme representing `GL₂/H` for a smooth closed subgroup `H` is proper over
-`k` exactly when `H` is parabolic. In
-characteristic zero the smoothness hypothesis on `H` is not needed.
+By the general criterion `TauCeti.HopfIdeal.isProper_overHom_iff_isParabolicOverAlgClosed`
+applied to the reduced group `GL₂`, every scheme representing `GL₂/H` for a smooth closed subgroup
+`H` is proper over `k` exactly when `H` is parabolic. In characteristic zero every closed subgroup
+is smooth, so the smoothness hypothesis on `H` is not needed.
 
-These results adapt those of `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine`
-from `SL₂` to `GL₂`: the representation of the Borel quotient by `ℙ¹`, its scheme-level
-projection, and the two properness–parabolicity equivalences.
+The representation of the Borel quotient by `ℙ¹`, its scheme-level projection, and the
+characteristic-zero equivalence adapt the corresponding results of
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine` from `SL₂` to `GL₂`.
 
 ## Main declarations
 
@@ -38,11 +38,9 @@ All declarations below are in the `TauCeti.GeneralLinear.UpperTriangular` namesp
   line.
 * `projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: the
   associated quotient projection of schemes is the orbit map of `[e₀]`.
-* `isProper_overHom_iff_isParabolicOverAlgClosed`: given a scheme
-  presentation of `GL₂/H` for a smooth closed subgroup `H`, the representing scheme is proper
+* `isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero`: in characteristic zero, given a
+  scheme presentation of `GL₂/H` for a closed subgroup `H`, the representing scheme is proper
   exactly when `H` is parabolic.
-* `isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero`: the same for every
-  closed subgroup in characteristic zero.
 
 ## References
 
@@ -117,27 +115,6 @@ theorem projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOr
 
 variable {X : Over (Spec (CommRingCat.of k))}
 
-/-- **Proper is parabolic for `GL₂`.** Over an algebraically closed field, let `H` be a smooth
-closed subgroup of `GL₂`, cut out by `I`. Every scheme representing the fppf quotient `GL₂/H`
-is proper over `k` exactly when `H` is parabolic. -/
-theorem isProper_overHom_iff_isParabolicOverAlgClosed
-    (I : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k 2))
-    (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
-      (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I).obj)
-    (e : CommHopfAlgCat.fppfHomogeneousQuotient (GeneralLinear.coordinateHopfAlgebra k 2) I ≅
-      CommAlgCat.pointsSheaf X) :
-    IsProper X.hom ↔ HopfIdeal.IsParabolicOverAlgClosed k
-      (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I := by
-  let _ : IsReduced (GeneralLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
-  obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
-    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
-  have := isProper_projectiveOrbitToSpec (k := k) (Pi.single 0 1 : Fin 2 → k)
-    (IsUnit.isUnimodular_pi (i := 0) isUnit_one)
-  exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e e').trans
-    ((isBorelOverAlgClosed_definingHopfIdeal k 2
-      ).isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-      (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) I hI e')
-
 /-- **Proper is parabolic for `GL₂` in characteristic zero.** Over an algebraically closed field
 of characteristic zero, let `H` be any closed subgroup of `GL₂`, cut out by `I`. Every scheme
 representing the fppf quotient `GL₂/H` is proper over `k` exactly when `H` is parabolic.
@@ -148,7 +125,9 @@ theorem isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero [CharZero k]
       CommAlgCat.pointsSheaf X) :
     IsProper X.hom ↔ HopfIdeal.IsParabolicOverAlgClosed k
       (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I :=
-  isProper_overHom_iff_isParabolicOverAlgClosed I
-    (smoothCommHopfAlgProperty_of_charZero k _) e
+  let _ : IsReduced (GeneralLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
+  HopfIdeal.isProper_overHom_iff_isParabolicOverAlgClosed
+    (G := FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2))
+    I (smoothCommHopfAlgProperty_of_charZero k _) e
 
 end TauCeti.GeneralLinear.UpperTriangular

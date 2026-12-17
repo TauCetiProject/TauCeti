@@ -23,6 +23,12 @@ spend more than a proportion `a` of some initial interval outside a test set `A`
 * If the missing masses of a sequence of test sets are summable, a single conull set
   works for all pairs. Each pair visits every sufficiently late test set together
   at arbitrarily late times. The threshold index can depend on the pair.
+
+## References
+
+The simultaneous return argument is the measure-theoretic step in the proof of Basic Lemma 7.5
+in G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over
+local fields on homogeneous spaces*, Inventiones Mathematicae 116 (1994), pp. 372–376.
 -/
 
 public section

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.RingTheory.IntegralOrder.LeftOrder
 
@@ -38,6 +39,8 @@ rational Hodge endomorphisms of `E_τ` when `Im τ ≠ 0`.
 * `TauCeti.mem_ellipticHodgeEndomorphisms_self_iff`: `τ` lies in the algebra exactly when
   `τ² ∈ L_τ`.
 * `TauCeti.ellipticHodgeEndomorphisms_eq_adjoin`: when `τ² ∈ L_τ` the algebra is `ℚ(τ)`.
+* `TauCeti.mem_ellipticHodgeEndomorphisms_of_map_eq_toMatrix_mulLeft`: if multiplication by `α`
+  has a rational matrix in the `ℝ`-basis `(1, τ)` of `ℂ`, then `α` lies in the algebra.
 -/
 
 public section
@@ -129,5 +132,22 @@ theorem ellipticHodgeEndomorphisms_eq_adjoin {τ : ℂ} {b d : ℚ} (h : τ ^ 2 
     have hτ : τ ∈ Algebra.adjoin ℚ {τ} := Algebra.subset_adjoin rfl
     exact add_mem (algebraMap_mem _ a) (mul_mem (algebraMap_mem _ c) hτ)
   · exact Set.singleton_subset_iff.mpr (mem_ellipticHodgeEndomorphisms_self_iff.mpr ⟨b, d, h⟩)
+
+/-- If multiplication by `α` has a rational matrix in the `ℝ`-basis `(1, τ)` of `ℂ`, it preserves
+`ℚ + ℚτ`: it is a rational Hodge endomorphism of `ℂ/(ℤ + ℤτ)`. -/
+theorem mem_ellipticHodgeEndomorphisms_of_map_eq_toMatrix_mulLeft
+    (b : Module.Basis (Fin 2) ℝ ℂ) {τ α : ℂ} (hb0 : b 0 = 1) (hb1 : b 1 = τ)
+    {A : Matrix (Fin 2) (Fin 2) ℚ}
+    (hA : A.map (algebraMap ℚ ℝ) = LinearMap.toMatrix b b (LinearMap.mulLeft ℝ α)) :
+    α ∈ ellipticHodgeEndomorphisms τ := by
+  have hcol (j : Fin 2) : α * b j = (A 0 j : ℂ) + (A 1 j : ℂ) * τ := by
+    have hrepr (i : Fin 2) : b.repr (α * b j) i = (A i j : ℝ) := by
+      simpa [LinearMap.toMatrix_apply] using (congrFun (congrFun hA i) j).symm
+    conv_lhs => rw [← b.sum_repr (α * b j)]
+    rw [Fin.sum_univ_two, hrepr, hrepr, hb0, hb1, Complex.real_smul, Complex.real_smul]
+    push_cast
+    ring
+  exact mem_ellipticHodgeEndomorphisms_iff.mpr ⟨A 0 0, A 0 1, A 1 0, A 1 1,
+    by simpa [hb0] using hcol 0, by simpa [hb1] using hcol 1⟩
 
 end TauCeti
