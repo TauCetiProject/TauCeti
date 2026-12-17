@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -72,6 +73,8 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   is finitely generated and projective;
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
   on the global sections coming from `M`;
+* `TauCeti.AlgebraicGeometry.tilde_map_smul_id`: on `M~`, multiplication by `r` on `M` induces
+  multiplication by the global function `r`;
 * `AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijective`: morphisms of
   quasi-coherent modules on `Spec R` are the `R`-linear maps of their global sections.
 * `AlgebraicGeometry.isBaseChange_tildeToTop`: the `R`-linear map `M → Γ(M~, ⊤)` exhibits
@@ -552,6 +555,20 @@ on the sections over `⊤`. -/
 theorem _root_.AlgebraicGeometry.moduleSpecΓFunctor_map_apply {M N : (Spec R).Modules}
     (f : M ⟶ N) (x : moduleSpecΓFunctor.obj M) : moduleSpecΓFunctor.map f x = f.app ⊤ x :=
   (rfl)
+
+/-- On `M~`, the morphism induced by multiplication by `r` on `M` is multiplication by the global
+function `r`. -/
+theorem tilde_map_smul_id (M : ModuleCat.{u} R) (r : R) :
+    tilde.map (r • 𝟙 M) = (tilde M).globalSectionsSmul ((Scheme.ΓSpecIso R).inv r) := by
+  refine tilde_hom_ext fun m ↦ ?_
+  refine (tilde_map_val_app_toOpen (r • 𝟙 M) ⊤ m).trans ?_
+  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_coe, id_eq,
+    _root_.map_smul]
+  refine Eq.trans ?_ (Scheme.Modules.globalSectionsSmul_app_top_apply (tilde M) _ _).symm
+  rw [Scheme.ΓSpecIso_inv]
+  -- the sections of `M~` over `⊤` carry Mathlib's scalar tower `R → Γ(Spec R, ⊤) → Γ(M~, ⊤)`;
+  -- naming the section type `Γ(tilde M, ⊤)` lets instance search find it
+  exact (algebraMap_smul (M := Γ(tilde M, ⊤)) Γ(Spec R, ⊤) r _).symm
 
 end GlobalSections
 
