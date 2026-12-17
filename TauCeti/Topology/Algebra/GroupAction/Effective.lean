@@ -24,7 +24,8 @@ If every orbit map `g ↦ g • x` is continuous and points are closed, the kern
 closed subgroup
 (`TauCeti.isClosed_ker_toPermHom`), so that for a topological group the faithful quotient is the
 quotient by a closed normal subgroup. This holds in particular for a proper action of a group whose
-points are closed (`TauCeti.isClosed_ker_toPermHom_of_properSMul`).
+points are closed (`TauCeti.isClosed_ker_toPermHom_of_properSMul`). The properness of the faithful
+quotient needs only separately continuous multiplication on `G`.
 
 ## References
 
@@ -59,6 +60,21 @@ theorem isClosed_ker_toPermHom_of_properSMul [TopologicalSpace G] [T1Space G] [P
   have : T2Space X := t2Space_of_properSMul_of_t1Group (G := G)
   isClosed_ker_toPermHom G X fun _ ↦ continuous_id.smul continuous_const
 
+/-- **A faithful quotient of a proper action is proper.** If `G` has separately continuous
+multiplication and acts properly on `X`, its quotient `G ⧸ K` by the kernel `K` of the action acts
+properly on `X` by `[g] • x = g • x`. -/
+instance instProperSMulQuotientKerToPermHom [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [ProperSMul G X] : ProperSMul (G ⧸ (toPermHom G X).ker) X where
+  -- The map `(q, x) ↦ (q • x, x)` composed with the open quotient map `G × X → (G ⧸ K) × X` is
+  -- the proper map `(g, x) ↦ (g • x, x)` of the action of `G`.
+  isProperMap_smul_pair := by
+    have hq : IsOpenQuotientMap
+        (Prod.map (QuotientGroup.mk : G → G ⧸ (toPermHom G X).ker) (id : X → X)) :=
+      QuotientGroup.isOpenQuotientMap_mk.prodMap .id
+    have hP := ProperSMul.isProperMap_smul_pair (G := G) (X := X)
+    exact isProperMap_of_comp_of_surj hq.continuous (hq.continuous_comp_iff.1 hP.continuous) hP
+      hq.surjective
+
 section TopologicalGroup
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
@@ -72,19 +88,6 @@ instance instContinuousSMulQuotientKerToPermHom [ContinuousSMul G X] :
     -- Read through the open quotient map `G × X → (G ⧸ K) × X`, the action is that of `G`.
     rw [← (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
     exact continuous_smul (M := G)
-
-/-- **A faithful quotient of a proper action is proper.** If a topological group `G` acts properly
-on `X`, its quotient `G ⧸ K` by the kernel `K` of the action acts properly on `X` by
-`[g] • x = g • x`. -/
-instance instProperSMulQuotientKerToPermHom [ProperSMul G X] :
-    ProperSMul (G ⧸ (toPermHom G X).ker) X where
-  -- The map `(q, x) ↦ (q • x, x)` composed with the surjection `G × X → (G ⧸ K) × X` is the
-  -- proper map `(g, x) ↦ (g • x, x)` of the action of `G`.
-  isProperMap_smul_pair :=
-    isProperMap_of_comp_of_surj (f := Prod.map QuotientGroup.mk id)
-      (continuous_quot_mk.prodMap continuous_id) (by fun_prop)
-      (ProperSMul.isProperMap_smul_pair (G := G))
-      (QuotientGroup.mk_surjective.prodMap Function.surjective_id)
 
 end TopologicalGroup
 

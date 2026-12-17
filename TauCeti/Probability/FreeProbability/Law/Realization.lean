@@ -33,6 +33,8 @@ convolutions of compactly supported measures well defined.
   give equal laws of selfadjoint polynomial evaluations.
 * `TauCeti.IsFreelyIndependentElements.law_lift_eq_law_lift`: free families with equal individual
   laws give equal laws of selfadjoint polynomial evaluations.
+* `TauCeti.IsFreelyIndependentElements.integral_id_law_mul_mul`: for free selfadjoint `a` and
+  `b`, the law of `a b a` has mean `∫ x dμ_{a²} · ∫ x dμ_b`.
 * `TauCeti.exists_isFreelyIndependentElements_law_eq`: free realization of a family of compactly
   supported probability measures.
 
@@ -88,6 +90,20 @@ theorem IsFreelyIndependentElements.law_lift_eq_law_lift {A B ι : Type*} [CStar
   law_lift_eq_law_lift_of_jointDistribution_eq
     (hfa.jointDistribution_eq_of_forall_pow hfb hφ hψ fun i =>
       (law_eq_law_iff_forall_apply_pow φ ψ (ha i) (hb i)).1 (hlaw i)) hpa hpb
+
+/-- **The mean of `a b a` for free selfadjoint `a` and `b`.** If `c i` and `c j`, for `i ≠ j`, are
+selfadjoint members of a freely independent family for a state `φ` on a C⋆-algebra, then the law
+of `c i * c j * c i` has mean `∫ x dμ_{c i ^ 2} · ∫ x dμ_{c j}`. -/
+theorem IsFreelyIndependentElements.integral_id_law_mul_mul {ι A : Type*} [CStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] {φ : A →ₚ[ℂ] ℂ} {c : ι → A}
+    (h : IsFreelyIndependentElements φ.toLinearMap c) (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j)
+    (hi : IsSelfAdjoint (c i)) (hj : IsSelfAdjoint (c j)) :
+    ∫ x, x ∂(law φ (c i * c j * c i)) = (∫ x, x ∂(law φ (c i ^ 2))) * ∫ x, x ∂(law φ (c j)) := by
+  apply Complex.ofReal_injective
+  push_cast
+  rw [ofReal_integral_id_law φ (hj.conjugate_self hi), ofReal_integral_id_law φ (hi.pow 2),
+    ofReal_integral_id_law φ hj]
+  simpa [sq] using h.apply_mul_mul_of_ne (by simpa using hφ) hij
 
 section Realization
 

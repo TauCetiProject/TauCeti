@@ -43,7 +43,7 @@ theorem gluedTranslationCoeffs_def {J X A : Type*} [Add X] [AddCommMonoid A]
 @[simp] theorem gluedTranslationCoeffs_apply {J X A : Type*} [AddGroup X] [AddCommMonoid A]
     (s : Finset J) (z : J → X) (c : X →₀ A) (x : X) :
     gluedTranslationCoeffs s z c x = ∑ j ∈ s, c (x - z j) := by
-  rw [gluedTranslationCoeffs, Finset.sum_apply']
+  rw [gluedTranslationCoeffs, sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simpa only [sub_add_cancel] using
     mapDomain_apply_of_injective (f := fun t ↦ t + z j) (add_left_injective (z j)) c (x - z j)

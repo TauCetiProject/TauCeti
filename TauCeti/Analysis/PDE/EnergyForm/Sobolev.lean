@@ -66,6 +66,8 @@ is used anywhere.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients `a, b, c`
   and the data `f, G` of the weak equation for `energyFormH1 a b c` with right-hand side
   `f - div G` by a scalar preserves its weak solutions.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
+  equation `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` tested against a fixed `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormIntegral_smul_coefficients_eq_of_eq`,
   `TauCeti.PDE.integral_matrixBilinearForm_smul_eq_of_eq`: the same for the weak equation with
   right-hand side `div F`, written with the integrated energy form or with its principal part.
@@ -562,6 +564,21 @@ theorem integral_matrixBilinearForm_smul_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p
       -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
   simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
     integral_const_mul, hu, mul_neg]
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `F` of the weak equation
+`a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` for the energy form `energyFormH1 a b c`, tested against a fixed
+`v ∈ H¹(Ω)`, by the same scalar `t` preserves it. -/
+theorem energyFormH1_smul_coefficients_eq_sub_of_eq {u v : W1p mu Omega 2}
+    {b F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hu : energyFormH1 a b c u v =
+      (∫ x in Omega, f x * W1p.value v x ∂mu) -
+        ∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u v =
+      (∫ x in Omega, (t • f) x * W1p.value v x ∂mu) -
+        ∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu]
+  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    mul_sub]
 
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for
