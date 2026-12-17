@@ -40,6 +40,8 @@ isomorphisms of functors `ho D ⥤ A` and reaches every functor `ho C ⥤ A` inv
   edge of `W` to an equivalence.
 * `SSet.functorsInverting.precomp`: precomposition with a map `f : C ⟶ D` sending `W` to
   isomorphisms of `ho D`, as a map `Fun(D, E) ⟶ SSet.functorsInverting W E`.
+* `SSet.functorsInverting.unionIso`: the maps inverting `W ∪ W'` are the full subquasicategory of
+  `SSet.functorsInverting W E` on the maps that also invert `W'`.
 * `SSet.IsLocalization f W`: `f` is a localization of `C` at `W`.
 * `SSet.IsLocalization.exists_factorization_up_to_equivalence`: maps inverting the marked edges
   factor through a localization up to an equivalence edge.
@@ -170,6 +172,51 @@ lemma homMk_precomp_comp {D' : SSet.{u}} (f : C ⟶ D)
       ObjectProperty.homMk (precomp f hf E) := by
   ext1
   exact precomp_comp f hf g E
+
+/-- Precomposition with `f` acts on vertices by precomposition with `f`. -/
+lemma ihomObj₀Equiv_precomp_app (f : C ⟶ D)
+    (hf : ∀ w ∈ W, IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f))) (E : SSet.{u})
+    [Quasicategory E] (a : ((ihom D).obj E) _⦋0⦌) :
+    ihomObj₀Equiv _ _ ((precomp f hf E).app _ a).val = f ≫ ihomObj₀Equiv _ _ a := by
+  obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ _).symm.surjective a
+  have h := congr($(precomp_ι f hf E).app _ ((ihomObj₀Equiv _ _).symm g))
+  simp only [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply,
+    pre_app_app_ihomObj₀Equiv_symm] at h
+  rw [h, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+variable (W) in
+/-- The maps inverting `W ∪ W'` form the full subquasicategory of `SSet.functorsInverting W E` on
+the maps that also invert `W'`. -/
+noncomputable def unionIso (W' : Set (C _⦋1⦌)) (E : SSet.{u}) :
+    ((functorsInverting W E : SSet).fullEnhancedSubcategory fun g ↦
+      ∀ w ∈ W', ((Edge.mk' w).map (ihomObj₀Equiv _ _ g.val)).IsEquivalence : SSet) ≅
+      (functorsInverting (W ∪ W') E : SSet) where
+  hom := Subcomplex.lift (Subcomplex.ι _ ≫ Subcomplex.ι _) <| by
+    rw [range_le_functorsInverting_iff]
+    rintro ⟨⟨g, hg⟩, hg'⟩ w (hw | hw)
+    · exact (mem_functorsInverting_obj_zero_iff _ _).1 hg w hw
+    · exact (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 hg' w hw
+  inv := Subcomplex.lift (Subcomplex.lift (Subcomplex.ι _) (by
+      rw [range_le_functorsInverting_iff]
+      rintro ⟨g, hg⟩ w hw
+      exact (mem_functorsInverting_obj_zero_iff _ _).1 hg w (Or.inl hw))) <| by
+    rw [range_le_fullEnhancedSubcategory_iff]
+    rintro ⟨g, hg⟩ w hw
+    exact (mem_functorsInverting_obj_zero_iff _ _).1 hg w (Or.inr hw)
+  hom_inv_id := by
+    rw [← cancel_mono (Subcomplex.ι _), ← cancel_mono (Subcomplex.ι _)]
+    simp
+  inv_hom_id := by
+    rw [← cancel_mono (Subcomplex.ι _)]
+    simp
+
+variable (W) in
+/-- The isomorphism `SSet.functorsInverting.unionIso` is the identity on the underlying maps. -/
+@[reassoc (attr := simp)]
+lemma unionIso_hom_ι (W' : Set (C _⦋1⦌)) (E : SSet.{u}) :
+    (unionIso W W' E).hom ≫ (functorsInverting (W ∪ W') E).ι =
+      Subcomplex.ι _ ≫ (functorsInverting W E).ι := by
+  simp [unionIso]
 
 private noncomputable def precompFamilyOfSubcomplex (A : ((ihom C).obj D).Subcomplex) (E : SSet.{u})
     (hA : ∀ v : (A : SSet) _⦋0⦌, ∀ g : D ⟶ E, ∀ w ∈ W,
