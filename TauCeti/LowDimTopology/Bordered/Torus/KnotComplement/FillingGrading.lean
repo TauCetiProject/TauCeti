@@ -29,10 +29,10 @@ of `s₀` and `t` lie in the cyclic subgroups whose generators fix them, as for 
 cosets of these subgroups.
 
 **The meridional filling.** The module `M_∞ = TauCeti.StrandsAlgebra.torusRho₃Rho₂TypeA` is graded
-by the fixed points of `λ gr(ρ₃) gr(ρ₂) = gr(ρ₂₃)`, which is the grading element of the knot
-complex of gradings `(-2, -1)`
-(`TauCeti.SimplifiedKnotComplex.lambda_mul_grading_mul_grading_eq_generatorGrading`). The generators
-of `M_∞ ⊠ N` are the elements `ξ a` of the knot complex, and the degrees of `ξ a` and `ξ b` differ
+by the fixed points of `λ gr(ρ₃) gr(ρ₂) = gr(ρ₂₃)`. By
+`TauCeti.SimplifiedKnotComplex.lambda_mul_grading_two_three_mul_grading_one_two_eq_generatorGrading`
+this is the grading element of the knot complex of gradings `(-2, -1)`. The generators of
+`M_∞ ⊠ N` are the elements `ξ a` of the knot complex, and the degrees of `ξ a` and `ξ b` differ
 by `λᵏ` exactly when `k = (M - 2A)(ξ b) - (M - 2A)(ξ a)`
 (`TauCeti.SimplifiedKnotComplex.Grading.lambda_zpow_smul_mk_typeDGrading_inl_eq_iff`). So all
 generators lie in one orbit, as `S³` has one `Spinᶜ` structure, and the relative Maslov grading is
@@ -113,7 +113,7 @@ namespace SimplifiedKnotComplex
 /-! ### Grading elements -/
 
 /-- `λ gr(ρ₃) gr(ρ₂) = gr(ρ₂₃)` is the grading element of gradings `(-2, -1)`. -/
-theorem lambda_mul_grading_mul_grading_eq_generatorGrading :
+theorem lambda_mul_grading_two_three_mul_grading_one_two_eq_generatorGrading :
     (lambda : StrandGradingGroup (Fin 4)) * (single (2 : Fin 4) 3 (by decide)).grading *
       (single (1 : Fin 4) 2 (by decide)).grading = generatorGrading (-2) (-1) := by
   rw [lambda_mul_grading_single_mul_grading_single (by decide) (by decide),
@@ -225,8 +225,8 @@ theorem lambda_zpow_smul_mk_chainGrading_eq_iff {n : ℤ} {s₀ : S} {t : T}
       linear_combination hM
     exact_mod_cast this
   · rintro ⟨j, rfl, rfl⟩
-    have hPjt : framingGrading n ^ j • t = t := MulAction.mem_stabilizer_iff.1
-      (zpow_mem (MulAction.mem_stabilizer_iff.2 hPt) j)
+    have hPjt : framingGrading n ^ j • t = t :=
+      smul_eq_self_of_mem_zpowers (Subgroup.zpow_mem_zpowers _ j) hPt
     symm
     calc BalancedProduct.mk _ s₀ (chainGrading (r + j * n) • t)
         _ = BalancedProduct.mk _ s₀
@@ -266,7 +266,7 @@ theorem lambda_zpow_smul_mk_typeDGrading_inl_eq_iff {n : ℤ} {s₀ : S} {t : T}
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inl b)) ↔
         k = (𝔤.maslov b - 2 * 𝔤.alexander b) - (𝔤.maslov a - 2 * 𝔤.alexander a) := by
   rw [typeDGrading_inl, typeDGrading_inl]
-  rw [lambda_mul_grading_mul_grading_eq_generatorGrading] at hs₀ hcs₀
+  rw [lambda_mul_grading_two_three_mul_grading_one_two_eq_generatorGrading] at hs₀ hcs₀
   constructor
   · intro h
     -- `gr(ξ a)⁻¹ λ⁻ᵏ gr(-2, -1)ᵐ gr(ξ b)` is a power of the framing element; it has no boundary at

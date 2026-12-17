@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Covering.Quotient
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Topology.Covering.Quotient
 import Mathlib.Tactic.Group
@@ -121,8 +122,7 @@ theorem mk_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (a : A) :
 class of `(e, a)`. -/
 theorem mk_zpow_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (j : ℤ) (a : A) :
     mk G e (g ^ j • a) = mk G e a :=
-  mk_smul_right_of_smul_eq
-    (MulAction.mem_stabilizer_iff.1 (zpow_mem (MulAction.mem_stabilizer_iff.2 h) j)) a
+  mk_smul_right_of_smul_eq (smul_eq_self_of_mem_zpowers (Subgroup.zpow_mem_zpowers g j) h) a
 
 /-- A property of the balanced product holds everywhere once it holds for the class of every
 pair. -/
