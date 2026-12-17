@@ -94,9 +94,9 @@ variable {p : ℝ} [Fact (0 < p)] {A : GL (Fin 2) ℤ}
     J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2))
   (hpos : ∀ S ∈ range fun i ↦ range (orbitTorus φ (hxd i)),
-    0 < suspensionAreaHom hσ hσc (embeddedCurveClass J S))
+    0 < areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S))
   (hfin : ∀ C : ℝ, {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
-    suspensionAreaHom hσ hσc (embeddedCurveClass J S) ≤ C}.Finite)
+    areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) ≤ C}.Finite)
   (hσn : σ.IsNondegenerate)
   (hw : ∀ i, w (range (orbitTorus φ (hxd i))) =
     torusWeight

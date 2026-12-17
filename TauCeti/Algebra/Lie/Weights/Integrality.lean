@@ -59,6 +59,8 @@ root is what forces its weight to be dominant integral.
   `TauCeti.exists_nat_neg_of_lie_coroot_eq_smul_of_forall_rootSpace_neg_lie_eq_zero`: a nonzero
   vector on which `α^∨` acts by the scalar `μ` and which is killed by the root space `Lα`,
   respectively `L₍₋α₎`, forces `μ` to be a natural number, respectively minus a natural number.
+* `TauCeti.exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero`: the same conclusion `μ ∈ ℕ` in a
+  module of any dimension, when a power of a nonzero vector of `L₍₋α₎` annihilates the vector.
 * `TauCeti.forall_rootSpace_neg_lie_eq_zero_of_lie_coroot_eq_zero_of_forall_rootSpace_lie_eq_zero`:
   a finite-dimensional `sl₂` string starting at coroot weight zero stops immediately in the
   negative-root direction.
@@ -257,6 +259,37 @@ theorem exists_nat_of_lie_coroot_eq_smul_of_forall_rootSpace_lie_eq_zero {α : W
       lie_h := by rw [ht.h_eq_coroot hα he hf]; exact hv
       lie_e := hve e he }
   exact P.exists_nat
+
+omit [FiniteDimensional K M] in
+/-- **A highest weight vector in the `α` direction killed by a power of a lowering vector has a
+natural coroot value**, in a module of any dimension. If a nonzero `v` is an eigenvector of the
+coroot `α^∨` of eigenvalue `μ`, is annihilated by the root space `Lα`, and a power of a nonzero
+vector `f` of the root space `L₍₋α₎` annihilates it, then `μ` is a natural number. For a root `α`,
+the root space `L₍₋α₎` is a line, so `f` is a multiple of the lowering vector of an `sl₂` triple
+through `α`, for which `v` is primitive of weight `μ`; for `α = 0` the coroot vanishes and
+`μ = 0`. The power of `f` replaces the finite-dimensionality asked for by
+`TauCeti.exists_nat_of_lie_coroot_eq_smul_of_forall_rootSpace_lie_eq_zero`. -/
+theorem exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero {α : Weight K H L} {μ : K} {v : M}
+    (hv0 : v ≠ 0) (hv : ⁅((IsKilling.coroot α : H) : L), v⁆ = μ • v)
+    (hve : ∀ e ∈ rootSpace H α, ⁅e, v⁆ = 0) {f : L} (hf : f ∈ rootSpace H ⇑(-α)) (hf0 : f ≠ 0)
+    {k : ℕ} (hk : ((toEnd K L M f) ^ k) v = 0) :
+    ∃ n : ℕ, μ = (n : K) := by
+  by_cases hα : α.IsZero
+  · rw [IsKilling.coroot_eq_zero_iff.mpr hα, ZeroMemClass.coe_zero, zero_lie, eq_comm,
+      smul_eq_zero] at hv
+    exact ⟨0, by rw [hv.resolve_right hv0, Nat.cast_zero]⟩
+  obtain ⟨h, e, f₀, ht, he, hf₀⟩ := IsKilling.exists_isSl2Triple_of_weight_isNonZero hα
+  -- the root space of `-α` is the line through `f`
+  obtain ⟨c, rfl⟩ : ∃ c : K, c • f = f₀ := by
+    have h₀ : f₀ ∈ (rootSpace H ⇑(-α)).toSubmodule := hf₀
+    rw [IsKilling.toSubmodule_rootSpace_eq_span _ (Weight.IsNonZero.neg hα) f hf0 hf] at h₀
+    exact Submodule.mem_span_singleton.mp h₀
+  have P : ht.HasPrimitiveVectorWith v μ :=
+    { ne_zero := hv0
+      lie_h := by rw [ht.h_eq_coroot hα he hf₀]; exact hv
+      lie_e := hve e he }
+  refine P.exists_nat_of_pow_toEnd_f_eq_zero (k := k) ?_
+  rw [map_smul, smul_pow, LinearMap.smul_apply, hk, smul_zero]
 
 /-- **A lowest weight vector in the `α` direction has a non-positive coroot value.** If a nonzero
 `v` is an eigenvector of the coroot `α^∨` of a nonzero root `α`, of eigenvalue `μ`, and is

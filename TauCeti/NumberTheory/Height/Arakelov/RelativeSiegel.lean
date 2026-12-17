@@ -113,7 +113,7 @@ private theorem traceRows_mulVec [Fintype ι] [DecidableEq κ] (b : Basis κ K F
         ((A *ᵥ (algebraMap K F ∘ x)) p.1) p.2 := by
   ext ⟨i, l⟩
   simp only [mulVec, dotProduct, traceRows, of_apply, Function.comp_apply, map_sum,
-    Finsupp.coe_finsetSum, Finset.sum_apply, LinearMap.BilinForm.dualBasis_repr_apply,
+    FunLike.coe_sum, Finset.sum_apply, LinearMap.BilinForm.dualBasis_repr_apply,
     Algebra.traceForm_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [show A i j * algebraMap K F (x j) * b l = x j • (A i j * b l) by

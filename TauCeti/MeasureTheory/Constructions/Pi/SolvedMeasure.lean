@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Logic.Equiv.Set
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Measures solved in a block of coordinates
@@ -103,18 +104,12 @@ any bound `M ≥ vol(R)^|B|` on the box of `R`: it is `dw ⊗ dy` for the consta
 theorem isSolvedIn_volume [Fintype κ] [Fintype B] [SigmaFinite (volume : Measure A)]
     (hblk : Function.Injective blk) (hM : volume R ^ Fintype.card B ≤ M) :
     IsSolvedIn blk (volume : Measure (κ → A)) R M := by
+  let : Fintype ↥(range blk)ᶜ := .ofFinite _
   let e := (Equiv.sumComm _ _).trans (Equiv.ofInjectiveSumCompl blk hblk)
-  refine ⟨↥(range blk)ᶜ, .ofFinite _, e, .const _ volume, funext fun b ↦ by simp [e],
+  refine ⟨↥(range blk)ᶜ, inferInstance, e, .const _ volume, funext fun b ↦ by simp [e],
     inferInstance, ?_, fun _ ↦ ?_⟩
   · rw [Measure.compProd_const]
-    convert (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e).comp
-      (volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A) using 1
-    funext p i
-    -- at `i = e j`, both sides read coordinate `j` of `p`
-    obtain ⟨j | j, rfl⟩ := e.surjective i <;>
-      simp only [Function.comp_apply, Equiv.symm_apply_apply, MeasurableEquiv.coe_piCongrLeft,
-        Equiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
-        Equiv.sumPiEquivProdPi_symm_apply, Sum.elim_inl, Sum.elim_inr]
+    exact volume_measurePreserving_sumElim_comp_symm e
   · rwa [Kernel.const_apply, volume_pi_pi, Finset.prod_const, Finset.card_univ]
 
 end TauCeti

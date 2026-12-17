@@ -126,8 +126,6 @@ DLMF 5.8.3. -/
 theorem norm_Gamma_add_mul_I_le {x x' : ℝ} (hx : 0 < x) (hxx' : x ≤ x') (y : ℝ) :
     ‖Gamma ((x : ℂ) + y * I)‖ ≤ Real.Gamma x / Real.Gamma x' * ‖Gamma ((x' : ℂ) + y * I)‖ := by
   have hx' : 0 < x' := hx.trans_le hxx'
-  have hnot : ∀ {u : ℝ}, 0 < u → ∀ n : ℕ, u ≠ -(n : ℝ) := fun hu =>
-    Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero (neg_one_lt_zero.trans hu) hu.ne'
   have hne : ∀ {u : ℝ}, 0 < u → Gamma ((u : ℂ) + y * I) ≠ 0 := fun hu =>
     Gamma_ne_zero_of_re_pos (by simpa using hu)
   have hG' := Real.Gamma_pos_of_pos hx'
@@ -136,8 +134,9 @@ theorem norm_Gamma_add_mul_I_le {x x' : ℝ} (hx : 0 < x) (hxx' : x ≤ x') (y :
   -- the termwise comparison of the two products
   have hle : Real.Gamma x' ^ 2 / ‖Gamma ((x' : ℂ) + y * I)‖ ^ 2 ≤
       Real.Gamma x ^ 2 / ‖Gamma ((x : ℂ) + y * I)‖ ^ 2 := by
-    refine le_of_tendsto_of_tendsto' (hasProd_Gamma_norm_quotient (hnot hx') y)
-      (hasProd_Gamma_norm_quotient (hnot hx) y) fun s => ?_
+    refine le_of_tendsto_of_tendsto'
+      (hasProd_Gamma_norm_quotient (Real.ne_neg_natCast_of_pos hx') y)
+      (hasProd_Gamma_norm_quotient (Real.ne_neg_natCast_of_pos hx) y) fun s => ?_
     refine prod_le_prod₀ (fun k _ => by positivity) fun k _ => ?_
     have h1 : (x + k) ^ 2 ≤ (x' + k) ^ 2 := by nlinarith [Nat.cast_nonneg (α := ℝ) k]
     gcongr
