@@ -109,11 +109,6 @@ theorem mem_ARITH_iff_exists_isSigma {X : Set ℕ} :
   · rintro ⟨n, hn⟩
     exact ⟨n, isDelta_succ_mem_iff_turingReducible_iterate_jump.1 hn.delta_succ⟩
 
-/-- `ARITH` equals `{X | ∃ n, IsSigma ∅ n (· ∈ X)}` [S, VIII.1.11; DM, 5.6.4]. -/
-theorem ARITH_eq_setOf_exists_isSigma :
-    ARITH = {X : Set ℕ | ∃ n : ℕ, IsSigma ∅ n (· ∈ X)} :=
-  Set.ext fun _ => mem_ARITH_iff_exists_isSigma
-
 /-- The arithmetical sets `ARITH` form a jump ideal [S, VIII.1.11; DM, 5.6.4]. -/
 theorem isJumpIdeal_ARITH : IsJumpIdeal ARITH where
   toIsTuringIdeal := isTuringIdeal_setOf_exists_turingReducible fun i =>

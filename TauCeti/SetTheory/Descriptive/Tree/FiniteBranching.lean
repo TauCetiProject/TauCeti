@@ -33,6 +33,8 @@ length (`Descriptive.Tree.IsFinitelyBranching.infinite_iff_forall_exists_length`
 * `Descriptive.Tree.IsFinitelyBranching.infinite_iff_forall_exists_length`,
   `Descriptive.Tree.IsFinitelyBranching.infinite_subAt_iff_forall_exists_length`: level-existence
   characterizations of infinite finitely branching trees and residual subtrees.
+* `Descriptive.Tree.isBranch_of_eq_false_iff_infinite_subAt`: greedy infinite-branch construction
+  on infinite binary trees.
 
 ## References
 
@@ -139,5 +141,27 @@ theorem IsFinitelyBranching.infinite_subAt_iff_forall_exists_length (hfb : IsFin
     (Tree.subAt T σ : Set (List A)).Infinite ↔
       ∀ n : ℕ, ∃ τ : List A, τ.length = n ∧ σ ++ τ ∈ T := by
   simpa [and_comm] using (hfb.subAt σ).infinite_iff_forall_exists_length
+
+/-- If `T` is an infinite binary tree and `f : ℕ → Bool` chooses `false` at step `n` precisely
+when `initialSegment f n ++ [false]` has an infinite residual subtree, then `f` is an infinite
+branch of `T`. -/
+theorem isBranch_of_eq_false_iff_infinite_subAt {T : tree Bool}
+    (hT : (T : Set (List Bool)).Infinite) {f : ℕ → Bool}
+    (hf : ∀ n, f n = false ↔
+      (Tree.subAt T (initialSegment f n ++ [false]) : Set (List Bool)).Infinite) :
+    IsBranch T f := by
+  have hinf : ∀ n, (Tree.subAt T (initialSegment f n) : Set (List Bool)).Infinite := by
+    intro n
+    induction n with
+    | zero => simpa [Tree.subAt_nil] using hT
+    | succ n ih =>
+      rw [initialSegment_succ]
+      cases hfn : f n
+      · exact (hf n).1 hfn
+      · obtain ⟨b, hb⟩ := (isFinitelyBranching_of_finite T).exists_infinite_subAt_concat ih
+        cases b
+        · exact absurd ((hf n).2 hb) (by simp [hfn])
+        · exact hb
+  exact isBranch_iff.2 fun n => subAt_nonempty_iff.1 (hinf n).nonempty
 
 end Descriptive.Tree

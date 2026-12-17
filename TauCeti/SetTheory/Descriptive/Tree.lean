@@ -136,6 +136,11 @@ theorem IsWellFounded.subAt (hT : IsWellFounded T) (x : List A) :
   rintro v u ⟨a, h⟩
   exact ⟨a, by simp [push, h, List.append_assoc]⟩
 
+/-- A residual subtree `Tree.subAt T σ` is nonempty if and only if `σ ∈ T`. -/
+theorem subAt_nonempty_iff {σ : List A} : (Tree.subAt T σ : Set (List A)).Nonempty ↔ σ ∈ T :=
+  ⟨fun ⟨_, hτ⟩ => mem_of_append ((Tree.mem_subAt T σ _).1 hτ),
+    fun hσ => ⟨[], (Tree.mem_subAt T σ []).2 (by simpa using hσ)⟩⟩
+
 /-- Any inaccessible node of `T` propagates inaccessibility back to all of its prefixes. -/
 private theorem not_acc_of_append {x l : List A} (hxl : x ++ l ∈ T)
     (h : ¬ Acc (ChildRel T) ⟨x ++ l, hxl⟩) :

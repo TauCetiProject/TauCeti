@@ -97,6 +97,14 @@ theorem compl_mem (hS : IsTuringIdeal S) {X : Set ℕ} (hX : X ∈ S) : Xᶜ ∈
 theorem compl_mem_iff (hS : IsTuringIdeal S) {X : Set ℕ} : Xᶜ ∈ S ↔ X ∈ S :=
   ⟨fun h => by simpa using hS.compl_mem h, hS.compl_mem⟩
 
+/-- A parity join belongs to a Turing ideal if and only if both summands do. -/
+@[simp]
+theorem join_mem_iff (hS : IsTuringIdeal S) {X Y : Set ℕ} :
+    X.join Y ∈ S ↔ X ∈ S ∧ Y ∈ S :=
+  ⟨fun h => ⟨hS.downward h Set.turingReducible_join_left,
+    hS.downward h Set.turingReducible_join_right⟩,
+    fun ⟨hX, hY⟩ => hS.join_mem hX hY⟩
+
 /-- Every Turing ideal contains `Set.univ`. -/
 theorem univ_mem (hS : IsTuringIdeal S) : Set.univ ∈ S :=
   Set.compl_empty ▸ hS.compl_mem hS.empty_mem

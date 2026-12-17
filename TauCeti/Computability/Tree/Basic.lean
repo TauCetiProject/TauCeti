@@ -13,15 +13,14 @@ import TauCeti.Computability.Hierarchy.Basic
 # Encodings of descriptive trees and infinite binary branches
 
 This file defines encodings of descriptive trees `T : Descriptive.tree α` into `ℕ` via
-`Encodable.encode` (`TauCeti.Computability.encodeTree`, with `encodeNatTree` for `ℕ`) and of
+`Encodable.encode` (`TauCeti.Computability.encodeTree`) and of
 infinite binary branches `f : ℕ → Bool` into `Set ℕ` (`TauCeti.Computability.pathSet`), together
 with the Turing-reducibility bridge
 `TauCeti.Computability.computableIn_iff_turingReducible_pathSet`.
 
 ## Main definitions
 
-* `TauCeti.Computability.encodeTree`, `TauCeti.Computability.encodeNatTree`: encode a descriptive
-  tree as a subset of `ℕ`.
+* `TauCeti.Computability.encodeTree`: encode a descriptive tree as a subset of `ℕ`.
 * `TauCeti.Computability.pathSet`: encode an infinite binary sequence `f : ℕ → Bool` as
   `{n | f n = true}`.
 
@@ -29,6 +28,8 @@ with the Turing-reducibility bridge
 
 * `TauCeti.Computability.mem_encodeTree`, `TauCeti.Computability.encode_mem_encodeTree_iff`,
   `TauCeti.Computability.mem_pathSet`: membership characterizations.
+* `TauCeti.Computability.encodeTree_injective`, `TauCeti.Computability.pathSet_injective`:
+  injectivity of the tree and path codings.
 * `TauCeti.Computability.computableIn_iff_turingReducible_pathSet`: `f : ℕ → Bool` is
   `P`-computable if and only if `pathSet f` is Turing reducible to `P`.
 
@@ -49,13 +50,18 @@ namespace TauCeti.Computability
 def encodeTree {α : Type*} [Encodable α] (T : Descriptive.tree α) : Set ℕ :=
   Encodable.encode '' (T : Set (List α))
 
-/-- Encode a tree `T : Descriptive.tree ℕ` as a subset of `ℕ`. -/
-abbrev encodeNatTree : Descriptive.tree ℕ → Set ℕ :=
-  encodeTree
-
 /-- Code an infinite binary branch `f : ℕ → Bool` as `{n | f n = true}`. -/
 def pathSet (f : ℕ → Bool) : Set ℕ :=
   {n | f n = true}
+
+/-- Encoding descriptive trees into `Set ℕ` is injective. -/
+theorem encodeTree_injective {α : Type*} [Encodable α] :
+    Function.Injective (encodeTree (α := α)) :=
+  (Set.image_injective.2 Encodable.encode_injective).comp SetLike.coe_injective
+
+/-- Coding infinite binary branches as subsets of `ℕ` is injective. -/
+theorem pathSet_injective : Function.Injective pathSet := fun _ _ h =>
+  funext fun n => Bool.eq_iff_iff.2 (Set.ext_iff.1 h n)
 
 /-- Membership in `encodeTree T` unfolds to image under `Encodable.encode`. -/
 theorem mem_encodeTree {α : Type*} [Encodable α] {T : Descriptive.tree α} {n : ℕ} :

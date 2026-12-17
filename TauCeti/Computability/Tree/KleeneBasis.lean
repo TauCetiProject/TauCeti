@@ -89,8 +89,10 @@ theorem exists_leftmost_isBranch_turingReducible_jump {X : Set ℕ} {T : Descrip
     ∃ f : ℕ → Bool, Descriptive.Tree.IsBranch T f ∧
       (∀ g : ℕ → Bool, Descriptive.Tree.IsBranch T g → toLex f ≤ toLex g) ∧
       TuringReducible (pathSet f).oracle X.jump.oracle := by
+  -- Decide infiniteness of residual subtrees by an `X.jump`-computable characteristic function.
   obtain ⟨ext, hext, hext_iff⟩ := isSigma_zero_iff.1
     (isDelta_two_iff_isSigma_zero_jump.1 (isPi_one_infinite_subAt hTX).delta_succ)
+  -- Build the greedy prefixes `p n` and corresponding bits `f n` by primitive recursion in `ext`.
   let p : ℕ → List Bool :=
     Nat.rec [] fun _ σ => cond (ext (σ ++ [false])) (σ ++ [false]) (σ ++ [true])
   let f : ℕ → Bool := fun n => !(ext (p n ++ [false]))
@@ -109,34 +111,18 @@ theorem exists_leftmost_isBranch_turingReducible_jump {X : Set ℕ} {T : Descrip
   have hf_comp : ComputableIn {X.jump.oracle} f :=
     Primrec.not.computableIn.comp
       (hext.comp (Primrec.list_concat.computableIn.comp (hp_comp.pair (ComputableIn.const false))))
+  -- Relate `p n` to `initialSegment f n` and apply the pure tree branch/minimality lemmas.
   have hstep_eq (n : ℕ) : p (n + 1) = p n ++ [f n] := by
     dsimp [p, f]; cases ext (p n ++ [false]) <;> rfl
-  have hinf : ∀ n, (Descriptive.Tree.subAt T (p n) : Set (List Bool)).Infinite := by
-    intro n
-    induction n with
-    | zero => simpa [p, Descriptive.Tree.subAt_nil] using hT
-    | succ n ih =>
-      rw [hstep_eq]
-      cases h0 : ext (p n ++ [false])
-      · obtain ⟨b, hb⟩ :=
-          (Descriptive.Tree.isFinitelyBranching_of_finite T).exists_infinite_subAt_concat ih
-        cases b
-        · exact absurd hb (by rw [← hext_iff, h0]; simp)
-        · simpa [f, h0] using hb
-      · simpa [f, h0] using (hext_iff _).1 h0
-  refine ⟨f, Descriptive.Tree.isBranch_of_step rfl hstep_eq
-    fun n => Descriptive.Tree.subAt_nonempty_iff.1 (hinf n).nonempty,
-    fun g hg => le_of_not_gt fun hlt => ?_,
+  have hf_false (n : ℕ) : f n = false ↔
+      (Descriptive.Tree.subAt T (Descriptive.Tree.initialSegment f n ++ [false]) :
+        Set (List Bool)).Infinite := by
+    rw [← Descriptive.Tree.initialSegment_eq_of_step rfl hstep_eq n, ← hext_iff]
+    simp [f]
+  refine ⟨f, Descriptive.Tree.isBranch_of_eq_false_iff_infinite_subAt hT hf_false, fun g hg =>
+    Descriptive.Tree.toLex_le_of_not_infinite_subAt hg fun n a ha hinf => ?_,
     computableIn_iff_turingReducible_pathSet.1 hf_comp⟩
-  obtain ⟨n, hagree, hn⟩ := (hlt : Pi.Lex (· < ·) (· < ·) g f)
-  simp only [Pi.toLex_apply] at hagree hn
-  obtain ⟨hgn, hfn⟩ := Bool.lt_iff.1 hn
-  have hseg : Descriptive.Tree.initialSegment g (n + 1) = p n ++ [false] := by
-    rw [Descriptive.Tree.initialSegment_succ,
-      Descriptive.Tree.initialSegment_eq_initialSegment_iff.2 hagree,
-      ← Descriptive.Tree.initialSegment_eq_of_step rfl hstep_eq n, hgn]
-  have hext_false : ext (p n ++ [false]) = true :=
-    (hext_iff _).2 (hseg ▸ hg.infinite_subAt_initialSegment (n + 1))
-  simp [f, hext_false] at hfn
+  obtain ⟨rfl, hfn⟩ := Bool.lt_iff.1 ha
+  exact absurd ((hf_false n).2 hinf) (by simp [hfn])
 
 end TauCeti.Computability

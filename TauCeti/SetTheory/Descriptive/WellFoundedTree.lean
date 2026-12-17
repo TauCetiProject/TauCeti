@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.PiLex
 public import TauCeti.SetTheory.Descriptive.Tree
 
 /-!
@@ -35,11 +36,11 @@ of the body of a tree on `Bool × ℕ`.
 * `Descriptive.Tree.isWellFounded_iff_body_eq_empty` and
   `Descriptive.Tree.wellFounded_strictExt_iff`: a tree is well-founded iff its body is empty iff
   strict extension is well-founded on its nodes.
-* `Descriptive.Tree.subAt_nonempty_iff`, `Descriptive.Tree.initialSegment_eq_of_step`,
-  `Descriptive.Tree.isBranch_of_step`, `Descriptive.Tree.IsBranch.infinite_subAt_initialSegment`,
-  `Descriptive.Tree.infinite_top`, and `Descriptive.Tree.isBranch_top`: residual-subtree
-  nonemptiness, step-sequence branch construction, infinite residual subtrees along a branch, and
-  the full tree.
+* `Descriptive.Tree.initialSegment_eq_of_step`,
+  `Descriptive.Tree.IsBranch.infinite_subAt_initialSegment`,
+  `Descriptive.Tree.toLex_le_of_not_infinite_subAt`, and `Descriptive.Tree.isBranch_top`:
+  step-sequence initial segments, infinite residual subtrees along a branch, lexicographic
+  minimality, and the full tree.
 * `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
   closed, and the body of the tree of initial segments of a set is its closure.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
@@ -200,11 +201,6 @@ theorem wellFounded_strictExt_iff (T : tree A) : WellFounded (StrictExt T) ↔ b
       simpa [c] using congrArg List.length h⟩
   exact (wellFounded_iff_isEmpty_descending_chain.mp hwf).false ⟨c, hstep⟩
 
-/-- A residual subtree `Tree.subAt T σ` is nonempty if and only if `σ ∈ T`. -/
-theorem subAt_nonempty_iff {σ : List A} : (Tree.subAt T σ : Set (List A)).Nonempty ↔ σ ∈ T :=
-  ⟨fun ⟨_, hτ⟩ => mem_of_append ((Tree.mem_subAt T σ _).1 hτ),
-    fun hσ => ⟨[], (Tree.mem_subAt T σ []).2 (by simpa using hσ)⟩⟩
-
 /-- A sequence of prefixes built iteratively from `[]` by appending `f n` at step `n` equals
 `initialSegment f n`. -/
 theorem initialSegment_eq_of_step {f : ℕ → A} {p : ℕ → List A} (hp0 : p 0 = [])
@@ -213,13 +209,6 @@ theorem initialSegment_eq_of_step {f : ℕ → A} {p : ℕ → List A} (hp0 : p 
   induction n with
   | zero => simp [hp0]
   | succ n ih => rw [hp_succ, ih, initialSegment_succ]
-
-/-- If `p 0 = []`, `p (n + 1) = p n ++ [f n]`, and every `p n` belongs to `T`, then `f` is a
-branch of `T`. -/
-theorem isBranch_of_step {f : ℕ → A} {p : ℕ → List A} (hp0 : p 0 = [])
-    (hp_succ : ∀ n, p (n + 1) = p n ++ [f n]) (hmem : ∀ n, p n ∈ T) :
-    IsBranch T f :=
-  isBranch_iff.2 fun n => initialSegment_eq_of_step hp0 hp_succ n ▸ hmem n
 
 /-- Along an infinite branch `g` of `T`, every initial segment `initialSegment g n` has an infinite
 residual subtree `Tree.subAt T (initialSegment g n)`. -/
@@ -235,9 +224,18 @@ theorem IsBranch.infinite_subAt_initialSegment {g : ℕ → A} (hg : IsBranch T 
     rw [SetLike.mem_coe, Tree.mem_subAt]
     exact hsplit ▸ isBranch_iff.1 hg (n + k)
 
-/-- Over a nonempty alphabet, `(⊤ : tree A)` is infinite. -/
-theorem infinite_top [Nonempty A] : ((⊤ : tree A) : Set (List A)).Infinite :=
-  Set.infinite_univ
+/-- If at every step `n` no symbol `a < f n` extends `initialSegment f n` to an infinite residual
+subtree of `T`, then `f` is lexicographically least among all infinite branches of `T`. -/
+theorem toLex_le_of_not_infinite_subAt [LinearOrder A] {f g : ℕ → A} (hg : IsBranch T g)
+    (hmin : ∀ n a, a < f n →
+      ¬ (Tree.subAt T (initialSegment f n ++ [a]) : Set (List A)).Infinite) :
+    toLex f ≤ toLex g := by
+  refine le_of_not_gt fun hlt => ?_
+  obtain ⟨n, hagree, hn⟩ := (hlt : Pi.Lex (· < ·) (· < ·) g f)
+  simp only [Pi.toLex_apply] at hagree hn
+  have hseg : initialSegment g (n + 1) = initialSegment f n ++ [g n] := by
+    rw [initialSegment_succ, initialSegment_eq_initialSegment_iff.2 hagree]
+  exact hmin n (g n) hn (hseg ▸ hg.infinite_subAt_initialSegment (n + 1))
 
 /-- Every sequence is a branch of `(⊤ : tree A)`. -/
 @[simp]
