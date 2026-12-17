@@ -552,6 +552,13 @@ def baseChangeTrivialEquiv {O G A : Type*} [CommSemiring O] [Monoid G]
     ext
     simp [Representation.baseChange_apply, Representation.trivial_apply]
 
+/-- The linear equivalence underlying the base change of the trivial representation is
+`TensorProduct.AlgebraTensorModule.rid`. -/
+theorem baseChangeTrivialEquiv_toLinearEquiv {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] :
+    (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).toLinearEquiv =
+      TensorProduct.AlgebraTensorModule.rid O A A := by rfl
+
 /-- The base change of the trivial representation sends a pure tensor `a ⊗ₜ o` to
 `a * algebraMap O A o`. -/
 @[simp]
@@ -559,10 +566,9 @@ theorem baseChangeTrivialEquiv_tmul {O G A : Type*} [CommSemiring O] [Monoid G]
     [CommSemiring A] [Algebra O A] (a : A) (o : O) :
     baseChangeTrivialEquiv (O := O) (G := G) (A := A) (a ⊗ₜ[O] o) =
       a * algebraMap O A o := by
-  have h : (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).toLinearEquiv =
-      TensorProduct.AlgebraTensorModule.rid O A A := rfl
   rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
-    h, TensorProduct.AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_comm]
+    baseChangeTrivialEquiv_toLinearEquiv, TensorProduct.AlgebraTensorModule.rid_tmul,
+    Algebra.smul_def, mul_comm]
 
 /-- The inverse of the base change of the trivial representation sends `a` to
 `a ⊗ₜ 1`. -/
@@ -570,9 +576,8 @@ theorem baseChangeTrivialEquiv_tmul {O G A : Type*} [CommSemiring O] [Monoid G]
 theorem baseChangeTrivialEquiv_symm_apply {O G A : Type*} [CommSemiring O] [Monoid G]
     [CommSemiring A] [Algebra O A] (a : A) :
     (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).symm a = a ⊗ₜ[O] (1 : O) := by
-  have h : (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).toLinearEquiv =
-      TensorProduct.AlgebraTensorModule.rid O A A := rfl
-  rw [← Representation.Equiv.coe_symm, h, TensorProduct.AlgebraTensorModule.rid_symm_apply]
+  rw [← Representation.Equiv.coe_symm, baseChangeTrivialEquiv_toLinearEquiv,
+    TensorProduct.AlgebraTensorModule.rid_symm_apply]
 
 end TauCeti
 

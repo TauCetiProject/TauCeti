@@ -35,8 +35,8 @@ Consequently the decomposition rows span: for pairwise non-isomorphic simple `k[
 
 * `TauCeti.one_mem_indClassesK0_isElementary_of_isPrimitiveRoot`: Brauer's induction theorem
   at the level of `G₀(K[G])`: the unit is induced from elementary subgroups.
-* `TauCeti.decompositionMap_surjective_of_isElementary`: surjectivity of the decomposition
-  map for an elementary group, at the residue prime.
+* `TauCeti.decompositionMap_surjective_of_isNilpotent`: surjectivity of the decomposition
+  map for a nilpotent group, at the residue prime.
 * `TauCeti.decompositionMap_surjective_of_charZero_residueField`: surjectivity of the
   decomposition map when the residue field has characteristic zero.
 * `TauCeti.decompositionMap_surjective`: surjectivity of the decomposition map for a general
@@ -70,9 +70,9 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 characteristic zero containing a primitive `n`-th root of unity, where the exponent of the
 finite group `G` divides `n`. Then the unit of `G₀(K[G])` is an integral combination of
 classes induced from elementary subgroups: `(1 : G₀(K[G]))` lies in
-`TauCeti.indClassesK0 K G (fun E ↦ IsElementary E)`. The character-level identity is
-transported along `TauCeti.repRingToGroupAlgebraK0`, which commutes with induction
-(`TauCeti.repRingToGroupAlgebraK0_repRingInd`). -/
+`TauCeti.indClassesK0 K G (fun E ↦ IsElementary E)`. The representation-ring form of
+Brauer's theorem (`TauCeti.one_mem_iSup_repRingInd_range_of_isPrimitiveRoot`) is
+transported along `TauCeti.repRingToGroupAlgebraK0`, which commutes with induction. -/
 theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
     (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
     (1 : ExactK0 (finiteModulesExactStructure K[G])) ∈
@@ -95,17 +95,16 @@ section SurjectiveCases
 
 variable [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
 
-/-- **Surjectivity of the decomposition map for an elementary group.** Let `O` be a complete
+/-- **Surjectivity of the decomposition map for a nilpotent group.** Let `O` be a complete
 discrete valuation ring with fraction field `K` of characteristic zero and residue field of
-characteristic `p`, and let `E` be a finite elementary group. Then the decomposition map
-`d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: an elementary group is nilpotent
-(`TauCeti.IsElementary.isNilpotent`), so its Sylow `p`-subgroup is normal, with index prime
-to `p`, and `TauCeti.decompositionMap_surjective_of_isPGroup` applies. -/
-theorem decompositionMap_surjective_of_isElementary {p : ℕ} [Fact p.Prime]
+characteristic `p`, and let `E` be a finite nilpotent group. Then the decomposition map
+`d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: a nilpotent group has a normal Sylow
+`p`-subgroup, with index prime to `p`, and
+`TauCeti.decompositionMap_surjective_of_isPGroup` applies. -/
+theorem decompositionMap_surjective_of_isNilpotent {p : ℕ} [Fact p.Prime]
     [CharP (IsLocalRing.ResidueField O) p] {E : Type u} [Group E] [Finite E]
-    (hE : IsElementary E) :
+    [Group.IsNilpotent E] :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
-  have : Group.IsNilpotent E := hE.isNilpotent
   let P : Sylow p E := Classical.arbitrary _
   have hquot : ¬ p ∣ Nat.card (E ⧸ (P : Subgroup E)) := by
     rw [← Subgroup.index_eq_card]
@@ -192,7 +191,8 @@ private theorem decompositionMap_surjective_of_charP {p : ℕ} [Fact p.Prime]
   have hrange : (decompositionMap (O := O) (K := K) (G := G)).range = ⊤ := by
     rw [eq_top_iff, ← htop]
     exact (indClassesK0_le_iff _).2 fun E hE w ↦ by
-      obtain ⟨x, hx⟩ := decompositionMap_surjective_of_isElementary (O := O) (K := K) hE w
+      have := hE.isNilpotent
+      obtain ⟨x, hx⟩ := decompositionMap_surjective_of_isNilpotent (O := O) (K := K) w
       exact ⟨indK0 K E x, by rw [decompositionMap_indK0, hx]⟩
   exact AddMonoidHom.range_eq_top.mp hrange
 
@@ -326,14 +326,9 @@ private theorem pi_single_mem_span_of_mem_span_reductionK0
       (ι → ℤ) :=
     LinearMap.pi fun i ↦
       (jordanHolderCoordinate (IsLocalRing.ResidueField O)[G] (S i)).toIntLinearMap
-  -- By the definition of `LinearMap.pi` and of `AddMonoidHom.toIntLinearMap`, applying
-  -- `Ψ` to a class and then evaluating at `i` is definitionally the `i`-th
-  -- Jordan–Hölder coordinate of that class; the two `show … from rfl` steps in `hΨj`
-  -- and `hΨc` record exactly this definitional unfolding, nothing more.
   have hΨj : Ψ (exactK0OfFamily S j) = Pi.single j 1 := by
     funext i
-    rw [show Ψ (exactK0OfFamily S j) i =
-        jordanHolderCoordinate (IsLocalRing.ResidueField O)[G] (S i) (exactK0OfFamily S j) from rfl,
+    rw [LinearMap.pi_apply, AddMonoidHom.coe_toIntLinearMap,
       jordanHolderCoordinate_exactK0OfFamily S hSnoniso i j, Pi.single_apply]
     by_cases h : j = i
     · subst h; simp
@@ -345,9 +340,7 @@ private theorem pi_single_mem_span_of_mem_span_reductionK0
         (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule (S i) : ℤ) := by
     intro c
     funext i
-    rw [show Ψ (reductionK0 (IsLocalRing.ResidueField O) (ρ c)) i =
-        jordanHolderCoordinate (IsLocalRing.ResidueField O)[G] (S i)
-          (reductionK0 (IsLocalRing.ResidueField O) (ρ c)) from rfl,
+    rw [LinearMap.pi_apply, AddMonoidHom.coe_toIntLinearMap,
       reductionK0_def, jordanHolderCoordinate_of]
   have hgen : Set.MapsTo Ψ (Set.range fun c ↦ reductionK0 (IsLocalRing.ResidueField O) (ρ c))
       (Set.range fun c i => (TauCeti.jordanHolderMultiplicity
