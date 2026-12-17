@@ -110,11 +110,12 @@ private theorem familyAnnulus_one_mem (hε : 0 ≤ ε) (d : I) (χ : C(P × TopC
     (hχ : ∀ p w, f (χ (p, w)) ≤ c - ε * ‖w.down.val‖ ^ 2) (x : P × TopCat.diskBoundary.{u} k) :
     familyAnnulus hε d χ hχ (1, x) ∈ {x | f x.val ≤ c - ε} := by
   refine (hχ _ _).trans_eq ?_
-  rw [TopCat.norm_annulusPoint, Icc.coe_one, mul_one, add_sub_cancel, one_pow, mul_one]
+  rw [TopCat.norm_annulusPoint, Icc.coe_one]
+  ring
 
 /-- Restrict the small-disc homotopy to the spheres of radius `d`. Its endpoints are
 the inner circles of the two annuli, including when the radius is zero. -/
-private def innerSphereHomotopy (hε : 0 ≤ ε)
+private theorem exists_innerSphereHomotopy (hε : 0 ≤ ε)
     {χ₀ χ₁ : C(P × TopCat.disk.{u} k, M)}
     (hχ₀ : ∀ p w, f (χ₀ (p, w)) ≤ c - ε * ‖w.down.val‖ ^ 2)
     (hχ₁ : ∀ p w, f (χ₁ (p, w)) ≤ c - ε * ‖w.down.val‖ ^ 2) {d : I}
@@ -125,26 +126,27 @@ private def innerSphereHomotopy (hε : 0 ≤ ε)
       G (1, p, ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) = χ₀ (p, w))
     (hGd : ∀ t p (w : closedBall (0 : EuclideanSpace ℝ (Fin k)) d),
       ‖(w : EuclideanSpace ℝ (Fin k))‖ = d → f (G (t, p, w)) ≤ c - ε * (d : ℝ) ^ 2) :
-    (⟨fun x ↦ familyAnnulus hε d χ₁ hχ₁ (0, x), by fun_prop⟩ :
-      C(P × TopCat.diskBoundary.{u} k, _)).Homotopy
-      ⟨fun x ↦ familyAnnulus hε d χ₀ hχ₀ (0, x), by fun_prop⟩ := by
+    ∃ K : (⟨fun x ↦ familyAnnulus hε d χ₁ hχ₁ (0, x), by fun_prop⟩ :
+        C(P × TopCat.diskBoundary.{u} k, _)).Homotopy
+        ⟨fun x ↦ familyAnnulus hε d χ₀ hχ₀ (0, x), by fun_prop⟩,
+      ∀ t p θ, (K (t, p, θ) : M) = G (t, p,
+        ⟨(d : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 θ⟩) := by
   have endpoint (t : I) (χ : C(P × TopCat.disk.{u} k, M))
       (hG : ∀ p (w : TopCat.disk.{u} k) (hw : ‖w.down.val‖ ≤ d),
         G (t, p, ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) = χ (p, w))
       (p : P) (θ : TopCat.diskBoundary.{u} k) :
       G (t, p, ⟨(d : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 θ⟩) =
         χ (p, TopCat.annulusPoint d.property.1 d.property.2 0 θ) := by
-    rw [← hG p _ (by rw [TopCat.norm_annulusPoint, Icc.coe_zero, mul_zero, add_zero])]
-    refine congrArg (fun v ↦ G (t, p, v)) (Subtype.ext ?_)
-    rw [TopCat.coe_annulusPoint, Icc.coe_zero, mul_zero, add_zero]
+    rw [← hG p _ (by rw [TopCat.norm_annulusPoint]; simp)]
+    exact congrArg (fun v ↦ G (t, p, v)) (Subtype.ext (by simp))
   exact
-    { toFun y := ⟨G (y.1, y.2.1,
-          ⟨(d : ℝ) • y.2.2.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 y.2.2⟩),
-        hGd _ _ _ (by rw [norm_smul, mem_sphere_zero_iff_norm.1 y.2.2.down.property,
-          Real.norm_of_nonneg d.property.1, mul_one])⟩
-      continuous_toFun := by fun_prop
-      map_zero_left x := Subtype.ext (endpoint 0 χ₁ hG₀ x.1 x.2)
-      map_one_left x := Subtype.ext (endpoint 1 χ₀ hG₁ x.1 x.2) }
+    ⟨{ toFun y := ⟨G (y.1, y.2.1,
+           ⟨(d : ℝ) • y.2.2.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 y.2.2⟩),
+         hGd _ _ _ (by rw [norm_smul, mem_sphere_zero_iff_norm.1 y.2.2.down.property,
+           Real.norm_of_nonneg d.property.1, mul_one])⟩
+       continuous_toFun := by fun_prop
+       map_zero_left x := Subtype.ext (endpoint 0 χ₁ hG₀ x.1 x.2)
+       map_one_left x := Subtype.ext (endpoint 1 χ₀ hG₁ x.1 x.2) }, fun _ _ _ ↦ rfl⟩
 
 /-- At either end of the homotopy, gluing the restricted family to its own annulus
 recovers the original family. -/
@@ -263,12 +265,12 @@ theorem exists_homotopy_morseCharacteristicFamily_of_innerDisc_of_homotopyRel (h
     let z : closedBall (0 : EuclideanSpace ℝ (Fin k)) d :=
       ⟨(diskCenter.{u} k).down.val, mem_closedBall_zero_iff.2 hz.le⟩
     have hlevel : c - ε * (d : ℝ) ^ 2 ∈ Icc c (c + ε) := by
-      rw [← hd, sq, mul_zero, mul_zero, sub_zero]
+      rw [← hd, show c - ε * (0 : ℝ) ^ 2 = c by ring]
       exact left_mem_Icc.mpr (le_add_of_nonneg_right hε)
     exact exists_homotopy_of_centers hlevel hχ₀ hχ₁ R hr
       ⟨fun q ↦ ⟨G (q.1, q.2, z), hGd _ _ z hz⟩, by fun_prop⟩
       (fun p ↦ hG₀ p _ hz.le) (fun p ↦ hG₁ p _ hz.le)
-  let Kc := innerSphereHomotopy hε hχ₀ hχ₁ G hG₀ hG₁ hGd
+  obtain ⟨Kc, hKc⟩ := exists_innerSphereHomotopy hε hχ₀ hχ₁ G hG₀ hG₁ hGd
   obtain ⟨H, hH1, hH0⟩ := R.exists_annulus_homotopy hr (familyAnnulus_one_mem hε d χ₁ hχ₁)
     (familyAnnulus_one_mem hε d χ₀ hχ₀) Kc
   -- The disc piece is `G` at the time at which `H` runs it on the inner circles.
@@ -283,8 +285,8 @@ theorem exists_homotopy_morseCharacteristicFamily_of_innerDisc_of_homotopyRel (h
     ⟨fun q ↦ H (q.1.1, q.2.1, q.1.2, q.2.2), by fun_prop⟩
   have hAB (q : I × P) (θ : TopCat.diskBoundary.{u} k) :
       B (q, 0, θ) =
-        A (q, ⟨(d : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 θ⟩) :=
-    congrArg Subtype.val (hH0 q.1 (q.2, θ))
+        A (q, ⟨(d : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 θ⟩) := by
+    simp only [B, A, τ, ContinuousMap.coe_mk, hH0, hKc]
   refine ⟨{ toFun x := TopCat.discGlue hd' A B hAB ((x.1, x.2.1), x.2.2)
             continuous_toFun := by fun_prop
             map_zero_left := discGlue_familyAnnulus hε hd' A B hAB 0 χ₁ hχ₁
