@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.Homeomorph.Action
 
 /-!
 # Implicit atlases
@@ -378,7 +379,7 @@ theorem zeroSetAct_mem_preimage_regLocus_iff {I J : Finset A} (h : I ⊆ J) (g :
   -- The inverse direction is the action of `g⁻¹`, which sends `g x` back to `x`.
   refine ⟨fun hx ↦ 𝒜.footprintMap_zeroSetAct_mem_regLocus h g⁻¹ ?_ hx,
     𝒜.footprintMap_zeroSetAct_mem_regLocus h g rfl⟩
-  rw [map_inv, Homeomorph.inv_apply, Homeomorph.symm_apply_apply]
+  exact Homeomorph.map_inv_apply_eq rfl
 
 /-- If `g ∈ Γ_J` fixes a point `x` of `Z_IJ`, then its restriction `g|_I ∈ Γ_I` fixes
 `ψ_IJ x`. -/
@@ -387,12 +388,6 @@ theorem act_footprintMap_eq_of_act_eq {I J : Finset A} (h : I ⊆ J) {g : (α : 
     act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h x :=
   (𝒜.footprintMap_act h g x (hg.symm ▸ x.property)).symm.trans
     (congrArg (𝒜.footprintMap h) (Subtype.ext hg))
-
-/-- If `g x = y`, then `x` is the only point of `Z_IJ` that `g` sends to `y`. -/
-theorem zeroSetAct_preimage_singleton_subset (I : Finset A) {J : Finset A} (g : (α : J) → Γ α)
-    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hxy : 𝒜.zeroSetAct I g x = y) :
-    ⇑(𝒜.zeroSetAct I g).toContinuousMap ⁻¹' {y} ⊆ {x} :=
-  fun _ hz ↦ (𝒜.zeroSetAct I g).injective ((mem_singleton_iff.1 hz).trans hxy.symm)
 
 /-- If `g x = y` in `Z_IJ`, then `ψ_IJ x` is the only point of `X_I` that the restriction `g|_I`
 sends to `ψ_IJ y`. -/

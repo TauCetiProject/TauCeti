@@ -90,7 +90,7 @@ private theorem typeDWeightEquiv_spinWeight_eq_dualBasis
   rw [Module.Basis.dualBasis_apply]
   simp only [Module.Basis.repr_self, Finsupp.single_apply]
   rw [hcartan, typeDWeightEquiv_spinWeight_apply_cartanGenerator hn, hs, Pi.single_apply]
-  simp
+  simp [eq_comm]
 
 /-- The all-coordinate spin weight is the dual Cartan basis vector at the fork node `0`. -/
 theorem typeDWeightEquiv_spinWeight_univ (hn : 4 ≤ n) :

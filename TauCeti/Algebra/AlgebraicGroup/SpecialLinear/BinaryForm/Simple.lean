@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.RootSubgroup.BinaryForm
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.AbsolutelySimple
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
@@ -32,10 +34,11 @@ coordinate ring, is isomorphic to `L(d)` for a unique natural number `d`
 the simple representations of the split group `SL₂` by their highest weights: the dominant
 weights of `SL₂` are the natural numbers. Every endomorphism of a simple representation is a
 scalar, without assuming `k` algebraically closed (`exists_eq_smul_id_of_isSimpleOrder`), so the
-simple representations are absolutely simple. With the dimension of the socle it gives Steinberg's
-formula `dim L = ∏ⱼ (dⱼ + 1)` in characteristic `p`, a product over the base-`p` digits of some
-`d` (`exists_finrank_eq_prod_digits_of_isSimpleOrder`), and in characteristic zero it identifies
-every simple representation with the binary forms of some degree
+simple representations are absolutely simple: they stay simple after every extension of the base
+field (`isSimpleOrder_baseChange`). With the dimension of the socle the classification gives
+Steinberg's formula `dim L = ∏ⱼ (dⱼ + 1)` in characteristic `p`, a product over the base-`p`
+digits of some `d` (`exists_finrank_eq_prod_digits_of_isSimpleOrder`), and in characteristic zero
+it identifies every simple representation with the binary forms of some degree
 (`exists_hom_binaryForms_bijective_of_isSimpleOrder_of_charZero`).
 
 ## The argument
@@ -75,6 +78,8 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 * `existsUnique_hom_binaryFormsSocle_bijective_of_isSimpleOrder`: the classification.
 * `exists_eq_smul_id_of_isSimpleOrder`: every endomorphism of a simple representation is a
   scalar, over every field.
+* `isSimpleOrder_baseChange`: the base change of a simple representation to a field extension is
+  simple.
 * `exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder`,
   `exists_finrank_eq_card_filter_choose_ne_zero_of_isSimpleOrder` and
   `exists_finrank_eq_prod_digits_of_isSimpleOrder`: the dimensions of the simple
@@ -320,6 +325,15 @@ theorem exists_eq_smul_id_of_isSimpleOrder
   rw [Comodule.Hom.comp_apply, Comodule.Hom.comp_apply, Comodule.Hom.inverse_apply_apply,
     Comodule.Hom.smul_apply, Comodule.Hom.id_apply] at h
   rw [h, Comodule.Hom.smul_apply, Comodule.Hom.id_apply, map_smul]
+
+/-- **The simple representations of `SL₂` are absolutely simple.** If `L` is a simple
+representation of `SL₂` over a field `k`, then `K ⊗[k] L` is a simple representation of the base
+change of `SL₂` to `K`, for every field extension `K` of `k`. -/
+theorem isSimpleOrder_baseChange (K : Type*) [Field K] [Algebra k K] :
+    letI := Comodule.baseChange (R := k) (H := coordinateHopfAlgebra k 2) (M := L) K
+    IsSimpleOrder (Subcomodule K (K ⊗[k] coordinateHopfAlgebra k 2) (K ⊗[k] L)) :=
+  Comodule.isSimpleOrder_baseChange_of_forall_exists_eq_smul_id K
+    exists_eq_smul_id_of_isSimpleOrder
 
 /-- A simple representation of `SL₂` has the dimension of the socle of the binary forms of some
 degree `d`, to which it is isomorphic. -/
