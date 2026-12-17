@@ -7,10 +7,14 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
+public import TauCeti.LinearAlgebra.Matrix.SiegelTransvection
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.AddChar.Star
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Data.Sum.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.SiegelTransvection
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # Maps that survive unipotent twists of a graded space
@@ -37,8 +41,13 @@ vector `v` and index `k` meeting the grade support conditions
 
 ## Main results
 
-* `TauCeti.SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq`: equality of
-  `(T† * T) *ᵥ v` and `(w† * w) *ᵥ v` at coordinate `k` under support conditions.
+* `Matrix.map_invOf_two_mul_trace_formAdjoint_mul_siegelTransvection`: for invertible `2`,
+  Hermitian `J` with unit `det J`, Hermitian `J'`, skew-adjoint `j`, and `star`-invariant `ψ`,
+  evaluates `ψ (⅟2 * j * tr (y† * (y * S(v, -x, -⅟2 * ⟨x, J x⟩))))` as
+  `ψ (j * ⟨x, yᴴ J' y v⟩)`.
+* `TauCeti.SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq`: for a `star`-invariant
+  primitive additive character `ψ`, equality of `(T† * T) *ᵥ v` and `(w† * w) *ᵥ v` at coordinate
+  `k` under support conditions.
 
 ## Provenance
 
@@ -51,6 +60,40 @@ from adelic matrices over a CM field with `stdAddChar` to any commutative star-r
 -/
 
 public section
+
+namespace Matrix
+
+/-- For Hermitian `J` (invertible) and `J'`, skew-adjoint `j`, and the Eichler map
+`u = S(v, -x, -⅟2 * ⟨x, J x⟩)`, a `star`-invariant additive character `ψ` evaluates
+`⅟2 * j * tr (y† * (y * u))` to `ψ (j * ⟨x, yᴴ J' y v⟩)`. -/
+theorem map_invOf_two_mul_trace_formAdjoint_mul_siegelTransvection {R M n m : Type*}
+    [CommRing R] [StarRing R] [Invertible (2 : R)] [Monoid M]
+    [Fintype n] [DecidableEq n] [Fintype m]
+    {J : Matrix n n R} {J' : Matrix m m R} (hJ : J.IsHermitian) (hJu : IsUnit J.det)
+    (hJ' : J'.IsHermitian) {j : R} (hjs : star j = -j) {ψ : AddChar R M}
+    (hψ_star : ∀ z, ψ (star z) = ψ z) (y : Matrix m n R) (v x : n → R) :
+    ψ (⅟2 * j * (formAdjoint J J' y *
+        (y * J.siegelTransvection (starRingEnd R) 1 v (-x)
+          (-(⅟2 * (star x ⬝ᵥ J *ᵥ x))))).trace) =
+      ψ (j * (star x ⬝ᵥ (yᴴ * J' * y) *ᵥ v)) := by
+  refine AddChar.map_eq_of_add_star_eq R ψ hψ_star ?_
+  set H : Matrix n n R := yᴴ * J' * y with hH_def
+  have hH : H.IsHermitian := Matrix.isHermitian_conjTranspose_mul_mul y hJ'
+  have hstar2 : star (⅟2 : R) = ⅟2 := by simpa using star_invOf (2 : R)
+  have hJA : J * (formAdjoint J J' y * y) = H := by
+    rw [← Matrix.mul_assoc, mul_formAdjoint hJu, hH_def]
+  have h_star_tr : star (formAdjoint J J' y * y).trace = (formAdjoint J J' y * y).trace := by
+    rw [formAdjoint_def, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc yᴴ, ← hH_def,
+      hH.star_trace_mul J⁻¹, hJ.inv.eq]
+  rw [← Matrix.mul_assoc, trace_mul_siegelTransvection, hJA]
+  simp only [TauCeti.starRingEnd_comp_eq_star, star_neg, neg_dotProduct, mulVec_add, mulVec_neg,
+    mulVec_smul, dotProduct_add, dotProduct_neg, dotProduct_smul, smul_eq_mul, one_mul,
+    star_mul', star_add, star_sub, star_neg, hstar2, hjs, h_star_tr,
+    hH.star_dotProduct_mulVec_comm, hJ.star_dotProduct_mulVec_comm]
+  linear_combination (star x ⬝ᵥ H *ᵥ v - star v ⬝ᵥ H *ᵥ x) * j *
+    invOf_two_add_invOf_two (R := R)
+
+end Matrix
 
 open Matrix
 
