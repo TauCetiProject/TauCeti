@@ -76,32 +76,6 @@ variable {E V P G H H' M X : Type*}
   {f : SmoothEmbedding I I' n M X} {hn : n ≠ 0}
   {j : SmoothAlmostComplexStructure I M} {J : SmoothAlmostComplexStructure I' X}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [I.Boundaryless] [I'.Boundaryless]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
-/-- Near `x`, the variation `∂ₜ F t y` at `t = 0` of a family `F` with `F 0 = g`, jointly `C²` at
-`(0, x)`, is the tangent vector at `g y` whose coordinates in the tangent trivialization at `g x`
-are the `t`-derivative of the family read in the chart at `g x`. -/
-private theorem eventually_trivializationAt_symm_fderiv_eq_mfderiv {F : ℝ → M → X} {g : M → X}
-    (hg : F 0 = g) {x : M}
-    (hF : ContMDiffAt (𝓘(ℝ, ℝ).prod I) I' 2 (Function.uncurry F) (0, x)) :
-    ∀ᶠ y in 𝓝 x, (trivializationAt V (TangentSpace I') (g x)).symm (g y)
-      (fderiv ℝ (fun t ↦ extChartAt I' (g x) (F t y)) 0 1) =
-      mfderiv 𝓘(ℝ, ℝ) I' (fun t ↦ F t y) 0 (1 : ℝ) := by
-  have hFy : ∀ᶠ y in 𝓝 x, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I' 2 (Function.uncurry F) (0, y) :=
-    (continuous_const.prodMk continuous_id).continuousAt.eventually
-      ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hF)
-  have hgc : ContinuousAt g x := by
-    rw [← hg]
-    exact ContinuousAt.comp (g := Function.uncurry F) (f := fun y : M ↦ ((0 : ℝ), y))
-      hF.continuousAt (continuous_const.prodMk continuous_id).continuousAt
-  filter_upwards [hFy, hgc.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I') (g x))]
-    with y hy hys
-  have hγ : ContinuousAt (fun t ↦ F t y) 0 :=
-    ContinuousAt.comp (g := Function.uncurry F) (f := fun t : ℝ ↦ (t, y)) hy.continuousAt
-      (continuous_id.prodMk continuous_const).continuousAt
-  exact hγ.trivializationAt_symm_fderiv_extChartAt_comp_apply (congrFun hg y) hys (1 : ℝ)
-
 /-- **Variations through pseudoholomorphic maps lie in the kernel of the normal operator.** Let
 `f` be a `C²` embedding, pseudoholomorphic near `x`, and let `F t` be maps `M → X` with
 `F 0 = f`, jointly `C²` in `(t, y)` at `(0, x)`, and pseudoholomorphic at `x` for `t` near `0`.
@@ -168,7 +142,8 @@ theorem normalCauchyRiemannOperator_eq_zero_of_variation (h2 : 2 ≤ n)
         (fderiv ℝ (fun t ↦ u t z) 0 1)) =
       (f.normalComplexStructure hn J hdim hJ).fiberEquiv (φ.symm z) (ν (φ.symm z)) := by
     filter_upwards [extChartAt_preimage_mem_nhds hνF, extChartAt_preimage_mem_nhds
-      (eventually_trivializationAt_symm_fderiv_eq_mfderiv hF₀ hF)] with z hzν hzv
+      ((hF.of_le one_le_two).eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
+        hF₀ 1)] with z hzν hzv
     rw [hzν]
     exact congrArg _ hzv
   refine ContinuousLinearMap.ext fun v ↦ ?_
