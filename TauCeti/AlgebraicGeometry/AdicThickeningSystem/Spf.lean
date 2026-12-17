@@ -337,7 +337,6 @@ theorem isAdicHom_spfMap_iff {I : Ideal R} {J : Ideal S} (φ : R →+* S) (hφ :
     IsAdicHom (spfMap φ hφ) ↔ ∀ n, (I ^ (n + 1)).map φ ⊔ J ^ (n + 2) = J ^ (n + 1) := by
   rw [isAdicHom_iff_ker_comap]
   refine forall_congr' fun n ↦ ?_
-  let S₂ := CommRingCat.of (S ⧸ J ^ (n + 2))
   let mkR := Ideal.Quotient.mk (I ^ (n + 2))
   let mkS := Ideal.Quotient.mk (J ^ (n + 2))
   let φ₂ := Ideal.quotientMap (J ^ (n + 2)) φ
@@ -347,17 +346,9 @@ theorem isAdicHom_spfMap_iff {I : Ideal R} {J : Ideal S} (φ : R →+* S) (hφ :
   dsimp only [spfMap, spf]
   rw [Scheme.Hom.ker_Spec_map, Scheme.Hom.ker_Spec_map,
     CommRingCat.hom_ofHom, CommRingCat.hom_ofHom, Ideal.Quotient.factor_ker,
-    Ideal.Quotient.factor_ker, Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv,
+    Ideal.Quotient.factor_ker, Scheme.IdealSheafData.comap_ofIdealSpec,
     CommRingCat.hom_ofHom, hmap]
-  have hinj : Function.Injective (fun K : Ideal S₂ ↦
-      Scheme.IdealSheafData.ofIdealTop (K.map (Scheme.ΓSpecIso S₂).inv.hom)) := by
-    intro K₁ K₂ hK
-    have hK' : K₁.map (Scheme.ΓSpecIso S₂).inv.hom = K₂.map (Scheme.ΓSpecIso S₂).inv.hom := by
-      simpa using congrArg Scheme.IdealSheafData.equivOfIsAffine hK
-    have hbij := ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso S₂).inv
-    have hcomap := congrArg (Ideal.comap (Scheme.ΓSpecIso S₂).inv.hom) hK'
-    rwa [Ideal.comap_map_of_bijective _ hbij, Ideal.comap_map_of_bijective _ hbij] at hcomap
-  rw [hinj.eq_iff]
+  rw [Scheme.IdealSheafData.ofIdealSpec_injective.eq_iff]
   constructor
   · intro h
     have hc := congrArg (Ideal.comap mkS) h
