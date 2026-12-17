@@ -291,6 +291,13 @@ theorem isDPMorphism_algebraMap :
   isDPMorphism_of_isSMulRegular_factorial _ _ (by simp [map_span])
     (Subalgebra.isSMulRegular_factorial_localizationAway p _)
 
+/-- The divided powers of `p` in `D(I)` come from the canonical divided powers in `ℤ_[p]`. -/
+@[simp]
+theorem dividedPowers_dpow_natCast (n : ℕ) :
+    (dividedPowers p I).dpow n (p : D) =
+      algebraMap ℤ_[p] D ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) := by
+  rw [(isDPMorphism_algebraMap p I).map_dpow (mem_span_singleton_self _), map_natCast]
+
 /-- The presentation preserves all divided powers on `J`, hence also those on `J₀`. -/
 theorem isDPMorphism_presentation (h : I = span {ξ}) :
     IsDPMorphism (dividedPowers p I) (periodPDEnvelope.dividedPowers p A ξ)
