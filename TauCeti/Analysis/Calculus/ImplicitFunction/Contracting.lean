@@ -54,22 +54,27 @@ theorem ContractingWith.isInvertible_one_sub_fderiv [HasSummableGeomSeries (X �
   isInvertible_iff_isUnit.mpr <| IsUnit.one_sub_of_norm_lt_one <|
     (norm_fderiv_le_of_lipschitz 𝕜 hf.toLipschitzWith).trans_lt hf.1
 
-variable {Φ : P × X → X} {t : P} {x : X}
+variable {Φ : P × X → X} {t : P}
 
 /-- For a contracting slice, the identity minus the spatial derivative is invertible
-at every point of joint differentiability. -/
+at every point. Where joint differentiability fails, the spatial derivative is zero. -/
 theorem ContractingWith.isInvertible_one_sub_spatialFDeriv [HasSummableGeomSeries (X →L[𝕜] X)]
-    (hc : ContractingWith q fun y ↦ Φ (t, y)) (hΦ : DifferentiableAt 𝕜 Φ (t, x)) :
+    (hc : ContractingWith q fun y ↦ Φ (t, y)) (x : X) :
     (1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).IsInvertible := by
-  rw [← fderiv_timeSlice hΦ]
-  exact hc.isInvertible_one_sub_fderiv x
+  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, x)
+  · rw [← fderiv_timeSlice hΦ]
+    exact hc.isInvertible_one_sub_fderiv x
+  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hΦ, one_def, isInvertible_id]
 
 /-- For a contracting slice, the inverse of the identity minus the spatial derivative
-has norm at most `1 / (1 - q)` at every point of joint differentiability. -/
+has norm at most `1 / (1 - q)` at every point. -/
 theorem ContractingWith.norm_inverse_one_sub_spatialFDeriv_le
-    (hc : ContractingWith q fun y ↦ Φ (t, y)) (hΦ : DifferentiableAt 𝕜 Φ (t, x)) :
-    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ :=
-  norm_inverse_one_sub_le ((hasFDerivAt_timeSlice hΦ).le_of_lipschitz hc.toLipschitzWith) hc.1
+    (hc : ContractingWith q fun y ↦ Φ (t, y)) (x : X) :
+    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ := by
+  refine norm_inverse_one_sub_le ?_ hc.1
+  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, x)
+  · exact (hasFDerivAt_timeSlice hΦ).le_of_lipschitz hc.toLipschitzWith
+  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hΦ]
 
 namespace TauCeti
 
@@ -88,7 +93,7 @@ theorem hasFDerivAt_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPoint
   let A := spatialFDeriv (𝕜 := 𝕜) Φ w t
   let B := fderiv 𝕜 Φ (t, w) ∘L .inl 𝕜 P X
   let D := (1 - A).inverse ∘L B
-  have hinv : (1 - A).IsInvertible := (hc t).isInvertible_one_sub_spatialFDeriv hΦ
+  have hinv : (1 - A).IsInvertible := (hc t).isInvertible_one_sub_spatialFDeriv w
   have hD : B + A ∘L D = D := by
     have h : (1 - A) ∘L D = B := by
       rw [← comp_assoc, hinv.self_comp_inverse, id_comp]
@@ -135,7 +140,7 @@ theorem norm_fderiv_fixedPointMap_le (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPo
       ‖fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X‖ / (1 - (q : ℝ)) := by
   rw [fderiv_fixedPointMap hc hΦ, div_eq_inv_mul]
   exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
-    ((hc t).norm_inverse_one_sub_spatialFDeriv_le hΦ) (norm_nonneg _))
+    ((hc t).norm_inverse_one_sub_spatialFDeriv_le (fixedPointMap Φ hc t)) (norm_nonneg _))
 
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {E : P × X → Y}
 
@@ -164,7 +169,7 @@ theorem hasFDerivAt_comp_fixedPointMap_of_comp_eq
       (fderiv 𝕜 E (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X +
         v ∘L (fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X)) t := by
   refine (hasFDerivAt_comp_fixedPointMap hc hΦ hE).congr_fderiv ?_
-  obtain ⟨e, he⟩ := (hc t).isInvertible_one_sub_spatialFDeriv hΦ
+  obtain ⟨e, he⟩ := (hc t).isInvertible_one_sub_spatialFDeriv (𝕜 := 𝕜) (fixedPointMap Φ hc t)
   rw [← he] at hv
   rw [← he, inverse_equiv, ← comp_assoc, ← (e.eq_comp_toContinuousLinearMap_symm _ _).mpr hv]
 
