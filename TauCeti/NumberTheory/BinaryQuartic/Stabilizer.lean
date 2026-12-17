@@ -38,11 +38,12 @@ theorem natCard_stabilizer_eq_two_mul (f : BinaryQuartic ℤ) :
     ProjGenLinGroup.mk_surjective f (fun g ↦ mk_smul_eq_smul g f), ProjGenLinGroup.card_ker_mk_int]
 
 /-- The projective weight of an integral quartic is twice its matrix weight. -/
-theorem _root_.MulAction.orbitRel.Quotient.two_mul_stabilizerWeight
-    (q : orbitRel.Quotient (GL (Fin 2) ℤ) (BinaryQuartic ℤ)) :
-    2 * q.stabilizerWeight = (projectiveOrbitEquiv q).stabilizerWeight := by
+theorem stabilizerWeight_projectiveOrbitEquiv
+    {q : orbitRel.Quotient (GL (Fin 2) ℤ) (BinaryQuartic ℤ)} :
+    (projectiveOrbitEquiv q).stabilizerWeight = 2 * q.stabilizerWeight := by
   obtain ⟨f, rfl⟩ := Quotient.exists_rep q
   rw [projectiveOrbitEquiv_mk]
+  symm
   have := Nat.finite_of_card_ne_zero
     ((ProjGenLinGroup.card_ker_mk_int (n := Fin 2)).trans_ne two_ne_zero)
   simpa only [ProjGenLinGroup.card_ker_mk_int, Nat.cast_ofNat] using
