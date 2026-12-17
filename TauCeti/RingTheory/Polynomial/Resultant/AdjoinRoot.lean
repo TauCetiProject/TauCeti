@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Norm.Basic
-public import TauCeti.Algebra.Polynomial.LinearFactor
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 public import TauCeti.RingTheory.Polynomial.DegreeLT
 public import TauCeti.RingTheory.Polynomial.DegreeLT.MulMod
 public import TauCeti.RingTheory.Polynomial.Resultant.Basic
@@ -227,7 +227,6 @@ theorem det_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
     · rw [toMatrix_apply, hinl, Basis.prod_repr_inr, fromBlocks_apply₂₁, of_apply]
     · rw [toMatrix_apply, hinr, hz, Basis.prod_repr_inr, fromBlocks_apply₂₂,
         Basis.repr_self, Matrix.one_apply, Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
   rw [hmat, det_fromBlocks_zero₁₂, det_one, mul_one]
 
 end Polynomial

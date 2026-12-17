@@ -153,7 +153,7 @@ theorem leftMulMatrix_basis_eq_cyclicLaplacian :
   rw [AddMonoidAlgebra.leftMulMatrix_basis_eq_circulant, cyclicLaplacian_def]
   congr 1
   ext i
-  simp [AddMonoidAlgebra.coeff_ofNat, Finsupp.single_apply, Pi.single_apply, eq_comm]
+  simp [AddMonoidAlgebra.coeff_ofNat, Finsupp.single_apply, Pi.single_apply]
 
 end CommRing
 

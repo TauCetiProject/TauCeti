@@ -256,7 +256,7 @@ theorem isLocallyMemLittleBesovAt_restrictCLM_iff {Ω' : Opens E} (h : Ω' ≤ �
 /-- A smooth multiple `g T` of a distribution `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
 theorem IsLocallyMemLittleBesovAt.smulLeftCLM (h : T.IsLocallyMemLittleBesovAt φ s p x)
     {g : E → ℝ} (hg : ContDiff ℝ ∞ g) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemLittleBesovAt φ s p x :=
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemLittleBesovAt φ s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM (P := (·.MemLittleBesov φ s p)) h hg
 
 /-- **Testing with one cutoff.** A distribution is `b^s_{p,∞}` near `x` exactly when `χ T` lies in
@@ -279,7 +279,7 @@ theorem isLocallyMemLittleBesovAt_iff_exists_ne_zero_memLittleBesov_cutoffTemper
 exactly when `T` is. -/
 theorem isLocallyMemLittleBesovAt_smulLeftCLM_iff {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemLittleBesovAt φ s p x ↔
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemLittleBesovAt φ s p x ↔
       T.IsLocallyMemLittleBesovAt φ s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff (P := (·.MemLittleBesov φ s p))
     (fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ) hg hx

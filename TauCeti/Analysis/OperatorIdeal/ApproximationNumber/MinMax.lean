@@ -120,7 +120,7 @@ theorem le_singularValue_of_lt_rank (T : E →L[𝕜] F) {n : ℕ} {V : Submodul
     by_contra! h
     have hle := (Submodule.lift_rank_le_of_disjoint_ker (Submodule.disjoint_def.mpr h)).trans
       (Cardinal.lift_le.mpr hR)
-    rw [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+    rw [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
     exact hV.not_ge hle
   have hx : 0 < ‖x‖ := norm_pos_iff.mpr hx0
   refine NNReal.coe_le_coe.mp (le_of_mul_le_mul_right ?_ hx)
@@ -228,7 +228,7 @@ theorem singularValue_eq_iInf_nnnorm_comp_orthogonal [CompleteSpace E] (T : E �
   have hV : Module.rank 𝕜 V ≤ n := by
     have hle := (Submodule.lift_rank_le_of_disjoint_ker
       (LinearMap.ker (R : E →ₗ[𝕜] F)).orthogonal_disjoint.symm).trans (Cardinal.lift_le.mpr hR)
-    rwa [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+    rwa [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
   refine (ciInf_le (OrderBot.bddBelow _) ⟨V, hV⟩).trans ?_
   -- `Vᗮ` is the closure of `ker R`, on which `‖R x‖ = 0`; so `‖T x‖ ≤ ‖(T - R) x‖` there.
   refine opNNNorm_le_bound _ _ fun x ↦ ?_
@@ -435,8 +435,8 @@ theorem hasMinMaxLowerBound_iff_forall_isLUB :
     exact_mod_cast T.le_singularValue_of_linearIndependent hv hs
   · -- A bound `b < aₙ(T)` is beaten by the coercivity constant the property supplies.
     by_contra! hlt
-    obtain ⟨s, hbs, v, hv, hs⟩ := h T n b.property (by exact_mod_cast hlt)
-    have hs0 : 0 ≤ s := b.property.trans hbs.le
+    obtain ⟨s, hbs, v, hv, hs⟩ := h T n b.val_nonneg (by exact_mod_cast hlt)
+    have hs0 : 0 ≤ s := b.val_nonneg.trans hbs.le
     exact hbs.not_ge (by exact_mod_cast hb (show (⟨s, hs0⟩ : ℝ≥0) ∈ _ from ⟨v, hv, hs⟩))
   · -- `r` lies below the least upper bound, so some member of the set exceeds it.
     lift r to ℝ≥0 using hr0
