@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
@@ -400,7 +399,7 @@ theorem analyticOrderAt_section {V : Opens Γ.CompactifiedQuotient}
         Nat.card (stabilizer Γ τ) +
       analyticOrderAt (F ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) := by
   let p := ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)
-  have hp := Γ.contMDiff_ofQuotient_comp_quotientMk.continuous
+  have hp := Γ.mdifferentiable_ofQuotient_comp_quotientMk.continuous
   have hd := V.isOpen.mem_nhds hτ.2
   have hu : ∀ᶠ σ in 𝓝 τ, p σ ∈ V :=
     (hp.continuousAt (x := τ)).eventually hd
@@ -419,9 +418,7 @@ theorem analyticOrderAt_section {V : Opens Γ.CompactifiedQuotient}
     filter_upwards [((chartAt ℂ τ).tendsto_symm (mem_chart_source ℂ τ)).eventually hu] with z hz
     exact hF.eq_coeff_mul hle hG hz
   have hpull := hc.comp τ Γ.contMDiff_ofQuotient_comp_quotientMk.contMDiffAt
-  have ha := hpull.contDiffAt_comp_extChartAt_symm.analyticAt
-  rw [TauCeti.extChartAt_model_symm_eq_chartAt_symm,
-    TauCeti.extChartAt_model_apply_eq_chartAt_apply] at ha
+  have ha := hpull.analyticAt_comp_chartAt_symm
   have hord := analyticOrderAt_comp_ofQuotient_quotientMk_comp_chartAt_symm τ hc
   rw [analyticOrderAt_congr heq, analyticOrderAt_mul ha hf, hord]
 

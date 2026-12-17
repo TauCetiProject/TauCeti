@@ -13,7 +13,6 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import Mathlib.Data.ENat.Monoid
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
@@ -273,8 +272,8 @@ theorem analyticOrderAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [No
       ((contMDiffAt_iff_eventually_mdifferentiableAt (by simp)).mp hf)
   have hx : g (chartAt ℂ x x) = chartAt ℂ (f x) (f x) := by
     simp only [g, (chartAt ℂ x).left_inv (mem_chart_source ℂ x)]
-  have h := hF.contDiffAt_comp_extChartAt_symm.analyticAt
-  rw [extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply, ← hx] at h
+  have h := hF.analyticAt_comp_chartAt_symm
+  rw [← hx] at h
   rw [analyticOrderAt_congr (comp_comp_chartAt_symm_eventuallyEq (H := ℂ) (H' := ℂ) F
     hf.continuousAt), h.analyticOrderAt_comp hg, hx, natCast_localMultiplicity hf.continuousAt hne]
 

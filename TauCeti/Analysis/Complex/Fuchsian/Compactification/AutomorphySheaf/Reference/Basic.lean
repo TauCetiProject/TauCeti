@@ -77,7 +77,7 @@ theorem pullbackCoeff_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) (τ 
   have h := OneForm.coeff_pullback (ω.pullback π) (chart_mem_maximalAtlas τ)
     (chart_mem_maximalAtlas (g • τ)) (mem_chart_source ℂ τ) (mem_chart_source ℂ (g • τ)) (hgd τ)
   have hπ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) π :=
-    Γ.contMDiff_ofQuotient_comp_quotientMk.mdifferentiable (by simp)
+    Γ.mdifferentiable_ofQuotient_comp_quotientMk
   rw [← OneForm.pullback_comp ω hgd hπ, hinv] at h
   have hderiv : deriv ((chartAt ℂ (g • τ) ∘ fun σ : ℍ ↦ g • σ) ∘ (chartAt ℂ τ).symm)
       (chartAt ℂ τ τ) = (denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ 2)⁻¹ := by
@@ -113,7 +113,7 @@ theorem meromorphicAt_pullbackCoeff {τ : ℍ}
   rw [RiemannSurface.meromorphicAt_def]
   have h := OneForm.MeromorphicAt.pullback (f := fun σ : ℍ ↦ (ofQuotient (Quotient.mk _ σ) :
     Γ.CompactifiedQuotient)) (x := τ) hω
-    (.of_forall (Γ.contMDiff_ofQuotient_comp_quotientMk.mdifferentiable (by simp)))
+    (.of_forall Γ.mdifferentiable_ofQuotient_comp_quotientMk)
   rw [OneForm.meromorphicAt_def] at h
   exact h.congr ((coeff_eventuallyEq_pullbackCoeff ω τ).symm.filter_mono nhdsWithin_le_nhds)
 
@@ -123,7 +123,7 @@ theorem mdifferentiableAt_pullbackCoeff {τ : ℍ}
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (pullbackCoeff ω) τ := by
   have h := OneForm.HolomorphicAt.pullback (f := fun σ : ℍ ↦ (ofQuotient (Quotient.mk _ σ) :
     Γ.CompactifiedQuotient)) (x := τ) hω
-    (.of_forall (Γ.contMDiff_ofQuotient_comp_quotientMk.mdifferentiable (by simp)))
+    (.of_forall Γ.mdifferentiable_ofQuotient_comp_quotientMk)
   rw [OneForm.holomorphicAt_def] at h
   rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm]
   simpa using (h.congr (coeff_eventuallyEq_pullbackCoeff ω τ).symm).differentiableAt
@@ -153,13 +153,13 @@ theorem meromorphicOrderAt_pullbackCoeff {τ : ℍ}
   have hnc : ¬ EventuallyConst (fun σ : ℍ ↦
       (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) (𝓝 τ) :=
     (localMultiplicity_pos_iff
-      (.of_forall (Γ.contMDiff_ofQuotient_comp_quotientMk.mdifferentiable (by simp)))).1
+      (.of_forall Γ.mdifferentiable_ofQuotient_comp_quotientMk)).1
       (hmult ▸ card_stabilizer_pos Γ τ)
   rw [RiemannSurface.meromorphicOrderAt_def, _root_.meromorphicOrderAt_congr
     ((coeff_eventuallyEq_pullbackCoeff ω τ).filter_mono nhdsWithin_le_nhds), ← OneForm.order_def,
     OneForm.order_pullback (f := fun σ : ℍ ↦ (ofQuotient (Quotient.mk _ σ) :
       Γ.CompactifiedQuotient)) (x := τ) hω
-    (.of_forall (Γ.contMDiff_ofQuotient_comp_quotientMk.mdifferentiable (by simp))) hnc, hmult]
+    (.of_forall Γ.mdifferentiable_ofQuotient_comp_quotientMk) hnc, hmult]
 
 /-- **The coefficient near a cusp.** On the horodisc of height `A ≥ w` at the cusp of `D`, the
 coefficient of `π^* ω` is the coefficient of `ω` in the cusp chart at the cusp coordinate `q`,
@@ -175,7 +175,7 @@ theorem pullbackCoeff_eq_coeff_cuspChart_mul (D : Γ.CuspDatum) {A : ℝ} (hA : 
     (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) ω
     (chart_mem_maximalAtlas τ) (subset_maximalAtlas (cuspChart_mem_atlas D hA))
     (mem_chart_source ℂ τ) hsrc
-    ((Γ.contMDiff_ofQuotient_comp_quotientMk.mdifferentiable (by simp)) τ)
+    (Γ.mdifferentiable_ofQuotient_comp_quotientMk τ)
   rw [cuspChart_ofQuotient_mk D hA hτ] at h
   rw [pullbackCoeff, h, TauCeti.Subgroup.CuspDatum.differentialFrame_def, pow_one]
   congr 1

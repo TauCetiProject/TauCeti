@@ -339,11 +339,17 @@ end TauCeti.Subgroup.CompactifiedQuotient
 
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
 
+/-- The projection from the upper half-plane to the compactified quotient is holomorphic. -/
+theorem Subgroup.mdifferentiable_ofQuotient_comp_quotientMk
+    (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) :=
+  (mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)
+
 /-- The projection from the upper half-plane to the compactified quotient is analytic. -/
 theorem Subgroup.contMDiff_ofQuotient_comp_quotientMk
     (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
     ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) :=
-  ((mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)).contMDiff
+  Γ.mdifferentiable_ofQuotient_comp_quotientMk.contMDiff
 
 namespace Subgroup.CompactifiedQuotient
 
