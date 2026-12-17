@@ -124,43 +124,45 @@ end Left
 
 section Lattice
 
-variable [DecidableEq I]
-
 /-- The signed left mutation factor acting on the lattice of Laurent exponents. -/
 noncomputable def latticeMutation [Finite I] : (I →₀ ℤ) →ₗ[ℤ] (I →₀ ℤ) :=
+  letI := Classical.typeDecidableEq I
   letI := Fintype.ofFinite I
   Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne (matrixMutationLeft row B k ε)
 
 /-- In the standard basis, signed lattice mutation has matrix `matrixMutationLeft`. -/
-theorem toMatrix_latticeMutation [Fintype I] :
+theorem toMatrix_latticeMutation [Fintype I] [DecidableEq I] :
     LinearMap.toMatrix Finsupp.basisSingleOne Finsupp.basisSingleOne
         (latticeMutation row B k ε) = matrixMutationLeft row B k ε := by
-  rw [latticeMutation, Subsingleton.elim (Fintype.ofFinite I) ‹Fintype I›, LinearMap.toMatrix_toLin]
+  rw [latticeMutation, Subsingleton.elim (Fintype.ofFinite I) ‹Fintype I›,
+    Subsingleton.elim (Classical.typeDecidableEq I) ‹DecidableEq I›, LinearMap.toMatrix_toLin]
 
 variable [Finite I]
 
 /-- Signed lattice mutation negates the selected coordinate and adds a multiple of it to each
 other coordinate. -/
-theorem latticeMutation_apply (a : I →₀ ℤ) (i : I) :
+theorem latticeMutation_apply (a : I →₀ ℤ) (i : I) [Decidable (i = row k)] :
     latticeMutation row B k ε a i =
       if i = row k then -a (row k) else a i + a (row k) * (-ε * B i k)⁺ := by
+  classical
   let := Fintype.ofFinite I
-  have h := congrFun (Matrix.repr_toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
-    (matrixMutationLeft row B k ε) a) i
-  simp only [Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply] at h
-  rw [latticeMutation, h, matrixMutationLeft_mulVec_apply]
-  simp +contextual [mul_comm]
+  have h := congrFun (LinearMap.toMatrix_mulVec_repr Finsupp.basisSingleOne
+    Finsupp.basisSingleOne (latticeMutation row B k ε) a) i
+  by_cases hi : i = row k <;>
+    simpa [toMatrix_latticeMutation, matrixMutationLeft_mulVec_apply, hi, mul_comm] using h.symm
 
 /-- Signed lattice mutation negates the selected coordinate. -/
 @[simp]
 theorem latticeMutation_apply_row (a : I →₀ ℤ) :
     latticeMutation row B k ε a (row k) = -a (row k) := by
+  classical
   simp [latticeMutation_apply]
 
 /-- Applying the same signed lattice mutation twice recovers the original exponent. -/
 @[simp]
 theorem latticeMutation_latticeMutation (a : I →₀ ℤ) :
     latticeMutation row B k ε (latticeMutation row B k ε a) = a := by
+  classical
   let := Fintype.ofFinite I
   rw [latticeMutation, ← Matrix.toLin_mul_apply, matrixMutationLeft_mul_self, Matrix.toLin_one,
     LinearMap.id_apply]
