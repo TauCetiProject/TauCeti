@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
+import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.SuccessiveVisits
 
 /-!
@@ -32,6 +33,16 @@ public section
 open ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
+/-- The number of visits to `a` strictly before the first hit of `B` at or after time `m`
+is measurable on path space. -/
+theorem TauCeti.Probability.measurable_encard_before_hittingAfter {α : Type*}
+    [MeasurableSpace α] {a : α} {B : Set α} (ha : MeasurableSet ({a} : Set α))
+    (hB : MeasurableSet B) (m : ℕ) :
+    Measurable fun x : ℕ → α =>
+      {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x B m ∧ x n = a}.encard :=
+  measurable_encard_setOf_lt_and_eq (fun n => measurable_pi_apply n) ha
+    (measurable_hittingAfter_coord hB m)
+
 namespace MeasureTheory.Measure
 
 variable {α : Type*}
@@ -50,13 +61,7 @@ private theorem next_visit_before_hitting (a : α) (B : Set α) (k : ℕ) :
     rw [← hn] at h
     rw [stoppedValue_of_eq hn.symm]
     have hB_eq : Function.hittingAfter x B (0 + n) = Function.hittingAfter x B 0 :=
-      le_antisymm (Function.le_hittingAfter fun s _ hs =>
-        Function.hittingAfter_le_of_mem
-          (by
-            rw [Nat.zero_add]
-            exact not_lt.mp fun hlt => Function.notMem_of_lt_hittingAfter (Nat.zero_le s)
-              ((WithTop.coe_lt_coe.mpr hlt).trans h) hs) hs)
-        (Function.hittingAfter_start_monotone x B (Nat.zero_le _))
+      Function.hittingAfter_eq_of_le_hittingAfter (Nat.zero_le _) (by simpa using h.le)
     rw [← hB_eq, Nat.add_comm n 1, hittingAfter_coord_add {a} 1 n,
       hittingAfter_coord_add B 0 n, WithTop.add_lt_add_iff_right (by simp)]
   · exact iff_of_false (fun p => h p.2) (fun p => h (hle.trans_lt p))

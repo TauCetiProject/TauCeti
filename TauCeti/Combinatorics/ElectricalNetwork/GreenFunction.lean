@@ -11,7 +11,6 @@ public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
-import TauCeti.Probability.Process.SuccessiveVisits
 
 /-!
 # The diagonal Green function of an electrical network
@@ -92,23 +91,15 @@ theorem hasLaw_encard_before_hittingAfter (ha : a ≠ z) (hp : 0 < N.escapeProb 
   let C := fun x : ℕ → V =>
     {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard
   have hm : Measurable C :=
-    measurable_encard_setOf_lt_and_eq (fun n => measurable_pi_apply n)
-      (measurableSet_singleton a) (measurable_hittingAfter_coord (measurableSet_singleton z) 0)
+    measurable_encard_before_hittingAfter (measurableSet_singleton a) (measurableSet_singleton z) 0
   refine ⟨hm.aemeasurable, Measure.ext_of_Iic _ _ fun t => ?_⟩
   induction t using ENat.recTopCoe with
   | top => simp
   | coe k =>
-    rw [← Set.compl_Ioi, prob_compl_eq_one_sub measurableSet_Ioi,
-      prob_compl_eq_one_sub measurableSet_Ioi, Measure.map_apply hm measurableSet_Ioi,
-      Measure.map_apply (measurable_of_countable _) measurableSet_Ioi]
-    have hpre : (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) ⁻¹' Set.Ioi (k : ℕ∞) = {n | k ≤ n} := by
-      ext
-      simp only [Set.mem_preimage, Set.mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, Set.mem_ofPred_eq]
-    have hC : C ⁻¹' Set.Ioi (k : ℕ∞) = {x | (k : ℕ∞) < C x} := by ext; simp
-    rw [hpre, hC, markovChainLaw_walk_setOf_lt_encard_before_hittingAfter ha,
-      ← ofReal_measureReal (μ := geometricMeasure p), geometricMeasure_real_Ici hp',
-      ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2), ENNReal.ofReal_sub 1 hp.le,
-      ENNReal.ofReal_one]
+    rw [← Set.compl_Ioi]
+    simp only [prob_compl_eq_one_sub measurableSet_Ioi]
+    rw [Measure.map_apply hm measurableSet_Ioi, geometricMeasure_map_cast_succ_Ioi hp']
+    exact congrArg (1 - ·) (markovChainLaw_walk_setOf_lt_encard_before_hittingAfter ha k (N := N))
 
 /-- **Diagonal Green function.** If `N.graph.Preconnected`, the expected number of visits to `a`
 before first reaching `z` is `c(a) R(a ↔ z)`. Time zero counts exactly when `a ≠ z`. -/
@@ -133,7 +124,7 @@ theorem lintegral_encard_before_hittingAfter [DecidableEq V] (hN : N.graph.Preco
       escapeProb_eq hN ha, ENNReal.ofReal_inv_of_pos hp, inv_inv]
   · intro k
     exact measurableSet_lt measurable_const
-      (measurable_encard_setOf_lt_and_eq (fun n => measurable_pi_apply n)
-        (measurableSet_singleton a) (measurable_hittingAfter_coord (measurableSet_singleton z) 0))
+      (measurable_encard_before_hittingAfter (measurableSet_singleton a)
+        (measurableSet_singleton z) 0)
 
 end TauCeti.ElectricalNetwork
