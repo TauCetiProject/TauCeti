@@ -45,6 +45,17 @@ open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
+omit [Fintype n] in
+/-- For Hermitian `A`, the Richardson-type matrix `1 - c • A` is Hermitian. -/
+private theorem isHermitian_one_sub_smul {A : Matrix n n 𝕜} (hA : A.IsHermitian) (c : ℝ) :
+    (1 - c • A).IsHermitian :=
+  isHermitian_one.sub (hA.smul (IsSelfAdjoint.all c))
+
+/-- The square root of `A` commutes with the Richardson-type matrix `1 - c • A`. -/
+private theorem commute_sqrt_one_sub_smul (A : Matrix n n 𝕜) (c : ℝ) :
+    Commute (CFC.sqrt A) (1 - c • A) :=
+  ((Commute.one_right A).sub_right ((Commute.refl A).smul_right c)).cfcSqrt
+
 /-- The smoothing factor of Richardson's iteration:
 `‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. The left side is `0` unless `A` and `Q` are
 positive semidefinite. -/
@@ -70,9 +81,8 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : �
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
   have hRh : Rᴴ = R := by
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
-  have hSh : Sᴴ = S := (isHermitian_one.sub (hA.isHermitian.smul (IsSelfAdjoint.all _))).eq
-  have hLS : Commute L (S ^ ν) :=
-    ((Commute.one_right A).sub_right ((Commute.refl A).smul_right _)).cfcSqrt.pow_right ν
+  have hSh : Sᴴ = S := (isHermitian_one_sub_smul hA.isHermitian _).eq
+  have hLS : Commute L (S ^ ν) := (commute_sqrt_one_sub_smul A _).pow_right ν
   -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
   have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
@@ -141,15 +151,16 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hS : H.smoother (ℓ + 1) = 1 - (‖A‖⁻¹ : ℝ) • A := by
     rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
   have hLL : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg
-  have hRR : CFC.sqrt Q * CFC.sqrt Q = Q := CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hLS := ((Commute.one_right A).sub_right ((Commute.refl A).smul_right ‖A‖⁻¹)).cfcSqrt
-  have hSh := isHermitian_one.sub (hpd.isHermitian.smul (IsSelfAdjoint.all ‖A‖⁻¹))
+  have hRR : (CFC.sqrt Q)ᴴ * CFC.sqrt Q = Q := by
+    rw [← star_eq_conjTranspose, (CFC.sqrt_nonneg Q).star_eq]
+    exact CFC.sqrt_mul_sqrt_self Q hQ.nonneg
+  have hLS := commute_sqrt_one_sub_smul A ‖A‖⁻¹
+  have hSh := isHermitian_one_sub_smul hpd.isHermitian ‖A‖⁻¹
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
     have hconj := conjugate_mul_mul_eq_conjTranspose_mul hLL hpd.isUnit_det_sqrt hRR
       (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
-      (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
       (hSh.pow ν₂).eq (hLS.pow_right ν₁) (hLS.pow_right ν₂)
     rw [← hconj, ← hS, ← H.twoGridMatrix_eq ν₁ ν₂ ℓ hpd.isUnit]
     exact (hpd.energyOpNorm_eq_l2_opNorm _).le
