@@ -26,7 +26,7 @@ hence zero, and `p_m` would vanish at the `n > m` nodes.
 
 * `IsOrthogonalityMeasure.exists_zero_between`: the statement for the indexed zeros of the monic
   orthogonal polynomials.
-* `IsOrthogonal.exists_eval_eq_zero_of_mem_Ioo`: the statement for the roots of the members of an
+* `IsOrthogonal.exists_mem_Ioo_eval_eq_zero`: the statement for the roots of the members of an
   orthogonal system.
 
 ## References
@@ -58,20 +58,19 @@ theorem IsOrthogonalityMeasure.exists_zero_between (hμ : IsOrthogonalityMeasure
   by_contra! hnone
   have hij' : zeros μ m i < zeros μ m j := hμ.zeros_strictMono m hij
   have hj : j ∈ univ.erase i := mem_erase.2 ⟨hij.ne', mem_univ j⟩
-  set r : ℝ[X] := ∏ l ∈ (univ.erase i).erase j, (X - C (zeros μ m l)) with hr
+  set r := Lagrange.nodal ((univ.erase i).erase j) (zeros μ m) with hr
   have hfac : monic μ m = (X - C (zeros μ m i)) * ((X - C (zeros μ m j)) * r) := by
-    rw [hμ.monic_eq_prod_zeros, ← mul_prod_erase _ _ (mem_univ i), ← mul_prod_erase _ _ hj]
+    rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal_eq, Lagrange.nodal_eq_mul_nodal_erase (mem_univ i),
+      Lagrange.nodal_eq_mul_nodal_erase hj]
   have hrdeg : r.natDegree < m := by
-    rw [hr, natDegree_prod_of_monic _ _ fun l _ => monic_X_sub_C _]
-    simp only [natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one]
+    rw [hr, Lagrange.natDegree_nodal]
     exact (card_lt_card ((erase_ssubset hj).trans (erase_ssubset (mem_univ i)))).trans_eq
       (by simp)
   -- `p_m r` is nonnegative at every node of the `n`-point rule
   have hnonneg (k : Fin n) : 0 ≤ (monic μ m * r).eval (zeros μ n k) := by
     have h : 0 ≤ (zeros μ n k - zeros μ m i) * (zeros μ n k - zeros μ m j) := by
-      rcases le_or_gt (zeros μ n k) (zeros μ m i) with hk | hk
-      · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 hk) (sub_nonpos.2 (hk.trans hij'.le))
-      · exact mul_nonneg (sub_nonneg.2 hk.le) (sub_nonneg.2 (hnone k hk))
+      exact (sub_mul_sub_nonneg_iff _ hij'.le).2
+        ((le_or_gt (zeros μ n k) (zeros μ m i)).imp_right (hnone k))
     have he : (monic μ m * r).eval (zeros μ n k) =
         (zeros μ n k - zeros μ m i) * (zeros μ n k - zeros μ m j) * r.eval (zeros μ n k) ^ 2 := by
       simp only [hfac, eval_mul, eval_sub, eval_X, eval_C]
@@ -93,7 +92,7 @@ theorem IsOrthogonalityMeasure.exists_zero_between (hμ : IsOrthogonalityMeasure
 
 /-- **Separation of zeros** for an orthogonal system `p` of an orthogonality measure: for `m < n`,
 every open interval between two roots of `p m` contains a root of `p n`. -/
-theorem IsOrthogonal.exists_eval_eq_zero_of_mem_Ioo {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+theorem IsOrthogonal.exists_mem_Ioo_eval_eq_zero {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
     (hμ : IsOrthogonalityMeasure μ) {m n : ℕ} (hmn : m < n) {a b : ℝ} (hab : a < b)
     (ha : (p m).eval a = 0) (hb : (p m).eval b = 0) : ∃ x ∈ Set.Ioo a b, (p n).eval x = 0 := by
   obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp m
