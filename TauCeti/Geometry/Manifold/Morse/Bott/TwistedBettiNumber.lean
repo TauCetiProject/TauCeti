@@ -359,17 +359,22 @@ end Dimension
 
 variable [CommRing K] [IsNoetherianRing K] [HasRankNullity.{u} K]
 
-/-- Across a critical band, on a manifold that need not be compact, the homology is
-finitely generated and its rank is the sum of the twisted Betti numbers of the pieces in the
-band, shifted by their indices. Both facts come from one identification with a finite coproduct. -/
-theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand
+/-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, not
+necessarily compact, let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let
+the negative normal spaces relative to `g j` have local frames of size `r j`, so that they form the
+negative normal bundle `ν⁻ j` of rank `r j`. Let `K` be a commutative noetherian ring with the
+rank-nullity property (`HasRankNullity`), such as a field or `ℤ`, and `f⁻¹[s, t]` a critical band of
+`f` (`TauCeti.IsCriticalBand`). Then
+`rank Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
+finitely many pieces with values in `(s, t]` and `r j ≤ n`, where `o(ν⁻ j)` is the orientation local
+system of `ν⁻ j`. -/
+theorem finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand
     {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
-    Module.Finite K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
-        ModuleCat K) ∧
-      finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
-          ModuleCat K) =
-        ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc s t) ∧ r j ≤ n},
-          h.twistedBettiNumber hn hdim g hV K j (n - r j) := by
+    finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
+        ModuleCat K) =
+      ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc s t) ∧ r j ≤ n},
+        h.twistedBettiNumber hn hdim g hV K j (n - r j) := by
   -- Relabel the frames in the universe of the pieces for the critical-band identification.
   have hV' (j : ι) := (hV j).of_equiv (Equiv.ulift.{u}.symm : Fin (r j) ≃ ULift (Fin (r j)))
   -- The band has the homology of the finite coproduct, over the pieces in the band of index at most
@@ -389,31 +394,12 @@ theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand
     h.finite_twistedHomology_of_range_subset K hst.isCompact
       (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (j.property.1 x)) _ _
   have := ModuleCat.finite_of_iso_sigma e
-  refine ⟨this, ?_⟩
   rw [ModuleCat.finrank_eq_sum_of_iso_sigma e, ← finsum_eq_sum_of_fintype]
   refine (finsum_set_coe_eq_finsum_mem (s := {j | p j}) (f := fun j ↦ finrank K (W j))).trans
     (finsum_mem_congr (by ext j; simp [p]) fun j _ ↦ ?_)
   dsimp only [W]
   have hcard : Fintype.card (ULift.{u} (Fin (r j))) = r j := by simp
   rw [finrank_twistedHomology_negativeNormalOrientationSystem_uLift, twistedBettiNumber_def, hcard]
-
-/-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let the
-family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, not
-necessarily compact, let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let
-the negative normal spaces relative to `g j` have local frames of size `r j`, so that they form the
-negative normal bundle `ν⁻ j` of rank `r j`. Let `K` be a commutative noetherian ring with the
-rank-nullity property (`HasRankNullity`), such as a field or `ℤ`, and `f⁻¹[s, t]` a critical band of
-`f` (`TauCeti.IsCriticalBand`). Then
-`rank Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
-finitely many pieces with values in `(s, t]` and `r j ≤ n`, where `o(ν⁻ j)` is the orientation local
-system of `ν⁻ j`. -/
-theorem finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand
-    {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
-    finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
-        ModuleCat K) =
-      ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc s t) ∧ r j ≤ n},
-        h.twistedBettiNumber hn hdim g hV K j (n - r j) :=
-  (h.finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand hn hdim g hV K hst n).2
 
 variable [CompactSpace M] [Fintype ι] in
 omit [SecondCountableTopology M] in
