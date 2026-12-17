@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.JointImplicitFunction
 
 /-!
@@ -64,6 +65,8 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
 * `TauCeti.contDiffAt_cExp` and `TauCeti.eventually_cExp_mem_and_neg_fderiv_cExp` — the
   `c`-exponential of a `C^(n + 1)` twisted nondegenerate cost is `C^n` jointly in the source point
   and the momentum, and inverts the momentum map nearby;
+* `TauCeti.contDiffAt_cExp_of_contDiffOn` — joint smoothness and local momentum inversion when
+  the cost is smooth and nondegenerate on an open product contained in its twist domain;
 * `TauCeti.eq_cExp_of_mem_contactSet` — a contact partner `y ∈ V` of `x` is
   `cExp c V x (-D φ (x))`;
 * `TauCeti.IsDualCertificate.ae_eq_cExp` — a certified plan of a twisted cost is concentrated on
@@ -353,6 +356,54 @@ theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E]
     (hy.symm ▸ hV)
   filter_upwards [hψ, hψf, hmem] with z hz hzf hzV
   exact ⟨hzV, by rw [hz]; exact hzf⟩
+
+/-- On an open product `U ×ˢ W` where a cost is `C^(n + 1)` and nondegenerate, the joint
+`c`-exponential for a larger twist set `V ⊇ W` is `C^n` at each corresponding momentum. Nearby
+source–momentum pairs have their `c`-exponential in `W` with the prescribed momentum. -/
+theorem contDiffAt_cExp_of_contDiffOn [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
+    {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W) (hWV : W ⊆ V)
+    (hc : ContDiffOn ℝ (n + 1) c (U ×ˢ W))
+    (htw : ∀ a ∈ U, InjOn (fun b ↦ fderiv ℝ (fun a' ↦ c (a', b)) a) V)
+    (hnd : ∀ a ∈ U, ∀ b ∈ W,
+      (fderiv ℝ (fun b' ↦ fderiv ℝ (fun a' ↦ c (a', b')) a) b).IsInvertible)
+    (hx : x ∈ U) (hy : y ∈ W) :
+    ContDiffAt ℝ n (fun z : E × StrongDual ℝ E ↦ cExp c V z.1 z.2)
+      (x, -fderiv ℝ (fun x' ↦ c (x', y)) x) ∧
+    ∀ᶠ z in 𝓝 (x, -fderiv ℝ (fun x' ↦ c (x', y)) x), cExp c V z.1 z.2 ∈ W ∧
+      -fderiv ℝ (fun x' ↦ c (x', cExp c V z.1 z.2)) z.1 = z.2 := by
+  have hxy : (x, y) ∈ U ×ˢ W := ⟨hx, hy⟩
+  have hc' := hc.contDiffAt ((hU.prod hW).mem_nhds hxy)
+  have hV := Filter.mem_of_superset (hW.mem_nhds hy) hWV
+  have htw' := eventually_of_mem (hU.mem_nhds hx) htw
+  obtain ⟨ψ, hψ, hψc, hψf⟩ := exists_eventuallyEq_cExp hn hc' (hnd x hx y hy) htw' hV
+  have hT := hψc.congr_of_eventuallyEq hψ
+  have hmem := hT.continuousAt.eventually_mem
+    (show W ∈ 𝓝 (cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x)) by
+      rw [cExp_neg_fderiv (htw x hx) (hWV hy)]
+      exact hW.mem_nhds hy)
+  refine ⟨hT, ?_⟩
+  filter_upwards [hψ, hψf, hmem] with z hz hzf hzW
+  exact ⟨hzW, by rw [hz]; exact hzf⟩
+
+omit [CompleteSpace F] in
+/-- If the source momentum is `p + t • η`, the full derivative evaluated in a source
+direction `u` is `-(p u + t * η u)`. -/
+theorem fderiv_apply_fst_of_neg_fderiv_eq_add_smul (hc : DifferentiableAt ℝ c (x, y))
+    {p η : StrongDual ℝ E} {t : ℝ} (hm : -fderiv ℝ (fun x' ↦ c (x', y)) x = p + t • η)
+    (u : E) : fderiv ℝ c (x, y) (u, 0) = -(p u + t * η u) := by
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, neg_apply,
+    add_apply, smul_apply, smul_eq_mul] using
+    congrArg (· u) ((fderiv_slice_left hc).symm.trans (neg_eq_iff_eq_neg.1 hm))
+
+omit [CompleteSpace F] in
+/-- If the target momentum is `q + t • η`, the full derivative evaluated in a target
+direction `v` is `-(q v + t * η v)`. -/
+theorem fderiv_apply_snd_of_neg_fderiv_eq_add_smul (hc : DifferentiableAt ℝ c (x, y))
+    {q η : StrongDual ℝ F} {t : ℝ} (hm : -fderiv ℝ (fun y' ↦ c (x, y')) y = q + t • η)
+    (v : F) : fderiv ℝ c (x, y) (0, v) = -(q v + t * η v) := by
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, neg_apply,
+    add_apply, smul_apply, smul_eq_mul] using
+    congrArg (· v) ((fderiv_slice_right hc).symm.trans (neg_eq_iff_eq_neg.1 hm))
 
 end Nondegenerate
 

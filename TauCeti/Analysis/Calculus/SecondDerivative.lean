@@ -15,6 +15,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Analysis.Calculus.FDeriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
@@ -161,6 +163,8 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_scalar_comp_of_fderiv_eq_zero`: where the inner differential vanishes,
   scalar post-composition multiplies the second derivative by the outer derivative.
 * `TauCeti.iteratedDeriv_two_comp`: the second derivative of a map along a curve.
+* `TauCeti.deriv_deriv_comp_quadratic_prod`: the first two derivatives along a quadratic
+  curve with a fixed second coordinate.
 * `TauCeti.fderiv_fderiv_apply_self_eq_zero_of_eventually_eq_add_smul`: a line along which a map
   is affine is isotropic for its second derivative.
 * `ContDiffAt.fderiv_fderiv_restrictScalars_apply`: the second derivative of a map which is `C²`
@@ -1040,6 +1044,36 @@ theorem iteratedDeriv_two_comp {f : E → F} {γ : 𝕜 → E} {t : 𝕜}
   rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv, fderiv_fderiv_apply_eq_smul_iteratedDeriv] at h
   simpa [fderiv_apply_one_eq_deriv] using h
 
+/-- The second-order chain rule along the curve `σ ↦ (x + σ • ξ + σ ^ 2 • ν, y)`. -/
+theorem deriv_deriv_comp_quadratic_prod {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {f : V × W → ℝ} {x : V} {y : W}
+    (hf : ContDiffAt ℝ 2 f (x, y))
+    (ξ ν : V) :
+    deriv (fun σ : ℝ ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) 0 = fderiv ℝ f (x, y) (ξ, 0) ∧
+    deriv (deriv fun σ : ℝ ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) 0 =
+      fderiv ℝ (fderiv ℝ f) (x, y) (ξ, 0) (ξ, 0) + fderiv ℝ f (x, y) ((2 : ℝ) • ν, 0) := by
+  set γ : ℝ → V × W := fun σ ↦ (x + σ • ξ + σ ^ 2 • ν, y)
+  have hγ (σ : ℝ) : HasDerivAt γ (ξ + (2 * σ) • ν, 0) σ := by
+    simpa using HasDerivAt.prodMk ((((hasDerivAt_id σ).smul_const ξ).const_add x).add
+      ((hasDerivAt_pow 2 σ).smul_const ν)) (hasDerivAt_const σ y)
+  have hdγ : deriv γ = fun σ ↦ (ξ + (2 * σ) • ν, (0 : W)) := funext fun σ ↦ (hγ σ).deriv
+  have h2γ : iteratedDeriv 2 γ 0 = ((2 : ℝ) • ν, 0) := by
+    rw [iteratedDeriv_succ, iteratedDeriv_one, hdγ]
+    simpa using HasDerivAt.deriv (HasDerivAt.prodMk
+      ((((hasDerivAt_id (0 : ℝ)).const_mul 2).smul_const ν).const_add ξ)
+      (hasDerivAt_const (0 : ℝ) (0 : W)))
+  have hγ0 : γ 0 = (x, y) := by simp [γ]
+  have hf' : ContDiffAt ℝ 2 f (γ 0) := hγ0 ▸ hf
+  have hγc : ContDiffAt ℝ 2 γ 0 := by fun_prop
+  constructor
+  · rw [show (fun σ : ℝ ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) = f ∘ γ from rfl,
+      fderiv_comp_deriv _ (hf'.differentiableAt two_ne_zero) (hγc.differentiableAt two_ne_zero),
+      hγ0, hdγ]
+    simp
+  · have h := iteratedDeriv_two_comp hf' hγc
+    rw [iteratedDeriv_succ, iteratedDeriv_one, h2γ, hdγ, hγ0] at h
+    simpa [γ, Function.comp_def] using h
+
 /-- **A line along which a map is affine is isotropic for its second derivative.** If `f` is `C²`
 at `x` and `f (x + t • v) = f x + t • z` for all `t` near `0`, then `D²f(x)(v, v) = 0`. -/
 theorem fderiv_fderiv_apply_self_eq_zero_of_eventually_eq_add_smul {f : E → F} {x v : E} {z : F}
@@ -1085,6 +1119,60 @@ theorem fderiv_fderiv_re_apply {g : V → ℂ} (hg : ContDiffAt ℂ 2 g x) (v w 
   simp
 
 end Complex
+
+/-- The first and second derivatives of a composition along a twice differentiable curve.
+The first derivative formula holds near `t` where the curve is differentiable and takes values
+in the open set on which `f` is twice continuously differentiable. -/
+theorem hasDerivAt_comp_curve {S : Set E} {f : E → F} (hS : IsOpen S) (hf : ContDiffOn 𝕜 2 f S)
+    {g g' : 𝕜 → E} {g'' : E} {t : 𝕜} (hg : ∀ᶠ τ in 𝓝 t, g τ ∈ S ∧ HasDerivAt g (g' τ) τ)
+    (hg' : HasDerivAt g' g'' t) :
+    (∀ᶠ τ in 𝓝 t, HasDerivAt (fun τ ↦ f (g τ)) (fderiv 𝕜 f (g τ) (g' τ)) τ) ∧
+      HasDerivAt (fun τ ↦ fderiv 𝕜 f (g τ) (g' τ))
+        (fderiv 𝕜 (fun x ↦ fderiv 𝕜 f x (g' t)) (g t) (g' t) + fderiv 𝕜 f (g t) g'') t := by
+  refine ⟨hg.mono fun τ hτ ↦ ((hf.contDiffAt (hS.mem_nhds hτ.1)).differentiableAt
+    (by norm_num)).hasFDerivAt.comp_hasDerivAt τ hτ.2, ?_⟩
+  have h2 := (hf.contDiffAt (hS.mem_nhds hg.self_of_nhds.1)).hasFDerivAt_fderiv le_rfl
+  refine ((h2.comp_hasDerivAt t hg.self_of_nhds.2).clm_apply hg').congr_deriv ?_
+  rw [fderiv_clm_apply_const_apply h2.differentiableAt]
+  rfl
+
+/-- If `f` is affine along a curve near `t`, its first derivative along the curve is the affine
+slope and its second derivative along the curve vanishes. -/
+theorem derivatives_comp_curve_of_eventuallyEq_affine {S : Set E} {f : E → F}
+    (hS : IsOpen S) (hf : ContDiffOn 𝕜 2 f S) {g g' : 𝕜 → E} {g'' : E} {t : 𝕜}
+    (hg : ∀ᶠ τ in 𝓝 t, g τ ∈ S ∧ HasDerivAt g (g' τ) τ) (hg' : HasDerivAt g' g'' t)
+    {α β : F} (haff : ∀ᶠ τ in 𝓝 t, f (g τ) = α + τ • β) :
+    fderiv 𝕜 f (g t) (g' t) = β ∧
+      fderiv 𝕜 (fun x ↦ fderiv 𝕜 f x (g' t)) (g t) (g' t) + fderiv 𝕜 f (g t) g'' = 0 := by
+  obtain ⟨hφ, hφ'⟩ := hasDerivAt_comp_curve hS hf hg hg'
+  have hb : ∀ᶠ τ in 𝓝 t, fderiv 𝕜 f (g τ) (g' τ) = β := by
+    filter_upwards [hφ, haff.eventually_nhds] with τ hτ hτaff
+    exact hτ.unique (by
+      simpa using (((hasDerivAt_id τ).smul_const β).const_add α).congr_of_eventuallyEq hτaff)
+  exact ⟨hb.self_of_nhds, hφ'.unique ((hasDerivAt_const t β).congr_of_eventuallyEq hb)⟩
+
+/-- Identify the second derivative of `φ` at `t` from its derivative near `t` and the
+derivative of that function at `t`. -/
+theorem deriv_deriv_eq_of_hasDerivAt {φ φ' : 𝕜 → F} {t : 𝕜} {v : F}
+    (h : ∀ᶠ τ in 𝓝 t, HasDerivAt φ (φ' τ) τ) (h' : HasDerivAt φ' v t) : deriv (deriv φ) t = v := by
+  have hφ : deriv φ =ᶠ[𝓝 t] φ' := h.mono fun τ hτ ↦ hτ.deriv
+  rw [hφ.deriv_eq]
+  exact h'.deriv
+
+/-- The first and second derivatives along the line `τ ↦ w + τ • v` through a point at which
+`f` is twice continuously differentiable. The first derivative formula holds near `t`. -/
+theorem hasDerivAt_comp_add_smul_and_fderiv_apply {f : E → F}
+    {w v : E} {t : 𝕜} (hf : ContDiffAt 𝕜 2 f (w + t • v)) :
+    (∀ᶠ τ in 𝓝 t, HasDerivAt (fun τ ↦ f (w + τ • v)) (fderiv 𝕜 f (w + τ • v) v) τ) ∧
+      HasDerivAt (fun τ ↦ fderiv 𝕜 f (w + τ • v) v) (fderiv 𝕜 (fderiv 𝕜 f) (w + t • v) v v) t := by
+  have hline (τ : 𝕜) : HasDerivAt (fun τ : 𝕜 ↦ w + τ • v) v τ := by
+    simpa using ((hasDerivAt_id τ).smul_const v).const_add w
+  constructor
+  · filter_upwards [(hline t).continuousAt.tendsto.eventually (hf.eventually (by simp))]
+      with τ hτ
+    exact (hτ.differentiableAt (by norm_num)).hasFDerivAt.comp_hasDerivAt τ (hline τ)
+  · exact hasDerivAt_fderiv_apply_line (hf.hasFDerivAt_fderiv le_rfl).differentiableAt v
+
 
 end TauCeti
 

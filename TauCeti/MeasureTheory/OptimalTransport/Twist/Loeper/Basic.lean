@@ -32,8 +32,8 @@ affine.
 
 This file proves that the principle forces the weak Ma–Trudinger–Wang condition: for a cost of
 class `C⁴` on `U × interior V`, with `U` open in a Banach space and `V` a subset of a Banach space,
-twisted on `V` and nondegenerate on `U × interior V`, Loeper's maximum principle implies (A3w) at
-the interior points of `V`, where (A3w) is defined
+twisted on `V` and nondegenerate on `U × interior V`, Loeper's maximum principle implies (A3w),
+which only involves the interior points of `V`
 (`TauCeti.SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW`).
 At `x ∈ U` and `y ∈ V` with momentum `p`, take a source direction `ξ` and a momentum direction `η`
 with `η ξ = 0`, and let `g s` be the second derivative of the cost in the direction `ξ` at the
@@ -43,7 +43,7 @@ gives to second order in `σ` that `G s = g s - 2 (p + s • η) ν` never has a
 `G 0 < min (G (-τ)) (G τ)`; for `ν` with `2 η ν = g' 0` this forces `g'' 0 ≤ 0`.
 
 The converse and Loeper's theorem, the equivalence of the principle with (A3w), are in
-`TauCeti.MeasureTheory.OptimalTransport.Twist.LoeperSufficiency`.
+`TauCeti.MeasureTheory.OptimalTransport.Twist.Loeper.Sufficiency`.
 
 ## Main definitions
 
@@ -100,102 +100,6 @@ theorem satisfiesLoeperMaximumPrinciple_iff {c : E × Y → ℝ} {U : Set E} {V 
 
 end Definition
 
-/-! ### Calculus along curves -/
-
-section Calculus
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {c : E × F → ℝ}
-
-/-- The second-order chain rule along the curve `σ ↦ (x + σ • ξ + σ ^ 2 • ν, y)`. -/
-private theorem deriv_deriv_curve {f : E × F → ℝ} {x : E} {y : F} (hf : ContDiffAt ℝ 2 f (x, y))
-    (ξ ν : E) :
-    deriv (fun σ : ℝ ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) 0 = fderiv ℝ f (x, y) (ξ, 0) ∧
-    deriv (deriv fun σ : ℝ ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) 0 =
-      fderiv ℝ (fderiv ℝ f) (x, y) (ξ, 0) (ξ, 0) + fderiv ℝ f (x, y) ((2 : ℝ) • ν, 0) := by
-  set γ : ℝ → E × F := fun σ ↦ (x + σ • ξ + σ ^ 2 • ν, y)
-  have hγ (σ : ℝ) : HasDerivAt γ (ξ + (2 * σ) • ν, 0) σ := by
-    simpa using HasDerivAt.prodMk ((((hasDerivAt_id σ).smul_const ξ).const_add x).add
-      ((hasDerivAt_pow 2 σ).smul_const ν)) (hasDerivAt_const σ y)
-  have hdγ : deriv γ = fun σ ↦ (ξ + (2 * σ) • ν, (0 : F)) := funext fun σ ↦ (hγ σ).deriv
-  have h2γ : iteratedDeriv 2 γ 0 = ((2 : ℝ) • ν, 0) := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one, hdγ]
-    simpa using HasDerivAt.deriv (HasDerivAt.prodMk
-      ((((hasDerivAt_id (0 : ℝ)).const_mul 2).smul_const ν).const_add ξ)
-      (hasDerivAt_const (0 : ℝ) (0 : F)))
-  have hγ0 : γ 0 = (x, y) := by simp [γ]
-  have hf' : ContDiffAt ℝ 2 f (γ 0) := hγ0 ▸ hf
-  have hγc : ContDiffAt ℝ 2 γ 0 := by fun_prop
-  constructor
-  · rw [show (fun σ : ℝ ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) = f ∘ γ from rfl,
-      fderiv_comp_deriv _ (hf'.differentiableAt two_ne_zero) (hγc.differentiableAt two_ne_zero),
-      hγ0, hdγ]
-    simp
-  · have h := iteratedDeriv_two_comp hf' hγc
-    rw [iteratedDeriv_succ, iteratedDeriv_one, h2γ, hdγ, hγ0] at h
-    simpa [γ, Function.comp_def] using h
-
-/-- If `min (a σ - a 0) (b σ - b 0) ≤ v σ - v 0` near `0`, for functions that are `C²` at `0` with
-the same derivative there, then `min (a'' 0) (b'' 0) ≤ v'' 0`. Otherwise `a - v` and `b - v` would
-both have a strict local minimum at `0`. -/
-private theorem min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} (ha : ContDiffAt ℝ 2 a 0)
-    (hb : ContDiffAt ℝ 2 b 0) (hv : ContDiffAt ℝ 2 v 0)
-    (h : ∀ᶠ σ in 𝓝 0, min (a σ - a 0) (b σ - b 0) ≤ v σ - v 0)
-    (ha₁ : deriv a 0 = deriv v 0) (hb₁ : deriv b 0 = deriv v 0) :
-    min (deriv (deriv a) 0) (deriv (deriv b) 0) ≤ deriv (deriv v) 0 := by
-  by_contra! hlt
-  have key {u : ℝ → ℝ} (hu : ContDiffAt ℝ 2 u 0) (hu₁ : deriv u 0 = deriv v 0)
-      (hu₂ : deriv (deriv v) 0 < deriv (deriv u) 0) :
-      ∀ᶠ σ in 𝓝[≠] 0, v σ - v 0 < u σ - u 0 := by
-    have h1 : deriv (fun σ ↦ u σ - v σ) 0 = 0 := by
-      rw [deriv_fun_sub (hu.differentiableAt two_ne_zero) (hv.differentiableAt two_ne_zero), hu₁,
-        sub_self]
-    have h2 : 0 < deriv (deriv fun σ ↦ u σ - v σ) 0 := by
-      rw [deriv_deriv_fun_sub hu hv]
-      linarith
-    filter_upwards [eventually_lt_of_deriv_deriv_pos h2 h1
-      (hu.continuousAt.sub hv.continuousAt)] with σ hσ
-    linarith
-  obtain ⟨σ, h1, h2, h3⟩ := ((key ha ha₁ (lt_min_iff.1 hlt).1).and ((key hb hb₁
-    (lt_min_iff.1 hlt).2).and (h.filter_mono nhdsWithin_le_nhds))).exists
-  exact (lt_min h1 h2).not_ge h3
-
-/-- If `G = g - (α + s • g' 0)` satisfies `min (G (-τ)) (G τ) ≤ G 0` for all small `τ ≥ 0`, then
-`g'' 0 ≤ 0`: `G` has a vanishing derivative at `0`, and the same second derivative as `g`. -/
-private theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} (hg : ContDiffAt ℝ 2 g 0) (α : ℝ)
-    {δ : ℝ} (hδ : 0 < δ) (h : ∀ τ, 0 ≤ τ → τ < δ →
-      min (g (-τ) - (α + -τ * deriv g 0)) (g τ - (α + τ * deriv g 0)) ≤ g 0 - α) :
-    deriv (deriv g) 0 ≤ 0 := by
-  set G : ℝ → ℝ := fun s ↦ g s - (α + s * deriv g 0)
-  have hGc : ContDiffAt ℝ 2 G 0 := hg.sub (by fun_prop)
-  have hG1 : deriv G 0 = 0 := by
-    rw [deriv_fun_sub (hg.differentiableAt two_ne_zero) (by fun_prop)]
-    simp
-  have hG2 : deriv (deriv G) 0 = deriv (deriv g) 0 := by
-    rw [deriv_deriv_fun_sub hg (by fun_prop)]
-    simp
-  have hneg : (fun σ ↦ G (-σ)) = fun σ ↦ G (-1 * σ) := by simp
-  have hev : ∀ᶠ σ in 𝓝 (0 : ℝ), min (G σ - G 0) (G (-σ) - G (-0)) ≤ G 0 - G 0 := by
-    filter_upwards [Metric.ball_mem_nhds 0 hδ] with σ hσ
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hσ
-    rcases le_total 0 σ with h0 | h0
-    · have := h σ h0 (lt_of_abs_lt hσ)
-      simp only [G, neg_zero, zero_mul, add_zero] at this ⊢
-      rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [right; left] <;>
-        linarith
-    · have := h (-σ) (neg_nonneg.2 h0) (by rw [abs_lt] at hσ; linarith)
-      simp only [G, neg_neg, neg_zero, zero_mul, add_zero] at this ⊢
-      rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [left; right] <;>
-        linarith
-  have hGc' : ContDiffAt ℝ 2 G (-0) := by rwa [neg_zero]
-  have key := min_deriv_deriv_le_of_eventually (b := fun σ ↦ G (-σ)) (v := fun _ ↦ G 0) hGc
-    (hGc'.comp (f := fun σ : ℝ ↦ -σ) 0 contDiff_neg.contDiffAt) contDiffAt_const
-    hev (by simp [hG1]) (by simp [deriv_comp_neg, hG1])
-  rw [hneg, deriv_deriv_comp_mul_left, mul_zero, hG2] at key
-  simpa using key
-
-end Calculus
-
 /-! ### Loeper's principle implies the weak Ma–Trudinger–Wang condition -/
 
 section Necessity
@@ -219,25 +123,17 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
         -fderiv ℝ (fun x' ↦ c (x', y)) x + s • η) ∧
       ContDiffAt ℝ 2 (fun s : ℝ ↦ deriv (deriv fun t : ℝ ↦
         c (x + t • ξ, cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η))) 0) 0 := by
-  have hV := mem_interior_iff_mem_nhds.1 hy
-  have hc' : ContDiffAt ℝ (3 + 1) c (x, y) :=
-    (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds hy))).of_le
-      (by norm_num)
-  have htw' := eventually_of_mem (hU.mem_nhds hx) htw
-  have hnd' := hnd x hx y hy
-  have hT := contDiffAt_cExp (by norm_num) hc' hnd' htw' hV
+  obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn (n := 3) (by norm_num) hU isOpen_interior
+    interior_subset (hc.of_le (by norm_num)) htw hnd hx hy
   set p := -fderiv ℝ (fun x' ↦ c (x', y)) x
   have hl : ContDiff ℝ 2 fun s : ℝ ↦ (x, p + s • η) := by fun_prop
   have hlt : Tendsto (fun s : ℝ ↦ (x, p + s • η)) (𝓝 0) (𝓝 (x, p)) := by
     simpa using hl.continuous.tendsto 0
   have hT0 : ContDiffAt ℝ 2 (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) (x, p + (0 : ℝ) • η) :=
     by rw [zero_smul, add_zero]; exact hT.of_le (by norm_num)
-  have hint := (hT.continuousAt.tendsto.comp hlt).eventually (isOpen_interior.mem_nhds
-    (show cExp c V x p ∈ interior V by rwa [cExp_neg_fderiv (htw x hx) (interior_subset hy)]))
-  obtain ⟨δ, hδ, hZ⟩ := Metric.eventually_nhds_iff.1 (hint.and (hlt.eventually
-    (eventually_cExp_mem_and_neg_fderiv_cExp (hc'.of_le (by norm_num)) hnd' htw' hV)))
+  obtain ⟨δ, hδ, hZ⟩ := Metric.eventually_nhds_iff.1 (hlt.eventually hTev)
   have hZ' (s : ℝ) (hs : |s| < δ) := hZ (by rwa [Real.dist_eq, sub_zero])
-  refine ⟨δ, hδ, fun s hs ↦ ⟨(hZ' s hs).1, (hZ' s hs).2.2⟩, ?_⟩
+  refine ⟨δ, hδ, hZ', ?_⟩
   have hcz (s : ℝ) (hs : |s| < δ) : ContDiffAt ℝ 4 c (x, cExp c V x (p + s • η)) :=
     hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds (hZ' s hs).1))
   have hZc : ContDiffAt ℝ 2 (fun s : ℝ ↦ (x, cExp c V x (p + s • η))) 0 :=
@@ -249,7 +145,8 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
     (contDiffAt_const (c := ((ξ, 0) : E × F)))).congr_of_eventuallyEq ?_
   filter_upwards [Metric.ball_mem_nhds 0 hδ] with s hs
   rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hs
-  simpa [← Prod.zero_eq_mk] using (deriv_deriv_curve ((hcz s hs).of_le (by norm_num)) ξ 0).2
+  simpa [← Prod.zero_eq_mk] using
+    (deriv_deriv_comp_quadratic_prod ((hcz s hs).of_le (by norm_num)) ξ 0).2
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- **Loeper's principle to second order.** Let `x ∈ U`, and let the momenta `p + s • η` at `x`,
@@ -274,9 +171,9 @@ private theorem SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le (hU : IsOpen 
       (x, cExp c V x (p + s • η)) by simp) ▸ hcz s hs |>.comp (g := c) 0 (by fun_prop)
   have hd1 (s : ℝ) (hs : s ∈ Icc (-τ) τ) :
       deriv (fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 = -p ξ := by
-    rw [(deriv_deriv_curve (hcz s hs) ξ ν).1]
-    simpa [hηξ] using congrArg (· ξ) ((fderiv_slice_left ((hcz s hs).differentiableAt
-      two_ne_zero)).symm.trans (neg_eq_iff_eq_neg.1 (hZ s hs).2))
+    rw [(deriv_deriv_comp_quadratic_prod (hcz s hs) ξ ν).1]
+    simpa [hηξ] using fderiv_apply_fst_of_neg_fderiv_eq_add_smul
+      ((hcz s hs).differentiableAt two_ne_zero) (hZ s hs).2 ξ
   have hseg : segment ℝ (-fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + (-τ) • η))) x)
       (-fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + τ • η))) x) ⊆
       (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x) '' V := by
@@ -305,14 +202,7 @@ Philippis–Figalli survey, Theorem 4.6, (iii) ⇒ (iv)). Let `E` and `F` be Ban
 open set, `V ⊆ F`, and `c` a cost of class `C⁴` on `U × interior V`, twisted on `V` at every point
 of `U` and nondegenerate on `U × interior V`. If `c` satisfies Loeper's maximum principle on
 `U × V`, then it satisfies the weak Ma–Trudinger–Wang condition (A3w) there, which only involves
-the interior points of `V`.
-
-At `x ∈ U` and `y` in the interior of `V`, with momentum `p`, let `ξ` be a source direction and
-`η` a momentum direction with `η ξ = 0`, and let `g s` be the second derivative of
-`c (x + t • ξ, cExp c V x (p + s • η))` in `t` at `0`, so that the tensor is `-g'' 0`. Loeper's
-principle on the `c`-segments through `cExp c V x p`, at the source points
-`x + σ • ξ + σ ^ 2 • ν`, gives `min (G (-τ)) (G τ) ≤ G 0` for `G s = g s - 2 (p + s • η) ν`.
-Choosing `ν` with `2 η ν = g' 0` makes `G' 0 = 0`, so that `g'' 0 = G'' 0 ≤ 0`. -/
+the interior points of `V`. -/
 theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
     (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
@@ -340,13 +230,11 @@ theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
       (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx)
         (isOpen_interior.mem_nhds (hZ s hs).1))).of_le (by norm_num)
     have e1 : g s = fderiv ℝ (fderiv ℝ c) (x, cExp c V x (p + s • η)) (ξ, 0) (ξ, 0) := by
-      simpa [← Prod.zero_eq_mk] using (deriv_deriv_curve hcz ξ 0).2
-    have e2 := congrArg (· ν) ((fderiv_slice_left (hcz.differentiableAt
-      two_ne_zero)).symm.trans (neg_eq_iff_eq_neg.1 (hZ s hs).2))
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, neg_apply,
-      add_apply, smul_apply, smul_eq_mul] at e2
-    rw [(deriv_deriv_curve hcz ξ ν).2, e1, show ((2 : ℝ) • ν, (0 : F)) = (2 : ℝ) • (ν, (0 : F)) by
-      simp, map_smul, smul_eq_mul]
+      simpa [← Prod.zero_eq_mk] using (deriv_deriv_comp_quadratic_prod hcz ξ 0).2
+    have e2 := fderiv_apply_fst_of_neg_fderiv_eq_add_smul
+      (hcz.differentiableAt two_ne_zero) (hZ s hs).2 ν
+    rw [(deriv_deriv_comp_quadratic_prod hcz ξ ν).2, e1,
+      show ((2 : ℝ) • ν, (0 : F)) = (2 : ℝ) • (ν, (0 : F)) by simp, map_smul, smul_eq_mul]
     linear_combination 2 * e2 - s * hην
   refine deriv_deriv_nonpos_of_forall_min_le hgc (2 * p ν) hδ fun τ hτ hτδ ↦ ?_
   have hZ' (s : ℝ) (hs : s ∈ Icc (-τ) τ) := hZ s (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩)

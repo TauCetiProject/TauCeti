@@ -501,6 +501,24 @@ theorem iteratedFDerivAlong_ofFn_eq_iteratedFDeriv {f : E → F} {k : ℕ} (hf :
     iteratedFDerivAlong 𝕜 (List.ofFn m) f x = iteratedFDeriv 𝕜 k f x m :=
   hf.contDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl m
 
+/-- Exchanging two successive blocks of directions does not change the iterated directional
+derivative of a sufficiently smooth map. -/
+theorem _root_.ContDiffAt.iteratedFDerivAlong_append_comm {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs ws : List E)
+    (hvs : minSmoothness 𝕜 (vs ++ ws).length ≤ n) :
+    iteratedFDerivAlong 𝕜 (vs ++ ws) f x = iteratedFDerivAlong 𝕜 (ws ++ vs) f x :=
+  List.perm_append_comm.iteratedFDerivAlong_eq_of_contDiffAt hf hvs
+
+/-- An iterated directional derivative is bounded by the norm of the iterated Fréchet derivative
+times the product of the norms of the directions. -/
+theorem _root_.ContDiffAt.norm_iteratedFDerivAlong_le {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : vs.length ≤ n) :
+    ‖iteratedFDerivAlong 𝕜 vs f x‖ ≤ ‖iteratedFDeriv 𝕜 vs.length f x‖ * (vs.map norm).prod := by
+  have heq := hf.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv hvs vs.get
+  rw [List.ofFn_get] at heq
+  rw [heq, ← List.ofFn_getElem_eq_map vs norm, List.prod_ofFn]
+  exact (iteratedFDeriv 𝕜 vs.length f x).le_opNorm vs.get
+
 /-- If `f` has smoothness at least `minSmoothness 𝕜 k` at `x` (so `C^k` over `ℝ` or `ℂ`, and `C^ω`
 otherwise), then its `k`-th iterated derivative at `x` is symmetric under any permutation of its
 input slots. -/

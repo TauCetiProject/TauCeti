@@ -47,6 +47,8 @@ equating it with a derivative value, and covers `u = v`.
   vanishing on `[l, r]`.
 * `TauCeti.exists_derivWithin_Icc_eq_slope`: the slope of `f` between two distinct points of
   `[l, r]` is the derivative of `f` within `[l, r]` at some point of `[l, r]`.
+* `TauCeti.sub_le_of_hasDerivAt_deriv_le`: an upper second-derivative bound controls
+  the increase over the unit interval when the initial derivative vanishes.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
@@ -80,6 +82,23 @@ open Filter Set
 open scoped Topology
 
 namespace TauCeti
+
+/-- If `G'' ≤ M` on `[0, 1]`, where `M ≥ 0` and `G' 0 = 0`, then `G 1 - G 0 ≤ M`. -/
+theorem sub_le_of_hasDerivAt_deriv_le {G G' G'' : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
+    (hG : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt G (G' s) s)
+    (hG' : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt G' (G'' s) s) (h0 : G' 0 = 0)
+    (h : ∀ s ∈ Icc (0 : ℝ) 1, G'' s ≤ M) : G 1 - G 0 ≤ M := by
+  obtain ⟨ς, hς, e⟩ := exists_hasDerivAt_eq_slope G G' zero_lt_one
+    (fun s hs ↦ (hG s hs).continuousAt.continuousWithinAt) fun s hs ↦ hG s (Ioo_subset_Icc_self hs)
+  have hsub : Icc 0 ς ⊆ Icc (0 : ℝ) 1 := Icc_subset_Icc le_rfl hς.2.le
+  obtain ⟨ς', hς', e'⟩ := exists_hasDerivAt_eq_slope G' G'' hς.1
+    (fun s hs ↦ (hG' s (hsub hs)).continuousAt.continuousWithinAt)
+    fun s hs ↦ hG' s (hsub (Ioo_subset_Icc_self hs))
+  rw [sub_zero, div_one] at e
+  rw [h0, sub_zero, sub_zero] at e'
+  have := h ς' (hsub (Ioo_subset_Icc_self hς'))
+  rw [e', div_le_iff₀ hς.1] at this
+  nlinarith [hς.2]
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, nonnegative on the
 interior of `D`, is monotone on `D`. -/
