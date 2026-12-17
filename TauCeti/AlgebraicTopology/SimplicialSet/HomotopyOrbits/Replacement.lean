@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Action
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
+public import TauCeti.CategoryTheory.Comma.Arrow.Initial
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
@@ -58,8 +59,6 @@ instance isCardinalForSmallObjectArgument_freeBoundaries :
   preservesColimit {A B X Y} i hi f hf := by
     obtain ⟨n⟩ := hi
     have : IsFinitelyPresentable.{u} (∂Δ[n] : SSet.{u}) := by infer_instance
-    have : (Mod.forget (D := SSet.{u}) G).IsCardinalAccessible Cardinal.aleph0.{u} :=
-      { preservesColimitOfShape J _ _ := by infer_instance }
     have : IsFinitelyPresentable.{u} ((TauCeti.freeMod G).obj (∂Δ[n] : SSet)) :=
       (TauCeti.freeModAdjunction G).isCardinalPresentable_leftAdjoint_obj _ _
     infer_instance
@@ -84,20 +83,14 @@ def factorization :
   (SmallObject.functorialFactorizationData (freeBoundaries G) Cardinal.aleph0.{u}).ofLE
     (by rw [rlp_freeBoundaries]) (rlp_freeBoundaries G).le
 
-/-- Send each action to the unique arrow into it from the initial action. -/
-def initialArrow : Mod SSet G ⥤ CategoryTheory.Arrow (Mod SSet G) where
-  obj X := Arrow.mk (initial.to X)
-  map f := Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)
-  map_comp f g := by ext <;> simp
-
 /-- Apply the small object argument to the initial map into each action. -/
 def cofibrantReplacement : Mod SSet G ⥤ Mod SSet G :=
-  initialArrow G ⋙ (factorization G).Z
+  initialArrow (Mod SSet G) ⋙ (factorization G).Z
 
 /-- The natural augmentation from the projective cofibrant replacement. -/
 def augmentation : cofibrantReplacement G ⟶ 𝟭 _ where
   app X := (factorization G).p.app (Arrow.mk (initial.to X))
-  naturality _ _ f := (factorization G).p.naturality ((initialArrow G).map f)
+  naturality _ _ f := (factorization G).p.naturality ((initialArrow (Mod SSet G)).map f)
 
 /-- The replacement is projectively cofibrant. -/
 theorem llp_initial_to_cofibrantReplacement (X : Mod SSet G) :

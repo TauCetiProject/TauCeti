@@ -43,20 +43,23 @@ variable {G Y : SSet.{u}} [MonObj G] {Q X : Mod SSet G} (q : Q ⟶ X) (p : X.X �
   (h : IsKernelPair p (snd G X.X) γ[G,X.X]) {n : SimplexCategoryᵒᵖ}
 
 include h in
-private lemma proj_act (g : G.obj n) (x : X.X.obj n) :
+/-- The projection is invariant under the action on simplices. -/
+lemma app_smul_eq (g : G.obj n) (x : X.X.obj n) :
     p.app n (γ[G,X.X].app n (g, x)) = p.app n x := by
   have he := ConcreteCategory.congr_hom (NatTrans.congr_app h.w.symm n)
   exact he (g, x)
 
 include h in
-private lemma act_injective (x : X.X.obj n) :
+/-- The action is free on each simplex. -/
+lemma smul_app_left_injective (x : X.X.obj n) :
     Function.Injective fun g : G.obj n ↦ γ[G,X.X].app n (g, x) := by
   intro g k he
   have he' : (g, x) = (k, x) := Types.ext_of_isPullback (h.app n) rfl he
   exact congrArg Prod.fst he'
 
 include h in
-private lemma exists_act (x y : X.X.obj n) (he : p.app n x = p.app n y) :
+/-- Two simplices with the same projection lie in a common orbit. -/
+lemma exists_smul_eq_of_app_eq (x y : X.X.obj n) (he : p.app n x = p.app n y) :
     ∃ g : G.obj n, γ[G,X.X].app n (g, x) = y := by
   obtain ⟨⟨g, z⟩, hz, hg⟩ := Types.exists_of_isPullback (h.app n) x y he
   simp only [Functor.Monoidal.snd_app_apply] at hz
@@ -64,11 +67,12 @@ private lemma exists_act (x y : X.X.obj n) (he : p.app n x = p.app n y) :
   exact ⟨g, hg⟩
 
 include h q in
-private lemma inverse_translate (g : G.obj n) (x : Q.X.obj n) :
+/-- An equivariant map to a principal bundle lets us undo a translation. -/
+lemma exists_smul_inv (g : G.obj n) (x : Q.X.obj n) :
     ∃ k : G.obj n, γ[G,Q.X].app n (k, γ[G,Q.X].app n (g, x)) = x := by
-  obtain ⟨k, hk⟩ := exists_act p h _ _ (proj_act p h g (q.hom.app n x))
+  obtain ⟨k, hk⟩ := exists_smul_eq_of_app_eq p h _ _ (app_smul_eq p h g (q.hom.app n x))
   have he : μ[G].app n (k, g) = η[G].app n PUnit.unit := by
-    apply act_injective p h (q.hom.app n x)
+    apply smul_app_left_injective p h (q.hom.app n x)
     dsimp only
     rw [smul_app_mul, hk, smul_app_one]
   exact ⟨k, by rw [← smul_app_mul, he, smul_app_one]⟩
@@ -90,7 +94,7 @@ theorem orbitπ_eq_iff (x y : Q.X.obj n) :
       · rintro ⟨k, rfl⟩
         exact ⟨μ[G].app n (g, k), smul_app_mul Q g k x⟩
       · rintro ⟨k, hk⟩
-        obtain ⟨l, hl⟩ := inverse_translate q p h g z
+        obtain ⟨l, hl⟩ := exists_smul_inv q p h g z
         exact ⟨μ[G].app n (l, k), by rw [smul_app_mul, hk, hl]⟩
     have hc := isColimitCoforkMapOfIsColimit ((evaluation _ _).obj n)
       (smul_orbitπ G Q).symm (isColimitOrbitsCofork G Q)
@@ -111,7 +115,7 @@ theorem isKernelPair_orbitπ :
   · rintro ⟨g, x⟩ ⟨k, y⟩ ⟨he, he'⟩
     simp only [Functor.Monoidal.snd_app_apply] at he
     subst y
-    refine Prod.ext (act_injective p h (q.hom.app m x) ?_) rfl
+    refine Prod.ext (smul_app_left_injective p h (q.hom.app m x) ?_) rfl
     dsimp only
     rw [← app_smul, ← app_smul, he']
   · intro x y he
@@ -129,7 +133,7 @@ theorem isPullback_orbits_map :
   · intro x y he
     obtain ⟨g, hg⟩ := (orbitπ_eq_iff q p h x y).mp he.2
     have hu : g = η[G].app m PUnit.unit := by
-      apply act_injective p h (q.hom.app m x)
+      apply smul_app_left_injective p h (q.hom.app m x)
       dsimp only
       rw [← app_smul, hg, smul_app_one, he.1]
     rw [hu, smul_app_one] at hg
