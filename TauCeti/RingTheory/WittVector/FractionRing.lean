@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -70,6 +71,43 @@ theorem frobenius_algebraMap (a : WittVector p k) :
     φ(p, k) (algebraMap (WittVector p k) K(p, k) a) =
       algebraMap (WittVector p k) K(p, k) (WittVector.frobenius a) :=
   iterate_frobenius_algebraMap 1 a
+
+end Domain
+
+section Map
+
+variable {p : ℕ} [Fact p.Prime]
+  {k L : Type*} [CommRing k] [IsDomain k] [CharP k p] [CommRing L] [IsDomain L] [CharP L p]
+
+/-- An injective map of domains induces a map of their Witt vector fraction fields. -/
+noncomputable def map (i : k →+* L) (hi : Function.Injective i) : K(p, k) →+* K(p, L) :=
+  IsFractionRing.map (j := WittVector.map i) (WittVector.map_injective (p := p) i hi)
+
+omit [IsDomain k] [CharP k p] in
+/-- The map of fraction fields agrees with the Witt vector map on integral inputs. -/
+@[simp]
+theorem map_algebraMap (i : k →+* L) (hi : Function.Injective i) (a : WittVector p k) :
+    map (p := p) i hi (algebraMap (WittVector p k) K(p, k) a) =
+      algebraMap (WittVector p L) K(p, L) (WittVector.map i a) := by
+  simp only [map, IsFractionRing.map, IsLocalization.map_eq]
+
+/-- The map of fraction fields commutes with Frobenius over perfect domains. -/
+theorem map_frobenius [PerfectRing k p] [PerfectRing L p]
+    (i : k →+* L) (hi : Function.Injective i) (x : K(p, k)) :
+    map (p := p) i hi (φ(p, k) x) = φ(p, L) (map (p := p) i hi x) := by
+  have h : (map (p := p) i hi).comp φ(p, k) = φ(p, L).comp (map (p := p) i hi) := by
+    apply IsFractionRing.ringHom_ext (A := WittVector p k)
+    intro a
+    simp only [RingHom.comp_apply, frobenius_algebraMap, map_algebraMap,
+      WittVector.map_frobenius]
+  exact DFunLike.congr_fun h x
+
+end Map
+
+section Domain
+
+variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p]
+  [PerfectRing k p]
 
 /-- In the fraction field `K(p, k)` of the Witt vectors `W(k)` of a perfect domain `k` of
 characteristic `p` (which is `W(k)[1/p]` when `k` is a field), the equation `φ(a) p ^ n = a` with
