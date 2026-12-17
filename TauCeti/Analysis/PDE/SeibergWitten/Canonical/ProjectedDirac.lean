@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
+import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
@@ -173,11 +174,10 @@ theorem norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero
   obtain ⟨g, p, hre, him⟩ := b.exists_inner_eq_re_and_inner_eq_im L
   have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ b hre him
     hρ hψ hD hdirac
+  have hcard : Fintype.card κ = 4 := (finrank_eq_card_basis b.toBasis).symm.trans Fact.out
   have h := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ b w)
-  rw [Submodule.norm_coe, mul_assoc, ← finrank_eq_card_basis b.toBasis,
-    Fact.out (p := finrank ℝ V = 4), Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
-    Real.sqrt_sq two_pos.le] at h
-  exact le_of_mul_le_mul_left h two_pos
+  norm_num [hcard, Submodule.norm_coe, mul_assoc] at h
+  exact h
 
 include hQ hJ in
 /-- If `P_α ψ = ψ` and `v` is dual to the real part of `2 ∂bar L`, then the Dirac symbol
@@ -237,12 +237,11 @@ theorem norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero
   have hA₀ : ‖∑ k, ρ (ι Q (e k)) (u (e k))‖ = √S / 2 := by
     rw [← Real.sqrt_sq (norm_nonneg _), norm_sum_ι_apply_sq_of_cliffordProjection_apply_eq_zero
       hQ h₀ h₂ hρ hu₀ hθ hu hL, hu₀₁, one_pow, mul_one,
-      Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4), show (4 : ℝ) = 2 ^ 2 by norm_num,
-      Real.sqrt_sq two_pos.le]
+      Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4)]
+    norm_num [S]
   -- Each `c(eₖ)` is an isometry, and Cauchy–Schwarz bounds `∑ₖ ‖yₖ‖` by `2 |∇β|`.
   have hy := norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e y
-  rw [Fintype.card_fin, Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
-    Real.sqrt_sq two_pos.le] at hy
+  norm_num at hy
   have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hg₁ hp hρ
     hu₀ hD hdirac
   simp only [map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hu₀₁, mul_one] at heq

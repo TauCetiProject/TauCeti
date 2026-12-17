@@ -254,23 +254,24 @@ theorem min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_sum_norm_covariantDer
     (hD : ∀ y ∈ U, flatDirac ρ b
       (fun z ↦ (((((√r : ℝ) : ℂ) • (α z • u₀ + β z) : positiveHalfSpinors o ρ)) : W)) y = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-        o.hodgeStar hV.out.symm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        o.hodgeStar (by rw [hV.out]) ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm -
-        (quadraticTwoForm o ρ hV.out.symm (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+        (quadraticTwoForm o ρ (by rw [hV.out]) (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) :
+          ⋀[ℝ]^2 V) - η y)
     {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R₀ k m : ℝ}
     (hKR : K ⊆ closedBall y₀ R₀) (hk : 0 ≤ k)
     (hRK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
       2 * r * ∑ i, ‖covariantDeriv b β y (e i)‖ ^ 2 +
-        extDeriv (o.codifferential (l := 2) hV.out.symm fun z ↦ alternatingFormEquiv V 2 (η z)) y
-          ![v, J v] ≤ k)
+        extDeriv (o.codifferential (l := 2) (by rw [hV.out]) fun z ↦
+          alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
     (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
       m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
     ∀ ⦃y⦄, y ∈ K → ∀ v, (min m 0 - k * R₀ ^ 2 / 8) * ‖v‖ ^ 2 ≤
       J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v := by
   have hΨ : ContDiffOn ℝ 2 (fun y ↦ ((√r : ℝ) : ℂ) • (α y • u₀ + β y)) U :=
     ((hα.smul contDiffOn_const).add hβ).const_smul _
-  refine min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_flatDirac_eq_zero hQ hV.out.symm hρ
-    hV.out.symm hU hb hΨ hD hF hK hKU hKR hk (fun y hy v hv ↦ ?_) hbdry
+  refine min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_flatDirac_eq_zero hQ
+    (by rw [hV.out]) hρ (by rw [hV.out]) hU hb hΨ hD hF hK hKU hKR hk (fun y hy v hv ↦ ?_) hbdry
   -- The gradient term is at most `2 r |∇β|²` on unit vectors.
   have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU hy)
   have h := im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero hQ hρ hu₀ hu₀₁ hJ e
@@ -295,39 +296,29 @@ theorem norm_smul_sub_hodgeStar_le_of_sum_norm_covariantDeriv_sq_le
     (hD : ∀ y ∈ U, flatDirac ρ b
       (fun z ↦ (((((√r : ℝ) : ℂ) • (α z • u₀ + β z) : positiveHalfSpinors o ρ)) : W)) y = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-        o.hodgeStar hV.out.symm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        o.hodgeStar (by rw [hV.out]) ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm -
-        (quadraticTwoForm o ρ hV.out.symm (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+        (quadraticTwoForm o ρ (by rw [hV.out]) (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) :
+          ⋀[ℝ]^2 V) - η y)
     {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R₀ k m : ℝ}
     (hKR : K ⊆ closedBall y₀ R₀) (hk : 0 ≤ k)
     (hRK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
       2 * r * ∑ i, ‖covariantDeriv b β y (e i)‖ ^ 2 +
-        extDeriv (o.codifferential (l := 2) hV.out.symm fun z ↦ alternatingFormEquiv V 2 (η z)) y
-          ![v, J v] ≤ k)
+        extDeriv (o.codifferential (l := 2) (by rw [hV.out]) fun z ↦
+          alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
     (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
       m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
     ∀ ⦃y⦄, y ∈ K → ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (-extDeriv b y) -
-        o.hodgeStar hV.out.symm ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
+        o.hodgeStar (by rw [hV.out]) ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
       r / (4 * √2) * (max (1 - ‖α y‖ ^ 2) 0 + ‖β y‖ ^ 2) + ‖η y‖ / 2 +
         √2 * (k * R₀ ^ 2 / 8 - min m 0) := by
   intro y hy
   have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_sum_norm_covariantDeriv_sq_le hQ hρ
     hu₀ hu₀₁ hJ e hr hU hb hα hβ hβP hD hF hK hKU hKR hk hRK hbdry hy
-  -- A nonzero canonical spinor forces every unitary frame to have orientation `o`.
-  obtain ⟨f, hf⟩ := J.exists_adapted_orthonormalBasis (J.norm_apply hJ) 2 hV.out
-  have h₀ : J (f 0) = f 1 := (hf 0).symm
-  have h₂₃ : J (f 2) = f 3 := (hf 1).symm
-  have he : f.toBasis.orientation = o := by
-    rcases f.toBasis.orientation_eq_or_eq_neg o with h | h
-    · exact h.symm
-    · have hu : u₀ = 0 := Subtype.ext
-        (AlmostComplexStructure.eq_zero_of_bivectorExterior_apply_of_orientation_eq_neg
-          hQ h₀ h₂₃ h (ρ := ρ) (μ := -2 * I) (by simp)
-          (ψ := ⟨(u₀ : W), by rw [← positiveHalfSpinors_eq_eigenspace]; exact u₀.property⟩)
-          (bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hu₀))
-      simp [hu] at hu₀₁
+  obtain ⟨f, he, h₀, h₂₃⟩ := exists_orthonormalBasis_of_cliffordProjection_apply_eq_self
+    hQ hJ hu₀ (by intro h; simp [h] at hu₀₁)
   -- The lower bound `B ≥ -C g` with `C = k R₀² / 8 - min m 0` feeds the pointwise bound.
-  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hV.out.symm he
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ (by rw [hV.out]) he
     (φ := α y • u₀) (β := β y) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y))
     (η := η y) (by rw [map_smul, hu₀]) (hβP y (hKU hy)) hr (hF y (hKU hy))
     (C := k * R₀ ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring

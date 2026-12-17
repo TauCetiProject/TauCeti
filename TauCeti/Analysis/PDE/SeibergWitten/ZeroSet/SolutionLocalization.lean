@@ -11,12 +11,14 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.DarbouxChart
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.SpinorDecay
+import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
@@ -50,9 +52,10 @@ the canonical line and `u₁` a unit spinor of the complementary line, with
   antilinear part of `∇_a α`, so the Dirac equation `D (α u₀) = -D (β u₁)` gives
   `|∂bar_a α| ≤ (∑ₖ |∇_{eₖ} β|²)^(1/2)`
   (`TauCeti.SeibergWitten.norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`).
-  Hence `q² ≤ 4 ∑ₖ |∇_{eₖ} β|²`
+  The Hilbert–Schmidt norm of the antilinear covector is `√2` times its operator norm,
+  so `q² ≤ 2 ∑ₖ |∇_{eₖ} β|²`
   (`TauCeti.SeibergWitten.sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero`), and Taubes's
-  coarse gradient bound `|∇_a α|² + r |∇β|² ≤ C r max (1 - |α|²) 0 + C` makes `q² ≤ 8 C` once
+  coarse gradient bound `|∇_a α|² + r |∇β|² ≤ C r max (1 - |α|²) 0 + C` makes `q² ≤ 4 C` once
   `r ≥ 1`.
 
 With these, Taubes's zero localization holds for every family of solutions of the large-parameter
@@ -248,12 +251,12 @@ include hQ hρ hw hw₁ hw₁' hJ
 coefficient.** Let `f` be an orthonormal basis of `V` and `J` an isometry. Let `u₀ = w 0`
 be a unit canonical spinor and `u₁ = w 1` a unit spinor. If `(b, α 0 u₀ + α 1 u₁)`
 solves the Dirac equation at `x`, written in the frame, then the `J`-antilinear part of
-`∇_a (α 0)` satisfies `∑ₖ |∂bar_a (α 0) (fₖ)|² ≤ 4 ∑ₖ |∇_{fₖ} (α 1)|²` at `x`. -/
+`∇_a (α 0)` satisfies `∑ₖ |∂bar_a (α 0) (fₖ)|² ≤ 2 ∑ₖ |∇_{fₖ} (α 1)|²` at `x`. -/
 theorem sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero
     {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : Fin 2 → V → ℂ} {x : V}
     (hD : ∑ k, ∑ j, covariantDeriv b (α j) x (f k) • ρ (ι Q (f k)) (w j : W) = 0) :
     ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2 ≤
-      4 * ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 := by
+      2 * ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 := by
   set L := covariantDeriv b (α 0) x
   set S := ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2
   have hdirac : ∑ k, ρ (ι Q (f k)) (L (f k) • ((w 0 : positiveHalfSpinors o ρ) : W) +
@@ -262,26 +265,27 @@ theorem sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero
   have H := norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ f hρ hw L
     (covariantDBar_apply J b (α 0) x) hdirac
   simp only [hw₁, mul_one, norm_smul, Submodule.norm_coe, hw₁'] at H
-  have hcard : Fintype.card κ = 4 := (finrank_eq_card_basis f.toBasis).symm.trans Fact.out
   have hS : 0 ≤ S := by positivity
-  calc ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2
-      ≤ ∑ _k : κ, ‖covariantDBar J b (α 0) x‖ ^ 2 := by
-        gcongr with k
-        simpa [f.orthonormal.1 k] using (covariantDBar J b (α 0) x).le_opNorm (f k)
-    _ = 4 * ‖covariantDBar J b (α 0) x‖ ^ 2 := by simp [hcard]
-    _ ≤ 4 * S := by
-        gcongr
-        exact (pow_le_pow_left₀ (norm_nonneg _) H 2).trans (Real.sq_sqrt hS).le
+  have hsq : ‖covariantDBar J b (α 0) x‖ ^ 2 ≤ S :=
+    (pow_le_pow_left₀ (norm_nonneg _) H 2).trans (Real.sq_sqrt hS).le
+  -- The squared Hilbert–Schmidt norm of an antilinear covector is twice its squared
+  -- operator norm, independently of the orthonormal basis.
+  obtain ⟨g, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
+  rw [AlmostComplexStructure.norm_eq_norm_add_apply_div_two hJ hre him
+    (covariantDBar_apply J b (α 0) x)] at hsq
+  simp_rw [coe_covariantDBar_eq_complexAntilinearPart]
+  rw [AlmostComplexStructure.sum_norm_sq_complexAntilinearPart hJ f L hre him]
+  linarith
 
 /-- With Taubes's coarse gradient bound
 `∑ₖ |∇_{fₖ} (α 0)|² + r ∑ₖ |∇_{fₖ} (α 1)|² ≤ C r max (1 - |α 0|²) 0 + C` at a parameter
-`r ≥ 1`, the Dirac equation gives `∑ₖ |∂bar_a (α 0) (fₖ)|² ≤ 8 C`. -/
-private theorem sum_norm_covariantDBar_sq_le_eight_mul
+`r ≥ 1`, the Dirac equation gives `∑ₖ |∂bar_a (α 0) (fₖ)|² ≤ 4 C`. -/
+private theorem sum_norm_covariantDBar_sq_le_four_mul
     {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : Fin 2 → V → ℂ} {x : V} {r C : ℝ} (hr : 1 ≤ r)
     (hD : ∑ k, ∑ j, covariantDeriv b (α j) x (f k) • ρ (ι Q (f k)) (w j : W) = 0)
     (hgrad : ∑ k, ‖covariantDeriv b (α 0) x (f k)‖ ^ 2 +
         r * ∑ k, ‖covariantDeriv b (α 1) x (f k)‖ ^ 2 ≤ C * r * max (1 - ‖α 0 x‖ ^ 2) 0 + C) :
-    ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2 ≤ 8 * C := by
+    ∑ k, ‖covariantDBar J b (α 0) x (f k)‖ ^ 2 ≤ 4 * C := by
   have H := sum_norm_covariantDBar_sq_le_of_sum_smul_ι_apply_eq_zero hQ hρ hw hw₁ hw₁' hJ f hD
   have hmax : max (1 - ‖α 0 x‖ ^ 2) 0 ≤ 1 :=
     max_le (by linarith [sq_nonneg ‖α 0 x‖]) zero_le_one
@@ -336,13 +340,13 @@ include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hD hF hβ 
 `TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization`, for the members of a family of
 solutions at parameters `r i ≥ 1`, with the auxiliary functions
 `da = (∑ₖ |∇_{eₖ} α 0|²)^(1/2)`, `db = (∑ₖ |∇_{eₖ} α 1|²)^(1/2)` and
-`q = (∑ₖ |∂bar_a (α 0) (eₖ)|²)^(1/2)` and the constant `C' = max (max (8 C) (√2 K / 2)) 1`. -/
+`q = (∑ₖ |∂bar_a (α 0) (eₖ)|²)^(1/2)` and the constant `C' = max (max (4 C) (√2 K / 2)) 1`. -/
 private theorem uniformLocalization_hypotheses
     (hηK : ∀ i y, ‖η i y‖ ≤ K) :
     let da : I → V → ℝ := fun i y ↦ √(∑ k, ‖covariantDeriv (b i) (α i 0) y (e k)‖ ^ 2)
     let db : I → V → ℝ := fun i y ↦ √(∑ k, ‖covariantDeriv (b i) (α i 1) y (e k)‖ ^ 2)
     let q : I → V → ℝ := fun i y ↦ √(∑ k, ‖covariantDBar J (b i) (α i 0) y (e k)‖ ^ 2)
-    let C' := max (max (8 * C) (√2 / 2 * K)) 1
+    let C' := max (max (4 * C) (√2 / 2 * K)) 1
     (∀ i y, -(C' * ‖α i 0 y‖ * (db i y + ‖α i 0 y‖ + ‖α i 1 y‖)) ≤
       -Δ (fun y ↦ ‖α i 0 y‖ ^ 2) y / 2 + da i y ^ 2 +
         r i / 4 * (‖α i 0 y‖ ^ 2 + ‖α i 1 y‖ ^ 2 - 1) * ‖α i 0 y‖ ^ 2) ∧
@@ -355,7 +359,7 @@ private theorem uniformLocalization_hypotheses
     (∀ i x σ, c₀ / √(r i) ≤ σ → σ ≤ σ₀ →
       defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ) ≤ ENNReal.ofReal (C' * σ ^ 2)) := by
   intro da db q C'
-  have h8C : 8 * C ≤ C' := (le_max_left _ _).trans (le_max_left _ _)
+  have h4C : 4 * C ≤ C' := (le_max_left _ _).trans (le_max_left _ _)
   have hKC : √2 / 2 * K ≤ C' := (le_max_right _ _).trans (le_max_left _ _)
   have h1C : 1 ≤ C' := le_max_right _ _
   have hCC' : C ≤ C' := by
@@ -399,9 +403,9 @@ private theorem uniformLocalization_hypotheses
   · have := (hr₀ i).le
     exact (hup i y).trans (by gcongr)
   · rw [hq]
-    exact (sum_norm_covariantDBar_sq_le_eight_mul hQ hρ hw hw₁ hw₁'
+    exact (sum_norm_covariantDBar_sq_le_four_mul hQ hρ hw hw₁ hw₁'
       (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) e hi (hD i y)
-      (hgrad i y)).trans h8C
+      (hgrad i y)).trans h4C
   · exact fun i x σ h₁ h₂ ↦ (hbound i x σ h₁ h₂).trans (ENNReal.ofReal_le_ofReal (by gcongr))
 
 include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hσ₀
