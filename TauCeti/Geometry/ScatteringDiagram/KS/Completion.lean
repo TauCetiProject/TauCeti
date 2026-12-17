@@ -82,16 +82,26 @@ def negDegreePoint : D.Point :=
 @[simp]
 theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
+/-- The projected positive degree point is the positive degree point of the order-`k` complex. -/
+@[simp]
+theorem degreePoint_project (k : ℕ) : D.degreePoint.project k = (D.level k).degreePoint :=
+  WallComplement.ext (by simp)
+
+/-- The projected negative degree point is the negative degree point of the order-`k` complex. -/
+@[simp]
+theorem negDegreePoint_project (k : ℕ) :
+    D.negDegreePoint.project k = (D.level k).negDegreePoint :=
+  WallComplement.ext (by simp)
+
 /-- The projected positive degree point evaluates positively on each retained nonzero degree. -/
 theorem evaluation_degreePoint_project_pos (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
-    0 < s.evaluation (D.degreePoint.project k).val n := by
-  simpa only [CommonWallComplement.project_val, degreePoint_val, KSSpace.normal_apply] using
-    s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
+    0 < s.evaluation (D.degreePoint.project k).val n :=
+  s.evaluation_degreePoint_pos d k n hn
 
 /-- The projected negative degree point evaluates negatively on each retained nonzero degree. -/
 theorem evaluation_negDegreePoint_project_neg (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
-    s.evaluation (D.negDegreePoint.project k).val n < 0 := by
-  simpa using neg_neg_of_pos (D.evaluation_degreePoint_project_pos k n hn)
+    s.evaluation (D.negDegreePoint.project k).val n < 0 :=
+  s.evaluation_neg_degreePoint_neg d k n hn
 
 /-- Any two allowed points are joined by a two-segment path admissible at every cutoff. -/
 theorem exists_path_length_eq_two (x y : D.Point) :

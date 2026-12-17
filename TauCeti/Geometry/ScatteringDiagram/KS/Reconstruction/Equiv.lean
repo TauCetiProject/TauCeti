@@ -15,7 +15,8 @@ A consistent Kontsevich–Soibelman diagram is determined up to equivalence by i
 the positive chamber to the negative chamber. At a fixed cutoff `k`, two consistent finite
 complexes, possibly on different polyhedral complexes, are equivalent exactly when these chamber
 transports agree, because the sign factorization of the chamber transport computes every other
-transport. The same holds for consistent completed diagrams, order by order.
+transport. The same holds for consistent completed diagrams, order by order. These criteria are
+in `TauCeti.Geometry.ScatteringDiagram.KS.Transport`.
 
 Together with middle-factor reconstruction this gives bijections
 
@@ -48,40 +49,6 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
 
-namespace KSComplex
-
-variable {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}
-  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
-  {C E : FinitePolyhedralComplex h} {k : ℕ}
-  {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
-
-/-- The positive degree point evaluates positively on every retained nonzero degree. -/
-theorem evaluation_degreePoint_val_pos (D : KSComplex s d ℒ C k) :
-    ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation D.degreePoint.val n := fun n hn => by
-  simpa only [degreePoint_val, KSSpace.normal_apply] using
-    s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
-
-/-- The negative degree point evaluates negatively on every retained nonzero degree. -/
-theorem evaluation_negDegreePoint_val_neg (D : KSComplex s d ℒ C k) :
-    ∀ n ∈ d.cutoff k \ {0}, s.evaluation D.negDegreePoint.val n < 0 := fun n hn => by
-  simpa only [negDegreePoint_val, map_neg, AddMonoidHom.neg_apply, neg_lt_zero,
-    KSSpace.normal_apply] using s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
-
-/-- Two consistent complexes at the same cutoff are equivalent exactly when their transports
-from the positive to the negative degree point agree. -/
-theorem IsConsistent.equivalent_iff_transport_degreePoint_eq (hD : D.IsConsistent)
-    (hD' : D'.IsConsistent) :
-    D.Equivalent D' ↔ hD.transport D.degreePoint D.negDegreePoint =
-      hD'.transport D'.degreePoint D'.negDegreePoint := by
-  rw [hD.equivalent_iff_transport_eq hD']
-  refine ⟨fun he => he (by simp) (by simp), fun he x y x' y' hx hy => ?_⟩
-  rw [hD.transport_eq_negative_sign_factors D.evaluation_degreePoint_val_pos
-      D.evaluation_negDegreePoint_val_neg,
-    hD'.transport_eq_negative_sign_factors D'.evaluation_degreePoint_val_pos
-      D'.evaluation_negDegreePoint_val_neg, he, hx, hy]
-
-end KSComplex
-
 namespace PositiveDegrees
 
 variable (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
@@ -93,9 +60,7 @@ recovers the element being reconstructed. -/
 theorem transport_reconstructFinite (g : BCHGroup (d.truncatedLie ℒ k)) :
     (d.isConsistent_reconstructFinite s ℒ g).transport (d.reconstructFinite s ℒ g).degreePoint
       (d.reconstructFinite s ℒ g).negDegreePoint = g := by
-  obtain ⟨x, y, p, hx, hy, hp⟩ := d.exists_pathProduct_reconstructFinite_eq s ℒ g
-  obtain rfl : x = (d.reconstructFinite s ℒ g).degreePoint := WallComplement.ext (by simp [hx])
-  obtain rfl : y = (d.reconstructFinite s ℒ g).negDegreePoint := WallComplement.ext (by simp [hy])
+  obtain ⟨p, hp⟩ := d.exists_pathProduct_reconstructFinite_eq s ℒ g
   rw [← (d.isConsistent_reconstructFinite s ℒ g).pathProduct_eq_transport p, hp]
 
 end PositiveDegrees
@@ -131,17 +96,7 @@ end KSComplex
 namespace CompletedDiagram
 
 variable {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}
-  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {D E : CompletedDiagram s d ℒ}
-
-/-- Two consistent completed diagrams are equivalent exactly when their transports from the
-positive to the negative degree point agree. -/
-theorem IsConsistent.equivalent_iff_transport_degreePoint_eq (hD : D.IsConsistent)
-    (hE : E.IsConsistent) :
-    D.Equivalent E ↔ hD.transport D.degreePoint D.negDegreePoint =
-      hE.transport E.degreePoint E.negDegreePoint := by
-  rw [hD.chamber_transport_eq_iff hE, equivalent_iff]
-  refine forall_congr' fun k => ?_
-  rw [(D.isConsistent_iff.mp hD k).equivalent_iff_transport_eq (E.isConsistent_iff.mp hE k)]
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {D : CompletedDiagram s d ℒ}
 
 /-- A consistent completed diagram is equivalent to the reconstruction of its chamber
 transport. -/
@@ -256,8 +211,8 @@ theorem finiteReconstructionEquiv_levelClass
   induction D using Quotient.inductionOn with
   | h D =>
     rw [CompletedDiagram.levelClass_mk, finiteReconstructionEquiv_mk, reconstructionEquiv_mk,
-      CompletedDiagram.IsConsistent.projection_transport_eq_transport]
-    congr 1 <;> exact WallComplement.ext (by simp)
+      CompletedDiagram.IsConsistent.projection_transport_eq_transport,
+      CompletedDiagram.degreePoint_project, CompletedDiagram.negDegreePoint_project]
 
 end PositiveDegrees
 

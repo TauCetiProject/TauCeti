@@ -41,25 +41,22 @@ theorem exists_admissiblePLPath_vertices_map_val_eq (C E : FinitePolyhedralCompl
     ∃ (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
       p.vertices.map WallComplement.val = q.vertices.map WallComplement.val := by
   let A : Bool → FinitePolyhedralComplex h := fun b => cond b C E
-  have hxA : ∀ (b : Bool) (P : (A b).walls), x.val ∉ (P : Set V) := by
-    rintro (_ | _) P
-    exacts [hx ▸ x'.notMem P, x.notMem P]
-  have hyA : ∀ (b : Bool) (P : (A b).walls), y.val ∉ (P : Set V) := by
-    rintro (_ | _) P
-    exacts [hy ▸ y'.notMem P, y.notMem P]
-  obtain ⟨z, hz, hseg⟩ := (dense_common_admissibleSegments (fun b (P : (A b).walls) => (P : Set V))
-    (fun b P => (A b).isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1)
-    (fun b P => (mem_cellsOfCodimension.mp P.property).2) hxA hyA).nonempty
-  obtain ⟨hC₁, hC₂⟩ := hseg true
-  obtain ⟨hE₁, hE₂⟩ := hseg false
+  have hcell (b : Bool) (P : (A b).walls) := mem_cellsOfCodimension.mp P.property
+  obtain ⟨z, e, f, -⟩ := CommonWallComplement.exists_two_edges_in
+    (W := fun b (P : (A b).walls) => (P : Set V))
+    (fun b P => (A b).isConvexPolyhedron (hcell b P).1) (fun b P => (hcell b P).2)
+    ⟨x.val, by rintro (_ | _) P; exacts [hx ▸ x'.notMem P, x.notMem P]⟩
+    ⟨y.val, by rintro (_ | _) P; exacts [hy ▸ y'.notMem P, y.notMem P]⟩
+    isOpen_univ Set.univ_nonempty
   obtain ⟨x₀, hx₀⟩ := x
   obtain ⟨y₀, hy₀⟩ := y
   obtain ⟨x₁, hx₁⟩ := x'
   obtain ⟨y₁, hy₁⟩ := y'
   obtain rfl : x₀ = x₁ := hx
   obtain rfl : y₀ = y₁ := hy
-  refine ⟨(Quiver.Hom.toPath (PLift.up hC₁)).cons (PLift.up hC₂),
-    (Quiver.Hom.toPath (PLift.up hE₁)).cons (PLift.up hE₂), ?_⟩
-  simp
+  exact ⟨(CommonWallComplement.projectPrefunctor true).mapPath (e.toPath.cons f),
+    (CommonWallComplement.projectPrefunctor false).mapPath (e.toPath.cons f),
+    (CommonWallComplement.vertices_projectPrefunctor true (e.toPath.cons f)).trans
+      (CommonWallComplement.vertices_projectPrefunctor false (e.toPath.cons f)).symm⟩
 
 end TauCeti.FinitePolyhedralComplex
