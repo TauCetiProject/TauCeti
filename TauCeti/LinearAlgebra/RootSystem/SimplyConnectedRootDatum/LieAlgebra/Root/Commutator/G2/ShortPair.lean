@@ -153,14 +153,12 @@ theorem chevalleyRootSubgroup_mul_of_g2_short_pair
         chevalleyRootSubgroup ρ M hM hnil m A (Multiplicative.ofAdd ((a : A) * (3 * u * v ^ 2))) *
         chevalleyRootSubgroup ρ M hM hnil i A (Multiplicative.ofAdd u) := by
   obtain ⟨hbrij, hbrik, hbrkj⟩ := g2_short_pair_scaled_brackets hij hik hkj
-  obtain ⟨hil, him, _, hjm, hkl, hkm, hlm⟩ :=
+  obtain ⟨hil, him, _, hjm, _, _, _⟩ :=
     g2_short_pair_vanishing_brackets hij hik hkj
   refine Units.ext ?_
   simp only [Units.val_mul, chevalleyRootSubgroup_val, toAdd_ofAdd]
-  exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (G2.chevalleySystem ht) ρ M
-    hbrij hbrik hbrkj hil him hjm hkl hkm hlm
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil i)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil j)
+  exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie ρ M
+    hbrij hbrik hbrkj hil him hjm
     (isNilpotent_apply_ι_chevalleySystem ρ hnil k)
     (isNilpotent_apply_ι_chevalleySystem ρ hnil l)
     (isNilpotent_apply_ι_chevalleySystem ρ hnil m)
