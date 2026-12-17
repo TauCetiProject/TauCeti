@@ -206,13 +206,24 @@ variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintyp
 /-- **The real Sobolev realization of `δ_t`**, `H^s(M; Λ¹ T*M) → H^(s - 1)(M; Λ⁰ T*M ⊕ Λ⁺)`: the
 extension of the complexification of `δ_t` to the Sobolev spaces of the complexified bundles,
 restricted to the fixed points of conjugation (`TauCeti.sectionChartRealSobolevExtension`). -/
-@[expose] def deformationHomotopyRealSobolev (t s : ℝ) :
+def deformationHomotopyRealSobolev (t s : ℝ) :
     sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s →L[ℝ]
       sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1) :=
   sectionChartRealSobolevExtension he ψ τ ρ hρ b he' φ τ' χ hχ b' hb hb'
     (complexifyLinearMap_conjEquiv (deformationHomotopyCoordSection o J hJo t))
     (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
       (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ (le_refl (s - 1)))
+
+/-- The realization of `δ_t` is the real realization `TauCeti.sectionChartRealSobolevExtension` of
+the complexification of `δ_t`. -/
+theorem deformationHomotopyRealSobolev_def (t s : ℝ) :
+    deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s =
+      sectionChartRealSobolevExtension he ψ τ ρ hρ b he' φ τ' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv (deformationHomotopyCoordSection o J hJo t))
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
+          (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ
+          (le_refl (s - 1))) :=
+  (rfl)
 
 /-- The realization of `δ_t` acts as the extension of the complexification of `δ_t`. -/
 @[simp]
@@ -304,30 +315,24 @@ regularity the inclusion of smooth sections identifies the kernel and the cokern
 on smooth sections with those of its real Sobolev realization `H^s → H^(s - 1)`
 (`TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`), and so the
 determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ T*M ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹ T*M)))^*` of `δ₀` with that of the
-realization.
+realization: it is `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`
+followed by the identity of determinant lines (`LinearMap.detLineCongrOfEq`) along
+`TauCeti.SeibergWitten.deformationHomotopyRealSobolev_def`, and its body is exposed so that it
+unfolds to this composite.
 Here `δ₀` on smooth sections is `δ_t` at `t = 0`, which is
 `TauCeti.SeibergWitten.asdDeformationSection`
 (`TauCeti.SeibergWitten.deformationHomotopySection_zero`). -/
-def asdDeformationRealSobolevDetLineEquiv (s : ℝ) :
+@[expose] def asdDeformationRealSobolevDetLineEquiv (s : ℝ) :
     (deformationHomotopyCoordSection o J hJo 0).detLine ≃ₗ[ℝ]
       (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ 0 s :
         sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s →ₗ[ℝ]
           sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1)).detLine :=
-  (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
+  ((isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
     0).sectionChartRealSobolevDetLineEquiv he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
-      (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0) hψ hρψ hφ hχφ s
-
-include hφ hχφ in
-/-- `TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv` is the identification
-`TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv` of the determinant lines
-of `δ₀` on smooth sections and of its real Sobolev realization. -/
-theorem asdDeformationRealSobolevDetLineEquiv_def (s : ℝ) :
-    asdDeformationRealSobolevDetLineEquiv o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ
-        hχφ s =
-      (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
-        0).sectionChartRealSobolevDetLineEquiv he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
-          (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0) hψ hρψ hφ hχφ s :=
-  (rfl)
+      (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0) hψ hρψ hφ hχφ s).trans
+    (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
+      (deformationHomotopyRealSobolev_def o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ 0
+        s).symm))
 
 end SeibergWitten
 

@@ -165,6 +165,50 @@ theorem IsSectionClassicalElliptic.exists_toSectionChartRealSobolevSpace_eq
   rw [complexifyLinearMap_oneTmulLinearMap] at hσ
   simpa using congrArg (realPartLinearMap 𝓘(ℝ, CoordinateSpace n) G ∞ E') hσ
 
+/-- **The regularity hypothesis of the real realization.** On a compact manifold, let `D` be a
+real operator whose complexification is an elliptic classical pseudodifferential operator of order
+`m`. Every `x ∈ H^s(M; E)` that the real realization of `D` maps to a smooth section of `E'` is a
+smooth section of `E`; this is the hypothesis `hreg` of `LinearMap.kerEquivOfRegularity` and
+`LinearMap.cokerEquivOfRegularity` for the regularity square formed by `D`, its realization and
+the inclusions of smooth real sections. -/
+theorem IsSectionClassicalElliptic.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s)
+    (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯)
+    (hx : (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv D)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
+          (le_refl (s - m)))) x = toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m) f) :
+    ∃ u, toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u = x :=
+  (hDe.exists_toSectionChartRealSobolevSpace_eq he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ
+    hφ hχφ hx).imp fun _ h ↦ h.1
+
+/-- **The range of the real realization and the smooth sections span.** On a compact manifold,
+let `D` be a real operator whose complexification is an elliptic classical pseudodifferential
+operator of order `m`. The range of the real realization `H^s(M; E) → H^(s - m)(M; E')`, which is
+closed of finite codimension, and the dense subspace of smooth real sections of `E'` together span
+`H^(s - m)(M; E')`. -/
+theorem IsSectionClassicalElliptic.range_sectionChartRealSobolevExtension_sup_range
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    LinearMap.range (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv D)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
+          (le_refl (s - m)))).toLinearMap ⊔
+      LinearMap.range (toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m)) = ⊤ :=
+  (isFredholm_sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb' _ _
+    (hDe.isFredholm_sectionChartSobolevExtension hD hψ hρψ hφ hχφ s)).range_sup_range_eq_top
+      (denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m))
+
 /-- **The kernel of the real realization.** On a compact manifold, let `D` be a real operator
 whose complexification is an elliptic classical pseudodifferential operator of order `m`. The
 inclusion of smooth real sections identifies the kernel of `D` on smooth sections with the kernel
@@ -186,8 +230,8 @@ def IsSectionClassicalElliptic.sectionChartRealSobolevKerEquiv
       b' hb' hD hψ hρψ s)
     (toSectionChartRealSobolevSpace_injective he ψ t ρ hρ b hb hψ hρψ s)
     (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
-    fun _ _ h ↦ (hDe.exists_toSectionChartRealSobolevSpace_eq he ψ t ρ hρ b hb he' φ t' χ hχ b' hb'
-      hD hψ hρψ hφ hχφ h).imp fun _ h ↦ h.1
+    (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
+      hb' hD hψ hρψ hφ hχφ s)
 
 /-- `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevKerEquiv` is the inclusion of
 smooth real sections. -/
@@ -226,11 +270,10 @@ def IsSectionClassicalElliptic.sectionChartRealSobolevCokerEquiv
     (sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
       b' hb' hD hψ hρψ s)
     (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
-    (fun _ _ h ↦ (hDe.exists_toSectionChartRealSobolevSpace_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
-      hb' hD hψ hρψ hφ hχφ h).imp fun _ h ↦ h.1)
-    ((isFredholm_sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb' _ _
-      (hDe.isFredholm_sectionChartSobolevExtension hD hψ hρψ hφ hχφ s)).range_sup_range_eq_top
-        (denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m)))
+    (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
+      hb' hD hψ hρψ hφ hχφ s)
+    (hDe.range_sectionChartRealSobolevExtension_sup_range he ψ t ρ hρ b hb he' φ t' χ hχ b'
+      hb' hD hψ hρψ hφ hχφ s)
 
 /-- `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevCokerEquiv` sends the class of a
 smooth section `f` of `E'` to the class of `1 ⊗ f` in `H^(s - m)(M; E')`. -/
@@ -277,8 +320,8 @@ def IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv
     (toSectionChartRealSobolevSpace_injective he ψ t ρ hρ b hb hψ hρψ s)
     (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
     (denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m))
-    fun _ _ h ↦ (hDe.exists_toSectionChartRealSobolevSpace_eq he ψ t ρ hρ b hb he' φ t' χ hχ b' hb'
-      hD hψ hρψ hφ hχφ h).imp fun _ h ↦ h.1
+    (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
+      hb' hD hψ hρψ hφ hχφ s)
 
 /-- `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv` is the
 identification of determinant lines of the regularity square formed by `D`, its real realization
@@ -303,8 +346,8 @@ theorem IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv_def
         (toSectionChartRealSobolevSpace_injective he ψ t ρ hρ b hb hψ hρψ s)
         (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
         (denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m))
-        fun _ _ h ↦ (hDe.exists_toSectionChartRealSobolevSpace_eq he ψ t ρ hρ b hb he' φ t' χ hχ
-          b' hb' hD hψ hρψ hφ hχφ h).imp fun _ h ↦ h.1 :=
+        (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
+          hb' hD hψ hρψ hφ hχφ s) :=
   (rfl)
 
 /-- `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv` is the isomorphism of
@@ -346,11 +389,10 @@ theorem IsSectionClassicalElliptic.index_sectionChartRealSobolevExtension_eq_ind
       b' hb' hD hψ hρψ s)
     (toSectionChartRealSobolevSpace_injective he ψ t ρ hρ b hb hψ hρψ s)
     (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
-    (fun _ _ h ↦ (hDe.exists_toSectionChartRealSobolevSpace_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
-      hb' hD hψ hρψ hφ hχφ h).imp fun _ h ↦ h.1)
-    ((isFredholm_sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb' _ _
-      (hDe.isFredholm_sectionChartSobolevExtension hD hψ hρψ hφ hχφ s)).range_sup_range_eq_top
-        (denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m)))).symm
+    (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
+      hb' hD hψ hρψ hφ hχφ s)
+    (hDe.range_sectionChartRealSobolevExtension_sup_range he ψ t ρ hρ b hb he' φ t' χ hχ b'
+      hb' hD hψ hρψ hφ hχφ s)).symm
 
 end Realization
 
