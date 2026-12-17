@@ -131,8 +131,12 @@ theorem MemWkpLoc.hasWeakFDerivOn_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ) (h₂ 
     (hD₂ : TauCeti.HasWeakFDerivOn μ Ω O₂ D₂) :
     TauCeti.HasWeakFDerivOn μ Ω (O₁ * O₂) fun x =>
       (mul ℝ (Matrix n n 𝕜)).precompL E (D₁ x) (O₂ x) +
-        (mul ℝ (Matrix n n 𝕜)).precompR E (O₁ x) (D₂ x) :=
-  hD₁.bilin_of_memLp_top (mul ℝ (Matrix n n 𝕜)) hp hD₂
+        (mul ℝ (Matrix n n 𝕜)).precompR E (O₁ x) (D₂ x) := by
+  -- The bilinear Leibniz rule is stated for `x ↦ mul ℝ _ (O₁ x) (O₂ x)`, which is `O₁ * O₂`.
+  have hmul : (fun x => mul ℝ (Matrix n n 𝕜) (O₁ x) (O₂ x)) = O₁ * O₂ :=
+    funext fun x => by rw [mul_apply', Pi.mul_apply]
+  rw [← hmul]
+  exact hD₁.bilin_of_memLp_top (mul ℝ (Matrix n n 𝕜)) hp hD₂
     (fun _ _ hKΩ => h₁.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
     (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
       ((h₁.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₁) _ hKΩ hK)
@@ -205,9 +209,13 @@ theorem MemWkp.mul (h₁ : G.MemWkp 1 p Ω O₁ μ) (h₂ : G.MemWkp 1 p Ω O₂
     G.MemWkp 1 p Ω (O₁ * O₂) μ := by
   obtain ⟨D₁, hD₁p, hD₁⟩ := h₁.memWkp.exists_memLp_hasWeakFDerivOn (k := 0)
   obtain ⟨D₂, hD₂p, hD₂⟩ := h₂.memWkp.exists_memLp_hasWeakFDerivOn (k := 0)
+  -- The product `O₁ * O₂` is the image of `(O₁, O₂)` under the bilinear map `mul ℝ _`.
+  have hmul : (fun x => ContinuousLinearMap.mul ℝ (Matrix n n 𝕜) (O₁ x) (O₂ x)) = O₁ * O₂ :=
+    funext fun x => by rw [mul_apply', Pi.mul_apply]
   -- Both terms of the Leibniz rule are products of an `Lᵖ` derivative and a bounded factor.
   refine memWkp_iff.2 ⟨(h₁.memWkpLoc.hasWeakFDerivOn_mul h₂.memWkpLoc hp hD₁ hD₂).memWkp_one
-    ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).memLp_of_bilin p h₁.memWkp.memLp h₂.memLp_top)
+    (hmul ▸ (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).memLp_of_bilin p h₁.memWkp.memLp
+      h₂.memLp_top)
     ((((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).memLp_of_bilin p hD₁p
       h₂.memLp_top).add
       (((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E).memLp_of_bilin p h₁.memLp_top
