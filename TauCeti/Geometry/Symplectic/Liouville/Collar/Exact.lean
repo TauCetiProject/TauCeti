@@ -19,7 +19,9 @@ equations, and they define the same Liouville field `Z`, the same local flow and
 hypersurfaces of contact type. The predicates `TauCeti.IsContactType`,
 `TauCeti.IsRestrictedContactType` and `TauCeti.IsLiouvilleDomain`, and the collar theorems of
 `TauCeti.Geometry.Symplectic.Liouville.Collar.Basic`, are stated in the second convention. This
-file states them in the first. (In Lean, `λ` is a keyword, so the primitive is called `θ`.)
+file states the collar theorem in the first, building on the first-convention contact-type results
+of `TauCeti.Geometry.Symplectic.Liouville.ContactType`. (In Lean, `λ` is a keyword, so the
+primitive is called `θ`.)
 
 * **Contact type.** If `dθ = -ω`, a hypersurface `ι : S → M` is of restricted contact type for `ω`
   with primitive `-θ` exactly when some smooth vector field `Z` with `ι_Z ω = -θ` is transverse
@@ -49,10 +51,6 @@ analytic smoothness in the `ContDiff` scope.
 
 ## Main results
 
-* `TauCeti.isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg`: restricted contact type for the
-  primitive `-θ` of `σ = -dθ`, through the Liouville fields `ι_Z σ = -θ`.
-* `TauCeti.isContactForm_mpullback_neg_of_mextDeriv_eq_neg`: the boundary form `-θ|_S` is a
-  contact form.
 * `TauCeti.exists_continuous_pos_partialDiffeomorph_mpullback_neg_eq_symplectization`: the
   Liouville collar in the convention `σ = -dθ`.
 
@@ -79,39 +77,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → M}
 
-/-- **Restricted contact type in the convention `σ = -dθ`.** If `dθ = -σ`, a map `ι` is of
-restricted contact type for `σ` with primitive `-θ`, the primitive `θ_D` of the convention
-`σ = dθ_D`, exactly when some smooth vector field `Z` with `ι_Z σ = -θ` is transverse along `ι`.
-Such a `Z` is the Liouville field of `θ` in the convention `σ = -dθ`. -/
-theorem isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg [IsManifold I 1 M]
-    {σ : RoughForm I M ℝ 2} {θ : RoughForm I M ℝ 1} (hθ : mextDeriv θ = -σ) :
-    IsRestrictedContactType J σ (-θ) ι ↔ ∃ Z : (x : M) → TangentSpace I x,
-      ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z) ∧ σ.interior Z = -θ ∧ IsTransverseAlong J Z ι := by
-  rw [isRestrictedContactType_iff, mextDeriv_neg, hθ, neg_neg]
-  exact and_iff_right rfl
-
 variable {Z : (x : M) → TangentSpace I x}
-
-/-- **The boundary contact form in the convention `σ = -dθ`.** Let `σ` be a nondegenerate two-form
-with `σ = -dθ`, let `Z` be a smooth vector field with `ι_Z σ = -θ`, and let `ι : S → M` be a smooth
-immersion, transverse to `Z`, of a manifold of one dimension less. Then the boundary form
-`α = ι^* (-θ)`, which is `ι^* θ_D` for the primitive `θ_D = -θ` of the convention `σ = dθ_D`, is a
-contact form. The restriction `ι^* θ = -α` is then a contact form too, by
-`TauCeti.SmoothForm.isContactForm_neg_iff`, with Reeb field `-R_α`, by
-`TauCeti.SmoothForm.IsContactForm.reebVectorField_neg`. -/
-theorem isContactForm_mpullback_neg_of_mextDeriv_eq_neg [IsManifold I ∞ M] [IsManifold J 2 S]
-    {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {θ : SmoothForm I M ℝ 1}
-    (hθ : mextDeriv θ.val = -σ.val) (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z))
-    (hZθ : RoughForm.interior Z σ.val = -θ.val) (hZι : IsTransverseAlong J Z ι)
-    (hι : ContMDiff J I ∞ ι) (hιs : ∀ s, Function.Injective (mfderiv J I ι s))
-    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    (SmoothForm.mpullback ι hι (-θ)).IsContactForm := by
-  have hct : IsRestrictedContactType J σ.val (-θ).val ι := by
-    rw [NegMemClass.coe_neg]
-    exact (isRestrictedContactType_neg_iff_of_mextDeriv_eq_neg hθ).2 ⟨Z, hZ, hZθ, hZι⟩
-  exact hct.isContactType.isContactForm_mpullback hσ hι hιs hdim
-
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
+  [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
   [IsManifold J ∞ S] [Nonempty S] [FiniteDimensional ℝ E'] [J.Boundaryless]
   [TopologicalSpace.PseudoMetrizableSpace M] [TopologicalSpace.PseudoMetrizableSpace S]
 
