@@ -172,10 +172,9 @@ theorem rightShift_pow_mul_leftShift_pow (m : ℕ) :
     rightShift 𝕜 E ^ m * leftShift 𝕜 E ^ m = indicatorCLM 𝕜 (Set.Ici m) := by
   ext f i
   rw [mul_apply_eq_comp, rightShift_pow_apply, coe_indicatorCLM]
-  split
-  · exact (Set.indicator_of_notMem (not_le.mpr ‹i < m› : i ∉ Set.Ici m) f).symm
-  · have hi := le_of_not_gt ‹¬i < m›
-    rw [leftShift_pow_apply, Nat.sub_add_cancel hi, Set.indicator_of_mem (Set.mem_Ici.mpr hi)]
+  by_cases hi : m ≤ i
+  · simp [hi, not_lt.mpr hi, leftShift_pow_apply, Nat.sub_add_cancel hi]
+  · simp [hi, not_le.mp hi]
 
 /-- The tail projections tend strongly to zero. -/
 theorem tendsto_sot_rightShift_pow_mul_leftShift_pow :
