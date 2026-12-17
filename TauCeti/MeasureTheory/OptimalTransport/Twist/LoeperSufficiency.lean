@@ -13,7 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
 # Loeper's theorem: the weak Ma–Trudinger–Wang condition and Loeper's maximum principle
@@ -215,60 +217,49 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {S : Set W} {h :
 /-- The directional derivative `z ↦ D h (z) u` of a real function `h` in the direction `u`. -/
 private abbrev dd (u : W) (h : W → ℝ) : W → ℝ := fun z ↦ fderiv ℝ h z u
 
-/-- Directional derivatives of a `C^n` function on an open set are `C^m` for `m + 1 ≤ n`. -/
-private theorem contDiffOn_dd {m n : WithTop ℕ∞} (hS : IsOpen S) (hh : ContDiffOn ℝ n h S)
-    (hmn : m + 1 ≤ n) (u : W) : ContDiffOn ℝ m (dd u h) S :=
-  hh.fderiv_apply_of_isOpen hS hmn u
-
 /-- Directional derivatives of a `C²` function commute. -/
 private theorem dd_comm (hS : IsOpen S) (hh : ContDiffOn ℝ 2 h S) (hz : z ∈ S) (u v : W) :
-    dd u (dd v h) z = dd v (dd u h) z :=
-  fderiv_fderiv_apply_comm (hh.contDiffAt (hS.mem_nhds hz)) (by simp) v u
-
-/-- Functions that agree on an open set have the same directional derivatives there. -/
-private theorem dd_congr (hS : IsOpen S) {h₁ h₂ : W → ℝ} (h : EqOn h₁ h₂ S) (u : W) :
-    EqOn (dd u h₁) (dd u h₂) S := fun _ hz ↦ by
-  simp only [dd]
-  rw [(eventuallyEq_of_mem (hS.mem_nhds hz) h).fderiv_eq]
+    dd u (dd v h) z = dd v (dd u h) z := by
+  simpa only [iteratedFDerivAlong_cons, iteratedFDerivAlong_nil, dd] using
+    (List.Perm.swap v u []).iteratedFDerivAlong_eq_of_contDiffAt
+      (hh.contDiffAt (hS.mem_nhds hz)) (by simp)
 
 /-- On a `C³` function, a direction can be moved across a repeated pair of directions. -/
 private theorem dd_dd_dd_comm (hS : IsOpen S) (hh : ContDiffOn ℝ 3 h S) (hz : z ∈ S) (a b : W) :
     dd a (dd a (dd b h)) z = dd b (dd a (dd a h)) z := by
-  rw [dd_congr hS (fun _ hz' ↦ dd_comm hS (hh.of_le (by norm_num)) hz' a b) a hz]
-  exact dd_comm hS (contDiffOn_dd hS hh (by norm_num) a) hz a b
+  have hperm : ([a, a] ++ [b]).Perm ([b] ++ [a, a]) := List.perm_append_comm
+  simpa only [List.cons_append, List.nil_append, iteratedFDerivAlong_cons,
+    iteratedFDerivAlong_nil, dd] using
+    hperm.iteratedFDerivAlong_eq_of_contDiffAt (hh.contDiffAt (hS.mem_nhds hz)) (by simp)
 
 /-- On a `C⁴` function, two repeated pairs of directions can be exchanged. -/
 private theorem dd_pair_comm (hS : IsOpen S) (hh : ContDiffOn ℝ 4 h S) (hz : z ∈ S) (a b : W) :
     dd a (dd a (dd b (dd b h))) z = dd b (dd b (dd a (dd a h))) z := by
-  have h3 : ContDiffOn ℝ 3 h S := hh.of_le (by norm_num)
-  rw [dd_congr hS (fun _ hz' ↦ dd_comm hS (contDiffOn_dd hS h3 (by norm_num) b) hz' a b) a hz,
-    dd_comm hS (contDiffOn_dd hS (contDiffOn_dd hS hh (m := 3) (by norm_num) b) (by norm_num) a)
-      hz a b,
-    dd_congr hS (dd_congr hS (fun _ hz' ↦ dd_comm hS (hh.of_le (by norm_num)) hz' a b) a) b hz,
-    dd_congr hS (fun _ hz' ↦ dd_comm hS (contDiffOn_dd hS h3 (by norm_num) a) hz' a b) b hz]
+  have hperm : ([a, a] ++ [b, b]).Perm ([b, b] ++ [a, a]) := List.perm_append_comm
+  simpa only [List.cons_append, List.nil_append, iteratedFDerivAlong_cons,
+    iteratedFDerivAlong_nil, dd] using
+    hperm.iteratedFDerivAlong_eq_of_contDiffAt (hh.contDiffAt (hS.mem_nhds hz)) (by simp)
 
 /-- A third directional derivative is bounded by the third derivative. -/
 private theorem abs_dd_dd_dd_le (hS : IsOpen S) (hh : ContDiffOn ℝ 3 h S) (hz : z ∈ S)
     (a b e : W) : |dd a (dd b (dd e h)) z| ≤ ‖iteratedFDeriv ℝ 3 h z‖ * ‖a‖ * ‖b‖ * ‖e‖ := by
-  have h1 := (contDiffOn_dd hS (contDiffOn_dd hS hh (m := 2) (by norm_num) e) (m := 1)
-    (by norm_num) b).norm_iteratedFDeriv_fderiv_apply_le (k := 0) hS a le_rfl hz
-  have h2 := (contDiffOn_dd hS hh (m := 2) (by norm_num) e).norm_iteratedFDeriv_fderiv_apply_le
-    (k := 1) hS b le_rfl hz
-  have h3 := (hh.of_le (by norm_num)).norm_iteratedFDeriv_fderiv_apply_le (k := 2) hS e le_rfl hz
-  rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs] at h1
-  calc _ ≤ ‖a‖ * (‖b‖ * (‖e‖ * ‖iteratedFDeriv ℝ 3 h z‖)) :=
-        h1.trans (by gcongr; exact h2.trans (by gcongr))
-    _ = _ := by ring
+  have heq := (hh.contDiffAt (hS.mem_nhds hz)).iteratedFDerivAlong_ofFn_eq_iteratedFDeriv
+    (k := 3) (by norm_num) ![a, b, e]
+  have hbound := (iteratedFDeriv ℝ 3 h z).le_opNorm ![a, b, e]
+  rw [← heq] at hbound
+  simpa [List.ofFn_succ, iteratedFDerivAlong_cons, Real.norm_eq_abs, dd,
+    Fin.prod_univ_succ, mul_assoc] using hbound
 
 /-- A fourth directional derivative is bounded by the fourth derivative. -/
 private theorem abs_dd_dd_dd_dd_le (hS : IsOpen S) (hh : ContDiffOn ℝ 4 h S) (hz : z ∈ S)
     (a b e f : W) :
     |dd a (dd b (dd e (dd f h))) z| ≤ ‖iteratedFDeriv ℝ 4 h z‖ * ‖a‖ * ‖b‖ * ‖e‖ * ‖f‖ := by
-  have h1 := abs_dd_dd_dd_le hS (contDiffOn_dd hS hh (by norm_num) f) hz a b e
-  have h4 := (hh.of_le (by norm_num)).norm_iteratedFDeriv_fderiv_apply_le (k := 3) hS f le_rfl hz
-  calc _ ≤ ‖iteratedFDeriv ℝ 3 (dd f h) z‖ * ‖a‖ * ‖b‖ * ‖e‖ := h1
-    _ ≤ ‖f‖ * ‖iteratedFDeriv ℝ 4 h z‖ * ‖a‖ * ‖b‖ * ‖e‖ := by gcongr
-    _ = _ := by ring
+  have heq := (hh.contDiffAt (hS.mem_nhds hz)).iteratedFDerivAlong_ofFn_eq_iteratedFDeriv
+    (k := 4) (by norm_num) ![a, b, e, f]
+  have hbound := (iteratedFDeriv ℝ 4 h z).le_opNorm ![a, b, e, f]
+  rw [← heq] at hbound
+  simpa [List.ofFn_succ, iteratedFDerivAlong_cons, Real.norm_eq_abs, dd,
+    Fin.prod_univ_succ, mul_assoc] using hbound
 
 /-- **The second-order chain rule along a curve**, in terms of directional derivatives. -/
 private theorem hasDerivAt_comp_curve (hS : IsOpen S) (hh : ContDiffOn ℝ 2 h S)
@@ -318,9 +309,7 @@ private theorem hasDerivAt_line {G : Type*} [NormedAddCommGroup G] [NormedSpace 
   · filter_upwards [(hl t).continuousAt.tendsto.eventually (hΦ.eventually (by simp))] with τ hτ
     exact HasFDerivAt.comp_hasDerivAt_of_eq τ (hτ.differentiableAt (by norm_num)).hasFDerivAt
       (hl τ) rfl
-  · have h1 : HasDerivAt (fun τ ↦ fderiv ℝ Φ (w + τ • v)) (fderiv ℝ (fderiv ℝ Φ) (w + t • v) v)
-        t := HasFDerivAt.comp_hasDerivAt_of_eq t (hΦ.hasFDerivAt_fderiv le_rfl) (hl t) rfl
-    simpa using h1.clm_apply (hasDerivAt_const t v)
+  · exact hasDerivAt_fderiv_apply_line (hΦ.hasFDerivAt_fderiv le_rfl).differentiableAt v
 
 end Directional
 
@@ -331,18 +320,6 @@ section Sufficiency
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {c : E × F → ℝ} {U : Set E}
   {V : Set F} {S : Set (E × F)}
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- On an open set where the cost is `C^n`, its partial derivative in the source variable is
-`C^m` for `m + 1 ≤ n`. -/
-private theorem contDiffAt_fderiv_slice_left {S : Set (E × F)} (hS : IsOpen S)
-    {m n : WithTop ℕ∞} (hmn : m + 1 ≤ n) (hc : ContDiffOn ℝ n c S) {z : E × F} (hz : z ∈ S) :
-    ContDiffAt ℝ m (fun w : E × F ↦ fderiv ℝ (fun x' ↦ c (x', w.2)) w.1) z := by
-  refine (((hc.contDiffAt (hS.mem_nhds hz)).fderiv_right hmn).clm_comp
-    (contDiffAt_const (c := ContinuousLinearMap.inl ℝ E F))).congr_of_eventuallyEq ?_
-  filter_upwards [hS.mem_nhds hz] with w hw
-  exact fderiv_slice_left ((hc.contDiffAt (hS.mem_nhds hw)).differentiableAt
-    (ne_bot_of_le_ne_bot one_ne_zero (le_add_self.trans hmn)))
 
 /-- The joint `c`-exponential of a `C⁴` twisted nondegenerate cost on an open product `U × V` is
 `C³` near the momentum of a point of `V`, where it inverts the momentum map. -/
@@ -378,16 +355,17 @@ private theorem mtwTensor_eq_dd (hS : IsOpen S) (hc : ContDiffOn ℝ 4 c S) {x :
       dd (0, z₂) (dd (ξ, 0) (dd (ξ, 0) c)) (x, y)) := by
   set Z : ℝ → F := fun r ↦ cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + r • η)
   have hΦ : ContDiffOn ℝ 2 (dd (ξ, 0) (dd (ξ, 0) c)) S :=
-    contDiffOn_dd hS (contDiffOn_dd hS hc (m := 3) (by norm_num) _) (by norm_num) _
+    (hc.fderiv_apply_of_isOpen hS (m := 3) (by norm_num) _).fderiv_apply_of_isOpen hS
+      (by norm_num) _
   have hg : (fun r ↦ deriv (deriv fun t : ℝ ↦ c (x + t • ξ, Z r)) 0) =ᶠ[𝓝 0]
       fun r ↦ dd (ξ, 0) (dd (ξ, 0) c) (x, Z r) := by
     filter_upwards [hZ] with r hr
     have hcz := hc.contDiffAt (hS.mem_nhds hr.1)
     simp only [dd]
     rw [fderiv_clm_apply_const_apply (hcz.hasFDerivAt_fderiv (by norm_num)).differentiableAt]
-    obtain ⟨hl1, hl2⟩ := hasDerivAt_line (Φ := c) (w := (x, Z r)) (v := ((ξ, 0) : E × F))
-      (t := 0) (by simpa using hcz.of_le (by norm_num))
-    simpa using deriv_deriv_eq_of_hasDerivAt hl1 hl2
+    have hline : ContDiffAt ℝ 2 c ((x, Z r) + (0 : ℝ) • ((ξ, 0) : E × F)) := by
+      simpa using hcz.of_le (by norm_num)
+    simpa using hline.deriv_deriv_comp_add_smul
   obtain ⟨h1, h2⟩ := hasDerivAt_comp_curve hS hΦ (g := fun r ↦ (x, Z r))
     (g' := fun r ↦ ((0 : E), Z' r)) (g'' := ((0 : E), z₂))
     (hZ.mono fun r hr ↦ ⟨hr.1, (hasDerivAt_const r x).prodMk hr.2⟩)
@@ -459,6 +437,77 @@ private theorem LoeperHyp.fderiv_cExp_apply (H : LoeperHyp c U V) {x : E} {y : F
   rw [← hky]
   simpa using this
 
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- The joint `c`-exponential `(x, p) ↦ cExp c V x p`. -/
+private abbrev jexp (c : E × F → ℝ) (V : Set F) (w : E × StrongDual ℝ E) : F :=
+  cExp c V w.1 w.2
+
+/-- **Smoothness along a momentum line.** If the momentum `p₀ + τ • Δp` at `x ∈ U` is
+the momentum of a point of `V`, the joint `c`-exponential is `C³` there and inverts the
+momentum map near that point. The curve has the velocity and acceleration given by the
+first two derivatives of the joint `c`-exponential. -/
+private theorem cExp_segment_data (hU : IsOpen U) (hV : IsOpen V)
+    (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
+    (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
+    (hnd : ∀ x ∈ U, ∀ y ∈ V,
+      (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    {x : E} (hx : x ∈ U) {p₀ Δp : StrongDual ℝ E}
+    {τ : ℝ} (hτ : p₀ + τ • Δp ∈ (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x) '' V) :
+    ContDiffAt ℝ 3 (jexp c V) (x, p₀ + τ • Δp) ∧
+    (∀ᶠ τ' in 𝓝 τ, (cExp c V x (p₀ + τ' • Δp) ∈ V ∧
+      -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p₀ + τ' • Δp))) x = p₀ + τ' • Δp) ∧
+      HasDerivAt (fun τ ↦ cExp c V x (p₀ + τ • Δp))
+        (fderiv ℝ (jexp c V) (x, p₀ + τ' • Δp) (0, Δp)) τ') ∧
+    HasDerivAt (fun τ ↦ fderiv ℝ (jexp c V) (x, p₀ + τ • Δp) (0, Δp))
+      (fderiv ℝ (fderiv ℝ (jexp c V)) (x, p₀ + τ • Δp) (0, Δp) (0, Δp)) τ := by
+  obtain ⟨y, hy, hmom⟩ := hτ
+  obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn hU hV hc htw hnd hx hy
+  have hpt (τ' : ℝ) : (x, p₀) + τ' • ((0 : E), Δp) = (x, p₀ + τ' • Δp) := by simp
+  have hmom' : -fderiv ℝ (fun x' ↦ c (x', y)) x = p₀ + τ • Δp := hmom
+  rw [hmom'] at hT hTev
+  obtain ⟨hj1, hj2⟩ := hasDerivAt_line (w := (x, p₀)) (v := ((0 : E), Δp)) (t := τ)
+    (by rw [hpt]; exact hT.of_le (by norm_num))
+  simp only [hpt] at hj1 hj2
+  refine ⟨hT, ?_, hj2⟩
+  have hl : Continuous fun τ' : ℝ ↦ (x, p₀ + τ' • Δp) := by fun_prop
+  filter_upwards [hl.continuousAt.tendsto.eventually hTev, hj1] with τ' h1 h2
+  exact ⟨h1, h2⟩
+
+/-- **The `c`-exponential along a momentum line.** If `p₀ + τ • Δp` is a momentum at
+`x₀ ∈ U` of a point of `V`, the curve through that point has velocity and acceleration
+given by the joint `c`-exponential. The second derivative of `D c (x₀, ·) (u, 0)` along
+the curve vanishes at `τ`. -/
+private theorem LoeperHyp.cSeg_data (H : LoeperHyp c U V) {x₀ : E} (hx₀ : x₀ ∈ U)
+    {p₀ Δp : StrongDual ℝ E}
+    {τ : ℝ} (hτ : p₀ + τ • Δp ∈ (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x₀) '' V) :
+    cExp c V x₀ (p₀ + τ • Δp) ∈ V ∧
+    (∀ᶠ τ' in 𝓝 τ, (x₀, cExp c V x₀ (p₀ + τ' • Δp)) ∈ U ×ˢ V ∧
+      HasDerivAt (fun τ ↦ cExp c V x₀ (p₀ + τ • Δp))
+        (fderiv ℝ (jexp c V) (x₀, p₀ + τ' • Δp) (0, Δp)) τ') ∧
+    HasDerivAt (fun τ ↦ fderiv ℝ (jexp c V) (x₀, p₀ + τ • Δp) (0, Δp))
+      (fderiv ℝ (fderiv ℝ (jexp c V)) (x₀, p₀ + τ • Δp) (0, Δp) (0, Δp)) τ ∧
+    ∀ u : E, dd (0, fderiv ℝ (jexp c V) (x₀, p₀ + τ • Δp) (0, Δp))
+        (dd (0, fderiv ℝ (jexp c V) (x₀, p₀ + τ • Δp) (0, Δp)) (dd (u, 0) c))
+        (x₀, cExp c V x₀ (p₀ + τ • Δp)) +
+      dd (0, fderiv ℝ (fderiv ℝ (jexp c V)) (x₀, p₀ + τ • Δp) (0, Δp) (0, Δp)) (dd (u, 0) c)
+        (x₀, cExp c V x₀ (p₀ + τ • Δp)) = 0 := by
+  have hS := H.isOpen_left.prod H.isOpen_right
+  obtain ⟨-, hev, hj2⟩ := cExp_segment_data H.isOpen_left H.isOpen_right H.contDiffOn H.injOn
+    H.isInvertible hx₀ hτ
+  refine ⟨hev.self_of_nhds.1.1, hev.mono fun _ h ↦ ⟨⟨hx₀, h.1.1⟩, h.2⟩, hj2, fun u ↦
+    (affine_jet hS (H.contDiffOn.fderiv_apply_of_isOpen hS (m := 2) (by norm_num) (u, 0))
+    (α := -p₀ u) (β := -Δp u)
+    (hev.mono fun τ' h ↦ ⟨⟨hx₀, h.1.1⟩, (hasDerivAt_const τ' x₀).prodMk h.2⟩)
+    ((hasDerivAt_const τ (0 : E)).prodMk hj2) ?_).2⟩
+  filter_upwards [hev] with τ' h
+  have e := congrArg (· u) ((fderiv_slice_left ((H.contDiffOn.contDiffAt (hS.mem_nhds
+    (show (x₀, _) ∈ U ×ˢ V from ⟨hx₀, h.1.1⟩))).differentiableAt (by norm_num))).symm.trans
+    (neg_eq_iff_eq_neg.1 h.1.2))
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, neg_apply,
+    add_apply, smul_apply, smul_eq_mul] at e
+  simp only [e]
+  ring
+
 /-- **The Ma–Trudinger–Wang form at a point.** At `x ∈ U` and `y ∈ V`, let `vy` be a target
 velocity, `η = -D²ₓᵧ c (x, y) vy` the corresponding momentum velocity, and `ay` the acceleration at
 `y` of the `c`-segment from `x` with velocity `vy`, computed from the joint `c`-exponential. Then
@@ -473,42 +522,21 @@ private theorem LoeperHyp.mtw_point (H : LoeperHyp c U V) (hA3 : SatisfiesWeakMT
     ∀ ξ : E, η ξ = 0 → dd (0, vy) (dd (0, vy) (dd (ξ, 0) (dd (ξ, 0) c))) (x, y) +
       dd (0, ay) (dd (ξ, 0) (dd (ξ, 0) c)) (x, y) ≤ 0 := by
   have hS := H.isOpen_left.prod H.isOpen_right
-  obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn H.isOpen_left H.isOpen_right H.contDiffOn
-    H.injOn H.isInvertible hx hy
   set p := -fderiv ℝ (fun x' ↦ c (x', y)) x
-  set T := fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2
-  have hT0 : ContDiffAt ℝ 2 T ((x, p) + (0 : ℝ) • ((0 : E), η)) := by
-    rw [zero_smul, add_zero]; exact hT.of_le (by norm_num)
-  obtain ⟨hj1, hj2⟩ := hasDerivAt_line hT0
-  set Z' : ℝ → F := fun r ↦ fderiv ℝ T ((x, p) + r • ((0 : E), η)) (0, η)
-  have hZ'0 : Z' 0 = vy := by simpa [Z', ← hη] using H.fderiv_cExp_apply hx hy vy
-  have hj2' : HasDerivAt Z' ay 0 := by simpa [hay] using hj2
+  have hp : p + (0 : ℝ) • η ∈ (fun y' ↦ -fderiv ℝ (fun x' ↦ c (x', y')) x) '' V := by
+    simpa only [zero_smul, add_zero] using ⟨y, hy, rfl⟩
+  obtain ⟨-, hZ, hj2, hjet⟩ := H.cSeg_data hx hp
+  simp only [zero_smul, add_zero] at hj2 hjet
   have hZ0 : cExp c V x p = y := cExp_neg_fderiv (H.injOn x hx) hy
-  have hlt : Tendsto (fun r : ℝ ↦ (x, p + r • η)) (𝓝 0) (𝓝 (x, p)) := by
-    simpa using ((continuous_const.prodMk (continuous_const.add
-      (continuous_id.smul continuous_const))) : Continuous fun r : ℝ ↦ (x, p + r • η)).tendsto 0
-  have hZ : ∀ᶠ r in 𝓝 (0 : ℝ), ((x, cExp c V x (p + r • η)) ∈ U ×ˢ V ∧
-      HasDerivAt (fun r ↦ cExp c V x (p + r • η)) (Z' r) r) ∧
-      -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + r • η))) x = p + r • η := by
-    filter_upwards [hlt.eventually hTev, hj1] with r hr hr'
-    exact ⟨⟨⟨hx, hr.1⟩, by simpa [T, Z'] using hr'⟩, hr.2⟩
+  have hvel : fderiv ℝ (jexp c V) (x, p) (0, η) = vy := by
+    simpa [jexp, ← hη] using H.fderiv_cExp_apply hx hy vy
+  have hacc : fderiv ℝ (fderiv ℝ (jexp c V)) (x, p) (0, η) (0, η) = ay := hay.symm
+  rw [hacc] at hj2 hjet
   refine ⟨fun u ↦ ?_, fun ξ hξ ↦ ?_⟩
-  · have := (affine_jet hS (contDiffOn_dd hS H.contDiffOn (m := 2) (by norm_num) (u, 0))
-      (g := fun r ↦ (x, cExp c V x (p + r • η))) (g' := fun r ↦ ((0 : E), Z' r))
-      (g'' := ((0 : E), ay)) (α := -p u) (β := -η u)
-      (hZ.mono fun r hr ↦ ⟨hr.1.1, (hasDerivAt_const r x).prodMk hr.1.2⟩)
-      ((hasDerivAt_const (0 : ℝ) (0 : E)).prodMk hj2') ?_).2
-    · simpa [hZ'0, hZ0] using this
-    · filter_upwards [hZ] with r hr
-      have e := congrArg (· u) ((fderiv_slice_left ((H.contDiffOn.contDiffAt
-        (hS.mem_nhds hr.1.1)).differentiableAt (by norm_num))).symm.trans
-        (neg_eq_iff_eq_neg.1 hr.2))
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, neg_apply,
-        add_apply, smul_apply, smul_eq_mul] at e
-      simp only [dd, e]
-      ring
+  · simpa only [hZ0, hvel] using hjet u
   · have h0 := hA3.mtwTensor_nonneg hx (by rwa [H.isOpen_right.interior_eq]) hξ
-    rw [mtwTensor_eq_dd hS H.contDiffOn (hZ.mono fun r hr ↦ hr.1) hj2' hZ0, hZ'0] at h0
+    rw [mtwTensor_eq_dd hS H.contDiffOn hZ hj2 hZ0] at h0
+    simp only [zero_smul, add_zero, hvel] at h0
     linarith
 
 omit [CompleteSpace E] [CompleteSpace F] in
@@ -538,7 +566,8 @@ private theorem jet_bound (hS : IsOpen S) (hc : ContDiffOn ℝ 4 c S) {z : E × 
     linarith [hsg ax, hcs ay, dd_comm hS (hc.of_le (by norm_num)) hz (0, ay) (ax, 0)]
   -- The fourth-order form as a continuous bilinear form on source directions.
   have hΨ : ContDiffOn ℝ 2 (dd (0, vy) (dd (0, vy) c)) S :=
-    contDiffOn_dd hS (contDiffOn_dd hS hc (m := 3) (by norm_num) _) (by norm_num) _
+    (hc.fderiv_apply_of_isOpen hS (m := 3) (by norm_num) _).fderiv_apply_of_isOpen hS
+      (by norm_num) _
   set Abil : E →L[ℝ] E →L[ℝ] ℝ :=
     (fderiv ℝ (fderiv ℝ (dd (0, vy) (dd (0, vy) c))) z).bilinearComp (.inl ℝ E F) (.inl ℝ E F) +
       (fderiv ℝ (fderiv ℝ (dd (0, ay) c)) z).bilinearComp (.inl ℝ E F) (.inl ℝ E F)
@@ -548,7 +577,7 @@ private theorem jet_bound (hS : IsOpen S) (hc : ContDiffOn ℝ 4 c S) {z : E × 
       ContinuousLinearMap.inl_apply]
     rw [fderiv_clm_apply_const_apply ((hΨ.contDiffAt (hS.mem_nhds hz)).hasFDerivAt_fderiv
         le_rfl).differentiableAt,
-      fderiv_clm_apply_const_apply (((contDiffOn_dd hS h3 (by norm_num) _).contDiffAt
+      fderiv_clm_apply_const_apply (((h3.fderiv_apply_of_isOpen hS (by norm_num) _).contDiffAt
         (hS.mem_nhds hz)).hasFDerivAt_fderiv le_rfl).differentiableAt]
   have hker (ξ : E) (hξ : η ξ = 0) : Abil ξ ξ ≤ 0 := by
     rw [happ, dd_pair_comm hS hc hz, dd_dd_dd_comm hS h3 hz]
@@ -572,41 +601,6 @@ private theorem jet_bound (hS : IsOpen S) (hc : ContDiffOn ℝ 4 c S) {z : E × 
   have key := apply_self_le_of_ker Abil η hker hN vx
   rw [happ] at key
   linarith [hb, hcs wy]
-
-/-- **Smoothness along a `c`-segment.** If the momenta `p₀ + τ • Δp`, `τ ∈ [0, 1]`, at `x ∈ U` are
-momenta of points of `V`, then near each `τ ∈ [0, 1]` the points `cExp c V x (p₀ + τ' • Δp)` lie in
-`V` with these momenta, the joint `c`-exponential is `C³` at `(x, p₀ + τ • Δp)`, and the
-`c`-segment has the velocity and acceleration given by its first two derivatives. -/
-private theorem cExp_segment_data (hU : IsOpen U) (hV : IsOpen V)
-    (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
-    (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
-    (hnd : ∀ x ∈ U, ∀ y ∈ V,
-      (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
-    {x : E} (hx : x ∈ U) {p₀ Δp : StrongDual ℝ E}
-    (hseg : ∀ τ ∈ Icc (0 : ℝ) 1, p₀ + τ • Δp ∈ (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x) '' V)
-    {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) :
-    ContDiffAt ℝ 3 (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) (x, p₀ + τ • Δp) ∧
-    (∀ᶠ τ' in 𝓝 τ, (cExp c V x (p₀ + τ' • Δp) ∈ V ∧
-      -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p₀ + τ' • Δp))) x = p₀ + τ' • Δp) ∧
-      HasDerivAt (fun τ ↦ cExp c V x (p₀ + τ • Δp))
-        (fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) (x, p₀ + τ' • Δp)
-          (0, Δp)) τ') ∧
-    HasDerivAt (fun τ ↦ fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
-        (x, p₀ + τ • Δp) (0, Δp))
-      (fderiv ℝ (fderiv ℝ fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) (x, p₀ + τ • Δp)
-        (0, Δp) (0, Δp)) τ := by
-  obtain ⟨y, hy, hmom⟩ := hseg τ hτ
-  obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn hU hV hc htw hnd hx hy
-  have hpt (τ' : ℝ) : (x, p₀) + τ' • ((0 : E), Δp) = (x, p₀ + τ' • Δp) := by simp
-  have hmom' : -fderiv ℝ (fun x' ↦ c (x', y)) x = p₀ + τ • Δp := hmom
-  rw [hmom'] at hT hTev
-  obtain ⟨hj1, hj2⟩ := hasDerivAt_line (w := (x, p₀)) (v := ((0 : E), Δp)) (t := τ)
-    (by rw [hpt]; exact hT.of_le (by norm_num))
-  simp only [hpt] at hj1 hj2
-  refine ⟨hT, ?_, hj2⟩
-  have hl : Continuous fun τ' : ℝ ↦ (x, p₀ + τ' • Δp) := by fun_prop
-  filter_upwards [hl.continuousAt.tendsto.eventually hTev, hj1] with τ' h1 h2
-  exact ⟨h1, h2⟩
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- The constant of the Kim–McCann estimate at a point `x'` of a `c*`-segment through `y`, for the
@@ -676,11 +670,6 @@ private theorem LoeperHyp.le_kmBound (H : LoeperHyp c U V) (hA3 : SatisfiesWeakM
   rw [hηvx, hη, norm_neg] at key
   simpa only [kmBound] using key
 
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- The joint `c`-exponential `(x, p) ↦ cExp c V x p`. -/
-private abbrev jexp (c : E × F → ℝ) (V : Set F) (w : E × StrongDual ℝ E) : F :=
-  cExp c V w.1 w.2
-
 /-- **The `c*`-segment.** For `y ∈ V` and `x₀, x ∈ U`, let `q₀` and `q₀ + Δq` be the momenta
 `-D_y c (x₀, y)` and `-D_y c (x, y)`. The `c*`-segment `X σ = cExp c* U y (q₀ + σ • Δq)` of the
 swapped cost `c*` goes from `x₀` to `x` inside `U`, with velocity `vx σ` and acceleration `ax σ`
@@ -709,13 +698,14 @@ private theorem LoeperHyp.cStar_data (H : LoeperHyp c U V) {x₀ x : E} (hx₀ :
   have hend (x' : E) (hx' : x' ∈ U) : cExp (fun z ↦ c z.swap) U y
       (-fderiv ℝ (fun y' ↦ c (x', y')) y) = x' := cExp_neg_fderiv (H.injOn_swap y hy) hx'
   have hdata (σ : ℝ) (hσ : σ ∈ Icc (0 : ℝ) 1) := cExp_segment_data H.isOpen_right H.isOpen_left
-    H.contDiffOn_swap H.injOn_swap (fun y hy x hx ↦ H.isInvertible_swap x hx y hy) hy hseg hσ
+    H.contDiffOn_swap H.injOn_swap (fun y hy x hx ↦ H.isInvertible_swap x hx y hy) hy (hseg σ hσ)
   refine ⟨by simpa [hq₀] using hend x₀ hx₀, by simpa [hΔq] using hend x hx,
     fun σ hσ ↦ (hdata σ hσ).1, fun σ hσ ↦ ?_⟩
   obtain ⟨-, hev, hj2⟩ := hdata σ hσ
   refine ⟨hev.self_of_nhds.1.1, hev.mono fun σ' h ↦ ⟨⟨h.1.1, hy⟩, h.2⟩, hj2, fun w ↦
-    affine_jet hS (contDiffOn_dd hS H.contDiffOn (m := 2) (by norm_num) (0, w)) (α := -q₀ w)
-    (β := -Δq w) (hev.mono fun σ' h ↦ ⟨⟨h.1.1, hy⟩, h.2.prodMk (hasDerivAt_const σ' y)⟩)
+    affine_jet hS (H.contDiffOn.fderiv_apply_of_isOpen hS (m := 2) (by norm_num) (0, w))
+    (α := -q₀ w) (β := -Δq w)
+    (hev.mono fun σ' h ↦ ⟨⟨h.1.1, hy⟩, h.2.prodMk (hasDerivAt_const σ' y)⟩)
     (hj2.prodMk (hasDerivAt_const σ (0 : F))) ?_⟩
   filter_upwards [hev] with σ' h
   have e := congrArg (· w) ((fderiv_slice_right ((H.contDiffOn.contDiffAt (hS.mem_nhds
@@ -723,7 +713,7 @@ private theorem LoeperHyp.cStar_data (H : LoeperHyp c U V) {x₀ x : E} (hx₀ :
     (neg_eq_iff_eq_neg.1 h.1.2))
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, neg_apply,
     add_apply, smul_apply, smul_eq_mul] at e
-  simp only [dd, e]
+  simp only [e]
   ring
 
 /-- **The differential inequality along a `c`-segment.** Let `x₀, x ∈ U` and `y ∈ V`, and let `vy`,
@@ -749,9 +739,10 @@ private theorem LoeperHyp.sub_le_mul_abs (H : LoeperHyp c U V) (hA3 : SatisfiesW
   set ax := fun σ : ℝ ↦ fderiv ℝ (fderiv ℝ (jexp (fun z ↦ c z.swap) U)) (y, q₀ + σ • Δq)
     (0, Δq) (0, Δq)
   have hΨ : ContDiffOn ℝ 2 (dd (0, vy) (dd (0, vy) c)) (U ×ˢ V) :=
-    contDiffOn_dd hS (contDiffOn_dd hS H.contDiffOn (m := 3) (by norm_num) _) (by norm_num) _
+    (H.contDiffOn.fderiv_apply_of_isOpen hS (m := 3) (by norm_num) _).fderiv_apply_of_isOpen hS
+      (by norm_num) _
   have hχ : ContDiffOn ℝ 2 (dd (0, wy) c) (U ×ˢ V) :=
-    contDiffOn_dd hS H.contDiffOn (by norm_num) _
+    H.contDiffOn.fderiv_apply_of_isOpen hS (by norm_num) _
   have hjet (σ : ℝ) (hσ : σ ∈ Icc (0 : ℝ) 1) := fun {h : E × F → ℝ}
       (hh : ContDiffOn ℝ 2 h (U ×ˢ V)) ↦ hasDerivAt_comp_curve hS hh (g := fun σ ↦ (X σ, y))
     (g' := fun σ ↦ (vx σ, (0 : F))) (g'' := (ax σ, (0 : F)))
@@ -800,9 +791,11 @@ private theorem LoeperHyp.continuousAt_kmBound (H : LoeperHyp c U V) {P : Type*}
       (.inl ℝ E F)) p₀ :=
     (((hcz.continuousAt_fderiv_fderiv (by norm_num)).comp (f := fun p ↦ (X p, Y p)) hz).clm_apply
       (continuousAt_const.prodMk hvY)).clm_comp continuousAt_const
+  have hleft := ContDiffOn.fderiv_left (n := 3) (f := fun x y ↦ c (x, y)) H.isOpen_left
+    (H.contDiffOn.of_le (by norm_num))
   have hm : ContinuousAt (fun p ↦ (X p, -fderiv ℝ (fun x'' ↦ c (x'', Y p)) (X p))) p₀ :=
-    hX.prodMk ((contDiffAt_fderiv_slice_left hS (m := 3) (by norm_num) H.contDiffOn
-      hmem).continuousAt.comp (f := fun p ↦ (X p, Y p)) hz).neg
+    hX.prodMk (((hleft.contDiffAt (hS.mem_nhds hmem)).continuousAt.comp
+      (f := fun p ↦ (X p, Y p)) hz).neg)
   have hT := (contDiffAt_cExp_of_contDiffOn H.isOpen_left H.isOpen_right H.contDiffOn H.injOn
     H.isInvertible hX₀ hY₀).1
   have hT1 := (hT.continuousAt_fderiv (by norm_num)).comp
@@ -823,12 +816,12 @@ private theorem LoeperHyp.exists_kmBound_le (H : LoeperHyp c U V) {x₀ x : E} (
         (fderiv ℝ (jexp (fun z ↦ c z.swap) U) (Y τ, q₀ τ + σ • Δq τ) (0, Δq τ)) ≤ K := by
   have hS := H.isOpen_left.prod H.isOpen_right
   -- The momenta `q₀`, `q₀ + Δq` depend continuously on `τ`.
+  have hright := ContDiffOn.fderiv_right (n := 3) (f := fun x y ↦ c (x, y)) H.isOpen_right
+    (H.contDiffOn.of_le (by norm_num))
   have hmom (x' : E) (hx' : x' ∈ U) (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) 1) :
       ContinuousAt (fun τ ↦ fderiv ℝ (fun y' ↦ c (x', y')) (Y τ)) τ :=
-    ((((H.contDiffOn.contDiffAt (hS.mem_nhds
-      (show (x', Y τ) ∈ U ×ˢ V from ⟨hx', (hY τ hτ).1⟩))).comp (Y τ)
-      (contDiffAt_const.prodMk contDiffAt_id)).fderiv_right (m := 3)
-      (by norm_num)).continuousAt.comp (f := Y) (hY τ hτ).2.1)
+    ((hright.contDiffAt (hS.mem_nhds ⟨hx', (hY τ hτ).1⟩)).continuousAt).comp
+      (f := fun s ↦ (x', Y s)) (continuousAt_const.prodMk (hY τ hτ).2.1)
   have hcont (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) : ContinuousAt (fun p : ℝ × ℝ ↦
       kmBound c V (cExp (fun z ↦ c z.swap) U (Y p.1) (q₀ p.1 + p.2 • Δq p.1)) (Y p.1) (vY p.1)
         (fderiv ℝ (jexp (fun z ↦ c z.swap) U) (Y p.1, q₀ p.1 + p.2 • Δq p.1) (0, Δq p.1))) p := by
@@ -854,41 +847,6 @@ private theorem LoeperHyp.exists_kmBound_le (H : LoeperHyp c U V) {x₀ x : E} (
   exact ⟨max C 0, le_max_right _ _, fun τ hτ σ hσ ↦ (le_abs_self _).trans
     ((Real.norm_eq_abs _ ▸ hC (τ, σ) ⟨hτ, hσ⟩).trans (le_max_left _ _))⟩
 
-/-- **The `c`-segment from `x₀`.** If the momenta `p₀ + τ • Δp`, `τ ∈ [0, 1]`, at `x₀ ∈ U` are
-momenta of points of `V`, the `c`-segment `Y τ = cExp c V x₀ (p₀ + τ • Δp)` lies in `V`, has the
-velocity and acceleration given by the joint `c`-exponential, and `D c (x₀, ·) (u, 0)` has vanishing
-second derivative along it. -/
-private theorem LoeperHyp.cSeg_data (H : LoeperHyp c U V) {x₀ : E} (hx₀ : x₀ ∈ U)
-    {p₀ Δp : StrongDual ℝ E}
-    (hseg : ∀ τ ∈ Icc (0 : ℝ) 1, p₀ + τ • Δp ∈ (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x₀) '' V)
-    {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) :
-    cExp c V x₀ (p₀ + τ • Δp) ∈ V ∧
-    (∀ᶠ τ' in 𝓝 τ, (x₀, cExp c V x₀ (p₀ + τ' • Δp)) ∈ U ×ˢ V ∧
-      HasDerivAt (fun τ ↦ cExp c V x₀ (p₀ + τ • Δp))
-        (fderiv ℝ (jexp c V) (x₀, p₀ + τ' • Δp) (0, Δp)) τ') ∧
-    HasDerivAt (fun τ ↦ fderiv ℝ (jexp c V) (x₀, p₀ + τ • Δp) (0, Δp))
-      (fderiv ℝ (fderiv ℝ (jexp c V)) (x₀, p₀ + τ • Δp) (0, Δp) (0, Δp)) τ ∧
-    ∀ u : E, dd (0, fderiv ℝ (jexp c V) (x₀, p₀ + τ • Δp) (0, Δp))
-        (dd (0, fderiv ℝ (jexp c V) (x₀, p₀ + τ • Δp) (0, Δp)) (dd (u, 0) c))
-        (x₀, cExp c V x₀ (p₀ + τ • Δp)) +
-      dd (0, fderiv ℝ (fderiv ℝ (jexp c V)) (x₀, p₀ + τ • Δp) (0, Δp) (0, Δp)) (dd (u, 0) c)
-        (x₀, cExp c V x₀ (p₀ + τ • Δp)) = 0 := by
-  have hS := H.isOpen_left.prod H.isOpen_right
-  obtain ⟨-, hev, hj2⟩ := cExp_segment_data H.isOpen_left H.isOpen_right H.contDiffOn H.injOn
-    H.isInvertible hx₀ hseg hτ
-  refine ⟨hev.self_of_nhds.1.1, hev.mono fun _ h ↦ ⟨⟨hx₀, h.1.1⟩, h.2⟩, hj2, fun u ↦
-    (affine_jet hS (contDiffOn_dd hS H.contDiffOn (m := 2) (by norm_num) (u, 0)) (α := -p₀ u)
-    (β := -Δp u) (hev.mono fun τ' h ↦ ⟨⟨hx₀, h.1.1⟩, (hasDerivAt_const τ' x₀).prodMk h.2⟩)
-    ((hasDerivAt_const τ (0 : E)).prodMk hj2) ?_).2⟩
-  filter_upwards [hev] with τ' h
-  have e := congrArg (· u) ((fderiv_slice_left ((H.contDiffOn.contDiffAt (hS.mem_nhds
-    (show (x₀, _) ∈ U ×ˢ V from ⟨hx₀, h.1.1⟩))).differentiableAt (by norm_num))).symm.trans
-    (neg_eq_iff_eq_neg.1 h.1.2))
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, neg_apply,
-    add_apply, smul_apply, smul_eq_mul] at e
-  simp only [dd, e]
-  ring
-
 /-- **The weak Ma–Trudinger–Wang condition implies Loeper's maximum principle** (Loeper,
 Kim–McCann; De Philippis–Figalli survey, Theorem 4.6, (iv) ⇒ (iii)). Let `E` and `F` be Banach
 spaces, `U ⊆ E` and `V ⊆ F` open sets, and `c` a cost of class `C⁴` on `U × V`, twisted and
@@ -913,7 +871,7 @@ theorem SatisfiesWeakMTW.satisfiesLoeperMaximumPrinciple (hU : IsOpen U) (hV : I
   have hseg' (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) 1) :
       p₀ + τ • Δp ∈ (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x₀) '' V :=
     hseg (by rw [segment_eq_image']; exact ⟨τ, hτ, rfl⟩)
-  have hY (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) 1) := H.cSeg_data hx₀ hseg' hτ
+  have hY (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) 1) := H.cSeg_data hx₀ (hseg' τ hτ)
   obtain ⟨K, hK0, hK⟩ := H.exists_kmBound_le hx₀ hx (Y := fun τ ↦ cExp c V x₀ (p₀ + τ • Δp))
     (fun τ hτ ↦ ⟨(hY τ hτ).1, (hY τ hτ).2.1.self_of_nhds.2.continuousAt,
       (hY τ hτ).2.2.1.continuousAt⟩) (fun _ ↦ rfl) (fun _ ↦ rfl)
