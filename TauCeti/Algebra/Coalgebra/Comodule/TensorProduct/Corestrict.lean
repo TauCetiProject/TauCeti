@@ -18,7 +18,7 @@ of monoidal corestriction, without a finite generation hypothesis.
 
 ## Main results
 
-* `TauCeti.Comodule.trivialCoact_corestrict`: corestriction preserves the trivial coaction.
+* `TauCeti.Comodule.corestrictCoact_trivial`: corestriction preserves the trivial coaction.
 * `TauCeti.Comodule.tensorCoact_corestrict`: corestriction preserves the diagonal coaction.
 
 ## References
@@ -37,7 +37,7 @@ variable {R : Type*} [CommSemiring R] {C : Type*} {D : Type*}
   {M : Type*} [AddCommMonoid M] [Module R M]
 
 /-- Corestricting the trivial coaction gives the trivial coaction on the same module. -/
-theorem trivialCoact_corestrict :
+theorem corestrictCoact_trivial :
     letI : Comodule R C M := trivial (R := R) (C := C) (M := M)
     letI : Comodule R D M := trivial (R := R) (C := D) (M := M)
     corestrictCoact (R := R) (C := C) (D := D) (M := M) f.toCoalgHom =

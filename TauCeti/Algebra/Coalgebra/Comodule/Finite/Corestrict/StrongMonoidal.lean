@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
 
 /-!
 # Corestriction along a bialgebra map is monoidal
@@ -52,7 +52,6 @@ private theorem refl_intertwines {A : Type u} [AddCommMonoid A] [Module R A]
     LinearMap.comp_id, h]
 
 /-- The unit comparison of corestriction acts as the identity on `R`. -/
-@[expose]
 noncomputable def corestrictUnitIso :
     𝟙_ (FGComoduleCat.{u, w, u} R D) ≅
       (corestrict f.toCoalgHom).obj (𝟙_ (FGComoduleCat.{u, v, u} R C)) :=
@@ -63,11 +62,10 @@ noncomputable def corestrictUnitIso :
     let : Comodule R D R := Comodule.trivial (R := R) (C := D) (M := R)
     have h : Comodule.coact (R := R) (C := D) (M := R) =
         Comodule.corestrictCoact (R := R) (C := C) (D := D) (M := R) f.toCoalgHom :=
-      Eq.symm (Comodule.trivialCoact_corestrict (R := R) (M := R) f)
+      Eq.symm (Comodule.corestrictCoact_trivial (R := R) (M := R) f)
     exact refl_intertwines (R := R) (A := R) (B := D) h
 
 /-- The tensor comparison of corestriction acts as the identity on the underlying tensor. -/
-@[expose]
 noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
     (corestrict f.toCoalgHom).obj M ⊗ (corestrict f.toCoalgHom).obj N ≅
       (corestrict f.toCoalgHom).obj (M ⊗ N) :=
@@ -83,24 +81,28 @@ noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
     exact refl_intertwines (R := R) (A := M ⊗[R] N) (B := D) h
 
 /-- The forward unit comparison has the identity underlying linear map. -/
+@[simp]
 theorem corestrictUnitIso_hom_toLinearMap :
     (corestrictUnitIso f).hom.hom.toLinearMap = LinearMap.id :=
-  rfl
+  (rfl)
 
 /-- The inverse unit comparison has the identity underlying linear map. -/
+@[simp]
 theorem corestrictUnitIso_inv_toLinearMap :
     (corestrictUnitIso f).inv.hom.toLinearMap = LinearMap.id :=
-  rfl
+  (rfl)
 
 /-- The forward tensor comparison has the identity underlying linear map. -/
+@[simp]
 theorem corestrictTensorIso_hom_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) :
     (corestrictTensorIso f M N).hom.hom.toLinearMap = LinearMap.id :=
-  rfl
+  (rfl)
 
 /-- The inverse tensor comparison has the identity underlying linear map. -/
+@[simp]
 theorem corestrictTensorIso_inv_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) :
     (corestrictTensorIso f M N).inv.hom.toLinearMap = LinearMap.id :=
-  rfl
+  (rfl)
 
 /-- Corestriction along a bialgebra map is monoidal with identity comparisons on carriers. -/
 noncomputable instance instMonoidalCorestrict :
@@ -108,12 +110,16 @@ noncomputable instance instMonoidalCorestrict :
   Functor.CoreMonoidal.toMonoidal
     { εIso := corestrictUnitIso f
       μIso := corestrictTensorIso f
-      -- Both comparisons are identities on the underlying modules, so naturality holds by
-      -- definition. For associativity and unitality, the `toLinearMap` lemmas replace the
-      -- associator and the unitors by `TensorProduct.assoc`, `TensorProduct.lid` and
-      -- `TensorProduct.rid`. The equations then hold by definition on pure tensors.
-      μIso_hom_natural_left _ _ := hom_ext_toLinearMap rfl
-      μIso_hom_natural_right _ _ := hom_ext_toLinearMap rfl
+      -- The `toLinearMap` lemmas replace both comparisons by identity maps, so naturality holds
+      -- by definition. For associativity and unitality, they also replace the associator and
+      -- the unitors by `TensorProduct.assoc`, `TensorProduct.lid` and `TensorProduct.rid`. The
+      -- equations then hold by definition on pure tensors.
+      μIso_hom_natural_left _ _ := hom_ext_toLinearMap <| by
+        simp only [toLinearMap_comp, corestrictTensorIso_hom_toLinearMap]
+        rfl
+      μIso_hom_natural_right _ _ := hom_ext_toLinearMap <| by
+        simp only [toLinearMap_comp, corestrictTensorIso_hom_toLinearMap]
+        rfl
       associativity _ _ _ := hom_ext_toLinearMap <| by
         simp only [toLinearMap_comp, corestrict_map_toLinearMap, associator_hom_toLinearMap]
         exact TensorProduct.ext_threefold fun _ _ _ ↦ rfl
