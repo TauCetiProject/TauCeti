@@ -163,23 +163,22 @@ private theorem exists_window_bounds [Finite d] {k : EuclideanSpace ℝ d → �
   refine ⟨⟨B, hB.le⟩, ⟨M, hM.le⟩, fun x ↦ hb _ ⟨x, rfl⟩, ?_⟩
   exact hm
 
-/-- A compactly supported continuous real window averages every integrable periodic function
-to its Haar mean multiplied by the window integral as the dilation tends to infinity. -/
-theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
-    {k : EuclideanSpace ℝ d → ℝ} (hk : Continuous k) (hc : HasCompactSupport k)
+/-- A uniform integral bound for multiplying periodic functions by a real window extends
+continuous periodic averaging to all integrable periodic inputs. -/
+theorem tendsto_integral_window_mul_comp_proj_smul_of_bound
+    {k : EuclideanSpace ℝ d → ℝ} {K : ℝ≥0}
+    (hK : ∀ {g : UnitAddTorus d → ℝ}, Integrable g → ∀ {R : ℝ}, 1 ≤ R →
+      Integrable (fun x ↦ k x * g (proj (R • x))) ∧
+        (∫ x, ‖k x * g (proj (R • x))‖) ≤ K * ∫ z, ‖g z‖)
     {g : UnitAddTorus d → ℝ} (hg : Integrable g) :
     Tendsto (fun R : ℝ ↦ ∫ x, k x * g (proj (R • x))) atTop
       (𝓝 ((∫ z, g z) * ∫ x, k x)) := by
-  obtain ⟨B, M, hb, hs⟩ := exists_window_bounds hk hc
-  let K := (B : ℝ) * (2 * ((M : ℝ) + 2)) ^ Fintype.card d
+  have hi : Integrable k volume := by
+    simpa only [mul_one] using (hK (integrable_const (1 : ℝ)) (R := 1) le_rfl).1
   let J := ∫ x, ‖k x‖
-  have hK : 0 ≤ K := by positivity
   have hJ : 0 ≤ J := integral_nonneg fun _ ↦ norm_nonneg _
-  have hi : Integrable k volume := hk.integrable_of_hasCompactSupport hc
-  have hbound := fun {u : UnitAddTorus d → ℝ} (hu : Integrable u) {R : ℝ} (hR : 1 ≤ R) ↦
-    integrable_window_mul_and_integral_norm_le hk B M hb hs hu hR
   refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-  let δ := ε / (3 * (K + J + 1))
+  let δ := ε / (3 * ((K : ℝ) + J + 1))
   have hδ : 0 < δ := by dsimp [δ]; positivity
   obtain ⟨a, -, hga, ha, hai⟩ := hg.exists_hasCompactSupport_integral_sub_le hδ
   have hlim := tendsto_integral_periodic_mul hi (⟨a, ha⟩ : C(UnitAddTorus d, ℝ))
@@ -187,14 +186,14 @@ theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
     (by positivity)] with R hR hmid
   have hdiff : (∫ x, k x * g (proj (R • x))) - (∫ x, k x * a (proj (R • x))) =
       ∫ x, k x * (g - a) (proj (R • x)) := by
-    rw [← integral_sub (hbound hg hR).1 (hbound hai hR).1]
+    rw [← integral_sub (hK hg hR).1 (hK hai hR).1]
     congr 1
     ext x
     simp only [Pi.sub_apply, mul_sub]
   have he : ‖(∫ x, k x * g (proj (R • x))) - (∫ x, k x * a (proj (R • x)))‖ ≤ K * δ := by
     rw [hdiff]
     exact (norm_integral_le_integral_norm _).trans
-      ((hbound (hg.sub hai) hR).2.trans (mul_le_mul_of_nonneg_left hga hK))
+      ((hK (hg.sub hai) hR).2.trans (mul_le_mul_of_nonneg_left hga K.val_nonneg))
   have hm : ‖(∫ z, a z) * (∫ x, k x) - (∫ z, g z) * (∫ x, k x)‖ ≤ δ * J := by
     rw [← sub_mul, norm_mul, norm_sub_rev, ← integral_sub hg hai]
     exact mul_le_mul ((norm_integral_le_integral_norm _).trans hga)
@@ -205,15 +204,24 @@ theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
   rw [← dist_eq_norm] at he hm
   have hmid' : dist (∫ x, k x * a (proj (R • x))) ((∫ z, a z) * ∫ x, k x) < ε / 3 := by
     simpa only [ContinuousMap.coe_mk, proj_eq_coe, mul_comm] using hmid
-  have hδε : δ * (3 * (K + J + 1)) = ε := by dsimp [δ]; field_simp
-  calc
-    _ ≤ K * δ + dist (∫ x, k x * a (proj (R • x))) ((∫ z, a z) * ∫ x, k x) + δ * J :=
-      ht.trans (add_le_add (add_le_add he le_rfl) hm)
-    _ < K * δ + ε / 3 + δ * J := by linarith
-    _ ≤ δ * (3 * (K + J + 1)) / 3 + ε / 3 := by
-      have h := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (a := K + J) zero_le_one) hδ.le
-      linarith only [h]
-    _ < ε := by rw [hδε]; linarith
+  have hδε : δ * (3 * ((K : ℝ) + J + 1)) = ε := by dsimp [δ]; field_simp
+  have hsmall : (K : ℝ) * δ + δ * J < ε / 3 := by
+    nlinarith only [hδε, hδ]
+  exact ht.trans_lt (by linarith only [he, hm, hmid', hsmall, hε])
+
+/-- A compactly supported continuous real window averages every integrable periodic function
+to its Haar mean multiplied by the window integral as the dilation tends to infinity. -/
+theorem tendsto_integral_window_mul_comp_proj_smul_of_hasCompactSupport
+    {k : EuclideanSpace ℝ d → ℝ} (hk : Continuous k) (hc : HasCompactSupport k)
+    {g : UnitAddTorus d → ℝ} (hg : Integrable g) :
+    Tendsto (fun R : ℝ ↦ ∫ x, k x * g (proj (R • x))) atTop
+      (𝓝 ((∫ z, g z) * ∫ x, k x)) := by
+  obtain ⟨B, M, hb, hs⟩ := exists_window_bounds hk hc
+  exact tendsto_integral_window_mul_comp_proj_smul_of_bound
+    (K := B * (2 * (M + 2)) ^ Fintype.card d)
+    (fun {u} hu {R} hR ↦ by
+      simpa only [NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_add, NNReal.coe_ofNat] using
+        integrable_window_mul_and_integral_norm_le hk B M hb hs hu hR) hg
 
 /-- For a finite positive exponent, a compact continuous window makes the lift of any Bochner
 `Lᵖ` torus function belong to Euclidean `Lᵖ`, after any nonzero real dilation. -/
