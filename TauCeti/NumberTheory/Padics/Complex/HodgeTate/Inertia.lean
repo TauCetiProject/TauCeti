@@ -59,9 +59,7 @@ private theorem scalar_embedding_inv_apply
     let γ := (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
     let ν := (Units.map (algebraMap K (PadicAlgCl p)).toMonoidHom).comp η.toMonoidHom
     γ (η⁻¹ g : K) = algebraMap (PadicAlgCl p) ℂ_[p] (ν g⁻¹ : PadicAlgCl p) := by
-  dsimp only
-  rw [inv_apply, map_inv, MonoidHom.comp_apply, Units.coe_map_inv, RingHom.comp_apply,
-    RingHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  simp [inv_apply]
 
 private theorem map_unit_mul_inv {R S : Type*} [CommRing R] [CommRing S]
     (γ : R →+* S) (u : Rˣ) : γ (u : R) * γ ((u⁻¹ : Rˣ) : R) = 1 := by
@@ -146,8 +144,7 @@ theorem hasHodgeTateJumps_inv_of_finite_inertia
     unfold y
     rw [← hg', ho, map_mul, fontaineThetaTensor_one_tmul, ho']
   have hγ : ∀ x : K, ∀ᶠ g in comap j (𝓝 1), j g • γ x = γ x :=
-    fun x ↦ (mem_range_coe_iff_eventually_smul_eq.mp
-      ⟨(x : PadicAlgCl p), (scalar_embedding_apply x).symm⟩).comap j
+    fun x ↦ Eventually.of_forall fun g ↦ smul_scalar_embedding g x
   simpa only [Module.finrank_self, Multiset.replicate_one] using
     hasHodgeTateJumps_of_period (ρ := (ContinuousRep.ofCharacter η⁻¹).toRepresentation)
       (hj.isOpen_range.mem_nhds ⟨1, map_one _⟩) hγ (fun g ↦ (η⁻¹ g : K)) (hz.map _).ne_zero he
