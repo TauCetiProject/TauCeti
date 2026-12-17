@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.FirstOrder
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 import TauCeti.Algebra.Lie.UniversalEnveloping.Range
 
 /-!
@@ -20,15 +21,15 @@ functionals on `A` vanishing on `I ^ (n + 1)`.
 Convolution adds orders, `Dist_n(G) * Dist_m(G) ⊆ Dist_(n + m)(G)`. Because `A` is commutative,
 the commutator does better by one:
 
-  `⁅Dist_n(G), Dist_m(G)⁆ ⊆ Dist_(n + m - 1)(G)`.
+  `⁅Dist_n(G), Dist_m(G)⁆ ⊆ Dist_(n + m - 1)(G)`
 
-So the algebra of distributions is commutative up to terms of lower order, and the distributions
-of order at most one are closed under the commutator. Those vanishing at `1` are the tangent
-vectors at the identity, and the commutator of distributions restricts to the bracket of the
-tangent Lie algebra `Lie(G)`: the morphism of Lie algebras `Derivation.toConvLieHom`, which reads
-a tangent vector `d` as the functional `a ↦ d a`, is injective with image the distributions of
-order at most one vanishing at `1`. By the universal property of the enveloping algebra it
-extends to a morphism of algebras
+(`TauCeti.Bialgebra.lie_mem_distributions`). So the algebra of distributions is commutative up
+to terms of lower order, and the distributions of order at most one are closed under the
+commutator. Those vanishing at `1` are the tangent vectors at the identity, and the commutator
+of distributions restricts to the bracket of the tangent Lie algebra `Lie(G)`: the morphism of
+Lie algebras `Derivation.toConvLieHom`, which reads a tangent vector `d` as the functional
+`a ↦ d a`, is injective with image the distributions of order at most one vanishing at `1`. By
+the universal property of the enveloping algebra it extends to a morphism of algebras
 
   `U(Lie(G)) → Dist(G)`,
 
@@ -44,8 +45,6 @@ not contain the `p`-th divided power.
 
 ## Main declarations
 
-* `TauCeti.Bialgebra.lie_mem_distributions`: the commutator of distributions of orders at most
-  `n` and `m` has order at most `n + m - 1`.
 * `Derivation.toConvLieHom_mem_distributions_one` and `Derivation.mem_range_toConvLieHom_iff`:
   the tangent Lie algebra, embedded in the convolution dual by `Derivation.toConvLieHom`, is the
   Lie algebra of distributions of order at most one vanishing at `1`.
@@ -63,39 +62,6 @@ public section
 
 open TensorProduct WithConv Coalgebra
 
-namespace TauCeti
-
-namespace Bialgebra
-
-variable {R A : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
-
-/-- The commutator of a distribution of order at most `n` with a distribution of order at most
-`m` is a distribution of order at most `n + m - 1`: the algebra of distributions of an affine
-monoid scheme is commutative up to terms of lower order. -/
-theorem lie_mem_distributions {n m : ℕ} {μ ν : ConvolutionDual R A}
-    (hμ : μ ∈ distributions R A n) (hν : ν ∈ distributions R A m) :
-    ⁅μ, ν⁆ ∈ distributions R A (n + m - 1) := by
-  refine mem_distributions_iff.2 fun x hx ↦ ?_
-  -- the comultiplication of `x` and its opposite agree in the tensor product of the jet algebras
-  have h := map_mkₐ_comm_comul_eq_of_mem_augmentationIdeal_pow (R := R) (n := n) (m := m)
-    (Ideal.pow_le_pow_right (by omega) hx)
-  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply,
-    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] at h
-  -- convolution in the opposite order is convolution along the opposite comultiplication
-  have hswap (z : A ⊗[R] A) : LinearMap.mul' R R (TensorProduct.map ν.ofConv μ.ofConv z) =
-      LinearMap.mul' R R (TensorProduct.map μ.ofConv ν.ofConv (TensorProduct.comm R A A z)) := by
-    induction z with
-    | tmul a b => simp [mul_comm]
-    | add u v hu hv => simp only [map_add, hu, hv]
-  rw [Ring.lie_def, ofConv_sub, LinearMap.sub_apply, sub_eq_zero, LinearMap.convMul_apply,
-    LinearMap.convMul_apply, hswap, ofConv_eq_distributionsEquivDual_comp ⟨μ, hμ⟩,
-    ofConv_eq_distributionsEquivDual_comp ⟨ν, hν⟩, TensorProduct.map_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, h]
-
-end Bialgebra
-
-end TauCeti
-
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace Derivation
@@ -106,20 +72,14 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
 
 /-- A tangent vector at the identity of an affine monoid scheme, read as a functional on the
 coordinate ring, is a distribution of order at most one. -/
+-- Apply before `toConvLieHom_apply` unfolds the functional attached to the tangent vector.
+@[simp↓]
 theorem toConvLieHom_mem_distributions_one
     (d : Derivation R A (Bialgebra.CounitAlgebra R A R)) :
     toConvLieHom d ∈ distributions R A 1 := by
-  refine mem_distributions_one_iff.2 fun a b ↦ ?_
-  rw [toConvLieHom_apply, ofConv_toConv, Bialgebra.CounitAlgebra.algEquivSelf_comp_apply_mul,
-    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, coeFn_coe, map_one_eq_zero,
-    map_zero]
-  ring
-
-/-- The distribution attached to the tangent vector of a functional `f` on the cotangent space
-is `a ↦ f (da)`, where `da` is the first-order displacement of `a` from the identity. -/
-theorem toConvLieHom_cotangentLinearEquiv (f : Module.Dual R (CotangentSpace R A)) :
-    toConvLieHom (cotangentLinearEquiv f) = toConv (f ∘ₗ cotangentMap R A) :=
-  WithConv.ext <| LinearMap.ext fun a ↦ by simp
+  obtain ⟨f, rfl⟩ := cotangentLinearEquiv.surjective d
+  rw [f.toConvLieHom_cotangentLinearEquiv]
+  exact toConv_comp_cotangentMap_mem_distributions_one R A f
 
 /-- The tangent Lie algebra inside the convolution dual consists of the distributions of order at
 most one vanishing at `1`. -/
@@ -134,7 +94,7 @@ theorem mem_range_toConvLieHom_iff {μ : ConvolutionDual R A} :
       map_zero]
   · rintro ⟨hμ, hμ1⟩
     refine ⟨cotangentLinearEquiv (distributionsOneEquiv R A ⟨μ, hμ⟩).snd, ?_⟩
-    rw [toConvLieHom_cotangentLinearEquiv]
+    rw [LinearMap.toConvLieHom_cotangentLinearEquiv]
     refine WithConv.ext <| LinearMap.ext fun a ↦ ?_
     simp [hμ1]
 
@@ -175,19 +135,20 @@ variable {R A}
 canonical map to the distributions is its image under the extension of
 `Derivation.toConvLieHom`. -/
 @[simp]
-theorem coe_envelopingAlgebraToDistributionAlgebra
+theorem _root_.UniversalEnvelopingAlgebra.coe_envelopingAlgebraToDistributionAlgebra
     (u : UniversalEnvelopingAlgebra R (Derivation R A (CounitAlgebra R A R))) :
     (envelopingAlgebraToDistributionAlgebra R A u : ConvolutionDual R A) =
       UniversalEnvelopingAlgebra.lift R (Derivation.toConvLieHom (R := R) (A := A) (B := R)) u :=
-  (rfl)
+  AlgHom.coe_codRestrict _ _ _ u
 
 /-- The canonical map from the enveloping algebra to the distributions takes a tangent vector to
 its distribution. -/
-theorem coe_envelopingAlgebraToDistributionAlgebra_ι
+theorem _root_.Derivation.coe_envelopingAlgebraToDistributionAlgebra_ι
     (d : Derivation R A (CounitAlgebra R A R)) :
     (envelopingAlgebraToDistributionAlgebra R A (UniversalEnvelopingAlgebra.ι R d) :
         ConvolutionDual R A) = Derivation.toConvLieHom d := by
-  rw [coe_envelopingAlgebraToDistributionAlgebra, UniversalEnvelopingAlgebra.lift_ι_apply]
+  rw [UniversalEnvelopingAlgebra.coe_envelopingAlgebraToDistributionAlgebra,
+    UniversalEnvelopingAlgebra.lift_ι_apply]
 
 variable (R A) in
 /-- The image of the enveloping algebra of the tangent Lie algebra in the convolution dual is the
@@ -239,7 +200,8 @@ theorem distributionAlgebraMap_comp_envelopingAlgebraToDistributionAlgebra (f : 
       LieHom.comp_apply, derivationCompLieHom_apply, toConvLieHom_derivationComp]
   refine AlgHom.ext fun u ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun a ↦ ?_
   simpa only [AlgHom.comp_apply, ofConv_distributionAlgebraMap_apply,
-    coe_envelopingAlgebraToDistributionAlgebra, CoalgHom.convPrecomp_apply_ofConv,
+    UniversalEnvelopingAlgebra.coe_envelopingAlgebraToDistributionAlgebra,
+    CoalgHom.convPrecomp_apply_ofConv,
     LinearMap.comp_apply, LinearMap.coe_ofClass, coe_toCoalgHom] using congr(($h u).ofConv a)
 
 end BialgHom

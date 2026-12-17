@@ -176,10 +176,8 @@ theorem comul_sub_comm_comul_mem_augmentationIdeal_sq (a : A) :
   have hmem : Coalgebra.comul (R := R) a - TensorProduct.comm R A A (Coalgebra.comul (R := R) a) ∈
       AugmentationIdeal R (A ⊗[R] A) := by
     have hc (z : A ⊗[R] A) : Coalgebra.counit (R := R) (TensorProduct.comm R A A z) =
-        Coalgebra.counit (R := R) z := by
-      induction z with
-      | tmul b c => simp [mul_comm]
-      | add u v hu hv => simp [hu, hv]
+        Coalgebra.counit (R := R) z :=
+      CoalgHomClass.counit_comp_apply (_root_.Bialgebra.TensorProduct.comm R A A) z
     simp [RingHom.mem_ker, hc]
   rw [← Ideal.toCotangent_eq_zero _ ⟨_, hmem⟩, ← cotangentMap_augmentation, map_sub,
     cotangentMap_comm_comul, sub_self]
@@ -218,7 +216,7 @@ theorem comul_sub_comm_comul_mem_augmentationIdeal_pow {k : ℕ} {x : A}
         rwa [sub_sub_cancel, pow_one] at h
       rw [hmul]
       refine add_mem ?_ ?_
-      · rw [show k + 1 + 1 = 2 + k by ring, pow_add]
+      · rw [Nat.add_assoc, Nat.add_comm k, pow_add]
         exact Ideal.mul_mem_mul (comul_sub_comm_comul_mem_augmentationIdeal_sq a)
           (comul_mem_augmentationIdeal_pow hy)
       · rw [pow_succ']
