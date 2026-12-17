@@ -10,6 +10,7 @@ public import TauCeti.Data.Multiset.Rel
 public import TauCeti.RingTheory.Polynomial.Vieta
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -49,6 +50,9 @@ inputs. So when the inputs split, the degree of their gcd counts their common ro
 the minimum of its two multiplicities. In characteristic zero this identifies the degree lost to
 the gcd with the derivative as the number of distinct roots.
 
+Over an algebraically closed field, the product of the `m`-th roots of `s` is read off from the
+constant coefficient of `X ^ m - s`.
+
 ## Main results
 
 * `Polynomial.nodup_roots_of_forall_derivative_eval_ne_zero`: nonvanishing of the derivative at
@@ -69,6 +73,8 @@ the gcd with the derivative as the number of distinct roots.
 * `Polynomial.rootSetCompXAddCEquiv`: the bijection `x ↦ x + t` from the roots of `f(X + t)` to
   the roots of `f`.
 * `Polynomial.separable_comp_X_add_C_iff`: `f(X + t)` is separable exactly when `f` is.
+* `Polynomial.finite_setOf_not_isCoprime_comp_X_add_C`: over a field of characteristic zero,
+  nonzero `f(X)` and `g(X + h)` fail to be coprime for only finitely many `h ∈ ℕ`.
 * `Polynomial.isRoot_iff_of_rootMultiplicity`: if every root of a nonzero polynomial is among
   the `θ i`, then its roots are the `θ i` in which it has positive multiplicity.
 * `Polynomial.le_card_roots_iff_exists_prod_X_sub_C_dvd`: a nonzero polynomial over a domain has
@@ -107,6 +113,8 @@ the gcd with the derivative as the number of distinct roots.
 * `Polynomial.natDegree_sub_natDegree_gcd_derivative_eq_card_aroots_toFinset`: the same count for
   the distinct roots in such a field of a polynomial over a field `k`, with the gcd taken over
   `k`.
+* `Polynomial.prod_nthRoots`: over an algebraically closed field, the product of the `m`-th roots
+  of `s` is `(-1) ^ (m + 1) * s`.
 -/
 
 public section
@@ -256,6 +264,22 @@ theorem separable_comp_X_add_C_iff {t : F} :
     (f.comp (X + C t)).Separable ↔ f.Separable := by
   refine ⟨fun h => ?_, fun h => h.comp_X_add_C t⟩
   simpa [comp_assoc, add_assoc] using h.comp_X_add_C (-t)
+
+/-- In characteristic zero, two nonzero polynomials `f` and `g` have a common factor
+`gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
+theorem finite_setOf_not_isCoprime_comp_X_add_C {K : Type*} [Field K] [CharZero K]
+    {f g : K[X]} (hf : f ≠ 0) (hg : g ≠ 0) :
+    {h : ℕ | ¬IsCoprime f (g.comp (X + C (h : K)))}.Finite := by
+  -- a common root `α` of `f` and `g(X + h)` in an algebraic closure makes `h` the difference
+  -- of the roots `α + h` of `g` and `α` of `f`
+  let A := AlgebraicClosure K
+  refine ((Set.Finite.image2 (· - ·) (g.rootSet_finite A) (f.rootSet_finite A)).preimage
+    (Nat.cast_injective (R := A)).injOn).subset fun h hh ↦ ?_
+  obtain ⟨α, hα⟩ := not_forall.1 (mt (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K A f
+    (g.comp (X + C (h : K)))).2 hh)
+  simp only [not_or, not_not, aeval_comp, map_add, aeval_X, map_natCast] at hα
+  exact Set.mem_image2.2 ⟨α + h, (mem_rootSet_of_ne hg).2 hα.2, α, (mem_rootSet_of_ne hf).2 hα.1,
+    add_sub_cancel_left α _⟩
 
 /-- If every root of a nonzero polynomial `p` is some `θ i`, and the multiplicity of each `θ i`
 as a root of `p` is `m i`, then the roots of `p` are the `θ i` with `0 < m i`. -/
@@ -519,5 +543,23 @@ theorem natDegree_sub_natDegree_gcd_derivative_eq_card_aroots_toFinset
 end IsAlgClosed
 
 end GCD
+
+section NthRoots
+
+/-- **The product of the `m`-th roots.** Over an algebraically closed field and for `0 < m`, the
+product of the `m`-th roots of `s`, counted with multiplicity, is `(-1) ^ (m + 1) * s`: up to the
+sign `(-1) ^ m`, it is the constant coefficient `-s` of `X ^ m - s`. -/
+theorem prod_nthRoots {K : Type*} [Field K] [IsAlgClosed K] {m : ℕ} (hm : 0 < m) (s : K) :
+    (nthRoots m s).prod = (-1) ^ (m + 1) * s := by
+  have hc := (IsAlgClosed.splits (X ^ m - C s)).coeff_zero_eq_prod_roots_of_monic
+    (monic_X_pow_sub_C s hm.ne')
+  simp only [natDegree_X_pow_sub_C, coeff_sub, coeff_X_pow, hm.ne, ↓reduceIte, coeff_C_zero,
+    zero_sub] at hc
+  rw [nthRoots]
+  -- Multiply `hc : -s = (-1) ^ m * ∏ roots` by `(-1) ^ m`, using `(-1) ^ (2 * m) = 1`.
+  linear_combination -(-1 : K) ^ m * hc -
+    (X ^ m - C s).roots.prod * (even_two_mul m).neg_one_pow (α := K)
+
+end NthRoots
 
 end Polynomial

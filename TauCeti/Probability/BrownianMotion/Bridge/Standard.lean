@@ -230,15 +230,15 @@ theorem eq_standardBrownianBridgeMeasure_iff {μ : Measure C(I, ℝ)} :
 of the Brownian bridge on `[0, 1]` on the product σ-algebra of all paths `Set.Iic 1 → ℝ`. -/
 theorem map_standardBrownianBridgeMeasure_eq_brownianBridgeMeasure :
     standardBrownianBridgeMeasure.map
-        (fun x (t : Set.Iic (1 : ℝ≥0)) ↦ x ⟨t, t.val.property, by exact_mod_cast t.property⟩) =
+        (fun x (t : Set.Iic (1 : ℝ≥0)) ↦ x ⟨t, t.val.val_nonneg, by exact_mod_cast t.property⟩) =
       brownianBridgeMeasure 1 := by
   have hR : Measurable fun (x : C(I, ℝ)) (t : Set.Iic (1 : ℝ≥0)) ↦
-      x ⟨t, t.val.property, by exact_mod_cast t.property⟩ :=
+      x ⟨t, t.val.val_nonneg, by exact_mod_cast t.property⟩ :=
     Measurable.of_eval fun _ ↦ ContinuousMap.measurable_eval _
   have hm : AEMeasurable (fun (ω : C(ℝ≥0, ℝ)) (t : Set.Iic (1 : ℝ≥0)) ↦ ω t) wienerMeasure :=
     (Measurable.of_eval fun _ ↦ ContinuousMap.measurable_eval _).aemeasurable
   have hcomp : (fun (x : C(I, ℝ)) (t : Set.Iic (1 : ℝ≥0)) ↦
-        x ⟨t, t.val.property, by exact_mod_cast t.property⟩) ∘ standardBrownianBridgePath =
+        x ⟨t, t.val.val_nonneg, by exact_mod_cast t.property⟩) ∘ standardBrownianBridgePath =
       fun ω (t : Set.Iic (1 : ℝ≥0)) ↦ brownianBridge (fun t (ω : C(ℝ≥0, ℝ)) ↦ ω t) 1 t ω := by
     funext ω t
     simp [toNNReal_mk]

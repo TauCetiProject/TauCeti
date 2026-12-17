@@ -16,7 +16,8 @@ For a complex polynomial `P` of degree at most `N`, the conjugate reflection
 `reflect N (P.map conj)` is the polynomial `X ^ N * conj (P ((conj X)⁻¹))`. This file computes its
 values at nonzero points and the root multiplicities of `q * reflect N (q.map conj)`. It also
 records the symmetry of the coefficients and of the roots of a polynomial that is equal to its
-conjugate reflection.
+conjugate reflection, and the conjugate reflections of the factored products
+`∏ i ∈ s, (X - x i)` and `∏ i ∈ s, (1 - conj (x i) * X)`, evaluated at a nonzero point.
 
 ## Main statements
 
@@ -31,6 +32,10 @@ conjugate reflection.
   then `P.coeff (N - i) = conj (P.coeff i)` for `i ≤ N`.
 * `Polynomial.isRoot_inv_conj_of_reflect_map_conj_eq`: if moreover `P.natDegree ≤ N`, then the
   roots of `P` come in pairs `ζ`, `(conj ζ)⁻¹`.
+* `TauCeti.pow_card_mul_conj_prod_inv_conj_sub` and
+  `TauCeti.pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj`: the conjugate reflection
+  `z ^ #s * conj (P ((conj z)⁻¹))` exchanges the products `∏ i ∈ s, (z - x i)` and
+  `∏ i ∈ s, (1 - conj (x i) * z)` for `z ≠ 0`.
 -/
 
 public section
@@ -92,3 +97,30 @@ theorem isRoot_inv_conj_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]} (hP : P.na
   exact hζ
 
 end Polynomial
+
+namespace TauCeti
+
+variable {ι : Type*}
+
+/-- For `z ≠ 0`, the conjugate reflection of `∏ i ∈ s, (z - x i)` is
+`∏ i ∈ s, (1 - conj (x i) * z)`: scaling the conjugate of `∏ i ∈ s, ((conj z)⁻¹ - x i)` by
+`z ^ #s` gives the latter product. -/
+theorem pow_card_mul_conj_prod_inv_conj_sub {z : ℂ} (hz : z ≠ 0) (s : Finset ι) (x : ι → ℂ) :
+    z ^ s.card * conj (∏ i ∈ s, ((conj z)⁻¹ - x i)) = ∏ i ∈ s, (1 - conj (x i) * z) := by
+  rw [map_prod, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [map_sub, map_inv₀, Complex.conj_conj]
+  field_simp
+
+/-- For `z ≠ 0`, the conjugate reflection of `∏ i ∈ s, (1 - conj (x i) * z)` is
+`∏ i ∈ s, (z - x i)`: scaling the conjugate of `∏ i ∈ s, (1 - conj (x i) * (conj z)⁻¹)` by
+`z ^ #s` gives the latter product. -/
+theorem pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj {z : ℂ} (hz : z ≠ 0) (s : Finset ι)
+    (x : ι → ℂ) :
+    z ^ s.card * conj (∏ i ∈ s, (1 - conj (x i) * (conj z)⁻¹)) = ∏ i ∈ s, (z - x i) := by
+  rw [map_prod, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [map_sub, map_mul, map_inv₀, Complex.conj_conj, Complex.conj_conj, map_one]
+  field_simp
+
+end TauCeti

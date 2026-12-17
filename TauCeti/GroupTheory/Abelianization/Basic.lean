@@ -20,8 +20,9 @@ the commutator subgroup (`Group.Abelianization.of_eq_one_iff`), so the abelianiz
 commutative group is injective (`Group.Abelianization.of_injective`), and isomorphisms out of an
 abelianization are determined by their values on classes (`Group.Abelianization.mulEquiv_ext`).
 Every element of the additive abelianization is the class of a group element
-(`Group.Abelianization.exists_eq_ofMul_of`). The abelianization of a product of two groups is the
-product of their abelianizations (`Group.Abelianization.prodMulEquiv`).
+(`Group.Abelianization.exists_eq_ofMul_of`). A surjective homomorphism induces a surjection on
+abelianizations (`Group.Abelianization.map_surjective`). The abelianization of a product of two
+groups is the product of their abelianizations (`Group.Abelianization.prodMulEquiv`).
 -/
 
 public section
@@ -61,6 +62,14 @@ theorem of_injective [IsMulCommutative G] : Function.Injective (of (G := G)) :=
 theorem mulEquiv_ext {M : Type*} [Monoid M] {e e' : Group.Abelianization G ≃* M}
     (h : ∀ x : G, e (of x) = e' (of x)) : e = e' :=
   MulEquiv.toMonoidHom_injective (hom_ext _ _ (MonoidHom.ext h))
+
+/-- A surjective homomorphism induces a surjection on abelianizations. -/
+theorem map_surjective {H : Type*} [Group H] {f : G →* H} (hf : Function.Surjective f) :
+    Function.Surjective (map f) := by
+  intro x
+  obtain ⟨h, rfl⟩ := surjective_of H x
+  obtain ⟨g, rfl⟩ := hf h
+  exact ⟨of g, map_of f g⟩
 
 /-- **The abelianization of a product** of two groups is the product of their abelianizations:
 the class of `(g, h)` corresponds to the pair of the classes of `g` and `h`. -/

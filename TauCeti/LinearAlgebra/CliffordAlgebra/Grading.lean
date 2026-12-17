@@ -293,7 +293,7 @@ theorem mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero (b : Module.Basis I R M) {i
   have hy₀ : y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i := by
     have hrest : x - y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i :=
       mem_evenOdd_of_exteriorAlgebra_repr_eq_zero b fun s hs ↦ by
-        rw [map_sub, Finsupp.sub_apply, hrepr, ite_eq_left hs, sub_self]
+        rw [map_sub, sub_apply, hrepr, ite_eq_left hs, sub_self]
     simpa using Submodule.sub_mem _ hx hrest
   have hdisj : Disjoint (CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i)
       (CliffordAlgebra.evenOdd (0 : QuadraticForm R M) (i + 1)) := by
@@ -302,7 +302,7 @@ theorem mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero (b : Module.Basis I R M) {i
     · exact (CliffordAlgebra.evenOdd_isCompl (0 : QuadraticForm R M)).disjoint.symm
   have hy : y = 0 := (Submodule.disjoint_def.1 hdisj) y hy₀ hy₁
   have hcoord := hrepr t
-  rw [hy, ite_eq_left ht, map_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoord
+  rw [hy, ite_eq_left ht, map_zero, FunLike.coe_zero, Pi.zero_apply] at hcoord
   exact hcoord.symm
 
 end Module.Basis
