@@ -10,21 +10,23 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Local norms and p-adic embeddings of a number field
 
-Let `Ω` be an algebraically closed normed extension of `ℚ_p`. The embeddings of a number field
+Let `Ω` be a normed extension of `ℚ_p`. The embeddings of a number field
 `K` into `Ω` are partitioned by their induced primes `v` over `p`. The part at `v` identifies
-with the embeddings of `K_v` over `ℚ_p`. This partitions the factors in a product of conjugates,
-allowing a different integer exponent on the norm of each completion. The algebra structure
-on `K_v` is given by `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`.
+with the embeddings of `K_v` over `ℚ_p`. The algebra structure on `K_v` is given by
+`IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`.
 
-The equivalence uses `RingHom.adicCompletionExtension`
-for extension and `IsDedekindDomain.HeightOneSpectrum.sum_finrank_adicCompletion_of_finite`
-to count the local embeddings. The norm calculation uses `Algebra.norm_eq_prod_embeddings`.
+Extension uses `RingHom.adicCompletionExtension`. Conversely, restriction recovers the place:
+powers of an integer in the prime ideal converge to zero in the completion, hence also in
+`Ω` by continuity. Density then determines the extension. When `Ω` is algebraically closed,
+`Algebra.norm_eq_prod_embeddings` turns this partition into a product formula, allowing a
+different integer exponent on the norm of each completion.
 For the decomposition by places see J. Neukirch, *Algebraic Number Theory*, Chapter II, §8.
 -/
 
@@ -37,7 +39,7 @@ namespace TauCeti.NumberField
 
 variable (K : Type*) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime]
 
-variable (Ω : Type*) [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω]
+variable (Ω : Type*) [NormedField Ω] [NormedAlgebra ℚ_[p] Ω]
 
 local notation "vₚ" => Equiv.symm (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ))
   (Subtype.mk p Fact.out)
@@ -45,6 +47,42 @@ local notation "𝒱" => {w : HeightOneSpectrum (𝓞 K) //
   Ideal.LiesOver (HeightOneSpectrum.asIdeal w) (HeightOneSpectrum.asIdeal vₚ)}
 
 attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver
+
+/-- A local embedding restricts to a global embedding inducing the original prime. -/
+theorem padicPrime_comp_algebraMap_adicCompletion (v : 𝒱)
+    (g : v.val.adicCompletion K →ₐ[ℚ_[p]] Ω) :
+    (g.toRingHom.comp (algebraMap K (v.val.adicCompletion K))).padicPrime p = v.val := by
+  apply HeightOneSpectrum.asIdeal_injective
+  symm
+  apply v.val.isMaximal.eq_of_le (HeightOneSpectrum.isPrime _).ne_top
+  intro x hx
+  rw [RingHom.mem_padicPrime_iff, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom]
+  have hx' : ‖algebraMap K (v.val.adicCompletion K) (x : K)‖ < 1 :=
+    (FinitePlace.norm_lt_one_iff_mem K v.val x).mpr hx
+  have hg : Continuous g := g.toLinearMap.continuous_of_finiteDimensional
+  have h := (hg.tendsto 0).comp (tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.mpr hx')
+  simpa only [Function.comp_def, map_zero, map_pow, tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
+    using h
+
+/-- Restriction to the number field distinguishes the local embeddings at all primes over
+`p`, even when the target does not contain every conjugate. -/
+private theorem injective_restrict_adicCompletion :
+    Function.Injective (fun z : Σ v : 𝒱, (v.val.adicCompletion K →ₐ[ℚ_[p]] Ω) ↦
+      z.2.toRingHom.comp (algebraMap K (z.1.val.adicCompletion K))) := by
+  rintro ⟨v, g⟩ ⟨w, h⟩ he
+  have hv : v = w := by
+    apply Subtype.ext
+    rw [← padicPrime_comp_algebraMap_adicCompletion K p Ω v g,
+      ← padicPrime_comp_algebraMap_adicCompletion K p Ω w h]
+    exact congrArg (fun σ : K →+* Ω ↦ σ.padicPrime p) he
+  subst w
+  have hgh : g = h := by
+    apply DFunLike.coe_injective
+    exact (HeightOneSpectrum.denseRange_algebraMap (R := 𝓞 K) K v.val).equalizer
+      g.toLinearMap.continuous_of_finiteDimensional h.toLinearMap.continuous_of_finiteDimensional
+      (funext fun x ↦ DFunLike.congr_fun he x)
+  rw [hgh]
 
 /-- Every embedding `K → Ω` corresponds to a place `v` over `p` and an embedding
 `K_v → Ω` over `ℚ_p`. The place is the prime induced by the original embedding,
@@ -68,21 +106,14 @@ theorem exists_equiv_sigma_adicCompletion :
   choose g hg using hex
   let f : (K →+* Ω) →
       (Σ v : 𝒱, (v.val.adicCompletion K →ₐ[ℚ_[p]] Ω)) := fun σ ↦ ⟨V σ, g σ⟩
-  have hi : Function.Injective f := by
-    intro σ τ h
-    ext x
-    let eval : (Σ v : 𝒱, (v.val.adicCompletion K →ₐ[ℚ_[p]] Ω)) → Ω :=
-      fun z ↦ z.2 (algebraMap K (z.1.val.adicCompletion K) x)
-    exact (hg σ x).symm.trans ((congrArg eval h).trans (hg τ x))
-  have hb : Function.Bijective f := by
-    let _ : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
-    let _ : Fintype 𝒱 := Fintype.ofFinite _
-    refine (Fintype.bijective_iff_injective_and_card f).mpr ⟨hi, ?_⟩
-    rw [Embeddings.card K, Fintype.card_sigma,
-      ← sum_finrank_adicCompletion_of_finite (B := 𝓞 K) (K := ℚ) (L := K) (vₚ)]
-    refine Finset.sum_congr rfl fun v _ ↦ ?_
-    rw [AlgHom.card, v.val.finrank_padic_eq_finrank_adicCompletion p]
-  exact ⟨Equiv.ofBijective f hb, fun σ ↦ ⟨rfl, hg σ⟩⟩
+  let res : (Σ v : 𝒱, (v.val.adicCompletion K →ₐ[ℚ_[p]] Ω)) → (K →+* Ω) :=
+    fun z ↦ z.2.toRingHom.comp (algebraMap K (z.1.val.adicCompletion K))
+  have hl : Function.LeftInverse res f := fun σ ↦ RingHom.ext (hg σ)
+  have hr : Function.RightInverse res f := fun z ↦
+    injective_restrict_adicCompletion K p Ω (hl (res z))
+  exact ⟨⟨f, res, hl, hr⟩, fun σ ↦ ⟨rfl, hg σ⟩⟩
+
+variable [IsAlgClosed Ω]
 
 /-- The product of local norms of `x` over places above `p`, raised to arbitrary integer
 weights, equals the product of `σ x` over all `p`-adic embeddings, with each exponent taken
