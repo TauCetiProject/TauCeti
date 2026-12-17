@@ -26,8 +26,6 @@ asks for lifts of every simple root of every monic polynomial.
 
 ## Main results
 
-* `Polynomial.eval_X_pow_mul_X_sub_one_add_mem`: if every coefficient of `p` lies in `I`, then
-  `Xⁿ (X - 1) + p` takes values in `I` on `1 + I`.
 * `TauCeti.HenselianRing.exists_isRoot_X_pow_mul_X_sub_one_add`: over a Henselian pair `(R, I)`,
   `Xⁿ (X - 1) + p` has a root in `1 + I` whenever every coefficient of `p` lies in `I`.
 * `TauCeti.henselianRing_of_forall_exists_isRoot_X_pow_mul_X_sub_one_add`: if `I` lies in the
@@ -64,16 +62,6 @@ theorem map_mk_eq_zero_iff {p : R[X]} :
   · ext i
     simpa using Ideal.Quotient.eq_zero_iff_mem.mpr (hp i)
 
-/-- If every coefficient of `p` lies in `I`, then `Xⁿ (X - 1) + p` takes values in `I` on `1 + I`,
-since modulo `I` it is `Xⁿ (X - 1)` evaluated at `1`. -/
-theorem eval_X_pow_mul_X_sub_one_add_mem {n : ℕ} {p : R[X]} (hp : ∀ i, p.coeff i ∈ I) {a : R}
-    (ha : a - 1 ∈ I) : (X ^ n * (X - 1) + p).eval a ∈ I := by
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← eval_map_apply]
-  have ha₁ : Ideal.Quotient.mk I a = 1 := by
-    rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
-    exact ha
-  simp [Polynomial.map_add, map_mk_eq_zero_iff.mpr hp, ha₁]
-
 end Polynomial
 
 namespace TauCeti
@@ -90,7 +78,8 @@ theorem HenselianRing.exists_isRoot_X_pow_mul_X_sub_one_add [HenselianRing R I] 
   have hp₀ : p.map (Ideal.Quotient.mk I) = 0 := map_mk_eq_zero_iff.mpr hp
   -- Modulo `I` the polynomial is `Xⁿ (X - 1)`, with the simple root `1`.
   refine _root_.HenselianRing.exists_isRoot ?_ ?_
-  · exact eval_X_pow_mul_X_sub_one_add_mem hp (by simp)
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, ← eval_map_apply]
+    simp [Polynomial.map_add, hp₀]
   · rw [← eval_map_apply, ← derivative_map]
     simp [Polynomial.map_add, hp₀]
 

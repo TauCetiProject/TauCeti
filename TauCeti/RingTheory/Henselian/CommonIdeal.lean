@@ -25,11 +25,11 @@ rings of definition of a Tate ring with pseudouniformizer `ϖ`, then `ϖⁿ⁺¹
 ideal, and since henselianity depends only on the radical, `(R, ϖ R)` is henselian if and only if
 `(R', ϖ R')` is (`Subring.henselianRing_span_singleton_iff`).
 
-The proof views `I'` as a nonunital subring of `A'` and applies the transfer principle for
-henselian nonunital subrings, `TauCeti.isHenselianNonunitalSubring_iff_henselianRing`. That
-principle rests on Gabber's criterion: `(A, I)` is henselian exactly when `I` lies in the Jacobson
+The proof uses Gabber's criterion: `(A, I)` is henselian exactly when `I` lies in the Jacobson
 radical and every polynomial `Xⁿ (X - 1) + aₙ Xⁿ + ⋯ + a₀` with all `aᵢ ∈ I` has a root in
-`1 + I`. Both conditions only involve elements of `1 + I` and equations between elements of `I`.
+`1 + I`. Both conditions only involve elements of `1 + I` and equations between elements of `I`;
+the two results are the cases of ideals of `RingHom.isHenselianNonunitalSubring_of_surjOn` and
+`RingHom.henselianRing_iff_isHenselianNonunitalSubring_of_bijOn`.
 
 ## Main results
 
@@ -51,8 +51,6 @@ radical and every polynomial `Xⁿ (X - 1) + aₙ Xⁿ + ⋯ + a₀` with all `a
 
 public section
 
-open Polynomial
-
 namespace RingHom
 
 variable {A A' : Type*} [CommRing A] [CommRing A'] (φ : A →+* A') {I : Ideal A} {I' : Ideal A'}
@@ -63,20 +61,23 @@ and `φ` need not map `I` into `I'`. -/
 theorem henselianRing_of_surjOn (hφ : Set.SurjOn φ I I') [HenselianRing A I] :
     HenselianRing A' I' := by
   -- The smaller ideal `K = I ∩ φ⁻¹(I')` is still henselian, and `φ` maps it onto `I'`.
-  have : HenselianRing A (I ⊓ I'.comap φ) := Ideal.henselianRing_of_le inf_le_left
-  rw [← TauCeti.isHenselianNonunitalSubring_ofClass_iff]
-  refine .of_henselianRing φ (K := I ⊓ I'.comap φ) (Set.Subset.antisymm ?_ fun y hy ↦ ?_)
-  · rintro _ ⟨x, hx, rfl⟩
-    exact (Ideal.mem_inf.mp hx).2
-  · obtain ⟨x, hx, rfl⟩ := hφ hy
-    exact ⟨x, Ideal.mem_inf.mpr ⟨hx, Ideal.mem_comap.mpr hy⟩, rfl⟩
+  set K := I ⊓ I'.comap φ
+  have : HenselianRing A K := Ideal.henselianRing_of_le inf_le_left
+  refine I'.henselianRing_iff_isHenselianNonunitalSubring.2
+    (φ.isHenselianNonunitalSubring_of_surjOn (I := K) ?_ ?_) <;>
+    rw [NonUnitalSubring.ofClass_carrier]
+  · exact fun _ hx ↦ Ideal.mem_comap.1 (Ideal.mem_inf.1 hx).2
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := hφ hy
+    exact ⟨x, Ideal.mem_inf.2 ⟨hx, Ideal.mem_comap.2 hy⟩, rfl⟩
 
 /-- **Henselian pairs depend only on the ideal.** If a ring map `φ : A →+* A'` restricts to a
 bijection from `I` onto `I'`, then `(A, I)` is henselian if and only if `(A', I')` is. -/
 theorem henselianRing_iff_of_bijOn (hφ : Set.BijOn φ I I') :
-    HenselianRing A I ↔ HenselianRing A' I' := by
-  rw [← TauCeti.isHenselianNonunitalSubring_ofClass_iff (I := I'),
-    TauCeti.isHenselianNonunitalSubring_iff_henselianRing φ hφ.image_eq hφ.injOn]
+    HenselianRing A I ↔ HenselianRing A' I' :=
+  (φ.henselianRing_iff_isHenselianNonunitalSubring_of_bijOn
+    (by rwa [NonUnitalSubring.ofClass_carrier])).trans
+    I'.henselianRing_iff_isHenselianNonunitalSubring.symm
 
 end RingHom
 

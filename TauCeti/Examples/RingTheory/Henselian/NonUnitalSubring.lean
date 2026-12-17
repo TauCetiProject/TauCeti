@@ -24,18 +24,19 @@ namespace TauCeti.Examples.HenselianNonUnitalSubring
 
 -- `pℤ_p` is the maximal ideal of the complete local ring `ℤ_p`, which is henselian.
 example (p : ℕ) [Fact p.Prime] :
-    IsHenselianNonunitalSubring (NonUnitalSubring.ofClass (Ideal.span {(p : ℤ_[p])})) := by
-  rw [← PadicInt.maximalIdeal_eq_span_p, isHenselianNonunitalSubring_ofClass_iff]
+    (NonUnitalSubring.ofClass (Ideal.span {(p : ℤ_[p])})).IsHenselianNonunitalSubring := by
+  rw [← PadicInt.maximalIdeal_eq_span_p, ← Ideal.henselianRing_iff_isHenselianNonunitalSubring]
   infer_instance
 
 -- `(ℤ, 2ℤ)` is not henselian: `(1 + 2) * (1 + y) = 1` has no integer solution.
-example : ¬ IsHenselianNonunitalSubring (NonUnitalSubring.ofClass (Ideal.span {(2 : ℤ)})) := by
+example : ¬ (NonUnitalSubring.ofClass (Ideal.span {(2 : ℤ)})).IsHenselianNonunitalSubring := by
   intro h
-  obtain ⟨y, -, hy⟩ := h.exists_one_add_mul_one_add_eq_one 2 (Ideal.mem_span_singleton_self 2)
+  obtain ⟨y, -, hy⟩ :=
+    (NonUnitalSubring.isHenselianNonunitalSubring_iff.1 h).1 2 (Ideal.mem_span_singleton_self 2)
   omega
 
 -- `ℤ` is not a henselian nonunital subring of itself.
-example : ¬ IsHenselianNonunitalSubring (⊤ : NonUnitalSubring ℤ) :=
-  not_isHenselianNonunitalSubring_top
+example : ¬ (⊤ : NonUnitalSubring ℤ).IsHenselianNonunitalSubring :=
+  NonUnitalSubring.not_isHenselianNonunitalSubring_top
 
 end TauCeti.Examples.HenselianNonUnitalSubring

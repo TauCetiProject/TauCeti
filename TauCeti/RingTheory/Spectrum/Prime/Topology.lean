@@ -55,6 +55,10 @@ map `f : X → Spec R`, every point of `X` specializes to a point lying over tha
 For a localization away from `r`, `PrimeSpectrum` is preconnected precisely when the basic open
 set `D(r)` is preconnected. The set of all prime ideals that do not contain a subset `s` is the
 complement `(zeroLocus s)ᶜ` (`PrimeSpectrum.eq_compl_zeroLocus_of_iff_exists_notMem`).
+
+A reduced commutative ring whose prime spectrum is irreducible is a domain
+(`PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace`), the converse of Mathlib's instance
+`PrimeSpectrum.irreducibleSpace`.
 -/
 
 public section
@@ -278,5 +282,15 @@ theorem eq_compl_zeroLocus_of_iff_exists_notMem (s : Set R) {z : Set (PrimeSpect
   ext 𝔭
   rw [hz, Set.mem_compl_iff, mem_zeroLocus, Set.not_subset]
   simp only [SetLike.mem_coe]
+
+/-- A reduced commutative ring whose prime spectrum is irreducible is a domain. Conversely the
+prime spectrum of a domain is irreducible, by Mathlib's instance `PrimeSpectrum.irreducibleSpace`,
+and a domain is reduced. -/
+theorem isDomain_of_isReduced_of_irreducibleSpace (S : Type*) [CommRing S] [IsReduced S]
+    [IrreducibleSpace (PrimeSpectrum S)] : IsDomain S := by
+  -- The spectrum is irreducible exactly when the nilradical, here the zero ideal, is prime.
+  have h : (nilradical S).IsPrime := irreducibleSpace_iff_isPrime_nilradical.mp ‹_›
+  rw [nilradical_eq_zero, Ideal.zero_eq_bot] at h
+  exact .of_bot_isPrime S
 
 end PrimeSpectrum
