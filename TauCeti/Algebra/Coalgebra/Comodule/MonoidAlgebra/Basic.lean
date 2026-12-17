@@ -17,8 +17,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -731,7 +733,54 @@ theorem tmul_mem_weightSpace_tensor {g h : G} {v : V} {w : W}
   rw [mem_weightSpace, tensor_coact, tensorCoact_tmul, mem_weightSpace.mp hv, mem_weightSpace.mp hw]
   simp [MonoidAlgebra.single_mul_single]
 
+variable (R G V W)
+
+/-- The `g`-weight space of a tensor product is the sum of the submodules spanned by
+pure tensors of weights `h` and `k` with `h * k = g`. -/
+theorem weightSpace_tensor_eq_iSup_mul (g : G) :
+    weightSpace R G (V ⊗[R] W) g =
+      ⨆ (h : G) (k : G) (_ : h * k = g),
+        Submodule.map₂ (TensorProduct.mk R V W)
+          (weightSpace R G V h) (weightSpace R G W k) := by
+  classical
+  let P : G → Submodule R (V ⊗[R] W) := fun j ↦
+    ⨆ p : G × G, ⨆ _ : p.fst * p.snd = j,
+      Submodule.map₂ (TensorProduct.mk R V W)
+        (weightSpace R G V p.fst) (weightSpace R G W p.snd)
+  have hP : DirectSum.IsInternal P :=
+    (DirectSum.IsInternal.tensorProduct (weightSpace R G V) (weightSpace R G W)
+      (isInternal_weightSpace R G V) (isInternal_weightSpace R G W)).iSup_fiber
+        (fun p ↦ p.fst * p.snd)
+  let := hP.chooseDecomposition
+  let := (isInternal_weightSpace R G (V ⊗[R] W)).chooseDecomposition
+  have hle (j : G) : P j ≤ weightSpace R G (V ⊗[R] W) j := by
+    refine iSup_le fun p ↦ iSup_le fun hp ↦ ?_
+    rw [← hp]
+    exact Submodule.map₂_le.mpr fun _ hv _ hw ↦ tmul_mem_weightSpace_tensor hv hw
+  have heq := DirectSum.Decomposition.eq_of_subset P (weightSpace R G (V ⊗[R] W))
+    (fun j _ hx ↦ hle j hx)
+  rw [← heq]
+  simp only [P, iSup_prod]
+
 end Tensor
+
+section TensorGroup
+
+variable [Group G] [Comodule R (MonoidAlgebra R G) V]
+variable (W : Type*) [AddCommMonoid W] [Module R W] [Comodule R (MonoidAlgebra R G) W]
+
+attribute [local instance] Comodule.tensor
+
+/-- For a group, the `g`-weight space of a tensor product is the sum over weights `h`
+of the submodules spanned by pure tensors of weights `h` and `h⁻¹ * g`. -/
+theorem weightSpace_tensor_eq_iSup (g : G) :
+    weightSpace R G (V ⊗[R] W) g =
+      ⨆ h : G, Submodule.map₂ (TensorProduct.mk R V W)
+        (weightSpace R G V h) (weightSpace R G W (h⁻¹ * g)) := by
+  rw [weightSpace_tensor_eq_iSup_mul]
+  simp only [← eq_inv_mul_iff_mul_eq, iSup_iSup_eq_left]
+
+end TensorGroup
 
 section MatrixCoefficient
 
