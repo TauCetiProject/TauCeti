@@ -121,6 +121,7 @@ theorem exists_phase_eq_shiftedQRStep {H Q R U : Matrix (Fin (n + 1)) (Fin (n + 
   · -- the subdiagonal entries but the last are those of the leading block of order `n`
     intro i j hij hin
     have hsub := hH.isUnreducedHessenberg_submatrix_castSucc_shiftedQRStep k hR hQR
-    exact (isUnreducedHessenberg_fin_iff.1 hsub).2 ⟨i.val, hin⟩ ⟨j.val, by omega⟩ hij
+    have hne := (isUnreducedHessenberg_fin_iff.1 hsub).2 ⟨i.val, hin⟩ ⟨j.val, by omega⟩ hij
+    simpa only [submatrix_apply, Fin.castSucc_mk] using hne
 
 end TauCeti
