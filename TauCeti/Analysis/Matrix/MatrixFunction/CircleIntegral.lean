@@ -37,6 +37,8 @@ Toeplitz matrix of the jet of `f` at `μ`, which is `f(J_k(μ))`
 * `TauCeti.circleIntegral_mul_inv_smul_one_sub_jordanBlock`: the Cauchy integral at a Jordan
   block.
 * `TauCeti.matrixFunction_eq_circleIntegral`: the Cauchy integral formula for `f(A)`.
+* `TauCeti.circleIntegrable_apply`: the entries of a matrix function continuous on a circle are
+  integrable on it.
 * `TauCeti.of_circleIntegral_inv_smul_one_sub`,
   `TauCeti.of_circleIntegral_inv_smul_one_sub_eq_zero`: the circle integral of the resolvent
   `(z I - A)⁻¹` is `2πi I` when the spectrum of `A` lies in the disc, and `0` when it lies outside
@@ -86,6 +88,12 @@ theorem of_circleIntegral_sub {l m : Type*} {F G : ℂ → Matrix l m ℂ} {c : 
   ext i j
   simp only [of_apply, Matrix.sub_apply]
   exact circleIntegral.integral_sub (hF i j) (hG i j)
+
+/-- The entries of a matrix-valued function that is continuous on a circle are integrable on it. -/
+theorem circleIntegrable_apply {l m : Type*} {F : ℂ → Matrix l m ℂ} {c : ℂ} {R : ℝ}
+    (hF : ContinuousOn F (sphere c |R|)) (i : l) (j : m) :
+    CircleIntegrable (fun z ↦ F z i j) c R :=
+  ((continuous_id.matrix_elem i j).comp_continuousOn hF).circleIntegrable'
 
 /-- Entrywise circle integrals commute with reindexed block diagonal matrices. -/
 theorem of_circleIntegral_reindex_blockDiagonal' {ι : Type*} [DecidableEq ι]
