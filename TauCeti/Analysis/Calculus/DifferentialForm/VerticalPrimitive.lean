@@ -59,12 +59,13 @@ of regularity and smoothness on an open disk. -/
 theorem _root_.ContDiffOn.planarVerticalPrimitive {n : ℕ∞}
     (hf : ContDiffOn ℝ n f (ball a r)) :
     ContDiffOn ℝ n (TauCeti.planarVerticalPrimitive f a.im) (ball a r) := by
+  have hre : ContDiff ℝ n Complex.re := Complex.reCLM.contDiff
+  have him : ContDiff ℝ n Complex.im := Complex.imCLM.contDiff
+  have hofReal : ContDiff ℝ n Complex.ofReal := Complex.ofRealCLM.contDiff
   let L : ℂ × ℝ → ℂ := fun p ↦ p.1.re + (a.im + (p.1.im - a.im) * p.2 : ℝ) * Complex.I
   have hL : ContDiff ℝ n L := by
-    exact (Complex.ofRealCLM.contDiff.comp (Complex.reCLM.contDiff.comp contDiff_fst)).add
-      ((Complex.ofRealCLM.contDiff.comp (contDiff_const.add
-        (((Complex.imCLM.contDiff.comp contDiff_fst).sub contDiff_const).mul contDiff_snd))).mul
-          contDiff_const)
+    unfold L
+    fun_prop
   have hi : ContDiffOn ℝ n (fun z ↦ ∫ s in (0 : ℝ)..1, f (L (z, s))) (ball a r) := by
     apply ContDiffOn.parametric_intervalIntegral isOpen_ball
     rw [uIcc_of_le zero_le_one]
@@ -77,8 +78,7 @@ theorem _root_.ContDiffOn.planarVerticalPrimitive {n : ℕ∞}
       ring
     rw [hline]
     exact lineMap_mem_segment ℝ a.im z.im hs
-  have hh : ContDiff ℝ n (fun z : ℂ ↦ z.im - a.im) :=
-    Complex.imCLM.contDiff.sub contDiff_const
+  have hh : ContDiff ℝ n (fun z : ℂ ↦ z.im - a.im) := by fun_prop
   refine (hh.contDiffOn.smul hi).congr fun z _ ↦ ?_
   exact planarVerticalPrimitive_eq_smul_integral f a.im z
 
