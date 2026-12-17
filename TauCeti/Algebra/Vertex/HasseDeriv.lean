@@ -49,7 +49,7 @@ injective positive-integer actions.
 * `VertexOperator.IsLocalOfOrder.hasseDeriv_left`, `VertexOperator.IsLocalOfOrder.hasseDeriv_right`,
   `VertexOperator.IsLocalOfOrder.hasseDeriv`: Hasse derivatives preserve mutual locality.
 
-* `TauCeti.StateField.factorial_smul_ncoeff_apply_of_state_derivative`:
+* `TauCeti.StateField.factorial_smul_ncoeff_apply_vacuum_of_state_derivative`:
   creation and state differentiation give `k! • ((F a)[[-k - 1]]) vac = (T ^ k) a`.
 * `TauCeti.StateField.ncoeff_apply_vacuum_neg_of_state_derivative`:
   a unit representing the displayed factorial in any semiring acting on `V` gives its
@@ -216,7 +216,7 @@ open VertexOperator
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- Creation and state differentiation give the division-free negative vacuum series. -/
-theorem factorial_smul_ncoeff_apply_of_state_derivative
+theorem factorial_smul_ncoeff_apply_vacuum_of_state_derivative
     (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
     (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
     (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ) :
@@ -237,7 +237,7 @@ theorem ncoeff_apply_vacuum_neg_of_state_derivative
     ((F a)[[-(k : ℤ) - 1]]) vac = u⁻¹ • (T ^ k) a := by
   apply eq_inv_smul_iff.mpr
   rw [Units.smul_def, hu, Nat.cast_smul_eq_nsmul]
-  exact factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd a k
+  exact factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd a k
 
 /-- With injective positive-integer actions, state differentiation intertwines translation
 with every vacuum coefficient. -/
@@ -251,8 +251,8 @@ theorem apply_ncoeff_apply_vacuum_of_state_derivative [HasUniqueDiv V]
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 :=
       ⟨(-n - 1).toNat, by omega⟩
     apply (nsmul_right_inj k.factorial_ne_zero).mp
-    rw [← map_nsmul, factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd,
-      factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd]
+    rw [← map_nsmul, factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd,
+      factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd]
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← pow_succ', ← pow_succ]
   · rw [hn a n hge, hn (T a) n hge, map_zero]
 

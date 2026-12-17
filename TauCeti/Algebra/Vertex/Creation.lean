@@ -15,7 +15,7 @@ vacuum modes, state differentiation, all-state locality and an actual zero-mode 
 over a module with injective positive-integer actions. Covariance is not assumed in advance.
 
 The state-differentiation vacuum results used here are in `HasseDeriv.lean`:
-`TauCeti.StateField.factorial_smul_ncoeff_apply_of_state_derivative`,
+`TauCeti.StateField.factorial_smul_ncoeff_apply_vacuum_of_state_derivative`,
 `TauCeti.StateField.ncoeff_apply_vacuum_neg_of_state_derivative` and
 `TauCeti.StateField.apply_ncoeff_apply_vacuum_of_state_derivative`. Creation and state
 differentiation determine the negative vacuum coefficients under integer-action injectivity;
