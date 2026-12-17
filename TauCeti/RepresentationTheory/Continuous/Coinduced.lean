@@ -52,7 +52,7 @@ submodule of continuous functions `f : H → V` satisfying `f (φ j * h) = π j 
 acting by right translation `(h • f) x = f (x * h)`. This file also provides the
 `ContRepresentation` API for `π.coind φ`: evaluation at `1` (`ContRepresentation.coindEvalOne`),
 postcomposition (`ContRepresentation.coindMap`), sections (`ContRepresentation.coindSection`) and
-surjectivity of `coindEvalOne` from a continuous equivariant section or quotient section, and the
+surjectivity of `coindEvalOne` from a continuous equivariant map or quotient section, and the
 equivalence `ContRepresentation.coindIdEquiv` when `φ = id`. This `π.coind φ` API is adapted from
 the closed Tau Ceti PR #50128 by chrisflav.
 
@@ -84,9 +84,9 @@ the closed Tau Ceti PR #50128 by chrisflav.
 * `ContRepresentation.sum_apply_out_mem_invariants`: summing an invariant element of the coinduced
   representation `C(G, V)` over a transversal of a finite-index subgroup stabilizing it under right
   translation gives an invariant element of `V`.
-* `ContRepresentation.coindEvalOne_surjective_of_section` and
+* `ContRepresentation.coindEvalOne_surjective_of_equivariant_map` and
   `ContRepresentation.coindEvalOne_surjective_of_quotientSection`: surjectivity of evaluation at
-  `1` from an equivariant section or a quotient section.
+  `1` from an equivariant map or a quotient section.
 
 ## References
 
@@ -218,7 +218,7 @@ theorem coindEvalOne_comp_coindSection (φ : J →ₜ* H) (π : ContRepresentati
 
 /-- For a continuous homomorphism `φ : J →ₜ* H` admitting a continuous `J`-equivariant map
 `w : C(H, J)` and a jointly continuous `J`-representation `π`, evaluation at `1` is surjective. -/
-theorem coindEvalOne_surjective_of_section (φ : J →ₜ* H) (π : ContRepresentation R J V)
+theorem coindEvalOne_surjective_of_equivariant_map (φ : J →ₜ* H) (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2)
     (w : C(H, J)) (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h) :
     Function.Surjective (coindEvalOne φ π) := fun v ↦
@@ -234,8 +234,8 @@ theorem coindEvalOne_surjective_of_quotientSection (J : Subgroup H)
       (coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) π) := by
   obtain ⟨w, -, hw, -, -, hwm, -, -⟩ :=
     J.exists_continuous_rightCosetFactorization_of_section s hs hsec
-  exact coindEvalOne_surjective_of_section (TauCeti.ContinuousMonoidHom.subgroupSubtype J) π hπ
-    ⟨w, hw⟩ hwm
+  exact coindEvalOne_surjective_of_equivariant_map
+    (TauCeti.ContinuousMonoidHom.subgroupSubtype J) π hπ ⟨w, hw⟩ hwm
 
 variable [IsTopologicalGroup J]
 

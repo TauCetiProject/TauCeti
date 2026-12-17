@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.Group.Quotient.Section
 
 Let `φ : J →ₜ* H` be a continuous homomorphism into a locally compact topological group `H`, and
 let `X` be a topological `J`-representation over a topological ring `k`. Suppose `φ` admits a
-continuous `J`-equivariant section-like map `w : C(H, J)` satisfying `w (φ j * h) = j * w h`
+continuous `J`-equivariant map `w : C(H, J)` satisfying `w (φ j * h) = j * w h`
 (which automatically forces `J` to be locally compact); for any subgroup `J ≤ H`
 whose quotient `H → H ⧸ J` has a continuous section `s : H ⧸ J → H`, such a `w` (normalized to
 `w 1 = 1`) is supplied by `Subgroup.exists_continuous_rightCosetFactorization_of_section`.
@@ -42,7 +42,7 @@ whose composite with the forward Shapiro cochain map is strictly the identity on
 shift `τ(x, h) = x⁻¹ * φ (w (x * h))`, the Alexander–Spanier prism homotopy
 (`TauCeti.AlexanderSpanier.prism`) contracts the identity of
 `TopRep.homogeneousCochains (TopRep.coind φ X)` onto `Φ ≫ ψ`, yielding a homotopy equivalence of
-cochain complexes (`TauCeti.ContinuousCohomology.coindShapiroHomotopyEquivOfSection`).
+cochain complexes (`TauCeti.ContinuousCohomology.coindShapiroHomotopyEquivOfEquivariantMap`).
 
 Consequently, the Shapiro map `ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n` on
 continuous cohomology is an isomorphism of topological `k`-modules in every degree `n`
@@ -67,7 +67,7 @@ open CategoryTheory TopRep
 
 namespace TauCeti.ContinuousCohomology
 
-/-! ### Coinduced Shapiro cochain equivalence from an equivariant section -/
+/-! ### Coinduced Shapiro cochain equivalence from an equivariant map -/
 
 section CoindShapiro
 
@@ -523,13 +523,13 @@ private noncomputable def coindHomotopyIdToComp :
 
 end LocallyCompactJ
 
-/-- **Shapiro's lemma on homogeneous cochain complexes (from a general equivariant section)**:
+/-- **Shapiro's lemma on homogeneous cochain complexes (from a general equivariant map)**:
 given `φ : J →ₜ* H` into a locally compact group `H` and a continuous `J`-equivariant map
 `w : C(H, J)` with `w (φ j * h) = j * w h` and `w 1 = 1` (which automatically forces `J` to be
 locally compact), the Shapiro cochain map
 `ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)` is part of a homotopy equivalence
 of homogeneous cochain complexes. -/
-noncomputable def coindShapiroHomotopyEquivOfSection (hw1 : w 1 = 1) :
+noncomputable def coindShapiroHomotopyEquivOfEquivariantMap (hw1 : w 1 = 1) :
     HomotopyEquiv (homogeneousCochains (TopRep.coind φ X)) (homogeneousCochains X) :=
   haveI : LocallyCompactSpace J :=
     TauCeti.locallyCompactSpace_of_equivariant_map φ.continuous w.continuous hw
@@ -538,50 +538,51 @@ noncomputable def coindShapiroHomotopyEquivOfSection (hw1 : w 1 = 1) :
     homotopyHomInvId := (coindHomotopyIdToComp φ w hw X).symm
     homotopyInvHomId := Homotopy.ofEq (coindShapiroInvCochainMap_comp_cochainsMap φ w hw hw1 X) }
 
-/-- The forward map of `coindShapiroHomotopyEquivOfSection` is the Shapiro cochain map. -/
+/-- The forward map of `coindShapiroHomotopyEquivOfEquivariantMap` is the Shapiro cochain map. -/
 @[simp]
-theorem coindShapiroHomotopyEquivOfSection_hom (hw1 : w 1 = 1) :
-    (coindShapiroHomotopyEquivOfSection φ w hw X hw1).hom =
+theorem coindShapiroHomotopyEquivOfEquivariantMap_hom (hw1 : w 1 = 1) :
+    (coindShapiroHomotopyEquivOfEquivariantMap φ w hw X hw1).hom =
       _root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) :=
   (rfl)
 
-/-- The inverse map of `coindShapiroHomotopyEquivOfSection` is `coindShapiroInvCochainMap`. -/
+/-- The inverse map of `coindShapiroHomotopyEquivOfEquivariantMap` is
+`coindShapiroInvCochainMap`. -/
 @[simp]
-theorem coindShapiroHomotopyEquivOfSection_inv [LocallyCompactSpace J] (hw1 : w 1 = 1) :
-    (coindShapiroHomotopyEquivOfSection φ w hw X hw1).inv =
+theorem coindShapiroHomotopyEquivOfEquivariantMap_inv [LocallyCompactSpace J] (hw1 : w 1 = 1) :
+    (coindShapiroHomotopyEquivOfEquivariantMap φ w hw X hw1).inv =
       coindShapiroInvCochainMap φ w hw X :=
   (rfl)
 
 include w hw in
 /-- The Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)` is a quasi-isomorphism when
 `φ` admits a continuous `J`-equivariant map `w : C(H, J)`. -/
-theorem quasiIso_cochainsMap_coindEvalOne_of_section :
+theorem quasiIso_cochainsMap_coindEvalOne_of_equivariant_map :
     QuasiIso (_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)) :=
-  (coindShapiroHomotopyEquivOfSection φ
+  (coindShapiroHomotopyEquivOfEquivariantMap φ
     ⟨fun h ↦ w h * (w 1)⁻¹, w.continuous.mul continuous_const⟩
     (fun j h ↦ by simp [hw j h, mul_assoc]) X (mul_inv_cancel _)).quasiIso_hom
 
 include w hw in
-/-- **Shapiro's lemma for continuous coinduction (from a general equivariant section)**: the map
+/-- **Shapiro's lemma for continuous coinduction (from a general equivariant map)**: the map
 `ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n` is an isomorphism in `TopModuleCat k` for
 every degree `n`. -/
-theorem isIso_map_coindEvalOne_of_section (n : ℕ) :
+theorem isIso_map_coindEvalOne_of_equivariant_map (n : ℕ) :
     IsIso (_root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n) :=
-  have := quasiIso_cochainsMap_coindEvalOne_of_section φ w hw X
+  have := quasiIso_cochainsMap_coindEvalOne_of_equivariant_map φ w hw X
   inferInstance
 
 /-- The Shapiro isomorphism `Hⁿ(H, Coind_φ X) ≅ Hⁿ(J, X)` in `TopModuleCat k` induced by a
 continuous `J`-equivariant map `w : C(H, J)`. -/
-noncomputable def coindShapiroIsoOfSection (n : ℕ) :
+noncomputable def coindShapiroIsoOfEquivariantMap (n : ℕ) :
     continuousCohomology n (TopRep.coind φ X) ≅ continuousCohomology n X :=
-  haveI := isIso_map_coindEvalOne_of_section φ w hw X n
+  haveI := isIso_map_coindEvalOne_of_equivariant_map φ w hw X n
   asIso (_root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n)
 
-/-- The forward morphism of `coindShapiroIsoOfSection` is
+/-- The forward morphism of `coindShapiroIsoOfEquivariantMap` is
 `ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n`. -/
 @[simp]
-theorem coindShapiroIsoOfSection_hom (n : ℕ) :
-    (coindShapiroIsoOfSection φ w hw X n).hom =
+theorem coindShapiroIsoOfEquivariantMap_hom (n : ℕ) :
+    (coindShapiroIsoOfEquivariantMap φ w hw X n).hom =
       _root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n :=
   (rfl)
 
@@ -612,7 +613,7 @@ theorem quasiIso_cochainsMap_coindEvalOne
       (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X)) := by
   obtain ⟨w, -, hw, -, -, hwm, -, -⟩ :=
     J.exists_continuous_rightCosetFactorization_of_section s hs hsec
-  exact quasiIso_cochainsMap_coindEvalOne_of_section
+  exact quasiIso_cochainsMap_coindEvalOne_of_equivariant_map
     (TauCeti.ContinuousMonoidHom.subgroupSubtype J) ⟨w, hw⟩ hwm X
 
 /-- **Shapiro's lemma for continuous coinduction**: for a subgroup `J ≤ H` of a locally compact
