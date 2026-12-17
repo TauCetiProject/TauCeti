@@ -212,7 +212,7 @@ theorem minpoly_mul_X_sub_C_of_not_dvd (hirr : Irreducible (cyclotomic (m * ℓ)
     rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_X_pow_sub_C, natDegree_X_sub_C]
     exact Nat.le_of_mul_le_mul_left h (Nat.totient_pos.2 (NeZero.pos m))
   rw [← eq_of_monic_of_dvd_of_natDegree_le
-    (minpoly.monic (hζ.isIntegral (NeZero.pos _)).tower_top) hgmon (minpoly.dvd K ζ hgζ) hdeg,
+    (minpoly.monic (hζ.isIntegral (A := K) (NeZero.pos _))) hgmon (minpoly.dvd K ζ hgζ) hdeg,
     mul_comm, hg]
 
 end Prime
@@ -247,7 +247,7 @@ theorem finrank_eq_of_prime_not_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F)
     exists_isPrimitiveRoot_algebraMap_eq_pow (F := F) (K := K) (L := L) (m := m) (ℓ := ℓ)
   have h := congrArg natDegree (hζ.minpoly_mul_X_sub_C_of_not_dvd hirr hη hdvd
     (ZMod.mul_val_inv_modEq_one (hℓ.out.coprime_iff_not_dvd.2 hdvd)))
-  rw [natDegree_mul (minpoly.ne_zero (hζ.isIntegral (NeZero.pos _)).tower_top)
+  rw [natDegree_mul (minpoly.ne_zero (hζ.isIntegral (A := K) (NeZero.pos _)))
     (X_sub_C_ne_zero _), natDegree_X_sub_C, natDegree_X_pow_sub_C] at h
   rw [hζ.finrank_eq_natDegree_minpoly]
   omega
