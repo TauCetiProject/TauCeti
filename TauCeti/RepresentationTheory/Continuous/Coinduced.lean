@@ -53,7 +53,8 @@ acting by right translation `(h • f) x = f (x * h)`. This file also provides t
 `ContRepresentation` API for `π.coind φ`: evaluation at `1` (`ContRepresentation.coindEvalOne`),
 postcomposition (`ContRepresentation.coindMap`), sections (`ContRepresentation.coindSection`) and
 surjectivity of `coindEvalOne` from a continuous equivariant section or quotient section, and the
-equivalence `ContRepresentation.coindIdEquiv` when `φ = id`.
+equivalence `ContRepresentation.coindIdEquiv` when `φ = id`. This `π.coind φ` API is adapted from
+the closed Tau Ceti PR #50128 by chrisflav.
 
 ## Main definitions
 

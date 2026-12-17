@@ -21,6 +21,8 @@ Given a continuous group homomorphism `φ : J →ₜ* H` and a continuous `J`-re
   `TopRep k J`, natural in `X` (`TopRep.res_coindFunctor_map_comp_coindEvalOne`).
 * `TopRep.coindIdIso`: when `φ = id` and the action on `X` is jointly continuous, evaluation at `1`
   is an isomorphism `coind (ContinuousMonoidHom.id J) X ≅ X`.
+
+Adapted from the closed Tau Ceti PR #50128 by chrisflav.
 -/
 
 public section

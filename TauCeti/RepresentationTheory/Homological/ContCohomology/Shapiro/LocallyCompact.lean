@@ -50,6 +50,8 @@ continuous cohomology is an isomorphism of topological `k`-modules in every degr
 `TauCeti.ContinuousCohomology.coindShapiroIso`). No termwise isomorphism of cochain complexes is
 needed (and none holds in general, e.g. for `J = ⊥` on a finite group of order `≥ 2`).
 
+The constructions and most proofs are adapted from the closed Tau Ceti PR #50128 by chrisflav.
+
 ## References
 
 * A. Borel and N. Wallach, *Continuous cohomology, discrete subgroups, and representations of
@@ -97,6 +99,41 @@ private theorem coind_cochain_ext {k : Type u} {J H : Type v}
       (resolutionEval (TopRep.coind φ X) (n + 1) F₂.val a).val x) :
     F₁ = F₂ :=
   Subtype.ext <| resolutionX_coind_ext h
+
+/-- Additivity of a coinduced cochain, checked pointwise after evaluation. -/
+private theorem coind_cochain_add_ext {k : Type u} {J H : Type v}
+    [Ring k] [TopologicalSpace k]
+    [Group J] [TopologicalSpace J]
+    [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    {φ : J →ₜ* H} {X : TopRep.{max v w} k J} {n : ℕ}
+    {F F₁ F₂ : (homogeneousCochains (TopRep.coind φ X)).X n}
+    (h : ∀ a x,
+      (resolutionEval (TopRep.coind φ X) (n + 1) F.val a).val x =
+      (resolutionEval (TopRep.coind φ X) (n + 1) F₁.val a).val x +
+        (resolutionEval (TopRep.coind φ X) (n + 1) F₂.val a).val x) :
+    F = F₁ + F₂ :=
+  coind_cochain_ext fun a x ↦ by
+    -- The carrier `(homogeneousCochains _).X n` adds as the invariants submodule.
+    change _ = (resolutionEval _ (n + 1) (F₁.val + F₂.val) a).val x
+    rw [h, map_add]
+    rfl
+
+/-- Homogeneity of a coinduced cochain, checked pointwise after evaluation. -/
+private theorem coind_cochain_smul_ext {k : Type u} {J H : Type v}
+    [Ring k] [TopologicalSpace k]
+    [Group J] [TopologicalSpace J]
+    [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    {φ : J →ₜ* H} {X : TopRep.{max v w} k J} {n : ℕ} {c : k}
+    {F F₁ : (homogeneousCochains (TopRep.coind φ X)).X n}
+    (h : ∀ a x,
+      (resolutionEval (TopRep.coind φ X) (n + 1) F.val a).val x =
+      c • (resolutionEval (TopRep.coind φ X) (n + 1) F₁.val a).val x) :
+    F = c • F₁ :=
+  coind_cochain_ext fun a x ↦ by
+    -- The carrier `(homogeneousCochains _).X n` scales as the invariants submodule.
+    change _ = (resolutionEval _ (n + 1) (c • F₁.val) a).val x
+    rw [h, map_smul]
+    rfl
 
 /-- The shift `τ(x, h) = x⁻¹ * φ (w (x * h))` onto which the prism homotopy contracts. -/
 private def τ {J H : Type v} [Group J] [Group H] (φ : J →* H) (w : H → J) (x h : H) : H :=
@@ -169,15 +206,13 @@ private noncomputable def coindShapiroInvComponent (n : ℕ) :
           rw [resolutionEval_ρ_apply, ContRepresentation.coind_apply_coe_apply,
             resolutionEval_coindInvMapV_apply_val, resolutionEval_coindInvMapV_apply_val]
           simp [mul_assoc]⟩
-      map_add' G₁ G₂ := coind_cochain_ext fun a x ↦ by
-        rw [resolutionEval_coindInvMapV_apply_val]
-        simp only [AddMemClass.coe_add, map_add, FunLike.coe_add, Pi.add_apply]
+      map_add' G₁ G₂ := coind_cochain_add_ext fun a x ↦ by
+        rw [resolutionEval_coindInvMapV_apply_val, resolutionEval_coindInvMapV_apply_val,
+          resolutionEval_coindInvMapV_apply_val]
+        simp
+      map_smul' c G := coind_cochain_smul_ext fun a x ↦ by
         rw [resolutionEval_coindInvMapV_apply_val, resolutionEval_coindInvMapV_apply_val]
-      map_smul' c G := coind_cochain_ext fun a x ↦ by
-        rw [resolutionEval_coindInvMapV_apply_val]
-        simp only [SetLike.val_smul, map_smul, FunLike.coe_smul, Pi.smul_apply,
-          RingHom.id_apply]
-        rw [resolutionEval_coindInvMapV_apply_val]
+        simp
       cont := (coindInvMapV φ w hw X n).continuous.subtype_mk _ }
 
 private theorem coindShapiroInvComponent_apply_val (n : ℕ)
@@ -216,7 +251,9 @@ theorem resolutionEval_coindShapiroInvCochainMap_apply_val (n : ℕ)
   resolutionEval_coindInvMapV_apply_val φ w hw X n G a x
 
 omit [LocallyCompactSpace J] in
-private theorem resolutionEval_cochainsMap_coindEvalOne_apply (n : ℕ)
+/-- Evaluating the Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)` at a tuple `j`
+recovers `F` at `φ ∘ j`, evaluated at `1`. -/
+theorem resolutionEval_cochainsMap_coindEvalOne_apply (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X n) (j : Fin (n + 1) → J) :
     resolutionEval X (n + 1)
       (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)).f n) F).val j =
@@ -354,15 +391,12 @@ private noncomputable def coindHomotopyComponent (n : ℕ) :
             · rfl
           rw [hprism, resolutionEval_mul_left_of_forall_ρ_eq F.property g⁻¹,
             ContRepresentation.coind_apply_coe_apply, mul_assoc, mul_inv_cancel, mul_one]⟩
-      map_add' F₁ F₂ := coind_cochain_ext fun a x ↦ by
-        rw [resolutionEval_coindHomotopyMapV_apply_val]
-        simp only [AddMemClass.coe_add, map_add, FunLike.coe_add, Pi.add_apply]
-        rw [resolutionEval_coindHomotopyMapV_apply_val, resolutionEval_coindHomotopyMapV_apply_val]
+      map_add' F₁ F₂ := coind_cochain_add_ext fun a x ↦ by
+        rw [resolutionEval_coindHomotopyMapV_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
+          resolutionEval_coindHomotopyMapV_apply_val]
         simp [TauCeti.AlexanderSpanier.prism_apply, smul_add, Finset.sum_add_distrib]
-      map_smul' c F := coind_cochain_ext fun a x ↦ by
-        rw [resolutionEval_coindHomotopyMapV_apply_val]
-        simp only [SetLike.val_smul, map_smul, FunLike.coe_smul, Pi.smul_apply]
-        rw [resolutionEval_coindHomotopyMapV_apply_val]
+      map_smul' c F := coind_cochain_smul_ext fun a x ↦ by
+        rw [resolutionEval_coindHomotopyMapV_apply_val, resolutionEval_coindHomotopyMapV_apply_val]
         simp [TauCeti.AlexanderSpanier.prism_apply, smul_comm c, Finset.smul_sum]
       cont := (coindHomotopyMapV φ w hw X n).continuous.subtype_mk _ }
 
@@ -591,11 +625,9 @@ theorem isIso_map_coindEvalOne
     (X : TopRep.{max v w} k J) (n : ℕ) :
     IsIso (_root_.ContinuousCohomology.map
       (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
-      (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n) := by
-  obtain ⟨w, -, hw, -, -, hwm, -, -⟩ :=
-    J.exists_continuous_rightCosetFactorization_of_section s hs hsec
-  exact isIso_map_coindEvalOne_of_section
-    (TauCeti.ContinuousMonoidHom.subgroupSubtype J) ⟨w, hw⟩ hwm X n
+      (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n) :=
+  have := quasiIso_cochainsMap_coindEvalOne J s hs hsec X
+  inferInstance
 
 /-- **Shapiro's lemma for continuous coinduction**, packaged as an isomorphism
 `continuousCohomology n (TopRep.coind (subgroupSubtype J) X) ≅ continuousCohomology n X` in
