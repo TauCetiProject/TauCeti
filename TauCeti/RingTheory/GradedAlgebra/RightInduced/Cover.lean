@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Projective
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 
 /-!

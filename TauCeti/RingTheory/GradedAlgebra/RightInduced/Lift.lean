@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Cover
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Cover
 
 /-!
 # Lifting a graded map between induced presentations

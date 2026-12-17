@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Relations
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Cover
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Cover
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Category.GradedModuleCat.Concentrated

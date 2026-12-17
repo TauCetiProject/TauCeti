@@ -19,6 +19,9 @@ The piece in degree `p + d` identifies with `W ⊗_{A₀} Aₚ` since projection
 the homogeneous suffix splits its inclusion. This requires no flatness assumption.
 The case `W = A₁`, `d = 1` gives the first-letter module of the positive ideal.
 
+The scope `DegreeZeroRight` supplies the bimodule structures on homogeneous components
+and the restriction of a graded right module to the degree-zero algebra.
+
 This module generalizes the first-letter presentation and adapts an unpublished
 formalization by The Tau Ceti contributors.
 -/
@@ -182,3 +185,36 @@ def bottomEquiv (d : ℤ) : W ≃ₗ[k] (term G W d).grading.piece d :=
     (rid_symm_apply k S₀ W w)).trans (inclusion_tmul G W 0 w 1)
 
 end TauCeti.InternalGrading.RightInduced
+
+namespace TauCeti.InternalGrading
+
+open MulOpposite GradedModuleCat
+
+variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
+    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+
+local notation "S₀" => G.piece 0
+
+namespace DegreeZeroRight
+
+-- Prefer Mathlib's regular right action in degree zero, as used by the canonical right dual.
+attribute [scoped instance 900] pieceRightModule
+attribute [scoped instance] pieceLeftModule pieceLeftTower pieceRightTower pieceActionsComm
+  gradedAlgebra gradeZeroLeftTower gradeZeroRightTower
+
+/-- Restriction of a graded right module to the opposite of the degree-zero algebra. -/
+scoped instance rightBaseModule (N : GradedModuleCat G.opposite.piece) : Module S₀ᵐᵒᵖ N :=
+  Module.compHom N (SetLike.GradeZero.subalgebra G.piece).val.toRingHom.op
+
+/-- A restricted scalar acts through its image in the opposite algebra. -/
+@[simp] theorem rightBaseModule_smul (N : GradedModuleCat G.opposite.piece)
+    (s : S₀ᵐᵒᵖ) (x : N) : s • x = op s.unop.val • x := (rfl)
+
+/-- Restriction to degree zero preserves the ground-scalar tower. -/
+scoped instance rightBaseTower (N : GradedModuleCat G.opposite.piece) :
+    IsScalarTower k S₀ᵐᵒᵖ N where
+  smul_assoc c b x := smul_assoc c (op b.unop.val) x
+
+end DegreeZeroRight
+
+end TauCeti.InternalGrading

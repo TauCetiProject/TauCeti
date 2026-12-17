@@ -16,8 +16,7 @@ public import TauCeti.Algebra.DirectSum.Component
 # Homogeneous reduction of the first-letter syzygies
 
 For a right Koszul grading, the multiplication kernel in suffix degree `p + 1` is spanned
-over the ground ring by quadratic relations followed by degree-`p` suffixes. Projection onto
-the suffix degree splits the inclusion of each balanced strand.
+over the ground ring by quadratic relations followed by degree-`p` suffixes.
 
 ## References
 
@@ -63,7 +62,7 @@ def appendQuadraticSuffix {p : ℤ} (a : G.piece p) :
   BalancedTensorProduct.map_tmul ..
 
 /-- Appending in a strand agrees with the outer right action on the induced module. -/
-theorem inclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
+theorem rightInducedInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
     (z : G.firstLetterStrand 1) :
     RightInduced.inclusion G V₁ (p + 1) (G.appendQuadraticSuffix a z) =
       op a.val • RightInduced.inclusion G V₁ 1 z := by
@@ -88,7 +87,7 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
   have hL := h.isGeneratedInDegree_two_kernelObj_firstPresentationMap
   refine le_antisymm (fun z hz => ?_) (Submodule.span_le.2 ?_)
   · let t : L := ⟨RightInduced.inclusion G (G.piece 1) _ z,
-      (G.inclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
+      (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
     have ht : t ∈ L.grading.piece (p + 2) := by
       rw [← one_add_one_eq_two, ← add_assoc]
       exact (G.mem_kernelObj_firstPresentationMap_piece_iff (p + 1) t).2 ⟨z, hz, rfl⟩
@@ -101,16 +100,16 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
       have hr : w ∈ G.degreeTwoRelations :=
         (G.mem_degreeTwoRelations_iff w).2 (LinearMap.mem_ker.mp hw)
       have ha : op a.val = b := op_unop b
-      rw [Submodule.coe_smul, ← ha, ← he, ← G.inclusion_appendQuadraticSuffix,
+      rw [Submodule.coe_smul, ← ha, ← he, ← G.rightInducedInclusion_appendQuadraticSuffix,
         RightInduced.projection_inclusion G (G.piece 1)]
       exact Submodule.subset_span ⟨w, a, hr, rfl⟩
     · rw [Submodule.coe_add, map_add]
       exact U.add_mem hx hy
   · rintro _ ⟨w, a, hw, rfl⟩
     apply LinearMap.mem_ker.mpr
-    apply (G.inclusion_mem_ker_firstPresentationMap_iff _ _).1
-    rw [G.inclusion_appendQuadraticSuffix]
-    exact Submodule.smul_mem _ _ ((G.inclusion_mem_ker_firstPresentationMap_iff 1 w).2
+    apply (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff _ _).1
+    rw [G.rightInducedInclusion_appendQuadraticSuffix]
+    exact Submodule.smul_mem _ _ ((G.rightInducedInclusion_mem_ker_firstPresentationMap_iff 1 w).2
       ((G.mem_degreeTwoRelations_iff w).1 hw))
 
 end TauCeti.InternalGrading

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Map
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Lift
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Lift
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Tower
 
 /-!

@@ -40,7 +40,7 @@ local notation "R₂" => LinearMap.ker (G.firstLetterMul 1)
 /-- An actual relation defines a cycle in the induced right presentation. -/
 def quadraticSyzygy (r : R₂) : L :=
   ⟨RightInduced.inclusion G (G.piece 1) 1 r.val,
-    (G.inclusion_mem_ker_firstPresentationMap_iff 1 r.val).2 r.prop⟩
+    (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff 1 r.val).2 r.prop⟩
 
 /-- Including a quadratic syzygy forgets only the proof of its relation. -/
 @[simp] theorem quadraticSyzygy_val (r : R₂) :

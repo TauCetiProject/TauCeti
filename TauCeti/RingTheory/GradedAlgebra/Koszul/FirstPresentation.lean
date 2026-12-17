@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Basic
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.MultiplicationStrand
 import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Relations
 
@@ -178,7 +178,7 @@ private theorem firstPresentationMap_inclusion_eq_iff (p : ℤ) (z w : G.firstLe
 
 /-- A homogeneous strand element lands in the presentation kernel exactly when its product
 vanishes. -/
-theorem inclusion_mem_ker_firstPresentationMap_iff (p : ℤ)
+theorem rightInducedInclusion_mem_ker_firstPresentationMap_iff (p : ℤ)
     (w : G.firstLetterStrand p) :
     RightInduced.inclusion G V₁ p w ∈ LinearMap.ker G.firstPresentationMap.hom ↔
       G.firstLetterMul p w = 0 := by
@@ -195,7 +195,7 @@ theorem mem_kernelObj_firstPresentationMap_piece_iff (p : ℤ)
   constructor
   · rintro ⟨w, hw⟩
     exact ⟨w, LinearMap.mem_ker.mpr
-      ((G.inclusion_mem_ker_firstPresentationMap_iff p w).1 (hw ▸ t.prop)), hw⟩
+      ((G.rightInducedInclusion_mem_ker_firstPresentationMap_iff p w).1 (hw ▸ t.prop)), hw⟩
   · rintro ⟨w, -, hw⟩
     exact ⟨w, hw⟩
 
@@ -305,6 +305,6 @@ theorem IsRightKoszul.ker_firstPresentationMap_eq_span {G : InternalGrading k A 
     rintro _ ⟨t, ht, rfl⟩
     exact (G.mem_kernelObj_firstPresentationMap_piece_iff 1 t).1 ht
   · rintro _ ⟨w, hw, rfl⟩
-    exact (G.inclusion_mem_ker_firstPresentationMap_iff 1 w).2 (LinearMap.mem_ker.mp hw)
+    exact (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff 1 w).2 (LinearMap.mem_ker.mp hw)
 
 end TauCeti.InternalGrading
