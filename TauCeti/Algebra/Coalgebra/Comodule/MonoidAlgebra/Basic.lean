@@ -45,7 +45,9 @@ spanning and the independence half of the decomposition.
 
 The file also shows that every finite-dimensional comodule over a field has a basis of weight
 vectors, whose vectors of a given weight span that weight space, and that a tensor product of
-weight vectors is a weight vector whose weight is the product of their weights.
+weight vectors is a weight vector whose weight is the product of their weights. It computes the
+weight spaces of a tensor product: the `g`-weight space of `V ⊗ W` is the sum of the spans of pure
+tensors of weights `h` and `k` with `h * k = g`.
 
 ## Main definitions
 
@@ -75,6 +77,10 @@ weight vectors is a weight vector whose weight is the product of their weights.
   `g`-weight submodule by multiplication by its value at the group-like element `single g 1`.
 * `TauCeti.Comodule.tmul_mem_weightSpace_tensor`: a tensor product of weight vectors of weights
   `g` and `h` is a weight vector of weight `g * h`.
+* `TauCeti.Comodule.weightSpace_tensor_eq_iSup_mul`: the `g`-weight space of `V ⊗ W` is the sum
+  of the spans of pure tensors of weights `h` and `k` with `h * k = g`.
+* `TauCeti.Comodule.weightSpace_tensor_eq_iSup`: for a group `G`, the `g`-weight space of `V ⊗ W`
+  is the sum over `h` of the spans of pure tensors of weights `h` and `h⁻¹ * g`.
 * `TauCeti.Comodule.matrixCoefficient_of_mem_weightSpace`: the matrix coefficients of a vector of
   weight `g` are multiples of `g`.
 * `TauCeti.Comodule.Hom.map_mem_weightSpace`: a comodule morphism preserves the weight
@@ -103,12 +109,13 @@ weight vectors is a weight vector whose weight is the product of their weights.
 
 The weight decomposition uses only the coalgebra structure of `R[G]`, so there `G` is an
 arbitrary type: no multiplication on `G` and no algebra structure on `R[G]` enter the argument.
-Only the sections on algebra maps out of `R[G]` and on tensor products of weight vectors assume a
-monoid structure on `G`; the latter uses the bialgebra structure of `R[G]`. That `R[G]` is free on
+Only the sections on algebra maps out of `R[G]` and on tensor products assume a monoid structure
+on `G`; the tensor-product sections use the bialgebra structure of `R[G]`, and the group
+specialization `weightSpace_tensor_eq_iSup` assumes a group. That `R[G]` is free on
 `G` is used through `TensorProduct.finsuppScalarRight`, which presents `V ⊗[R] R[G]` as the
 finitely supported functions `G →₀ V` and so supplies the finite support of the weight
-decomposition for free; this is also the only place where decidable equality on `G` is used
-internally, and it is discharged classically.
+decomposition for free. Decidable equality on `G` is used internally there and in the proof of
+`weightSpace_tensor_eq_iSup_mul`; both obtain it classically.
 
 ## References
 
