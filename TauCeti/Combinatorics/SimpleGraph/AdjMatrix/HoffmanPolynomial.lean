@@ -88,23 +88,15 @@ theorem Connected.ones_eq_aeval_hoffmanPolynomial (hG : G.Connected) {k : ℕ}
       rw [map_sub, map_natCast, aeval_X, hk.lapMatrix_eq ℝ]
     rw [hL, ← map_mul, hkQ, map_mul, hann, mul_zero]
   -- So the columns of `Q(A)` are constant, and by symmetry its rows are too.
-  have hcol (u v w : V) : aeval A Q u w = aeval A Q v w := by
-    have h := congrArg (fun M ↦ M.col w) hLQ
-    simp only [col_mul_eq_mulVec_col, col_zero, Pi.zero_apply] at h
-    simpa only [col_apply] using
-      (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 h u v (hG.preconnected u v)
   have hsymm : (aeval A Q).IsSymm :=
     ((G.isHermitian_adjMatrix ℝ).isSelfAdjoint.aeval Q).isHermitian.isSymm
-  have hconst (u v : V) : aeval A Q u v = aeval A Q x₀ x₀ := by
-    rw [hcol u x₀ v, ← hsymm.apply, hcol v x₀ x₀]
+  have hconst (u v : V) := hG.eq_of_lapMatrix_mul_eq_zero hsymm hLQ u v x₀ x₀
   -- The row sums of `Q(A)` are `Q(k) = 1`.
-  have h1 : Matrix.toLinAlgEquiv' A (fun _ ↦ (1 : ℝ)) = (k : ℝ) • fun _ ↦ (1 : ℝ) := by
-    funext v
-    simpa [A] using adjMatrix_mulVec_const_apply_of_regular (a := (1 : ℝ)) hk (v := v)
   have heval : Q.eval (k : ℝ) = 1 := Lagrange.eval_basis_self (Set.injOn_id _) hkS
-  have hsum := congrFun (Module.End.aeval_apply_of_mem_apply_eq_smul (p := Q) h1) x₀
-  rw [aeval_algHom_apply, toLinAlgEquiv'_apply, heval, one_smul] at hsum
-  simp only [mulVec, dotProduct, mul_one, hconst, sum_const, card_univ, nsmul_eq_mul] at hsum
+  have hsum : (aeval A Q *ᵥ 1) x₀ = (Q.eval (k : ℝ) • (1 : V → ℝ)) x₀ :=
+    congrFun (hk.aeval_adjMatrix_mulVec_one Q) x₀
+  simp only [mulVec_apply_eq_sum, Pi.one_apply, mul_one,
+    hconst, sum_const, card_univ, nsmul_eq_mul, heval, one_smul] at hsum
   ext u v
   simp [hQ, hconst, hsum]
 

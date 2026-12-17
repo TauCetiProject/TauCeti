@@ -111,6 +111,19 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
   simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
 
+/-- A symmetric real matrix annihilated on the left by a connected graph's Laplacian
+has equal entries. Mathlib's `lapMatrix_mulVec_eq_zero_iff_forall_reachable` gives
+constancy down each column, and symmetry gives constancy along each row. -/
+theorem Connected.eq_of_lapMatrix_mul_eq_zero {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hG : G.Connected) {M : Matrix V V ℝ} (hM : M.IsSymm) (h : G.lapMatrix ℝ * M = 0)
+    (u v x y : V) : M u v = M x y := by
+  have hcol (i j w : V) : M i w = M j w := by
+    have hw := congrArg (fun N ↦ N.col w) h
+    simp only [col_mul_eq_mulVec_col, col_zero, Pi.zero_apply] at hw
+    simpa only [col_apply] using
+      (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 hw i j (hG.preconnected i j)
+  rw [hcol u x v, ← hM.apply x v, hcol v y x, hM.apply]
+
 /-- For a `d`-regular graph, the Laplacian is `d` times the identity minus adjacency. -/
 theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hd : G.IsRegularOfDegree d) :
