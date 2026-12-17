@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedR
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.Analysis.Matrix.ApproximateInverse
+import TauCeti.Analysis.Matrix.Eigenvalues.Inverse
 import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -120,12 +121,11 @@ theorem energyNorm_chebyshevIterate_sub_le (hA : A.IsHermitian) (hα : 0 < α) (
         ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ * energyNorm A (x₀ - A⁻¹ *ᵥ b) ∧
       energyNorm 1 (chebyshevIterate A b α β k x₀ - A⁻¹ *ᵥ b) ≤
         ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ * energyNorm 1 (x₀ - A⁻¹ *ᵥ b) := by
-  have hpos := hA.posDef_iff_eigenvalues_pos.mpr fun i ↦ hα.trans_le (hspec i).1
+  have hpos := hA.posDef_of_le_eigenvalues hα fun i ↦ (hspec i).1
   have hsol := mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).mp hpos.isUnit) b
   obtain ⟨-, hp, hbound⟩ := chebyshevResidual_spec hα.le hαβ k
   rw [chebyshevIterate_sub_of_mulVec_eq hsol hp]
-  have hs := (hA.support_vectorSpectralMeasure_subset_range_eigenvalues (x₀ - A⁻¹ *ᵥ b)).trans
-    (Set.range_subset_iff.mpr hspec)
+  have hs := hA.support_vectorSpectralMeasure_subset hspec (x₀ - A⁻¹ *ᵥ b)
   constructor
   · rw [energyNorm_def, energyNorm_def]
     exact hpos.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _ fun t ht ↦
@@ -153,9 +153,8 @@ theorem IsCGIterate.energyNorm_sub_le (hA : A.IsHermitian) (hα : 0 < α)
     rw [isCGIterate_zero_iff.mp hx, pow_zero, mul_one, two_mul]
     exact le_add_of_nonneg_right (energyNorm_nonneg _ _)
   | succ k =>
-    have hpos := hA.posDef_iff_eigenvalues_pos.mpr fun j ↦ hα.trans_le (hspec j).1
-    have hs := (hA.support_vectorSpectralMeasure_subset_range_eigenvalues (b - A *ᵥ x₀)).trans
-      (Set.range_subset_iff.mpr hspec)
+    have hpos := hA.posDef_of_le_eigenvalues hα fun j ↦ (hspec j).1
+    have hs := hA.support_vectorSpectralMeasure_subset hspec (b - A *ᵥ x₀)
     rw [Set.Icc_self] at hs
     have hcard := Set.ncard_le_ncard hs
     rw [Set.ncard_singleton] at hcard

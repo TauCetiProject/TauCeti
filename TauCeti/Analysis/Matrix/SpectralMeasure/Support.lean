@@ -84,6 +84,12 @@ theorem support_vectorSpectralMeasure_subset_range_eigenvalues (hA : A.IsHermiti
     (hA.mem_support_vectorSpectralMeasure_iff_exists_eigenvectorBasis_repr_ne_zero b).mp ht
   exact ⟨i, hi⟩
 
+/-- Any set containing all eigenvalues contains the support of every scalar spectral measure. -/
+theorem support_vectorSpectralMeasure_subset (hA : A.IsHermitian) {s : Set ℝ}
+    (hs : ∀ i, hA.eigenvalues i ∈ s) (b : ι → 𝕜) :
+    (hA.vectorSpectralMeasure b).support ⊆ s :=
+  (hA.support_vectorSpectralMeasure_subset_range_eigenvalues b).trans (Set.range_subset_iff.mpr hs)
+
 /-- The scalar spectral measure of a Hermitian matrix has finite support. -/
 theorem finite_support_vectorSpectralMeasure (hA : A.IsHermitian) (b : ι → 𝕜) :
     (hA.vectorSpectralMeasure b).support.Finite :=
