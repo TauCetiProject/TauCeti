@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
-public import Mathlib.Probability.Distributions.Fernique
-import TauCeti.Analysis.Normed.Operator.Rotation.Basic
+public import TauCeti.Analysis.Normed.Operator.Rotation.Stabilization
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -31,13 +30,14 @@ boundary, `h` is the collar coordinate, which the track holds fixed.
 
 ## Main definitions
 
-* `TauCeti.stabilizationMap θ`: the linear map
-  `(u, v) ↦ (cos² θ • u + sin² θ • v, (sin θ * cos θ) • (v - u))` of `V × V`.
-* `TauCeti.stabilizationTrack e₀ e₁ θ x`: the stabilization track, `stabilizationMap θ` applied to
-  `(e₀ x, e₁ x)`.
+* `TauCeti.stabilizationTrack e₀ e₁ θ x`: the stabilization track, the stabilization map
+  `TauCeti.stabilizationMap θ` (`TauCeti.Analysis.Normed.Operator.Rotation.Stabilization`) applied
+  to `(e₀ x, e₁ x)`.
 
 ## Main results
 
+* `TauCeti.stabilizationTrack_eq_comp`: at a fixed time, the track is the stabilization map
+  composed with `(e₀, e₁)`.
 * `TauCeti.stabilizationTrack_zero`, `TauCeti.stabilizationTrack_pi_div_two`: the endpoints.
 * `TauCeti.stabilizationTrack_of_eq`: the track is constant where `e₀` and `e₁` agree.
 * `Function.Injective.stabilizationTrack_prodMk`: injectivity at every time.
@@ -60,40 +60,6 @@ section Linear
 
 variable {V W : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-! ### The linear map -/
-
-/-- The linear map `(u, v) ↦ (cos² θ • u + sin² θ • v, (sin θ * cos θ) • (v - u))` of `V × V`:
-the map `(u, v) ↦ (cos θ • u, sin θ • v)` followed by Mathlib's rotation
-`ContinuousLinearMap.rotation θ`, `(u, v) ↦ (cos θ • u + sin θ • v, -sin θ • u + cos θ • v)`. -/
-def stabilizationMap (θ : ℝ) : (V × V) →L[ℝ] (V × V) :=
-  (ContinuousLinearMap.rotation θ).comp
-    ((cos θ • ContinuousLinearMap.id ℝ V).prodMap (sin θ • ContinuousLinearMap.id ℝ V))
-
-theorem stabilizationMap_def (θ : ℝ) :
-    stabilizationMap (V := V) θ = (ContinuousLinearMap.rotation θ).comp
-      ((cos θ • ContinuousLinearMap.id ℝ V).prodMap (sin θ • ContinuousLinearMap.id ℝ V)) :=
-  (rfl)
-
-@[simp]
-theorem stabilizationMap_apply (θ : ℝ) (p : V × V) :
-    stabilizationMap θ p = (cos θ ^ 2 • p.1 + sin θ ^ 2 • p.2, (sin θ * cos θ) • (p.2 - p.1)) := by
-  ext <;> simp [stabilizationMap_def, ContinuousLinearMap.rotation_apply, smul_smul] <;> module
-
-/-- The stabilization map determines at least one input component: two pairs with the same image
-agree in their first or in their second component (the first when `cos θ ≠ 0`, the second when
-`sin θ ≠ 0`). -/
-theorem fst_eq_or_snd_eq_of_stabilizationMap_apply_eq {θ : ℝ} {p q : V × V}
-    (h : stabilizationMap θ p = stabilizationMap θ q) : p.1 = q.1 ∨ p.2 = q.2 := by
-  -- Undo the rotation: what remains is `(cos θ • u, sin θ • v)`.
-  have h' := congrArg (ContinuousLinearMap.rotation (-θ)) h
-  simp only [stabilizationMap_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.rotation_neg_rotation_cancel_apply] at h'
-  replace h' : cos θ • p.1 = cos θ • q.1 ∧ sin θ • p.2 = sin θ • q.2 := Prod.ext_iff.1 h'
-  by_cases hc : cos θ = 0
-  · have hs : sin θ ≠ 0 := fun hs ↦ by simpa [hs, hc] using sin_sq_add_cos_sq θ
-    exact Or.inr (smul_right_injective V hs h'.2)
-  · exact Or.inl (smul_right_injective V hc h'.1)
-
 /-! ### The track -/
 
 variable {M : Type*}
@@ -106,6 +72,12 @@ def stabilizationTrack (e₀ e₁ : M → V) (θ : ℝ) (x : M) : V × V :=
 theorem stabilizationTrack_def (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
     stabilizationTrack e₀ e₁ θ x = stabilizationMap θ (e₀ x, e₁ x) :=
   (rfl)
+
+/-- At a fixed time, the stabilization track is the stabilization map composed with the pair
+`(e₀, e₁)`. -/
+theorem stabilizationTrack_eq_comp (e₀ e₁ : M → V) (θ : ℝ) :
+    stabilizationTrack e₀ e₁ θ = stabilizationMap θ ∘ fun x ↦ (e₀ x, e₁ x) :=
+  funext fun x ↦ stabilizationTrack_def e₀ e₁ θ x
 
 theorem stabilizationTrack_apply (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
     stabilizationTrack e₀ e₁ θ x =
@@ -158,9 +130,7 @@ theorem mvfderiv_stabilizationTrack_apply {e₀ e₁ : M → V} {x : M}
     (v : TangentSpace I x) :
     mvfderiv I (stabilizationTrack e₀ e₁ θ) x v =
       stabilizationTrack (mvfderiv I e₀ x) (mvfderiv I e₁ x) θ v := by
-  have hT : stabilizationTrack e₀ e₁ θ = stabilizationMap θ ∘ fun z ↦ (e₀ z, e₁ z) :=
-    funext fun z ↦ stabilizationTrack_def e₀ e₁ θ z
-  rw [hT, (stabilizationMap θ).mvfderiv_comp_apply (he₀.prodMk_space he₁),
+  rw [stabilizationTrack_eq_comp, (stabilizationMap θ).mvfderiv_comp_apply (he₀.prodMk_space he₁),
     MDifferentiableAt.mvfderiv_prodMk_apply he₀ he₁, stabilizationTrack_def]
 
 /-- Carrying a coordinate `h` along, the stabilization track has injective derivative at every time
@@ -176,10 +146,9 @@ theorem _root_.Function.Injective.mfderiv_stabilizationTrack_prodMk {e₀ e₁ :
   replace hh : MDifferentiableAt I 𝓘(ℝ, W) h x := hh
   have he₁ : MDifferentiableAt I 𝓘(ℝ, V) e₁ x := ((mdifferentiableAt_prod_module_iff _).1
     (mdifferentiableAt_of_mfderiv_injective h₁)).1
-  have hTd : MDifferentiableAt I 𝓘(ℝ, V × V) (stabilizationTrack e₀ e₁ θ) x :=
-    (funext fun z ↦ (stabilizationTrack_def e₀ e₁ θ z).symm :
-      (stabilizationMap θ ∘ fun z ↦ (e₀ z, e₁ z)) = _) ▸
-      (stabilizationMap θ).mdifferentiableAt.comp x (he₀.prodMk_space he₁)
+  have hTd : MDifferentiableAt I 𝓘(ℝ, V × V) (stabilizationTrack e₀ e₁ θ) x := by
+    rw [stabilizationTrack_eq_comp]
+    exact (stabilizationMap θ).mdifferentiableAt.comp x (he₀.prodMk_space he₁)
   rw [← injective_mvfderiv_iff] at h₀ h₁ ⊢
   -- In derivatives, the track of `e₀, e₁` is the track of their derivatives.
   have hD : ⇑(mvfderiv I (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x) = fun v ↦
