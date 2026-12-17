@@ -56,6 +56,13 @@ instance (U : Opens ℂ) : IsTopologicalRing (holomorphicFunctions U) := by
   let : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
   exact (holomorphicFunctions U).toSubring.instIsTopologicalRing
 
+/-- A shortcut for the commutative ring structure inherited from `C(U, ℂ)`. Without it, instance
+search for the ring structure of `Localization M`, for a submonoid `M` of
+`holomorphicFunctions U`, fails to find this instance through the subalgebra. -/
+noncomputable instance HolomorphicFunctions.instCommRing (U : Opens ℂ) :
+    CommRing (holomorphicFunctions U) :=
+  inferInstance
+
 /-- Membership is equivalent to having an ambient holomorphic representative. -/
 theorem mem_holomorphicFunctions_iff {U : Opens ℂ} {f : C(U, ℂ)} :
     f ∈ holomorphicFunctions U ↔
@@ -137,6 +144,20 @@ theorem extend_zero : extend (0 : holomorphicFunctions U) = 0 := by
   by_cases hz : z ∈ U
   · simp [extend_apply _ ⟨z, hz⟩]
   · simp [hz]
+
+/-- The zero extension of a product is the product of the zero extensions. -/
+@[simp]
+theorem extend_mul (f g : holomorphicFunctions U) : extend (f * g) = extend f * extend g := by
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_mul Subtype.val (f : C(U, ℂ)) g 0 0
+
+/-- The coordinate function `z ↦ z` on an open subset of the complex plane. -/
+def coordinate (U : Opens ℂ) : holomorphicFunctions U :=
+  of U id differentiableOn_id
+
+@[simp]
+theorem coordinate_apply (z : U) : (coordinate U).val z = z :=
+  of_apply id differentiableOn_id z
 
 /-- Restriction along an inclusion of open domains. -/
 noncomputable def restrict (h : V ≤ U) : holomorphicFunctions U →ₐ[ℂ] holomorphicFunctions V :=
@@ -299,6 +320,18 @@ noncomputable def eval (x : ℂ) (hx : x ∈ U) : holomorphicFunctions U →ₐ[
 @[simp]
 theorem eval_apply (x : ℂ) (hx : x ∈ U) (f : holomorphicFunctions U) :
     eval x hx f = f.val ⟨x, hx⟩ := (rfl)
+
+theorem eval_coordinate {x : ℂ} (hx : x ∈ U) : eval x hx (coordinate U) = x := by
+  rw [eval_apply, coordinate_apply]
+
+/-- Evaluation at a point of the domain is surjective. -/
+theorem eval_surjective {x : ℂ} (hx : x ∈ U) : Function.Surjective (eval x hx) :=
+  fun c ↦ ⟨algebraMap ℂ _ c, AlgHom.commutes _ c⟩
+
+/-- The functions vanishing at a point of the domain form a maximal ideal. -/
+instance isMaximal_ker_eval {x : ℂ} (hx : x ∈ U) :
+    (RingHom.ker (eval x hx : holomorphicFunctions U →+* ℂ)).IsMaximal :=
+  RingHom.ker_isMaximal_of_surjective _ (eval_surjective hx)
 
 /-- The nonunital complex subalgebra of `holomorphicFunctions U` consisting of functions
 vanishing at a marked point `x ∈ U`. -/

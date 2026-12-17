@@ -52,7 +52,7 @@ open IsDedekindDomain NumberField
 
 namespace TauCeti.ClassFieldTheory
 
-variable {K : Type} [Field K] [NumberField K] {C : Type*} [CommGroup C] [RootableBy C ℕ]
+variable {K : Type} [Field K] [NumberField K] {C : Type*} [CommGroup C] [IsRootableBy C ℕ]
 
 /-- **Existence relative to an open subgroup.** Let `ψ` be a homomorphism from the finite ideles
 of a number field `K` to a divisible commutative group `C`, with open kernel and killed by `p`. Let

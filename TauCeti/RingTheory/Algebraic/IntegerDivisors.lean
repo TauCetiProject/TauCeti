@@ -96,9 +96,9 @@ theorem eq_zero_of_forall_prod_nsmul_of_isAlgebraic {M : Type*} [AddCommMonoid M
   -- The coordinates of `z` in a basis vanish.
   let b := Module.Free.chooseBasis R M
   refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   refine hs.eq_zero_of_forall_prod_dvd_of_isAlgebraic hsep fun t hts ↦ ?_
   obtain ⟨w, rfl⟩ := hz t hts
-  exact ⟨b.repr w j, by rw [map_nsmul, Finsupp.smul_apply, nsmul_eq_mul]⟩
+  exact ⟨b.repr w j, by rw [map_nsmul, smul_apply, nsmul_eq_mul]⟩
 
 end Set.Infinite

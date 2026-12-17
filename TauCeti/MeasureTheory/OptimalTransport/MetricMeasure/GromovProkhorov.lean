@@ -182,6 +182,22 @@ theorem measure_le_of_levyProkhorovEDist_map_inl_inr_lt (hf : IsMetricCoupling f
     rw [hf.pseudoEMetricSpace_edist_inl_inr] at hxy
     exact ⟨y, hy, hxy.trans_le ENNReal.ofReal_toReal_le⟩
 
+/-- Exchanging the two spaces does not change the Lévy–Prokhorov edistance between the two
+embedded measures in the glued space: the coupling `TauCeti.IsMetricCoupling.swap` glues the
+same pseudometric with the two summands exchanged. -/
+theorem levyProkhorovEDist_map_inl_inr_swap (hf : IsMetricCoupling f) (μ : Measure X)
+    (ν : Measure Y) :
+    (letI := hf.swap.pseudoEMetricSpace;
+      levyProkhorovEDist (ν.map Sum.inl) (μ.map Sum.inr)) =
+      letI := hf.pseudoEMetricSpace
+      levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) := by
+  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_)
+    (le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_)
+  · obtain ⟨h₁, h₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf hδ
+    exact levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf.swap h₂ h₁
+  · obtain ⟨h₁, h₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf.swap hδ
+    exact levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf h₂ h₁
+
 /-- **Lower bounds.** If the Gromov–Prokhorov distance is less than `δ`, some metric coupling `f`
 moves every measurable set `A ⊆ X` into the set of points of `Y` at cross distance less than `δ`
 from `A` up to mass `δ`, and symmetrically. -/
@@ -194,17 +210,12 @@ theorem exists_isMetricCoupling_of_gromovProkhorovEDist_lt (h : gromovProkhorovE
   obtain ⟨h₁, h₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf h
   exact ⟨f, hf, h₁, h₂⟩
 
-/-- One half of `TauCeti.gromovProkhorovEDist_comm`. -/
-private theorem gromovProkhorovEDist_swap_le (μ : Measure X) (ν : Measure Y) :
-    gromovProkhorovEDist ν μ ≤ gromovProkhorovEDist μ ν :=
-  le_of_forall_gt_imp_ge_of_dense fun _ hδ ↦
-    let ⟨_, hf, h₁, h₂⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt hδ
-    gromovProkhorovEDist_le_of_isMetricCoupling hf.swap h₂ h₁
-
 /-- **Symmetry.** Exchanging the two measures does not change their Gromov–Prokhorov distance. -/
 theorem gromovProkhorovEDist_comm (μ : Measure X) (ν : Measure Y) :
     gromovProkhorovEDist μ ν = gromovProkhorovEDist ν μ :=
-  le_antisymm (gromovProkhorovEDist_swap_le ν μ) (gromovProkhorovEDist_swap_le μ ν)
+  le_antisymm
+    (le_iInf₂ fun _ hg ↦ (iInf₂_le _ hg.swap).trans_eq (levyProkhorovEDist_map_inl_inr_swap hg ν μ))
+    (le_iInf₂ fun _ hf ↦ (iInf₂_le _ hf.swap).trans_eq (levyProkhorovEDist_map_inl_inr_swap hf μ ν))
 
 /-- The Gromov–Prokhorov distance is at most the larger of the two total masses: the two spaces can
 always be placed infinitely far apart. -/

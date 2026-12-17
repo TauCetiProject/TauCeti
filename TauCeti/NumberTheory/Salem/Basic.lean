@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Pisot.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Analysis.Complex.ReciprocalQuadratic
 import TauCeti.FieldTheory.Minpoly.Inv
 import TauCeti.FieldTheory.Minpoly.IsConjRoot
 
@@ -31,7 +32,8 @@ as `(3 + √5) / 2` are not Salem numbers.
 
 These conjugates are what make the Mahler measure of a Salem number equal to the number itself,
 and what relate Salem numbers to the totally real algebraic integers `τ + τ⁻¹`: a root `z` of
-`X² - y X + 1` with `y` real and `|y| ≤ 2` lies on the unit circle.
+`X² - y X + 1` with `y` real and `|y| ≤ 2` lies on the unit circle
+(`TauCeti.norm_eq_one_of_sq_sub_mul_add_one_eq_zero`).
 
 ## Main definitions
 
@@ -39,8 +41,6 @@ and what relate Salem numbers to the totally real algebraic integers `τ + τ⁻
 
 ## Main results
 
-* `TauCeti.norm_eq_one_of_sq_sub_mul_add_one_eq_zero`: the roots of `X² - y X + 1` lie on the unit
-  circle when `y` is real with `|y| ≤ 2`.
 * `TauCeti.IsSalem.of_monic`: a real root `τ > 1` of a monic integer polynomial, all of whose other
   complex roots lie in the closed unit disc, with a conjugate on the unit circle, is a Salem number.
 * `TauCeti.IsSalem.not_isPisot`: a Salem number is not a Pisot number.
@@ -68,29 +68,6 @@ public section
 open Polynomial
 
 namespace TauCeti
-
-/-- The complex roots of `X² - y X + 1`, for real `y` with `|y| ≤ 2`, lie on the unit circle. -/
-theorem norm_eq_one_of_sq_sub_mul_add_one_eq_zero {y : ℝ} (hy : |y| ≤ 2) {z : ℂ}
-    (hz : z ^ 2 - y * z + 1 = 0) : ‖z‖ = 1 := by
-  -- `2 z.re = y`, as `(2 z.re - y) ^ 2 = y ^ 2 - 4 ≤ 0` for a real root, and then
-  -- `z.im ^ 2 = 1 - z.re ^ 2`.
-  obtain ⟨hy₁, hy₂⟩ := abs_le.mp hy
-  have hre := congrArg Complex.re hz
-  have him := congrArg Complex.im hz
-  simp only [sq, Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
-    Complex.ofReal_im, Complex.one_re, Complex.zero_re, Complex.sub_im, Complex.add_im,
-    Complex.mul_im, Complex.one_im, Complex.zero_im] at hre him
-  have ha : 2 * z.re = y := by
-    have h : z.im * (2 * z.re - y) = 0 := by linarith
-    rcases mul_eq_zero.mp h with hb | h
-    · rw [hb] at hre
-      have h0 : (2 * z.re - y) ^ 2 = 0 := le_antisymm
-        (by nlinarith [mul_nonneg (sub_nonneg.mpr hy₂) (neg_le_iff_add_nonneg.mp hy₁)])
-        (sq_nonneg _)
-      linarith [pow_eq_zero_iff (n := 2) two_ne_zero |>.mp h0]
-    · linarith
-  rw [← pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero, Complex.sq_norm, Complex.normSq_apply]
-  nlinarith
 
 /-- A real number `τ` is a *Salem number* if it is an algebraic integer, `1 < τ`, every other
 complex conjugate of `τ`, that is, every complex root `z ≠ τ` of `minpoly ℤ τ`, satisfies

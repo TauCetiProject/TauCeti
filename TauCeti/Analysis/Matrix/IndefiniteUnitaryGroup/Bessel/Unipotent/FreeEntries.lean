@@ -105,6 +105,21 @@ def IsBesselUFreePos (x : Fin ϱ × BesselIndex ϱ κ) : Prop :=
     IsBesselUFreePos x ↔ (x.1 : ℕ) < splitLevel x.2 ∧ splitLevel x.2 < 2 * ϱ - x.1 :=
   Iff.rfl
 
+/-- The positions of the complex free entries of `U` are the `(b, i)` with `i` of floor above
+`b`. -/
+theorem isBesselUFreePos_iff_lt_splitFloor (b : Fin ϱ) (i : BesselIndex ϱ κ) :
+    IsBesselUFreePos (b, i) ↔ b.val < splitFloor i := by
+  have := b.isLt
+  rcases i with c | m | c
+  · have := c.isLt
+    simp only [isBesselUFreePos_iff, splitLevel_inl, splitFloor_inl]
+    omega
+  · simp only [isBesselUFreePos_iff, splitLevel_middle, splitFloor_middle]
+    omega
+  · have := c.isLt
+    simp only [isBesselUFreePos_iff, splitLevel_eStar, splitFloor_eStar]
+    omega
+
 /-- The column of a free position `(a, j)` is not `e_a`, as its level is above `a`. -/
 theorem inl_ne_of_isBesselUFreePos {a : Fin ϱ} {j : BesselIndex ϱ κ}
     (hx : IsBesselUFreePos (a, j)) : (.inl a : BesselIndex ϱ κ) ≠ j := fun h ↦ by
