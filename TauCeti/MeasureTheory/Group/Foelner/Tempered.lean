@@ -12,6 +12,10 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 /-!
 # Tempered Følner sequences
 
+This definition adapts Mathlib's `IsFoelner` in
+`Mathlib.MeasureTheory.Group.FoelnerFilter`. It adds compact windows,
+compact thickenings and the tempering bound.
+
 The tempering bound compares the union of all earlier inverse products with the
 current window. The Følner condition tests left thickenings by compact sets that
 contain the identity. We use actual compact windows, since thickening can change
@@ -99,6 +103,7 @@ theorem smul_measure_iff (hc : c ≠ 0) (ht : c ≠ ∞) :
 end
 
 /-- The whole space works on every compact group with a nonzero finite measure.
+This is the analogue of Mathlib's `IsFoelner.univ_of_isFiniteMeasure`.
 In particular this applies to the counting measure of a finite group. -/
 theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m]
     [IsFiniteMeasure m] :
