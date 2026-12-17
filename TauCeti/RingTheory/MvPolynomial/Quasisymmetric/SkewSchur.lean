@@ -107,7 +107,7 @@ theorem skewSchurPoly_eq_sum_pPartitionEnumerator {L : Type*} [LinearOrder L]
   · have : IsEmpty (SkewStandardYoungTableau inner outer) := ⟨fun T => hle T.le⟩
     simp [skewSchurPoly_eq_zero_of_not_le hle]
   have hcard : Fintype.card ↥(outer.cells \ inner.cells) = outer.card - inner.card := by
-    rw [Fintype.card_coe, Finset.card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr hle)]
+    rw [Fintype.card_coe, YoungDiagram.card_cells_sdiff hle]
   rw [skewSchurPoly_eq_pPartitionEnumerator hle hrow hcol,
     pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp hγ,
     sum_linearExtension_eq_sum hcard (SkewStandardYoungTableau.linearExtensionEquiv hle)
