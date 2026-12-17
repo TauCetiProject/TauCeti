@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 
-import Mathlib.Tactic.Group
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # The conjugation action of an affine group on itself as a comodule algebra
@@ -115,7 +113,6 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R H H :=
   BialgHom.twoSidedTranslationComoduleAlgebra (BialgHom.id R H) (BialgHom.id R H)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation coaction. -/
-@[simp]
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra (R := R) (H := H)
     Comodule.coact (R := R) (C := H) a = conjugationCoactAlgHom R H a := by
@@ -125,7 +122,6 @@ theorem conjugationComoduleAlgebra_coact_apply (a : H) :
 
 /-- The coaction algebra morphism of the conjugation comodule algebra is the conjugation
 coaction. -/
-@[simp]
 theorem conjugationComoduleAlgebra_coactAlgHom :
     letI := conjugationComoduleAlgebra (R := R) (H := H)
     ComoduleAlgebra.coactAlgHom R H H = conjugationCoactAlgHom R H := by

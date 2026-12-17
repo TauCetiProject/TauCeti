@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
 
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Smoothness of centralizers of diagonalizable subgroups
@@ -113,7 +112,6 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R (MonoidAlgebra 
   twoSidedTranslationComoduleAlgebra (inverseActingMap π) (inverseActingMap π)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation action. -/
-@[simp]
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra π
     Comodule.coact (R := R) (C := MonoidAlgebra R X) a = conjugationCoactAlgHom π a := by
