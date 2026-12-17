@@ -41,8 +41,8 @@ such a step applied to the previous one.
   matrices.
 * `Matrix.exists_energyNorm_one_sub_smul_mulVec_le`: the one-step estimate
   `‖v - α A v‖ ≤ √(1 - ν² / ‖A‖²) ‖v‖` for some `α`.
-* `Matrix.IsGMRESIterate.energyNorm_one_residual_succ_le`: the residual of a `(k + 1)`-st iterate
-  is at most `‖r_k - α A r_k‖`, for every `α`.
+* `Matrix.IsGMRESIterate.energyNorm_one_residual_succ_le_sub_smul_mulVec`: the residual of a
+  `(k + 1)`-st iterate is at most `‖r_k - α A r_k‖`, for every `α`.
 * `Matrix.IsGMRESIterate.energyNorm_one_residual_le_of_fieldOfValues`: the field-of-values bound.
 
 ## References
@@ -115,19 +115,25 @@ theorem mul_energyNorm_one_sq_le_norm_star_dotProduct_mulVec {ν : ℝ}
   have hc : ‖((energyNorm 1 v)⁻¹ : 𝕜)‖ = (energyNorm 1 v)⁻¹ := by
     rw [norm_inv, RCLike.norm_of_nonneg h.le]
   have := hW (((energyNorm 1 v)⁻¹ : 𝕜) • v) (by rw [energyNorm_smul, hc, inv_mul_cancel₀ h.ne'])
-  rw [mulVec_smul, star_smul, smul_dotProduct, dotProduct_smul, norm_smul, norm_smul, norm_star,
-    hc, ← mul_assoc, ← sq, inv_pow, le_inv_mul_iff₀ (by positivity)] at this
-  rwa [mul_comm]
+  simp only [mulVec_smul, star_smul, smul_dotProduct, dotProduct_smul, norm_smul, norm_star,
+    hc] at this
+  calc ν * energyNorm 1 v ^ 2
+      ≤ (energyNorm 1 v)⁻¹ * ((energyNorm 1 v)⁻¹ * ‖star v ⬝ᵥ (A *ᵥ v)‖) * energyNorm 1 v ^ 2 := by
+        gcongr
+    _ = ‖star v ⬝ᵥ (A *ᵥ v)‖ := by field_simp
 
 /-- A matrix with `|v* A v| ≥ ν > 0` for every unit vector `v` is invertible. -/
 theorem isUnit_of_forall_le_norm_star_dotProduct_mulVec {ν : ℝ} (hν : 0 < ν)
     (hW : ∀ v : ι → 𝕜, energyNorm 1 v = 1 → ν ≤ ‖star v ⬝ᵥ (A *ᵥ v)‖) : IsUnit A := by
   refine (MulEquiv.isUnit_map (toEuclideanCLM (n := ι) (𝕜 := 𝕜))).1
-    (ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map _ (c := ⟨ν, hν.le⟩) hν fun w ↦ ?_)
+    (ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map _ (c := .mk ν hν.le)
+      (by rwa [← NNReal.coe_pos, NNReal.coe_mk]) fun w ↦ ?_)
   have h := mul_energyNorm_one_sq_le_norm_star_dotProduct_mulVec hW w.ofLp
   rw [energyNorm_one, dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, norm_inner_symm,
     mul_comm] at h
-  exact h
+  -- `toEuclideanCLM A` acts on `w` by `mulVec` on `ofLp w`.
+  simp only [← ofLp_toEuclideanCLM, WithLp.toLp_ofLp] at h
+  simpa only [NNReal.coe_mk] using h
 
 /-- **One step of residual minimisation.** If `ν ‖v‖² ≤ |v* A v|` with `0 ≤ ν`, then
 `‖v - α A v‖ ≤ √(1 - ν² / ‖A‖²) ‖v‖` for some scalar `α`. -/
@@ -169,8 +175,8 @@ theorem exists_energyNorm_one_sub_smul_mulVec_le {ν : ℝ} (hν : 0 ≤ ν) {v 
 /-- **Consecutive residuals.** If `x` is a `k`-th and `y` a `(k + 1)`-st minimal residual iterate
 from the same starting vector, then `‖b - A y‖ ≤ ‖r - α A r‖` for `r = b - A x` and every scalar
 `α`. -/
-theorem IsGMRESIterate.energyNorm_one_residual_succ_le {b x₀ x y : ι → 𝕜} {k : ℕ}
-    (hx : IsGMRESIterate A b x₀ k x) (hy : IsGMRESIterate A b x₀ (k + 1) y) (α : 𝕜) :
+theorem IsGMRESIterate.energyNorm_one_residual_succ_le_sub_smul_mulVec {b x₀ x y : ι → 𝕜}
+    {k : ℕ} (hx : IsGMRESIterate A b x₀ k x) (hy : IsGMRESIterate A b x₀ (k + 1) y) (α : 𝕜) :
     energyNorm 1 (b - A *ᵥ y) ≤ energyNorm 1 (b - A *ᵥ x - α • A *ᵥ (b - A *ᵥ x)) := by
   obtain ⟨p, hp, hp0, hpx⟩ := hx.exists_sub_mulVec_eq_aeval_mulVec
   have hdeg : ((1 - C α * X) * p).natDegree ≤ k + 1 := by
@@ -178,8 +184,9 @@ theorem IsGMRESIterate.energyNorm_one_residual_succ_le {b x₀ x y : ι → 𝕜
     have h : (1 - C α * X : 𝕜[X]).natDegree ≤ 1 := by compute_degree
     omega
   have h := hy.norm_sub_mulVec_le_norm_aeval_mulVec hdeg (by simp [hp0])
-  rwa [map_mul, ← mulVec_mulVec, ← hpx, map_sub, map_one, map_mul, aeval_X, aeval_C,
-    Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, sub_mulVec, one_mulVec, smul_mulVec,
+  -- The factor `1 - α X` acts as one step `r ↦ r - α A r`.
+  have hstep : aeval A (1 - C α * X) = 1 - α • A := by simp [Algebra.algebraMap_eq_smul_one]
+  rwa [map_mul, hstep, ← mulVec_mulVec, ← hpx, sub_mulVec, one_mulVec, smul_mulVec,
     ← energyNorm_one, ← energyNorm_one] at h
 
 /-- **The field-of-values bound** (Elman). If `|v* A v| ≥ ν > 0` for every unit vector `v`, then
@@ -205,7 +212,7 @@ theorem IsGMRESIterate.energyNorm_one_residual_le_of_fieldOfValues {ν : ℝ} (h
     obtain ⟨α, hα⟩ := exists_energyNorm_one_sub_smul_mulVec_le hν.le
       (mul_energyNorm_one_sq_le_norm_star_dotProduct_mulVec hW (b - A *ᵥ y))
     rw [pow_succ', mul_assoc]
-    exact (hy.energyNorm_one_residual_succ_le hx α).trans
+    exact (hy.energyNorm_one_residual_succ_le_sub_smul_mulVec hx α).trans
       (hα.trans (mul_le_mul_of_nonneg_left (ih y hy) (Real.sqrt_nonneg _)))
 
 end Matrix
