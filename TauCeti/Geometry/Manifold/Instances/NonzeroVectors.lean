@@ -31,8 +31,8 @@ of dilations are the Hopf manifolds.
   a map into the nonzero vectors is `C^n` exactly when its composite with the inclusion is.
 * `TauCeti.instContMDiffConstSMulNonZero`: the units of `𝕜` act by analytic maps, and so does
   every subgroup of them, through `SetLike.contMDiffConstSMul`. This holds for the model
-  `𝓘(𝕜', E)` of every normed field `𝕜'` over which `𝕜` is a normed algebra, such as the real
-  model `𝓘(ℝ, E)` of a complex space, on which de Rham cohomology is defined.
+  `𝓘(𝕜', E)` of every normed field `𝕜'` whose scalars commute with those of `𝕜`, such as the
+  real model `𝓘(ℝ, E)` of a complex space, on which de Rham cohomology is defined.
 * `TauCeti.nonZeroDiffeomorphPuncturedSpace`: the nonzero vectors are diffeomorphic, by the
   identity, to the punctured space `TauCeti.puncturedSpace E`, the same set as an open subset of
   `E`, so the computations made on that open subset apply to them.
@@ -86,9 +86,10 @@ theorem contMDiff_nonZero_iff {f : M → {v : E // v ≠ 0}} :
   ⟨contMDiff_val_nonZero.comp, ContMDiff.of_comp_isOpenEmbedding isOpenEmbedding_val_nonZero⟩
 
 /-- The units of `𝕜` act on the nonzero vectors of `E` by analytic maps, also for the model
-`𝓘(𝕜', E)` of a smaller normed field `𝕜'`, such as `ℝ` when `𝕜 = ℂ`. -/
+`𝓘(𝕜', E)` of a normed field `𝕜'` whose scalars commute with those of `𝕜`, such as `ℝ` when
+`𝕜 = ℂ`. -/
 instance instContMDiffConstSMulNonZero {𝕜' : Type*} [NontriviallyNormedField 𝕜']
-    [NormedAlgebra 𝕜' 𝕜] [NormedSpace 𝕜' E] [IsScalarTower 𝕜' 𝕜 E] :
+    [NormedSpace 𝕜' E] [SMulCommClass 𝕜' 𝕜 E] :
     ContMDiffConstSMul 𝓘(𝕜', E) n 𝕜ˣ {v : E // v ≠ 0} where
   contMDiff_const_smul a := contMDiff_nonZero_iff.mpr
     ((contDiff_const_smul (a : 𝕜)).contMDiff.comp contMDiff_val_nonZero)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.Algebra.Monoid
 public import TauCeti.Geometry.Diffeomorphism.Group
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The cohomological equation of a diffeomorphism with a translation coordinate
@@ -26,11 +27,12 @@ The solution is an explicit locally finite sum. Let `u = χ ∘ τ`, where `χ` 
 
 `g x = ∑ₖ (u (Φᵏ x) - [k ≥ 0]) • f (Φᵏ x)`,
 
-the sum over all integers `k`. Its `k`-th term vanishes unless `-τ x < k < 1 - τ x`, so the sum is
+the sum over all integers `k`. Its `k`-th term vanishes unless `|k| < |τ x| + 1`, so the sum is
 locally finite, and shifting the index by one changes the indicator `[k ≥ 0]` into `[k ≥ 1]`, which
-leaves only the term `f x` in `g (Φ x) - g x`. With `f` the defect `Φ^* α - α` of a primitive `α`,
-this is how a primitive on the total space of an infinite cyclic covering is made invariant under
-the deck group, as for the Hopf manifolds `(E ∖ {0}) / ⟨c⟩` with `τ v = log ‖v‖ / log ‖c‖`.
+leaves only the term `f x` in `g (Φ x) - g x`. This is how a primitive `α` on the total space of an
+infinite cyclic covering is made invariant under the deck group: if the defect is exact,
+`Φ^* α - α = df`, then solving `g ∘ Φ - g = f` makes `α - dg` an invariant primitive. This applies
+to the Hopf manifolds `(E ∖ {0}) / ⟨c⟩` with `τ v = log ‖v‖ / log ‖c‖`.
 
 ## Main results
 
@@ -57,19 +59,12 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 /-- A translation coordinate of `Φ` is translated by `k` under the `k`-th power of `Φ`. -/
 theorem apply_zpow_apply_eq_add_of_apply_eq_add (Φ : M ≃ₘ^n⟮I, I⟯ M) {τ : M → ℝ}
     (hτ : ∀ x, τ (Φ x) = τ x + 1) (k : ℤ) (x : M) : τ ((Φ ^ k) x) = τ x + k := by
-  induction k using Int.induction_on with
-  | zero => simp
-  | succ k ih =>
-    rw [add_comm (k : ℤ), zpow_one_add, mul_apply, hτ, ih]
-    push_cast
-    ring
-  | pred k ih =>
-    have h : τ ((Φ ^ (-(k : ℤ) - 1)) x) + 1 = τ x + (-(k : ℤ)) := by
-      rw [← hτ, ← mul_apply, ← zpow_one_add, add_sub_cancel, ih]
-      push_cast
-      ring
-    push_cast at h ⊢
-    linarith
+  -- `τ` semiconjugates `Φ` to the translation by one, hence `Φ ^ k` to the translation by `k`.
+  have h : Function.Semiconj τ (toPerm Φ) (Equiv.addRight (1 : ℝ)) := fun x ↦ by
+    simpa using hτ x
+  have hk := h.perm_zpow_right k x
+  rw [← map_zpow, toPerm_apply] at hk
+  simpa using hk
 
 /-- The `k`-th term of the explicit solution of the cohomological equation: the term
 `(u (Φᵏ x) - [k ≥ 0]) • f (Φᵏ x)`, with `u = χ ∘ τ` for the smooth transition `χ`. -/
@@ -152,8 +147,8 @@ theorem exists_contMDiff_comp_sub_eq (Φ : M ≃ₘ^n⟮I, I⟯ M) {τ : M → �
         f ((Φ ^ k) x) := by
     conv_rhs => rw [← finsum_comp_equiv (Equiv.addRight (1 : ℤ))]
     refine finsum_congr fun k ↦ ?_
-    simp only [Equiv.coe_addRight, coboundaryTerm_apply,
-      show (1 ≤ k + 1) ↔ (0 ≤ k) by omega]
+    have hk : 1 ≤ k + 1 ↔ 0 ≤ k := by omega
+    simp only [Equiv.coe_addRight, coboundaryTerm_apply, hk]
   -- The difference of the two sums is the single term `f x` at `k = 0`.
   have hdiff : ∀ k : ℤ,
       (Real.smoothTransition (τ ((Φ ^ k) x)) - if 1 ≤ k then 1 else 0) • f ((Φ ^ k) x) -
@@ -163,11 +158,13 @@ theorem exists_contMDiff_comp_sub_eq (Φ : M ≃ₘ^n⟮I, I⟯ M) {τ : M → �
     rcases lt_trichotomy k 0 with hk | rfl | hk
     · simp [hk.ne, not_le.mpr hk, not_le.mpr (hk.trans zero_lt_one)]
     · simp
-    · simp [hk.ne', hk.le, show 1 ≤ k by omega]
+    · have hk₁ : 1 ≤ k := hk
+      simp [hk.ne', hk.le, hk₁]
   have hfin' : (support fun k : ℤ ↦ (Real.smoothTransition (τ ((Φ ^ k) x)) -
       if 1 ≤ k then 1 else 0) • f ((Φ ^ k) x)).Finite := by
     refine ((hfin (Φ x)).image (· + 1)).subset fun k hk ↦ ⟨k - 1, ?_, by simp⟩
-    simpa [coboundaryTerm_apply, show (0 ≤ k - 1) ↔ (1 ≤ k) by omega] using hk
+    have hk₁ : 0 ≤ k - 1 ↔ 1 ≤ k := by omega
+    simpa [coboundaryTerm_apply, hk₁] using hk
   rw [Pi.sub_apply, comp_apply, hshift, ← finsum_sub_distrib hfin' (hfin x)]
   simp_rw [hdiff]
   rw [finsum_eq_single _ 0 fun k hk ↦ by simp [hk]]
