@@ -56,7 +56,7 @@ the base change map of even Clifford algebras sends `z` to `z`.
 * `TauCeti.splitEvenCentralIdempotent`: the idempotent `z ∈ C₀(q)`.
 * `TauCeti.splitEvenProdEquivCenterEven`: for `n ≥ 1`, the `R`-algebra isomorphism from `R × R` onto
   the centre of `C₀(q)`, `(a, b) ↦ a (1 - z) + b z`, evaluated by
-  `Prod.coe_splitEvenProdEquivCenterEven_apply`.
+  `TauCeti.coe_splitEvenProdEquivCenterEven_apply`.
 
 ## Main results
 
@@ -589,7 +589,7 @@ noncomputable def splitEvenProdEquivCenterEven [NeZero n] :
 
 /-- The isomorphism `R × R ≃ Z(C₀(q))` sends `(a, b)` to `a (1 - z) + b z`. -/
 @[simp]
-theorem _root_.Prod.coe_splitEvenProdEquivCenterEven_apply [NeZero n] (x : R × R) :
+theorem coe_splitEvenProdEquivCenterEven_apply [NeZero n] (x : R × R) :
     (splitEvenProdEquivCenterEven R n x : even q) =
       x.1 • (1 - splitEvenCentralIdempotent R n) + x.2 • splitEvenCentralIdempotent R n := by
   rw [splitEvenProdEquivCenterEven, ← prodToEven_apply]
