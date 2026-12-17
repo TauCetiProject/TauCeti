@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Data.Fintype.Powerset
+public import TauCeti.Analysis.InnerProductSpace.Projection.Face
 public import TauCeti.RepresentationTheory.Automorphic.ArthurFamily
 public import TauCeti.RepresentationTheory.Automorphic.CorootDenominator
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.Hadamard.Faces
-import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
-import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
@@ -35,6 +33,8 @@ chambers, after identifying the indices and projections of their common subfaces
 `LinearIndependent.existsUnique_arthurTheta_expansion` gives the formula for a family of
 independent coroots with fixed Haar measures on their spans. It uses
 `Module.Basis.arthurTheta` and orthogonal projection in the given inner product.
+`LinearIndependent.IsCorootExpansion` records the corresponding cleared identity, so
+coefficients from different chambers can be compared using `IsChamberExpansion.eq_of_eqOn`.
 
 ## References
 
@@ -46,6 +46,8 @@ public section
 
 open Finset
 open scoped ContDiff
+
+attribute [local instance] Module.Finite.span_range
 
 namespace TauCeti.ArthurFamily
 
@@ -67,6 +69,13 @@ variable {ℓ ℓ' : ι → E →L[ℝ] ℝ} {a b : Finset ι → ℂˣ} {π π'
   {d d' : E → F} {q r : Finset ι → E → F}
 
 namespace IsChamberExpansion
+
+/-- Relabel the simple walls and the free coordinates of each face together. -/
+theorem reindex {κ : Type*} [Fintype κ] (h : IsChamberExpansion ℓ a π d q) (e : κ ≃ ι) :
+    IsChamberExpansion (ℓ ∘ e) (a ∘ e.finsetCongr) (π ∘ e.finsetCongr) d (q ∘ e.finsetCongr) := by
+  refine ⟨fun t ↦ h.continuous _, fun t ↦ h.proj _, fun x ↦ ?_⟩
+  rw [h.eq_sum, ← e.finsetCongr.sum_comp]
+  simp [theta_def, prod_map]
 
 /-- Restricting the cleared identity to a face drops every term except its subfaces. -/
 theorem eq_sum_powerset (h : IsChamberExpansion ℓ a π d q) {t : Finset ι} {x : E}
@@ -183,7 +192,7 @@ end TauCeti.ArthurFamily
 
 namespace LinearIndependent
 
-open MeasureTheory Module Submodule ZLattice TauCeti.ArthurFamily
+open MeasureTheory Module Submodule ZLattice TauCeti TauCeti.ArthurFamily
 open scoped RealInnerProductSpace
 
 variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -208,12 +217,35 @@ theorem arthurTheta_span_eq_theta {s : Finset ι}
   · intro i
     simp [real_inner_comm x]
 
+variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The cleared chamber expansion for independent simple coroots with their own span
+measures. Its coefficients are functions on the full parameter space pulled back from
+the corresponding faces. -/
+abbrev IsCorootExpansion (hv : LinearIndependent ℝ v)
+    (μ : ∀ s : Finset ι, Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))))
+    [∀ s, (μ s).IsAddHaarMeasure] (d : E → F) (q : Finset ι → E → F) : Prop :=
+  IsChamberExpansion (fun i ↦ _root_.innerSL ℝ (v i))
+    (fun t ↦ (hv.comp (Subtype.val : ↥(tᶜ) → ι) Subtype.val_injective).arthurNormalization (μ tᶜ))
+    (faceProjection ℝ v) d q
+
+/-- With orthogonal projections and coroot covolumes the smooth coefficients exist
+and are unique among continuous solutions of the cleared formula. -/
+theorem exists_contDiff_isCorootExpansion (hv : LinearIndependent ℝ v)
+    (μ : ∀ s : Finset ι, Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))))
+    [∀ s, (μ s).IsAddHaarMeasure] {d : E → F} (hd : ContDiff ℝ ∞ d) :
+    ∃ q, (∀ t, ContDiff ℝ ∞ (q t)) ∧ hv.IsCorootExpansion μ d q ∧
+      ∀ r, hv.IsCorootExpansion μ d r → r = q := by
+  apply hd.exists_contDiff_isChamberExpansion _ hv.innerSL_comp_faceProjection_eq_zero_iff
+  intro t x hx
+  rw [faceProjection_eq_self_iff]
+  simpa only [innerSL_apply_apply] using hx
+
 /-- The chamber expansion with the actual coroot denominators. For each subset `s` of
 simple coroots, `μ s` is a fixed Haar measure on their real span. The term with free
 coordinates `t` uses the complementary coroots and the orthogonal projection away from
 their span. Independent coroots need not span the entire parameter space. -/
-theorem existsUnique_arthurTheta_expansion [Fintype ι] [DecidableEq ι]
-    [NormedAddCommGroup F] [NormedSpace ℂ F] (hv : LinearIndependent ℝ v)
+theorem existsUnique_arthurTheta_expansion (hv : LinearIndependent ℝ v)
     (μ : ∀ s : Finset ι, Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))))
     [∀ s, (μ s).IsAddHaarMeasure] {d : E → F} (hd : ContDiff ℝ ∞ d) :
     let V := fun s : Finset ι ↦ span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))
@@ -228,35 +260,29 @@ theorem existsUnique_arthurTheta_expansion [Fintype ι] [DecidableEq ι]
   intro V b ξ
   have : ∀ s, FiniteDimensional ℝ (V s) := fun s ↦ (b s).finiteDimensional_of_finite
   let ℓ := fun i ↦ _root_.innerSL ℝ (v i)
-  let π := fun t : Finset ι ↦ (V tᶜ)ᗮ.starProjection
-  let a := fun t : Finset ι ↦ Units.mk0
-    (Complex.I ^ #(tᶜ) / (covolume (span ℤ (Set.range (b tᶜ))) (μ tᶜ) : ℂ))
-    (div_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
-      (Complex.ofReal_ne_zero.mpr (covolume_ne_zero _ _)))
-  have hmem (t : Finset ι) (x : E) : x ∈ (V tᶜ)ᗮ ↔ ∀ i ∉ t, ℓ i x = 0 := by
-    simp [V, mem_orthogonal_span_range_iff, ℓ]
-  have hπ (t : Finset ι) (i : ι) : (ℓ i).comp (π t) = 0 ↔ i ∉ t := by
-    suffices v i ∈ V tᶜ ↔ i ∉ t by simpa [ℓ, π] using this
-    dsimp only [V]
-    rw [Set.range_comp, Subtype.range_coe, ← mem_compl]
-    exact ⟨fun h ↦ of_not_not fun hi ↦ hv.notMem_span_image hi h,
-      fun hi ↦ subset_span (Set.mem_image_of_mem v hi)⟩
-  obtain ⟨q, hq, h, hu⟩ := hd.exists_contDiff_isChamberExpansion a hπ
-    (fun t x hx ↦ starProjection_eq_self_iff.mpr ((hmem t x).mpr hx))
+  let a := fun t : Finset ι ↦
+    (hv.comp (Subtype.val : ↥(tᶜ) → ι) Subtype.val_injective).arthurNormalization (μ tᶜ)
+  obtain ⟨q, hq, h, hu⟩ := hv.exists_contDiff_isCorootExpansion μ hd
   have hθ (t : Finset ι) (x : E) :
-      (b tᶜ).arthurTheta (μ tᶜ) ((ξ x).comp (V tᶜ).subtype) = theta ℓ tᶜ (a t) x :=
-    arthurTheta_span_eq_theta _ _ _
+      (b tᶜ).arthurTheta (μ tᶜ) ((ξ x).comp (V tᶜ).subtype) = theta ℓ tᶜ (a t) x := by
+    dsimp only [a]
+    rw [coe_arthurNormalization]
+    exact arthurTheta_span_eq_theta _ _ _
   have hfull (x : E) :
       (b univ).arthurTheta (μ univ) ((ξ x).comp (V univ).subtype) = theta ℓ univ (a ∅) x := by
     rw [← compl_empty]
     exact hθ ∅ x
-  refine ⟨q, ⟨hq, h.proj, fun x hx ↦ ?_⟩, fun r hr ↦ hu r ?_⟩
+  refine ⟨q, ⟨hq, ?_, fun x hx ↦ ?_⟩, fun r hr ↦ hu r ?_⟩
+  · simpa only [faceProjection_def] using h.proj
   · simp_rw [hfull, hθ]
-    exact h.inv_theta_smul_eq_sum hx
+    apply h.inv_theta_smul_eq_sum
+    simpa only [innerSL_apply_apply] using hx
   · refine IsChamberExpansion.of_inv_theta_smul_eq_sum
-      (fun i hi ↦ (hπ univ i).mp (by simp [hi]) (mem_univ _))
+      (fun i hi ↦ (hv.innerSL_comp_faceProjection_eq_zero_iff univ i).mp (by simp [hi])
+        (mem_univ _))
       hd.continuous (fun t ↦ (hr.1 t).continuous)
-      hr.2.1 fun x hx ↦ ?_
+      (by simpa only [faceProjection_def] using hr.2.1) fun x hx ↦ ?_
+    simp only [innerSL_apply_apply] at hx
     simpa only [hfull, hθ] using hr.2.2 x hx
 
 end LinearIndependent

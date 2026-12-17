@@ -690,6 +690,12 @@ theorem algebraMap_self_apply (r : R) :
     algebraMap R (NovikovSeries R H N) r = single 0 r :=
   rfl
 
+/-- Over its own coefficient ring, the algebra map is injective: distinct coefficients give distinct
+constant series `r e^0` (`TauCeti.NovikovSeries.algebraMap_self_apply`). -/
+instance : FaithfulSMul R (NovikovSeries R H N) :=
+  (faithfulSMul_iff_algebraMap_injective _ _).2 fun r s h ↦
+    single_injective (N := N) 0 (by simpa only [algebraMap_self_apply] using h)
+
 end AlgebraSelf
 
 section AddMonoidAlgebra
