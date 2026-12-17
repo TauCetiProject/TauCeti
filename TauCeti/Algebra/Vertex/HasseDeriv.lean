@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Fedor K. Popov, Jin-Cheng Guu
 -/
 module
 
@@ -26,6 +26,23 @@ mutually local of order `N`, then `∂_z^{(k)} A` and `∂_z^{(l)} B` are mutual
 `VertexOperator.IsLocalOfOrder.commutatorDistribution_eq_sum_deltaTerm` and absorbs the binomial
 factors with `Ring.choose_smul_choose`.
 
+The three `TauCeti.StateField` results below apply the iterated-derivative/Hasse identity to a
+creating family with state differentiation. They live here so the factorial and vacuum
+calculations need neither integer products nor Dong's lemma. The factorial identity requires
+no division; its inverse-action companion requires only the displayed factorial to be a unit.
+Complete vacuum intertwining additionally requires vanishing of nonnegative vacuum modes and
+injective positive-integer actions.
+
+The state-differentiation vacuum calculations adapt Fedor K. Popov's Lean_VOA
+formalization of Leonardo Rastelli's mathematics: `VOA/Core/Identities.lean`, revision
+`faedf8eb9e3fe275d3ac09e645aac694e496e965`, declarations
+`VOA.VertexOperatorAlgebra.Y_T`, `VOA.VertexOperatorAlgebra.mode_Y_T`,
+`VOA.VertexOperatorAlgebra.Y_Tpow` and `VOA.VertexOperatorAlgebra.creation_pow`.
+The source works over a complex VOA; the results here use the explicitly stated creation,
+state-differentiation and integer-action hypotheses over a general commutative ring.
+We deeply thank Fedor K. Popov and Leonardo Rastelli. The source's Apache-2.0 copyright
+and author credit are retained above. Adaptation by Jin-Cheng Guu, aided by Muse Spark and Codex.
+
 ## Main definitions
 
 * `VertexOperator.hasseDeriv`: the `k`-th Hasse derivative as an `R`-linear map on
@@ -42,7 +59,20 @@ factors with `Ring.choose_smul_choose`.
 * `VertexOperator.IsLocalOfOrder.hasseDeriv_left`, `VertexOperator.IsLocalOfOrder.hasseDeriv_right`,
   `VertexOperator.IsLocalOfOrder.hasseDeriv`: Hasse derivatives preserve mutual locality.
 
+* `TauCeti.StateField.factorial_smul_ncoeff_apply_vacuum_of_state_derivative`:
+  creation and state differentiation give `k! • ((F a)[[-k - 1]]) vac = (T ^ k) a`.
+* `TauCeti.StateField.ncoeff_apply_vacuum_neg_of_state_derivative`:
+  a unit representing the displayed factorial in any semiring acting on `V` gives its
+  inverse-action vacuum coefficient.
+* `TauCeti.StateField.apply_ncoeff_apply_vacuum_of_state_derivative`:
+  creation, vanishing of nonnegative vacuum modes and state differentiation give vacuum
+  intertwining in every integer mode, when positive-integer actions are injective.
+
 ## References
+
+* Fedor K. Popov, Lean_VOA formalization of Leonardo Rastelli's mathematics,
+  `VOA/Core/Identities.lean`, revision `faedf8eb9e3fe275d3ac09e645aac694e496e965`,
+  `VOA.VertexOperatorAlgebra.Y_T`, `mode_Y_T`, `Y_Tpow` and `creation_pow` (Apache-2.0).
 
 * V. Kac, *Vertex Algebras for Beginners*, 2nd ed., §2.1 and §2.3.
 * H. Li, *Vertex algebras and vertex Poisson algebras*, Commun. Contemp. Math. 6 (2004), §2.
@@ -192,3 +222,53 @@ theorem hasseDeriv (h : A.IsLocalOfOrder B N) (k l : ℕ) :
 end IsLocalOfOrder
 
 end VertexOperator
+
+namespace TauCeti.StateField
+
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- Creation and state differentiation give the division-free negative vacuum series. -/
+theorem factorial_smul_ncoeff_apply_vacuum_of_state_derivative
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ) :
+    k.factorial • ((F a)[[-(k : ℤ) - 1]]) vac = (T ^ k) a := by
+  have hs : Function.Semiconj F T derivative := hd
+  rw [pow_apply_eq_iterate, ← hc (T^[k] a), hs.iterate_right k a,
+    iterate_derivative_eq_factorial_smul_hasseDeriv, map_nsmul, Pi.smul_apply,
+    ncoeff_neg_one_hasseDeriv, LinearMap.smul_apply]
+
+/-- When the displayed factorial is a unit, state differentiation gives its inverse-action
+creation coefficient. No field or characteristic-zero hypothesis is needed. -/
+theorem ncoeff_apply_vacuum_neg_of_state_derivative
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ)
+    {S : Type*} [Semiring S] [Module S V]
+    (u : Sˣ) (hu : (u : S) = (k.factorial : S)) :
+    ((F a)[[-(k : ℤ) - 1]]) vac = u⁻¹ • (T ^ k) a := by
+  apply eq_inv_smul_iff.mpr
+  rw [Units.smul_def, hu, Nat.cast_smul_eq_nsmul]
+  exact factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd a k
+
+/-- With injective positive-integer actions, creation, vanishing of all nonnegative vacuum
+modes and state differentiation give `T ((F a)[[n]] vac) = (F (T a))[[n]] vac`
+for every `n : ℤ`. -/
+theorem apply_ncoeff_apply_vacuum_of_state_derivative [HasUniqueDiv V]
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (hn : ∀ (a : V) (n : ℤ), 0 ≤ n → ((F a)[[n]]) vac = 0)
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (n : ℤ) :
+    T (((F a)[[n]]) vac) = ((F (T a))[[n]]) vac := by
+  rcases lt_or_ge n 0 with hlt | hge
+  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 :=
+      ⟨(-n - 1).toNat, by omega⟩
+    apply (nsmul_right_inj k.factorial_ne_zero).mp
+    rw [← map_nsmul, factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd,
+      factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd]
+    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← pow_succ', ← pow_succ]
+  · rw [hn a n hge, hn (T a) n hge, map_zero]
+
+end TauCeti.StateField

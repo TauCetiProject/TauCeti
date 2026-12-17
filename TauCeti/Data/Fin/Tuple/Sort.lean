@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.List.Iterate
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Set.Finite
 import TauCeti.Order.Monotone.FiberCard
@@ -31,6 +33,8 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 * `Tuple.sort_comp_swap`, `Tuple.sign_sort_comp_swap`: exchanging two adjacent entries with
   different values composes the sorting permutation with their transposition, so it changes the
   sign of the sorting permutation.
+* `Tuple.monotone_sortReading`: following the sorting permutation for a fixed number of steps
+  gives lexicographically ordered lists as the starting rank increases.
 -/
 
 public section
@@ -139,5 +143,83 @@ theorem sign_sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = 
     Equiv.Perm.sign (sort (b ∘ Equiv.swap i j)) = -Equiv.Perm.sign (sort b) := by
   rw [sort_comp_swap hij hb, Equiv.Perm.sign_mul, Equiv.Perm.sign_swap
     (fun h ↦ by simp [h] at hij), neg_one_mul]
+
+/-- The next `k` entries of `i` obtained by iterating the stable sorting permutation
+from `x`, beginning at `sort i x`. -/
+def sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) : List β :=
+  (List.iterate (sort i) x k).map (i ∘ sort i)
+
+/-- A reading contains one entry per step, even when the permutation revisits a rank. -/
+@[simp] theorem length_sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) :
+    (sortReading i k x).length = k := by
+  rw [sortReading, List.length_map, List.length_iterate]
+
+/-- Entry `j` is the letter visited on step `j + 1`. -/
+@[simp] theorem getElem_sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) (j : ℕ)
+    (h : j < (sortReading i k x).length) :
+    (sortReading i k x)[j] = i (sort i ((sort i ^ j) x)) := by
+  simp only [sortReading, List.getElem_map, List.getElem_iterate, Function.comp_apply,
+    Equiv.Perm.coe_pow]
+
+/-- The reading as a list indexed by the steps of the permutation. -/
+theorem sortReading_def (i : Fin m → β) (k : ℕ) (x : Fin m) :
+    sortReading i k x = List.ofFn fun j : Fin k ↦ i (sort i ((sort i ^ (j : ℕ)) x)) := by
+  apply List.ext_getElem <;> simp
+
+/-- A reading contains exactly the entries visited in the first `k` steps. -/
+@[simp] theorem mem_sortReading_iff {i : Fin m → β} {k : ℕ} {x : Fin m} {a : β} :
+    a ∈ sortReading i k x ↔ ∃ j : Fin k, i (sort i ((sort i ^ (j : ℕ)) x)) = a := by
+  rw [sortReading_def, List.mem_ofFn]
+
+/-- Reading for zero steps gives the empty list. -/
+@[simp] theorem sortReading_zero (i : Fin m → β) (x : Fin m) : sortReading i 0 x = [] := by
+  simp [sortReading, List.iterate]
+
+/-- After the first entry, reading continues from the next rank in the cycle. -/
+@[simp] theorem sortReading_succ (i : Fin m → β) (k : ℕ) (x : Fin m) :
+    sortReading i (k + 1) x = i (sort i x) :: sortReading i k (sort i x) := by
+  simp [sortReading, List.iterate]
+
+/-- If the last step returns to the starting rank, the last entry is its original letter. -/
+theorem getLast_sortReading_of_pow_apply_eq_self (i : Fin m → β) {k : ℕ} {x : Fin m}
+    (h : (sort i ^ (k + 1)) x = x) :
+    (sortReading i (k + 1) x).getLast (by simp) = i x := by
+  rw [pow_succ', Equiv.Perm.mul_apply] at h
+  rw [List.getLast_eq_getElem, getElem_sortReading]
+  simpa only [length_sortReading, Nat.add_sub_cancel] using congrArg i h
+
+/-- For two strictly ordered ranks, either the first reading is smaller or the second
+is a prefix of the first and the ranks are still strictly ordered at the end of the prefix. -/
+theorem sortReading_lt_or_prefix (i : Fin m → β) (k l : ℕ)
+    {x y : Fin m} (hxy : x < y) :
+    sortReading i l x < sortReading i k y ∨
+      sortReading i k y <+: sortReading i l x ∧ (sort i ^ k) x < (sort i ^ k) y := by
+  induction k generalizing l x y with
+  | zero => simp [hxy]
+  | succ k ih =>
+    obtain _ | l := l
+    · simp
+    rw [sortReading_succ, sortReading_succ, List.cons_lt_cons_iff]
+    rcases (monotone_sort i hxy.le).lt_or_eq with h | h
+    · exact .inl (.inl h)
+    have hlt := (isStable_sort i hxy.le h).lt_of_ne ((sort i).injective.ne hxy.ne)
+    rcases ih l hlt with h' | ⟨hp, ht⟩
+    · exact .inl (.inr ⟨h, h'⟩)
+    · exact .inr ⟨List.cons_prefix_cons.mpr ⟨h.symm, hp⟩, by simpa [pow_succ] using ht⟩
+
+/-- The readings of a fixed length are in lexicographic order by starting rank. -/
+theorem monotone_sortReading (i : Fin m → β) (k : ℕ) : Monotone (sortReading i k) := by
+  refine monotone_iff_forall_lt.mpr fun x y h ↦ ?_
+  rcases sortReading_lt_or_prefix i k k h with h' | ⟨hp, -⟩
+  · exact h'.le
+  · exact (hp.eq_of_length (by simp)).symm.le
+
+/-- Dropping a prefix advances the starting rank by the same number of steps. -/
+theorem drop_sortReading (i : Fin m → β) (k l : ℕ) (x : Fin m) :
+    (sortReading i l x).drop k = sortReading i (l - k) ((sort i ^ k) x) := by
+  rw [sortReading_def, ← Fin.ofFn_drop_eq_drop_ofFn, sortReading_def]
+  apply congrArg List.ofFn
+  funext j
+  simp only [Nat.add_comm k j.val, pow_add, Equiv.Perm.mul_apply]
 
 end Tuple
