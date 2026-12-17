@@ -89,12 +89,11 @@ theorem coe_invariantsExtendScalarsIso_hom_app_tmul (V : SmoothRep.{max v t} A G
     (v : (invariantsFunctor A U).obj V) :
     Subtype.val ((invariantsExtendScalarsIso B U hU).hom.app V (b ⊗ₜ[A, algebraMap A B] v)) =
       b ⊗ₜ[A] Subtype.val v := by
-  simp only [invariantsExtendScalarsIso, NatIso.ofComponents_hom_app, Iso.trans_hom,
-    ModuleCat.hom_comp, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
-  -- The ring-hom tensor and the algebra tensor use definitionally equal module structures on B.
-  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    ModuleCat.extendScalarsAlgebraMapIso_hom_tmul]
-  exact coe_invariantsExtendScalarsEquiv_tmul B U hU V b v
+  simp only [invariantsExtendScalarsIso, NatIso.ofComponents_hom_app, Iso.trans_hom]
+  -- Rewrite the algebra tensor on the right to match the ring-hom tensor on the left.
+  rw [← coe_invariantsExtendScalarsEquiv_tmul B U hU V b v,
+    ← ModuleCat.extendScalarsAlgebraMapIso_hom_tmul (S := B) ((invariantsFunctor A U).obj V) b v]
+  exact congrArg Subtype.val (ModuleCat.comp_apply _ _ _)
 
 /-- The inverse component extends the averaging projection into the invariant submodule
 and transports its value to the tensor presentation of `ModuleCat.extendScalars`. -/
