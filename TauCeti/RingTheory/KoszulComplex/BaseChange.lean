@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.Regular
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RegularSequence
 
 /-!
@@ -94,8 +95,7 @@ theorem baseChangeKoszulDifferential_tmul_ιMulti (k : ℕ) (a : A) (v : Fin (k 
   have h := exteriorPower.baseChangeEquiv_symm_ιMulti_tmul (R := R) (fun _ ↦ (1 : A))
     (i.removeNth v)
   rw [Finset.prod_const_one] at h
-  have h₀ : (i.removeNth fun j ↦ (1 : A) ⊗ₜ[R] v j) = fun j ↦ (1 : A) ⊗ₜ[R] i.removeNth v j := rfl
-  rw [h₀, h]
+  rw [Fin.removeNth_comp (fun x : V ↦ (1 : A) ⊗ₜ[R] x) i v, h]
   simp [TensorProduct.smul_tmul', mul_left_comm]
 
 /-- The Koszul differential with coefficients in `A` squares to zero. -/
@@ -103,6 +103,13 @@ theorem baseChangeKoszulDifferential_tmul_ιMulti (k : ℕ) (a : A) (v : Fin (k 
 theorem baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential (k : ℕ) :
     baseChangeKoszulDifferential ℓ k ∘ₗ baseChangeKoszulDifferential ℓ (k + 1) = 0 :=
   LinearMap.ext fun x ↦ by simp [baseChangeKoszulDifferential]
+
+/-- The Koszul differential with coefficients in `A` squares to zero, elementwise. -/
+@[simp]
+theorem baseChangeKoszulDifferential_baseChangeKoszulDifferential (k : ℕ)
+    (x : A ⊗[R] ⋀[R]^(k + 2) V) :
+    baseChangeKoszulDifferential ℓ k (baseChangeKoszulDifferential ℓ (k + 1) x) = 0 :=
+  LinearMap.congr_fun (ℓ.baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential k) x
 
 /-- Exactness of the Koszul complex of `ℓ` with coefficients in `A` is exactness of the Koszul
 complex of the functional `A ⊗ V → A` extending `ℓ`. -/

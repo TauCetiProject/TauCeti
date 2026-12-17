@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
-# The generators of a basis form a regular sequence of the symmetric algebra
+# The generators of a basis form a weakly regular sequence of the symmetric algebra
 
 Let `M` be a module over a commutative ring `R` with a basis `b` indexed by `Fin n`. The basis
 identifies the symmetric algebra `Sym M` with a polynomial ring over `R` in `n` variables
@@ -37,12 +37,10 @@ theorem isWeaklyRegular_ofFn_symmetricAlgebra_ι {R M : Type*} [CommRing R] [Add
     IsWeaklyRegular (_root_.SymmetricAlgebra R M)
       (List.ofFn (_root_.SymmetricAlgebra.ι R M ∘ b)) := by
   let e := (_root_.SymmetricAlgebra.equivMvPolynomial b).symm
-  have hcongr : IsWeaklyRegular (MvPolynomial (Fin n) R) ((List.finRange n).map MvPolynomial.X) ↔
-      IsWeaklyRegular (_root_.SymmetricAlgebra R M)
-        (((List.finRange n).map MvPolynomial.X).map e) :=
-    e.toRingEquiv.toAddEquiv.isWeaklyRegular_congr <| List.forall₂_map_right_iff.mpr <|
-      List.forall₂_same.mpr fun _ _ _ ↦ map_mul e _ _
+  have := RingHomInvPair.of_ringEquiv e.toRingEquiv
+  have := RingHomInvPair.of_ringEquiv_symm e.toRingEquiv
   simpa [e, List.ofFn_eq_map, List.map_map, Function.comp_def] using
-    hcongr.mp (MvPolynomial.isWeaklyRegular_map_X _ (List.nodup_finRange n))
+    (e.toRingEquiv.toSemilinearEquiv.isWeaklyRegular_congr' _).mp
+      (MvPolynomial.isWeaklyRegular_map_X _ (List.nodup_finRange n))
 
 end Module.Basis

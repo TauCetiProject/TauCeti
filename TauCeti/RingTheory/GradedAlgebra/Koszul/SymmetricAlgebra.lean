@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.IntegerGrading
 public import TauCeti.RingTheory.KoszulComplex.LinearResolution
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RegularSequence
-public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 
 /-!
 # A linear resolution of the symmetric algebra's right augmentation
@@ -41,11 +40,12 @@ over the zero ring. -/
 theorem opposite_basisVariables_isWeaklyRegular :
     RingTheory.Sequence.IsWeaklyRegular Sᵐᵒᵖ (List.ofFn vars) := by
   let e := RingEquiv.toOpposite S
+  have := RingHomInvPair.of_ringEquiv e
+  have := RingHomInvPair.of_ringEquiv_symm e
   have h : List.ofFn vars = (List.ofFn (_root_.SymmetricAlgebra.ι k V ∘ b)).map e := by
     simp [e, List.map_ofFn, Function.comp_def]
   rw [h]
-  exact (e.toAddEquiv.isWeaklyRegular_congr <| List.forall₂_map_right_iff.mpr <|
-    List.forall₂_same.mpr fun _ _ _ ↦ map_mul e _ _).mp b.isWeaklyRegular_ofFn_symmetricAlgebra_ι
+  exact (e.toSemilinearEquiv.isWeaklyRegular_congr' _).mp b.isWeaklyRegular_ofFn_symmetricAlgebra_ι
 
 /-- The explicit graded Koszul resolution of the regular right augmentation module.
 The body is exposed to identify its term carriers with the graded free terms; the differential
