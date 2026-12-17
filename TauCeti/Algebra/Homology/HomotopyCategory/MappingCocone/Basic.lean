@@ -48,6 +48,8 @@ compares the mapping cone of the first map with the third term.
 * `CochainComplex.mappingCocone.inl_comp_ofHom_map` and
   `CochainComplex.mappingCocone.inr_comp_ofHom_map`: the inclusions in the mapping cocone are
   natural in commutative squares.
+* `CochainComplex.mappingCocone.lift_comp_map`: the lift `x ↦ (α x, β x)` to the mapping cocone
+  is natural in commutative squares compatible with `α` and `β`.
 * `CochainComplex.mappingCocone.inl_v_d`, `CochainComplex.mappingCocone.inr_v_d`: the
   differential of the mapping cocone on the two inclusions; in particular `inr φ` sends cocycles
   to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
@@ -377,6 +379,28 @@ lemma inr_comp_ofHom_map :
     simp [Cochain.comp_assoc_of_first_is_zero_cochain]
 
 end
+
+/-- The lift `x ↦ (α x, β x)` to the mapping cocone is natural in commutative squares: if
+`α₁ ≫ a = c ≫ α₂` and `β₁ ≫ b = c ≫ β₂`, then lifting `(α₁, β₁)` and applying the map of mapping
+cocones induced by a square with sides `a` and `b` is `c` followed by lifting `(α₂, β₂)`. -/
+@[reassoc]
+lemma lift_comp_map {K₁ L₁ K₂ L₂ M₁ M₂ : CochainComplex C ℤ}
+    (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
+    (α₁ : M₁ ⟶ K₁) (α₂ : M₂ ⟶ K₂) (c : M₁ ⟶ M₂) (hα : α₁ ≫ a = c ≫ α₂)
+    (β₁ : Cochain M₁ L₁ (-1)) (β₂ : Cochain M₂ L₂ (-1))
+    (hβ : β₁.comp (Cochain.ofHom b) (add_zero _) = (Cochain.ofHom c).comp β₂ (zero_add _))
+    (h₁ : δ (-1) 0 β₁ + Cochain.ofHom (α₁ ≫ φ₁) = 0)
+    (h₂ : δ (-1) 0 β₂ + Cochain.ofHom (α₂ ≫ φ₂) = 0) :
+    lift φ₁ α₁ β₁ h₁ ≫ map φ₁ φ₂ a b comm = c ≫ lift φ₂ α₂ β₂ h₂ := by
+  ext p : 1
+  apply ext_to φ₂ p (p + -1) rfl
+  · have h := HomologicalComplex.congr_hom (map_fst φ₁ φ₂ a b comm) p
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f] at h
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc, h,
+      lift_f_fst_f_assoc, lift_f_fst_f, ← HomologicalComplex.comp_f, hα, HomologicalComplex.comp_f]
+  · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc,
+      map_f_snd_v, lift_f_snd_v_assoc, lift_f_snd_v]
+    simpa using Cochain.congr_v hβ p (p + -1) rfl
 
 /-- The differential of the mapping cocone on the inclusion of `K`:
 `d (inl a) = inl (d a) - inr (φ a)`. -/

@@ -95,6 +95,7 @@ among the three twisted ones (`TauCeti.twistIndex`).
 
 ## Main definitions
 
+* `TauCeti.TorusDetLineRay`: the orientations of the determinant line of the realization.
 * `TauCeti.torusCanonicalDetLineOrientation`: the complex orientation of `∂bar + ν` transported
   along the segment to `∂bar + ν + μ conj`.
 
@@ -145,6 +146,16 @@ variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
   {ν μ : ℂ ⧸ Λ → ℂ} (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+variable (p) in
+/-- The orientations (`Module.Ray`) of the determinant line of the realization
+`D : W^{1,p} → Lᵖ` of the normal operator `∂bar + ν + μ conj` of a torus, the type of
+`TauCeti.torusCanonicalDetLineOrientation`. The name keeps the type of that definition small: its
+unfolding repeats the realization in a long tower of instances, which elaboration would otherwise
+walk term by term whenever it unifies an application of the definition. -/
+abbrev TorusDetLineRay : Type :=
+  Module.Ray ℝ (torusCauchyRiemannSobolevL A hν hμ p :
+    SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine
+
 /-- The **canonical orientation** of the determinant line of the realization
 `D : W^{1,p} → Lᵖ` of the normal operator `∂bar + ν + μ conj` of a torus, `1 < p < ∞`: the
 complex orientation of the realization `D₀` of the complex-linear operator `∂bar + ν`
@@ -152,8 +163,7 @@ transported along the segment of Fredholm operators `D₀ + t (D - D₀)`, `0 �
 (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). Its sign
 (`Module.Ray.detLineSign`) is the determinant sign of `D`. -/
 def torusCanonicalDetLineOrientation (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    Module.Ray ℝ (torusCauchyRiemannSobolevL A hν hμ p :
-      SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine :=
+    TorusDetLineRay A hν hμ p :=
   (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p).canonicalDetLineOrientation
     (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)

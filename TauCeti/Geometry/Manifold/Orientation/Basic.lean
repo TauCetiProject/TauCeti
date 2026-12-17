@@ -119,6 +119,12 @@ theorem fact_finrank_tangentSpace {m : ℕ} (o : Orientation I M (Fin m)) (x : M
     Fact (Module.finrank ℝ (TangentSpace I x) = m) :=
   ⟨by simpa using o.finrank_tangentSpace_eq x⟩
 
+/-- The model space `Fin (finrank ℝ E) → ℝ` has dimension `m` when the orientation is indexed by
+`Fin m`. -/
+theorem finrank_fin_fun_eq {m : ℕ} (o : Orientation I M (Fin m)) :
+    Module.finrank ℝ (Fin (Module.finrank ℝ E) → ℝ) = m := by
+  rw [Module.finrank_fin_fun, ← o.card_eq, Fintype.card_fin]
+
 /-- Reverse the tangent orientations by reversing the model orientation of a lift. -/
 def neg (o : Orientation I M ι) : Orientation I M ι :=
   lift (fun l ↦ mk (-l)) (fun l ↦
