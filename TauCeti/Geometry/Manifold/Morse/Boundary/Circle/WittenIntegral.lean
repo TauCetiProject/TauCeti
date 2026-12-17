@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
+import TauCeti.Geometry.Manifold.Morse.Boundary.Circle.Cohomology
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle
 
 /-!
@@ -399,30 +400,6 @@ private theorem sum_fundamentalSign_mul_circleCosTwoWittenIntegralOne (hδ : 0 <
     pathIntegral (expSMulEquiv 1 (circleCosTwoSmooth δ r) t α).val ((↑) : ℝ → AddCircle (2 * π))
       (r + π / 2) (r - π / 2 + 2 * π) * hε 1
 
-/-- An additive map on free abelian chains is determined on multiples of a generator by its value
-on the generator. -/
-private theorem apply_single_eq_mul {ι : Type*} (a : (ι →₀ ℤ) →ₗ[ℤ] ℝ) (i : ι) (n : ℤ) :
-    a (Finsupp.single i n) = n * a (Finsupp.single i 1) := by
-  rw [← Finsupp.smul_single_one, map_zsmul, zsmul_eq_mul]
-
-/-- The value of a coboundary `a ∘ ∂` at the maximum `p_j`. -/
-private theorem comp_signedMorseBoundaryAt_single_maxIdx (hδ : 0 < δ)
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (a : ({q : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) q = 0} →₀ ℤ) →ₗ[ℤ] ℝ) (j : Fin 2) :
-    (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0) (Finsupp.single (maxIdx hδ r j) 1) =
-      (hX.fundamentalSign 𝔬
-          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-          (circleCosTwoMaxCrit δ r j) : ℝ) *
-        ((𝔬.augmentationSign (circleCosTwoMinCrit δ r (j + 1)) : ℝ) *
-            a (Finsupp.single (minIdx hδ r (j + 1)) 1) -
-          (𝔬.augmentationSign (circleCosTwoMinCrit δ r j) : ℝ) *
-            a (Finsupp.single (minIdx hδ r j) 1)) := by
-  rw [LinearMap.comp_apply, signedMorseBoundaryAt_single_maxIdx hδ hf, map_add,
-    apply_single_eq_mul a (minIdx hδ r j), apply_single_eq_mul a (minIdx hδ r (j + 1))]
-  push_cast
-  ring
-
 /-- **Coboundaries of degree one on the circle.** A cochain `b` of degree one is a Morse coboundary
 `a ∘ ∂` exactly when `ε₀ b(p₀) + ε₁ b(p₁) = 0`, its value on the fundamental cycle. -/
 private theorem exists_eq_comp_iff_sum_eq_zero (hδ : 0 < δ) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
@@ -432,48 +409,28 @@ private theorem exists_eq_comp_iff_sum_eq_zero (hδ : 0 < δ) (hf : IsMorse 𝓘
       ∑ j : Fin 2, (hX.fundamentalSign 𝔬
         ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
         (circleCosTwoMaxCrit δ r j) : ℝ) * b (Finsupp.single (maxIdx hδ r j) 1) = 0 := by
-  have hε (j : Fin 2) := hX.fundamentalSign_mul_self (R := ℝ) (𝔬 := 𝔬)
-    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
-  have hη (i : Fin 2) := 𝔬.augmentationSign_mul_self (R := ℝ)
-    (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
-  rw [Fin.sum_univ_two]
+  -- The sum is the value of the extension of `b` on the fundamental chain `[S¹]`.
+  have hS : signedMorseCochainExtension _ ℝ 1 b (hX.signedMorseFundamentalChain 𝔬
+      ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)) hf ℝ) =
+      ∑ j : Fin 2, (hX.fundamentalSign 𝔬
+        ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+        (circleCosTwoMaxCrit δ r j) : ℝ) * b (Finsupp.single (maxIdx hδ r j) 1) := by
+    rw [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 _ hf ℝ, map_add,
+      signedMorseCochainExtension_single_of_eq _ _ (manifoldMorseIndex_circleCosTwoMaxCrit hδ r 0),
+      signedMorseCochainExtension_single_of_eq _ _ (manifoldMorseIndex_circleCosTwoMaxCrit hδ r 1),
+      Fin.sum_univ_two]
+  rw [← hS]
   constructor
   · rintro ⟨a, rfl⟩
-    rw [comp_signedMorseBoundaryAt_single_maxIdx hδ hf,
-      comp_signedMorseBoundaryAt_single_maxIdx hδ hf]
-    simp only [Fin.isValue, zero_add, show (1 : Fin 2) + 1 = 0 from rfl]
-    linear_combination ((𝔬.augmentationSign (circleCosTwoMinCrit δ r 1) : ℝ) *
-        a (Finsupp.single (minIdx hδ r 1) 1) -
-      (𝔬.augmentationSign (circleCosTwoMinCrit δ r 0) : ℝ) *
-        a (Finsupp.single (minIdx hδ r 0) 1)) * (hε 0 - hε 1)
+    rw [signedMorseCochainExtension_comp_signedMorseBoundaryAt, LinearMap.comp_apply,
+      (isMorseSmale_circleCosTwo hδ.ne' hX).signedMorseBoundary_signedMorseFundamentalChain,
+      map_zero]
   · intro hb
-    set e₀ := (hX.fundamentalSign 𝔬
-      ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-      (circleCosTwoMaxCrit δ r 0) : ℝ)
-    set e₁ := (hX.fundamentalSign 𝔬
-      ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-      (circleCosTwoMaxCrit δ r 1) : ℝ)
-    set h₁ := (𝔬.augmentationSign (circleCosTwoMinCrit δ r 1) : ℝ)
-    set b₀ := b (Finsupp.single (maxIdx hδ r 0) 1)
-    set b₁ := b (Finsupp.single (maxIdx hδ r 1) 1)
-    -- The cochain `a` vanishes at `q₀` and takes the value `η₁ ε₀ b(p₀)` at `q₁`.
-    refine ⟨Finsupp.llift ℝ ℤ ℝ _ (Pi.single (minIdx hδ r 1) (h₁ * e₀ * b₀)),
-      Finsupp.lhom_ext fun p n ↦ ?_⟩
-    obtain ⟨j, rfl⟩ := exists_eq_maxIdx hδ p
-    have hne : minIdx hδ r 0 ≠ minIdx hδ r 1 := fun h ↦ by
-      simpa using (circleCosTwoMinCrit_inj δ r).1 (congrArg Subtype.val h)
-    rw [apply_single_eq_mul b, apply_single_eq_mul (_ ∘ₗ _),
-      comp_signedMorseBoundaryAt_single_maxIdx hδ hf]
-    simp only [Finsupp.llift_apply, Finsupp.lift_apply, Finsupp.sum_single_index, zero_smul,
-      one_smul]
-    fin_cases j
-    · simp only [Fin.zero_eta, Fin.isValue, zero_add, Pi.single_eq_same, Pi.single_eq_of_ne hne,
-        mul_zero, sub_zero]
-      linear_combination -(n : ℝ) * b₀ * hε 0 - (n : ℝ) * b₀ * e₀ * e₀ * hη 1
-    · simp only [Fin.mk_one, Fin.isValue, show (1 : Fin 2) + 1 = 0 from rfl, Pi.single_eq_same,
-        Pi.single_eq_of_ne hne, mul_zero, zero_sub]
-      linear_combination (n : ℝ) * e₁ * hb - (n : ℝ) * b₁ * hε 1 + (n : ℝ) * e₁ * e₀ * b₀ * hη 1
+    obtain ⟨η, -, hη⟩ := exists_eq_comp_signedMorseBoundary_circleCosTwo hδ hX 𝔬 _ hf
+      (fun p hp ↦ signedMorseCochainExtension_single_of_ne _ _ hp _) hb
+    refine ⟨signedMorseCochainRestriction _ ℝ 0 η, ?_⟩
+    rw [signedMorseCochainRestriction_comp_signedMorseBoundaryAt, ← hη,
+      signedMorseCochainRestriction_signedMorseCochainExtension]
 
 /-- **Comparison in degree one: exactness.** For `δ > 0`, every adapted pseudo-gradient of
 `f = δ cos (2 (θ - r))` and all orientation data, a `1`-form `α` on the circle is exact for the
@@ -561,36 +518,21 @@ theorem exists_wittenExtDerivₗ_eq_zero_and_circleCosTwoWittenIntegralZero_eq (
     (ha : a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 = 0) :
     ∃ g, wittenExtDerivₗ (circleCosTwoSmooth δ r) t 0 g = 0 ∧
       𝔬.circleCosTwoWittenIntegralZero t g = a := by
-  have hε := hX.fundamentalSign_mul_self (R := ℝ) (𝔬 := 𝔬)
-    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r 0)
-  have hη (i : Fin 2) := 𝔬.augmentationSign_mul_self (R := ℝ)
-    (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
-  -- At the maximum `p₀`, `a ∘ ∂ = 0` says `η₁ a(q₁) = η₀ a(q₀)`.
-  have h0 := LinearMap.congr_fun ha (Finsupp.single (maxIdx hδ r 0) 1)
-  rw [comp_signedMorseBoundaryAt_single_maxIdx hδ hf, LinearMap.zero_apply] at h0
-  simp only [Fin.isValue, zero_add] at h0
-  set c := (𝔬.augmentationSign (circleCosTwoMinCrit δ r 0) : ℝ) *
-    a (Finsupp.single (minIdx hδ r 0) 1)
+  -- The extension of the cocycle `a` is a multiple `c • ε` of the augmentation.
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, signedMorseCochainExtension _ ℝ 0 a = c • 𝔬.signedMorseAugmentation ℝ :=
+    ⟨_, eq_smul_signedMorseAugmentation_circleCosTwo hδ hX 𝔬 hf
+      (fun p hp ↦ signedMorseCochainExtension_single_of_ne _ _ hp _)
+      ((signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff a).2 ha)⟩
+  have hη := congrArg (signedMorseCochainRestriction _ ℝ 0) hc
+  rw [signedMorseCochainRestriction_signedMorseCochainExtension] at hη
   refine ⟨c • expSMulEquiv 0 (circleCosTwoSmooth δ r) (-t)
-    (SmoothForm.ofFunction (ContMDiffMap.const 1)), by
+      (SmoothForm.ofFunction (ContMDiffMap.const 1)), by
       rw [map_smul, wittenExtDerivₗ_expSMulEquiv_neg_ofFunction_one, smul_zero],
     Finsupp.lhom_ext fun q n ↦ ?_⟩
-  obtain ⟨i, rfl⟩ := exists_eq_minIdx hδ q
-  rw [map_smul, LinearMap.smul_apply, circleCosTwoWittenIntegralZero_expSMulEquiv_neg,
-    apply_single_eq_mul a, smul_eq_mul]
-  fin_cases i
-  · simp only [Fin.zero_eta]
-    linear_combination (n : ℝ) * a (Finsupp.single (minIdx hδ r 0) 1) * hη 0
-  · simp only [Fin.mk_one]
-    linear_combination -(n : ℝ) * (𝔬.augmentationSign (circleCosTwoMinCrit δ r 1) : ℝ) *
-        (hX.fundamentalSign 𝔬
-          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-          (circleCosTwoMaxCrit δ r 0) : ℝ) * h0 +
-      (n : ℝ) * (𝔬.augmentationSign (circleCosTwoMinCrit δ r 1) : ℝ) *
-        ((𝔬.augmentationSign (circleCosTwoMinCrit δ r 1) : ℝ) *
-          a (Finsupp.single (minIdx hδ r 1) 1) - c) * hε +
-      (n : ℝ) * a (Finsupp.single (minIdx hδ r 1) 1) * hη 1
+  rw [map_smul, LinearMap.smul_apply, circleCosTwoWittenIntegralZero_expSMulEquiv_neg, hη,
+    signedMorseCochainRestriction_single, LinearMap.smul_apply,
+    MorseOrientation.signedMorseAugmentation_single, smul_eq_mul, smul_eq_mul, zsmul_eq_mul]
+  ring
 
 end IsAdaptedPseudoGradient
 
