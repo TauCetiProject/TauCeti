@@ -64,6 +64,8 @@ this is a morphism of filtered algebras.
 * `TauCeti.Bialgebra.distributionAlgebra`: the algebra of distributions, a subalgebra of the
   convolution dual, with `TauCeti.Bialgebra.mem_distributionAlgebra_iff` and
   `TauCeti.Bialgebra.toSubmodule_distributionAlgebra`: it is the union of the order filtration.
+* `TauCeti.Bialgebra.exists_forall_mem_distributions`: finitely many distributions have a
+  common bound on their orders.
 * `TauCeti.Bialgebra.distributionAlgebra_eq_top_of_pow_eq_bot`: every functional is a
   distribution when a power of the augmentation ideal vanishes.
 * `BialgHom.distributionAlgebraMap`: the push-forward of distributions along a morphism of
@@ -275,6 +277,12 @@ theorem mem_distributionAlgebra_iff {μ : ConvolutionDual R A} :
     μ ∈ distributionAlgebra R A ↔ ∃ n, μ ∈ distributions R A n := by
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_distributionAlgebra,
     Submodule.mem_iSup_of_directed _ (distributions_mono R A).directed_le]
+
+/-- Finitely many distributions have a common bound on their orders. -/
+theorem exists_forall_mem_distributions (s : Finset (distributionAlgebra R A)) :
+    ∃ n, ∀ μ ∈ s, (μ : ConvolutionDual R A) ∈ distributions R A n := by
+  choose f hf using fun μ : distributionAlgebra R A ↦ mem_distributionAlgebra_iff.1 μ.property
+  exact ⟨s.sup f, fun μ hμ ↦ distributions_mono R A (Finset.le_sup hμ) (hf μ)⟩
 
 variable (R A)
 

@@ -276,16 +276,14 @@ theorem distributionAlgebraTensor_injective
   obtain ⟨S, rfl⟩ := TensorProduct.exists_finset t
   obtain ⟨S', rfl⟩ := TensorProduct.exists_finset t'
   -- a common bound `n` for the orders of the first factors
-  obtain ⟨n, hn⟩ : ∃ n, ∀ p ∈ S ∪ S', (p.1 : ConvolutionDual R A) ∈ distributions R A n :=
-    ⟨(S ∪ S').sup fun p ↦ (mem_distributionAlgebra_iff.1 p.1.property).choose, fun p hp ↦
-      distributions_mono R A (Finset.le_sup (f := fun p ↦
-        (mem_distributionAlgebra_iff.1 p.1.property).choose) hp)
-        (mem_distributionAlgebra_iff.1 p.1.property).choose_spec⟩
+  obtain ⟨n, hn⟩ := exists_forall_mem_distributions ((S ∪ S').image Prod.fst)
   obtain ⟨k, a, β, hβ, h⟩ := exists_forall_eq_sum_ofConv_smul (R := R) (A := A) n
   -- in the coordinates `β i` both sums are determined by the values of their images at the
   -- `a i ⊗ b`
-  rw [sum_tmul_eq_sum_tmul_sum_ofConv_smul hβ h fun p hp ↦ hn p (Finset.mem_union_left _ hp),
-    sum_tmul_eq_sum_tmul_sum_ofConv_smul hβ h fun p hp ↦ hn p (Finset.mem_union_right _ hp)]
+  rw [sum_tmul_eq_sum_tmul_sum_ofConv_smul hβ h fun p hp ↦
+      hn p.1 (Finset.mem_image_of_mem _ (Finset.mem_union_left _ hp)),
+    sum_tmul_eq_sum_tmul_sum_ofConv_smul hβ h fun p hp ↦
+      hn p.1 (Finset.mem_image_of_mem _ (Finset.mem_union_right _ hp))]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ <| Subtype.ext <| ofConv_injective <|
     LinearMap.ext fun b ↦ ?_
   simpa using congrArg (fun ξ : distributionAlgebra R (A ⊗[R] B) ↦
@@ -322,7 +320,7 @@ theorem distributionAlgebraTensorEquiv_apply
     [∀ n, Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
     (t : distributionAlgebra R A ⊗[R] distributionAlgebra R B) :
     distributionAlgebraTensorEquiv R A B t = distributionAlgebraTensor R A B t :=
-  (rfl)
+  AlgEquiv.ofBijective_apply _ _ t
 
 /-- The inverse of the identification of `Dist(G) ⊗ Dist(H)` with `Dist(G × H)` recovers a
 tensor from its exterior product. -/
@@ -333,6 +331,17 @@ theorem distributionAlgebraTensorEquiv_symm_apply_distributionAlgebraTensor
     (t : distributionAlgebra R A ⊗[R] distributionAlgebra R B) :
     (distributionAlgebraTensorEquiv R A B).symm (distributionAlgebraTensor R A B t) = t :=
   (distributionAlgebraTensorEquiv R A B).symm_apply_apply t
+
+/-- The exterior product of the tensor corresponding to a distribution on `G × H` under the
+identification of `Dist(G) ⊗ Dist(H)` with `Dist(G × H)` is that distribution. -/
+@[simp]
+theorem distributionAlgebraTensor_distributionAlgebraTensorEquiv_symm_apply
+    [∀ n, Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
+    [∀ n, Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
+    (ξ : distributionAlgebra R (A ⊗[R] B)) :
+    distributionAlgebraTensor R A B ((distributionAlgebraTensorEquiv R A B).symm ξ) = ξ :=
+  (distributionAlgebraTensorEquiv_apply _).symm.trans
+    ((distributionAlgebraTensorEquiv R A B).apply_symm_apply ξ)
 
 /-- The exterior product `Dist(G) ⊗ Dist(H) → Dist(G × H)` is bijective when the augmentation
 ideal of `G` is finitely generated and the jets of `G` are projective. Over a field the second
