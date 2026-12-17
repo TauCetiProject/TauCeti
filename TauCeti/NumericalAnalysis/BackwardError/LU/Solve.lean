@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.GrowthFactor
-public import TauCeti.NumericalAnalysis.BackwardError.LU
+public import TauCeti.NumericalAnalysis.BackwardError.LU.Basic
 public import TauCeti.NumericalAnalysis.BackwardError.Triangular
 import TauCeti.Analysis.Matrix.Normed
 
