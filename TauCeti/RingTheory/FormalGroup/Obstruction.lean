@@ -443,7 +443,7 @@ theorem homogeneousComponent_homDefect_eq_smul_lazardCocycle
   have hco := congrArg (coeff (Finsupp.single () (p ^ k))) hsum
   simp only [coeff_homogeneousComponent, Finsupp.degree_single, ↓reduceIte,
     MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coeff_coe,
-    AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_neg, _root_.neg_apply,
     MvPolynomial.coeff_X_pow] at hco
   rw [← PowerSeries.coeff_def Finsupp.single_eq_same] at hco
   rw [← neg_sub, map_neg, hco]

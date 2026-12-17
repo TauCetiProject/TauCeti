@@ -21,7 +21,8 @@ Point-neighborhood covers of a space `X : Type u` form a `u`-small system: their
 is `X` itself. Every `u`-small open cover admits a refinement of this form, and pointwise
 intersection supplies common refinements. On a compact space, the `u`-small system of covers
 indexed by `ULift (Fin n)` is also cofinal. Compactness alone suffices; no separation axiom
-is needed.
+is needed. A point-neighborhood cover whose neighborhoods are pointwise smaller refines the other
+with the identity on indices (`PointOpenCover.homOfOpensLE`).
 
 On a normal space, for a locally finite open cover `U`, for instance a finite one, and a choice of
 a neighborhood `N x` of each point `x`, there is a point-neighborhood cover `W` with
@@ -115,13 +116,29 @@ def inter (U V : PointOpenCover X) : PointOpenCover X where
 theorem inter_opens (U V : PointOpenCover X) (x : X) :
     (U.inter V).opens x = U.opens x ⊓ V.opens x := (rfl)
 
+/-- The refinement of a point-neighborhood cover `W` by a point-neighborhood cover `V` with
+`V x ≤ W x` at every point `x`, with the identity as its map of indices. -/
+def homOfOpensLE {V W : PointOpenCover X} (h : ∀ x, V.opens x ≤ W.opens x) :
+    V.toFormalCoproduct ⟶ W.toFormalCoproduct :=
+  ⟨id, fun x ↦ homOfLE (h x)⟩
+
+/-- The refinement `homOfOpensLE h` keeps every index. -/
+@[simp]
+theorem homOfOpensLE_f {V W : PointOpenCover X} (h : ∀ x, V.opens x ≤ W.opens x) :
+    (homOfOpensLE h).f = id :=
+  (rfl)
+
+/-- A point-neighborhood cover whose neighborhoods are smaller at every point is finer. -/
+theorem le_of_forall_opens_ge {V W : PointOpenCover X} (h : ∀ x, V.opens x ≤ W.opens x) : W ≤ V :=
+  ⟨homOfOpensLE h⟩
+
 /-- The pointwise intersection refines the first cover. -/
 theorem le_inter_left (U V : PointOpenCover X) : U ≤ U.inter V :=
-  ⟨⟨id, fun _ ↦ homOfLE inf_le_left⟩⟩
+  le_of_forall_opens_ge fun _ ↦ inf_le_left
 
 /-- The pointwise intersection refines the second cover. -/
 theorem le_inter_right (U V : PointOpenCover X) : V ≤ U.inter V :=
-  ⟨⟨id, fun _ ↦ homOfLE inf_le_right⟩⟩
+  le_of_forall_opens_ge fun _ ↦ inf_le_right
 
 instance : IsDirectedOrder (PointOpenCover X) where
   directed U V := ⟨U.inter V, U.le_inter_left V, U.le_inter_right V⟩

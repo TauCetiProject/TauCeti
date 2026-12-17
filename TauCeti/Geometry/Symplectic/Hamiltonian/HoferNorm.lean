@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -37,6 +38,8 @@ function. The results are therefore stated for a compact space `M` and a jointly
 for Hamiltonians on a closed manifold, where the maxima are attained and depend continuously on
 `t` (`Continuous.le_ciSup_of_compactSpace`, `Continuous.iSup_apply_of_compactSpace`).
 
+* `E⁺` is the interval integral `∫ t in 0..1, max_x H(t, x)`
+  (`TauCeti.hoferPlus_eq_intervalIntegral`).
 * `E⁺` is monotone, subadditive, positively homogeneous, and shifted by `∫₀¹ c` when a function
   `c(t)` of time alone is added (`TauCeti.hoferPlus_mono`, `TauCeti.hoferPlus_add_le`,
   `TauCeti.hoferPlus_smul`, `TauCeti.hoferPlus_add_const`); on a function `c(t)` of time alone it
@@ -103,6 +106,11 @@ theorem hoferMinus_def (H : ℝ → M → ℝ) : hoferMinus H = hoferPlus (-H) :
 
 theorem hoferNorm_def (H : ℝ → M → ℝ) : hoferNorm H = hoferPlus H + hoferMinus H :=
   (rfl)
+
+/-- `E⁺(H)` as an interval integral, `E⁺(H) = ∫ t in 0..1, max_x H(t, x)`. -/
+theorem hoferPlus_eq_intervalIntegral (H : ℝ → M → ℝ) :
+    hoferPlus H = ∫ t in (0 : ℝ)..1, ⨆ x, H t x := by
+  rw [hoferPlus_def, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
 
 @[simp]
 theorem hoferPlus_zero : hoferPlus (0 : ℝ → M → ℝ) = 0 := by

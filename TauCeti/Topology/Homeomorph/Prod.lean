@@ -39,6 +39,12 @@ def Set.preimageSnd (t : Set Y) : ↥(Prod.snd ⁻¹' t : Set (X × Y)) ≃ₜ X
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+/-- Forgetting the preimage condition after `Set.preimageSnd` in reverse just forgets
+membership of the second coordinate in `t`. -/
+@[simp]
+theorem Set.subtypeVal_comp_preimageSnd_symm {t : Set Y} :
+    Subtype.val ∘ (Set.preimageSnd (X := X) t).symm = fun x : X × t ↦ (x.1, x.2.val) := (rfl)
+
 /-- Adding a trivial second factor to a point and reading off its first coordinate is the
 identity. -/
 @[simp]

@@ -58,7 +58,7 @@ theorem toExtendedMatrix_principalYSeed :
     B.principalYSeed.toExtendedMatrix = B.principalExtension := by
   ext : 1
   · ext (i | i) k <;>
-      simp [principalExtension_matrix, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+      simp [principalExtension_matrix, Matrix.one_apply, Finsupp.single_apply]
   · simp
 
 /-- Every frozen column of a principal matrix pattern has finite support, even with infinitely
