@@ -112,6 +112,13 @@ theorem ae_stripMeasure_of_ae_fst {p : ℝ → Prop} (h : ∀ᵐ s, p s) :
   rw [stripMeasure_eq_prod]
   exact ae_of_ae_fst h
 
+/-- A statement holding almost everywhere on the strip holds, for almost every `s`, at almost every
+point of the segment `{s} × (0, 1]`. -/
+theorem ae_ae_of_ae_stripMeasure {p : ℝ × ℝ → Prop} (h : ∀ᵐ z ∂stripMeasure, p z) :
+    ∀ᵐ s, ∀ᵐ t ∂(volume.restrict (Ioc (0 : ℝ) 1)), p (s, t) := by
+  rw [stripMeasure_eq_prod_Ioc] at h
+  exact Measure.ae_ae_of_ae_prod h
+
 /-- The integral over the strip of a function of `s` alone is its integral over the line. -/
 theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
     ∫⁻ z, h z.1 ∂stripMeasure = ∫⁻ s, h s := by

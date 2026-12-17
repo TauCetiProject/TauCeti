@@ -188,7 +188,7 @@ private theorem exists_splitting_of_isClosedMap
   have := TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ split hdisj hcov
   exact ⟨⟨Y, U.opens, U.isOpenCover, _, W, hWcov,
     ⟨fun p ↦ p.2.val, fun p ↦ homOfLE (inf_le_right.trans inf_le_left)⟩ ≫ ψ, split,
-    inferInstance⟩, ⟨⟨id, fun y ↦ homOfLE inf_le_left⟩⟩⟩
+    inferInstance⟩, ⟨PointOpenCover.homOfOpensLE (V := U) fun _ ↦ inf_le_left⟩⟩
 
 /-- **Pullback along a closed map with finite fibres is an isomorphism on Čech cohomology**
 (Pardon, Lemma A.4.8, without compact supports). Let `f : X ⟶ Y` be a closed map with finite

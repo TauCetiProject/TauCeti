@@ -52,7 +52,8 @@ positive root is a nonnegative integer combination of the simple coroots.
   `TauCeti.mem_posRoots_and_max_height_lt` says a root `jα + kβ` with `j, k > 0` and `α`, `β`
   positive is positive and taller than both, and
   `TauCeti.reflectionPerm_self_notMem_posRoots`, `TauCeti.reflectionPerm_self_notMem_negRoots` say
-  neither contains a root together with its negative.
+  neither contains a root together with its negative, and `TauCeti.not_isPos_of_root_eq_neg` says
+  a root whose negative is positive is not positive.
 * `TauCeti.eq_of_isPos_of_reflection_eq` says that, in a reduced root pairing, a positive root is
   determined by the effect of its reflection on any weight it moves;
   `RootPairing.ker_coroot'_eq_iff_of_mem_posRoots` and
@@ -322,6 +323,14 @@ lemma reflectionPerm_self_notMem_posRoots {i : ι} (hi : i ∈ posRoots P b) :
 lemma reflectionPerm_self_notMem_negRoots {i : ι} (hi : i ∈ negRoots P b) :
     P.reflectionPerm i i ∉ negRoots P b := fun hcon =>
   hi ((reflectionPerm_self_mem_negRoots_iff_mem_posRoots P b i).mp hcon)
+
+variable {P b} in
+/-- A root whose negative is a positive root is not positive. -/
+theorem not_isPos_of_root_eq_neg {i j : ι} (hj : b.IsPos j) (h : P.root i = -P.root j) :
+    ¬b.IsPos i := by
+  rw [(RootPairing.root_eq_neg_iff P).1 h, isPos_reflectionPerm_self_iff_mem_negRoots,
+    mem_negRoots, not_not]
+  exact hj
 
 variable {P b} in
 /-- **The positive root label of a reflection is unique.** In a reduced root pairing, if the
@@ -607,7 +616,7 @@ theorem toWeightBasis_repr_nonneg_of_mem_posRootCone [PartialOrder R] [IsOrdered
   obtain ⟨f, rfl⟩ := (mem_posRootCone P b).mp hv
   rw [← Finset.sum_coe_sort b.support]
   simp only [← RootPairing.Base.toWeightBasis_apply, map_sum, map_nsmul, Module.Basis.repr_self,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply]
+    sum_apply, smul_apply]
   exact Finset.sum_nonneg fun j _ ↦ nsmul_nonneg (Finsupp.single_nonneg.mpr zero_le_one i) _
 
 omit [CharZero R] in

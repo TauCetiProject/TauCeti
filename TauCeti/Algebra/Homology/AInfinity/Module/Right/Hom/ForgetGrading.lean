@@ -123,8 +123,9 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
 /-- On algebra inputs indexed by `ℕ`, the four terms of the relation of length `n` of an ungraded
 family `F` whose components are the flipped components `φ` (`F k a x = φ k x a`) are the `evalNat`
 sums of the unsuspended equations: the source composites, the target composites, the differential
-terms and the product terms. This is shared by morphisms and homotopies. -/
-private theorem ungradedRelation_eq_sum_evalNat [CharP R 2]
+terms and the product terms. This is shared by morphisms and homotopies, in both directions
+between the graded and the ungraded theories. -/
+theorem ungradedRelation_eq_sum_evalNat [CharP R 2]
     (F : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) (M →ₗ[R] N))
     (φ : (k : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin k => A) N)
     (hF : ∀ k a x, F k a x = φ k x a) (n : ℕ) (x : M) (b : ℕ → A) :

@@ -67,7 +67,7 @@ private theorem sum_chevalley_eq_invariantRoot (negative : Bool) (k : Fin 2) :
       simp [ShellLieAlgebra.chevalleyE_def, ShellLieAlgebra.chevalleyF_def,
         ← ShellLieAlgebra.basis_inr]
   · obtain ⟨⟨neg', j⟩, rfl⟩ := rootEquiv.surjective a
-    rw [rootEquiv_apply, basis_repr_invariantRoot, map_sum, Finsupp.finsetSum_apply]
+    rw [rootEquiv_apply, basis_repr_invariantRoot, map_sum, sum_apply]
     cases negative <;>
       simp only [Bool.cond_false, Bool.cond_true, ShellLieAlgebra.chevalleyE_def,
         ShellLieAlgebra.chevalleyF_def, sameCycle_vertexOrbitEquiv_out_iff,
