@@ -933,6 +933,20 @@ theorem unipotent_smul_mul_l {c : Matrix n₀ p R} {Z : Matrix p p R} (hZ : Z + 
       D.l - D.ι * c - D.k * Z := by
   rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner_smul hj hZ]
 
+omit [Invertible (2 : R)] in
+/-- The core of a parabolic element has no component along the opposite frame. -/
+theorem mul_ι_of_mul_k (g : unitaryGroupOf A) (t : GL p R)
+    (hk : ((g : GL n R) : Matrix n n R) * D.k = D.k * (t : Matrix p p R)) :
+    ((g : GL n R) : Matrix n n R) * D.ι =
+      D.k * (D.kCoord * ((g : GL n R) : Matrix n n R) * D.ι) +
+      D.ι * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) := by
+  have h := D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul
+    (((g : GL n R) : Matrix n n R) * D.ι)
+  rw [← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g t hk,
+    Matrix.mul_assoc _ D.lCoord, lCoord_mul_ι, Matrix.mul_zero, Matrix.mul_zero, add_zero,
+    ← Matrix.mul_assoc D.kCoord, ← Matrix.mul_assoc D.ιCoord] at h
+  exact h.symm
+
 /-- **The unipotent elements form the unipotent radical of the parabolic**: an element `g` of the
 unitary group of `A` is a unipotent element `n(c, b)` exactly when it fixes the frame `k` pointwise
 and has core block `ιCoord g ι = 1`. -/
@@ -951,8 +965,7 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
     simpa using D.lCoord_mul_of_mul_k g 1 (by simpa using hk)
   -- Write `G = k X + ι Y + l lCoord` with `X = kCoord G` and `Y = ιCoord G`.
   have hGι : G * D.ι = D.k * (D.kCoord * G * D.ι) + D.ι := by
-    conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul G, hlG]
-    simp [Matrix.add_mul, Matrix.mul_assoc, hι]
+    rw [D.mul_ι_of_mul_k g 1 (by simpa using hk), hι, Matrix.mul_one]
   have hGl : G * D.l = D.k * (D.kCoord * G * D.l) + D.ι * (D.ιCoord * G * D.l) + D.l := by
     conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul G, hlG]
     simp [Matrix.add_mul, Matrix.mul_assoc]
@@ -993,11 +1006,7 @@ private theorem core_mem_of_mul_k (g : unitaryGroupOf A) (t : GL p R)
     star (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) * A₀ *
       (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) = A₀ := by
   set G := ((g : GL n R) : Matrix n n R)
-  -- `G ι = k (kCoord G ι) + ι (ιCoord G ι)`: its coordinate along `l` vanishes.
-  have hGι : G * D.ι = D.k * (D.kCoord * G * D.ι) + D.ι * (D.ιCoord * G * D.ι) := by
-    conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul (G * D.ι),
-      ← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g t hk]
-    simp [Matrix.mul_assoc]
+  have hGι := D.mul_ι_of_mul_k g t hk
   -- `G` preserves the Gram matrix `ιᴴ A ι = A₀` of the core.
   have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
     (mem_unitaryGroupOf_iff.mp g.property) D.ι D.ι

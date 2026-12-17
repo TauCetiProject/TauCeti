@@ -33,19 +33,6 @@ theorem kCoord_mul_mul_k_of_mul_k {G : Matrix n n R} {a : Matrix p p R}
     (hk : G * D.k = D.k * a) : D.kCoord * G * D.k = a := by
   rw [Matrix.mul_assoc, hk, kCoord_mul_k_mul]
 
-/-- The core of a parabolic element has no component along the opposite frame. -/
-theorem mul_ι_of_mem_parabolic {g : unitaryGroupOf A} (hg : g ∈ D.parabolic) :
-    ((g : GL n R) : Matrix n n R) * D.ι =
-      D.k * (D.kCoord * ((g : GL n R) : Matrix n n R) * D.ι) +
-      D.ι * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) := by
-  obtain ⟨a, ha⟩ := D.mem_parabolic_iff.mp hg
-  have h := D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul
-    (((g : GL n R) : Matrix n n R) * D.ι)
-  rw [← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g a ha,
-    Matrix.mul_assoc _ D.lCoord, lCoord_mul_ι, Matrix.mul_zero, Matrix.mul_zero, add_zero,
-    ← Matrix.mul_assoc D.kCoord, ← Matrix.mul_assoc D.ιCoord] at h
-  exact h.symm
-
 /-- The two independent diagonal blocks of the parabolic, on the frame and on its orthogonal
 quotient. The remaining diagonal block is determined by the frame action. -/
 noncomputable def diagonalBlocks : D.parabolic →* Matrix p p R × Matrix n₀ n₀ R where
@@ -66,7 +53,7 @@ noncomputable def diagonalBlocks : D.parabolic →* Matrix p p R × Matrix n₀ 
       rw [Matrix.mul_assoc, hb, ← Matrix.mul_assoc, ha, Matrix.mul_assoc]
     · change D.ιCoord * (G * H) * D.ι =
         D.ιCoord * G * D.ι * (D.ιCoord * H * D.ι)
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, D.mul_ι_of_mem_parabolic h.property,
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, D.mul_ι_of_mul_k h.val b hb,
         Matrix.mul_add, ← Matrix.mul_assoc G, ha]
       simp only [Matrix.mul_assoc, Matrix.mul_add, ιCoord_mul_k_mul, zero_add, H]
 
