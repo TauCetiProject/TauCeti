@@ -101,10 +101,6 @@ private theorem integrable_inner_sq_mul_norm_sq (f : 𝓢(V, H)) (v y : V) :
   simpa [norm_position_apply_sq] using (position v y f).integrable_norm_pow_mul_norm_sq
     (μ := volume) 0
 
-/-- The pointwise inner product of two Schwartz functions is integrable. -/
-private theorem integrable_inner (f g : 𝓢(V, H)) : Integrable fun x ↦ ⟪f x, g x⟫_ℂ :=
-  (f.memLp 2 two_ne_zero volume).integrable_inner (g.memLp 2 two_ne_zero volume)
-
 /-- **Integration by parts.** `‖v‖² ∫ ‖f‖² = -2 Re ∫ ⟪X f, D f⟫`. -/
 private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
     ‖v‖ ^ 2 * ∫ x, ‖f x‖ ^ 2 =
@@ -113,9 +109,10 @@ private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
   have hf : Integrable fun x ↦ ‖v‖ ^ 2 * ‖f x‖ ^ 2 := by
     simpa using (f.integrable_norm_pow_mul_norm_sq (μ := volume) 0).const_mul (‖v‖ ^ 2)
   have hXD : Integrable fun x ↦ ⟪position v y f x, momentum v z f x⟫_ℂ :=
-    integrable_inner _ _
+    SchwartzMap.integrable_inner (μ := volume) (position v y f) (momentum v z f)
   have hu : Integrable fun x ↦ ⟪x - y, v⟫_ℝ * ‖f x‖ ^ 2 := by
-    refine (integrable_inner (position v y f) f).re.congr (.of_forall fun x ↦ ?_)
+    refine (SchwartzMap.integrable_inner (𝕜 := ℂ) (μ := volume) (position v y f) f).re.congr
+      (.of_forall fun x ↦ ?_)
     simp only [position_apply, ← Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K]
     simp [← Complex.ofReal_pow]
   have h0 := integral_fderiv_apply_eq_zero_of_integrable (v := v)
