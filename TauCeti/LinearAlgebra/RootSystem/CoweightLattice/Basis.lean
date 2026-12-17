@@ -82,7 +82,6 @@ theorem fundamentalCoweightBasis_repr (x : N) (i : b.support) :
 theorem root'_fundamentalCoweightBasis [DecidableEq ι] (i j : b.support) :
     P.root' i (b.fundamentalCoweightBasis j) = if i = j then 1 else 0 := by
   rw [← fundamentalCoweightBasis_repr, Basis.repr_self, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 omit [P.IsRootSystem] in
 /-- **A coweight lies in the coweight lattice iff every simple root takes an integer value at

@@ -537,6 +537,29 @@ theorem exists_forall_lt_abs_fst_notMem (Z : Finset (ℝ × ℝ)) :
   ⟨∑ z ∈ Z, |z.1|, fun y hy hyZ ↦ hy.not_ge (Finset.single_le_sum (f := fun z : ℝ × ℝ ↦ |z.1|)
     (a := (y.1, Int.fract y.2)) (fun _ _ ↦ abs_nonneg _) hyZ)⟩
 
+/-- The point reflection `y ↦ -y` carries the complement of the translates of the reflected set
+`Z' = {(-s, fract (-t)) | (s, t) ∈ Z}` into the complement of the translates `Z + (0, n)` of `Z`:
+the reflection maps translates of points of `Z'` to translates of points of `Z`. -/
+theorem neg_mem_setOf_fract_snd_notMem {Z : Finset (ℝ × ℝ)} {y : ℝ × ℝ}
+    (hy : y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z.image fun z ↦ (-z.1, Int.fract (-z.2))}) :
+    -y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := fun h ↦ hy <| Finset.mem_image.2
+  ⟨_, h, by
+    -- `fract (-fract (-t)) = fract (-(-t)) = fract t`.
+    have ht := Int.fract_sub_fract (0 : ℝ) (-y.2)
+    rw [zero_sub, zero_sub, neg_neg] at ht
+    simp only [Prod.fst_neg, Prod.snd_neg, neg_neg, ht]⟩
+
+/-- If maps `wₙ` converge to `v` at every point off the translates `Z + (0, n)` of a finite set
+`Z`, then eventually along any filter `l'` on `ℝ` that eventually avoids each point, such as `atTop`
+or `atBot`, they converge to `v` at `(s, 0)`. -/
+theorem eventually_tendsto_of_forall_fract_snd_notMem {X ι : Type*} [TopologicalSpace X]
+    {l : Filter ι} {w : ι → ℝ × ℝ → X} {v : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
+    (h : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :
+    ∀ᶠ s in l', Tendsto (fun n ↦ w n (s, 0)) l (𝓝 (v (s, 0))) := by
+  filter_upwards [(Finset.eventually_all Z).2 fun z _ ↦ hl' z.1] with s hs
+  exact h _ fun hz ↦ hs _ hz rfl
+
 /-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
 `z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the
 band are the points `τ z`. -/

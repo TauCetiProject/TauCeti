@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Basi
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Geometry
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
@@ -155,11 +154,6 @@ section AlgebraicallyClosed
 
 variable (k : Type u) [Field k] [IsAlgClosed k]
 
-local instance : Nontrivial kˣ := by
-  classical
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset k)
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  exact ⟨⟨Units.mk0 a ha.1, 1, fun h ↦ ha.2 (congrArg Units.val h)⟩⟩
 
 /-- Every reduced closed subgroup containing the upper-triangular group is defined by
 exactly one normalized standard block weight. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
@@ -104,6 +105,33 @@ theorem hasDerivAt_reducedSigma_zero : HasDerivAt L.reducedSigma 1 0 := by
 @[simp]
 theorem deriv_reducedSigma_zero : deriv L.reducedSigma 0 = 1 :=
   L.hasDerivAt_reducedSigma_zero.deriv
+
+/-- Reduced sigma is not identically zero. -/
+theorem reducedSigma_ne_zero : L.reducedSigma ≠ 0 := by
+  intro h
+  have h1 := L.deriv_reducedSigma_zero
+  rw [h, Pi.zero_def, deriv_const] at h1
+  exact zero_ne_one h1
+
+/-- The constant Taylor coefficient of `L.reducedSigma` at `0` is `0`. -/
+theorem constantCoeff_taylorSeries_reducedSigma :
+    PowerSeries.constantCoeff (TauCeti.taylorSeries L.reducedSigma 0) = 0 := by
+  rw [TauCeti.constantCoeff_taylorSeries, L.reducedSigma_zero]
+
+/-- The linear Taylor coefficient of `L.reducedSigma` at `0` is `1`. -/
+theorem coeff_one_taylorSeries_reducedSigma :
+    PowerSeries.coeff 1 (TauCeti.taylorSeries L.reducedSigma 0) = 1 := by
+  simp only [TauCeti.coeff_taylorSeries, Function.iterate_one, dslope_same,
+    L.deriv_reducedSigma_zero]
+
+/-- The quadratic Taylor coefficient of `L.reducedSigma ^ 2` at `0` is `1`. -/
+theorem coeff_two_taylorSeries_reducedSigma_sq :
+    PowerSeries.coeff 2 (TauCeti.taylorSeries (L.reducedSigma ^ 2) 0) = 1 := by
+  rw [TauCeti.taylorSeries_pow (L.differentiable_reducedSigma.analyticAt 0) 2, sq,
+    PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ]
+  simp only [Finset.Nat.antidiagonal_zero, Finset.sum_singleton,
+    PowerSeries.coeff_zero_eq_constantCoeff, L.constantCoeff_taylorSeries_reducedSigma,
+    L.coeff_one_taylorSeries_reducedSigma, mul_zero, zero_mul, mul_one, add_zero, zero_add]
 
 /-- The reduced sigma function depends only on the lattice. -/
 theorem reducedSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :
