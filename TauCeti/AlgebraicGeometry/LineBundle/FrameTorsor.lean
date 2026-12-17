@@ -214,9 +214,7 @@ lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
     (frameSheafObjEquiv M T ((frameSheaf M hJ).obj.map f.op e)).hom =
       pullHom (F := modulesPseudofunctor) (M₁ := 𝟙_ S.Modules) (M₂ := M) (f₁ := T'.hom)
         (f₂ := T'.hom) (frameSheafObjEquiv M T' e).hom f.left T.hom T.hom (Over.w f) (Over.w f) :=
-  (Pseudofunctor.isomSubfunctorObjEquiv_apply_hom _ _ _ _ _).trans
-    (congrArg (fun φ ↦ pullHom (F := modulesPseudofunctor) φ f.left T.hom T.hom (Over.w f)
-      (Over.w f)) (Pseudofunctor.isomSubfunctorObjEquiv_apply_hom _ _ _ _ _).symm)
+  modulesPseudofunctor.isomSubfunctorObjEquiv_map_hom _ _ f e
 
 /-- The action of `𝔾_m` on frames commutes with restriction. -/
 lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj.obj (op T'))
