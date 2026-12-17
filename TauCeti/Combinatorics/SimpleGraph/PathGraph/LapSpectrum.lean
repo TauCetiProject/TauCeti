@@ -277,6 +277,7 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
   refine ⟨connected_induce_pathGraph_setOf ?_ ?_, ?_, ?_⟩
   · intro x y z hxz _hzy hx _hy
     have : (x : ℕ) ≤ z := hxz
+    have : 2 * (x : ℕ) + 1 ≤ n := hx
     omega
   · exact ⟨⟨0, hn⟩, by dsimp only; omega⟩
   · intro x hx y hy
@@ -304,6 +305,7 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 0 < n) :
   refine ⟨connected_induce_pathGraph_setOf ?_ ?_, ?_, ?_⟩
   · intro x y z _hxz hzy _hx hy
     have : (z : ℕ) ≤ y := hzy
+    have : n ≤ 2 * (y : ℕ) + 1 := hy
     omega
   · exact ⟨⟨n - 1, by omega⟩, by dsimp only; omega⟩
   · intro x hx y hy
