@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Gauss
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
 import TauCeti.Analysis.Complex.ReImTopology
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Landen
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 
 /-!
@@ -78,22 +77,16 @@ theorem _root_.Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mu
         ((jacobiThetaFour 0 (I * s)).re ^ 2).toNNReal =
       agm ((jacobiThetaThree 0 (I * ↑(2 * s))).re ^ 2).toNNReal
         ((jacobiThetaFour 0 (I * ↑(2 * s))).re ^ 2).toNNReal := by
-  have e : 2 * (I * s) = I * ((2 * s : ℝ) : ℂ) := by push_cast; ring
-  have hA := jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq (I * s)
-  have hG := jacobiThetaThree_zero_mul_jacobiThetaFour_zero (I * s)
-  rw [e, ← Real.ofReal_re_jacobiThetaThree_zero_I_mul s,
-    ← Real.ofReal_re_jacobiThetaFour_zero_I_mul s,
-    ← Real.ofReal_re_jacobiThetaThree_zero_I_mul (2 * s)] at hA
-  rw [e, ← Real.ofReal_re_jacobiThetaThree_zero_I_mul s,
-    ← Real.ofReal_re_jacobiThetaFour_zero_I_mul s,
-    ← Real.ofReal_re_jacobiThetaFour_zero_I_mul (2 * s)] at hG
-  norm_cast at hA hG
   rw [NNReal.agm_eq_agm_gm_am, NNReal.agm_comm]
   congr 1 <;> apply NNReal.eq
   · simp only [NNReal.coe_div, NNReal.coe_add, NNReal.coe_ofNat,
       _root_.Real.coe_toNNReal _ (sq_nonneg _)]
-    linarith
-  · simp [_root_.Real.coe_toNNReal _ (sq_nonneg _), ← mul_pow, hG, _root_.Real.sqrt_sq_eq_abs]
+    exact (div_eq_iff (by norm_num : (2 : ℝ) ≠ 0)).2
+      ((Real.jacobiThetaThree_zero_I_mul_re_sq_add_jacobiThetaFour_zero_I_mul_re_sq s).trans
+        (mul_comm _ _))
+  · simp [_root_.Real.coe_toNNReal _ (sq_nonneg _), ← mul_pow,
+      Real.jacobiThetaThree_zero_I_mul_re_mul_jacobiThetaFour_zero_I_mul_re,
+      _root_.Real.sqrt_sq_eq_abs]
 
 /-- **The AGM of the theta constants**: `M(θ₃²(0|it), θ₄²(0|it)) = 1` for `t > 0`. One AGM
 step maps the pair at `it` to the pair at `2it`, and both theta constants tend to `1` as
@@ -151,13 +144,9 @@ theorem legendreK_thetaModulus_I_mul_re {t : ℝ} (ht : 0 < t) :
 `exp(-π K(k′)/K(k))`. -/
 theorem legendreK_thetaComplModulus_div_legendreK_thetaModulus {t : ℝ} (ht : 0 < t) :
     legendreK (thetaComplModulus (I * t)).re / legendreK (thetaModulus (I * t)).re = t := by
-  have h := Real.jacobiThetaThree_zero_I_mul_inv_sq t
-  rw [← Real.ofReal_re_jacobiThetaThree_zero_I_mul t⁻¹,
-    ← Real.ofReal_re_jacobiThetaThree_zero_I_mul t] at h
-  norm_cast at h
   have ha₁ := one_le_jacobiThetaThree_zero_I_mul_re ht
   rw [← Real.thetaModulus_I_mul_inv, legendreK_thetaModulus_I_mul_re (inv_pos.2 ht),
-    legendreK_thetaModulus_I_mul_re ht, h]
+    legendreK_thetaModulus_I_mul_re ht, Real.jacobiThetaThree_zero_I_mul_inv_re_sq]
   field_simp
 
 /-- **Jacobi's formula** `K(k) = (π/2) θ₃²(0|it)` and `K(k′) = t K(k)` for `t > 0`, with

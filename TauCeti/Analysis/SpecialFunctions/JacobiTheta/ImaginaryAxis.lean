@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Landen
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
@@ -128,8 +129,37 @@ theorem _root_.Real.jacobiThetaThree_zero_I_mul_inv_sq (t : ℝ) :
     jacobiThetaThree 0 (I * ↑t⁻¹) ^ 2 = t * jacobiThetaThree 0 (I * t) ^ 2 := by
   rw [← Real.neg_one_div_I_mul, jacobiThetaThree_zero_neg_inv, mul_pow, one_div,
     cpow_ofNat_inv_pow]
-  ring_nf
-  simp
+  simp [← mul_assoc, I_mul_I]
+
+/-- Inversion of the square of the real part of θ₃ on the imaginary axis. -/
+theorem _root_.Real.jacobiThetaThree_zero_I_mul_inv_re_sq (t : ℝ) :
+    (jacobiThetaThree 0 (I * ↑t⁻¹)).re ^ 2 = t * (jacobiThetaThree 0 (I * t)).re ^ 2 := by
+  apply ofReal_injective
+  simp only [ofReal_pow, ofReal_mul, Real.ofReal_re_jacobiThetaThree_zero_I_mul,
+    Real.jacobiThetaThree_zero_I_mul_inv_sq]
+
+/-- Duplication of θ₃ on the imaginary axis in terms of real parts. -/
+theorem _root_.Real.jacobiThetaThree_zero_I_mul_re_sq_add_jacobiThetaFour_zero_I_mul_re_sq
+    (t : ℝ) :
+    (jacobiThetaThree 0 (I * t)).re ^ 2 + (jacobiThetaFour 0 (I * t)).re ^ 2 =
+      2 * (jacobiThetaThree 0 (I * ↑(2 * t))).re ^ 2 := by
+  apply ofReal_injective
+  rw [ofReal_add, ofReal_pow, ofReal_pow, ofReal_mul, ofReal_ofNat, ofReal_pow,
+    Real.ofReal_re_jacobiThetaThree_zero_I_mul, Real.ofReal_re_jacobiThetaFour_zero_I_mul,
+    Real.ofReal_re_jacobiThetaThree_zero_I_mul,
+    jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq,
+    ofReal_mul, ofReal_ofNat, mul_left_comm (2 : ℂ) I]
+
+/-- Duplication of θ₄ on the imaginary axis in terms of real parts. -/
+theorem _root_.Real.jacobiThetaThree_zero_I_mul_re_mul_jacobiThetaFour_zero_I_mul_re
+    (t : ℝ) :
+    (jacobiThetaThree 0 (I * t)).re * (jacobiThetaFour 0 (I * t)).re =
+      (jacobiThetaFour 0 (I * ↑(2 * t))).re ^ 2 := by
+  apply ofReal_injective
+  rw [ofReal_mul, ofReal_pow, Real.ofReal_re_jacobiThetaThree_zero_I_mul,
+    Real.ofReal_re_jacobiThetaFour_zero_I_mul, Real.ofReal_re_jacobiThetaFour_zero_I_mul,
+    jacobiThetaThree_zero_mul_jacobiThetaFour_zero, ofReal_mul, ofReal_ofNat,
+    mul_left_comm (2 : ℂ) I]
 
 /-- The complementary modulus on the imaginary axis as a quotient of real theta constants:
 `k′(it) = θ₄²(0|it)/θ₃²(0|it)`. -/
