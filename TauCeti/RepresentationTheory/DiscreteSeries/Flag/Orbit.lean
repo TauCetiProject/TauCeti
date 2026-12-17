@@ -135,8 +135,10 @@ theorem exists_eq_mul_of_mem_openFlagOrbit (ho : o.Injective) {y : Matrix n n �
     exact blockTriangular_diagonal _
   refine ⟨g * v⁻¹, mul_mem hg (inv_mem hv_G), v * b, mul_mem hv_B hb, fun i ↦ ?_, by
     simp [mul_assoc]⟩
-  rw [Units.val_mul, (mem_blockTriangularGroup_iff.1 hv_B).mul_apply_self
-    (mem_blockTriangularGroup_iff.1 hb) ho, hv, diagonal_apply_eq]
+  have hdiag := congrFun ((mem_blockTriangularGroup_iff.1 hv_B).diag_mul ho
+    (mem_blockTriangularGroup_iff.1 hb)) i
+  simp only [Pi.mul_apply, diag_apply] at hdiag
+  rw [Units.val_mul, hdiag, hv, diagonal_apply_eq]
   simp [t, hb0]
 
 /-- **A chart for the factorisation `x = g * b` at `1`.** There is a map `ψ` with `ψ 1 = 0` and
@@ -254,8 +256,10 @@ theorem hasFDerivAt_unitaryFactor (ho : o.Injective) {Φ B : Matrix n n ℂ → 
     rw [h_factor y hy] at chart_y
     filter_upwards [chart_y, openFlagOrbit_mem_nhds hy] with x ⟨b, hb, hb_pos, x_eq⟩ hx_mem
     have h_pos_prod (i : n) : 0 < ((b * B y : GL n ℂ) : Matrix n n ℂ) i i := by
-      rw [Units.val_mul, (mem_blockTriangularGroup_iff.1 hb).mul_apply_self
-        (mem_blockTriangularGroup_iff.1 (hB y hy)) ho]
+      have hdiag := congrFun ((mem_blockTriangularGroup_iff.1 hb).diag_mul ho
+        (mem_blockTriangularGroup_iff.1 (hB y hy))) i
+      simp only [Pi.mul_apply, diag_apply] at hdiag
+      rw [Units.val_mul, hdiag]
       exact mul_pos (hb_pos i) (h_pos y hy i)
     -- `Fock.unitaryGroup ε` is `unitaryGroupOf (diagonal w)` for the signs `w` of `ε`.
     have h_mem {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε) :
