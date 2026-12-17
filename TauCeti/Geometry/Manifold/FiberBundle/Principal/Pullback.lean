@@ -260,6 +260,7 @@ theorem pullbackDiffeomorphOfEquivariant_id :
   -- Expose both composites as applications so the comparison equations can match.
   change idDiffeomorph (n := n) (F := G) (E := Q) IB IG _ =
     diffeomorphOfEquivariant G e he hf _
+  simp only [Equiv.toFun_as_coe, Diffeomorph.coe_toEquiv]
   -- The smooth and continuous identities give definitionally equal pullback fibres.
   erw [pullbackDiffeomorphOfEquivariant_apply, idDiffeomorph_homeomorph,
     idDiffeomorph_homeomorph, diffeomorphOfEquivariant_apply]
@@ -292,6 +293,7 @@ theorem pullbackDiffeomorphOfEquivariant_comp (g : C^n⟮IB'', B''; IB', B'⟯) 
   change compDiffeomorph (n := n) (F := G) (E := Q) IB'' IG fC gC _ =
     pullbackDiffeomorphOfEquivariant (P := (f : B' → B) *ᵖ P)
       (Q := (f : B' → B) *ᵖ Q) (IG := IG) (fun b ↦ e (f b)) _ g _ _
+  simp only [Equiv.toFun_as_coe, Diffeomorph.coe_toEquiv]
   -- Smooth and continuous composition give definitionally equal pullback fibres.
   erw [pullbackDiffeomorphOfEquivariant_apply, compDiffeomorph_homeomorph,
     compDiffeomorph_homeomorph, pullbackDiffeomorphOfEquivariant_apply]

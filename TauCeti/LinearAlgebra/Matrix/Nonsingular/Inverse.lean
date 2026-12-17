@@ -43,9 +43,11 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 (`Matrix.mul_map_nonsing_inv_mul`).
 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
-(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`). If `G` is invertible,
-`S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
-(`Matrix.commute_inv_mul_of_mul_mul_eq`).
+(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`); for invertible `A`,
+`A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z)` (`Matrix.mulVec_sub_nonsing_inv_mulVec`).
+
+If `G` is invertible, `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then
+`G⁻¹ * A` commutes with `S` (`Matrix.commute_inv_mul_of_mul_mul_eq`).
 
 For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
 (`Matrix.inv_mul_eq_one_sub_inv_mul`). If `Q = P + d • N` with `P` and `Q` invertible and
@@ -254,6 +256,12 @@ theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
+
+/-- For invertible `A`, multiplying the error `z - A⁻¹ *ᵥ b` by `A` gives minus the residual
+`b - A *ᵥ z`. -/
+theorem mulVec_sub_nonsing_inv_mulVec {A : Matrix n n R} (hA : IsUnit A) (z b : n → R) :
+    A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z) := by
+  rw [mulVec_sub, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), neg_sub]
 
 /-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
 theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :

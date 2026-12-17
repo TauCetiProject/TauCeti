@@ -340,6 +340,21 @@ theorem pullbackTensorIso_inv_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C
     (pullbackTensorIso f L K).inv.app x = 𝟙 _ := by
   rfl
 
+/-- The pullback `f^* L ⊗ f^* K ⟶ f^* P` of a pairing `μ : L ⊗ K ⟶ P` along `f`, through the
+identification `f^* L ⊗ f^* K ≅ f^* (L ⊗ K)`. -/
+def pullbackPairing {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L K P : LocalCoefficientSystem.{w, v₂, w} S Y} (μ : L ⊗ K ⟶ P) :
+    (pullback f).obj L ⊗ (pullback f).obj K ⟶ (pullback f).obj P :=
+  (pullbackTensorIso f L K).inv ≫ (pullback f).map μ
+
+/-- The pulled-back pairing is the pairing at the image point. -/
+@[simp]
+theorem pullbackPairing_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L K P : LocalCoefficientSystem.{w, v₂, w} S Y} (μ : L ⊗ K ⟶ P) (x : FundamentalGroupoid X) :
+    (pullbackPairing f μ).app x = μ.app ((FundamentalGroupoid.map f).obj x) := by
+  rw [pullbackPairing, NatTrans.comp_app, pullbackTensorIso_inv_app, pullback_map_app]
+  exact Category.id_comp _
+
 /-- The tensor product of the constant system `M` with the pullback of `K` along `f` is the
 pullback of the tensor product of the constant system `M` with `K`. -/
 def pullbackConstantTensorIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))

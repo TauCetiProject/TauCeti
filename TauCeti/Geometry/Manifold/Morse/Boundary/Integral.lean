@@ -37,11 +37,9 @@ with coefficients in `ZMod 2` is the mod-two Morse boundary, whatever the orient
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_eq_morseBoundary`), so that the
 integral boundary reduces modulo two to the mod-two boundary.
 
-The definitions take no Morse–Smale hypothesis, so that they make sense for every adapted
-pseudo-gradient, but they are the signed counts of trajectories only when `X` is Morse–Smale.
-Otherwise `signedTrajectoryCount` is a junk value: a trajectory along which the stable and
-unstable manifolds are not transverse contributes `0`, and the count is `0` when infinitely many
-trajectories contribute.
+The definitions and the signed-sum formulas hold for any adapted pseudo-gradient. A trajectory
+with a nonbijective comparison contributes `0`, and `finsum` returns `0` on infinite support.
+For Morse–Smale data the coefficient counts finitely many trajectories with signs in `{±1}`.
 
 Reversing the orientations at the critical points of a set `S` (`TauCeti.MorseOrientation.reverse`)
 conjugates the boundary by the involution of the chains that negates the coefficients of the
@@ -73,6 +71,10 @@ the mod-two statement is
 * `TauCeti.IsAdaptedPseudoGradient.nonempty_morseOrientation`: orientation data exist.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_finsum_mem`: the boundary
   coefficient as a sum of trajectory signs over the trajectory slice.
+* `TauCeti.IsAdaptedPseudoGradient.map_finsum_trajectorySign_smul`: an additive map commutes
+  with a signed sum if the images of the unsigned terms vanish together. In particular one
+  can evaluate a signed sum of linear equivalences pointwise or sum a constant family by
+  multiplying by the signed boundary coefficient.
 * `TauCeti.IsAdaptedPseudoGradient.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero`:
   the boundary lowers the index by one.
 * `TauCeti.IsAdaptedPseudoGradient.value_lt_of_signedMorseBoundaryCoeff_ne_zero`: the boundary
@@ -209,8 +211,7 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
 /-- The coefficient of the critical point `q` in the integral Morse boundary of the critical point
 `p`: `TauCeti.IsAdaptedPseudoGradient.signedTrajectoryCount` when `ind p = ind q + 1`, and `0`
 otherwise. When `X` is Morse–Smale, this is the number of trajectories from `p` to `q` counted
-with their signs; otherwise it is a junk value (for instance `0` if infinitely many trajectories
-have a nonzero sign). -/
+with their signs. In general, it is `0` if infinitely many trajectories have a nonzero sign. -/
 noncomputable def signedMorseBoundaryCoeff (p q : criticalPoints 𝓘(ℝ, E) f) : ℤ :=
   if hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 then
     hX.signedTrajectoryCount (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq
@@ -315,6 +316,71 @@ theorem signedMorseBoundaryCoeff_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f
       simp [hp, hq, MorseOrientation.reverse_chart]
   · simp [hpq]
 
+/-! ### Signed sums on a trajectory slice -/
+
+/-- Applying an additive map commutes with a signed sum when the images of the unsigned terms
+vanish together. If the summand has infinite support and one image is nonzero, every nonzero
+sign gives a nonzero image, so the image sum also has infinite support. -/
+theorem map_finsum_trajectorySign_smul {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    {A B G : Type*} [AddCommGroup A] [AddCommGroup B] [FunLike G A B] [AddMonoidHomClass G A B]
+    (g : G) (v : hX.morseTrajectorySlice p q → A) (w : hX.morseTrajectorySlice p q → B)
+    (hg : ∀ y, g (v y) = w y) (hw : ∀ y z, w y = 0 → w z = 0) :
+    g (∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y • v y) =
+      ∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          w y := by
+  let σ (y : hX.morseTrajectorySlice p q) :=
+    hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y
+  by_cases h : (Function.support fun y ↦ σ y • v y).Finite
+  · rw [map_finsum g h]
+    exact finsum_congr fun y ↦ by rw [map_zsmul, hg]
+  rw [finsum_of_infinite_support h, map_zero]
+  by_cases hz : ∀ y, w y = 0
+  · exact (finsum_eq_zero_of_forall_eq_zero fun y ↦ by rw [hz, smul_zero]).symm
+  refine (finsum_of_infinite_support (Set.Infinite.mono ?_ h)).symm
+  intro y hy
+  have hb : Function.Bijective (hX.trajectoryComparison (𝔬.chart p) (𝔬.chart q) y) := by
+    by_contra hn
+    exact hy (by simp [σ, trajectorySign_of_not_bijective hn])
+  have hu : IsUnit (σ y) :=
+    Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one_of_bijective hb)
+  exact fun hzero ↦ hz fun z ↦ hw y z (hu.smul_eq_zero.mp hzero)
+
+/-- Evaluation commutes with the signed sum of linear equivalences, even on an infinite
+trajectory slice. This applies to transport along trajectories in either direction. -/
+theorem finsum_trajectorySign_smul_apply {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    {S : Type*} [Semiring S] {A B : Type*} [AddCommGroup A] [Module S A]
+    [AddCommGroup B] [Module S B] (T : hX.morseTrajectorySlice p q → A ≃ₗ[S] B) (a : A) :
+    (∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          (T y).toLinearMap) a =
+      ∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          T y a :=
+  map_finsum_trajectorySign_smul (𝔬 := 𝔬) hpq (LinearMap.applyₗ' ℤ a)
+    (fun y ↦ (T y).toLinearMap) (fun y ↦ T y a) (fun _ ↦ rfl)
+    fun y z hy ↦ (T z).map_eq_zero_iff.mpr ((T y).map_eq_zero_iff.mp hy)
+
+/-- The signed sum of a constant family is the action of `signedMorseBoundaryCoeff`. -/
+theorem finsum_trajectorySign_smul_const {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    {A : Type*} [AddCommGroup A] (a : A) :
+    ∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y • a =
+      hX.signedMorseBoundaryCoeff 𝔬 p q • a := by
+  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
+    ← finsum_set_coe_eq_finsum_mem]
+  have h := map_finsum_trajectorySign_smul (hX := hX) (𝔬 := 𝔬) hpq
+    ((smulAddHom ℤ A).flip a) (fun _ ↦ (1 : ℤ)) (fun _ ↦ a)
+    (fun _ ↦ one_smul ℤ a) (fun _ _ ha ↦ ha)
+  simp only [zsmul_eq_mul, mul_one] at h
+  exact h.symm
+
+/-! ### The signed boundary -/
+
 section Boundary
 
 variable (hX 𝔬) in
@@ -322,7 +388,7 @@ variable (hX 𝔬) in
 module on the critical points of `f` sending a critical point `p` to the sum of the critical points
 `q` with `ind q = ind p - 1`, each weighted by `signedMorseBoundaryCoeff`. When `X` is
 Morse–Smale, that weight is the number of trajectories from `p` to `q` counted with their signs,
-and for `R = ℤ` this is the integral Morse boundary; otherwise it is built from junk values. -/
+and for `R = ℤ` this is the integral Morse boundary. -/
 noncomputable def signedMorseBoundary (hf : IsMorse 𝓘(ℝ, E) f) (R : Type*) [Ring R] :
     (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] (criticalPoints 𝓘(ℝ, E) f →₀ R) :=
   haveI := hf.finite_criticalPoints.to_subtype
@@ -371,7 +437,7 @@ theorem signedMorseBoundary_single_eq_zero_of_morseIndex_eq_zero {p : criticalPo
     hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p a) = 0 := by
   ext q
   rw [signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
-    (by omega), Int.cast_zero, mul_zero, Finsupp.coe_zero, Pi.zero_apply]
+    (by omega), Int.cast_zero, mul_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- **Change of coefficients.** An additive map `g : R → R'`, for instance a ring homomorphism,
 applied to the coefficients of the chains, intertwines the Morse boundaries with coefficients in `R`
@@ -407,7 +473,7 @@ theorem signedMorseBoundary_comp_signEquiv :
           hX.signedMorseBoundary 𝔬 hf R) := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
-    Finsupp.signEquiv_single, Finsupp.coe_neg, Pi.neg_apply, Finsupp.signEquiv_apply,
+    Finsupp.signEquiv_single, FunLike.coe_neg, Pi.neg_apply, Finsupp.signEquiv_apply,
     signedMorseBoundary_single_apply]
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
   · simp [hpq, pow_succ, mul_assoc]
