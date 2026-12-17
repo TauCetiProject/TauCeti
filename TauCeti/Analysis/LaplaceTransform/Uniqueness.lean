@@ -28,12 +28,13 @@ The substitution `x = e^{-bt}` turns the values of the transform into the moment
 
 * `TauCeti.ae_eq_zero_of_forall_integral_exp_smul_eq_zero`: an integrable function `h` with
   `∫ e^{-nbt} h(t) dμ(t) = 0` for every `n : ℕ` vanishes almost everywhere.
-* `TauCeti.HasLaplace.ae_eq_of_natCast`: **Lerch's theorem** for `TauCeti.HasLaplace`.
+* `TauCeti.ae_eq_of_forall_hasLaplace_add_natCast_mul`: **Lerch's theorem** for
+  `TauCeti.HasLaplace`.
 * `TauCeti.ae_eq_of_integral_exp_mul_eq`: Lerch's theorem for complex-valued functions, in terms of
   the integrals `∫₀^∞ e^{-(σ+nb)t} f(t) dt`.
-* `TauCeti.HasLaplace.ae_eq_of_eventually`, `TauCeti.HasLaplace.eqOn_Ioi_of_eventually`: functions
-  whose transforms agree at all large real points are equal almost everywhere on `(0, ∞)`, and
-  everywhere on `(0, ∞)` if they are continuous there.
+* `TauCeti.ae_eq_of_eventually_hasLaplace`, `TauCeti.eqOn_Ioi_of_eventually_hasLaplace`: functions
+  whose transforms agree at all large real points are equal almost everywhere for `μ`.
+  With Lebesgue measure on `(0, ∞)`, continuity there gives equality everywhere on that interval.
 
 ## References
 
@@ -73,9 +74,7 @@ private theorem ae_eq_zero_of_forall_integral_exp_mul_eq_zero {μ : Measure ℝ}
     refine (hh.bdd_mul (f := fun t ↦ Real.exp (1 * |Real.exp (-(b * t))|)) (c := Real.exp 1)
       (by fun_prop) ?_).congr (.of_forall fun t ↦ ?_)
     · filter_upwards [hμ] with t ht
-      rw [Real.norm_eq_abs, Real.abs_exp, one_mul, Real.abs_exp, Real.exp_le_exp,
-        Real.exp_le_one_iff, neg_nonpos]
-      positivity
+      simpa [Real.norm_eq_abs, Real.abs_exp] using mul_nonneg hb.le ht
     · simp only [Function.comp_apply, hinv]
   · rw [he.integral_map, ← hz n]
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
@@ -95,17 +94,18 @@ theorem ae_eq_zero_of_forall_integral_exp_smul_eq_zero {E : Type*} [NormedAddCom
   have hi : Integrable (fun t ↦ Real.exp (-(n * b * t)) • h t) μ := by
     refine hh.bdd_smul (C := 1) (φ := fun t ↦ Real.exp (-(n * b * t))) (by fun_prop) ?_
     filter_upwards [hμ] with t ht
-    rw [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_one_iff, neg_nonpos]
-    positivity
+    simpa [Real.norm_eq_abs, Real.abs_exp] using
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg n) hb.le) ht
   simpa only [map_smul, smul_eq_mul, hz n, map_zero] using ℓ.integral_comp_comm hi
 
 /-- **Lerch's uniqueness theorem.** Let `μ` be a measure on `ℝ` carried by `[0, ∞)`, let `f` and
 `g` take values in a complex Banach space, and let `s` be complex and `b > 0` real. If `f` and `g`
 have the same Laplace transform with respect to `μ` at each of the points `s + n b`, `n : ℕ`, then
 `f = g` almost everywhere. -/
-theorem HasLaplace.ae_eq_of_natCast {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {μ : Measure ℝ} (hμ : ∀ᵐ t ∂μ, 0 ≤ t) {f g : ℝ → E} {s : ℂ} {b : ℝ}
-    (hb : 0 < b) {z : ℕ → E} (hf : ∀ n : ℕ, HasLaplace f (s + n * b) (z n) μ)
+theorem ae_eq_of_forall_hasLaplace_add_natCast_mul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {μ : Measure ℝ} (hμ : ∀ᵐ t ∂μ, 0 ≤ t)
+    {f g : ℝ → E} {s : ℂ} {b : ℝ} (hb : 0 < b) {z : ℕ → E}
+    (hf : ∀ n : ℕ, HasLaplace f (s + n * b) (z n) μ)
     (hg : ∀ n : ℕ, HasLaplace g (s + n * b) (z n) μ) : f =ᵐ[μ] g := by
   have hd (n : ℕ) : HasLaplace (f - g) (s + n * b) 0 μ := by
     simpa only [sub_self] using (hf n).sub (hg n)
@@ -135,30 +135,33 @@ theorem ae_eq_of_integral_exp_mul_eq {f g : ℝ → ℂ} {σ b : ℝ} (hb : 0 < 
     have h0 : IntegrableOn (fun t : ℝ ↦ cexp (-(σ : ℂ) * t) • u t) (Ioi 0) := by
       simpa only [← Complex.coe_smul, ofReal_exp, ofReal_mul, ofReal_neg] using hu
     refine .intro (h0.hasLaplace.integrableOn_of_re_le ?_) ?_
-    · simpa using by positivity
+    · simp only [add_re, ofReal_re, mul_re, natCast_re, natCast_im, zero_mul, sub_zero]
+      exact le_add_of_nonneg_right (by positivity)
     · simp only [smul_eq_mul, neg_mul, ofReal_add, ofReal_mul, ofReal_natCast]
-  refine HasLaplace.ae_eq_of_natCast ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦ ht.le)
-    hb (key hf) fun n ↦ ?_
+  refine ae_eq_of_forall_hasLaplace_add_natCast_mul
+    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦ ht.le) hb (key hf) fun n ↦ ?_
   rw [h n]
   exact key hg n
 
-/-- Functions on `(0, ∞)` whose Laplace transforms agree at all large real points, in particular
-those whose transforms agree on a right half-plane, are equal almost everywhere on `(0, ∞)`. -/
-theorem HasLaplace.ae_eq_of_eventually {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {f g : ℝ → E} {F : ℝ → E} (hf : ∀ᶠ s : ℝ in atTop, HasLaplace f s (F s))
-    (hg : ∀ᶠ s : ℝ in atTop, HasLaplace g s (F s)) : f =ᵐ[volume.restrict (Ioi 0)] g := by
+/-- For a measure `μ` carried by `[0, ∞)`, functions whose Laplace transforms agree at all
+large real points, in particular on a right half-plane, are equal `μ`-almost everywhere. -/
+theorem ae_eq_of_eventually_hasLaplace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {μ : Measure ℝ} (hμ : ∀ᵐ t ∂μ, 0 ≤ t) {f g : ℝ → E} {F : ℝ → E}
+    (hf : ∀ᶠ s : ℝ in atTop, HasLaplace f s (F s) μ)
+    (hg : ∀ᶠ s : ℝ in atTop, HasLaplace g s (F s) μ) : f =ᵐ[μ] g := by
   obtain ⟨σ, hσ⟩ := eventually_atTop.mp (hf.and hg)
   have key (n : ℕ) := hσ (σ + n * (1 : ℝ)) (le_add_of_nonneg_right (by positivity))
-  exact HasLaplace.ae_eq_of_natCast (s := σ)
-    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦ ht.le) one_pos
+  exact ae_eq_of_forall_hasLaplace_add_natCast_mul (s := σ) hμ one_pos
     (fun n ↦ by simpa using (key n).1) fun n ↦ by simpa using (key n).2
 
 /-- Functions continuous on `(0, ∞)` whose Laplace transforms agree at all large real points are
 equal on `(0, ∞)`. -/
-theorem HasLaplace.eqOn_Ioi_of_eventually {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+theorem eqOn_Ioi_of_eventually_hasLaplace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {f g : ℝ → E} {F : ℝ → E} (hfc : ContinuousOn f (Ioi 0))
     (hgc : ContinuousOn g (Ioi 0)) (hf : ∀ᶠ s : ℝ in atTop, HasLaplace f s (F s))
     (hg : ∀ᶠ s : ℝ in atTop, HasLaplace g s (F s)) : EqOn f g (Ioi 0) :=
-  Measure.eqOn_open_of_ae_eq (HasLaplace.ae_eq_of_eventually hf hg) isOpen_Ioi hfc hgc
+  Measure.eqOn_open_of_ae_eq
+    (ae_eq_of_eventually_hasLaplace ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦ ht.le)
+      hf hg) isOpen_Ioi hfc hgc
 
 end TauCeti
