@@ -247,6 +247,12 @@ theorem pathTreePrependEmbedding_apply (w : G.neighborSet u)
       ⟨w, G.neighborSet_subset_compl u w.property⟩ v) :
     G.pathTreePrependEmbedding u w p = ⟨p.1.val, G.pathTreePrepend u w p.2⟩ := (rfl)
 
+/-- The root of the path tree lies in no branch: its second vertex is `u` itself, not a
+neighbour `w` of `u`. -/
+theorem pathTreeRoot_notMem_setOf_snd_eq (w : G.neighborSet u) :
+    G.pathTreeRoot u ∉ {p : Σ v, G.Path u v | p.2.val.snd = w.val} := fun h ↦
+  ((G.mem_neighborSet u w).1 w.property).ne ((G.snd_pathTreeRoot u).symm.trans h)
+
 /-- The branch of the path tree at a neighbour `w` of `u`, the image of the path tree of
 `G - u` at `w`, consists of the paths whose second vertex is `w`. -/
 theorem range_pathTreePrependEmbedding (w : G.neighborSet u) :
@@ -260,7 +266,7 @@ theorem range_pathTreePrependEmbedding (w : G.neighborSet u) :
     rw [Set.mem_ofPred_eq] at hp
     have hne : p ≠ G.pathTreeRoot u := by
       rintro rfl
-      exact ((G.mem_neighborSet u w).1 w.property).ne ((G.snd_pathTreeRoot u).symm.trans hp)
+      exact G.pathTreeRoot_notMem_setOf_snd_eq u w hp
     obtain ⟨⟨w', q⟩, hq⟩ := (G.pathTreeRootDeletionIso u).surjective ⟨p, hne⟩
     have hw : w' = w := by
       apply Subtype.ext

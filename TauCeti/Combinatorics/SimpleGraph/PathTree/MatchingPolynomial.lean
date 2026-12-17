@@ -88,8 +88,7 @@ private theorem exists_matchingPolynomial_induce_pathTree_eq_mul [Finite V]
   -- The branch `S` of `w` and the union `C` of the other branches.
   set S : Set (Σ v, G.Path u v) := {p | p.2.val.snd = w.val}
   set C : Set (Σ v, G.Path u v) := {r}ᶜ \ S
-  have hrS : r ∉ S := fun h ↦
-    ((G.mem_neighborSet u w).1 w.property).ne ((G.snd_pathTreeRoot u).symm.trans h)
+  have hrS : r ∉ S := G.pathTreeRoot_notMem_setOf_snd_eq u w
   have hSr : S ⊆ {r}ᶜ := fun q hq h ↦ hrS (Set.mem_singleton_iff.1 h ▸ hq)
   have hpS : p ∈ S := (G.range_pathTreePrependEmbedding u w).subset (Set.mem_range_self _)
   -- No edge joins the branch of `w` to another branch.
@@ -120,7 +119,8 @@ than `u` and `w`: deleting `w` from `G - u` is deleting both `u` and `w` from `G
 private theorem image_val_compl_singleton (w : G.neighborSet u) :
     Subtype.val '' ({⟨w, G.neighborSet_subset_compl u w.property⟩}ᶜ : Set ({u}ᶜ : Set V)) =
       ({u, w.val}ᶜ : Set V) := by
-  rw [Set.image_val_compl, Set.image_singleton, Set.insert_eq, Set.compl_union, Set.sdiff_eq]
+  ext x
+  simp [Set.image_val_compl]
 
 /-- **Godsil's identity.** For a graph `G` on a finite vertex type, a vertex `u` and the path
 tree `T` of `G` at `u`, `μ(G - u) μ(T) = μ(G) μ(T - u)`, where `T - u` deletes the root of `T`.
@@ -138,24 +138,18 @@ theorem matchingPolynomial_induce_mul_pathTree [Finite V] :
     have : 0 < Nat.card V := Nat.card_pos_iff.2 ⟨⟨u⟩, inferInstance⟩
     omega
   -- The neighbours of the root of the path tree are the one-edge paths `uw`.
-  have hroot (p : (G.pathTree u).neighborSet (G.pathTreeRoot u)) :
-      ∃ h : G.Adj u p.val.1, p.val.2.val = Walk.cons h Walk.nil :=
-    pathTree_adj_root.1 p.property
-  let e : (G.pathTree u).neighborSet (G.pathTreeRoot u) ≃ G.neighborSet u :=
-    Equiv.ofBijective (fun p ↦ ⟨p.val.1, (hroot p).1⟩)
-      ⟨fun p q h ↦ G.pathTree_neighbor_end_injective u _ (congrArg Subtype.val h), fun w ↦ by
-        have h : G.Adj u w := (G.mem_neighborSet u w).1 w.property
-        have hpath : (Walk.cons h Walk.nil).IsPath := by simp [h.ne]
-        exact ⟨⟨⟨w, ⟨_, hpath⟩⟩, pathTree_adj_root.2 ⟨h, rfl⟩⟩, rfl⟩⟩
+  let e := G.pathTreeRootNeighborSetEquiv u
   have hterm (p : (G.pathTree u).neighborSet (G.pathTreeRoot u)) :
       (G.induce ({u}ᶜ : Set V)).matchingPolynomial *
         ((G.pathTree u).induce {G.pathTreeRoot u, p.val}ᶜ).matchingPolynomial =
       (G.induce ({u, (e p).val}ᶜ : Set V)).matchingPolynomial *
         ((G.pathTree u).induce {G.pathTreeRoot u}ᶜ).matchingPolynomial := by
-    obtain ⟨h, hp⟩ := hroot p
+    obtain ⟨h, hp⟩ := pathTree_adj_root.1 p.property
+    have he : e p = ⟨p.val.1, h⟩ := Subtype.ext (G.pathTreeRootNeighborSetEquiv_apply_coe u p)
     have hφ : G.pathTreePrependEmbedding u (e p)
-        ((G.induce ({u}ᶜ : Set V)).pathTreeRoot _) = p.val :=
-      G.pathTreePrependEmbedding_pathTreeRoot u h hp
+        ((G.induce ({u}ᶜ : Set V)).pathTreeRoot _) = p.val := by
+      rw [he]
+      exact G.pathTreePrependEmbedding_pathTreeRoot u h hp
     obtain ⟨c, hc, hc'⟩ := G.exists_matchingPolynomial_induce_pathTree_eq_mul u (e p)
     rw [hφ] at hc'
     rw [hc, hc', ← G.image_val_compl_singleton u (e p), ← matchingPolynomial_induce_induce]

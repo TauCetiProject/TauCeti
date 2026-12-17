@@ -171,6 +171,24 @@ theorem pathTree_neighbor_end_injective (G : SimpleGraph V) (u : V) (p : Σ v, G
   · exact (Walk.IsPath.end_ne_of_concat_eq (her.symm ▸ r.val.2.property) heq he.symm).elim
   · exact Path.sigma_eq_of_concat_eq q.val.2 r.val.2 (heq.trans her.symm)
 
+/-- The neighbours of the root of the path tree, the one-edge paths `uw`, correspond to the
+neighbours `w` of `u` in `G` by taking endpoints. -/
+def pathTreeRootNeighborSetEquiv (G : SimpleGraph V) (u : V) :
+    (G.pathTree u).neighborSet (G.pathTreeRoot u) ≃ G.neighborSet u where
+  toFun p := ⟨p.val.1, (pathTree_adj_root.1 p.property).1⟩
+  invFun w := ⟨⟨w, ⟨_, (Walk.cons_isPath_iff _ _).2
+      ⟨Walk.IsPath.nil, by simpa using ((G.mem_neighborSet u w).1 w.property).ne⟩⟩⟩,
+    pathTree_adj_root.2 ⟨(G.mem_neighborSet u w).1 w.property, rfl⟩⟩
+  left_inv p := G.pathTree_neighbor_end_injective u _ rfl
+  right_inv _ := rfl
+
+/-- The correspondence between the root's neighbours and the neighbours of `u` takes the
+endpoint of a one-edge path. -/
+@[simp]
+theorem pathTreeRootNeighborSetEquiv_apply_coe (G : SimpleGraph V) (u : V)
+    (p : (G.pathTree u).neighborSet (G.pathTreeRoot u)) :
+    (G.pathTreeRootNeighborSetEquiv u p : V) = p.val.1 := (rfl)
+
 /-- A path-tree vertex has degree at most the degree of its endpoint in `G`.
 Only the two neighbour sets need to be finite. -/
 theorem degree_pathTree_le (G : SimpleGraph V) (u : V) (p : Σ v, G.Path u v)
