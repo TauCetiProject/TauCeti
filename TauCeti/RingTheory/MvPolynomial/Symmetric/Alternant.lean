@@ -570,7 +570,7 @@ theorem esymm_mul_alternant (r : ℕ) (α : σ → ℕ) :
   rw [← esymm_eq_sum_monomial] at h
   rw [h]
   refine sum_congr rfl fun T _ => ?_
-  simp [Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [sum_apply, Finsupp.single_apply]
 
 end TauCeti
 

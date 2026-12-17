@@ -220,8 +220,8 @@ theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preim
     Submodule.sum_mem _ fun q _ ↦ cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
       Fiber.range_val.le _, ?_, ?_⟩
   · refine Finsupp.ext fun q ↦ ?_
-    simp only [map_sum, mapRange.linearMap_apply, mapRange_single, Finset.sum_apply',
-      single_apply, Finset.sum_ite_eq']
+    simp only [map_sum, mapRange.linearMap_apply, mapRange_single, sum_apply,
+      single_apply, Finset.sum_ite_eq]
     split_ifs with hq
     · exact hc' q hq
     · exact (notMem_support_iff.1 fun h ↦ hq (hcs h)).symm

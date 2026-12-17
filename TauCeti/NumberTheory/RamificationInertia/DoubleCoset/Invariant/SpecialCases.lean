@@ -42,7 +42,7 @@ perfect, and the residue extensions need not be separable.
   the invariant-ring counterparts of the Hilbert-theory statements for an abstract
   decomposition field, Tau Ceti's `TauCeti.IsDecompositionField.ramificationIdx_under_eq_one` and
   `TauCeti.IsDecompositionField.inertiaDeg_under_eq_one`, and Mathlib's
-  `IsDecompositionField.primesOver_eq_singleton`.
+  `Ideal.IsDecompositionRing.primesOver_eq_singleton`.
 
 ## Main results
 

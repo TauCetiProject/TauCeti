@@ -18,7 +18,9 @@ For roots α, β with the three-step string β, α + β, 2α + β, 3α + β, thi
 computes the integral coefficients of the four-factor Chevalley multiplication formula.
 The divisions by two and three are exact in ℤ, before passing to the value ring.
 The formulas on Kostant-stable lattices therefore include characteristics two and three.
-`g2_short_long_coefficients_isUnit` shows that all four integer coefficients are units.
+All four integer coefficients are units by `RootPairing.g2_short_long_coefficients_isUnit`,
+whose hypothesis on the table holds for `t.structureConstant ht` by
+`TauCeti.DynkinType.natAbs_structureConstant`.
 
 The short–long element commutator has factors in increasing root height at α + β, 2α + β,
 3α + β and 3α + 2β. Moving the long-root factor in the collection identity to the right
@@ -81,32 +83,6 @@ private theorem three_step_divisions {α β γ δ ε : Fin t.numRoots}
   rw [hαδ] at h₃
   rw [hδγ] at h₃'
   exact ⟨Int.mul_ediv_cancel' h₂, Int.mul_ediv_cancel' h₃, Int.mul_ediv_cancel' h₃'⟩
-
-/-- The four integer coefficients in the short–long collection formula are units
-(that is, each is `1` or `-1`). The divisions are taken in `ℤ`, before any base change. -/
-theorem g2_short_long_coefficients_isUnit {α β γ δ ε : Fin t.numRoots}
-    (hγ : (t.simplyConnectedRootDatum ht).root γ =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
-    (hδ : (t.simplyConnectedRootDatum ht).root δ =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ)
-    (hε : (t.simplyConnectedRootDatum ht).root ε =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root δ) :
-    let N := t.structureConstant ht
-    let c := N α β
-    let d := c * (N α γ / 2)
-    let a := d * (N α δ / 3)
-    let b := d * c * (N δ γ / 3)
-    IsUnit c ∧ IsUnit d ∧ IsUnit a ∧ IsUnit b := by
-  have h := RootPairing.three_le_chainTopCoeff_of_root_eq_add _ hγ hδ hε
-  obtain ⟨hαβ, hαγ, hαδ, hδγ⟩ := RootPairing.chainBotCoeff_of_three_le_chainTopCoeff h hγ hδ
-  have hc := structureConstant_eq_natCast_or_eq_neg_natCast ⟨γ, hγ⟩
-  have hd := structureConstant_eq_natCast_or_eq_neg_natCast ⟨δ, hδ⟩
-  have ha := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ε, hε⟩
-  have hb := structureConstant_eq_natCast_or_eq_neg_natCast
-    (RootPairing.root_add_root_mem_range_root_of_three_le_chainTopCoeff h hγ hδ)
-  simp only [hαβ, hαγ, hαδ, hδγ, Nat.reduceAdd, Nat.cast_ofNat] at hc hd ha hb
-  rcases hc with hc | hc <;> rcases hd with hd | hd <;>
-    rcases ha with ha | ha <;> rcases hb with hb | hb <;> norm_num [hc, hd, ha, hb]
 
 /-- The successive divided brackets in a three-step root string, with their integral
 coefficients. These identities retain the factors two and three before scalar extension. -/

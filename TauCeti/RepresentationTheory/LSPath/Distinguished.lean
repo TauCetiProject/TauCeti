@@ -418,7 +418,7 @@ namespace TauCeti.LSPath
 open RootPairing
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
-  {b : P.Base} [Finite ι] [P.IsReduced] [P.flip.IsReduced] {lam : M} (π : LSPath P b lam)
+  {b : P.Base} [Finite ι] [P.IsReduced] {lam : M} (π : LSPath P b lam)
   (𝕜 : Type*) {V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V]
   [Module 𝕜 V] (f : M →+ V)
 
@@ -441,7 +441,6 @@ theorem isDistinguished_timed (hlam : lam ∈ dominantChamber P b)
     (π.dir ⟨i + 1, hi⟩).property (hf ⟨_, rfl⟩ ⟨_, rfl⟩ heq)
   exact π.dir_succ_ne ⟨i, by omega⟩ (Subtype.ext hj.symm)
 
-omit [P.flip.IsReduced] in
 /-- **A realized LS path has a distinguished presentation for the realized orbit.** For any shape
 `λ` and realization `f`, normalizing the presentation by directions and breaks gives a
 distinguished presentation of `π` for `f (W λ)`. -/
