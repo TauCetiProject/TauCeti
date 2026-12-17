@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+import TauCeti.Analysis.Fourier.Pontryagin.Torus
 
 /-!
 # The lines of the characters of a torus on its finite models
@@ -27,7 +28,9 @@ of the line of the Hopf bundle (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChe
 line `O(-1)`, by `[v, w] ↦ w v`; that identification is made in
 `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological`. Write
 `pᵢ : (CPⁿ)^ι → CPⁿ` for the projections and `χᵢ(t) = tᵢ` for the coordinate characters
-(`TauCeti.ComplexProjectiveSpace.torusCoordinate`).
+(`TauCeti.ComplexProjectiveSpace.torusCoordinate`). Every continuous character of the torus is a
+monomial `t ↦ ∏ᵢ tᵢ ^ aᵢ` in the coordinate characters, for an integer weight `a ∈ ℤ^ι`
+(`TauCeti.ComplexProjectiveSpace.exists_eq_prod_torusCoordinate_zpow`).
 
 The `i`-th coordinate of a point of `ETₙ` is a point of the Hopf sphere over the `i`-th coordinate
 of its image, and `(x · t)ᵢ = tᵢ • xᵢ = xᵢ · χᵢ(t)`. So the coordinate map identifies
@@ -63,6 +66,8 @@ model is the pullback of the class on the next one
 
 ## Main results
 
+* `TauCeti.ComplexProjectiveSpace.exists_eq_prod_torusCoordinate_zpow`: every continuous character
+  of the torus is a monomial in the coordinate characters.
 * `TauCeti.ComplexProjectiveSpace.characterFirstChernClass_torusModel_torusCoordinate`: the line of
   `χᵢ` on `ETₙ` has class `pᵢ^* c`.
 * `TauCeti.ComplexProjectiveSpace.characterFirstChernClass_torusModel_inv_torusCoordinate`: the
@@ -100,6 +105,16 @@ def torusCoordinate (i : ι) : (ι → sphere (0 : ℂ) 1) →ₜ* Circle where
 @[simp]
 theorem torusCoordinate_apply (i : ι) (t : ι → sphere (0 : ℂ) 1) : torusCoordinate i t = t i :=
   (rfl)
+
+/-- **Characters of the torus.** Every continuous character of the torus `(S¹)^ι` is the monomial
+`t ↦ ∏ᵢ tᵢ ^ aᵢ` in the coordinate characters for some integer weight `a ∈ ℤ^ι`. -/
+theorem exists_eq_prod_torusCoordinate_zpow [Fintype ι] (χ : (ι → sphere (0 : ℂ) 1) →ₜ* Circle) :
+    ∃ a : ι → ℤ, χ = ∏ i, torusCoordinate i ^ a i := by
+  -- `Circle` is the unit sphere of `ℂ` by definition, so `χ` is a character of `ι → Circle`.
+  obtain ⟨a, ha⟩ := circleProductCharacter_surjective (ι := ι) χ
+  refine ⟨a, ContinuousMonoidHom.ext fun t ↦ (DFunLike.congr_fun ha t).symm.trans ?_⟩
+  simp only [_root_.prod_apply, ContinuousMonoidHom.zpow_apply, torusCoordinate_apply]
+  exact circleProductCharacter_apply a t
 
 variable (n) in
 /-- The **first Chern class of the Hopf line**: the class `c₁(S²ⁿ⁺¹ ×_{U(1)} ℂ) ∈ H²(CPⁿ; ℤ)` of
