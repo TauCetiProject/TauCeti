@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Distribution.AugmentationPower
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.Ideal.IsAugmentation
+import TauCeti.RingTheory.Ideal.Quotient.Finite
 
 /-!
 # The algebra of distributions of an affine monoid scheme
@@ -53,6 +54,8 @@ this is a morphism of filtered algebras.
   filtration is increasing and contains the counit.
 * `TauCeti.Bialgebra.distributions_zero`: the distributions of order `0` are the multiples of
   the counit.
+* `TauCeti.Bialgebra.moduleFinite_quotient_augmentationIdeal_pow`: the jets are finite over `R`
+  when the augmentation ideal is finitely generated.
 * `TauCeti.Bialgebra.distributionsEquivDual`: the distributions of order at most `n` are the
   functionals on the jets of order `n`.
 * `TauCeti.Bialgebra.mul_mem_distributions`: the convolution of distributions of orders at most
@@ -61,6 +64,8 @@ this is a morphism of filtered algebras.
 * `TauCeti.Bialgebra.distributionAlgebra`: the algebra of distributions, a subalgebra of the
   convolution dual, with `TauCeti.Bialgebra.mem_distributionAlgebra_iff` and
   `TauCeti.Bialgebra.toSubmodule_distributionAlgebra`: it is the union of the order filtration.
+* `TauCeti.Bialgebra.exists_forall_mem_distributions`: finitely many distributions have a
+  common bound on their orders.
 * `TauCeti.Bialgebra.distributionAlgebra_eq_top_of_pow_eq_bot`: every functional is a
   distribution when a power of the augmentation ideal vanishes.
 * `BialgHom.distributionAlgebraMap`: the push-forward of distributions along a morphism of
@@ -157,6 +162,18 @@ theorem distributions_eq_top_of_pow_eq_bot {n : ℕ}
     rw [hx, map_zero]
 
 /-! ### Duality with jets -/
+
+variable {R A} in
+/-- The algebras `A ⧸ I ^ n` of jets at the identity are finite over `R` when the augmentation
+ideal `I` is finitely generated. -/
+theorem moduleFinite_quotient_augmentationIdeal_pow (h : (AugmentationIdeal R A).FG) (n : ℕ) :
+    Module.Finite R (A ⧸ AugmentationIdeal R A ^ n) := by
+  have : Module.Finite A (AugmentationIdeal R A) := Module.Finite.iff_fg.2 h
+  have : Module.Finite R (A ⧸ AugmentationIdeal R A) :=
+    Module.Finite.equiv (Ideal.quotientKerAlgEquivOfSurjective
+      (f := _root_.Bialgebra.counitAlgHom R A)
+      _root_.Bialgebra.counit_surjective).symm.toLinearEquiv
+  exact Ideal.moduleFinite_quotient_pow _ n
 
 /-- The distributions of order at most `n` are the linear functionals on the algebra
 `A ⧸ I ^ (n + 1)` of jets of order `n` at the identity, where `I` is the augmentation ideal. -/
@@ -260,6 +277,12 @@ theorem mem_distributionAlgebra_iff {μ : ConvolutionDual R A} :
     μ ∈ distributionAlgebra R A ↔ ∃ n, μ ∈ distributions R A n := by
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_distributionAlgebra,
     Submodule.mem_iSup_of_directed _ (distributions_mono R A).directed_le]
+
+/-- Finitely many distributions have a common bound on their orders. -/
+theorem exists_forall_mem_distributions (s : Finset (distributionAlgebra R A)) :
+    ∃ n, ∀ μ ∈ s, (μ : ConvolutionDual R A) ∈ distributions R A n := by
+  choose f hf using fun μ : distributionAlgebra R A ↦ mem_distributionAlgebra_iff.1 μ.property
+  exact ⟨s.sup f, fun μ hμ ↦ distributions_mono R A (Finset.le_sup hμ) (hf μ)⟩
 
 variable (R A)
 
