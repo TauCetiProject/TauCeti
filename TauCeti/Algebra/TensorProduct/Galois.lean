@@ -157,7 +157,7 @@ private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
     by_contra hne'
     set d := TensorProduct.map σ.toLinearMap LinearMap.id u - u
     have hrepr (j) : c.repr d j = σ (c.repr u j) - c.repr u j := by
-      simp only [d, map_sub, Finsupp.sub_apply, c, AlgEquiv.toLinearMap_apply,
+      simp only [d, map_sub, sub_apply, c, AlgEquiv.toLinearMap_apply,
         ← (Module.Free.chooseBasis k V).map_baseChange_repr σ.toLinearMap]
     have hsub : (c.repr d).support ⊂ (c.repr u).support := by
       refine (Finset.ssubset_iff_of_subset fun j hj ↦ ?_).mpr ⟨i, by rwa [hsupp], ?_⟩

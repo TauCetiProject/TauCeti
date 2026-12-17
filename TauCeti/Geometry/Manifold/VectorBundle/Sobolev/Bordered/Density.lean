@@ -117,7 +117,7 @@ private theorem exists_mem_range_value_ae {i : Fin A.n} {ψ : M → ℝ}
     fun j ↦ (value_ae_eq_repr_halfCoord (has i) j).trans ?_⟩
   filter_upwards [ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz
   rw [hs, A.halfCoord_smul_chartSection_coe ψ G (A.halfImage_subset_halfClosedImage i hz),
-    map_smul, Finsupp.smul_apply, hGdef, (finBasis ℝ F).repr_sum_self, smul_eq_mul]
+    map_smul, smul_apply, hGdef, (finBasis ℝ F).repr_sum_self, smul_eq_mul]
 
 omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [IsManifold closedUpperHalfPlaneModel ∞ M]
