@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.FixedPoints
+public import Mathlib.Order.FixedPoints.Kleene
 public import Mathlib.RingTheory.Artinian.Defs
 public import TauCeti.LinearAlgebra.Submodule.Relation.Image
+import Mathlib.Order.OrderIsoNat
 
 /-!
 # Backward chains of a linear relation
@@ -26,49 +27,78 @@ public section
 namespace Submodule
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-  (C : Submodule R (M × M))
 
-/-- The monotone self-map on submodules induced by a linear endorelation. -/
-def relImageHom : Submodule R M →o Submodule R M :=
-  ⟨C.relImage, C.relImage_mono⟩
+open OmegaCompletePartialOrder in
+/-- Relational image preserves suprema of increasing sequences of submodules. -/
+theorem ωScottContinuous_relImageHom {N : Type*} [AddCommMonoid N] [Module R N]
+    (C : Submodule R (M × N)) : ωScottContinuous C.relImageHom := by
+  apply ωScottContinuous.of_map_ωSup_of_orderHom
+  intro c
+  rw [← ωSup_eq_of_isLUB (c := c) isLUB_iSup,
+    ← ωSup_eq_of_isLUB (c := c.map C.relImageHom) isLUB_iSup, relImageHom_apply]
+  apply SetLike.coe_injective
+  rw [coe_relImage, coe_iSup_of_directed _ c.directed,
+    coe_iSup_of_directed _ (c.map C.relImageHom).directed, SetRel.image_iUnion]
+  simp only [Chain.coe_map, Function.comp_apply, relImageHom_apply, coe_relImage]
 
-/-- The order homomorphism acts by relational image. -/
-@[simp]
-theorem relImageHom_apply (U : Submodule R M) : C.relImageHom U = C.relImage U := by
-  simp [relImageHom]
+variable (C : Submodule R (M × M))
 
 /-- Elements reachable from zero by a finite chain of steps in `C`. -/
 def relFiniteChain : Submodule R M :=
   ⨆ n : ℕ, C.relImage^[n] ⊥
 
+/-- C′ is the supremum of the iterated images of the zero submodule. -/
+theorem relFiniteChain_eq_iSup : C.relFiniteChain = ⨆ n : ℕ, C.relImage^[n] ⊥ := by
+  rw [relFiniteChain]
+
 /-- Membership in C′ is witnessed by a finite number of steps. -/
-theorem mem_relFiniteChain {x : M} : x ∈ C.relFiniteChain ↔ ∃ n : ℕ, x ∈ C.relImage^[n] ⊥ :=
-  mem_iSup_of_directed _ (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
+theorem mem_relFiniteChain {x : M} : x ∈ C.relFiniteChain ↔ ∃ n : ℕ, x ∈ C.relImage^[n] ⊥ := by
+  rw [relFiniteChain_eq_iSup]
+  exact mem_iSup_of_directed _ (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
+
+/-- An element belongs to C′ exactly when it has a backward chain that is eventually zero. -/
+theorem mem_relFiniteChain_iff_eventually_zero {x : M} : x ∈ C.relFiniteChain ↔
+    ∃ f : ℕ → M, f 0 = x ∧ (∀ n, (f (n + 1), f n) ∈ C) ∧ ∃ N, ∀ n ≥ N, f n = 0 := by
+  rw [mem_relFiniteChain]
+  constructor
+  · rintro ⟨n, hn⟩
+    induction n generalizing x with
+    | zero =>
+      rw [Function.iterate_zero_apply, mem_bot] at hn
+      exact ⟨fun _ ↦ 0, hn.symm, fun _ ↦ C.zero_mem, 0, fun _ _ ↦ rfl⟩
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', mem_relImage] at hn
+      obtain ⟨y, hy, hxy⟩ := hn
+      obtain ⟨f, rfl, hf, N, hN⟩ := ih hy
+      refine ⟨fun i ↦ Nat.casesOn i x f, rfl, ?_, N + 1, ?_⟩
+      · rintro (_ | i)
+        · exact hxy
+        · exact hf i
+      · rintro (_ | i) hi
+        · exact False.elim (Nat.not_succ_le_zero _ hi)
+        · exact hN i (Nat.le_of_succ_le_succ hi)
+  · rintro ⟨f, rfl, hf, n, hn⟩
+    refine ⟨n, ?_⟩
+    induction n generalizing f with
+    | zero => simp [hn 0 le_rfl]
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', mem_relImage]
+      exact ⟨f 1, ih (fun i ↦ f (i + 1)) (fun i ↦ hf (i + 1))
+        (fun i hi ↦ hn _ (Nat.succ_le_succ hi)), hf 0⟩
 
 /-- The elements reachable from zero form the least fixed point of relational image. -/
 theorem relFiniteChain_eq_lfp : C.relFiniteChain = C.relImageHom.lfp := by
-  refine le_antisymm (iSup_le fun n ↦ ?_) (C.relImageHom.lfp_le ?_)
-  · induction n with
-    | zero => exact bot_le
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      exact C.relImageHom.map_le_lfp ih
-  · intro y hy
-    obtain ⟨x, hx, hxy⟩ := mem_relImage.mp hy
-    obtain ⟨n, hn⟩ := C.mem_relFiniteChain.mp hx
-    exact C.mem_relFiniteChain.mpr ⟨n + 1, by
-      rw [Function.iterate_succ_apply']
-      exact mem_relImage.mpr ⟨x, hn, hxy⟩⟩
+  rw [relFiniteChain_eq_iSup, fixedPoints.lfp_eq_sSup_iterate _ C.ωScottContinuous_relImageHom,
+    funext C.relImageHom_apply]
 
 /-- Every submodule preserved by the relation contains C′. -/
 theorem relFiniteChain_le {U : Submodule R M} (h : C.relImage U ≤ U) : C.relFiniteChain ≤ U :=
-  C.relFiniteChain_eq_lfp.le.trans (C.relImageHom.lfp_le h)
+  C.relFiniteChain_eq_lfp.le.trans (C.relImageHom.lfp_le (by rwa [relImageHom_apply]))
 
 /-- C′ is fixed by the relation. -/
 @[simp]
 theorem relImage_relFiniteChain : C.relImage C.relFiniteChain = C.relFiniteChain := by
-  rw [relFiniteChain_eq_lfp]
-  exact C.relImageHom.map_lfp
+  rw [relFiniteChain_eq_lfp, ← relImageHom_apply, OrderHom.map_lfp]
 
 /-- Elements admitting an infinite chain of predecessors under `C`. -/
 def relInfiniteChain : Submodule R M where
@@ -88,28 +118,33 @@ theorem mem_relInfiniteChain {x : M} : x ∈ C.relInfiniteChain ↔
 /-- Elements with an infinite backward chain form the greatest fixed point of image. -/
 theorem relInfiniteChain_eq_gfp : C.relInfiniteChain = C.relImageHom.gfp := by
   refine le_antisymm (C.relImageHom.le_gfp ?_) ?_
-  · rintro _ ⟨f, rfl, hf⟩
-    exact mem_relImage.mpr ⟨f 1, ⟨fun n ↦ f (n + 1), rfl, fun n ↦ hf (n + 1)⟩, hf 0⟩
-  · let U := C.relImageHom.gfp
-    have step (x : U) : ∃ y : U, (y.val, x.val) ∈ C := by
-      obtain ⟨y, hy, hyx⟩ := mem_relImage.mp (C.relImageHom.map_gfp.ge x.property)
-      exact ⟨⟨y, hy⟩, hyx⟩
-    obtain ⟨f, hf⟩ := Classical.axiomOfChoice step
+  · rw [relImageHom_apply]
     intro x hx
-    refine ⟨fun n ↦ (f^[n] ⟨x, hx⟩).val, rfl, fun n ↦ ?_⟩
-    dsimp only
-    rw [Function.iterate_succ_apply']
-    exact hf _
+    obtain ⟨f, rfl, hf⟩ := C.mem_relInfiniteChain.mp hx
+    exact mem_relImage.mpr ⟨f 1, C.mem_relInfiniteChain.mpr
+      ⟨fun n ↦ f (n + 1), rfl, fun n ↦ hf (n + 1)⟩, hf 0⟩
+  · let U := C.relImageHom.gfp
+    have hU : U ≤ C.relImage U := by
+      rw [← relImageHom_apply]
+      exact C.relImageHom.map_gfp.ge
+    have hacc (x : U) : ¬Acc (fun y z : U ↦ (y.val, z.val) ∈ C) x := by
+      intro hx
+      induction hx with
+      | intro z _ ih =>
+        obtain ⟨y, hy, hyz⟩ := mem_relImage.mp (hU z.property)
+        exact ih ⟨y, hy⟩ hyz
+    intro x hx
+    obtain ⟨f, h0, hf⟩ := not_acc_iff_exists_descending_chain.mp (hacc ⟨x, hx⟩)
+    exact C.mem_relInfiniteChain.mpr ⟨fun i ↦ (f i).val, congrArg Subtype.val h0, hf⟩
 
 /-- A submodule in which every element has a predecessor is contained in C′′. -/
 theorem le_relInfiniteChain {U : Submodule R M} (h : U ≤ C.relImage U) : U ≤ C.relInfiniteChain :=
-  (C.relImageHom.le_gfp h).trans C.relInfiniteChain_eq_gfp.ge
+  (C.relImageHom.le_gfp (a := U) (by rwa [relImageHom_apply])).trans C.relInfiniteChain_eq_gfp.ge
 
 /-- C′′ is fixed by the relation. -/
 @[simp]
 theorem relImage_relInfiniteChain : C.relImage C.relInfiniteChain = C.relInfiniteChain := by
-  rw [relInfiniteChain_eq_gfp]
-  exact C.relImageHom.map_gfp
+  rw [relInfiniteChain_eq_gfp, ← relImageHom_apply, OrderHom.map_gfp]
 
 /-- C′ is contained in C′′. Every element reachable from zero admits an infinite
 backward chain. -/
@@ -126,10 +161,10 @@ theorem relInfiniteChain_eq_iInf [IsArtinian R M] :
     | succ n ih =>
       rw [Function.iterate_succ_apply']
       exact C.relImage_relInfiniteChain.ge.trans (C.relImage_mono ih)
-  · obtain ⟨n, _, hn⟩ := exists_minimalFor_of_wellFoundedLT (fun _ : ℕ ↦ True)
-      (fun n ↦ C.relImage^[n] ⊤) ⟨0, trivial⟩
+  · obtain ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition
+      (C.relImage_mono.antitone_iterate_of_map_le le_top)
     refine (iInf_le _ n).trans (C.le_relInfiniteChain ?_)
     rw [← Function.iterate_succ_apply' C.relImage]
-    exact hn trivial (C.relImage_mono.antitone_iterate_of_map_le le_top (Nat.le_succ n))
+    exact (hn _ (Nat.le_succ n)).le
 
 end Submodule
