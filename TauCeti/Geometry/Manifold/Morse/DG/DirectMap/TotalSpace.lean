@@ -125,36 +125,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (K : Type*) (Γ₀ : CellChainSystem (hX₀.morseLatourCellComp hc₀) S₀)
   (Γ₁ : CellChainSystem (hX₁.morseLatourCellComp hc₁) S₁)
 
-omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-include hf₀ in
-/-- A chain representing a fundamental class of the Latour cell of a critical point of index `0`,
-which is a point, has augmentation `1` when `1` is the only unit of the coefficients. -/
-private theorem augment_chain_eq_one_of_isRepresenting [Subsingleton Rˣ]
-    (hX : IsAdaptedPseudoGradient f₀ X₀) (h : hX.IsMorseSmale)
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
-      (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
-    {Γ : CellChainSystem (hX.morseLatourCellComp hc) S}
-    {μ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀,
-      ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c₀ x))
-        (hX.morseLatourCellBoundary c₀ x)).cubicalChainComplex R).homology
-        (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ).toNat}
-    (hμ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
-      IsFundamentalClassRel (μ x))
-    (hΓ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX.morseLatourCell c₀ x))
-      (fun x ↦ hX.morseLatourCellBoundary c₀ x) Γ μ)
-    {x : criticalPoints 𝓘(ℝ, E) f₀} (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0) :
-    NormalizedCubicalChain.augment _ R (Γ.chain x 0) = 1 := by
-  have hΓx := (CellChainSystem.isRepresenting_iff _ _).1 hΓ x (Int.natCast_nonneg _)
-  have hμx := hμ x hx
-  -- The class has degree `(ind x).toNat = 0`.
-  generalize μ x = ν at hΓx hμx
-  generalize hn : (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ).toNat = n at ν hΓx hμx
-  obtain rfl : n = 0 := by omega
-  exact isUnit_iff_eq_one.1
-    (h.isUnit_augment_of_isFundamentalClassRel_morseLatourCell hf₀ hc hx hμx hΓx)
-
 variable (hε₀ : ∀ u w, rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y₀ x₀ R)
         (𝒜 := cubicalChainGrading (MooreLoopSpace Y₀ x₀) R)
         (d := cubicalChainDifferential (MooreLoopSpace Y₀ x₀) R)
@@ -282,7 +252,7 @@ theorem augmentation_morseBrownModel_comparison_eq [Subsingleton Rˣ]
   have hx' : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 := by exact_mod_cast hx
   rw [morseBrownModel_comparison, morseBrownModel_comparison, morseBrownModelDirectCocycle_ν,
     CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain,
-    augment_chain_eq_one_of_isRepresenting hf₀ hX₀ h₀ hc₀ hμ₀ hΓ₀ hx',
+    h₀.augment_chain_eq_one_of_isRepresenting hf₀ hc₀ hμ₀ hΓ₀ hx',
     Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
   -- Each term is the augmentation of the entry of the continuation cocycle along `φ`: the entries
   -- into critical points of nonzero index have nonzero degree, and the cells of the critical points
@@ -299,7 +269,7 @@ theorem augmentation_morseBrownModel_comparison_eq [Subsingleton Rˣ]
       rowFiniteMorseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
       CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain]
     by_cases hr : manifoldMorseIndex 𝓘(ℝ, E') f₁ r = 0
-    · rw [augment_chain_eq_one_of_isRepresenting hf₁ hX₁ h₁ hc₁ hμ₁ hΓ₁ hr, mul_one]
+    · rw [h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ hr, mul_one]
     · rw [(loopChainAugmentation Y y₀ R).map_eq_zero_of_mem_ne_zero
           ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
             (θ.comp φ) (fun _ ↦ rfl) T).mem_graded x r) (by omega),
