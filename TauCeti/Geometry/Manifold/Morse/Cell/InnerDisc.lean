@@ -135,7 +135,8 @@ private def innerSphereHomotopy (hε : 0 ≤ ε)
       G (t, p, ⟨(d : ℝ) • θ.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 θ⟩) =
         χ (p, TopCat.annulusPoint d.property.1 d.property.2 0 θ) := by
     rw [← hG p _ (by rw [TopCat.norm_annulusPoint, Icc.coe_zero, mul_zero, add_zero])]
-    exact congrArg (fun v ↦ G (t, p, v)) (Subtype.ext (by simp))
+    refine congrArg (fun v ↦ G (t, p, v)) (Subtype.ext ?_)
+    rw [TopCat.coe_annulusPoint, Icc.coe_zero, mul_zero, add_zero]
   exact
     { toFun y := ⟨G (y.1, y.2.1,
           ⟨(d : ℝ) • y.2.2.down.val, TopCat.smul_diskBoundary_mem_closedBall d.property.1 y.2.2⟩),
@@ -168,64 +169,66 @@ private theorem discGlue_familyAnnulus (hε : 0 ≤ ε) {d : I} (hd : 0 < (d : �
     exact (TopCat.coe_annulusPoint _ _ _ _).trans
       (TopCat.add_one_sub_mul_annulusParam_smul_annulusDir hd d.property.2 ⟨w, hw⟩)
 
-/-- At radius zero the whole family lies in the domain of the deformation.
-Deform both families into the lower sublevel. There they can be contracted to their
-centres and joined by the retracted homotopy of the centres. -/
-private theorem exists_homotopy_of_centers (hε : 0 ≤ ε)
+/-- When the deformation starts at a level `a` between `c` and `c + ε`, its domain contains
+both families. Push them into the lower sublevel, contract the discs there, and join the
+centres by their retracted homotopy. -/
+private theorem exists_homotopy_of_centers {a : ℝ} (ha : a ∈ Icc c (c + ε))
     {χ₀ χ₁ : C(P × TopCat.disk.{u} k, M)}
     (hχ₀ : ∀ p w, f (χ₀ (p, w)) ≤ c - ε * ‖w.down.val‖ ^ 2)
     (hχ₁ : ∀ p w, f (χ₁ (p, w)) ≤ c - ε * ‖w.down.val‖ ^ 2)
-    {r : C({x : M | f x ≤ c}, {x : M | f x ≤ c})}
+    {r : C({x : M | f x ≤ a}, {x : M | f x ≤ a})}
     (R : (ContinuousMap.id _).HomotopyRel r {x | f x.val ≤ c - ε})
     (hr : ∀ x, f (r x).val ≤ c - ε)
-    (G : C(I × P, {x : M | f x ≤ c}))
+    (G : C(I × P, {x : M | f x ≤ a}))
     (hG₀ : ∀ p, (G (0, p) : M) = χ₁ (p, diskCenter k))
     (hG₁ : ∀ p, (G (1, p) : M) = χ₀ (p, diskCenter k)) :
     ∃ K : χ₁.Homotopy χ₀, (∀ q, f (K q) ≤ c + ε) ∧
       ∀ t p (s : TopCat.diskBoundary.{u} k),
         f (K (t, p, TopCat.diskBoundaryInclusion k s)) ≤ c - ε := by
-  let Q := fun g : C(P × TopCat.disk.{u} k, M) ↦ (∀ q, f (g q) ≤ c) ∧
+  have hε := (le_add_iff_nonneg_right _).mp (ha.1.trans ha.2)
+  let Q := fun g : C(P × TopCat.disk.{u} k, M) ↦ (∀ q, f (g q) ≤ a) ∧
     ∀ p s, f (g (p, TopCat.diskBoundaryInclusion k s)) ≤ c - ε
   let center (t : I) : C(P × TopCat.disk.{u} k, M) := ⟨fun q ↦ (r (G (t, q.1))).val, by fun_prop⟩
   let contract (χ : C(P × TopCat.disk.{u} k, M))
       (hχ : ∀ p w, f (χ (p, w)) ≤ c - ε * ‖w.down.val‖ ^ 2)
       (j : I) (hj : ∀ p, (G (j, p) : M) = χ (p, diskCenter k)) :
       χ.HomotopyWith (center j) Q := by
-    let A : C(P × TopCat.disk.{u} k, {x : M | f x ≤ c}) :=
-      ⟨fun q ↦ ⟨χ q, (hχ q.1 q.2).trans (sub_le_self _ (mul_nonneg hε (sq_nonneg _)))⟩,
-        by fun_prop⟩
+    let A : C(P × TopCat.disk.{u} k, {x : M | f x ≤ a}) :=
+      ⟨fun q ↦ ⟨χ q, (hχ q.1 q.2).trans
+        ((sub_le_self _ (mul_nonneg hε (sq_nonneg _))).trans ha.1)⟩, by fun_prop⟩
+    have hA (q) : (A q : M) = χ q := rfl
     let B := (ContinuousMap.subtypeVal _).comp (r.comp A)
+    have hB (q) : B q = (r (A q)).val := by
+      rw [ContinuousMap.comp_apply, ContinuousMap.subtypeVal_apply, ContinuousMap.comp_apply]
     let push : χ.HomotopyWith B Q :=
       { toFun q := (R (q.1, A q.2)).val
         continuous_toFun := by fun_prop
-        map_zero_left q := by rw [R.apply_zero]; rfl
-        map_one_left q := by rw [R.apply_one]; rfl
+        map_zero_left q := by rw [R.apply_zero, ContinuousMap.id_apply, hA]
+        map_one_left q := by rw [R.apply_one, hB]
         prop' t := by
           refine ⟨fun q ↦ (R (t, A q)).property, fun p s ↦ ?_⟩
           have hs : A (p, TopCat.diskBoundaryInclusion k s) ∈ {x | f x.val ≤ c - ε} := by
-            change f (χ (p, TopCat.diskBoundaryInclusion k s)) ≤ c - ε
-            simpa only [TopCat.norm_diskBoundaryInclusion, one_pow, mul_one] using
-              hχ p (TopCat.diskBoundaryInclusion k s)
-          change f (R (t, A (p, TopCat.diskBoundaryInclusion k s))).val ≤ c - ε
-          rw [R.eq_fst t hs]
-          exact hs }
+            simpa only [mem_ofPred_eq, hA, TopCat.norm_diskBoundaryInclusion, one_pow, mul_one]
+              using hχ p (TopCat.diskBoundaryInclusion k s)
+          exact (congrArg (fun x ↦ f x.val) (R.eq_fst t hs)).trans_le hs }
     let shrink : B.HomotopyWith (center j) Q :=
       { toFun q := (r (A (q.2.1, diskContraction k (q.1, q.2.2)))).val
         continuous_toFun := by fun_prop
-        map_zero_left q := by rw [ContinuousMap.Homotopy.apply_zero]; rfl
+        map_zero_left q := by rw [ContinuousMap.Homotopy.apply_zero, ContinuousMap.id_apply, hB]
         map_one_left q := by
-          rw [ContinuousMap.Homotopy.apply_one]
-          exact congrArg (fun z ↦ (r z).val) (Subtype.ext (hj q.1).symm)
+          simp only [ContinuousMap.Homotopy.apply_one, ContinuousMap.const_apply, center,
+            ContinuousMap.coe_mk]
+          exact congrArg (fun z ↦ (r z).val) (Subtype.ext ((hA _).trans (hj q.1).symm))
         prop' _ := ⟨fun _ ↦ (r _).property, fun _ _ ↦ hr _⟩ }
     exact push.trans shrink
   let move : (center 0).HomotopyWith (center 1) Q :=
     { toFun q := (r (G (q.1, q.2.1))).val
       continuous_toFun := by fun_prop
-      map_zero_left _ := rfl
-      map_one_left _ := rfl
+      map_zero_left _ := by simp only [center, ContinuousMap.coe_mk]
+      map_one_left _ := by simp only [center, ContinuousMap.coe_mk]
       prop' _ := ⟨fun _ ↦ (r _).property, fun _ _ ↦ hr _⟩ }
   let K := (contract χ₁ hχ₁ 0 hG₀).trans (move.trans (contract χ₀ hχ₀ 1 hG₁).symm)
-  exact ⟨K.toHomotopy, fun q ↦ ((K.prop q.1).1 q.2).trans (le_add_of_nonneg_right hε),
+  exact ⟨K.toHomotopy, fun q ↦ ((K.prop q.1).1 q.2).trans ha.2,
     fun t ↦ (K.prop t).2⟩
 
 /-- **Small-disc homotopies yield homotopies of characteristic families, given a deformation
@@ -259,13 +262,11 @@ theorem exists_homotopy_morseCharacteristicFamily_of_innerDisc_of_homotopyRel (h
     have hz : ‖(diskCenter.{u} k).down.val‖ = d := by rw [coe_diskCenter_down, norm_zero, hd]
     let z : closedBall (0 : EuclideanSpace ℝ (Fin k)) d :=
       ⟨(diskCenter.{u} k).down.val, mem_closedBall_zero_iff.2 hz.le⟩
-    have hcenter (q : I × P) : f (G (q.1, q.2, z)) ≤ c :=
-      (hGd _ _ z hz).trans (sub_le_self _ (mul_coe_pow_mem_Icc d hε 2).1)
-    revert r
-    rw [show c - ε * (d : ℝ) ^ 2 = c by simp [← hd]]
-    intro r R hr
-    exact exists_homotopy_of_centers hε hχ₀ hχ₁ R hr
-      ⟨fun q ↦ ⟨G (q.1, q.2, z), hcenter q⟩, by fun_prop⟩
+    have hlevel : c - ε * (d : ℝ) ^ 2 ∈ Icc c (c + ε) := by
+      rw [← hd, sq, mul_zero, mul_zero, sub_zero]
+      exact left_mem_Icc.mpr (le_add_of_nonneg_right hε)
+    exact exists_homotopy_of_centers hlevel hχ₀ hχ₁ R hr
+      ⟨fun q ↦ ⟨G (q.1, q.2, z), hGd _ _ z hz⟩, by fun_prop⟩
       (fun p ↦ hG₀ p _ hz.le) (fun p ↦ hG₁ p _ hz.le)
   let Kc := innerSphereHomotopy hε hχ₀ hχ₁ G hG₀ hG₁ hGd
   obtain ⟨H, hH1, hH0⟩ := R.exists_annulus_homotopy hr (familyAnnulus_one_mem hε d χ₁ hχ₁)
