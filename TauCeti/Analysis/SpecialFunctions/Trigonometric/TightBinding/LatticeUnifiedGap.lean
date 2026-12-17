@@ -37,6 +37,22 @@ Positivity `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenceConstantSq`
 These are size-only closed forms. For at least two sites and nonzero hopping, the
 Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the maximal-current state on
 the `d`-site open chain equals `1 / C_N(d)²`.
+
+## Source and credit
+
+* `mandelstamTammRatio d = 1 / C_N(d)²` is the closed form of the ratio studied in
+  `leanprover-community/physlib` at commit `7e0bd142f6`, author Eduardo Nava-Hernandez (GitHub
+  naype888-cloud): `mandelstamTammRatio_maxCurrentState` (`= 1 / uncertaintyRatio ^ 2`),
+  `mandelstamTammRatio_maxCurrentState_eq_one_iff` (`N = 2, 3`) and
+  `mandelstamTammRatio_maxCurrentState_lt_one` (`N ≥ 4`) in
+  `PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/MandelstamTamm.lean`, and the
+  bound `mandelstamTammRatio ≤ 1` in `Current/MandelstamTamm.lean`. The elemental uncertainty
+  behind `C_N(d)` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
+  statements concern the maximal-current state; here only the size-only closed form and its
+  values are proved, from `CoherenceConstant`.
+* `massConstantSq` and `latticeUnifiedGap` have no counterpart in physlib: they are new here,
+  built from `coherenceConstantSq` and from `chainSpectralGap` (Brouwer–Haemers, see
+  `ChainSpectralGap`).
 -/
 
 public section

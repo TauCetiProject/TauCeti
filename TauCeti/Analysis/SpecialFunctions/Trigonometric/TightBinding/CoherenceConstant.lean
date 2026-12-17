@@ -10,11 +10,15 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 /-!
 # The squared uncertainty ratio `C_N(d)²` of the open tight-binding chain exceeds one from `d = 4`
 
-Source and credit: this is the squared uncertainty ratio `uncertaintyRatio_sq_eq` and lower
-bound `one_lt_uncertaintyRatio` formalised in `leanprover-community/physlib` at commit
-`7e0bd142f6` (`MaxCurrentState/Variances.lean` and `MaxCurrentState/UncertaintyRatio.lean`,
-author naype888-cloud). The Tau Ceti statement is the same theorem, proved here with
-trigonometric bounds.
+Source and credit: the closed form of `C_N(d)²` is that of `uncertaintyRatio_sq_eq`, and the
+bound `1 < C_N(d)²` for `4 ≤ d` is that of `one_lt_uncertaintyRatio`, both formalised in
+`leanprover-community/physlib` at commit `7e0bd142f6` (`MaxCurrentState/Variances.lean` and
+`MaxCurrentState/UncertaintyRatio.lean`, author Eduardo Nava-Hernandez, GitHub naype888-cloud).
+The notion was introduced in physlib pull request #1723 (`ElementalUncertainty.lean`, as
+`C_Nava`). The physlib theorems are statements about the maximal-current state of the open chain;
+this file does not restate them. It defines the size-only closed form `coherenceConstantSq d`
+and proves its values at `d = 2, 3, 4, 5` and the lower bound `1 < C_N(d)²` for `4 ≤ d` by
+trigonometric estimates.
 
 `C_N(d)²` is a closed form in `θ = π / (d + 1)` that depends on the size `d` only. For at least
 two sites and nonzero hopping it is the squared energy–position uncertainty ratio of the
