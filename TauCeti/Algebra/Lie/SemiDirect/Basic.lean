@@ -352,8 +352,8 @@ theorem isCompl_ker_projr_range_inr :
     ext z
     rw [LieSubalgebra.mem_toSubmodule, mem_range_inr]
     simp [eq_comm]
-  rw [hker, hrange]
-  exact (Submodule.orderIsoMapComap (toProdl ψ)).symm.isCompl LinearMap.isCompl_range_inl_inr
+  rw [hker, hrange, LinearMap.range_inl, LinearMap.range_inr]
+  exact (Submodule.orderIsoMapComap (toProdl ψ)).symm.isCompl (Submodule.isCompl_fst_snd R K L)
 
 /-- Every external semidirect sum is reconstructed by the internal recognition theorem applied to
 the kernel of `projr` and the range of `inr`.  Nothing is lost by stating a splitting hypothesis in
