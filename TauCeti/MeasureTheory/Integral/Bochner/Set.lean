@@ -128,15 +128,11 @@ theorem MeasureTheory.Integrable.integral_le_measureReal_of_le_one
     {X : Type*} [MeasurableSpace X] {ν : Measure X}
     {f : X → ℝ} (hf : Integrable f ν)
     {s : Set X} (hs : MeasurableSet s) (hs' : ν s ≠ ∞)
-    (hf1 : ∀ x ∈ s, f x ≤ 1)
-    (hf0 : ∀ x ∉ s, f x ≤ 0) : (∫ x, f x ∂ν) ≤ ν.real s := by
+    (hle : ∀ᵐ x ∂ν, f x ≤ s.indicator (fun _ ↦ (1 : ℝ)) x) :
+    (∫ x, f x ∂ν) ≤ ν.real s := by
   rw [← integral_indicator_one hs]
-  refine integral_mono hf ((integrableOn_const hs').integrable_indicator hs) fun x ↦ ?_
-  by_cases hx : x ∈ s
-  · rw [indicator_of_mem hx]
-    exact hf1 x hx
-  · rw [indicator_of_notMem hx]
-    exact hf0 x hx
+  exact integral_mono_ae hf ((integrableOn_const hs').integrable_indicator hs) hle
+
 
 open MeasureTheory Set in
 /-- The mass of a set is at most the integral of a function that is at least one on the set

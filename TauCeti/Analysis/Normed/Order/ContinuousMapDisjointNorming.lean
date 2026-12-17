@@ -85,8 +85,12 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
     refine lt_of_le_of_lt ((continuousMap_integrable g).integral_le_measureReal_of_le_one
-      hOopen.measurableSet (measure_ne_top _ _) (fun x _ ↦ (hg01 x).2)
-      fun x hx => le_of_eq (hg0 hx)) hOreal
+      hOopen.measurableSet (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
+        by_cases hx : x ∈ O
+        · rw [indicator_of_mem hx]
+          exact (hg01 x).2
+        · rw [indicator_of_notMem hx]
+          exact (hg0 hx).le)) hOreal
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
       (1 / ((j : ℝ) + 1)) * ∑ i ∈ P j, ψ i g < 1 / 4 ∧ 2 * (M + L) + 2 ≤ j :=
