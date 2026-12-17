@@ -26,9 +26,10 @@ measurable and uniformly elliptic, has a precise representative which is `α`-H�
 `B(x₀, r)` with constant `C r^{-α} r^{-n/2} ‖u‖_{L²(B(x₀, 2r))}`. In dimension one the exponent is
 `α = 1`, whatever the ratio: a weak solution of `-(a u')' = 0` has constant flux `a u' = k`, so
 `u' = k / a` is bounded and `u` is Lipschitz. This file proves the scale-invariant form of that
-statement, with an explicit constant and on the whole ball on which the equation holds.
+statement, with an explicit constant and on the whole ball on which the equation holds, and a
+Hölder estimate for the equation with a right-hand side (see the section below).
 
-The main theorem is
+For the homogeneous equation, the main theorem is
 `TauCeti.PDE.lipschitzOnWith_preciseRepresentative_of_isUniformlyEllipticAE`: on the Euclidean
 line, if `u ∈ H¹(Ω)` is a weak solution of `-(a u')' = 0` on `Ω ⊇ B(x₀, R)` and `a` is
 inverse-coercive with constants `λ, Λ` on `B(x₀, R)`, then the precise representative of `u` is
@@ -54,10 +55,7 @@ constant of `u` and the bound are both `1`, so the factor `√(3/2)` cannot be l
 
 De Giorgi's estimate for `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` in dimension `n` asks for `f ∈ Lʳ`, `r > n/2`,
 and `F ∈ L^q`, `q > n`, with the Hölder exponent limited by the Morrey gains `2 - n/r` and
-`1 - n/q`. On the line this allows every `f ∈ L¹` and every `F ∈ Lˢ`, `s > 1`.
-`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`, stated in
-every dimension for `r > 1` and `q > 2`, does not reach the cases `f ∈ L¹` and `F ∈ Lˢ` with
-`1 < s ≤ 2`. The theorem
+`1 - n/q`. On the line the admissible data are `f ∈ L¹` and `F ∈ Lˢ`, `s ≥ 1`. The theorem
 `TauCeti.PDE.holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE`
 covers every `1 ≤ s ≤ ∞`: if `u ∈ H¹(Ω)` solves `-(a u')' = f + F'` on `Ω ⊇ B(x₀, R)`, tested
 against the test functions of `Ω`, with `a` inverse-coercive with constants `λ, Λ` on the ball,
