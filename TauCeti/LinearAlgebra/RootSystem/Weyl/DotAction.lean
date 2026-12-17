@@ -45,6 +45,8 @@ needs: distinct dominant weights lie in distinct dot orbits.
   from which the action laws `TauCeti.dotAction_one` and `TauCeti.dotAction_mul` follow.
 * `TauCeti.dotAction_ofIdx`: a simple reflection acts by `sᵢ ⬝ x = x - (⟨x, αᵢ^∨⟩ + 1) αᵢ`, and
   `TauCeti.coroot'_dotAction_ofIdx`: it sends the pairing `⟨x, αᵢ^∨⟩` to `-⟨x, αᵢ^∨⟩ - 2`.
+* `RootPairing.dotAction_ofIdx_add_weylVector`: the reflection in any root `α` acts by
+  `sα ⬝ x + ρ = sα (x + ρ)`.
 * `TauCeti.dotAction_ofIdx_eq_self_iff`: the wall of `sᵢ` for the dot action is `⟨x, αᵢ^∨⟩ = -1`.
 * `TauCeti.eq_one_of_dotAction_eq_self_of_mem_openDotDominantChamber`,
   `TauCeti.eq_of_dotAction_eq_of_mem_openDotDominantChamber` and
@@ -452,6 +454,13 @@ open TauCeti
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N) [CharZero R] (b : P.Base) [Finite ι] [Invertible (2 : R)]
+
+/-- **The dot action of the reflection in a root, on the `ρ`-shift**: `sα ⬝ x + ρ = sα (x + ρ)`
+for every root `α`, simple or not. -/
+theorem dotAction_ofIdx_add_weylVector (i : ι) (x : M) :
+    dotAction P b (weylGroup.ofIdx P i) x + weylVector P b =
+      P.reflection i (x + weylVector P b) := by
+  rw [dotAction_add_weylVector, weylGroup.ofIdx_smul, Equiv.reflection_smul]
 
 /-- **The dot action moves a weight by an element of the root span**: `w ⬝ x - x` is a combination
 of roots. -/
