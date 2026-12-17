@@ -26,22 +26,6 @@ namespace TauCeti.OneSidedBound
 
 open Finset Real TauCeti.ComplexMultiplication
 
-/-- Total factorial valuation after splitting a multi-index into three parts. The
-logarithmic error is charged only at the places in the summation set. -/
-theorem sum_multiplicity_factorial_le_add_log {ι : Type*} {p b : ℕ} [Fact p.Prime]
-    (t : Finset ι) {l u v w : ι → ℕ} (hl : ∀ i ∈ t, l i ≤ 2 * b)
-    (hsplit : ∀ i ∈ t, l i = u i + v i + w i) :
-    ∑ i ∈ t, (multiplicity p (l i).factorial : ℝ) ≤
-      ∑ i ∈ t, (multiplicity p (u i).factorial : ℝ) +
-      ∑ i ∈ t, (multiplicity p (v i).factorial : ℝ) +
-      ∑ i ∈ t, (multiplicity p (w i).factorial : ℝ) + 3 * t.card * (log b + 2) := by
-  have h := sum_le_sum fun i hi ↦
-    multiplicity_factorial_add_add_le_log (p := p) ((hsplit i hi).symm.le.trans (hl i hi))
-  simp only [sum_add_distrib, sum_const, nsmul_eq_mul] at h
-  rw [sum_congr (show t = t from rfl) (fun i hi ↦ congrArg
-    (fun n : ℕ ↦ (multiplicity p n.factorial : ℝ)) (hsplit i hi))]
-  linarith only [h]
-
 /-- At a small prime, the cost of combining the three parts of a jet degree plus its
 linear rate, discounted by the near-pair multiplicities, is at most the local prime sum
 and one loss product per place. Only the total degree must be close to the weights. -/
