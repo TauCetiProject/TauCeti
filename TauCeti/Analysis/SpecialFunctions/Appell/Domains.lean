@@ -17,7 +17,9 @@ themselves:
 * `Complex.appellSimplex`: `‖x‖ + ‖y‖ < 1`, for Appell's `F₂`;
 * `Complex.appellF4Domain`: `√‖x‖ + √‖y‖ < 1`, for Appell's `F₄`.
 
-Each comes with its membership criterion and its openness, and they are nested:
+Each domain has a membership criterion and is open. Exchanging the coordinates preserves
+the bidisc and the simplex (`Complex.mem_appellBidisc_swap`, `Complex.mem_appellSimplex_swap`).
+The domains are nested
 `appellF4Domain ⊆ appellSimplex ⊆ appellBidisc` (`Complex.appellF4Domain_subset_appellSimplex`,
 `Complex.appellSimplex_subset_appellBidisc`).
 -/
@@ -31,6 +33,11 @@ def appellBidisc : Set (ℂ × ℂ) := {p | ‖p.1‖ < 1 ∧ ‖p.2‖ < 1}
 
 @[simp] theorem mem_appellBidisc {p : ℂ × ℂ} : p ∈ appellBidisc ↔ ‖p.1‖ < 1 ∧ ‖p.2‖ < 1 := (Iff.rfl)
 
+/-- Exchanging the coordinates preserves the Appell bidisc. -/
+theorem mem_appellBidisc_swap {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
+    (y, x) ∈ appellBidisc :=
+  mem_appellBidisc.2 (mem_appellBidisc.1 h).symm
+
 theorem isOpen_appellBidisc : IsOpen appellBidisc :=
   (isOpen_lt continuous_fst.norm continuous_const).inter
     (isOpen_lt continuous_snd.norm continuous_const)
@@ -40,6 +47,11 @@ def appellSimplex : Set (ℂ × ℂ) := {p | ‖p.1‖ + ‖p.2‖ < 1}
 
 @[simp] theorem mem_appellSimplex {p : ℂ × ℂ} : p ∈ appellSimplex ↔ ‖p.1‖ + ‖p.2‖ < 1 :=
   (Iff.rfl)
+
+/-- Exchanging the coordinates preserves the Appell simplex. -/
+theorem mem_appellSimplex_swap {x y : ℂ} (h : (x, y) ∈ appellSimplex) :
+    (y, x) ∈ appellSimplex := by
+  simpa only [mem_appellSimplex, add_comm] using h
 
 theorem isOpen_appellSimplex : IsOpen appellSimplex :=
   isOpen_lt (continuous_fst.norm.add continuous_snd.norm) continuous_const
