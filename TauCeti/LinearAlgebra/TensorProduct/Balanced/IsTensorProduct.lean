@@ -33,25 +33,11 @@ complementary Lie subalgebras that are free modules (`LieSubalgebra.isTensorProd
 * `IsTensorProduct.tensorEquivBalancedExtension_smul`: the equivalence respects every action on
   `M` that `g` carries to left multiplication in `S`.
 * `IsTensorProduct.map_tensorEquivBalancedExtension`: the equivalence is natural in `W`.
-* `TauCeti.BalancedExtension.tmul_smul'`: scalars from `k` move between the factors of `S ⊗_R W`.
 -/
 
 public section
 
 open TauCeti TensorProduct
-
-namespace TauCeti.BalancedExtension
-
-/-- Scalars from a commutative semiring `k` over which `f : R → S` is a homomorphism of algebras
-move from the second factor of `S ⊗_R P` to the first. -/
-theorem tmul_smul' {k R S P : Type*} [CommSemiring k] [Ring R] [Ring S] [Algebra k R]
-    [Algebra k S] [AddCommGroup P] [Module k P] [Module R P] [IsScalarTower k R P]
-    {f : R →ₐ[k] S} (s : S) (c : k) (p : P) :
-    tmul (RingHomClass.toRingHom f) s (c • p) = tmul (RingHomClass.toRingHom f) (c • s) p := by
-  rw [← algebraMap_smul R c p, tmul_smul, RingHom.coe_coe, AlgHom.commutes, ← Algebra.commutes,
-    ← Algebra.smul_def]
-
-end TauCeti.BalancedExtension
 
 namespace IsTensorProduct
 

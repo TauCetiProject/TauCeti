@@ -69,11 +69,19 @@ noncomputable instance (A : LieSubalgebra R L) :
   Module.compHom (BalancedExtension f P) (UniversalEnvelopingAlgebra.map R A.incl).toRingHom
 
 /-- The restricted action of `U(A)` is the action of the image in `U(L)`. -/
-@[simp]
 theorem smul_balancedExtension (A : LieSubalgebra R L)
     (a : _root_.UniversalEnvelopingAlgebra R A) (x : BalancedExtension f P) :
     a • x = UniversalEnvelopingAlgebra.map R A.incl a • x :=
   (rfl)
+
+/-- `U(A)` acts on `s ⊗ p` by left multiplication of its image in `U(L)` on `s`. -/
+@[simp]
+theorem smul_balancedExtension_tmul (A : LieSubalgebra R L)
+    (a : _root_.UniversalEnvelopingAlgebra R A) (s : _root_.UniversalEnvelopingAlgebra R L)
+    (p : P) :
+    a • BalancedExtension.tmul f s p =
+      BalancedExtension.tmul f (UniversalEnvelopingAlgebra.map R A.incl a * s) p := by
+  rw [smul_balancedExtension, BalancedExtension.smul_tmul]
 
 /-- The restricted action of `U(A)` is compatible with the `R`-action, so `U(A)`-linear maps
 restrict scalars to `R`. -/
@@ -83,7 +91,7 @@ instance (A : LieSubalgebra R L) :
 
 end Restriction
 
-variable {A H : LieSubalgebra R L}
+variable (A H : LieSubalgebra R L)
 
 local notation "UA" => _root_.UniversalEnvelopingAlgebra R A
 local notation "UH" => _root_.UniversalEnvelopingAlgebra R H
@@ -106,20 +114,26 @@ noncomputable def tensorEquivBalancedExtension : UA ⊗[R] W ≃ₗ[UA] Balanced
 
 @[simp]
 theorem tensorEquivBalancedExtension_tmul (a : UA) (w : W) :
-    tensorEquivBalancedExtension W h (a ⊗ₜ w) =
+    tensorEquivBalancedExtension A H W h (a ⊗ₜ w) =
       BalancedExtension.tmul Φ (UniversalEnvelopingAlgebra.map R A.incl a) w := by
   simp [tensorEquivBalancedExtension]
 
 @[simp]
 theorem tensorEquivBalancedExtension_symm_tmul (a : UA) (w : W) :
-    (tensorEquivBalancedExtension W h).symm
+    (tensorEquivBalancedExtension A H W h).symm
       (BalancedExtension.tmul Φ (UniversalEnvelopingAlgebra.map R A.incl a) w) = a ⊗ₜ w := by
   rw [LinearEquiv.symm_apply_eq, tensorEquivBalancedExtension_tmul]
+
+/-- The inverse equivalence sends `1 ⊗ w` to `1 ⊗ w`. -/
+@[simp]
+theorem tensorEquivBalancedExtension_symm_one_tmul (w : W) :
+    (tensorEquivBalancedExtension A H W h).symm (BalancedExtension.tmul Φ 1 w) = 1 ⊗ₜ w := by
+  simpa using tensorEquivBalancedExtension_symm_tmul A H h 1 w
 
 /-- The inverse equivalence sends `(a * b) ⊗ w`, for `a ∈ U(A)` and `b ∈ U(H)`, to `a ⊗ b • w`. -/
 @[simp]
 theorem tensorEquivBalancedExtension_symm_mul_tmul (a : UA) (b : UH) (w : W) :
-    (tensorEquivBalancedExtension W h).symm (BalancedExtension.tmul Φ
+    (tensorEquivBalancedExtension A H W h).symm (BalancedExtension.tmul Φ
       (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R H.incl b) w) =
       a ⊗ₜ (b • w) := by
   simpa [tensorEquivBalancedExtension] using
@@ -128,8 +142,8 @@ theorem tensorEquivBalancedExtension_symm_mul_tmul (a : UA) (b : UH) (w : W) :
 /-- `tensorEquivBalancedExtension` is natural in the `U(H)`-module `W`. -/
 theorem map_tensorEquivBalancedExtension {W' : Type*} [AddCommGroup W'] [Module R W']
     [Module UH W'] [IsScalarTower R UH W'] (φ : W →ₗ[UH] W') (t : UA ⊗[R] W) :
-    BalancedExtension.map Φ φ (tensorEquivBalancedExtension W h t) =
-      tensorEquivBalancedExtension W' h (LinearMap.lTensor UA (φ.restrictScalars R) t) := by
+    BalancedExtension.map Φ φ (tensorEquivBalancedExtension A H W h t) =
+      tensorEquivBalancedExtension A H W' h (LinearMap.lTensor UA (φ.restrictScalars R) t) := by
   simpa [tensorEquivBalancedExtension] using
     (isTensorProduct_mul A H h).map_tensorEquivBalancedExtension φ t
 
@@ -137,17 +151,32 @@ theorem map_tensorEquivBalancedExtension {W' : Type*} [AddCommGroup W'] [Module 
 `U(L) ⊗_{U(H)} W` over `U(A)`. -/
 noncomputable def basisBalancedExtension {ι : Type*} (b : Module.Basis ι R W) :
     Module.Basis ι UA (BalancedExtension Φ W) :=
-  (Algebra.TensorProduct.basis UA b).map (tensorEquivBalancedExtension W h)
+  (Algebra.TensorProduct.basis UA b).map (tensorEquivBalancedExtension A H W h)
 
 @[simp]
 theorem basisBalancedExtension_apply {ι : Type*} (b : Module.Basis ι R W) (i : ι) :
-    basisBalancedExtension h b i = BalancedExtension.tmul Φ 1 (b i) := by
+    basisBalancedExtension A H h b i = BalancedExtension.tmul Φ 1 (b i) := by
   simp [basisBalancedExtension]
+
+/-- The coordinates of `a ⊗ w` in `basisBalancedExtension` are `a` times those of `w` in `b`. -/
+@[simp]
+theorem basisBalancedExtension_repr_tmul {ι : Type*} (b : Module.Basis ι R W) (a : UA) (w : W) :
+    (basisBalancedExtension A H h b).repr
+        (BalancedExtension.tmul Φ (UniversalEnvelopingAlgebra.map R A.incl a) w) =
+      a • Finsupp.mapRange (algebraMap R UA) (map_zero _) (b.repr w) := by
+  simp [basisBalancedExtension]
+
+/-- The coordinates of `1 ⊗ w` in `basisBalancedExtension` are those of `w` in `b`. -/
+@[simp]
+theorem basisBalancedExtension_repr_one_tmul {ι : Type*} (b : Module.Basis ι R W) (w : W) :
+    (basisBalancedExtension A H h b).repr (BalancedExtension.tmul Φ 1 w) =
+      Finsupp.mapRange (algebraMap R UA) (map_zero _) (b.repr w) := by
+  simpa using basisBalancedExtension_repr_tmul A H h b 1 w
 
 include h in
 /-- If `W` is free over `R`, the induced module `U(L) ⊗_{U(H)} W` is free over `U(A)`. -/
 theorem free_balancedExtension_of_isCompl [Module.Free R W] :
     Module.Free UA (BalancedExtension Φ W) :=
-  .of_equiv (tensorEquivBalancedExtension W h)
+  .of_equiv (tensorEquivBalancedExtension A H W h)
 
 end LieSubalgebra
