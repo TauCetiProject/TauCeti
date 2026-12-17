@@ -36,10 +36,10 @@ one takes `m` to be a left Haar measure. The stability results need no invarianc
 structure IsTemperedFoelner [Mul H] [One H] (m : Measure H) (F : ℕ → Set H)
     (C : ℝ≥0∞) : Prop where
   compact : ∀ j, IsCompact (F j)
-  measurable : ∀ j, MeasurableSet (F j)
+  measurableSet : ∀ j, MeasurableSet (F j)
   pos : ∀ j, 0 < m (F j)
   measure_lt_top : ∀ j, m (F j) < ∞
-  ne_top : C ≠ ∞
+  const_ne_top : C ≠ ∞
   bound : ∀ j, m (⋃ k < j, (F k)⁻¹ * F j) ≤ C * m (F j)
   tendsto : ∀ K : Set H, IsCompact K → 1 ∈ K →
     Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0)
@@ -54,10 +54,10 @@ variable [Mul H] [One H] {m : Measure H} {F : ℕ → Set H} {C c : ℝ≥0∞}
 theorem comp_strictMono (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
     IsTemperedFoelner m (F ∘ φ) C where
   compact j := h.compact (φ j)
-  measurable j := h.measurable (φ j)
+  measurableSet j := h.measurableSet (φ j)
   pos j := h.pos (φ j)
   measure_lt_top j := h.measure_lt_top (φ j)
-  ne_top := h.ne_top
+  const_ne_top := h.const_ne_top
   bound j := by
     refine (measure_mono ?_).trans (h.bound (φ j))
     refine iUnion₂_subset fun k hk ↦ ?_
@@ -73,14 +73,14 @@ theorem tail (h : IsTemperedFoelner m F C) (n : ℕ) :
 theorem smul_measure (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
     IsTemperedFoelner (c • m) F C where
   compact := h.compact
-  measurable := h.measurable
+  measurableSet := h.measurableSet
   pos j := by
     rw [smul_apply, smul_eq_mul]
     exact pos_iff_ne_zero.mpr (mul_ne_zero hc (h.pos j).ne')
   measure_lt_top j := by
     rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ht.lt_top (h.measure_lt_top j)
-  ne_top := h.ne_top
+  const_ne_top := h.const_ne_top
   bound j := by
     rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm C]
     exact mul_le_mul_right (h.bound j) c
@@ -103,10 +103,10 @@ theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZ
     [IsFiniteMeasure m] :
     IsTemperedFoelner m (fun _ ↦ Set.univ) 1 where
   compact _ := isCompact_univ
-  measurable _ := MeasurableSet.univ
+  measurableSet _ := MeasurableSet.univ
   pos _ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr (NeZero.ne m))
   measure_lt_top _ := MeasureTheory.measure_lt_top _ _
-  ne_top := ENNReal.one_ne_top
+  const_ne_top := ENNReal.one_ne_top
   bound _ := by rw [one_mul]; exact measure_mono (subset_univ _)
   tendsto K _ h1 := by
     simp only [mul_univ_of_one_mem h1, symmDiff_self, bot_eq_empty, measure_empty, ENNReal.zero_div]
