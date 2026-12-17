@@ -44,6 +44,8 @@ comes from the vanishing of harmonic exact cochains
 ## Main results
 
 * `Graph.edgeLaplacian_apply_apply`: the vertex formula for the weighted Laplacian.
+* `Graph.edgeLaplacian_head_tail`, `Graph.edgeLaplacian_reverseOn`: the Laplacian does not depend
+  on the chosen edge directions.
 * `Graph.ker_edgeDifferentialLinear`: for an orientation, the potentials with zero differential
   are those factoring through the connected components, and
   `Graph.finrank_ker_edgeDifferentialLinear` counts them.
@@ -101,10 +103,29 @@ theorem edgeLaplacian_apply_apply [DecidableEq G.vertexSet] (f : G.vertexSet →
     edgeLaplacian K tail head length f v =
       ∑ e, ((if tail e = v then (f v - f (head e)) / (length e : K) else 0) +
         (if head e = v then (f v - f (tail e)) / (length e : K) else 0)) := by
-  rw [edgeLaplacian_apply, edgeDivergence_apply]
-  refine Finset.sum_congr rfl fun e _ ↦ ?_
-  rw [sub_eq_add_neg, apply_ite Neg.neg, neg_zero, ← neg_div]
-  congr 1 <;> split_ifs with h <;> simp only [h, edgeDifferential_apply, neg_sub]
+  rw [edgeLaplacian_apply, edgeDivergence_edgeDifferential_apply]
+
+/-- Reversing every chosen edge direction does not change the weighted Laplacian. -/
+theorem edgeLaplacian_head_tail :
+    edgeLaplacian K head tail length = edgeLaplacian K tail head length := by
+  classical
+  ext f v
+  rw [edgeLaplacian_apply_apply, edgeLaplacian_apply_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ add_comm _ _
+
+/-- Swapping the endpoints of the selected edges does not change the weighted Laplacian. -/
+theorem edgeLaplacian_swap (p : G.edgeSet → Prop) [DecidablePred p] :
+    edgeLaplacian K (edgeSwapTail tail head p) (edgeSwapHead tail head p) length =
+      edgeLaplacian K tail head length := by
+  ext f : 1
+  rw [edgeLaplacian, LinearMap.comp_apply, edgeDifferentialLinear_swap, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, edgeDivergence_swap, edgeLaplacian, LinearMap.comp_apply]
+
+/-- Reversing the selected edges of an orientation does not change the weighted Laplacian. -/
+theorem edgeLaplacian_reverseOn (o : G.Orientation) (p : G.edgeSet → Prop) [DecidablePred p] :
+    edgeLaplacian K (o.reverseOn p).tail (o.reverseOn p).head length =
+      edgeLaplacian K o.tail o.head length := by
+  rw [o.reverseOn_tail_eq_edgeSwapTail, o.reverseOn_head_eq_edgeSwapHead, edgeLaplacian_swap]
 
 /-- Applying a ring homomorphism to the values of a potential commutes with the weighted
 Laplacian. -/
@@ -156,7 +177,7 @@ theorem ker_edgeDifferentialLinear (R : Type*) [Semiring R] {A : Type w} [AddCom
     simp only [LinearMap.funLeft_apply, toSimpleGraph_connectedComponentMk_eq_iff.2 hxy]
 
 /-- For an orientation of a multigraph with finitely many actual vertices, the potentials with
-zero edge differential form a free module whose rank is the number of connected components. -/
+zero edge differential have `finrank` equal to the number of connected components. -/
 theorem finrank_ker_edgeDifferentialLinear (R : Type*) [Ring R] [StrongRankCondition R]
     [Finite G.vertexSet] (o : G.Orientation) :
     Module.finrank R (LinearMap.ker (edgeDifferentialLinear R (A := R) o.tail o.head)) =
