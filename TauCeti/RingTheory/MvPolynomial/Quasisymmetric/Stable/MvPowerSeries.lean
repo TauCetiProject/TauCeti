@@ -53,6 +53,8 @@ nonzero homogeneous component in every degree.
 * `TauCeti.QuasisymmetricFunction.isQuasisymmetric_toMvPowerSeries`,
   `TauCeti.QuasisymmetricFunction.homogeneousComponent_toMvPowerSeries`: the image is
   quasisymmetric, and the map preserves homogeneous components.
+* `TauCeti.QuasisymmetricFunction.exists_forall_coeff_toMvPowerSeries_eq_zero`: the image has
+  bounded degree.
 * `TauCeti.QuasisymmetricFunction.coeff_toMvPowerSeries_of_stableMonomialQuasisymmetric`: the
   power series of `M_α` is the sum of the monomials of composition `α`.
 * `TauCeti.QuasisymmetricFunction.mem_range_toMvPowerSeries_iff`: **the image is the set of
@@ -138,8 +140,9 @@ theorem coeff_toMvPowerSeries_eq_of_degree (x : QuasisymmetricFunction R) (s : �
   rw [← homogeneousComponent_toMvPowerSeries, MvPowerSeries.coeff_homogeneousComponent,
     ite_eq_left rfl]
 
-/-- The power series of a quasisymmetric function has bounded degree. -/
-private theorem exists_degree_bound_toMvPowerSeries (x : QuasisymmetricFunction R) :
+/-- **The power series of a quasisymmetric function has bounded degree**: its coefficients vanish
+above some total degree. -/
+theorem exists_forall_coeff_toMvPowerSeries_eq_zero (x : QuasisymmetricFunction R) :
     ∃ N : ℕ, ∀ s : ℕ →₀ ℕ, N < s.degree → MvPowerSeries.coeff s (toMvPowerSeries R x) = 0 := by
   classical
   refine ⟨(DFinsupp.support x).sup id, fun s hs => ?_⟩
@@ -177,7 +180,7 @@ theorem mem_range_toMvPowerSeries_iff {f : MvPowerSeries ℕ R} :
   constructor
   · intro h
     obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp h
-    exact ⟨isQuasisymmetric_toMvPowerSeries x, exists_degree_bound_toMvPowerSeries x⟩
+    exact ⟨isQuasisymmetric_toMvPowerSeries x, exists_forall_coeff_toMvPowerSeries_eq_zero x⟩
   rintro ⟨hf, N, hN⟩
   -- `f` is the combination of the `M_α` with `|α| ≤ N`, weighted by its coefficients at the
   -- monomials of the compositions `α` in the first variables.

@@ -212,7 +212,7 @@ theorem mem_range_toMvPowerSeries_iff {f : MvPowerSeries ℕ R} :
     obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp h
     refine ⟨isSymmetric_toMvPowerSeries x, ?_⟩
     rw [← toMvPowerSeries_toQuasisymmetricFunction]
-    exact (QuasisymmetricFunction.mem_range_toMvPowerSeries_iff.mp (AlgHom.mem_range_self _ _)).2
+    exact QuasisymmetricFunction.exists_forall_coeff_toMvPowerSeries_eq_zero _
   rintro ⟨hf, N, hN⟩
   rw [MvPowerSeries.isSymmetric_iff_coeff_mapDomain] at hf
   -- `f` is the combination of the `m_μ` with `|μ| ≤ N`, weighted by its sorted coefficients.

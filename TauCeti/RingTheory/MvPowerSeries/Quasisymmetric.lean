@@ -253,13 +253,12 @@ theorem isQuasisymmetric_iff_forall_killCompl_finValEmbedding {f : MvPowerSeries
       ∀ d, (killCompl (Fin.valEmbedding (n := d)) f).IsQuasisymmetric := by
   refine ⟨fun hf d => hf.killCompl (Fin.valOrderEmb d).strictMono, fun hf =>
     isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => ?_⟩
-  -- Both choices of variables lie in a common initial segment `Fin d`. The factorization in `key`
-  -- holds by `rfl` (`RelEmbedding.codRestrict_apply`, `Fin.orderIsoSubtype_symm_apply`).
+  -- Both choices of variables lie in a common initial segment `Fin d`.
   obtain ⟨d, hd⟩ := Finset.exists_nat_subset_range (Finset.univ.image φ ∪ Finset.univ.image ψ)
   have key (χ : Fin k ↪o ℕ) (hχ : ∀ i, χ i < d) :
-      ∃ χ' : Fin k ↪o Fin d, ⇑Fin.valEmbedding ∘ ⇑χ' = χ :=
-    ⟨(χ.codRestrict {j | j < d} hχ).trans (Fin.orderIsoSubtype (n := d)).symm.toOrderEmbedding,
-      rfl⟩
+      ∃ χ' : Fin k ↪o Fin d, ⇑Fin.valEmbedding ∘ ⇑χ' = χ := by
+    have hmono : StrictMono fun i => (⟨χ i, hχ i⟩ : Fin d) := fun i j h => by simpa using h
+    exact ⟨.ofStrictMono _ hmono, funext fun i => by simp⟩
   obtain ⟨φ', hφ'⟩ := key φ fun i => Finset.mem_range.mp (hd (by simp))
   obtain ⟨ψ', hψ'⟩ := key ψ fun i => Finset.mem_range.mp (hd (by simp))
   simpa only [coeff_killCompl, embDomain_eq_mapDomain, ← mapDomain_comp, hφ', hψ'] using

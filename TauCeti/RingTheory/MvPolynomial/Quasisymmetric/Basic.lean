@@ -183,11 +183,8 @@ theorem smul (r : R) (hp : p.IsQuasisymmetric) : (r • p).IsQuasisymmetric := b
 /-- Changing the coefficients along a ring homomorphism preserves quasisymmetry. -/
 @[simp]
 theorem map (hp : p.IsQuasisymmetric) (f : R →+* S) : (map f p).IsQuasisymmetric := by
-  have h : (MvPolynomial.map f p : MvPowerSeries σ S) = MvPowerSeries.map f p := by
-    ext s
-    simp only [coeff_coe, coeff_map, MvPowerSeries.coeff_map]
   rw [← MvPowerSeries.isQuasisymmetric_coe] at hp ⊢
-  rw [h]
+  rw [coe_map]
   exact hp.map f
 
 /-- **Discarding letters preserves quasisymmetry**: for a strictly increasing map of alphabets
@@ -292,8 +289,10 @@ namespace IsQuasisymmetric
 
 variable {R : Type*} [CommRing R] {p q : MvPolynomial σ R}
 
-theorem neg (hp : p.IsQuasisymmetric) : (-p).IsQuasisymmetric :=
-  isQuasisymmetric_iff_killCompl.mpr fun _ φ ψ => by rw [map_neg, map_neg, hp.killCompl_eq φ ψ]
+theorem neg (hp : p.IsQuasisymmetric) : (-p).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe, ← coeToMvPowerSeries.ringHom_apply] at hp ⊢
+  rw [map_neg]
+  exact hp.neg
 
 theorem sub (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) : (p - q).IsQuasisymmetric := by
   simpa only [sub_eq_add_neg] using hp.add hq.neg
