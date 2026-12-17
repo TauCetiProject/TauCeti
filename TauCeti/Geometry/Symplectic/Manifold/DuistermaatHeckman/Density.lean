@@ -107,18 +107,11 @@ theorem fiberVolumeDensity_eq_volumeForm_mfderiv {X : Type*} [TopologicalSpace X
         mfderiv 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b' ↦ s (c, b')) b v := by
     have h := (hs.hasMFDerivAt.comp b hinr).mfderiv
     exact (DFunLike.congr_fun h v).symm
-  -- Pullback commutes with the volume form `σ^r / r! = (r!)⁻¹ σ^r`, so the hypothesis passes to
-  -- the volume forms.
-  have hne : (r.factorial : ℝ) ≠ 0 := by positivity
-  have hvσ : σ.volumeForm r = ((r.factorial : ℝ)⁻¹) • SmoothForm.wedgePow σ r :=
-    (eq_inv_smul_iff₀ hne).2 (wedgePow_eq_factorial_smul_volumeForm σ r).symm
-  have hvτ : τ.volumeForm r = ((r.factorial : ℝ)⁻¹) • SmoothForm.wedgePow τ r :=
-    (eq_inv_smul_iff₀ hne).2 (wedgePow_eq_factorial_smul_volumeForm τ r).symm
+  -- Pullback commutes with the volume form, so the hypothesis passes to the volume forms.
   have hvol : TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b' ↦ s (c, b'))
       (σ.volumeForm r).val b =
       TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q (τ.volumeForm r).val b := by
-    rw [hvσ, hvτ, Submodule.coe_smul, Submodule.coe_smul, mpullback_smul, mpullback_smul,
-      Pi.smul_apply, Pi.smul_apply, mpullback_wedgePow_apply, mpullback_wedgePow_apply, hτ]
+    rw [mpullback_volumeForm_apply, mpullback_volumeForm_apply, hτ]
   rw [fiberVolumeDensity_apply]
   refine ((congrArg ((σ.volumeForm r).val (s (c, b))) (funext fun l ↦ hd _)).trans
     (TauCeti.mpullback_apply (fun b' ↦ s (c, b')) (σ.volumeForm r).val b
