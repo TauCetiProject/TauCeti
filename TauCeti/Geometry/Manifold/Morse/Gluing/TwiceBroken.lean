@@ -284,6 +284,20 @@ private theorem fst_euclideanSplitCoord₂ : (φ₁.euclideanSplitCoord y₂).fs
 private theorem snd_euclideanSplitCoord₁ : (φ₁.euclideanSplitCoord y₁).snd = 0 := by
   rw [φ₁.snd_euclideanSplitCoord, B.snd₁, WithLp.toLp_zero]
 
+/-- The contracting Euclidean coordinate of `y₂` lies strictly inside the first box. -/
+private theorem norm_fst_euclideanSplitCoord₂_lt : ‖(φ₁.euclideanSplitCoord y₂).fst‖ < 2 * ε := by
+  rw [B.fst_euclideanSplitCoord₂, norm_zero]
+  linarith [B.ε_pos]
+
+/-- The expanding Euclidean coordinate of `y₂` lies strictly inside the first box. -/
+private theorem norm_snd_euclideanSplitCoord₂_lt : ‖(φ₁.euclideanSplitCoord y₂).snd‖ < 2 * ε := by
+  linarith [B.norm₂, B.ε_pos]
+
+/-- Flowing from the point with the split coordinates of `y₂` is flowing from `y₂`. -/
+private theorem flow_ofEuclideanSplitCoord_euclideanSplitCoord₂ :
+    hX.flow T (φ₁.ofEuclideanSplitCoord (φ₁.euclideanSplitCoord y₂)) = hX.flow T y₂ := by
+  rw [φ₁.ofEuclideanSplitCoord_euclideanSplitCoord B.source₂]
+
 /-- The point `y₂` is its own exit point from the first box. -/
 private theorem euclideanExit₂ : euclideanExit φ₁ ε y₂ = φ₁.euclideanSplitCoord y₂ := by
   rw [euclideanExit, splitExitTime_eq_zero B.norm₂, Flow.map_zero_apply]
@@ -358,13 +372,9 @@ private theorem eventually_continuousAt_flow_ofEuclideanSplitCoord :
       ContinuousAt (fun a ↦ hX.flow T (φ₁.ofEuclideanSplitCoord a)) a :=
     (hX.contMDiff_flow_apply T).continuous.continuousAt.comp
       (φ₁.continuousAt_ofEuclideanSplitCoord B.box₁ h₁ h₂)
-  have h₁ : ‖(φ₁.euclideanSplitCoord y₂).fst‖ < 2 * ε := by
-    rw [B.fst_euclideanSplitCoord₂, norm_zero]
-    linarith [B.ε_pos]
-  have h₂ : ‖(φ₁.euclideanSplitCoord y₂).snd‖ < 2 * ε := by linarith [B.norm₂, B.ε_pos]
+  have h₁ := B.norm_fst_euclideanSplitCoord₂_lt
+  have h₂ := B.norm_snd_euclideanSplitCoord₂_lt
   have hy := hc h₁.le h₂.le
-  have hy₀ : hX.flow T (φ₁.ofEuclideanSplitCoord (φ₁.euclideanSplitCoord y₂)) = hX.flow T y₂ := by
-    rw [φ₁.ofEuclideanSplitCoord_euclideanSplitCoord B.source₂]
   have hfst : ContinuousAt (fun w ↦ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst)
       (hX.flow T y₂) :=
     (WithLp.continuous_fst 2 _ _).continuousAt.comp
@@ -373,7 +383,7 @@ private theorem eventually_continuousAt_flow_ofEuclideanSplitCoord :
       (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst ≠ 0 :=
     (φ₂.toChart.open_source.eventually_mem B.source₃).and
       (hfst.eventually_ne (norm_ne_zero_iff.1 (B.norm₃.trans_ne B.δ_pos.ne')))
-  rw [← hy₀] at hgood
+  rw [← B.flow_ofEuclideanSplitCoord_euclideanSplitCoord₂] at hgood
   filter_upwards [(WithLp.continuous_fst 2 _ _).norm.continuousAt.eventually (gt_mem_nhds h₁),
     (WithLp.continuous_snd 2 _ _).norm.continuousAt.eventually (gt_mem_nhds h₂),
     hy.eventually hgood] with a ha₁ ha₂ ha₃
@@ -383,10 +393,8 @@ private theorem eventually_continuousAt_flow_ofEuclideanSplitCoord :
 private theorem eventually_continuousAt_secondBoxEntry :
     ∀ᶠ a in 𝓝 (φ₁.euclideanSplitCoord y₂),
       ContinuousAt (hX.secondBoxEntry φ₁ φ₂ δ T) a := by
-  have h₁ : ‖(φ₁.euclideanSplitCoord y₂).fst‖ < 2 * ε := by
-    rw [B.fst_euclideanSplitCoord₂, norm_zero]
-    linarith [B.ε_pos]
-  have h₂ : ‖(φ₁.euclideanSplitCoord y₂).snd‖ < 2 * ε := by linarith [B.norm₂, B.ε_pos]
+  have h₁ := B.norm_fst_euclideanSplitCoord₂_lt
+  have h₂ := B.norm_snd_euclideanSplitCoord₂_lt
   filter_upwards [B.eventually_continuousAt_flow_ofEuclideanSplitCoord,
     (WithLp.continuous_fst 2 _ _).norm.continuousAt.eventually (gt_mem_nhds h₁),
     (WithLp.continuous_snd 2 _ _).norm.continuousAt.eventually (gt_mem_nhds h₂)]
@@ -495,10 +503,8 @@ private theorem exists_continuousAt_levelPoint :
           euclideanExit φ₁ ε (κ a) = a := by
   have hε := B.ε_pos
   obtain ⟨τ, hτ, hτ₀, hτe⟩ := exists_continuous_exp_sub_exp_eq_neg_one
-  have h₁ : ‖(φ₁.euclideanSplitCoord y₂).fst‖ < 2 * ε := by
-    rw [B.fst_euclideanSplitCoord₂, norm_zero]
-    linarith
-  have h₂ : ‖(φ₁.euclideanSplitCoord y₂).snd‖ < 2 * ε := by linarith [B.norm₂]
+  have h₁ := B.norm_fst_euclideanSplitCoord₂_lt
+  have h₂ := B.norm_snd_euclideanSplitCoord₂_lt
   -- The time from the exit face to the level, small near the split coordinates of `y₂`.
   set σ : WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
     EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) → ℝ := fun a ↦ τ (‖a.fst‖ / ε)
@@ -562,9 +568,7 @@ private theorem eventually_exists_flow_eq_of_splitPassage_eq :
         (by beta_reduce; rwa [B.fst₄, norm_zero]))).and <|
         (φ₂.continuousAt_norm_snd_splitCoord B.source₄).eventually
           (gt_mem_nhds (by linarith [B.norm₄]))
-  have hy₀ : hX.flow T (φ₁.ofEuclideanSplitCoord (φ₁.euclideanSplitCoord y₂)) = hX.flow T y₂ := by
-    rw [φ₁.ofEuclideanSplitCoord_euclideanSplitCoord B.source₂]
-  rw [← hy₀] at hent
+  rw [← B.flow_ofEuclideanSplitCoord_euclideanSplitCoord₂] at hent
   filter_upwards [(B.eventually_continuousAt_flow_ofEuclideanSplitCoord.self_of_nhds.1.eventually
     hent).prodMk_nhds hexi] with ⟨a, w'⟩ ⟨⟨hwφ, hw₁, hw₂⟩, hw'φ, hw'₁, hw'₂⟩ hsrc hpass
   have hin := hX.flow_splitEntryTime_of_norm_lt φ₂ B.linear₂ hδ B.box₂ hwφ hw₁ hw₂
