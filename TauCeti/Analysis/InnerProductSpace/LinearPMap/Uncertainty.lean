@@ -24,8 +24,8 @@ on a complex inner-product space. The exclusion uses
 
 It also defines expectation, centered image and standard deviation for partial linear operators
 on unit vectors (`‖ψ‖ = 1`),
-and proves the form uncertainty inequality on `D(A) ∩ D(B)` and the Robertson–Schrödinger
-inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
+and proves the Robertson–Schrödinger inequality with covariance term on `D(AB) ∩ D(BA)`,
+for all real shifts.
 
 ## ii. Key results
 
