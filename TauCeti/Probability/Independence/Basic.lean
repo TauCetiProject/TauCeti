@@ -35,7 +35,7 @@ For an arbitrary codomain, a random variable whose law gives some set a finite m
 and `1` is not independent of itself (`ProbabilityTheory.HasLaw.not_indepFun_self`). For instance,
 the second coordinate of a product `P.prod ν` with the fair Bernoulli law `ν = (δ₀ + δ₁) / 2` on
 `ℝ` is not independent of itself
-(`ProbabilityTheory.not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac`).
+(`TauCeti.Probability.not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
@@ -321,6 +321,10 @@ theorem HasLaw.not_indepFun_self {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
     measure_toMeasurable] at hmul
   exact h1 ((ENNReal.mul_right_inj h0 htop).1 (by rw [mul_one]; exact hmul.symm))
 
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
 /-- For the fair Bernoulli law `ν = (δ₀ + δ₁) / 2` on `ℝ`, the new coordinate of `P.prod ν` is not
 independent of itself: the event `{snd = 0} ∩ {snd = 0}` has probability `1/2`, while
 independence would give `1/4`. -/
@@ -331,10 +335,6 @@ theorem not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac {Ω : Type*} {mΩ : 
   have : IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (0 : ℝ) + Measure.dirac 1)) :=
     ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
   refine measurePreserving_snd.hasLaw.not_indepFun_self (s := {0}) ?_ ?_ ?_ <;> simp
-
-end ProbabilityTheory
-
-namespace TauCeti.Probability
 
 variable {Ω ι E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SeminormedAddGroup E]
   [MeasurableSpace E] [OpensMeasurableSpace E]
