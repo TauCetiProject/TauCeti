@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.Field
 
 /-!
 # Points of projective space in homogeneous coordinates
@@ -253,24 +254,15 @@ theorem continuous_projPoint :
     obtain ⟨k, hk⟩ := Function.ne_iff.mp v.property
     exact ⟨k, (isOpen_compl_singleton.preimage
       ((continuous_apply k).comp continuous_subtypeVal)).mem_nhds hk⟩
-  -- In a non-T₁ field, affine maps transport a nontrivial specialization to any two scalars.
-  rw [t1Space_iff_specializes_imp_eq] at h
-  push Not at h
-  obtain ⟨a, b, hab, hne⟩ := h
-  have hK (x y : K) : x ⤳ y := by
-    have hxy := hab.map (f := fun t ↦ (t - a) / (b - a) * (y - x) + x)
-      (by fun_prop (disch := exact sub_ne_zero.mpr hne.symm))
-    simpa [sub_ne_zero.mpr hne.symm] using hxy
-  have hpi (v w : {v : ι → K // v ≠ 0}) : v ⤳ w :=
-    (subtype_specializes_iff v w).2 (specializes_pi.2 fun _ ↦ hK _ _)
+  have := DivisionRing.indiscreteTopology_of_not_t1Space h
   -- The all-ones vector lies in every chart, so specialization passes between charts.
   refine continuous_iff_continuousAt.2 fun v ↦
     Tendsto.specializes tendsto_const_nhds fun w ↦ ?_
   obtain ⟨i, hi⟩ := Function.ne_iff.mp v.property
   obtain ⟨j, hj⟩ := Function.ne_iff.mp w.property
   let e : {v : ι → K // v ≠ 0} := ⟨fun _ ↦ 1, Function.ne_iff.mpr ⟨i, one_ne_zero⟩⟩
-  exact ((hpi w e).map_of_continuousOn (hchart j) hj one_ne_zero).trans
-    ((hpi e v).map_of_continuousOn (hchart i) one_ne_zero hi)
+  exact ((Inseparable.all w e).specializes.map_of_continuousOn (hchart j) hj one_ne_zero).trans
+    ((Inseparable.all e v).specializes.map_of_continuousOn (hchart i) one_ne_zero hi)
 
 end Topology
 
