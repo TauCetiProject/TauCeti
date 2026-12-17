@@ -34,10 +34,11 @@ Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
 
-On the unit interval, the cumulative variation of a finite-length path has public API:
-`TauCeti.variationOnFromTo_one`, `TauCeti.continuous_variationOnFromTo`,
-`TauCeti.variationOnFromTo_mem_Icc`, `TauCeti.variationOnFromTo_image_eq_Icc` and the factorization
-`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`.
+On the unit interval, the cumulative variation of a finite-length path is continuous, its image is
+`[0, L]`, and the path factors through it by a 1-Lipschitz map
+(`TauCeti.variationOnFromTo_one`, `TauCeti.continuous_variationOnFromTo`,
+`TauCeti.variationOnFromTo_mem_Icc`, `TauCeti.variationOnFromTo_image_eq_Icc` and
+`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`).
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`

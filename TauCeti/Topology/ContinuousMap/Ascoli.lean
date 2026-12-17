@@ -731,20 +731,15 @@ theorem isCompact_setOfPred_lipschitzWith {X Y : Type*} [PseudoEMetricSpace X]
 /-- For maps that are `l n`-Lipschitz with `l n → L`, a subsequence converges in `C(X, M)`.
 No separate bound on the Lipschitz constants is needed: boundedness follows from convergence. -/
 theorem exists_tendsto_subseq_of_lipschitzWith_of_tendsto {X M : Type*} [PseudoEMetricSpace X]
-    [CompactSpace X] [PseudoEMetricSpace M] [CompactSpace M] {l : ℕ → ℝ} (hl : ∀ n, 0 ≤ l n)
-    {L : ℝ} (hl_tendsto : Tendsto l atTop (𝓝 L)) {q : ℕ → C(X, M)}
-    (hq_lip : ∀ n, LipschitzWith (NNReal.mk (l n) (hl n)) (q n)) :
+    [CompactSpace X] [PseudoEMetricSpace M] [CompactSpace M] {l : ℕ → ℝ≥0} {L : ℝ≥0}
+    (hl_tendsto : Tendsto l atTop (𝓝 L)) {q : ℕ → C(X, M)}
+    (hq_lip : ∀ n, LipschitzWith (l n) (q n)) :
     ∃ (φ : ℕ → ℕ) (qlim : C(X, M)), StrictMono φ ∧
       Tendsto (q ∘ φ) atTop (𝓝 qlim) ∧ Tendsto (fun k => l (φ k)) atTop (𝓝 L) := by
   obtain ⟨B, hB⟩ := hl_tendsto.bddAbove_range
-  let C : ℝ≥0 := ⟨max B 0, le_max_right _ _⟩
-  have hqC : ∀ n, LipschitzWith C (q n) := fun n => by
-    refine (hq_lip n).weaken ?_
-    refine NNReal.coe_le_coe.mp ?_
-    simp only [C, NNReal.coe_mk]
-    exact (hB ⟨n, rfl⟩).trans (le_max_left B 0)
+  have hqC : ∀ n, LipschitzWith B (q n) := fun n => (hq_lip n).weaken (hB ⟨n, rfl⟩)
   obtain ⟨qlim, -, φ, hφ, hconv⟩ :=
-    (isCompact_setOfPred_lipschitzWith (X := X) (Y := M) C).tendsto_subseq
+    (isCompact_setOfPred_lipschitzWith (X := X) (Y := M) B).tendsto_subseq
       (x := q) hqC
   exact ⟨φ, qlim, hφ, hconv, hl_tendsto.comp hφ.tendsto_atTop⟩
 

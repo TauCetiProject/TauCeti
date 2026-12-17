@@ -64,7 +64,7 @@ is homotopy equivalent to `S¹`.
 * `TauCeti.ClosedUnitPath`, `TauCeti.circleMapHomeomorphClosedUnitPath`:
   `C(Circle, Q) ≃ₜ {p : C(I, Q) // p 0 = p 1}`.
 * `TauCeti.mkLoop`, `TauCeti.circleMapHomeomorphClosedUnitPath_mkLoop` and the characteristic
-  lemmas `mkLoop_unitToCircle`, `mkLoop_comp_unitToCircle` and `mkLoop_of_comp_unitToCircle`: the
+  lemmas `mkLoop_unitToCircle`, `mkLoop_comp_unitToCircle` and `mkLoop_self_comp_unitToCircle`: the
   free loop associated with a closed unit-interval path.
 * `TauCeti.unitAddCircleMapHomeomorphClosedUnitPath`: the same for maps from `UnitAddCircle`.
 * `GenLoop.exists_unitAddCircle_apply_eq`: a generalized loop of dimension one is traced by a map
@@ -319,8 +319,8 @@ lemma mkLoop_def (p : C(I, Q)) (hp : p 0 = p 1) :
   -- Definitional equality: the definition is not globally exposed.
   by rfl
 
-/-- The orientation-cover homeomorphism in the reverse direction is `mkLoop`. -/
-@[simp] lemma circleMapHomeomorphClosedUnitPath_symm_mkLoop (p : C(I, Q)) (hp : p 0 = p 1) :
+/-- The inverse of `circleMapHomeomorphClosedUnitPath` sends a closed path to `mkLoop`. -/
+@[simp] lemma circleMapHomeomorphClosedUnitPath_symm_apply (p : C(I, Q)) (hp : p 0 = p 1) :
     circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩ = mkLoop p hp := by
   rw [mkLoop_def]
 
@@ -358,7 +358,7 @@ path. -/
   exact mkLoop_unitToCircle p hp t
 
 /-- Every free loop is the loop associated with its unit-interval representative. -/
-@[simp] lemma mkLoop_of_comp_unitToCircle (γ : C(Circle, Q))
+@[simp] lemma mkLoop_self_comp_unitToCircle (γ : C(Circle, Q))
     (h : (γ.comp unitToCircle) 0 = (γ.comp unitToCircle) 1) :
     mkLoop (γ.comp unitToCircle) h = γ := by
   have hcoord : (⟨γ.comp unitToCircle, h⟩ : ClosedUnitPath Q) =

@@ -21,9 +21,9 @@ length over a full turn in the angular parameter.
 
 ## Main results
 
-* `TauCeti.Manifold.freeLoopLength_eq_pathELength_of_contMDiff`: for a smooth loop, the total
-  variation of its unit-interval representative is the Riemannian path length of one period
-  `[0, 2π]`.
+* `TauCeti.Manifold.freeLoopLength_eq_pathELength_of_contMDiff`: for a loop with `γ ∘ Circle.exp`
+  of class C¹, the total variation of its unit-interval representative is the Riemannian path
+  length of one period `[0, 2π]`.
 * `TauCeti.Manifold.freeLoopLength_lt_top_of_contMDiff`: that total variation is finite.
 
 ## References
@@ -77,8 +77,8 @@ theorem eVariationOn_comp_unitToCircle_eq_pathELength {γ : Circle → M}
   rw [hi, eVariationOn.comp_eq_of_monotoneOn q p (hm.monotoneOn univ), hp, ← hturn]
   exact eVariationOn_eq_pathELength hq.contMDiffOn
 
-/-- For a smooth loop, the total variation of its unit-interval representative is the Riemannian
-path length of one period `[0, 2π]` of `γ ∘ Circle.exp`. -/
+/-- For a loop with `γ ∘ Circle.exp` of class C¹, the total variation of its unit-interval
+representative is the Riemannian path length of one period `[0, 2π]` of `γ ∘ Circle.exp`. -/
 theorem freeLoopLength_eq_pathELength_of_contMDiff {γ : C(Circle, M)}
     (hγ : ContMDiff 𝓘(ℝ) I 1 (γ ∘ Circle.exp)) :
     freeLoopLength γ = Manifold.pathELength I (γ ∘ Circle.exp) 0 (2 * Real.pi) := by
@@ -97,7 +97,8 @@ theorem freeLoopLength_eq_pathELength_of_contMDiff {γ : C(Circle, M)}
     simpa [show -Real.pi + 2 * Real.pi = Real.pi by ring] using h2
   exact h1.trans h2'
 
-/-- For a smooth loop, the total variation of its unit-interval representative is finite. -/
+/-- For a loop with `γ ∘ Circle.exp` of class C¹, the total variation of its unit-interval
+representative is finite. -/
 theorem freeLoopLength_lt_top_of_contMDiff {γ : C(Circle, M)}
     (hγ : ContMDiff 𝓘(ℝ) I 1 (γ ∘ Circle.exp)) : freeLoopLength γ < ⊤ := by
   rw [freeLoopLength_eq_pathELength_of_contMDiff (I := I) hγ]

@@ -38,11 +38,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- On a compact path-connected Riemannian manifold that is not simply connected, there is a
 smooth free loop not freely homotopic to a constant loop. -/
-theorem exists_smooth_noncontractible_loop_of_not_simplyConnected
+theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
     [PathConnectedSpace M] (h : ¬ SimplyConnectedSpace M) :
     ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧
       γ ∉ TauCeti.contractibleLoops M := by
-  obtain ⟨γ₀, hγ₀⟩ := TauCeti.exists_noncontractible_loop_of_not_simplyConnected (X := M) h
+  obtain ⟨γ₀, hγ₀⟩ := TauCeti.exists_noncontractible_loop_of_not_simplyConnectedSpace (X := M) h
   obtain ⟨γ₁, hγ₁, hjoined⟩ := exists_smooth_loop_joined (I := I) (M := M) γ₀
   refine ⟨γ₁, hγ₁, ?_⟩
   intro hmem
@@ -62,7 +62,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- Without a given metric-space structure, a compact connected non-simply-connected Riemannian
 manifold carries a smooth free loop not freely homotopic to a constant loop; the proof equips the
 manifold with its Riemannian distance. -/
-theorem exists_smooth_noncontractible_loop_of_not_simplyConnected_of_connectedSpace
+theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpaceSpace_of_connectedSpace
     [ConnectedSpace M] [CompactSpace M] (h : ¬ SimplyConnectedSpace M) :
     ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧
       γ ∉ TauCeti.contractibleLoops M := by
@@ -71,7 +71,7 @@ theorem exists_smooth_noncontractible_loop_of_not_simplyConnected_of_connectedSp
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   let : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
   have : PathConnectedSpace M := I.pathConnectedSpace M
-  exact exists_smooth_noncontractible_loop_of_not_simplyConnected (I := I) (M := M) h
+  exact exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace (I := I) (M := M) h
 
 end Connected
 

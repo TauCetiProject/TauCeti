@@ -434,11 +434,11 @@ end MooreFreeLoopSpace
 
 /-- A non-simply-connected path-connected space has a loop which is not freely homotopic to a
 constant loop. -/
-theorem exists_noncontractible_loop_of_not_simplyConnected {X : Type*} [TopologicalSpace X]
+theorem exists_noncontractible_loop_of_not_simplyConnectedSpace {X : Type*} [TopologicalSpace X]
     [PathConnectedSpace X] (h : ¬ SimplyConnectedSpace X) :
     ∃ γ : C(Circle, X), γ ∉ TauCeti.contractibleLoops X := by
   obtain ⟨x⟩ := PathConnectedSpace.nonempty (X := X)
-  have := TauCeti.nontrivial_fundamentalGroup_of_not_simplyConnected h x
+  have := TauCeti.nontrivial_fundamentalGroup_of_not_simplyConnectedSpace h x
   obtain ⟨g, hg⟩ := exists_ne (1 : FundamentalGroup X x)
   let γ : Path x x := Quotient.out (FundamentalGroup.toPath g)
   have hrepr : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=

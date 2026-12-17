@@ -84,18 +84,19 @@ private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
     (hgLip : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal))
     (hg0 : g 0 = p 0) (hgL : g (eVariationOn p univ).toReal = p 1) :
     ∃ q : C(I, M), ∃ _hq : q 0 = q 1,
-      LipschitzOnWith (NNReal.mk (eVariationOn p univ).toReal ENNReal.toReal_nonneg) q univ ∧
+      LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       (∀ t : I, q t = g ((eVariationOn p univ).toReal * (t : ℝ))) := by
   let L : ℝ := (eVariationOn p univ).toReal
-  let Lnn : ℝ≥0 := NNReal.mk L ENNReal.toReal_nonneg
+  let Lnn : ℝ≥0 := (eVariationOn p univ).toNNReal
   have hLnonneg : 0 ≤ L := ENNReal.toReal_nonneg
+  have hLnn : (Lnn : ℝ) = L := ENNReal.coe_toNNReal_eq_toReal _
   let qfun : I → M := fun t => g (L * (t : ℝ))
   have hq_lip : LipschitzOnWith Lnn qfun univ := by
     have hscale : LipschitzOnWith Lnn (fun t : I => L * (t : ℝ)) univ := by
       rw [lipschitzOnWith_iff_dist_le_mul]
       intro s _ t _
       rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hLnonneg,
-        NNReal.coe_mk]
+        hLnn]
     have hmaps : MapsTo (fun t : I => L * (t : ℝ)) univ (Icc 0 L) := by
       intro t _
       constructor
@@ -209,8 +210,7 @@ theorem exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top {p : C(I, M)
     (hp : p 0 = p 1) (hfin : eVariationOn p univ < ⊤) :
     ∃ q : C(I, M), ∃ hq : q 0 = q 1,
       eVariationOn q univ ≤ eVariationOn p univ ∧
-      LipschitzOnWith
-        (NNReal.mk (eVariationOn p univ).toReal ENNReal.toReal_nonneg) q univ ∧
+      LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       Joined (mkLoop q hq) (mkLoop p hp) := by
   obtain ⟨g, hgLip, hg0, hgL, hgEq⟩ :=
     exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
@@ -223,14 +223,10 @@ theorem exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top {p : C(I, M)
       ({ toContinuousMap := p, source' := rfl, target' := hp.symm } : Path (p 0) (p 0))).mpr hhom
     rwa [pathToCircle_eq_mkLoop hq_closed, pathToCircle_eq_mkLoop hp] at h
   refine ⟨q, hq_closed, ?_, hq_lip, hjoined⟩
-  have hle : eVariationOn q univ ≤
-      (NNReal.mk (eVariationOn p univ).toReal ENNReal.toReal_nonneg : ℝ≥0∞) :=
+  have hle : eVariationOn q univ ≤ ((eVariationOn p univ).toNNReal : ℝ≥0∞) :=
     LipschitzOnWith.eVariationOn_unitInterval_le (f := q) hq_lip
-  have hLnn : (NNReal.mk (eVariationOn p univ).toReal ENNReal.toReal_nonneg : ℝ≥0∞) =
-      eVariationOn p univ := by
-    calc (NNReal.mk (eVariationOn p univ).toReal ENNReal.toReal_nonneg : ℝ≥0∞)
-        = ENNReal.ofReal (eVariationOn p univ).toReal := ENNReal.coe_nnreal_eq _
-      _ = eVariationOn p univ := ENNReal.ofReal_toReal (ne_of_lt hfin)
+  have hLnn : ((eVariationOn p univ).toNNReal : ℝ≥0∞) = eVariationOn p univ :=
+    ENNReal.coe_toNNReal (ne_of_lt hfin)
   rwa [hLnn] at hle
 
 end Metric

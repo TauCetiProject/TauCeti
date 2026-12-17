@@ -394,7 +394,7 @@ theorem simplyConnectedSpace_of_subsingleton_fundamentalGroup [PathConnectedSpac
 
 /-- **A path-connected space that is not simply connected has a nontrivial fundamental group at
 every basepoint.** -/
-theorem nontrivial_fundamentalGroup_of_not_simplyConnected {X : Type*} [TopologicalSpace X]
+theorem nontrivial_fundamentalGroup_of_not_simplyConnectedSpace {X : Type*} [TopologicalSpace X]
     [PathConnectedSpace X] (h : ¬ SimplyConnectedSpace X) (x : X) :
     Nontrivial (_root_.FundamentalGroup X x) := by
   have hns : ¬ Subsingleton (_root_.FundamentalGroup X x) := fun hs =>
