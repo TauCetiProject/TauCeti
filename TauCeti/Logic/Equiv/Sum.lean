@@ -25,6 +25,10 @@ subcomplex by attaching cells.
 Dually, for `e : α ⊕ β ≃ γ` the right block `e ∘ Sum.inr` occupies the complement of the left
 block (`Equiv.range_comp_inr`).
 
+As a consequence, an equivalence `e : X ⊕ α ≃ X ⊕ β` that fixes `Sum.inl` restricts on the right
+summand to `Equiv.sumRestrictRight e he : α ≃ β`, with `⇑e = Sum.map id (e.sumRestrictRight he)`
+(`Equiv.coe_eq_sumMap_sumRestrictRight`).
+
 The constructor equations for `Equiv.subtypeSum` compute the equivalence between a subtype of
 a sum and the sum of the two restricted subtypes, in both directions.
 
@@ -114,6 +118,31 @@ theorem coe_complRangeSymmInl_symm_apply {α β γ : Type*} (e : α ≃ β ⊕ �
 theorem range_comp_inr {α β γ : Type*} (e : α ⊕ β ≃ γ) :
     Set.range (e ∘ Sum.inr) = (Set.range (e ∘ Sum.inl))ᶜ := by
   rw [Set.range_comp, Set.range_comp, ← Set.compl_range_inl, e.image_compl]
+
+/-- An equivalence `e : X ⊕ α ≃ X ⊕ β` that fixes `Sum.inl` restricts to an equivalence `α ≃ β`
+on the right summand. -/
+def sumRestrictRight {X α β : Type*} (e : X ⊕ α ≃ X ⊕ β) (he : ∀ x, e (.inl x) = .inl x) :
+    α ≃ β :=
+  have hrange : (Set.range (e.symm ∘ Sum.inl : X → X ⊕ α))ᶜ = Set.range Sum.inr := by
+    rw [← Set.compl_range_inl]
+    congr 1; ext y
+    simp only [Set.mem_range, Function.comp_apply]
+    exact exists_congr fun x ↦ by rw [e.symm_apply_eq, ← he x, e.injective.eq_iff]
+  ((Equiv.Set.rangeInr X α).symm.trans (Set.equivOfEq hrange.symm)).trans e.complRangeSymmInl
+
+/-- `Equiv.sumRestrictRight e he` computes the right summand of `e`. -/
+@[simp]
+theorem inr_sumRestrictRight_apply {X α β : Type*} (e : X ⊕ α ≃ X ⊕ β)
+    (he : ∀ x, e (.inl x) = .inl x) (a : α) :
+    Sum.inr (e.sumRestrictRight he a) = e (.inr a) :=
+  e.inr_complRangeSymmInl_apply _
+
+/-- An equivalence `e : X ⊕ α ≃ X ⊕ β` fixing `Sum.inl` equals
+`Sum.map id (e.sumRestrictRight he)`. -/
+theorem coe_eq_sumMap_sumRestrictRight {X α β : Type*} (e : X ⊕ α ≃ X ⊕ β)
+    (he : ∀ x, e (.inl x) = .inl x) :
+    (e : X ⊕ α → X ⊕ β) = Sum.map id (e.sumRestrictRight he) :=
+  funext fun i ↦ i.casesOn he fun a ↦ (e.inr_sumRestrictRight_apply he a).symm
 
 /-- `Equiv.sumSigmaDistrib` sends the part of a disjoint union indexed by `α` to the first
 summand. -/

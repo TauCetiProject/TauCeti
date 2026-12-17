@@ -260,6 +260,14 @@ lemma yonedaEquiv_symm_δ_yonedaEquiv_curry (h : X ⊗ Δ[1] ⟶ Z) (i : Fin 2) 
       curry (X ◁ stdSimplex.δ i ≫ h) := by
   rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply, curry_natural_left]
 
+/-- Restricting a constant family of maps to a face gives the constant family over that face. -/
+lemma δ_yonedaEquiv_curry_snd_comp_yonedaEquiv_symm (K : SSet.{u}) {n : ℕ}
+    (t : Z _⦋n + 1⦌) (i : Fin (n + 2)) :
+    ((ihom K).obj Z).δ i (yonedaEquiv (curry (snd K Δ[n + 1] ≫ yonedaEquiv.symm t))) =
+      yonedaEquiv (curry (snd K Δ[n] ≫ yonedaEquiv.symm (Z.δ i t))) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← curry_natural_left, whiskerLeft_snd_assoc,
+    stdSimplex.δ_comp_yonedaEquiv_symm]
+
 /-- The mapping simplicial set `sHom A B` of `SSet` is the internal hom `(ihom A).obj B`. -/
 lemma sHom_eq_ihom (A B : SSet.{u}) : sHom A B = (ihom A).obj B :=
   (rfl)

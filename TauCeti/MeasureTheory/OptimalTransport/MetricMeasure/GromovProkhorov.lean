@@ -446,18 +446,27 @@ section Coupling
 
 variable {π : Measure (X × Y)}
 
+/-- If a coupling `π` of `μ` and `ν` gives mass at most `δ` to the pairs at cross distance at
+least `δ`, then in the space glued by that cross distance the pushed measures have
+Lévy–Prokhorov edistance at most `δ`. This is the form of
+`gromovProkhorovEDist_le_of_isCoupling` for one fixed metric coupling `f`, before the infimum over
+metric couplings, and is the easy half of Strassen's comparison of Prokhorov distance with
+couplings. -/
+theorem levyProkhorovEDist_map_inl_inr_le_of_isCoupling
+    (hf : IsMetricCoupling f) (hπ : IsCoupling π μ ν)
+    (h : π {z | δ ≤ f z.1 z.2} ≤ δ) :
+    letI := hf.pseudoEMetricSpace
+    levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤ δ :=
+  levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf
+    (fun _ ↦ hπ.measure_le_of_measure_setOf_le h)
+    (fun _ ↦ hπ.measure_le_of_measure_setOf_le_right h)
+
 /-- **Couplings bound the Gromov–Prokhorov distance.** If, for a metric coupling `f`, some coupling
 of the measures gives mass at most `δ` to the pairs at cross distance at least `δ`, then the
 Gromov–Prokhorov distance is at most `δ`. -/
 theorem gromovProkhorovEDist_le_of_isCoupling (hf : IsMetricCoupling f) (hπ : IsCoupling π μ ν)
     (h : π {z | δ ≤ f z.1 z.2} ≤ δ) : gromovProkhorovEDist μ ν ≤ δ :=
-  gromovProkhorovEDist_le_of_isMetricCoupling hf (fun _ ↦ hπ.measure_le_of_measure_setOf_le h)
-    fun _ ↦ hπ.swap.measure_le_of_measure_setOf_le (c := fun y x ↦ f x y) <| by
-      -- The set need not be measurable, so evaluate the pushforward along the measurable
-      -- equivalence `prodComm`, whose underlying map is `Prod.swap`.
-      rw [← MeasurableEquiv.coe_prodComm, MeasurableEquiv.map_apply,
-        MeasurableEquiv.coe_prodComm, preimage_ofPred_eq]
-      simpa only [Prod.fst_swap, Prod.snd_swap] using h
+  (iInf₂_le f hf).trans (levyProkhorovEDist_map_inl_inr_le_of_isCoupling hf hπ h)
 
 /-- For `0 < p < ∞`, the Gromov–Prokhorov distance is at most `‖f‖_{L^p (π)} ^ (p / (p + 1))` for
 every metric coupling `f` and every coupling `π` of the measures, by Markov's inequality. -/
