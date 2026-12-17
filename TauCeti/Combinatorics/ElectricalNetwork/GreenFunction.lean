@@ -80,7 +80,8 @@ theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
     markovChainLaw (Measure.dirac a) N.walk {x | (k : ℕ∞) <
       {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard} =
       (1 - ENNReal.ofReal (N.escapeProb a z)) ^ k := by
-  rw [Measure.markovChainLaw_setOf_lt_encard_before_hittingAfter _ _ _ (measurableSet_singleton z),
+  rw [Measure.markovChainLaw_setOf_lt_encard_before_hittingAfter _ _
+      (measurableSet_singleton a) (measurableSet_singleton z),
     markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (Set.mem_singleton a)
       (Set.mem_singleton_iff.not.mpr ha), one_mul,
     markovChainLaw_dirac_hittingAfter_one_lt_hittingAfter_eq_one_sub_escapeProb ha]

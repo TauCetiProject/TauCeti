@@ -99,20 +99,22 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*}
 
-variable [MeasurableSpace α] [MeasurableSingletonClass α] (ν : Measure α) (κ : Kernel α α)
+section
+
+variable [MeasurableSpace α] (ν : Measure α) (κ : Kernel α α)
   [IsMarkovKernel κ]
 
 /-- At the visit to `y` indexed by `k`, the stopped future has the law of a chain started at `y`,
 scaled by the mass of paths on which that visit exists. The first entrance is visit zero. -/
 theorem markovChainLaw_restrict_map_successiveVisit_eq_smul
-    (y : α) (k : ℕ) :
+    {y : α} (hy : MeasurableSet ({y} : Set α)) (k : ℕ) :
     ((markovChainLaw ν κ).restrict
       {x | successiveVisit (fun n x => x n) y k x ≠ ⊤}).map
         (stoppedValue (fun n => (shift α)^[n]) (successiveVisit (fun n x => x n) y k)) =
       markovChainLaw ν κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} •
         markovChainLaw (dirac y) κ := by
   have hσ := Filtration.adapted_piLE.isStoppingTime_successiveVisit
-    (X := fun n (x : ℕ → α) => x n) (measurableSet_singleton y) k
+    (X := fun n (x : ℕ → α) => x n) hy k
   have hlaw := markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul ν κ hσ
     MeasurableSet.univ (y := y) fun _ hx => stoppedValue_successiveVisit hx.2
   simpa only [Set.univ_inter] using hlaw
@@ -121,17 +123,19 @@ theorem markovChainLaw_restrict_map_successiveVisit_eq_smul
 gives the event that the chain is at `y` more than `k` times the mass `ℙ_ν(H_y < ∞) · ρ_y ^ k`,
 where the number of visits `#{n | X_n = y}` is counted in `ℕ∞` and includes time zero. For a
 probability measure `ν` this mass is a probability. -/
-theorem markovChainLaw_setOf_lt_encard_setOf_eq (y : α) (k : ℕ) :
+theorem markovChainLaw_setOf_lt_encard_setOf_eq
+    {y : α} (hy : MeasurableSet ({y} : Set α)) (k : ℕ) :
     markovChainLaw ν κ {x | (k : ℕ∞) < {n | x n = y}.encard} =
       markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
         markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
   simpa [Function.hittingAfter_empty, lt_top_iff_ne_top] using
-    markovChainLaw_setOf_lt_encard_before_hittingAfter ν κ y MeasurableSet.empty k
+    markovChainLaw_setOf_lt_encard_before_hittingAfter ν κ hy MeasurableSet.empty k
 
 /-- **The visits of a chain to a state have a geometric tail.** The paths on which visit `k`
 to `y` exists (counting the first entrance as visit zero) have mass
 `ℙ_ν(H_y < ∞) · ρ_y ^ k`, where `ρ_y = ℙ_y(T_y⁺ < ∞)` is the return probability of `y`. -/
-theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
+theorem markovChainLaw_setOf_successiveVisit_ne_top
+    {y : α} (hy : MeasurableSet ({y} : Set α)) (k : ℕ) :
     markovChainLaw ν κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
       markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
         markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
@@ -139,7 +143,12 @@ theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
       {x | (k : ℕ∞) < {n | x n = y}.encard} :=
     Set.ext fun x =>
       successiveVisit_ne_top_iff_lt_encard (X := fun n (x : ℕ → α) => x n) (ω := x)
-  rw [hset, markovChainLaw_setOf_lt_encard_setOf_eq]
+  rw [hset, markovChainLaw_setOf_lt_encard_setOf_eq ν κ hy]
+
+end
+
+variable [MeasurableSpace α] [MeasurableSingletonClass α] (ν : Measure α) (κ : Kernel α α)
+  [IsMarkovKernel κ]
 
 /-- **A state that is returned to almost surely is visited infinitely often.** If the chain started
 at `y` returns to `y` almost surely, then for every initial measure, almost every path that
@@ -166,7 +175,8 @@ theorem ae_infinite_setOf_eq_of_hittingAfter_ne_top {y : α}
         rw [successiveVisit_zero] at hle
         exact ne_top_of_le_ne_top hx hle
       have heq := ae_eq_of_subset_of_measure_ge hsub
-        (by rw [markovChainLaw_setOf_successiveVisit_ne_top ν κ y k, hy, one_pow, mul_one])
+        (by rw [markovChainLaw_setOf_successiveVisit_ne_top ν κ (measurableSet_singleton y) k,
+          hy, one_pow, mul_one])
         (hσ k).nullMeasurableSet (measure_ne_top _ _)
       filter_upwards [heq] with x hx hH
       exact hx.2 hH
@@ -197,7 +207,7 @@ theorem markovChainLaw_setOf_infinite_setOf_eq_eq_zero {y : α}
       (Or.inr (measure_ne_top (markovChainLaw ν κ) {x | Function.hittingAfter x {y} 0 ≠ ⊤}))
     rw [mul_zero] at ht
     refine nonpos_iff_eq_zero.mp (ge_of_tendsto' ht fun k => ?_)
-    rw [← markovChainLaw_setOf_successiveVisit_ne_top]
+    rw [← markovChainLaw_setOf_successiveVisit_ne_top ν κ (measurableSet_singleton y)]
     exact measure_mono fun x hx =>
       lt_top_iff_ne_top.mp (forall_successiveVisit_lt_top_iff.mpr hx k)
   rw [markovChainLaw_eq_comp, bind_apply (measurableSet_setOf_infinite_setOf_eq
@@ -215,8 +225,8 @@ theorem lintegral_encard_setOf_eq_markovChainLaw (y : α) :
   simp_rw [← encard_setOf_successiveVisit_ne_top (X := fun n (x : ℕ → α) => x n)]
   rw [lintegral_encard_setOf_eq_tsum _ (measurableSet_setOf_successiveVisit_ne_top
     (fun n => measurable_pi_apply n) (measurableSet_singleton y))]
-  simp_rw [markovChainLaw_setOf_successiveVisit_ne_top ν κ y, ENNReal.tsum_mul_left,
-    ENNReal.tsum_geometric]
+  simp_rw [markovChainLaw_setOf_successiveVisit_ne_top ν κ (measurableSet_singleton y),
+    ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
 /-- **The mean number of positive-time visits.** For any initial measure, the mean number of
 positive times at which the chain is at `y` is `ℙ_ν(T_y⁺ < ∞) · (1 - ρ_y)⁻¹`, where
@@ -295,7 +305,7 @@ probability `ρ_y ^ k`. -/
 theorem markovChainLaw_dirac_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
     markovChainLaw (Measure.dirac y) κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
       markovChainLaw (Measure.dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
-  rw [Measure.markovChainLaw_setOf_successiveVisit_ne_top,
+  rw [Measure.markovChainLaw_setOf_successiveVisit_ne_top _ κ (measurableSet_singleton y),
     markovChainLaw_dirac_setOf_hittingAfter_zero_ne_top, one_mul]
 
 /-- **A chain started at a state it returns to almost surely returns infinitely often.** This is
@@ -323,7 +333,8 @@ theorem markovChainLaw_dirac_setOf_le_encard_setOf_succ_eq (y : α) (k : ℕ) :
     -- The positive-time visit set is the preimage of the visit set under `Nat.succ`.
     simp only [← Set.encard_preimage_succ_add_one (s := {n | x n = y}) hx0,
       ENat.lt_add_one_iff' (ENat.natCast_ne_top k), Set.preimage_ofPred_eq, Nat.succ_eq_add_one]
-  rw [measure_congr hevent, Measure.markovChainLaw_setOf_lt_encard_setOf_eq,
+  rw [measure_congr hevent,
+    Measure.markovChainLaw_setOf_lt_encard_setOf_eq _ κ (measurableSet_singleton y),
     markovChainLaw_dirac_setOf_hittingAfter_zero_ne_top, one_mul]
 
 /-- **The mean number of returns.** Started at `y`, the mean number of positive-time visits to `y`

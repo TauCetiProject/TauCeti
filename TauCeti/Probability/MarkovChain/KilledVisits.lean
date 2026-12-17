@@ -66,13 +66,14 @@ private theorem next_visit_before_hitting (a : α) (B : Set α) (k : ℕ) :
       hittingAfter_coord_add B 0 n, WithTop.add_lt_add_iff_right (by simp)]
   · exact iff_of_false (fun p => h p.2) (fun p => h (hle.trans_lt p))
 
-variable [MeasurableSpace α] [MeasurableSingletonClass α] (ν : Measure α) (κ : Kernel α α)
-  [IsMarkovKernel κ] (a : α) {B : Set α}
+variable [MeasurableSpace α] (ν : Measure α) (κ : Kernel α α)
+  [IsMarkovKernel κ] {a : α} {B : Set α}
 
 /-- The mass of paths that visit `a` more than `k` times before hitting `B` is the mass
 of paths reaching `a` first times the `k`th power of the probability of returning before
 hitting `B`. Time zero counts, and a visit at the killing time does not. -/
-theorem markovChainLaw_setOf_lt_encard_before_hittingAfter (hB : MeasurableSet B) (k : ℕ) :
+theorem markovChainLaw_setOf_lt_encard_before_hittingAfter
+    (ha : MeasurableSet ({a} : Set α)) (hB : MeasurableSet B) (k : ℕ) :
     markovChainLaw ν κ {x | (k : ℕ∞) <
       {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x B 0 ∧ x n = a}.encard} =
       markovChainLaw ν κ {x | Function.hittingAfter x {a} 0 < Function.hittingAfter x B 0} *
@@ -84,7 +85,7 @@ theorem markovChainLaw_setOf_lt_encard_before_hittingAfter (hB : MeasurableSet B
   | succ k ih =>
     let σ := successiveVisit (fun n (x : ℕ → α) => x n) a k
     have hσ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) σ :=
-      Filtration.adapted_piLE.isStoppingTime_successiveVisit (measurableSet_singleton a) k
+      Filtration.adapted_piLE.isStoppingTime_successiveVisit ha k
     have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α))
         (fun x => Function.hittingAfter x B 0) :=
       Filtration.adapted_piLE.isStoppingTime_hittingAfter hB
@@ -95,7 +96,7 @@ theorem markovChainLaw_setOf_lt_encard_before_hittingAfter (hB : MeasurableSet B
     rw [Set.inter_eq_left.mpr (fun x hx => LT.lt.ne_top hx)] at hlaw
     have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
       measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'
-    have hE := measurableSet_hittingAfter_coord_lt (measurableSet_singleton a) hB 1 0
+    have hE := measurableSet_hittingAfter_coord_lt ha hB 1 0
     rw [← next_visit_before_hitting, ← restrict_apply (hE.preimage hθ), ← map_apply hθ hE,
       hlaw, smul_apply, smul_eq_mul, pow_succ, ← mul_assoc, ← ih]
 
