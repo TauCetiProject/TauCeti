@@ -41,7 +41,7 @@ theorem vanishingIdeal_zpowers_symplecticTransvection {m : ℕ} (v : Fin (m + m)
   have h : BialgHom.mapDomain (transvectionCoordinateMap v).hom q =
       (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v r) := by
     apply (pointsMulEquiv k m (A := k)).injective
-    rw [pointsMulEquiv_mapDomain_transvectionCoordinateMap, he, toAdd_ofAdd,
+    rw [mapDomain_transvectionCoordinateMap, pointsMulEquiv_transvectionPoints, he, toAdd_ofAdd,
       MulEquiv.apply_symm_apply, Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp]
   rw [← h]
   apply AdditiveGroup.vanishingIdeal_zpowers_mapDomain
@@ -65,7 +65,8 @@ theorem mem_closure_zpowers_symplecticTransvection_iff {m : ℕ} {v : Fin (m + m
   have he (q : WithConv (AdditiveGroup.coordinateHopfAlgebra k →ₐ[k] A)) :
       pointsMulEquiv k m (A := A) (g q) =
         GLSymplecticFin.symplecticTransvection (algebraMap k A ∘ v) (e q).toAdd := by
-    exact pointsMulEquiv_mapDomain_transvectionCoordinateMap v q
+    dsimp only [g, f, e]
+    rw [mapDomain_transvectionCoordinateMap, pointsMulEquiv_transvectionPoints]
   have hi (a : A) (ha : pointsMulEquiv k m (A := A) p =
       GLSymplecticFin.symplecticTransvection (algebraMap k A ∘ v) a) :
       g (e.symm (Multiplicative.ofAdd a)) = p := by

@@ -64,7 +64,10 @@ theorem symplecticTransvectionAffineMap_linear_apply (v : M) (r : R) :
     (hω.symplecticTransvectionAffineMap v).linear r = r • (ω v).smulRight v :=
   (rfl)
 
-private theorem symplecticTransvectionAffineMap_zero (v : M) :
+/-- The constant term of the transvection line is the identity endomorphism. -/
+-- Simplify the constant term before the general evaluation rule introduces an isometry.
+@[simp↓]
+theorem symplecticTransvectionAffineMap_zero (v : M) :
     hω.symplecticTransvectionAffineMap v 0 = (1 : Module.End R M) := by
   ext x
   simp only [symplecticTransvectionAffineMap_apply, LinearEquiv.coe_toLinearMap,

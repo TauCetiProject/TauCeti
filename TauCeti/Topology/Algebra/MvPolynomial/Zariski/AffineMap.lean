@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.Module
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Range
 import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.Topology.WithTopology
 
 /-!
 # Affine subspaces and lines in the polynomial Zariski topology
@@ -41,6 +42,19 @@ theorem AffineSubspace.isClosed_modulePolynomialTopology (s : AffineSubspace K V
   rw [he]
   exact isClosed_singleton.preimage s.direction.mkQ.continuous_modulePolynomialTopology
 
+/-- Every infinite set of scalars is dense in the polynomial Zariski topology. -/
+theorem Set.Infinite.dense_modulePolynomialTopology {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {s : Set R} (hs : s.Infinite) : @Dense R (modulePolynomialTopology R R) s := by
+  rw [modulePolynomialTopology_self_eq_cofinite]
+  let := (TopologicalSpace.cofinite : TopologicalSpace R)
+  rw [dense_iff_closure_eq]
+  have h := WithTopology.ofTopology_surjective (X := R) TopologicalSpace.cofinite
+  have hc := (isClosed_closure (s := s)).preimage
+    (WithTopology.continuous_ofTopology TopologicalSpace.cofinite)
+  rcases CofiniteTopology.isClosed_iff.mp hc with he | hf
+  · exact h.preimage_injective he
+  · exact (hs ((hf.of_preimage h).subset subset_closure)).elim
+
 namespace AffineMap
 
 /-- An injective affine map between vector spaces over a field is a closed embedding
@@ -62,14 +76,7 @@ theorem closure_image_modulePolynomialTopology_of_infinite (f : K →ᵃ[K] W)
     closure[modulePolynomialTopology K W] (f '' s) = Set.range f := by
   let := modulePolynomialTopology K W
   let := modulePolynomialTopology K K
-  have hc : closure s = univ := by
-    by_contra hn
-    obtain ⟨x, hx⟩ := Set.nonempty_compl.mpr hn
-    have ho : IsOpen[TopologicalSpace.cofinite] (closure s)ᶜ := by
-      exact modulePolynomialTopology_self_eq_cofinite (R := K) ▸ isClosed_closure.isOpen_compl
-    have hfin : (closure s)ᶜᶜ.Finite := ho ⟨x, hx⟩
-    rw [compl_compl] at hfin
-    exact hs (hfin.subset subset_closure)
+  have hc : closure s = univ := hs.dense_modulePolynomialTopology.closure_eq
   refine Set.Subset.antisymm
     (closure_minimal (image_subset_range _ _) f.range.isClosed_modulePolynomialTopology) ?_
   simpa only [hc, image_univ] using

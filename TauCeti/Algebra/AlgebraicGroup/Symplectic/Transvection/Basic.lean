@@ -89,31 +89,14 @@ theorem mapPointsFunctor_transvectionCoordinateMap_app (A : CommAlgCat.{w} R)
   refine (mapValue_transvectionPoints v q.ofConv _).trans ?_
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
-/-- The matrix induced by the transvection subgroup on a bundled value algebra. -/
+/-- Precomposing an additive point with the coordinate map gives the transvection point
+over the same value algebra. -/
 @[simp↓]
-theorem pointsMulEquiv_mapPointsFunctor_transvectionCoordinateMap_app (A : CommAlgCat.{w} R)
-    (q : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
-    pointsMulEquiv R m (A := A)
-        ((CommHopfAlgCat.Hom.mapPointsFunctor (transvectionCoordinateMap v)).app A q) =
-      symplecticTransvection (algebraMap R A ∘ v)
-        (AdditiveGroup.gaPointsMulEquiv q).toAdd := by
-  rw [mapPointsFunctor_transvectionCoordinateMap_app]
-  exact pointsMulEquiv_transvectionPoints v q
-
-/-- Evaluating the transvection pullback at an additive point gives the matrix
-with that point's scalar parameter. -/
-@[simp↓]
-theorem pointsMulEquiv_mapDomain_transvectionCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
+theorem mapDomain_transvectionCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
     (q : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
-    pointsMulEquiv R m (A := A) (BialgHom.mapDomain (transvectionCoordinateMap v).hom q) =
-      symplecticTransvection (algebraMap R A ∘ v)
-        (AdditiveGroup.gaPointsMulEquiv q).toAdd := by
-  have he : BialgHom.mapDomain (transvectionCoordinateMap v).hom q =
-      (CommHopfAlgCat.Hom.mapPointsFunctor (transvectionCoordinateMap v)).app
-        (CommAlgCat.of R A) q := by
-    rw [BialgHom.mapDomain_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-  rw [he]
-  exact pointsMulEquiv_mapPointsFunctor_transvectionCoordinateMap_app v (CommAlgCat.of R A) q
+    BialgHom.mapDomain (transvectionCoordinateMap v).hom q = transvectionPoints v q := by
+  rw [← mapPointsFunctor_transvectionCoordinateMap_app v (CommAlgCat.of R A) q,
+    BialgHom.mapDomain_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
 
 private theorem transvection_entry {A : Type*} [CommRing A] [Algebra R A]
     (c : A) (i j : Fin (m + m)) :
@@ -143,8 +126,8 @@ theorem transvectionCoordinateMap_apply_X (i j : Fin (m + m)) :
       (transvectionCoordinateMap v).hom x =
         (BialgHom.mapDomain (transvectionCoordinateMap v).hom q).ofConv x :=
     ((BialgHom.mapDomain_apply_apply (transvectionCoordinateMap v).hom q x).trans (heval _)).symm
-  rw [he, ← pointsMulEquiv_apply_entry, pointsMulEquiv_mapDomain_transvectionCoordinateMap,
-    hq]
+  rw [he, ← pointsMulEquiv_apply_entry, mapDomain_transvectionCoordinateMap,
+    pointsMulEquiv_transvectionPoints, hq]
   exact transvection_entry v _ i j
 
 private theorem smul_ι_mem_range (i j : Fin (m + m)) :
