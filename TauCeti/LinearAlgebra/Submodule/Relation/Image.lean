@@ -97,7 +97,7 @@ theorem relImage_relComp (C : Submodule R (M × N)) (D : Submodule R (N × P))
 theorem _root_.LinearMap.relImage_graph (f : M →ₗ[R] N) (U : Submodule R M) :
     f.graph.relImage U = U.map f := by
   apply SetLike.coe_injective
-  rw [coe_relImage, LinearMap.coe_graph]
+  rw [coe_relImage, LinearMap.coe_graph, map_coe]
   exact (Set.image_eq f U).symm
 
 /-- The inverse graph acts on submodules by inverse image. -/
@@ -105,7 +105,7 @@ theorem _root_.LinearMap.relImage_graph (f : M →ₗ[R] N) (U : Submodule R M) 
 theorem _root_.LinearMap.relImage_relInv_graph (f : M →ₗ[R] N) (V : Submodule R N) :
     f.graph.relInv.relImage V = V.comap f := by
   apply SetLike.coe_injective
-  rw [coe_relImage, coe_relInv, LinearMap.coe_graph, SetRel.image_inv]
+  rw [coe_relImage, coe_relInv, LinearMap.coe_graph, SetRel.image_inv, comap_coe]
   exact (Set.preimage_eq f V).symm
 
 end Submodule

@@ -203,6 +203,14 @@ theorem relInvRegularEquiv_apply_mk (x : C.relInv.relSharp) :
   simp only [relInvRegularEquiv, Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap]
   exact congrArg Quotient.mk (Subtype.ext (LinearEquiv.coe_ofEq_apply _ x))
 
+/-- The reverse identification also preserves the ambient vector of each representative. -/
+@[simp]
+theorem relInvRegularEquiv_symm_apply_mk (x : C.relSharp) :
+    C.relInvRegularEquiv.symm (Quotient.mk x) =
+      Quotient.mk (⟨x.val, C.relSharp_relInv.ge x.property⟩ : C.relInv.relSharp) := by
+  apply C.relInvRegularEquiv.injective
+  rw [LinearEquiv.apply_symm_apply, relInvRegularEquiv_apply_mk]
+
 /-- Identifying the two regular quotients conjugates the action of the inverse
 relation to the inverse of the original automorphism. -/
 theorem conj_relRegularEquiv_relInv_eq_symm :

@@ -156,11 +156,8 @@ theorem relFiniteChain_le_relInfiniteChain : C.relFiniteChain ≤ C.relInfiniteC
 theorem relInfiniteChain_eq_iInf [IsArtinian R M] :
     C.relInfiniteChain = ⨅ n : ℕ, C.relImage^[n] ⊤ := by
   refine le_antisymm (le_iInf fun n ↦ ?_) ?_
-  · induction n with
-    | zero => exact le_top
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      exact C.relImage_relInfiniteChain.ge.trans (C.relImage_mono ih)
+  · exact (Function.iterate_fixed C.relImage_relInfiniteChain n).ge.trans
+      (C.relImage_mono.iterate n le_top)
   · obtain ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition
       (C.relImage_mono.antitone_iterate_of_map_le le_top)
     refine (iInf_le _ n).trans (C.le_relInfiniteChain ?_)
