@@ -45,8 +45,10 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
   continuous self-map.
 * `TauCeti.MooreReplacement.Fiber.homeomorphEndpointFiber p b`: `F'` is the fibre of `p'` over
   `b`.
+* `TauCeti.MooreReplacement.mapOver h hh`: the map `(e, γ) ↦ (h e, γ)` of replacements induced by a
+  map `h` over `B`.
 * `TauCeti.MooreReplacement.Fiber.map h hh`: the equivariant map of fibres induced by a map `h`
-  over `B`.
+  over `B`, the restriction of `TauCeti.MooreReplacement.mapOver h hh`.
 * `TauCeti.MooreReplacement.Fiber.preimagePathComponentHomeomorph p b`: `F'` is the fibre of the
   restriction of `p` to the part `p ⁻¹' pathComponent b` of `E` over the path component of `b`,
   since every point of `F'` lies over that component
@@ -656,6 +658,62 @@ theorem coe_transportHomotopyEquiv_symm {p : C(E, B)} (Φ : MooreLiftingFunction
 
 end MooreLiftingFunction
 
+/-! ### Naturality of the replacement in maps over the base -/
+
+namespace MooreReplacement
+
+variable {E E' E'' B : Type*} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace E'']
+  [TopologicalSpace B] {p : C(E, B)} {p' : C(E', B)} {p'' : C(E'', B)}
+
+/-- The map of Moore-path replacements induced by a map `h : E → E'` over `B`:
+`(e, γ) ↦ (h e, γ)`. -/
+def mapOver (h : C(E, E')) (hh : p'.comp h = p) : C(MooreReplacement p, MooreReplacement p') :=
+  ⟨fun x ↦ mk (h x.point) x.path ((source_path x).trans (DFunLike.congr_fun hh _).symm),
+    continuous_mk (h.continuous.comp continuous_point) continuous_path _⟩
+
+@[simp]
+theorem point_mapOver (h : C(E, E')) (hh : p'.comp h = p) (x : MooreReplacement p) :
+    (mapOver h hh x).point = h x.point :=
+  point_mk _ _ _
+
+@[simp]
+theorem path_mapOver (h : C(E, E')) (hh : p'.comp h = p) (x : MooreReplacement p) :
+    (mapOver h hh x).path = x.path :=
+  path_mk _ _ _
+
+/-- The induced map of replacements is a map over `B` for the endpoint maps. -/
+@[simp]
+theorem endpoint_comp_mapOver (h : C(E, E')) (hh : p'.comp h = p) :
+    (endpoint p').comp (mapOver h hh) = endpoint p :=
+  ContinuousMap.ext fun _ ↦ by simp
+
+/-- The induced map of replacements extends `h` along the inclusions. -/
+@[simp]
+theorem mapOver_comp_incl (h : C(E, E')) (hh : p'.comp h = p) :
+    (mapOver h hh).comp (incl p) = (incl p').comp h := by
+  subst hh
+  ext e <;> simp
+
+/-- The induced map of replacements covers `h` along the projections. -/
+@[simp]
+theorem proj_comp_mapOver (h : C(E, E')) (hh : p'.comp h = p) :
+    (proj p').comp (mapOver h hh) = h.comp (proj p) :=
+  ContinuousMap.ext fun _ ↦ by simp
+
+/-- The identity induces the identity of replacements. -/
+@[simp]
+theorem mapOver_id : mapOver (ContinuousMap.id E) (ContinuousMap.comp_id p) = ContinuousMap.id _ :=
+  ContinuousMap.ext fun _ ↦ MooreReplacement.ext (by simp) (by simp)
+
+/-- A composite of maps over `B` induces the composite of the maps of replacements. -/
+theorem mapOver_comp (h : C(E, E')) (h' : C(E', E'')) (hh : p'.comp h = p)
+    (hh' : p''.comp h' = p') :
+    mapOver (h'.comp h) (by rw [← ContinuousMap.comp_assoc, hh', hh]) =
+      (mapOver h' hh').comp (mapOver h hh) :=
+  ContinuousMap.ext fun _ ↦ MooreReplacement.ext (by simp) (by simp)
+
+end MooreReplacement
+
 /-! ### Naturality of the fibre in maps over the base -/
 
 namespace MooreReplacement.Fiber
@@ -683,6 +741,11 @@ theorem path_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
     (map h hh x).val.path = x.val.path := by
   rw [val_eq_subtypeVal]
   exact path_mk _ _ _
+
+/-- The map of fibres is the restriction of the map of replacements. -/
+theorem val_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
+    (map h hh x).val = MooreReplacement.mapOver h hh x.val :=
+  MooreReplacement.ext (by simp) (by simp)
 
 /-- The induced map of fibres commutes with the action of the Moore loops. -/
 theorem map_act (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) (ω : MooreLoopSpace B b) :
