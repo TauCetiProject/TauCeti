@@ -57,6 +57,7 @@ most `1`.
   `(u, t) ↦ g(t, u)`.
 * `TauCeti.contraction_add_left`, `TauCeti.contraction_smul_left`,
   `TauCeti.contraction_add_right`, `TauCeti.contraction_smul_right`: bilinearity.
+* `TauCeti.norm_contractionL_le`: the bundled contraction has operator norm at most `1`.
 * `TauCeti.coeFn_contraction_eq_inner`: the full contraction `f ⊗_p g` of two kernels of order
   `p` is the constant `⟪f, g⟫`.
 
@@ -290,6 +291,11 @@ def contractionL [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) :
 theorem contractionL_apply [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     contractionL μ hr f g = contraction μ r f g := (rfl)
+
+/-- The bundled contraction has operator norm at most `1`. -/
+theorem norm_contractionL_le [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) :
+    ‖contractionL μ hr‖ ≤ 1 :=
+  LinearMap.mkContinuous₂_norm_le _ zero_le_one _
 
 /-- The full contraction `f ⊗_p g` of two kernels of order `p` is the constant `⟪f, g⟫` on the
 one-point space `T^0`. -/
