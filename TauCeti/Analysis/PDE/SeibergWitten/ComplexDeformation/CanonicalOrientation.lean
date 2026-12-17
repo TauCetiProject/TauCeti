@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Index
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealRealization
 
 /-!
 # The canonical orientation of `δ₀` transported from `δ_ω`
@@ -44,6 +44,15 @@ real Sobolev spaces of the two bundles.
   complex orientation of the realization of `δ_ω`, transported along the segment of Fredholm
   operators from it to the realization of `δ₀`
   (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
+* **On smooth sections.** The kernel and cokernel of the realization of `δ₀` are those of `δ₀`
+  acting on smooth sections, by elliptic regularity, so the determinant line carrying the
+  canonical orientation is the determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹)))^*`
+  of `δ₀` on smooth sections (`TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`, from
+  `TauCeti.IsSectionClassicalElliptic.detLineRealSobolevEquiv`), which involves no Sobolev space
+  and does not depend on `s`. Through a complement of the range of `δ₀` on smooth sections, such
+  as the closed functions and closed self-dual forms representing `H⁰ ⊕ H⁺`, that line is
+  `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`), the harmonic model in
+  which the canonical orientation is compared with a homology orientation.
 
 The path `δ_t` is read here on the section spaces of the model `ℝⁿ`
 (`TauCeti.SeibergWitten.deformationHomotopyCoordSection`), the spaces on which the Sobolev
@@ -54,6 +63,8 @@ spaces of sections are built.
 * `TauCeti.SeibergWitten.deformationHomotopyRealSobolev`: the real Sobolev realization of `δ_t`.
 * `TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`: the canonical orientation of the
   realization of `δ₀`.
+* `TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`: the determinant line of `δ₀` on
+  smooth sections is that of its realization.
 
 ## Main results
 
@@ -283,6 +294,26 @@ operators between them, which is the realization of the path `δ_t` run from `t 
       hφ hχφ 1 s)
     (isCompactOperator_deformationHomotopyRealSobolev_sub o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
       hb' hψ hρψ 1 0 s)
+
+/-! ### The determinant line of `δ₀` on smooth sections -/
+
+include hφ hχφ in
+/-- **The determinant line of `δ₀` on smooth sections is that of its realization.** By elliptic
+regularity the inclusion of smooth sections identifies the kernel and the cokernel of `δ₀` acting
+on smooth sections with those of its real Sobolev realization `H^s → H^(s - 1)`
+(`TauCeti.IsSectionClassicalElliptic.detLineRealSobolevEquiv`), and so the determinant line
+`det (ker δ₀) ⊗ (det (Γ(Λ⁰ T*M ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹ T*M)))^*` of `δ₀` with that of the realization.
+Here `δ₀` on smooth sections is `δ_t` at `t = 0`, which is
+`TauCeti.SeibergWitten.asdDeformationSection`
+(`TauCeti.SeibergWitten.deformationHomotopySection_zero`). -/
+def asdDeformationRealSobolevDetLineEquiv (s : ℝ) :
+    (deformationHomotopyCoordSection o J hJo 0).detLine ≃ₗ[ℝ]
+      (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ 0 s :
+        sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s →ₗ[ℝ]
+          sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1)).detLine :=
+  (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
+    0).detLineRealSobolevEquiv he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+      (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0) hψ hρψ hφ hχφ s
 
 end SeibergWitten
 
