@@ -183,14 +183,20 @@ theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, �
     (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
 
+/-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
+theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_apply {f : E → F}
+    (hf : MemLp f p μ) (φ : 𝓢(E, ℂ)) :
+    ((hf.toLp f : Lp F p μ) : 𝓢'(E, F)) φ = ∫ x, φ x • f x ∂μ := by
+  rw [Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+
 /-- The `Lᵖ` class of a function `f` of temperate growth is, as a tempered distribution,
 integration against `f`. -/
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp [SecondCountableTopology E]
     {f : E → F} (hmem : MemLp f p μ) (hf : f.HasTemperateGrowth) :
     ((hmem.toLp f : Lp F p μ) : 𝓢'(E, F)) = hf.toTemperedDistribution μ := by
   ext g
-  rw [Lp.toTemperedDistribution_apply]
-  exact integral_congr_ae <| hmem.coeFn_toLp.mono fun x hx ↦ by simp [hx]
+  exact hmem.toTemperedDistribution_toLp_apply g
 
 /-- As a tempered distribution, the constant one of `L^∞` is integration against `μ`. -/
 @[simp]
