@@ -259,11 +259,8 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm
       ∃ (hS : ∀ x, S x ∈ V) (f : M ≃ₘ⟮I, I⟯ M), ∀ x, f x = pr (φ.symm ⟨S x, hS x⟩) := by
   -- The chart sends the zero section back to the diagonal.
   obtain ⟨hV₀, hsymm₀⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := 0) rfl
-  have hZx (x : M) : (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x =
-      TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1) x) :=
-    ContMDiffSection.toContMDiffMap_apply _ x
   have hZ (x : M) : (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x ∈ V := by
-    rw [hZx]
+    rw [ContMDiffSection.toContMDiffMap_apply]
     exact hV₀ x
   have hpr' {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯} (hS : ∀ x, S x ∈ V)
       (x : M) : (symmImageMap φ pr).compOpens ContMDiffMap.id S x = pr (φ.symm ⟨S x, hS x⟩) :=
@@ -274,7 +271,8 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm
     ContMDiffMap.ext fun x ↦ by
       rw [hpr' hZ, coe_toContMDiffMap, coe_refl, id_eq]
       refine (congrArg pr ?_).trans (hpr x)
-      exact (congrArg (fun v : V ↦ (φ.symm v : M × M)) (Subtype.ext (hZx x))).trans (hsymm₀ x)
+      exact (congrArg (fun v : V ↦ (φ.symm v : M × M)) (Subtype.ext
+        (ContMDiffSection.toContMDiffMap_apply _ x))).trans (hsymm₀ x)
   have ht := hZ₀ ▸ (ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney (symmImageMap φ pr)
     ContMDiffMap.id hZ).tendsto
   filter_upwards [ContMDiffMap.eventually_mapsTo isCompact_univ V.isOpen fun x _ ↦ hZ x,
@@ -332,17 +330,15 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
     ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
       ((hμ.comp continuous_snd).prodMk continuous_fst)
   have hμv (s : ℝ) (v : CotangentBundle I M) : μ s v = ⟨v.proj, s • v.snd⟩ := rfl
-  have hsec (α : SmoothForm I M ℝ 1) (x : M) : (SmoothForm.degreeOneEquiv α).toContMDiffMap x =
-      TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) :=
-    ContMDiffSection.toContMDiffMap_apply _ x
   have hμZ (s : ℝ) : (μ s).comp Z = Z := ContMDiffMap.ext fun x ↦ by
-    rw [ContMDiffMap.comp_apply, hμv, hsec]
+    rw [ContMDiffMap.comp_apply, hμv, ContMDiffSection.toContMDiffMap_apply]
     simp
   have hμα (s : ℝ) (α : SmoothForm I M ℝ 1) :
       (μ s).comp (SmoothForm.degreeOneEquiv α).toContMDiffMap =
         (SmoothForm.degreeOneEquiv (s • α)).toContMDiffMap :=
     ContMDiffMap.ext fun x ↦ by
-      rw [ContMDiffMap.comp_apply, hμv, hsec, hsec]
+      rw [ContMDiffMap.comp_apply, hμv, ContMDiffSection.toContMDiffMap_apply,
+        ContMDiffSection.toContMDiffMap_apply]
       simp [map_smul]
   -- Near `Z` the multiples by `s ∈ K` stay near `s • Z = Z`, by compactness of `K`.
   have h₀ (s : ℝ) : ∀ᶠ T in 𝓝 ((μ s).comp Z), Good T := by
@@ -355,8 +351,9 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
   have hs' := hS s hs
   rw [hμα] at hs'
   obtain ⟨hS', f, h, hgr⟩ := hs'
-  refine ⟨fun x ↦ hsec (s • α) x ▸ hS' x, f, h, fun x ↦ ?_⟩
-  exact (congrArg (fun v : V ↦ (φ.symm v : M × M)) (Subtype.ext (hsec (s • α) x).symm)).trans
-    (hgr x)
+  refine ⟨fun x ↦ ContMDiffSection.toContMDiffMap_apply (SmoothForm.degreeOneEquiv (s • α)) x ▸
+    hS' x, f, h, fun x ↦ ?_⟩
+  exact (congrArg (fun v : V ↦ (φ.symm v : M × M))
+    (Subtype.ext (ContMDiffSection.toContMDiffMap_apply _ x).symm)).trans (hgr x)
 
 end Diffeomorph

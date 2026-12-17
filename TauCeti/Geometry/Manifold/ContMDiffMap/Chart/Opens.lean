@@ -158,10 +158,17 @@ def compOpens {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯
   if hf : ∀ x, f x ∈ O then g.comp (f.codRestrictOpens O hf) else d
 
 omit [IsManifold I n M] [IsManifold J n N] [IsManifold I' n P] [LocallyCompactSpace E] in
+/-- At a map `f` with values in `O`, `ContMDiffMap.compOpens g d` is `g ∘ f`. -/
 theorem compOpens_apply {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯)
     {f : C^n⟮I, M; J, N⟯} (hf : ∀ x, f x ∈ O) (x : M) : compOpens g d f x = g ⟨f x, hf x⟩ := by
   rw [compOpens, dite_eq_left hf, ContMDiffMap.comp_apply]
   exact congrArg g (Subtype.ext (coe_codRestrictOpens_apply f O hf x))
+
+omit [IsManifold I n M] [IsManifold J n N] [IsManifold I' n P] [LocallyCompactSpace E] in
+/-- At a map `f` with a value outside `O`, `ContMDiffMap.compOpens g d` is `d`. -/
+theorem compOpens_of_not_forall_mem {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯)
+    {f : C^n⟮I, M; J, N⟯} (hf : ¬ ∀ x, f x ∈ O) : compOpens g d f = d :=
+  dite_eq_right hf
 
 /-- **Composition with a map on an open subset is continuous at the maps into it.** For a compact
 source, `ContMDiffMap.compOpens g d` is continuous, for the weak Whitney topologies, at each `C^n`

@@ -170,7 +170,7 @@ topology on `H¹_dR(M) / Γ_σ`. -/
 theorem continuous_endpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     Continuous (endpointFlux σ) := by
   have hσs : SmoothTwoForm.IsSymplectic σ.val :=
-    ⟨(SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property), hσ⟩
+    ⟨SmoothForm.mem_closedForms_iff_isClosed.1 σ.property, hσ⟩
   -- The class `[-θ]` modulo `Γ_σ` depends continuously on the graph of the closed one-form `θ`.
   let sec : closedForms J M 1 → C^∞⟮J, M; J.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle J M⟯ :=
     fun θ ↦ (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap
