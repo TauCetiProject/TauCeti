@@ -279,12 +279,12 @@ theorem coeff_permProj_apply (x : BrauerAlgebra R δ k) (σ : Equiv.Perm (Fin k)
   obtain ⟨f, rfl⟩ := (coeffLinearEquiv R δ k).symm.surjective x
   induction f using Finsupp.induction_linear with
   | zero =>
-    simp only [map_zero, MonoidAlgebra.coeff_zero, coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [map_zero, MonoidAlgebra.coeff_zero, coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   | add f g hf hg =>
-    simp only [map_add, MonoidAlgebra.coeff_add, coeff_add, Finsupp.add_apply, hf, hg]
+    simp only [map_add, MonoidAlgebra.coeff_add, coeff_add, add_apply, hf, hg]
   | single D r =>
     rw [coeffLinearEquiv_symm_apply, ofCoeff_single, map_smul, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, permProj, lift_of, coeff_permProjAux]
+      smul_apply, permProj, lift_of, coeff_permProjAux]
     simp [Finsupp.single_apply]
 
 /-- **`permProj` is a retraction of `ofPerm`**: the permutation diagrams of an element of the
@@ -322,12 +322,12 @@ theorem mem_diagramIdeal_one_iff {x : BrauerAlgebra R δ k} :
   simp only [mem_diagramIdeal_iff, mul_one, propagatingNumber_add_two_le_iff]
   refine ⟨fun h => MonoidAlgebra.coeff_injective <| Finsupp.ext fun σ => ?_,
     fun h D hD σ hσ => ?_⟩
-  · rw [coeff_permProj_apply, MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+  · rw [coeff_permProj_apply, MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
       ← Finsupp.notMem_support_iff]
     exact fun hσ => h _ hσ σ rfl
   · subst hσ
     exact Finsupp.mem_support_iff.mp hD (by
-      rw [← coeff_permProj_apply (δ := δ), h, MonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+      rw [← coeff_permProj_apply (δ := δ), h, MonoidAlgebra.coeff_zero, FunLike.coe_zero,
         Pi.zero_apply])
 
 variable (R δ k) in

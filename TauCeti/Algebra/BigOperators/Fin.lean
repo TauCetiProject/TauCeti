@@ -28,6 +28,8 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
+the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
@@ -105,6 +107,9 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 (`TauCeti.card_filter_multiIndexWord_eq`); a product over its letters is the monomial
 `∏ᵢ gᵢ ^ αᵢ` (`TauCeti.prod_multiIndexWord`), and a sum over its letters is `∑ᵢ αᵢ • gᵢ`
 (`TauCeti.sum_multiIndexWord`).
+
+The tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` are counted by their first entry
+(`Fin.card_filter_eq_sum_card_filter_cons`).
 -/
 
 public section
@@ -200,6 +205,18 @@ theorem sum_mul_prod_erase_succ {R : Type*} [CommSemiring R] {n : ℕ} (A D : Fi
         rw [add_comm, ← Finset.mul_sum]
         refine congrArg (· + _) (congrArg (A 0 * ·) (Finset.sum_congr rfl fun m _ ↦ ?_))
         exact (hupd (fun m' ↦ A m'.succ) (fun m ↦ D m.succ) m).symm
+
+/-- Sums over consecutive intervals along nondecreasing natural boundaries concatenate. -/
+theorem sum_univ_sum_Ico {M : Type*} [AddCommMonoid M] {τ : ℕ → ℕ}
+    (hτ : Monotone τ) (g : ℕ → M) (N : ℕ) :
+    (∑ i : Fin N, ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)), g j) =
+      ∑ j ∈ Finset.Ico (τ 0) (τ N), g j := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_univ_castSucc]
+    simp only [val_castSucc, val_last, ih]
+    exact Finset.sum_Ico_consecutive g (hτ (Nat.zero_le N)) (hτ N.le_succ)
 
 /-- Successive differences telescope to the endpoint difference. -/
 theorem sum_univ_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
@@ -551,6 +568,14 @@ theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (�
     ∏ w, f w = ∏ a : α 0, ∏ v : ∀ i : Fin n, α i.succ, f (Fin.cons a v) := by
   rw [← (Fin.consEquiv α).prod_comp, prod_prod_type]
   simp [Fin.consEquiv_apply]
+
+open Finset in
+/-- Count the tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` by their first entry. -/
+theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, Fintype (α i)] (P : (∀ i, α i) → Prop) [DecidablePred P] :
+    #{ω | P ω} = ∑ a, #{ω' : ∀ i : Fin n, α i.succ | P (Fin.cons a ω')} := by
+  simp only [card_filter]
+  exact sum_piFinSucc _
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/

@@ -32,7 +32,8 @@ needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evalu
 * `GroupLike.val_characterValue`, `GroupLike.val_inv_characterValue`: its value and the value
   of its inverse.
 * `GroupLike.characterValue_one`, `GroupLike.characterValue_mul`,
-  `GroupLike.characterValue_inv`: the value is multiplicative in the character.
+  `GroupLike.characterValue_inv`, `GroupLike.characterValue_prod`: the value is multiplicative in
+  the character.
 * `GroupLike.characterValue_mapValue`: the value is natural in the coefficient algebra.
 * `GroupLike.characterValue_mapDomain`: the value is natural in the group.
 * `GroupLike.continuous_characterValue`: the value is continuous.
@@ -99,6 +100,15 @@ theorem characterValue_zpow (χ : GroupLike k H) (n : ℤ) (x : WithConv (H →�
     (χ ^ n).characterValue A x = χ.characterValue A x ^ n :=
   map_zpow (MonoidHom.mk' (fun ψ : GroupLike k H ↦ ψ.characterValue A x) fun ψ ψ' ↦
     characterValue_mul ψ ψ' x) χ n
+
+/-- The value of a finite product of characters of a commutative Hopf algebra is the product of
+the values. -/
+@[simp]
+theorem characterValue_prod {H : Type*} [CommSemiring H] [HopfAlgebra k H] {ι : Type*}
+    (s : Finset ι) (χ : ι → GroupLike k H) (x : WithConv (H →ₐ[k] A)) :
+    (∏ i ∈ s, χ i).characterValue A x = ∏ i ∈ s, (χ i).characterValue A x :=
+  map_prod (MonoidHom.mk' (fun ψ : GroupLike k H ↦ ψ.characterValue A x) fun ψ ψ' ↦
+    characterValue_mul ψ ψ' x) χ s
 
 /-- **Naturality in the coefficients.** Changing the coefficients of a point along an algebra
 map `φ : A →ₐ[k] B` changes the value of a character by `φ`. -/

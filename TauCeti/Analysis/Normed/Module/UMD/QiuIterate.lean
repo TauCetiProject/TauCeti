@@ -5,32 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.QiuIterate.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Embedding
 import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert
-import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent
+import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 
 /-!
-# Exponential upper bounds for iterated mixed-norm UMD constants
+# Upper UMD bounds for iterated mixed norms
 
-For `1 ≤ p, q ≤ ∞`, the `n`th iterate of `X ↦ ℓ^p_2(ℓ^q_2(X))`, starting with `E`,
-has UMD constant at most
-`2 ^ (n * |1 / p - 1 / q|)` times the UMD constant of `ℓᵖ(ℕ; E)`, at every outer
-exponent. The comparison retains deterministic real signs or complex phases. It
-includes the zeroth iterate and the inner endpoints `p, q = 1, ∞`.
-
-For scalar fibres and `1 < p < ∞`, the comparison space is UMD at every outer
-exponent in `(1, ∞)`. Thus every finite iterate is UMD. On the diagonal `p = q`,
-the comparison has constant one, uniformly in the number of iterations.
+The iteration `X ↦ ℓ^p_2(ℓ^q_2(X))` embeds, after changing its norm, into a fixed ℓᵖ
+sequence space. At depth `n` its UMD constant at any outer exponent `r` is at most
+`2 ^ (n * |1 / p.toReal - 1 / q.toReal|)` times the UMD constant of that sequence
+space. For `1 < p < ∞` and `1 ≤ q ≤ ∞`, every finite iterate starting from the real
+or complex scalar field is UMD at every real outer exponent greater than one.
+On the diagonal the bound
+is uniform in the depth.
 
 ## References
 
 * Y. Qiu, *On the UMD constants for a class of iterated L^p(L^q) spaces*,
   J. Funct. Anal. 263 (2012), 2409–2429, Proposition 3.11.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
-  Springer, 2016, §4.3, pp. 316–319.
+  Springer, 2016, §4.3, pp. 318–319.
 -/
 
 public noncomputable section
@@ -39,72 +37,71 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {p q r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+variable {𝕜 E : Type*} [NormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {r : ℝ≥0∞} {C : ℝ≥0}
 
-/-- A cube bound for `ℓᵖ(ℕ; E)` gives a bound for the iterated mixed norm, with
-loss `2 ^ (n * |1 / p - 1 / q|)`. Both inner exponents may be infinite. -/
-theorem CubeBound.qiuIterate {C : ℝ≥0} (hC : CubeBound 𝕜 (lp (fun _ : ℕ ↦ E) p) r C)
-    (n : ℕ) :
+/-- A cube bound on a fixed ℓᵖ sequence space controls every finite binary mixed-norm
+iterate, with distortion `2 ^ (n * |1 / p.toReal - 1 / q.toReal|)`.
+The outer test exponent and normed scalar field are arbitrary, and the fibre need
+not be complete. -/
+theorem CubeBound.qiuIterate (hC : CubeBound 𝕜 (lp (fun _ : ℕ ↦ E) p) r C) (n : ℕ) :
     CubeBound 𝕜 (QiuIterate p q E n) r
       ((2 : ℝ≥0) ^ ((n : ℝ) * |1 / p.toReal - 1 / q.toReal|) * C) := by
-  let e : QiuIterate.Coordinates n ↪ ℕ :=
-    (Fintype.equivFin (QiuIterate.Coordinates n)).toEmbedding.trans Fin.valEmbedding
-  have hfinite := hC.of_linearIsometry (e.lpExtendByZero (𝕜 := 𝕜) (E := E))
-  let A : ℝ≥0 := ⟨((2 : ℝ) ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n, by positivity⟩
-  let B : ℝ≥0 := ⟨((2 : ℝ) ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n, by positivity⟩
-  have hbound := hfinite.of_norm_bounds (A := A) (B := B)
-    (QiuIterate.flatten (p := p) (q := q) (E := E) (𝕜 := 𝕜) n).toLinearMap
-    (QiuIterate.norm_le_mul_norm_flatten n)
-    (QiuIterate.norm_flatten_le n)
-  have hconst : A * C * B =
+  let := Fintype.toEncodable (QiuIterate.Index n)
+  let e : QiuIterate.Index n ↪ ℕ := ⟨Encodable.encode, Encodable.encode_injective⟩
+  let J := e.lpExtendByZero (p := p) (𝕜 := 𝕜) (E := E)
+  let S := J.comp (QiuIterate.diagonalIsometry (p := p) 𝕜 E n).toLinearIsometry
+  let T := S.toLinearMap.comp (QiuIterate.diagonalEquiv (p := p) (q := q) 𝕜 E n).toLinearMap
+  let A : ℝ≥0 := ((2 : ℝ≥0) ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n
+  let B : ℝ≥0 := ((2 : ℝ≥0) ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n
+  have hnorm (x : QiuIterate p q E n) :
+      ‖T x‖ = ‖QiuIterate.diagonalEquiv (p := p) (q := q) 𝕜 E n x‖ := S.norm_map _
+  have h := hC.of_norm_bounds (A := A) (B := B) T
+    (fun x ↦ by simpa only [hnorm, A, NNReal.coe_pow, NNReal.coe_rpow, NNReal.coe_ofNat] using
+      QiuIterate.norm_le_mul_norm_diagonalEquiv 𝕜 E n x)
+    (fun x ↦ by simpa only [hnorm, B, NNReal.coe_pow, NNReal.coe_rpow, NNReal.coe_ofNat] using
+      QiuIterate.norm_diagonalEquiv_le 𝕜 E n x)
+  have hAB : A * C * B =
       (2 : ℝ≥0) ^ ((n : ℝ) * |1 / p.toReal - 1 / q.toReal|) * C := by
-    apply NNReal.coe_injective
-    have hA : (A : ℝ) = ((2 : ℝ) ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n := rfl
-    have hB : (B : ℝ) = ((2 : ℝ) ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n := rfl
-    simp only [NNReal.coe_mul, hA, hB, NNReal.coe_rpow, NNReal.coe_ofNat]
-    rw [mul_right_comm, ← mul_pow, ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    have hsum : max (1 / q.toReal - 1 / p.toReal) 0 +
-        max (1 / p.toReal - 1 / q.toReal) 0 = |1 / p.toReal - 1 / q.toReal| := by
-      simpa only [neg_sub, add_comm] using
+    have hab : max (1 / p.toReal - 1 / q.toReal) 0 +
+        max (1 / q.toReal - 1 / p.toReal) 0 = |1 / p.toReal - 1 / q.toReal| := by
+      simpa only [neg_sub] using
         max_zero_add_max_neg_zero_eq_abs_self (1 / p.toReal - 1 / q.toReal)
-    rw [hsum, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
-    congr 2
-    ring
-  simpa only [hconst] using hbound
+    rw [mul_right_comm, mul_comm A B]
+    dsimp [A, B]
+    rw [← mul_pow, ← NNReal.rpow_add (by norm_num), hab,
+      mul_comm (n : ℝ), NNReal.rpow_mul_natCast]
+  exact hAB ▸ h
 
-/-- The optimal UMD constant of the `n`th mixed-norm iterate has exponential upper
-bound with base `2 ^ |1 / p - 1 / q|`, compared with `ℓᵖ(ℕ; E)`.
-The outer exponent and the constant on the right may be infinite. -/
+/-- The optimal UMD cube constant of a finite mixed-norm iterate is bounded by the
+constant of the fixed ℓᵖ sequence space times its coordinate distortion. Infinite
+optimal constants and the zero fibre are included. -/
 theorem beta_qiuIterate_le (n : ℕ) :
     beta 𝕜 (QiuIterate p q E n) r ≤
       (2 : ℝ≥0∞) ^ ((n : ℝ) * |1 / p.toReal - 1 / q.toReal|) *
         beta 𝕜 (lp (fun _ : ℕ ↦ E) p) r := by
   by_cases ht : beta 𝕜 (lp (fun _ : ℕ ↦ E) p) r = ∞
-  · simp [ht, (ENNReal.rpow_pos (by norm_num : (0 : ℝ≥0∞) < 2) (by simp)).ne']
+  · simp [ht, (ENNReal.rpow_pos (by norm_num : (0 : ℝ≥0∞) < 2) (by norm_num)).ne']
   have h := ((cubeBound_beta_toNNReal ht).qiuIterate (q := q) n).beta_le
-  have hn : 0 ≤ (n : ℝ) * |1 / p.toReal - 1 / q.toReal| := by positivity
-  simpa only [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hn,
+  simpa only [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _
+      (mul_nonneg (Nat.cast_nonneg n) (abs_nonneg _)),
     ENNReal.coe_ofNat, ENNReal.coe_toNNReal ht] using h
 
-/-- Every finite scalar mixed-norm iterate is UMD at every outer exponent greater
-than one, over the real or complex field. The repeated outer exponent is finite and
-greater than one; the repeated inner exponent may include either normed endpoint. -/
+/-- For `1 < p < ∞` and `1 ≤ q ≤ ∞`, every finite iterate starting from the real or
+complex scalar field has finite UMD constant at every real outer exponent greater than one. -/
 theorem beta_qiuIterate_ne_top {𝕜 : Type*} [RCLike 𝕜]
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 1 < p.toReal)
-    {r : ℝ} (hr : 1 < r) (n : ℕ) :
+    (hp : 1 < p) (hptop : p ≠ ∞) {r : ℝ} (hr : 1 < r) (n : ℕ) :
     beta 𝕜 (QiuIterate p q 𝕜 n) (.ofReal r) ≠ ∞ := by
-  have hptop : p ≠ ∞ := by
-    intro h
-    norm_num [h] at hp
-  let : NormedSpace ℝ (lp (fun _ : ℕ ↦ 𝕜) p) := NormedSpace.restrictScalars ℝ 𝕜 _
-  have hmatching : beta 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) (.ofReal p.toReal) ≠ ∞ := by
+  have hpReal : 1 < p.toReal := by
+    exact (ENNReal.toReal_lt_toReal (by norm_num) hptop).2 hp
+  have hbase : beta 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p) (.ofReal p.toReal) ≠ ∞ := by
     rw [ENNReal.ofReal_toReal hptop, beta_lp hptop]
-    simpa only [ciSup_const, ENNReal.ofReal_toReal hptop] using
-      ne_top_of_le_ne_top ENNReal.ofReal_ne_top (beta_hilbert_le (𝕜 := 𝕜) (E := 𝕜) hp)
-  have hsource := beta_ne_top_of_exponent hp.le hr hmatching
-  exact ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by norm_num)) hsource)
-    (beta_qiuIterate_le (q := q) n)
+    simp only [ciSup_const]
+    rw [← ENNReal.ofReal_toReal hptop, beta_hilbert hpReal]
+    exact ENNReal.ofReal_ne_top
+  have hseq := beta_ne_top_of_exponent hpReal.le hr hbase
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness) hseq)
+    (beta_qiuIterate_le (p := p) (q := q) n)
 
 end TauCeti.UMD

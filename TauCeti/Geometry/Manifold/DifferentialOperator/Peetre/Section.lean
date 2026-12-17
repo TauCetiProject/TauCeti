@@ -51,7 +51,6 @@ if it is a differential operator of finite order
 
 * `LinearMap.exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top`: **Peetre's theorem**
   for local operators between sections of vector bundles.
-* `LinearMap.exists_apply_eq_apply_of_sub_mem_smoothVanishingIdeal_pow_smul_top`: its jet form.
 * `LinearMap.exists_mem_differentialOperators_section_iff_apply_eq_zero_of_eventuallyEq`: on a
   compact manifold the local operators `Γ(V) → Γ(W)` are exactly the differential operators.
 
@@ -197,22 +196,6 @@ theorem exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top
   exact hr c (hKU (htK c hct)) x hxc s
     (Submodule.smul_mono_left (Ideal.pow_le_pow_right
       (Nat.succ_le_succ (Finset.le_sup hct))) hs)
-
-/-- **Peetre's theorem** for sections, in jet form: for every compact `K ⊆ U` there is `r` such
-that `(P s) x = (P t) x` whenever `x ∈ K` and `s`, `t` have the same `r`-jet at `x`, that is,
-`s - t ∈ I_x ^ (r + 1) Γ(V)`. -/
-theorem exists_apply_eq_apply_of_sub_mem_smoothVanishingIdeal_pow_smul_top
-    (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Π x, W x) {U : Set M} (hU : IsOpen U)
-    (hloc : ∀ s : Cₛ^∞⟮I; F, V⟯, ∀ x ∈ U, (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0)
-    (hcont : ∀ s, ContinuousOn (fun x ↦ TotalSpace.mk' F' x (P s x)) U) {K : Set M}
-    (hK : IsCompact K) (hKU : K ⊆ U) :
-    ∃ r : ℕ, ∀ x ∈ K, ∀ s t : Cₛ^∞⟮I; F, V⟯, s - t ∈ TauCeti.smoothVanishingIdeal I x ^ (r + 1) •
-      (⊤ : Submodule C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯) → P s x = P t x := by
-  obtain ⟨r, hr⟩ :=
-    exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top P hU hloc hcont hK hKU
-  refine ⟨r, fun x hx s t hst ↦ ?_⟩
-  have h := hr x hx _ hst
-  rwa [map_sub, Pi.sub_apply, sub_eq_zero] at h
 
 /-- **Local operators between sections over a compact manifold are differential operators.** Let
 `V` and `W` be smooth real vector bundles of finite rank over a compact finite-dimensional

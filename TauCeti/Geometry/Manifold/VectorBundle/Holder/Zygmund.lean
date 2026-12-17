@@ -150,11 +150,11 @@ theorem MemHolderSection.memBesov_ofSection (hα : α ≤ 1) (h : A.MemHolderSec
   intro ℓ
   refine (Distribution.IsLocallyCkHolderAt.isLocallyMemBesovAt φ ?_)
   -- The reading `A.coord i s` is `C^{k,α}` on the open chart image, a neighbourhood of `c x`.
+  have ht := baseSetChart_target_dualDensity (I := 𝓘(ℝ, E)) (G := F) (W := V) (A.center i)
   refine (Distribution.forall_isLocallyCkHolderAt_ofFun_iff
-    (((hs.locallyIntegrableSection _).locallyIntegrableOn_target c (baseSetChart_source_subset _ _)
-      hcα).of_isAddHaarMeasure _) (c.open_target.mem_nhds (c.map_source hx))
-    ((hs.continuousOn_localRep _ _).mono (target_subset_inter_preimage_baseSet c
-      (baseSetChart_source_subset _ _) hcα)) (c.map_source hx) hα).2 ?_ ℓ
+    ((((hs.locallyIntegrableSection _).locallyIntegrableOn _).mono_set ht.le).of_isAddHaarMeasure _)
+    (c.open_target.mem_nhds (c.map_source hx))
+    ((hs.continuousOn_localRep _ _).mono ht.le) (c.map_source hx) hα).2 ?_ ℓ
   rw [A.localRep_center, hcx]
   exact ⟨A.image i, (A.image i).isOpen.mem_nhds (A.mem_image.2 ⟨x, hi, rfl⟩),
     f.contDiffOn fun y ↦ (hf y).symm, _, f.holderOnWith_iteratedFDeriv fun y ↦ (hf y).symm⟩
