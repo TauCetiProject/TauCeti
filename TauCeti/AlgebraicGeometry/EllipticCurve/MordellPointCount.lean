@@ -23,11 +23,10 @@ Layer 3 supersingular-invariant count when `p ≡ 2 (mod 3)` and `p > 3`.
 
 * `FiniteField.pow_three_bijective_of_card_mod_three_eq_two`: cubing is bijective.
 * `FiniteField.three_ne_zero_of_card_mod_three_eq_two`: the characteristic differs from three.
-* `WeierstrassCurve.card_equation_shortCurve_zero_of_card_mod_three_eq_two` counts affine points.
+* `WeierstrassCurve.card_equation_shortCurve_zero_of_card_mod_three_eq_two`: the count is `q`.
 * `WeierstrassCurve.pointCount_shortCurve_zero_of_card_mod_three_eq_two`: the count is `q + 1`.
 * `WeierstrassCurve.frobeniusTrace_shortCurve_zero_of_card_mod_three_eq_two`: the trace is zero.
-* `WeierstrassCurve.isSupersingular_shortCurve_zero_of_card_mod_three_eq_two`: the elliptic
-  model is supersingular.
+* `WeierstrassCurve.isSupersingular_shortCurve_zero_of_card_mod_three_eq_two`: supersingularity.
 
 ## References
 
