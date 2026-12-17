@@ -113,6 +113,14 @@ dual order. -/
 def descents (T : SkewStandardYoungTableau inner outer) : Finset ℕ :=
   descentSet fun k => OrderDual.toDual (T.labeling.symm k).val.1
 
+/-- A label `i` is a descent of `T` exactly when `i + 1` is a label and the cell labelled `i + 1`
+lies in a row strictly below the row of the cell labelled `i`. -/
+@[simp]
+theorem mem_descents {T : SkewStandardYoungTableau inner outer} {i : ℕ} :
+    i ∈ T.descents ↔ ∃ h : i + 1 < outer.card - inner.card,
+      (T.labeling.symm ⟨i, by omega⟩).val.1 < (T.labeling.symm ⟨i + 1, h⟩).val.1 := by
+  simp only [descents, mem_descentSet, OrderDual.toDual_lt_toDual]
+
 /-- For consecutive labels `i` and `j = i + 1`, `i` is a descent of `T` exactly when the cell
 labelled `j` lies in a row strictly below the row of the cell labelled `i`. -/
 theorem mem_descents_iff_labeling_symm (T : SkewStandardYoungTableau inner outer)
