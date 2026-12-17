@@ -18,7 +18,8 @@ says that pushforwards into the two summands agree only when both vanish.
 into one summand as a join with zero, and `Finsupp.eq_mapDomain_inl_iff` and
 `Finsupp.eq_mapDomain_inr_iff` characterize such pushforwards by their values.
 `Finsupp.sumLexFinsuppEquivProdFinsupp` splits a finitely supported function on the ordered sum
-`α ⊕ₗ β` into its two halves.
+`α ⊕ₗ β` into its two halves, the restrictions to `α` and to `β`
+(`Finsupp.fst_sumLexFinsuppEquivProdFinsupp`, `Finsupp.snd_sumLexFinsuppEquivProdFinsupp`).
 -/
 
 public section
@@ -72,6 +73,18 @@ functions on `α` and on `β`: `Finsupp.sumFinsuppEquivProdFinsupp` transported 
 noncomputable def sumLexFinsuppEquivProdFinsupp {α β γ : Type*} [Zero γ] :
     (α ⊕ₗ β →₀ γ) ≃ (α →₀ γ) × (β →₀ γ) :=
   (equivCongrLeft ofLex).trans sumFinsuppEquivProdFinsupp
+
+/-- The first half of a function on `α ⊕ₗ β` is its restriction to `α`. -/
+theorem fst_sumLexFinsuppEquivProdFinsupp {α β γ : Type*} [Zero γ] (f : α ⊕ₗ β →₀ γ) (x : α) :
+    (sumLexFinsuppEquivProdFinsupp f).1 x = f (toLex (Sum.inl x)) := by
+  rw [sumLexFinsuppEquivProdFinsupp, Equiv.trans_apply, fst_sumFinsuppEquivProdFinsupp,
+    equivCongrLeft_apply, equivMapDomain_apply, ofLex_symm_eq]
+
+/-- The second half of a function on `α ⊕ₗ β` is its restriction to `β`. -/
+theorem snd_sumLexFinsuppEquivProdFinsupp {α β γ : Type*} [Zero γ] (f : α ⊕ₗ β →₀ γ) (y : β) :
+    (sumLexFinsuppEquivProdFinsupp f).2 y = f (toLex (Sum.inr y)) := by
+  rw [sumLexFinsuppEquivProdFinsupp, Equiv.trans_apply, snd_sumFinsuppEquivProdFinsupp,
+    equivCongrLeft_apply, equivMapDomain_apply, ofLex_symm_eq]
 
 /-- The function on `α ⊕ₗ β` with halves `f` and `g` is the sum of their pushforwards along the
 two inclusions. -/
