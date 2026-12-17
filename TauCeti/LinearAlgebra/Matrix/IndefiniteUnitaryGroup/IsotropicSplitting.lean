@@ -229,15 +229,15 @@ section CopyCoord
 
 variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀)
 
-theorem copy_kCoord : (D.copy hA hA₀).kCoord = D.kCoord := by
+@[simp] theorem copy_kCoord : (D.copy hA hA₀).kCoord = D.kCoord := by
   subst hA hA₀
   rfl
 
-theorem copy_lCoord : (D.copy hA hA₀).lCoord = D.lCoord := by
+@[simp] theorem copy_lCoord : (D.copy hA hA₀).lCoord = D.lCoord := by
   subst hA hA₀
   rfl
 
-theorem copy_ιCoord : (D.copy hA hA₀).ιCoord = D.ιCoord := by
+@[simp] theorem copy_ιCoord : (D.copy hA hA₀).ιCoord = D.ιCoord := by
   subst hA hA₀
   rfl
 
