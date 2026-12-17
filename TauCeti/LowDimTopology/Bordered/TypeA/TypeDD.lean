@@ -352,13 +352,13 @@ private theorem repr_lTensor_act_one
     simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one,
       one_ne_zero, ↓reduceIte, add_zero] at h
     rw [h]
-    simp only [Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply,
+    simp only [Algebra.TensorProduct.basis_repr_tmul, smul_apply,
       Finsupp.mapRange_apply, smul_eq_mul, repr_act_one_apply hbM]
     split_ifs
     · rw [mul_assoc, mul_assoc, Algebra.commutes]
     · simp
   | add v w hv hw =>
-    simp only [map_add, Finsupp.add_apply, hv, hw]
+    simp only [map_add, add_apply, hv, hw]
     split_ifs
     · rw [add_mul]
     · rw [add_zero]
@@ -555,7 +555,7 @@ theorem typeABoxTypeD_coeff_eq_sum {K : ℕ}
             (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) q.val.1
         else 0 := by
   rw [typeABoxTypeD_coeff, N.typeABoxDifferential_apply_eq_sum _ hK]
-  simp only [map_sum, Finsupp.finsetSum_apply]
+  simp only [map_sum, sum_apply]
   refine Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun y _ => ?_
   by_cases h₀ : y 0 = p.val.2
   · by_cases hn : y (Fin.last n) = q.val.2 <;> simp [h₀, hn]

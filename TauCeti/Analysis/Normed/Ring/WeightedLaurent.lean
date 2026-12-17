@@ -118,7 +118,7 @@ private theorem sumNorm_add_le (f g : A[T;T⁻¹]) :
     sumNorm_eq_sum_of_support_subset f Finset.subset_union_left,
     sumNorm_eq_sum_of_support_subset g Finset.subset_union_right, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun n _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ← add_mul]
+  rw [AddMonoidAlgebra.coeff_add, _root_.add_apply, ← add_mul]
   exact mul_le_mul_of_nonneg_right (norm_add_le _ _) (zpow_pos Fact.out n).le
 
 private theorem sumNorm_mul_le (f g : A[T;T⁻¹]) :

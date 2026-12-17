@@ -47,10 +47,8 @@ second derivative of the outer function evaluated on the images of the different
 one, i.e. the second derivative transforms as a bilinear form. The second derivative of a
 separated sum `φ ∘ Prod.fst + ψ ∘ Prod.snd` on a product is the block-diagonal map built from the
 second derivatives of the summands, and the second derivative of a separated sum
-`z ↦ ∑ i, φ i (z i)` of functions of one variable on `ι → 𝕜` is diagonal, while the second
-partial derivative of a separated product `z ↦ ∏ i, φ i (z i)` in its `i`-th variable replaces the
-factor `φ i` by its second derivative. Finally, the
-second derivative of a directional derivative
+`z ↦ ∑ i, φ i (z i)` of functions of one variable on `ι → 𝕜` is diagonal. Finally, the second
+derivative of a directional derivative
 `y ↦ Dg(y) v` is the third derivative of `g` evaluated at `v`, and differentiating the symmetry
 of the second derivative shows that the third derivative is symmetric in its last two
 directions. Contracting a second derivative with an antisymmetric matrix gives zero, and so does
@@ -101,10 +99,6 @@ Morse-theoretic definitions that use them.
   product is block diagonal.
 * `TauCeti.fderiv_fderiv_sum_comp_eval_apply`: the second derivative of a separated sum of
   functions of one variable is diagonal.
-* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivatives of
-  a separated product `z ↦ ∏ k, φ k (z k)`, in any two of its variables.
-* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`: twice in its `i`-th variable
-  the product replaces `φ i` by `φ i''`.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
@@ -446,49 +440,6 @@ theorem fderiv_fderiv_sum_comp_eval_apply (hφ : ∀ i, ContDiffAt 𝕜 2 (φ i)
 
 end SumCompEval
 
-section ProdCompEval
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {φ : ι → 𝕜 → 𝕜} {y : ι → 𝕜}
-
-/-- **The second partial derivatives of a separated product.** At a point at which every factor
-is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` in the `j`-th variable
-replaces the factor `φ j` by its derivative, and differentiating the result in the `i`-th variable
-replaces the `i`-th factor of that product by its derivative. -/
-theorem fderiv_fderiv_prod_comp_eval_apply_single_single (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k))
-    (i j : ι) :
-    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single j 1) =
-      ∏ k, Function.update (Function.update φ j (deriv (φ j))) i
-        (deriv (Function.update φ j (deriv (φ j)) i)) k (y k) := by
-  have hP : ContDiffAt 𝕜 2 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k)) y :=
-    contDiffAt_prod fun k _ ↦ (hφ k).comp y (contDiffAt_apply 𝕜 (fun _ : ι ↦ 𝕜) k y)
-  have hdiff : ∀ k, ∀ᶠ z : ι → 𝕜 in 𝓝 y, DifferentiableAt 𝕜 (φ k) (z k) := fun k ↦
-    (continuous_apply k).continuousAt.eventually
-      (((hφ k).eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp))
-  -- Near `y` the partial derivative in the `j`-th variable is again a separated product.
-  have hpartial : (fun z ↦ fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k)) z (Pi.single j 1)) =ᶠ[𝓝 y]
-      fun z ↦ ∏ k, Function.update φ j (deriv (φ j)) k (z k) := by
-    filter_upwards [eventually_all.2 hdiff] with z hz
-    exact fderiv_prod_comp_eval_apply_single hz j
-  have hd : ∀ k, DifferentiableAt 𝕜 (Function.update φ j (deriv (φ j)) k) (y k) := by
-    intro k
-    rcases eq_or_ne k j with rfl | hk
-    · simpa using ((hφ k).derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
-    · simpa [Function.update_of_ne hk] using (hφ k).differentiableAt (by norm_num)
-  rw [← fderiv_clm_apply_const_apply (hP.hasFDerivAt_fderiv le_rfl).differentiableAt,
-    hpartial.fderiv_eq, fderiv_prod_comp_eval_apply_single hd i]
-
-/-- **The pure second partial derivative of a separated product.** At a point at which every
-factor is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` twice in the
-`i`-th variable replaces the factor `φ i` by its second derivative. -/
-theorem fderiv_fderiv_prod_comp_eval_apply_single_single_self
-    (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k)) (i : ι) :
-    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single i 1) =
-      ∏ k, Function.update φ i (deriv (deriv (φ i))) k (y k) := by
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i i, Function.update_self,
-    Function.update_idem]
-
-end ProdCompEval
-
 /-- The second derivative of the directional derivative `y ↦ Dg(y) v` of a `C³` map `g` is the
 third derivative of `g`, evaluated at `v`. -/
 theorem fderiv_fderiv_fderiv_apply {g : E → F} {x : E} (hg : ContDiffAt 𝕜 3 g x) (v a b : E) :
@@ -763,6 +714,7 @@ theorem fderiv_fderiv_fderiv_const_smul (c : 𝕜) (g : E → F) (x : E) :
 @[simp]
 theorem _root_.ContinuousLinearMap.fderiv_fderiv (L : E →L[𝕜] F) : fderiv 𝕜 (fderiv 𝕜 L) = 0 := by
   rw [show fderiv 𝕜 L = fun _ ↦ L from funext fun _ ↦ L.fderiv, fderiv_fun_const]
+  rfl
 
 /-- The third derivative of a continuous linear map vanishes. -/
 theorem _root_.ContinuousLinearMap.fderiv_fderiv_fderiv (L : E →L[𝕜] F) :

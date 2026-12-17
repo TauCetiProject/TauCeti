@@ -305,7 +305,7 @@ private lemma mapHomotopyCategory_pre_app_eq {f : C ⟶ D} (h : IsLocalization f
       mapHomotopyCategory (functorsInverting.precomp f h.isIso_homotopyCategoryHomMk_map E) ⋙
         mapHomotopyCategory (functorsInverting W E).ι := by
   rw [← functorsInverting.precomp_ι f h.isIso_homotopyCategoryHomMk_map]
-  exact congrArg Cat.Hom.toFunctor (hoFunctor.map_comp _ _)
+  exact mapHomotopyCategory_comp _ _
 
 /-- Precomposition along a localization `f : C ⟶ D` is fully faithful from `ho Fun(D, E)` to
 `ho Fun(C, E)`, where `E` is a quasicategory and `C` and `D` are arbitrary simplicial sets. -/
@@ -407,7 +407,7 @@ private lemma exists_nonempty_iso_comp (F : C.HomotopyCategory ⥤ (nerve A).Hom
   obtain ⟨i⟩ := HomotopyCategory.nonempty_iso_mk_iff.2 ⟨α, hα⟩
   refine ⟨mapHomotopyCategory k, ⟨eqToIso ?_ ≪≫ ΘC.mapIso i ≪≫ eqToIso ?_ ≪≫ e⟩⟩
   · rw [ihomHoFunctor_obj_mk_ihomObj₀Equiv_symm]
-    exact (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f k)).symm
+    exact (mapHomotopyCategory_comp f k).symm
   · rw [ihomHoFunctor_obj_mk_ihomObj₀Equiv_symm]
 
 /-- **The homotopy category of a localization.** If `f : C ⟶ D` is a localization of `C` at `W`,
