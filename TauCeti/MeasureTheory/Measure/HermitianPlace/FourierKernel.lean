@@ -92,8 +92,8 @@ private theorem star_join_dotProduct_mulVec [NonAssocSemiring A] [Star A] [Finty
       star p'.2 ⬝ᵥ p.1.1 ∘ out + (star p'.1.2 ⬝ᵥ p.1.2 +
         star p'.1.1 ⬝ᵥ (J *ᵥ join e p) ∘ e' ∘ Sum.inl ∘ Sum.inl) := by
   have h_row {k : κ} (hk : J k = (1 : Matrix κ κ A) k) (x : κ → A) : (J *ᵥ x) k = x k := by
-    simp only [mulVec, hk]
-    exact congrFun (one_mulVec x) k
+    have h_mulVec_row : (J *ᵥ x) k = ((1 : Matrix κ κ A) *ᵥ x) k := by simp only [mulVec, hk]
+    rw [h_mulVec_row, one_mulVec]
   have h_inner_entry (i : ι) : (J *ᵥ join e p) (e' (.inl (.inr i))) = p.1.2 i := by
     have h_eq : e' (.inl (.inr i)) = e (.inl (.inr i)) := congrFun h_inner i
     rw [h_eq, h_row (k := e (.inl (.inr i))) (hJ (.inl i))]
@@ -178,8 +178,9 @@ private theorem fourierSqNormLe_of_join [DecidableEq κ] {η η' : Type*}
   have := Fintype.ofFinite B'
   refine P.fourierSqNormLe_iff.mpr fun φ hφm _ hφS ↦ ?_
   have hφR (p) (hp : p ∉ ((univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R)) ×ˢ univ.pi fun _ ↦ R) :
-      φ (join e p) = 0 :=
-    hφS _ (by simpa [join, e.surjective.forall, Sum.forall] using hp)
+      φ (join e p) = 0 := by
+    rw [← preimage_pi_of_inner_chart e, ← join_eq, mem_preimage] at hp
+    exact hφS _ hp
   -- The term of `v*Jy` in the outer coordinates `y'` of `v`, and `φ` times its phase.
   set u : ((η → A) × (ι → A)) × (B → A) → η' → A := fun p ↦ (J *ᵥ join e p) ∘ e' ∘ .inl ∘ .inl
   set f : (η' → A) → ((η → A) × (ι → A)) × (B → A) → ℂ :=

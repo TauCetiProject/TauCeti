@@ -37,6 +37,8 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
   the coordinates outside the block split into the inner ones and the rest, and `ρ` is the product
   measure `volume` in both times the kernel in the block.
 * `TauCeti.card_eq_of_inner_chart`: such a chart has `|κ| - |ι| - |B|` outer coordinates.
+* `TauCeti.preimage_pi_of_inner_chart`: in such a chart the box of `R` is the product of the boxes
+  of `R` in the outer, inner and block coordinates.
 * `TauCeti.setLIntegral_pi_le_of_inner_chart`: in such a chart, for `ℝ≥0∞`-valued functions `T` and
   `H`, `H` measurable, with `T ≤ H(y, w)` at outer coordinates `y` and inner coordinates `w`, the
   integral of `T` over the box of `R` is at most `M` times that of `H` over the boxes of `R`.
@@ -183,6 +185,15 @@ theorem card_eq_of_inner_chart [Fintype κ] [Fintype B] {η ι : Type*} [Fintype
   rw [← Fintype.card_congr e, Fintype.card_sum, Fintype.card_sum]
   omega
 
+/-- In a chart `e : (η ⊕ ι) ⊕ B ≃ κ`, as in `TauCeti.IsSolvedIn.exists_inner_chart`, the box of `R`
+is the product of the boxes of `R` in the outer, the inner and the block coordinates. -/
+theorem preimage_pi_of_inner_chart {A η ι : Type*} (e : (η ⊕ ι) ⊕ B ≃ κ) (R : Set A) :
+    (fun p : ((η → A) × (ι → A)) × (B → A) ↦ Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘ e.symm) ⁻¹'
+        univ.pi (fun _ ↦ R) =
+      ((univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R)) ×ˢ univ.pi fun _ ↦ R := by
+  ext p
+  simp [e.surjective.forall, Sum.forall]
+
 /-- Let the measure of `A` be σ-finite and `κ` finite. Let `ρ` be the image of `(dy × dw) ⊗ ζ` under
 joining the coordinates along `e : (η ⊕ ι) ⊕ B ≃ κ`, as in `TauCeti.IsSolvedIn.exists_inner_chart`,
 where `ζ` is an s-finite kernel and `ζ_q` has mass at most `M` on the box of a measurable `R` for
@@ -203,15 +214,11 @@ theorem setLIntegral_pi_le_of_inner_chart [Finite κ] [SigmaFinite (volume : Mea
     ∫⁻ x in univ.pi fun _ ↦ R, T x ∂ρ ≤
       M * ∫⁻ q in (univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R), H q ∂(volume.prod volume) := by
   have : Finite B := .of_injective _ (e.injective.comp Sum.inr_injective)
-  have h_pre : (fun p : ((η → A) × (ι → A)) × (B → A) ↦ Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘
-      e.symm) ⁻¹' univ.pi (fun _ ↦ R) =
-      ((univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R)) ×ˢ univ.pi fun _ ↦ R := by
-    ext p
-    simp [e.surjective.forall, Sum.forall]
   -- `T` may be replaced by a measurable function below it with the same integral.
   obtain ⟨g, hg, hgT, h_eq⟩ :=
     exists_measurable_le_lintegral_eq (ρ.restrict (univ.pi fun _ ↦ R)) T
-  rw [h_eq, ← h_chart.setLIntegral_comp_preimage (.univ_pi fun _ ↦ hR) hg, h_pre]
+  rw [h_eq, ← h_chart.setLIntegral_comp_preimage (.univ_pi fun _ ↦ hR) hg,
+    preimage_pi_of_inner_chart]
   refine (lintegral_mono fun p ↦ (hgT _).trans (hTH p)).trans ?_
   exact Measure.setLIntegral_compProd_comp_fst_le
     ((MeasurableSet.univ_pi fun _ ↦ hR).prod (.univ_pi fun _ ↦ hR)) (.univ_pi fun _ ↦ hR)
