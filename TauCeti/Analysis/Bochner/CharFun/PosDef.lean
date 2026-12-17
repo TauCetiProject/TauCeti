@@ -47,12 +47,6 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ]
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-private theorem exp_mul_conj_exp_inner (y a b : E) :
-    exp (⟪y, a⟫ * I) * conj (exp (⟪y, b⟫ * I)) = exp (⟪y, a - b⟫ * I) := by
-  rw [conj_exp_inner_mul_I, ← exp_add, ← add_mul, ← ofReal_add, ← inner_add_right,
-    ← sub_eq_add_neg]
-
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 private theorem sq_norm_sum_mul_exp_inner {ι : Type*} (s : Finset ι) (c : ι → ℂ) (t : ι → E)
     (y : E) : ((‖∑ i ∈ s, c i * exp (⟪y, t i⟫ * I)‖ ^ 2 : ℝ) : ℂ) =
       ∑ i ∈ s, ∑ j ∈ s, c i * conj (c j) * exp (⟪y, t i - t j⟫ * I) := by

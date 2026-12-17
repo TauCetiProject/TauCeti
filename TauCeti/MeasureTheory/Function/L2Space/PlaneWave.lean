@@ -85,8 +85,7 @@ difference of their frequencies. -/
   rw [L2.inner_def, charFun_apply]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_expLp F s, coeFn_expLp F t] with ω hs ht
-  rw [hs, ht, RCLike.inner_apply, TauCeti.conj_exp_inner_mul_I, ← exp_add, ← add_mul,
-    ← ofReal_add, ← inner_add_right, ← sub_eq_add_neg]
+  rw [hs, ht, RCLike.inner_apply, ← TauCeti.exp_mul_conj_exp_inner, mul_comm]
 
 end
 

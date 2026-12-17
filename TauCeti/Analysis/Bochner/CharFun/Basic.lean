@@ -12,9 +12,11 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
 The complex exponential kernel of a characteristic function is integrable against every finite
 measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel at the opposite
-frequency (`TauCeti.conj_exp_inner_mul_I`). The characteristic function of a measure that is
-not finite is zero (`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is
-linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure`,
+frequency (`TauCeti.conj_exp_inner_mul_I`), so a kernel times the conjugate of another is the
+kernel at the difference of the frequencies (`TauCeti.exp_mul_conj_exp_inner`). The
+characteristic function of a measure that is not finite is zero
+(`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is linear in the measure:
+it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
 the characteristic functions. On a real inner product space whose open sets are measurable
@@ -113,6 +115,15 @@ section InnerProductSpace
 theorem conj_exp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     (x t : E) : conj (exp ((⟪x, t⟫ : ℂ) * I)) = exp ((⟪x, -t⟫ : ℂ) * I) := by
   simp [← exp_conj]
+
+/-- The product of the plane wave with frequency `a` and the conjugate of the plane wave with
+frequency `b` is the plane wave with frequency `a - b`. -/
+theorem exp_mul_conj_exp_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x a b : E) :
+    exp ((⟪x, a⟫ : ℂ) * I) * conj (exp ((⟪x, b⟫ : ℂ) * I)) = exp ((⟪x, a - b⟫ : ℂ) * I) := by
+  rw [conj_exp_inner_mul_I, ← exp_add, ← add_mul, inner_sub_right, inner_neg_right]
+  push_cast
+  ring_nf
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
