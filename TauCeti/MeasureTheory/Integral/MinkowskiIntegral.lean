@@ -452,18 +452,13 @@ theorem eLpNorm_lintegral_mul_le_of_eLpNorm_le [SFinite μ] [SFinite ν] {f : β
   rcases eq_or_ne p ∞ with rfl | hp_top
   · -- The bound holds for a.e. `x` for a.e. `y`; exchange the quantifiers.
     have hswap : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, K x y ≤ C := by
-      have hnull : NullMeasurableSet {z : β × α | ¬K z.2 z.1 ≤ C} (ν.prod μ) :=
-        (nullMeasurableSet_le hK.prod_swap aemeasurable_const).compl
-      refine Measure.ae_ae_snd_of_ae_prod ν μ (P := fun z ↦ K z.2 z.1 ≤ C) ?_
-      rw [ae_iff, Measure.prod_apply₀ hnull]
-      refine lintegral_eq_zero_of_ae_eq_zero ?_
+      refine (Measure.ae_ae_comm₀ (p := fun x y ↦ K x y ≤ C)
+        (nullMeasurableSet_le hK aemeasurable_const)).2 ?_
       filter_upwards [hsec, hC] with y hy hCy
       rw [eLpNorm_exponent_top hy] at hCy
-      have hle : ∀ᵐ x ∂μ, K x y ≤ C := by
-        filter_upwards [ae_le_eLpNormEssSup (f := (K · y)) (μ := μ)] with x hx
-        rw [eNorm_eq_self] at hx
-        exact hx.trans hCy
-      simpa only [Set.preimage_ofPred_eq, Pi.zero_apply] using ae_iff.1 hle
+      filter_upwards [ae_le_eLpNormEssSup (f := (K · y)) (μ := μ)] with x hx
+      rw [eNorm_eq_self] at hx
+      exact hx.trans hCy
     rw [eLpNorm_exponent_top hF]
     refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
     filter_upwards [hswap] with x hx
