@@ -103,6 +103,11 @@ theorem daeStepY_one {F : Type*} (hb : ∑ i, T.b i = 1) (h y : ℝ) (Y : Fin s 
     (Z : Fin s → F) : T.daeStepY (fun _ ↦ (1 : ℝ)) h y Y Z = y + h := by
   simp [daeStepY_def, hb]
 
+/-- `e^((n + 1) h) = e^(n h) e^h`. -/
+private theorem exp_succ_mul (n : ℕ) (h : ℝ) :
+    Real.exp ((n + 1 : ℕ) * h) = Real.exp (n * h) * Real.exp h := by
+  rw [Nat.cast_succ, add_one_mul, Real.exp_add]
+
 /-- The recursion for the error on the test problem: `e (n + 1) = R(∞) e n + e^(n h) d(h)`. -/
 theorem daeTestZ_succ_sub_exp (h : ℝ) (n : ℕ) :
     T.daeTestZ h (n + 1) - Real.exp ((n + 1 : ℕ) * h) =
@@ -114,12 +119,8 @@ theorem daeTestZ_succ_sub_exp (h : ℝ) (n : ℕ) :
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Real.exp_add]
     ring
-  have hexp : Real.exp ((n + 1 : ℕ) * h) = Real.exp (n * h) * Real.exp h := by
-    rw [← Real.exp_add]
-    push_cast
-    ring_nf
   simp only [daeTestZ_succ, daeStepZ_def, smul_eq_mul]
-  rw [hsum, hexp, daeTestDefect_def]
+  rw [hsum, exp_succ_mul, daeTestDefect_def]
   ring
 
 /-- **The error on the test problem**, multiplied by `e^h - R(∞)`, is
@@ -130,11 +131,7 @@ theorem daeTestZ_sub_exp_mul (h : ℝ) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    have hexp : Real.exp ((n + 1 : ℕ) * h) = Real.exp (n * h) * Real.exp h := by
-      rw [← Real.exp_add]
-      push_cast
-      ring_nf
-    rw [daeTestZ_succ_sub_exp, hexp, pow_succ]
+    rw [daeTestZ_succ_sub_exp, exp_succ_mul, pow_succ]
     linear_combination T.stabilityAtInfinity * ih
 
 /-- If the defect vanishes at the step `h`, the direct approach with step `h` is exact on the test
@@ -199,7 +196,7 @@ theorem tendsto_daeTestZ_of_one_lt (hR : 1 < |T.stabilityAtInfinity|)
   have hpow : |R| ^ N - Real.exp t ≤ |Real.exp t - R ^ N| := by
     rw [abs_sub_comm, ← abs_pow, ← Real.abs_exp t]
     exact (abs_sub_abs_le_abs_sub _ _).trans_eq (by rw [Real.abs_exp])
-  rw [norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, abs_div, Nat.abs_cast, div_pow] at hdN
+  simp only [Real.norm_eq_abs, abs_div, abs_pow, Nat.abs_cast, div_pow] at hdN
   calc |t| ^ v / (c * K) * (|R| ^ N / (N : ℝ) ^ v - Real.exp t)
       ≤ |t| ^ v / (c * K) * ((|R| ^ N - Real.exp t) / (N : ℝ) ^ v) := by
         rw [sub_div]
