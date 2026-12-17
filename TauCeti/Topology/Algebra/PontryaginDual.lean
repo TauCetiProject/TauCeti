@@ -76,6 +76,9 @@ theorem mul_apply (χ ψ : PontryaginDual A) (a : A) : (χ * ψ) a = χ a * ψ a
 @[simp]
 theorem inv_apply (χ : PontryaginDual A) (a : A) : χ⁻¹ a = (χ a)⁻¹ := (rfl)
 
+instance : IsPowApply ℕ (PontryaginDual A) :=
+  inferInstanceAs (IsPowApply ℕ (A →ₜ* Circle))
+
 open Filter Set Topology in
 /-- The characters mapping a compact set into an open subset of the circle form an open subset
 of the Pontryagin dual. This is a subbasic open set of the compact-open topology. -/

@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.Topology.AlexandrovDiscrete
 public import TauCeti.Topology.Algebra.PontryaginDual.Exact
-import Mathlib.Algebra.Module.CharacterModule
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import TauCeti.Analysis.Complex.Circle.Torsion
@@ -234,7 +233,8 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
       apply PontryaginDual.ext
       intro d
       have hd : q (eval d) = 1 := by
-        simpa [q] using (show eval d ∈ S from ⟨d, rfl⟩)
+        simp only [Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff, q]
+        exact ⟨d, rfl⟩
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
   have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
@@ -336,8 +336,8 @@ theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
       apply PontryaginDual.ext
       intro y
       have hy : q (y ^ n) = 1 := by
-        simpa only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
-          using (show y ^ n ∈ N from ⟨y, powMonoidHom_apply n y⟩)
+        simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
+        exact ⟨y, powMonoidHom_apply n y⟩
       calc
         (map q χ ^ n) y = (map q χ) (y ^ n) := (pow_apply _ n y).trans (map_pow _ y n).symm
         _ = (1 : PontryaginDual D) y := by rw [map_apply, hy, _root_.map_one, one_apply]
