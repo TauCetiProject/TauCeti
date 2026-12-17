@@ -27,6 +27,8 @@ a basis and lands in `MvPolynomial`.
 ## Main results
 
 * `SymmetricAlgebra.equivPolynomial_ι_one`: `ι R R 1` corresponds to `X`.
+* `SymmetricAlgebra.equivPolynomial_ι` sends `ι R R r` to `C r * X`.
+* `SymmetricAlgebra.aeval_equivPolynomial` evaluates a polynomial at the image of the generator.
 * `SymmetricAlgebra.equivPolynomial_symm_apply`: a polynomial `f` corresponds to `f(ι R R 1)`.
 * `SymmetricAlgebra.tensorEquivBivariate_tmul`: `a ⊗ b` corresponds to `a(X) * b(Y)`.
 -/
@@ -51,9 +53,27 @@ theorem equivPolynomial_symm_apply (f : R[X]) :
   rfl
 
 /-- Under `equivPolynomial`, the generator `ι R R 1` corresponds to `X`. -/
-@[simp]
 theorem equivPolynomial_ι_one : equivPolynomial (ι R R 1) = X := by
   simp [equivPolynomial]
+
+/-- The element corresponding to a scalar is the linear monomial with that coefficient. -/
+@[simp]
+theorem equivPolynomial_ι (r : R) : equivPolynomial (ι R R r) = C r * X := by
+  calc
+    _ = equivPolynomial (ι R R (r • (1 : R))) := by rw [smul_eq_mul, mul_one]
+    _ = _ := by rw [map_smul, map_smul, equivPolynomial_ι_one, smul_eq_C_mul]
+
+/-- An algebra map out of the rank-one symmetric algebra evaluates the corresponding
+polynomial at the image of the generator. -/
+theorem aeval_equivPolynomial {A : Type*} [Semiring A] [Algebra R A]
+    (φ : SymmetricAlgebra R R →ₐ[R] A) (x : SymmetricAlgebra R R) :
+    aeval (φ (ι R R 1)) (equivPolynomial x) = φ x := by
+  rw [aeval_algHom_apply, ← equivPolynomial_symm_apply, AlgEquiv.symm_apply_apply]
+
+/-- Evaluation at the image of the generator recovers the given map to the base semiring. -/
+theorem eval_equivPolynomial (φ : SymmetricAlgebra R R →ₐ[R] R) (x : SymmetricAlgebra R R) :
+    (equivPolynomial x).eval (φ (ι R R 1)) = φ x := by
+  rw [← coe_aeval_eq_eval, aeval_equivPolynomial]
 
 /-- Under `equivPolynomial`, the variable `X` corresponds to the generator `ι R R 1`. -/
 @[simp]
