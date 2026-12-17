@@ -250,6 +250,19 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (PVariationSpace p 
   refine ⟨⟨⟨Y, hcont⟩, hfin⟩, tendsto_iff_edist_tendsto_0.2 ?_⟩
   simpa only [edist_def, coe_mk, ContinuousMap.coe_mk] using hY
 
+/-- For `p ≤ q`, the `q`-variation of a path is at most its `p`-variation. -/
+private theorem rEVariationOn_le_of_le (hpq : p ≤ q) (X : PVariationSpace p a E) :
+    rEVariationOn q X univ ≤ rEVariationOn p X univ :=
+  rEVariationOn_anti coe_ne_zero (ENNReal.coe_le_coe.2 hpq) ENNReal.coe_ne_top X univ
+
+/-- For `p ≤ q`, a path of finite `q`-variation with the same values as a path `X` of finite
+`p`-variation has norm at most `‖X‖`. -/
+private theorem norm_le_of_coe_eq (hpq : p ≤ q) {X : PVariationSpace p a E}
+    {Y : PVariationSpace q a E} (h : ⇑Y = ⇑X) : ‖Y‖ ≤ ‖X‖ := by
+  rw [norm_def, norm_def, h]
+  exact add_le_add le_rfl
+    (ENNReal.toReal_mono X.rEVariationOn_ne_top (rEVariationOn_le_of_le hpq X))
+
 end LinearStructure
 
 section Inclusion
@@ -261,13 +274,12 @@ variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] (𝕜 : Type*) [NormedField 𝕜] [No
 def inclusionL (hpq : p ≤ q) :
     PVariationSpace p a E →L[𝕜] PVariationSpace q a E :=
   LinearMap.mkContinuous
-    { toFun X := ⟨X.toContinuousMap, ne_top_of_le_ne_top X.rEVariationOn_ne_top
-        (rEVariationOn_anti coe_ne_zero (ENNReal.coe_le_coe.2 hpq) ENNReal.coe_ne_top X univ)⟩
+    { toFun X := ⟨X.toContinuousMap,
+        ne_top_of_le_ne_top X.rEVariationOn_ne_top (rEVariationOn_le_of_le hpq X)⟩
       map_add' X Y := ext fun t ↦ by simp
       map_smul' c X := ext fun t ↦ by simp } 1 fun X ↦ by
-    rw [one_mul, norm_def, norm_def]
-    exact add_le_add le_rfl (ENNReal.toReal_mono X.rEVariationOn_ne_top
-      (rEVariationOn_anti coe_ne_zero (ENNReal.coe_le_coe.2 hpq) ENNReal.coe_ne_top X univ))
+    rw [one_mul]
+    exact norm_le_of_coe_eq hpq (coe_mk _ _)
 
 @[simp]
 theorem coe_inclusionL (hpq : p ≤ q) (X : PVariationSpace p a E) :
@@ -275,10 +287,8 @@ theorem coe_inclusionL (hpq : p ≤ q) (X : PVariationSpace p a E) :
 
 /-- The inclusion for increasing `p` does not increase the norm. -/
 theorem norm_inclusionL_apply_le (hpq : p ≤ q) (X : PVariationSpace p a E) :
-    ‖inclusionL 𝕜 hpq X‖ ≤ ‖X‖ := by
-  rw [norm_def, norm_def, coe_inclusionL]
-  exact add_le_add le_rfl (ENNReal.toReal_mono X.rEVariationOn_ne_top
-    (rEVariationOn_anti coe_ne_zero (ENNReal.coe_le_coe.2 hpq) ENNReal.coe_ne_top X univ))
+    ‖inclusionL 𝕜 hpq X‖ ≤ ‖X‖ :=
+  norm_le_of_coe_eq hpq (coe_inclusionL 𝕜 hpq X)
 
 end Inclusion
 
@@ -296,13 +306,16 @@ def ofContinuousOn (f : T → E) (hf : ContinuousOn f s) (hfin : rEVariationOn p
 theorem ofContinuousOn_apply (hf : ContinuousOn f s) (hfin : rEVariationOn p f s ≠ ⊤) (t : s) :
     (ofContinuousOn f hf hfin : PVariationSpace p b E) t = f t := (rfl)
 
+@[simp]
+theorem coe_ofContinuousOn (hf : ContinuousOn f s) (hfin : rEVariationOn p f s ≠ ⊤) :
+    ⇑(ofContinuousOn f hf hfin : PVariationSpace p b E) = s.domRestrict f := (rfl)
+
 /-- The norm of the path on `s` given by `f` is `‖f b‖ + V_p(f; s)`. -/
 theorem norm_ofContinuousOn (hf : ContinuousOn f s)
     (hfin : rEVariationOn p f s ≠ ⊤) :
     ‖(ofContinuousOn f hf hfin : PVariationSpace p b E)‖ =
       ‖f b‖ + (rEVariationOn p f s).toReal := by
-  rw [norm_def, ofContinuousOn_apply, ← rEVariationOn_domRestrict p f s]
-  rfl
+  rw [norm_def, ofContinuousOn_apply, coe_ofContinuousOn, rEVariationOn_domRestrict]
 
 end OfContinuousOn
 
