@@ -110,11 +110,11 @@ private theorem exists_integrable_bound_mul_log_deriv (hμ : MemLp id 2 μ) (ht 
     refine (abs_add_le _ _).trans ?_
     rw [abs_one, add_right_comm A]
     exact add_le_add_left (hA h₁ h₂ y) _
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos (two_pos : (0 : ℝ) < 2), abs_mul, mul_comm |log _ + 1|,
-    ← mul_assoc B]
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos (two_pos : (0 : ℝ) < 2), abs_mul]
   have hΔ := hB μ (c := 1) h₁ h₂ y
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul hΔ hlog (abs_nonneg _) ((abs_nonneg _).trans hΔ)) two_pos.le
+  have hnonneg := (abs_nonneg _).trans hΔ
+  grw [hΔ, hlog]
+  exact le_of_eq (by ac_rfl)
 
 /-- Differentiate the integral of `p log p` at positive variance. -/
 private theorem hasDerivAt_integral_smoothedDensity_mul_log [NeZero μ] (hμ : MemLp id 2 μ)
