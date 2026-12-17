@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Gaussian.Projection
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Tilted
