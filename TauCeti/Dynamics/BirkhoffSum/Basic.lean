@@ -40,7 +40,7 @@ namespace TauCeti
 variable {α M : Type*} [AddCommMonoid M]
 
 /-- Pointwise order of the observables gives the same order of their Birkhoff sums. -/
-theorem birkhoffSum_mono {T : α → α} [PartialOrder M]
+@[gcongr] theorem birkhoffSum_mono {T : α → α} [PartialOrder M]
     [IsOrderedAddMonoid M] {g f : α → M} (h : g ≤ f) (n : ℕ) (x : α) :
     birkhoffSum T g n x ≤ birkhoffSum T f n x := by
   unfold birkhoffSum

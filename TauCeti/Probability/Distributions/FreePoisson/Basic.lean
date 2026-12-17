@@ -37,7 +37,10 @@ with an integrable singularity at `t = 0` when `r = 1`.
 * `TauCeti.Probability.marchenkoPastur_eq_freePoisson`: `MP_y = π_{1/y, y}` for `y ≠ 0`.
 * `TauCeti.Probability.integral_id_freePoisson`: the mean of `π_{r, c}` is `r c`.
 * `TauCeti.Probability.freePoisson_one_eq_withDensity`: the atom and the density of `π_{r, 1}`.
-* `TauCeti.Probability.support_freePoisson_one`: the support of `π_{r, 1}`.
+* `TauCeti.Probability.support_freePoisson`: the support of `π_{r, c}` is the image of the support
+  of `MP_{1/r}` under `x ↦ r c x`.
+* `TauCeti.Probability.support_freePoisson_one`, `TauCeti.Probability.support_freePoisson_of_pos`:
+  the support of `π_{r, 1}` and of `π_{r, c}` for `r > 0`.
 * `TauCeti.Probability.isCompact_support_freePoisson`: free Poisson laws are compactly supported.
 
 ## References
@@ -147,14 +150,20 @@ theorem isCompact_support_freePoisson (r : ℝ≥0) (c : ℝ) : IsCompact (freeP
   isCompact_uIcc.of_isClosed_subset Measure.isClosed_support
     (support_freePoisson_subset_uIcc r c)
 
-/-- **Density of the free Poisson law.** For `r > 0`, with `a = (1 - √r)²` and `b = (1 + √r)²`,
-the free Poisson law of rate `r` and jump size `1` has an atom of mass `(1 - r)₊` at `0` and the
-density `√((b - t)(t - a)) / (2π t)` on `(a, b)`. The real square root makes the density zero
-outside `(a, b)`. -/
-theorem freePoisson_one_eq_withDensity {r : ℝ≥0} (hr : 0 < r) :
+/-- **Density of the free Poisson law.** With `a = (1 - √r)²` and `b = (1 + √r)²`, the free
+Poisson law of rate `r` and jump size `1` has an atom of mass `(1 - r)₊` at `0` and the density
+`√((b - t)(t - a)) / (2π t)` on `(a, b)`. The real square root makes the density zero outside
+`(a, b)`, so for `r = 0` the density vanishes and the law is `δ₀`. -/
+theorem freePoisson_one_eq_withDensity (r : ℝ≥0) :
     freePoisson r 1 = ENNReal.ofReal (1 - r) • Measure.dirac 0 +
       volume.withDensity fun t ↦ ENNReal.ofReal
         (√(((1 + √r) ^ 2 - t) * (t - (1 - √r) ^ 2)) / (2 * Real.pi * t)) := by
+  rcases eq_or_ne r 0 with rfl | hr0
+  · -- At rate `0` the radicand `-(1 - t) ²` is nonpositive, so the density vanishes.
+    have h0 (t : ℝ) : √((1 - t) * (t - 1)) = 0 :=
+      Real.sqrt_eq_zero'.2 (by nlinarith [sq_nonneg (t - 1)])
+    simp [h0]
+  have hr : 0 < r := pos_iff_ne_zero.2 hr0
   have hr' : (0 : ℝ) < r := hr
   have hb := Real.mul_one_add_sqrt_inv_sq hr'
   have ha := Real.mul_one_sub_sqrt_inv_sq hr'
@@ -205,5 +214,28 @@ theorem support_freePoisson_one {r : ℝ≥0} (hr : 0 < r) :
   · exact absurd ((inv_le_one₀ hr).1 h₁) h₂
   · exact absurd ((inv_le_one₀ hr).2 h₂) h₁
   · rw [Set.image_insert_eq, himage, mul_zero]
+
+/-- The topological support of the free Poisson law `π_{r, c}` is the image of the support of
+`MP_{1/r}` under `x ↦ r c x`. This holds for every jump size, negative or zero, and for the rate
+`0`, where both sides are `{0}`. -/
+theorem support_freePoisson (r : ℝ≥0) (c : ℝ) :
+    (freePoisson r c).support = (fun x ↦ r * c * x) '' (marchenkoPastur r⁻¹).support := by
+  rw [freePoisson_def]
+  simpa only [zero_add] using
+    support_map_affine (μ := marchenkoPastur r⁻¹) (a := 0) (b := (r : ℝ) * c)
+
+/-- **Support of the free Poisson law for a general jump.** For `r > 0`, the support of the free
+Poisson law of rate `r` and jump size `c` is the image under `x ↦ c x` of
+`[(1 - √r)², (1 + √r)²]`, together with the atom `0` when `r < 1`. -/
+theorem support_freePoisson_of_pos {r : ℝ≥0} (hr : 0 < r) (c : ℝ) :
+    (freePoisson r c).support = (c * ·) ''
+      if 1 ≤ r then Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2)
+      else insert 0 (Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2)) := by
+  rw [← support_freePoisson_one hr, support_freePoisson r c, support_freePoisson r 1,
+    ← Set.image_comp]
+  congr 1
+  funext x
+  simp only [Function.comp_apply]
+  ring
 
 end TauCeti.Probability
