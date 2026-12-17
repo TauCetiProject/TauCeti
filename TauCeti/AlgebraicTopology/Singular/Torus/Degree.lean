@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Pi
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Transpose
 public import TauCeti.AlgebraicTopology.Singular.Torus.AddCircle
@@ -25,8 +26,10 @@ Let `Tⁿ = Fin n → ℝ / pℤ` be the torus of `n` additive circles, `p > 0`.
 it need not be a homomorphism, nor a homeomorphism. For a homeomorphism, `g_*` is invertible on
 `H₁`, so its determinant, the degree, is a unit of `ℤ`, that is `±1`. For an integer matrix `A`,
 the map `x ↦ A • x` acts on `H₁(Tⁿ; ℤ) = ℤⁿ` by `A` (`Matrix.det_singularHomologyMap_smulVecHom`),
-so it has degree `det A` (`Matrix.singularHomologyMap_smulVecHom_eq_det_smul`): the swap of the
-two circles of `T²` has degree `-1`.
+so it has degree `det A` (`Matrix.singularHomologyMap_smulVecHom_eq_det_smul`). In particular a
+permutation of the circles of `Tⁿ` has degree its sign
+(`Equiv.Perm.singularHomologyMap_comp_eq_sign_smul`), and the swap of the two circles of `T²` has
+degree `-1` (`AddCircle.singularHomologyMap_comp_swap_eq_neg`).
 
 For continuous homomorphisms of tori the naturality of the Pontryagin isomorphism
 `⋀ⁿ H₁(Tⁿ) ≅ Hₙ(Tⁿ)` (`TopCat.pontryaginExteriorPower_naturality`) already computes the action on
@@ -54,6 +57,10 @@ multiplies the class of `H₂` by the determinant of its action on `H₁`.
   space homeomorphic to `Tⁿ`.
 * `Matrix.singularHomologyMap_smulVecHom_eq_det_smul`: the map `x ↦ A • x` of an integer matrix
   acts on `Hₙ(Tⁿ; ℤ)` by `det A`.
+* `Equiv.Perm.singularHomologyMap_comp_eq_sign_smul`: permuting the circles of `Tⁿ` by `σ` acts
+  on `Hₙ(Tⁿ; ℤ)` by `sign σ`.
+* `AddCircle.singularHomologyMap_comp_swap_eq_neg`: the swap of the two circles of `T²` acts on
+  `H₂(T²; ℤ)` by `-1`.
 
 ## References
 
@@ -150,3 +157,40 @@ theorem singularHomologyMap_smulVecHom_eq_det_smul {n : ℕ} (A : Matrix (Fin n)
     det_singularHomologyMap_smulVecHom A (Fact.out : 0 < p).ne']
 
 end Matrix
+
+namespace Equiv.Perm
+
+open ContinuousMap (singularHomologyMap)
+
+variable {p : ℝ}
+
+/-- **Permuting the circles of a torus multiplies its top homology by the sign.** For `p > 0` and
+a permutation `σ` of `Fin n`, the map `x ↦ x ∘ σ` of the torus `Tⁿ = Fin n → ℝ / pℤ` is
+multiplication by `sign σ` on `Hₙ(Tⁿ; ℤ)`. -/
+theorem singularHomologyMap_comp_eq_sign_smul {n : ℕ} (σ : Perm (Fin n)) [Fact (0 < p)]
+    (z : ((singularChains ℤ).obj (TopCat.of (Fin n → AddCircle p))).homology n) :
+    singularHomologyMap ℤ n ⟨fun x ↦ x ∘ σ, by fun_prop⟩ z = (sign σ : ℤ) • z := by
+  -- The map `x ↦ x ∘ σ` is `x ↦ A • x` for the permutation matrix `A` of `σ`.
+  have h : (⟨fun x ↦ x ∘ σ, by fun_prop⟩ : C(Fin n → AddCircle p, Fin n → AddCircle p)) =
+      ((σ.permMatrix ℤ).smulVecHom (AddCircle p)).toContinuousMap := by
+    ext x k
+    simp [Matrix.smulVecHom_apply]
+  rw [h, Matrix.singularHomologyMap_smulVecHom_eq_det_smul, Matrix.det_permutation, Int.cast_id]
+
+end Equiv.Perm
+
+namespace AddCircle
+
+open ContinuousMap (singularHomologyMap)
+
+variable {p : ℝ}
+
+/-- **The swap of the two circles of a two-torus has degree `-1`.** For `p > 0`, the map
+`(x₀, x₁) ↦ (x₁, x₀)` of `T² = Fin 2 → ℝ / pℤ` is multiplication by `-1` on `H₂(T²; ℤ)`. -/
+theorem singularHomologyMap_comp_swap_eq_neg [Fact (0 < p)]
+    (z : ((singularChains ℤ).obj (TopCat.of (Fin 2 → AddCircle p))).homology 2) :
+    singularHomologyMap ℤ 2 ⟨fun x ↦ x ∘ Equiv.swap 0 1, by fun_prop⟩ z = -z := by
+  rw [Equiv.Perm.singularHomologyMap_comp_eq_sign_smul, Equiv.Perm.sign_swap (by decide)]
+  simp
+
+end AddCircle
