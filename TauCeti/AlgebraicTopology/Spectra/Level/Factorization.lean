@@ -444,7 +444,7 @@ theorem retracts_freeCells_le_levelwise_llp {T W : MorphismProperty SSet.{0}}
   intro m
   let P := W.inverseImage forgetBasepoint
   have he : P.llp = W.llp.inverseImage forgetBasepoint :=
-    llp_inverseImage_under_forget W _
+    llp_under W _
   let Q := P.llp.inverseImage (evaluation m)
   have hc : Q.IsStableUnderCobaseChange :=
     ⟨fun sq h ↦ P.llp.of_isPushout (sq.map (evaluation m)) h⟩
