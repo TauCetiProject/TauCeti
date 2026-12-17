@@ -133,6 +133,7 @@ theorem map_algebraMap (i : k →+* L) (hi : Function.Injective i) (a : WittVect
   simp only [map, IsFractionRing.map, IsLocalization.map_eq]
 
 /-- The map of fraction fields commutes with Frobenius over perfect domains. -/
+@[simp]
 theorem map_frobenius [PerfectRing k p] [PerfectRing L p]
     (i : k →+* L) (hi : Function.Injective i) (x : K(p, k)) :
     map (p := p) i hi (φ(p, k) x) = φ(p, L) (map (p := p) i hi x) := by
