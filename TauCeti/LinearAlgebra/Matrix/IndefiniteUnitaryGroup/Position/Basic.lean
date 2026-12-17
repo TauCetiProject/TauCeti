@@ -109,40 +109,42 @@ open Matrix
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] {n m X : Type*} [Fintype n] [Fintype m] {d : ℕ}
+section Semiring
+
+variable {R : Type*} [Semiring R] {n m : Type*} [Fintype n] [Fintype m] {d : ℕ}
 
 /-- The matrix `Y` **lowers the flag** of the columns `v₁, …, v_{d+1}` of `v` with sum `σ`: there
 is a strictly upper triangular `N` with `Y v_{b+1} = ∑_{a < b} N_{ab} v_{a+1}`, so that `Y` maps
 the span of `v₁, …, v_j` into the span of `v₁, …, v_{j-1}`, and `σ` is the sum of the coefficients
 `N_{a,a+1}` of `v_{a+1}` in `Y v_{a+2}`. -/
-def LowersFlag (v : Matrix n (Fin (d + 1)) K) (Y : Matrix n n K) (σ : K) : Prop :=
-  ∃ N : Matrix (Fin d) (Fin (d + 1)) K, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
+def LowersFlag (v : Matrix n (Fin (d + 1)) R) (Y : Matrix n n R) (σ : R) : Prop :=
+  ∃ N : Matrix (Fin d) (Fin (d + 1)) R, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
     Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ
 
 /-- Unfolding `LowersFlag`. -/
-theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} :
-    LowersFlag v Y σ ↔ ∃ N : Matrix (Fin d) (Fin (d + 1)) K, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
+theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R} :
+    LowersFlag v Y σ ↔ ∃ N : Matrix (Fin d) (Fin (d + 1)) R, (∀ a b, b.val ≤ a.val → N a b = 0) ∧
       Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ :=
   Iff.rfl
 
 /-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the span of the
 first `d` columns `v₁, …, v_d` of `v`. -/
-def InducesModFlag (v : Matrix n (Fin (d + 1)) K) (i₀ : Matrix n m K) (Y : Matrix n n K)
-    (Y' : Matrix m m K) : Prop :=
-  ∃ C : Matrix (Fin d) m K, Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C
+def InducesModFlag (v : Matrix n (Fin (d + 1)) R) (i₀ : Matrix n m R) (Y : Matrix n n R)
+    (Y' : Matrix m m R) : Prop :=
+  ∃ C : Matrix (Fin d) m R, Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C
 
 /-- Unfolding `InducesModFlag`. -/
-theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K}
-    {Y' : Matrix m m K} :
-    InducesModFlag v i₀ Y Y' ↔ ∃ C : Matrix (Fin d) m K,
+theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) R} {i₀ : Matrix n m R} {Y : Matrix n n R}
+    {Y' : Matrix m m R} :
+    InducesModFlag v i₀ Y Y' ↔ ∃ C : Matrix (Fin d) m R,
       Y * i₀ = i₀ * Y' + v.submatrix id Fin.castSucc * C :=
   Iff.rfl
 
 /-- **Flag lowering pulls back along a change of coordinates**: if `x' x = 1` and `Y` lowers the
 flag of the columns of the matrix `x v`, then `x' Y x` lowers the flag of the columns of `v`,
 with the same sum. -/
-theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
-    {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} (h : LowersFlag (x * v) Y σ) :
+theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n R} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R} (h : LowersFlag (x * v) Y σ) :
     LowersFlag v (x' * Y * x) σ := by
   obtain ⟨N, hN, hY, hσ⟩ := h
   refine ⟨N, hN, ?_, hσ⟩
@@ -152,13 +154,17 @@ theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * 
 /-- **Inducing pulls back along a change of coordinates**: if `x' x = 1` and `Y` induces `Y'` on
 the image of `x i₀` modulo the flag of `x v`, then `x' Y x` induces `Y'` on the image of `i₀`
 modulo the flag of `v`. -/
-theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
-    {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K} {Y' : Matrix m m K}
+theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n R} (hx : x' * x = 1)
+    {v : Matrix n (Fin (d + 1)) R} {i₀ : Matrix n m R} {Y : Matrix n n R} {Y' : Matrix m m R}
     (h : InducesModFlag (x * v) (x * i₀) Y Y') : InducesModFlag v i₀ (x' * Y * x) Y' := by
   obtain ⟨C, hC⟩ := h
   refine ⟨C, ?_⟩
   rw [Matrix.mul_assoc, Matrix.mul_assoc, hC, ← Matrix.mul_submatrix_id_left]
   simp only [Matrix.mul_add, ← Matrix.mul_assoc, hx, Matrix.one_mul]
+
+end Semiring
+
+variable {K : Type*} [Field K] {n m X : Type*} [Fintype n] [Fintype m] {d : ℕ}
 
 /-- **The sum of a flag-lowering matrix is unique**: if the vectors `v_j` are independent and `Y`
 lowers their flag with the sums `σ` and `σ'`, then `σ = σ'`. -/

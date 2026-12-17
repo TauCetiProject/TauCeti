@@ -105,8 +105,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   grade by at least `0`.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
-  `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with `besselU` and
-  `splitInclusion`.
+  `Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
+  `besselU` and `splitInclusion`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -625,27 +625,40 @@ theorem coe_gradedInclusion (a : unitaryGroup X R) :
 /-- Reindexing `splitInclusion ϱ N h` along `splitGramGrading X ϱ N` gives
 `gradedInclusion X (2 * ϱ + 1) N h`. -/
 @[simp]
-theorem splitGramGrading_unitaryGroupEquiv_splitInclusion {ϱ : ℕ} (h : unitaryGroup X R) :
+theorem _root_.Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclusion {ϱ : ℕ}
+    (h : unitaryGroup X R) :
     (splitGramGrading X ϱ N).unitaryGroupEquiv (splitInclusion ϱ N h) =
       gradedInclusion X (2 * ϱ + 1) N h := by
   apply Subtype.ext; apply Units.ext
+  rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, Equiv.symm_symm,
+    coe_splitInclusion, coe_gradedInclusion]
+  have hstr (a : Fin (2 * ϱ + 1)) (x : X) :
+      gradedSplitEquiv X ϱ (.inr a) ≠ .inr (.inl (.inl x)) := fun hax ↦ by
+    have h' := congrArg (gradedSplitEquiv X ϱ).symm hax
+    rw [Equiv.symm_apply_apply, gradedSplitEquiv_symm_inr_inl_inl] at h'
+    exact Sum.inr_ne_inl h'
+  have h1 (p q : SplitIndex ϱ (X ⊕ Unit))
+      (hpq : (∀ x, p ≠ .inr (.inl (.inl x))) ∨ (∀ y, q ≠ .inr (.inl (.inl y)))) :
+      fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
+          (fromBlocks (fromBlocks (h : Matrix X X R) 0 0 (1 : Matrix Unit Unit R)) 0 0 1) p q =
+        (1 : Matrix (SplitIndex ϱ (X ⊕ Unit)) (SplitIndex ϱ (X ⊕ Unit)) R) p q := by
+    have hone : fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
+        (fromBlocks (fromBlocks (1 : Matrix X X R) 0 0 (1 : Matrix Unit Unit R)) 0 0 1) =
+        (1 : Matrix (SplitIndex ϱ (X ⊕ Unit)) (SplitIndex ϱ (X ⊕ Unit)) R) := by
+      simp only [Matrix.fromBlocks_one]
+    rw [← hone]
+    rcases p with a | (x | ⟨⟩) | a <;> rcases q with b | (y | ⟨⟩) | b <;>
+      simp [Matrix.one_apply] at hpq ⊢
+  have hsub1 (i j : X ⊕ Fin (2 * ϱ + 1)) :
+      (1 : Matrix (SplitIndex ϱ (X ⊕ Unit)) (SplitIndex ϱ (X ⊕ Unit)) R)
+        (gradedSplitEquiv X ϱ i) (gradedSplitEquiv X ϱ j) =
+        (1 : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) i j :=
+    congrFun₂ (Matrix.submatrix_one_equiv (α := R) (gradedSplitEquiv X ϱ)) i j
   ext (x | a) (y | b)
-  · simp [Matrix.Grading.coe_unitaryGroupEquiv, gradedSplitEquiv_inl]
-  · simp only [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
-      Equiv.symm_symm, Matrix.submatrix_apply, coe_splitInclusion, coe_gradedInclusion,
-      fromBlocks_apply₁₂, Matrix.zero_apply, gradedSplitEquiv_inl, gradedSplitEquiv_inr]
-    split_ifs <;> simp
-  · simp only [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
-      Equiv.symm_symm, Matrix.submatrix_apply, coe_splitInclusion, coe_gradedInclusion,
-      fromBlocks_apply₂₁, Matrix.zero_apply, gradedSplitEquiv_inl, gradedSplitEquiv_inr]
-    split_ifs <;> simp
-  · simp only [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
-      Equiv.symm_symm, Matrix.submatrix_apply, coe_splitInclusion, coe_gradedInclusion,
-      fromBlocks_apply₂₂, Matrix.one_apply, gradedSplitEquiv_inr]
-    rcases eq_or_ne a b with rfl | hab
-    · simp only [↓reduceIte]; split_ifs <;> simp
-    · have hne : a.val ≠ b.val := Fin.val_ne_of_ne hab
-      simp only [hab, ↓reduceIte]; split_ifs <;> simp [Matrix.one_apply, Fin.ext_iff] <;> omega
+  · simp [gradedSplitEquiv_inl]
+  · rw [Matrix.submatrix_apply, h1 _ _ (Or.inr (hstr b)), hsub1]; simp
+  · rw [Matrix.submatrix_apply, h1 _ _ (Or.inl (hstr a)), hsub1]; simp
+  · rw [Matrix.submatrix_apply, h1 _ _ (Or.inl (hstr a)), hsub1]; simp [Matrix.one_apply]
 
 /-- The embedding of `U(X)` as the `X`-block is injective. -/
 theorem gradedInclusion_injective : Function.Injective (gradedInclusion X s N) := fun a b h ↦
