@@ -208,7 +208,7 @@ theorem localDepthOrder_pos (I : Ideal (𝓞 F)) : 0 < localDepthOrder F I :=
 theorem factorization_localDepthOrder (I : Ideal (𝓞 F)) (p : ℕ) :
     (localDepthOrder F I).factorization p = localDepthExponent F I p := by
   rw [localDepthOrder, Nat.factorization_prod fun q hq ↦
-    pow_ne_zero _ (Nat.pos_of_mem_primeFactors hq).ne', Finsupp.finsetSum_apply]
+    pow_ne_zero _ (Nat.pos_of_mem_primeFactors hq).ne', sum_apply]
   by_cases hp : p ∈ (torsionOrder F).primeFactors
   · rw [Finset.sum_eq_single p (fun q hq hqp ↦ ?_) (absurd hp),
       (Nat.prime_of_mem_primeFactors hp).factorization_pow, Finsupp.single_eq_same]

@@ -154,8 +154,8 @@ theorem maxDivisible_eq_top_iff :
 
 /-- A divisible abelian group is its own maximal divisible subgroup. -/
 @[simp]
-theorem maxDivisible_eq_top [DivisibleBy A ℕ] : maxDivisible A = ⊤ :=
-  maxDivisible_eq_top_iff.2 fun _ hn ↦ DivisibleBy.surjective_smul A ℕ hn
+theorem maxDivisible_eq_top [IsDivisibleBy A ℕ] : maxDivisible A = ⊤ :=
+  maxDivisible_eq_top_iff.2 fun _ hn ↦ IsDivisibleBy.surjective_smul A ℕ hn
 
 section Functoriality
 

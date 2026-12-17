@@ -46,7 +46,9 @@ For a jointly continuous family of structures
 so it is for a single smooth almost complex structure (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt`).
 For structures `J_t` periodic in `t`, the constant for one period serves every `t`
-(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic`, in the same namespace),
+(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic`, in the same namespace,
+and `IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd` when they are
+read in the charts as a family over the strip, as the end structures of the Floer equation are),
 and for smooth structures `J_t` which are jointly smooth in `t` and `x`, continuity in the charts
 is automatic
 (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic`).
@@ -207,6 +209,26 @@ theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic
   obtain ⟨t₀, ht₀, hJt₀⟩ := hJper.exists_mem_Ico₀ hT t
   rw [hJt₀]
   exact hJc t₀ (Ico_subset_Icc_self ht₀) x hx v
+
+/-- **Uniform tameness of a periodic family, read on the strip.** The form of
+`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic` taken by the end
+structures of the Floer equation: the structures `J_t` of period `T > 0` are assumed continuous in
+the chart at every point of `K` as the family `(s, t) ↦ J_t` over the strip `ℝ × ℝ`. -/
+theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd
+    (hω : ω.IsNondegenerate) {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {T : ℝ} (hT : 0 < T) (hJper : Function.Periodic J T) {K : Set M} (hK : IsCompact K)
+    (hJ : ∀ α ∈ K, ContinuousOn (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t ∈ Icc 0 T, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J t x))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∀ t, ∀ x ∈ K, ∀ v : TangentSpace I x,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v) :=
+  hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic hT hJper hK
+    (fun α hα ↦ ((hJ α hα).comp (f := fun p : ℝ × E ↦ (((0 : ℝ), p.1), p.2))
+      (s := Icc 0 T ×ˢ (extChartAt I α).target) (by fun_prop) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr
+        fun p _ ↦
+          Floer.almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J z.2) (fun t ↦ (0, t)) p)
+    hJt he
 
 /-- **Uniform tameness of a periodic family of smooth structures.** Let `J_t` be smooth almost
 complex structures on `M`, of period `T > 0` in `t`, tamed by `ω`, and jointly `Cⁿ` on `ℝ × M` as

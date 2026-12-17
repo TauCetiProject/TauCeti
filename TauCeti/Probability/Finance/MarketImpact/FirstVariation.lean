@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Finance.MarketImpact.FeedbackVolatility
+import TauCeti.Probability.Finance.BlackScholes.Variation
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 
@@ -49,51 +50,6 @@ open Filter Topology
 
 namespace TauCeti.Finance
 
-/-- The Black–Scholes residual of the first variation `(y, u) ↦ ∂_ρ C(0, y, u)` of a family
-`C(ρ, y, u)` which is `C³` at `(0, x, t)`, written with iterated directional derivatives in which
-the derivative in `ρ` is taken first. -/
-private theorem blackScholesResidual_deriv_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ → ℝ} {r σ x t : ℝ}
-    (hC : ContDiffAt ℝ 3 (fun q : ℝ × ℝ × ℝ ↦ C q.1 q.2.1 q.2.2) (0, x, t)) :
-    BlackScholes.residual r σ (fun y u ↦ deriv (fun ρ ↦ C ρ y u) 0) x t =
-      iteratedFDerivAlong ℝ [(1, 0, 0), (0, 0, 1)] (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) +
-        σ ^ 2 * x ^ 2 / 2 * iteratedFDerivAlong ℝ [(1, 0, 0), (0, 1, 0), (0, 1, 0)]
-          (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) +
-        r * (x * iteratedFDerivAlong ℝ [(1, 0, 0), (0, 1, 0)]
-            (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) -
-          iteratedFDerivAlong ℝ [(1, 0, 0)] (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t)) := by
-  set g : ℝ × ℝ × ℝ → ℝ := fun q ↦ C q.1 q.2.1 q.2.2
-  -- The parameter derivative `C' s y u = ∂_ρ C(s, y, u)` agrees near `(0, x, t)` with the
-  -- directional derivative of `g` along the first axis, which is `C²` there.
-  set C' : ℝ → ℝ → ℝ → ℝ := fun s y u ↦ deriv (fun ρ ↦ C ρ y u) s
-  have hC' : (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) =ᶠ[𝓝 (0, x, t)]
-      iteratedFDerivAlong ℝ [(1, 0, 0)] g := by
-    filter_upwards [hC.eventually (by simp)] with ⟨s, y, u⟩ hq
-    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
-    exact (hasDerivAt_slice_left (hq.differentiableAt (by simp))).deriv
-  have hC'2 : ContDiffAt ℝ 2 (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) (0, x, t) :=
-    (hC.iteratedFDerivAlong [(1, 0, 0)] (by norm_num)).congr_of_eventuallyEq hC'
-  have hA (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
-      iteratedFDerivAlong ℝ l (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) (0, x, t) =
-        iteratedFDerivAlong ℝ ((1, 0, 0) :: l) g (0, x, t) := by
-    rw [(hC'.iteratedFDerivAlong l).eq_of_nhds, ← iteratedFDerivAlong_append]
-    refine (List.perm_middle.trans (by simp)).iteratedFDerivAlong_eq_of_contDiffAt hC ?_
-    rw [minSmoothness_of_isRCLikeNormedField, List.length_append, List.length_singleton]
-    exact_mod_cast (by omega : l.length + 1 ≤ 3)
-  have h₁ : HasDerivAt (fun y ↦ C' 0 y t)
-      (iteratedFDerivAlong ℝ [(0, 1, 0)] (fun q ↦ C' q.1 q.2.1 q.2.2) (0, x, t)) x := by
-    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
-    exact hasDerivAt_slice_right_left (hC'2.differentiableAt (by simp))
-  have h₂ : HasDerivAt (fun u ↦ C' 0 x u)
-      (iteratedFDerivAlong ℝ [(0, 0, 1)] (fun q ↦ C' q.1 q.2.1 q.2.2) (0, x, t)) t := by
-    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
-    exact hasDerivAt_slice_right_right (hC'2.differentiableAt (by simp))
-  have h₁₁ := hC'2.eventually_hasDerivAt_deriv_slice_right_left.self_of_nhds
-  have h₀ : deriv (fun ρ ↦ C ρ x t) 0 = iteratedFDerivAlong ℝ [(1, 0, 0)] g (0, x, t) :=
-    hC'.self_of_nhds
-  simp only [C'] at h₁ h₁₁ h₂
-  rw [BlackScholes.residual_def, h₂.deriv, h₁₁.deriv, h₁.deriv, h₀, hA _ (by simp),
-    hA _ (by simp), hA _ (by simp)]
-
 /-! ### The first-variation equation -/
 
 section FiniteFamily
@@ -121,13 +77,8 @@ private theorem iteratedFDerivAlong_feedback_eq_zero
   set A : ι → List (ℝ × ℝ × ℝ) → ℝ → ℝ := fun j l ρ ↦ iteratedFDerivAlong ℝ l (g j) (ρ, x, t)
   -- Along `ρ ↦ (ρ, x, t)` each iterated derivative of order at most two is differentiable.
   have hA (j : ι) (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
-      HasDerivAt (A j l) (iteratedFDerivAlong ℝ ((1, 0, 0) :: l) (g j) (0, x, t)) 0 := by
-    rw [iteratedFDerivAlong_cons_apply]
-    refine hasDerivAt_slice_left
-      (((hF j).iteratedFDerivAlong (m := 1) l ?_).differentiableAt one_ne_zero)
-    have hl' : l.length + 1 ≤ 3 := by omega
-    rw [add_comm]
-    exact_mod_cast hl'
+      HasDerivAt (A j l) (iteratedFDerivAlong ℝ ((1, 0, 0) :: l) (g j) (0, x, t)) 0 :=
+    (hF j).hasDerivAt_iteratedFDerivAlong_slice_left l (by norm_cast; omega)
   -- The residual of claim `i` at `(x, t)`, as a function of `ρ` near `0`.
   set Φ : ℝ → ℝ := fun ρ ↦ A i [(0, 0, 1)] ρ +
     linearFeedbackVolatility σ x (ρ * ∑ j, w j t * A j [(0, 1, 0)] ρ)
@@ -180,7 +131,7 @@ theorem blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual
   have hΓ (j : ι) : deriv (deriv fun y ↦ F 0 j y t) x =
       iteratedFDerivAlong ℝ [(0, 1, 0), (0, 1, 0)] (fun p ↦ F p.1 j p.2.1 p.2.2) (0, x, t) :=
     ((hF j).of_le (by norm_num)).eventually_hasDerivAt_deriv_slice_right_left.self_of_nhds.deriv
-  rw [blackScholesResidual_deriv_eq_iteratedFDerivAlong (C := fun s y u ↦ F s i y u) (hF i)]
+  rw [BlackScholes.residual_deriv_eq_iteratedFDerivAlong (C := fun s y u ↦ F s i y u) (hF i)]
   simp only [hΓ]
   linear_combination iteratedFDerivAlong_feedback_eq_zero hF hres
 

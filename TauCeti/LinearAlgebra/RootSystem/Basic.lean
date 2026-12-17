@@ -28,6 +28,7 @@ theory.
   generated.
 * `RootPairing.not_isOfFinAddOrder_root`: in characteristic zero, a root has infinite additive
   order.
+* `RootPairing.ne_of_pairing_eq_neg_one`: roots with `⟨αᵢ, αⱼ^∨⟩ = -1` are distinct when `3 ≠ 0`.
 * `RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`: if there are exactly two roots, they are
   opposite.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
@@ -71,6 +72,14 @@ theorem not_isOfFinAddOrder_root [CharZero R] (P : RootPairing ι R M N) (i : ι
   have h' : ((n * 2 : ℕ) : R) = 0 := by exact_mod_cast h
   rw [Nat.cast_eq_zero] at h'
   omega
+
+/-- **Roots with pairing `-1` are distinct**: a root pairs to `2` with its own coroot, and
+`2 ≠ -1` when `3 ≠ 0`. -/
+theorem ne_of_pairing_eq_neg_one [NeZero (3 : R)] {P : RootPairing ι R M N} {i j : ι}
+    (h : P.pairing i j = -1) : i ≠ j := by
+  rintro rfl
+  rw [pairing_same] at h
+  exact NeZero.ne (3 : R) (by linear_combination h)
 
 section CorootKer
 
