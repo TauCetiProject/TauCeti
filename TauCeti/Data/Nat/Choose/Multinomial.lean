@@ -34,6 +34,8 @@ import TauCeti.Data.Fintype.Fiber
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+* Each term of the multinomial expansion of `(∑ i ∈ s, x i) ^ (∑ i ∈ s, k i)` with nonnegative
+  `x i` is at most the whole power (`TauCeti.multinomial_mul_prod_pow_le_sum_pow`).
 * The number of lists representing a multiset `s`, its orderings, is `s.countPerms`
   (`Multiset.natCard_coe_eq_countPerms`): through `List.ofFn` they are the arrangements of `s` along
   `Fin s.card`, counted by `Nat.card_subtype_map_univ_eq_mul_prod_factorial`.
@@ -168,6 +170,24 @@ end Nat
 namespace TauCeti
 
 open Finset
+
+/-- A single term of the multinomial expansion: for `x i ≥ 0` on `s`,
+`multinomial s k * ∏ i ∈ s, x i ^ k i ≤ (∑ i ∈ s, x i) ^ (∑ i ∈ s, k i)`. -/
+theorem multinomial_mul_prod_pow_le_sum_pow {ι R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] (s : Finset ι) {x : ι → R} (hx : ∀ i ∈ s, 0 ≤ x i) (k : ι → ℕ) :
+    (Nat.multinomial s k : R) * ∏ i ∈ s, x i ^ k i ≤ (∑ i ∈ s, x i) ^ ∑ i ∈ s, k i := by
+  classical
+  -- Only the values of `k` on `s` enter; extend them by `0` to land in `s.piAntidiag`.
+  set k' : ι → ℕ := fun i ↦ if i ∈ s then k i else 0
+  have hk (i : ι) (hi : i ∈ s) : k i = k' i := by simp [k', hi]
+  have hprod : ∏ i ∈ s, x i ^ k i = ∏ i ∈ s, x i ^ k' i :=
+    prod_congr rfl fun i hi ↦ by rw [hk i hi]
+  rw [Nat.multinomial_congr hk, hprod, sum_congr rfl hk, sum_pow_eq_sum_piAntidiag]
+  refine single_le_sum (f := fun l ↦ (Nat.multinomial s l : R) * ∏ i ∈ s, x i ^ l i)
+    (fun l _ ↦ mul_nonneg (Nat.cast_nonneg _) (prod_nonneg fun i hi ↦ pow_nonneg (hx i hi) _))
+    (mem_piAntidiag.2 ⟨rfl, fun i hi ↦ ?_⟩)
+  by_contra h
+  simp [k', h] at hi
 
 /-- Summing `∏ j, f (t j)` over the `k`-tuples `t` in which each `i` occurs exactly `α i` times
 gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when the counts add up to `k`, and `0` otherwise:
