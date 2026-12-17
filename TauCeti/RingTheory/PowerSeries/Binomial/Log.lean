@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.Binomial
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!

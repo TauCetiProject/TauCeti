@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Binomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.RingTheory.PowerSeries.BinomialLog
+import TauCeti.RingTheory.PowerSeries.Binomial.Log
 
 /-!
 # The coefficients of `(1 - z) ^ (-α) * log (1 / (1 - z))`
