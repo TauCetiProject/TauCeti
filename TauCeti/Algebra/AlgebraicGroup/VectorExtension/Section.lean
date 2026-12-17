@@ -91,11 +91,6 @@ section Cover
 variable [Algebra D E] [IsScalarTower R D E]
 
 variable (R D E) in
-/-- The first inclusion `E → E ⊗[D] E` of the cover, as an `R`-algebra map. -/
-private abbrev coverInl : E →ₐ[R] E ⊗[D] E :=
-  (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R
-
-variable (R D E) in
 /-- The second inclusion `E → E ⊗[D] E` of the cover, as an `R`-algebra map. -/
 private abbrev coverInr : E →ₐ[R] E ⊗[D] E :=
   (Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R
@@ -105,7 +100,8 @@ variable (i) in
 cover. -/
 private abbrev IsVectorCocycle (b : P →ₗ[R] E ⊗[D] E) : Prop :=
   vectorInl i (E ⊗[D] E) (Multiplicative.ofAdd b) =
-    toConv (coverInr R D E) * (toConv (coverInl R D E))⁻¹
+    toConv (coverInr R D E) *
+      (toConv (Algebra.TensorProduct.includeLeft : E →ₐ[R] E ⊗[D] E))⁻¹
 
 private theorem localDifference_cocycle (h : IsShortExact p i)
     (b : P →ₗ[R] E ⊗[D] E)
@@ -127,10 +123,11 @@ private theorem localDifference_cocycle (h : IsShortExact p i)
     rw [ofAdd_add, map_mul, ← mapValue_vectorInl, ← mapValue_vectorInl,
       ← mapValue_vectorInl, hb]
     simp only [map_mul, map_inv]
-    have h₁ : j.comp (coverInl R D E) = f.comp (coverInr R D E) := by
+    have h₁ : j.comp Algebra.TensorProduct.includeLeft = f.comp (coverInr R D E) := by
       ext x
       simp [j, f]
-    have h₂ : f.comp (coverInl R D E) = g.comp (coverInl R D E) := by
+    have h₂ : f.comp Algebra.TensorProduct.includeLeft =
+        g.comp Algebra.TensorProduct.includeLeft := by
       ext x
       simp [f, g]
     have h₃ : j.comp (coverInr R D E) = g.comp (coverInr R D E) := by
@@ -172,7 +169,7 @@ private theorem correctedPoint_compatible
     (ha : ∀ v, Algebra.TensorProduct.includeLeftSubRight D E (a v) = b v) :
     vectorInl i E (Multiplicative.ofAdd a) * toConv (AlgHom.id R E) ∈
       AlgHom.descentSubgroup (R := R) (H := E) D E := by
-  let l := coverInl R D E
+  let l : E →ₐ[R] E ⊗[D] E := Algebra.TensorProduct.includeLeft
   let r := coverInr R D E
   have heq : l.toLinearMap.comp a = r.toLinearMap.comp a + b := by
     ext v
@@ -193,7 +190,7 @@ private theorem correctedPoint_compatible
   rw [AlgHom.mem_descentSubgroup_iff_apply]
   intro e
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    l, r, AlgHom.coe_restrictScalars'] using
+    l, r, AlgHom.coe_restrictScalars', Algebra.TensorProduct.includeLeft_apply] using
     DFunLike.congr_fun (congrArg WithConv.ofConv hc) e
 
 end Cover
@@ -204,14 +201,14 @@ private theorem exists_section [Module.Projective R P] (h : IsShortExact p i) :
   have : IsScalarTower R D E :=
     IsScalarTower.of_algebraMap_eq fun r ↦ (p.hom.toAlgHom.commutes r).symm
   have : Module.FaithfullyFlat D E := h.faithfullyFlat
-  let l := coverInl R D E
+  let l : E →ₐ[R] E ⊗[D] E := Algebra.TensorProduct.includeLeft
   let r := coverInr R D E
   have hbase : BialgHom.mapDomain p.hom (toConv r) =
       BialgHom.mapDomain p.hom (toConv l) := by
     apply WithConv.ofConv_injective
     ext d
     have hd : p.hom d = d • (1 : E) := Algebra.algebraMap_eq_smul_one d
-    simp [BialgHom.mapDomain_apply, l, r, hd]
+    simp [BialgHom.mapDomain_apply, l, r, hd, TensorProduct.smul_tmul']
   obtain ⟨b, hb⟩ := exists_vectorInl_eq h (toConv r * (toConv l)⁻¹) (by
     simp only [map_mul, map_inv, hbase, mul_inv_cancel])
   obtain ⟨a, ha⟩ := exists_localCorrection h b hb
