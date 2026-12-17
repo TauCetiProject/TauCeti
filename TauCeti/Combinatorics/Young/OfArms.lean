@@ -5,16 +5,16 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Frobenius.Coordinates
-import TauCeti.Combinatorics.Young.Frobenius.Sets
-import TauCeti.Data.Finset.Threshold
+public import TauCeti.Combinatorics.Young.Frobenius.Sets
 
 /-!
 # The symmetric Young diagram with given diagonal arms
 
 A symmetric Young diagram is determined by the arm lengths of its diagonal cells, a finite set
 `T` of naturals: its Frobenius coordinates are `(T | T)`. The symmetric diagram
-`YoungDiagram.ofArms T` with Frobenius coordinates `(T | T)` has the cell `(i, j)` exactly when
+`YoungDiagram.ofArms T` with Frobenius coordinates `(T | T)` is the case `A = B = T` of the
+equivalence `YoungDiagram.frobeniusSetsEquiv` between Young diagrams and pairs `(A, B)` of finite
+sets of naturals with `#A = #B`. It has the cell `(i, j)` exactly when
 `min i j < #{t ∈ T | |i - j| ≤ t}`, and its diagonal hook with arm `t` has `2t + 1` cells.
 
 ## Main definitions
@@ -23,6 +23,8 @@ A symmetric Young diagram is determined by the arm lengths of its diagonal cells
 
 ## Main results
 
+* `YoungDiagram.frobeniusArms_ofArms`, `YoungDiagram.frobeniusLegs_ofArms`: the Frobenius
+  coordinates of `ofArms T` in set form are `(T, T)`.
 * `YoungDiagram.mem_ofArms`, `YoungDiagram.transpose_ofArms`: the cells of `ofArms T`, and its
   symmetry.
 * `YoungDiagram.ofArms_injective`, `YoungDiagram.exists_ofArms_eq`: `T ↦ ofArms T` is a bijection
@@ -34,7 +36,7 @@ A symmetric Young diagram is determined by the arm lengths of its diagonal cells
 * `YoungDiagram.ofArms_toFinset_map_fst_frobeniusCoordinates`: a symmetric diagram is `ofArms` of
   the set of its arm coordinates.
 
-The construction is adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>),
+The results are adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>),
 file `COMB/Partitions/SelfConjugate.lean`.
 -/
 
@@ -47,47 +49,45 @@ namespace YoungDiagram
 /-! ### The symmetric diagram with given arms -/
 
 /-- The symmetric Young diagram with Frobenius coordinates `(T | T)`: its diagonal hooks have arm
-and leg lengths the elements of `T`. A cell `(i, j)` belongs to it when
-`min i j < #{t ∈ T | |i - j| ≤ t}`. -/
-def ofArms (T : Finset ℕ) : YoungDiagram where
-  cells := {c ∈ range (#T + T.sup id + 1) ×ˢ range (#T + T.sup id + 1) |
-    min c.1 c.2 < #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t}}
-  isLowerSet a b hba ha := by
-    rw [mem_coe, mem_filter, mem_product, mem_range, mem_range] at ha ⊢
-    obtain ⟨hb1, hb2⟩ := Prod.mk_le_mk.mp hba
-    have := card_filter_le_le_card_filter_le_add T
-      (max a.1 a.2 - min a.1 a.2) (max b.1 b.2 - min b.1 b.2)
-    omega
+and leg lengths the elements of `T`. It is the case `A = B = T` of `frobeniusSetsEquiv`. -/
+def ofArms (T : Finset ℕ) : YoungDiagram :=
+  frobeniusSetsEquiv.symm ⟨(T, T), rfl⟩
+
+/-- The Frobenius arms of `ofArms T` are the elements of `T`. -/
+@[simp]
+theorem frobeniusArms_ofArms (T : Finset ℕ) : frobeniusArms (ofArms T) = T :=
+  frobeniusArms_frobeniusSetsEquiv_symm _
+
+/-- The Frobenius legs of `ofArms T` are the elements of `T`. -/
+@[simp]
+theorem frobeniusLegs_ofArms (T : Finset ℕ) : frobeniusLegs (ofArms T) = T :=
+  frobeniusLegs_frobeniusSetsEquiv_symm _
 
 /-- A cell `(i, j)` lies in the symmetric diagram with Frobenius coordinates `(T | T)` exactly
 when `min i j` is less than the number of elements of `T` that are at least `|i - j|`. -/
 theorem mem_ofArms {T : Finset ℕ} {c : ℕ × ℕ} :
     c ∈ ofArms T ↔ min c.1 c.2 < #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t} := by
-  rw [← mem_cells]
-  simp only [ofArms, mem_filter, mem_product, mem_range]
-  refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
-  have := lt_card_and_le_sup_of_lt_card_filter_le h
-  omega
+  obtain ⟨i, j⟩ := c
+  rcases le_total i j with h | h
+  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [mk_add_mem_iff_lt_card_filter_frobeniusArms, frobeniusArms_ofArms,
+      min_eq_left (Nat.le_add_right i e), max_eq_right (Nat.le_add_right i e),
+      Nat.add_sub_cancel_left]
+  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [add_mk_mem_iff_lt_card_filter_frobeniusLegs, frobeniusLegs_ofArms,
+      min_eq_right (Nat.le_add_right j e), max_eq_left (Nat.le_add_right j e),
+      Nat.add_sub_cancel_left]
 
 /-- The diagram `ofArms T` is symmetric. -/
 @[simp]
 theorem transpose_ofArms (T : Finset ℕ) : (ofArms T).transpose = ofArms T :=
-  SetLike.ext fun c ↦ by
-    rw [mem_transpose, mem_ofArms, mem_ofArms, Prod.fst_swap, Prod.snd_swap, min_comm,
-      max_comm]
-
-private theorem mem_ofArms_add {T : Finset ℕ} {i e : ℕ} :
-    (i, i + e) ∈ ofArms T ↔ i < #{t ∈ T | e ≤ t} := by
-  rw [mem_ofArms, min_eq_left (Nat.le_add_right i e), max_eq_right (Nat.le_add_right i e),
-    Nat.add_sub_cancel_left]
+  frobeniusArms_frobeniusLegs_injective <| by
+    simp only [frobeniusArms_transpose, frobeniusLegs_transpose, frobeniusArms_ofArms,
+      frobeniusLegs_ofArms]
 
 /-- The map `T ↦ ofArms T` is injective. -/
-theorem ofArms_injective : Function.Injective ofArms := by
-  intro T T' h
-  apply eq_of_forall_card_filter_le_eq
-  intro e
-  exact eq_of_forall_lt_iff fun i ↦ by
-    rw [← mem_ofArms_add, ← mem_ofArms_add, h]
+theorem ofArms_injective : Function.Injective ofArms := fun T T' h ↦ by
+  rw [← frobeniusArms_ofArms T, h, frobeniusArms_ofArms]
 
 /-- The symmetric diagram with no diagonal arms is empty. -/
 @[simp]
@@ -106,19 +106,11 @@ theorem ofArms_inj {T T' : Finset ℕ} : ofArms T = ofArms T' ↔ T = T' :=
 coordinates. -/
 theorem ofArms_toFinset_map_fst_frobeniusCoordinates {μ : YoungDiagram} (hμ : μ.transpose = μ) :
     ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset = μ := by
-  have key (i e : ℕ) :
-      (i, i + e) ∈ ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset ↔ (i, i + e) ∈ μ := by
-    rw [toFinset_map_fst_frobeniusCoordinates, mem_ofArms_add,
-      μ.mk_add_mem_iff_lt_card_filter_frobeniusArms]
-  refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
-  rcases le_total i j with h | h
-  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
-    exact key i e
-  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
-    -- Both diagrams are symmetric: reflect the cell above the diagonal.
-    rw [← transpose_ofArms, mem_transpose, Prod.swap_prod_mk, key]
-    conv_rhs => rw [← hμ]
-    rw [mem_transpose, Prod.swap_prod_mk]
+  rw [toFinset_map_fst_frobeniusCoordinates]
+  refine frobeniusArms_frobeniusLegs_injective ?_
+  -- The legs of a symmetric diagram are its arms.
+  dsimp only
+  rw [frobeniusArms_ofArms, frobeniusLegs_ofArms, ← frobeniusArms_transpose, hμ]
 
 /-- Every symmetric Young diagram is `ofArms T` for some finite set `T` of naturals. -/
 theorem exists_ofArms_eq (μ : YoungDiagram) (hμ : μ.transpose = μ) : ∃ T, ofArms T = μ :=
@@ -129,15 +121,13 @@ theorem exists_ofArms_eq (μ : YoungDiagram) (hμ : μ.transpose = μ) : ∃ T, 
 /-- The arm coordinates of `ofArms T` are the elements of `T`. Not `@[simp]`: the simp lemma
 `frobeniusCoordinates_ofArms` already rewrites its left-hand side. -/
 theorem toFinset_map_fst_frobeniusCoordinates_ofArms (T : Finset ℕ) :
-    ((ofArms T).frobeniusCoordinates.map Prod.fst).toFinset = T :=
-  ofArms_injective (ofArms_toFinset_map_fst_frobeniusCoordinates (transpose_ofArms T))
+    ((ofArms T).frobeniusCoordinates.map Prod.fst).toFinset = T := by
+  rw [toFinset_map_fst_frobeniusCoordinates, frobeniusArms_ofArms]
 
 /-- The Durfee size of `ofArms T` is the number of elements of `T`. -/
 @[simp]
 theorem durfeeSize_ofArms (T : Finset ℕ) : (ofArms T).durfeeSize = #T := by
-  conv_rhs => rw [← toFinset_map_fst_frobeniusCoordinates_ofArms T]
-  rw [List.toFinset_card_of_nodup (sortedGT_map_fst_frobeniusCoordinates _).nodup,
-    List.length_map, length_frobeniusCoordinates]
+  rw [← card_frobeniusArms, frobeniusArms_ofArms]
 
 /-- In the symmetric diagram `ofArms T`, the leg of a diagonal cell is as long as its arm. -/
 private theorem legLength_ofArms_diag (T : Finset ℕ) (k : ℕ) :
@@ -162,11 +152,7 @@ theorem frobeniusCoordinates_ofArms (T : Finset ℕ) :
 /-- The number of cells of `ofArms T` is `∑_{t ∈ T} (2t + 1)`. -/
 @[simp]
 theorem card_ofArms (T : Finset ℕ) : (ofArms T).card = ∑ t ∈ T, (2 * t + 1) := by
-  conv_rhs => rw [← toFinset_map_fst_frobeniusCoordinates_ofArms T,
-    toFinset_map_fst_frobeniusCoordinates, frobeniusArms_eq_image_armLength]
-  rw [sum_image (ofArms T).injOn_armLength_diag, card_eq_sum_hookLength_diag]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [hookLength_def, legLength_ofArms_diag]
-  ring
+  rw [card_eq_sum_frobeniusArms_add_sum_frobeniusLegs, frobeniusArms_ofArms, frobeniusLegs_ofArms,
+    sum_add_distrib, ← mul_sum, card_eq_sum_ones, two_mul]
 
 end YoungDiagram
