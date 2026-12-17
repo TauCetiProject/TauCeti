@@ -43,7 +43,8 @@ complex into the Chevalley–Eilenberg complex of `M`, and `d ∘ d = 0` follows
   `k`-cochains of `L` with values in `M`.
 * `TauCeti.LieAlgebra.standardComplex.d`: the differential `U ⊗ ⋀ᵏ⁺¹ L → U ⊗ ⋀ᵏ L`.
 * `TauCeti.LieAlgebra.standardComplex`: the standard complex, a chain complex of `U`-modules.
-* `TauCeti.LieAlgebra.standardComplex.ε`: the augmentation `U ⊗ ⋀⁰ L → R`.
+* `TauCeti.LieAlgebra.standardComplex.ε`: the augmentation `U ⊗ ⋀⁰ L → R`, semilinear over the
+  counit `U → R`.
 
 ## Main results
 
@@ -91,8 +92,8 @@ variable {R L} in
 /-- The generator of `U(L) ⊗ ⋀ᵏ L` at `x₁, …, xₖ` is `1 ⊗ x₁ ∧ ⋯ ∧ xₖ`. -/
 @[simp]
 theorem ιMulti_apply (k : ℕ) (v : Fin k → L) :
-    ιMulti R L k v = 1 ⊗ₜ exteriorPower.ιMulti R k v :=
-  (rfl)
+    ιMulti R L k v = 1 ⊗ₜ exteriorPower.ιMulti R k v := by
+  simp only [ιMulti, LinearMap.compAlternatingMap_apply, TensorProduct.mk_apply]
 
 section HomEquiv
 
@@ -178,6 +179,7 @@ theorem homEquiv_comp_d {M : Type w} [AddCommGroup M] [Module R M] [Module U M]
 
 variable (R L) in
 /-- **The differential of the standard complex squares to zero.** -/
+@[simp]
 theorem d_comp_d (k : ℕ) : d R L k ∘ₗ d R L (k + 1) = 0 := by
   let := UniversalEnvelopingAlgebra.asLieRingModule R L (U ⊗[R] ⋀[R]^k L)
   have := UniversalEnvelopingAlgebra.asLieModule R L (U ⊗[R] ⋀[R]^k L)
@@ -230,7 +232,7 @@ end standardComplex
 /-- **The standard complex** `⋯ → U(L) ⊗ ⋀² L → U(L) ⊗ L → U(L)` of a Lie algebra `L`: the chain
 complex of `U(L)`-modules with `U(L) ⊗ ⋀ᵏ L` in degree `k` and the differential
 `standardComplex.d`. -/
-@[expose] noncomputable def standardComplex : ChainComplex (ModuleCat.{max u v} U) ℕ :=
+noncomputable def standardComplex : ChainComplex (ModuleCat.{max u v} U) ℕ :=
   ChainComplex.of (fun k ↦ ModuleCat.of U (U ⊗[R] ⋀[R]^k L))
     (fun k ↦ ModuleCat.ofHom (standardComplex.d R L k)) fun k ↦ by
       rw [← ModuleCat.ofHom_comp, standardComplex.d_comp_d, ModuleCat.ofHom_zero]
@@ -238,22 +240,28 @@ complex of `U(L)`-modules with `U(L) ⊗ ⋀ᵏ L` in degree `k` and the differe
 /-- The degree `k` term of the standard complex is `U(L) ⊗ ⋀ᵏ L`. -/
 @[simp]
 theorem standardComplex_X (k : ℕ) :
-    (standardComplex R L).X k = ModuleCat.of U (U ⊗[R] ⋀[R]^k L) :=
-  (rfl)
+    (standardComplex R L).X k = ModuleCat.of U (U ⊗[R] ⋀[R]^k L) := by
+  rw [standardComplex, ChainComplex.of_X]
 
-/-- The differential of the standard complex from degree `k + 1` to degree `k`. -/
+open CategoryTheory in
+/-- The differential of the standard complex from degree `k + 1` to degree `k` is
+`standardComplex.d`, once both terms are identified by `standardComplex_X`. -/
 @[simp]
 theorem standardComplex_d (k : ℕ) :
-    (standardComplex R L).d (k + 1) k = ModuleCat.ofHom (standardComplex.d R L k) := by
-  simp [standardComplex]
+    eqToHom (standardComplex_X R L (k + 1)).symm ≫ (standardComplex R L).d (k + 1) k ≫
+      eqToHom (standardComplex_X R L k) = ModuleCat.ofHom (standardComplex.d R L k) := by
+  unfold standardComplex
+  simp
 
 namespace standardComplex
 
 /-- The augmentation `U(L) ⊗ ⋀⁰ L → R` of the standard complex, `u ⊗ 1 ↦ ε(u)` for the counit `ε`
-of `U(L)`. -/
-noncomputable def ε : U ⊗[R] ⋀[R]^0 L →ₗ[R] R :=
-  TensorProduct.lid R R ∘ₗ
-    TensorProduct.map (Coalgebra.counit (R := R) (A := U)) (exteriorPower.zeroEquiv R L).toLinearMap
+of `U(L)`. It is semilinear over the counit, that is, `U(L)`-linear for `R` with scalars restricted
+along the counit (`ModuleCat.semilinearMapAddEquiv`): `ε(u • z) = ε(u) ε(z)`. -/
+noncomputable def ε : U ⊗[R] ⋀[R]^0 L →ₛₗ[(Bialgebra.counitAlgHom R U : U →+* R)] R :=
+  (Bialgebra.counitAlgHom R U : U →+* R).toSemilinearMap ∘ₛₗ
+    ((AlgebraTensorModule.congr (LinearEquiv.refl U U) (exteriorPower.zeroEquiv R L)).trans
+      (AlgebraTensorModule.rid R U U)).toLinearMap
 
 variable {R L}
 
@@ -261,21 +269,15 @@ variable {R L}
 @[simp]
 theorem ε_tmul (u : U) (y : ⋀[R]^0 L) :
     ε R L (u ⊗ₜ y) = Coalgebra.counit (R := R) u * exteriorPower.zeroEquiv R L y := by
-  simp [ε]
+  simp [ε, mul_comm]
 
 /-- The augmentation sends `u ⊗ 1` to `ε(u)`. -/
 theorem ε_tmul_ιMulti (u : U) (v : Fin 0 → L) :
     ε R L (u ⊗ₜ exteriorPower.ιMulti R 0 v) = Coalgebra.counit (R := R) u := by
   simp
 
-/-- The augmentation is `U(L)`-linear for the action of `U(L)` on `R` through the counit. -/
-theorem ε_smul (u : U) (z : U ⊗[R] ⋀[R]^0 L) :
-    ε R L (u • z) = Coalgebra.counit (R := R) u * ε R L z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul a y => simp [smul_tmul', Bialgebra.counit_mul, mul_assoc]
-  | add z z' hz hz' => simp [hz, hz', mul_add]
-
 /-- The augmentation vanishes on the image of the differential. -/
+@[simp]
 theorem ε_d (w : U ⊗[R] ⋀[R]^1 L) : ε R L (d R L 0 w) = 0 := by
   induction w using TensorProduct.inductionOn with
   | tmul u y =>
@@ -287,38 +289,31 @@ variable (R L)
 
 /-- The augmentation is surjective. -/
 theorem ε_surjective : Function.Surjective (ε R L) := fun r ↦
-  ⟨r • 1 ⊗ₜ exteriorPower.ιMulti R 0 ![], by simp⟩
+  ⟨algebraMap R U r ⊗ₜ exteriorPower.ιMulti R 0 ![], by simp⟩
 
 /-- **The augmented standard complex is exact in degree zero**: the kernel of the augmentation
 `U(L) → R` is the image of `d : U(L) ⊗ L → U(L)`, the left ideal generated by `L`. -/
 theorem exact_d_zero_ε : Function.Exact (d R L 0) (ε R L) := by
-  set g := exteriorPower.ιMulti R 0 (![] : Fin 0 → L)
-  -- Every element of `U(L) ⊗ ⋀⁰ L` is `u ⊗ 1` for some `u`.
-  have hg (z : U ⊗[R] ⋀[R]^0 L) : ∃ u : U, u ⊗ₜ g = z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a y =>
-      obtain ⟨r, rfl⟩ : ∃ r : R, r • g = y :=
-        ⟨exteriorPower.zeroEquiv R L y, (exteriorPower.zeroEquiv R L).injective (by simp [g])⟩
-      exact ⟨r • a, by rw [tmul_smul, smul_tmul']⟩
-    | add z z' hz hz' =>
-      obtain ⟨a, rfl⟩ := hz
-      obtain ⟨b, rfl⟩ := hz'
-      exact ⟨a + b, add_tmul _ _ _⟩
+  -- `U(L) ⊗ ⋀⁰ L` is `U(L)`, with inverse `u ↦ u ⊗ 1`.
+  let e : U ⊗[R] ⋀[R]^0 L ≃ₗ[U] U :=
+    (AlgebraTensorModule.congr (LinearEquiv.refl U U) (exteriorPower.zeroEquiv R L)).trans
+      (AlgebraTensorModule.rid R U U)
+  have he (u : U) : e.symm u = u ⊗ₜ exteriorPower.ιMulti R 0 ![] :=
+    e.symm_apply_eq.mpr <| by simp [e]
   -- The left ideal generated by `L` is sent into the image of `d`.
   have hle : Ideal.span (Set.range (_root_.UniversalEnvelopingAlgebra.ι R)) ≤
-      (LinearMap.range (d R L 0)).comap (LinearMap.toSpanSingleton U _ (1 ⊗ₜ g)) := by
+      (LinearMap.range (d R L 0)).comap e.symm.toLinearMap := by
     rw [Ideal.span_le]
     rintro _ ⟨x, rfl⟩
-    exact ⟨1 ⊗ₜ exteriorPower.ιMulti R 1 ![x], by simp [g, smul_tmul']⟩
+    exact ⟨1 ⊗ₜ exteriorPower.ιMulti R 1 ![x], by simp [he]⟩
   intro z
-  obtain ⟨u, rfl⟩ := hg z
+  obtain ⟨u, rfl⟩ := e.symm.surjective z
   refine ⟨fun hu ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ ε_d w⟩
-  rw [ε_tmul_ιMulti] at hu
+  rw [he, ε_tmul_ιMulti] at hu
   have hu' : u ∈ Ideal.span (Set.range (_root_.UniversalEnvelopingAlgebra.ι R)) := by
     rw [← UniversalEnvelopingAlgebra.augmentation_toIdeal_eq_span_range_ι]
     exact HopfIdeal.mem_toIdeal.mpr ((HopfIdeal.mem_augmentation R U).mpr hu)
-  obtain ⟨w, hw⟩ := hle hu'
-  exact ⟨w, by simpa [smul_tmul'] using hw⟩
+  exact hle hu'
 
 end standardComplex
 
