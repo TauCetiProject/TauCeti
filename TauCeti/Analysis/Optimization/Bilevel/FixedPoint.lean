@@ -66,8 +66,7 @@ theorem hasFDerivAt_comp_fixedPointMap_of_comp_eq
       (fderiv 𝕜 E (l, fixedPointMap Φ hc l) ∘L .inl 𝕜 Λ W +
         v ∘L (fderiv 𝕜 Φ (l, fixedPointMap Φ hc l) ∘L .inl 𝕜 Λ W)) l := by
   refine (hasFDerivAt_comp_fixedPointMap hc hΦ hE).congr_fderiv ?_
-  obtain ⟨e, he⟩ := (hc l).isInvertible_one_sub_fderiv (𝕜 := 𝕜) (fixedPointMap Φ hc l)
-  rw [fderiv_timeSlice hΦ] at he
+  obtain ⟨e, he⟩ := isInvertible_one_sub_spatialFDeriv_fixedPointMap hc hΦ
   rw [← he] at hv
   rw [← he, inverse_equiv, ← comp_assoc, ← (e.eq_comp_toContinuousLinearMap_symm _ _).mpr hv]
 

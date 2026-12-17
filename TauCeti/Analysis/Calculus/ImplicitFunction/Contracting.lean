@@ -21,7 +21,6 @@ For smooth local continuation see `TauCeti.Analysis.Calculus.ImplicitFunction.Fi
 The affine approximation to the fixed point has a residual of smaller order than the
 parameter increment. Mathlib's a posteriori estimate
 `ContractingWith.dist_fixedPoint_le` then controls the error by this residual.
-This residual argument follows the [earlier fixed-point derivative proof](https://github.com/TauCetiProject/TauCeti/pull/57850).
 The formula is that of Grazzi, Franceschi, Pontil and Salzo,
 [On the Iteration Complexity of Hypergradient Computation](https://arxiv.org/abs/2006.16218),
 Lemma 2.2 and Theorem A.1, here without continuity of the derivative.
@@ -56,6 +55,23 @@ namespace TauCeti
 variable [CompleteSpace X] {Φ : P × X → X} (hc : ∀ t, ContractingWith q fun x ↦ Φ (t, x))
   {t : P}
 
+/-- At the fixed point, the identity minus the spatial derivative is invertible. -/
+theorem isInvertible_one_sub_spatialFDeriv_fixedPointMap
+    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+    (1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).IsInvertible := by
+  rw [← fderiv_timeSlice hΦ]
+  exact (hc t).isInvertible_one_sub_fderiv _
+
+/-- At the fixed point, the inverse of the identity minus the spatial derivative has
+norm at most `1 / (1 - q)`. -/
+theorem norm_inverse_one_sub_spatialFDeriv_le
+    (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ :=
+  norm_inverse_one_sub_le ((hasFDerivAt_timeSlice hΦ).le_of_lipschitz
+    (hc t).toLipschitzWith) (hc t).1
+
+-- The residual argument follows the proof of `hasFDerivAt_fixedPointMap` in
+-- https://github.com/TauCetiProject/TauCeti/commit/a8a60292ca3cd94ea854d307f3757bb1cc5c6c3d
 /-- **Derivative of a parametrized fixed point.** If the slices are uniformly contracting
 and `Φ` is differentiable at the fixed point, then the fixed point depends differentiably
 on the parameter. Its derivative solves `D = ∂₁Φ + ∂₂Φ ∘ D`. -/
@@ -67,9 +83,7 @@ theorem hasFDerivAt_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPoint
   let A := spatialFDeriv (𝕜 := 𝕜) Φ w t
   let B := fderiv 𝕜 Φ (t, w) ∘L .inl 𝕜 P X
   let D := (1 - A).inverse ∘L B
-  have hinv : (1 - A).IsInvertible := by
-    simpa only [A, w, fderiv_timeSlice hΦ] using
-      (hc t).isInvertible_one_sub_fderiv (𝕜 := 𝕜) (fixedPointMap Φ hc t)
+  have hinv : (1 - A).IsInvertible := isInvertible_one_sub_spatialFDeriv_fixedPointMap hc hΦ
   have hD : B + A ∘L D = D := by
     have h : (1 - A) ∘L D = B := by
       rw [← comp_assoc, hinv.self_comp_inverse, id_comp]
@@ -95,14 +109,27 @@ theorem hasFDerivAt_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPoint
     fixedPointMap_apply Φ hc s]
   exact h
 
+/-- The fixed point depends differentiably on the parameter wherever the family is
+jointly differentiable at the fixed point. -/
+theorem differentiableAt_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+    DifferentiableAt 𝕜 (fixedPointMap Φ hc) t :=
+  (hasFDerivAt_fixedPointMap hc hΦ).differentiableAt
+
+/-- The derivative of the fixed point is the inverse of the linearized residual
+composed with the parameter derivative of the family. -/
+theorem fderiv_fixedPointMap (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
+    fderiv 𝕜 (fixedPointMap Φ hc) t =
+      (1 - spatialFDeriv (𝕜 := 𝕜) Φ (fixedPointMap Φ hc t) t).inverse ∘L
+        (fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X) :=
+  (hasFDerivAt_fixedPointMap hc hΦ).fderiv
+
 /-- The sensitivity of the fixed point is bounded by the norm of the parameter derivative
 of the family times the amplification factor `1 / (1 - q)`. -/
 theorem norm_fderiv_fixedPointMap_le (hΦ : DifferentiableAt 𝕜 Φ (t, fixedPointMap Φ hc t)) :
     ‖fderiv 𝕜 (fixedPointMap Φ hc) t‖ ≤
       ‖fderiv 𝕜 Φ (t, fixedPointMap Φ hc t) ∘L .inl 𝕜 P X‖ / (1 - (q : ℝ)) := by
-  rw [(hasFDerivAt_fixedPointMap hc hΦ).fderiv, div_eq_inv_mul]
+  rw [fderiv_fixedPointMap hc hΦ, div_eq_inv_mul]
   exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
-    (norm_inverse_one_sub_le ((hasFDerivAt_timeSlice hΦ).le_of_lipschitz
-      (hc t).toLipschitzWith) (hc t).1) (norm_nonneg _))
+    (norm_inverse_one_sub_spatialFDeriv_le hc hΦ) (norm_nonneg _))
 
 end TauCeti
