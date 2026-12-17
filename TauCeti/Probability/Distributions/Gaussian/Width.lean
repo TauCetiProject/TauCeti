@@ -36,6 +36,10 @@ sub-Gaussian vector with variance proxy `1`
 ## Main results
 
 * `Set.gaussianWidth`: the Gaussian width.
+* `Set.gaussianWidth_empty`, `Set.gaussianWidth_singleton`: the empty set and a singleton have
+  width `0`.
+* `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
+  convex hull and closure.
 * `Submodule.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
 * `Finset.gaussianWidth_le_sqrt_two_log_card`: the width of a finite set in the
   unit ball is at most `√(2 log #K)`.
@@ -86,6 +90,25 @@ omit [BorelSpace E] in
 @[simp]
 theorem gaussianWidth_empty : gaussianWidth (∅ : Set E) = 0 := by
   simp [gaussianWidth_eq_integral_realSupportFunction]
+
+/-- A singleton has Gaussian width `0`: the integrand `⟪x, g⟫` is a centred Gaussian. -/
+@[simp]
+theorem gaussianWidth_singleton (x : E) : ({x} : Set E).gaussianWidth = 0 := by
+  simpa [gaussianWidth_eq_integral_realSupportFunction] using
+    integral_strongDual_stdGaussian (innerSL ℝ x)
+
+omit [BorelSpace E] in
+/-- Taking the convex hull of a set does not change its Gaussian width. -/
+@[simp]
+theorem gaussianWidth_convexHull (K : Set E) :
+    (convexHull ℝ K).gaussianWidth = K.gaussianWidth := by
+  simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_convexHull]
+
+omit [BorelSpace E] in
+/-- Taking the closure of a set does not change its Gaussian width. -/
+@[simp]
+theorem gaussianWidth_closure (K : Set E) : (closure K).gaussianWidth = K.gaussianWidth := by
+  simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_closure]
 
 end Set
 
