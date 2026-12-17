@@ -218,6 +218,17 @@ theorem norm_equivKMethodSpace_symm_le (z : C.KMethodSpace θ p) :
   rw [norm_def, toSumₗ_equivKMethodSpace_symm]
   exact toReal_secondMean_toSumₗ_le hp z
 
+/-- The inverse of the isomorphism between the second mean space and `(X₀, X₁)_{θ,p}` is
+antilipschitz with constant `4 max(1 / θ, 1 / (1 - θ))`. -/
+theorem antilipschitz_equivKMethodSpace_symm :
+    AntilipschitzWith (4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal) (equivKMethodSpace C θ hp).symm := by
+  have hM : 0 ≤ max θ⁻¹ (1 - θ)⁻¹ := le_max_of_le_left (inv_pos.2 hθ.out.1).le
+  refine ContinuousLinearMap.antilipschitz_of_bound
+    ((equivKMethodSpace C θ hp).symm : C.KMethodSpace θ p →L[𝕜] C.MeanSpace θ p₀ p₁) fun z ↦ ?_
+  have h := norm_equivKMethodSpace_le hp ((equivKMethodSpace C θ hp).symm z)
+  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+  simpa [Real.coe_toNNReal _ hM] using h
+
 omit [hp₀ : Fact (1 ≤ p₀)] [hp₁ : Fact (1 ≤ p₁)] in
 /-- On the diagonal `p₀ = p₁ = p`, the norm of `(X₀, X₁)_{θ,p}` is at most `1 / θ + 1 / (1 - θ)`
 times the second mean. -/

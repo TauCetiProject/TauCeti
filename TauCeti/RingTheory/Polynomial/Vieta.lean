@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -166,12 +167,6 @@ namespace Multiset
 
 variable {R : Type*} [CommRing R] {s : Multiset R} {v : R} {m : ℕ}
 
-/-- A sum over `1 ≤ j ≤ m` as a sum over `0 ≤ i < m` of the shifted terms. -/
-private theorem sum_Icc_one_eq_sum_range {M : Type*} [AddCommMonoid M] (f : ℕ → M) (m : ℕ) :
-    ∑ j ∈ Finset.Icc 1 m, f j = ∑ i ∈ Finset.range m, f (i + 1) := by
-  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [add_comm]
-
 /-- **Vieta's formula, evaluated.** `∏_{w ∈ s} (v - w) = ∑_{i=0}^{m} (-1)ⁱ eᵢ(s) v^(m-i)`, where
 `m` is the cardinality of `s`. -/
 theorem prod_map_sub_eq_sum_esymm (s : Multiset R) (v : R) :
@@ -189,7 +184,7 @@ theorem prod_map_sub_eq_sum_esymm (s : Multiset R) (v : R) :
 theorem prod_map_sub_eq_pow_add_sum_esymm (hs : card s = m) (v : R) :
     (s.map fun w ↦ v - w).prod =
       v ^ m + ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * v ^ (m - j) := by
-  rw [prod_map_sub_eq_sum_esymm, hs, Finset.sum_range_succ', sum_Icc_one_eq_sum_range]
+  rw [prod_map_sub_eq_sum_esymm, hs, Finset.sum_range_succ', Finset.sum_Icc_one_eq_sum_range]
   simp [add_comm]
 
 /-- If `c_j = e_j(s)` for `1 ≤ j ≤ m`, where `s` has `m` elements, then
@@ -235,7 +230,7 @@ theorem eval_derivative_prod_X_sub_C_eq_sum_esymm (hs : card s = m) (v : R) :
     Polynomial.derivative_X, Polynomial.eval_finsetSum, Polynomial.eval_add, Polynomial.eval_mul,
     Polynomial.eval_pow, Polynomial.eval_neg, Polynomial.eval_one, Polynomial.eval_C,
     Polynomial.eval_X, Polynomial.eval_zero]
-  rw [Finset.sum_range_succ', sum_Icc_one_eq_sum_range]
+  rw [Finset.sum_range_succ', Finset.sum_Icc_one_eq_sum_range]
   rw [esymm_zero]
   rw [add_comm]
   congr 1
@@ -358,7 +353,7 @@ theorem sum_mul_sum_map_mul_esymm_erase_eq_sum_map (hs : card s = m) (f : R → 
   have hcard : card (s.erase w) = m - 1 := by
     rw [card_erase_of_mem hw, hs, Nat.pred_eq_sub_one]
   rw [prod_map_sub_eq_sum_esymm, hcard, Nat.sub_add_cancel hm, Finset.mul_sum,
-    sum_Icc_one_eq_sum_range]
+    Finset.sum_Icc_one_eq_sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Nat.add_sub_cancel, Nat.sub_sub, add_comm 1 i]
   ring
