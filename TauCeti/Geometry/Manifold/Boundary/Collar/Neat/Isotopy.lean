@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.NeatEmbedding
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Neat.Embedding
 public import TauCeti.Geometry.Manifold.Immersion.Stabilization
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
