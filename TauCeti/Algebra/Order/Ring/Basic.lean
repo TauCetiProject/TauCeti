@@ -67,6 +67,7 @@ characterizes the nearest point of an interval, and pointwise that of a box of f
 * `TauCeti.le_min_of_le_of_mul_le`: piecewise lower bounds preserve `a ≤ min x c`.
 * `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
   `ε > 0`.
+* `TauCeti.le_sq_of_one_sub_add_le_of_mul_le_sq` bounds a scaled quadratic step by `q²`.
 * `TauCeti.sub_min_max_mul_sub_min_max_nonpos`: `(z - c) * (u - c) ≤ 0` for `a ≤ u ≤ b`, where
   `c = min b (max a z)` is `z` clamped to `[a, b]`.
 * `TauCeti.max_mul_max_lt_of_mul_lt`: `max a 0 * max b 0 < c` from `0 < c` and `a * b < c`, and
@@ -204,6 +205,20 @@ theorem mul_sq_lt_sq_of_mul_add_one_le {α : Type*} [CommRing α] [LinearOrder �
   · simpa using pow_pos hε 2
   · nlinarith [mul_pos hs' hs', mul_nonneg hn (mul_nonneg hs hs),
       mul_nonneg (mul_nonneg hn hn) (mul_nonneg hs hs)]
+
+/-- If `0 ≤ u ≤ q ≤ 1` and `d > 0` is at least `1 - q + u`, then `d * v ≤ u²` gives `v ≤ q²`. -/
+theorem le_sq_of_one_sub_add_le_of_mul_le_sq {R : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedRing R] [PosMulReflectLE R] {u v q d : R} (hu : 0 ≤ u) (huq : u ≤ q)
+    (hq : q ≤ 1) (hd : 0 < d) (hgap : 1 - q + u ≤ d) (hstep : d * v ≤ u ^ 2) :
+    v ≤ q ^ 2 := by
+  have hu' : u ≤ d * q := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right hgap (hu.trans huq))
+    rw [add_mul, sub_mul, one_mul, ← sub_le_iff_le_add]
+    simpa only [mul_one_sub] using mul_le_mul_of_nonneg_right huq (sub_nonneg.mpr hq)
+  apply le_of_mul_le_mul_left _ hd
+  rw [pow_two] at hstep
+  rw [pow_two, ← mul_assoc]
+  exact hstep.trans (mul_le_mul hu' huq hu (hu.trans hu'))
 
 /-- The clamp `c = min b (max a z)` of `z` to the interval `[a, b]` lies between `z` and every
 point `u` of the interval: `(z - c) * (u - c) ≤ 0`. -/
