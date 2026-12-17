@@ -83,8 +83,7 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
     have ha := DFunLike.congr_fun hψ a
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at ha
     exact ha
-  · -- Dual precomposition is composition with the quotient projection.
-    change b ∈ (ψ'.comp q).ker
+  · rw [map_eq_comp]
     exact _root_.ContinuousMonoidHom.le_ker_comp_quotientMk ψ' hb
 
 omit [SeparatelyContinuousMul B] in
@@ -238,13 +237,11 @@ theorem _root_.Function.MulExact.pontryaginDualMap {G H J : Type*} [Group G] [Gr
   · intro hχ
     have hker : g.ker ≤ χ.ker := by
       rw [h.monoidHom_ker_eq, MonoidHom.range_le_ker_iff]
-      -- Dual precomposition is composition of continuous homomorphisms.
-      change χ.comp f = 1 at hχ
+      rw [map_eq_comp] at hχ
       exact congrArg ContinuousMonoidHom.toMonoidHom hχ
-    let ψ := _root_.ContinuousMonoidHom.liftOfIsQuotientMap g hg χ hker
+    let ψ : PontryaginDual J := _root_.ContinuousMonoidHom.liftOfIsQuotientMap g hg χ hker
     refine ⟨ψ, ?_⟩
-    -- Dual precomposition with the quotient map is composition with that map.
-    change ψ.comp g = χ
+    rw [map_eq_comp]
     exact _root_.ContinuousMonoidHom.liftOfIsQuotientMap_comp g hg χ hker
   · rintro ⟨ψ, rfl⟩
     exact PontryaginDual.ext fun a ↦ by simp [h.apply_apply_eq_one a]

@@ -70,6 +70,14 @@ noncomputable section
 
 variable {G H : Type*} [Monoid G] [Monoid H] [TopologicalSpace G] [TopologicalSpace H]
 
+/-- Dual precomposition is composition of continuous homomorphisms. This is not tagged `@[simp]`
+because `map_apply` already provides the preferred pointwise simplification rule. -/
+theorem map_eq_comp (f : G →ₜ* H) (χ : PontryaginDual H) : map f χ = χ.comp f :=
+  PontryaginDual.ext fun x ↦ map_apply f χ x
+
+instance : IsPowApply ℕ (PontryaginDual G) :=
+  inferInstanceAs (IsPowApply ℕ (G →ₜ* Circle))
+
 /-- Evaluation sends an element to the character on the dual that evaluates at that element. -/
 def eval [WeaklyLocallyCompactSpace G] : G →ₜ* PontryaginDual (PontryaginDual G) where
   toFun x := ⟨FunLike.evalMonoidHom (G →ₜ* Circle) x, continuous_eval_const (F := G →ₜ* Circle) x⟩

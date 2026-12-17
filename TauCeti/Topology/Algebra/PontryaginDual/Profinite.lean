@@ -146,8 +146,7 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
   have hker : N.toSubgroup ≤ χ.ker := fun z hz ↦ mem_iInter₂.mp (hN hz) χ hχ
   let ψ : PontryaginDual (K ⧸ N.toSubgroup) := χ.quotientLift N.toSubgroup hker
   have hψ : map q ψ = χ := by
-    -- Dual precomposition is composition with the finite quotient projection.
-    change ψ.comp q = χ
+    rw [map_eq_comp]
     exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ N.toSubgroup hker
   have heval : eval (x : K ⧸ N.toSubgroup) ψ = φ (map q ψ) :=
     DFunLike.congr_fun hy ψ
@@ -288,7 +287,6 @@ theorem isMulTorsionFree_of_rootableBy [RootableBy G ℕ] :
     IsMulTorsionFree (PontryaginDual G) where
   eq_of_pow_eq_pow_of_commute {n} hn {χ ψ} _ h := PontryaginDual.ext fun x ↦ by
     obtain ⟨y, rfl⟩ := RootableBy.surjective_pow G ℕ hn x
-    let : IsPowApply ℕ (PontryaginDual G) := inferInstanceAs (IsPowApply ℕ (G →ₜ* Circle))
     simpa only [pow_apply, map_pow] using DFunLike.congr_fun h y
 
 variable {K : Type*} [CommGroup K] [TopologicalSpace K] [T1Space K]
@@ -305,8 +303,7 @@ noncomputable def rootableByOfProfiniteTorsionFree [IsMulTorsionFree K] :
     obtain ⟨ψ, hψ⟩ := hf.isOpenQuotientMap_pontryaginDualMap.surjective χ
     refine ⟨ψ, PontryaginDual.ext fun x ↦ ?_⟩
     calc
-      (ψ ^ n) x = ψ (f x) :=
-        (pow_apply (F := K →ₜ* Circle) ψ n x).trans (map_pow ψ x n).symm
+      (ψ ^ n) x = ψ (f x) := (pow_apply ψ n x).trans (map_pow ψ x n).symm
       _ = χ x := (map_apply f ψ x).symm.trans (DFunLike.congr_fun hψ x)
 
 /-- A profinite abelian group is torsion-free exactly when its dual is divisible. -/
@@ -342,8 +339,7 @@ theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
         simpa only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
           using (show y ^ n ∈ N from ⟨y, powMonoidHom_apply n y⟩)
       calc
-        (map q χ ^ n) y = (map q χ) (y ^ n) :=
-          (pow_apply (F := D →ₜ* Circle) (map q χ) n y).trans (map_pow (map q χ) y n).symm
+        (map q χ ^ n) y = (map q χ) (y ^ n) := (pow_apply _ n y).trans (map_pow _ y n).symm
         _ = (1 : PontryaginDual D) y := by rw [map_apply, hy, _root_.map_one, one_apply]
     have hone : map q χ = 1 := (pow_eq_one_iff_left hn).mp hpow
     exact hχ ((map_apply q χ x).symm.trans (by rw [hone, one_apply]))
