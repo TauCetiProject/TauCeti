@@ -39,11 +39,11 @@ for the existence of `A_U` and `B_U` any zero matrix `J` serves as well.
 
 * `Representation.range_le_eigenspace_neg_one_iff`: `ρ (-1)` acts by `ε` on the range of `j`
   exactly when `(ρ S)² ∘ j = ε j`.
-* `Representation.exists_comp_eq_comp_and_sq_comp_eq_smul_iff`,
-  `MonoidHom.exists_mul_eq_mul_and_sq_mul_eq_smul_iff`: the three equations have a solution
+* `Representation.exists_comp_eq_comp_and_sq_comp_eq_smul_iff_S_T`,
+  `MonoidHom.exists_mul_eq_mul_and_sq_mul_eq_smul_iff_S_T`: the three equations have a solution
   `(A_U, B_U)` exactly when the range of `J` is invariant with central scalar `ε`, for injective
   linear maps and for arbitrary matrices.
-* `Representation.existsUnique_isIntertwiningMap_of_comp_eq_comp`,
+* `Representation.existsUnique_isIntertwiningMap_of_S_T`,
   `MonoidHom.existsUnique_mul_eq_mul_of_S_T`: the representation on `U` with values `A_U` at `S` and
   `B_U` at `T`.
 * `Representation.map_neg_one_eq_smul_one_iff`, `MonoidHom.coe_map_neg_one_eq_smul_one_iff`:
@@ -83,7 +83,7 @@ theorem range_le_eigenspace_neg_one_iff (ρ : Representation R SL(2, ℤ) V) (j 
 /-- **Finite equations for a compatible subspace.** For an injective `j`, there are endomorphisms
 `a` and `b` with `ρ S ∘ j = j ∘ a`, `ρ T ∘ j = j ∘ b` and `(ρ S)² ∘ j = ε j` exactly when the range
 of `j` is invariant under `ρ` and `-1` acts on it by `ε`. -/
-theorem exists_comp_eq_comp_and_sq_comp_eq_smul_iff (ρ : Representation R SL(2, ℤ) V)
+theorem exists_comp_eq_comp_and_sq_comp_eq_smul_iff_S_T (ρ : Representation R SL(2, ℤ) V)
     {j : U →ₗ[R] V} (hj : Function.Injective j) (ε : R) :
     (∃ a b : Module.End R U, ρ S ∘ₗ j = j ∘ₗ a ∧ ρ T ∘ₗ j = j ∘ₗ b ∧ (ρ S ^ 2) ∘ₗ j = ε • j) ↔
       LinearMap.range j ∈ ρ.invtSubmodule ∧
@@ -103,7 +103,7 @@ variable {R U V : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U] [AddCom
 /-- If `j` is injective, `ρ S ∘ j = j ∘ a` and `ρ T ∘ j = j ∘ b`, then there is a unique
 representation `σ` of `SL(2, ℤ)` on the source of `j` that `j` intertwines with `ρ` and that
 satisfies `σ S = a` and `σ T = b`. -/
-theorem existsUnique_isIntertwiningMap_of_comp_eq_comp (ρ : Representation R SL(2, ℤ) V)
+theorem existsUnique_isIntertwiningMap_of_S_T (ρ : Representation R SL(2, ℤ) V)
     {j : U →ₗ[R] V} (hj : Function.Injective j) {a b : Module.End R U}
     (ha : ρ S ∘ₗ j = j ∘ₗ a) (hb : ρ T ∘ₗ j = j ∘ₗ b) :
     ∃! σ : Representation R SL(2, ℤ) U, IsIntertwiningMap σ ρ j ∧ σ S = a ∧ σ T = b := by
@@ -160,7 +160,7 @@ variable {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n] [DecidableEq n
 linearly dependent. There are matrices `A` and `B` with `ρ(S) J = J A`, `ρ(T) J = J B` and
 `ρ(S)² J = ε J` exactly when the column space of `J` is invariant under `ρ` and `-1` acts on it by
 `ε`. For the span of the values of a form of weight `k`, take `ε = (-1) ^ k`. -/
-theorem exists_mul_eq_mul_and_sq_mul_eq_smul_iff {R : Type*} [CommRing R]
+theorem exists_mul_eq_mul_and_sq_mul_eq_smul_iff_S_T {R : Type*} [CommRing R]
     (ρ : SL(2, ℤ) →* GL n R) (J : Matrix n m R) (ε : R) :
     (∃ A B : Matrix m m R, (ρ S : Matrix n n R) * J = J * A ∧ (ρ T : Matrix n n R) * J = J * B ∧
         (ρ S : Matrix n n R) ^ 2 * J = ε • J) ↔
@@ -193,7 +193,7 @@ theorem existsUnique_mul_eq_mul_of_S_T [DecidableEq m] (ρ : SL(2, ℤ) →* GL 
     rwa [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
       Matrix.mulVecLin_comp_mulVecLin_eq_iff]
   obtain ⟨τ, ⟨hτ, hτS, hτT⟩, huniq⟩ :=
-    (Representation.ofGL ρ).existsUnique_isIntertwiningMap_of_comp_eq_comp
+    (Representation.ofGL ρ).existsUnique_isIntertwiningMap_of_S_T
       (by rwa [Matrix.coe_mulVecLin]) (hlin hA) (hlin hB)
   -- Read the representation on `m → R` through the standard basis.
   obtain ⟨σ, rfl⟩ : ∃ σ : SL(2, ℤ) →* GL m R, Representation.ofGL σ = τ :=
