@@ -65,7 +65,9 @@ the remaining ones. These are the two halves in the deconcatenation coproduct of
 quasisymmetric functions.
 
 Reversing a composition reverses its blocks: the `i`-th block of `Composition.reverse c` is the
-`i`-th block of `c` counted from the end (`Composition.reverse_blocksFun`).
+`i`-th block of `c` counted from the end (`Composition.reverse_blocksFun`). Its boundaries are the
+boundaries of `c` read backwards (`Composition.mem_boundaries_reverse`), so reversal preserves and
+reflects refinement (`Composition.boundaries_reverse_subset_boundaries_reverse_iff`).
 
 A block and the number of blocks of a composition of `n` together exceed `n` by at most one
 (`Composition.add_length_le_of_mem_blocks`).
@@ -491,6 +493,37 @@ theorem length_reverse (c : Composition n) : c.reverse.length = c.length := by
 theorem reverse_blocksFun (c : Composition n) (i : Fin c.reverse.length) :
     c.reverse.blocksFun i = c.blocksFun (Fin.rev (Fin.cast c.length_reverse i)) := by
   simp [blocksFun, Nat.sub_sub, Nat.add_comm 1]
+
+/-- The first `k` blocks of `c.reverse` are the last `k` blocks of `c`, so their total size is `n`
+minus the total size of the other blocks of `c`. -/
+theorem sizeUpTo_reverse (c : Composition n) (k : ℕ) :
+    c.reverse.sizeUpTo k = n - c.sizeUpTo (c.length - k) := by
+  rw [sizeUpTo, reverse_blocks, List.take_reverse, List.sum_reverse, blocks_length, ← drop_blocks]
+  exact (c.drop (c.length - k)).blocks_sum
+
+/-- **The boundaries of the reversed composition** are the boundaries of `c` read backwards. -/
+@[simp]
+theorem mem_boundaries_reverse (c : Composition n) {j : Fin (n + 1)} :
+    j ∈ c.reverse.boundaries ↔ j.rev ∈ c.boundaries := by
+  -- The backward implication for `c` is the forward one for `c.reverse`.
+  have key (c : Composition n) (j : Fin (n + 1)) (hj : j ∈ c.reverse.boundaries) :
+      j.rev ∈ c.boundaries := by
+    obtain ⟨k, hk⟩ := c.reverse.mem_boundaries_iff.mp hj
+    refine c.mem_boundaries_iff.mpr ⟨c.length - k, ?_⟩
+    have := c.sizeUpTo_le (c.length - k)
+    rw [sizeUpTo_reverse] at hk
+    rw [Fin.val_rev]
+    omega
+  exact ⟨key c j, fun h => by simpa using key c.reverse j.rev (by simpa using h)⟩
+
+/-- **Reversal preserves and reflects refinement**: the reverse of `d` refines the reverse of `c`
+exactly when `d` refines `c`. -/
+@[simp]
+theorem boundaries_reverse_subset_boundaries_reverse_iff {c d : Composition n} :
+    c.reverse.boundaries ⊆ d.reverse.boundaries ↔ c.boundaries ⊆ d.boundaries := by
+  refine ⟨fun h j hj => ?_, fun h j hj => ?_⟩
+  · simpa using @h j.rev (by simpa using hj)
+  · simpa using h (c.mem_boundaries_reverse.mp hj)
 
 /-! ### The composition of an exponent vector -/
 
