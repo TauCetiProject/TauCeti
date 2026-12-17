@@ -21,14 +21,6 @@ universe w v u
 
 namespace CategoryTheory.MorphismProperty
 
-/-- A union of two small families of arrows is small. -/
-instance isSmall_sup {C : Type u} [Category.{v} C] (P Q : MorphismProperty C)
-    [IsSmall.{w} P] [IsSmall.{w} Q] : IsSmall.{w} (P ⊔ Q) := by
-  rw [sup_eq_iSup]
-  have (b : Bool) : IsSmall.{w} (bif b then P else Q) := by
-    cases b <;> simp only [Bool.cond_true, Bool.cond_false] <;> infer_instance
-  infer_instance
-
 /-- Every small family of arrows in a locally presentable category admits the small object
 argument. The domains need not be finitely presentable. -/
 instance hasSmallObjectArgument_of_isSmall {C : Type u} [Category.{v} C]

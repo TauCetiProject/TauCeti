@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.Spectra.Colimits
 public import TauCeti.AlgebraicTopology.Spectra.Limits
 public import TauCeti.AlgebraicTopology.Spectra.Suspension
+public import TauCeti.CategoryTheory.MorphismProperty.IsSmall
 public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import TauCeti.CategoryTheory.Presentable.SmallObjectArgument

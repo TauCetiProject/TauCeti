@@ -393,6 +393,8 @@ noncomputable def freeSimplexHomEquiv (n : ℕ) (m : SimplexCategory) (E : Symme
   ((freeAddBasepointAdjunction n).homEquiv _ E).trans SSet.yonedaEquiv
 
 /-- Postcomposition out of a free simplex acts by the corresponding map on simplices. -/
+-- Simplify before Functor.comp_obj unfolds the free and evaluation functors.
+@[simp↓]
 lemma freeSimplexHomEquiv_comp (n : ℕ) (m : SimplexCategory) {E F : SymmetricSpectrum}
     (a : (free n).obj (addBasepoint.obj (SSet.stdSimplex.obj m)) ⟶ E) (g : E ⟶ F) :
     freeSimplexHomEquiv n m F (a ≫ g) =
