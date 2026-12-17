@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Cost
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.Coupling
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov
 
 /-!
 # The correspondence bound for Gromov–Hausdorff–Prokhorov cost
