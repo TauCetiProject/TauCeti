@@ -22,8 +22,10 @@ The initial capital is a real number, not an `ℱ 0`-measurable function: with a
 
 ## Main results
 
-* `TauCeti.Finance.IsCompleteMarket.of_absolutelyContinuous`: completeness passes to measures
-  with fewer null sets to avoid, so it depends only on the null sets of the reference measure.
+* `TauCeti.Finance.IsCompleteMarket.of_absolutelyContinuous`: completeness passes from `P` to
+  any `Q ≪ P`, a measure with at least the null sets of `P`.
+* `TauCeti.Finance.isCompleteMarket_iff_of_absolutelyContinuous`: completeness depends only on
+  the null sets of the reference measure.
 * `TauCeti.Finance.not_isCompleteMarket_two_point`: with no trading time, a claim that differs
   between two charged states is not attainable at a constant price.
 
@@ -76,7 +78,8 @@ theorem isCompleteMarket_iff_of_absolutelyContinuous {P Q : Measure Ω} {ℱ : F
   ⟨fun h ↦ h.of_absolutelyContinuous hQP, fun h ↦ h.of_absolutelyContinuous hPQ⟩
 
 /-- Under the zero measure every claim is attainable. -/
-@[simp] theorem isCompleteMarket_zero (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ) (T : ℕ) :
+@[simp] theorem isCompleteMarket_zero_measure (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ)
+    (T : ℕ) :
     IsCompleteMarket (0 : Measure Ω) ℱ X T := fun _ _ ↦
   ⟨0, fun _ _ _ ↦ 0, fun _ ↦ stronglyMeasurable_const, by simp [Filter.EventuallyEq]⟩
 
