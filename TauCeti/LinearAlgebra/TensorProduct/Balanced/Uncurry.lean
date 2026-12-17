@@ -26,7 +26,7 @@ namespace TauCeti.BalancedTensorProduct
 
 open MulOpposite OppositeDual
 
-attribute [local instance 100] homModule homModule_comm leftModuleOfTower
+attribute [local instance 100] homModule homModule_comm leftModule
 
 variable (k E D V Z X : Type*) [CommRing k] [Semiring E] [Semiring D] [SMul k E]
   [AddCommGroup V] [Module k V] [Module D V] [Module Eᵐᵒᵖ V]
@@ -35,6 +35,10 @@ variable (k E D V Z X : Type*) [CommRing k] [Semiring E] [Semiring D] [SMul k E]
   [AddCommMonoid X] [Module D X]
 
 local notation "T" => BalancedTensorProduct k E V Z
+
+section
+
+variable [SMulCommClass D k V]
 
 private def uncurry (f : Z →ₗ[E] V →ₗ[D] X) : T →ₗ[D] X := by
   let B : V →+ Z →+ X := (LinearMap.toAddMonoidHom'.comp f.toAddMonoidHom).flip
@@ -45,7 +49,6 @@ private def uncurry (f : Z →ₗ[E] V →ₗ[D] X) : T →ₗ[D] X := by
   rw [RingHom.id_apply]
   induction t using induction_on with
   | ht v z =>
-    have : SMulCommClass D k V := smulCommClass_of_isScalarTower Eᵐᵒᵖ
     rw [smul_tmul_left, liftAddHom_tmul, liftAddHom_tmul]
     exact (f z).map_smul d v
   | ha x y hx hy => simp [smul_add, hx, hy]
@@ -60,17 +63,21 @@ private def curry (g : T →ₗ[D] X) : Z →ₗ[E] V →ₗ[D] X where
     { toFun := fun v ↦ g (tmul k E v z)
       map_add' := fun v w ↦ by simp [add_tmul]
       map_smul' := fun d v ↦ by
-        have : SMulCommClass D k V := smulCommClass_of_isScalarTower Eᵐᵒᵖ
         rw [← smul_tmul_left, map_smul, RingHom.id_apply] }
   map_add' z w := LinearMap.ext fun v ↦ by simp [tmul_add]
   map_smul' e z := LinearMap.ext fun v ↦ by simp [balance]
+
+end
 
 variable [Module k X] [SMulCommClass D k X]
 
 /-- Uncurrying identifies `E`-linear families of `D`-linear maps with `D`-linear
 maps out of the balanced tensor product. -/
-def uncurryEquiv : (Z →ₗ[E] V →ₗ[D] X) ≃ₗ[k] (T →ₗ[D] X) :=
-  LinearEquiv.symm
+def uncurryEquiv :
+    let _ : SMulCommClass D k V := smulCommClass_of_isScalarTower Eᵐᵒᵖ
+    (Z →ₗ[E] V →ₗ[D] X) ≃ₗ[k] (T →ₗ[D] X) := by
+  intro hcomm
+  exact LinearEquiv.symm
     { toFun := curry k E D V Z X
       invFun := uncurry k E D V Z X
       left_inv _ := LinearMap.toAddMonoidHom_injective
@@ -82,12 +89,15 @@ def uncurryEquiv : (Z →ₗ[E] V →ₗ[D] X) ≃ₗ[k] (T →ₗ[D] X) :=
 /-- Uncurrying on a pure tensor evaluates the family at the second factor. -/
 @[simp]
 theorem uncurryEquiv_tmul (f : Z →ₗ[E] V →ₗ[D] X) (v : V) (z : Z) :
-    uncurryEquiv k E D V Z X f (tmul k E v z) = f z v :=
-  uncurry_tmul k E D V Z X f v z
+    uncurryEquiv k E D V Z X f (tmul k E v z) = f z v := by
+  have : SMulCommClass D k V := smulCommClass_of_isScalarTower Eᵐᵒᵖ
+  exact uncurry_tmul k E D V Z X f v z
 
 /-- Currying evaluates the map on a pure tensor. -/
 @[simp]
-theorem uncurryEquiv_symm_apply (g : T →ₗ[D] X) (z : Z) (v : V) :
+theorem uncurryEquiv_symm_apply
+    (g : letI : SMulCommClass D k V := smulCommClass_of_isScalarTower Eᵐᵒᵖ
+         T →ₗ[D] X) (z : Z) (v : V) :
     (uncurryEquiv k E D V Z X).symm g z v = g (tmul k E v z) := (rfl)
 
 end TauCeti.BalancedTensorProduct

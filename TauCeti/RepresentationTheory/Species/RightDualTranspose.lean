@@ -83,23 +83,39 @@ theorem sinkKernelArrow_comm_iff (f : T →ₗ[M.left] Y)
   exact (rightDualTranspose_comm_iff ℤ M.left M.right M.carrier
     (LinearMap.ker f).subtype (LinearMap.ker g).subtype a b).symm
 
-/-- A source map whose tensor sends the first kernel into the second extends
-uniquely to a morphism of reversed arrows. The hypothesis holds in particular
-for the source component of a morphism of the original representations. -/
-theorem existsUnique_sinkKernelArrow_comm (f : T →ₗ[M.left] Y)
-    (g : BalancedTensorProduct ℤ M.right M.carrier X' →ₗ[M.left] Y')
-    (a : X →ₗ[M.right] X') (h : ∀ t, f t = 0 → g (lTensor ℤ M.carrier a t) = 0) :
-    ∃! b : LinearMap.ker f →ₗ[M.left] LinearMap.ker g,
-      ∀ t, a (M.sinkKernelArrow f t) = M.sinkKernelArrow g (lTensor ℤ M.rightDual.carrier b t) := by
-  let tensorMap : T →ₗ[M.left] BalancedTensorProduct ℤ M.right M.carrier X' :=
-    { __ := (lTensor ℤ M.carrier a).toAddHom
-      map_smul' := fun e t ↦ by
-        rw [lTensor_eq_map]
-        exact map_smul_left M.left LinearMap.id (a.restrictScalars ℤ)
-          (fun _ _ ↦ rfl) a.map_smul (fun _ _ ↦ rfl) e t }
-  let b : LinearMap.ker f →ₗ[M.left] LinearMap.ker g := tensorMap.restrict h
-  refine ⟨b, (M.sinkKernelArrow_comm_iff f g a b).mpr (fun _ ↦ rfl), ?_⟩
-  intro c hc
-  exact LinearMap.ext fun z ↦ Subtype.ext ((M.sinkKernelArrow_comm_iff f g a c).mp hc z).symm
+variable (f : BalancedTensorProduct ℤ M.right M.carrier X →ₗ[M.left] Y)
+  (g : BalancedTensorProduct ℤ M.right M.carrier X' →ₗ[M.left] Y')
+  (a : X →ₗ[M.right] X')
+
+/-- Restrict the tensor of a source map to the kernels at the two sinks. -/
+def sinkKernelMap (h : ∀ t, f t = 0 → g (lTensor ℤ M.carrier a t) = 0) :
+    LinearMap.ker f →ₗ[M.left] LinearMap.ker g :=
+  (lTensorLeft ℤ M.carrier M.left a).restrict fun t ht ↦ by
+    rw [lTensorLeft_apply]
+    exact h t ht
+
+@[simp]
+theorem coe_sinkKernelMap_apply (h : ∀ t, f t = 0 → g (lTensor ℤ M.carrier a t) = 0)
+    (z : LinearMap.ker f) :
+    (M.sinkKernelMap f g a h z).val = lTensor ℤ M.carrier a z :=
+  lTensorLeft_apply ℤ M.carrier M.left a z
+
+/-- A source map extends uniquely to a morphism of reversed arrows exactly when
+tensoring it sends the first kernel into the second. -/
+theorem existsUnique_sinkKernelArrow_comm_iff :
+    (∃! b : LinearMap.ker f →ₗ[M.left] LinearMap.ker g,
+      ∀ t, a (M.sinkKernelArrow f t) = M.sinkKernelArrow g (lTensor ℤ M.rightDual.carrier b t)) ↔
+      ∀ t, f t = 0 → g (lTensor ℤ M.carrier a t) = 0 := by
+  constructor
+  · rintro ⟨b, hb, -⟩ t ht
+    exact (congrArg g ((M.sinkKernelArrow_comm_iff f g a b).mp hb ⟨t, ht⟩)).trans
+      (b ⟨t, ht⟩).property
+  · intro h
+    refine ⟨M.sinkKernelMap f g a h, (M.sinkKernelArrow_comm_iff f g a _).mpr ?_, ?_⟩
+    · exact fun z ↦ (M.coe_sinkKernelMap_apply f g a h z).symm
+    · intro b hb
+      refine LinearMap.ext fun z ↦ Subtype.ext ?_
+      rw [M.coe_sinkKernelMap_apply]
+      exact ((M.sinkKernelArrow_comm_iff f g a b).mp hb z).symm
 
 end TauCeti.Species.Arrow

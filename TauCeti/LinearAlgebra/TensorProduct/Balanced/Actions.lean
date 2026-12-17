@@ -114,6 +114,21 @@ theorem congr_smul_left (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
   rw [congr_apply, congr_apply]
   exact map_smul_left S f.toLinearMap g.toLinearMap hf hg hfs s z
 
+variable (k M) [LinearMap.CompatibleSMul N N' k A]
+
+/-- Tensoring on the left preserves the outer action on the unchanged factor. -/
+def lTensorLeft (g : N →ₗ[A] N') :
+    BalancedTensorProduct k A M N →ₗ[S] BalancedTensorProduct k A M N' where
+  __ := (lTensor k M g).toAddHom
+  map_smul' s z := by
+    rw [lTensor_eq_map]
+    exact map_smul_left S LinearMap.id (g.restrictScalars k)
+      (fun _ _ ↦ rfl) g.map_smul (fun _ _ ↦ rfl) s z
+
+@[simp]
+theorem lTensorLeft_apply (g : N →ₗ[A] N') (z : BalancedTensorProduct k A M N) :
+    lTensorLeft k M S g z = lTensor k M g z := (rfl)
+
 end Map
 
 section Lift
@@ -134,26 +149,6 @@ theorem lift_smul_left (f : M →ₗ[k] N →ₗ[k] P)
 end Lift
 
 end Left
-
-section LeftTower
-
-variable {S : Type*} [Semiring S] [Module S M] [SMulCommClass S Aᵐᵒᵖ M]
-  [SMul k Aᵐᵒᵖ] [IsScalarTower k Aᵐᵒᵖ M]
-
-/-- The right scalar tower supplies the compatibility required by `leftModule`. -/
-@[expose, instance_reducible]
-def leftModuleOfTower : Module S (BalancedTensorProduct k A M N) := by
-  letI : SMulCommClass S k M := smulCommClass_of_isScalarTower Aᵐᵒᵖ
-  exact leftModule S
-
-attribute [local instance 90] leftModuleOfTower
-
-/-- The action obtained from the scalar tower commutes with ground scalars. -/
-theorem leftSMulCommClassOfTower : SMulCommClass S k (BalancedTensorProduct k A M N) := by
-  have : SMulCommClass S k M := smulCommClass_of_isScalarTower Aᵐᵒᵖ
-  exact leftSMulCommClass S
-
-end LeftTower
 
 section Right
 

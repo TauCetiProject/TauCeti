@@ -283,6 +283,14 @@ abbrev rightDual (X : Arrow.{u}) : Arrow.{u} where
   rightModule := OppositeDual.rightDualModule X.left X.right X.carrier
   commute := OppositeDual.rightDualModule_comm X.left X.right X.carrier
 
+/-- The bundled right action on the dual precomposes with the original left action. -/
+@[simp]
+theorem rightDual_smul_apply (X : Arrow) (a : X.left) (ψ : X.rightDual.carrier)
+    (x : X.carrier) :
+    letI := X.rightDual.rightModule
+    (op a • ψ) x = ψ (a • x) :=
+  OppositeDual.rightDualModule_smul_apply X.left X.right X.carrier a ψ x
+
 namespace Iso
 
 variable {X Y : Arrow}
@@ -388,9 +396,7 @@ noncomputable def leftRightIso (h : X.FiniteLeft) : X.Iso X.leftDual.rightDual :
         intro b x
         apply LinearMap.ext
         intro φ
-        let := X.leftDual.leftModule
-        let := X.leftDual.commute
-        rw [OppositeDual.rightDualModule_smul_apply]
+        rw [X.leftDual.rightDual_smul_apply]
         simp }
 
 /-- Evaluation into the left dual of the right dual is a bimodule
