@@ -57,37 +57,42 @@ open scoped Matrix
 
 namespace NumberField
 
-variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
+variable {K : Type*} [Field K]
 
-/-- The minimal polynomial of `θ` over `ℚ` is `X² - d`, obtained from its minimal polynomial over
-`ℤ` by base change along `ℤ → ℚ`. -/
+section Degree
+
+variable [CharZero K] {θ : 𝓞 K} {d : ℤ}
+
+/-- If the minimal polynomial of `θ` over `ℤ` is `X² - d`, it is also `X² - d` over `ℚ`. -/
 theorem minpoly_rat_quadratic (hmin : minpoly ℤ θ = X ^ 2 - C d) :
     minpoly ℚ (θ : K) = X ^ 2 - C ((d : ℤ) : ℚ) := by
   rw [minpoly.isIntegrallyClosed_eq_field_fractions ℚ K (IsIntegralClosure.isIntegral ℤ K θ), hmin]
   simp [Polynomial.map_sub, Polynomial.map_pow]
 
-/-- The quadratic field `K = ℚ(θ)` has degree `2` over `ℚ`: its power basis has dimension
-`natDegree (X² - d) = 2`. -/
+/-- A field generated over `ℚ` by an algebraic integer with minimal polynomial `X² - d` over
+`ℤ` has degree two. -/
 theorem finrank_rat_eq_two (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : finrank ℚ K = 2 := by
-  have hint : IsIntegral ℚ (θ : K) := θ.isIntegral_coe.tower_top
-  rw [(PowerBasis.ofAdjoinEqTop' hint hgen).finrank,
-    ← (PowerBasis.ofAdjoinEqTop' hint hgen).natDegree_minpoly, PowerBasis.ofAdjoinEqTop'_gen,
-    minpoly_rat_quadratic hmin, natDegree_X_pow_sub_C]
+  rw [(PowerBasis.ofAdjoinEqTop' θ.isIntegral_coe.tower_top hgen).finrank,
+    PowerBasis.ofAdjoinEqTop'_dim, minpoly_rat_quadratic hmin, natDegree_X_pow_sub_C]
 
 /-- The field generated over `ℚ` by an algebraic integer `ω` with minimal polynomial `X² - X + c`
 over `ℤ` — the half-integer presentation of a quadratic field — has degree `2` over `ℚ`. -/
 theorem finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ}
     (hmin : minpoly ℤ ω = X ^ 2 - X + C c) (hgen : Algebra.adjoin ℚ {(ω : K)} = ⊤) :
     finrank ℚ K = 2 := by
-  have hint : IsIntegral ℚ (ω : K) := ω.isIntegral_coe.tower_top
-  rw [(PowerBasis.ofAdjoinEqTop' hint hgen).finrank,
-    ← (PowerBasis.ofAdjoinEqTop' hint hgen).natDegree_minpoly, PowerBasis.ofAdjoinEqTop'_gen,
+  rw [(PowerBasis.ofAdjoinEqTop' ω.isIntegral_coe.tower_top hgen).finrank,
+    PowerBasis.ofAdjoinEqTop'_dim,
     minpoly.isIntegrallyClosed_eq_field_fractions' ℚ ω.isIntegral_coe, RingOfIntegers.minpoly_coe,
     (minpoly.monic ω.isIntegral).natDegree_map, hmin]
   simpa using (isMonicOfDegree_sub_add_two (R := ℤ) 1 c).natDegree_eq
 
-omit [NumberField K] in
+end Degree
+
+section Generator
+
+variable {θ : 𝓞 K} {d : ℤ}
+
 /-- The integral generator squares to the radicand: `θ² = d` in `𝓞 K`. -/
 @[simp] theorem gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
     θ ^ 2 = algebraMap ℤ (𝓞 K) d := by
@@ -97,19 +102,21 @@ omit [NumberField K] in
     simpa [map_sub, map_pow, aeval_X, aeval_C] using hae
   linear_combination h2
 
-omit [NumberField K] in
 /-- The generator squares to the radicand in `K`: `θ² = d`. -/
 @[simp] theorem coe_gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
     (θ : K) ^ 2 = algebraMap ℤ K d := by
   have := congrArg (algebraMap (𝓞 K) K) (gen_sq hmin)
   rwa [map_pow, ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K] at this
 
-omit [NumberField K] in
 /-- The generator squares to the radicand viewed over `ℚ`: `θ² = (d : ℚ)` in `K`. This is
 `coe_gen_sq` transported along `ℤ → ℚ → K`, the form fed to the generic square-root-basis API. -/
 theorem coe_gen_sq_ratCast [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - C d) :
     (θ : K) ^ 2 = algebraMap ℚ K ((d : ℤ) : ℚ) := by
   rw [coe_gen_sq hmin, IsScalarTower.algebraMap_apply ℤ ℚ K]; norm_num
+
+end Generator
+
+variable [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
 /-- The generator is irrational: `θ ∉ ℚ`. -/
 theorem gen_notMem_range (hmin : minpoly ℤ θ = X ^ 2 - C d) :

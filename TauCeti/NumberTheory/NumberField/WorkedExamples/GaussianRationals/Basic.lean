@@ -57,10 +57,7 @@ variable {K : Type*} [Field K] [CharZero K] {θ : 𝓞 K}
 /-- A field generated over `ℚ` by an algebraic integer with minimal polynomial `X² + 1`
 has degree two. -/
 theorem finrank_eq_two (hmin : minpoly ℤ θ = X ^ 2 + 1)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : Module.finrank ℚ K = 2 := by
-  have : FiniteDimensional ℚ K :=
-    (PowerBasis.ofAdjoinEqTop' θ.isIntegral_coe.tower_top hgen).finite
-  have : NumberField K := ⟨⟩
-  exact finrank_rat_eq_two (minpoly_eq_X_sq_sub_C hmin) hgen
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : Module.finrank ℚ K = 2 :=
+  finrank_rat_eq_two (minpoly_eq_X_sq_sub_C hmin) hgen
 
 end TauCeti.NumberField.GaussianRationals
