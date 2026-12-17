@@ -21,8 +21,9 @@ and it lets the three factor matrices of a decomposition be named separately: a 
 In this form the parties are easy to permute. Rotating the parties, `(i, j, k) ↦ (j, k, i)`, and
 exchanging the first two, `(i, j, k) ↦ (j, i, k)`, permute the factor matrices, so they keep the
 decompositions and the tensor rank. Relabelling the indices of each party by bijections gives an
-equivalent tensor for restriction, and the Kronecker product of two arrays is the array of products
-of their coordinates, its indices read as pairs by `Fin.divNat` and `Fin.modNat`.
+equivalent tensor for restriction. The direct sum places the two arrays in disjoint blocks and
+vanishes on mixed triples. The Kronecker product multiplies their coordinates, its indices read
+as pairs by `Fin.divNat` and `Fin.modNat`.
 
 ## Main definitions
 
@@ -32,11 +33,14 @@ of their coordinates, its indices read as pairs by `Fin.divNat` and `Fin.modNat`
 
 * `TauCeti.CoordTensor.hasDecomposition_ofArray3_iff`: a decomposition of `ofArray3 F a b c T`
   with `r` terms is a triple of factor matrices with `r` columns.
+* `TauCeti.CoordTensor.hasDecomposition_ofArray3_equiv_iff`: the factors may use arbitrary
+  index types equivalent to the three coordinate ranges and any finite type of terms.
 * `TauCeti.CoordTensor.tensorRank_ofArray3_rotate`, `TauCeti.CoordTensor.tensorRank_ofArray3_swap`:
   rotating the parties and exchanging the first two keep the tensor rank.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_ofArray3`,
   `TauCeti.CoordTensor.tensorRank_ofArray3_equiv`: relabelling the indices by bijections gives an
   equivalent tensor, of the same tensor rank.
+* `TauCeti.CoordTensor.ofArray3_add_ofArray3`: the direct sum of two arrays.
 * `TauCeti.CoordTensor.ofArray3_mul_ofArray3`: the Kronecker product of two arrays.
 
 ## References
@@ -70,6 +74,25 @@ theorem coeff_ofArray3 (T : Fin a → Fin b → Fin c → F)
     (x : ∀ p, Fin ((ofArray3 F a b c T).dim p)) :
     (ofArray3 F a b c T).coeff x = T (x 0) (x 1) (x 2) :=
   rfl
+
+/-- The direct sum of two arrays reads the indices through `finSumFinEquiv`. It agrees with
+each array on its own block and is zero on mixed triples. -/
+theorem ofArray3_add_ofArray3 [AddZeroClass F] (T : Fin a → Fin b → Fin c → F)
+    (T' : Fin a' → Fin b' → Fin c' → F) :
+    ofArray3 F a b c T + ofArray3 F a' b' c' T' =
+      ofArray3 F (a + a') (b + b') (c + c') fun i j k =>
+        match finSumFinEquiv.symm i, finSumFinEquiv.symm j, finSumFinEquiv.symm k with
+        | .inl x, .inl y, .inl z => T x y z
+        | .inr x, .inr y, .inr z => T' x y z
+        | _, _, _ => 0 := by
+  refine ext (funext fun p => by fin_cases p <;> simp) fun x => ?_
+  have h3 (P : Fin 3 → Prop) : (∀ i, P i) ↔ P 0 ∧ P 1 ∧ P 2 := by
+    simp [Fin.forall_fin_succ]
+  obtain ⟨i, hi⟩ := (finSumFinEquiv (m := a) (n := a')).surjective (x 0)
+  obtain ⟨j, hj⟩ := (finSumFinEquiv (m := b) (n := b')).surjective (x 1)
+  obtain ⟨k, hk⟩ := (finSumFinEquiv (m := c) (n := c')).surjective (x 2)
+  simp only [coeff_add, coeff_ofArray3, h3, ← hi, ← hj, ← hk]
+  cases i <;> cases j <;> cases k <;> simp [Nat.not_le_of_lt (Fin.isLt _)]
 
 /-- The Kronecker product of two arrays is the array of the products of their coordinates, an
 index of `Fin (a * a')` being read as the pair `(i.divNat, i.modNat)`. -/
@@ -107,6 +130,29 @@ theorem hasDecomposition_ofArray3_iff {T : Fin a → Fin b → Fin c → F} {r :
       funext fun x => (h (x 0) (x 1) (x 2)).trans ?_⟩
     simp only [Fin.prod_univ_three]
     rfl
+
+/-- A decomposition of a relabelled array with `Fintype.card κ` terms is equivalent to
+three factors on the original index types, with terms indexed by `κ`. -/
+theorem hasDecomposition_ofArray3_equiv_iff {α β γ : Type*} (κ : Type*) [Fintype κ]
+    (e₀ : α ≃ Fin a) (e₁ : β ≃ Fin b) (e₂ : γ ≃ Fin c) (T : α → β → γ → F) :
+    (ofArray3 F a b c fun i j k => T (e₀.symm i) (e₁.symm j) (e₂.symm k)).HasDecomposition
+        (Fintype.card κ) ↔
+      ∃ (A : α → κ → F) (B : β → κ → F) (D : γ → κ → F),
+        ∀ x y z, ∑ t, A x t * B y t * D z t = T x y z := by
+  rw [hasDecomposition_ofArray3_iff]
+  let e := Fintype.equivFin κ
+  constructor
+  · rintro ⟨A, B, D, h⟩
+    refine ⟨fun x t => A (e₀ x) (e t), fun y t => B (e₁ y) (e t),
+      fun z t => D (e₂ z) (e t), fun x y z => ?_⟩
+    rw [Equiv.sum_comp e (fun t => A _ t * B _ t * D _ t), ← h]
+    simp only [Equiv.symm_apply_apply]
+  · rintro ⟨A, B, D, h⟩
+    refine ⟨Matrix.of fun i t => A (e₀.symm i) (e.symm t),
+      Matrix.of fun j t => B (e₁.symm j) (e.symm t),
+      Matrix.of fun p t => D (e₂.symm p) (e.symm t), fun i j p => ?_⟩
+    simp only [Matrix.of_apply]
+    rw [Equiv.sum_comp e.symm (fun t => A _ t * B _ t * D _ t), h]
 
 /-- Rotating the parties of an array, `(i, j, k) ↦ (j, k, i)`, keeps its decompositions: the
 factor matrices are rotated along. -/
