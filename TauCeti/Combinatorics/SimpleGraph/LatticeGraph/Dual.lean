@@ -507,8 +507,8 @@ private theorem odd_ncard_edgeSet_dualBoundary_inter_rayEdges {s : Set (Fin 2 �
   have hset : (dualBoundary s).edgeSet ∩ rayEdges =
       ray '' ↑((Finset.range (M + 1)).filter fun k => ¬(p k ↔ p (k + 1))) := by
     ext e
-    simp only [Set.mem_inter_iff, Set.mem_image, Finset.coe_filter, Finset.mem_range,
-      Set.mem_ofPred_eq]
+    simp only [Set.mem_inter_iff, mem_rayEdges, Set.mem_image, Finset.coe_filter,
+      Finset.mem_range, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨he, k, rfl⟩
       have hk := (mk_mem_edgeSet_dualBoundary_iff s k).1 he
