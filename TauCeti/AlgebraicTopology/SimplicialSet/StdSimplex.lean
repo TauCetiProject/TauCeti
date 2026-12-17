@@ -79,6 +79,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
 * `SSet.eq_const_yonedaEquiv`: a map from `Δ[0]` is the constant map at its vertex.
+* `SSet.mem_nonDegenerate_of_mono`: a simplex whose map from the standard simplex is a
+  monomorphism is nondegenerate.
 * `SSet.fstStdSimplexZeroIso`: the projection `K ⊗ Δ[0] ⟶ K` is an isomorphism.
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
@@ -98,6 +100,16 @@ namespace SSet
 /-- A map from `Δ[0]` is the constant map at its vertex. -/
 lemma eq_const_yonedaEquiv {X : SSet.{u}} (f : Δ[0] ⟶ X) : f = const (yonedaEquiv f) :=
   yonedaEquiv.injective (yonedaEquiv_const _).symm
+
+/-- A simplex whose map from the standard simplex is a monomorphism is nondegenerate. -/
+lemma mem_nonDegenerate_of_mono {X : SSet.{u}} {n : ℕ} (x : X _⦋n⦌)
+    [Mono (yonedaEquiv.symm x)] : x ∈ X.nonDegenerate n := by
+  -- The simplex `x` is the image of the top simplex of `Δ[n]` under its map.
+  have h : yonedaEquiv (yonedaEquiv.symm x) =
+      (yonedaEquiv.symm x).app _ (stdSimplex.objEquiv.symm (𝟙 ⦋n⦌)) := rfl
+  rw [Equiv.apply_symm_apply] at h
+  rw [h, nonDegenerate_iff_of_mono, stdSimplex.objEquiv_symm_mem_nonDegenerate_iff_mono]
+  infer_instance
 
 /-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
 lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=

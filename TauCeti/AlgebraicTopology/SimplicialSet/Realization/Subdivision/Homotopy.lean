@@ -44,6 +44,11 @@ def lastVertexRealization (n : ℕ) :
   (ContinuousMap.ofClass (SimplexCategory.toTopHomeo ⦋n⦌)).comp
     (toTop.map (lastVertex.app (Δ[n] : SSet.{u}))).hom
 
+/-- The realized last-vertex map of a standard simplex, read in barycentric coordinates. -/
+theorem lastVertexRealization_apply (n : ℕ) (z : toTop.obj (sd.obj (Δ[n] : SSet.{u}))) :
+    lastVertexRealization n z =
+      SimplexCategory.toTopHomeo ⦋n⦌ (toTop.map (lastVertex.app (Δ[n] : SSet.{u})) z) := (rfl)
+
 /-- On a chain of faces, the realized last-vertex map pushes the weights to the
 largest vertices of those faces, adding weights when the maxima repeat. -/
 @[simp]
