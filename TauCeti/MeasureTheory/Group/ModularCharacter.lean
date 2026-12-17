@@ -335,18 +335,19 @@ private theorem inv_withDensity_modularCharacter_withDensity :
   simp only [c, Pi.mul_apply, Pi.one_apply, ← ENNReal.coe_mul, ← map_mul, inv_mul_cancel,
     map_one, ENNReal.coe_one]
 
-/-- Weighting a measure by the modular character gives a right invariant measure, as soon as
-right translation scales the measure by the modular character. -/
-private theorem isMulRightInvariant_withDensity_modularCharacter_of_map
-    (hμ : ∀ g : G, map (· * g) μ = modularCharacter g • μ) :
-    (μ.withDensity fun x => (modularCharacter x : ℝ≥0∞)).IsMulRightInvariant := by
+omit [LocallyCompactSpace G] in
+/-- If right translations scale the measure by a continuous character, weighting
+the measure by this character makes it right invariant. -/
+theorem isMulRightInvariant_withDensity_of_map {c : G →* ℝ≥0} (hc : Continuous c)
+    (hμ : ∀ g : G, map (· * g) μ = c g • μ) :
+    (μ.withDensity fun x => (c x : ℝ≥0∞)).IsMulRightInvariant := by
   refine ⟨fun g => ?_⟩
   have h := MeasurableEquiv.map_withDensity (MeasurableEquiv.mulRight g) μ
-    fun x => (modularCharacter x : ℝ≥0∞)
+    fun x => (c x : ℝ≥0∞)
   simp only [MeasurableEquiv.coe_mulRight, MeasurableEquiv.symm_mulRight] at h
-  have hm : Measurable fun y : G => (modularCharacter (y * g⁻¹) : ℝ≥0∞) :=
+  have hm : Measurable fun y : G => (c (y * g⁻¹) : ℝ≥0∞) :=
     measurable_coe_nnreal_ennreal.comp
-      ((continuous_modularCharacter.comp (continuous_id.mul continuous_const)).measurable)
+      ((hc.comp (continuous_id.mul continuous_const)).measurable)
   rw [h, hμ g, ENNReal.smul_def, withDensity_smul_measure, ← withDensity_smul _ hm]
   congr with x
   simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.coe_mul]
@@ -388,7 +389,7 @@ theorem measurePreserving_mul_right_of_isConj_mul_self [μ.InnerRegular] {m : G}
 measure. -/
 theorem isMulRightInvariant_withDensity_modularCharacter [μ.InnerRegular] :
     (μ.withDensity fun x => (modularCharacter x : ℝ≥0∞)).IsMulRightInvariant :=
-  isMulRightInvariant_withDensity_modularCharacter_of_map μ
+  isMulRightInvariant_withDensity_of_map μ continuous_modularCharacter
     (map_right_mul_eq_modularCharacterFun_smul μ)
 
 /-- If `μ.withDensity c` is right invariant, then its inverse is a left invariant measure with
@@ -493,7 +494,7 @@ theorem quasiMeasurePreserving_mul_right_of_regular (g : G) :
 measure. -/
 theorem isMulRightInvariant_withDensity_modularCharacter_of_regular :
     (μ.withDensity fun x => (modularCharacter x : ℝ≥0∞)).IsMulRightInvariant :=
-  isMulRightInvariant_withDensity_modularCharacter_of_map μ
+  isMulRightInvariant_withDensity_of_map μ continuous_modularCharacter
     (map_right_mul_eq_modularCharacter_smul_of_regular μ)
 
 /-- **The inversion formula** for a regular Haar measure: the inverse measure `μ.inv`, that is
