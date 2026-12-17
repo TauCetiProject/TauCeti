@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Engel
+import TauCeti.Algebra.Lie.LowerCentralSeries
 
 /-!
 # A normalizer and the opposite filtration
@@ -70,20 +71,14 @@ theorem map_mem_lowerCentralSeries (g : Module.End K V)
     rw [LieModule.lowerCentralSeries_zero]
     exact fun _ _ ↦ LieSubmodule.mem_top _
   | succ k ih =>
-    rw [LieModule.lowerCentralSeries_succ]
-    let N := LieModule.lowerCentralSeries K L V k
-    let S := (⁅(⊤ : LieIdeal K L), N⁆ : LieSubmodule K L V).toSubmodule
-    suffices h : S ≤ S.comap g from fun _ hv ↦ h hv
-    unfold S
-    rw [LieSubmodule.lieIdeal_oper_eq_linear_span', Submodule.span_le]
-    rintro _ ⟨x, -, v, hv, rfl⟩
+    refine fun _ hv ↦ TauCeti.toSubmodule_lowerCentralSeries_succ_le
+      (N := (LieModule.lowerCentralSeries K L V (k + 1)).toSubmodule.comap g) ?_ hv
+    intro x v hv
     obtain ⟨y, hy, he⟩ := hg x.val x.property
-    refine Submodule.mem_comap.mpr ?_
-    have hm : g (x.val v) = ⁅(⟨y, hy⟩ : L), g v⁆ := he v
-    rw [← LieSubmodule.lieIdeal_oper_eq_linear_span']
-    rw [show g ⁅x, v⁆ = ⁅(⟨y, hy⟩ : L), g v⁆ from hm]
+    change g (x.val v) ∈ LieModule.lowerCentralSeries K L V (k + 1)
+    rw [he v, LieModule.lowerCentralSeries_succ]
     exact LieSubmodule.lie_mem_lie
-      (show (⟨y, hy⟩ : L) ∈ (⊤ : LieIdeal K L) from trivial) (show g v ∈ N from ih v hv)
+      (show (⟨y, hy⟩ : L) ∈ (⊤ : LieIdeal K L) from trivial) (ih v hv)
 
 /-- Engel's filtration has trivial intersection between its Lie algebra normalizer and
 the group of maps that act strictly triangularly relative to a complementary flag.
