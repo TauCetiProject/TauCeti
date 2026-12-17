@@ -18,9 +18,10 @@ import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 Let an `R`-algebra `S` act on an `R`-module `M` compatibly with scalars. The image of
 `Algebra.lsmul R R M` is the quotient of `S` by the annihilator of `M`. If `M` is Noetherian
-over `R`, this action image is Noetherian over `R`. Already for finitely generated `M`,
-the image is integral. Lying over then identifies the base support with the image of the
-support over `S`, and the two supports have the same dimension.
+over `R`, this action image is Noetherian over `R`, and if `M` is torsion-free over `R`, so is
+the action image. Already for finitely generated `M`, the image is integral. Lying over then
+identifies the base support with the image of the support over `S`, and the two supports have the
+same dimension.
 
 For a finite base module, if `S` is a domain of finite Krull dimension and the base support
 has dimension at least `dim S`, the action is faithful. If the base module is Noetherian,
@@ -61,6 +62,13 @@ theorem quotientAnnihilatorEquivRangeLsmul_symm_rangeRestrict (s : S) :
     (quotientAnnihilatorEquivRangeLsmul R S M).symm ((Algebra.lsmul R R M).rangeRestrict s) =
       Ideal.Quotient.mk _ s := by
   rw [AlgEquiv.symm_apply_eq, quotientAnnihilatorEquivRangeLsmul_mk]
+
+/-- The effective action algebra on a module that is torsion-free over the base is torsion-free
+over the base. -/
+theorem isTorsionFree_quotient_annihilator [IsTorsionFree R M] :
+    IsTorsionFree R (S ⧸ annihilator S M) := by
+  let e := quotientAnnihilatorEquivRangeLsmul R S M
+  exact (Subtype.val_injective.comp e.injective).moduleIsTorsionFree _ fun r x ↦ by simp [e]
 
 end Action
 
