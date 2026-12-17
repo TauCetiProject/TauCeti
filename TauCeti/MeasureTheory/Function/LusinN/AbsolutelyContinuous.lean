@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
-public import TauCeti.MeasureTheory.Function.LusinN.Lipschitz
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Arclength.Basic
 

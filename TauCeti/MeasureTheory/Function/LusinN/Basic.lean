@@ -13,6 +13,9 @@ public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 A map has property (N) on a set if it sends every null subset to a null set.
 The source and target measures can differ. Neither the map nor the set needs to be measurable.
 
+If a map has a left inverse with property (N) on a set containing its image, almost-everywhere
+properties pull back along the map (`TauCeti.HasLusinN.ae_comp_of_leftInvOn`).
+
 ## References
 
 * E. Hewitt and K. Stromberg, *Real and Abstract Analysis*, (18.24), for the real line.
@@ -76,5 +79,19 @@ theorem HasLusinN.image_ae_eq_image_of_subset (hf : HasLusinN f s μ ν) (ht : t
     (he : t =ᵐ[μ] s) : f '' t =ᵐ[ν] f '' s :=
   (image_mono ht).eventuallySubset.antisymm <| ae_subset.mpr <|
     measure_mono_null (subset_image_sdiff f s t) (hf _ sdiff_subset (ae_eq_set.mp he).2)
+
+/-- Suppose `g` has Lusin's property (N) on `t` from `ν` to `μ`. If `f` maps `s` into `t` and
+`g` is a left inverse of `f` on `s`, then a property holding at `ν`-almost every point of `t`
+holds at `f x` for `μ`-almost every `x ∈ s`. -/
+theorem HasLusinN.ae_comp_of_leftInvOn {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    {μ : Measure X} {ν : Measure Y} {s : Set X} {t : Set Y} {f : X → Y} {g : Y → X}
+    {P : Y → Prop} (hg : HasLusinN g t ν μ) (hmaps : MapsTo f s t)
+    (hinv : LeftInvOn g f s) (h : ∀ᵐ y ∂ν, y ∈ t → P y) : ∀ᵐ x ∂μ, x ∈ s → P (f x) := by
+  rw [hasLusinN_def] at hg
+  rw [ae_iff] at h ⊢
+  refine measure_mono_null ?_ (hg _ inter_subset_left (measure_mono_null inter_subset_right h))
+  intro x hx
+  simp only [mem_ofPred_eq, not_imp] at hx
+  exact ⟨f x, ⟨hmaps hx.1, fun h ↦ hx.2 (h (hmaps hx.1))⟩, hinv hx.1⟩
 
 end TauCeti

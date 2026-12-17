@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.MeasureTheory.Function.LusinN.Lipschitz
+public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow

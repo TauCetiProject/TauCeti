@@ -12,8 +12,8 @@ import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.Coarea.Measurability
-import TauCeti.MeasureTheory.Function.LusinN.Lipschitz
 import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!

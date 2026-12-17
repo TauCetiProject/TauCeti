@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
-public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.Topology.Algebra.InfiniteSum.Extend
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
@@ -24,7 +23,7 @@ import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 # The area formula with multiplicity
 
 The weighted area formula integrates the geometric Jacobian on the parameter space and
-sums the weights over each fiber in the target. Fiber sums take values in `ℝ≥0∞`:
+sums the weights over each fiber in the target. In this formula the sums take values in `ℝ≥0∞`:
 in particular an infinite fiber has infinite multiplicity, not multiplicity zero.
 The target measure is normalized Euclidean Hausdorff measure.
 
@@ -55,9 +54,9 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
 
 ## Main results
 
-* `TauCeti.HasLusinN.tsum_fiber_congr_ae_set`, `TauCeti.HasLusinN.tsum_fiber_congr_ae_fun`:
-  for maps with Lusin's property (N), almost-everywhere equality of domains or weights
-  gives almost-everywhere equality of weighted fiber sums for the target measure.
+* `LipschitzWith.tsum_fiber_congr_ae`: changing a parameter set on a Lebesgue-null set
+  preserves weighted fiber sums almost everywhere for normalized Hausdorff measure in the
+  source dimension.
 * `LocallyLipschitzOn.tsum_fiber_interior_ae_eq`: a set that agrees almost everywhere with its
   interior has the same weighted fiber sums as its interior, almost everywhere.
 * `LocallyLipschitzOn.image_ae_eq_image_of_subset`: shrinking the carrier of a locally Lipschitz
@@ -98,7 +97,7 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
 public section
 
 open Set Function MeasureTheory Measure Module
-open scoped NNReal ENNReal symmDiff
+open scoped NNReal ENNReal
 
 namespace TauCeti
 
@@ -199,48 +198,18 @@ theorem tsum_fiber_inter_setOf_regular_ae_eq (s : Set U) (g : U → ℝ≥0∞)
 
 end TauCeti
 
-namespace TauCeti.HasLusinN
-
-variable {X Y M : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-  [AddCommMonoid M] [TopologicalSpace M] {μ : Measure X} {ν : Measure Y}
-  {E : Set X} {f : X → Y}
-
-/-- If `f` has property (N) on `E`, changing a subset of `E` on a `μ`-null set changes its
-weighted fiber sums only on a `ν`-null set. -/
-theorem tsum_fiber_congr_ae_set {s t : Set X} (hf : HasLusinN f E μ ν)
-    (hs : s ⊆ E) (ht : t ⊆ E) (hst : s =ᵐ[μ] t) (w : X → M) :
-    (fun y => ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =ᵐ[ν] fun y => ∑' x : ↥(t ∩ f ⁻¹' {y}), w x := by
-  have hnull := hasLusinN_def.mp hf (s ∆ t)
-    (symmDiff_subset_union.trans (union_subset hs ht)) (measure_symmDiff_eq_zero_iff.mpr hst)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
-  refine tsum_congr_set_coe w (Set.ext fun x => ?_)
-  exact ⟨fun ⟨hxs, hfx⟩ => ⟨by_contra fun hxt => hy ⟨x, Or.inl ⟨hxs, hxt⟩, hfx⟩, hfx⟩,
-    fun ⟨hxt, hfx⟩ => ⟨by_contra fun hxs => hy ⟨x, Or.inr ⟨hxt, hxs⟩, hfx⟩, hfx⟩⟩
-
-/-- If `f` has property (N) on `E`, changing the weight on a `μ.restrict E`-null set changes
-the weighted fiber sums over `E` only on a `ν`-null set. -/
-theorem tsum_fiber_congr_ae_fun (hf : HasLusinN f E μ ν)
-    {w₁ w₂ : X → M} (hw : w₁ =ᵐ[μ.restrict E] w₂) :
-    (fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₁ x) =ᵐ[ν] fun y => ∑' x : ↥(E ∩ f ⁻¹' {y}), w₂ x := by
-  have hN0 : μ ({x | w₁ x ≠ w₂ x} ∩ E) = 0 :=
-    Measure.measure_inter_eq_zero_of_restrict (ae_iff.mp hw)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp
-    (hasLusinN_def.mp hf _ inter_subset_right hN0)] with y hy
-  exact tsum_congr fun x => not_not.mp fun hne => hy ⟨x.val, ⟨hne, x.property.1⟩, x.property.2⟩
-
-end TauCeti.HasLusinN
-
 namespace LipschitzWith
 
 open TauCeti
 
 /-- Changing the parameter set on a Lebesgue-null set changes its weighted fiber sums
-only on a Hausdorff-null set. No measurability of the weight or the sets is needed. -/
-theorem tsum_fiber_congr_ae
+only on a Hausdorff-null set. Weights may take values in any additive commutative monoid
+equipped with a topology. No measurability of the weight or the sets is needed. -/
+theorem tsum_fiber_congr_ae {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
     {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
     [MeasurableSpace U] [BorelSpace U] [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
     {f : U → V} {K : ℝ≥0} (hf : LipschitzWith K f) {s t : Set U}
-    (hst : s =ᵐ[volume] t) (g : U → ℝ≥0∞) :
+    (hst : s =ᵐ[volume] t) (g : U → M) :
     (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), g x) =ᵐ[μHE[finrank ℝ U]]
       fun y ↦ ∑' x : ↥(t ∩ f ⁻¹' {y}), g x :=
   ((hf.lipschitzOnWith (s := univ)).locallyLipschitzOn.hasLusinN_euclideanHausdorffMeasure

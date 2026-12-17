@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.LocallyNull
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Hausdorff measure and null-set transport under Lipschitz maps
@@ -51,6 +52,7 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
 * `LocallyLipschitzOn.hasLusinN` — a map locally Lipschitz on `s` sends every Haar-null subset
   of `s` to a Haar-null set when the source is finite-dimensional and the target has at least
   the same finite rank.
+* `LipschitzOnWith.hasLusinN` — the same result for a single Lipschitz constant on `s`.
 * `LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_of_leftInvOn`,
   `LocallyLipschitzOn.ae_comp_of_leftInvOn` — for `φ : s → t` with a left inverse locally Lipschitz
   on `t`, from a space to one of at most the same dimension, preimages of Haar-null sets are
@@ -327,8 +329,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- With a finite-dimensional source and a target of at least the same finite rank,
 it suffices to prove property (N) for finite-dimensional targets. For a subsingleton
 source, positivity on open sets rules out every nonempty null set. -/
-theorem TauCeti.hasLusinN_of_finiteDimensional_target {μ : Measure E} [μ.IsOpenPosMeasure]
-    {ν : Measure F} (hdim : finrank ℝ E ≤ finrank ℝ F)
+theorem TauCeti.hasLusinN_of_finiteDimensional_target_imp_hasLusinN
+    {μ : Measure E} [μ.IsOpenPosMeasure] {ν : Measure F}
+    (hdim : finrank ℝ E ≤ finrank ℝ F)
     (h : FiniteDimensional ℝ F → HasLusinN f s μ ν) : HasLusinN f s μ ν := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · refine hasLusinN_def.mpr fun t _ h0 ↦ ?_
@@ -343,7 +346,7 @@ theorem LocallyLipschitzOn.hasLusinN (hf : LocallyLipschitzOn s f)
     (hdim : finrank ℝ E ≤ finrank ℝ F := by rfl)
     (μ : Measure E := by volume_tac) (ν : Measure F := by volume_tac)
     [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] : HasLusinN f s μ ν := by
-  refine hasLusinN_of_finiteDimensional_target hdim fun _ ↦ ?_
+  refine hasLusinN_of_finiteDimensional_target_imp_hasLusinN hdim fun _ ↦ ?_
   refine hasLusinN_def.mpr fun N hNs hN ↦ ?_
   refine TauCeti.measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof N)
     fun x hx ↦ ?_
@@ -351,6 +354,14 @@ theorem LocallyLipschitzOn.hasLusinN (hf : LocallyLipschitzOn s f)
   exact ⟨N ∩ v, Filter.inter_mem self_mem_nhdsWithin (nhdsWithin_mono x hNs hv),
     (hfv.mono inter_subset_right).addHaar_image_eq_zero μ ν hdim
       (measure_mono_null inter_subset_left hN)⟩
+
+/-- A map Lipschitz on `s` has Lusin's property (N) for additive Haar measures
+if the target has at least the finite rank of the finite-dimensional source. -/
+theorem LipschitzOnWith.hasLusinN {K : ℝ≥0} (hf : LipschitzOnWith K f s)
+    (hdim : finrank ℝ E ≤ finrank ℝ F := by rfl)
+    (μ : Measure E := by volume_tac) (ν : Measure F := by volume_tac)
+    [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] : HasLusinN f s μ ν :=
+  hf.locallyLipschitzOn.hasLusinN hdim μ ν
 
 end
 

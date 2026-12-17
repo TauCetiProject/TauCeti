@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.LusinN.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Topology.EMetricSpace.Lipschitz

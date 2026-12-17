@@ -16,8 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Measure.LocallyNull
-import TauCeti.MeasureTheory.Function.LusinN.Lipschitz
+import TauCeti.MeasureTheory.Measure.Haar.Differentiable
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -36,7 +35,8 @@ Fréchet derivative `fderiv ℝ f` as Jacobian and `μ` on `t` in place of `μ` 
 (`MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`). If moreover `f` is injective
 and its derivative is invertible on `s`, then almost-everywhere properties on `t` pull back along
 `f` to almost-everywhere properties on `s` (`MeasureTheory.ae_restrict_comp_of_differentiableOn`).
-They also pull back whenever `f` has a differentiable left inverse on `t`
+They also pull back when `s` is null-measurable, `f` maps `s` into an arbitrary set `t` and
+`f` has a differentiable left inverse on `t`
 (`MeasureTheory.ae_restrict_comp_of_leftInvOn`).
 Conversely, if `f` is `μ`-almost everywhere measurable and admits a differentiable left inverse `g`
 with `|det Dg| ≤ J` everywhere, then `μ.map f ≤ J • μ`
@@ -354,17 +354,16 @@ theorem ae_restrict_comp_of_differentiableOn {P : E → Prop} (hs : IsOpen s)
   simpa using hdet x hx
 
 /-- **Null sets pull back along a map with a differentiable left inverse.** If `f` maps a
-measurable set `s` into a measurable set `t`, and `g` is differentiable on `t` with `g (f x) = x`
+`μ`-null-measurable set `s` into `t`, and `g` is differentiable on `t` with `g (f x) = x`
 on `s`, then a property holding `μ`-almost everywhere on `t` holds at `f x` for `μ`-almost every
 `x ∈ s`: the exceptional points of `s` lie in the image under `g` of a null subset of `t`, and a
 differentiable map carries null sets to null sets. -/
-theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
+theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : NullMeasurableSet s μ)
+    (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
     (hinv : ∀ x ∈ s, g (f x) = x) (h : ∀ᵐ y ∂μ.restrict t, P y) :
-    ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  rw [ae_restrict_iff' ht] at h
-  rw [ae_restrict_iff' hs]
-  exact (hg.hasLusinN le_rfl μ μ).ae_comp_of_leftInvOn hmaps hinv h
+    ∀ᵐ x ∂μ.restrict s, P (f x) :=
+  (ae_restrict_iff'₀ hs).2 <|
+    (hg.hasLusinN le_rfl μ μ).ae_comp_of_leftInvOn hmaps hinv (ae_imp_of_ae_restrict h)
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 
