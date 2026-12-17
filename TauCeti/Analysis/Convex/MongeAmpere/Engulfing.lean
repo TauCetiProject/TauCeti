@@ -243,9 +243,8 @@ of ratio `1`, the form taken by `TauCeti.exists_add_smul_sub_mem_convexSection` 
 private lemma smul_restrict_image_homothety_one_le {Ω S : Set E} {ν : Measure E} {a : ℝ≥0∞} (w : E)
     (hSΩ : S ⊆ Ω) (hMA : a • μ.restrict Ω ≤ ν) :
     a • μ.restrict (AffineMap.homothety w ((1 : ℝ≥0) : ℝ) '' S) ≤ ν := by
-  rw [NNReal.coe_one, AffineMap.homothety_one, AffineMap.coe_id, image_id, ← Measure.restrict_smul,
-    ← Measure.restrict_restrict_of_subset hSΩ, Measure.restrict_smul]
-  exact Measure.restrict_le_self.trans hMA
+  simpa only [NNReal.coe_one, AffineMap.homothety_one, AffineMap.coe_id, image_id] using
+    Measure.smul_restrict_le_of_subset hSΩ hMA
 
 /-- The arithmetic of the chord step in the engulfing property: with `C = 2 ^ (n + 2) * C₁ + 1`,
 the step `2 λ / (C Λ)` makes `C₁ Λ (2 h) ^ n` times the step smaller than `λ h ^ n`. -/

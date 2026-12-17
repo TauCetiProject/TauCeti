@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.AffineNormalization
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Volume of sections of solutions of the Monge–Ampère equation
@@ -142,9 +143,13 @@ theorem smul_restrict_le_mongeAmpereMeasure_ite_convexSection_add_linearMap {Ω 
     (hMA : a • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤)) :
     a • μ.restrict (convexSection Ω u x ℓ h) ≤ mongeAmpereMeasure μ
       (fun y => if y ∈ convexSection Ω u x ℓ h then ((u y + L y + c : ℝ) : EReal) else ⊤) := by
-  rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu L c,
-    ← Measure.restrict_restrict_of_subset convexSection_subset, ← Measure.restrict_smul]
-  exact Measure.restrict_mono_measure hMA _
+  rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu L c]
+  have hS : IsOpen (convexSection Ω u x ℓ h) :=
+    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
+  have hSΩ : convexSection Ω u x ℓ h ⊆ Ω := convexSection_subset
+  simpa only [Measure.restrict_smul, Measure.restrict_restrict hS.measurableSet, inter_self] using
+    Measure.restrict_mono_measure (Measure.smul_restrict_le_of_subset hSΩ hMA)
+      (convexSection Ω u x ℓ h)
 
 variable [Nontrivial E]
 
@@ -484,7 +489,8 @@ theorem exists_mul_pow_mul_measure_sq_le_mul_ofReal_pow :
       mongeAmpereMeasure μ (fun x => if x ∈ G' then (v x : EReal) else ⊤) := by
     rw [mongeAmpereMeasure_ite_eq_restrict μ hG'o hG'c hG'G hv]
     calc (lam : ℝ≥0∞) • μ.restrict G' = ((lam : ℝ≥0∞) • μ.restrict G').restrict G' := by
-          rw [Measure.restrict_smul, Measure.restrict_restrict_of_subset subset_rfl]
+          simp only [Measure.restrict_smul,
+            Measure.restrict_restrict hG'o.measurableSet, inter_self]
       _ ≤ _ := Measure.restrict_mono_measure hMA _
   have key := hC G' v lam h hG'o (hGb.subset hG'G) (hv.subset hG'G hG'c)
     (hvc.mono (closure_mono hG'G)) hfr' (fun x hx => hlow x (hG'G hx)) hMA'

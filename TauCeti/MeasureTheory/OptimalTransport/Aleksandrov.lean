@@ -299,7 +299,8 @@ theorem exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap
   rw [← ENNReal.coe_div hm.ne'] at hhi
   -- The Monge–Ampère measure of `u` lives on `X`.
   have hMAX : (mongeAmpereMeasure ρ u).restrict X = mongeAmpereMeasure ρ u := by
-    rw [hMA, restrict_withDensity hX.measurableSet, Measure.restrict_restrict_of_subset subset_rfl]
+    simp only [hMA, restrict_withDensity hX.measurableSet,
+      Measure.restrict_restrict hX.measurableSet, inter_self]
   refine ⟨div_pos hlam hMpos, u, hconv, hlsc, hbot, hTu, hopt, hXD, hsubcl, hMAX ▸ hlo, hMAX ▸ hhi,
     fun Ω _ hΩo hΩc hΩX => ?_⟩
   obtain ⟨h1, h2⟩ := hΩ Ω hΩo hΩc hΩX

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Convex.Straszewicz
 import TauCeti.Analysis.Normed.Module.Convex
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Frontier
 
 /-!
@@ -263,9 +264,8 @@ private lemma false_of_forall_convexSection_subset {X : Set E} (hΩ : IsOpen Ω)
   have hHX : AffineMap.homothety z (τ : ℝ) '' S ⊆ X :=
     (AffineMap.image_homothety_subset_ball (hS.trans inter_subset_left) (hS hzS).1 hτδ).trans hzX
   have hlo' : (lam : ℝ≥0∞) • μ.restrict (AffineMap.homothety z (τ : ℝ) '' S) ≤
-      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) := by
-    rw [← Measure.restrict_restrict_of_subset hHX, ← Measure.restrict_smul]
-    exact Measure.restrict_le_self.trans hlo
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) :=
+    Measure.smul_restrict_le_of_subset hHX hlo
   -- The point `ξ + (2 η / a) (ξ - m)` lies on the hyperplane `e = e ξ + η`, outside `S`.
   have hout : ξ + (2 * η / a) • (ξ - m) ∉ S := fun h => by
     have h1 : e (ξ + (2 * η / a) • (ξ - m)) < e ξ + η := (hS h).2
@@ -402,8 +402,8 @@ private lemma exists_one_le_forall_mem_sphere (hu : ConvexOn ℝ univ u)
   have hρ0 : 0 < ρ := one_pos.trans_le hρ
   refine ⟨ρ, hρ, fun y hy hyc => ?_⟩
   have hy' := h1 (ξ + ρ⁻¹ • (y - ξ)) (by
-      rw [mem_sphere_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (by positivity),
-        ← dist_eq_norm, mem_sphere.1 hy, inv_mul_cancel₀ hρ0.ne'])
+      simp [mem_sphere_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg hρ0.le,
+        mem_sphere_iff_norm.1 hy, hρ0.ne'])
     ((hu.convex_contact hℓ).add_smul_sub_mem ⟨mem_univ ξ, hξ⟩ ⟨mem_univ y, hyc⟩
       ⟨by positivity, inv_le_one_of_one_le₀ hρ⟩).2
   simp only [map_add, map_smul, map_sub, smul_eq_mul] at hy'
@@ -482,9 +482,10 @@ private lemma exists_isBounded_contact_inter {X : Set E} (hX : IsOpen X) (hu : C
   have hn : 0 < ‖y - x‖ := norm_pos_iff.2 h0
   -- Test against `q₀ + (r₀ / (2 ‖y - x‖)) (y - x)`, a point of the ball.
   have h1 := hM y hy (q₀ + (r₀ / (2 * ‖y - x‖)) • (y - x)) (by
-    rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (by positivity),
-      div_mul_eq_mul_div, mul_div_mul_right _ _ hn.ne']
-    exact half_lt_self hr₀)
+    have hscale : r₀ / (2 * ‖y - x‖) * ‖y - x‖ = r₀ / 2 := by field_simp
+    have hnonneg : 0 ≤ r₀ / (2 * ‖y - x‖) := by positivity
+    simpa only [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hnonneg,
+      hscale] using half_lt_self hr₀)
   rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
     show r₀ / (2 * ‖y - x‖) * ‖y - x‖ ^ 2 = r₀ / 2 * ‖y - x‖ by field_simp] at h1
   rw [inner_sub_left, real_inner_comm, real_inner_comm (y - x) p] at hcap

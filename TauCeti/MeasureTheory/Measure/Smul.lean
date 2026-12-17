@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
 public import Mathlib.MeasureTheory.Measure.Trim
 
@@ -16,6 +17,8 @@ Restricting a measure to a sub-σ-algebra commutes with scalar multiplication.
 
 ## Main results
 
+* `MeasureTheory.Measure.smul_restrict_le_of_subset`: a scalar multiple of a restricted measure
+  stays below the same upper bound when the restriction set shrinks.
 * `MeasureTheory.Measure.pos_of_smul_le_smul`: if `a μ ≤ b μ` for a nonzero measure `μ`, with
   `a > 0`, then `b > 0`.
 * `MeasureTheory.Measure.trim_smul`: `(c • μ).trim hm = c • μ.trim hm`.
@@ -29,6 +32,12 @@ open scoped ENNReal
 namespace MeasureTheory
 
 namespace Measure
+
+/-- A bound on a scalar multiple of a restricted measure still holds on any smaller set. -/
+theorem smul_restrict_le_of_subset {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    {s t : Set α} {a : ℝ≥0∞} (hst : s ⊆ t) (h : a • μ.restrict t ≤ ν) :
+    a • μ.restrict s ≤ ν :=
+  (smul_le_smul_left a (μ.restrict_mono_set hst)).trans h
 
 /-- If `a μ ≤ b μ` for a nonzero measure `μ`, with `a > 0`, then `b > 0`. -/
 theorem pos_of_smul_le_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {a b : ℝ≥0∞}

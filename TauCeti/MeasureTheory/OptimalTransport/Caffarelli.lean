@@ -30,7 +30,8 @@ supporting `u` at a point of `X` touches it only there. The contact set is taken
 ## Main statements
 
 * `TauCeti.exists_ae_eq_gradient_and_subsingleton_of_isKantorovichOptimalTransportMap` — **strict
-  convexity of the Brenier potential** at the points of `X`.
+  convexity of the Brenier potential** at the points of `X`, with the Monge–Ampère bounds for
+  the same potential.
 
 ## Formalization provenance
 
@@ -100,8 +101,9 @@ bounded and convex, `0 < λ` and `0 < m`, with `λ ≤ f ≤ Λ` almost everywhe
 almost everywhere on `Y`, where `μ = (ρ.restrict X).withDensity f` is a probability measure. Any
 optimal quadratic transport map `T` from `μ` to `ν = (ρ.restrict Y).withDensity g` agrees
 `ρ.restrict X`-almost everywhere with the gradient of a convex `u : E → ℝ` that is strictly convex
-at every point of `X`: a plane supporting `u` at `x ∈ X` touches `u` only at `x`. The set `X` need
-not be convex, and the contact sets are not assumed to stay in `X`. -/
+at every point of `X`: a plane supporting `u` at `x ∈ X` touches `u` only at `x`. The same
+potential has Monge–Ampère measure at least `(λ / M) ρ` on `X`, with `λ / M > 0`, and at most
+`(Λ / m) ρ` on `E`. The contact property holds in all of `E` for any bounded open `X`. -/
 theorem exists_ae_eq_gradient_and_subsingleton_of_isKantorovichOptimalTransportMap
     {X Y : Set E} {f g : E → ℝ≥0∞} {T : E → E} {lam Lam m M : ℝ≥0}
     (hX : IsOpen X) (hXb : Bornology.IsBounded X)
@@ -116,12 +118,15 @@ theorem exists_ae_eq_gradient_and_subsingleton_of_isKantorovichOptimalTransportM
     (hT : IsKantorovichOptimalTransportMap (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
       ((ρ.restrict X).withDensity f) ((ρ.restrict Y).withDensity g) T) :
     ∃ u : E → ℝ, ConvexOn ℝ univ u ∧ (T =ᵐ[ρ.restrict X] ∇ u) ∧
+      0 < lam / M ∧
+      ((lam / M : ℝ≥0) : ℝ≥0∞) • ρ.restrict X ≤ mongeAmpereMeasure ρ (fun y => (u y : EReal)) ∧
+      mongeAmpereMeasure ρ (fun y => (u y : EReal)) ≤ ((Lam / m : ℝ≥0) : ℝ≥0∞) • ρ ∧
       ∀ x ∈ X, ∀ p : E, (∀ y, u x + ⟪y - x, p⟫ ≤ u y) →
         {y | u y = u x + ⟪y - x, p⟫}.Subsingleton := by
   obtain ⟨hpos, u, hu, hTu, hlo, hhi⟩ :=
     exists_convexOn_ae_eq_gradient_and_mongeAmpereMeasure_bounds hX hXb hY hYb hf hg hlam hm
       hflo hfhi hglo hghi hT
-  refine ⟨u, hu, hTu, fun x hx p hp y₁ hy₁ y₂ hy₂ => ?_⟩
+  refine ⟨u, hu, hTu, hpos, hlo, hhi, fun x hx p hp y₁ hy₁ y₂ hy₂ => ?_⟩
   rw [eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure ρ hX hpos hlo hhi hx hp hy₁,
     eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure ρ hX hpos hlo hhi hx hp hy₂]
 
