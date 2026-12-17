@@ -35,11 +35,15 @@ along the gluing of the kernels, with no sign
 (`TauCeti.Floer.PSSPlane.detLineEquivOfSurjective_preglueEndDetLineEquiv`).
 
 This file proves, in the namespace `TauCeti.Floer.PSSPlane`, that for regular pieces the glued
-orientation is well defined for long necks: for every bound `C₁` and every large `R`, the
-isomorphisms built from two right inverses of `D_{w_R}` of norm at most `C₁` differ by a positive
-factor (`eventually_forall_exists_pos_preglueEndDetLineEquiv_continuation_apply_eq_smul`). This is
-the statement for glued coefficient fields
-(`eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glued`),
+orientation is defined and well defined for long necks. For every bound `C₁` and every large `R`,
+the pregluing of `ker D_u × ker D_v` projected to `ker D_{w_R}` along a right inverse of norm at
+most `C₁` is a bijection, as `TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv` requires
+(`eventually_forall_projKerOfRightInverse_endPreglue_bijective_continuation`), and the
+isomorphisms built from two such right inverses differ by a positive factor
+(`eventually_forall_exists_pos_preglueEndDetLineEquiv_continuation_apply_eq_smul`). These are the
+statements for glued coefficient fields
+(`eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued`,
+`eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glued`),
 whose hypotheses the coefficient fields of `D_u`, of `D_v` read in the end lift and of `D_{w_R}`
 satisfy by `exists_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued`, here with no
 error term: below the height `R` the coefficient field of `D_{w_R}` is that of `D_u`, and beyond it,
@@ -50,6 +54,9 @@ orientation of pieces that are not regular, through finite-dimensional stabilize
 
 ## Main results
 
+* `eventually_forall_projKerOfRightInverse_endPreglue_bijective_continuation`, in the namespace
+  `TauCeti.Floer.PSSPlane`: for long necks the kernel along a PSS plane glued to a continuation
+  cylinder is glued from the kernels of the pieces.
 * `eventually_forall_exists_pos_preglueEndDetLineEquiv_continuation_apply_eq_smul`, in the
   namespace `TauCeti.Floer.PSSPlane`: for long necks the glued orientation along a PSS plane glued
   to a continuation cylinder does not depend on the right inverse.
@@ -96,7 +103,8 @@ along `w_R = preglueEnd x u v R`, the gluing isomorphisms `det D_u ⊗ det D_v �
 from `Q` and from `Q'` (`TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv`) differ by a positive
 factor, so they carry an orientation of `det D_u ⊗ det D_v` to the same orientation of
 `det D_{w_R}`. Here `h` and `h'` are the bijectivity of the kernel gluing maps along `Q` and `Q'`,
-which the isomorphisms take as hypotheses. -/
+which the isomorphisms take as hypotheses and which hold for every large `R`
+(`eventually_forall_projKerOfRightInverse_endPreglue_bijective_continuation`). -/
 theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_continuation_apply_eq_smul
     (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
@@ -166,6 +174,94 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_continuation_apply_e
   -- The coefficient field along `w_R` is glued from those along `u` and `v` with no error term,
   -- so within every `δ > 0`.
   refine eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glued ω
+    (Je := fun t _ ↦ Je t) (contDiff_uncurry_continuationHomotopy hGs hHs) (hJe.comp contDiff_fst)
+    hv hvB hM hMG hNG
+    (Ks' := fun R z y ↦ positive.continuationPerturbation G H (2 * R)
+      (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt' := fun R z y ↦ positive.continuationPerturbation G H (2 * R)
+      (Complex.equivRealProdCLM.symm z) y Complex.I)
+    (w := preglueEnd x u v) ⟨B, fun δ hδ ↦ hglued.mono fun R ⟨hM', hM'B, hcore, hend⟩ ↦
+      ⟨hM', hM'B, .of_forall fun z hz ↦ (norm_sub_eq_zero_iff.2 (hcore z hz)).le.trans hδ.le,
+        .of_forall fun ζ hζ ↦ (norm_sub_eq_zero_iff.2 (hend ζ hζ)).le.trans hδ.le⟩⟩ hQu hQv C₁
+
+/-- **The kernel along a PSS plane glued to a continuation cylinder is glued from the kernels of the
+pieces.** Under the hypotheses of
+`eventually_forall_exists_pos_preglueEndDetLineEquiv_continuation_apply_eq_smul`, for every bound
+`C₁`, every large gluing parameter `R` and every right inverse `Q` of norm at most `C₁` of the
+linearized operator `D_{w_R}` of the datum with the continuation neck at `2R` along
+`w_R = preglueEnd x u v R`, the map sending `(ξ₁, ξ₂) ∈ ker D_u × ker D_v` to `p - Q (D_{w_R} p)`,
+where `p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` is their pregluing at the end of the plane
+(`TauCeti.ConformalBandChart.endPreglue` along `TauCeti.Floer.PSSPlane.farEndTransfer`), is a
+bijection onto `ker D_{w_R}`. This is the bijectivity that
+`TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv` takes as a hypothesis. -/
+theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_continuation
+    (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
+    (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
+    (hJ : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJe : ContDiff ℝ 1 fun t ↦ (Je t).toLinearMap.toContinuousLinearMap) (hT₀ : 2 ≤ T₀)
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = fun _ ↦ Je ζ.2)
+    (hu : ContDiff ℝ 1 u)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (realChart positive.cylindricalEndLift ζ) = x ζ.2)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy G H) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u) ∞
+        (volume.restrict (univ : Set (ℝ × ℝ))))
+    {Qu : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQu : (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u).comp
+        Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
+    (hQv : (ω.floerSobolevOperator 2 (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy G H) v).comp Qv = ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (continuationHomotopy G H) v).ker]
+    (C₁ : ℝ) :
+    ∀ᶠ R in atTop,
+      ∀ (Q : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+          ConformalSobolev.H1 V univ cylindricalWeight)
+        (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator univ cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+            (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+            (Complex.equivRealProdCLM.symm z) y Complex.I)
+          (preglueEnd x u v R))),
+        ‖Q‖ ≤ C₁ →
+        Function.Bijective fun k : (ω.floerConformalSobolevOperator univ cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I)
+            u).ker ×
+            (ω.floerSobolevOperator 2 (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) (continuationHomotopy G H) v).ker ↦
+          (ω.floerConformalSobolevOperator univ cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+              (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+              (Complex.equivRealProdCLM.symm z) y Complex.I)
+            (preglueEnd x u v R)).projKerOfRightInverse Q hQ
+            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+              (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  obtain ⟨-, hMG, hNG, B, hglued⟩ :=
+    exists_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued ω hG hH hGs hHs hJ hJe
+      hT₀ hJeq hu hux hv hvp hvx hvB hM
+  -- The coefficient field along `w_R` is glued from those along `u` and `v` with no error term,
+  -- so within every `δ > 0`.
+  exact eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued ω
     (Je := fun t _ ↦ Je t) (contDiff_uncurry_continuationHomotopy hGs hHs) (hJe.comp contDiff_fst)
     hv hvB hM hMG hNG
     (Ks' := fun R z y ↦ positive.continuationPerturbation G H (2 * R)
