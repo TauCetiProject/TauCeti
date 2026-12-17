@@ -47,8 +47,8 @@ The rate may be zero, in which case the process vanishes almost surely at every 
 * `IsFilteredPoissonProcess.adapted_nat`, `measurable_eval_nat`, `hasLaw_eval_nat`,
   `hasLaw_sub_nat`: adaptedness and native `ℕ`-valued Poisson laws for counting processes whose
   real cast is a filtered Poisson process.
-* `IsFilteredPoissonProcess.indepFun_sub_sub`, `hasIndepIncrements`: increments over disjoint
-  intervals are independent.
+* `IsFilteredPoissonProcess.indepFun_sub_sub`, `hasIndepIncrements`, `hasIndepIncrements_nat`:
+  increments over disjoint intervals are independent.
 * `IsFilteredPoissonProcess.identDistrib`: the law of the whole process on the product
   σ-algebra is determined by the rate, whatever the filtration and the sample space.
 * `IsFilteredPoissonProcess.of_le`, `natural`, `ambientNullAugmentation`: the property passes to
@@ -240,6 +240,12 @@ theorem indepFun_sub_sub (h : IsFilteredPoissonProcess ℱ α N P) {s t u v : �
 theorem hasIndepIncrements (h : IsFilteredPoissonProcess ℱ α N P) : HasIndepIncrements N P :=
   have := h.isProbabilityMeasure
   h.adapted.hasIndepIncrements h.indep_sub
+
+/-- A natural-valued process whose real cast is a filtered Poisson process has independent
+increments. -/
+theorem hasIndepIncrements_nat {M : ℝ≥0 → Ω → ℕ}
+    (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P) : HasIndepIncrements M P :=
+  h.hasIndepIncrements.of_natCast
 
 /-- **The law of a Poisson process is determined by its rate.** Two Poisson processes of the same
 rate, relative to arbitrary filtrations and possibly on different sample spaces, have the same law

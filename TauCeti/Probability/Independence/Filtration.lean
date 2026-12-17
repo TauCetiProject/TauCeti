@@ -30,6 +30,10 @@ file derives the consequences that do not depend on the law of the increments.
   any earlier increment ending by time `u`.
 * `MeasureTheory.Adapted.hasIndepIncrements`: increments independent of the past are independent
   increments in the sense of `ProbabilityTheory.HasIndepIncrements`.
+* `MeasureTheory.Adapted.indep_comap_sub_sup` and
+  `MeasureTheory.Adapted.indep_comap_add_sub_add_sup`: enlarging the filtration by an independent
+  one keeps increments independent of the past, and sums of two processes adapted to independent
+  filtrations inherit that property relative to the join of the filtrations.
 * `MeasureTheory.Adapted.indep_comap_sub_Ici` and
   `MeasureTheory.Adapted.indep_comap_shift_sub`: increments independent of the past make the whole
   future increment process `(X t - X s)_{t ≥ s}`, and on a canonically ordered additive index type
@@ -73,6 +77,44 @@ theorem indep_comap_sub_of_indep_comap_sub [AddGroup E] [MeasurableSub₂ E]
   rw [← sub_add_sub_cancel (X t) (X u) (X s)]
   exact ((comap_measurable _).mono le_sup_right le_rfl).add
     ((comap_measurable _).mono le_sup_left le_rfl)
+
+/-- Every increment of an adapted process is measurable with respect to the join of the
+filtration over all times. -/
+theorem comap_sub_le_iSup [Sub E] [MeasurableSub₂ E] (hX : Adapted ℱ X) (s t : ι) :
+    .comap (X t - X s) inferInstance ≤ ⨆ i, ℱ i :=
+  (((hX t).mono (le_iSup ℱ t) le_rfl).sub ((hX s).mono (le_iSup ℱ s) le_rfl)).comap_le
+
+/-- An increment of an adapted process that is independent of the past `ℱ s` stays independent of
+the past when the filtration `ℱ` is enlarged by a filtration `𝒢` independent of it. -/
+theorem indep_comap_sub_sup [Sub E] [MeasurableSub₂ E] [IsZeroOrProbabilityMeasure μ]
+    {𝒢 : Filtration ι mΩ} (hX : Adapted ℱ X) (hind : Indep (⨆ i, ℱ i) (⨆ i, 𝒢 i) μ) {s t : ι}
+    (h : Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) :
+    Indep (.comap (X t - X s) inferInstance) ((ℱ ⊔ 𝒢) s) μ := by
+  have hblock := h.sup_sup (indep_bot_left (𝒢 s))
+    (indep_of_indep_of_le hind (sup_le (hX.comap_sub_le_iSup s t) (le_iSup ℱ s))
+      (sup_le bot_le (le_iSup 𝒢 s)))
+    (hX.measurable.sub hX.measurable).comap_le bot_le (ℱ.le s) (𝒢.le s)
+  rwa [sup_bot_eq] at hblock
+
+/-- If `X` is adapted to `ℱ` and `Y` to `𝒢`, the two filtrations are independent, and the
+increments of `X` and `Y` over `[s, t]` are independent of `ℱ s` and of `𝒢 s`, then the increment
+of `X + Y` over `[s, t]` is independent of `(ℱ ⊔ 𝒢) s`. -/
+theorem indep_comap_add_sub_add_sup [AddCommGroup E] [MeasurableSub₂ E]
+    [IsZeroOrProbabilityMeasure μ] {𝒢 : Filtration ι mΩ} {Y : ι → Ω → E} (hX : Adapted ℱ X)
+    (hY : Adapted 𝒢 Y) (hind : Indep (⨆ i, ℱ i) (⨆ i, 𝒢 i) μ) {s t : ι}
+    (h₁ : Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
+    (h₂ : Indep (.comap (Y t - Y s) inferInstance) (𝒢 s) μ) :
+    Indep (.comap ((X + Y) t - (X + Y) s) inferInstance) ((ℱ ⊔ 𝒢) s) μ := by
+  have : MeasurableAdd₂ E := TauCeti.measurableAdd₂_of_measurableSub₂
+  have hblock := h₁.sup_sup h₂
+    (indep_of_indep_of_le hind (sup_le (hX.comap_sub_le_iSup s t) (le_iSup ℱ s))
+      (sup_le (hY.comap_sub_le_iSup s t) (le_iSup 𝒢 s)))
+    (hX.measurable.sub hX.measurable).comap_le (hY.measurable.sub hY.measurable).comap_le
+    (ℱ.le s) (𝒢.le s)
+  refine indep_of_indep_of_le_left hblock (Measurable.comap_le ?_)
+  rw [Pi.add_apply, Pi.add_apply, add_sub_add_comm]
+  exact ((comap_measurable _).mono le_sup_left le_rfl).add
+    ((comap_measurable _).mono le_sup_right le_rfl)
 
 /-- Increments of an adapted process over `(s, t]` and `(u, v]` are independent whenever
 `s ≤ u`, `t ≤ u`, and `X v - X u` is independent of `ℱ u`. -/
