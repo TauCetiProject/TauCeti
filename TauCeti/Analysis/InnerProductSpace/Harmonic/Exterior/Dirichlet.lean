@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Geometry.Euclidean.Inversion.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Exterior.Uniqueness
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
-import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.Geometry.Euclidean.Inversion
@@ -25,11 +25,10 @@ to `0` at infinity (`TauCeti.IsExteriorDirichletSolution`).
 In dimension `n ≥ 3` and for `f` continuous on the sphere a solution exists: it is the Kelvin
 transform `‖x‖ ^ (2 - n) v(x / ‖x‖²)` of the solution `v` of the Dirichlet problem in the unit
 ball, which tends to `0` at infinity because `|v|` is bounded. In every dimension two solutions
-agree on `{‖x‖ ≥ 1}`: their difference vanishes on the sphere and tends to `0` at infinity, so the
-exterior comparison principle `TauCeti.le_mul_exp_of_sq_mul_le_laplacian` (at rate `0`) bounds it
-by `0` from both sides. The condition at infinity is needed: `0` and, for `n ≠ 2`,
-`1 - ‖x‖ ^ (2 - n)`, or, for `n = 2`, `log ‖x‖`, are harmonic on `{‖x‖ > 1}`, continuous up to the
-sphere and zero on it.
+agree on `{‖x‖ ≥ 1}`, by the uniqueness theorem for the complement of an arbitrary open set,
+`TauCeti.eqOn_compl_of_harmonicOnNhd_of_eqOn_frontier_of_tendsto`. The condition at infinity is
+needed: `0` and, for `n ≠ 2`, `1 - ‖x‖ ^ (2 - n)`, or, for `n = 2`, `log ‖x‖`, are harmonic on
+`{‖x‖ > 1}`, continuous up to the sphere and zero on it.
 
 ## Main results
 
@@ -70,20 +69,20 @@ theorem isExteriorDirichletSolution_iff {f u : E → ℝ} :
 `{‖x‖ ≥ 1}`. -/
 theorem IsExteriorDirichletSolution.eqOn {f u v : E → ℝ} (hu : IsExteriorDirichletSolution f u)
     (hv : IsExteriorDirichletSolution f v) : EqOn u v {x | 1 ≤ ‖x‖} := by
-  -- the exterior comparison principle at rate `0` bounds a difference of two solutions by `0`
-  have key {u v : E → ℝ} (hu : IsExteriorDirichletSolution f u)
-      (hv : IsExteriorDirichletSolution f v) {x : E} (hx : 1 ≤ ‖x‖) : u x - v x ≤ 0 := by
-    obtain ⟨huh, huc, huf, hut⟩ := isExteriorDirichletSolution_iff.1 hu
-    obtain ⟨hvh, hvc, hvf, hvt⟩ := isExteriorDirichletSolution_iff.1 hv
-    have hh : HarmonicOnNhd (u - v) {x | 1 < ‖x‖} := huh.sub hvh
-    simpa using le_mul_exp_of_sq_mul_le_laplacian (u := u - v) (R := 1) (c := 0) (M := 0)
-      one_pos le_rfl le_rfl (huc.sub hvc) (fun y hy ↦ (hh y hy).1)
-      (fun y hy ↦ by simp [(hh y hy).2.self_of_nhds])
-      (fun y hy ↦ by simp [huf (mem_sphere_zero_iff_norm.2 hy),
-        hvf (mem_sphere_zero_iff_norm.2 hy)])
-      (by simpa [Pi.sub_def] using hut.sub hvt) hx
-  intro x hx
-  linarith [key hu hv hx, key hv hu hx]
+  rcases subsingleton_or_nontrivial E with _ | _
+  · intro x hx
+    simp [Subsingleton.elim x 0, not_le.2 (one_pos : (0 : ℝ) < 1)] at hx
+  obtain ⟨huh, huc, huf, hut⟩ := isExteriorDirichletSolution_iff.1 hu
+  obtain ⟨hvh, hvc, hvf, hvt⟩ := isExteriorDirichletSolution_iff.1 hv
+  have hc : (ball (0 : E) 1)ᶜ = {x | 1 ≤ ‖x‖} := by ext x; simp
+  have hcl : (closure (ball (0 : E) 1))ᶜ = {x | 1 < ‖x‖} := by
+    rw [closure_ball 0 one_ne_zero]; ext x; simp
+  rw [← hc] at huc hvc ⊢
+  rw [← hcl] at huh hvh
+  refine eqOn_compl_of_harmonicOnNhd_of_eqOn_frontier_of_tendsto isOpen_ball huc hvc huh hvh ?_
+    (hut.mono_left inf_le_left) (hvt.mono_left inf_le_left)
+  rw [frontier_ball 0 one_ne_zero]
+  exact huf.trans hvf.symm
 
 /-- **Existence for the exterior Dirichlet problem.** In dimension at least three, for data `f`
 continuous on the unit sphere, the exterior Dirichlet problem with data `f` has a solution. -/
