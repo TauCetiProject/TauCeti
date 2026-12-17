@@ -270,6 +270,14 @@ theorem splitQuadraticFlow_splitExitTime_splitQuadraticFlow (hε : ε ≠ 0)
       splitQuadraticFlow (splitExitTime ε z) z := by
   rw [splitExitTime_splitQuadraticFlow hε hz, ← Flow.map_add, sub_add_cancel]
 
+/-- The entrance point into the box of radius `ε` is the same for all points of an orbit of the
+split flow. -/
+theorem splitQuadraticFlow_splitEntryTime_splitQuadraticFlow (hε : ε ≠ 0)
+    (hz : z.fst ≠ 0) (t : ℝ) :
+    splitQuadraticFlow (splitEntryTime ε (splitQuadraticFlow t z)) (splitQuadraticFlow t z) =
+      splitQuadraticFlow (splitEntryTime ε z) z := by
+  rw [splitEntryTime_splitQuadraticFlow hε hz, ← Flow.map_add, sub_add_cancel]
+
 /-- The point of the orbit of `z` at its entry time, in coordinates. -/
 theorem splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :
     splitQuadraticFlow (splitEntryTime ε z) z =
@@ -367,12 +375,12 @@ def splitPassage (ε : ℝ) :
   left_inv' := by
     rintro z hz
     obtain ⟨hε, hx0⟩ := pos_and_fst_ne_zero_of_entrance hz
-    rw [splitEntryTime_splitQuadraticFlow hε.ne' hx0, ← Flow.map_add, sub_add_cancel,
+    rw [splitQuadraticFlow_splitEntryTime_splitQuadraticFlow hε.ne' hx0,
       splitEntryTime_eq_zero hz.1, Flow.map_zero_apply]
   right_inv' := by
     rintro z hz
     obtain ⟨hε, hy0⟩ := pos_and_snd_ne_zero_of_exit hz
-    rw [splitExitTime_splitQuadraticFlow hε.ne' hy0, ← Flow.map_add, sub_add_cancel,
+    rw [splitQuadraticFlow_splitExitTime_splitQuadraticFlow hε.ne' hy0,
       splitExitTime_eq_zero hz.1, Flow.map_zero_apply]
   continuousOn_toFun := by
     refine splitQuadraticFlow.cont'.comp_continuousOn (ContinuousOn.prodMk ?_ continuousOn_id)

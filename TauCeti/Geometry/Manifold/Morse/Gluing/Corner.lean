@@ -74,6 +74,10 @@ the corner chart requires.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `secondBoxEntry`: the entrance point into the second box of the orbit of a point of the first box.
+* `continuousAt_secondBoxEntry`, `eventually_exists_flow_eq_secondBoxEntry`: it is continuous, and
+  the flow carries the point of the first box to it.
+* `IsMorseSmale.exists_entranceGraph`: the entrance trace of an unstable manifold in the first box
+  is a Lipschitz graph.
 * `exists_mem_nhds_injOn_secondBoxEntry`: near the broken exit point, the entrance into the second
   box determines a point of the exit face of the first box.
 * `IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`: the corner chart of
@@ -441,10 +445,28 @@ theorem secondBoxEntry_def {q₁ q₂ : M} (φ₁ : MorseChart E f q₁) (φ₂ 
       (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T (φ₁.ofEuclideanSplitCoord a))))) :=
   (rfl)
 
+/-- The entrance into the second box is continuous at a point `a` of the Euclidean box of radius
+`ε` of the first chart which the flow at time `T` carries into the second chart, off its stable
+plane. -/
+theorem continuousAt_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
+    (φ₂ : MorseChart E f q₂) {ε δ : ℝ} (hδ : 0 < δ)
+    (hε : ∀ z, ‖z‖ ≤ ε → φ₁.coord.symm z ∈ φ₁.toChart.target) (T : ℝ)
+    {a : WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
+      EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})} (h₁ : ‖a.fst‖ ≤ ε) (h₂ : ‖a.snd‖ ≤ ε)
+    (hs : hX.flow T (φ₁.ofEuclideanSplitCoord a) ∈ φ₂.toChart.source)
+    (hu : (φ₂.splitCoord (φ₂.coord (φ₂.toChart
+      (hX.flow T (φ₁.ofEuclideanSplitCoord a))))).fst ≠ 0) :
+    ContinuousAt (hX.secondBoxEntry φ₁ φ₂ δ T) a := by
+  simp only [funext (hX.secondBoxEntry_def φ₁ φ₂ δ T)]
+  exact (φ₂.continuousAt_splitQuadraticFlow_splitEntryTime hδ hs hu).comp
+    (f := fun a ↦ hX.flow T (φ₁.ofEuclideanSplitCoord a))
+    ((hX.contMDiff_flow_apply T).continuous.continuousAt.comp
+      (φ₁.continuousAt_ofEuclideanSplitCoord hε h₁ h₂))
+
 /-- Near the broken exit point `y₂` of the first box, the point of `M` with Euclidean split
 coordinates `a` reaches the point of the second box with split coordinates
 `hX.secondBoxEntry φ₁ φ₂ δ T a` at a time `T + τ` with `τ` small. -/
-private theorem eventually_exists_flow_eq_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
+theorem eventually_exists_flow_eq_secondBoxEntry {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
     (φ₂ : MorseChart E f q₂)
     (hφ₂ : ∀ y ∈ φ₂.toChart.source, φ₂.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ₂.toChart y (X y)) =
       fun i ↦ -(φ₂.weight i * φ₂.coord (φ₂.toChart y) i))
@@ -549,7 +571,8 @@ Read with Euclidean norms on the two factors of the split coordinates, the entra
 box of radius `ε` of the model orbits of the points of `W^u(p) ∩ {f = f y₁}` near `y₁` form, near
 the broken entrance point, a Lipschitz graph `y ↦ (g y, y)` in the entrance face: every point of the
 graph is one of these entrance points, and those of the points close to `y₁` lie on the graph. -/
-private theorem exists_entranceGraph (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ : M}
+theorem IsMorseSmale.exists_entranceGraph (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    {p q₁ : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₁ + 1)
     (φ₁ : MorseChart E f q₁) {ε : ℝ} (hε : 0 < ε) {y₁ : M}
     (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁) (hy₁φ : y₁ ∈ φ₁.toChart.source)
@@ -793,7 +816,7 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
   -- The inputs of the model gluing: the entrance trace of `W^u(p)`, the exit directions from the
   -- first box, the injectivity of the reading in the second box, and the exit trace of `W^s(q₃)`.
   obtain ⟨s₀, hs₀, K, g, hg, hg₀, hgpts, hgraph⟩ :=
-    exists_entranceGraph h hf hpq₁ φ₁ hε hy₁ hy₁φ hloc₁ hy₁ε hU
+    h.exists_entranceGraph hf hpq₁ φ₁ hε hy₁ hy₁φ hloc₁ hy₁ε hU
   obtain ⟨F, σ, σ', hσ, hσ0, hσε, hinv, hcov⟩ :=
     exists_exitDirection h hf hq₁q₂ φ₁ φ₂ hφ₁ hε hε₂ hy₂ hy₂φ hloc₂ hy₂ε hT hy₃φ hloc₃
   obtain ⟨A, hA, hΨA⟩ := exists_mem_nhds_injOn_secondBoxEntry (hX := hX) φ₁ φ₂ hφ₁ hφ₂ hε hδ

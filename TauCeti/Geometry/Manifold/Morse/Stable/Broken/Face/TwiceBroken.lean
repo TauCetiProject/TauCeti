@@ -642,9 +642,12 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
   have hwN := hON w.property
   obtain ⟨-, h₁, h₂⟩ := hΞV _ (hmaps hwN)
   rw [Function.comp_apply, h₁, h₂]
-  exact mem_boundary_iff_corner hf hdense hxz₁' hz₂y' hs₁ hs₂ hf₂.1
-    ((hkind w (hNO hwN).1).imp And.left (Or.rec (fun h' ↦ Or.inl ⟨h'.1, h'.2.2.1⟩)
-      (Or.rec (fun h' ↦ Or.inr ⟨h'.1, h'.2.1⟩) fun h' ↦ Or.inl ⟨h'.1, h'.2.2.1.1⟩)))
+  refine mem_boundary_iff_corner hf hdense hxz₁' hz₂y' hs₁ hs₂ hf₂.1 ?_
+  -- Each kind of trajectory near the corner is unbroken, or broken at `z₁` or at `z₂`.
+  rcases hkind w (hNO hwN).1 with ⟨hwb, -⟩ | ⟨hwb, -, hm₂, -⟩ | ⟨hwb, hm₁, -⟩ |
+      ⟨hwb, -, ⟨hm₂, -⟩, -⟩
+  exacts [Or.inl hwb, Or.inr (Or.inl ⟨hwb, hm₂⟩), Or.inr (Or.inr ⟨hwb, hm₁⟩),
+    Or.inr (Or.inl ⟨hwb, hm₂⟩)]
 
 /-! ### The collar of the boundary -/
 

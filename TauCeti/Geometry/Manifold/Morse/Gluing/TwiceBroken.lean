@@ -196,6 +196,26 @@ private noncomputable def boxExit {q : M} (φ : MorseChart E f q) (δ : ℝ) (m 
   splitQuadraticFlow (splitExitTime δ (φ.splitCoord (φ.coord (φ.toChart m))))
     (φ.splitCoord (φ.coord (φ.toChart m)))
 
+/-- The readings of a triple `m` of points are defined and continuous at `m`: its first point lies
+in the first chart, with continuous entrance point into the first box; its second point lies in the
+first chart, with continuous exit point from the first box, in `A` and with expanding coordinate of
+norm `ε`, whose entrance point into the second box is continuous; and its third point lies in the
+second chart, with continuous exit point from the second box. -/
+private structure ReadingsContinuousAt (hX : IsAdaptedPseudoGradient f X) {q₁ q₂ : M}
+    (φ₁ : MorseChart E f q₁) (φ₂ : MorseChart E f q₂) (ε δ T : ℝ)
+    (A : Set (WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
+      EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}))) (m : M × M × M) : Prop where
+  source₁ : m.1 ∈ φ₁.toChart.source
+  continuousAt_entry : ContinuousAt (fun m : M × M × M ↦ euclideanEntry φ₁ ε m.1) m
+  source₂ : m.2.1 ∈ φ₁.toChart.source
+  exit_mem : euclideanExit φ₁ ε m.2.1 ∈ A
+  norm_exit : ‖(euclideanExit φ₁ ε m.2.1).snd‖ = ε
+  continuousAt_exit : ContinuousAt (fun m : M × M × M ↦ euclideanExit φ₁ ε m.2.1) m
+  continuousAt_secondBoxEntry : ContinuousAt (fun m : M × M × M ↦
+    hX.secondBoxEntry φ₁ φ₂ δ T (euclideanExit φ₁ ε m.2.1)) m
+  source₄ : m.2.2 ∈ φ₂.toChart.source
+  continuousAt_boxExit : ContinuousAt (fun m : M × M × M ↦ boxExit φ₂ δ m.2.2) m
+
 /-- The two Morse boxes at a trajectory from `p` to `q₃` broken at `q₁` and `q₂`: it enters the
 first box, Euclidean of radius `ε`, at `y₁` and leaves it at `y₂`; the flow at time `T` carries `y₂`
 to the entrance into the second box, of radius `δ` for the sup norms, which it leaves at `y₄`. -/
@@ -380,10 +400,15 @@ private theorem eventually_continuousAt_flow_ofEuclideanSplitCoord :
 private theorem eventually_continuousAt_secondBoxEntry :
     ∀ᶠ a in 𝓝 (φ₁.euclideanSplitCoord y₂),
       ContinuousAt (hX.secondBoxEntry φ₁ φ₂ δ T) a := by
-  filter_upwards [B.eventually_continuousAt_flow_ofEuclideanSplitCoord] with a ⟨h₁, h₂, h₃⟩
-  simp only [funext (hX.secondBoxEntry_def φ₁ φ₂ δ T)]
-  exact (φ₂.continuousAt_splitQuadraticFlow_splitEntryTime B.δ_pos h₂ h₃).comp
-    (f := fun a ↦ hX.flow T (φ₁.ofEuclideanSplitCoord a)) h₁
+  have h₁ : ‖(φ₁.euclideanSplitCoord y₂).fst‖ < 2 * ε := by
+    rw [B.fst_euclideanSplitCoord₂, norm_zero]
+    linarith [B.ε_pos]
+  have h₂ : ‖(φ₁.euclideanSplitCoord y₂).snd‖ < 2 * ε := by linarith [B.norm₂, B.ε_pos]
+  filter_upwards [B.eventually_continuousAt_flow_ofEuclideanSplitCoord,
+    (WithLp.continuous_fst 2 _ _).norm.continuousAt.eventually (gt_mem_nhds h₁),
+    (WithLp.continuous_snd 2 _ _).norm.continuousAt.eventually (gt_mem_nhds h₂)]
+    with a ⟨_, hs, hu⟩ ha₁ ha₂
+  exact hX.continuousAt_secondBoxEntry φ₁ φ₂ B.δ_pos B.box₁ T ha₁.le ha₂.le hs hu
 
 /-- The exit point from the second box is continuous near `y₄`. -/
 private theorem eventually_continuousAt_boxExit :
@@ -647,14 +672,7 @@ points lie in the two charts. -/
 private theorem eventually_continuousAt_readings
     {A : Set (WithLp 2 (EuclideanSpace ℝ {i // φ₁.weight i = 1} ×
       EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}))} (hA : A ∈ 𝓝 (φ₁.euclideanSplitCoord y₂)) :
-    ∀ᶠ m : M × M × M in 𝓝 (y₁, y₂, y₄),
-      (m.1 ∈ φ₁.toChart.source ∧ ContinuousAt (fun m : M × M × M ↦ euclideanEntry φ₁ ε m.1) m) ∧
-      (m.2.1 ∈ φ₁.toChart.source ∧ euclideanExit φ₁ ε m.2.1 ∈ A ∧
-        ‖(euclideanExit φ₁ ε m.2.1).snd‖ = ε ∧
-        ContinuousAt (fun m : M × M × M ↦ euclideanExit φ₁ ε m.2.1) m ∧
-        ContinuousAt (fun m : M × M × M ↦
-          hX.secondBoxEntry φ₁ φ₂ δ T (euclideanExit φ₁ ε m.2.1)) m) ∧
-      m.2.2 ∈ φ₂.toChart.source ∧ ContinuousAt (fun m : M × M × M ↦ boxExit φ₂ δ m.2.2) m := by
+    ∀ᶠ m : M × M × M in 𝓝 (y₁, y₂, y₄), ReadingsContinuousAt hX φ₁ φ₂ ε δ T A m := by
   have h₁ : ∀ᶠ w in 𝓝 y₁, w ∈ φ₁.toChart.source ∧ ContinuousAt (euclideanEntry φ₁ ε) w :=
     (φ₁.toChart.open_source.eventually_mem B.source₁).and B.eventually_continuousAt_euclideanEntry
   have h₄ : ∀ᶠ w in 𝓝 y₄, w ∈ φ₂.toChart.source ∧ ContinuousAt (boxExit φ₂ δ) w :=
@@ -676,9 +694,18 @@ private theorem eventually_continuousAt_readings
     Continuous.continuousAt (by fun_prop)
   have hc₂₁ : ContinuousAt (fun m : M × M × M ↦ euclideanExit φ₁ ε m.2.1) (m₁, m₂, m₄) :=
     ContinuousAt.comp (g := euclideanExit φ₁ ε) hc₂ hp₂
-  exact ⟨⟨hm₁, ContinuousAt.comp (g := euclideanEntry φ₁ ε) hc₁ continuousAt_fst⟩,
-    ⟨hm₂, hmA, hn, hc₂₁, ContinuousAt.comp (g := hX.secondBoxEntry φ₁ φ₂ δ T) hc₂' hc₂₁⟩, hm₄,
-    ContinuousAt.comp (g := boxExit φ₂ δ) hc₄ (Continuous.continuousAt (by fun_prop))⟩
+  exact
+    { source₁ := hm₁
+      continuousAt_entry := ContinuousAt.comp (g := euclideanEntry φ₁ ε) hc₁ continuousAt_fst
+      source₂ := hm₂
+      exit_mem := hmA
+      norm_exit := hn
+      continuousAt_exit := hc₂₁
+      continuousAt_secondBoxEntry :=
+        ContinuousAt.comp (g := hX.secondBoxEntry φ₁ φ₂ δ T) hc₂' hc₂₁
+      source₄ := hm₄
+      continuousAt_boxExit :=
+        ContinuousAt.comp (g := boxExit φ₂ δ) hc₄ (Continuous.continuousAt (by fun_prop)) }
 
 /-- **The relations in the limit.** Let `g` be the graph of the entrance trace of `W^u(p)` in the
 first box near `y₁`. On the closure of the level triples near `(y₁, y₂, y₄)`, the three points are
@@ -700,15 +727,17 @@ private theorem forall_mem_closure_insert_levelTriples (hf : Continuous f) {s₀
   have hsmall : ∀ᶠ m : M × M × M in 𝓝 (y₁, y₂, y₄), ‖(euclideanEntry φ₁ ε m.1).snd‖ < s₀ := by
     have h : ContinuousAt (fun m : M × M × M ↦ ‖(euclideanEntry φ₁ ε m.1).snd‖) (y₁, y₂, y₄) :=
       (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
-        (B.eventually_continuousAt_readings univ_mem).self_of_nhds.1.2
+        (B.eventually_continuousAt_readings univ_mem).self_of_nhds.continuousAt_entry
     exact h.eventually (gt_mem_nhds (by beta_reduce; rwa [hb₀, norm_zero]))
   obtain ⟨W, hW, hWo, hyW⟩ := mem_nhds_iff.1 (inter_mem (inter_mem
     (B.eventually_continuousAt_readings univ_mem) B.eventually_relations_fst)
     (inter_mem hsmall (continuousAt_fst.eventually hgr)))
+  obtain ⟨hWR, hWrel⟩ := subset_inter_iff.1 (subset_inter_iff.1 hW).1
+  obtain ⟨hWs, hWg⟩ := subset_inter_iff.1 (subset_inter_iff.1 hW).2
   have hb : ContinuousOn (fun m : M × M × M ↦ euclideanEntry φ₁ ε m.1) W :=
-    continuousOn_of_forall_continuousAt fun m hm ↦ (hW hm).1.1.1.2
+    continuousOn_of_forall_continuousAt fun m hm ↦ (hWR hm).continuousAt_entry
   have ha : ContinuousOn (fun m : M × M × M ↦ euclideanExit φ₁ ε m.2.1) W :=
-    continuousOn_of_forall_continuousAt fun m hm ↦ (hW hm).1.1.2.1.2.2.2.1
+    continuousOn_of_forall_continuousAt fun m hm ↦ (hWR hm).continuousAt_exit
   have hb₂ := (WithLp.continuous_snd 2 _ _).comp_continuousOn hb
   -- The relations hold at the broken trajectory and at the points of the trajectories near it.
   have hsnd := Set.EqOn.closure_inter_of_isOpen
@@ -716,16 +745,18 @@ private theorem forall_mem_closure_insert_levelTriples (hf : Continuous f) {s₀
       rintro m ⟨rfl | hm, hmW⟩
       · simp [hb₀, B.euclideanExit₂, B.fst_euclideanSplitCoord₂,
           -MorseChart.fst_euclideanSplitCoord]
-      · exact ((hW hmW).1.2 hm).2.2) hWo (hb₂.mono inter_subset_right)
+      · obtain ⟨-, -, hrel⟩ := hWrel hmW hm
+        exact hrel) hWo (hb₂.mono inter_subset_right)
     ((((WithLp.continuous_fst 2 _ _).comp_continuousOn ha).norm.div_const ε).smul
       ((WithLp.continuous_snd 2 _ _).comp_continuousOn ha) |>.mono inter_subset_right)
   have hfst := Set.EqOn.closure_inter_of_isOpen
     (G := insert (y₁, y₂, y₄) (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄))) (by
       rintro m ⟨rfl | hm, hmW⟩
       · simp only [Function.comp_apply, B.euclideanEntry₁, B.snd_euclideanSplitCoord₁, hg₀]
-      · exact (hW hmW).2.2 hm.1.1 hm.2.2.2.1) hWo
+      · obtain ⟨⟨hmp, -⟩, -, -, hm₁, -⟩ := hm
+        exact hWg hmW hmp hm₁) hWo
     (((WithLp.continuous_fst 2 _ _).comp_continuousOn hb).mono inter_subset_right)
-    ((hg.comp hb₂ fun m hm ↦ mem_closedBall_zero_iff.2 (hW hm).2.1.le).mono inter_subset_right)
+    ((hg.comp hb₂ fun m hm ↦ mem_closedBall_zero_iff.2 (hWs hm).le).mono inter_subset_right)
   have hlev : closure (insert (y₁, y₂, y₄) (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄))) ⊆
       {m | f m.1 = f y₁ ∧ f m.2.1 = f y₂ ∧ f m.2.2 = f y₄} :=
     closure_minimal (insert_subset ⟨rfl, rfl, rfl⟩ fun m hm ↦ hm.2.2.2)
@@ -741,44 +772,40 @@ the pair of the entrance point into the second box, of the exit point of the sec
 first box, and of the exit point of the third one from the second box. On a compact neighbourhood of
 `(y₁, y₂, y₄)` it is continuous, and injective on the closure of the level triples. -/
 private theorem exists_compact_injOn_reading (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    {n : ℕ} (hpq₁ : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₁ + 1)
-    (hq₁q₂ : manifoldMorseIndex 𝓘(ℝ, E) f q₁ = manifoldMorseIndex 𝓘(ℝ, E) f q₂ + 1)
-    (hq₂q₃ : manifoldMorseIndex 𝓘(ℝ, E) f q₂ = manifoldMorseIndex 𝓘(ℝ, E) f q₃ + n + 1) :
+    (hpq₁ : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₁ + 1) :
     ∃ K ∈ 𝓝 (y₁, y₂, y₄), IsCompact K ∧
       ContinuousOn (fun m : M × M × M ↦ (hX.secondBoxEntry φ₁ φ₂ δ T (euclideanExit φ₁ ε m.2.1),
         boxExit φ₂ δ m.2.2)) K ∧
       InjOn (fun m : M × M × M ↦ (hX.secondBoxEntry φ₁ φ₂ δ T (euclideanExit φ₁ ε m.2.1),
         boxExit φ₂ δ m.2.2))
         (closure (insert (y₁, y₂, y₄) (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄))) ∩ K) := by
-  -- The two-box model gives the entrance trace `g` of `W^u(p)`.
-  obtain ⟨-, -, s₀, -, -, hs₀, g, -, -, hg₀, -, -, -, hg, hgr, -⟩ :=
-    h.exists_homeomorph_closure_biUnion_splitGluingPairs_corner hf hpq₁ hq₁q₂ hq₂q₃ φ₁ φ₂ B.linear₁
-      B.linear₂ B.ε_pos B.δ_pos B.box₁ B.box₂ B.mem₁ B.source₁ (B.local₁.mono fun _ ↦ Iff.mp)
-      B.norm₁ B.mem₂ B.source₂ (B.local₂.mono fun _ ↦ Iff.mp) B.norm₂ rfl B.source₃
-      (B.local₃.mono fun _ ↦ Iff.mp) B.norm₃ B.mem₄ B.source₄ (B.local₄.mono fun _ ↦ Iff.mp)
-      B.norm₄ univ_mem univ_mem univ_mem
+  -- The entrance trace `g` of `W^u(p)` in the first box.
+  obtain ⟨s₀, hs₀, _, g, hg, hg₀, -, hgr⟩ := h.exists_entranceGraph hf hpq₁ φ₁ B.ε_pos B.mem₁
+    B.source₁ (B.local₁.mono fun _ ↦ Iff.mp) B.norm₁ univ_mem
   obtain ⟨A, hA, hAinj⟩ := exists_mem_nhds_injOn_secondBoxEntry (hX := hX) φ₁ φ₂ B.linear₁
     B.linear₂ B.ε_pos B.δ_pos B.box₁ B.box₂ B.source₂ B.fst₂ rfl B.source₃ B.snd₃ B.norm₃
   obtain ⟨K, hK, hKW, hKc⟩ := local_compact_nhds (inter_mem (B.eventually_continuousAt_readings hA)
-    (B.forall_mem_closure_insert_levelTriples hf.contMDiff.continuous hs₀ hg hg₀ hgr))
+    (B.forall_mem_closure_insert_levelTriples hf.contMDiff.continuous hs₀ hg.continuousOn hg₀
+      hgr))
+  obtain ⟨hKR, hKrel⟩ := subset_inter_iff.1 hKW
   refine ⟨K, hK, hKc, continuousOn_of_forall_continuousAt fun m hm ↦
-    (hKW hm).1.2.1.2.2.2.2.prodMk (hKW hm).1.2.2.2, ?_⟩
+    (hKR hm).continuousAt_secondBoxEntry.prodMk (hKR hm).continuousAt_boxExit, ?_⟩
   rintro m ⟨hm, hmK⟩ m' ⟨hm', hm'K⟩ heq
-  obtain ⟨⟨⟨hs₁, -⟩, ⟨hs₂, haA, han, -⟩, hs₄, -⟩, hrel⟩ := hKW hmK
-  obtain ⟨⟨⟨hs₁', -⟩, ⟨hs₂', haA', han', -⟩, hs₄', -⟩, hrel'⟩ := hKW hm'K
-  obtain ⟨hf₁, hf₂, hf₄, hsnd, hfst⟩ := hrel hm
-  obtain ⟨hf₁', hf₂', hf₄', hsnd', hfst'⟩ := hrel' hm'
+  have hR := hKR hmK
+  have hR' := hKR hm'K
+  obtain ⟨hf₁, hf₂, hf₄, hsnd, hfst⟩ := hKrel hmK hm
+  obtain ⟨hf₁', hf₂', hf₄', hsnd', hfst'⟩ := hKrel hm'K hm'
   obtain ⟨hentry, hexit⟩ := Prod.mk.inj heq
   have ha : euclideanExit φ₁ ε m.2.1 = euclideanExit φ₁ ε m'.2.1 :=
-    hAinj ⟨haA, han⟩ ⟨haA', han'⟩ hentry
+    hAinj ⟨hR.exit_mem, hR.norm_exit⟩ ⟨hR'.exit_mem, hR'.norm_exit⟩ hentry
   have hb₂ : (euclideanEntry φ₁ ε m.1).snd = (euclideanEntry φ₁ ε m'.1).snd := by
     rw [hsnd, hsnd', ha]
   have hb : euclideanEntry φ₁ ε m.1 = euclideanEntry φ₁ ε m'.1 :=
     WithLp.ofLp_injective 2 (Prod.ext (hfst.trans ((congrArg g hb₂).trans hfst'.symm)) hb₂)
-  exact Prod.ext (φ₁.eq_of_splitQuadraticFlow_euclideanSplitCoord_eq hs₁ hs₁' (hf₁.trans hf₁'.symm)
-    hb) (Prod.ext (φ₁.eq_of_splitQuadraticFlow_euclideanSplitCoord_eq hs₂ hs₂'
-      (hf₂.trans hf₂'.symm) ha) (φ₂.eq_of_splitQuadraticFlow_eq hs₄ hs₄' (hf₄.trans hf₄'.symm)
-        hexit))
+  exact Prod.ext (φ₁.eq_of_splitQuadraticFlow_euclideanSplitCoord_eq hR.source₁ hR'.source₁
+    (hf₁.trans hf₁'.symm) hb) (Prod.ext (φ₁.eq_of_splitQuadraticFlow_euclideanSplitCoord_eq
+      hR.source₂ hR'.source₂ (hf₂.trans hf₂'.symm) ha)
+      (φ₂.eq_of_splitQuadraticFlow_eq hR.source₄ hR'.source₄ (hf₄.trans hf₄'.symm) hexit))
 
 /-- **The two faces.** Near `y₂`, the exit point `a` from the first box has `a.fst = 0` exactly on
 `W^u(q₁)`, and the entrance point of `a` into the second box has expanding coordinate `0` exactly on
@@ -866,7 +893,7 @@ private theorem eventually_reading_mem_splitGluingPairs {n : ℕ} {r₀ ρ : ℝ
   have hc : Tendsto (fun m : M × M × M ↦ ((‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε,
       (euclideanExit φ₁ ε m.2.1).snd), m.2.2)) (𝓝 (y₁, y₂, y₄))
       (𝓝 ((0, (φ₁.euclideanSplitCoord y₂).snd), y₄)) := by
-    have ha := hR.self_of_nhds.2.1.2.2.2.1
+    have ha := hR.self_of_nhds.continuousAt_exit
     have h : ContinuousAt (fun m : M × M × M ↦ ((‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε,
         (euclideanExit φ₁ ε m.2.1).snd), m.2.2)) (y₁, y₂, y₄) :=
       ((((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp ha).div_const ε).prodMk
@@ -879,15 +906,15 @@ private theorem eventually_reading_mem_splitGluingPairs {n : ℕ} {r₀ ρ : ℝ
     continuousAt_fst.eventually hgr] with m hm hrel hrel' hmR hmg hmG
   obtain ⟨-, hfst, hsnd⟩ := hrel hmG
   obtain ⟨hne, hpass⟩ := hrel' hmG
+  obtain ⟨⟨hmp, hmq⟩, -, ⟨t, ht⟩, hm₁, -, hm₄⟩ := hmG
   -- The exit point is the point of the model with parameter `‖a.fst‖ / ε` and direction `a.snd`.
   have ha : WithLp.toLp 2 ((‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε) •
       g ((‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε) • (euclideanExit φ₁ ε m.2.1).snd),
       (euclideanExit φ₁ ε m.2.1).snd) = euclideanExit φ₁ ε m.2.1 := by
-    rw [← hsnd, ← hmg hmG.1.1 hmG.2.2.2.1, ← hfst]
-    rfl
-  obtain ⟨t, ht⟩ := hmG.2.2.1
+    rw [← hsnd, ← hmg hmp hm₁, ← hfst]
+    exact WithLp.ofLp_injective 2 (Prod.ext (WithLp.ofLp_fst _).symm (WithLp.ofLp_snd _).symm)
   simp only [ha] at hm
-  exact hm hmR.2.1.2.2.1 (ht ▸ (Flow.apply_mem_stableSet_iff _ _).2 hmG.1.2) hmG.2.2.2.2.2 hne hpass
+  exact hm hmR.norm_exit (ht ▸ (Flow.apply_mem_stableSet_iff _ _).2 hmq) hm₄ hne hpass
 
 /-- **The gluing chart of the readings.** Near `(y₁, y₂, y₄)`, the readings of level triples lie in
 the closed set `D` of the two-box model, the homeomorphic image under `e` of `[0, r₀]` times a ball
@@ -969,7 +996,7 @@ private theorem exists_cornerChart (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ,
         ∃ μ, Tendsto μ (𝓝[{s | ∀ i, 0 < s.1 i}] 0) (𝓝 (y₁, y₂, y₄)) ∧
           ∀ᶠ s in 𝓝[{s | ∀ i, 0 < s.1 i}] 0,
             μ s ∈ hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄) ∧ Ξ (μ s) = s := by
-  obtain ⟨K, hK, hKc, hΨ, hinj⟩ := B.exists_compact_injOn_reading h hf hpq₁ hq₁q₂ hq₂q₃
+  obtain ⟨K, hK, hKc, hΨ, hinj⟩ := B.exists_compact_injOn_reading h hf hpq₁
   obtain ⟨P, D, e, h₀, hD, hz₀, hco, hGD, hreal⟩ :=
     B.exists_gluingChart h hf hpq₁ hq₁q₂ hq₂q₃ hK
   have hne : (𝓝[Ioi 0 ×ˢ (Ioi 0 ×ˢ univ)] (0 : ℝ × (ℝ × EuclideanSpace ℝ (Fin n)))).NeBot := by
@@ -983,21 +1010,25 @@ private theorem exists_cornerChart (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ,
     exists_chart_closure_of_reading hK hKc (hΨ.mono inter_subset_right) hinj hD e ⟨0, h₀⟩ hz₀
       (hGD.mono fun m hm hmG ↦ (hm hmG).1) nhdsWithin_le_nhds hreal
       (inter_mem hGD (inter_mem (B.eventually_continuousAt_readings univ_mem) hzero))
+  obtain ⟨hWG, hWR, hWz⟩ : _ ∧ _ ∧ _ :=
+    ⟨(subset_inter_iff.1 hWV).1, subset_inter_iff.1 (subset_inter_iff.1 hWV).2⟩
   -- Near the broken trajectory, the second parameter of a level triple is `‖a.fst‖ / ε`.
   have hfst : EqOn (fun m ↦ (Ξ m).2.1) (fun m ↦ ‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε)
       (closure (hX.levelTriples p q₃ (f y₁) (f y₂) (f y₄)) ∩ W) := by
     refine Set.EqOn.closure_inter_of_isOpen (fun m ⟨hmG, hmW⟩ ↦ ?_) hW
       ((continuous_fst.comp continuous_snd).comp_continuousOn hΞc) ?_
     · obtain ⟨hm, hΞm⟩ := hΞe m ⟨subset_closure hmG, hmW⟩
-      exact (congrArg (fun z ↦ z.2.1) hΞm).trans ((hWV hmW).1 hmG).2
+      exact (congrArg (fun z ↦ z.2.1) hΞm).trans (hWG hmW hmG).2
     · exact (((WithLp.continuous_fst 2 _ _).comp_continuousOn (continuousOn_of_forall_continuousAt
-        fun m hm ↦ (hWV hm).2.1.2.1.2.2.2.1)).norm.div_const ε).mono inter_subset_right
+        fun m hm ↦ (hWR hm).continuousAt_exit)).norm.div_const ε).mono inter_subset_right
   refine ⟨W, hW, hyW, exists_reorder_chart hΞc hΞi hΞ₀ (fun m hm ↦ ?_) (fun m hm ↦ ?_) hμ hΞμ⟩
   · obtain ⟨hmD, hΞm⟩ := hΞe m hm
-    rw [hΞm, hco, div_eq_zero_iff, or_iff_left B.δ_pos.ne', norm_eq_zero, (hWV hm.2).2.2.2]
+    obtain ⟨-, hstable⟩ := hWz hm.2
+    rw [hΞm, hco, div_eq_zero_iff, or_iff_left B.δ_pos.ne', norm_eq_zero, hstable]
     exact ⟨div_nonneg (norm_nonneg _) B.δ_pos.le, Iff.rfl⟩
   · have hΞm : (Ξ m).2.1 = ‖(euclideanExit φ₁ ε m.2.1).fst‖ / ε := hfst hm
-    rw [hΞm, div_eq_zero_iff, or_iff_left B.ε_pos.ne', norm_eq_zero, (hWV hm.2).2.2.1]
+    obtain ⟨hunstable, -⟩ := hWz hm.2
+    rw [hΞm, div_eq_zero_iff, or_iff_left B.ε_pos.ne', norm_eq_zero, hunstable]
     exact ⟨div_nonneg (norm_nonneg _) B.ε_pos.le, Iff.rfl⟩
 
 end TwiceBrokenBoxes
