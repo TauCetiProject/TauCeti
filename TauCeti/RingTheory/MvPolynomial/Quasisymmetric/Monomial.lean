@@ -169,9 +169,9 @@ theorem coeff_monomialQuasisymmetric (α : Composition n) (t : σ →₀ ℕ) :
       ite_eq_left rfl]
     intro ψ hψ hne
     exact ite_eq_right fun heq =>
-      hne (strictMono_eq_of_sum_single_eq α (Finset.mem_filter.mp hψ).2 hφ heq)
+      hne (strictMono_eq_of_sum_single_eq α (Finset.mem_filter.mp hψ).2 hφ heq.symm)
   · exact Finset.sum_eq_zero fun ψ hψ =>
-      ite_eq_right fun heq => h ⟨ψ, (Finset.mem_filter.mp hψ).2, heq⟩
+      ite_eq_right fun heq => h ⟨ψ, (Finset.mem_filter.mp hψ).2, heq.symm⟩
 
 /-- **The coefficients of `M_α` at the monomials of compositions**: for a composition `β` of `n`
 and a strictly increasing map `φ`, the coefficient of `M_α` at the exponent vector of

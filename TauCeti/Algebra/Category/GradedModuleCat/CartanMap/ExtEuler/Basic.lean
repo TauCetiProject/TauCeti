@@ -106,7 +106,7 @@ theorem gradedExtEuler_directSumObj [HasExt.{w} (GradedModuleCat.{max uJ v} 𝒜
     (((hj j).internallyFinite.finiteLaurentSupport 0).of_equiv
       fun _ ↦ CategoryTheory.Abelian.Ext.linearEquiv₀ (R := k)).finiteDimensional (-p)
   rw [GradedModuleCat.finrank_hom_directSumObj, Nat.cast_sum,
-    AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    AddMonoidAlgebra.coeff_sum, sum_apply]
   apply Finset.sum_congr rfl
   intro j _
   rw [gradedExtEuler_projective, coeff_targetShiftGradedDimension]

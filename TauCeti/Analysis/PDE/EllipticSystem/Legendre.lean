@@ -34,6 +34,9 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   transpose of the symbol (`Matrix.systemSymbol_transpose`), and for real `A` the symbol of the
   symmetric part of `A` is the symmetric part of the symbol
   (`Matrix.systemSymbol_coefficientSymmetricPart`).
+* `Matrix.systemSymbol_eq_zero_of_antisymm`: **null Lagrangians**. A tensor `T` with
+  `T^{αβ}_{ij} = −T^{βα}_{ij}` has zero symbol, so `A` and `A + T` have the same symbol and the
+  same Legendre–Hadamard constants.
 * `TauCeti.PDE.legendreHadamard_of_legendre`: the Legendre condition implies the
   Legendre–Hadamard condition with the same constant; conversely when every matrix has rank at
   most one (`TauCeti.PDE.legendre_of_legendreHadamard_of_forall_exists_eq`), so that the two
@@ -41,7 +44,10 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   for one variable (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_right`).
 * `TauCeti.PDE.legendreHadamard_iff_systemSymbol`: the Legendre–Hadamard condition says that
   `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`, so the symbol satisfies the Legendre condition on `R^N` with
-  constant `λ |η|²` (`TauCeti.PDE.le_dotProduct_systemSymbol_mulVec`). For real `A` and
+  constant `λ |η|²` (`TauCeti.PDE.le_dotProduct_systemSymbol_mulVec`); for real `A`, the
+  Legendre–Hadamard condition at `η` says that the symmetric part of `A(η)` is at least `λ |η|²`
+  times the identity
+  (`TauCeti.PDE.posSemidef_coefficientSymmetricPart_systemSymbol_sub_iff`). For real `A` and
   `λ > 0` it is invertible at `η ≠ 0` (`TauCeti.PDE.isUnit_det_systemSymbol`), and
   `‖A(η)⁻¹‖ ≤ (λ |η|²)⁻¹` in the Euclidean operator norm
   (`TauCeti.PDE.l2_opNorm_inv_systemSymbol_le`), for every `η`.
@@ -51,8 +57,9 @@ The **symbol** of `A` at `η` is the `N × N` matrix
 * `TauCeti.PDE.isotropicTensor`: the isotropic tensor `C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)` with Lamé
   constants `λ`, `μ`, whose quadratic form is `λ (tr ξ)² + μ ∑ ξ_{iα} (ξ_{iα} + ξ_{αi})`
   (`TauCeti.PDE.dotProduct_isotropicTensor_mulVec`), which is `λ (tr ξ)² + 2μ |(ξ + ξᵀ)/2|²` when
-  `2` is invertible. Its entries are given by `TauCeti.PDE.isotropicTensor_apply`, and it is
-  symmetric (`TauCeti.PDE.isotropicTensor_transpose`).
+  `2` is invertible (`TauCeti.PDE.dotProduct_isotropicTensor_mulVec_eq_symmetricPart`). Its
+  entries are given by `TauCeti.PDE.isotropicTensor_apply`, and it is symmetric
+  (`TauCeti.PDE.isotropicTensor_transpose`).
   On rank-one matrices it is `(λ + μ)(ζ ⬝ᵥ η)² + μ |ζ|² |η|²`, and its symbol is
   `μ |η|² I + (λ + μ) η ηᵀ` (`TauCeti.PDE.systemSymbol_isotropicTensor`), with eigenvalue
   `(λ + 2μ) |η|²` on `η` (`TauCeti.PDE.systemSymbol_isotropicTensor_mulVec_self`) and `μ |η|²` on
@@ -169,6 +176,41 @@ theorem systemSymbol_apply_eq_dotProduct [DecidableEq κ] (A : Matrix (κ × ι)
   rw [← dotProduct_systemSymbol_mulVec, mulVec_single_one, single_one_dotProduct, col_apply]
 
 end Symbol
+
+section CommRing
+
+variable [CommRing R]
+
+/-- The symbol is additive in the tensor: it commutes with negation. -/
+@[simp]
+theorem systemSymbol_neg (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
+    systemSymbol (-A) η = -systemSymbol A η := by
+  simpa using systemSymbol_smul (-1) A η
+
+/-- The symbol is additive in the tensor: it commutes with subtraction. -/
+@[simp]
+theorem systemSymbol_sub (A B : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
+    systemSymbol (A - B) η = systemSymbol A η - systemSymbol B η := by
+  simp [sub_eq_add_neg]
+
+/-- **Null Lagrangians.** A tensor `T` antisymmetric in the coordinate indices,
+`T^{αβ}_{ij} = −T^{βα}_{ij}`, has zero symbol. So `T(ζ ⊗ η) : (ζ ⊗ η) = 0`
+(`Matrix.dotProduct_systemSymbol_mulVec`), and `A` and `A + T` have the same symbol
+(`Matrix.systemSymbol_add`), hence the same Legendre–Hadamard constants. -/
+theorem systemSymbol_eq_zero_of_antisymm [NoZeroDivisors R] [CharZero R]
+    {T : Matrix (κ × ι) (κ × ι) R} (hT : ∀ i j α β, T (i, α) (j, β) = -T (i, β) (j, α))
+    (η : ι → R) : systemSymbol T η = 0 := by
+  ext i j
+  rw [systemSymbol_apply, Matrix.zero_apply, ← CharZero.eq_neg_self_iff,
+    ← Finset.sum_neg_distrib]
+  conv_lhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun α _ => ?_
+  rw [hT i j α β]
+  ring
+
+end CommRing
 
 /-- The symbol of the symmetric part `(A + Aᵀ) / 2` of a real tensor is the symmetric part of
 the symbol. -/
@@ -321,6 +363,25 @@ theorem legendreHadamard_iff_of_coefficientSymmetricPart_eq [Fintype κ]
   simp only [← dotProduct_coefficientSymmetricPart_mulVec A,
     ← dotProduct_coefficientSymmetricPart_mulVec B, h]
 
+/-- The Legendre–Hadamard condition at the covector `η` says that the symmetric part of the
+symbol `A(η)` is at least `λ |η|²` times the identity. -/
+theorem posSemidef_coefficientSymmetricPart_systemSymbol_sub_iff [Fintype κ] [DecidableEq κ]
+    (A : Matrix (κ × ι) (κ × ι) ℝ) (lam : ℝ) (η : ι → ℝ) :
+    (coefficientSymmetricPart (systemSymbol A η) - (lam * ∑ α, η α ^ 2) • 1).PosSemidef ↔
+      ∀ ζ : κ → ℝ, lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+        (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
+  have hsymm : (coefficientSymmetricPart (systemSymbol A η) -
+      (lam * ∑ α, η α ^ 2) • 1).IsHermitian :=
+    (coefficientSymmetricPart_isSymm _).sub (isSymm_one.smul (lam * ∑ α, η α ^ 2))
+  rw [posSemidef_iff_dotProduct_mulVec, and_iff_right hsymm]
+  refine forall_congr' fun ζ => ?_
+  have hid : ζ ⬝ᵥ (((lam * ∑ α, η α ^ 2) • 1 : Matrix κ κ ℝ) *ᵥ ζ) =
+      lam * (∑ i, ζ i ^ 2) * ∑ α, η α ^ 2 := by
+    rw [smul_mulVec, one_mulVec, dotProduct_smul, dotProduct_self_eq_sum_sq, smul_eq_mul]
+    ring
+  simp only [star_trivial, sub_mulVec, dotProduct_sub, hid, sub_nonneg,
+    dotProduct_coefficientSymmetricPart_mulVec, dotProduct_systemSymbol_mulVec]
+
 end SymmetricPart
 
 /-! ### The isotropic tensor -/
@@ -438,6 +499,23 @@ theorem dotProduct_isotropicTensor_mulVec_sub_swap [CommRing R] (lam mu : R)
     (ω : ι × ι → R) :
     (fun q => ω q - ω q.swap) ⬝ᵥ (isotropicTensor lam mu *ᵥ fun q => ω q - ω q.swap) = 0 := by
   simp [dotProduct_isotropicTensor_mulVec]
+
+/-- When `2` is invertible, the quadratic form of the isotropic tensor is
+`λ (tr ξ)² + 2μ |(ξ + ξᵀ) / 2|²`. -/
+theorem dotProduct_isotropicTensor_mulVec_eq_symmetricPart [Field R] [NeZero (2 : R)]
+    (lam mu : R) (ξ : ι × ι → R) :
+    ξ ⬝ᵥ (isotropicTensor lam mu *ᵥ ξ) =
+      lam * (∑ i, ξ (i, i)) ^ 2 + 2 * mu * ∑ q, ((ξ q + ξ q.swap) / 2) ^ 2 := by
+  have hswap : ∑ q : ι × ι, ξ q.swap ^ 2 = ∑ q, ξ q ^ 2 :=
+    Fintype.sum_equiv (Equiv.prodComm ι ι) _ _ fun _ => rfl
+  have hpt (q : ι × ι) : 2 * ((ξ q + ξ q.swap) / 2) ^ 2 =
+      ξ q * (ξ q + ξ q.swap) + (ξ q.swap ^ 2 - ξ q ^ 2) / 2 := by
+    field_simp
+    ring
+  have hsum : ∑ q, ξ q * (ξ q + ξ q.swap) = 2 * ∑ q, ((ξ q + ξ q.swap) / 2) ^ 2 := by
+    simp only [Finset.mul_sum, hpt, Finset.sum_add_distrib, ← Finset.sum_div,
+      Finset.sum_sub_distrib, hswap, sub_self, zero_div, add_zero]
+  rw [dotProduct_isotropicTensor_mulVec, hsum, mul_left_comm, mul_assoc]
 
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {lam mu c : R}
 

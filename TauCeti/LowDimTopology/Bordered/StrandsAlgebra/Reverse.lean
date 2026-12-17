@@ -465,7 +465,7 @@ theorem repr_mapAlgEquiv_apply_map (e : α ≃o β) (x : StrandsAlgebra R α) (�
   | zero => simp
   | add x y hx hy => simp [hx, hy]
   | smul_of r ψ =>
-    simp only [map_smul, mapAlgEquiv_of, basis_repr_of, Finsupp.smul_apply, Finsupp.single_apply,
+    simp only [map_smul, mapAlgEquiv_of, basis_repr_of, smul_apply, Finsupp.single_apply,
       ← StrandDiagram.mapEquiv_apply, (StrandDiagram.mapEquiv e).injective.eq_iff]
 
 @[simp]
@@ -518,7 +518,7 @@ theorem mulOpposite_repr_reverseAlgEquiv_apply_reverse (x : StrandsAlgebra R α)
   | add x y hx hy => simp [hx, hy]
   | smul_of r ψ =>
     simp only [← Module.Basis.repr_unop_eq_mulOpposite_repr, map_smul, reverseAlgEquiv_of, unop_op,
-      basis_repr_of, Finsupp.smul_apply, Finsupp.single_apply, ← StrandDiagram.reverseEquiv_apply,
+      basis_repr_of, smul_apply, Finsupp.single_apply, ← StrandDiagram.reverseEquiv_apply,
       StrandDiagram.reverseEquiv.injective.eq_iff]
 
 @[simp]

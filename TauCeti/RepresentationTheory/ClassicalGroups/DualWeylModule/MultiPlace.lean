@@ -194,7 +194,7 @@ instance : SetLike.GradedMonoid (multiDualWeylModule R N : (∀ τ, Fin (n τ) �
     have hm0 : m = 0 := by
       rw [mem_support_iff, coeff_one] at hm
       by_contra h
-      exact hm (by simp [Ne.symm h])
+      exact hm (by simp [h])
     simp [hm0]
   mul_mem {d₁ d₂ f g} hf hg := by
     rw [mem_multiDualWeylModule] at hf hg ⊢
@@ -673,7 +673,7 @@ private theorem standardBasis_repr_splitPlaceAlgEquiv_mem_multiDualWeylModule {k
     have hzero : ∑ T : BoundedSSYT (N 0) (μ 0),
         (c T).coeff m₂ • bideterminant R (μ 0) (hμ 0) (ssytFilling T) = 0 := by
       ext m₁
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_sum]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_sum]
       have hFm : (F.coeff m₁).coeff m₂ = 0 := by
         rw [coeff_coeff_sigmaFinSuccAlgEquiv]
         by_contra hnz

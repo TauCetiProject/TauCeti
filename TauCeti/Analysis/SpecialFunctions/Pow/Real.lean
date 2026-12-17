@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Basic.Real.ConjExponents
 
 /-!
 # Real powers
@@ -1124,5 +1125,19 @@ theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB
     rintro _ ⟨c, ⟨hc, hBc⟩, rfl⟩
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hc
       ((le_div_iff₀ hB).2 (by rwa [mul_comm])) hu.le) ha
+
+/-- Raising a base greater than one to the conjugate exponent of `r > 1`
+strictly increases it. -/
+theorem self_lt_rpow_div_sub_one {x r : ℝ} (hx : 1 < x) (hr : 1 < r) :
+    x < x ^ (r / (r - 1)) := by
+  exact Real.self_lt_rpow_of_one_lt hx (Real.HolderConjugate.conjExponent hr).symm.lt
+
+/-- The conjugate-power identity for a positive base, written as a product of powers.
+The identity holds for every real exponent other than one. -/
+theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
+    (x ^ (r / (r - 1))) ^ r = x ^ r * x ^ (r / (r - 1)) := by
+  rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
+  congr 1
+  rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]
 
 end TauCeti
