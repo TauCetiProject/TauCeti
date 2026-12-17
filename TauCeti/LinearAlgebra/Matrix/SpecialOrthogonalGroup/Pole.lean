@@ -49,8 +49,8 @@ Every stabilizer of a pole contains a nonidentity rotation, so `mⱼ ≥ 2` and 
 `s = 2` the equation forces `m₁ = m₂ = |K|`, so all of `K` fixes every pole: this is the case of a
 group of rotations about a single axis. When `s = 3`, ordering the stabilizer orders as
 `m₁ ≤ m₂ ≤ m₃`, the equation reads `1/m₁ + 1/m₂ + 1/m₃ = 1 + 2/|K| > 1`, whose solutions are
-classified in Mathlib (`ADEInequality.classification`). Since every `mⱼ ≥ 2`, the triple is
-`(2, 2, n)`, `(2, 3, 3)`, `(2, 3, 4)` or `(2, 3, 5)`, and the equation then fixes
+classified in Mathlib (`Rat.one_lt_one_div_add_one_div_add_one_div_iff`). Since every `mⱼ ≥ 2`, the
+triple is `(2, 2, n)`, `(2, 3, 3)`, `(2, 3, 4)` or `(2, 3, 5)`, and the equation then fixes
 `|K| = 2n, 12, 24, 60`: these are the orders of the dihedral, tetrahedral, octahedral and
 icosahedral rotation groups. In particular a finite group of rotations with three orbits of poles
 has even order, so a finite group of rotations of odd order fixes each of its poles. This is the

@@ -214,7 +214,7 @@ theorem pluckerDiagonalWeight_pluckerChainExponent_apply {m : ℕ} (C : Fin m �
     (r : Fin n) (c : Fin d) :
     pluckerDiagonalWeight n d (pluckerChainExponent C) (toLex (r, c)) =
       #{a : Fin m | C a c = r} := by
-  rw [pluckerDiagonalWeight_pluckerChainExponent, Finsupp.finsetSum_apply, card_filter]
+  rw [pluckerDiagonalWeight_pluckerChainExponent, sum_apply, card_filter]
   exact sum_congr rfl fun a _ ↦ maximalMinorDiagonalExponent_apply (C a) r c
 
 theorem degree_pluckerDiagonalWeight_pluckerChainExponent {m : ℕ}
