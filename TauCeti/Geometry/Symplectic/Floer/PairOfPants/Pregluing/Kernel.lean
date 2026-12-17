@@ -116,7 +116,7 @@ theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff (ω : SymplecticForm
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).ker :=
   ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hJq hv hvB
 
 /-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
@@ -156,7 +156,7 @@ theorem finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff
             (CylinderSobolev.H1 V).subtypeL).ker :=
   finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hJq hv hvB
 
 /-- **The kernel is glued from the kernels of the pieces, for a glued coefficient field.** Under
@@ -348,7 +348,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hQu hQv C₁
 
