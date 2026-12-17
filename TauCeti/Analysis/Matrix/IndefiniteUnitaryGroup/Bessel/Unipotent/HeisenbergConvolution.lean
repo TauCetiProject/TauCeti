@@ -114,17 +114,14 @@ theorem lintegral_dualColumnGaussian_inv_besselUVolume :
     (star_one ℂ)
   have hgauss : ∫⁻ c : BesselUFreeCoords ϱ κ,
       ENNReal.ofReal (Real.exp (-π * (∑ x, ‖c.1 x‖ ^ 2 + ∑ b, c.2 b ^ 2))) = 1 := by
-    simp_rw [mul_add, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
-    rw [volume_eq_prod,
-      lintegral_prod_mul
-        (f := fun v : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} → ℂ ↦
-          ENNReal.ofReal (Real.exp (-π * ∑ x, ‖v x‖ ^ 2)))
-        (g := fun w : Fin ϱ → ℝ ↦ ENNReal.ofReal (Real.exp (-π * ∑ b, w b ^ 2)))
-        (ENNReal.continuous_ofReal.comp (by fun_prop)).aemeasurable
-        (ENNReal.continuous_ofReal.comp (by fun_prop)).aemeasurable,
-      lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm]
-    simpa only [one_mul, Real.norm_eq_abs, sq_abs] using
-      lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm (α := fun _ : Fin ϱ ↦ ℝ)
+    rw [volume_eq_prod]
+    exact lintegral_ofReal_exp_neg_pi_mul_add
+      (f := fun v : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} → ℂ ↦ ∑ x, ‖v x‖ ^ 2)
+      (g := fun w : Fin ϱ → ℝ ↦ ∑ b, w b ^ 2) (by fun_prop : Continuous _).aemeasurable
+      (by fun_prop : Continuous _).aemeasurable
+      lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm
+      (by simpa only [Real.norm_eq_abs, sq_abs] using
+        lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm (α := fun _ : Fin ϱ ↦ ℝ))
   rw [← hgauss, ← he.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
   refine lintegral_congr fun y ↦ ?_
   rw [dualColumnGaussian_def, dualColumnSq_inv, besselUFreeEntriesMeasurableEquiv_apply]
