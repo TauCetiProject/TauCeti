@@ -19,9 +19,11 @@ map with finite fibres (`IsProperMap.isClosedMap`), and let `Q` be a sheaf on `X
 open-cover Čech cohomology in every degree
 (`TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers`,
 `TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers`). This is the
-non-compactly-supported part of Pardon's Lemma A.4.8; its compactly supported version is not
-covered here. The quotient map of a finite group action is such a map, which is how Čech cohomology
-of a quotient is compared with the invariant cohomology upstairs.
+non-compactly-supported part of Pardon's Lemma A.4.8; for its compactly supported version see
+`TauCeti.Topology.compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers`
+(in `TauCeti.Topology.Sheaves.Cech.Supports.Pullback`). The quotient map of a finite group action
+is such a map, which is how Čech cohomology of a quotient is compared with the invariant
+cohomology upstairs.
 
 The inverse-image cover `f⁻¹ U` of a cover `U` of `Y` need not refine a given cover `V` of `X`,
 since a member `f⁻¹(U y)` contains the whole fibre over `y`. It does so after splitting:

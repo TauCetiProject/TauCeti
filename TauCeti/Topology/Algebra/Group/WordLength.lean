@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
-import TauCeti.Algebra.Group.Pointwise.Set.Basic
+import TauCeti.Algebra.Group.Submonoid.Pointwise
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -33,10 +33,11 @@ theorem iUnion_pow_eq_univ_of_mem_nhds_one (B : Set H) (hb : B ∈ 𝓝 1) :
     (⋃ n : ℕ, B ^ n) = univ := by
   have he : Submonoid.closure B = ⊤ :=
     Submonoid.eq_top_of_mem_nhds_one (mem_of_superset hb Submonoid.subset_closure)
-  rw [← B.submonoidClosure_eq_iUnion_pow, he, Submonoid.coe_top]
+  rw [← Submonoid.coe_closure_eq_iUnion_pow B, he, Submonoid.coe_top]
 
 /-- Every compact set has bounded word length. -/
-theorem _root_.IsCompact.exists_subset_pow_of_mem_nhds_one (hk : IsCompact K) (hb : B ∈ 𝓝 1) :
+theorem _root_.IsCompact.exists_subset_interior_pow_of_mem_nhds_one (hk : IsCompact K)
+    (hb : B ∈ 𝓝 1) :
     ∃ n : ℕ, 0 < n ∧ K ⊆ interior (B ^ n) := by
   have hmono : Monotone fun n : ℕ ↦ interior (B ^ n) :=
     fun _ _ h ↦ interior_mono (pow_subset_pow_right (mem_of_mem_nhds hb) h)
