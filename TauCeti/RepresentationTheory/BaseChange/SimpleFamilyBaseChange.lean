@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 public import TauCeti.RepresentationTheory.BaseChange.Splitting
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.BaseChange
+public import TauCeti.RepresentationTheory.Rep.CoefficientChange
 
 /-!
 # Scalar extension of exhaustive simple families
@@ -75,27 +76,6 @@ section OfModule
 
 variable {k G : Type u} [Field k] [Monoid G] [Finite G]
 
-/-- The group-algebra module of the representation built from a module is
-that module: `Representation.ofModule` and `Representation.asModule` are
-inverse constructions, and the comparison is the identity on elements. -/
-noncomputable def ofModuleAsModuleLinearEquiv (M : Type u) [AddCommGroup M] [Module k[G] M] :
-    (Representation.ofModule (k := k) (G := G) M).asModule ≃ₗ[k[G]] M where
-  toFun m := m
-  invFun m := m
-  map_add' _ _ := rfl
-  map_smul' r m := Representation.smul_ofModule_asModule M r m
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- The additive group structure on the module of the representation built
-from a module `M`, transported from its restriction-of-scalars carrier. This
-is registered as an instance so that the structure is the canonical one
-wherever an `asModule` carrier of this form occurs. -/
-noncomputable instance instAddCommGroupAsModuleRestrictScalarsMonoidAlgebraOfModuleTauCeti
-    (M : Type u) [AddCommGroup M] [Module k[G] M] :
-    AddCommGroup (Representation.ofModule (k := k) (G := G) M).asModule :=
-  inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M))
-
 /-- The module of the representation built from a finitely generated module
 is finitely generated. -/
 instance (M : Type u) [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
@@ -110,6 +90,8 @@ instance (M : Type u) [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
 from a module `M`. -/
 noncomputable def fgModuleCatOfModule (M : Type u) [AddCommGroup M] [Module k[G] M]
     [Module.Finite k[G] M] : FGModuleCat.{u} k[G] :=
+  letI : AddCommGroup (Representation.ofModule (k := k) (G := G) M).asModule :=
+    inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M))
   FGModuleCat.of k[G] (Representation.ofModule (k := k) (G := G) M).asModule
 
 end OfModule
@@ -128,15 +110,6 @@ sees through it to the underlying `Representation.ofModule`. -/
 noncomputable def repOfSimple (i : I) :
     Representation k G (RestrictScalars k k[G] (S i : Type u)) :=
   Representation.ofModule (S i : Type u)
-
-/-- The additive group structure on the module of the base-changed
-representation built from a module `M`, transported from its tensor-product
-carrier. This is registered as an instance so that the structure is the
-canonical one wherever an `asModule` carrier of this form occurs. -/
-noncomputable instance (M : Type u) [AddCommGroup M] [Module k[G] M] :
-    AddCommGroup
-      (Representation.baseChange L (Representation.ofModule (k := k) (G := G) M)).asModule :=
-  inferInstanceAs (AddCommGroup (L ⊗[k] RestrictScalars k k[G] M))
 
 /-- The module of the base-changed representation built from a finitely
 generated module is finitely generated. -/
@@ -162,20 +135,22 @@ noncomputable def baseChangeSimpleFamily (i : I) : FGModuleCat.{u} L[G] :=
   fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (S i : Type u)
 
 omit [PerfectField k] in
-/-- The class of a scalar extension is the scalar extension of the class, for
-the module of the representation built from a module by
-`Representation.ofModule`. -/
-theorem groupAlgebraBaseChangeK0_of_ofModule {M : Type u} [AddCommGroup M]
-    [Module k[G] M] [Module.Finite k[G] M] :
+/-- The class formula `TauCeti.groupAlgebraBaseChangeK0_of_asModule`, stated
+for the finitely generated module built from a general module `M`. -/
+private theorem groupAlgebraBaseChangeK0_of_fgModuleCatOfModule (M : Type u)
+    [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
     groupAlgebraBaseChangeK0 (k := k) L (G := G) (ExactK0.of (fgModuleCatOfModule M))
       = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) M) := by
-  have hfin : Module.Finite k (RestrictScalars k k[G] M) :=
+  have hfinM : Module.Finite k (RestrictScalars k k[G] M) :=
     @Module.Finite.trans k k[G] M _ _ _ _
       (Module.restrictScalars k k[G] M) _
       (IsScalarTower.restrictScalars k k[G] M) _ _
-  exact @groupAlgebraBaseChangeK0_of_asModule k L _ _ _ G _ _
-    (RestrictScalars k k[G] M) _ (RestrictScalars.module k k[G] M) hfin
+  exact @TauCeti.groupAlgebraBaseChangeK0_of_asModule k L _ _ _ G _ _
+    (RestrictScalars k k[G] M)
+    (inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M)))
+    (RestrictScalars.module k k[G] M) hfinM
     (Representation.ofModule (k := k) (G := G) M)
+
 
 omit [PerfectField k] [∀ (i : I), IsSimpleModule k[G] (S i : Type u)] in
 /-- Scalar extension sends the class of the `i`-th member of `S` to the class
@@ -185,11 +160,15 @@ theorem groupAlgebraBaseChangeK0_exactK0OfFamily (i : I) :
       = exactK0OfFamily (baseChangeSimpleFamily S) i := by
   rw [exactK0OfFamily_apply, exactK0OfFamily_apply]
   have h1 : (ExactK0.of (S i) : ExactK0 (finiteModulesExactStructure k[G]))
-      = ExactK0.of (fgModuleCatOfModule (S i : Type u)) :=
-    ExactK0.of_congr
-      (ofModuleAsModuleLinearEquiv (k := k) (G := G) (S i : Type u)).toFGModuleCatIso.symm
+      = ExactK0.of (fgModuleCatOfModule (S i : Type u)) := by
+    have : Module.Finite k[G] ↑((Rep.ofModuleMonoidAlgebra ⋙ Rep.toModuleMonoidAlgebra).obj
+        (ModuleCat.of k[G] (S i : Type u))) :=
+      Module.Finite.equiv
+        (Rep.counitIso (ModuleCat.of k[G] (S i : Type u))).toLinearEquiv.symm
+    exact ExactK0.of_congr
+      ((Rep.counitIso (ModuleCat.of k[G] (S i : Type u))).toLinearEquiv).toFGModuleCatIso.symm
   rw [h1]
-  exact groupAlgebraBaseChangeK0_of_ofModule
+  exact groupAlgebraBaseChangeK0_of_fgModuleCatOfModule (S i : Type u)
 
 omit [PerfectField k] in
 /-- **The members of the base-changed family are simple.** Each `S i` is a
@@ -206,11 +185,17 @@ theorem isSimpleModule_baseChangeSimpleFamily
     @Module.Finite.trans k k[G] (S i : Type u) _ _ _ _
       (Module.restrictScalars k k[G] (S i : Type u)) _
       (IsScalarTower.restrictScalars k k[G] (S i : Type u)) _ _
-  have hsi : IsSimpleModule k[G] (repOfSimple S i).asModule :=
-    IsSimpleModule.congr (ofModuleAsModuleLinearEquiv (k := k) (G := G) (S i : Type u))
+  have _hirr :=
+    (Representation.isSimpleModule_iff_irreducible_ofModule (k := k) (G := G)
+      (S i : Type u)).mp inferInstance
   exact @Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
     k L G (RestrictScalars k k[G] (S i : Type u)) _ _ _ _ _
-    (RestrictScalars.module k k[G] (S i : Type u)) hfin (repOfSimple S i) hsi (hEnd i)
+    (RestrictScalars.module k k[G] (S i : Type u)) hfin (repOfSimple S i)
+    ((@Representation.irreducible_iff_isSimpleModule_asModule G k
+      (RestrictScalars k k[G] (S i : Type u)) _ _
+      (instAddCommGroupRestrictScalars k k[G] (S i : Type u))
+      (RestrictScalars.module k k[G] (S i : Type u)) (repOfSimple S i)).mp _hirr)
+    (hEnd i)
 
 omit [PerfectField k] [∀ (i : I), IsSimpleModule k[G] (S i : Type u)] in
 /-- **The members of the base-changed family are Schurian**: the endomorphism
@@ -240,20 +225,59 @@ variable {k L G : Type u} [Field k] [PerfectField k] [Field L] [Algebra k L]
 variable {I : Type u} (S : I → FGModuleCat.{u} k[G])
 variable [∀ i, IsSimpleModule k[G] (S i : Type u)]
 
-/-- A nonzero linear map between simple modules is an isomorphism. -/
-theorem nonempty_linearEquiv_of_ne_zero {R M N : Type*} [Ring R] [AddCommGroup M]
-    [AddCommGroup N] [Module R M] [Module R N] [IsSimpleModule R M] [IsSimpleModule R N]
-    (f : M →ₗ[R] N) (hf : f ≠ 0) : Nonempty (M ≃ₗ[R] N) := by
-  have hker : LinearMap.ker f = ⊥ := by
-    rcases eq_bot_or_eq_top (LinearMap.ker f) with h | h
-    · exact h
-    · exact absurd (LinearMap.ker_eq_top.mp h) hf
-  have hrange : LinearMap.range f = ⊤ := by
-    rcases eq_bot_or_eq_top (LinearMap.range f) with h | h
-    · exact absurd (LinearMap.range_eq_bot.mp h) hf
-    · exact h
-  exact ⟨LinearEquiv.ofBijective f
-    ⟨LinearMap.ker_eq_bot.mp hker, LinearMap.range_eq_top.mp hrange⟩⟩
+omit [PerfectField k] [Finite G] in
+/-- A nonzero intertwiner between two members of the family is an
+isomorphism of the underlying modules: Schur's lemma
+(`LinearMap.bijective_of_ne_zero`) applied through the irreducibility of
+the two representations. The additive-group and module structures on the
+`asModule` carriers are Mathlib's `Representation.instAddCommGroupAsModule`
+and `Representation.instModuleMonoidAlgebraAsModule`, supplied at the
+pinned carrier, and simplicity of the `asModule` carriers is transported
+along `Representation.irreducible_iff_isSimpleModule_asModule`. -/
+private noncomputable def linearEquiv_asModule_of_intertwiningMap_ne_zero {i j : I}
+    (f : Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j))
+    (hf : f ≠ 0) :
+    (repOfSimple S i).asModule ≃ₗ[k[G]] (repOfSimple S j).asModule :=
+  LinearEquiv.ofBijective
+    (Representation.IntertwiningMap.equivLinearMapAsModule (repOfSimple S i)
+      (repOfSimple S j) f)
+    (@LinearMap.bijective_of_ne_zero k[G] _
+      (repOfSimple S i).asModule
+      (@Representation.instAddCommGroupAsModule k G
+        (RestrictScalars k k[G] (S i : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S i : Type u))
+        (RestrictScalars.module k k[G] (S i : Type u)) (repOfSimple S i))
+      (@Representation.instModuleMonoidAlgebraAsModule k G
+        (RestrictScalars k k[G] (S i : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S i : Type u)).toAddCommMonoid
+        (RestrictScalars.module k k[G] (S i : Type u)) (repOfSimple S i))
+      (repOfSimple S j).asModule
+      (@Representation.instAddCommGroupAsModule k G
+        (RestrictScalars k k[G] (S j : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S j : Type u))
+        (RestrictScalars.module k k[G] (S j : Type u)) (repOfSimple S j))
+      (@Representation.instModuleMonoidAlgebraAsModule k G
+        (RestrictScalars k k[G] (S j : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S j : Type u)).toAddCommMonoid
+        (RestrictScalars.module k k[G] (S j : Type u)) (repOfSimple S j))
+      ((@Representation.irreducible_iff_isSimpleModule_asModule G k
+        (RestrictScalars k k[G] (S i : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S i : Type u))
+        (RestrictScalars.module k k[G] (S i : Type u))
+        (repOfSimple S i)).mp
+        ((Representation.isSimpleModule_iff_irreducible_ofModule (k := k) (G := G)
+          (S i : Type u)).mp inferInstance))
+      ((@Representation.irreducible_iff_isSimpleModule_asModule G k
+        (RestrictScalars k k[G] (S j : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S j : Type u))
+        (RestrictScalars.module k k[G] (S j : Type u))
+        (repOfSimple S j)).mp
+        ((Representation.isSimpleModule_iff_irreducible_ofModule (k := k) (G := G)
+          (S j : Type u)).mp inferInstance))
+      (Representation.IntertwiningMap.equivLinearMapAsModule (repOfSimple S i)
+        (repOfSimple S j) f)
+      (fun h ↦ hf ((Representation.IntertwiningMap.equivLinearMapAsModule
+        (repOfSimple S i) (repOfSimple S j)).map_eq_zero_iff.mp h)))
 
 omit [PerfectField k] [Finite G] in
 /-- Intertwiners between two distinct members of a pairwise nonisomorphic
@@ -266,21 +290,14 @@ theorem finrank_intertwiningMap_repOfSimple_eq_zero
       f = 0 := by
     intro f
     by_contra hf
-    have hsi : IsSimpleModule k[G] (repOfSimple S i).asModule :=
-      IsSimpleModule.congr (ofModuleAsModuleLinearEquiv (k := k) (G := G) (S i : Type u))
-    have hsj : IsSimpleModule k[G] (repOfSimple S j).asModule :=
-      IsSimpleModule.congr (ofModuleAsModuleLinearEquiv (k := k) (G := G) (S j : Type u))
-    obtain ⟨e⟩ := @nonempty_linearEquiv_of_ne_zero k[G]
-      (repOfSimple S i).asModule (repOfSimple S j).asModule _ _ _ _ _ hsi hsj
-      (Representation.IntertwiningMap.equivLinearMapAsModule (repOfSimple S i)
-        (repOfSimple S j) f) (by
-        intro h
-        apply hf
-        exact (Representation.IntertwiningMap.equivLinearMapAsModule (repOfSimple S i)
-          (repOfSimple S j)).map_eq_zero_iff.mp h)
-    exact (hnoniso hij).false
-      ((ofModuleAsModuleLinearEquiv (k := k) (G := G) (S i : Type u)).symm.trans
-        (e.trans (ofModuleAsModuleLinearEquiv (k := k) (G := G) (S j : Type u))))
+    have ei : (Representation.ofModule (S i : Type u)).asModule ≃ₗ[k[G]] (S i : Type u) :=
+      (Rep.counitIso (ModuleCat.of k[G] (S i : Type u))).toLinearEquiv
+    have ej : (Representation.ofModule (S j : Type u)).asModule ≃ₗ[k[G]] (S j : Type u) :=
+      (Rep.counitIso (ModuleCat.of k[G] (S j : Type u))).toLinearEquiv
+    obtain ⟨e⟩ : Nonempty
+        ((repOfSimple S i).asModule ≃ₗ[k[G]] (repOfSimple S j).asModule) :=
+      ⟨linearEquiv_asModule_of_intertwiningMap_ne_zero S f hf⟩
+    exact (hnoniso hij).false (ei.symm.trans (e.trans ej))
   have hsub : Subsingleton
       (Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j)) :=
     ⟨fun f g ↦ by rw [hzero f, hzero g]⟩
@@ -337,14 +354,13 @@ theorem intertwiningMap_baseChange_repOfSimple_eq_zero
     letI : IsNoetherian L (L ⊗[k] RestrictScalars k k[G] (S j : Type u)) :=
       isNoetherian_of_isNoetherianRing_of_finite L _
     inferInstance
-  intro f
-  by_contra hf
-  have hpos : 0 < Module.finrank L (Representation.IntertwiningMap
+  have : Module.Finite L (Representation.IntertwiningMap
       (Representation.baseChange L (repOfSimple S i))
-      (Representation.baseChange L (repOfSimple S j))) :=
-    (@Module.finrank_pos_iff_exists_ne_zero L _ _ _ _ _ hfinL _ _).mpr ⟨f, hf⟩
-  rw [hfin] at hpos
-  exact lt_irrefl 0 hpos
+      (Representation.baseChange L (repOfSimple S j))) := hfinL
+  exact (finrank_zero_iff_forall_zero (K := L)
+    (V := Representation.IntertwiningMap
+      (Representation.baseChange L (repOfSimple S i))
+      (Representation.baseChange L (repOfSimple S j)))).mp hfin
 
 omit [PerfectField k] in
 /-- **Distinct members of the base-changed family stay nonisomorphic.**
@@ -493,11 +509,15 @@ theorem jordanHolderCoordinate_of_fgModuleCatOfBaseChangeModule
   have hclass : groupAlgebraBaseChangeK0 (k := k) L (G := G) (ExactK0.of N₀)
       = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (N₀ : Type u)) := by
     have h1 : (ExactK0.of N₀ : ExactK0 (finiteModulesExactStructure k[G]))
-        = ExactK0.of (fgModuleCatOfModule (N₀ : Type u)) :=
-      ExactK0.of_congr
-        (ofModuleAsModuleLinearEquiv (k := k) (G := G) (N₀ : Type u)).toFGModuleCatIso.symm
+        = ExactK0.of (fgModuleCatOfModule (N₀ : Type u)) := by
+      have : Module.Finite k[G] ↑((Rep.ofModuleMonoidAlgebra ⋙ Rep.toModuleMonoidAlgebra).obj
+          (ModuleCat.of k[G] (N₀ : Type u))) :=
+        Module.Finite.equiv
+          (Rep.counitIso (ModuleCat.of k[G] (N₀ : Type u))).toLinearEquiv.symm
+      exact ExactK0.of_congr
+        ((Rep.counitIso (ModuleCat.of k[G] (N₀ : Type u))).toLinearEquiv).toFGModuleCatIso.symm
     rw [h1]
-    exact groupAlgebraBaseChangeK0_of_ofModule
+    exact groupAlgebraBaseChangeK0_of_fgModuleCatOfModule (N₀ : Type u)
   have hN : ((simpleClassBasis S hnoniso hexh).repr (ExactK0.of N₀)).sum
       (fun i c ↦ c • exactK0OfFamily S i) = ExactK0.of N₀ := by
     have h := (simpleClassBasis S hnoniso hexh).linearCombination_repr (ExactK0.of N₀)
@@ -542,8 +562,8 @@ theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
         (LinearEquiv.refl L[G] (T : Type u))
     have h2 : jordanHolderMultiplicity L[G] (T : Type u) (T : Type u)
         ≤ jordanHolderMultiplicity L[G]
-          ((Representation.baseChange L
-            (Representation.ofModule (k := k) (G := G) (N₀ : Type u))).asModule)
+          ((fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G)
+            (N₀ : Type u)) : Type u)
           (T : Type u) :=
       jordanHolderMultiplicity_le_of_surjective Φ hΦ
     rw [h1] at h2
@@ -576,311 +596,20 @@ theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
     (isSimpleModule_baseChangeSimpleFamily S hEnd i) hEmpty
   exact hi h0
 
-omit [PerfectField k] [Finite G] [Algebra k L] in
-/-- The representation built from a submodule acts through the
-group-algebra action of the group elements, seen through the restriction
-of scalars. -/
-theorem ofModule_submodule_apply {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u)) :
-    ∀ (g : G) (m : RestrictScalars k k[G] (p : Type u)),
-      (Representation.ofModule (k := k) (G := G) (p : Type u)) g m
-        = (MonoidAlgebra.of k G g) • (RestrictScalars.addEquiv k k[G] (p : Type u) m) := by
-  intro g m
-  simp only [Representation.ofModule, MonoidAlgebra.lift_symm_apply, MonoidAlgebra.of_apply]
-  exact RestrictScalars.lsmul_apply_apply (R := k) (S := k[G]) (M := (p : Type u)) _ _
-
-omit [PerfectField k] [Finite G] in
-/-- The representation built from a module acts through the group-algebra
-action of the group elements. -/
-theorem ofModule_apply {T : FGModuleCat.{u} L[G]} :
-    ∀ (g : G) (y : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      (Representation.ofModule (k := L) (G := G) (T : Type u)) g y
-        = (MonoidAlgebra.of L G g) • y := by
-  intro g y
-  rw [← Representation.asAlgebraHom_of,
-    show (MonoidAlgebra.of L G g) • y
-      = ((Representation.ofModule (k := L) (G := G) (T : Type u)).asAlgebraHom
-          (MonoidAlgebra.of L G g)) y from rfl]
-
-omit [PerfectField k] [Finite G] in
-/-- The inclusion of a submodule in the ambient module, viewed in the
-module of the representation built from the ambient module. -/
-@[expose] noncomputable def inclusionAsModule {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u)) :
-    RestrictScalars k k[G] (p : Type u)
-      → (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule :=
-  fun n ↦ (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
-    (↑(RestrictScalars.addEquiv k k[G] (p : Type u) n))
-
-omit [PerfectField k] [Finite G] [Algebra k L] in
-/-- The inclusion map is additive. -/
-theorem inclusionAsModule_add {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u)) (a b : RestrictScalars k k[G] (p : Type u)) :
-    inclusionAsModule p (a + b) = inclusionAsModule p a + inclusionAsModule p b :=
-  rfl
-
-omit [PerfectField k] [Finite G] in
-/-- The `L`-action on the module of the representation built from a module
-is through `algebraMap`. -/
-theorem asModule_smul_eq_algebraMap_smul {T : FGModuleCat.{u} L[G]} :
-    ∀ (c : L) (w : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      c • w = (algebraMap L L[G] c) • w := by
-  intro c w
-  apply (Representation.ofModule (k := L) (G := G) (T : Type u)).asModuleEquiv.injective
-  rw [map_smul, Representation.asModuleEquiv_map_smul,
-    Representation.ofModule_asAlgebraHom_apply_apply, RestrictScalars.smul_def]
-
-omit [PerfectField k] [Finite G] in
-/-- The inclusion map is compatible with the scalar action of `k`. -/
-theorem inclusionAsModule_smul {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y) :
-    ∀ (a : k) (n : RestrictScalars k k[G] (p : Type u)),
-      inclusionAsModule p (a • n)
-        = (algebraMap L L[G] (algebraMap k L a)) • inclusionAsModule p n := by
-  intro a n
-  have hψ : MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L)
-      (algebraMap k k[G] a) = algebraMap L L[G] (algebraMap k L a) := by
-    have h := RingHom.congr_fun
-      (MonoidAlgebra.mapRingHom_comp_algebraMap (M := G) (algebraMap k L : k →+* L)) a
-    exact h
-  change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
-      (↑(RestrictScalars.addEquiv k k[G] (p : Type u) (a • n)))
-    = (algebraMap L L[G] (algebraMap k L a)) • inclusionAsModule p n
-  rw [RestrictScalars.addEquiv_map_smul, Submodule.coe_smul, hactT, hψ,
-    show (algebraMap L L[G] (algebraMap k L a)) • inclusionAsModule p n
-      = ((Representation.ofModule (k := L) (G := G) (T : Type u)).asAlgebraHom
-          (algebraMap L L[G] (algebraMap k L a)))
-        ((RestrictScalars.addEquiv L L[G] (T : Type u)).symm
-          (↑(RestrictScalars.addEquiv k k[G] (p : Type u) n))) from rfl,
-    Representation.ofModule_asAlgebraHom_apply_apply, AddEquiv.apply_symm_apply]
-
-omit [PerfectField k] [Finite G] in
-/-- The inclusion map is compatible with the group action. -/
-theorem inclusionAsModule_rep {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y) :
-    ∀ (g : G) (n : RestrictScalars k k[G] (p : Type u)),
-      inclusionAsModule p ((Representation.ofModule (k := k) (G := G) (p : Type u)) g n)
-        = (MonoidAlgebra.of L G g) • inclusionAsModule p n := by
-  intro g n
-  have hof : MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L)
-      (MonoidAlgebra.of k G g) = MonoidAlgebra.of L G g := by
-    simp [MonoidAlgebra.of_apply]
-  change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
-      (↑(RestrictScalars.addEquiv k k[G] (p : Type u)
-        ((Representation.ofModule (k := k) (G := G) (p : Type u)) g n)))
-    = (MonoidAlgebra.of L G g) • inclusionAsModule p n
-  rw [ofModule_submodule_apply p]
-  change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
-      ((MonoidAlgebra.of k G g) • ↑(RestrictScalars.addEquiv k k[G] (p : Type u) n))
-    = (MonoidAlgebra.of L G g) • inclusionAsModule p n
-  rw [hactT, hof,
-    show (MonoidAlgebra.of L G g) • inclusionAsModule p n
-      = ((Representation.ofModule (k := L) (G := G) (T : Type u)).asAlgebraHom
-          (MonoidAlgebra.of L G g))
-        ((RestrictScalars.addEquiv L L[G] (T : Type u)).symm
-          (↑(RestrictScalars.addEquiv k k[G] (p : Type u) n))) from rfl,
-    Representation.ofModule_asAlgebraHom_apply_apply, AddEquiv.apply_symm_apply]
-
-omit [PerfectField k] [Finite G] in
-/-- The evaluation pairing of a submodule: scalars in `L` against vectors
-of the submodule, evaluated in the ambient module. It is `k`-bilinear in
-the scalar and the vector. -/
-noncomputable def evaluationPairing {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z) :
-    L →ₗ[k] (RestrictScalars k k[G] (p : Type u)
-      →ₗ[k] (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule) :=
-  { toFun := fun l ↦
-      { toFun := fun n ↦ l • inclusionAsModule p n,
-        map_add' := fun a b ↦ by
-          show l • inclusionAsModule p (a + b)
-            = l • inclusionAsModule p a + l • inclusionAsModule p b
-          rw [inclusionAsModule_add, smul_add],
-        map_smul' := fun a n ↦ by
-          change l • inclusionAsModule p (a • n) = a • (l • inclusionAsModule p n)
-          rw [inclusionAsModule_smul p hactT, hactK]
-          simp only [asModule_smul_eq_algebraMap_smul]
-          rw [← mul_smul, ← mul_smul, Algebra.commutes] },
-    map_add' := fun l₁ l₂ ↦ by
-      ext n
-      change (l₁ + l₂) • inclusionAsModule p n
-        = l₁ • inclusionAsModule p n + l₂ • inclusionAsModule p n
-      rw [add_smul],
-    map_smul' := fun a l ↦ by
-      ext n
-      rw [LinearMap.smul_apply]
-      change (a • l) • inclusionAsModule p n = a • (l • inclusionAsModule p n)
-      rw [Algebra.smul_def, hactK]
-      simp only [asModule_smul_eq_algebraMap_smul]
-      rw [map_mul, mul_smul] }
-
-omit [PerfectField k] [Finite G] in
-/-- The evaluation map is `L`-linear in the tensor factor. -/
-theorem lift_evaluationPairing_smul {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z) :
-    ∀ (c : L) (x : L ⊗[k] RestrictScalars k k[G] (p : Type u)),
-      (TensorProduct.lift (evaluationPairing p hactT hactK)) (c • x)
-        = c • (TensorProduct.lift (evaluationPairing p hactT hactK)) x := by
-  intro c x
-  induction x using TensorProduct.inductionOn with
-  | tmul l n =>
-    change (TensorProduct.lift (evaluationPairing p hactT hactK)) ((c * l) ⊗ₜ[k] n)
-        = c • (TensorProduct.lift (evaluationPairing p hactT hactK)) (l ⊗ₜ[k] n)
-    rw [TensorProduct.lift.tmul, TensorProduct.lift.tmul]
-    change (c * l) • inclusionAsModule p n = c • (l • inclusionAsModule p n)
-    simp only [asModule_smul_eq_algebraMap_smul]
-    rw [map_mul, mul_smul]
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-
-omit [PerfectField k] [Finite G] in
-/-- The evaluation map of a submodule, as an `L`-linear map out of the
-scalar extension of the submodule. -/
-noncomputable def evaluationMap {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z) :
-    (L ⊗[k] RestrictScalars k k[G] (p : Type u))
-      →ₗ[L] (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule :=
-  { toFun := TensorProduct.lift (evaluationPairing p hactT hactK),
-    map_add' := (TensorProduct.lift (evaluationPairing p hactT hactK)).map_add',
-    map_smul' := lift_evaluationPairing_smul p hactT hactK }
-
-omit [PerfectField k] [Finite G] in
-/-- The evaluation map intertwines the scalar extension of the submodule's
-representation with the ambient representation. -/
-theorem lift_evaluationPairing_intertwines {T : FGModuleCat.{u} L[G]}
-    [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z) :
-    ∀ (g : G) (x : L ⊗[k] RestrictScalars k k[G] (p : Type u)),
-      (TensorProduct.lift (evaluationPairing p hactT hactK))
-          ((Representation.baseChange L
-            (Representation.ofModule (k := k) (G := G) (p : Type u))) g x)
-        = (Representation.ofModule (k := L) (G := G) (T : Type u)) g
-          ((TensorProduct.lift (evaluationPairing p hactT hactK)) x) := by
-  intro g x
-  induction x using TensorProduct.inductionOn with
-  | tmul l n =>
-    rw [Representation.baseChange_apply, LinearMap.baseChange_tmul,
-      TensorProduct.lift.tmul, TensorProduct.lift.tmul]
-    change l • inclusionAsModule p
-          ((Representation.ofModule (k := k) (G := G) (p : Type u)) g n)
-        = (Representation.ofModule (k := L) (G := G) (T : Type u)) g
-          (l • inclusionAsModule p n)
-    rw [inclusionAsModule_rep p hactT, ofModule_apply]
-    simp only [asModule_smul_eq_algebraMap_smul]
-    rw [← mul_smul, ← mul_smul, Algebra.commutes]
-  | add x y hx hy => simp only [map_add, hx, hy]; exact (map_add
-      ((Representation.ofModule (k := L) (G := G) (T : Type u)) g)
-      ((TensorProduct.lift (evaluationPairing p hactT hactK)) x)
-      ((TensorProduct.lift (evaluationPairing p hactT hactK)) y)).symm
-
-omit [PerfectField k] [Finite G] in
-/-- The evaluation map as a morphism of `L[G]`-modules, through the
-intertwining-map correspondence. -/
-noncomputable def evaluationIntertwiner {T : FGModuleCat.{u} L[G]} [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z) :
-    (Representation.baseChange L
-        (Representation.ofModule (k := k) (G := G) (p : Type u))).asModule
-      →ₗ[L[G]] (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule :=
-  Representation.IntertwiningMap.equivLinearMapAsModule
-    (Representation.baseChange L (Representation.ofModule (k := k) (G := G) (p : Type u)))
-    (Representation.ofModule (k := L) (G := G) (T : Type u))
-    ((evaluationMap p hactT hactK).intertwiningMap_of_isIntertwiningMap
-      (Representation.baseChange L (Representation.ofModule (k := k) (G := G) (p : Type u)))
-      (Representation.ofModule (k := L) (G := G) (T : Type u))
-      (lift_evaluationPairing_intertwines p hactT hactK))
-
-omit [PerfectField k] [Finite G] in
-/-- The evaluation map onto a simple module is surjective: its range is a
-submodule of a simple module, and it contains the prescribed nonzero
-vector `t` of the submodule, so it is not the zero submodule. -/
-theorem range_evaluationIntertwiner_eq_top {T : FGModuleCat.{u} L[G]}
-    (hT : IsSimpleModule L[G] (T : Type u))
-    [Module k[G] (T : Type u)]
-    (p : Submodule k[G] (T : Type u))
-    (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z)
-    {t : (T : Type u)} (ht : t ≠ 0) (htm : t ∈ p) :
-    LinearMap.range (evaluationIntertwiner p hactT hactK) = ⊤ := by
-  have hSimpleσ : IsSimpleModule L[G]
-      (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule :=
-    IsSimpleModule.congr (ofModuleAsModuleLinearEquiv (k := L) (G := G) (T : Type u))
-  rcases @eq_bot_or_eq_top _ _ _ hSimpleσ.toIsSimpleOrder
-      (LinearMap.range (evaluationIntertwiner p hactT hactK)) with h | h
-  · exfalso
-    have htmem : ((t : (T : Type u)) :
-        (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule)
-        ∈ LinearMap.range (evaluationIntertwiner p hactT hactK) := by
-      refine ⟨(1 : L) ⊗ₜ[k] (((RestrictScalars.addEquiv k k[G] (p : Type u)).symm ⟨t, htm⟩) :
-        RestrictScalars k k[G] (p : Type u)), ?_⟩
-      change (TensorProduct.lift (evaluationPairing p hactT hactK)) ((1 : L) ⊗ₜ[k]
-        (((RestrictScalars.addEquiv k k[G] (p : Type u)).symm ⟨t, htm⟩) :
-        RestrictScalars k k[G] (p : Type u))) = t
-      rw [TensorProduct.lift.tmul]
-      change (1 : L) • inclusionAsModule p
-          (((RestrictScalars.addEquiv k k[G] (p : Type u)).symm ⟨t, htm⟩) :
-          RestrictScalars k k[G] (p : Type u)) = t
-      rw [one_smul]
-      rfl
-    obtain ⟨w, hw⟩ := htmem
-    have hΦ0 : evaluationIntertwiner p hactT hactK = 0 := LinearMap.range_eq_bot.mp h
-    rw [hΦ0] at hw
-    exact ht (show @Eq (Representation.ofModule (k := L) (G := G)
-      (T : Type u)).asModule ((t : ↥T) : (Representation.ofModule (k := L)
-      (G := G) (T : Type u)).asModule) 0 from by simpa using hw.symm)
-  · exact h
-
 omit [PerfectField k] [Finite G] in
 /-- **Every simple `L[G]`-module receives a surjection from a scalar
-extension of a `k[G]`-module** (auxiliary form, with the two restricted
-actions and their defining identities as hypotheses): the scalar extension
-of the cyclic `k[G]`-submodule generated by any nonzero vector, where
-`k[G]` acts on the `L[G]`-module by restriction along `k[G] → L[G]`,
-surjects onto it by evaluation. -/
+extension of a `k[G]`-module** (auxiliary form, with the restricted
+`k[G]`-action on the `L[G]`-module and its defining identity as
+hypotheses): for a nonzero vector `t` of the simple module, the scalar
+extension of the cyclic `k[G]`-submodule generated by `t` surjects onto
+it by evaluation. The evaluation map is the scalar-extension adjunction
+`Rep.extendRestrictScalarsAdj` applied to the submodule inclusion, read
+through `Rep.toModuleMonoidAlgebraMap`. -/
 theorem exists_baseChange_surjective_of_isSimpleModule_aux
     {T : FGModuleCat.{u} L[G]} (hT : IsSimpleModule L[G] (T : Type u))
     [Module k[G] (T : Type u)]
     (hactT : ∀ (x : k[G]) (y : (T : Type u)), x • y
-      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y)
-    [Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule]
-    (hactK : ∀ (a : k)
-      (z : (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule),
-      a • z = (algebraMap L L[G] (algebraMap k L a)) • z) :
+      = MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L) x • y) :
     ∃ (N₀ : FGModuleCat.{u} k[G])
       (Φ : (Representation.baseChange L
           (Representation.ofModule (k := k) (G := G) (N₀ : Type u))).asModule
@@ -893,24 +622,135 @@ theorem exists_baseChange_surjective_of_isSimpleModule_aux
   set p : Submodule k[G] (T : Type u) := Submodule.span k[G] {t} with hp
   have hfin : Module.Finite k[G] (p : Type u) :=
     Module.Finite.of_fg (Submodule.fg_span_singleton t)
-  have hrange : LinearMap.range (evaluationIntertwiner p hactT hactK) = ⊤ :=
-    range_evaluationIntertwiner_eq_top hT p hactT hactK ht
-      (hp ▸ Submodule.mem_span_singleton_self t)
-  have hΦsurj : Function.Surjective
-      ((ofModuleAsModuleLinearEquiv (k := L) (G := G) (T : Type u)).toLinearMap.comp
-        (evaluationIntertwiner p hactT hactK)) :=
-    (ofModuleAsModuleLinearEquiv (k := L) (G := G) (T : Type u)).surjective.comp
-      (LinearMap.range_eq_top.mp hrange)
-  exact ⟨letI : Module.Finite k[G] (p : Type u) := hfin
-    FGModuleCat.of k[G] (p : Type u),
-    (ofModuleAsModuleLinearEquiv (k := L) (G := G) (T : Type u)).toLinearMap.comp
-      (evaluationIntertwiner p hactT hactK), hΦsurj⟩
+  have : Module.Finite k[G] (p : Type u) := hfin
+  let V : Rep.{u} k G :=
+    { V := RestrictScalars k k[G] (p : Type u),
+      hV2 := RestrictScalars.module k k[G] (p : Type u),
+      ρ := Representation.ofModule (k := k) (G := G) (p : Type u) }
+  let W : Rep.{u} L G :=
+    { V := RestrictScalars L L[G] (T : Type u),
+      hV2 := RestrictScalars.module L L[G] (T : Type u),
+      ρ := Representation.ofModule (k := L) (G := G) (T : Type u) }
+  let lin : (V : Type u) →ₗ[k] ((Rep.restrictScalars k).obj W : Type u) :=
+    { toFun := fun n ↦ (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+        ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) : (T : Type u)),
+      map_add' := fun _a _b ↦ rfl,
+      map_smul' := fun a n ↦ by
+        have hψ : MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L)
+            (algebraMap k k[G] a) = algebraMap L L[G] (algebraMap k L a) :=
+          RingHom.congr_fun
+            (MonoidAlgebra.mapRingHom_comp_algebraMap (M := G)
+              (algebraMap k L : k →+* L)) a
+        change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+            ((algebraMap k k[G] a) •
+              ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
+                (T : Type u)))
+          = (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+            ((algebraMap L L[G] (algebraMap k L a)) •
+              ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
+                (T : Type u)))
+        congr 1
+        rw [hactT, hψ] }
+  let f₀ : Representation.IntertwiningMap
+      (Representation.ofModule (k := k) (G := G) (p : Type u))
+      ((Rep.restrictScalars k).obj W).ρ :=
+    { toLinearMap := lin,
+        isIntertwining' := fun g ↦ by
+          have hof : MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L)
+              (MonoidAlgebra.of k G g) = MonoidAlgebra.of L G g := by
+            simp [MonoidAlgebra.of_apply]
+          apply LinearMap.ext fun n ↦ ?_
+          simp only [LinearMap.comp_apply]
+          change lin (V.ρ g n)
+            = ((Rep.restrictScalars k).obj W).ρ g (lin n)
+          have key1 : V.ρ g n
+              = (RestrictScalars.addEquiv k k[G] (p : Type u)).symm
+                ((MonoidAlgebra.of k G g) •
+                  (RestrictScalars.addEquiv k k[G] (p : Type u) n)) := by
+            change (Representation.ofModule (k := k) (G := G) (p : Type u)) g n = _
+            simp only [Representation.ofModule, MonoidAlgebra.lift_symm_apply,
+              MonoidAlgebra.of_apply]
+            exact RestrictScalars.lsmul_apply_apply (R := k) (S := k[G])
+              (M := (p : Type u)) _ _
+          have key2 : ((Rep.restrictScalars k).obj W).ρ g (lin n)
+              = (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+                ((MonoidAlgebra.of L G g) •
+                  ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
+                    (T : Type u))) := by
+            simp only [Rep.restrictScalars_obj_ρ_apply]
+            change (Representation.ofModule (k := L) (G := G) (T : Type u)) g (lin n) = _
+            simp only [Representation.ofModule, MonoidAlgebra.lift_symm_apply,
+              MonoidAlgebra.of_apply]
+            exact RestrictScalars.lsmul_apply_apply (R := L) (S := L[G])
+              (M := (T : Type u)) _ _
+          have key0 : (RestrictScalars.addEquiv k k[G] (p : Type u)) (V.ρ g n)
+              = (MonoidAlgebra.of k G g) •
+                (RestrictScalars.addEquiv k k[G] (p : Type u) n) := by
+            rw [key1]
+            exact (RestrictScalars.addEquiv k k[G] (p : Type u)).apply_symm_apply _
+          rw [key2]
+          change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+              (((RestrictScalars.addEquiv k k[G] (p : Type u)) (V.ρ g n) :
+                (p : Type u)) : (T : Type u))
+            = (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+              ((MonoidAlgebra.of L G g) •
+                ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
+                  (T : Type u)))
+          rw [key0]
+          change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+              ((MonoidAlgebra.of k G g) •
+                ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
+                  (T : Type u)))
+            = (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+              ((MonoidAlgebra.of L G g) •
+                ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
+                  (T : Type u)))
+          rw [hactT, hof] }
+  let f : V ⟶ (Rep.restrictScalars k).obj W :=
+    ConcreteCategory.ofHom (C := Rep.{u} k G) f₀
+  let g : (Rep.extendScalars L).obj V ⟶ W :=
+    ((Rep.extendRestrictScalarsAdj k L).homEquiv V W).symm f
+  let Φ : (Representation.baseChange L
+        (Representation.ofModule (k := k) (G := G) (p : Type u))).asModule
+      →ₗ[L[G]] (T : Type u) :=
+    ((Rep.counitIso (ModuleCat.of L[G] (T : Type u))).toLinearEquiv).toLinearMap.comp
+      (Rep.toModuleMonoidAlgebraMap g).hom
+  set x : (Representation.baseChange L
+        (Representation.ofModule (k := k) (G := G) (p : Type u))).asModule :=
+    (1 : L) ⊗ₜ[k]
+      ((RestrictScalars.addEquiv k k[G] (p : Type u)).symm ⟨t, hp ▸
+        Submodule.mem_span_singleton_self t⟩ :
+        (V : Type u)) with hx
+  have hΦt : Φ x = t := by
+    change ((Rep.counitIso (ModuleCat.of L[G] (T : Type u))).toLinearEquiv)
+        ((Rep.toModuleMonoidAlgebraMap g).hom x) = t
+    rw [show (Rep.toModuleMonoidAlgebraMap g).hom x = g.hom x from rfl, hx,
+      show g = ((Rep.extendRestrictScalarsAdj k L).homEquiv V W).symm f from rfl]
+    erw [Rep.extendRestrictScalarsAdj_homEquiv_symm_apply_hom_tmul]
+    rw [one_smul]
+    change (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
+        (((RestrictScalars.addEquiv k k[G] (p : Type u))
+          ((RestrictScalars.addEquiv k k[G] (p : Type u)).symm ⟨t, hp ▸
+            Submodule.mem_span_singleton_self t⟩) : (p : Type u)) :
+          (T : Type u)) = t
+    rw [AddEquiv.apply_symm_apply]
+    rfl
+  have hΦ : Φ ≠ 0 := by
+    intro h
+    have h2 := LinearMap.congr_fun h x
+    simp only [hΦt, LinearMap.zero_apply] at h2
+    exact ht h2
+  have hsurj : Function.Surjective Φ := by
+    rcases eq_bot_or_eq_top Φ.range with h|h
+    · exact absurd (LinearMap.range_eq_bot.mp h) hΦ
+    · rwa [LinearMap.range_eq_top] at h
+  exact ⟨FGModuleCat.of k[G] (p : Type u), Φ, hsurj⟩
 
 omit [PerfectField k] [Finite G] in
 /-- **Every simple `L[G]`-module receives a surjection from a scalar
 extension of a `k[G]`-module**: this is the auxiliary statement above for
-the two restricted actions, along `k[G] →+* L[G]` and along `k →+* L[G]`,
-whose action identities hold by definition. -/
+the restricted action along `k[G] →+* L[G]`, whose action identity holds
+by definition. -/
 theorem exists_baseChange_surjective_of_isSimpleModule
     {T : FGModuleCat.{u} L[G]} (hT : IsSimpleModule L[G] (T : Type u)) :
     ∃ (N₀ : FGModuleCat.{u} k[G])
@@ -921,10 +761,7 @@ theorem exists_baseChange_surjective_of_isSimpleModule
   letI : Module k[G] (T : Type u) :=
     Module.compHom (T : Type u)
       (MonoidAlgebra.mapRingHom G (algebraMap k L : k →+* L))
-  letI : Module k (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule :=
-    Module.compHom (Representation.ofModule (k := L) (G := G) (T : Type u)).asModule
-      ((algebraMap L L[G] : L →+* L[G]).comp (algebraMap k L : k →+* L))
-  exists_baseChange_surjective_of_isSimpleModule_aux hT (fun _x _y ↦ rfl) (fun _a _z ↦ rfl)
+  exists_baseChange_surjective_of_isSimpleModule_aux hT (fun _x _y ↦ rfl)
 
 
 omit [PerfectField k] in
@@ -977,5 +814,36 @@ noncomputable def simpleClassBasisBaseChangeSimpleFamilyAlgebraicClosure
     (isExhaustiveSimpleFamily_baseChangeSimpleFamily_algebraicClosure S hnoniso hexh hEnd)
 
 end Exhaustive
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 end TauCeti
