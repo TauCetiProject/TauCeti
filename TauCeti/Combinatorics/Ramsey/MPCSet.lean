@@ -193,8 +193,7 @@ theorem mpcRow_cons_succ (x₀ : ℤ) (y : Fin m → ℤ) (j : Fin m) :
       exact hle i (Fin.succ_lt_succ_iff.1 hi)
 
 /-- If every element of the `(m, p, c)`-set is positive, then every generator `x j` is positive and
-`p * ∑ i ∈ Ioi j, x i < c * x j`: the first because `c * x j` lies in the row `j`, the second
-because so does `c * x j - p * ∑ i ∈ Ioi j, x i`, with every later coefficient `-p`. -/
+`p * ∑ i ∈ Ioi j, x i < c * x j`. -/
 theorem lt_of_mpcSet_pos {x : Fin m → ℤ} (hx : ∀ z ∈ mpcSet p c x, 0 < z) (j : Fin m) :
     0 < x j ∧ (p : ℤ) * ∑ i ∈ Ioi j, x i < c * x j := by
   have hcx := hx _ (mpcRow_subset_mpcSet x j (natCast_mul_mem_mpcRow x j))
