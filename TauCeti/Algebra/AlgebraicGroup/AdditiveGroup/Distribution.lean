@@ -116,8 +116,9 @@ theorem toConv_coeff_one_pow (n : ℕ) :
 /-- The coefficient functionals of the coordinate algebra of `𝔾ₐ` are linearly independent. -/
 theorem linearIndependent_toConv_coeff :
     LinearIndependent R fun n ↦
-      (toConv (coeff R n) : ConvolutionDual R (SymmetricAlgebra R R)) :=
-  LinearIndependent.of_comp (WithConv.linearEquiv R _).toLinearMap
+      (toConv (coeff R n) : ConvolutionDual R (SymmetricAlgebra R R)) := by
+  simp_rw [coeff_eq_coord]
+  exact LinearIndependent.of_comp (WithConv.linearEquiv R _).toLinearMap
     (monomialBasis R).linearIndependent_coord
 
 variable {R} in
