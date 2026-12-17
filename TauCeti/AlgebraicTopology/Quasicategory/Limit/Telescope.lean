@@ -308,7 +308,7 @@ noncomputable def restrictPoint (n : ℕ) :
 
 /-- The images in `X` of the components of a compatible cocone glue to a cocone under the diagram of
 cone points. -/
-lemma exists_toCoslicePointDiagram :
+lemma exists_comp_restrictPoint_eq :
     ∃ g : T.cocones ⟶ coslice T.pointDiagram,
       ∀ n, g ≫ T.restrictPoint n = T.toEdge n ≫ T.mapEdge n := by
   refine exists_infiniteSpine_hom T.edge_pointDiagram _ fun n ↦ ?_
@@ -480,7 +480,7 @@ theorem exists_isColimit_iff [Quasicategory X] (hF : ⨆ n, F n = ⊤)
     (hc : ∀ n, IsColimit _ (T.cocone n)) :
     (∃ c, IsColimit p c) ↔ ∃ c, IsColimit T.pointDiagram c := by
   obtain ⟨g₁, hg₁⟩ := exists_hom_of_iSup_eq_top hF T.toStage T.toStage_restrictSucc
-  obtain ⟨g₂, hg₂⟩ := T.exists_toCoslicePointDiagram
+  obtain ⟨g₂, hg₂⟩ := T.exists_comp_restrictPoint_eq
   simpa only [isColimit_iff] using
     (exists_isInitialVertex_iff_of_rlp (T.rlp_of_restrictStage hF hc hg₁)).symm.trans
       (exists_isInitialVertex_iff_of_rlp (T.rlp_of_restrictPoint hg₂))
