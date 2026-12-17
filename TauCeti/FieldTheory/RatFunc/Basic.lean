@@ -17,6 +17,9 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 
 ## Main results
 
+* `TauCeti.RatFunc.eval_X_map_C`: evaluation at `X` of a polynomial with constant coefficients.
+* `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
+  `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
   nonzero in `K(X)` for `c ≠ 0`.
@@ -36,7 +39,22 @@ namespace TauCeti.RatFunc
 
 open _root_.RatFunc
 
+/-- A rational function that is not constant is linearly independent of `1` over the constants. -/
+theorem eq_zero_and_eq_zero_of_C_eq_mul_C {F : Type*} [Field F] {g : RatFunc F}
+    (hg : ¬∃ c, g = C c) {a b : F}
+    (h : C a = g * C b) : a = 0 ∧ b = 0 := by
+  have hb : b = 0 := by
+    by_contra hb
+    exact hg ⟨a / b, by rw [map_div₀, h, mul_div_cancel_right₀ _ ((_root_.map_ne_zero C).mpr hb)]⟩
+  simpa [hb] using h
+
 variable {K : Type*} [CommRing K] [IsDomain K]
+
+/-- The value at `X` of a polynomial with constant coefficients. -/
+@[simp]
+theorem eval_X_map_C (q : Polynomial K) :
+    (q.map C).eval X = algebraMap (Polynomial K) (RatFunc K) q := by
+  rw [← aeval_X_left_eq_algebraMap, Polynomial.aeval_def, Polynomial.eval_map, algebraMap_eq_C]
 
 /-- `X - a` is a nonzero element of `K(X)`. -/
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by

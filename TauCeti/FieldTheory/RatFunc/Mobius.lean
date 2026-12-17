@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.RatFunc.Automorphism
 public import TauCeti.FieldTheory.RatFunc.Basic
 -- Non-public: the nonzero determinant of a generator of `k(X)`, in the proofs only.
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
 -- Non-public: `Matrix.GeneralLinearGroup.mem_center_iff_entries` identifies the kernel of the
 -- action below with the centre of `GL₂(k)`, in the proofs only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
@@ -259,17 +260,9 @@ include hdet
 /-- **A linear fractional transformation generates `k(X)`**, since `X` is a linear fractional
 transformation of it. -/
 theorem adjoin_mobiusOf_eq_top : IntermediateField.adjoin K {mobiusOf a b c d} = ⊤ := by
-  refine top_le_iff.mp ?_
-  rw [← adjoin_X]
-  refine IntermediateField.adjoin_simple_le_iff.mpr ?_
-  rw [X_eq_div_mobiusOf hdet]
+  rw [mobiusOf_def]
   simp only [← algebraMap_eq_C]
-  exact div_mem
-    (sub_mem (mul_mem (IntermediateField.algebraMap_mem _ _)
-      (IntermediateField.mem_adjoin_simple_self _ _)) (IntermediateField.algebraMap_mem _ _))
-    (sub_mem (IntermediateField.algebraMap_mem _ _)
-      (mul_mem (IntermediateField.algebraMap_mem _ _)
-        (IntermediateField.mem_adjoin_simple_self _ _)))
+  exact (TauCeti.IntermediateField.adjoin_simple_mul_add_div_mul_add X hdet).trans adjoin_X
 
 /-- **The automorphism of `k(X)` given by a linear fractional transformation**: the automorphism
 sending `X` to `(a X + b) / (c X + d)`. -/

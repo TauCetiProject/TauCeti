@@ -124,8 +124,8 @@ theorem exists_natDegree_eq_one_monic_comp {F : Type*} [Field F] {h : F[X]}
   have hl : (C h.leadingCoeff⁻¹ * (X - C (h.coeff 0))).natDegree = 1 := by
     rw [natDegree_C_mul (inv_ne_zero hlc), natDegree_X_sub_C]
   refine ⟨_, hl, ?_, by simp [coeff_zero_eq_eval_zero]⟩
-  rw [Monic, leadingCoeff_comp hh, hl, pow_one, leadingCoeff_mul, leadingCoeff_C,
-    leadingCoeff_X_sub_C, mul_one, inv_mul_cancel₀ hlc]
+  rw [Monic, leadingCoeff_comp hh, hl]
+  simp [hlc]
 
 /-- If a monic polynomial `h` with `h(0) = 0` and its composite `l.comp h` with a polynomial `l` of
 degree at most one are both monic and vanish at `0`, then `l.comp h = h`. -/
