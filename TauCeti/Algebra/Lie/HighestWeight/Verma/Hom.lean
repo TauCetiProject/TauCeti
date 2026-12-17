@@ -22,9 +22,9 @@ modules.
 Such a homomorphism `φ : M(mu) → M(lam)` is a right multiplication: through the freeness
 `U(n⁻) ≃ M(lam)` of `TauCeti.universalEnvelopingEquivVermaModule` it is `y ↦ y * y₀`, where `y₀`
 corresponds to `φ v_mu`. Since `U(n⁻)` is a domain by Poincaré–Birkhoff–Witt, a nonzero
-homomorphism between Verma modules is injective, and so is the action of a nonzero lowering
-vector. The embeddings `M(sᵢ ⬝ lam) ↪ M(lam)` along the simple roots are built from these
-results in `TauCeti/Algebra/Lie/HighestWeight/Verma/SimpleRoot.lean`.
+homomorphism between Verma modules is injective. The embeddings `M(sᵢ ⬝ lam) ↪ M(lam)` along the
+simple roots are built from these results in
+`TauCeti/Algebra/Lie/HighestWeight/Verma/SimpleRoot.lean`.
 
 ## Main definitions
 
@@ -40,8 +40,6 @@ results in `TauCeti/Algebra/Lie/HighestWeight/Verma/SimpleRoot.lean`.
   is right multiplication by an element of `U(n⁻)`**.
 * `TauCeti.VermaModule.injective_of_ne_zero`: **a nonzero homomorphism between Verma modules is
   injective**.
-* `TauCeti.VermaModule.pow_toEnd_apply_ne_zero`: a nonzero lowering vector acts injectively on a
-  Verma module.
 * `TauCeti.IsHighestWeightVector.injective_lift`: a highest weight vector of `M(lam)` of weight
   `mu` embeds `M(mu)` in `M(lam)`.
 
@@ -135,29 +133,6 @@ theorem VermaModule.injective_of_ne_zero {φ : VermaModule b mu →ₗ⁅K,L⁆ 
   obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b mu).surjective m
   rw [φ.apply_universalEnvelopingEquivVermaModule, LinearEquiv.map_eq_zero_iff, mul_eq_zero] at hm
   rw [hm.resolve_right hy₀, map_zero]
-
-/-- **Lowering never kills a vector of a Verma module.** For a nonzero `f` in the negative
-nilradical and a nonzero `m ∈ M(lam)`, every power `f^k m` is nonzero: through the freeness
-`U(n⁻) ≃ M(lam)` the action of `f` is left multiplication by `f` in `U(n⁻)`, a domain by
-Poincaré–Birkhoff–Witt. -/
-theorem VermaModule.pow_toEnd_apply_ne_zero {f : L} (hf : f ∈ negativeNilradical H b)
-    (hf0 : f ≠ 0) {m : VermaModule b lam} (hm : m ≠ 0) (k : ℕ) :
-    ((toEnd K L (VermaModule b lam) f) ^ k) m ≠ 0 := by
-  obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b lam).surjective m
-  have hy : y ≠ 0 := by
-    rintro rfl
-    exact hm (map_zero _)
-  set a : negativeNilradical H b := ⟨f, hf⟩
-  have key : ∀ z, universalEnvelopingEquivVermaModule b lam
-      (_root_.UniversalEnvelopingAlgebra.ι K a ^ k * z) =
-        ((toEnd K L (VermaModule b lam) f) ^ k) (universalEnvelopingEquivVermaModule b lam z) :=
-    universalEnvelopingEquivVermaModule_ι_pow_mul a k
-  have hpow : _root_.UniversalEnvelopingAlgebra.ι K a ^ k ≠ 0 := by
-    intro h
-    apply pow_toEnd_vermaGenerator_ne_zero b lam hf hf0 k
-    rw [← universalEnvelopingEquivVermaModule_one, ← key, h, zero_mul, map_zero]
-  rw [← key]
-  exact (LinearEquiv.map_ne_zero_iff _).mpr (mul_ne_zero hpow hy)
 
 /-- **A highest weight vector of a Verma module embeds a Verma module.** If `w ∈ M(lam)` is a
 highest weight vector of weight `mu`, the morphism `M(mu) → M(lam)` carrying `v_mu` to `w` is

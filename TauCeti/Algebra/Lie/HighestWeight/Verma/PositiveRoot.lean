@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.SimpleRoot
-public import TauCeti.Algebra.Lie.Weights.Integrality
-public import TauCeti.LinearAlgebra.RootSystem.Positive
 -- Non-public: the remaining imports are used only in proofs.
 import TauCeti.Algebra.Lie.HighestWeight.Integrability
 import TauCeti.Algebra.Lie.Submodule.LocallyFinite
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import Mathlib.RingTheory.Finiteness.Nilpotent
 
 /-!
 # Verma's theorem for integral weights
@@ -318,7 +314,7 @@ private theorem exists_isHighestWeightVector_dotAction_ofIdx_aux (k : ℕ) {lam 
   obtain ⟨β, hβ, hyβ, m, hm⟩ := exists_mem_support_coroot'_reflection hint hα hn hn0
   have hαβ : α ≠ β := fun h ↦ hαs (h ▸ hβ)
   -- the data at `sβ ⬝ lam` and the positive root `sβ α`
-  have hx' := dotAction_ofIdx_add_weylVector _ b β lam
+  have hx' := (IsKilling.rootSystem H).dotAction_ofIdx_add_weylVector b β lam
   have hα' : (IsKilling.rootSystem H).reflectionPerm β α ∈ posRoots (IsKilling.rootSystem H) b :=
     ((reflectionPerm_mem_posRoots_diff_singleton_iff _ b hβ α).mpr ⟨hα, hαβ⟩).1
   have hy' : (IsKilling.rootSystem H).reflection ((IsKilling.rootSystem H).reflectionPerm β α)
