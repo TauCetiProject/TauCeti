@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
 
-import TauCeti.Algebra.GroupAction.DiagonalOrbits
+import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.OrbitType
 import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
 import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
-import TauCeti.Topology.Algebra.ProperAction.Orbit
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -109,7 +107,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [DistribMulAction K V] [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V]
   [DistribMulAction K (StrongDual ℝ 𝔪)]
-  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
   {ωV : SymplecticForm V} {ν : E →L[ℝ] ℝ} {P : E →L[ℝ] 𝔪}
   {R : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) K}
   {hfK : ∀ (k : K) (z : StrongDual ℝ 𝔪 × V), localModelMap ωV ν P R (k • z) =
@@ -117,8 +114,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### The local model -/
 
-omit [FiniteDimensional ℝ V]
-  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+omit [FiniteDimensional ℝ V] in
 /-- **The most singular piece of the level of the local model.** Let `K` be a compact subgroup of
 `G`, let `P` be onto and let `ν` be fixed by the coadjoint action of `G`. Then the points of the
 level `ν` of the momentum map `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)` of `G ×_K (𝔪* × V)`
@@ -156,7 +152,7 @@ the coadjoint action of `G`. Then the points of the level `ν` of the momentum m
 of that level: of the points of the level whose stabilizer is conjugate to that of a given point
 `y₀` of the level. -/
 theorem setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_subset_closure
-    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
+    [SMulCommClass K ℝ (StrongDual ℝ 𝔪)] (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
     (hK : IsCompact (K : Set G)) {y₀ : BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)}
     (hy₀ : balancedProductInducedMomentMap G hfK y₀ = (ν : E →ₗ[ℝ] ℝ)) :
@@ -191,13 +187,6 @@ theorem setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_s
     simp [hμu] at h₀ h₁ ⊢
     linear_combination h₁ + t ^ 2 * h₀
   · -- `K_(z + (t² a₀, t v₀)) = K_(t² a₀) ∩ K_(t v₀) = K_(a₀) ∩ K_(v₀) = K_(z₀)`.
-    -- `K` acts continuously on `𝔪*`, as on the first factor of `𝔪* × V`, hence `ℝ`-linearly.
-    have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-      ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-    have : ContinuousConstSMul K (StrongDual ℝ 𝔪) := ⟨fun k ↦ continuous_fst.comp
-      ((continuous_const_smul k).comp (continuous_id.prodMk continuous_const :
-        Continuous fun a : StrongDual ℝ 𝔪 ↦ (a, (0 : V))))⟩
-    have := ContinuousConstSMul.smulCommClass_real K (StrongDual ℝ 𝔪)
     have ht₀ : t ≠ 0 := Set.mem_compl_singleton_iff.mp ht
     dsimp only [c]
     rw [BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel_right,
@@ -221,7 +210,7 @@ is `G`-invariant, which is `G`-equivariant there and carries `μ : M → 𝔤*` 
 conjugate to `K` lie in the closure of every orbit-type piece of `μ⁻¹(ν)` through a point `x` of
 the source: of the points of the level whose stabilizer is conjugate to `G_x`. -/
 theorem setOf_mem_source_and_apply_eq_and_exists_stabilizer_smul_eq_subset_closure
-    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
+    [SMulCommClass K ℝ (StrongDual ℝ 𝔪)] (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
     (hK : IsCompact (K : Set G)) {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
     (Φ : OpenPartialHomeomorph M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)))
@@ -259,8 +248,9 @@ end Chart
 
 /-! ### Near a point of a proper Hamiltonian space -/
 
-variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] [I.Boundaryless] [IsClosed (K : Set G)]
+variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] [I.Boundaryless]
   [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [FiniteDimensional ℝ 𝔪]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
   {hμ : (localModelForm 𝔪 ωV).IsMomentMap
     (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V))
     fun z ↦ (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) ∘ₗ
@@ -270,19 +260,18 @@ variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] [I.Boundaryless
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M]
   [MulAction G M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M]
   {𝔮 : Submodule ℝ (GroupLieAlgebra I G)} {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G} {p : M}
-  {hf : ContMDiff 𝓘(ℝ, StrongDual ℝ 𝔪 × V) 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (localModelMap ωV ν P R)}
   {hσK : ∀ k : K, SmoothForm.mpullback (fun z : StrongDual ℝ 𝔪 × V ↦ k • z)
     (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) (localModelForm 𝔪 ωV) =
       localModelForm 𝔪 ωV}
 
-variable (hf hfK hσK hμ) in
-include hf hfK hσK hμ in
-/-- **The frontier condition near a point, at its orbit type.** Under the hypotheses of the local
+variable (hfK hσK hμ) in
+include hfK hσK hμ in
+/-- **The frontier condition near a point, at its orbit type.** Let `p` be a point as in the local
 normal form `TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`,
-let the momentum value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then `p` has a
-`G`-invariant open neighbourhood `U` such that the points of `U` on the level `μ⁻¹(ν)` whose
-stabilizer is conjugate to `G_p` lie in the closure of every orbit-type piece of `μ⁻¹(ν)` through a
-point `x ∈ U`: of the points of the level whose stabilizer is conjugate to `G_x`. -/
+for a proper action, with momentum value `ν = μ(p)` fixed by the coadjoint action of `G`. Then `p`
+has a `G`-invariant open neighbourhood `U` such that the points of `U` on the level `μ⁻¹(ν)` whose
+stabilizer is conjugate to `G_p` lie in the closure of every orbit-type piece of `μ⁻¹(ν)` through
+a point `x ∈ U`: of the points of the level whose stabilizer is conjugate to `G_x`. -/
 theorem exists_isOpen_forall_setOf_apply_eq_and_exists_stabilizer_smul_eq_subset_closure
     {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -294,7 +283,6 @@ theorem exists_isOpen_forall_setOf_apply_eq_and_exists_stabilizer_smul_eq_subset
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
-    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
     (e : ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
     (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
       ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) + ωV x.2.2 y.2.2)
@@ -307,19 +295,33 @@ theorem exists_isOpen_forall_setOf_apply_eq_and_exists_stabilizer_smul_eq_subset
       ∀ x ∈ U, μ x = (ν : E →ₗ[ℝ] ℝ) →
         {y | y ∈ U ∧ μ y = (ν : E →ₗ[ℝ] ℝ) ∧ ∃ g : G, stabilizer G (g • y) = stabilizer G p} ⊆
           closure {z | μ z = (ν : E →ₗ[ℝ] ℝ) ∧ ∃ g : G, stabilizer G (g • z) = stabilizer G x} := by
+  -- `K` is compact as the stabilizer of a proper action, hence closed.
+  have hKc : IsCompact (K : Set G) := hK ▸ ProperSMul.isCompact_stabilizer p
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsClosed (K : Set G) := hKc.isClosed
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+  -- `ν` is fixed by `Ad*`, so it vanishes on brackets.
+  have hjν (m : 𝔪) (ζ : GroupLieAlgebra I G) : ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0 :=
+    apply_lie_eq_zero_of_lieAnnihilator_eq_top
+      (Module.Dual.lieAnnihilator_eq_top_of_mem_invariants hν) (j m) ζ
   obtain ⟨Φ, hp, -, -, hΦG, -, hΦμ⟩ := exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
-    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪
-    he𝔮 heK
-  -- `K` acts on `V` by symplectomorphisms since it preserves the fibre form, and it is compact as
-  -- the stabilizer of a proper action.
+    (hf := (contDiff_localModelMap ωV ν P R).contMDiff) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc
+    hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
+  -- `K` acts continuously on `𝔪*`, as on the first factor of `𝔪* × V`, hence `ℝ`-linearly.
+  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
+  have : ContinuousConstSMul K (StrongDual ℝ 𝔪) := ⟨fun k ↦ continuous_fst.comp
+    ((continuous_const_smul k).comp (continuous_id.prodMk continuous_const :
+      Continuous fun a : StrongDual ℝ 𝔪 ↦ (a, (0 : V))))⟩
+  have := ContinuousConstSMul.smulCommClass_real K (StrongDual ℝ 𝔪)
+  -- `K` acts on `V` by symplectomorphisms since it preserves the fibre form.
   refine ⟨Φ.source, Φ.open_source, hp, fun g x hx ↦ (hΦG g x hx).1, fun x hx hμx ↦ ?_⟩
   rw [← SetLike.coe_injective hK]
   exact setOf_mem_source_and_apply_eq_and_exists_stabilizer_smul_eq_subset_closure
-    (fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)) hν
-    (hK ▸ ProperSMul.isCompact_stabilizer p) Φ.toOpenPartialHomeomorph hΦG hΦμ hx hμx
+    (fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)) hν hKc
+    Φ.toOpenPartialHomeomorph hΦG hΦμ hx hμx
 
 end TauCeti.CotangentBundle
