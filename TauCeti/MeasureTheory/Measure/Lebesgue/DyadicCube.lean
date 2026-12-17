@@ -300,9 +300,7 @@ theorem _root_.Bornology.IsBounded.finite_image_dyadicIndex [Finite ι] {s : Set
   exact ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (neg_le_of_abs_le hxi) h2.le),
     Int.floor_le_floor (div_le_div_of_nonneg_right (le_of_abs_le hxi) h2.le)⟩
 
-/-- A sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` dyadic cubes of level `k`:
-in each coordinate, an open interval of length at most `2ᵏ` meets at most two dyadic intervals of
-length `2ᵏ`. -/
+/-- A sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` dyadic cubes of level `k`. -/
 theorem exists_card_le_ball_subset_biUnion_dyadicCube (x : ι → ℝ) {ρ : ℝ} {k : ℤ}
     (h : 2 * ρ ≤ 2 ^ k) :
     ∃ Y : Finset (ι → ℤ), Y.card ≤ 2 ^ Fintype.card ι ∧ ball x ρ ⊆ ⋃ y ∈ Y, dyadicCube k y := by
@@ -311,7 +309,8 @@ theorem exists_card_le_ball_subset_biUnion_dyadicCube (x : ι → ℝ) {ρ : ℝ
   refine ⟨Finset.univ.image fun b : ι → Fin 2 => fun i => a i + b i,
     Finset.card_image_le.trans (by simp), fun z hz => ?_⟩
   have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
-  -- in each coordinate the dyadic index of `z` is `a i` or `a i + 1`
+  -- in each coordinate the dyadic index of `z` is `a i` or `a i + 1`, since an open interval of
+  -- length at most `2ᵏ` meets at most two dyadic intervals of length `2ᵏ`
   have hbd (i : ι) : a i ≤ dyadicIndex k z i ∧ dyadicIndex k z i ≤ a i + 1 := by
     have hzi := (dist_le_pi_dist z x i).trans_lt (mem_ball.1 hz)
     rw [Real.dist_eq, abs_sub_lt_iff] at hzi

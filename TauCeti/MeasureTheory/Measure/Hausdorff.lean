@@ -94,6 +94,8 @@ the lower bound that Frostman's lemma needs, since its covers by dyadic cubes ar
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
   §3.4.1 (measurability of the fiber measures in the coarea formula).
+* C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, draft of 1 December 2015,
+  Proposition 1.2.6 (covers of any size).
 -/
 
 public section
@@ -465,13 +467,15 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
 
 /-- **Covers of any size.** If `μH[d] A ≠ 0` for some `d ≥ 0`, the sums `∑ i, ediam (t i) ^ d`
 over the countable covers `t` of `A`, with no restriction on the diameters of the sets, are
-bounded below by a positive constant. For `d > 0`, a cover with a small sum consists of sets of
-small diameter, so small sums would make `μH[d] A` vanish; for `d = 0`, every set of a cover of
-the nonempty set `A` contributes `1`. -/
+bounded below by a positive constant (Bishop and Peres, Proposition 1.2.6: `μH[d] A` vanishes
+if and only if the `d`-dimensional Hausdorff content of `A` does). -/
 theorem exists_pos_forall_le_tsum_ediam_rpow {X : Type*} [EMetricSpace X] [MeasurableSpace X]
     [BorelSpace X] {d : ℝ} (hd : 0 ≤ d) {A : Set X} (h : μH[d] A ≠ 0) :
     ∃ c : ℝ≥0, 0 < c ∧ ∀ (ι : Type*) [Countable ι] (t : ι → Set X), A ⊆ ⋃ i, t i →
       (c : ℝ≥0∞) ≤ ∑' i, ediam (t i) ^ d := by
+  -- For `d = 0`, every set of a cover of the nonempty set `A` contributes `1`. For `d > 0`, a
+  -- cover with a small sum consists of sets of small diameter, so small sums would make
+  -- `μH[d] A` vanish.
   rcases hd.eq_or_lt with rfl | hd
   · obtain ⟨a, ha⟩ := nonempty_of_measure_ne_zero h
     refine ⟨1, one_pos, fun ι _ t hA => ?_⟩

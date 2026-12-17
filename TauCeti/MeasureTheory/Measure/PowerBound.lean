@@ -60,11 +60,12 @@ theorem MeasureTheory.measure_closure_le_mul_ediam_rpow
     _ = C * ediam s ^ (α : ℝ) := by rw [ENNReal.ofReal_toReal hs]
 
 /-- A power bound `μ (closedBall y r) ≤ C * r ^ s` with `C ≠ ∞` that holds for all positive radii
-holds for every radius: for `r < 0` the ball is empty, and for `r ≥ 0` it is the limit of the
-bounds for radii decreasing to `r`. -/
+holds for every radius. -/
 theorem MeasureTheory.measure_closedBall_le_mul_rpow_of_forall_pos {C : ℝ≥0∞} (hC : C ≠ ∞)
     {s : ℝ} (h : ∀ y r, 0 < r → μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ s) (y : Y) (r : ℝ) :
     μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ s := by
+  -- For `r < 0` the ball is empty; for `r ≥ 0` the bound is the limit of the bounds for radii
+  -- decreasing to `r`.
   rcases lt_or_ge r 0 with hr | hr
   · simp [closedBall_eq_empty.2 hr]
   have hlim : Tendsto (fun r' : ℝ => C * ENNReal.ofReal r' ^ s) (𝓝[>] r)
