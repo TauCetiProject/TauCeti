@@ -184,6 +184,7 @@ theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, �
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
 
 /-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
+@[simp high]
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_apply {f : E → F}
     (hf : MemLp f p μ) (φ : 𝓢(E, ℂ)) :
     ((hf.toLp f : Lp F p μ) : 𝓢'(E, F)) φ = ∫ x, φ x • f x ∂μ := by

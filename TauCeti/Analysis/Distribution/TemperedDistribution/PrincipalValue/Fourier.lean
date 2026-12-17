@@ -262,23 +262,25 @@ private theorem toLp_eq_smul_add_sign {g : ℝ → ℂ} (hg : MemLp g ∞ volume
   simp only [hx]
   ring
 
-/-- Almost everywhere, `1_{[0, ∞)} = (1 + sgn) / 2`. -/
+/-- `1_{[0, ∞)} = (1 + 1 * sgn) / 2` almost everywhere, in the form used by
+`toLp_eq_smul_add_sign`. -/
 private theorem indicator_Ici_ae_eq :
     (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℂ)) =ᵐ[volume]
-      fun x ↦ 2⁻¹ * (1 + 1 * (Real.sign x : ℂ)) := by
-  filter_upwards [volume.ae_ne 0] with x hx
-  rcases hx.lt_or_gt with h | h
-  · simp [h, Real.sign_of_neg h]
-  · simp [h.le, Real.sign_of_pos h, one_add_one_eq_two]
+      fun x ↦ 2⁻¹ * (1 + 1 * (Real.sign x : ℂ)) :=
+  (indicator_Ici_ae_eq_one_add_sign_div_two volume).mono fun x hx ↦ by
+    rw [Pi.one_def] at hx
+    rw [hx]
+    ring
 
-/-- Almost everywhere, `1_{(-∞, 0]} = (1 - sgn) / 2`. -/
+/-- `1_{(-∞, 0]} = (1 + (-1) * sgn) / 2` almost everywhere, in the form used by
+`toLp_eq_smul_add_sign`. -/
 private theorem indicator_Iic_ae_eq :
     (Iic (0 : ℝ)).indicator (fun _ ↦ (1 : ℂ)) =ᵐ[volume]
-      fun x ↦ 2⁻¹ * (1 + -1 * (Real.sign x : ℂ)) := by
-  filter_upwards [volume.ae_ne 0] with x hx
-  rcases hx.lt_or_gt with h | h
-  · simp [h.le, Real.sign_of_neg h, one_add_one_eq_two]
-  · simp [h, Real.sign_of_pos h]
+      fun x ↦ 2⁻¹ * (1 + -1 * (Real.sign x : ℂ)) :=
+  (indicator_Iic_ae_eq_one_sub_sign_div_two volume).mono fun x hx ↦ by
+    rw [Pi.one_def] at hx
+    rw [hx]
+    ring
 
 /-- **The Fourier transform of the Heaviside function**:
 `𝓕 (1_{[0, ∞)}) = δ / 2 + (2πi)⁻¹ PV(1/ξ)`. -/
