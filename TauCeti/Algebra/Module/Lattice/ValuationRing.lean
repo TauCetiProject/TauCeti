@@ -29,6 +29,8 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
   `R`-submodule `S` and a `K`-subspace `Z`, `S ∩ Z` is a direct summand of `S`, for any algebra
   map `R → K` (`R` acts on `V` through its image in `K`, again a valuation ring).
 * `Submodule.fg_inf_restrictScalars_of_valuationRing`: `S ∩ Z` is finitely generated.
+* `Submodule.IsFullLattice.inf_of_valuationRing`: the intersection of two full lattices is a full
+  lattice.
 * `Submodule.isFullLattice_comap_of_valuationRing`: the pullback of a full lattice along an
   injective `K`-linear map is a full lattice; the instance
   `Submodule.isFullLattice_comap_subtype_of_valuationRing` is the case of a subspace `Z`.
@@ -92,6 +94,13 @@ theorem fg_inf_restrictScalars_of_valuationRing {S : Submodule R V} (hS : S.FG)
   obtain ⟨_, h⟩ := isComplemented_comap_subtype_of_valuationRing hS Z
   rw [← map_comap_subtype]
   exact (CoFG.fg_of_isCompl h.symm CoFG.of_finite).map S.subtype
+
+/-- Over a valuation ring `R` with fraction field `K`, the intersection of two full lattices is a
+full lattice. -/
+instance IsFullLattice.inf_of_valuationRing [IsFractionRing R K] (S T : Submodule R V)
+    [S.IsFullLattice K] [T.IsFullLattice K] : (S ⊓ T).IsFullLattice K :=
+  have := Module.IsTorsionFree.trans_faithfulSMul R K V
+  IsFullLattice.inf_of_fg S T ((IsLattice.fg K S).inf_of_valuationRing (IsLattice.fg K T))
 
 /-- Over a valuation ring `R` with fraction field `K`, the pullback of a full lattice `S` of `V`
 along an injective `K`-linear map `f : W → V` is a full lattice of `W`. -/

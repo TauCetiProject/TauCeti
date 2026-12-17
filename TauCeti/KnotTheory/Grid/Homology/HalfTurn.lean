@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.Differential.HalfTurn
-public import TauCeti.KnotTheory.Grid.Grading.HalfTurn
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.HalfTurn
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation
 
 /-!
@@ -16,9 +15,10 @@ The half-turn of the torus carries a grid diagram `G` to `G.rotate` and its grid
 images under `GridState.halfTurn`, and it intertwines the unblocked differentials once the
 variables are renamed along `Fin.rev` (`Differential/HalfTurn.lean`). This file descends that
 symmetry to unblocked grid homology: `GH⁻(G)` and `GH⁻(G.rotate)` are identified by a
-semilinear equivalence along the renaming of the variables. On chains, and so on homology, the
-half-turn preserves the full `O`-Maslov--Alexander bigrading, including the coefficient-variable
-degrees. Hence for a knot grid the two homologies are isomorphic as bigraded `R[U]`-modules
+semilinear equivalence along the renaming of the variables. On chains
+(`Grading/Unblocked/HalfTurn.lean`), and so on homology, the half-turn preserves the full
+`O`-Maslov--Alexander bigrading, including the coefficient-variable degrees. Hence for a knot grid
+the two homologies are isomorphic as bigraded `R[U]`-modules
 (`GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_rotate`), and so also as
 Alexander-graded `R[U]`-modules (`GridDiagram.IsKnot.unblockedHomologyIsomorphic_rotate`).
 
@@ -32,9 +32,8 @@ Alexander-graded `R[U]`-modules (`GridDiagram.IsKnot.unblockedHomologyIsomorphic
 * `TauCeti.GridDiagram.unblockedHomologyRotateEquiv_unblockedHomologyClass`,
   `TauCeti.GridDiagram.unblockedHomologyRotateEquiv_symm_unblockedHomologyClass`: it and its
   inverse send the class of a cycle to the class of the half-turned cycle.
-* `TauCeti.OddComponentGridDiagram.halfTurnRenameEquiv_mem_bigradedChainMinusPiece`,
-  `TauCeti.OddComponentGridDiagram.unblockedHomologyRotateEquiv_mem_bigradedUnblockedHomologyPiece`:
-  the half-turn preserves the bigrading of unblocked chains and of `GH⁻`.
+* `TauCeti.OddComponentGridDiagram.unblockedHomologyRotateEquiv_mem_bigradedUnblockedHomologyPiece`:
+  the half-turn preserves the bigrading of `GH⁻`.
 * `TauCeti.GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_rotate`,
   `TauCeti.GridDiagram.IsKnot.unblockedHomologyIsomorphic_rotate`: for a knot grid, `GH⁻` is
   unchanged by the half-turn as a bigraded, and so as an Alexander-graded, `R[U]`-module.
@@ -91,34 +90,6 @@ theorem unblockedHomologyRotateEquiv_symm_unblockedHomologyClass
 end GridDiagram
 
 namespace OddComponentGridDiagram
-
-section Chains
-
-variable {n : ℕ} (G : OddComponentGridDiagram n) (R : Type*) [CommSemiring R]
-
-/-- The half-turn, including reversal of coefficient-variable indices, preserves the full
-`O`-Maslov--Alexander bigrading of unblocked chains. -/
-theorem halfTurnRenameEquiv_mem_bigradedChainMinusPiece {g : ℤ × ℤ} {c : GridChainMinus R n}
-    (hc : c ∈ G.bigradedChainMinusPiece R g) :
-    GridChain.halfTurnRenameEquiv R c ∈ G.rotate.bigradedChainMinusPiece R g := by
-  classical
-  rw [mem_bigradedChainMinusPiece] at hc ⊢
-  intro x e he
-  rw [GridChain.halfTurnRenameEquiv_apply,
-    support_rename_of_injective Fin.rev_injective, Finset.mem_image] at he
-  obtain ⟨e, he, rfl⟩ := he
-  have hM := G.val.maslovOℤ_rotate_halfTurn x.halfTurn
-  have hA := G.alexanderℤ_rotate_halfTurn x.halfTurn
-  rw [GridState.halfTurn_halfTurn] at hM hA
-  have hdegree : G.rotate.monomialBidegree x (e.mapDomain Fin.rev) =
-      G.monomialBidegree x.halfTurn e := by
-    apply Prod.ext <;>
-      simp only [monomialBidegree_fst, monomialBidegree_snd, hM, hA,
-        Finsupp.degree_mapDomain]
-  rw [hdegree]
-  exact hc x.halfTurn e he
-
-end Chains
 
 variable {n : ℕ} (G : OddComponentGridDiagram n) (R : Type*) [CommRing R] [CharP R 2]
 

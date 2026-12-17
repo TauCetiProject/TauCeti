@@ -12,7 +12,6 @@ import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -288,13 +287,8 @@ theorem exists_phase_of_mul_eq_mul {M Q₁ Q₂ R₁ R₂ : Matrix n n 𝕜} (hM
     have hQ : Q₂ = M * R₂⁻¹ := by rw [h₂, Matrix.mul_assoc, mul_nonsing_inv _ hd, Matrix.mul_one]
     rw [hW, hQ, ← Matrix.mul_assoc, h₁']
     exact hR₁.mul (blockTriangular_inv_of_blockTriangular hR₂)
-  have hWd : diagonal W.diag = W := by
-    refine ((mem_comap_toUnits_upperTriangularGroup_iff (U := ⟨W, hWu⟩)).1 ?_).diagonal_diag
-    rw [Subgroup.mem_comap, UpperTriangularGroup.mem_iff, Unitary.val_toUnits_apply]
-    exact hWt
-  refine ⟨W.diag, fun i ↦ ?_, ?_, ?_⟩
-  · rw [← hWd, diagonal_mem_unitary, Pi.mem_unitary_iff] at hWu
-    exact CStarRing.norm_of_mem_unitary (hWu i)
+  obtain ⟨hWd, hWn⟩ := diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular hWu hWt
+  refine ⟨W.diag, hWn, ?_, ?_⟩
   · rw [hWd, hW, (cancel hQ₁ _).2]
   · rw [hWd, hW, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, ← h₁',
       (cancel hQ₁ _).2, h₂']
