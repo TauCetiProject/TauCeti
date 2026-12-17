@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Lattice.Basic
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Analysis.Convex.Hull
-import Mathlib.Analysis.Convex.Combination
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Pi.Interval
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -31,6 +30,8 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
   contains finitely many points of `L`, whether or not the finite set lies in `L`.
 * `Submodule.IsLatticePolytope.finite_inter`: for `[L.IsLattice 𝕜]`, a lattice polytope contains
   finitely many lattice points.
+* `Submodule.IsLatticePolytope.image`: an affine map that sends `L` into a lattice `M` sends
+  lattice polytopes for `L` to lattice polytopes for `M`.
 * `Submodule.IsLatticePolytope.convexHull_inter_eq`: a lattice polytope is the convex hull of its
   lattice points.
 
@@ -41,8 +42,6 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
 -/
 
 public section
-
-open Module
 
 variable {𝕜 E : Type*} [AddCommGroup E] {L : Submodule ℤ E} {P S : Set E}
 
@@ -79,6 +78,17 @@ end IsLatticePolytope
 
 end Semiring
 
+/-- An affine map that sends `L` into `M` sends lattice polytopes for `L` to lattice polytopes for
+`M`. -/
+theorem IsLatticePolytope.image {F : Type*} [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
+    [AddCommGroup F] [Module 𝕜 F] {M : Submodule ℤ F} (hP : L.IsLatticePolytope 𝕜 P)
+    (f : E →ᵃ[𝕜] F) (hf : Set.MapsTo f L M) : M.IsLatticePolytope 𝕜 (f '' P) := by
+  classical
+  obtain ⟨S, hSL, rfl⟩ := hP
+  refine ⟨S.image f, ?_, by rw [Finset.coe_image, f.image_convexHull]⟩
+  rw [Finset.coe_image]
+  exact (hf.mono_left hSL).image_subset
+
 end Submodule
 
 namespace Set.Finite
@@ -95,12 +105,9 @@ theorem finite_convexHull_inter (𝕜 : Type*) [Field 𝕜] [LinearOrder 𝕜] [
     [Archimedean 𝕜] [Module 𝕜 E] (hS : S.Finite) (L : Submodule ℤ E) [L.IsLattice 𝕜] :
     (convexHull 𝕜 S ∩ L).Finite := by
   classical
-  have := Submodule.IsLattice.free 𝕜 L
-  have := Submodule.IsLattice.finite 𝕜 L
-  let b := Free.chooseBasis ℤ L
+  obtain ⟨b, hb⟩ := Submodule.IsLattice.exists_basis_linearIndependent 𝕜 L
   -- The coordinates of `L` extend to functionals on `E`, which are bounded on the convex hull.
-  obtain ⟨f, hf⟩ :=
-    (Submodule.IsLattice.basis_linearIndependent 𝕜 L b).exists_dual_forall_apply_eq_ite
+  obtain ⟨f, hf⟩ := hb.exists_dual_forall_apply_eq_ite
   have hcoord (x : L) (i) : f i x = b.repr x i := by
     have h : (f i).restrictScalars ℤ ∘ₗ L.subtype = Algebra.linearMap ℤ 𝕜 ∘ₗ b.coord i :=
       b.ext fun j => by

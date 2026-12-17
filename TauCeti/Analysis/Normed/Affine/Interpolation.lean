@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!

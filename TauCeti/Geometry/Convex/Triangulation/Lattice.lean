@@ -18,7 +18,7 @@ simplicial complex with vertices in `L` and underlying space `P`.
 A lattice polytope has a regular lattice triangulation that is full: its vertices are all the
 lattice points of the polytope. Full triangulations are the starting point for triangulations into
 simplices of small index, since a face of a full triangulation contains no lattice points but its
-vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_vertices_eq` with `A = L`).
+vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices` with `A = L`).
 
 ## Main definitions
 
@@ -26,6 +26,8 @@ vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_vertices_eq` with `
 
 ## Main statements
 
+* `Submodule.IsLatticeTriangulation.map`: the image of a lattice triangulation under an injective,
+  simplexwise affine map that sends `L` into a lattice `M` is a lattice triangulation for `M`.
 * `Submodule.IsLatticePolytope.exists_isRegular_vertices_eq`: for `[L.IsLattice 𝕜]`, every
   lattice polytope has a regular lattice triangulation whose vertices are exactly its lattice
   points.
@@ -54,6 +56,21 @@ structure IsLatticeTriangulation [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
   vertices_subset : K.vertices ⊆ L
   /-- The underlying space is `P`. -/
   space_eq : K.space = P
+
+/-- Let `f` send `L` into `M`, and be injective on the underlying space of `K` and affine on each
+face, such as an injective affine map. If `K` is a lattice triangulation of `P` for `L`, then its
+image under `f` is a lattice triangulation of `f '' P` for `M`. -/
+theorem IsLatticeTriangulation.map {F : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F] {M : Submodule ℤ F} {K : SimplicialComplex 𝕜 E}
+    (hK : L.IsLatticeTriangulation K P) {f : E → F} (hfL : Set.MapsTo f L M)
+    {hf : Set.InjOn f K.space}
+    {haff : ∀ s ∈ K.faces, ∃ g : E →ᵃ[𝕜] F, Set.EqOn f g (convexHull 𝕜 (s : Set E))} :
+    M.IsLatticeTriangulation (K.map f hf haff) (f '' P) where
+  finite_faces := SimplicialComplex.finite_faces_map_iff.2 hK.finite_faces
+  vertices_subset := by
+    rw [SimplicialComplex.vertices_map]
+    exact (hfL.mono_left hK.vertices_subset).image_subset
+  space_eq := by rw [SimplicialComplex.space_map, hK.space_eq]
 
 /-- **Full regular triangulations.** For a lattice `L` over an Archimedean field, every lattice
 polytope has a regular lattice triangulation whose vertices are exactly its lattice points. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
+import Mathlib.LinearAlgebra.AffineSpace.Combination
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
@@ -25,6 +26,7 @@ avoidance for `AffineMap.lineMap`.
   equal.
 * `AffineMap.apply_eq_linear_add_apply_zero`: an affine map is its linear part plus its value at
   `0`.
+* `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
 * `AffineMap.apply_apply_eq_self_of_apply_eq_sub_smul`: an affine map `x ↦ x - ℓ x • v` with
@@ -57,6 +59,15 @@ theorem ext_of_ne {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V]
 theorem apply_eq_linear_add_apply_zero {k V W : Type*} [Ring k] [AddCommGroup V] [Module k V]
     [AddCommGroup W] [Module k W] (f : V →ᵃ[k] W) (x : V) : f x = f.linear x + f 0 := by
   simpa using congrFun f.decomp x
+
+/-- An affine map between modules preserves the weighted sums `∑ i ∈ s, w i • p i` of total
+weight `1`. -/
+theorem map_sum_smul_of_sum_eq_one {k V W ι : Type*} [Ring k] [AddCommGroup V] [Module k V]
+    [AddCommGroup W] [Module k W] (f : V →ᵃ[k] W) (s : Finset ι) {w : ι → k} (p : ι → V)
+    (hw : ∑ i ∈ s, w i = 1) : f (∑ i ∈ s, w i • p i) = ∑ i ∈ s, w i • f (p i) := by
+  have hf := s.map_affineCombination p w hw f
+  rwa [s.affineCombination_eq_linear_combination _ _ hw,
+    s.affineCombination_eq_linear_combination _ _ hw] at hf
 
 /-- An affine map `x ↦ x - ℓ x • v` with `ℓ.linear v = 2`, such as an affine reflection with
 equation `ℓ`, is an involution. -/

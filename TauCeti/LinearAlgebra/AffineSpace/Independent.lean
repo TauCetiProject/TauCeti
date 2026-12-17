@@ -26,6 +26,9 @@ import Mathlib.Tactic.FinCases
   independent family extend to an affine map.
 * `TauCeti.affineIndependent_iff_forall_exists_affineMap`: a family is affinely independent
   exactly when arbitrary scalar values at its points extend to an affine function.
+* `TauCeti.affineInterpolationSubmodule k F s`: the functions that agree on `s` with an affine map.
+  For scalar functions it is everything exactly when `s` is affinely independent
+  (`TauCeti.affineInterpolationSubmodule_eq_top_iff`).
 -/
 
 public section
@@ -81,12 +84,11 @@ theorem _root_.AffineIndependent.exists_affineMap_apply_eq {ι F : Type*} [AddCo
   · exact ⟨AffineMap.const k P 0, isEmptyElim⟩
   have hv := (affineIndependent_iff_linearIndependent_vsub k p i₀).1 hp
   obtain ⟨L, hL⟩ := LinearMap.exists_extend
-    ((Finsupp.linearCombination k fun i : {i // i ≠ i₀} => f i - f i₀) ∘ₗ hv.repr)
+    ((Module.Basis.span hv).constr ℕ fun i : {i // i ≠ i₀} => f i - f i₀)
   have hLv (i : ι) (hi : i ≠ i₀) : L (p i -ᵥ p i₀) = f i - f i₀ := by
-    have h := LinearMap.congr_fun hL ⟨p i -ᵥ p i₀, Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩⟩
-    rw [LinearMap.comp_apply, Submodule.subtype_apply] at h
-    rw [h, LinearMap.comp_apply, hv.repr_eq_single ⟨i, hi⟩ _ rfl,
-      Finsupp.linearCombination_single, one_smul]
+    have h := LinearMap.congr_fun hL (Module.Basis.span hv ⟨i, hi⟩)
+    rwa [LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.coe_span_apply,
+      Module.Basis.constr_basis] at h
   refine ⟨(AffineEquiv.vaddConst k (f i₀)).toAffineMap.comp
     (L.toAffineMap.comp (AffineEquiv.vaddConst k (p i₀)).symm.toAffineMap), fun i => ?_⟩
   by_cases hi : i = i₀
@@ -107,5 +109,39 @@ theorem affineIndependent_iff_forall_exists_affineMap {ι : Type*} {p : ι → P
   simp [hA]
 
 end DivisionRing
+
+section InterpolationSubmodule
+
+variable {V P : Type*} [AddCommGroup V] [AddTorsor V P]
+
+/-- The functions `P → F` that agree on the set `s` with an affine map, as a submodule of all
+functions: those whose restriction to `s` is the restriction of an affine map. -/
+def affineInterpolationSubmodule (k F : Type*) [CommRing k] [Module k V] [AddCommGroup F]
+    [Module k F] (s : Set P) : Submodule k (P → F) :=
+  (LinearMap.funLeft k F ((↑) : s → P) ∘ₗ FunLike.coeLinearMap k (P →ᵃ[k] F)).range.comap
+    (LinearMap.funLeft k F ((↑) : s → P))
+
+/-- Membership in `affineInterpolationSubmodule`: some affine map agrees with the function on
+`s`. -/
+@[simp]
+theorem mem_affineInterpolationSubmodule {k F : Type*} [CommRing k] [Module k V]
+    [AddCommGroup F] [Module k F] {s : Set P} {f : P → F} :
+    f ∈ affineInterpolationSubmodule k F s ↔ ∃ g : P →ᵃ[k] F, Set.EqOn g f s := by
+  simp [affineInterpolationSubmodule, funext_iff, LinearMap.funLeft_apply, Set.EqOn]
+
+/-- Every scalar function agrees on `s` with an affine function exactly when `s` is affinely
+independent. -/
+@[simp]
+theorem affineInterpolationSubmodule_eq_top_iff {k : Type*} [Field k] [Module k V] {s : Set P} :
+    affineInterpolationSubmodule k k s = ⊤ ↔ AffineIndependent k ((↑) : s → P) := by
+  rw [affineIndependent_iff_forall_exists_affineMap, Submodule.eq_top_iff']
+  simp only [mem_affineInterpolationSubmodule]
+  refine ⟨fun h f => ?_, fun h f => ?_⟩
+  · obtain ⟨g, hg⟩ := h (Function.extend (↑) f 0)
+    exact ⟨g, fun x => (hg x.property).trans (Subtype.val_injective.extend_apply f 0 x)⟩
+  · obtain ⟨g, hg⟩ := h fun x => f x
+    exact ⟨g, fun x hx => hg ⟨x, hx⟩⟩
+
+end InterpolationSubmodule
 
 end TauCeti
