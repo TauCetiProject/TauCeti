@@ -23,14 +23,10 @@ namespace TauCeti
 derived from the hypotheses. -/
 theorem one_div_le_of_mul_eq_pos_nat (P t : ℕ) (q : ℚ) (ht : 0 < t)
     (h : (P : ℚ) * q = t) : (1 : ℚ) / P ≤ q := by
-  have hP_ne : (P : ℚ) ≠ 0 := by
-    intro hP
-    rw [hP, zero_mul] at h
-    have ht_ne : (t : ℚ) ≠ 0 := by exact_mod_cast ht.ne'
-    exact ht_ne h.symm
-  have hP : (0 : ℚ) < P := lt_of_le_of_ne (by exact_mod_cast Nat.zero_le P) (Ne.symm hP_ne)
-  apply (div_le_iff₀ hP).2
-  rw [mul_comm, h]
-  exact_mod_cast ht
+  have hP : (0 : ℚ) < P := Nat.cast_pos.2 <|
+    Nat.pos_of_ne_zero <| by
+      exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : ℚ) * q ≠ 0)
+  rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
+  exact Nat.one_le_cast.2 ht
 
 end TauCeti
