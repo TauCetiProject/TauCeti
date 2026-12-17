@@ -28,6 +28,9 @@ constructions whose description is definable over `M`:
 * the subsets in `M` of an element of `M`, by the Power Set Axiom, and products;
 * the operation `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}`, whose graph is definable over `M`.
 
+Closure under separation, unions, unordered pairs and Kuratowski ordered pairs needs only the
+Separation schema, with Union or Pairing; it is proved under these hypotheses first.
+
 The atomic definable sets are those given by membership, by inclusion, by the equations
 `z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the conditions `⟨x, y⟩ ∈ r` and `⟨x, ⟨y, z⟩⟩ ∈ r`;
 all but membership are definable over a transitive set because their formulas are absolute for
@@ -50,6 +53,10 @@ its result.
 * `ZFSet.IsTransitive.definable_exists_pair_mem_and_pair_mem`: the condition that `⟨s, b⟩ ∈ R` for
   some `⟨s, q⟩ ∈ r` with `q ∈ x` is definable over `M`.
 * `ZFSet.IsTransitive.sep_mem_of_definable`: closure under definable separation.
+* `ZFSet.IsTransitive.sep_mem_of_definable_of_separation`,
+  `ZFSet.IsTransitive.sUnion_mem_of_union`, `ZFSet.IsTransitive.insert_singleton_mem_of_pairing`,
+  `ZFSet.IsTransitive.pair_mem_of_pairing`: the same closure properties of a transitive set
+  satisfying only Separation, with Union or Pairing.
 * `ZFSet.IsTransitive.range_mem_of_definable`: closure under the range of a definable function.
 * `ZFSet.IsTransitive.sUnion_mem`, `ZFSet.IsTransitive.pair_mem`: closure under unions and
   Kuratowski ordered pairs, with `ZFSet.IsTransitive.insert_mem`,
@@ -210,6 +217,75 @@ theorem IsTransitive.definable_exists_pair_mem_and_pair_mem (hM : M.IsTransitive
 
 /-! ### Closure under definable operations -/
 
+section Separation
+
+/-! The closure properties below need only Separation, with Pairing or Union. -/
+
+variable (hM : M.IsTransitive)
+  (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), M ⊨ set.separation φ)
+include hM hsep
+
+/-- **Separation in a transitive set satisfying Separation.** The separation of an element of `M`
+by a predicate definable over `M` is an element of `M`. -/
+theorem IsTransitive.sep_mem_of_definable_of_separation {p : ZFSet.{u} → Prop}
+    (hp : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | p (v 0)}) {z : ZFSet.{u}}
+    (hz : z ∈ M) : z.sep p ∈ M := by
+  obtain ⟨A, -, hA⟩ := Set.definable_iff_finitely_definable.1 hp
+  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hA
+  convert hM.sep_mem_of_realize_separation (set.realize_separation_of_forall_fin hsep φ)
+    Subtype.val hz using 1
+  ext x
+  simp only [mem_sep]
+  refine and_congr_right fun hx ↦ ?_
+  have hxM := hM.mem_trans hx hz
+  simpa [hxM] using Set.ext_iff.1 hφ ![⟨x, hxM⟩]
+
+/-- **Union in a transitive set satisfying Separation and Union.** The union of an element of `M`
+is an element of `M`. -/
+theorem IsTransitive.sUnion_mem_of_union (hU : M ⊨ set.union) {x : ZFSet.{u}} (hx : x ∈ M) :
+    ⋃₀ x ∈ M := by
+  -- The Union Axiom gives an element `A` of `M` containing the union; separate it out.
+  obtain ⟨A, hA⟩ := set.realize_union.1 hU ⟨x, hx⟩
+  have heq : ⋃₀ x = (A : ZFSet.{u}).sep fun t ↦ ∃ Y ∈ x, t ∈ Y := by
+    ext t
+    simp only [mem_sUnion, mem_sep]
+    refine ⟨fun ⟨Y, hY, ht⟩ ↦ ⟨?_, Y, hY, ht⟩, fun ⟨_, h⟩ ↦ h⟩
+    have hYM := hM.mem_trans hY hx
+    exact hA ⟨Y, hYM⟩ ⟨t, hM.mem_trans ht hYM⟩ ht hY
+  rw [heq]
+  exact hM.sep_mem_of_definable_of_separation hsep
+    (hM.definable_exists_mem hx (definable_mem _ _ _)) A.prop
+
+/-- **Pairing in a transitive set satisfying Separation and Pairing.** The unordered pair of two
+elements of `M` is an element of `M`. -/
+theorem IsTransitive.insert_singleton_mem_of_pairing (hP : M ⊨ set.pairing) {x y : ZFSet.{u}}
+    (hx : x ∈ M) (hy : y ∈ M) : ({x, y} : ZFSet.{u}) ∈ M := by
+  -- The Pairing Axiom gives an element `z` of `M` containing `x` and `y`; separate them out.
+  obtain ⟨z, hxz, hyz⟩ := set.realize_pairing.1 hP ⟨x, hx⟩ ⟨y, hy⟩
+  have heq : ({x, y} : ZFSet.{u}) = (z : ZFSet.{u}).sep fun t ↦ t = x ∨ t = y := by
+    ext t
+    simp only [mem_pair, mem_sep, iff_and_self]
+    rintro (rfl | rfl)
+    exacts [hxz, hyz]
+  rw [heq]
+  refine hM.sep_mem_of_definable_of_separation hsep ?_ z.prop
+  have hdef (X : M) : (Set.univ : Set M).Definable Language.set
+      {v : Fin 1 → M | v 0 = X} :=
+    (Set.DefinableFun.proj Language.set).ofPred_eq_const (Set.mem_univ X)
+  convert (hdef ⟨x, hx⟩).union (hdef ⟨y, hy⟩) using 1
+  ext v
+  simp [Subtype.ext_iff]
+
+/-- In a transitive set satisfying Separation and Pairing, the Kuratowski ordered pair of two
+elements of `M` is an element of `M`. -/
+theorem IsTransitive.pair_mem_of_pairing (hP : M ⊨ set.pairing) {x y : ZFSet.{u}} (hx : x ∈ M)
+    (hy : y ∈ M) : pair x y ∈ M :=
+  hM.insert_singleton_mem_of_pairing hsep hP
+    (pair_eq_singleton x ▸ hM.insert_singleton_mem_of_pairing hsep hP hx hx)
+    (hM.insert_singleton_mem_of_pairing hsep hP hx hy)
+
+end Separation
+
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
@@ -217,16 +293,8 @@ include hM
 definable over `M` is an element of `M`. -/
 theorem IsTransitive.sep_mem_of_definable {p : ZFSet.{u} → Prop}
     (hp : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | p (v 0)}) {z : ZFSet.{u}}
-    (hz : z ∈ M) : z.sep p ∈ M := by
-  obtain ⟨A, -, hA⟩ := Set.definable_iff_finitely_definable.1 hp
-  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hA
-  convert hM.sep_mem_of_realize_separation (set.realize_separation_of_model_zf φ) Subtype.val hz
-    using 1
-  ext x
-  simp only [mem_sep]
-  refine and_congr_right fun hx ↦ ?_
-  have hxM := hM.mem_trans hx hz
-  simpa [hxM] using Set.ext_iff.1 hφ ![⟨x, hxM⟩]
+    (hz : z ∈ M) : z.sep p ∈ M :=
+  hM.sep_mem_of_definable_of_separation (fun _ φ ↦ set.realize_separation_of_model_zf φ) hp hz
 
 /-- **Replacement in a transitive model of ZF.** If a function `F` maps the elements of an element
 `x` of `M` into `M`, and its graph is definable over `M`, then the range of `F` on `x` is an
@@ -260,39 +328,16 @@ theorem IsTransitive.range_mem_of_definable {F : ZFSet.{u} → ZFSet.{u}}
   exact hM.sep_mem_of_definable (hM.definable_exists_mem hx hF') B.prop
 
 /-- **Union in a transitive model of ZF.** The union of an element of `M` is an element of `M`. -/
-theorem IsTransitive.sUnion_mem {x : ZFSet.{u}} (hx : x ∈ M) : ⋃₀ x ∈ M := by
-  -- The Union Axiom gives an element `A` of `M` containing the union; separate it out.
-  have hU : M ⊨ set.union := Theory.realize_sentence_of_mem Theory.zf (by simp)
-  obtain ⟨A, hA⟩ := set.realize_union.1 hU ⟨x, hx⟩
-  have hsep : ⋃₀ x = (A : ZFSet.{u}).sep fun t ↦ ∃ Y ∈ x, t ∈ Y := by
-    ext t
-    simp only [mem_sUnion, mem_sep]
-    refine ⟨fun ⟨Y, hY, ht⟩ ↦ ⟨?_, Y, hY, ht⟩, fun ⟨_, h⟩ ↦ h⟩
-    have hYM := hM.mem_trans hY hx
-    exact hA ⟨Y, hYM⟩ ⟨t, hM.mem_trans ht hYM⟩ ht hY
-  rw [hsep]
-  exact hM.sep_mem_of_definable (hM.definable_exists_mem hx (definable_mem _ _ _)) A.prop
+theorem IsTransitive.sUnion_mem {x : ZFSet.{u}} (hx : x ∈ M) : ⋃₀ x ∈ M :=
+  hM.sUnion_mem_of_union (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+    (Theory.realize_sentence_of_mem Theory.zf (by simp)) hx
 
 /-- **Pairing in a transitive model of ZF.** The unordered pair of two elements of `M` is an
 element of `M`. -/
 theorem IsTransitive.insert_singleton_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) :
-    ({x, y} : ZFSet.{u}) ∈ M := by
-  -- The Pairing Axiom gives an element `z` of `M` containing `x` and `y`; separate them out.
-  have hP : M ⊨ set.pairing := Theory.realize_sentence_of_mem Theory.zf (by simp)
-  obtain ⟨z, hxz, hyz⟩ := set.realize_pairing.1 hP ⟨x, hx⟩ ⟨y, hy⟩
-  have hsep : ({x, y} : ZFSet.{u}) = (z : ZFSet.{u}).sep fun t ↦ t = x ∨ t = y := by
-    ext t
-    simp only [mem_pair, mem_sep, iff_and_self]
-    rintro (rfl | rfl)
-    exacts [hxz, hyz]
-  rw [hsep]
-  refine hM.sep_mem_of_definable ?_ z.prop
-  have hdef (X : M) : (Set.univ : Set M).Definable Language.set
-      {v : Fin 1 → M | v 0 = X} :=
-    (Set.DefinableFun.proj Language.set).ofPred_eq_const (Set.mem_univ X)
-  convert (hdef ⟨x, hx⟩).union (hdef ⟨y, hy⟩) using 1
-  ext v
-  simp [Subtype.ext_iff]
+    ({x, y} : ZFSet.{u}) ∈ M :=
+  hM.insert_singleton_mem_of_pairing (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+    (Theory.realize_sentence_of_mem Theory.zf (by simp)) hx hy
 
 /-- In a transitive model of ZF, the singleton of an element of `M` is an element of `M`. -/
 theorem IsTransitive.singleton_mem {x : ZFSet.{u}} (hx : x ∈ M) : ({x} : ZFSet.{u}) ∈ M :=
