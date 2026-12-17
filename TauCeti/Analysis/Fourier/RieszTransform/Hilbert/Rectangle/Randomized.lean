@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Randomized
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
-import TauCeti.Analysis.Fourier.FinsetSum
 
 /-!
 # Randomized rectangular frequency projections
@@ -76,15 +75,8 @@ private theorem rectangle_fourierInv_corner_sum [DecidableEq d]
       congrArg (ContinuousLinearMap.apply ℂ X (g ξ)) hξ
   rw [funext (Real.fourierInv_congr_ae heq), Real.fourierInv_const_smul]
   congr 1
-  have hs := VectorFourier.fourierIntegral_finsetSum (μ := volume)
-    (L := -innerₗ (EuclideanSpace ℝ d)) Real.continuous_fourierChar (by
-      simpa only [LinearMap.neg_apply, innerₗ_apply_apply, Pi.neg_def] using
-        (continuous_inner (𝕜 := ℝ) (E := EuclideanSpace ℝ d)).neg)
-    (Finset.univ : Finset d).powerset (fun s _ ↦ (hi s).smul ((-1 : ℂ) ^ s.card))
-  ext x
-  simpa only [VectorFourier.fourierIntegral, LinearMap.neg_apply, innerₗ_apply_apply,
-    neg_neg, Finset.sum_apply, Real.fourierInv_eq, Pi.smul_apply,
-    smul_comm _ ((-1 : ℂ) ^ _), integral_smul] using congrFun hs x
+  rw [Integrable.fourierInv_finsetSum _ (fun s _ ↦ (hi s).smul ((-1 : ℂ) ^ s.card))]
+  simp only [Real.fourierInv_const_smul]
 
 omit [CompleteSpace X] in
 private theorem rectangle_randomized_corner_sum [DecidableEq d]
