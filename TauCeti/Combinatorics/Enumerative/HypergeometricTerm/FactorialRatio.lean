@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Order.Interval.Set.UnorderedInterval
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -37,7 +38,8 @@ of the factors `ℓ + m` is, for `m` in `(0, d]` or `(d, 0]`.
   `(ℓ + d + e)! / ℓ! = ((ℓ + d)! / ℓ!) ((ℓ + d + e)! / (ℓ + d)!)`, if the first ratio on the right
   is not zero, and in particular if `ℓ` is not an integer.
 * `TauCeti.factorialRatio_ne_zero`: the ratio is not zero if `ℓ` is not an integer.
-* `TauCeti.factorial_mul_factorialRatio`: for natural numbers, `n! · (n + d)! / n! = (n + d)!`.
+* `TauCeti.factorial_mul_factorialRatio`: for natural numbers `n` and `d`, `n!` times
+  `factorialRatio n d` is `(n + d)!`.
 
 ## References
 
@@ -106,7 +108,8 @@ theorem map_factorialRatio {M : Type*} [Field M] (φ : L →+* M) (ℓ : L) (d :
   rw [factorialRatio, factorialRatio]
   split_ifs <;> simp [key]
 
-/-- For natural numbers `n` and `d`, the factorial ratio is the quotient of `(n + d)!` by `n!`. -/
+/-- For natural numbers `n` and `d`, `n!` times the factorial ratio `factorialRatio n d` is
+`(n + d)!`. -/
 theorem factorial_mul_factorialRatio (n d : ℕ) :
     (n.factorial : L) * factorialRatio (n : L) d = ((n + d).factorial : L) := by
   rw [factorialRatio_natCast, ← Nat.cast_add_one, ← Nat.factorial_mul_ascFactorial, Nat.cast_mul,
@@ -168,8 +171,8 @@ theorem factorialRatio_add_of_ne_zero {ℓ : L} {d : ℤ} (h : factorialRatio �
       have key := factorialRatio_natCast_add_natCast (ℓ - k) k d
       have h1 : ℓ + ((d : ℤ) : L) - ((k + d : ℕ) : ℤ) = ℓ - k := by push_cast; ring
       have h2 : (d : ℤ) + -((k + d : ℕ) : ℤ) = -k := by push_cast; ring
-      rw [h1, h2, Nat.cast_add, key, sub_add_cancel, factorialRatio_neg, Int.cast_natCast, mul_inv,
-        mul_comm, inv_mul_cancel_right₀ h]
+      rw [h1, h2, Nat.cast_add, key, sub_add_cancel, factorialRatio_neg, Int.cast_natCast]
+      field_simp
   · rw [factorialRatio_neg, ne_eq, inv_eq_zero] at h
     rw [factorialRatio_neg, Int.cast_neg, ← sub_eq_add_neg]
     rw [Int.cast_natCast] at h ⊢
@@ -179,8 +182,9 @@ theorem factorialRatio_add_of_ne_zero {ℓ : L} {d : ℤ} (h : factorialRatio �
       have h1 : ℓ - ((e + k : ℕ) : L) + e = ℓ - (k : ℤ) := by push_cast; ring
       have h2 : -((e + k : ℕ) : ℤ) + e = -k := by push_cast; ring
       rw [Nat.cast_add (R := ℤ), key] at h ⊢
-      rw [← Nat.cast_add, h2, h1, factorialRatio_neg, mul_inv, mul_right_comm,
-        inv_mul_cancel₀ (left_ne_zero_of_mul h), one_mul]
+      have h0 := left_ne_zero_of_mul h
+      rw [← Nat.cast_add, h2, h1, factorialRatio_neg]
+      field_simp
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hed
       have key := factorialRatio_natCast_add_natCast (ℓ - d) d k
       rw [Nat.cast_add, key, inv_mul_cancel_left₀ h, neg_add_cancel_left, sub_add_cancel]
@@ -188,7 +192,7 @@ theorem factorialRatio_add_of_ne_zero {ℓ : L} {d : ℤ} (h : factorialRatio �
     have h1 : ℓ - ((d + e : ℤ) : L) = ℓ - d - e := by push_cast; ring
     rw [← neg_add, factorialRatio_neg, factorialRatio_neg, factorialRatio_neg, h1, Int.cast_neg,
       ← sub_eq_add_neg, Int.cast_natCast, Int.cast_natCast, add_comm (d : ℤ), key, sub_add_cancel,
-      mul_inv, mul_comm]
+      mul_inv_rev]
 
 /-- The **cocycle identity** `(ℓ + d + e)! / ℓ! = ((ℓ + d)! / ℓ!) ((ℓ + d + e)! / (ℓ + d)!)` for
 integers `d` and `e`, if `ℓ` is not an integer. -/
