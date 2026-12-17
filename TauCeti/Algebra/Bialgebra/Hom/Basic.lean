@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Ideal.Maps
+public import TauCeti.Algebra.TensorProduct.Ideal
 
 /-!
 # Basic facts about bialgebra morphisms
@@ -23,7 +24,10 @@ and `BialgHom.comp_toAlgHom`, which concern the algebra-homomorphism coercions.
 
 The ordinary kernel of a bialgebra morphism is killed by the counit, and its comultiplication
 lies in the kernel of the tensor-square map. These facts require only the algebra and coalgebra
-structures used to define a bialgebra morphism, without an antipode.
+structures used to define a bialgebra morphism, without an antipode. Over a commutative ring, the
+kernel of a surjective bialgebra morphism `f : A →ₐc[R] B` is a coideal: its comultiplication lies
+in `ker f ⊗ A + A ⊗ ker f`
+(`BialgHom.comul_mem_leftTensorIdeal_sup_rightTensorIdeal_of_surjective`).
 `BialgHom.mem_ker_toAlgHom_toRingHom` reads membership in the kernel of the underlying ring
 homomorphism as vanishing under the bialgebra morphism.
 
@@ -106,6 +110,25 @@ vanishing under the morphism. -/
 theorem mem_ker_toAlgHom_toRingHom {f : A →ₐc[R] B} {x : A} :
     x ∈ RingHom.ker f.toAlgHom.toRingHom ↔ f x = 0 :=
   Iff.rfl
+
+end BialgHom
+
+namespace BialgHom
+
+variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
+  [CoalgebraStruct R A] [CoalgebraStruct R B]
+
+/-- The kernel of a surjective bialgebra morphism `f : A →ₐc[R] B` is a coideal: the
+comultiplication of an element of the kernel lies in `ker f ⊗ A + A ⊗ ker f`. Surjectivity
+identifies this ideal with the kernel of the tensor-square map. -/
+theorem comul_mem_leftTensorIdeal_sup_rightTensorIdeal_of_surjective (f : A →ₐc[R] B)
+    (hf : Function.Surjective f) {x : A} (hx : x ∈ RingHom.ker (f.toAlgHom : A →+* B)) :
+    Coalgebra.comul (R := R) x ∈
+      Ideal.leftTensorIdeal R A (RingHom.ker (f.toAlgHom : A →+* B)) ⊔
+        Ideal.rightTensorIdeal R A (RingHom.ker (f.toAlgHom : A →+* B)) := by
+  rw [← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal
+    f.toAlgHom f.toAlgHom hf hf]
+  exact f.comul_mem_ker_tensorProduct_map hx
 
 end BialgHom
 
