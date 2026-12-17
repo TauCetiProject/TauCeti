@@ -541,12 +541,10 @@ open TensorProduct
 
 namespace TauCeti
 
-universe u
-
 /-- The base change of the trivial representation on `O` is the trivial representation:
 `A ⊗_O O` is identified with `A` by `TensorProduct.AlgebraTensorModule.rid`. -/
-def baseChangeTrivialEquiv {O : Type u} [CommRing O] {G : Type u} [Group G]
-    {A : Type u} [CommRing A] [Algebra O A] :
+def baseChangeTrivialEquiv {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] :
     (Representation.baseChange A (Representation.trivial O G O)).Equiv
       (Representation.trivial A G A) where
   toLinearEquiv := TensorProduct.AlgebraTensorModule.rid O A A
@@ -557,21 +555,24 @@ def baseChangeTrivialEquiv {O : Type u} [CommRing O] {G : Type u} [Group G]
 /-- The base change of the trivial representation sends a pure tensor `a ⊗ₜ o` to
 `a * algebraMap O A o`. -/
 @[simp]
-theorem baseChangeTrivialEquiv_tmul {O : Type u} [CommRing O] {G : Type u} [Group G]
-    {A : Type u} [CommRing A] [Algebra O A] (a : A) (o : O) :
+theorem baseChangeTrivialEquiv_tmul {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] (a : A) (o : O) :
     baseChangeTrivialEquiv (O := O) (G := G) (A := A) (a ⊗ₜ[O] o) =
       a * algebraMap O A o := by
-  change TensorProduct.AlgebraTensorModule.rid O A A (a ⊗ₜ[O] o) = a * algebraMap O A o
-  rw [TensorProduct.AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_comm]
+  have h : (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).toLinearEquiv =
+      TensorProduct.AlgebraTensorModule.rid O A A := rfl
+  rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
+    h, TensorProduct.AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_comm]
 
 /-- The inverse of the base change of the trivial representation sends `a` to
 `a ⊗ₜ 1`. -/
 @[simp]
-theorem baseChangeTrivialEquiv_symm_apply {O : Type u} [CommRing O] {G : Type u} [Group G]
-    {A : Type u} [CommRing A] [Algebra O A] (a : A) :
+theorem baseChangeTrivialEquiv_symm_apply {O G A : Type*} [CommSemiring O] [Monoid G]
+    [CommSemiring A] [Algebra O A] (a : A) :
     (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).symm a = a ⊗ₜ[O] (1 : O) := by
-  change (TensorProduct.AlgebraTensorModule.rid O A A).symm a = a ⊗ₜ[O] (1 : O)
-  rw [TensorProduct.AlgebraTensorModule.rid_symm_apply]
+  have h : (baseChangeTrivialEquiv (O := O) (G := G) (A := A)).toLinearEquiv =
+      TensorProduct.AlgebraTensorModule.rid O A A := rfl
+  rw [← Representation.Equiv.coe_symm, h, TensorProduct.AlgebraTensorModule.rid_symm_apply]
 
 end TauCeti
 

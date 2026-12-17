@@ -105,13 +105,12 @@ section RepresentationRingForm
 variable {K : Type u} {G : Type v} [Field K] [Group G] [Finite G]
 
 /-- The unit of the representation ring of `G` is induced from the elementary subgroups:
-this is Brauer's induction theorem
-`ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot`
-transported along the character homomorphism, which is injective in characteristic zero
-(`TauCeti.repRingCharacter_injective`), using that the character of an induced virtual
-representation is the induced class function (`TauCeti.repRingCharacter_repRingInd`) and that
-every virtual character is the character of a virtual representation
-(`TauCeti.range_repRingCharacter`). -/
+let `K` be a field of characteristic zero containing a primitive `n`-th root of unity, where
+the exponent of the finite group `G` divides `n`. Then
+`1 ∈ ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range`. This is the
+character-level Brauer induction theorem
+`ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot` transported
+along the character homomorphism `TauCeti.repRingCharacter`. -/
 theorem one_mem_iSup_repRingInd_range_of_isPrimitiveRoot [CharZero K] {n : ℕ} [NeZero n]
     {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
     (1 : repRing K G) ∈
@@ -131,11 +130,11 @@ theorem one_mem_iSup_repRingInd_range_of_isPrimitiveRoot [CharZero K] {n : ℕ} 
     refine AddSubgroup.mem_map.2 ⟨repRingInd K E (SplitK0.of V),
       le_iSup₂ (f := fun (E : Subgroup G) (_ : IsElementary E) ↦ (repRingInd K E).range)
         E hE ⟨SplitK0.of V, rfl⟩, ?_⟩
-    change repRingCharacter K G (repRingInd K E (SplitK0.of V)) =
-      Subgroup.indClassFun E V.character
-    rw [repRingCharacter_repRingInd, repRingCharacter_of]
+    rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      repRingCharacter_repRingInd, repRingCharacter_of]
   obtain ⟨x, hx, hχx⟩ := AddSubgroup.mem_map.1 (hle hBrauer)
-  have hχx' : repRingCharacter K G x = 1 := hχx
+  have hχx' : repRingCharacter K G x = 1 := by
+    rwa [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass] at hχx
   have hx1 : x = 1 := repRingCharacter_injective (k := K) (G := G) (by rw [hχx', map_one])
   exact hx1 ▸ hx
 

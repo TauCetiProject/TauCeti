@@ -37,6 +37,8 @@ Consequently the decomposition rows span: for pairwise non-isomorphic simple `k[
   at the level of `G₀(K[G])`: the unit is induced from elementary subgroups.
 * `TauCeti.decompositionMap_surjective_of_isElementary`: surjectivity of the decomposition
   map for an elementary group, at the residue prime.
+* `TauCeti.decompositionMap_surjective_of_charZero_residue`: surjectivity of the
+  decomposition map when the residue field has characteristic zero.
 * `TauCeti.decompositionMap_surjective`: surjectivity of the decomposition map for a general
   finite group, in any residue characteristic.
 * `TauCeti.span_decompositionRows_eq_top`: the decomposition rows span `ℤ^ι`.
@@ -188,10 +190,10 @@ private theorem decompositionMap_surjective_of_charP {p : ℕ} [Fact p.Prime]
     have h := mul_mem_indClassesK0 h1 z
     rwa [mul_one] at h
   have hrange : (decompositionMap (O := O) (K := K) (G := G)).range = ⊤ := by
-    rw [← htop]
-    refine le_antisymm (by rw [htop]; exact le_top) ((indClassesK0_le_iff _).2 fun E hE w ↦ ?_)
-    obtain ⟨x, hx⟩ := decompositionMap_surjective_of_isElementary (O := O) (K := K) hE w
-    exact ⟨indK0 K E x, by rw [decompositionMap_indK0, hx]⟩
+    rw [eq_top_iff, ← htop]
+    exact (indClassesK0_le_iff _).2 fun E hE w ↦ by
+      obtain ⟨x, hx⟩ := decompositionMap_surjective_of_isElementary (O := O) (K := K) hE w
+      exact ⟨indK0 K E x, by rw [decompositionMap_indK0, hx]⟩
   exact AddMonoidHom.range_eq_top.mp hrange
 
 /-- **Surjectivity of the decomposition map for a general finite group.** Let `O` be a
@@ -267,9 +269,9 @@ private theorem span_range_exactK0_baseChange_eq_top
 
 /-- The class `[S j]` is an integral combination of reduction classes: a preimage `x` of
 `[S j]` under the decomposition map is a combination of the scalar extensions
-`K ⊗_O L c`, and the decomposition map is additive and sends the class of a scalar
-extension to the reduction class (`TauCeti.decompositionMap_of_baseChange`), by induction
-on the span membership of `x`. -/
+`K ⊗_O L c`, and the decomposition map sends the span of the scalar-extension classes
+into the span of the reduction classes, because it maps each generator `K ⊗_O L c` to the
+reduction class of `L c` (`TauCeti.decompositionMap_of_baseChange`). -/
 private theorem exactK0OfFamily_mem_span_reductionK0
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [CharZero O]
@@ -293,10 +295,7 @@ private theorem exactK0OfFamily_mem_span_reductionK0
         (Representation.baseChange (FractionRing O) (ρ c)).asModule))
       (Set.range fun c ↦ reductionK0 (IsLocalRing.ResidueField O) (ρ c)) := by
     rintro y ⟨c, rfl⟩
-    change decompositionMap (O := O) (K := FractionRing O) (G := G)
-        (ExactK0.of (FGModuleCat.of (FractionRing O)[G]
-          (Representation.baseChange (FractionRing O) (ρ c)).asModule)) ∈ _
-    rw [decompositionMap_of_baseChange]
+    rw [AddMonoidHom.coe_toIntLinearMap, decompositionMap_of_baseChange]
     exact Set.mem_range_self c
   have hmem := Submodule.mapsTo_span hgen hxspan
   rw [← hx]
