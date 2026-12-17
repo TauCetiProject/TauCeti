@@ -94,6 +94,16 @@ theorem exists_relSharp_pred {y : M} (hy : y ∈ C.relSharp) :
   simpa only [relSharp_relInv, mem_relInv, Prod.swap_prod_mk] using
     C.relInv.exists_relSharp_succ (C.relSharp_relInv.ge hy)
 
+/-- The restriction of C to pairs of elements of C♯. -/
+def relSharpRestrict : Submodule R (C.relSharp × C.relSharp) :=
+  C.comap (C.relSharp.subtype.prodMap C.relSharp.subtype)
+
+/-- A pair in C♯ belongs to the restriction exactly when its underlying pair belongs to C. -/
+@[simp]
+theorem mem_relSharpRestrict {x y : C.relSharp} :
+    (x, y) ∈ C.relSharpRestrict ↔ (x.val, y.val) ∈ C := by
+  simp only [relSharpRestrict, mem_comap, LinearMap.prodMap_apply, subtype_apply]
+
 end Chains
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -126,49 +136,69 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
 /-- The regular quotient C♯/C♭ of a linear relation. -/
 abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
 
-private theorem exists_relRegularEquiv :
-    ∃ e : C.RelRegular ≃ₗ[R] C.RelRegular, ∀ x y : C.relSharp, (x.val, y.val) ∈ C →
-      e (Quotient.mk x) = Quotient.mk y := by
-  let S := C.relSharp
-  let T := C.comap (S.subtype.prodMap S.subtype)
-  let q := (C.relFlat.submoduleOf S).mkQ
-  let f := q.comp ((LinearMap.fst R S S).comp T.subtype)
-  let g := q.comp ((LinearMap.snd R S S).comp T.subtype)
-  have memT (x y : S) : (x, y) ∈ T ↔ (x.val, y.val) ∈ C := by
-    simp only [T, mem_comap, LinearMap.prodMap_apply, subtype_apply]
-  have evalF (p : T) : f p = Quotient.mk p.val.1 := by
-    simp only [f, q, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply, mkQ_apply]
-  have evalG (p : T) : g p = Quotient.mk p.val.2 := by
-    simp only [g, q, LinearMap.comp_apply, subtype_apply, LinearMap.snd_apply, mkQ_apply]
-  have hf : Function.Surjective f := by
-    intro z
-    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
-    obtain ⟨y, hy, h⟩ := C.exists_relSharp_succ x.property
-    exact ⟨⟨(x, ⟨y, hy⟩), (memT _ _).mpr h⟩, evalF _⟩
-  have hg : Function.Surjective g := by
-    intro z
-    obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ z
-    obtain ⟨x, hx, h⟩ := C.exists_relSharp_pred y.property
-    exact ⟨⟨(⟨x, hx⟩, y), (memT _ _).mpr h⟩, evalG _⟩
-  have hk : f.ker = g.ker := by
-    ext p
-    simp only [LinearMap.mem_ker, evalF, evalG, Quotient.mk_eq_zero, mem_submoduleOf]
-    exact C.mem_relFlat_iff_of_step (C.mem_relSharp.mp p.val.1.property).1
-      (C.mem_relSharp.mp p.val.2.property).2 ((memT _ _).mp p.property)
-  refine ⟨f.equivOfSurjectiveOfKerEq g hf hg hk, fun x y h ↦ ?_⟩
-  let p : T := ⟨(x, y), (memT _ _).mpr h⟩
-  simpa only [evalF, evalG] using LinearMap.equivOfSurjectiveOfKerEq_apply f g hf hg hk p
+/-- The input projection of the restricted relation, modulo C♭. -/
+def relRegularFst : C.relSharpRestrict →ₗ[R] C.RelRegular :=
+  (C.relFlat.submoduleOf C.relSharp).mkQ.comp
+    ((LinearMap.fst R _ _).comp C.relSharpRestrict.subtype)
+
+/-- The output projection of the restricted relation, modulo C♭. -/
+def relRegularSnd : C.relSharpRestrict →ₗ[R] C.RelRegular :=
+  (C.relFlat.submoduleOf C.relSharp).mkQ.comp
+    ((LinearMap.snd R _ _).comp C.relSharpRestrict.subtype)
+
+/-- The input projection returns the class of the first component. -/
+@[simp]
+theorem relRegularFst_apply (p : C.relSharpRestrict) :
+    C.relRegularFst p = Quotient.mk p.val.1 := by
+  simp only [relRegularFst, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply, mkQ_apply]
+
+/-- The output projection returns the class of the second component. -/
+@[simp]
+theorem relRegularSnd_apply (p : C.relSharpRestrict) :
+    C.relRegularSnd p = Quotient.mk p.val.2 := by
+  simp only [relRegularSnd, LinearMap.comp_apply, subtype_apply, LinearMap.snd_apply, mkQ_apply]
+
+/-- Every class occurs as an input since every element of C♯ has a successor in C♯. -/
+theorem relRegularFst_surjective : Function.Surjective C.relRegularFst := by
+  intro z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  obtain ⟨y, hy, h⟩ := C.exists_relSharp_succ x.property
+  exact ⟨⟨(x, ⟨y, hy⟩), C.mem_relSharpRestrict.mpr h⟩, C.relRegularFst_apply _⟩
+
+/-- Every class occurs as an output since every element of C♯ has a predecessor in C♯. -/
+theorem relRegularSnd_surjective : Function.Surjective C.relRegularSnd := by
+  intro z
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ z
+  obtain ⟨x, hx, h⟩ := C.exists_relSharp_pred y.property
+  exact ⟨⟨(⟨x, hx⟩, y), C.mem_relSharpRestrict.mpr h⟩, C.relRegularSnd_apply _⟩
+
+/-- The two projections to C♯/C♭ have equal kernels since a step in C♯ preserves
+and reflects membership in C♭. -/
+theorem ker_relRegularFst_eq_ker_relRegularSnd :
+    C.relRegularFst.ker = C.relRegularSnd.ker := by
+  ext p
+  simp only [LinearMap.mem_ker, relRegularFst_apply, relRegularSnd_apply,
+    Quotient.mk_eq_zero, mem_submoduleOf]
+  exact C.mem_relFlat_iff_of_step (C.mem_relSharp.mp p.val.1.property).1
+    (C.mem_relSharp.mp p.val.2.property).2 (C.mem_relSharpRestrict.mp p.property)
 
 /-- The automorphism induced by C on C♯/C♭, sending the class of each input
 to the class of any related output in C♯. -/
 noncomputable def relRegularEquiv : C.RelRegular ≃ₗ[R] C.RelRegular :=
-  C.exists_relRegularEquiv.choose
+  C.relRegularFst.equivOfSurjectiveOfKerEq C.relRegularSnd C.relRegularFst_surjective
+    C.relRegularSnd_surjective C.ker_relRegularFst_eq_ker_relRegularSnd
+
+/-- The automorphism carries the input projection to the output projection. -/
+theorem relRegularEquiv_apply_relRegularFst (p : C.relSharpRestrict) :
+    C.relRegularEquiv (C.relRegularFst p) = C.relRegularSnd p := by
+  rw [relRegularEquiv, LinearMap.equivOfSurjectiveOfKerEq_apply]
 
 /-- A related pair in C♯ computes the automorphism on representatives. -/
 @[grind →]
 theorem relRegularEquiv_apply_mk {x y : C.relSharp} (h : (x.val, y.val) ∈ C) :
-    C.relRegularEquiv (Quotient.mk x) = Quotient.mk y :=
-  C.exists_relRegularEquiv.choose_spec x y h
+    C.relRegularEquiv (Quotient.mk x) = Quotient.mk y := by
+  simpa only [relRegularFst_apply, relRegularSnd_apply] using
+    C.relRegularEquiv_apply_relRegularFst ⟨(x, y), C.mem_relSharpRestrict.mpr h⟩
 
 /-- The inverse automorphism sends the output class back to the input class. -/
 @[grind →]
