@@ -16,6 +16,9 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Stabiliser-weighted pairings, level traces and Hecke adjoints on orbit spaces
@@ -46,6 +49,23 @@ Hecke operators of `g` and `g⁻¹` adjoint:
 The proof is the weighted adjunction twice, across the identification of the orbits of
 `U ∩ gUg⁻¹` with those of `g⁻¹Ug ∩ U` by translation.
 
+Between two levels `V ≤ U`, the trace of a pullback is multiplication by the index `[U : V]`, so
+the pairing of two pullbacks is `[U : V]` times their pairing at level `U`, with no division by
+the index. For `U` of finite index in a larger subgroup `W`, for instance `U` together with a
+finite group of central translations, this compares the pairing on the `U`-orbits with the
+pairing on the coarser `W`-orbits. The trace is transitive and equivariant under translation, and
+pulling a trace back along `V ≤ U` with `U ⊆ V H` gives the trace from `V ∩ H`: this is the
+Mackey formula for a single double coset `V \ U / H`. Together these compare the Hecke operators
+at the two levels. If `U ⊆ V (gUg⁻¹)` and `V ∩ gUg⁻¹ ≤ gVg⁻¹`, so that the left cosets of `U` in
+`UgU` are the `v g U` for the left cosets `v g V` of `V` in `VgV`, then pullback carries `[UgU]`
+to `[VgV]`:
+
+`[VgV] (f|_V) = ([UgU] f)|_V`.
+
+If the same conditions hold for `g⁻¹`, then the trace carries `[VgV]` to `[UgU]`:
+
+`tr ([VgV] h) = [UgU] (tr h)`.
+
 These are the pairing, trace and adjoint identities of the definite quaternionic class sets
 `X(U) = D^× \ G(𝔸_f) / U` of Skinner–Wiles, §3.2. To apply them, let `G(𝔸_f)` act on the left of
 `D^× \ G(𝔸_f)` by `h • (D^× x) = D^× x h⁻¹`. The orbits of `U` are then the points of `X(U)`,
@@ -74,6 +94,15 @@ stabiliser orders here for the induced action of `G(𝔸_f) / F^×`, under which
   from a level to itself is the identity (`TauCeti.levelTrace_self`).
 * `TauCeti.heckeOperator_mk`: the Hecke operator as a sum over coset representatives.
 * `TauCeti.stabilizerWeightedPairing_heckeOperator`: `[UgU]` and `[Ug⁻¹U]` are adjoint.
+* `TauCeti.levelTrace_comp_map_of_le`: the trace of a pullback is `[U : V]` times the function.
+* `TauCeti.stabilizerWeightedPairing_comp_map_of_le`: the pairing of pullbacks is `[U : V]` times
+  the pairing.
+* `TauCeti.levelTrace_levelTrace`: transitivity of the trace.
+* `TauCeti.levelTrace_comp_orbitRelQuotientSMulEquiv`: the trace commutes with translation.
+* `TauCeti.levelTrace_comp_map_of_subset_mul`: the pullback of a trace from `H` along `V ≤ U` with
+  `U ⊆ V H` is the trace from `V ∩ H`.
+* `TauCeti.heckeOperator_comp_map_of_le`, `TauCeti.levelTrace_heckeOperator`: the Hecke operators
+  at two levels commute with pullback and with the trace.
 
 ## References
 
@@ -269,6 +298,113 @@ theorem levelTrace_one {R : Type*} [AddCommMonoidWithOne R] (V U : Subgroup G)
     rw [levelTrace_mk, finsum_eq_sum_of_fintype]
     simp [Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
 
+/-- **The level trace of a pullback is multiplication by the index.** For `V ≤ U`, the trace from
+`V`-orbits to `U`-orbits of `f` composed with the map from `V`-orbits to `U`-orbits is
+`[U : V] • f`. No finiteness is needed: for infinite index both sides are `0`. -/
+@[simp]
+theorem levelTrace_comp_map_of_le {V U : Subgroup G} (hle : V ≤ U)
+    (f : orbitRel.Quotient U α → M) :
+    levelTrace V U (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) =
+      V.relIndex U • f := by
+  funext p
+  induction p using Quotient.inductionOn with
+  | h x =>
+    -- every summand is the value of `f` at the orbit of `x`
+    have hc (c : U ⧸ V.subgroupOf U) :
+        (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle))
+          (orbitOfCosetTranslate x c) = f (Quotient.mk'' x) := by
+      induction c using QuotientGroup.induction_on with
+      | H u =>
+        rw [Function.comp_apply, orbitOfCosetTranslate_mk, TauCeti.Setoid.map_of_le_mk]
+        exact congrArg f (Quotient.sound' ⟨u⁻¹, by simp [Subgroup.smul_def]⟩)
+    rw [levelTrace_mk, finsum_congr hc, finsum_const, Pi.smul_apply, Subgroup.relIndex,
+      Subgroup.index]
+
+/-- **Base change for the level trace.** Let `V ≤ U`, and let `H' ≤ H` be subgroups with
+`V ∩ H ≤ H'` and `U ⊆ V H`. Then the cosets of `V ∩ H'` in `V` map bijectively onto those of
+`U ∩ H` in `U`, so the trace from `H`-orbits to `U`-orbits, pulled back to the `V`-orbits, is the
+trace from `H'`-orbits to `V`-orbits of the pullback to the `H'`-orbits. This is the Mackey
+formula for a single double coset `V \ U / H`. -/
+theorem levelTrace_comp_map_of_subset_mul {H H' V U : Subgroup G} (hH' : H' ≤ H) (hVU : V ≤ U)
+    (hinf : V ⊓ H ≤ H') (hcover : (U : Set G) ⊆ (V : Set G) * H)
+    (h : orbitRel.Quotient H α → M) :
+    levelTrace H U h ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hVU) =
+      levelTrace H' V (h ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hH')) := by
+  funext p
+  induction p using Quotient.inductionOn with
+  | h x =>
+    rw [Function.comp_apply, TauCeti.Setoid.map_of_le_mk, levelTrace_mk, levelTrace_mk,
+      ← finsum_comp_equiv (Equiv.ofBijective _
+        (Subgroup.quotientSubgroupOfEmbeddingOfLE_comp_quotientSubgroupOfMapOfLE_bijective hH' hVU
+          hinf hcover))]
+    refine finsum_congr fun c ↦ ?_
+    induction c using QuotientGroup.induction_on with
+    | H v =>
+      simp only [Equiv.ofBijective_apply, Function.comp_apply,
+        Subgroup.quotientSubgroupOfMapOfLE_apply_mk,
+        Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, orbitOfCosetTranslate_mk,
+        TauCeti.Setoid.map_of_le_mk, Subgroup.coe_inclusion]
+
+/-- **The level trace is equivariant under translation.** If conjugation by `g` carries `V` to
+`V'` and `U` to `U'`, translation by `g` from `U`-orbits to `U'`-orbits carries the trace from
+`V'`-orbits to `U'`-orbits to the trace from `V`-orbits to `U`-orbits. -/
+theorem levelTrace_comp_orbitRelQuotientSMulEquiv (g : G) {V U V' U' : Subgroup G}
+    (hV : ConjAct.toConjAct g • V = V') (hU : ConjAct.toConjAct g • U = U')
+    (h : orbitRel.Quotient V' α → M) :
+    levelTrace V' U' h ∘ MulAction.orbitRelQuotientSMulEquiv g hU =
+      levelTrace V U (h ∘ MulAction.orbitRelQuotientSMulEquiv g hV) := by
+  subst hV hU
+  -- conjugation by `g` identifies the cosets of `V` in `U` with those of `gVg⁻¹` in `gUg⁻¹`
+  let e := Subgroup.equivSMul (ConjAct.toConjAct g) U
+  have he : (V.subgroupOf U).map (e : U →* (ConjAct.toConjAct g • U : Subgroup G)) =
+      (ConjAct.toConjAct g • V).subgroupOf (ConjAct.toConjAct g • U) :=
+    Subgroup.map_equiv_eq_of_forall_mem_iff e fun u ↦ by
+      rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, Subgroup.equivSMul_apply_coe,
+        Subgroup.smul_mem_pointwise_smul_iff]
+  funext p
+  induction p using Quotient.inductionOn with
+  | h x =>
+    rw [Function.comp_apply, MulAction.orbitRelQuotientSMulEquiv_mk, levelTrace_mk, levelTrace_mk,
+      ← finsum_comp_equiv (QuotientGroup.congrOfMapEq e he)]
+    refine finsum_congr fun c ↦ ?_
+    induction c using QuotientGroup.induction_on with
+    | H u =>
+      simp only [QuotientGroup.congrOfMapEq_mk, orbitOfCosetTranslate_mk, Function.comp_apply,
+        MulAction.orbitRelQuotientSMulEquiv_mk, e, Subgroup.equivSMul_apply_coe, ConjAct.smul_def,
+        ConjAct.ofConjAct_toConjAct, mul_inv_rev, inv_inv, mul_smul, inv_smul_smul]
+
+/-- **Transitivity of the level trace.** For `W ≤ V ≤ U` of finite indices, tracing from `W`-orbits
+to `V`-orbits and then to `U`-orbits is tracing from `W`-orbits to `U`-orbits. A `W`-orbit above a
+`U`-orbit thus occurs `[Stab_U(y) : Stab_W(y)]` times, for `y` a point of that `W`-orbit, the
+product of the multiplicities `[Stab_U(y) : Stab_V(y)]` and `[Stab_V(y) : Stab_W(y)]` of the two
+steps. These are indices of stabilisers, so they need no finiteness of the stabilisers. -/
+theorem levelTrace_levelTrace {W V U : Subgroup G} (hWV : W ≤ V) (hVU : V ≤ U)
+    [W.IsFiniteRelIndex V] [V.IsFiniteRelIndex U] (h : orbitRel.Quotient W α → M) :
+    levelTrace V U (levelTrace W V h) = levelTrace W U h := by
+  have : W.IsFiniteRelIndex U := Subgroup.IsFiniteRelIndex.trans (K := V) ‹_› ‹_›
+  have := Fintype.ofFinite (U ⧸ V.subgroupOf U)
+  have := Fintype.ofFinite (U ⧸ W.subgroupOf U)
+  have := Fintype.ofFinite (V ⧸ W.subgroupOf V)
+  have := Fintype.ofFinite
+    (V.subgroupOf U ⧸ (W.subgroupOf U).subgroupOf (V.subgroupOf U))
+  -- `V ∩ U ≅ V` carries the cosets of `W` in `V ∩ U` to those of `W` in `V`
+  let e := Subgroup.subgroupOfEquivOfLe hVU
+  have he (v : V.subgroupOf U) :
+      e v ∈ W.subgroupOf V ↔ v ∈ (W.subgroupOf U).subgroupOf (V.subgroupOf U) := by
+    simp [e, Subgroup.mem_subgroupOf]
+  funext p
+  induction p using Quotient.inductionOn with | h x => ?_
+  -- the cosets of `W` in `U` are the `p.out k.out (W ∩ U)` with `p ∈ U / V`, `k ∈ V / W`
+  rw [levelTrace_mk, levelTrace_mk, ← finsum_comp_equiv
+      (Equiv.ofBijective _ (Subgroup.mk_out_mul_out_bijective (Subgroup.subgroupOf_mono U hWV))),
+    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [← QuotientGroup.out_eq' c, orbitOfCosetTranslate_mk, levelTrace_mk,
+    ← finsum_comp_equiv (Equiv.ofBijective _ (Subgroup.mk_mulEquiv_out_bijective e he)),
+    finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  simp [orbitOfCosetTranslate_mk, e, mul_smul]
+
 variable {R : Type*} [CommSemiring R] [Module R M]
 
 /-- **The level trace with its multiplicities.** For `V ≤ U` of finite index and a `U`-orbit `p`
@@ -332,6 +468,21 @@ theorem stabilizerWeightedPairing_levelTrace {V U : Subgroup G} (hle : V ≤ U)
   simp only [Function.comp_apply, hq', smul_eq_mul]
   ring
 
+/-- **The pairing of pullbacks is the index times the pairing.** For `V ≤ U` of finite index,
+finitely many `U`-orbits and unit stabiliser orders on them, `⟨f|_V, h|_V⟩_V = [U : V] ⟨f, h⟩_U`,
+where `f|_V` is `f` composed with the map from `V`-orbits to `U`-orbits. No division by the index
+is made, so the identity holds integrally even when the index is not a unit. -/
+theorem stabilizerWeightedPairing_comp_map_of_le {V U : Subgroup G} (hle : V ≤ U)
+    [V.IsFiniteRelIndex U] [Finite (orbitRel.Quotient U α)]
+    (hunit : ∀ p : orbitRel.Quotient U α, IsUnit (cardStabilizerOnOrbit p : R))
+    (f h : orbitRel.Quotient U α → R) :
+    stabilizerWeightedPairing (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle))
+        (h ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) =
+      V.relIndex U * stabilizerWeightedPairing f h := by
+  rw [← stabilizerWeightedPairing_levelTrace hle hunit, levelTrace_comp_map_of_le hle,
+    ← Nat.cast_smul_eq_nsmul R, stabilizerWeightedPairing_comm,
+    stabilizerWeightedPairing_smul_left, stabilizerWeightedPairing_comm]
+
 end LevelTrace
 
 section Hecke
@@ -360,7 +511,7 @@ noncomputable def heckeOperator (U : Subgroup G) (g : G) (f : orbitRel.Quotient 
     orbitRel.Quotient U α → M :=
   levelTrace (U ⊓ ConjAct.toConjAct g • U) U
     (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le
-        (conjAct_inv_smul_inf_conjAct_smul_le U g)) ∘
+        (Subgroup.conjAct_inv_smul_inf_conjAct_smul_le U g)) ∘
       MulAction.orbitRelQuotientSMulEquiv g⁻¹ rfl)
 
 /-- The Hecke operator at the orbit of `x` is the sum of `f((u g)⁻¹ • x)` over representatives
@@ -407,6 +558,69 @@ theorem heckeOperator_smul {R : Type*} [DistribSMul R M] (U : Subgroup G) (g : G
     [(U ⊓ ConjAct.toConjAct g • U).IsFiniteRelIndex U] (r : R) (f : orbitRel.Quotient U α → M) :
     heckeOperator U g (r • f) = r • heckeOperator U g f :=
   levelTrace_smul _ _ r _
+
+/-- **Hecke operators commute with pullback between levels.** Let `V ≤ U` and `g ∈ G` with
+`U ⊆ V (gUg⁻¹)` and `V ∩ gUg⁻¹ ≤ gVg⁻¹`, so that the cosets of `V ∩ gVg⁻¹` in `V` map bijectively
+onto those of `U ∩ gUg⁻¹` in `U`: the left cosets of `U` in `UgU` are the `v g U` for the left
+cosets `v g V` of `V` in `VgV`. Then `[VgV] (f|_V) = ([UgU] f)|_V`, where `f|_V` is `f` composed
+with the map from `V`-orbits to `U`-orbits. -/
+theorem heckeOperator_comp_map_of_le {V U : Subgroup G} (hle : V ≤ U) {g : G}
+    (hcover : (U : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct g • U : Subgroup G))
+    (hinf : V ⊓ ConjAct.toConjAct g • U ≤ ConjAct.toConjAct g • V)
+    (f : orbitRel.Quotient U α → M) :
+    heckeOperator V g (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) =
+      heckeOperator U g f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) := by
+  rw [heckeOperator, heckeOperator, levelTrace_comp_map_of_subset_mul
+    (inf_le_inf hle (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hle)) hle
+    (le_inf inf_le_left ((inf_le_inf_left V inf_le_right).trans hinf))
+    (Subgroup.subset_mul_inf_of_subset_mul hle hcover)]
+  congr 1
+  funext q
+  induction q using Quotient.inductionOn with
+  | h x =>
+    simp only [Function.comp_apply, MulAction.orbitRelQuotientSMulEquiv_mk,
+      TauCeti.Setoid.map_of_le_mk]
+
+/-- **Hecke operators commute with the level trace.** Let `V ≤ U` and `g ∈ G` with
+`U ⊆ V (g⁻¹Ug)` and `V ∩ g⁻¹Ug ≤ g⁻¹Vg`, the hypotheses of `heckeOperator_comp_map_of_le` for
+`g⁻¹`. If `V` has finite index in `U` and `V ∩ gVg⁻¹` has finite index in `V`, then
+`tr ([VgV] h) = [UgU] (tr h)` for the level trace `tr` from `V`-orbits to `U`-orbits. Under the
+stabiliser-weighted pairings this is the adjoint of `heckeOperator_comp_map_of_le` for `g⁻¹`, but it
+holds over any coefficients, with no condition on the stabilisers. -/
+theorem levelTrace_heckeOperator {V U : Subgroup G} (hle : V ≤ U) {g : G}
+    [V.IsFiniteRelIndex U] [(V ⊓ ConjAct.toConjAct g • V).IsFiniteRelIndex V]
+    (hcover : (U : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct g⁻¹ • U : Subgroup G))
+    (hinf : V ⊓ ConjAct.toConjAct g⁻¹ • U ≤ ConjAct.toConjAct g⁻¹ • V)
+    (h : orbitRel.Quotient V α → M) :
+    levelTrace V U (heckeOperator V g h) = heckeOperator U g (levelTrace V U h) := by
+  -- the finite indices used by transitivity of the trace
+  have hVgU : V ⊓ ConjAct.toConjAct g • V ≤ U ⊓ ConjAct.toConjAct g • U :=
+    inf_le_inf hle (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hle)
+  have : (V ⊓ ConjAct.toConjAct g • V).IsFiniteRelIndex U :=
+    Subgroup.IsFiniteRelIndex.trans (K := V) ‹_› ‹_›
+  have : (V ⊓ ConjAct.toConjAct g • V).IsFiniteRelIndex (U ⊓ ConjAct.toConjAct g • U) :=
+    Subgroup.isFiniteRelIndex_of_le_right _ inf_le_left
+  have : (U ⊓ ConjAct.toConjAct g • U).IsFiniteRelIndex U :=
+    Subgroup.isFiniteRelIndex_of_le_left U hVgU
+  -- the hypotheses of the base change from `U` to `g⁻¹ U g ∩ U` of the trace from `V`
+  have hinf' : ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ⊓ V ≤
+      ConjAct.toConjAct g⁻¹ • (V ⊓ ConjAct.toConjAct g • V) := by
+    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, Subgroup.conjAct_inv_smul_inf_conjAct_smul]
+    exact le_inf (le_trans (by rw [inf_comm, ← inf_assoc]; exact inf_le_left) hinf)
+      inf_le_right
+  -- `U ⊆ V (U ∩ g⁻¹Ug)`, inverted
+  have hcover' : (U : Set G) ⊆
+      (ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) : Subgroup G) * (V : Set G) := by
+    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, inf_comm, ← Set.inv_subset_inv, mul_inv_rev,
+      inv_coe_set, inv_coe_set, inv_coe_set]
+    exact Subgroup.subset_mul_inf_of_subset_mul hle hcover
+  -- both sides are traces from `V ∩ gVg⁻¹` to `U`, by base change, translation and transitivity
+  rw [heckeOperator, levelTrace_levelTrace inf_le_left hle, heckeOperator]
+  conv_rhs => rw [← Function.comp_assoc,
+    levelTrace_comp_map_of_subset_mul (Subgroup.conjAct_inv_smul_inf_conjAct_smul_le V g)
+      (Subgroup.conjAct_inv_smul_inf_conjAct_smul_le U g) hinf' hcover',
+    levelTrace_comp_orbitRelQuotientSMulEquiv g⁻¹ rfl rfl, levelTrace_levelTrace hVgU inf_le_left,
+    Function.comp_assoc]
 
 variable {R : Type*} [CommSemiring R]
 

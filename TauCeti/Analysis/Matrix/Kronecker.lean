@@ -28,7 +28,9 @@ Neumann entropy (`TauCeti/Analysis/Matrix/Entropy.lean`).
 * `Matrix.cfc_kronecker_one`, `Matrix.cfc_one_kronecker`: the functional calculus commutes with
   tensoring by the identity on either side;
 * `Matrix.PosDef.cfc_log_kronecker`: `log (A ⊗ₖ B) = log A ⊗ₖ 1 + 1 ⊗ₖ log B` for positive
-  definite `A` and `B`.
+  definite `A` and `B`;
+* `Matrix.PosDef.cfc_rpow_kronecker`: `(A ⊗ₖ B) ^ p = A ^ p ⊗ₖ B ^ p` for positive definite `A`
+  and `B`.
 -/
 
 public section
@@ -81,11 +83,25 @@ theorem PosDef.cfc_log_kronecker {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA
       cfc Real.log A ⊗ₖ (1 : Matrix n n 𝕜) + (1 : Matrix m m 𝕜) ⊗ₖ cfc Real.log B := by
   open scoped MatrixOrder Matrix.Norms.L2Operator in
   let : NormedAlgebra ℝ (Matrix (m × n) (m × n) 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hAB : A ⊗ₖ B = (A ⊗ₖ (1 : Matrix n n 𝕜)) * ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
-    rw [← mul_kronecker_mul, mul_one, one_mul]
-  have hcomm := commute_kronecker_one_one_kronecker A B
-  rw [hAB, ← cfc_kronecker_one, ← cfc_one_kronecker]
-  exact CFC.log_mul_of_commute hcomm (isStrictlyPositive_iff_posDef.2 (hA.kronecker .one))
+  rw [kronecker_eq_kronecker_one_mul_one_kronecker, ← cfc_kronecker_one, ← cfc_one_kronecker]
+  exact CFC.log_mul_of_commute (commute_kronecker_one_one_kronecker A B)
+    (isStrictlyPositive_iff_posDef.2 (hA.kronecker .one))
     (isStrictlyPositive_iff_posDef.2 (PosDef.one.kronecker hB))
+
+/-- A real power of the Kronecker product of two positive definite matrices is the Kronecker
+product of their real powers. -/
+theorem PosDef.cfc_rpow_kronecker {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA : A.PosDef)
+    (hB : B.PosDef) (p : ℝ) :
+    cfc (fun x : ℝ ↦ x ^ p) (A ⊗ₖ B) =
+      cfc (fun x : ℝ ↦ x ^ p) A ⊗ₖ cfc (fun x : ℝ ↦ x ^ p) B := by
+  open scoped MatrixOrder Matrix.Norms.L2Operator in
+  let : NormedAlgebra ℝ (Matrix (m × n) (m × n) 𝕜) := Matrix.l2OpNormedAlgebraReal
+  have hA' := isStrictlyPositive_iff_posDef.2 (hA.kronecker (PosDef.one (n := n)))
+  have hB' := isStrictlyPositive_iff_posDef.2 ((PosDef.one (n := m)).kronecker hB)
+  rw [← CFC.rpow_eq_cfc_real (isStrictlyPositive_iff_posDef.2 (hA.kronecker hB)).nonneg,
+    kronecker_eq_kronecker_one_mul_one_kronecker,
+    CFC.mul_rpow_of_commute (commute_kronecker_one_one_kronecker A B) p,
+    CFC.rpow_eq_cfc_real hA'.nonneg, CFC.rpow_eq_cfc_real hB'.nonneg, cfc_kronecker_one,
+    cfc_one_kronecker, ← mul_kronecker_mul, mul_one, one_mul]
 
 end Matrix

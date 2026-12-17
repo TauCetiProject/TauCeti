@@ -44,6 +44,14 @@ orthogonal projection `U.starProjection`. Conversely, any bounded operator `T : 
   `Submodule.eq_extendByZero_add_extendByZero_orthogonal_of_commute`: zero-extended compressions
   equal `U.starProjection * y * U.starProjection`, simplify under one-sided invariance of `U` or
   `Uᗮ`, and split operators commuting with `U.starProjection` across `U` and `Uᗮ`.
+* `Submodule.orthogonalProjectionOnto_comp_comp_subtypeL_mono`,
+  `Submodule.extendByZero_le_extendByZero_iff`, and `Submodule.monotone_extendByZero`: compression
+  to `U` and extension by zero from `U` are monotone for the Loewner order, and extension by zero
+  also reflects it.
+* `Submodule.extendByZero_lie_of_commute` and
+  `Submodule.orthogonalProjectionOnto_comp_lie_comp_subtypeL_of_commute`: for `y` commuting with
+  `U.starProjection`, commutators with `y` commute with extension by zero and with compression,
+  `y` being replaced by its compression to `U`.
 -/
 
 public section
@@ -297,5 +305,52 @@ theorem eq_extendByZero_add_extendByZero_orthogonal_of_commute {y : E →L[𝕜]
     extendByZero_comp_orthogonalProjectionOnto_comp_subtypeL_eq_mul_starProjection_of_commute
       (commute_starProjection_orthogonal_iff.2 hy), ← mul_add, U.starProjection_orthogonal',
     add_sub_cancel, mul_one]
+
+/-! ### Loewner order and commutators -/
+
+omit [CompleteSpace E] in
+/-- Compression to a complete subspace is monotone for the Loewner order. -/
+theorem orthogonalProjectionOnto_comp_comp_subtypeL_mono {S T : E →L[𝕜] E} (h : S ≤ T) :
+    U.orthogonalProjectionOnto ∘L S ∘L U.subtypeL ≤
+      U.orthogonalProjectionOnto ∘L T ∘L U.subtypeL := by
+  rw [← sub_nonneg, ContinuousLinearMap.nonneg_iff_isPositive] at h ⊢
+  simpa [ContinuousLinearMap.comp_sub, ContinuousLinearMap.sub_comp] using
+    h.orthogonalProjectionOnto_comp U
+
+/-- Extending by zero preserves and reflects the Loewner order. -/
+@[simp]
+theorem extendByZero_le_extendByZero_iff {S T : U →L[𝕜] U} :
+    U.extendByZero S ≤ U.extendByZero T ↔ S ≤ T := by
+  refine ⟨fun h ↦ by simpa using orthogonalProjectionOnto_comp_comp_subtypeL_mono (U := U) h,
+    fun h ↦ ?_⟩
+  rw [← sub_nonneg] at h ⊢
+  rw [← map_sub, ContinuousLinearMap.nonneg_iff_isPositive, extendByZero_def,
+    ← U.adjoint_subtypeL]
+  exact (ContinuousLinearMap.nonneg_iff_isPositive.1 h).conj_adjoint _
+
+/-- Extending by zero is monotone for the Loewner order. -/
+theorem monotone_extendByZero : Monotone U.extendByZero :=
+  fun _ _ ↦ extendByZero_le_extendByZero_iff.2
+
+/-- When `y` commutes with `U.starProjection`, the commutator of `y` with an operator extended by
+zero from `U` is the extension by zero of the commutator with the compression of `y`. -/
+theorem extendByZero_lie_of_commute {y : E →L[𝕜] E} (hy : Commute U.starProjection y)
+    (S : U →L[𝕜] U) :
+    ⁅U.extendByZero S, y⁆ = U.extendByZero ⁅S, U.orthogonalProjectionOnto ∘L y ∘L U.subtypeL⁆ := by
+  rw [Ring.lie_def, Ring.lie_def, map_sub, extendByZero_mul_of_commute hy,
+    mul_extendByZero_of_commute hy]
+
+/-- When `y` commutes with `U.starProjection`, compression to `U` turns commutators with `y` into
+commutators with the compression of `y`. -/
+theorem orthogonalProjectionOnto_comp_lie_comp_subtypeL_of_commute {y : E →L[𝕜] E}
+    (hy : Commute U.starProjection y) (T : E →L[𝕜] E) :
+    U.orthogonalProjectionOnto ∘L ⁅T, y⁆ ∘L U.subtypeL =
+      ⁅U.orthogonalProjectionOnto ∘L T ∘L U.subtypeL,
+        U.orthogonalProjectionOnto ∘L y ∘L U.subtypeL⁆ := by
+  apply U.extendByZero_injective
+  rw [← extendByZero_lie_of_commute hy]
+  simp only [← starProjection_mul_mul_starProjection_eq_extendByZero, Ring.lie_def, mul_sub,
+    sub_mul, mul_assoc, hy.eq]
+  rw [← mul_assoc U.starProjection y, hy.eq, mul_assoc]
 
 end Submodule
