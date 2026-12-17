@@ -111,13 +111,11 @@ theorem continuous_addCircleLift (x₀ : M) :
   have hσ (y : O) : (σ y : AddCircle T) = y :=
     AddCircle.coe_apply_of_mem_atlas (chart_mem_atlas ℝ _) y.property
   -- The pointwise difference `g - g₀` depends continuously on `g`.
-  let sub : C^n⟮𝓘(ℝ).prod 𝓘(ℝ), AddCircle T × AddCircle T; 𝓘(ℝ), AddCircle T⟯ :=
-    ⟨fun q ↦ q.1 - q.2, contMDiff_fst.sub contMDiff_snd⟩
-  let δ (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) := sub.comp (g.prodMk g₀)
-  have hδ : Continuous δ := (continuous_postcomp_manifoldWeakWhitney sub).comp
-    (continuous_prodMk_manifoldWeakWhitney.comp (continuous_id.prodMk continuous_const))
+  let δ (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) := g - g₀
+  have hδ : Continuous δ := continuous_sub_manifoldWeakWhitney_of_lieAddGroup.comp
+    (continuous_id.prodMk continuous_const)
   have hδ_apply (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x : M) : δ g x = g x - g₀ x := by
-    rw [comp_apply, prodMk_apply, coeFn_mk]
+    simp only [δ, coe_sub, Pi.sub_apply]
   -- Read the maps with values in `O` through the chart.
   let r (h : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ :=
     if hh : ∀ x, h x ∈ O then σ.comp (h.codRestrictOpens O hh) else 0
