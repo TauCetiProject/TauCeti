@@ -35,7 +35,9 @@ to the form of the image matrix at the image vectors. Over a commutative semirin
 the trace of the rank-one matrix `vecMulVec w v` times `A`, so for vectors `vᵢ` in isotropic
 position, `∑ᵢ vᵢ vᵢᵀ = I`, the forms `vᵢ ⬝ᵥ X *ᵥ vᵢ` of a square matrix `X` sum to its trace.
 
-The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
+The dot product of a vector with the characteristic vector of a finset is its sum over the finset,
+and the dot product of the multiplicity vector of a multiset with a vector is its sum over the
+multiset.
 
 Relabelling the row and column indices of a rectangular matrix `M` along equivalences `e₁`, `e₂`
 preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
@@ -130,6 +132,8 @@ the same affine change of the bilinear form of `A`.
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
   product with each of finitely many nonzero vectors.
+* `Multiset.natCast_count_dotProduct`: the multiplicity vector `a ↦ count a s` of a multiset `s`
+  pairs with `v` to the sum of `v` over `s`.
 -/
 
 public section
@@ -601,3 +605,16 @@ theorem exists_forall_dotProduct_ne_zero {ι R : Type*} [Fintype ι] [CommRing R
   exact ⟨fun i => M ^ (e i : ℕ), fun v hv => by rw [← hP]; exact hM v hv⟩
 
 end Finset
+
+namespace Multiset
+
+/-- The multiplicity vector `a ↦ count a s` of a multiset `s` pairs with `v` to the sum of `v`
+over `s`. -/
+theorem natCast_count_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [NonAssocSemiring R]
+    (s : Multiset ι) (v : ι → R) : (fun a ↦ (s.count a : R)) ⬝ᵥ v = (s.map v).sum := by
+  rw [Finset.sum_multiset_map_count, dotProduct]
+  simp only [← nsmul_eq_mul]
+  refine (Finset.sum_subset (Finset.subset_univ s.toFinset) fun a _ ha ↦ ?_).symm
+  rw [Multiset.count_eq_zero.2 fun h ↦ ha (Multiset.mem_toFinset.2 h), zero_nsmul]
+
+end Multiset

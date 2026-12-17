@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
 
 /-!
@@ -20,10 +21,11 @@ A mixed strategy `x : ι → ℝ` is `k`-uniform if it is the uniform distributi
 strategies with small supports and simple weights that sampling produces.
 
 The sampling theorem says that, against finitely many functions with values in `[0, 1]`, every
-mixed strategy `x` is matched up to `ε` by a `k`-uniform strategy supported inside the support of
-`x`, as soon as `Real.log |J| < 2 * k * ε ^ 2`, where `|J|` counts the functions. The proof draws
-`k` actions independently from `x`: by Hoeffding's inequality
-(`Convexity.StdSimplex.sum_filter_prod_weights_le_exp`) the draws lose at least `ε` on a fixed
+mixed strategy `x` is matched from below up to `ε` (`x ⬝ᵥ f c - ε ≤ x' ⬝ᵥ f c` for every function
+`f c`) by a `k`-uniform strategy `x'` supported inside the support of `x`, as soon as
+`Real.log |J| < 2 * k * ε ^ 2`, where `|J|` counts the functions. The proof draws `k` actions
+independently from `x`: by Hoeffding's inequality
+(`TauCeti.Probability.sum_filter_prod_weights_le_exp`) the draws lose at least `ε` on a fixed
 function with probability at most `Real.exp (-2 * k * ε ^ 2)`, and the union bound over the
 functions leaves a draw of positive probability that loses less than `ε` on all of them. Applied
 to the payoff functions of a game, it gives approximate equilibria with supports of logarithmic
@@ -38,8 +40,6 @@ size.
 * `TauCeti.isKUniform_zero_iff`, `TauCeti.isKUniform_one_iff`: the only `0`-uniform vector is
   `0`, and the `1`-uniform vectors are the pure strategies.
 * `TauCeti.IsKUniform.mem_simplex`: for `k ≠ 0`, a `k`-uniform vector is a mixed strategy.
-* `Multiset.count_div_dotProduct`: against `v`, the uniform distribution on `s` pays the average
-  of `v` over `s`.
 * `TauCeti.exists_isKUniform_ge`: the sampling theorem.
 
 ## References
@@ -91,16 +91,11 @@ theorem isKUniform_one_iff : IsKUniform 1 x ↔ ∃ a, x = Pi.single a 1 := by
     split_ifs <;> simp
 
 /-- Against `v`, the vector `count a s / k` pays the sum of `v` over the multiset `s`, divided
-by `k`. For `k` the cardinality of `s` this is the average of `v` over `s`. -/
-theorem _root_.Multiset.count_div_dotProduct [Fintype ι] (s : Multiset ι) (k : ℕ) (v : ι → ℝ) :
-    (fun a ↦ (s.count a : ℝ) / k) ⬝ᵥ v = (s.map v).sum / k := by
-  have h : ∑ a ∈ s.toFinset, s.count a • v a = ∑ a, s.count a • v a :=
-    Finset.sum_subset (Finset.subset_univ _) fun a _ ha ↦ by
-      rw [Multiset.count_eq_zero.2 fun h ↦ ha (Multiset.mem_toFinset.2 h), zero_nsmul]
-  rw [Finset.sum_multiset_map_count, h, dotProduct, Finset.sum_div]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [nsmul_eq_mul]
-  ring
+by `k`. -/
+private theorem count_div_dotProduct [Fintype ι] (s : Multiset ι) (k : ℕ)
+    (v : ι → ℝ) : (fun a ↦ (s.count a : ℝ) / k) ⬝ᵥ v = (s.map v).sum / k := by
+  rw [← Multiset.natCast_count_dotProduct, dotProduct, dotProduct, Finset.sum_div]
+  exact Finset.sum_congr rfl fun a _ ↦ div_mul_eq_mul_div _ _ _
 
 /-- For `k ≠ 0`, a `k`-uniform vector is a mixed strategy. -/
 theorem IsKUniform.mem_simplex [Finite ι] (h : IsKUniform k x) (hk : k ≠ 0) :
@@ -109,7 +104,7 @@ theorem IsKUniform.mem_simplex [Finite ι] (h : IsKUniform k x) (hk : k ≠ 0) :
   obtain ⟨s, hs, hx⟩ := h
   have hx' : x = fun a ↦ (s.count a : ℝ) / k := funext hx
   refine mem_simplex_iff.2 ⟨fun a ↦ by rw [hx a]; positivity, ?_⟩
-  rw [← dotProduct_one, hx', Multiset.count_div_dotProduct]
+  rw [← dotProduct_one, hx', count_div_dotProduct]
   simp [hs, hk]
 
 /-! ### The sampling theorem -/
@@ -124,7 +119,7 @@ private theorem sum_filter_prod_le_exp [Fintype ι] (hx : x ∈ simplex ι) {g :
       Real.exp (-(2 * k * ε ^ 2)) := by
   classical
   obtain ⟨p, hp⟩ := simplex_def ι ▸ hx
-  have h := StdSimplex.sum_filter_prod_weights_le_exp (fun _ : Fin k ↦ p) (fun _ ↦ -g)
+  have h := Probability.sum_filter_prod_weights_le_exp (fun _ : Fin k ↦ p) (fun _ ↦ -g)
     (a := fun _ ↦ -1) (b := fun _ ↦ 0)
     (fun _ a ↦ ⟨by simpa using (hg a).2, by simpa using (hg a).1⟩) (mul_nonneg hk.le hε)
   simp only [hp, Pi.neg_apply, dotProduct_neg, sub_neg_eq_add, neg_add_eq_sub, zero_add,
@@ -193,7 +188,7 @@ theorem exists_isKUniform_ge [Fintype ι] {J : Type*} [Fintype J] (f : J → ι 
       Multiset.count_ne_zero.1 fun h ↦ ha (by simp only [h, Nat.cast_zero, zero_div])
     obtain ⟨s, -, rfl⟩ := Multiset.mem_map.1 hmem
     exact prod_ne_zero_iff.1 hω0 s (mem_univ s)
-  · rw [Multiset.count_div_dotProduct, Multiset.map_map, sum_map_val, le_div_iff₀ hk0]
+  · rw [count_div_dotProduct, Multiset.map_map, sum_map_val, le_div_iff₀ hk0]
     have := hω c
     simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at this
     simp only [Function.comp_apply]
