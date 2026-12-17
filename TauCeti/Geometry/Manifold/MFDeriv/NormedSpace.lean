@@ -263,6 +263,18 @@ theorem mvfderiv_comp_apply_of_differentiableAt {g : M → F} {φ : F → F'} {x
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
 
+open ContinuousLinearMap in
+/-- **Leibniz rule along the kernel of a weight.** The derivative of a weighted map
+`z ↦ φ (f z) • g z` along a tangent vector killed by the derivative of `f` is the weight times the
+derivative of `g`. -/
+theorem mvfderiv_fun_smul_apply_of_mvfderiv_eq_zero {f : M → 𝕜} {g : M → F} {φ : 𝕜 → 𝕜} {x : M}
+    (hφ : DifferentiableAt 𝕜 φ (f x)) (hf : MDiffAt f x) (hg : MDiffAt g x)
+    {v : TangentSpace I x} (hv : mvfderiv I f x v = 0) :
+    mvfderiv I (fun z ↦ φ (f z) • g z) x v = φ (f x) • mvfderiv I g x v := by
+  have hφf : MDifferentiableAt I 𝓘(𝕜) (fun z ↦ φ (f z)) x := hφ.mdifferentiableAt.comp x hf
+  rw [mvfderiv_fun_smul hφf hg, add_apply, smul_apply, smulRight_apply, ← Function.comp_def φ f,
+    mvfderiv_comp_apply_of_differentiableAt hφ hf, hv, map_zero, zero_smul, add_zero]
+
 /-- **The chain rule through a chart.** On a manifold modelled on a normed space `E` without
 boundary, the derivative at `x` of a function read in the chart at `c` is the derivative of its
 reading at the chart point, applied to the tangent vector read in the tangent trivialization at

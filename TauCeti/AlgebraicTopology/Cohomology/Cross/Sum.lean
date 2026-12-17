@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Slant
-public import TauCeti.AlgebraicTopology.Cohomology.Torus
+public import TauCeti.AlgebraicTopology.Cohomology.Torus.Basic
 
 /-!
 # Sums of cross products of degree-one classes and their slant coordinates

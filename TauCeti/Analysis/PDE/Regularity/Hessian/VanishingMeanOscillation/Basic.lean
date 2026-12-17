@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.PDE.Regularity.Hessian.Interior
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.Extension
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -44,8 +45,18 @@ with `C` and the threshold `δ` depending only on `n`, `p`, `λ` and `Λ`
 vanishing mean oscillation the threshold is reached below some radius `r₀`, and on every ball of
 radius `R ≤ r₀`
 `‖D²u‖_{Lᵖ(B_{R/2})} ≤ C (‖f‖_{Lᵖ(B_R)} + R⁻² ‖u‖_{Lᵖ(B_R)})`
-(`TauCeti.PDE.exists_lpNorm_iteratedGradient_ball_le_of_memVMO`). The interior estimate treats
-the principal part alone.
+(`TauCeti.PDE.exists_lpNorm_iteratedGradient_ball_le_of_memVMO`).
+
+The interior estimate allows bounded lower-order terms: if `‖b‖ ≤ β` and `|c| ≤ γ` on `B_R` and
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` there, then
+
+`(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} + (1 + β R + γ R²)² ‖u‖_{Lᵖ(B_R)})`
+
+with the same dependence of `C` and `δ`, by
+`exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`.
+The lower-order coefficients enter only through the dimensionless `β R` and `γ R²`, so the
+estimate is invariant under the rescaling `u ↦ u(x₀ + R ·)`; the estimate for the principal part
+is its case `b = 0`, `c = 0`.
 
 Averaging the `p`-th powers of the interior estimates over all centres turns them into the estimate
 on the whole space (`TauCeti.lpNorm_le_of_ae_lpNorm_restrict_ball_le_add`): for `a` uniformly
@@ -87,9 +98,13 @@ zero-order shift `λ u`, `λ ≥ λ₀`, which removes `‖u‖_{Lᵖ}` from the
   `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ`. Its extension by zero lies in `W^{2,p}(ℝ^{n+1})` and is a
   whole-space solution with the extended coefficients and right side `ζ f + ∑ᵢⱼ aᵢⱼ Tᵢⱼ`, so the
   whole-space estimate for coefficients of small mean oscillation, which holds for every
-  `1 < p < ∞`, bounds `D²u` on `B_s` by `f` on `B_R`, `∇u` on `B_t` and `u` on `B_R`.
+  `1 < p < ∞`, bounds `D²u` on `B_s` by `f` and `∇u` on `B_t` and by `u` on `B_R`.
 * **Absorption.** As for the estimate with coefficients of small oscillation
   (`TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq`),
+  the lower-order terms are moved to the right side
+  (`ae_sum_mul_inner_eq_sub_and_memLp_and_lpNorm_le_of_sum_mul_inner_add_inner_add_mul_eq`), where
+  `‖b‖_{L^∞} ‖∇u‖_{Lᵖ(B_t)}` and `‖c‖_{L^∞} ‖u‖_{Lᵖ(B_R)}` join the terms in `∇u` and `u` with
+  coefficients of size `β R` and `γ R²` (`TauCeti.le_add_mul_of_le_add_of_le_add_mul_add_mul`), and
   the interpolation inequality between concentric balls
   (`TauCeti.Wkp.exists_lpNorm_gradient_ball_le`) and the weighted seminorms of
   `TauCeti.sq_mul_le_of_forall_le` remove the gradient term.
@@ -320,7 +335,7 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt (hp : 1 < p) (hp_to
           Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) = f x) →
       ∀ {s t : ℝ}, 0 < s → s < t → t ≤ R →
         lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ s)) ≤
-          C * lpNorm f p (volume.restrict (ball x₀ R)) +
+          C * lpNorm f p (volume.restrict (ball x₀ t)) +
             (C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1) * (c / (t - s) *
               lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
                 (volume.restrict (ball x₀ t)) +
@@ -371,19 +386,195 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt (hp : 1 < p) (hp_to
       (ae_of_all _ fun x => ?_)).trans ?_
     · rw [Real.norm_eq_abs]
       exact abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩
-    · rw [one_mul]
-      exact lpNorm_mono_measure hf hres
+    · exact (one_mul _).le
   · exact le_rfl
-  · exact lpNorm_mono_measure ((Lp.memLp _).mono_measure (Measure.restrict_mono hR le_rfl)) hres
+  · exact lpNorm_restrict_mono_set (Lp.memLp _) hR hUR
 
 /-- The bookkeeping of constants in
-`TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le`. -/
+`exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`:
+the bound of `TauCeti.sq_mul_le_of_forall_le` is at most a constant times `R² X + Z`. -/
 private theorem add_mul_le_mul_add {C C₂ K R X Z : ℝ} (hC : 0 ≤ C) (hC₂ : 0 ≤ C₂) (hX : 0 ≤ X)
     (hZ : 0 ≤ Z) :
     2 * (R ^ 2 * (C * X)) + C₂ * K ^ 2 * Z ≤ (2 * C + C₂ * K ^ 2) * (R ^ 2 * X + Z) := by
   have h : 0 ≤ 2 * C * Z + C₂ * K ^ 2 * (R ^ 2 * X) := by positivity
   linarith [show (2 * C + C₂ * K ^ 2) * (R ^ 2 * X + Z) =
     2 * (R ^ 2 * (C * X)) + C₂ * K ^ 2 * Z + (2 * C * Z + C₂ * K ^ 2 * (R ^ 2 * X)) by ring]
+
+/-- The bookkeeping of constants in
+`exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`:
+the coefficient `K + C w` of the lower-order terms is at most `(K + C) (1 + w)`. -/
+private theorem le_mul_add_mul_sq_of_le {C C₂ K R w F z X : ℝ} (hC : 0 ≤ C) (hC₂ : 0 ≤ C₂)
+    (hK : 0 ≤ K) (hw : 0 ≤ w) (hF : 0 ≤ F) (hz : 0 ≤ z)
+    (hX : X ≤ 2 * (R ^ 2 * (C * F)) + C₂ * (K + C * w) ^ 2 * z) :
+    X ≤ (2 * C + C₂ * (K + C) ^ 2) * (R ^ 2 * F + (1 + w) ^ 2 * z) := by
+  have hle : K + C * w ≤ (K + C) * (1 + w) := by nlinarith [mul_nonneg hK hw]
+  have hsq : (K + C * w) ^ 2 ≤ (K + C) ^ 2 * (1 + w) ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) hle 2
+  have h := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hsq hC₂) hz
+  refine hX.trans (le_trans ?_ (add_mul_le_mul_add hC hC₂ hF (mul_nonneg (sq_nonneg _) hz)))
+  linarith
+
+/-- **The step between concentric balls with lower-order terms.** For an equation
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` on `B_R`, the lower-order terms are moved to the right side
+of `exists_lpNorm_iteratedGradient_ball_le_of_lt`. On `B_t` they are bounded by `β ‖∇u‖_{B_t}`
+and `γ ‖u‖_{B_R}`, and since `t - s ≤ R` they join the terms in `∇u` and `u`, whose coefficient
+grows by `C (β R + γ R²)`. -/
+private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt_of_sum_mul_inner_add_inner_add_mul_eq
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧ ∃ cA : ℝ, 0 ≤ cA ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {x₀ : EuclideanSpace ℝ (Fin (n + 1))}
+        {R β γ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
+          ENNReal.ofReal δ →
+        AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
+        (∀ᵐ x, x ∈ ball x₀ R → ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c (volume.restrict (ball x₀ R)) →
+        (∀ᵐ x, x ∈ ball x₀ R → |c x| ≤ γ) →
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}, ball x₀ R ⊆ Omega →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
+        (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
+        (∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ +
+            ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+            c x * Wkp.value 2 u x = f x) →
+      ∀ {s t : ℝ}, 0 < s → s < t → t ≤ R →
+        lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ s)) ≤
+          C * lpNorm f p (volume.restrict (ball x₀ R)) +
+            (C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1 + C * (β * R + γ * R ^ 2)) *
+              ((cA + 1) / (t - s) *
+                lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+                  (volume.restrict (ball x₀ t)) +
+                (cA + 1) / (t - s) ^ 2 *
+                  lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) := by
+  obtain ⟨C, δ, hδ, cA, hcA, hstep⟩ :=
+    exists_lpNorm_iteratedGradient_ball_le_of_lt (n := n) hp hp_top lam Lam
+  refine ⟨C, δ, hδ, cA, hcA, fun {a b c x₀ R β γ} hloc hell hη hb hbβ hc hcγ {Omega} hR u f heq
+    {s t} hs hst htR => ?_⟩
+  have hR0 : 0 < R := hs.trans (hst.trans_le htR)
+  have hpos := (measure_ball_pos volume x₀ hR0).ne'
+  have hβ := nonneg_of_ae_restrict_norm_le hpos ((ae_restrict_iff' measurableSet_ball).2 hbβ)
+  have hγ := nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)
+  -- Moving the lower-order terms `L = ⟪b, ∇u⟫ + c u` to the right side gives
+  -- `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f - L`, with `‖f - L‖_{B_t} ≤ ‖f‖_{B_R} + β ‖∇u‖_{B_t} + γ ‖u‖_{B_R}`.
+  obtain ⟨heq', hgm, hgt⟩ :=
+    ae_sum_mul_inner_eq_sub_and_memLp_and_lpNorm_le_of_sum_mul_inner_add_inner_add_mul_eq hR u
+      (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable).restrict
+      (ae_of_all _ fun x hx i j => hell.abs_apply_le (ball_subset_ball (by linarith) hx) i j)
+      hb hbβ hc hcγ heq
+  have hK : 0 ≤ C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1 := by
+    have := hell.upper_nonneg
+    positivity
+  exact le_add_mul_of_le_add_of_le_add_mul_add_mul C.val_nonneg hK hcA hβ hγ lpNorm_nonneg
+    lpNorm_nonneg hs hst htR
+    (hstep hloc hell hη hR u hgm (heq'.mono fun x hx => by rw [Matrix.contraction_apply, hx]) hs
+      hst htR) (hgt htR)
+
+/-- **The interior Calderón–Zygmund estimate with lower-order terms for coefficients of vanishing
+mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient
+matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are
+locally integrable, uniformly elliptic with the constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO
+modulus `η_a(16 R) ≤ δ`, and let `b` and `c` be measurable lower-order coefficients with
+`‖b(x)‖ ≤ β` and `|c(x)| ≤ γ` for almost every `x ∈ B_R = B(x₀, R)`. Let `r < R` with
+`B_R ⊆ Ω`. Then every `u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere
+on `B_R` satisfies
+
+`(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} + (1 + β R + γ R²)² ‖u‖_{Lᵖ(B_R)})`,
+
+where `D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u` and `∇u` the weak gradient
+`TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)`. The lower-order coefficients enter
+only through the dimensionless quantities `β R` and `γ R²`, so the estimate is invariant under
+the rescaling `u ↦ u(x₀ + R ·)`, and the right side involves only `f` and `u`, not the gradient of
+`u`. No boundary condition on `u` is imposed, and `f` is not assumed to be in `Lᵖ`: the equation
+and the bounds on the coefficients force it. -/
+theorem
+  exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {x₀ : EuclideanSpace ℝ (Fin (n + 1))}
+        {R β γ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
+          ENNReal.ofReal δ →
+        AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
+        (∀ᵐ x, x ∈ ball x₀ R → ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c (volume.restrict (ball x₀ R)) →
+        (∀ᵐ x, x ∈ ball x₀ R → |c x| ≤ γ) →
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}, ball x₀ R ⊆ Omega →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
+        (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
+        (∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ +
+            ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+            c x * Wkp.value 2 u x = f x) →
+      ∀ {r : ℝ}, r < R →
+        (R - r) ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ r)) ≤
+          C * (R ^ 2 * lpNorm f p (volume.restrict (ball x₀ R)) +
+            (1 + β * R + γ * R ^ 2) ^ 2 *
+              lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) := by
+  obtain ⟨C, δ, hδ, cA, hcA, hstep⟩ :=
+    exists_lpNorm_iteratedGradient_ball_le_of_lt_of_sum_mul_inner_add_inner_add_mul_eq (n := n) hp
+      hp_top lam Lam
+  obtain ⟨cB, hcB, hinterp⟩ :=
+    Wkp.exists_lpNorm_gradient_ball_le (E := EuclideanSpace ℝ (Fin (n + 1))) (mu := volume) hp_top
+  -- The constants: `C`, `cA` from the step between concentric balls, `cB` from interpolation.
+  set N : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 with hN
+  set K : ℝ := C * N * max Lam 0 + 1 with hK
+  set C₂ : ℝ := 8 * (cA + 1) + 256 * (cA + 1) ^ 2 * N + 16 * (cA + 1) * N * (4 * cB + 1)
+    with hC₂def
+  refine ⟨Real.toNNReal (2 * C + C₂ * (K + C) ^ 2), δ, hδ,
+    fun {a b c x₀ R β γ} hloc hell hη hb hbβ hc hcγ {Omega} hR u f heq {r} hrR => ?_⟩
+  have hK1 : 1 ≤ K := le_add_of_nonneg_left (by rw [hN]; positivity)
+  have hC₂ : 0 ≤ C₂ := by rw [hC₂def, hN]; positivity
+  have hKΛ : C * N * Lam + 1 = K := by rw [hK, max_eq_left hell.upper_nonneg]
+  have hCfin : ((2 * C + C₂ * (K + C) ^ 2).toNNReal : ℝ) = 2 * C + C₂ * (K + C) ^ 2 :=
+    Real.coe_toNNReal _ (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg _)))
+  have hF0 : 0 ≤ lpNorm f p (volume.restrict (ball x₀ R)) := lpNorm_nonneg
+  have hz0 : 0 ≤ lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R)) := lpNorm_nonneg
+  -- For `r ≤ 0` the ball `B_r` is empty and the left side vanishes.
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr, Measure.restrict_empty, lpNorm_measure_zero, mul_zero, hCfin]
+    exact mul_nonneg (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg _)))
+      (add_nonneg (mul_nonneg (sq_nonneg R) hF0) (mul_nonneg (sq_nonneg _) hz0))
+  have hR0 : 0 < R := hr.trans hrR
+  have hpos := (measure_ball_pos volume x₀ hR0).ne'
+  have hβ := nonneg_of_ae_restrict_norm_le hpos ((ae_restrict_iff' measurableSet_ball).2 hbβ)
+  have hγ := nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)
+  have hw : 0 ≤ β * R + γ * R ^ 2 := by positivity
+  -- Absorption: the weighted interior seminorms of `D²u`, `∇u` and `u`
+  -- (`TauCeti.sq_mul_le_of_forall_le`) bound `(R - r)² ‖D²u‖_{B_r}`.
+  have hΦ := sq_mul_le_of_forall_le
+    (k := fun σ => lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ σ)))
+    (h := fun σ => lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+      (volume.restrict (ball x₀ σ)))
+    (y := fun σ => lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ σ))) hR0
+    (mul_nonneg C.val_nonneg hF0)
+    (by linarith [mul_nonneg (NNReal.coe_nonneg C) hw] : 1 ≤ K + C * (β * R + γ * R ^ 2))
+    (by linarith : 0 ≤ cA + 1) hcB
+    (by positivity : (0 : ℝ) ≤ N) (fun _ => lpNorm_nonneg) (fun _ => lpNorm_nonneg)
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun {s t} hs hst htR => by
+      have h := hstep hloc hell hη hb hbβ hc hcγ hR u f heq hs hst htR
+      rwa [hKΛ] at h)
+    (fun {s t} hs hst htR {ε} hε => by
+      simpa only [finrank_euclideanSpace_fin] using
+        hinterp u hs hst ((ball_subset_ball htR).trans hR) hε)
+    hr hrR
+  -- Bookkeeping: the coefficient `K + C (β R + γ R²)` is at most `(K + C) (1 + β R + γ R²)`.
+  rw [hCfin, show 1 + β * R + γ * R ^ 2 = 1 + (β * R + γ * R ^ 2) by ring]
+  exact le_mul_add_mul_sq_of_le C.val_nonneg hC₂ (by linarith) hw hF0 hz0 hΦ
 
 /-- **The interior Calderón–Zygmund estimate for coefficients of vanishing mean oscillation.**
 Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`,
@@ -397,9 +588,11 @@ everywhere on `B_R = B(x₀, R)` satisfies
 `(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} + ‖u‖_{Lᵖ(B_R)})`,
 
 where `D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u`. No boundary condition on `u`
-is imposed, and `f` is not assumed to be in `Lᵖ`: the equation and the bound on `a` force it. For
-coefficients of vanishing mean oscillation the smallness holds below a radius `r₀` depending on
-`a`, see `TauCeti.PDE.exists_lpNorm_iteratedGradient_ball_le_of_memVMO`. -/
+is imposed, and `f` is not assumed to be in `Lᵖ`: the equation and the bound on `a` force it. This
+is the case `b = 0`, `c = 0` of
+`exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`.
+For coefficients of vanishing mean oscillation the smallness holds below a radius `r₀` depending
+on `a`, see `TauCeti.PDE.exists_lpNorm_iteratedGradient_ball_le_of_memVMO`. -/
 theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (hp : 1 < p)
     (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
@@ -418,57 +611,13 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (hp : 1 < p)
       ∀ {r : ℝ}, r < R →
         (R - r) ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ r)) ≤
           C * (R ^ 2 * lpNorm f p (volume.restrict (ball x₀ R)) +
-            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) := by
-  obtain ⟨C, δ, hδ, cA, hcA, hstep⟩ :=
-    exists_lpNorm_iteratedGradient_ball_le_of_lt (n := n) hp hp_top lam Lam
-  obtain ⟨cB, hcB, hinterp⟩ :=
-    Wkp.exists_lpNorm_gradient_ball_le (E := EuclideanSpace ℝ (Fin (n + 1))) (mu := volume) hp_top
-  set N : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 with hN
-  set K : ℝ := C * N * max Lam 0 + 1 with hK
-  set C₂ : ℝ := 8 * cA + 256 * cA ^ 2 * N + 16 * cA * N * (4 * cB + 1) with hC₂def
-  refine ⟨Real.toNNReal (2 * C + C₂ * K ^ 2), δ, hδ,
-    fun {a x₀ R} hloc hell hη {Omega} hR u f heq {r} hrR => ?_⟩
-  have hK1 : 1 ≤ K := le_add_of_nonneg_left (by rw [hN]; positivity)
-  have hC₂ : 0 ≤ C₂ := by
-    rw [hC₂def, hN]
-    positivity
-  have hKΛ : C * N * Lam + 1 = K := by rw [hK, max_eq_left hell.upper_nonneg]
-  have hCfin : ((2 * C + C₂ * K ^ 2).toNNReal : ℝ) = 2 * C + C₂ * K ^ 2 :=
-    Real.coe_toNNReal _ (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg K)))
-  rcases le_or_gt r 0 with hr | hr
-  · rw [ball_eq_empty.2 hr, Measure.restrict_empty, lpNorm_measure_zero, mul_zero, hCfin]
-    exact mul_nonneg (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg K)))
-      (add_nonneg (mul_nonneg (sq_nonneg R) lpNorm_nonneg) lpNorm_nonneg)
-  -- The right side `f` is the contraction of `a` with `D²u`, hence in `Lᵖ(B_R)`.
-  have hRΩ : volume.restrict (ball x₀ R) ≤ volume.restrict (Omega : Set _) :=
-    Measure.restrict_mono hR le_rfl
-  have hf : MemLp f p (volume.restrict (ball x₀ R)) := memLp_of_ae_sum_mul_inner_eq
-    measurableSet_ball hR u
-    (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable).restrict
-    (ae_of_all _ fun x hx i j => hell.abs_apply_le (ball_subset_ball (by linarith) hx) i j) heq
-  have hmono : ∀ {E' : Type} [NormedAddCommGroup E']
-      (w : Lp E' p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) {σ : ℝ},
-      σ ≤ R → lpNorm w p (volume.restrict (ball x₀ σ)) ≤ lpNorm w p (volume.restrict (ball x₀ R)) :=
-    fun w σ hσ => lpNorm_mono_measure ((Lp.memLp w).mono_measure hRΩ)
-      (Measure.restrict_mono (ball_subset_ball hσ) le_rfl)
-  have hΦ := sq_mul_le_of_forall_le (k := fun σ => lpNorm (Wkp.iteratedGradient 1 u) p
-      (volume.restrict (ball x₀ σ))) (h := fun σ => lpNorm (Wkp.iteratedGradient 0
-        (Wkp.lowerOrder 1 u)) p (volume.restrict (ball x₀ σ)))
-    (y := fun σ => lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ σ))) (hr.trans hrR)
-    (mul_nonneg C.val_nonneg lpNorm_nonneg) hK1 hcA hcB
-    (by positivity : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 2) (fun _ => lpNorm_nonneg)
-    (fun _ => lpNorm_nonneg)
-    (fun σ hσ => hmono _ hσ.2.le) (fun σ hσ => hmono _ hσ.2.le) (fun σ hσ => hmono _ hσ.2.le)
-    (fun {s t} hs hst htR => by
-      have h := hstep hloc hell hη hR u hf
-        (heq.mono fun x hx => by rw [Matrix.contraction_apply, hx]) hs hst htR
-      rwa [hKΛ] at h)
-    (fun {s t} hs hst htR {ε} hε => by
-      simpa only [finrank_euclideanSpace_fin] using
-        hinterp u hs hst ((ball_subset_ball htR).trans hR) hε)
-    hr hrR
-  rw [hCfin]
-  exact hΦ.trans (add_mul_le_mul_add C.val_nonneg hC₂ lpNorm_nonneg lpNorm_nonneg)
+            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) :=
+  exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le
+      (n := n) hp hp_top lam Lam |>.elim fun C ⟨δ, hδ, hmain⟩ =>
+    ⟨C, δ, hδ, fun {a x₀ R} hloc hell hη {Omega} hR u f heq {r} hrR => by
+      simpa using hmain (b := 0) (c := 0) (β := 0) (γ := 0) hloc hell hη aestronglyMeasurable_const
+        (ae_of_all _ fun _ _ => by simp) aestronglyMeasurable_const (ae_of_all _ fun _ _ => by simp)
+        hR u f (heq.mono fun x hx => by simpa using hx) hrR⟩
 
 /-- **The interior estimate on the half ball, explicit in the VMO modulus.** The case
 `r = R / 2` of `TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le`, divided
