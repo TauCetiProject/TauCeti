@@ -181,11 +181,13 @@ theorem exists_le_forall_ind_lt [Nontrivial G] (hS : S.IsGradedByMulNormSq G a)
 variable {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
 
-/-- **The symplectic homology of the ball vanishes.** Let `S` be a continuation system graded by
-the Hamiltonians `a i ‖z‖²` on a nonzero space, over a differential graded algebra concentrated in
-cohomological degrees `≤ 0`, with slopes outside `π ℤ`. If every slope `a i` is followed along `ι`
-by a slope `a j` across a multiple of `π`, as when the slopes are unbounded along `ι`, every
-colimit of the cohomology of `S` vanishes, in every degree and for every coefficient module. -/
+/-- **Direct limits of systems graded by `a ‖z‖²` vanish.** Let `S` be a continuation system
+graded by the Hamiltonians `a i ‖z‖²` on a nonzero space, over a differential graded algebra
+concentrated in cohomological degrees `≤ 0`, with slopes outside `π ℤ`. If every slope `a i` is
+followed along `ι` by a slope `a j` across a multiple of `π`, as when the slopes are unbounded along
+`ι`, every colimit of the cohomology of `S` vanishes, in every degree and for every coefficient
+module. Once the Floer continuation system of the ball is built and shown to satisfy
+`IsGradedByMulNormSq`, this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
 theorem isZero_of_isColimit_homologyFunctor [Nontrivial G] (hS : S.IsGradedByMulNormSq G a)
     (ha : ∀ i (k : ℤ), a i ≠ k * Real.pi)
     (hcross : ∀ i, ∃ j, i ≤ j ∧ ⌊a i / Real.pi⌋ < ⌊a j / Real.pi⌋)
