@@ -10,15 +10,16 @@ public import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The staggered mass on a properly two-coloured finite graph
 
-Over `ℝ`, the anticommutation `S * A = -(A * S)` (`SimpleGraph.coloringSign_mul_adjMatrix`) gives
-`‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`, so every eigenvalue `E` of the staggered
-(Kogut–Susskind) Hamiltonian `m • coloringSign ℝ c - t • G.adjMatrix ℝ` satisfies `|m| ≤ |E|`.
+The anticommutation `S * A = -(A * S)` (`SimpleGraph.coloringSign_mul_adjMatrix`) gives, over any
+commutative ring, `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`; over `ℝ` every eigenvalue `E` of the
+staggered (Kogut–Susskind) Hamiltonian `m • coloringSign ℝ c - t • G.adjMatrix ℝ` satisfies
+`|m| ≤ |E|`.
 
 ## Main results
 
@@ -42,20 +43,18 @@ namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
 
-/-- Norm-squared identity `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`. -/
-theorem coloringSign_sub_adjMatrix_mulVec_dotProduct_self {G : SimpleGraph V}
-    [DecidableRel G.Adj] (c : G.Coloring Bool) (t m : ℝ) (v : V → ℝ) :
-    ((m • coloringSign ℝ c - t • G.adjMatrix ℝ) *ᵥ v) ⬝ᵥ
-        ((m • coloringSign ℝ c - t • G.adjMatrix ℝ) *ᵥ v) =
-      m ^ 2 * (v ⬝ᵥ v) + t ^ 2 * ((G.adjMatrix ℝ *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)) := by
-  have h0 := coloringSign_mulVec_dotProduct_adjMatrix_mulVec ℝ c v
-  have h1 := coloringSign_mulVec_dotProduct_self ℝ c v
-  rw [dotProduct_comm] at h0
+/-- Norm-squared identity `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`, over any commutative ring. -/
+theorem coloringSign_sub_adjMatrix_mulVec_dotProduct_self {R : Type*} [CommRing R]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (c : G.Coloring Bool) (t m : R) (v : V → R) :
+    ((m • coloringSign R c - t • G.adjMatrix R) *ᵥ v) ⬝ᵥ
+        ((m • coloringSign R c - t • G.adjMatrix R) *ᵥ v) =
+      m ^ 2 * (v ⬝ᵥ v) + t ^ 2 * ((G.adjMatrix R *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)) := by
+  have h0 := coloringSign_mulVec_dotProduct_adjMatrix_mulVec R c v
+  have h1 := coloringSign_mulVec_dotProduct_self R c v
   simp only [sub_mulVec, smul_mulVec, sub_dotProduct, dotProduct_sub, smul_dotProduct,
     dotProduct_smul, smul_eq_mul]
-  rw [dotProduct_comm (coloringSign ℝ c *ᵥ v), h0, h1,
-    coloringSign_mulVec_dotProduct_adjMatrix_mulVec]
-  ring
+  rw [dotProduct_comm (G.adjMatrix R *ᵥ v) (coloringSign R c *ᵥ v)]
+  linear_combination (-2 * m * t) * h0 + m ^ 2 * h1
 
 /-- **Spectral gap.** Every eigenvalue `E` of `m • coloringSign ℝ c - t • G.adjMatrix ℝ` satisfies
 `|m| ≤ |E|`. -/

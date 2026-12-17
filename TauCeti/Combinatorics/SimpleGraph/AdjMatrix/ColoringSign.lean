@@ -15,7 +15,8 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 On a finite simple graph `G` with a proper two-colouring `c : G.Coloring Bool`, the diagonal sign
 matrix `SimpleGraph.coloringSign R c` (`-1` on `true`, `1` on `false`) is symmetric, squares to
-`1`, and anticommutes with `G.adjMatrix R` over any `NonAssocRing R`.
+`1`, and anticommutes with `G.adjMatrix R` over any `NonAssocRing R`. Over any commutative ring it
+is an isometry for the dot product and `S v` is orthogonal to `G.adjMatrix R *ᵥ v`.
 -/
 
 public section
@@ -38,7 +39,7 @@ theorem coloringSign_apply (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph
   simp [coloringSign, diagonal_apply]
 
 /-- The colouring sign matrix is symmetric. -/
-theorem coloringSign_isSymm (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V}
+theorem isSymm_coloringSign (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V}
     (c : G.Coloring Bool) :
     (coloringSign R c).IsSymm :=
   isSymm_diagonal _
@@ -74,25 +75,33 @@ theorem coloringSign_mul_adjMatrix (R : Type*) [NonAssocRing R] {G : SimpleGraph
 theorem coloringSign_mulVec_dotProduct_self (R : Type*) [CommRing R] {G : SimpleGraph V}
     (c : G.Coloring Bool) (v : V → R) :
     (coloringSign R c *ᵥ v) ⬝ᵥ (coloringSign R c *ᵥ v) = v ⬝ᵥ v := by
-  have hS := coloringSign_isSymm R c
+  have hS := isSymm_coloringSign R c
   rw [hS.dotProduct_mulVec_comm, mulVec_mulVec, coloringSign_mul_self, one_mulVec]
 
-/-- For a proper two-colouring, `S v` is orthogonal to `A v`: `⟨S v, A v⟩ = 0`. -/
+/-- For a proper two-colouring, `S v` is orthogonal to `A v`: `⟨S v, A v⟩ = 0`, over any
+commutative ring. The terms for `(i, j)` and `(j, i)` cancel, since adjacent vertices have
+opposite signs. -/
 theorem coloringSign_mulVec_dotProduct_adjMatrix_mulVec (R : Type*) [CommRing R]
-    [NoZeroDivisors R] [CharZero R] {G : SimpleGraph V} [DecidableRel G.Adj]
-    (c : G.Coloring Bool) (v : V → R) :
+    {G : SimpleGraph V} [DecidableRel G.Adj] (c : G.Coloring Bool) (v : V → R) :
     (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v) = 0 := by
-  have hS := coloringSign_isSymm R c
-  have hA : (G.adjMatrix R).IsSymm := transpose_adjMatrix _
-  have h : (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v) =
-      -((coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)) := by
-    calc (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)
-        = v ⬝ᵥ ((coloringSign R c * G.adjMatrix R) *ᵥ v) := by
-          rw [← mulVec_mulVec, hS.dotProduct_mulVec_comm, dotProduct_comm]
-      _ = -(v ⬝ᵥ (G.adjMatrix R *ᵥ (coloringSign R c *ᵥ v))) := by
-          rw [coloringSign_mul_adjMatrix, neg_mulVec, mulVec_mulVec, dotProduct_neg]
-      _ = -((coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)) := by
-          rw [hA.dotProduct_mulVec_comm]
-  exact self_eq_neg.mp h
+  have hsum : (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v) =
+      ∑ p : V × V, (if c p.1 then (-1 : R) else 1) * v p.1 * (G.adjMatrix R p.1 p.2 * v p.2) := by
+    simp only [dotProduct, coloringSign_mulVec]
+    simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, Fintype.sum_prod_type]
+  rw [hsum]
+  refine Finset.sum_involution (fun p _ => p.swap) ?_ ?_ ?_ ?_
+  · rintro ⟨i, j⟩ -
+    by_cases h : G.Adj i j
+    · have hc := c.valid h
+      have h' : G.Adj j i := h.symm
+      cases hi : c i <;> cases hj : c j <;> simp_all [adjMatrix_apply] <;> ring
+    · have h' : ¬ G.Adj j i := fun h' => h h'.symm
+      simp [adjMatrix_apply, h, h']
+  · rintro ⟨i, j⟩ - hne heq
+    have hij : i = j := (congrArg Prod.fst heq).symm
+    subst hij
+    simp [adjMatrix_apply] at hne
+  · simp
+  · simp
 
 end SimpleGraph
