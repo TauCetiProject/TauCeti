@@ -21,7 +21,8 @@ import Mathlib.Tactic.Ring
 # Rosenthal's lemma and Phillips' lemma
 
 The diagonal form of Phillips' lemma is used in the countable interpolation step of
-Kühn's theorem. Set functions on `𝒫(ℕ)` are maps `Set ℕ → ℝ` additive on disjoint sets.
+Kühn's theorem. Finitely additive set functions on `𝒫(ℕ)` are represented as
+`AddContent ℝ (univ : Set (Set ℕ))`.
 
 * `rosenthal_lemma`: for uniformly bounded nonnegative finitely additive `μₙ` and `ε > 0`, every
   infinite set (given as a strictly increasing sequence) contains an infinite `M` with
