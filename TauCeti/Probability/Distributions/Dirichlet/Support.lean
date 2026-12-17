@@ -26,6 +26,9 @@ Every Dirichlet law is singular with respect to ambient Euclidean volume. For va
 is carried by the affine hyperplane on which the coordinates sum to one; invalid parameters give
 the zero measure. Consequently its ambient Radon--Nikodym derivative vanishes almost everywhere.
 
+Since a Dirichlet law is finite and carried by the compact standard simplex, every function
+continuous on the simplex is integrable against it.
+
 ## References
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Multivariate Distributions*, vol. 1,
@@ -111,5 +114,19 @@ theorem mutuallySingular_dirichletMeasure_volume (a : ι → ℝ) :
 theorem rnDeriv_dirichletMeasure (a : ι → ℝ) :
     (dirichletMeasure a).rnDeriv volume =ᵐ[volume] 0 :=
   (mutuallySingular_dirichletMeasure_volume a).rnDeriv_ae_eq_zero
+
+/-- A function continuous on the standard simplex, in Euclidean coordinates, is integrable
+against every Dirichlet law, since the law is finite and concentrated on this compact set. -/
+theorem integrable_dirichletMeasure_of_continuousOn {E : Type*} [NormedAddCommGroup E]
+    {a : ι → ℝ} {f : EuclideanSpace ℝ ι → E}
+    (hf : ContinuousOn f ((EuclideanSpace.equiv ι ℝ) ⁻¹' simplex ι)) :
+    Integrable f (dirichletMeasure a) := by
+  have hK : IsCompact ((EuclideanSpace.equiv ι ℝ) ⁻¹' simplex ι) :=
+    (EuclideanSpace.equiv ι ℝ).toHomeomorph.isCompact_preimage.mpr (isCompact_simplex ι)
+  have hae : ∀ᵐ x ∂dirichletMeasure a, x ∈ (EuclideanSpace.equiv ι ℝ) ⁻¹' simplex ι := by
+    filter_upwards [ae_mem_stdSimplex_dirichletMeasure (a := a)] with x hx
+    rwa [Set.mem_preimage, simplex_def]
+  have h := hf.integrableOn_compact (μ := dirichletMeasure a) hK
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hae] at h
 
 end TauCeti.Probability

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.EichlerSelberg
 
+import Mathlib.Tactic.ComputeDegree
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
@@ -152,6 +153,18 @@ theorem heckeCharpolySixtyTwo_def :
         C 736010060393513697870348288 * X ^ 2 + C 810634763334812972416233648439689216 * X +
         C 263222216157060824115203098902237248565018624 :=
   (rfl)
+
+/-- The characteristic polynomial of `T₂` in weight 60 at level one is monic over `ℤ`. -/
+@[simp]
+theorem monic_heckeCharpolySixtyTwo : heckeCharpolySixtyTwo.Monic := by
+  rw [heckeCharpolySixtyTwo_def]
+  monicity!
+
+/-- The characteristic polynomial of `T₂` in weight 60 at level one has degree five. -/
+@[simp]
+theorem natDegree_heckeCharpolySixtyTwo : heckeCharpolySixtyTwo.natDegree = 5 := by
+  rw [heckeCharpolySixtyTwo_def]
+  compute_degree!
 
 /-- **The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`**: on this five-dimensional space,
 `T₂` has the characteristic polynomial `heckeCharpolySixtyTwo`, mapped to `ℂ[X]`. -/

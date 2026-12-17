@@ -24,7 +24,7 @@ algebraic closure of `k`, and there the normalizer of the diagonal matrices is t
 determinant-one monomial matrices.
 
 Consequently the subgroup `N` of the Tits system `TauCeti.slTitsSystem` is the group of rational
-points of the scheme normalizer of `T`, whenever that Tits system is defined. It is the normalizer
+points of the scheme normalizer of `T`, over every field. It is the normalizer
 of the group `T(k)` of rational diagonal matrices exactly when `T(k)` separates the coordinates.
 For `SL₂` this fails over `𝔽₂` and `𝔽₃`: there `T(k)` is the centre
 (`Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff`), so its normalizer is all of
@@ -119,15 +119,14 @@ theorem map_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal :
     Subgroup.mem_comap]
 
 /-- **The subgroup `N` of the standard Tits system of `SL_{r+1}` is the rational normalizer of the
-diagonal torus**: over a field with a unit other than `1`, it is the group of rational points
-normalizing the subgroup scheme of diagonal matrices. -/
-theorem slTitsSystem_subgroupN_eq_map_normalizerPoints [Nontrivial kˣ] :
+diagonal torus**: over every field, it is the group of rational points normalizing the subgroup
+scheme of diagonal matrices. -/
+theorem slTitsSystem_subgroupN_eq_map_normalizerPoints :
     (slTitsSystem k r).subgroupN =
       (BialgHom.normalizerPoints (diagonalTorusCoordinateMap r k).hom
         (diagonalTorusCoordinateMap_surjective r k)).map
         (pointsMulEquiv (R := k) (A := k) (r + 1)).toMonoidHom := by
-  rw [slTitsSystem_subgroupN, normalizer_diagonalTorus_eq_monomialGL,
-    map_normalizerPoints_diagonalTorusCoordinateMap]
+  rw [slTitsSystem_subgroupN, map_normalizerPoints_diagonalTorusCoordinateMap]
 
 /-- **The rational normalizer of the diagonal torus of `SL_{r+1}` is the normalizer of the group
 of rational diagonal matrices exactly when these separate coordinates.** -/
