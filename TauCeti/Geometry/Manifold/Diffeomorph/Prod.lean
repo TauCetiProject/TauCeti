@@ -24,6 +24,8 @@ and target of the second factor share one.
 
 `Diffeomorph.prodAssocOfModels` reassociates three manifold factors with independent model
 vector spaces, generalizing Mathlib's `Diffeomorph.prodAssoc`, where the last two coincide.
+`Diffeomorph.prodUniqueOfModels` is the projection `M × N → M` onto the first factor when `N` is
+a single point, with independent models.
 `Diffeomorph.prodAssocSymmSelf` regroups a triple product of normed spaces `E × F × E'`, carrying
 its own model, as the product manifold `(E × F) × E'`.
 
