@@ -365,6 +365,17 @@ theorem universalEnvelopingEquivVermaModule_mul
         universalEnvelopingEquivVermaModule b lam z := by
   simp [mul_smul]
 
+variable {b lam} in
+/-- **The equivalence `U(n⁻) ≃ M(lam)` on a power of a generator**: it carries `ι(a)^k u` to the
+`k`-th power of the action of `a ∈ n⁻` applied to the image of `u`. -/
+theorem universalEnvelopingEquivVermaModule_ι_pow_mul (a : negativeNilradical H b) (k : ℕ)
+    (u : _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)) :
+    universalEnvelopingEquivVermaModule b lam (_root_.UniversalEnvelopingAlgebra.ι K a ^ k * u) =
+      ((toEnd K L (VermaModule b lam) a) ^ k) (universalEnvelopingEquivVermaModule b lam u) := by
+  rw [universalEnvelopingEquivVermaModule_mul, map_pow, TauCeti.UniversalEnvelopingAlgebra.map_ι,
+    LieSubalgebra.coe_incl, ← UniversalEnvelopingAlgebra.representation_cyclicModule_apply,
+    map_pow, UniversalEnvelopingAlgebra.representation_ι]
+
 /-- **Lowering the canonical generator never gives zero**: for a nonzero `f` in the negative
 nilradical, `f^k · v_lam ≠ 0` in `M(lam)` for every `k`. Through the freeness `U(n⁻) ≃ M(lam)` the
 vector is the image of `(ι f)^k`, which is nonzero because `U(n⁻)` is a domain containing `n⁻`, by
