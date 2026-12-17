@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -72,6 +73,12 @@ instance instModuleFiniteToAddSubgroup {M : Type*} [AddCommGroup M] (p : Submodu
   inferInstanceAs (Module.Finite ℤ p)
 
 end TauCeti
+
+/-- If the relative index of `L` in `N` is finite, then so is `N / (L ∩ N)`. -/
+instance Submodule.finite_quotient_submoduleOf {R V : Type*} [Ring R] [AddCommGroup V]
+    [Module R V] (L N : Submodule R V) [L.toAddSubgroup.IsFiniteRelIndex N.toAddSubgroup] :
+    Finite (N ⧸ (L.submoduleOf N).toAddSubgroup) :=
+  inferInstanceAs (Finite (N.toAddSubgroup ⧸ L.toAddSubgroup.addSubgroupOf N.toAddSubgroup))
 
 /-- An `R`-submodule is a finite module over a compatible scalar semiring `A` exactly when its
 restriction of scalars to `A` is finitely generated. -/

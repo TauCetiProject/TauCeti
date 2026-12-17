@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Torsion
 public import TauCeti.NumberTheory.Padics.LocalGlobalLattice
 import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Group.Primary.Card
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!

@@ -263,12 +263,6 @@ theorem _root_.Submodule.natCard_quotient_submoduleOf {R M : Type*} [Ring R] [Ad
   -- `L` under the inclusion of `N`.
   rfl
 
-/-- If the relative index of `L` in `N` is finite, then so is `N / (L ∩ N)`. -/
-instance _root_.Submodule.finite_quotient_submoduleOf {R V : Type*} [Ring R] [AddCommGroup V]
-    [Module R V] (L N : Submodule R V) [L.toAddSubgroup.IsFiniteRelIndex N.toAddSubgroup] :
-    Finite (N ⧸ (L.submoduleOf N).toAddSubgroup) :=
-  inferInstanceAs (Finite (N.toAddSubgroup ⧸ L.toAddSubgroup.addSubgroupOf N.toAddSubgroup))
-
 /-- **The index of a submodule in its preimage.** If `g` is a linear map with `g L ⊆ L`,
 `ker g ⊆ L` and `L ⊆ range g`, then `Nat.card` of `g⁻¹ L / (L ∩ g⁻¹ L) = g⁻¹ L / L` is the index
 in `L` of the range of the restriction of `g` to `L`, as a natural number (`AddSubgroup.index`):
