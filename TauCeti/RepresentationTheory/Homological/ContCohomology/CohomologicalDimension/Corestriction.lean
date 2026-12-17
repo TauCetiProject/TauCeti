@@ -226,9 +226,9 @@ private theorem shapiroMap_coeffMap_traceKerCover (n : ℕ)
       ((Finset.sum_congr rfl fun x _ => (h₂ x).symm).trans (map_sum E _ Finset.univ).symm))
   have hcoeff : coeffMap π₂ n ≫ coeffMap ι₁ n =
       ∑ x : G ⧸ U, (coeffMap (ev x) n ≫ coeffMap (cj x) n - coeffMap (ev x) n) := by
-    have h := congrArg (continuousCohomologyFunctor ℤ G n).map hmor
+    have h := congrArg (ContinuousCohomology.continuousCohomologyFunctor ℤ G n).map hmor
     simp only [Functor.map_comp, Functor.map_sum, Functor.map_sub] at h
-    simp only [continuousCohomologyFunctor_map] at h
+    simp only [ContinuousCohomology.continuousCohomologyFunctor_map] at h
     exact h
   -- Evaluation at `a` is additive in the morphism.
   let E : (continuousCohomology n (ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M)) ⟶
