@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 import Mathlib.Algebra.Algebra.Operations
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Module
-import TauCeti.LinearAlgebra.Matrix.AllOnes
 
 /-!
 # Strongly regular graphs are the association schemes with two classes

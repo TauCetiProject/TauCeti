@@ -77,6 +77,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
   eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
+* `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
+  inner dimension.
+* `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
 * `SimpleGraph.adjMatrix_ne_smul_one_add_smul_of_one`: the adjacency matrix of a graph that is
   neither complete nor edgeless is not a linear combination of the identity and `J`.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
@@ -357,6 +360,25 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
     {d : ℕ} (hd : G.IsRegularOfDegree d) :
     (G.adjMatrix R - (d : R) • 1) * Matrix.of (fun _ _ ↦ (1 : R)) = 0 := by
   simp [sub_mul, hd.adjMatrix_mul_of_one]
+
+/-- The product of two all-ones matrices is the all-ones matrix scaled by the inner dimension:
+`J J = n J`. -/
+theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSemiring R] :
+    Matrix.of (fun (_ : l) (_ : m) ↦ (1 : R)) * Matrix.of (fun (_ : m) (_ : n) ↦ (1 : R)) =
+      (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  ext
+  simp [Matrix.mul_apply]
+
+/-- The all-ones matrix `J` of order `n`, scaled by `n⁻¹`, is idempotent. If `n = 0` in `R`, then
+`n⁻¹ J = 0`. -/
+theorem _root_.Matrix.isIdempotentElem_inv_card_smul_of_one {n : Type*} [Fintype n]
+    [DivisionSemiring R] :
+    IsIdempotentElem
+      ((Fintype.card n : R)⁻¹ • (Matrix.of fun _ _ ↦ (1 : R) : Matrix n n R)) := by
+  by_cases h : (Fintype.card n : R) = 0
+  · simp [h, IsIdempotentElem.zero]
+  · ext
+    simp [Matrix.mul_apply, mul_inv_cancel_left₀ h]
 
 /-- The adjacency matrix of a graph that is neither complete nor edgeless is not a linear
 combination `c I + d J` of the identity and the all-ones matrix: such a combination has the same

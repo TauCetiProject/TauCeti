@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
-import TauCeti.LinearAlgebra.Matrix.AllOnes
+import TauCeti.LinearAlgebra.Matrix.Averaging
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 import TauCeti.RingTheory.Idempotents.Primitive.Central
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -133,7 +133,8 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
   have : Nonempty X := not_isEmpty_iff.1 fun _ ↦ hE.ne_zero 0 (Subsingleton.elim _ _)
-  rw [hE.apply_zero, trace_inv_card_smul_of_one (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  rw [hE.apply_zero, ← TauCeti.Matrix.averaging_eq_inv_card_smul_of_one,
+    TauCeti.Matrix.trace_averaging]
 
 /-- The multiplicities `tr E_i` of the primitive idempotents add up to `|X|`. -/
 theorem sum_trace (hE : IsPrimitiveIdempotents rel E) :
@@ -234,11 +235,12 @@ theorem exists_isPrimitiveIdempotents (h : IsAssocScheme rel) :
       Subalgebra.finrank_toSubmodule]
   subst hn
   -- `J / |X|` is a primitive idempotent of the Bose–Mesner algebra, hence one of the `e i`.
-  let J₀ : h.bmSubalgebra := ⟨(Fintype.card X : ℝ)⁻¹ • Matrix.of fun _ _ => 1,
-    (h.mem_bmSubalgebra).2 (Submodule.smul_mem _ _ (matrixOf_mem_bmAlgebra rel fun _ ↦ 1))⟩
+  let J₀ : h.bmSubalgebra := ⟨TauCeti.Matrix.averaging ℝ X, (h.mem_bmSubalgebra).2 <| by
+    rw [TauCeti.Matrix.averaging_eq_inv_card_smul_of_one]
+    exact Submodule.smul_mem _ _ (matrixOf_mem_bmAlgebra rel fun _ ↦ 1)⟩
   have hJ₀ : IsPrimitiveIdempotent J₀ :=
     IsPrimitiveIdempotent.of_map h.bmSubalgebra.val Subtype.val_injective
-      isPrimitiveIdempotent_inv_card_smul_of_one
+      (TauCeti.Matrix.isPrimitiveIdempotent_averaging ℝ X)
   obtain ⟨i₀, hi₀, -⟩ := he.existsUnique_eq_of_isPrimitiveIdempotent hep hJ₀
   -- Reindex so that `J / |X|` comes first.
   let σ := Equiv.swap 0 i₀
@@ -246,7 +248,7 @@ theorem exists_isPrimitiveIdempotents (h : IsAssocScheme rel) :
   · exact ((CompleteOrthogonalIdempotents.equiv σ).2 he).map h.bmSubalgebra.val.toRingHom
   · exact fun h0 ↦ (hep (σ i)).ne_zero (Subtype.ext h0)
   · exact (h.mem_bmSubalgebra).1 (e (σ i)).property
-  · simp [σ, ← hi₀, J₀]
+  · simp [σ, ← hi₀, J₀, TauCeti.Matrix.averaging_eq_inv_card_smul_of_one]
 
 end IsAssocScheme
 

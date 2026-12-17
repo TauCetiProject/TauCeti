@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 
 import Mathlib.Tactic.Module
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.LinearAlgebra.Matrix.AllOnes
 
 /-!
 # Designs and strongly regular graphs

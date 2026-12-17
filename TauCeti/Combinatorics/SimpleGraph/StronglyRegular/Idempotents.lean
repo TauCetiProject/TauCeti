@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Idempotents
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.LinearAlgebra.Matrix.AllOnes
 
 /-!
 # The spectral idempotents of a strongly regular graph

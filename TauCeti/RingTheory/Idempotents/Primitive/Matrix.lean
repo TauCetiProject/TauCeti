@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.LinearAlgebra.Matrix.Averaging
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
-import TauCeti.LinearAlgebra.Matrix.AllOnes
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -19,8 +19,8 @@ Over a field of characteristic zero the trace of an idempotent matrix is its ran
 and `e₂` add up to one, and one of the two summands has rank zero. Hence such an `e` is a
 primitive idempotent of the matrix ring, and of every subring containing it
 (`TauCeti.IsPrimitiveIdempotent.of_map`). The averaging matrix `J / n`, with `J` the all-ones
-matrix, is an idempotent of trace one (`Matrix.isIdempotentElem_inv_card_smul_of_one`,
-`Matrix.trace_inv_card_smul_of_one`), and it is the example that identifies the first primitive
+matrix, is an idempotent of trace one (`TauCeti.Matrix.isIdempotentElem_averaging`,
+`TauCeti.Matrix.trace_averaging`), and it is the example that identifies the first primitive
 idempotent of an association scheme.
 
 The characteristic matters: over `ZMod 2` the identity matrix of size `3` has trace one, and it
@@ -30,8 +30,8 @@ is the sum of the orthogonal idempotents `diag(1, 0, 0)` and `diag(0, 1, 1)`.
 
 * `Matrix.IsIdempotentElem.isPrimitiveIdempotent_of_trace_eq_one`: over a field of characteristic
   zero, an idempotent matrix of trace one is primitive.
-* `Matrix.isPrimitiveIdempotent_inv_card_smul_of_one`: in characteristic zero, `J / n` is a
-  primitive idempotent.
+* `TauCeti.Matrix.isPrimitiveIdempotent_averaging`: in characteristic zero, the averaging matrix
+  `J / n` is a primitive idempotent.
 -/
 
 public section
@@ -59,17 +59,19 @@ theorem IsIdempotentElem.isPrimitiveIdempotent_of_trace_eq_one {ι K : Type*} [F
       rw [← IsIdempotentElem.trace_eq_zero_iff h₂, IsIdempotentElem.trace_eq_rank h₂, h0,
         Nat.cast_zero]
 
+end Matrix
+
 /-! ### The averaging matrix `J / n` -/
 
-variable {ι K : Type*} [Fintype ι] [Field K]
+namespace TauCeti.Matrix
+
+variable (K ι : Type*) [Field K] [Fintype ι]
 
 /-- **The averaging matrix `J / n` is primitive**, over a field of characteristic zero and on a
 nonempty index type: it is an idempotent of trace one. -/
-theorem isPrimitiveIdempotent_inv_card_smul_of_one [DecidableEq ι] [CharZero K] [Nonempty ι] :
-    TauCeti.IsPrimitiveIdempotent
-      ((Fintype.card ι : K)⁻¹ • of fun _ _ => (1 : K) : Matrix ι ι K) :=
-  have hι : (Fintype.card ι : K) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  IsIdempotentElem.isPrimitiveIdempotent_of_trace_eq_one
-    isIdempotentElem_inv_card_smul_of_one (trace_inv_card_smul_of_one hι)
+theorem isPrimitiveIdempotent_averaging [DecidableEq ι] [CharZero K] [Nonempty ι] :
+    IsPrimitiveIdempotent (averaging K ι) :=
+  Matrix.IsIdempotentElem.isPrimitiveIdempotent_of_trace_eq_one (isIdempotentElem_averaging K ι)
+    (trace_averaging K ι)
 
-end Matrix
+end TauCeti.Matrix
