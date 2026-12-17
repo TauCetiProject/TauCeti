@@ -69,7 +69,8 @@ theorem memLp_synthesis [IsProbabilityMeasure ν] (hν : MemLp id s ν) (x : ι 
   exact hi.of_le_mul (hi.aestronglyMeasurable.smul_const (x i))
     (c := ‖x i‖) (Filter.Eventually.of_forall fun z ↦ by simp [norm_smul, mul_comm])
 
-/-- In particular, bounded laws also give finite norms at the essential supremum. -/
+/-- A finite scalar moment `MemLp id s ν` makes the random norm of every finite tuple finite,
+including at `s = ∞` for bounded laws. -/
 theorem lawNorm_ne_top [IsProbabilityMeasure ν] (hν : MemLp id s ν) (x : ι → E) :
     lawNorm ν s x ≠ ∞ :=
   (memLp_synthesis hν x).eLpNorm_ne_top
@@ -78,6 +79,7 @@ variable [BorelSpace 𝕜] [SecondCountableTopology 𝕜]
 
 /-- A tuple supported at one coordinate has random norm equal to the scalar moment
 times the norm of its vector. -/
+@[simp]
 theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : E) :
     lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by
   rw [lawNorm_def]
@@ -89,17 +91,27 @@ theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : 
   have hm : StronglyMeasurable (fun z : ι → 𝕜 ↦ z i) :=
     (measurable_pi_apply i).stronglyMeasurable
   calc
-    _ = eLpNorm (fun z : ι → 𝕜 ↦ ‖x‖ • ‖z i‖) s (Measure.pi fun _ : ι ↦ ν) := by
+    _ = eLpNorm (‖x‖ • (fun z : ι → 𝕜 ↦ ‖z i‖)) s (Measure.pi fun _ : ι ↦ ν) := by
       apply eLpNorm_congr_norm_ae (hm.smul_const x).aestronglyMeasurable
         (hm.norm.const_smul ‖x‖).aestronglyMeasurable
       exact Filter.Eventually.of_forall fun z ↦ by simp [norm_smul, mul_comm]
     _ = eLpNorm (fun z : ι → 𝕜 ↦ z i) s (Measure.pi fun _ : ι ↦ ν) * ‖x‖ₑ := by
-      rw [← Pi.smul_def, eLpNorm_const_smul, eLpNorm_norm _ hm.aestronglyMeasurable]
+      rw [eLpNorm_const_smul, eLpNorm_norm _ hm.aestronglyMeasurable]
       simp [mul_comm]
     _ = _ := by
       congr 1
       exact eLpNorm_comp_measurePreserving
         measurable_id.stronglyMeasurable.aestronglyMeasurable
         (measurePreserving_eval (fun _ : ι ↦ ν) i)
+
+/-- Over an index type with at most one element, the random norm is the scalar moment
+times the norm of the vector at any coordinate. -/
+theorem lawNorm_of_subsingleton [Subsingleton ι] [IsProbabilityMeasure ν]
+    (i : ι) (x : ι → E) : lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
+  classical
+  have hx : x = Pi.single i (x i) := by
+    ext j
+    simp [Subsingleton.elim j i]
+  rw [hx, lawNorm_single, Pi.single_eq_same]
 
 end TauCeti

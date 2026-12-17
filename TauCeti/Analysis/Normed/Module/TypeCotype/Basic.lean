@@ -216,14 +216,13 @@ variable [BorelSpace 𝕜] [SecondCountableTopology 𝕜] [IsProbabilityMeasure 
 /-- At length one, the type constant is exactly the scalar moment on a nonzero space. -/
 @[simp]
 theorem typeAt_one [Nontrivial E] [Fact (1 ≤ p)] : typeAt E ν p s 1 = eLpNorm id s ν := by
-  rw [typeAt_def]
+  rw [typeAt_def, ← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
+  simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
+    ← PiLp.norm_apply_eq_norm (p := p) (ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out))
+      _ (0 : Fin 1), ofReal_norm]
   apply le_antisymm
   · apply iSup_le
     intro x
-    have hx : x = Pi.single (0 : Fin 1) (x 0) := by
-      ext i
-      simp [Subsingleton.elim i (0 : Fin 1)]
-    rw [hx, lawNorm_single, PiLp.toLp_single, PiLp.norm_single, ofReal_norm]
     rw [div_eq_mul_inv, mul_assoc]
     calc
       _ ≤ eLpNorm id s ν * 1 := by
@@ -232,35 +231,30 @@ theorem typeAt_one [Nontrivial E] [Fact (1 ≤ p)] : typeAt E ν p s 1 = eLpNorm
       _ = _ := mul_one _
   · obtain ⟨x, hx⟩ := exists_ne (0 : E)
     have hb : ‖x‖ₑ ≠ 0 := by simpa using hx
-    have h := le_iSup (fun y : Fin 1 → E ↦
-      lawNorm ν s y / ENNReal.ofReal ‖WithLp.toLp p y‖) (Pi.single 0 x)
-    simpa [lawNorm_single, PiLp.toLp_single, PiLp.norm_single, ofReal_norm,
-      ENNReal.mul_div_cancel_right hb eNorm_ne_top] using h
+    simpa [ENNReal.mul_div_cancel_right hb eNorm_ne_top] using
+      le_iSup (fun y : E ↦ eLpNorm id s ν * ‖y‖ₑ / ‖y‖ₑ) x
 
 /-- At length one, the cotype constant is the reciprocal scalar moment.
 This includes zero and infinite scalar moments. -/
 @[simp]
 theorem cotypeAt_one [Nontrivial E] [Fact (1 ≤ q)] :
     cotypeAt E ν q s 1 = (eLpNorm id s ν)⁻¹ := by
-  rw [cotypeAt_def]
+  rw [cotypeAt_def, ← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
+  simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
+    ← PiLp.norm_apply_eq_norm (p := q) (ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out))
+      _ (0 : Fin 1), ofReal_norm]
   apply le_antisymm
   · apply iSup_le
     intro x
-    have hx : x = Pi.single (0 : Fin 1) (x 0) := by
-      ext i
-      simp [Subsingleton.elim i (0 : Fin 1)]
-    rw [hx, lawNorm_single, PiLp.toLp_single, PiLp.norm_single, ofReal_norm]
-    by_cases hb : ‖x 0‖ₑ = 0
+    by_cases hb : ‖x‖ₑ = 0
     · simp [hb]
     · exact le_of_eq (by simpa using
         ENNReal.mul_div_mul_right 1 (eLpNorm id s ν) hb eNorm_ne_top)
   · obtain ⟨x, hx⟩ := exists_ne (0 : E)
     have hb : ‖x‖ₑ ≠ 0 := by simpa using hx
-    have h := le_iSup (fun y : Fin 1 → E ↦
-      ENNReal.ofReal ‖WithLp.toLp q y‖ / lawNorm ν s y) (Pi.single 0 x)
     have heq : ‖x‖ₑ / (eLpNorm id s ν * ‖x‖ₑ) = (eLpNorm id s ν)⁻¹ := by
       simpa using ENNReal.mul_div_mul_right 1 (eLpNorm id s ν) hb eNorm_ne_top
-    simpa [lawNorm_single, PiLp.toLp_single, PiLp.norm_single, ofReal_norm, heq] using h
+    simpa [heq] using le_iSup (fun y : E ↦ ‖y‖ₑ / (eLpNorm id s ν * ‖y‖ₑ)) x
 
 /-- A single nonzero vector bounds the uniform type constant from below. -/
 theorem eLpNorm_le_tau [Nontrivial E] [Fact (1 ≤ p)] : eLpNorm id s ν ≤ tau E ν p s := by
