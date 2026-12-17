@@ -18,6 +18,9 @@ Let a subgroup `A` and an element `u` preserve the same finite measure.
 If conjugates of `u` by elements of `A` converge almost everywhere to the
 identity, then `u` preserves every almost invariant event for `A` up to a null set.
 
+If conjugation by sequences in `A` contracts each element of a subgroup `U`,
+`aeSMulInvariants_le_of_tendsto_conj` gives `aeSMulInvariants A μ ≤ aeSMulInvariants U μ`.
+
 See G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
 groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
 §10, pp. 386–387.

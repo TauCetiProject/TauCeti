@@ -28,11 +28,10 @@ null-measurable set and its complement both have positive measure
 (`TauCeti.ergodicSMul_dirac`); a point mass at a point fixed by every element is invariant
 (`TauCeti.smulInvariantMeasure_dirac_of_forall_smul_eq`).
 
-For a cyclic group, preservation by the generator implies preservation by the group.
-Conversely, ergodicity of the cyclic group gives ergodicity of the generator.
-
 ## Main results
 
+* `ErgodicSMul.ergodic_of_zpowers` and `ErgodicVAdd.ergodic_of_zmultiples` give
+  ergodicity of the generator of an ergodic cyclic action.
 * `ErgodicSMul.of_ergodic_smul`, `ErgodicVAdd.of_ergodic_vadd`: an invariant measure for which one
   element of the acting monoid acts ergodically is ergodic for the action.
 * `not_ergodicSMul_of_forall_smul_eq`, `not_ergodicVAdd_of_forall_vadd_eq`: the trivial action on a
@@ -104,24 +103,6 @@ section Cyclic
 
 variable {H Y : Type*} [Group H] [MeasurableSpace Y] [MulAction H Y]
   [MeasurableConstSMul H Y] {ν : Measure Y} {b : H}
-
-/-- If a group element preserves a measure, so does the cyclic group it generates. -/
-@[to_additive /-- A measure preserved by a translation is invariant under
-all integer multiples of its parameter. -/]
-theorem MeasureTheory.MeasurePreserving.smulInvariantMeasure_zpowers
-    (hb : MeasurePreserving (b • ·) ν ν) : SMulInvariantMeasure (Subgroup.zpowers b) Y ν := by
-  have hp (n : ℕ) : MeasurePreserving (b ^ n • ·) ν ν := by
-    simpa only [smul_iterate] using hb.iterate n
-  refine ⟨fun c s hs ↦ ?_⟩
-  have hc : MeasurePreserving (c.val • ·) ν ν := by
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp c.property
-    rw [← hk]
-    cases k with
-    | ofNat n => simpa using hp n
-    | negSucc n =>
-      rw [zpow_negSucc]
-      exact MeasurePreserving.symm (MeasurableEquiv.smul _) (hp (n + 1))
-  exact hc.measure_preimage hs.nullMeasurableSet
 
 /-- Ergodicity of a cyclic group action gives ergodicity of its generator. -/
 @[to_additive /-- An ergodic action of the integer multiples gives an ergodic generator. -/]

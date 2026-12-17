@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Decomposition
 public import TauCeti.Dynamics.Ergodic.Action.Mautner.Event
 public import TauCeti.Dynamics.Ergodic.Action.TimeMap
+import TauCeti.MeasureTheory.Group.TranslationStabilizer
 
 /-!
 # The Mautner phenomenon for ergodic components
@@ -61,7 +62,8 @@ theorem ae_ergodic_and_smulInvariantMeasure_actionComponentKernel_of_tendsto_zpo
       Tendsto (fun n ↦ b ^ k n * (u : G) * (b ^ k n)⁻¹) atTop (𝓝 1)) :
     ∀ᵐ x ∂μ, Ergodic (b • ·) (actionComponentKernel (Subgroup.zpowers b) μ x) ∧
       SMulInvariantMeasure U X (actionComponentKernel (Subgroup.zpowers b) μ x) := by
-  have := hb.smulInvariantMeasure_zpowers
+  have : SMulInvariantMeasure (Subgroup.zpowers b) X μ :=
+    Measure.le_smulStabilizer_iff.mp (Subgroup.zpowers_le.mpr (Measure.mem_smulStabilizer.mpr hb))
   have hi := ae_smulInvariantMeasure_actionComponentKernel_of_le
     (aeSMulInvariants_le_of_tendsto_conj (μ := μ) (A := Subgroup.zpowers b) (U := U)
       fun u ↦ by
