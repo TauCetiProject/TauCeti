@@ -6,19 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Reduction
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Congruence.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-public import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.Algebra.Ring.SquareZero
 
 /-!
 # Reduction of the quadratic orthogonal group
 
-Over a perfect field `k`, the nilradical of the coordinate ring of `O(q)` is a Hopf
-ideal. The resulting smooth closed subgroup `O(q)_red` has the same points as `O(q)` on
-reduced algebras. These are the orthogonal factors used for residue quadratic spaces in
-S. Cho, *Group schemes and local densities of quadratic lattices in residue characteristic 2*,
-§4.1. The defining equations are those of `QuadraticOrthogonal.groupScheme`, preserving
-`q` itself, not just its polar form.
+Preservation of `q` itself, not just its polar form, defines `O(q)`. Inside `O(q)` the
+nilradical of its coordinate ring cuts out `O(q)_red`. Over a reduced base `k`, if the
+reduced coordinate ring has reduced tensor square, this is a closed subgroup with the
+same points as `O(q)` on reduced algebras.
+
+Over a perfect field these hypotheses are automatic. Applying `CommHopfAlgCat.reductionSpecIso`
+to `coordinateHopfAlgebra k n q` identifies `reducedGroupScheme k n q` with
+`GroupScheme.reduced (groupScheme k n q)` compatibly with `reducedInclusion`. The subgroup is
+smooth by `smoothCommHopfAlgProperty_of_perfectField_of_isReduced`. These are the orthogonal
+factors used for residue quadratic spaces in S. Cho, *Group schemes and local densities of
+quadratic lattices in residue characteristic 2*, §4.1.
 
 For a discriminant-nondegenerate form in characteristic two, the determinant on the
 reduction is trivial even on points with values in nonreduced algebras. In particular,
@@ -30,15 +37,18 @@ rank `reducedPointsHom_surjective_iff` detects reducedness of the value algebra.
 public section
 
 open CategoryTheory Matrix WithConv
+open scoped TensorProduct
 open QuadraticForm (IsDiscrNondegenerate)
 
 namespace TauCeti.QuadraticOrthogonal
 
 universe u w
 
-variable (k : Type u) [Field k] [PerfectField k] (n : ℕ) (q : QuadraticForm k (Fin n → k))
+variable (k : Type u) [CommRing k] [IsReduced k] (n : ℕ) (q : QuadraticForm k (Fin n → k))
+variable [let H := coordinateHopfAlgebra k n q
+          IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))]
 
-/-- The coordinate Hopf algebra of the reduction of `O(q)` over a perfect field. -/
+/-- The coordinate Hopf algebra of the reduction of `O(q)`. -/
 noncomputable abbrev reducedCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} k :=
   _root_.CommHopfAlgCat.quotient (coordinateHopfAlgebra k n q)
     (HopfIdeal.reduction k (coordinateHopfAlgebra k n q))
@@ -49,24 +59,9 @@ noncomputable abbrev reducedGroupScheme :=
     (HopfIdeal.reduction k (coordinateHopfAlgebra k n q))
 
 /-- The canonical closed immersion `O(q)_red → O(q)`. -/
-noncomputable def reducedInclusion : reducedGroupScheme k n q ⟶ groupScheme k n q :=
+noncomputable abbrev reducedInclusion : reducedGroupScheme k n q ⟶ groupScheme k n q :=
   CommHopfAlgCat.quotientSpecι (coordinateHopfAlgebra k n q)
     (HopfIdeal.reduction k (coordinateHopfAlgebra k n q))
-
-/-- The inclusion is induced by quotienting by the nilradical. -/
-theorem reducedInclusion_def :
-    reducedInclusion k n q = CommHopfAlgCat.quotientSpecι (coordinateHopfAlgebra k n q)
-      (HopfIdeal.reduction k (coordinateHopfAlgebra k n q)) := (rfl)
-
-instance isClosedImmersion_reducedInclusion :
-    AlgebraicGeometry.IsClosedImmersion (reducedInclusion k n q).hom.hom.left := by
-  rw [reducedInclusion_def]
-  infer_instance
-
-/-- The reduced orthogonal group is smooth, even for a singular form. -/
-theorem smoothCommHopfAlgProperty_reducedCoordinateHopfAlgebra :
-    smoothCommHopfAlgProperty k (reducedCoordinateHopfAlgebra k n q) :=
-  smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _
 
 variable (A : Type w) [CommRing A] [Algebra k A]
 
@@ -91,6 +86,19 @@ theorem reducedPointsHom_injective : Function.Injective (reducedPointsHom k n q 
   intro p p' h
   rw [reducedPointsHom_apply, reducedPointsHom_apply] at h
   exact CommHopfAlgCat.quotientPointsHom_injective _ _ _ ((pointsMulEquiv k n q A).injective h)
+
+/-- Over any algebra an isometry lifts to the reduction exactly when its coordinate point
+annihilates the nilradical. -/
+theorem mem_range_reducedPointsHom_iff (g : pointsSubgroup k n q A) :
+    g ∈ Set.range (reducedPointsHom k n q A) ↔
+      ∀ x ∈ nilradical (coordinateHopfAlgebra k n q),
+        ((pointsMulEquiv k n q A).symm g).ofConv x = 0 := by
+  have h := CommHopfAlgCat.mem_range_quotientPointsHom_iff (coordinateHopfAlgebra k n q)
+    (HopfIdeal.reduction k _) (CommAlgCat.of k A) ((pointsMulEquiv k n q A).symm g)
+  simp only [HopfIdeal.mem_reduction, ← mem_nilradical] at h
+  rw [← h]
+  refine exists_congr fun p ↦ ?_
+  rw [reducedPointsHom_apply, MulEquiv.eq_symm_apply]
 
 /-- The matrix of a point of the reduction is natural in the value algebra. -/
 theorem coe_reducedPointsHom_mapValue {B : Type*} [CommRing B] [Algebra k B] (φ : A →ₐ[k] B)
@@ -118,12 +126,51 @@ theorem reducedPointsMulEquiv_apply [IsReduced A]
   rw [reducedPointsMulEquiv, MulEquiv.trans_apply,
     _root_.CommHopfAlgCat.reductionPointsMulEquiv_apply, reducedPointsHom_apply]
 
+/-! ### Change of basis -/
+
+section Congruence
+
+variable {k n q} {q' : QuadraticForm k (Fin n → k)}
+variable [let H := coordinateHopfAlgebra k n q'
+          IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))]
+
+/-- An isometry of forms identifies the reduced coordinate Hopf algebras by descending
+`coordinateHopfAlgebraCongr` through the nilradical quotients. -/
+noncomputable def reducedCoordinateHopfAlgebraCongr (P : GL (Fin n) k)
+    (hP : ∀ x, q' ((P : Matrix (Fin n) (Fin n) k) *ᵥ x) = q x) :
+    reducedCoordinateHopfAlgebra k n q ≅ reducedCoordinateHopfAlgebra k n q' :=
+  CommHopfAlgCat.quotientIsoOfComapEq (coordinateHopfAlgebraCongr P hP) _ (by
+    ext x
+    rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_reduction, HopfIdeal.mem_reduction]
+    exact IsNilpotent.map_iff (ConcreteCategory.bijective_of_isIso
+      (coordinateHopfAlgebraCongr P hP).hom).1)
+
+/-- Pulling a point of the reduction back along the coordinate isomorphism conjugates its
+matrix by `P⁻¹` after extending scalars. -/
+theorem reducedPointsHom_mapPointsFunctor_reducedCoordinateHopfAlgebraCongr (P : GL (Fin n) k)
+    (hP : ∀ x, q' ((P : Matrix (Fin n) (Fin n) k) *ᵥ x) = q x)
+    (p : HopfAlgebra.points (R := k) (H := reducedCoordinateHopfAlgebra k n q')
+      (CommAlgCat.of k A)) :
+    (reducedPointsHom k n q A ((CommHopfAlgCat.Hom.mapPointsFunctor
+        (reducedCoordinateHopfAlgebraCongr P hP).hom).app (CommAlgCat.of k A) p) : GL (Fin n) A) =
+      GeneralLinearGroup.map (algebraMap k A) P⁻¹ * (reducedPointsHom k n q' A p : GL (Fin n) A) *
+        (GeneralLinearGroup.map (algebraMap k A) P⁻¹)⁻¹ := by
+  refine (congrArg Subtype.val (reducedPointsHom_apply k n q A _)).trans ?_
+  rw [reducedPointsHom_apply, reducedCoordinateHopfAlgebraCongr,
+    ← CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom _ _ _),
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, CommHopfAlgCat.quotientPointsHom]
+  exact pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr A P hP _
+
+end Congruence
+
 /-! ### The determinant in characteristic two -/
 
 variable {k n q A} [CharP k 2]
 
-/-- The determinant on the reduced group scheme is trivial. The value algebra need not be
-reduced: the identity already holds at the universal point. -/
+/-- In characteristic two the determinant on the reduction of the orthogonal group of a
+discriminant-nondegenerate form is trivial. The value algebra need not be reduced: the
+identity already holds at the universal point. -/
 @[simp]
 theorem det_reducedPointsHom (hq : IsDiscrNondegenerate q)
     (p : HopfAlgebra.points (R := k) (H := reducedCoordinateHopfAlgebra k n q)
@@ -142,9 +189,11 @@ theorem det_reducedPointsHom (hq : IsDiscrNondegenerate q)
     simp only [u, AlgHom.mapValue_apply, AlgHom.comp_id, toConv_ofConv]
   rw [← hp, coe_reducedPointsHom_mapValue, Matrix.GeneralLinearGroup.map_det, hu, map_one]
 
-/-- In rank one the reduction of a regular quadratic orthogonal group has trivial points
-on every algebra. -/
+/-- In characteristic two the reduced orthogonal group of a discriminant-nondegenerate
+rank-one form has only the identity point over every algebra. -/
 theorem reducedPoint_fin_one_eq_one {q : QuadraticForm k (Fin 1 → k)}
+    [let H := coordinateHopfAlgebra k 1 q
+     IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))]
     (hq : IsDiscrNondegenerate q)
     (p : HopfAlgebra.points (R := k) (H := reducedCoordinateHopfAlgebra k 1 q)
       (CommAlgCat.of k A)) :
@@ -154,11 +203,12 @@ theorem reducedPoint_fin_one_eq_one {q : QuadraticForm k (Fin 1 → k)}
   apply Subtype.ext
   have h := (mem_detKernelPointsSubgroup_iff_det_eq_one _).mpr
     ⟨(reducedPointsHom k 1 q A p).property, det_reducedPointsHom hq p⟩
-  rwa [detKernelPointsSubgroup_fin_one_eq_bot, Subgroup.mem_bot] at h
+  rw [detKernelPointsSubgroup_fin_one_eq_bot, Subgroup.mem_bot] at h
+  simpa only [OneMemClass.coe_one] using h
 
-/-- In odd rank a discriminant-nondegenerate `O(q)` and its reduction have the same
-`A`-points exactly when `A` is reduced. A square-zero element `x` supplies the scalar
-isometry `1 + x`, whose determinant must be one if it comes from the reduction. -/
+/-- In characteristic two, for a discriminant-nondegenerate form of odd rank, `O(q)` and its
+reduction have the same `A`-points exactly when `A` is reduced. A square-zero `x` supplies the
+scalar isometry `1 + x`, whose determinant must be one if it comes from the reduction. -/
 theorem reducedPointsHom_surjective_iff (hn : Odd n) (hq : IsDiscrNondegenerate q) :
     Function.Surjective (reducedPointsHom k n q A) ↔ IsReduced A := by
   constructor
@@ -167,7 +217,8 @@ theorem reducedPointsHom_surjective_iff (hn : Odd n) (hq : IsDiscrNondegenerate 
     have htwo : (2 : A) = 0 := by
       simpa only [map_ofNat, map_zero] using
         congrArg (algebraMap k A) (CharTwo.two_eq_zero (R := k))
-    have hsq : (1 + x) ^ 2 = 1 := by simp [add_sq, hx, htwo]
+    have hsq : (1 + x) ^ 2 = 1 := by
+      simp [one_add_pow_of_sq_eq_zero hx 2, nsmul_eq_mul, htwo]
     let ζ : rootsOfUnity 2 A := rootsOfUnity.mkOfPowEq (1 + x) hsq
     obtain ⟨p, hp⟩ := h (scalarMulPoints k n q A (ζ, 1))
     have hdet := det_reducedPointsHom hq p

@@ -27,14 +27,6 @@ universe u v w
 
 variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{v} R)
 
-/-- A Hopf ideal consisting of nilpotents imposes no conditions on reduced-algebra points. -/
-theorem quotientPointsHom_bijective_of_le_nilradical (I : HopfIdeal R H)
-    (hI : I.toIdeal ≤ nilradical H) (A : CommAlgCat.{w} R) [IsReduced A] :
-    Function.Bijective (quotientPointsHom H I A) := by
-  refine ⟨quotientPointsHom_injective H I A, fun g ↦ ?_⟩
-  exact (mem_range_quotientPointsHom_iff H I A g).mpr fun x hx ↦
-    ((mem_nilradical.mp (hI (HopfIdeal.mem_toIdeal.mpr hx))).map g.ofConv).eq_zero
-
 variable [IsReduced R] [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
 variable (A : Type w) [CommRing A] [Algebra R A] [IsReduced A]
 
@@ -59,8 +51,10 @@ theorem reductionPointsMulEquiv_symm_mapValue {B : Type*} [CommRing B] [Algebra 
     (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A)) :
     (reductionPointsMulEquiv H B).symm (AlgHom.mapValue φ p) =
       AlgHom.mapValue φ ((reductionPointsMulEquiv H A).symm p) := by
+  have natural (x) : AlgHom.mapValue φ (reductionPointsMulEquiv H A x) =
+      reductionPointsMulEquiv H B (AlgHom.mapValue φ x) := by
+    rw [reductionPointsMulEquiv_apply, reductionPointsMulEquiv_apply, mapValue_quotientPointsHom]
   apply (reductionPointsMulEquiv H B).injective
-  rw [MulEquiv.apply_symm_apply, reductionPointsMulEquiv_apply, ← mapValue_quotientPointsHom,
-    ← reductionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+  simpa only [MulEquiv.apply_symm_apply] using natural ((reductionPointsMulEquiv H A).symm p)
 
 end CommHopfAlgCat
