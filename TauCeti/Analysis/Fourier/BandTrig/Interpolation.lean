@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Aliasing
-public import TauCeti.Analysis.Fourier.BandTrigPoly
+public import TauCeti.Analysis.Fourier.BandTrig.Poly
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Ico
@@ -114,7 +114,7 @@ theorem trigInterpCoeff_eq_sampleDFT {N : ℕ} [NeZero N] (u : ℝ → ℂ) (k :
 
 /-- **Discrete orthogonality on the band.** The coefficients of a trigonometric polynomial on the
 band `-N ≤ k < N` are recovered from its values at the `2N` nodes. -/
-theorem trigInterpCoeff_bandTrigPoly {N : ℕ} (d : ℤ → ℂ) {k : ℤ} (hk : k ∈ band N) :
+@[simp] theorem trigInterpCoeff_bandTrigPoly {N : ℕ} (d : ℤ → ℂ) {k : ℤ} (hk : k ∈ band N) :
     trigInterpCoeff N (bandTrigPoly N d) k = d k := by
   have : NeZero N := ⟨by rintro rfl; simp at hk⟩
   have hres (l : ℤ) (hl : l ∈ band N) : ((l - k : ℤ) : ZMod (2 * N)) = 0 ↔ l = k := by
