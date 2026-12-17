@@ -18,11 +18,12 @@ import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 # Cyclic ordered pair sums of an alternating 2-form
 
 Given a family of vectors `w : ι → N` indexed by a torsor `ι` under `ZMod n` and an alternating
-2-form `ω : N [⋀^Fin 2]→ₗ[R] P`, cutting the cyclic order at a base point `i₀ : ι` induces the
-counterclockwise linear order `p ↦ (p : ZMod n) +ᵥ i₀` (`p : Fin n`) and the clockwise linear
-order `p ↦ -(p : ZMod n) +ᵥ i₀`. Summing `ω ![w_p, w_q]` over strictly increasing pairs `p < q`
-yields the ordered area sums `AlternatingMap.counterclockwiseAreaSum` and
-`AlternatingMap.clockwiseAreaSum`.
+2-form `ω : N [⋀^Fin 2]→ₗ[R] P`, when `n ≠ 0` cutting the cyclic order at a base point `i₀ : ι`
+enumerates `ι` in the counterclockwise linear order `p ↦ (p : ZMod n) +ᵥ i₀` (`p : Fin n`) and
+the clockwise linear order `p ↦ -(p : ZMod n) +ᵥ i₀`. Summing `ω ![w_p, w_q]` over strictly
+increasing pairs `p < q` in `Fin n` yields the ordered area sums
+`AlternatingMap.counterclockwiseAreaSum` and `AlternatingMap.clockwiseAreaSum`. For `n = 0`,
+`Fin 0` is empty, so neither map enumerates `ι` and both definitions return the empty sum `0`.
 
 This file establishes the general cyclic identities for arbitrary vector families `w`:
 
@@ -56,14 +57,16 @@ section Definitions
 variable {R N P : Type*} [Semiring R] [AddCommMonoid N] [Module R N] [AddCommMonoid P]
   [Module R P] {n : ℕ} {ι : Type*} [AddTorsor (ZMod n) ι]
 
-/-- The counterclockwise ordered pair sum `∑_{p < q} ω(w_p, w_q)` along the linear order
-`p ↦ (p : ZMod n) +ᵥ i₀` (`p : Fin n`) obtained by cutting the cycle at `i₀`. -/
+/-- The counterclockwise ordered pair sum `∑_{p < q} ω(w_p, w_q)` over `p < q` in `Fin n` along
+`p ↦ (p : ZMod n) +ᵥ i₀`. When `n ≠ 0`, this enumerates the `ZMod n`-torsor `ι` by cutting the
+cycle at `i₀`; when `n = 0`, it returns the empty sum `0`. -/
 def counterclockwiseAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) : P :=
   ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
     ω ![w (((p : ℕ) : ZMod n) +ᵥ i₀), w (((q : ℕ) : ZMod n) +ᵥ i₀)]
 
-/-- The clockwise ordered pair sum `∑_{p < q} ω(w_p, w_q)` along the linear order
-`p ↦ -(p : ZMod n) +ᵥ i₀` (`p : Fin n`) obtained by cutting the cycle at `i₀`. -/
+/-- The clockwise ordered pair sum `∑_{p < q} ω(w_p, w_q)` over `p < q` in `Fin n` along
+`p ↦ -(p : ZMod n) +ᵥ i₀`. When `n ≠ 0`, this enumerates the `ZMod n`-torsor `ι` by cutting the
+cycle at `i₀`; when `n = 0`, it returns the empty sum `0`. -/
 def clockwiseAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) : P :=
   ∑ p : Fin n, ∑ q ∈ Finset.Ioi p,
     ω ![w (-((p : ℕ) : ZMod n) +ᵥ i₀), w (-((q : ℕ) : ZMod n) +ᵥ i₀)]

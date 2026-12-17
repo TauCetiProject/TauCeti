@@ -22,8 +22,11 @@ A smooth complete split toric surface `Y` has a fan whose primitive ray generato
 rank-two lattice `N` are arranged cyclically in counterclockwise order for a chosen orientation
 `ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ`, so that `ω(u_j, u_{j+1}) = 1` for consecutive rays. The rays carry no
 distinguished first element, so a *ray cycle* is indexed by a torsor `ι` under `ZMod n`: the
-successor of `j : ι` is `(1 : ZMod n) +ᵥ j` and its predecessor is `(-1 : ZMod n) +ᵥ j`. The
-index set may be `ZMod n` itself (`addGroupIsAddTorsor`), or the set of rays of a fan, so that
+successor of `j : ι` is `(1 : ZMod n) +ᵥ j` and its predecessor is `(-1 : ZMod n) +ᵥ j`. Abstractly,
+`TauCeti.Toric.RayCycle` enforces only this local unit-determinant condition, so a ray cycle may
+repeat vectors or wind multiple times; the geometric interpretation in terms of boundary divisors
+applies to cycles arising from smooth complete toric fans. The index set may be `ZMod n` itself
+(`addGroupIsAddTorsor`), or the set of rays of a fan, so that
 divisors are functions on the boundary components themselves. The class group of a ray cycle is
 the class group `TauCeti.Toric.ClassGroup u.ray` of its rays. For a ray cycle indexed by the rays
 of a fan `Φ` whose rays are the primitive generators, `hu : ∀ ρ, u ρ = ρ.primitiveGenerator`, this
@@ -76,11 +79,14 @@ namespace TauCeti.Toric
 
 /-- A cyclic sequence of vectors `u_j` in a lattice `N`, indexed by a torsor `ι` under `ZMod n`,
 for an alternating integer 2-form `ω`, such that `ω(u_j, u_{j+1}) = 1` for every `j`, where
-`j + 1` is `(1 : ZMod n) +ᵥ j`. -/
+`j + 1` is `(1 : ZMod n) +ᵥ j`. Because only this local unit-determinant condition is imposed, a ray
+cycle may repeat vectors or wind multiple times rather than arising from a smooth complete fan. -/
 @[ext]
 structure RayCycle {N : Type*} [AddCommGroup N] (ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ) (n : ℕ) [NeZero n]
     (ι : Type*) [AddTorsor (ZMod n) ι] where
-  /-- The primitive ray generators in counterclockwise cyclic order. -/
+  /-- The cyclically indexed family of ray vectors `u_j`. In cycles arising from a smooth complete
+  toric fan, these are the primitive ray generators in counterclockwise cyclic order, though in
+  general a `RayCycle` may repeat vectors or wind multiple times. -/
   ray : ι → N
   /-- Consecutive rays have unit determinant `ω(u_j, u_{j+1}) = 1`. -/
   det_succ : ∀ j : ι, ω ![ray j, ray ((1 : ZMod n) +ᵥ j)] = 1
@@ -119,6 +125,7 @@ theorem det_pred (u : RayCycle ω n ι) (j : ι) : ω ![u ((-1 : ZMod n) +ᵥ j)
   simpa only [vadd_neg_vadd] using u.det_succ ((-1 : ZMod n) +ᵥ j)
 
 /-- Every ray generator in a ray cycle is nonzero. -/
+@[simp]
 theorem ray_ne_zero (u : RayCycle ω n ι) (j : ι) : u j ≠ 0 := by
   intro hj
   have h := u.det_succ j
@@ -145,7 +152,8 @@ theorem succ_ne_pred (u : RayCycle ω n ι) (j : ι) :
   have := u.three_le
   omega
 
-/-- The wall coefficient `c_j = ω(u_{j-1}, u_{j+1})`, matching `-D_j²` on the toric surface. -/
+/-- The wall coefficient `c_j = ω(u_{j-1}, u_{j+1})`. For a ray cycle arising from a smooth
+complete toric fan, this matches `-D_j²` on the corresponding toric surface. -/
 def wallCoeff (u : RayCycle ω n ι) (j : ι) : ℤ :=
   ω ![u ((-1 : ZMod n) +ᵥ j), u ((1 : ZMod n) +ᵥ j)]
 

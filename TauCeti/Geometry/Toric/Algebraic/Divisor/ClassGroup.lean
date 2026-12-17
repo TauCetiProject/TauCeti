@@ -26,8 +26,9 @@ character map
 the presentation of the divisor class group of a toric variety (Cox–Little–Schenck,
 Theorem 4.1.3). This file defines it and its universal property; the fan
 (`TauCeti.Toric.Fan.ClassGroup`) and the ray cycle of a smooth complete toric surface
-(`TauCeti.Toric.RayCycle`) both use it. When the divisors of characters determine the character,
-for instance when the vectors `v j` span `N` rationally, the class group has rank `#ι - rank N`.
+(`TauCeti.Toric.RayCycle`) both use it. For a finite family of vectors in a finite-rank free lattice
+`N`, when the divisors of characters determine the character (for instance when the vectors `v j`
+span `N` rationally), the class group has rank `#ι - rank N`.
 
 ## Main declarations
 
@@ -41,8 +42,8 @@ for instance when the vectors `v j` span `N` rationally, the class group has ran
 * `TauCeti.Toric.ClassGroup.equivOfEq`: equal families of vectors have the same class group.
 * For a finite family of vectors, Mathlib's finiteness instances make the class group a finitely
   generated `ℤ`-module.
-* `TauCeti.Toric.finrank_classGroup_add_finrank`: for an injective character map, the class group
-  has rank `#ι - rank N`.
+* `TauCeti.Toric.finrank_classGroup_add_finrank`: for a finite family in a finite-rank free
+  lattice with an injective character map, the class group has rank `#ι - rank N`.
 
 ## References
 
@@ -163,8 +164,9 @@ theorem ClassGroup.equivOfEq_symm_divisorClass {w : ι → N} (h : v = w) (a : �
     (ClassGroup.equivOfEq h).symm (divisorClass w a) = divisorClass v a := by
   rw [(ClassGroup.equivOfEq h).symm_apply_eq, ClassGroup.equivOfEq_divisorClass]
 
-/-- If the divisor of a character determines the character, the class group has rank the number
-of vectors minus the rank of the lattice. -/
+/-- For a finite family of vectors in a finite-rank free lattice, if the divisor of a character
+determines the character, the class group has rank the number of vectors minus the rank of the
+lattice. -/
 theorem finrank_classGroup_add_finrank [Module.Free ℤ N] [Module.Finite ℤ N] [Finite ι]
     (hv : Function.Injective (characterDivisor v)) :
     Module.finrank ℤ (ClassGroup v) + Module.finrank ℤ N = Nat.card ι := by

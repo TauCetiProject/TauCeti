@@ -19,7 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 This file constructs the ray cycle `TauCeti.Toric.RayCycle.projectivePlane` of `ℙ²`, with
 primitive ray generators `u_0 = (1, 0)`, `u_1 = (0, 1)`, `u_2 = (-1, -1)` indexed by `ZMod 3`,
 and checks its wall coefficients, boundary intersection degrees, counterclockwise and clockwise
-area identities, and cut dependence when `∑ s_j u_j ≠ 0`.
+area identities, and an example showing that the area sum can depend on the cut when
+`∑ s_j u_j ≠ 0`.
 -/
 
 public section
@@ -80,7 +81,7 @@ theorem projectivePlane_clockwiseAreaSum_rayDivisorClass (i₀ i : ZMod 3) :
   rw [clockwiseAreaSum_classDegree, classIntersectionForm_rayDivisorClass_self,
     projectivePlane_wallCoeff, neg_neg]
 
-/-- Without `∑ s_j u_j = 0` the area sum depends on the cut: on `ℙ²`, `s = (1, 1, 0)` gives
+/-- Without `∑ s_j u_j = 0`, the area sum can depend on the cut: on `ℙ²`, `s = (1, 1, 0)` gives
 `1` when cut at `0` and `-1` when cut at `1`. -/
 theorem projectivePlane_cut_dependence :
     (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).counterclockwiseAreaSum 0
