@@ -31,15 +31,15 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
 ## Main definitions
 
 * `TauCeti.MultiDiGraph`: finite multidigraphs with an explicit edge type.
-* `MultiDiGraph.OutDegree`, `MultiDiGraph.InDegree`, `MultiDiGraph.isRegularOfDegree`,
-  `MultiDiGraph.regular`.
+* `MultiDiGraph.outDegree`, `MultiDiGraph.inDegree`, `MultiDiGraph.IsRegularOfDegree`,
+  `MultiDiGraph.IsRegular`.
 * `MultiDiGraph.neighbourhood`, `MultiDiGraph.neighbourhoodOfSet`,
   `MultiDiGraph.neighbourhoodAsMultiset`, `MultiDiGraph.neighbourhoodOfSetAsMultiset`,
   `MultiDiGraph.cut`, `MultiDiGraph.eST`.
 * `MultiDiGraph.adjacencyMatrix`, `MultiDiGraph.randomWalkMatrix`.
 * `SimpleGraph.toMultiDiGraph`: a simple graph as a multidigraph, one edge per dart.
-* `TauCeti.vertexExpander`, `TauCeti.isBipartiteWithLeft`, `TauCeti.isBalancedLeftRegularBipartite`,
-  `TauCeti.isBipartiteVertexExpander`.
+* `MultiDiGraph.IsVertexExpander`, `MultiDiGraph.IsBipartiteWithLeft`,
+  `MultiDiGraph.IsBalancedLeftRegularBipartite`, `MultiDiGraph.IsBipartiteVertexExpander`.
 
 ## Main results
 
@@ -119,20 +119,20 @@ def incidentOutEdges (v : V) : Finset G.edges :=
   {e | (G.edgeMap e).fst = v}
 
 /-- The out-degree of a vertex: the number of its outgoing edges, with multiplicity. -/
-def OutDegree (v : V) : ℕ := #(G.incidentOutEdges v)
+def outDegree (v : V) : ℕ := #(G.incidentOutEdges v)
 
 /-- The incoming edges of a vertex: the edges whose second endpoint is that vertex. -/
 def incidentInEdges (v : V) : Finset G.edges :=
   {e | (G.edgeMap e).snd = v}
 
 /-- The in-degree of a vertex: the number of its incoming edges, with multiplicity. -/
-def InDegree (v : V) : ℕ := #(G.incidentInEdges v)
+def inDegree (v : V) : ℕ := #(G.incidentInEdges v)
 
 /-- A multidigraph is regular of degree `r` if every vertex has in-degree and out-degree `r`. -/
-def isRegularOfDegree (r : ℕ) : Prop := ∀ v ∈ G.vertices, (G.OutDegree v = r) ∧ (G.InDegree v = r)
+def IsRegularOfDegree (r : ℕ) : Prop := ∀ v ∈ G.vertices, (G.outDegree v = r) ∧ (G.inDegree v = r)
 
 /-- A multidigraph is regular if it is regular of some degree. -/
-def regular : Prop := ∃ r : ℕ, G.isRegularOfDegree r
+def IsRegular : Prop := ∃ r : ℕ, G.IsRegularOfDegree r
 
 variable {G}
 
@@ -150,40 +150,40 @@ theorem mem_incidentInEdges {v : V} {e : G.edges} :
 
 variable (G) in
 /-- The out-degree is the number of outgoing edges. -/
-theorem outDegree_def (v : V) : G.OutDegree v = #(G.incidentOutEdges v) := (rfl)
+theorem outDegree_def (v : V) : G.outDegree v = #(G.incidentOutEdges v) := (rfl)
 
 variable (G) in
 /-- The in-degree is the number of incoming edges. -/
-theorem inDegree_def (v : V) : G.InDegree v = #(G.incidentInEdges v) := (rfl)
+theorem inDegree_def (v : V) : G.inDegree v = #(G.incidentInEdges v) := (rfl)
 
 /-- Regularity of degree `r`: every vertex has out-degree and in-degree `r`. -/
 theorem isRegularOfDegree_iff {r : ℕ} :
-    G.isRegularOfDegree r ↔ ∀ v ∈ G.vertices, G.OutDegree v = r ∧ G.InDegree v = r := Iff.rfl
+    G.IsRegularOfDegree r ↔ ∀ v ∈ G.vertices, G.outDegree v = r ∧ G.inDegree v = r := Iff.rfl
 
 /-- A regular multidigraph is regular of some degree. -/
-theorem regular_iff : G.regular ↔ ∃ r : ℕ, G.isRegularOfDegree r := Iff.rfl
+theorem isRegular_iff : G.IsRegular ↔ ∃ r : ℕ, G.IsRegularOfDegree r := Iff.rfl
 
 /-- The out-degrees of the vertices sum to the number of edges. -/
-theorem sum_outDegree : ∑ v ∈ G.vertices, G.OutDegree v = #G.edges := by
+theorem sum_outDegree : ∑ v ∈ G.vertices, G.outDegree v = #G.edges := by
   simp only [outDegree_def, incidentOutEdges]
   rw [← Fintype.card_coe G.edges, ← card_univ]
   exact (card_eq_sum_card_fiberwise fun e _ => (mem_product.1 (G.edgesValid e)).1).symm
 
 /-- The in-degrees of the vertices sum to the number of edges. -/
-theorem sum_inDegree : ∑ v ∈ G.vertices, G.InDegree v = #G.edges := by
+theorem sum_inDegree : ∑ v ∈ G.vertices, G.inDegree v = #G.edges := by
   simp only [inDegree_def, incidentInEdges]
   rw [← Fintype.card_coe G.edges, ← card_univ]
   exact (card_eq_sum_card_fiberwise fun e _ => (mem_product.1 (G.edgesValid e)).2).symm
 
 /-- A vertex outside the vertex set has no outgoing edges. -/
-theorem outDegree_eq_zero_of_notMem {v : V} (hv : v ∉ G.vertices) : G.OutDegree v = 0 := by
+theorem outDegree_eq_zero_of_notMem {v : V} (hv : v ∉ G.vertices) : G.outDegree v = 0 := by
   rw [outDegree_def, card_eq_zero, eq_empty_iff_forall_notMem]
   intro e he
   obtain rfl := mem_incidentOutEdges.1 he
   exact hv (mem_product.1 (G.edgesValid e)).1
 
 /-- A vertex outside the vertex set has no incoming edges. -/
-theorem inDegree_eq_zero_of_notMem {v : V} (hv : v ∉ G.vertices) : G.InDegree v = 0 := by
+theorem inDegree_eq_zero_of_notMem {v : V} (hv : v ∉ G.vertices) : G.inDegree v = 0 := by
   rw [inDegree_def, card_eq_zero, eq_empty_iff_forall_notMem]
   intro e he
   obtain rfl := mem_incidentInEdges.1 he
@@ -237,6 +237,21 @@ theorem mem_neighbourhoodOfSet {vs : Finset V} {w : V} :
     w ∈ G.neighbourhoodOfSet vs ↔ ∃ v ∈ vs, w ∈ G.neighbourhood v :=
   mem_biUnion
 
+/-- The empty set has no neighbours. -/
+@[simp]
+theorem neighbourhoodOfSet_empty : G.neighbourhoodOfSet ∅ = ∅ :=
+  Finset.biUnion_empty
+
+/-- The neighbours of a singleton are the neighbours of its vertex. -/
+@[simp]
+theorem neighbourhoodOfSet_singleton (v : V) : G.neighbourhoodOfSet {v} = G.neighbourhood v :=
+  Finset.singleton_biUnion
+
+/-- The neighbourhood of a union is the union of the neighbourhoods. -/
+theorem neighbourhoodOfSet_union (vs ws : Finset V) :
+    G.neighbourhoodOfSet (vs ∪ ws) = G.neighbourhoodOfSet vs ∪ G.neighbourhoodOfSet ws :=
+  Finset.union_biUnion
+
 /-- Neighbours are vertices. -/
 theorem neighbourhood_subset_vertices (v : V) : G.neighbourhood v ⊆ G.vertices := by
   intro w hw
@@ -250,6 +265,7 @@ theorem neighbourhoodOfSet_subset_vertices (vs : Finset V) :
   biUnion_subset.2 fun v _ => neighbourhood_subset_vertices v
 
 /-- The neighbourhood of a vertex set is monotone in the set. -/
+@[gcongr]
 theorem neighbourhoodOfSet_mono {vs ws : Finset V} (h : vs ⊆ ws) :
     G.neighbourhoodOfSet vs ⊆ G.neighbourhoodOfSet ws :=
   biUnion_subset_biUnion_of_subset_left _ h
@@ -257,7 +273,7 @@ theorem neighbourhoodOfSet_mono {vs ws : Finset V} (h : vs ⊆ ws) :
 /-- The multiset neighbourhood of `v` has the out-degree of `v` as its size. -/
 @[simp]
 theorem card_neighbourhoodAsMultiset (v : V) :
-    Multiset.card (G.neighbourhoodAsMultiset v) = G.OutDegree v :=
+    Multiset.card (G.neighbourhoodAsMultiset v) = G.outDegree v :=
   Multiset.card_map _ _
 
 /-- The distinct members of the multiset neighbourhood form the neighbourhood. -/
@@ -267,13 +283,13 @@ theorem toFinset_neighbourhoodAsMultiset (v : V) :
   simp [neighbourhoodAsMultiset, neighbourhood, Finset.image]
 
 /-- A vertex has at most as many distinct neighbours as outgoing edges. -/
-theorem card_neighbourhood_le_outDegree (v : V) : #(G.neighbourhood v) ≤ G.OutDegree v :=
+theorem card_neighbourhood_le_outDegree (v : V) : #(G.neighbourhood v) ≤ G.outDegree v :=
   card_image_le
 
 /-- The multiset neighbourhood of a vertex set has the sum of the out-degrees as its size. -/
 @[simp]
 theorem card_neighbourhoodOfSetAsMultiset (vs : Finset V) :
-    Multiset.card (G.neighbourhoodOfSetAsMultiset vs) = ∑ v ∈ vs, G.OutDegree v := by
+    Multiset.card (G.neighbourhoodOfSetAsMultiset vs) = ∑ v ∈ vs, G.outDegree v := by
   rw [neighbourhoodOfSetAsMultiset, Multiset.card_bind, Finset.sum_eq_multiset_sum]
   simp only [Function.comp_def, card_neighbourhoodAsMultiset]
 
@@ -287,7 +303,7 @@ theorem toFinset_neighbourhoodOfSetAsMultiset (vs : Finset V) :
 
 /-- A vertex set has at most as many distinct neighbours as outgoing edges. -/
 theorem card_neighbourhoodOfSet_le (vs : Finset V) :
-    #(G.neighbourhoodOfSet vs) ≤ ∑ v ∈ vs, G.OutDegree v :=
+    #(G.neighbourhoodOfSet vs) ≤ ∑ v ∈ vs, G.outDegree v :=
   card_biUnion_le.trans (sum_le_sum fun v _ => card_neighbourhood_le_outDegree v)
 
 /-- The cut of `S` as a filter of the edges. -/
@@ -372,14 +388,14 @@ theorem adjacencyMatrix_eq_zero_of_notMem_right (u : V) {v : V} (hv : v ∉ G.ve
 variable [Fintype V]
 
 /-- The row sums of the adjacency matrix are the out-degrees. -/
-theorem sum_adjacencyMatrix_row (u : V) : ∑ v, G.adjacencyMatrix u v = G.OutDegree u := by
+theorem sum_adjacencyMatrix_row (u : V) : ∑ v, G.adjacencyMatrix u v = G.outDegree u := by
   rw [outDegree_def, card_eq_sum_card_fiberwise (f := fun e => (G.edgeMap e).snd)
     (t := univ) fun _ _ => mem_univ _]
   refine sum_congr rfl fun v _ => ?_
   rw [adjacencyMatrix_apply, incidentOutEdges, filter_filter]
 
 /-- The column sums of the adjacency matrix are the in-degrees. -/
-theorem sum_adjacencyMatrix_col (v : V) : ∑ u, G.adjacencyMatrix u v = G.InDegree v := by
+theorem sum_adjacencyMatrix_col (v : V) : ∑ u, G.adjacencyMatrix u v = G.inDegree v := by
   rw [inDegree_def, card_eq_sum_card_fiberwise (f := fun e => (G.edgeMap e).fst)
     (t := univ) fun _ _ => mem_univ _]
   refine sum_congr rfl fun u _ => ?_
@@ -389,7 +405,7 @@ theorem sum_adjacencyMatrix_col (v : V) : ∑ u, G.adjacencyMatrix u v = G.InDeg
 /-- Regularity of degree `r` means that the rows and the columns of the adjacency matrix at the
 vertices all sum to `r`. -/
 theorem isRegularOfDegree_iff_sum_adjacencyMatrix {r : ℕ} :
-    G.isRegularOfDegree r ↔
+    G.IsRegularOfDegree r ↔
       ∀ v ∈ G.vertices, ∑ w, G.adjacencyMatrix v w = r ∧ ∑ u, G.adjacencyMatrix u v = r := by
   simp only [isRegularOfDegree_iff, sum_adjacencyMatrix_row, sum_adjacencyMatrix_col]
 
@@ -403,13 +419,13 @@ noncomputable def randomWalkMatrix : Matrix V V ℝ :=
 
 /-- The entries of the random walk matrix in terms of the out-degree. -/
 theorem randomWalkMatrix_apply (u v : V) :
-    G.randomWalkMatrix u v = if (G.OutDegree u : ℝ) = 0 then (if u = v then 1 else 0)
-      else (G.adjacencyMatrix u v : ℝ) / G.OutDegree u := by
+    G.randomWalkMatrix u v = if (G.outDegree u : ℝ) = 0 then (if u = v then 1 else 0)
+      else (G.adjacencyMatrix u v : ℝ) / G.outDegree u := by
   simp only [randomWalkMatrix, Matrix.of_apply, ← Nat.cast_sum, sum_adjacencyMatrix_row]
 
 /-- The rows of the random walk matrix at vertices of out-degree `0` are rows of the identity
 matrix. -/
-theorem randomWalkMatrix_apply_of_outDegree_eq_zero {u : V} (hu : G.OutDegree u = 0) (v : V) :
+theorem randomWalkMatrix_apply_of_outDegree_eq_zero {u : V} (hu : G.outDegree u = 0) (v : V) :
     G.randomWalkMatrix u v = if u = v then 1 else 0 := by
   rw [randomWalkMatrix_apply, hu, Nat.cast_zero, ite_eq_left rfl]
 
@@ -418,26 +434,26 @@ theorem randomWalkMatrix_mem_rowStochastic : G.randomWalkMatrix ∈ Matrix.rowSt
   refine Matrix.mem_rowStochastic_iff_sum.2 ⟨fun u v => ?_, fun u => ?_⟩
   · rw [randomWalkMatrix_apply]
     split_ifs <;> positivity
-  · by_cases hu : G.OutDegree u = 0
+  · by_cases hu : G.outDegree u = 0
     · simp only [randomWalkMatrix_apply_of_outDegree_eq_zero hu, sum_ite_eq, mem_univ, ite_true]
-    · have hu' : (G.OutDegree u : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hu
+    · have hu' : (G.outDegree u : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hu
       simp only [randomWalkMatrix_apply, ite_eq_right hu', ← sum_div, ← Nat.cast_sum,
         sum_adjacencyMatrix_row, div_self hu']
 
 /-- For a multidigraph regular of degree `r ≠ 0`, the row of the random-walk matrix at a vertex
 is the row of the adjacency matrix divided by `r`. -/
-theorem randomWalkMatrix_apply_of_isRegularOfDegree {r : ℕ} (hG : G.isRegularOfDegree r)
+theorem randomWalkMatrix_apply_of_isRegularOfDegree {r : ℕ} (hG : G.IsRegularOfDegree r)
     (hr : r ≠ 0) {u : V} (hu : u ∈ G.vertices) (v : V) :
     G.randomWalkMatrix u v = G.adjacencyMatrix u v / r := by
   rw [randomWalkMatrix_apply, (hG u hu).1, ite_eq_right (Nat.cast_ne_zero.2 hr)]
 
 /-- The random walk matrix of a regular multidigraph is column stochastic. -/
-theorem randomWalkMatrix_mem_colStochastic (hG : G.regular) :
+theorem randomWalkMatrix_mem_colStochastic (hG : G.IsRegular) :
     G.randomWalkMatrix ∈ Matrix.colStochastic ℝ V := by
   obtain ⟨r, hG⟩ := hG
   refine Matrix.mem_colStochastic_iff_sum.2
     ⟨(Matrix.mem_rowStochastic_iff_sum.1 randomWalkMatrix_mem_rowStochastic).1, fun v => ?_⟩
-  have hout (u : V) (hu : u ∉ G.vertices ∨ r = 0) : G.OutDegree u = 0 := by
+  have hout (u : V) (hu : u ∉ G.vertices ∨ r = 0) : G.outDegree u = 0 := by
     rcases hu with hu | hr
     · exact outDegree_eq_zero_of_notMem hu
     · by_cases hu : u ∈ G.vertices
@@ -454,7 +470,7 @@ theorem randomWalkMatrix_mem_colStochastic (hG : G.regular) :
     simp only [hP, ← sum_div, ← Nat.cast_sum, sum_adjacencyMatrix_col, (hG v hv.1).2,
       div_self ((Nat.cast_ne_zero (R := ℝ)).2 hv.2)]
   · have hP (u : V) : G.randomWalkMatrix u v = if u = v then 1 else 0 := by
-      by_cases hu : G.OutDegree u = 0
+      by_cases hu : G.outDegree u = 0
       · exact randomWalkMatrix_apply_of_outDegree_eq_zero hu v
       · have hv' : v ∉ G.vertices := fun hv' => hu (hout u (Or.inr (by tauto)))
         rw [randomWalkMatrix_apply, ite_eq_right (Nat.cast_ne_zero.2 hu),
@@ -520,16 +536,28 @@ theorem toMultiDiGraph_adjacencyMatrix :
   · rw [card_eq_zero, filter_eq_empty_iff]
     exact fun d _ hd ↦ h (hd.1 ▸ hd.2 ▸ d.adj)
 
+/-- Passing to the multidigraph preserves the neighbours of each vertex. -/
+@[simp]
+theorem toMultiDiGraph_neighbourhood (v : V) :
+    G.toMultiDiGraph.neighbourhood v = G.neighborFinset v := by
+  ext w
+  rw [MultiDiGraph.mem_neighbourhood, mem_neighborFinset]
+  constructor
+  · rintro ⟨d, hd⟩
+    rw [toMultiDiGraph_edgeMap, Prod.mk.injEq] at hd
+    exact hd.1 ▸ hd.2 ▸ d.val.adj
+  · exact fun h => ⟨⟨⟨(v, w), h⟩, by simp⟩, rfl⟩
+
 /-- The out-degrees of the multidigraph of a simple graph are its degrees. -/
 @[simp]
-theorem toMultiDiGraph_outDegree (v : V) : G.toMultiDiGraph.OutDegree v = G.degree v := by
+theorem toMultiDiGraph_outDegree (v : V) : G.toMultiDiGraph.outDegree v = G.degree v := by
   simp only [MultiDiGraph.outDegree_def, MultiDiGraph.incidentOutEdges, toMultiDiGraph_edgeMap]
   rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.fst = v]
   exact G.dart_fst_fiber_card_eq_degree v
 
 /-- The in-degrees of the multidigraph of a simple graph are its degrees. -/
 @[simp]
-theorem toMultiDiGraph_inDegree (v : V) : G.toMultiDiGraph.InDegree v = G.degree v := by
+theorem toMultiDiGraph_inDegree (v : V) : G.toMultiDiGraph.inDegree v = G.degree v := by
   simp only [MultiDiGraph.inDegree_def, MultiDiGraph.incidentInEdges, toMultiDiGraph_edgeMap]
   rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.snd = v, ← G.dart_fst_fiber_card_eq_degree v]
   exact card_nbij' Dart.symm Dart.symm (fun _ h ↦ by simpa using h) (fun _ h ↦ by simpa using h)
@@ -537,13 +565,13 @@ theorem toMultiDiGraph_inDegree (v : V) : G.toMultiDiGraph.InDegree v = G.degree
 
 /-- The multidigraph of a `d`-regular simple graph is regular of degree `d`. -/
 theorem toMultiDiGraph_isRegularOfDegree (d : ℕ) (h : G.IsRegularOfDegree d) :
-    G.toMultiDiGraph.isRegularOfDegree d := fun v _ =>
+    G.toMultiDiGraph.IsRegularOfDegree d := fun v _ =>
   ⟨(G.toMultiDiGraph_outDegree v).trans (h.degree_eq v),
     (G.toMultiDiGraph_inDegree v).trans (h.degree_eq v)⟩
 
 end SimpleGraph
 
-namespace TauCeti
+namespace TauCeti.MultiDiGraph
 
 open Finset
 
@@ -555,13 +583,13 @@ variable {V E : Type*} [DecidableEq V]
 
 /-- A multidigraph is a `(K, A)` vertex expander if every set `s` of at most `K` vertices has at
 least `A * #s` (outgoing) neighbours. -/
-def vertexExpander (K : ℝ) (A : ℝ) (G : MultiDiGraph V E) : Prop :=
+def IsVertexExpander (G : MultiDiGraph V E) (K A : ℝ) : Prop :=
   ∀ s : Finset V, s ⊆ G.vertices →
-       (A * #s ≤ #(MultiDiGraph.neighbourhoodOfSet G s)) ∨ K < #s
+       (A * #s ≤ #(G.neighbourhoodOfSet s)) ∨ K < #s
 
 /-- A multidigraph is bipartite with left part `vleft` if `vleft` is a set of vertices and no
 edge joins two vertices both in `vleft` or both outside it. -/
-def isBipartiteWithLeft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
+def IsBipartiteWithLeft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
   vleft ⊆ G.vertices
   ∧ (∀ u ∈ vleft, ∀ v ∈ vleft,
   ¬ (∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v ))
@@ -570,64 +598,64 @@ def isBipartiteWithLeft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
 
 /-- A multidigraph is in the class `Bip(n, r)` with left part `vleft`: it is bipartite with left
 part `vleft` of `n` vertices out of `2 n`, and every left vertex has out-degree `r`. -/
-def isBalancedLeftRegularBipartite (G : MultiDiGraph V E) (n : ℕ) (r : ℕ)
+def IsBalancedLeftRegularBipartite (G : MultiDiGraph V E) (n : ℕ) (r : ℕ)
     (vleft : Finset V) : Prop :=
   #vleft = n
   ∧ #G.vertices = 2 * n
-  ∧ isBipartiteWithLeft G vleft
-  ∧ ∀ u ∈ vleft, G.OutDegree u = r
+  ∧ G.IsBipartiteWithLeft vleft
+  ∧ ∀ u ∈ vleft, G.outDegree u = r
 
 /-- A multidigraph is a `(K, A)` bipartite vertex expander with left part `vleft` if it lies in
 some `Bip(n, r)` with that left part and every set `s` of at most `K` left vertices has at least
 `A * #s` neighbours. -/
-def isBipartiteVertexExpander (G : MultiDiGraph V E) (K : ℝ) (A : ℝ) (vleft : Finset V) : Prop :=
-  ∃ n : ℕ, ∃ r : ℕ, (isBalancedLeftRegularBipartite G n r vleft) ∧
-      ∀ s ⊆ vleft, (A * #s ≤ #(MultiDiGraph.neighbourhoodOfSet G s)) ∨ K < #s
+def IsBipartiteVertexExpander (G : MultiDiGraph V E) (K : ℝ) (A : ℝ) (vleft : Finset V) : Prop :=
+  ∃ n : ℕ, ∃ r : ℕ, (G.IsBalancedLeftRegularBipartite n r vleft) ∧
+      ∀ s ⊆ vleft, (A * #s ≤ #(G.neighbourhoodOfSet s)) ∨ K < #s
 
 variable {G : MultiDiGraph V E}
 
 /-- A `(K, A)` vertex expander: every set `s` of at most `K` vertices has at least `A * #s`
 neighbours. -/
-theorem vertexExpander_iff {K A : ℝ} :
-    vertexExpander K A G ↔ ∀ s ⊆ G.vertices, #s ≤ K → A * #s ≤ #(G.neighbourhoodOfSet s) := by
-  simp only [vertexExpander, or_iff_not_imp_right, not_lt]
+theorem isVertexExpander_iff {K A : ℝ} :
+    G.IsVertexExpander K A ↔ ∀ s ⊆ G.vertices, #s ≤ K → A * #s ≤ #(G.neighbourhoodOfSet s) := by
+  simp only [IsVertexExpander, or_iff_not_imp_right, not_lt]
 
 /-- Vertex expansion is preserved when the size bound `K` and the expansion factor `A`
 decrease. -/
-theorem vertexExpander.mono {K K' A A' : ℝ} (h : vertexExpander K A G) (hK : K' ≤ K)
-    (hA : A' ≤ A) : vertexExpander K' A' G := fun s hs =>
+theorem IsVertexExpander.mono {K K' A A' : ℝ} (h : G.IsVertexExpander K A) (hK : K' ≤ K)
+    (hA : A' ≤ A) : G.IsVertexExpander K' A' := fun s hs =>
   (h s hs).imp (le_trans (mul_le_mul_of_nonneg_right hA (Nat.cast_nonneg _))) hK.trans_lt
 
 omit [DecidableEq V] in
-/-- Unfolding `isBipartiteWithLeft`. -/
+/-- Unfolding `IsBipartiteWithLeft`. -/
 theorem isBipartiteWithLeft_iff {vleft : Finset V} :
-    isBipartiteWithLeft G vleft ↔ vleft ⊆ G.vertices ∧
+    G.IsBipartiteWithLeft vleft ↔ vleft ⊆ G.vertices ∧
       (∀ u ∈ vleft, ∀ v ∈ vleft, ¬ ∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v) ∧
       ∀ u ∉ vleft, ∀ v ∉ vleft, ¬ ∃ e, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v :=
   Iff.rfl
 
-/-- Unfolding `isBalancedLeftRegularBipartite`. -/
+/-- Unfolding `IsBalancedLeftRegularBipartite`. -/
 theorem isBalancedLeftRegularBipartite_iff {n r : ℕ} {vleft : Finset V} :
-    isBalancedLeftRegularBipartite G n r vleft ↔ #vleft = n ∧ #G.vertices = 2 * n ∧
-      isBipartiteWithLeft G vleft ∧ ∀ u ∈ vleft, G.OutDegree u = r :=
+    G.IsBalancedLeftRegularBipartite n r vleft ↔ #vleft = n ∧ #G.vertices = 2 * n ∧
+      G.IsBipartiteWithLeft vleft ∧ ∀ u ∈ vleft, G.outDegree u = r :=
   Iff.rfl
 
-/-- Unfolding `isBipartiteVertexExpander`. -/
+/-- Unfolding `IsBipartiteVertexExpander`. -/
 theorem isBipartiteVertexExpander_iff {K A : ℝ} {vleft : Finset V} :
-    isBipartiteVertexExpander G K A vleft ↔
-      ∃ n r : ℕ, isBalancedLeftRegularBipartite G n r vleft ∧
+    G.IsBipartiteVertexExpander K A vleft ↔
+      ∃ n r : ℕ, G.IsBalancedLeftRegularBipartite n r vleft ∧
       ∀ s ⊆ vleft, A * #s ≤ #(G.neighbourhoodOfSet s) ∨ K < #s :=
   Iff.rfl
 
 /-- Bipartite vertex expansion is preserved when the size bound `K` and the expansion factor `A`
 decrease. -/
-theorem isBipartiteVertexExpander.mono {K K' A A' : ℝ} {vleft : Finset V}
-    (h : isBipartiteVertexExpander G K A vleft) (hK : K' ≤ K) (hA : A' ≤ A) :
-    isBipartiteVertexExpander G K' A' vleft := by
+theorem IsBipartiteVertexExpander.mono {K K' A A' : ℝ} {vleft : Finset V}
+    (h : G.IsBipartiteVertexExpander K A vleft) (hK : K' ≤ K) (hA : A' ≤ A) :
+    G.IsBipartiteVertexExpander K' A' vleft := by
   obtain ⟨n, r, hb, hs⟩ := h
   exact ⟨n, r, hb, fun s hsv => (hs s hsv).imp
     (le_trans (mul_le_mul_of_nonneg_right hA (Nat.cast_nonneg _))) hK.trans_lt⟩
 
 end Expansion
 
-end TauCeti
+end TauCeti.MultiDiGraph
