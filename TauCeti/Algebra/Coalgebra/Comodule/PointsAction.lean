@@ -86,6 +86,8 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
 * `TauCeti.Comodule.pointsRepresentation`: the action, as a `Representation` of the
   convolution monoid of points on the scalar extension.
+* `TauCeti.Comodule.pointsMulDistribMulAction`: the action of the convolution monoid of points
+  on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
@@ -796,6 +798,33 @@ variable (V) in
 lemma endOfPoint_pow (g : WithConv (H →ₐ[R] A)) (n : ℕ) :
     endOfPoint V (g ^ n).ofConv = endOfPoint V g.ofConv ^ n := by
   rw [← pointsRepresentation_apply, map_pow, pointsRepresentation_apply]
+
+variable (V) in
+/-- The points of an affine monoid act on the points of the vector group of a comodule `V`,
+written multiplicatively: a point `g` sends `x` in `A ⊗[R] V` to `g • x`
+(`TauCeti.Comodule.endOfPoint`). The action is by endomorphisms of the vector group, through
+`TauCeti.Comodule.pointsRepresentation`. -/
+noncomputable scoped instance pointsMulDistribMulAction :
+    MulDistribMulAction (WithConv (H →ₐ[R] A)) (Multiplicative (A ⊗[R] V)) where
+  smul g x := .ofAdd (pointsRepresentation V g x.toAdd)
+  one_smul x := by
+    -- `change` spells out the scalar action just defined.
+    change Multiplicative.ofAdd (pointsRepresentation V 1 x.toAdd) = x
+    rw [map_one, one_apply_eq_self, ofAdd_toAdd]
+  mul_smul g h x := by
+    -- As above, `change` spells out the scalar action on both sides.
+    change Multiplicative.ofAdd (pointsRepresentation V (g * h) x.toAdd) =
+      Multiplicative.ofAdd (pointsRepresentation V g (pointsRepresentation V h x.toAdd))
+    rw [map_mul, mul_apply_eq_comp]
+  smul_mul g x y :=
+    congrArg Multiplicative.ofAdd (map_add (pointsRepresentation V g) x.toAdd y.toAdd)
+  smul_one g := congrArg Multiplicative.ofAdd (map_zero (pointsRepresentation V g))
+
+/-- The action of a point on the vector group is the points action of the comodule. -/
+theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
+    (x : Multiplicative (A ⊗[R] V)) :
+    g • x = Multiplicative.ofAdd (endOfPoint V g.ofConv x.toAdd) :=
+  congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g)
 
 end Bialgebra
 

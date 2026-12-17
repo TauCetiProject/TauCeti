@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Kronecker products of symmetric and positive definite matrices
@@ -22,8 +23,6 @@ be nonempty, since an empty factor makes the product the empty matrix.
 ## Main results
 
 * `Matrix.IsSymm.kronecker`: the Kronecker product of symmetric matrices is symmetric.
-* `Matrix.finsupp_sum_one_kronecker`: the finitely supported quadratic expression for `1 ⊗ₖ A`
-  decomposes into the expressions for `A` on its blocks.
 * `Matrix.PosDef.one_kronecker`: if `A` is positive definite, so is `1 ⊗ₖ A`.
 * `Matrix.PosDef.of_kronecker_left`, `Matrix.PosDef.of_kronecker_right`: over a field, a
   positive semidefinite factor of a positive definite Kronecker product is positive definite when
@@ -43,30 +42,12 @@ theorem IsSymm.kronecker [Mul R] {A : Matrix m m R} {B : Matrix n n R}
     (hA : A.IsSymm) (hB : B.IsSymm) : (A ⊗ₖ B).IsSymm := by
   rw [IsSymm, ← kroneckerMap_transpose, hA.eq, hB.eq]
 
-/-- The finitely supported quadratic expression for `1 ⊗ₖ A` is the sum of those for `A`
-on the blocks. -/
-theorem finsupp_sum_one_kronecker [NonAssocSemiring R] [Star R] [DecidableEq m]
-    (A : Matrix n n R) (x : m × n →₀ R) :
-    (x.sum fun i xi => x.sum fun j xj => star xi * ((1 : Matrix m m R) ⊗ₖ A) i j * xj) =
-      x.curry.sum (fun _ y => y.sum fun i yi => y.sum fun j yj => star yi * A i j * yj) := by
-  rw [← Finsupp.uncurry_curry x]
-  simp only [Finsupp.sum_uncurry_index, Finsupp.curry_uncurry]
-  refine Finsupp.sum_congr fun i hi => Finsupp.sum_congr fun a _ => ?_
-  simp [Matrix.one_apply, mul_ite, ite_mul, Finsupp.sum, Finset.sum_ite_irrel,
-    -Finsupp.support_curry, Finsupp.mem_support_iff.mp hi]
-
 /-- If `A` is positive definite, then so is the block-diagonal matrix `1 ⊗ₖ A`. -/
 theorem PosDef.one_kronecker [Ring R] [PartialOrder R] [StarRing R]
     [IsOrderedAddMonoid R] [DecidableEq m] {A : Matrix n n R}
     (hA : A.PosDef) : ((1 : Matrix m m R) ⊗ₖ A).PosDef := by
-  refine ⟨?_, fun x hx => ?_⟩
-  · rw [Matrix.one_kronecker, isHermitian_reindex_iff, isHermitian_blockDiagonal_iff]
-    exact fun _ => hA.isHermitian
-  -- Group the test vector by blocks; each nonzero block contributes a positive term.
-  have hc : x.curry ≠ 0 := by
-    simpa only [Finsupp.coe_curryAddEquiv] using Finsupp.curryAddEquiv.map_ne_zero_iff.2 hx
-  rw [finsupp_sum_one_kronecker]
-  exact Finsupp.sum_pos (fun i hi => hA.2 (Finsupp.mem_support_iff.mp hi)) hc
+  rw [Matrix.one_kronecker, Matrix.reindex_apply]
+  exact (Matrix.posDef_submatrix_equiv _).2 (Matrix.posDef_blockDiagonal_iff.2 fun _ ↦ hA)
 
 section Field
 
