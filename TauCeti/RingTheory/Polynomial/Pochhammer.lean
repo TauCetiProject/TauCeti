@@ -376,9 +376,14 @@ theorem fwdDiff_descPochhammer_succ_eval {R : Type*} [Ring R] (n : ℕ) :
 theorem descPochhammer_succ_comp_X_add_one {R : Type*} [Ring R] (n : ℕ) :
     (descPochhammer R (n + 1)).comp (X + 1) =
       descPochhammer R (n + 1) + (n + 1) • descPochhammer R n := by
-  rw [← sub_eq_iff_eq_add', nsmul_eq_mul]
-  simpa only [fwdDiff, ← descPochhammer_map C, eval_map, eval₂_C_X, comp] using
-    congrFun (fwdDiff_descPochhammer_succ_eval (R := R[X]) n) X
+  -- As for Mathlib's `descPochhammer_succ_comp_X_sub_one`: prove it over `ℤ`, then map.
+  suffices (descPochhammer ℤ (n + 1)).comp (X + 1) =
+      descPochhammer ℤ (n + 1) + (n + 1) * descPochhammer ℤ n by
+    simpa [map_comp, nsmul_eq_mul] using congr(Polynomial.map (Int.castRingHom R) $this)
+  conv_lhs => rw [descPochhammer_succ_left]
+  rw [mul_comp, X_comp, comp_assoc, sub_comp, X_comp, one_comp, add_sub_cancel_right, comp_X,
+    descPochhammer_succ_right]
+  ring
 
 /-- **Forward differences of falling factorials.** The `k`-th forward difference of the falling
 factorial `x (x - 1) ⋯ (x - j + 1)` of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the falling
