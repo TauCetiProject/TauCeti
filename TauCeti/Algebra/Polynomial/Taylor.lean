@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.CharP.Lemmas
-import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 
 /-!
 # Taylor coefficients at a root and in subleading degree
@@ -57,6 +57,12 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   `Polynomial.taylor_X_sub_C_pow`: the Taylor expansion at `r` of `p * (X - C r) ^ m` is
   `taylor r p * X ^ m`, and that of `(X - C r) ^ m` is `X ^ m`, over any ring.
 * `Polynomial.taylor_neg_taylor`: the Taylor expansion at `-r` undoes that at `r`, over any ring.
+* `Polynomial.taylor_neg_natCast_mul_taylor_one_prod`: for `P = ∏_{j < m} u(X - j - 1)`, the
+  telescoping identity `u(X - m) P(X + 1) = u(X) P(X)`, over a commutative ring.
+* `Polynomial.comp_X_add_one_eq_taylor`, `Polynomial.Monic.taylor`: the shift `f(X + 1)` is
+  `taylor 1 f`, and shifting keeps a polynomial monic, over any semiring.
+* `Polynomial.taylor_dvd_taylor`, `IsCoprime.taylor`: shifting preserves divisibility and
+  coprimality, over any commutative semiring.
 * `Polynomial.mem_span_X_sub_C_pow_iff_forall_eval_hasseDeriv_eq_zero`: `p = g * (X - C r) ^ n`
   for some `g` if and only if the Hasse derivatives of `p` of order less than `n` vanish at `r`,
   over any ring.
@@ -161,6 +167,47 @@ theorem taylor_neg_taylor {R : Type*} [Ring R] (r : R) (p : R[X]) :
     have h : X + C r = X - C (-r) := by rw [map_neg, sub_neg_eq_add]
     rw [taylor_monomial, ← smul_eq_C_mul, map_smul, h, taylor_X_sub_C_pow, smul_eq_C_mul,
       C_mul_X_pow_eq_monomial]
+
+/-- A telescoping product of translates: for `P = ∏_{j < m} u(X - j - 1)`,
+`u(X - m) P(X + 1) = u(X) P(X)`.
+
+Adapted from B. Braams, `lean-COMB`,
+`COMB/Hypergeometric/Gosper.lean` (https://github.com/bjbraams/lean-COMB). -/
+theorem taylor_neg_natCast_mul_taylor_one_prod {R : Type*} [CommRing R] (u : R[X]) (m : ℕ) :
+    taylor (-(m : R)) u * taylor 1 (∏ j ∈ Finset.range m, taylor (-(j : R) - 1) u) =
+      u * ∏ j ∈ Finset.range m, taylor (-(j : R) - 1) u := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hcast : -((m + 1 : ℕ) : R) = -(m : R) - 1 := by push_cast; ring
+    rw [Finset.prod_range_succ, taylor_mul, taylor_taylor, add_sub_cancel, hcast]
+    calc _ = (taylor (-(m : R)) u *
+          taylor 1 (∏ j ∈ Finset.range m, taylor (-(j : R) - 1) u)) * taylor (-(m : R) - 1) u := by
+          ring
+      _ = _ := by rw [ih]; ring
+
+/-- The shift `f(X + 1)` is the Taylor expansion of `f` at `1`. -/
+theorem comp_X_add_one_eq_taylor {R : Type*} [Semiring R] (f : R[X]) :
+    f.comp (X + 1) = taylor 1 f := by
+  rw [taylor_apply, map_one]
+
+/-- A shift `f(X + r)` of a monic polynomial is monic: `Polynomial.Monic.comp_X_add_C` stated for
+`taylor`. -/
+theorem Monic.taylor {R : Type*} [Semiring R] {f : R[X]} (hf : f.Monic) (r : R) :
+    (taylor r f).Monic := by
+  rw [taylor_apply]
+  exact hf.comp_X_add_C r
+
+/-- Shifting preserves divisibility: if `f ∣ g`, then `f(X + r) ∣ g(X + r)`. -/
+theorem taylor_dvd_taylor {R : Type*} [CommSemiring R] {f g : R[X]} (h : f ∣ g) (r : R) :
+    taylor r f ∣ taylor r g := by
+  simpa using _root_.map_dvd (taylorAlgHom r) h
+
+/-- Shifting preserves coprimality: if `f` and `g` are coprime, then so are `f(X + r)` and
+`g(X + r)`. -/
+theorem _root_.IsCoprime.taylor {R : Type*} [CommSemiring R] {f g : R[X]} (h : IsCoprime f g)
+    (r : R) : IsCoprime (taylor r f) (taylor r g) := by
+  simpa using h.map (taylorAlgHom r).toRingHom
 
 /-- Taylor expansion commutes with rescaling the variable: the expansion of `p(a X)` at `r` is
 the expansion of `p` at `a r`, rescaled. -/

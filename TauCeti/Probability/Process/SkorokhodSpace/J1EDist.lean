@@ -14,6 +14,7 @@ public import TauCeti.Topology.EMetricSpace.Truncated
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # The Ethier–Kurtz J1 distance on càdlàg paths
@@ -42,6 +43,7 @@ values.
 
 * `TauCeti.Cadlag.stoppedEDist`: the truncated uniform distance `d(x, y, λ, u)` between `x` and
   the time change of `y` by `λ`, both stopped at `u`.
+* `TauCeti.Cadlag.ae_continuousAt_toNNReal`: continuity at `u.toNNReal` for Lebesgue-a.e. real `u`.
 * `TauCeti.Cadlag.stoppedEDist_le_of_forall_le`: a bound on `stoppedEDist` from a uniform bound
   before the stopping time, when the time-changed path does not move near it.
 * `TauCeti.Cadlag.j1EDist`: the Ethier–Kurtz J1 distance.
@@ -78,6 +80,20 @@ namespace TauCeti
 namespace Cadlag
 
 variable {E : Type*}
+
+/-- For Lebesgue-almost every real `u`, a càdlàg path is continuous at the nonnegative time
+`u.toNNReal`. Negative times are sent to `0`, where right continuity gives full continuity. -/
+theorem ae_continuousAt_toNNReal [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] (x : Cadlag E) :
+    ∀ᵐ u : ℝ, ContinuousAt x u.toNNReal := by
+  have hbad : (((↑) : ℝ≥0 → ℝ) '' {u | ¬ContinuousAt x u}).Countable :=
+    x.countable_setOf_not_continuousAt.image _
+  filter_upwards [hbad.ae_notMem volume] with u hu
+  by_cases hu0 : 0 ≤ u
+  · by_contra hn
+    exact hu ⟨u.toNNReal, hn, Real.coe_toNNReal u hu0⟩
+  · rw [Real.toNNReal_of_nonpos (not_le.mp hu0).le]
+    exact (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
 
 section PseudoEMetric
 
@@ -148,19 +164,18 @@ theorem stoppedEDist_le_of_forall_le {c : ℝ≥0∞} (hy : ∀ r ∈ uIcc u (l 
     rw [hyl]
     exact (min_le_right _ _).trans (h _ (min_le_right _ _))
 
-/-- A càdlàg path stopped at a real time, `u ↦ x(t ∧ u)`, is right-continuous in `u`. -/
-private theorem isRightContinuous_apply_min_toNNReal (x : Cadlag E) (t : ℝ≥0) :
-    IsRightContinuous fun u : ℝ ↦ x (min t u.toNNReal) := fun _ ↦
-  (continuousWithinAt_Ioi_iff_Ici.1 (x.isCadlag.isRightContinuous _)).comp
-    (continuous_const.min continuous_real_toNNReal).continuousWithinAt
-    fun _ hb ↦ min_le_min_left _ (Real.toNNReal_le_toNNReal (le_of_lt hb))
-
 /-- `stoppedEDist` is a measurable function of the stopping time. -/
 theorem measurable_stoppedEDist (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) :
-    Measurable fun u : ℝ ↦ stoppedEDist x y l u.toNNReal :=
-  measurable_iSup_of_isRightContinuous fun t ↦
-    (isRightContinuous_apply_min_toNNReal x t).continuous_comp₂ (φ := fun a b ↦ min 1 (edist a b))
-      (isRightContinuous_apply_min_toNNReal y (l t)) (continuous_const.min continuous_edist)
+    Measurable fun u : ℝ ↦ stoppedEDist x y l u.toNNReal := by
+  have hrc (z : Cadlag E) (s : ℝ≥0) :
+      IsRightContinuous (fun u : ℝ ↦ z (min s u.toNNReal)) :=
+    IsRightContinuous.comp_monotone z.isCadlag.isRightContinuous
+      (monotone_const.min Real.toNNReal_monotone)
+      (continuous_const.min continuous_real_toNNReal).isRightContinuous
+  unfold stoppedEDist
+  exact measurable_iSup_of_isRightContinuous fun t ↦
+    (hrc x t).continuous_comp₂ (φ := fun a b ↦ min 1 (edist a b)) (hrc y (l t))
+      (continuous_const.min continuous_edist)
 
 /-- The Ethier–Kurtz J1 distance
 `inf_λ max (γ(λ), ∫_0^∞ e^{-u} d(x, y, λ, u) du)` between càdlàg paths, where `λ` runs over the
