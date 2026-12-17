@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinea
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
 
 /-!
 # Second-order bounds from a linear approximation of the gradient
@@ -59,13 +60,12 @@ theorem ApproximatesLinearOn.le_add_inner_gradient_add_inner_div_two {f : E → 
       ‖⟪∇ f (z + t • d) - ∇ f z - H (t • d), d⟫_ℝ‖ ≤ ε * ‖d‖ ^ 2 * (t - 0) ^ 1 := by
     have h := hH _ (hseg t (Set.Ico_subset_Icc_self ht)) z hz
     rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h
-    calc _ ≤ ‖∇ f (z + t • d) - ∇ f z - H (t • d)‖ * ‖d‖ := norm_inner_le_norm _ _
-      _ ≤ ε * (t * ‖d‖) * ‖d‖ := by gcongr
-      _ = ε * ‖d‖ ^ 2 * (t - 0) ^ 1 := by ring
+    rw [← mul_assoc] at h
+    simpa only [sub_zero, pow_one, mul_right_comm (ε : ℝ) t] using
+      TauCeti.norm_inner_le_mul_norm_sq_of_norm_le (𝕜 := ℝ) h
   have hmvt := TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_pow_sub_left zero_le_one
     (fun t ht ↦ (hderiv t ht).hasDerivWithinAt) hbound
   have h1 : φ 1 = f y - ⟪∇ f z, d⟫_ℝ - ⟪H d, d⟫_ℝ / 2 := by simp [φ, d]; ring
   have h0 : φ 0 = f z := by simp [φ]
-  rw [h1, h0, Real.norm_eq_abs, sub_zero, one_pow, mul_one, Nat.cast_one, one_add_one_eq_two]
-    at hmvt
+  norm_num only [h1, h0, Real.norm_eq_abs, sub_zero, mul_one] at hmvt
   linarith [(abs_le.1 hmvt).2]

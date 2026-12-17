@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.SecondOrder
+import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -124,10 +125,8 @@ private theorem curvature_of_estimates {f : E → ℝ} {H : E →L[ℝ] E} {c₂
   have hdiff : |⟪∇ f (y + q), q⟫_ℝ - ⟪∇ f y, q⟫_ℝ - ⟪H q, q⟫_ℝ| ≤ t * ‖q‖ ^ 2 := by
     have he := hest _ hyq _ hy
     rw [add_sub_cancel_left] at he
-    rw [← inner_sub_left, ← inner_sub_left]
-    calc _ ≤ ‖∇ f (y + q) - ∇ f y - H q‖ * ‖q‖ := abs_real_inner_le_norm _ _
-      _ ≤ t * ‖q‖ * ‖q‖ := by gcongr
-      _ = t * ‖q‖ ^ 2 := by ring
+    rw [← inner_sub_left, ← inner_sub_left, ← Real.norm_eq_abs]
+    exact norm_inner_le_mul_norm_sq_of_norm_le he
   have h1 := mul_le_mul_of_nonneg_left (abs_le.1 hres).2 hc₂
   have h2 := mul_le_mul_of_nonneg_left (hcoer q) hc₂
   have h3 := mul_le_mul_of_nonneg_right ht (sq_nonneg ‖q‖)
@@ -154,10 +153,8 @@ private theorem eventually_isWolfeStep_one {f : E → ℝ} {H : E →L[ℝ] E} {
   obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hsxs
   filter_upwards [hs t ht, hnear _ (ball_mem_nhds xs hδ)] with k hsk ⟨hxk, hxpk⟩
   have hres : |⟪∇ f (x k), p k⟫_ℝ + ⟪H (p k), p k⟫_ℝ| ≤ t * ‖p k‖ ^ 2 := by
-    rw [← inner_add_left]
-    calc _ ≤ ‖∇ f (x k) + H (p k)‖ * ‖p k‖ := abs_real_inner_le_norm _ _
-      _ ≤ t * ‖p k‖ * ‖p k‖ := by gcongr
-      _ = t * ‖p k‖ ^ 2 := by ring
+    rw [← inner_add_left, ← Real.norm_eq_abs]
+    exact norm_inner_le_mul_norm_sq_of_norm_le hsk
   have hest' := hest.mono_set hball
   refine isWolfeStep_iff.2 ⟨one_pos, ?_, ?_⟩
   · rw [one_smul, mul_one]
