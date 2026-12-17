@@ -185,7 +185,7 @@ private theorem smul_truncate_mem (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ
   refine mem_realization_iff.2 ⟨x.val.support, support_mem K x, ?_⟩
   rw [Finset.coe_image]
   refine mem_standardSimplex_iff.2 ⟨fun v ↦ ?_, ?_, ?_⟩
-  · rw [Finsupp.smul_apply, smul_eq_mul, truncate_apply]
+  · rw [smul_apply, smul_eq_mul, truncate_apply]
     exact mul_nonneg (inv_nonneg.mpr hpos.le) (le_max_right _ _)
   · rw [Finsupp.sum_smul_index (fun _ ↦ rfl),
       Finsupp.sum_of_support_subset _ (support_truncate_subset hε₀.le x.val) _ (fun _ _ ↦ by
@@ -201,7 +201,7 @@ private def compress (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1) (x
 
 private theorem compress_apply (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1) (x : Realization K)
     (v : ι) : (compress hε₀ hε x).val v = max (x.val v - ε) 0 / truncSum ε x.val := by
-  simp only [compress, Finsupp.smul_apply, smul_eq_mul, truncate_apply]
+  simp only [compress, smul_apply, smul_eq_mul, truncate_apply]
   exact inv_mul_eq_div _ _
 
 private theorem support_compress_subset (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1)

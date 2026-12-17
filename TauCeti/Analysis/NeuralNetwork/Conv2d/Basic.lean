@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fin.Rev
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Nat.ModEq
 
 /-!
 # Convolution layers and their adjoints
@@ -42,6 +44,10 @@ depends on a size formula. The stride `0` is allowed; it repeats one window.
   pairing of two arrays of the same shape is the sum of the products of their entries.
 * `TauCeti.convTranspose2d_one`: with stride one, a `k × k` kernel and padding `p ≤ k - 1`, the
   transposed convolution is the convolution with padding `k - 1 - p` of `flipTranspose W`.
+* `TauCeti.convTranspose2d_apply_of_le_stride`: for a kernel no larger than the stride
+  (`kh ≤ s`, `kw ≤ s`) the windows do not overlap, and the transposed convolution places
+  `∑ o, W o c a b * y o i j` at `(s i + a - p, s j + b - p)`.
+* `TauCeti.convTranspose2d_apply_eq_zero`: a position in no window receives `0`.
 * `TauCeti.conv2d_add_left`, `TauCeti.conv2d_add_right`, `TauCeti.convTranspose2d_add_left`,
   `TauCeti.convTranspose2d_add_right` and
   their `zero` and `smul` companions: `conv2d s p W x` is additive and homogeneous in `W` and in
@@ -179,6 +185,16 @@ theorem upsampleRead_eq_zero {m n : ℤ}
     upsampleRead s y o m n = 0 :=
   sum_eq_zero fun i _ => sum_eq_zero fun j _ => ite_eq_right_iff.2 fun h => (hmn i j h.1 h.2).elim
 
+/-- The upsampled array reads `0` in rows that are not a multiple of the stride. -/
+theorem upsampleRead_eq_zero_of_not_dvd_left {m : ℤ} (hm : ¬(s : ℤ) ∣ m) (n : ℤ) :
+    upsampleRead s y o m n = 0 :=
+  upsampleRead_eq_zero s y o fun i _ hi _ => hm ⟨i, hi.symm⟩
+
+/-- The upsampled array reads `0` in columns that are not a multiple of the stride. -/
+theorem upsampleRead_eq_zero_of_not_dvd_right (m : ℤ) {n : ℤ} (hn : ¬(s : ℤ) ∣ n) :
+    upsampleRead s y o m n = 0 :=
+  upsampleRead_eq_zero s y o fun _ j _ hj => hn ⟨j, hj.symm⟩
+
 /-- With stride one, upsampling does nothing: `upsampleRead 1 y o` is the zero extension of
 channel `o` of `y`. -/
 @[simp]
@@ -282,6 +298,43 @@ theorem convTranspose2d_apply_eq_sum (y : Fin O → Fin oh → Fin ow → R) (c 
   have := b.isLt
   rw [flipTranspose_apply, Fin.revPerm_apply, Fin.revPerm_apply]
   congr 2 <;> omega
+
+/-- A position `(u, v)` that lies in the window of no output position, that is, is not of the form
+`(s i + a - p, s j + b - p)`, receives nothing from the transposed convolution. -/
+theorem convTranspose2d_apply_eq_zero (y : Fin O → Fin oh → Fin ow → R) (c : Fin C) (u : Fin h)
+    (v : Fin w)
+    (huv : ∀ (i : Fin oh) (j : Fin ow) (a : Fin kh) (b : Fin kw),
+      (u : ℤ) = s * i + a - p → (v : ℤ) ≠ s * j + b - p) :
+    convTranspose2d s p W y c u v = 0 := by
+  rw [convTranspose2d_apply_eq_sum]
+  refine sum_eq_zero fun o _ => sum_eq_zero fun a _ => sum_eq_zero fun b _ => ?_
+  rw [upsampleRead_eq_zero s y o fun i j hi hj => huv i j a b (by omega) (by omega), mul_zero]
+
+/-- **Kernels no larger than the stride.** When `kh ≤ s` and `kw ≤ s`, the windows of distinct
+output positions do not overlap, and the transposed convolution places `W o c a b * y o i j` at
+`(s i + a - p, s j + b - p)`: that position receives one term from each output channel `o`. -/
+theorem convTranspose2d_apply_of_le_stride (hkh : kh ≤ s) (hkw : kw ≤ s)
+    (y : Fin O → Fin oh → Fin ow → R) (c : Fin C) {u : Fin h} {v : Fin w} {i : Fin oh}
+    {j : Fin ow} {a : Fin kh} {b : Fin kw} (hu : (u : ℤ) = s * i + a - p)
+    (hv : (v : ℤ) = s * j + b - p) :
+    convTranspose2d s p W y c u v = ∑ o, W o c a b * y o i j := by
+  have hs : s ≠ 0 := by have := a.isLt; omega
+  -- Two offsets below the stride whose difference is a multiple of the stride are equal.
+  have key {e e' : ℕ} (he : e < s) (he' : e' < s) {t m : ℤ} (hdvd : (s : ℤ) ∣ m)
+      (hm : m = s * t + (e - e')) : e' = e := by
+    rw [hm] at hdvd
+    exact (Nat.modEq_iff_dvd.2 ((dvd_add_right (dvd_mul_right _ _)).1 hdvd)).eq_of_lt_of_lt he' he
+  rw [convTranspose2d_apply_eq_sum]
+  refine sum_congr rfl fun o _ => ?_
+  rw [Fintype.sum_eq_single a fun a' ha' => sum_eq_zero fun b' _ => ?_,
+    Fintype.sum_eq_single b fun b' hb' => ?_]
+  · rw [show (u : ℤ) - (a - p) = s * i by omega, show (v : ℤ) - (b - p) = s * j by omega,
+      upsampleRead_mul s y o hs]
+  · -- Another column offset `b'` reads the column `s j + b - b'`, not a multiple of the stride.
+    refine mul_eq_zero_of_right _ (upsampleRead_eq_zero_of_not_dvd_right s y o _ fun hd => hb' ?_)
+    exact Fin.ext (key (t := j) (by omega) (by omega) hd (by omega))
+  · refine mul_eq_zero_of_right _ (upsampleRead_eq_zero_of_not_dvd_left s y o (fun hd => ha' ?_) _)
+    exact Fin.ext (key (t := i) (by omega) (by omega) hd (by omega))
 
 /-! #### Linearity in the kernel and in the input -/
 

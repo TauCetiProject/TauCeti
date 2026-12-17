@@ -11,14 +11,17 @@ public import TauCeti.Analysis.Calculus.FDeriv.Const
 /-!
 # Vanishing derivatives of locally constant functions
 
-A function from `ℝ` to a normed space that is constant on `(-∞, a]` and on `[b, ∞)` has vanishing
-(total) derivative at every point outside `(a, b)`, with no regularity assumption. Similarly, a
+A function from `ℝ` to a normed space that is constant on `[b, ∞)` has vanishing (total)
+derivative on `[b, ∞)`; one that is constant on `(-∞, a]` and on `[b, ∞)` has vanishing
+derivative at every point outside `(a, b)`, with no regularity assumption. Similarly, a
 function on `X × 𝕜` that is independent of the last coordinate near a point has zero derivative in
 that coordinate there.
 
 ## Main results
 
 * `HasDerivAt.eq_zero_of_eventually_const`: a derivative of a locally constant function is zero.
+* `TauCeti.deriv_eq_zero_of_forall_le_eq`: a function `ℝ → E` constant on `[b, ∞)` has zero
+  derivative there.
 * `TauCeti.deriv_eq_zero_of_not_mem_Ioo`: a function `ℝ → E` constant on `(-∞, a]` and on `[b, ∞)`
   has zero derivative outside `(a, b)`.
 * `TauCeti.deriv_prodMk_eq_zero_of_eventually_eq`: a function on `X × 𝕜` locally independent of
@@ -41,6 +44,13 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- A function `ℝ → E` that is constant on `[b, ∞)` has vanishing derivative at every point of
+`[b, ∞)`, including `b` itself, with no regularity assumption. -/
+theorem deriv_eq_zero_of_forall_le_eq {μ : ℝ → E} {b r : ℝ} {c : E}
+    (hhigh : ∀ t, b ≤ t → μ t = c) (hr : b ≤ r) : deriv μ r = 0 :=
+  ((hasDerivWithinAt_const r (Ici b) c).congr (fun t ht ↦ hhigh t ht)
+    (hhigh r hr)).deriv_eq_zero (uniqueDiffOn_Ici b r hr)
+
 /-- A function `ℝ → E` that is constant on `(-∞, a]` and on `[b, ∞)` has vanishing derivative
 outside `(a, b)`. This is a statement about Lean's total `deriv`, which is zero wherever the
 function is not differentiable; it does not assert that the function is differentiable at the
@@ -53,9 +63,7 @@ theorem deriv_eq_zero_of_not_mem_Ioo {μ : ℝ → E} {a b : ℝ} {c : E}
   · have hr' : r ≤ a := not_lt.1 h
     exact ((hasDerivWithinAt_const r (Iic a) (μ a)).congr (fun x hx ↦ hlow x hx)
       (hlow r hr')).deriv_eq_zero (uniqueDiffOn_Iic a r hr')
-  · have hr' : b ≤ r := not_lt.1 h
-    exact ((hasDerivWithinAt_const r (Ici b) c).congr (fun x hx ↦ hhigh x hx)
-      (hhigh r hr')).deriv_eq_zero (uniqueDiffOn_Ici b r hr')
+  · exact deriv_eq_zero_of_forall_le_eq hhigh (not_lt.1 h)
 
 /-- A function on `X × 𝕜` independent of the last coordinate near `(x, t₀)` has zero derivative
 in that coordinate at `(x, t₀)`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.Distribution.TestFunction.Prod.Integral
 import TauCeti.LinearAlgebra.Multilinear.Basis
 import TauCeti.Topology.Discrete
 
@@ -37,9 +38,14 @@ with coordinates `b*_j`, its coefficients are the fibre integrals along `F`
 measures `μ` on `X × ℂ` and `ν` on `E` and every `Θ` continuous on `Ω'`.
 
 For a product density `φ (p, z) = ρ(p) ψ(z)`, with a weight `ρ` on the parameters and a cutoff
-`ψ` on the source plane, and `μ` a product measure, the left side is the average against `ρ` of
-the smoothed disc pairings `c(p) = ∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz`
-(`TauCeti.integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul`). So when these
+`ψ` on the source plane, and `μ` a product measure, the integral against `φ` of any function `g`
+continuous on `Ω` is the average against `ρ` of its slice integrals `∫ ψ(z) g(p, z) dz`
+(`TestFunction.integral_prodSMulCLM_mul`), and it is `c` when these slice integrals take one value
+`c` on the support of a weight of integral one
+(`TestFunction.integral_prodSMulCLM_mul_eq_of_forall_eq`).
+So the left side is the average against `ρ` of the smoothed disc pairings
+`c(p) = ∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz`
+(`TauCeti.integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul`), and when these
 pairings take one value `c` on the support of a weight of integral one, `c` is the pairing of `Θ`
 with the mollified disc (`TauCeti.eq_sum_integral_discFamilyMollification_mul_of_forall_eq`). Along
 a family of forms `Θₖ` whose coefficients `Θₖ(y)(v, w)` converge as distributions on `Ω'`, the
@@ -219,6 +225,18 @@ theorem integral_mul_comp_eq_sum_integral_discFamilyMollification_mul (b : Modul
     (smulLeftCLMOfContDiffOn (contDiffOn_repr_fderiv_mul b hF s) φ).tsupport_subset
   simpa only [smulLeftCLMOfContDiffOn_apply, smul_eq_mul, Function.comp_apply] using h
 
+omit [FiniteDimensional ℝ X] [FiniteDimensional ℝ E] [MeasurableSpace X] [BorelSpace X]
+  [MeasurableSpace E] [BorelSpace E] in
+/-- The pairing of a two-form `Θ` continuous on `Ω'` with the tangent vectors `∂ₛF`, `∂ₜF` of the
+family is continuous on `Ω`. -/
+private theorem continuousOn_apply_fderiv (hF : ContDiffOn ℝ ∞ F Ω) (hFΩ : MapsTo F Ω Ω')
+    {Θ : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hΘ : ContinuousOn Θ Ω') :
+    ContinuousOn (fun x ↦ Θ (F x) ![fderiv ℝ F x (0, 1), fderiv ℝ F x (0, I)]) Ω := by
+  have hD := (hF.fderiv_of_isOpen Ω.isOpen (m := 0) (by simp)).continuousOn
+  exact continuous_eval.comp_continuousOn ((hΘ.comp hF.continuousOn hFΩ).prodMk
+    ((hD.clm_apply continuousOn_const).matrixVecCons
+      ((hD.clm_apply continuousOn_const).matrixVecCons continuousOn_const)))
+
 /-- **The averaging identity for a product density.** Let `ρ` be a weight on an open set `U` of
 parameters and `ψ` a cutoff on an open set `O ⊆ ℂ`, with `U × O ⊆ Ω`, and let `μ` be the product of
 an additive Haar measure `μX` on `X` with the Lebesgue measure. Averaging against `ρ` the pairings
@@ -233,22 +251,8 @@ theorem integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul
       ∑ s : Fin 2 → κ, ∫ y, discFamilyMollification (μX.prod volume) ν F b hF hFΩ hsurj
         (prodSMulCLM ψ hUO ρ) s y * Θ y (fun i ↦ b (s i)) ∂ν := by
   rw [← integral_mul_comp_eq_sum_integral_discFamilyMollification_mul b hΘ]
-  -- The integrand on `X × ℂ` is a test function times a function continuous on `Ω`.
-  have hc : ContinuousOn (fun x ↦ Θ (F x) ![fderiv ℝ F x (0, 1), fderiv ℝ F x (0, I)]) Ω := by
-    have hD := (hF.fderiv_of_isOpen Ω.isOpen (m := 0) (by simp)).continuousOn
-    exact continuous_eval.comp_continuousOn ((hΘ.comp hF.continuousOn hFΩ).prodMk
-      ((hD.clm_apply continuousOn_const).matrixVecCons
-        ((hD.clm_apply continuousOn_const).matrixVecCons continuousOn_const)))
-  have hint := (prodSMulCLM ψ hUO ρ).integrable_smul_of_continuousOn (μ := μX.prod volume) hc
-    (prodSMulCLM ψ hUO ρ).tsupport_subset
-  simp only [prodSMulCLM_apply, smul_eq_mul] at hint
-  simp only [prodSMulCLM_apply, smul_eq_mul]
-  rw [integral_prod _ hint]
-  refine integral_congr_ae (Eventually.of_forall fun p ↦ ?_)
-  simp only [← integral_const_mul]
-  refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-  simp only
-  ring
+  exact (integral_prodSMulCLM_mul (μ := μX) (ν := volume) (continuousOn_apply_fderiv hF hFΩ hΘ)
+    hUO ρ ψ).symm
 
 /-- **A pairing common to the discs of the family is a pairing with the mollified disc.** If the
 smoothed pairings `∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz` take one value `c` for all parameters `p` in
@@ -263,13 +267,9 @@ theorem eq_sum_integral_discFamilyMollification_mul_of_forall_eq
       ∫ z : ℂ, ψ z * Θ (F (p, z)) ![fderiv ℝ F (p, z) (0, 1), fderiv ℝ F (p, z) (0, I)] = c) :
     c = ∑ s : Fin 2 → κ, ∫ y, discFamilyMollification (μX.prod volume) ν F b hF hFΩ hsurj
         (prodSMulCLM ψ hUO ρ) s y * Θ y (fun i ↦ b (s i)) ∂ν := by
-  rw [← integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul b hΘ hUO ρ ψ]
-  have h (p : X) : ρ p * ∫ z : ℂ, ψ z * Θ (F (p, z))
-      ![fderiv ℝ F (p, z) (0, 1), fderiv ℝ F (p, z) (0, I)] = ρ p * c := by
-    by_cases hp : p ∈ tsupport ρ
-    · rw [hc p hp]
-    · rw [image_eq_zero_of_notMem_tsupport hp, zero_mul, zero_mul]
-  simp_rw [h, integral_mul_const, hρ₁, one_mul]
+  rw [← integral_mul_comp_eq_sum_integral_discFamilyMollification_mul b hΘ]
+  exact (integral_prodSMulCLM_mul_eq_of_forall_eq (continuousOn_apply_fderiv hF hFΩ hΘ) hUO ρ ψ
+    hρ₁ hc).symm
 
 /-- **Convergence of the pairings common to the discs of a family.** Let `Θₖ` be two-forms
 continuous on `Ω'` whose coefficients converge as distributions on `Ω'` along `l`: for every test
@@ -310,17 +310,9 @@ theorem exists_int_eventually_eq_mul_of_discFamily {ι : Type*} {l : Filter ι}
       ∫ z : ℂ, ψ z * Θ k (F (p, z)) ![fderiv ℝ F (p, z) (0, 1), fderiv ℝ F (p, z) (0, I)] = c k)
     {a : ℝ} (hint : ∀ᶠ k in l, ∃ n : ℤ, c k = a * n) :
     ∃ n : ℤ, ∀ᶠ k in l, c k = a * n := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact ⟨0, eventually_bot⟩
   have hconv := tendsto_sum_discFamilyMollification_of_forall_eq (hF := hF) (hFΩ := hFΩ)
     (hsurj := hsurj) (Module.finBasis ℝ E) hΘ (fun φ m ↦ tendsto_nhds_limUnder (hlim φ m)) hUO ρ
     ψ hρ₁ hc
-  rcases lt_trichotomy a 0 with ha | rfl | ha
-  · -- For `a < 0` the multiples of `a` are those of `-a`.
-    obtain ⟨n, hn⟩ := hconv.exists_eventually_eq_mul_intCast (neg_pos.2 ha)
-      (hint.mono fun k ⟨n, hn⟩ ↦ ⟨-n, by rw [hn]; push_cast; ring⟩)
-    exact ⟨-n, hn.mono fun k hk ↦ by rw [hk]; push_cast; ring⟩
-  · exact ⟨0, hint.mono fun k ⟨n, hn⟩ ↦ by rw [hn, zero_mul, zero_mul]⟩
-  · exact hconv.exists_eventually_eq_mul_intCast ha hint
+  exact hconv.exists_eventually_eq_mul_intCast hint
 
 end TauCeti

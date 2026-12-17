@@ -231,17 +231,17 @@ private theorem sq_contraction_sub_le
       2 * r ^ (2 * (α : ℝ)) * ((Kf : ℝ) ^ 2 + ((n : ℝ) + 1) ^ 2 * (Ka : ℝ) ^ 2 * ‖H‖ ^ 2) := by
   have hx₀ : x₀ ∈ ball x₀ r := mem_ball_self hr
   have hd : dist x₀ x ^ (α : ℝ) ≤ r ^ (α : ℝ) :=
-    Real.rpow_le_rpow dist_nonneg (by rw [dist_comm]; exact (mem_ball.1 hx).le) α.property
+    Real.rpow_le_rpow dist_nonneg (by rw [dist_comm]; exact (mem_ball.1 hx).le) α.val_nonneg
   have hP : |Matrix.contraction (a x₀ - a x) H| ≤ ((n : ℝ) + 1) * (Ka * r ^ (α : ℝ)) * ‖H‖ := by
     refine (Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm _ _).trans ?_
     rw [matrixBilinearForm_sub,
       ← dist_eq_norm (matrixBilinearForm (a x₀)) (matrixBilinearForm (a x))]
     push_cast
     gcongr
-    exact (haK.dist_le hx₀ hx).trans (mul_le_mul_of_nonneg_left hd Ka.property)
+    exact (haK.dist_le hx₀ hx).trans (mul_le_mul_of_nonneg_left hd Ka.val_nonneg)
   have hQ : |f x - f x₀| ≤ Kf * r ^ (α : ℝ) := by
     rw [← Real.dist_eq, dist_comm]
-    exact (hfK.dist_le hx₀ hx).trans (mul_le_mul_of_nonneg_left hd Kf.property)
+    exact (hfK.dist_le hx₀ hx).trans (mul_le_mul_of_nonneg_left hd Kf.val_nonneg)
   have hsplit : Matrix.contraction (a x₀) H - f x₀ =
       Matrix.contraction (a x₀ - a x) H + (f x - f x₀) := by
     rw [Matrix.contraction_sub, sub_apply, heq]
@@ -589,7 +589,7 @@ private theorem exists_columnOsc_le_rpow {α : ℝ≥0} {γ : ℝ} (hγ : 0 < γ
   refine ⟨θ, C₄, hθ, hθ1, hC₄, ?_⟩
   intro Omega u D a f s z R V Ka Kf hD hDA h hz haK hfK heq hball hR hM hdata hΦR
   have hθR : θ * R ≤ R := mul_le_of_le_one_left hR.le hθ1
-  have hK : 0 ≤ (Ka : ℝ) / lam := div_nonneg Ka.property h.pos.le
+  have hK : 0 ≤ (Ka : ℝ) / lam := div_nonneg Ka.val_nonneg h.pos.le
   have hKM : (Ka : ℝ) / lam * R ^ (α : ℝ) ≤ M / lam :=
     div_mul_eq_mul_div (Ka : ℝ) lam _ ▸ div_le_div_of_nonneg_right hM h.pos.le
   have hc := hcomp hD hDA h hz haK hfK heq hball
@@ -857,7 +857,7 @@ theorem exists_holderOnWith_preciseRepresentative_iteratedGradient_of_sum_mul_in
   have hdata : ∀ r, 0 < r → r ≤ R → r ^ (2 * (α : ℝ)) * ((Kf : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) ≤
       ((n : ℝ) + 1) * (R ^ (((n : ℝ) + 1) / 2 + β) * Q) ^ 2 * (r / R) ^ ((n : ℝ) + 1 + 2 * β) :=
     fun r hr hrR => (Real.rpow_mul_mul_rpow_le_rpow_div_two_add_mul_sq_mul_rpow hr hrR
-      (by exact_mod_cast hβα) Kf.property hfQ).trans (mul_le_mul_of_nonneg_right
+      (by exact_mod_cast hβα) Kf.val_nonneg hfQ).trans (mul_le_mul_of_nonneg_right
         (le_mul_of_one_le_left (sq_nonneg _) hN) (by positivity))
   exact holderOnWith_preciseRepresentative_iteratedGradient_of_columnOsc_le hD hβ hθ hθ1 hR hQ0
     hball hXu fun z hz t ht htθ => (hdec hD hDA h hz (haK.mono (ball_subset_thickening hz R))

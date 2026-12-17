@@ -50,7 +50,9 @@ the zero sheaf is free on the empty type.
   free and of finite type is free on a finite type;
 * `SheafOfModules.IsLocallyFree.exists_isLocallyFreeData_isFiniteType` and
   `SheafOfModules.isFiniteLocallyFree_iff_exists_isLocallyFreeData_isFiniteType`: the
-  characterization of finite locally free sheaves by finite local bases.
+  characterization of finite locally free sheaves by finite local bases;
+* `SheafOfModules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType`: consequently, finite
+  local freeness is equivalent to local freeness together with finite type.
 
 ## References
 
@@ -214,6 +216,14 @@ theorem _root_.SheafOfModules.isFiniteLocallyFree_iff_exists_isLocallyFreeData_i
       ∃ q : M.LocalGeneratorsData.{u}, q.IsLocallyFreeData ∧ q.IsFiniteType :=
   ⟨fun ⟨_, _⟩ ↦ IsLocallyFree.exists_isLocallyFreeData_isFiniteType M,
     fun ⟨q, _, _⟩ ↦ ⟨q.isLocallyFree, q.isFinitePresentation⟩⟩
+
+/-- A sheaf of modules is finite locally free, that is, locally free and finitely presented, if
+and only if it is locally free and of finite type. -/
+theorem _root_.SheafOfModules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType :
+    isFiniteLocallyFree (ringCatSheaf R) M ↔ M.IsLocallyFree ∧ M.IsFiniteType :=
+  ⟨fun ⟨h, _⟩ ↦ ⟨h, inferInstance⟩, fun ⟨_, _⟩ ↦
+    (isFiniteLocallyFree_iff_exists_isLocallyFreeData_isFiniteType M).mpr
+      (IsLocallyFree.exists_isLocallyFreeData_isFiniteType M)⟩
 
 end LocallyFree
 
