@@ -265,7 +265,8 @@ theorem exists_isLocalOfOrder_of_mem_span {s t : Set (VertexOperator R V)}
     (fun r _ _ _ _ ⟨N, hN⟩ ↦ ⟨N, hN.smul_left r⟩) (fun r _ _ _ _ ⟨N, hN⟩ ↦ ⟨N, hN.smul_right r⟩)
     hA hB
 
-/-- All vacuum coefficients and locality with all state fields determine a field.
+/-- For a family `F` with creation `(F a)[[-1]] vac = a`, two fields each local with every
+`F a` and agreeing in all vacuum coefficients are equal.
 No translation assumption is needed when the entire vacuum series is compared. -/
 theorem eq_of_ncoeff_apply_vacuum_eq
     (F : V → VertexOperator R V) (vac : V)

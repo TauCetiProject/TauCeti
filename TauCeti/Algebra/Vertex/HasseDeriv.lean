@@ -253,8 +253,9 @@ theorem ncoeff_apply_vacuum_neg_of_state_derivative
   rw [Units.smul_def, hu, Nat.cast_smul_eq_nsmul]
   exact factorial_smul_ncoeff_apply_vacuum_of_state_derivative F vac T hc hd a k
 
-/-- With injective positive-integer actions, state differentiation intertwines translation
-with every vacuum coefficient. -/
+/-- With injective positive-integer actions, creation, vanishing of all nonnegative vacuum
+modes and state differentiation give `T ((F a)[[n]] vac) = (F (T a))[[n]] vac`
+for every `n : ℤ`. -/
 theorem apply_ncoeff_apply_vacuum_of_state_derivative [HasUniqueDiv V]
     (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
     (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
