@@ -123,15 +123,18 @@ theorem cornerIdeal_eq_bot_iff :
         rw [mem_cornerIdeal, val_compress]
         exact I.mul_mem_right e (I.mul_mem_left e hb)
       have hebe : he.compress b = 0 := Ideal.mem_bot.mp (h hmem)
-      rw [Ideal.mem_bot, mul_assoc, ← mul_assoc e, ← he.val_compress, hebe,
-        Corner.val_zero, mul_zero]
+      have heb : e * (b * e) = 0 := by
+        simpa only [val_compress, mul_assoc, Corner.val_zero] using congrArg Subtype.val hebe
+      simp only [Ideal.mem_bot, mul_assoc, heb, mul_zero]
     have hJ : (TwoSidedIdeal.span {e}).asIdeal ≤ Ideal.span {e} * ⊤ := by
       rw [TwoSidedIdeal.asIdeal_span_singleton_le_iff]
       simpa only [mul_one] using Ideal.mul_mem_mul (J := ⊤) (s := 1)
         (Ideal.mem_span_singleton_self e) Submodule.mem_top
     refine (Ideal.mul_mono (Ideal.mul_mono_left hJ) hJ).trans ?_
-    rw [← Ideal.mul_assoc, Ideal.mul_assoc (J := ⊤), Ideal.top_mul, Ideal.mul_assoc (J := I),
-      hzero, Ideal.bot_mul]
+    calc
+      _ = (Ideal.span {e} * (I * Ideal.span {e})) * ⊤ := by
+        simp only [Ideal.mul_assoc, Ideal.top_mul]
+      _ ≤ ⊥ := by simp only [hzero, Ideal.bot_mul, le_refl]
   · intro h x hx
     have he' : e ∈ (TwoSidedIdeal.span {e}).asIdeal :=
       TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span (Set.mem_singleton e))

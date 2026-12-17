@@ -75,20 +75,19 @@ and its opposite. -/
 def idealMulOpEquiv :
     he.Induction (RingHom.id he.Corner) ↥(e • (⊤ : Submodule ℤ A)) ≃ₗ[ℤ]
       he'.Induction (RingHom.id he'.Corner) ↥(op e • (⊤ : Submodule ℤ Aᵐᵒᵖ)) := by
-  let f := he.reverseFactor (op e) opAddEquiv (fun _ ↦ rfl)
-  let g := he'.reverseFactor e opAddEquiv.symm (fun _ ↦ rfl)
+  let f := he.reverseFactor (op e) opAddEquiv (op_mul · e)
+  let g := he'.reverseFactor e opAddEquiv.symm (unop_mul · (op e))
   let τ := he.cornerOpAlgEquiv ℤ he'
-  -- The integer module structures on the factors agree after unfolding.
   have hf (c : he.Corner) (x : he.InductionBimodule (RingHom.id he.Corner)) :
       f (op c • x) = τ.symm (op c) • f x :=
     Subtype.ext (by
-      erw [coe_reverseFactor, Corner.coe_smul, coe_reverseFactor]
-      simp [τ, smul_eq_mul])
+      simp [f, τ, he.coe_reverseFactor (op e) opAddEquiv (op_mul · e),
+        Corner.coe_smul, smul_eq_mul])
   have hg (c : he'.Corner) (x : he'.InductionBimodule (RingHom.id he'.Corner)) :
       g (op c • x) = unop (τ c) • g x :=
     Subtype.ext (by
-      erw [coe_reverseFactor, Corner.coe_smul, coe_reverseFactor]
-      simp [τ, smul_eq_mul])
+      simp [g, τ, he'.coe_reverseFactor e opAddEquiv.symm (unop_mul · (op e)),
+        Corner.coe_smul, smul_eq_mul])
   exact BalancedTensorProduct.reverseCongr τ.toEquiv f g hf hg
 
 @[simp]
@@ -96,24 +95,19 @@ theorem idealMulOpEquiv_tmul (a : A) (x : ↥(e • (⊤ : Submodule ℤ A))) :
     he.idealMulOpEquiv he' (Induction.tmul he (RingHom.id he.Corner) a x) =
       Induction.tmul he' (RingHom.id he'.Corner) (op x.val) (smulTopRetraction (op e) (op a)) := by
   simp only [idealMulOpEquiv, Induction.tmul_def]
-  -- The integer module structures on the quotient agree only after unfolding.
-  erw [BalancedTensorProduct.reverseCongr_tmul]
-  erw [reverseFactor_mk, reverseFactor_symm_apply]
-  -- Both opAddEquiv and its double inverse act by op, so the first factor is
-  -- definitionally InductionBimodule.mk (op x.val), as in Induction.tmul_def.
-  rfl
+  refine (BalancedTensorProduct.reverseCongr_tmul _ _ _ _ _ _ _).trans ?_
+  simp only [AddEquiv.symm_symm, opAddEquiv_apply,
+    he.reverseFactor_mk (op e) opAddEquiv (op_mul · e),
+    he'.reverseFactor_symm_apply e opAddEquiv.symm (unop_mul · (op e))]
 
 @[simp]
 theorem idealMulOpEquiv_symm_tmul (a : Aᵐᵒᵖ) (x : ↥(op e • (⊤ : Submodule ℤ Aᵐᵒᵖ))) :
     (he.idealMulOpEquiv he').symm (Induction.tmul he' (RingHom.id he'.Corner) a x) =
       Induction.tmul he (RingHom.id he.Corner) (unop x.val) (smulTopRetraction e (unop a)) := by
   simp only [idealMulOpEquiv, Induction.tmul_def]
-  -- The integer module structures on the quotient agree only after unfolding.
-  erw [BalancedTensorProduct.reverseCongr_symm_tmul]
-  erw [reverseFactor_mk, reverseFactor_symm_apply]
-  -- Here opAddEquiv.symm acts by unop on both factors, giving the same
-  -- InductionBimodule.mk (unop x.val) as in Induction.tmul_def.
-  rfl
+  refine (BalancedTensorProduct.reverseCongr_symm_tmul _ _ _ _ _ _ _).trans ?_
+  simp only [opAddEquiv_symm_apply, he'.reverseFactor_mk e opAddEquiv.symm (unop_mul · (op e)),
+    he.reverseFactor_symm_apply (op e) opAddEquiv (op_mul · e)]
 
 /-- Opposition intertwines the two multiplication maps. -/
 @[simp]
