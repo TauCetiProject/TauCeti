@@ -278,12 +278,12 @@ theorem GLSymplecticFin.mem_iff_JAntidiag {M : GL (Fin (m + m)) R} :
   rw [h, GLSymplecticFin.mem_iff]
   exact ⟨submatrix_mem_symplecticGroup, mul_JFin_mul_transpose_of_submatrix_mem_symplecticGroup⟩
 
-/-! ### Diagonal similitudes -/
+/-! ### Diagonal matrices scaling the form -/
 
-/-- **A diagonal matrix is a similitude of the antidiagonal form** with multiplier `c` exactly when
-the entries at `u_i` and `f_i` multiply to `c` for every `i`: `diag(x) Q diag(x)ᵀ = c Q` if and
-only if `x(u_i) x(f_i) = c`. For `m = 2`, `diag(x₁, x₂, x₃, x₄)` scales `Q` by `c` exactly when
-`x₁x₄ = x₂x₃ = c`. -/
+/-- **A diagonal matrix scales the antidiagonal form by `c`** exactly when its entries at `u_i`
+and `f_i` multiply to `c` for every `i`: `diag(x) Q diag(x)ᵀ = c Q` if and only if
+`x(u_i) x(f_i) = c`. The entries `x` and the scalar `c` need not be units. For `m = 2`,
+`diag(x₁, x₂, x₃, x₄)` scales `Q` by `c` exactly when `x₁x₄ = x₂x₃ = c`. -/
 theorem diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff {x : Fin (m + m) → R} {c : R} :
     diagonal x * JAntidiag m R * (diagonal x)ᵀ = c • JAntidiag m R ↔
       ∀ i : Fin m, x (i.castAdd m) * x (i.rev.addNat m) = c := by

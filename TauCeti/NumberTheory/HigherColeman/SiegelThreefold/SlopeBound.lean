@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Antidiagonal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Antidiagonal
 public import TauCeti.NumberTheory.HigherColeman.SiegelThreefold
 public import TauCeti.NumberTheory.HigherColeman.Slope
 import TauCeti.NumberTheory.HigherColeman.BundleWeight
@@ -63,6 +63,13 @@ small-slope regions `TauCeti.plusSmallSlopeRegion` and `TauCeti.plusStronglySmal
 already when `k₂ ≤ k₁ + 1`: a slope `λ` with `⟨λ, t₂⟩ < k₂ + 1` lies in the first, and one with
 `⟨λ, t₂⟩ < k₂` in the second.
 
+In the antidiagonal basis `GSp₄` is the group of similitudes of the antidiagonal form, and a
+diagonal matrix lies in it exactly when the products of its first and last entries and of its two
+middle entries agree, the common value being its multiplier
+(`TauCeti.ConstantFormSimilitude.mk_diagonal_mem_pointsSubgroup_JAntidiag_two_iff`). The values of
+all cocharacters lie in it, `t₁(p)` with multiplier `p⁻²`, while `diag(p⁻¹, p⁻², 1, p)` does not
+unless `p² = 1`.
+
 ## Main definitions
 
 * `TauCeti.SiegelThreefold.torusWeight`: the four torus weights `ν_w(κ)` on the character lattice.
@@ -94,10 +101,10 @@ already when `k₂ ≤ k₁ + 1`: a slope `λ` with `⟨λ, t₂⟩ < k₂ + 1` 
 * `TauCeti.SiegelThreefold.mem_plusSmallSlopeRegion_of_siegelSlope_lt` and
   `TauCeti.SiegelThreefold.mem_plusStronglySmallSlopeRegion_of_siegelSlope_lt`: the `t₂`-slope
   tests for the small-slope regions.
-* `TauCeti.SiegelThreefold.diagonal_zpow_mul_JAntidiag_mul_transpose`: the values of the
-  cocharacters are similitudes of the antidiagonal form, and
-  `TauCeti.SiegelThreefold.diagonal_mul_JAntidiag_mul_transpose_ne_smul`: `diag(p⁻¹, p⁻², 1, p)`
-  is not, unless `p² = 1`.
+* `TauCeti.SiegelThreefold.mk_diagonal_zpow_mem_pointsSubgroup`: the values of the cocharacters
+  lie in `GSp₄`, the similitudes of the antidiagonal form, and
+  `TauCeti.SiegelThreefold.mk_diagonal_notMem_pointsSubgroup_of_sq_ne_one`:
+  `diag(p⁻¹, p⁻², 1, p)` does not, unless `p² = 1`.
 * For `κ = (5, 3; -8)`: the bounds `A_w`, `a_w` and `a_w + w⁻¹ 2ρ_nc`, their values on `t₁`, on
   `t₂` and on the cocharacter `((-1, -2), -1)`, and the slope conditions `s < 4`, `s < 1` after
   the shift by `3`, and `s < 3` from the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`
@@ -530,33 +537,30 @@ theorem mem_plusStronglySmallSlopeRegion_of_siegelSlope_lt {k₁ k₂ : ℤ} (h 
 
 /-! ### The cocharacters in the antidiagonal basis -/
 
-/-- **The cocharacters of the torus are similitudes of the antidiagonal form**: the value at a
-unit `p` of the cocharacter `(e, s)`, the matrix `diag(p^{e₁}, p^{e₂}, p^{s - e₂}, p^{s - e₁})` in
-the antidiagonal symplectic basis, scales the form by `p^s`. For `t₁` this is
-`diag(p⁻¹, p⁻², 1, p⁻¹)` with similitude `p⁻²`. -/
-theorem diagonal_zpow_mul_JAntidiag_mul_transpose {R : Type*} [CommRing R]
-    (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) (p : Rˣ) :
-    diagonal (![↑(p ^ t.1 ⟨0⟩), ↑(p ^ t.1 ⟨1⟩), ↑(p ^ (t.2 - t.1 ⟨1⟩)), ↑(p ^ (t.2 - t.1 ⟨0⟩))] :
-        Fin (2 + 2) → R) * JAntidiag 2 R *
-      (diagonal (![↑(p ^ t.1 ⟨0⟩), ↑(p ^ t.1 ⟨1⟩), ↑(p ^ (t.2 - t.1 ⟨1⟩)),
-        ↑(p ^ (t.2 - t.1 ⟨0⟩))] : Fin (2 + 2) → R))ᵀ = (↑(p ^ t.2) : R) • JAntidiag 2 R := by
-  refine (diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff (m := 2)).2 fun i ↦ ?_
-  fin_cases i <;> simp [Fin.rev, ← Units.val_mul, ← _root_.zpow_add]
+/-- **The values of the cocharacters lie in `GSp₄`**: the value at a unit `p` of the cocharacter
+`(e, s)`, the matrix `diag(p^{e₁}, p^{e₂}, p^{s - e₂}, p^{s - e₁})` in the antidiagonal symplectic
+basis, is a similitude of the antidiagonal form with multiplier `p^s`. For `t₁` this is
+`diag(p⁻¹, p⁻², 1, p⁻¹)`, with multiplier `p⁻²`. -/
+theorem mk_diagonal_zpow_mem_pointsSubgroup {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) (p : Aˣ) :
+    (GeneralLinearGroup.diagonal (![p ^ t.1 ⟨0⟩, p ^ t.1 ⟨1⟩, p ^ (t.2 - t.1 ⟨1⟩),
+        p ^ (t.2 - t.1 ⟨0⟩)] : Fin (2 + 2) → Aˣ), p ^ t.2) ∈
+      ConstantFormSimilitude.pointsSubgroup R (2 + 2) (JAntidiag 2 R) A := by
+  rw [ConstantFormSimilitude.mk_diagonal_mem_pointsSubgroup_JAntidiag_two_iff,
+    ← _root_.zpow_add, ← _root_.zpow_add, add_sub_cancel, add_sub_cancel]
+  exact ⟨rfl, rfl⟩
 
-/-- **`diag(p⁻¹, p⁻², 1, p)` is not a similitude of the antidiagonal form** unless `p² = 1`: the
-products `p⁻¹ · p = 1` and `p⁻² · 1` of its paired entries differ. -/
-theorem diagonal_mul_JAntidiag_mul_transpose_ne_smul {R : Type*} [CommRing R] (p : Rˣ)
-    (hp : p ^ 2 ≠ 1) (c : R) :
-    diagonal (![↑p⁻¹, ↑(p⁻¹ ^ 2), 1, ↑p] : Fin (2 + 2) → R) * JAntidiag 2 R *
-      (diagonal (![↑p⁻¹, ↑(p⁻¹ ^ 2), 1, ↑p] : Fin (2 + 2) → R))ᵀ ≠ c • JAntidiag 2 R := by
-  intro h
-  have h₀ : (1 : R) = c := by
-    simpa [Fin.rev] using (diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff (m := 2)).1 h 0
-  have h₁ : ((p⁻¹ ^ 2 : Rˣ) : R) = c := by
-    simpa [Fin.rev] using (diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff (m := 2)).1 h 1
-  refine hp (inv_eq_one.1 ?_)
-  rw [← inv_pow]
-  exact Units.ext (h₁.trans h₀.symm)
+/-- **`diag(p⁻¹, p⁻², 1, p)` is not in `GSp₄`** unless `p² = 1`: it is a similitude of the
+antidiagonal form for no multiplier `c`, since the products `p⁻¹ · p = 1` and `p⁻² · 1` of its
+paired entries differ. -/
+theorem mk_diagonal_notMem_pointsSubgroup_of_sq_ne_one {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {p : Aˣ} (hp : p ^ 2 ≠ 1) (c : Aˣ) :
+    (GeneralLinearGroup.diagonal (![p⁻¹, p⁻¹ ^ 2, 1, p] : Fin (2 + 2) → Aˣ), c) ∉
+      ConstantFormSimilitude.pointsSubgroup R (2 + 2) (JAntidiag 2 R) A := by
+  rw [ConstantFormSimilitude.mk_diagonal_mem_pointsSubgroup_JAntidiag_two_iff, inv_mul_cancel,
+    mul_one, inv_pow]
+  rintro ⟨rfl, h⟩
+  exact hp (inv_eq_one.1 h)
 
 /-! ### The weight `(5, 3; -8)` -/
 
