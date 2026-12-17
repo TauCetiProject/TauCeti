@@ -134,9 +134,9 @@ theorem nonempty_equiv_semisimplification_ind_semisimplification (ρ : Represent
   obtain ⟨eQ⟩ := ih _ (by omega) X.quotient rfl
   -- Induce the short exact sequence `0 → X → U → U / X → 0` and split its semisimplification.
   obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_prod_of_exact (X.subtype.ind H.subtype)
-    (X.mkQ.ind H.subtype) (X.subtype.ind_injective X.subtype_injective)
+    (X.mkQ.ind H.subtype) (X.subtype.ind_injective H.subtype_injective X.subtype_injective)
     (X.mkQ.ind_surjective H.subtype X.mkQ_surjective)
-    (X.subtype.ind_exact X.mkQ X.exact_subtype_mkQ)
+    (X.subtype.ind_exact H.subtype_injective X.mkQ X.exact_subtype_mkQ)
   -- On the other side, `U^ss ≅ X^ss ⊕ Q^ss`, so `(Ind U^ss)^ss ≅ (Ind X^ss ⊕ Ind Q^ss)^ss`, which
   -- splits along the product.
   obtain ⟨e₂⟩ := X.nonempty_equiv_semisimplification_prod_quotient

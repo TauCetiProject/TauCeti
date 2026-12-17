@@ -302,7 +302,7 @@ private theorem fourierWeighted_toBesselPotentialSpaceCLM (t : ℝ) (u : 𝓢(E,
     rw [fourierWeighted_apply, SchwartzMap.fourier_toLp_toBesselPotentialSpaceCLM]
   rw [h]
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM F
-    (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 u)) 2 volume] with ξ hξ
+    (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 u)) two_ne_zero volume] with ξ hξ
   rw [hξ, SchwartzMap.smulLeftCLM_apply_apply hw]
 
 /-- In weighted Fourier coordinates, `u ↦ φ u` from `H^s` to `H^r` is the integral operator with

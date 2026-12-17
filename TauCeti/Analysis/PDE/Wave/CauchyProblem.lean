@@ -223,9 +223,10 @@ private theorem exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_of_eq_block {q r p
               eLpNorm (fun s ↦ eLpNorm (G s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T))) := by
   obtain ⟨L, K, hLK⟩ :=
     exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   -- The constant of the window `-L < d < L` for the weight exponent `a`.
   set S : ℝ → ℝ≥0 := fun a ↦ ∑ d ∈ Finset.Ioo (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ a).toNNReal
   refine ⟨C * K * (S γ + S (γ - 1) + S σ), fun j x y G T hG hx hy hblock ↦ ?_⟩
@@ -490,9 +491,10 @@ theorem ae_ae_eq_waveSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)] {γ �
     (hU : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
       ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) 0 t)) r volume) atTop (𝓝 0)) :
     ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), ⇑(U t) =ᵐ[volume] waveSolution f₀ g₀ t := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   have hf₀ : f.toDistr = ((f₀.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
     rw [hf, Lp.toTemperedDistribution_toLp_eq]
   have hg₀ : g.toDistr = ((g₀.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by

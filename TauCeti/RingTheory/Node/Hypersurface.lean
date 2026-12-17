@@ -139,7 +139,7 @@ theorem exists_hypersurface_localizationAway_of_formallyUnramified [Nonempty σ]
     hdim ▸ P'.isStandardSmoothOfRelativeDimension_localizationAway W
   -- Cutting out the last relation `s₀` from the surface recovers `S`.
   set I : Ideal (MvPolynomial ι R ⧸ J₀) :=
-    (Ideal.span {P.relation s₀}).map (Ideal.Quotient.mkₐ R J₀)
+    (Ideal.span {P.relation s₀}).map (Ideal.Quotient.mk J₀)
   have hJ : J₀ ⊔ Ideal.span {P.relation s₀} = P.ker := by
     rw [← P.span_range_relation_eq_ker, ← Ideal.span_union, Set.range_comp]
     congr 1

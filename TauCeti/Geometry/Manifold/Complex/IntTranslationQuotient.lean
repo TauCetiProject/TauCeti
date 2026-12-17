@@ -19,7 +19,7 @@ by holomorphic maps. Consequently Mathlib's additive orbit carrier
 and its orbit projection is a local biholomorphism. No new quotient carrier or atlas is used.
 
 The action is scoped: enable it with `open scoped TauCeti.ComplexIntTranslation`.
-The manifold instance then follows from `TauCeti.instIsManifoldAddQuotient` at every regularity,
+The manifold instance then follows from `AddAction.instIsManifoldQuotient` at every regularity,
 including analytic regularity. The quotient is Hausdorff and connected by the
 existing orbit-quotient instances, and second countable by
 `ContinuousConstVAdd.secondCountableTopology`. The descent theorem below characterizes its

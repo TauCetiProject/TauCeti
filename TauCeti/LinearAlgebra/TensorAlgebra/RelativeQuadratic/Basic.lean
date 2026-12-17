@@ -254,6 +254,11 @@ theorem eval₂_eq_zero_of_hom (g : RelativeQuadraticAlgebra R →ₐ[k] A)
   rw [← RelativeTensorAlgebra.lift_ι₂, ← h, AlgHom.comp_apply, mk_ι₂_eq_zero R hz,
     map_zero]
 
+/-- Degree-two evaluation in the quadratic quotient kills every defining relation. -/
+theorem eval₂_base_ι_eq_zero {z : W} (hz : z ∈ R) :
+    eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z = 0 :=
+  eval₂_eq_zero_of_hom R _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz
+
 /-- The specified base and generator maps extend uniquely exactly when degree-two
 multiplication kills the relation subbimodule. -/
 theorem existsUnique_lift_iff :

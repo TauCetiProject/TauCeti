@@ -133,15 +133,15 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 /-- A ring isomorphism `f : A ≃+* B` identifies the fraction rings of `A ⧸ p.comap f` and
 `B ⧸ p`. -/
 noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
-    FractionRing (A ⧸ p.comap f) ≃+* FractionRing (B ⧸ p) :=
+    FractionRing (A ⧸ p.comap (f : A →+* B)) ≃+* FractionRing (B ⧸ p) :=
   IsFractionRing.ringEquivOfRingEquiv
-    (Ideal.quotientEquiv (p.comap f) p f
+    (Ideal.quotientEquiv (p.comap (f : A →+* B)) p f
       (Ideal.map_comap_of_surjective (f : A →+* B) f.surjective p).symm)
 
 /-- The identification of fraction rings reduces `f`. -/
 @[simp]
 theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a : A) :
-    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap f) a)) =
+    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap (f : A →+* B)) a)) =
       algebraMap _ _ (Ideal.Quotient.mk p (f a)) := by
   rw [fractionRingQuotientComap, IsFractionRing.ringEquivOfRingEquiv_algebraMap]
   exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)

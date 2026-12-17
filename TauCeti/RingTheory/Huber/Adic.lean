@@ -61,7 +61,7 @@ ring of definition, even when that ring of definition is all of `A`. -/
 noncomputable def adic (I : Ideal A) (hI : IsAdic I) (hfg : I.FG) : PairOfDefinition A where
   ringOfDefinition := ⊤
   isOpen_ringOfDefinition := by simp
-  idealOfDefinition := I.comap (Subring.topEquiv : (⊤ : Subring A) ≃+* A)
+  idealOfDefinition := I.comap ((Subring.topEquiv : (⊤ : Subring A) ≃+* A) : (⊤ : Subring A) →+* A)
   fg_idealOfDefinition := by
     rw [← Ideal.map_symm]
     exact hfg.map (Subring.topEquiv : (⊤ : Subring A) ≃+* A).symm.toRingHom

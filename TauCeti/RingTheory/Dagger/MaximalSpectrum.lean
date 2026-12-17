@@ -74,7 +74,7 @@ variable [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 algebra contracts back to `n`. -/
 @[simp]
 theorem comap_map_toTate_of_isMaximal (n : Ideal (W σ)) [n.IsMaximal] :
-    (n.map (toTate σ K)).comap (toTate σ K) = n :=
+    (n.map (toTate σ K : W σ →+* T σ)).comap (toTate σ K : W σ →+* T σ) = n :=
   Ideal.comap_map_of_isMaximal_of_denseRange Units.isOpen denseRange_toTate n
 
 end NormedField
@@ -85,7 +85,7 @@ variable [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K] [Fi
 `J` is an ideal of the Tate algebra `T` whose contraction to `W` has a quotient finite over `K`,
 then the induced map `W ⧸ (J ∩ W) → T ⧸ J` is bijective. -/
 theorem quotientMap_toTate_bijective_of_finite (J : Ideal (T σ))
-    [Module.Finite K (W σ ⧸ J.comap (toTate σ K))] :
+    [Module.Finite K (W σ ⧸ J.comap (toTate σ K : W σ →+* T σ))] :
     Function.Bijective (Ideal.quotientMapₐ J (toTate σ K) le_rfl) :=
   Ideal.quotientMapₐ_bijective_of_denseRange denseRange_toTate J
 
@@ -93,19 +93,20 @@ theorem quotientMap_toTate_bijective_of_finite (J : Ideal (T σ))
 For a maximal ideal `m` of the Tate algebra, the induced map `W ⧸ (m ∩ W) → T ⧸ m` is bijective. -/
 theorem quotientMap_toTate_bijective (m : Ideal (T σ)) [m.IsMaximal] :
     Function.Bijective (Ideal.quotientMapₐ m (toTate σ K) le_rfl) := by
-  have : (m.comap (toTate σ K)).IsMaximal := isAffinoidAlgebra_tate.comap_isMaximal _ m
-  have : Module.Finite K (W σ ⧸ m.comap (toTate σ K)) :=
+  have : (m.comap (toTate σ K : W σ →+* T σ)).IsMaximal :=
+    isAffinoidAlgebra_tate.comap_isMaximal _ m
+  have : Module.Finite K (W σ ⧸ m.comap (toTate σ K : W σ →+* T σ)) :=
     finite_quotient_of_isMaximal (AlgHom.Finite.id K (W σ)) _
   exact quotientMap_toTate_bijective_of_finite m
 
 /-- **A maximal ideal of the Monsky–Washnitzer algebra generates a maximal ideal of the Tate
 algebra.** -/
 theorem isMaximal_map_toTate (n : Ideal (W σ)) [hn : n.IsMaximal] :
-    (n.map (toTate σ K)).IsMaximal := by
-  set J := n.map (toTate σ K)
-  have hJ : J.comap (toTate σ K) = n := comap_map_toTate_of_isMaximal n
-  have : (J.comap (toTate σ K)).IsMaximal := hJ ▸ hn
-  have : Module.Finite K (W σ ⧸ J.comap (toTate σ K)) :=
+    (n.map (toTate σ K : W σ →+* T σ)).IsMaximal := by
+  set J := n.map (toTate σ K : W σ →+* T σ)
+  have hJ : J.comap (toTate σ K : W σ →+* T σ) = n := comap_map_toTate_of_isMaximal n
+  have : (J.comap (toTate σ K : W σ →+* T σ)).IsMaximal := hJ ▸ hn
+  have : Module.Finite K (W σ ⧸ J.comap (toTate σ K : W σ →+* T σ)) :=
     finite_quotient_of_isMaximal (AlgHom.Finite.id K (W σ)) _
   -- `T ⧸ J` is isomorphic to the field `W ⧸ n`.
   let e := RingEquiv.ofBijective _ (quotientMap_toTate_bijective_of_finite J)
@@ -116,15 +117,17 @@ theorem isMaximal_map_toTate (n : Ideal (W σ)) [hn : n.IsMaximal] :
 Monsky–Washnitzer algebra. -/
 @[simp]
 theorem map_comap_toTate_of_isMaximal (m : Ideal (T σ)) [hm : m.IsMaximal] :
-    (m.comap (toTate σ K)).map (toTate σ K) = m :=
-  have : (m.comap (toTate σ K)).IsMaximal := isAffinoidAlgebra_tate.comap_isMaximal _ m
+    (m.comap (toTate σ K : W σ →+* T σ)).map (toTate σ K : W σ →+* T σ) = m :=
+  have : (m.comap (toTate σ K : W σ →+* T σ)).IsMaximal :=
+    isAffinoidAlgebra_tate.comap_isMaximal _ m
   (isMaximal_map_toTate _).eq_of_le hm.ne_top Ideal.map_comap_le
 
 /-- **Maximal ideals of the Monsky–Washnitzer algebra.** Every maximal ideal `n` of `W` is the
 contraction of exactly one maximal ideal of the Tate algebra, namely `n T`. -/
 theorem existsUnique_isMaximal_comap (n : Ideal (W σ)) [n.IsMaximal] :
-    ∃! m : Ideal (T σ), m.IsMaximal ∧ m.comap (toTate σ K) = n := by
-  refine ⟨n.map (toTate σ K), ⟨isMaximal_map_toTate n, comap_map_toTate_of_isMaximal n⟩, ?_⟩
+    ∃! m : Ideal (T σ), m.IsMaximal ∧ m.comap (toTate σ K : W σ →+* T σ) = n := by
+  refine ⟨n.map (toTate σ K : W σ →+* T σ),
+    ⟨isMaximal_map_toTate n, comap_map_toTate_of_isMaximal n⟩, ?_⟩
   rintro m ⟨hm, rfl⟩
   exact (map_comap_toTate_of_isMaximal m).symm
 

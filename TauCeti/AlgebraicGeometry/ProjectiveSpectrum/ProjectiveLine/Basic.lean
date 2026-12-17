@@ -114,6 +114,8 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
   regular over a regular ring.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isPullback_baseChangeProjection`: `ℙ¹_S` is the base
   change of `ℙ¹_R` along `Spec S ⟶ Spec R`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.SpecMap_chartSectionsEquiv_fromSpec`: identifying
+  the functions on `D₊(Xᵢ)` with `R[X]`, the affine chart is the polynomial chart inclusion.
 * `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv_germToFunctionField`: on the chart
   `D₊(X₀)`, the identification of the function field with `R(X)` is `chartSectionsEquiv`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv_symm_X`: that identification sends
@@ -454,8 +456,8 @@ theorem polynomialChartι_preimage_basicOpen_rev (i : Fin 2) :
   rw [Proj.awayι_preimage_basicOpen 𝒜 (coord_mem R i) one_pos (coord_mem R i.rev) one_pos,
     SpecMap_preimage_basicOpen]
   congr 1
-  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
+  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom, RingHom.coe_coe,
+    AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
     awayEquivPolynomial_mk, dehomogenize_coord_rev]
 
 /-- A point of one polynomial chart lies in the other chart exactly off its zero locus. -/
@@ -720,6 +722,24 @@ theorem chartSectionsEquiv_appLE (i : Fin 2) (a : Γ(Spec (.of R), ⊤)) :
   rw [chartSectionsEquiv_apply, Scheme.ΓSpecIso_appIso_hom_appLE _ _ _ (awayι_over R i)]
   simp
 
+/-- Identifying the functions on the chart `D₊(Xᵢ)` with `R[X]`, the canonical morphism from the
+spectrum of that affine chart is the polynomial chart inclusion `𝔸¹_R ⟶ ℙ¹_R`. -/
+theorem SpecMap_chartSectionsEquiv_fromSpec (i : Fin 2) :
+    Spec.map (CommRingCat.ofHom (chartSectionsEquiv R i).toRingHom) ≫
+        (isAffineOpen_image_awayι_top R i).fromSpec =
+      polynomialChartι R i := by
+  have he : CommRingCat.ofHom (chartSectionsEquiv R i).toRingHom =
+      (awayι R i).appLE _ ⊤ (Scheme.Hom.preimage_image_eq _ _).ge ≫
+        (Scheme.ΓSpecIso _).hom ≫
+        CommRingCat.ofHom (awayEquivPolynomial R i).toRingHom :=
+    CommRingCat.hom_ext <| RingHom.ext fun a ↦ by
+      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
+        RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, chartSectionsEquiv_apply,
+        Scheme.Hom.appIso_hom']
+  rw [he, Spec.map_comp_assoc, Spec.map_comp_assoc, ← Scheme.isoSpec_Spec_hom,
+    Scheme.isoSpec_hom, Scheme.Hom.toSpecΓ_SpecMap_appLE_fromSpec]
+  exact (polynomialChartι_def R i).symm
+
 /-- The chart `D₊(Xᵢ)`, as the image of `awayι`, is the basic open set of `Xᵢ`. -/
 theorem image_awayι_top (i : Fin 2) : awayι R i ''ᵁ ⊤ = Proj.basicOpen 𝒜 (coord R i) := by
   rw [Scheme.Hom.image_top_eq_opensRange, Proj.opensRange_awayι]
@@ -902,6 +922,20 @@ theorem isPullback_baseChangeProjection :
       Proj.symmetricAlgebraMapIso_hom_projToSpec]
 
 end BaseChange
+
+/-- A morphism of affine spectra induces the projective-line base-change square for its
+associated algebra structure. -/
+theorem isPullback_baseChangeProjection_of_spec {S : Type u} [CommRing S]
+    (φ : Spec (.of S) ⟶ Spec (.of R)) :
+    IsPullback (projectiveLine S ↘ Spec (.of S))
+      (@baseChangeProjection R _ S _ (Spec.preimage φ).hom.toAlgebra)
+      φ (projectiveLine R ↘ Spec (.of R)) := by
+  let : Algebra R S := (Spec.preimage φ).hom.toAlgebra
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap R S)) = φ := Spec.map_preimage φ
+  have h : IsPullback (projectiveLine S ↘ Spec (.of S)) (baseChangeProjection R S)
+      φ (projectiveLine R ↘ Spec (.of R)) :=
+    hφ ▸ (isPullback_baseChangeProjection R S).flip
+  exact h
 
 /-! ### The function field -/
 

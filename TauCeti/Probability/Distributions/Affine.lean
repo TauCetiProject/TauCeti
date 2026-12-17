@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Support
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Quantile
 public import TauCeti.MeasureTheory.Group.Convolution.Translation
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
@@ -94,8 +94,9 @@ Mathlib's `ProbabilityTheory.variance_id_map`, `ProbabilityTheory.variance_const
 * `TauCeti.Probability.charFun_map_affine` — the characteristic function `exp (i a t) φ(b t)`.
 
 Affine images also commute with convolution when the translations are accumulated: offsets
-`a` and `c` give the offset `a + c`, and applying the same offset to each of `n` summands gives
-`n * a`. The corresponding finite independent-sum law includes the empty sum and zero slope.
+`a` and `c` give the offset `a + c`. For convolution powers, applying the same offset to each of
+`n` summands gives `n * a` (`MeasureTheory.Measure.convolutionPower_map_smul_add`). The
+corresponding finite independent-sum law includes the empty sum and zero slope.
 -/
 
 public section
@@ -399,14 +400,14 @@ theorem hasPDF_affine [HasPDF X P] (hb : b ≠ 0) :
     (measurable_affineDensity (measurable_pdf X P) a b).aemeasurable
   have hLaw : HasLaw (fun ω ↦ a + b * X ω) (volume.withDensity g) P :=
     hasLaw_affine (a := a) (b := b) (X := X) (P := P) hb
-  exact hasPDF_of_hasLaw_withDensity hg hLaw
+  exact hLaw.hasPDF hg
 
 /-- The canonical density of a nonconstant affine transform is
 `|b|⁻¹ pdf X P ((y - a) / b)`. -/
 theorem pdf_affine [HasPDF X P] (hb : b ≠ 0) :
     pdf (fun ω ↦ a + b * X ω) P =ᵐ[volume] affineDensity a b (pdf X P) := by
-  exact pdf_eq_of_hasLaw_withDensity
-    (measurable_affineDensity (measurable_pdf X P) a b).aemeasurable (hasLaw_affine hb)
+  exact (hasLaw_affine hb).pdf_eq
+    (measurable_affineDensity (measurable_pdf X P) a b).aemeasurable
 
 /-! ### Cumulative distribution functions -/
 
@@ -709,25 +710,6 @@ theorem conv_map_affine (μ ν : Measure ℝ) [SFinite ν] (a c b : ℝ) :
   rw [hmap μ a, hmap ν c, conv_map_add, hscale,
     map_map (by fun_prop) (by fun_prop)]
   rfl
-
-/-- Applying the same real affine map to every summand accumulates the translation once per
-summand. This holds at every slope and for the empty sum. -/
-theorem convolutionPower_map_affine (μ : Measure ℝ) [SFinite μ] (a b : ℝ) (n : ℕ) :
-    (μ.map (fun x ↦ a + b * x)).convolutionPower n =
-      (μ.convolutionPower n).map (fun x ↦ (n : ℝ) * a + b * x) := by
-  have hmap : μ.map (fun x ↦ a + b * x) = (μ.map (b * ·)).map (a + ·) := by
-    rw [map_map (measurable_const_add a) (by fun_prop)]
-    rfl
-  have hscale : (μ.map (b * ·)).convolutionPower n =
-      (μ.convolutionPower n).map (b * ·) := by
-    let f : ℝ →+ ℝ := b • AddMonoidHom.id ℝ
-    have hf : (f : ℝ → ℝ) = (b * ·) := by
-      ext x
-      simp [f, smul_eq_mul]
-    have hfm : Measurable f := by rw [hf]; fun_prop
-    simpa only [hf] using (map_convolutionPower μ f hfm n).symm
-  rw [hmap, convolutionPower_map_add, hscale, map_map (by fun_prop) (by fun_prop)]
-  simp [nsmul_eq_mul, Function.comp_def]
 
 end MeasureTheory.Measure
 

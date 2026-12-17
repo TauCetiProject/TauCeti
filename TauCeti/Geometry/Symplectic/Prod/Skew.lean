@@ -99,7 +99,7 @@ lemma isComplexLinearMap_id_prod_skewProd_iff {J₁ : AlmostComplexStructure V}
     {J₂ : AlmostComplexStructure W} {A L : V →ₗ[ℝ] W} :
     IsComplexLinearMap J₁ (J₁.skewProd J₂ A) (LinearMap.id.prod L) ↔
       IsComplexLinearMap J₁ J₂ (L - A) := by
-  rw [isComplexLinearMap_skewProd_iff, LinearMap.fst_prod, LinearMap.snd_prod,
+  rw [isComplexLinearMap_skewProd_iff, LinearMap.fst_comp_prod, LinearMap.snd_comp_prod,
     LinearMap.comp_id]
   exact and_iff_right (isComplexLinearMap_id J₁)
 

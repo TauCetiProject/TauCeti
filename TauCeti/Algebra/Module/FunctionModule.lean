@@ -72,7 +72,7 @@ PBC), used in `TauCeti.RingTheory.FittingIdeal.TriangleCost`; for that part no g
 read or copied. `Submodule.mem_of_forall_mem_functionModule_apply_eq_zero` is the duality step of
 `New.Selmer.exists_unit_row` and `New.Selmer.exists_row_apply_eq_zero` in the same grh-lean file
 (at commit `72fead102f663d5c7a407964a13dc0cf9d977207`), used in
-`TauCeti.RepresentationTheory.GroupAlgebra.CharacterRows`.
+`TauCeti.RepresentationTheory.GroupAlgebra.Character.Rows`.
 -/
 
 public section

@@ -206,8 +206,8 @@ This is the reusable generator-identification step of a Yosida-approximation gen
 `IsMDissipative.yosidaLimitSemigroup_generator` is the Lumer--Phillips instance. -/
 theorem generator_eq_of_yosidaApproximation
     (S : StronglyContinuousSemigroup X) {A : X →ₗ.[ℝ] X} {lambda : ℝ}
-    (hres : lambda ∈ LinearPMap.resolventSet A)
-    (hgenres : lambda ∈ LinearPMap.resolventSet S.generator)
+    (hres : lambda ∈ LinearPMap.continuousResolventSet A)
+    (hgenres : lambda ∈ LinearPMap.continuousResolventSet S.generator)
     (happrox : ∀ x : A.domain,
       Tendsto (fun mu : ℝ => yosidaApproximation A mu (x : X)) atTop (𝓝 (A x)))
     (hpoint : ∀ (x : A.domain) {t : ℝ}, 0 ≤ t →
@@ -220,7 +220,7 @@ theorem generator_eq_of_yosidaApproximation
     (hbound : ∀ {T : ℝ}, 0 < T → ∃ K : ℝ, ∀ᶠ mu in atTop, ∀ u ∈ Set.Icc (0 : ℝ) T,
       ‖exp (u • yosidaApproximation A mu)‖ ≤ K) :
     S.generator = A :=
-  (LinearPMap.eq_of_le_of_mem_resolventSet
+  (LinearPMap.eq_of_le_of_mem_continuousResolventSet
     (S.le_generator_of_yosidaApproximation happrox hpoint huniform hbound)
     hres hgenres).symm
 

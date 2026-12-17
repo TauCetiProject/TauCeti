@@ -25,7 +25,9 @@ It also records that appending an entry to a tuple with `Fin.snoc` is measurable
 its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
-`Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`), and
+`Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
+`MeasurableEquiv.coe_piFinSuccAbove_zero_symm`), so `Fin.cons` is a measurable embedding
+(`TauCeti.MeasureTheory.measurableEmbedding_finCons`), and
 composing a measurable function with `Fin.cons` is measurable on the product of the head and the
 tail (`Measurable.comp_finCons`).
 
@@ -40,6 +42,8 @@ These are general measurable product constructions, independent of any measure o
 process.
 The coordinate disagreement event is measurable when singletons in that coordinate are measurable
 (`TauCeti.measurableSet_apply_ne`).
+For a countable index type and a codomain with a measurable diagonal, the event that a measurable
+family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
 
 ## Main definitions
 
@@ -59,6 +63,15 @@ theorem measurableSet_apply_ne {ι : Type*} {β : ι → Type*} [∀ i, Measurab
     (j : ι) [MeasurableSingletonClass (β j)] (b : β j) :
     MeasurableSet {ω : ∀ i, β i | ω j ≠ b} :=
   (measurableSet_singleton b).compl.preimage (measurable_pi_apply j)
+
+/-- For a countable index type and a codomain with a measurable diagonal, the event that a
+measurable family of functions is constant is measurable. -/
+theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [Countable ι]
+    [MeasurableSpace β] [MeasurableEq β] {F : α → ι → β} (hF : Measurable F) :
+    MeasurableSet {a | ∀ x y, F a x = F a y} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun x => .iInter fun y =>
+    measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
 
 namespace MeasureTheory
 
@@ -176,6 +189,23 @@ theorem MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons {n : ℕ} {α : F
     (MeasurableEquiv.piFinSuccAbove α 0).symm (a, w) = Fin.cons a w := by
   rw [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
   exact Fin.consEquiv_apply α (a, w)
+
+/-- The inverse of `MeasurableEquiv.piFinSuccAbove` at `0`, as a function, is `Fin.cons` on the
+head and the tail. -/
+theorem MeasurableEquiv.coe_piFinSuccAbove_zero_symm {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] :
+    ⇑(MeasurableEquiv.piFinSuccAbove α 0).symm =
+      fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i) :=
+  funext fun p ↦ MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
+
+/-- Prepending a coordinate with `Fin.cons` is a measurable embedding of the product of the head
+and the tail into `∀ i : Fin (n + 1), α i`. -/
+theorem TauCeti.MeasureTheory.measurableEmbedding_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] :
+    MeasurableEmbedding
+      (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i)) := by
+  rw [← MeasurableEquiv.coe_piFinSuccAbove_zero_symm (α := α)]
+  exact (MeasurableEquiv.piFinSuccAbove α 0).symm.measurableEmbedding
 
 /-- Composing a measurable function on `∀ i : Fin (n + 1), α i` with `Fin.cons` is measurable on
 the product of the head and the tail. -/

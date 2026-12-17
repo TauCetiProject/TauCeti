@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.RepresentationTheory.Stabilizer
 
 /-!
 # The dual of the Lie algebra as a module for the coadjoint action
@@ -27,6 +28,8 @@ action:
 * `(g • a) X = a (Ad_{g⁻¹} X)` (`TauCeti.Lie.CoadjointModule.of_symm_smul_apply`);
 * it is the coadjoint representation `TauCeti.Lie.coadjointRepresentation` on the algebraic dual
   (`TauCeti.Lie.CoadjointModule.coe_of_symm_smul`);
+* it has the stabilizers of the coadjoint representation
+  (`TauCeti.Lie.CoadjointModule.stabilizer_eq_stabilizer_coadjointRepresentation`);
 * the action is jointly smooth (`TauCeti.Lie.CoadjointModule.instContMDiffSMul`).
 
 ## References
@@ -157,6 +160,20 @@ instance instContMDiffSMul :
 
 instance instContinuousSMul : ContinuousSMul G (CoadjointModule I G) :=
   ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, CoadjointModule I G)) ∞
+
+/-- **The stabilizers of the two coadjoint actions agree.** The stabilizer of `a` for the action
+on the coadjoint module is the stabilizer of the corresponding functional for the coadjoint
+representation on the algebraic dual. -/
+theorem stabilizer_eq_stabilizer_coadjointRepresentation (a : CoadjointModule I G) :
+    MulAction.stabilizer G a =
+      (coadjointRepresentation ℝ I G).stabilizer ((of.symm a : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) := by
+  ext g
+  -- The functional `of.symm a`, read in `E →ₗ[ℝ] ℝ`, is an element of the algebraic dual only
+  -- after unfolding `Module.Dual`, which `rw` does not do, so the two memberships are compared
+  -- through `coe_of_symm_smul` as terms.
+  refine MulAction.mem_stabilizer_iff.trans ⟨fun h ↦ (coe_of_symm_smul g a).symm.trans ?_,
+    fun h ↦ of.symm.injective (ContinuousLinearMap.coe_injective ((coe_of_symm_smul g a).trans h))⟩
+  rw [h]
 
 end CoadjointModule
 

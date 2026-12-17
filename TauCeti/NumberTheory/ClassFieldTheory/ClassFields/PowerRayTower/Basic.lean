@@ -284,6 +284,27 @@ theorem rayTowerArtinEquiv_symm_apply (σ : Gal(rayTowerField p 𝔣/K)) (n : �
         ((inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom σ) := by
   rw [MulEquiv.eq_symm_apply, ← restrictNormalHom_rayTowerArtinEquiv, MulEquiv.apply_symm_apply]
 
+variable {p 𝔣} in
+/-- The projections `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` are surjective. -/
+theorem proj_rayTowerClassGroupTower_surjective (m : ℕ) :
+    Function.Surjective ((rayTowerClassGroupTower p 𝔣).proj m) := by
+  intro c
+  obtain ⟨σ, hσ⟩ := AlgHom.restrictNormalHom_surjective
+    (inclusion (rayClassField_le_rayTowerField p 𝔣 m)) (rayClassArtinEquiv _ c)
+  refine ⟨(rayTowerArtinEquiv p 𝔣).symm σ, ?_⟩
+  rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσ, MulEquiv.symm_apply_apply]
+
+variable {p 𝔣} in
+/-- **The Artin isomorphism on kernels.** Under `rayTowerArtinEquiv p 𝔣`, the kernel of the
+projection `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` is the kernel of restriction from `K(p^∞ 𝔣)` to
+`K(pᵐ 𝔣)`. -/
+theorem map_ker_proj_rayTowerArtinEquiv (m : ℕ) :
+    ((rayTowerClassGroupTower p 𝔣).proj m).ker.map (rayTowerArtinEquiv p 𝔣).toMonoidHom =
+      (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
+  ext σ
+  rw [Subgroup.mem_map_equiv, MonoidHom.mem_ker, MonoidHom.mem_ker, GroupTower.proj_apply,
+    rayTowerArtinEquiv_symm_apply, MulEquiv.map_eq_one_iff]
+
 /-! ### Changing `𝔣` -/
 
 variable {p 𝔣}

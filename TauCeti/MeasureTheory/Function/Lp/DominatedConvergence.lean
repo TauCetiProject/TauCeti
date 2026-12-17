@@ -43,6 +43,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
   limits.
 * `TauCeti.ae_norm_sub_le_of_ae_tendsto`: functions bounded by `C` almost everywhere are within
   `C + C` of their almost everywhere limit.
+* `TauCeti.tendsto_eLpNorm_sub_of_ae_norm_le`: on a finite measure space, a uniformly essentially
+  bounded sequence that converges almost everywhere converges in every finite `Lᵖ` seminorm.
 * `ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if
   bounded multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
   `B (Mₙ - M₀) vₙ → 0` in `L^r` for `1 / r = 1 / q + 1 / p`, `q < ∞`.
@@ -107,7 +109,7 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le]
         rw [lintegral_const_mul' _ _ (by simp [hr.le])]
         exact ENNReal.mul_ne_top (by simp [hr.le])
-          (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hb).ne)
+          (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hb.eLpNorm_lt_top).ne)
       (hlim.mono fun x hx => by
         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
@@ -151,6 +153,19 @@ theorem ae_norm_sub_le_of_ae_tendsto {α E : Type*} [MeasurableSpace α] {μ : M
   filter_upwards [hMC n, ae_norm_le_of_ae_tendsto hMC hlim] with x hx hx₀
   exact (norm_sub_le _ _).trans (add_le_add hx hx₀)
 
+/-- On a finite measure space, a uniformly essentially bounded sequence that converges almost
+everywhere converges in every finite `Lᵖ` seminorm. -/
+theorem tendsto_eLpNorm_sub_of_ae_norm_le {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] [SeminormedAddGroup E] [IsTopologicalAddGroup E]
+    {M : ℕ → α → E} {M₀ : α → E} {C : ℝ} {q : ℝ≥0∞} (hq : q ≠ ∞)
+    (hM : ∀ n, AEStronglyMeasurable (M n) μ) (hMC : ∀ n, ∀ᵐ x ∂μ, ‖M n x‖ ≤ C)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ M n x) atTop (𝓝 (M₀ x))) :
+    Tendsto (fun n ↦ eLpNorm (M n - M₀) q μ) atTop (𝓝 0) := by
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq (.of_forall hM)
+    (memLp_const (C + C)) (C := 1) (.of_forall fun n ↦ ?_) hlim
+  filter_upwards [ae_norm_sub_le_of_ae_tendsto hMC hlim n] with x hx
+  simpa using eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
+
 end TauCeti
 
 namespace ContinuousLinearMap
@@ -178,12 +193,7 @@ theorem tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto {α 𝕜 E F G : Type*} [M
     (hvR : ∀ n, eLpNorm (v n) p μ ≤ R) :
     Tendsto (fun n => eLpNorm (fun x => B (M n x - M₀ x) (v n x)) r μ) atTop (𝓝 0) := by
   have hM₀ : AEStronglyMeasurable M₀ μ := aestronglyMeasurable_of_tendsto_ae atTop hM hlim
-  -- The limit inherits the bound, so `‖Mₙ - M₀‖ ≤ C + C`, and `Mₙ - M₀ → 0` in `L^q`.
-  have hdiff : Tendsto (fun n => eLpNorm (M n - M₀) q μ) atTop (𝓝 0) := by
-    refine tendsto_eLpNorm_sub_of_ae_tendsto hq (.of_forall hM)
-      (memLp_const (C + C)) (C := 1) (.of_forall fun n => ?_) hlim
-    filter_upwards [ae_norm_sub_le_of_ae_tendsto hMC hlim n] with x hx
-    simpa using eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
+  have hdiff := tendsto_eLpNorm_sub_of_ae_norm_le hq hM hMC hlim
   -- Hölder's inequality.
   have hbound (n : ℕ) : eLpNorm (fun x => B (M n x - M₀ x) (v n x)) r μ ≤
       ‖B‖₊ * eLpNorm (M n - M₀) q μ * R :=

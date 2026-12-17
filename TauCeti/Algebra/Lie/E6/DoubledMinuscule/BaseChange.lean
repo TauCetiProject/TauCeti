@@ -362,7 +362,8 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap A).hom :=
 /-- The kernel of the carrier coordinate morphism is its transported defining ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap A).hom = (baseChangeDefiningIdeal A).toIdeal :=
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap A).hom) =
+      (baseChangeDefiningIdeal A).toIdeal :=
   CommHopfAlgCat.mkQuotient_ker _ _
 
 /-- The specialized doubled minuscule carrier as a finite-type commutative Hopf algebra. -/

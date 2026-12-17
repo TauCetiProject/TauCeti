@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Maps.Strict.Module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -318,6 +319,36 @@ theorem symm_toContinuousLinearEquivOfIsModuleTopology (e : M ≃ₗ[R] N) :
       e.symm.toContinuousLinearEquivOfIsModuleTopology := (rfl)
 
 end LinearEquiv
+
+namespace AlgEquiv
+
+variable {R A B : Type*} [CommSemiring R] [TopologicalSpace R]
+  [Semiring A] [Algebra R A] [TopologicalSpace A] [IsModuleTopology R A] [CompactSpace A]
+  [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul R B]
+  [T2Space B]
+
+/-- An algebra equivalence from a compact algebra with the module topology to a Hausdorff
+topological module is a continuous algebra equivalence. -/
+def toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) : A ≃A[R] B :=
+  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
+  ⟨e, he, he.continuous_symm_of_equiv_compact_to_t2⟩
+
+/-- The continuous equivalence has the original underlying algebra equivalence. -/
+@[simp]
+theorem toAlgEquiv_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    e.toContinuousAlgEquivOfIsModuleTopology.toAlgEquiv = e := (rfl)
+
+/-- The continuous equivalence has the same forward map as `e`. -/
+@[simp]
+theorem coe_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    ⇑e.toContinuousAlgEquivOfIsModuleTopology = e := (rfl)
+
+/-- The continuous equivalence has the same inverse map as `e`. -/
+@[simp]
+theorem coe_symm_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    ⇑e.toContinuousAlgEquivOfIsModuleTopology.symm = e.symm := (rfl)
+
+end AlgEquiv
 
 namespace LinearMap
 

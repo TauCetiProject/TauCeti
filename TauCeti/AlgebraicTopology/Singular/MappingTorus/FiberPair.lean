@@ -80,7 +80,6 @@ abbrev fiberPair : TopPair.{w} := TopPair.ofSubset (X := TopCat.of (MappingTorus
 def fiberPairIncl : TopCat.of F ⟶ (fiberPair φ).snd :=
   TopCat.ofHom ⟨fun x ↦ ⟨incl φ x, incl_mem_fiber φ x⟩, (incl φ).continuous.subtype_mk _⟩
 
-@[simp]
 lemma fiberPairIncl_apply (x : F) : (fiberPairIncl φ x).val = incl φ x := (rfl)
 
 /-- The fibre inclusion into the subspace, followed by its inclusion into the mapping torus, is
@@ -126,7 +125,6 @@ lemma cylinderPairMap_fst_apply (p : F × I) :
   rw [cylinderPairMap_fst]
   exact cylinderMap_apply φ p
 
-@[simp]
 lemma cylinderPairMap_snd_apply (p : (cylinderBoundaryPair (TopCat.of F)).snd) :
     (TopPair.Hom.snd (cylinderPairMap φ) p).val = mk φ (φ p.val.1) p.val.2 :=
   (TopPair.ofSubsetMap_snd_apply _ _ _).trans (cylinderMap_apply φ _)

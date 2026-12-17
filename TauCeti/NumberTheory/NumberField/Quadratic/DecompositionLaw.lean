@@ -52,9 +52,10 @@ the prime `2` included, write `√d ∈ 𝓞 K` for `NumberField.integralSqrt` a
 public section
 
 open NumberField Ideal Module
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar
   fundamentalDiscriminantChar_isQuadratic fundamentalDiscriminantChar_discr_eq_zero_iff_dvd
   fundamentalDiscriminantChar_discr_eq_one_iff fundamentalDiscriminantChar_discr_eq_neg_one_iff)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace QuadraticAlgebra
 
@@ -86,7 +87,8 @@ include hmax hPmax hP'max hprod heq hram in
 /-- **Inert primes from an explicit factorization.** `χ_D(p) = -1` exactly when `p 𝓞 K` is prime:
 then `p 𝓞 K` is the only prime above `p`, while over a root `r` lie the two primes `P r ≠ P' r`. -/
 private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1 ↔
+    fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1 ↔
       (span {(p : 𝓞 K)}).IsPrime := by
   have hzero := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p
   -- A prime of `𝓞 K` lies over `p` exactly when it contains `p`.
@@ -114,12 +116,12 @@ private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_fact
     -- unramified.
     intro hno
     have hmax' := hmax.mpr hno
-    have h0 : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p ≠
-        0 := fun h => by
+    have h0 : fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p ≠ 0 := fun h => by
       obtain ⟨r, hr⟩ := hram (hzero.mp h)
       exact hno r hr
-    have h1 : fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p ≠
-        1 := by
+    have h1 : fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p ≠ 1 := by
       intro h
       have hsub : primesOver (span {(p : ℤ)}) (𝓞 K) ⊆ {span {(p : 𝓞 K)}} := fun Q hQ =>
         (hmax'.eq_of_le hQ.1.ne_top
@@ -136,7 +138,7 @@ include hPmax hprod heq hram in
 /-- **Ramified primes from an explicit factorization.** `χ_D(p) = 0` exactly when
 `p 𝓞 K = (P r) ^ 2` for a root `r`. -/
 private theorem fundamentalDiscriminantChar_discr_eq_zero_iff_exists_sq :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 0 ↔
       ∃ r, root r ∧ P r ^ 2 = span {(p : 𝓞 K)} := by
   rw [fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p]
   refine ⟨fun h => ?_, fun ⟨r, hr, hsq⟩ => (heq r hr).mp ?_⟩
@@ -149,7 +151,7 @@ include hmax hPmax hP'max hprod heq hram in
 /-- **Split primes from an explicit factorization.** `χ_D(p) = 1` exactly when
 `p 𝓞 K = P r * P' r` with `P r ≠ P' r` for a root `r`. -/
 private theorem fundamentalDiscriminantChar_discr_eq_one_iff_exists_mul :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1 ↔
+    fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1 ↔
       ∃ r, root r ∧ P r ≠ P' r ∧ P r * P' r = span {(p : 𝓞 K)} := by
   have h0 := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p
   have h1 := (fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization hK hmax
@@ -205,7 +207,8 @@ private theorem isMaximal_span_natCast_integralSqrt_add {r : ℤ} (hr : (p : ℤ
 `p` exactly when `p 𝓞 ℚ(√d) = (p, √d - r) ^ 2` for some square root `r` of `d` modulo `p`. -/
 theorem fundamentalDiscriminantChar_discr_eq_zero_iff_of_mod_four_ne_one :
     fundamentalDiscriminantChar (NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0))
-        (isFundamentalDiscr_discr (finrank_eq_two (d : ℚ) 0)) p = 0 ↔
+        (@isFundamentalDiscr_discr (QuadraticAlgebra ℚ (d : ℚ) 0) _ _
+          ⟨finrank_eq_two (d : ℚ) 0⟩) p = 0 ↔
       ∃ r : ℤ, (p : ℤ) ∣ r ^ 2 - d ∧
         span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
           integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - r} ^ 2 =
@@ -221,7 +224,8 @@ prime `p` exactly when `p 𝓞 ℚ(√d)` is the product `(p, √d - r) (p, √d
 primes for some square root `r` of `d` modulo `p`. -/
 theorem fundamentalDiscriminantChar_discr_eq_one_iff_of_mod_four_ne_one :
     fundamentalDiscriminantChar (NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0))
-        (isFundamentalDiscr_discr (finrank_eq_two (d : ℚ) 0)) p = 1 ↔
+        (@isFundamentalDiscr_discr (QuadraticAlgebra ℚ (d : ℚ) 0) _ _
+          ⟨finrank_eq_two (d : ℚ) 0⟩) p = 1 ↔
       ∃ r : ℤ, (p : ℤ) ∣ r ^ 2 - d ∧
         span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
             integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - r} ≠
@@ -245,7 +249,8 @@ statement holds for every quadratic field
 (`TauCeti.Multiquadratic.fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime`). -/
 private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_of_mod_four_ne_one :
     fundamentalDiscriminantChar (NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0))
-        (isFundamentalDiscr_discr (finrank_eq_two (d : ℚ) 0)) p = -1 ↔
+        (@isFundamentalDiscr_discr (QuadraticAlgebra ℚ (d : ℚ) 0) _ _
+          ⟨finrank_eq_two (d : ℚ) 0⟩) p = -1 ↔
       (span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))}).IsPrime :=
   fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization
     (finrank_eq_two (d : ℚ) 0)
@@ -282,7 +287,8 @@ private theorem dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one
 `p`, where `η = (1 + √d)/2`. -/
 theorem fundamentalDiscriminantChar_discr_eq_zero_iff_of_mod_four_eq_one :
     fundamentalDiscriminantChar (NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0))
-        (isFundamentalDiscr_discr (finrank_eq_two (d : ℚ) 0)) p = 0 ↔
+        (@isFundamentalDiscr_discr (QuadraticAlgebra ℚ (d : ℚ) 0) _ _
+          ⟨finrank_eq_two (d : ℚ) 0⟩) p = 0 ↔
       ∃ r : ℤ, (p : ℤ) ∣ r ^ 2 - r - (d - 1) / 4 ∧
         span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
           halfGen minpoly_integralSqrt_omega hd4 - r} ^ 2 =
@@ -298,7 +304,8 @@ prime `p` exactly when `p 𝓞 ℚ(√d)` is the product `(p, η - r) (p, η - (
 primes for some root `r` of `X² - X - (d - 1)/4` modulo `p`, where `η = (1 + √d)/2`. -/
 theorem fundamentalDiscriminantChar_discr_eq_one_iff_of_mod_four_eq_one :
     fundamentalDiscriminantChar (NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0))
-        (isFundamentalDiscr_discr (finrank_eq_two (d : ℚ) 0)) p = 1 ↔
+        (@isFundamentalDiscr_discr (QuadraticAlgebra ℚ (d : ℚ) 0) _ _
+          ⟨finrank_eq_two (d : ℚ) 0⟩) p = 1 ↔
       ∃ r : ℤ, (p : ℤ) ∣ r ^ 2 - r - (d - 1) / 4 ∧
         span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
             halfGen minpoly_integralSqrt_omega hd4 - r} ≠
@@ -322,7 +329,8 @@ statement holds for every quadratic field
 (`TauCeti.Multiquadratic.fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime`). -/
 private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_of_mod_four_eq_one :
     fundamentalDiscriminantChar (NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0))
-        (isFundamentalDiscr_discr (finrank_eq_two (d : ℚ) 0)) p = -1 ↔
+        (@isFundamentalDiscr_discr (QuadraticAlgebra ℚ (d : ℚ) 0) _ _
+          ⟨finrank_eq_two (d : ℚ) 0⟩) p = -1 ↔
       (span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))}).IsPrime :=
   fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization
     (finrank_eq_two (d : ℚ) 0)
@@ -347,7 +355,8 @@ variable {K : Type*} [Field K] [NumberField K]
 and a prime `p`, the character `χ_D` takes the value `-1` at `p` iff `p 𝓞 K` is a prime ideal. -/
 theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime (hK : finrank ℚ K = 2) (p : ℕ)
     [Fact p.Prime] :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1 ↔
+    fundamentalDiscriminantChar (NumberField.discr K)
+      (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1 ↔
       (span {(p : 𝓞 K)}).IsPrime := by
   -- Transport to the model `ℚ(√d)` of `K`, which has the same `χ_D` and the same ideal `p 𝓞 K`.
   obtain ⟨θ, d, hmin, -, hsf⟩ := exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hK

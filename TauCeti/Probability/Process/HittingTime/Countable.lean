@@ -56,9 +56,9 @@ namespace MeasureTheory
 The empty set of hits has infimum infinity. -/
 theorem hittingAfter_eq_iInf {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
     (X : ι → Ω → E) (s : Set E) (a : ι) (ω : Ω) :
-    hittingAfter X s a ω = ⨅ t, ⨅ (_ : a ≤ t ∧ X t ω ∈ s), (t : WithTop ι) := by
+    Function.hittingAfter (X · ω) s a = ⨅ t, ⨅ (_ : a ≤ t ∧ X t ω ∈ s), (t : WithTop ι) := by
   classical
-  simp only [hittingAfter_def]
+  simp only [Function.hittingAfter_def]
   split_ifs with h
   · rw [WithTop.coe_sInf (s := {t | a ≤ t ∧ X t ω ∈ s}) ⟨h.choose, h.choose_spec⟩]
     simp only [mem_ofPred_eq]
@@ -79,7 +79,7 @@ theorem hittingAfter_eq_iInf_of_isOpen_of_isCofinal {ι Ω E κ : Type*}
     [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω} (hf : IsRightContinuous (fun t ↦ X t ω))
     {U : Set E} (hU : IsOpen U) {d : κ → ι} (hd : DenseRange d) (hcf : IsCofinal (range d))
     (a : ι) :
-    hittingAfter X U a ω =
+    Function.hittingAfter (X · ω) U a =
       ⨅ k, if a ≤ d k ∧ X (d k) ω ∈ U then (d k : WithTop ι) else ⊤ := by
   have : Nonempty ι := ⟨a⟩
   have : Nonempty κ := hd.nonempty
@@ -103,12 +103,12 @@ theorem hittingAfter_eq_iInf_of_isOpen_of_isCofinal {ι Ω E κ : Type*}
   apply le_antisymm
   · refine le_ciInf fun k ↦ ?_
     split_ifs with hk
-    · exact hittingAfter_le_of_mem hk.1 hk.2
+    · exact Function.hittingAfter_le_of_mem hk.1 hk.2
     · exact le_top
   · refine le_of_forall_gt fun b hb ↦ ?_
     have hex : ∃ t, a ≤ t ∧ X t ω ∈ U := by
       by_contra h
-      exact hb.ne_top (hittingAfter_eq_top_iff.mpr (by simpa using h))
+      exact hb.ne_top (Function.hittingAfter_eq_top_iff.mpr (by simpa using h))
     cases b with
     | top =>
       obtain ⟨t, hat, htU⟩ := hex
@@ -118,7 +118,7 @@ theorem hittingAfter_eq_iInf_of_isOpen_of_isCofinal {ι Ω E κ : Type*}
       · obtain ⟨k', hak', hUk', -⟩ := hpush hat htU htk
         exact (hle hak' hUk').trans_lt (WithTop.coe_lt_top _)
     | coe v =>
-      simp only [hittingAfter_def, hex, ↓reduceIte, WithTop.coe_lt_coe] at hb
+      simp only [Function.hittingAfter_def, hex, ↓reduceIte, WithTop.coe_lt_coe] at hb
       obtain ⟨t, ⟨hat, htU⟩, htv⟩ := exists_lt_of_csInf_lt (s := {t | a ≤ t ∧ X t ω ∈ U}) hex hb
       obtain ⟨k, hak, hUk, hkv⟩ := hpush hat htU htv
       exact (hle hak hUk).trans_lt (WithTop.coe_lt_coe.2 hkv)
@@ -132,7 +132,7 @@ theorem hittingAfter_eq_iInf_of_isOpen {ι Ω E κ : Type*} [ConditionallyComple
     [TopologicalSpace ι] [OrderTopology ι] [DenselyOrdered ι] [NoMaxOrder ι] [TopologicalSpace E]
     {X : ι → Ω → E} {ω : Ω} (hf : IsRightContinuous (fun t ↦ X t ω)) {U : Set E}
     (hU : IsOpen U) {d : κ → ι} (hd : DenseRange d) (a : ι) :
-    hittingAfter X U a ω =
+    Function.hittingAfter (X · ω) U a =
       ⨅ k, if a ≤ d k ∧ X (d k) ω ∈ U then (d k : WithTop ι) else ⊤ :=
   hf.hittingAfter_eq_iInf_of_isOpen_of_isCofinal hU hd (Dense.exists_ge hd) a
 
@@ -145,7 +145,8 @@ theorem Continuous.hittingAfter_eq_iInf_Ici_of_isOpen {ι Ω E κ : Type*}
     [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
     [TopologicalSpace E] {Y : ι → Ω → E} {ω : Ω} (hf : Continuous (Y · ω)) {U : Set E}
     (hU : IsOpen U) {a : ι} {d : κ → Ici a} (hd : DenseRange d) :
-    hittingAfter Y U a ω = ⨅ k, if Y (d k) ω ∈ U then ((d k : ι) : WithTop ι) else ⊤ := by
+    Function.hittingAfter (Y · ω) U a =
+      ⨅ k, if Y (d k) ω ∈ U then ((d k : ι) : WithTop ι) else ⊤ := by
   classical
   obtain ⟨k₀, _⟩ := hd.exists_mem_open isOpen_univ ⟨⟨a, le_rfl⟩, trivial⟩
   have : Nonempty κ := ⟨k₀⟩
@@ -153,16 +154,16 @@ theorem Continuous.hittingAfter_eq_iInf_Ici_of_isOpen {ι Ω E κ : Type*}
     ⟨(a : WithTop ι), by rintro _ ⟨k, rfl⟩; dsimp only; split_ifs <;>
       [exact WithTop.coe_le_coe.mpr (d k).property; exact le_top]⟩
   refine le_antisymm (le_ciInf fun k ↦ ?_) (le_of_forall_gt fun b hb ↦ ?_)
-  · split_ifs with hk <;> [exact hittingAfter_le_of_mem (d k).property hk; exact le_top]
+  · split_ifs with hk <;> [exact Function.hittingAfter_le_of_mem (d k).property hk; exact le_top]
   · cases b with
     | top =>
       obtain ⟨t, hta, htU⟩ : ∃ t ≥ a, Y t ω ∈ U := by
-        by_contra! hno; exact hb.ne_top (hittingAfter_eq_top_iff.mpr hno)
+        by_contra! hno; exact hb.ne_top (Function.hittingAfter_eq_top_iff.mpr hno)
       obtain ⟨k, hk : Y (d k) ω ∈ U⟩ :=
         hd.exists_mem_open (hU.preimage (hf.comp continuous_subtypeVal)) ⟨⟨t, hta⟩, htU⟩
       exact (ciInf_le hbdd k).trans_lt (by simp only [ite_eq_left hk, WithTop.coe_lt_top])
     | coe c =>
-      obtain ⟨t, ⟨hta, htc⟩, htU⟩ := hittingAfter_lt_iff.mp hb
+      obtain ⟨t, ⟨hta, htc⟩, htU⟩ := Function.hittingAfter_lt_iff.mp hb
       obtain ⟨k, hkc : (d k : ι) < c, hkU : Y (d k) ω ∈ U⟩ := hd.exists_mem_open
         ((isOpen_Iio.preimage continuous_subtypeVal).inter
           (hU.preimage (hf.comp continuous_subtypeVal))) ⟨⟨t, hta⟩, htc, htU⟩
@@ -175,7 +176,7 @@ theorem Continuous.hittingAfter_eq_iInf_of_isOpen {ι Ω E κ : Type*}
     [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
     [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω} (hf : Continuous (X · ω)) {U : Set E}
     (hU : IsOpen U) {d : κ → ι} (hd : DenseRange d) :
-    hittingAfter X U ⊥ ω = ⨅ k, if X (d k) ω ∈ U then (d k : WithTop ι) else ⊤ := by
+    Function.hittingAfter (X · ω) U ⊥ = ⨅ k, if X (d k) ω ∈ U then (d k : WithTop ι) else ⊤ := by
   let toIci (s : ι) : Ici (⊥ : ι) := ⟨s, bot_le⟩
   have hsurj : Function.Surjective toIci := fun t ↦ ⟨t.val, Subtype.ext rfl⟩
   exact hf.hittingAfter_eq_iInf_Ici_of_isOpen hU
@@ -189,14 +190,15 @@ variable {Ω : Type*} {X : ℝ≥0 → Ω → ℝ} {ω : Ω} {c : ℝ} {θ : ℕ
 levels also remain unhit throughout that interval. -/
 theorem eventually_lt_hittingAfter_Ici (hf : Continuous (fun t ↦ X t ω))
     (hθ : Tendsto θ atTop (𝓝 c)) {t : ℝ≥0}
-    (ht : (t : WithTop ℝ≥0) < hittingAfter X (Ici c) 0 ω) :
-    ∀ᶠ n in atTop, (t : WithTop ℝ≥0) < hittingAfter X (Ici (θ n)) 0 ω := by
+    (ht : (t : WithTop ℝ≥0) < Function.hittingAfter (X · ω) (Ici c) 0) :
+    ∀ᶠ n in atTop, (t : WithTop ℝ≥0) < Function.hittingAfter (X · ω) (Ici (θ n)) 0 := by
   obtain ⟨b, htb, hb⟩ := exists_between ht
   lift b to ℝ≥0 using hb.ne_top with b
   obtain ⟨u, hu, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (bot_le : 0 ≤ b))
     hf.continuousOn
   have huc : X u ω < c := lt_of_not_ge fun h ↦
-    (hb.trans_le (hittingAfter_le_of_mem (bot_le : 0 ≤ u) h)).not_ge (by exact_mod_cast hu.2)
+    (hb.trans_le (Function.hittingAfter_le_of_mem (bot_le : 0 ≤ u) h)).not_ge
+      (by exact_mod_cast hu.2)
   filter_upwards [hθ.eventually (eventually_gt_nhds huc)] with n hn
   rw [hittingAfter_eq_iInf]
   refine htb.trans_le (le_iInf fun v ↦ le_iInf fun hv ↦ ?_)
@@ -207,22 +209,22 @@ theorem eventually_lt_hittingAfter_Ici (hf : Continuous (fun t ↦ X t ω))
 monotonicity of the levels and no finiteness of the limiting hitting time are required. -/
 theorem tendsto_hittingAfter_Ici (hf : Continuous (fun t ↦ X t ω)) (hθc : ∀ n, θ n ≤ c)
     (hθ : Tendsto θ atTop (𝓝 c)) :
-    Tendsto (fun n ↦ hittingAfter X (Ici (θ n)) 0 ω) atTop
-      (𝓝 (hittingAfter X (Ici c) 0 ω)) := by
+    Tendsto (fun n ↦ Function.hittingAfter (X · ω) (Ici (θ n)) 0) atTop
+      (𝓝 (Function.hittingAfter (X · ω) (Ici c) 0)) := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · lift a to ℝ≥0 using ha.ne_top with t
     exact hf.eventually_lt_hittingAfter_Ici hθ ha
   · exact Eventually.of_forall fun n ↦ lt_of_le_of_lt
-      (hittingAfter_apply_anti X 0 ω (Ici_subset_Ici.2 (hθc n))) hb
+      (Function.hittingAfter_set_antitone (X · ω) 0 (Ici_subset_Ici.2 (hθc n))) hb
 
 /-- A closed upper-level hit is a supremum of strict lower-level hits, each computed using a
 dense family of sampling times. This is a countable formula when the family is countable. -/
 theorem hittingAfter_Ici_eq_iSup_iInf {κ : Type*} (hf : Continuous (fun t ↦ X t ω))
     {d : κ → ℝ≥0} (hd : DenseRange d) (hθc : ∀ n, θ n < c) (hθ : Tendsto θ atTop (𝓝 c)) :
-    hittingAfter X (Ici c) 0 ω =
+    Function.hittingAfter (X · ω) (Ici c) 0 =
       ⨆ n, ⨅ k, if θ n < X (d k) ω then (d k : WithTop ℝ≥0) else ⊤ := by
   classical
-  have hsample (a : ℝ) : hittingAfter X (Ioi a) 0 ω =
+  have hsample (a : ℝ) : Function.hittingAfter (X · ω) (Ioi a) 0 =
       ⨅ k, if a < X (d k) ω then (d k : WithTop ℝ≥0) else ⊤ := by
     simpa only [NNReal.bot_eq_zero, mem_Ioi] using
       hf.hittingAfter_eq_iInf_of_isOpen (U := Ioi a) isOpen_Ioi hd
@@ -230,9 +232,10 @@ theorem hittingAfter_Ici_eq_iSup_iInf {κ : Type*} (hf : Continuous (fun t ↦ X
   apply le_antisymm
   · refine le_of_tendsto (hf.tendsto_hittingAfter_Ici (fun n ↦ (hθc n).le) hθ) ?_
     exact Eventually.of_forall fun n ↦
-      (hittingAfter_apply_anti X 0 ω (Ioi_subset_Ici_self (a := θ n))).trans
-        (le_iSup (fun j ↦ hittingAfter X (Ioi (θ j)) 0 ω) n)
-  · exact iSup_le fun n ↦ hittingAfter_apply_anti X 0 ω (fun x hx ↦ (hθc n).trans_le hx)
+      (Function.hittingAfter_set_antitone (X · ω) 0 (Ioi_subset_Ici_self (a := θ n))).trans
+        (le_iSup (fun j ↦ Function.hittingAfter (X · ω) (Ioi (θ j)) 0) n)
+  · exact iSup_le fun n ↦
+      Function.hittingAfter_set_antitone (X · ω) 0 (fun x hx ↦ (hθc n).trans_le hx)
 
 end Continuous
 
@@ -245,11 +248,12 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpa
   [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] {X : ι → Ω → E}
 
 /-- For any open target `U` and starting time `a`, there is an ambient-measurable representative
-which agrees with the native hitting time `hittingAfter X U a` on every right-continuous path. -/
+which agrees with the native hitting time `Function.hittingAfter (X · ω) U a` on every
+right-continuous path. -/
 theorem exists_measurable_eq_hittingAfter_of_isOpen (hX : ∀ t, Measurable (X t))
     {U : Set E} (hU : IsOpen U) (a : ι) :
     ∃ τ : Ω → WithTop ι, Measurable τ ∧
-      ∀ ω, IsRightContinuous (fun t ↦ X t ω) → τ ω = hittingAfter X U a ω := by
+      ∀ ω, IsRightContinuous (fun t ↦ X t ω) → τ ω = Function.hittingAfter (X · ω) U a := by
   classical
   have : Nonempty ι := ⟨a⟩
   obtain ⟨d, hd, hcf⟩ := TopologicalSpace.exists_denseRange_isCofinal (ι := ι)
@@ -265,9 +269,9 @@ theorem exists_measurable_eq_hittingAfter_of_isOpen (hX : ∀ t, Measurable (X t
 ambient-measurable. -/
 theorem measurable_hittingAfter_of_isOpen_of_isRightContinuous (hX : ∀ t, Measurable (X t))
     (hrc : ∀ ω, IsRightContinuous (fun t ↦ X t ω)) {U : Set E} (hU : IsOpen U) (a : ι) :
-    Measurable (hittingAfter X U a) := by
+    Measurable (fun ω ↦ Function.hittingAfter (X · ω) U a) := by
   obtain ⟨τ, hτ, heq⟩ := exists_measurable_eq_hittingAfter_of_isOpen hX hU a
-  have h : τ = hittingAfter X U a := funext fun ω ↦ heq ω (hrc ω)
+  have h : τ = fun ω ↦ Function.hittingAfter (X · ω) U a := funext fun ω ↦ heq ω (hrc ω)
   rwa [h] at hτ
 
 /-- Open-set hits of a process with almost everywhere measurable evaluations and almost-surely
@@ -275,7 +279,7 @@ right-continuous paths are almost-everywhere measurable, even on an incomplete a
 theorem aemeasurable_hittingAfter_of_isOpen_of_isRightContinuous {P : Measure Ω}
     (hX : ∀ t, AEMeasurable (X t) P) (hrc : ∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ X t ω))
     {U : Set E} (hU : IsOpen U) (a : ι) :
-    AEMeasurable (hittingAfter X U a) P := by
+    AEMeasurable (fun ω ↦ Function.hittingAfter (X · ω) U a) P := by
   classical
   have : Nonempty ι := ⟨a⟩
   obtain ⟨d, hd, hcf⟩ := TopologicalSpace.exists_denseRange_isCofinal (ι := ι)
@@ -297,7 +301,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {X : ℝ≥0 → Ω → ℝ}
 native hitting time on every continuous path. No measure or filtration is needed. -/
 theorem exists_measurable_eq_hittingAfter_Ici (hX : ∀ t, Measurable (X t)) (c : ℝ) :
     ∃ τ : Ω → WithTop ℝ≥0, Measurable τ ∧
-      ∀ ω, Continuous (fun t ↦ X t ω) → τ ω = hittingAfter X (Ici c) 0 ω := by
+      ∀ ω, Continuous (fun t ↦ X t ω) → τ ω = Function.hittingAfter (X · ω) (Ici c) 0 := by
   classical
   let d : ℕ → ℝ≥0 := TopologicalSpace.denseSeq ℝ≥0
   let θ : ℕ → ℝ := fun n ↦ c - 1 / (n + 1)
@@ -315,9 +319,9 @@ theorem exists_measurable_eq_hittingAfter_Ici (hX : ∀ t, Measurable (X t)) (c 
 ambient-measurable. -/
 theorem measurable_hittingAfter_Ici (hX : ∀ t, Measurable (X t))
     (hc : ∀ ω, Continuous (fun t ↦ X t ω)) (c : ℝ) :
-    Measurable (hittingAfter X (Ici c) 0) := by
+    Measurable (fun ω ↦ Function.hittingAfter (X · ω) (Ici c) 0) := by
   obtain ⟨τ, hτ, heq⟩ := exists_measurable_eq_hittingAfter_Ici hX c
-  have h : τ = hittingAfter X (Ici c) 0 := funext fun ω ↦ heq ω (hc ω)
+  have h : τ = fun ω ↦ Function.hittingAfter (X · ω) (Ici c) 0 := funext fun ω ↦ heq ω (hc ω)
   rwa [h] at hτ
 
 /-- Closed level hits of a process with measurable evaluations and almost-surely continuous
@@ -325,7 +329,7 @@ paths are almost-everywhere measurable, even on an incomplete ambient space. Thi
 assert the raw-filtration stopping-time property. -/
 theorem aemeasurable_hittingAfter_Ici {P : Measure Ω} (hX : ∀ t, Measurable (X t))
     (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω)) (c : ℝ) :
-    AEMeasurable (hittingAfter X (Ici c) 0) P := by
+    AEMeasurable (fun ω ↦ Function.hittingAfter (X · ω) (Ici c) 0) P := by
   obtain ⟨τ, hτ, heq⟩ := exists_measurable_eq_hittingAfter_Ici hX c
   exact hτ.aemeasurable.congr (hc.mono fun ω hω ↦ heq ω hω)
 
@@ -344,11 +348,11 @@ variable {Ω ι E : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
 evaluations is measurable on the ambient measurable space. -/
 theorem measurable_hittingAfter_of_isOpen (hY : ∀ t, Measurable (Y t))
     (hc : ∀ ω, Continuous (Y · ω)) (hU : IsOpen U) (a : ι) :
-    Measurable (hittingAfter Y U a) := by
+    Measurable (fun ω ↦ Function.hittingAfter (Y · ω) U a) := by
   classical
   have : Nonempty (Ici a) := ⟨⟨a, le_rfl⟩⟩
   let d : ℕ → Ici a := TopologicalSpace.denseSeq (Ici a)
-  have heq : hittingAfter Y U a =
+  have heq : (fun ω ↦ Function.hittingAfter (Y · ω) U a) =
       fun ω ↦ ⨅ k, if Y (d k) ω ∈ U then ((d k : ι) : WithTop ι) else ⊤ :=
     funext fun ω ↦ (hc ω).hittingAfter_eq_iInf_Ici_of_isOpen hU
       (TopologicalSpace.denseRange_denseSeq (Ici a))
@@ -359,7 +363,7 @@ theorem measurable_hittingAfter_of_isOpen (hY : ∀ t, Measurable (Y t))
 everywhere measurable evaluations is almost everywhere measurable. -/
 theorem aemeasurable_hittingAfter_of_isOpen (hY : ∀ t, AEMeasurable (Y t) P)
     (hc : ∀ᵐ ω ∂P, Continuous (Y · ω)) (hU : IsOpen U) (a : ι) :
-    AEMeasurable (hittingAfter Y U a) P := by
+    AEMeasurable (fun ω ↦ Function.hittingAfter (Y · ω) U a) P := by
   classical
   have : Nonempty (Ici a) := ⟨⟨a, le_rfl⟩⟩
   let d : ℕ → Ici a := TopologicalSpace.denseSeq (Ici a)

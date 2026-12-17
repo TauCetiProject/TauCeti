@@ -325,6 +325,16 @@ theorem wedgeWith_cast_right (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : Smo
   subst h
   simp only [LinearEquiv.cast_apply, cast_eq]
 
+/-- The paired wedge commutes with transport of its left factor across an equality of
+degrees. -/
+theorem wedgeWith_cast_left (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {n m : ℕ} (h : n = m)
+    (φ : SmoothForm I M F₁ n) (ψ : SmoothForm I M F₂ l) :
+    wedgeWith μ (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₁ q) h φ) ψ =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₃ q) (congrArg (· + l) h)
+        (wedgeWith μ φ ψ) := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
 end SmoothForm
 
 end TauCeti

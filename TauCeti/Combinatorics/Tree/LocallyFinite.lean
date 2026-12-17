@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card.Arithmetic
+public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.MeasureTheory.MeasurableSpace.Instances
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
@@ -49,6 +51,12 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.LocallyFiniteTree.vertexCount_eq_tsum_generationSize`: the number of vertices is the
   sum of the generation sizes.
 * The space of locally finite plane trees is Polish (Abraham–Delmas, Lemma 2.1).
+* `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_val`: convergence along an arbitrary filter is
+  coordinatewise eventual agreement of the degree functions.
+* `TauCeti.measurable_prune`: for the σ-algebras induced by the product σ-algebra on
+  `List ℕ → ℕ`, pruning is measurable, since whether `u` is an address of `d` depends only on the
+  values of `d` at the strict prefixes of `u` (`TauCeti.measurableSet_setOf_isAddress`); the
+  number of children of the root is measurable (`TauCeti.LocallyFiniteTree.measurable_rootDegree`).
 
 ## References
 
@@ -58,6 +66,8 @@ vertices that are actually reached, is a random locally finite tree.
   condensation*, Probab. Surveys 9 (2012), 103–252.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571.
+* I. Kortchemski, *random-trees-lean* v1.0.1, `BGW/LocallyFinite/Topology.lean`, for the reduction
+  of convergence in the subtype topology to coordinatewise convergence.
 -/
 
 public section
@@ -180,6 +190,28 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
 @[simp] theorem prune_eq_self (T : LocallyFiniteTree) : prune T.val = T :=
   Subtype.ext T.property.val_prune
 
+/-- Being an address of `d` is a measurable condition on `d`: it constrains only the values of `d`
+at the strict prefixes of the address. -/
+theorem measurableSet_setOf_isAddress (u : List ℕ) :
+    MeasurableSet {d : List ℕ → ℕ | IsAddress d u} := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u j ih =>
+    simp only [isAddress_append_singleton]
+    exact ih.inter (measurableSet_setOfPred.2
+      ((measurable_from_top (f := fun k : ℕ ↦ 1 ≤ j ∧ j ≤ k)).comp (measurable_pi_apply u)))
+
+/-- Pruning a degree function to the tree of its addresses is measurable. -/
+@[fun_prop]
+theorem measurable_prune : Measurable prune := by
+  have hval : (fun d ↦ (prune d).val) = fun d u ↦ if IsAddress d u then d u else 0 :=
+    funext fun d ↦ funext (val_prune_apply d)
+  have h : Measurable fun d ↦ (prune d).val := by
+    rw [hval]
+    exact measurable_pi_iff.2 fun u ↦
+      (measurable_pi_apply u).ite (measurableSet_setOf_isAddress u) measurable_const
+  exact h.subtype_mk
+
 /-- The set of canonical degree functions is closed for the topology of pointwise convergence:
 each condition `d (u ++ [j]) = 0` for `j ∉ [1, d u]` involves two coordinates only. -/
 theorem isClosed_setOf_isCanonical : IsClosed {d : List ℕ → ℕ | IsCanonical d} := by
@@ -194,6 +226,15 @@ namespace LocallyFiniteTree
 subset of the countable product `List ℕ → ℕ` of discrete spaces. -/
 instance polishSpace : PolishSpace LocallyFiniteTree :=
   isClosed_setOf_isCanonical.polishSpace
+
+open Filter in
+open scoped Topology in
+/-- Convergence for the local topology is coordinatewise eventual agreement of the degree
+functions. -/
+theorem tendsto_nhds_iff_val {ι : Type*} {l : Filter ι} {T : ι → LocallyFiniteTree}
+    {S : LocallyFiniteTree} :
+    Tendsto T l (𝓝 S) ↔ ∀ u, ∀ᶠ i in l, (T i).val u = S.val u := by
+  simp only [tendsto_subtype_rng, tendsto_pi_nhds, nhds_discrete, tendsto_pure]
 
 variable (T : LocallyFiniteTree)
 
@@ -243,6 +284,13 @@ theorem generationSize_eq_ncard (n : ℕ) :
 /-- The degree of the root is the value of the degree function at `[]`. -/
 theorem rootDegree_eq : T.rootDegree = T.val [] := by
   rw [rootDegree]
+
+/-- The number of children of the root is a measurable function of the tree. -/
+@[fun_prop]
+theorem measurable_rootDegree : Measurable rootDegree := by
+  have h : rootDegree = fun T : LocallyFiniteTree ↦ T.val [] := funext fun T ↦ T.rootDegree_eq
+  rw [h]
+  exact (measurable_pi_apply []).comp measurable_subtypeVal
 
 /-- The degree function of the subtree at `[j]` is that of the tree on the words beginning with
 `j`. -/

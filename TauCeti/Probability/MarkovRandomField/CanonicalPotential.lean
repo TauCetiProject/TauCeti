@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Logic.Function.DependsOn
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Finset.Piecewise
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Finset.Basic
@@ -34,7 +35,9 @@ and to `a` off `B`. The **canonical potential** of `π` relative to `a` is the M
   properties is the canonical potential.
 
 The three properties are also stated separately: `TauCeti.sum_canonicalPotential`,
-`TauCeti.dependsOn_canonicalPotential` and `TauCeti.canonicalPotential_eq_zero`.
+`TauCeti.dependsOn_canonicalPotential` and `TauCeti.canonicalPotential_eq_zero`. The potentials
+of singletons and pairs are explicit differences of `log π` (`TauCeti.canonicalPotential_singleton`,
+`TauCeti.canonicalPotential_pair`).
 
 ## References
 
@@ -42,10 +45,12 @@ The three properties are also stated separately: `TauCeti.sum_canonicalPotential
   2019, Theorems 3.2 and 3.3, p. 56.
 * J. Besag, *Spatial interaction and the statistical analysis of lattice systems*, J. Roy.
   Statist. Soc. Ser. B 36 (1974), (3.3), p. 197.
-* The definition, the Möbius identity and the locality of the canonical potential are adapted
-  from the lean-MSSS project (`https://github.com/bjbraams/lean-MSSS`, file
+* The definition, the Möbius identity, the locality, and the singleton and pair formulas of the
+  canonical potential are adapted from the lean-MSSS project
+  (`https://github.com/bjbraams/lean-MSSS`, file
   `MSSS/Lattice/MarkovField.lean`, `canonicalPotential`, `sum_canonicalPotential`,
-  `canonicalPotential_congr`), with real densities replaced by `ℝ≥0`-valued ones.
+  `canonicalPotential_congr`, `canonicalPotential_singleton`, `canonicalPotential_pair`), with real
+  densities replaced by `ℝ≥0`-valued ones.
 -/
 
 public section
@@ -102,6 +107,32 @@ theorem canonicalPotential_eq_sum_log_sub_log (π : (∀ i, E i) → ℝ≥0) (a
 theorem canonicalPotential_empty (π : (∀ i, E i) → ℝ≥0) (a x : ∀ i, E i) :
     canonicalPotential π a ∅ x = Real.log (π a) := by
   simp [canonicalPotential_def]
+
+/-- The canonical potential of a singleton `{i}` is the change of `log π` when the reference
+configuration is updated at `i` to `x i`. -/
+theorem canonicalPotential_singleton (π : (∀ i, E i) → ℝ≥0) (a x : ∀ i, E i) (i : S) :
+    canonicalPotential π a {i} x =
+      Real.log (π (Function.update a i (x i))) - Real.log (π a) := by
+  simp [canonicalPotential_eq_sum_log_sub_log π a (mem_singleton_self i)]
+
+/-- The canonical potential of a pair `{i, j}` is the mixed second difference of `log π` at the
+reference configuration: the change at `i` after updating `j`, minus the change at `i` alone. -/
+theorem canonicalPotential_pair (π : (∀ i, E i) → ℝ≥0) (a x : ∀ i, E i) {i j : S}
+    (hij : i ≠ j) :
+    canonicalPotential π a {i, j} x =
+      (Real.log (π (Function.update (Function.update a j (x j)) i (x i))) -
+        Real.log (π (Function.update a j (x j)))) - canonicalPotential π a {i} x := by
+  have he : ({i, j} : Finset S).erase i = insert j ∅ := by
+    rw [erase_insert_eq_erase, erase_eq_of_notMem (by simpa using hij), insert_empty_eq]
+  rw [canonicalPotential_eq_sum_log_sub_log π a (mem_insert_self i {j}), he,
+    sum_powerset_insert (notMem_empty j), canonicalPotential_singleton]
+  have hu : Function.update (Function.update a j (x j)) i (a i) = Function.update a j (x j) :=
+    Function.update_eq_self_iff.2 (Function.update_of_ne hij _ _).symm
+  simp only [powerset_empty, sum_singleton, insert_empty_eq]
+  rw [piecewise_insert, piecewise_empty]
+  simp only [card_singleton, card_empty, tsub_zero, pow_one, Function.update_eq_self, neg_mul,
+    one_mul, neg_sub, tsub_self, pow_zero, hu]
+  ring
 
 /-- The canonical potential `V_A` depends only on the coordinates in `A`. -/
 theorem dependsOn_canonicalPotential (π : (∀ i, E i) → ℝ≥0) (a : ∀ i, E i) (A : Finset S) :

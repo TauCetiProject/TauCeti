@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.LaplaceTransform.Landau
 import all TauCeti.NumberTheory.LSeries.Landau.Basic -- for unfolding HasAnalyticExtensionAt
-import TauCeti.NumberTheory.LSeries.SummatoryMellin
+import TauCeti.NumberTheory.LSeries.Summatory.Mellin
 
 /-!
 # Agreement of the Dirichlet-series and Laplace-transform forms of Landau's theorem

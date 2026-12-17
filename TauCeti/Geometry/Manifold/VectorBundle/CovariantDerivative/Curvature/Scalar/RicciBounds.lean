@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 import TauCeti.Analysis.InnerProductSpace.Trace.Positive
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
-# Scalar bounds from nonnegative Ricci curvature
+# Scalar and Ricci curvature bounds
 
+The squared scalar curvature is bounded by the dimension times the squared Ricci norm.
 The trace of the Ricci tensor bounds its quadratic form when Ricci curvature is nonnegative.
 
 ## References
@@ -25,6 +27,36 @@ open Bundle
 open scoped ContDiff Manifold RealInnerProductSpace
 
 noncomputable section
+
+namespace CovariantDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (TangentSpace I : M → Type _)]
+  (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+  [ContMDiffCovariantDerivative cov ∞]
+
+/-- The squared scalar curvature is bounded by the dimension times the sum of the squared
+Ricci coefficients in an orthonormal basis. -/
+theorem scalarCurvature_sq_le_finrank_mul_sum_ricciTensor_sq {ι : Type*} [Fintype ι] (x : M)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    cov.scalarCurvature x ^ 2 ≤ (Module.finrank ℝ E : ℝ) *
+      ∑ i, ∑ j, cov.ricciTensor x (b i) (b j) ^ 2 := by
+  simpa only [cov.scalarCurvature_apply, TauCeti.finrank_tangentSpace] using
+    LinearMap.BilinMap.metricTrace_sq_le_finrank_mul_sum_sq (cov.ricciTensor x) b
+
+/-- Twice the sum of the squared Ricci coefficients bounds the scalar reaction
+`(2 / n) * R²`, with the usual division convention in dimension zero. -/
+theorem two_div_finrank_mul_scalarCurvature_sq_le {ι : Type*} [Fintype ι] (x : M)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    (2 / Module.finrank ℝ E) * cov.scalarCurvature x ^ 2 ≤
+      2 * ∑ i, ∑ j, cov.ricciTensor x (b i) (b j) ^ 2 := by
+  simpa only [cov.scalarCurvature_apply, TauCeti.finrank_tangentSpace] using
+    LinearMap.BilinMap.two_div_finrank_mul_metricTrace_sq_le (cov.ricciTensor x) b
+
+end CovariantDerivative
 
 namespace Bundle.ContMDiffRiemannianMetric
 

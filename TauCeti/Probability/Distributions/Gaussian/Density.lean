@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.WithDensity
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 
@@ -247,6 +247,15 @@ theorem toReal_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix �
 theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     Measurable (multivariateGaussianPDFReal m S) :=
   (continuous_multivariateGaussianPDFReal m S).measurable
+
+/-- The density expression at the covariance `v • S` is jointly measurable in the scale `v` and
+the point, over all real `v`; it is a Gaussian density only for those `v` with `(v • S).PosDef`. -/
+theorem _root_.EuclideanSpace.measurable_multivariateGaussianPDFReal_smul (m : EuclideanSpace ℝ ι)
+    (S : Matrix ι ι ℝ) :
+    Measurable fun p : ℝ × EuclideanSpace ℝ ι ↦ multivariateGaussianPDFReal m (p.1 • S) p.2 := by
+  simp_rw [multivariateGaussianPDFReal_smul]
+  have hlin := S⁻¹.toEuclideanLin.continuous_of_finiteDimensional
+  fun_prop
 
 /-- The `ℝ≥0∞`-valued density is measurable. -/
 @[fun_prop]
@@ -607,15 +616,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Euclidea
 /-- A random vector with a nondegenerate multivariate Gaussian law has a density. -/
 theorem hasPDF_of_hasLaw_multivariateGaussian (hS : S.PosDef)
     (hX : HasLaw X (multivariateGaussian m S) P) : HasPDF X P :=
-  Probability.hasPDF_of_hasLaw_withDensity (measurable_multivariateGaussianPDF m S).aemeasurable
-    (by rwa [← multivariateGaussian_eq_withDensity hS])
+  HasLaw.hasPDF (by rwa [← multivariateGaussian_eq_withDensity hS])
+    (measurable_multivariateGaussianPDF m S).aemeasurable
 
 /-- The density of a nondegenerate multivariate Gaussian law is `multivariateGaussianPDF`. -/
 theorem pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian (hS : S.PosDef)
     (hX : HasLaw X (multivariateGaussian m S) P) :
     pdf X P =ᵐ[volume] multivariateGaussianPDF m S :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_multivariateGaussianPDF m S).aemeasurable
-    (by rwa [← multivariateGaussian_eq_withDensity hS])
+  HasLaw.pdf_eq (by rwa [← multivariateGaussian_eq_withDensity hS])
+    (measurable_multivariateGaussianPDF m S).aemeasurable
 
 /-- **The Radon–Nikodym derivative of a nondegenerate multivariate Gaussian law.** -/
 theorem rnDeriv_multivariateGaussian (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :

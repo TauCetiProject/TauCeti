@@ -53,6 +53,8 @@ Hausdorff measures, so this map compares the boundary areas of nested convex set
 
 * `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
   nonexpansive.
+* `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
+  point of `K` to `x` if and only if it satisfies the variational inequality.
 * `Convex.exists_lipschitzWith_one_forall_inner_le_zero`: a nonempty complete convex set has a
   `1`-Lipschitz nearest-point map.
 * `TauCeti.cauchySeq_of_antitone_convex_norm_sub_le`: metric projections onto a decreasing sequence
@@ -94,6 +96,19 @@ theorem norm_sub_le_norm_sub_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p,
     rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
     linarith
   nlinarith [real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+
+/-- **Nearest points of a convex set by the variational inequality.** For a convex set `K` in a
+real inner product space and `v ∈ K`, `v` is a nearest point of `K` to `x` if and only if
+`⟪x - v, w - v⟫ ≤ 0` for every `w ∈ K`. Neither completeness nor closedness is needed. -/
+theorem _root_.Convex.isMinOn_norm_sub_iff_real_inner_le_zero {K : Set E} (hK : Convex ℝ K)
+    {x v : E} (hv : v ∈ K) :
+    IsMinOn (fun c ↦ ‖x - c‖) K v ↔ ∀ w ∈ K, ⟪x - v, w - v⟫ ≤ 0 := by
+  have : Nonempty K := ⟨⟨v, hv⟩⟩
+  have hbdd : BddBelow (Set.range fun w : K ↦ ‖x - w‖) :=
+    ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩
+  rw [← norm_eq_iInf_iff_real_inner_le_zero hK hv, isMinOn_iff]
+  exact ⟨fun h ↦ le_antisymm (le_ciInf fun w ↦ h w w.property) (ciInf_le hbdd ⟨v, hv⟩),
+    fun h w hw ↦ h ▸ ciInf_le hbdd ⟨w, hw⟩⟩
 
 /-- **The nearest-point map of a convex set is `1`-Lipschitz.** A nonempty complete convex set
 `K` in a real inner product space admits a `1`-Lipschitz map `P` sending each point `x` to a point

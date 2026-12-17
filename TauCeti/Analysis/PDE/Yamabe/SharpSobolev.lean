@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.Yamabe.SphereConstant
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.PDE.Yamabe.Bubble.Cutoff
 import TauCeti.Analysis.PDE.Yamabe.Bubble.Homogeneous

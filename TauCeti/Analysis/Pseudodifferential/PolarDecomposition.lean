@@ -299,21 +299,12 @@ a strictly positive operator at every nonzero frequency. -/
 theorem isElliptic_lineMap_normalize {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     (AffineMap.lineMap a (a.normalize ha) s).IsElliptic := by
   refine isElliptic_iff.mpr fun x ξ hξ ↦ ?_
-  set U := (a.coefficient (x, ξ)).polarFactor
-  set P := (a.coefficient (x, ξ)).modulus
-  -- The positive factor `(1 - s) |a| + s ‖ξ‖ ^ m` is strictly positive.
-  have hQ : _root_.IsStrictlyPositive ((1 - s) • P + (s * ‖ξ‖ ^ m) • (1 : V →L[ℂ] V)) := by
-    simpa [AffineMap.lineMap_apply_module, coefficient_normRpow_of_ne_zero _ _ _ hξ,
-      ← ContinuousLinearMap.one_def, smul_smul, P] using
-      isStrictlyPositive_iff.mp
-        (ha.isStrictlyPositive_modulus.lineMap (isStrictlyPositive_normRpow X V m) hs) x ξ hξ
-  have hdecomp : (AffineMap.lineMap a (a.normalize ha) s).coefficient (x, ξ) =
-      U ∘L ((1 - s) • P + (s * ‖ξ‖ ^ m) • (1 : V →L[ℂ] V)) := by
-    ext v
-    simp [AffineMap.lineMap_apply_module, U, P, smul_smul]
-  rw [hdecomp]
-  exact (isElliptic_iff.mp (a.isElliptic_polarFactor ha) x ξ hξ).comp
-    (ContinuousLinearMap.isInvertible_iff_isUnit.mpr hQ.isUnit)
+  convert (isElliptic_iff.mp ha x ξ hξ).isInvertible_smul_add_smul_polarFactor
+    (Real.rpow_pos_of_pos (norm_pos_iff.mpr hξ) m) hs using 1
+  ext v
+  simp only [AffineMap.lineMap_apply_module, coefficient_add, coefficient_smul, Pi.add_apply,
+    Pi.smul_apply, coefficient_normalize, add_apply, smul_apply, smul_smul, ← Complex.coe_smul]
+  simp
 
 /-- The normalization of an elliptic symbol is elliptic. -/
 theorem isElliptic_normalize : (a.normalize ha).IsElliptic := by
