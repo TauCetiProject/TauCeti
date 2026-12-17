@@ -375,10 +375,8 @@ theorem finrank_planeMarkingOrthogonalLattice (r : ℕ) :
 theorem isEven_planeMarkingOrthogonalLattice (r : ℕ) :
     (planeMarkingOrthogonalLattice r).IsEven := by
   rw [planeMarkingOrthogonalLattice_def, isEven_restrict_iff]
-  intro ⟨x, hx⟩
-  have ha : 3 * planeMarkingHCoeff r x + ∑ i, planeMarkingECoeff r x i = 0 :=
-    (mem_planeMarkingOrthogonalSubmodule_iff_coords r x).mp hx
-  change Even ((planeMarkingLattice r).integralNorm x)
+  intro x
+  have ha := (mem_planeMarkingOrthogonalSubmodule_iff_coords r x.val).mp x.property
   rw [integralNorm_planeMarkingLattice, Int.even_sub,
     Int.even_pow' (by decide : 2 ≠ 0), Int.even_sum_sq_iff, Int.even_iff, Int.even_iff]
   omega
@@ -402,8 +400,9 @@ theorem isPosDef_neg_planeMarkingOrthogonalLattice {r : ℕ} (hr : r ≤ 8) :
   let L := planeMarkingLattice r
   have hsig : L.sigPos = 1 := congrArg Prod.fst (signature_planeMarkingLattice r)
   have ha : 0 < L.norm (planeMarkingAnticanonical r : ℚ × (Fin r → ℚ)) := by
+    have hdegree : 0 < 9 - (r : ℤ) := by omega
     rw [← L.integralNorm_cast, integralNorm_planeMarkingAnticanonical]
-    exact_mod_cast (show (0 : ℤ) < 9 - (r : ℤ) by omega)
+    exact_mod_cast hdegree
   have hpair : L.form (planeMarkingAnticanonical r) x.val = 0 := by
     rw [← L.integralForm_cast]
     exact_mod_cast (mem_planeMarkingOrthogonalSubmodule_iff r x.val).mp x.property
