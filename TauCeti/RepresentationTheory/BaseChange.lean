@@ -618,6 +618,21 @@ theorem baseChange_bijective_of_comp_eq_smul
     Function.Bijective (f.baseChange A) :=
   LinearMap.baseChange_bijective_of_comp_eq_smul (LinearMap.ext hgf) (LinearMap.ext hfg) A hr hs
 
+/-- **Base change of a surjective intertwining map is surjective**: if `ψ` is
+surjective, then `A ⊗ ψ` is surjective. This is `LinearMap.lTensor_surjective`
+read on the base-changed intertwining map itself. -/
+theorem baseChange_surjective {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module R V₂]
+    [AddCommMonoid V₃] [Module R V₃]
+    {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
+    {ψ : IntertwiningMap ρ₂ ρ₃}
+    (hψ : Function.Surjective ψ)
+    (A : Type*) [CommSemiring A] [Algebra R A] :
+    Function.Surjective (ψ.baseChange A) := by
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  rw [← coe_equivLinearMapAsModule, coe_equivLinearMapAsModule_baseChange]
+  exact LinearMap.lTensor_surjective A hψ'
+
 end Representation.IntertwiningMap
 
 namespace Representation.Equiv
@@ -718,21 +733,6 @@ theorem baseChange_exact_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [
   rw [← coe_equivLinearMapAsModule, ← coe_equivLinearMapAsModule,
     coe_equivLinearMapAsModule_baseChange, coe_equivLinearMapAsModule_baseChange]
   exact lTensor_exact A hφψ' hψ'
-
-/-- **Base change of a surjective intertwining map is surjective**: if `ψ` is
-surjective, then `A ⊗ ψ` is surjective. This is `LinearMap.lTensor_surjective`
-read on the base-changed intertwining map itself. -/
-theorem baseChange_surjective {V₂ V₃ : Type*} [AddCommGroup V₂] [Module R V₂]
-    [AddCommGroup V₃] [Module R V₃]
-    {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
-    {ψ : IntertwiningMap ρ₂ ρ₃}
-    (hψ : Function.Surjective ψ)
-    (A : Type*) [CommSemiring A] [Algebra R A] :
-    Function.Surjective (ψ.baseChange A) := by
-  have hψ' : Function.Surjective ψ.toLinearMap := by
-    rwa [Representation.IntertwiningMap.coe_toLinearMap]
-  rw [← coe_equivLinearMapAsModule, coe_equivLinearMapAsModule_baseChange]
-  exact LinearMap.lTensor_surjective A hψ'
 
 end Representation.IntertwiningMap
 
@@ -1089,10 +1089,10 @@ section BaseChangeTprod
 
 open TensorProduct
 
-universe u v
+universe u v w
 
-variable {k : Type u} (k' : Type u) [CommSemiring k] [CommSemiring k'] [Algebra k k']
-  {G : Type v} [Monoid G]
+variable {k : Type u} (k' : Type v) [CommSemiring k] [CommSemiring k'] [Algebra k k']
+  {G : Type w} [Monoid G]
 
 /-- **Base change of a tensor product of representations**: extending the scalars of a
 tensor product of representations gives the tensor product of the extensions. This is
