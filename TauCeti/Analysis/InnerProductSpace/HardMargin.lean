@@ -6,8 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.Convex.Hull
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Statistics.Learning.SupportVectorMachine.HardMargin
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.Optimization.NonlinearProgramming.ConstraintQualification
@@ -25,12 +24,10 @@ theorem, stated here with its converse and for arbitrary real labels.
 
 ## Main definitions
 
-* `TauCeti.hardFeasible x y`: the feasible set of the hard-margin problem.
-* `TauCeti.IsHardMarginSolution x y p`: `p` is feasible and of least weight norm among the
-  feasible pairs.
-* `TauCeti.classDistance x y`: the distance between the convex hulls of the points labelled `1`
-  and `-1`; it is `0` when a class is absent.
-* `TauCeti.marginSet x y p`: the indices `i` with `y i * (⟪w, x i⟫ + b) = 1`.
+The feasible set `TauCeti.hardFeasible x y`, the solutions `TauCeti.IsHardMarginSolution x y p`
+and the margin `TauCeti.marginSet x y p` are defined in
+`TauCeti.Statistics.Learning.SupportVectorMachine.HardMargin`.
+
 * `TauCeti.IsMarginMultiplier x y p α`: `α` is nonnegative, vanishes off the margin of `p`,
   satisfies `∑ i, α i * y i = 0` and expands `w` as `∑ i, (α i * y i) • x i`.
 
@@ -62,43 +59,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
 
-/-- The feasible set of the hard-margin problem: the pairs `(w, b)` with
-`1 ≤ y i * (⟪w, x i⟫ + b)` for every `i`. -/
-def hardFeasible (x : ι → E) (y : ι → ℝ) : Set (E × ℝ) :=
-  {p | ∀ i, 1 ≤ y i * (inner ℝ p.1 (x i) + p.2)}
-
-/-- Membership in the feasible set of the hard-margin problem. -/
-@[simp]
-theorem mem_hardFeasible {x : ι → E} {y : ι → ℝ} {p : E × ℝ} :
-    p ∈ hardFeasible x y ↔ ∀ i, 1 ≤ y i * (inner ℝ p.1 (x i) + p.2) :=
-  Iff.rfl
-
-/-- `p` solves the hard-margin problem: it is feasible, and no feasible pair has a weight vector
-of smaller norm. -/
-def IsHardMarginSolution (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Prop :=
-  p ∈ hardFeasible x y ∧ ∀ q ∈ hardFeasible x y, ‖p.1‖ ≤ ‖q.1‖
-
-/-- The defining property of a hard-margin solution. -/
-theorem isHardMarginSolution_iff {x : ι → E} {y : ι → ℝ} {p : E × ℝ} :
-    IsHardMarginSolution x y p ↔ p ∈ hardFeasible x y ∧ ∀ q ∈ hardFeasible x y, ‖p.1‖ ≤ ‖q.1‖ :=
-  Iff.rfl
-
-/-- The distance between the convex hulls of the points labelled `1` and of the points labelled
-`-1`, as the distance from the origin to the difference of the two hulls. When one of the two
-classes is absent the difference is empty and the distance is `0`. -/
-def classDistance (x : ι → E) (y : ι → ℝ) : ℝ :=
-  Metric.infDist 0 (convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1}))
-
-/-- The class distance is the distance from the origin to the difference of the hulls. -/
-theorem classDistance_def (x : ι → E) (y : ι → ℝ) :
-    classDistance x y =
-      Metric.infDist 0 (convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1})) :=
-  (rfl)
-
-/-- The class distance is nonnegative. -/
-theorem classDistance_nonneg (x : ι → E) (y : ι → ℝ) : 0 ≤ classDistance x y :=
-  Metric.infDist_nonneg
-
 /-- The constraint `1 - y i * (⟪w, x i⟫ + b) ≤ 0` of the hard-margin problem, as a continuous
 affine map on `E × ℝ`. -/
 private def hardConstraint (x : ι → E) (y : ι → ℝ) (i : ι) : E × ℝ →ᴬ[ℝ] ℝ :=
@@ -121,16 +81,6 @@ private theorem fderiv_hardConstraint_apply (x : ι → E) (y : ι → ℝ) (i :
 
 variable [Fintype ι]
 
-/-- The margin of the pair `p`: the indices `i` where `y i * (⟪w, x i⟫ + b) = 1`. -/
-def marginSet (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Finset ι :=
-  {i | y i * (inner ℝ p.1 (x i) + p.2) = 1}
-
-/-- Membership in the margin of a pair. -/
-@[simp]
-theorem mem_marginSet {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {i : ι} :
-    i ∈ marginSet x y p ↔ y i * (inner ℝ p.1 (x i) + p.2) = 1 := by
-  simp [marginSet]
-
 /-- `α` is a multiplier vector for the pair `p`: it is nonnegative, vanishes off the margin of
 `p`, satisfies `∑ i, α i * y i = 0`, and expands the weight vector as
 `p.1 = ∑ i, (α i * y i) • x i`. -/
@@ -149,7 +99,7 @@ theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} 
     {α : ι → ℝ} (hα : IsMarginMultiplier x y p α) (hp : p ∈ hardFeasible x y) :
     IsHardMarginSolution x y p := by
   obtain ⟨hα₀, hαm, hαy, hw⟩ := hα
-  refine ⟨hp, fun q hq ↦ ?_⟩
+  refine isHardMarginSolution_iff.2 ⟨hp, fun q hq ↦ ?_⟩
   -- `‖w‖² = ∑ α i` and `∑ α i ≤ ⟪w', w⟫`, from the margin of `p` and the feasibility of `q`.
   have h₀ (r : E × ℝ) : ∑ i, α i * (y i * (inner ℝ r.1 (x i) + r.2)) = inner ℝ r.1 p.1 := by
     simp only [← mul_assoc]
@@ -160,7 +110,7 @@ theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} 
     · rw [h, zero_mul, zero_mul]
     · rw [mem_marginSet.mp (hαm i h)]
   have hle : ∑ i, α i * 1 ≤ ∑ i, α i * (y i * (inner ℝ q.1 (x i) + q.2)) :=
-    sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hq i) (hα₀ i)
+    sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (mem_hardFeasible.1 hq i) (hα₀ i)
   simp only [hm] at h₁
   rw [h₁, h₀ q, real_inner_self_eq_norm_sq] at hle
   have := hle.trans (real_inner_le_norm q.1 p.1)
@@ -183,12 +133,12 @@ theorem IsHardMarginSolution.exists_isMarginMultiplier {x : ι → E} {y : ι �
   have hmin : IsLocalMinOn (fun q : E × ℝ ↦ ‖q.1‖ ^ 2) (feasibleSet g h) p := by
     refine IsMinOn.isLocalMinOn fun q hq ↦ ?_
     rw [hfeas] at hq
-    exact pow_le_pow_left₀ (norm_nonneg _) (hp.2 q hq) 2
+    exact pow_le_pow_left₀ (norm_nonneg _) (hp.norm_le hq) 2
   have hf : HasFDerivAt (fun q : E × ℝ ↦ ‖q.1‖ ^ 2)
       ((2 • innerSL ℝ p.1).comp (ContinuousLinearMap.fst ℝ E ℝ)) p :=
     (hasStrictFDerivAt_norm_sq p.1).hasFDerivAt.comp p (hasFDerivAt_fst)
   have hA := (abadieCQ_iff_linearizedCone_subset.mp (abadieCQ_of_continuousAffineMap
-    (hardConstraint x y) (fun j : Empty ↦ j.elim) (hfeas ▸ hp.1)))
+    (hardConstraint x y) (fun j : Empty ↦ j.elim) (hfeas ▸ hp.mem_hardFeasible)))
   obtain ⟨⟨μ, ν⟩, hμ⟩ :=
     hmin.kktMultipliers_nonempty_of_linearizedCone_subset hf.differentiableAt hA
   rw [mem_kktMultipliers] at hμ
