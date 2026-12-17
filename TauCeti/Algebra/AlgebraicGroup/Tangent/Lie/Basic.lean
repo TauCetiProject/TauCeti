@@ -38,6 +38,9 @@ need not satisfy the Leibniz rule, the obstruction being the value commutators
   on `Derivation R A (Bialgebra.CounitAlgebra R A B)`;
 * `Derivation.coe_bracket`, `Derivation.bracket_apply`: the bracket
   is the convolution commutator.
+* `Derivation.toConvLieHom`: read in the coefficient ring, tangent vectors form a Lie subalgebra
+  of the convolution algebra of linear maps `A → B`
+  (`Derivation.toConvLieHom_injective`).
 * `Derivation.instIsLieAbelianCounitAlgebra`: the tangent Lie algebra of a commutative
   affine monoid is abelian.
 
@@ -253,5 +256,47 @@ noncomputable instance instLieAlgebraCoefficients :
       LieRing.of_associative_ring_bracket, LinearMap.smul_apply]
 
 end Lie
+
+section ConvLieHom
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
+  [CommRing B] [Algebra R B]
+
+/-- **The tangent Lie algebra inside the convolution algebra.** A tangent vector `d` with values
+in `B`, read in `B` as the linear map `algEquivSelf ∘ d`, is an element of the convolution algebra
+of linear maps `A → B`, and the bracket of tangent vectors is the commutator of that algebra: this
+is a morphism of Lie algebras over the coefficient ring `B`. -/
+noncomputable def toConvLieHom :
+    Derivation R A (Bialgebra.CounitAlgebra R A B) →ₗ⁅B⁆ WithConv (A →ₗ[R] B) where
+  toFun d := toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+    (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B))
+  map_add' d₁ d₂ := by
+    simp only [coe_add_linearMap, LinearMap.comp_add, toConv_add]
+  map_smul' b d := WithConv.ext <| LinearMap.ext fun a ↦ by
+    simp only [RingHom.id_apply, ofConv_smul, LinearMap.smul_apply, LinearMap.comp_apply,
+      AlgEquiv.toLinearMap_apply, coeFn_coe, algEquivSelf_derivation_smul_apply, smul_eq_mul]
+  map_lie' {d₁ d₂} := by
+    rw [← AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap, coe_bracket,
+      LinearMap.comp_sub, LinearMap.algHom_comp_convMul_distrib,
+      LinearMap.algHom_comp_convMul_distrib, Ring.lie_def, toConv_sub, toConv_ofConv,
+      toConv_ofConv]
+
+/-- The element of the convolution algebra attached to a tangent vector `d` is the linear map
+`algEquivSelf ∘ d`. -/
+@[simp]
+theorem toConvLieHom_apply (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    toConvLieHom d = toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+      (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) :=
+  (rfl)
+
+/-- A tangent vector is determined by its element of the convolution algebra. -/
+theorem toConvLieHom_injective :
+    Function.Injective (toConvLieHom (R := R) (A := A) (B := B)) := fun d₁ d₂ h ↦
+  toConv_algEquivSelf_comp_injective <| by
+    simpa only [toConvLieHom_apply] using h
+
+end ConvLieHom
 
 end Derivation
