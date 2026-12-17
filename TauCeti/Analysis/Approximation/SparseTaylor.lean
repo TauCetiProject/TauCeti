@@ -10,11 +10,11 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Finsupp
 public import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Analysis.Approximation.Stechkin
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Normed.Lp.Summable
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.Finsupp
 
@@ -186,9 +186,8 @@ theorem norm_paramTaylorCoeff_add_single_le {ν : ℕ →₀ ℕ} {j : ℕ} (hj 
       |>.differentiableWithinAt
   have h := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hR
     (hd.diffContOnCl_ball Set.Subset.rfl) (fun z hz ↦ hC z (mem_sphere_zero_iff_norm.mp hz))
-  rw [iteratedDeriv_paramTaylorCoeff A Ψ f hj n (hu 0 (by simpa using hR.le)),
-    zero_smul, add_zero, ← Nat.cast_smul_eq_nsmul ℂ, norm_smul, Complex.norm_natCast,
-    mul_div_assoc] at h
+  rw [iteratedDeriv_paramTaylorCoeff A Ψ f hj n (hu 0 (by simpa using hR.le))] at h
+  simp only [zero_smul, add_zero, RCLike.norm_nsmul ℂ, nsmul_eq_mul, mul_div_assoc] at h
   exact le_of_mul_le_mul_left h (by positivity)
 
 end Recurrence
@@ -300,9 +299,9 @@ private theorem summable_paramTaylorCoeff_of_tail_bound (hp : 0 < p) (hR : 1 < R
       hR0 (hunit z h) hC (ν j)
     rw [Finsupp.erase_add_single] at hle
     refine (Real.rpow_le_rpow (norm_nonneg _) hle hp.le).trans_eq ?_
-    rw [Real.div_rpow (Real.rpow_nonneg (hb _) _) (by positivity),
-      Real.rpow_inv_rpow (hb _) hp.ne', ← Real.rpow_natCast_mul hR0.le, mul_comm,
-      Real.rpow_mul_natCast hR0.le, div_eq_mul_inv, inv_pow]
+    rw [Real.div_rpow (Real.rpow_nonneg (hb _) _) (by positivity)]
+    simp only [q, Real.rpow_inv_rpow (hb _) hp.ne', Real.rpow_pow_comm hR0.le,
+      div_eq_mul_inv, inv_pow]
 
 -- Dilate a finite section of the polydisc, spending at most half the coercivity margin.
 omit [CompleteSpace V] in
@@ -365,9 +364,7 @@ end Summability
 
 section Approximation
 
-universe u
-
-variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {A : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V} {f : V}
 
 /-- Wherever the affine series and the Taylor series converge absolutely and both operators
@@ -423,21 +420,17 @@ theorem exists_taylorCoeff (A : V →L[ℂ] V) (Ψ : ℕ → V →L[ℂ] V) (f :
             (∑' ν, ‖t ν‖ ^ p) ^ (1 / p) * ((Λ.card : ℝ) + 1) ^ (-(1 / p - 1)) := by
   let t := paramTaylorCoeff A Ψ f
   have ht := summable_norm_paramTaylorCoeff_rpow f hr hp hp1 hs h
-  have h1 {ι : Type} {E : Type u} [NormedAddCommGroup E] (g : ι → E)
-      (hg : Summable fun i ↦ ‖g i‖ ^ p) : Summable fun i ↦ ‖g i‖ := by
-    have hm : Memℓp g (ENNReal.ofReal p) := memℓp_gen (by simpa [hp.le] using hg)
-    have he : ENNReal.ofReal p ≤ 1 := by simpa using ENNReal.ofReal_le_ofReal hp1
-    exact (hm.of_exponent_ge he).norm.summable_of_one
-  have hu (z : ℕ → ℂ) (hz : ∀ i, ‖z i‖ ≤ 1) := (paramSolution_polydisc A Ψ f hr
-    (h1 Ψ hs) h z hz).1
+  have hs1 := hs.of_norm_rpow_of_le_one hp.le hp1
+  have ht1 := ht.of_norm_rpow_of_le_one hp.le hp1
+  have hu (z : ℕ → ℂ) (hz : ∀ i, ‖z i‖ ≤ 1) :=
+    (paramSolution_polydisc A Ψ f hr hs1 h z hz).1
   have hA : IsUnit A := by simpa [affineFamily_def] using hu 0 (by simp)
   have hm (z : ℕ → ℂ) (hz : ∀ i, ‖z i‖ ≤ 1) (ν : ℕ →₀ ℕ) :
       ‖ν.prod (z · ^ ·) • t ν‖ ≤ ‖t ν‖ := by
     simpa [Finsupp.prod] using Finsupp.norm_prod_pow_smul_le hz ν (t ν)
-  have ht1 := h1 t ht
   have hsum (z : ℕ → ℂ) (hz : ∀ i, ‖z i‖ ≤ 1) :=
     hasSum_paramTaylorCoeff hA (hu z hz)
-      ((h1 Ψ hs).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ by
+      (hs1.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ by
         rw [norm_smul]
         exact mul_le_of_le_one_left (norm_nonneg _) (hz i))
       (ht1.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hm z hz))
