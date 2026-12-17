@@ -487,6 +487,18 @@ theorem mextDeriv_ofFunction_apply_eq_zero_iff {f : M → F} {x : M} :
     ext v
     simp [mvfderiv, h]
 
+/-- If two functions are differentiable at `x` and their `0`-forms have the same exterior
+derivative at `x`, then the manifold derivative of their difference vanishes at `x`. -/
+theorem mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq {f g : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) (hg : MDifferentiableAt I 𝓘(ℝ, F) g x)
+    (hfg : mextDeriv (RoughForm.ofFunction I f) x = mextDeriv (RoughForm.ofFunction I g) x) :
+    mfderiv I 𝓘(ℝ, F) (f - g) x = 0 := by
+  rw [mfderiv_sub hf hg]
+  ext v
+  have h := congrArg (fun φ ↦ φ ![v]) hfg
+  simp only [mextDeriv_ofFunction_apply] at h
+  exact sub_eq_zero.mpr h
+
 /-- The exterior derivative of the `0`-form of the zero function vanishes. -/
 @[simp]
 theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M → F)) = 0 := by

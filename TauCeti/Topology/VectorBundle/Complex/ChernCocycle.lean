@@ -66,13 +66,13 @@ with one frame over the square, the diagonal edges of the two triangles cancel. 
 frame (`TauCeti.IsTorusFrame`), which agrees on opposite edges, the right and left edges carry the
 same angle, as do the bottom and top edges, and what remains is the winding around the boundary of
 the square of the transition from the frame over the square to the torus frame: the torus clutching
-number. So `P₀` itself satisfies
+number. So `P₀`, the clutching class `TauCeti.clutchingHomologyHom F E`, itself satisfies
 
 `P₀ (freeLoopTorusClassHom X γ Λ) = freeLoopClutchingNumberHom F E γ Λ`
 
 for every free loop `γ` and every loop `Λ` of free loops at `γ`
-(`TauCeti.exists_addMonoidHom_freeLoopTorusClassHom_eq_freeLoopClutchingNumberHom`), with no
-universal factor: the Chern transgression only depends on the torus class
+(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`), with no universal factor: the Chern
+transgression only depends on the torus class
 (`TauCeti.freeLoopClutchingNumberHom_eq_of_freeLoopTorusClassHom_eq`), even across free loops in
 different components of the free loop space. In the Floer theory of a symplectomorphism, the
 Chern transgression of loops of seamed paths is read in this way on the classes of the tori they
@@ -82,13 +82,16 @@ Only the values of `P` and `P₀` on Hurewicz and torus classes are determined h
 other classes are computed from the chosen frames, and no comparison with a cohomological first
 Chern class is made.
 
+## Main definitions
+
+* `TauCeti.clutchingHomologyHom F E`: the clutching class `P₀ : H₂(X; ℤ) → ℤ` of `E`.
+
 ## Main results
 
 * `TauCeti.exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom`: the clutching numbers of a
   complex vector bundle factor through the integral Hurewicz map, uniformly in the base point.
-* `TauCeti.exists_addMonoidHom_freeLoopTorusClassHom_eq_freeLoopClutchingNumberHom`: the Chern
-  transgression of loops of free loops factors through their torus classes, uniformly in the free
-  loop.
+* `TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`: the Chern transgression of loops of free
+  loops factors through their torus classes, by the clutching class, uniformly in the free loop.
 * `TauCeti.freeLoopClutchingNumberHom_eq_of_freeLoopTorusClassHom_eq`: loops of free loops with the
   same torus class have the same Chern transgression.
 
@@ -350,8 +353,16 @@ private theorem d_next_comp_clutchingCochain :
   exact clutchingCochain_d c
 
 variable (F E) in
-/-- The evaluation of the class of the clutching cochain on integral singular homology. -/
-private def clutchingHomologyHom : ((singularChains ℤ).obj (TopCat.of X)).homology 2 →+ ℤ :=
+/-- **The clutching class on integral singular homology**: the additive map `H₂(X; ℤ) → ℤ`
+evaluating the class of the clutching (obstruction) cocycle of `E`, built from the frames of the
+trivializations of `E` at the vertices and frames along the simplices. On the torus class of a loop
+of free loops it is the Chern transgression of `E` on that loop
+(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`). The clutching number of a sphere is a
+universal multiple `k` of its value on the Hurewicz class of that sphere, so that
+`k • clutchingHomologyHom F E` is the factorization of clutching numbers through the Hurewicz map
+(`TauCeti.exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom`). -/
+def _root_.TauCeti.clutchingHomologyHom :
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of X) →+ ℤ :=
   (ChainComplex.kronecker ℤ ((singularChains ℤ).obj (TopCat.of X)) (ModuleCat.of ℤ ℤ) 2
     (ChainComplex.homologyClassOfComp ℤ (ModuleCat.of ℤ ℤ) (ModuleCat.ofHom (clutchingCochain F E))
       (d_next_comp_clutchingCochain F E) (𝟙 _))).hom.toAddMonoidHom
@@ -670,7 +681,7 @@ private theorem clutchingCochain_orderedChain {u : C(Fin 2 → I, X)}
 /-- **The clutching class on the torus class.** The class of the clutching cochain takes the value
 of the torus clutching number on the torus class of a loop of free loops: the triangulation of the
 torus it sweeps out represents its torus class in singular homology. -/
-private theorem clutchingHomologyHom_freeLoopTorusClassHom {γ : C(Circle, X)}
+private theorem clutchingHomologyHom_freeLoopTorusClassHom_mk {γ : C(Circle, X)}
     (Λ : Ω^ (Fin 1) C(Circle, X) γ) :
     clutchingHomologyHom F E (freeLoopTorusClassHom X γ (Additive.ofMul ⟦Λ⟧)) =
       torusClutchingNumber F E (freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)) := by
@@ -724,20 +735,19 @@ theorem exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom :
   exact AddMonoidHom.zsmul_apply _ _ _
 
 /-- **The Chern transgression factors through the torus class.** For a complex vector bundle `E`
-with finite-dimensional model fibre `F` over a space `X`, there is an additive map
-`P : H₂(X; ℤ) → ℤ` whose value on the torus class of every loop of free loops of `X`, at every free
-loop `γ`, is the Chern transgression of `E` on that loop: the first Chern number of `E` on the torus
-it sweeps out. -/
-theorem exists_addMonoidHom_freeLoopTorusClassHom_eq_freeLoopClutchingNumberHom :
-    ∃ P : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-        (TopCat.of X) →+ ℤ,
-      ∀ (γ : C(Circle, X)) (a : Additive (HomotopyGroup (Fin 1) C(Circle, X) γ)),
-        P (freeLoopTorusClassHom X γ a) = freeLoopClutchingNumberHom F E γ a := by
-  refine ⟨clutchingHomologyHom F E, fun γ a ↦ ?_⟩
+with finite-dimensional model fibre `F` over a space `X`, the clutching class
+`TauCeti.clutchingHomologyHom F E : H₂(X; ℤ) → ℤ` takes, on the torus class of every loop of free
+loops of `X`, at every free loop `γ`, the value of the Chern transgression of `E` on that loop: the
+first Chern number of `E` on the torus it sweeps out. -/
+@[simp]
+theorem clutchingHomologyHom_freeLoopTorusClassHom (γ : C(Circle, X))
+    (a : Additive (HomotopyGroup (Fin 1) C(Circle, X) γ)) :
+    clutchingHomologyHom F E (freeLoopTorusClassHom X γ a) =
+      freeLoopClutchingNumberHom F E γ a := by
   obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
   obtain ⟨Λ, rfl⟩ := Quotient.exists_rep a
   rw [freeLoopClutchingNumberHom_ofMul_mk]
-  exact clutchingHomologyHom_freeLoopTorusClassHom Λ
+  exact clutchingHomologyHom_freeLoopTorusClassHom_mk Λ
 
 /-- **The Chern transgression only depends on the torus class.** Two loops of free loops of `X`,
 at possibly different free loops, that sweep out tori with the same class in `H₂(X; ℤ)` have the
@@ -747,7 +757,6 @@ theorem freeLoopClutchingNumberHom_eq_of_freeLoopTorusClassHom_eq {γ γ' : C(Ci
     {a' : Additive (HomotopyGroup (Fin 1) C(Circle, X) γ')}
     (h : freeLoopTorusClassHom X γ a = freeLoopTorusClassHom X γ' a') :
     freeLoopClutchingNumberHom F E γ a = freeLoopClutchingNumberHom F E γ' a' := by
-  obtain ⟨P, hP⟩ := exists_addMonoidHom_freeLoopTorusClassHom_eq_freeLoopClutchingNumberHom F E
-  rw [← hP, ← hP, h]
+  rw [← clutchingHomologyHom_freeLoopTorusClassHom, ← clutchingHomologyHom_freeLoopTorusClassHom, h]
 
 end TauCeti

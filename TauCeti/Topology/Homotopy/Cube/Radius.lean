@@ -310,6 +310,25 @@ theorem cubeScale_apply_coe {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadi
   simp only [cubeScale]
   rw [Set.coe_projIcc, max_eq_right (by simp; linarith), min_eq_right (by linarith)]
 
+omit [Fintype N] in
+/-- Shrinking the cube towards its centre by a factor `s ∈ [0, 1]` moves each coordinate `z i` to
+`1 / 2 + (z i - 1 / 2) s`. -/
+theorem cubeScale_apply_coe_of_le_one {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (z : I^N) (i : N) :
+    ((cubeScale s z i : I) : ℝ) = 1 / 2 + ((z i : ℝ) - 1 / 2) * s := by
+  have h₀ := mul_nonneg (unitInterval.nonneg (z i)) hs₀
+  have h₁ := mul_nonneg (sub_nonneg.2 (unitInterval.le_one (z i))) hs₀
+  simp only [cubeScale]
+  rw [Set.coe_projIcc, min_eq_right (by nlinarith), max_eq_right (by nlinarith)]
+
+omit [Fintype N] in
+/-- Shrinking the cube towards its centre by a factor `s ∈ [0, 1)` lands in its interior. -/
+theorem cubeScale_notMem_boundary {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s < 1) (z : I^N) :
+    cubeScale s z ∉ Cube.boundary N := by
+  rintro ⟨i, hi | hi⟩ <;> have h := congrArg Subtype.val hi <;>
+    rw [cubeScale_apply_coe_of_le_one hs₀ hs₁.le] at h <;> push_cast at h <;>
+    nlinarith [mul_nonneg (unitInterval.nonneg (z i)) hs₀,
+      mul_nonneg (sub_nonneg.2 (unitInterval.le_one (z i))) hs₀]
+
 /-- Rescaling radially by `s` multiplies the radius by `s`, provided the rescaled point still
 fits in the cube. -/
 theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadius z ≤ 1) :

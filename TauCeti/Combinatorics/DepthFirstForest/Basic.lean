@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Quiver.Path
 public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Interval.Set.Defs
@@ -113,6 +114,14 @@ theorem IsAncestor.tail_induction_on {motive : ∀ v, IsAncestor parent u v → 
       motive b hub → motive c (hub.tail hc)) :
     motive v huv :=
   Relation.ReflTransGen.rec refl (fun hub hc ih ↦ tail hub hc ih) huv
+
+/-- If every parent edge is a quiver arrow, then a path runs from each ancestor to each of its
+descendants. -/
+theorem IsAncestor.nonempty_path [Quiver V]
+    (hparent : ∀ a b, parent b = some a → Nonempty (a ⟶ b)) (huv : IsAncestor parent u v) :
+    Nonempty (Quiver.Path u v) :=
+  Relation.reflTransGen_le_of_le (r := Quiver.Reachable)
+    (fun a b hab ↦ (hparent a b hab).elim Quiver.Hom.reachable) u v huv
 
 end IsAncestor
 

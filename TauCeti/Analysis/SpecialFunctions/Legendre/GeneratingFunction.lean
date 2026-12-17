@@ -81,13 +81,6 @@ theorem legP_zero (z : ℂ) :
     ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
   simp
 
-/-- The Legendre polynomial of degree one takes the value `z` at the complex argument `z`. -/
-theorem legP_one (z : ℂ) :
-    ((shiftedLegendre 1).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = z := by
-  simp only [shiftedLegendre_one, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul,
-    Polynomial.map_ofNat, Polynomial.map_X, eval_sub, eval_one, eval_mul, eval_ofNat, eval_X]
-  ring
-
 /-- Bonnet's recurrence for the Legendre polynomials at `z`:
 `(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
 theorem legP_succ_succ (n : ℕ) (z : ℂ) :

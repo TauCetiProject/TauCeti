@@ -84,50 +84,15 @@ variable {g : ℕ}
 
 /-! ### The centres of the holes -/
 
-variable (g) in
-/-- The centre `2k + 1 - g` of the `k`-th hole of `TauCeti.planarSurface g`. -/
-private def holeCenter (k : Fin g) : ℝ := 2 * k + 1 - g
-
-private theorem mem_planarSurface_iff {z : ℂ} :
-    z ∈ planarSurface g ↔ ‖z‖ ≤ g + 1 ∧ ∀ k, 2⁻¹ ≤ ‖z - holeCenter g k‖ := by
-  simp only [mem_planarSurface, holeCenter]
-
-private theorem norm_holeCenter_le (k : Fin g) : ‖(holeCenter g k : ℂ)‖ ≤ g - 1 := by
-  have hk : ((k : ℕ) : ℝ) + 1 ≤ g := by exact_mod_cast k.isLt
-  rw [Complex.norm_real, Real.norm_eq_abs, abs_le, holeCenter]
-  constructor <;> linarith
-
-private theorem two_le_abs_holeCenter_sub {i j : Fin g} (hij : i ≠ j) :
-    2 ≤ |holeCenter g i - holeCenter g j| := by
-  have h : (i : ℕ) ≠ j := Fin.val_injective.ne hij
-  rcases h.lt_or_gt with h | h
-  · have h' : ((i : ℕ) : ℝ) + 1 ≤ (j : ℕ) := by exact_mod_cast h
-    rw [abs_sub_comm, abs_of_nonneg] <;> simp only [holeCenter] <;> linarith
-  · have h' : ((j : ℕ) : ℝ) + 1 ≤ (i : ℕ) := by exact_mod_cast h
-    rw [abs_of_nonneg] <;> simp only [holeCenter] <;> linarith
-
-private theorem two_le_norm_holeCenter_sub {i j : Fin g} (hij : i ≠ j) :
-    2 ≤ ‖(holeCenter g i : ℂ) - holeCenter g j‖ := by
-  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
-  exact two_le_abs_holeCenter_sub hij
-
-private theorem injective_holeCenter : Function.Injective fun k : Fin g ↦ (holeCenter g k : ℂ) :=
-  fun i j hij ↦ by_contra fun h ↦ by
-    have := two_le_norm_holeCenter_sub h
-    rw [show (holeCenter g i : ℂ) = holeCenter g j from hij, sub_self, norm_zero] at this
-    norm_num at this
+open planarSurface
 
 private theorem mem_compl_range_iff {z : ℂ} :
     z ∈ (range fun k ↦ (holeCenter g k : ℂ))ᶜ ↔ ∀ k, z ≠ holeCenter g k := by
   simp [eq_comm]
 
 private theorem planarSurface_subset_compl_range :
-    planarSurface g ⊆ (range fun k ↦ (holeCenter g k : ℂ))ᶜ := by
-  intro z hz
-  refine mem_compl_range_iff.2 fun k hzk ↦ ?_
-  have := (mem_planarSurface_iff.1 hz).2 k
-  rw [hzk, sub_self, norm_zero] at this
-  norm_num at this
+    planarSurface g ⊆ (range fun k ↦ (holeCenter g k : ℂ))ᶜ :=
+  fun _ hz ↦ mem_compl_range_iff.2 (ne_holeCenter_of_mem_planarSurface hz)
 
 /-! ### Pushing the punctured plane onto the planar surface -/
 
@@ -203,7 +168,7 @@ private theorem norm_retract_of_lt {z : ℂ} (hz : g + 1 < ‖z‖) (t : unitInt
 /-- The deformation fixes the planar surface. -/
 private theorem retract_of_mem {z : ℂ} (hz : z ∈ planarSurface g) (t : unitInterval) :
     retract g (t, z) = z := by
-  rw [mem_planarSurface_iff] at hz
+  rw [mem_planarSurface] at hz
   rw [retract, radialRetraction_of_norm_le hz.1, holePush_eq_zero hz.2]
   simp
 
@@ -253,7 +218,7 @@ private theorem retract_mem_compl_range {z : ℂ}
 private theorem retract_one_mem {z : ℂ} (hz : z ∈ (range fun k ↦ (holeCenter g k : ℂ))ᶜ) :
     retract g (1, z) ∈ planarSurface g := by
   rw [mem_compl_range_iff] at hz
-  rw [mem_planarSurface_iff]
+  rw [mem_planarSurface]
   by_cases hhole : ∃ k, ‖z - holeCenter g k‖ < 2⁻¹
   · obtain ⟨k, hk⟩ := hhole
     have h := norm_retract_sub_holeCenter hk (hz k) 1
@@ -266,7 +231,7 @@ private theorem retract_one_mem {z : ℂ} (hz : z ∈ (range fun k ↦ (holeCent
       · linarith [norm_retract_sub_holeCenter_ne hk (hz k) hjk 1]
   · simp only [not_exists, not_lt] at hhole
     by_cases hR : ‖z‖ ≤ g + 1
-    · rw [retract_of_mem (mem_planarSurface_iff.2 ⟨hR, hhole⟩)]
+    · rw [retract_of_mem (mem_planarSurface.2 ⟨hR, hhole⟩)]
       exact ⟨hR, hhole⟩
     · refine ⟨?_, fun j ↦ ?_⟩
       · rw [norm_retract_of_lt (not_le.1 hR)]
@@ -443,7 +408,7 @@ private theorem boundaryWeight_cases (z : ℂ) :
 /-- On the planar surface the boundary weight is at most `1`. -/
 private theorem boundaryWeight_le_one {z : ℂ} (hz : z ∈ planarSurface g) :
     boundaryWeight g z ≤ 1 := by
-  rw [mem_planarSurface_iff] at hz
+  rw [mem_planarSurface] at hz
   rcases boundaryWeight_cases (g := g) z with ⟨k, hk⟩ | hout | ⟨hk, hout⟩
   · rw [(boundaryWeight_hole hk).1, holeWeight]
     exact max_le zero_le_one (by linarith [hz.2 k])
@@ -455,7 +420,7 @@ private theorem boundaryWeight_le_one {z : ℂ} (hz : z ∈ planarSurface g) :
 /-- A point whose boundary weight is at most `1` lies in the planar surface. -/
 private theorem mem_planarSurface_of_boundaryWeight_le_one {z : ℂ} (h : boundaryWeight g z ≤ 1) :
     z ∈ planarSurface g := by
-  refine mem_planarSurface_iff.2 ⟨?_, fun k ↦ ?_⟩
+  refine mem_planarSurface.2 ⟨?_, fun k ↦ ?_⟩
   · by_contra hz
     have := outerWeight_le_boundaryWeight (g := g) z
     have : 1 < outerWeight g z := lt_max_of_lt_right (by linarith)
@@ -471,7 +436,7 @@ private theorem boundaryNormal_step_hole {z : ℂ} (hz : z ∈ planarSurface g) 
     (hw : (1 + s) * boundaryWeight g z ≤ 1) {k : Fin g} (hk : ‖z - holeCenter g k‖ < 3 / 4) :
     z + (s / 4) • boundaryNormal g z ∈ planarSurface g ∧
       boundaryWeight g (z + (s / 4) • boundaryNormal g z) = (1 + s) * boundaryWeight g z := by
-  rw [mem_planarSurface_iff] at hz
+  rw [mem_planarSurface] at hz
   obtain ⟨hwk, hnk⟩ := boundaryWeight_hole hk
   set r := ‖z - holeCenter g k‖ with hr
   have hr₀ : 2⁻¹ ≤ r := hz.2 k
@@ -493,7 +458,7 @@ private theorem boundaryNormal_step_hole {z : ℂ} (hz : z ∈ planarSurface g) 
   have hk' : ‖z + (s / 4) • boundaryNormal g z - holeCenter g k‖ < 3 / 4 := by
     rw [hnorm]
     nlinarith
-  refine ⟨mem_planarSurface_iff.2 ⟨?_, fun j ↦ ?_⟩, ?_⟩
+  refine ⟨mem_planarSurface.2 ⟨?_, fun j ↦ ?_⟩, ?_⟩
   · have := norm_le_norm_add_norm_sub' (z + (s / 4) • boundaryNormal g z) (holeCenter g k : ℂ)
     linarith [norm_holeCenter_le k]
   · rcases eq_or_ne j k with rfl | hjk
@@ -531,7 +496,7 @@ private theorem boundaryNormal_step_outer {z : ℂ} {s : ℝ} (hs : 0 ≤ s)
   have hout' : g + 3 / 4 < ‖z + (s / 4) • boundaryNormal g z‖ := by
     rw [hnorm]
     nlinarith
-  refine ⟨mem_planarSurface_iff.2 ⟨by rw [hnorm]; linarith, fun j ↦ ?_⟩, ?_⟩
+  refine ⟨mem_planarSurface.2 ⟨by rw [hnorm]; linarith, fun j ↦ ?_⟩, ?_⟩
   · have := norm_sub_norm_le (z + (s / 4) • boundaryNormal g z) (holeCenter g j : ℂ)
     linarith [norm_holeCenter_le j]
   · rw [(boundaryWeight_outer hout').1, outerWeight, hnorm, hwo, hwr, max_eq_right (by nlinarith)]
@@ -572,7 +537,7 @@ private theorem mem_interior_planarSurface {z : ℂ} (h : boundaryWeight g z < 1
     isOpen_ball.inter (isOpen_iInter_of_finite fun _ ↦ isClosed_closedBall.isOpen_compl),
     mem_ball_zero_iff.2 hout, mem_iInter.2 fun k ↦ ?_⟩
   · rw [mem_inter_iff, mem_ball_zero_iff, mem_iInter] at hw
-    refine mem_planarSurface_iff.2 ⟨hw.1.le, fun k ↦ ?_⟩
+    refine mem_planarSurface.2 ⟨hw.1.le, fun k ↦ ?_⟩
     have := hw.2 k
     rw [mem_compl_iff, mem_closedBall, dist_eq_norm, not_le] at this
     exact this.le
@@ -591,14 +556,14 @@ private theorem notMem_interior_planarSurface {z : ℂ} (h : 1 ≤ boundaryWeigh
   · have hr := key ((boundaryWeight_hole hk).1 ▸ h : holeWeight g k z = 1)
     have hsub : planarSurface g ⊆ (ball (holeCenter g k : ℂ) 2⁻¹)ᶜ := fun w hw ↦ by
       rw [mem_compl_iff, mem_ball, dist_eq_norm, not_lt]
-      exact (mem_planarSurface_iff.1 hw).2 k
+      exact (mem_planarSurface.1 hw).2 k
     have := interior_mono hsub hz
     rw [interior_compl, closure_ball _ (by norm_num), mem_compl_iff, mem_closedBall,
       dist_eq_norm] at this
     exact this (by linarith)
   · have hr := key ((boundaryWeight_outer hout).1 ▸ h : outerWeight g z = 1)
     have hsub : planarSurface g ⊆ closedBall 0 (g + 1) := fun w hw ↦
-      mem_closedBall_zero_iff.2 (mem_planarSurface_iff.1 hw).1
+      mem_closedBall_zero_iff.2 (mem_planarSurface.1 hw).1
     have := interior_mono hsub hz
     rw [interior_closedBall _ (by positivity), mem_ball_zero_iff] at this
     linarith
@@ -747,7 +712,7 @@ face. -/
 private theorem outer_mem_planarSurface : ((g + 1 : ℝ) : ℂ) ∈ planarSurface g := by
   have hn : ‖((g + 1 : ℝ) : ℂ)‖ = g + 1 := by
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-  refine mem_planarSurface_iff.2 ⟨hn.le, fun k ↦ ?_⟩
+  refine mem_planarSurface.2 ⟨hn.le, fun k ↦ ?_⟩
   have := norm_sub_norm_le ((g + 1 : ℝ) : ℂ) (holeCenter g k : ℂ)
   linarith [norm_holeCenter_le k]
 
@@ -757,7 +722,9 @@ private theorem boundaryWeight_outer_point : boundaryWeight g ((g + 1 : ℝ) : �
   rw [(boundaryWeight_outer (by rw [hn]; linarith)).1, outerWeight, hn]
   norm_num
 
-private theorem mem_frontier_of_abs_eq_one {z : ℂ} (hz : z ∈ planarSurface g) {t : ℝ}
+/-- A point of the handlebody at height `1` or `-1`, on its top or bottom face, lies on its boundary
+surface. -/
+theorem mem_frontier_handlebody_of_abs_eq_one {z : ℂ} (hz : z ∈ planarSurface g) {t : ℝ}
     (ht : |t| = 1) : (z, t) ∈ frontier (handlebody g) := by
   have hp : (z, t) ∈ handlebody g := mem_handlebody.2 ⟨hz, abs_le.1 ht.le⟩
   rw [mem_frontier_handlebody_iff hp, boundaryLevel, ht]
@@ -787,14 +754,14 @@ private theorem joinedIn_frontier_horizontal {z z' : ℂ} (hz : z ∈ planarSurf
       (isPathConnected_singleton t)).joinedIn (z, t) ⟨hz, mem_singleton t⟩ (z', t)
       ⟨hz', mem_singleton t⟩).mono fun ⟨q₁, q₂⟩ ⟨hq₁, hq₂⟩ ↦ by
     obtain rfl : q₂ = t := hq₂
-    exact mem_frontier_of_abs_eq_one hq₁ ht
+    exact mem_frontier_handlebody_of_abs_eq_one hq₁ ht
 
 /-- **The boundary surface of the standard handlebody is path connected.** -/
 theorem isPathConnected_frontier_handlebody (g : ℕ) :
     IsPathConnected (frontier (handlebody g)) := by
   have h₀ := outer_mem_planarSurface (g := g)
   have hw₀ := boundaryWeight_outer_point (g := g)
-  refine ⟨(((g + 1 : ℝ) : ℂ), 1), mem_frontier_of_abs_eq_one h₀ abs_one, fun {p} hp ↦ ?_⟩
+  refine ⟨(((g + 1 : ℝ) : ℂ), 1), mem_frontier_handlebody_of_abs_eq_one h₀ abs_one, fun {p} hp ↦ ?_⟩
   obtain ⟨z, t⟩ := p
   have hpH : (z, t) ∈ handlebody g := (isClosed_handlebody g).frontier_subset hp
   obtain ⟨hz, ht⟩ := mem_handlebody.1 hpH

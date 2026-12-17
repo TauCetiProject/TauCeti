@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.GroupAction.Quotient
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Subgroup
 

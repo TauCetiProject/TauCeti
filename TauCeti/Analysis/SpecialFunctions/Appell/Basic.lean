@@ -60,6 +60,9 @@ neither the sums of the double series nor their analytic continuations.
   `(m + 1)(γ + m + n)`) are nonzero, the ratios `c_{m+1,n}/c_{m,n}` and `c_{m,n+1}/c_{m,n}` are
   rational in `m` and `n`, which is Horn's definition of a hypergeometric series in two
   variables.
+* `Complex.add_one_mul_appellF1Coeff_add_one_left` and its analogues: the coefficient form of
+  the derivative in `x`, for example `(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1,
+  β′; γ + 1)` for `𝐅₁`.
 * `Complex.appellF1Coeff_swap` and its analogues: exchanging the two variables.
 * `Complex.appellF3Coeff_comm_left`, `Complex.appellF3Coeff_comm_right`,
   `Complex.appellF4Coeff_comm`: the symmetries of the coefficients of `𝐅₃` in `α ↔ β` and in
@@ -493,5 +496,54 @@ theorem appellF4Coeff_recurrence_right (a b c c' : ℂ) (m n : ℕ) :
   have h := appellF4Coeff_recurrence_left a b c' c n m
   rw [appellF4Coeff_swap a b c' c (n + 1) m, appellF4Coeff_swap a b c' c n m] at h
   linear_combination h
+
+/-! ### Differentiation in `x` -/
+
+/-- The coefficients of `∂ₓ 𝐅₁`, for all parameters:
+`(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1, β′; γ + 1)`. -/
+theorem add_one_mul_appellF1Coeff_add_one_left (a b b' c : ℂ) (m n : ℕ) :
+    (m + 1) * appellF1Coeff a b b' c (m + 1) n =
+      a * b * appellF1Coeff (a + 1) (b + 1) b' (c + 1) m n := by
+  have hΓ : c + ((m + 1 + n : ℕ) : ℂ) = c + 1 + ((m + n : ℕ) : ℂ) := by push_cast; ring
+  rw [appellF1Coeff_def, appellF1Coeff_def, hΓ, Nat.add_right_comm,
+    TauCeti.ascPochhammer_succ_eval_left, TauCeti.ascPochhammer_succ_eval_left,
+    Nat.factorial_succ]
+  push_cast
+  field_simp
+
+/-- The coefficients of `∂ₓ 𝐅₂`, for all parameters:
+`(m + 1) c_{m+1,n}(α; β, β′; γ, γ′) = α β c_{m,n}(α + 1; β + 1, β′; γ + 1, γ′)`. -/
+theorem add_one_mul_appellF2Coeff_add_one_left (a b b' c c' : ℂ) (m n : ℕ) :
+    (m + 1) * appellF2Coeff a b b' c c' (m + 1) n =
+      a * b * appellF2Coeff (a + 1) (b + 1) b' (c + 1) c' m n := by
+  have hΓ : c + ((m + 1 : ℕ) : ℂ) = c + 1 + (m : ℂ) := by push_cast; ring
+  rw [appellF2Coeff_def, appellF2Coeff_def, hΓ, Nat.add_right_comm,
+    TauCeti.ascPochhammer_succ_eval_left, TauCeti.ascPochhammer_succ_eval_left,
+    Nat.factorial_succ]
+  push_cast
+  field_simp
+
+/-- The coefficients of `∂ₓ 𝐅₃`, for all parameters:
+`(m + 1) c_{m+1,n}(α, α′; β, β′; γ) = α β c_{m,n}(α + 1, α′; β + 1, β′; γ + 1)`. -/
+theorem add_one_mul_appellF3Coeff_add_one_left (a a' b b' c : ℂ) (m n : ℕ) :
+    (m + 1) * appellF3Coeff a a' b b' c (m + 1) n =
+      a * b * appellF3Coeff (a + 1) a' (b + 1) b' (c + 1) m n := by
+  have hΓ : c + ((m + 1 + n : ℕ) : ℂ) = c + 1 + ((m + n : ℕ) : ℂ) := by push_cast; ring
+  rw [appellF3Coeff_def, appellF3Coeff_def, hΓ, TauCeti.ascPochhammer_succ_eval_left,
+    TauCeti.ascPochhammer_succ_eval_left, Nat.factorial_succ]
+  push_cast
+  field_simp
+
+/-- The coefficients of `∂ₓ 𝐅₄`, for all parameters:
+`(m + 1) c_{m+1,n}(α, β; γ, γ′) = α β c_{m,n}(α + 1, β + 1; γ + 1, γ′)`. -/
+theorem add_one_mul_appellF4Coeff_add_one_left (a b c c' : ℂ) (m n : ℕ) :
+    (m + 1) * appellF4Coeff a b c c' (m + 1) n =
+      a * b * appellF4Coeff (a + 1) (b + 1) (c + 1) c' m n := by
+  have hΓ : c + ((m + 1 : ℕ) : ℂ) = c + 1 + (m : ℂ) := by push_cast; ring
+  rw [appellF4Coeff_def, appellF4Coeff_def, hΓ, Nat.add_right_comm,
+    TauCeti.ascPochhammer_succ_eval_left, TauCeti.ascPochhammer_succ_eval_left,
+    Nat.factorial_succ]
+  push_cast
+  field_simp
 
 end Complex

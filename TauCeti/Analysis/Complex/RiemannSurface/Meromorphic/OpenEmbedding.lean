@@ -31,7 +31,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : Y → E}
 /-- Restriction along an open embedding preserves and reflects meromorphy at a point
 whose preferred chart lifts to the preferred chart at its image. -/
 theorem meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding e)
-    (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
+    (h : chartAt ℂ (e x) = (chartAt ℂ x).liftOpenEmbedding he) :
     RiemannSurface.MeromorphicAt f (e x) ↔ RiemannSurface.MeromorphicAt (f ∘ e) x := by
   rw [meromorphicAt_def, meromorphicAt_def,
     he.comp_chartAt_symm_of_eq_lift_openEmbedding h f,
@@ -40,7 +40,7 @@ theorem meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding
 /-- Restriction along an open embedding preserves the order at a point whose preferred
 chart lifts to the preferred chart at its image. -/
 theorem meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding e)
-    (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
+    (h : chartAt ℂ (e x) = (chartAt ℂ x).liftOpenEmbedding he) :
     RiemannSurface.meromorphicOrderAt f (e x) = RiemannSurface.meromorphicOrderAt (f ∘ e) x := by
   rw [meromorphicOrderAt_def, meromorphicOrderAt_def,
     he.comp_chartAt_symm_of_eq_lift_openEmbedding h f,

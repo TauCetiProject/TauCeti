@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
@@ -13,10 +14,8 @@ public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -74,6 +73,41 @@ prepended. -/
 theorem cons_zero_mem_simplexGrid_iff {n N : ℕ} {y : Fin (n + 1) → ℤ} :
     (Fin.cons 0 y : Fin (n + 2) → ℤ) ∈ simplexGrid (n + 1) N ↔ y ∈ simplexGrid n N := by
   simp [mem_simplexGrid, Fin.sum_cons, Fin.forall_fin_succ]
+
+/-- Grid membership is equivalent to having total `N` and weakly increasing partial sums
+between zero and `N`. -/
+theorem mem_simplexGrid_iff_prefixSum {n N : ℕ} {x : Fin (n + 1) → ℤ} :
+    x ∈ simplexGrid n N ↔ (∑ j, x j = (N : ℤ)) ∧
+      (∀ i : Fin n, 0 ≤ prefixSum (i.val + 1) x ∧ prefixSum (i.val + 1) x ≤ (N : ℤ)) ∧
+      Monotone (fun i : Fin n ↦ prefixSum (i.val + 1) x) := by
+  rw [mem_simplexGrid]
+  constructor
+  · rintro ⟨hx, hsum⟩
+    have hm := monotone_prefixSum (x := x) hx
+    refine ⟨hsum, fun i ↦ ⟨?_, ?_⟩, fun i j hij ↦ hm (Nat.succ_le_succ hij)⟩
+    · simpa using hm (Nat.zero_le (i.val + 1))
+    · rw [← hsum, ← prefixSum_of_le (le_refl (n + 1))]
+      exact hm (by omega)
+  · rintro ⟨hsum, hb, hm⟩
+    refine ⟨fun i ↦ ?_, hsum⟩
+    cases n with
+    | zero =>
+      have hN : 0 ≤ (N : ℤ) := by omega
+      simpa [Fin.eq_zero i] using hN.trans_eq hsum.symm
+    | succ n =>
+      revert i
+      refine Fin.lastCases ?_ (Fin.cases ?_ ?_)
+      · have h := (hb (Fin.last n)).2
+        rw [← hsum, Fin.val_last, ← prefixSum_of_le (le_refl (n + 2)),
+          prefixSum_succ (Nat.lt_succ_self (n + 1)) x] at h
+        simpa [Fin.last] using h
+      · simpa using (hb 0).1
+      · intro i
+        have h := hm (Fin.castSucc_le_succ i)
+        simp only [Fin.val_castSucc, Fin.val_succ] at h
+        rw [prefixSum_succ (by omega : i.val + 1 < n + 2) x] at h
+        have hi : (⟨i.val + 1, by omega⟩ : Fin (n + 2)) = i.succ.castSucc := Fin.ext rfl
+        simpa only [hi, le_add_iff_nonneg_right] using h
 
 /-- Starting at `v`, take the first `t` steps in the order `σ`. At position `j : Fin n`,
 the step indexed by `σ j` adds one at `(σ j).castSucc` and subtracts one at `(σ j).succ`.

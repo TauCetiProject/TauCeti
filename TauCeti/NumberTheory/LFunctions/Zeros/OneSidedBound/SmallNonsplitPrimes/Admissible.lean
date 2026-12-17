@@ -30,6 +30,7 @@ order `a = x * b`. At a natural number `p`:
 
 * `TauCeti.OneSidedBound.AdmissibleData.isSmallNonsplit_iff_mem_smallNonsplitPrimes`: a prime is
   small nonsplit exactly when it lies in `smallNonsplitPrimes`.
+* `TauCeti.OneSidedBound.AdmissibleData.div_le_primeLoss`: `f a (log b)² / p ≤ loss(p)`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.primeLoss_eq`: the loss at an exceptional
   prime is not amplified.
 
@@ -38,7 +39,8 @@ order `a = x * b`. At a natural number `p`:
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/UpperBound/Size/ShortColumns.lean`, declarations `New.Data.IsSmallNonsplit` and
-`New.Data.loss`.
+`New.Data.loss`, and file `grh/src/New/UpperBound/Divisibility/JetExponent.lean`, declaration
+`New.Data.le_loss`.
 -/
 
 public noncomputable section
@@ -73,6 +75,13 @@ theorem primeLoss_def (p : ℕ) : D.primeLoss p =
 
 /-- The loss is nonnegative. -/
 theorem primeLoss_nonneg (p : ℕ) : 0 ≤ D.primeLoss p := OneSidedBound.primeLoss_nonneg _ _ _ _ _
+
+/-- The loss is at least `f a (log b)² / p`; it is this quantity, multiplied by the chain length
+`2 ^ D.e ≥ 1` when `p ≡ ±1` modulo it. -/
+theorem div_le_primeLoss (p : ℕ) :
+    (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * (x * D.b : ℕ) * log D.b ^ 2 / p ≤
+      D.primeLoss p :=
+  OneSidedBound.div_le_primeLoss Nat.one_le_two_pow _ _ _ _
 
 /-- At an exceptional prime, which is not `±1` modulo the chain length, the loss is not
 amplified. -/

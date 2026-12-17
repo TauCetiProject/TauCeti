@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.Linarith
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.Analysis.Normed.Ring.UnitBall
 
 /-!
@@ -48,6 +49,8 @@ over the valuation ring of a discretely valued field with their normalised valua
 
 ## Main results
 
+* `AddValuation.eq_div_of_map_pow_eq_coe`: the finite valuation of a positive power determines
+  the valuation of its base.
 * `AddValuation.ofNorm_eq_coe_iff` and `AddValuation.norm_eq_rpow_neg_ofNorm`: norm recovery
   `ofNorm b hb x = t ↔ ‖x‖ = b ^ (-t)`.
 * `AddValuation.ofNorm_le_ofNorm_iff`, `AddValuation.coe_le_ofNorm_iff`, and
@@ -66,6 +69,15 @@ over the valuation ring of a discretely valued field with their normalised valua
 public section
 
 namespace AddValuation
+
+/-- A finite real valuation of a positive power determines the valuation of its base. -/
+theorem eq_div_of_map_pow_eq_coe {R : Type*} [Ring R] (v : AddValuation R (WithTop ℝ))
+    {a : R} {n : ℕ} {r : ℝ} (hn : 0 < n) (h : v (a ^ n) = (r : WithTop ℝ)) :
+    v a = ((r / (n : ℝ) : ℝ) : WithTop ℝ) := by
+  apply nsmul_right_injective (M := WithTop ℝ) hn.ne'
+  dsimp only
+  rw [← v.map_pow a n, h, ← WithTop.coe_nsmul, nsmul_eq_mul,
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn.ne' : (n : ℝ) ≠ 0)]
 
 variable {K : Type*} [NormedDivisionRing K]
 

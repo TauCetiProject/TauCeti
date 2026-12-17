@@ -18,6 +18,7 @@ import Mathlib.Data.Set.UnionLift
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
@@ -35,6 +36,8 @@ a map pulls one form back to another near a set once its restriction to an open 
 (`TauCeti.SmoothForm.eventually_mpullback_eq_of_subtype_val_comp_eq`). Pulling back along a map
 restricted to an open subset is, at each point of the subset, pulling back along the map itself
 (`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply`).
+A pullback `f^* φ` is invariant under every map `ψ` with `f ∘ ψ = f` near a point
+(`TauCeti.SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq`).
 Pullback commutes with wedge products and wedge powers
 (`TauCeti.SmoothForm.mpullback_wedge`, `TauCeti.SmoothForm.mpullback_wedgePow`); for wedge powers
 this holds pointwise along any map (`TauCeti.mpullback_wedgePow_apply`).
@@ -388,6 +391,19 @@ theorem mpullback_apply_one (f : M → M') (hf : ContMDiff I I' ∞ f)
     (mpullback f hf φ).val x ![v] = φ.val (f x) ![mfderiv I I' f x v] := by
   rw [coe_mpullback, TauCeti.mpullback_apply_one]
 
+/-- **Invariance of a pullback under maps commuting with `f`.** If `ψ` is differentiable at `q`
+and `f ∘ ψ = f` near `q`, then the pullback `f^* φ` at `ψ q`, evaluated on the images of the
+vectors `v i` under `dψ`, is its value at `q` on `v`. -/
+theorem mpullback_apply_mfderiv_of_eventuallyEq (f : M → M') (hf : ContMDiff I I' ∞ f)
+    (φ : SmoothForm I' M' F k) {ψ : M → M} {q : M} (hψ : MDifferentiableAt I I ψ q)
+    (hfψ : f ∘ ψ =ᶠ[𝓝 q] f) (v : Fin k → TangentSpace I q) :
+    (mpullback f hf φ).val (ψ q) (fun i ↦ mfderiv I I ψ q (v i)) =
+      (mpullback f hf φ).val q v := by
+  have hd (i : Fin k) := mfderiv_apply_mfderiv_of_eventuallyEq_comp hfψ
+    ((hf (ψ q)).mdifferentiableAt (by simp)) hψ (v i)
+  rw [mpullback_apply, mpullback_apply, ← hfψ.self_of_nhds]
+  exact congrArg _ (funext hd)
+
 /-- Pullback of smooth forms along a surjective smooth map whose derivatives are all surjective is
 injective. -/
 theorem mpullback_injective_of_surjective {f : M → M'} (hf : ContMDiff I I' ∞ f)
@@ -447,6 +463,16 @@ theorem mpullback_snd_apply (φ : SmoothForm I' M' F k) (p : M × M')
   simp only [Manifold.tangentSpaceProdEquiv_apply]
   -- `ContinuousLinearMap.snd` is the projection of the product.
   rfl
+
+/-- The coordinate one-form `ds` of `ℝ × M'`, pulled back from the real line along the first
+projection, reads the `ℝ`-component of a tangent vector. -/
+theorem mpullback_fst_realLineCoordForm_apply (p : ℝ × M')
+    (v : TangentSpace (𝓘(ℝ).prod I') p) :
+    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
+      SmoothForm (𝓘(ℝ).prod I') (ℝ × M') ℝ 1).val p ![v] =
+      NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1 := by
+  rw [mpullback_fst_apply, realLineCoordForm_apply]
+  simp [NormedSpace.fromTangentSpace_apply]
 
 /-- The pullback of a two-form along the first projection of a product, evaluated on two tangent
 vectors, reads their first components. -/
@@ -643,10 +669,8 @@ the rough pullback of the form along `f` itself at `x`. -/
 theorem coe_mpullback_comp_subtypeVal_apply {U : TopologicalSpace.Opens M} {f : M → M'}
     (hf : ContMDiff I I' ∞ (f ∘ (Subtype.val : U → M))) (φ : SmoothForm I' M' F k) (x : U) :
     (mpullback _ hf φ).val x = TauCeti.mpullback (F := F) I I' f φ.val x := by
-  ext v
-  rw [mpullback_comp_subtypeVal_apply]
-  -- `v` reads as a family of tangent vectors of `M` at `x`: the two tangent spaces are the same.
-  exact (TauCeti.mpullback_apply (I := I) (I' := I') (F := F) f φ.val (x : M) v).symm
+  rw [coe_mpullback]
+  exact TauCeti.mpullback_comp_subtype_val_apply (I := I) (V := F) f φ.val x
 
 /-- Pullback along a smooth map with a smooth right inverse is injective. -/
 theorem mpullback_injective_of_rightInverse {f : M → M'} {g : M' → M}

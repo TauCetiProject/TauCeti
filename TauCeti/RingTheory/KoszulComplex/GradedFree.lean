@@ -40,15 +40,11 @@ variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
 abbrev term (d n : ℕ) : GradedModuleCat.{uA} 𝒜 :=
   free 𝒜 (fun _ : Set.powersetCard (Fin d) n => (n : ℤ))
 
-private abbrev erase {n : ℕ} {i : Fin d} {s : Set.powersetCard (Fin d) (n + 1)}
-    (h : i ∈ s.val) : Set.powersetCard (Fin d) n :=
-  Set.powersetCard.ofCard (s := s.val.erase i)
-    (by simp [Finset.card_erase_of_mem h, Set.powersetCard.card_eq])
-
 /-- The differential column, with the ordered exterior-basis sign for each erased index. -/
 def column {n : ℕ} (s : Set.powersetCard (Fin d) (n + 1)) : term 𝒜 d n :=
   ∑ i : Fin d, if h : i ∈ s.val then x i •
-    ((TauCeti.ExteriorAlgebra.basisEraseSign i s.val : ℤˣ) • (freeGenerator (erase h) : term 𝒜 d n))
+    (TauCeti.ExteriorAlgebra.basisEraseSign i s.val •
+      (freeGenerator (Set.powersetCard.eraseOfMem s h) : term 𝒜 d n))
   else 0
 
 include hx in
@@ -62,7 +58,8 @@ theorem column_mem {n : ℕ} (s : Set.powersetCard (Fin d) (n + 1)) :
   split
   next h =>
     have hz := zsmul_mem
-      (freeGenerator_mem_free_piece (𝒜 := 𝒜) (d := fun _ => (n : ℤ)) (erase h))
+      (freeGenerator_mem_free_piece (𝒜 := 𝒜) (d := fun _ => (n : ℤ))
+        (Set.powersetCard.eraseOfMem s h))
       (TauCeti.ExteriorAlgebra.basisEraseSign i s.val : ℤ)
     simpa only [Nat.cast_add, Nat.cast_one, vadd_eq_add, add_comm (1 : ℤ), Units.smul_def] using
       (SetLike.GradedSMul.smul_mem (B := (term 𝒜 d n).grading.piece) (hx i) hz)
@@ -86,7 +83,7 @@ theorem differential_zero_generator (i : Fin d) :
   classical
   rw [differential_generator, column, Finset.sum_eq_single i]
   · have hi : i ∈ (Set.powersetCard.ofSingleton i).val := by simp [Set.powersetCard.ofSingleton]
-    rw [dite_eq_left hi, Unique.eq_default (erase hi)]
+    rw [dite_eq_left hi, Unique.eq_default (Set.powersetCard.eraseOfMem _ hi)]
     simp [Set.powersetCard.ofSingleton, Finset.filter_singleton]
   · intro j _ hji
     simp [Set.powersetCard.ofSingleton, hji]
@@ -135,7 +132,7 @@ theorem exteriorCoordinates_column {n : ℕ} (s : Set.powersetCard (Fin d) (n + 
   by_cases h : i ∈ s.val
   · rw [dite_eq_left h,
       (Pi.basisFun A (Fin d)).koszulDifferential_coord_exteriorPower_basis_of_mem h,
-      map_smul, map_zsmul_unit, exteriorCoordinates_generator, erase]
+      map_smul, map_zsmul_unit, exteriorCoordinates_generator]
   · rw [dite_eq_right h,
       (Pi.basisFun A (Fin d)).koszulDifferential_coord_exteriorPower_basis_of_notMem h,
       map_zero, smul_zero]

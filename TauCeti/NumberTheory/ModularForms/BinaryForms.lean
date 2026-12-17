@@ -529,7 +529,7 @@ theorem binaryFormDual_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)) :
   intro φ hφ
   have hc (j : Fin (w + 1)) :
       (-1 : R) ^ (w - j) * (w.choose j : R) * φ (binaryFormMonomialBasis R w (Fin.rev j)) = 0 := by
-    rw [← binaryFormMonomialBasis_repr_binaryFormDual, hφ, map_zero, Finsupp.zero_apply]
+    rw [← binaryFormMonomialBasis_repr_binaryFormDual, hφ, map_zero, zero_apply]
   refine (binaryFormMonomialBasis R w).ext fun j ↦ ?_
   have hj := hc (Fin.rev j)
   rw [Fin.rev_rev, mul_assoc, ((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero] at hj
@@ -644,7 +644,7 @@ theorem binaryFormPairing_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)
   have hj : binaryFormPairing R w ((binaryFormMonomialBasis R w).coord j) φ = 0 := by
     rw [binaryFormPairing_swap, hφ, LinearMap.zero_apply, mul_zero]
   rw [binaryFormPairing_apply, Module.Basis.coord_apply] at hj
-  rw [hj, map_zero, map_zero, Finsupp.zero_apply]
+  rw [hj, map_zero, map_zero, zero_apply]
 
 /-- `D` sends the evaluation at `v` to `(v₁ X - v₀ Y)ʷ`, the `w`th power of the linear form
 vanishing at `v`. -/
@@ -760,7 +760,7 @@ theorem binaryFormDetPairing_binaryFormMonomialBasis (h : ∀ j ≤ w, IsUnit (w
   simp only [binaryFormMonomialBasis_repr_binaryFormDual, Fin.rev_rev, Module.Basis.repr_self,
     Finsupp.single_apply] at hφ
   have hu := isUnit_neg_one_pow_mul_choose h (Fin.rev j)
-  have hij : (i : ℕ) + j = w ↔ i = Fin.rev j := by
+  have hij : (i : ℕ) + j = w ↔ Fin.rev j = i := by
     rw [Fin.ext_iff, Fin.val_rev]
     omega
   simp only [← hij] at hφ

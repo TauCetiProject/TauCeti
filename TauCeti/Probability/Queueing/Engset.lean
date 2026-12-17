@@ -134,18 +134,10 @@ state `0`. -/
 theorem productWeight_engset (l μ : ℝ) (n : ℕ) :
     productWeight (fun k ↦ ((M - k : ℕ) : ℝ) * l) (fun k ↦ (k : ℝ) * μ) n =
       M.choose n * (l / μ) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [productWeight_succ]
-    have hc : ((M.choose (n + 1) : ℕ) : ℝ) * (n + 1) = M.choose n * ((M - n : ℕ) : ℝ) := by
-      exact_mod_cast Nat.choose_succ_right_eq M n
-    have hn : (n + 1 : ℝ) ≠ 0 := n.cast_add_one_ne_zero
-    rw [productWeight_succ, ih, Nat.cast_add_one,
-      show ((M.choose (n + 1) : ℕ) : ℝ) = M.choose n * ((M - n : ℕ) : ℝ) / (n + 1) by
-        rw [eq_div_iff hn, hc], pow_succ]
-    field_simp
+  have h : ∏ k ∈ range n, ((M - k : ℕ) : ℝ) * l / μ = M.descFactorial n * (l / μ) ^ n := by
+    simp [mul_div_assoc, prod_mul_distrib, Nat.descFactorial_eq_prod_range, div_pow]
+  rw [productWeight_linear_death, h, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+  field_simp
 
 /-- **Stationary law of the Engset system.** With `M` sources, each idle source calling at rate
 `λ ≥ 0`, and `c` servers of rate `μ > 0`, the Engset law with load `λ / μ` is the unique

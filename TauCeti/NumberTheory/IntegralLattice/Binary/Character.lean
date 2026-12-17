@@ -60,6 +60,8 @@ factors (Mathlib's `DirichletCharacter.LFunction_changeLevel`), which are nonzer
   lattice order times `D`.
 * `TauCeti.IntegralLattice.SameGenus.binaryFieldDiscriminant_eq`,
   `TauCeti.IntegralLattice.SameGenus.binaryChar_intCast_eq`: `D` and `χ_L` are genus invariants.
+* `TauCeti.IntegralLattice.binaryChar_ringHomComp`: `χ_L` with values in `R`, followed by a ring
+  hom `R →+* S`, is `χ_L` with values in `S`.
 * `TauCeti.IntegralLattice.binaryChar_eq_fundamentalDiscriminantCharCast`: for nondegenerate `L`,
   `χ_L` is the character `(D / ·)` of the fundamental discriminant `D`.
 * `TauCeti.IntegralLattice.isPrimitive_binaryChar`, `TauCeti.IntegralLattice.binaryChar_eq_one_iff`:
@@ -201,6 +203,14 @@ noncomputable def binaryChar (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
     DirichletCharacter R (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
   (L.binaryDiscriminant hV : ℚ).squareClassCharacter.ringHomComp (Int.castRingHom R)
 
+/-- The level `|D|` of the character of a nondegenerate binary lattice is positive, as
+`DirichletCharacter.LFunction` requires. -/
+instance neZero_natAbs_squareClassDiscr_binaryDiscriminant (hV : finrank ℚ V = 2)
+    [L.IsNondegenerate] : NeZero (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
+  ⟨Int.natAbs_ne_zero.mpr <| by
+    simpa only [binaryFieldDiscriminant_def] using
+      (L.isFundamentalDiscr_binaryFieldDiscriminant hV).ne_zero⟩
+
 /-- Unfolding the character of a binary lattice. -/
 theorem binaryChar_def (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
     L.binaryChar R hV =
@@ -212,6 +222,14 @@ character of the square class of `Δ`. -/
 theorem binaryChar_intCast (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) (n : ℤ) :
     L.binaryChar R hV n = ((L.binaryDiscriminant hV : ℚ).squareClassCharacter n : R) :=
   MulChar.ringHomComp_apply _ _ _
+
+/-- The character of a binary lattice with values in `R`, followed by a ring hom `R →+* S`, is the
+character with values in `S`: both cast the same integer values. -/
+@[simp]
+theorem binaryChar_ringHomComp {R S : Type*} [CommRing R] [CommRing S] (hV : finrank ℚ V = 2)
+    (f : R →+* S) : (L.binaryChar R hV).ringHomComp f = L.binaryChar S hV := by
+  ext a
+  simp only [binaryChar_def, MulChar.ringHomComp_apply, eq_intCast, map_intCast]
 
 /-- For a nondegenerate lattice, the character is the realization in `R` of the character of the
 fundamental discriminant `D`. -/
