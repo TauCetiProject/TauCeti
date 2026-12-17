@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
@@ -288,6 +289,17 @@ theorem _root_.FGModuleCat.injective_of_mono {X Y : FGModuleCat.{v} R} (f : X �
 instance _root_.FGModuleCat.preservesMonomorphisms_ι :
     (ModuleCat.isFG.{v} R).ι.PreservesMonomorphisms where
   preserves f _ := (ModuleCat.mono_iff_injective _).2 (FGModuleCat.injective_of_mono f)
+
+/-- **Finitely generated modules form a balanced category**: a morphism of finitely
+generated modules that is both a monomorphism and an epimorphism is an isomorphism,
+over any ring. -/
+instance : Balanced (FGModuleCat.{v} R) :=
+  -- Definitional crossing: `(ModuleCat.isFG R).ι` agrees definitionally with
+  -- `forget₂ (FGModuleCat R) (ModuleCat R)`, so the mono-preservation instance
+  -- for `ι` supplies mono-preservation for `forget₂`.
+  letI : (forget₂ (FGModuleCat R) (ModuleCat R)).PreservesMonomorphisms :=
+    FGModuleCat.preservesMonomorphisms_ι (R := R)
+  (forget₂ (FGModuleCat R) (ModuleCat R)).balanced_of_preserves
 
 /-- **Over a left Noetherian ring, finitely generated modules are closed under subobjects**: a
 submodule of a finitely generated module is finitely generated. -/

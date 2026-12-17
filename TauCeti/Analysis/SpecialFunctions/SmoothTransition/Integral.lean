@@ -34,6 +34,9 @@ conjugate an operator `d/ds + λ ψ(s)` to `d/ds`.
   `G` is nondecreasing and convex.
 * `TauCeti.smoothTransitionIntegral_nonneg`, `TauCeti.sub_one_le_smoothTransitionIntegral` and
   `TauCeti.smoothTransitionIntegral_le_max`: `max (t - 1) 0 ≤ G(t) ≤ max t 0`.
+* `TauCeti.exists_contDiff_monotone_convexOn_concaveOn_step`: the difference `G(s) - G(s - 1)`,
+  rescaled, is a smooth step from `0` to `h` across `[a, b]`, convex on the first half and concave
+  on the second.
 -/
 
 public section
@@ -140,5 +143,76 @@ theorem smoothTransitionIntegral_le_max (t : ℝ) : smoothTransitionIntegral t �
           fun s _ ↦ Real.smoothTransition.le_one s
     _ = t := by simp
     _ ≤ max t 0 := le_max_left t 0
+
+/-- The derivative of the rescaled difference `h (G(s) - G(s - 1))`, `s = k (t - a)`. -/
+private theorem hasDerivAt_smoothTransitionIntegral_sub (k a h t : ℝ) :
+    HasDerivAt (fun t ↦ h * (smoothTransitionIntegral (k * (t - a)) -
+        smoothTransitionIntegral (k * (t - a) - 1)))
+      (h * (k * (Real.smoothTransition (k * (t - a)) -
+        Real.smoothTransition (k * (t - a) - 1)))) t := by
+  have hs : HasDerivAt (fun t ↦ k * (t - a)) k t := by
+    simpa using ((hasDerivAt_id t).sub_const a).const_mul k
+  have h1 := (hasDerivAt_smoothTransitionIntegral (k * (t - a))).comp t hs
+  have h2 := (hasDerivAt_smoothTransitionIntegral (k * (t - a) - 1)).comp t (hs.sub_const 1)
+  exact ((h1.sub h2).const_mul h).congr_deriv (by ring)
+
+/-- **A smooth step with one convex and one concave bend.** For `a < b` and `h ≥ 0` there is a
+smooth nondecreasing function that is `0` on `(-∞, a]` and `h` on `[b, ∞)`, convex on the first
+half `[a, (a + b) / 2]` and concave on the second half `[(a + b) / 2, b]`. It is
+`h (G(s) - G(s - 1))` in the coordinate `s = 2 (t - a) / (b - a)`: its derivative is a multiple of
+`ψ(s) - ψ(s - 1)`, which is `ψ(s)`, nondecreasing, on the first half and `1 - ψ(s - 1)`,
+nonincreasing, on the second. -/
+theorem exists_contDiff_monotone_convexOn_concaveOn_step {a b h : ℝ} (hab : a < b) (hh : 0 ≤ h) :
+    ∃ φ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) φ ∧ Monotone φ ∧ (∀ t ≤ a, φ t = 0) ∧
+      (∀ t, b ≤ t → φ t = h) ∧ ConvexOn ℝ (Icc a ((a + b) / 2)) φ ∧
+      ConcaveOn ℝ (Icc ((a + b) / 2) b) φ := by
+  set k := 2 / (b - a)
+  have hba : 0 < b - a := sub_pos.2 hab
+  have hk : 0 < k := div_pos two_pos hba
+  -- The coordinate `s = k (t - a)` is at most `1` exactly on the first half.
+  have hmid (t : ℝ) : k * (t - a) ≤ 1 ↔ t ≤ (a + b) / 2 := by
+    rw [div_mul_eq_mul_div, div_le_one hba]; constructor <;> intro h <;> linarith
+  set ψ : ℝ → ℝ := Real.smoothTransition
+  set φ : ℝ → ℝ := fun t ↦
+    h * (smoothTransitionIntegral (k * (t - a)) - smoothTransitionIntegral (k * (t - a) - 1))
+  have hdiff : Differentiable ℝ φ := fun t ↦
+    (hasDerivAt_smoothTransitionIntegral_sub k a h t).differentiableAt
+  have hφ' : deriv φ = fun t ↦ h * (k * (ψ (k * (t - a)) - ψ (k * (t - a) - 1))) :=
+    funext fun t ↦ (hasDerivAt_smoothTransitionIntegral_sub k a h t).deriv
+  refine ⟨φ, ?_, ?_, fun t ht ↦ ?_, fun t ht ↦ ?_, ?_, ?_⟩
+  · exact contDiff_const.mul ((contDiff_smoothTransitionIntegral.comp (by fun_prop)).sub
+      (contDiff_smoothTransitionIntegral.comp (by fun_prop)))
+  · refine monotone_of_deriv_nonneg hdiff fun t ↦ ?_
+    rw [hφ']
+    exact mul_nonneg hh (mul_nonneg hk.le (sub_nonneg.2 (Real.smoothTransition.monotone
+      (by linarith))))
+  · have hs : k * (t - a) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hk.le (by linarith)
+    simp [φ, smoothTransitionIntegral_of_nonpos hs,
+      smoothTransitionIntegral_of_nonpos (show k * (t - a) - 1 ≤ 0 by linarith)]
+  · have hs : 2 ≤ k * (t - a) := by rw [div_mul_eq_mul_div, le_div_iff₀ hba]; linarith
+    simp only [φ, smoothTransitionIntegral_of_one_le (show 1 ≤ k * (t - a) by linarith),
+      smoothTransitionIntegral_of_one_le (show 1 ≤ k * (t - a) - 1 by linarith)]
+    ring
+  · -- On the first half `ψ(s - 1) = 0`, so `φ' = h k ψ(s)` is nondecreasing.
+    refine MonotoneOn.convexOn_of_deriv (convex_Icc _ _) hdiff.continuous.continuousOn
+      hdiff.differentiableOn ?_
+    rw [interior_Icc, hφ']
+    intro x hx y hy hxy
+    have hx1 : k * (x - a) - 1 ≤ 0 := by linarith [(hmid x).2 hx.2.le]
+    have hy1 : k * (y - a) - 1 ≤ 0 := by linarith [(hmid y).2 hy.2.le]
+    simp only [ψ, Real.smoothTransition.zero_of_nonpos hx1,
+      Real.smoothTransition.zero_of_nonpos hy1, sub_zero]
+    gcongr
+    exact Real.smoothTransition.monotone (by gcongr)
+  · -- On the second half `ψ(s) = 1`, so `φ' = h k (1 - ψ(s - 1))` is nonincreasing.
+    refine AntitoneOn.concaveOn_of_deriv (convex_Icc _ _) hdiff.continuous.continuousOn
+      hdiff.differentiableOn ?_
+    rw [interior_Icc, hφ']
+    intro x hx y hy hxy
+    have hx1 : 1 ≤ k * (x - a) := not_lt.1 fun h ↦ hx.1.not_ge ((hmid x).1 h.le)
+    have hy1 : 1 ≤ k * (y - a) := not_lt.1 fun h ↦ hy.1.not_ge ((hmid y).1 h.le)
+    simp only [ψ, Real.smoothTransition.one_of_one_le hx1, Real.smoothTransition.one_of_one_le hy1]
+    gcongr
+    exact Real.smoothTransition.monotone (by gcongr)
 
 end TauCeti

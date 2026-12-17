@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.VectorField
 public import TauCeti.Dynamics.Flow.Variational
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!
 # The flow box of a time-dependent vector field
@@ -43,6 +44,16 @@ straightened field `(1, 0)` in flow-box coordinates is carried back to a modific
 of `v`, with the same transit behaviour, and it is `C^n` when `v` is `C^(n+1)` and `w` is `C^n`
 (`TauCeti.contDiff_timeDependentFlowBoxPushforward`).
 
+The size of that modification is controlled by the size of `w`. Jointly in `(τ, y)`, for a jointly
+`C^(n+1)` field `v` and compact sets `T` of times and `B` of points, the derivatives of orders `0`
+to `n` of `Ψ_* w - v` at the times of `T` are at most a constant times those of a jointly `C^n`
+field `w` whose slices are supported in `B`
+(`TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`). The difference is
+`G ∘ Ψ⁻¹` with `G (τ, x) = Dφ(τ₀, τ)(x) (w τ x)`. The derivatives of `(τ, x) ↦ Dφ(τ₀, τ)(x)` on
+`T × B` (`TauCeti.contDiff_fderiv_timeDependentFlow_uncurry`), and those of `Ψ⁻¹` on `Ψ (T × B)`,
+are bounded by continuity and compactness, and Leibniz' rule for `G` and the chain rule for
+`G ∘ Ψ⁻¹` give the estimate.
+
 ## Main definitions
 
 * `TauCeti.timeDependentFlowBox`: the flow box `(τ, z) ↦ (τ, φ(τ₀, τ) z)`, as a homeomorphism.
@@ -70,6 +81,9 @@ of `v`, with the same transit behaviour, and it is `C^n` when `v` is `C^(n+1)` a
   `TauCeti.norm_fderiv_timeDependentFlowBoxPushforward_sub_le`: `Ψ_* w τ - v τ` and its derivative
   are bounded in terms of `w τ` and its derivative at the flow-box coordinate, the bound
   `exp (K |τ - τ₀|)` on the derivatives of the time maps, and the second derivative of `φ(τ₀, τ)`.
+* `TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`: the joint `C^n`
+  size of `Ψ_* w - v` is at most a constant times that of a field `w` with slices supported in a
+  fixed compact set.
 
 ## References
 
@@ -82,7 +96,7 @@ public section
 noncomputable section
 
 open Set Function
-open scoped NNReal Manifold ContDiff
+open scoped NNReal Manifold ContDiff Nat Topology
 
 namespace TauCeti
 
@@ -126,7 +140,7 @@ theorem contDiff_timeDependentFlowBox (n : ℕ)
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv τ₀ p.1 p.2) :=
     funext (timeDependentFlowBox_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv n hvs).comp
+  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((τ₀, p.1), p.2))
 
 /-- The inverse of the flow box of a jointly `C^(n+1)` time-dependent field is `C^(n+1)`. -/
@@ -137,7 +151,7 @@ theorem contDiff_timeDependentFlowBox_symm (n : ℕ)
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv p.1 τ₀ p.2) :=
     funext (timeDependentFlowBox_symm_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv n hvs).comp
+  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))
 
 /-- The flow box of a jointly `C^(n+1)` time-dependent field, as a `C^(n+1)` diffeomorphism of
@@ -210,16 +224,14 @@ theorem contDiff_timeDependentFlowBoxPushforward (n : ℕ) {w : ℝ → E → E}
     (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2)
     (hws : ContDiff ℝ n fun p : ℝ × E ↦ w p.1 p.2) :
     ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 := by
-  have hφ := contDiff_timeDependentFlow hv n hvs
+  have hφ := contDiff_succ_timeDependentFlow hv n hvs
   -- The flow-box coordinate `z = φ(τ, τ₀) y` and the derivative `Dφ(τ₀, τ)` there.
   have hz : ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlow v hv p.1 τ₀ p.2 :=
     (hφ.comp (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))).of_le
       (by exact_mod_cast Nat.le_succ n)
   have hD : ContDiff ℝ n fun p : ℝ × E ↦
       fderiv ℝ (timeDependentFlow v hv τ₀ p.1) (timeDependentFlow v hv p.1 τ₀ p.2) :=
-    ContDiff.fderiv (f := fun (p : ℝ × E) (z : E) ↦ timeDependentFlow v hv τ₀ p.1 z)
-      (hφ.comp (by fun_prop : ContDiff ℝ (n + 1) fun q : (ℝ × E) × E ↦ ((τ₀, q.1.1), q.2))) hz
-      le_rfl
+    (contDiff_fderiv_timeDependentFlow_uncurry hv n hvs τ₀).comp (contDiff_fst.prodMk hz)
   simp only [timeDependentFlowBoxPushforward_apply]
   exact (hvs.of_le (by exact_mod_cast Nat.le_succ n)).add
     (hD.clm_apply (hws.comp (contDiff_fst.prodMk hz)))
@@ -238,7 +250,7 @@ theorem fderiv_timeDependentFlowBox_timeDependentSuspension
   -- The second component `F (t, x) = φ(τ₀, t) x` of the flow box is differentiable.
   set F : ℝ × E → E := fun q ↦ timeDependentFlow v hv τ₀ q.1 q.2
   have hF : DifferentiableAt ℝ F (τ, z) :=
-    ((contDiff_timeDependentFlow hv 0 (by simpa using hvs)).comp
+    ((contDiff_succ_timeDependentFlow hv 0 (by simpa using hvs)).comp
       (by fun_prop : ContDiff ℝ 1 fun q : ℝ × E ↦ ((τ₀, q.1), q.2))).differentiable
       one_ne_zero _
   -- Its partial derivative in time is the field, ...
@@ -361,5 +373,70 @@ theorem norm_fderiv_timeDependentFlowBoxPushforward_sub_le
       ≤ ‖(fderiv ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) z).flip‖ * ‖w τ z‖ :=
         ContinuousLinearMap.le_opNorm _ _
     _ = _ := by rw [ContinuousLinearMap.opNorm_flip]
+
+/-- **The flow-box pushforward is `C^n`-continuous at the zero field, jointly in the time and the
+point.** Let `v` be jointly `C^(n+1)`, let `T` be a compact set of times and `B` a compact subset
+of `E`. There is a constant `C` such that, for every jointly `C^n` field `w` whose slices are
+supported in `B` and whose derivatives of orders `0` to `n` in `(τ, z)` are bounded by `ε` at the
+times of `T`, the derivatives of orders `0` to `n` in `(τ, y)` of the difference
+`(Ψ_* w) τ y - v τ y` are bounded by `C ε` at the times of `T`. -/
+theorem exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le {n : ℕ}
+    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) {T : Set ℝ} (hT : IsCompact T)
+    {B : Set E} (hB : IsCompact B) :
+    ∃ C, 0 ≤ C ∧ ∀ {w : ℝ → E → E} {ε : ℝ}, ContDiff ℝ n (fun p : ℝ × E ↦ w p.1 p.2) →
+      (∀ τ, support (w τ) ⊆ B) →
+      (∀ τ ∈ T, ∀ z, ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun p : ℝ × E ↦ w p.1 p.2) (τ, z)‖ ≤ ε) →
+      ∀ τ ∈ T, ∀ y, ∀ j ≤ n, ‖iteratedFDeriv ℝ j (fun p : ℝ × E ↦
+        timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 - v p.1 p.2) (τ, y)‖ ≤ C * ε := by
+  -- The derivatives of `(τ, x) ↦ Dφ(τ₀, τ)(x)` on `T × B` and of `Ψ⁻¹` on `Ψ (T × B)` are bounded.
+  have hDφ := contDiff_fderiv_timeDependentFlow_uncurry hv n hvs τ₀
+  have hΦc : ContDiff ℝ n (timeDependentFlowBox hv τ₀).symm :=
+    (contDiff_timeDependentFlowBox_symm hv τ₀ n hvs).of_le (by exact_mod_cast Nat.le_succ n)
+  obtain ⟨A, -, hA⟩ := hDφ.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
+    (hT.prod hB) (subset_univ _)
+  obtain ⟨D, -, hD⟩ := hΦc.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
+    ((hT.prod hB).image (timeDependentFlowBox hv τ₀).continuous) (subset_univ _)
+  refine ⟨n ! * (2 ^ n * |A|) * max 1 D ^ n, by positivity, ?_⟩
+  intro w ε hw hsupp hε τ hτ y j hj
+  have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hε τ hτ y 0 (Nat.zero_le n))
+  set z := timeDependentFlow v hv τ τ₀ y
+  -- The difference is `G ∘ Ψ⁻¹` with `G (τ, x) = Dφ(τ₀, τ)(x) (w τ x)`, both `C^n`.
+  set G : ℝ × E → E := fun p ↦ fderiv ℝ (timeDependentFlow v hv τ₀ p.1) p.2 (w p.1 p.2)
+  have hG : ContDiff ℝ n G := hDφ.clm_apply hw
+  have hfun : (fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 - v p.1 p.2) =
+      G ∘ (timeDependentFlowBox hv τ₀).symm := by
+    funext p
+    simp [timeDependentFlowBoxPushforward_apply, G]
+  by_cases hz : z ∈ B
+  · -- Leibniz' rule bounds the derivatives of `G` at `Ψ⁻¹ (τ, y) = (τ, z)`.
+    have hΨy : (timeDependentFlowBox hv τ₀).symm (τ, y) = (τ, z) := by simp [z]
+    have hGz : ∀ k ≤ n,
+        ‖iteratedFDeriv ℝ k G ((timeDependentFlowBox hv τ₀).symm (τ, y))‖ ≤ 2 ^ n * (|A| * ε) := by
+      intro k hk
+      rw [hΨy]
+      refine ((ContinuousLinearMap.id ℝ (E →L[ℝ] E)).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear
+        ContinuousLinearMap.norm_id_le hDφ hw
+        (fun i hi ↦ (hA i hi (τ, z) ⟨hτ, hz⟩).trans (le_abs_self _)) (fun i hi ↦ hε τ hτ z i hi)
+        hk).trans ?_
+      gcongr
+      norm_num
+    -- The chain rule through `Ψ⁻¹`, whose derivatives are bounded at `(τ, y) = Ψ (τ, z)`.
+    have hy : timeDependentFlowBox hv τ₀ (τ, z) = (τ, y) := by simp [z]
+    rw [hfun]
+    refine (norm_iteratedFDeriv_comp_le_factorial_mul_pow hG hΦc hj (τ, y) (le_max_left 1 D)
+      hGz fun k _ hk ↦ hy ▸ (hD k hk _ ⟨(τ, z), ⟨hτ, hz⟩, rfl⟩).trans (le_max_right _ _)).trans_eq
+        (by ring)
+  · -- Off `φ(τ₀, τ) B` the difference vanishes near `(τ, y)`, since `w` vanishes off `B`.
+    have hopen : IsOpen ((fun p : ℝ × E ↦ timeDependentFlow v hv p.1 τ₀ p.2) ⁻¹' Bᶜ) :=
+      hB.isClosed.isOpen_compl.preimage ((continuous_snd.comp hΦc.continuous).congr fun _ ↦ by simp)
+    have hev : (fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 - v p.1 p.2)
+        =ᶠ[𝓝 (τ, y)] fun _ ↦ 0 := by
+      filter_upwards [hopen.mem_nhds hz] with p hp
+      have hw0 : w p.1 (timeDependentFlow v hv p.1 τ₀ p.2) = 0 :=
+        notMem_support.1 fun hs ↦ hp (hsupp p.1 hs)
+      simp [timeDependentFlowBoxPushforward_apply, hw0]
+    rw [(hev.iteratedFDeriv ℝ j).eq_of_nhds]
+    simp only [iteratedFDeriv_fun_zero, norm_zero]
+    positivity
 
 end TauCeti

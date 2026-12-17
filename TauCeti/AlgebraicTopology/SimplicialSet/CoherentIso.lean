@@ -74,12 +74,9 @@ instance : Mono edgeInclusion.{u} := by
 /-- Contraction of the coherent isomorphism to its initial vertex, induced by the
 unique natural transformation from the constant functor to the identity. -/
 noncomputable def contraction : Homotopy (const x₀) (𝟙 coherentIso.{u}) :=
-  let H := (Codiscrete.natTrans
-    (F := (Functor.const WalkingIso).obj WalkingIso.zero) (G := 𝟭 WalkingIso)).nerveHomotopy
-  Homotopy.mk' H.h
-    (by simpa only [TauCeti.nerveMap_const, nerve.objEquiv_symm_eq,
-      nerveEquiv_symm_eq_mk₀, x₀] using H.h₀)
-    (H.h₁.trans (nerveFunctor.map_id (Cat.of WalkingIso)))
+  -- Both `x₀` and `nerveEquiv.symm WalkingIso.zero` reduce to
+  -- `ComposableArrows.mk₀ WalkingIso.zero`, so the contraction starts at `const x₀`.
+  (IsInitial.ofUnique WalkingIso.zero).nerveContraction
 
 /-- On vertex lists the contraction replaces a vertex by the initial object when the
 interval coordinate is zero. -/
@@ -88,8 +85,7 @@ lemma contraction_h_app_obj {n : ℕ}
     (p : coherentIso.{u} _⦋n⦌ × (Δ[1] : SSet.{u}) _⦋n⦌) (k : Fin (n + 1)) :
     dsimp% ((contraction.h.app _ p).obj k).as =
       if p.2 k = 0 then ULift.up false else (p.1.obj k).as := by
-  simp only [contraction]
-  rw [Homotopy.mk'_h, NatTrans.nerveHomotopy_h_app_obj]
+  rw [contraction, IsInitial.nerveContraction_h_app_obj]
   split_ifs <;> rfl
 
 /-- The contractions of the standard edge and coherent isomorphism agree on the edge. -/

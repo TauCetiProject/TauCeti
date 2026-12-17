@@ -171,6 +171,15 @@ def relativePicardAddPresheafPullback (h : X ⟶ Y) :
     Functor.whiskerRight (relativePicardPresheafPullback h) CommGrpCat.toAddCommGrp ≫
       eqToHom (relativePicardAddPresheaf_eq X.hom).symm
 
+/-- Additive Picard pullback is the multiplicative pullback transported along the additive
+presheaf identifications. -/
+theorem relativePicardAddPresheafPullback_def (h : X ⟶ Y) :
+    relativePicardAddPresheafPullback h =
+      eqToHom (relativePicardAddPresheaf_eq Y.hom) ≫
+        Functor.whiskerRight (relativePicardPresheafPullback h) CommGrpCat.toAddCommGrp ≫
+        eqToHom (relativePicardAddPresheaf_eq X.hom).symm := by
+  rw [relativePicardAddPresheafPullback]
+
 /-- Additive Picard pullback sends a represented section to the class of the pulled-back
 line bundle. -/
 @[simp]
