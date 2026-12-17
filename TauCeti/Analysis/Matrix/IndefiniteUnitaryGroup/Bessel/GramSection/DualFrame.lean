@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Basic
+import Mathlib.Analysis.Matrix.Hermitian
 
 /-!
 # Dual Bessel frames with prescribed Gram matrix
@@ -20,7 +21,7 @@ recovers the normalized frame used in the Bessel Gram section.
 
 Adapted from [ShortProof], `New.RealPlace.dualFrameOfGram` and
 `New.RealPlace.gram_dualFrameOfGram` in `grh/src/New/Spanning/Bessel/MeanValue.lean`,
-https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/
+https://github.com/lsernau/grh-lean at revision `72fead102f663d5c7a407964a13dc0cf9d977207`
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -57,7 +58,7 @@ theorem continuous_besselDualFrameOfGram (k : κ) :
   induction j using Fin.lastCases <;> rcases i with i | ((i | i) | i) <;>
     simp only [besselDualFrameOfGram, of_apply, lastCases_last, lastCases_castSucc,
       Pi.single_apply] <;>
-    split_ifs <;> fun_prop
+    first | fun_prop | split_ifs <;> fun_prop
 
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 
@@ -75,20 +76,27 @@ theorem besselDualFrameOfGram_gram [Fintype κ] (k : κ)
     {T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} (hT : T.IsHermitian)
     (ht : 0 ≤ 1 + (T (last r) (last r)).re) :
     (besselDualFrameOfGram k T)ᴴ * J * besselDualFrameOfGram k T = T := by
-  have hreal := Complex.conj_eq_iff_re.mp (hT.apply (last r) (last r))
+  have hreal : ((T (last r) (last r)).re : ℂ) = T (last r) (last r) :=
+    hT.coe_re_apply_self _
+  have hc (i j) : starRingEnd ℂ (T i j) = T j i := hT.apply _ _
   rw [Matrix.mul_assoc]
   ext i j
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, besselDualFrameOfGram, Pi.single_apply,
       Matrix.one_apply, castSucc_ne_last, (castSucc_lt_last _).ne', ← Complex.ofReal_mul,
-      Real.mul_self_sqrt ht, hreal, ← Complex.star_def, hT.apply] <;> ring
+      Real.mul_self_sqrt ht, hreal, hc, map_ofNat]
 
 /-- Negative outer products give precisely the normalized frames used in the Gram section. -/
 theorem besselDualFrameOfGram_neg_vecMulVec (k : κ) (a : Fin (r + 1) → ℂ) :
     besselDualFrameOfGram k (-vecMulVec (star a) a) =
       besselNormalizedFrame k a (Real.sqrt (1 - ‖a (last r)‖ ^ 2)) := by
+  rw [besselNormalizedFrame_eq]
   ext i j
-  induction j using Fin.lastCases <;> rcases i with i | ((i | i) | i) <;>
-    simp [besselDualFrameOfGram, besselNormalizedFrame, Complex.conj_mul', sub_eq_add_neg]
+  rcases i with i | ((i | ⟨⟩) | i) <;> induction j using lastCases <;>
+    simp [besselDualFrameOfGram, Matrix.mul_apply, vecMulVec_apply, Matrix.one_apply,
+      diagonal_apply, Fin.sum_univ_castSucc, single_apply, Pi.single_apply,
+      (Fin.castSucc_ne_last _).symm, eq_comm, Complex.conj_mul', ← Complex.ofReal_pow,
+      sub_eq_add_neg]
+  ring
 
 end TauCeti
