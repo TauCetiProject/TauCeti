@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Colimits along an exhaustive filtration of the shape
@@ -318,16 +319,6 @@ lemma exists_comp_restrictPoint_eq :
   simp only [Category.comp_id, Category.id_comp] at h
   simp only [mapEdge, homEquiv_comp_map_coe, join.map_id, Category.id_comp]
   rw [reassoc_of% h, restrictSucc_π]
-
-/-- A map `l` whose composite with a map `r` into a pullback is `pullback.lift b₁ b₂ hb` has
-composites `b₁` and `b₂` with the components `u` and `v` of `r`. -/
-private lemma comp_eq_of_comp_eq_pullback_lift {P W Y₁ Y₂ Z : SSet.{u}} {f₁ : Y₁ ⟶ Z}
-    {f₂ : Y₂ ⟶ Z} {r : W ⟶ pullback f₁ f₂} {u : W ⟶ Y₁} {v : W ⟶ Y₂}
-    (hu : r ≫ pullback.fst _ _ = u) (hv : r ≫ pullback.snd _ _ = v) {l : P ⟶ W} {b₁ : P ⟶ Y₁}
-    {b₂ : P ⟶ Y₂} {hb : b₁ ≫ f₁ = b₂ ≫ f₂} (h : l ≫ r = pullback.lift b₁ b₂ hb) :
-    l ≫ u = b₁ ∧ l ≫ v = b₂ :=
-  ⟨by rw [← hu, ← Category.assoc, h, pullback.lift_fst],
-    by rw [← hv, ← Category.assoc, h, pullback.lift_snd]⟩
 
 /-- **Transfer of colimit cocones along a telescope.** For an exhaustive filtration `F` and a
 telescope whose cocones are colimit cocones, any map from the compatible cocones to the cocones
