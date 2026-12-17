@@ -107,8 +107,8 @@ theorem exists_simple_martingale_forall_noAtoms_trim_eLpNorm_sub_lt
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hfin.ne
   have : SigmaFinite μ := SigmaFinite.of_trim (ℱ.le 0)
   set ν := (μ s)⁻¹ • μ.restrict s
-  have : IsProbabilityMeasure ν := ⟨by
-    simp [ν, ENNReal.inv_mul_cancel hpos.ne' hfin.ne]⟩
+  have : IsProbabilityMeasure ν :=
+    ProbabilityTheory.cond_isProbabilityMeasure_of_finite hpos.ne' hfin.ne
   have : NoAtoms ν :=
     (Measure.smul_absolutelyContinuous.trans Measure.absolutelyContinuous_restrict).noAtoms
   -- Scaling the measure by the finite constant `(μ s)⁻¹` preserves the martingale property.
