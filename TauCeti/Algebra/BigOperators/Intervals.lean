@@ -68,8 +68,8 @@ monoid.
 * `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
   `U < m ≤ 2 ^ J U`.
 * `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
-* `Finset.sum_Ioc_eq_sum_range`: the sum over a natural interval `(m, n]` is a sum over
-  `range (n - m)` shifted by `m + 1`, via `Finset.sum_Ico_eq_sum_range`.
+* `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
+  interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
 
 * `Finset.sum_range_sum_range_ite_int_sub_eq_nsmul`: pairs `i, j < N` with integer difference
   `k` contribute `N - k.natAbs` copies of a fixed element of an additive commutative monoid.
@@ -153,17 +153,20 @@ public section
 
 namespace Finset
 
-/-- Reindex the sum over a natural interval `(m, n]` as a sum starting at `m + 1`. -/
-theorem sum_Ioc_eq_sum_range {A : Type*} [AddCommMonoid A] (m n : ℕ) (f : ℕ → A) :
-    ∑ i ∈ Ioc m n, f i = ∑ i ∈ range (n - m), f (m + 1 + i) := by
-  rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
+/-- Reindex the product over a natural interval `(m, n]` as a product starting at `m + 1`. -/
+@[to_additive
+  /-- Reindex the sum over a natural interval `(m, n]` as a sum starting at `m + 1`. -/]
+theorem prod_Ioc_eq_prod_range {A : Type*} [CommMonoid A] (m n : ℕ) (f : ℕ → A) :
+    ∏ i ∈ Ioc m n, f i = ∏ i ∈ range (n - m), f (m + 1 + i) := by
+  rw [← Ico_add_one_add_one_eq_Ioc, prod_Ico_eq_prod_range, Nat.add_sub_add_right]
 
 /-- A product over `Icc 1 k` is the product over `range k` of the shifted factors. -/
 @[to_additive sum_Icc_one_eq_sum_range
   /-- A sum over `Icc 1 k` is the sum over `range k` of the shifted terms. -/]
 theorem prod_Icc_one_eq_prod_range {M : Type*} [CommMonoid M] (g : ℕ → M) (k : ℕ) :
     ∏ j ∈ Icc 1 k, g j = ∏ j ∈ range k, g (j + 1) := by
-  rw [range_eq_Ico, prod_Ico_add' g 0 k 1, zero_add, Ico_add_one_right_eq_Icc]
+  simpa only [← Icc_add_one_left_eq_Ioc, zero_add, Nat.sub_zero, Nat.add_comm 1] using
+    prod_Ioc_eq_prod_range 0 k g
 
 /-- **Dyadic decomposition.** A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks
 `2 ^ j U < m ≤ 2 · 2 ^ j U` for `j < J`. -/
