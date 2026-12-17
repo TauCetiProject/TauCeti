@@ -95,15 +95,11 @@ theorem selfDualAddChar_half_star_finImage_dotProduct (γ y : n → E) :
     W.selfDualAddChar (algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star (W.finImage γ) ⬝ᵥ W.finImage y)) =
       Circle.exp (π * (starDotProductForm _).riemannForm (W.realImage γ) (W.realImage y)) := by
   classical
-  -- In coordinates, the rational vector `x` is `(u_x, α⁻¹ x)`.
-  have h_rat (x : n → E) : W.coordEquiv (W.realImage x, W.finImage x) =
-      (fun i ↦ algebraMap E (InfiniteAdeleRing E) (x i), fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) := by
-    rw [coordEquiv_apply, realCoord_realImage, finCoord_apply, smul_finImage]
   -- The adelic datum is trivial on rational vectors, as `ψ` is trivial on `E`.
   have h_one : adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint 1
       (W.coordEquiv (W.realImage y, W.finImage y))
       (W.coordEquiv (W.realImage γ, W.finImage γ)) = 1 := by
-    rw [h_rat, h_rat, adelicHeisenbergDatum_apply]
+    rw [coordEquiv_realImage_finImage, coordEquiv_realImage_finImage, adelicHeisenbergDatum_apply]
     simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, one_mulVec]
     simp only [dotProduct, Pi.star_apply, ← algebraMap_star_comm, ← map_mul, ← map_sum,
       infiniteAdeleAddChar_algebraMap, finiteAdeleAddChar_algebraMap, Circle.coe_inv,

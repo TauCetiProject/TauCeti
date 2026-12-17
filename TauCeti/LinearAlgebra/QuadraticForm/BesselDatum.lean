@@ -178,6 +178,19 @@ theorem flag_succ (i : Fin ℓ) : D.flag (i + 1) = D.flag i ⊔ R ∙ D.e i := b
     simp [le_iff_eq_or_lt, Fin.val_inj]
   rw [flag, flag, h, Set.image_insert_eq, Submodule.span_insert, sup_comm]
 
+/-- The `j`-th subspace of the flag lies in a submodule `p` exactly when every `eᵢ` with `i < j`
+does. -/
+theorem flag_le_iff {j : ℕ} {p : Submodule R M} :
+    D.flag j ≤ p ↔ ∀ i : Fin ℓ, (i : ℕ) < j → D.e i ∈ p := by
+  simp [flag, Submodule.span_le, Set.subset_def]
+
+/-- A linear map fixing every `eᵢ` maps each subspace of the flag onto itself. -/
+theorem map_flag_of_apply_e {g : M →ₗ[R] M} (hg : ∀ i, g (D.e i) = D.e i) (j : ℕ) :
+    (D.flag j).map g = D.flag j := by
+  rw [flag, Submodule.map_span, ← Set.image_comp]
+  congr 2
+  exact funext hg
+
 /-- Every subspace of the flag is totally isotropic. -/
 theorem isTotallyIsotropic_flag (j : ℕ) : Q.IsTotallyIsotropic (D.flag j) := by
   -- Every vector of the flag is `associated Q`-orthogonal to every vector of the flag.

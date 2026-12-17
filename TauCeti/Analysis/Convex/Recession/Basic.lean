@@ -70,7 +70,7 @@ def recessionCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
     -- Cone scalars act through their underlying nonnegative scalars.
     simp only [← Nonneg.coe_smul]
     rw [smul_smul]
-    exact hv x hx (t * (c : R)) (mul_nonneg ht c.property)
+    exact hv x hx (t * (c : R)) (mul_nonneg ht c.val_nonneg)
 
 /-- Membership is precisely preservation of all nonnegative rays based in the set. -/
 @[simp]

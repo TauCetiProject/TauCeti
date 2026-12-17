@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticOrder.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Monotone tests for the usual stochastic order
@@ -13,6 +14,9 @@ public import TauCeti.Probability.StochasticOrder.Basic
 The usual stochastic order of real probability laws is equivalent to comparison of the
 expectations of all integrable nondecreasing real functions. For two laws in this order,
 equality of expectations for a single strictly increasing test function identifies the laws.
+In particular, if real random variables `Z` and `W`, integrable under probability measures `P` and
+`Q` respectively, have tail probabilities `P {τ ≤ Z} ≤ Q {τ ≤ W}` for every real `τ`, then the
+expectation of `Z` under `P` is at most the expectation of `W` under `Q`.
 
 ## References
 
@@ -69,3 +73,37 @@ theorem eq_of_cdf_le_of_integral_eq (h : ∀ x, cdf ν x ≤ cdf μ x) {g : ℝ 
   exact Measure.map_congr (hgeq.mono fun _ hz ↦ hg.injective hz)
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory.Integrable
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {P : Measure X} {Q : Measure Y}
+  [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+
+/-- **Expectations from a comparison of tails.** If real random variables `Z` and `W`, integrable
+under probability measures `P` and `Q` respectively, satisfy `P {τ ≤ Z} ≤ Q {τ ≤ W}` for every
+real `τ`, then the expectation of `Z` under `P` is at most the expectation of `W` under `Q`. -/
+theorem integral_le_integral_of_forall_measureReal_le {Z : X → ℝ} {W : Y → ℝ}
+    (hZ : Integrable Z P) (hW : Integrable W Q)
+    (h : ∀ τ, P.real {x | τ ≤ Z x} ≤ Q.real {y | τ ≤ W y}) :
+    ∫ x, Z x ∂P ≤ ∫ y, W y ∂Q := by
+  have hlaw (τ : ℝ) : (P.map Z).real (Ici τ) ≤ (Q.map W).real (Ici τ) := by
+    rw [map_measureReal_apply_of_aemeasurable hZ.aemeasurable measurableSet_Ici,
+      map_measureReal_apply_of_aemeasurable hW.aemeasurable measurableSet_Ici]
+    exact h τ
+  -- The law of `Z` is below the law of `W` in the usual stochastic order: the comparison of the
+  -- probabilities of the open rays `(-∞, τ)` passes to `(-∞, y]` as `τ → y⁺`.
+  have hcdf (y : ℝ) : cdf (Q.map W) y ≤ cdf (P.map Z) y := by
+    rw [cdf_eq_real, cdf_eq_real]
+    refine le_of_tendsto_of_tendsto' (tendsto_measureReal_Iio_nhdsGT y)
+      (tendsto_measureReal_Iio_nhdsGT y) fun τ ↦ ?_
+    rw [← compl_Ici, probReal_compl_eq_one_sub measurableSet_Ici,
+      probReal_compl_eq_one_sub measurableSet_Ici]
+    linarith [hlaw τ]
+  calc ∫ x, Z x ∂P = ∫ x, x ∂P.map Z := (integral_map hZ.aemeasurable aestronglyMeasurable_id).symm
+    _ ≤ ∫ x, x ∂Q.map W :=
+      Measure.cdf_le_iff_integral_le_of_monotone.1 hcdf (fun x ↦ x) monotone_id
+        ((integrable_map_measure aestronglyMeasurable_id hZ.aemeasurable).2 hZ)
+        ((integrable_map_measure aestronglyMeasurable_id hW.aemeasurable).2 hW)
+    _ = ∫ y, W y ∂Q := integral_map hW.aemeasurable aestronglyMeasurable_id
+
+end MeasureTheory.Integrable

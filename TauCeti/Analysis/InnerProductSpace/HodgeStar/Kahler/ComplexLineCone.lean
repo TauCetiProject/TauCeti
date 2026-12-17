@@ -191,7 +191,7 @@ theorem mem_complexLineCone_iff {J : AlmostComplexStructure V} {η : ⋀[ℝ]^2 
   choose v hv using fun i ↦ (g i).property
   refine ⟨n, fun i ↦ √(c i : ℝ) • v i, Finset.sum_congr rfl fun i _ ↦ ?_⟩
   rw [← hv i, ← Nonneg.coe_smul]
-  exact J.smul_ιMulti_eq_ιMulti (c i).property (v i)
+  exact J.smul_ιMulti_eq_ιMulti (c i).val_nonneg (v i)
 
 /-- A nonnegative combination `c ∑ᵢ μᵢ vᵢ ∧ J vᵢ` of complex lines lies in the cone of complex
 lines. -/
