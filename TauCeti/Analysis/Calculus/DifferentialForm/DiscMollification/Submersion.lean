@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.Distribution.TestFunction.Prod.Integral
 import TauCeti.LinearAlgebra.Multilinear.Basis
 import TauCeti.Topology.Discrete
 
@@ -39,8 +40,9 @@ measures `μ` on `X × ℂ` and `ν` on `E` and every `Θ` continuous on `Ω'`.
 For a product density `φ (p, z) = ρ(p) ψ(z)`, with a weight `ρ` on the parameters and a cutoff
 `ψ` on the source plane, and `μ` a product measure, the integral against `φ` of any function `g`
 continuous on `Ω` is the average against `ρ` of its slice integrals `∫ ψ(z) g(p, z) dz`
-(`TauCeti.integral_prodSMulCLM_mul`), and it is `c` when these slice integrals take one value `c`
-on the support of a weight of integral one (`TauCeti.integral_prodSMulCLM_mul_eq_of_forall_eq`).
+(`TestFunction.integral_prodSMulCLM_mul`), and it is `c` when these slice integrals take one value
+`c` on the support of a weight of integral one
+(`TestFunction.integral_prodSMulCLM_mul_eq_of_forall_eq`).
 So the left side is the average against `ρ` of the smoothed disc pairings
 `c(p) = ∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz`
 (`TauCeti.integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul`), and when these
@@ -69,8 +71,6 @@ cover of the target, to the part of a density supported in the preimage of that 
 ## Main results
 
 * `TauCeti.integral_mul_comp_eq_sum_integral_discFamilyMollification_mul`: the averaging identity.
-* `TauCeti.integral_prodSMulCLM_mul`, `TauCeti.integral_prodSMulCLM_mul_eq_of_forall_eq`:
-  integrating against a product density.
 * `TauCeti.integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul`: the averaging
   identity for a product density.
 * `TauCeti.eq_sum_integral_discFamilyMollification_mul_of_forall_eq`: a pairing common to the discs
@@ -225,42 +225,6 @@ theorem integral_mul_comp_eq_sum_integral_discFamilyMollification_mul (b : Modul
     (smulLeftCLMOfContDiffOn (contDiffOn_repr_fderiv_mul b hF s) φ).tsupport_subset
   simpa only [smulLeftCLMOfContDiffOn_apply, smul_eq_mul, Function.comp_apply] using h
 
-/-- **Averaging against a product density.** For a function `g` continuous on `Ω` and a product
-density `ρ ⊗ ψ`, with `ρ` a weight on an open set `U` of parameters, `ψ` a cutoff on an open set
-`O ⊆ ℂ` and `U × O ⊆ Ω`, the integral of `(ρ ⊗ ψ) g` over `X × ℂ` is the average against `ρ` of
-the slice integrals `∫ ψ(z) g(p, z) dz`. -/
-theorem integral_prodSMulCLM_mul {μX : Measure X} [μX.IsAddHaarMeasure] {g : X × ℂ → ℝ}
-    (hg : ContinuousOn g Ω) {U : Opens X} {O : Opens ℂ} (hUO : (U : Set X) ×ˢ (O : Set ℂ) ⊆ Ω)
-    (ρ : 𝓓(U, ℝ)) (ψ : 𝓓(O, ℝ)) :
-    ∫ x, prodSMulCLM ψ hUO ρ x * g x ∂(μX.prod volume) =
-      ∫ p : X, ρ p * (∫ z : ℂ, ψ z * g (p, z)) ∂μX := by
-  -- The integrand is a test function on `Ω` times a function continuous on `Ω`.
-  have hint := (prodSMulCLM ψ hUO ρ).integrable_smul_of_continuousOn (μ := μX.prod volume) hg
-    (prodSMulCLM ψ hUO ρ).tsupport_subset
-  simp only [prodSMulCLM_apply, smul_eq_mul] at hint ⊢
-  rw [integral_prod _ hint]
-  refine integral_congr_ae (Eventually.of_forall fun p ↦ ?_)
-  simp only [← integral_const_mul]
-  refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-  simp only
-  ring
-
-/-- **A value common to the slices is the average against a product density.** Under the
-hypotheses of `TauCeti.integral_prodSMulCLM_mul`, if the slice integrals `∫ ψ(z) g(p, z) dz` take
-one value `c` for all `p` in the support of a weight `ρ` of integral one, then the integral of
-`(ρ ⊗ ψ) g` over `X × ℂ` is `c`. -/
-theorem integral_prodSMulCLM_mul_eq_of_forall_eq {μX : Measure X} [μX.IsAddHaarMeasure]
-    {g : X × ℂ → ℝ} (hg : ContinuousOn g Ω) {U : Opens X} {O : Opens ℂ}
-    (hUO : (U : Set X) ×ˢ (O : Set ℂ) ⊆ Ω) (ρ : 𝓓(U, ℝ)) (ψ : 𝓓(O, ℝ))
-    (hρ₁ : ∫ p, ρ p ∂μX = 1) {c : ℝ} (hc : ∀ p ∈ tsupport ρ, ∫ z : ℂ, ψ z * g (p, z) = c) :
-    ∫ x, prodSMulCLM ψ hUO ρ x * g x ∂(μX.prod volume) = c := by
-  rw [integral_prodSMulCLM_mul hg]
-  have h (p : X) : ρ p * ∫ z : ℂ, ψ z * g (p, z) = ρ p * c := by
-    by_cases hp : p ∈ tsupport ρ
-    · rw [hc p hp]
-    · rw [image_eq_zero_of_notMem_tsupport hp, zero_mul, zero_mul]
-  simp_rw [h, integral_mul_const, hρ₁, one_mul]
-
 omit [FiniteDimensional ℝ X] [FiniteDimensional ℝ E] [MeasurableSpace X] [BorelSpace X]
   [MeasurableSpace E] [BorelSpace E] in
 /-- The pairing of a two-form `Θ` continuous on `Ω'` with the tangent vectors `∂ₛF`, `∂ₜF` of the
@@ -287,7 +251,8 @@ theorem integral_mul_integral_comp_eq_sum_integral_discFamilyMollification_mul
       ∑ s : Fin 2 → κ, ∫ y, discFamilyMollification (μX.prod volume) ν F b hF hFΩ hsurj
         (prodSMulCLM ψ hUO ρ) s y * Θ y (fun i ↦ b (s i)) ∂ν := by
   rw [← integral_mul_comp_eq_sum_integral_discFamilyMollification_mul b hΘ]
-  exact (integral_prodSMulCLM_mul (μX := μX) (continuousOn_apply_fderiv hF hFΩ hΘ) hUO ρ ψ).symm
+  exact (integral_prodSMulCLM_mul (μ := μX) (ν := volume) (continuousOn_apply_fderiv hF hFΩ hΘ)
+    hUO ρ ψ).symm
 
 /-- **A pairing common to the discs of the family is a pairing with the mollified disc.** If the
 smoothed pairings `∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz` take one value `c` for all parameters `p` in
