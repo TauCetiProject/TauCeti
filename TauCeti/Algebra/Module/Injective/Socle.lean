@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.SimpleModule.Socle
 /-!
 # Socles of injectives and maps to indecomposable modules
 
-An embedding of a nonzero injective module into an indecomposable module is bijective.
 A nonbijective map from an indecomposable injective to an indecomposable module kills
 the socle of the source. The same holds for any map from a projective-injective module
 to a nonprojective indecomposable module.
@@ -42,21 +41,6 @@ namespace TauCeti.IsIndecomposableModule
 
 variable {R : Type*} [Ring R] {M P : Type*} [AddCommGroup M] [Module R M]
   [AddCommGroup P] [Module R P]
-
-/-- An embedding of a nonzero injective module into an indecomposable module is bijective. -/
-theorem bijective_of_injective_of_baer [Nontrivial P] (hM : IsIndecomposableModule R M)
-    (hP : Module.Baer R P) {f : P →ₗ[R] M} (hf : Function.Injective f) :
-    Function.Bijective f := by
-  obtain ⟨g, hg⟩ := hP.extension_property f hf LinearMap.id
-  exact hM.bijective_of_bijective_comp (g := g) (by rw [hg]; exact Function.bijective_id)
-
-private theorem socle_le_ker_of_forall_not_injective (f : P →ₗ[R] M)
-    (h : ∀ S : Submodule R P, IsSimpleModule R S → ¬ Function.Injective (f ∘ₗ S.subtype)) :
-    socle R P ≤ LinearMap.ker f := by
-  refine socle_le fun S hS ↦ ?_
-  have hz := (f ∘ₗ S.subtype).injective_or_eq_zero.resolve_left (h S hS)
-  intro x hx
-  exact LinearMap.mem_ker.mpr (LinearMap.congr_fun hz ⟨x, hx⟩)
 
 /-- Every nonisomorphism from an indecomposable injective to an indecomposable module
 kills the socle of the source. -/
