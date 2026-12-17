@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.RingTheory.Polynomial.Tower
+public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
@@ -37,7 +37,7 @@ those of `F`.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
 * `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`.
 * `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits
-  over a field and `p` vanishes on every eigenvalue, then `p(f) ^ dim M = 0`.
+  and `p` vanishes on its roots, then `p(f)` raised to the dimension is zero.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem aroots_charpoly_aeval (f : Module.End R M) (hf : (f.charpoly.map (algebr
     roots_multiset_prod_X_sub_C ((f.charpoly.aroots S).map fun α ↦ aeval α p)
 
 /-- If the characteristic polynomial of an endomorphism `f` of a finite free module splits over a
-domain `S`, then the characteristic roots of `f ^ r` in `S` are the `r`-th powers of those of `f`,
+domain `S`, then the characteristic roots of `f ^ r` are the `r`-th powers of those of `f`,
 counted with algebraic multiplicity. -/
 theorem aroots_charpoly_pow (f : Module.End R M) (hf : (f.charpoly.map (algebraMap R S)).Splits)
     (r : ℕ) : (f ^ r).charpoly.aroots S = (f.charpoly.aroots S).map (· ^ r) := by
