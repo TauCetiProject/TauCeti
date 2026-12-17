@@ -70,6 +70,11 @@ def mellinL2Measure (c : ℝ) : Measure ℝ :=
 theorem mellinL2Measure_def (c : ℝ) : mellinL2Measure c =
     (volume.restrict (Ioi 0)).withDensity fun x => ENNReal.ofReal (x ^ (2 * c - 1)) := (rfl)
 
+/-- The measure `x ^ (2c - 1) dx` is σ-finite. -/
+instance (c : ℝ) : SigmaFinite (mellinL2Measure c) := by
+  rw [mellinL2Measure_def]
+  infer_instance
+
 /-- For `c = 1/2` the measure `x ^ (2c - 1) dx` is Lebesgue measure on `(0, ∞)`. -/
 @[simp]
 theorem mellinL2Measure_one_half : mellinL2Measure 2⁻¹ = volume.restrict (Ioi 0) := by
@@ -145,15 +150,15 @@ theorem integral_norm_sq_mul_rpow_eq (hf : MellinConvergent f c)
     MemLp (fun τ : ℝ => mellin f (c + τ * I)) 2 volume ∧
       ∫ x in Ioi 0, ‖f x‖ ^ 2 * x ^ (2 * c - 1) =
         (2 * π)⁻¹ * ∫ τ : ℝ, ‖mellin f (c + τ * I)‖ ^ 2 := by
-  let a : ℂ := c - 1 / 2
+  set a : ℂ := c - 1 / 2 with ha
   let h : ℝ → E := fun x => (x : ℂ) ^ a • f x
   have hh : MellinConvergent h (1 / 2) := by
     refine MellinConvergent.cpow_smul.2 ?_
     rwa [add_sub_cancel]
   have hnorm : ∀ x ∈ Ioi (0 : ℝ), (x : ℂ) ^ a = ((x ^ (c - 1 / 2) : ℝ) : ℂ) := fun x hx => by
-    rw [Complex.ofReal_cpow (mem_Ioi.1 hx).le]
+    rw [Complex.ofReal_cpow (mem_Ioi.1 hx).le, ha]
     push_cast
-    rfl
+    ring_nf
   have hh₂ : MemLp h 2 (volume.restrict (Ioi 0)) := by
     refine (memLp_congr_ae ?_).1 (memLp_mellinL2Measure_iff.1 hf₂)
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
@@ -167,7 +172,10 @@ theorem integral_norm_sq_mul_rpow_eq (hf : MellinConvergent f c)
     simp only [h, hnorm x hx, Complex.coe_smul, norm_smul,
       Real.norm_of_nonneg (Real.rpow_nonneg (mem_Ioi.1 hx).le _), mul_pow,
       ← Real.rpow_mul_natCast (mem_Ioi.1 hx).le]
-    rw [mul_comm, Nat.cast_two, sub_mul, one_div_mul_cancel two_ne_zero, mul_comm c]
+    rw [mul_comm]
+    congr 2
+    push_cast
+    ring
   have h₁ := hh₂.memLp_mellin_one_half_add_mul_I hh
   have h₂ := hh₂.integral_norm_mellin_one_half_add_mul_I_sq hh
   simp only [hmellin] at h₁ h₂
