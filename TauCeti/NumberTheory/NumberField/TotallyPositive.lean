@@ -39,6 +39,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
 
 * `NumberField.IsTotallyPositive`: strict positivity at every real place, with
   `isTotallyPositive_iff` its introduction/elimination form.
+* `NumberField.isTotallyPositive_iff_forall_ringHom`: the same condition over all ring
+  homomorphisms `K →+* ℝ`, and `NumberField.isTotallyPositive_iff_of_finrank_eq_two`: in a
+  quadratic field it is enough to test two distinct ones.
 * `NumberField.isTotallyPositive_one`, `IsTotallyPositive.mul`, `IsTotallyPositive.inv`,
   `IsTotallyPositive.map`, `isTotallyPositive_sq`: the multiplicative and functorial structure,
   including that nonzero squares are totally positive.
@@ -99,6 +102,14 @@ positivity at every real infinite place. -/
 @[simp, grind =] theorem isTotallyPositive_iff {x : K} :
     IsTotallyPositive x ↔ ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embedding_of_isReal hw x :=
   Iff.rfl
+
+/-- An element is totally positive exactly when every ring homomorphism `K →+* ℝ` sends it to a
+positive number: these homomorphisms are the real embeddings of the real infinite places. -/
+theorem isTotallyPositive_iff_forall_ringHom {x : K} :
+    IsTotallyPositive x ↔ ∀ σ : K →+* ℝ, 0 < σ x := by
+  refine ⟨fun hx σ ↦ ?_, fun hx w hw ↦ hx (embedding_of_isReal hw)⟩
+  obtain ⟨w, hw, rfl⟩ := InfinitePlace.exists_embedding_of_isReal_eq σ
+  exact hx w hw
 
 /-- The element `1` is totally positive: every real embedding sends it to `1 > 0`. -/
 theorem isTotallyPositive_one : IsTotallyPositive (1 : K) :=
@@ -237,6 +248,28 @@ vacuous real-place hypotheses in totally-positive statements: `IsTotallyPositive
   ext u; simp
 
 variable [NumberField K]
+
+/-- In a quadratic field with distinct real embeddings `v₁` and `v₂`, an element is totally
+positive exactly when its images under `v₁` and `v₂` are positive: there are no other real
+embeddings. -/
+theorem isTotallyPositive_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {v₁ v₂ : K →+* ℝ}
+    (hv : v₁ ≠ v₂) {x : K} : IsTotallyPositive x ↔ 0 < v₁ x ∧ 0 < v₂ x := by
+  classical
+  refine ⟨fun hx ↦ ⟨isTotallyPositive_iff_forall_ringHom.1 hx v₁,
+    isTotallyPositive_iff_forall_ringHom.1 hx v₂⟩, fun ⟨h₁, h₂⟩ ↦
+    isTotallyPositive_iff_forall_ringHom.2 fun σ ↦ ?_⟩
+  have hinj : Function.Injective fun τ : K →+* ℝ ↦ Complex.ofRealHom.comp τ := fun τ τ' h ↦
+    RingHom.ext fun y ↦ Complex.ofReal_injective (RingHom.congr_fun h y)
+  -- The three complex embeddings induced by `v₁`, `v₂` and `σ` cannot be distinct.
+  have hcard := Finset.card_le_univ
+    ({Complex.ofRealHom.comp v₁, Complex.ofRealHom.comp v₂, Complex.ofRealHom.comp σ} :
+      Finset (K →+* ℂ))
+  rw [Embeddings.card, hK] at hcard
+  by_contra hσ
+  have hσ₁ : v₁ ≠ σ := by rintro rfl; exact hσ h₁
+  have hσ₂ : v₂ ≠ σ := by rintro rfl; exact hσ h₂
+  rw [Finset.card_eq_three.2 ⟨_, _, _, hinj.ne hv, hinj.ne hσ₁, hinj.ne hσ₂, rfl⟩] at hcard
+  omega
 
 /-- The subgroup of **totally positive integer units** of `(𝓞 K)ˣ`: the preimage of
 `totallyPositiveUnits` under the inclusion `(𝓞 K)ˣ → Kˣ`, i.e. the integer units whose image in `K`

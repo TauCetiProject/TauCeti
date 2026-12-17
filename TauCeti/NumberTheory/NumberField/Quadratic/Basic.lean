@@ -25,6 +25,8 @@ computation (`Quadratic/Norm.lean`).
 
 ## Main results
 
+* `NumberField.exists_int_mul_sq_add_mul_add_eq_zero`: every element of a quadratic field is a
+  root of an integral quadratic polynomial.
 * `NumberField.minpoly_rat_quadratic`: the minimal polynomial of `θ` over `ℚ` is `X² - d`.
 * `NumberField.finrank_rat_eq_two`: `K` has degree `2` over `ℚ`.
 * `NumberField.finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add`: the same for a field generated
@@ -58,6 +60,24 @@ open scoped Matrix
 namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
+
+/-- Every element of a quadratic number field is a root of a quadratic polynomial with integer
+coefficients and nonzero leading coefficient: clear denominators in its characteristic
+polynomial. -/
+theorem exists_int_mul_sq_add_mul_add_eq_zero (hK : finrank ℚ K = 2) (x : K) :
+    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  have hx := Algebra.IsQuadraticExtension.sq_eq_trace_smul_sub_norm ℚ x
+  set t := Algebra.trace ℚ K x
+  set n := Algebra.norm ℚ x
+  rw [Algebra.smul_def, eq_ratCast, eq_ratCast, Rat.cast_def t, Rat.cast_def n] at hx
+  have ht : (t.den : K) ≠ 0 := Nat.cast_ne_zero.2 t.den_ne_zero
+  have hn : (n.den : K) ≠ 0 := Nat.cast_ne_zero.2 n.den_ne_zero
+  refine ⟨t.den * n.den, -(t.num * n.den), n.num * t.den, by simp, ?_⟩
+  push_cast
+  rw [hx]
+  field_simp
+  ring
 
 /-- The minimal polynomial of `θ` over `ℚ` is `X² - d`, obtained from its minimal polynomial over
 `ℤ` by base change along `ℤ → ℚ`. -/
