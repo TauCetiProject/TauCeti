@@ -498,10 +498,7 @@ theorem cohomologyGradingMap_indexCohomologyEntry (f : DGRightModuleHom hM hN) {
     (hxy : ind x = ind y + 1) (c : hM.cohomologyGrading k) :
     f.cohomologyGradingMap k (indexCohomologyEntry hM hm k hxy c) =
       indexCohomologyEntry hN hm k hxy (f.cohomologyGradingMap k c) :=
-  Subtype.ext <| by
-    rw [DGRightModuleHom.coe_cohomologyGradingMap_apply, coe_indexCohomologyEntry_apply,
-      map_zsmul_unit, DGRightModuleHom.cohomologyMap_cohomologyAction,
-      coe_indexCohomologyEntry_apply, DGRightModuleHom.coe_cohomologyGradingMap_apply]
+  Subtype.ext <| by simp [map_zsmul_unit]
 
 /-- The classical differential on cohomology commutes with the coefficient maps applied to every
 value of a family. -/
@@ -510,10 +507,7 @@ private theorem indexCohomologyD_mapRange (f : DGRightModuleHom hM hN) (q : ℤ)
     indexCohomologyD hN hm k q (Finsupp.mapRange.linearMap (f.cohomologyGradingMap k) c) =
       Finsupp.mapRange.linearMap (f.cohomologyGradingMap k) (indexCohomologyD hM hm k q c) := by
   ext y
-  rw [indexCohomologyD_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange.linearMap_apply,
-    Finsupp.mapRange_apply, indexCohomologyD_apply,
-    Finsupp.sum_mapRange_index fun _ ↦ map_zero _, map_finsuppSum]
-  simp only [cohomologyGradingMap_indexCohomologyEntry]
+  simp [Finsupp.sum_mapRange_index, map_finsuppSum]
 
 /-- **The morphism of classical complexes on cohomology of a morphism of DG coefficients**: a
 morphism `f : ℳ → 𝒩` of DG right modules, applied through the induced map
@@ -545,10 +539,10 @@ cohomology. -/
 theorem indexCohomologyComplexMap_id :
     m.indexCohomologyComplexMap hM hM hm k (DGRightModuleHom.id hM) = 𝟙 _ := by
   ext q : 1
-  rw [indexCohomologyComplexMap_f, DGRightModuleHom.cohomologyGradingMap_id,
-    Finsupp.mapRange.linearMap_id, HomologicalComplex.id_f]
-  -- The terms of `indexCohomologyComplex` are, by definition, the modules of families.
-  exact ModuleCat.ofHom_id
+  simp
+  -- The terms of `indexCohomologyComplex` are `ModuleCat.of` of the families only by unfolding
+  -- (`indexCohomologyComplex_X`), so `simp` cannot rewrite `𝟙 ((indexCohomologyComplex ..).X q)`.
+  rfl
 
 /-- A composite of morphisms of DG right modules induces the composite of the morphisms of
 classical complexes on cohomology. -/
@@ -558,12 +552,9 @@ theorem indexCohomologyComplexMap_comp (f : DGRightModuleHom hM hN)
     m.indexCohomologyComplexMap hM hK hm k (g.comp f) =
       m.indexCohomologyComplexMap hM hN hm k f ≫ m.indexCohomologyComplexMap hN hK hm k g := by
   ext q : 1
-  rw [indexCohomologyComplexMap_f, HomologicalComplex.comp_f, indexCohomologyComplexMap_f,
-    indexCohomologyComplexMap_f, DGRightModuleHom.cohomologyGradingMap_comp,
-    Finsupp.mapRange.linearMap_comp]
-  -- `ModuleCat.ofHom` of a composite is the composite, by definition; `ModuleCat.ofHom_comp` does
-  -- not apply, as it asks for additive groups and finitely supported families carry the
-  -- `Finsupp.instAddCommMonoid` structure.
+  simp [Finsupp.mapRange.linearMap_comp]
+  -- As in `indexCohomologyComplexMap_id`, `ModuleCat.ofHom_comp` does not match the composite of
+  -- maps between the terms `(indexCohomologyComplex ..).X q`, but holds by definition.
   rfl
 
 /-! ### The second page -/

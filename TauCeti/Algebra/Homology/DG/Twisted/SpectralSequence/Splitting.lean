@@ -698,12 +698,7 @@ theorem shiftedModuleComplexHomologySubEquiv_homologyMap_shiftedModuleComplexMap
     shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hN p k
         ((HomologicalComplex.homologyMap (shiftedModuleComplexMap hM hN f p) (k - p)).hom c) =
       f.cohomologyGradingMap k (shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hM p k c) :=
-  Subtype.ext <| by
-    rw [coe_shiftedModuleComplexHomologySubEquiv_apply,
-      shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      DGRightModuleHom.coe_cohomologyGradingMap_apply,
-      coe_shiftedModuleComplexHomologySubEquiv_apply]
+  Subtype.ext <| by simp
 
 end Map
 

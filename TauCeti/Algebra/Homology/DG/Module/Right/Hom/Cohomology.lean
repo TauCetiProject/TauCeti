@@ -226,10 +226,7 @@ theorem cohomologyGradingMap_cohomologyGradingAction (f : DGRightModuleHom hM hN
     {c : h.Cohomology} (hc : c ∈ h.cohomologyGrading 0) (p : ℤ) (x : hM.cohomologyGrading p) :
     f.cohomologyGradingMap p (hM.cohomologyGradingAction hc p x) =
       hN.cohomologyGradingAction hc p (f.cohomologyGradingMap p x) :=
-  Subtype.ext <| by
-    rw [coe_cohomologyGradingMap_apply, IsDGRightModule.coe_cohomologyGradingAction_apply,
-      cohomologyMap_cohomologyAction, IsDGRightModule.coe_cohomologyGradingAction_apply,
-      coe_cohomologyGradingMap_apply]
+  Subtype.ext <| by simp
 
 /-- Taking cohomology preserves addition of module maps. -/
 @[simp]
