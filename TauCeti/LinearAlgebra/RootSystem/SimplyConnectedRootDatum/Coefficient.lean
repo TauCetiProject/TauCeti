@@ -125,6 +125,15 @@ theorem vecMul_simpleRootCoefficients (k : Fin t.numRoots) :
       (t.simplyConnectedRootDatum ht).root k :=
   (t.simpleRootCoefficients_eq_iff ht).mp rfl
 
+/-- The numbered coefficients of the negative of a root are the negated coefficients. -/
+@[simp]
+theorem simpleRootCoefficients_reflectionPerm_self (k : Fin t.numRoots) :
+    t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm k k) =
+      -t.simpleRootCoefficients ht k :=
+  (t.simpleRootCoefficients_eq_iff ht).mpr <| by
+    rw [Matrix.neg_vecMul, vecMul_simpleRootCoefficients]
+    simp
+
 /-- Distinct roots have distinct numbered columns. -/
 theorem simpleRootCoefficients_injective : Injective (t.simpleRootCoefficients ht) := fun k l hkl ↦
   (t.simplyConnectedRootDatum ht).root.injective <| by
@@ -192,6 +201,14 @@ theorem iUnion_orbit_single_inter_Ici_eq_image_isPos :
   congr 1
   ext k
   exact t.zero_le_simpleRootCoefficients_iff ht
+
+/-- The numbered simple-root coefficients of G₂ are the explicit twelve-root table. -/
+theorem simpleRootCoefficients_G2 (ht : G2.Valid) (k : Fin 12) :
+    G2.simpleRootCoefficients ht k = g2Coeff k := by
+  apply (G2.simpleRootCoefficients_eq_iff ht).2
+  simp only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root]
+  simp +instances only [g2Coeff_apply, g2Root_apply, cartanMatrix_G2, rank, numRoots]
+  decide +revert
 
 /-! ### Relabelled numberings
 
