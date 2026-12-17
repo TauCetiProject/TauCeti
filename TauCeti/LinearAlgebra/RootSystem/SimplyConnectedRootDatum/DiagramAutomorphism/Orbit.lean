@@ -47,6 +47,10 @@ two roots exchanged by `ρ` is fixed by `ρ`
 
 * `TauCeti.DynkinType.diagramRootPerm_mem_support`: the root permutation preserves the simple
   roots.
+* `TauCeti.DynkinType.mem_orbitIndices_diagramAut`: the orbits of the diagram automorphism on the
+  root indices are the orbits of the root permutation.
+* `TauCeti.DynkinType.exists_simpleIndex_pow_eq_of_sameCycle`: the orbit of a simple root consists
+  of simple roots.
 * `TauCeti.DynkinType.height_diagramRootPerm`,
   `TauCeti.DynkinType.weightDegree_root_eq_of_sameCycle`: the root permutation preserves heights,
   so the weight degree is constant on its orbits.
@@ -100,6 +104,22 @@ private theorem diagramAut_indexEquiv_mem_support (hσ : σ ∈ t.diagramSymmetr
     ∀ k ∈ (t.simplyConnectedBase ht).support,
       (diagramAut ht hσ).indexEquiv k ∈ (t.simplyConnectedBase ht).support := by
   simpa only [diagramAut_indexEquiv] using fun k => diagramRootPerm_mem_support ht hσ (k := k)
+
+/-- The orbit of a root index under the diagram automorphism of the pinned datum is its orbit
+under the root permutation. -/
+theorem mem_orbitIndices_diagramAut (hσ : σ ∈ t.diagramSymmetry) {α γ : Fin t.numRoots} :
+    γ ∈ (t.simplyConnectedRootDatum ht).orbitIndices (diagramAut ht hσ) α ↔
+      (diagramRootPerm ht hσ).SameCycle α γ := by
+  rw [RootPairing.mem_orbitIndices, diagramAut_indexEquiv]
+
+/-- **The orbit of a simple root consists of simple roots**: a root in the orbit of the `i`-th
+simple root under the root permutation of a diagram symmetry `σ` is the simple root of a node
+`(σ ^ n) i`. -/
+theorem exists_simpleIndex_pow_eq_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) {i : Fin t.rank}
+    {γ : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle (t.simpleIndex ht i) γ) :
+    ∃ n : ℕ, t.simpleIndex ht ((σ ^ n) i) = γ := by
+  obtain ⟨n, rfl⟩ := h.exists_nat_pow_eq
+  exact ⟨n, by rw [← diagramRootPerm_pow, diagramRootPerm_simpleIndex]⟩
 
 /-- **The root permutation of a diagram symmetry preserves heights.** -/
 @[simp] theorem height_diagramRootPerm (hσ : σ ∈ t.diagramSymmetry) (γ : Fin t.numRoots) :
