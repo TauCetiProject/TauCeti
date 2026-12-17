@@ -63,6 +63,8 @@ the rows of the kernel started at the least and the greatest state.
 * `TauCeti.etvDist_map_le_two_mul_measure_ne` and `TauCeti.tvDist_map_le_two_mul_measureReal_ne`:
   the same inequality for the laws of two random variables on a common space, with no
   measurability assumption on the event where they differ;
+* `TauCeti.tvDist_pi_le_two_mul_sum_measureReal_ne`: a bound for finite products in terms of
+  the disagreement probabilities of couplings of the individual factors;
 * `TauCeti.exists_isCoupling_measure_ne_eq`: the **maximal coupling**; on a space with measurable
   diagonal, `etvDist μ ν / 2` is the probability of disagreement of some coupling of `μ` and `ν`,
   and a lower bound for that of every coupling;
@@ -148,6 +150,29 @@ theorem tvDist_le_two_mul_measureReal_ne (hγ : IsCoupling γ μ ν) :
     measurable_snd.aemeasurable
 
 end IsCoupling
+
+/-- The total variation distance between two finite products of probability measures is at most
+twice the sum of the disagreement probabilities of any couplings of the corresponding factors.
+The coordinate spaces need not have measurable diagonals. -/
+theorem tvDist_pi_le_two_mul_sum_measureReal_ne {ι : Type*} [Fintype ι]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ ν : ∀ i, Measure (X i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {γ : ∀ i, Measure (X i × X i)}
+    (hγ : ∀ i, IsCoupling (γ i) (μ i) (ν i)) :
+    tvDist (Measure.pi μ) (Measure.pi ν) ≤ 2 * ∑ i, (γ i).real {z | z.1 ≠ z.2} := by
+  have : ∀ i, IsProbabilityMeasure (γ i) := fun i ↦ (hγ i).isProbabilityMeasure
+  have : ∀ i, IsProbabilityMeasure (ν i) := fun i ↦ (hγ i).isProbabilityMeasure_right
+  have h₁ := measurePreserving_pi γ μ fun i ↦ (hγ i).measurePreserving_fst
+  have h₂ := measurePreserving_pi γ ν fun i ↦ (hγ i).measurePreserving_snd
+  rw [← h₁.map_eq, ← h₂.map_eq]
+  refine (tvDist_map_le_two_mul_measureReal_ne h₁.aemeasurable h₂.aemeasurable).trans ?_
+  let D (i : ι) := {z : X i × X i | z.1 ≠ z.2}
+  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+  refine le_trans (b := (Measure.pi γ).real (⋃ i, Function.eval i ⁻¹' D i)) ?_ ?_
+  · refine measureReal_mono fun w hw ↦ mem_iUnion.mpr ?_
+    exact not_forall.mp fun h ↦ hw (funext h)
+  · refine (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    exact ENNReal.toReal_mono (measure_ne_top _ _)
+      ((measurePreserving_eval γ i).measure_preimage_le (D i))
 
 /-- **Monotone couplings.** On a countable partial order with measurable singletons in which every
 element has height at most `ℓ`, a coupling `γ` of a finite measure `μ` and a measure `ν` whose first
