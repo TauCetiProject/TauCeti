@@ -35,51 +35,61 @@ theorem kCoord_mul_mul_k_of_mul_k {G : Matrix n n R} {a : Matrix p p R}
 
 /-- The two independent diagonal blocks of the parabolic, on the frame and on its orthogonal
 quotient. The remaining diagonal block is determined by the frame action. -/
-noncomputable def diagonalBlocks : D.parabolic →* Matrix p p R × Matrix n₀ n₀ R where
-  toFun g := (D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k,
-    D.ιCoord * ((g.val : GL n R) : Matrix n n R) * D.ι)
-  map_one' := by simp
-  map_mul' g h := by
+noncomputable def diagonalBlocks : D.parabolic →* GL p R × unitaryGroupOf A₀ :=
+  MonoidHom.mk' (fun g ↦
+    have hk := (D.mem_parabolic_iff.mp g.property).choose_spec
+    (IsUnit.unit (a := D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k)
+      (by rw [D.kCoord_mul_mul_k_of_mul_k hk]; exact Units.isUnit _),
+      unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g.val hk))) fun g h ↦ by
     obtain ⟨a, ha⟩ := D.mem_parabolic_iff.mp g.property
     obtain ⟨b, hb⟩ := D.mem_parabolic_iff.mp h.property
     set G := ((g.val : GL n R) : Matrix n n R)
     set H := ((h.val : GL n R) : Matrix n n R)
     -- Reduce the product projections and the coercion of the subgroup product.
-    apply Prod.ext
+    refine Prod.ext (Units.ext ?_) (unitaryGroupOf.ext ?_)
     · change D.kCoord * (G * H) * D.k =
         D.kCoord * G * D.k * (D.kCoord * H * D.k)
       rw [D.kCoord_mul_mul_k_of_mul_k ha, D.kCoord_mul_mul_k_of_mul_k hb]
       apply D.kCoord_mul_mul_k_of_mul_k
       rw [Matrix.mul_assoc, hb, ← Matrix.mul_assoc, ha, Matrix.mul_assoc]
-    · change D.ιCoord * (G * H) * D.ι =
-        D.ιCoord * G * D.ι * (D.ιCoord * H * D.ι)
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, D.mul_ι_of_mul_k h.val b hb,
-        Matrix.mul_add, ← Matrix.mul_assoc G, ha]
-      simp only [Matrix.mul_assoc, Matrix.mul_add, ιCoord_mul_k_mul, zero_add, H]
+    · simp only [Prod.snd_mul, Subgroup.coe_mul, Units.val_mul, unitaryGroupOf.val_ofMatrix]
+      have hz (X : Matrix p n₀ R) : D.ιCoord * (G * (D.k * X)) = 0 := by
+        rw [← Matrix.mul_assoc G, ha, Matrix.mul_assoc D.k, ιCoord_mul_k_mul]
+      rw [Matrix.mul_assoc D.ιCoord, Matrix.mul_assoc G H, D.mul_ι_of_mul_k h.val hb]
+      simp only [Matrix.mul_add, hz, zero_add, Matrix.mul_assoc]
+      rfl
 
-/-- Evaluate the block homomorphism in the splitting coordinates. -/
-@[simp low] theorem diagonalBlocks_apply (g : D.parabolic) :
-    D.diagonalBlocks g = (D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k,
-      D.ιCoord * ((g.val : GL n R) : Matrix n n R) * D.ι) := by rfl
+@[simp] theorem val_diagonalBlocks_fst (g : D.parabolic) :
+    ((D.diagonalBlocks g).1 : Matrix p p R) = D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k :=
+  (rfl)
+
+@[simp] theorem val_diagonalBlocks_snd (g : D.parabolic) :
+    (((D.diagonalBlocks g).2 : GL n₀ R) : Matrix n₀ n₀ R) =
+      D.ιCoord * ((g.val : GL n R) : Matrix n n R) * D.ι :=
+  unitaryGroupOf.val_ofMatrix _ _ _
 
 /-- Reading the diagonal blocks recovers both parameters of a Levi element. -/
 @[simp] theorem diagonalBlocks_levi (x : GL p R × unitaryGroupOf A₀) :
-    D.diagonalBlocks ⟨D.levi x, D.levi_mem_parabolic x⟩ =
-      ((x.1 : Matrix p p R), ((x.2 : GL n₀ R) : Matrix n₀ n₀ R)) := by
-  simp only [diagonalBlocks_apply, Matrix.mul_assoc,
-    levi_mul_k, levi_mul_ι]
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, kCoord_mul_k, ιCoord_mul_ι,
-    Matrix.one_mul, Matrix.one_mul]
+    D.diagonalBlocks ⟨D.levi x, D.levi_mem_parabolic x⟩ = x := by
+  refine Prod.ext (Units.ext ?_) (unitaryGroupOf.ext ?_) <;>
+    simp only [val_diagonalBlocks_fst, val_diagonalBlocks_snd, Matrix.mul_assoc,
+      levi_mul_k, levi_mul_ι, kCoord_mul_k_mul, ιCoord_mul_ι_mul]
 
-/-- The fibre over the identity consists precisely of the unipotent elements. -/
+/-- With two invertible and a skew unit `j`, the identity fibre consists precisely of the
+elements `D.unipotent hj c b`. -/
 theorem diagonalBlocks_eq_one_iff [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
     (g : D.parabolic) :
     D.diagonalBlocks g = 1 ↔
       ∃ (c : Matrix n₀ p R) (b : Matrix p p R), g.val = D.unipotent hj c b := by
-  rw [D.exists_eq_unipotent_iff hj, diagonalBlocks_apply, Prod.ext_iff]
+  have he : D.diagonalBlocks g = 1 ↔
+      ((D.diagonalBlocks g).1 : Matrix p p R) = 1 ∧
+      (((D.diagonalBlocks g).2 : GL n₀ R) : Matrix n₀ n₀ R) = 1 :=
+    ⟨fun h ↦ by rw [h]; exact ⟨rfl, rfl⟩,
+      fun h ↦ Prod.ext (Units.ext h.1) (unitaryGroupOf.ext h.2)⟩
+  rw [he, D.exists_eq_unipotent_iff hj, val_diagonalBlocks_fst, val_diagonalBlocks_snd]
   refine and_congr_left' ?_
   obtain ⟨a, ha⟩ := D.mem_parabolic_iff.mp g.property
-  simp only [D.kCoord_mul_mul_k_of_mul_k ha, Prod.fst_one]
+  simp only [D.kCoord_mul_mul_k_of_mul_k ha]
   constructor
   · intro h
     rw [ha, h, Matrix.mul_one]
@@ -87,7 +97,7 @@ theorem diagonalBlocks_eq_one_iff [Invertible (2 : R)] {j : Rˣ} (hj : star (j :
     exact (D.kCoord_mul_mul_k_of_mul_k ha).symm.trans
       (by rw [Matrix.mul_assoc, h, kCoord_mul_k])
 
-/-- Unipotent elements act trivially on both diagonal blocks. -/
+/-- The diagonal blocks of each parametrized element `D.unipotent hj c b` are the identity. -/
 @[simp] theorem diagonalBlocks_unipotent [Invertible (2 : R)] {j : Rˣ}
     (hj : star (j : R) = -j) (c : Matrix n₀ p R) (b : Matrix p p R) :
     D.diagonalBlocks ⟨D.unipotent hj c b, D.unipotent_mem_parabolic hj c b⟩ = 1 :=
