@@ -41,7 +41,7 @@ open scoped RealInnerProductSpace ContDiff
 
 attribute [local instance] Module.Finite.span_range
 
-namespace Module.Basis
+namespace TauCeti
 
 variable {E F P : Type*} {ι : P → Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {W : Submodule ℝ E} (b : ∀ p, Basis (ι p) ℝ W) (cross : ∀ p, ι p → P) [Finite P]
@@ -112,7 +112,7 @@ theorem exists_contDiff_isCorootExpansion_of_wall
   rw [he]
   exact congrFun (hu p _ (hr p)) t
 
-end Module.Basis
+end TauCeti
 
 namespace TauCeti.ArthurFamily.IsChamberExpansion
 

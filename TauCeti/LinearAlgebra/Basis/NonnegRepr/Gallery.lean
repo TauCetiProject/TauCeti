@@ -20,10 +20,10 @@ Let each of finitely many bases cut out a chamber by the inequalities
 `0 ≤ φ (b p i)`. For every facet suppose we can pass to a chamber on the opposite
 side having that same facet. We prove two gallery results over a linearly ordered field.
 
-* `Module.Basis.exists_reflTransGen_of_dualFacet_eq` reaches a chamber containing
+* `TauCeti.exists_reflTransGen_of_dualFacet_eq` reaches a chamber containing
   a prescribed covector by crossing only walls separating it from the current chamber.
   In particular the chambers cover the dual space.
-* `Module.Basis.reflTransGen_of_dualFacet_eq` connects two chambers through facets
+* `TauCeti.reflTransGen_of_dualFacet_eq` connects two chambers through facets
   containing their entire intersection, provided the destination has interior
   disjoint from the other interiors.
 
@@ -36,9 +36,9 @@ No chamber covering or intersection axiom is required.
 
 public section
 
-open Finset Relation
+open Finset Module Module.Basis Relation
 
-namespace Module.Basis
+namespace TauCeti
 
 section OrderedSemiring
 
@@ -61,6 +61,12 @@ theorem injective_of_dualFacet_eq (p : P) : Function.Injective (cross p) := by
   have hmem := (b p).coord_mem_dualFacet hne
   rw [hl, mem_dualFacet_iff] at hmem
   exact hj.not_ge (hmem.2 j)
+
+include hadj in
+/-- In a finite family of chambers with an opposite neighbour across every facet,
+each chamber has finitely many facets. -/
+theorem finite_of_dualFacet_eq [Finite P] (p : P) : Finite (ι p) :=
+  Finite.of_injective _ (injective_of_dualFacet_eq b cross hadj p)
 
 /-- Wall agreement propagates along a gallery to the entire linear space of
 a common face. The covector `x` may have arbitrary signs on the free coordinates,
@@ -161,8 +167,7 @@ The interiors need not be disjoint. -/
 theorem exists_reflTransGen_of_dualFacet_eq (p : P) (z : Dual K M) :
     ∃ q, ReflTransGen (fun r s ↦ ∃ i, cross r i = s ∧ z (b r i) < 0) p q ∧
       ∀ j, 0 ≤ z (b q j) := by
-  have : ∀ r, Finite (ι r) := fun r ↦
-    _root_.Finite.of_injective _ (injective_of_dualFacet_eq b cross hadj r)
+  have : ∀ r, Finite (ι r) := finite_of_dualFacet_eq b cross hadj
   obtain ⟨y, hy, hgen⟩ := exists_generic_start b p z
   let R := fun r s ↦ ∃ i, cross r i = s ∧ z (b r i) < 0
   let A := {r // ReflTransGen R p r ∧ ∃ t : K, ∀ i, 0 < (y + t • z) (b r i)}
@@ -229,8 +234,7 @@ theorem reflTransGen_of_dualFacet_eq (D : Set (Dual K M)) {p q : P}
     (hdisj : ∀ r (x : Dual K M), (∀ i, 0 < x (b r i)) → (∀ i, 0 < x (b q i)) → r = q)
     (hp : ∀ φ ∈ D, ∀ i, 0 ≤ φ (b p i)) (hq : ∀ φ ∈ D, ∀ i, 0 ≤ φ (b q i)) :
     ReflTransGen (fun r s ↦ ∃ i, cross r i = s ∧ D ⊆ (b r).dualFacet i) p q := by
-  have : ∀ r, Finite (ι r) := fun r ↦
-    _root_.Finite.of_injective _ (injective_of_dualFacet_eq b cross hadj r)
+  have : ∀ r, Finite (ι r) := finite_of_dualFacet_eq b cross hadj
   obtain ⟨z, hz, hzero⟩ := exists_direction b D q hq
   obtain ⟨r, hpath, hr⟩ := exists_reflTransGen_of_dualFacet_eq b cross hadj p z
   -- The endpoint contains z. Perturb z into its interior, staying inside q.
@@ -254,4 +258,4 @@ theorem reflTransGen_of_dualFacet_eq (D : Set (Dual K M)) {p q : P}
     rw [hf] at hsub
     exact ((b (cross a i)).mem_dualFacet_iff.mp (hsub hφ)).2
 
-end Module.Basis
+end TauCeti
