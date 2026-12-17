@@ -255,43 +255,6 @@ theorem IsTableauRows.exists_getLast?_getD_eq_some {rows : List (List α)} (h : 
     · exact le_rfl)
   simp [hyz, hza]
 
-/-- **A tableau is determined by the rows of its entries**: two tableaux with the same entries in
-each row, counted with multiplicity, are equal. -/
-theorem IsTableauRows.eq_of_forall_getD_perm {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
-    (h₂ : T₂.IsTableauRows) (h : ∀ i, (T₁.getD i []).Perm (T₂.getD i [])) : T₁ = T₂ := by
-  have hsorted {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) : (T.getD i []).SortedLE := by
-    rcases getD_mem_or_eq_default T i [] with hi | hi
-    · exact hT.sortedLE _ hi
-    · rw [hi]
-      exact sortedLE_nil
-  have hrow (i : ℕ) : T₁.getD i [] = T₂.getD i [] :=
-    (h i).eq_of_sortedLE (hsorted h₁ i) (hsorted h₂ i)
-  -- A row index is in range exactly when that row is nonempty, so both have the same rows.
-  have hlt {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) :
-      i < T.length ↔ T.getD i [] ≠ [] := by
-    refine ⟨fun hi hnil => hT.nil_notMem ?_, fun hne => not_le.mp fun hi => hne ?_⟩
-    · rw [← hnil, getD_eq_getElem T [] hi]
-      exact getElem_mem hi
-    · exact getD_eq_default T [] hi
-  have hlen : T₁.length = T₂.length :=
-    eq_of_forall_lt_iff fun i => by rw [hlt h₁, hlt h₂, hrow]
-  refine ext_getElem hlen fun i hi₁ hi₂ => ?_
-  rw [← getD_eq_getElem T₁ [] hi₁, ← getD_eq_getElem T₂ [] hi₂, hrow]
-
-/-- Two tableaux whose rows have no repeated entries, with the same set of entries in each row, are
-equal. An entry may occur in several rows. -/
-theorem IsTableauRows.eq_of_forall_mem_getD_iff {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
-    (h₂ : T₂.IsTableauRows) (hn₁ : ∀ row ∈ T₁, row.Nodup) (hn₂ : ∀ row ∈ T₂, row.Nodup)
-    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
-  have hnodup {T : List (List α)} (hT : ∀ row ∈ T, row.Nodup) (i : ℕ) :
-      (T.getD i []).Nodup := by
-    rcases getD_mem_or_eq_default T i [] with hi | hi
-    · exact hT _ hi
-    · rw [hi]
-      exact nodup_nil
-  exact h₁.eq_of_forall_getD_perm h₂ fun i =>
-    (perm_ext_iff_of_nodup (hnodup hn₁ i) (hnodup hn₂ i)).mpr (h i)
-
 end List
 
 namespace TauCeti

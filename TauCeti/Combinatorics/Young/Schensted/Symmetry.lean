@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Young.KnuthCorrespondence
 public import TauCeti.Combinatorics.Young.RSK
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.Data.List.FindIdx
-import TauCeti.Data.Fin.Tuple.Standardize
 
 /-!
 # The symmetry of the Robinson--Schensted correspondence
@@ -431,8 +430,10 @@ private theorem robinsonSchenstedKnuth_ofFn_snd {n : ℕ} (σ : Equiv.Perm (Fin 
     ((flatten_robinsonSchensted_fst_perm _).nodup_iff.mpr (nodup_ofFn.mpr σ⁻¹.injective))
   -- Neither tableau has repeated entries, so it suffices that each label `k` lies in the same row
   -- of both, which is `Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some`.
-  refine (isTableauRows_robinsonSchenstedKnuth_snd hsorted).eq_of_forall_mem_getD_iff
-    (isTableauRows_robinsonSchensted_fst _) hQ.1 hP.1 fun i k => ?_
+  have hQt := isTableauRows_robinsonSchenstedKnuth_snd hsorted
+  have hPt := isTableauRows_robinsonSchensted_fst (ofFn ⇑σ⁻¹)
+  refine eq_of_forall_mem_getD_iff hQt.nil_notMem hPt.nil_notMem hQt.sortedLE hPt.sortedLE
+    hQ.1 hP.1 fun i k => ?_
   have hk : (k : ℕ) < (ofFn fun k => (k, σ k)).length := by simp
   have hrow := findIdx?_robinsonSchenstedKnuth_snd hk
     (count_eq_one_of_mem htop (mem_map_of_mem (getElem_mem hk)))
@@ -486,13 +487,10 @@ private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => to
     · exact (hperm.trans (Equiv.Perm.ofFn_comp_perm τ fun k => (v k, u k)).symm).map toLex
   have hA : ((ofFn fun k => (k, τ⁻¹ k)).map Prod.snd).Pairwise
       fun a b => (v ∘ τ) a = (v ∘ τ) b → a ≤ b := by
-    have hτ : τ⁻¹ = Tuple.standardize v := (Tuple.standardize_def v).symm
     rw [← ofFn_comp', pairwise_ofFn]
     intro i j hij hv
     simp only [Function.comp_apply, Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at hv
-    rw [hτ]
-    exact ((Tuple.standardize_lt_standardize_iff v i j).mpr
-      (Prod.Lex.toLex_lt_toLex.mpr (.inr ⟨hv, hij⟩))).le
+    exact ((Tuple.isStable_iff v τ).mp (Tuple.isStable_sort v) hv).mp hij.le
   have hB : ((ofFn fun j => (j, τ j)).map Prod.snd).Pairwise fun a b => u a = u b → a ≤ b := by
     rw [← ofFn_comp', pairwise_ofFn]
     -- Where the top letters agree, the lexicographic order compares the bottom letters.

@@ -10,6 +10,7 @@ public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Interval.Set.Defs
+public import TauCeti.Data.List.GetD
 import Mathlib.Data.List.Chain
 
 /-!
@@ -28,6 +29,13 @@ every subpermutation of itself (`List.SortedGE.lex_le_of_subperm`).
 In a strictly increasing list the next entry is the least entry above the current one
 (`List.SortedLT.isLeast_inter_Ioi_getElem_succ`), and in a weakly increasing list the last
 entry is the greatest (`List.SortedLE.isGreatest_getElem_of_not_succ_lt`).
+
+## Lists of weakly increasing rows
+
+A list of nonempty weakly increasing rows, for instance the rows of a semistandard tableau, is
+determined by the entries of each row, counted with multiplicity (`List.eq_of_forall_getD_perm`).
+If no row has repeated entries, then the set of entries of each row suffices
+(`List.eq_of_forall_mem_getD_iff`).
 
 ## Insertion sort for a relation that is not transitive
 
@@ -125,6 +133,36 @@ theorem SortedLE.isGreatest_getElem_of_not_succ_lt (hl : l.SortedLE) {i : ℕ} (
   exact hl.getElem_le_getElem_of_le (by omega)
 
 end Entries
+
+section Rows
+
+variable {β : Type*} [PartialOrder β] {T₁ T₂ : List (List β)}
+
+/-- Two lists of nonempty weakly increasing rows with the same entries in each row, counted with
+multiplicity, are equal. Rows beyond the last one are read as empty. -/
+theorem eq_of_forall_getD_perm (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
+    (hsort₁ : ∀ row ∈ T₁, row.SortedLE) (hsort₂ : ∀ row ∈ T₂, row.SortedLE)
+    (h : ∀ i, (T₁.getD i []).Perm (T₂.getD i [])) : T₁ = T₂ := by
+  have hsorted {T : List (List β)} (hT : ∀ row ∈ T, row.SortedLE) (i : ℕ) :
+      (T.getD i []).SortedLE :=
+    (getD_mem_or_eq_default T i []).elim (hT _) fun hi => hi.symm ▸ sortedLE_nil
+  exact eq_of_forall_getD_eq hnil₁ hnil₂ fun i =>
+    (h i).eq_of_sortedLE (hsorted hsort₁ i) (hsorted hsort₂ i)
+
+/-- Two lists of nonempty weakly increasing rows, none of which has repeated entries, are equal if
+they have the same set of entries in each row. An entry may occur in several rows, and rows beyond
+the last one are read as empty. -/
+theorem eq_of_forall_mem_getD_iff (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
+    (hsort₁ : ∀ row ∈ T₁, row.SortedLE) (hsort₂ : ∀ row ∈ T₂, row.SortedLE)
+    (hnodup₁ : ∀ row ∈ T₁, row.Nodup) (hnodup₂ : ∀ row ∈ T₂, row.Nodup)
+    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
+  have hnodup {T : List (List β)} (hT : ∀ row ∈ T, row.Nodup) (i : ℕ) :
+      (T.getD i []).Nodup :=
+    (getD_mem_or_eq_default T i []).elim (hT _) fun hi => hi.symm ▸ nodup_nil
+  exact eq_of_forall_getD_perm hnil₁ hnil₂ hsort₁ hsort₂ fun i =>
+    (perm_ext_iff_of_nodup (hnodup hnodup₁ i) (hnodup hnodup₂ i)).mpr (h i)
+
+end Rows
 
 section Chain
 

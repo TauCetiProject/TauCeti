@@ -135,8 +135,8 @@ theorem lt_of_rowBump_snd_eq_some {x y : α} {row : List α}
     (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl h)
   exact hxy
 
-/-- **Bumping commutes with relabelling** by a map `f` that compares the inserted letter with
-every entry of the row as the original order does. -/
+/-- **Bumping commutes with relabelling** by a map `f` such that, for every entry `z` of the row,
+the inserted letter satisfies `x < z` exactly when `f x < f z`. -/
 theorem rowBump_map {β : Type*} [LinearOrder β] {f : α → β} {x : α} {row : List α}
     (h : ∀ z ∈ row, x < z ↔ f x < f z) :
     rowBump (f x) (row.map f) = ((rowBump x row).1.map f, (rowBump x row).2.map f) := by

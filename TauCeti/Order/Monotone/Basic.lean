@@ -49,8 +49,8 @@ it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both
 A monotone map sending every point to a nonzero element sends two points with a common lower
 bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
 
-A monotone map compares `x` with `z` as it compares `f x` with `f z`, provided `z ≤ x` whenever
-`f z = f x` (`Monotone.lt_iff_lt_of_eq_imp_le`).
+For a monotone map `f`, `f x < f z` exactly when `x < z`, provided `z ≤ x` whenever `f z = f x`
+(`Monotone.lt_iff_lt_of_eq_imp_le`).
 
 A monotone map on an order with a least and a greatest element is constant as soon as it takes
 the same value at both, since every value lies between those two
@@ -236,8 +236,8 @@ theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [Semil
   obtain ⟨c, hca, hcb⟩ := h
   exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
 
-/-- A monotone map `f` compares `x` with `z` as it compares `f x` with `f z`, as long as `z ≤ x`
-whenever `f z = f x`. -/
+/-- For a monotone map `f`, `f x < f z` exactly when `x < z`, as long as `z ≤ x` whenever
+`f z = f x`. -/
 theorem Monotone.lt_iff_lt_of_eq_imp_le {α β : Type*} [LinearOrder α] [PartialOrder β]
     {f : α → β} (hf : Monotone f) {x z : α} (h : f z = f x → z ≤ x) : f x < f z ↔ x < z :=
   ⟨hf.reflect_lt, fun hxz => (hf hxz.le).lt_of_ne fun he => (h he.symm).not_gt hxz⟩
