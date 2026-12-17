@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Probability.Independence.Integration
 
@@ -46,11 +48,14 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 /-- The phase normalized by the mean modulus of a scalar law, with value zero at zero.
 For a law of positive mean modulus this is the bounded test for its coordinate at exponent one. -/
 def endpointRepresentative (ν : Measure 𝕜) (z : 𝕜) : 𝕜 :=
-  z / ((‖z‖ * ∫ w, ‖w‖ ∂ν : ℝ) : 𝕜)
+  (∫ w, ‖w‖ ∂ν)⁻¹ • NormedSpace.normalize z
 
 /-- The normalized phase is the scalar divided by its modulus times the mean modulus. -/
 theorem endpointRepresentative_apply (ν : Measure 𝕜) (z : 𝕜) :
-    ν.endpointRepresentative z = z / ((‖z‖ * ∫ w, ‖w‖ ∂ν : ℝ) : 𝕜) := (rfl)
+    ν.endpointRepresentative z = z / ((‖z‖ * ∫ w, ‖w‖ ∂ν : ℝ) : 𝕜) := by
+  simp [endpointRepresentative, NormedSpace.normalize, RCLike.real_smul_eq_coe_mul,
+    div_eq_mul_inv]
+  ring
 
 /-- The normalized phase vanishes at zero. -/
 @[simp] theorem endpointRepresentative_zero (ν : Measure 𝕜) :
@@ -60,18 +65,17 @@ theorem endpointRepresentative_apply (ν : Measure 𝕜) (z : 𝕜) :
 /-- The normalized phase is measurable, including at the origin. -/
 @[fun_prop] theorem measurable_endpointRepresentative (ν : Measure 𝕜) :
     Measurable ν.endpointRepresentative := by
-  unfold endpointRepresentative
+  unfold endpointRepresentative NormedSpace.normalize
   fun_prop
 
 /-- The normalized phase is bounded by the reciprocal mean modulus. -/
 theorem norm_endpointRepresentative_le (ν : Measure 𝕜) (z : 𝕜) :
     ‖ν.endpointRepresentative z‖ ≤ (∫ w, ‖w‖ ∂ν)⁻¹ := by
   have hm : 0 ≤ ∫ w : 𝕜, ‖w‖ ∂ν := integral_nonneg fun _ ↦ norm_nonneg _
+  rw [endpointRepresentative, norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hm)]
   by_cases hz : z = 0
   · simp [hz, inv_nonneg.mpr hm]
-  rw [endpointRepresentative, norm_div, RCLike.norm_ofReal,
-    abs_of_nonneg (mul_nonneg (norm_nonneg _) hm)]
-  exact le_of_eq (by field_simp [norm_ne_zero_iff.mpr hz])
+  · simp [NormedSpace.norm_normalize hz]
 
 /-- Pairing a scalar with its normalized phase gives its normalized modulus. -/
 theorem mul_conj_endpointRepresentative (ν : Measure 𝕜) (z : 𝕜) :
@@ -79,7 +83,7 @@ theorem mul_conj_endpointRepresentative (ν : Measure 𝕜) (z : 𝕜) :
       ((‖z‖ / ∫ w, ‖w‖ ∂ν : ℝ) : 𝕜) := by
   by_cases hz : z = 0
   · simp [hz]
-  rw [endpointRepresentative, map_div₀, RCLike.conj_ofReal, ← mul_div_assoc,
+  rw [endpointRepresentative_apply, map_div₀, RCLike.conj_ofReal, ← mul_div_assoc,
     RCLike.mul_conj]
   push_cast
   field_simp [RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hz)]
@@ -90,7 +94,6 @@ namespace TauCeti
 
 variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
 
-open Classical in
 /-- Scalar coordinates and their biorthogonal tests at conjugate exponents on one measure
 space. The pairing is linear in the coordinate and conjugate-linear in the test. -/
 structure BiorthogonalAt (a b : ι → Ω → 𝕜) (p : ℝ≥0∞) (μ : Measure Ω) : Prop where
@@ -98,9 +101,19 @@ structure BiorthogonalAt (a b : ι → Ω → 𝕜) (p : ℝ≥0∞) (μ : Measu
   memLp_left : ∀ i, MemLp (a i) p μ
   /-- Integrability of the tests at the conjugate exponent. -/
   memLp_right : ∀ j, MemLp (b j) p.conjExponent μ
-  /-- The tests recover the individual scalar coefficients. -/
-  integral_mul_conj : ∀ i j, (∫ ω, a i ω * conj (b j ω) ∂μ) =
-    if i = j then 1 else 0
+  /-- Each test pairs to one with its coordinate. -/
+  integral_mul_conj_self : ∀ i, (∫ ω, a i ω * conj (b i ω) ∂μ) = 1
+  /-- Each test annihilates the other coordinates. -/
+  integral_mul_conj_of_ne : ∀ ⦃i j⦄, i ≠ j → (∫ ω, a i ω * conj (b j ω) ∂μ) = 0
+
+/-- Biorthogonal tests recover the individual scalar coefficients. -/
+theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
+    (∫ ω, a i ω * conj (b j ω) ∂μ) = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · subst j
+    exact h.integral_mul_conj_self i
+  · exact h.integral_mul_conj_of_ne hij
 
 end TauCeti
 
@@ -127,9 +140,8 @@ variable {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
 theorem integral_mul_conj_endpointRepresentative (ha : Integrable a μ)
     (hp : 0 < ∫ ω, ‖a ω‖ ∂μ) :
     ∫ ω, a ω * conj ((μ.map a).endpointRepresentative (a ω)) ∂μ = 1 := by
-  have hmap : ∫ z, ‖z‖ ∂μ.map a = ∫ ω, ‖a ω‖ ∂μ :=
-    integral_map ha.aemeasurable (by fun_prop)
-  simp_rw [Measure.mul_conj_endpointRepresentative, hmap]
+  simp_rw [Measure.mul_conj_endpointRepresentative,
+    integral_map ha.aemeasurable (by fun_prop : AEStronglyMeasurable (fun z : 𝕜 ↦ ‖z‖) (μ.map a))]
   rw [integral_ofReal, integral_div, div_self hp.ne', RCLike.ofReal_one]
 
 /-- The essential supremum of the normalized phase is exactly the reciprocal mean modulus. -/
@@ -137,49 +149,32 @@ theorem eLpNorm_endpointRepresentative (ha : Integrable a μ)
     (hp : 0 < ∫ ω, ‖a ω‖ ∂μ) :
     eLpNorm (fun ω ↦ (μ.map a).endpointRepresentative (a ω)) ∞ μ =
       (eLpNorm a 1 μ)⁻¹ := by
-  have hmap : ∫ z, ‖z‖ ∂μ.map a = ∫ ω, ‖a ω‖ ∂μ :=
-    integral_map ha.aemeasurable (by fun_prop)
-  have hnorm : eLpNorm a 1 μ = ENNReal.ofReal (∫ ω, ‖a ω‖ ∂μ) := by
-    rw [eLpNorm_one_eq_lintegral_eNorm ha.aestronglyMeasurable,
-      ofReal_integral_norm_eq_lintegral_eNorm ha]
-  have h0 : eLpNorm a 1 μ ≠ 0 := by rw [hnorm]; exact ne_of_gt (ENNReal.ofReal_pos.mpr hp)
+  have hnorm := ha.eLpNorm_one_eq_ofReal_integral_norm
   apply le_antisymm
   · rw [eLpNorm_exponent_top ha.aemeasurable.memLp_endpointRepresentative.aestronglyMeasurable]
     have hb := eLpNormEssSup_le_of_ae_bound (μ := μ)
       (.of_forall fun ω ↦ (μ.map a).norm_endpointRepresentative_le (a ω))
-    simpa [hmap, hnorm, ENNReal.ofReal_inv_of_pos hp] using hb
-  · apply (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
-      (fun h ↦ ((memLp_one_iff_integrable.mpr ha).eLpNorm_ne_top h).elim)).2
-    have hb := TauCeti.enorm_integral_smul_le (μ := μ) (p := (1 : ℝ≥0∞)) (q := ∞)
-      (a := a) (f := fun ω ↦ conj ((μ.map a).endpointRepresentative (a ω)))
-    have hconj : eLpNorm (fun ω ↦ conj ((μ.map a).endpointRepresentative (a ω))) ∞ μ =
-        eLpNorm (fun ω ↦ (μ.map a).endpointRepresentative (a ω)) ∞ μ :=
-      eLpNorm_conj _ _ _
-    rw [hconj] at hb
-    simpa only [smul_eq_mul, ha.integral_mul_conj_endpointRepresentative hp,
-      eNorm_one] using hb
+    rw [integral_map ha.aemeasurable
+      (by fun_prop : AEStronglyMeasurable (fun z : 𝕜 ↦ ‖z‖) (μ.map a))] at hb
+    simpa only [hnorm, ENNReal.ofReal_inv_of_pos hp] using hb
+  · exact ha.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
+      (ha.integral_mul_conj_endpointRepresentative hp)
 
 /-- Among all scalar tests with pairing one, the normalized phase has minimal essential
 supremum. The competing test need not be assumed bounded or measurable. -/
 theorem eLpNorm_endpointRepresentative_le (ha : Integrable a μ) {b : Ω → 𝕜}
     (hab : ∫ ω, a ω * conj (b ω) ∂μ = 1) :
     eLpNorm (fun ω ↦ (μ.map a).endpointRepresentative (a ω)) ∞ μ ≤ eLpNorm b ∞ μ := by
-  have hb := TauCeti.enorm_integral_smul_le (μ := μ) (p := (1 : ℝ≥0∞)) (q := ∞)
-    (a := a) (f := fun ω ↦ conj (b ω))
-  have hconj : eLpNorm (fun ω ↦ conj (b ω)) ∞ μ = eLpNorm b ∞ μ := eLpNorm_conj _ _ _
-  rw [hconj] at hb
-  have hbound : 1 ≤ eLpNorm a 1 μ * eLpNorm b ∞ μ := by
-    simpa only [smul_eq_mul, hab, eNorm_one] using hb
+  have hbound := TauCeti.one_le_eLpNorm_mul_of_integral_mul_conj_eq_one
+    (p := (1 : ℝ≥0∞)) (q := ∞) hab
   have h0 : eLpNorm a 1 μ ≠ 0 := by
     intro h
     simp [h] at hbound
   have hp : 0 < ∫ ω, ‖a ω‖ ∂μ := by
-    rw [eLpNorm_one_eq_lintegral_eNorm ha.aestronglyMeasurable,
-      ← ofReal_integral_norm_eq_lintegral_eNorm ha] at h0
+    rw [ha.eLpNorm_one_eq_ofReal_integral_norm] at h0
     exact (ENNReal.ofReal_pos.mp (pos_iff_ne_zero.mpr h0))
   rw [ha.eLpNorm_endpointRepresentative hp]
-  exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
-    (fun h ↦ ((memLp_one_iff_integrable.mpr ha).eLpNorm_ne_top h).elim)).2 hbound
+  exact ha.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one hab
 
 end MeasureTheory.Integrable
 
@@ -196,23 +191,19 @@ theorem endpoint_biorthogonal (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ
     (hp : ∀ i, 0 < ∫ ω, ‖a i ω‖ ∂μ) :
     let b := fun i ω ↦ (μ.map (a i)).endpointRepresentative (a i ω)
     BiorthogonalAt a b 1 μ ∧ ∀ i, eLpNorm (a i) 1 μ * eLpNorm (b i) ∞ μ = 1 := by
-  classical
   dsimp only
-  refine ⟨⟨fun i ↦ memLp_one_iff_integrable.mpr (ha i), ?_, ?_⟩, ?_⟩
-  · simpa only [ENNReal.conjExponent, tsub_self, ENNReal.inv_zero, add_top] using
+  refine ⟨⟨fun i ↦ memLp_one_iff_integrable.mpr (ha i), ?_, ?_, ?_⟩, ?_⟩
+  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := 1) (q := ∞)] using
       fun i ↦ (ha i).aemeasurable.memLp_endpointRepresentative
-  · intro i j
-    split_ifs with hij
-    · subst j
-      exact (ha i).integral_mul_conj_endpointRepresentative (hp i)
-    · exact (hi hij).integral_mul_comp_eq_zero (ha i).aemeasurable (ha j).aemeasurable
-        (hc i) ((continuous_star.measurable.comp
-          (μ.map (a j)).measurable_endpointRepresentative).aestronglyMeasurable)
+  · exact fun i ↦ (ha i).integral_mul_conj_endpointRepresentative (hp i)
+  · intro i j hij
+    exact (hi hij).integral_mul_comp_eq_zero (ha i).aemeasurable (ha j).aemeasurable
+      (hc i) ((continuous_star.measurable.comp
+        (μ.map (a j)).measurable_endpointRepresentative).aestronglyMeasurable)
   · intro i
     rw [(ha i).eLpNorm_endpointRepresentative (hp i)]
     apply ENNReal.mul_inv_cancel _ (memLp_one_iff_integrable.mpr (ha i)).eLpNorm_ne_top
-    rw [eLpNorm_one_eq_lintegral_eNorm (ha i).aestronglyMeasurable,
-      ← ofReal_integral_norm_eq_lintegral_eNorm (ha i)]
+    rw [(ha i).eLpNorm_one_eq_ofReal_integral_norm]
     exact ne_of_gt (ENNReal.ofReal_pos.mpr (hp i))
 
 end TauCeti

@@ -56,6 +56,10 @@ integration-by-parts arguments:
   `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
   for a field `f` of continuous linear maps, which bounds the integral pairing of dual-valued with
   vector-valued functions.
+* `TauCeti.one_le_eLpNorm_mul_of_integral_mul_conj_eq_one`: a scalar pairing equal to one
+  forces the product of the conjugate-exponent seminorms to be at least one.
+  `MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one` gives the resulting
+  lower bound on the essential supremum of a test against an integrable coordinate.
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
@@ -492,6 +496,32 @@ theorem enorm_integral_smul_le {α 𝕜 F : Type*} [MeasurableSpace α]
       simpa using eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (· • ·) 1
         continuous_smul.comp_aestronglyMeasurable₂
         (.of_forall fun _ => by simpa using eNorm_smul_le) zero_lt_one
+
+/-- A scalar pairing equal to one forces the product of the conjugate-exponent seminorms
+of its arguments to be at least one, without measurability assumptions. -/
+theorem one_le_eLpNorm_mul_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
+    [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {a b : Ω → 𝕜} (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
+    1 ≤ eLpNorm a p μ * eLpNorm b q μ := by
+  have hb := enorm_integral_smul_le (μ := μ) (p := p) (q := q)
+    (a := a) (f := fun ω ↦ (starRingEnd 𝕜) (b ω))
+  have hconj : eLpNorm (fun ω ↦ (starRingEnd 𝕜) (b ω)) q μ = eLpNorm b q μ :=
+    eLpNorm_conj _ _ _
+  rw [hconj] at hb
+  simpa only [smul_eq_mul, hab, eNorm_one] using hb
+
+/-- Any scalar test pairing to one with an integrable coordinate has essential supremum
+at least the reciprocal of the coordinate's `L¹` seminorm. -/
+theorem _root_.MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
+    {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {a b : Ω → 𝕜}
+    (ha : Integrable a μ) (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
+    (eLpNorm a 1 μ)⁻¹ ≤ eLpNorm b ∞ μ := by
+  have hb := one_le_eLpNorm_mul_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
+  have h0 : eLpNorm a 1 μ ≠ 0 := by
+    intro h
+    simp [h] at hb
+  exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
+    (fun h ↦ ((memLp_one_iff_integrable.mpr ha).eLpNorm_ne_top h).elim)).2 hb
 
 /-- **Hölder's inequality** for the Bochner integral of a pointwise evaluation:
 `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ` for a field `f` of continuous linear maps
