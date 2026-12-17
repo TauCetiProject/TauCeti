@@ -122,6 +122,12 @@ def original {v w : V} (e : Q v w) : SplitHom Q (v, true) (w, false) :=
 theorem original_injective {v w : V} : Function.Injective (original : Q v w → _) :=
   fun _ _ h ↦ h
 
+-- Index the simp rule on the arrows since their type reduces to the variable-headed `Q v w`.
+@[simp]
+theorem original_inj {v w : V} {e e' : Q v w} :
+    @Eq (no_index _) (original e) (original e') ↔ e = e' :=
+  original_injective.eq_iff
+
 /-- Including the endpoints, two original arrows agree in the split network exactly when
 they agree in the original network. Use this explicitly before `Sigma.mk.injEq` decomposes
 the equality. -/
@@ -737,7 +743,7 @@ theorem originalAssignment_add [Add K] (g g' : Assignment (SplitHom Q) K) :
 
 /-- Restriction to original arrows commutes with finite sums. -/
 @[simp]
-theorem originalAssignment_sum [AddCommMonoid K] {ι : Type*} (I : Finset ι)
+theorem _root_.Finset.originalAssignment_sum [AddCommMonoid K] {ι : Type*} (I : Finset ι)
     (g : ι → Assignment (SplitHom Q) K) :
     originalAssignment (∑ i ∈ I, g i) = ∑ i ∈ I, originalAssignment (g i) := by
   ext x y e

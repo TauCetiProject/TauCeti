@@ -144,7 +144,7 @@ theorem PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger
   obtain ⟨k, P, hk, hp, hsum⟩ := D.exists_paths_sum_walkAssignment_eq
   refine ⟨k, fun i ↦ (P i).splitProj, hk, fun i ↦ (hp i).splitProj_of_ne hst,
     ?_, fun v hvs hvt ↦ ?_⟩
-  · simp only [← hsum, originalAssignment_sum, originalAssignment_walkAssignment]
+  · simp only [← hsum, Finset.originalAssignment_sum, originalAssignment_walkAssignment]
   have heq : D.pathAssignment (split v) = (#{i | v ∈ (P i).splitProj.vertices} : ℤ) := by
     rw [← hsum, sum_walkAssignment_split (fun i ↦ (hp i).nodup_arrows) _ hvs hvt, nsmul_one]
   have hle := (D.pathAssignment_le _ _ (split v)).trans (f.le_upper (split v))
@@ -210,7 +210,7 @@ theorem exists_vertexMengerFlow_of_paths (hst : s ≠ t) (hadj : IsEmpty (Q s t)
   · intro x hs ht
     rw [excessAt_sum_walkAssignment]
     simp [hs, ht]
-  · simp only [originalAssignment_sum, originalAssignment_walkAssignment, hL]
+  · simp only [Finset.originalAssignment_sum, originalAssignment_walkAssignment, hL]
   · simpa only [hL, nsmul_one] using
       sum_walkAssignment_split (fun i ↦ (hp i).nodup_arrows) (1 : ℤ) hvs hvt
 
