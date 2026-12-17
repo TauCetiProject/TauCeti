@@ -69,6 +69,8 @@ coefficient rings here may have nilpotents.
   over a semifield, `(d⁄dX^[k] f)(b) = k! • (D⁽ᵏ⁾ f)(b)`, so in characteristic zero the two vanish
   together.
 * `PowerSeries.evalAt_map_algebraMap`: evaluation is compatible with extension of scalars.
+* `TauCeti.PowerSeries.IsRestricted.evalAt_aeval` shows that evaluation on the closed disc
+  commutes with polynomial substitution in restricted power series.
 * `PowerSeries.evalAt_rescale`: rescaling the variable rescales the point of evaluation.
 * `PowerSeries.commute_evalAt`: the values of a series at `b` commute with `b`.
 * `PowerSeries.evalAt_add_of_summable` and `PowerSeries.evalAt_sum_of_summable`: evaluation

@@ -55,8 +55,9 @@ in the parameter space. No dimension assumption is needed. -/
 theorem finite_preimage_of_restricted_coordinates {Z : Set X} (hZ : IsClosed Z)
     (hne : ¬ Set.range Φ ⊆ Z) : (Φ ⁻¹' Z).Finite := by
   obtain ⟨_, ⟨t, rfl⟩, ht⟩ := Set.not_subset.mp hne
-  obtain ⟨_, p, _, _, hp, hsub⟩ := exists_form_of_coordinates hj
-    (fun t i ↦ (F i : PowerSeries K).evalAt (z t)) hF hZ ht
+  obtain ⟨_, p, _, _, hp, hsub⟩ :=
+    exists_isHomogeneous_aeval_ne_zero_and_preimage_subset hj
+      (fun t i ↦ (F i : PowerSeries K).evalAt (z t)) hF hZ ht
   have hzeros := TauCeti.PowerSeries.IsRestricted.finite_setOf_aeval_eq_zero F p hz hfin ⟨t, hp⟩
   exact hzeros.subset hsub
 

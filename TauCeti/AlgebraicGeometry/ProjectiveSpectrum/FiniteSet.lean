@@ -49,8 +49,9 @@ group orbits in projective and quasi-projective quotients.
   `AlgebraicGeometry.Proj.exists_homogeneous_basicOpen_superset_le`: a positive-degree homogeneous
   basic open around a finite set inside a prescribed open. The singleton case gives
   `AlgebraicGeometry.Proj.isBasis_basicOpen_pos` via Mathlib's `Opens.isBasis_iff_nbhd`.
-* `TauCeti.ProjectiveSpectrum.exists_form_of_coordinates`: a homogeneous form separating one
-  image point from a closed set, expressed in the given coordinates.
+* `TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset`
+  gives a positive-degree homogeneous polynomial vanishing on the preimage of a closed set
+  and nonzero at a chosen point outside that preimage.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom_proj` and
   `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion_proj`: common affine
   neighbourhoods inside prescribed source opens for affine morphisms and immersions into `Proj`.
@@ -197,9 +198,9 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 variable {R A ι X T : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
   [TopologicalSpace X] {Φ : T → X} {j : X → ProjectiveSpectrum (homogeneousSubmodule ι R)}
 
-/-- A point outside a closed set yields a single positive-degree form that
-separates it from that set, expressed in the given coordinates. -/
-theorem TauCeti.ProjectiveSpectrum.exists_form_of_coordinates
+/-- A positive-degree homogeneous polynomial separates a chosen point from the preimage
+of a closed set in the given coordinates. -/
+theorem TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset
     (hj : IsInducing j) (v : T → ι → A)
     (hv : ∀ t (p : MvPolynomial ι R) (n : ℕ), p.IsHomogeneous n →
       (p ∈ (j (Φ t)).asHomogeneousIdeal ↔ aeval (v t) p = 0))
