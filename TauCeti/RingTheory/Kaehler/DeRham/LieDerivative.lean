@@ -42,6 +42,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 
 * `Derivation.deRhamLieDeriv`: Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` along a `k`-derivation
   `δ : Derivation k S S` satisfying `∀ r : R, D R S (δ (algebraMap R S r)) = 0`.
+* `Derivation.Compatible.smul`: scaling a compatible derivation pair `P : Derivation.couple k R S`
+  by `r : R` to `(algebraMap R S r • P.val.1, r • P.val.2)`.
 
 ## Main results
 
@@ -62,6 +64,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
+* `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
+  its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
 
 ## Implementation notes
 
@@ -385,5 +389,66 @@ theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}
   simp only [deRhamLieDeriv_zero, LinearMap.zero_apply, LinearMap.sub_apply,
     LinearMap.comp_apply] at h
   exact sub_eq_zero.mp h.symm
+
+
+/-- Scaling a derivation satisfying the Kähler lift condition by an element of `R` preserves the
+Kähler lift condition. -/
+theorem D_algebraMap_smul_algebraMap_eq_zero (r : R) {δ : Derivation k S S}
+    (hδ : ∀ x : R, KaehlerDifferential.D R S (δ (algebraMap R S x)) = 0) (x : R) :
+    KaehlerDifferential.D R S ((algebraMap R S r • δ) (algebraMap R S x)) = 0 := by
+  rw [_root_.smul_apply, smul_eq_mul, Derivation.leibniz, hδ x, Derivation.map_algebraMap,
+    smul_zero, smul_zero, add_zero]
+
+/-- Scaling a compatible derivation pair `P : Derivation.couple k R S` by `r : R` multiplies the
+upper derivation by `algebraMap R S r` and the base derivation by `r`. -/
+def Compatible.smul [Algebra k R] [IsScalarTower k R S] (r : R) (P : Derivation.couple k R S) :
+    Derivation.couple k R S :=
+  Compatible.mk (algebraMap R S r • P.val.1) (r • P.val.2) <| funext fun x ↦ by
+    simp only [Function.comp_apply, Algebra.ofId_apply, _root_.smul_apply, smul_eq_mul, map_mul]
+    have hP : P.val.1 (algebraMap R S x) = algebraMap R S (P.val.2 x) := Compatible.apply P x
+    rw [hP]
+
+/-- The upper derivation of `Compatible.smul r P` is `algebraMap R S r • P.val.1`. -/
+@[simp]
+theorem Compatible.smul_fst [Algebra k R] [IsScalarTower k R S] (r : R)
+    (P : Derivation.couple k R S) :
+    (Compatible.smul r P).val.1 = algebraMap R S r • P.val.1 :=
+  (rfl)
+
+/-- The base derivation of `Compatible.smul r P` is `r • P.val.2`. -/
+@[simp]
+theorem Compatible.smul_snd [Algebra k R] [IsScalarTower k R S] (r : R)
+    (P : Derivation.couple k R S) :
+    (Compatible.smul r P).val.2 = r • P.val.2 :=
+  (rfl)
+
+/-- Scaling a derivation by `algebraMap R S r` (for `r : R`) scales its de Rham Lie derivative on
+`ExteriorAlgebra S Ω[S⁄R]` by `r`. Unlike `smul_deRhamLieDeriv`, this scales by the base ring `R`
+rather than `k`. -/
+theorem algebraMap_smul_deRhamLieDeriv (r : R) {δ : Derivation k S S}
+    (hδ : ∀ x : R, KaehlerDifferential.D R S (δ (algebraMap R S x)) = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    (algebraMap R S r • δ).deRhamLieDeriv (D_algebraMap_smul_algebraMap_eq_zero r hδ) x =
+      r • δ.deRhamLieDeriv hδ x := by
+  let L : Module.End k (ExteriorAlgebra S Ω[S⁄R]) :=
+    { toFun := fun y ↦ r • δ.deRhamLieDeriv hδ y
+      map_add' := fun y z ↦ by rw [map_add, smul_add]
+      map_smul' := fun c y ↦ by
+        simp only [LinearMap.map_smul, RingHom.id_apply]
+        rw [← algebraMap_smul S r, ← algebraMap_smul S r, ← algebraMap_smul S c,
+          ← algebraMap_smul S c, smul_comm] }
+  have hL : L ∈ TauCeti.derivationLieAlgebra k (ExteriorAlgebra S Ω[S⁄R]) :=
+    TauCeti.mem_derivationLieAlgebra.mpr fun y z ↦ by
+      simp only [L, LinearMap.coe_mk, AddHom.coe_mk, deRhamLieDeriv_mul, smul_add,
+        smul_mul_assoc, mul_smul_comm]
+  have huniq := deRhamLieDeriv_unique (algebraMap R S r • δ)
+    (D_algebraMap_smul_algebraMap_eq_zero r hδ) hL
+    (fun s ↦ by
+      simp only [L, LinearMap.coe_mk, AddHom.coe_mk, deRhamLieDeriv_algebraMap, _root_.smul_apply,
+        smul_eq_mul, map_mul]
+      rw [← algebraMap_smul S r, Algebra.smul_def])
+    (fun s ↦ by
+      simp only [L, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.map_smul, extDeriv_deRhamLieDeriv])
+  exact LinearMap.congr_fun huniq.symm x
 
 end Derivation
