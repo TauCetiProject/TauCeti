@@ -303,7 +303,8 @@ theorem map_cup {e : G ≃* H} {M₁ M₂ : Rep k G} {N₁ N₂ : Rep k H}
   have hf := tateCohomologyFunctor_map_comp_map
     ((f₁ ⊗ₘ f₂) ≫ (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes)
     (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes (f₁ ⊗ₘ f₂) (𝟙 (N₁ ⊗ N₂))
-    (by rw [Rep.hom_comp_toLinearMap, Rep.hom_id]; rfl) r
+    (by rw [Rep.hom_comp_toLinearMap, Rep.hom_id, IntertwiningMap.toLinearMap_id,
+      LinearMap.id_comp]) r
   rw [CategoryTheory.Functor.map_id, Category.comp_id] at hf
   rw [← hf,
     ← tateCohomologyFunctor_map_comp_map_res f₁, ← tateCohomologyFunctor_map_comp_map_res f₂,
