@@ -16,6 +16,10 @@ are comodules over `R[G]`. This file computes the weight spaces of `V ⊗ W`: th
 is the sum of the spans of pure tensors of weights `h` and `k` with `h * k = g`. For a group `G`,
 the sum runs over `h`, with `k = h⁻¹ * g`.
 
+The weight spaces of a comodule over `R[G]` form a `G`-grading of it
+(`TauCeti.Comodule.isInternal_weightSpace`). The formula says that this grading is compatible
+with tensor products: the grading of `V ⊗ W` is the convolution of the gradings of `V` and `W`.
+
 ## Main results
 
 * `TauCeti.Comodule.weightSpace_tensor_eq_iSup_mul`: the `g`-weight space of `V ⊗ W` is the sum
