@@ -178,14 +178,15 @@ theorem exists_field_point_le_orthogonal {ω : LinearMap.BilinForm R M}
         toSchemeHom N p = (schemeIsotropicLocus k ω).subschemeι x := by
   let Z := (schemeIsotropicLocus k ω).subscheme
   -- the residue field at `x` is an `R`-algebra through the structure morphism of `Z`
-  let K : Type u := IsLocalRing.ResidueField (Z.presheaf.stalk x)
+  let K : Type u := Z.residueField x
   obtain ⟨φ, hφ⟩ := Spec.map_surjective
     (Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k)
   let alg : Algebra R K := φ.hom.toAlgebra
   let N := (schemeIsotropicLocusHomEquiv k ω K).symm ⟨Z.fromSpecResidueField x, hφ.symm⟩
   have hp : toSchemeHom N.val =
       Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι :=
-    toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (A := K) ω
+    -- Use the algebra structure induced by the chosen structure morphism.
+    @toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply R _ M _ _ k ω K _ alg
       ⟨Z.fromSpecResidueField x, hφ.symm⟩
   have hpx : toSchemeHom N.val (default : Spec (.of K)) =
       (schemeIsotropicLocus k ω).subschemeι x := by

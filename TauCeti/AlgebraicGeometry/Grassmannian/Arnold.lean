@@ -96,7 +96,7 @@ theorem exists_section_mem_chartι_piecewise_of_toMatrix_eq_J
   have hN : N.isotropicLocus B = ⊥ := by
     refine (isotropicLocus_chartBasisEquiv_symm_eq_bot_iff b B _).mpr ?_
     intro i j
-    simp [chartGraphVector_neg_one, ← LinearMap.BilinForm.toMatrix_apply, hb, Matrix.J]
+    simp [← LinearMap.BilinForm.toMatrix_apply, hb, Matrix.J]
   let s := schemeIsotropicLocusHomEquiv d B R ⟨N, (isotropicLocus_eq_bot_iff N B).mp hN⟩
   refine ⟨s.val, s.property.trans (Spec.map_id _), fun I ↦ eq_top_iff.mpr fun x _ ↦ ?_⟩
   let v := I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr)

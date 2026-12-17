@@ -366,7 +366,7 @@ theorem chartGraphVector_def (Φ : Matrix ι (Fin k) A) (l : ι) :
   (rfl)
 
 /-- At the matrix `-1` the graph vectors are the sums of paired basis vectors. -/
-theorem chartGraphVector_neg_one (b : Basis (Fin k ⊕ Fin k) R M) (i : Fin k) :
+@[simp] theorem chartGraphVector_neg_one (b : Basis (Fin k ⊕ Fin k) R M) (i : Fin k) :
     chartGraphVector b (-1 : Matrix (Fin k) (Fin k) A) i =
       (1 : A) ⊗ₜ[R] b (.inl i) + (1 : A) ⊗ₜ[R] b (.inr i) := by
   rw [chartGraphVector_def, Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
