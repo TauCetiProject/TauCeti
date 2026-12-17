@@ -60,14 +60,16 @@ def tensorEquiv : T ≃ₗ[k] U :=
 @[simp]
 theorem tensorEquiv_tmul (v : V) (w : W) :
     tensorEquiv k S V W (tm v w) = ot (of k S W w) (of k S V v) := by
-  apply BalancedTensorProduct.reverseCongr_tmul
+  refine (BalancedTensorProduct.reverseCongr_tmul (Equiv.refl Sᵐᵒᵖ) (of k S V)
+    (of k S W).symm (of_op_smul k S V) _ v w).trans ?_
+  simp only [LinearEquiv.symm_symm]
 
 @[simp]
 theorem tensorEquiv_symm_tmul (w : O W) (v : O V) :
     (tensorEquiv k S V W).symm (ot w v) =
       tm (carrierAddEquiv k S V v) (carrierAddEquiv k S W w) := by
   simp only [← of_symm_apply]
-  apply BalancedTensorProduct.reverseCongr_symm_tmul
+  exact BalancedTensorProduct.reverseCongr_symm_tmul _ _ _ _ _ _ _
 
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
 
