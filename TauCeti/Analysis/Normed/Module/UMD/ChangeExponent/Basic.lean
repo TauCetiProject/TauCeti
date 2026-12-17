@@ -47,7 +47,10 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {C : ℝ≥0}
 
-private theorem CubeBound.weak_bound {F : Filtration ℤ m} [SigmaFiniteFiltration μ F]
+/-- A cube bound controls the weak terminal norm of a deterministic phase transform
+of a zero-initial martingale on a cover by its Hardy norm. The estimate holds on every
+finite integer-time window of a sigma-finite filtration. -/
+theorem CubeBound.eLorentzNorm_sum_Ioc_smul_le {F : Filtration ℤ m} [SigmaFiniteFiltration μ F]
     {q : ℝ} (hC : CubeBound 𝕜 E (.ofReal q) C) (hq : 1 ≤ q)
     {u : ℤ → Ω → E} (hu : MartingaleOnCover u F μ) {a b : ℤ} (hab : a ≤ b)
     (hua : u a = 0) (c : ℤ → 𝕜) (hc : ∀ j, ‖c j‖ = 1) :
@@ -91,7 +94,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_exponent
       (le_mul_of_one_le_left C.coe_nonneg (Real.one_le_rpow one_le_two (by positivity))))
     (fun a b hab u hu hua _ _ ↦ by
       simpa [v] using
-        hC.weak_bound hq hu hab (hua a le_rfl) d hd)
+        hC.eLorentzNorm_sum_Ioc_smul_le hq hu hab (hua a le_rfl) d hd)
     (fun _ ↦ aestronglyMeasurable_const)
     (fun x ↦ .of_forall fun _ ↦ by simp [z, norm_smul, hc 0 (Nat.zero_le n)])
     (fun _ _ _ ↦ stronglyMeasurable_const)
