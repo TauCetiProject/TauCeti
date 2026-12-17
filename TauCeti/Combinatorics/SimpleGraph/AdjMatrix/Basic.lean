@@ -350,10 +350,10 @@ theorem commute_adjMatrix_of_one_iff [Fintype V] [NonAssocSemiring R] [CharZero 
   refine ⟨fun h ↦ ?_, fun ⟨d, hd⟩ ↦
     (commute_iff_eq _ _).2 (hd.adjMatrix_mul_of_one.trans hd.of_one_mul_adjMatrix.symm)⟩
   have hdeg (v w : V) : G.degree v = G.degree w := by
-    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h.eq v) w
+    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using Matrix.ext_iff.mpr h.eq v w
   obtain _ | ⟨⟨w⟩⟩ := isEmpty_or_nonempty V
-  · exact ⟨0, isEmptyElim⟩
-  · exact ⟨G.degree w, fun v ↦ hdeg v w⟩
+  · exact ⟨0, IsRegularOfDegree.of_isEmpty⟩
+  · exact ⟨G.degree w, by simpa only [IsRegularOfDegree] using fun v ↦ hdeg v w⟩
 
 /-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
 theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
