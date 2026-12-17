@@ -29,8 +29,10 @@ join of two oracles.
 Mathlib's `ComputableIn₂` expresses computability of binary total functions in terms of
 encodings; `ComputableIn₂.iff_nat` restates it for functions on `ℕ` as a `Nat.RecursiveIn`
 statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions are closed under
-composition, pairing, primitive recursion, forming finite initial segments of a sequence, and
-total unbounded search (`ComputableIn.find`), derived from partial Boolean search
+composition, pairing, primitive recursion, forming finite initial segments of a sequence
+(`ComputableIn₂.list_range_map`), bounded existential quantification
+(`ComputableIn₂.decide_exists_lt`), and total unbounded search (`ComputableIn.find`), derived from
+partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
 (`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
 closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`). Empty and
@@ -354,6 +356,19 @@ theorem list_range_map {f : α → ℕ → β} (hf : ComputableIn₂ O f) :
   induction n with
   | zero => rfl
   | succ n ih => simp [List.range_succ, ih]
+
+/-- Bounded existential quantification with an `O`-computable strict upper bound preserves
+`O`-computability of decidable relations. -/
+theorem decide_exists_lt {P : α → ℕ → Prop} [DecidableRel P]
+    (hp : ComputableIn₂ O fun a n => decide (P a n))
+    {bound : α → ℕ} (hbound : ComputableIn O bound) :
+    ComputableIn O fun a => decide (∃ i < bound a, P a i) := by
+  have hlist : ComputableIn O fun a => (List.range (bound a)).map fun i => decide (P a i) :=
+    hp.list_range_map.comp (ComputableIn.id.pair hbound)
+  have hany : Primrec fun l : List Bool => decide (∃ v ∈ l, v = true) :=
+    (Primrec.eq.comp Primrec.id (Primrec.const true)).exists_mem_list.decide
+  exact (hany.computableIn.comp hlist).of_eq fun a =>
+    congrArg Part.some <| decide_eq_decide.2 (by simp)
 
 /-- Lifting a primitive-recursive computation on `Option ℕ` prefix lists to any `O`-computable
 family `σ`, when at bound `k` the computation depends only on the prefix `(List.range k).map (σ a)`
