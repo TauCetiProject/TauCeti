@@ -29,6 +29,10 @@ endomorphism of `SL₂`.
 * `Matrix.SpecialLinearGroup.DiagonalTorusSeparatesCoordinates`: coordinate separation by the torus.
 * `Matrix.SpecialLinearGroup.diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one`: a sufficient
   condition for coordinate separation over a commutative ring.
+* `Matrix.SpecialLinearGroup.prod_diag_eq_one_of_isDiag`: the diagonal entries of a diagonal
+  matrix of determinant one multiply to one.
+* `Matrix.SpecialLinearGroup.adjugate_eq_diagonal_inv_of_isDiag`: the adjugate of a diagonal
+  matrix of determinant one inverts its diagonal entries.
 * `Matrix.SpecialLinearGroup.center_le_diagonalTorus` and
   `Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff`: the centre of `SL_n` lies in the
   diagonal torus, and in rank two the two agree exactly when every unit has square one.
@@ -375,6 +379,29 @@ theorem DiagonalTorusSeparatesCoordinates.nontrivial_of_not_subsingleton
   exact nontrivial_of_ne (t i) (t j) ht
 
 end
+
+end Matrix.SpecialLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+/-- **The diagonal entries of a diagonal matrix of determinant one multiply to one**, since the
+determinant of a diagonal matrix is the product of its diagonal entries. -/
+theorem prod_diag_eq_one_of_isDiag {R : Type*} [CommRing R] {n : Type*} [Fintype n]
+    [DecidableEq n] {A : SpecialLinearGroup n R} (hA : (A : Matrix n n R).IsDiag) :
+    ∏ i, (A : Matrix n n R) i i = 1 := by
+  rw [← det_diagonal]
+  exact (congrArg det hA.diagonal_diag).trans A.prop
+
+/-- **The adjugate of a diagonal matrix of determinant one** is the diagonal matrix of the
+inverses of its diagonal entries, over a field. -/
+theorem adjugate_eq_diagonal_inv_of_isDiag {K : Type*} [Field K] {n : Type*} [Fintype n]
+    [DecidableEq n] {A : SpecialLinearGroup n K} (hA : (A : Matrix n n K).IsDiag) :
+    (A : Matrix n n K).adjugate = diagonal fun i => (A i i)⁻¹ := by
+  have hprod := prod_diag_eq_one_of_isDiag hA
+  conv_lhs => rw [← hA.diagonal_diag]
+  rw [adjugate_diagonal]
+  exact congrArg diagonal (funext fun i => eq_inv_of_mul_eq_one_left
+    ((Finset.prod_erase_mul _ _ (Finset.mem_univ i)).trans hprod))
 
 end Matrix.SpecialLinearGroup
 

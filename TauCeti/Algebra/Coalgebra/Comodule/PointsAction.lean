@@ -55,6 +55,11 @@ tensor expressions in the regular cocycle identity.
   evaluation is natural in the value algebra and in the coefficient module.
 * `TauCeti.Comodule.endOfPoint_pointCochain`: a point acts on the value of a cochain by coacting
   on its coefficients.
+* `TauCeti.Comodule.endOfPoint_comm_lTensor`, `TauCeti.Comodule.endOfPoint_comm_lTensor_coact`:
+  the same for tensors evaluated at a linear map; on the coaction of a vector, the point acts
+  by convolving itself with the linear map.
+* `TauCeti.Comodule.exists_pow_endOfPoint_one_tmul_eq`: every vector of the orbit of `1 ⊗ v` under
+  a point is the coaction of `v` evaluated at a linear map.
 * `TauCeti.Comodule.pointCochain_convMul`: the value of a cochain at a product of points.
 * `TauCeti.Comodule.pointCochain_lTensor_antipode`: the antipode inverts the point at which a
   cochain is evaluated.
@@ -277,6 +282,49 @@ end Functorial
 
 section CochainAction
 
+/-- A point `g` of `H` acts on the value at a linear map `φ` of a tensor `b : V ⊗[R] K` by
+coacting on the `V`-factor of `b`: the result is the value of `(ρ ⊗ id) b` at the linear map
+`x ⊗ y ↦ g x * φ y` on `H ⊗[R] K`. -/
+theorem endOfPoint_comm_lTensor {K : Type*} [AddCommMonoid K] [Module R K] (g : H →ₐ[R] A)
+    (φ : K →ₗ[R] A) (b : V ⊗[R] K) :
+    endOfPoint V g (TensorProduct.comm R V A (φ.lTensor V b)) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map g.toLinearMap φ).lTensor V
+          (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b))) := by
+  induction b using TensorProduct.inductionOn with
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul v y =>
+    rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, endOfPoint_tmul, LinearMap.rTensor_tmul]
+    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
+    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
+    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+
+/-- A point `g` acts on the coaction of a vector evaluated at a linear map `φ : H →ₗ[R] A` by
+convolving `φ` with `g`: this is coassociativity of the coaction. -/
+theorem endOfPoint_comm_lTensor_coact (g : H →ₐ[R] A) (φ : H →ₗ[R] A) (v : V) :
+    endOfPoint V g (TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v))) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map g.toLinearMap φ ∘ₗ Coalgebra.comul).lTensor V
+          (coact (R := R) (C := H) v)) := by
+  rw [endOfPoint_comm_lTensor, coassoc_apply, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+    LinearMap.comp_assoc]
+
+/-- Every vector of the orbit of `1 ⊗ v` under a point is the coaction of `v` evaluated at a
+linear map: the `k`-th one is evaluated at the `k`-fold convolution power of the point, which is
+a linear map but, without bialgebra compatibility on `H`, need not be an algebra map. -/
+theorem exists_pow_endOfPoint_one_tmul_eq (g : H →ₐ[R] A) (v : V) (k : ℕ) :
+    ∃ φ : H →ₗ[R] A, (endOfPoint V g ^ k) (1 ⊗ₜ[R] v) =
+      TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v)) := by
+  induction k with
+  | zero =>
+    refine ⟨Algebra.linearMap R A ∘ₗ Coalgebra.counit, ?_⟩
+    rw [LinearMap.lTensor_comp, LinearMap.comp_apply, lTensor_counit_coact,
+      LinearMap.lTensor_tmul, Algebra.linearMap_apply, map_one, TensorProduct.comm_tmul,
+      pow_zero, one_apply_eq_self]
+  | succ k ih =>
+    obtain ⟨φ, hφ⟩ := ih
+    exact ⟨_, by rw [pow_succ', mul_apply_eq_comp, hφ, endOfPoint_comm_lTensor_coact]⟩
+
 variable {K : Type*} [Semiring K] [Algebra R K]
 
 /-- The orbit map of a vector is the evaluation of its coaction: a point `g` sends `1 ⊗ v` to
@@ -292,13 +340,10 @@ theorem endOfPoint_pointCochain (h : H →ₐ[R] A) (g : K →ₐ[R] A) (b : V �
     endOfPoint V h (pointCochain V g b) =
       pointCochain V (Algebra.TensorProduct.lift h g fun _ _ ↦ .all _ _)
         (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b)) := by
-  induction b using TensorProduct.inductionOn with
-  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul v y =>
-    rw [pointCochain_tmul, endOfPoint_tmul, LinearMap.rTensor_tmul]
-    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
-    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
-    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+  have hlift : (Algebra.TensorProduct.lift h g fun _ _ ↦ .all _ _).toLinearMap =
+      LinearMap.mul' R A ∘ₗ TensorProduct.map h.toLinearMap g.toLinearMap :=
+    TensorProduct.ext' fun x y ↦ by simp
+  rw [pointCochain_apply, endOfPoint_comm_lTensor, pointCochain_apply, hlift]
 
 end CochainAction
 

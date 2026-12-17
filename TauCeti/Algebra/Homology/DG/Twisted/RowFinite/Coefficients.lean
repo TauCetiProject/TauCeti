@@ -185,12 +185,12 @@ theorem coefficientDifferential_single_sub_apply_of_m_eq_zero (x : P) (α : M) {
   | zero => simp
   | @homogeneous q α =>
     rw [m.coefficientDifferential_single hM x α.property, add_sub_cancel_left, Units.smul_def,
-      Finsupp.smul_apply, Finsupp.sum_apply,
+      _root_.smul_apply, Finsupp.sum_apply,
       Finsupp.sum_eq_single z (fun y _ hyz ↦ by simp [hyz]) (by simp)]
     simp [hz]
   | add α β hα hβ =>
     rw [Finsupp.single_add, map_add, map_add, Finsupp.single_add, add_sub_add_comm,
-      Finsupp.add_apply, hα, hβ, add_zero]
+      _root_.add_apply, hα, hβ, add_zero]
 
 /-- At a generator `x` whose row vanishes, the coefficient differential of an elementary vector at
 `x` is the differential of the module applied to its coefficient. -/
@@ -208,12 +208,12 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
   classical
   have hsingle (y : P) (hy : y ∈ f.support) :
       m.coefficientDifferential hM (Finsupp.single y (f y)) x = Finsupp.single y (dM (f y)) x := by
-    rw [← sub_eq_zero, ← Finsupp.sub_apply]
+    rw [← sub_eq_zero, ← _root_.sub_apply]
     exact m.coefficientDifferential_single_sub_apply_of_m_eq_zero hM y (f y)
       (hx y (Finsupp.mem_support_iff.mp hy))
   conv_lhs => rw [← Finsupp.sum_single f]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_congr rfl hsingle]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
+  rw [map_finsuppSum, Finsupp.sum, _root_.sum_apply, Finset.sum_congr rfl hsingle]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff]
   split_ifs with h
   · rfl
   · rw [not_not.mp h, map_zero]

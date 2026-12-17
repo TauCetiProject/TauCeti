@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gaussian.Independence
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
 # Multivariate Gaussian integration by parts
@@ -310,6 +311,27 @@ theorem integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian {ι F
   have h := hX.integral_repr_sub_smul_eq_sum_covariance_smul_integral_fderiv
     (EuclideanSpace.basisFun ι ℝ).toBasis f hf i (by simpa using hxf) (by simpa using hdf)
   simpa [covariance_eval_multivariateGaussian hS] using h
+
+open scoped RealInnerProductSpace in
+/-- **Gaussian integration by parts along a direction.** For a standard Gaussian vector `X`, a
+vector `v` and a differentiable `F` such that both sides are integrable,
+`E[⟪v, X⟫ F(X)] = E[F'(X) v]`. -/
+theorem integral_inner_smul_stdGaussian {E V : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (v : E) {F : E → V} (hF : Differentiable ℝ F)
+    (h₁ : Integrable (fun x ↦ ⟪v, x⟫ • F x) (stdGaussian E))
+    (h₂ : Integrable (fun x ↦ fderiv ℝ F x v) (stdGaussian E)) :
+    ∫ x, ⟪v, x⟫ • F x ∂stdGaussian E = ∫ x, fderiv ℝ F x v ∂stdGaussian E := by
+  by_cases hV : CompleteSpace V
+  swap
+  · rw [integral_of_not_completeSpace hV, integral_of_not_completeSpace hV]
+  have hc (L : StrongDual ℝ E) : L v =
+      cov[fun x ↦ L (id x), fun x ↦ innerSL ℝ v (id x); stdGaussian E] := by
+    obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℝ E).surjective L
+    simp [InnerProductSpace.toDual_apply_apply]
+  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
+    (innerSL ℝ v) hc F hF (by simpa using h₁) h₂
+  simpa using h
 
 section Isotropic
 
