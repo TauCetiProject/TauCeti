@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Smoothness and derivatives of parametric primitives
@@ -38,11 +37,6 @@ continuous on `s × t`, with `t` convex and `a₀ ∈ t`, then so is the primiti
 Without a parameter one derivative is gained: the primitive `b ↦ ∫ t in a₀..b, f t` of a `C^n`
 function `f : ℝ → E` is `C^{n+1}` (`intervalIntegral.contDiff_primitive_of_contDiff`), by the
 fundamental theorem of calculus.
-
-For a fixed interval of integration, a jointly continuous integrand with a jointly continuous
-derivative in a real parameter may be differentiated under the integral sign
-(`intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv`), the scalar form of Mathlib's
-`intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv`.
 
 The file also differentiates parametric primitives when the integrand is only continuous, with a
 jointly continuous derivative in the parameter
@@ -141,26 +135,6 @@ primitive `b ↦ ∫ t in a₀..b, f t` is `C¹`. This is the case `n = 0` of
 theorem _root_.Continuous.contDiff_primitive [CompleteSpace E] {f : ℝ → E} (hf : Continuous f)
     (a₀ : ℝ) : ContDiff ℝ 1 fun b ↦ ∫ t in a₀..b, f t := by
   simpa using contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hf) a₀
-
-/-- **Differentiation under the integral sign for a real parameter.** Let `u` be a neighbourhood
-of `x₀`. If `f : ℝ → ℝ → E` is continuous on `u × [a, b]` and has derivative `f' x t` in its first
-variable at every `x ∈ u`, with `f'` continuous on `u × [a, b]`, then
-`x ↦ ∫ t in a..b, f x t` has derivative `∫ t in a..b, f' x₀ t` at `x₀`. -/
-theorem hasDerivAt_integral_of_continuousOn_deriv {μ : Measure ℝ}
-    [IsLocallyFiniteMeasure μ] {f f' : ℝ → ℝ → E} {u : Set ℝ} {x₀ a b : ℝ} (hu : u ∈ 𝓝 x₀)
-    (hf : ContinuousOn (Function.uncurry f) (u ×ˢ [[a, b]]))
-    (hf' : ∀ t ∈ [[a, b]], ∀ x ∈ u, HasDerivAt (f · t) (f' x t) x)
-    (hf'c : ContinuousOn (Function.uncurry f') (u ×ˢ [[a, b]])) :
-    HasDerivAt (fun x ↦ ∫ t in a..b, f x t ∂μ) (∫ t in a..b, f' x₀ t ∂μ) x₀ := by
-  have hL : ContinuousOn (fun p : ℝ × ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (f' p.1 p.2))
-      (u ×ˢ [[a, b]]) :=
-    (ContinuousLinearMap.toSpanSingletonLIE ℝ E).continuous.comp_continuousOn hf'c
-  have h := hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ) (μ := μ) hu hf
-    (fun t ht x hx ↦ (hf' t ht x hx).differentiableAt.differentiableWithinAt)
-    (hL.congr fun p hp ↦ (hf' p.2 hp.2 p.1 hp.1).hasFDerivAt.fderiv)
-  rw [integral_congr fun t ht ↦ (hf' t ht x₀ (mem_of_mem_nhds hu)).hasFDerivAt.fderiv] at h
-  exact hasDerivAt_iff_hasFDerivAt.2 <| h.congr_fderiv <|
-    (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).intervalIntegral_comp_comm (f' x₀)
 
 /-- **Differentiation of a parametric primitive.** Let `f : H → ℝ → E` be jointly continuous and
 differentiable in its first variable, with derivative `f' x t` jointly continuous in `(x, t)`. Then

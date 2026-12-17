@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Calculus.Taylor.OrderOne
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.PDE.HeatKernel.GaussianGrowth
@@ -107,11 +108,10 @@ theorem integrable_exp_neg_mul_sq_mul_of_nonneg
   refine (hK.const_mul ((4 * π * t) ^ ((1 : ℝ) / 2))).mono
     ((by fun_prop : Continuous fun y : ℝ ↦ exp (-c * y ^ 2)).mul hu₀).aestronglyMeasurable
     (ae_of_all _ fun y ↦ ?_)
-  rw [sub_zero, zero_sub, heatKernel_neg, ← mul_assoc, norm_mul, norm_mul _ (u 0 y)]
+  have hy := exp_neg_mul_sq_le_mul_heatKernel_real ht ((div_lt_iff₀' hc₀).mp hct).le y
+  simp only [sub_zero, zero_sub, heatKernel_neg, norm_mul, ← mul_assoc, Real.norm_eq_abs, abs_exp]
   gcongr
-  rw [norm_of_nonneg (exp_pos _).le]
-  exact (exp_neg_mul_sq_le_mul_heatKernel_real ht ((div_lt_iff₀' hc₀).mp hct).le y).trans
-    (le_abs_self _)
+  exact hy.trans ((le_abs_self _).trans_eq (abs_mul _ _))
 
 section TimePrimitive
 

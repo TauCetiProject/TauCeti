@@ -115,9 +115,15 @@ theorem heatKernel_sub_le_mul_exp {t c : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
 `exp(-c ‖y‖²)` is at most `(4πt)^(n/2) K_t(y)`, since then `c ‖y‖² ≥ ‖y‖² / (4t)`. -/
 theorem exp_neg_mul_sq_le_mul_heatKernel {t c : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t) (y : E) :
     exp (-c * ‖y‖ ^ 2) ≤ (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) * heatKernel t y := by
-  rw [heatKernel_apply, ← mul_assoc, ← rpow_add (by positivity), neg_div, add_neg_cancel,
-    rpow_zero, one_mul, exp_le_exp, le_div_iff₀ (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg ‖y‖)]
+  -- The normalising factors cancel, leaving a comparison of exponents.
+  have hcancel : (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) *
+      (4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2) = 1 := by
+    rw [neg_div, rpow_neg (by positivity), mul_inv_cancel₀ (by positivity)]
+  have hexp : ‖y‖ ^ 2 / (4 * t) ≤ c * ‖y‖ ^ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg ‖y‖)]
+  calc exp (-c * ‖y‖ ^ 2) ≤ exp (-‖y‖ ^ 2 / (4 * t)) := exp_le_exp.2 (by rw [neg_div]; linarith)
+    _ = _ := by rw [heatKernel_apply, ← mul_assoc, hcancel, one_mul]
 
 variable [MeasurableSpace E]
 
