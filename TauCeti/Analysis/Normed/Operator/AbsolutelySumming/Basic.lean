@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.Weak
+import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 public import TauCeti.Analysis.OperatorIdeal.Carrier
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
-import Mathlib.Analysis.MeanInequalitiesPow
 
 /-!
 # Absolutely summing operators
@@ -49,6 +49,14 @@ norm at most `‖A‖`, `‖B‖` and `1`.
 
 ## Main declarations
 
+* `ContinuousLinearMap.qpSummingENorm`: the extended `(q,p)`-summing gauge.
+* `ContinuousLinearMap.qpSummingENorm_le_ofReal_iff`: the finite-tuple characterization
+  of a two-exponent summing bound.
+* `ContinuousLinearMap.qpSummingENorm_comp_comp_le`: the two-exponent ideal inequality.
+* `ContinuousLinearMap.qpSummingENorm_smulRight`: the rank-one value for `p ≤ q`.
+* `ContinuousLinearMap.enorm_toLp_le_qpSummingENorm_mul`: the defining inequality for
+  finite-index families over real or complex scalars, including an infinite gauge.
+* `ContinuousLinearMap.qpSummingENorm_self`: equal exponents recover the diagonal gauge.
 * `ContinuousLinearMap.summingENorm`: the extended `p`-summing gauge `πₚ(T)`.
 * `ContinuousLinearMap.summingENorm_le_ofReal_iff`: `πₚ(T) ≤ C` iff the defining inequality
   holds with constant `C`.
@@ -223,6 +231,7 @@ theorem qpSummingENorm_comp_left_le (A : F →L[𝕜] G) (T : E →L[𝕜] F) :
 theorem qpSummingENorm_comp_right_le (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
     (T ∘L B).qpSummingENorm q p ≤ T.qpSummingENorm q p * ‖B‖ₑ := by
   rcases eq_or_ne (T.qpSummingENorm q p) ∞ with hT | hT
+  -- A null right factor makes the composite null, whatever the gauge of T.
   · rcases eq_or_ne ‖B‖ₑ 0 with hB | hB
     · have hB' : ‖B‖ = 0 := by simpa using congrArg ENNReal.toReal hB
       have hTB : ‖T ∘L B‖ = 0 :=
@@ -250,13 +259,14 @@ theorem qpSummingENorm_comp_comp_le (A : G →L[𝕜] H) (T : F →L[𝕜] G) (B
       exact qpSummingENorm_comp_right_le T B
     _ = _ := (mul_assoc _ _ _).symm
 
-/-- The two-exponent summing gauge dominates the operator norm, by testing one-coordinate tuples. -/
+/-- The two-exponent summing gauge dominates the operator norm. -/
 theorem enorm_le_qpSummingENorm (T : E →L[𝕜] F) : ‖T‖ₑ ≤ T.qpSummingENorm q p := by
   refine T.opENorm_le_bound fun v ↦ ?_
   rcases eq_or_ne ‖v‖ₑ 0 with hv | hv
   · simpa [hv] using T.le_opENorm v
   have hT : (fun i ↦ T ((Pi.single 0 v : Fin 1 → E) i)) = Pi.single 0 (T v) :=
     funext fun i ↦ Pi.apply_single (fun _ ↦ ⇑T) (fun _ ↦ map_zero T) 0 v i
+  -- The one-vector family (v) has weak norm at most ‖v‖; no Hahn–Banach argument is needed.
   have hw : ENNReal.ofReal (weakLpNorm (𝕜 := 𝕜) p (Pi.single (0 : Fin 1) v)) ≤ ‖v‖ₑ := by
     simpa [PiLp.toLp_single, PiLp.norm_single] using
       ENNReal.ofReal_le_ofReal (weakLpNorm_le_norm (𝕜 := 𝕜) p (Pi.single (0 : Fin 1) v))
@@ -286,16 +296,9 @@ theorem qpSummingENorm_smulRight (hpq : p ≤ q) (f : StrongDual 𝕜 E) (y : F)
     calc
       _ ≤ ‖WithLp.toLp p (fun i ↦ f (x i))‖ * ‖y‖ := by
         gcongr
-        rcases eq_or_ne q ∞ with rfl | hq
-        · rw [PiLp.norm_eq_ciSup]
-          exact Real.iSup_le (fun i ↦
-            PiLp.norm_apply_le (WithLp.toLp p (fun i ↦ f (x i))) i) (norm_nonneg _)
-        · have hp : 0 < p.toReal := ENNReal.toReal_pos
-            (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_le_ne_top hq hpq)
-          rw [PiLp.norm_eq_sum hp,
-            PiLp.norm_eq_sum (hp.trans_le (ENNReal.toReal_mono hq hpq))]
-          exact Real.rpow_sum_rpow_le Finset.univ (fun i _ ↦ norm_nonneg (f (x i)))
-            hp (ENNReal.toReal_mono hq hpq)
+        simpa only [WithLp.ofLp_toLp] using
+          PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp p (fun i ↦ f (x i)))
+            (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hpq
       _ ≤ (weakLpNorm (𝕜 := 𝕜) p x * ‖f‖) * ‖y‖ := by
         gcongr
         exact norm_eval_le_weakLpNorm p x f

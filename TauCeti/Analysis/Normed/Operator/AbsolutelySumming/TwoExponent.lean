@@ -47,8 +47,7 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   {q p : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ p)]
 
-/-- Repeating a vector rules out a finite `(q,p)`-summing bound for a nonzero operator
-when the output exponent is smaller than the input exponent. -/
+/-- A nonzero operator into a normed space has infinite `(q,p)`-summing gauge when `q < p`. -/
 theorem qpSummingENorm_eq_top_of_lt {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (T : E →L[𝕜] F) (hT : T ≠ 0) (hqp : q < p) : T.qpSummingENorm q p = ∞ := by
   by_contra hfin
