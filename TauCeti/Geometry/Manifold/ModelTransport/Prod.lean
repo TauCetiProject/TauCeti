@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 
 /-!
@@ -20,10 +21,10 @@ atlases.
   `𝕜⁽ⁿ⁺ᵐ⁾⁺ᵏ` and `𝕜ⁿ⁺⁽ᵐ⁺ᵏ⁾`.
 * Identity: `TauCeti.prodEuclideanUnique r : M × O ≃ M` for a one-point space `O` charted on `𝕜⁰`.
 
-Each is the corresponding diffeomorphism of Mathlib's product manifolds (`Diffeomorph.prodComm`,
-`Diffeomorph.prodAssoc`), conjugated by the identity diffeomorphisms
-`TauCeti.prodEuclideanDiffeomorph` between the Euclidean and the native product atlases, so its
-underlying map is `Prod.swap`, `Equiv.prodAssoc` or `Prod.fst`.
+Each is a native product diffeomorphism conjugated by the identity diffeomorphisms
+`TauCeti.prodEuclideanDiffeomorph` between the Euclidean and the native product atlases: Mathlib's
+`Diffeomorph.prodComm` for the swap, `Diffeomorph.prodAssocOfModels` for associativity (the three
+factors have different models), and the projection `Equiv.prodUnique` for the identity law.
 -/
 
 public section
@@ -38,34 +39,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n m k : ℕ} {M N P : Type*}
   [TopologicalSpace P] [ChartedSpace (EuclideanSpace 𝕜 (Fin k)) P]
 
 attribute [local instance] prodEuclideanChartedSpace
-
-/-- The product of two diffeomorphisms, with independent models on all four sides (Mathlib's
-`Diffeomorph.prodCongr` keeps the model vector space of the second factor). -/
-private def prodCongr' {E E' F F' H H' G G' M' N' X Y : Type*}
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-    [TopologicalSpace H] [TopologicalSpace H'] [TopologicalSpace G] [TopologicalSpace G']
-    {I : ModelWithCorners 𝕜 E H} {I' : ModelWithCorners 𝕜 E' H'} {J : ModelWithCorners 𝕜 F G}
-    {J' : ModelWithCorners 𝕜 F' G'} [TopologicalSpace X] [ChartedSpace H X]
-    [TopologicalSpace M'] [ChartedSpace H' M'] [TopologicalSpace Y] [ChartedSpace G Y]
-    [TopologicalSpace N'] [ChartedSpace G' N'] {r : ℕ∞ω}
-    (h₁ : X ≃ₘ^r⟮I, I'⟯ M') (h₂ : Y ≃ₘ^r⟮J, J'⟯ N') :
-    (X × Y) ≃ₘ^r⟮I.prod J, I'.prod J'⟯ M' × N' where
-  contMDiff_toFun := (h₁.contMDiff.comp contMDiff_fst).prodMk (h₂.contMDiff.comp contMDiff_snd)
-  contMDiff_invFun :=
-    (h₁.symm.contMDiff.comp contMDiff_fst).prodMk (h₂.symm.contMDiff.comp contMDiff_snd)
-  toEquiv := h₁.toEquiv.prodCongr h₂.toEquiv
-
-private theorem coe_prodCongr' {E E' F F' H H' G G' M' N' X Y : Type*}
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-    [TopologicalSpace H] [TopologicalSpace H'] [TopologicalSpace G] [TopologicalSpace G']
-    {I : ModelWithCorners 𝕜 E H} {I' : ModelWithCorners 𝕜 E' H'} {J : ModelWithCorners 𝕜 F G}
-    {J' : ModelWithCorners 𝕜 F' G'} [TopologicalSpace X] [ChartedSpace H X]
-    [TopologicalSpace M'] [ChartedSpace H' M'] [TopologicalSpace Y] [ChartedSpace G Y]
-    [TopologicalSpace N'] [ChartedSpace G' N'] {r : ℕ∞ω}
-    (h₁ : X ≃ₘ^r⟮I, I'⟯ M') (h₂ : Y ≃ₘ^r⟮J, J'⟯ N') : ⇑(prodCongr' h₁ h₂) = Prod.map h₁ h₂ :=
-  rfl
 
 /-- **Block permutation of the Euclidean product charts.** The swap `M × N → N × M` is a `C^r`
 diffeomorphism from the Euclidean product atlas on `𝕜ⁿ⁺ᵐ` to the one on `𝕜ᵐ⁺ⁿ`. -/
@@ -85,27 +58,7 @@ theorem coe_prodEuclideanComm (r : ℕ∞ω) :
 theorem prodEuclideanComm_symm (r : ℕ∞ω) :
     (prodEuclideanComm (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).symm =
       prodEuclideanComm r :=
-  Diffeomorph.ext fun _ ↦ rfl
-
-/-- The reassociation of a triple product of native product manifolds, with independent models
-(Mathlib's `Diffeomorph.prodAssoc` uses one model vector space for the last two factors). -/
-private def prodAssoc' (M N P : Type*) [TopologicalSpace M]
-    [ChartedSpace (EuclideanSpace 𝕜 (Fin n)) M] [TopologicalSpace N]
-    [ChartedSpace (EuclideanSpace 𝕜 (Fin m)) N] [TopologicalSpace P]
-    [ChartedSpace (EuclideanSpace 𝕜 (Fin k)) P] (r : ℕ∞ω) :
-    ((M × N) × P) ≃ₘ^r⟮(𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)).prod
-      𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin k)),
-      𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)).prod (𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)).prod
-        𝓘(𝕜, EuclideanSpace 𝕜 (Fin k)))⟯ (M × (N × P)) where
-  toEquiv := Equiv.prodAssoc M N P
-  contMDiff_toFun := (contMDiff_fst.comp contMDiff_fst).prodMk
-    ((contMDiff_snd.comp contMDiff_fst).prodMk contMDiff_snd)
-  contMDiff_invFun := (contMDiff_fst.prodMk (contMDiff_fst.comp contMDiff_snd)).prodMk
-    (contMDiff_snd.comp contMDiff_snd)
-
-private theorem coe_prodAssoc' (r : ℕ∞ω) :
-    ⇑(prodAssoc' (𝕜 := 𝕜) (n := n) (m := m) (k := k) M N P r) = Equiv.prodAssoc M N P :=
-  rfl
+  Diffeomorph.ext fun _ ↦ (prodEuclideanComm r).toEquiv.symm_apply_eq.2 (by simp)
 
 /-- **Associativity of the Euclidean product charts.** The reassociation
 `(M × N) × P → M × (N × P)` is a `C^r` diffeomorphism from the Euclidean product atlas on
@@ -114,10 +67,11 @@ noncomputable def prodEuclideanAssoc (r : ℕ∞ω) :
     ((M × N) × P) ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m + k))),
       𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + (m + k))))⟯ (M × (N × P)) :=
   ((((prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n + m) (m := k) (M := M × N) (N := P) r).trans
-    ((prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).prodCongr
+    ((prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).prodCongrOfModels
       (Diffeomorph.refl 𝓘(𝕜, EuclideanSpace 𝕜 (Fin k)) P r))).trans
-      (prodAssoc' (𝕜 := 𝕜) (n := n) (m := m) (k := k) M N P r)).trans
-        (prodCongr' (Diffeomorph.refl 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) M r)
+      (Diffeomorph.prodAssocOfModels 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))
+        𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin k)) M N P r)).trans
+        (Diffeomorph.prodCongrOfModels (Diffeomorph.refl 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) M r)
           (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := m) (m := k) (M := N) (N := P) r).symm)).trans
     (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m + k) (M := M) (N := N × P) r).symm
 
@@ -126,10 +80,17 @@ theorem coe_prodEuclideanAssoc (r : ℕ∞ω) :
     ⇑(prodEuclideanAssoc (𝕜 := 𝕜) (n := n) (m := m) (k := k) (M := M) (N := N) (P := P) r) =
       Equiv.prodAssoc M N P := by
   ext ⟨⟨x, y⟩, z⟩ <;>
-    simp [prodEuclideanAssoc, Diffeomorph.coe_trans, Diffeomorph.coe_prodCongr, coe_prodCongr',
-      coe_prodAssoc']
+    simp [prodEuclideanAssoc, Diffeomorph.coe_trans]
 
 variable {O : Type*} [TopologicalSpace O] [ChartedSpace (EuclideanSpace 𝕜 (Fin 0)) O] [Unique O]
+
+/-- The inverse of the reassociation is `(Equiv.prodAssoc M N P).symm`. -/
+@[simp]
+theorem coe_prodEuclideanAssoc_symm (r : ℕ∞ω) :
+    ⇑(prodEuclideanAssoc (𝕜 := 𝕜) (n := n) (m := m) (k := k) (M := M) (N := N) (P := P) r).symm =
+      (Equiv.prodAssoc M N P).symm := by
+  funext x
+  exact (prodEuclideanAssoc r).toEquiv.symm_apply_eq.2 (by simp)
 
 /-- **Identity law of the Euclidean product charts.** For a one-point space `O` charted on `𝕜⁰`,
 the projection `M × O → M` is a `C^r` diffeomorphism from the Euclidean product atlas on `𝕜ⁿ⁺⁰`
@@ -146,5 +107,12 @@ theorem coe_prodEuclideanUnique (r : ℕ∞ω) :
     ⇑(prodEuclideanUnique (𝕜 := 𝕜) (n := n) (M := M) (O := O) r) = Prod.fst := by
   rw [prodEuclideanUnique, Diffeomorph.coe_trans, coe_prodEuclideanDiffeomorph]
   rfl
+
+/-- The inverse of the identity law is the inclusion `x ↦ (x, default)`. -/
+@[simp]
+theorem coe_prodEuclideanUnique_symm (r : ℕ∞ω) :
+    ⇑(prodEuclideanUnique (𝕜 := 𝕜) (n := n) (M := M) (O := O) r).symm = fun x ↦ (x, default) := by
+  funext x
+  exact (prodEuclideanUnique r).toEquiv.symm_apply_eq.2 (by simp)
 
 end TauCeti
