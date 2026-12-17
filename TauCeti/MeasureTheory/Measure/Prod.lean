@@ -248,7 +248,7 @@ theorem map_snd_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
 /-- The first marginal of a measure finite on compact sets remains finite on compact sets
 when the second coordinate is restricted to a subset of a compact set. -/
 theorem isFiniteMeasureOnCompacts_map_fst_restrict_prod {G F : Type*}
-    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [T2Space G]
+    [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] [T2Space G]
     [TopologicalSpace F] [MeasurableSpace F]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {T K : Set F}
     (hK : IsCompact K) (hTK : T ⊆ K) :
@@ -261,7 +261,7 @@ theorem isFiniteMeasureOnCompacts_map_fst_restrict_prod {G F : Type*}
 when the first coordinate is restricted to a subset of a compact set. -/
 theorem isFiniteMeasureOnCompacts_map_snd_restrict_prod {G F : Type*}
     [TopologicalSpace G] [MeasurableSpace G] [TopologicalSpace F]
-    [MeasurableSpace F] [BorelSpace F] [T2Space F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] [T2Space F]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {C L : Set G}
     (hL : IsCompact L) (hCL : C ⊆ L) :
     IsFiniteMeasureOnCompacts ((μ.restrict (C ×ˢ Set.univ)).map Prod.snd) := by
