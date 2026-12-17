@@ -658,15 +658,19 @@ theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_
       (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |h x| ≤ M') →
       ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |(lam⁻¹ • h) x| ≤ M' * ‖lam⁻¹‖₊ :=
     fun hh x hx => by
-      rw [Pi.smul_apply, smul_eq_mul, abs_mul, hinv, abs_of_pos (inv_pos.2 hlam),
-        mul_comm]
-      exact mul_le_mul_of_nonneg_right (hh x hx) (inv_nonneg.2 hlam.le)
+      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, coe_nnNorm, Real.norm_eq_abs,
+        mul_comm |lam⁻¹|]
+      gcongr
+      exact hh x hx
   obtain ⟨v, hv, huv, hvC⟩ := hC (lam⁻¹ • a) (ha.inv_smul_of_le_mul hratio)
     (fun i j => by rw [hentry]; exact (haC i j).const_smul lam⁻¹)
     (fun i j x hx => by
-      rw [hderiv, Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le),
-        inv_mul_le_iff₀ hlam]
-      exact (hdaK i j x hx).trans (hKM.trans_eq (mul_comm _ _)))
+      rw [hderiv]
+      simp only [Pi.smul_apply, norm_smul, mul_comm ‖lam⁻¹‖]
+      calc ‖fderiv ℝ (fun y => a y i j) x‖ * ‖lam⁻¹‖ ≤ K * ‖lam⁻¹‖ := by
+            gcongr
+            exact hdaK i j x hx
+        _ ≤ M := by exact_mod_cast hKM')
     (fun i j => by rw [hderiv]; exact ((hda i j).smul lam⁻¹).mono_const hKM')
     (lam⁻¹ • f) (lam⁻¹ • d) (lam⁻¹ • G) (Mf * ‖lam⁻¹‖₊) (Kf * ‖lam⁻¹‖₊) (Md * ‖lam⁻¹‖₊)
     (Kd * ‖lam⁻¹‖₊) (hscale hfM) (hf.smul lam⁻¹) (hG.const_smul lam⁻¹) (hscale hdM)
