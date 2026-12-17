@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.KrullDimension.FiniteType
+public import TauCeti.RingTheory.KrullDimension.Presentation
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 public import TauCeti.RingTheory.Polynomial.ContentIdeal
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -67,7 +65,7 @@ def mappingIdeal (d : ℕ) (f : MvPolynomial σ R) (x : σ → R) :
 variable (d : ℕ) (f : MvPolynomial σ R) (x : σ → R) (j : σ)
 
 /-- Expansion in powers of the parameter, with the fixed vector in the highest slot. -/
-theorem mappingPolynomial_def : mappingPolynomial d x j =
+theorem mappingPolynomial_eq_C_mul_X_pow_add_sum : mappingPolynomial d x j =
     Polynomial.C (C (x j)) * Polynomial.X ^ d +
       ∑ i : Fin d, Polynomial.C (X (i, j)) * Polynomial.X ^ i.val := by
   simp only [mappingPolynomial, Polynomial.C_mul_X_pow_eq_monomial]
@@ -251,14 +249,12 @@ theorem eq_iff_of_mem_mappingTuples (hg : g ∈ mappingTuples d y) (hh : h ∈ m
     g = h ↔ ∀ (i : Fin d) (j : σ), (g j).coeff i = (h j).coeff i := by
   refine ⟨fun e ↦ by simp [e], fun he ↦ ?_⟩
   funext j
-  ext i
   obtain ⟨hg', hgy⟩ := mem_mappingTuples_iff.mp hg j
   obtain ⟨hh', hhy⟩ := mem_mappingTuples_iff.mp hh j
-  rcases lt_trichotomy i d with hi | rfl | hi
+  refine (Polynomial.ext_iff_natDegree_le hg' hh').mpr fun i hi ↦ ?_
+  rcases lt_or_eq_of_le hi with hi | rfl
   · exact he ⟨i, hi⟩ j
   · exact hgy.trans hhy.symm
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hg'.trans_lt hi),
-      Polynomial.coeff_eq_zero_of_natDegree_lt (hh'.trans_lt hi)]
 
 end Prescribed
 
@@ -355,8 +351,7 @@ theorem mappingPointEquiv_comp {D : Type*} [CommRing D] [Algebra A D]
     (φ : MvPolynomial (Fin d × σ) A ⧸ mappingIdeal d f x →ₐ[A] B) (ψ : B →ₐ[A] D) (j : σ) :
     (mappingPointEquiv d D f x (ψ.comp φ)).val j =
       ((mappingPointEquiv d B f x φ).val j).map ψ := by
-  simp only [mappingPointEquiv_apply, Polynomial.map_map]
-  congr 1
+  simp only [mappingPointEquiv_apply, Polynomial.map_map, AlgHom.comp_toRingHom, RingHom.comp_assoc]
 
 open TensorProduct in
 /-- Arbitrary base change of the coordinate ring of the mapping scheme. -/
@@ -396,13 +391,7 @@ theorem le_ringKrullDim_quotient_add_of_mem_mappingIdeal_minimalPrimes
       ((mappingIdeal_eq_top_of_isUnit_eval d f x hd hf (isUnit_iff_ne_zero.mpr h)).symm.le.trans
         hP.1.2))
   rw [mappingIdeal_eq_span_of_eval_eq_zero d f x hd hf hx] at hP
-  have hheight : P.height ≤ ↑(k * d) := by
-    have h := (Ideal.height_le_encard_of_mem_minimalPrimes_span hP).trans (Set.encard_range_le _)
-    simpa [ENat.card_eq_coe_natCard] using h
-  have hdim := Ideal.height_add_ringKrullDim_quotient_of_finiteType K P
-  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-    zero_add, Nat.card_prod, Nat.card_fin] at hdim
-  rw [← hdim, add_comm]
-  exact add_le_add le_rfl (by exact_mod_cast hheight)
+  simpa only [Nat.card_prod, Nat.card_fin] using
+    natCard_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range hP
 
 end TauCeti

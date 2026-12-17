@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
 /-!
@@ -48,6 +49,26 @@ contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and s
 -/
 
 public section
+
+namespace TauCeti
+
+/-- Each component of the common zero locus of a finite family of polynomials over a field
+has dimension at least the number of variables minus the number of equations. -/
+theorem natCard_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range
+    {K σ ι : Type*} [Field K] [Finite σ] [Finite ι] {g : ι → MvPolynomial σ K}
+    {P : Ideal (MvPolynomial σ K)} (hP : P ∈ (Ideal.span (Set.range g)).minimalPrimes) :
+    ↑(Nat.card σ) ≤ ringKrullDim (MvPolynomial σ K ⧸ P) + ↑(Nat.card ι) := by
+  have : P.IsPrime := hP.1.1
+  have hheight : P.height ≤ ↑(Nat.card ι) := by
+    have h := (Ideal.height_le_encard_of_mem_minimalPrimes_span hP).trans (Set.encard_range_le _)
+    simpa only [ENat.card_eq_coe_natCard] using h
+  have hdim := Ideal.height_add_ringKrullDim_quotient_of_finiteType K P
+  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add] at hdim
+  rw [← hdim, add_comm]
+  exact add_le_add le_rfl (by exact_mod_cast hheight)
+
+end TauCeti
 
 namespace Algebra.Presentation
 
