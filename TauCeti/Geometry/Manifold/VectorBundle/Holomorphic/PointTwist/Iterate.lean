@@ -37,10 +37,8 @@ reads as a section of `E` with a pole of order at most `n + 1` at `x`.
   for `n = ω` over `𝓘(ℂ)` they are holomorphic.
 * `TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`: in the charts at `x`,
   the reading divides coordinates by the `(n + 1)`-th power of the centred chart coordinate.
-* `TauCeti.exists_contMDiff_iteratedPointTwist_of_pole`: a section with a pole of order at most
+* `TauCeti.contMDiff_iteratedPointTwistOfPole`: a section with a pole of order at most
   `m + 1` lifts to a section of `E((m + 1) x)`.
-* `TauCeti.contMDiffAt_iteratedPointTwistDiv_section`: off `x`, the reading of a `C^n` section is
-  `C^n`.
 
 ## References
 
@@ -96,8 +94,8 @@ theorem iteratedPointTwistCore_trivializationAt_baseSet (x : X) (n : ℕ) :
 /-! ### Reading the iterated twists as sections of `E` -/
 
 /-- Reading a vector of the iterated point twist `E((n + 1) x)` as a vector of `E`: the composite
-of the `n + 1` maps `TauCeti.pointTwistDiv`, one for each twist. Off `x` it is injective
-(`TauCeti.iteratedPointTwistDiv_injective`), and in the charts at `x` it divides coordinates by the
+of the `n + 1` maps `TauCeti.pointTwistDiv`, one for each twist. Off `x` it is bijective
+(`TauCeti.iteratedPointTwistDiv_bijective`), and in the charts at `x` it divides coordinates by the
 `(n + 1)`-th power of the centred chart coordinate
 (`TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`). -/
 def iteratedPointTwistDiv (x : X) : ℕ → (z : X) → F →L[ℂ] E z
@@ -127,11 +125,6 @@ theorem iteratedPointTwistDiv_bijective {x z : X} (h : z ≠ x) (n : ℕ) :
   induction n with
   | zero => exact pointTwistDiv_bijective_of_ne h
   | succ n ih => exact ih.comp (pointTwistDiv_bijective_of_ne h)
-
-/-- Off `x`, reading a vector of `E((n + 1) x)` as a vector of `E` is injective. -/
-theorem iteratedPointTwistDiv_injective {x z : X} (h : z ≠ x) (n : ℕ) :
-    Function.Injective (iteratedPointTwistDiv F E x n z) :=
-  (iteratedPointTwistDiv_bijective h n).1
 
 /-- Off `x`, in the charts at `x`, a vector of `E((n + 1) x)` reads as the `(n + 1)`-th power of
 the centred chart coordinate times its image under `TauCeti.iteratedPointTwistDiv`. -/
@@ -167,35 +160,53 @@ theorem contMDiffAt_iteratedPointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ 
   | zero => exact contMDiffAt_pointTwist_section_iff_of_ne h
   | succ m ih => exact (contMDiffAt_pointTwist_section_iff_of_ne h).trans ih
 
-/-- Off `x`, reading a section of `E((m + 1) x)` as a section of `E` preserves smoothness:
-`TauCeti.iteratedPointTwistDiv` of a section that is `C^n` at `z₀ ≠ x` is `C^n` at `z₀`. -/
-theorem contMDiffAt_iteratedPointTwistDiv_section {x z₀ : X} (h : z₀ ≠ x) {m : ℕ}
-    {τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z}
-    (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) z₀) :
-    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
-      (fun z ↦ TotalSpace.mk' F z (iteratedPointTwistDiv F E x m z (τ z))) z₀ :=
-  (contMDiffAt_iteratedPointTwist_section_iff_of_ne h).1 hτ
+/-- The preferred frame of the iterated twist reads the fibre coordinate unchanged. -/
+theorem iteratedPointTwistCore_trivializationAt_apply (x : X) (m : ℕ) (w : F) :
+    trivializationAt F (iteratedPointTwistCore F E x m).Fiber x ⟨x, w⟩ = (x, w) :=
+  (iteratedPointTwistCore F E x m).localTrivAt_apply_mk x w
+
+open Classical in
+variable (F) in
+/-- Lift a section away from `x` to the iterated twist using the leading coefficient at `x`. -/
+def iteratedPointTwistOfPole (x : X) (m : ℕ) (σ ρ : ∀ z, E z) (z : X) :
+    (iteratedPointTwistCore F E x m).Fiber z :=
+  show F from if h : z = x then (trivializationAt F E x ⟨x, ρ x⟩).2
+  else ((iteratedPointTwistDiv_bijective (F := F) (E := E) h m).2 (σ z)).choose
+
+variable (F) in
+@[simp] theorem iteratedPointTwistOfPole_self (x : X) (m : ℕ) (σ ρ : ∀ z, E z) :
+    iteratedPointTwistOfPole F x m σ ρ x = (trivializationAt F E x ⟨x, ρ x⟩).2 := by
+  rw [iteratedPointTwistOfPole, dite_eq_left rfl]
+
+/-- Reading the lift away from the pole recovers the original section. -/
+@[simp] theorem iteratedPointTwistDiv_iteratedPointTwistOfPole {x z : X} (h : z ≠ x)
+    (m : ℕ) (σ ρ : ∀ z, E z) :
+    iteratedPointTwistDiv F E x m z (iteratedPointTwistOfPole F x m σ ρ z) = σ z := by
+  rw [iteratedPointTwistOfPole, dite_eq_right h]
+  exact ((iteratedPointTwistDiv_bijective (F := F) h m).2 (σ z)).choose_spec
+
+variable (F) in
+@[simp] theorem iteratedPointTwistOfPole_zero (x : X) (σ ρ : ∀ z, E z) :
+    iteratedPointTwistOfPole F x 0 σ ρ = pointTwistOfPole F x σ ρ := by
+  funext z
+  by_cases h : z = x
+  · subst z
+    rw [iteratedPointTwistOfPole_self, pointTwistOfPole_self]
+  · apply (iteratedPointTwistDiv_bijective (F := F) (E := E) h 0).1
+    rw [iteratedPointTwistDiv_iteratedPointTwistOfPole h, iteratedPointTwistDiv_zero,
+      pointTwistDiv_pointTwistOfPole h]
 
 /-- A section smooth off `x` with pole of order at most `m + 1` lifts to a smooth section of
 `E((m + 1) x)`. The pole bound asks only that the product with the corresponding power of the
 centred coordinate extend smoothly across `x`. The original value at `x` is immaterial. -/
-theorem exists_contMDiff_iteratedPointTwist_of_pole {x : X} {m : ℕ} {σ ρ : ∀ z, E z}
+theorem contMDiff_iteratedPointTwistOfPole {x : X} {m : ℕ} {σ ρ : ∀ z, E z}
     (hσ : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) {x}ᶜ)
     (hρ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (ρ z)) x)
     (hρσ : ∀ᶠ z in 𝓝[≠] x, ρ z = pointTwistCoord x z ^ (m + 1) • σ z) :
-    ∃ τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z,
-      ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) ∧
-      ∀ z, z ≠ x → iteratedPointTwistDiv F E x m z (τ z) = σ z := by
-  classical
+    ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
+      (fun z ↦ TotalSpace.mk' F z (iteratedPointTwistOfPole F x m σ ρ z)) := by
   have : T1Space X := ChartedSpace.t1Space ℂ X
-  let T := iteratedPointTwistCore F E x m
-  let e := trivializationAt F E x
-  let τ : ∀ z, T.Fiber z := fun z ↦ if h : z = x then (e ⟨x, ρ x⟩).2
-    else ((iteratedPointTwistDiv_bijective (F := F) (E := E) h m).2 (σ z)).choose
-  have ht (z : X) (h : z ≠ x) : iteratedPointTwistDiv F E x m z (τ z) = σ z := by
-    rw [show τ z = _ from dite_eq_right h]
-    exact ((iteratedPointTwistDiv_bijective h m).2 (σ z)).choose_spec
-  refine ⟨τ, fun z ↦ ?_, ht⟩
+  intro z
   by_cases hz : z = x
   · subst z
     rw [contMDiffAt_section_iff] at hρ ⊢
@@ -203,24 +214,35 @@ theorem exists_contMDiff_iteratedPointTwist_of_pole {x : X} {m : ℕ} {σ ρ : �
     rw [EventuallyEq, ← nhdsNE_sup_pure, eventually_sup]
     constructor
     · filter_upwards [hρσ, self_mem_nhdsWithin,
-        mem_nhdsWithin_of_mem_nhds ((trivializationAt F T.Fiber x).open_baseSet.mem_nhds
-          (mem_baseSet_trivializationAt F T.Fiber x))] with z he hn hb
+        mem_nhdsWithin_of_mem_nhds
+          ((trivializationAt F (iteratedPointTwistCore F E x m).Fiber x).open_baseSet.mem_nhds
+            (mem_baseSet_trivializationAt F _ x))] with z he hn hb
       have hz : z ≠ x := hn
       refine (pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv hb hz
-        (τ z)).symm.trans ?_
-      rw [ht z hz, he]
-      unfold T at hb
+        (iteratedPointTwistOfPole F x m σ ρ z)).symm.trans ?_
+      rw [iteratedPointTwistDiv_iteratedPointTwistOfPole hz, he]
       rw [iteratedPointTwistCore_trivializationAt_baseSet] at hb
-      rw [← (trivializationAt F E x).continuousLinearMapAt_apply_of_mem ℂ hb.1, ← map_smul,
-        (trivializationAt F E x).continuousLinearMapAt_apply_of_mem ℂ hb.1]
-    · change (trivializationAt F T.Fiber x ⟨x, τ x⟩).2 = (e ⟨x, ρ x⟩).2
-      rw [show τ x = _ from dite_eq_left rfl]
-      exact (congrArg Prod.snd (T.localTrivAt_apply_mk x (e ⟨x, ρ x⟩).2) :
-        _ = ((x, (e ⟨x, ρ x⟩).2) : X × F).2)
+      exact (((trivializationAt F E x).linear ℂ hb.1).map_smul _ _).symm
+    · simp only [eventually_pure, iteratedPointTwistCore_trivializationAt_apply,
+        iteratedPointTwistOfPole_self]
   · apply (contMDiffAt_iteratedPointTwist_section_iff_of_ne hz).2
     refine (hσ.contMDiffAt (isOpen_compl_singleton.mem_nhds hz)).congr_of_eventuallyEq ?_
     filter_upwards [isOpen_compl_singleton.mem_nhds hz] with y hy
-    rw [ht y hy]
+    rw [iteratedPointTwistDiv_iteratedPointTwistOfPole hy]
+
+/-- Conversely to `contMDiff_pointTwist_section_iff`, every section `σ` of `E` that is `C^n` off
+`x` and has at most a simple pole at `x`, in the sense that its product with the centred chart
+coordinate extends to a section `ρ` that is `C^n` at `x`, comes from a `C^n` section of the point
+twist. -/
+theorem contMDiff_pointTwistOfPole {x : X} {σ ρ : ∀ z, E z}
+    (hσ : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) {x}ᶜ)
+    (hρ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (ρ z)) x)
+    (hρσ : ∀ᶠ z in 𝓝[≠] x, ρ z = pointTwistCoord x z • σ z) :
+    ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
+      (fun z ↦ TotalSpace.mk' F z (pointTwistOfPole F x σ ρ z)) := by
+  have h := contMDiff_iteratedPointTwistOfPole (m := 0) hσ hρ (by simpa using hρσ)
+  rw [iteratedPointTwistOfPole_zero] at h
+  exact h
 
 variable [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
 

@@ -76,7 +76,7 @@ this file are the bundle-level input to that comparison.
   a `C^n` bundle; for `n = ∞` over `𝓘(ℂ)` this is its holomorphic structure.
 * `TauCeti.continuous_pointTwistMul_section` and `TauCeti.contMDiff_pointTwistMul_section`:
   multiplication by the canonical section preserves continuous and `C^n` sections.
-* `TauCeti.contMDiff_pointTwist_section_iff` and `TauCeti.contMDiff_pointTwistOfPole`: the `C^n`
+* `TauCeti.contMDiff_pointTwist_section_iff`: the `C^n`
   sections of the twist are the sections of `E` with at most a simple pole at `x`.
 * `TauCeti.contMDiff_pointTwistSection`, `TauCeti.pointTwistSection_eq_zero_iff` and
   `TauCeti.pointTwistCore_localTriv_pointTwistSection`: the canonical section of `𝒪(x)` is
@@ -820,25 +820,6 @@ theorem contMDiff_pointTwist_section_iff {x : X} {τ : ∀ z, (pointTwistCore F 
     exact contMDiffAt_pointTwist_section_iff_self.2 h₂
   · exact (contMDiffAt_pointTwist_section_iff_of_ne hz).2
       (h₁.contMDiffAt (isOpen_compl_singleton.mem_nhds hz))
-
-/-- Conversely to `contMDiff_pointTwist_section_iff`, every section `σ` of `E` that is `C^n` off
-`x` and has at most a simple pole at `x`, in the sense that its product with the centred chart
-coordinate extends to a section `ρ` that is `C^n` at `x`, comes from a `C^n` section of the point
-twist. -/
-theorem contMDiff_pointTwistOfPole {x : X} {σ ρ : ∀ z, E z}
-    (hσ : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) {x}ᶜ)
-    (hρ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (ρ z)) x)
-    (hρσ : ∀ᶠ z in 𝓝[≠] x, ρ z = pointTwistCoord x z • σ z) :
-    ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
-      (fun z ↦ TotalSpace.mk' F z (pointTwistOfPole F x σ ρ z)) := by
-  refine contMDiff_pointTwist_section_iff.2 ⟨hσ.congr fun z hz ↦ ?_, ?_⟩
-  · rw [pointTwistDiv_pointTwistOfPole hz]
-  · refine hρ.congr_of_eventuallyEq ?_
-    have h : ∀ᶠ z in 𝓝 x, z = x ∨ ρ z = pointTwistCoord x z • σ z := by
-      rw [← nhdsNE_sup_pure, eventually_sup]
-      exact ⟨hρσ.mono fun _ h ↦ Or.inr h, Or.inl rfl⟩
-    filter_upwards [h] with z hz
-    rw [pointTwistPoleMul_pointTwistOfPole hz]
 
 end ContMDiffBundle
 
