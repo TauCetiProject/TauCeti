@@ -17,6 +17,11 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 Over a field of characteristic zero, the integral multiples of a nonzero parameter
 are infinite. A regular function vanishing on their images therefore pulls back
 to the zero polynomial on the additive group.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.7, proof of Lemma 2.13.
 -/
 
 public section

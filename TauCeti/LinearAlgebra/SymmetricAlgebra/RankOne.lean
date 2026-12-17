@@ -53,11 +53,11 @@ theorem equivPolynomial_symm_apply (f : R[X]) :
   rfl
 
 /-- Under `equivPolynomial`, the generator `ι R R 1` corresponds to `X`. -/
-@[simp]
 theorem equivPolynomial_ι_one : equivPolynomial (ι R R 1) = X := by
   simp [equivPolynomial]
 
 /-- The element corresponding to a scalar is the linear monomial with that coefficient. -/
+@[simp]
 theorem equivPolynomial_ι (r : R) : equivPolynomial (ι R R r) = C r * X := by
   calc
     _ = equivPolynomial (ι R R (r • (1 : R))) := by rw [smul_eq_mul, mul_one]

@@ -29,6 +29,11 @@ equality also holds on the radical, where the subgroup is trivial.
 
 We use the polynomial Zariski topology on endomorphisms and its pullback to the
 isometry group. No choice of coordinates or finite-dimensionality is needed.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.7, proof of Lemma 2.13.
 -/
 
 public section
@@ -119,7 +124,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- Off the radical a single matrix coefficient recovers the parameter. For
 `ω(v,u) = 1`, take `A ↦ -ω(u, Au)`. -/
-theorem exists_dual_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
+theorem exists_dual_leftInverse_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
     ∃ ℓ : Module.Dual K (Module.End K V), Function.LeftInverse ℓ
       (hω.symplecticTransvectionAffineMap v) := by
   obtain ⟨u, hu⟩ := LinearMap.range_eq_top.mp (Module.Dual.range_eq_top_of_ne_zero hv) 1
@@ -132,14 +137,14 @@ affine line in the endomorphism space. -/
 theorem isClosedEmbedding_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
     @IsClosedEmbedding K (Module.End K V) (modulePolynomialTopology K K)
       (modulePolynomialTopology K (Module.End K V)) (hω.symplecticTransvectionAffineMap v) := by
-  obtain ⟨_, h⟩ := hω.exists_dual_symplecticTransvectionAffineMap hv
+  obtain ⟨_, h⟩ := hω.exists_dual_leftInverse_symplecticTransvectionAffineMap hv
   exact AffineMap.isClosedEmbedding_modulePolynomialTopology h.injective
 
 /-- Away from the radical the pullback on coordinate rings is surjective. Thus every
 polynomial in the parameter comes from a polynomial in the matrix coefficients. -/
 theorem symplecticTransvectionComap_surjective {v : V} (hv : ω v ≠ 0) :
     Function.Surjective (hω.symplecticTransvectionComap v) := by
-  obtain ⟨ℓ, hℓ⟩ := hω.exists_dual_symplecticTransvectionAffineMap hv
+  obtain ⟨ℓ, hℓ⟩ := hω.exists_dual_leftInverse_symplecticTransvectionAffineMap hv
   let f := hω.symplecticTransvectionAffineMap v
   have he : ℓ (f.linear 1) = 1 := by
     rw [f.decomp', Pi.sub_apply, map_sub, hℓ 1, hℓ 0, sub_zero]

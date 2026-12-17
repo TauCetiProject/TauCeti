@@ -18,6 +18,11 @@ family of homomorphisms from the additive group to the symplectic group.
 A vector pairing to one with `v` recovers the parameter from the matrix
 entries, making the group-scheme morphism a closed immersion. Such a partner
 exists for every nonzero direction over a field.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.7, (2.4) and proof of Lemma 2.13.
 -/
 
 public section

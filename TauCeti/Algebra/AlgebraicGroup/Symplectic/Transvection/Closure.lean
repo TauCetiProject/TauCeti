@@ -15,6 +15,11 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 A regular function on a group pulls back along an additive one-parameter
 subgroup to a polynomial. In characteristic zero, vanishing on the powers
 of a nonzero step forces this polynomial to vanish identically.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.7, proof of Lemma 2.13.
 -/
 
 public section
