@@ -19,12 +19,7 @@ nowhere-zero smooth section of its intrinsic normal bundle. More generally, a tr
 `C^m` ambient tangent section along a `C^n` embedding suffices when `m + 1 ≤ n`, without a metric.
 The resulting bundle diffeomorphism sends a scalar to its multiple of the chosen normal class;
 its inverse reads the scalar coordinate. These maps identify intrinsic normal graphs with scalar
-graphs in the chosen section, as needed in MS12.1 of the minimal-surfaces roadmap.
-
-The compatible linear trivialization uses `IsLocalFrameOn.of_finrank_eq_one`,
-`IsLocalFrameOn.trivialization`, and `IsLocalFrameOn.trivialization_symm_apply`.
-The composable diffeomorphism uses `TauCeti.VectorBundle.lineSectionDiffeomorph`.
-No compactness, completeness, or normalization assumption is needed.
+graphs in the chosen section. No compactness, completeness, or normalization assumption is needed.
 -/
 
 public noncomputable section
@@ -115,17 +110,11 @@ theorem exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass :
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := f.normalSpaceContMDiffVectorBundle hn hm hdim
-  let σ : (x : S) → f.isImmersion.NormalSpace x hn := fun x ↦ f.isImmersion.normalClass x hn (ν x)
-  let b : Basis Unit ℝ ℝ := Basis.singleton Unit ℝ
-  let hs : IsLocalFrameOn I' ℝ m (fun _ : Unit ↦ σ) univ :=
-    IsLocalFrameOn.of_finrank_eq_one (by simp)
-      (f.contMDiff_normalClass_section hn hm hdim ν hν).contMDiffOn (fun x _ ↦ hνclass x)
-  let e := hs.trivialization isOpen_univ b
-  have heq (x : S) (t : ℝ) : e.symm x t = t • σ x := by
-    rw [hs.trivialization_symm_apply (by simp)]
-    all_goals simp [b]
-  exact ⟨e, inferInstance, hs.trivialization_mem_maximalAtlas isOpen_univ b,
-    hs.baseSet_trivialization isOpen_univ b, heq⟩
+  obtain ⟨e, he, hmem, hbase, hsymm⟩ :=
+    ContMDiffVectorBundle.exists_trivialization_symm_apply_smul_eq_smul (finrank_self ℝ)
+      isOpen_univ one_ne_zero (f.contMDiff_normalClass_section hn hm hdim ν hν).contMDiffOn
+      (fun x _ ↦ hνclass x)
+  exact ⟨e, he, hmem, hbase, fun x t ↦ by simpa using hsymm x (mem_univ x) t⟩
 
 include hm hν in
 /-- A `C^m` nowhere-zero orthogonal normal section of a codimension-one embedding determines a
@@ -143,17 +132,8 @@ theorem exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass_of_orth
         (contMDiffFiberwiseLinear S ℝ I' m).maximalAtlas
           (TotalSpace ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)) ∧
       e.baseSet = univ ∧
-      ∀ x : S, ∀ t : ℝ, e.symm x t = t • f.isImmersion.normalClass x hn (ν x) := by
-  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
-  have : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
-  apply f.exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass hn hm hdim ν hν
-  intro x hz
-  let w : orthogonalNormalSpace I' I (f : S → M) x :=
-    ⟨ν x, mem_orthogonalNormalSpace_iff.mpr fun v ↦ (real_inner_comm _ _).trans (hν₀ x v)⟩
-  have heq : orthogonalNormalSpaceEquivQuotient (f : S → M) x w = 0 :=
-    (f.orthogonalNormalSpaceEquivQuotient_eq_normalClass x hn w).trans hz
-  have hw : w = 0 :=
-    (orthogonalNormalSpaceEquivQuotient (I := I') (J := I) (f : S → M) x).map_eq_zero_iff.mp heq
-  exact hν_ne x (congrArg Subtype.val hw)
+      ∀ x : S, ∀ t : ℝ, e.symm x t = t • f.isImmersion.normalClass x hn (ν x) :=
+  f.exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass hn hm hdim ν hν
+    fun x ↦ f.normalClass_ne_zero_of_orthogonal x hn (hν_ne x) (hν₀ x)
 
 end TauCeti.SmoothEmbedding
