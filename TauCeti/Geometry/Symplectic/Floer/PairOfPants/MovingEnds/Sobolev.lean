@@ -235,8 +235,10 @@ theorem movingEndsWeight_mul_norm_sq_le_of_norm_le_mul_norm_sub {k : ℝ} {z : �
     positivity
   have hw : 0 < ‖w‖ := norm_pos_iff.2 hz0
   have hi (i : ι) : (‖w - c i‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ k ^ 2 := by
-    have hwc : 0 < ‖w - c i‖ :=
-      (norm_nonneg _).lt_of_ne fun h ↦ by linarith [hz i, h ▸ mul_zero k]
+    have hwc : 0 < ‖w - c i‖ := norm_pos_iff.2 fun h ↦ by
+      have := hz i
+      rw [h, norm_zero, mul_zero] at this
+      linarith
     rw [inv_mul_eq_div, div_le_iff₀ (by positivity), ← mul_pow]
     exact pow_le_pow_left₀ hw.le (hz i) 2
   have h1 : (1 + ‖w‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ 1 := by
