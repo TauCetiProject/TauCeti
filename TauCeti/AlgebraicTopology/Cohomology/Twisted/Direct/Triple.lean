@@ -43,8 +43,7 @@ sequence is used along a skeletal filtration, where the relative groups of conse
 vanish outside one degree.
 
 This is the cohomological counterpart of the triple sequence of twisted homology
-(`TauCeti.TopTriple.shortExact_twistedChainComplexShortComplex`), with values in `L` itself rather
-than in its dual.
+(`TauCeti.TopTriple.shortExact_twistedChainComplexShortComplex`).
 
 ## Main declarations
 
