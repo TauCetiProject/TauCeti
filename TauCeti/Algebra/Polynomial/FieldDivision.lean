@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -21,11 +22,16 @@ The file also records the degree of a Euclidean quotient: `natDegree (p / q) = d
 multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
 it does not see a nonzero scalar on `q`, so it only depends on `q` up to associates
 (`Polynomial.mod_eq_of_associated`).
+
+Two polynomials over a field that are not coprime, the first nonzero, have a common monic factor
+of positive degree (`Polynomial.exists_monic_dvd_of_not_isCoprime`).
 -/
 
 public section
 
 namespace Polynomial
+
+section DecidableEq
 
 variable {K : Type*} [Field K] [DecidableEq K]
 
@@ -49,7 +55,10 @@ theorem eq_zero_of_mul_add_mul_eq_zero_of_degree_lt {p q A B : K[X]}
   have := (natDegree_le_of_dvd hdvd (mul_ne_zero hA0 hg)).trans natDegree_mul_le
   omega
 
-omit [DecidableEq K] in
+end DecidableEq
+
+variable {K : Type*} [Field K]
+
 /-- For `q ≠ 0`, the Euclidean quotient `p / q` has degree `deg p - deg q` (truncated
 subtraction; both sides are `0` when `deg p < deg q`). -/
 theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
@@ -58,13 +67,11 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
     natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
 
-omit [DecidableEq K] in
 /-- Scaling the dividend by a field element scales the Euclidean remainder by the same element:
 `(a p) % q = a (p % q)`. -/
 theorem C_mul_mod (a : K) (p q : K[X]) : C a * p % q = C a * (p % q) := by
   simpa only [mod_def, smul_eq_C_mul] using smul_modByMonic (q := q * C q.leadingCoeff⁻¹) a p
 
-omit [DecidableEq K] in
 /-- Multiplying the divisor by a nonzero constant does not change the Euclidean remainder:
 `p % (a q) = p % q` for `a ≠ 0`. -/
 @[simp]
@@ -72,7 +79,6 @@ theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q :=
   refine mul_left_cancel₀ (C_ne_zero.mpr ha) ?_
   rw [← C_mul_mod, mul_mod_mul_left]
 
-omit [DecidableEq K] in
 /-- The Euclidean remainder only depends on the divisor up to associates: `p % q = p % q'` when
 `q` and `q'` differ by a unit, for instance when `q'` is the normalization of `q`. -/
 theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
@@ -80,5 +86,16 @@ theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
   obtain ⟨u, rfl⟩ := h
   obtain ⟨a, ha, hu⟩ := isUnit_iff.mp u.isUnit
   rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
+
+/-- If `f ≠ 0` and `f`, `g` are not coprime, they have a common monic factor of positive degree. -/
+theorem exists_monic_dvd_of_not_isCoprime {f g : K[X]} (hf : f ≠ 0) (h : ¬IsCoprime f g) :
+    ∃ u : K[X], u.Monic ∧ 0 < u.natDegree ∧ u ∣ f ∧ u ∣ g := by
+  classical
+  have h0 : gcd f g ≠ 0 := fun h0 ↦ hf ((gcd_eq_zero_iff f g).1 h0).1
+  have hu : (gcd f g).Monic := normalize_gcd f g ▸ monic_normalize h0
+  refine ⟨gcd f g, hu, ?_, gcd_dvd_left f g, gcd_dvd_right f g⟩
+  rw [hu.natDegree_pos]
+  rintro h1
+  exact h (isRelPrime_iff_isCoprime.1 (gcd_isUnit_iff_isRelPrime.1 (h1 ▸ isUnit_one)))
 
 end Polynomial
