@@ -318,7 +318,9 @@ scalars: `u` is the linear combination map of its values at the unit coordinate 
 theorem linearCombination_self [DecidableEq I] (u : C₀(I, R) →L[R] M) :
     linearCombination R ⟨fun i ↦ u (single i 1), memℓp_infty_apply_single u⟩ = u :=
   continuousLinearMap_ext fun i b ↦ by
-    rw [linearCombination_single, ← map_smul, smul_single_one]
+    rw [linearCombination_single]
+    change b • u (single i 1) = _
+    rw [← map_smul, smul_single_one]
 
 /-- Over Tate scalars, every continuous linear map out of `C₀(I, R)` is the linear combination map
 of a bounded family. -/

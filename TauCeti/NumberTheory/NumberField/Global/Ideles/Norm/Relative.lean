@@ -57,6 +57,8 @@ homomorphism to `ℝ≥0ˣ`.
   principal idele of the global norm.
 * `NumberField.IdeleGroup.toFiniteIdele_ideleNormMap`, `Units.ideleNormMap_ofFiniteIdele`: the
   idele norm acts on finite components by the finite adele norm.
+* `TauCeti.GlobalNumberFields.toFiniteIdele_ideleNormMap_mem_integralUnits`: the norm of an idele
+  with finite part in `Ô_L^×` has finite part in `Ô_K^×`.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ideleExtension`,
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ideleClassExtension`: the norm of an idele, or of
   an idele class, extended from `K` is its `[L : K]`-th power.
@@ -218,6 +220,17 @@ theorem _root_.Units.ideleNormMap_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 L) L
   -- The infinite component of the norm is the norm of `1`.
   refine Prod.ext ?_ ?_ <;> simp
 
+variable {K L} in
+/-- The norm of an idele whose finite part is a unit of `Ô_L` has finite part a unit of `Ô_K`:
+the local norms carry `𝒪_w` into `𝒪_v`, and the norm of the inverse is the inverse of the norm. -/
+theorem toFiniteIdele_ideleNormMap_mem_integralUnits {x : IdeleGroup (𝓞 L) L}
+    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x ∈ FiniteAdeleRing.integralUnits (𝓞 L) L) :
+    IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) ∈
+      FiniteAdeleRing.integralUnits (𝓞 K) K := by
+  rw [FiniteAdeleRing.mem_integralUnits_iff_val_mem_and_inv_mem] at hx ⊢
+  rw [IdeleGroup.toFiniteIdele_ideleNormMap, ← map_inv, Units.coe_map, Units.coe_map]
+  exact ⟨finiteAdeleNorm_mem_integralAdeles hx.1, finiteAdeleNorm_mem_integralAdeles hx.2⟩
+
 /-- The norm of an idele extended from `K` is its `[L : K]`-th power. -/
 @[simp]
 theorem ideleNormMap_ideleExtension (x : IdeleGroup (𝓞 K) K) :
@@ -377,5 +390,31 @@ theorem isClosed_normOneIdeles : IsClosed (normOneIdeles K L : Set (IdeleGroup (
 /-- The relative norm-one ideles are locally compact, as a closed subgroup of the ideles. -/
 instance instLocallyCompactSpaceNormOneIdeles : LocallyCompactSpace (normOneIdeles K L) :=
   (isClosed_normOneIdeles K L).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+/-- The relative norm-one ideles are the kernel of the idele norm map. -/
+theorem normOneIdeles_eq_ker :
+    normOneIdeles K L = (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  Subgroup.ext fun _ ↦ mem_normOneIdeles_iff.trans MonoidHom.mem_ker.symm
+
+/-- The relative norm-one ideles are isomorphic, as topological groups, to the kernel of the idele
+norm map (`normOneIdeles_eq_ker`): the identity on underlying ideles. -/
+def normOneIdelesEquivKer :
+    normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  .mk' (.setCongr (congrArg SetLike.coe (normOneIdeles_eq_ker K L))) fun _ _ ↦ Subtype.ext rfl
+
+variable {K L}
+
+/-- `normOneIdelesEquivKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesEquivKer_apply (x : normOneIdeles K L) :
+    (normOneIdelesEquivKer K L x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
+
+/-- The inverse of `normOneIdelesEquivKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesEquivKer_symm_apply
+    (x : (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker) :
+    ((normOneIdelesEquivKer K L).symm x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
 
 end TauCeti.GlobalNumberFields

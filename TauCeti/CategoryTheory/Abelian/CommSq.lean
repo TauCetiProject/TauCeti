@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 
 /-!
-# Pullback squares from exact Mayer–Vietoris sequences
+# Pushout and pullback squares from exact Mayer–Vietoris sequences
 
 For a commutative square
 ```
@@ -21,14 +21,18 @@ D --d--> Z
 ```
 in a preadditive category, Mathlib attaches two short complexes `P ⟶ B ⊞ D ⟶ Z`:
 `CategoryTheory.CommSq.shortComplex`, with maps `(a, -b)` and `(c, d)`, whose cokernel property
-is the pushout property, and `CategoryTheory.CommSq.shortComplex'`, with maps `(a, b)` and
+is the pushout property (`CategoryTheory.CommSq.isColimitEquivIsColimitCokernelCofork`), and
+`CategoryTheory.CommSq.shortComplex'`, with maps `(a, b)` and
 `(c, -d)`, whose kernel property is the pullback property
 (`CategoryTheory.CommSq.isLimitEquivIsLimitKernelFork`). Changing the sign of the summand `D`
 identifies them (`CategoryTheory.CommSq.shortComplexIsoShortComplex'`).
 
-Mayer–Vietoris sequences have the shape of `CategoryTheory.CommSq.shortComplex`. In an abelian
-category, exactness of this short complex, together with injectivity of its first map, makes the
-square a pullback (`CategoryTheory.IsPullback.of_exact_shortComplex`).
+Mayer–Vietoris sequences have the shape of `CategoryTheory.CommSq.shortComplex`. When this short
+complex is exact, the square is
+* a pushout if the second map is an epimorphism and the category is balanced
+  (`CategoryTheory.IsPushout.of_exact_shortComplex`),
+* a pullback if the first map is a monomorphism and the category is abelian
+  (`CategoryTheory.IsPullback.of_exact_shortComplex`).
 -/
 
 public section
@@ -59,6 +63,14 @@ noncomputable def CommSq.shortComplexIsoShortComplex' {P B D Z : C} {a : P ⟶ B
     (Iso.refl _)
     (by dsimp [CommSq.shortComplex, CommSq.shortComplex']; apply biprod.hom_ext <;> simp)
     (by dsimp [CommSq.shortComplex, CommSq.shortComplex']; apply biprod.hom_ext' <;> simp)
+
+/-- **A pushout square from an exact Mayer–Vietoris sequence.** In a balanced preadditive
+category, a commutative square is a pushout if the sequence `P ⟶ B ⊞ D ⟶ Z` with maps
+`(a, -b)` and `(c, d)` is exact and ends in an epimorphism. -/
+theorem IsPushout.of_exact_shortComplex [Balanced C] {P B D Z : C} {a : P ⟶ B} {b : P ⟶ D}
+    {c : B ⟶ Z} {d : D ⟶ Z} [HasBinaryBiproduct B D] (sq : CommSq a b c d)
+    (hex : sq.shortComplex.Exact) [Epi sq.shortComplex.g] : IsPushout a b c d :=
+  IsPushout.of_isColimit' sq (sq.isColimitEquivIsColimitCokernelCofork.symm hex.gIsCokernel)
 
 end Preadditive
 

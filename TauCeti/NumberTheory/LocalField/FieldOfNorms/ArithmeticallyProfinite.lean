@@ -15,24 +15,25 @@ import TauCeti.FieldTheory.Normal.Embeddings
 
 Let `K` be a field, `G_K = Field.absoluteGaloisGroup K` the group of `K`-automorphisms of
 `AlgebraicClosure K`, and `O` a valuation subring of `AlgebraicClosure K`, with absolute upper
-ramification groups `G_K^u = TauCeti.absoluteUpperRamificationGroup K O u`. For an intermediate
-field `L` of `AlgebraicClosure K / K` write `G_L = L.fixingSubgroup`. Following Fontaine and
-Wintenberger, `L / K` is **arithmetically profinite** (APF) when the subgroup `G_K^u ⊔ G_L`, which
-is the product `G_K^u · G_L` when `G_K^u` is normal, is open in `G_K` for every real `u`. The main
-case is `O ∩ K` a complete discrete valuation ring with perfect residue field, where `G_K^u` is the
-classical upper filtration of `G_K`; the definition itself needs no hypothesis on `O`.
+ramification groups `G_K^u = ValuationSubring.absoluteUpperRamificationGroup K O u`. For an
+intermediate field `L` of `AlgebraicClosure K / K` write `G_L = L.fixingSubgroup`. Following
+Fontaine and Wintenberger, `L / K` is **arithmetically profinite** (APF) when the subgroup
+`G_K^u ⊔ G_L`, which is the product `G_K^u · G_L` when `G_K^u` is normal, is open in `G_K` for every
+real `u`. The main case is `O ∩ K` a complete discrete valuation ring with perfect residue field,
+where `G_K^u` is the classical upper filtration of `G_K`; the definition itself needs no hypothesis
+on `O`.
 
 For every real `u` the field `L^u` of elements of `L` fixed by `G_K^u`
 (`IntermediateField.upperRamificationSubextension L O u`) grows with `u`. When `L / K` is APF,
 `G_K^u ⊔ G_L` is the fixing subgroup of `L^u`. If `L / K` is moreover separable, `L^u` is then the
 finite subextension of `L / K` corresponding to the open subgroup `G_K^u ⊔ G_L` under
 `IntermediateField.finiteSubextensionEquivOpenSubgroup`, and its degree is the index
-`[G_K : G_K^u ⊔ G_L]`. When `O ∩ K` is a henselian discrete valuation ring, `G_K^u` converges to
-`1` (`TauCeti.eventually_absoluteUpperRamificationGroup_subset`), so every finite subextension of
-`L / K` lies in some `L^u` and the `L^u` exhaust `L`; conversely a separable `L / K` is APF as soon
-as every `L^u` is finite over `K`, because `G_K^u ⊔ G_L` is then closed, the product of two compact
-subgroups; for this it suffices that every `K`-automorphism of `AlgebraicClosure K` preserves `O`,
-as it does when `O ∩ K` is henselian.
+`[G_K : G_K^u ⊔ G_L]`. When `O ∩ K` is a henselian discrete valuation ring, `G_K^u` converges to `1`
+(`ValuationSubring.eventually_absoluteUpperRamificationGroup_subset`), so every finite subextension
+of `L / K` lies in some `L^u` and the `L^u` exhaust `L`; conversely a separable `L / K` is APF as
+soon as every `L^u` is finite over `K`, because `G_K^u ⊔ G_L` is then closed, the product of two
+compact subgroups; for this it suffices that every `K`-automorphism of `AlgebraicClosure K`
+preserves `O`, as it does when `O ∩ K` is henselian.
 
 ## Main definitions
 
@@ -70,7 +71,7 @@ public section
 
 noncomputable section
 
-open TauCeti Filter
+open TauCeti ValuationSubring Filter
 
 namespace IntermediateField
 

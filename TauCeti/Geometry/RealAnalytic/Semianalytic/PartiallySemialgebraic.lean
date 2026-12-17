@@ -188,7 +188,7 @@ protected theorem add {g : E × (ι → ℝ) → ℝ} (hf : IsAnalyticCoeffPolyn
   obtain ⟨P, hP, hfP⟩ := hf
   obtain ⟨Q, hQ, hgQ⟩ := hg
   refine ⟨P + Q, fun m => ?_, fun p => by simp [hfP, hgQ]⟩
-  simpa only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply] using (hP m).add (hQ m)
+  simpa only [AddMonoidAlgebra.coeff_add, add_apply] using (hP m).add (hQ m)
 
 /-- The product of two polynomials in the fibre with coefficients analytic on `U` is one. -/
 protected theorem mul {g : E × (ι → ℝ) → ℝ} (hf : IsAnalyticCoeffPolynomialOn U f)

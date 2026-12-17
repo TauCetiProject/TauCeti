@@ -286,7 +286,7 @@ private def psdAddEdgeCone [Finite V] (G : SimpleGraph V) : ProperCone ℝ (Matr
   carrier := psdAddEdge G
   add_mem' := add_mem_psdAddEdge
   zero_mem' := ⟨0, 0, PosSemidef.zero, fun _ _ _ => rfl, add_zero 0⟩
-  smul_mem' c _ hM := smul_mem_psdAddEdge hM c.property
+  smul_mem' c _ hM := smul_mem_psdAddEdge hM c.val_nonneg
   isClosed' := isClosed_psdAddEdge G
 
 /-- A matrix outside the cone `psdAddEdge G` is separated from it by the entrywise pairing with

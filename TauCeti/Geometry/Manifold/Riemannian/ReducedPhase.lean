@@ -304,7 +304,8 @@ theorem squareTimeChartScalar_apply
 /-- A smooth family of native metric coefficients and its actual scalar curvature produces a
 normalised local reduced Euler family. Its curves start at `x` with velocity `2Z`, solve the
 coordinate phase equation on a common interval, and depend smoothly on `Z` and time throughout an
-open product domain. The regularity hypotheses concern the actual metric and scalar curvature. -/
+open product domain, as does the coordinate phase. The regularity hypotheses concern the actual
+metric and scalar curvature. -/
 theorem exists_contMDiffOn_reducedEulerFamily
     (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (T : ℝ) (x : M) (Z₀ : E) (U : Set (ℝ × E)) (hU : IsOpen U)
@@ -315,6 +316,7 @@ theorem exists_contMDiffOn_reducedEulerFamily
     ∃ (Γ : E → ℝ → M) (β : E → ℝ → E × E), ∃ W ∈ nhds Z₀,
       IsOpen W ∧ ∃ a b : ℝ, 0 ∈ Ioo a b ∧
         ContMDiffOn 𝓘(ℝ, E × ℝ) I ∞ (fun p : E × ℝ ↦ Γ p.1 p.2) (W ×ˢ Ioo a b) ∧
+        ContDiffOn ℝ ∞ (fun p : E × ℝ ↦ β p.1 p.2) (W ×ˢ Ioo a b) ∧
         (∀ Z, Γ Z 0 = x ∧ β Z 0 = (extChartAt I x x, (2 : ℝ) • Z)) ∧
         (∀ Z t, Γ Z t = (extChartAt I x).symm (β Z t).1) ∧
         ∀ Z ∈ W,
@@ -348,7 +350,7 @@ theorem exists_contMDiffOn_reducedEulerFamily
     (contMDiffOn_extChartAt_symm x).comp
       (contDiff_fst.comp_contDiffOn hβ).contMDiffOn
       (fun p hp ↦ hchart _ ((hβode p.1 hp.1).1 p.2 hp.2).1)
-  refine ⟨Γ, β, W, hW, hWo, a, b, hab, hΓ, fun Z ↦ ⟨hΓ0 Z, hβ0 Z⟩,
+  refine ⟨Γ, β, W, hW, hWo, a, b, hab, hΓ, hβ, fun Z ↦ ⟨hΓ0 Z, hβ0 Z⟩,
     fun _ _ ↦ rfl, ?_⟩
   intro Z hZ
   obtain ⟨hode, huniq⟩ := hβode Z hZ
