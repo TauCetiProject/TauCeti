@@ -41,8 +41,8 @@ the regions of the quadruple, which are also cut by the `δ`-curves.
 
 The proofs combine Sarkar's point measure identity (Theorem 3.1) along the edges of the polygons,
 proved below for rectangle, triangle and disk domains from
-`TauCeti.HeegaardQuadrupleRegionSystem.sum_alphaArcBoundary_mul` and its counterparts, with the
-vanishing of the intersection number of the full boundaries of two domains
+`TauCeti.HeegaardQuadrupleRegionSystem.sum_mul_pointMeasure_of_alphaArcBoundary_eq` and its
+counterparts, with the vanishing of the intersection number of the full boundaries of two domains
 (`TauCeti.HeegaardQuadrupleRegionSystem.sum_intersection_comm`). The Euler characteristics `χ(R)`
 of the regions are not determined by the incidence data, so they are an explicit argument, as for
 disks and triangles. The identification of `μ(D)` with the expected dimension of the moduli space
@@ -78,9 +78,8 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
   `IsGammaDeltaDomainBetween.rectangleMaslovIndex_add` and
   `IsRectangleDomain.rectangleMaslovIndex_add`: additivity under juxtaposition with a disk domain
   at each of the four corners.
-* `IsRectangleDomain.rectangleMaslovIndex_add_zsmul_one` and
-  `IsRectangleDomain.rectangleMaslovIndex_add_one`: adding `k` copies of the whole surface adds
-  `2 k` to the Maslov index of a rectangle domain on a closed surface of genus `n`.
+* `rectangleMaslovIndex_add_zsmul_one` and `rectangleMaslovIndex_add_one`: adding `k` copies of
+  the whole surface adds `2 k` to the rectangle Maslov index on a closed surface of genus `n`.
 
 ## References
 
@@ -90,6 +89,9 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
   for a `k`-gon in a genus-`g` diagram (§2), the point measure identity (Theorem 3.1) and
   additivity (Theorem 3.3). For rectangles, with the tori ordered `T_α, T_δ, T_γ, T_β` so that
   `p^{4,1} = x` and `p^{1,2} = u`, this is the formula above.
+* R. Lipshitz, *A cylindrical reformulation of Heegaard Floer homology*, Geom. Topol. **10**
+  (2006), [arXiv:math/0502404](https://arxiv.org/abs/math/0502404), Corollary 4.10, the index
+  formula `e(D) + n_x(D) + n_y(D)` for disks, added at the corners.
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §8.4, the associativity of the
@@ -125,13 +127,8 @@ theorem IsRectangleDomain.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u Y - Q.alphaBetaGeneratorPointMeasure x Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  rw [← Q.sum_alphaArcBoundary_mul D Y, (isRectangleDomain_iff.mp hD).1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply, alphaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq (isRectangleDomain_iff.mp hD).1 Y
 
 /-- Sarkar's point measure identity along the `β`-edge of a rectangle domain: the boundary of the
 `β`-part of `∂D` runs from `y` to `x`, so for every domain `Y`,
@@ -142,13 +139,8 @@ theorem IsRectangleDomain.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  rw [← Q.sum_betaArcBoundary_mul D Y, (isRectangleDomain_iff.mp hD).2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.1 Y
 
 /-- Sarkar's point measure identity along the `γ`-edge of a rectangle domain: the boundary of the
 `γ`-part of `∂D` runs from `v` to `y`, so for every domain `Y`,
@@ -159,13 +151,8 @@ theorem IsRectangleDomain.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  rw [← Q.sum_gammaArcBoundary_mul D Y, (isRectangleDomain_iff.mp hD).2.2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    betaGammaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.2.1 Y
 
 /-- Sarkar's point measure identity along the `δ`-edge of a rectangle domain: the boundary of the
 `δ`-part of `∂D` runs from `u` to `v`, so for every domain `Y`,
@@ -176,13 +163,8 @@ theorem IsRectangleDomain.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  rw [← Q.sum_deltaArcBoundary_mul D Y, (isRectangleDomain_iff.mp hD).2.2.2,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaDeltaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq (isRectangleDomain_iff.mp hD).2.2.2 Y
 
 /-- Sarkar's point measure identity along the `α`-edge of a triangle domain of `(α, β, γ)`: the
 boundary of the `α`-part of `∂D` runs from `x` to `w`, so for every domain `Y`,
@@ -193,13 +175,9 @@ theorem IsAlphaBetaGammaTriangleDomain.alphaGammaGeneratorPointMeasure_sub
     Q.alphaGammaGeneratorPointMeasure w Y - Q.alphaBetaGeneratorPointMeasure x Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  rw [← Q.sum_alphaArcBoundary_mul D Y, (isAlphaBetaGammaTriangleDomain_iff.mp hD).1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply, alphaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
+      (isAlphaBetaGammaTriangleDomain_iff.mp hD).1 Y
 
 /-- Sarkar's point measure identity along the `β`-edge of a triangle domain of `(α, β, γ)`: the
 boundary of the `β`-part of `∂D` runs from `y` to `x`, so for every domain `Y`,
@@ -210,13 +188,9 @@ theorem IsAlphaBetaGammaTriangleDomain.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  rw [← Q.sum_betaArcBoundary_mul D Y, (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.1 Y
 
 /-- Sarkar's point measure identity along the `γ`-edge of a triangle domain of `(α, β, γ)`: the
 boundary of the `γ`-part of `∂D` runs from `w` to `y`, so for every domain `Y`,
@@ -227,13 +201,9 @@ theorem IsAlphaBetaGammaTriangleDomain.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y Y - Q.alphaGammaGeneratorPointMeasure w Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  rw [← Q.sum_gammaArcBoundary_mul D Y, (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaGammaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
+      (isAlphaBetaGammaTriangleDomain_iff.mp hD).2.2.1 Y
 
 /-- Sarkar's point measure identity along the `α`-edge of a triangle domain of `(α, γ, δ)`: the
 boundary of the `α`-part of `∂D` runs from `w` to `u`, so for every domain `Y`,
@@ -244,13 +214,9 @@ theorem IsAlphaGammaDeltaTriangleDomain.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u Y - Q.alphaGammaGeneratorPointMeasure w Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  rw [← Q.sum_alphaArcBoundary_mul D Y, (isAlphaGammaDeltaTriangleDomain_iff.mp hD).1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaDeltaGeneratorPointMeasure_apply, alphaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
+      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).1 Y
 
 /-- Sarkar's point measure identity along the `γ`-edge of a triangle domain of `(α, γ, δ)`: the
 boundary of the `γ`-part of `∂D` runs from `v` to `w`, so for every domain `Y`,
@@ -261,13 +227,9 @@ theorem IsAlphaGammaDeltaTriangleDomain.alphaGammaGeneratorPointMeasure_sub
     Q.alphaGammaGeneratorPointMeasure w Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  rw [← Q.sum_gammaArcBoundary_mul D Y, (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaGammaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
+      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.1 Y
 
 /-- Sarkar's point measure identity along the `δ`-edge of a triangle domain of `(α, γ, δ)`: the
 boundary of the `δ`-part of `∂D` runs from `u` to `v`, so for every domain `Y`,
@@ -278,13 +240,9 @@ theorem IsAlphaGammaDeltaTriangleDomain.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  rw [← Q.sum_deltaArcBoundary_mul D Y, (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.2,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaDeltaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
+      (isAlphaGammaDeltaTriangleDomain_iff.mp hD).2.2.2 Y
 
 /-- Sarkar's point measure identity along the `α`-edge of a triangle domain of `(α, β, δ)`: the
 boundary of the `α`-part of `∂D` runs from `x` to `u`, so for every domain `Y`,
@@ -295,13 +253,9 @@ theorem IsAlphaBetaDeltaTriangleDomain.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u Y - Q.alphaBetaGeneratorPointMeasure x Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  rw [← Q.sum_alphaArcBoundary_mul D Y, (isAlphaBetaDeltaTriangleDomain_iff.mp hD).1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply, alphaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq
+      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).1 Y
 
 /-- Sarkar's point measure identity along the `β`-edge of a triangle domain of `(α, β, δ)`: the
 boundary of the `β`-part of `∂D` runs from `t` to `x`, so for every domain `Y`,
@@ -312,13 +266,9 @@ theorem IsAlphaBetaDeltaTriangleDomain.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.betaDeltaGeneratorPointMeasure t Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  rw [← Q.sum_betaArcBoundary_mul D Y, (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply, betaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.1 Y
 
 /-- Sarkar's point measure identity along the `δ`-edge of a triangle domain of `(α, β, δ)`: the
 boundary of the `δ`-part of `∂D` runs from `u` to `t`, so for every domain `Y`,
@@ -329,13 +279,9 @@ theorem IsAlphaBetaDeltaTriangleDomain.betaDeltaGeneratorPointMeasure_sub
     Q.betaDeltaGeneratorPointMeasure t Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  rw [← Q.sum_deltaArcBoundary_mul D Y, (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.2.2,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaDeltaGeneratorPointMeasure_apply, betaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
+      (isAlphaBetaDeltaTriangleDomain_iff.mp hD).2.2.2 Y
 
 /-- Sarkar's point measure identity along the `β`-edge of a triangle domain of `(β, γ, δ)`: the
 boundary of the `β`-part of `∂D` runs from `y` to `t`, so for every domain `Y`,
@@ -346,13 +292,9 @@ theorem IsBetaGammaDeltaTriangleDomain.betaDeltaGeneratorPointMeasure_sub
     Q.betaDeltaGeneratorPointMeasure t Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  rw [← Q.sum_betaArcBoundary_mul D Y, (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    betaDeltaGeneratorPointMeasure_apply, betaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.1 Y
 
 /-- Sarkar's point measure identity along the `γ`-edge of a triangle domain of `(β, γ, δ)`: the
 boundary of the `γ`-part of `∂D` runs from `v` to `y`, so for every domain `Y`,
@@ -363,13 +305,9 @@ theorem IsBetaGammaDeltaTriangleDomain.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  rw [← Q.sum_gammaArcBoundary_mul D Y, (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    betaGammaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq
+      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.1 Y
 
 /-- Sarkar's point measure identity along the `δ`-edge of a triangle domain of `(β, γ, δ)`: the
 boundary of the `δ`-part of `∂D` runs from `t` to `v`, so for every domain `Y`,
@@ -380,13 +318,9 @@ theorem IsBetaGammaDeltaTriangleDomain.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v Y - Q.betaDeltaGeneratorPointMeasure t Y =
       Q.alphaDeltaIntersection Y D + Q.betaDeltaIntersection Y D +
         Q.gammaDeltaIntersection Y D := by
-  rw [← Q.sum_deltaArcBoundary_mul D Y, (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.2,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.zero_apply, Int.cast_neg, Int.cast_zero,
-    neg_mul, zero_mul, sum_neg_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    betaDeltaGeneratorPointMeasure_apply, gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, neg_add_eq_sub, ← sub_eq_add_neg]
+    using Q.sum_mul_pointMeasure_of_deltaArcBoundary_eq
+      (isBetaGammaDeltaTriangleDomain_iff.mp hD).2.2.2 Y
 
 /-- Sarkar's point measure identity for a disk domain `D` from `x` to `x'` in `(Σ, α, β)`: the
 boundary of the `β`-part of `∂D` runs from `x'` to `x`, so for every domain `Y`,
@@ -397,13 +331,9 @@ theorem IsAlphaBetaDomainBetween.alphaBetaGeneratorPointMeasure_sub
     Q.alphaBetaGeneratorPointMeasure x Y - Q.alphaBetaGeneratorPointMeasure x' Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  rw [← Q.sum_betaArcBoundary_mul D Y, (isAlphaBetaDomainBetween_iff.mp hD).2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero,
-    sub_mul, zero_mul, sum_sub_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaBetaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
+    Q.sum_mul_pointMeasure_of_betaArcBoundary_eq
+      ((isAlphaBetaDomainBetween_iff.mp hD).2.1.trans (congrArg _ Sum.elim_zero_zero.symm)) Y
 
 /-- Sarkar's point measure identity for a disk domain `D` from `y` to `y'` in `(Σ, β, γ)`: the
 boundary of the `β`-part of `∂D` runs from `y` to `y'`, so for every domain `Y`,
@@ -414,13 +344,8 @@ theorem IsBetaGammaDomainBetween.betaGammaGeneratorPointMeasure_sub
     Q.betaGammaGeneratorPointMeasure y' Y - Q.betaGammaGeneratorPointMeasure y Y =
       Q.alphaBetaIntersection Y D - Q.betaGammaIntersection D Y -
         Q.betaDeltaIntersection D Y := by
-  rw [← Q.sum_betaArcBoundary_mul D Y, (isBetaGammaDomainBetween_iff.mp hD).2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero,
-    sub_mul, zero_mul, sum_sub_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    betaGammaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
+    Q.sum_mul_pointMeasure_of_betaArcBoundary_eq (isBetaGammaDomainBetween_iff.mp hD).2.1 Y
 
 /-- Sarkar's point measure identity for a disk domain `D` from `v` to `v'` in `(Σ, γ, δ)`: the
 boundary of the `γ`-part of `∂D` runs from `v` to `v'`, so for every domain `Y`,
@@ -431,13 +356,8 @@ theorem IsGammaDeltaDomainBetween.gammaDeltaGeneratorPointMeasure_sub
     Q.gammaDeltaGeneratorPointMeasure v' Y - Q.gammaDeltaGeneratorPointMeasure v Y =
       Q.alphaGammaIntersection Y D + Q.betaGammaIntersection Y D -
         Q.gammaDeltaIntersection D Y := by
-  rw [← Q.sum_gammaArcBoundary_mul D Y, (isGammaDeltaDomainBetween_iff.mp hD).2.2.1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero,
-    sub_mul, zero_mul, sum_sub_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    gammaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
+    Q.sum_mul_pointMeasure_of_gammaArcBoundary_eq (isGammaDeltaDomainBetween_iff.mp hD).2.2.1 Y
 
 /-- Sarkar's point measure identity for a disk domain `D` from `u` to `u'` in `(Σ, α, δ)`: the
 boundary of the `α`-part of `∂D` runs from `u` to `u'`, so for every domain `Y`,
@@ -448,13 +368,8 @@ theorem IsAlphaDeltaDomainBetween.alphaDeltaGeneratorPointMeasure_sub
     Q.alphaDeltaGeneratorPointMeasure u' Y - Q.alphaDeltaGeneratorPointMeasure u Y =
       -Q.alphaBetaIntersection D Y - Q.alphaGammaIntersection D Y -
         Q.alphaDeltaIntersection D Y := by
-  rw [← Q.sum_alphaArcBoundary_mul D Y, (isAlphaDeltaDomainBetween_iff.mp hD).1,
-    Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.sub_apply, Pi.zero_apply, Int.cast_sub, Int.cast_zero,
-    sub_mul, zero_mul, sum_sub_distrib, sum_const_zero,
-    HeegaardIntersectionSystem.sum_generatorChain_mul,
-    alphaDeltaGeneratorPointMeasure_apply]
-  ring
+  simpa [HeegaardIntersectionSystem.sum_generatorChain_mul, sub_mul] using
+    Q.sum_mul_pointMeasure_of_alphaArcBoundary_eq (isAlphaDeltaDomainBetween_iff.mp hD).1 Y
 
 end PointMeasureIdentity
 
@@ -608,22 +523,14 @@ theorem IsAlphaBetaGammaTriangleDomain.rectangleMaslovIndex_add (χ : Region →
   have hα := hD.alphaGammaGeneratorPointMeasure_sub E
   have hα' := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  -- `D` has no `δ`-boundary and `E` no `β`-boundary, so these intersection numbers vanish.
-  have h₁ : ∀ X, Q.alphaDeltaIntersection X D = 0 := fun X => by
-    rw [alphaDeltaIntersection_apply, hDδ]; simp
-  have h₂ : ∀ X, Q.betaDeltaIntersection X D = 0 := fun X => by
-    rw [betaDeltaIntersection_apply, hDδ]; simp
-  have h₃ : ∀ X, Q.gammaDeltaIntersection X D = 0 := fun X => by
-    rw [gammaDeltaIntersection_apply, hDδ]; simp
-  have h₄ : ∀ X, Q.alphaBetaIntersection X E = 0 := fun X => by
-    rw [alphaBetaIntersection_apply, hEβ]; simp
-  have h₅ : ∀ X, Q.betaGammaIntersection E X = 0 := fun X => by
-    rw [betaGammaIntersection_apply_beta, hEβ]; simp
-  have h₆ : ∀ X, Q.betaDeltaIntersection E X = 0 := fun X => by
-    rw [betaDeltaIntersection_apply_beta, hEβ]; simp
   simp only [rectangleMaslovIndex_apply, alphaBetaGammaMaslovIndex_apply,
-    alphaGammaDeltaMaslovIndex_apply, map_add, AddMonoidHom.add_apply, h₁, h₂, h₃, h₄, h₅,
-    h₆] at hα hα' hcomm ⊢
+    alphaGammaDeltaMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.alphaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.betaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.gammaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero hEβ,
+    Q.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero hEβ,
+    Q.betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero hEβ] at hα hα' hcomm ⊢
   linarith
 
 /-- **Additivity at the second degeneration of a rectangle.** The Maslov index of the rectangle
@@ -639,18 +546,12 @@ theorem IsBetaGammaDeltaTriangleDomain.rectangleMaslovIndex_add (χ : Region →
   have hβ := hD.betaDeltaGeneratorPointMeasure_sub D
   have hβ' := hE.alphaBetaGeneratorPointMeasure_sub D
   have hδ' := hE.betaDeltaGeneratorPointMeasure_sub D
-  -- `D` has no `α`-boundary and `E` no `γ`-boundary, so these intersection numbers vanish.
-  have h₁ : ∀ X, Q.alphaBetaIntersection D X = 0 := fun X => by
-    rw [alphaBetaIntersection_apply_alpha, hDα]; simp
-  have h₂ : ∀ X, Q.alphaDeltaIntersection D X = 0 := fun X => by
-    rw [alphaDeltaIntersection_apply_alpha, hDα]; simp
-  have h₃ : ∀ X, Q.betaGammaIntersection X E = 0 := fun X => by
-    rw [betaGammaIntersection_apply, hEγ]; simp
-  have h₄ : ∀ X, Q.gammaDeltaIntersection E X = 0 := fun X => by
-    rw [gammaDeltaIntersection_apply_gamma, hEγ]; simp
   simp only [rectangleMaslovIndex_apply, betaGammaDeltaMaslovIndex_apply,
-    alphaBetaDeltaMaslovIndex_apply, map_add, AddMonoidHom.add_apply, h₁, h₂, h₃,
-    h₄] at hβ hβ' hδ' ⊢
+    alphaBetaDeltaMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hEγ,
+    Q.gammaDeltaIntersection_eq_zero_of_gammaBoundary_eq_zero hEγ] at hβ hβ' hδ' ⊢
   linarith
 
 /-- Additivity at the corner `x`: juxtaposing a disk domain `D` from `x` to `x'` in `(Σ, α, β)` with
@@ -664,21 +565,13 @@ theorem IsAlphaBetaDomainBetween.rectangleMaslovIndex_add (χ : Region → ℤ)
   obtain ⟨-, -, hDγ, hDδ⟩ := isAlphaBetaDomainBetween_iff.mp hD
   have hβ := hD.alphaBetaGeneratorPointMeasure_sub E
   have hα := hE.alphaDeltaGeneratorPointMeasure_sub D
-  -- `D` has no `γ`- or `δ`-boundary, so these intersection numbers vanish.
-  have h₁ : ∀ X, Q.alphaGammaIntersection X D = 0 := fun X => by
-    rw [alphaGammaIntersection_apply, hDγ]; simp
-  have h₂ : ∀ X, Q.betaGammaIntersection X D = 0 := fun X => by
-    rw [betaGammaIntersection_apply, hDγ]; simp
-  have h₃ : ∀ X, Q.gammaDeltaIntersection D X = 0 := fun X => by
-    rw [gammaDeltaIntersection_apply_gamma, hDγ]; simp
-  have h₄ : ∀ X, Q.alphaDeltaIntersection X D = 0 := fun X => by
-    rw [alphaDeltaIntersection_apply, hDδ]; simp
-  have h₅ : ∀ X, Q.betaDeltaIntersection X D = 0 := fun X => by
-    rw [betaDeltaIntersection_apply, hDδ]; simp
-  have h₆ : ∀ X, Q.gammaDeltaIntersection X D = 0 := fun X => by
-    rw [gammaDeltaIntersection_apply, hDδ]; simp
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply, h₁, h₂, h₃, h₄, h₅,
-    h₆] at hβ hα ⊢
+  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.alphaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
+    Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
+    Q.gammaDeltaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
+    Q.alphaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.betaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.gammaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ] at hβ hα ⊢
   linarith
 
 /-- Additivity at the corner `y`: juxtaposing a disk domain `D` from `y` to `y'` in `(Σ, β, γ)` with
@@ -694,21 +587,13 @@ theorem IsBetaGammaDomainBetween.rectangleMaslovIndex_add (χ : Region → ℤ)
   have hEβ := hE.alphaBetaGeneratorPointMeasure_sub D
   have hEα := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  -- `D` has no `α`- or `δ`-boundary, so these intersection numbers vanish.
-  have h₁ : ∀ X, Q.alphaBetaIntersection D X = 0 := fun X => by
-    rw [alphaBetaIntersection_apply_alpha, hDα]; simp
-  have h₂ : ∀ X, Q.alphaGammaIntersection D X = 0 := fun X => by
-    rw [alphaGammaIntersection_apply_alpha, hDα]; simp
-  have h₃ : ∀ X, Q.alphaDeltaIntersection D X = 0 := fun X => by
-    rw [alphaDeltaIntersection_apply_alpha, hDα]; simp
-  have h₄ : ∀ X, Q.alphaDeltaIntersection X D = 0 := fun X => by
-    rw [alphaDeltaIntersection_apply, hDδ]; simp
-  have h₅ : ∀ X, Q.betaDeltaIntersection X D = 0 := fun X => by
-    rw [betaDeltaIntersection_apply, hDδ]; simp
-  have h₆ : ∀ X, Q.gammaDeltaIntersection X D = 0 := fun X => by
-    rw [gammaDeltaIntersection_apply, hDδ]; simp
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply, h₁, h₂, h₃, h₄, h₅,
-    h₆] at hβ hEβ hEα hcomm ⊢
+  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaGammaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.betaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
+    Q.gammaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ] at hβ hEβ hEα hcomm ⊢
   linarith
 
 /-- Additivity at the corner `v`: juxtaposing a disk domain `D` from `v` to `v'` in `(Σ, γ, δ)` with
@@ -725,21 +610,13 @@ theorem IsGammaDeltaDomainBetween.rectangleMaslovIndex_add (χ : Region → ℤ)
   have hEβ := hE.alphaBetaGeneratorPointMeasure_sub D
   have hEα := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  -- `D` has no `α`- or `β`-boundary, so these intersection numbers vanish.
-  have h₁ : ∀ X, Q.alphaBetaIntersection D X = 0 := fun X => by
-    rw [alphaBetaIntersection_apply_alpha, hDα]; simp
-  have h₂ : ∀ X, Q.alphaGammaIntersection D X = 0 := fun X => by
-    rw [alphaGammaIntersection_apply_alpha, hDα]; simp
-  have h₃ : ∀ X, Q.alphaDeltaIntersection D X = 0 := fun X => by
-    rw [alphaDeltaIntersection_apply_alpha, hDα]; simp
-  have h₄ : ∀ X, Q.alphaBetaIntersection X D = 0 := fun X => by
-    rw [alphaBetaIntersection_apply, hDβ]; simp
-  have h₅ : ∀ X, Q.betaGammaIntersection D X = 0 := fun X => by
-    rw [betaGammaIntersection_apply_beta, hDβ]; simp
-  have h₆ : ∀ X, Q.betaDeltaIntersection D X = 0 := fun X => by
-    rw [betaDeltaIntersection_apply_beta, hDβ]; simp
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply, h₁, h₂, h₃, h₄, h₅,
-    h₆] at hγ hEγ hEβ hEα hcomm ⊢
+  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaGammaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
+    Q.alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
+    Q.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
+    Q.betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ] at hγ hEγ hEβ hEα hcomm ⊢
   linarith
 
 /-- Additivity at the corner `u`: juxtaposing a rectangle domain `E` at the corner `u` with a disk
@@ -754,50 +631,45 @@ theorem IsRectangleDomain.rectangleMaslovIndex_add (χ : Region → ℤ)
   have hα := hD.alphaDeltaGeneratorPointMeasure_sub E
   have hEα := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  -- `D` has no `β`- or `γ`-boundary, so these intersection numbers vanish.
-  have h₁ : ∀ X, Q.alphaBetaIntersection X D = 0 := fun X => by
-    rw [alphaBetaIntersection_apply, hDβ]; simp
-  have h₂ : ∀ X, Q.betaGammaIntersection D X = 0 := fun X => by
-    rw [betaGammaIntersection_apply_beta, hDβ]; simp
-  have h₃ : ∀ X, Q.betaDeltaIntersection D X = 0 := fun X => by
-    rw [betaDeltaIntersection_apply_beta, hDβ]; simp
-  have h₄ : ∀ X, Q.alphaGammaIntersection X D = 0 := fun X => by
-    rw [alphaGammaIntersection_apply, hDγ]; simp
-  have h₅ : ∀ X, Q.betaGammaIntersection X D = 0 := fun X => by
-    rw [betaGammaIntersection_apply, hDγ]; simp
-  have h₆ : ∀ X, Q.gammaDeltaIntersection D X = 0 := fun X => by
-    rw [gammaDeltaIntersection_apply_gamma, hDγ]; simp
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply, h₁, h₂, h₃, h₄, h₅,
-    h₆] at hα hEα hcomm ⊢
+  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
+    Q.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
+    Q.betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
+    Q.alphaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
+    Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
+    Q.gammaDeltaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ] at hα hEα hcomm ⊢
   linarith
 
-/-- Adding `k` copies of the whole surface to a rectangle domain adds `2 k` to its Maslov index,
+/-- Adding `k` copies of the whole surface to a domain adds `2 k` to its rectangle Maslov index,
 when the region Euler characteristics are those of a closed surface of genus `n`. -/
-theorem IsRectangleDomain.rectangleMaslovIndex_add_zsmul_one {χ : Region → ℤ}
+theorem rectangleMaslovIndex_add_zsmul_one {χ : Region → ℤ}
     (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointCD -
       Fintype.card PointAD - Fintype.card PointAC - Fintype.card PointBD = 2 - 2 * (n : ℤ))
-    (hE : Q.IsRectangleDomain x y v u E) (k : ℤ) :
+    (x : Q.alphaBeta.Generator) (u : Q.alphaDelta.Generator) (E : Region → ℤ) (k : ℤ) :
     Q.rectangleMaslovIndex χ x u (E + k • 1) = Q.rectangleMaslovIndex χ x u E + 2 * k := by
-  have hD : Q.IsAlphaDeltaDomainBetween u u (k • 1) := by
-    simp only [isAlphaDeltaDomainBetween_iff, map_zsmul, alphaBoundary_one, betaBoundary_one,
-      gammaBoundary_one, deltaBoundary_one, smul_zero, map_zero, sub_self, Sum.elim_zero_zero,
-      and_self]
   have hχ' : ∑ r, (χ r : ℚ) - Fintype.card PointAB - Fintype.card PointBC -
       Fintype.card PointCD - Fintype.card PointAD - Fintype.card PointAC -
       Fintype.card PointBD = 2 - 2 * n := by exact_mod_cast hχ
-  rw [hE.rectangleMaslovIndex_add χ hD, map_zsmul, map_zsmul, eulerMeasure_one,
-    alphaDeltaGeneratorPointMeasure_one, zsmul_eq_mul, zsmul_eq_mul]
+  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    Q.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero Q.betaBoundary_one,
+    Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero Q.gammaBoundary_one,
+    Q.betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero Q.betaBoundary_one,
+    Q.betaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero Q.deltaBoundary_one,
+    Q.gammaDeltaIntersection_eq_zero_of_gammaBoundary_eq_zero Q.gammaBoundary_one,
+    Q.gammaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero Q.deltaBoundary_one, map_zsmul,
+    AddMonoidHom.smul_apply, smul_zero, add_zero, eulerMeasure_one,
+    alphaBetaGeneratorPointMeasure_one, alphaDeltaGeneratorPointMeasure_one]
   linear_combination (k : ℚ) * hχ'
 
-/-- Adding the whole surface to a rectangle domain adds two to its Maslov index, when the region
+/-- Adding the whole surface to a domain adds two to its rectangle Maslov index, when the region
 Euler characteristics are those of a closed surface of genus `n`, that is when `∑ χ(R)` minus the
 number of intersection points of all six kinds is `2 - 2n`. -/
-theorem IsRectangleDomain.rectangleMaslovIndex_add_one {χ : Region → ℤ}
+theorem rectangleMaslovIndex_add_one {χ : Region → ℤ}
     (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointCD -
       Fintype.card PointAD - Fintype.card PointAC - Fintype.card PointBD = 2 - 2 * (n : ℤ))
-    (hE : Q.IsRectangleDomain x y v u E) :
+    (x : Q.alphaBeta.Generator) (u : Q.alphaDelta.Generator) (E : Region → ℤ) :
     Q.rectangleMaslovIndex χ x u (E + 1) = Q.rectangleMaslovIndex χ x u E + 2 := by
-  simpa using hE.rectangleMaslovIndex_add_zsmul_one hχ 1
+  simpa using Q.rectangleMaslovIndex_add_zsmul_one hχ x u E 1
 
 end MaslovIndex
 

@@ -55,9 +55,15 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 
 * `alphaBetaIntersection_apply_alpha` and its five counterparts: each intersection number read
   along its first family.
+* `alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero`,
+  `alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero` and their counterparts: an intersection
+  number vanishes when either boundary part is zero.
 * `sum_alphaArcBoundary_mul`, `sum_betaArcBoundary_mul`, `sum_gammaArcBoundary_mul` and
   `sum_deltaArcBoundary_mul`: Sarkar's point measure identity along each family, for arbitrary
-  domains. Its instances for the edges of rectangle, triangle and disk domains are in
+  domains.
+* `sum_mul_pointMeasure_of_alphaArcBoundary_eq` and its three counterparts: the same identity
+  split over the three kinds of intersection points on the family. Its instances for the edges of
+  rectangle, triangle and disk domains are in
   `TauCeti.LowDimTopology.Heegaard.Quadruple.MaslovIndex`.
 * `sum_intersection_comm`: the full boundaries of two domains have intersection number zero.
 
@@ -72,6 +78,8 @@ public section
 
 open Finset
 open TauCeti.HeegaardRegionSystem (crossingPairing crossingPairing_apply crossingPairing_eq_neg
+  crossingPairing_eq_zero_of_left crossingPairing_eq_zero_of_right crossingPointMeasure
+  crossingPointMeasure_apply
   sum_mul_cornerSum_div_four)
 
 namespace TauCeti
@@ -88,100 +96,82 @@ variable {n : ℕ} {PointAB : Type u₁} {PointBC : Type u₂} {PointCD : Type u
 section PointMeasure
 
 /-- The point measure `n_p(D)` at a point `p` of `α ∩ β`: the average multiplicity of `D` at the
-four corners at `p`, read along the `α`-arcs ending and starting at `p`. -/
-def alphaBetaPointMeasure : (Region → ℤ) →+ PointAB → ℚ where
-  toFun D p := ((D (Q.alphaLeft (Q.alphaNext.symm (.inl p))) +
-      D (Q.alphaRight (Q.alphaNext.symm (.inl p))) + (D (Q.alphaLeft (.inl p)) +
-        D (Q.alphaRight (.inl p))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `α`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def alphaBetaPointMeasure : (Region → ℤ) →+ PointAB → ℚ :=
+  crossingPointMeasure Q.alphaNext Q.alphaLeft Q.alphaRight (Sum.inl)
 
 /-- The point measure `n_p(D)` at a point `p` of `α ∩ γ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `α`-arcs ending and starting at `p`. -/
-def alphaGammaPointMeasure : (Region → ℤ) →+ PointAC → ℚ where
-  toFun D p := ((D (Q.alphaLeft (Q.alphaNext.symm (.inr (.inl p)))) +
-      D (Q.alphaRight (Q.alphaNext.symm (.inr (.inl p)))) + (D (Q.alphaLeft (.inr (.inl p))) +
-        D (Q.alphaRight (.inr (.inl p)))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `α`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def alphaGammaPointMeasure : (Region → ℤ) →+ PointAC → ℚ :=
+  crossingPointMeasure Q.alphaNext Q.alphaLeft Q.alphaRight (fun p => .inr (.inl p))
 
 /-- The point measure `n_p(D)` at a point `p` of `α ∩ δ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `α`-arcs ending and starting at `p`. -/
-def alphaDeltaPointMeasure : (Region → ℤ) →+ PointAD → ℚ where
-  toFun D p := ((D (Q.alphaLeft (Q.alphaNext.symm (.inr (.inr p)))) +
-      D (Q.alphaRight (Q.alphaNext.symm (.inr (.inr p)))) + (D (Q.alphaLeft (.inr (.inr p))) +
-        D (Q.alphaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `α`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def alphaDeltaPointMeasure : (Region → ℤ) →+ PointAD → ℚ :=
+  crossingPointMeasure Q.alphaNext Q.alphaLeft Q.alphaRight (fun p => .inr (.inr p))
 
 /-- The point measure `n_p(D)` at a point `p` of `β ∩ γ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `β`-arcs ending and starting at `p`. -/
-def betaGammaPointMeasure : (Region → ℤ) →+ PointBC → ℚ where
-  toFun D p := ((D (Q.betaLeft (Q.betaNext.symm (.inr (.inl p)))) +
-      D (Q.betaRight (Q.betaNext.symm (.inr (.inl p)))) + (D (Q.betaLeft (.inr (.inl p))) +
-        D (Q.betaRight (.inr (.inl p)))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `β`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def betaGammaPointMeasure : (Region → ℤ) →+ PointBC → ℚ :=
+  crossingPointMeasure Q.betaNext Q.betaLeft Q.betaRight (fun p => .inr (.inl p))
 
 /-- The point measure `n_p(D)` at a point `p` of `β ∩ δ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `β`-arcs ending and starting at `p`. -/
-def betaDeltaPointMeasure : (Region → ℤ) →+ PointBD → ℚ where
-  toFun D p := ((D (Q.betaLeft (Q.betaNext.symm (.inr (.inr p)))) +
-      D (Q.betaRight (Q.betaNext.symm (.inr (.inr p)))) + (D (Q.betaLeft (.inr (.inr p))) +
-        D (Q.betaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `β`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def betaDeltaPointMeasure : (Region → ℤ) →+ PointBD → ℚ :=
+  crossingPointMeasure Q.betaNext Q.betaLeft Q.betaRight (fun p => .inr (.inr p))
 
 /-- The point measure `n_p(D)` at a point `p` of `γ ∩ δ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `γ`-arcs ending and starting at `p`. -/
-def gammaDeltaPointMeasure : (Region → ℤ) →+ PointCD → ℚ where
-  toFun D p := ((D (Q.gammaLeft (Q.gammaNext.symm (.inr (.inr p)))) +
-      D (Q.gammaRight (Q.gammaNext.symm (.inr (.inr p)))) + (D (Q.gammaLeft (.inr (.inr p))) +
-        D (Q.gammaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `γ`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def gammaDeltaPointMeasure : (Region → ℤ) →+ PointCD → ℚ :=
+  crossingPointMeasure Q.gammaNext Q.gammaLeft Q.gammaRight (fun p => .inr (.inr p))
 
 @[simp]
 theorem alphaBetaPointMeasure_apply (D : Region → ℤ) (p : PointAB) :
     Q.alphaBetaPointMeasure D p = ((D (Q.alphaLeft (Q.alphaNext.symm (.inl p))) +
       D (Q.alphaRight (Q.alphaNext.symm (.inl p))) + (D (Q.alphaLeft (.inl p)) +
-        D (Q.alphaRight (.inl p))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (Q.alphaRight (.inl p))) : ℤ) : ℚ) / 4 := by
+  simp only [alphaBetaPointMeasure, crossingPointMeasure_apply]
 
 @[simp]
 theorem alphaGammaPointMeasure_apply (D : Region → ℤ) (p : PointAC) :
     Q.alphaGammaPointMeasure D p = ((D (Q.alphaLeft (Q.alphaNext.symm (.inr (.inl p)))) +
       D (Q.alphaRight (Q.alphaNext.symm (.inr (.inl p)))) + (D (Q.alphaLeft (.inr (.inl p))) +
-        D (Q.alphaRight (.inr (.inl p)))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (Q.alphaRight (.inr (.inl p)))) : ℤ) : ℚ) / 4 := by
+  simp only [alphaGammaPointMeasure, crossingPointMeasure_apply]
 
 @[simp]
 theorem alphaDeltaPointMeasure_apply (D : Region → ℤ) (p : PointAD) :
     Q.alphaDeltaPointMeasure D p = ((D (Q.alphaLeft (Q.alphaNext.symm (.inr (.inr p)))) +
       D (Q.alphaRight (Q.alphaNext.symm (.inr (.inr p)))) + (D (Q.alphaLeft (.inr (.inr p))) +
-        D (Q.alphaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (Q.alphaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4 := by
+  simp only [alphaDeltaPointMeasure, crossingPointMeasure_apply]
 
 @[simp]
 theorem betaGammaPointMeasure_apply (D : Region → ℤ) (p : PointBC) :
     Q.betaGammaPointMeasure D p = ((D (Q.betaLeft (Q.betaNext.symm (.inr (.inl p)))) +
       D (Q.betaRight (Q.betaNext.symm (.inr (.inl p)))) + (D (Q.betaLeft (.inr (.inl p))) +
-        D (Q.betaRight (.inr (.inl p)))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (Q.betaRight (.inr (.inl p)))) : ℤ) : ℚ) / 4 := by
+  simp only [betaGammaPointMeasure, crossingPointMeasure_apply]
 
 @[simp]
 theorem betaDeltaPointMeasure_apply (D : Region → ℤ) (p : PointBD) :
     Q.betaDeltaPointMeasure D p = ((D (Q.betaLeft (Q.betaNext.symm (.inr (.inr p)))) +
       D (Q.betaRight (Q.betaNext.symm (.inr (.inr p)))) + (D (Q.betaLeft (.inr (.inr p))) +
-        D (Q.betaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (Q.betaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4 := by
+  simp only [betaDeltaPointMeasure, crossingPointMeasure_apply]
 
 @[simp]
 theorem gammaDeltaPointMeasure_apply (D : Region → ℤ) (p : PointCD) :
     Q.gammaDeltaPointMeasure D p = ((D (Q.gammaLeft (Q.gammaNext.symm (.inr (.inr p)))) +
       D (Q.gammaRight (Q.gammaNext.symm (.inr (.inr p)))) + (D (Q.gammaLeft (.inr (.inr p))) +
-        D (Q.gammaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (Q.gammaRight (.inr (.inr p)))) : ℤ) : ℚ) / 4 := by
+  simp only [gammaDeltaPointMeasure, crossingPointMeasure_apply]
 
 /-- The point measure at a point of `α ∩ β` can also be read along the `β`-arcs. -/
 theorem alphaBetaPointMeasure_apply_beta (D : Region → ℤ) (p : PointAB) :
@@ -562,6 +552,78 @@ theorem gammaDeltaIntersection_apply_gamma [Fintype PointCD] (D E : Region → �
     crossingPairing_apply]
   simp only [gammaBoundary_apply, neg_div]
 
+/-- The intersection number `∂_α D · ∂_β E` vanishes when `D` has no `α`-boundary. -/
+theorem alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAB] {D : Region → ℤ}
+    (h : Q.alphaBoundary D = 0) (E : Region → ℤ) : Q.alphaBetaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_left Q.crossing_alphaBeta
+    (fun c => by rw [← sub_eq_zero, ← alphaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_α D · ∂_β E` vanishes when `E` has no `β`-boundary. -/
+theorem alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointAB] {E : Region → ℤ}
+    (h : Q.betaBoundary E = 0) (D : Region → ℤ) : Q.alphaBetaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← betaBoundary_apply, h, Pi.zero_apply]) D
+
+/-- The intersection number `∂_α D · ∂_γ E` vanishes when `D` has no `α`-boundary. -/
+theorem alphaGammaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAC] {D : Region → ℤ}
+    (h : Q.alphaBoundary D = 0) (E : Region → ℤ) : Q.alphaGammaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_left Q.crossing_alphaGamma
+    (fun c => by rw [← sub_eq_zero, ← alphaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_α D · ∂_γ E` vanishes when `E` has no `γ`-boundary. -/
+theorem alphaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero [Fintype PointAC] {E : Region → ℤ}
+    (h : Q.gammaBoundary E = 0) (D : Region → ℤ) : Q.alphaGammaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← gammaBoundary_apply, h, Pi.zero_apply]) D
+
+/-- The intersection number `∂_α D · ∂_δ E` vanishes when `D` has no `α`-boundary. -/
+theorem alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAD] {D : Region → ℤ}
+    (h : Q.alphaBoundary D = 0) (E : Region → ℤ) : Q.alphaDeltaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_left Q.crossing_alphaDelta
+    (fun c => by rw [← sub_eq_zero, ← alphaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_α D · ∂_δ E` vanishes when `E` has no `δ`-boundary. -/
+theorem alphaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero [Fintype PointAD] {E : Region → ℤ}
+    (h : Q.deltaBoundary E = 0) (D : Region → ℤ) : Q.alphaDeltaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← deltaBoundary_apply, h, Pi.zero_apply]) D
+
+/-- The intersection number `∂_β D · ∂_γ E` vanishes when `D` has no `β`-boundary. -/
+theorem betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointBC] {D : Region → ℤ}
+    (h : Q.betaBoundary D = 0) (E : Region → ℤ) : Q.betaGammaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_left Q.crossing_betaGamma
+    (fun c => by rw [← sub_eq_zero, ← betaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_β D · ∂_γ E` vanishes when `E` has no `γ`-boundary. -/
+theorem betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero [Fintype PointBC] {E : Region → ℤ}
+    (h : Q.gammaBoundary E = 0) (D : Region → ℤ) : Q.betaGammaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← gammaBoundary_apply, h, Pi.zero_apply]) D
+
+/-- The intersection number `∂_β D · ∂_δ E` vanishes when `D` has no `β`-boundary. -/
+theorem betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointBD] {D : Region → ℤ}
+    (h : Q.betaBoundary D = 0) (E : Region → ℤ) : Q.betaDeltaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_left Q.crossing_betaDelta
+    (fun c => by rw [← sub_eq_zero, ← betaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_β D · ∂_δ E` vanishes when `E` has no `δ`-boundary. -/
+theorem betaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero [Fintype PointBD] {E : Region → ℤ}
+    (h : Q.deltaBoundary E = 0) (D : Region → ℤ) : Q.betaDeltaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← deltaBoundary_apply, h, Pi.zero_apply]) D
+
+/-- The intersection number `∂_γ D · ∂_δ E` vanishes when `D` has no `γ`-boundary. -/
+theorem gammaDeltaIntersection_eq_zero_of_gammaBoundary_eq_zero [Fintype PointCD] {D : Region → ℤ}
+    (h : Q.gammaBoundary D = 0) (E : Region → ℤ) : Q.gammaDeltaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_left Q.crossing_gammaDelta
+    (fun c => by rw [← sub_eq_zero, ← gammaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_γ D · ∂_δ E` vanishes when `E` has no `δ`-boundary. -/
+theorem gammaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero [Fintype PointCD] {E : Region → ℤ}
+    (h : Q.deltaBoundary E = 0) (D : Region → ℤ) : Q.gammaDeltaIntersection D E = 0 :=
+  crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← deltaBoundary_apply, h, Pi.zero_apply]) D
+
 end Intersection
 
 section Sarkar
@@ -649,6 +711,70 @@ theorem sum_deltaArcBoundary_mul [Fintype PointAD] [Fintype PointBD] [Fintype Po
   simp only [deltaBoundary_apply]
   push_cast
   ring
+
+/-- Sarkar's point measure identity along `α` for a domain `X` whose `α`-boundary has boundary
+the chains `a`, `b` and `c` at the points of `α ∩ β`, `α ∩ γ` and `α ∩ δ`: pairing them with
+the point measures of a domain `Y` gives
+`-∂_α X · ∂_β Y - ∂_α X · ∂_γ Y - ∂_α X · ∂_δ Y`. When the boundary of `∂_α X` runs from a
+generator `p` to a generator `q`, the left side is `n_q(Y) - n_p(Y)`. -/
+theorem sum_mul_pointMeasure_of_alphaArcBoundary_eq [Fintype PointAB] [Fintype PointAC]
+    [Fintype PointAD] {X : Region → ℤ} {a : PointAB → ℤ} {b : PointAC → ℤ}
+    {c : PointAD → ℤ}
+    (h : Q.alphaArcBoundary (Q.alphaBoundary X) = Sum.elim a (Sum.elim b c)) (Y : Region → ℤ) :
+    ∑ p, (a p : ℚ) * Q.alphaBetaPointMeasure Y p + ∑ p, (b p : ℚ) * Q.alphaGammaPointMeasure Y p +
+        ∑ p, (c p : ℚ) * Q.alphaDeltaPointMeasure Y p =
+      -Q.alphaBetaIntersection X Y - Q.alphaGammaIntersection X Y -
+        Q.alphaDeltaIntersection X Y := by
+  rw [← Q.sum_alphaArcBoundary_mul X Y, h, Fintype.sum_sum_type, Fintype.sum_sum_type, add_assoc]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+
+/-- Sarkar's point measure identity along `β` for a domain `X` whose `β`-boundary has boundary
+the chains `a`, `b` and `c` at the points of `β ∩ α`, `β ∩ γ` and `β ∩ δ`: pairing them with
+the point measures of a domain `Y` gives
+`∂_α Y · ∂_β X - ∂_β X · ∂_γ Y - ∂_β X · ∂_δ Y`. When the boundary of `∂_β X` runs from a
+generator `p` to a generator `q`, the left side is `n_q(Y) - n_p(Y)`. -/
+theorem sum_mul_pointMeasure_of_betaArcBoundary_eq [Fintype PointAB] [Fintype PointBC]
+    [Fintype PointBD] {X : Region → ℤ} {a : PointAB → ℤ} {b : PointBC → ℤ}
+    {c : PointBD → ℤ}
+    (h : Q.betaArcBoundary (Q.betaBoundary X) = Sum.elim a (Sum.elim b c)) (Y : Region → ℤ) :
+    ∑ p, (a p : ℚ) * Q.alphaBetaPointMeasure Y p + ∑ p, (b p : ℚ) * Q.betaGammaPointMeasure Y p +
+        ∑ p, (c p : ℚ) * Q.betaDeltaPointMeasure Y p =
+      Q.alphaBetaIntersection Y X - Q.betaGammaIntersection X Y -
+        Q.betaDeltaIntersection X Y := by
+  rw [← Q.sum_betaArcBoundary_mul X Y, h, Fintype.sum_sum_type, Fintype.sum_sum_type, add_assoc]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+
+/-- Sarkar's point measure identity along `γ` for a domain `X` whose `γ`-boundary has boundary
+the chains `a`, `b` and `c` at the points of `γ ∩ α`, `γ ∩ β` and `γ ∩ δ`: pairing them with
+the point measures of a domain `Y` gives
+`∂_α Y · ∂_γ X + ∂_β Y · ∂_γ X - ∂_γ X · ∂_δ Y`. When the boundary of `∂_γ X` runs from a
+generator `p` to a generator `q`, the left side is `n_q(Y) - n_p(Y)`. -/
+theorem sum_mul_pointMeasure_of_gammaArcBoundary_eq [Fintype PointAC] [Fintype PointBC]
+    [Fintype PointCD] {X : Region → ℤ} {a : PointAC → ℤ} {b : PointBC → ℤ}
+    {c : PointCD → ℤ}
+    (h : Q.gammaArcBoundary (Q.gammaBoundary X) = Sum.elim a (Sum.elim b c)) (Y : Region → ℤ) :
+    ∑ p, (a p : ℚ) * Q.alphaGammaPointMeasure Y p + ∑ p, (b p : ℚ) * Q.betaGammaPointMeasure Y p +
+        ∑ p, (c p : ℚ) * Q.gammaDeltaPointMeasure Y p =
+      Q.alphaGammaIntersection Y X + Q.betaGammaIntersection Y X -
+        Q.gammaDeltaIntersection X Y := by
+  rw [← Q.sum_gammaArcBoundary_mul X Y, h, Fintype.sum_sum_type, Fintype.sum_sum_type, add_assoc]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+
+/-- Sarkar's point measure identity along `δ` for a domain `X` whose `δ`-boundary has boundary
+the chains `a`, `b` and `c` at the points of `δ ∩ α`, `δ ∩ β` and `δ ∩ γ`: pairing them with
+the point measures of a domain `Y` gives
+`∂_α Y · ∂_δ X + ∂_β Y · ∂_δ X + ∂_γ Y · ∂_δ X`. When the boundary of `∂_δ X` runs from a
+generator `p` to a generator `q`, the left side is `n_q(Y) - n_p(Y)`. -/
+theorem sum_mul_pointMeasure_of_deltaArcBoundary_eq [Fintype PointAD] [Fintype PointBD]
+    [Fintype PointCD] {X : Region → ℤ} {a : PointAD → ℤ} {b : PointBD → ℤ}
+    {c : PointCD → ℤ}
+    (h : Q.deltaArcBoundary (Q.deltaBoundary X) = Sum.elim a (Sum.elim b c)) (Y : Region → ℤ) :
+    ∑ p, (a p : ℚ) * Q.alphaDeltaPointMeasure Y p + ∑ p, (b p : ℚ) * Q.betaDeltaPointMeasure Y p +
+        ∑ p, (c p : ℚ) * Q.gammaDeltaPointMeasure Y p =
+      Q.alphaDeltaIntersection Y X + Q.betaDeltaIntersection Y X +
+        Q.gammaDeltaIntersection Y X := by
+  rw [← Q.sum_deltaArcBoundary_mul X Y, h, Fintype.sum_sum_type, Fintype.sum_sum_type, add_assoc]
+  simp only [Sum.elim_inl, Sum.elim_inr]
 
 /-- The full boundaries of two domains have intersection number zero: the sum of the six
 intersection numbers `∂_a X · ∂_b Y`, for `a` before `b` in the order `α, β, γ, δ`, is unchanged by

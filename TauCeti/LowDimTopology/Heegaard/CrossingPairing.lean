@@ -28,10 +28,14 @@ family with arcs labelled by `B` and crossings `ι : P → B` with another famil
 crossings (`TauCeti.HeegaardRegionSystem.IsCrossingCompatible`), the same intersection number can
 be read along the other family, with the opposite sign
 (`TauCeti.HeegaardRegionSystem.crossingPairing_eq_neg`). The intersection numbers of Heegaard
-triple and quadruple diagrams are instances of this pairing.
+triple and quadruple diagrams are instances of this pairing. Their point measures, the average
+multiplicity of a domain at the four corners at a crossing, are instances of
+`TauCeti.HeegaardRegionSystem.crossingPointMeasure`.
 
 ## Main definitions
 
+* `TauCeti.HeegaardRegionSystem.crossingPointMeasure`: the corner-averaged multiplicity of a
+  domain at the crossings, Sarkar's point measure.
 * `TauCeti.HeegaardRegionSystem.crossingPairing`: the corner-averaged intersection number of the
   boundary parts of two domains on two families, read along the second family.
 
@@ -40,6 +44,9 @@ triple and quadruple diagrams are instances of this pairing.
 * `TauCeti.HeegaardRegionSystem.crossingPairing_apply`: the defining formula.
 * `TauCeti.HeegaardRegionSystem.crossingPairing_eq_neg`: at compatible crossings, reading along
   either family gives the same number up to sign.
+* `TauCeti.HeegaardRegionSystem.crossingPairing_eq_zero_of_right` and
+  `TauCeti.HeegaardRegionSystem.crossingPairing_eq_zero_of_left`: the pairing vanishes when either
+  boundary part is zero.
 
 ## References
 
@@ -56,7 +63,26 @@ namespace TauCeti
 
 namespace HeegaardRegionSystem
 
-variable {P A B R : Type*} [Fintype P]
+variable {P A B R : Type*}
+
+/-- The point measure at the crossings `ι : P → B` of a curve family with arcs labelled by `B`,
+successor `next` and side regions `left` and `right`, with another family: the average
+multiplicity of a domain at the four corners at each crossing, read along the arcs of the family
+ending and starting there. -/
+def crossingPointMeasure (next : Equiv.Perm B) (left right : B → R) (ι : P → B) :
+    (R → ℤ) →+ P → ℚ where
+  toFun D p := ((D (left (next.symm (ι p))) + D (right (next.symm (ι p))) +
+    (D (left (ι p)) + D (right (ι p))) : ℤ) : ℚ) / 4
+  map_zero' := by ext; simp
+  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+
+theorem crossingPointMeasure_apply (next : Equiv.Perm B) (left right : B → R) (ι : P → B)
+    (D : R → ℤ) (p : P) :
+    crossingPointMeasure next left right ι D p = ((D (left (next.symm (ι p))) +
+      D (right (next.symm (ι p))) + (D (left (ι p)) + D (right (ι p))) : ℤ) : ℚ) / 4 :=
+  (rfl)
+
+variable [Fintype P]
 
 /-- The intersection number of the boundary parts of two domains at the crossings `ι : P → B` of
 a curve family with arcs labelled by `B`, successor `next` and side regions `left` and `right`,
@@ -102,6 +128,22 @@ theorem crossingPairing_eq_neg {aNext : Equiv.Perm A} {aLeft aRight : A → R}
   rw [crossingPairing_apply, crossingPairing_apply, ← neg_div, ← Int.cast_neg, ← sum_neg_distrib]
   congr 3
   exact funext fun p => by linear_combination (h p).cross_add_cross_eq_zero D E
+
+/-- The pairing vanishes when the second domain has no boundary on the family: `∂_a D · ∂_b E = 0`
+when `∂_b E = 0`. -/
+theorem crossingPairing_eq_zero_of_right {next : Equiv.Perm B} {left right : B → R} (ι : P → B)
+    {E : R → ℤ} (h : ∀ b, E (left b) = E (right b)) (D : R → ℤ) :
+    crossingPairing next left right ι D E = 0 := by
+  simp [crossingPairing_apply, h]
+
+/-- At compatible crossings, the pairing vanishes when the first domain has no boundary on the
+other family: `∂_a D · ∂_b E = 0` when `∂_a D = 0`. -/
+theorem crossingPairing_eq_zero_of_left {aNext : Equiv.Perm A} {aLeft aRight : A → R}
+    {bNext : Equiv.Perm B} {bLeft bRight : B → R} {ιa : P → A} {ιb : P → B}
+    (hc : ∀ p, IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight (ιa p) (ιb p))
+    {D : R → ℤ} (h : ∀ a, D (aLeft a) = D (aRight a)) (E : R → ℤ) :
+    crossingPairing bNext bLeft bRight ιb D E = 0 := by
+  rw [crossingPairing_eq_neg hc, crossingPairing_eq_zero_of_right ιa h, neg_zero]
 
 end HeegaardRegionSystem
 

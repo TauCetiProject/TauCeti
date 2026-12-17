@@ -134,52 +134,43 @@ variable {n : ℕ} {PointAB : Type u₁} {PointBC : Type u₂} {PointAC : Type u
 section PointMeasure
 
 /-- The point measure `n_p(D)` at a point `p` of `α ∩ β`: the average multiplicity of `D` at the
-four corners at `p`, read along the `α`-arcs ending and starting at `p`. -/
-def alphaBetaPointMeasure : (Region → ℤ) →+ PointAB → ℚ where
-  toFun D p := ((D (T.alphaLeft (T.alphaNext.symm (.inl p))) +
-    D (T.alphaRight (T.alphaNext.symm (.inl p))) + (D (T.alphaLeft (.inl p)) +
-      D (T.alphaRight (.inl p))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `α`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def alphaBetaPointMeasure : (Region → ℤ) →+ PointAB → ℚ :=
+  HeegaardRegionSystem.crossingPointMeasure T.alphaNext T.alphaLeft T.alphaRight Sum.inl
 
 /-- The point measure `n_p(D)` at a point `p` of `β ∩ γ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `β`-arcs ending and starting at `p`. -/
-def betaGammaPointMeasure : (Region → ℤ) →+ PointBC → ℚ where
-  toFun D p := ((D (T.betaLeft (T.betaNext.symm (.inr p))) +
-    D (T.betaRight (T.betaNext.symm (.inr p))) + (D (T.betaLeft (.inr p)) +
-      D (T.betaRight (.inr p))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `β`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def betaGammaPointMeasure : (Region → ℤ) →+ PointBC → ℚ :=
+  HeegaardRegionSystem.crossingPointMeasure T.betaNext T.betaLeft T.betaRight Sum.inr
 
 /-- The point measure `n_p(D)` at a point `p` of `α ∩ γ`: the average multiplicity of `D` at the
-four corners at `p`, read along the `α`-arcs ending and starting at `p`. -/
-def alphaGammaPointMeasure : (Region → ℤ) →+ PointAC → ℚ where
-  toFun D p := ((D (T.alphaLeft (T.alphaNext.symm (.inr p))) +
-    D (T.alphaRight (T.alphaNext.symm (.inr p))) + (D (T.alphaLeft (.inr p)) +
-      D (T.alphaRight (.inr p))) : ℤ) : ℚ) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp only [Pi.add_apply, Int.cast_add]; ring
+four corners at `p`, read along the `α`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def alphaGammaPointMeasure : (Region → ℤ) →+ PointAC → ℚ :=
+  HeegaardRegionSystem.crossingPointMeasure T.alphaNext T.alphaLeft T.alphaRight Sum.inr
 
 @[simp]
 theorem alphaBetaPointMeasure_apply (D : Region → ℤ) (p : PointAB) :
     T.alphaBetaPointMeasure D p = ((D (T.alphaLeft (T.alphaNext.symm (.inl p))) +
       D (T.alphaRight (T.alphaNext.symm (.inl p))) + (D (T.alphaLeft (.inl p)) +
-        D (T.alphaRight (.inl p))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (T.alphaRight (.inl p))) : ℤ) : ℚ) / 4 := by
+  simp only [alphaBetaPointMeasure, HeegaardRegionSystem.crossingPointMeasure_apply]
 
 @[simp]
 theorem betaGammaPointMeasure_apply (D : Region → ℤ) (p : PointBC) :
     T.betaGammaPointMeasure D p = ((D (T.betaLeft (T.betaNext.symm (.inr p))) +
       D (T.betaRight (T.betaNext.symm (.inr p))) + (D (T.betaLeft (.inr p)) +
-        D (T.betaRight (.inr p))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (T.betaRight (.inr p))) : ℤ) : ℚ) / 4 := by
+  simp only [betaGammaPointMeasure, HeegaardRegionSystem.crossingPointMeasure_apply]
 
 @[simp]
 theorem alphaGammaPointMeasure_apply (D : Region → ℤ) (p : PointAC) :
     T.alphaGammaPointMeasure D p = ((D (T.alphaLeft (T.alphaNext.symm (.inr p))) +
       D (T.alphaRight (T.alphaNext.symm (.inr p))) + (D (T.alphaLeft (.inr p)) +
-        D (T.alphaRight (.inr p))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+        D (T.alphaRight (.inr p))) : ℤ) : ℚ) / 4 := by
+  simp only [alphaGammaPointMeasure, HeegaardRegionSystem.crossingPointMeasure_apply]
 
 /-- The point measure at a point of `α ∩ β` can also be read along the `β`-arcs. -/
 theorem alphaBetaPointMeasure_apply_beta (D : Region → ℤ) (p : PointAB) :
@@ -342,11 +333,9 @@ theorem alphaBetaIntersection_apply_alpha [Fintype PointAB] (D E : Region → �
           (E (T.alphaLeft (.inl p)) + E (T.alphaRight (.inl p)) -
             (E (T.alphaLeft (T.alphaNext.symm (.inl p))) +
               E (T.alphaRight (T.alphaNext.symm (.inl p))))) : ℤ) : ℚ) / 4 := by
-  rw [alphaBetaIntersection_apply, ← Int.cast_neg, ← sum_neg_distrib]
-  congr 3
-  exact funext fun p => by
-    simp only [alphaBoundary_apply, betaBoundary_apply]
-    linear_combination (T.crossing_alphaBeta p).cross_add_cross_eq_zero D E
+  rw [alphaBetaIntersection, HeegaardRegionSystem.crossingPairing_eq_neg T.crossing_alphaBeta,
+    HeegaardRegionSystem.crossingPairing_apply]
+  simp only [alphaBoundary_apply, neg_div]
 
 /-- The intersection number `∂_β D · ∂_γ E` computed along the `β`-arcs: it is minus the sum, over
 the points of `β ∩ γ`, of the coefficients of `∂_β D` on the two `β`-arcs there times the change
@@ -358,11 +347,9 @@ theorem betaGammaIntersection_apply_beta [Fintype PointBC] (D E : Region → ℤ
           (E (T.betaLeft (.inr p)) + E (T.betaRight (.inr p)) -
             (E (T.betaLeft (T.betaNext.symm (.inr p))) +
               E (T.betaRight (T.betaNext.symm (.inr p))))) : ℤ) : ℚ) / 4 := by
-  rw [betaGammaIntersection_apply, ← Int.cast_neg, ← sum_neg_distrib]
-  congr 3
-  exact funext fun p => by
-    simp only [betaBoundary_apply, gammaBoundary_apply]
-    linear_combination (T.crossing_betaGamma p).cross_add_cross_eq_zero D E
+  rw [betaGammaIntersection, HeegaardRegionSystem.crossingPairing_eq_neg T.crossing_betaGamma,
+    HeegaardRegionSystem.crossingPairing_apply]
+  simp only [betaBoundary_apply, neg_div]
 
 /-- The intersection number `∂_γ D · ∂_α E` computed along the `γ`-arcs: it is minus the sum, over
 the points of `α ∩ γ`, of the coefficients of `∂_γ D` on the two `γ`-arcs there times the change
@@ -374,11 +361,11 @@ theorem gammaAlphaIntersection_apply_gamma [Fintype PointAC] (D E : Region → �
           (E (T.gammaLeft (.inr p)) + E (T.gammaRight (.inr p)) -
             (E (T.gammaLeft (T.gammaNext.symm (.inr p))) +
               E (T.gammaRight (T.gammaNext.symm (.inr p))))) : ℤ) : ℚ) / 4 := by
-  rw [gammaAlphaIntersection_apply, ← Int.cast_neg, ← sum_neg_distrib]
-  congr 3
-  exact funext fun p => by
-    simp only [alphaBoundary_apply, gammaBoundary_apply]
-    linear_combination (T.crossing_alphaGamma p).cross_add_cross_eq_zero E D
+  rw [gammaAlphaIntersection,
+    neg_eq_iff_eq_neg.mp
+      (HeegaardRegionSystem.crossingPairing_eq_neg T.crossing_alphaGamma E D).symm,
+    HeegaardRegionSystem.crossingPairing_apply]
+  simp only [gammaBoundary_apply, neg_div]
 
 /-- Sarkar's point measure identity along `α`: pairing the boundary of `∂_α X` with the point
 measures of `Y` gives `∂Y · ∂_α X = -∂_α X · ∂_β Y + ∂_γ Y · ∂_α X`. -/
