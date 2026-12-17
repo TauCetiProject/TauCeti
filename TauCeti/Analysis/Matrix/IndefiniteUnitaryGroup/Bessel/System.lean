@@ -39,7 +39,7 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 ## Main definitions
 
 * `TauCeti.besselOrbitalIntegral μ W γ`: the orbital integral.
-* `TauCeti.besselOpenCellConst`, `TauCeti.besselVolumeRatio`: the constants `c_G` and `Θ`.
+* `TauCeti.besselOpenCellConstant`, `TauCeti.besselScaledVolumeRatio`: the constants `c_G` and `Θ`.
 * `TauCeti.besselHeadWeight`, `TauCeti.besselHeadWeights`, `TauCeti.besselDampedPower`: the
   weights `w`, `Λ_i` and the function `ℓ_j(t) = t^j min(1, t)⁶`.
 * `TauCeti.besselNormalizedOrbitalIntegral ϱ N μ W σ p`: the normalised orbital integral.
@@ -47,11 +47,9 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 ## Main results
 
-* `TauCeti.HasLocalBounds.norm_bot_le`: the bound `(1 + b⁻¹⁰)/deg` of the bottom form.
 * `TauCeti.BesselSystem.ext`: Bessel systems with the same index set, functions, degree and type
   are equal.
-* `TauCeti.BesselSystem.lintegral_sq_full_eq`, `TauCeti.BesselSystem.schurLe`,
-  `TauCeti.BesselSystem.eight_le`: `‖W‖₂² = #I`, Schur's inequality with constant `#I/deg`, and
+* `TauCeti.BesselSystem.nonempty`, `TauCeti.BesselSystem.eight_le`: the index set is nonempty, and
   `8 ≤ b`.
 
 ## Implementation notes
@@ -80,7 +78,7 @@ where `p_ϱ = q_ϱ = h(z, σ z)`. An argument that uses the forms obtains them f
 public section
 
 open Matrix MeasureTheory Finset
-open scoped ENNReal InnerProductSpace ComplexConjugate Nat
+open scoped InnerProductSpace ComplexConjugate Nat
 
 namespace TauCeti
 
@@ -109,29 +107,29 @@ end Orbital
 
 /-- The constant `c_G = vol U(k)/vol U(r) · 2 π^k/(k-1)!` of the open cell, `r = k + 2 ϱ + 1`, with
 the volumes `TauCeti.unitaryGroupVolume`. -/
-noncomputable def besselOpenCellConst (ϱ k : ℕ) : ℝ :=
+noncomputable def besselOpenCellConstant (ϱ k : ℕ) : ℝ :=
   unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * (2 * (Real.pi ^ k / (k - 1)!))
 
-/-- The defining formula of `TauCeti.besselOpenCellConst`. -/
-theorem besselOpenCellConst_def (ϱ k : ℕ) : besselOpenCellConst ϱ k =
+/-- The defining formula of `TauCeti.besselOpenCellConstant`. -/
+theorem besselOpenCellConstant_def (ϱ k : ℕ) : besselOpenCellConstant ϱ k =
     unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * (2 * (Real.pi ^ k / (k - 1)!)) :=
   (rfl)
 
 /-- The constant `c_G` is positive. -/
-theorem besselOpenCellConst_pos (ϱ k : ℕ) : 0 < besselOpenCellConst ϱ k :=
+theorem besselOpenCellConstant_pos (ϱ k : ℕ) : 0 < besselOpenCellConstant ϱ k :=
   mul_pos (div_pos (unitaryGroupVolume_pos _) (unitaryGroupVolume_pos _)) (by positivity)
 
 /-- The constant `Θ = π^{(2ϱ+1)k} vol U(k)/vol U(r)`, `r = k + 2 ϱ + 1`. -/
-noncomputable def besselVolumeRatio (ϱ k : ℕ) : ℝ :=
+noncomputable def besselScaledVolumeRatio (ϱ k : ℕ) : ℝ :=
   unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * Real.pi ^ ((2 * ϱ + 1) * k)
 
-/-- The defining formula of `TauCeti.besselVolumeRatio`. -/
-theorem besselVolumeRatio_def (ϱ k : ℕ) : besselVolumeRatio ϱ k =
+/-- The defining formula of `TauCeti.besselScaledVolumeRatio`. -/
+theorem besselScaledVolumeRatio_def (ϱ k : ℕ) : besselScaledVolumeRatio ϱ k =
     unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * Real.pi ^ ((2 * ϱ + 1) * k) :=
   (rfl)
 
 /-- The constant `Θ` is positive. -/
-theorem besselVolumeRatio_pos (ϱ k : ℕ) : 0 < besselVolumeRatio ϱ k :=
+theorem besselScaledVolumeRatio_pos (ϱ k : ℕ) : 0 < besselScaledVolumeRatio ϱ k :=
   mul_pos (div_pos (unitaryGroupVolume_pos _) (unitaryGroupVolume_pos _)) (by positivity)
 
 /-- The weight `w(δ) = max(1, |δ|⁻¹)^m` if `|δ| ≤ B`, and `0` otherwise. -/
@@ -187,13 +185,13 @@ variable (ϱ N) in
 /-- The **normalised orbital integral**: the orbital integral of `W` at `w_p σ`, for the Weyl
 element `w_p` (`TauCeti.splitWeylElement`) with `e_a ↦ p_a e*_a` and `e*_a ↦ e_a / conj p_a` for
 `a < ϱ`, times `c_G^{1/2} (|p_ϱ|² - 1)^{(k-1)/2} #I⁻¹ ∏_{a<ϱ} |p_a|^{k+1+2(ϱ-a-1)}`, where
-`k = #κ` and `c_G = besselOpenCellConst ϱ k`. -/
+`k = #κ` and `c_G = besselOpenCellConstant ϱ k`. -/
 noncomputable def besselNormalizedOrbitalIntegral
     (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
     (W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I)
     (σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (p : ℕ → ℂˣ) :
     EuclideanSpace ℂ (I × I) :=
-  (√(besselOpenCellConst ϱ (Fintype.card κ)) * √(‖(p ϱ : ℂ)‖ ^ 2 - 1) ^ (Fintype.card κ - 1) /
+  (√(besselOpenCellConstant ϱ (Fintype.card κ)) * √(‖(p ϱ : ℂ)‖ ^ 2 - 1) ^ (Fintype.card κ - 1) /
       Fintype.card I *
       ∏ a ∈ range ϱ, ‖(p a : ℂ)‖ ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) •
     besselOrbitalIntegral μ W (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram N) * σ)
@@ -204,8 +202,8 @@ theorem besselNormalizedOrbitalIntegral_def
     (W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I)
     (σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (p : ℕ → ℂˣ) :
     besselNormalizedOrbitalIntegral ϱ N μ W σ p =
-      (√(besselOpenCellConst ϱ (Fintype.card κ)) * √(‖(p ϱ : ℂ)‖ ^ 2 - 1) ^ (Fintype.card κ - 1) /
-          Fintype.card I *
+      (√(besselOpenCellConstant ϱ (Fintype.card κ)) *
+          √(‖(p ϱ : ℂ)‖ ^ 2 - 1) ^ (Fintype.card κ - 1) / Fintype.card I *
           ∏ a ∈ range ϱ, ‖(p a : ℂ)‖ ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) •
         besselOrbitalIntegral μ W (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram N) * σ) :=
   (rfl)
@@ -219,10 +217,10 @@ structure HasLocalBounds (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram
   /-- The forms are a sieve system of length `ϱ` over `ℂ`, with entry map `Units.unitOrOne`, map
   back `z ↦ z⁻¹`, twist `ψ(c) = exp(c - conj c)`, bottom bound `(1 + b⁻¹⁰)/deg`, weights
   `besselHeadWeights (b ^ (60 n²)) (n⁶)` and decay `Θ b^{2000 n⁹} ℓ_{k-n⁷}(1/|ξ|)`, with
-  `Θ = besselVolumeRatio ϱ k` and `ℓ = besselDampedPower`. -/
+  `Θ = besselScaledVolumeRatio ϱ k` and `ℓ = besselDampedPower`. -/
   sieveSystem : SieveSystem Units.unitOrOne (fun z : ℂˣ ↦ ((z⁻¹ : ℂˣ) : ℂ)) ϱ J
     besselAddChar ((1 + b⁻¹ ^ 10) / deg) (besselHeadWeights (b ^ (60 * (ϱ + 1) ^ 2)) ((ϱ + 1) ^ 6))
-    (fun ξ ↦ besselVolumeRatio ϱ (Fintype.card κ) * b ^ (2000 * (ϱ + 1) ^ 9) *
+    (fun ξ ↦ besselScaledVolumeRatio ϱ (Fintype.card κ) * b ^ (2000 * (ϱ + 1) ^ 9) *
       besselDampedPower (Fintype.card κ - (ϱ + 1) ^ 7) ‖ξ‖⁻¹)
   /-- If `σ` fixes the hyperbolic basis vectors and `p_ϱ = q_ϱ = h(z, σ z)`, the top form
   `J n p q` is the inner product of the normalised orbital integrals of `W` at `p` and `q`. -/
@@ -233,14 +231,6 @@ structure HasLocalBounds (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram
     (hq : q ϱ = p ϱ) :
     J (ϱ + 1) p q =
       ⟪besselNormalizedOrbitalIntegral ϱ N μ W σ p, besselNormalizedOrbitalIntegral ϱ N μ W σ q⟫_ℂ
-
-/-- The bottom form of local bounds with degree `deg` has modulus at most `(1 + b⁻¹⁰)/deg`. -/
-theorem HasLocalBounds.norm_bot_le
-    {μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))} {b : ℝ}
-    {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I} {deg : ℝ}
-    {J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ} (h : HasLocalBounds ϱ N μ b W deg J) (p q : ℕ → ℂˣ) :
-    ‖J 0 p q‖ ≤ (1 + b⁻¹ ^ 10) / deg :=
-  h.sieveSystem.norm_bot_le p q
 
 /-! ### Bessel systems -/
 
@@ -304,14 +294,6 @@ theorem ext {S T : BesselSystem ϱ N μ μq b f} (hIndex : S.Index = T.Index)
   cases hdeg
   cases htype
   rfl
-
-/-- The squared `L²` norm of the full function is `#I`. -/
-theorem lintegral_sq_full_eq : ∫⁻ y, ‖S.full y‖ₑ ^ 2 ∂μq = Fintype.card S.Index := by
-  rw [S.isCutPair.lintegral_sq_eq, finrank_euclideanSpace]
-
-/-- The full function satisfies Schur's inequality with constant `#I/deg`. -/
-theorem schurLe : SchurLe μ μq S.full (ENNReal.ofReal (Fintype.card S.Index / S.deg)) :=
-  (S.hasSchurBound _ le_rfl).schurLe
 
 /-- The parameter `b` is at least `8`. -/
 theorem eight_le (S : BesselSystem ϱ N μ μq b f) : 8 ≤ b := by
