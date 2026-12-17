@@ -22,7 +22,8 @@ A circle-valued character extends along an embedding into a nonarchimedean abeli
 The character kills the preimage of some open subgroup. Divisibility of the circle then
 extends the character in the discrete quotient by that subgroup.
 
-For a locally compact nonarchimedean abelian group, one can use a compact open subgroup.
+For a closed embedding into a weakly locally compact nonarchimedean abelian group,
+one can use a compact open subgroup of the ambient group.
 The dual restriction sends its annihilator onto the annihilator of its preimage. The former
 is compact and open, and the latter is open, so restriction is an open quotient map.
 Together with descent through open surjections, this gives dual exactness, in particular
@@ -32,6 +33,8 @@ for profinite abelian groups and for discrete abelian groups.
 
 * `Topology.IsInducing.pontryaginDualMap_surjective` — extension along a homomorphism that induces
   the topology on its domain.
+* `PontryaginDual.map_pontryaginAnnihilator` — the dual image of the annihilator of
+  an open subgroup is the annihilator of its preimage.
 * `Topology.IsClosedEmbedding.isOpenQuotientMap_pontryaginDualMap` — openness of dual restriction.
 * `IsOpenQuotientMap.isClosedEmbedding_pontryaginDualMap` — precomposition with an
   open surjection from a weakly locally compact group is a closed embedding.

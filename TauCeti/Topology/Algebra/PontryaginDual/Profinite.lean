@@ -17,16 +17,16 @@ import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
-# Pontryagin biduality for profinite abelian groups and discrete torsion groups
+# Pontryagin biduality for profinite abelian groups and discrete abelian torsion groups
 
 For a profinite abelian group, every finite family of characters factors through a common finite
 quotient. Finite biduality realizes a bidual character as evaluation on each such family.
 Compactness gives a point that works for all characters at once, and characters separate points.
 
 The dual of a discrete torsion group is profinite, since evaluation at each element takes
-values in a finite group of roots of unity. Biduality on that compact dual then gives
-biduality on the discrete torsion group, using separation by characters on discrete
-abelian groups.
+values in a finite group of roots of unity. For a discrete abelian torsion group,
+biduality on its compact dual, together with separation of points by characters,
+gives biduality on the original group.
 
 The dual of a torsion-free profinite abelian group is divisible. For every positive power,
 the power map on the original group is a closed embedding, and dual restriction along it
