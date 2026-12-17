@@ -256,9 +256,10 @@ theorem order_det_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
     norm_cast
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ (a + (i : ℤ)) / (r : ℤ)) r]
     exact Int.sum_range_add_ediv a r.pos
-  have hadd := congrArg order <| show (A : Matrix (Fin r) (Fin r) K).det *
-      ((A⁻¹ : GL (Fin r) K) : Matrix (Fin r) (Fin r) K).det = 1 by
+  have hdet : (A : Matrix (Fin r) (Fin r) K).det *
+      ((A⁻¹ : GL (Fin r) K) : Matrix (Fin r) (Fin r) K).det = 1 := by
     rw [← Matrix.det_mul, Units.mul_inv, Matrix.det_one]
+  have hadd := congrArg order hdet
   rw [order_mul, hord_inv, order_one] at hadd
   cases h : order (A : Matrix (Fin r) (Fin r) K).det with
   | top => simp [h] at hadd
@@ -318,18 +319,19 @@ private theorem pureNormalFormDualIso_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : �
   rw [eq_dualFrobenius_iff]
   intro y
   simp only [pureNormalFormDualEquiv_apply]
-  rw [pureNormalFormCarrierEquiv_frobenius, pureNormalFormCarrierEquiv_frobenius,
-    ramifiedRankOne_frobenius, ramifiedRankOne_frobenius, show
-      (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K ((c⁻¹)⁻¹ : 𝕜ˣ)) *
+  -- The scalar coefficients `c * u ^ (-a)` and `c⁻¹ * u ^ a` of the two Frobenius maps cancel.
+  have hcancel : (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K ((c⁻¹)⁻¹ : 𝕜ˣ)) *
         Ramified.parameter 𝕜 r ^ (-a) * Ramified.rescale 𝕜 r p (c1 m)) *
         (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (c⁻¹ : 𝕜ˣ)) *
           Ramified.parameter 𝕜 r ^ a * Ramified.rescale 𝕜 r p (c2 y)) =
-        Ramified.rescale 𝕜 r p (c1 m * c2 y) by
-      rw [map_mul]
-      simp only [Units.val_inv_eq_inv_val, inv_inv, map_inv₀, zpow_neg]
-      have hc_ne := (map_ne_zero (algebraMap K (Ramified 𝕜 r))).mpr
-        ((map_ne_zero (algebraMap 𝕜 K)).mpr c.ne_zero)
-      field_simp [hc_ne, Ramified.parameter_ne_zero 𝕜 r],
+        Ramified.rescale 𝕜 r p (c1 m * c2 y) := by
+    rw [map_mul]
+    simp only [Units.val_inv_eq_inv_val, inv_inv, map_inv₀, zpow_neg]
+    have hc_ne := (map_ne_zero (algebraMap K (Ramified 𝕜 r))).mpr
+      ((map_ne_zero (algebraMap 𝕜 K)).mpr c.ne_zero)
+    field_simp [hc_ne, Ramified.parameter_ne_zero 𝕜 r]
+  rw [pureNormalFormCarrierEquiv_frobenius, pureNormalFormCarrierEquiv_frobenius,
+    ramifiedRankOne_frobenius, ramifiedRankOne_frobenius, hcancel,
     Ramified.basis_coord_rescale, Fin.val_zero, pow_zero, one_smul, hp]
   -- `meromorphicGerms.rescale q` and its `.toRingEquiv` agree on elements.
   rfl
@@ -418,10 +420,11 @@ private def extendScalarsPureNormalFormOneHom (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
         ramifiedRankOne_frobenius]
       simp only [map_mul, map_zpow₀, Ramified.ringEquivGerm_one_algebraMap,
         Ramified.ringEquivGerm_parameter, Ramified.ringEquivGerm_rescale]
-      rw [Ramified.rescale_algebraMap, hp,
-        show algebraMap K (Ramified 𝕜 r) (coordinate (0 : 𝕜)) ^ b =
-            Ramified.parameter 𝕜 r ^ ((r : ℤ) * b) by
-          rw [← Ramified.parameter_pow, ← zpow_natCast, ← zpow_mul, mul_comm]]
+      -- The base coordinate `z = u ^ r` raised to `b` is `u ^ (r * b)`.
+      have hpow : algebraMap K (Ramified 𝕜 r) (coordinate (0 : 𝕜)) ^ b =
+          Ramified.parameter 𝕜 r ^ ((r : ℤ) * b) := by
+        rw [← Ramified.parameter_pow, ← zpow_natCast, ← zpow_mul, mul_comm]
+      rw [Ramified.rescale_algebraMap, hp, hpow]
 
 private theorem extendScalarsPureNormalFormOne_adj_apply_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (b : ℤ) (d : 𝕜ˣ)

@@ -336,7 +336,8 @@ theorem basis_coord_zero_mul_basis (i j : Fin d) :
       by_cases hlt : (i : ℕ) + (j : ℕ) < (d : ℕ)
       · rw [← basis_apply 𝕜 d ⟨_, hlt⟩]
         exact hj0 _ fun h ↦ h0 (congrArg Fin.val h)
-      · rw [show (i : ℕ) + (j : ℕ) = (d : ℕ) + ((i : ℕ) + (j : ℕ) - d) from by omega, pow_add,
+      · have hsplit : (i : ℕ) + (j : ℕ) = (d : ℕ) + ((i : ℕ) + (j : ℕ) - d) := by omega
+        rw [hsplit, pow_add,
           parameter_pow, ← Algebra.smul_def,
           ← basis_apply 𝕜 d ⟨(i : ℕ) + (j : ℕ) - d, by omega⟩, map_smul,
           hj0 _ fun h ↦ by simp only [Fin.ext_iff, Fin.val_zero] at h; omega, smul_zero]
@@ -429,6 +430,13 @@ theorem algebraMap_comp_rescale {q : 𝕜ˣ} (p : 𝕜ˣ) (hp : p ^ (d : ℕ) = 
   simp only [RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
     rescale_algebraMap, hp]
 
+/-- The ramified shift by `p` multiplies the `k`-th basis vector `u ^ k` by `p ^ k`. -/
+theorem rescale_basis [CompleteSpace 𝕜] (p : 𝕜ˣ) (k : Fin d) :
+    rescale 𝕜 d p (basis 𝕜 d k) =
+      algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) (algebraMap 𝕜 _ ((p : 𝕜) ^ (k : ℕ))) *
+        basis 𝕜 d k := by
+  simp only [basis_apply, map_pow, rescale_parameter, mul_pow]
+
 /-- Rescaling the ramified coordinate by `p` rescales the `j`-th basis coordinate by `p ^ d`
 and multiplies it by `p ^ j`. -/
 theorem basis_coord_rescale [CompleteSpace 𝕜] (p : 𝕜ˣ) (w : Ramified 𝕜 d) (j : Fin d) :
@@ -440,12 +448,8 @@ theorem basis_coord_rescale [CompleteSpace 𝕜] (p : 𝕜ˣ) (w : Ramified 𝕜
   have hterm : ∀ k : Fin d, b.coord j (rescale 𝕜 d p (b.repr w k • b k)) =
       if k = j then (p : 𝕜) ^ (j : ℕ) • meromorphicGerms.rescale (p ^ (d : ℕ)) (b.repr w j)
       else 0 := fun k ↦ by
-    rw [show rescale 𝕜 d p (b.repr w k • b k) =
-        (meromorphicGerms.rescale (p ^ (d : ℕ)) (b.repr w k) *
-          algebraMap 𝕜 (meromorphicGerms 𝕜 0) ((p : 𝕜) ^ (k : ℕ))) • b k by
-      rw [basis_apply 𝕜 d k]
-      simp only [Algebra.smul_def, map_mul, rescale_algebraMap, map_pow, rescale_parameter, mul_pow]
-      ring, map_smul]
+    rw [Algebra.smul_def, map_mul, rescale_algebraMap, rescale_basis, ← mul_assoc, ← map_mul,
+      ← Algebra.smul_def, map_smul]
     by_cases hk : k = j
     · subst hk
       rw [Module.Basis.coord_apply, b.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one,
