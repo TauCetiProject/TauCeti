@@ -168,8 +168,7 @@ theorem ofSectionLocalization_apply (i : Fin A.n) (j : Fin (finrank ℝ (F →L[
     (𝒬).testLocalization_apply_of_mem _ _ _ hy', (𝒫).chartCutoff_apply_of_mem hyP,
     A.localRep_center, A.coord_def, squareChartPartition_chartData_chart,
     squareChartPartition_chartData_trivialization, squareChartPartition_cutoff,
-    dualDensitySquareChartPartition_chartData_chart, dualDensitySquareChartPartition_cutoff,
-    A.dualDensityCenterChart_symm_apply i y]
+    dualDensitySquareChartPartition_chartData_chart, dualDensitySquareChartPartition_cutoff]
   rw [hL, Finset.mul_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [squareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply, Complex.real_smul]

@@ -173,9 +173,8 @@ theorem coord_sqrtNormalized_smul_chartSection {i : Fin A.n} (G : E → F) {y : 
       ((𝒫).chartCutoff i y).re • G y := by
   have hyc : y ∈ ((𝒫).chartData i).chart.target := by
     simpa using A.image_subset_dualDensityCenterChart_target i hy
-  rw [A.coord_fun_smul i _ _ hy, coord_chartSection _ hy, (𝒫).chartCutoff_apply_of_mem hyc,
-    dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i y, Complex.ofReal_re]
+  rw [A.coord_fun_smul i _ _ hy, coord_chartSection _ hy, (𝒫).chartCutoff_apply_of_mem hyc]
+  simp
 
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- The real part of the pairing of an `Lᵖ` function `g` with a localization of a test along
