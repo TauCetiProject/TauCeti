@@ -20,9 +20,11 @@ computes them and bounds their number by an antichain of the ground:
 
 * `M` contains a subset `Y` of `x`, constructed as the set of possible values, such that `p`
   already forces `τ` into the canonical name of `Y`;
-* `M` contains an antichain `A` of conditions and an injection of `Y` into `A`, sending each
+* `M` contains an antichain `A` of conditions and an injection of `Y` onto `A`, sending each
   `y ∈ Y` to a strengthening of `p` forcing `τ` equal to the canonical name of `y`
-  (`TauCeti.Forcing.CodedPreorder.exists_mem_subset_forcesMem_isAntichain_isInjFunc`);
+  (`TauCeti.Forcing.CodedPreorder.exists_mem_subset_forcesMem_isAntichain_isInjFunc`). This
+  antichain only bounds the possible values: it need not be predense below `p`, so it is not the
+  maximal deciding antichain of the deciding-antichain theorem;
 * hence, if `P` has the `κ`-chain condition in `M`, then `M` contains no injection of `κ` into `Y`
   (`TauCeti.Forcing.CodedPreorder.IsChainCondition.exists_mem_subset_forcesMem_not_isInjFunc`).
   When `κ` is a cardinal of `M`, comparability of cardinalities in `M` makes this the statement, in
@@ -48,8 +50,8 @@ injectively by `Y`.
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.exists_mem_subset_forcesMem_isAntichain_isInjFunc`: the possible
-  values of a ground name forced into a ground set lie in a set of the ground, injected in the
-  ground into an antichain of deciding conditions.
+  values of a ground name forced into a ground set lie in a set of the ground, mapped injectively
+  in the ground onto an antichain of deciding conditions.
 * `TauCeti.Forcing.CodedPreorder.IsChainCondition.exists_mem_subset_forcesMem_not_isInjFunc`:
   under the `κ`-chain condition in the ground, the ground contains no injection of `κ` into such a
   set of possible values.
@@ -157,20 +159,23 @@ private theorem exists_mem_isFunc_forcesEq (hC : M ⊨ set.choice) (hτ : τ ∈
   obtain ⟨rfl, rfl⟩ := pair_inj.1 he
   exact hF
 
-/-- **The deciding antichain in the ground.** Let `M` be a transitive model of ZF satisfying the
-Axiom of Choice, `τ` a ground name, `x` an element of `M`, and `p` a condition forcing `τ` to belong
-to the canonical name of `x` built from a condition `o`. Then `M` contains a subset `Y` of `x` such
-that `p` forces `τ` to belong to the canonical name of `Y`, an antichain `A` of conditions, and an
-injection `f` of `Y` into `A`, such that each condition `f(y)` is below `p` and forces `τ` equal to
-the canonical name of `y`. -/
+/-- **The possible values of a ground name, indexing an antichain of the ground.** Let `M` be a
+transitive model of ZF satisfying the Axiom of Choice, `τ` a ground name, `x` an element of `M`, and
+`p` a condition forcing `τ` to belong to the canonical name of `x` built from a condition `o`. Then
+`M` contains a subset `Y` of `x` such that `p` forces `τ` to belong to the canonical name of `Y`, an
+antichain `A` of conditions, and an injection `f` of `Y` onto `A`, such that each condition `f(y)`
+is below `p` and forces `τ` equal to the canonical name of `y`. So every member of `A` decides `τ`,
+but `A` need not be predense below `p`: this bounds the possible values of `τ`, and is not the
+maximal deciding antichain. -/
 theorem exists_mem_subset_forcesMem_isAntichain_isInjFunc (hC : M ⊨ set.choice)
     (hτ : τ ∈ P.groundNames) (hxM : x ∈ M)
     (h : τ.ForcesMem (P.decodeName (checkCode o.val x)) p) :
     ∃ Y ∈ M, Y ⊆ x ∧ τ.ForcesMem (P.decodeName (checkCode o.val Y)) p ∧
       ∃ A ∈ M, A ⊆ (P.carrier : ZFSet.{u}) ∧
         IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) (P.decode A) ∧
-        ∃ f ∈ M, IsInjFunc Y A f ∧ ∀ y (q : P.Cond), pair y q.val ∈ f →
-          q ≤ p ∧ τ.ForcesEq (P.decodeName (checkCode o.val y)) q := by
+        ∃ f ∈ M, IsInjFunc Y A f ∧ (∀ q ∈ P.decode A, ∃ y ∈ Y, pair y q.val ∈ f) ∧
+          ∀ y (q : P.Cond), pair y q.val ∈ f →
+            q ≤ p ∧ τ.ForcesEq (P.decodeName (checkCode o.val y)) q := by
   -- Two elements of `x` decided at compatible conditions below `p` are equal: the conditions below
   -- `o` are dense below `p`, and there the canonical names are rigid.
   have heq {y y' : ZFSet.{u}} {q q' r : P.Cond} (hq : q ≤ p)
@@ -192,7 +197,7 @@ theorem exists_mem_subset_forcesMem_isAntichain_isInjFunc (hC : M ⊨ set.choice
       (hM.definable_exists_mem hYM (hM.definable_pair_mem_const hfM _ _)) P.carrier.prop
   refine ⟨Y, hYM, sep_subset, forcesMem_decodeName_checkCode_iff.2 fun r hr ↦ ?_, A, hAM,
     sep_subset, ?_, f, hfM, isInjFunc_iff.2 ⟨⟨fun w hw ↦ ?_, hf.2⟩, fun y y' q hy hy' ↦ ?_⟩,
-    fun y q hyq ↦ ?_⟩
+    fun q hq ↦ (mem_sep.1 (mem_decode.1 hq)).2, fun y q hyq ↦ ?_⟩
   · obtain ⟨q, hqr, hqo, z, hz, hF⟩ := forcesMem_decodeName_checkCode_iff.1 h r hr
     exact ⟨q, hqr, hqo, z, mem_sep.2 ⟨hz, q, hqr.trans hr, hF⟩, hF⟩
   · rintro a ha b hb hab ⟨r, hra, hrb⟩
@@ -220,7 +225,7 @@ theorem IsChainCondition.exists_mem_subset_forcesMem_not_isInjFunc {κ : ZFSet.{
     (h : τ.ForcesMem (P.decodeName (checkCode o.val x)) p) :
     ∃ Y ∈ M, Y ⊆ x ∧ τ.ForcesMem (P.decodeName (checkCode o.val Y)) p ∧
       ∀ g ∈ M, ¬IsInjFunc κ Y g := by
-  obtain ⟨Y, hYM, hYx, hY, A, hAM, hAC, hA, f, hfM, hf, -⟩ :=
+  obtain ⟨Y, hYM, hYx, hY, A, hAM, hAC, hA, f, hfM, hf, -, -⟩ :=
     exists_mem_subset_forcesMem_isAntichain_isInjFunc hM hC hτ hxM h
   refine ⟨Y, hYM, hYx, hY, fun g hgM hg ↦ ?_⟩
   obtain ⟨k, hkM, hk⟩ := hM.exists_mem_isInjFunc_of_isInjFunc hgM hfM hg hf
