@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.Analysis.Complex.Exponential
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Pi
+public import TauCeti.Probability.ProbabilityMassFunction.StdSimplex
 import Mathlib.Probability.Moments.SubGaussian
-import Mathlib.Probability.ProbabilityMassFunction.Integrals
 import Mathlib.Tactic.Ring
 
 /-!
@@ -37,30 +35,6 @@ open scoped NNReal
 
 namespace Convexity.StdSimplex
 
-/-- The probability mass function with the weights of `p`. -/
-private noncomputable def toPMF {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι) : PMF ι :=
-  PMF.ofFintype (fun i ↦ ENNReal.ofReal (p.weights i)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ p.weights_nonneg i), p.total_of_fintype,
-      ENNReal.ofReal_one])
-
-private theorem toReal_toPMF_apply {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι) (i : ι) :
-    (p.toPMF i).toReal = p.weights i := by
-  rw [toPMF, PMF.ofFintype_apply, ENNReal.toReal_ofReal (p.weights_nonneg i)]
-
-private theorem integral_toMeasure_toPMF {ι : Type*} [Fintype ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] (p : StdSimplex ℝ ι) (g : ι → ℝ) :
-    ∫ i, g i ∂p.toPMF.toMeasure = ⇑p.weights ⬝ᵥ g := by
-  rw [PMF.integral_eq_sum, dotProduct]
-  simp only [toReal_toPMF_apply, smul_eq_mul]
-
-private theorem ae_mem_Icc_toPMF {ι : Type*} [Fintype ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] (p : StdSimplex ℝ ι) {f : ι → ℝ} {a b : ℝ}
-    (hf : ∀ i ∈ p.weights.support, f i ∈ Set.Icc a b) :
-    ∀ᵐ i ∂p.toPMF.toMeasure, f i ∈ Set.Icc a b := by
-  rw [ae_iff, p.toPMF.toMeasure_apply_eq_zero_iff (Set.toFinite _).measurableSet]
-  refine Set.disjoint_left.2 fun i hi hbad ↦ hbad (hf i ?_)
-  exact Finsupp.mem_support_iff.2 fun hz ↦ (p.toPMF.mem_support_iff i).1 hi (by simp [toPMF, hz])
-
 /-- For weights `p` in the standard simplex and values `f` in `Set.Icc a b` on their support,
 the weighted exponential sum is bounded by the exponential of the weighted mean times `t` plus the
 Hoeffding correction `t ^ 2 * (b - a) ^ 2 / 8`. -/
@@ -74,7 +48,7 @@ theorem sum_weights_mul_exp_le {ι : Type*} [Fintype ι] (p : StdSimplex ℝ ι)
   let q : PMF ι := p.toPMF
   have hIntegral (g : ι → ℝ) : ∫ i, g i ∂q.toMeasure = ⇑p.weights ⬝ᵥ g :=
     p.integral_toMeasure_toPMF g
-  have hBounded : ∀ᵐ i ∂q.toMeasure, f i ∈ Set.Icc a b := p.ae_mem_Icc_toPMF hf
+  have hBounded : ∀ᵐ i ∂q.toMeasure, f i ∈ Set.Icc a b := p.ae_toMeasure_toPMF_iff.2 hf
   have hBound := ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc
     (μ := q.toMeasure) measurable_from_top.aemeasurable hBounded
   have hShift : ProbabilityTheory.mgf f q.toMeasure t =
@@ -155,7 +129,7 @@ theorem sum_filter_prod_weights_le_exp {ι : Type*} [Fintype ι] [DecidableEq ι
   have (i : ι) : MeasurableSingletonClass (Ω i) := ⟨fun _ ↦ trivial⟩
   have htail := measureReal_pi_sum_sub_integral_ge_le_exp (fun i ↦ (p i).toPMF.toMeasure)
     (fun i ↦ (measurable_of_countable (X i)).aemeasurable)
-    (fun i ↦ (p i).ae_mem_Icc_toPMF (hX i)) ht
+    (fun i ↦ (p i).ae_toMeasure_toPMF_iff.2 (hX i)) ht
   simp only [StdSimplex.integral_toMeasure_toPMF] at htail
   -- The probability of the event is the sum of the weights of its tuples.
   refine le_of_eq_of_le ?_ htail
