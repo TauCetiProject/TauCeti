@@ -16,10 +16,6 @@ import TauCeti.CategoryTheory.ComposableArrows.Basic
 For a conflation with a filtered first object and an allowed quotient, postcompose the old
 filtration with the inflation and use `ComposableArrows.postcomp` to adjoin the identity
 of the middle object. The final quotient is the third object of the conflation itself.
-
-The source and target of a projection depend on the flag. We pair each projection
-with the inclusion of its source into the ambient object using a binary fan. This
-allows direct equalities of projections even for flags on different objects.
 -/
 
 public section
@@ -30,40 +26,6 @@ open CategoryTheory CategoryTheory.Limits ZeroObject
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {E : ExactStructure C} {P : ObjectProperty C} {n : ℕ} {X : C}
-
-/-- The inclusion of stage `i + 1` followed by `d`, paired with its quotient map.
-Taking `d = 𝟙 X` records both arrows in the original ambient object. -/
-noncomputable def stepFan (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
-    Σ B : C, BinaryFan Y B :=
-  ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩
-
-lemma stepFan_def (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
-    F.stepFan i d = ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩ := (rfl)
-
-/-- Read a step fan equality as two ordinary morphism equalities, transporting
-the source and target along the object equalities supplied by the formula. -/
-lemma stepFan_eq_iff (F : FiniteFlag E P X n) (i : Fin n) {A B Y : C}
-    (d : X ⟶ Y) (u : A ⟶ Y) (v : A ⟶ B) :
-    F.stepFan i d = ⟨B, BinaryFan.mk u v⟩ ↔
-      ∃ (h : F.filtration.obj i.succ = A) (k : F.piece i = B),
-        F.filtration.ι.app i.succ ≫ d = eqToHom h ≫ u ∧
-        F.π i = eqToHom h ≫ v ≫ eqToHom k.symm := by
-  constructor
-  · have aux (r s : Σ D : C, BinaryFan Y D) (e : r = s) :
-        ∃ (h : r.2.pt = s.2.pt) (k : r.1 = s.1), r.2.fst = eqToHom h ≫ s.2.fst ∧
-          r.2.snd = eqToHom h ≫ s.2.snd ≫ eqToHom k.symm := by
-      subst s
-      exact ⟨rfl, rfl, by simp, by simp⟩
-    exact aux (F.stepFan i d) ⟨B, BinaryFan.mk u v⟩
-  · rintro ⟨rfl, rfl, hu, hv⟩
-    simp [stepFan_def, hu, hv]
-
-@[simp]
-lemma stepFan_ofIso {Y Z : C} (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) (d : Y ⟶ Z) :
-    (F.ofIso e).stepFan i d = F.stepFan i (e.hom ≫ d) := by
-  -- The explicit objects in ofIso give precisely the postcomposed inclusions.
-  rw [stepFan_def, stepFan_def, ← Category.assoc]
-  rfl
 
 private theorem exists_of_steps
     (A : ComposableArrows (MonoOver X) n) (L : Fin n → C)
@@ -90,7 +52,8 @@ private theorem exists_of_steps
     rw [hmap]
     exact ⟨p, w, hu⟩
   choose p w hconfl hP hR using h
-  exact ⟨⟨F, bot, top, L, p, w, hconfl, hP⟩, rfl, fun d i ↦ hR i d, stages_def _⟩
+  exact ⟨⟨F, bot, top, L, p, w, hconfl, hP⟩, rfl, (fun d i ↦ (stepFan_def _ i d).trans (hR i d)),
+    stages_def _⟩
 
 section
 
@@ -221,17 +184,10 @@ lemma stages_one (F : FiniteFlag E P X 1) : F.stages = [⊤] := by
   rw [stages_def, List.ofFn_succ, List.ofFn_zero]
   exact congrArg (fun A ↦ [A]) (Subobject.mk_eq_top_of_isIso (F.filtration.ι.app (Fin.last 1)))
 
-/-- An object satisfying the factor property admits a one-step flag.
-Exposed so that its projection in `π_single` has type `X ⟶ X`. -/
-@[expose, implicit_reducible]
+/-- An object satisfying the factor property admits a one-step flag. -/
 noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 := by
   let u := MonoOver.leTop (MonoOver.mk (0 : (0 : C) ⟶ X))
-  -- Specify the identity mono explicitly so that simp can see the source of π
-  -- without unfolding the top object of MonoOver. The latter is Over.mk (𝟙 X)
-  -- with a proof of monicity, hence filtration_single holds by proof irrelevance.
-  let F : Filtration X (Fin 2) :=
-    ⟨ComposableArrows.mk₁ (X₁ := ⟨Over.mk (𝟙 X), inferInstanceAs (Mono (𝟙 X))⟩) u⟩
-  -- The zero branch computes directly to the identity in π_single.
+  let F : Filtration X (Fin 2) := ⟨ComposableArrows.mk₁ u⟩
   let p : ∀ i : Fin 1, F.obj i.succ ⟶ X :=
     Fin.cases (𝟙 X) (fun i ↦ Fin.elim0 i)
   have hu : F.flagStep 0 = (0 : (0 : C) ⟶ X) :=
@@ -257,18 +213,14 @@ lemma filtration_single (E : ExactStructure C) (hX : P X) :
 lemma piece_single (E : ExactStructure C) (hX : P X) (i : Fin 1) :
     (single E hX).piece i = X := (rfl)
 
-/-- The quotient projection of the one-step flag is the identity on `X`. -/
+/-- The sole step pairs the given map with the identity quotient of `X`. -/
 @[simp]
-lemma π_single (E : ExactStructure C) (hX : P X) :
-    (single E hX).π 0 = 𝟙 X := (rfl)
-
-/-- Compose before simplifying the projection, since the source still refers to
-the filtration and `Category.id_comp` cannot match it after rewriting `π_single`. -/
-@[simp↓]
-lemma π_single_comp {Y : C} (E : ExactStructure C) (hX : P X) (g : X ⟶ Y) :
-    (single E hX).π 0 ≫ g = g := by
-  rw [π_single]
-  exact Category.id_comp g
+lemma stepFan_single {Y : C} (E : ExactStructure C) (hX : P X) (i : Fin 1) (d : X ⟶ Y) :
+    (single E hX).stepFan i d = ⟨X, BinaryFan.mk d (𝟙 X)⟩ := by
+  obtain rfl := Subsingleton.elim i 0
+  rw [stepFan_def]
+  exact congrArg (fun a ↦ (⟨X, BinaryFan.mk a (𝟙 X)⟩ : Σ B : C, BinaryFan Y B))
+    (Category.id_comp d)
 
 @[simp]
 lemma nonempty_one_iff [P.IsClosedUnderIsomorphisms] : Nonempty (FiniteFlag E P X 1) ↔ P X :=

@@ -22,6 +22,11 @@ isomorphic representatives. A repeated stage has a zero object as its quotient.
 
 The ordered list of isomorphism classes of factors records more than the length. Induction
 along the flag keeps track of this list, adjoining the quotient at each conflation.
+
+The source and target of a projection depend on the flag. We pair each projection
+with the inclusion of its source into the ambient object using a binary fan. This
+allows direct equalities of projections even for flags on different objects.
+
 For the filtration convention see Enomoto, *Schur’s lemma for exact categories implies
 abelian*, Definition 2.2.
 -/
@@ -61,6 +66,33 @@ attribute [reassoc (attr := simp)] FiniteFlag.zero
 namespace FiniteFlag
 
 variable {E : ExactStructure C} {P Q : ObjectProperty C}
+
+/-- The inclusion of stage `i + 1` followed by `d`, paired with its quotient map.
+Taking `d = 𝟙 X` records both arrows in the original ambient object. -/
+noncomputable def stepFan (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
+    Σ B : C, BinaryFan Y B :=
+  ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩
+
+lemma stepFan_def (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
+    F.stepFan i d = ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩ := (rfl)
+
+/-- Read a step fan equality as two ordinary morphism equalities, transporting
+the source and target along the object equalities supplied by the formula. -/
+lemma stepFan_eq_iff (F : FiniteFlag E P X n) (i : Fin n) {A B Y : C}
+    (d : X ⟶ Y) (u : A ⟶ Y) (v : A ⟶ B) :
+    F.stepFan i d = ⟨B, BinaryFan.mk u v⟩ ↔
+      ∃ (h : F.filtration.obj i.succ = A) (k : F.piece i = B),
+        F.filtration.ι.app i.succ ≫ d = eqToHom h ≫ u ∧
+        F.π i = eqToHom h ≫ v ≫ eqToHom k.symm := by
+  constructor
+  · have aux (r s : Σ D : C, BinaryFan Y D) (e : r = s) :
+        ∃ (h : r.2.pt = s.2.pt) (k : r.1 = s.1), r.2.fst = eqToHom h ≫ s.2.fst ∧
+          r.2.snd = eqToHom h ≫ s.2.snd ≫ eqToHom k.symm := by
+      subst s
+      exact ⟨rfl, rfl, by simp, by simp⟩
+    exact aux (F.stepFan i d) ⟨B, BinaryFan.mk u v⟩
+  · rintro ⟨rfl, rfl, hu, hv⟩
+    simp [stepFan_def, hu, hv]
 
 /-- Every step is admissible for the chosen exact structure. -/
 lemma isInflation (F : FiniteFlag E P X n) (i : Fin n) :
@@ -148,9 +180,7 @@ lemma isZero (F : FiniteFlag E P X 0) : IsZero X := by
   have := F.top
   exact F.bottom.of_iso (asIso (F.filtration.ι.app (Fin.last 0))).symm
 
-/-- Enlarge the class of allowed factors without changing the filtration.
-Exposed so that the source and target in `π_ofLE` agree definitionally. -/
-@[expose, implicit_reducible]
+/-- Enlarge the class of allowed factors without changing the filtration. -/
 def ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) : FiniteFlag E Q X n where
   filtration := F.filtration
   bottom := F.bottom
@@ -170,8 +200,8 @@ lemma piece_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
     (F.ofLE h).piece = F.piece := (rfl)
 
 @[simp]
-lemma π_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) (i : Fin n) :
-    (F.ofLE h).π i = F.π i := (rfl)
+lemma stepFan_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) (i : Fin n) (d : X ⟶ Y) :
+    (F.ofLE h).stepFan i d = F.stepFan i d := (rfl)
 
 @[simp]
 lemma factors_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
@@ -181,17 +211,9 @@ lemma factors_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
 lemma stages_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) : (F.ofLE h).stages = F.stages := (rfl)
 
 /-- Transport a flag along an isomorphism of ambient objects. The filtration stages,
-and hence the chosen cokernels, are unchanged. Exposed so that `π_ofIso` compares
-the projections in the same morphism type. -/
-@[expose, implicit_reducible]
+and hence the chosen cokernels, are unchanged. -/
 def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n := by
-  -- MonoOver.map sends an object to Over.mk of its arrow postcomposed with e.hom,
-  -- with a proof of monicity. Spelling out this same object lets simp see the source
-  -- of π. The proof field is irrelevant, so filtration_ofIso still holds by rfl.
-  let G : Filtration Y (Fin (n + 1)) :=
-    ⟨{ F.filtration.toMonoOver ⋙ MonoOver.map e.hom with
-       obj i := ⟨Over.mk (F.filtration.ι.app i ≫ e.hom),
-         inferInstanceAs (Mono (F.filtration.ι.app i ≫ e.hom))⟩ }⟩
+  let G : Filtration Y (Fin (n + 1)) := ⟨F.filtration.toMonoOver ⋙ MonoOver.map e.hom⟩
   have h (i : Fin n) : G.flagStep i = F.filtration.flagStep i :=
     FilteredObject.stepMap_map F.filtration e.hom (homOfLE (Fin.castSucc_le_succ i))
   have := F.top
@@ -208,8 +230,11 @@ lemma piece_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :
     (F.ofIso e).piece = F.piece := (rfl)
 
 @[simp]
-lemma π_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) :
-    (F.ofIso e).π i = F.π i := (rfl)
+lemma stepFan_ofIso {Y Z : C} (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) (d : Y ⟶ Z) :
+    (F.ofIso e).stepFan i d = F.stepFan i (e.hom ≫ d) := by
+  -- The mapped mono has the same source and its arrow is postcomposed with e.hom.
+  rw [stepFan_def, stepFan_def, ← Category.assoc]
+  rfl
 
 @[simp]
 lemma factors_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :
