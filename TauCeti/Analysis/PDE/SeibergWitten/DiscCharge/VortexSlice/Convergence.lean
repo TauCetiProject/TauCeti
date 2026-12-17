@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.VortexSlice.Cutoff
-import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.Dilation
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Dilated slices of converging pairs approach the dilated vortex slices
@@ -28,9 +26,10 @@ lemma (`TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le
   (`TauCeti.SeibergWitten.cutoffCurrent_apply_pair`) is a continuous function of the one-jet
   `(α, dα, b, db)`. So if the pairs `(b i, α i)` converge to `(b₀, α₀)` with their first
   derivatives, locally uniformly, so do their cutoff currents on `(v, w)`
-  (`TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`), and their slice densities
-  along every affine disc `w ↦ c + L w`
-  (`TauCeti.SeibergWitten.tendstoLocallyUniformly_sliceDensity_const_add`).
+  (`TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`, in
+  `TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent`), and their slice densities along every
+  affine disc `w ↦ c + L w` (`TauCeti.SeibergWitten.tendstoLocallyUniformly_sliceDensity_const_add`,
+  in `TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure`).
 * **Dilation.** Along the dilated disc `W ↦ σ(ε⁻¹ W)` the slice density is the undilated one at
   `ε⁻¹ W` divided by `ε²` (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`), so the integral
   of the difference of two dilated slices over a set `S` is the integral of the difference of the
@@ -62,8 +61,6 @@ slice) and `hK` (the slices agree with the limit off a fixed disc) are establish
 
 ## Main results
 
-* `TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`: locally uniform convergence
-  of cutoff currents on a pair of vectors.
 * `tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSliceDensity`, in the
   namespace `TauCeti.SeibergWitten`: the dilated slices approach the dilated vortex slices in
   `L¹`.
@@ -93,73 +90,6 @@ open Vortex
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {χ : ℝ → ℝ} {ι : Type*}
   {l : Filter ι} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → E → ℂ}
   {b₀ : E → E [⋀^Fin 1]→L[ℝ] ℝ} {α₀ : E → ℂ}
-
-/-! ### Convergence of the cutoff current -/
-
-/-- **Convergence of cutoff currents.** If `C²` sections `α i` and differentiable connection forms
-`b i` converge locally uniformly to `α₀` and `b₀`, together with the derivatives `dα i` and the
-exterior derivatives `db i`, then their cutoff currents on a fixed pair of vectors converge
-locally uniformly, for a `C¹` cutoff vanishing near `0`. -/
-theorem tendstoLocallyUniformly_cutoffCurrent_apply (hα : ∀ i, ContDiff ℝ 2 (α i))
-    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
-    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
-    (hbl : TendstoLocallyUniformly b b₀ l)
-    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (v w : E) :
-    TendstoLocallyUniformly (fun i y ↦ cutoffCurrent χ (b i) (α i) y ![v, w])
-      (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) l := by
-  -- The cutoff current on `(v, w)` as a function of the one-jet `(α, dα, b, db)`.
-  set Φ : ℂ × (E →L[ℝ] ℂ) × (E [⋀^Fin 1]→L[ℝ] ℝ) × (E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ := fun p ↦
-    -(1 - χ (normSq p.1)) * p.2.2.2 ![v, w] + 2 * deriv χ (normSq p.1) *
-      (conj (p.2.1 v + p.2.2.1 (fun _ ↦ v) • I • p.1) *
-        (p.2.1 w + p.2.2.1 (fun _ ↦ w) • I • p.1)).im
-  have hform {c : E → E [⋀^Fin 1]→L[ℝ] ℝ} {β : E → ℂ} (hβ : ContDiff ℝ 2 β)
-      (hc : Differentiable ℝ c) (y : E) :
-      cutoffCurrent χ c β y ![v, w] = Φ (β y, fderiv ℝ β y, c y, extDeriv c y) := by
-    rw [cutoffCurrent_apply_pair hβ.contDiffAt (hc y) ((hχ.differentiable one_ne_zero) _) hχ₀,
-      covariantDeriv_apply, covariantDeriv_apply]
-  have hΦc : Continuous Φ := by
-    have hχc : Continuous χ := hχ.continuous
-    fun_prop
-  have hcb₀ : Continuous (extDeriv b₀) := (contDiff_extDeriv hb₀ (r := 0) (by simp)).continuous
-  have hcont : Continuous fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
-    hΦc.comp (hα₀.continuous.prodMk ((hα₀.continuous_fderiv (by simp)).prodMk
-      (hb₀.continuous.prodMk hcb₀)))
-  have hlim : (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) =
-      fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
-    funext (hform hα₀ (hb₀.differentiable one_ne_zero))
-  rw [hlim]
-  refine tendstoLocallyUniformlyOn_univ.1
-    ((isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
-      hcont.continuousOn).2 fun x _ ↦ ?_)
-  -- The one-jets converge jointly in the index and the point.
-  refine ((hΦc.tendsto _).comp
-    (((hαl.comp_tendsto tendsto_fst).tendsto_comp hα₀.continuous.continuousAt
-        tendsto_snd).prodMk_nhds
-    (((hdαl.comp_tendsto tendsto_fst).tendsto_comp
-        (hα₀.continuous_fderiv (by simp)).continuousAt tendsto_snd).prodMk_nhds
-      (((hbl.comp_tendsto tendsto_fst).tendsto_comp hb₀.continuous.continuousAt
-          tendsto_snd).prodMk_nhds
-        ((hdbl.comp_tendsto tendsto_fst).tendsto_comp hcb₀.continuousAt tendsto_snd))))).congr
-    fun p ↦ ?_
-  exact (hform (hα p.1) (hb p.1) p.2).symm
-
-/-- **Convergence of slices along an affine disc.** Under the hypotheses of
-`TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`, the slice densities of the
-cutoff currents along an affine disc `w ↦ c + L w` converge locally uniformly. -/
-theorem tendstoLocallyUniformly_sliceDensity_const_add (hα : ∀ i, ContDiff ℝ 2 (α i))
-    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
-    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
-    (hbl : TendstoLocallyUniformly b b₀ l)
-    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (c : E)
-    (L : ℂ →L[ℝ] E) :
-    TendstoLocallyUniformly (fun i ↦ sliceDensity χ (b i) (α i) fun w ↦ c + L w)
-      (sliceDensity χ b₀ α₀ fun w ↦ c + L w) l := by
-  have h := (tendstoLocallyUniformly_cutoffCurrent_apply hα hb hα₀ hb₀ hχ hχ₀ hαl hdαl hbl hdbl
-    (L 1) (L I)).comp (fun w ↦ c + L w) (continuous_const.add L.continuous)
-  simp only [Function.comp_def, ← sliceDensity_const_add_apply] at h
-  exact h
 
 /-! ### Dilated slices -/
 
