@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 
@@ -32,7 +32,7 @@ a presented right factor.
 public section
 
 open CategoryTheory MonoidalCategory
-open SheafOfModules (pullback pushforward pullbackObjUnitToUnit pullback_η
+open SheafOfModules (pullback pullbackObjUnitToUnit pullback_η
   pullback_map_braiding_hom_comp_δ free unit freeCofan isColimitFreeCofan)
 open TauCeti.SheafOfModules (ringCatSheaf)
 
@@ -45,15 +45,7 @@ variable {C D : Type u} [SmallCategory C] [SmallCategory D]
   {F : C ⥤ D} [F.IsContinuous J K]
   {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
   (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
-
--- The projection to the underlying presheaf hides the site functor from instance search.
-/-- Pushforward of modules along a morphism of ringed small sites is a right adjoint. -/
-local instance TauCeti.SheafOfModules.pushforwardIsRightAdjoint :
-    (pushforward.{u} φ).IsRightAdjoint := by
-  have := PresheafOfModules.instIsRightAdjointPushforward (F := F) φ.hom
-  infer_instance
-
-variable [IsIso (pullbackObjUnitToUnit φ)]
+  [IsIso (pullbackObjUnitToUnit φ)]
 
 namespace TauCeti.SheafOfModules
 
