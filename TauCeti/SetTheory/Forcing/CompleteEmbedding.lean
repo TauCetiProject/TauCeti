@@ -45,8 +45,8 @@ deciding the compatibility of two conditions.
 * `TauCeti.Forcing.IsCompleteEmbedding.isCoinitialFor_lowerClosure_image`,
   `TauCeti.Forcing.IsCompleteEmbedding.isCoinitial_lowerClosure_image`: a set dense below `p` is
   sent to a set predense below `f p`, and a dense set to a predense set.
-* `TauCeti.Forcing.IsCompleteEmbedding.sepLE_apply`: complete embeddings preserve the separative
-  preorder.
+* `TauCeti.Forcing.IsCompleteEmbedding.sepLE_apply_apply`: complete embeddings preserve the
+  separative preorder.
 * `TauCeti.Forcing.IsCompleteEmbedding.exists_coe_eq_preimage_and_isGeneric`,
   `TauCeti.Forcing.IsCompleteEmbedding.exists_coe_eq_preimage_and_isGeneric_setOf_isCoinitial`:
   the preimage of a generic filter is a generic filter.
@@ -104,12 +104,12 @@ of conditions is dense below `p`, then every strengthening of `f p` is compatibl
 a member of `D`, that is, the downward closure of `f '' D` is dense below `f p`. -/
 theorem isCoinitialFor_lowerClosure_image {D : Set P} (hD : IsCoinitialFor (Iic p) D) :
     IsCoinitialFor (Iic (f p)) (lowerClosure (f '' D) : Set Q) := by
-  refine TauCeti.isCoinitialFor_lowerClosure_iff.2 fun s (hs : s ≤ f p) ↦ ?_
+  refine TauCeti.isCoinitialFor_lowerClosure_iff.2 fun s hs ↦ ?_
   obtain ⟨p₀, hp₀⟩ := hf.exists_reduction s
   -- the reduction `p₀` of `s` is compatible with `p`, as their images are
   obtain ⟨r, hrp₀, hrp⟩ := hf.exists_le_le_of_exists_le_le_apply <|
-    (hp₀ p₀ le_rfl).imp fun _ ht ↦ ⟨ht.1, ht.2.trans hs⟩
-  obtain ⟨d, hdD, hdr⟩ := hD (show r ≤ p from hrp)
+    (hp₀ p₀ le_rfl).imp fun _ ht ↦ ⟨ht.1, ht.2.trans (mem_Iic.1 hs)⟩
+  obtain ⟨d, hdD, hdr⟩ := hD (mem_Iic.2 hrp)
   obtain ⟨t, htd, hts⟩ := hp₀ d (hdr.trans hrp₀)
   exact ⟨f d, mem_image_of_mem f hdD, t, hts, htd⟩
 
@@ -126,12 +126,12 @@ theorem isCoinitial_lowerClosure_image {D : Set P} (hD : IsCoinitial D) :
 
 /-- **Complete embeddings preserve the separative preorder.** If every strengthening of `p` is
 compatible with `p'`, then every strengthening of `f p` is compatible with `f p'`. -/
-theorem sepLE_apply (h : SepLE p p') : SepLE (f p) (f p') := by
+theorem sepLE_apply_apply (h : SepLE p p') : SepLE (f p) (f p') := by
   refine sepLE_iff.2 fun s hs ↦ ?_
   obtain ⟨_, ⟨d, hdp', rfl⟩, t, hts, htd⟩ := TauCeti.isCoinitialFor_lowerClosure_iff.1
     (hf.isCoinitialFor_lowerClosure_image (D := Iic p') fun r hr ↦
-      (sepLE_iff.1 h r hr).imp fun _ hd ↦ ⟨hd.2, hd.1⟩) s hs
-  exact ⟨t, hts, htd.trans (hf.monotone hdp')⟩
+      (sepLE_iff.1 h r (mem_Iic.1 hr)).imp fun _ hd ↦ ⟨mem_Iic.2 hd.2, hd.1⟩) s hs
+  exact ⟨t, hts, htd.trans (hf.monotone (mem_Iic.1 hdp'))⟩
 
 end IsCompleteEmbedding
 
@@ -223,9 +223,9 @@ theorem exists_coe_eq_preimage_and_isGeneric {H : PFilter Q} {𝒟 : Set (Set P)
     · exact ⟨d, hdH, hd⟩
     · exact (hd (hc hp)).elim
     · exact (hd (hc hp')).elim
-  refine ⟨hF.toPFilter, rfl, PFilter.isGeneric_iff.2 fun D hD ↦ ?_⟩
+  refine ⟨hF.toPFilter, hF.coe_toPFilter, PFilter.isGeneric_iff.2 fun D hD ↦ ?_⟩
   obtain ⟨p, hp, hpH⟩ := key D hD
-  exact ⟨p, show p ∈ (hF.toPFilter : Set P) from hpH, hp⟩
+  exact ⟨p, hF.mem_toPFilter.2 hpH, hp⟩
 
 /-- **Generic filters pull back along complete embeddings.** If a filter `H` of `Q` meets every
 dense set of `Q`, then the preimage `f ⁻¹' H` is a filter of `P` meeting every dense set of
@@ -256,7 +256,7 @@ theorem le_of_forall_le_exists_le [BooleanAlgebra C] (e' : CompletionMap Q C) {p
   refine e'.le_of_forall_le_exists_le fun s hs ↦ ?_
   obtain ⟨_, ⟨d, hd, rfl⟩, t, hts, htd⟩ := TauCeti.isCoinitialFor_lowerClosure_iff.1
     (hf.isCoinitialFor_lowerClosure_image (D := {d | e' (f d) ≤ c}) fun r hr ↦
-      (h r hr).imp fun _ hd ↦ ⟨hd.2, hd.1⟩) s hs
+      (h r (mem_Iic.1 hr)).imp fun _ hd ↦ ⟨hd.2, hd.1⟩) s hs
   exact ⟨t, hts, (OrderHomClass.mono e' htd).trans hd⟩
 
 variable [CompleteBooleanAlgebra B] [CompleteBooleanAlgebra C] (e : CompletionMap P B)
@@ -294,6 +294,12 @@ private theorem iSup₂_compl (b : B) :
     exact hp.elim (fun h ↦ le_sup_of_le_left (le_iSup₂_of_le p h le_rfl))
       fun h ↦ le_sup_of_le_right (le_iSup₂_of_le p h le_rfl)
 
+private theorem iSup₂_iInf {ι : Sort*} (b : ι → B) :
+    ⨆ (p) (_ : e p ≤ ⨅ i, b i), e' (f p) = ⨅ i, ⨆ (p) (_ : e p ≤ b i), e' (f p) := by
+  -- the complement-dual of `iSup₂_iSup`, through `⨅ i, b i = (⨆ i, (b i)ᶜ)ᶜ`
+  rw [← compl_compl (⨅ i, b i), compl_iInf, iSup₂_compl hf e e', iSup₂_iSup hf e e', compl_iSup]
+  simp only [iSup₂_compl hf e e', compl_compl]
+
 /-- The complete homomorphism of completions induced by a complete embedding `f : P → Q`, for
 completion maps `e : P → B` and `e' : Q → C` into complete Boolean algebras: an element `b` is sent
 to the supremum of the images `e' (f p)` of the conditions `p` with `e p ≤ b`
@@ -304,10 +310,7 @@ def completeLatticeHom : CompleteLatticeHom B C where
   map_sSup' s := by
     rw [sSup_image', sSup_eq_iSup', iSup₂_iSup hf e e']
   map_sInf' s := by
-    -- `⨅ b ∈ s, b` is the complement of `⨆ b ∈ s, bᶜ`
-    rw [sInf_image', sInf_eq_iInf', ← compl_compl (⨅ b : s, (b : B)), compl_iInf,
-      iSup₂_compl hf e e', iSup₂_iSup hf e e', compl_iSup]
-    simp only [iSup₂_compl hf e e', compl_compl]
+    rw [sInf_image', sInf_eq_iInf', iSup₂_iInf hf e e']
 
 theorem completeLatticeHom_apply (b : B) :
     (hf.completeLatticeHom e e') b = ⨆ (p) (_ : e p ≤ b), e' (f p) :=
@@ -318,7 +321,7 @@ theorem completeLatticeHom_apply (b : B) :
 theorem completeLatticeHom_apply_apply (p : P) : (hf.completeLatticeHom e e') (e p) = e' (f p) := by
   rw [completeLatticeHom_apply]
   refine le_antisymm (iSup₂_le fun r hr ↦ ?_) (le_iSup₂_of_le p le_rfl le_rfl)
-  exact e'.le_iff.2 (hf.sepLE_apply (e.le_iff.1 hr))
+  exact e'.le_iff.2 (hf.sepLE_apply_apply (e.le_iff.1 hr))
 
 /-- The complete homomorphism induced by a complete embedding is injective. -/
 theorem injective_completeLatticeHom : Function.Injective ⇑(hf.completeLatticeHom e e') :=
