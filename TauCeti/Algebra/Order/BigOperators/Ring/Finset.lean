@@ -10,11 +10,12 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Finset.Max
 
 /-!
-# Bounds on finite sums: squares, growth, poles, signs, bipartition gaps, Bergström equality
+# Finite sums: squares, growth, poles, signs, weighted means, bipartition gaps, Bergström equality
 
 `Finset.sum_sq_le_sum_mul` bounds the sum of squares of nonnegative elements by their sum
 times a common upper bound, in a partially ordered semiring.
@@ -22,6 +23,9 @@ times a common upper bound, in a partially ordered semiring.
 along a monotone prefix in a partially ordered ring, bounding the sum of their squares by
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
+
+`Finset.one_add_sum_le_prod` and `Finset.one_sub_sum_le_prod` are the product inequalities
+`1 + ∑ a i ≤ ∏ (1 + a i)` for nonnegative `a i` and `1 - ∑ a i ≤ ∏ (1 - a i)` for `a i ∈ [0, 1]`.
 
 `Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
 ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
@@ -47,6 +51,15 @@ quotients.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
+
+`Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
+nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
+weighted Hardy inequality uses this bound.
+
+`TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
+every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
+positive or some term vanishes. The first nonpositive term cannot be negative, since the partial
+product before it is positive.
 
 `TauCeti.sub_one_mul_sum_Ico_add_le_of_mul_le` derives the finite-horizon telescoping bound
 `(c - 1) * ∑ j ∈ Finset.Ico M m, f j + f M ≤ f m` for a sequence `f : ℕ → R` in a preordered,
@@ -93,6 +106,15 @@ theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [Is
         exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
       _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
       _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
+/-- The product of `1 - a i` bounds one minus the sum of the terms `a i ∈ [0, 1]`. -/
+theorem one_sub_sum_le_prod {ι R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha₀ : ∀ i ∈ t, 0 ≤ a i) (ha₁ : ∀ i ∈ t, a i ≤ 1) :
+    1 - ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 - a i) := by
+  have h := Multiset.one_sub_prod_map_one_sub_le_sum (s := t.val.map a)
+    (Multiset.forall_mem_map_iff.2 ha₀) (Multiset.forall_mem_map_iff.2 ha₁)
+  rw [Multiset.map_map] at h
+  exact sub_le_comm.1 h
 
 /-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
 `w i * c i` vanishes. -/
@@ -168,6 +190,13 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
   · exact (key h hi).le
   · simp [← h]
 
+/-- A weighted mean of nonnegative values with nonnegative weights is nonnegative,
+including when the weights sum to zero. -/
+theorem sum_mul_div_sum_nonneg {ι K : Type*} [DivisionSemiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {s : Finset ι} {w a : ι → K} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (ha : ∀ i ∈ s, 0 ≤ a i) : 0 ≤ (∑ i ∈ s, w i * a i) / ∑ i ∈ s, w i :=
+  div_nonneg (sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) (ha i hi)) (sum_nonneg hw)
+
 end Finset
 
 namespace TauCeti
@@ -185,6 +214,22 @@ theorem eq_zero_of_sum_mul_self_le {ι R : Type*} [Fintype ι] [Ring R] [LinearO
   rw [← add_sum_erase _ _ (mem_univ i₀), add_le_iff_nonpos_right] at h
   exact mul_self_eq_zero.mp ((sum_eq_zero_iff_of_nonneg hnn).mp
     (le_antisymm h (sum_nonneg hnn)) j (mem_erase.mpr ⟨hj, mem_univ j⟩))
+
+/-- If every partial product of a sequence in a linearly ordered semiring is nonnegative, then
+either every term is positive or some term vanishes. -/
+theorem forall_pos_or_exists_eq_zero_of_prod_range_nonneg {R : Type*} [CommSemiring R]
+    [LinearOrder R] [IsStrictOrderedRing R] {f : ℕ → R} (h : ∀ n, 0 ≤ ∏ k ∈ range n, f k) :
+    (∀ k, 0 < f k) ∨ ∃ k, f k = 0 := by
+  by_contra! H
+  obtain ⟨hex, hne⟩ := H
+  classical
+  let k₀ := Nat.find hex
+  have hk₀ : f k₀ < 0 := (Nat.find_spec hex).lt_of_ne (hne k₀)
+  have hlt : 0 < ∏ j ∈ range k₀, f j := prod_pos fun j hj ↦
+    not_le.1 (Nat.find_min hex (mem_range.1 hj))
+  have := h (k₀ + 1)
+  rw [prod_range_succ] at this
+  exact (mul_neg_of_pos_of_neg hlt hk₀).not_ge this
 
 /-- Along a sequence in a preordered, not necessarily associative ring with monotone addition
 satisfying `c * f k ≤ f (k + 1)` for `k ∈ Ico M m` (`M ≤ m`),

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Measure.WithDensity
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 
 /-!
 # Folding a real law
@@ -77,14 +77,14 @@ private theorem measurable_foldedPDF :
 
 /-- If `X` has a density, so does `|X|`. -/
 theorem hasPDF_abs [HasPDF X P] : HasPDF (fun ω => |X ω|) P :=
-  hasPDF_of_hasLaw_withDensity measurable_foldedPDF.aemeasurable hasLaw_abs_withDensity
+  hasLaw_abs_withDensity.hasPDF measurable_foldedPDF.aemeasurable
 
 /-- The density of `|X|` is `pdf X P x + pdf X P (-x)` on the positive half-line and `0`
 elsewhere. -/
 theorem pdf_abs [HasPDF X P] :
     pdf (fun ω => |X ω|) P volume =ᵐ[volume]
       (Ioi 0).indicator fun x => pdf X P volume x + pdf X P volume (-x) :=
-  pdf_eq_of_hasLaw_withDensity measurable_foldedPDF.aemeasurable hasLaw_abs_withDensity
+  hasLaw_abs_withDensity.pdf_eq measurable_foldedPDF.aemeasurable
 
 /-! ### Symmetric laws -/
 

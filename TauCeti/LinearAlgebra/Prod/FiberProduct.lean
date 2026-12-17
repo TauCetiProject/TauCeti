@@ -52,6 +52,9 @@ onto because every `β η` lifts along `α`.
   transverse to `δ`, then `A ∘ (id × δ)` is onto.
 * `LinearMap.finrank_ker_comp_prodMap`: under transversality the kernel of `A ∘ (id × δ)` has
   dimension `dim (ker A) + dim S - dim T`.
+* `LinearMap.finrank_ker_comp_subtype_coprod_neg_add_one`,
+  `LinearMap.finrank_ker_coprod_neg_comp_subtype_add_one`: for a hyperplane of one factor, the
+  smaller fibre product is a hyperplane of the fibre product.
 * `LinearMap.exact_fiberProductInlOfComp`,
   `LinearMap.surjective_snd_comp_subtype_ker_coprod_neg`: over a surjection `α` with kernel `U`,
   the fibre product `X ×_T Y` of `α` and any `β` sits in the short exact sequence
@@ -381,6 +384,38 @@ theorem finrank_ker_comp_prodMap
   omega
 
 end DivisionRing
+
+/-! ### Boundaries of fibre products -/
+
+section Boundary
+
+open Module
+
+variable {K X Y T : Type*} [DivisionRing K] [AddCommGroup X] [Module K X] [AddCommGroup Y]
+  [Module K Y] [AddCommGroup T] [Module K T] [FiniteDimensional K X] [FiniteDimensional K Y]
+  {α : X →ₗ[K] T} {β : Y →ₗ[K] T}
+
+/-- For a hyperplane `p` of `X` with `α ∘ p.subtype` transverse to `β`, the fibre product
+`p ×_T Y` has codimension one in `X ×_T Y`. -/
+theorem finrank_ker_comp_subtype_coprod_neg_add_one {p : Submodule K X}
+    (h : Function.Surjective ((α ∘ₗ p.subtype).coprod (-β)))
+    (hp : finrank K p + 1 = finrank K X) :
+    finrank K (ker ((α ∘ₗ p.subtype).coprod (-β))) + 1 = finrank K (ker (α.coprod (-β))) := by
+  have := finrank_ker_coprod_neg_add h
+  have := finrank_ker_coprod_neg_add (surjective_coprod_of_comp_left h)
+  omega
+
+/-- For a hyperplane `p` of `Y` with `α` transverse to `β ∘ p.subtype`, the fibre product
+`X ×_T p` has codimension one in `X ×_T Y`. -/
+theorem finrank_ker_coprod_neg_comp_subtype_add_one {p : Submodule K Y}
+    (h : Function.Surjective (α.coprod (-(β ∘ₗ p.subtype))))
+    (hp : finrank K p + 1 = finrank K Y) :
+    finrank K (ker (α.coprod (-(β ∘ₗ p.subtype)))) + 1 = finrank K (ker (α.coprod (-β))) := by
+  have := finrank_ker_coprod_neg_add h
+  have := finrank_ker_coprod_neg_add (surjective_coprod_neg_of_comp_right h)
+  omega
+
+end Boundary
 
 /-! ### The fibre product over a surjection -/
 

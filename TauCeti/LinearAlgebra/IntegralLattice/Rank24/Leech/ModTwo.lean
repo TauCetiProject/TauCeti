@@ -27,6 +27,11 @@ or negation by `TauCeti.ker_antipodalPairsHom_leechLattice`. Thus the congruence
 level two is `{±1}` (`TauCeti.congruenceSubgroup_two_leechLattice`), which makes the induced
 action of `Co₁` on `Λ / 2Λ` faithful.
 
+The same bound separates the short vectors by norm: shells whose norms are distinct and sum to
+less than `16` have no class of `Λ / 2Λ` in common
+(`TauCeti.disjoint_normClassesModTwo_leechLattice`). So the zero class, the type-2 classes and
+the classes of the vectors of norm `6` and of norm `8` are pairwise distinct.
+
 ## References
 
 * J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, Chapter 10.
@@ -82,6 +87,16 @@ theorem ncard_normClassesModTwo_four_leechLattice :
     (leechLattice.normClassesModTwo 4).ncard = 98280 :=
   (Set.ncard_congr' leechAntipodalPairsEquivModTwo).symm.trans
     ncard_antipodalPairs_four_leechLattice
+
+/-- **Short vectors of different norms are not congruent modulo `2Λ`.** Two norm shells of the
+Leech lattice `Λ` whose norms are distinct and sum to less than `16` are represented by disjoint
+sets of classes of `Λ / 2Λ`. With the shell of norm `0` this says that a nonzero vector of norm
+less than `16` is not in `2Λ`. -/
+theorem disjoint_normClassesModTwo_leechLattice {m n : ℚ} (hmn : m ≠ n) (h : m + n < 16) :
+    Disjoint (leechLattice.normClassesModTwo m) (leechLattice.normClassesModTwo n) :=
+  leechLattice.disjoint_normClassesModTwo hmn fun z hz ↦ by
+    have := four_le_norm_leechLattice z.property fun h0 ↦ hz (Subtype.ext h0)
+    linarith
 
 /-- The identification of minimal pairs with type-2 classes is equivariant for the actual
 Leech lattice isometry group and its reduction on `Λ / 2Λ`. -/

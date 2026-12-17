@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 public import TauCeti.RingTheory.Etale.LocallySplit
 
@@ -20,6 +21,20 @@ The empty cover is allowed, and no Noetherian hypothesis is needed.
 
 The proof uses the affine comparison for finite étale schemes and the affine neighbourhood
 splitting theorem `TauCeti.Algebra.Etale.exists_isFiniteSplit_etaleNeighborhood`.
+
+Over an affine scheme `Spec A`, the spectrum of the product `ι → A` of finitely many copies of
+`A` is the trivial cover with fibre `ι` (`TauCeti.FiniteEtaleScheme.ofHomSpecAlgebraMapPiIso`,
+in `TauCeti.AlgebraicGeometry.FiniteEtale.Limits`). In these terms the splitting says that
+every finite étale `S`-scheme becomes a trivial cover after base change to an affine étale
+neighbourhood of any point (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivialCover`).
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.exists_split_etaleLocally`: a finite étale morphism is, over an
+  affine étale neighbourhood of any point, the spectrum of a finite product of copies of the
+  neighbourhood's coordinate ring.
+* `TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivialCover`: every finite étale `S`-scheme is
+  étale locally a trivial cover.
 
 ## References
 
@@ -75,3 +90,22 @@ theorem exists_split_etaleLocally {X S : Scheme.{u}} (f : X ⟶ S) [IsFinite f] 
       ((Over.pullback t).mapIso e₀).symm ≪≫ e₁⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.FiniteEtaleScheme
+
+/-- **Finite étale schemes are étale locally trivial.** Every finite étale `S`-scheme becomes a
+trivial cover after base change to an affine étale neighbourhood of any given point of `S`. -/
+@[stacks 04HN]
+theorem exists_pullback_iso_trivialCover {S : Scheme.{u}} (X : FiniteEtaleScheme S) (s : S) :
+    ∃ (A : CommRingCat.{u}) (g : Spec A ⟶ S), Etale g ∧ ∃ a : Spec A, g a = s ∧
+      ∃ (M : Type u) (_ : Finite M), Nonempty ((pullback g).obj X ≅ trivialCover (Spec A) M) := by
+  obtain ⟨A, g, hg, a, ha, n, ⟨e⟩⟩ := X.obj.hom.exists_split_etaleLocally s
+  exact ⟨A, g, hg, a, ha, ULift.{u} (Fin n), inferInstance,
+    -- `(Over.pullback g).obj X.obj` is `Over.mk (pullback.snd X.obj.hom g)` by definition of
+    -- `Over.pullback`, which is the source of `e`.
+    ⟨ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj g X) ≪≫ e ≪≫
+        TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv
+          (AlgEquiv.piCongrLeft A (fun _ ↦ A) Equiv.ulift.symm) ≪≫ eqToIso (ofHom_obj _).symm) ≪≫
+      ofHomSpecAlgebraMapPiIso A (ULift.{u} (Fin n))⟩⟩
+
+end TauCeti.FiniteEtaleScheme

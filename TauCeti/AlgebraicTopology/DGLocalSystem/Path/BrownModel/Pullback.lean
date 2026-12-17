@@ -45,7 +45,10 @@ path connected too, it is the map induced by `B ×_{B'} E'_q → E`, `(y, (e, γ
 (`TauCeti.BrownModel.homologyMap_directMap_fibrationHomologyIso_hom`). This combines the
 identification of direct maps of squares with maps of total spaces
 (`TauCeti.BrownModel.homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap`) with
-the naturality of the direct map in its coefficients.
+the naturality of the direct map in its coefficients. For maps `ψ : B' → X` and `χ = ψ ∘ φ` to a
+space `X` and any `q : E → X`, the direct map with coefficients in `ψ^* C_*(F'_q)`, read through
+`χ^* = φ^* ψ^*`, is likewise the map `B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of homotopy
+pullbacks (`TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIso_hom`).
 
 This is the form of the fibration theorem with pulled-back coefficients through which Barraud,
 Damian, Humilière and Oancea compute, in the proof of their Proposition 5.11, the homology of a
@@ -61,6 +64,8 @@ space `Q` with coefficients pulled back along the constant loops `Q → 𝓛₀Q
 
 * `TauCeti.BrownModel.homologyMap_directMap_fibrationHomologyIso_hom`: the direct map with
   coefficients in `C_*(F'_q)` is the map of total spaces `B ×_{B'} E'_q → E`.
+* `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIso_hom`: the direct map with
+  pulled-back coefficients is the map of homotopy pullbacks.
 
 ## References
 
@@ -228,6 +233,142 @@ theorem homologyMap_directMap_fibrationHomologyIso_hom
     extendHomologyIso_hom_naturality, extendHomologyIso_hom_naturality_assoc]
 
 end DirectMap
+
+section Transition
+
+variable {E B B' X : Type} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace B']
+  [TopologicalSpace X] [PathConnectedSpace B] [PathConnectedSpace B'] {b : B} {b' : B'} {x : X}
+  {H : Type*} {R : Type} [CommRing R] {P Q : Type} {ind : P → ℤ} {indQ : Q → ℤ}
+  (M : BrownModel B b H R P ind) (N : BrownModel B' b' H R Q indQ) {φ : C(B, B')} {hφ : φ b = b'}
+
+/-- The transition lemma `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIso_hom`
+for the Moore-path replacement `q' : E'_q → X` itself, through the quasi-isomorphisms of DG local
+systems of its base changes. -/
+private theorem homologyMap_directMap_fibrationHomologyIso_pullbackFst_hom
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
+    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
+    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
+        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (ψ : C(B', X)) (hψ : ψ b' = x) (hχ : (ψ.comp φ) b = x) (q : C(E, X))
+    (h : TopCat.of {y : B × MooreReplacement q // (ψ.comp φ) y.1 = endpoint q y.2} ⟶
+      TopCat.of {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})
+    (hsq : (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom.comp h.hom =
+      φ.comp (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))).hom)
+    (hh : h ≫ TopCat.pullbackSnd (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q)) =
+      TopCat.pullbackSnd (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))) (n : ℕ) :
+    homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+        ((DGLocalSystem.pullbackComp R ψ φ hψ hφ).hom.app
+          (fibrationLocalSystem R (endpoint q) x))) (-n) ≫
+      homologyMap (ν.directMap ((DGLocalSystem.pullback R ψ hψ).obj
+        (fibrationLocalSystem R (endpoint q) x))) (-n) ≫
+        (isoOfQuasiIsoAt (N.cocycle.coefficientCochainComplexMap _ _
+          (fibrationLocalSystemPullbackSndMap R (endpoint q) ψ hψ)) (-n)).inv ≫
+          (N.fibrationHomologyIso
+            (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom n).hom =
+      (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
+          (fibrationLocalSystemPullbackSndMap R (endpoint q) (ψ.comp φ) hχ)) (-n)).inv ≫
+        (M.fibrationHomologyIso
+          (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))).hom n).hom ≫
+          homologyMap ((normalizedCubicalChainComplex R).map h) n := by
+  -- Pasting the base-change squares, in homology.
+  have hpaste : homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+        (fibrationLocalSystemPullbackSndMap R (endpoint q) (ψ.comp φ) hχ)) (-n) ≫
+      homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+        ((DGLocalSystem.pullbackComp R ψ φ hψ hφ).hom.app
+          (fibrationLocalSystem R (endpoint q) x))) (-n) =
+      homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+          (fibrationLocalSystemSquareMap R h.hom φ hsq hφ)) (-n) ≫
+        homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+          ((DGLocalSystem.pullback R φ hφ).map
+            (fibrationLocalSystemPullbackSndMap R (endpoint q) ψ hψ))) (-n) := by
+    rw [← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
+      ← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
+      ← DGRightModuleCat.comp_eq_comp, ← DGRightModuleCat.comp_eq_comp,
+      fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app R (endpoint q) ψ φ hψ hφ hχ h
+        hsq hh]
+  -- Paste the base-change squares and move the direct map across the base change along `ψ`.
+  rw [Iso.eq_inv_comp, isoOfQuasiIsoAt_hom, reassoc_of% hpaste,
+    ν.homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap_assoc,
+    isoOfQuasiIsoAt_hom_inv_id_assoc]
+  -- Read the direct map of the square of `h` as the map of total spaces.
+  rw [fibrationHomologyIso_hom, fibrationHomologyIso_hom, ← homologyMap_comp_assoc,
+    ← homologyMap_comp_assoc, ← RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap,
+    homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hk_mem hk,
+    homologyMap_comp_assoc]
+  -- The source of `h` is the base change only up to unfolding the coercion of `TopCat.ofHom`,
+  -- which `rw` and `simp` do not see through.
+  exact congrArg (_ ≫ ·) (extendHomologyIso_hom_naturality
+    ((normalizedCubicalChainComplex R).map h) ComplexShape.embeddingDownNat rfl)
+
+/-- **Direct maps between stages are maps of homotopy pullbacks.** Let `φ : B → B'` be a map of
+path-connected spaces, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M`
+and `N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ` with its homotopy
+`k`, as given by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Under the
+isomorphisms `H(B; χ^* C_*(F'_q)) ≅ H_n(B ×_X E'_q)` and `H(B'; ψ^* C_*(F'_q)) ≅ H_n(B' ×_X E'_q)`
+(`TauCeti.BrownModel.pullbackFibrationHomologyIso`), the direct map `φ_*` with coefficients in
+`ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by the map
+`h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of base changes of the Moore-path
+replacement `E'_q → X`. -/
+@[reassoc]
+theorem homologyMap_directMap_pullbackFibrationHomologyIso_hom
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
+    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
+    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
+        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (ψ : C(B', X)) (hψ : ψ b' = x) (χ : C(B, X)) (hχ : χ b = x) (hψφ : ψ.comp φ = χ)
+    (q : C(E, X))
+    (h : TopCat.of {y : B × MooreReplacement q // χ y.1 = endpoint q y.2} ⟶
+      TopCat.of {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})
+    (hh₁ : h ≫ TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q)) =
+      TopCat.pullbackFst (TopCat.ofHom χ) (TopCat.ofHom (endpoint q)) ≫ TopCat.ofHom φ)
+    (hh₂ : h ≫ TopCat.pullbackSnd (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q)) =
+      TopCat.pullbackSnd (TopCat.ofHom χ) (TopCat.ofHom (endpoint q))) (n : ℕ) :
+    homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+        ((DGLocalSystem.pullbackCompOfEq R ψ φ χ hψ hφ hχ hψφ).hom.app
+          (fibrationLocalSystem R q x))) (-n) ≫
+      homologyMap (ν.directMap ((DGLocalSystem.pullback R ψ hψ).obj
+        (fibrationLocalSystem R q x))) (-n) ≫
+        (N.pullbackFibrationHomologyIso ψ hψ q n).hom =
+      (M.pullbackFibrationHomologyIso χ hχ q n).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map h) n := by
+  subst hψφ
+  set e := DGLocalSystem.pullbackComp R ψ φ hψ hφ
+  -- Move the inclusion of `q` into its Moore-path replacement across `e`, in homology.
+  have hnat : homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+        (e.hom.app (fibrationLocalSystem R q x))) (-n) ≫
+      homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+        ((DGLocalSystem.pullback R φ hφ).map ((DGLocalSystem.pullback R ψ hψ).map
+          (fibrationLocalSystemMap R (b := x) (incl q) (endpoint_comp_incl q))))) (-n) =
+      homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+          ((DGLocalSystem.pullback R (ψ.comp φ) hχ).map
+            (fibrationLocalSystemMap R (b := x) (incl q) (endpoint_comp_incl q)))) (-n) ≫
+        homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+          (e.hom.app (fibrationLocalSystem R (endpoint q) x))) (-n) := by
+    rw [← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
+      ← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
+      ← DGRightModuleCat.comp_eq_comp, ← DGRightModuleCat.comp_eq_comp, e.hom.naturality,
+      Functor.comp_map]
+  -- Move the inclusion across the direct map and `e`, then apply the transition lemma for the
+  -- Moore-path replacement.
+  rw [DGLocalSystem.pullbackCompOfEq_rfl, pullbackFibrationHomologyIso_hom,
+    pullbackFibrationHomologyIso_hom,
+    ← ν.homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap_assoc,
+    reassoc_of% hnat,
+    homologyMap_directMap_fibrationHomologyIso_pullbackFst_hom M N ν hk_mem hk ψ hψ hχ q h
+      (congrArg TopCat.Hom.hom hh₁) hh₂ n]
+  simp only [Category.assoc]
+
+end Transition
 
 end BrownModel
 

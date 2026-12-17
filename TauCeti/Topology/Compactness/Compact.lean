@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
+public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Connected.Basic
@@ -18,7 +19,9 @@ import TauCeti.Topology.Separation.InvFunOn
 # Compactness utilities
 
 General lemmas about compact and σ-compact subsets of topological spaces, limits along
-ultrafilters of families eventually in a compact set, compact sets containing a whole sequence
+ultrafilters of families eventually in a compact set, compact unions of a compact set `L`
+with a family of compact sets eventually contained in every open neighbourhood of `L`
+(`IsCompact.union_iUnion_of_eventually_subset`), and compact sets containing a whole sequence
 that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`),
 cluster points over `b` of maps whose graph frequently meets a compact set along a filter
 `l ≤ 𝓝 b` (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values
@@ -41,7 +44,9 @@ for each point `x` of a compact set `K`, a single set `V ∈ l` moves every poin
 member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
-(`IsClosed.eventually_preimage_prodMk_subset`).
+(`IsClosed.eventually_preimage_prodMk_subset`). A compact set `K` inside an open set `O ⊆ P × X`,
+with `P` Hausdorff, has one open `V ⊆ X` lying between the fibres of `K` and of `O` over all
+parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`).
 Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
 `s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
@@ -127,6 +132,35 @@ theorem _root_.IsCompact.inter_of_forall_exists {U S : Set X} (hU : IsCompact U)
       (inter_subset_inter_left S (iUnion₂_subset fun x hx ↦ hWU x (htU hx)))
   rw [heq]
   exact htf.isCompact_biUnion fun x hx ↦ hWc x (htU hx)
+
+/-- If compact sets `K i` eventually lie in every open set containing a compact set `L`, along the
+cofinite filter, then `L ∪ ⋃ i, K i` is compact. -/
+theorem _root_.IsCompact.union_iUnion_of_eventually_subset {ι : Type*}
+    {L : Set X} {K : ι → Set X} (hL : IsCompact L) (hK : ∀ i, IsCompact (K i))
+    (h : ∀ U, IsOpen U → L ⊆ U → ∀ᶠ i in cofinite, K i ⊆ U) :
+    IsCompact (L ∪ ⋃ i, K i) := by
+  classical
+  refine isCompact_of_finite_subcover fun U hU hcover => ?_
+  obtain ⟨t, ht⟩ := hL.elim_finite_subcover U hU (subset_union_left.trans hcover)
+  let V : Set X := ⋃ j ∈ t, U j
+  have hV : IsOpen V := isOpen_biUnion fun j _ => hU j
+  let s : Set ι := {i | ¬K i ⊆ V}
+  have hs : s.Finite := eventually_cofinite.mp (h V hV ht)
+  choose t' ht' using fun i : ↥hs.toFinset =>
+    (hK i).elim_finite_subcover U hU
+      ((subset_iUnion K i).trans (subset_union_right.trans hcover))
+  refine ⟨t ∪ hs.toFinset.attach.biUnion t', fun x hx => ?_⟩
+  rcases hx with hx | hx
+  · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (ht hx)
+    exact mem_iUnion₂.mpr ⟨j, Finset.mem_union_left _ hj, hxj⟩
+  · obtain ⟨i, hxi⟩ := mem_iUnion.mp hx
+    by_cases hi : K i ⊆ V
+    · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (hi hxi)
+      exact mem_iUnion₂.mpr ⟨j, Finset.mem_union_left _ hj, hxj⟩
+    · have his : i ∈ hs.toFinset := hs.mem_toFinset.mpr hi
+      obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (ht' ⟨i, his⟩ hxi)
+      refine mem_iUnion₂.mpr ⟨j, Finset.mem_union_right _ ?_, hxj⟩
+      exact Finset.mem_biUnion.mpr ⟨⟨i, his⟩, Finset.mem_attach _ _, hj⟩
 
 /-- **A locally valid constant is uniform over a compact set.** Let `p a y` be a property of a
 constant `a` at a point `y`, preserved when `a` moves up for a directed relation `r`. If near each
@@ -642,6 +676,36 @@ theorem _root_.IsClosed.eventually_preimage_prodMk_subset {P : Type*} [Topologic
   filter_upwards [hKC, hev] with w hwK hwU x hx
   by_contra hxU
   exact hwU x ⟨hwK hx, hxU⟩ hx
+
+/-- **A tube between the fibres of a compact set and of an open set.** Let `K` be a compact subset
+of an open set `O ⊆ P × X`, with `P` Hausdorff. Then some open set `V ⊆ X` contains the fibre
+`{x | (w, x) ∈ K}` and lies in the fibre `{x | (w, x) ∈ O}` for every `w` near `w₀`. -/
+theorem _root_.IsCompact.exists_isOpen_eventually_preimage_prodMk_subset {P : Type*}
+    [TopologicalSpace P] [T2Space P] {O K : Set (P × X)} (hK : IsCompact K) (hO : IsOpen O)
+    (hKO : K ⊆ O) (w₀ : P) :
+    ∃ V, IsOpen V ∧ ∀ᶠ w in 𝓝 w₀, Prod.mk w ⁻¹' K ⊆ V ∧ V ⊆ Prod.mk w ⁻¹' O := by
+  -- A product neighbourhood `u × V ⊆ O` of the fibre of `K` over `w₀`.
+  have hK₀ : IsCompact (Prod.snd '' (K ∩ {p | p.1 = w₀})) :=
+    (hK.inter_right (isClosed_eq continuous_fst continuous_const)).image continuous_snd
+  obtain ⟨u, V, hu, hV, hw₀u, hK₀V, huV⟩ :=
+    generalized_tube_lemma (isCompact_singleton (x := w₀)) hK₀ hO (by
+      rintro ⟨w, x⟩ ⟨hw, p, ⟨hpK, hp₁⟩, rfl⟩
+      rw [mem_singleton_iff] at hw
+      simp only at hw ⊢
+      rw [hw, ← hp₁]
+      exact hKO hpK)
+  -- The parameters over which a point of `K` lies outside `V` form a closed set missing `w₀`.
+  have hB : IsClosed (Prod.fst '' (K ∩ {p | p.2 ∉ V})) :=
+    ((hK.inter_right (hV.isClosed_compl.preimage continuous_snd)).image continuous_fst).isClosed
+  have hw₀B : w₀ ∉ Prod.fst '' (K ∩ {p | p.2 ∉ V}) := by
+    rintro ⟨p, ⟨hpK, hpV⟩, rfl⟩
+    exact hpV (hK₀V ⟨p, ⟨hpK, rfl⟩, rfl⟩)
+  refine ⟨V, hV, ?_⟩
+  filter_upwards [hu.mem_nhds (hw₀u (mem_singleton w₀)), hB.isOpen_compl.mem_nhds hw₀B]
+    with w hwu hwB
+  refine ⟨fun x hx ↦ ?_, fun x hx ↦ huV ⟨hwu, hx⟩⟩
+  by_contra hxV
+  exact hwB ⟨(w, x), ⟨hx, hxV⟩, rfl⟩
 
 section TubeLemma
 

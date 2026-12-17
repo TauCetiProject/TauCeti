@@ -165,7 +165,8 @@ theorem longRankOneGL_diag2nUnit (u : Rˣ) :
         (weightTorusPoints R (Pi.mulSingle (i.castAdd 2) u) : GL (Fin 26) R) := by
   apply Units.ext
   rw [coe_longRankOneGL, Matrix.SpecialLinearGroup.diag2nUnit_coe,
-    coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+    coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext a b
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.diagonal_apply, Matrix.one_apply,
     Matrix.map_apply, smul_eq_mul, torusCharacter_mulSingle]

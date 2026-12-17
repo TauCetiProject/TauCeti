@@ -163,7 +163,7 @@ theorem contMDiffOn_coordChangeL {X Y : ι → Π x, E x} {U U' : Set B}
     (.of_injective_of_finiteDimensional_domain (hY.injective_trivOperator hy₀.2))
   have hcomp : ContMDiffAt IB 𝓘(𝕜, (ι → 𝕜') →L[𝕜'] ι → 𝕜') n
       (fun y ↦ (L y).comp (trivOperator 𝕜' F X y₀ y)) y₀ :=
-    ((ContinuousLinearMap.compL 𝕜' (ι → 𝕜') F (ι → 𝕜')).bilinearRestrictScalars 𝕜)
+    ((ContinuousLinearMap.compL 𝕜' (ι → 𝕜') F (ι → 𝕜')).bilinearRestrictScalars 𝕜 𝕜)
       |>.isBoundedBilinearMap.contDiff.comp_contMDiffAt (hL.prodMk_space hAX)
   refine hcomp.congr_of_eventuallyEq ?_
   filter_upwards [hLinv, (hU.inter hU').mem_nhds hy₀,

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Algebra.Algebra.Bilinear
 public import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 public import TauCeti.LinearAlgebra.End.Invariant
+import TauCeti.LinearAlgebra.Charpoly.Degree
 
 /-!
 # The characteristic polynomial on an invariant submodule and its quotient
@@ -78,27 +79,6 @@ public section
 open Module Module.Basis
 
 namespace LinearMap
-
-/-- The characteristic polynomial factors over two invariant complementary submodules. -/
-theorem charpoly_eq_mul_restrict_of_isCompl
-    {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
-    (f : End R V) {U W : Submodule R V}
-    [Module.Free R U] [Module.Finite R U] [Module.Free R W] [Module.Finite R W]
-    (hUW : IsCompl U W)
-    (hU : ∀ x ∈ U, f x ∈ U) (hW : ∀ x ∈ W, f x ∈ W) :
-    f.charpoly = (f.restrict hU).charpoly * (f.restrict hW).charpoly := by
-  let e := Submodule.prodEquivOfIsCompl U W hUW
-  have he : e.conj ((f.restrict hU).prodMap (f.restrict hW)) = f := by
-    ext x
-    obtain ⟨y, rfl⟩ := e.surjective x
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply]
-    simp only [e, Submodule.coe_prodEquivOfIsCompl', LinearMap.prodMap_apply,
-      LinearMap.coe_restrict_apply, map_add]
-  calc
-    f.charpoly = (e.conj ((f.restrict hU).prodMap (f.restrict hW))).charpoly :=
-      congrArg LinearMap.charpoly he.symm
-    _ = _ := by rw [LinearEquiv.charpoly_conj, charpoly_prodMap]
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
   [Module.Finite R V] (W : Submodule R V) [Module.Free R W] [Module.Finite R W]
@@ -344,3 +324,20 @@ theorem Module.End.charpoly_invtRestrict_mul_charpoly_invtQuot {k V : Type*} [Fi
     (g.invtRestrict hU).charpoly * (g.invtQuot hU).charpoly = g.charpoly := by
   rw [Module.End.invtRestrict_def, Module.End.invtQuot_def]
   exact (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U g _).symm
+
+/-- A finite-dimensional endomorphism over a field with irreducible characteristic polynomial
+has exactly two invariant subspaces, zero and the whole space. -/
+theorem Module.End.isSimpleOrder_invtSubmodule_of_irreducible_charpoly {k V : Type*}
+    [Field k] [AddCommGroup V] [Module k V] [Module.Finite k V] (f : Module.End k V)
+    (hf : Irreducible f.charpoly) : IsSimpleOrder f.invtSubmodule := by
+  rcases subsingleton_or_nontrivial V with h | h
+  · exact (hf.not_isUnit (f.charpoly_eq_one_of_subsingleton ▸ isUnit_one)).elim
+  have hne : (⊥ : f.invtSubmodule) ≠ ⊤ := by
+    intro h
+    rw [← Subtype.mk_bot (invtSubmodule.bot_mem f)] at h
+    exact bot_ne_top ((invtSubmodule.mk_eq_top_iff f (invtSubmodule.bot_mem f)).mp h)
+  refine { toNontrivial := ⟨_, _, hne⟩, eq_bot_or_eq_top := ?_ }
+  rintro ⟨W, hW⟩
+  rw [invtSubmodule.mk_eq_bot_iff, invtSubmodule.mk_eq_top_iff]
+  by_contra! hn
+  exact f.not_irreducible_charpoly_of_le_comap ((f.mem_invtSubmodule).mp hW) hn.1 hn.2 hf

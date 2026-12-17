@@ -11,7 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 # Images of homomorphisms from SL₂
 
 Over a field, the upper and lower transvections generate SL₂. Consequently their images
-under any group homomorphism generate its range. These carrier-independent facts support
+under any group homomorphism generate its range, and a monoid homomorphism from SL₂ is
+determined by its values on them. These carrier-independent facts support
 the rank-one subgroup constructions for the E₇ minuscule and F₄ short-root carriers.
 
 The argument generalizes the containment and image proofs in
@@ -55,5 +56,23 @@ theorem sl2_range_eq_closure (f : SL(2, K) →* G) :
       (fun t => Subgroup.subset_closure (Set.mem_union_right _ (Set.mem_range_self t)))
   · rw [Subgroup.closure_le]
     rintro _ (⟨t, rfl⟩ | ⟨t, rfl⟩) <;> exact ⟨_, rfl⟩
+
+/-- Two monoid homomorphisms from SL₂ over a field agree as soon as they agree on the upper and
+on the lower transvections. -/
+theorem sl2_ext {M : Type*} [Monoid M] {f g : SL(2, K) →* M}
+    (h01 : ∀ t, f (transvection (by decide : (0 : Fin 2) ≠ 1) t) =
+      g (transvection (by decide : (0 : Fin 2) ≠ 1) t))
+    (h10 : ∀ t, f (transvection (by decide : (1 : Fin 2) ≠ 0) t) =
+      g (transvection (by decide : (1 : Fin 2) ≠ 0) t)) :
+    f = g := by
+  ext x
+  induction x using Matrix.SL2.transvection_induction with
+  | htransvec a b hab t =>
+    fin_cases a <;> fin_cases b
+    · exact (hab rfl).elim
+    · exact h01 t
+    · exact h10 t
+    · exact (hab rfl).elim
+  | hmul x y hx hy => rw [map_mul, map_mul, hx, hy]
 
 end MonoidHom

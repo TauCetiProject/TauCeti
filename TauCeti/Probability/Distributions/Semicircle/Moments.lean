@@ -30,7 +30,8 @@ points.
 * `integral_sub_pow_two_mul_add_one_semicircleReal`,
   `centralMoment_id_two_mul_add_one_semicircleReal`: the odd moments about the centre vanish.
 * `integral_pow_two_mul_semicircleReal_zero`, `integral_pow_two_mul_add_one_semicircleReal_zero`:
-  the moments of a centred semicircle law.
+  the moments of a centred semicircle law; `integral_sq_semicircleReal_zero` is its second
+  moment.
 * the results in `ProbabilityTheory.HasLaw` transfer the even and odd raw and central moment
   formulas to random variables with semicircle laws.
 
@@ -141,6 +142,12 @@ standard law `semicircleReal 0 1` it is the Catalan number `catalan n`. -/
 theorem integral_pow_two_mul_semicircleReal_zero (v : ℝ≥0) (n : ℕ) :
     ∫ x, x ^ (2 * n) ∂semicircleReal 0 v = (v : ℝ) ^ n * catalan n := by
   simpa only [sub_zero] using integral_sub_pow_two_mul_semicircleReal 0 v n
+
+/-- The second moment of a centred semicircle law is its variance. -/
+@[simp]
+theorem integral_sq_semicircleReal_zero (v : ℝ≥0) :
+    ∫ x, x ^ 2 ∂semicircleReal 0 v = v := by
+  simpa using integral_pow_two_mul_semicircleReal_zero v 1
 
 /-- Every odd moment of a centred semicircle law vanishes. -/
 @[simp]

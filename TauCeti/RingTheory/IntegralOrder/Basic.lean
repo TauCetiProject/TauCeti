@@ -55,6 +55,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.isOrder_iff`: `Λ` is an order iff it is finite over `R` and spans `E`.
 * `TauCeti.IntegralOrder.isOrder_op_iff`: `Λᵒᵖ` is an order in `Eᵐᵒᵖ` iff `Λ` is an order in `E`.
 * `TauCeti.IntegralOrder.isOrder_map_iff`: an isomorphism of `F`-algebras carries orders to orders.
+* `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
+  intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
@@ -217,6 +219,15 @@ theorem isOrder_iff_isFullLattice {Λ : Subalgebra R E} :
     IsOrder F Λ ↔ (Subalgebra.toSubmodule Λ).IsFullLattice F :=
   ⟨fun h => { toIsLattice := IsLattice.of_fg F h.1, span_eq_top := h.2 },
     fun h => ⟨IsLattice.fg F _, h.span_eq_top⟩⟩
+
+/-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
+theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)
+    (hΓ : IsOrder F Γ) : IsOrder F (Λ ⊓ Γ) := by
+  have := IsDomain.of_faithfulSMul R F
+  have := isOrder_iff_isFullLattice.1 hΛ
+  have := isOrder_iff_isFullLattice.1 hΓ
+  rw [isOrder_iff_isFullLattice, Algebra.inf_toSubmodule]
+  infer_instance
 
 end Lattice
 

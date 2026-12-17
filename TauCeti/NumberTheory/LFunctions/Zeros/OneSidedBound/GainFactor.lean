@@ -85,6 +85,22 @@ theorem log_inverseGainFactor_sub_mem_Icc (S : Finset Nat.Primes) (gain loss : N
         (by linarith [Int.lt_floor_add_one (gain p - loss p)]) (hlog p)
       _ = _ := one_mul _
 
+/-- With nonnegative gain on the primes added to `S`, the log factor on `T` is bounded
+by minus the log-weighted gain on `S`, the loss budget `B` on `T`, and the rounding budget
+`R` on `T`. -/
+theorem log_inverseGainFactor_le_of_subset (T : Finset Nat.Primes) {S : Finset Nat.Primes}
+    (gain loss : Nat.Primes → ℝ) (hST : S ⊆ T)
+    (hgain : ∀ p ∈ T, p ∉ S → 0 ≤ gain p) {B R : ℝ}
+    (hB : ∑ p ∈ T, loss p * Real.log p.val ≤ B) (hR : ∑ p ∈ T, Real.log p.val ≤ R) :
+    Real.log (T.inverseGainFactor gain loss : ℝ) ≤
+      -(∑ p ∈ S, gain p * Real.log p.val) + B + R := by
+  have hsum : (∑ p ∈ S, gain p * Real.log p.val) ≤ ∑ p ∈ T, gain p * Real.log p.val :=
+    sum_le_sum_of_subset_of_nonneg hST fun p hp hpS ↦
+      mul_nonneg (hgain p hp hpS) (Real.log_natCast_nonneg _)
+  have hround := (T.log_inverseGainFactor_sub_mem_Icc gain loss).2
+  simp only [sub_mul, sum_sub_distrib] at hround
+  linarith only [hsum, hround, hB, hR]
+
 /-- If all primes in `S` are at most `X` and the exceptional level prime `N` has nonnegative gain,
 the logarithm of the factor is bounded above by the negative total gain over `S`, the loss
 budget, and a rounding budget of `θ(X) + log N`. This includes the case `N ∈ S`. -/
@@ -93,16 +109,10 @@ theorem log_inverseGainFactor_insert_le (S : Finset Nat.Primes) (N : Nat.Primes)
     (hN : 0 ≤ gain N) (hB : ∑ p ∈ insert N S, loss p * Real.log p.val ≤ B) :
     Real.log (inverseGainFactor (insert N S) gain loss : ℝ) ≤
       -(∑ p ∈ S, gain p * Real.log p.val) + B + Chebyshev.theta X + Real.log N.val := by
-  have hcost := S.sum_insert_prime_log_le_theta_add_log N hS
-  have hgain : (∑ p ∈ S, gain p * Real.log p.val) ≤
-      ∑ p ∈ insert N S, gain p * Real.log p.val := by
-    refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_insert N S) ?_
-    intro p hp hpS
-    have hpN := (Finset.mem_insert.mp hp).resolve_right hpS
-    subst p
-    exact mul_nonneg hN (Real.log_natCast_nonneg N.val)
-  have hround := (log_inverseGainFactor_sub_mem_Icc (insert N S) gain loss).2
-  simp only [sub_mul, Finset.sum_sub_distrib] at hround
-  linarith
+  rw [add_assoc (-(∑ p ∈ S, gain p * Real.log p.val) + B)]
+  refine (insert N S).log_inverseGainFactor_le_of_subset gain loss (subset_insert N S) ?_
+    hB (S.sum_insert_prime_log_le_theta_add_log N hS)
+  intro p hp hpS
+  rwa [(mem_insert.mp hp).resolve_right hpS]
 
 end Finset

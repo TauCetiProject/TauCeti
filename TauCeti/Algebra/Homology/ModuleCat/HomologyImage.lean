@@ -112,7 +112,7 @@ theorem moduleCatHomologyImage_le_iSup_Iio {α : Type*} [LinearOrder α]
     {F : α → Submodule R (K.X n)} (hF : Monotone F) {a : α} (h : F a ≤ ⨆ b : Set.Iio a, F b) :
     K.moduleCatHomologyImage n (F a) ≤ ⨆ b : Set.Iio a, K.moduleCatHomologyImage n (F b) :=
   (moduleCatHomologyImage_mono K n h).trans_eq
-    (moduleCatHomologyImage_iSup_of_directed _ (hF.comp (Subtype.mono_coe _)).directed_le)
+    (moduleCatHomologyImage_iSup_of_directed _ (hF.comp (Subtype.val_monotone _)).directed_le)
 
 /-- A chain map carrying `V` into `W` in degree `n` carries the classes represented in `V` to
 classes represented in `W`. -/

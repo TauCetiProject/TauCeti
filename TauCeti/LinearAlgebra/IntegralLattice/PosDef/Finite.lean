@@ -87,6 +87,11 @@ theorem IsPosDef.posDef_integralNorm (hL : L.IsPosDef) : L.integralNorm.PosDef :
   rw [← L.integralNorm_cast x] at h
   exact_mod_cast h
 
+/-- The integral form of a positive definite lattice is positive definite, as a quadratic map. -/
+theorem IsPosDef.posDef_toQuadraticMap_integralForm (hL : L.IsPosDef) :
+    L.integralForm.toQuadraticMap.PosDef := fun x hx ↦ by
+  simpa [integralNorm_apply] using hL.posDef_integralNorm x hx
+
 /-- **Bounded-norm sets of a positive definite lattice are finite.** Only finitely many vectors of
 a positive definite integral lattice have norm at most a given rational bound. -/
 theorem IsPosDef.finite_setOf_norm_le (hL : L.IsPosDef) (C : ℚ) :

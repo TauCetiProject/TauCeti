@@ -34,13 +34,15 @@ coordinate of positive norm has positive `Lᵖ` norm for every `p`
 `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
 (`PiLp.norm_toLp_mul_div_rpow`).
 
-For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
+For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
+(`PiLp.norm_ofLp_le`). In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
-(`PiLp.norm_le_sum_norm`). Together, a bound between sums of coordinate norms gives a bound between
-an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
+(`PiLp.norm_le_sum_norm`), which is in turn at most `card ι` times the `Lᵖ` norm
+(`PiLp.sum_norm_le_card_mul_norm`). Together, a bound between sums of coordinate norms gives a
+bound between an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
 The coordinate spaces may be different seminormed groups, or pseudometric spaces for the
 distance comparisons. A squared-norm bound of `(k + 1) * t²` for a vector of `L²`
 also bounds the number of coordinates with norm exceeding a nonnegative `t` by `k`
@@ -318,6 +320,13 @@ theorem norm_le_sum_norm [Fact (1 ≤ p)] (x : PiLp p E) : ‖x‖ ≤ ∑ i, �
     _ ≤ ∑ i, ‖single p i (x i)‖ := norm_sum_le _ _
     _ = ∑ i, ‖x i‖ := by simp only [norm_single]
 
+/-- For `p ≥ 1`, the sum of the coordinate norms of a vector is at most `card ι` times its `Lᵖ`
+norm, since each coordinate norm is at most the `Lᵖ` norm. -/
+theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
+    ∑ i, ‖x i‖ ≤ Fintype.card ι * ‖x‖ := by
+  refine (Finset.sum_le_card_nsmul _ _ ‖x‖ fun i _ ↦ norm_apply_le x i).trans_eq ?_
+  rw [nsmul_eq_mul, Finset.card_univ]
+
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
     ∑ i, ‖x i‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
@@ -515,6 +524,22 @@ theorem preimage_ofLp_ball_subset_ball [Nonempty ι] (x : PiLp 2 β) (r : ℝ) :
     (mul_lt_mul_of_pos_left hy (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)))
 
 end PseudoMetricSpace
+
+section SeminormedAddCommGroup
+
+variable {β : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)]
+
+/-- The sup norm of the coordinate vector is at most the `Lᵖ` norm, `p ≥ 1`. -/
+theorem norm_ofLp_le [Fact (1 ≤ p)] (x : PiLp p β) : ‖WithLp.ofLp x‖ ≤ ‖x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_ofLp_le x 0
+
+/-- The `L²` norm is at most the square root of the coordinate count times the sup norm of the
+coordinate vector. -/
+theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
+
+end SeminormedAddCommGroup
 
 section UniformSpace
 

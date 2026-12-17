@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
@@ -47,8 +48,15 @@ The intended `W` is a Tate curve `E_q`, which has split multiplicative reduction
 and of which every curve with the same nonintegral `j`-invariant is the twist by a unique character
 (`TauCeti.existsUnique_isQuadraticTwistBy_tateCurveAt`).
 
+Independently of the reduction type of `W`, no twist of a curve whose `j`-invariant is not
+integral has good reduction, since twisting preserves `j` and good reduction makes it integral.
+
 ## Main results
 
+* `WeierstrassCurve.not_hasGoodReduction_minimal_quadraticTwistOf`: if `j(W)` is not integral,
+  then no quadratic twist `W_{t,n}` of `W` has good reduction, whatever the parameters `t, n`;
+  over `ℚ`, `WeierstrassCurve.not_hasGoodReductionAt_quadraticTwistOf` gives the same at a prime
+  `p` where `j(W)` is not `p`-integral.
 * `WeierstrassCurve.IsQuadraticTwistBy.hasSplitMultiplicativeReduction_minimal_iff`: split
   multiplicative reduction exactly for the trivial character.
 * `WeierstrassCurve.IsQuadraticTwistBy.hasMultiplicativeReduction_minimal_iff`: multiplicative
@@ -60,6 +68,7 @@ and of which every curve with the same nonintegral `j`-invariant is the twist by
 
 * B. Mazur and K. Rubin, *Selmer companion curves*, Trans. Amer. Math. Soc. 367 (2015), §2,
   Definition 2.1 and Proposition 2.2.
+* J. H. Silverman, *The Arithmetic of Elliptic Curves*, GTM 106, 2nd ed., VII.5.5.
 * J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, GTM 151, V.5.
 -/
 
@@ -72,6 +81,21 @@ open ValuativeRel TauCeti IntermediateField
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
   {W E : WeierstrassCurve K} [W.IsElliptic] [E.IsElliptic] {η : Gal(AlgebraicClosure K/K) →ₜ* ℤˣ}
+
+/-- **No twist of a curve with nonintegral `j`-invariant has good reduction.** Over the fraction
+field of a discrete valuation ring `R`, if `j(W)` does not lie in `R`, then for all parameters
+`t, n` a minimal equation of the quadratic twist `W_{t,n}` does not have good reduction. A twist
+with `t² - 4n = 0` is singular, so it has no good reduction; otherwise it has `j`-invariant
+`j(W)`, which good reduction would make integral (Silverman, *AEC*, VII.5.5). -/
+theorem not_hasGoodReduction_minimal_quadraticTwistOf (hj : ¬ IsLocalization.IsInteger R W.j)
+    (t n : K) : ¬ ((W.quadraticTwistOf t n).minimal R).HasGoodReduction R := by
+  intro h
+  have := h.isElliptic
+  -- the twist is elliptic, being a change of variables of its elliptic minimal equation
+  obtain ⟨C, hC⟩ := (W.quadraticTwistOf t n).exists_smul_eq_minimal R
+  have hE : (W.quadraticTwistOf t n).IsElliptic :=
+    (isElliptic_smul_iff C _).mp (hC ▸ inferInstance)
+  exact hj (by simpa [j_quadraticTwistOf _ _ _ hE] using h.isInteger_j R)
 
 variable (R) in
 /-- **Split multiplicative reduction of a twist.** Over the fraction field of a Henselian discrete
@@ -226,5 +250,20 @@ theorem IsQuadraticTwistBy.hasAdditiveReduction_minimal_iff
   · exact ha
 
 end LocalField
+
+section Rat
+
+/-- **No twist of a rational curve whose `j`-invariant is not `p`-integral has good reduction at
+`p`.** If `j(W)` does not lie in `ℤ_[p]`, then for all rational parameters `t, n` the quadratic
+twist `W_{t,n}` does not have good reduction at `p`. -/
+theorem not_hasGoodReductionAt_quadraticTwistOf {W : WeierstrassCurve ℚ} [W.IsElliptic]
+    {p : Nat.Primes} (hj : ¬ IsLocalization.IsInteger ℤ_[p] (W.j : ℚ_[p])) (t n : ℚ) :
+    ¬ (W.quadraticTwistOf t n).HasGoodReductionAt p := by
+  rw [hasGoodReductionAt_iff, baseChange_quadraticTwistOf]
+  refine not_hasGoodReduction_minimal_quadraticTwistOf ?_ _ _
+  have hj' : (W.baseChange ℚ_[p]).j = (W.j : ℚ_[p]) := (map_j W _).trans (eq_ratCast _ _)
+  rwa [hj']
+
+end Rat
 
 end WeierstrassCurve

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Lie.Filtered.Algebra
+public import TauCeti.Algebra.Lie.Filtered.Module
 public import TauCeti.LinearAlgebra.End.Exp
 
 /-!
@@ -135,6 +136,33 @@ theorem truncatedExpLieAction_apply (k : ℕ) (x : d.truncatedLie ℒ k)
     F.truncatedExpLieAction d ℒ k x a =
       IsNilpotent.exp (F.truncatedLieAction d ℒ k x) a :=
   Module.End.expAlgEquiv_apply _ _ _ a
+
+section ModuleComparison
+
+variable [Algebra ℚ R]
+
+/-- The module quotient uses rational scalars induced by `R`, as in the module exponential. -/
+local instance moduleQuotientRatModule (k : ℕ) : Module ℚ (A ⧸ F.toSubmodule R (k + 1)) :=
+  Module.compHom _ (algebraMap ℚ R)
+
+/-- The quotient equivalence intertwines the algebra and module truncated exponentials. -/
+theorem truncatedExpLieAction_quotientEquiv (k : ℕ) (x : d.truncatedLie ℒ k)
+    (m : A ⧸ F.toSubmodule R (k + 1)) :
+    let e : (A ⧸ F.toSubmodule R (k + 1)) ≃ₗ[R] A ⧸ F.ideal (k + 1) :=
+      Submodule.Quotient.restrictScalarsEquiv R (F.ideal (k + 1))
+    F.truncatedExpLieAction d ℒ k x (e m) =
+      e (d.truncatedExpLieAction ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
+        (F.toSubmodule_zero R) k x m) := by
+  dsimp only
+  rw [truncatedExpLieAction_apply, ← LinearEquiv.coe_toLinearMap,
+    PositiveDegrees.truncatedExpLieAction_toLinearMap]
+  symm
+  exact Module.End.map_exp _
+    ⟨k + 1, d.truncatedLieAction_pow_eq_zero ℒ _ _ _ k x⟩
+    (F.isNilpotent_truncatedLieAction d ℒ k x) _
+    (F.truncatedLieAction_quotientEquiv d ℒ k x) m
+
+end ModuleComparison
 
 /-- On Lie representatives, the truncated exponential is the quotient exponential. -/
 @[simp]

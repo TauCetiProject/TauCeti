@@ -741,7 +741,7 @@ theorem wildRamificationExponent_tower :
       wildRamificationExponent K L + wildRamificationExponent L M := by
   simp only [wildRamificationExponent_def, ramificationIndex_tower (K := K) (L := L) M,
     Nat.factorization_mul (ramificationIndex_pos (K := K) (L := L)).ne'
-      (ramificationIndex_pos (K := L) (L := M)).ne', Finsupp.add_apply,
+      (ramificationIndex_pos (K := L) (L := M)).ne', add_apply,
     Algebra.ringChar_eq 𝓀[K] 𝓀[L]]
 
 /-- Tame ramification indices multiply in a tower. -/

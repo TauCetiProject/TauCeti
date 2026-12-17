@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Probability.Concentration.Poincare.Herbst
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.Analysis.Matrix.HoffmanWielandt
+import TauCeti.Probability.Concentration.Poincare.Tensorization
 import TauCeti.Probability.Concentration.SubgaussianTail
 
 /-!
@@ -23,7 +24,11 @@ sub-Gaussian fluctuations with variance proxy `2 C K² / n²`.
 
 The argument follows Anderson, Guionnet and Zeitouni, *An Introduction to Random Matrices*,
 §2.3, especially Lemma 2.3.1 and Theorem 2.3.5. The logarithmic Sobolev hypothesis is on the
-joint law, so the concentration transfer also applies to dependent coordinates.
+joint law, so the concentration transfer also applies to dependent coordinates. For independent
+coordinates, tensorization (`MeasureTheory.Measure.LogSobolevInequality.piLp`) reduces it to the
+coordinate laws: if each of them satisfies the inequality with constant `C`, so does the joint
+law. This applies, for instance, to Gaussian coordinates
+(`TauCeti.Probability.logSobolevInequality_stdGaussian`).
 -/
 
 public section
@@ -117,5 +122,56 @@ theorem measureReal_abs_integral_spectralMeasure_wignerMatrix_sub_ge_le [NeZero 
   push_cast
   simp only [← mul_div_assoc, div_div_eq_mul_div]
   ring
+
+/-- If every upper-triangular coordinate law and every diagonal coordinate law satisfies the
+logarithmic Sobolev inequality with constant `C`, so does the product of these laws on the
+unscaled Hilbert space of Wigner coordinates. -/
+theorem logSobolevInequality_map_pi_wignerCoordinateMeasures
+    {μo : FinStrictUpper n → Measure ℂ} {μd : Fin n → Measure ℝ}
+    [∀ u, IsProbabilityMeasure (μo u)] [∀ i, IsProbabilityMeasure (μd i)]
+    (ho : ∀ u, (μo u).LogSobolevInequality C) (hd : ∀ i, (μd i).LogSobolevInequality C) :
+    ((Measure.pi (wignerCoordinateMeasures μo μd)).map
+      (WithLp.toLp 2)).LogSobolevInequality C := by
+  have : ∀ k, IsProbabilityMeasure (wignerCoordinateMeasures μo μd k) := by
+    rintro (u | i)
+    · rw [wignerCoordinateMeasures_inl]
+      infer_instance
+    · rw [wignerCoordinateMeasures_inr]
+      infer_instance
+  refine Measure.LogSobolevInequality.piLp _ C ?_
+  rintro (u | i)
+  · simpa only [wignerCoordinateMeasures_inl] using ho u
+  · simpa only [wignerCoordinateMeasures_inr] using hd i
+
+omit [IsProbabilityMeasure P] in
+/-- **Concentration of Wigner spectral statistics for independent coordinates.** If the
+coordinates of a Wigner matrix are independent and every coordinate law satisfies the
+logarithmic Sobolev inequality with constant `C`, a `K`-Lipschitz spectral statistic has a
+two-sided Gaussian tail at speed `n²`. The diagonal and upper-triangular laws may differ. -/
+theorem measureReal_abs_integral_spectralMeasure_wignerMatrix_sub_ge_le_of_iIndepFun [NeZero n]
+    {μo : FinStrictUpper n → Measure ℂ} {μd : Fin n → Measure ℝ}
+    (hξ : ∀ u, HasLaw (fun ω ↦ ξ u.toStrictUpper ω) (μo u) P)
+    (hη : ∀ i, HasLaw (fun ω ↦ η i.val ω) (μd i) P)
+    (hind : iIndepFun (fun k ω ↦ wignerCoordinates ξ η n ω k) P)
+    (ho : ∀ u, (μo u).LogSobolevInequality C) (hd : ∀ i, (μd i).LogSobolevInequality C)
+    (hf : LipschitzWith K f) {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω |
+      t ≤ |(∫ z, f z ∂((wignerMatrix ξ η n ω).spectralMeasure
+        (wignerMatrix_isHermitian ξ η ω n) : Measure ℝ)) -
+        ∫ ω', ∫ z, f z ∂((wignerMatrix ξ η n ω').spectralMeasure
+          (wignerMatrix_isHermitian ξ η ω' n) : Measure ℝ) ∂P|} ≤
+      2 * Real.exp (-((n : ℝ) ^ 2 * t ^ 2) / (4 * C * K ^ 2)) := by
+  have := hind.isProbabilityMeasure
+  have : ∀ u, IsProbabilityMeasure (μo u) := fun u ↦
+    (hξ u).isProbabilityMeasure_iff.mp (inferInstance : IsProbabilityMeasure P)
+  have : ∀ i, IsProbabilityMeasure (μd i) := fun i ↦
+    (hη i).isProbabilityMeasure_iff.mp (inferInstance : IsProbabilityMeasure P)
+  have hcoords : HasLaw (fun ω ↦ WithLp.toLp 2 (wignerCoordinates ξ η n ω))
+      ((Measure.pi (wignerCoordinateMeasures μo μd)).map (WithLp.toLp 2)) P :=
+    (hasLaw_map (P := Measure.pi (wignerCoordinateMeasures μo μd))
+      (WithLp.measurable_toLp 2 _).aemeasurable).fun_comp
+      (hasLaw_wignerCoordinates_of_iIndepFun ξ η n μo μd hξ hη hind)
+  exact measureReal_abs_integral_spectralMeasure_wignerMatrix_sub_ge_le
+    (logSobolevInequality_map_pi_wignerCoordinateMeasures ho hd) hcoords hf ht
 
 end TauCeti

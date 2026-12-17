@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
+public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Choose.Vandermonde
 import TauCeti.Algebra.Order.Antidiag.Pi
 
@@ -27,15 +28,23 @@ marginals.  Grouping the categories along a map `f` and prescribing the number o
 from each group gives a product of Vandermonde counts, one for each group; this is the
 aggregation property of the multivariate hypergeometric distribution.
 
+Ordering the `n` chosen objects multiplies both sides by `n!`: the multinomial coefficients times
+the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
+`(∑ i ∈ s, K i).descFactorial n`.
+
 ## Main results
 
 * `Finset.sum_piAntidiag_prod_choose`: the multivariate Vandermonde identity, generalizing
   Mathlib's `Nat.add_choose_eq`.
+* `Finset.sum_piAntidiag_multinomial_mul_prod_descFactorial`: its falling-factorial form,
+  `∑ k ∈ s.piAntidiag n, multinomial s k * ∏ i ∈ s, (K i)_(k i) = (∑ i ∈ s, K i)_n`.
 * `Finset.sum_filter_piAntidiag_prod_choose`: the same count with one coordinate prescribed.
 * `Finset.sum_filter_piAntidiag_prod_choose_fiberwise`: the same count with the totals over the
   fibres of a map prescribed.
 * `Finset.sum_filter_antidiagonal_choose`: Vandermonde's identity summed over pairs in
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`.
+* `Nat.sum_range_neg_one_pow_mul_choose_mul_choose`: the alternating convolution
+  `∑_j (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for `n ≤ k + m`, in any ring.
 -/
 
 public section
@@ -62,6 +71,17 @@ theorem sum_piAntidiag_prod_choose (s : Finset ι) (K : ι → ℕ) (n : ℕ) :
     · refine prod_congr rfl fun i hi ↦ ?_
       have hia : i ≠ a := ne_of_mem_of_not_mem hi has
       simp [hia]
+
+/-- **Vandermonde's identity** for falling factorials: the ways of choosing an ordered list of
+`n` objects from groups of sizes `K i`, `i ∈ s`, sorted by how many come from each group. This is
+`n!` times `Finset.sum_piAntidiag_prod_choose`. -/
+theorem sum_piAntidiag_multinomial_mul_prod_descFactorial (s : Finset ι) (K : ι → ℕ) (n : ℕ) :
+    ∑ k ∈ s.piAntidiag n, Nat.multinomial s k * ∏ i ∈ s, (K i).descFactorial (k i) =
+      (∑ i ∈ s, K i).descFactorial n := by
+  rw [Nat.descFactorial_eq_factorial_mul_choose, ← sum_piAntidiag_prod_choose, mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  simp_rw [Nat.descFactorial_eq_factorial_mul_choose, prod_mul_distrib, ← mul_assoc,
+    mul_comm (Nat.multinomial s k), Nat.multinomial_spec, (mem_piAntidiag.1 hk).1]
 
 /-- The ways of choosing `n` objects from groups of sizes `K j`, `j ∈ s`, with exactly `m`
 objects from the group `i ∈ s`: there are `choose (K i) m` choices in that group, times the
@@ -171,3 +191,37 @@ theorem sum_filter_antidiagonal_choose (m n a b : ℕ) (hab : a + b = m + n) :
     exact ⟨⟨hp, by omega⟩, by omega, by omega⟩
 
 end Finset
+
+namespace Nat
+
+open Polynomial in
+/-- The alternating convolution `∑_{j ≤ n} (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for
+`n ≤ k + m`, in any ring. -/
+theorem sum_range_neg_one_pow_mul_choose_mul_choose {R : Type*} [Ring R] {k m n : ℕ}
+    (hn : n ≤ k + m) :
+    ∑ j ∈ Finset.range (n + 1), ((-1) ^ j * n.choose j * (k + m - j).choose k : R) =
+      (k + m - n).choose m := by
+  have hpoly : ∑ j ∈ Finset.range (n + 1),
+      C ((-1) ^ j * n.choose j : ℤ) * (X + 1) ^ (k + m - j) = X ^ n * (X + 1) ^ (k + m - n) := by
+    have h := add_pow (-1 : ℤ[X]) (X + 1) n
+    have hX : (-1 : ℤ[X]) + (X + 1) = X := by ring
+    rw [hX] at h
+    rw [h, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    have hkm : k + m - j = (k + m - n) + (n - j) := by omega
+    rw [hkm, pow_add]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
+    ring
+  -- compare the coefficients of `Xᵏ` over `ℤ`, then cast to `R`
+  have hc := congrArg (fun f : ℤ[X] ↦ f.coeff k) hpoly
+  simp only [finsetSum_coeff, coeff_C_mul, coeff_X_add_one_pow, coeff_X_pow_mul'] at hc
+  have hZ : ∑ j ∈ Finset.range (n + 1), ((-1) ^ j * n.choose j * (k + m - j).choose k : ℤ) =
+      (k + m - n).choose m := by
+    rw [hc]
+    split_ifs with hnk
+    · rw [Nat.choose_symm_of_eq_add (by omega : k + m - n = (k - n) + m)]
+    · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - n < m), Nat.cast_zero]
+  exact_mod_cast congrArg (Int.cast : ℤ → R) hZ
+
+end Nat

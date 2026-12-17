@@ -44,7 +44,7 @@ in `N`.
 ## References
 
 * J. Zuiddam, *Algebraic complexity, asymptotic spectra and entanglement polytopes*, PhD thesis,
-  University of Amsterdam, 2018, Definition 2.1, Lemma 2.3 and Lemma 2.4 (iii).
+  University of Amsterdam, 2018, Definition 2.1, Lemmas 2.3, 2.4 (iii) and 2.6–2.7.
 * A. Wigderson and J. Zuiddam, *Asymptotic spectra: theory, applications and extensions*, 2022,
   Definition 3.1, Lemma 3.3 and Lemma 3.5.
 -/
@@ -266,5 +266,10 @@ theorem asympLE_asympLE (hP : IsStrassenPreorder le) : asympLE (asympLE le) = as
     calc hP.toClasses a ^ (N * M) = (hP.toClasses a ^ N) ^ M := pow_mul _ _ _
       _ ≤ 2 ^ g M * (2 ^ f N * hP.toClasses b ^ N) ^ M := h
       _ = 2 ^ (g M + f N * M) * hP.toClasses b ^ (N * M) := by ring
+
+/-- A maximal Strassen preorder equals its asymptotic preorder. -/
+theorem IsStrassenPreorder.asympLE_eq_of_maximal (hm : Maximal IsStrassenPreorder le) :
+    asympLE le = le :=
+  hm.eq_of_ge (isStrassenPreorder_asympLE hm.1) (fun _ _ => asympLE_of_le hm.1)
 
 end TauCeti

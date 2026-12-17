@@ -210,7 +210,7 @@ theorem congr_trans {τ : K' ≃+* K''} (hτ : ∀ y, u (τ y) = w y) :
       congr (σ.trans τ) (fun x ↦ by rw [RingEquiv.trans_apply, hτ, hσ]) := by
   refine RingEquiv.toRingHom_injective <| eq_congr_of_continuous _
     ((continuous_congr hτ).comp (continuous_congr hσ)) fun x ↦ ?_
-  rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.trans_apply]
+  rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply]
   rw [congr_coe, congr_coe, RingEquiv.trans_apply]
 
 /-- The inverse of `Valuation.Completion.congr` is `Valuation.Completion.congr` of the inverse. -/
@@ -219,7 +219,7 @@ theorem congr_symm :
     (congr σ hσ).symm = congr σ.symm (Valuation.apply_symm_eq_of_apply_eq hσ) := by
   refine RingEquiv.toRingHom_injective <| eq_congr_of_continuous _
     (UniformSpace.Completion.continuous_mapRingEquiv_symm _ _ _) fun y ↦ ?_
-  rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq, congr_coe,
+  rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_eq, congr_coe,
     RingEquiv.apply_symm_apply]
 
 section ValuativeRel

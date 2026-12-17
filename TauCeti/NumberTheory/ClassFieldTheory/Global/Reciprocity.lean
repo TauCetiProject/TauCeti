@@ -436,7 +436,8 @@ theorem ideleClassArtinMap_adjoin_simple_eq_one_iff {α : L}
     (c : IdeleClassGroup (𝓞 K) K) :
     ideleClassArtinMap K K⟮α⟯ c = 1 ↔ ideleClassArtinMap K L c α = α := by
   rw [← algEquivRestrictNormalHom_ideleClassArtinMap (L := L),
-    AlgEquiv.restrictNormalHom_adjoin_simple_eq_one_iff]
+    AlgEquiv.restrictNormalHom_adjoin_eq_one_iff]
+  simp only [Set.mem_singleton_iff, forall_eq]
 
 end Abelian
 

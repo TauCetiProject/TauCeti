@@ -43,9 +43,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   intertwining the fields.
 * `unstableSet_mpullback`, `stableSet_mpullback`: the unstable and stable manifolds of the pullback
   `σ^* X'` are the preimages under `σ` of those of `X'`.
-* `isMorseSmalePair_mpullback_iff`: the pair `(X₀, Φ^* X₁)` is Morse–Smale exactly when the
-  unstable manifolds of `X₀` meet the preimages under `Φ` of the stable manifolds of `X₁`
-  transversally.
+* `isMorseSmalePair_mpullback_iff`: for a diffeomorphism `Φ : M → M'`, the pair `(X₀, Φ^* X₁')`
+  is Morse–Smale exactly when the unstable manifolds of `X₀` meet the preimages under `Φ` of the
+  stable manifolds of `X₁'` transversally.
 -/
 
 public section
@@ -116,17 +116,18 @@ theorem IsMorseSmale.pullback {f : M → ℝ} {f' : M' → ℝ} {X : (x : M) →
   (isMorseSmalePair_self_iff hX).1 <|
     ((isMorseSmalePair_self_iff hX').2 h).pullback hσX hσX
 
-/-- **The Morse–Smale condition for a pair pulled back at one end.** For a diffeomorphism `Φ` of
-`M`, the pair `(X₀, Φ^* X₁)` is Morse–Smale exactly when, for all points `a` and `b`, the unstable
-manifold `W^u_{X₀}(a)` meets the preimage `Φ⁻¹ (W^s_{X₁}(b))` transversally: the stable manifolds of
-`Φ^* X₁` are these preimages. -/
+/-- **The Morse–Smale condition for a pair pulled back at one end.** For a diffeomorphism
+`Φ : M → M'` and a pseudo-gradient `X₁'` on `M'`, the pair `(X₀, Φ^* X₁')` is Morse–Smale exactly
+when, for all points `a` of `M` and `b` of `M'`, the unstable manifold `W^u_{X₀}(a)` meets the
+preimage `Φ⁻¹ (W^s_{X₁'}(b))` transversally: the stable manifolds of `Φ^* X₁'` are these
+preimages. -/
 theorem isMorseSmalePair_mpullback_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) :
-    IsMorseSmalePair hX₀ (hX₁.mpullback Φ) ↔ ∀ ⦃a b y : M⦄,
-      y ∈ hX₀.flow.unstableSet a ∩ Φ ⁻¹' hX₁.flow.stableSet b →
+    (hX₁' : IsAdaptedPseudoGradient f₁' X₁') (Φ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M') :
+    IsMorseSmalePair hX₀ (hX₁'.mpullback Φ) ↔ ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃y : M⦄,
+      y ∈ hX₀.flow.unstableSet a ∩ Φ ⁻¹' hX₁'.flow.stableSet b →
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ ⁻¹' hX₁.flow.stableSet b) y) = ⊤ := by
-  simp_rw [isMorseSmalePair_iff, stableSet_mpullback hX₁ Φ]
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ ⁻¹' hX₁'.flow.stableSet b) y) = ⊤ := by
+  simp_rw [isMorseSmalePair_iff, stableSet_mpullback hX₁' Φ]
   refine ⟨fun h a b y hy ↦ ?_, fun h a b y hy ↦ h hy⟩
   have h' := @h a (Φ.symm b) y
   rw [Φ.apply_symm_apply] at h'

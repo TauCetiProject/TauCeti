@@ -51,16 +51,13 @@ theorem truncationIdeal_antitone : Antitone (truncationIdeal A B C) := by
 theorem truncationIdeal_le_pow (n : ℕ) :
     truncationIdeal A B C n ≤ tensorIdeal A B C ^ (n + 1) := by
   simp only [truncationIdeal, Ideal.map_pow, tensorIdeal_def]
-  exact sup_le (pow_le_pow_left' le_sup_left _) (pow_le_pow_left' le_sup_right _)
+  exact sup_le (pow_le_pow_left le_sup_left _) (pow_le_pow_left le_sup_right _)
 
 /-- A sufficiently deep power of the tensor ideal lies in the separate-power ideal. -/
 theorem pow_le_truncationIdeal (n : ℕ) :
     tensorIdeal A B C ^ ((n + 1) + (n + 1)) ≤ truncationIdeal A B C n := by
-  simpa only [truncationIdeal, tensorIdeal_def, Ideal.map_pow] using
-    (Ideal.sup_pow_add_le_pow_sup_pow (I := (IsAdicRing.ideal B).map
-      (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C))
-      (J := (IsAdicRing.ideal C).map
-        (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C)) (n := n + 1) (m := n + 1))
+  rw [tensorIdeal_def, truncationIdeal, Ideal.map_pow, Ideal.map_pow]
+  exact Ideal.sup_pow_add_le_pow_sup_pow
 
 /-- The inverse system of tensor products of the two infinitesimal reductions. -/
 noncomputable abbrev thickeningDiagram : ℕᵒᵖ ⥤ CommRingCat.{u} where

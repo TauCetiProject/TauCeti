@@ -75,7 +75,7 @@ private theorem gcd_ord_coverFunction_neg_zsmul (hS : n • R ≠ -(n • R)) (h
 
 /-- The exponent of a root of the cover function is nonzero: for `m = 0` the cover function would
 be `1`, which has no zero at `n • R`. -/
-private theorem ne_zero_of_pow_eq_coverFunction
+theorem ne_zero_of_pow_eq_coverFunction
     (hy : y ^ m = algebraMap W.FunctionField L (W.coverFunction n R))
     (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R) : m ≠ 0 := by
   rintro rfl

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.Algebra.Polynomial.Div
 
 /-!
 # The truncated polynomial algebra `R[X]/(Xⁿ)`
@@ -34,6 +35,9 @@ material, as `AdjoinRoot.eq_mulRight_of_root_mul` in `TauCeti.RingTheory.AdjoinR
 * `AdjoinRoot.root_X`: the root in the quotient by `X` is zero.
 * `AdjoinRoot.mk_X_pow_eq_mk_iff`: two polynomials have the same class in `R[X]/(Xⁿ)` if and only
   if their coefficients agree in all degrees strictly below `n`.
+* `AdjoinRoot.coeff_modByMonicHom_mk_X_pow`: the canonical representative
+  `AdjoinRoot.modByMonicHom` of the class of `p` in `R[X]/(Xⁿ)` has the coefficients of `p` in
+  degrees below `n`, and no others.
 * `TauCeti.isNilpotent_root_X_pow`: the class of `X` is nilpotent in `R[X]/(Xⁿ)`.
 * `TauCeti.isLocalRing_adjoinRoot_X_sub_C_pow`: over a local ring `R`, the thickening
   `R[X]/((X-c)ⁿ)` is local for `n ≠ 0`.
@@ -84,6 +88,15 @@ theorem mk_X_pow_eq_mk_iff {R : Type*} [CommRing R] {n : ℕ} {p q : R[X]} :
     mk (X ^ n) p = mk (X ^ n) q ↔ ∀ d < n, p.coeff d = q.coeff d := by
   rw [mk_eq_mk, X_pow_dvd_iff]
   simp [sub_eq_zero]
+
+/-- The canonical representative `AdjoinRoot.modByMonicHom` of the class of `p` in `R[X]/(Xⁿ)` has
+the coefficients of `p` in degrees strictly below `n`, and no others. -/
+theorem coeff_modByMonicHom_mk_X_pow {R : Type*} [CommRing R] {n : ℕ} (p : R[X]) (k : ℕ) :
+    (modByMonicHom (monic_X_pow n) (mk (X ^ n) p)).coeff k = if k < n then p.coeff k else 0 := by
+  rw [modByMonicHom_mk]
+  split_ifs with hk
+  · exact coeff_modByMonic_X_pow p hk
+  · exact coeff_modByMonic_X_pow_of_le p (not_lt.1 hk)
 
 end AdjoinRoot
 

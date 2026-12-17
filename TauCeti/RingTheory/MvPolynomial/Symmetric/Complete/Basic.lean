@@ -46,6 +46,8 @@ polynomial.
   unordered `d`-tuples of indices.
 * `TauCeti.eval_hsymm_fin_two` reads that off in two variables: `h_d(x, y) = ∑_{i ≤ d} xⁱ y^{d-i}`.
 * `TauCeti.hsymm_eq_sum_piAntidiag` writes `h_d` as the sum of the monomials of degree `d`.
+* `TauCeti.hsymm_eq_sum_monotone` writes `h_d`, over a linearly ordered alphabet, as the sum of
+  the monomials of the weakly increasing words of length `d`.
 * `TauCeti.mk_hsymm_eq_prod_mk_pow`: the generating function of the `h_d`, and
   `TauCeti.mk_aeval_hsymm_eq_prod_mk_pow`, the same evaluated at an arbitrary family.
 * `TauCeti.aeval_hsymm_prod_eq_sum_finsuppAntidiag`: `hₙ(fᵢ gⱼ) = ∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`.
@@ -95,6 +97,18 @@ theorem hsymm_eq_sum_piAntidiag {σ : Type*} [Fintype σ] [DecidableEq σ] (R : 
   rw [Finset.prod_multiset_map_count]
   refine Finset.prod_subset (Finset.subset_univ _) fun i _ hi => ?_
   rw [Multiset.count_eq_zero_of_notMem (by simpa using hi), pow_zero]
+
+/-- **`h_d` as a sum over weakly increasing words**: over a linearly ordered alphabet, `h_d` is the
+sum of the monomials `x_(f 0) ⋯ x_(f (d-1))` over the weakly increasing words `f : Fin d → σ`,
+which list the unordered `d`-tuples of variables in sorted order (`Sym.monotoneEquiv`). -/
+theorem hsymm_eq_sum_monotone (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Type*)
+    [CommSemiring R] (d : ℕ) [DecidablePred (Monotone : (Fin d → σ) → Prop)] :
+    MvPolynomial.hsymm σ R d = ∑ f : Fin d → σ with Monotone f, ∏ i, MvPolynomial.X (f i) := by
+  rw [MvPolynomial.hsymm, Finset.sum_subtype _ (p := Monotone) (F := inferInstance)
+      fun f => by rw [Finset.mem_filter, and_iff_right (Finset.mem_univ f)],
+    ← (Sym.monotoneEquiv σ d).sum_comp]
+  simp only [Sym.monotoneEquiv_apply, Sym.val_eq_coe, Sym.coe_ofFn, Multiset.map_coe,
+    Multiset.prod_coe, List.map_ofFn, List.prod_ofFn, Function.comp_apply]
 
 /-- **The generating function of the complete homogeneous symmetric polynomials**:
 `∑ₙ hₙ tⁿ = ∏ᵢ ∑ₙ xᵢⁿ tⁿ`, as power series over `MvPolynomial σ R`.  Each factor is the geometric

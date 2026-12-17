@@ -132,7 +132,7 @@ theorem mulArchimedean_valueGroup₀_of_integers {K : Type*} [Field K] [Algebra 
   have hα_le : w α ≤ (w (algebraMap O K ϖ))⁻¹ ^ m := by
     rw [hα_eq, map_mul, map_pow, map_inv₀]
     exact mul_le_of_le_one_left' (hw_int a)
-  exact ⟨N * m, by simpa only [pow_mul] using hα_le.trans (pow_le_pow_left' hϖ_le m)⟩
+  exact ⟨N * m, by simpa only [pow_mul] using hα_le.trans (pow_le_pow_left hϖ_le m)⟩
 
 /-! ### The canonical valuation and its topology -/
 

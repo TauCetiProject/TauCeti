@@ -328,8 +328,8 @@ theorem strictMono_heightIdeal_hazewinkelIntegralFormalGroup_X {R : Type*} [Comm
       ← map_natCast (MvPolynomial.C (σ := ℕ+)), ← Set.image_singleton, ← Ideal.map_span,
       ← MvPolynomial.comap_map_quotient_mk_span_X_image, Ideal.mem_comap, MvPolynomial.map_X] at hin
     classical
-    rw [MvPolynomial.span_X_image_eq_ker_aeval_ite_mem, RingHom.mem_ker, MvPolynomial.aeval_X]
-      at hin
+    rw [MvPolynomial.span_X_image_eq_ker_aeval_ite_mem, RingHom.mem_ker, RingHom.coe_coe,
+      MvPolynomial.aeval_X] at hin
     simp [hm'] at hin
 
 /-- For every commutative ring `R` and `n : ℕ+`, the generator `X n` is regular on the quotient

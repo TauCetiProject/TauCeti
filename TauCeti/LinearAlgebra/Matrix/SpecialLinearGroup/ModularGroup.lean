@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # The modular-group generators in special linear groups
@@ -29,9 +31,11 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   antidiagonal elements of `SL₂(R)` form the right coset `T S` of the diagonal torus.
 * `TauCeti.Matrix.SpecialLinearGroup.closure_S_T_mul_S`: `S` and `T S` generate `SL₂(ℤ)`; this
   follows from Mathlib's `Matrix.SpecialLinearGroup.SL2Z_generators` for `S` and `T`, since
-  `T = (T S) S⁻¹`.
+  `T = (T S) S⁻¹`. In particular `SL₂(ℤ)` is finitely generated (`Group.FG`).
 * `TauCeti.Matrix.SpecialLinearGroup.apply_smul_eq_of_S_smul_of_T_smul`: a function on an
   `SL₂(ℤ)`-set that is invariant under `S` and `T` is invariant under all of `SL₂(ℤ)`.
+* `MonoidHom.range_le_iff_S_T`: a homomorphism out of `SL₂(ℤ)` takes values in a subgroup `K`
+  exactly when it sends `S` and `T` into `K`.
 * `TauCeti.Matrix.SpecialLinearGroup.eq_of_le_of_perm_S_T`: a subgroup `H ≤ K ≤ SL₂(ℤ)` equals `K`
   when a family `R i` (with `R 0 = 1` and meeting `K` only at `0`) has its left cosets `R i · H`
   permuted under left multiplication by `S` and `T`.
@@ -46,8 +50,9 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   terms of those of `γ`.
 * `Matrix.SpecialLinearGroup.coe_mul_T_zpow`, `Matrix.SpecialLinearGroup.coe_mul_S`: explicit
   `2 × 2` matrices of `γ * T ^ n` and `γ * S` for `γ ∈ SL₂(ℤ)`.
-* `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`: over any commutative ring, conjugation by `S`
-  is inverse transpose, `S⁻¹ γ S = (γ⁻¹)ᵀ`.
+* `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`, `Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv`:
+  over any commutative ring, conjugation by `S` is inverse transpose,
+  `S⁻¹ γ S = (γ⁻¹)ᵀ = S γ S⁻¹`.
 -/
 
 public section
@@ -87,6 +92,21 @@ theorem coe_S_inv_mul_mul_S {R : Type*} [CommRing R] (γ : SL(2, R)) :
   fin_cases i <;> fin_cases j <;>
     simp [SL2_inv_expl, _root_.ModularGroup.coe_S, Matrix.mul_apply, Matrix.vecMul, dotProduct,
       Fin.sum_univ_two]
+
+/-- **Conjugation by the inverse of the modular inversion is inverse transpose too.** Every
+`γ ∈ SL₂(R)` satisfies `S γ S⁻¹ = (γ⁻¹)ᵀ`, as well as `S⁻¹ γ S = (γ⁻¹)ᵀ`
+(`coe_S_inv_mul_mul_S`): inverse transpose is an involution. -/
+theorem coe_S_mul_mul_S_inv {R : Type*} [CommRing R] (γ : SL(2, R)) :
+    ((((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R)) * γ *
+        ((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
+      ((γ⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)ᵀ := by
+  -- Apply `coe_S_inv_mul_mul_S` to the inverse of `S γ S⁻¹`, whose conjugate by `S⁻¹` is `γ⁻¹`.
+  have h := coe_S_inv_mul_mul_S
+    (((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R)) * γ *
+      ((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹)⁻¹
+  rw [inv_inv, conj_inv, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
+    inv_mul_cancel_right] at h
+  rw [h, Matrix.transpose_transpose]
 
 end Matrix.SpecialLinearGroup
 
@@ -148,6 +168,11 @@ theorem closure_S_T_mul_S : Subgroup.closure {S, T * S} = (⊤ : Subgroup SL(2, 
   exact Set.pair_subset hS (by simpa using mul_mem hU (inv_mem hS))
 
 open ModularGroup in
+/-- `SL₂(ℤ)` is finitely generated, by `S` and `T`. -/
+instance : Group.FG SL(2, ℤ) :=
+  Group.fg_iff.2 ⟨{S, T}, SpecialLinearGroup.SL2Z_generators, by simp⟩
+
+open ModularGroup in
 /-- A function on an `SL₂(ℤ)`-set that is invariant under the generators `S` and `T` is invariant
 under all of `SL₂(ℤ)`. -/
 theorem apply_smul_eq_of_S_smul_of_T_smul {X α : Type*} [MulAction SL(2, ℤ) X] {f : X → α}
@@ -162,6 +187,15 @@ theorem apply_smul_eq_of_S_smul_of_T_smul {X α : Type*} [MulAction SL(2, ℤ) X
     · exact hT x
   | mul g h _ _ hg hh => rw [mul_smul, hg, hh]
   | inv g _ hg => rw [← hg, smul_inv_smul]
+
+open ModularGroup in
+/-- **The subgroup test on `S` and `T`.** A homomorphism out of `SL₂(ℤ)` takes values in a
+subgroup `K` exactly when it sends `S` and `T` into `K`. With `K = Matrix.unitaryGroupOf Q`, a
+matrix representation preserves the form of the Gram matrix `Q` exactly when `ρ S` and `ρ T` do. -/
+theorem _root_.MonoidHom.range_le_iff_S_T {G : Type*} [Group G] (ρ : SL(2, ℤ) →* G)
+    (K : Subgroup G) : ρ.range ≤ K ↔ ρ S ∈ K ∧ ρ T ∈ K := by
+  rw [MonoidHom.range_le_iff_of_closure_eq_top SpecialLinearGroup.SL2Z_generators]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
 
 open ModularGroup in
 /-- If `H ≤ K ≤ SL(2, ℤ)` and `R : Fin n → SL(2, ℤ)` with `R 0 = 1` meets `K` only at `0` while

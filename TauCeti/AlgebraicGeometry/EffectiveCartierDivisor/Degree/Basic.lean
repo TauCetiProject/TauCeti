@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 
 /-!
@@ -77,6 +77,25 @@ lemma mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff
     D ∈ (relativeEffectiveCartierDegreeSubfunctor f d).obj T ↔
       (D.val.subschemeι ≫ pullback.fst T.unop.hom f).finrank = fun _ ↦ d :=
   Iff.rfl
+
+/-- A relative effective Cartier divisor of degree `d` determines an ideal sheaf on the
+base-changed source. -/
+def relativeEffectiveCartierDegreeIdealInclusion (d : ℕ) :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor ⟶
+      baseChangeIdealSheafFunctor f :=
+  (relativeEffectiveCartierDegreeSubfunctor f d).ι ≫ (relativeEffectiveCartierSubfunctor f).ι
+
+/-- Forgetting a relative effective Cartier divisor to its ideal sheaf is monic. -/
+instance mono_relativeEffectiveCartierDegreeIdealInclusion (d : ℕ) :
+    Mono (relativeEffectiveCartierDegreeIdealInclusion f d) := by
+  unfold relativeEffectiveCartierDegreeIdealInclusion
+  infer_instance
+
+/-- The inclusion of a Cartier divisor is its underlying ideal sheaf. -/
+@[simp↓]
+theorem relativeEffectiveCartierDegreeIdealInclusion_app (d : ℕ) (T : (Over S)ᵒᵖ)
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    (relativeEffectiveCartierDegreeIdealInclusion f d).app T D = D.val.val := (rfl)
 
 variable [SmoothOfRelativeDimension 1 f]
 

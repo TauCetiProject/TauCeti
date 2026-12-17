@@ -95,6 +95,14 @@ lemma cohomologyMap_eq {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
     cohomologyMap f n = CategoryTheory.Sheaf.H.map ((toSheaf X).map f) n :=
   (rfl)
 
+/-- The identity morphism of a sheaf of modules induces the identity on cohomology. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMap_id (M : X.Modules) (n : ℕ) :
+    cohomologyMap (𝟙 M) n = AddMonoidHom.id _ := by
+  ext x
+  rw [cohomologyMap_eq, CategoryTheory.Functor.map_id]
+  exact CategoryTheory.Sheaf.H.map_id_apply x
+
 @[simp]
 lemma cohomologyFunctor_map {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
     (cohomologyFunctor X n).map f = AddCommGrpCat.ofHom (cohomologyMap f n) :=

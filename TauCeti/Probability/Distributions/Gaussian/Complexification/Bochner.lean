@@ -180,3 +180,48 @@ theorem eNorm_eq_eLpNorm_gaussianPairNorm (f : Lp (GaussianComplexification p X)
     GaussianComplexification.norm_def]
 
 end MeasureTheory.Lp
+
+namespace TauCeti.GaussianComplexification
+
+open ContinuousLinearMap
+
+variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
+  {X S : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [MeasurableSpace S] {μ : Measure S}
+
+/-- The real coordinate of a complex elementary tensor is the difference of two real tensors. -/
+@[simp] theorem reCLM_compLp_toSpanSingleton (z : GaussianComplexification p X) (φ : Lp ℂ q μ) :
+    reCLM.compLp ((toSpanSingleton ℂ z).compLp φ) =
+      (toSpanSingleton ℝ (reCLM z)).compLp (Complex.reCLM.compLp φ) -
+        (toSpanSingleton ℝ (imCLM z)).compLp (Complex.imCLM.compLp φ) := by
+  have h : reCLM ∘L ((toSpanSingleton ℂ z).restrictScalars ℝ) =
+      (toSpanSingleton ℝ (reCLM z)) ∘L Complex.reCLM +
+        (-1 : ℝ) • ((toSpanSingleton ℝ (imCLM z)) ∘L Complex.imCLM) := by
+    ext c
+    simp [sub_eq_add_neg]
+  -- Restricting scalars leaves the function used by postcomposition unchanged.
+  have hφ : (toSpanSingleton ℂ z).compLp φ =
+      ((toSpanSingleton ℂ z).restrictScalars ℝ).compLp φ := by
+    rfl
+  rw [hφ, compLp_compLp, h,
+    add_compLp, smul_compLp, ← compLp_compLp, ← compLp_compLp, neg_one_smul,
+    sub_eq_add_neg]
+
+/-- The imaginary coordinate of a complex elementary tensor is the sum of two real tensors. -/
+@[simp] theorem imCLM_compLp_toSpanSingleton (z : GaussianComplexification p X) (φ : Lp ℂ q μ) :
+    imCLM.compLp ((toSpanSingleton ℂ z).compLp φ) =
+      (toSpanSingleton ℝ (reCLM z)).compLp (Complex.imCLM.compLp φ) +
+        (toSpanSingleton ℝ (imCLM z)).compLp (Complex.reCLM.compLp φ) := by
+  have h : imCLM ∘L ((toSpanSingleton ℂ z).restrictScalars ℝ) =
+      (toSpanSingleton ℝ (reCLM z)) ∘L Complex.imCLM +
+        (toSpanSingleton ℝ (imCLM z)) ∘L Complex.reCLM := by
+    ext c
+    simp
+  -- Restricting scalars leaves the function used by postcomposition unchanged.
+  have hφ : (toSpanSingleton ℂ z).compLp φ =
+      ((toSpanSingleton ℂ z).restrictScalars ℝ).compLp φ := by
+    rfl
+  rw [hφ, compLp_compLp, h,
+    add_compLp, ← compLp_compLp, ← compLp_compLp]
+
+end TauCeti.GaussianComplexification

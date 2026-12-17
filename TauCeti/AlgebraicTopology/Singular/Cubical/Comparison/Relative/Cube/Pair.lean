@@ -375,7 +375,6 @@ def cubeBoundaryCycle (m : ℕ) :
 
 /-- The underlying chain of the fundamental cycle of `∂Iᵐ⁺¹` is the boundary of the identity
 cube, read in `∂Iᵐ⁺¹`. -/
-@[simp]
 theorem iCycles_cubeBoundaryCycle (m : ℕ) :
     (((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{u} (m + 1)).snd).iCycles m).hom
         (cubeBoundaryCycle k m) =
@@ -607,7 +606,6 @@ def cubicalHomologyCubeBoundaryEquiv (n : ℕ) :
       funext a
       exact LinearMap.toSpanSingleton_apply ..)
 
-@[simp]
 theorem cubicalHomologyCubeBoundaryEquiv_apply (n : ℕ) (a : k) :
     cubicalHomologyCubeBoundaryEquiv k n a =
       a • ((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{0} (n + 2)).snd).homologyπ

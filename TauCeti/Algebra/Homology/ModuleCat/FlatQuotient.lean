@@ -122,6 +122,13 @@ theorem homologyBaseChange_bijective_iff (S : Type u) [CommRing S] [Algebra R S]
   ((K.homologyExtendScalarsLinearEquiv S hi' hij).symm.bijective.of_comp_iff' _).trans
     ((LinearEquiv.baseChange R S _ _ (K.homologyLinearEquiv hi' hij)).bijective.of_comp_iff _)
 
+/-- Surjectivity of the comparison can be checked in the kernel-modulo-image model. -/
+theorem homologyBaseChange_surjective_iff (S : Type u) [CommRing S] [Algebra R S] :
+    Function.Surjective (K.homologyBaseChange hi' hij S) ↔
+      Function.Surjective (LinearMap.homologyBaseChange S (K.d i' i).hom (K.d i j).hom) := by
+  simp only [homologyBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    EquivLike.comp_surjective, EquivLike.surjective_comp]
+
 /-- **Homology commutes with base change when the next cokernel is flat.** If `K.X j` and the
 cokernel `K.X j ⧸ range d` of the differential `d : K.X i → K.X j` are flat, then for every
 `R`-algebra `S` the homology base-change comparison in degree `i` is bijective. -/

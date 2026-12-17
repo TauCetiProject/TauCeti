@@ -34,7 +34,7 @@ operator, so it is symmetric and has the real quadratic form of `T`
 `ContinuousLinearMap.re_inner_two_inv_smul_add_adjoint_apply`, in
 `TauCeti.Analysis.InnerProductSpace.Adjoint`); the comparison by a unitary is
 `LinearMap.IsSymmetric.exists_unitary_le_conj_of_eigenvalues_le`, in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer`.
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`.
 
 ## References
 

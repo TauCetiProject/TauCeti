@@ -23,8 +23,9 @@ adjoint `D^*_{w_R}` (`TauCeti.SymplecticForm.floerLinearizationAdjoint`) with a 
 independent of `R`.
 
 This file proves that estimate. Suppose that `D^*_u` satisfies the injectivity estimate
-`E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` on `S`, where `E_u(η)` is the energy of `η` read in the positive
-end charts `φ'_p` beyond a height `T` (`TauCeti.Floer.covectorPullback`) plus its energy on the
+`E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` on `S`, where `E_u(η)` is the energy of `η` read beyond a height
+`T` in a family of end charts which is the positive end chart `φ'_q` on the end `q`, such as the
+positive end charts `φ'_p` themselves (`TauCeti.Floer.covectorPullback`), plus its energy on the
 truncation `S_T`, and `ρ` is the cylindrical weight (`TauCeti.Floer.cylindricalWeight`); and that
 `D^*_v` satisfies the injectivity estimate `‖η‖²_{W^{1,2}} ≤ Cv ‖D^*_v η‖²_{L²}` on the cylinder.
 If the end of `u` and the negative end of `v` converge exponentially to `x` in `C¹`, then for every
@@ -80,10 +81,12 @@ cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`. Suppose that `u �
 `x` in `C¹` at the exponential rate `κ > 0` as `s → ∞`, and `v` as `s → -∞`, and that
 
 * `D^*_u` satisfies the injectivity estimate `E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` for every `C²`
-  covector field `η` with compact support in `S`, where `E_u(η)` is the energy of `η` read in the
-  positive end charts `φ'_p` beyond the height `T ≥ 0` as the `(0, 1)`-forms
-  `η'_p = η (φ'_p ·) ∘ (a' + b' J)`, plus the energy of `η` on the truncation `S_T`, and `ρ` is
-  the cylindrical weight;
+  covector field `η` with compact support in `S`, where `E_u(η)` is the energy of `η` read in a
+  family `φ` of `C²` end charts beyond the height `T ≥ 0` as the `(0, 1)`-forms
+  `η'_p = η (φ p ·) ∘ (a' + b' J)`, plus the energy of `η` on the truncation `S_T`, and `ρ` is
+  the cylindrical weight; here `φ q` is the positive end chart `φ'_q`, and every chart `φ p`
+  reaches, at `ζ` with `ζ.1 > 0`, at least the height `ζ.1` of the end `p`, as do the positive end
+  charts;
 * `D^*_v` satisfies the injectivity estimate `‖η‖²_{W^{1,2}} ≤ Cv ‖D^*_v η‖²_{L²}` on `C²`
   covector fields of period one in `t` vanishing outside a strip.
 
@@ -97,7 +100,10 @@ on `R`. -/
 theorem
   eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (q : Puncture)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (q : Puncture) {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
+    (hφ : ∀ p, ContDiff ℝ 2 (φ p))
+    (hφe : ∀ p, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord p (φ p ζ)).1)
+    (hφq : φ q = positiveEndChart q)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
@@ -135,7 +141,7 @@ theorem
     {T C₀ Cv : ℝ} (hT : 0 ≤ T) (hC₀ : 0 ≤ C₀) (hCv : 0 ≤ Cv)
     (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
-      (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart p)
+      (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ p)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       C₀ * ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
@@ -149,7 +155,7 @@ theorem
             (fun p ↦ positiveEndHamiltonian H q p.2) v η z‖ ^ 2) :
     ∀ᶠ R in atTop, ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
-      (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart p)
+      (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ p)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (preglueEnd q x u v R) η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       8 * (C₀ + 320 * Real.pi ^ 2 * Cv) * ∫ z, (cylindricalWeight z)⁻¹ *
@@ -167,7 +173,7 @@ theorem
   have hpatch :=
     eventually_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_preglueEnd
     ω (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
-    (fun z hz y ↦ by simpa only [uncurry_def] using hJ z hz y) hKs hKt q hx₁ hxp hu
+    (fun z hz y ↦ by simpa only [uncurry_def] using hJ z hz y) hKs hKt q hφ hφe hφq hx₁ hxp hu
     (hv.of_le one_le_two) hvp hT hC₀ hC₁ hest
   filter_upwards [hfar, hpatch, eventually_ge_atTop 1] with R hfarR hpatchR hR
   refine hpatchR fun η hη hηc hηR ↦ ?_
