@@ -72,7 +72,7 @@ public section
 noncomputable section
 
 open Complex Real Function Set Filter MeasureTheory
-open scoped Topology InnerProductSpace ENNReal
+open scoped Topology InnerProductSpace ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -378,12 +378,15 @@ theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) 
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, h]
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
+/-- The coefficient field on conformal jets of the linearized operator of the positive PSS plane
+of `(c / 2) ‖y‖²` along the constant map `0`, with the complex structure `i`, is essentially
 bounded. -/
-private theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
+theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff PSSPlane.cylindricalWeight
-      modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
-      (volume.restrict univ) :=
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun _ ↦ 0)) ∞ (volume.restrict univ) :=
   memLp_floerConformalJetCoeff_pssPlane (p := positive) (imInnerSymplecticForm F) (fun _ ↦ rfl)
     ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -445,6 +448,19 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
   rw [DenseRange, dense_iff_closure_eq, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
     ← Submodule.topologicalClosure_coe, htop, Submodule.top_coe]
 
+/-- **The origin is a nondegenerate orbit of the quadratic model.** For `c` not a multiple of
+`2π`, the origin is a nondegenerate fixed point of the time-one map of `(c / 2) ‖y‖²`, which is
+multiplication by `e^{-i c} ≠ 1`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero {c : ℝ}
+    {K : ℝ≥0} (hX : LipschitzWith K
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun _ y ↦ c / 2 * ‖y‖ ^ 2))
+    (hc : ∀ k : ℤ, c ≠ 2 * π * k) :
+    IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun _ y ↦ c / 2 * ‖y‖ ^ 2) hX 0 1)
+      0 :=
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) hX
+    fun k hk ↦ hc k (by linarith)
+
 /-- **The quadratic model plane is Fredholm.** For `c` not a multiple of `2π`, so that the origin
 is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
@@ -476,8 +492,7 @@ theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       ENNReal.zero_ne_top, not_false_eq_true])
     (fun x _ _ hx ↦ by
       rw [show x 0 = 0 from hx 0]
-      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
-        fun k hk ↦ hc' k (by linarith))
+      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero _ hc')
 
 /-- **The quadratic model plane is onto.** For `c < 2π` not a multiple of `2π`, so that the
 origin is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization
