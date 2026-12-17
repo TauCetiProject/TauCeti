@@ -358,16 +358,15 @@ private theorem dualPairing_injective : Function.Injective (dualPairing 𝕜 d) 
 of a product. -/
 def dualEquiv :
     Ramified 𝕜 d ≃ₗ[meromorphicGerms 𝕜 0] Module.Dual (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) :=
-  LinearEquiv.ofBijective (dualPairing 𝕜 d) ⟨dualPairing_injective 𝕜 d,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank Subspace.dual_finrank_eq.symm).mp
-      (dualPairing_injective 𝕜 d)⟩
+  (dualPairing 𝕜 d).linearEquivOfInjective (dualPairing_injective 𝕜 d)
+    Subspace.dual_finrank_eq.symm
 
 /-- The self-duality of the ramified field evaluates by taking the zeroth coordinate of a
 product. -/
 @[simp]
 theorem dualEquiv_apply (x y : Ramified 𝕜 d) :
     dualEquiv 𝕜 d x y = (basis 𝕜 d).coord 0 (x * y) := by
-  simp only [dualEquiv, LinearEquiv.ofBijective_apply, dualPairing, LinearMap.compr₂_apply,
+  simp only [dualEquiv, LinearMap.linearEquivOfInjective_apply, dualPairing, LinearMap.compr₂_apply,
     LinearMap.mul_apply']
 
 end Complete

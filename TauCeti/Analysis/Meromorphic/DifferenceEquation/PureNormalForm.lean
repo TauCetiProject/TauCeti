@@ -112,6 +112,7 @@ theorem pureNormalFormCarrierEquiv_apply_eq (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
 
 /-- `pureNormalFormCarrierEquiv` intertwines the Frobenius of `E(r, a, c)` and
 `ramifiedRankOne`. -/
+@[simp]
 theorem pureNormalFormCarrierEquiv_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) (x : (pureNormalForm q r p hp a c).carrier) :
     pureNormalFormCarrierEquiv q r p hp a c ((pureNormalForm q r p hp a c).frobenius x) =
@@ -259,14 +260,7 @@ theorem order_det_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
   have hdet : (A : Matrix (Fin r) (Fin r) K).det *
       ((A⁻¹ : GL (Fin r) K) : Matrix (Fin r) (Fin r) K).det = 1 := by
     rw [← Matrix.det_mul, Units.mul_inv, Matrix.det_one]
-  have hadd := congrArg order hdet
-  rw [order_mul, hord_inv, order_one] at hadd
-  cases h : order (A : Matrix (Fin r) (Fin r) K).det with
-  | top => simp [h] at hadd
-  | coe m =>
-    rw [h] at hadd
-    exact congrArg ((↑) : ℤ → WithTop ℤ) <| eq_neg_of_add_eq_zero_left <|
-      WithTop.coe_inj.mp (by simpa [WithTop.coe_add] using hadd)
+  rw [eq_inv_of_mul_eq_one_left hdet, order_inv, hord_inv]
 
 private def pureNormalFormDualEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) :
