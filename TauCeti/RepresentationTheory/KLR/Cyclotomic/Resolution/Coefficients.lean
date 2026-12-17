@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Content
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Polynomial
 
 /-!
