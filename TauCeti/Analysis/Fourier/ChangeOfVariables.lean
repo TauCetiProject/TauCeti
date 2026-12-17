@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -69,6 +70,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   the support of the Fourier transform does not change.
 * `TauCeti.integral_norm_fourierInv_comp_sub_const`: translation preserves the `L¹` norm of the
   inverse Fourier transform.
+* `TauCeti.fourier_fourierChar_smul_comp_const_sub_smul`: modulation of a reflected,
+  translated and dilated kernel.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
   Fourier transform by `c`.
 * `TauCeti.fourierInv_fourierChar_smul`: modulation by `𝐞 ⟪·, c⟫` translates the inverse
@@ -429,6 +432,21 @@ theorem fourier_sum_smul_const [CompleteSpace F] {ι : Type*} (s : Finset ι) {f
     (Real.fourierIntegral_convergent_iff w).2 ((hf i hi).smul_const (v i))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Real.fourier_eq, fourier_smul_const, Real.fourier_eq]
+
+/-- Modulating the reflected and rescaled kernel `x ↦ f (t - c • x)` shifts the frequency
+before the change of scale. The formula also holds at zero scale by `fourier_comp_smul`. -/
+theorem fourier_fourierChar_smul_comp_const_sub_smul (f : E → F) (c : ℝ) (t a y : E) :
+    𝓕 (fun x ↦ 𝐞 ⟪x, a⟫ • f (t - c • x)) y =
+      |c ^ finrank ℝ E|⁻¹ • 𝐞 ⟪t, c⁻¹ • (a - y)⟫ • 𝓕 f (c⁻¹ • (a - y)) := by
+  have harg (x : E) : t - c • x = (-c) • x - -t := by
+    module
+  have hfreq : (-c)⁻¹ • (y - a) = c⁻¹ • (a - y) := by
+    rw [inv_neg]
+    module
+  rw [fourier_fourierChar_smul]
+  simp_rw [harg]
+  rw [fourier_comp_smul (fun x ↦ f (x - -t)), hfreq, fourier_comp_sub_const f]
+  simp [abs_pow]
 
 /-! ### Complex conjugation -/
 
