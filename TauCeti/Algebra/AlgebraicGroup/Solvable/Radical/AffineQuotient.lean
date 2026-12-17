@@ -122,7 +122,7 @@ theorem solvableRadicalDefiningIdeal_coinvariants_eq_augmentation
       (CommHopfAlgCat.hopfSubalgebraι_injective hR.isHopfSubalgebra_coinvariants)
   exact solvableRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_solvableRadical p
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR)
-    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR)
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR)
 
 end FiniteTypeCommHopfAlgCat
 

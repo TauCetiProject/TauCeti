@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
@@ -15,28 +14,24 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 /-!
 # Integrals of fibrewise pairings of sections
 
-Let `β x : E x × E' x → ℂ` be a fibrewise complex-bilinear pairing of complex vector bundles `E`
-and `E'` over a real manifold `M`, smooth on smooth sections (see
-`TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing`). This file records the measure theory of
-the functions `x ↦ β x (u x) (w x)`.
+Let `β x : E x × E' x → ℂ` be a fibrewise complex-bilinear pairing of complex vector bundles
+over a real manifold `M`. Let `μ` be a locally finite Borel measure positive on every nonempty
+open set. We assume the scalar pairings `x ↦ β x (u x) (w x)` are continuous for smooth test
+sections `u`. The sections `w` may have any regularity.
 
-* If `u` or `w` has compact closed support, then `x ↦ β x (u x) (w x)` is integrable for every
-  measure finite on compact sets (`TauCeti.integrable_pairing_of_isCompact_tsupport`).
-* **The fundamental lemma for pairings.** If `β` is nondegenerate in its second argument, a smooth
-  section `w` of `E'` with `∫ β u w dμ = 0` for every compactly supported smooth section `u` of `E`
-  vanishes (`TauCeti.eq_zero_of_forall_integral_pairing_eq_zero`). For every smooth section `s` of
-  `E`, the function `β s w` has integral zero against every compactly supported smooth function
-  `g`, since that integral is `∫ β (g s) w dμ`, so it vanishes by the scalar fundamental lemma
-  `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`; sections through every vector of `E` then
-  show that `β x · (w x)` vanishes. Hence such a `β` determines a smooth section `w` of `E'` by the
-  integrals `∫ β u w dμ` (`TauCeti.eq_of_forall_integral_pairing_eq`).
+**The fundamental lemma for pairings.** If `β` is nondegenerate in its second argument, the
+integrals `∫ β u w dμ` over compactly supported smooth sections `u` determine `w`
+(`TauCeti.eq_of_forall_integral_pairing_eq`). In particular, if they all vanish, then `w = 0`
+(`TauCeti.eq_zero_of_forall_integral_pairing_eq_zero`). Testing with `u = g • s` determines
+`β s w` by the scalar fundamental lemma `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`.
+Every vector in a fibre of `E` is the value of such a smooth section `s`.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Filter MeasureTheory Set
+open Bundle MeasureTheory
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -50,59 +45,42 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
   [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)] [FiberBundle V' E']
 
-/-- The function `x ↦ β x (u x) (w x)` is integrable when `u` or `w` has compact closed support,
-for every measure finite on compact sets. -/
-theorem integrable_pairing_of_isCompact_tsupport [MeasurableSpace M] [OpensMeasurableSpace M]
-    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ}
-    (hβ : ∀ (s : Cₛ^∞⟮I; V, E⟯) (s' : Cₛ^∞⟮I; V', E'⟯),
-      ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x))
-    {u : Cₛ^∞⟮I; V, E⟯} {w : Cₛ^∞⟮I; V', E'⟯} (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
-    Integrable (fun x ↦ β x (u x) (w x)) μ :=
-  (hβ u w).continuous.integrable_of_hasCompactSupport
-    (hasCompactSupport_pairing h)
-
 variable [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsLocallyFiniteMeasure μ]
-  [μ.IsOpenPosMeasure]
+  [μ.IsOpenPosMeasure] {n : ℕ∞ω}
   [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E I]
-  [∀ x, Module ℝ (E' x)] [VectorBundle ℝ V' E']
 
-/-- **The fundamental lemma for pairings.** If the pairing `β` is nondegenerate in its second
-argument, a smooth section `w` of `E'` with `∫ β u w dμ = 0` for every compactly supported smooth
-section `u` of `E` vanishes. -/
-theorem eq_zero_of_forall_integral_pairing_eq_zero (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ)
-    (hβ : ∀ (s : Cₛ^∞⟮I; V, E⟯) (s' : Cₛ^∞⟮I; V', E'⟯),
-      ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x))
-    (hβ' : ∀ x, Function.Injective (β x).flip) {w : Cₛ^∞⟮I; V', E'⟯}
-    (h : ∀ u : Cₛ^∞⟮I; V, E⟯, IsCompact u.tsupport → ∫ x, β x (u x) (w x) ∂μ = 0) :
-    w = 0 := by
-  -- The function `β s w` vanishes for every smooth section `s`: its integral against every
-  -- compactly supported `g` is that of `β (g s) w`.
-  have hk (s : Cₛ^∞⟮I; V, E⟯) : sectionPairing β hβ w s = 0 :=
-    ContMDiffMap.coe_injective <| eq_of_forall_integral_contMDiffMap_mul_eq (μ := μ)
-      (map_continuous _) (map_continuous _) fun g hg ↦ by
-      simp only [ContMDiffMap.coe_zero, Pi.zero_apply, mul_zero, integral_zero]
-      rw [← h (g • s)
-        (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg
-          s)]
-      simp [ContMDiffSection.smul_apply_of_normedAlgebra]
-  refine ContMDiffSection.ext fun x ↦ hβ' x (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨s, hs, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
-    (I := I) (n := ∞) (F := V) (V := E) x y univ_mem
-  simpa [hs] using congrArg (· x) (hk s)
-
-/-- If the pairing `β` is nondegenerate in its second argument, a smooth section `w` of `E'` is
-determined by the integrals `∫ β u w dμ` over the compactly supported smooth sections `u` of `E`. -/
+/-- **The fundamental lemma for pairings.** Let `μ` be a locally finite Borel measure positive on
+every nonempty open set, and let `β` be nondegenerate in its second argument. Two sections with
+continuous pairings against smooth sections agree if their integrals against all compactly
+supported smooth sections agree. -/
 theorem eq_of_forall_integral_pairing_eq (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ)
-    (hβ : ∀ (s : Cₛ^∞⟮I; V, E⟯) (s' : Cₛ^∞⟮I; V', E'⟯),
-      ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x))
-    (hβ' : ∀ x, Function.Injective (β x).flip) {w₁ w₂ : Cₛ^∞⟮I; V', E'⟯}
+    {w₁ w₂ : Cₛ^n⟮I; V', E'⟯}
+    (h₁ : ∀ s : Cₛ^∞⟮I; V, E⟯, Continuous fun x ↦ β x (s x) (w₁ x))
+    (h₂ : ∀ s : Cₛ^∞⟮I; V, E⟯, Continuous fun x ↦ β x (s x) (w₂ x))
+    (hβ' : ∀ x, Function.Injective (β x).flip)
     (h : ∀ u : Cₛ^∞⟮I; V, E⟯, IsCompact u.tsupport →
       ∫ x, β x (u x) (w₁ x) ∂μ = ∫ x, β x (u x) (w₂ x) ∂μ) :
-    w₁ = w₂ :=
-  sub_eq_zero.1 <| eq_zero_of_forall_integral_pairing_eq_zero (μ := μ) β hβ hβ' fun u hu ↦ by
-    simp only [ContMDiffSection.coe_sub, Pi.sub_apply, map_sub]
-    rw [integral_sub (integrable_pairing_of_isCompact_tsupport hβ (.inl hu))
-      (integrable_pairing_of_isCompact_tsupport hβ (.inl hu)), h u hu, sub_self]
+    w₁ = w₂ := by
+  refine ContMDiffSection.ext fun x ↦ hβ' x (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨s, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := V) ∞ x y
+  have heq := eq_of_forall_integral_contMDiffMap_mul_eq (I := I) (μ := μ)
+    (h₁ s) (h₂ s) fun g hg ↦ by
+      simpa [ContMDiffSection.smul_apply_of_normedAlgebra] using h (g • s)
+        (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
+          hg s)
+  simpa only [ContMDiffSection.evalLinearMap_apply, LinearMap.flip_apply] using congrFun heq x
+
+/-- Let `μ` be a locally finite Borel measure positive on every nonempty open set, and let `β` be
+nondegenerate in its second argument. A section whose pairings with smooth sections are continuous
+vanishes if all its pairings with compactly supported smooth sections have integral zero. -/
+theorem eq_zero_of_forall_integral_pairing_eq_zero [∀ x, Module ℝ (E' x)] [VectorBundle ℝ V' E']
+    (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) {w : Cₛ^n⟮I; V', E'⟯}
+    (hβ : ∀ s : Cₛ^∞⟮I; V, E⟯, Continuous fun x ↦ β x (s x) (w x))
+    (hβ' : ∀ x, Function.Injective (β x).flip)
+    (h : ∀ u : Cₛ^∞⟮I; V, E⟯, IsCompact u.tsupport → ∫ x, β x (u x) (w x) ∂μ = 0) :
+    w = 0 :=
+  eq_of_forall_integral_pairing_eq (μ := μ) β hβ (fun _ ↦ by simp [continuous_const]) hβ'
+    fun u hu ↦ by simpa using h u hu
 
 end TauCeti
