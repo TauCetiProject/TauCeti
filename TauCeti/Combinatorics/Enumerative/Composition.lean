@@ -113,7 +113,9 @@ composition of `∑ᵢ single (φ i) (cᵢ)` is `c` for every strictly increasin
 (`Composition.ofFinsupp_sum_single`), so a monomial of this shape determines its composition.
 These are the monomials whose coefficients make up a quasisymmetric polynomial.
 In particular, `c` is recovered from such an exponent vector `t` as the values of `t` on its
-support, read in increasing order (`Composition.blocks_eq_map_sort_support`).
+support, read in increasing order (`Composition.blocks_eq_map_sort_support`). Renaming the letters
+along a strictly increasing map does not change the composition of an exponent vector
+(`Composition.ofFinsupp_mapDomain`, `Composition.sigma_mk_ofFinsupp_mapDomain`).
 
 ## Quasi-shuffles
 
@@ -1081,6 +1083,16 @@ theorem sum_single_ofFinsupp_blocksFun (t : σ →₀ ℕ) (h : t.degree = n) :
         exact Finset.sum_congr rfl fun i _ => congrArg _ (ofFinsupp_blocksFun t h i)
     _ = t := by rw [Finset.map_orderEmbOfFin_univ]; exact t.sum_single
 
+/-- Renaming the letters of an exponent vector `t` along a map `f`: if the letters of the support of
+`t` are, in increasing order, `φ 0, …, φ (k-1)`, then `t.mapDomain f = ∑ᵢ single (f (φ i)) (aᵢ)` for
+the composition `(a_0, …, a_(k-1))` of `t`. -/
+theorem mapDomain_eq_sum_single_ofFinsupp_blocksFun {τ : Type*} (f : σ → τ) (t : σ →₀ ℕ)
+    (h : t.degree = n) :
+    t.mapDomain f = ∑ i, Finsupp.single (f (t.support.orderEmbOfFin (ofFinsupp_length t h).symm i))
+      ((ofFinsupp t h).blocksFun i) := by
+  conv_lhs => rw [← sum_single_ofFinsupp_blocksFun t h]
+  simp only [mapDomain_finsetSum, mapDomain_single]
+
 /-- **The composition of the monomial of a composition**: for a strictly increasing `φ`, the
 composition of the exponent vector `∑ᵢ single (φ i) (cᵢ)` of `∏ᵢ x_(φ i)^(cᵢ)` is `c`. -/
 theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ : StrictMono φ) :
@@ -1102,6 +1114,31 @@ theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ
     ← c.ofFn_blocksFun]
   simp only [List.map_map, List.ofFn_eq_map]
   exact List.map_congr_left fun i _ => ht i
+
+/-- **Moving an exponent vector along the alphabet keeps its composition**: renaming the letters
+along a strictly increasing map does not change the composition of an exponent vector. -/
+@[simp]
+theorem ofFinsupp_mapDomain {τ : Type*} [LinearOrder τ] {f : σ → τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) (h : (t.mapDomain f).degree = n) :
+    ofFinsupp (t.mapDomain f) h = ofFinsupp t ((degree_mapDomain f t).symm.trans h) := by
+  simp only [mapDomain_eq_sum_single_ofFinsupp_blocksFun f t ((degree_mapDomain f t).symm.trans h)]
+  exact ofFinsupp_sum_single _ (hf.comp (OrderEmbedding.strictMono _))
+
+/-- **Renaming the letters along a strictly increasing map does not change the index of a
+monomial** in `Σ n, Composition n`. -/
+theorem sigma_mk_ofFinsupp_mapDomain {τ : Type*} [LinearOrder τ] {f : σ → τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) :
+    (⟨(t.mapDomain f).degree, ofFinsupp (t.mapDomain f) rfl⟩ : Σ n : ℕ, Composition n) =
+      ⟨t.degree, ofFinsupp t rfl⟩ := by
+  rw [sigma_eq_iff_blocks_eq, ofFinsupp_mapDomain hf, ofFinsupp_blocks, ofFinsupp_blocks]
+
+/-- **Extending by zero along a strictly increasing embedding does not change the index of a
+monomial** in `Σ n, Composition n`. -/
+theorem sigma_mk_ofFinsupp_embDomain {τ : Type*} [LinearOrder τ] {f : σ ↪ τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) :
+    (⟨(t.embDomain f).degree, ofFinsupp (t.embDomain f) rfl⟩ : Σ n : ℕ, Composition n) =
+      ⟨t.degree, ofFinsupp t rfl⟩ := by
+  rw [embDomain_eq_mapDomain, sigma_mk_ofFinsupp_mapDomain hf]
 
 /-- **A composition is recovered from an exponent vector of its shape.** If
 `t = ∑ᵢ single (φ i) (aᵢ)` for a composition `α = (a_0, …, a_(k-1))` and a strictly increasing map
