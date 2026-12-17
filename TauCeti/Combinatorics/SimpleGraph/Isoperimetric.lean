@@ -119,6 +119,18 @@ theorem edgeBoundary_mono {H : SimpleGraph V} [DecidableRel H.Adj] (h : G ≤ H)
   rw [mem_edgeBoundary] at hx ⊢
   exact ⟨hx.1, hx.2.1, h hx.2.2⟩
 
+variable {G} in
+/-- A graph isomorphism carries the edge boundary of `S` to the edge boundary of the image
+of `S`. -/
+theorem Iso.edgeBoundary_map {W : Type*} [Fintype W] [DecidableEq W] {G' : SimpleGraph W}
+    [DecidableRel G'.Adj] (φ : G ≃g G') (S : Finset V) :
+    G'.edgeBoundary (S.map φ.toEquiv.toEmbedding) =
+      (G.edgeBoundary S).map (φ.toEquiv.prodCongr φ.toEquiv).toEmbedding := by
+  ext ⟨a, b⟩
+  obtain ⟨x, rfl⟩ := φ.surjective a
+  obtain ⟨y, rfl⟩ := φ.surjective b
+  simp [-mem_map_equiv, Finset.mem_map, φ.injective.eq_iff, φ.map_adj_iff]
+
 /-- The edge boundary of a single vertex consists of the pairs `(v, w)` with `w` a neighbour
 of `v`. -/
 theorem edgeBoundary_singleton (v : V) :
