@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Order.SuccPred.Int
+import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
 # Geometric and dyadic shell summation for Lebesgue integrals
@@ -22,6 +24,12 @@ bounded by the geometric series times the common envelope:
 * `TauCeti.mul_lintegral_le_of_dyadic_shells`: the dyadic case `r = 2⁻¹`, giving
   `c * ∫⁻ x, f x ∂μ ≤ 2 * B`.
 * `TauCeti.lintegral_le_of_dyadic_shells`: the `c = 1`, dyadic case `∫⁻ x, f x ∂μ ≤ 2 * B`.
+
+The shells may also be cut out by the values of a function `F : α → ℝ≥0∞`: the sets where `F` lies
+in the dyadic intervals `(2 ^ k, 2 ^ (k + 1)]`, `k : ℤ`, are pairwise disjoint
+(`TauCeti.pairwise_disjoint_preimage_Ioc_two_zpow`), and they carry the whole integral of a
+function vanishing where `F` is `0` or `∞`
+(`TauCeti.lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow`).
 
 ## Provenance
 
@@ -80,5 +88,33 @@ theorem lintegral_le_of_dyadic_shells {α : Type*} [MeasurableSpace α] {μ : Me
     (h_shell : ∀ i : ℕ, ∫⁻ x in S i, f x ∂μ ≤ ((2 : ℝ≥0∞) ^ i)⁻¹ * B) :
     ∫⁻ x, f x ∂μ ≤ 2 * B := by
   simpa using mul_lintegral_le_of_dyadic_shells (c := 1) h_cover (by simpa using h_shell)
+
+
+/-- The sets on which a function `F` lies in the dyadic intervals `(2 ^ k, 2 ^ (k + 1)]`, for
+integers `k`, are pairwise disjoint. -/
+theorem pairwise_disjoint_preimage_Ioc_two_zpow {α : Type*} (F : α → ℝ≥0∞) :
+    Pairwise (Function.onFun Disjoint fun k : ℤ ↦
+      F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ k) (2 ^ (k + 1))) := fun _ _ hij ↦
+  ((ENNReal.monotone_zpow ENNReal.one_lt_two.le).pairwise_disjoint_on_Ioc_succ hij).preimage F
+
+/-- **Dyadic decomposition of a lower integral by the values of `F`.** If `h` vanishes almost
+everywhere where `F` is `0` or `∞`, then its integral is at most the sum of its integrals over the
+sets where `F` lies in the dyadic intervals `(2 ^ (k + 1), 2 ^ (k + 2)]`, for integers `k`. -/
+theorem lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {F h : α → ℝ≥0∞} (hh : ∀ᵐ x ∂μ, F x = 0 ∨ F x = ⊤ → h x = 0) :
+    ∫⁻ x, h x ∂μ ≤ ∑' k : ℤ,
+      ∫⁻ x in F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ (k + 1)) (2 ^ (k + 1 + 1)), h x ∂μ := by
+  refine (lintegral_mono_ae (g := (⋃ k : ℤ,
+    F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ (k + 1)) (2 ^ (k + 1 + 1))).indicator h) ?_).trans
+      ((lintegral_indicator_le _ _).trans (lintegral_iUnion_le _ h))
+  filter_upwards [hh] with x hx
+  refine Set.le_indicator_apply (fun _ ↦ le_rfl) fun hxU ↦ ?_
+  by_contra! h0
+  replace h0 := h0.ne'
+  obtain ⟨n, hn⟩ := ENNReal.exists_mem_Ioc_zpow (fun h ↦ h0 (hx (.inl h)))
+    (fun h ↦ h0 (hx (.inr h))) ENNReal.one_lt_two
+  refine hxU (Set.mem_iUnion.2 ⟨n - 1, ?_⟩)
+  rw [Set.mem_preimage, sub_add_cancel]
+  exact hn
 
 end TauCeti

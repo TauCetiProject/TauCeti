@@ -9,13 +9,13 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.ENNReal.Holder
-import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.EssSup.Iic
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -264,16 +264,11 @@ theorem muckenhouptConst_le {u v : ℝ → ℝ≥0∞} (hu : AEMeasurable u) (hv
     exact eLpNorm_mul_lintegral_le hv hC X hf
   rwa [← ENNReal.le_div_iff_mul_le (Or.inl hV0) (Or.inr hCtop)]
 
-/-- The integral `∫_{t ≤ x} u f` is measurable in `x`, for every `u` and `f`. -/
-private theorem measurable_setLIntegral_Iic_mul (u f : ℝ → ℝ≥0∞) :
-    Measurable fun x : ℝ ↦ ∫⁻ t in Iic x, u t * f t :=
-  Monotone.measurable fun _ _ hab ↦ lintegral_mono_set (Iic_subset_Iic.2 hab)
-
 /-- If `v` is almost everywhere measurable for a measure `μ`, then so is the weighted Hardy
 operator `T f`, for every `u` and `f`. -/
 theorem aemeasurable_weightedHardyOp {μ : Measure ℝ} {u v f : ℝ → ℝ≥0∞} (hv : AEMeasurable v μ) :
     AEMeasurable (weightedHardyOp u v f) μ :=
-  hv.mul (measurable_setLIntegral_Iic_mul u f).aemeasurable
+  hv.mul (measurable_setLIntegral_Iic volume fun t ↦ u t * f t).aemeasurable
 
 /-- For almost every `t`, `u t ‖1_{(t, ∞)} v‖_q` is at most the Muckenhoupt constant with the
 exponent `∞` on `u`. -/
@@ -281,33 +276,6 @@ private theorem ae_mul_eLpNorm_le_muckenhouptConst (u v : ℝ → ℝ≥0∞) (q
     ∀ᵐ t, u t * eLpNorm ((Ioi t).indicator v) q ≤ muckenhouptConst u v ⊤ q :=
   (ae_le_eLpNorm_top_indicator_Iic u).mono fun t ht ↦
     (mul_le_mul_of_nonneg_right ht zero_le).trans (le_muckenhouptConst u v ⊤ q t)
-
-/-- Hölder's inequality for the integral inside the weighted Hardy operator: for `S ⊆ (-∞, X]`,
-`∫_S u f ≤ ‖u 1_{(-∞, X]}‖_{p'} ‖f 1_S‖_p`. -/
-private theorem setLIntegral_mul_le_eLpNorm_indicator_Iic (u f : ℝ → ℝ≥0∞) {p p' : ℝ≥0∞}
-    [p.HolderConjugate p'] {X : ℝ} {S : Set ℝ} (hS : MeasurableSet S) (hSX : S ⊆ Iic X) :
-    ∫⁻ t in S, u t * f t ≤ eLpNorm ((Iic X).indicator u) p' * eLpNorm (S.indicator f) p := by
-  have : p'.HolderTriple p 1 := ENNReal.HolderTriple.symm
-  calc ∫⁻ t in S, u t * f t = ∫⁻ t, ((Iic X).indicator u * S.indicator f) t := by
-        rw [← lintegral_indicator hS]
-        refine lintegral_congr fun t ↦ ?_
-        by_cases ht : t ∈ S
-        · simp [ht, hSX ht]
-        · simp [ht]
-    _ ≤ eLpNorm ((Iic X).indicator u * S.indicator f) 1 := by
-        simpa only [eNorm_eq_self] using
-          lintegral_eNorm_le_eLpNorm_one (f := (Iic X).indicator u * S.indicator f)
-    _ ≤ eLpNorm ((Iic X).indicator u) p' volume * eLpNorm (S.indicator f) p volume :=
-        eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos one_pos
-
-/-- The integral `∫_{t ≤ x} g` is continuous from the left: if it exceeds `b`, so does
-`∫_{t ≤ s} g` for some rational `s < x`. -/
-private theorem exists_rat_lt_lt_setLIntegral_Iic {g : ℝ → ℝ≥0∞} {b : ℝ≥0∞} {x : ℝ}
-    (hb : b < ∫⁻ t in Iic x, g t) : ∃ s : ℚ, (s : ℝ) < x ∧ b < ∫⁻ t in Iic (s : ℝ), g t := by
-  obtain ⟨t, htb, htx⟩ := (((volume.isLeftContinuous_setLIntegral_Iic g x).eventually
-    (lt_mem_nhds hb)).and eventually_mem_nhdsWithin).exists
-  obtain ⟨s, hts, hsx⟩ := exists_rat_btwn (mem_Iio.1 htx)
-  exact ⟨s, hsx, htb.trans_le (lintegral_mono_set (Iic_subset_Iic.2 hts.le))⟩
 
 /-- If `A ‖f‖_p < ∞`, then `v` is almost everywhere measurable on the set where
 `∫_{t ≤ x} u f ≠ 0`. -/
@@ -327,7 +295,7 @@ private theorem aemeasurable_indicator_of_ne_top {u v f : ℝ → ℝ≥0∞} {p
   rw [← aemeasurable_indicator_iff measurableSet_Ioi]
   -- `‖u 1_{(-∞, s]}‖_{p'} ‖f‖_p ≠ 0` and its product with `‖v 1_{(s, ∞)}‖_q` is finite.
   have h0 : eLpNorm ((Iic (s : ℝ)).indicator u) p' * eLpNorm f p ≠ 0 := fun h ↦ by
-    have hle := setLIntegral_mul_le_eLpNorm_indicator_Iic (p := p) (p' := p') u f
+    have hle := setLIntegral_mul_le_eLpNorm_indicator_mul (μ := volume) (p := p) (p' := p') u f
       (measurableSet_Iic (a := (s : ℝ))) subset_rfl
     refine s.property (nonpos_iff_eq_zero.1 (hle.trans (le_of_le_of_eq ?_ h)))
     gcongr
@@ -353,7 +321,7 @@ private theorem eLpNorm_weightedHardyOp_le_of_forall_aemeasurable {u v f : ℝ �
     exact le_top
   set S : Set ℝ := {x | ∫⁻ t in Iic x, u t * f t ≠ 0}
   have hS : MeasurableSet S :=
-    measurable_setLIntegral_Iic_mul u f (measurableSet_singleton 0).compl
+    measurable_setLIntegral_Iic volume (fun t ↦ u t * f t) (measurableSet_singleton 0).compl
   have hT : weightedHardyOp u v f = weightedHardyOp u (S.indicator v) f := by
     funext x
     by_cases hx : x ∈ S
@@ -393,7 +361,7 @@ theorem eLpNorm_top_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} {p p' : ℝ�
   calc v x * F s ≤ eLpNorm ((Ioi (s : ℝ)).indicator v) ⊤ *
         (eLpNorm ((Iic (s : ℝ)).indicator u) p' * eLpNorm f p) := by
         refine mul_le_mul' (by simpa only [indicator_of_mem (mem_Ioi.2 s.property)] using hx s) ?_
-        exact (setLIntegral_mul_le_eLpNorm_indicator_Iic u f measurableSet_Iic subset_rfl).trans
+        exact (setLIntegral_mul_le_eLpNorm_indicator_mul u f measurableSet_Iic subset_rfl).trans
           (mul_le_mul_of_nonneg_left (eLpNorm_indicator_le f measurableSet_Iic.nullMeasurableSet)
             zero_le)
     _ = eLpNorm ((Iic (s : ℝ)).indicator u) p' * eLpNorm ((Ioi (s : ℝ)).indicator v) ⊤ *
@@ -453,33 +421,6 @@ theorem eLpNorm_weightedHardyOp_le_of_one {u v f : ℝ → ℝ≥0∞} (hu : AEM
         exact hpt
     _ = A * ∫⁻ x, f x := lintegral_const_mul'' _ hf
 
-/-- The sets on which a function `F` lies in the dyadic intervals `(2 ^ k, 2 ^ (k + 1)]`, for
-integers `k`, are pairwise disjoint. -/
-private theorem pairwise_disjoint_preimage_Ioc_two_zpow (F : ℝ → ℝ≥0∞) :
-    Pairwise (Function.onFun Disjoint fun k : ℤ ↦
-      F ⁻¹' Ioc ((2 : ℝ≥0∞) ^ k) (2 ^ (k + 1))) := fun _ _ hij ↦
-  ((ENNReal.monotone_zpow ENNReal.one_lt_two.le).pairwise_disjoint_on_Ioc_succ hij).preimage F
-
-/-- If `h` vanishes almost everywhere where `F` is `0` or `∞`, then its integral is at most the sum
-of its integrals over the sets where `F` lies in the dyadic intervals `(2 ^ (k + 1), 2 ^ (k + 2)]`,
-for integers `k`. -/
-private theorem lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow {F h : ℝ → ℝ≥0∞}
-    (hh : ∀ᵐ x, F x = 0 ∨ F x = ⊤ → h x = 0) :
-    ∫⁻ x, h x ≤ ∑' k : ℤ,
-      ∫⁻ x in F ⁻¹' Ioc ((2 : ℝ≥0∞) ^ (k + 1)) (2 ^ (k + 1 + 1)), h x := by
-  refine (lintegral_mono_ae (g := (⋃ k : ℤ,
-    F ⁻¹' Ioc ((2 : ℝ≥0∞) ^ (k + 1)) (2 ^ (k + 1 + 1))).indicator h) ?_).trans
-      ((lintegral_indicator_le _ _).trans (lintegral_iUnion_le _ h))
-  filter_upwards [hh] with x hx
-  refine le_indicator_apply (fun _ ↦ le_rfl) fun hxU ↦ ?_
-  by_contra! h0
-  replace h0 := h0.ne'
-  obtain ⟨n, hn⟩ := ENNReal.exists_mem_Ioc_zpow (fun h ↦ h0 (hx (.inl h)))
-    (fun h ↦ h0 (hx (.inr h))) ENNReal.one_lt_two
-  refine hxU (mem_iUnion.2 ⟨n - 1, ?_⟩)
-  rw [mem_preimage, sub_add_cancel]
-  exact hn
-
 /-- If `A ‖f‖_p < ∞`, then almost everywhere `v` vanishes where `∫_{t ≤ x} u f = ∞`. -/
 private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0∞} {p p' q : ℝ≥0∞}
     [p.HolderConjugate p'] (hq : q ≠ 0)
@@ -493,7 +434,7 @@ private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0�
     swap
     · exact .of_forall fun x h ↦ (hs h).elim
     have htop : eLpNorm ((Iic (s : ℝ)).indicator u) p' * eLpNorm f p = ⊤ := by
-      refine top_unique (hs.symm.trans_le ((setLIntegral_mul_le_eLpNorm_indicator_Iic (p := p)
+      refine top_unique (hs.symm.trans_le ((setLIntegral_mul_le_eLpNorm_indicator_mul (p := p)
         (p' := p') u f measurableSet_Iic subset_rfl).trans ?_))
       gcongr
       exact eLpNorm_indicator_le f measurableSet_Iic.nullMeasurableSet
@@ -553,10 +494,10 @@ private theorem setLIntegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞
     have hIoc := setLIntegral_Ioc_eq_sub (t := x₁) (hx₀ ▸ h2top k)
     rw [hx₀, hx₁, h2, ENNReal.add_sub_cancel_right (h2top k)] at hIoc
     rw [← hIoc, hEk]
-    exact setLIntegral_mul_le_eLpNorm_indicator_Iic u f measurableSet_Ioc Ioc_subset_Iic_self
+    exact setLIntegral_mul_le_eLpNorm_indicator_mul u f measurableSet_Ioc Ioc_subset_Iic_self
   have hV := (hv.indicator (measurableSet_Ioi (a := x₁))).aestronglyMeasurable
   have hEm : MeasurableSet (E (k + 1)) :=
-    measurable_setLIntegral_Iic_mul u f measurableSet_Ioc
+    measurable_setLIntegral_Iic volume (fun t ↦ u t * f t) measurableSet_Ioc
   calc ∫⁻ x in E (k + 1), weightedHardyOp u v f x ^ q.toReal
       ≤ ∫⁻ x in E (k + 1), (4 * 2 ^ k * (Ioi x₁).indicator v x) ^ q.toReal := by
         refine setLIntegral_mono' hEm fun x hx ↦ ?_
@@ -599,7 +540,7 @@ private theorem lintegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞} (
   have hstep := setLIntegral_weightedHardyOp_rpow_le (u := u) (f := f) (p := p) (p' := p') hv hq0 hq
   have hsum := tsum_eLpNorm_indicator_rpow_le hp0 (ne_top_of_le_ne_top hq hpq)
     (ENNReal.toReal_mono hq hpq)
-    (fun k : ℤ ↦ measurable_setLIntegral_Iic_mul u f
+    (fun k : ℤ ↦ measurable_setLIntegral_Iic volume (fun t ↦ u t * f t)
       (measurableSet_Ioc (a := (2 : ℝ≥0∞) ^ k) (b := 2 ^ (k + 1))))
     (pairwise_disjoint_preimage_Ioc_two_zpow _) f (μ := volume)
   refine hcut.trans ((tsum_le_tsum hstep).trans ?_)

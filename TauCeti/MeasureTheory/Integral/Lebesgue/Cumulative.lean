@@ -33,6 +33,11 @@ right-continuous in `s` wherever they are finite somewhere to the right of `s`
 For an atomless measure, the cumulative lower integral takes every value `c > 0` below a finite
 value of it, and there is a last point where it does
 (`TauCeti.exists_setLIntegral_Iic_eq_and_forall_le_iff`).
+
+The cumulative lower integral of any integrand is measurable, being monotone
+(`TauCeti.measurable_setLIntegral_Iic`). On `ℝ`, for an atomless measure, a value exceeded by
+`∫_{(-∞, x]} g` is already exceeded at some rational point `s < x`
+(`TauCeti.exists_rat_lt_lt_setLIntegral_Iic`).
 -/
 
 public section
@@ -177,5 +182,24 @@ theorem exists_setLIntegral_Iic_eq_and_forall_le_iff {ι : Type*}
       ⟨y, hxy, by rwa [hFμ]⟩
   exact ge_of_tendsto hright (eventually_mem_nhdsWithin.mono fun t ht ↦
     (lt_of_not_ge fun h ↦ (not_le.2 ht) ((hiff t).1 h)).le)
+
+
+/-- The cumulative lower integral `x ↦ ∫_{(-∞, x]} g` is measurable, for every `g`, since it is
+monotone. -/
+theorem measurable_setLIntegral_Iic {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] (μ : Measure ι)
+    (g : ι → ℝ≥0∞) : Measurable fun x ↦ ∫⁻ t in Iic x, g t ∂μ :=
+  Monotone.measurable fun _ _ hab ↦ lintegral_mono_set (Iic_subset_Iic.2 hab)
+
+/-- On `ℝ`, for an atomless measure, the cumulative lower integral is continuous from the left in
+the following sense: if `∫_{(-∞, x]} g` exceeds `b`, so does `∫_{(-∞, s]} g` for some rational
+`s < x`. -/
+theorem exists_rat_lt_lt_setLIntegral_Iic {μ : Measure ℝ} [NullSingletonClass μ] {g : ℝ → ℝ≥0∞}
+    {b : ℝ≥0∞} {x : ℝ} (hb : b < ∫⁻ t in Iic x, g t ∂μ) :
+    ∃ s : ℚ, (s : ℝ) < x ∧ b < ∫⁻ t in Iic (s : ℝ), g t ∂μ := by
+  obtain ⟨t, htb, htx⟩ := (((μ.isLeftContinuous_setLIntegral_Iic g x).eventually
+    (lt_mem_nhds hb)).and eventually_mem_nhdsWithin).exists
+  obtain ⟨s, hts, hsx⟩ := exists_rat_btwn (mem_Iio.1 htx)
+  exact ⟨s, hsx, htb.trans_le (lintegral_mono_set (Iic_subset_Iic.2 hts.le))⟩
 
 end TauCeti
