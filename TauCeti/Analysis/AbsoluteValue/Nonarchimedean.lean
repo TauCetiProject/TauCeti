@@ -30,13 +30,12 @@ without passing to a completion: such an absolute value is bounded on `ℤ`, hen
 and bounded by `1` on the ring of integers, and it is a real power, with exponent the inverse of a
 local degree, of the absolute value of a finite place of the extension.
 
-* `AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one`: an absolute value on a field is
-  nonarchimedean if and only if it is bounded by `1` on the natural numbers. Mathlib has the
-  forward implication for every nonarchimedean function, `IsNonarchimedean.apply_natCast_le_one`,
-  and the reverse one for the norm of a normed division ring,
-  `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`; here the latter is
-  transferred to absolute values through `WithAbs`. Consequently an absolute value on a field lying
-  over another is nonarchimedean if and only if the base absolute value is
+* `AbsoluteValue.isNonarchimedean_of_forall_natCast_le_one`: an absolute value on a field which
+  is bounded by `1` on the natural numbers is nonarchimedean, the reverse implication of Mathlib's
+  `AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one`, obtained by transferring
+  `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one` through `WithAbs`.
+  Consequently an absolute value on a field lying over another is nonarchimedean if and only if
+  the base absolute value is
   (`AbsoluteValue.isNonarchimedean_of_liesOver`, `AbsoluteValue.isNonarchimedean_under_of_liesOver`,
   `AbsoluteValue.isNonarchimedean_iff_of_liesOver`). Being bounded by `1` on the natural numbers is
   the same as being bounded there (`AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`), it
@@ -141,13 +140,6 @@ theorem isNonarchimedean_of_forall_natCast_le_one (h : ∀ n : ℕ, v n ≤ 1) :
   have h := IsUltrametricDist.norm_add_le_max (WithAbs.toAbs v x) (WithAbs.toAbs v y)
   rwa [← WithAbs.toAbs_add, WithAbs.norm_toAbs_eq, WithAbs.norm_toAbs_eq,
     WithAbs.norm_toAbs_eq] at h
-
-/-- An absolute value on a field is nonarchimedean if and only if it is bounded by `1` on the
-natural numbers. -/
-theorem isNonarchimedean_iff_forall_natCast_le_one :
-    IsNonarchimedean v ↔ ∀ n : ℕ, v n ≤ 1 :=
-  ⟨fun hv _ ↦ hv.apply_natCast_le_one (by simp) v.map_one,
-    isNonarchimedean_of_forall_natCast_le_one⟩
 
 /-- An absolute value on a field lying over a nonarchimedean absolute value is nonarchimedean: it
 agrees with the latter on the natural numbers, where both are therefore bounded by `1`. -/

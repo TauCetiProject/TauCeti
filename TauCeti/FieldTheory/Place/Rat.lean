@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Place.Basic
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
+import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Data.Nat.PrimeFin
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
