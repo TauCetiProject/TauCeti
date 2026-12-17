@@ -27,6 +27,17 @@ noncomputable def centralizerOrders (G : Type*) [Group G] [Finite G] : List ℕ 
   exact (Finset.univ.toList.map fun C : ConjClasses G ↦
     Nat.card (Subgroup.centralizer {C.out})).mergeSort (· ≤ ·)
 
+/-- Sorting preserves the conjugacy-class-indexed list of centralizer orders, including repeated
+values from distinct conjugacy classes. -/
+theorem centralizerOrders_perm (G : Type*) [Group G] [Finite G] :
+    (centralizerOrders G).Perm
+      (by
+        let _ := Fintype.ofFinite (ConjClasses G)
+        exact Finset.univ.toList.map fun C : ConjClasses G ↦
+          Nat.card (Subgroup.centralizer {C.out})) := by
+  classical
+  exact List.mergeSort_perm _ _
+
 theorem sortedLE_centralizerOrders (G : Type*) [Group G] [Finite G] :
     (centralizerOrders G).SortedLE := by
   classical
