@@ -215,6 +215,22 @@ private theorem tensorRepMap_apply (D : GaloisDescentData G K M)
     D.tensorRepMap E g x = D.tensorSemilinear E g x :=
   ModuleCat.restrictScalarsLinearMap_apply _ _ _ _ _
 
+omit [SMulCommClass G K L] in
+/-- Semilinear maps that intertwine the descent actions factorwise have a tensor product that
+intertwines the tensor actions. -/
+private theorem tensorSemilinear_map {ρ : L →+* L} (D : GaloisDescentData G K M)
+    (E : GaloisDescentData G K N) (D' : GaloisDescentData G K M')
+    (E' : GaloisDescentData G K N') (g : G) (f₁ : M.carrier →ₛₗ[ρ] M'.carrier)
+    (f₂ : N.carrier →ₛₗ[ρ] N'.carrier)
+    (hf₁ : ∀ m, D'.semilinearMap g (f₁ m) = f₁ (D.semilinearMap g m))
+    (hf₂ : ∀ n, E'.semilinearMap g (f₂ n) = f₂ (E.semilinearMap g n))
+    (x : M.carrier ⊗[L] N.carrier) :
+    D'.tensorSemilinear E' g (TensorProduct.map f₁ f₂ x) =
+      TensorProduct.map f₁ f₂ (D.tensorSemilinear E g x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n => simp only [TensorProduct.map_tmul, tensorSemilinear_tmul, hf₁, hf₂]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- The tensor product of two Galois descent data on difference modules over `L`. -/
 def tensorObj (D : GaloisDescentData G K M) (E : GaloisDescentData G K N) :
     GaloisDescentData G K (M ⊗ N) where
@@ -247,13 +263,11 @@ def tensorObj (D : GaloisDescentData G K M) (E : GaloisDescentData G K N) :
       (M ⊗ N).frobenius (D.tensorRepMap E g v)
     rw [D.tensorRepMap_apply E g ((M ⊗ N).frobenius v), D.tensorRepMap_apply E g v,
       tensor_frobenius_apply_map, tensor_frobenius_apply_map]
-    induction v using TensorProduct.inductionOn with
-    | tmul m n =>
-      rw [TensorProduct.map_tmul, tensorSemilinear_tmul, tensorSemilinear_tmul,
-        TensorProduct.map_tmul, semilinearMap_apply, semilinearMap_apply, semilinearMap_apply,
-        semilinearMap_apply]
-      exact congrArg₂ (· ⊗ₜ[L] ·) (D.commute_frobenius g m) (E.commute_frobenius g n)
-    | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
+    refine D.tensorSemilinear_map E D E g _ _ (fun m ↦ ?_) (fun n ↦ ?_) v
+    · rw [semilinearMap_apply, semilinearMap_apply]
+      exact D.commute_frobenius g m
+    · rw [semilinearMap_apply, semilinearMap_apply]
+      exact E.commute_frobenius g n
 
 private theorem tensorRepMap_tmul (D : GaloisDescentData G K M)
     (E : GaloisDescentData G K N) (g : G) (m : M.carrier) (n : N.carrier) :
@@ -288,13 +302,11 @@ theorem IsEquivariant.tensorHom {D : GaloisDescentData G K M} {E : GaloisDescent
   intro γ (v : M.carrier ⊗[L] N.carrier)
   rw [tensorHom_hom_f_apply_map, tensorObj_representation_apply, tensorObj_representation_apply,
     tensorHom_hom_f_apply_map]
-  induction v using TensorProduct.inductionOn with
-  | tmul m n =>
-    rw [TensorProduct.map_tmul, tensorSemilinear_tmul, tensorSemilinear_tmul,
-      TensorProduct.map_tmul, semilinearMap_apply, semilinearMap_apply, semilinearMap_apply,
-      semilinearMap_apply]
-    exact congrArg₂ (· ⊗ₜ[L] ·) (hf γ m) (hg γ n)
-  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
+  refine D.tensorSemilinear_map E D' E' γ _ _ (fun m ↦ ?_) (fun n ↦ ?_) v
+  · rw [semilinearMap_apply, semilinearMap_apply]
+    exact hf γ m
+  · rw [semilinearMap_apply, semilinearMap_apply]
+    exact hg γ n
 
 end CommRing
 

@@ -277,11 +277,8 @@ theorem descendMap_comp {P : FrobeniusModuleCat (τ : L →+* L)} (J : GaloisDes
 /-- The zero horizontal map is equivariant for any Galois descent data. -/
 @[simp]
 theorem isEquivariant_zero : D.IsEquivariant E (0 : M ⟶ N) := by
-  rw [isEquivariant_iff]
-  intro g v
-  simp only [zero_hom_f]
-  -- Both sides are `0`: the zero map, applied on the restricted carrier, is `0` by definition.
-  exact (map_zero (E.representation g)).trans rfl
+  rw [IsEquivariant, zero_hom_f, Functor.map_zero, ModuleCat.hom_zero]
+  exact ⟨fun g v ↦ by rw [LinearMap.zero_apply, LinearMap.zero_apply, map_zero]⟩
 
 /-- Descending the zero horizontal map yields the zero map. -/
 @[simp]
@@ -290,9 +287,12 @@ theorem descendMap_zero : D.descendMap h E 0 (D.isEquivariant_zero E) = 0 := by
   apply ModuleCat.hom_ext
   ext v
   apply Subtype.ext
-  rw [descendMap_val, zero_hom_f]
-  -- Both sides are `0`: the zero maps of `ModuleCat` apply as `0` by definition.
-  rfl
+  rw [descendMap_val]
+  simp only [zero_hom_f, ModuleCat.hom_zero, LinearMap.zero_apply]
+  -- The descended carrier is the invariant submodule only after unfolding `descend`, so the
+  -- zero lemmas are applied by unification rather than by rewriting.
+  exact (LinearMap.zero_apply (M := M.carrier) (M₂ := N.carrier) _).trans
+    (ZeroMemClass.coe_zero E.representation.invariants).symm
 
 variable {D E} in
 /-- The inverse of an equivariant horizontal isomorphism is equivariant. -/
