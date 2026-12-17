@@ -17,8 +17,9 @@ maps. The residue fields of such a family form a filtered diagram of fields.
 
 If the transition maps are affine, the underlying space of the limit is the limit of the
 underlying spaces (Stacks, Lemma 32.4.2 (0CUF)). Each projection is affine
-(`isAffineHom_π_app`), so separatedness, quasi-separatedness, affineness and quasi-affineness
-pass from any one member to the limit (Stacks, Lemmas 32.2.2 (01YX) and 29.11.2 (01S7)).
+(`TauCeti.AlgebraicGeometry.Scheme.isAffineHom_π_app`), so separatedness, quasi-separatedness,
+affineness and quasi-affineness pass from any one member to the limit (Stacks, Lemmas 32.2.2
+(01YX) and 29.11.2 (01S7)).
 For quasi-compact quasi-separated members, the limit is affine (respectively quasi-affine)
 if and only if some member is.
 
@@ -76,14 +77,6 @@ noncomputable def residueFieldDiagram : I ⥤ CommRingCat.{u}ᵒᵖ where
         (by rw [Scheme.Hom.comp_apply, hx f, hx g]),
       Scheme.Hom.residueFieldCongr_inv_residueFieldMap_comp (D.map f) (D.map g) (hx f) (hx g)]
 
--- Naturality with a prescribed target point, for both transition maps and projections.
-private theorem fromSpecResidueField_naturality {X Y : Scheme.{u}} (f : X ⟶ Y)
-    {a : X} {b : Y} (h : f a = b) :
-    Spec.map ((Y.residueFieldCongr h).inv ≫ f.residueFieldMap a) ≫ Y.fromSpecResidueField b =
-      X.fromSpecResidueField a ≫ f := by
-  subst b
-  simp
-
 /-- The morphisms `Spec κ(xᵢ) ⟶ Dᵢ` from the spectra of the residue fields of a compatible family
 of points, as a natural transformation out of the spectrum of `residueFieldDiagram`. -/
 @[expose, simps]
@@ -92,7 +85,7 @@ noncomputable def fromSpecResidueFieldDiagram :
   app i := (D.obj i).fromSpecResidueField (x i)
   naturality {i j} f := by
     rw [Functor.comp_map, residueFieldDiagram_map, Scheme.Spec_map, Quiver.Hom.unop_op,
-      fromSpecResidueField_naturality]
+      Scheme.Hom.SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField]
 
 variable {D x}
 
@@ -105,7 +98,7 @@ private theorem mem_range_lift_of_π_app_eq {c : Cone D} (hc : IsLimit c)
   let g (i : I) : Spec (c.pt.residueField s) ⟶ (residueFieldDiagram D x hx ⋙ Scheme.Spec).obj i :=
     Spec.map (((D.obj i).residueFieldCongr (hs i)).inv ≫ (c.π.app i).residueFieldMap s)
   have hg (i : I) : g i ≫ α.app i = c.pt.fromSpecResidueField s ≫ c.π.app i :=
-    fromSpecResidueField_naturality _ (hs i)
+    (c.π.app i).SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField (hs i)
   -- The component maps of α are monic, so the cone identities follow after composing.
   let e : Cone (residueFieldDiagram D x hx ⋙ Scheme.Spec) :=
     { pt := Spec (c.pt.residueField s)
@@ -182,15 +175,16 @@ section Projections
 variable [IsCofilteredOrEmpty I] (hc : IsLimit c)
 include hc
 
--- Choosing a member already witnesses nonemptiness of the indexing category.
-private theorem isAffineHom_π_app_of_isCofilteredOrEmpty (i : I) : IsAffineHom (c.π.app i) :=
+/-- Each projection from the limit of a cofiltered diagram with affine transition maps is
+affine. The chosen index witnesses nonemptiness. Stacks, Lemma 32.2.2 (01YX). -/
+theorem isAffineHom_π_app (i : I) : IsAffineHom (c.π.app i) :=
   have : IsCofiltered I := .mk (nonempty := ⟨i⟩)
-  isAffineHom_π_app D c hc i
+  AlgebraicGeometry.isAffineHom_π_app D c hc i
 
 /-- The limit of a cofiltered diagram of schemes with affine transition maps is separated as soon
 as one member is. Stacks, Lemma 32.2.2 (01YX). -/
 theorem isSeparated_of_isLimit (i : I) [(D.obj i).IsSeparated] : c.pt.IsSeparated := by
-  have := isAffineHom_π_app_of_isCofilteredOrEmpty hc i
+  have := isAffineHom_π_app hc i
   have : IsSeparated (c.π.app i) := .of_isAffineHom _
   refine ⟨?_⟩
   rw [terminal.hom_ext (terminal.from c.pt) (c.π.app i ≫ terminal.from (D.obj i))]
@@ -200,7 +194,7 @@ theorem isSeparated_of_isLimit (i : I) [(D.obj i).IsSeparated] : c.pt.IsSeparate
 soon as one member is. Stacks, Lemma 32.2.2 (01YX). -/
 theorem quasiSeparatedSpace_of_isLimit (i : I) [QuasiSeparatedSpace (D.obj i)] :
     QuasiSeparatedSpace c.pt := by
-  have := isAffineHom_π_app_of_isCofilteredOrEmpty hc i
+  have := isAffineHom_π_app hc i
   have : IsSeparated (c.π.app i) := .of_isAffineHom _
   exact quasiSeparatedSpace_of_quasiSeparated (c.π.app i)
 
@@ -208,14 +202,14 @@ theorem quasiSeparatedSpace_of_isLimit (i : I) [QuasiSeparatedSpace (D.obj i)] :
 one member is. Compare Mathlib's `AlgebraicGeometry.Scheme.isAffine_of_isLimit`, which needs every
 member to be affine but no condition on the transition maps. -/
 theorem isAffine_of_isLimit_of_isAffineHom (i : I) [IsAffine (D.obj i)] : IsAffine c.pt :=
-  have := isAffineHom_π_app_of_isCofilteredOrEmpty hc i
+  have := isAffineHom_π_app hc i
   isAffine_of_isAffineHom (c.π.app i)
 
 /-- The limit of a cofiltered diagram of schemes with affine transition maps is quasi-affine as
 soon as one member is. -/
 theorem isQuasiAffine_of_isLimit_of_isAffineHom (i : I) [(D.obj i).IsQuasiAffine] :
     c.pt.IsQuasiAffine :=
-  have := isAffineHom_π_app_of_isCofilteredOrEmpty hc i
+  have := isAffineHom_π_app hc i
   .of_isAffineHom (c.π.app i)
 
 end Projections
