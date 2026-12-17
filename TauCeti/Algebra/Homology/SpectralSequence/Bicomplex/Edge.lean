@@ -40,7 +40,8 @@ vanishes in the rows `≥ s`, no differential from the page `r` on reaches or le
 (`HomologicalComplex₂.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero`), and the limit
 objects vanish in the rows `≥ s`, so the rows `< s` give the whole homology of the total complex
 (`HomologicalComplex₂.isIso_rowFiltration_abutmentFiltrationι_of_isZero`); both are proved in
-`TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.Basic`.
+`TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.Basic`, from the vanishing along a single total
+degree, and are applied here to a page vanishing in all the rows `≥ s`.
 This is used for `s = 1` and `s = 2`.
 The main application is to the second page, numbered `r = 3`.
 
@@ -222,13 +223,47 @@ theorem isIso_rowFiltrationEdge_of_isZero (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × 
     (h : ∀ pq' : ℤ × ℤ, 1 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     IsIso (K.rowFiltrationEdge r hr pq k hpq) := by
   have := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 1 (by omega) pq
-    (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp) (by subst hpq; simp) h
+    (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp) (by subst hpq; simp) (fun _ hq ↦ h _ hq)
   have := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r hr (pq.2 + 1) (-(k : ℤ))
-    (fun pq' h' ↦ h pq' (by subst hpq; simp at h'; omega))
+    (fun _ hq ↦ h _ (by subst hpq; dsimp at hq; omega))
   have := K.rowFiltrationSpectralObject.isIso_EInftyToAbutment pq.2 (-(k : ℤ))
     (K.isZero_rowFiltration_abutmentFiltration _ (by subst hpq; simp) _)
   rw [rowFiltrationEdge_def]
   infer_instance
+
+/-- Exhaustion for the two-row sequence: if the page `r ≥ 3` vanishes in the rows `≥ 2`, the
+piece of the filtration of the abutment in degree `-k` coming from the rows `< pq.2 + 1 + 1 = 2`
+is everything. -/
+private lemma isIso_rowFiltration_abutmentFiltrationι_rowTwo (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (k : ℕ) (hpq : pq = (-(k : ℤ), 0))
+    (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
+    IsIso (K.rowFiltrationSpectralObject.abutmentFiltrationι (pq.2 + 1 + 1) (-(k : ℤ))) :=
+  K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r (by omega) _ _
+    (fun _ hq ↦ h _ (by subst hpq; dsimp at hq; omega))
+
+/-- Stabilization of the row `0` for the two-row sequence: if the page `r ≥ 3` vanishes in the
+rows `≥ 2`, the object at `pq = (-k, 0)` of the page `r` is its limit object. -/
+private lemma isIso_rowFiltrationSpectralSequencePageXToEInfty_rowZero (r : ℤ) (hr : 3 ≤ r)
+    (pq : ℤ × ℤ) (k : ℕ) (hpq : pq = (-(k : ℤ), 0))
+    (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
+    IsIso (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r (by omega) pq (-(k : ℤ))
+      (by subst hpq; simp)
+      (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by subst hpq; dsimp; omega))) :=
+  K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega) pq (-(k : ℤ))
+    (by subst hpq; simp) (by subst hpq; simp) (by subst hpq; simp) (fun _ hq ↦ h _ hq)
+
+/-- Stabilization of the row `1` for the two-row sequence: if the page `r ≥ 3` vanishes in the
+rows `≥ 2`, the object at `(pq.1 - 1, pq.2 + 1) = (-k - 1, 1)` of the page `r` is its limit
+object. -/
+private lemma isIso_rowFiltrationSpectralSequencePageXToEInfty_rowOne (r : ℤ) (hr : 3 ≤ r)
+    (pq : ℤ × ℤ) (k : ℕ) (hpq : pq = (-(k : ℤ), 0))
+    (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
+    IsIso (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r (by omega)
+      (pq.1 - 1, pq.2 + 1) (-(k : ℤ)) (by subst hpq; simp)
+      (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by subst hpq; dsimp; omega))) :=
+  K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega)
+    (pq.1 - 1, pq.2 + 1) (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp)
+    (by subst hpq; simp) (fun _ hq ↦ h _ hq)
 
 /-- **The map onto the row `1`.** If the page `r ≥ 3` of the spectral sequence of the row
 filtration vanishes in the rows `≥ 2`, the homology of the total complex in degree `k` maps onto
@@ -239,11 +274,8 @@ def rowFiltrationToRowOne (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (k : ℕ) (
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     (K.total (down ℕ)).homology k ⟶
       (K.rowFiltrationSpectralSequence.page r).X (pq.1 - 1, pq.2 + 1) :=
-  have := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r (by omega) (pq.2 + 1 + 1)
-    (-(k : ℤ)) (fun pq' h' ↦ h pq' (by subst hpq; simp at h'; omega))
-  have := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega)
-    (pq.1 - 1, pq.2 + 1) (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp) (by subst hpq; simp)
-    h
+  have := K.isIso_rowFiltration_abutmentFiltrationι_rowTwo r hr pq k hpq h
+  have := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_rowOne r hr pq k hpq h
   (K.rowFiltrationAbutmentIso k).inv ≫
     K.rowFiltrationSpectralObject.abutmentToEInfty (pq.2 + 1) (-(k : ℤ)) ≫
     -- the limit object of the row `(pq.1 - 1, pq.2 + 1).2` is by definition that of the row
@@ -260,10 +292,10 @@ lemma rowFiltrationToRowOne_eq (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (k : �
     (hpq : pq = (-(k : ℤ), 0))
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     haveI := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r (by omega) (pq.2 + 1 + 1)
-      (-(k : ℤ)) (fun pq' h' ↦ h pq' (by subst hpq; simp at h'; omega))
+      (-(k : ℤ)) (fun _ hq ↦ h _ (by subst hpq; dsimp at hq; omega))
     haveI := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega)
       (pq.1 - 1, pq.2 + 1) (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp)
-      (by subst hpq; simp) h
+      (by subst hpq; simp) (fun _ hq ↦ h _ hq)
     K.rowFiltrationToRowOne r hr pq k hpq h =
       (K.rowFiltrationAbutmentIso k).inv ≫
         K.rowFiltrationSpectralObject.abutmentToEInfty (pq.2 + 1) (-(k : ℤ)) ≫
@@ -281,7 +313,7 @@ lemma rowFiltrationToRowOne_comp_spectralSequencePageXToEInfty (r : ℤ) (hr : 3
     (pq : ℤ × ℤ) (k : ℕ) (hpq : pq = (-(k : ℤ), 0))
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     haveI := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r (by omega) (pq.2 + 1 + 1)
-      (-(k : ℤ)) (fun pq' h' ↦ h pq' (by subst hpq; simp at h'; omega))
+      (-(k : ℤ)) (fun _ hq ↦ h _ (by subst hpq; dsimp at hq; omega))
     K.rowFiltrationToRowOne r hr pq k hpq h ≫
         K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r (by omega)
           (pq.1 - 1, pq.2 + 1) (-(k : ℤ)) (by subst hpq; simp)
@@ -306,13 +338,9 @@ theorem rowFiltrationEdge_shortExact (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) 
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     (ShortComplex.mk _ _
       (K.rowFiltrationEdge_rowFiltrationToRowOne r hr pq k hpq h)).ShortExact := by
-  have := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r (by omega) (pq.2 + 1 + 1)
-    (-(k : ℤ)) (fun pq' h' ↦ h pq' (by subst hpq; simp at h'; omega))
-  have h₀ := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega) pq
-    (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp) (by subst hpq; simp) h
-  have h₁ := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega)
-    (pq.1 - 1, pq.2 + 1) (-(k : ℤ)) (by subst hpq; simp) (by subst hpq; simp)
-    (by subst hpq; simp) h
+  have := K.isIso_rowFiltration_abutmentFiltrationι_rowTwo r hr pq k hpq h
+  have h₀ := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_rowZero r hr pq k hpq h
+  have h₁ := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_rowOne r hr pq k hpq h
   -- the proof arguments of the two maps `spectralSequencePageXToEInfty` are left to unification
   -- with the instances `h₀` and `h₁`
   refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
