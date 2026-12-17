@@ -70,84 +70,9 @@ section MinimalLengths
 
 variable {M : Type*} [MetricSpace M]
 
-/-- The set of finite lengths of loops in the path component of `γ₀`. -/
-private noncomputable def finiteLoopLengths (γ₀ : C(Circle, M)) : Set ℝ :=
-  {x | 0 ≤ x ∧ ∃ p : C(I, M), ∃ hp : p 0 = p 1,
-    mkLoop p hp ∈ pathComponent γ₀ ∧ eVariationOn p univ = ENNReal.ofReal x}
-
-/-- The total variation of a loop in the path component, if finite, belongs to
-`finiteLoopLengths`. -/
-private lemma toReal_mem_finiteLoopLengths {γ₀ δ : C(Circle, M)}
-    (hδ : δ ∈ pathComponent γ₀) (hδfin : freeLoopLength δ ≠ ⊤) :
-    (freeLoopLength δ).toReal ∈ finiteLoopLengths γ₀ := by
-  have hclosed : (δ.comp TauCeti.unitToCircle) 0 = (δ.comp TauCeti.unitToCircle) 1 := by
-    simp
-  refine ⟨ENNReal.toReal_nonneg, δ.comp TauCeti.unitToCircle, hclosed, ?_, ?_⟩
-  · rw [mkLoop_self_comp_unitToCircle]
-    exact hδ
-  · have hδfin' : eVariationOn (δ.comp TauCeti.unitToCircle) univ ≠ ⊤ := by
-      simpa only [freeLoopLength_def] using hδfin
-    rw [freeLoopLength_def]
-    exact (ENNReal.ofReal_toReal hδfin').symm
-
-/-- If `L` is a lower bound for the finite lengths in the class of `γ₀`, then any loop in the
-class whose length is at most `L` has length exactly `L`. -/
-private lemma freeLoopLength_eq_of_lower_bound {γ₀ γ : C(Circle, M)} {L : ℝ≥0}
-    (hL : ∀ η ∈ pathComponent γ₀, freeLoopLength η ≠ ⊤ → L ≤ (freeLoopLength η).toNNReal)
-    (hγ_mem : γ ∈ pathComponent γ₀) (hγ_len_le : freeLoopLength γ ≤ (L : ℝ≥0∞)) :
-    freeLoopLength γ = (L : ℝ≥0∞) := by
-  have hγ_fin : freeLoopLength γ < ⊤ := lt_of_le_of_lt hγ_len_le (by simp)
-  have hL_le : L ≤ (freeLoopLength γ).toNNReal := hL γ hγ_mem (ne_of_lt hγ_fin)
-  have h : (L : ℝ≥0∞) ≤ freeLoopLength γ := by
-    calc (L : ℝ≥0∞) ≤ ((freeLoopLength γ).toNNReal : ℝ≥0∞) := ENNReal.coe_le_coe.mpr hL_le
-      _ = freeLoopLength γ := ENNReal.coe_toNNReal (ne_of_lt hγ_fin)
-  exact le_antisymm hγ_len_le h
-
-/-- A loop of length `L` in the class is minimal among all loops in the class, provided `L` is a
-lower bound for all finite lengths in the class. -/
-private lemma freeLoopLength_le_of_mem {γ₀ γ δ : C(Circle, M)} {L : ℝ≥0}
-    (hL : ∀ η ∈ pathComponent γ₀, freeLoopLength η ≠ ⊤ → L ≤ (freeLoopLength η).toNNReal)
-    (hγ_len : freeLoopLength γ = (L : ℝ≥0∞)) (hδ : δ ∈ pathComponent γ₀) :
-    freeLoopLength γ ≤ freeLoopLength δ := by
-  by_cases hδtop : freeLoopLength δ = ⊤
-  · rw [hδtop]
-    exact le_top
-  · have hL_le : L ≤ (freeLoopLength δ).toNNReal := hL δ hδ hδtop
-    rw [hγ_len]
-    calc (L : ℝ≥0∞) ≤ ((freeLoopLength δ).toNNReal : ℝ≥0∞) := ENNReal.coe_le_coe.mpr hL_le
-      _ = freeLoopLength δ := ENNReal.coe_toNNReal hδtop
-
-/-- Choose a sequence of finite lengths approaching `L` from above and closed paths in the class
-with those lengths. -/
-private lemma exists_length_sequence_of_approx {γ₀ : C(Circle, M)} {L : ℝ≥0}
-    (hL_le : ∀ x ∈ finiteLoopLengths γ₀, (L : ℝ) ≤ x)
-    (happrox : ∀ n : ℕ, ∃ x ∈ finiteLoopLengths γ₀,
-      x < (L : ℝ) + 1 / ((n : ℝ) + 1)) :
-    ∃ (l : ℕ → ℝ≥0) (p : ℕ → C(I, M)) (hp : ∀ n, p n 0 = p n 1),
-      Tendsto l atTop (𝓝 L) ∧
-      (∀ n, eVariationOn (p n) univ = (l n : ℝ≥0∞)) ∧
-      (∀ n, mkLoop (p n) (hp n) ∈ pathComponent γ₀) := by
-  choose x hxmem hxlt using happrox
-  choose p hp hpmem hplen using fun n => (hxmem n).2
-  have hlge : ∀ n, (L : ℝ) ≤ x n := fun n => hL_le (x n) (hxmem n)
-  have hl_nonneg : ∀ n, 0 ≤ x n := fun n => (hxmem n).1
-  have hl_tendsto : Tendsto x atTop (𝓝 (L : ℝ)) := by
-    have hupper : Tendsto (fun n : ℕ => (L : ℝ) + 1 / ((n : ℝ) + 1)) atTop (𝓝 (L : ℝ)) := by
-      simpa using (tendsto_const_nhds (x := (L : ℝ))).add
-        tendsto_one_div_add_atTop_nhds_zero_nat
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper hlge
-      (fun n => (hxlt n).le)
-  let lnn : ℕ → ℝ≥0 := fun n => (x n).toNNReal
-  have hl_tendsto_nn : Tendsto lnn atTop (𝓝 L) := by
-    have h := tendsto_real_toNNReal hl_tendsto
-    simpa [lnn, Real.toNNReal_coe] using h
-  have hplen_nn : ∀ n, eVariationOn (p n) univ = (lnn n : ℝ≥0∞) := by
-    intro n
-    rw [hplen n, ENNReal.ofReal_eq_coe_nnreal (hl_nonneg n)]
-    congr 1
-    apply NNReal.eq
-    simp [lnn, hl_nonneg n]
-  exact ⟨lnn, p, hp, hl_tendsto_nn, hplen_nn, hpmem⟩
+/-- The set of lengths of loops in the path component of `γ₀`. -/
+private noncomputable def loopLengths (γ₀ : C(Circle, M)) : Set ℝ≥0∞ :=
+  freeLoopLength '' pathComponent γ₀
 
 /-- Given a sequence of closed paths of lengths `l n` in a free homotopy class, there is a
 sequence of closed paths in the same class that are `l n`-Lipschitz, joined to the originals in
@@ -209,30 +134,10 @@ lemma exists_mem_pathComponent_freeLoopLength_lt_top
   exact ⟨γ, mem_pathComponent_iff.mpr hj,
     freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))⟩
 
-/-- The path component of `γ₀` contains a loop of finite length, so there is a finite length in
-`finiteLoopLengths γ₀`. -/
-private lemma finiteLoopLengths_nonempty
-    (γ₀ : C(Circle, M)) : (finiteLoopLengths γ₀).Nonempty := by
-  obtain ⟨γ, hγ_mem, hγ_fin⟩ := exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
-  exact ⟨_, toReal_mem_finiteLoopLengths hγ_mem (ne_of_lt hγ_fin)⟩
-
-/-- The infimum `L` of the finite loop lengths in the path component is a lower bound for those
-lengths, and finite lengths approach `L` from above. -/
-private lemma exists_sInf_finiteLoopLengths
-    (γ₀ : C(Circle, M)) :
-    ∃ L : ℝ, 0 ≤ L ∧
-      (∀ x ∈ finiteLoopLengths γ₀, L ≤ x) ∧
-      (∀ n : ℕ, ∃ x ∈ finiteLoopLengths γ₀, x < L + 1 / ((n : ℝ) + 1)) := by
-  have hne : (finiteLoopLengths γ₀).Nonempty := finiteLoopLengths_nonempty (IM := IM) γ₀
-  have hbdd : BddBelow (finiteLoopLengths γ₀) := ⟨0, fun x hx => hx.1⟩
-  refine ⟨sInf (finiteLoopLengths γ₀), le_csInf hne (fun x hx => hx.1), ?_, ?_⟩
-  · intro x hx
-    exact csInf_le hbdd hx
-  · intro n
-    have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-    have hlt : sInf (finiteLoopLengths γ₀) < sInf (finiteLoopLengths γ₀) + 1 / ((n : ℝ) + 1) := by
-      linarith
-    exact exists_lt_of_csInf_lt hne hlt
+/-- The path component of `γ₀` contains a loop of finite length, so `loopLengths γ₀` is nonempty. -/
+private lemma loopLengths_nonempty (γ₀ : C(Circle, M)) : (loopLengths γ₀).Nonempty := by
+  obtain ⟨γ, hγ_mem, -⟩ := exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
+  exact ⟨freeLoopLength γ, ⟨γ, hγ_mem, rfl⟩⟩
 
 /-- A uniform limit of loops in a free homotopy class lies in that class. -/
 private lemma mem_pathComponent_of_tendsto_uniformly
@@ -301,7 +206,7 @@ private lemma exists_limit_loop
         hconv hlφ (fun k => lipschitzOnWith_univ.mp (hq_lip (φ k)))
     exact lipschitzOnWith_univ.mpr hlip
 
-/-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L` of
+/-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
 the finite lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n`
 in that path component whose lengths are at most `l n`. Moreover, every finite length in the path
 component is at least `L`. -/
@@ -314,25 +219,51 @@ private lemma exists_lipschitz_sequence
       (∀ n, LipschitzOnWith (l n) (q n) univ) ∧
       (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) ∧
       (∀ δ ∈ pathComponent γ₀, freeLoopLength δ ≠ ⊤ → L ≤ (freeLoopLength δ).toNNReal) := by
-  obtain ⟨L, hL, hL_real, happrox⟩ := exists_sInf_finiteLoopLengths (IM := IM) γ₀
-  let Lnn : ℝ≥0 := L.toNNReal
-  have hLnn : (Lnn : ℝ) = L := Real.coe_toNNReal L hL
-  have hL_le' : ∀ x ∈ finiteLoopLengths γ₀, (Lnn : ℝ) ≤ x := by
-    intro x hx
-    simpa [hLnn] using hL_real x hx
-  have happrox' : ∀ n : ℕ, ∃ x ∈ finiteLoopLengths γ₀,
-      x < (Lnn : ℝ) + 1 / ((n : ℝ) + 1) := by
+  have hne : (loopLengths γ₀).Nonempty := loopLengths_nonempty (IM := IM) γ₀
+  have hbdd : BddBelow (loopLengths γ₀) := ⟨0, by
+    rintro _ ⟨δ, -, rfl⟩
+    exact zero_le⟩
+  obtain ⟨u, -, hu_tendsto, hu_mem⟩ := exists_seq_tendsto_sInf hne hbdd
+  let Ltop : ℝ≥0∞ := sInf (loopLengths γ₀)
+  have hLtop_lt_top : Ltop < ⊤ := by
+    obtain ⟨γ, hγ_mem, hγ_fin⟩ := exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
+    exact lt_of_le_of_lt (csInf_le hbdd ⟨γ, hγ_mem, rfl⟩) hγ_fin
+  let L : ℝ≥0 := Ltop.toNNReal
+  have hL_coe : (L : ℝ≥0∞) = Ltop := ENNReal.coe_toNNReal (ne_of_lt hLtop_lt_top)
+  have hev : ∀ᶠ n in atTop, u n < ⊤ :=
+    hu_tendsto.eventually (isOpen_Iio.mem_nhds hLtop_lt_top)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp hev
+  let v : ℕ → ℝ≥0∞ := fun n => u (n + N)
+  have hv_ne_top : ∀ n, v n ≠ ⊤ := fun n => ne_of_lt (hN (n + N) (Nat.le_add_left N n))
+  have hv_tendsto : Tendsto v atTop (𝓝 Ltop) :=
+    hu_tendsto.comp (tendsto_add_atTop_nat N)
+  have hl_tendsto : Tendsto (fun n => (v n).toNNReal) atTop (𝓝 L) := by
+    change Tendsto (ENNReal.toNNReal ∘ v) atTop (𝓝 L)
+    rw [ENNReal.tendsto_toNNReal_iff' (a := L) hv_ne_top]
+    simpa only [hL_coe] using hv_tendsto
+  have hrep : ∀ n, ∃ (p : C(I, M)) (hp : p 0 = p 1),
+      eVariationOn p univ = v n ∧ mkLoop p hp ∈ pathComponent γ₀ := by
     intro n
-    obtain ⟨x, hx, hlt⟩ := happrox n
-    exact ⟨x, hx, by simpa [hLnn] using hlt⟩
-  obtain ⟨l, p, hp, hl_tendsto, hplen, hpmem⟩ :=
-    exists_length_sequence_of_approx hL_le' happrox'
+    obtain ⟨δ, hδmem, hδlen⟩ := hu_mem (n + N)
+    have hp : (δ.comp TauCeti.unitToCircle) 0 = (δ.comp TauCeti.unitToCircle) 1 := by
+      simp
+    refine ⟨δ.comp TauCeti.unitToCircle, hp, ?_, ?_⟩
+    · rw [freeLoopLength_def] at hδlen
+      simpa [v] using hδlen
+    · rw [mkLoop_self_comp_unitToCircle]
+      exact hδmem
+  choose p hp hplen hpmem using hrep
+  have hlen_nn : ∀ n, eVariationOn (p n) univ = ((v n).toNNReal : ℝ≥0∞) := by
+    intro n
+    rw [hplen n, ENNReal.coe_toNNReal (hv_ne_top n)]
   obtain ⟨q, hq_closed, hq_len, hq_lip, hq_mem⟩ :=
-    exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hplen hpmem
-  refine ⟨Lnn, l, q, hq_closed, hl_tendsto, hq_len, hq_lip, hq_mem, ?_⟩
-  intro δ hδ hδtop
-  rw [← NNReal.coe_le_coe, hLnn, ENNReal.coe_toNNReal_eq_toReal]
-  exact hL_real ((freeLoopLength δ).toReal) (toReal_mem_finiteLoopLengths hδ hδtop)
+    exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hlen_nn hpmem
+  refine ⟨L, fun n => (v n).toNNReal, q, hq_closed, hl_tendsto, hq_len, hq_lip, hq_mem, ?_⟩
+  intro δ hδmem hδtop
+  have hmem : freeLoopLength δ ∈ loopLengths γ₀ := ⟨δ, hδmem, rfl⟩
+  have hle : Ltop ≤ freeLoopLength δ := csInf_le hbdd hmem
+  rw [← ENNReal.coe_le_coe, hL_coe, ENNReal.coe_toNNReal hδtop]
+  exact hle
 
 /-- Given a sequence of `l n`-Lipschitz closed paths with lengths bounded by `l n` tending to `L`,
 and such that `L` is a lower bound for all finite lengths in the path component,
@@ -358,10 +289,20 @@ private lemma exists_minimizer_of_lipschitz_sequence
   have hγ_len_le : freeLoopLength γ ≤ (L : ℝ≥0∞) := by
     rw [freeLoopLength_def, hγcomp]
     exact hlen_le
+  have hL_le_all : ∀ δ ∈ pathComponent γ₀, (L : ℝ≥0∞) ≤ freeLoopLength δ := by
+    intro δ hδ
+    by_cases hδtop : freeLoopLength δ = ⊤
+    · rw [hδtop]
+      exact le_top
+    · have hle := hL_le_of_mem δ hδ hδtop
+      calc (L : ℝ≥0∞) ≤ ((freeLoopLength δ).toNNReal : ℝ≥0∞) := ENNReal.coe_le_coe.mpr hle
+        _ = freeLoopLength δ := ENNReal.coe_toNNReal hδtop
   have hγ_len_eq : freeLoopLength γ = (L : ℝ≥0∞) :=
-    freeLoopLength_eq_of_lower_bound hL_le_of_mem hmem hγ_len_le
-  have hmin : ∀ δ ∈ pathComponent γ₀, freeLoopLength γ ≤ freeLoopLength δ :=
-    fun δ hδ => freeLoopLength_le_of_mem hL_le_of_mem hγ_len_eq hδ
+    le_antisymm hγ_len_le (hL_le_all γ hmem)
+  have hmin : ∀ δ ∈ pathComponent γ₀, freeLoopLength γ ≤ freeLoopLength δ := by
+    intro δ hδ
+    rw [hγ_len_eq]
+    exact hL_le_all δ hδ
   have hγ_lip : LipschitzOnWith L (γ.comp TauCeti.unitToCircle) univ := by
     rw [hγcomp]
     exact hlip
