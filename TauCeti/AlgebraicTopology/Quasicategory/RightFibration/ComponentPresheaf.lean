@@ -294,19 +294,19 @@ namespace SSet
 
 variable {X Y E : SSet.{u}} (i : X ⟶ Y) [Mono i]
 
-/-- If every partial section extends up to homotopy, each extends strictly. -/
-lemma exists_section_of_surjective_mapπ₀_pre (p : E ⟶ Y) [RightFibration p]
-    (h : Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := 𝟙 Y) i)))
-    (g : X ⟶ E) (hg : g ≫ p = i) :
-    ∃ l : Y ⟶ E, i ≫ l = g ∧ l ≫ p = 𝟙 Y := by
-  let r := ihomOver.pre (p := p) (f := 𝟙 Y) i
+/-- If every partial lift of a fixed base diagram extends up to homotopy,
+each extends strictly. -/
+lemma exists_section_of_surjective_mapπ₀_pre {S : SSet.{u}} (p : E ⟶ S) [RightFibration p]
+    (f : Y ⟶ S) (h : Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := f) i)))
+    (g : X ⟶ E) (hg : g ≫ p = i ≫ f) :
+    ∃ l : Y ⟶ E, i ≫ l = g ∧ l ≫ p = f := by
+  let r := ihomOver.pre (p := p) (f := f) i
   have : RightFibration r :=
     ⟨rightFibrations.of_isPullback (ihomOver.isPullback_pre (.ofHasPullback internalHom i p))
       (rightFibration_pullbackObjObjπ _).mem⟩
-  have : KanComplex (ihomOver p (i ≫ 𝟙 Y) : SSet) :=
+  have : KanComplex (ihomOver p (i ≫ f) : SSet) :=
     fiber.kanComplex_of_rightFibration ((ihom X).map p) _
-  let a := (ihomOver.obj₀Equiv (p := p) (f := i ≫ 𝟙 Y)).symm
-    ⟨g, hg.trans (Category.comp_id _).symm⟩
+  let a := (ihomOver.obj₀Equiv (p := p) (f := i ≫ f)).symm ⟨g, hg⟩
   obtain ⟨b⟩ := nonempty_fiber_of_surjective_mapπ₀ r h a
   refine ⟨(ihomOver.obj₀Equiv b.val).val, ?_, (ihomOver.obj₀Equiv b.val).property⟩
   rw [← ihomOver.obj₀Equiv_pre_app_coe, fiber.app_coe_obj₀ r b]
@@ -323,8 +323,8 @@ theorem rightAnodyneExtensions_of_surjective_mapπ₀_pre
   have : RightFibration p := ⟨hp⟩
   refine ⟨fun {g f} sq ↦ ?_⟩
   have : RightFibration (pullback.snd p f) := .of_isPullback (IsPullback.of_hasPullback p f)
-  obtain ⟨l, hl, hl'⟩ := exists_section_of_surjective_mapπ₀_pre i _ (h (pullback.snd p f))
-    (pullback.lift g i sq.w) (pullback.lift_snd _ _ _)
+  obtain ⟨l, hl, hl'⟩ := exists_section_of_surjective_mapπ₀_pre i _ (𝟙 Y)
+    (h (pullback.snd p f)) (pullback.lift g i sq.w) (by rw [pullback.lift_snd, Category.comp_id])
   refine ⟨⟨⟨l ≫ pullback.fst p f, ?_, ?_⟩⟩⟩
   · rw [← Category.assoc, hl, pullback.lift_fst]
   · rw [Category.assoc, pullback.condition, ← Category.assoc, hl', Category.id_comp]
