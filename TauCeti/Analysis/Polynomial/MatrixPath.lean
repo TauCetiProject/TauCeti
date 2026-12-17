@@ -71,8 +71,6 @@ theorem IsPolynomialPath.exists_polynomial_mvPolynomial_eval {f : ℝ → ι →
   refine ⟨MvPolynomial.aeval p P, MvPolynomial.aeval_natDegree_le P le_rfl p hdeg, fun t ↦ ?_⟩
   have hC : (evalRingHom t).comp C = RingHom.id ℝ := by ext; simp
   rw [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂, hC]
-  simp only [he]
-  -- Evaluation uses the identity homomorphism on the coefficients.
-  rfl
+  simp only [he, MvPolynomial.eval₂_id]
 
 end TauCeti.Polynomial
