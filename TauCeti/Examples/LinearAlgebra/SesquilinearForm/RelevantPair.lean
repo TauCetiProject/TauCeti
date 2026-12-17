@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair
+import Mathlib.Basic.Complex.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair.Rescaling
 
 /-!
 # Regression examples: relevant pairs of hermitian spaces
@@ -20,6 +21,10 @@ exchanges the factors:
   gives rank `3`;
 * on the split line `⟨1⟩`, the nonzero vector `(1, 0)` has norm `0`, so it is the line vector of
   no frame, whereas `(1, 1)` has norm `1` and `(2, 1)` has norm `2`.
+
+Over `ℂ` with complex conjugation, negating the forms (rescaling by `c = -1`) keeps the zero space
+in `H ⊥ ⟨1⟩` a relevant pair, and sends the line vector of its standard frame, of norm `1`, to a
+line vector of norm `-1`: rescaling by `-1` exchanges the two signs of the line.
 -/
 
 open Module TauCeti SignedHermitianSpace
@@ -55,3 +60,22 @@ example (σ : ℚ × ℚ →+* ℚ × ℚ) [RingHomInvPair σ σ] (hσ : ∀ x, 
       (relevantComplement (ℚ × ℚ) σ 0 1 (map_one σ) isUnit_one).form (0, fun _ ↦ (2, 1))
         (0, fun _ ↦ (2, 1)) = 2 := by
   constructor <;> ext <;> simp [hσ]
+
+-- Over `ℂ`, the zero space in `H ⊥ ⟨1⟩` stays a relevant pair, with `r = 1`, for the negated forms.
+example :
+    let HW := diagonal (starRingEnd ℂ) 1 (fun _ : Fin 0 ↦ 1) (fun _ ↦ by simp) fun _ ↦ one_mem _
+    let HV := relevantComplement ℂ (starRingEnd ℂ) 1 1 (map_one _) isUnit_one
+    IsRelevantPair (HW.unitsSMul (ε' := 1) (-1) (by simp)) (HV.unitsSMul (ε' := 1) (-1) (by simp))
+      0 1 :=
+  (isRelevantPair_unitsSMul_iff (-1) (by simp)).2 ⟨by simp, 1, map_one _, isUnit_one,
+    LinearMap.id, fun _ _ ↦ rfl, by simp⟩
+
+-- Over `ℂ`, negating the forms sends the line vector of norm `1` of the standard frame of
+-- `0 ↪ ⟨1⟩` to a line vector of norm `-1`.
+example :
+    let HW := diagonal (starRingEnd ℂ) 1 (fun _ : Fin 0 ↦ 1) (fun _ ↦ by simp) fun _ ↦ one_mem _
+    let HV := HW.prod (relevantComplement ℂ (starRingEnd ℂ) 0 1 (map_one _) isUnit_one)
+    let f := RelevantFrame.unitsSMulEquiv (-1) (by simp)
+      (RelevantFrame.standard HW 0 1 (map_one (starRingEnd ℂ)) isUnit_one)
+    (HV.unitsSMul (ε' := 1) (-1) (by simp)).form f.e f.e = -1 := by
+  simp

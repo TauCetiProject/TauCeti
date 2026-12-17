@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Gradient
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.Convex.Differentiability
+public import TauCeti.Analysis.Convex.Strong
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import TauCeti.Analysis.Convex.Strong
 
 /-!
 # Hessians and convexity
@@ -34,6 +36,8 @@ derivative.
 * `TauCeti.isPositive_of_hasFDerivAt_gradient` and
   `ConvexOn.isPositive_of_hasFDerivAt_gradient` — the Hessian of a convex function, extended-real
   or real-valued, is a positive operator;
+* `StrongConvexOn.isInvertible_hessianOperator` — a positive strong convexity modulus
+  gives an invertible Hessian at interior points of twice differentiability;
 * `TauCeti.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on an open convex
   set is convex there.
 
@@ -105,6 +109,17 @@ theorem _root_.ConvexOn.isPositive_of_hasFDerivAt_gradient {s : Set E} {F : E �
   · rwa [setOf_ite_ne_top, isOpen_interior.interior_eq]
   · filter_upwards [hd, hF'.eventuallyEq_nhds] with y hy hFy
     exact hy.congr_of_eventuallyEq hFy
+
+/-- At an interior point where the derivative is differentiable, the Hessian operator of a
+strongly convex function with positive modulus is invertible, even in infinite dimension. -/
+theorem _root_.StrongConvexOn.isInvertible_hessianOperator {s : Set E} {F : E → ℝ} {θ : ℝ}
+    (hF : StrongConvexOn s θ F) (hθ : 0 < θ) {x : E} (hx : s ∈ 𝓝 x)
+    (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ F y)
+    (hd' : DifferentiableAt ℝ (fderiv ℝ F) x) :
+    (hessianOperator F x).IsInvertible := by
+  refine ContinuousLinearMap.isInvertible_of_coercive _ hθ fun v ↦ ?_
+  rw [RCLike.re_to_real, inner_hessianOperator_left]
+  exact hF.le_fderiv_fderiv_self hx hd hd' v
 
 /-- **A function with positive Hessian is convex.** Let `s` be an open convex set and let
 `F : E → ℝ` be differentiable on `s`, with the gradient `∇ F` having derivative `H x` at each
