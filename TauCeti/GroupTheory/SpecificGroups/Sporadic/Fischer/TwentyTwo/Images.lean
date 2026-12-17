@@ -57,12 +57,12 @@ rows of 30 entries of three digits, the entry of the point `30 * r + j` being th
 digits of row `r` in position `j` counted from the right, read as field `30 * r + j` of width `12`
 of the natural number having the rows as its digits in base `2 ^ 360`. The first image is an
 involution, so its table is also the table of its preimages; the second image has a separate table
-of preimages. The involution is built from its left inverse law, which is also its right inverse
-law, and not from `Function.Involutive.toPerm`: the kernel decides `Function.LeftInverse` on
-`Fin 3510` through the `Fintype` instance, whereas deciding the unfolded statement of
-`Function.Involutive` there exceeds its recursion depth. The kernel decides only the left inverse
-law of the second image; the right one follows by counting. The bodies are exposed so that importing modules can compute with the two
-permutations. -/
+of preimages. The involution is built from its left inverse law, which is also its right
+inverse law, and not from `Function.Involutive.toPerm`: the kernel decides
+`Function.LeftInverse` on `Fin 3510` through the `Fintype` instance, whereas deciding the unfolded
+statement of `Function.Involutive` there exceeds its recursion depth. The kernel decides only the
+left inverse law of the second image; the right one follows by counting. The bodies are exposed
+so that importing modules can compute with the two permutations. -/
 
 /-- The table of images of `imageA`: its field `i` of width `12` is the image of
 the point `i`. -/
