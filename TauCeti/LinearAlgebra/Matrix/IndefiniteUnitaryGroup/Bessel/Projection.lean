@@ -40,59 +40,12 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {N : R}
 
-section Block
-
-variable {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
-  (hs : s ∈ besselS ϱ (middleGram N))
-include hs
-
-local notation:max "mat" s:max => ((s : GL (BesselIndex ϱ κ) R) :
-  Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-
-/-- The column at `z` of an element of the Bessel subgroup is that of `1`, except at the `e_a`. -/
-private theorem apply_inr_z_of_mem_besselS (k : (κ ⊕ Unit) ⊕ Fin ϱ) :
-    mat s (.inr k) (BesselIndex.z ϱ κ) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr k) (BesselIndex.z ϱ κ) := by
-  rw [← besselFrame_last]
-  refine apply_besselFrame_of_mem_partialUnitriangularSubgroup hs (b := Fin.last ϱ) (by simp) ?_
-  rcases k with k | k
-  · simp
-  · simp only [Fin.val_last, splitLevel_eStar]
-    omega
-
-private theorem apply_x_inl_of_mem_besselS (i : κ) (a : Fin ϱ) :
-    mat s (.inr (.inl (.inl i))) (.inl a) = 0 :=
+private theorem apply_x_inl_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+    (hs : s ∈ besselS ϱ (middleGram N)) (i : κ) (a : Fin ϱ) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+      (.inr (.inl (.inl i))) (.inl a) = 0 :=
   blockTriangular_of_mem_besselS hs (by simp)
-
-private theorem apply_eStar_x_of_mem_besselS (a : Fin ϱ) (j : κ) :
-    mat s (.inr (.inr a)) (.inr (.inl (.inl j))) = 0 :=
-  blockTriangular_of_mem_besselS hs (by simp only [splitLevel_eStar, splitLevel_middle]; omega)
-
-/-- The entries at `(z, x_j)` of an element of the Bessel subgroup are killed by `N`. -/
-private theorem mul_apply_z_x_of_mem_besselS (j : κ) :
-    N * mat s (BesselIndex.z ϱ κ) (.inr (.inl (.inl j))) = 0 := by
-  have h := congrFun₂ (mem_unitaryGroupOf_iff.1 s.property) (BesselIndex.z ϱ κ)
-    (.inr (.inl (.inl j)))
-  have hz := apply_inr_z_of_mem_besselS hs
-  have he := apply_eStar_x_of_mem_besselS hs
-  -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
-  simp only [BesselIndex.z] at hz h ⊢
-  simpa [Matrix.mul_apply, Fintype.sum_sum_type, hz, he, Matrix.one_apply] using h
-
-/-- The block on the `x_i` of an element of the Bessel subgroup is unitary. -/
-private theorem submatrix_mem_unitaryGroup_of_mem_besselS :
-    (mat s).submatrix (fun i : κ ↦ .inr (.inl (.inl i))) (fun i ↦ .inr (.inl (.inl i))) ∈
-      unitaryGroup κ R := by
-  rw [mem_unitaryGroup_iff']
-  ext i j
-  have h := congrFun₂ (mem_unitaryGroupOf_iff.1 s.property) (.inr (.inl (.inl i)))
-    (.inr (.inl (.inl j)))
-  have hz := mul_apply_z_x_of_mem_besselS hs
-  have he := apply_eStar_x_of_mem_besselS hs
-  simp only [BesselIndex.z] at hz
-  simpa [Matrix.mul_apply, Fintype.sum_sum_type, he, hz, mul_assoc, Matrix.one_apply] using h
-
-end Block
 
 variable (ϱ κ N) in
 /-- The **projection of the Bessel subgroup onto `U(κ)`**: the block on the `x_i`. -/
@@ -104,7 +57,7 @@ def besselSProj : besselS ϱ (middleGram (κ := κ) N) →* unitaryGroup κ R wh
     have hz := apply_inr_z_of_mem_besselS s.property
     simp only [BesselIndex.z] at hz
     simp [Matrix.mul_apply, Fintype.sum_sum_type, apply_x_inl_of_mem_besselS s.property,
-      apply_eStar_x_of_mem_besselS t.property, hz]
+      apply_eStar_middle_of_mem_besselS t.property, hz]
 
 @[simp]
 theorem coe_besselSProj (s : besselS ϱ (middleGram (κ := κ) N)) :
@@ -154,7 +107,7 @@ theorem ker_besselSProj (hN : IsLeftRegular N) :
     · simp at hij; omega
     · simpa [Matrix.one_apply] using hx i j
     · simpa [Matrix.one_apply] using hz j
-    · simpa using apply_eStar_x_of_mem_besselS s.property a j
+    · simpa using apply_eStar_middle_of_mem_besselS s.property a (.inl j)
   · exact mem_partialUnitriangularSubgroup.1 s.property _ _ hij (.inl (by simp))
   · rcases i with a | (i | ⟨⟩) | a
     · simp at hij; omega
