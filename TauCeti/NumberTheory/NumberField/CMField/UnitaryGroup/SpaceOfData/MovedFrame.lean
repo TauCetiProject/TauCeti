@@ -52,7 +52,7 @@ theorem isThetaFunctional_comp_dataWeilRep (V : FramedHermitianSpace E s)
     (a := DistribSMul.toAddMonoidHom _ g) (W.isSelfDualLattice_rationalVectors V) ν'
     ?_ ?_ ?_ ?_ ?_ (fun _ ↦ rfl)
   · -- The additive homomorphism for the action coerces to the function x ↦ g • x.
-    change Continuous fun x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) ↦ g • x
+    rw [funext (DistribSMul.toAddMonoidHom_apply _ g)]
     exact (continuous_fst.const_smul g).prodMk (continuous_snd.const_smul g)
   · intro q
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
@@ -60,9 +60,8 @@ theorem isThetaFunctional_comp_dataWeilRep (V : FramedHermitianSpace E s)
   · -- A rational vector has the same label in both frames.
     intro γ
     refine ⟨γ, ?_⟩
-    -- Evaluate the additive homomorphism as scalar multiplication on the moved vector.
-    change V.rationalVectors γ = g • (op g • V).rationalVectors γ
-    simp only [FramedHermitianSpace.rationalVectors_eq_frameCoords_symm,
+    simp only [DistribSMul.toAddMonoidHom_apply,
+      FramedHermitianSpace.rationalVectors_eq_frameCoords_symm,
       FramedHermitianSpace.frameCoords_smul_symm_apply, unop_op, smul_inv_smul]
   · rw [← W.dataHeisenbergRep_eq s]
     exact W.dataWeilRep_dataHeisenbergRep h₄ h₇ g
