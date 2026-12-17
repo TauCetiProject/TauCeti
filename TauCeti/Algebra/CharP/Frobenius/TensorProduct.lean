@@ -31,11 +31,16 @@ the affine connectedness argument for Drinfeld's lemma.
 
 ## Main results
 
-* `TauCeti.FiniteField.map_frobeniusAlgHom_eq_self_iff`: if every Frobenius-fixed element of `R`
-  comes from `K`, the fixed subring of `S ⊗[K] R` is the image of `S` under `s ↦ s ⊗ 1`.
-* `TauCeti.FiniteField.eq_zero_or_eq_one_of_map_frobeniusAlgHom_eq_self`: if every Frobenius-fixed
-  element of `R` comes from `K` and every idempotent of `S` is `0` or `1`, then every
-  idempotent fixed by the partial Frobenius is `0` or `1`.
+* `TauCeti.tensorProductMap_id_eq_self_iff`: if `S` is flat over `K` and every fixed element
+  of a `K`-algebra endomorphism `φ` of `R` comes from `K`, the elements of `S ⊗[K] R`
+  fixed by the induced map are exactly the tensors `s ⊗ 1`.
+* `TauCeti.eq_zero_or_eq_one_of_tensorProductMap_id_eq_self_of_injective`: with the same
+  hypotheses, if `K → R` is injective and every idempotent of `S` is `0` or `1`, then
+  every fixed idempotent of `S ⊗[K] R` is `0` or `1`.
+* `TauCeti.eq_zero_or_eq_one_of_tensorProductMap_id_eq_self`: the fixed-idempotent
+  criterion over a field, including when `R` is the zero ring.
+* `TauCeti.FiniteField.map_frobeniusAlgHom_eq_self_iff`: the fixed-element criterion for
+  partial Frobenius over a finite field.
 
 ## References
 
@@ -77,8 +82,7 @@ theorem frobenius_surjective_tensorProduct {k R B : Type*} [CommSemiring k] [Com
     (fun r b ↦ by
       obtain ⟨r', hr'⟩ := hfrobR r
       obtain ⟨b', hb'⟩ := hfrobB b
-      exact ⟨r' ⊗ₜ[k] b', by
-        simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
+      exact ⟨r' ⊗ₜ[k] b', by simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
     (fun _ _ ⟨x', hx'⟩ ⟨y', hy'⟩ ↦ ⟨x' + y', by rw [map_add, hx', hy']⟩)
 
 /-- The `p ^ n`-th power of a tensor lies in the image of the tensor product of the subalgebras
@@ -99,66 +103,85 @@ theorem pow_mem_range_map_iterateFrobeniusRange {k A B : Type*} [CommSemiring k]
     rw [add_pow_expChar_pow]
     exact add_mem hs ht
 
-end TauCeti
-
-namespace TauCeti.FiniteField
-
-variable {K : Type*} [Field K] [Fintype K] {S R : Type*} [CommRing S] [Algebra K S] [CommRing R]
-  [Algebra K R]
-
-/-- If every Frobenius-fixed element of `R` comes from `K`, the fixed elements of
-`id ⊗ Frob_R` on `S ⊗[K] R` are exactly the elements `s ⊗ 1`. -/
-theorem map_frobeniusAlgHom_eq_self_iff
-    (hR : ∀ r : R, r ^ Fintype.card K = r → r ∈ Set.range (algebraMap K R)) (x : S ⊗[K] R) :
-    Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) x = x ↔
-      ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
-  let : Algebra R (S ⊗[K] R) := Algebra.TensorProduct.rightAlgebra
-  let f := FiniteField.frobeniusAlgHom K R
-  let f' := Algebra.TensorProduct.map (AlgHom.id K S) f
-  have hbase : (algebraMap R R).eqLocus f.toRingHom = (algebraMap K R).range := by
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- If every fixed element of `φ` comes from `K`, the elements fixed by
+`Algebra.TensorProduct.map (AlgHom.id K S) φ` are exactly the tensors `s ⊗ 1`. -/
+theorem tensorProductMap_id_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [CommRing R]
+    [Algebra K S] [Algebra K R] [Module.Flat K S]
+    (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
+    (x : S ⊗[K] R) :
+    Algebra.TensorProduct.map (AlgHom.id K S) φ x = x ↔ ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
+  let f := Algebra.TensorProduct.map (AlgHom.id K S) φ
+  have hbase : (algebraMap R R).eqLocus φ.toRingHom = (algebraMap K R).range := by
     ext r
-    rw [RingHom.mem_eqLocus, RingHom.mem_range]
+    rw [RingHom.mem_eqLocus, RingHom.mem_range, Algebra.algebraMap_self_apply]
     constructor
     · intro hr
-      have hfr : f r = r := hr.symm
-      exact hR r (by simpa only [f, FiniteField.coe_frobeniusAlgHom] using hfr)
+      exact hφ r hr.symm
     · rintro ⟨k, rfl⟩
-      exact (f.commutes k).symm
-  have hright : f'.toRingHom.comp (algebraMap R (S ⊗[K] R)) =
-      (algebraMap R (S ⊗[K] R)).comp f.toRingHom :=
-    congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight (AlgHom.id K S) f)
-  have hleft : f'.toRingHom.comp (algebraMap S (S ⊗[K] R)) =
+      exact (φ.commutes k).symm
+  have hright : f.toRingHom.comp (algebraMap R (S ⊗[K] R)) =
+      (algebraMap R (S ⊗[K] R)).comp φ.toRingHom :=
+    congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight (AlgHom.id K S) φ)
+  have hleft : f.toRingHom.comp (algebraMap S (S ⊗[K] R)) =
       (algebraMap (S ⊗[K] R) (S ⊗[K] R)).comp (algebraMap S (S ⊗[K] R)) :=
     congrArg AlgHom.toRingHom
-      ((Algebra.TensorProduct.map_comp_includeLeft (AlgHom.id K S) f).trans (AlgHom.comp_id _))
+      ((Algebra.TensorProduct.map_comp_includeLeft (AlgHom.id K S) φ).trans (AlgHom.comp_id _))
   have hfixed := RingHom.eqLocus_eq_range_of_isPushout
     (R := K) (R' := S) (A := R) (B := R) (A' := S ⊗[K] R) (B' := S ⊗[K] R)
     hbase hright hleft
   -- Express the pure tensors as values of the left algebra map to use `RingHom.mem_range`.
-  change f' x = x ↔ ∃ s : S, (algebraMap S (S ⊗[K] R)) s = x
-  rw [← RingHom.mem_range, ← hfixed, RingHom.mem_eqLocus]
+  change f x = x ↔ ∃ s : S, (algebraMap S (S ⊗[K] R)) s = x
+  rw [← RingHom.mem_range, ← hfixed, RingHom.mem_eqLocus, Algebra.algebraMap_self_apply]
   exact eq_comm
 
-/-- **Idempotents fixed by the partial Frobenius.** Suppose every Frobenius-fixed element of
-`R` comes from `K` and every idempotent of `S` is `0` or `1`. Then every idempotent of
-`S ⊗[K] R` fixed by `id ⊗ Frob_R` is `0` or `1`. -/
-theorem eq_zero_or_eq_one_of_map_frobeniusAlgHom_eq_self
-    (hR : ∀ r : R, r ^ Fintype.card K = r → r ∈ Set.range (algebraMap K R))
+/-- If `S` is flat over `K`, `K → R` is injective, every fixed element of `φ` comes from `K`,
+and every idempotent of `S` is `0` or `1`, then every idempotent fixed by the induced map on
+`S ⊗[K] R` is `0` or `1`. -/
+theorem eq_zero_or_eq_one_of_tensorProductMap_id_eq_self_of_injective
+    {K S R : Type*} [CommRing K] [CommRing S] [CommRing R] [Algebra K S] [Algebra K R]
+    [Module.Flat K S] (hinj : Function.Injective (algebraMap K R))
+    (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
     (hS : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) {e : S ⊗[K] R}
     (he : IsIdempotentElem e)
-    (hfix : Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) e = e) :
-    e = 0 ∨ e = 1 := by
-  cases subsingleton_or_nontrivial R
-  · exact Or.inl (Subsingleton.elim _ _)
-  obtain ⟨s, rfl⟩ := (map_frobeniusAlgHom_eq_self_iff hR e).mp hfix
-  have hinj : Function.Injective
+    (hfix : Algebra.TensorProduct.map (AlgHom.id K S) φ e = e) : e = 0 ∨ e = 1 := by
+  obtain ⟨s, rfl⟩ := (tensorProductMap_id_eq_self_iff φ hφ e).mp hfix
+  have hleft : Function.Injective
       (Algebra.TensorProduct.includeLeft : S →ₐ[K] S ⊗[K] R) :=
-    Algebra.TensorProduct.includeLeft_injective (S := K) (algebraMap K R).injective
+    Algebra.TensorProduct.includeLeft_injective (S := K) hinj
   have hs : IsIdempotentElem s := by
-    rw [← IsIdempotentElem.map_iff hinj, Algebra.TensorProduct.includeLeft_apply]
+    rw [← IsIdempotentElem.map_iff hleft, Algebra.TensorProduct.includeLeft_apply]
     exact he
   rcases hS s hs with rfl | rfl
   · exact Or.inl (TensorProduct.zero_tmul _ _)
   · exact Or.inr Algebra.TensorProduct.one_def.symm
+
+/-- If every fixed element of `φ` comes from the field `K` and every idempotent of `S` is
+`0` or `1`, then every idempotent fixed by the induced map on `S ⊗[K] R` is `0` or `1`. -/
+theorem eq_zero_or_eq_one_of_tensorProductMap_id_eq_self {K S R : Type*} [Field K]
+    [CommRing S] [CommRing R] [Algebra K S] [Algebra K R]
+    (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
+    (hS : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) {e : S ⊗[K] R}
+    (he : IsIdempotentElem e)
+    (hfix : Algebra.TensorProduct.map (AlgHom.id K S) φ e = e) : e = 0 ∨ e = 1 := by
+  cases subsingleton_or_nontrivial R
+  · exact Or.inl (Subsingleton.elim _ _)
+  exact eq_zero_or_eq_one_of_tensorProductMap_id_eq_self_of_injective
+    (algebraMap K R).injective φ hφ hS he hfix
+
+end TauCeti
+
+namespace TauCeti.FiniteField
+
+/-- If every Frobenius-fixed element of `R` comes from `K`, the fixed elements of
+`id ⊗ Frob_R` on `S ⊗[K] R` are exactly the elements `s ⊗ 1`. -/
+theorem map_frobeniusAlgHom_eq_self_iff {K S R : Type*} [Field K] [Fintype K]
+    [CommRing S] [CommRing R] [Algebra K S] [Algebra K R]
+    (hR : ∀ r : R, r ^ Fintype.card K = r → r ∈ Set.range (algebraMap K R)) (x : S ⊗[K] R) :
+    Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) x = x ↔
+      ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
+  refine tensorProductMap_id_eq_self_iff (FiniteField.frobeniusAlgHom K R) ?_ x
+  intro r hr
+  exact hR r (by simpa only [FiniteField.coe_frobeniusAlgHom] using hr)
 
 end TauCeti.FiniteField
