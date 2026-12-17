@@ -1,90 +1,248 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Bastiaan J Braams. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Bastiaan J Braams
 -/
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.Regularized
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
-import TauCeti.Analysis.ODE.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Connection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Wronskian
 
 /-!
-# Whittaker functions: the connection formulas and the Wronskians
+# Wronskians and connection of Whittaker's functions
 
-With the regularized Whittaker function `𝐌_{κ,μ}` (`Complex.regularizedWhittakerM`), Whittaker's
-`M_{κ,μ} = Γ(1 + 2μ) 𝐌_{κ,μ}` (`Complex.whittakerM`) and `W_{κ,μ}` (`Complex.whittakerW`), this
-file links the solutions of Whittaker's equation `W'' + (−¼ + κ/z + (¼ − μ²)/z²) W = 0` at the
-origin, `𝐌_{κ,±μ}`, to those recessive at infinity, `W_{κ,μ}(z)` and `W_{−κ,μ}(e^{±πi} z)`:
+On the slit plane, Whittaker's functions `𝐌_{κ,μ}(z) = e^{−z/2} z^{½+μ} 𝐌(½ + μ − κ, 1 + 2μ, z)`,
+`M_{κ,μ} = Γ(1 + 2μ) 𝐌_{κ,μ}` and `W_{κ,μ}(z) = e^{−z/2} z^{½+μ} U(½ + μ − κ, 1 + 2μ, z)` have the
+Wronskians (written `𝒲{f, g} = f g′ − f′ g`)
 
-* the connection formula (DLMF 13.14.32)
-  `𝐌_{κ,μ}(z) = e^{∓(½+μ−κ)πi} W_{κ,μ}(z) / Γ(½ + μ + κ) +
-  e^{±κπi} W_{−κ,μ}(e^{±πi} z) / Γ(½ + μ − κ)`, for all `κ`, `μ` and both signs;
-* the inverse connection formula (DLMF 13.14.33), for `2μ ∉ ℤ`,
-  `W_{κ,μ}(z) = Γ(−2μ) M_{κ,μ}(z) / Γ(½ − μ − κ) + Γ(2μ) M_{κ,−μ}(z) / Γ(½ + μ − κ)`, which is
-  `(π / sin 2πμ) (𝐌_{κ,−μ}(z) / Γ(½ + μ − κ) − 𝐌_{κ,μ}(z) / Γ(½ − μ − κ))`;
-* the Wronskians, with `𝒲{f, g} = f g' − f' g`, on the slit plane:
-  `𝒲{𝐌_{κ,μ}, 𝐌_{κ,−μ}} = −sin(2πμ)/π`, `𝒲{𝐌_{κ,μ}, W_{κ,μ}} = −1/Γ(½ + μ − κ)` and
-  `𝒲{𝐌_{κ,−μ}, W_{κ,μ}} = −1/Γ(½ − μ − κ)` for all `κ`, `μ`, and DLMF's forms 13.14.25, 13.14.26
-  and 13.14.28 for `M_{κ,±μ}`.
+* `𝒲{𝐌_{κ,μ}, 𝐌_{κ,−μ}} = −sin(2πμ)/π`,
+* `𝒲{𝐌_{κ,μ}, W_{κ,μ}} = −1/Γ(½ + μ − κ)`,
+* `𝒲{𝐌_{κ,−μ}, W_{κ,μ}} = −1/Γ(½ − μ − κ)`,
 
-The value `W_{−κ,μ}(e^{±πi} z)` is `Complex.whittakerWLog (-κ) μ (log z ± πi)`, so the
-connection formulas hold for every `z ≠ 0` (13.14.33 even for every `z`), and on the logarithmic
-plane for every `w`; the Wronskians hold on the slit plane. The symmetry `W_{κ,−μ} = W_{κ,μ}`
-(DLMF 13.14.31, `Complex.whittakerW_neg`), used for 13.14.28, is in
-`TauCeti.Analysis.SpecialFunctions.Whittaker.W`.
+for all complex `κ`, `μ`. They are Kummer's Wronskians DLMF 13.2.33, 13.2.34 and 13.2.36,
+multiplied by the square `e^{−z} z^{1+2μ}` of the common prefactor. Multiplying by the Gamma
+factors gives DLMF 13.14.25, 13.14.26 and 13.14.28: `𝒲{M_{κ,μ}, M_{κ,−μ}} = −2μ` for
+`2μ ∉ ℤ ∖ {0}` (under the totalized definition `M_{κ,−½} = 0`, so the condition is needed), and
+`𝒲{M_{κ,±μ}, W_{κ,μ}} = −Γ(1 ± 2μ)/Γ(½ ± μ − κ)` for every `μ` (at a pole of `Γ(1 ± 2μ)` the
+right-hand side is infinite in DLMF; with Lean's convention `Γ(−n) = 0`, both sides are `0` there).
+
+Kummer's connection formula DLMF 13.2.41 gives the connection formula DLMF 13.14.32, for all
+`κ`, `μ` and both signs,
+`𝐌_{κ,μ}(z) = e^{∓(½+μ−κ)πi} W_{κ,μ}(z)/Γ(½ + μ + κ) + e^{±κπi} W_{−κ,μ}(e^{±πi} z)/Γ(½ + μ − κ)`,
+where `W_{−κ,μ}(e^{±πi} z)` is Whittaker's function on the logarithmic plane
+(`Complex.whittakerWLog`) at `log z ± πi`. The bracket formula for `U` (DLMF 13.2.42) gives the
+connection formula DLMF 13.14.33, for `2μ ∉ ℤ`,
+`W_{κ,μ} = (π / sin 2πμ) (𝐌_{κ,−μ}/Γ(½ + μ − κ) − 𝐌_{κ,μ}/Γ(½ − μ − κ))`, that is,
+`W_{κ,μ} = Γ(−2μ)/Γ(½ − μ − κ) M_{κ,μ} + Γ(2μ)/Γ(½ + μ − κ) M_{κ,−μ}`.
 
 ## Main results
 
+* `Complex.wronskian_regularizedWhittakerM_neg`,
+  `Complex.wronskian_regularizedWhittakerM_whittakerW`,
+  `Complex.wronskian_regularizedWhittakerM_neg_whittakerW`: the regularized Wronskians.
+* `Complex.wronskian_whittakerM_neg` (DLMF 13.14.25), `Complex.wronskian_whittakerM_whittakerW`
+  (DLMF 13.14.26), `Complex.wronskian_whittakerM_neg_whittakerW` (DLMF 13.14.28).
 * `Complex.regularizedWhittakerMLog_eq_whittakerWLog_add`,
-  `Complex.regularizedWhittakerM_eq_whittakerW_add`: DLMF 13.14.32, both signs;
-* `Complex.whittakerWLog_eq_div_sin`, `Complex.whittakerW_eq_div_sin`: DLMF 13.14.33 in
-  regularized form; `Complex.whittakerW_eq_whittakerM_add`: DLMF 13.14.33;
-* `Complex.wronskian_regularizedWhittakerM_regularizedWhittakerM_neg`,
-  `Complex.wronskian_whittakerM_whittakerM_neg`: DLMF 13.14.25, regularized for all `μ`, and for
-  `M_{κ,±μ}` with `2μ ∉ ℤ ∖ {0}`;
-* `Complex.wronskian_regularizedWhittakerM_whittakerW`, `Complex.wronskian_whittakerM_whittakerW`:
-  DLMF 13.14.26;
-* `Complex.wronskian_regularizedWhittakerM_neg_whittakerW`,
-  `Complex.wronskian_whittakerM_neg_whittakerW`: DLMF 13.14.28.
-
-## Implementation notes
-
-Every statement is the Kummer form of the same fact under `W = e^{−z/2} z^{½+μ} w`, with
-`a = ½ + μ − κ` and `b = 1 + 2μ`: 13.14.32 is the connection formula DLMF 13.2.41, 13.14.33 is
-the bracket DLMF 13.2.42, and the Wronskians are DLMF 13.2.33 and 13.2.34 multiplied by the
-square `e^{−z} z^{1+2μ}` of the prefactor (`DifferentiableAt.wronskian_mul`). For `2μ ∉ ℤ`, the
-reflection formula gives `Γ(1 + 2μ) Γ(1 − 2μ) = 2πμ / sin 2πμ`, so the regularized Wronskian
-`−sin(2πμ)/π` becomes DLMF's `−2μ`; at `μ = 0` both are `0` directly.
+  `Complex.regularizedWhittakerM_eq_whittakerW_add`: the connection formula DLMF 13.14.32, both
+  signs, on the logarithmic plane and for `z ≠ 0`.
+* `Complex.whittakerWLog_eq_div_sin`, `Complex.whittakerW_eq_div_sin`: the connection formula
+  DLMF 13.14.33 in regularized form; `Complex.whittakerW_eq_whittakerM_add`: DLMF 13.14.33.
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, 13.14.25–13.14.33,
+* NIST *Digital Library of Mathematical Functions*, §13.2(vii), §13.14(v) and §13.14(vi),
   <https://dlmf.nist.gov/13.14>.
-* E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
-  Press, 1927, §16.41.
+* R. Beals and R. Wong, *Special Functions and Orthogonal Polynomials*, Cambridge University
+  Press, 2016, (6.7.4), (6.7.5) and (6.7.7), pp. 206–207.
 * H. Buchholz, *The Confluent Hypergeometric Function*, Springer, 1969, (2.18a), (2.19) and
-  (2.32).
+  (2.32), pp. 19–25.
+* E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
+  Press, 1927, §16.41, p. 346.
+
+Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
+`DLMF/Confluent/Whittaker.lean` (`wronskian_whittakerM`, `wronskian_whittakerM_W`,
+`wronskian_whittakerM_neg_W`) and `DLMF/Confluent/Basic/Whittaker.lean`
+(`whittakerW_eq_connection`), here derived from Tau Ceti's Kummer Wronskians and stated with the
+regularized function `𝐌_{κ,μ}` as well.
 -/
 
 public section
 
-noncomputable section
-
-open Filter
+open Filter Set
 open scoped Real Topology
 
 namespace Complex
+
+/-- `𝐌_{κ,μ}` as the Whittaker prefactor times Olver's `𝐌`. -/
+private theorem regularizedWhittakerM_eq_fun (κ μ : ℂ) : regularizedWhittakerM κ μ = fun w =>
+    exp (-(w / 2)) * w ^ (1 / 2 + μ) * regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} w :=
+  funext fun w => by rw [regularizedWhittakerM_def, neg_div]
+
+/-- `W_{κ,μ}` as the Whittaker prefactor times Tricomi's `U`. -/
+private theorem whittakerW_eq_fun (κ μ : ℂ) : whittakerW κ μ = fun w =>
+    exp (-(w / 2)) * w ^ (1 / 2 + μ) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) w :=
+  funext fun w => by rw [whittakerW_def, neg_div]
+
+/-- The power `z^{½−μ}` of the prefactor for `−μ` is `z^{½+μ} z^{1−b}`, with `b = 1 + 2μ`. -/
+private theorem cpow_one_half_add_neg (μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    z ^ (1 / 2 + -μ) = z ^ (1 / 2 + μ) * z ^ (1 - (1 + 2 * μ)) := by
+  rw [← cpow_add _ _ hz]
+  congr 1
+  ring
+
+/-- `𝐌_{κ,−μ}` as the prefactor of `𝐌_{κ,μ}` times the shifted Kummer solution
+`w^{1−b} 𝐌(a − b + 1, 2 − b, w)`, with `a = ½ + μ − κ` and `b = 1 + 2μ`. At `w = 0` both sides
+are `0`. -/
+private theorem regularizedWhittakerM_neg_eq_fun (κ μ : ℂ) :
+    regularizedWhittakerM κ (-μ) = fun w => exp (-(w / 2)) * w ^ (1 / 2 + μ) *
+      (w ^ (1 - (1 + 2 * μ)) *
+        regularizedHGFun {1 / 2 + μ - κ - (1 + 2 * μ) + 1} {2 - (1 + 2 * μ)} w) := by
+  have ha : 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 + -μ - κ := by ring
+  have hb : 2 - (1 + 2 * μ) = 1 + 2 * -μ := by ring
+  ext w
+  rw [regularizedWhittakerM_def, neg_div, ha, hb]
+  obtain rfl | hw := eq_or_ne w 0
+  · -- The powers of `0` vanish unless `μ = ±½`.
+    have hl : (0 : ℂ) ^ (1 / 2 + -μ) * regularizedHGFun {1 / 2 + -μ - κ} {1 + 2 * -μ} 0 = 0 := by
+      rw [regularizedHGFun_zero, regularizedHGFunCoeff_singleton_zero]
+      obtain h | h := eq_or_ne (1 / 2 + -μ) 0
+      · have h' : 1 + 2 * -μ = 0 := by linear_combination 2 * h
+        rw [h', Gamma_zero, inv_zero, mul_zero]
+      · rw [zero_cpow h, zero_mul]
+    have hr : (0 : ℂ) ^ (1 / 2 + μ) * 0 ^ (1 - (1 + 2 * μ)) = 0 := by
+      obtain h | h := eq_or_ne (1 / 2 + μ) 0
+      · have h' : 1 - (1 + 2 * μ) = 1 := by linear_combination -2 * h
+        rw [h', cpow_one, mul_zero]
+      · rw [zero_cpow h, zero_mul]
+    linear_combination exp (-(0 / 2)) * hl -
+      exp (-(0 / 2)) * regularizedHGFun {1 / 2 + -μ - κ} {1 + 2 * -μ} 0 * hr
+  rw [cpow_one_half_add_neg μ hw]
+  ring
+
+/-- The square of the Whittaker prefactor cancels `z^{−(1+2μ)} e^z`. -/
+private theorem whittaker_prefactor_sq_mul {μ z : ℂ} (hz : z ≠ 0) :
+    (exp (-(z / 2)) * z ^ (1 / 2 + μ)) ^ 2 * (exp z * z ^ (-(1 + 2 * μ))) = 1 := by
+  have he : exp (-(z / 2)) ^ 2 * exp z = 1 := by
+    rw [← exp_natCast_mul, ← exp_add, ← exp_zero]
+    congr 1
+    push_cast
+    ring
+  have hp : (z ^ (1 / 2 + μ)) ^ 2 * z ^ (-(1 + 2 * μ)) = 1 := by
+    rw [← cpow_nat_mul, ← cpow_add _ _ hz, ← cpow_zero z]
+    congr 1
+    push_cast
+    ring
+  linear_combination (z ^ (1 / 2 + μ)) ^ 2 * z ^ (-(1 + 2 * μ)) * he + hp
+
+/-- The sine shift `sin(π(1 + 2μ)) = −sin(2πμ)`. -/
+private theorem sin_pi_mul_one_add_two_mul (μ : ℂ) :
+    sin (π * (1 + 2 * μ)) = -sin (π * (2 * μ)) := by
+  rw [show (π : ℂ) * (1 + 2 * μ) = π * (2 * μ) + π by ring, sin_add_pi]
+
+/-- **The Wronskian of `𝐌_{κ,μ}` and `𝐌_{κ,−μ}`**: on the slit plane, for all complex `κ` and
+`μ`, `𝐌_{κ,μ} 𝐌_{κ,−μ}′ − 𝐌_{κ,μ}′ 𝐌_{κ,−μ} = −sin(2πμ)/π`. -/
+theorem wronskian_regularizedWhittakerM_neg (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    regularizedWhittakerM κ μ z * deriv (regularizedWhittakerM κ (-μ)) z -
+        deriv (regularizedWhittakerM κ μ) z * regularizedWhittakerM κ (-μ) z =
+      -sin (2 * π * μ) / π := by
+  have hu : DifferentiableAt ℂ (regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ}) z :=
+    differentiable_regularizedHGFun_of_card_le (by simp) z
+  have hv := (differentiableOn_cpow_mul_regularizedHGFun_singleton (1 / 2 + μ - κ)
+    (1 + 2 * μ)).differentiableAt (isOpen_slitPlane.mem_nhds hz)
+  rw [regularizedWhittakerM_neg_eq_fun, regularizedWhittakerM_eq_fun,
+    wronskian_exp_mul_cpow_mul hu hv hz, wronskian_regularizedHGFun_singleton_cpow_mul _ _ hz,
+    sin_pi_mul_one_add_two_mul, show (2 : ℂ) * π * μ = π * (2 * μ) by ring]
+  linear_combination
+    -sin (π * (2 * μ)) / π * whittaker_prefactor_sq_mul (μ := μ) (slitPlane_ne_zero hz)
+
+/-- **The Wronskian of `𝐌_{κ,μ}` and `W_{κ,μ}`**: on the slit plane, for all complex `κ` and
+`μ`, `𝐌_{κ,μ} W_{κ,μ}′ − 𝐌_{κ,μ}′ W_{κ,μ} = −1/Γ(½ + μ − κ)`. -/
+theorem wronskian_regularizedWhittakerM_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    regularizedWhittakerM κ μ z * deriv (whittakerW κ μ) z -
+        deriv (regularizedWhittakerM κ μ) z * whittakerW κ μ z =
+      -(Gamma (1 / 2 + μ - κ))⁻¹ := by
+  have hu : DifferentiableAt ℂ (regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ}) z :=
+    differentiable_regularizedHGFun_of_card_le (by simp) z
+  have hU := (analyticOnNhd_kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z hz).differentiableAt
+  rw [regularizedWhittakerM_eq_fun, whittakerW_eq_fun, wronskian_exp_mul_cpow_mul hu hU hz,
+    wronskian_regularizedHGFun_singleton_kummerU _ _ hz]
+  linear_combination
+    -(Gamma (1 / 2 + μ - κ))⁻¹ * whittaker_prefactor_sq_mul (μ := μ) (slitPlane_ne_zero hz)
+
+/-- **The Wronskian of `𝐌_{κ,−μ}` and `W_{κ,μ}`**: on the slit plane, for all complex `κ` and
+`μ`, `𝐌_{κ,−μ} W_{κ,μ}′ − 𝐌_{κ,−μ}′ W_{κ,μ} = −1/Γ(½ − μ − κ)`. -/
+theorem wronskian_regularizedWhittakerM_neg_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    regularizedWhittakerM κ (-μ) z * deriv (whittakerW κ μ) z -
+        deriv (regularizedWhittakerM κ (-μ)) z * whittakerW κ μ z =
+      -(Gamma (1 / 2 - μ - κ))⁻¹ := by
+  have hv := (differentiableOn_cpow_mul_regularizedHGFun_singleton (1 / 2 + μ - κ)
+    (1 + 2 * μ)).differentiableAt (isOpen_slitPlane.mem_nhds hz)
+  have hU := (analyticOnNhd_kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z hz).differentiableAt
+  rw [regularizedWhittakerM_neg_eq_fun, whittakerW_eq_fun,
+    wronskian_exp_mul_cpow_mul hv hU hz,
+    wronskian_cpow_mul_regularizedHGFun_singleton_kummerU _ _ hz,
+    show 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 - μ - κ by ring]
+  linear_combination
+    -(Gamma (1 / 2 - μ - κ))⁻¹ * whittaker_prefactor_sq_mul (μ := μ) (slitPlane_ne_zero hz)
+
+/-- `M_{κ,μ}` as the constant multiple `Γ(1 + 2μ) 𝐌_{κ,μ}`, as functions. -/
+private theorem whittakerM_eq_fun (κ μ : ℂ) :
+    whittakerM κ μ = fun w => Gamma (1 + 2 * μ) * regularizedWhittakerM κ μ w :=
+  funext (whittakerM_eq_Gamma_mul_regularizedWhittakerM κ μ)
+
+/-- **The Wronskian of `M_{κ,μ}` and `M_{κ,−μ}`** (DLMF 13.14.25): on the slit plane,
+`M_{κ,μ} M_{κ,−μ}′ − M_{κ,μ}′ M_{κ,−μ} = −2μ` when `2μ` is not a nonzero integer. At a nonzero
+integer `2μ = n`, the totalized `M_{κ,−|μ|}` is identically `0`, and so is the Wronskian. -/
+theorem wronskian_whittakerM_neg (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, n ≠ 0 → 2 * μ ≠ n) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    whittakerM κ μ z * deriv (whittakerM κ (-μ)) z -
+        deriv (whittakerM κ μ) z * whittakerM κ (-μ) z = -2 * μ := by
+  have hm : (1 : ℂ) + 2 * -μ = 1 - 2 * μ := by ring
+  have ha : (2 : ℂ) * π * μ = π * (2 * μ) := by ring
+  have h₁ : Gamma (1 + 2 * μ) ≠ 0 := Gamma_ne_zero fun m h =>
+    hμ (-(m + 1)) (by omega) (by push_cast; linear_combination h)
+  have h₂ : Gamma (1 - 2 * μ) ≠ 0 := Gamma_ne_zero fun m h =>
+    hμ (m + 1) (by omega) (by push_cast; linear_combination -h)
+  have hΓ : Gamma (1 + 2 * μ) * Gamma (1 + 2 * -μ) * (sin (2 * π * μ) / π) = 2 * μ := by
+    rw [hm, ha, ← mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub]
+    field_simp
+  rw [whittakerM_eq_fun, whittakerM_eq_fun, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination Gamma (1 + 2 * μ) * Gamma (1 + 2 * -μ) *
+    wronskian_regularizedWhittakerM_neg κ μ hz - hΓ
+
+/-- **The Wronskian of `M_{κ,μ}` and `W_{κ,μ}`** (DLMF 13.14.26): on the slit plane, for all
+complex `κ` and `μ`, `M_{κ,μ} W_{κ,μ}′ − M_{κ,μ}′ W_{κ,μ} = −Γ(1 + 2μ)/Γ(½ + μ − κ)`. With Lean's
+convention `Γ(−n) = 0`, both sides are `0` at a pole of `Γ(1 + 2μ)`, where DLMF's right-hand side
+is infinite. -/
+theorem wronskian_whittakerM_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    whittakerM κ μ z * deriv (whittakerW κ μ) z - deriv (whittakerM κ μ) z * whittakerW κ μ z =
+      -Gamma (1 + 2 * μ) / Gamma (1 / 2 + μ - κ) := by
+  rw [whittakerM_eq_fun, deriv_const_mul_field']
+  linear_combination Gamma (1 + 2 * μ) * wronskian_regularizedWhittakerM_whittakerW κ μ hz
+
+/-- **The Wronskian of `M_{κ,−μ}` and `W_{κ,μ}`** (DLMF 13.14.28): on the slit plane, for all
+complex `κ` and `μ`, `M_{κ,−μ} W_{κ,μ}′ − M_{κ,−μ}′ W_{κ,μ} = −Γ(1 − 2μ)/Γ(½ − μ − κ)`. With Lean's
+convention `Γ(−n) = 0`, both sides are `0` at a pole of `Γ(1 − 2μ)`, where DLMF's right-hand side
+is infinite. -/
+theorem wronskian_whittakerM_neg_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    whittakerM κ (-μ) z * deriv (whittakerW κ μ) z -
+        deriv (whittakerM κ (-μ)) z * whittakerW κ μ z =
+      -Gamma (1 - 2 * μ) / Gamma (1 / 2 - μ - κ) := by
+  rw [whittakerM_eq_fun, deriv_const_mul_field', show (1 : ℂ) + 2 * -μ = 1 - 2 * μ by ring]
+  linear_combination Gamma (1 - 2 * μ) * wronskian_regularizedWhittakerM_neg_whittakerW κ μ hz
 
 /-! ### The connection formulas -/
 
 /-- **The connection formula** DLMF 13.14.32 on the logarithmic plane `z = e^w`, both signs, for
 all `κ`, `μ` and `w`:
 `𝐌_{κ,μ}(e^w) = e^{∓(½+μ−κ)πi} W_{κ,μ}(e^w) / Γ(½ + μ + κ) +
-e^{±κπi} W_{−κ,μ}(e^{w±πi}) / Γ(½ + μ − κ)`. -/
+e^{±κπi} W_{−κ,μ}(e^{w±πi}) / Γ(½ + μ − κ)`. It is Kummer's connection formula DLMF 13.2.41 at
+`a = ½ + μ − κ`, `b = 1 + 2μ`. -/
 theorem regularizedWhittakerMLog_eq_whittakerWLog_add (κ μ w : ℂ) :
     regularizedWhittakerMLog κ μ w =
         cexp (-((1 / 2 + μ - κ) * π * I)) * (Gamma (1 / 2 + μ + κ))⁻¹ * whittakerWLog κ μ w +
@@ -140,17 +298,6 @@ theorem regularizedWhittakerM_eq_whittakerW_add (κ μ : ℂ) {z : ℂ} (hz : z 
   simpa only [regularizedWhittakerMLog_log _ _ hz, whittakerWLog_log _ _ hz] using
     regularizedWhittakerMLog_eq_whittakerWLog_add κ μ (log z)
 
-/-- `sin(π(1 + 2μ)) = −sin 2πμ`: the sine factor of Kummer's `b = 1 + 2μ`. -/
-private theorem sin_pi_mul_one_add_two_mul (μ : ℂ) : sin (π * (1 + 2 * μ)) = -sin (2 * π * μ) := by
-  have harg : (π : ℂ) * (1 + 2 * μ) = 2 * π * μ + π := by ring
-  rw [harg, sin_add_pi]
-
-/-- The reflection formula at `2μ`: `Γ(2μ) Γ(1 − 2μ) = π / sin 2πμ`. -/
-private theorem Gamma_two_mul_mul_Gamma_one_sub_two_mul (μ : ℂ) :
-    Gamma (2 * μ) * Gamma (1 - 2 * μ) = π / sin (2 * π * μ) := by
-  have harg : (π : ℂ) * (2 * μ) = 2 * π * μ := by ring
-  rw [Gamma_mul_Gamma_one_sub, harg]
-
 /-- `𝐌_{κ,−μ}(e^w)` is the Whittaker prefactor of `𝐌_{κ,μ}(e^w)` times the second solution
 `e^{(1−b)w} 𝐌(a − b + 1, 2 − b, e^w)` of Kummer's equation at `a = ½ + μ − κ`, `b = 1 + 2μ`. -/
 private theorem regularizedWhittakerMLog_neg_eq (κ μ w : ℂ) :
@@ -177,8 +324,8 @@ theorem whittakerWLog_eq_div_sin (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, 2 * �
     linear_combination h)
   have ha : 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 - μ - κ := by ring
   rw [whittakerWLog_def, kummerULog_eq_div_sin _ hb, kummerUBracket_def,
-    sin_pi_mul_one_add_two_mul, regularizedWhittakerMLog_neg_eq, regularizedWhittakerMLog_def, ha,
-    div_neg]
+    sin_pi_mul_one_add_two_mul, show (π : ℂ) * (2 * μ) = 2 * π * μ by ring,
+    regularizedWhittakerMLog_neg_eq, regularizedWhittakerMLog_def, ha, div_neg]
   ring
 
 /-- **DLMF 13.14.33** in regularized form: for `2μ ∉ ℤ` and every `z`,
@@ -197,171 +344,36 @@ theorem whittakerW_eq_div_sin (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, 2 * μ �
   rw [← whittakerWLog_log _ _ hz, whittakerWLog_eq_div_sin κ hμ,
     regularizedWhittakerMLog_log _ _ hz, regularizedWhittakerMLog_log _ _ hz]
 
-/-- **DLMF 13.14.33**: for `2μ ∉ ℤ` and every `z`,
-`W_{κ,μ}(z) = Γ(−2μ) M_{κ,μ}(z) / Γ(½ − μ − κ) + Γ(2μ) M_{κ,−μ}(z) / Γ(½ + μ − κ)`. -/
+/-- **The connection formula** DLMF 13.14.33: for `2μ ∉ ℤ` and every `z`,
+`W_{κ,μ}(z) = Γ(−2μ)/Γ(½ − μ − κ) M_{κ,μ}(z) + Γ(2μ)/Γ(½ + μ − κ) M_{κ,−μ}(z)`; it is the bracket
+formula for Tricomi's `U` (DLMF 13.2.42). At `z = 0` the identity holds only by Lean's convention
+`0^s = 0` (all three terms are then `0`); it is not an analytic statement there. -/
 theorem whittakerW_eq_whittakerM_add (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, 2 * μ ≠ n) (z : ℂ) :
-    whittakerW κ μ z = Gamma (-2 * μ) / Gamma (1 / 2 - μ - κ) * whittakerM κ μ z +
-      Gamma (2 * μ) / Gamma (1 / 2 + μ - κ) * whittakerM κ (-μ) z := by
-  -- the reflection formula turns the Gamma factors into `∓π / sin 2πμ`
-  have h₁ : Gamma (-2 * μ) * Gamma (1 + 2 * μ) = -(π / sin (2 * π * μ)) := by
-    have hb : 1 - -2 * μ = 1 + 2 * μ := by ring
-    have harg : (π : ℂ) * (-2 * μ) = -(2 * π * μ) := by ring
-    have h := Gamma_mul_Gamma_one_sub (-2 * μ)
-    rwa [hb, harg, sin_neg, div_neg] at h
-  have hb : 1 + 2 * -μ = 1 - 2 * μ := by ring
-  rw [whittakerW_eq_div_sin κ hμ z, whittakerM_eq_Gamma_mul_regularizedWhittakerM,
-    whittakerM_eq_Gamma_mul_regularizedWhittakerM, hb]
-  linear_combination (-(regularizedWhittakerM κ μ z / Gamma (1 / 2 - μ - κ))) * h₁ -
-    regularizedWhittakerM κ (-μ) z / Gamma (1 / 2 + μ - κ) *
-      Gamma_two_mul_mul_Gamma_one_sub_two_mul μ
-
-/-! ### Wronskians -/
-
-/-- `𝐌_{κ,−μ}` is the Whittaker prefactor of `𝐌_{κ,μ}` times the second solution
-`z^{1−b} 𝐌(a − b + 1, 2 − b, z)` of Kummer's equation at `a = ½ + μ − κ`, `b = 1 + 2μ`. -/
-private theorem regularizedWhittakerM_neg_eq (κ μ z : ℂ) :
-    regularizedWhittakerM κ (-μ) z = cexp (-(z / 2)) * z ^ (1 / 2 + μ) *
-      (z ^ (1 - (1 + 2 * μ)) *
-        regularizedHGFun {1 / 2 + μ - κ - (1 + 2 * μ) + 1} {2 - (1 + 2 * μ)} z) := by
+    whittakerW κ μ z =
+      Gamma (-2 * μ) * (Gamma (1 / 2 - μ - κ))⁻¹ * whittakerM κ μ z +
+        Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹ * whittakerM κ (-μ) z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · -- at `z = 0` both sides vanish: `½ + μ` and `1 − (1 + 2μ)` are not both `0`
-    rw [regularizedWhittakerM_zero_right]
-    rcases eq_or_ne (1 / 2 + μ) 0 with h | h
-    · have h' : 1 - (1 + 2 * μ) ≠ 0 := fun h' =>
-        one_ne_zero (α := ℂ) (by linear_combination 2 * h + h')
-      rw [zero_cpow h', zero_mul, mul_zero]
-    · rw [zero_cpow h, mul_zero, zero_mul]
-  rw [← regularizedWhittakerMLog_log _ _ hz, regularizedWhittakerMLog_neg_eq, exp_log hz,
-    cpow_def_of_ne_zero hz, cpow_def_of_ne_zero hz, mul_comm (log z), mul_comm (log z), neg_div]
-
-/-- If `G = E g` near `z` for the Whittaker prefactor `E(t) = e^{−t/2} t^{½+μ}` of
-`𝐌_{κ,μ} = E 𝐌(a, b, ·)`, and the Kummer Wronskian of `𝐌(a, b, ·)` and `g` is
-`c z^{−b} e^z`, then `𝒲{𝐌_{κ,μ}, G}(z) = c`: by `DifferentiableAt.wronskian_mul` the Wronskian
-picks up the factor `E(z)² = e^{−z} z^b`, which cancels `z^{−b} e^z`. Here `a = ½ + μ − κ` and
-`b = 1 + 2μ`; this is the common step of 13.14.25 and 13.14.26. -/
-private theorem wronskian_regularizedWhittakerM_of_eventuallyEq (κ μ : ℂ) {z c : ℂ}
-    (hz : z ∈ slitPlane) {G g : ℂ → ℂ}
-    (hG : G =ᶠ[𝓝 z] fun t => cexp (-(t / 2)) * t ^ (1 / 2 + μ) * g t)
-    (hg : DifferentiableAt ℂ g z)
-    (hfg : regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} z * deriv g z -
-        deriv (regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ}) z * g z =
-      c * (z ^ (-(1 + 2 * μ)) * cexp z)) :
-    regularizedWhittakerM κ μ z * deriv G z - deriv (regularizedWhittakerM κ μ) z * G z = c := by
-  have hz0 := slitPlane_ne_zero hz
-  have hF : regularizedWhittakerM κ μ = fun t => cexp (-(t / 2)) * t ^ (1 / 2 + μ) *
-      regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} t :=
-    funext fun t => by rw [regularizedWhittakerM_def, neg_div]
-  have hdE : DifferentiableAt ℂ (fun t => cexp (-(t / 2)) * t ^ (1 / 2 + μ)) z :=
-    ((differentiableAt_id.div_const 2).neg.cexp).mul (differentiableAt_id.cpow_const hz)
-  have hE : (cexp (-(z / 2)) * z ^ (1 / 2 + μ)) ^ 2 = cexp (-z) * z ^ (1 + 2 * μ) := by
-    rw [sq, mul_mul_mul_comm, ← Complex.exp_add, ← cpow_add _ _ hz0]
-    congr 2 <;> ring
-  have hpow : z ^ (1 + 2 * μ) * z ^ (-(1 + 2 * μ)) = 1 := by
-    rw [← cpow_add _ _ hz0, add_neg_cancel, cpow_zero]
-  have hexp : cexp (-z) * cexp z = 1 := by rw [← Complex.exp_add, neg_add_cancel, exp_zero]
-  rw [hG.deriv_eq, hG.eq_of_nhds, hF,
-    hdE.wronskian_mul (differentiable_regularizedHGFun_of_card_le (by simp) z) hg, hE, hfg]
-  linear_combination c * (cexp (-z) * cexp z * hpow + hexp)
-
-/-- **DLMF 13.14.25**, regularized: on the slit plane, for all `κ` and `μ`,
-`𝐌_{κ,μ}(z) 𝐌_{κ,−μ}'(z) − 𝐌_{κ,μ}'(z) 𝐌_{κ,−μ}(z) = −sin(2πμ)/π`. -/
-theorem wronskian_regularizedWhittakerM_regularizedWhittakerM_neg (κ μ : ℂ) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    regularizedWhittakerM κ μ z * deriv (regularizedWhittakerM κ (-μ)) z -
-        deriv (regularizedWhittakerM κ μ) z * regularizedWhittakerM κ (-μ) z =
-      -(sin (2 * π * μ) / π) := by
-  have hG : regularizedWhittakerM κ (-μ) =ᶠ[𝓝 z] fun t => cexp (-(t / 2)) * t ^ (1 / 2 + μ) *
-      (fun w => w ^ (1 - (1 + 2 * μ)) *
-        regularizedHGFun {1 / 2 + μ - κ - (1 + 2 * μ) + 1} {2 - (1 + 2 * μ)} w) t :=
-    Filter.Eventually.of_forall fun t => regularizedWhittakerM_neg_eq κ μ t
-  refine wronskian_regularizedWhittakerM_of_eventuallyEq κ μ hz hG
-    ((differentiableOn_cpow_mul_regularizedHGFun_singleton _ _).differentiableAt
-      (isOpen_slitPlane.mem_nhds hz)) ?_
-  rw [wronskian_regularizedHGFun_singleton_cpow_mul _ _ hz, sin_pi_mul_one_add_two_mul]
-  ring
-
-/-- **DLMF 13.14.25**: on the slit plane, for `2μ ∉ ℤ ∖ {0}`,
-`M_{κ,μ}(z) M_{κ,−μ}'(z) − M_{κ,μ}'(z) M_{κ,−μ}(z) = −2μ`. -/
-theorem wronskian_whittakerM_whittakerM_neg (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, n ≠ 0 → 2 * μ ≠ n)
-    {z : ℂ} (hz : z ∈ slitPlane) :
-    whittakerM κ μ z * deriv (whittakerM κ (-μ)) z -
-        deriv (whittakerM κ μ) z * whittakerM κ (-μ) z = -(2 * μ) := by
-  -- `Γ(1 + 2μ) Γ(1 − 2μ) sin(2πμ) / π = 2μ`, by the reflection formula off `2μ ∈ ℤ`
-  have key : Gamma (1 + 2 * μ) * Gamma (1 - 2 * μ) * -(sin (2 * π * μ) / π) = -(2 * μ) := by
-    rcases eq_or_ne μ 0 with rfl | hμ0
-    · simp
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hs : sin (2 * π * μ) ≠ 0 := by
-      rw [Ne, Complex.sin_eq_zero_iff]
-      rintro ⟨k, hk⟩
-      have hk' : 2 * μ = k := by
-        apply mul_right_cancel₀ hπ
-        linear_combination hk
-      exact hμ k (by rintro rfl; exact hμ0 (by simpa using hk')) hk'
-    have hq : π / sin (2 * π * μ) * (sin (2 * π * μ) / π) = 1 := by
-      rw [div_mul_div_comm, mul_comm (π : ℂ), div_self (mul_ne_zero hs hπ)]
-    have hb : 1 + 2 * μ = 2 * μ + 1 := by ring
-    have h := Gamma_two_mul_mul_Gamma_one_sub_two_mul μ
-    rw [hb, Gamma_add_one _ (by simpa using hμ0)]
-    linear_combination (-(2 * μ) * (sin (2 * π * μ) / π)) * h - 2 * μ * hq
-  have hM (ν : ℂ) : whittakerM κ ν = fun t => Gamma (1 + 2 * ν) * regularizedWhittakerM κ ν t :=
-    funext (whittakerM_eq_Gamma_mul_regularizedWhittakerM κ ν)
-  have hb : 1 + 2 * -μ = 1 - 2 * μ := by ring
-  rw [hM, hM, deriv_const_mul_field', deriv_const_mul_field', hb]
-  linear_combination Gamma (1 + 2 * μ) * Gamma (1 - 2 * μ) *
-    wronskian_regularizedWhittakerM_regularizedWhittakerM_neg κ μ hz + key
-
-/-- **DLMF 13.14.26**, regularized: on the slit plane, for all `κ` and `μ`,
-`𝐌_{κ,μ}(z) W_{κ,μ}'(z) − 𝐌_{κ,μ}'(z) W_{κ,μ}(z) = −1/Γ(½ + μ − κ)`. At
-`½ + μ − κ ∈ {0, −1, −2, …}` both sides vanish. -/
-theorem wronskian_regularizedWhittakerM_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    regularizedWhittakerM κ μ z * deriv (whittakerW κ μ) z -
-        deriv (regularizedWhittakerM κ μ) z * whittakerW κ μ z =
-      -(Gamma (1 / 2 + μ - κ))⁻¹ := by
-  have hG : whittakerW κ μ =ᶠ[𝓝 z] fun t => cexp (-(t / 2)) * t ^ (1 / 2 + μ) *
-      kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t :=
-    Eventually.of_forall fun t => by rw [whittakerW_def, neg_div]
-  refine wronskian_regularizedWhittakerM_of_eventuallyEq κ μ hz hG
-    (analyticOnNhd_kummerU _ _ z hz).differentiableAt ?_
-  rw [wronskian_regularizedHGFun_singleton_kummerU _ _ hz]
-  ring
-
-/-- **DLMF 13.14.26**: on the slit plane, for all `κ` and `μ`,
-`M_{κ,μ}(z) W_{κ,μ}'(z) − M_{κ,μ}'(z) W_{κ,μ}(z) = −Γ(1 + 2μ)/Γ(½ + μ − κ)`. Both sides vanish
-where `Γ(1 + 2μ)` has a pole, by Mathlib's convention `Γ(−n) = 0`. -/
-theorem wronskian_whittakerM_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    whittakerM κ μ z * deriv (whittakerW κ μ) z - deriv (whittakerM κ μ) z * whittakerW κ μ z =
-      -(Gamma (1 + 2 * μ) / Gamma (1 / 2 + μ - κ)) := by
-  have hM : whittakerM κ μ = fun t => Gamma (1 + 2 * μ) * regularizedWhittakerM κ μ t :=
-    funext (whittakerM_eq_Gamma_mul_regularizedWhittakerM κ μ)
-  rw [hM, deriv_const_mul_field']
-  linear_combination Gamma (1 + 2 * μ) * wronskian_regularizedWhittakerM_whittakerW κ μ hz
-
-/-- **DLMF 13.14.28**, regularized: on the slit plane, for all `κ` and `μ`,
-`𝐌_{κ,−μ}(z) W_{κ,μ}'(z) − 𝐌_{κ,−μ}'(z) W_{κ,μ}(z) = −1/Γ(½ − μ − κ)`. -/
-theorem wronskian_regularizedWhittakerM_neg_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    regularizedWhittakerM κ (-μ) z * deriv (whittakerW κ μ) z -
-        deriv (regularizedWhittakerM κ (-μ)) z * whittakerW κ μ z =
-      -(Gamma (1 / 2 - μ - κ))⁻¹ := by
-  have hz0 := slitPlane_ne_zero hz
-  -- 13.14.26 at `−μ`, with `W_{κ,−μ} = W_{κ,μ}` near `z` by 13.14.31
-  have hW : whittakerW κ (-μ) =ᶠ[𝓝 z] whittakerW κ μ :=
-    (eventually_ne_nhds hz0).mono fun t ht => whittakerW_neg κ μ ht
-  have ha : 1 / 2 + -μ - κ = 1 / 2 - μ - κ := by ring
-  have h := wronskian_regularizedWhittakerM_whittakerW κ (-μ) hz
-  rwa [hW.deriv_eq, hW.eq_of_nhds, ha] at h
-
-/-- **DLMF 13.14.28**: on the slit plane, for all `κ` and `μ`,
-`M_{κ,−μ}(z) W_{κ,μ}'(z) − M_{κ,−μ}'(z) W_{κ,μ}(z) = −Γ(1 − 2μ)/Γ(½ − μ − κ)`. Both sides vanish
-where `Γ(1 − 2μ)` has a pole. -/
-theorem wronskian_whittakerM_neg_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    whittakerM κ (-μ) z * deriv (whittakerW κ μ) z -
-        deriv (whittakerM κ (-μ)) z * whittakerW κ μ z =
-      -(Gamma (1 - 2 * μ) / Gamma (1 / 2 - μ - κ)) := by
-  have hb : 1 + 2 * -μ = 1 - 2 * μ := by ring
-  have hM : whittakerM κ (-μ) = fun t => Gamma (1 - 2 * μ) * regularizedWhittakerM κ (-μ) t :=
-    funext fun t => by rw [whittakerM_eq_Gamma_mul_regularizedWhittakerM, hb]
-  rw [hM, deriv_const_mul_field']
-  linear_combination Gamma (1 - 2 * μ) * wronskian_regularizedWhittakerM_neg_whittakerW κ μ hz
+  · have hp : (1 / 2 + μ : ℂ) ≠ 0 := fun h => hμ (-1) (by push_cast; linear_combination 2 * h)
+    have hm : (1 / 2 + -μ : ℂ) ≠ 0 := fun h => hμ 1 (by push_cast; linear_combination -2 * h)
+    rw [whittakerW_def, whittakerM_def, whittakerM_def, zero_cpow hp, zero_cpow hm]
+    simp
+  have hb : ∀ n : ℤ, 1 + 2 * μ ≠ n := fun n hn => hμ (n - 1) (by push_cast; linear_combination hn)
+  have hs := sin_pi_mul_one_add_two_mul μ
+  have h₁ : Gamma (-2 * μ) * Gamma (1 + 2 * μ) = π / sin (π * (1 + 2 * μ)) := by
+    have h := Gamma_mul_Gamma_one_sub (-2 * μ)
+    rw [show (1 : ℂ) - -2 * μ = 1 + 2 * μ by ring,
+      show (π : ℂ) * (-2 * μ) = -(π * (2 * μ)) by ring, sin_neg] at h
+    rw [h, hs]
+  have h₂ : Gamma (2 * μ) * Gamma (1 - 2 * μ) = -(π / sin (π * (1 + 2 * μ))) := by
+    rw [Gamma_mul_Gamma_one_sub, hs, div_neg, neg_neg]
+  rw [whittakerW_def, kummerU_eq_div_sin _ hb hz, whittakerM_def, whittakerM_def,
+    show 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 - μ - κ by ring,
+    show 1 / 2 + -μ - κ = 1 / 2 - μ - κ by ring, show (2 : ℂ) - (1 + 2 * μ) = 1 - 2 * μ by ring,
+    show (1 : ℂ) + 2 * -μ = 1 - 2 * μ by ring, cpow_one_half_add_neg μ hz, neg_div]
+  linear_combination
+    (-(Gamma (1 / 2 - μ - κ))⁻¹ * exp (-(z / 2)) * z ^ (1 / 2 + μ) *
+      regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} z) * h₁ +
+    (-(Gamma (1 / 2 + μ - κ))⁻¹ * exp (-(z / 2)) * z ^ (1 / 2 + μ) * z ^ (1 - (1 + 2 * μ)) *
+      regularizedHGFun {1 / 2 - μ - κ} {1 - 2 * μ} z) * h₂
 
 end Complex

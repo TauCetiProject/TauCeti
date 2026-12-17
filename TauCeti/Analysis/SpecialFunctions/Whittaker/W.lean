@@ -44,8 +44,8 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
   plane is the principal branch;
 * `Complex.kummerULog_eq_exp_mul_whittakerWLog`, `Complex.kummerU_eq_exp_mul_cpow_mul_whittakerW`:
   the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
-* `Complex.whittakerWLog_neg`, `Complex.whittakerW_neg`: the symmetry DLMF 13.14.31,
-  `W_{κ,−μ}(z) = W_{κ,μ}(z)`;
+* `Complex.whittakerWLog_neg`, `Complex.whittakerW_neg`: symmetry in `μ` on the logarithmic plane
+  and on the principal branch for `z ≠ 0` (DLMF 13.14.31);
 * `Complex.whittakerW_eq_integral`: the Laplace integral DLMF 13.16.5, for `0 < Re (½ + μ − κ)`
   and `0 < Re z`, and `Complex.whittakerW_eq_integral_Ioi_one`, the same integral over `(1, ∞)`,
   `W_{κ,μ}(z) = e^{z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₁^∞ t^{μ+κ−½} (t − 1)^{μ−κ−½} e^{−zt} dt`, by
@@ -174,27 +174,22 @@ theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠
   congr 3
   ring
 
-/-! ### The symmetry in `μ` -/
+/-! ### Symmetry in `μ` -/
 
-/-- **DLMF 13.14.31** on the logarithmic plane: `W_{κ,−μ}(e^w) = W_{κ,μ}(e^w)`, for all `κ`, `μ`
-and `w`. This is Kummer's second transformation `U(a, b, z) = z^{1−b} U(a − b + 1, 2 − b, z)`
-(DLMF 13.2.40) at `a = ½ + μ − κ`, `b = 1 + 2μ`. -/
+/-- **DLMF 13.14.31** on the logarithmic plane: Whittaker's `W` is even in `μ`. -/
 @[simp]
 theorem whittakerWLog_neg (κ μ w : ℂ) : whittakerWLog κ (-μ) w = whittakerWLog κ μ w := by
-  have ha : 1 / 2 + μ - κ - (1 + 2 * μ) + 1 = 1 / 2 + -μ - κ := by ring
-  have hb : 2 - (1 + 2 * μ) = 1 + 2 * -μ := by ring
-  have he : cexp ((1 / 2 + μ) * w) * cexp ((1 - (1 + 2 * μ)) * w) = cexp ((1 / 2 + -μ) * w) := by
-    rw [← Complex.exp_add]
-    congr 1
-    ring
-  rw [whittakerWLog_def, whittakerWLog_def κ μ,
-    kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub (1 / 2 + μ - κ), ha, hb, ← he]
-  ring
+  rw [whittakerWLog_def, whittakerWLog_def, kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub,
+    show 1 / 2 + -μ - κ - (1 + 2 * -μ) + 1 = 1 / 2 + μ - κ by ring,
+    show (2 : ℂ) - (1 + 2 * -μ) = 1 + 2 * μ by ring,
+    ← mul_assoc, mul_assoc (cexp (-cexp w / 2)), ← exp_add,
+    show (1 / 2 + -μ) * w + (1 - (1 + 2 * -μ)) * w = (1 / 2 + μ) * w by ring]
 
-/-- **DLMF 13.14.31**: `W_{κ,−μ}(z) = W_{κ,μ}(z)`, for all `κ`, `μ` and every `z ≠ 0`. -/
+/-- **The symmetry of Whittaker's `W` in `μ`** (DLMF 13.14.31): `W_{κ,−μ}(z) = W_{κ,μ}(z)` for all
+complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DLMF 13.2.40). -/
 @[simp]
 theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
-  rw [← whittakerWLog_log _ _ hz, ← whittakerWLog_log _ _ hz, whittakerWLog_neg]
+  rw [← whittakerWLog_log _ _ hz, whittakerWLog_neg, whittakerWLog_log _ _ hz]
 
 /-! ### The Laplace integral -/
 
