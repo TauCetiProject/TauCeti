@@ -40,9 +40,9 @@ At `σ = 0` the quotients by `σ²` are `0` by Lean's convention for division, a
 
 * `TauCeti.map_add_smul_stdGaussian_eq_withDensity_gaussLogLik`: for `σ ≠ 0`, the law of
   `g + σ ξ` has the density `exp (gaussLogLik σ g ·)`.
-* `TauCeti.gaussLogLik_le_gaussLogLik_starProjection`: the least-squares fit maximizes the
+* `Submodule.gaussLogLik_le_gaussLogLik_starProjection`: the least-squares fit maximizes the
   log-likelihood over a linear model.
-* `TauCeti.aic_optimism`: the expected optimism of the maximized log-likelihood is the dimension
+* `Submodule.aic_optimism`: the expected optimism of the maximized log-likelihood is the dimension
   of the model.
 * `TauCeti.aicSelector_eq_smallestArgmin_gaussLogLik`,
   `TauCeti.bicSelector_eq_smallestArgmin_gaussLogLik`: the selectors minimize minus twice the
@@ -104,6 +104,16 @@ theorem map_add_smul_stdGaussian_eq_withDensity_gaussLogLik {σ : ℝ} (hσ : σ
   congr 2
   ring
 
+end TauCeti
+
+/-! ### Linear models -/
+
+namespace Submodule
+
+open TauCeti
+
+variable {n : ℕ}
+
 /-- **The least-squares fit maximizes the Gaussian log-likelihood** over a linear model `S`. -/
 theorem gaussLogLik_le_gaussLogLik_starProjection (S : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (σ : ℝ) {g : EuclideanSpace ℝ (Fin n)} (hg : g ∈ S) (Y : EuclideanSpace ℝ (Fin n)) :
@@ -129,6 +139,12 @@ theorem aic_optimism (S : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (f : Eucli
     integral_fun_fst fun ξ ↦ ‖f + σ • ξ - S.starProjection (f + σ • ξ)‖ ^ 2,
     S.integral_norm_sub_starProjection_sq_stdGaussian, probReal_univ, one_smul]
   field
+
+end Submodule
+
+namespace TauCeti
+
+variable {n : ℕ}
 
 /-! ### The selectors -/
 

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
 import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
+import TauCeti.Probability.Moments.SecondOrder
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
@@ -170,21 +171,12 @@ standard Gaussian, `E ‖Y - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E - dim 
 theorem integral_norm_sub_starProjection_sq_stdGaussian (K : Submodule ℝ E) (f : E) (σ : ℝ) :
     ∫ ξ, ‖f + σ • ξ - K.starProjection (f + σ • ξ)‖ ^ 2 ∂stdGaussian E =
       ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * (Module.finrank ℝ E - Module.finrank ℝ K) := by
-  have hid : Integrable id (stdGaussian E) := IsGaussian.integrable_id
-  have hi : Integrable (fun ξ ↦ ⟪f - K.starProjection f, ξ⟫) (stdGaussian E) :=
-    hid.const_inner _
-  have hn : Integrable (fun ξ ↦ ‖ξ‖ ^ 2) (stdGaussian E) :=
-    IsGaussian.memLp_two_id.integrable_norm_pow two_ne_zero
-  have hK := K.integrable_norm_starProjection_sq_stdGaussian
-  have h0 : ∫ ξ, ⟪f - K.starProjection f, ξ⟫ ∂stdGaussian E = 0 := by
-    have h := integral_inner (𝕜 := ℝ) hid (f - K.starProjection f)
-    simpa only [id_eq, integral_id_stdGaussian, inner_zero_right] using h
-  simp only [norm_sub_starProjection_add_sq, map_smul, norm_smul, mul_pow, inner_smul_right,
-    Real.norm_eq_abs, sq_abs]
-  rw [integral_sub (by fun_prop) (by fun_prop), integral_add (by fun_prop) (by fun_prop),
-    integral_add (by fun_prop) (by fun_prop)]
-  simp only [integral_const, integral_const_mul, h0, integral_norm_starProjection_sq_stdGaussian,
-    TauCeti.Probability.integral_norm_sq_stdGaussian, probReal_univ, one_smul]
+  -- `σ ξ` is white noise of variance `σ²`; the residual is the projection onto `Kᗮ`.
+  have hw := (HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian σ
+  have h := hw.integral_norm_starProjection_add_sq Kᗮ f
+  simp only [Pi.smul_apply, id_eq, starProjection_orthogonal_val] at h
+  rw [h, ← K.finrank_add_finrank_orthogonal]
+  push_cast
   ring
 
 /-- **Expected prediction error of a projection estimator**: for the observation `Y = f + σ ξ` and
