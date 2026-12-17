@@ -6,22 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
-public import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import Mathlib.Algebra.Ring.Hom.InjSurj
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
-import Mathlib.CategoryTheory.Filtered.Connected
-import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
+public import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
+import Mathlib.Algebra.Category.ModuleCat.Ulift
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 
 /-!
 # Testing monomorphisms of coefficient functors on prime quotients
 
 Let `η : F ⟶ G` be a natural transformation out of the category of modules over a
-Noetherian commutative ring into an abelian category with exact filtered colimits.
+Noetherian commutative ring into an abelian category in which monomorphisms
+are stable under filtered colimits.
 If `F` is left exact and preserves filtered colimits and
 `G` preserves monomorphisms, then monicity of `η.app` can be checked on the prime
 quotients alone. Over a domain of dimension at most one it suffices to test the
@@ -32,9 +28,11 @@ of PEL-type Shimura varieties*, proof of Proposition 7.1.2.14. A Fourier–Jacob
 takes values in an invariant submodule of an infinite product. Only the source of the
 expansion has to commute with filtered colimits.
 
-The finite step uses Mathlib's
-`IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime`. The passage to all modules
-uses `TauCeti.ModuleCat.submoduleCoconeIsColimit` for the spans of finite subsets.
+The two reductions also apply separately. For finitely generated modules the prime-quotient
+test uses Mathlib's `IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime` and needs
+no filtered-colimit hypotheses. Over any ring, `CategoryTheory.NatTrans.mono_app_of_forall_finite`
+reduces monicity on all modules to monicity on finitely generated modules by writing each
+module as the filtered union of its finite spans. This step does not require left exactness.
 -/
 
 public section
@@ -47,49 +45,12 @@ universe u v
 
 variable {C : Type*} [Category* C]
 
-/-- Monicity on finitely generated modules implies monicity on arbitrary modules if the
-source preserves filtered colimits, the target preserves monomorphisms, and filtered
-colimits in the receiving category are exact. The ring need not be Noetherian. -/
-theorem mono_app_of_forall_finite {R : Type*} [Ring R]
-    [HasFilteredColimitsOfSize.{v, v} C] [AB5OfSize.{v, v} C]
-    {F G : ModuleCat.{v} R ⥤ C} [PreservesFilteredColimitsOfSize.{v, v} F]
-    [G.PreservesMonomorphisms] (η : F ⟶ G)
-    (h : ∀ N : ModuleCat.{v} R, Module.Finite R N → Mono (η.app N))
-    (M : ModuleCat.{v} R) : Mono (η.app M) := by
-  let K (s : Finset M) := Submodule.span R (s : Set M)
-  have hK : Monotone K := fun _ _ hst ↦ Submodule.span_mono (Finset.coe_subset.mpr hst)
-  have htop : ⨆ s, K s = ⊤ := by
-    refine top_unique fun x _ ↦ Submodule.mem_iSup_of_mem ({x} : Finset M) ?_
-    exact Submodule.subset_span (by simp)
-  let c := TauCeti.ModuleCat.submoduleCocone K hK ⊤ htop
-  have hc : IsColimit c := TauCeti.ModuleCat.submoduleCoconeIsColimit K hK ⊤ htop
-  -- Compare directly with the constant diagram at G(⊤), avoiding a colimit of G.
-  let α := Functor.whiskerLeft (TauCeti.ModuleCat.submoduleFunctor K hK) η ≫ (G.mapCocone c).ι
-  have (s : Finset M) : Mono (α.app s) := by
-    have : Mono (c.ι.app s) := by
-      have hpt := TauCeti.ModuleCat.submoduleCocone_pt K hK ⊤ htop
-      rw [← mono_comp_iff_of_mono _ (eqToHom hpt),
-        ← mono_comp_iff_of_isIso (eqToHom (TauCeti.ModuleCat.submoduleFunctor_obj K hK s).symm),
-        TauCeti.ModuleCat.submoduleCocone_ι_app]
-      exact (ModuleCat.mono_iff_injective _).2 (Submodule.inclusion_injective le_top)
-    have : Mono (η.app ((TauCeti.ModuleCat.submoduleFunctor K hK).obj s)) := by
-      rw [TauCeti.ModuleCat.submoduleFunctor_obj]
-      exact h _ (Module.Finite.iff_fg.mpr (Submodule.fg_span s.finite_toSet))
-    exact mono_comp (η.app _) (G.map (c.ι.app s))
-  have := NatTrans.mono_of_mono_app α
-  have := IsFiltered.isConnected (Finset M)
-  have htopMono : Mono (η.app c.pt) := colim.map_mono' α (isColimitOfPreserves F hc)
-    (isColimitConstCocone _ _) _ (fun s ↦ by
-      rw [constCocone_ι, NatTrans.id_app, Category.comp_id]
-      exact η.naturality (c.ι.app s))
-  rw [TauCeti.ModuleCat.submoduleCocone_pt] at htopMono
-  exact mono_of_mono_fac (η.naturality (Submodule.topEquiv (R := R) (M := M)).toModuleIso.inv).symm
-
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] [Abelian C]
 
-/-- Prime filtration test on finitely generated modules. Linear equivalences to
-prime quotients allow the module universe to differ from that of the ring. Neither
-functor has to preserve filtered colimits. -/
+/-- Over a commutative Noetherian ring, let `F` be left exact and `G` preserve monomorphisms,
+both with values in an abelian category. If `η` is monic on modules linearly equivalent to
+prime quotients, it is monic on every finitely generated module. The module and ring universes
+may differ, and neither functor needs to preserve filtered colimits. -/
 theorem mono_app_of_finite_of_mono_primeQuotient
     {F G : ModuleCat.{v} R ⥤ C} [PreservesFiniteLimits F] [G.PreservesMonomorphisms]
     (η : F ⟶ G) (h : ∀ (N : ModuleCat.{v} R) (p : PrimeSpectrum R),
@@ -120,37 +81,46 @@ theorem mono_app_of_finite_of_mono_primeQuotient
     have : Mono φ.τ₃ := h₃
     exact ShortComplex.mono_τ₂_of_exact_of_mono φ hF
 
-variable [HasFilteredColimitsOfSize.{u, u} C] [AB5OfSize.{u, u} C]
-  {F G : ModuleCat.{u} R ⥤ C} [PreservesFiniteLimits F]
-  [PreservesFilteredColimitsOfSize.{u, u} F] [G.PreservesMonomorphisms]
+variable [MorphismProperty.IsStableUnderFilteredColimits.{max u v, max u v}
+    (MorphismProperty.monomorphisms C)]
+  {F G : ModuleCat.{max u v} R ⥤ C} [PreservesFiniteLimits F]
+  [PreservesFilteredColimitsOfSize.{max u v, max u v} F] [G.PreservesMonomorphisms]
 
-/-- A natural transformation from a left exact functor preserving filtered colimits to a
-functor preserving monomorphisms is pointwise monic if it is monic on all prime quotients. -/
+/-- Over a commutative Noetherian ring, suppose the codomain is abelian and monomorphisms
+are stable under filtered colimits. If `F` is left exact and preserves filtered colimits and
+`G` preserves monomorphisms, monicity of `η` on prime quotients implies monicity on all modules. -/
 theorem mono_app_of_mono_primeQuotient (η : F ⟶ G)
-    (h : ∀ p : PrimeSpectrum R, Mono (η.app (ModuleCat.of R (R ⧸ p.asIdeal))))
-    (M : ModuleCat.{u} R) : Mono (η.app M) := by
+    (h : ∀ p : PrimeSpectrum R, Mono (η.app (ModuleCat.of R (ULift.{v} (R ⧸ p.asIdeal)))))
+    (M : ModuleCat.{max u v} R) : Mono (η.app M) := by
   refine η.mono_app_of_forall_finite ?_ M
   intro N hN
   refine η.mono_app_of_finite_of_mono_primeQuotient ?_ N
   intro P p e
   have := h p
-  exact mono_of_mono_fac (η.naturality e.toModuleIso.hom).symm
+  let i := (e.trans ULift.moduleEquiv.{_, _, v}.symm).toModuleIso
+  exact mono_of_mono_fac (η.naturality i.hom).symm
 
-/-- Over a Noetherian domain of dimension at most one, in particular a field or a Dedekind
-domain, the fraction field and the residue fields at maximal ideals suffice. -/
+/-- Under the hypotheses of `mono_app_of_mono_primeQuotient`, suppose the ring has no zero
+divisors and dimension at most one, as for a field or a Dedekind domain. Monicity on the
+fraction ring and all maximal quotients then implies monicity on every module. -/
 theorem mono_app_of_mono_fractionRing_of_mono_maximalQuotient
-    [Ring.KrullDimLE 1 R] {K : Type u} [Field K] [Algebra R K] [IsFractionRing R K]
-    (η : F ⟶ G) (hK : Mono (η.app (ModuleCat.of R K)))
-    (h : ∀ I : Ideal R, I.IsMaximal → Mono (η.app (ModuleCat.of R (R ⧸ I))))
-    (M : ModuleCat.{u} R) : Mono (η.app M) := by
-  have : IsDomain R := Function.Injective.isDomain (algebraMap R K) (IsFractionRing.injective R K)
+    [NoZeroDivisors R] [Ring.KrullDimLE 1 R] {K : Type u} [CommRing K] [Algebra R K]
+    [IsFractionRing R K] (η : F ⟶ G) (hK : Mono (η.app (ModuleCat.of R (ULift.{v} K))))
+    (h : ∀ I : Ideal R, I.IsMaximal → Mono (η.app (ModuleCat.of R (ULift.{v} (R ⧸ I)))))
+    (M : ModuleCat.{max u v} R) : Mono (η.app M) := by
   refine η.mono_app_of_mono_primeQuotient ?_ M
   intro p
   by_cases hp : p.asIdeal = ⊥
   · let i := ModuleCat.ofHom (Algebra.linearMap R K)
     have : Mono i := (ModuleCat.mono_iff_injective _).2 (IsFractionRing.injective R K)
     let e := (Submodule.quotEquivOfEqBot p.asIdeal hp).toModuleIso
-    exact mono_of_mono_fac (η.naturality (e.hom ≫ i)).symm
+    let U := ModuleCat.uliftFunctor.{v} R
+    have : Mono (η.app (U.obj (ModuleCat.of R K))) := by
+      rw [ModuleCat.uliftFunctor_obj]
+      exact hK
+    have hmono := mono_of_mono_fac (η.naturality (U.map (e.hom ≫ i))).symm
+    rw [ModuleCat.uliftFunctor_obj] at hmono
+    exact hmono
   · exact h _ (p.asIdeal.isMaximal_of_isPrime_of_ne_bot hp)
 
 end CategoryTheory.NatTrans
