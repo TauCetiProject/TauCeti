@@ -89,27 +89,12 @@ theorem le_finrank_innerLimitOfSelections_of_polynomial {f : K → Fin d → Mat
       intro he
       exact h (by rw [map_smul, he, smul_zero])
     let W := fun t ↦ V t ⊓ LinearMap.ker l
-    have hlt : innerLimitOfSelections atTop W < innerLimitOfSelections atTop V := by
-      refine lt_of_le_not_ge
-        (Filter.Eventually.innerLimitOfSelections_mono (.of_forall fun _ ↦ inf_le_left)) ?_
-      intro hle
-      have hxV : x ∈ innerLimitOfSelections atTop V :=
-        mem_innerLimitOfSelections_iff.mpr
-          ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
-      have hl : Continuous l := by
-        change Continuous (fun a ↦ l a)
-        simp only [l, Matrix.entryLinearMap_apply]
-        exact continuous_id.matrix_elem i j
-      have hc : IsClosed (LinearMap.ker l : Set (Matrix ι κ K)) := by
-        have hk : (LinearMap.ker l : Set (Matrix ι κ K)) = l ⁻¹' {0} := by
-          ext a
-          simp only [SetLike.mem_coe, LinearMap.mem_ker, Set.mem_preimage, Set.mem_singleton_iff]
-        rw [hk]
-        exact isClosed_singleton.preimage hl
-      have hk : innerLimitOfSelections atTop W ≤ LinearMap.ker l :=
-        hc.innerLimitOfSelections_le
-          (Eventually.of_forall fun _ ↦ inf_le_right).frequently
-      exact hx' (LinearMap.mem_ker.mp (hk (hle hxV)))
+    have hxV : x ∈ innerLimitOfSelections atTop V :=
+      mem_innerLimitOfSelections_iff.mpr
+        ⟨_, hm.mono fun t h ↦ (V t).smul_mem _ (h 0), ht⟩
+    have hl : Continuous l := continuous_id.matrix_elem i j
+    have hlt : innerLimitOfSelections atTop W < innerLimitOfSelections atTop V :=
+      innerLimitOfSelections_inf_ker_lt hl hxV hx'
     let g := fun t (k : Fin d) ↦ l (f t 0) • f t k.succ - l (f t k.succ) • f t 0
     apply Nat.succ_le_of_lt
     apply lt_of_le_of_lt _ (Submodule.finrank_lt_finrank_of_lt hlt)

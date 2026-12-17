@@ -68,3 +68,17 @@ theorem IsClosed.innerLimitOfSelections_le {A : Submodule R E} (ha : IsClosed (A
     (h : ∃ᶠ t in l, V t ≤ A) : innerLimitOfSelections l V ≤ A := by
   rintro x ⟨f, hf, hx⟩
   exact ha.mem_of_frequently_of_tendsto ((h.and_eventually hf).mono fun _ ht ↦ ht.1 ht.2) hx
+
+/-- Intersecting each submodule with the kernel of a continuous linear map
+strictly decreases the inner limit if the map detects a limit vector. -/
+theorem Filter.innerLimitOfSelections_inf_ker_lt [l.NeBot] {F : Type*} [AddCommMonoid F]
+    [Module R F] [TopologicalSpace F] [T1Space F] {f : E →ₗ[R] F} {x : E}
+    (hf : Continuous f) (hx : x ∈ innerLimitOfSelections l V) (hne : f x ≠ 0) :
+    innerLimitOfSelections l (fun t ↦ V t ⊓ LinearMap.ker f) < innerLimitOfSelections l V := by
+  refine lt_of_le_not_ge
+    (Filter.Eventually.innerLimitOfSelections_mono (.of_forall fun _ ↦ inf_le_left)) ?_
+  intro hle
+  have hc : IsClosed (LinearMap.ker f : Set E) := isClosed_singleton.preimage hf
+  have hk : innerLimitOfSelections l (fun t ↦ V t ⊓ LinearMap.ker f) ≤ LinearMap.ker f :=
+    hc.innerLimitOfSelections_le (Eventually.of_forall fun _ ↦ inf_le_right).frequently
+  exact hne (LinearMap.mem_ker.mp (hk (hle hx)))
