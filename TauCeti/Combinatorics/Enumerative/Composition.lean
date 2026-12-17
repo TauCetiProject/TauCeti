@@ -261,13 +261,18 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le (α : Composit
     (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
       ∀ ⦃a b⦄, a ≤ b → α.index a = α.index b → u a ≤ u b := by
   -- Both sides say that the block index is a P-partition of the chain `Fin n` labelled by `u`.
-  rw [← and_iff_right (a := Monotone α.index) (b := ∀ ⦃a b⦄, _) α.index_mono,
-    ← TauCeti.monotone_toLex_mk_iff, ← TauCeti.isPPartition_iff_monotone_toLex,
-    TauCeti.isPPartition_fin_iff_monotone_descentSet, and_iff_right α.index_mono,
-    boundaries_subset_boundaries_iff]
-  exact forall₂_congr fun i k => Iff.trans (forall_congr' fun hik =>
-    imp_congr (castSucc_mem_boundaries_ofDescentSet hik)
-      (α.index_lt_index_iff_castSucc_mem_boundaries hik).symm) imp.swap
+  have hdescent : (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
+      TauCeti.IsPPartition u α.index := by
+    simp only [boundaries_subset_boundaries_iff, TauCeti.isPPartition_fin_iff_monotone_descentSet,
+      α.index_mono, true_and]
+    -- Compare the conditions at each pair of positions `i` and `k`, where `k = i + 1`.
+    refine forall₂_congr fun i k ↦ ?_
+    grind [castSucc_mem_boundaries_ofDescentSet, index_lt_index_iff_castSucc_mem_boundaries]
+  have hweak : TauCeti.IsPPartition u α.index ↔
+      ∀ ⦃a b⦄, a ≤ b → α.index a = α.index b → u a ≤ u b := by
+    simp only [TauCeti.isPPartition_iff_monotone_toLex, TauCeti.monotone_toLex_mk_iff,
+      α.index_mono, true_and]
+  exact hdescent.trans hweak
 
 /-- **The descents of an injective word are at the ends of the blocks of a composition exactly when
 the word is strictly increasing on the blocks**: the version of

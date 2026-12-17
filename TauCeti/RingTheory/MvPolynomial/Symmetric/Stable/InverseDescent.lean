@@ -20,11 +20,11 @@ the matrices of natural numbers with row sums the parts of `α` and column sums 
 
 This is the coarse form of the count of permutations with prescribed descent compositions for `w`
 and `w⁻¹`. Descents are counted from `0`, so a descent `i` corresponds to the partial sum `i + 1`.
-By inclusion and exclusion over the compositions coarser than `α` and `β`, consider the number of
-`w` such that `{i + 1 | i is a descent of w}` is the set of interior partial sums of `α`, and
-`{i + 1 | i is a descent of w⁻¹}` is the set of interior partial sums of `β`. Its image in `R` is
-the inner product of the corresponding alternating sums of the `h_γ`, the ribbon Schur functions.
-The inclusion–exclusion step is not formalized here.
+Let `N` be the number of `w` such that `{i + 1 | i is a descent of w}` is the set of interior
+partial sums of `α`, and `{i + 1 | i is a descent of w⁻¹}` is the set of interior partial sums of
+`β`. By inclusion and exclusion over the compositions coarser than `α` and `β`, the image of `N` in
+`R` is the inner product of the corresponding alternating sums of the `h_γ`, the ribbon Schur
+functions. The inclusion–exclusion step is not formalized here.
 
 ## Main results
 
