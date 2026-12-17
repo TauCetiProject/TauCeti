@@ -52,7 +52,8 @@ argument over the weights and is not proved here.
   vectors move along a simple reflection.
 * `TauCeti.exists_isHighestWeightVector_dotAction_ofIdx`: **Verma's theorem for integral weights**,
   as a highest weight vector of weight `sα ⬝ lam` in `M(lam)`.
-* `TauCeti.exists_injective_dotAction_ofIdx`: the same, as an embedding `M(sα ⬝ lam) ↪ M(lam)`.
+* `TauCeti.exists_injective_vermaModuleHom_dotAction_ofIdx`: the same, as an embedding
+  `M(sα ⬝ lam) ↪ M(lam)`.
 
 ## References
 
@@ -69,42 +70,6 @@ namespace TauCeti
 open LieAlgebra LieModule Module RootPairing
 
 universe u v w
-
-/-! ### Simple reflections and positive roots -/
-
-section RootPairing
-
-variable {ι R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W]
-  [Module R W] {P : _root_.RootPairing ι R V W} {b : P.Base} [CharZero R] [Finite ι] [IsDomain R]
-  [P.IsCrystallographic] [P.IsReduced]
-
-open scoped Classical in
-/-- Reflecting `x` in a simple root `β` with `⟨x, β^∨⟩ ∉ ℕ` and `⟨sβ x, β^∨⟩ ∈ ℕ` removes `β` from
-the positive roots whose coroots pair with `x` outside `ℕ`, and permutes the others. -/
-private theorem card_filter_reflection_add_one {β : ι} (hβ : β ∈ b.support) {x : V}
-    (hx : ∀ m : ℕ, P.coroot' β x ≠ m) {m : ℕ} (hm : P.coroot' β (P.reflection β x) = m) :
-    ((posRootsFinset P b).filter fun γ ↦ ∀ m : ℕ, P.coroot' γ (P.reflection β x) ≠ m).card + 1 =
-      ((posRootsFinset P b).filter fun γ ↦ ∀ m : ℕ, P.coroot' γ x ≠ m).card := by
-  have hβpos : β ∈ posRootsFinset P b :=
-    (mem_posRootsFinset P b β).mpr (support_subset_posRoots P b hβ)
-  simp only [Finset.card_filter]
-  rw [← Finset.add_sum_erase _ _ hβpos, ← Finset.add_sum_erase _ _ hβpos,
-    ite_eq_right fun h ↦ h m hm, ite_eq_left hx]
-  simp_rw [coroot'_reflection]
-  rw [sum_posRootsFinset_erase_comp_reflectionPerm P b hβ
-    fun γ ↦ if ∀ m : ℕ, P.coroot' γ x ≠ m then 1 else 0]
-  ring
-
-omit [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
-variable [Invertible (2 : R)] in
-/-- The dot reflection in any root, on the `ρ`-shift: `sα ⬝ x + ρ = sα (x + ρ)`. -/
-private theorem dotAction_ofIdx_add_weylVector (α : ι) (x : V) :
-    dotAction P b (RootPairing.weylGroup.ofIdx P α) x + weylVector P b =
-      P.reflection α (x + weylVector P b) := by
-  rw [dotAction_add_weylVector, RootPairing.weylGroup.ofIdx_smul,
-    RootPairing.Equiv.reflection_smul]
-
-end RootPairing
 
 variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [IsKilling K L] [FiniteDimensional K L]
@@ -325,7 +290,6 @@ private theorem exists_mem_support_coroot'_reflection {x : Dual K H}
   rw [coroot'_reflection_self, hz]
   exact_mod_cast (Int.toNat_of_nonneg (by omega : 0 ≤ -z)).symm
 
-open scoped Classical in
 /-- Verma's theorem for integral weights, by induction on the number of positive roots on whose
 coroots `sα (lam + ρ)` pairs outside `ℕ`. -/
 private theorem exists_isHighestWeightVector_dotAction_ofIdx_aux (k : ℕ) {lam : Dual K H}
@@ -334,9 +298,9 @@ private theorem exists_isHighestWeightVector_dotAction_ofIdx_aux (k : ℕ) {lam 
       (IsKilling.rootSystem H).coroot' j (lam + weylVector (IsKilling.rootSystem H) b) = z)
     {n : ℕ}
     (hn : (IsKilling.rootSystem H).coroot' α (lam + weylVector (IsKilling.rootSystem H) b) = n)
-    (hk : ((posRootsFinset (IsKilling.rootSystem H) b).filter fun γ ↦ ∀ m : ℕ,
-      (IsKilling.rootSystem H).coroot' γ ((IsKilling.rootSystem H).reflection α
-        (lam + weylVector (IsKilling.rootSystem H) b)) ≠ m).card = k) :
+    (hk : {γ | b.IsPos γ ∧ ∀ m : ℕ, (IsKilling.rootSystem H).coroot' γ
+      ((IsKilling.rootSystem H).reflection α
+        (lam + weylVector (IsKilling.rootSystem H) b)) ≠ m}.ncard = k) :
     ∃ w : VermaModule b lam, IsHighestWeightVector b (dotAction (IsKilling.rootSystem H) b
       (RootPairing.weylGroup.ofIdx (IsKilling.rootSystem H) α) lam) w := by
   induction k using Nat.strong_induction_on generalizing lam α n with
@@ -354,7 +318,7 @@ private theorem exists_isHighestWeightVector_dotAction_ofIdx_aux (k : ℕ) {lam 
   obtain ⟨β, hβ, hyβ, m, hm⟩ := exists_mem_support_coroot'_reflection hint hα hn hn0
   have hαβ : α ≠ β := fun h ↦ hαs (h ▸ hβ)
   -- the data at `sβ ⬝ lam` and the positive root `sβ α`
-  have hx' := dotAction_ofIdx_add_weylVector (b := b) β lam
+  have hx' := dotAction_ofIdx_add_weylVector _ b β lam
   have hα' : (IsKilling.rootSystem H).reflectionPerm β α ∈ posRoots (IsKilling.rootSystem H) b :=
     ((reflectionPerm_mem_posRoots_diff_singleton_iff _ b hβ α).mpr ⟨hα, hαβ⟩).1
   have hy' : (IsKilling.rootSystem H).reflection ((IsKilling.rootSystem H).reflectionPerm β α)
@@ -363,7 +327,8 @@ private theorem exists_isHighestWeightVector_dotAction_ofIdx_aux (k : ℕ) {lam 
       (IsKilling.rootSystem H).reflection β ((IsKilling.rootSystem H).reflection α
         (lam + weylVector (IsKilling.rootSystem H) b)) := by
     rw [hx', reflection_reflectionPerm, mul_apply_eq_comp, mul_apply_eq_comp, reflection_same]
-  have hcard := card_filter_reflection_add_one hβ hyβ hm
+  have hcard := ncard_setOf_isPos_and_coroot'_reflection_add_one
+    (p := fun r : K ↦ ∀ m : ℕ, r ≠ m) hβ hyβ fun h ↦ h m hm
   have hIH := ih _ (by rw [hy', ← hk, ← hcard]; exact Nat.lt_succ_self _) hα'
     (fun j ↦ by rw [hx', coroot'_reflection]; exact hint _)
     (by rw [hx', coroot'_reflection, reflectionPerm_self, hn]) rfl
@@ -401,7 +366,7 @@ theorem exists_isHighestWeightVector_dotAction_ofIdx (hlam : IsIntegralWeight la
 /-- **Verma's theorem for integral weights**, as an embedding: for an integral weight `lam` and a
 positive root `α` with `⟨lam + ρ, α^∨⟩` a natural number, the Verma module `M(sα ⬝ lam)` embeds in
 `M(lam)`. -/
-theorem exists_injective_dotAction_ofIdx (hlam : IsIntegralWeight lam) {α : H.root}
+theorem exists_injective_vermaModuleHom_dotAction_ofIdx (hlam : IsIntegralWeight lam) {α : H.root}
     (hα : α ∈ posRoots (IsKilling.rootSystem H) b) {n : ℕ}
     (hn : (IsKilling.rootSystem H).coroot' α (lam + weylVector (IsKilling.rootSystem H) b) = n) :
     ∃ φ : VermaModule b (dotAction (IsKilling.rootSystem H) b

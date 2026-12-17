@@ -220,6 +220,14 @@ theorem dotAction_ofIdx_involutive (i : ι) :
     Function.Involutive (dotAction P b (_root_.RootPairing.weylGroup.ofIdx P i)) := fun x ↦ by
   rw [← dotAction_mul, _root_.RootPairing.weylGroup.ofIdx_mul_self, dotAction_one]
 
+/-- **The dot action of the reflection in a root, on the `ρ`-shift**: `sα ⬝ x + ρ = sα (x + ρ)`
+for every root `α`, simple or not. -/
+theorem dotAction_ofIdx_add_weylVector (i : ι) (x : M) :
+    dotAction P b (_root_.RootPairing.weylGroup.ofIdx P i) x + weylVector P b =
+      P.reflection i (x + weylVector P b) := by
+  rw [dotAction_add_weylVector, _root_.RootPairing.weylGroup.ofIdx_smul,
+    _root_.RootPairing.Equiv.reflection_smul]
+
 section Reduced
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
