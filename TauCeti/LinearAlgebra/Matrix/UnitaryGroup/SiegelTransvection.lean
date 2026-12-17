@@ -32,12 +32,19 @@ S(x, w, c) : v ↦ v + h(x, v) (w + c x) - h(w, v) x
 of `Matrix.siegelTransvection` (for the involution `starRingEnd R` and the sign `1`) preserves
 `h` (`Matrix.star_siegelTransvection_mul_mul_self`), so it is an element of the unitary group
 `Matrix.unitaryGroupOf J`, with inverse `S(x, -w, star c)`
-(`Matrix.unitaryGroupOf.siegelTransvection`). Nothing is assumed of `R` beyond commutativity, and
-`J` need not be invertible; this is the generality in which these transformations, with integral
-data, serve for Witt's theorem over rings such as the integral finite adeles of a CM field.
+(`Matrix.unitaryGroupOf.siegelTransvection`). For this unitarity construction, nothing is assumed
+of `R` beyond commutativity, and `J` need not be invertible; this is the generality in which these
+transformations, with integral data, serve for Witt's theorem over rings such as the integral
+finite adeles of a CM field.
 
 With `w = -u` and `c = -ς`, `S(x, w, c)` is the Eichler map
 `v ↦ v + h(u, v) x - h(x, v) (u + ς x)`, and the condition on `c` becomes `ς + star ς = h(u, u)`.
+When `2` is invertible in `R`, `ς = h(u, u) / 2` is admissible
+(`Matrix.IsHermitian.neg_half_norm_add_star_add_norm`). Under the additional hypotheses that `2`
+is invertible, `det J` is a unit, `J'` is Hermitian, `j` is skew-adjoint (`star j = -j`), and
+`ψ : AddChar R M` is `star`-invariant, `ψ` evaluates
+`⅟2 * j * tr (formAdjoint J J' y * (y * S(v, -x, -⅟2 * ⟨x, J x⟩)))` to
+`ψ (j * ⟨x, yᴴ J' y v⟩)` (`Matrix.map_invOf_two_mul_trace_formAdjoint_mul_siegelTransvection`).
 
 ## Main definitions
 
@@ -48,6 +55,10 @@ With `w = -u` and `c = -ς`, `S(x, w, c)` is the Eichler map
 ## Main results
 
 * `Matrix.star_siegelTransvection_mul_mul_self`: `star S J S = J` under the same hypotheses.
+* `Matrix.map_invOf_two_mul_trace_formAdjoint_mul_siegelTransvection`: for invertible `2`,
+  Hermitian `J` with unit `det J`, Hermitian `J'`, skew-adjoint `j`, and `star`-invariant `ψ`,
+  evaluates `ψ (⅟2 * j * tr (y† * (y * S(v, -x, -⅟2 * ⟨x, J x⟩))))` as
+  `ψ (j * ⟨x, yᴴ J' y v⟩)`.
 
 ## Attribution
 

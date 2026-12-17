@@ -23,13 +23,18 @@ For Hermitian `J`, such `x` and `w` with `d ≥ 0`, and `c` with `c + star c + h
 Siegel transformation `S(x, w, c) : v ↦ v + h(x, v) (w + c x) - h(w, v) x` of
 `Matrix.unitaryGroupOf.siegelTransvection` lies in the unipotent group of the grades
 `TauCeti.gradedUnipotent X s N` (`TauCeti.siegelTransvection_mem_gradedUnipotent`): the matrix
-`S(x, w, c) - 1` raises the grade by at least one for any `c`,
-without assuming `J` Hermitian
-(`TauCeti.raisesDegree_siegelTransvection_sub_one`). With `w = -y` and `c = -ς`, `S(x, w, c)` is
-the Eichler map `v ↦ v + h(y, v) x - h(x, v) (y + ς x)`, and when `2` is invertible and `J` is
-Hermitian the choice `ς = h(y, y) / 2` is admissible
-(`TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`). For `k ∈ ℤ`, vectors `x`
-supported in grades `> max 0 k` and `y` supported in grade `-k` are the case `d = max 0 k`.
+`S(x, w, c) - 1` raises the grade by at least one for any `c`, without assuming `J` Hermitian
+(`TauCeti.raisesDegree_siegelTransvection_sub_one`). More generally, for integers `r`, `a`, `b`
+with `r ≤ 2a` and `r ≤ a + b`, vectors `x` supported in grades `≥ a` and `w` supported in grades
+`≥ b` give `S(x, w, c) - 1` raising the grade by at least `r`
+(`TauCeti.raisesDegree_siegelTransvection_sub_one_of_le`). With `w = -y` and `c = -ς`,
+`S(x, w, c)` is the Eichler map `v ↦ v + h(y, v) x - h(x, v) (y + ς x)`, and when `2` is
+invertible and `J` is Hermitian the choice `ς = h(y, y) / 2` is admissible
+(`TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`); under `max r 1 ≤ 2a` and
+`max r 1 ≤ a + b`, this Eichler map lies in the `r`-th filtration subgroup
+`TauCeti.gradedUnipotentFiltration X s N r`
+(`TauCeti.exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection`). For `k ∈ ℤ`, vectors
+`x` supported in grades `> max 0 k` and `y` supported in grade `-k` are the case `d = max 0 k`.
 
 For a grade-one string index `q`, taking `x = e_q` and varying `y` on `X` prescribes
 the row entries `(u - 1)_{q,X}` needed when averaging on the Bessel group.
@@ -42,12 +47,17 @@ the row entries `(u - 1)_{q,X}` needed when averaging on the Bessel group.
   of `v` is opposite to a grade of the support of `w`.
 * `TauCeti.star_dotProduct_gradedGram_mulVec_eq_zero`: vectors supported in grades `> d` are
   orthogonal to vectors supported in grades `≥ -d`.
+* `TauCeti.raisesDegree_siegelTransvection_sub_one_of_le`: for `r ≤ 2a`, `r ≤ a + b` and vectors
+  `x`, `w` supported in grades `≥ a` and `≥ b`, `S(x, w, c) - 1` raises the grade by at least `r`.
 * `TauCeti.raisesDegree_siegelTransvection_sub_one`: for such vectors `x`, `w` and `d ≥ 0`, the
   matrix `S(x, w, c) - 1` raises the grade by at least one.
 * `TauCeti.siegelTransvection_mem_gradedUnipotent`: the Siegel transformation lies in the
   unipotent group of the grades.
 * `TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`: the Eichler map with
   `ς = h(y, y) / 2` is the matrix of an element of the unipotent group of the grades.
+* `TauCeti.exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection`: under `max r 1 ≤ 2a`
+  and `max r 1 ≤ a + b`, the Eichler map with `ς = h(y, y) / 2` is the matrix of an element of
+  `gradedUnipotentFiltration X s N r`.
 
 ## References
 
