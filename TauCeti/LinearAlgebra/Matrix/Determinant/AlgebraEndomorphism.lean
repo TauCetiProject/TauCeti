@@ -76,7 +76,7 @@ theorem map_det_baseChangeMatrix (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
     (f : B →ₐ[A] S) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
     g (e.baseChangeMatrix f x).det =
       (e.baseChangeMatrix (g.comp f) (g.toLinearMap.rTensor R x)).det := by
-  rw [← e.baseChangeMatrix_natural]
+  rw [← e.map_baseChangeMatrix_apply]
   exact g.toRingHom.map_det _
 
 end AlgEquiv

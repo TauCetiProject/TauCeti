@@ -12,6 +12,7 @@ import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.LinearAlgebra.Matrix.Determinant.AlgebraEndomorphism
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.PolynomialLaw.Determinant
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -57,7 +58,8 @@ private theorem splitDet_mem_range [Module.FaithfullyFlat A B]
   have hlr : (l.restrictScalars A).comp i = (r.restrictScalars A).comp i := by
     ext s
     exact (l.commutes s).trans (r.commutes s).symm
-  rw [← (Algebra.IsEffective.of_faithfullyFlat S C).eqLocus_includeLeft_includeRight]
+  rw [← (Algebra.IsEffective.of_faithfullyFlat S C).eqLocus_includeLeft_includeRight,
+    SetLike.mem_coe, RingHom.mem_eqLocus]
   have h : l (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det =
       r (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det := by
     rw [← AlgHom.restrictScalars_apply A l, ← AlgHom.restrictScalars_apply A r,
@@ -135,6 +137,13 @@ noncomputable def reducedNormLaw [Module.FaithfullyFlat A B]
       AlgHom.toLinearMap_apply]
     exact descendedDet_natural e g x
 
+private theorem eq_of_includeLeft_rid (B : Type u) [CommRing B] [Algebra A B]
+    [Module.FaithfullyFlat A B] {V : Type u} [CommRing V] [Algebra A V] {x y : V ⊗[A] A}
+    (h : (includeLeft : V →ₐ[A] V ⊗[A] B) (Algebra.TensorProduct.rid A V V x) =
+      (includeLeft : V →ₐ[A] V ⊗[A] B) (Algebra.TensorProduct.rid A V V y)) : x = y :=
+  (Algebra.TensorProduct.rid A V V).injective
+    (FaithfulSMul.algebraMap_injective V (V ⊗[A] B) h)
+
 private theorem map_rid_reducedNormLaw_toFun' [Module.FaithfullyFlat A B]
     {V : Type u} [CommSemiring V] [Algebra A V]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
@@ -198,9 +207,9 @@ theorem IsReducedNormLaw.eq {N P : PolynomialLaw A R A} (hN : IsReducedNormLaw d
   let i : W →ₐ[A] W ⊗[A] B := includeLeft
   let j : B →ₐ[A] W ⊗[A] B := includeRight
   let eW := e.baseChangeMatrix j
-  have hi : Function.Injective i := FaithfulSMul.algebraMap_injective W (W ⊗[A] B)
-  apply (Algebra.TensorProduct.rid A A W).injective
-  apply hi
+  apply eq_of_includeLeft_rid B
+  -- apply_tensorProduct_rid uses the A-algebra version of rid, with the same underlying map.
+  change i (Algebra.TensorProduct.rid A A W _) = i (Algebra.TensorProduct.rid A A W _)
   rw [i.apply_tensorProduct_rid, i.apply_tensorProduct_rid,
     PolynomialLaw.isCompat_apply', PolynomialLaw.isCompat_apply',
     PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun]
@@ -227,12 +236,9 @@ theorem isHomogeneousOfDegree_reducedNormLaw [Module.FaithfullyFlat A B]
   rw [PolynomialLaw.isHomogeneousOfDegree_iff]
   intro V _ _ s x
   let : CommRing V := (algebraMap A V).commSemiringToCommRing
-  let i : V →ₐ[A] V ⊗[A] B := includeLeft
-  let j : B →ₐ[A] V ⊗[A] B := includeRight
-  have hi : Function.Injective i := FaithfulSMul.algebraMap_injective V (V ⊗[A] B)
-  apply (Algebra.TensorProduct.rid A V V).injective
-  apply hi
-  simp only [map_smul, smul_eq_mul, map_mul, map_pow, map_rid_reducedNormLaw_toFun' e j i,
+  apply eq_of_includeLeft_rid B
+  simp only [map_smul, smul_eq_mul, map_mul, map_pow,
+    map_rid_reducedNormLaw_toFun' e (includeRight : B →ₐ[A] V ⊗[A] B),
     AlgHom.rTensor_toLinearMap_apply_smul, Matrix.det_smul, Fintype.card_fin]
 
 /-- The reduced norm sends `1` to `1` and preserves products after scalar extension. -/
@@ -241,30 +247,14 @@ theorem isMultiplicative_reducedNormLaw [Module.FaithfullyFlat A B]
     (reducedNormLaw e).IsMultiplicative where
   toFun'_one V _ _ := by
     let : CommRing V := (algebraMap A V).commSemiringToCommRing
-    let i : V →ₐ[A] V ⊗[A] B := includeLeft
-    let j : B →ₐ[A] V ⊗[A] B := includeRight
-    have hi : Function.Injective i := FaithfulSMul.algebraMap_injective V (V ⊗[A] B)
-    apply (Algebra.TensorProduct.rid A V V).injective
-    apply hi
-    simp only [map_rid_reducedNormLaw_toFun' e j i, AlgHom.rTensor_toLinearMap_apply,
-      map_one, Matrix.det_one]
+    apply eq_of_includeLeft_rid B
+    simp only [map_rid_reducedNormLaw_toFun' e (includeRight : B →ₐ[A] V ⊗[A] B),
+      AlgHom.rTensor_toLinearMap_apply, map_one, Matrix.det_one]
   toFun'_mul {V} _ _ x y := by
     let : CommRing V := (algebraMap A V).commSemiringToCommRing
-    let i : V →ₐ[A] V ⊗[A] B := includeLeft
-    let j : B →ₐ[A] V ⊗[A] B := includeRight
-    have hi : Function.Injective i := FaithfulSMul.algebraMap_injective V (V ⊗[A] B)
-    apply (Algebra.TensorProduct.rid A V V).injective
-    apply hi
-    simp only [map_mul, map_rid_reducedNormLaw_toFun' e j i, AlgHom.rTensor_toLinearMap_apply,
-      Matrix.det_mul]
-
-/-- On central scalars the reduced norm is the degree-`d` power map. -/
-@[simp]
-theorem reducedNormLaw_ground_algebraMap [Module.FaithfullyFlat A B]
-    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (a : A) :
-    (reducedNormLaw e).ground (algebraMap A R a) = a ^ d := by
-  rw [Algebra.algebraMap_eq_smul_one, (isHomogeneousOfDegree_reducedNormLaw e).ground_smul,
-    (isMultiplicative_reducedNormLaw e).ground_one, smul_eq_mul, mul_one]
+    apply eq_of_includeLeft_rid B
+    simp only [map_mul, map_rid_reducedNormLaw_toFun' e (includeRight : B →ₐ[A] V ⊗[A] B),
+      AlgHom.rTensor_toLinearMap_apply, Matrix.det_mul]
 
 /-- A reduced-norm law is homogeneous of the degree of any faithfully flat splitting. -/
 theorem IsReducedNormLaw.isHomogeneousOfDegree {N : PolynomialLaw A R A}
@@ -285,8 +275,15 @@ theorem IsReducedNormLaw.ground_algebraMap {N : PolynomialLaw A R A}
     (hN : IsReducedNormLaw d N) [Module.FaithfullyFlat A B]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (a : A) :
     N.ground (algebraMap A R a) = a ^ d := by
-  rw [hN.eq (isReducedNormLaw_reducedNormLaw e) e]
-  exact reducedNormLaw_ground_algebraMap e a
+  let D : Determinant A R d := ⟨N, hN.isHomogeneousOfDegree e, hN.isMultiplicative e⟩
+  simpa only [← D.ground_toLaw] using D.map_algebraMap a
+
+/-- On central scalars the reduced norm is the degree-`d` power map. -/
+@[simp]
+theorem reducedNormLaw_ground_algebraMap [Module.FaithfullyFlat A B]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (a : A) :
+    (reducedNormLaw e).ground (algebraMap A R a) = a ^ d :=
+  (isReducedNormLaw_reducedNormLaw e).ground_algebraMap e a
 
 /-- The determinant law on a matrix algebra has the reduced-norm property. -/
 theorem isReducedNormLaw_det (A : Type u) [CommRing A] (d : ℕ) :

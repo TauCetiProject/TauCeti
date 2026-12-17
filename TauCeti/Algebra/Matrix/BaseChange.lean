@@ -220,7 +220,7 @@ theorem baseChangeMatrix_tmul (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
 
 /-- Mapping the entries of an extended splitting agrees with extending along the composite
 coefficient homomorphism. -/
-theorem baseChangeMatrix_natural (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
+theorem map_baseChangeMatrix_apply (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
     (f : B →ₐ[A] S) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
     (e.baseChangeMatrix f x).map g = e.baseChangeMatrix (g.comp f) (g.toLinearMap.rTensor R x) := by
   induction x using TensorProduct.inductionOn with
