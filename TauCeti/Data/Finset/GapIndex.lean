@@ -16,13 +16,16 @@ A finite set `s` cuts a linear order into `s.card + 1` gaps. The gap of `x`
 counts the elements strictly below it, so a cut point belongs to the gap
 on its left. The two outside gaps are included, even when empty.
 
+In the increasing enumeration of `s` starting at zero, the cut at position
+`i` lies in gap `i`. It lies strictly below `x` exactly when `i` is less
+than the gap number of `x`.
+
 When refining a list of ranks, `s.gapSteps q t` retains every original rank
 and adds just the candidates from `q` in gap `t`. The separation criterion
 `Finset.gapIndex_lt_gapIndex_iff` lets one compare steps from different
 gaps through a retained rank.
 
 Adapted from Richard Eager's `Grassmannians.Refinement.GapIndex`.
-The enumeration rules use the counting theorems in `TauCeti.Data.Finset.Sort`.
 -/
 
 public section
@@ -122,7 +125,7 @@ theorem orderEmbOfFin_lt_iff_lt_gapIndex (s : Finset α) {k : ℕ} (h : s.card =
   exact (s.lt_card_filter_iff_apply_orderEmbOfFin_of_imp h i (· < x)
     (fun _ _ h h' ↦ h.trans_lt h')).symm
 
-/-- The full list of indices has one cut at every position. -/
+/-- For the full set of cuts in `Fin n`, the gap number of `i` is `i.val`. -/
 @[simp] theorem val_gapIndex_univ {n : ℕ} (i : Fin n) :
     (univ.gapIndex i).val = i.val := by
   rw [val_gapIndex, filter_gt_eq_Iio, Fin.card_Iio]
