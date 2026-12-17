@@ -106,7 +106,8 @@ kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augmentation_
       HopfIdeal.augmentation k (CommHopfAlgCat.quotient G.obj I) := by
   -- The kernel of `O(G ⧸ R_u(G)) → O(G) → O(G) ⧸ I` is the image of `I_u` in `O(G) ⧸ I`.
   rw [CommHopfAlgCat.kernelHopfIdeal_comp,
-    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq (isNormal_unipotentRadicalDefiningIdeal G)]
+    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
+      (isNormal_unipotentRadicalDefiningIdeal G)]
   -- Both sides are images of Hopf ideals of `O(G)` containing `I`, so they agree exactly when their
   -- pullbacks to `O(G)` do: these are `I_u ⊔ I` and the augmentation ideal.
   rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff (CommHopfAlgCat.mkQuotient G.obj I).hom

@@ -259,7 +259,7 @@ theorem coeff_mem_span_leadingCoeff {p : MvPolynomial σ R}
     obtain ⟨g, hg, rfl⟩ := hx
     rw [leadingTerm, coeff_monomial]
     split_ifs with h
-    · exact Ideal.subset_span ⟨g, ⟨hg, h.le⟩, rfl⟩
+    · exact Ideal.subset_span ⟨g, ⟨hg, h.ge⟩, rfl⟩
     · exact zero_mem _
   | zero => simp
   | add x y _ _ hx hy => simpa using add_mem (hx D) (hy D)
