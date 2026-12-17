@@ -102,7 +102,7 @@ theorem scalarCommutatorSymmetricEquiv_symm_ι (x : V) :
 theorem map_lengthPiece_scalarCommutatorSymmetricEquiv (n : ℕ) :
     (lengthPiece R n).map (scalarCommutatorSymmetricEquiv k V).toLinearMap =
       TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n := by
-  exact map_lengthPiece_eq_pow_range R (scalarCommutatorSymmetricEquiv k V).toAlgHom
+  exact map_lengthPiece_eq_range_pow R (scalarCommutatorSymmetricEquiv k V).toAlgHom
     (_root_.SymmetricAlgebra.ι k V) (scalarCommutatorSymmetricEquiv_ι k V) n
 
 end TauCeti.RelativeQuadraticAlgebra

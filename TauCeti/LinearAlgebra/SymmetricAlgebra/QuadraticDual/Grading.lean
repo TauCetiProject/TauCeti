@@ -39,7 +39,7 @@ local notation "C" => scalarCommutatorRelations k V
 theorem map_lengthPiece_symmetricQuadraticDualEquiv (n : ℕ) :
     (lengthPiece (orthogonal C) n).map (symmetricQuadraticDualEquiv k V).toLinearMap =
       ⋀[k]^n (Module.Dual k V) := by
-  have h := map_lengthPiece_eq_pow_range (orthogonal C) (symmetricQuadraticDualEquiv k V).toAlgHom
+  have h := map_lengthPiece_eq_range_pow (orthogonal C) (symmetricQuadraticDualEquiv k V).toAlgHom
     ((ExteriorAlgebra.ι k).comp (BimoduleRightDual.scalarDualEquiv k V).toLinearMap)
     (fun f ↦ by simp) n
   rw [LinearEquiv.range_comp] at h

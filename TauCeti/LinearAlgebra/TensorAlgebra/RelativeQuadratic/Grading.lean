@@ -75,7 +75,7 @@ instance : SetLike.GradedMonoid (lengthPiece R) where
 -- The scalar case generalizes the calculation in the unpublished DGAInfinity-11.2-Koszulity
 -- formalisation by The Tau Ceti contributors, version 7, patch 29 (SymmetricQuadraticGrading).
 /-- Over a scalar base, the length-`n` piece is the `n`-th power of the generator range. -/
-theorem lengthPiece_eq_pow_range_ι [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
+theorem lengthPiece_eq_range_ι_pow [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
     (R : Relations k k V) (n : ℕ) :
     lengthPiece R n = LinearMap.range (ι R) ^ n := by
   apply le_antisymm
@@ -106,13 +106,13 @@ theorem lengthPiece_eq_pow_range_ι [Module kᵐᵒᵖ V] [IsScalarTower k kᵐ�
 
 /-- If an algebra homomorphism sends the generators to a linear map `j`, then it sends
 the scalar length-`n` piece onto the `n`-th power of the range of `j`. -/
-theorem map_lengthPiece_eq_pow_range [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
+theorem map_lengthPiece_eq_range_pow [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V]
     {A : Type*} [Semiring A] [Algebra k A] (P : Relations k k V)
     (e : RelativeQuadraticAlgebra P →ₐ[k] A) (j : V →ₗ[k] A)
     (h : ∀ x, e (ι P x) = j x) (n : ℕ) :
     (lengthPiece P n).map e.toLinearMap = LinearMap.range j ^ n := by
   have he : e.toLinearMap.comp (ι P) = j := LinearMap.ext h
-  rw [lengthPiece_eq_pow_range_ι, ← he, LinearMap.range_comp]
+  rw [lengthPiece_eq_range_ι_pow, ← he, LinearMap.range_comp]
   exact Submodule.map_pow (LinearMap.range (ι P)) e n
 
 local notation "L" => fun n ↦ Subtype (fun x ↦ x ∈ lengthPiece R n)

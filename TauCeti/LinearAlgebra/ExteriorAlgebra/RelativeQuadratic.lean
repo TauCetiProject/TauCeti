@@ -119,7 +119,7 @@ theorem scalarSquareExteriorEquiv_symm_ι (x : V) :
 /-- Tensor length in the square presentation is exterior degree. -/
 theorem map_lengthPiece_scalarSquareExteriorEquiv (n : ℕ) :
     (lengthPiece R n).map (scalarSquareExteriorEquiv k V).toLinearMap = ⋀[k]^n V := by
-  exact map_lengthPiece_eq_pow_range R (scalarSquareExteriorEquiv k V).toAlgHom
+  exact map_lengthPiece_eq_range_pow R (scalarSquareExteriorEquiv k V).toAlgHom
     (ExteriorAlgebra.ι k) (scalarSquareExteriorEquiv_ι k V) n
 
 end TauCeti.RelativeQuadraticAlgebra
