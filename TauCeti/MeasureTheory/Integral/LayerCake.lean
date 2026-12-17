@@ -968,7 +968,8 @@ section SignedLayers
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] {X Y : Ω → ℝ}
 
 omit [SFinite P] in
-private lemma integrable_signedLayer_prod
+/-- The signed layer of an integrable function is jointly integrable in the sample and threshold. -/
+theorem _root_.MeasureTheory.Integrable.integrable_prod_indicator_Iio_sub_indicator_Iio_zero
     (hX : Integrable X P) :
     Integrable (fun z : Ω × ℝ ↦
       (Iio (X z.1)).indicator (1 : ℝ → ℝ) z.2 - (Iio 0).indicator 1 z.2) (P.prod volume) := by
@@ -982,19 +983,21 @@ private lemma integrable_signedLayer_prod
 theorem _root_.MeasureTheory.Integrable.integrable_integral_indicator_Iio_sub_indicator_Iio_zero
     (hX : Integrable X P) :
     Integrable (fun t ↦ ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) :=
-  (integrable_signedLayer_prod hX).integral_prod_right
+  (hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero).integral_prod_right
 
 /-- Integrating the averaged signed layer recovers the integral of the function. -/
 theorem _root_.MeasureTheory.Integrable.integral_integral_indicator_Iio_sub_indicator_Iio_zero
     (hX : Integrable X P) :
     (∫ t, ∫ ω, ((Iio (X ω)).indicator (1 : ℝ → ℝ) t - (Iio 0).indicator 1 t) ∂P) =
       ∫ ω, X ω ∂P := by
-  have h := integrable_signedLayer_prod hX
+  have h := hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero
   rw [← integral_prod_symm _ h, integral_prod _ h]
   simp
 
 omit [SFinite P] in
-private lemma integrable_signedLayer_mul_prod
+/-- The product of two signed layers is jointly integrable in the sample and both thresholds
+when the underlying functions are a.e. measurable and their product is integrable. -/
+theorem _root_.AEMeasurable.integrable_prod_indicator_Iio_sub_indicator_Iio_zero_mul
     (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
     (hXY : Integrable (X * Y) P) :
     Integrable (fun z : Ω × ℝ × ℝ ↦
@@ -1021,7 +1024,7 @@ theorem _root_.AEMeasurable.integrable_integral_indicator_Iio_sub_indicator_Iio_
     Integrable (fun p : ℝ × ℝ ↦ ∫ ω,
       ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
       ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) :=
-  (integrable_signedLayer_mul_prod hX hY hXY).integral_prod_right
+  (hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero_mul hY hXY).integral_prod_right
 
 /-- Integrating the averaged product of signed layers recovers the integral of the product.
 Only the product needs to be integrable. -/
@@ -1032,7 +1035,7 @@ theorem _root_.AEMeasurable.integral_integral_indicator_Iio_sub_indicator_Iio_ze
       ((Iio (X ω)).indicator (1 : ℝ → ℝ) p.1 - (Iio 0).indicator 1 p.1) *
       ((Iio (Y ω)).indicator (1 : ℝ → ℝ) p.2 - (Iio 0).indicator 1 p.2) ∂P) =
       ∫ ω, (X * Y) ω ∂P := by
-  have h := integrable_signedLayer_mul_prod hX hY hXY
+  have h := hX.integrable_prod_indicator_Iio_sub_indicator_Iio_zero_mul hY hXY
   rw [← integral_prod_symm _ h, integral_prod _ h]
   refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
   dsimp only
