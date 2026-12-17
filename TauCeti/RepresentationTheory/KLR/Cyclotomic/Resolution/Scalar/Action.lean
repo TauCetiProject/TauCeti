@@ -12,9 +12,10 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Evaluation
 # Compression of the cyclotomic resolution scalar
 
 The regular scalar for cyclotomic induction has coefficients in a fixed-content corner.
-Its coefficients, viewed in the full strand-count algebra, are those of the parameter
-polynomial multiplied by the content idempotent. This remains true after imposing the
-cyclotomic relations.
+Its coefficientwise lift to the full strand-count algebra is
+`C (contentIdempotent ν) * (X ^ Λ c * resolutionParameterPolynomial P ν.degree c)`.
+After imposing the cyclotomic relations, its coefficients are the images of these
+coefficients under the quotient map.
 
 The lifted polynomial acts on the partial cyclotomic module as the composite of the
 resolution differential and its reverse map on the selected content and first-colour
@@ -30,48 +31,6 @@ in the resolution calculation; no faithfulness or projectivity is assumed here.
 public section
 
 noncomputable section
-
-namespace TauCeti.KLR.QuiverHeckeAlgebra
-
-open Polynomial
-
-variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} (P : Parameters A k)
-
-/-- Inclusion of each coefficient of the corner scalar into the strand-count algebra
-agrees with cutting the full scalar by the content idempotent. -/
-@[simp]
-theorem val_coeff_contentResolutionPolynomial (ν : I →₀ ℕ) (Λ : I → ℕ) (c : I) (d : ℕ) :
-    ((contentResolutionPolynomial P ν Λ c).coeff d).val =
-      (C (contentIdempotent ν) *
-        (X ^ Λ c * resolutionParameterPolynomial P ν.degree c)).coeff d := by
-  rw [contentResolutionPolynomial_def, X_pow_mul, coeff_mul_X_pow']
-  rw [coeff_C_mul, X_pow_mul, coeff_mul_X_pow']
-  split_ifs <;> simp [coeff_map, IsIdempotentElem.val_compressAlgHom]
-
-end TauCeti.KLR.QuiverHeckeAlgebra
-
-namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
-
-open Polynomial QuiverHeckeAlgebra
-
-variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} (P : Parameters A k)
-
-/-- The cyclotomic corner scalar has the same coefficientwise lift, followed by the
-cyclotomic quotient map. In particular its lift uses the same content cut as the resolution. -/
-@[simp]
-theorem val_coeff_contentResolutionPolynomial (ν : I →₀ ℕ) (Λ : I → ℕ) (c : I) (d : ℕ) :
-    ((contentResolutionPolynomial P ν Λ c).coeff d).val =
-      mkAlgHom (Λ := Λ)
-        ((C (contentIdempotent ν) *
-          (X ^ Λ c * resolutionParameterPolynomial P ν.degree c)).coeff d) := by
-  rw [contentResolutionPolynomial_def, coeff_map]
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  rw [val_contentMkAlgHom_apply,
-    QuiverHeckeAlgebra.val_coeff_contentResolutionPolynomial]
-
-end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
 namespace TauCeti.KLR.BlockCyclotomicModule
 
