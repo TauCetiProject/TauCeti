@@ -128,8 +128,8 @@ theorem scalarOn_mulVec_of_mulVec_eq_smul {A : Matrix n n K}
   scalarOn_mulVec_of_mem_maxGenEigenspace hA φ
     (eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.mpr hv))
 
-/-- A matrix over `R` equals `A.scalarOn φ` if and only if it acts by `φ μ` on every generalized
-`μ`-eigenvector of `A`. -/
+/-- When the generalized eigenspaces of `A` span, a matrix over `R` equals `A.scalarOn φ` if and
+only if it acts by `φ μ` on every generalized `μ`-eigenvector of `A`. -/
 theorem eq_scalarOn_iff {A : Matrix n n K}
     (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) (φ : K → R) (M : Matrix n n R) :
     M = A.scalarOn φ ↔
