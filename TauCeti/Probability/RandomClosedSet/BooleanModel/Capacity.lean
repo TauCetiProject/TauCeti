@@ -22,17 +22,16 @@ The capacity functional determines the intensity `γ`. It does not determine `Q`
 every grain by a fixed vector does not change the law of the union set, but it does determine the
 law of the centred grain `K − c(K)`, for every measurable centre map `c` with
 `c(K + x) = c(K) + x`. Indeed `−log(1 − T(C))` is the mass that the intensity measure of the
-translated grains, the image of `γ λ_d ⊗ Q` under `(x, K) ↦ K + x`, gives to the grains hitting
-`C`. These masses determine that measure, and the centre map `K ↦ (c(K), K − c(K))` carries it to
-the product of `γ λ_d` and the law of the centred grain.
+translated grains, the image of `γ λ_d ⊗ Q` under the shift map
+`TopologicalSpace.NonemptyCompacts.shift`, `(x, K) ↦ K + x`, gives to the grains hitting `C`. These
+masses determine that measure, and the centre map `K ↦ (c(K), K − c(K))` carries it to the product
+of `γ λ_d` and the law of the centred grain (`MeasureTheory.Measure.map_center_map_prod`).
 
 ## Main results
 
 * `TauCeti.measurable_booleanClosed`: the closed union set of a measurable enumerated germ-grain
   process is a random closed set.
 * `TauCeti.IsBooleanModel.capacity_eq`: the capacity functional of a Boolean model.
-* `MeasureTheory.Measure.map_center_map_prod`: the centre map carries the intensity measure of the
-  translated grains to a product measure.
 * `TauCeti.IsBooleanModel.identifiable`: Boolean models with the same capacity functional have the
   same intensity and the same law of the centred grain.
 
@@ -56,42 +55,6 @@ open MeasureTheory Set TopologicalSpace TauCeti.RandomClosedSet
 open scoped ENNReal Pointwise
 
 attribute [local instance] TauCeti.compactsMeasurableSpace TauCeti.fellMeasurableSpace
-
-/-- Let `c` be a measurable centre map on the nonempty compact sets of an additive
-topological group, so that `c (K + x) = c K + x`. The image of `μ ⊗ Q` under `(x, K) ↦ K + x` is
-carried by `K ↦ (c K, K - c K)` to the product of the left-invariant measure `μ` and the law
-of `K - c K` under `Q`. -/
-theorem MeasureTheory.Measure.map_center_map_prod {E : Type*} [AddGroup E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
-    (μ : Measure E) [SFinite μ] [μ.IsAddLeftInvariant] (Q : Measure (NonemptyCompacts E))
-    [SFinite Q] {c : NonemptyCompacts E → E} (hcm : Measurable c)
-    (hc : ∀ K x, c (K.map (· + x) (continuous_add_const x)) = c K + x) :
-    ((μ.prod Q).map fun p ↦ p.2.map (· + p.1) (continuous_add_const p.1)).map
-        (fun K ↦ (c K, K.map (· - c K) (continuous_sub_right (c K)))) =
-      μ.prod (Q.map fun K ↦ K.map (· - c K) (continuous_sub_right (c K))) := by
-  have hcent : Measurable fun K : NonemptyCompacts E ↦
-      K.map (· - c K) (continuous_sub_right (c K)) :=
-    measurable_id.nonemptyCompacts_map (f := fun x y ↦ y - x) hcm (by fun_prop)
-  have hshift : Measurable fun p : E × NonemptyCompacts E ↦
-      p.2.map (· + p.1) (continuous_add_const p.1) :=
-    measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
-  have hcomp : (fun K ↦ (c K, K.map (· - c K) (continuous_sub_right (c K)))) ∘
-      (fun p : E × NonemptyCompacts E ↦ p.2.map (· + p.1) (continuous_add_const p.1)) =
-      fun p ↦ (c p.2 + p.1, p.2.map (· - c p.2) (continuous_sub_right (c p.2))) := by
-    funext p
-    simp only [Function.comp_apply, hc]
-    refine congrArg _ (NonemptyCompacts.ext ?_)
-    simp only [NonemptyCompacts.coe_map, image_image, add_sub_add_right_eq_sub]
-  rw [Measure.map_map (hcm.prodMk hcent) hshift, hcomp]
-  ext S hS
-  have hmeas : Measurable fun p : E × NonemptyCompacts E ↦
-      (c p.2 + p.1, p.2.map (· - c p.2) (continuous_sub_right (c p.2))) :=
-    ((hcm.comp measurable_snd).add measurable_fst).prodMk (hcent.comp measurable_snd)
-  rw [Measure.map_apply hmeas hS, Measure.prod_apply_symm (hmeas hS),
-    Measure.prod_apply_symm hS, lintegral_map (measurable_measure_prodMk_right hS) hcent]
-  -- The section at `K` is the translate by `c K` of a section of `S`.
-  refine lintegral_congr fun K ↦ ?_
-  exact measure_preimage_add μ (c K) ((·, K.map (· - c K) (continuous_sub_right (c K))) ⁻¹' S)
 
 namespace TauCeti
 
@@ -147,26 +110,26 @@ image of `γ λ_d ⊗ Q` under `(x, K) ↦ K + x`, gives the grains that hit `C`
 theorem map_prod_setOf_inter_nonempty (h : IsBooleanModel P κ X G γ Q)
     {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
     ((ENNReal.ofReal γ • (volume : Measure (EuclideanSpace ℝ (Fin d)))).prod Q).map
-        (fun p ↦ p.2.map (· + p.1) (continuous_add_const p.1))
-        {K | ((K : Set (EuclideanSpace ℝ (Fin d))) ∩ C).Nonempty} =
+        NonemptyCompacts.shift {K | ((K : Set (EuclideanSpace ℝ (Fin d))) ∩ C).Nonempty} =
       ENNReal.ofReal (-Real.log (1 - capacity P (booleanClosed κ X G) C)) := by
   have := h.isProbabilityMeasure_grain
   have : BorelSpace (NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :=
     borelSpace_nonemptyCompacts _
-  have hpre : (fun p : EuclideanSpace ℝ (Fin d) × NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ↦
-      p.2.map (· + p.1) (continuous_add_const p.1)) ⁻¹'
+  have hpre : NonemptyCompacts.shift (E := EuclideanSpace ℝ (Fin d)) ⁻¹'
         {K | ((K : Set (EuclideanSpace ℝ (Fin d))) ∩ C).Nonempty} =
       {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ C).Nonempty} := by
     ext p
-    simp only [mem_preimage, mem_ofPred_eq, NonemptyCompacts.coe_map, ← image_vadd, vadd_eq_add,
+    simp only [mem_preimage, mem_ofPred_eq, NonemptyCompacts.coe_shift, ← image_vadd, vadd_eq_add,
       add_comm p.1]
-  rw [Measure.map_apply
-      (measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop))
+  -- The scalar identity `-log (1 - (1 - exp (-a))) = a`.
+  have hlog (a : ℝ) : -Real.log (1 - (1 - Real.exp (-a))) = a := by simp
+  have hfin : ∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - C) ∂Q ≠ ∞ := by
+    simpa only [sub_eq_add_neg] using (h.meanVolume_lt_top _ hC.neg).ne
+  rw [Measure.map_apply NonemptyCompacts.measurable_shift
       (NonemptyCompacts.isClosed_inter_nonempty_of_isClosed hC.isClosed).measurableSet,
     hpre, Measure.prod_smul_setOf_vadd_inter_nonempty _ _ _
-      (measurableSet_setOf_vadd_inter_nonempty hC.isClosed), h.capacity_eq hC, sub_sub_cancel,
-    Real.log_exp, neg_neg, ENNReal.ofReal_mul h.intensity_pos.le, ENNReal.ofReal_toReal]
-  simpa only [sub_eq_add_neg] using (h.meanVolume_lt_top _ hC.neg).ne
+      (measurableSet_setOf_vadd_inter_nonempty hC.isClosed), h.capacity_eq hC, hlog,
+    ENNReal.ofReal_mul h.intensity_pos.le, ENNReal.ofReal_toReal hfin]
 
 /-- **Identifiability of the Boolean model.** If two Boolean models have the same capacity
 functional on compact sets, then they have the same intensity, and for every measurable centre map
@@ -188,8 +151,7 @@ theorem identifiable {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
   have := h'.isProbabilityMeasure_grain
   -- The intensity measures of the translated grains agree, hence so do their centred forms.
   have hν := Measure.ext_of_nonemptyCompacts_inter_nonempty
-    (ν := ((ENNReal.ofReal γ' • volume).prod Q').map
-      fun p ↦ p.2.map (· + p.1) (continuous_add_const p.1))
+    (ν := ((ENNReal.ofReal γ' • volume).prod Q').map NonemptyCompacts.shift)
     (fun C hC ↦ h.map_prod_setOf_inter_nonempty hC ▸ ENNReal.ofReal_ne_top)
     fun C hC ↦ by
       rw [h.map_prod_setOf_inter_nonempty hC, h'.map_prod_setOf_inter_nonempty hC, hT C hC]
