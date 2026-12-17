@@ -69,4 +69,14 @@ theorem mapValue_tensorPointsMulEquiv {B : Type*} [CommSemiring B] [Algebra R B]
   | tmul a ψ => simp
   | add x y hx hy => simp_all only [map_add, LinearMap.add_apply]
 
+/-- The tensor coordinates of a point commute with changes of the value algebra. -/
+theorem toAdd_tensorPointsMulEquiv_symm_mapValue {B : Type*} [CommSemiring B] [Algebra R B]
+    (φ : A →ₐ[R] B) (v : WithConv (SymmetricAlgebra R P →ₐ[R] A)) :
+    ((tensorPointsMulEquiv P B).symm (AlgHom.mapValue φ v)).toAdd =
+      LinearMap.rTensor (Module.Dual R P) φ.toLinearMap
+        ((tensorPointsMulEquiv P A).symm v).toAdd := by
+  apply Multiplicative.ofAdd.injective
+  rw [ofAdd_toAdd, MulEquiv.symm_apply_eq, ← mapValue_tensorPointsMulEquiv, ofAdd_toAdd,
+    MulEquiv.apply_symm_apply]
+
 end TauCeti.AdditiveGroup
