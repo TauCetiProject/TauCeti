@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -74,6 +75,9 @@ fields on a product manifold.
   `TauCeti.mfderiv_extChartAt_symm_prod_apply` is the same for `mfderiv` without boundary.
 * `TauCeti.mfderiv_extChartAt_symm_prod_modelSpace_apply`: when the second factor is a model
   space, the derivative of the inverse product chart is the identity on that factor.
+* `TauCeti.mdifferentiableOn_modelSpace_prod_iff_differentiableOn`: on a product with a model
+  space, differentiability on a product set inside a chart source is equivalent to Fréchet
+  differentiability of the chart expression.
 * `MDifferentiableAt.hasLeftInverse_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map splits exactly when the differential of its slice splits.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
@@ -591,6 +595,29 @@ theorem mfderiv_extChartAt_symm_prod_modelSpace_apply [IsManifold I 1 M] [I.Boun
   -- The second factor is the identity of `TangentSpace 𝓘(𝕜, E') z.2`, which is `E'` only up to
   -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
   rfl
+
+/-- **Differentiability on a product with a model-space factor, read in a chart.** A map
+`f : E × N → F` from the product of a normed space `E` and a `C¹` manifold `N` into a normed space
+`F` is differentiable on `u ×ˢ v`, for `v` inside the source of the preferred extended chart at
+`y`, if and only if its expression `(x, w) ↦ f (x, (extChartAt J y).symm w)` is Fréchet
+differentiable on `u ×ˢ (extChartAt J y '' v)`. -/
+theorem mdifferentiableOn_modelSpace_prod_iff_differentiableOn [IsManifold J 1 N]
+    {y : N} {u : Set E} {v : Set N} (hv : v ⊆ (extChartAt J y).source) {f : E × N → F} :
+    MDifferentiableOn (𝓘(𝕜, E).prod J) 𝓘(𝕜, F) f (u ×ˢ v) ↔
+      DifferentiableOn 𝕜 (fun p : E × E' ↦ f (p.1, (extChartAt J y).symm p.2))
+        (u ×ˢ (extChartAt J y '' v)) := by
+  have hsub : u ×ˢ v ⊆ (extChartAt (𝓘(𝕜, E).prod J) ((0 : E), y)).source := fun _ hp ↦ by
+    simpa only [extChartAt_prod, PartialEquiv.prod_source, extChartAt_model_space_eq_id,
+      PartialEquiv.refl_source, mem_prod, mem_univ, true_and] using hv hp.2
+  have himg : extChartAt (𝓘(𝕜, E).prod J) ((0 : E), y) '' (u ×ˢ v) =
+      u ×ˢ (extChartAt J y '' v) := by
+    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+      Set.image_id]
+  rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : F)) hsub
+    (fun _ _ ↦ by simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_source, mem_univ]),
+    himg]
+  simp only [Function.comp_def, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
 
 end ExtChartAt
 

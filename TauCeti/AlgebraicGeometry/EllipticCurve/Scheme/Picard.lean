@@ -15,10 +15,12 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.GenusOne
 The correspondence between places and codimension-one points of `projModel W` gives
 `WeierstrassCurve.projModelDegreeOnePoint`. The Abel–Jacobi class of the corresponding point
 agrees with `WeierstrassCurve.pointAddEquivPicZero`, as does the genus-one bijection
-`SchemeWeilDivisor.degreeOneEquivPicZero` evaluated at that point. The divisor-class degree
-splitting at the point at infinity gives `WeierstrassCurve.projModelPicardAddEquiv`, with
-coordinates `(1, P)`
-for the line bundle of a point `P`.
+`SchemeWeilDivisor.degreeOneEquivPicZero` evaluated at that point. Since the section of a point
+passes through that codimension-one point (`WeierstrassCurve.coe_projModelPointsEquiv_symm_apply`),
+the Abel–Jacobi class of the point of a section is the class of its point of `W`. The
+divisor-class degree splitting at the point at infinity gives
+`WeierstrassCurve.projModelPicardAddEquiv`, with coordinates `(1, P)` for the line bundle of a
+point `P`.
 -/
 
 public section
@@ -55,6 +57,19 @@ theorem Affine.Point.abelJacobiPicZero_projModelDegreeOnePoint (P : W.toAffine.P
     have hO := W.projModelCodimensionOnePointEquivPlace.symm_apply_eq.mpr
       (W.projModelCodimensionOnePointEquivPlace_projModelZeroPoint).symm
     rw [W.coe_projModelDegreeOnePoint_some, pointDifference, hO]
+
+open scoped Classical in
+/-- **The Abel–Jacobi class of a rational point is the class of its Weierstrass point.** If a
+codimension-one point `y` of the projective model lies on a section `s` of the structure morphism,
+the class of `(y) - (O)` is `pointAddEquivPicZero` of the point of `W` corresponding to `s`. -/
+theorem abelJacobiPicZero_eq_pointAddEquivPicZero_projModelPointsEquiv
+    (s : {g : Spec (.of K) ⟶ W.projModel // g ≫ W.projModelOver = 𝟙 _})
+    {y : CodimensionOnePoint W.projModel} {t : Spec (.of K)} (hy : (y : W.projModel) = s.val t) :
+    SchemeWeilDivisor.abelJacobiPicZero K W.residueDegree_projModelZeroPoint y =
+      W.pointAddEquivPicZero (W.projModelPointsEquiv s) := by
+  have hy' : y = (W.projModelDegreeOnePoint (W.projModelPointsEquiv s)).val := Subtype.ext <| by
+    rw [hy, ← W.coe_projModelPointsEquiv_symm_apply _ t, Equiv.symm_apply_apply]
+  rw [hy', Affine.Point.abelJacobiPicZero_projModelDegreeOnePoint]
 
 open scoped Classical in
 /-- On an elliptic Weierstrass curve, `SchemeWeilDivisor.degreeOneEquivPicZero` based at the

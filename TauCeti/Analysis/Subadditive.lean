@@ -36,6 +36,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
   for two-index subadditive real arrays `F : ℕ → ℕ → ℝ`.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
 * `TauCeti.tendsto_div_atTop_of_superadditive_error`: otherwise `a n / n` tends to `+∞`.
+* `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
+  supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
 
 ## Implementation notes
 
@@ -411,5 +413,28 @@ theorem le_mul_add_mul_add_sum_add_sum_of_subadditive {F : ℕ → ℕ → ℝ} 
         nlinarith [le_max_left (-c) 0, le_max_right (-c) 0]
       have hh_sum : 0 ≤ ∑ s ∈ Ico k M, h s := Finset.sum_nonneg fun s _ ↦ hh0 s
       rw [← d]; linarith [hfr, hb_le, hc_le, hh_sum]
+
+/-- **Fekete's lemma for supermultiplicative sequences.** If a positive sequence satisfies
+`q m * q n ≤ q (m + n)` and is bounded by `C ^ n`, then its `n`-th roots `q n ^ (1 / n)`
+converge, to a positive limit. -/
+theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos : ∀ n, 0 < q n)
+    (hmul : ∀ m n, q m * q n ≤ q (m + n)) {C : ℝ} (hC : ∀ n, q n ≤ C ^ n) :
+    ∃ L, 0 < L ∧ Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 L) := by
+  have hC₀ : 0 < C := by simpa using (hpos 1).trans_le (hC 1)
+  -- The reciprocals `(q n)⁻¹` are submultiplicative, and their roots are at least `C⁻¹`.
+  have hsub : Submultiplicative fun n ↦ (q n)⁻¹ := fun m n ↦ by
+    rw [← mul_inv]
+    exact inv_anti₀ (mul_pos (hpos m) (hpos n)) (hmul m n)
+  have hlim := hsub.tendsto_lim fun n ↦ (inv_pos.2 (hpos n)).le
+  have hge : C⁻¹ ≤ hsub.lim := ge_of_tendsto hlim <| (eventually_ne_atTop 0).mono fun n hn ↦ by
+    calc C⁻¹ = ((C ^ n)⁻¹) ^ (n : ℝ)⁻¹ := by
+          rw [← inv_pow, Real.pow_rpow_inv_natCast (inv_pos.2 hC₀).le hn]
+      _ ≤ (q n)⁻¹ ^ (n : ℝ)⁻¹ := by
+          gcongr
+          · exact hpos n
+          · exact hC n
+  have hpos' : 0 < hsub.lim := (inv_pos.2 hC₀).trans_le hge
+  refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr fun n ↦ ?_⟩
+  rw [Real.inv_rpow (hpos n).le, inv_inv]
 
 end TauCeti

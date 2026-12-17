@@ -39,6 +39,8 @@ zero-character characterizations for `NonUnitalAlgHom.toStrongDual`.
   spectral radii.
 * `spectrum.eventually_disjoint_of_isClosed`: upper hemicontinuity for closed sets avoiding the
   spectrum.
+* `IsCompact.eventually_subset_resolventSet`: a compact subset of the resolvent set of `a` lies in
+  the resolvent sets of all elements near `a`.
 * `spectrum.norm_sub_one_le_of_mem`: `‖t - 1‖ ≤ ‖k - 1‖` for `t ∈ spectrum 𝕜 k`.
 * `spectrum.norm_sub_two_le_of_mem_add_star`: `‖t - 2‖ ≤ 2 * ‖a - 1‖` for
   `t ∈ spectrum 𝕜 (a + star a)`.
@@ -47,6 +49,9 @@ zero-character characterizations for `NonUnitalAlgHom.toStrongDual`.
 
 ## Provenance
 
+* `IsCompact.eventually_subset_resolventSet` generalizes D. Boffi, *Finite element approximation
+  of eigenvalue problems*, Acta Numerica 19 (2010), Theorem 9.1, from norm-convergent sequences of
+  operators to neighbourhoods of an element of a normed algebra.
 * `spectrum.norm_sub_two_le_of_mem_add_star` and `spectrum.pos_of_mem_add_star_of_norm_sub_one_lt`
   generalize `pos_of_mem_spectrum_add_star` from
   `grh/src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of
@@ -137,6 +142,20 @@ theorem spectrum.eventually_disjoint_of_isClosed {𝕜 A : Type*} [NormedField �
   have hmem : Fᶜ ∈ 𝓝ˢ (spectrum 𝕜 a) := hF.isOpen_compl.mem_nhdsSet.2 h.subset_compl_left
   filter_upwards [(upperHemicontinuous_spectrum 𝕜 A).upperHemicontinuousAt a _ hmem] with b hb
   exact Set.subset_compl_iff_disjoint_left.mp (subset_of_mem_nhdsSet hb)
+
+open Topology in
+/-- A compact subset of the resolvent set of `a` lies in the resolvent sets of all nearby
+elements (no spurious modes). Unlike `spectrum.eventually_disjoint_of_isClosed`, this needs no
+properness of the scalar field. It generalizes the statement for a norm-convergent sequence of
+operators in D. Boffi, *Finite element approximation of eigenvalue problems*, Acta Numerica 19
+(2010), Theorem 9.1. -/
+theorem IsCompact.eventually_subset_resolventSet {𝕜 A : Type*} [NormedField 𝕜]
+    [NormedRing A] [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {K : Set 𝕜} (hK : IsCompact K)
+    {a : A} (h : K ⊆ resolventSet 𝕜 a) : ∀ᶠ b in 𝓝 a, K ⊆ resolventSet 𝕜 b := by
+  refine hK.eventually_forall_of_forall_eventually (P := fun b z ↦ z ∈ resolventSet 𝕜 b) ?_
+  intro z hz
+  have hc : Continuous (fun p : A × 𝕜 ↦ algebraMap 𝕜 A p.2 - p.1) := by fun_prop
+  exact (Units.isOpen.preimage hc).eventually_mem (x := (a, z)) (h hz)
 
 /-- The spectrum of an element `k` of a normed algebra with summable geometric series (for instance
 a complete one) lies within `‖k - 1‖` of `1`. -/

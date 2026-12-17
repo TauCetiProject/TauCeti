@@ -99,7 +99,7 @@ theorem map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two {S M : Type*} [C
     simpa [b.toMatrix_apply] using hdet
   apply b.repr.injective
   ext k
-  simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+  simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul, hexp]
   fin_cases k <;> dsimp <;> ring
 

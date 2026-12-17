@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Field.Subfield.Basic
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Algebra.CharP.Algebra
@@ -33,6 +35,10 @@ Invariance under field isomorphisms, in `RingEquiv.lift_kroneckerDimension_eq` a
 `RingEquiv.kroneckerDimension_eq`, follows by treating an isomorphism as an algebraic extension.
 `TauCeti.kroneckerDimension_lt_aleph0_of_fg` shows that a field with `Field.FG` has
 Kronecker dimension strictly below `Cardinal.aleph0`.
+`TauCeti.kroneckerDimension_rat` and `TauCeti.kroneckerDimension_eq_zero_of_finite` compute the
+Kronecker dimension of `ℚ` and of finite fields; measuring from these prime fields gives the
+formulas `TauCeti.kroneckerDimension_eq_trdeg_rat_add_one` in characteristic zero and
+`TauCeti.kroneckerDimension_eq_trdeg_zmod` in characteristic `p`.
 
 ## References
 
@@ -136,6 +142,30 @@ theorem kroneckerDimension_eq_of_isAlgebraic (K L : Type u) [Field K] [Field L]
     [Algebra K L] [Algebra.IsAlgebraic K L] :
     kroneckerDimension K = kroneckerDimension L := by
   simpa only [Cardinal.lift_id] using lift_kroneckerDimension_eq_of_isAlgebraic K L
+
+/-- The Kronecker dimension of `ℚ` is one. -/
+@[simp high] theorem kroneckerDimension_rat : kroneckerDimension ℚ = 1 := by
+  have : Algebra.IsAlgebraic ↥(⊥ : Subfield ℚ) ℚ :=
+    (Algebra.isIntegral_of_surjective fun q ↦
+      ⟨⟨q, SubfieldClass.ratCast_mem _ q⟩, Rat.cast_id q⟩).isAlgebraic
+  rw [kroneckerDimension_of_ringChar_eq_zero (ringChar.eq_zero (R := ℚ)), trdeg_eq_zero, zero_add]
+
+/-- A finite field has Kronecker dimension zero. -/
+@[simp] theorem kroneckerDimension_eq_zero_of_finite (K : Type*) [Field K] [Finite K] :
+    kroneckerDimension K = 0 := by
+  have : Algebra.IsAlgebraic ↥(⊥ : Subfield K) K := Algebra.IsIntegral.isAlgebraic
+  rw [kroneckerDimension_of_ringChar_ne_zero (CharP.char_ne_zero_of_finite K _), trdeg_eq_zero]
+
+/-- In characteristic zero, the Kronecker dimension is one more than the transcendence degree
+over `ℚ`. -/
+theorem kroneckerDimension_eq_trdeg_rat_add_one (K : Type*) [Field K] [CharZero K] :
+    kroneckerDimension K = Algebra.trdeg ℚ K + 1 := by
+  simpa [add_comm] using (lift_kroneckerDimension_add_lift_trdeg ℚ K).symm
+
+/-- In characteristic `p`, the Kronecker dimension is the transcendence degree over `ZMod p`. -/
+theorem kroneckerDimension_eq_trdeg_zmod (p : ℕ) [Fact p.Prime] (K : Type*) [Field K]
+    [Algebra (ZMod p) K] : kroneckerDimension K = Algebra.trdeg (ZMod p) K := by
+  simpa using (lift_kroneckerDimension_add_lift_trdeg (ZMod p) K).symm
 
 end TauCeti
 

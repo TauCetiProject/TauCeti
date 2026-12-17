@@ -45,6 +45,9 @@ so `ρ ∣ ρ * m + p`.
 * `Matrix.period_criticalPattern_eq_of_reflTransGen`: two nodes joined by a walk of critical arcs
   have the same period in the critical pattern.
 * `Matrix.criticalCyclicity_pos`: the critical cyclicity is positive.
+* `Matrix.criticalCyclicity_mpOne` gives critical cyclicity one for the max-plus identity.
+* `Matrix.period_mpPattern_dvd_criticalCyclicity` shows that the period of an irreducible
+  finite-entry pattern divides the critical cyclicity.
 * `Matrix.eventually_mpPow_period_mul_apply_self_eq_zero`: if the maximum cycle mean is `0`, the
   diagonal entry of `mpPow A (ρ * m)` at a critical node of period `ρ` is `0` for all large `m`.
 * `Matrix.criticalCyclicity_dvd`: every eventual period of the max-plus powers is a multiple of
@@ -57,7 +60,7 @@ so `ρ ∣ ρ * m + p`.
   Theorem 3.112, p. 151.
 * J. van der Woude and G. J. Olsder, On a proof of the general version of the spectral theorem in
   max-plus algebra, *Proceedings of the 44th IEEE Conference on Decision and Control*, 2005,
-  §IV.B, p. 7805.
+  §IV.B, p. 7805, Lemma 4.2, p. 7806, and Proposition 7.1, p. 7808.
 -/
 
 public section
@@ -110,6 +113,12 @@ theorem pow_criticalPattern_apply_pos_iff {k : ℕ} {i j : n} :
       ∀ t : Fin k, A.IsCriticalArc (w t.castSucc) (w t.succ) := by
   simp only [pow_apply_pos_iff_exists_walk (criticalPattern_apply_nonneg A),
     criticalPattern_apply_pos_iff]
+
+/-- A walk of critical arcs of positive length starts at a critical node. -/
+theorem isCriticalNode_of_pow_criticalPattern_apply_pos {k : ℕ} {i j : n} (hk : k ≠ 0)
+    (h : 0 < (A.criticalPattern ^ k) i j) : A.IsCriticalNode i := by
+  obtain ⟨w, rfl, -, hw⟩ := pow_criticalPattern_apply_pos_iff.mp h
+  exact isCriticalNode_iff.mpr ⟨_, by simpa using hw ⟨0, Nat.pos_of_ne_zero hk⟩⟩
 
 /-- The return lengths of a node `i` in the critical pattern are the lengths of the closed walks
 of critical arcs through `i`; so `(criticalPattern A).period i` is the gcd of those lengths. -/
@@ -182,6 +191,38 @@ theorem criticalCyclicity_eq_one_of_forall_not_isCriticalNode (h : ∀ i, ¬A.Is
 
 end Pattern
 
+/-- The max-plus identity has critical cyclicity one, including on the empty index set. -/
+@[simp]
+theorem criticalCyclicity_mpOne [AddCommMonoid R] [Preorder R] [Fintype n] [DecidableEq n] :
+    (mpOne : Matrix n n (WithBot R)).criticalCyclicity = 1 := by
+  refine Nat.dvd_one.mp (criticalCyclicity_dvd_iff.mpr fun i _ ↦ ?_)
+  rw [period_eq_one_of_pos (criticalPattern_apply_pos_iff.mpr (isCriticalArc_mpOne_iff.mpr rfl))]
+
+section Period
+
+variable [AddCommMonoid R] [LinearOrder R] [Fintype n] [DecidableEq n]
+variable {A : Matrix n n (WithBot R)}
+
+/-- At every index the period of the finite-entry pattern divides the critical pattern period,
+since every critical arc has finite weight. -/
+theorem period_mpPattern_dvd_period_criticalPattern (A : Matrix n n (WithBot R)) (i : n) :
+    A.mpPattern.period i ∣ A.criticalPattern.period i := by
+  rw [period_def, period_def]
+  refine Nat.setGcd_mono fun k hk ↦ ?_
+  obtain ⟨hk, h⟩ := mem_returnLengths.mp hk
+  obtain ⟨w, hw, hw', hc⟩ := pow_criticalPattern_apply_pos_iff.mp h
+  exact mem_returnLengths.mpr ⟨hk, (pow_apply_pos_iff_exists_walk A.mpPattern_apply_nonneg).mpr
+    ⟨w, hw, hw', fun t ↦ (A.mpPattern_apply_pos_iff _ _).mpr (hc t).apply_ne_bot⟩⟩
+
+/-- At a critical node the finite-entry period divides the critical cyclicity, even if
+the finite-entry pattern is reducible. -/
+theorem period_mpPattern_dvd_criticalCyclicity_of_isCriticalNode {i : n} (hi : A.IsCriticalNode i) :
+    A.mpPattern.period i ∣ A.criticalCyclicity :=
+  (A.period_mpPattern_dvd_period_criticalPattern i).trans
+    (period_criticalPattern_dvd_criticalCyclicity hi)
+
+end Period
+
 section Translate
 
 variable [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
@@ -206,6 +247,71 @@ end Translate
 
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype n] [DecidableEq n]
 variable {A : Matrix n n (WithBot R)}
+
+/-- For an irreducible pattern of finite entries, its common period divides the critical
+cyclicity (van der Woude and Olsder, Lemma 4.2 and Proposition 7.1). -/
+theorem period_mpPattern_dvd_criticalCyclicity (hA : A.mpPattern.IsIrreducible) (i : n) :
+    A.mpPattern.period i ∣ A.criticalCyclicity := by
+  have : Nonempty n := ⟨i⟩
+  obtain ⟨μ, hμ, k, c, -, -, hc⟩ :=
+    A.exists_isGreatest_cycleMeans (cycleMeans_nonempty_of_isIrreducible hA)
+  rw [period_eq_period_of_isIrreducible hA i (c 0)]
+  apply period_mpPattern_dvd_criticalCyclicity_of_isCriticalNode
+  rw [← isCriticalNode_map_add_iff (-μ), isCriticalNode_iff_exists_isCriticalCycle]
+  refine ⟨k, c, ?_, 0, rfl⟩
+  rw [isCriticalCycle_iff_cycleWeight_eq_zero (isGreatest_cycleMeans_map_add_neg hμ)]
+  simp only [cycleWeight_map_add, hc, ← WithBot.coe_nsmul, ← WithBot.coe_add, ← smul_add,
+    add_neg_cancel, smul_zero, WithBot.coe_zero]
+
+/-- When the maximum cycle mean is zero, a length-`k` walk of critical arcs exists from
+`i` to `j` exactly when the maximum weight of a length-`k` walk from `i` to `j` and some return
+weight sum to a nonnegative number. Every index admits a length-zero walk to itself. -/
+theorem pow_criticalPattern_apply_pos_iff_exists_mpPow_add_mpPow_nonneg
+    (h0 : IsGreatest A.cycleMeans 0) {k : ℕ} {i j : n} :
+    0 < (A.criticalPattern ^ k) i j ↔ ∃ l, 0 ≤ A.mpPow k i j + A.mpPow l j i := by
+  constructor
+  · intro h
+    obtain ⟨w, rfl, rfl, hw⟩ := pow_criticalPattern_apply_pos_iff.mp h
+    cases k with
+    | zero => exact ⟨0, by simp⟩
+    | succ k =>
+      have hi := isCriticalNode_of_pow_criticalPattern_apply_pos (Nat.succ_ne_zero k) h
+      have heq := walkWeight_add_kleenePlus_eq_of_isCriticalArc h0 (w 0) w hw
+      rw [(kleenePlus_apply_self_eq_zero_iff h0 _).mpr hi] at heq
+      obtain ⟨l, -, -, v, hv, hv', hwt⟩ := A.exists_walkWeight_eq_kleenePlus (w (Fin.last _)) (w 0)
+      refine ⟨l, heq.ge.trans (add_le_add ?_ ?_)⟩
+      · rw [mpPow_apply]
+        exact Finset.le_sup (by simp)
+      · rw [← hwt, mpPow_apply]
+        exact Finset.le_sup (by simp [hv, hv'])
+  · rintro ⟨l, hl⟩
+    have hnn := A.criticalPattern_apply_nonneg
+    induction k generalizing j l with
+    | zero =>
+      by_cases hij : i = j
+      · simp [hij]
+      · simp [hij] at hl
+    | succ k ih =>
+      rw [mpPow_succ, mpMul_apply, WithBot.finset_sup_add,
+        Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at hl
+      obtain ⟨u, -, hu⟩ := hl
+      -- Split at the last arc u → j. The prefix i → u closes via that arc and the return
+      -- j → i (length 1 + l). The arc closes via the return and the prefix (length l + k).
+      rw [pow_succ]
+      refine mul_apply_pos_of_pos (pow_apply_nonneg hnn k) hnn (j := u)
+        (ih (l := 1 + l) ?_) (criticalPattern_apply_pos_iff.mpr
+          (isCriticalArc_of_apply_add_mpPow_nonneg h0.2 (l := l + k) ?_))
+      · calc
+          0 ≤ A.mpPow k i u + A u j + A.mpPow l j i := hu
+          _ = A.mpPow k i u + (A u j + A.mpPow l j i) := add_assoc ..
+          _ ≤ A.mpPow k i u + A.mpPow (1 + l) u i := by
+            refine add_le_add le_rfl ?_
+            simpa only [mpPow_one] using A.mpPow_apply_add_mpPow_apply_le 1 l u j i
+      · calc
+          0 ≤ A.mpPow k i u + A u j + A.mpPow l j i := hu
+          _ = A u j + (A.mpPow l j i + A.mpPow k i u) := by ac_rfl
+          _ ≤ A u j + A.mpPow (l + k) j u :=
+            add_le_add le_rfl (A.mpPow_apply_add_mpPow_apply_le l k j i u)
 
 /-- If the maximum cycle mean is `0` and `i` is a critical node of period `ρ` in the critical
 pattern, the diagonal entry of `mpPow A (ρ * m)` at `i` is `0` for all large `m`: closed walks of

@@ -187,10 +187,8 @@ theorem integral_jacobiKernel_mul_jacobiEnsembleFunction (hα : -1 < α) (hβ : 
 theorem integral_jacobiKernel_self (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
     ∫ x in Ioo (-1) 1, jacobiKernel α β n x x = n := by
   simp_rw [jacobiKernel_def]
-  simpa using integral_finiteRankKernel_self
-    (fun k : Fin n ↦ memLp_two_jacobiEnsembleFunction hα hβ k)
-    fun i ↦ by
-      simpa using integral_jacobiEnsembleFunction_mul_star_jacobiEnsembleFunction hα hβ i i
+  simpa using integral_finiteRankKernel_self (ι := Fin n) fun i ↦ by
+    simpa using integral_jacobiEnsembleFunction_mul_star_jacobiEnsembleFunction hα hβ i i
 
 /-- The Jacobi kernel of size `n + 1` is the Christoffel–Darboux kernel of the Jacobi
 polynomials for the Jacobi measure, times the square roots of the weight at both points. -/
