@@ -66,10 +66,7 @@ private theorem tendsto_log_truncations {w : ℝ → X} (hf : MemLp w p multHaar
         measurePreserving_exp_neg
     _ = _ := by
       rw [← eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Icc.compl.nullMeasurableSet,
-        ← eLpNorm_neg]
-      congr 1
-      ext t
-      by_cases ht : t ∈ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1) <;> simp [ht]
+        Set.indicator_compl, eLpNorm_sub_comm]
 
 private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q A)
     (hp : p ≠ ⊤) {w : ℝ → X} (hf : MemLp w p multHaar) :
