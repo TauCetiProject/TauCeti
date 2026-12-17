@@ -228,19 +228,18 @@ theorem IsReduced.le_map_of_mem_span (h : IsReduced v₁ v₂ (x / y)) (h₁ : 0
   obtain ⟨a, b, rfl⟩ := mem_span_pair.1 hm
   simp only [zsmul_eq_mul, map_add, map_mul, map_intCast] at hm₁ hm₂ hlt ⊢
   by_contra! hcon
-  rcases le_or_gt a 0 with ha | ha
-  · have ha' : (a : ℝ) ≤ 0 := by exact_mod_cast ha
-    have hb₁ : (b : ℝ) < 1 - a := by nlinarith
-    have hb₂ : (-a : ℝ) < b := by nlinarith
-    have hb₁' : b < 1 - a := by exact_mod_cast hb₁
-    have hb₂' : -a < b := by exact_mod_cast hb₂
-    omega
-  · have ha' : (1 : ℝ) ≤ a := by exact_mod_cast ha
-    have hb₁ : (b : ℝ) < 1 - a := by nlinarith
-    have hb₂ : (-a : ℝ) < b := by nlinarith
-    have hb₁' : b < 1 - a := by exact_mod_cast hb₁
-    have hb₂' : -a < b := by exact_mod_cast hb₂
-    omega
+  -- The integer `b` is squeezed strictly between `-a` and `1 - a`.
+  have ha : (a : ℝ) ≤ 0 ∨ (1 : ℝ) ≤ a := by
+    rcases le_or_gt a 0 with ha | ha
+    · exact .inl (by exact_mod_cast ha)
+    · exact .inr (by exact_mod_cast ha)
+  have hb₁ : b < 1 - a := by
+    have : (b : ℝ) < 1 - a := by rcases ha with ha | ha <;> nlinarith
+    exact_mod_cast this
+  have hb₂ : -a < b := by
+    have : (-a : ℝ) < b := by rcases ha with ha | ha <;> nlinarith
+    exact_mod_cast this
+  omega
 
 /-- Two reduced bases `(x, y)` and `(x', y')` of the same subgroup agree if `v₁ y'` is at most
 `v₁ y` and greater than the value reached from `y` by one step of the stream. -/
@@ -305,12 +304,8 @@ private theorem exists_hjStream_eq_of_le (h : IsReduced v₁ v₂ (x / y)) (h₁
   have hlt := Nat.find_spec hex
   rw [hj] at hlt
   have hge := not_lt.1 (Nat.find_min hex (m := j) (by omega))
-  have hP₁ : 0 < v₁ (hjQuotientProd v₁ (x / y) j) := by
-    rw [hjQuotientProd_def, map_prod]
-    exact Finset.prod_pos fun i _ => (isReduced_hjStream h (i + 1)).pos_left
-  have hP₂ : 0 < v₂ (hjQuotientProd v₁ (x / y) j) := by
-    rw [hjQuotientProd_def, map_prod]
-    exact Finset.prod_pos fun i _ => (isReduced_hjStream h (i + 1)).pos_right
+  have hP₁ := h.pos_left_hjQuotientProd j
+  have hP₂ := h.pos_right_hjQuotientProd j
   -- At the last step `j` before that, the two bases agree.
   have hq : y * hjStream v₁ (x / y) j / hjQuotientProd v₁ (x / y) j /
       (y / hjQuotientProd v₁ (x / y) j) = hjStream v₁ (x / y) j := by

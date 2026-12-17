@@ -191,6 +191,22 @@ theorem IsReduced.isReduced_hjQuotientProd (h : IsReduced v₁ v₂ w) (n : ℕ)
     rw [hjQuotientProd_succ]
     exact ih.mul (isReduced_hjStream h _)
 
+/-- The partial products `w₁ ⋯ w_j` of the complete quotients of a reduced element are positive
+at the first embedding. -/
+theorem IsReduced.pos_left_hjQuotientProd (h : IsReduced v₁ v₂ w) (j : ℕ) :
+    0 < v₁ (hjQuotientProd v₁ w j) := by
+  cases j with
+  | zero => simp [hjQuotientProd_zero]
+  | succ n => exact (h.isReduced_hjQuotientProd n).pos_left
+
+/-- The partial products `w₁ ⋯ w_j` of the complete quotients of a reduced element are positive
+at the second embedding. -/
+theorem IsReduced.pos_right_hjQuotientProd (h : IsReduced v₁ v₂ w) (j : ℕ) :
+    0 < v₂ (hjQuotientProd v₁ w j) := by
+  cases j with
+  | zero => simp [hjQuotientProd_zero]
+  | succ n => exact (h.isReduced_hjQuotientProd n).pos_right
+
 /-- The multiplier of a reduced element is nonzero. -/
 theorem IsReduced.hjMultiplier_ne_zero (h : IsReduced v₁ v₂ w) : hjMultiplier v₁ w ≠ 0 :=
   hjQuotientProd_ne_zero h.notMem_range_ratCast _

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Lattice
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 
