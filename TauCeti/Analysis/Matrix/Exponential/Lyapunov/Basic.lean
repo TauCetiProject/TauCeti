@@ -209,9 +209,7 @@ theorem _root_.TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral {A : Matrix n n �
     Aᵀ * P + P * A = -Q ↔
       P = Matrix.of fun i j =>
         ∫ t in Ioi (0 : ℝ), (exp (t • Aᵀ) * Q * exp (t • A)) i j := by
-  have ht := isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
-  rw [Complex.coe_algebraMap] at ht
-  have h := (lyapunovIntegral_spec ht (Q.map ((↑) : ℝ → ℂ))).2
+  have h := (lyapunovIntegral_spec hA.re_neg_transpose_map_ofReal (Q.map ((↑) : ℝ → ℂ))).2
   simp only [conjTranspose_map_ofReal_transpose] at h
   rw [← TauCeti.Matrix.map_ofReal_lyapunov_iff, conjTranspose_map_ofReal, ← transpose_map]
   constructor

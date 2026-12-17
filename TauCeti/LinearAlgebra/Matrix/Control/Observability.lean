@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
@@ -44,9 +43,8 @@ is controllable.
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state
   whose free output vanishes at every time being zero.
-* `RingHom.isObservable_map_iff`, `TauCeti.Matrix.isObservable_map_ofReal_iff`: extending
-  scalars from a field to a nontrivial commutative algebra preserves and reflects observability,
-  even for infinite output families.
+* `RingHom.isObservable_map_iff`: extending scalars from a field to a nontrivial commutative
+  algebra preserves and reflects observability, even for infinite output families.
 * `Matrix.isObservable_iff_injective`: over a commutative ring, `(A, C)` is observable if and only
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
@@ -216,14 +214,6 @@ theorem _root_.RingHom.isObservable_map_iff [Field K] {L : Type*}
       simpa only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum, hmul,
         Pi.zero_apply, map_zero] using congrArg φ (congrFun (hx k) i)
     exact congrFun hz j
-
-/-- A real pair is observable exactly when its complexification is observable. -/
-@[simp]
-theorem _root_.TauCeti.Matrix.isObservable_map_ofReal_iff
-    {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
-    IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C := by
-  have hf : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
-  simpa only [hf] using Complex.ofRealHom.isObservable_map_iff (A := A) (C := C)
 
 section CommRing
 

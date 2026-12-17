@@ -42,12 +42,11 @@ theorem IsObservable.isHurwitz_iff_exists_posDef_lyapunov {A : Matrix n n ℝ} {
     refine ⟨_, ?_, (TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA _ _).mpr rfl⟩
     rw [← TauCeti.Matrix.posDef_map_ofReal_iff, ← lyapunovIntegral_map_ofReal_transpose,
       map_ofReal_mul]
-    have ht := isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
-    rw [Complex.coe_algebraMap] at ht
     have ho := TauCeti.Matrix.isObservable_map_ofReal_iff.mpr hC
     have hc := (isObservable_iff_isControllable_transpose _ _).mp ho
     simp only [← transpose_map] at hc
-    have h := (posDef_reachabilityGramian_iff ht (Cᵀ.map ((↑) : ℝ → ℂ))).mpr hc
+    have h := (posDef_reachabilityGramian_iff hA.re_neg_transpose_map_ofReal
+      (Cᵀ.map ((↑) : ℝ → ℂ))).mpr hc
     simpa only [reachabilityGramian_def, conjTranspose_map_ofReal_transpose] using h
   · rintro ⟨P, hP, he⟩
     apply hC.isHurwitz_of_lyapunov hP.posSemidef

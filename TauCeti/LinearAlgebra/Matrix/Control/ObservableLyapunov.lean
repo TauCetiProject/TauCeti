@@ -19,6 +19,9 @@ For an observable pair `(D, C)` over `ℝ` or `ℂ`, a positive semidefinite mat
 `Dᴴ X + X D ≤ -Cᴴ C` forces every eigenvalue in the coefficient field to have negative real
 part (`Matrix.IsObservable.re_neg_of_lyapunov`).
 
+Complexification preserves and reflects observability of real pairs, even with infinitely many
+outputs (`TauCeti.Matrix.isObservable_map_ofReal_iff`).
+
 For real `A`, `C` and `P`, the conditions `P ≥ 0` and `Aᵀ P + P A ≤ -Cᵀ C` imply that `A` is
 Hurwitz when `(A, C)` is observable (`Matrix.IsObservable.isHurwitz_of_lyapunov`). This
 conclusion covers all complex eigenvalues. The inequalities use the positive semidefinite order.
@@ -35,6 +38,14 @@ open scoped Matrix ComplexOrder
 namespace Matrix
 
 variable {n p : Type*} [Fintype n] [DecidableEq n]
+
+/-- A real pair is observable exactly when its complexification is observable. -/
+@[simp]
+theorem _root_.TauCeti.Matrix.isObservable_map_ofReal_iff
+    {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
+    IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C := by
+  have hf : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
+  simpa only [hf] using Complex.ofRealHom.isObservable_map_iff (A := A) (C := C)
 
 /-- For an observable pair over `ℝ` or `ℂ`, a positive semidefinite certificate for
 `Dᴴ X + X D ≤ -Cᴴ C` forces every eigenvalue over the same field to have negative real part. -/

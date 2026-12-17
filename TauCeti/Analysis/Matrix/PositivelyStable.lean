@@ -99,6 +99,12 @@ theorem IsHurwitz.re_neg (hA : A.IsHurwitz) {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ))) : μ.re < 0 :=
   hA μ hμ
 
+/-- Every eigenvalue of the complexified transpose of a real Hurwitz matrix
+has negative real part. -/
+theorem IsHurwitz.re_neg_transpose_map_ofReal (hA : A.IsHurwitz) :
+    ∀ μ ∈ spectrum ℂ (Aᵀ.map ((↑) : ℝ → ℂ)), μ.re < 0 := by
+  simpa only [Complex.coe_algebraMap] using isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
+
 /-- A real matrix is Hurwitz precisely when its negative is positively stable. -/
 theorem isHurwitz_iff_isPositivelyStable_neg :
     A.IsHurwitz ↔ (-A).IsPositivelyStable := by

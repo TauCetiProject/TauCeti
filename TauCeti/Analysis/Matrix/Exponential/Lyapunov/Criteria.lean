@@ -42,9 +42,7 @@ theorem isHurwitz_iff_exists_posDef_lyapunov (A : Matrix n n ℝ) (hQ : Q.PosDef
   · intro hA
     refine ⟨_, ?_, (TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA _ _).mpr rfl⟩
     rw [← TauCeti.Matrix.posDef_map_ofReal_iff, ← lyapunovIntegral_map_ofReal_transpose]
-    have ht := isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
-    rw [Complex.coe_algebraMap] at ht
-    exact hQ.map_ofReal.lyapunovIntegral ht
+    exact hQ.map_ofReal.lyapunovIntegral hA.re_neg_transpose_map_ofReal
   · rintro ⟨P, hP, h⟩
     rw [isHurwitz_iff, Complex.coe_algebraMap]
     intro μ hμ
