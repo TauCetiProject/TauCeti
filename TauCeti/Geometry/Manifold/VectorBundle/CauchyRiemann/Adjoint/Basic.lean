@@ -9,14 +9,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HilbertSchmidt
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
 /-!
@@ -50,12 +47,15 @@ compatible metrics
 Green's formula follows from integration by parts for `∇`
 (`CovariantDerivative.IsMetricCompatible.integral_inner_formalAdjoint`).
 
-For compatible metrics, the adjoint `D*` sends smooth `(0,1)`-forms to smooth sections, it is
-characterized among smooth sections by Green's formula, and so it does not depend on the metric
-connection. It is real linear and satisfies the Leibniz rule `D* (f η) = f D* η - η (grad f)`. In
-real dimension two, for a `(0,1)`-form `η` the term `η (grad f)` only involves the complex linear
-part `∂f` of `df` (`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mgradient`), so `D*`
-is of `∂`-type.
+For compatible metrics, the adjoint `D*` sends smooth `(0,1)`-forms to smooth sections.
+Green's formula characterizes these sections uniquely, so `D*` is independent of the metric
+connection on such forms. It is real linear and satisfies the Leibniz rule
+`D* (f η) = f D* η - η (grad f)`. In real dimension two, for a `(0,1)`-form `η` the term
+`η (grad f)` only involves the complex linear part `∂f` of `df`
+(`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mgradient`), so `D*` is of `∂`-type.
+
+The local regularity results also hold on manifolds with corners. They assume a smooth
+connection and tangent metric, a `C^n` fibre metric and a `C^m` operator with `n ≤ m ≤ ∞`.
 
 ## Main definitions
 
@@ -69,8 +69,16 @@ is of `∂`-type.
 * `TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_add`, `formalAdjoint_const_smul` and
   their variants: linearity of `D*`.
 * `TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_congr_of_eventuallyEq`: `D*` is local.
-* `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint`: for compatible metrics, `D*`
-  sends smooth `(0,1)`-forms to smooth sections.
+* `TauCeti.IsRealCauchyRiemannOperator.contMDiffOn_formalAdjoint` and its global version
+  `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint`: on an open set where the metrics
+  are compatible and `D` is `C^m`, `D*` sends `C^(n+1)` forms of type `(0,1)` to `C^n` sections
+  for `n ≤ m`.
+* `TauCeti.IsRealCauchyRiemannOperator.contMDiffOn_formalAdjoint_of_complex_vectorBundle`: on a
+  complex vector bundle, the formula sends `C^(n+1)` one-forms to `C^n` sections on any open
+  set where `D` is `C^m` with `n ≤ m`, without compatibility assumptions on the metrics.
+* `TauCeti.IsRealCauchyRiemannOperator.continuousOn_innerSL_formalAdjoint_comp_symmL`: the
+  covector field `⟪D* η, ·⟫` of a `C¹` one-form `η` is continuous in local trivializations,
+  including on manifolds with corners.
 * `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`: Green's formula
   `∫ ⟪D* η, ξ⟫ dV = ∫ ⟪η, D ξ⟫_HS dV` for compactly supported `ξ`, and
   `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_of_compactSpace` on a closed
@@ -104,7 +112,7 @@ open SmoothAlmostComplexStructure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -112,16 +120,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  [IsContMDiffRiemannianBundle I ∞ F V]
   {j : SmoothAlmostComplexStructure I M}
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
   (hD : IsRealCauchyRiemannOperator F j D) (cov : _root_.CovariantDerivative I F V)
   {η : Π x : M, TangentSpace I x →L[ℝ] V x}
 
-omit [T2Space M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V I]
-  [IsContMDiffRiemannianBundle I ∞ F V] in
+omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V I] in
 /-- **The formal adjoint is of `∂`-type.** In real dimension two, for an orthogonal almost
 complex structure `j`, a `(0,1)`-form `θ` at `x` and a unit tangent vector `v`, the term
 `θ (grad f)` in the Leibniz rule of the formal adjoint
@@ -179,7 +184,6 @@ def formalAdjoint (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M) : V x 
     (innerSL ℝ (E := V x)).inverse ((η x).hilbertSchmidtInnerL.comp
       (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x))
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The defining property of the formal adjoint: `⟪D* η, e⟫ = ⟪∇* η, e⟫ + ⟪η, a e⟫_HS`, where
 `a = D - (∇ ·)^{0,1}` is the zeroth-order term of `D` relative to `∇`. -/
 theorem inner_formalAdjoint (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M) (e : V x) :
@@ -193,7 +197,6 @@ theorem inner_formalAdjoint (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x :
   rw [← innerSL_apply_apply ℝ, hinv.self_apply_inverse, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.hilbertSchmidtInnerL_apply]
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- **Leibniz rule for the formal adjoint.** For a function `f` and a one-form `η` differentiable
 at `x`, `D* (f η) = f D* η - η (grad f)`. So `D*` is a first-order operator whose symbol is
 `-η (grad f)`. In real dimension two, on a `(0,1)`-form `η` this only involves the complex linear
@@ -208,14 +211,12 @@ theorem formalAdjoint_smul {f : M → ℝ} {x : M} (hf : MDiffAt f x)
     real_inner_smul_left, Pi.smul_apply', ContinuousLinearMap.hilbertSchmidtInner_smul_left]
   ring
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The formal adjoint of the zero one-form is zero. -/
 @[simp]
 theorem formalAdjoint_zero (x : M) :
     hD.formalAdjoint cov (0 : Π x : M, TangentSpace I x →L[ℝ] V x) x = 0 :=
   ext_inner_right ℝ fun e ↦ by simp [inner_formalAdjoint]
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The formal adjoint commutes with multiplication of the one-form by a constant. -/
 @[simp]
 theorem formalAdjoint_const_smul (c : ℝ) (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M) :
@@ -225,7 +226,6 @@ theorem formalAdjoint_const_smul (c : ℝ) (η : Π x : M, TangentSpace I x →L
       ContinuousLinearMap.hilbertSchmidtInner_smul_left, real_inner_smul_left]
     ring
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The formal adjoint commutes with negation of the one-form. -/
 @[simp]
 theorem formalAdjoint_neg (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M) :
@@ -235,7 +235,6 @@ theorem formalAdjoint_neg (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M
       ContinuousLinearMap.hilbertSchmidtInner_neg_left, inner_neg_left]
     ring
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The formal adjoint is additive on one-forms differentiable at the point. -/
 theorem formalAdjoint_add {η η' : Π x : M, TangentSpace I x →L[ℝ] V x} {x : M}
     (hη : MDiffAt
@@ -248,7 +247,6 @@ theorem formalAdjoint_add {η η' : Π x : M, TangentSpace I x →L[ℝ] V x} {x
       Pi.add_apply, ContinuousLinearMap.hilbertSchmidtInner_add_left, inner_add_left]
     ring
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The formal adjoint commutes with differences of one-forms differentiable at the point. -/
 theorem formalAdjoint_sub {η η' : Π x : M, TangentSpace I x →L[ℝ] V x} {x : M}
     (hη : MDiffAt
@@ -261,7 +259,6 @@ theorem formalAdjoint_sub {η η' : Π x : M, TangentSpace I x →L[ℝ] V x} {x
       Pi.sub_apply, ContinuousLinearMap.hilbertSchmidtInner_sub_left, inner_sub_left]
     ring
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- **The kernel of the formal adjoint**: the real subspace of smooth `(0,1)`-forms `η` with
 `D* η = 0`. On a closed surface, with compatible metrics and a smooth metric connection, it is the
 cokernel of `D` (McDuff–Salamon, (C.1.3)). -/
@@ -284,7 +281,6 @@ def kerFormalAdjoint : Submodule ℝ (Π x : M, TangentSpace I x →L[ℝ] V x) 
         smul_neg, smul_comm c Complex.I],
       fun x ↦ by rw [formalAdjoint_const_smul, hDη, smul_zero]⟩
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- Membership in `TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`: `η` is a smooth
 `(0,1)`-form with `D* η = 0`. -/
 theorem mem_kerFormalAdjoint :
@@ -293,7 +289,6 @@ theorem mem_kerFormalAdjoint :
         (∀ x, j.IsZeroOneForm (η x)) ∧ ∀ x, hD.formalAdjoint cov η x = 0 :=
   Iff.rfl
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- **Locality of the formal adjoint.** The formal adjoint at `x` of a one-form only depends on
 the germ of the one-form at `x`. -/
 theorem formalAdjoint_congr_of_eventuallyEq {η η' : Π x : M, TangentSpace I x →L[ℝ] V x} {x : M}
@@ -315,7 +310,6 @@ theorem formalAdjoint_congr_of_eventuallyEq {η η' : Π x : M, TangentSpace I x
       CovariantDerivative.formalAdjoint_eq_zero_of_not_mdifferentiableAt _ _
         fun hη' ↦ hη (hη'.congr_of_eventuallyEq (hT.mono fun y hy ↦ hy.symm))]
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The formal adjoint is additive on finite sums of one-forms differentiable at the point. -/
 theorem formalAdjoint_sum {ι : Type*} (s : Finset ι) {η : ι → Π x : M, TangentSpace I x →L[ℝ] V x}
     {x : M}
@@ -336,8 +330,7 @@ theorem formalAdjoint_sum {ι : Type*} (s : Finset ι) {η : ι → Π x : M, Ta
       ih fun l hl ↦ hη l (Finset.mem_insert_of_mem hl)]
 
 include hD in
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] in
+omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- At a section differentiable at `x`, the Hilbert–Schmidt pairing of a `(0,1)`-form with the
 zeroth-order term is `⟪η, D ξ⟫_HS - ⟪η, ∇ξ⟫_HS`, for compatible metrics. -/
 private theorem hilbertSchmidtInner_difference {x : M} (hηx : j.IsZeroOneForm (η x))
@@ -350,37 +343,123 @@ private theorem hilbertSchmidtInner_difference {x : M} (hηx : j.IsZeroOneForm (
   rw [hD.difference_apply _ hξ, ContinuousLinearMap.hilbertSchmidtInner_sub_right,
     hηx.hilbertSchmidtInner_zeroOnePart_right hJ hV]
 
-variable [ContMDiffCovariantDerivative cov ∞]
+variable [T2Space M] [ContMDiffCovariantDerivative cov ∞]
 
-/-- The formal adjoint of a smooth real Cauchy–Riemann operator sends smooth `(0,1)`-forms to
-smooth sections, for compatible metrics and a smooth connection. -/
-theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
-    (hJ : ∀ x (u v : TangentSpace I x), ⟪j x u, j x v⟫ = ⟪u, v⟫)
-    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
-    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)))
-    (hη01 : ∀ x, j.IsZeroOneForm (η x)) :
-    CMDiff ∞ (T% (hD.formalAdjoint cov η)) := by
-  -- The covector field `e ↦ ⟪η, a e⟫_HS` is smooth: on a smooth section `s` it is
-  -- `⟪η, D s⟫_HS - ⟪η, ∇ s⟫_HS`.
+section Regularity
+
+variable {n : ℕ∞ω} [IsContMDiffRiemannianBundle I n F V] {u : Set M}
+
+/-- To prove `C^n` regularity on an open set, it suffices to test the zeroth-order pairing
+there on smooth sections. -/
+private theorem contMDiffOn_formalAdjoint_of_pairing [ENat.LEInfty n] (hu : IsOpen u)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) (n + 1)
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u)
+    (hpair : ∀ σ : Π x : M, V x, CMDiff ∞ (T% σ) → ∀ x ∈ u,
+      CMDiffAt n (fun y ↦ (η y).hilbertSchmidtInner (hD.difference
+        (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) y (σ y))) x) :
+    CMDiff[u] n (T% (hD.formalAdjoint cov η)) := by
   let ψ : Π x : M, V x →L[ℝ] Trivial M ℝ x := fun x ↦ (η x).hilbertSchmidtInnerL.comp
     (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x)
-  have hψ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) := by
-    refine (TauCeti.Manifold.contMDiff_hom_iff ψ).2 fun s hs ↦ ?_
-    refine Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
-    refine ((hη.hilbertSchmidtInner_bundle (hDs.contMDiff_univ (by simpa using hs))).sub
-      (hη.hilbertSchmidtInner_bundle (cov.contMDiff_covariantDerivative (by simpa using hs)))).congr
-      fun x ↦ ?_
-    simp only [ψ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply]
-    exact hilbertSchmidtInner_difference hD cov (hη01 x) (hJ x) (hV x)
-      ((hs x).mdifferentiableAt (by simp))
-  exact (cov.contMDiff_formalAdjoint (leviCivitaConnection I M) hη).add_section
-    (IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse.clm_bundle_apply hψ)
+  have hψ : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) u := by
+    refine Manifold.contMDiffOn_hom_of_forall_contMDiff ENat.LEInfty.out le_rfl
+      fun s hs x hx ↦ ContMDiffAt.contMDiffWithinAt ?_
+    refine Bundle.Trivial.contMDiffAt_mk_iff.2 ⟨contMDiffAt_id, ?_⟩
+    simpa only [ψ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply]
+      using hpair s hs x hx
+  let covT := leviCivitaConnection I M
+  have : ContMDiffCovariantDerivative (covT.hom cov) n :=
+    (inferInstance : ContMDiffCovariantDerivative (covT.hom cov) ∞).of_le ENat.LEInfty.out
+  have hcov := cov.contMDiffOn_formalAdjoint covT hu
+    ((covT.hom cov).contMDiffCovariantDerivativeOn_of_isOpen (n := n) hu) hη
+  exact hcov.add_section
+    (IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse.contMDiffOn.clm_bundle_apply hψ)
+
+variable {m : ℕ∞ω} [ENat.LEInfty m]
+
+/-- For a smooth connection and tangent metric and a `C^n` fibre metric, suppose the metrics are
+compatible on an open set `u`. The formal adjoint of a `C^m` operator on `u` sends `C^(n+1)` forms
+of type `(0,1)` to `C^n` sections there whenever `n ≤ m ≤ ∞`. -/
+theorem contMDiffOn_formalAdjoint (hu : IsOpen u) (hDs : ContMDiffCovariantDerivativeOn F m D u)
+    (hn : n ≤ m)
+    (hJ : ∀ x ∈ u, ∀ v w : TangentSpace I x, ⟪j x v, j x w⟫ = ⟪v, w⟫)
+    (hV : ∀ x ∈ u, ∀ v w : V x, ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) (n + 1)
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u)
+    (hη01 : ∀ x ∈ u, j.IsZeroOneForm (η x)) :
+    CMDiff[u] n (T% (hD.formalAdjoint cov η)) := by
+  have : ENat.LEInfty n := ⟨hn.trans ENat.LEInfty.out⟩
+  refine hD.contMDiffOn_formalAdjoint_of_pairing cov hu hη fun s hs x hx ↦ ?_
+  have hDσ := (hDs.contMDiff (hs.of_le ENat.LEInfty.out).contMDiffOn).of_le hn
+  have hηx := (hη.of_le (le_self_add : n ≤ n + 1)).contMDiffAt (hu.mem_nhds hx)
+  refine ((hηx.hilbertSchmidtInner_bundle (hDσ.contMDiffAt (hu.mem_nhds hx))).sub
+    (hηx.hilbertSchmidtInner_bundle
+      (((cov.contMDiff_covariantDerivative hs).of_le ENat.LEInfty.out) x))).congr_of_eventuallyEq ?_
+  filter_upwards [hu.mem_nhds hx] with y hy
+  exact hilbertSchmidtInner_difference hD cov (hη01 y hy) (hJ y hy) (hV y hy)
+    ((hs y).mdifferentiableAt (by simp))
+
+/-- For compatible metrics, a `C^n` fibre metric and a smooth connection, the formal adjoint
+of a `C^m` real Cauchy–Riemann operator sends `C^(n+1)` forms of type `(0,1)` to `C^n` sections
+whenever `n ≤ m`. -/
+theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F m D univ)
+    (hn : n ≤ m)
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪j x u, j x v⟫ = ⟪u, v⟫)
+    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
+    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) (n + 1)
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)))
+    (hη01 : ∀ x, j.IsZeroOneForm (η x)) :
+    CMDiff n (T% (hD.formalAdjoint cov η)) :=
+  contMDiffOn_univ.1 (hD.contMDiffOn_formalAdjoint cov isOpen_univ hDs hn
+    (fun x _ ↦ hJ x) (fun x _ ↦ hV x) hη.contMDiffOn fun x _ ↦ hη01 x)
+
+/-- On a complex vector bundle with a `C^n` fibre metric, a smooth connection and a smooth
+tangent metric, the adjoint of a `C^m` operator on an open set `u` sends every `C^(n+1)` one-form
+to a `C^n` section there whenever `n ≤ m ≤ ∞`. Neither metric needs to be compatible. -/
+theorem contMDiffOn_formalAdjoint_of_complex_vectorBundle
+    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
+    (hu : IsOpen u) (hDs : ContMDiffCovariantDerivativeOn F m D u) (hn : n ≤ m)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) (n + 1)
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u) :
+    CMDiff[u] n (T% (hD.formalAdjoint cov η)) := by
+  have : ENat.LEInfty n := ⟨hn.trans ENat.LEInfty.out⟩
+  refine hD.contMDiffOn_formalAdjoint_of_pairing cov hu hη fun s hs x hx ↦ ?_
+  have : ContMDiffCovariantDerivative cov m :=
+    (inferInstance : ContMDiffCovariantDerivative cov ∞).of_le ENat.LEInfty.out
+  have hcov := (cov.contMDiffCovariantDerivativeOn_of_isOpen (n := m) hu).zeroOnePart j
+    ENat.LEInfty.out
+  -- The zeroth-order difference is a `C^m` bundle map on `u`.
+  have ha := hD.contMDiffOn_difference
+    (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j)
+    ENat.LEInfty.out hDs hcov
+  have has := ContMDiffOn.clm_bundle_apply (F₂ := E →L[ℝ] F)
+    (E₂ := fun x ↦ TangentSpace I x →L[ℝ] V x) ha (hs.of_le ENat.LEInfty.out).contMDiffOn
+  exact ((hη.of_le le_self_add).contMDiffAt (hu.mem_nhds hx)).hilbertSchmidtInner_bundle
+    ((has.of_le hn).contMDiffAt (hu.mem_nhds hx))
+
+/-- On an open set where `D` is `C^m` and `η` is `C¹`, the covector field `⟪D* η, ·⟫` is
+continuous in any real-linear trivialization of `V` for a continuous fibre metric. -/
+theorem continuousOn_innerSL_formalAdjoint_comp_symmL
+    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
+    [IsContMDiffRiemannianBundle I 0 F V]
+    (hu : IsOpen u) (hDu : ContMDiffCovariantDerivativeOn F m D u)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) 1
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u)
+    (e : Trivialization F (π F V)) [e.IsLinear ℝ] :
+    ContinuousOn (fun x ↦ innerSL ℝ (hD.formalAdjoint cov η x) ∘L e.symmL ℝ x)
+      (u ∩ e.baseSet) := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
+  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle (n := 0) cov hu hDu bot_le hη
+  exact e.continuousOn_innerSL_comp_symmL inter_subset_right
+    (ha.continuousOn.mono inter_subset_left)
+
+end Regularity
 
 /-! ### Green's formula -/
 
-variable [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+variable [IsContMDiffRiemannianBundle I ∞ F V]
+  [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
 
 local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
@@ -462,7 +541,7 @@ theorem eq_formalAdjoint_of_forall_integral_inner_eq (hcov : cov.IsMetricCompati
     s = hD.formalAdjoint cov η := by
   have : IsContinuousRiemannianBundle F V :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have hA := hD.contMDiff_formalAdjoint cov hDs hJ hV hη hη01
+  have hA := hD.contMDiff_formalAdjoint cov hDs le_rfl hJ hV hη hη01
   let u : Cₛ^∞⟮I; F, V⟯ := ⟨s - hD.formalAdjoint cov η, hs.sub_section hA⟩
   have hu : u = 0 := by
     refine ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero
@@ -492,7 +571,7 @@ theorem formalAdjoint_eq_of_isMetricCompatible {cov' : _root_.CovariantDerivativ
     (hη01 : ∀ x, j.IsZeroOneForm (η x)) :
     hD.formalAdjoint cov η = hD.formalAdjoint cov' η :=
   hD.eq_formalAdjoint_of_forall_integral_inner_eq cov' hcov' hDs hJ hV hη hη01
-    (hD.contMDiff_formalAdjoint cov hDs hJ hV hη hη01)
+    (hD.contMDiff_formalAdjoint cov hDs le_rfl hJ hV hη hη01)
     fun _ hξ hξc ↦ hD.integral_inner_formalAdjoint cov hcov hDs hJ hV hη hη01 hξ hξc
 
 end IsRealCauchyRiemannOperator
