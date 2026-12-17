@@ -13,9 +13,11 @@ public import TauCeti.SetTheory.Forcing.FinitePartialFunction
 # Finite partial functions as a preorder coded in a ground model
 
 Let `M` be a transitive model of ZF and let `I` and `J` be elements of `M`. The forcing notion
-`Fn(I, J)` of finite partial functions from `I` to `J`, ordered by reverse inclusion, is the
-forcing of Cohen reals (`J = 2`) and of the collapse of a ground ordinal to `ω` (`I = ω`). This
-file presents it as a preorder coded in `M`, as a forcing notion of the ground must be.
+`Fn(I, J)` of finite partial functions from `I` to `J`, ordered by reverse inclusion, specializes
+to the forcing `Fn(ω, 2)` adding one Cohen real, and to the forcing `Fn(ω, λ)` for an infinite
+ordinal `λ` of the ground, which makes `λ` countable and so collapses a cardinal when `λ` is
+uncountable in the ground. This file presents `Fn(I, J)` as a preorder coded in `M`, as a forcing
+notion of the ground must be.
 
 * **The codes.** The set of conditions is the set `TauCeti.Forcing.finitePartialFunctions I J` of
   finite subsets `f` of `I × J` with at most one pair `⟨a, b⟩ ∈ f` for each `a`, and the order is
