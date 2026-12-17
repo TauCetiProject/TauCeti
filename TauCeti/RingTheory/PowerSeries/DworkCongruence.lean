@@ -50,8 +50,8 @@ instance, satisfies the signed condition with `ε_i = -1` and not the ordinary o
 * `TauCeti.dworkBlock_succ_eq_sum`: a block of length `p^{s+1}` is the sum of the expanded blocks
   of length `p^s` of its sections.
 * `TauCeti.sum_range_dworkBlock`: the first `M` blocks of length `p^s` add up to the truncation
-  of `∑ B(j) X^j` at `M p^s`; in particular `TauCeti.dworkBlock_eq_trunc`: the block `m = 0` is
-  the truncation `F_s` at `p^s`.
+  of `∑ B(j) X^j` at `M p^s`; in particular `TauCeti.dworkBlock_zero_left_eq_trunc`: the block
+  `m = 0` is the truncation `F_s` at `p^s`.
 * `TauCeti.dwork_congruence_of_sign`: the congruence modulo `p^s B⁽ˢ⁺¹⁾(m)` for a signed datum.
 * `TauCeti.dwork_congruence_of_sign_of_eq_one`: the congruence modulo `p^{s+1} B⁽ˢ⁺¹⁾(m)` when
   the sign of the first sequence is trivial.
@@ -154,7 +154,7 @@ theorem sum_range_dworkBlock (p : ℕ) (B : ℕ → K) (M s : ℕ) :
     split_ifs <;> first | omega | simp
 
 /-- The block `m = 0` of length `p ^ s` is the truncation `F_s` of `mk B` at `p ^ s`. -/
-theorem dworkBlock_eq_trunc (p : ℕ) (B : ℕ → K) (s : ℕ) :
+theorem dworkBlock_zero_left_eq_trunc (p : ℕ) (B : ℕ → K) (s : ℕ) :
     dworkBlock p B 0 s = (trunc (p ^ s) (mk B) : K⟦X⟧) := by
   simpa using sum_range_dworkBlock p B 1 s
 
