@@ -6,12 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 
 /-!
-# Serre derivatives of constants and inverses
+# Auxiliary derivative identities for modular forms
 
 The weight-zero derivative annihilates the constant one. A nowhere-vanishing holomorphic
-Serre-flat function has a Serre-flat inverse at the opposite weight.
+Serre-flat function has a Serre-flat inverse at the opposite weight. Along the canonical
+width-one logarithmic cusp coordinate, the Euler derivative is the normalized complex
+derivative.
+
+## Main declarations
+
+* `TauCeti.SerreDerivative.serreDerivative_one`: the weight-zero derivative of one vanishes.
+* `TauCeti.SerreDerivative.serreDerivative_inv_zero`: inversion negates the weight of a
+  nowhere-vanishing Serre-flat function.
+* `TauCeti.UpperHalfPlane.euler_rawCuspPullback`: the width-one Euler/normalized-derivative
+  identity.
 -/
 
 public section
@@ -49,5 +60,25 @@ theorem serreDerivative_inv_zero (w : ℂ) {F : ℍ → ℂ}
 
 
 end TauCeti.SerreDerivative
+
+namespace TauCeti.UpperHalfPlane
+
+/-- The Euler derivative in the width-one cusp coordinate is the normalized complex derivative. -/
+theorem euler_rawCuspPullback {F : ℍ → ℂ}
+    (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
+    (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
+    q * deriv (rawCuspPullback F) q =
+      Derivative.normalizedDerivOfComplex F
+        (invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1
+          (Complex.slitPlane_ne_zero hq)) := by
+  have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
+  rw [(hasDerivAt_rawCuspPullback hF hq hq1).deriv, Derivative.normalizedDerivOfComplex]
+  have hpoint : ((invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1 hq0 : ℍ) : ℂ) =
+      Function.Periodic.invQParam 1 q :=
+    coe_invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1 hq0
+  rw [hpoint]
+  field_simp [hq0, Complex.two_pi_I_ne_zero]
+
+end TauCeti.UpperHalfPlane
 
 end

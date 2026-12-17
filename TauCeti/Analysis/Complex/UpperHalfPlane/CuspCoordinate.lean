@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
@@ -39,6 +38,10 @@ removable singularity theorem.
   bundled.
 * `TauCeti.UpperHalfPlane.invQParamUpperHalfPlane`: a chosen logarithmic lift/right inverse,
   valued in the upper half-plane.
+* `TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne`: the same lift with its open-disc
+  and nonzero hypotheses supplied directly.
+* `TauCeti.UpperHalfPlane.rawCuspPullback`: pullback of an upper-half-plane function along the
+  canonical width-one logarithmic coordinate.
 * `TauCeti.UpperHalfPlane.exists_qParam_eq_iff`: the q-parameter takes exactly the values in the
   punctured unit disc on the upper half-plane.
 * `TauCeti.UpperHalfPlane.qParamPuncturedUnitDisc_eq_iff`: two lifts have the same q-parameter
@@ -312,22 +315,6 @@ theorem hasDerivAt_rawCuspPullback {F : ℍ → ℂ}
     exact hdiff'
   have hinv := hasDerivAt_invQParam_one hq
   exact hdiff.hasDerivAt.comp q hinv
-
-/-- The Euler derivative in the width-one cusp coordinate is the normalized complex derivative. -/
-theorem euler_rawCuspPullback {F : ℍ → ℂ}
-    (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
-    (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
-    q * deriv (rawCuspPullback F) q =
-      Derivative.normalizedDerivOfComplex F
-        (invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1
-          (Complex.slitPlane_ne_zero hq)) := by
-  have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  rw [(hasDerivAt_rawCuspPullback hF hq hq1).deriv, Derivative.normalizedDerivOfComplex]
-  have hpoint : ((invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1 hq0 : ℍ) : ℂ) =
-      Function.Periodic.invQParam 1 q :=
-    coe_invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1 hq0
-  rw [hpoint]
-  field_simp [hq0, Complex.two_pi_I_ne_zero]
 
 /-- Every nonzero point of the unit disc has a logarithmic lift to the upper half-plane. -/
 theorem qParamPuncturedUnitDisc_surjective (w : ℝ) (hw : 0 < w) :
