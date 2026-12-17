@@ -36,7 +36,7 @@ open Finset
 
 namespace IncidenceAlgebra
 
-variable {𝕜 α : Type*} [Ring 𝕜] [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
+variable {𝕜 α : Type*} [NonAssocRing 𝕜] [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
 
 /-- **Möbius inversion** in a locally finite partial order whose principal order ideals `Iic x` are
 finite, with no bottom element assumed: `g x = ∑_{y ≤ x} f y` for all `x` if and only if
@@ -46,7 +46,10 @@ theorem sum_Iic_eq_iff [LocallyFiniteOrderBot α] (f g : α → 𝕜) :
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · simp_rw [h, mul_sum]
     rw [sum_comm' (t' := Iic x) (s' := fun z ↦ Icc z x) (by grind [le_trans])]
-    simp [← sum_mul, sum_Icc_mu_left]
+    have hsum (z : α) : ∑ y ∈ Icc z x, mu 𝕜 y x = if z = x then 1 else 0 := by
+      simp_rw [← map_mu (Int.castAddHom 𝕜) (by simp), ← map_sum, sum_Icc_mu_left]
+      split <;> simp
+    simp [← sum_mul, hsum]
   · simp_rw [h, sum_Iic_sum_Iic_mu_mul]
 
 /-- **Möbius inversion**, dual form, in a locally finite partial order whose principal order filters
@@ -54,7 +57,9 @@ theorem sum_Iic_eq_iff [LocallyFiniteOrderBot α] (f g : α → 𝕜) :
 `f x = ∑_{y ≥ x} μ(x, y) g y` for all `x`. -/
 theorem sum_Ici_eq_iff [LocallyFiniteOrderTop α] (f g : α → 𝕜) :
     (∀ x, g x = ∑ y ∈ Ici x, f y) ↔ ∀ x, f x = ∑ y ∈ Ici x, mu 𝕜 x y * g y := by
-  simpa [OrderDual.forall, Iic_toDual, mu_toDual] using
+  have hdual (a b : α) : mu 𝕜 (OrderDual.toDual a) (OrderDual.toDual b) = mu 𝕜 b a := by
+    rw [← map_mu (Int.castAddHom 𝕜) (by simp), mu_toDual, map_mu _ (by simp)]
+  simpa [OrderDual.forall, Iic_toDual, hdual] using
     sum_Iic_eq_iff (f ∘ OrderDual.ofDual) (g ∘ OrderDual.ofDual)
 
 end IncidenceAlgebra
