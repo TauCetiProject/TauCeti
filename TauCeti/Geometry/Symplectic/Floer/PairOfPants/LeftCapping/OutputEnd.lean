@@ -193,11 +193,11 @@ theorem one_le_cappedOutputBandChart_scale_mul_sqrt (hc₀ : 0 ≤ c) (hc₁ : c
       √(cappedCylindricalWeight ((cappedOutputBandChart c).chart ζ)) := by
   linarith [pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ, Real.two_le_pi]
 
-/-- The output end chart recentred at `c` is `C²`. -/
-theorem contDiff_cappedOutputBandChart_chart (c : ℝ) :
-    ContDiff ℝ 2 (cappedOutputBandChart c).chart := by
+/-- The output end chart recentred at `c` is smooth of every order. -/
+theorem contDiff_cappedOutputBandChart_chart (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (cappedOutputBandChart c).chart := by
   rw [cappedOutputBandChart_chart]
-  exact (contDiff_positiveEndChart inf 2).add contDiff_const
+  exact (contDiff_positiveEndChart inf n).add contDiff_const
 
 /-- Beyond the height `0`, the output end chart recentred at `c ∈ [0, 1]` lands in the capped
 surface. -/
