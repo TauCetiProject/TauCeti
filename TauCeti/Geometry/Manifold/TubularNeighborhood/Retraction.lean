@@ -113,7 +113,7 @@ theorem exists_contMDiffOn_retraction_pos_forall_dist_lt [CompactSpace M]
   -- A positive continuous radius around `e`, as in `SmoothEmbedding.exists_contMDiff_homotopyRel`
   -- for the identity map of `M`; its minimum over the compact `M` is a uniform radius.
   obtain ⟨δ, hδpos, hδ⟩ := hW.exists_continuous_pos_forall_dist_lt_retraction hr.continuousOn
-    e.contMDiff.continuous continuous_id (fun x ↦ heW (mem_range_self x)) hre hD
+    e.contMDiff.continuous (fun x ↦ heW (mem_range_self x)) hre hD
   obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty δ.continuous.continuousOn
   exact ⟨W, hW, heW, r, hr, hre, hsub, δ x₀, hδpos x₀,
     fun x v hv ↦ hδ x v (hv.trans_le (hx₀ (mem_univ x)))⟩

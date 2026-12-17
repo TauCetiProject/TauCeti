@@ -135,7 +135,7 @@ theorem exists_contMDiff_homotopyRel (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V
   -- A continuous positive radius `ε` around `F` keeps points in `W` and `D`-close to `f`.
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional I
   obtain ⟨ε, hεpos, hεD⟩ := hW.exists_continuous_pos_forall_dist_lt_retraction hrc hF
-    f.continuous (fun x ↦ heW (mem_range_self (f x))) (fun x ↦ hre (f x)) hD
+    (fun x ↦ heW (mem_range_self (f x))) (fun x ↦ hre (f x)) hD
   obtain ⟨G, hGF, hGS, -⟩ := hF.exists_contMDiff_approx_and_eqOn I n ε.continuous hεpos hS hU
     (e.contMDiff.of_le (WithTop.coe_le_coe.2 le_top) |>.comp_contMDiffOn hfU)
   -- The segment from `F x` to `G x` stays within `ε x` of `F x`.
