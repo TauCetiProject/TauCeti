@@ -67,6 +67,19 @@ theorem exists_contraction_of_weakTwo_le (x : ι → Y) (y : κ → Y)
   simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, T, A, map_sum,
     mul_comm] using hadj.symm
 
+/-- Domination of the sums of squared real parts for every complex functional implies
+domination of the sums of squared moduli. -/
+theorem sum_norm_sq_le_of_forall_sum_re_sq_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (x : ι → E) (y : κ → E)
+    (h : ∀ f : StrongDual ℂ E,
+      ∑ i, (f (x i)).re ^ 2 ≤ ∑ j, (f (y j)).re ^ 2) (f : StrongDual ℂ E) :
+    ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2 := by
+  -- The second test controls the imaginary parts of the original functional.
+  have hi := h (Complex.I • f)
+  simpa only [RCLike.norm_sq_eq_def, RCLike.re_to_complex, RCLike.im_to_complex, ← pow_two,
+    Finset.sum_add_distrib, smul_apply, smul_eq_mul, Complex.I_mul_re, neg_sq] using
+    add_le_add (h f) hi
+
 end TauCeti
 
 namespace ContinuousLinearMap
