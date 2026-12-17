@@ -87,6 +87,9 @@ normality of it is equivalent to freeness of the action of the image.
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
   inverse map the set into itself.
+* `TauCeti.mem_stabilizer_set_units_iff`, `TauCeti.mem_iff_zpow_mul_mem`: a unit of a monoid
+  stabilizes a set exactly when left multiplication by it preserves membership, and then so does
+  left multiplication by each of its integer powers.
 * `TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer`: two group elements carry `x₀` to the same
   point exactly when they differ on the right by an element of the stabilizer of `x₀`.
 * `TauCeti.smul_left_inj_of_smul_eq_self_imp`,
@@ -257,6 +260,21 @@ theorem mem_stabilizer_set_iff_mapsTo {a : G} {s : Set α} :
   rw [MulAction.mem_stabilizer_set]
   refine ⟨fun h => ⟨fun x hx => (h x).2 hx, fun x hx => (h _).1 (by simpa using hx)⟩,
     fun h x => ⟨fun hx => by simpa using h.2 hx, fun hx => h.1 hx⟩⟩
+
+open scoped Pointwise in
+/-- A unit `u` of a monoid stabilizes a set `s` exactly when left multiplication by `u` preserves
+membership in `s`. -/
+theorem mem_stabilizer_set_units_iff {M : Type*} [Monoid M] {u : Mˣ} {s : Set M} :
+    u ∈ MulAction.stabilizer Mˣ s ↔ ∀ x, x ∈ s ↔ (u : M) * x ∈ s := by
+  simp only [MulAction.mem_stabilizer_set, Units.smul_def, smul_eq_mul, iff_comm]
+
+open scoped Pointwise in
+/-- If left multiplication by a nonzero `c` preserves membership in a set `s`, so does left
+multiplication by every integer power of `c`: the unit `c` lies in the stabilizer of `s`. -/
+theorem mem_iff_zpow_mul_mem {G₀ : Type*} [GroupWithZero G₀] {s : Set G₀} {c : G₀} (hc : c ≠ 0)
+    (h : ∀ x, x ∈ s ↔ c * x ∈ s) (n : ℤ) (x : G₀) : x ∈ s ↔ c ^ n * x ∈ s := by
+  have hU : Units.mk0 c hc ∈ MulAction.stabilizer G₀ˣ s := mem_stabilizer_set_units_iff.2 h
+  simpa using mem_stabilizer_set_units_iff.1 (zpow_mem hU n) x
 
 /-- Two group elements carrying the same point to `y` differ by an element stabilizing `y`. -/
 theorem mul_inv_mem_stabilizer_of_smul_eq (g h : G) {x y : α}
