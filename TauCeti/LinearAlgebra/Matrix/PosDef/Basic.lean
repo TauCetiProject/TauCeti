@@ -231,6 +231,7 @@ private theorem posDef_blockDiagonal'_of_finite {R o : Type*} {m : o → Type*} 
 /-- **A block-diagonal matrix with blocks of varying sizes is positive definite exactly when each
 of its blocks is.** There may be infinitely many blocks, each of any size: positive definiteness
 is checked on the finitely many blocks met by each finite principal submatrix. -/
+@[simp]
 theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
     [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [DecidableEq o]
     {M : ∀ k, _root_.Matrix (m k) (m k) R} :
@@ -254,6 +255,7 @@ theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} 
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 
 /-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
+@[simp]
 theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [IsOrderedAddMonoid R] [DecidableEq o] {M : o → _root_.Matrix m m R} :
     (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
