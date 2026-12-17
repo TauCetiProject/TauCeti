@@ -364,17 +364,15 @@ of its image in `PSL(2, ℝ)` on `ℍ` whose stabilizer has order two. -/
 theorem gamma0EllipticTwo_eq_card :
     gamma0EllipticTwo N = Nat.card {q : orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ //
       TauCeti.cardStabilizerOnOrbit q = 2} := by
-  rw [← Int.cast_natCast (R := ℚ), TauCeti.card_orderTwoElliptic_Gamma0_eq_prod,
-    gamma0EllipticTwo_def]
-  split_ifs <;> push_cast <;> rfl
+  rw [gamma0EllipticTwo_def]
+  exact_mod_cast (TauCeti.card_orderTwoElliptic_Gamma0_eq_prod N).symm
 
 /-- `gamma0EllipticThree N` is the number `ε₃` of elliptic points of order three of `Γ₀(N)`: the
 orbits of its image in `PSL(2, ℝ)` on `ℍ` whose stabilizer has order three. -/
 theorem gamma0EllipticThree_eq_card :
     gamma0EllipticThree N = Nat.card {q : orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ //
       TauCeti.cardStabilizerOnOrbit q = 3} := by
-  rw [← Int.cast_natCast (R := ℚ), TauCeti.card_orderThreeElliptic_Gamma0_eq_prod,
-    gamma0EllipticThree_def]
-  split_ifs <;> push_cast <;> rfl
+  rw [gamma0EllipticThree_def]
+  exact_mod_cast (TauCeti.card_orderThreeElliptic_Gamma0_eq_prod N).symm
 
 end CongruenceSubgroup
