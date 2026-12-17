@@ -80,8 +80,10 @@ Bessel functions needs to pass from `G` to `S\G`.
   `src/Lib/DiscreteSeries/Bessel/Basic.lean` (declaration `New.IsBesselFunction`) and
   `src/Lib/DiscreteSeries/Bessel/SchurBound.lean` (declarations
   `New.IsBesselFunction.enorm_integral_besselS_mul` and `New.IsBesselFunction.enorm_besselS_mul`),
-  and `src/New/Spanning/Bessel/SchurBound.lean` (declaration
-  `New.IsBesselFunction.convolve_of_integrable`, revision `72fead1`).
+  `src/New/Spanning/Bessel/SchurBound.lean` (declaration
+  `New.IsBesselFunction.convolve_of_integrable`, revision `72fead1`) and
+  `src/New/Spanning/Bessel/CutTailBound.lean` (declaration
+  `New.IsBesselFunction.smul_of_invariant`, revision `72fead1`).
   There `N = 1`, the values lie in `ℂ^I` and `π` is a homomorphism to unitary matrices; here `N`
   is any nonzero real number and `π` takes values in the linear isometries of any complex normed
   space.

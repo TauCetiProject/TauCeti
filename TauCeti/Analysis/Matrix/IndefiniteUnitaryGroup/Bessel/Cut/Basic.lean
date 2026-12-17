@@ -84,9 +84,8 @@ theorem eNorm_rightCosetCut_le [TopologicalSpace E] [ENorm E] [SMul ℝ E] [Cont
     [ENormSMulClass ℝ E] (R : ℝ) (F : C(unitaryGroupOf J, E)) (y : unitaryGroupOf J) :
     ‖H.rightCosetCut R F y‖ₑ ≤ ‖F y‖ₑ := by
   have hle1 : ‖1 - ramp (R / 2) (R / 2) (H.rightCosetLength y)‖ₑ ≤ 1 := by
-    rw [← eNorm_one (G := ℝ), eNorm_le_iff_norm_le,
-      Real.norm_of_nonneg (sub_nonneg.mpr (ramp_le_one _ _ _)), norm_one]
-    exact sub_le_self _ (ramp_nonneg _ _ _)
+    rw [← eNorm_one (G := ℝ), eNorm_le_iff_norm_le, norm_one]
+    exact norm_one_sub_ramp_le_one _ _ _
   rw [rightCosetCut_apply, eNorm_smul]
   simpa only [one_mul] using mul_le_mul_left hle1 ‖F y‖ₑ
 

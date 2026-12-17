@@ -73,16 +73,14 @@ theorem rightCosetCut [BorelSpace G] {F : C(G, E)} (hF : IsBesselFunction ϱ N �
   refine hF.smul_of_apply_mul_left (K := 1) (a := fun y ↦ 1 - ramp (R / 2) (R / 2)
     ((S).rightCosetLength y)) (continuous_const.sub
       ((continuous_ramp _ _).comp (S).continuous_rightCosetLength)).stronglyMeasurable
-    (fun y ↦ ?_) fun s y ↦ by rw [Subgroup.rightCosetLength_mul_left]
-  rw [Real.norm_of_nonneg (sub_nonneg.2 (ramp_le_one _ _ _))]
-  exact sub_le_self _ (ramp_nonneg _ _ _)
+    (fun _ ↦ norm_one_sub_ramp_le_one _ _ _) fun s y ↦ by rw [Subgroup.rightCosetLength_mul_left]
 
 end IsBesselFunction
 
 /-- **A normalised Bessel function with a decay majorant forms a cut pair with its cut.** Let `F`
 be a continuous Bessel function of type `π` with `‖F‖₂² = dim E` and a decay majorant for
-the weight `ℓ_b ^ (3 r³ f)` and the bound `b ^ (400 r²) · dim E`. If `2 ≤ b`, `100 ≤ r` and `1 ≤ f`,
-then `F` and its cut at `b ^ (6 n + 2)` are a cut pair with parameters `(b, f)`. -/
+the weight `max(1, ℓ(y) / b ^ (6 n)) ^ (3 r³ f)` and the bound `b ^ (400 r²) · dim E`. If `2 ≤ b`
+and `100 ≤ r`, then `F` and its cut at `b ^ (6 n + 2)` are a cut pair with parameters `(b, f)`. -/
 theorem IsCutPair.of_isDecayMajorant [BorelSpace G] {μq : Measure G} {F : C(G, E)} {b : ℝ} {f : ℕ}
     {A : G → ℝ≥0∞} {a : ℝ≥0∞}
     (hF : IsBesselFunction ϱ N π F)
@@ -92,7 +90,7 @@ theorem IsCutPair.of_isDecayMajorant [BorelSpace G] {μq : Measure G} {F : C(G, 
           (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)))
       (ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)) * finrank ℂ E)
       (fun _ : Unit ↦ F) A a)
-    (hb : 2 ≤ b) (hr : 100 ≤ Fintype.card (BesselIndex ϱ κ)) (hf : 1 ≤ f) :
+    (hb : 2 ≤ b) (hr : 100 ≤ Fintype.card (BesselIndex ϱ κ)) :
     IsCutPair ϱ N μq π b f F ((S).rightCosetCut (b ^ (6 * (ϱ + 1) + 2)) F) where
   isBesselFunction := hF
   isBesselFunction_cut := hF.rightCosetCut _
@@ -105,6 +103,10 @@ theorem IsCutPair.of_isDecayMajorant [BorelSpace G] {μq : Measure G} {F : C(G, 
     pow_le_pow_left ((S).eNorm_rightCosetCut_le _ F y) 2).trans_eq hsq
   apply_cut_eq_zero _ hy := (S).rightCosetCut_eq_zero (by positivity) F hy.le
   lintegral_sq_sub_le := by
+    rcases f.eq_zero_or_pos with rfl | hf
+    · -- For `f = 0` the bound is `dim E`, and the difference is dominated by `F`.
+      simpa [hsq] using lintegral_mono (μ := μq) fun y ↦
+        pow_le_pow_left ((S).eNorm_rightCosetCut_sub_le (b ^ (6 * (ϱ + 1) + 2)) F y) 2
     rw [pow_add]
     exact hA.lintegral_sq_rightCosetCut_sub_le (t := ()) (fun _ ↦ le_rfl) hb
       (by positivity) hr hf
@@ -123,8 +125,8 @@ a continuous Bessel function of type `π` with `‖W y‖ ≤ ∫ ‖k(x⁻¹ s 
 * the ball `{s ∈ S : ‖x⁻¹ s x - 1‖ ≤ 1}` has nonzero measure, at most `B ‖W‖₂²`;
 * `C · (3 ^ d · p / (p - 2 d)) · B · ∫ C ‖g‖ ^ (-p) dμ ≤ b ^ (400 r²)`.
 
-If `2 ≤ b`, `100 ≤ r` and `1 ≤ f`, then some real multiple of `W` and its cut at `b ^ (6 n + 2)` are
-a cut pair with parameters `(b, f)`. -/
+If `2 ≤ b` and `100 ≤ r`, then some real multiple of `W` and its cut at `b ^ (6 n + 2)` are a cut
+pair with parameters `(b, f)`. -/
 theorem IsBesselFunction.exists_isCutPair_smul [BorelSpace G] {μq μ : Measure G}
     [μ.IsMulLeftInvariant] {ν : Measure S} [SFinite ν] [ν.IsMulRightInvariant]
     (hunfold : MeasurePreserving (fun a : G × S ↦ a.2.val * a.1) (μq.prod ν) μ)
@@ -142,7 +144,7 @@ theorem IsBesselFunction.exists_isCutPair_smul [BorelSpace G] {μq μ : Measure 
           (p - 2 * finrank ℝ M)) * B *
         ∫⁻ g : G, C * ENNReal.ofReal (‖(g.val : M)‖ ^ (-p)) ∂μ ≤
       ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)))
-    (hb : 2 ≤ b) (hr : 100 ≤ Fintype.card (BesselIndex ϱ κ)) (hf : 1 ≤ f) :
+    (hb : 2 ≤ b) (hr : 100 ≤ Fintype.card (BesselIndex ϱ κ)) :
     ∃ c : ℝ, IsCutPair ϱ N μq π b f (c • W)
       ((S).rightCosetCut (b ^ (6 * (ϱ + 1) + 2)) (c • W)) := by
   -- The length of `y` is at most `ℓ(x) ‖x⁻¹ s y‖`, so the weight can be moved onto the kernel.
@@ -153,12 +155,12 @@ theorem IsBesselFunction.exists_isCutPair_smul [BorelSpace G] {μq μ : Measure 
       (lintegral_mono fun s ↦ le_trans ?_ (hk _)))
     gcongr
     · exact zero_le_one.trans ((S).one_le_scaledRightCosetLength _ y)
-    · exact (S).scaledRightCosetLength_le_max (by positivity) hτ hx s
+    · exact (S).scaledRightCosetLength_le_max hτ hx s
         (one_le_norm_val_of_mem_unitaryGroupOf hJ (x⁻¹ * (s.val * y)).property)
     · exact le_rfl
   -- The majorant unfolds to the kernel integral, which is finite by `hC`; so `W` is integrable.
   have hone : ∫⁻ y, ‖W y‖ₑ ∂μq ≠ ∞ := by
-    let φ (g : G) : ℝ≥0∞ := C * ENNReal.ofReal (‖(g.val : M)‖ ^ (-p))
+    set φ : G → ℝ≥0∞ := fun g ↦ C * ENNReal.ofReal (‖(g.val : M)‖ ^ (-p)) with hφdef
     have hφ : Measurable φ := measurable_const.mul
       ((Units.continuous_val.comp continuous_subtypeVal).norm.measurable.pow_const _).ennreal_ofReal
     have hφx : Measurable fun g ↦ φ (x⁻¹ * g) := hφ.comp (measurable_const_mul x⁻¹)
@@ -172,10 +174,10 @@ theorem IsBesselFunction.exists_isCutPair_smul [BorelSpace G] {μq μ : Measure 
     refine ne_top_of_le_ne_top (fun htop ↦ ?_) hle
     have hd : 0 < 3 ^ finrank ℝ M * p / (p - 2 * finrank ℝ M) :=
       div_pos (mul_pos (by positivity) ((by positivity : (0 : ℝ) ≤ _).trans_lt hp)) (sub_pos.2 hp)
-    have hC0 : (C : ℝ≥0∞) ≠ 0 := fun h ↦ by simp [φ, h] at htop
+    have hC0 : (C : ℝ≥0∞) ≠ 0 := fun h ↦ by simp [hφdef, h] at htop
     have hB0 : (B : ℝ≥0∞) ≠ 0 := fun h ↦ hpos (nonpos_iff_eq_zero.1 (by simpa [h] using hball))
-    rw [show ∫⁻ g : G, C * ENNReal.ofReal (‖(g.val : M)‖ ^ (-p)) ∂μ = ∞ from htop,
-      ENNReal.mul_top (mul_ne_zero (mul_ne_zero hC0 (ENNReal.ofReal_pos.2 hd).ne') hB0)] at hC
+    rw [htop, ENNReal.mul_top (mul_ne_zero
+      (mul_ne_zero hC0 (ENNReal.ofReal_pos.2 hd).ne') hB0)] at hC
     exact ENNReal.ofReal_ne_top (top_le_iff.1 hC)
   obtain ⟨K, hK⟩ := hW.exists_norm_le
   have hfin : ∫⁻ y, ‖W y‖ₑ ^ 2 ∂μq ≠ ∞ := by
@@ -188,7 +190,7 @@ theorem IsBesselFunction.exists_isCutPair_smul [BorelSpace G] {μq μ : Measure 
   obtain ⟨c, A, a, hn, hA⟩ := Matrix.unitaryGroupOf.exists_normalized_orbital_norm_majorant
     (j := (S).subtype) hunfold hJ x hp C (finrank ℂ E) hfin hpos hball hdecay
   refine ⟨c, IsCutPair.of_isDecayMajorant (F := c • W)
-    (by simpa using hW.const_smul (c : ℂ)) (hn.trans (by simp)) (hA.mono_bound ?_) hb hr hf⟩
+    (by simpa using hW.const_smul (c : ℂ)) (hn.trans (by simp)) (hA.mono_bound ?_) hb hr⟩
   rw [mul_right_comm _ ((finrank ℂ E : ℝ≥0) : ℝ≥0∞), ENNReal.coe_natCast]
   gcongr
 

@@ -86,14 +86,18 @@ theorem le_scaledRightCosetLength {b s : ℝ} (hb : 2 ≤ b) (hs : 0 < s) {g : u
   refine ((le_div_iff₀ hs).mpr (le_trans ?_ hg)).trans (le_max_right _ _)
   nlinarith [mul_nonneg hs.le (mul_nonneg (zero_le_two.trans hb) (sub_nonneg.2 hb))]
 
-/-- For `0 < s` and `0 < τ`, let the base point `x` have right coset length at most `s / τ`. For
+/-- For `0 < τ`, let the base point `x` have right coset length at most `s / τ`. For
 every `h ∈ H` such that `x⁻¹ h y` has operator norm at least `1`, the length of `y` at scale `s` is
 at most `max 1 (‖x⁻¹ h y‖ / τ)`. -/
-theorem scaledRightCosetLength_le_max {s τ : ℝ} (hs : 0 < s) (hτ : 0 < τ) {x y : unitaryGroupOf J}
+theorem scaledRightCosetLength_le_max {s τ : ℝ} (hτ : 0 < τ) {x y : unitaryGroupOf J}
     (hx : τ * H.rightCosetLength x ≤ s) (h : H)
     (h1 : 1 ≤ ‖((x⁻¹ * (h.val * y) : unitaryGroupOf J).val : Matrix n n 𝕜)‖) :
     H.scaledRightCosetLength s y ≤
       max 1 (‖((x⁻¹ * (h.val * y) : unitaryGroupOf J).val : Matrix n n 𝕜)‖ / τ) := by
+  have hs : 0 < s := (mul_pos hτ (by
+    rw [rightCosetLength_def]
+    exact add_pos_of_nonneg_of_pos (H.le_rightCosetOpNorm_iff.2 fun _ ↦ norm_nonneg _)
+      one_pos)).trans_le hx
   set g := x⁻¹ * (h.val * y)
   rw [scaledRightCosetLength_def]
   refine max_le_max le_rfl ((div_le_div_iff₀ hs hτ).2 ?_)
