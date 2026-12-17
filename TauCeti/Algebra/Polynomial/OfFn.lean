@@ -61,7 +61,7 @@ theorem _root_.Polynomial.coeff_ofFn_mul_ofFn {m n : ℕ} (a : Fin m → R) (b :
     (ofFn m a * ofFn n b).coeff j =
       ∑ l : Fin m × Fin n with (l.1 : ℕ) + (l.2 : ℕ) = j, a l.1 * b l.2 := by
   rw [ofFn_eq_sum_monomial, ofFn_eq_sum_monomial, Finset.sum_mul_sum, finsetSum_coeff]
-  simp only [finsetSum_coeff, monomial_mul_monomial, coeff_monomial_apply]
+  simp only [finsetSum_coeff, monomial_mul_monomial, coeff_monomial_apply, @eq_comm ℕ j]
   rw [Finset.sum_filter, Fintype.sum_prod_type]
 
 /-- The coefficients of `v(X) · w(X ^ s)`: coefficient `q` collects the products `v i * w j` with
@@ -72,7 +72,7 @@ theorem _root_.Polynomial.coeff_ofFn_mul_ofFn_comp_X_pow {k l : ℕ} (v : Fin k 
       ∑ j : Fin l, ∑ i : Fin k, if s * j + i = q then v i * w j else 0 := by
   simp only [ofFn_eq_sum_monomial, sum_comp, monomial_comp, Finset.sum_mul_sum, ← pow_mul,
     C_mul_X_pow_eq_monomial, monomial_mul_monomial, finsetSum_coeff, coeff_monomial,
-    Finsupp.single_apply]
+    Finsupp.single_apply, @eq_comm ℕ q]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
   rw [add_comm (i : ℕ)]

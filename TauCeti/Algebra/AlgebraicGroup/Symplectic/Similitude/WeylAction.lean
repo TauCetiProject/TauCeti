@@ -112,7 +112,7 @@ theorem monomial_inj {a b : Weight g} : monomial a = monomial b ↔ a = b :=
 @[simp]
 theorem coeff_monomial (wt wt' : Weight g) :
     (monomial wt).coeff (Multiplicative.ofAdd wt') = if wt = wt' then 1 else 0 := by
-  simp [monomial_eq_single, Finsupp.single_apply]
+  simp [monomial_eq_single, Finsupp.single_apply, eq_comm (a := wt')]
 
 /-! ### The Weyl action on the weight lattice -/
 

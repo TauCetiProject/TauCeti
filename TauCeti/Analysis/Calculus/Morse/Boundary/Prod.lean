@@ -307,7 +307,7 @@ theorem morseBoundary_separatedSum_single (hhs : ContDiff ℝ 2 (separatedSum f 
     · refine Finsupp.mapDomain_of_notMem_range _ _ ?_
       rintro ⟨q'', hq''⟩
       exact h (congrArg Prod.fst (e.symm.injective hq''))
-  rw [Finsupp.add_apply, hL, hR, morseBoundary_single, Finsupp.smul_apply,
+  rw [add_apply, hL, hR, morseBoundary_single, smul_apply,
     morseBoundaryOnGenerator_apply, morseBoundaryCoeff_separatedSum hfs hf hM hcf htf hgs hg hN hcg
       htg hh hhs hMh hch hth, smul_eq_mul, mul_add]
   split_ifs <;> simp [add_comm]

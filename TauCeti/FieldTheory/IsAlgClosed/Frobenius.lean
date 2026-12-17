@@ -33,7 +33,7 @@ theorem surjective_sum_mul_iterateFrobenius (s : Finset ℕ) (a : ℕ → k)
   have hq : 1 < q := one_lt_pow₀ (Fact.out : p.Prime).one_lt hf.ne'
   let P : k[X] := ∑ i ∈ s, monomial (q ^ i) (a i)
   obtain ⟨i, hi, hai⟩ := ha
-  have he (j : ℕ) : q ^ j = q ^ i ↔ j = i := (Nat.pow_right_injective hq).eq_iff
+  have he (j : ℕ) : q ^ i = q ^ j ↔ i = j := (Nat.pow_right_injective hq).eq_iff
   have hcoeff : P.coeff (q ^ i) = a i := by
     simp only [P, finsetSum_coeff, coeff_monomial_apply, he]
     simp [hi]

@@ -13,9 +13,11 @@ import TauCeti.Data.Matrix.Commute
 # Weyl elements of the split unitary group
 
 Let `R` be a commutative ring with involution and `G_T` the unitary group of the split form
-`TauCeti.splitGram ϱ T` on the basis `e₀, …, e_{ϱ-1}, x_i (i ∈ κ), z, e*₀, …, e*_{ϱ-1}`. This file
-defines the Weyl elements `w_p` (`TauCeti.splitWeylElement`), which exchange `e_a` and `e*_a` up to
-units for `a < l`, and proves that they have `δ_j(w_p) = p₀ ⋯ p_{j-1}` for `j ≤ l ≤ ϱ` and commute
+`TauCeti.splitGram ϱ T` on the basis `e₀, …, e_{ϱ-1}, x_i (i ∈ κ), z, e*₀, …, e*_{ϱ-1}`.
+Write `δ_j(γ)` for the leading principal minor of order `j` of the frame Gram matrix
+(`Matrix.frameMinor T γ j`). This file defines the Weyl elements `w_p`
+(`TauCeti.splitWeylElement`), which exchange `e_a` and `e*_a` up to units for `a < l`,
+and proves that they have `δ_j(w_p) = p₀ ⋯ p_{j-1}` for `j ≤ l ≤ ϱ` and commute
 with `H_l`, together with the other properties of `w_p` relative to the floor groups of
 `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic` that a Bruhat
 decomposition of `G_T` rests on.
@@ -28,8 +30,9 @@ decomposition of `G_T` rests on.
 
 ## Main results
 
-* `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading minors
-  of `w_p`, and `w_p` commutes with `H_l`; `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`;
+* `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading principal
+  minors of the frame Gram matrix of `w_p`, and `w_p` commutes with `H_l`;
+  `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`;
   `TauCeti.splitWeylElement_congr`: `w_p` depends only on the `p_a` with `a < l`;
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup`,
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl`: the quotient of the
@@ -51,7 +54,8 @@ The Weyl elements and the plan of the proofs follow the Lean project grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean` (declarations
 `New.Floors.FloorGroups.weylElem`, `New.Floors.FloorGroups.leadingMinor_frameGram_weylElem`,
-`New.Floors.FloorGroups.commute_weylElem`). The leading minors of `w_p σ`, the
+`New.Floors.FloorGroups.commute_weylElem`). The leading principal minors of the frame Gram
+matrix of `w_p σ`, the
 dependence of `w_p` on its parameters and the integrality of `w_p` follow the file
 `src/Lib/DiscreteSeries/Bruhat/BigCell.lean` (declarations `New.Filling.coe_weylElem_mul`,
 `New.Filling.frameGram_weylElem_mul`, `New.Filling.leadingMinor_weylElem_mul`,

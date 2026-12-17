@@ -186,7 +186,7 @@ theorem projectiveTrace_eq_trace :
   induction f using induction_on_smulRight with
   | smulRight φ m =>
     simp only [projectiveTrace_smulRight, trace_eq_matrix_trace R b, Matrix.trace,
-      Matrix.diag_apply, LinearMap.toMatrix_apply, smulRight_apply, map_smul, Finsupp.smul_apply,
+      Matrix.diag_apply, LinearMap.toMatrix_apply, smulRight_apply, map_smul, smul_apply,
       smul_eq_mul]
     conv_lhs => rw [← b.sum_repr m]
     simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
