@@ -29,7 +29,11 @@ noncomputable section
 
 namespace TauCeti.FormalDistribution
 
-variable {M : Type*} [AddCommGroup M]
+variable {M : Type*}
+
+section AdditiveGroup
+
+variable [AddCommGroup M]
 
 /-- Substitution of the first variable by the sum of the two variables. -/
 def substitute (c : FormalDistribution M) : FormalDistribution M :=
@@ -51,6 +55,12 @@ theorem substitute_add (c d : FormalDistribution M) (p q : ℤ)
   simp only [substitute, Pi.add_apply, smul_add]
   exact finsum_add_distrib hc hd
 
+end AdditiveGroup
+
+section ZeroSupport
+
+variable [Zero M]
+
 /-- A vanishing tail on the relevant diagonal gives finite support. -/
 theorem hasFiniteSupport_diagonal_of_tail (c : FormalDistribution M) (p q B : ℤ)
     (hc : ∀ n : ℤ, B ≤ n → c (p + q - n) n = 0) :
@@ -60,6 +70,12 @@ theorem hasFiniteSupport_diagonal_of_tail (c : FormalDistribution M) (p q B : �
   have hindex : p - (k : ℤ) = p + q - (q + k) := by omega
   rw [hindex]
   exact hc _ (by omega)
+
+end ZeroSupport
+
+section AdditiveGroupShift
+
+variable [AddCommGroup M]
 
 /-- One multiplication by the variable difference becomes a shift after substitution. -/
 theorem substitute_mulSub (c : FormalDistribution M) (p q : ℤ)
@@ -113,5 +129,7 @@ theorem substitute_mulSub_pow (N : ℕ) (c : FormalDistribution M) (p q : ℤ)
     · congr 1
       omega
     · simpa only [Nat.cast_add, Nat.cast_one, add_assoc] using hc
+
+end AdditiveGroupShift
 
 end TauCeti.FormalDistribution
