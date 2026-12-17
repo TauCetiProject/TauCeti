@@ -341,7 +341,6 @@ def adjacencyMatrix : Matrix V V ℕ :=
 variable {G}
 
 /-- The entry of the adjacency matrix at `(u, v)` counts the edges from `u` to `v`. -/
-@[simp]
 theorem adjacencyMatrix_apply (u v : V) :
     G.adjacencyMatrix u v = #{e | (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v} :=
   (rfl)
@@ -388,6 +387,7 @@ theorem adjacencyMatrix_eq_zero_of_notMem_right (u : V) {v : V} (hv : v ∉ G.ve
 variable [Fintype V]
 
 /-- The row sums of the adjacency matrix are the out-degrees. -/
+@[simp]
 theorem sum_adjacencyMatrix_row (u : V) : ∑ v, G.adjacencyMatrix u v = G.outDegree u := by
   rw [outDegree_def, card_eq_sum_card_fiberwise (f := fun e => (G.edgeMap e).snd)
     (t := univ) fun _ _ => mem_univ _]
@@ -395,6 +395,7 @@ theorem sum_adjacencyMatrix_row (u : V) : ∑ v, G.adjacencyMatrix u v = G.outDe
   rw [adjacencyMatrix_apply, incidentOutEdges, filter_filter]
 
 /-- The column sums of the adjacency matrix are the in-degrees. -/
+@[simp]
 theorem sum_adjacencyMatrix_col (v : V) : ∑ u, G.adjacencyMatrix u v = G.inDegree v := by
   rw [inDegree_def, card_eq_sum_card_fiberwise (f := fun e => (G.edgeMap e).fst)
     (t := univ) fun _ _ => mem_univ _]
