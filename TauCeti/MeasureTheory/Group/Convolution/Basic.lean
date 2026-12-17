@@ -27,7 +27,7 @@ Convolving with `A.indicator 1 / μ A` instead, for `A` of positive finite measu
 The kernel `f` may be integrated against a measure `ν` other than the measure `μ` on the group
 in which the convolution `f ⋆ₘ[ν] g` is measured or integrated. The analytic lemmas below only
 ask `μ` to be left invariant, so that they apply for instance to a kernel integrated against the
-counting measure of a subgroup.
+counting measure of a countable subgroup.
 
 This is the convolution that the almost periodicity arguments of Croot and Sisask use on groups
 with a measure invariant under left and right translation and under inversion, such as the
@@ -108,6 +108,16 @@ theorem mconvolution_smul (c : 𝕜) (f g : G → 𝕜) (μ : Measure G) :
     f ⋆ₘ[μ] (c • g) = c • (f ⋆ₘ[μ] g) := by
   ext x
   simp [mconvolution_def, mul_left_comm _ c, integral_const_mul]
+
+@[simp]
+theorem neg_mconvolution (f g : G → 𝕜) (μ : Measure G) : (-f) ⋆ₘ[μ] g = -(f ⋆ₘ[μ] g) := by
+  ext x
+  simp [mconvolution_def, integral_neg]
+
+@[simp]
+theorem mconvolution_neg (f g : G → 𝕜) (μ : Measure G) : f ⋆ₘ[μ] (-g) = -(f ⋆ₘ[μ] g) := by
+  ext x
+  simp [mconvolution_def, integral_neg]
 
 /-- The convolution with a constant function is the constant `(∫ f) * c`. -/
 @[simp]
@@ -239,11 +249,14 @@ theorem Integrable.mconvolution_integrand_mul (hf : Integrable f ν) (hg : Integ
 /-- The integral of a convolution of integrable functions is the product of their integrals. -/
 theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
     ∫ x, (f ⋆ₘ[ν] g) x ∂μ = (∫ y, f y ∂ν) * ∫ x, g x ∂μ := by
+  have hshear := measurePreserving_prod_inv_mul_swap μ ν
+  have hfg : AEStronglyMeasurable (fun p : G × G ↦ f p.1 * g p.2)
+      ((μ.prod ν).map fun p ↦ (p.2, p.2⁻¹ * p.1)) := by
+    rw [hshear.map_eq]
+    exact (hf.mul_prod hg).aestronglyMeasurable
   simp only [mconvolution_def]
-  have he : MeasurableEmbedding fun p : G × G ↦ (p.2, p.2⁻¹ * p.1) :=
-    (MeasurableEquiv.prodComm.trans (MeasurableEquiv.shearMulRight G).symm).measurableEmbedding
-  rw [integral_integral (hf.mconvolution_integrand hg), ← integral_prod_mul]
-  exact (measurePreserving_prod_inv_mul_swap μ ν).integral_comp he fun p ↦ f p.1 * g p.2
+  rw [integral_integral (hf.mconvolution_integrand hg), ← integral_prod_mul, ← hshear.map_eq,
+    integral_map hshear.aemeasurable hfg]
 
 end Group
 

@@ -65,9 +65,8 @@ theorem mconvolution_map_ofAdd_apply {A : Type*} [AddCommGroup A] [MeasurableSpa
     ((f ∘ Multiplicative.toAdd) ⋆ₘ[μ.map Multiplicative.ofAdd] (g ∘ Multiplicative.toAdd))
         (Multiplicative.ofAdd x) =
       convolution f g (ContinuousLinearMap.mul 𝕜 𝕜) μ x := by
-  have he : MeasurableEmbedding (Multiplicative.ofAdd : A → Multiplicative A) := by
-    simpa [MeasurableEquiv.multiplicative, MeasurableEquiv.coe_mk] using
-      (MeasurableEquiv.multiplicative (α := A)).measurableEmbedding
+  have he : MeasurableEmbedding (Multiplicative.ofAdd : A → Multiplicative A) :=
+    .of_measurable_inverse measurable_ofAdd (by simp) measurable_toAdd toAdd_ofAdd
   rw [mconvolution_def, convolution_def, he.integral_map]
   simp [neg_add_eq_sub]
 

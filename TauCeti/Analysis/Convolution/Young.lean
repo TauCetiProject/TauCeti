@@ -50,11 +50,10 @@ let `ν` be an s-finite measure, and let `(f ⋆ₘₗ[ν] g) x = ∫⁻ y, f y 
 `‖f ⋆ₘₗ[ν] g‖_{p, μ} ≤ (∫⁻ f ∂ν) ‖g‖_{p, μ}`
 
 (`MeasureTheory.eLpNorm_mlconvolution_le_lintegral_mul`, with additive form
-`MeasureTheory.eLpNorm_lconvolution_le_lintegral_mul`). For `p < ∞` it is Minkowski's integral
-inequality together with the invariance `‖g (y⁻¹ * ·)‖_p = ‖g‖_p` of the `Lᵖ` norm under left
-translation; for `p = ∞`, `g (y⁻¹ * x) ≤ ‖g‖_∞` for almost every `(x, y)`. This is the argument
-for the bound `MeasureTheory.eLpNorm_lintegral_convolution_le` of the next section, and both are
-derived from one weighted form of Minkowski's inequality.
+`MeasureTheory.eLpNorm_lconvolution_le_lintegral_mul`). It is the weighted form
+`TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
+the invariance `‖g (y⁻¹ * ·)‖_p = ‖g‖_p` of the `Lᵖ` norm under left translation. This is the
+argument for the bound `MeasureTheory.eLpNorm_lintegral_convolution_le` of the next section.
 
 For the convolution `(f ⋆ₘ[ν] g) x = ∫ y, f y * g (y⁻¹ * x) ∂ν` of scalar functions
 (`MeasureTheory.mconvolution`), with `f` and `g` almost everywhere strongly measurable, this
@@ -78,9 +77,9 @@ integrability hypotheses: it is informative exactly when the right side is finit
 from the pointwise bound `‖(f ⋆[L] g)(x)‖ₑ ≤ ‖L‖ₑ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ` and the bound
 `‖x ↦ ∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ‖_p ≤ ‖f‖₁ ‖g‖_p` on this lower integral, which after
 multiplication by `‖L‖ₑ` dominates `‖f ⋆[L] g‖ₑ`
-(`MeasureTheory.eLpNorm_lintegral_convolution_le`). For `p < ∞` the latter is Minkowski's
-integral inequality (`TauCeti.lintegral_Lp_lintegral_le`) together with the translation
-invariance `‖g (· - t)‖_p = ‖g‖_p`; for `p = ∞`, `‖g (x - t)‖ ≤ ‖g‖_∞` for almost every `t`.
+(`MeasureTheory.eLpNorm_lintegral_convolution_le`). The latter is the weighted form
+`TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le` of Minkowski's integral inequality together with
+the translation invariance `‖g (· - t)‖_p = ‖g‖_p`.
 When `f` is integrable and `g ∈ Lᵖ`, the unscaled lower integral therefore has finite `Lᵖ` norm, so
 it is finite almost everywhere. At each such `x` the integrand `t ↦ L (f t) (g (x - t))` is
 integrable, that is, almost everywhere strongly measurable with finite lower integral of its norm
@@ -154,46 +153,6 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-section Minkowski
-
-variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
-  {ν : Measure β} [SFinite μ] [SFinite ν]
-
-/-- The `Lᵖ` bound shared by the forms of Young's inequality with an integrable kernel: if the
-sections `x ↦ K x y` have `Lᵖ` norm at most `C` (for `p < ∞`), respectively if `K x y ≤ C` for
-almost every `(x, y)` (for `p = ∞`), then `‖x ↦ ∫⁻ y, f y * K x y ∂ν‖_p ≤ (∫⁻ f) * C`. For
-`p < ∞` this is Minkowski's integral inequality. -/
-private theorem eLpNorm_lintegral_mul_le_of_eLpNorm_le {f : β → ℝ≥0∞} {K : α → β → ℝ≥0∞}
-    {C : ℝ≥0∞} (hf : AEMeasurable f ν) (hK : AEMeasurable (Function.uncurry K) (μ.prod ν))
-    (hsec : ∀ y, AEMeasurable (K · y) μ) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hrow : p ≠ ∞ → ∀ y, eLpNorm (K · y) p μ ≤ C)
-    (htop : p = ∞ → ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, K x y ≤ C) :
-    eLpNorm (fun x ↦ ∫⁻ y, f y * K x y ∂ν) p μ ≤ (∫⁻ y, f y ∂ν) * C := by
-  have hmeas : AEMeasurable (Function.uncurry fun x y ↦ f y * K x y) (μ.prod ν) :=
-    hf.comp_snd.mul hK
-  have hF : AEStronglyMeasurable (fun x ↦ ∫⁻ y, f y * K x y ∂ν) μ :=
-    hmeas.lintegral_prod_right'.aestronglyMeasurable
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · rw [eLpNorm_exponent_top hF]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [htop rfl] with x hx
-    rw [eNorm_eq_self, ← lintegral_mul_const'' _ hf]
-    exact lintegral_mono_ae <| hx.mono fun y hy ↦ by gcongr
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hF, ← lintegral_mul_const'' _ hf]
-  simp only [eNorm_eq_self]
-  refine (TauCeti.lintegral_Lp_lintegral_le hmeas hr).trans (lintegral_mono fun y ↦ ?_)
-  calc (∫⁻ x, (f y * K x y) ^ p.toReal ∂μ) ^ (1 / p.toReal)
-      = eLpNorm (fun x ↦ f y * K x y) p μ := by
-        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top
-          ((hsec y).const_mul (f y)).aestronglyMeasurable]
-        simp only [eNorm_eq_self]
-    _ = f y * eLpNorm (K · y) p μ := eLpNorm_const_mul_ennreal (hsec y).aestronglyMeasurable
-    _ ≤ f y * C := by gcongr; exact hrow hp_top y
-
-end Minkowski
-
 section MLConvolution
 
 variable {G : Type*} {mG : MeasurableSpace G} [Group G] [MeasurableMul₂ G] [MeasurableInv G]
@@ -215,16 +174,9 @@ theorem eLpNorm_mlconvolution_le_lintegral_mul (hf : AEMeasurable f ν) (hg : AE
   have hconv : f ⋆ₘₗ[ν] g = fun x ↦ ∫⁻ y, f y * g (y⁻¹ * x) ∂ν := funext fun _ ↦ mlconvolution_def
   have htr (y : G) : MeasurePreserving (y⁻¹ * ·) μ μ := measurePreserving_mul_left μ y⁻¹
   rw [hconv]
-  refine eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x y ↦ g (y⁻¹ * x)) hf
-    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_mul_swap μ ν))
-    (fun y ↦ hg.comp_quasiMeasurePreserving (htr y).quasiMeasurePreserving) hp
-    (fun _ y ↦ (eLpNorm_comp_measurePreserving hg.aestronglyMeasurable (htr y)).le) fun hp ↦ ?_
-  subst hp
-  rw [eLpNorm_exponent_top hg.aestronglyMeasurable]
-  have hg_top : ∀ᵐ x ∂μ, g x ≤ eLpNormEssSup g μ := by
-    simpa only [eNorm_eq_self] using ae_le_eLpNormEssSup (f := g) (μ := μ)
-  exact Measure.ae_ae_of_ae_prod (p := fun z : G × G ↦ g (z.2⁻¹ * z.1) ≤ eLpNormEssSup g μ)
-    ((quasiMeasurePreserving_inv_mul_swap μ ν).ae hg_top)
+  exact TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x y ↦ g (y⁻¹ * x)) hf
+    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_mul_swap μ ν)) hp
+    (.of_forall fun y ↦ (eLpNorm_comp_measurePreserving hg.aestronglyMeasurable (htr y)).le)
 
 end MLConvolution
 
@@ -302,15 +254,10 @@ theorem eLpNorm_lintegral_convolution_le (hf : AEStronglyMeasurable f μ)
     eLpNorm (fun x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) p μ ≤ eLpNorm f 1 μ * eLpNorm g p μ := by
   have htr (t : G) : MeasurePreserving (· - t) μ μ := measurePreserving_sub_right μ t
   rw [eLpNorm_one_eq_lintegral_eNorm hf]
-  refine eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x t ↦ ‖g (x - t)‖ₑ) hf.eNorm
-    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_of_right_invariant μ μ)).eNorm
-    (fun t ↦ (hg.comp_measurePreserving (htr t)).eNorm) hp
-    (fun _ t ↦ ((eLpNorm_eNorm _ (hg.comp_measurePreserving (htr t))).trans
-      (eLpNorm_comp_measurePreserving hg (htr t))).le) fun hp ↦ ?_
-  subst hp
-  rw [eLpNorm_exponent_top hg]
-  exact .of_forall fun x ↦
-    (quasiMeasurePreserving_sub_left_of_right_invariant μ x).ae ae_le_eLpNormEssSup
+  exact TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x t ↦ ‖g (x - t)‖ₑ) hf.eNorm
+    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_of_right_invariant μ μ)).eNorm hp
+    (.of_forall fun t ↦ ((eLpNorm_eNorm _ (hg.comp_measurePreserving (htr t))).trans
+      (eLpNorm_comp_measurePreserving hg (htr t))).le)
 
 /-- **Young's inequality** for convolution with an integrable function: for `1 ≤ p ≤ ∞`,
 `‖f ⋆[L] g‖_p ≤ ‖L‖ ‖f‖₁ ‖g‖_p`. -/
