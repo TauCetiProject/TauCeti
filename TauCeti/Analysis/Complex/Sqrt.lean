@@ -70,6 +70,12 @@ theorem ofNat_cpow_one_half (n : ℕ) [n.AtLeastTwo] :
     (ofNat(n) : ℂ) ^ (1 / 2 : ℂ) = ((√(ofNat(n) : ℝ) : ℝ) : ℂ) := by
   rw [ofReal_sqrt_eq_cpow (Nat.ofNat_nonneg _), ofReal_ofNat]
 
+/-- The half-integral powers of `2`: `2^{−m/2} = √2⁻ᵐ`. -/
+theorem two_cpow_neg_natCast_div_two (m : ℕ) :
+    (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
+  rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
+  ring_nf
+
 /-- The principal square root splits across a nonnegative real factor: `√(r z) = √r √z`. -/
 theorem sqrt_ofReal_mul {r : ℝ} (hr : 0 ≤ r) (z : ℂ) : sqrt (r * z) = sqrt r * sqrt z := by
   simpa only [Complex.sqrt] using Complex.ofReal_mul_cpow hr z 2⁻¹
