@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Partial diffeomorphisms and open subsets

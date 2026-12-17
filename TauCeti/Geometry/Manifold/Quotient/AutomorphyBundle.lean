@@ -56,16 +56,15 @@ theorem isContMDiff_automorphyFiniteRankCore {r : ℕ}
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
     (hp.automorphyFiniteRankCore J fun g ↦ (hJ g).continuous).core.IsContMDiff IB n := by
   let hC : ∀ g, Continuous fun y ↦ (J g y).val := fun g ↦ (hJ g).continuous
-  change (hp.automorphyPointIndexedCore J hC).IsContMDiff IB n
   let Z := hp.automorphyCore J hC
   let e := Function.surjInv hp.surjective
   have := hp.isContMDiff_automorphyCore J hC hp_diff hJ
   constructor
   intro i j
-  have heq : (hp.automorphyPointIndexedCore J hC).coordChange i j = Z.coordChange (e i) (e j) :=
+  have heq : (hp.automorphyFiniteRankCore J hC).core.coordChange i j = Z.coordChange (e i) (e j) :=
     funext fun x ↦ (hp.automorphyFiniteRankCore_coordChange J hC i j x).trans
       (hp.automorphyCore_coordChange J hC (e i) (e j) x).symm
-  have hbase (x : X) : (hp.automorphyPointIndexedCore J hC).baseSet x = Z.baseSet (e x) :=
+  have hbase (x : X) : (hp.automorphyFiniteRankCore J hC).core.baseSet x = Z.baseSet (e x) :=
     (hp.automorphyFiniteRankCore_baseSet J hC x).trans (hp.automorphyCore_baseSet J hC (e x)).symm
   rw [heq, hbase, hbase]
   exact Z.contMDiffOn_coordChange IB (e i) (e j)
@@ -89,6 +88,111 @@ noncomputable def automorphyContMDiffCore (IB : ModelWithCorners 𝕜 EB HB) (n 
       hp.automorphyFiniteRankCore J fun g ↦ (hJ g).continuous := rfl
 
 end SmoothCore
+
+section FiniteRankSectionRegularity
+
+section Diffeomorph
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  (IB : ModelWithCorners 𝕜 EB HB) [ChartedSpace HB X] (n : ℕ∞ω)
+
+/-- Total-space `C^n` diffeomorphism identifying
+`(hp.automorphyFiniteRankCore J hJ).core.TotalSpace` with `(hp.automorphyCore J hJ).TotalSpace` over
+`X`. -/
+noncomputable def automorphyFiniteRankCoreDiffeomorph
+    {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, Continuous fun y ↦ (J g y).val) :
+    (hp.automorphyFiniteRankCore J hJ).core.TotalSpace ≃ₘ^n⟮IB.prod
+      𝓘(𝕜, Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜), IB.prod 𝓘(𝕜, Fin r → 𝕜)⟯
+      (hp.automorphyCore J hJ).TotalSpace where
+  toEquiv := (hp.automorphyFiniteRankCoreHomeomorph J hJ).toEquiv
+  contMDiff_toFun :=
+    (hp.automorphyFiniteRankCore J hJ).contMDiff_of_localTriv_snd
+      (hp.automorphyFiniteRankCoreHomeomorph J hJ)
+      (fun p₀ ↦ congrArg TotalSpace.proj (hp.automorphyFiniteRankCoreHomeomorph_apply J hJ p₀))
+      (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
+      fun b ⟨x, v⟩ ↦ by
+        simp only [hp.automorphyFiniteRankCoreHomeomorph_apply J hJ ⟨x, v⟩,
+          VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
+          VectorBundleCore.localTriv_apply,
+          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, automorphyCore_indexAt,
+          automorphyCore_coordChange, automorphyFiniteRankCore_coordChange]
+        rfl
+  contMDiff_invFun :=
+    (hp.automorphyFiniteRankCore J hJ).contMDiff_of_trivializationAt_snd
+      (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm
+      (fun q ↦ congrArg TotalSpace.proj (hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ q))
+      (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
+      fun b ⟨x, v⟩ ↦ by
+        simp only [hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ ⟨x, v⟩,
+          VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
+          VectorBundleCore.localTriv_apply,
+          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, automorphyCore_indexAt,
+          automorphyCore_coordChange, automorphyFiniteRankCore_coordChange,
+          ContinuousLinearMap.id_apply]
+
+@[simp] theorem automorphyFiniteRankCoreDiffeomorph_apply
+    {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
+    (z : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace) :
+    hp.automorphyFiniteRankCoreDiffeomorph IB n J hJ z = ⟨z.proj, z.snd⟩ :=
+  hp.automorphyFiniteRankCoreHomeomorph_apply J hJ z
+
+@[simp] theorem automorphyFiniteRankCoreDiffeomorph_symm_apply
+    {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
+    (z : (hp.automorphyCore J hJ).TotalSpace) :
+    (hp.automorphyFiniteRankCoreDiffeomorph IB n J hJ).symm z = ⟨z.proj, z.snd⟩ :=
+  hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ z
+
+end Diffeomorph
+
+variable {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜 EE] {HE : Type*} [TopologicalSpace HE]
+  {IE : ModelWithCorners 𝕜 EE HE}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB} [ChartedSpace HE E] [ChartedSpace HB X]
+
+/-- If `p` is a `C^n` local diffeomorphism at `y` and `m ≤ n`, a section of the point-indexed
+finite-rank automorphy bundle is `C^m` at `p y` exactly when the corresponding equivariant
+function is `C^m` at `y`. -/
+theorem contMDiffAt_section_automorphyFiniteRankCore_iff {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
+    {m n : ℕ∞ω} [(hp.automorphyCore J hJ).IsContMDiff IB m]
+    {y : E} (hpd : IsLocalDiffeomorphAt IE IB n p y) (hm : m ≤ n)
+    {σ : ∀ x, (hp.automorphyFiniteRankCore J hJ).core.Fiber x} :
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜)) m
+        (fun x ↦ TotalSpace.mk' (Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜) x (σ x))
+        (p y) ↔
+      ContMDiffAt IE 𝓘(𝕜, Fin r → 𝕜) m (hp.automorphySectionEquiv J hJ σ : E → Fin r → 𝕜) y := by
+  rw [← hp.contMDiffAt_section_automorphyCore_iff J hJ hpd hm (σ := σ)]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact ((hp.automorphyFiniteRankCoreDiffeomorph IB m J hJ).contMDiff.contMDiffAt.comp
+      (p y) h).congr_of_eventuallyEq (Filter.Eventually.of_forall fun x ↦
+        (hp.automorphyFiniteRankCoreDiffeomorph_apply IB m J hJ ⟨x, σ x⟩).symm)
+  · exact ((hp.automorphyFiniteRankCoreDiffeomorph IB m J hJ).symm.contMDiff.contMDiffAt.comp
+      (p y) h).congr_of_eventuallyEq (Filter.Eventually.of_forall fun x ↦
+        (hp.automorphyFiniteRankCoreDiffeomorph_symm_apply IB m J hJ ⟨x, σ x⟩).symm)
+
+/-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the point-indexed
+finite-rank automorphy bundle is `C^m` exactly when the corresponding equivariant function is
+`C^m`. -/
+theorem contMDiff_section_automorphyFiniteRankCore_iff {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
+    {m n : ℕ∞ω} [(hp.automorphyCore J hJ).IsContMDiff IB m]
+    (hpd : IsLocalDiffeomorph IE IB n p) (hm : m ≤ n)
+    {σ : ∀ x, (hp.automorphyFiniteRankCore J hJ).core.Fiber x} :
+    ContMDiff IB (IB.prod 𝓘(𝕜, Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜)) m
+        (fun x ↦ TotalSpace.mk' (Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜) x (σ x)) ↔
+      ContMDiff IE 𝓘(𝕜, Fin r → 𝕜) m (hp.automorphySectionEquiv J hJ σ : E → Fin r → 𝕜) := by
+  refine ⟨fun h y ↦
+      (hp.contMDiffAt_section_automorphyFiniteRankCore_iff J hJ (hpd y) hm).1 (h (p y)),
+    fun h x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hp.surjective x
+  exact (hp.contMDiffAt_section_automorphyFiniteRankCore_iff J hJ (hpd y) hm).2 (h y)
+
+end FiniteRankSectionRegularity
 
 section SmoothMorphisms
 
@@ -350,11 +454,12 @@ theorem nonempty_automorphyContMDiffCore_iso_iff
     have hRL := (automorphyContMDiffHomEquiv_comp_eq_id hp IB n J K hp_diff hJ hK
       e.hom e.inv).1 e.hom_inv_id
     let u : E → ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ := fun y ↦ ⟨hH.val y, hHinv.val y, hLR y, hRL y⟩
+    have hu_inv (y : E) : (u y)⁻¹.val = hHinv.val y := by
+      simp only [u, Units.inv_mk, Units.val_mk]
     refine ⟨u, hH.property.1, AutomorphyFactor.ext fun g y ↦ Units.ext ?_⟩
     have h2 := congrArg (· ∘L (u y)⁻¹.val) (hH.property.2 g y)
     simp only [ContinuousLinearMap.comp_assoc] at h2
-    rw [show (hH.val y).comp (u y)⁻¹.val = ContinuousLinearMap.id 𝕜 _ from hLR y,
-      ContinuousLinearMap.comp_id] at h2
+    rw [hu_inv, hLR y, ContinuousLinearMap.comp_id] at h2
     rw [AutomorphyFactor.changeFrame_apply, Units.val_mul, Units.val_mul,
       ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
     exact h2.symm

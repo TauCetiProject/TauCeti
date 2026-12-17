@@ -24,16 +24,16 @@ namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜 EE] {HE : Type*} [TopologicalSpace HE]
   {IE : ModelWithCorners 𝕜 EE HE} {E G : Type*} [TopologicalSpace E] [ChartedSpace HE E]
-  [Group G] [MulAction G E] {n : ℕ∞ω}
+  [Monoid G] [MulAction G E] {n : ℕ∞ω}
 
 /-- If the factor `J` and the invertible frame `u` are `C^n`, then each component of
 `J.changeFrame u` is `C^n`. -/
 theorem contMDiff_changeFrame [ContMDiffConstSMul IE n G E]
-    {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
-    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
-    (u : E → ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
-    (hu : ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (u y).val) :
-    ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n
+    {ι : Type*} [Fintype ι] (J : AutomorphyFactor G E ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun y ↦ (J g y).val)
+    (u : E → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ)
+    (hu : ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun y ↦ (u y).val) :
+    ∀ g, ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n
       fun y ↦ (J.changeFrame u g y).val := fun g ↦
   (((hu.comp (contMDiff_const_smul g)).clm_comp (hJ g)).clm_comp hu.units_inv_pi).congr
     fun y ↦ by simp [AutomorphyFactor.changeFrame_apply, ContinuousLinearMap.mul_def]

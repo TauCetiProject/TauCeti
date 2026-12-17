@@ -57,9 +57,10 @@ theorem deckChange_smul_localInverseAt (h : x ∈ (hp.isLocalHomeomorph.localInv
 
 /-- A local section differs from itself by the identity. -/
 @[simp]
-theorem deckChange_self (h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source) :
-    hp.deckChange e e x = 1 :=
-  (hp.deckChange_eq_iff ⟨h, h⟩).2 (one_smul _ _)
+theorem deckChange_self (e : E) (x : X) : hp.deckChange e e x = 1 := by
+  by_cases h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source
+  · exact (hp.deckChange_eq_iff ⟨h, h⟩).2 (one_smul _ _)
+  · exact dite_eq_right fun hx ↦ h hx.1
 
 /-- The deck transformations between local sections form a cocycle. -/
 theorem deckChange_mul_deckChange (h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source ∩
@@ -114,15 +115,22 @@ theorem eventually_deckChange_eq (h : x ∈ (hp.isLocalHomeomorph.localInverseAt
   rw [hp.map_smul, hp.isLocalHomeomorph.apply_localInverseAt_of_mem h₁,
     hp.isLocalHomeomorph.apply_localInverseAt_of_mem h₂]
 
+/-- Reversing the source and target lifts inverts the deck transformation. -/
+theorem deckChange_symm (e e' : E) (x : X) :
+    hp.deckChange e' e x = (hp.deckChange e e' x)⁻¹ := by
+  by_cases h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source ∩
+      (hp.isLocalHomeomorph.localInverseAt e').source
+  · have hm := hp.deckChange_mul_deckChange ⟨⟨h.1, h.2⟩, h.1⟩
+    rw [hp.deckChange_self] at hm
+    exact eq_inv_of_mul_eq_one_left hm
+  · have h' : x ∉ (hp.isLocalHomeomorph.localInverseAt e').source ∩
+        (hp.isLocalHomeomorph.localInverseAt e).source := fun hx ↦ h ⟨hx.2, hx.1⟩
+    rw [deckChange, dite_eq_right h', deckChange, dite_eq_right h, inv_one]
+
 /-- The local section through `g • y` passes through `y` after the deck transformation `g⁻¹`. -/
 @[simp]
 theorem deckChange_smul_self (y : E) (g : G) : hp.deckChange (g • y) y (p y) = g⁻¹ := by
-  have hgy := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := g • y)
-  have hy := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := y)
-  rw [hp.map_smul] at hgy
-  have h := hp.deckChange_mul_deckChange (e := g • y) (e' := y) (e'' := g • y) ⟨⟨hgy, hy⟩, hgy⟩
-  rw [deckChange_self_smul, hp.deckChange_self hgy] at h
-  exact eq_inv_of_mul_eq_one_right h
+  rw [hp.deckChange_symm, hp.deckChange_self_smul]
 
 /-- A point `y` in the image of the local section through `e` defines the same local section as
 `e` over `p y`. -/
@@ -135,17 +143,8 @@ theorem deckChange_eq_one_of_mem_target {y : E}
   rw [one_smul, IsLocalHomeomorph.localInverseAt_apply_self]
   simpa only [s, IsLocalHomeomorph.localInverseAt_symm] using (s.right_inv h).symm
 
-/-- Reversing the source and target lifts inverts the deck transformation. -/
-theorem deckChange_symm {e e' : E} {x : X}
-    (h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source ∩
-      (hp.isLocalHomeomorph.localInverseAt e').source) :
-    hp.deckChange e' e x = (hp.deckChange e e' x)⁻¹ := by
-  have hm := hp.deckChange_mul_deckChange ⟨⟨h.1, h.2⟩, h.1⟩
-  rw [hp.deckChange_self h.1] at hm
-  exact eq_inv_of_mul_eq_one_left hm
-
 /-- The deck change to the chosen lift carries a point to that lift. -/
-theorem deckChange_comp_surjInv (y : E) :
+theorem deckChange_to_surjInv_smul_self (y : E) :
     hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y) • y =
       Function.surjInv hp.surjective (p y) := by
   have h := hp.deckChange_smul_localInverseAt
@@ -155,7 +154,7 @@ theorem deckChange_comp_surjInv (y : E) :
     hp.isLocalHomeomorph.localInverseAt_surjInv_apply_self hp.surjective] at h
 
 /-- The deck change from the chosen lift carries that lift to the given point. -/
-theorem deckChange_surjInv_comp (y : E) :
+theorem deckChange_from_surjInv_smul_surjInv (y : E) :
     hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y) •
         Function.surjInv hp.surjective (p y) = y := by
   have h := hp.deckChange_smul_localInverseAt
@@ -166,21 +165,19 @@ theorem deckChange_surjInv_comp (y : E) :
 
 /-- The deck change to a section equals the deck change to the point of that section over `x`. -/
 theorem deckChange_to_localInverseAt
-    (he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source)
     (he' : x ∈ (hp.isLocalHomeomorph.localInverseAt e').source) :
     hp.deckChange e (hp.isLocalHomeomorph.localInverseAt e' x) x = hp.deckChange e e' x := by
-  have hz := hp.isLocalHomeomorph.mem_localInverseAt_localInverseAt_source he'
-  rw [← hp.deckChange_mul_deckChange ⟨⟨he, he'⟩, hz⟩,
-    hp.deckChange_localInverseAt he', one_mul]
+  by_cases he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source
+  · have hz := hp.isLocalHomeomorph.mem_localInverseAt_localInverseAt_source he'
+    rw [← hp.deckChange_mul_deckChange ⟨⟨he, he'⟩, hz⟩,
+      hp.deckChange_localInverseAt he', one_mul]
+  · rw [deckChange, dite_eq_right fun h ↦ he h.1, deckChange, dite_eq_right fun h ↦ he h.1]
 
 /-- The deck change from a section equals the deck change from its value over `x`. -/
 theorem deckChange_from_localInverseAt
-    (he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source)
-    (he' : x ∈ (hp.isLocalHomeomorph.localInverseAt e').source) :
+    (he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source) :
     hp.deckChange (hp.isLocalHomeomorph.localInverseAt e x) e' x = hp.deckChange e e' x := by
-  have hz := hp.isLocalHomeomorph.mem_localInverseAt_localInverseAt_source he
-  rw [hp.deckChange_symm ⟨he', hz⟩, hp.deckChange_to_localInverseAt he' he,
-    ← hp.deckChange_symm ⟨he', he⟩]
+  rw [hp.deckChange_symm, hp.deckChange_to_localInverseAt he, ← hp.deckChange_symm]
 
 end DeckChange
 

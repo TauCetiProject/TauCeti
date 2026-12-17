@@ -228,13 +228,9 @@ theorem eventuallyEq_localTriv_associatedSectionEquiv
     (σ : ∀ x, (hp.associatedCore ρ).Fiber x) (y : E) :
     ((fun x ↦ ((hp.associatedCore ρ).localTriv y ⟨x, σ x⟩).2) ∘ p) =ᶠ[𝓝 y]
       (hp.associatedSectionEquiv ρ σ : E → F) := by
-  set s := hp.isLocalHomeomorph.localInverseAt y
-  filter_upwards [s.open_target.mem_nhds (hp.isLocalHomeomorph.self_mem_localInverseAt_target)]
-    with z hz
-  have hsource := s.map_target hz
-  have hinv := s.right_inv hz
-  rw [hp.isLocalHomeomorph.localInverseAt_symm] at hsource hinv
-  rw [Function.comp_apply, localTriv_associatedCore_apply_snd _ _ _ hsource, hinv]
+  unfold associatedSectionEquiv
+  exact hp.eventuallyEq_localTriv_automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
+    (fun g ↦ continuous_const (y := (ρ g).val)) σ y
 
 /-- The section attached to an equivariant function `f` reads as `x ↦ f (localInverseAt y x)` in
 the chart through `y`. -/
@@ -243,18 +239,17 @@ theorem localTriv_associatedSectionEquiv_symm_apply_snd
     (hx : x ∈ (hp.isLocalHomeomorph.localInverseAt y).source) :
     ((hp.associatedCore ρ).localTriv y ⟨x, (hp.associatedSectionEquiv ρ).symm f x⟩).2 =
       (f : E → F) (hp.isLocalHomeomorph.localInverseAt y x) := by
-  rw [localTriv_associatedCore_apply_snd _ _ _ hx, Equiv.apply_symm_apply]
+  unfold associatedSectionEquiv
+  exact hp.localTriv_automorphySectionEquiv_symm_apply_snd (AutomorphyFactor.ofMonoidHom ρ)
+    (fun g ↦ continuous_const (y := (ρ g).val)) _ hx
 
 /-- The equivariant function attached to a section vanishes at `y` exactly when the section
 vanishes at `p y`. -/
 theorem associatedSectionEquiv_apply_eq_zero_iff (σ : ∀ x, (hp.associatedCore ρ).Fiber x)
     (y : E) : (hp.associatedSectionEquiv ρ σ : E → F) y = 0 ↔ σ (p y) = 0 := by
-  have hy : p y ∈ ((hp.associatedCore ρ).localTriv y).baseSet := by
-    rw [associatedCore_localTriv_baseSet]
-    exact hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
-  rw [associatedSectionEquiv_apply_coe,
-    Trivialization.apply_eq_prod_continuousLinearEquivAt 𝕜 _ _ hy]
-  exact (((hp.associatedCore ρ).localTriv y).continuousLinearEquivAt 𝕜 (p y) hy).map_eq_zero_iff
+  unfold associatedSectionEquiv
+  exact hp.automorphySectionEquiv_apply_eq_zero_iff (AutomorphyFactor.ofMonoidHom ρ)
+    (fun g ↦ continuous_const (y := (ρ g).val)) σ y
 
 /-! ### The total space as a quotient of `E × F` -/
 
@@ -623,8 +618,7 @@ noncomputable def characterFiniteRankCoreMulIso (χ ψ : G →* 𝕜ˣ) :
     hp.characterFiniteRankCore χ ⊗ hp.characterFiniteRankCore ψ ≅
       hp.characterFiniteRankCore (χ * ψ) :=
   FiniteRankBundleCore.constIso (fun x ↦ by
-    change (hp.characterFiniteRankCore χ).core.baseSet x ∩
-        (hp.characterFiniteRankCore ψ).core.baseSet x ⊆ _
+    rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_tensorObj]
     simp only [characterFiniteRankCore_baseSet, Set.inter_self, Set.Subset.rfl])
     (hp.characterMulFiberEquiv χ ψ)
     fun i j x _ _ ↦ hp.characterFiniteRankCore_mul_intertwine χ ψ i j x

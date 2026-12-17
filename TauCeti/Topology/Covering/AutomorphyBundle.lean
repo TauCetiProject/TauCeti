@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Homeomorph.Quotient
 public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
+import TauCeti.Algebra.Module.ZLattice.Family.LinearAction
 
 /-!
 # Topological vector bundles attached to automorphy factors
@@ -68,8 +68,8 @@ noncomputable def automorphyCore : VectorBundleCore 𝕜 X F E where
         (x := Function.surjInv hp.surjective x)
   coordChange e e' x :=
     (J (hp.deckChange e e' x) (hp.isLocalHomeomorph.localInverseAt e x)).val
-  coordChange_self e x hx v := by
-    rw [hp.deckChange_self hx, J.map_one, Units.val_one, one_apply_eq_self]
+  coordChange_self e x _ v := by
+    rw [hp.deckChange_self, J.map_one, Units.val_one, one_apply_eq_self]
   continuousOn_coordChange e e' x hx := by
     have hc := (hJ (hp.deckChange e e' x)).continuousAt.comp
       ((hp.isLocalHomeomorph.localInverseAt e).continuousAt hx.1)
@@ -194,9 +194,8 @@ theorem localTriv_automorphyCore_apply_snd (σ : ∀ x, (hp.automorphyCore J hJ)
   have hz := hp.isLocalHomeomorph.apply_localInverseAt_of_mem hx
   rw [automorphySectionEquiv_apply_coe, VectorBundleCore.localTriv_apply,
     VectorBundleCore.localTriv_apply, hz]
-  have hmem := (hp.automorphyCore J hJ).mem_baseSet_at x
   rw [automorphyCore_coordChange, automorphyCore_coordChange,
-    hp.deckChange_to_localInverseAt hmem hx]
+    hp.deckChange_to_localInverseAt hx]
 
 /-- Near `y`, the coordinates in the chart through `y`, pulled back along `p`, agree with
 the equivariant function of the section. -/
@@ -380,34 +379,50 @@ theorem isOpenQuotientMap_automorphyMk : IsOpenQuotientMap (hp.automorphyMk J hJ
     (hp.isLocalHomeomorph_automorphyMk J hJ).isOpenMap⟩
 
 omit [TopologicalSpace E] in
+private theorem automorphyMulAction_one {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ)
+    (y : E) (v : F) :
+    (J 1 y).val.toLinearMap.toAddMonoidHom v = v := by
+  simp only [J.map_one, Units.val_one, LinearMap.toAddMonoidHom_coe,
+    ContinuousLinearMap.coe_coe, one_apply_eq_self]
+
+omit [TopologicalSpace E] in
+private theorem automorphyMulAction_mul {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ)
+    (g h : G) (y : E) (v : F) :
+    (J (g * h) y).val.toLinearMap.toAddMonoidHom v =
+      (J g (h • y)).val.toLinearMap.toAddMonoidHom ((J h y).val.toLinearMap.toAddMonoidHom v) := by
+  simp only [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe,
+    ← ContinuousLinearMap.comp_apply, factor_val_comp]
+
+omit [TopologicalSpace E] in
 variable (E) in
 /-- The relation on `E × F` identifying `(y, v)` with `(g • y, J g y v)` for every `g : G`. For a
 quotient covering `p : E → X`, its quotient is the total space of the automorphy bundle
 (`IsQuotientCoveringMap.automorphyQuotientHomeomorph`). -/
-def _root_.TauCeti.automorphyOrbitRel : Setoid (E × F) where
-  r q q' := ∃ g : G, g • q.1 = q'.1 ∧ (J g q.1).val q.2 = q'.2
-  iseqv.refl q := ⟨1, one_smul _ _, by rw [J.map_one, Units.val_one, one_apply_eq_self]⟩
-  iseqv.symm := by
-    rintro ⟨z, w⟩ ⟨-, -⟩ ⟨g, rfl, rfl⟩
-    exact ⟨g⁻¹, inv_smul_smul _ _, by
-      rw [J.map_inv_smul, ContinuousLinearMap.units_inv_apply_apply]⟩
-  iseqv.trans := by
-    rintro ⟨z, w⟩ ⟨-, -⟩ ⟨-, -⟩ ⟨g, rfl, rfl⟩ ⟨g', rfl, rfl⟩
-    refine ⟨g' * g, mul_smul _ _ _, ?_⟩
-    rw [← factor_val_comp, ContinuousLinearMap.comp_apply]
+def _root_.TauCeti.automorphyOrbitRel : Setoid (E × F) :=
+  @MulAction.orbitRel G (E × F) _
+    (TauCeti.linearCocycleMulAction (fun g y ↦ (J g y).val.toLinearMap.toAddMonoidHom)
+      (automorphyMulAction_one J) (automorphyMulAction_mul J))
 
 omit [TopologicalSpace E] in
 /-- Two pairs are related by `TauCeti.automorphyOrbitRel` when they differ by the action of an
 element of `G`. -/
 theorem _root_.TauCeti.automorphyOrbitRel_iff {q q' : E × F} :
     TauCeti.automorphyOrbitRel E J q q' ↔
-      ∃ g : G, g • q.1 = q'.1 ∧ (J g q.1).val q.2 = q'.2 :=
-  Iff.rfl
+      ∃ g : G, g • q.1 = q'.1 ∧ (J g q.1).val q.2 = q'.2 := by
+  let _ := TauCeti.linearCocycleMulAction (fun g y ↦ (J g y).val.toLinearMap.toAddMonoidHom)
+    (automorphyMulAction_one J) (automorphyMulAction_mul J)
+  rw [TauCeti.automorphyOrbitRel, Setoid.comm', MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+  refine exists_congr fun g ↦ ?_
+  rw [TauCeti.linearCocycleMulAction_smul, Prod.ext_iff]
+  rfl
 
 /-- The orbit relation is the kernel of `E × F → E ×_G F`. -/
 theorem automorphyOrbitRel_eq_ker :
     TauCeti.automorphyOrbitRel E J = Setoid.ker (hp.automorphyMk J hJ) :=
-  Setoid.ext fun _ _ ↦ (hp.automorphyMk_eq_automorphyMk_iff J hJ).symm
+  Setoid.ext fun _ _ ↦
+    (TauCeti.automorphyOrbitRel_iff J).trans (hp.automorphyMk_eq_automorphyMk_iff J hJ).symm
 
 /-- The total space of the automorphy bundle is homeomorphic to the quotient of `E × F` by the
 orbit relation `(y, v) ∼ (g • y, J g y v)`; the homeomorphism sends the class of `(y, v)` to the
@@ -534,9 +549,8 @@ private theorem automorphy_surjInv_eq_inv (y : E) :
         (Function.surjInv hp.surjective (p y)) =
       (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y)⁻¹ := by
   have h := J.map_inv_smul (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y
-  rw [hp.deckChange_comp_surjInv y] at h
-  rw [hp.deckChange_symm ⟨hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := y),
-      hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p y)⟩]
+  rw [hp.deckChange_to_surjInv_smul_self y] at h
+  rw [hp.deckChange_symm]
   exact h
 
 private theorem automorphy_surjInv_comp (y : E) :
@@ -584,10 +598,10 @@ private theorem homToEquivariant_smul
       (Function.surjInv hp.surjective (p y))).val =
       (K g y).val.comp (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val := by
-    rw [← hdcK, ← factor_val_comp, hp.deckChange_surjInv_comp y]
+    rw [← hdcK, ← factor_val_comp, hp.deckChange_from_surjInv_smul_surjInv y]
   simp only [ContinuousLinearMap.comp_assoc, hJeq, hKeq]
 
-/-- Locally the upstairs operator is obtained from the smooth chart expression by a fixed
+/-- Locally the upstairs operator is obtained from the continuous chart expression by a fixed
 deck transformation. -/
 private theorem eventuallyEq_homToEquivariant
     (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (y : E) :
@@ -601,7 +615,7 @@ private theorem eventuallyEq_homToEquivariant
   let g := hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)
   have : ContinuousConstSMul G E := hp.toContinuousConstSMul
   filter_upwards [(continuous_const_smul g).continuousAt (s₀.open_target.mem_nhds
-    (by rw [hp.deckChange_comp_surjInv y]
+    (by rw [hp.deckChange_to_surjInv_smul_self y]
         exact hp.isLocalHomeomorph.self_mem_localInverseAt_target))] with z hz
   have hpx : p z ∈ s₀.source := by
     simpa only [hp.map_smul g] using
@@ -619,8 +633,7 @@ private theorem eventuallyEq_homToEquivariant
       hp.homToEquivariant J hJ K hK a (s₀ (p z)) := by
     dsimp only [homToEquivariant]
     rw [hp.isLocalHomeomorph.apply_localInverseAt_of_mem hpx]
-    have he := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p z)
-    rw [hp.deckChange_to_localInverseAt he hpx, hp.deckChange_from_localInverseAt hpx he]
+    rw [hp.deckChange_to_localInverseAt hpx, hp.deckChange_from_localInverseAt hpx]
   rw [h2, hinv]
   -- Fold the deck transformation back to `g` before applying equivariance.
   change (K g⁻¹ (g • z)).val.comp
@@ -660,7 +673,7 @@ private theorem equivariant_totalSpaceMap_mk
   rw [hp.automorphyMk_mk J hJ, hp.automorphyMk_mk K hK]
   let g := hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)
   have heq := congrFun (congrArg DFunLike.coe (hH g y)) v
-  rw [hp.deckChange_comp_surjInv y] at heq
+  rw [hp.deckChange_to_surjInv_smul_self y] at heq
   exact congrArg (TotalSpace.mk' _ (p y)) heq
 
 private noncomputable def equivariantToHom
@@ -702,22 +715,21 @@ noncomputable def automorphyHomEquiv :
   left_inv a := FiniteRankBundleCore.hom_ext fun x ↦ by
     rw [hp.equivariantToHom_fiberMap]; dsimp only [homToEquivariant]
     have hx : p (Function.surjInv hp.surjective x) = x := Function.surjInv_eq hp.surjective x
-    have hmem := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective x
-    simp only [hx, hp.deckChange_self hmem, J.map_one,
+    simp only [hx, hp.deckChange_self, J.map_one,
       K.map_one, Units.val_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp,
       ContinuousLinearMap.comp_id]
   right_inv H := Subtype.ext <| funext fun y ↦ by
     dsimp only [homToEquivariant]; rw [hp.equivariantToHom_fiberMap]
     have hH := H.property.2 (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
       (Function.surjInv hp.surjective (p y))
-    rw [hp.deckChange_surjInv_comp y] at hH
+    rw [hp.deckChange_from_surjInv_smul_surjInv y] at hH
     have hmul := congrArg (· ∘L (J (hp.deckChange y (Function.surjInv hp.surjective (p y))
       (p y)) y).val) hH
     rw [ContinuousLinearMap.comp_assoc, hp.automorphy_surjInv_comp J y,
       ContinuousLinearMap.comp_id] at hmul
     exact hmul.symm
 
-/-- Locally the upstairs operator is obtained from the smooth chart expression by a fixed
+/-- Locally the upstairs operator is obtained from the continuous chart expression by a fixed
 deck transformation. -/
 theorem eventuallyEq_automorphyHomEquiv
     (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (y : E) :
@@ -746,9 +758,10 @@ theorem automorphyHomEquiv_totalSpaceMap_mk
           (hp.automorphyMk J hJ (y, v)))) =
       hp.automorphyMk K hK (y, (hp.automorphyHomEquiv J hJ K hK a).val y v) := by
   let H := hp.automorphyHomEquiv J hJ K hK a
-  have ha := (hp.automorphyHomEquiv J hJ K hK).symm_apply_apply a
+  have ha : (hp.automorphyHomEquiv J hJ K hK).symm H = a :=
+    Equiv.symm_apply_apply (hp.automorphyHomEquiv J hJ K hK) a
   have hf := hp.automorphyHomEquiv_symm_apply_fiberMap J hJ K hK H (p y)
-  rw [show (hp.automorphyHomEquiv J hJ K hK).symm H = a from ha] at hf
+  rw [ha] at hf
   let w : Fin r → 𝕜 := (hp.automorphyMk J hJ (y, v)).snd
   have hw : (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm
       (hp.automorphyMk J hJ (y, v)) = ⟨p y, w⟩ := by
@@ -802,8 +815,7 @@ theorem inChartCoordinates_automorphyHomEquiv
   have hz : p z = x := hp.isLocalHomeomorph.apply_localInverseAt_of_mem hi
   rw [FiniteRankBundleCore.inChartCoordinates_core]
   dsimp only [automorphyHomEquiv, Equiv.coe_fn_mk, homToEquivariant]
-  have he := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective x
-  rw [hz, hp.deckChange_to_localInverseAt he hi, hp.deckChange_from_localInverseAt hi he]
+  rw [hz, hp.deckChange_to_localInverseAt hi, hp.deckChange_from_localInverseAt hi]
   -- The target transport through chart `i` composes to the transition to chart `j`.
   ext v : 1
   simp only [ContinuousLinearMap.comp_apply, automorphyFiniteRankCore_coordChange,

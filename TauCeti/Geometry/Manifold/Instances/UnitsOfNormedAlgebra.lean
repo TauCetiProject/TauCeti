@@ -9,8 +9,7 @@ public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import Mathlib.Geometry.Manifold.Algebra.SMul
-import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 
@@ -154,24 +153,20 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
   have hA : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ A x i j) :=
     contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 (he i)
   have hdet : ContMDiff 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜) n
-      (fun a : ι → ι → 𝕜 ↦ (Matrix.of a).det) := by
-    apply contMDiff_iff_contDiff.2
-    simpa only [C, Matrix.coe_ofContinuousLinearEquiv, Function.comp_def] using
-      Matrix.contDiff_det (r := n) |>.comp C.contDiff
+      (fun a : ι → ι → 𝕜 ↦ (Matrix.of a).det) :=
+    contMDiff_iff_contDiff.2 <|
+      ContDiff.matrix_det (M := fun a : ι → ι → 𝕜 ↦ Matrix.of a)
+        (fun i j ↦ contDiff_apply_apply 𝕜 i j)
   have hd : ContMDiff I 𝓘(𝕜) n fun x ↦ (A x).det⁻¹ :=
     (hdet.comp hA).inv₀ fun x ↦ (Matrix.isUnits_det_units (U x)).ne_zero
   have hadj : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ (A x).adjugate i j) := by
-    refine contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ ?_
-    simp only [Matrix.adjugate_apply]
-    have hrow : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n
-        (fun x k l ↦ (A x).updateRow j (Pi.single i 1) k l) := by
-      refine contMDiff_pi_module_iff.2 fun k ↦ contMDiff_pi_module_iff.2 fun l ↦ ?_
-      by_cases h : k = j
-      · subst k
-        simpa only [Matrix.updateRow_apply, ite_true] using
-          (contMDiff_const (c := (Pi.single i (1 : 𝕜) : ι → 𝕜) l) : ContMDiff I 𝓘(𝕜) n _)
-      · simpa only [Matrix.updateRow_apply, h, Bool.false_eq_true, ite_false] using he k l
-    exact hdet.comp hrow
+    have hadjMap : ContMDiff 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜, ι → ι → 𝕜) n
+        (fun a : ι → ι → 𝕜 ↦ fun i j ↦ (Matrix.of a).adjugate i j) :=
+      contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦
+        contMDiff_iff_contDiff.2 <|
+          ContDiff.matrix_adjugate (M := fun a : ι → ι → 𝕜 ↦ Matrix.of a)
+            (fun k l ↦ contDiff_apply_apply 𝕜 k l) i j
+    exact hadjMap.comp hA
   let hmul := Matrix.isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝕜) (m := ι) (n := ι)
   let L := hmul.toContinuousLinearMap
   refine ((L.comp C.toContinuousLinearMap).contMDiff.comp (hd.smul hadj)).congr fun x ↦ ?_
