@@ -157,6 +157,14 @@ theorem IsRegularOfDegree.count_adjSpectrum_eq_one {k : ℕ} (hk : G.IsRegularOf
   rw [← hk.largestEigenvalue_eq]
   exact hG.perronFrobenius.1
 
+/-- In a connected `k`-regular graph, a function `g` that vanishes at every adjacency eigenvalue
+other than `k` sums to `g k` over the adjacency spectrum, as `k` is a simple eigenvalue. -/
+theorem IsRegularOfDegree.sum_map_adjSpectrum_eq_of_eq_zero {k : ℕ}
+    (hk : G.IsRegularOfDegree k) (hG : G.Connected) {g : ℝ → ℝ}
+    (hg : ∀ θ ∈ G.adjSpectrum, θ ≠ k → g θ = 0) : (G.adjSpectrum.map g).sum = g k := by
+  rw [Multiset.sum_map_eq_nsmul_single (k : ℝ) fun θ hθk hθ ↦ hg θ hθ hθk,
+    hk.count_adjSpectrum_eq_one hG, one_smul]
+
 /-! ### Degree bounds for connected graphs -/
 
 /-- **The index of a connected graph and its maximum degree.** If `G` is connected, its largest

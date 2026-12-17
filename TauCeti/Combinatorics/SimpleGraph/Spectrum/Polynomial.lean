@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Algebra.Polynomial.Star
+import TauCeti.Analysis.Matrix.Hermitian.Aeval
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -57,12 +56,7 @@ theorem trace_aeval_adjMatrix (p : ℝ[X]) :
 spectrum. -/
 theorem aeval_adjMatrix_eq_zero_iff (p : ℝ[X]) :
     aeval (G.adjMatrix ℝ) p = 0 ↔ ∀ θ ∈ G.adjSpectrum, p.eval θ = 0 := by
-  have hp : (aeval (G.adjMatrix ℝ) p)ᴴ = aeval (G.adjMatrix ℝ) p :=
-    ((G.isHermitian_adjMatrix ℝ).isSelfAdjoint.aeval p).isHermitian.eq
-  rw [← trace_conjTranspose_mul_self_eq_zero_iff, hp, ← map_mul, trace_aeval_adjMatrix,
-    adjSpectrum_def, Multiset.map_map, Finset.sum_map_val,
-    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by simpa using mul_self_nonneg _]
-  simp
+  rw [adjSpectrum_eq_roots_charpoly, (G.isHermitian_adjMatrix ℝ).aeval_eq_zero_iff]
 
 variable {G}
 
@@ -101,8 +95,7 @@ theorem IsRegularOfDegree.aeval_adjMatrix_eq_of_eval {k : ℕ} (hk : G.IsRegular
   have hconst (x y : V) : M x y = M x₀ x₀ := by
     rw [hcol y x x₀, hsymm, hcol x₀ y x₀]
   have htr : M.trace = Fintype.card V := by
-    rw [hM, trace_aeval_adjMatrix, Multiset.sum_map_eq_nsmul_single (k : ℝ)
-      fun θ hθk hθ ↦ hf θ hθ hθk, hk.count_adjSpectrum_eq_one hc, one_smul, hfk]
+    rw [hM, trace_aeval_adjMatrix, hk.sum_map_adjSpectrum_eq_of_eq_zero hc hf, hfk]
   have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   simp only [Matrix.trace, Matrix.diag_apply] at htr
   rw [Finset.sum_congr rfl fun x _ ↦ hconst x x, Finset.sum_const, Finset.card_univ,

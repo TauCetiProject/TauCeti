@@ -42,7 +42,7 @@ distance-regular graphs.
 ## Main results
 
 * `SimpleGraph.spectralPairing_eq_sum_adjSpectrum`: `⟨p, q⟩ = (1/n) ∑ p(θ) q(θ)`.
-* `SimpleGraph.spectralPairing_mul_left`: `⟨r p, q⟩ = ⟨p, r q⟩`.
+* `SimpleGraph.spectralPairing_mul_left_eq_mul_right`: `⟨r p, q⟩ = ⟨p, r q⟩`.
 * `SimpleGraph.spectralPairing_self_pos`: `⟨p, p⟩ > 0` for nonzero `p` of degree at most `D`.
 * `SimpleGraph.spectralPairing_monicOrthogonalPair_fst_eq_zero_of_degree_lt`: for `i ≤ D + 1`,
   `r_i` is orthogonal to the polynomials of degree less than `i`.
@@ -104,7 +104,7 @@ theorem spectralPairing_comm (p q : ℝ[X]) : G.spectralPairing p q = G.spectral
 
 /-- Multiplication by a polynomial is self-adjoint for the spectral pairing:
 `⟨r p, q⟩ = ⟨p, r q⟩`. For `r = X` this is `⟨X p, q⟩ = ⟨p, X q⟩`. -/
-theorem spectralPairing_mul_left (r p q : ℝ[X]) :
+theorem spectralPairing_mul_left_eq_mul_right (r p q : ℝ[X]) :
     G.spectralPairing (r * p) q = G.spectralPairing p (r * q) := by
   rw [spectralPairing_eq_trace_aeval_mul, spectralPairing_eq_trace_aeval_mul, mul_assoc,
     mul_left_comm]
@@ -148,6 +148,16 @@ theorem spectralPairing_C_mul_left (c : ℝ) (p q : ℝ[X]) :
 theorem spectralPairing_C_mul_right (c : ℝ) (p q : ℝ[X]) :
     G.spectralPairing p (C c * q) = c * G.spectralPairing p q := by
   rw [← smul_eq_C_mul, spectralPairing_smul_right]
+
+/-- `⟨C c, q⟩ = c ⟨1, q⟩`. -/
+theorem spectralPairing_C_left (c : ℝ) (q : ℝ[X]) :
+    G.spectralPairing (C c) q = c * G.spectralPairing 1 q := by
+  rw [← mul_one (C c), spectralPairing_C_mul_left]
+
+/-- `⟨p, C c⟩ = c ⟨p, 1⟩`. -/
+theorem spectralPairing_C_right (c : ℝ) (p : ℝ[X]) :
+    G.spectralPairing p (C c) = c * G.spectralPairing p 1 := by
+  rw [← mul_one (C c), spectralPairing_C_mul_right]
 
 /-- `⟨-p, q⟩ = -⟨p, q⟩`. -/
 @[simp]
@@ -361,28 +371,29 @@ private theorem spectralPairing_threeTerm_of_degree_lt {r r' : ℝ[X]} {i : ℕ}
   have hexp (p : ℝ[X]) : G.spectralPairing ((X - C a) * r' - C b * r) p =
       G.spectralPairing r' (X * p) - a * G.spectralPairing r' p - b * G.spectralPairing r p := by
     rw [spectralPairing_sub_left, sub_mul, spectralPairing_sub_left, spectralPairing_C_mul_left,
-      spectralPairing_C_mul_left, spectralPairing_mul_left]
+      spectralPairing_C_mul_left, spectralPairing_mul_left_eq_mul_right]
   -- the combination is orthogonal to the polynomials of degree less than `i`,
   have h1 (p : ℝ[X]) (hp : p.degree < i) :
       G.spectralPairing ((X - C a) * r' - C b * r) p = 0 := by
     have hXp : (X * p).degree < ((i + 1 : ℕ) : WithBot ℕ) := by
       rw [mul_comm, degree_mul_X]
       exact_mod_cast WithBot.add_lt_add_right WithBot.one_ne_bot hp
-    rw [hexp, h₀ p hp, h₁ p (hp.trans (by exact_mod_cast i.lt_succ_self)), h₁ _ hXp, mul_zero,
-      mul_zero, sub_zero, sub_zero]
+    simp [hexp, h₀ p hp, h₁ p (hp.trans (by exact_mod_cast i.lt_succ_self)), h₁ _ hXp]
   -- to `r`, since `⟨r', X r⟩ = ⟨r', r'⟩ = β ⟨r, r⟩`,
   have h2 : G.spectralPairing ((X - C a) * r' - C b * r) r = 0 := by
     rw [hexp, hrr', G.spectralPairing_eq_coeff_mul h₁ hm' hd' (q := X * r)
-      (by rw [natDegree_X_mul hm.ne_zero, hd]), coeff_X_mul, hci, hb, div_mul_cancel₀ _ hN,
-      one_mul, mul_zero, sub_zero, sub_self]
+      (by rw [natDegree_X_mul hm.ne_zero, hd]), coeff_X_mul, hci, hb]
+    field_simp
+    ring
   -- hence to the polynomials of degree less than `i + 1`,
   have h3 (p : ℝ[X]) (hp : p.degree < (i + 1 : ℕ)) :
       G.spectralPairing ((X - C a) * r' - C b * r) p = 0 := by
     rw [G.spectralPairing_eq_coeff_mul h1 hm hd (hle i p hp), h2, mul_zero]
   -- and to `r'`, by the choice of `α`.
   have h4 : G.spectralPairing ((X - C a) * r' - C b * r) r' = 0 := by
-    rw [hexp, G.spectralPairing_comm r r', hrr', G.spectralPairing_comm r' (X * r'), ha,
-      div_mul_cancel₀ _ hN', mul_zero, sub_zero, sub_self]
+    rw [hexp, G.spectralPairing_comm r r', hrr', G.spectralPairing_comm r' (X * r'), ha]
+    field_simp
+    ring
   rw [G.spectralPairing_eq_coeff_mul h3 hm' hd' (hle (i + 1) q hq), h4, mul_zero]
 
 /-- **Orthogonality of the monic family.** For `i` at most the number of distinct eigenvalues,
@@ -397,9 +408,10 @@ theorem spectralPairing_monicOrthogonalPair_fst_eq_zero_of_degree_lt {i : ℕ}
   | one =>
     have h11 := (G.spectralPairing_self_pos one_ne_zero (by simpa using hi)).ne'
     rw [Nat.cast_one, Nat.WithBot.lt_one_iff_le_zero] at hq
-    rw [eq_C_of_degree_le_zero hq, monicOrthogonalPair_one_fst, ← mul_one (C (q.coeff 0)),
-      spectralPairing_C_mul_right, spectralPairing_sub_left, ← mul_one (C (_ / _)),
-      spectralPairing_C_mul_left, div_mul_cancel₀ _ h11, sub_self, mul_zero]
+    rw [eq_C_of_degree_le_zero hq, monicOrthogonalPair_one_fst]
+    simp only [spectralPairing_sub_left, spectralPairing_C_left, spectralPairing_C_right]
+    field_simp
+    ring
   | more i h₀ h₁ =>
     rw [monicOrthogonalPair_add_two_fst]
     exact G.spectralPairing_threeTerm_of_degree_lt (G.monic_monicOrthogonalPair_fst i)
@@ -574,14 +586,13 @@ theorem sum_predistancePolynomial_eq_of_spectralPairing {k : ℝ} {L : ℝ[X]}
   refine G.eq_zero_of_natDegree_lt_of_spectralPairing_monicOrthogonalPair_fst_eq_zero hdeg' ?_
   set d := (∑ i ∈ range #S, G.predistancePolynomial k i - L).natDegree
   have hd : d < #S := hdeg'
+  have hN := (G.spectralPairing_monicOrthogonalPair_fst_self_pos hd).ne'
   rw [spectralPairing_sub_right, spectralPairing_sum_right, G.spectralPairing_comm _ L, hL d hd,
-    Finset.sum_eq_single d, predistancePolynomial_def, spectralPairing_C_mul_right,
-    div_mul_cancel₀ _ (G.spectralPairing_monicOrthogonalPair_fst_self_pos hd).ne', sub_self]
-  · intro i hi hid
-    rw [predistancePolynomial_def, spectralPairing_C_mul_right,
-      G.spectralPairing_monicOrthogonalPair_fst_eq_zero_of_ne hd.le (Finset.mem_range.1 hi).le
-        (Ne.symm hid), mul_zero]
-  · exact fun h ↦ absurd (Finset.mem_range.2 hd) h
+    Finset.sum_eq_single_of_mem d (Finset.mem_range.2 hd) fun i hi hid ↦ by
+      simp [predistancePolynomial_def, spectralPairing_C_mul_right,
+        G.spectralPairing_monicOrthogonalPair_fst_eq_zero_of_ne hd.le (Finset.mem_range.1 hi).le
+          (Ne.symm hid)]]
+  simp [predistancePolynomial_def, spectralPairing_C_mul_right, hN]
 
 /-- **The Hoffman polynomial.** For a connected `k`-regular graph with `D + 1` distinct
 adjacency eigenvalues, `p_0(A) + ⋯ + p_D(A) = J`, the all-ones matrix. -/
@@ -606,9 +617,8 @@ theorem sum_aeval_predistancePolynomial {k : ℕ} (hc : G.Connected)
     rw [hL, eval_mul, h, eval_C, mul_one]
   -- `⟨L, q⟩ = q(k)` for every `q`, since `k` is a simple eigenvalue, so `L` is the sum of the `p_i`
   have hLq (q : ℝ[X]) : G.spectralPairing L q = q.eval (k : ℝ) := by
-    rw [spectralPairing_eq_sum_adjSpectrum, Multiset.sum_map_eq_nsmul_single (k : ℝ)
-      fun θ hθk hθ ↦ by rw [hLθ θ hθ hθk, zero_mul], hcount, one_smul, hLk,
-      mul_div_cancel_left₀ _ hn]
+    rw [spectralPairing_eq_sum_adjSpectrum, hk.sum_map_adjSpectrum_eq_of_eq_zero hc
+      fun θ hθ hθk ↦ by rw [hLθ θ hθ hθk, zero_mul], hLk, mul_div_cancel_left₀ _ hn]
   have hdeg : L.natDegree < #S := by
     refine (natDegree_C_mul_le _ _).trans_lt ?_
     rw [Lagrange.natDegree_basis (Set.injOn_id _) hkS]
