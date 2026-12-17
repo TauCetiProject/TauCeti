@@ -142,7 +142,8 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
-  measurable functions on finite measure spaces.
+  measurable functions on finite measure spaces, and its real-measure norm form
+  `MeasureTheory.tendsto_measureReal_norm_ge_atTop`.
 * `MeasureTheory.TendstoInMeasure.smul`, `Filter.Tendsto.smul_tendstoInMeasure`, and
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
@@ -764,6 +765,14 @@ theorem tendsto_measure_dist_ge_atTop [PseudoMetricSpace E] [IsFiniteMeasure μ]
   refine hlim.congr fun r ↦ measure_congr ?_
   filter_upwards [hg.ae_eq_mk] with x hx
   simp [g', hx]
+
+/-- On a finite measure space, the real measure of the upper tail `{x | r ≤ ‖g x‖}` tends to `0`
+as `r → ∞` for every almost-everywhere strongly measurable function `g`. -/
+theorem tendsto_measureReal_norm_ge_atTop [SeminormedAddGroup E] [IsFiniteMeasure μ]
+    {g : α → E} (hg : AEStronglyMeasurable g μ) :
+    Tendsto (fun r : ℝ ↦ μ.real {x | r ≤ ‖g x‖}) atTop (𝓝 0) := by
+  simpa [measureReal_def, Function.comp_def, dist_zero_right] using
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (tendsto_measure_dist_ge_atTop hg 0)
 
 /-- On a finite measure space, let extended nonnegative functions `f i` tend to zero in measure,
 in the sense that their upper tails `{x | ε ≤ f i x}` have measure tending to zero. Then so do
