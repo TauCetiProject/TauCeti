@@ -30,6 +30,8 @@ products of the frame with its image under `γ`.
 
 * `TauCeti.SplitIndex`, `TauCeti.BesselIndex`, `TauCeti.BesselIndex.z`: the index types for the
   split form and the Bessel basis.
+* `TauCeti.hyperbolicGram`: the Gram matrix of hyperbolic planes indexed by any type and a middle
+  block `T`.
 * `TauCeti.splitGram`, `TauCeti.middleGram`: the split Gram matrix attached to a middle block `T`,
   and the standard middle Gram matrix `diag(1_κ, -N)`.
 * `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.splitFloor`, `TauCeti.oppositeSplitIndex`,
@@ -47,7 +49,8 @@ products of the frame with its image under `γ`.
 ## Main results
 
 * `TauCeti.card_subtype_le_splitFloor`: the number of basis vectors of floor at least `l`.
-* `TauCeti.isHermitian_splitGram`: the split form of a hermitian `T` is hermitian.
+* `TauCeti.isHermitian_hyperbolicGram`, `TauCeti.isHermitian_splitGram`: these Gram matrices are
+  hermitian when `T` is.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
@@ -134,6 +137,45 @@ abbrev BesselIndex (ϱ : ℕ) (κ : Type*) : Type _ := SplitIndex ϱ (κ ⊕ Uni
 /-- The index of the vector `z`. -/
 abbrev BesselIndex.z (ϱ : ℕ) (κ : Type*) : BesselIndex ϱ κ := Sum.inr (Sum.inl (Sum.inr ()))
 
+section HyperbolicGram
+
+variable {R : Type*} [Zero R] [One R] (κ : Type*) [DecidableEq κ] {μ : Type*} (T : Matrix μ μ R)
+
+/-- The Gram matrix of hyperbolic planes indexed by `κ` and a middle block with Gram matrix `T`:
+identity blocks pair the first and the last `κ`, `T` is the middle block, all else is zero. -/
+def hyperbolicGram : Matrix (κ ⊕ μ ⊕ κ) (κ ⊕ μ ⊕ κ) R :=
+  fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0)
+
+variable {κ}
+
+@[simp] lemma hyperbolicGram_inl_inl (a b : κ) :
+    hyperbolicGram κ T (.inl a) (.inl b) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_inl_middle (a : κ) (j : μ) :
+    hyperbolicGram κ T (.inl a) (.inr (.inl j)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_middle_inl (i : μ) (b : κ) :
+    hyperbolicGram κ T (.inr (.inl i)) (.inl b) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_middle_middle (i j : μ) :
+    hyperbolicGram κ T (.inr (.inl i)) (.inr (.inl j)) = T i j := (rfl)
+@[simp] lemma hyperbolicGram_inl_inr (a b : κ) :
+    hyperbolicGram κ T (.inl a) (.inr (.inr b)) = (1 : Matrix κ κ R) a b := (rfl)
+@[simp] lemma hyperbolicGram_inr_inl (a b : κ) :
+    hyperbolicGram κ T (.inr (.inr a)) (.inl b) = (1 : Matrix κ κ R) a b := (rfl)
+@[simp] lemma hyperbolicGram_middle_inr (i : μ) (b : κ) :
+    hyperbolicGram κ T (.inr (.inl i)) (.inr (.inr b)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_inr_middle (a : κ) (j : μ) :
+    hyperbolicGram κ T (.inr (.inr a)) (.inr (.inl j)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_inr_inr (a b : κ) :
+    hyperbolicGram κ T (.inr (.inr a)) (.inr (.inr b)) = 0 := (rfl)
+
+end HyperbolicGram
+
+/-- The Gram matrix of hyperbolic planes and a hermitian matrix is hermitian. -/
+theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R] (κ : Type*)
+    [DecidableEq κ] {μ : Type*} {T : Matrix μ μ R} (hT : T.IsHermitian) :
+    (hyperbolicGram κ T).IsHermitian := by
+  ext (a | i | a) (b | j | b) <;>
+    simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
+
 section SplitGram
 
 variable {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*}
@@ -141,7 +183,11 @@ variable {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*}
 /-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: identity
 blocks pair the first and the last `ϱ` indices, `T` is the middle block, all else is zero. -/
 def splitGram (T : Matrix μ μ R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R :=
-  fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0)
+  hyperbolicGram (Fin ϱ) T
+
+/-- The split Gram matrix is the matrix `hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
+theorem splitGram_eq_hyperbolicGram (T : Matrix μ μ R) :
+    splitGram ϱ T = hyperbolicGram (Fin ϱ) T := (rfl)
 
 /-- The split Gram matrix as nested block matrices, with the outer identity blocks
 pairing the two isotropic summands. -/
@@ -183,9 +229,8 @@ theorem map_splitGram {R A F : Type*} [Zero R] [One R] [Zero A] [One A] [FunLike
 
 /-- The split form of a hermitian matrix is hermitian. -/
 theorem isHermitian_splitGram {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ : ℕ} {μ : Type*}
-    {T : Matrix μ μ R} (hT : T.IsHermitian) : (splitGram ϱ T).IsHermitian := by
-  ext (a | i | a) (b | j | b) <;>
-    simp [hT.apply, (isHermitian_one (n := Fin ϱ) (α := R)).apply]
+    {T : Matrix μ μ R} (hT : T.IsHermitian) : (splitGram ϱ T).IsHermitian :=
+  isHermitian_hyperbolicGram (Fin ϱ) hT
 
 /-- The value of the split form for `ϱ = 1`, that is of a hyperbolic plane `(e, e')` plus `T`:
 for `v = xe + w + te'`, `h(v, v) = star x * t + star t * x + w*Tw`. -/
