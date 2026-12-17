@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
+import TauCeti.NumberTheory.HigherColeman.BundleWeight
 
 /-!
 # The four weights of the Siegel threefold
@@ -663,11 +664,12 @@ theorem stratumBundleWeight_kostantRep_zero_eq_kostantRep_one_iff (ν : Weight 2
         ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 ν) =
       stratumBundleWeight rootPairing base shortReflection (kostantRep 1)
         ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 ν) ↔ ν.2 0 = 1 := by
-  rw [← add_left_inj (weylVector rootPairing base), stratumBundleWeight_add_weylVector,
-    stratumBundleWeight_add_weylVector, neg_inj, mul_smul, mul_smul, smul_left_cancel_iff,
-    kostantRep_zero, kostantRep_one, one_smul, eq_comm, ← dotAction_eq_self_iff, longReflection_def,
+  -- `κ₀(ν) = κ₁(ν)` says that `s₁` fixes `ν` for the dot action.
+  have h : (kostantRep 0)⁻¹ * kostantRep 1 = weylGroup.ofIdx rootPairing (.negativeLong 0) := by
+    simp [longReflection_def]
+  rw [stratumBundleWeight_eq_stratumBundleWeight_iff, h,
     dotAction_ofIdx_eq_self_iff rootPairing base ((mem_base_support _).2 (Or.inr rfl)),
-    baseChange_coroot'_tmul, coroot'_negativeLong_toGspCharacterLattice, one_mul]
+    baseChange_coroot'_tmul, coroot'_negativeLong_toGspCharacterLattice]
   simp
 
 /-- **The weights on the wall**: the torus weight `ν = (m, (1, 1 - k))` gives the same weight
