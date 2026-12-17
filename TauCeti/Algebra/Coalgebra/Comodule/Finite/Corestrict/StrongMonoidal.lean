@@ -45,20 +45,21 @@ private theorem refl_intertwines {A : Type u} [AddCommMonoid A] [Module R A]
     {B : Type w} [AddCommMonoid B] [Module R B] {ρ σ : A →ₗ[R] A ⊗[R] B} (h : ρ = σ) :
     TensorProduct.map (LinearEquiv.refl R A).toLinearMap LinearMap.id ∘ₗ ρ =
       σ ∘ₗ (LinearEquiv.refl R A).toLinearMap := by
-  rw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id, h]
+  rw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp,
+    LinearMap.comp_id, h]
 
 /-- The unit comparison of corestriction acts as the identity on `R`. -/
 noncomputable def corestrictUnitIso :
     𝟙_ (FGComoduleCat.{u, w, u} R D) ≅
       (corestrict f.toCoalgHom).obj (𝟙_ (FGComoduleCat.{u, v, u} R C)) :=
   isoOfLinearEquiv (LinearEquiv.refl R R) <| by
-    -- The coaction lemmas refer to named objects. Both units have carrier R.
+    -- Both bundled units have carrier R. The named coaction equations expose their maps.
     have h : Comodule.coact (R := R) (C := D) (M := tensorUnit R D) =
         Comodule.coact (R := R) (C := D)
           (M := (corestrict f.toCoalgHom).obj (tensorUnit R C)) := by
       rw [corestrict_obj_coact]
       simpa only [tensorUnit, of_coact] using
-        (Comodule.trivialCoact_corestrict (M := R) f).symm
+        (Comodule.trivialCoact_corestrict (R := R) (M := R) f).symm
     exact refl_intertwines (R := R) (A := R) (B := D) h
 
 /-- The tensor comparison of corestriction acts as the identity on the underlying tensor. -/
@@ -69,10 +70,11 @@ noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
     -- The tensor notation hides the named objects required by tensor_coact.
     have h : Comodule.coact (R := R) (C := D)
           (M := tensor R D ((corestrict f.toCoalgHom).obj M) ((corestrict f.toCoalgHom).obj N)) =
-        Comodule.coact (R := R) (C := D) (M := (corestrict f.toCoalgHom).obj (tensor R C M N)) := by
+        Comodule.coact (R := R) (C := D)
+          (M := (corestrict f.toCoalgHom).obj (tensor R C M N)) := by
       rw [tensor_coact, corestrict_obj_coact, Comodule.corestrictCoact_eq_lTensor, tensor_coact]
-      -- Bundling Corestrict preserves the modules and their chosen coactions.
-      exact Comodule.tensorCoact_corestrict (M := M) (N := N) f
+      -- Bundling a corestriction preserves its module and chosen coaction.
+      exact Comodule.tensorCoact_corestrict (R := R) (M := M) (N := N) f
     exact refl_intertwines (R := R) (A := M ⊗[R] N) (B := D) h
 
 /-- The forward unit comparison has the identity underlying linear map. -/
@@ -106,11 +108,15 @@ noncomputable instance instMonoidalCorestrict :
       μIso_hom_natural_left _ _ := hom_ext_toLinearMap <| by
         simp only [toLinearMap_comp, corestrict_map_toLinearMap, whiskerRight_toLinearMap,
           corestrictTensorIso_hom_toLinearMap]
-        exact (LinearMap.id_comp _).trans (LinearMap.comp_id _).symm
+        apply TensorProduct.ext'
+        intro x y
+        simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply]
       μIso_hom_natural_right _ _ := hom_ext_toLinearMap <| by
         simp only [toLinearMap_comp, corestrict_map_toLinearMap, whiskerLeft_toLinearMap,
           corestrictTensorIso_hom_toLinearMap]
-        exact (LinearMap.id_comp _).trans (LinearMap.comp_id _).symm
+        apply TensorProduct.ext'
+        intro x y
+        simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply]
       associativity _ _ _ := hom_ext_toLinearMap <| by
         simp only [toLinearMap_comp, corestrict_map_toLinearMap, whiskerRight_toLinearMap,
           whiskerLeft_toLinearMap, corestrictTensorIso_hom_toLinearMap,
