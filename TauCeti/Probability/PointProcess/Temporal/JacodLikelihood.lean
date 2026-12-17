@@ -194,7 +194,10 @@ theorem jacodLikelihood_eq_prod_mul [MeasurableSingletonClass E] {s : Multiset (
   rw [sub_eq_add_neg, Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _), hprod,
     ENNReal.ofReal_coe_nnreal]
   congr 1
-  simpa only [Multiset.map_map] using!
+  -- `ENNReal.ofNNRealHom` is the coercion `ℝ≥0 → ℝ≥0∞` bundled as a ring homomorphism: both are
+  -- `WithTop.some` (`ENNReal.coe_ofNNRealHom`).
+  have hcoe : ⇑ENNReal.ofNNRealHom = ((↑) : ℝ≥0 → ℝ≥0∞) := ENNReal.coe_ofNNRealHom
+  simpa only [Multiset.map_map, hcoe, Function.comp_def] using
     map_multiset_prod ENNReal.ofNNRealHom (s.map fun x ↦ lam (x.1, ω, x.2))
 
 /-- **The likelihood of a constant intensity.** For a constant intensity `c > 0` and a finite
