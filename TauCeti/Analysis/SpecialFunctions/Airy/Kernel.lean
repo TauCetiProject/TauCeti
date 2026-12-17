@@ -35,6 +35,7 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Sin
   positivity.
 * `TauCeti.abs_airyKernel_le`, `TauCeti.exists_abs_airyKernel_le`: exponential bounds on
   `[s, ∞) × [s, ∞)`.
+* `TauCeti.continuous_airyKernel`: the kernel is jointly continuous.
 
 ## References
 
@@ -77,9 +78,24 @@ private theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
         rw [abs_mul]
         exact mul_le_mul h₁ h₂ (abs_nonneg _) ((abs_nonneg _).trans h₁)
     _ = C ^ 2 * Real.exp (-x - y) * Real.exp (-2 * t) := by
-        rw [mul_mul_mul_comm, ← sq, ← Real.exp_add, mul_assoc, ← Real.exp_add]
-        congr 2
+        rw [mul_assoc (C ^ 2), ← Real.exp_add, show -x - y + -2 * t = -(x + t) + -(y + t) by ring,
+          Real.exp_add]
         ring
+
+/-- The integrable majorant `C² e^{-x-y} e^{-2t}` of the integrand of the Airy kernel. -/
+private theorem integrableOn_airyKernel_majorant (C x y : ℝ) :
+    IntegrableOn (fun t ↦ C ^ 2 * Real.exp (-x - y) * Real.exp (-2 * t)) (Ioi 0) :=
+  (integrableOn_exp_mul_Ioi (a := -2) (by norm_num) 0).const_mul _
+
+/-- For `x, y ≥ s` the integrand of the Airy kernel is dominated on `(0, ∞)` by the majorant
+`C² e^{-x-y} e^{-2t}`. -/
+private theorem ae_norm_airyAi_add_mul_airyAi_add_le {s C x y : ℝ}
+    (hC : ∀ u, s ≤ u → |Real.airyAi u| ≤ C * Real.exp (-u)) (hx : s ≤ x) (hy : s ≤ y) :
+    ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖Real.airyAi (x + t) * Real.airyAi (y + t)‖ ≤
+      C ^ 2 * Real.exp (-x - y) * Real.exp (-2 * t) :=
+  ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+    rw [Real.norm_eq_abs]
+    exact abs_airyAi_add_mul_airyAi_add_le hC hx hy ht.le
 
 /-- The integral defining the Airy kernel converges absolutely. -/
 theorem integrableOn_airyAi_add_mul_airyAi_add (x y : ℝ) :
@@ -88,11 +104,9 @@ theorem integrableOn_airyAi_add_mul_airyAi_add (x y : ℝ) :
   have hcont : Continuous fun t ↦ Real.airyAi (x + t) * Real.airyAi (y + t) := by
     have := Real.differentiable_airyAi.continuous
     fun_prop
-  refine ((integrableOn_exp_mul_Ioi (a := -2) (by norm_num) 0).const_mul
-    (C ^ 2 * Real.exp (-x - y))).mono' hcont.aestronglyMeasurable ?_
-  exact ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-    abs_airyAi_add_mul_airyAi_add_le (fun u hu ↦ (hC u hu).1) (min_le_left _ _)
-      (min_le_right _ _) (le_of_lt ht)
+  exact (integrableOn_airyKernel_majorant C x y).mono' hcont.aestronglyMeasurable
+    (ae_norm_airyAi_add_mul_airyAi_add_le (fun u hu ↦ (hC u hu).1) (min_le_left _ _)
+      (min_le_right _ _))
 
 /-- `Ai(x + t)` and `Ai′(x + t)` tend to `0` as `t → ∞`. -/
 private theorem tendsto_comp_add (x : ℝ) :
@@ -136,7 +150,9 @@ private theorem mul_airyAi_sq_lt (x : ℝ) :
   rcases le_or_gt 0 x with hx | hx
   · have h := mul_self_lt_mul_self (mul_nonneg (Real.sqrt_nonneg x) (Real.airyAi_pos hx).le)
       (Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi hx)
-    rwa [mul_mul_mul_comm, Real.mul_self_sqrt hx, neg_mul_neg, ← sq, ← sq] at h
+    have hsq : √x * Real.airyAi x * (√x * Real.airyAi x) = x * Real.airyAi x ^ 2 := by
+      linear_combination Real.airyAi x ^ 2 * Real.sq_sqrt hx
+    linarith
   rcases eq_or_ne (Real.airyAi x) 0 with h | h
   · have hW := Real.wronskian_airyAi_airyBi x
     have hd : deriv Real.airyAi x ≠ 0 := by
@@ -154,7 +170,9 @@ theorem airyKernel_self (x : ℝ) :
   have hd (u : ℝ) : HasDerivAt (fun u ↦ u * Real.airyAi u ^ 2 - deriv Real.airyAi u ^ 2)
       (Real.airyAi u * Real.airyAi u) u :=
     (((hasDerivAt_id u).mul ((Real.differentiable_airyAi u).hasDerivAt.pow 2)).sub
-      ((Real.hasDerivAt_deriv_airyAi u).pow 2)).congr_deriv (by simp; ring)
+      ((Real.hasDerivAt_deriv_airyAi u).pow 2)).congr_deriv (by
+        simp only [id_eq, Pi.pow_apply, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+        ring)
   have hsq : Tendsto (fun u ↦ deriv Real.airyAi u ^ 2) atTop (𝓝 0) := by
     simpa using Real.tendsto_deriv_airyAi_atTop.pow 2
   have hmul : Tendsto (fun u ↦ u * Real.airyAi u ^ 2) atTop (𝓝 0) :=
@@ -177,12 +195,8 @@ theorem airyKernel_self_pos (x : ℝ) : 0 < airyKernel x x := by
 theorem abs_airyKernel_le {s C x y : ℝ}
     (hC : ∀ u, s ≤ u → |Real.airyAi u| ≤ C * Real.exp (-u)) (hx : s ≤ x) (hy : s ≤ y) :
     |airyKernel x y| ≤ C ^ 2 / 2 * Real.exp (-x - y) := by
-  have h := norm_integral_le_of_norm_le
-    (f := fun t ↦ Real.airyAi (x + t) * Real.airyAi (y + t))
-    ((integrableOn_exp_mul_Ioi (a := -2) (by norm_num) 0).const_mul
-      (C ^ 2 * Real.exp (-x - y)))
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-      abs_airyAi_add_mul_airyAi_add_le hC hx hy (le_of_lt ht))
+  have h := norm_integral_le_of_norm_le (integrableOn_airyKernel_majorant C x y)
+    (ae_norm_airyAi_add_mul_airyAi_add_le hC hx hy)
   rw [← airyKernel_def, Real.norm_eq_abs, integral_const_mul,
     integral_exp_mul_Ioi (by norm_num), mul_zero, Real.exp_zero] at h
   linarith
@@ -193,5 +207,33 @@ theorem exists_abs_airyKernel_le (s : ℝ) :
     ∃ C, ∀ x y, s ≤ x → s ≤ y → |airyKernel x y| ≤ C * Real.exp (-x - y) := by
   obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg s
   exact ⟨C ^ 2 / 2, fun x y hx hy ↦ abs_airyKernel_le (fun u hu ↦ (hC u hu).1) hx hy⟩
+
+/-- **Continuity of the Airy kernel**: `K_Ai` is jointly continuous on `ℝ × ℝ`. -/
+theorem continuous_airyKernel : Continuous (Function.uncurry airyKernel) := by
+  have hK : Function.uncurry airyKernel =
+      fun p : ℝ × ℝ ↦ ∫ t in Ioi (0 : ℝ), Real.airyAi (p.1 + t) * Real.airyAi (p.2 + t) :=
+    funext fun p ↦ airyKernel_def p.1 p.2
+  have hAi := Real.differentiable_airyAi.continuous
+  rw [hK, continuous_iff_continuousAt]
+  intro p₀
+  -- Near `p₀` both coordinates are at least `s`, and the integrand is dominated by the
+  -- majorant at `x = y = s`.
+  set s := min p₀.1 p₀.2 - 1
+  obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg s
+  have hnear : ∀ᶠ p : ℝ × ℝ in 𝓝 p₀, s ≤ p.1 ∧ s ≤ p.2 :=
+    ((continuous_fst.tendsto p₀).eventually
+      (eventually_ge_nhds (by linarith [min_le_left p₀.1 p₀.2]))).and
+    ((continuous_snd.tendsto p₀).eventually
+      (eventually_ge_nhds (by linarith [min_le_right p₀.1 p₀.2])))
+  refine MeasureTheory.continuousAt_of_dominated
+    (.of_forall fun p ↦ (by fun_prop : Continuous fun t ↦
+      Real.airyAi (p.1 + t) * Real.airyAi (p.2 + t)).aestronglyMeasurable)
+    (hnear.mono fun p hp ↦ ?_) (integrableOn_airyKernel_majorant C s s)
+    (.of_forall fun t ↦ by fun_prop)
+  filter_upwards [ae_norm_airyAi_add_mul_airyAi_add_le (fun u hu ↦ (hC u hu).1) hp.1 hp.2]
+    with t ht
+  refine ht.trans ?_
+  gcongr
+  exacts [hp.1, hp.2]
 
 end TauCeti

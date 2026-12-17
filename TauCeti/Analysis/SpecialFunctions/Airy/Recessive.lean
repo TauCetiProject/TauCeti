@@ -304,28 +304,42 @@ theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
     fun_prop
   obtain ⟨C₁, hC₁⟩ := (isCompact_Icc (a := s) (b := 1)).exists_bound_of_continuousOn
     hcont.continuousOn
+  -- `e^y Ai(y) ≤ Ai(0) e^{1/3}` on `[0, ∞)`, from `Ai(y) ≤ Ai(0) e^{-ζ}` and `y ≤ ζ + 1/3`
   have hle {y : ℝ} (hy : 0 ≤ y) :
-      Real.airyAi y ≤ Real.airyAi 0 * Real.exp (1 / 3) * Real.exp (-y) := by
-    refine (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hy).trans ?_
-    rw [mul_assoc, ← Real.exp_add]
+      Real.exp y * Real.airyAi y ≤ Real.airyAi 0 * Real.exp (1 / 3) := by
     have := (realAiryAi_zero_pos).le
-    gcongr
-    linarith [Real.le_airyZeta_add_third y]
+    calc Real.exp y * Real.airyAi y
+        ≤ Real.exp y * (Real.airyAi 0 * Real.exp (-Real.airyZeta y)) :=
+          mul_le_mul_of_nonneg_left (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hy)
+            (Real.exp_pos y).le
+      _ = Real.airyAi 0 * Real.exp (y + -Real.airyZeta y) := by rw [Real.exp_add]; ring
+      _ ≤ Real.airyAi 0 * Real.exp (1 / 3) := by
+          gcongr
+          linarith [Real.le_airyZeta_add_third y]
   refine ⟨max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)), fun x hx ↦ ?_⟩
   have key : Real.exp x * (|Real.airyAi x| + |deriv Real.airyAi x|) ≤
       max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)) := by
     rcases le_total x 1 with hx1 | hx1
-    · exact (le_abs_self _).trans ((hC₁ x ⟨hx, hx1⟩).trans (le_max_left _ _))
+    · have h := hC₁ x ⟨hx, hx1⟩
+      rw [Real.norm_eq_abs] at h
+      exact (le_abs_self _).trans (h.trans (le_max_left _ _))
     · refine le_trans ?_ (le_max_right _ _)
       have h0 : 0 ≤ x := by linarith
       rw [abs_of_pos (Real.airyAi_pos h0), abs_of_neg (Real.deriv_airyAi_neg h0)]
-      have h2 := (Real.neg_deriv_airyAi_le_airyAi_sub_one hx1).trans (hle (sub_nonneg.mpr hx1))
-      rw [neg_sub, sub_eq_add_neg, Real.exp_add, ← mul_assoc] at h2
-      rw [← le_div_iff₀' (Real.exp_pos x), div_eq_mul_inv, ← Real.exp_neg]
+      -- `-Ai′(x) ≤ Ai(x - 1)` and `e^x Ai(x - 1) = e · e^{x-1} Ai(x - 1)`
+      have h1 := mul_le_mul_of_nonneg_left (Real.neg_deriv_airyAi_le_airyAi_sub_one hx1)
+        (Real.exp_pos x).le
+      have h2 := mul_le_mul_of_nonneg_left (hle (sub_nonneg.mpr hx1)) (Real.exp_pos 1).le
+      have h3 : Real.exp x * Real.airyAi (x - 1) =
+          Real.exp 1 * (Real.exp (x - 1) * Real.airyAi (x - 1)) := by
+        rw [← mul_assoc, ← Real.exp_add, add_sub_cancel]
       linarith [hle h0]
-  rw [← le_div_iff₀' (Real.exp_pos x), div_eq_mul_inv, ← Real.exp_neg] at key
-  exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans key,
-    (le_add_of_nonneg_left (abs_nonneg _)).trans key⟩
+  have hS : |Real.airyAi x| + |deriv Real.airyAi x| ≤
+      max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)) * Real.exp (-x) := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀' (Real.exp_pos x)]
+    exact key
+  exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans hS,
+    (le_add_of_nonneg_left (abs_nonneg _)).trans hS⟩
 
 /-! ### The recessive solution -/
 
