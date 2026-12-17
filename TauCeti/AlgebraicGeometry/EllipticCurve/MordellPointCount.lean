@@ -22,9 +22,12 @@ elliptic curve with `j = 0`.
 
 ## Main results
 
-* `WeierstrassCurve.card_equation_shortCurve_zero_of_card_mod_three_eq_two`: the count is `q`.
-* `WeierstrassCurve.pointCount_shortCurve_zero_of_card_mod_three_eq_two`: the count is `q + 1`.
-* `WeierstrassCurve.frobeniusTrace_shortCurve_zero_of_card_mod_three_eq_two`: the trace is zero.
+* `WeierstrassCurve.card_equation_shortCurve_zero_eq_card_of_card_mod_three_eq_two`: the affine
+  count is `q`.
+* `WeierstrassCurve.pointCount_shortCurve_zero_eq_card_add_one_of_card_mod_three_eq_two`: the
+  projective count is `q + 1`.
+* `WeierstrassCurve.frobeniusTrace_shortCurve_zero_eq_zero_of_card_mod_three_eq_two`: the trace
+  is zero.
 * `WeierstrassCurve.isSupersingular_shortCurve_zero_of_card_mod_three_eq_two`: supersingularity.
 
 ## References
@@ -39,7 +42,7 @@ namespace WeierstrassCurve
 variable {F : Type*} [Field F]
 
 /-- Over a field of cardinality two modulo three, `y² = x³ + D` has `Nat.card F` affine points. -/
-theorem card_equation_shortCurve_zero_of_card_mod_three_eq_two (D : F)
+theorem card_equation_shortCurve_zero_eq_card_of_card_mod_three_eq_two (D : F)
     (hq : Nat.card F % 3 = 2) :
     Nat.card {pt : F × F // (shortCurve 0 D).toAffine.Equation pt.fst pt.snd} =
       Nat.card F := by
@@ -64,15 +67,16 @@ theorem card_equation_shortCurve_zero_of_card_mod_three_eq_two (D : F)
     rw [hx', sub_add_cancel]
 
 /-- Over a field of cardinality `q ≡ 2 (mod 3)`, `y² = x³ + D` has `q + 1` projective points. -/
-theorem pointCount_shortCurve_zero_of_card_mod_three_eq_two (D : F) (hq : Nat.card F % 3 = 2) :
+theorem pointCount_shortCurve_zero_eq_card_add_one_of_card_mod_three_eq_two (D : F)
+    (hq : Nat.card F % 3 = 2) :
     (shortCurve 0 D).pointCount = Nat.card F + 1 := by
-  rw [pointCount_def, card_equation_shortCurve_zero_of_card_mod_three_eq_two D hq]
+  rw [pointCount_def, card_equation_shortCurve_zero_eq_card_of_card_mod_three_eq_two D hq]
 
 /-- Over a field of size `q ≡ 2 (mod 3)`, `y² = x³ + D` has Frobenius trace zero. -/
-theorem frobeniusTrace_shortCurve_zero_of_card_mod_three_eq_two [Finite F] (D : F)
+theorem frobeniusTrace_shortCurve_zero_eq_zero_of_card_mod_three_eq_two [Finite F] (D : F)
     (hq : Nat.card F % 3 = 2) :
     (shortCurve 0 D).frobeniusTrace = 0 := by
-  rw [frobeniusTrace_def, pointCount_shortCurve_zero_of_card_mod_three_eq_two D hq,
+  rw [frobeniusTrace_def, pointCount_shortCurve_zero_eq_card_add_one_of_card_mod_three_eq_two D hq,
     Nat.cast_add_one, sub_self]
 
 /-- If the field cardinality is two modulo three and `D` and `2` are nonzero, then `y² = x³ + D`
@@ -86,7 +90,7 @@ theorem isSupersingular_shortCurve_zero_of_card_mod_three_eq_two (D : F) (hD : D
   let : NeZero (3 : F) := ⟨TauCeti.FiniteField.three_ne_zero_of_card_mod_three_eq_two hq⟩
   let : (shortCurve (0 : F) D).IsElliptic := isElliptic_shortCurve_zero hD
   apply (isSupersingular_iff_dvd_frobeniusTrace p (shortCurve 0 D)).mpr
-  rw [frobeniusTrace_shortCurve_zero_of_card_mod_three_eq_two D hq]
+  rw [frobeniusTrace_shortCurve_zero_eq_zero_of_card_mod_three_eq_two D hq]
   exact dvd_zero _
 
 end WeierstrassCurve
