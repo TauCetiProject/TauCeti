@@ -228,7 +228,8 @@ theorem rank_vecMulVec_eq_one_of_isUnit {R m n : Type*} [CommRing R] [StrongRank
     [Finite n] {w : m → R} {v : n → R} {i : m} {j : n} (h : IsUnit (vecMulVec w v i j)) :
     (vecMulVec w v).rank = 1 := by
   refine le_antisymm (rank_vecMulVec_le w v) ?_
-  have hsub := rank_submatrix_le (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
+  have hsub :=
+    rank_submatrix_le_of_finite_width (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
   rwa [rank_of_isUnit _ ((isUnit_iff_isUnit_det _).2 (by simpa [det_unique] using h)),
     Fintype.card_unit] at hsub
 
@@ -346,7 +347,7 @@ theorem le_rank_iff_exists_det_submatrix_ne_zero {K : Type*} [Field K] [Finite m
     obtain ⟨c, hc⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 hr
     exact ⟨r, c, by rwa [submatrix_submatrix] at hc⟩
   · classical
-    simpa [rank_of_det_ne_zero h] using rank_submatrix_le A r c
+    simpa [rank_of_det_ne_zero h] using rank_submatrix_le_of_finite_width A r c
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- Over a field, a matrix has rank at most `p` exactly when all of its `(p + 1) × (p + 1)` minors
