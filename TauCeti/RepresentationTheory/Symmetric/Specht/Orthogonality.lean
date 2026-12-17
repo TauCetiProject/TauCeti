@@ -367,15 +367,21 @@ otherwise. The rank `f^μ` of `S^μ` over `R` equals the ordinary degree `χ^μ(
 theorem sum_finrank_spechtModule_mul_spechtChar (σ : Equiv.Perm (Fin n)) :
     ∑ μ : n.Partition, (finrank R (spechtModule (R := R) μ) : ℤ) * spechtChar μ σ =
       if σ = 1 then (n ! : ℤ) else 0 := by
-  simpa only [spechtChar_one, finrank_spechtModule, isConj_one_right, zPart_partition_one,
-    Fintype.card_fin] using sum_spechtChar_mul_spechtChar 1 σ
+  have hcol := sum_spechtChar_mul_spechtChar 1 σ
+  simp only [isConj_one_right, zPart_partition_one, Fintype.card_fin] at hcol
+  rw [← hcol]
+  exact Finset.sum_congr rfl fun μ _ ↦ by
+    rw [spechtChar_one, finrank_spechtModule, finrank_spechtModule]
 
 /-- **The squares of the Specht ranks over a nontrivial commutative ring sum to `n !`.**
 This is `TauCeti.sum_finrank_spechtModule_mul_spechtChar` at the identity. -/
 theorem sum_finrank_spechtModule_sq (n : ℕ) :
     ∑ μ : n.Partition, finrank R (spechtModule (R := R) μ) ^ 2 = n ! := by
   have h := sum_finrank_spechtModule_mul_spechtChar (R := R) (n := n) 1
-  simp only [spechtChar_one, finrank_spechtModule, ← sq, ite_true] at h ⊢
-  exact_mod_cast h
+  rw [if_pos rfl] at h
+  apply Nat.cast_injective (R := ℤ)
+  rw [Nat.cast_sum, ← h]
+  exact Finset.sum_congr rfl fun μ _ ↦ by
+    rw [Nat.cast_pow, sq, spechtChar_one, finrank_spechtModule, finrank_spechtModule]
 
 end TauCeti
