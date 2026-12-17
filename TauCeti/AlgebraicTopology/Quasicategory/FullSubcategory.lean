@@ -150,6 +150,15 @@ lemma fullEnhancedSubcategory.map_ι {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
       (X.fullEnhancedSubcategory P).ι ≫ f :=
   Subcomplex.lift_ι _ _
 
+variable {P} in
+/-- The restriction of `f` to full enhanced subcategories sends a simplex to its image under `f`. -/
+@[simp]
+lemma fullEnhancedSubcategory.map_app_coe {Y : SSet.{u}} {Q : Y _⦋0⦌ → Prop}
+    (f : X ⟶ Y) (h : ∀ x, P x → Q (f.app _ x)) {n : SimplexCategoryᵒᵖ}
+    (x : (X.fullEnhancedSubcategory P : SSet).obj n) :
+    dsimp% ((fullEnhancedSubcategory.map f h).app _ x).val = f.app _ x.val :=
+  Subcomplex.lift_app_coe _ _ x
+
 /-- Taking the preimage of a full enhanced subcategory pulls back its vertex predicate. -/
 @[simp]
 lemma preimage_fullEnhancedSubcategory {Y : SSet.{u}} (f : Y ⟶ X) :

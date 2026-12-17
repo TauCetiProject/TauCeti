@@ -10,7 +10,10 @@ public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
-# Localizations and products with a simplicial set
+# Products of localizations of simplicial sets
+
+This file shows that localizations of simplicial sets are stable under products: first with a
+fixed simplicial set (`K ◁ f` and `f ▷ K`), then for a product `f ⊗ₘ g` of two localizations.
 
 Let `f : C ⟶ D` be a localization of a simplicial set `C` at a set `W` of edges, and let `K` be a
 simplicial set. Then `K ◁ f : K ⊗ C ⟶ K ⊗ D` is a localization of `K ⊗ C` at the edges

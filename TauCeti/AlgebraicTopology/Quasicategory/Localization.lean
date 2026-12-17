@@ -219,6 +219,15 @@ lemma unionIso_hom_ι (W' : Set (C _⦋1⦌)) (E : SSet.{u}) :
       Subcomplex.ι _ ≫ (functorsInverting W E).ι := by
   simp [unionIso]
 
+variable (W) in
+/-- The inverse of the isomorphism `SSet.functorsInverting.unionIso` is the identity on the
+underlying maps. -/
+@[reassoc (attr := simp)]
+lemma unionIso_inv_ι_ι (W' : Set (C _⦋1⦌)) (E : SSet.{u}) :
+    dsimp% ((unionIso W W' E).inv ≫ Subcomplex.ι _ ≫ (functorsInverting W E).ι) =
+      (functorsInverting (W ∪ W') E).ι := by
+  simp [unionIso]
+
 private noncomputable def precompFamilyOfSubcomplex (A : ((ihom C).obj D).Subcomplex) (E : SSet.{u})
     (hA : ∀ v : (A : SSet) _⦋0⦌, ∀ g : D ⟶ E, ∀ w ∈ W,
       ((Edge.mk' w).map (ihomObj₀Equiv C D v.val ≫ g)).IsEquivalence) :
