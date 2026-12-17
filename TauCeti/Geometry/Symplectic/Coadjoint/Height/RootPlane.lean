@@ -155,7 +155,7 @@ theorem isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_ap
 separating invariant form `B`, let `X ∈ t` be regular, `α_i(X) ≠ 0` for every root. If
 `μ x = B q`, then `x` is a critical point of the height `f_X` exactly when `q ∈ t`: the critical
 set of `f_X` is the part of the orbit lying over `t`. -/
-theorem mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem [Finite ι]
+theorem mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem
     (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
     (hsep : B.SeparatingLeft) (hX : ∀ i, α i X ≠ 0) {q : GroupLieAlgebra I G}
     (hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q) :
@@ -165,13 +165,13 @@ theorem mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_mem [Finit
       q ∈ t := by
   rw [Module.Dual.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff_lie_eq_zero hB
     hsep hq]
-  exact ⟨hD.mem_of_lie_eq_zero hB hsep hX, hD.lie_eq_zero X.property⟩
+  exact ⟨hD.mem_of_lie_eq_zero (fun i _ ↦ hX i), hD.lie_eq_zero X.property⟩
 
 /-- **The critical set of a regular height.** In a root-plane decomposition of `𝔤` for a
 separating invariant form `B`, let `X ∈ t` be regular, `α_i(X) ≠ 0` for every root. Then the
 critical points of the height `f_X` on the coadjoint orbit of `ν` are the points `x` with
 `μ x ∈ B t`. In particular the critical set is the same for every regular `X`. -/
-theorem criticalPoints_eq_preimage_orbitMap_coadjointRepresentation [Finite ι]
+theorem criticalPoints_eq_preimage_orbitMap_coadjointRepresentation
     (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
     (hsep : B.SeparatingLeft) (hX : ∀ i, α i X ≠ 0) :
     criticalPoints

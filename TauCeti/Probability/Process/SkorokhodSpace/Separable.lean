@@ -5,20 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.J1EDist
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
+public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Separability of the Skorokhod space
 
-For a separable pseudometric space `E`, the càdlàg paths `ℝ≥0 → E` contain a countable family
-that is dense for the Ethier–Kurtz J1 distance `TauCeti.Cadlag.j1EDist`. The proof builds this
-family from the step paths with finitely many jumps, at times of a countable dense subset of
-`ℝ≥0`, with values in a countable dense subset of `E`; the theorem itself only asserts that a
-countable dense family exists. Completeness of `E` is not needed. This is the separability half
-of the statement that the Skorokhod space of a complete separable metric space is Polish.
+For a separable extended pseudometric space `E`, the càdlàg paths `ℝ≥0 → E` contain a countable
+family that is dense for the Ethier–Kurtz J1 distance `TauCeti.Cadlag.j1EDist`. The proof builds
+this family from the step paths with finitely many jumps, at times of a countable dense subset of
+`ℝ≥0`, with values in a countable dense subset of `E`; an extended distance is first truncated at
+`1` (`TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace`), which induces the same topology and
+leaves `j1EDist` unchanged by `TauCeti.Cadlag.j1EDist_truncatedPseudoMetricSpace`. The countable
+dense family gives a `SeparableSpace` instance; together with pseudometrizability, it also gives
+second countability by typeclass inference. Completeness of `E` is not needed. This is the
+separability half of the statement that the Skorokhod space of a complete separable extended
+metric space is Polish.
 
 A path `x` is approximated as follows. Billingsley's partition lemma cuts `[0, T + 1]` into
 finitely many cells on which `x` varies little; a time change of small log-slope moves the cut
@@ -32,6 +36,8 @@ and its image, and these stopping times have small total length.
 * `TauCeti.Cadlag.exists_countable_forall_exists_j1EDist_lt`: a countable family of càdlàg paths
   is dense for `j1EDist`. The proof takes the family to consist of step paths
   `TauCeti.Cadlag.finStepPath` of `TauCeti.Probability.Process.SkorokhodSpace.StepPath`.
+* `TauCeti.Cadlag.separableSpace`: the half-line J1 space is separable for every separable
+  extended pseudometric state space, whether complete or not.
 
 ## References
 
@@ -181,10 +187,10 @@ private theorem exists_finStepPath_j1EDist_le {S : Set ℝ≥0} (hS : Dense S) {
             ← ENNReal.ofReal_add (by positivity) (by positivity)]
           ring_nf
 
-/-- **Separability of the Skorokhod space.** For a separable pseudometric space `E`, some countable
-family of càdlàg paths `ℝ≥0 → E` is dense for the Ethier–Kurtz J1 distance: every path is within
-any `ε > 0` of a member of the family. -/
-theorem exists_countable_forall_exists_j1EDist_lt [SeparableSpace E] :
+/-- The pseudometric case of `exists_countable_forall_exists_j1EDist_lt`: some countable family of
+càdlàg paths is dense for `j1EDist`. -/
+private theorem exists_countable_forall_exists_j1EDist_lt_of_pseudoMetricSpace
+    [SeparableSpace E] :
     ∃ D : Set (Cadlag E), D.Countable ∧ ∀ x : Cadlag E, ∀ ε > 0, ∃ y ∈ D, j1EDist x y < ε := by
   obtain ⟨S, hSc, hS⟩ := exists_countable_dense ℝ≥0
   obtain ⟨A, hAc, hA⟩ := exists_countable_dense E
@@ -199,6 +205,24 @@ theorem exists_countable_forall_exists_j1EDist_lt [SeparableSpace E] :
   exact ⟨_, mem_iUnion.2 ⟨v, (fun j ↦ ⟨r j, hr j⟩, fun k ↦ ⟨a k, ha k⟩), rfl⟩, hx.trans_lt hηε⟩
 
 end Approximation
+
+/-- **Separability of the Skorokhod space.** For a separable extended pseudometric space `E`, some
+countable family of càdlàg paths `ℝ≥0 → E` is dense for the Ethier–Kurtz J1 distance: every path
+is within any `ε > 0` of a member of the family. -/
+theorem exists_countable_forall_exists_j1EDist_lt [PseudoEMetricSpace E] [SeparableSpace E] :
+    ∃ D : Set (Cadlag E), D.Countable ∧ ∀ x : Cadlag E, ∀ ε > 0, ∃ y ∈ D, j1EDist x y < ε := by
+  -- The truncated pseudometric induces the topology of `E` (`PseudoMetricSpace.ofDistTopology`),
+  -- so its càdlàg paths are the same type `Cadlag E`.
+  let _ : PseudoMetricSpace E := PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  obtain ⟨D, hDc, hD⟩ := exists_countable_forall_exists_j1EDist_lt_of_pseudoMetricSpace (E := E)
+  refine ⟨D, hDc, fun x ε hε ↦ ?_⟩
+  obtain ⟨y, hyD, hxy⟩ := hD x ε hε
+  exact ⟨y, hyD, by rwa [j1EDist_truncatedPseudoMetricSpace] at hxy⟩
+
+/-- The half-line J1 space is separable for a separable extended pseudometric state space. -/
+instance separableSpace [PseudoEMetricSpace E] [SeparableSpace E] : SeparableSpace (Cadlag E) := by
+  obtain ⟨D, hDc, hD⟩ := exists_countable_forall_exists_j1EDist_lt (E := E)
+  exact ⟨⟨D, hDc, fun x ↦ (mem_closure_iff_nhds_basis (nhds_basis_j1EDist x)).2 (hD x)⟩⟩
 
 end Cadlag
 

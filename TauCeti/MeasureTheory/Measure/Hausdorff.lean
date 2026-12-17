@@ -488,9 +488,8 @@ theorem AntilipschitzWith.volume_inter_preimage_le {D : Set (ι → ℝ)}
     {θ : (ι → ℝ) → ι → ℝ} {L : ℝ≥0}
     (h : AntilipschitzWith L (D.domRestrict θ)) (A : Set (ι → ℝ)) :
     volume (D ∩ θ ⁻¹' A) ≤ (L : ℝ≥0∞) ^ Fintype.card ι * volume A := by
-  have hi : AntilipschitzWith L ((D ∩ θ ⁻¹' A).domRestrict θ) := by
-    intro u v
-    exact h ⟨u, u.property.1⟩ ⟨v, v.property.1⟩
+  have hi : AntilipschitzWith L ((D ∩ θ ⁻¹' A).domRestrict θ) :=
+    h.domRestrict_mono inter_subset_left
   have he := hi.le_hausdorffMeasure_image_of_domRestrict (Nat.cast_nonneg (Fintype.card ι))
   rw [hausdorffMeasure_pi_real, ENNReal.rpow_natCast] at he
   exact he.trans (mul_le_mul_right (measure_mono (image_subset_iff.mpr inter_subset_right)) _)
