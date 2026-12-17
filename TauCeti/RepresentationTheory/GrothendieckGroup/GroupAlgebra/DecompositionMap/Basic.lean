@@ -238,12 +238,15 @@ private theorem fdRepReductionK0_shortExact_of_latticeMaps
   -- Since `L₃` is free over `O`, the reduced sequence of lattices is exact.
   let φk := Representation.IntertwiningMap.equivLinearMapAsModule _ _ (φ.baseChange k)
   let ψk := Representation.IntertwiningMap.equivLinearMapAsModule _ _ (ψ.baseChange k)
-  have hφk_inj : Function.Injective φk :=
-    Representation.IntertwiningMap.baseChange_injective_of_exact hφ_inj hφψ_ex hψ_surj k
-  have hψk_surj : Function.Surjective ψk :=
-    Representation.IntertwiningMap.baseChange_surjective hψ_surj k
-  have hφψk_ex : Function.Exact φk ψk :=
-    Representation.IntertwiningMap.baseChange_exact_of_exact hφψ_ex hψ_surj k
+  have hφk_inj : Function.Injective φk := by
+    simp only [φk, Representation.IntertwiningMap.coe_equivLinearMapAsModule]
+    exact Representation.IntertwiningMap.baseChange_injective_of_exact hφ_inj hφψ_ex hψ_surj k
+  have hψk_surj : Function.Surjective ψk := by
+    simp only [ψk, Representation.IntertwiningMap.coe_equivLinearMapAsModule]
+    exact Representation.IntertwiningMap.baseChange_surjective hψ_surj k
+  have hφψk_ex : Function.Exact φk ψk := by
+    simp only [φk, ψk, Representation.IntertwiningMap.coe_equivLinearMapAsModule]
+    exact Representation.IntertwiningMap.baseChange_exact_of_exact hφψ_ex hψ_surj k
   let _ : Module.Finite k[G] (Representation.baseChange k L₁.toRepresentation).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
   let _ : Module.Finite k[G] (Representation.baseChange k L₂.toRepresentation).asModule :=
