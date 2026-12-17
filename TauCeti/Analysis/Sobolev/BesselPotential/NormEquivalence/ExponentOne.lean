@@ -66,8 +66,9 @@ Since the symbol of `T` is smooth, only its behaviour at high frequencies, where
 that of `i H` asymptotically, enters the argument, and no explicit function is exhibited.
 
 For the converse, let `u ∈ W^{1,1}(ℝ)` have weak derivative `g ∈ L¹ ∩ L²`. On the line
-`J u = J^{-1} (u - (2π)⁻² ∂ g) = J^{-1} u - (i / 2π) T g`, and `J^{-1} u ∈ L¹`, so `u ∈ H^{1,1}`
-forces `T g ∈ L¹`.
+`J u = J^{-1} (u - (2π)⁻² ∂ g) = J^{-1} u - (i / 2π) T g`
+(`TauCeti.besselPotential_one_eq_of_lineDerivOp_eq`), and `J^{-1} u ∈ L¹`, so `u ∈ H^{1,1}` forces
+`T g ∈ L¹`.
 
 * If every real function of `W^{1,1}(ℝ)` were in `H^{1,1}(ℝ)`, the inclusion would be bounded by
   the closed graph theorem (`BesselPotentialSpace.continuous_of_continuous_toDistr`), and so
@@ -101,10 +102,6 @@ open scoped ENNReal NNReal Real LineDeriv Laplacian SchwartzMap BesselPotentialS
 namespace TauCeti
 
 /-! ### `W^{1,1}` regularity of `H^{1,1}` would make `T` bounded on `L¹` -/
-
-private theorem volume_restrict_top :
-    (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
-  simp
 
 /-- The hypothesis that every real function of `H^{1,1}(ℝ)` is the value of an element of
 `W^{1,1}(ℝ)`, under which this file derives a contradiction. -/
@@ -141,10 +138,11 @@ private theorem exists_fourierMultiplierCLM_ofReal_eq (h : HOneOneSubsetWOneOne)
   -- A weak derivative `d ∈ L¹` of `u` is its distributional derivative.
   obtain ⟨w, hw⟩ := h u ⟨G, by rw [hu]; simp⟩
   obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value 0 w (1 : ℝ)
-  set d' : Lp ℝ 1 (volume : Measure ℝ) := castLpₗᵢ (𝕜 := ℝ) volume_restrict_top (Wkp.value 0 d)
+  set d' : Lp ℝ 1 (volume : Measure ℝ) :=
+    castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume) (Wkp.value 0 d)
   have hd' : HasWeakLineDerivOn volume ⊤ u d' 1 :=
     (hd.congr_ae (ae_restrict_of_ae hw)).congr_ae_deriv
-      (.of_forall fun x ↦ (coeFn_castLpₗᵢ volume_restrict_top _ x).symm)
+      (.of_forall fun x ↦ (coeFn_castLpₗᵢ (Measure.restrict_coe_opens_top volume) _ x).symm)
   have hD := (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq u d' 1).1 hd'
   rw [hu, lineDerivOp_besselPotential, besselPotential_neg_one_lineDerivOp_eq] at hD
   -- So `T G = (2πi)⁻¹ d'`.
@@ -245,15 +243,15 @@ private abbrev WOneOneSubsetHOneOne : Prop :=
 /-- The value of `w ∈ W^{1,1}(ℝ)` as an element of `L¹(ℝ)`. -/
 private abbrev valueLp (w : W1p volume (⊤ : TopologicalSpace.Opens ℝ) 1) :
     Lp ℝ 1 (volume : Measure ℝ) :=
-  castLpₗᵢ (𝕜 := ℝ) volume_restrict_top (W1p.value w)
+  castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume) (W1p.value w)
 
 /-- The complexified value of `w ∈ W^{1,1}(ℝ)` as a tempered distribution, a continuous real-linear
 function of `w`. -/
 private def valueDistrCLM : W1p volume (⊤ : TopologicalSpace.Opens ℝ) 1 →L[ℝ] 𝓢'(ℝ, ℂ) :=
   ((Lp.toTemperedDistributionCLM ℂ volume 1).restrictScalars ℝ).comp
     ((Complex.ofRealCLM.compLpL 1 volume).comp
-      ((castLpₗᵢ (𝕜 := ℝ) volume_restrict_top).toContinuousLinearEquiv.toContinuousLinearMap.comp
-        W1p.value))
+      ((castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume)).toContinuousLinearEquiv
+        |>.toContinuousLinearMap.comp W1p.value))
 
 private theorem valueDistrCLM_apply (w : W1p volume (⊤ : TopologicalSpace.Opens ℝ) 1) :
     valueDistrCLM w = Lp.toTemperedDistribution (Complex.ofRealCLM.compLp (valueLp w)) :=
@@ -304,21 +302,10 @@ private theorem toTemperedDistribution_fourierMultiplierCLM_eq
   set T := Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) G
   have hD : ∂_{(1 : ℝ)} U = (G : 𝓢'(ℝ, ℂ)) :=
     (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq (valueLp w) g 1).1 hg
-  -- On the line `Δ = ∂²`, so `J U = J^{-1} (U - (2π)⁻² ∂ G) = b - (2π)⁻² (2πi) T`.
-  have hΔ : Δ U = ∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ)) := by
-    simp [laplacian_eq_sum (OrthonormalBasis.singleton (Fin 1) ℝ), hD]
-  have hJ : besselPotential ℝ ℂ 1 U = besselPotential ℝ ℂ (-1) (besselPotential ℝ ℂ 2 U) := by
-    rw [besselPotential_besselPotential_apply]
-    norm_num
-  have hT : besselPotential ℝ ℂ (-1) (∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ))) =
-      (2 * π * Complex.I) • (T : 𝓢'(ℝ, ℂ)) := by
-    rw [besselPotential_neg_one_lineDerivOp_eq,
-      Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (g := besselDerivSymbol)
-        (hg := by fun_prop) (hg' := memLp_top_besselDerivSymbol) (f := G)]
+  -- `J U = J^{-1} U - (2π)⁻² (2πi) T = b - (2π)⁻² (2πi) T`.
   have hf' : (f : 𝓢'(ℝ, ℂ)) = (b : 𝓢'(ℝ, ℂ)) -
       ((2 * π) ^ 2)⁻¹ • (2 * π * Complex.I) • (T : 𝓢'(ℝ, ℂ)) := by
-    rw [← hf, hJ, besselPotential_two_eq_sub_laplacian, map_sub, hb, hΔ,
-      ContinuousLinearMap.map_smul_of_tower, hT]
+    rw [← hf, besselPotential_one_eq_of_lineDerivOp_eq hD, hb]
   -- Solve for `T`, using `-(2πi) (2π)⁻² (2πi) = 1`.
   have hc : -(2 * π * Complex.I) * ((((2 * π) ^ 2)⁻¹ : ℝ) : ℂ) * (2 * π * Complex.I) = 1 := by
     push_cast
@@ -459,26 +446,26 @@ private theorem exists_w1p_hasWeakLineDerivOn_rampTrapezoid {ε : ℝ} (hε : 0 
     (eLpNorm_congr_ae hgrad).trans_le (eLpNorm_one_rampTrapezoidDeriv_le hε)
   obtain ⟨w, hw, hwg⟩ := W1p.exists_value_gradient_ae_eq_of_locallyLipschitzOn (mu := volume)
     (Omega := ⊤) (p := 1) hLip
-    (by rw [volume_restrict_top, memLp_iff_eLpNorm_of_ne_zero one_ne_zero]
+    (by rw [Measure.restrict_coe_opens_top volume, memLp_iff_eLpNorm_of_ne_zero one_ne_zero]
         exact hu₁.trans_lt (by norm_num))
-    (by rw [volume_restrict_top, memLp_iff_eLpNorm_of_ne_zero one_ne_zero]
+    (by rw [Measure.restrict_coe_opens_top volume, memLp_iff_eLpNorm_of_ne_zero one_ne_zero]
         exact hg₁.trans_lt (by norm_num))
   refine ⟨w, ?_, ?_⟩
   · refine ((hLip.hasWeakLineDerivOn (u' := rampTrapezoidDeriv ε)
       ((ae_hasDerivAt_rampTrapezoid hε).mono fun x hx _ ↦ ?_)).congr_ae ?_).congr_ae_deriv ?_
     · simpa using hx.hasFDerivAt.hasLineDerivAt 1
     · exact hw.symm.trans (.of_forall fun x ↦ (coeFn_castLpₗᵢ _ _ x).symm)
-    · rw [volume_restrict_top]
+    · rw [Measure.restrict_coe_opens_top volume]
       exact (rampTrapezoidDeriv₂_ae_eq ε).symm
   · -- `‖w‖ ≤ ‖u‖₁ + ‖u'‖₁ ≤ 3 + 2`.
     have h := W1p.enorm_le_enorm_value_add_enorm_gradient w
     rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_congr_ae hw, eLpNorm_congr_ae hwg] at h
     have hu₁' : eLpNorm (rampTrapezoid ε) 1 (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) :
         Set ℝ)) ≤ 3 := by
-      rwa [volume_restrict_top]
+      rwa [Measure.restrict_coe_opens_top volume]
     have hg₁' : eLpNorm (gradient (rampTrapezoid ε)) 1 (volume.restrict
         ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)) ≤ 2 := by
-      rwa [volume_restrict_top]
+      rwa [Measure.restrict_coe_opens_top volume]
     have h5 : ‖w‖ₑ ≤ ENNReal.ofReal 5 :=
       h.trans ((add_le_add hu₁' hg₁').trans_eq (by norm_num))
     rwa [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (by norm_num)] at h5

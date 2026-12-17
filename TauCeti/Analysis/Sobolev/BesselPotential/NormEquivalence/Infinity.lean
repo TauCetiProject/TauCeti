@@ -179,12 +179,11 @@ theorem exists_memSobolev_one_top_and_not_exists_wkp_value_eq :
   refine ⟨u, ⟨indicatorIccTop, by rw [hu]; simp⟩, fun ⟨w, hw⟩ ↦ ?_⟩
   -- A weak derivative `d ∈ L^∞` of `u` is its distributional derivative.
   obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value 0 w (1 : ℝ)
-  have hvol : (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
-    simp
-  set d' : Lp ℝ ∞ (volume : Measure ℝ) := castLpₗᵢ (𝕜 := ℝ) hvol (Wkp.value 0 d)
+  set d' : Lp ℝ ∞ (volume : Measure ℝ) :=
+    castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume) (Wkp.value 0 d)
   have hd' : HasWeakLineDerivOn volume ⊤ u d' 1 :=
     (hd.congr_ae (ae_restrict_of_ae hw)).congr_ae_deriv
-      (.of_forall fun x ↦ (coeFn_castLpₗᵢ hvol _ x).symm)
+      (.of_forall fun x ↦ (coeFn_castLpₗᵢ (Measure.restrict_coe_opens_top volume) _ x).symm)
   have hD := (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq u d' 1).1 hd'
   rw [hu, lineDerivOp_besselPotential_indicatorIccTop] at hD
   -- So `2πi T 1_{[0, 1]} = D` is essentially bounded, and so is `T 1_{[0, 1]}`.
@@ -221,28 +220,17 @@ private theorem exists_besselPotential_one_eq_add_rieszTransform
   have hS : MemLp S ∞ volume := memLp_top_fourierMultiplierCLM_besselDerivSymbolSubSign G
   have hSt : (S : 𝓢'(ℝ, ℂ)) = (hS.toLp S : 𝓢'(ℝ, ℂ)) :=
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hS.coeFn_toLp.symm
-  have hTS := fourierMultiplierCLM_besselDerivSymbol_eq G
-  -- On the line `Δ = ∂²`, so `J U = J^{-1} (U - (2π)⁻² ∂ G)`.
-  have hΔ : Δ U = ∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ)) := by
-    simp [laplacian_eq_sum (OrthonormalBasis.singleton (Fin 1) ℝ), hD]
-  have hJ : besselPotential ℝ ℂ 1 U = besselPotential ℝ ℂ (-1) (besselPotential ℝ ℂ 2 U) := by
-    rw [besselPotential_besselPotential_apply]
-    norm_num
-  -- `J^{-1} ∂ G = 2πi T G` with `T G = i H G + S`.
-  have hT : besselPotential ℝ ℂ (-1) (∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ))) =
-      (2 * π * Complex.I) • (((Complex.I • rieszTransform ℂ (1 : ℝ) G :
-        Lp ℂ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) + (hS.toLp S : 𝓢'(ℝ, ℂ))) := by
-    rw [besselPotential_neg_one_lineDerivOp_eq,
-      Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (g := besselDerivSymbol)
-        (hg := by fun_prop) (hg' := memLp_top_besselDerivSymbol) (f := G), hTS,
-      Lp.toTemperedDistribution_add, hSt]
+  -- `T G = i H G + S`.
+  have hT : (Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) G : 𝓢'(ℝ, ℂ)) =
+      ((Complex.I • rieszTransform ℂ (1 : ℝ) G : Lp ℂ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) +
+        (hS.toLp S : 𝓢'(ℝ, ℂ)) := by
+    rw [fourierMultiplierCLM_besselDerivSymbol_eq G, Lp.toTemperedDistribution_add, hSt]
   have hc : -((2 * π : ℂ) ^ 2)⁻¹ * (2 * π * Complex.I) * Complex.I = (2 * π : ℂ)⁻¹ := by
     field_simp
     linear_combination -Complex.I_sq
   refine ⟨b₀ + (-((2 * π : ℂ) ^ 2)⁻¹ * (2 * π * Complex.I)) • hS.toLp S, ?_⟩
   -- Expand `J U = J^{-1} U - (2π)⁻² (2πi) (i H G + S)` and collect the coefficient of `H G`.
-  rw [hJ, besselPotential_two_eq_sub_laplacian, map_sub, hb₀, hΔ,
-    ContinuousLinearMap.map_smul_of_tower, hT, ← hc]
+  rw [besselPotential_one_eq_of_lineDerivOp_eq hD, hb₀, hT, ← hc]
   simp only [Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul, ← Complex.coe_smul]
   push_cast
   module
