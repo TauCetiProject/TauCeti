@@ -107,7 +107,7 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   grade by at least `0`.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
-  `Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
   `besselU` and `splitInclusion`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
@@ -627,7 +627,7 @@ theorem coe_gradedInclusion (a : unitaryGroup X R) :
 /-- Reindexing `splitInclusion ϱ N h` along `splitGramGrading X ϱ N` gives
 `gradedInclusion X (2 * ϱ + 1) N h`. -/
 @[simp]
-theorem _root_.Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclusion {ϱ : ℕ}
+theorem splitGramGrading_unitaryGroupEquiv_splitInclusion {ϱ : ℕ}
     (h : unitaryGroup X R) :
     (splitGramGrading X ϱ N).unitaryGroupEquiv (splitInclusion ϱ N h) =
       gradedInclusion X (2 * ϱ + 1) N h := by

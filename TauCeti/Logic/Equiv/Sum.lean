@@ -18,11 +18,13 @@ elements of `α` other than `a` and of `β`. This file records this equivalence,
 matrix whose columns are indexed by `α ⊕ β`.
 
 Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` are identified with
-`γ` (`Equiv.complRangeSymmInl`). In particular, an equivalence `e : X ⊕ α ≃ X ⊕ β` fixing
-`Sum.inl` restricts to `Equiv.sumRestrictRight e he : α ≃ β` with
-`⇑e = Sum.map id (e.sumRestrictRight he)` (`Equiv.coe_eq_sumMap_sumRestrictRight`). This counts
-the new elements when `α` is presented as an old part `β` together with new elements indexed by
-`γ`, as for the cells of a CW complex built from a subcomplex by attaching cells.
+`γ` (`Equiv.complRangeSymmInl`). This counts the new elements when `α` is presented as an old part
+`β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
+subcomplex by attaching cells.
+
+As a consequence, an equivalence `e : X ⊕ α ≃ X ⊕ β` that fixes `Sum.inl` restricts on the right
+summand to `Equiv.sumRestrictRight e he : α ≃ β`, with `⇑e = Sum.map id (e.sumRestrictRight he)`
+(`Equiv.coe_eq_sumMap_sumRestrictRight`).
 
 The constructor equations for `Equiv.subtypeSum` compute the equivalence between a subtype of
 a sum and the sum of the two restricted subtypes, in both directions.

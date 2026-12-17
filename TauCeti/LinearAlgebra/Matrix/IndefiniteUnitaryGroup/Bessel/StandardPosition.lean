@@ -324,7 +324,7 @@ theorem mem_positionGroup_besselFrameMatrix_iff (hN : IsLeftRegular N)
       splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff.mpr hu, h, ?_⟩
     apply e.unitaryGroupEquiv.injective
     rw [map_mul, MulEquiv.apply_symm_apply,
-      Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclusion, hgh]
+      splitGramGrading_unitaryGroupEquiv_splitInclusion, hgh]
   · rintro ⟨w, hw, h, rfl⟩
     exact mem_positionGroup_iff.mpr ⟨_, (lowersFlag_and_inducesModFlag_besselFrameMatrix hw h).1⟩
 
