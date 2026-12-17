@@ -19,12 +19,13 @@ import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Finite
 import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Data.Nat.GCD.BigOperators
-import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
-import TauCeti.LinearAlgebra.TensorProduct.EndBaseChange
+import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Data.Nat.GCD
 
 /-!
 # Endomorphisms conjugate to a power of themselves
@@ -179,14 +180,14 @@ theorem HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow
     (hμ : T.HasEigenvalue μ) : ∃ i ∈ Finset.Icc 1 (finrank K V), μ ^ q ^ i = μ := by
   let L := AlgebraicClosure K
   let b := baseChangeHom K L V
-  have hμ' : (T.baseChange L).HasEigenvalue (algebraMap K L μ) := by
+  have hμ' : HasEigenvalue (T.baseChange L) (algebraMap K L μ) := by
     rw [hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_baseChange]
     exact Polynomial.IsRoot.map (algebraMap K L)
       ((hasEigenvalue_iff_isRoot_charpoly T μ).mp hμ)
   have hTF' : b T * b F = b F * b T ^ q := by
     simpa only [map_pow] using (SemiconjBy.map hTF.symm b).eq.symm
   obtain ⟨i, hi, hpow⟩ := exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed
-    hTF' (injective_baseChange_of_injective L F hF) hμ'
+    hTF' (Module.Flat.lTensor_preserves_injective_linearMap (M := L) F hF) hμ'
   refine ⟨i, ?_, (algebraMap K L).injective ?_⟩
   · simpa only [Module.finrank_baseChange] using hi
   · simpa only [map_pow] using hpow
@@ -227,16 +228,18 @@ theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
   let b := baseChangeHom K L V
   have hTF' : b T * b F = b F * b T ^ q := by
     simpa only [map_pow] using (SemiconjBy.map hTF.symm b).eq.symm
-  have hF' : Injective (b F) := injective_baseChange_of_injective L F hF
-  have hT' : Injective (b T) := injective_baseChange_of_injective L T hT
+  have hF' : Injective (b F) := Module.Flat.lTensor_preserves_injective_linearMap (M := L) F hF
+  have hT' : Injective (b T) := Module.Flat.lTensor_preserves_injective_linearMap (M := L) T hT
   let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
   have hp : ∀ μ, (b T).HasEigenvalue μ →
       (Polynomial.X ^ m - 1 : Polynomial L).IsRoot μ := by
     intro μ hμ
     have hμ₀ : μ ≠ 0 := by
       rintro rfl
-      exact ((LinearMap.not_hasEigenvalue_zero_tfae (b T)).out 1 5).mpr
-        (LinearMap.ker_eq_bot.mpr hT') hμ
+      have h0 : ¬ (b T).HasEigenvalue 0 :=
+        ((LinearMap.not_hasEigenvalue_zero_tfae (b T)).out 1 5).mpr
+          (LinearMap.ker_eq_bot.mpr hT')
+      exact h0 hμ
     have he := hμ.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF' hF' hμ₀
     have hm : μ ^ m = 1 := by simpa only [m, Module.finrank_baseChange] using he
     simp [Polynomial.IsRoot, hm]
@@ -259,12 +262,9 @@ theorem exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow
     exact Nat.sub_pos_of_lt (Nat.one_lt_pow (Nat.ne_of_gt hi₀) hq)
   have hcop : q.Coprime m := Nat.coprime_prod_right_iff.mpr fun i hi ↦ by
     have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
-    have hqi := Nat.one_lt_pow (Nat.ne_of_gt hi₀) hq
-    have hc : (q ^ i).Coprime (q ^ i - 1) :=
-      (Nat.coprime_self_sub_right (Nat.le_of_lt hqi)).mpr (by simp)
-    exact (Nat.coprime_pow_left_iff hi₀ _ _).mp hc
+    exact Nat.coprime_pow_sub_one (Nat.ne_zero_of_lt hq) hi₀.ne'
   exact ⟨m, hpos, hcop, finrank K V,
-    T.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow hTF hF hT⟩
+    pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow T hTF hF hT⟩
 
 /-- **The monomials `F ^ a * T ^ b` span the endomorphisms.** If `T * F = F * T ^ q` with `F`
 injective on a finite-dimensional space `V`, and `T` has an eigenvalue `μ` whose powers
