@@ -9,6 +9,11 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Module.ProjectiveCover.Existence
 public import TauCeti.CategoryTheory.Projective.Cover
 
+import Mathlib.Algebra.Category.ModuleCat.Abelian
+import Mathlib.Algebra.Category.ModuleCat.Simple
+import Mathlib.Algebra.Module.ULift
+import TauCeti.CategoryTheory.Abelian.Projective.Cover
+
 /-!
 # Projective covers in `ModuleCat`
 
@@ -26,9 +31,9 @@ The two translations used are Mathlib's: an epimorphism of `ModuleCat` is a surj
 (`IsProjective.iff_projective`). The module-level content of essentiality is
 `TauCeti.isProjectiveCover_iff_forall_surjective`.
 
-The covering module produced here is a submodule of a free module on the underlying set of the
-module covered, so it lives in the same universe as that module; this is why the statements below
-fix a single universe for the ring and the category.
+The existence results use a free module on the underlying set of the module covered. For these
+results the ring must be small in the module universe. The simple subquotient test allows the
+covering, simple and ambient modules to live in three independent universes.
 
 ## Main results
 
@@ -37,6 +42,8 @@ fix a single universe for the ring and the category.
 * `TauCeti.isProjectiveCover_iff_projective_and_isEssentialEpi`: the two readings agree — a
   morphism of `ModuleCat` is a projective cover of modules exactly when its source is a projective
   object and it is an essential epimorphism.
+* `TauCeti.IsProjectiveCover.exists_surjective_from_submodule_iff_exists_ne_zero` detects a simple
+  subquotient by the existence of a nonzero map from its projective cover to the ambient module.
 * `TauCeti.hasProjectiveCover_iff_exists_isProjectiveCover`: an object of `ModuleCat` has a
   projective cover exactly when its underlying module has one, carried by a submodule of the free
   module on its underlying set.
@@ -130,6 +137,48 @@ theorem hasProjectiveCover_iff_exists_isProjectiveCover [Small.{v} R] (M : Modul
     exact ⟨_, _, hcov.projective_obj, hcov.isEssentialEpi⟩
 
 end Bridge
+
+universe w w'
+
+/-- Given a projective cover of a simple module `S`, a submodule of `X` surjects onto `S`
+exactly when there is a nonzero map from the covering module to `X`. The equivalence holds for
+arbitrary `X`, with no finite-length assumption. -/
+theorem IsProjectiveCover.exists_surjective_from_submodule_iff_exists_ne_zero
+    {R : Type u} [Ring R] {P : Type v} [AddCommGroup P] [Module R P]
+    {S : Type w} [AddCommGroup S] [Module R S] [IsSimpleModule R S] {p : P →ₗ[R] S}
+    (hp : IsProjectiveCover p) (X : Type w') [AddCommGroup X] [Module R X] :
+    (∃ (N : Submodule R X) (q : N →ₗ[R] S), Function.Surjective q) ↔
+      ∃ f : P →ₗ[R] X, f ≠ 0 := by
+  -- Work in one module category without requiring any universe equalities or smallness of R.
+  let P' := ModuleCat.of R (ULift.{max w w'} P)
+  let S' := ModuleCat.of R (ULift.{max v w'} S)
+  let X' := ModuleCat.of R (ULift.{max v w} X)
+  let eP : P' ≃ₗ[R] P := ULift.moduleEquiv
+  let eS : S' ≃ₗ[R] S := ULift.moduleEquiv
+  let eX : X' ≃ₗ[R] X := ULift.moduleEquiv
+  let π : P' ⟶ S' := ModuleCat.ofHom (eS.symm.toLinearMap ∘ₗ p ∘ₗ eP.toLinearMap)
+  have hπ : IsProjectiveCover π.hom :=
+    (hp.comp_linearEquiv eP).comp (g := eS.symm.toLinearMap) eS.symm.surjective
+      (by rw [LinearEquiv.ker]; exact isSuperfluous_bot)
+  have : Projective P' := hπ.projective_obj
+  have : Simple S' := (simple_iff_isSimpleModule' S').mpr (IsSimpleModule.congr eS)
+  let e : (P' ⟶ X') ≃+ (P →ₗ[R] X) :=
+    ModuleCat.homAddEquiv.trans (LinearEquiv.arrowCongrAddEquiv eP eX)
+  refine Iff.trans ?_ ((hπ.isEssentialEpi.exists_mono_epi_iff_exists_ne_zero X').trans
+    (e.toEquiv.exists_congr fun _ ↦ e.map_ne_zero_iff.symm))
+  constructor
+  · rintro ⟨N, q, hq⟩
+    let N' := N.map eX.symm.toLinearMap
+    let a : N ≃ₗ[R] N' := eX.symm.submoduleMap N
+    exact ⟨ModuleCat.of R N', ModuleCat.ofHom N'.subtype,
+      ModuleCat.ofHom (eS.symm.toLinearMap ∘ₗ q ∘ₗ a.symm.toLinearMap),
+      (ModuleCat.mono_iff_injective _).mpr N'.injective_subtype,
+      (ModuleCat.epi_iff_surjective _).mpr (eS.symm.surjective.comp (hq.comp a.symm.surjective))⟩
+  · rintro ⟨U, i, q, hi, hq⟩
+    let j := eX.toLinearMap ∘ₗ i.hom
+    let a := LinearEquiv.ofInjective j (eX.injective.comp ((ModuleCat.mono_iff_injective i).mp hi))
+    exact ⟨LinearMap.range j, eS.toLinearMap ∘ₗ q.hom ∘ₗ a.symm.toLinearMap,
+      eS.surjective.comp (((ModuleCat.epi_iff_surjective q).mp hq).comp a.symm.surjective)⟩
 
 section Existence
 

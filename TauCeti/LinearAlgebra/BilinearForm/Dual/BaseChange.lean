@@ -65,7 +65,7 @@ theorem baseChange_one_tmul_dualBasis (B : LinearMap.BilinForm K V) (hB : B.Nond
     B.baseChange R (1 ⊗ₜ B.dualBasis hB b i) y = (b.baseChange R).repr y i := by
   have h : B.baseChange R (1 ⊗ₜ B.dualBasis hB b i) = (b.baseChange R).coord i :=
     (b.baseChange R).ext fun j ↦ by
-      simp [apply_dualBasis_left, Finsupp.single_apply, ite_smul]
+      simp [apply_dualBasis_left, Finsupp.single_apply, ite_smul, @eq_comm _ j]
   exact LinearMap.congr_fun h y
 
 omit [Finite ι] [DecidableEq ι] in

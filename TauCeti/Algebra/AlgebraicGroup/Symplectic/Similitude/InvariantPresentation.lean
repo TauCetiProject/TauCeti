@@ -333,7 +333,7 @@ private theorem injective_T_add_T_neg :
     Injective fun k : ℕ ↦ (T (k + 1) + T (-k) : ℤ[T;T⁻¹]) := by
   intro a b h
   have := congrArg (fun p : ℤ[T;T⁻¹] ↦ p.coeff ((a : ℤ) + 1)) h
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, T_apply] at this
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, T_apply] at this
   split_ifs at this <;> omega
 
 /-- **Algebraic independence**: the pair sums `xᵢ = zᵢ + t/zᵢ` are algebraically independent over

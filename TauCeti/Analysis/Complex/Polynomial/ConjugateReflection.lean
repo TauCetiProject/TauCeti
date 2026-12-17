@@ -16,7 +16,8 @@ For a complex polynomial `P` of degree at most `N`, the conjugate reflection
 `reflect N (P.map conj)` is the polynomial `X ^ N * conj (P ((conj X)⁻¹))`. This file computes its
 values at nonzero points and the root multiplicities of `q * reflect N (q.map conj)`. It also
 records the symmetry of the coefficients and of the roots of a polynomial that is equal to its
-conjugate reflection.
+conjugate reflection, and the conjugate reflections of the factored products
+`∏ i ∈ s, (X - x i)` and `∏ i ∈ s, (1 - conj (x i) * X)`, evaluated at a nonzero point.
 
 Under the name `reversedPoly n p`, the conjugate reflection is the reversed polynomial `p*` of the
 theory of orthogonal polynomials on the unit circle; this file gives its algebraic API.
@@ -41,6 +42,10 @@ theory of orthogonal polynomials on the unit circle; this file gives its algebra
 * `TauCeti.eval_reversedPoly_of_ne_zero`: for `p.natDegree ≤ n` and `x ≠ 0`,
   `reversedPoly n p` takes the value `x ^ n * conj (p ((conj x)⁻¹))` at `x`.
 * `TauCeti.reversedPoly_reversedPoly`: the reversal of a fixed degree is an involution.
+* `TauCeti.pow_card_mul_conj_prod_inv_conj_sub` and
+  `TauCeti.pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj`: the conjugate reflection
+  `z ^ #s * conj (P ((conj z)⁻¹))` exchanges the products `∏ i ∈ s, (z - x i)` and
+  `∏ i ∈ s, (1 - conj (x i) * z)` for `z ≠ 0`.
 -/
 
 public section
@@ -196,5 +201,28 @@ theorem reversedPoly_succ_reversedPoly {n : ℕ} {p : ℂ[X]} (hp : p.natDegree 
 theorem eval_reversedPoly_of_ne_zero {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) {x : ℂ}
     (hx : x ≠ 0) : (reversedPoly n p).eval x = x ^ n * conj (p.eval (conj x)⁻¹) := by
   rw [reversedPoly_def, eval_reflect_map_conj hp hx]
+
+variable {ι : Type*}
+
+/-- For `z ≠ 0`, the conjugate reflection of `∏ i ∈ s, (z - x i)` is
+`∏ i ∈ s, (1 - conj (x i) * z)`: scaling the conjugate of `∏ i ∈ s, ((conj z)⁻¹ - x i)` by
+`z ^ #s` gives the latter product. -/
+theorem pow_card_mul_conj_prod_inv_conj_sub {z : ℂ} (hz : z ≠ 0) (s : Finset ι) (x : ι → ℂ) :
+    z ^ s.card * conj (∏ i ∈ s, ((conj z)⁻¹ - x i)) = ∏ i ∈ s, (1 - conj (x i) * z) := by
+  rw [map_prod, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [map_sub, map_inv₀, Complex.conj_conj]
+  field_simp
+
+/-- For `z ≠ 0`, the conjugate reflection of `∏ i ∈ s, (1 - conj (x i) * z)` is
+`∏ i ∈ s, (z - x i)`: scaling the conjugate of `∏ i ∈ s, (1 - conj (x i) * (conj z)⁻¹)` by
+`z ^ #s` gives the latter product. -/
+theorem pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj {z : ℂ} (hz : z ≠ 0) (s : Finset ι)
+    (x : ι → ℂ) :
+    z ^ s.card * conj (∏ i ∈ s, (1 - conj (x i) * (conj z)⁻¹)) = ∏ i ∈ s, (z - x i) := by
+  rw [map_prod, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [map_sub, map_mul, map_inv₀, Complex.conj_conj, Complex.conj_conj, map_one]
+  field_simp
 
 end TauCeti
