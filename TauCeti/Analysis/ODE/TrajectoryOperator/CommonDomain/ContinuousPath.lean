@@ -16,6 +16,7 @@ import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocalization
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.Order.Filter.AtTopBot.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.LocallyConstant.Preconnected
 
@@ -61,14 +62,17 @@ times and shifts. These indices are
   namespace `TauCeti.WeakDerivStep`).
 
 On the other side, over `[p, q]` with such a shift `c ≥ 0`, the spectral flow around the rectangle
-`(ε, μ) ↦ A μ - ε ι`, `ε ∈ [0, c]`, vanishes
-(`TauCeti.domainSpectralFlow_add_domainSpectralFlow_eq_add`) and its top side is invertible.
+`(ε, μ) ↦ A μ - ε ι`, `ε ∈ [0, c]`, vanishes and its top side is invertible
+(`TauCeti.domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul`).
 Admissible shifts exist near every time, within a uniform radius `δ`, so
 `[a, 0; μ, c μ] - SF(A; a, μ) - SF(A μ - · ι; 0, c μ)` is unchanged over intervals of length less
 than `δ`, hence over `[a, b]` (`TauCeti.apply_eq_of_forall_sub_lt`). Its values at `a` and `b`
-give the formula. This is the argument of
-`TauCeti.Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub`, with the spectral
-flow of the shifts in place of the Conley–Zehnder indices of the shifted propagators.
+give the formula. This adapts the telescoping argument of
+`TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub`, with the spectral
+flow of the shifts in place of the Conley–Zehnder indices of the shifted propagators. The index
+formula for paths of asymptotic operators of the Floer equation,
+`TauCeti.Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub`, follows from the
+results here.
 
 ## Main results
 
@@ -167,7 +171,7 @@ private theorem exists_forall_norm_segmentFamily_sub_apply_le {B : D →L[ℝ] H
 
 /-- The bound of `exists_forall_norm_segmentFamily_sub_apply_le` on bounded windows, almost
 everywhere, as the Fredholm theorem takes it. -/
-private theorem ae_norm_segmentFamily_sub_apply_le {B : D →L[ℝ] H}
+private theorem exists_ae_norm_segmentFamily_sub_apply_le {B : D →L[ℝ] H}
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖) (μ₁ c₁ μ₂ c₂ T : ℝ) :
     ∃ C, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x,
       ‖(segmentFamily ι A μ₁ c₁ μ₂ c₂ s - (A μ₂ - c₂ • ι)) x‖ ≤ C * ‖ι x‖ := by
@@ -197,11 +201,14 @@ private theorem segmentIndex_add_segmentIndex (hι : IsCompactOperator ι) (hA :
     (inner_sub_smul_apply_comm (hSymm a₂) c₂) h₂
     ⟨_, norm_sub_sub_apply_le hc (abs_le.1 (le_max_left _ _)) (abs_le.1 (le_max_right _ _)) c₁ c₂⟩
     (memLp_segmentFamily hA a₀ c₀ a₁ c₁).coeFn_toLp (tendsto_segmentFamily_atBot _ _ _ _)
-    (tendsto_segmentFamily_atTop _ _ _ _) (ae_norm_segmentFamily_sub_apply_le hb a₀ c₀ a₁ c₁)
+    (tendsto_segmentFamily_atTop _ _ _ _)
+    (exists_ae_norm_segmentFamily_sub_apply_le hb a₀ c₀ a₁ c₁)
     (memLp_segmentFamily hA a₁ c₁ a₂ c₂).coeFn_toLp (tendsto_segmentFamily_atBot _ _ _ _)
-    (tendsto_segmentFamily_atTop _ _ _ _) (ae_norm_segmentFamily_sub_apply_le hb a₁ c₁ a₂ c₂)
+    (tendsto_segmentFamily_atTop _ _ _ _)
+    (exists_ae_norm_segmentFamily_sub_apply_le hb a₁ c₁ a₂ c₂)
     (memLp_segmentFamily hA a₀ c₀ a₂ c₂).coeFn_toLp (tendsto_segmentFamily_atBot _ _ _ _)
-    (tendsto_segmentFamily_atTop _ _ _ _) (ae_norm_segmentFamily_sub_apply_le hb a₀ c₀ a₂ c₂)).symm
+    (tendsto_segmentFamily_atTop _ _ _ _)
+    (exists_ae_norm_segmentFamily_sub_apply_le hb a₀ c₀ a₂ c₂)).symm
 
 /-- **Invertible pieces.** If `A μ - c ι` is invertible for every `μ ∈ [p, q]`, then
 `[p, c; q, c] = 0`. -/
@@ -215,7 +222,7 @@ private theorem segmentIndex_eq_zero (hι : IsCompactOperator ι) (hA : Continuo
     (continuous_segmentFamily hA p c q c) (fun s ↦ ?_) (fun s ↦ ?_) (hinv p ⟨le_rfl, hpq⟩)
     (hinv q ⟨hpq, le_rfl⟩) (memLp_segmentFamily hA p c q c).coeFn_toLp
     (tendsto_segmentFamily_atBot _ _ _ _) (tendsto_segmentFamily_atTop _ _ _ _)
-    (ae_norm_segmentFamily_sub_apply_le hb p c q c)
+    (exists_ae_norm_segmentFamily_sub_apply_le hb p c q c)
   all_goals rw [hseg]
   · exact inner_sub_smul_apply_comm (hSymm _) c
   · exact hinv _ (segment_eq_Icc hpq ▸ smoothSegmentPath_mem_segment p q s)
@@ -267,29 +274,6 @@ private theorem segmentIndex_eq_sub (hι : IsCompactOperator ι) (hA : Continuou
 
 /-! ### Short intervals -/
 
-/-- **The spectral flow over a short interval.** If `A μ - c ι` is invertible for every
-`μ ∈ [p, q]`, with `c ≥ 0`, the spectral flow of `A` over `[p, q]` is the spectral flow of the
-shifts of `A p` from `0` to `c` minus that of `A q`: the spectral flow around the rectangle
-`(ε, μ) ↦ A μ - ε ι` vanishes, and its side at `ε = c` has none. -/
-private theorem domainSpectralFlow_eq_sub_of_forall_isInvertible (hι : IsCompactOperator ι)
-    (hA : Continuous A) (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ)
-    (h₀ : ∀ s, ∃ c₀ : ℝ, (c₀ • ι - A s).IsInvertible) {p q c : ℝ} (hpq : p ≤ q) (hc : 0 ≤ c)
-    (hinv : ∀ μ ∈ Icc p q, (A μ - c • ι).IsInvertible) :
-    domainSpectralFlow ι A p q =
-      domainSpectralFlow ι (fun ε ↦ A p - ε • ι) 0 c -
-        domainSpectralFlow ι (fun ε ↦ A q - ε • ι) 0 c := by
-  have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add hι
-    (G := fun ε μ ↦ A μ - ε • ι) hpq hc (by fun_prop)
-    (fun ε _ μ _ ↦ inner_sub_smul_apply_comm (hSymm μ) ε)
-    (fun ε _ μ _ ↦ let ⟨_, hc₀⟩ := h₀ μ
-      exists_isInvertible_smul_sub_sub_smul (ContinuousLinearMap.isInvertible_sub_comm.1 hc₀) ε)
-  have h0 : domainSpectralFlow ι (fun μ ↦ A μ - (0 : ℝ) • ι) p q = domainSpectralFlow ι A p q :=
-    domainSpectralFlow_congr fun μ _ ↦ by simp
-  beta_reduce at hrect
-  rw [h0, domainSpectralFlow_eq_zero_of_forall_isInvertible hι hpq (by fun_prop)
-    (fun μ _ ↦ inner_sub_smul_apply_comm (hSymm μ) c) hinv, add_zero] at hrect
-  omega
-
 /-- **The step over a short interval.** Let `p ≤ q` with `A μ - c ι` invertible for every
 `μ ∈ [p, q]` and some `c ≥ 0`, and `A q - c' ι` invertible for some `c' ≥ 0`. Then
 `[a, 0; μ, cμ] - SF(A; a, μ) - SF(A μ - · ι; 0, cμ)` takes the same value at `(μ, cμ) = (p, c)`
@@ -314,7 +298,8 @@ private theorem segmentIndex_sub_sub_eq (hι : IsCompactOperator ι) (hA : Conti
   have h₄ := segmentIndex_eq_sub hι hA hSymm hc hc' hqc hq
   have hcat := domainSpectralFlow_add_adjacent_intervals hι hap hpq hA.continuousOn
     (fun μ _ ↦ hSymm μ) fun μ _ ↦ h₀ μ
-  have hshort := domainSpectralFlow_eq_sub_of_forall_isInvertible hι hA hSymm h₀ hpq hc hinv
+  have hshort := domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul hι hpq hc
+    hA.continuousOn (fun μ _ ↦ hSymm μ) (fun μ _ ↦ h₀ μ) hinv
   omega
 
 /-! ### The index formula -/
@@ -358,22 +343,6 @@ private theorem segmentIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) 
   simp only [domainSpectralFlow_self] at key hend hend'
   omega
 
-omit [CompleteSpace H] in
-/-- A path converging to invertible operators at `±∞` is invertible outside `(a, b)` for every
-`a` far enough to the left and every `b` far enough to the right. -/
-private theorem eventually_le_and_forall_notMem_Ioo_isInvertible {Bbot Btop : D →L[ℝ] H}
-    (hBbot : Bbot.IsInvertible) (hBtop : Btop.IsInvertible) (hbot : Tendsto A atBot (𝓝 Bbot))
-    (htop : Tendsto A atTop (𝓝 Btop)) :
-    ∀ᶠ ab in atBot ×ˢ atTop, ab.1 ≤ ab.2 ∧ ∀ s ∉ Ioo ab.1 ab.2, (A s).IsInvertible := by
-  obtain ⟨a₀, ha₀⟩ := eventually_atBot.1 (hbot.eventually hBbot.eventually_nhds)
-  obtain ⟨b₀, hb₀⟩ := eventually_atTop.1 (htop.eventually hBtop.eventually_nhds)
-  filter_upwards [(eventually_le_atBot (min a₀ b₀)).prod_mk (eventually_ge_atTop (max a₀ b₀))]
-    with ⟨a, b⟩ ⟨ha, hb⟩
-  refine ⟨ha.trans ((min_le_right _ _).trans ((le_max_right _ _).trans hb)), fun s hs ↦ ?_⟩
-  rcases not_and_or.1 hs with h | h
-  · exact ha₀ s ((not_lt.1 h).trans (ha.trans (min_le_left _ _)))
-  · exact hb₀ s ((le_max_right _ _).trans (hb.trans (not_lt.1 h)))
-
 /-- **The index is the spectral flow.** Let `ι : D → H` be a compact operator from a Banach space
 into a real Hilbert space, and `A` a continuous path of operators `D → H`, each symmetric through
 `ι` and with some invertible shift `c ι - A s`, converging to invertible operators `Bbot` at `-∞`
@@ -389,7 +358,7 @@ theorem index_familyDomainTrajectoryOperator_eq_domainSpectralFlow (hι : IsComp
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖)
     {a b : ℝ} (hab : a ≤ b) (hInv : ∀ s ∉ Ioo a b, (A s).IsInvertible) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = domainSpectralFlow ι A a b := by
-  have hb := forall_norm_sub_apply_le hA hc
+  have hb := exists_forall_norm_sub_apply_le hA hc
   have ha : (A a).IsInvertible := hInv a fun h ↦ lt_irrefl a h.1
   have hb' : (A b).IsInvertible := hInv b fun h ↦ lt_irrefl b h.2
   -- The path stopped at `a` and at `b`, `Set.IccExtend` of `A` on `[a, b]`.
@@ -402,7 +371,7 @@ theorem index_familyDomainTrajectoryOperator_eq_domainSpectralFlow (hι : IsComp
       simp only [min_eq_left hs, max_eq_right hab])
   have hEm := hE.memLp_top_of_tendsto hEbot hEtop μ₀
   -- The stopped path differs from `A b` by operators bounded through `ι`.
-  have hEc := ae_norm_comp_sub_apply_le hb (exists_norm_sub_apply_le hb b)
+  have hEc := exists_ae_norm_comp_sub_apply_le hb (exists_norm_sub_apply_le hb b)
     (φ := fun s ↦ max a (min b s)) (by fun_prop)
   -- Localize the index to `[a, b]`, then pass to the segment family with the same limits.
   rw [index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend hι hA hSymm hab hInv hBbot hBtop
@@ -412,7 +381,7 @@ theorem index_familyDomainTrajectoryOperator_eq_domainSpectralFlow (hι : IsComp
       hb' hEm.coeFn_toLp hEbot hEtop hEc (memLp_segmentFamily hA a 0 b 0).coeFn_toLp
       (by simpa using tendsto_segmentFamily_atBot (ι := ι) (A := A) a 0 b 0)
       (by simpa using tendsto_segmentFamily_atTop (ι := ι) (A := A) a 0 b 0)
-      (by simpa using ae_norm_segmentFamily_sub_apply_le hb a 0 b 0)]
+      (by simpa using exists_ae_norm_segmentFamily_sub_apply_le hb a 0 b 0)]
   exact segmentIndex_eq_domainSpectralFlow hι hA hSymm h₀ hb hab ha hb'
 
 /-- **The index is the spectral flow, eventually.** Under the hypotheses of
@@ -428,8 +397,8 @@ theorem eventually_index_familyDomainTrajectoryOperator_eq_domainSpectralFlow
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     ∀ᶠ ab in atBot ×ˢ atTop,
       (familyDomainTrajectoryOperator (p := 2) ι AL).index = domainSpectralFlow ι A ab.1 ab.2 := by
-  filter_upwards [eventually_le_and_forall_notMem_Ioo_isInvertible hBbot hBtop hbot htop]
-    with ab ⟨hab, hInv⟩
+  filter_upwards [eventually_le_and_forall_notMem_Ioo (hbot.eventually hBbot.eventually_nhds)
+    (htop.eventually hBtop.eventually_nhds)] with ab ⟨hab, hInv⟩
   exact index_familyDomainTrajectoryOperator_eq_domainSpectralFlow hι hA hSymm h₀ hBbot hBtop hAL
     hbot htop hc hab hInv
 
@@ -478,8 +447,8 @@ theorem eventually_index_familyDomainTrajectoryOperator_neg_eq_neg_domainSpectra
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     ∀ᶠ ab in atBot ×ˢ atTop,
       (familyDomainTrajectoryOperator (p := 2) ι AL).index = -domainSpectralFlow ι A ab.1 ab.2 := by
-  filter_upwards [eventually_le_and_forall_notMem_Ioo_isInvertible hBbot hBtop hbot htop]
-    with ab ⟨hab, hInv⟩
+  filter_upwards [eventually_le_and_forall_notMem_Ioo (hbot.eventually hBbot.eventually_nhds)
+    (htop.eventually hBtop.eventually_nhds)] with ab ⟨hab, hInv⟩
   exact index_familyDomainTrajectoryOperator_neg_eq_neg_domainSpectralFlow hι hA hSymm h₀ hBbot
     hBtop hAL hbot htop hc hab hInv
 
