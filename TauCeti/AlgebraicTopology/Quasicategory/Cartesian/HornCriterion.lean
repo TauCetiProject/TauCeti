@@ -102,8 +102,7 @@ private lemma exists_lift_join_of_hornFilling {S : SSet.{u}} (p : X ⟶ S) (s : 
   -- The filler, read on `Δ[n] ⋆ Δ[1]`, extends `φ` and lies over `C`.
   let L := (join.stdSimplexIso n 1).hom ≫ τ
   have hL : (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ L = φ := by
-    -- The last vertex of the interval is definitionally the vertex 1.
-    erw [← join.unionJoinBoundaryHornLastIso_hom_ι_assoc n 0, hτ, Iso.hom_inv_id_assoc]
+    rw [← join.unionJoinBoundaryHornLastIso_hom_ι_zero_assoc n, hτ, Iso.hom_inv_id_assoc]
   have hL₂ : join.map (𝟙 _) Λ[1, 1].ι ≫ L = join.map (𝟙 _) t ≫ B := by
     rw [← Subcomplex.unionJoin.ι₂_ι_assoc, hL, hpush.inr_desc]
   refine ⟨L, by rw [← Subcomplex.unionJoin.ι₁_ι_assoc, hL, hpush.inl_desc], ?_,

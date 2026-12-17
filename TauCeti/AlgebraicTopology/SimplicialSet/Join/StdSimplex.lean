@@ -1202,6 +1202,20 @@ lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom (n m : ℕ) :
     simp
     omega
 
+-- At m = 0 the dimension n + 0 + 2 reduces to n + 2 and Fin.last (0 + 1)
+-- is definitionally 1. Expose both equations with the literal interval horn.
+@[reassoc]
+lemma unionJoinBoundaryHornLastIso_hom_ι_zero (n : ℕ) :
+    (unionJoinBoundaryHornLastIso.{u} n 0).hom ≫ Λ[n + 2, Fin.last _].ι =
+      (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (stdSimplexIso n 1).hom :=
+  unionJoinBoundaryHornLastIso_hom_ι n 0
+
+@[reassoc]
+lemma unionJoinBoundaryHornLastIso_inv_ι_zero (n : ℕ) :
+    (unionJoinBoundaryHornLastIso.{u} n 0).inv ≫ (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι =
+      Λ[n + 2, Fin.last _].ι ≫ (stdSimplexIso n 1).inv :=
+  unionJoinBoundaryHornLastIso_inv_ι n 0
+
 variable (n) in
 /-- Under `SSet.join.unionJoinBoundaryHornLastIso n 0`, the edge `Δ[1]` of the pushout-join is the
 final edge of `Λ[n + 2, n + 2]`, from `n + 1` to `n + 2`. -/
@@ -1211,6 +1225,7 @@ lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom_zero :
         Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[1, 1] ≫ (unionJoinBoundaryHornLastIso n 0).hom) =
       horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
         (Fin.le_last _) (by simp) := by
+  -- Here again n + 0 + 2 reduces to n + 2 and Fin.last (0 + 1) reduces to 1.
   have h := yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom.{u} n 0
   rw [stdSimplex.yonedaEquiv_symm_lastEdge_one, Category.id_comp] at h
   exact h

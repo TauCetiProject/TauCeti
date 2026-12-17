@@ -185,8 +185,7 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
       simp only [B]
       rw [← join.map_comp_assoc, Category.id_comp, hte, join.map_id, Category.id_comp]
   refine ⟨(join.stdSimplexIso n 1).inv ≫ L, ?_, ?_⟩
-  · -- The last vertex of the interval is definitionally the vertex 1.
-    erw [← join.unionJoinBoundaryHornLastIso_inv_ι_assoc n 0, hL, Iso.inv_hom_id_assoc]
+  · rw [← join.unionJoinBoundaryHornLastIso_inv_ι_zero_assoc n, hL, Iso.inv_hom_id_assoc]
   · rw [Category.assoc, hL₃, Iso.inv_hom_id_assoc]
 
 /-- **An edge `f : x ⟶ y` of a quasicategory is an equivalence exactly when the restriction of
