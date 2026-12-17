@@ -889,6 +889,18 @@ theorem finrank_harmonicSubmodule_of_card_eq_two (hσ : Fintype.card σ = 2) {d 
   rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hσ, Nat.multichoose_one,
     Nat.multichoose_one]
 
+omit [Nonempty σ] in
+open scoped Nat in
+/-- The factorial dimension formula for positive degree extends to two variables. -/
+theorem finrank_harmonicSubmodule_mul_factorial {l : ℕ} (hn : 2 ≤ Fintype.card σ) (hl : l ≠ 0) :
+    Module.finrank K (harmonicSubmodule σ K l) * ((Fintype.card σ - 2)! * l !) =
+      (2 * l + Fintype.card σ - 2) * (l + Fintype.card σ - 3)! := by
+  rcases hn.eq_or_lt with h | h
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl
+    rw [finrank_harmonicSubmodule_of_card_eq_two h.symm hl, ← h]
+    simp [Nat.factorial_succ, mul_assoc]
+  · exact finrank_harmonicSubmodule_mul h l
+
 omit [CharZero K] [Nonempty σ] in
 /-- In at least two variables over a field, there are nonzero harmonic homogeneous polynomials
 of every degree: `0 < dim H_d`. -/
