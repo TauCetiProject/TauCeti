@@ -236,6 +236,12 @@ lemma ι_cochainComplexConstantHomIso_hom_f (n : ℕ)
     HomologicalComplex.comp_f, twistedCochainComplexConstantIso_hom]
   -- The map induced on cochains by the comparison of chains is precomposition with it, and on the
   -- summand of `σ` the inverse comparison of chains is the inclusion of the twisted summand.
+  -- `ChainComplex.linearYonedaFunctor_map_f_hom_apply` states this precomposition, but rewriting
+  -- with it fails: `twistedCochainComplexConstantIso_hom` replaces the isomorphism by a map between
+  -- `linearYonedaFunctor` objects, which are the twisted and singular cochain complexes only after
+  -- unfolding, so the goal no longer typechecks at the transparency used by `rw` and `simp`
+  -- (`erw` applies the lemma, but the reassociation after it then fails for the same reason).
+  -- Hence the definitional unfolding by `change`, which also states the resulting goal.
   change (Sigma.ι _ σ ≫ (twistedChainComplexConstantIso X N).inv.f n) ≫ _ = _
   rw [ι_twistedChainComplexConstantIso_inv_f]
   refine (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f _ M n _ σ).trans ?_
