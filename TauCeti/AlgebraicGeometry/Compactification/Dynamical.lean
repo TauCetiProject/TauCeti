@@ -247,6 +247,16 @@ section Refine
 variable (A : DynamicalCompactification p₁ p₂ hp) {B : CorrespondenceCompactification p₁ p₂ hp}
   (g : B ⟶ A.toCorrespondenceCompactification) (hg : Compactification.strict f g.space)
 
+include hg in
+/-- Along a refinement `g : B ⟶ A` that is strict on the space, the pulled-back boundary ideals of
+`A` cut out the boundary of the space of `B`: the complement of the support of their product is the
+interior of that space. -/
+theorem refine_boundary :
+    (A.positive.comap g.space.hom.h * A.negative.comap g.space.hom.h).support.compl =
+      B.space.j.opensRange := by
+  rw [← comap_mul, compl_support_comap, A.boundary]
+  exact (Compactification.strict_iff _).mp hg
+
 /-- The dynamical compactification on `B` whose boundaries are those of `A` pulled back along a
 refinement `g : B ⟶ A` that is strict on the space. -/
 -- The underlying compactified correspondence must compute to `B` in the types of the boundaries.
@@ -255,9 +265,7 @@ noncomputable def refine : DynamicalCompactification p₁ p₂ hp where
   toCorrespondenceCompactification := B
   positive := A.positive.comap g.space.hom.h
   negative := A.negative.comap g.space.hom.h
-  boundary := by
-    rw [← comap_mul, compl_support_comap, A.boundary]
-    exact (Compactification.strict_iff _).mp hg
+  boundary := A.refine_boundary g hg
   expanded := by
     rw [g.comap_snd, g.comap_fst, support_comap _ g.source.hom.h, support_comap _ g.source.hom.h]
     exact fun _ hx ↦ A.expanded hx
@@ -471,6 +479,10 @@ theorem hom_unique [IsSchemeTheoreticallyDominant A.space.j] [IsSchemeTheoretica
     (g k : A ⟶ B) : g = k :=
   hom_ext (CorrespondenceCompactification.hom_unique _ _)
 
+instance [IsSchemeTheoreticallyDominant A.space.j] [IsSchemeTheoreticallyDominant A.j] :
+    Subsingleton (A ⟶ B) :=
+  ⟨hom_unique⟩
+
 end Hom
 
 section Refine₂
@@ -489,9 +501,8 @@ noncomputable def refine₂ : DynamicalCompactification p₁ p₂ hp where
   positive := A₁.positive.comap g₁.space.hom.h * A₂.positive.comap g₂.space.hom.h
   negative := A₁.negative.comap g₁.space.hom.h * A₂.negative.comap g₂.space.hom.h
   boundary := by
-    rw [mul_mul_mul_comm, compl_support_mul, ← comap_mul, ← comap_mul, compl_support_comap,
-      compl_support_comap, A₁.boundary, A₂.boundary, (Compactification.strict_iff _).mp hg₁,
-      (Compactification.strict_iff _).mp hg₂, inf_idem]
+    rw [mul_mul_mul_comm, compl_support_mul, A₁.refine_boundary g₁ hg₁, A₂.refine_boundary g₂ hg₂,
+      inf_idem]
   expanded := by
     rw [comap_mul, comap_mul, support_mul, support_mul]
     exact sup_le_sup (A₁.refine g₁ hg₁).expanded (A₂.refine g₂ hg₂).expanded
