@@ -56,7 +56,6 @@ theorem.
 * `BesselPotentialSpace.fourierMultiplierLinftyCLM r s m : Hˢ(E, F) →L[ℂ] Hʳ(E, F)`, with
   `BesselPotentialSpace.coeFn_fourier_toLp_fourierMultiplierLinftyCLM`,
   `BesselPotentialSpace.norm_fourierMultiplierLinftyCLM_apply_le`,
-  `BesselPotentialSpace.tendsto_fourierMultiplierLinftyCLM_apply`,
   `BesselPotentialSpace.fourierOperatorMultiplierCLM_fourierMultiplierLinftyCLM` and
   `BesselPotentialSpace.fourierMultiplierLinftyCLM_conjPostcomp`.
 * `BesselPotentialSpace.truncationCLM N r s : Hˢ(E, F) →L[ℂ] Hʳ(E, F)`, the Fourier truncation,
@@ -120,29 +119,6 @@ theorem norm_fourierMultiplierLinftyCLM_apply_le (u : H^{s}(E, F)) :
     ‖fourierMultiplierLinftyCLM r s m u‖ ≤ ‖m‖ * ‖u‖ := by
   rw [← norm_toLp_eq, ← norm_toLp_eq u, toLp_fourierMultiplierLinftyCLM]
   exact Lp.norm_fourierMultiplierCLM_apply_le m _
-
-/-- **Strong convergence of scalar multipliers.** Let the symbols `m i ∈ L^∞` agree almost
-everywhere with functions `σ i`. If they are eventually bounded in `L^∞` along a countably
-generated filter `l` and `σ i → m₀` almost everywhere along `l`, then `T_{m i} u → T_{m₀} u` in
-`Hʳ` for every `u ∈ Hˢ`. The functions `σ i` are there because the exceptional null sets of
-uncountably many symbols `m i` need not have a null union. -/
-theorem tendsto_fourierMultiplierLinftyCLM_apply {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {m : ι → Lp ℂ ∞ (volume : Measure E)}
-    {m₀ : Lp ℂ ∞ (volume : Measure E)} {σ : ι → E → ℂ} {C : ℝ} (hσ : ∀ i, m i =ᵐ[volume] σ i)
-    (hC : ∀ᶠ i in l, ‖m i‖ ≤ C) (hlim : ∀ᵐ ξ, Tendsto (fun i ↦ σ i ξ) l (𝓝 (m₀ ξ)))
-    (u : H^{s}(E, F)) :
-    Tendsto (fun i ↦ fourierMultiplierLinftyCLM r s (m i) u) l
-      (𝓝 (fourierMultiplierLinftyCLM r s m₀ u)) := by
-  have hT (m : Lp ℂ ∞ (volume : Measure E)) : fourierMultiplierLinftyCLM r s m u =
-      (toLpₗᵢ E F r 2).symm (Lp.fourierMultiplierCLM F m u.toLp) := by
-    rw [toLpₗᵢ_symm_apply_eq_ofLp, ← toLp_fourierMultiplierLinftyCLM (r := r), ofLp_toLp]
-  simp only [hT]
-  refine ((toLpₗᵢ E F r 2).symm.continuous.tendsto _).comp ?_
-  -- Along a sequence `i n → l` only countably many null sets are involved.
-  refine tendsto_iff_seq_tendsto.2 fun i hi ↦ ?_
-  refine Lp.tendsto_fourierMultiplierCLM_apply (hi.eventually hC) ?_ u.toLp
-  filter_upwards [ae_all_iff.2 fun n ↦ hσ (i n), hlim] with ξ h₁ h₂
-  simpa only [h₁, Function.comp_def] using h₂.comp hi
 
 /-- The composition of two scalar multipliers is the multiplier with the product symbol. -/
 theorem fourierMultiplierLinftyCLM_fourierMultiplierLinftyCLM (u : H^{t}(E, F)) :
