@@ -43,6 +43,8 @@ Borel measurable structure on the scalar field.
 * `TauCeti.hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc`: a function on real Euclidean
   space vanishing wherever some coordinate leaves its interval, so outside a coordinate box, has
   compact support.
+* `HasCompactSupport.exists_pos_eq_zero_of_lt_abs_apply`: a compactly supported function on
+  real Euclidean space vanishes outside some coordinate cube.
 * `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
@@ -1077,6 +1079,16 @@ theorem hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc {ι α : Type*}
     simp only [Set.mem_preimage, Set.mem_univ_pi, not_forall] at hx
     obtain ⟨i, hi⟩ := hx
     exact hf x i hi
+
+/-- A compactly supported function on real Euclidean space vanishes whenever some coordinate
+has absolute value greater than a fixed positive bound. -/
+theorem _root_.HasCompactSupport.exists_pos_eq_zero_of_lt_abs_apply {ι α : Type*}
+    [Finite ι] [Zero α] {f : EuclideanSpace ℝ ι → α} (hf : HasCompactSupport f) :
+    ∃ M : ℝ, 0 < M ∧ ∀ x, (∃ i, M < |x i|) → f x = 0 := by
+  let := Fintype.ofFinite ι
+  obtain ⟨M, hM, hm⟩ := hf.exists_pos_le_norm
+  refine ⟨M, hM, fun x ⟨i, hi⟩ ↦ hm x (hi.le.trans ?_)⟩
+  simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x i
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [Fintype κ]
 
