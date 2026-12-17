@@ -25,10 +25,11 @@ with `ℂʳ` give a frame `a ↦ tₓ⁻¹ (L⁻¹ a)` of the fibres over the ba
 `K(x)` on `ℂʳ` (`TauCeti.gramOperator`), with `⟪a, K(x) b⟫ = ⟪tₓ⁻¹ (L⁻¹ a), tₓ⁻¹ (L⁻¹ b)⟫`,
 depends `C^n` on `x` (`Bundle.Trivialization.exists_contMDiffOn_gram`): its matrix entries are the
 Hermitian inner products of the frame sections, which are `C^n` since the metric is
-(`ContMDiffOn.extendRCLike_innerₗ_bundle`). At a point `x` of the base set, `K(x)` is the Gram
-operator `(T⁻¹)† T⁻¹` of the inverse of the frame `T = L ∘ tₓ : E_x ≃ ℂʳ`
-(`Bundle.Trivialization.gram_symm_continuousLinearEquivAt_trans`), so it reads the Hermitian
-structure of the fibre in the frame. For the real metric
+(`ContMDiffOn.extendRCLike_innerₗ_bundle`): the Hermitian pairing `x ↦ ⟪tₓ⁻¹ v, tₓ⁻¹ v'⟫` of two
+frame vectors is `C^n` on the base set of `t` (`Bundle.Trivialization.contMDiffOn_inner_symm_symm`).
+At a point `x` of the base set, `K(x)` is the Gram operator `(T⁻¹)† T⁻¹` of the inverse of the
+frame `T = L ∘ tₓ : E_x ≃ ℂʳ` (`Bundle.Trivialization.gram_symm_continuousLinearEquivAt_trans`), so
+it reads the Hermitian structure of the fibre in the frame. For the real metric
 of a tangent bundle, the Gram matrix in the frame of a chart is
 `Riemannian.Tensor.chartGramMatrix`.
 
@@ -55,6 +56,23 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℂ F E] [VectorBundle ℝ F E]
   {n : WithTop ℕ∞} [ContMDiffVectorBundle n F E I]
 
+/-- **Hermitian pairings of frame vectors are `C^n`.** For a complex vector bundle `E` whose
+Hermitian metric is `C^n`, in the sense that its real part is a `C^n` Riemannian metric, the
+Hermitian pairing `x ↦ ⟪tₓ⁻¹ v, tₓ⁻¹ v'⟫` of two frame vectors of an atlas trivialization `t` is
+`C^n` on the base set of `t`. -/
+theorem contMDiffOn_inner_symm_symm
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle I n F E)
+    (t : Trivialization F (π F E)) [MemTrivializationAtlas t] (v v' : F) :
+    ContMDiffOn I 𝓘(ℝ, ℂ) n (fun x ↦ ⟪t.symm x v, t.symm x v'⟫_ℂ) t.baseSet := by
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have : IsContMDiffRiemannianBundle I n F E := hE
+  exact ((t.contMDiffOn_section_symm subset_rfl (contMDiffOn_const (c := v))
+    ).extendRCLike_innerₗ_bundle (t.contMDiffOn_section_symm subset_rfl
+      (contMDiffOn_const (c := v')))).congr fun x _ ↦
+        (TauCeti.extendRCLike_innerₗ_eq_inner _ _).symm
+
 /-- **The Gram operator of a local frame of a Hermitian bundle is `C^n`.** For a trivialization
 `t` of `E` in its atlas and an identification `L` of the model fibre with `ℂʳ`, there is a family
 `K(x)` of operators on `ℂʳ`, `C^n` on the base set of `t`, which is the Gram operator of the frame
@@ -71,13 +89,8 @@ theorem exists_contMDiffOn_gram
           ⟪a, K x b⟫_ℂ = ⟪t.symm x (L.symm a), t.symm x (L.symm b)⟫_ℂ := by
   set Bs := EuclideanSpace.basisFun (Fin r) ℂ
   set v := fun (x : B) (j : Fin r) ↦ t.symm x (L.symm (Bs j))
-  have hG : ∀ j k, ContMDiffOn I 𝓘(ℝ, ℂ) n (fun x ↦ ⟪v x j, v x k⟫_ℂ) t.baseSet := fun j k ↦ by
-    -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
-    let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    have : IsContMDiffRiemannianBundle I n F E := hE
-    exact ((t.contMDiffOn_section_symm subset_rfl contMDiffOn_const).extendRCLike_innerₗ_bundle
-      (t.contMDiffOn_section_symm subset_rfl contMDiffOn_const)).congr fun x _ ↦
-        (TauCeti.extendRCLike_innerₗ_eq_inner _ _).symm
+  have hG : ∀ j k, ContMDiffOn I 𝓘(ℝ, ℂ) n (fun x ↦ ⟪v x j, v x k⟫_ℂ) t.baseSet := fun j k ↦
+    t.contMDiffOn_inner_symm_symm hE _ _
   -- The Gram operator of the frame `v x` is the sum of its matrix entries times matrix units.
   have hK (x : B) : (TauCeti.gramOperator ℂ (v x)).toContinuousLinearMap =
       ∑ j, ∑ k, ⟪v x j, v x k⟫_ℂ • (innerSL ℂ (Bs k)).smulRight (Bs j) := by

@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Normed.Module.TensorProduct.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -42,7 +43,7 @@ product Hermitian metric of `V ⊠ W`
 In the real basis `a • (bᵢ ⊗ cⱼ)`, `a ∈ {1, i}`, of the model fibre, the frame vectors are
 `t⁻¹ (a • bᵢ) ⊗ t'⁻¹ cⱼ`, and the real part of the metric on two of them is the real part of a
 product of Hermitian pairings of frame vectors of `V` and of `W`
-(`Bundle.Trivialization.contMDiffOn_inner_symmL_symmL`).
+(`Bundle.Trivialization.contMDiffOn_inner_symm_symm`).
 
 ## Main declarations
 
@@ -179,15 +180,14 @@ theorem isContMDiffRiemannianBundle_rclikeToReal
       (hq : q ∈ (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).baseSet) :
       (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).localFrame
           (Complex.basisOneI.smulTower (ProjectiveTensor.basis b c)) k q =
-        (t.symmL ℂ q.1 (Complex.basisOneI k.1 • b k.2.1) ⊗ₜ[ℂ] t'.symmL ℂ q.2 (c k.2.2) :
+        (t.symm q.1 (Complex.basisOneI k.1 • b k.2.1) ⊗ₜ[ℂ] t'.symm q.2 (c k.2.2) :
           ExternalTensor ℂ V W q) := by
     have hq' : q ∈ t.baseSet ×ˢ t'.baseSet := hbase ▸ hq
     -- The frame vector is `t⁻¹ ⊗ t'⁻¹` applied to the basis vector `a • (bₖ ⊗ cₗ)`.
     rw [← Manifold.symmL_basis_eq_localFrame, Trivialization.symmL_apply _ hq, he]
     simp only [Module.Basis.smulTower_apply, ProjectiveTensor.basis_apply,
       ← ProjectiveTensor.mk_smul, TensorProduct.smul_tmul']
-    rw [Trivialization.externalTensor_symm_apply_tmul hq', t.symmL_apply (R := ℂ) hq'.1,
-      t'.symmL_apply (R := ℂ) hq'.2]
+    rw [Trivialization.externalTensor_symm_apply_tmul hq']
   have hmaps₁ : MapsTo Prod.fst
       (trivializationAt (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) p).baseSet t.baseSet :=
     fun q hq ↦ (hbase ▸ hq).1
@@ -196,9 +196,9 @@ theorem isContMDiffRiemannianBundle_rclikeToReal
     fun q hq ↦ (hbase ▸ hq).2
   -- The real inner product of two frame vectors is the real part of the product of these
   -- pairings.
-  have h₁ := (t.contMDiffOn_inner_symmL_symmL hV (Complex.basisOneI k.1 • b k.2.1)
+  have h₁ := (t.contMDiffOn_inner_symm_symm hV (Complex.basisOneI k.1 • b k.2.1)
     (Complex.basisOneI l.1 • b l.2.1)).comp (contMDiff_fst (I := I) (J := J)).contMDiffOn hmaps₁
-  have h₂ := (t'.contMDiffOn_inner_symmL_symmL hW (c k.2.2) (c l.2.2)).comp
+  have h₂ := (t'.contMDiffOn_inner_symm_symm hW (c k.2.2) (c l.2.2)).comp
     (contMDiff_snd (I := I) (J := J)).contMDiffOn hmaps₂
   refine (Complex.reCLM.contMDiff.comp_contMDiffOn
     ((contDiff_mul (𝕜 := ℝ)).contMDiff.comp_contMDiffOn (h₁.prodMk_space h₂))).congr
