@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
-public import TauCeti.Analysis.Normed.Lp.PiLp.Embedding
+public import TauCeti.Analysis.Normed.Lp.PiLp.LpEquiv
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
@@ -50,7 +51,8 @@ theorem CubeBound.qiuIterate (hC : CubeBound 𝕜 (lp (fun _ : ℕ ↦ E) p) r C
       ((2 : ℝ≥0) ^ ((n : ℝ) * |1 / p.toReal - 1 / q.toReal|) * C) := by
   let := Fintype.toEncodable (QiuIterate.Index n)
   let e : QiuIterate.Index n ↪ ℕ := ⟨Encodable.encode, Encodable.encode_injective⟩
-  let J := e.piLpToLpExtendByZero (p := p) (𝕜 := 𝕜) (E := E)
+  let J := (LinearIsometry.lpExtendByZero p 𝕜 E e).comp
+    (lpPiLpₗᵢ (fun _ : QiuIterate.Index n ↦ E) 𝕜).symm.toLinearIsometry
   let S := J.comp (QiuIterate.diagonalIsometry (p := p) 𝕜 E n).toLinearIsometry
   let T := S.toLinearMap.comp (QiuIterate.diagonalEquiv (p := p) (q := q) 𝕜 E n).toLinearMap
   let A : ℝ≥0 := ((2 : ℝ≥0) ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n
