@@ -83,8 +83,9 @@ locally free `A ⧸ I`-modules of the same rank, hence an isomorphism. Every Dem
 contains the `I`-adic one, `I ^ i • ⊤ ≤ N i`. So when `M` has exact type `μ` over the whole base,
 meaning that its `I`-adic filtration is itself a Demazure filtration of type `μ`
 (`Ideal.DemazureFiltration.ofStableFiltration`), that is the only Demazure filtration of type `μ`
-on `M`. This is the statement that the Demazure resolution is an isomorphism over the locus of
-exact type, in families.
+on `M` (`Ideal.DemazureFiltration.uniqueOfForallNEqPowSmulTop`). This is the pointwise content of
+the Demazure resolution being an isomorphism over the locus of exact type: the representing scheme
+and the resolution morphism are not formalized here.
 
 In general, if `M` has a lower type a Demazure filtration of type `μ` need not be unique: the
 first step chooses a quotient of `M ⧸ I • M` of the prescribed rank, rather than `M ⧸ I • M`
@@ -538,12 +539,12 @@ end Grassmannian
 section ExactType
 
 /-- **Rigidity of a step.** If two Demazure filtrations of type `μ` agree at step `i` and
-`G.N (i + 1) ≤ F.N (i + 1)`, they agree at step `i + 1`: the quotient map between their `i`-th
-graded pieces is a surjection of finite locally free `A ⧸ I`-modules of the same rank
-`#{j | i < μ j}`, hence an isomorphism. -/
+`G.N (i + 1) ≤ F.N (i + 1)`, they agree at step `i + 1`. -/
 theorem N_succ_eq_of_le (F G : I.DemazureFiltration μ M) {i : ℕ} (hi : F.N i = G.N i)
     (hle : G.N (i + 1) ≤ F.N (i + 1)) : F.N (i + 1) = G.N (i + 1) := by
-  -- The `i`-th graded piece of `F`, read on `G.N i`.
+  -- The quotient map between the `i`-th graded pieces is a surjection of finite locally free
+  -- `A ⧸ I`-modules of the same rank `#{j | i < μ j}`, hence injective. First, the `i`-th graded
+  -- piece of `F`, read on `G.N i`.
   have := F.finite_gr i
   have := F.projective_gr i
   obtain ⟨_, _, hF⟩ := gr_of_linearEquiv (F.rankAtStalk_gr i)
@@ -552,20 +553,17 @@ theorem N_succ_eq_of_le (F G : I.DemazureFiltration μ M) {i : ℕ} (hi : F.N i 
   have := G.projective_gr i
   have hle' : (G.N (i + 1)).comap (G.N i).subtype ≤ (F.N (i + 1)).comap (G.N i).subtype :=
     Submodule.comap_mono hle
-  have hinj := (LinearMap.bijective_of_surjective_of_rankAtStalk_quotient_tensor_eq
+  have hinj := (Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq
     (G.smul_top_gr_eq_bot i) (Submodule.factor_surjective hle')
-    fun 𝔭 ↦ (G.rankAtStalk_gr i 𝔭).trans (hF 𝔭).symm).1
-  -- The quotient map `G.N i ⧸ G.N (i + 1) → G.N i ⧸ F.N (i + 1)` is injective, so the two kernels
-  -- agree.
-  have h : (F.N (i + 1)).comap (G.N i).subtype = (G.N (i + 1)).comap (G.N i).subtype := by
-    refine le_antisymm (fun x hx ↦ ?_) hle'
-    have h₀ : Submodule.factor hle' (Submodule.mkQ _ x) = Submodule.factor hle' 0 := by
-      rwa [Submodule.factor_mk, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
-    exact hinj h₀
+    fun m _ ↦ (G.rankAtStalk_gr i _).trans (hF _).symm).1
+  -- An element `x` of `F.N (i + 1) ≤ G.N i` is sent to `0` by that injective map, so it lies in
+  -- `G.N (i + 1)`.
   have hF' : F.N (i + 1) ≤ G.N i := hi ▸ F.mono i
-  rw [← inf_eq_right.2 hF', ← inf_eq_right.2 (G.mono i), ← Submodule.map_comap_subtype,
-    ← Submodule.map_comap_subtype, h]
+  refine le_antisymm (fun x hx ↦ ?_) hle
+  have hx' : (⟨x, hF' hx⟩ : G.N i) ∈ (G.N (i + 1)).comap (G.N i).subtype :=
+    (Submodule.Quotient.mk_eq_zero _).1 <| (injective_iff_map_eq_zero _).1 hinj _ <|
+      (Submodule.Quotient.mk_eq_zero ((F.N (i + 1)).comap (G.N i).subtype)).2 hx
+  exact hx'
 
 /-- **Comparable Demazure filtrations of the same type are equal.** If `G.N i ≤ F.N i` for every
 `i`, then `F = G`: a Demazure filtration of type `μ` cannot be strictly enlarged at any step
@@ -584,8 +582,8 @@ theorem eq_of_forall_N_eq_pow_smul_top (F G : I.DemazureFiltration μ M)
   F.eq_of_forall_N_le G fun i ↦ (hG i).trans_le (F.pow_smul_top_le i)
 
 /-- A module whose `I`-adic filtration is a Demazure filtration `G` of type `μ` carries exactly one
-Demazure filtration of type `μ`, namely `G`. This is the statement that the Demazure resolution is
-an isomorphism over the locus of exact type `μ`. -/
+Demazure filtration of type `μ`, namely `G`. This is the pointwise content of the Demazure
+resolution being an isomorphism over the locus of exact type `μ`. -/
 @[instance_reducible]
 noncomputable def uniqueOfForallNEqPowSmulTop (G : I.DemazureFiltration μ M)
     (hG : ∀ i, G.N i = I ^ i • ⊤) : Unique (I.DemazureFiltration μ M) where
@@ -729,15 +727,6 @@ variable {μ M} [IsDomain A] [IsDiscreteValuationRing A]
 
 namespace DemazureFiltration
 
-/-- **Uniqueness over the exact type.** Over a discrete valuation ring with maximal ideal `𝔪`,
-every Demazure filtration of type `μ` on a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` is the `𝔪`-adic
-filtration. -/
-theorem N_eq_maximalIdeal_pow_smul_top (F : (maximalIdeal A).DemazureFiltration μ M)
-    (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) (i : ℕ) :
-    F.N i = maximalIdeal A ^ i • ⊤ :=
-  F.N_eq_pow_smul_top_of_length_eq
-    (TauCeti.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal_smul_top f i)
-
 /-- **Existence over the exact type.** Over a discrete valuation ring with maximal ideal `𝔪`, the
 `𝔪`-adic filtration `𝔪 ^ i • ⊤` of a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` is a Demazure filtration of
 type `μ`. -/
@@ -761,6 +750,14 @@ noncomputable def adic (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) :
 theorem adic_N (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) (i : ℕ) :
     (adic f).N i = maximalIdeal A ^ i • ⊤ :=
   (rfl)
+
+/-- **Uniqueness over the exact type.** Over a discrete valuation ring with maximal ideal `𝔪`,
+every Demazure filtration of type `μ` on a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` is the `𝔪`-adic
+filtration. -/
+theorem N_eq_maximalIdeal_pow_smul_top (F : (maximalIdeal A).DemazureFiltration μ M)
+    (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) (i : ℕ) :
+    F.N i = maximalIdeal A ^ i • ⊤ := by
+  rw [F.eq_of_forall_N_eq_pow_smul_top (adic f) (adic_N f), adic_N]
 
 /-- Over a discrete valuation ring, a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` of exact type `μ` carries
 exactly one Demazure filtration of type `μ`, the `𝔪`-adic one. -/

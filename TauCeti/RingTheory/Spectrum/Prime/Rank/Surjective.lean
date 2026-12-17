@@ -17,11 +17,12 @@ For quotients of scalar extensions of finite flat modules,
 `Module.rankAtStalk_quotient_tensorProduct_le` transports an ambient stalk-rank bound to the
 quotient. This bounds the varying quotient ranks without requiring the quotient to be flat.
 
-Conversely, a surjection between finite locally free modules of the same rank is bijective
-(`Module.bijective_of_surjective_of_rankAtStalk_eq`). For modules killed by an ideal `I`, such as
-the graded pieces of an `I`-filtration, local freeness is a condition on the base changes to
+Conversely, a surjection between finite flat modules of the same rank at every maximal ideal is
+bijective (`Module.bijective_of_surjective_of_rankAtStalk_eq`). For modules killed by an ideal `I`,
+such as the graded pieces of an `I`-filtration, these are conditions on the base changes to
 `R ⧸ I`, which are the modules themselves, and
-`LinearMap.bijective_of_surjective_of_rankAtStalk_quotient_tensor_eq` gives the same conclusion.
+`Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq` gives the same
+conclusion.
 -/
 
 public section
@@ -51,18 +52,19 @@ theorem Module.rankAtStalk_quotient_tensorProduct_le {R M A : Type*}
 
 /-- **Surjections of locally free modules over `R ⧸ I` of the same rank are bijective.** Let
 `f : M → N` be a surjection of `R`-modules, with `M` killed by an ideal `I`, such that
-`(R ⧸ I) ⊗[R] M` and `(R ⧸ I) ⊗[R] N` are finite projective over `R ⧸ I` of the same rank at every
-prime. Then `f` is bijective. -/
-theorem LinearMap.bijective_of_surjective_of_rankAtStalk_quotient_tensor_eq {R M N : Type*}
+`(R ⧸ I) ⊗[R] M` and `(R ⧸ I) ⊗[R] N` are finite flat over `R ⧸ I` of the same rank at every
+maximal ideal. Then `f` is bijective. -/
+theorem Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq {R M N : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {I : Ideal R}
     (hI : I • (⊤ : Submodule R M) = ⊥) [Module.Finite (R ⧸ I) ((R ⧸ I) ⊗[R] M)]
-    [Module.Projective (R ⧸ I) ((R ⧸ I) ⊗[R] M)] [Module.Finite (R ⧸ I) ((R ⧸ I) ⊗[R] N)]
-    [Module.Projective (R ⧸ I) ((R ⧸ I) ⊗[R] N)] {f : M →ₗ[R] N} (hf : Function.Surjective f)
-    (h : ∀ 𝔭, Module.rankAtStalk (R := R ⧸ I) ((R ⧸ I) ⊗[R] M) 𝔭 =
-      Module.rankAtStalk (R := R ⧸ I) ((R ⧸ I) ⊗[R] N) 𝔭) :
+    [Module.Flat (R ⧸ I) ((R ⧸ I) ⊗[R] M)] [Module.Finite (R ⧸ I) ((R ⧸ I) ⊗[R] N)]
+    [Module.Flat (R ⧸ I) ((R ⧸ I) ⊗[R] N)] {f : M →ₗ[R] N} (hf : Function.Surjective f)
+    (h : ∀ (m : Ideal (R ⧸ I)) [m.IsMaximal],
+      Module.rankAtStalk ((R ⧸ I) ⊗[R] M) ⟨m, inferInstance⟩ =
+        Module.rankAtStalk ((R ⧸ I) ⊗[R] N) ⟨m, inferInstance⟩) :
     Function.Bijective f := by
   have hbij := Module.bijective_of_surjective_of_rankAtStalk_eq
-    (LinearMap.baseChange_surjective (R ⧸ I) hf) fun _ _ ↦ h _
+    (LinearMap.baseChange_surjective (R ⧸ I) hf) h
   refine ⟨(injective_iff_map_eq_zero f).2 fun x hx ↦ ?_, hf⟩
   -- `1 ⊗ x` is killed by the bijective base change of `f`, so it vanishes; as `I` kills `M`, the
   -- map `x ↦ 1 ⊗ x` is injective.

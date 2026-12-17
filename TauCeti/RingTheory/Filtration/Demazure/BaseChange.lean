@@ -46,10 +46,11 @@ Witt vector affine Grassmannian classifies.
 
 Base change carries the `I`-adic filtration to the `I A'`-adic one, since
 `(I ^ i • M) A' = (I A') ^ i • (A' ⊗[A] M)` (`Submodule.baseChange_smul`). So if `M` has exact
-type `μ`, that is, if its `I`-adic filtration is a Demazure filtration of type `μ`, then so does
-`A' ⊗[A] M` for the ideal `I A'`, and the `I A'`-adic filtration is its only Demazure filtration of
-type `μ` (`Ideal.DemazureFiltration.uniqueBaseChange`). On the functor `R' ↦ Dem_μ(Q)(R')` this
-says that over the locus of exact type `μ` every value is a single point.
+type `μ`, that is, if its `I`-adic filtration is a Demazure filtration of type `μ`, then for every
+`A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, so is the `I A'`-adic filtration of `A' ⊗[A] M`, and
+it is the only Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`
+(`Ideal.DemazureFiltration.uniqueBaseChange`). This is the pointwise content, after base change, of
+the Demazure resolution being an isomorphism over the locus of exact type `μ`.
 
 ## Main definitions
 
@@ -267,7 +268,7 @@ theorem baseChange_N_eq_pow_smul_top (hF : ∀ i, F.N i = I ^ i • ⊤) (i : �
   rw [baseChange_N, hF, Submodule.baseChange_smul, Ideal.map_pow, Submodule.baseChange_top]
 
 variable (A') in
-/-- **The Demazure resolution is an isomorphism over the exact type, after any base change.** If
+/-- **Uniqueness over the exact type, after base change.** If
 the `I`-adic filtration of `M` is a Demazure filtration `F` of type `μ`, then for every `A'` with
 `A' ⊗[A] I → A' ⊗[A] A` injective, `A' ⊗[A] M` carries exactly one Demazure filtration of type `μ`
 for the ideal `I A'`: the base change of `F`, which is the `I A'`-adic filtration. -/
