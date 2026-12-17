@@ -43,8 +43,8 @@ theorem norm_negPart_le (x : E) : ‖x⁻‖ ≤ ‖x‖ := by
 
 end TauCeti
 
-/-- A monotone functional attains any strict lower bound on its norm at a positive unit-ball
-vector. -/
+/-- A monotone functional exceeds any number below its norm at some nonnegative vector
+of the unit ball. -/
 theorem ContinuousLinearMap.exists_nonneg_lt_apply_of_lt_opNorm_of_monotone
     {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
     [NormedSpace ℝ E] (f : StrongDual ℝ E) (hf : Monotone f) {ε : ℝ} (hε : ε < ‖f‖) :
