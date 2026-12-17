@@ -68,7 +68,7 @@ theorem coeff_sum_smul_single_one (s : Finset ι) (f : ι → MonoidAlgebra k G)
     ((∑ j ∈ s, f j • MonoidAlgebra.single 1 (b j) : MonoidAlgebra K G).coeff g)
       = ∑ j ∈ s, (f j).coeff g • b j := by
   let := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  simp [MonoidAlgebra.coeff_sum, Finset.sum_apply',
+  simp [MonoidAlgebra.coeff_sum, sum_apply,
     MonoidAlgebra.coeff_smul_single_one]
 
 /-- The coefficientwise `k`-linear map underlying `coeffSplit`: an element
@@ -198,14 +198,14 @@ theorem mapRingHomMonoidAlgebra_repr_apply (b : Module.Basis ι k K)
   simp only [Module.Basis.mapRingHomMonoidAlgebra_apply] at hcoeff
   rw [MonoidAlgebra.coeff_sum_smul_single_one] at hcoeff
   have hsum : x.coeff g = Finsupp.linearCombination k b
-      ((Finsupp.mapRange.linearMap ((Finsupp.lapply g).comp
+      ((Finsupp.mapRange.linearMap ((FunLike.evalLinearMap _ _ g).comp
         (MonoidAlgebra.coeffLinearEquiv k).toLinearMap))
         (b.mapRingHomMonoidAlgebra.repr x)) := by
     rw [Finsupp.linearCombination_apply, Finsupp.mapRange.linearMap_apply,
       Finsupp.sum_mapRange_index (fun j ↦ zero_smul k (b j))]
     exact hcoeff.symm
   rw [hsum, b.repr_linearCombination, Finsupp.mapRange.linearMap_apply,
-    Finsupp.mapRange_apply, LinearMap.comp_apply, Finsupp.lapply_apply]
+    Finsupp.mapRange_apply, LinearMap.comp_apply, FunLike.evalLinearMap_apply]
   simp [MonoidAlgebra.coeffLinearEquiv_apply]
 
 end Module.Basis
@@ -273,7 +273,7 @@ private noncomputable def coeffSplit (s : K →ₗ[k] (K →₀ k)) :
             rw [← Algebra.smul_def]; exact map_smul s a₁ c
           rw [hsmul, MonoidAlgebra.coeffSplitFun_single, MonoidAlgebra.coeffSplitFun_single, hsc]
           ext c'
-          simp [Finsupp.mapRange_apply, Finsupp.smul_apply, smul_eq_mul,
+          simp [Finsupp.mapRange_apply, smul_apply, smul_eq_mul,
             MonoidAlgebra.single_mul_single, MonoidAlgebra.lsingle_apply] }
 
 /-- The coefficientwise splitting `coeffSplit s` sends the monomial

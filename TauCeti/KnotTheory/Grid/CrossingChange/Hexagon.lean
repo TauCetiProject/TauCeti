@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Hexagon
 public import TauCeti.KnotTheory.Grid.CrossingChange.Basic
-public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Collapsed
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
