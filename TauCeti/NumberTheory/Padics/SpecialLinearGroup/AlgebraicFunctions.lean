@@ -194,6 +194,19 @@ omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
       algebraMap ℚ_[p] K ((g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 : ℚ_[p]) := by
   simp [entryCoord, RingHom.mapMatrix_apply]
 
+omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
+/-- Coordinates are the entries of the matrix after extension of scalars. -/
+theorem entryCoord_eq_mapMatrix (g : G) :
+    entryCoord K G g = fun ij ↦ ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).mapMatrix
+      (g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 := by
+  funext ij
+  simp [RingHom.mapMatrix_apply]
+
+/-- Restriction of a polynomial evaluates it at the matrix coordinates. -/
+theorem polynomialRestriction_apply_eq_eval_entryCoord (P : MvPolynomial (n × n) K) (g : G) :
+    polynomialRestriction K G P g = eval (entryCoord K G g) P := by
+  rw [entryCoord_eq_mapMatrix, polynomialRestriction_apply_eq_eval_mapMatrix]
+
 /-- Restriction to a matrix subgroup is the bounded-degree coordinate space pulled
 back along the inclusion of continuous functions into all functions. -/
 theorem algebraicFunctionsDegreeLE_eq_comap (m : ℕ) :
@@ -202,9 +215,8 @@ theorem algebraicFunctionsDegreeLE_eq_comap (m : ℕ) :
   ext f
   rw [Submodule.mem_comap, mem_polynomialsDegLEVia_iff]
   simp only [algebraicFunctionsDegreeLE, Submodule.mem_map, mem_restrictTotalDegree,
-    AlgHom.toLinearMap_apply, ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_mapMatrix,
+    AlgHom.toLinearMap_apply, ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_entryCoord,
     FunLike.coeLinearMap_apply]
-  rfl
 
 /-- A continuous function lies in `C^alg_{≤m}` exactly when it is the restriction of a
 polynomial of total degree at most `m`. -/
@@ -212,9 +224,8 @@ theorem mem_algebraicFunctionsDegreeLE_iff {m : ℕ} {f : C(G, K)} :
     f ∈ algebraicFunctionsDegreeLE K G m ↔
       ∃ P : MvPolynomial (n × n) K, P.totalDegree ≤ m ∧ polynomialRestriction K G P = f := by
   rw [algebraicFunctionsDegreeLE_eq_comap, Submodule.mem_comap, mem_polynomialsDegLEVia_iff]
-  simp only [ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_mapMatrix,
+  simp only [ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_entryCoord,
     FunLike.coeLinearMap_apply]
-  rfl
 
 /-- The degree filtration is increasing. -/
 theorem algebraicFunctionsDegreeLE_mono : Monotone (algebraicFunctionsDegreeLE K G) :=
@@ -256,8 +267,7 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
       exact (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le
     · have hm : (A g₁).map (algebraMap K K) * A g * (A g₂).map (algebraMap K K) =
           A (g₁ * g * g₂) := by simp [A, Matrix.map_id]
-      unfold entryCoord
-      simp only [← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
+      simp only [entryCoord_eq_mapMatrix, ← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
       exact congrArg (fun M : Matrix n n K ↦ M ij.1 ij.2) hm
   simpa using comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
 

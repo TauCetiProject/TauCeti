@@ -274,8 +274,8 @@ theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
 end Operations
 
 /-- Bounded-degree polynomial functions form a finite-dimensional space. -/
-instance [Finite ι] (m : ℕ) : FiniteDimensional ℝ (polynomialsDegLE ι m) := by
-  exact inferInstanceAs (Module.Finite ℝ (polynomialsDegLEVia (EuclideanSpace.equiv ι ℝ) m))
+instance [Finite ι] (m : ℕ) : FiniteDimensional ℝ (polynomialsDegLE ι m) :=
+  inferInstanceAs (Module.Finite ℝ (polynomialsDegLEVia (EuclideanSpace.equiv ι ℝ) m))
 
 /-- The dimension of polynomial functions of total degree at most `m` is the number of
 monomials of that degree or less. -/
