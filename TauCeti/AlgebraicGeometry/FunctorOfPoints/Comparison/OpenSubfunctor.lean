@@ -248,14 +248,6 @@ theorem mem_residuePointSet_iff {G : Subfunctor ((pointsFunctor R).obj X)} {x : 
     x ∈ residuePointSet G ↔ residuePoint X x ∈ G.obj _ :=
   Iff.rfl
 
-/-- A point with values in a field lies in an open subfunctor `G` iff its image lies in
-`residuePointSet G`. -/
-theorem mem_iff_fieldPointImage_mem {G : Subfunctor ((pointsFunctor R).obj X)}
-    (hG : IsOpenSubfunctor G) {K : Type u} [Field K] [Algebra R K]
-    (y : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R K)))) :
-    y ∈ G.obj _ ↔ fieldPointImage y ∈ residuePointSet G :=
-  mem_iff_residuePoint_mem hG y
-
 /-- A point `x ∈ X(A)` lies in an open subfunctor `G` iff all its values `x(p)` lie in
 `residuePointSet G`. -/
 theorem mem_iff_forall_mem_residuePointSet {G : Subfunctor ((pointsFunctor R).obj X)}
@@ -264,7 +256,7 @@ theorem mem_iff_forall_mem_residuePointSet {G : Subfunctor ((pointsFunctor R).ob
     x ∈ G.obj _ ↔ ∀ p : PrimeSpectrum A, pointHom x p ∈ residuePointSet G := by
   rw [mem_iff_forall_map_toPrimeResidueField_mem hG]
   refine forall_congr' fun p ↦ ?_
-  rw [mem_iff_fieldPointImage_mem hG, fieldPointImage_map_toPrimeResidueField]
+  rw [mem_iff_residuePoint_mem hG, fieldPointImage_map_toPrimeResidueField, mem_residuePointSet_iff]
 
 /-- **The set cut out by an open subfunctor is open.** Its preimage in an affine chart `Spec B` of
 `X` is the complement of `V(I)`, for the ideal `I` cutting out the open subfunctor at the chart. -/
@@ -282,9 +274,9 @@ theorem isOpen_residuePointSet {G : Subfunctor ((pointsFunctor R).obj X)}
   have hpre : pointHom w ⁻¹' residuePointSet G =
       ((PrimeSpectrum.zeroLocus (I : Set (𝒰.X i)))ᶜ : Set (PrimeSpectrum (𝒰.X i))) := by
     refine Set.ext fun (q : PrimeSpectrum (CommAlgCat.of R (𝒰.X i))) ↦ ?_
-    have h := (mem_iff_fieldPointImage_mem hG (((pointsFunctor R).obj X).map
+    have h := (mem_iff_residuePoint_mem hG (((pointsFunctor R).obj X).map
       (toPrimeResidueField q).op.op w)).symm
-    rw [fieldPointImage_map_toPrimeResidueField, hI] at h
+    rw [fieldPointImage_map_toPrimeResidueField, ← mem_residuePointSet_iff, hI] at h
     exact h.trans (map_toPrimeResidueField_eq_top_iff I q)
   obtain ⟨q, hq⟩ := 𝒰.covers x
   refine ⟨f '' (pointHom w ⁻¹' residuePointSet G), Set.image_preimage_subset _ _,
