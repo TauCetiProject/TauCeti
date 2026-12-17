@@ -108,9 +108,9 @@ unless `p² = 1`.
   lie in `GSp₄`, the similitudes of the antidiagonal form, and
   `TauCeti.SiegelThreefold.mk_diagonal_notMem_pointsSubgroup_of_sq_ne_one`:
   `diag(p⁻¹, p⁻², 1, p)` does not, unless `p² = 1`.
-* For `κ = (5, 3; -8)`: the bounds `A_w`, `a_w` and `a_w + w⁻¹ 2ρ_nc`, their values on `t₁`, on
-  `t₂` and on the cocharacter `((-1, -2), -1)`, and the slope conditions `s < 4`, `s < 1` after
-  the shift by `3`, and `s < 3` from the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`
+* For `κ = (5, 3; -8)`: the bounds `A_w` and their values on `t₁`, on `t₂` and on the cocharacter
+  `((-1, -2), -1)`; the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`; and the slope conditions `s < 4`,
+  `s < 1` after the shift by `3`, and `s < 3` from the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`
   (`TauCeti.SiegelThreefold.forall_lt_siegelSlope_five_three`,
   `TauCeti.SiegelThreefold.forall_add_three_lt_siegelSlope_five_three`,
   `TauCeti.SiegelThreefold.forall_lt_or_lt_siegelSlope_five_three`).
@@ -647,21 +647,32 @@ theorem toLinearMap_inv_kostantRep_mul_shortReflection_smul_add_weylVector_five_
   rw [inv_kostantRep_mul_shortReflection_smul_add_weylVector_five_three, toLinearMap_tmul_tmul]
   fin_cases r <;> simp
 
-/-- **The bounds `a_w` and `a_w + w⁻¹ 2ρ_nc` of `κ = (5, 3; -8)`**: on the strata of lengths
-`0, 1, 2, 3` the weights `a_w = w⁻¹ w₀,M κ` are `(3, 5), (-3, 5), (5, -3), (-5, -3)` and the
-weights `a_w + w⁻¹ 2ρ_nc` are `(0, 2), (0, 2), (2, 0), (-2, 0)` in derived coordinates, all of
-central coordinate `-8`. -/
+/-- **The bounds `a_w` of `κ = (5, 3; -8)`**: on the strata of lengths `0, 1, 2, 3` the weights
+`a_w = w⁻¹ w₀,M κ` are `(3, 5), (-3, 5), (5, -3), (-5, -3)` in derived coordinates, all of central
+coordinate `-8`. -/
 theorem inv_kostantRep_mul_shortReflection_smul_five_three (r : Fin 4) :
     ((kostantRep r)⁻¹ * shortReflection) • (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (-8, ![5, 3]) =
-        (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2
-          (![-8, -5, -5, 0] r, ![![3, 5], ![-3, 5], ![5, -3], ![-5, -3]] r) ∧
-      ((kostantRep r)⁻¹ * shortReflection) • (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (-8, ![5, 3]) +
-          (kostantRep r)⁻¹ • twoParabolicWeylVector rootPairing base leviSet =
-        (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2
-          (![-5, -5, -5, -3] r, ![![0, 2], ![0, 2], ![2, 0], ![-2, 0]] r) := by
-  rw [inv_kostantRep_mul_shortReflection_smul_tmul, inv_kostantRep_smul_twoParabolicWeylVector,
-    ← tmul_add, ← map_add]
-  constructor <;> congr 2 <;> fin_cases r <;> ext i <;> try fin_cases i
+      (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2
+        (![-8, -5, -5, 0] r, ![![3, 5], ![-3, 5], ![5, -3], ![-5, -3]] r) := by
+  rw [inv_kostantRep_mul_shortReflection_smul_tmul]
+  congr 2
+  fin_cases r <;> ext i <;> try fin_cases i
+  all_goals simp
+
+/-- **The bounds `a_w + w⁻¹ 2ρ_nc` of `κ = (5, 3; -8)`**: on the strata of lengths `0, 1, 2, 3` the
+weights `w⁻¹ w₀,M κ + w⁻¹ 2ρ_nc` are `(0, 2), (0, 2), (2, 0), (-2, 0)` in derived coordinates, all
+of central coordinate `-8`. -/
+theorem
+  inv_kostantRep_mul_shortReflection_smul_add_inv_kostantRep_smul_twoParabolicWeylVector_five_three
+    (r : Fin 4) :
+    ((kostantRep r)⁻¹ * shortReflection) • (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (-8, ![5, 3]) +
+        (kostantRep r)⁻¹ • twoParabolicWeylVector rootPairing base leviSet =
+      (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2
+        (![-5, -5, -5, -3] r, ![![0, 2], ![0, 2], ![2, 0], ![-2, 0]] r) := by
+  rw [inv_kostantRep_mul_shortReflection_smul_five_three,
+    inv_kostantRep_smul_twoParabolicWeylVector, ← tmul_add, ← map_add]
+  congr 2
+  fin_cases r <;> ext i <;> try fin_cases i
   all_goals simp
 
 /-- **The shifted slope condition at `κ = (5, 3; -8)`** is `s < 1`. The stratum of length `0`, with
