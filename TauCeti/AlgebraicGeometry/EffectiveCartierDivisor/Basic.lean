@@ -431,7 +431,7 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme.{u}}
 
