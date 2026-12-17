@@ -654,8 +654,7 @@ open scoped InnerProductSpace
 
 /-- The metric of `M` is `C^n` when a `C^(n+1)` map from `M` into a manifold with a `C^n`
 Riemannian metric preserves the inner products of the tangent spaces: it is the pullback of the
-metric of the target. The regularity witness is supplied by
-`Bundle.ContMDiffRiemannianMetric.contMDiffAt_pullback`. -/
+metric of the target. -/
 theorem _root_.ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
@@ -664,6 +663,7 @@ theorem _root_.ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv
     (hiso : ∀ (x : M) (v w : TangentSpace I x),
       ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
     IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) :=
+  -- The regularity witness is `Bundle.ContMDiffRiemannianMetric.contMDiffAt_pullback`.
   ⟨_, fun x ↦ (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := n)
     (F := F) (V := fun y : N ↦ TangentSpace J y)).contMDiffAt_pullback (hf x),
     fun x v w ↦ by
