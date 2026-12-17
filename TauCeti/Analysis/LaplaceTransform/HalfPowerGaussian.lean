@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Probability.Distributions.InverseGaussian.Moments
 
 /-!
@@ -71,9 +72,7 @@ private theorem norm_integrand_le (s : ℂ) {w : ℂ} (hw : 0 ≤ w.re) {t : ℝ
   rcases ht.eq_or_lt with rfl | ht
   · simp [integrand, zero_cpow, Real.zero_rpow]
   have hre : (-w / (4 * t)).re = -(w.re / (4 * t)) := by
-    rw [← neg_div, ← neg_re, ← div_ofReal_re]
-    push_cast
-    with_reducible rfl
+    rw [← ofReal_ofNat, ← ofReal_mul, div_ofReal_re, neg_re, neg_div]
   have hle : ‖cexp (-w / (4 * t))‖ ≤ 1 := by
     rw [norm_exp, hre, Real.exp_le_one_iff, neg_nonpos]
     positivity
@@ -115,8 +114,9 @@ private theorem eqOn_inverseGaussianPDFReal_mul {p q : ℝ} (hp : 0 < p) (hq : 0
   have hsq : q ^ 2 / 2 / (2 * π * t ^ 3) = q ^ 2 / ((2 * t) ^ 2 * (π * t)) := by
     field_simp
   have hcoef : √(q ^ 2 / 2 / (2 * π * t ^ 3)) * t = q / 2 * (π * t) ^ (-(1 / 2 : ℝ)) := by
-    rw [hsq, Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow, Real.sqrt_div (sq_nonneg q),
-      Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hq.le, Real.sqrt_sq (by positivity)]
+    rw [hsq, Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow]
+    simp only [Real.sqrt_div (sq_nonneg q), Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hq.le,
+      Real.sqrt_sq (by positivity : (0 : ℝ) ≤ 2 * t)]
     field_simp
   have hexp : -(q ^ 2 / 2 * (t - q / (2 * p)) ^ 2) / (2 * (q / (2 * p)) ^ 2 * t) =
       q * p + (-p ^ 2 * t + -q ^ 2 / (4 * t)) := by
@@ -151,7 +151,7 @@ private theorem eqOn_integral_integrand_ofReal_sq {p : ℝ} (hp : 0 < p) :
     rw [integrand, smul_eq_mul, ofReal_mul (Real.exp _), ofReal_mul ((π * t) ^ (-(1 / 2 : ℝ))),
       hpow]
     push_cast
-    with_reducible rfl
+    ring
   have hval : ∫ t in Ioi (0 : ℝ), Real.exp (-p ^ 2 * t) *
       ((π * t) ^ (-(1 / 2 : ℝ)) * Real.exp (-q ^ 2 / (4 * t))) = Real.exp (-(q * p)) / p := by
     rw [Real.exp_neg]
@@ -162,7 +162,7 @@ private theorem eqOn_integral_integrand_ofReal_sq {p : ℝ} (hp : 0 < p) :
   dsimp only
   rw [hreal, hval]
   push_cast
-  with_reducible rfl
+  ring
 
 /-- The transform at `s` and `w` in the open right half-plane, by analytic continuation in `s` and
 then in `w`. -/
@@ -178,9 +178,6 @@ private theorem eqOn_integral_integrand {s : ℂ} (hs : 0 < s.re) :
     differentiableOn_id.cpow_const fun z hz ↦ Or.inl hz
   have hne : ∀ z ∈ {z : ℂ | 0 < z.re}, z ^ (1 / 2 : ℂ) ≠ 0 := fun z hz ↦
     cpow_ne_zero_iff.mpr (Or.inl (ne_zero_of_re_pos hz))
-  have hsqrt {x : ℝ} (hx : 0 < x) : (x : ℂ) ^ (1 / 2 : ℂ) = (√x : ℂ) := by
-    rw [Real.sqrt_eq_rpow, ofReal_cpow hx.le]
-    norm_num
   -- continuation in `s` at a fixed real `w > 0`
   have hreal {x : ℝ} (hx : 0 < x) : ∫ t in Ioi (0 : ℝ), integrand s x t =
       cexp (-((x : ℂ) ^ (1 / 2 : ℂ) * s ^ (1 / 2 : ℂ))) / s ^ (1 / 2 : ℂ) := by
@@ -190,7 +187,8 @@ private theorem eqOn_integral_integrand {s : ℂ} (hs : 0 < s.re) :
       (hpos.mono fun u hu ↦ ?_).frequently hs
     have h := eqOn_integral_integrand_ofReal_sq (Real.sqrt_pos.mpr hu) (Real.sqrt_pos.mpr hx)
     dsimp only at h
-    rw [Real.sq_sqrt hu.le, Real.sq_sqrt hx.le, ← hsqrt hu, ← hsqrt hx] at h
+    rw [Real.sq_sqrt hu.le, Real.sq_sqrt hx.le, ofReal_sqrt_eq_cpow hu.le,
+      ofReal_sqrt_eq_cpow hx.le] at h
     exact h
   refine (analyticOnNhd_integral_of_dominated hopen
     (fun w _ ↦ aestronglyMeasurable_integrand s w) (fun w hw ↦ ?_)
