@@ -498,26 +498,6 @@ private lemma step_succ (j : Fin n) :
   · simp [step_apply, (Fin.succ_ne_zero _).symm]
   · simp [step_apply]
 
-/-- The permutation `finRotatePowEquiv n (Fin.last n, τ)` takes the steps `τ` on the coordinates
-`1, …, n` and then the step `0`. -/
-private lemma finRotatePowEquiv_last_apply_castSucc (τ : Equiv.Perm (Fin n)) (k : Fin n) :
-    finRotatePowEquiv n (Fin.last n, τ) k.castSucc = (τ k).succ := by
-  have : (finRotate (n + 1) ^ n) k.succ = k.castSucc := Fin.ext <| by
-    rw [Fin.coe_finRotate_pow, Fin.val_succ, Fin.val_castSucc, add_assoc, add_comm 1 n,
-      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  rw [Equiv.Perm.finRotatePowEquiv_apply, Equiv.Perm.mul_apply, Fin.val_last,
-    (Equiv.symm_apply_eq _).2 this.symm]
-  simp
-
-/-- A permutation `σ` with `σ (Fin.last n) = 0` is `finRotatePowEquiv n (Fin.last n, τ)`, for the
-permutation `τ` of its inverse decomposition. -/
-private lemma finRotatePowEquiv_last_symm_snd {σ : Equiv.Perm (Fin (n + 1))}
-    (h : σ (Fin.last n) = 0) :
-    finRotatePowEquiv n (Fin.last n, ((finRotatePowEquiv n).symm σ).2) =
-      σ := by
-  rw [← (Equiv.symm_apply_eq σ).2 h.symm, ← Equiv.Perm.finRotatePowEquiv_symm_fst, Prod.mk.eta,
-    Equiv.apply_symm_apply]
-
 /-- The vertices of `(cons 0 u, finRotatePowEquiv n (Fin.last n, τ))` but the last are those of
 `(u, τ)`, on the facet `x₀ = 0`. -/
 private lemma kuhnVertex_cons_finRotatePowEquiv_castSucc (u : Fin (n + 1) → ℤ)
@@ -528,7 +508,7 @@ private lemma kuhnVertex_cons_finRotatePowEquiv_castSucc (u : Fin (n + 1) → �
   | zero => simp
   | succ k ih =>
     rw [← Fin.succ_castSucc, kuhnVertex_succ', ih, kuhnVertex_succ',
-      finRotatePowEquiv_last_apply_castSucc, step_succ]
+      Equiv.Perm.finRotatePowEquiv_last_apply_castSucc, step_succ]
     ext i
     refine Fin.cases ?_ (fun i => ?_) i <;> simp
 
@@ -647,7 +627,7 @@ private lemma tail_finRotatePowEquiv_symm_mem_fullyLabelledCells {v : Fin (n + 2
       fullyLabelledCells n N (lowerLabel lab) := by
   have hx (s : Fin (n + 1)) : kuhnVertex v σ s.castSucc =
       Fin.cons 0 (kuhnVertex (Fin.tail v) (((finRotatePowEquiv n).symm σ).2) s) := by
-    conv_lhs => rw [← Fin.cons_self_tail v, hv, ← finRotatePowEquiv_last_symm_snd hσ]
+    conv_lhs => rw [← Fin.cons_self_tail v, hv, ← Equiv.Perm.finRotatePowEquiv_mk_symm_snd hσ]
     exact kuhnVertex_cons_finRotatePowEquiv_castSucc _ _ _
   have hy (s) : kuhnVertex (Fin.tail v) (((finRotatePowEquiv n).symm σ).2) s ∈ simplexGrid n N :=
     cons_zero_mem_simplexGrid_iff.1 (hx s ▸ mem_kuhnCells_iff_forall_mem.1 hc s.castSucc)
@@ -692,7 +672,7 @@ private lemma card_filter_isDoor_filter_flip_notMem :
     have hv := h0 0 Fin.last_pos.ne
     rw [kuhnVertex_zero] at hv
   · exact mem_coe.2 (tail_finRotatePowEquiv_symm_mem_fullyLabelledCells hlab hc hd hσ hv)
-  · simp only [finRotatePowEquiv_last_symm_snd hσ, Prod.mk.injEq, and_true]
+  · simp only [Equiv.Perm.finRotatePowEquiv_mk_symm_snd hσ, Prod.mk.injEq, and_true]
     rw [← hv, Fin.cons_self_tail]
 
 end Boundary
