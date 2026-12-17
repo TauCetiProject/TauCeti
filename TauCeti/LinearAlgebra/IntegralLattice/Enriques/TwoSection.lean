@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.Incidence
+import TauCeti.Data.Int.Cast.Pi
 import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Representative
 import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Basic
 
@@ -111,10 +112,9 @@ private theorem exists_norm_eq_of_tipSwap (x : Fin 10 → ℚ) (l r : Bool) :
     have hcast : (fun j ↦ ((P *ᵥ v) j : ℚ)) = Q *ᵥ (fun j ↦ (v j : ℚ)) :=
       funext (f.map_mulVec P v)
     rw [hcast, ← hform, mulVec_mulVec, hQ, one_mulVec]
-  have hs := Pi.single_op (fun _ : Fin 10 ↦ Int.cast (R := ℚ)) (fun _ ↦ Int.cast_zero)
   refine ⟨Q *ᵥ x, (by rw [norm_apply, norm_apply, hform]), ?_, ?_, fun i ↦ ?_⟩
-  · simpa only [hR, ← hs, Int.cast_one] using hpair (Pi.single 8 1)
-  · simpa only [hF, ← hs, Int.cast_one] using hpair (Pi.single 9 1)
+  · simpa [hR] using hpair (Pi.single 8 1)
+  · simpa [hF] using hpair (Pi.single 9 1)
   · rw [hpair, hc]
 
 /-- **The two-section square formula.** For any nonzero isotropic discriminant class in
@@ -128,10 +128,10 @@ theorem norm_eq_two_mul_form_of_incidence (x : firstLattice.dualCarrier)
       (Submodule.Quotient.mk x) = 0) :
     firstLattice.norm x = 2 * firstLattice.form x (Pi.single 8 1) := by
   have ha := mem_weightedDegreeVectors_two_of_form_componentVector hx hF
-  have hs := Pi.single_op (fun _ : Fin 10 ↦ Int.cast (R := ℚ)) (fun _ ↦ Int.cast_zero)
   have hb (i : Fin 8) : firstLattice.form x (Pi.single (i.castAdd 2) 1) =
       a (![7, 1, 2, 3, 4, 5, 6, 8] i) := by
-    rw [← hx, componentVector_basis, ← hs, Int.cast_one]
+    rw [← hx, componentVector_basis]
+    simp
   obtain ⟨l, r, hswap⟩ := (nonzero_isotropic_firstLattice_iff x ha hb).mp ⟨hne, hq⟩
   obtain ⟨y, hy, hR, hF', hc⟩ := exists_norm_eq_of_tipSwap x l r
   have hnorm (i : Fin 8) : firstLattice.form y (Pi.single (i.castAdd 2) 1) =
@@ -140,7 +140,8 @@ theorem norm_eq_two_mul_form_of_incidence (x : firstLattice.dualCarrier)
     have h := hc j
     rw [hx, ← Function.comp_apply (f := a), hswap] at h
     unfold j at h
-    rw [componentVector_basis, ← hs, Int.cast_one] at h
+    rw [componentVector_basis] at h
+    simp only [Pi.intCast_single_apply, Int.cast_one] at h
     rw [h]
     fin_cases i <;> norm_num [Pi.single_apply]
   rw [← hy, ← hR]
@@ -164,9 +165,7 @@ theorem apply_self_eq_two_mul_of_firstGram {M : Type*} [AddCommGroup M] [Module 
   rw [← firstLattice_def] at h
   obtain ⟨y, hy, hsq, hpair⟩ := h
   have hb' (i : Fin 10) : firstLattice.form y (Pi.single i 1) = B x (b i) := by
-    have hs := Pi.single_op (fun _ : Fin 10 ↦ Int.cast (R := ℚ)) (fun _ ↦ Int.cast_zero)
-    simpa only [← hs, Int.cast_one, Fintype.linearCombination_apply_single, map_smul,
-      smul_eq_mul, one_mul] using hpair (Pi.single i 1)
+    simpa [Fintype.linearCombination_apply_single] using hpair (Pi.single i 1)
   let a := fun i ↦ (B x (Fintype.linearCombination ℤ b (componentVector i))).toNat
   have ha (i) : firstLattice.form y (fun j ↦ (componentVector i j : ℚ)) = a i := by
     rw [hpair, ← Int.cast_natCast]
