@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
@@ -29,6 +30,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
 * `TauCeti.RoughPath.Vec`, `TauCeti.RoughPath.Ten2`: `ℝ^d` and `ℝ^d ⊗ ℝ^d` as Euclidean spaces.
 * `TauCeti.RoughPath.outer`, `TauCeti.RoughPath.transpose2`: the tensor product of two vectors
   and the transpose of a second-level tensor.
+* `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ Aᵢⱼ B eᵢ eⱼ` of a bilinear map with a
+  second-level tensor; `TauCeti.RoughPath.contract2_outer`: it is `B x y` on `x ⊗ y`.
 * `TauCeti.IsHolderRoughPath α T X XX`: `(X, XX)` is an `α`-Hölder rough path on `[0, T]`:
   Chen's relation `XX s t = XX s u + XX u t + (X u - X s) ⊗ (X t - X u)` and the Hölder bounds
   `‖X t - X s‖ ≤ C |t - s| ^ α`, `‖XX s t‖ ≤ C |t - s| ^ (2α)`.
@@ -44,6 +47,9 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on `[0, T]` for every `α ≤ 1`.
+* `TauCeti.exists_norm_le_of_norm_sub_le_mul_rpow`, `TauCeti.abs_sub_rpow_add_le`: a function with
+  a Hölder bound on `[0, T]` is bounded there, and on `[0, T]` a higher power of `|t - s|` is
+  dominated by a lower one.
 * `TauCeti.IsGeometric.isWeaklyGeometric`: geometric rough paths are weakly geometric.
 
 The converse for `1/3 < α < β ≤ 1/2`, that a weakly geometric `β`-Hölder rough path is a
@@ -194,11 +200,140 @@ theorem continuous_transpose2 : Continuous (transpose2 : Ten2 d → Ten2 d) :=
   (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.prodComm (Fin d) (Fin d))).continuous.congr
     fun A ↦ (transpose2_eq A).symm
 
+/-! ### Contraction of a bilinear map with a tensor -/
+
+section Contract2
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- The contraction `∑ᵢⱼ Aᵢⱼ B eᵢ eⱼ` of a bilinear map `B` with a second-level tensor `A`. -/
+def contract2 (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) : W :=
+  ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+
+theorem contract2_def (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 B A =
+      ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) :=
+  (rfl)
+
+@[simp]
+theorem contract2_add_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (B + B') A = contract2 B A + contract2 B' A := by
+  simp [contract2_def, Finset.sum_add_distrib]
+
+@[simp]
+theorem contract2_sub_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (B - B') A = contract2 B A - contract2 B' A := by
+  simp [contract2_def, smul_sub, Finset.sum_sub_distrib]
+
+@[simp]
+theorem contract2_neg_left (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (-B) A = -contract2 B A := by
+  simp [contract2_def, Finset.sum_neg_distrib]
+
+@[simp]
+theorem contract2_smul_left (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (c • B) A = c • contract2 B A := by
+  simp [contract2_def, Finset.smul_sum, smul_comm c]
+
+@[simp]
+theorem contract2_zero_left (A : Ten2 d) :
+    contract2 (0 : Vec d →L[ℝ] Vec d →L[ℝ] W) A = 0 := by
+  simp [contract2_def]
+
+@[simp]
+theorem contract2_add_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
+    contract2 B (A + A') = contract2 B A + contract2 B A' := by
+  simp [contract2_def, add_smul, Finset.sum_add_distrib]
+
+@[simp]
+theorem contract2_sub_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
+    contract2 B (A - A') = contract2 B A - contract2 B A' := by
+  simp [contract2_def, sub_smul, Finset.sum_sub_distrib]
+
+@[simp]
+theorem contract2_neg_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 B (-A) = -contract2 B A := by
+  simp [contract2_def, neg_smul, Finset.sum_neg_distrib]
+
+@[simp]
+theorem contract2_smul_right (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 B (c • A) = c • contract2 B A := by
+  simp [contract2_def, Finset.smul_sum, mul_smul]
+
+@[simp]
+theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
+  simp [contract2_def]
+
+/-- On a tensor product of two vectors the contraction is the value of the bilinear map. -/
+@[simp]
+theorem contract2_outer (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (x y : Vec d) :
+    contract2 B (outer x y) = B x y := by
+  have key (f : Vec d →L[ℝ] W) (z : Vec d) : f z = ∑ i, z i • f (EuclideanSpace.single i 1) := by
+    have hz : ∑ i, z i • EuclideanSpace.single i (1 : ℝ) = z := by
+      simpa using (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr z
+    conv_lhs => rw [← hz]
+    simp only [map_sum, map_smul]
+  rw [← B.flip_apply x y, key (B.flip y) x, contract2_def]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [B.flip_apply, key (B (EuclideanSpace.single i 1)) y, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [outer_apply, mul_smul]
+
+/-- The contraction is bounded: `‖contract2 B A‖ ≤ d ‖B‖ ‖A‖`. -/
+theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    ‖contract2 B A‖ ≤ d * ‖B‖ * ‖A‖ := by
+  have hsum : ∑ p, |A p| ≤ d * ‖A‖ := by
+    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+    rw [mul_pow, EuclideanSpace.real_norm_sq_eq]
+    simpa [sq_abs, sq (d : ℝ)] using
+      sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun p ↦ |A p|)
+  rw [contract2_def, ← Fintype.sum_prod_type'
+    (f := fun i j ↦ A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))]
+  calc ‖∑ p : Fin d × Fin d, A (p.1, p.2) •
+        B (EuclideanSpace.single p.1 1) (EuclideanSpace.single p.2 1)‖
+      ≤ ∑ p : Fin d × Fin d, |A p| * ‖B‖ := norm_sum_le_of_le _ fun p _ ↦ by
+        rw [norm_smul, Real.norm_eq_abs]
+        gcongr
+        simpa using B.le_opNorm₂ (EuclideanSpace.single p.1 1) (EuclideanSpace.single p.2 1)
+    _ ≤ d * ‖B‖ * ‖A‖ := by
+        rw [← Finset.sum_mul, mul_right_comm]
+        gcongr
+
+end Contract2
+
 end RoughPath
 
 open RoughPath
 
 variable {d : ℕ}
+
+/-! ### Hölder bounds on `[0, T]` -/
+
+/-- A function with a Hölder bound `‖f t - f s‖ ≤ C |t - s| ^ α`, `α ≥ 0`, on `[0, T]` is bounded
+there, by `‖f 0‖ + |C| |T| ^ α`. -/
+theorem exists_norm_le_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℝ → E} {α T C : ℝ} (hα : 0 ≤ α)
+    (hf : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α) :
+    ∃ M, 0 ≤ M ∧ ∀ s ∈ Icc 0 T, ‖f s‖ ≤ M := by
+  refine ⟨‖f 0‖ + |C| * |T| ^ α, by positivity, fun s hs ↦ ?_⟩
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hs.1.trans hs.2⟩
+  have hsT : |s - 0| ≤ |T| := by
+    rw [sub_zero, abs_of_nonneg hs.1]
+    exact hs.2.trans (le_abs_self T)
+  calc ‖f s‖ ≤ ‖f 0‖ + ‖f s - f 0‖ := norm_le_norm_add_norm_sub' _ _
+    _ ≤ ‖f 0‖ + |C| * |s - 0| ^ α := by
+        gcongr
+        exact (hf 0 h0 s hs).trans (by gcongr; exact le_abs_self C)
+    _ ≤ ‖f 0‖ + |C| * |T| ^ α := by gcongr
+
+/-- For times `s, t ∈ [0, T]` and `β, γ ≥ 0`, `|t - s| ^ (β + γ) ≤ |T| ^ β |t - s| ^ γ`: a higher
+power of the distance is at most a constant times a lower one. -/
+theorem abs_sub_rpow_add_le {T β γ s t : ℝ} (hβ : 0 ≤ β) (hγ : 0 ≤ γ) (hs : s ∈ Icc 0 T)
+    (ht : t ∈ Icc 0 T) : |t - s| ^ (β + γ) ≤ |T| ^ β * |t - s| ^ γ := by
+  have h : |t - s| ≤ |T| := (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2 :
+    |t - s| ≤ T).trans (le_abs_self T)
+  rw [Real.rpow_add_of_nonneg (abs_nonneg _) hβ hγ]
+  gcongr
+
 
 /-- `(X, XX)` is an `α`-Hölder rough path on `[0, T]`: Chen's relation for all triples of times,
 `‖X t - X s‖ ≤ C |t - s| ^ α` and `‖XX s t‖ ≤ C |t - s| ^ (2α)`. -/

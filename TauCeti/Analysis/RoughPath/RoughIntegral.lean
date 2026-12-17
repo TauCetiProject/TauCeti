@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.RoughPath.HolderRoughPath
 public import TauCeti.Analysis.RoughPath.YoungIntegral.Basic
-import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Controlled paths and the rough integral
@@ -26,8 +25,6 @@ the paths `X` and `Y`.
 
 ## Main definitions
 
-* `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ Aᵢⱼ B eᵢ eⱼ` of a bilinear map with a
-  second-level tensor; `TauCeti.RoughPath.contract2_outer`: it is `B x y` on `x ⊗ y`.
 * `TauCeti.IsControlled α T X Y Y'`: `(Y, Y')` is controlled by `X` on `[0, T]`.
 * `TauCeti.controlledDist α T X Y Y' Xt Yt Yt'`: the distance of two controlled paths, over
   possibly different drivers, in `ℝ≥0∞`.
@@ -65,86 +62,6 @@ namespace TauCeti
 
 variable {d : ℕ} {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-/-! ### Contraction of a bilinear map with a tensor -/
-
-namespace RoughPath
-
-/-- The contraction `∑ᵢⱼ Aᵢⱼ B eᵢ eⱼ` of a bilinear map `B` with a second-level tensor `A`. -/
-def contract2 (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) : W :=
-  ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
-
-theorem contract2_def (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 B A =
-      ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) :=
-  (rfl)
-
-theorem contract2_add_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (B + B') A = contract2 B A + contract2 B' A := by
-  simp [contract2_def, Finset.sum_add_distrib]
-
-theorem contract2_sub_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (B - B') A = contract2 B A - contract2 B' A := by
-  simp [contract2_def, smul_sub, Finset.sum_sub_distrib]
-
-@[simp]
-theorem contract2_smul_left (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (c • B) A = c • contract2 B A := by
-  simp [contract2_def, Finset.smul_sum, smul_comm c]
-
-@[simp]
-theorem contract2_zero_left (A : Ten2 d) :
-    contract2 (0 : Vec d →L[ℝ] Vec d →L[ℝ] W) A = 0 := by
-  simp [contract2_def]
-
-theorem contract2_add_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
-    contract2 B (A + A') = contract2 B A + contract2 B A' := by
-  simp [contract2_def, add_smul, Finset.sum_add_distrib]
-
-@[simp]
-theorem contract2_smul_right (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 B (c • A) = c • contract2 B A := by
-  simp [contract2_def, Finset.smul_sum, mul_smul]
-
-@[simp]
-theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
-  simp [contract2_def]
-
-/-- On a tensor product of two vectors the contraction is the value of the bilinear map. -/
-@[simp]
-theorem contract2_outer (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (x y : Vec d) :
-    contract2 B (outer x y) = B x y := by
-  have key (f : Vec d →L[ℝ] W) (z : Vec d) : f z = ∑ i, z i • f (EuclideanSpace.single i 1) := by
-    have hz : ∑ i, z i • EuclideanSpace.single i (1 : ℝ) = z := by
-      simpa using (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr z
-    conv_lhs => rw [← hz]
-    simp only [map_sum, map_smul]
-  rw [← B.flip_apply x y, key (B.flip y) x, contract2_def]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [B.flip_apply, key (B (EuclideanSpace.single i 1)) y, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [outer_apply, mul_smul]
-
-/-- The contraction is bounded: `‖contract2 B A‖ ≤ d ‖B‖ ‖A‖`. -/
-theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    ‖contract2 B A‖ ≤ d * ‖B‖ * ‖A‖ := by
-  have hsum : ∑ p, |A p| ≤ d * ‖A‖ := by
-    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
-    rw [mul_pow, EuclideanSpace.real_norm_sq_eq]
-    simpa [sq_abs, sq (d : ℝ)] using
-      sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun p ↦ |A p|)
-  rw [contract2_def, ← Fintype.sum_prod_type'
-    (f := fun i j ↦ A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))]
-  calc ‖∑ p : Fin d × Fin d, A (p.1, p.2) •
-        B (EuclideanSpace.single p.1 1) (EuclideanSpace.single p.2 1)‖
-      ≤ ∑ p : Fin d × Fin d, |A p| * ‖B‖ := norm_sum_le_of_le _ fun p _ ↦ by
-        rw [norm_smul, Real.norm_eq_abs]
-        gcongr
-        simpa using B.le_opNorm₂ (EuclideanSpace.single p.1 1) (EuclideanSpace.single p.2 1)
-    _ ≤ d * ‖B‖ * ‖A‖ := by
-        rw [← Finset.sum_mul, mul_right_comm]
-        gcongr
-
-end RoughPath
-
 open RoughPath
 
 /-! ### Controlled paths -/
@@ -169,30 +86,6 @@ theorem isControlled_self (α T : ℝ) (X : ℝ → Vec d) :
     IsControlled α T X X fun _ ↦ ContinuousLinearMap.id ℝ (Vec d) :=
   ⟨⟨0, by simp⟩, ⟨0, by simp⟩⟩
 
-/-- On a compact interval a function with a Hölder bound is bounded. -/
-private theorem exists_norm_le_of_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
-    {C : ℝ} (hα : 0 ≤ α) (hf : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α) :
-    ∃ M, 0 ≤ M ∧ ∀ s ∈ Icc 0 T, ‖f s‖ ≤ M := by
-  refine ⟨‖f 0‖ + |C| * |T| ^ α, by positivity, fun s hs ↦ ?_⟩
-  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hs.1.trans hs.2⟩
-  have hsT : |s - 0| ≤ |T| := by
-    rw [sub_zero, abs_of_nonneg hs.1]
-    exact hs.2.trans (le_abs_self T)
-  calc ‖f s‖ ≤ ‖f 0‖ + ‖f s - f 0‖ := norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖f 0‖ + |C| * |s - 0| ^ α := by
-        gcongr
-        exact (hf 0 h0 s hs).trans (by gcongr; exact le_abs_self C)
-    _ ≤ ‖f 0‖ + |C| * |T| ^ α := by gcongr
-
-/-- A higher power of the distance of two times in `[0, T]` is at most a constant times a lower
-one. -/
-private theorem rpow_add_le {β γ s t : ℝ} (hβ : 0 ≤ β) (hγ : 0 ≤ γ) (hs : s ∈ Icc 0 T)
-    (ht : t ∈ Icc 0 T) : |t - s| ^ (β + γ) ≤ |T| ^ β * |t - s| ^ γ := by
-  have h : |t - s| ≤ |T| := (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2 :
-    |t - s| ≤ T).trans (le_abs_self T)
-  rw [Real.rpow_add_of_nonneg (abs_nonneg _) hβ hγ]
-  gcongr
-
 /-- A path controlled by an `α`-Hölder path is `α`-Hölder, for `α ≥ 0`. -/
 theorem IsControlled.exists_norm_sub_le (hY : IsControlled α T X Y Y') (hα : 0 ≤ α)
     (hX : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α) :
@@ -200,7 +93,7 @@ theorem IsControlled.exists_norm_sub_le (hY : IsControlled α T X Y Y') (hα : 0
   obtain ⟨Kd, hd⟩ := hY.deriv_holder
   obtain ⟨Kr, hr⟩ := hY.remainder
   obtain ⟨Kx, hx⟩ := hX
-  obtain ⟨M, -, hM⟩ := exists_norm_le_of_norm_sub_le hα hd
+  obtain ⟨M, -, hM⟩ := exists_norm_le_of_norm_sub_le_mul_rpow hα hd
   refine ⟨|Kr| * |T| ^ α + M * Kx, fun s hs t ht ↦ ?_⟩
   calc ‖Y t - Y s‖ = ‖(Y t - Y s - Y' s (X t - X s)) + Y' s (X t - X s)‖ := by
         rw [sub_add_cancel]
@@ -210,7 +103,7 @@ theorem IsControlled.exists_norm_sub_le (hY : IsControlled α T X Y Y') (hα : 0
         rw [two_mul]
         gcongr
         · exact le_abs_self Kr
-        · exact rpow_add_le hα hα hs ht
+        · exact abs_sub_rpow_add_le hα hα hs ht
     _ = _ := by ring
 
 end Controlled
@@ -284,6 +177,21 @@ theorem controlledDist_le {a b : ℝ≥0∞}
     controlledDist α T X Y Y' Xt Yt Yt' ≤ a + b :=
   add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ ha s t h.1 h.2.1 h.2.2)
     (iSup₂_le fun s t ↦ iSup_le fun h ↦ hb s t h.1 h.2.1 h.2.2)
+
+/-- The triangle inequality for `controlledDist`, through an intermediate controlled path
+`(Y₂, Y₂')` over `X₂`. -/
+theorem controlledDist_triangle (X₂ : ℝ → Vec d) (Y₂ : ℝ → W) (Y₂' : ℝ → Vec d →L[ℝ] W) :
+    controlledDist α T X Y Y' Xt Yt Yt' ≤
+      controlledDist α T X Y Y' X₂ Y₂ Y₂' + controlledDist α T X₂ Y₂ Y₂' Xt Yt Yt' := by
+  rw [controlledDist_def α T X Y Y' X₂, controlledDist_def α T X₂, add_add_add_comm]
+  refine controlledDist_le (fun s t hs hst ht ↦ ?_) (fun s t hs hst ht ↦ ?_) <;>
+  · -- Bound the term by the two terms through the intermediate path, then each by its supremum.
+    refine le_trans ?_ (add_le_add (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+      (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl)))
+    rw [← ENNReal.add_div]
+    gcongr
+    simp only [← eDist_eq_eNorm_sub]
+    exact edist_triangle _ _ _
 
 end Dist
 
@@ -452,7 +360,7 @@ private theorem exists_norm_roughIntegral_sub_apply_le [CompleteSpace W] (hα : 
   obtain ⟨Kxx, hxx⟩ := hX.holder₂
   obtain ⟨Kd, hd⟩ := hY.deriv_holder
   obtain ⟨Kr, hr⟩ := hY.remainder
-  obtain ⟨M, hM0, hM⟩ := exists_norm_le_of_norm_sub_le hα0 hd
+  obtain ⟨M, hM0, hM⟩ := exists_norm_le_of_norm_sub_le_mul_rpow hα0 hd
   set C := (d + 1) / (1 - 2 ^ (1 - 3 * α)) * (Kx * Kr + Kxx * Kd)
   refine ⟨|C| * |T| ^ α + d * M * |Kxx|, fun s hs t ht hst ↦ ?_⟩
   have h3 : (t - s) ^ (3 * α) = |t - s| ^ (α + 2 * α) := by
@@ -464,7 +372,7 @@ private theorem exists_norm_roughIntegral_sub_apply_le [CompleteSpace W] (hα : 
     rw [h3]
     gcongr
     · exact le_abs_self C
-    · exact rpow_add_le hα0 (by positivity) hs ht
+    · exact abs_sub_rpow_add_le hα0 (by positivity) hs ht
   have h₂ : ‖contract2 (Y' s) (XX s t)‖ ≤ d * M * (|Kxx| * |t - s| ^ (2 * α)) := by
     refine (norm_contract2_le _ _).trans ?_
     gcongr
