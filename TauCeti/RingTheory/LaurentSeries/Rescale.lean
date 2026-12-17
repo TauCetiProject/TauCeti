@@ -20,6 +20,10 @@ zero.
 The construction is the twist `HahnSeries.twistEquiv` by the character `n ↦ a ^ n`.
 This makes rescaling available without a fraction field or a field of coefficients.
 
+Coefficient changes commute with rescaling by the image unit. If the coefficient map reflects
+zero, refinement by `d` followed by rescaling transports each lower exponent bound `m` to `d * m`
+and reflects that bound.
+
 Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series rescaled by
 `a ^ d`. Consequently, rescaling by a `d`-th root of unity fixes every expanded series.
 
@@ -154,6 +158,49 @@ theorem rescale_expand (a : Rˣ) (d : ℕ+) (f : R⸨X⸩) :
   · obtain ⟨k, rfl⟩ := hn
     rw [coeff_expand_mul, coeff_expand_mul, coeff_rescale, zpow_mul, zpow_natCast]
   · rw [coeff_expand_of_not_dvd d f hn, coeff_expand_of_not_dvd d _ hn, mul_zero]
+
+/-- A coefficient homomorphism transports a unit change of parameter to its image. -/
+theorem mapRingHom_rescale {S : Type*} [CommSemiring S] (φ : R →+* S) (a : Rˣ) (f : R⸨X⸩) :
+    mapRingHom φ (rescale a f) = rescale (Units.map φ.toMonoidHom a) (mapRingHom φ f) := by
+  ext n
+  rw [coeff_mapRingHom, coeff_rescale, map_mul, coeff_rescale, coeff_mapRingHom, ← map_zpow,
+    Units.coe_map, RingHom.coe_toMonoidHom]
+
+/-- A rescaling of a refined parameter is compatible with the original rescaling
+when its `d`-th power is the image of the original unit. -/
+theorem rescale_expand_mapRingHom_of_pow_eq {S : Type*} [CommSemiring S] (φ : R →+* S)
+    {a : Rˣ} {b : Sˣ} {d : ℕ+} (h : b ^ (d : ℕ) = Units.map φ.toMonoidHom a) (f : R⸨X⸩) :
+    rescale b (expand S d (mapRingHom φ f)) = mapRingHom φ (expand R d (rescale a f)) := by
+  rw [rescale_expand, h, mapRingHom_expand, mapRingHom_rescale]
+
+/-- Refinement and a unit change of parameter preserve the constant coefficient
+up to the given map of coefficient rings. -/
+theorem coeff_zero_rescale_expand_mapRingHom {S : Type*} [CommSemiring S] (φ : R →+* S)
+    (b : Sˣ) (d : ℕ+) (f : R⸨X⸩) :
+    (rescale b (expand S d (mapRingHom φ f))).coeff 0 = φ (f.coeff 0) := by
+  have h := coeff_expand_mul d (mapRingHom φ f) 0
+  simp only [mul_zero, coeff_mapRingHom] at h
+  rw [coeff_rescale, h, zpow_zero, Units.val_one, one_mul]
+
+/-- After a coefficient change reflecting zero, refinement by `d` and unit rescaling,
+a lower bound `m` on exponents is equivalent to the bound `d * m` in the new parameter.
+The bounds zero and one give the holomorphic and cuspidal conditions. -/
+theorem forall_coeff_rescale_expand_mapRingHom_eq_zero_iff {S : Type*} [CommSemiring S]
+    {φ : R →+* S} (hφ : ∀ x : R, φ x = 0 → x = 0) (b : Sˣ) (d : ℕ+) (f : R⸨X⸩) (m : ℤ) :
+    (∀ n : ℤ, n < (d : ℤ) * m → (rescale b (expand S d (mapRingHom φ f))).coeff n = 0) ↔
+      ∀ n : ℤ, n < m → f.coeff n = 0 := by
+  have hd : 0 < (d : ℤ) := by exact_mod_cast d.pos
+  simp only [coeff_rescale, Units.mul_right_eq_zero]
+  constructor
+  · intro h n hn
+    have e := h ((d : ℤ) * n) (mul_lt_mul_of_pos_left hn hd)
+    rw [coeff_expand_mul, coeff_mapRingHom] at e
+    exact hφ _ e
+  · intro h n hn
+    by_cases hdiv : (d : ℤ) ∣ n
+    · obtain ⟨j, rfl⟩ := hdiv
+      rw [coeff_expand_mul, coeff_mapRingHom, h j (lt_of_mul_lt_mul_left hn hd.le), map_zero]
+    · exact coeff_expand_of_not_dvd d _ hdiv
 
 /-- Rescaling by a `d`-th root of unity fixes every series expanded by `X ↦ X ^ d`. -/
 theorem rescale_expand_of_pow_eq_one {a : Rˣ} {d : ℕ+} (ha : a ^ (d : ℕ) = 1) (f : R⸨X⸩) :
