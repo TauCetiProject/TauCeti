@@ -193,6 +193,7 @@ commutative ring, `h₁, …, hₙ` are algebraically independent whenever `n` i
 of variables. -/
 theorem algebraicIndependent_hsymm {n : ℕ} (hn : n ≤ Fintype.card σ) :
     AlgebraicIndependent R fun i : Fin n ↦ hsymm σ R (i + 1) := by
+  rw [algebraicIndependent_iff_injective_aeval]
   intro p q hpq
   apply hsymmAlgHom_injective hn
   apply Subtype.ext

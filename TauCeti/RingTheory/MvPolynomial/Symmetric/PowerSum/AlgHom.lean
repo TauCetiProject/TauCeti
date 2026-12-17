@@ -200,6 +200,7 @@ variables. -/
 theorem algebraicIndependent_psum {n : ℕ} (hn : n ≤ Fintype.card σ)
     (hR : IsRegular (n.factorial : R)) :
     AlgebraicIndependent R fun i : Fin n ↦ psum σ R (i + 1) := by
+  rw [algebraicIndependent_iff_injective_aeval]
   intro p q hpq
   apply psumAlgHom_injective hn hR
   apply Subtype.ext
@@ -212,11 +213,16 @@ theorem esymm_two_notMem_adjoin_psum :
   -- The values at `(1, 1)` and `(0, 0)` agree modulo `2` on `p₁` and `p₂`, but not on `e₂`.
   set φ₁ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] ZMod 2 := aeval fun _ ↦ 1
   set φ₀ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] ZMod 2 := aeval fun _ ↦ 0
-  have h11 : (1 + 1 : ZMod 2) = 0 := by decide
+  have hp₁ (k : ℕ) : φ₁ (psum (Fin 2) ℤ k) = 0 := by
+    simp only [φ₁, psum, Fin.sum_univ_two, map_add, map_pow, aeval_X, one_pow]
+    decide
+  have hp₀ (k : ℕ) (hk : k ≠ 0) : φ₀ (psum (Fin 2) ℤ k) = 0 := by
+    simp [φ₀, psum, hk]
   have hle : Algebra.adjoin ℤ {psum (Fin 2) ℤ 1, psum (Fin 2) ℤ 2} ≤ AlgHom.equalizer φ₁ φ₀ := by
     rw [Algebra.adjoin_le_iff]
-    rintro _ (rfl | rfl) <;>
-      exact (by simpa [φ₁, psum] using h11 : _ = (0 : ZMod 2)).trans (by simp [φ₀, psum])
+    rintro _ (rfl | rfl)
+    · exact (hp₁ 1).trans (hp₀ 1 one_ne_zero).symm
+    · exact (hp₁ 2).trans (hp₀ 2 two_ne_zero).symm
   intro h
   have h2 : Finset.powersetCard 2 (Finset.univ : Finset (Fin 2)) = {Finset.univ} := by decide
   have h₁ : φ₁ (esymm (Fin 2) ℤ 2) = 1 := by simp [φ₁, esymm, h2]
