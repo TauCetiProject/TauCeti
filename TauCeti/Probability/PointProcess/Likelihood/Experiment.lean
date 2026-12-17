@@ -5,180 +5,249 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 public import TauCeti.Probability.PointProcess.Finite.Poisson.LogLinear
+
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.SqrtLog
+import TauCeti.MeasureTheory.Integral.PosSemidef
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
-# Poisson experiments, their log-likelihood and their Fisher information
+# Parametric Poisson experiments and their Fisher information
 
-A parametric intensity is a family `ρ : Θ → S → ℝ≥0` of intensity functions against a reference
-measure `μ` on `S`. Observed on a window `W`, it defines the experiment `ϑ ↦ Π_ϑ`, where `Π_ϑ` is
-the Poisson law on `W` with intensity `ρ ϑ · μ`. Its log-likelihood against the Poisson law with
-intensity `μ` is `∑_{u ∈ x} log ρ(ϑ, u) - ∫_W (ρ(ϑ, ·) - 1) dμ`.
+A parametric family of intensity functions `ρ : Θ → S → ℝ≥0` against a reference measure `μ`
+defines, on a window `W`, the *Poisson experiment* `ϑ ↦ poissonExperiment μ W ρ ϑ`: the Poisson
+law on `W` with intensity `ρ ϑ · μ`. Its log-likelihood against the Poisson law of `μ` on `W` is
+`poissonLogLikelihood μ W ρ ϑ x = ∑_{u ∈ x} log ρ(ϑ, u) - ∫_W (ρ(ϑ, ·) - 1) dμ`.
+These are the objects in which local asymptotic normality of Poisson experiments and the
+asymptotics of the maximum-likelihood estimator are phrased. The log-linear family
+`ρ(ϑ, u) = e^{⟪ϑ, C u⟫}` is treated in the final section.
 
-For a parameter in a real Hilbert space, the normalised derivative `Ψ'(v, ϑ, x)` is the gradient
-in `v` of `2 √(ρ(v, x) / ρ(ϑ, x))`, which is `(ρ(v, x) ρ(ϑ, x))^{-1/2} ∇_v ρ(v, x)`. On the
-diagonal it is the score `∇ρ / ρ = ∇ log ρ` of the intensity, and the Fisher information matrix of
-the experiment is `∫_W Ψ' Ψ'ᵀ ρ dμ = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
+For a parameter in a real Hilbert space, Kutoyants' function
+`Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))` has gradient `Ψ'(v, ϑ, x) = psiDot ρ v ϑ x` in `v`. For an
+intensity differentiable in the parameter at `ϑ`, its value at `v = ϑ` is the score
+`∇ log ρ(ϑ, x)`. The Fisher information of the experiment at a parameter `ϑ` in
+`EuclideanSpace ℝ ι` is the matrix
+`poissonFisherInformation μ W ρ ϑ = ∫_W Ψ' Ψ'ᵀ ρ(ϑ, ·) dμ = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
+Working with `Ψ'` rather than with the score lets Kutoyants' regularity conditions compare two
+parameters `v` and `ϑ`. The formula for `Ψ'` in terms of `∇ρ`, and hence the second expression
+for the Fisher information, hold with no differentiability or positivity hypothesis, because
+`√` and the inverse vanish at `0` in Mathlib.
 
 ## Main definitions
 
 * `TauCeti.poissonExperiment μ W ρ ϑ`: the Poisson law on `W` with intensity `ρ ϑ · μ`.
-* `TauCeti.poissonLogLikelihood μ W ρ ϑ x`: the log-likelihood.
-* `TauCeti.psiDot ρ v ϑ x`: the derivative `Ψ'(v, ϑ, x)`.
+* `TauCeti.poissonLogLikelihood μ W ρ ϑ x`: the Poisson log-likelihood.
+* `TauCeti.psiDot ρ v ϑ x`: the gradient in `v` of `2 √(ρ(v, x) / ρ(ϑ, x))`.
 * `TauCeti.poissonFisherInformation μ W ρ ϑ`: the Fisher information matrix.
 
-## Main results
+## Main statements
 
-* `TauCeti.isProbabilityMeasure_poissonExperiment_iff`: on a window of finite measure, the
-  experiment consists of probability measures where the intensity is integrable.
-* `TauCeti.poissonConfigDensity_eq_exp_poissonLogLikelihood`: the Poisson density is the
-  exponential of the log-likelihood.
-* `TauCeti.poissonExperiment_eq_withDensity`: for an atomless reference measure, the
-  exponential of the log-likelihood is the density of the experiment.
-* `TauCeti.psiDot_eq_smul_gradient`, `TauCeti.psiDot_self`, `TauCeti.psiDot_self_eq_gradient_log`:
-  the formulas for `Ψ'`.
-* `TauCeti.poissonFisherInformation_apply_eq`: the entries `∫_W ∂ᵢρ ∂ⱼρ / ρ dμ`.
-* `TauCeti.poissonLogLikelihood_logLinear`, `TauCeti.psiDot_logLinear`,
-  `TauCeti.poissonFisherInformation_logLinear`: for the log-linear intensity `e^{⟪θ, C u⟫}` these
-  are the log-likelihood `logLinearLogLik`, the covariate `C` and the matrix of `logLinearFisher`.
+* `TauCeti.poissonConfigDensity_eq_exp_poissonLogLikelihood`: on a window of finite measure,
+  for an a.e. measurable intensity with finite integral that is positive at the points of `x`,
+  the Poisson density `poissonConfigDensity μ W (ρ ϑ) x` is the exponential of the log-likelihood.
+* `TauCeti.poissonExperiment_eq_withDensity_exp_poissonLogLikelihood`: for an intensity that is
+  positive almost everywhere on `W`, the experiment has density `exp ∘ poissonLogLikelihood`
+  against the Poisson law of `μ` on `W`.
+* `TauCeti.psiDot_eq`, `TauCeti.psiDot_self`, `TauCeti.psiDot_self_eq_gradient_log`:
+  `Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, so `Ψ'(ϑ, ϑ, x)` is the score for an intensity
+  differentiable in the parameter at `ϑ`.
+* `TauCeti.poissonFisherInformation_apply_eq_integral_gradient`: `I(ϑ) = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
+* `TauCeti.posSemidef_poissonFisherInformation`: the Fisher information is positive
+  semidefinite when its entries are integrable.
+
+* `TauCeti.poissonLogLikelihood_logLinear`, `TauCeti.psiDot_logLinear` and
+  `TauCeti.poissonFisherInformation_logLinear` recover the log-linear likelihood, score
+  and Fisher information.
 
 ## References
 
 * Yu. A. Kutoyants, *Statistical Inference for Spatial Poisson Processes*, Lecture Notes in
-  Statistics 134, Springer, 1998, condition B2, p. 50.
+  Statistics 134, Springer, 1998, Theorem 1.3, (1.27), p. 28, and condition B2, p. 50.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory
-open scoped ENNReal NNReal Gradient RealInnerProductSpace TauCeti.FiniteConfiguration
+open MeasureTheory Filter Finset InnerProductSpace
+open scoped ENNReal NNReal Topology TauCeti.FiniteConfiguration Gradient
 
 namespace TauCeti
 
-variable {S : Type*} [MeasurableSpace S]
+variable {S Θ : Type*}
 
-/-! ### The experiment and its log-likelihood -/
+/-! ### The Poisson experiment and its log-likelihood -/
 
 section Experiment
 
-variable {Θ : Type*}
+variable [MeasurableSpace S] {μ : Measure S} {W : Set S} {ρ : Θ → S → ℝ≥0} {ϑ : Θ}
 
-/-- The **Poisson experiment** of a parametric intensity `ρ` on the window `W`: at the parameter
-`ϑ`, the Poisson law on `W` with intensity `ρ ϑ · μ`. It is the zero measure when that intensity
-has infinite mass on `W`. -/
+/-- The Poisson experiment of a parametric family of intensity functions: at the parameter `ϑ`,
+the Poisson law on the window `W` with intensity `ρ ϑ · μ`. -/
 def poissonExperiment (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ) :
     Measure (Finset S) :=
   poissonConfigLaw (μ.withDensity fun u ↦ (ρ ϑ u : ℝ≥0∞)) W
 
+/-- The defining formula of `TauCeti.poissonExperiment`. -/
 theorem poissonExperiment_def (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ) :
     poissonExperiment μ W ρ ϑ = poissonConfigLaw (μ.withDensity fun u ↦ (ρ ϑ u : ℝ≥0∞)) W :=
   (rfl)
 
-/-- On a window of finite measure, the Poisson experiment at `ϑ` is a probability measure exactly
-when the intensity `ρ ϑ` has finite integral over `W`. -/
-theorem isProbabilityMeasure_poissonExperiment_iff {μ : Measure S} {W : Set S} (hW : μ W ≠ ∞)
-    {ρ : Θ → S → ℝ≥0} {ϑ : Θ} :
-    IsProbabilityMeasure (poissonExperiment μ W ρ ϑ) ↔ ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞ := by
-  rw [poissonExperiment_def, ← withDensity_apply_of_ne_top _ hW]
+/-- The experiment is a probability measure exactly when the intensity measure gives the
+window finite mass. For measurable windows, use `withDensity_apply` to express this mass
+as the integral of the intensity. For windows of finite reference measure one can instead
+use `withDensity_apply_of_ne_top`, and for s-finite measures use `withDensity_apply'`. -/
+theorem isProbabilityMeasure_poissonExperiment_iff :
+    IsProbabilityMeasure (poissonExperiment μ W ρ ϑ) ↔
+      (μ.withDensity fun u ↦ (ρ ϑ u : ℝ≥0∞)) W ≠ ∞ := by
+  rw [poissonExperiment_def]
   refine ⟨fun h htop ↦ ?_, isProbabilityMeasure_poissonConfigLaw _⟩
   rw [poissonConfigLaw_eq_zero_of_measure_eq_top _ htop] at h
   exact h.ne_zero _ rfl
 
-/-- The **Poisson log-likelihood** `∑_{u ∈ x} log ρ(ϑ, u) - ∫_W (ρ(ϑ, ·) - 1) dμ` of a parametric
-intensity `ρ` against the Poisson law with intensity `μ` on `W`. The integral is the Bochner
-integral, so it is `0` where `ρ ϑ - 1` is not integrable on `W`, and `log 0 = 0`. -/
-def poissonLogLikelihood (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ)
-    (x : Finset S) : ℝ :=
-  ∑ u ∈ x, Real.log (ρ ϑ u) - ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ
+/-- An intensity with finite integral over the window gives a probability measure. -/
+theorem isProbabilityMeasure_poissonExperiment [SFinite μ] (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) :
+    IsProbabilityMeasure (poissonExperiment μ W ρ ϑ) :=
+  isProbabilityMeasure_poissonExperiment_iff.2 (by rwa [withDensity_apply'])
 
-theorem poissonLogLikelihood_def (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ)
-    (x : Finset S) : poissonLogLikelihood μ W ρ ϑ x =
-      ∑ u ∈ x, Real.log (ρ ϑ u) - ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ :=
-  (rfl)
+/-- An intensity with infinite integral over the window gives the zero measure. -/
+theorem poissonExperiment_eq_zero [SFinite μ] (hρW : ∫⁻ u in W, ρ ϑ u ∂μ = ∞) :
+    poissonExperiment μ W ρ ϑ = 0 :=
+  poissonConfigLaw_eq_zero_of_measure_eq_top _ (by rwa [withDensity_apply'])
 
-/-- The log-likelihood of the empty configuration is `-∫_W (ρ(ϑ, ·) - 1) dμ`. -/
-@[simp]
-theorem poissonLogLikelihood_empty (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ) :
-    poissonLogLikelihood μ W ρ ϑ ∅ = -∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ := by
-  simp [poissonLogLikelihood_def]
-
-/-- **The Poisson density is the exponential of the log-likelihood.** On a window `W` of finite
-measure, for an intensity `ρ ϑ` with finite integral over `W`, this holds at every configuration
-of points at which the intensity is positive. -/
-theorem poissonConfigDensity_eq_exp_poissonLogLikelihood (μ : Measure S) {W : Set S}
-    (hW : μ W ≠ ∞) (ρ : Θ → S → ℝ≥0) (ϑ : Θ) (hm : AEMeasurable (ρ ϑ) (μ.restrict W))
-    (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) {x : Finset S} (hpos : ∀ u ∈ x, 0 < ρ ϑ u) :
-    poissonConfigDensity μ W (ρ ϑ) x =
-      ENNReal.ofReal (Real.exp (poissonLogLikelihood μ W ρ ϑ x)) := by
-  have hprod : ∏ u ∈ x, (ρ ϑ u : ℝ≥0∞) =
-      ENNReal.ofReal (Real.exp (∑ u ∈ x, Real.log (ρ ϑ u))) := by
-    rw [Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
-    refine Finset.prod_congr rfl fun u hu ↦ ?_
-    rw [Real.exp_log (NNReal.coe_pos.2 (hpos u hu)), ENNReal.ofReal_coe_nnreal]
-  have hint : ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ = (∫⁻ u in W, ρ ϑ u ∂μ).toReal - (μ W).toReal := by
-    have hi := integrable_toReal_of_lintegral_ne_top hm.coe_nnreal_ennreal hρW
-    have hI := integral_toReal hm.coe_nnreal_ennreal (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)
-    simp only [ENNReal.coe_toReal] at hi hI
-    rw [integral_sub hi (integrableOn_const hW), setIntegral_const, smul_eq_mul, mul_one,
-      measureReal_def, hI]
-  rw [poissonConfigDensity_def, ENNReal.ofReal_exp_mul_expNeg _ hρW, hprod,
-    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, poissonLogLikelihood_def, hint]
-  congr 2
-  ring
-
-/-- **The likelihood of a Poisson experiment.** For a reference measure without atoms in a window
-`W` of finite measure, and an intensity `ρ ϑ` that is a.e. measurable, positive almost everywhere
-on `W` and has finite integral there, the experiment at `ϑ` has density `e^{ℓ(ϑ, x)}` against the
-Poisson law with intensity `μ` on `W`, where `ℓ` is the log-likelihood. -/
-theorem poissonExperiment_eq_withDensity [MeasurableEq S] (μ : Measure S) {W : Set S}
-    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) (ρ : Θ → S → ℝ≥0) (ϑ : Θ)
-    (hm : AEMeasurable (ρ ϑ) (μ.restrict W)) (hpos : ∀ᵐ u ∂μ.restrict W, 0 < ρ ϑ u)
-    (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) :
-    poissonExperiment μ W ρ ϑ = (poissonConfigLaw μ W).withDensity
-      fun x ↦ ENNReal.ofReal (Real.exp (poissonLogLikelihood μ W ρ ϑ x)) := by
+/-- For a reference measure without atoms in a window of finite measure, the Poisson experiment
+for an a.e. measurable intensity has density `poissonConfigDensity μ W (ρ ϑ)` against the
+Poisson law of `μ` on `W`. -/
+theorem poissonExperiment_eq_withDensity [MeasurableEq S] [NullSingletonClass (μ.restrict W)]
+    (hW : μ W ≠ ∞) (hρ : AEMeasurable (ρ ϑ) (μ.restrict W)) :
+    poissonExperiment μ W ρ ϑ =
+      (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W (ρ ϑ)) := by
   -- replace `ρ ϑ` by a measurable intensity that agrees with it almost everywhere on `W`
-  have hmk : (fun u ↦ (ρ ϑ u : ℝ≥0∞)) =ᵐ[μ.restrict W] fun u ↦ (hm.mk _ u : ℝ≥0∞) :=
-    hm.ae_eq_mk.fun_comp _
+  have hmk : (fun u ↦ (ρ ϑ u : ℝ≥0∞)) =ᵐ[μ.restrict W] fun u ↦ (hρ.mk _ u : ℝ≥0∞) :=
+    hρ.ae_eq_mk.fun_comp _
   have hrestrict : (μ.withDensity fun u ↦ (ρ ϑ u : ℝ≥0∞)).restrict W =
-      (μ.withDensity fun u ↦ (hm.mk _ u : ℝ≥0∞)).restrict W := by
+      (μ.withDensity fun u ↦ (hρ.mk _ u : ℝ≥0∞)).restrict W := by
     rw [restrict_withDensity_of_ne_top _ hW, restrict_withDensity_of_ne_top _ hW,
       withDensity_congr_ae hmk]
   rw [poissonExperiment_def, poissonConfigLaw_congr hrestrict,
-    poissonConfigLaw_withDensity_eq μ hW hm.measurable_mk]
+    poissonConfigLaw_withDensity_eq μ hW hρ.measurable_mk]
   refine withDensity_congr_ae ?_
-  filter_upwards [ae_forall_mem_poissonConfigLaw μ W hpos,
-    ae_forall_mem_poissonConfigLaw μ W hmk] with x hx hxmk
-  rw [← poissonConfigDensity_eq_exp_poissonLogLikelihood μ hW ρ ϑ hm hρW hx,
-    poissonConfigDensity_def, poissonConfigDensity_def, lintegral_congr_ae hmk,
+  filter_upwards [ae_forall_mem_poissonConfigLaw μ W hmk] with x hxmk
+  rw [poissonConfigDensity_def, poissonConfigDensity_def, lintegral_congr_ae hmk,
     Finset.prod_congr rfl hxmk]
+
+/-- The Poisson log-likelihood `∑_{u ∈ x} log ρ(ϑ, u) - ∫_W (ρ(ϑ, ·) - 1) dμ` of the
+configuration `x` against the Poisson law of `μ` on `W`. The integral is a Bochner integral, so
+it is `0` when `ρ ϑ - 1` is not integrable on `W`, and `Real.log 0 = 0`: the log-likelihood is
+meaningful for intensities that are positive at the points of `x` and integrable on a window of
+finite measure. -/
+def poissonLogLikelihood (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ) (x : Finset S) :
+    ℝ :=
+  ∑ u ∈ x, Real.log (ρ ϑ u) - ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ
+
+/-- The defining formula of `TauCeti.poissonLogLikelihood`. -/
+theorem poissonLogLikelihood_def (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0) (ϑ : Θ)
+    (x : Finset S) :
+    poissonLogLikelihood μ W ρ ϑ x =
+      ∑ u ∈ x, Real.log (ρ ϑ u) - ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ :=
+  (rfl)
+
+/-- At the empty configuration the log-likelihood is `-∫_W (ρ(ϑ, ·) - 1) dμ`. -/
+@[simp] theorem poissonLogLikelihood_empty (μ : Measure S) (W : Set S) (ρ : Θ → S → ℝ≥0)
+    (ϑ : Θ) : poissonLogLikelihood μ W ρ ϑ ∅ = -∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ := by
+  simp [poissonLogLikelihood_def]
+
+/-- Adding a new point `ξ` to a configuration adds `log ρ(ϑ, ξ)` to the log-likelihood. -/
+theorem poissonLogLikelihood_insert [DecidableEq S] (μ : Measure S) (W : Set S)
+    (ρ : Θ → S → ℝ≥0) (ϑ : Θ) {x : Finset S} {ξ : S} (hξ : ξ ∉ x) :
+    poissonLogLikelihood μ W ρ ϑ (insert ξ x) =
+      Real.log (ρ ϑ ξ) + poissonLogLikelihood μ W ρ ϑ x := by
+  simp only [poissonLogLikelihood_def, sum_insert hξ]
+  ring
+
+/-- The log-likelihood of a measurable intensity function is measurable in the configuration,
+for a measurable diagonal. -/
+@[fun_prop] theorem measurable_poissonLogLikelihood [MeasurableEq S] (hρ : Measurable (ρ ϑ)) :
+    Measurable (poissonLogLikelihood μ W ρ ϑ) :=
+  (measurable_sum_config (by fun_prop)).sub_const _
+
+/-- Integrating the intensity minus one subtracts the mass of the window. -/
+private theorem setIntegral_sub_one {f : S → ℝ} (hW : μ W ≠ ∞)
+    (hf : Integrable f (μ.restrict W)) :
+    ∫ u in W, (f u - 1) ∂μ = (∫ u in W, f u ∂μ) - (μ W).toReal := by
+  rw [integral_sub hf (integrableOn_const hW), setIntegral_const, smul_eq_mul, mul_one,
+    measureReal_def]
+
+/-- **The Poisson density is the exponential of the log-likelihood.** On a window of finite
+measure, for an a.e. measurable intensity function with finite integral over `W` that is positive
+at the points of `x`, `poissonConfigDensity μ W (ρ ϑ) x = exp (poissonLogLikelihood μ W ρ ϑ x)`. -/
+theorem poissonConfigDensity_eq_exp_poissonLogLikelihood (hW : μ W ≠ ∞)
+    (hρ : AEMeasurable (ρ ϑ) (μ.restrict W)) (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) {x : Finset S}
+    (hx : ∀ u ∈ x, 0 < ρ ϑ u) :
+    poissonConfigDensity μ W (ρ ϑ) x =
+      ENNReal.ofReal (Real.exp (poissonLogLikelihood μ W ρ ϑ x)) := by
+  have hm : AEMeasurable (fun u ↦ (ρ ϑ u : ℝ≥0∞)) (μ.restrict W) :=
+    measurable_coe_nnreal_ennreal.comp_aemeasurable hρ
+  have hint : Integrable (fun u ↦ (ρ ϑ u : ℝ)) (μ.restrict W) := by
+    simpa using integrable_toReal_of_lintegral_ne_top hm hρW
+  -- The Bochner integral of `ρ ϑ - 1` is the real part of `∫⁻_W ρ ϑ dμ - μ(W)`.
+  have hI : ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ = (∫⁻ u in W, ρ ϑ u ∂μ).toReal - (μ W).toReal := by
+    have h := integral_toReal hm (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)
+    simp only [ENNReal.coe_toReal] at h
+    rw [setIntegral_sub_one hW hint, h]
+  have hprod : ∏ u ∈ x, (ρ ϑ u : ℝ≥0∞) =
+      ENNReal.ofReal (Real.exp (∑ u ∈ x, Real.log (ρ ϑ u))) := by
+    rw [Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
+    refine prod_congr rfl fun u hu ↦ ?_
+    rw [Real.exp_log (NNReal.coe_pos.2 (hx u hu)), ENNReal.ofReal_coe_nnreal]
+  simp only [poissonConfigDensity_def, ENNReal.ofReal_exp_mul_expNeg _ hρW, hprod,
+    poissonLogLikelihood_def, hI, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
+  ring_nf
+
+/-- **The likelihood of a Poisson experiment.** For a reference measure without atoms in a
+window of finite measure, and an a.e. measurable intensity with finite integral over `W`
+that is positive almost everywhere on `W`, the Poisson experiment has density
+`exp ∘ poissonLogLikelihood μ W ρ ϑ` against the Poisson law of `μ` on `W`. -/
+theorem poissonExperiment_eq_withDensity_exp_poissonLogLikelihood [MeasurableEq S]
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
+    (hρ : AEMeasurable (ρ ϑ) (μ.restrict W)) (hpos : ∀ᵐ u ∂μ.restrict W, 0 < ρ ϑ u)
+    (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) :
+    poissonExperiment μ W ρ ϑ = (poissonConfigLaw μ W).withDensity
+      fun x ↦ ENNReal.ofReal (Real.exp (poissonLogLikelihood μ W ρ ϑ x)) := by
+  rw [poissonExperiment_eq_withDensity hW hρ]
+  exact withDensity_congr_ae ((ae_forall_mem_poissonConfigLaw μ W hpos).mono fun x hx ↦
+    poissonConfigDensity_eq_exp_poissonLogLikelihood hW hρ hρW hx)
 
 end Experiment
 
-/-! ### The score -/
+/-! ### Kutoyants' function `Ψ'` -/
 
-section Score
+section PsiDot
 
-omit [MeasurableSpace S]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-/-- Kutoyants' derivative `Ψ'(v, ϑ, x)`: the gradient in `v` of `2 √(ρ(v, x) / ρ(ϑ, x))`. At
-`v = ϑ` it is the score of the intensity at the point `x`. -/
-def psiDot (ρ : E → S → ℝ≥0) (v ϑ : E) (x : S) : E :=
+/-- Kutoyants' `Ψ'(v, ϑ, x)`: the gradient in `v` of `Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))`.
+For an intensity differentiable in the parameter at `ϑ`, its value at `v = ϑ` is the score
+`∇ log ρ(ϑ, x)` (`TauCeti.psiDot_self_eq_gradient_log`). -/
+def psiDot (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) : V :=
   ∇ (fun w ↦ 2 * √((ρ w x : ℝ) / ρ ϑ x)) v
 
-theorem psiDot_def (ρ : E → S → ℝ≥0) (v ϑ : E) (x : S) :
+/-- The defining formula of `TauCeti.psiDot`. -/
+theorem psiDot_def (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) :
     psiDot ρ v ϑ x = ∇ (fun w ↦ 2 * √((ρ w x : ℝ) / ρ ϑ x)) v :=
   (rfl)
 
-/-- The derivative `Ψ'(v, ϑ, x)` is `(ρ(v, x) ρ(ϑ, x))^{-1/2} ∇_v ρ(v, x)`, for every intensity:
-both sides are `0` where an intensity vanishes or `ρ(·, x)` is not differentiable at `v`. -/
-theorem psiDot_eq_smul_gradient (ρ : E → S → ℝ≥0) (v ϑ : E) (x : S) :
+/-- **Kutoyants' `Ψ'` in terms of the gradient of the intensity.**
+`Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, with no differentiability or positivity
+hypothesis. -/
+theorem psiDot_eq (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) :
     psiDot ρ v ϑ x = (√((ρ v x : ℝ) * ρ ϑ x))⁻¹ • ∇ (fun w ↦ (ρ w x : ℝ)) v := by
   have hfun : (fun w ↦ 2 * √((ρ w x : ℝ) / ρ ϑ x)) =
       (2 * (√(ρ ϑ x : ℝ))⁻¹) • fun w ↦ √(ρ w x : ℝ) := by
@@ -190,49 +259,54 @@ theorem psiDot_eq_smul_gradient (ρ : E → S → ℝ≥0) (v ϑ : E) (x : S) :
   congr 1
   ring
 
-/-- On the diagonal, `Ψ'` is the score `ρ⁻¹ ∇ρ`. -/
-theorem psiDot_self (ρ : E → S → ℝ≥0) (ϑ : E) (x : S) :
+/-- At `v = ϑ`, Kutoyants' `Ψ'` is `∇ρ(ϑ, x) / ρ(ϑ, x)`. -/
+theorem psiDot_self (ρ : V → S → ℝ≥0) (ϑ : V) (x : S) :
     psiDot ρ ϑ ϑ x = (ρ ϑ x : ℝ)⁻¹ • ∇ (fun w ↦ (ρ w x : ℝ)) ϑ := by
-  rw [psiDot_eq_smul_gradient, Real.sqrt_mul_self (NNReal.coe_nonneg _)]
+  rw [psiDot_eq, Real.sqrt_mul_self (NNReal.coe_nonneg _)]
 
-/-- On the diagonal, where the intensity is differentiable in the parameter, `Ψ'` is the gradient
-of its logarithm. -/
-theorem psiDot_self_eq_gradient_log {ρ : E → S → ℝ≥0} {ϑ : E} {x : S}
+/-- **`Ψ'(ϑ, ϑ, x)` is the score.** For an intensity differentiable in the parameter at `ϑ`,
+`Ψ'(ϑ, ϑ, x) = ∇ log ρ(ϑ, x)`. -/
+theorem psiDot_self_eq_gradient_log {ρ : V → S → ℝ≥0} {ϑ : V} {x : S}
     (hd : DifferentiableAt ℝ (fun w ↦ (ρ w x : ℝ)) ϑ) :
     psiDot ρ ϑ ϑ x = ∇ (fun w ↦ Real.log (ρ w x)) ϑ := by
   rw [psiDot_self, gradient_log hd]
 
-end Score
+end PsiDot
 
 /-! ### The Fisher information -/
 
-section Fisher
+section FisherInformation
 
-variable {ι : Type*} [Fintype ι]
+variable [MeasurableSpace S] {ι : Type*} [Fintype ι]
 
-/-- The **Fisher information matrix** `∫_W Ψ' Ψ'ᵀ ρ dμ` of the Poisson experiment, with
-`Ψ' = Ψ'(ϑ, ϑ, ·)` and `ρ = ρ ϑ`. An entry whose integrand is not integrable on `W` is `0`. -/
-def poissonFisherInformation (μ : Measure S) (W : Set S) (ρ : EuclideanSpace ℝ ι → S → ℝ≥0)
-    (ϑ : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
-  .of fun i j ↦ ∫ x in W, psiDot ρ ϑ ϑ x i * psiDot ρ ϑ ϑ x j * ρ ϑ x ∂μ
+/-- The Fisher information matrix `I(ϑ) = ∫_W Ψ' Ψ'ᵀ ρ(ϑ, ·) dμ` of the Poisson experiment at a
+parameter `ϑ` in `EuclideanSpace ℝ ι`, built from Kutoyants' `Ψ'(ϑ, ϑ, ·)`. It is
+`∫_W ∇ρ ∇ρᵀ / ρ dμ` (`TauCeti.poissonFisherInformation_apply_eq_integral_gradient`). -/
+def poissonFisherInformation (μ : Measure S) (W : Set S)
+    (ρ : EuclideanSpace ℝ ι → S → ℝ≥0) (ϑ : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
+  Matrix.of fun i j ↦ ∫ x in W, psiDot ρ ϑ ϑ x i * psiDot ρ ϑ ϑ x j * ρ ϑ x ∂μ
 
+/-- The entries of `TauCeti.poissonFisherInformation`. -/
 theorem poissonFisherInformation_apply (μ : Measure S) (W : Set S)
     (ρ : EuclideanSpace ℝ ι → S → ℝ≥0) (ϑ : EuclideanSpace ℝ ι) (i j : ι) :
     poissonFisherInformation μ W ρ ϑ i j =
       ∫ x in W, psiDot ρ ϑ ϑ x i * psiDot ρ ϑ ϑ x j * ρ ϑ x ∂μ :=
   (rfl)
 
-/-- The Fisher information is `∫_W ∇ρ ∇ρᵀ / ρ dμ`. -/
-theorem poissonFisherInformation_apply_eq (μ : Measure S) (W : Set S)
+/-- **The Fisher information in terms of the gradient of the intensity.**
+`I(ϑ)ᵢⱼ = ∫_W ∂ᵢρ(ϑ, ·) ∂ⱼρ(ϑ, ·) / ρ(ϑ, ·) dμ`. -/
+theorem poissonFisherInformation_apply_eq_integral_gradient (μ : Measure S) (W : Set S)
     (ρ : EuclideanSpace ℝ ι → S → ℝ≥0) (ϑ : EuclideanSpace ℝ ι) (i j : ι) :
     poissonFisherInformation μ W ρ ϑ i j =
       ∫ x in W, ∇ (fun w ↦ (ρ w x : ℝ)) ϑ i * ∇ (fun w ↦ (ρ w x : ℝ)) ϑ j / ρ ϑ x ∂μ := by
   rw [poissonFisherInformation_apply]
-  congr 1 with x
-  simp only [psiDot_self, PiLp.smul_apply, smul_eq_mul]
-  rcases eq_or_ne (ρ ϑ x : ℝ) 0 with h | h
-  · simp [h]
-  · field_simp
+  congr 1
+  funext x
+  rw [psiDot_self]
+  rcases (NNReal.coe_nonneg (ρ ϑ x)).eq_or_lt with hc | hc
+  · simp [← hc]
+  · simp only [PiLp.smul_apply, smul_eq_mul]
+    field_simp
 
 /-- The Fisher information matrix is symmetric. -/
 theorem isSymm_poissonFisherInformation (μ : Measure S) (W : Set S)
@@ -241,11 +315,35 @@ theorem isSymm_poissonFisherInformation (μ : Measure S) (W : Set S)
   ext i j
   simp only [Matrix.transpose_apply, poissonFisherInformation_apply, mul_comm (psiDot ρ ϑ ϑ _ i)]
 
-end Fisher
+/-- **The Fisher information is positive semidefinite**, as soon as its entries are genuine
+integrals: it is the integral over `W` of the positive semidefinite matrices
+`ρ(ϑ, ·) Ψ' Ψ'ᵀ`. -/
+theorem posSemidef_poissonFisherInformation {μ : Measure S} {W : Set S}
+    {ρ : EuclideanSpace ℝ ι → S → ℝ≥0} {ϑ : EuclideanSpace ℝ ι}
+    (hint : ∀ i j, Integrable (fun x ↦ psiDot ρ ϑ ϑ x i * psiDot ρ ϑ ϑ x j * ρ ϑ x)
+      (μ.restrict W)) :
+    (poissonFisherInformation μ W ρ ϑ).PosSemidef := by
+  set M : S → Matrix ι ι ℝ := fun x ↦
+    (ρ ϑ x : ℝ) • Matrix.vecMulVec (fun i ↦ psiDot ρ ϑ ϑ x i) (fun i ↦ psiDot ρ ϑ ϑ x i)
+  have hM (x : S) (i j : ι) : M x i j = psiDot ρ ϑ ϑ x i * psiDot ρ ϑ ϑ x j * ρ ϑ x := by
+    simp only [M, Matrix.smul_apply, Matrix.vecMulVec_apply, smul_eq_mul]
+    ring
+  have h := posSemidef_integral (μ := μ.restrict W) (M := M)
+    (ae_of_all _ fun x ↦ (Matrix.posSemidef_vecMulVec_self_star _).smul (NNReal.coe_nonneg _))
+    fun i j ↦ by simpa only [hM] using hint i j
+  convert h using 1
+  ext i j
+  simp only [Matrix.of_apply, hM, poissonFisherInformation_apply]
+
+end FisherInformation
 
 /-! ### The log-linear intensity -/
 
 section LogLinear
+
+open scoped RealInnerProductSpace
+
+variable [MeasurableSpace S]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -257,8 +355,7 @@ theorem poissonLogLikelihood_logLinear (μ : Measure S) {W : Set S} (hW : μ W �
       logLinearLogLik μ W C x θ := by
   simp only [poissonLogLikelihood_def, logLinearLogLik_def, Real.coe_toNNReal _ (Real.exp_pos _).le,
     Real.log_exp]
-  rw [integral_sub hi (integrableOn_const hW), setIntegral_const, smul_eq_mul, mul_one,
-    measureReal_def]
+  rw [setIntegral_sub_one hW hi]
   ring
 
 omit [MeasurableSpace S] in
@@ -274,7 +371,7 @@ theorem psiDot_logLinear [CompleteSpace E] (C : S → E) (θ : E) (u : S) :
   rw [smul_smul, inv_mul_cancel₀ (Real.exp_pos _).ne', one_smul]
 
 /-- For a covariate `C` such that `e^{⟪θ, C u⟫} ‖C u‖²` is integrable on `W`, in particular for a
-bounded one on a window of finite measure, the Fisher information matrix of the log-linear
+bounded measurable one on a finite window, the Fisher information matrix of the log-linear
 intensity is the matrix of the operator `logLinearFisher`. -/
 theorem poissonFisherInformation_logLinear {ι : Type*} [Fintype ι] [DecidableEq ι]
     (μ : Measure S) {W : Set S} {C : S → EuclideanSpace ℝ ι} {θ : EuclideanSpace ℝ ι}

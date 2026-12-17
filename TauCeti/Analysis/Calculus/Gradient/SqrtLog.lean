@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Gradients of square roots and logarithms
@@ -44,8 +45,8 @@ theorem gradient_sqrt (f : E → ℝ) (x : E) :
       .of_forall fun y ↦ (Real.sqrt_eq_zero_of_nonpos hx).trans_le (Real.sqrt_nonneg _)
     simp [gradient, hmin.fderiv_eq_zero, Real.sqrt_eq_zero_of_nonpos hx]
   by_cases hf : DifferentiableAt ℝ f x
-  · rw [gradient, fderiv_sqrt hf hx.ne', one_div, map_smulₛₗ, gradient, starRingEnd_apply,
-      star_trivial]
+  · simpa only [one_div, Function.comp_def] using ((Real.hasDerivAt_sqrt hx.ne').comp_hasGradientAt
+      (g := f) hf.hasGradientAt).gradient
   · -- `f` is the square of `√f` near `x`, so `√f` is not differentiable either
     have hs : ¬ DifferentiableAt ℝ (fun y ↦ √(f y)) x := fun hd ↦ hf <| by
       refine (hd.pow 2).congr_of_eventuallyEq ?_
@@ -65,6 +66,6 @@ theorem gradient_log {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) :
       rw [hx, Real.log_zero, ← Real.log_abs]
       exact Real.log_nonpos (abs_nonneg _) hy.le
     simp [gradient, hmax.fderiv_eq_zero, hx]
-  · rw [gradient, fderiv.log hf hx, map_smulₛₗ, gradient, starRingEnd_apply, star_trivial]
+  · exact ((Real.hasDerivAt_log hx).comp_hasGradientAt (g := f) hf.hasGradientAt).gradient
 
 end TauCeti

@@ -765,12 +765,12 @@ theorem constantsVarsEquiv_symm_substBounds : ∀ {m k : ℕ}
       substBounds (fun i => Term.constantsVarsEquivLeft.symm (σ i))
         (constantsVarsEquiv.symm φ) := by
   have hlift {m k : ℕ} (σ : Fin m → L.Term ((γ ⊕ α) ⊕ Fin k)) :
-      (fun i => Term.constantsVarsEquivLeft.symm (liftSubst σ i)) =
-        liftSubst fun i => Term.constantsVarsEquivLeft.symm (σ i) := by
+      (fun i => Term.constantsVarsEquivLeft.symm (Term.liftSubst σ i)) =
+        Term.liftSubst fun i => Term.constantsVarsEquivLeft.symm (σ i) := by
     funext i
     induction i using Fin.lastCases with
     | last => simp
-    | cast i => simp only [liftSubst_castSucc, Term.constantsVarsEquivLeft_symm_relabel]
+    | cast i => simp only [Term.liftSubst_castSucc, Term.constantsVarsEquivLeft_symm_relabel]
   intro m k σ φ
   induction φ generalizing k with
   | falsum => simp
