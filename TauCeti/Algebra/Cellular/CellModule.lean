@@ -102,6 +102,12 @@ instance (μ : Λ) : Module.Free R (c.CellModule μ) :=
 instance (μ : Λ) : Module.Finite R (c.CellModule μ) :=
   Module.Finite.equiv (c.cellModuleEquiv μ).symm
 
+omit [∀ μ, DecidableEq (M μ)] in
+/-- The cell module of a cell `μ` is free of rank the cardinality of the index set `M μ`. -/
+theorem finrank_cellModule [StrongRankCondition R] (μ : Λ) :
+    finrank R (c.CellModule μ) = Fintype.card (M μ) :=
+  (c.cellModuleEquiv μ).finrank_eq.trans (finrank_fintype_fun_eq_card R)
+
 /-- The standard basis of the cell module, indexed by the cell's index set. -/
 noncomputable def cellBasis (μ : Λ) : Basis (M μ) R (c.CellModule μ) :=
   (Pi.basisFun R (M μ)).map (c.cellModuleEquiv μ).symm

@@ -29,6 +29,8 @@ fibre, whose components then carry the multiplicities `ord_C(π)`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_eq_zero_iff_isUnit`: a nonzero germ at a
+  codimension-one point is a unit exactly when its order there is zero;
 * `TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_eq_zero_iff`: the order of a nonzero
   regular function at a codimension-one point vanishes exactly when the function is a unit there;
 * `TauCeti.AlgebraicGeometry.Scheme.ord_germToFunctionField_pos_iff`: the order of a nonzero
@@ -65,6 +67,18 @@ namespace Scheme
 
 variable [IsLocallyNoetherian X]
 
+/-- **Germs of order zero are the units.** A nonzero germ at a codimension-one point `x` is a
+unit of the local ring exactly when its rational function has order zero at `x`. -/
+theorem ord_algebraMap_eq_zero_iff_isUnit {x : X} (hx : coheight x = 1)
+    {a : X.presheaf.stalk x} (ha : a ≠ 0) :
+    X.ord (algebraMap (X.presheaf.stalk x) X.functionField a) x = 0 ↔ IsUnit a := by
+  rw [X.ord_eq_iff hx (Scheme.algebraMap_functionField_ne_zero ha), ofAdd_zero,
+    WithZero.coe_one]
+  -- `ordHom` is the order of vanishing `Ring.ordFrac` of the one-dimensional local ring at `x`.
+  have : Ring.KrullDimLE 1 (X.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
+  simp only [Scheme.ordHom]
+  exact Ring.isUnit_iff_ordFrac_one.symm
+
 /-- The order of a nonzero regular function on `U` at a codimension-one point of `U` vanishes
 exactly when the function is a unit at that point. -/
 theorem ord_germToFunctionField_eq_zero_iff {U : X.Opens} [Nonempty U] {a : Γ(X, U)}
@@ -72,15 +86,8 @@ theorem ord_germToFunctionField_eq_zero_iff {U : X.Opens} [Nonempty U] {a : Γ(X
     X.ord (X.germToFunctionField U a) x = 0 ↔ x ∈ X.basicOpen a := by
   have hα : X.presheaf.germ U x hxU a ≠ 0 := fun h ↦
     ha (germ_injective_of_isIntegral X x hxU (h.trans (map_zero _).symm))
-  have hne : X.germToFunctionField U a ≠ 0 := by
-    rw [← X.algebraMap_germ_eq_germToFunctionField hxU]
-    exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hα
-  rw [X.ord_eq_iff hx hne, ofAdd_zero, WithZero.coe_one, X.mem_basicOpen'' a x,
-    exists_prop_of_true hxU, ← X.algebraMap_germ_eq_germToFunctionField hxU]
-  -- `ordHom` is the order of vanishing `Ring.ordFrac` of the one-dimensional local ring at `x`.
-  have : Ring.KrullDimLE 1 (X.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
-  simp only [Scheme.ordHom]
-  exact Ring.isUnit_iff_ordFrac_one.symm
+  rw [← X.algebraMap_germ_eq_germToFunctionField hxU, ord_algebraMap_eq_zero_iff_isUnit hx hα,
+    X.mem_basicOpen'' a x, exists_prop_of_true hxU]
 
 /-- The order of a nonzero regular function on `U` at a codimension-one point of `U` is positive
 exactly when the function vanishes at that point. -/

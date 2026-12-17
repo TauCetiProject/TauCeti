@@ -51,6 +51,9 @@ the parameter (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
 
 * `TauCeti.norm_image_sub_le_of_norm_deriv_le_affine_segment_01`: the increment of a function on
   `[0, 1]` whose derivative is bounded by an affine function.
+* `StarConvex.norm_apply_sub_sub_le_of_affineCovariant` and
+  `ContinuousLinearMap.norm_apply_sub_sub_le_of_affineCovariant` bound the Taylor remainder
+  after applying a continuous linear map, on the closure of a star-convex set or on a segment.
 * `Convex.norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le`: the quadratic mean value
   inequality.
 * `Convex.norm_image_sub_sub_le_of_lipschitzOnWith`: its form for a Lipschitz derivative.
@@ -90,6 +93,76 @@ theorem TauCeti.norm_image_sub_le_of_norm_deriv_le_affine_segment_01 {G : Type*}
   exact key.trans_eq (by simp only [B]; ring)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section AffineCovariant
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+
+/-- **Quadratic remainder at a point of the closure.** Let `D` be star-convex about `x`
+and let `f` have derivative `f'` within `D` at every point of `D`. If
+`‖A ((f' w - f' x) (w - x))‖ ≤ L ‖w - x‖²` there,
+the Taylor remainder after applying `A` is at most `L ‖y - x‖² / 2` at any `y` in the closure
+where `A ∘ f` is continuous within `D`. No derivative at a boundary point outside `D` is needed. -/
+theorem StarConvex.norm_apply_sub_sub_le_of_affineCovariant {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F}
+    {D : Set E} {L : ℝ} {x y : E} (hD : StarConvex ℝ x D) (A : F →L[ℝ] G)
+    (hf : ∀ w ∈ D, HasFDerivWithinAt f (f' w) D w)
+    (hbound : ∀ w ∈ D, ‖A ((f' w - f' x) (w - x))‖ ≤ L * ‖w - x‖ ^ 2)
+    (hy : y ∈ closure D) (hc : ContinuousWithinAt (fun w ↦ A (f w)) D y) :
+    ‖A (f y - f x - f' x (y - x))‖ ≤ L / 2 * ‖y - x‖ ^ 2 := by
+  refine ContinuousWithinAt.closure_le hy
+    (f := fun w ↦ ‖A (f w - f x - f' x (w - x))‖)
+    (g := fun w ↦ L / 2 * ‖w - x‖ ^ 2) ?_ (by fun_prop) ?_
+  · simp only [map_sub]
+    exact ((hc.sub continuousWithinAt_const).sub (by fun_prop)).norm
+  intro z hz
+  set h := z - x
+  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : x + t • h ∈ D :=
+    hD.add_smul_sub_mem hz ht.1 ht.2
+  have hg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivWithinAt
+      (fun t : ℝ ↦ A (f (x + t • h)) - t • A (f' x h))
+      (A ((f' (x + t • h) - f' x) h)) (Icc 0 1) t := by
+    have hp : HasDerivAt (fun t : ℝ ↦ x + t • h) ((1 : ℝ) • h) t :=
+      ((hasDerivAt_id t).smul_const h).const_add x
+    have hd := (A.comp_hasFDerivWithinAt (hf _ (hseg t ht))).comp_hasDerivWithinAt t
+      (hp.hasDerivWithinAt (s := Icc 0 1)) (fun _ hu ↦ hseg _ hu)
+    exact (hd.sub ((hasDerivWithinAt_id t _).smul_const (A (f' x h)))).congr_deriv
+      (by simp [sub_apply])
+  have key := TauCeti.norm_image_sub_le_of_norm_deriv_le_affine_segment_01
+    (a := 0) (b := L * ‖h‖ ^ 2) hg (by
+      intro t ht
+      rcases ht.1.eq_or_lt with rfl | ht0
+      · simp
+      have hb := hbound _ (hseg t (Ico_subset_Icc_self ht))
+      simp only [add_sub_cancel_left, map_smul, norm_smul,
+        Real.norm_of_nonneg ht0.le, mul_pow] at hb
+      nlinarith)
+  simp only [one_smul, _root_.zero_smul, add_sub_cancel, add_zero, sub_zero, zero_add, h] at key
+  rwa [map_sub, map_sub, sub_right_comm, div_mul_eq_mul_div]
+
+end AffineCovariant
+
+namespace ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- **The affine-covariant remainder estimate.** Let the segment `[x, x⋆]` lie in `D`, `f` have
+derivative `f' y` at every `y ∈ D`, and let `A : F →L[ℝ] G` satisfy
+`‖A ((f'(y) - f'(x)) (y - x))‖ ≤ ω ‖y - x‖²` for `y ∈ D`. Then the first-order Taylor remainder
+satisfies `‖A (f(x⋆) - f(x) - f'(x) (x⋆ - x))‖ ≤ (ω / 2) ‖x⋆ - x‖²`. -/
+theorem norm_apply_sub_sub_le_of_affineCovariant {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω : ℝ} {x xStar : E}
+    (A : F →L[ℝ] G) (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
+    (hcov : ∀ y ∈ D, ‖A ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2) :
+    ‖A (f xStar - f x - f' x (xStar - x))‖ ≤ ω / 2 * ‖xStar - x‖ ^ 2 := by
+  have hz := right_mem_segment ℝ x xStar
+  have hs := (convex_segment x xStar).starConvex (left_mem_segment ℝ x xStar)
+  exact hs.norm_apply_sub_sub_le_of_affineCovariant A
+    (fun y hy ↦ (hf y (hS hy)).hasFDerivWithinAt) (fun y hy ↦ hcov y (hS hy))
+    (subset_closure hz) (A.hasFDerivAt.comp xStar (hf _ (hS hz))).continuousAt.continuousWithinAt
+
+end ContinuousLinearMap
 
 namespace Convex
 
