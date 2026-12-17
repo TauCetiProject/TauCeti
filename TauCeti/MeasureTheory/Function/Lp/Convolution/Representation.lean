@@ -67,11 +67,10 @@ theorem exists_vectorMeasure_convolution_eq
         ((k (ε (s (r n))) : E → 𝕜) ⋆[mul ℝ 𝕜, μ] (f : E → 𝕜)) x := by
     apply ae_all_iff.mpr
     intro n
-    have heq := Lp.coeFn_addConvolutionL_toL1_toLp
-      (L1.integrable_coeFn (k (ε (s (r n))))) (memLp_one_iff_integrable.mpr hf)
+    have heq := Lp.coeFn_addConvolutionL (k (ε (s (r n)))) (hf.toL1 f)
+    rw [convolution_congr _ Filter.EventuallyEq.rfl hf.coeFn_toL1] at heq
     filter_upwards [heq] with x hx
-    simpa only [Lp.toLp_coeFn, Integrable.toL1, convolution_def,
-      lsmul_apply, smul_eq_mul, mul_apply'] using hx
+    simpa only [convolution_def, lsmul_apply, smul_eq_mul, mul_apply'] using hx
   filter_upwards [hae, hrep] with x hx hxr
   have hpoint := hlim (f.comp (Homeomorph.subLeft x).toCocompactMap)
   have hpoint' : Tendsto (fun n ↦
