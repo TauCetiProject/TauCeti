@@ -154,4 +154,20 @@ theorem polar_law (hind : iIndepFun a μ) (ha : ∀ i, AEMeasurable (a i) μ)
   exact horig.identDistrib
     (((measurePreserving_pi _ _ hscalar).comp hpair).hasLaw.comp hmod.prod_extension)
 
+/-- A finite sum with independent symmetric scalar coefficients has the same law as its
+polar representation, with independent Haar units independent of the full modulus vector. -/
+theorem identDistrib_sum_smul_unitSphere
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+    {ν : Measure (Metric.sphere (0 : 𝕜) 1)} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
+    (hind : iIndepFun a μ)
+    (ha : ∀ i, AEMeasurable (a i) μ)
+    (hs : ∀ i (u : Metric.sphere (0 : 𝕜) 1),
+      μ.map (fun ω ↦ (u : 𝕜) * a i ω) = μ.map (a i)) (x : ι → E) :
+    IdentDistrib (fun ω ↦ ∑ i, a i ω • x i)
+      (fun q : Ω × (ι → Metric.sphere (0 : 𝕜) 1) ↦
+        ∑ i, (‖a i q.1‖ : 𝕜) • (q.2 i : 𝕜) • x i)
+      μ (μ.prod (Measure.pi fun _ : ι ↦ ν)) := by
+  have hS : Continuous (fun v : ι → 𝕜 ↦ ∑ i, v i • x i) := by fun_prop
+  simpa only [Function.comp_def, mul_smul] using (hind.polar_law ha ν hs).comp hS.measurable
+
 end ProbabilityTheory.iIndepFun

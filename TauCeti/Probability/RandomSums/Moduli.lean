@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Distributions.Polar
 import Mathlib.Analysis.Normed.Module.Completion
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
@@ -106,20 +105,10 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_le_unitSphere
   have := hind.isProbabilityMeasure
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
-  have hS : Continuous (fun v : ι → 𝕜 ↦ ∑ i, v i • x i) := by fun_prop
-  have hlaw := ((hind.polar_law ha ν hs).comp hS.measurable).eLpNorm_eq p
-  simp only [Function.comp_def, mul_smul] at hlaw
-  rw [hlaw]
-  have hF : AEStronglyMeasurable
-      (fun q : Ω × (ι → Metric.sphere (0 : 𝕜) 1) ↦
-        ∑ i, (‖a i q.1‖ : 𝕜) • (q.2 i : 𝕜) • x i)
-      (μ.prod (Measure.pi fun _ : ι ↦ ν)) := by
-    exact aestronglyMeasurable_sum_smul_prod (fun i ω ↦ (‖a i ω‖ : 𝕜))
-      (fun i (z : ι → Metric.sphere (0 : 𝕜) 1) ↦ (z i : 𝕜) • x i)
-      (fun i ↦ (RCLike.continuous_ofReal (K := 𝕜)).comp_aestronglyMeasurable
-        (ha i).aestronglyMeasurable.norm)
-      (fun i ↦ ((continuous_subtypeVal.comp (continuous_apply i)).smul
-        continuous_const).aestronglyMeasurable)
+  have hlaw := hind.identDistrib_sum_smul_unitSphere (ν := ν) ha hs x
+  rw [hlaw.eLpNorm_eq p]
+  have hF := hlaw.aestronglyMeasurable_snd
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (ha i).aestronglyMeasurable.smul_const _)
   rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hF]
   suffices h : ∀ᵐ ω ∂μ,
       eLpNorm (fun z : ι → Metric.sphere (0 : 𝕜) 1 ↦
@@ -159,27 +148,20 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_unitSphere_le_sum_smul
   let : BorelSpace (UniformSpace.Completion E) := ⟨rfl⟩
   have hν : ν.IsOpenPosMeasure := isOpenPosMeasure_of_mulLeftInvariant_of_compact (μ := ν)
     Set.univ isCompact_univ (by simp)
-  have : (Measure.pi fun _ : ι ↦ ν).IsOpenPosMeasure :=
-    @Measure.pi.isOpenPosMeasure ι (fun _ ↦ Metric.sphere (0 : 𝕜) 1) _ _
-      (fun _ ↦ ν) _ _ (fun _ ↦ hν)
+  have : (Measure.pi fun _ : ι ↦ ν).IsOpenPosMeasure := inferInstance
   let F (z : ι → Metric.sphere (0 : 𝕜) 1) (ω : Ω) :=
     ∑ i, (‖a i ω‖ : 𝕜) • (z i : 𝕜) • y i
+  have hlaw := hind.identDistrib_sum_smul_unitSphere (ν := ν)
+    (fun i ↦ (ha i).aemeasurable) hs y
   have hF : AEStronglyMeasurable (fun q ↦ F q.1 q.2)
       ((Measure.pi fun _ : ι ↦ ν).prod μ) := by
-    simpa only [F, smul_comm (‖a _ _‖ : 𝕜)] using
-      aestronglyMeasurable_sum_smul_prod (fun i (z : ι → Metric.sphere (0 : 𝕜) 1) ↦ (z i : 𝕜))
-        (fun i ω ↦ (‖a i ω‖ : 𝕜) • y i)
-        (fun i ↦ (continuous_subtypeVal.comp (continuous_apply i)).aestronglyMeasurable)
-        (fun i ↦ ((RCLike.continuous_ofReal (K := 𝕜)).comp_aestronglyMeasurable
-          (ha i).aestronglyMeasurable.norm).smul_const _)
+    simpa only [F, Function.comp_def, Prod.fst_swap, Prod.snd_swap] using
+      (hlaw.aestronglyMeasurable_snd (Finset.aestronglyMeasurable_fun_sum _
+        fun i _ ↦ (ha i).aestronglyMeasurable.smul_const _)).prod_swap
   have hmean (z : ι → Metric.sphere (0 : 𝕜) 1) :
       (∫ ω, F z ω ∂μ) = ∑ i, (z i : 𝕜) • ((∫ ω, ‖a i ω‖ ∂μ : ℝ) : 𝕜) • y i := by
     rw [integral_finsetSum _ (fun i _ ↦ ((ha i).norm.ofReal (𝕜 := 𝕜)).smul_const _)]
     simp_rw [integral_smul_const, integral_ofReal, smul_comm _ (z _ : 𝕜)]
-  have hS : Continuous (fun v : ι → 𝕜 ↦ ∑ i, v i • y i) := by fun_prop
-  have hlaw := ((hind.polar_law (fun i ↦ (ha i).aemeasurable) ν hs).comp
-    hS.measurable).eLpNorm_eq p
-  simp only [Function.comp_def, mul_smul] at hlaw
   calc
     _ ≤ eLpNorm (fun z : ι → Metric.sphere (0 : 𝕜) 1 ↦
         ∑ i, (z i : 𝕜) • ((∫ ω, ‖a i ω‖ ∂μ : ℝ) : 𝕜) • y i) p
@@ -196,6 +178,6 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_unitSphere_le_sum_smul
           eLpNorm (fun z ↦ F z ω) p (Measure.pi fun _ : ι ↦ ν)) hp
     _ = _ := by
       simpa only [F, Function.comp_def, Prod.swap_prod_mk] using
-        (eLpNorm_prod_eq_eLpNorm_eLpNorm (p := p) hF.prod_swap).symm.trans hlaw.symm
+        (eLpNorm_prod_eq_eLpNorm_eLpNorm (p := p) hF.prod_swap).symm.trans (hlaw.eLpNorm_eq p).symm
 
 end TauCeti
