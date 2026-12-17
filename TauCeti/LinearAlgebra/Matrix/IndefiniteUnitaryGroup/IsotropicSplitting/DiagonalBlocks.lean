@@ -41,7 +41,7 @@ private noncomputable def blockPair (g : D.parabolic) : GL p R × unitaryGroupOf
 
 private theorem val_blockPair_fst (g : D.parabolic) :
     ((D.blockPair g).1 : Matrix p p R) = D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k :=
-  (rfl)
+  IsUnit.unit_spec _
 
 private theorem val_blockPair_snd (g : D.parabolic) :
     (((D.blockPair g).2 : GL n₀ R) : Matrix n₀ n₀ R) =
@@ -67,14 +67,19 @@ noncomputable def diagonalBlocks : D.parabolic →* GL p R × unitaryGroupOf A�
       rw [Matrix.mul_assoc D.ιCoord, Matrix.mul_assoc G H, D.mul_ι_of_mul_k h.val hb]
       simp only [Matrix.mul_add, hz, zero_add, Matrix.mul_assoc, G]
 
+private theorem diagonalBlocks_apply (g : D.parabolic) :
+    D.diagonalBlocks g = D.blockPair g := by
+  rw [diagonalBlocks, MonoidHom.mk'_apply]
+
 @[simp] theorem val_diagonalBlocks_fst (g : D.parabolic) :
-    ((D.diagonalBlocks g).1 : Matrix p p R) = D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k :=
-  (rfl)
+    ((D.diagonalBlocks g).1 : Matrix p p R) =
+      D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k := by
+  rw [diagonalBlocks_apply, val_blockPair_fst]
 
 @[simp] theorem val_diagonalBlocks_snd (g : D.parabolic) :
     (((D.diagonalBlocks g).2 : GL n₀ R) : Matrix n₀ n₀ R) =
-      D.ιCoord * ((g.val : GL n R) : Matrix n n R) * D.ι :=
-  unitaryGroupOf.val_ofMatrix _ _ _
+      D.ιCoord * ((g.val : GL n R) : Matrix n n R) * D.ι := by
+  rw [diagonalBlocks_apply, val_blockPair_snd]
 
 /-- Reading the diagonal blocks recovers both parameters of a Levi element. -/
 @[simp] theorem diagonalBlocks_levi (x : GL p R × unitaryGroupOf A₀) :
