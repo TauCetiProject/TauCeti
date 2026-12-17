@@ -32,7 +32,7 @@ canonically equivalent, with the same supports.
 * `Matrix.IsSkewSymmetrizer.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff`:
   matrix mutation preserves connectedness of `diagramGraph B.cartanCompanion`.
 * `Matrix.IsSkewSymmetrizer.connectedComponentEquivMatrixMutationWord`: the equivalence of
-  connected components along a mutation word, which preserves supports.
+  connected components along a mutation word, which preserves supports in both directions.
 
 ## References
 
@@ -141,6 +141,26 @@ theorem supp_connectedComponentEquivMatrixMutationWord (h : B.IsSkewSymmetrizer 
     (w : List K) (C : (diagramGraph B.cartanCompanion).ConnectedComponent) :
     (h.connectedComponentEquivMatrixMutationWord w C).supp = C.supp :=
   SimpleGraph.supp_connectedComponentEquivOfReachableEq _ _ C
+
+/-- The inverse word component equivalence sends the component of `a` to the component of `a`. -/
+@[simp]
+theorem connectedComponentEquivMatrixMutationWord_symm_mk (h : B.IsSkewSymmetrizer s)
+    (w : List K) (a : K) :
+    (h.connectedComponentEquivMatrixMutationWord w).symm
+        ((diagramGraph
+          (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).connectedComponentMk
+            a) =
+      (diagramGraph B.cartanCompanion).connectedComponentMk a :=
+  SimpleGraph.connectedComponentEquivOfReachableEq_symm_mk _ _ a
+
+/-- The inverse word component equivalence preserves supports. -/
+@[simp]
+theorem supp_connectedComponentEquivMatrixMutationWord_symm (h : B.IsSkewSymmetrizer s)
+    (w : List K)
+    (D : (diagramGraph
+      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).ConnectedComponent) :
+    ((h.connectedComponentEquivMatrixMutationWord w).symm D).supp = D.supp :=
+  SimpleGraph.supp_connectedComponentEquivOfReachableEq_symm _ _ D
 
 end Components
 

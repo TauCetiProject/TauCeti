@@ -843,7 +843,7 @@ theorem diagram_graph_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
     h.diagram.graph.Adj x y ↔ x ≠ y ∧ B x y ≠ 0 := by
   classical
   rw [h.diagram_graph, h.diagramGraph_cartanCompanion_adj_iff]
-  exact ⟨fun hB ↦ ⟨fun hxy ↦ hB (hxy ▸ h.apply_self x), hB⟩, And.right⟩
+  exact ⟨fun hB ↦ ⟨h.ne_of_apply_ne_zero hB, hB⟩, And.right⟩
 
 omit [DecidableEq K] in
 /-- Three distinct vertices with nonzero cyclic matrix entries form a chordless triangle. -/

@@ -43,7 +43,7 @@ theorem diagramGraph_cartanCompanion_adj_iff (h : B.IsSkewSymmetrizer s) {i j : 
   rw [diagramGraph_adj]
   refine ⟨fun ⟨hij, hB, _⟩ ↦ ?_, fun hB ↦ ?_⟩
   · simpa [cartanCompanion_apply_of_ne _ hij] using hB
-  · have hij : i ≠ j := fun hij ↦ hB (hij ▸ h.apply_self i)
+  · have hij : i ≠ j := h.ne_of_apply_ne_zero hB
     have hB' : B j i ≠ 0 := (h.apply_eq_zero_iff (i := i) (j := j)).not.mp hB
     simp [cartanCompanion_apply_of_ne _ (Ne.symm hij), hij, hB, hB']
 
