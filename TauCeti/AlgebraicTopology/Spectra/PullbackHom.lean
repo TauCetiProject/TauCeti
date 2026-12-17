@@ -598,7 +598,7 @@ lemma weakEquivalence_mappingSpaceBifunctor_map_app {A B E : SymmetricSpectrum} 
 boundary inclusions. If `E` lifts against these generators, mapping into `E` sends any map
 with the left lifting property against every map lifting on the right against the generators
 to a trivial fibration of underlying simplicial sets. -/
-lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_of_freeHorns_and_boundaryPushoutProducts
+lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_of_llp_rlp_freeCells_J_sup
     {ι : Type u} {X Y : ι → SymmetricSpectrum} (i : ∀ a, X a ⟶ Y a)
     (Q : ∀ (m : ℕ) (a : ι),
       levelSmashBifunctor.PushoutObjObj (i a) (addBasepoint.map (SSet.boundary m).ι))

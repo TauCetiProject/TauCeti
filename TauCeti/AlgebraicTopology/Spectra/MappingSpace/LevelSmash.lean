@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Spectra.Tensor
 public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
-import TauCeti.CategoryTheory.Functor.Basic
+public import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Mapping spaces and level smash products
@@ -57,9 +57,13 @@ lemma mappingSpaceLevelSmashIso_hom_app (X : SymmetricSpectrum) (K : PointedSSet
         ((MonoidalClosed.pre ((Mod.tensorFreeIso X).hom.app
           ((SymmetricSequence.free 0).obj K))).app E ≫ (ihomCurryIso X ((free 0).obj K) E).hom) ≫
       (cotensorLevelIso K ((CategoryTheory.ihom X).obj E) 0).hom := by
+  -- Whiskering evaluates the composite at level zero. The level smash and
+  -- cotensor endpoints are definitionally the corresponding module objects.
   unfold mappingSpaceLevelSmashIso
   erw [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
-    Functor.whiskerRight_app, @NatIso.ofComponents_hom_app, Iso.trans_hom,
+    Functor.whiskerRight_app, @NatIso.ofComponents_hom_app]
+  -- The internal hom of the opposite arrow acts by precomposition.
+  erw [Iso.trans_hom,
     NatTrans.comp_app, Functor.mapIso_hom, Iso.op_hom, Iso.app_hom,
     MonoidalClosed.internalHom_map, Quiver.Hom.unop_op, ihomCurryNatIso_hom_app]
   rfl
@@ -74,9 +78,13 @@ lemma mappingSpaceLevelSmashIso_inv_app (X : SymmetricSpectrum) (K : PointedSSet
         (evaluation 0).map ((ihomCurryIso X ((free 0).obj K) E).inv ≫
           (MonoidalClosed.pre ((Mod.tensorFreeIso X).inv.app
             ((SymmetricSequence.free 0).obj K))).app E) := by
+  -- Whiskering evaluates the composite at level zero. The level smash and
+  -- cotensor endpoints are definitionally the corresponding module objects.
   unfold mappingSpaceLevelSmashIso
   erw [Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerRight_inv,
-    Functor.whiskerRight_app, @NatIso.ofComponents_inv_app, Iso.trans_inv,
+    Functor.whiskerRight_app, @NatIso.ofComponents_inv_app]
+  -- The internal hom of the opposite arrow acts by precomposition.
+  erw [Iso.trans_inv,
     NatTrans.comp_app, Functor.mapIso_inv, Iso.op_inv, Iso.app_inv,
     MonoidalClosed.internalHom_map, Quiver.Hom.unop_op, ihomCurryNatIso_inv_app]
   rfl
@@ -172,6 +180,8 @@ open TauCeti TauCeti.SymmetricSpectrum
 
 /-- Mapping out of a pushout-product gives a based pullback-hom corner. Its comparison map
 is precomposition with the pushout-product after the inverse mapping-space isomorphism. -/
+-- Expose the corner point so the projections can be used without transports.
+@[expose]
 noncomputable def mappingSpacePullbackObjObj
     {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
     (Q : levelSmashBifunctor.PushoutObjObj i j) :
@@ -210,26 +220,22 @@ lemma mappingSpacePullbackObjObj_pt :
 @[reassoc]
 lemma mappingSpacePullbackObjObj_fst :
     (mappingSpacePullbackObjObj (E := E) Q).fst =
-      eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) ≫
-        (mappingSpaceBifunctor.map Q.inl.op).app E ≫ (mappingSpaceLevelSmashIso Y K).hom.app E := by
-  exact (Category.id_comp _).symm
+      (mappingSpaceBifunctor.map Q.inl.op).app E ≫ (mappingSpaceLevelSmashIso Y K).hom.app E :=
+  rfl
 
 /-- The second projection restricts along the right coprojection and curries. -/
 @[reassoc]
 lemma mappingSpacePullbackObjObj_snd :
     (mappingSpacePullbackObjObj (E := E) Q).snd =
-      eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) ≫
-        (mappingSpaceBifunctor.map Q.inr.op).app E ≫ (mappingSpaceLevelSmashIso X L).hom.app E := by
-  exact (Category.id_comp _).symm
+      (mappingSpaceBifunctor.map Q.inr.op).app E ≫ (mappingSpaceLevelSmashIso X L).hom.app E :=
+  rfl
 
 /-- Under the identification of the corner object, its map is uncurrying followed by
 precomposition with the pushout product. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 lemma mappingSpacePullbackObjObj_π :
-    (mappingSpacePullbackObjObj (E := E) Q).π ≫
-        eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) =
-      (mappingSpaceLevelSmashIso Y L).inv.app E ≫ (mappingSpaceBifunctor.map Q.ι.op).app E := by
-  exact Category.comp_id _
+    (mappingSpacePullbackObjObj (E := E) Q).π =
+      (mappingSpaceLevelSmashIso Y L).inv.app E ≫ (mappingSpaceBifunctor.map Q.ι.op).app E := by rfl
 
 end
 

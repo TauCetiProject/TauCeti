@@ -46,15 +46,11 @@ private lemma rlp_monomorphisms_of_mappingSpacePullbackObjObj
     (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map Q.ι.op).app E).right := by
   let W := (monomorphisms SSet.{0}).rlp
   let e := (mappingSpaceLevelSmashIso Y L).inv.app E
-  let t := eqToHom (Q.mappingSpacePullbackObjObj_pt (E := E))
   let m := (mappingSpaceBifunctor.map Q.ι.op).app E
   have hπ := congrArg forgetBasepoint.map (Q.mappingSpacePullbackObjObj_π (E := E))
-  have square := (forgetBasepoint.map_comp (Q.mappingSpacePullbackObjObj (E := E)).π t).symm.trans
-    (hπ.trans (forgetBasepoint.map_comp e m))
-  let iso := Arrow.isoMk' (forgetBasepoint.map (Q.mappingSpacePullbackObjObj (E := E)).π)
-    (forgetBasepoint.map m) (forgetBasepoint.mapIso ((mappingSpaceLevelSmashIso Y L).app E).symm)
-    (forgetBasepoint.mapIso (eqToIso (Q.mappingSpacePullbackObjObj_pt (E := E)))) square.symm
-  exact (W.arrow_mk_iso_iff iso).mp h
+  have hm : W (forgetBasepoint.map e ≫ forgetBasepoint.map m) :=
+    (congrArg (fun k ↦ W k) (hπ.trans (forgetBasepoint.map_comp e m))).mp h
+  exact (W.cancel_left_of_respectsIso (forgetBasepoint.map e) (forgetBasepoint.map m)).mp hm
 
 /-- If mapping into `E` sends `i` to a trivial fibration, it does the same for the pushout
 product with any based monomorphism. -/

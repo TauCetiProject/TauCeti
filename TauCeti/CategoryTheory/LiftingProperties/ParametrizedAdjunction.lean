@@ -24,7 +24,7 @@ variable {C₁ : Type*} {C₂ : Type*} {C₃ : Type*} [Category* C₁] [Category
   {B : C₁ ⥤ C₂ ⥤ C₃} {G : C₁ᵒᵖ ⥤ C₃ ⥤ C₂} {H : C₂ᵒᵖ ⥤ C₃ ⥤ C₁}
 
 /-- Transpose a relative lifting test directly between the two pullback corners. -/
-lemma hasLiftingProperty_pullbackObjObj (adj : B ⊣₂ G) (adj' : B.flip ⊣₂ H)
+lemma hasLiftingProperty_pullbackObjObjπ_of_hasLiftingProperty (adj : B ⊣₂ G) (adj' : B.flip ⊣₂ H)
     {K L : C₁} {j : K ⟶ L} {X Y : C₂} {i : X ⟶ Y} {E F : C₃} {p : E ⟶ F}
     (P : G.PullbackObjObj j p) (R : H.PullbackObjObj i p)
     (h : HasLiftingProperty i P.π) : HasLiftingProperty j R.π := by
@@ -79,9 +79,9 @@ lemma rlp_pullbackObjObjπ_of_llp_rlp (adj : B ⊣₂ G) (adj' : B.flip ⊣₂ H
       Nonempty (G.PullbackObjObj j p)) : S.rlp R.π := by
   intro K L j hj
   obtain ⟨P⟩ := corners j hj
-  refine adj.hasLiftingProperty_pullbackObjObj adj' P R (hf _ ?_)
+  refine adj.hasLiftingProperty_pullbackObjObjπ_of_hasLiftingProperty adj' P R (hf _ ?_)
   intro X Y i hi
   obtain ⟨R', hR'⟩ := hT i hi
-  exact adj'.hasLiftingProperty_pullbackObjObj adj R' P (hR' j hj)
+  exact adj'.hasLiftingProperty_pullbackObjObjπ_of_hasLiftingProperty adj R' P (hR' j hj)
 
 end CategoryTheory.ParametrizedAdjunction
