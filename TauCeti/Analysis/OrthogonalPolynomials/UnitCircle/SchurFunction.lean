@@ -65,7 +65,7 @@ def measureSchur (μ : Measure Circle) (z : ℂ) : ℂ :=
   else (μ.herglotzTransform z - 1) / (z * (μ.herglotzTransform z + 1))
 
 /-- The Schur function of a measure away from `0`. -/
-theorem measureSchur_of_ne (μ : Measure Circle) {z : ℂ} (hz : z ≠ 0) :
+theorem measureSchur_of_ne_zero (μ : Measure Circle) {z : ℂ} (hz : z ≠ 0) :
     measureSchur μ z = (μ.herglotzTransform z - 1) / (z * (μ.herglotzTransform z + 1)) :=
   ite_eq_right hz
 
@@ -117,7 +117,7 @@ theorem measureSchur_eq_dslope (μ : Measure Circle) [IsProbabilityMeasure μ] :
     rw [dslope_same, ((hF.sub_const 1).fun_div (hF.add_const 1) h2).deriv, h0,
       measureSchur_zero_eq_deriv]
     ring
-  · rw [measureSchur_of_ne μ hz, dslope_of_ne _ hz, slope_def_field, h0]
+  · rw [measureSchur_of_ne_zero μ hz, dslope_of_ne _ hz, slope_def_field, h0]
     simp [div_div, mul_comm z]
 
 /-- **The Schur function of a probability measure is a Schur function** (Khrushchev, Theorem 8.2;
@@ -135,7 +135,7 @@ theorem herglotzTransform_eq_one_add_div_one_sub (μ : Measure Circle) [IsProbab
   rcases eq_or_ne z 0 with rfl | hz0
   · simp
   have hF := μ.herglotzTransform_add_one_ne_zero hz
-  rw [measureSchur_of_ne μ hz0]
+  rw [measureSchur_of_ne_zero μ hz0]
   have hden : 1 - z * ((μ.herglotzTransform z - 1) / (z * (μ.herglotzTransform z + 1))) =
       2 / (μ.herglotzTransform z + 1) := by
     field_simp
@@ -165,7 +165,7 @@ theorem eqOn_measureSchur_dirac (ζ : Circle) :
     rw [Measure.herglotzTransform_def, integral_dirac]
   have hdz := (Measure.dirac ζ).herglotzTransform_add_one_ne_zero hz
   rw [hF] at hdz
-  rw [measureSchur_of_ne _ hz0, hF]
+  rw [measureSchur_of_ne_zero _ hz0, hF]
   field_simp
   ring
 
