@@ -454,19 +454,17 @@ theorem degree_congr {x y : Circle} (γ₀ : Path x x) (γ₁ : Path y y) (h : �
 /-- Continuously reparametrizing a based loop with its endpoints fixed preserves its degree. -/
 theorem degree_eq_of_reparam {x y : Circle} (γ : Path x x) (η : Path y y)
     (φ : C(I, I)) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) (h : ∀ t, η t = γ (φ t)) :
-    degree η = degree γ := by
-  have heq := angleChange_eq_of_reparam γ η φ h₀ h₁ h
-  rw [angleChange_eq_degree_mul, angleChange_eq_degree_mul] at heq
-  exact_mod_cast mul_right_cancel₀ (by positivity : 2 * π ≠ 0) heq
+    degree η = degree γ :=
+  degree_eq_of_angleChange_eq _
+    ((angleChange_eq_of_reparam γ η φ h₀ h₁ h).trans (angleChange_eq_degree_mul γ))
 
 /-- Reversing the traversal of a loop of directions and taking the opposite directions negates
 its degree. -/
 theorem degree_eq_neg_of_forall_eq_neg_symm {x y : Circle} (γ : Path x x) (η : Path y y)
     (h : ∀ t, η t = -γ (unitInterval.symm t)) :
-    degree η = -degree γ := by
-  have heq := angleChange_eq_neg_of_forall_eq_neg_symm γ η h
-  rw [angleChange_eq_degree_mul, angleChange_eq_degree_mul, ← neg_mul] at heq
-  exact_mod_cast mul_right_cancel₀ (by positivity : 2 * π ≠ 0) heq
+    degree η = -degree γ :=
+  degree_eq_of_angleChange_eq _ (by
+    rw [angleChange_eq_neg_of_forall_eq_neg_symm γ η h, angleChange_eq_degree_mul]; push_cast; ring)
 
 /-- **Homotopy invariance of the degree of directions.** Let `F` be a homotopy of closed curves in
 `ℂ` avoiding `0` (`F (s, 0) = F (s, 1)` for every `s`; the basepoint may move). Then the loops of
