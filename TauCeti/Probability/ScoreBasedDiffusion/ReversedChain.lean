@@ -233,17 +233,12 @@ theorem alphaBar_vpGridSchedule (hτ : τ 0 = 0) {k : ℕ}
     have hk := h (k + 1) (by lia) le_rfl
     rw [Nat.add_sub_cancel] at hk
     -- The schedule is integrable on `[0, τ k]`, piece by piece.
-    have hint : ∀ j ≤ k, IntervalIntegrable β volume 0 (τ j) := by
-      intro j hj
-      induction j with
-      | zero => rw [hτ]
-      | succ j ihj =>
-        have hj' := h (j + 1) (by lia) (by lia)
-        rw [Nat.add_sub_cancel] at hj'
-        exact (ihj (by lia)).trans hj'
+    have hint : IntervalIntegrable β volume 0 (τ k) :=
+      hτ ▸ IntervalIntegrable.trans_iterate fun j hj ↦ by
+        simpa using h (j + 1) (by lia) (by lia)
     rw [alphaBar_succ, ih fun j hj₁ hjk ↦ h j hj₁ (by lia), vpGridSchedule_def,
       Nat.add_sub_cancel, sub_sub_cancel, vpSignal_sq, vpSignal_sq, ← Real.exp_add, ← neg_add,
-      intervalIntegral.integral_add_adjacent_intervals (hint k le_rfl) hk]
+      intervalIntegral.integral_add_adjacent_intervals hint hk]
 
 /-- **The reversed chain of the variance-preserving path on a grid.** Let the grid of times `τ`
 start at `τ 0 = 0` with `∫_{τ (k - 1)}^{τ k} β > 0` for every step `k ≥ 1`. Then the backward
