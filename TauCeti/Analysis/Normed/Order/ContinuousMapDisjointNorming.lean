@@ -84,7 +84,7 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (disjoint_compl_left_iff_subset.2 hZO)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
-    refine lt_of_le_of_lt ((continuousMap_integrable g).integral_le_measureReal_of_le_one
+    refine lt_of_le_of_lt (integral_le_measureReal_of_le_indicator_one
       hOopen.measurableSet (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
         by_cases hx : x ∈ O
         · rw [indicator_of_mem hx]

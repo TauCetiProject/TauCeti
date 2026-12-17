@@ -47,8 +47,8 @@ integral by the real measure of that set.
 
 ## Main statements
 
-* `MeasureTheory.Integrable.integral_le_measureReal_of_le_one` bounds the integral by the mass
-  of a measurable set on which the integrand is at most one, if it is nonpositive elsewhere.
+* `MeasureTheory.integral_le_measureReal_of_le_indicator_one` bounds the integral by the
+  mass of a measurable set when its indicator dominates the integrand almost everywhere.
 * `MeasureTheory.Integrable.measureReal_le_integral_of_one_le` bounds the mass of a set by the
   integral when the integrand is at least one on that set and nonnegative almost everywhere.
 
@@ -122,17 +122,17 @@ public section
 open scoped ENNReal
 
 open MeasureTheory Set in
-/-- The integral of an integrable function bounded above by one is at most the measure of
-a measurable set outside which the function is nonpositive. -/
-theorem MeasureTheory.Integrable.integral_le_measureReal_of_le_one
+/-- If the indicator of a measurable set of finite measure dominates a real function almost
+everywhere, the integral of the function is at most the measure of the set. -/
+theorem MeasureTheory.integral_le_measureReal_of_le_indicator_one
     {X : Type*} [MeasurableSpace X] {ν : Measure X}
-    {f : X → ℝ} (hf : Integrable f ν)
-    {s : Set X} (hs : MeasurableSet s) (hs' : ν s ≠ ∞)
-    (hle : ∀ᵐ x ∂ν, f x ≤ s.indicator (fun _ ↦ (1 : ℝ)) x) :
-    (∫ x, f x ∂ν) ≤ ν.real s := by
-  rw [← integral_indicator_one hs]
-  exact integral_mono_ae hf ((integrableOn_const hs').integrable_indicator hs) hle
-
+    {f : X → ℝ} {s : Set X} (hs : MeasurableSet s) (hs' : ν s ≠ ∞)
+    (hle : ∀ᵐ x ∂ν, f x ≤ s.indicator 1 x) : (∫ x, f x ∂ν) ≤ ν.real s := by
+  by_cases hf : Integrable f ν
+  · rw [← integral_indicator_one hs]
+    exact integral_mono_ae hf ((integrableOn_const hs').integrable_indicator hs) hle
+  · rw [integral_undef hf]
+    exact measureReal_nonneg
 
 open MeasureTheory Set in
 /-- The mass of a set is at most the integral of a function that is at least one on the set
