@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -98,15 +98,13 @@ extend to an affine function on the ambient space. -/
 theorem affineIndependent_iff_forall_exists_affineMap {ι : Type*} {p : ι → P} :
     AffineIndependent k p ↔ ∀ f : ι → k, ∃ A : P →ᵃ[k] k, ∀ i, A (p i) = f i := by
   classical
-  refine ⟨fun hp f => hp.exists_affineMap_apply_eq f, fun h s w hw hp i hi => ?_⟩
-  -- Evaluate the dependence on an affine function that is `1` at `p i` and `0` at the others.
-  obtain ⟨A, hA⟩ := h (Pi.single i 1)
-  have h0 : A.linear (s.weightedVSub p w) = 0 := by rw [hp, map_zero]
-  rw [s.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero w p hw (p i),
-    s.weightedVSubOfPoint_apply, map_sum] at h0
-  simp only [map_smul, AffineMap.linear_apply_vsub, hA, vsub_eq_sub, smul_eq_mul, mul_sub,
-    Finset.sum_sub_distrib, ← Finset.sum_mul, hw, zero_mul, sub_zero] at h0
-  simpa [Pi.single_apply, hi] using h0
+  refine ⟨fun hp f => hp.exists_affineMap_apply_eq f, fun h => ?_⟩
+  -- Interpolate the coordinate functions; together they send `p i` to the basis vector `i`.
+  choose A hA using fun j => h fun i => Pi.single (M := fun _ => k) i 1 j
+  refine AffineIndependent.of_comp (AffineMap.pi A) ?_
+  convert (Pi.linearIndependent_single_one ι k).affineIndependent using 1
+  ext i j
+  simp [hA]
 
 end DivisionRing
 

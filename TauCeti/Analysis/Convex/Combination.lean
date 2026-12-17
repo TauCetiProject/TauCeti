@@ -49,7 +49,9 @@ to an affinely independent one as soon as it is injective on the convex hull of 
 (`AffineIndependent.map_of_injOn_convexHull`). A map which agrees with an affine map on the convex
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
-simplex.
+simplex. An affine map commutes with combinations of total weight `1`
+(`AffineMap.apply_sum_smul`), and a convex combination lies in the convex hull of any set
+containing its points of nonzero weight (`Finset.sum_smul_mem_convexHull`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -127,6 +129,19 @@ theorem Set.EqOn.image_convexHull {f : E → F} {g : E →ᵃ[𝕜] F} {s : Set 
 
 end EqOnAffine
 
+section SumSMul
+
+variable {𝕜 E F ι : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+
+/-- An affine map commutes with the combinations `∑ i ∈ s, w i • p i` of total weight `1`. -/
+theorem AffineMap.apply_sum_smul (g : E →ᵃ[𝕜] F) (s : Finset ι) {w : ι → 𝕜} (p : ι → E)
+    (hw : ∑ i ∈ s, w i = 1) : g (∑ i ∈ s, w i • p i) = ∑ i ∈ s, w i • g (p i) := by
+  have hg := s.map_affineCombination p w hw g
+  rwa [affineCombination_eq_linear_combination _ _ _ hw,
+    affineCombination_eq_linear_combination _ _ _ hw] at hg
+
+end SumSMul
+
 /-- A closed simplex is convex. -/
 theorem Affine.Simplex.convex_closedInterior {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] {n : ℕ} (s : Simplex 𝕜 V n) :
@@ -190,6 +205,17 @@ theorem weighted_crosspolytope_subset [Fintype ι] (hs : Convex 𝕜 s) (h₀ : 
 end Convex
 
 namespace Finset
+
+/-- A convex combination lies in the convex hull of any set that contains its points of nonzero
+weight. Mathlib's `Finset.centerMass_mem_convexHull` asks for all the points to lie in the set. -/
+theorem sum_smul_mem_convexHull (s : Finset ι)
+    {w : ι → 𝕜} {p : ι → E} (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) {B : Set E}
+    (hB : ∀ i ∈ s, w i ≠ 0 → p i ∈ B) : ∑ i ∈ s, w i • p i ∈ convexHull 𝕜 B := by
+  classical
+  rw [← s.centerMass_eq_of_sum_1 _ hw, ← s.centerMass_filter_ne_zero]
+  refine centerMass_mem_convexHull _ (fun i hi => hw₀ i (mem_filter.1 hi).1)
+    (by rw [sum_filter_ne_zero, hw]; exact one_pos) fun i hi => ?_
+  exact hB i (mem_filter.1 hi).1 (mem_filter.1 hi).2
 
 /-- For every point `p` in the affine span of a nonempty finite set `s`, some point strictly beyond
 the centroid of `s` on the ray from `p` still lies in the convex hull of `s`. -/
