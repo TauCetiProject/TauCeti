@@ -35,6 +35,10 @@ then gives `((n : ℂ)⁻¹ * s) ^ m` (in particular `n⁻ᵐ` when `s = 1`), wi
 moments, or any assumptions on the diagonal entries. The path formulation includes the zero-step
 case and proves integrability first.
 
+For words in a family of jointly independent Wigner matrices, each step also records its matrix
+index. Singleton vanishing and block factorization then apply to pairs of a matrix index and an
+unordered position, yielding a trace expansion for products of different matrices.
+
 ## Main results
 
 * `TauCeti.indepFun_prod_wignerMatrix_apply_of_disjoint` and
@@ -72,6 +76,14 @@ case and proves integrability first.
   independence and common off-diagonal second moment `s` in the `n × n` corner (and `n⁻ᵐ` when
   `s = 1`).
 
+* `TauCeti.integral_prod_wignerMatrix_family_apply_eq_zero_of_ne`: a singleton off-diagonal
+  position of one matrix in a family gives expectation zero.
+* `TauCeti.integral_wignerMatrix_apply_mul_wignerMatrix_apply`: the covariance of oppositely
+  oriented off-diagonal entries, within one matrix or across two matrices of the family.
+* `TauCeti.integral_prod_wignerMatrix_family_apply_eq_prod_parts`: expected entry products
+  factor over partition blocks that keep equal matrix-index and position pairs together.
+* `TauCeti.integral_trace_list_ofFn_wignerMatrix_eq_sum`: the trace-word expansion for a family.
+
 ## References
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
@@ -89,6 +101,18 @@ namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : StrictUpper → Ω → ℂ}
   {η : ℕ → Ω → ℝ}
+
+/-- View independent corner entries of one Wigner array as a family indexed by `Unit`. -/
+theorem iIndepFun_unit_family_of_iIndepFun {n : ℕ}
+    (hindep : iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
+        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P) :
+    iIndepFun
+      (fun r : Unit × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ (fun _ : Unit ↦ ξ) r.1 ij.val)
+          (fun i ω ↦ ((fun _ : Unit ↦ η) r.1 i.val ω : ℂ)) r.2) P := by
+  refine (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h)).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
 
 section SingleEdge
 
@@ -240,7 +264,7 @@ theorem integral_prod_wignerMatrix_apply_eq_zero_of_ne {ι : Type*} [Fintype ι]
     ∫ ω, ∏ s, wignerMatrix ξ η n ω (u s) (v s) ∂P = 0 :=
   integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero
     (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η) (fun _ ↦ hξm) (fun _ ↦ hηm)
-    (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+    (iIndepFun_unit_family_of_iIndepFun hindep)
     (fun _ ↦ ()) u v (fun s _ ↦ ht s)
     (integral_wignerMatrix_apply_eq_zero_of_ne hξ hne)
 
@@ -260,7 +284,7 @@ theorem integral_prod_wignerMatrix_apply_eq_zero {ι : Type*} [Fintype ι] {n : 
     ∫ ω, ∏ s, wignerMatrix ξ η n ω (u s) (v s) ∂P = 0 :=
   integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero
     (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η) (fun _ ↦ hξm) (fun _ ↦ hηm)
-    (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+    (iIndepFun_unit_family_of_iIndepFun hindep)
     (fun _ ↦ ()) u v (fun s _ ↦ ht s)
     (integral_wignerMatrix_apply_eq_zero hξ hη (u t) (v t))
 
@@ -302,6 +326,38 @@ theorem integral_prod_wignerMatrix_family_apply_eq_zero_of_ne {ι : Type*} [Fint
     ∫ ω, ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P = 0 :=
   integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero hξm hηm hindep c u v ht
     (integral_wignerMatrix_apply_eq_zero_of_ne (hξ (c t)) hne)
+
+/-- **Covariance of entries of a family.** Let the corner entries of size `n` of a family of
+Wigner arrays be jointly independent, with centred strictly upper coordinates of second absolute
+moments `s a`. Reading the off-diagonal position `s(i, j)` in the two opposite directions, in the
+matrices of indices `a` and `b`, gives an expected product `n⁻¹ s a` when `a = b` and `0`
+otherwise. -/
+theorem integral_wignerMatrix_apply_mul_wignerMatrix_apply [DecidableEq κ] {n : ℕ} {s : κ → ℝ}
+    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
+    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
+    (hindep : iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
+    (hξsq : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ a ij ω‖ ^ 2 ∂P = s a)
+    (a b : κ) {i j : Fin n} (hij : i ≠ j) :
+    ∫ ω, wignerMatrix (ξ a) (η a) n ω i j * wignerMatrix (ξ b) (η b) n ω j i ∂P =
+      if a = b then (n : ℂ)⁻¹ * s a else 0 := by
+  split_ifs with hab
+  · subst hab
+    have hsq (ω : Ω) : wignerMatrix (ξ a) (η a) n ω i j * wignerMatrix (ξ a) (η a) n ω j i =
+        ((‖wignerMatrix (ξ a) (η a) n ω i j‖ ^ 2 : ℝ) : ℂ) := by
+      rw [← (wignerMatrix_isHermitian (ξ a) (η a) ω n).apply j i, Complex.ofReal_pow]
+      exact Complex.mul_conj' _
+    rw [integral_congr_ae (.of_forall hsq), integral_complex_ofReal,
+      integral_norm_wignerMatrix_apply_sq_of_ne (hξsq a) hij]
+    simp only [Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast]
+  · have h := integral_prod_wignerMatrix_family_apply_eq_zero_of_ne hξm hηm hindep hξ ![a, b]
+      ![i, j] ![j, i] (t := 0) hij fun t ht _ ↦ by
+        fin_cases t
+        · rfl
+        · exact absurd ht.symm (by simpa using hab)
+    simpa [Fin.prod_univ_two] using h
 
 /-- **Factorization of words in a family over blocks.** Let the corner entries of size `n` of a
 family of Wigner arrays be jointly independent. Group the factors of a finite product of entries
@@ -388,7 +444,7 @@ theorem integral_trace_pow_wignerMatrix_eq_sum_no_singleton_nonloop_edge {k n : 
   have : NeZero k := ⟨hk⟩
   simpa only [List.ofFn_const, List.prod_replicate, true_and, exists_and_left, and_true] using
     integral_trace_list_ofFn_wignerMatrix_eq_sum (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
-      (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+      (iIndepFun_unit_family_of_iIndepFun hindep)
       (fun _ ↦ hξ) (fun _ ↦ hξk) (fun _ ↦ hηk) (fun _ ↦ ())
 
 /-- **Trace-word expansion of Wigner moments.** Let the entries in the `n × n` corner be

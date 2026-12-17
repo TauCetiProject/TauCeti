@@ -283,7 +283,7 @@ theorem norm_inv_mul_integral_trace_pow_two_mul_wignerMatrix_sub_sum_le {m n : �
   simpa only [List.ofFn_const, List.prod_replicate] using
     norm_inv_mul_integral_trace_list_ofFn_wignerMatrix_sub_sum_le
       (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
-      (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+      (iIndepFun_unit_family_of_iIndepFun hindep)
       (fun _ ↦ hξzero) (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη) (fun _ ↦ ())
 
 /-- For independent entries in the `n × n` corner with centered strictly upper coordinates and
@@ -305,7 +305,7 @@ theorem norm_inv_mul_integral_trace_pow_two_mul_add_one_wignerMatrix_le {m n : �
   simpa only [List.ofFn_const, List.prod_replicate] using
     norm_inv_mul_integral_trace_list_ofFn_wignerMatrix_le_of_odd
       (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
-      (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+      (iIndepFun_unit_family_of_iIndepFun hindep)
       (fun _ ↦ hξzero) (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη) (fun _ ↦ ())
 
 section Centered

@@ -36,6 +36,12 @@ pairings of `Fin (2 * k)`.
 * `TauCeti.TreeWalk.ClosedTreeWalk.noncrossingPairingEquiv`: equivalence between `ClosedTreeWalk k`
   and `{P : NoncrossingPartition (Finset.univ : Finset (Fin (2 * k))) // P.val.IsPairing}`.
 
+## Main results
+
+* `TauCeti.TreeWalk.sum_leading_cyclic_word_eq_descFactorial_smul_sum`: each noncrossing
+  pairing is the step pairing of `(Fintype.card α).descFactorial (m + 1)` leading cyclic words,
+  so sums over leading words reduce to sums over noncrossing pairings.
+
 ## References
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
@@ -337,7 +343,7 @@ theorem sum_leading_cyclic_word_eq_descFactorial_smul_sum [Fintype α] [NeZero m
     have hP : P = c.toNoncrossingPairing := by simp [c]
     let e : {v // pairing v = P} ≃ {v // canonicalTreeWalk v = c} :=
       Equiv.subtypeEquivRight fun v ↦ by
-        change (canonicalTreeWalk v).toNoncrossingPairing = P ↔ _
+        dsimp only [pairing]
         rw [hP, ClosedTreeWalk.toNoncrossingPairing_inj]
     rw [Fintype.card_congr e, ← Nat.card_eq_fintype_card, card_fiber_canonicalTreeWalk,
       Nat.card_eq_fintype_card]
@@ -351,7 +357,7 @@ theorem sum_leading_cyclic_word_eq_descFactorial_smul_sum [Fintype α] [NeZero m
       rw [← leadingCyclicWordEquiv_apply_coe, Equiv.apply_symm_apply]
     obtain ⟨h, hv⟩ := (leadingCyclicWordEquiv.symm v).property
     refine hFg _ h hv _ fun a b ↦ ?_
-    change b ∈ (canonicalTreeWalk ⟨v.val, v.property⟩).toNoncrossingPairing.val.val.part a ↔ _
+    dsimp only [pairing]
     rw [mem_part_toNoncrossingPairing_canonicalWalk v.val v.property, ← hcyc]
     simp only [cyclicPath_castSucc, cyclicPath_succ]
   rw [Fintype.sum_congr _ _ hF, ← Fintype.sum_fiberwise' pairing g, ← Finset.sum_nsmul]

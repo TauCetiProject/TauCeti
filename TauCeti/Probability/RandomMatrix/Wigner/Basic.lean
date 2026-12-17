@@ -762,6 +762,21 @@ theorem iIndepFun_sumElim_ofReal_subtype_lt {n : ℕ}
   simpa only [Function.comp_def, Sum.elim_map] using
     hindep.precomp (Subtype.val_injective.sumMap Subtype.val_injective)
 
+/-- The corner entries of a family of infinite Wigner arrays inherit joint independence. -/
+theorem iIndepFun_prod_sumElim_ofReal_subtype_lt {κ : Type*} {n : ℕ}
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+    (hindep : iIndepFun
+      (fun r : κ × (StrictUpper ⊕ ℕ) ↦ Sum.elim (ξ r.1) (fun i ω ↦ (η r.1 i ω : ℂ)) r.2) P) :
+    iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P := by
+  have hinj : Function.Injective
+      (Prod.map id (Sum.map Subtype.val Subtype.val) :
+        κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) → κ × (StrictUpper ⊕ ℕ)) :=
+    Function.injective_id.prodMap (Subtype.val_injective.sumMap Subtype.val_injective)
+  refine (hindep.precomp hinj).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
 end Independence
 
 section IndependentEdges
