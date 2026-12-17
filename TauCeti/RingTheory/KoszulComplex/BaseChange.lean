@@ -18,13 +18,13 @@ Let `V` be a module over a commutative ring `R`, `A` a commutative `R`-algebra a
 linear map. The Koszul complex of `ℓ` with coefficients in `A` is `⋯ → A ⊗ ⋀² V → A ⊗ V → A`,
 with differential
 `a ⊗ v₀ ∧ ⋯ ∧ vₖ ↦ ∑ᵢ (-1) ^ i a ℓ(vᵢ) ⊗ v₀ ∧ ⋯ ∧ v̂ᵢ ∧ ⋯ ∧ vₖ`
-(`TauCeti.baseChangeKoszulDifferential_tmul_ιMulti`). It is the Koszul complex of the `A`-linear
+(`LinearMap.baseChangeKoszulDifferential_tmul_ιMulti`). It is the Koszul complex of the `A`-linear
 functional `A ⊗ V → A` extending `ℓ`, read through the base change `A ⊗ ⋀ᵏ V ≃ ⋀ᵏ_A (A ⊗ V)` of
 exterior powers, so it squares to zero.
 
 In a basis `(bᵢ)` of `V`, it is the Koszul complex of the sequence `ℓ(bᵢ)` of `A`, so it is exact
 in positive degrees when that sequence is weakly regular
-(`TauCeti.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`). The main example is the
+(`LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`). The main example is the
 symmetric algebra `A = Sym V` with its generators `ℓ = ι`: when `V` is free of finite rank, a basis
 of `V` makes `Sym V` a polynomial ring in the `ι bᵢ`, so the complex `Sym V ⊗ ⋀ V` is exact in
 positive degrees (`TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`). This complex is
@@ -33,13 +33,13 @@ filtration, and its exactness is the input for the exactness of the standard com
 
 ## Main definitions
 
-* `TauCeti.baseChangeKoszulDifferential ℓ k`: the differential `A ⊗ ⋀ᵏ⁺¹ V → A ⊗ ⋀ᵏ V`.
+* `LinearMap.baseChangeKoszulDifferential ℓ k`: the differential `A ⊗ ⋀ᵏ⁺¹ V → A ⊗ ⋀ᵏ V`.
 
 ## Main results
 
-* `TauCeti.baseChangeKoszulDifferential_tmul_ιMulti`: the differential on `a ⊗ v₀ ∧ ⋯ ∧ vₖ`.
-* `TauCeti.baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential`: it squares to zero.
-* `TauCeti.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`: exactness in positive degrees
+* `LinearMap.baseChangeKoszulDifferential_tmul_ιMulti`: the differential on `a ⊗ v₀ ∧ ⋯ ∧ vₖ`.
+* `LinearMap.baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential`: it squares to zero.
+* `LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`: exactness in positive degrees
   when `ℓ` sends a basis to a weakly regular sequence.
 * `TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`: for `V` free of finite rank,
   the Koszul complex `Sym V ⊗ ⋀ V` is exact in positive degrees.
@@ -56,13 +56,12 @@ noncomputable section
 
 open scoped TensorProduct
 
-namespace TauCeti
+namespace LinearMap
+
+open TauCeti
 
 variable {R V A : Type*} [CommRing R] [AddCommGroup V] [Module R V] [CommRing A] [Algebra R A]
-
-section Differential
-
-variable (ℓ : V →ₗ[R] A)
+  (ℓ : V →ₗ[R] A)
 
 /-- The Koszul differential `A ⊗ ⋀ᵏ⁺¹ V → A ⊗ ⋀ᵏ V` of a linear map `ℓ : V → A` into a
 commutative algebra, `a ⊗ v₀ ∧ ⋯ ∧ vₖ ↦ ∑ᵢ (-1) ^ i a ℓ(vᵢ) ⊗ v₀ ∧ ⋯ ∧ v̂ᵢ ∧ ⋯ ∧ vₖ`
@@ -133,17 +132,21 @@ theorem exact_baseChangeKoszulDifferential_of_isWeaklyRegular {n : ℕ}
     (by rw [← hφ, LinearMap.comp_assoc, e.comp_symm, LinearMap.comp_id]) k
     ((koszulComplex.exactAt_succ_iff _ k).1 (koszulComplex.exactAt_of_isWeaklyRegular _ hb k))
 
-end Differential
+end LinearMap
+
+namespace TauCeti
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- **The Koszul complex of a symmetric algebra is exact in positive degrees.** For a module `V`
 free of finite rank over `R`, the Koszul differentials
 `Sym V ⊗ ⋀ᵏ⁺² V → Sym V ⊗ ⋀ᵏ⁺¹ V → Sym V ⊗ ⋀ᵏ V` of the generators `ι : V → Sym V` are exact. -/
 theorem exact_baseChangeKoszulDifferential_symmetricAlgebra [Module.Free R V] [Module.Finite R V]
     (k : ℕ) :
-    Function.Exact (baseChangeKoszulDifferential (SymmetricAlgebra.ι R V) (k + 1))
-      (baseChangeKoszulDifferential (SymmetricAlgebra.ι R V) k) :=
+    Function.Exact ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential (k + 1))
+      ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k) :=
   let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-  exact_baseChangeKoszulDifferential_of_isWeaklyRegular _ b
-    (SymmetricAlgebra.isWeaklyRegular_ofFn_ι_basis b) k
+  (SymmetricAlgebra.ι R V).exact_baseChangeKoszulDifferential_of_isWeaklyRegular b
+    b.isWeaklyRegular_ofFn_symmetricAlgebra_ι k
 
 end TauCeti

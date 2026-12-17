@@ -24,7 +24,7 @@ algebra `Sym M` with a polynomial ring over `R` in finitely many variables
 (`SymmetricAlgebra.equivMvPolynomial`), which is regular
 (`MvPolynomial.isRegularRing_of_isRegularRing`). Over any commutative ring, the generators `ι bᵢ`
 of a basis are the variables of that polynomial ring, so they form a weakly regular sequence
-(`TauCeti.SymmetricAlgebra.isWeaklyRegular_ofFn_ι_basis`).
+(`Module.Basis.isWeaklyRegular_ofFn_symmetricAlgebra_ι`).
 Over a field `k` this says that the polynomial functions `Sym(V*)` on a finite-dimensional vector
 space `V` form a regular ring, so that their local ring at every point, in particular at the
 origin, is a regular local ring. This is the regularity that descends to the invariants of a finite
@@ -44,7 +44,7 @@ basic invariants and of the expected dimension, is a complete intersection.
 
 * `TauCeti.SymmetricAlgebra.isRegularRing`: the symmetric algebra of a finite free module over a
   regular ring is regular.
-* `TauCeti.SymmetricAlgebra.isWeaklyRegular_ofFn_ι_basis`: the generators of a finite basis form a
+* `Module.Basis.isWeaklyRegular_ofFn_symmetricAlgebra_ι`: the generators of a finite basis form a
   weakly regular sequence of the symmetric algebra.
 * `TauCeti.SymmetricAlgebra.isRegular_of_ringKrullDim_quotient_add_length_le`: over a field, a
   list of homogeneous elements of positive degree cutting the dimension down by its length is a
@@ -67,13 +67,17 @@ instance isRegularRing (R M : Type*) [CommRing R] [IsRegularRing R] [AddCommMono
   IsRegularRing.of_ringEquiv
     (_root_.SymmetricAlgebra.equivMvPolynomial (Module.Free.chooseBasis R M)).toRingEquiv.symm
 
+end TauCeti.SymmetricAlgebra
+
+namespace Module.Basis
+
 open RingTheory.Sequence
 
-/-- **The generators of a basis form a regular sequence.** For a basis `b` of `M` indexed by
-`Fin n`, the generators `ι (b i)` form a weakly regular sequence of `Sym M`: the basis identifies
-`Sym M` with a polynomial ring in which they are the variables. -/
-theorem isWeaklyRegular_ofFn_ι_basis {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
-    {n : ℕ} (b : Module.Basis (Fin n) R M) :
+/-- **The generators of a basis form a weakly regular sequence.** For a basis `b` of `M` indexed
+by `Fin n`, the generators `ι (b i)` form a weakly regular sequence of `Sym M`: the basis
+identifies `Sym M` with a polynomial ring in which they are the variables. -/
+theorem isWeaklyRegular_ofFn_symmetricAlgebra_ι {R M : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] {n : ℕ} (b : Module.Basis (Fin n) R M) :
     IsWeaklyRegular (_root_.SymmetricAlgebra R M)
       (List.ofFn (_root_.SymmetricAlgebra.ι R M ∘ b)) := by
   let e := (_root_.SymmetricAlgebra.equivMvPolynomial b).symm
@@ -84,6 +88,12 @@ theorem isWeaklyRegular_ofFn_ι_basis {R M : Type*} [CommRing R] [AddCommMonoid 
       List.forall₂_same.mpr fun _ _ _ ↦ map_mul e _ _
   simpa [e, List.ofFn_eq_map, List.map_map, Function.comp_def] using
     hcongr.mp (MvPolynomial.isWeaklyRegular_map_X _ (List.nodup_finRange n))
+
+end Module.Basis
+
+namespace TauCeti.SymmetricAlgebra
+
+open RingTheory.Sequence
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 

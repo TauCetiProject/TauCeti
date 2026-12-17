@@ -45,7 +45,7 @@ theorem opposite_basisVariables_isWeaklyRegular :
     simp [e, List.map_ofFn, Function.comp_def]
   rw [h]
   exact (e.toAddEquiv.isWeaklyRegular_congr <| List.forall₂_map_right_iff.mpr <|
-    List.forall₂_same.mpr fun _ _ _ ↦ map_mul e _ _).mp (isWeaklyRegular_ofFn_ι_basis b)
+    List.forall₂_same.mpr fun _ _ _ ↦ map_mul e _ _).mp b.isWeaklyRegular_ofFn_symmetricAlgebra_ι
 
 /-- The explicit graded Koszul resolution of the regular right augmentation module.
 The body is exposed to identify its term carriers with the graded free terms; the differential
