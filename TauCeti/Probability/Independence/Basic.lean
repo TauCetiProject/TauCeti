@@ -32,7 +32,10 @@ mass all their measurable cells and preimages have real mass zero
 A function into a nonempty countably separated measurable space that is independent of itself is
 almost everywhere constant, under any measure (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
 For an arbitrary codomain, a random variable whose law gives some set a finite mass other than `0`
-and `1` is not independent of itself (`ProbabilityTheory.HasLaw.not_indepFun_self`).
+and `1` is not independent of itself (`ProbabilityTheory.HasLaw.not_indepFun_self`). For instance,
+the second coordinate of a product `P.prod ν` with the fair Bernoulli law `ν = (δ₀ + δ₁) / 2` on
+`ℝ` is not independent of itself
+(`ProbabilityTheory.not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
@@ -317,6 +320,17 @@ theorem HasLaw.not_indepFun_self {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
   rw [inter_self, ← Measure.map_apply₀ hY.aemeasurable ht.nullMeasurableSet, hY.map_eq,
     measure_toMeasurable] at hmul
   exact h1 ((ENNReal.mul_right_inj h0 htop).1 (by rw [mul_one]; exact hmul.symm))
+
+/-- For the fair Bernoulli law `ν = (δ₀ + δ₁) / 2` on `ℝ`, the new coordinate of `P.prod ν` is not
+independent of itself: the event `{snd = 0} ∩ {snd = 0}` has probability `1/2`, while
+independence would give `1/4`. -/
+theorem not_indepFun_snd_snd_prod_half_smul_dirac_add_dirac {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] :
+    ¬ IndepFun (Prod.snd : Ω × ℝ → ℝ) Prod.snd
+      (P.prod ((2⁻¹ : ℝ≥0∞) • (Measure.dirac 0 + Measure.dirac 1))) := by
+  have : IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (0 : ℝ) + Measure.dirac 1)) :=
+    ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+  refine measurePreserving_snd.hasLaw.not_indepFun_self (s := {0}) ?_ ?_ ?_ <;> simp
 
 end ProbabilityTheory
 
