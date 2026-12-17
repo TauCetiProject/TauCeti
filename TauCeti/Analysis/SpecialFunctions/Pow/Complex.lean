@@ -128,6 +128,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(t + x) ^ (-s)` tends to `0` as the real number `t` tends to `∞`.
 * `Complex.tendsto_natCast_cpow_neg_atTop` -- for `0 < re y`, `N ^ (-y)` tends to `0` along the
   natural numbers.
+* `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
+  number `x` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
   `Complex.hasDerivAt_neg_two_cpow_half_mul_inv`,
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
@@ -819,6 +821,12 @@ theorem tendsto_natCast_cpow_neg_atTop {y : ℂ} (hy : 0 < y.re) :
   refine ((tendsto_rpow_neg_atTop hy).comp tendsto_natCast_atTop_atTop).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   rw [norm_natCast_cpow_of_pos hN, neg_re, Function.comp_apply]
+
+/-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
+theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
+    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) := by
+  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
+    (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
 
 /-- The function `t ↦ -2 (t + x)^(1/2) (t + y)⁻¹` is continuous at `0`, even when
 `x = 0` (as `re (1/2) > 0`). -/
