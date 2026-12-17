@@ -31,9 +31,13 @@ exhaust the spectrum.
 ## Main results
 
 - `TauCeti.pathSinVec` : the `j`-th sine vector of `pathGraph n`.
+- `TauCeti.sum_sq_pathSinVec` : for `1 ≤ j ≤ n`, the squared norm of `pathSinVec n j` is
+  `(n + 1) / 2`.
 - `TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div` : the eigenvalue parametrization
   `j ↦ 2 cos (π (j + 1) / (n + 1))` is strictly antitone on its index range.
 - `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are eigenvectors.
+- `SimpleGraph.two_smul_one_sub_adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are
+  eigenvectors of `2 • 1 - A(Pₙ)`.
 - `SimpleGraph.adjSpectrum_pathGraph` :
   `A(Pₙ)` has spectrum `{2 cos (π (j + 1) / (n + 1)) | j < n}`.
 - `SimpleGraph.largestEigenvalue_pathGraph` : the largest eigenvalue of `Pₙ` is
@@ -86,6 +90,55 @@ theorem pathSinVec_ne_zero {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) : pathSin
     have : (j : ℝ) ≤ n := by exact_mod_cast hjn
     nlinarith [pi_pos]
   linarith [sin_pos_of_pos_of_lt_pi hpos hlt]
+
+/-- Telescoping identity `2 sin θ ∑_{m < n} cos (2 θ (m + 1)) = sin ((2 n + 1) θ) - sin θ`. -/
+private theorem two_mul_sin_mul_sum_cos (θ : ℝ) (n : ℕ) :
+    2 * sin θ * ∑ m ∈ range n, cos (2 * θ * (m + 1)) = sin ((2 * n + 1) * θ) - sin θ := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [sum_range_succ, mul_add, ih]
+    have h1 : (2 * ((k + 1 : ℕ) : ℝ) + 1) * θ = 2 * θ * ((k : ℝ) + 1) + θ := by
+      push_cast; ring
+    have h2 : (2 * (k : ℝ) + 1) * θ = 2 * θ * ((k : ℝ) + 1) - θ := by ring
+    rw [h1, h2, sin_add, sin_sub]
+    ring
+
+/-- For `1 ≤ j ≤ n`, the sine vector `pathSinVec n j` has squared norm `(n + 1) / 2`. -/
+theorem sum_sq_pathSinVec {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) :
+    ∑ x : Fin n, pathSinVec n j x ^ 2 = ((n : ℝ) + 1) / 2 := by
+  set θ : ℝ := π * j / (n + 1) with hθ
+  have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have hθpos : 0 < θ := by
+    have : (0 : ℝ) < j := by exact_mod_cast hj0
+    positivity
+  have hθlt : θ < π := by
+    rw [hθ, div_lt_iff₀ hn1]
+    have : (j : ℝ) < n + 1 := by exact_mod_cast Nat.lt_succ_of_le hjn
+    nlinarith [Real.pi_pos]
+  have hsin : 0 < sin θ := sin_pos_of_pos_of_lt_pi hθpos hθlt
+  have hcos : ∑ m ∈ range n, cos (2 * θ * (m + 1)) = -1 := by
+    have h := two_mul_sin_mul_sum_cos θ n
+    have hper : sin ((2 * (n : ℝ) + 1) * θ) = - sin θ := by
+      have : (2 * (n : ℝ) + 1) * θ = (j : ℝ) * (2 * π) - θ := by
+        rw [hθ]; field_simp; ring
+      rw [this, Real.sin_nat_mul_two_pi_sub]
+    rw [hper] at h
+    have h' : 2 * sin θ * (∑ m ∈ range n, cos (2 * θ * (m + 1)) + 1) = 0 := by linarith
+    rcases mul_eq_zero.mp h' with h0 | h0
+    · exact absurd h0 (by positivity)
+    · linarith
+  have hz : ∀ x : Fin n, pathSinVec n j x ^ 2 = sin (θ * (((x : ℕ) : ℝ) + 1)) ^ 2 :=
+    fun x => rfl
+  simp_rw [hz]
+  rw [Fin.sum_univ_eq_sum_range (fun m => sin (θ * ((m : ℝ) + 1)) ^ 2) n]
+  have hsq : ∀ m ∈ range n, sin (θ * ((m : ℝ) + 1)) ^ 2 =
+      1 / 2 - cos (2 * θ * (m + 1)) / 2 := by
+    intro m _
+    rw [sin_sq_eq_half_sub]; ring_nf
+  rw [sum_congr rfl hsq, sum_sub_distrib, ← sum_div, ← sum_div, hcos]
+  simp
+  ring
 
 /-- The eigenvalue parametrization of the path is strictly antitone on its index range:
 `j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`. The angles are the
@@ -145,6 +198,13 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
   rw [adjMatrix_mulVec_apply, sum_neighborFinset_pathGraph, hpred, hsucc, Pi.smul_apply,
     smul_eq_mul, pathSinVec_apply, ← hβ]
   exact (sin_three_term_recurrence β x).trans (by ring)
+
+/-- The sine vectors are eigenvectors of `2 • 1 - A(Pₙ)`: `pathSinVec n j` has eigenvalue
+`2 - 2 cos (π j / (n + 1))`. -/
+theorem two_smul_one_sub_adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
+    ((2 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) - (pathGraph n).adjMatrix ℝ) *ᵥ pathSinVec n j =
+      (2 - 2 * cos (π * j / (n + 1))) • pathSinVec n j := by
+  rw [sub_mulVec, smul_mulVec, one_mulVec, adjMatrix_pathGraph_mulVec_pathSinVec, sub_smul]
 
 /-- **The adjacency spectrum of the path** (Brouwer–Haemers, §1.4.4; Cvetković–Rowlinson–Simić,
 §2.6): `A(Pₙ)` has the `n` simple eigenvalues `2 cos (π (j + 1) / (n + 1))` for `j = 0, …, n - 1`.
