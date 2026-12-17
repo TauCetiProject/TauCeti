@@ -88,15 +88,16 @@ theorem singularMk_naturality {F' : Type u} [TopologicalSpace F'] [MulAction G F
     _ ◁ TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩) ≫ singularMk G P F' =
       singularMk G P F ≫ TopCat.toSSet.map
         (TopCat.ofHom ⟨_, continuous_totalSpaceMap (P := P) f hf⟩) := by
-  ext m ⟨x, v⟩
+  ext m : 1
+  apply ConcreteCategory.hom_ext
+  rintro ⟨x, v⟩
   apply simplexMap_injective
   ext t : 1
-  -- The left whiskering maps the second coordinate, and the right composite maps the class.
-  change simplexMap ((singularMk G P F').app m
-      (x, (TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩)).app m v)) t =
-    totalSpaceMap f (simplexMap ((singularMk G P F).app m (x, v)) t)
-  rw [simplexMap_singularMk_apply, simplexMap_singularMk_apply, totalSpaceMap_mk]
-  simp only [simplexMap_app, TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply]
+  -- On simplicial sets the whisker acts by the component map on the second factor.
+  erw [SSet.whiskerLeft_app_apply, simplexMap_singularMk_apply]
+  simp only [simplexMap_app, ContinuousMap.comp_apply, TopCat.hom_ofHom, ContinuousMap.coe_mk]
+  rw [simplexMap_singularMk_apply G P F x v t, totalSpaceMap_mk]
 
 end
 
@@ -177,16 +178,24 @@ theorem singularAction_fst :
       _ ◁ fst _ _ ≫ PrincipalBundle.singularAction G P :=
   lift_fst _ _
 
+/-- The diagonal action applies the principal action to frames and the given action
+to the second coordinate. -/
+lemma singularAction_app_apply
+    (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
+    (y : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P)) ⊗ TopCat.toSSet.obj (TopCat.of F)).obj n) :
+    (singularAction G P F).app n (g, y) =
+      ((PrincipalBundle.singularAction G P).app n (g, y.1),
+        ((singularAction G P F).app n (g, y)).2) := (rfl)
+
 /-- The diagonal action is the given pointwise left action on its second factor. -/
 @[simp↓]
 theorem simplexMap_singularAction_snd_apply
     (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
-    (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
-    (v : (TopCat.toSSet.obj (TopCat.of F)).obj n)
+    (y : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P)) ⊗ TopCat.toSSet.obj (TopCat.of F)).obj n)
     (t : SimplexCategory.toTop.{u}.obj n.unop) :
-    simplexMap ((singularAction G P F).app n (g, x, v)).2 t =
-      (simplexMap g t : G) • simplexMap v t := by
-  exact congrArg (fun z : G × F ↦ z.1 • z.2) (simplexMap_μ_apply g v t)
+    simplexMap ((singularAction G P F).app n (g, y)).2 t =
+      (simplexMap g t : G) • simplexMap y.2 t := by
+  exact congrArg (fun z : G × F ↦ z.1 • z.2) (simplexMap_μ_apply g y.2 t)
 
 /-- The constant unit simplex fixes both coordinates of the diagonal action. -/
 theorem one_singularAction
@@ -198,7 +207,8 @@ theorem one_singularAction
   refine Prod.ext (PrincipalBundle.one_singularAction G P x) ?_
   apply simplexMap_injective
   ext t : 1
-  refine (simplexMap_singularAction_snd_apply G P F _ x v t).trans ?_
+  refine (simplexMap_singularAction_snd_apply G P F _ (x, v) t).trans ?_
+  rw [simplexMap_up_ofHom]
   exact one_smul G (simplexMap v t : F)
 
 /-- Pointwise multiplication acts by composition on the diagonal product. -/
@@ -210,24 +220,23 @@ theorem mul_singularAction (g h : (TopCat.toSSet.obj (TopCat.of G)).obj n)
   refine Prod.ext (PrincipalBundle.mul_singularAction G P g h x) ?_
   apply simplexMap_injective
   ext t : 1
-  refine (simplexMap_singularAction_snd_apply G P F _ x v t).trans ?_
-  -- The product simplex uses the underlying ULift model of the topological simplex.
-  erw [simplexMap_singularAction_snd_apply, simplexMap_singularAction_snd_apply]
+  refine (simplexMap_singularAction_snd_apply G P F _ (x, v) t).trans ?_
+  rw [simplexMap_up_ofHom, simplexMap_singularAction_snd_apply G P F g _,
+    simplexMap_singularAction_snd_apply G P F h (x, v)]
   exact mul_smul (simplexMap g t : G) (simplexMap h t : G) (simplexMap v t : F)
 
 /-- The singular class map is invariant under the diagonal action. -/
 @[reassoc (attr := simp)]
 theorem singularAction_singularMk :
     singularAction G P F ≫ singularMk G P F = snd _ _ ≫ singularMk G P F := by
-  ext m ⟨g, x, v⟩
+  ext m : 1
+  apply ConcreteCategory.hom_ext
+  rintro ⟨g, x, v⟩
   apply simplexMap_injective
   ext t : 1
-  -- Expose the two coordinates of the categorical lift before evaluating the class map.
-  change simplexMap ((singularMk G P F).app m
-    ((PrincipalBundle.singularAction G P).app m (g, x),
-      ((singularAction G P F).app m (g, x, v)).2)) t =
-    simplexMap ((singularMk G P F).app m (x, v)) t
-  rw [simplexMap_singularMk_apply, simplexMap_singularMk_apply,
+  rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, Functor.Monoidal.snd_app_apply,
+    singularAction_app_apply,
+    simplexMap_singularMk_apply, simplexMap_singularMk_apply,
     PrincipalBundle.simplexMap_singularAction_apply, simplexMap_singularAction_snd_apply]
   simp only [TotalSpace.proj_smul, TotalSpace.snd_smul, mk_smul, inv_smul_smul]
 
