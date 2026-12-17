@@ -91,7 +91,7 @@ def cechHomologyLocallyConstantIsoSingularCohomology (hX : ⋃ i, (U i : Set X) 
 homology isomorphism induced by `TauCeti.TopCat.cechComplexLocallyConstantIsoNerveCochains`, the
 comparison of homology with `forget₂ (ModuleCat ℤ) AddCommGrpCat`, and the inverse of the nerve
 theorem `TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology`. -/
-theorem cechHomologyLocallyConstantIsoSingularCohomology_eq (hX : ⋃ i, (U i : Set X) = Set.univ)
+theorem cechHomologyLocallyConstantIsoSingularCohomology_def (hX : ⋃ i, (U i : Set X) = Set.univ)
     (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
       ContractibleSpace (openCoverTupleIntersection U a)) (n : ℕ) :
     letI : Projective (ModuleCat.of ℤ ℤ) :=

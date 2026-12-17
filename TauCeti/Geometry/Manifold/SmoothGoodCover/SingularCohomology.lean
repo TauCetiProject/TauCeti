@@ -76,7 +76,7 @@ def cechHomologyLocallyConstantIsoSingularCohomology (R : Type) [Ring R] (n : �
 
 /-- `TauCeti.SmoothGoodCover.cechHomologyLocallyConstantIsoSingularCohomology` is the comparison
 `TauCeti.TopCat.cechHomologyLocallyConstantIsoSingularCohomology` for the cover `C`. -/
-theorem cechHomologyLocallyConstantIsoSingularCohomology_eq (R : Type) [Ring R] (n : ℕ) :
+theorem cechHomologyLocallyConstantIsoSingularCohomology_def (R : Type) [Ring R] (n : ℕ) :
     C.cechHomologyLocallyConstantIsoSingularCohomology R n =
       TopCat.cechHomologyLocallyConstantIsoSingularCohomology R C.iUnion_openSet
         (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a) n :=
