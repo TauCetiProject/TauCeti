@@ -164,11 +164,13 @@ private theorem coordinateMonomial_torusExp_mul_mul_torusExp (a b c d : ℕ) (θ
         coordinateMonomial a b c d g := by
   have h₀ : ((torusExp θ * g * torusExp φ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 =
       exp (θ * I) * exp (φ * I) * (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
-    simp [coe_torusExp, Matrix.mul_apply, Fin.sum_univ_two]
+    simp only [Submonoid.coe_mul, coe_torusExp, Matrix.mul_diagonal, Matrix.diagonal_mul,
+      Matrix.cons_val_zero]
     ring
   have h₁ : ((torusExp θ * g * torusExp φ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 1 =
       exp (θ * I) * exp (-(φ * I)) * (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 := by
-    simp [coe_torusExp, Matrix.mul_apply, Fin.sum_univ_two]
+    simp only [Submonoid.coe_mul, coe_torusExp, Matrix.mul_diagonal, Matrix.diagonal_mul,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     ring
   have hc (x : ℝ) : conj (exp (x * I)) = exp (-(x * I)) := by
     rw [← exp_conj, map_mul, conj_ofReal, conj_I, mul_neg]
@@ -227,7 +229,8 @@ private theorem integral_coordinateMonomial_euler_eq_zero {a b c d : ℕ}
         ring_nf
       simp_rw [h]
       rw [integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le Real.two_pi_pos.le]
-      simpa [hk] using integral_add_two_pi_cexp_intCast_mul_mul_I ((a : ℤ) - b) 0
+      simpa only [zero_add, ite_eq_right hk] using
+        integral_add_two_pi_cexp_intCast_mul_mul_I ((a : ℤ) - b) 0
     rw [hα, mul_zero, zero_mul, zero_mul]
   · -- the phase in `γ` has the nonzero half-integral frequency `rightWeight a b c d / 2`
     have hle : -(2 * π) ≤ 2 * π := by linarith [Real.pi_pos]
@@ -293,12 +296,14 @@ private theorem integral_coordinateMonomial_haar_eq_zero {a b c d : ℕ}
     intro g
     have h := coordinateMonomial_torusExp_mul_mul_torusExp a b c d 0
       (π / rightWeight a b c d) g
-    simpa [hl, hπ _ hr] using h
+    simpa only [torusExp_zero, one_mul, ofReal_zero, mul_zero, zero_mul, exp_zero,
+      ofReal_div, ofReal_intCast, hπ _ hr, neg_one_mul] using h
   · refine integral_eq_zero_of_mul_left_eq_neg (g := torusExp (π / leftWeight a b c d)) ?_
     intro g
     have h := coordinateMonomial_torusExp_mul_mul_torusExp a b c d
       (π / leftWeight a b c d) 0 g
-    simpa [hπ _ hl] using h
+    simpa only [torusExp_zero, mul_one, ofReal_zero, mul_zero, zero_mul, exp_zero,
+      ofReal_div, ofReal_intCast, hπ _ hl, neg_one_mul] using h
 
 /-- A balanced coordinate monomial is a product of powers of `|g₀₀|²` and `|g₀₁|²`. -/
 private theorem coordinateMonomial_balanced (a b : ℕ) (g : SU2) :
@@ -421,7 +426,9 @@ theorem haarProb_eq_map_eulerMeasure :
       simpa [boundedCoordinateMonomial_apply, coordinateMonomial] using hb
     · refine ⟨_, ⟨_, StarSubalgebra.mem_map.mpr ⟨_, hmem (1, 0, 0, 0), rfl⟩, rfl⟩, ?_⟩
       simpa [boundedCoordinateMonomial_apply, coordinateMonomial] using ha
-  · have h : f ∈ A.toSubalgebra.toSubmodule := hfA
+  · have h : f ∈ A.toSubalgebra.toSubmodule := by
+      rw [Subalgebra.mem_toSubmodule, StarSubalgebra.mem_toSubalgebra]
+      exact hfA
     rw [hspan] at h
     clear hfA
     induction h using Submodule.span_induction with
