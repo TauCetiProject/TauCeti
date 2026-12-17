@@ -43,7 +43,7 @@ namespace IncidenceAlgebra
 
 /-- `s ⊔ ⨆ b ∈ B, b`, written as a fold since `L` need not have a bottom element, lies below `x`
 exactly when `s` and every `b ∈ B` do. -/
-private theorem fold_sup_le_iff {L : Type*} [Lattice L] {s x : L} {B : Finset L} :
+private theorem fold_sup_le_iff {L : Type*} [SemilatticeSup L] {s x : L} {B : Finset L} :
     B.fold (· ⊔ · : L → L → L) s id ≤ x ↔ s ≤ x ∧ ∀ b ∈ B, b ≤ x := by
   classical
   induction B using Finset.induction_on with
