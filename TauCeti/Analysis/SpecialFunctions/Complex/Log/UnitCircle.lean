@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.Complex.AbelLimit
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -26,8 +27,7 @@ theorem, which identifies the limit with the radial limit of `-log (1 - r z)`.
 
 At `z = exp (θ i)` with `0 < θ < 2π`, the imaginary part gives the sawtooth series used to
 evaluate the Hurwitz and Dirichlet L-functions at `s = 0`. The real part gives the cosine series.
-Applying `TauCeti.norm_sum_range_smul_le_of_antitoneOn` to the shifted geometric sums bounds the
-errors in both evaluations.
+Differentiating the remainder along `t² z` bounds the errors in both evaluations.
 The angular sums use `Real.sum_range_exp_mul_I_pow_div` to write the terms over `Icc 1 N`.
 
 ## Main results
@@ -40,10 +40,11 @@ The angular sums use `Real.sum_range_exp_mul_I_pow_div` to write the terms over 
 * `Real.tendsto_sum_Icc_cos_mul_div`: the cosine series `∑ cos (n θ) / n → -log (2 sin (θ / 2))`
   for every angle with `exp (θ i) ≠ 1`, using `Real.re_log_one_sub_exp_ofReal_mul_I`.
 * `Complex.norm_sum_range_pow_div_natCast_add_le`: a bound on finite blocks of the logarithmic
-  series, giving the truncation bound `Complex.norm_neg_log_one_sub_sub_sum_range_le` on the
+  series. The radial argument gives the sharper tail bound
+  `Complex.norm_neg_log_one_sub_sub_sum_range_le` on the
   closed unit disc away from `1`.
   For `0 < θ < 2π` and `z = exp (θ i)`, the sine and cosine sums through `N` have errors at most
-  `1 / ((N + 1) * sin (θ / 2))`
+  `1 / ((2 * N + 1) * sin (θ / 2))`
   (`Real.abs_sub_sum_Icc_sin_mul_div_le`, `Real.abs_sub_sum_Icc_cos_mul_div_le`).
 -/
 
@@ -133,18 +134,79 @@ theorem norm_sum_range_pow_div_natCast_add_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz
   rw [← hrhs]
   simpa only [real_smul, ofReal_inv, ofReal_natCast, div_eq_inv_mul] using hweighted
 
-/-- The error after truncating the logarithmic series on the closed unit disc away from
-`1` is bounded by the geometric prefix bound times the first omitted reciprocal index. -/
+/-- The derivative of the remainder in the logarithmic series along a real curve. -/
+theorem _root_.HasDerivAt.neg_clog_one_sub_sub_sum_range {f : ℝ → ℂ} {x : ℝ} {d : ℂ}
+    (hf : HasDerivAt f d x) (hx : 1 - f x ∈ slitPlane) (N : ℕ) :
+    HasDerivAt (fun t ↦ -log (1 - f t) - ∑ i ∈ range (N + 1), f t ^ i / i)
+      (d * f x ^ N / (1 - f x)) x := by
+  induction N with
+  | zero =>
+    simpa [neg_div] using ((hf.const_sub 1).clog_real hx).fun_neg
+  | succ N ih =>
+    have hd : HasDerivAt (fun t ↦ f t ^ (N + 1) / ((N + 1 : ℕ) : ℂ)) (d * f x ^ N) x := by
+      convert (hf.pow (N + 1)).div_const ((N + 1 : ℕ) : ℂ) using 1
+      simp only [Nat.add_sub_cancel]
+      field_simp
+    simp_rw [sum_range_succ _ (N + 1), ← sub_sub]
+    convert ih.sub hd using 1
+    field_simp [slitPlane_ne_zero hx]
+    ring
+
+/-- For `z` in the closed unit disc and `0 ≤ t ≤ 1`, the distance from `t² z` to `1` is
+at least `t` times the distance from `z` to `1`. -/
+theorem mul_norm_sub_one_le_norm_one_sub_sq_mul {z : ℂ} (hz : ‖z‖ ≤ 1)
+    {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
+    t * ‖z - 1‖ ≤ ‖1 - (↑(t ^ 2) : ℂ) * z‖ := by
+  have ht' : t ^ 2 ≤ 1 := pow_le_one₀ ht.1 ht.2
+  have htz := (mul_le_of_le_one_left (sq_nonneg ‖z‖) ht').trans (pow_le_one₀ (norm_nonneg _) hz)
+  apply le_of_sq_le_sq _ (norm_nonneg _)
+  rw [mul_pow, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_sub, normSq_sub]
+  simp only [map_one, mul_one, one_mul, conj_re, mul_re, ofReal_re, ofReal_im, zero_mul,
+    sub_zero, map_mul, conj_ofReal, normSq_eq_norm_sq, norm_real, Real.norm_eq_abs, sq_abs]
+  nlinarith only [mul_nonneg (sub_nonneg.mpr ht') (sub_nonneg.mpr htz)]
+
+/-- On the closed unit disc away from `1`, the error in the logarithmic series through
+degree `N` is at most `2 ‖z‖^(N+1) / ((2N+1) ‖z-1‖)`. -/
 theorem norm_neg_log_one_sub_sub_sum_range_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz1 : z ≠ 1)
     (N : ℕ) :
     ‖-log (1 - z) - ∑ n ∈ range (N + 1), z ^ n / n‖ ≤
-      2 * ‖z‖ ^ (N + 1) / (‖z - 1‖ * (N + 1)) := by
-  have hlim := ((tendsto_sum_range_taylorSeries_neg_log hz hz1).comp
-    ((tendsto_add_atTop_nat (N + 1)).congr fun m ↦ Nat.add_comm m (N + 1))).sub_const
-      (∑ n ∈ range (N + 1), z ^ n / n)
-  refine le_of_tendsto' hlim.norm fun m ↦ ?_
-  rw [Function.comp_apply, sum_range_add_sub_sum_range]
-  exact z.norm_sum_range_pow_div_natCast_add_le hz hz1 N m
+      2 * ‖z‖ ^ (N + 1) / (‖z - 1‖ * (2 * N + 1)) := by
+  -- Along t²z the factor t in the derivative cancels the loss in the chord bound.
+  let f (t : ℝ) := (↑(t ^ 2) : ℂ) * z
+  have hs (t : ℝ) (ht : t ∈ Set.Icc 0 1) : 1 - f t ∈ slitPlane :=
+    one_sub_ofReal_mul_mem_slitPlane (mem_slitPlane_iff.mpr (.inl (re_one_sub_pos hz hz1)))
+      ⟨sq_nonneg t, pow_le_one₀ ht.1 ht.2⟩
+  have hf (t : ℝ) : HasDerivAt f (↑(2 * t) * z) t := by
+    simpa [f] using (hasDerivAt_pow 2 t).ofReal_comp.mul_const z
+  have hd (t : ℝ) (ht : t ∈ Set.Icc 0 1) :=
+    (hf t).neg_clog_one_sub_sub_sum_range (hs t ht) N
+  let c := 2 * ‖z‖ ^ (N + 1) / ‖z - 1‖
+  have hb (t : ℝ) : HasDerivAt (fun u : ℝ ↦ c * u ^ (2 * N + 1) / (2 * N + 1))
+      (c * t ^ (2 * N)) t := by
+    convert ((hasDerivAt_pow (2 * N + 1) t).const_mul c).div_const (2 * (N : ℝ) + 1) using 1
+    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+    field_simp
+  have h := image_norm_le_of_norm_deriv_right_le_deriv_boundary
+    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd t (Set.Ico_subset_Icc_self ht)).hasDerivWithinAt)
+    (by simp [f, sum_range_succ']) hb
+  have hbound : ∀ t ∈ Set.Ico (0 : ℝ) 1,
+      ‖(↑(2 * t) * z) * f t ^ N / (1 - f t)‖ ≤ c * t ^ (2 * N) := by
+    intro t ht
+    have ht₀ := ht.1
+    have hpos := norm_pos_iff.mpr (slitPlane_ne_zero (hs t (Set.Ico_subset_Icc_self ht)))
+    rw [norm_div, div_le_iff₀ hpos]
+    simp only [f, norm_mul, norm_pow, norm_real, Real.norm_of_nonneg (sq_nonneg _),
+      Real.norm_of_nonneg (by positivity : 0 ≤ 2 * t)]
+    calc
+      _ = c * t ^ (2 * N) * (t * ‖z - 1‖) := by
+        dsimp only [c]
+        rw [pow_mul, pow_succ ‖z‖, mul_pow]
+        field_simp [norm_ne_zero_iff.mpr (sub_ne_zero.mpr hz1)]
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+        (mul_norm_sub_one_le_norm_one_sub_sq_mul hz (Set.Ico_subset_Icc_self ht)) (by
+          dsimp [c]; positivity)
+  simpa [f, c, div_div] using h hbound (Set.right_mem_Icc.mpr zero_le_one)
 
 end Complex
 
@@ -186,7 +248,7 @@ private theorem norm_neg_log_one_sub_exp_sub_sum_Icc_le {θ : ℝ} (hθ : θ ∈
     (N : ℕ) :
     ‖-Complex.log (1 - Complex.exp (θ * Complex.I)) -
       ∑ n ∈ Icc 1 N, Complex.exp (((n : ℝ) * θ) * Complex.I) / (n : ℂ)‖ ≤
-      1 / ((N + 1) * sin (θ / 2)) := by
+      1 / ((2 * N + 1) * sin (θ / 2)) := by
   have h := (Complex.exp (θ * Complex.I)).norm_neg_log_one_sub_sub_sum_range_le
     (by rw [Complex.norm_exp_ofReal_mul_I]) (TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo hθ) N
   rw [θ.sum_range_exp_mul_I_pow_div,
@@ -196,19 +258,19 @@ private theorem norm_neg_log_one_sub_exp_sub_sum_Icc_le {θ : ℝ} (hθ : θ ∈
   field_simp
 
 /-- The error after the first `N` terms of the sawtooth series is at most
-`1 / ((N + 1) * sin (θ / 2))` when `0 < θ < 2π`. See Pomerance, *Remarks on the
-Pólya–Vinogradov inequality*, Lemma 4. -/
+`1 / ((2 * N + 1) * sin (θ / 2))` when `0 < θ < 2π`. This improves the `N + 1` denominator in
+Pomerance, *Remarks on the Pólya–Vinogradov inequality*, Lemma 4. -/
 theorem abs_sub_sum_Icc_sin_mul_div_le (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 (2 * π)) (N : ℕ) :
     |(π - θ) / 2 - ∑ n ∈ Icc 1 N, sin (n * θ) / n| ≤
-      1 / ((N + 1) * sin (θ / 2)) := by
+      1 / ((2 * N + 1) * sin (θ / 2)) := by
   simpa only [Complex.sub_im, im_sum_Icc_exp_mul_I_div, neg_log_one_sub_exp_mul_I_im hθ] using
     (Complex.abs_im_le_norm _).trans (norm_neg_log_one_sub_exp_sub_sum_Icc_le hθ N)
 
 /-- The error after the first `N` terms of the logarithmic cosine series is at most
-`1 / ((N + 1) * sin (θ / 2))` when `0 < θ < 2π`. -/
+`1 / ((2 * N + 1) * sin (θ / 2))` when `0 < θ < 2π`. -/
 theorem abs_sub_sum_Icc_cos_mul_div_le (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 (2 * π)) (N : ℕ) :
     |-log (2 * sin (θ / 2)) - ∑ n ∈ Icc 1 N, cos (n * θ) / n| ≤
-      1 / ((N + 1) * sin (θ / 2)) := by
+      1 / ((2 * N + 1) * sin (θ / 2)) := by
   simpa only [Complex.sub_re, Complex.neg_re, θ.re_log_one_sub_exp_ofReal_mul_I,
     re_sum_Icc_exp_mul_I_div] using
     (Complex.abs_re_le_norm _).trans (norm_neg_log_one_sub_exp_sub_sum_Icc_le hθ N)
