@@ -47,7 +47,10 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `H_i(t)` and `Hout(t)` times the angular forms of the ends `0` and `∞`, read through the affine
   maps `w ↦ c_i + a_i w` of the input ends and the identity `w ↦ 0 + 1 w` of the output end
   (`TauCeti.Floer.associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm`,
-  `TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`);
+  `TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`),
+  so beyond the height `2` of the output end the family is the pair-of-pants datum whose only
+  nonzero Hamiltonian is the output Hamiltonian `Hout`
+  (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`);
   there the neck data vanish, and the family is the datum `Σ_τ` of the moving input ends on the
   part `s > 0` of every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
@@ -408,6 +411,21 @@ theorem associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularFo
     (fun _ x v hz ↦
       associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hz x v)
     two_pos le_rfl hw y
+
+/-- **On the output end the family is a pair-of-pants datum.** For `L > 2` and every `τ`, at a
+point `w` beyond the height `2` of the end `∞`, the associativity family is the pair-of-pants datum
+whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, at the end `∞`: both are
+`Hout(t(w))` times the angular form of the end `∞` there. -/
+theorem associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {w : ℂ} (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
+    associativityPerturbation H Hout G G' L τ w =
+      pairOfPantsPerturbation (Pi.single inf Hout) w := by
+  funext y
+  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, Pi.single_eq_same,
+    ← associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
+      (G := G) (G' := G') hL τ hHout hw y]
+  ext v
+  simp
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
