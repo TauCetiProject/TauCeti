@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Probability.Independence.Integration
 public import TauCeti.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Convex.FiniteMean
@@ -43,6 +44,7 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 
 ## Main statements
 
+* `TauCeti.sqrt_mul_finiteMean_sub` relates the centred sample mean to the normalized sum.
 * `TauCeti.integral_norm_sum_sq_of_pairwise_indepFun`: Bienaymé's identity for random vectors.
 * `TauCeti.integral_norm_finiteMean_sub_sq`: the mean-square error of a sample mean.
 * `TauCeti.integral_finiteMean_sub_sq`: the same identity for real random variables.
@@ -74,6 +76,18 @@ open scoped ENNReal RealInnerProductSpace
 namespace TauCeti
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- The normalized sum of a centred real family equals the square root of its
+cardinality times its centred mean. This also holds for the empty family. -/
+theorem sqrt_mul_finiteMean_sub [Fintype ι] (F : ℝ) (a : ι → ℝ) :
+    √(Fintype.card ι) * (finiteMean ℝ a - F) =
+      (√(Fintype.card ι))⁻¹ * ∑ j, (a j - F) := by
+  rw [finiteMean_eq_inv_smul_sum, smul_eq_mul, Finset.sum_sub_distrib,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rcases eq_or_ne (Fintype.card ι) 0 with h | h
+  · simp [h]
+  rw [← Real.sqrt_div_self]
+  field_simp
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

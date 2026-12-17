@@ -30,6 +30,8 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 
 ## Main results
 
+* `HasDerivAt.cdf_mem_Ioo` shows that a cdf with positive derivative at a point takes a value
+  in `(0, 1)` there.
 * `MeasureTheory.Measure.integral_indicator_Iic_one_eq_cdf` identifies the integral of a
   half-line indicator with the cdf of a real probability measure;
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;

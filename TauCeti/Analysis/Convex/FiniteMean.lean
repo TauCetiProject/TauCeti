@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Convex.Jensen
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Module
@@ -81,18 +80,6 @@ theorem finiteMean_def (z : ι → E) : finiteMean R z = univ.centerMass (fun _ 
 theorem finiteMean_eq_inv_smul_sum (z : ι → E) :
     finiteMean R z = (Fintype.card ι : R)⁻¹ • ∑ i, z i := by
   simp [finiteMean_def, centerMass]
-
-/-- The normalized sum of a centred, weighted real family equals the square root of its
-cardinality times its centred, weighted mean. This also holds for the empty family. -/
-theorem sqrt_mul_finiteMean_sub (c F : ℝ) (a : ι → ℝ) :
-    √(Fintype.card ι) * (c * (finiteMean ℝ a - F)) =
-      (√(Fintype.card ι))⁻¹ * ∑ j, (c * a j - c * F) := by
-  rw [finiteMean_eq_inv_smul_sum, smul_eq_mul, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  rcases eq_or_ne (Fintype.card ι) 0 with h | h
-  · simp [h]
-  rw [← Real.sqrt_div_self]
-  field_simp
 
 /-- Taking the mean commutes with a finite sum of families. -/
 theorem finiteMean_sum {κ : Type*} (f : ι → κ → E) (s : Finset κ) :

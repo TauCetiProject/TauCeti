@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
+import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -127,7 +128,9 @@ theorem tendstoInDistribution_sqrt_mul_empiricalCdf_sub_cdf {κ : Type*} [Fintyp
   ext i
   simp only [PiLp.smul_apply, PiLp.sub_apply, WithLp.ofLp_sum, Finset.sum_apply, hmean,
     empiricalCdf_eq_finiteMean, smul_eq_mul, hs_apply]
-  simpa only [Fintype.card_fin] using
-    sqrt_mul_finiteMean_sub (c i) (cdf P (t i)) (fun j ↦ (Iic (t i)).indicator 1 (x j))
+  have h := sqrt_mul_finiteMean_sub (cdf P (t i)) (fun j ↦ (Iic (t i)).indicator 1 (x j))
+  rw [Fintype.card_fin] at h
+  rw [mul_left_comm, h, mul_left_comm, Finset.mul_sum]
+  simp only [mul_sub]
 
 end TauCeti
