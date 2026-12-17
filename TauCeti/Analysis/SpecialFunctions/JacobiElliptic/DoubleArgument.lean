@@ -51,7 +51,6 @@ bisection formulas are quotients at `v = u/2`.
   bisection formulas.
 * `TauCeti.jacobiSnTau_jacobiK_div_two_sq`, `TauCeti.jacobiCnTau_jacobiK_div_two_sq`,
   `TauCeti.jacobiDnTau_jacobiK_div_two_sq`: the values at `K/2`.
-* `TauCeti.one_add_thetaComplModulus_ne_zero`: `1 + k′ ≠ 0`.
 
 ## References
 
@@ -217,20 +216,6 @@ theorem jacobiDnTau_half_sq {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0)
   field_simp
 
 /-! ### The values at `K/2` -/
-
-/-- `θ_n` does not vanish at the quarter period `K`, as `sn K = 1`. -/
-private theorem nevilleTheta_n_jacobiK_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
-    nevilleTheta .n τ (jacobiK τ) ≠ 0 := fun h ↦ by
-  have h1 := jacobiSnTau_jacobiK hτ
-  simp [jacobiGlaisherTau_def, h] at h1
-
-/-- `1 + k′ ≠ 0` for every `τ`: for `0 < τ.im`, `k′ = -1` would give `k² = 1 - k′² = 0`, and for
-`τ.im ≤ 0` one has `k′ = 0`. -/
-theorem one_add_thetaComplModulus_ne_zero (τ : ℂ) : 1 + thetaComplModulus τ ≠ 0 := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [thetaComplModulus_undef hτ]
-  refine fun h ↦ thetaModulus_ne_zero hτ ((pow_eq_zero_iff two_ne_zero).mp ?_)
-  linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ + (1 - thetaComplModulus τ) * h
 
 /-- `sn²(K/2) = 1/(1 + k′)` for `0 < τ.im`, where `k′ = thetaComplModulus τ`
 (DLMF Table 22.5.2). -/
