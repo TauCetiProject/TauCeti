@@ -46,32 +46,6 @@ local notation "χ" => cartanBraiding D q
 local notation "H" => Half χ (cartanBraiding_symm D q)
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-variable (D q) in
-/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra endomorphism. -/
-private noncomputable def conjK (y : Y) : U →ₐ[K] U where
-  toFun u := k D q y * u * k D q (-y)
-  map_one' := by simp
-  map_mul' u v := by
-    simp only [mul_assoc]; rw [← mul_assoc (k D q (-y)), k_neg_mul_k, one_mul]
-  map_zero' := by simp
-  map_add' u v := by simp [mul_add, add_mul]
-  commutes' c := by
-    simp [Algebra.algebraMap_eq_smul_one]
-
-private theorem conjK_apply (y : Y) (u : U) : conjK D q y u = k D q y * u * k D q (-y) := (rfl)
-
-/-- Conjugating the positive half by `K_y` rescales its generators. -/
-private theorem k_mul_positiveHalf_mul_k_neg (y : Y) (v : H) :
-    k D q y * positiveHalf D q v * k D q (-y) =
-      positiveHalf D q (halfScale χ (cartanBraiding_symm D q)
-        (fun i => q ^ D.pairing (D.root i) y) v) := by
-  have h : (conjK D q y).comp (positiveHalf D q) =
-      (positiveHalf D q).comp (halfScale χ (cartanBraiding_symm D q)
-        (fun i => q ^ D.pairing (D.root i) y)) :=
-    half_algHom_ext_generators _ _ fun i => by
-      simp [conjK_apply, k_mul_e_mul_k_neg]
-  exact DFunLike.congr_fun h v
-
 /-- In the triangular decomposition, `K_y` times an element of the positive half is an element of
 the positive half only when it vanishes, for `y ≠ 0`. -/
 private theorem eq_zero_of_k_mul_positiveHalf_eq (hq : q ≠ 0) {y : Y} (hy : y ≠ 0) {a b : H}

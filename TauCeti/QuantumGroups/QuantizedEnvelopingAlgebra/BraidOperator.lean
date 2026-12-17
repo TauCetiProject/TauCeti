@@ -180,15 +180,19 @@ noncomputable def braidOperator (i : ι) : U ≃ₐ[K] U :=
   AlgEquiv.ofAlgHom (braidHom hgen i) (braidHomInv hgen i) (braidHom_comp_braidHomInv hgen i)
     (braidHomInv_comp_braidHom hgen i)
 
+/-- `braidOperator` applies the `braidHom` it was built from. -/
+private theorem braidOperator_apply (i : ι) (x : U) : braidOperator hgen i x = braidHom hgen i x :=
+  rfl
+
 @[simp] theorem braidOperator_generator (i : ι) (g : Generator ι Y) :
-    braidOperator hgen i (generator D q g) = braidImage D q i g :=
-  braidHom_generator hgen i g
+    braidOperator hgen i (generator D q g) = braidImage D q i g := by
+  rw [braidOperator_apply, braidHom_generator]
 
-theorem braidOperator_e (i j : ι) : braidOperator hgen i (e D q j) = braidImage D q i (.e j) :=
-  braidHom_e hgen i j
+theorem braidOperator_e (i j : ι) : braidOperator hgen i (e D q j) = braidImage D q i (.e j) := by
+  rw [braidOperator_apply, braidHom_e]
 
-theorem braidOperator_f (i j : ι) : braidOperator hgen i (f D q j) = braidImage D q i (.f j) :=
-  braidHom_f hgen i j
+theorem braidOperator_f (i j : ι) : braidOperator hgen i (f D q j) = braidImage D q i (.f j) := by
+  rw [braidOperator_apply, braidHom_f]
 
 @[simp] theorem braidOperator_e_self (i : ι) :
     braidOperator hgen i (e D q i) = -(f D q i * simpleK D q i) := by
@@ -200,8 +204,8 @@ theorem braidOperator_f (i j : ι) : braidOperator hgen i (f D q j) = braidImage
 
 /-- `Tᵢ(K_y) = K_(sᵢy)`. -/
 @[simp] theorem braidOperator_k (i : ι) (y : Y) :
-    braidOperator hgen i (k D q y) = k D q (D.coreflection i y) :=
-  braidHom_k hgen i y
+    braidOperator hgen i (k D q y) = k D q (D.coreflection i y) := by
+  rw [braidOperator_apply, braidHom_k]
 
 /-- `Tᵢ(Kⱼ) = Kⱼ Kᵢ^(-aᵢⱼ)`, written additively in the torus. -/
 theorem braidOperator_simpleK (i j : ι) :
@@ -227,8 +231,7 @@ private theorem braidOperator_symm_eq (i : ι) (x : U) :
 theorem braidOperator_symm_apply (i : ι) (x : U) :
     (braidOperator hgen i).symm x =
       unop (reverseOpEquiv D q (braidOperator hgen i (unop (reverseOpEquiv D q x)))) := by
-  rw [braidOperator_symm_eq, braidHomInv_apply]
-  rfl
+  rw [braidOperator_symm_eq, braidHomInv_apply, braidOperator_apply]
 
 @[simp] theorem braidOperator_symm_e_self (i : ι) :
     (braidOperator hgen i).symm (e D q i) = -(simpleKInv D q i * f D q i) := by
@@ -264,17 +267,6 @@ theorem braidOperator_symm_f_of_ne {i j : ι} (hij : i ≠ j) :
   refine sum_congr rfl fun r _ => ?_
   rw [quantumDividedPower_inv, quantumDividedPower_inv, D.natCast_toNat_neg_cartan hij, inv_zpow',
     show -((r : ℤ) * (D.cartan i j + -D.cartan i j - 1)) = r by ring, zpow_natCast]
-
-/-- The anti-involution `σ` of `reverseOpEquiv` preserves each weight space. -/
-private theorem unop_reverseOpEquiv_mem_gradedPiece {c : ι →₀ ℤ} {x : U}
-    (hx : x ∈ gradedPiece D q c) : unop (reverseOpEquiv D q x) ∈ gradedPiece D q c := by
-  rw [gradedPiece_def] at hx
-  refine TauCeti.GradedAlgebra.unop_map_mem_of_mem_wordSpan (reverseOpEquiv D q)
-    (AddMonoidHom.id _) ?_ hx
-  rintro (j | j | y)
-  · simpa using e_mem_gradedPiece j
-  · simpa using f_mem_gradedPiece j
-  · simpa using k_mem_gradedPiece (D := D) (q := q) (-y)
 
 /-- `Tᵢ` maps the weight space `U_β` into `U_(sᵢβ)`. -/
 theorem braidOperator_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}

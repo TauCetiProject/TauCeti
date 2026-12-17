@@ -14,15 +14,14 @@ import TauCeti.QuantumGroups.HalfAlgebra.Serre
 # The quantum Serre relations among the braid images
 
 This file proves that, when all quantum factorials `[n]_(qₖ)!` are nonzero, the braid images
-`Tᵢ(Eₗ)` satisfy every quantum Serre relation, and likewise the `Tᵢ(Fₗ)`. Together with the
-relations of `TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Image` this shows
-that the braid images define an algebra map out of the algebra without Serre relations
-(`braidTuple`). It descends to an endomorphism of `QuantizedEnvelopingAlgebra D q` when every `qᵢ`
-is generic, where the Serre relations generate the radical (`braidOperator`).
+`Tᵢ(Eₗ)` satisfy every quantum Serre relation, and likewise the `Tᵢ(Fₗ)`. The torus and mixed
+relations of `TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Image` already make
+the braid images an algebra map out of the algebra without Serre relations (`braidTuple`). The Serre
+relations proved here let it descend to `QuantizedEnvelopingAlgebra D q` through
+`GeneratorTuple.ofSerre` when every `qᵢ` is generic (`braidOperator`).
 
 ## Main definitions and results
 
-* `braidTuple`: the braid images as a generator tuple for the algebra without Serre relations.
 * `serreSum_braidImage_e_eq_zero_of_quantumFactorial_ne_zero`,
   `serreSum_braidImage_f_eq_zero_of_quantumFactorial_ne_zero`: the quantum Serre relations among
   the `Tᵢ(Eₗ)` and among the `Tᵢ(Fₗ)`.
@@ -58,34 +57,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "χ" => cartanBraiding D q
 local notation "H" => Half χ (cartanBraiding_symm D q)
 local notation "U" => QuantizedEnvelopingAlgebra D q
-
-/-! ### The braid images as a tuple of the algebra without Serre relations -/
-
-variable (D q) in
-/-- The braid images `Tᵢ(Eⱼ)`, `Tᵢ(Fⱼ)`, `Tᵢ(K_y)` satisfy the torus and mixed relations, so they
-define an algebra map from the algebra without Serre relations. -/
-noncomputable def braidTuple (i : ι)
-    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    WithoutSerre.GeneratorTuple D q U where
-  e j := braidImage D q i (.e j)
-  f j := braidImage D q i (.f j)
-  k y := braidImage D q i (.k y)
-  k_zero := braidImage_k_zero D q i
-  k_mul_k := braidImage_k_mul_k D q i
-  conjugate_e := braidImage_conjugate_e i
-  conjugate_f := braidImage_conjugate_f i
-  commutator_self j := braidImage_commutator_self i j (hfac j)
-  commutator_ne hjl := braidImage_commutator_ne i hjl (hfac _) (hfac _)
-
-@[simp] theorem braidTuple_e (i : ι)
-    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (j : ι) :
-    (braidTuple D q i hfac).e j = braidImage D q i (.e j) := (rfl)
-@[simp] theorem braidTuple_f (i : ι)
-    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (j : ι) :
-    (braidTuple D q i hfac).f j = braidImage D q i (.f j) := (rfl)
-@[simp] theorem braidTuple_k (i : ι)
-    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (y : Y) :
-    (braidTuple D q i hfac).k y = braidImage D q i (.k y) := (rfl)
 
 /-- The Serre combinations of the braid images of the `Eⱼ` commute with every `Tᵢ(Fₘ)`. -/
 theorem commute_serreSum_braidImage_e_braidImage_f {i : ι}
@@ -295,19 +266,6 @@ theorem serreSum_braidImage_e_eq_zero_of_quantumFactorial_ne_zero
   refine serreSum_mem _ D q ?_ ?_
   · rw [braidImage_e_of_ne D q hji.symm]; exact adStringE_mem_stringAlgebra hji _
   · rw [braidImage_e_of_ne D q hli.symm]; exact adStringE_mem_stringAlgebra hli _
-
-/-- Each `Tᵢ(Fₗ)` is a nonzero multiple of the Chevalley image of `Tᵢ(Eₗ)`. -/
-theorem braidImage_f_eq_smul_chevalleyInvolution {i : ι} (hq : q ^ D.symmetrizer i ≠ 0) (l : ι) :
-    braidImage D q i (.f l) =
-      (if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
-        (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat) •
-        chevalleyInvolution D q (braidImage D q i (.e l)) := by
-  rcases eq_or_ne l i with rfl | hli
-  · simp only [braidImage_f_self, braidImage_e_self, ↓reduceIte, map_neg, map_mul,
-      chevalleyInvolution_f, simpleK_def, chevalleyInvolution_k, smul_neg, ← simpleKInv_def]
-    rw [e_mul_simpleKInv, D.cartan_apply_self, smul_smul, ← zpow_add₀ hq]
-    norm_num
-  · simp [hli, braidImage_e_of_ne D q hli.symm, braidImage_f_of_ne D q hli.symm]
 
 /-- **The quantum Serre relations among the `Tᵢ(Fₗ)`.** When all quantum factorials `[n]_(qₖ)!`
 are nonzero, the braid images of the lowering generators satisfy every quantum Serre relation. -/
