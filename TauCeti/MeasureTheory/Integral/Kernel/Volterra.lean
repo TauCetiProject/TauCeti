@@ -65,6 +65,7 @@ a continuous extension of this derivative to the triangle.
   the solution given by the resolvent kernel.
 * `TauCeti.eqOn_zero_of_eq_integral_volterra`: a continuous solution on `[a, T]` of the
   homogeneous equation `e(t) = ∫ₐᵗ K(t, v) e(v) dv` vanishes.
+* `TauCeti.convex_volterraTriangle`: convexity of `D` for every `T`.
 * `TauCeti.uniqueDiffOn_volterraTriangle`: uniqueness of derivatives on `D` for `T ≠ 0`.
 * `TauCeti.integral_volterra_eq_primitive`: the primitive formula for a moving upper limit.
 * `ContDiffOn.integral_volterra_mul`: integration against a `Cᵐ` kernel gains one derivative
@@ -110,6 +111,15 @@ theorem isCompact_volterraTriangle (T : ℝ) : IsCompact (volterraTriangle T) :=
   ((isCompact_Icc (a := 0) (b := T)).prod (isCompact_Icc (a := 0) (b := T))).of_isClosed_subset
     (isClosed_volterraTriangle T) fun _ hp ↦
       ⟨⟨hp.1.trans hp.2.1, hp.2.2⟩, ⟨hp.1, hp.2.1.trans hp.2.2⟩⟩
+
+/-- The Volterra triangle is convex. -/
+theorem convex_volterraTriangle (T : ℝ) : Convex ℝ (volterraTriangle T) := by
+  intro x hx y hy a b ha hb hab
+  simp only [mem_volterraTriangle, Prod.snd_add, Prod.smul_snd, Prod.fst_add, Prod.smul_fst]
+    at hx hy ⊢
+  exact ⟨convex_Ici (0 : ℝ) hx.1 hy.1 ha hb hab,
+    add_le_add (smul_le_smul_of_nonneg_left hx.2.1 ha) (smul_le_smul_of_nonneg_left hy.2.1 hb),
+    convex_Iic T hx.2.2 hy.2.2 ha hb hab⟩
 
 /-- A weakly singular Volterra kernel times a function continuous on `[x, y]` is integrable
 on that interval whenever `0 ≤ x ≤ y ≤ τ ≤ T`, even when `y = τ`. -/
@@ -157,6 +167,13 @@ private theorem continuous_volterraExtend {T : ℝ} (hT : 0 ≤ T) {K : ℝ → 
 private theorem volterraExtend_eq {T : ℝ} {K : ℝ → ℝ → ℝ} {t s : ℝ}
     (hp : (t, s) ∈ volterraTriangle T) : volterraExtend T K t s = K t s := by
   rw [volterraExtend, volterraClamp_eq_of_mem hp]
+
+private theorem integral_volterraExtend_eq {T : ℝ} {K : ℝ → ℝ → ℝ} {t : ℝ}
+    (ht : t ∈ Icc 0 T) :
+    ∫ s in (0 : ℝ)..t, volterraExtend T K t s = ∫ s in (0 : ℝ)..t, K t s :=
+  intervalIntegral.integral_congr fun s hs ↦ by
+    rw [uIcc_of_le ht.1] at hs
+    exact volterraExtend_eq (mem_volterraTriangle.mpr ⟨hs.1, hs.2, ht.2⟩)
 
 private theorem exists_volterraExtend_bound {T : ℝ} (hT : 0 ≤ T) {K : ℝ → ℝ → ℝ}
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) :
@@ -541,11 +558,15 @@ theorem volterra_resolvent_solution {T : ℝ} {K R : ℝ → ℝ → ℝ}
   have hRc := continuous_volterraExtend hT hR
   have hI (t : ℝ) (ht : t ∈ Icc 0 T) :
       ∫ s in (0 : ℝ)..t, volterraExtend T R t s * g (max 0 (min T s)) =
-        ∫ s in (0 : ℝ)..t, R t s * g s :=
-    intervalIntegral.integral_congr fun s hs ↦ by
-      rw [uIcc_of_le ht.1] at hs
-      simp only [volterraExtend_eq (⟨hs.1, hs.2, ht.2⟩ : (t, s) ∈ volterraTriangle T),
-        hgeq s ⟨hs.1, hs.2.trans ht.2⟩]
+        ∫ s in (0 : ℝ)..t, R t s * g s := by
+    -- The separate extension of g agrees with its value at the clamped second coordinate.
+    refine Eq.trans ?_ (integral_volterraExtend_eq (K := fun v w ↦ R v w * g w) ht)
+    refine intervalIntegral.integral_congr fun s hs ↦ ?_
+    rw [uIcc_of_le ht.1] at hs
+    simp only [volterraExtend]
+    refine congrArg (R _ _ * ·) ?_
+    rw [volterraClamp_eq_of_mem (p := (t, s)) (mem_volterraTriangle.mpr ⟨hs.1, hs.2, ht.2⟩)]
+    exact hgeq s ⟨hs.1, hs.2.trans ht.2⟩
   refine ⟨hg.add ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
     (hRc.mul (hgc.comp continuous_snd)) continuous_id).continuousOn.congr
       fun t ht ↦ (hI t ht).symm), fun t ht ↦ ?_⟩
@@ -599,30 +620,16 @@ theorem uniqueDiffOn_volterraTriangle {T : ℝ} (hT : T ≠ 0) :
   · intro p hp
     obtain ⟨hs, hst, ht⟩ := mem_volterraTriangle.mp hp
     exact (hT.not_ge (hs.trans (hst.trans ht))).elim
-  apply uniqueDiffOn_convex
-  · intro x hx y hy a b ha hb hab
-    simp only [mem_volterraTriangle, Prod.snd_add, Prod.smul_snd, Prod.fst_add, Prod.smul_fst,
-      smul_eq_mul] at *
-    refine ⟨add_nonneg (mul_nonneg ha hx.1) (mul_nonneg hb hy.1), ?_, ?_⟩
-    · gcongr
-      exacts [hx.2.1, hy.2.1]
-    · calc _ ≤ a * T + b * T := by gcongr <;> tauto
-           _ = T := by rw [← add_mul, hab, one_mul]
-  · refine ⟨(T / 2, T / 4), mem_interior_iff_mem_nhds.mpr ?_⟩
-    have ho : IsOpen {p : ℝ × ℝ | 0 < p.2 ∧ p.2 < p.1 ∧ p.1 < T} :=
-      (isOpen_lt continuous_const continuous_snd).inter
-        ((isOpen_lt continuous_snd continuous_fst).inter
-          (isOpen_lt continuous_fst continuous_const))
-    exact Filter.mem_of_superset (ho.mem_nhds (by simp only [mem_ofPred_eq]; grind))
-      fun _ hp ↦ mem_volterraTriangle.mpr ⟨hp.1.le, hp.2.1.le, hp.2.2.le⟩
+  apply uniqueDiffOn_convex (convex_volterraTriangle T)
+  refine ⟨(T / 2, T / 4), mem_interior_iff_mem_nhds.mpr ?_⟩
+  have ho : IsOpen {p : ℝ × ℝ | 0 < p.2 ∧ p.2 < p.1 ∧ p.1 < T} :=
+    (isOpen_lt continuous_const continuous_snd).inter
+      ((isOpen_lt continuous_snd continuous_fst).inter
+        (isOpen_lt continuous_fst continuous_const))
+  exact Filter.mem_of_superset (ho.mem_nhds (by simp only [mem_ofPred_eq]; grind))
+    fun _ hp ↦ mem_volterraTriangle.mpr ⟨hp.1.le, hp.2.1.le, hp.2.2.le⟩
 
 variable {T : ℝ} {K : ℝ → ℝ → ℝ} {y : ℝ → ℝ}
-
-private theorem integral_volterraExtend_eq {t : ℝ} (ht : t ∈ Icc 0 T) :
-    ∫ s in (0 : ℝ)..t, volterraExtend T K t s = ∫ s in (0 : ℝ)..t, K t s :=
-  intervalIntegral.integral_congr fun s hs ↦ by
-    rw [uIcc_of_le ht.1] at hs
-    exact volterraExtend_eq (mem_volterraTriangle.mpr ⟨hs.1, hs.2, ht.2⟩)
 
 private theorem mapsTo_volterraTriangle_diag (T : ℝ) :
     MapsTo (fun v ↦ (v, v)) (Icc 0 T) (volterraTriangle T) :=

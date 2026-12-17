@@ -317,9 +317,9 @@ theorem existsUnique_volterraCollocation {m : ℕ} (hm : 0 < m) {T α : ℝ} (h�
   let Φ : (Fin N → degreeLT ℝ m) →ₗ[ℝ] Fin N → Fin m → ℝ :=
     { toFun := fun p ↦ collocationResidual t c (fun t s ↦ (t - s) ^ (-α) * K t s) fun i ↦ p i
       map_add' := fun p q ↦ collocationResidual_add
-        (fun i j k hk ↦ hint i j (h0 _) (ht.monotone (Fin.castSucc_le_succ k))
-          ((ht.monotone (Fin.succ_le_castSucc_iff.2 hk)).trans
-            (collocationPoint_mem ht hc01 i j).1))
+        (fun i j k hk ↦ by
+          obtain ⟨h₁, h₂⟩ := ht.monotone.succ_mem_Icc_of_lt hk (collocationPoint_mem ht hc01 i j).1
+          exact hint i j (h0 _) h₁ h₂)
         (fun i j ↦ hint i j (h0 _) (collocationPoint_mem ht hc01 i j).1 le_rfl) _ _
       map_smul' := fun a p ↦ collocationResidual_smul a _ }
   have hΦ (p : Fin N → degreeLT ℝ m) :
