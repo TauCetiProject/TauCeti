@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -52,6 +52,8 @@ ambient module and includes the empty list.
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
   incidence ideal sheaf and the flag scheme.
+* `TauCeti.AlgebraicGeometry.Steps`: nested quotient kernels of prescribed quotient ranks in
+  an arbitrary module.
 
 ## Main results
 
@@ -61,6 +63,9 @@ ambient module and includes the empty list.
   scalar self-maps impose no condition.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
   families of Grassmannian points.
+
+The type `Steps` and its monotonicity lemma are adapted from Richard Eager's
+`Grassmannians.Refinement.Steps`.
 
 ## References
 
@@ -498,12 +503,23 @@ theorem flagScheme_hom_ext {T : Scheme} {f g : T ⟶ (flagScheme R M q).left}
     (hπ : ∀ i, f ≫ flagSchemeπ R M q i = g ≫ flagSchemeπ R M q i) : f = g :=
   transitionScheme_hom_ext hbase hπ
 
+/-- A flag of kernels in `M` whose finite projective quotients have ranks `q`. -/
+abbrev Steps (A : Type*) (M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
+    {n : ℕ} (q : Fin n → ℕ) :=
+  {W : ∀ i, G(q i, M; A) // ∀ ⦃i j⦄, i < j → (W i).toSubmodule ≤ (W j).toSubmodule}
+
+/-- The kernels are nested even for a weak inequality of indices. -/
+theorem Steps.mono {A : Type*} {M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
+    {n : ℕ} {q : Fin n → ℕ} (G : Steps A M q) {i j} (hij : i ≤ j) :
+    (G.val i).toSubmodule ≤ (G.val j).toSubmodule := by
+  have hm : Monotone fun k ↦ (G.val k).toSubmodule := monotone_iff_forall_lt.mpr G.property
+  exact hm hij
+
 /-- Affine points of the flag scheme are nested families of submodules of `A ⊗[R] M` with
 finite projective quotients of the specified ranks. -/
 noncomputable def flagSchemeHomEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q) ≃
-      {N : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-        (N i).toSubmodule ≤ (N j).toSubmodule} :=
+      Steps A (A ⊗[R] M) q :=
   transitionSchemeHomEquiv.trans <| Equiv.subtypeEquivRight fun N ↦ by
     simp only [Module.End.one_eq_id, LinearMap.baseChange_id, Submodule.map_id, Subtype.forall,
       Prod.forall]
@@ -520,8 +536,7 @@ theorem toSchemeHom_flagSchemeHomEquiv_apply
 under the corresponding Grassmannian projection. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeHomEquiv_symm_apply_π
-    (N : {N : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-      (N i).toSubmodule ≤ (N j).toSubmodule}) (i : Fin n) :
+    (N : Steps A (A ⊗[R] M) q) (i : Fin n) :
     (flagSchemeHomEquiv.symm N).left ≫ flagSchemeπ R M q i = toSchemeHom (N.val i) := by
   rw [← toSchemeHom_flagSchemeHomEquiv_apply, Equiv.apply_symm_apply]
 

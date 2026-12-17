@@ -6,7 +6,6 @@ Authors: Richard Eager, The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.LiftEquiv
-public import TauCeti.AlgebraicGeometry.Schubert.FlagRefinement.Steps
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Algebra.Algebra.Tower
@@ -14,9 +13,10 @@ import TauCeti.Algebra.Algebra.Tower
 /-!
 # Recognizing families of flag refinements over an affine base
 
-Fix a flag of quotient ranks `q ∘ e` over an `R`-algebra `A`. On any test algebra
+Fix a flag `F` of quotient ranks `q ∘ e` over an `R`-algebra `A`. On any test algebra
 `B` over `A`, `refinementsEquiv` identifies the lifts through the forgetful morphism
-with flags of ranks `q` having the prescribed kernels at the retained indices `e i`.
+with `Refinements F B`, the flags of ranks `q` having the prescribed kernels of the given
+flag `F` at the retained indices `e i`.
 
 If these refinements are naturally classified by flags in an `A`-module `N`, then
 `flagFamilyEquiv` and `AffineLiftEquiv.isPullback_lift` identify the flag scheme of `N`
@@ -34,7 +34,16 @@ namespace TauCeti.AlgebraicGeometry.FlagRefinement
 
 noncomputable section
 
-universe u
+universe u v w
+
+/-- Refinements of `F` after extension to `B`. Every retained kernel agrees with its
+extension of scalars, including when the index map repeats a step. -/
+abbrev Refinements {R : Type v} {A : Type u} {M : Type w} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] {n m : ℕ} {q : Fin n → ℕ} {e : Fin m → Fin n}
+    (F : Steps A (A ⊗[R] M) (q ∘ e)) (B : Type u) [CommRing B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] :=
+  {W : Steps B (B ⊗[R] M) q //
+    ∀ i, W.val (e i) = Module.Grassmannian.map (IsScalarTower.toAlgHom R A B) (F.val i)}
 
 variable {R A M : Type u} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module R M]
   {n m : ℕ} {q : Fin n → ℕ} {e : Fin m → Fin n} (he : Monotone e)
@@ -44,14 +53,6 @@ local notation "g" => Over.Hom.left (flagSchemeForget R M q he)
 local notation "y" => Over.Hom.left (flagSchemeHomEquiv.symm F)
 
 variable {B : Type u} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
-
-/-- A lift through the forgetful morphism is automatically over the ground ring. -/
-theorem comp_hom_eq_algebraMap_of_comp_flagSchemeForget
-    (b : Spec (.of B) ⟶ (flagScheme R M q).left)
-    (hb : b ≫ g = Spec.algebraMap A B ≫ y) :
-    b ≫ (flagScheme R M q).hom = Spec.algebraMap R B := by
-  rw [← Over.w (flagSchemeForget R M q he), ← Category.assoc, hb, Category.assoc, Over.w]
-  exact Spec.algebraMap_comp_algebraMap R A B
 
 /-- The fiber on affine points of a forgetful map consists of the flags restricting
 to the given family at each retained index. -/

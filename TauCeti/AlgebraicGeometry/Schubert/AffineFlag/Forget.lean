@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
@@ -39,6 +40,8 @@ proper.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.comp_hom_eq_algebraMap_of_comp_flagSchemeForget`: a lift of an
+  affine family through the forgetful morphism lies over the ground ring.
 * `TauCeti.AlgebraicGeometry.comap_flagIncidence_le`: forgetting steps preserves the incidence
   equations.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv_comp_flagSchemeForget`: on points the forgetful
@@ -48,6 +51,9 @@ proper.
   and with base change.
 * `TauCeti.AlgebraicGeometry.isProper_flagScheme_hom`: the flag scheme of a finite module is
   proper over the base.
+
+The lemma on lifts of affine families is adapted from Richard Eager's
+`Grassmannians.Refinement.Family`.
 
 ## References
 
@@ -191,6 +197,19 @@ theorem flagSchemeForget_comp {l : ℕ} {e : Fin m → Fin n} (he : Monotone e) 
     (flagSchemeForget_π R M q (he.comp he') i).symm
 
 variable {R M q}
+
+open scoped TensorProduct in
+/-- A lift of a family of flags through the forgetful morphism over an `A`-algebra `B`
+has structure map `Spec B ⟶ Spec R` induced by `algebraMap R B`. -/
+theorem comp_hom_eq_algebraMap_of_comp_flagSchemeForget {e : Fin m → Fin n} (he : Monotone e)
+    (F : Steps A (A ⊗[R] M) (q ∘ e)) {B : Type u} [CommRing B]
+    [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    (b : Spec (.of B) ⟶ (flagScheme R M q).left)
+    (hb : b ≫ (flagSchemeForget R M q he).left =
+      Spec.algebraMap A B ≫ (flagSchemeHomEquiv.symm F).left) :
+    b ≫ (flagScheme R M q).hom = Spec.algebraMap R B := by
+  rw [← Over.w (flagSchemeForget R M q he), ← Category.assoc, hb, Category.assoc, Over.w]
+  exact Spec.algebraMap_comp_algebraMap R A B
 
 /-- **The forgetful morphism on points.** On affine points, the forgetful morphism along `e`
 restricts a flag `N` to the flag `N ∘ e`. -/
