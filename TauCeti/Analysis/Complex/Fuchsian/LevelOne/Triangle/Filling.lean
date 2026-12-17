@@ -70,15 +70,8 @@ theorem cuspFilling_surjective : Function.Surjective (cuspFilling N) := by
   exact (Subgroup.closure_le _).mpr (Set.insert_subset
     ⟨_, cuspFilling_coe_R N⟩ (Set.singleton_subset_iff.mpr ⟨_, cuspFilling_coe_S N⟩))
 
-/-- A modular representation factors through filling precisely when the translation
-has order dividing the prescribed cone order. -/
-theorem ker_cuspFilling_le_iff {G : Type*} [Group G] (f : PSL(2, ℤ) →* G) :
-    (cuspFilling N).ker ≤ f.ker ↔ f (T : PSL(2, ℤ)) ^ N = 1 := by
-  constructor
-  · intro h
-    rw [← map_pow, ← MonoidHom.mem_ker]
-    exact h (by simp [MonoidHom.mem_ker, inv_pow])
-  intro h
+private theorem ker_cuspFilling_le_of_pow_eq_one {G : Type*} [Group G] (f : PSL(2, ℤ) →* G)
+    (h : f (T : PSL(2, ℤ)) ^ N = 1) : (cuspFilling N).ker ≤ f.ker := by
   let g := f.comp triangleGroupEquiv.toMonoidHom
   let F : TriangleGroup 3 2 N →* G := TriangleGroup.lift
     (g (x 3 2 0)) (g (y 3 2 0)) (g (z 3 2 0))
@@ -95,12 +88,19 @@ theorem ker_cuspFilling :
     (cuspFilling N).ker = Subgroup.normalClosure {(T : PSL(2, ℤ)) ^ N} := by
   apply le_antisymm
   · let K := Subgroup.normalClosure {(T : PSL(2, ℤ)) ^ N}
-    have h := (ker_cuspFilling_le_iff N (QuotientGroup.mk' K)).mpr (by
+    have h := ker_cuspFilling_le_of_pow_eq_one N (QuotientGroup.mk' K) (by
       rw [← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
       exact Subgroup.subset_normalClosure rfl)
     rwa [QuotientGroup.ker_mk'] at h
   · exact Subgroup.normalClosure_le_normal (Set.singleton_subset_iff.mpr
       (by simp [MonoidHom.mem_ker, inv_pow]))
+
+/-- A modular representation factors through filling precisely when the translation
+has order dividing the prescribed cone order. -/
+theorem ker_cuspFilling_le_iff {G : Type*} [Monoid G] (f : PSL(2, ℤ) →* G) :
+    (cuspFilling N).ker ≤ f.ker ↔ f (T : PSL(2, ℤ)) ^ N = 1 := by
+  rw [ker_cuspFilling, ← Subgroup.normalClosure_subset_iff, Set.singleton_subset_iff,
+    SetLike.mem_coe, MonoidHom.mem_ker, map_pow]
 
 /-- The filling kernel lies in principal level, so reduction survives cusp filling. -/
 theorem ker_cuspFilling_le_GammaProjective :
@@ -154,15 +154,6 @@ theorem quotientCuspFillingEquivPSL_mk [NoZeroDivisors (ZMod N)] (A : SL(2, ℤ)
 
 open TriangleOrder UpperHalfPlane.ConvexPolygon
 open scoped _root_.Real
-
-/-- The modular signature with its cusp replaced by an elliptic vertex is hyperbolic
-exactly above level six. -/
-theorem isHyperbolic_three_two_iff (hN : 2 ≤ N) :
-    IsHyperbolic (.elliptic 3 (by decide)) (.elliptic 2 (by decide)) (.elliptic N hN) ↔
-      6 < N := by
-  rw [isHyperbolic_iff, reciprocal_elliptic, reciprocal_elliptic, reciprocal_elliptic,
-    ← lt_sub_iff_add_lt', inv_lt_comm₀ (by positivity) (by norm_num)]
-  norm_num
 
 /-- A cofinite realization of cusp filling with its marked vertex transformations.
 In particular the image of the positive translation is the inverse rotation at vertex two. -/
