@@ -41,8 +41,9 @@ that set. The theories `FirstOrder.Language.Theory.zf` and `FirstOrder.Language.
 the instances with parameters indexed by `Fin n` for every `n`; a model of ZF satisfies the
 instances with parameters indexed by any finite type
 (`FirstOrder.Language.set.realize_separation_of_model_zf`,
-`FirstOrder.Language.set.realize_replacement_of_model_zf`), and so does any structure satisfying
-the instances of the Separation schema indexed by every `Fin n`
+`FirstOrder.Language.set.realize_replacement_of_model_zf`). For Separation alone, any structure
+satisfying the instances of the Separation schema with parameters indexed by every `Fin n` also
+satisfies the instances of the Separation schema with parameters indexed by any finite type
 (`FirstOrder.Language.set.realize_separation_of_forall_fin`).
 
 ## Main declarations
