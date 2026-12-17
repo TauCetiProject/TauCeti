@@ -390,14 +390,13 @@ theorem zpow_maslov (g : StrandGradingGroup α) (n : ℤ) :
   induction n using Int.induction_on with
   | zero => simp
   | succ n ih =>
-    rw [zpow_add_one, mul_maslov, ih, zpow_boundary, map_zsmul, AddMonoidHom.smul_apply,
-      zsmul_eq_mul]
-    push_cast
+    simp only [zpow_add_one, mul_maslov, ih, zpow_boundary, map_zsmul, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
     ring
   | pred n ih =>
-    rw [zpow_sub_one, mul_maslov, ih, inv_maslov, zpow_boundary, inv_boundary, map_zsmul,
-      AddMonoidHom.smul_apply, zsmul_eq_mul, map_neg]
-    push_cast
+    simp only [zpow_sub_one, mul_maslov, ih, inv_maslov, zpow_boundary, inv_boundary, map_zsmul,
+      map_neg, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
     ring
 
 /-- The Maslov component of a power:

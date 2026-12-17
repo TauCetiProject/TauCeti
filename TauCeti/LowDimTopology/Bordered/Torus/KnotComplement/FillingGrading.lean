@@ -272,8 +272,8 @@ theorem lambda_zpow_smul_mk_typeDGrading_inl_eq_iff {n : ℤ} {s₀ : S} {t : T}
     -- `gr(ξ a)⁻¹ λ⁻ᵏ gr(-2, -1)ᵐ gr(ξ b)` is a power of the framing element; it has no boundary at
     -- the point `0`, so it is trivial.
     obtain ⟨m, j, hj⟩ := BalancedProduct.exists_zpow_eq_of_center_smul_mk_eq hs₀ ht h
-    rw [Subgroup.coe_zpow, generatorGrading_zpow, generatorGrading_mul, ← zpow_neg,
-      lambda_zpow_mul_generatorGrading, generatorGrading_inv, generatorGrading_mul] at hj
+    simp only [Subgroup.coe_zpow, ← zpow_neg, generatorGrading_zpow, generatorGrading_mul,
+      generatorGrading_inv, lambda_zpow_mul_generatorGrading] at hj
     have hj0 : j = 0 := by simpa using congrFun (congrArg StrandGradingGroup.boundary hj) 0
     rw [hj0, zpow_zero, ← generatorGrading_zero_zero, generatorGrading_inj] at hj
     omega
