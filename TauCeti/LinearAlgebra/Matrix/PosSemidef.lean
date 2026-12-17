@@ -86,6 +86,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.toBlocks₁₂_eq_zero_of_toBlocks₂₂_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_eq_zero_of_toBlocks₂₂_eq_zero`: zero off-diagonal blocks
   when the lower-right diagonal block is zero.
+* `Matrix.PosSemidef.dotProduct_mulVec_le_of_sub`: a positive-semidefinite difference
+  orders the two quadratic forms.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
@@ -437,12 +439,19 @@ theorem toBlocks₂₁_mulVec_eq_zero [Fintype ι] (hS : S.PosSemidef)
     toBlocks_fromBlocks₂₂, toBlocks_fromBlocks₁₂] at h
   exact h hx
 
+/-- If `B - A` is positive semidefinite, the quadratic form of `A` is bounded above
+by that of `B` at every vector. Neither matrix needs to be positive semidefinite. -/
+theorem dotProduct_mulVec_le_of_sub {n R : Type*} [Fintype n] [Ring R] [PartialOrder R]
+    [StarRing R] [AddLeftMono R] {A B : Matrix n n R} (h : (B - A).PosSemidef) (x : n → R) :
+    star x ⬝ᵥ A *ᵥ x ≤ star x ⬝ᵥ B *ᵥ x := by
+  simpa only [sub_mulVec, dotProduct_sub, sub_nonneg] using h.dotProduct_mulVec_nonneg x
+
 /-- If `A` and `B - A` are positive semidefinite, that is `0 ≤ A ≤ B` in the Loewner order, then
 every null vector of `B` is a null vector of `A`. -/
 theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA : A.PosSemidef)
     (hBA : (B - A).PosSemidef) {x : ι → R} (hx : B *ᵥ x = 0) : A *ᵥ x = 0 := by
-  have h := hBA.dotProduct_mulVec_nonneg x
-  rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
+  have h := hBA.dotProduct_mulVec_le_of_sub x
+  rw [hx, dotProduct_zero] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
 
 /-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix

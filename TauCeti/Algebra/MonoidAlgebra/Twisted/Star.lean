@@ -154,13 +154,12 @@ coefficient of `x` at `g⁻¹`. -/
 theorem repr_star (x : twistedMonoidAlgebra k G α) (g : G) :
     (basis k G α).repr (star x) g = star ((basis k G α).repr x g⁻¹) := by
   classical
-  have key : ((Finsupp.lapply g).comp (basis k G α).repr.toLinearMap).comp
+  have key : ((FunLike.evalLinearMap _ _ g).comp (basis k G α).repr.toLinearMap).comp
       (starLinearEquiv k (A := twistedMonoidAlgebra k G α)).toLinearMap =
         (starLinearEquiv k (A := k)).toLinearMap.comp
-          ((Finsupp.lapply g⁻¹).comp (basis k G α).repr.toLinearMap) :=
+          ((FunLike.evalLinearMap _ _ g⁻¹).comp (basis k G α).repr.toLinearMap) :=
     (basis k G α).ext fun h ↦ by
       simp [Finsupp.single_apply, inv_eq_iff_eq_inv]
-      split_ifs <;> simp
   simpa using LinearMap.congr_fun key x
 
 /-- A basis element `e g` is unitary when `α g⁻¹ g = 1`. -/
@@ -208,8 +207,8 @@ theorem repr_star_mul_self_apply_one (hα : ∀ g, (α g⁻¹ g : k) = 1)
   conv_lhs => rw [← (basis k G α).linearCombination_repr x]
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, star_sum, star_smul, basis_apply,
     star_of, Finset.sum_mul_sum, smul_mul_smul_comm, of_mul_of, smul_smul, map_sum, map_smul,
-    repr_of, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply,
-    inv_mul_eq_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    repr_of, sum_apply, smul_apply, Finsupp.single_apply,
+    eq_comm (a := (1 : G)), inv_mul_eq_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
   exact Finset.sum_congr rfl fun g hg ↦ by simp [hg, hα]
 
 /-- Over a star-ordered ring, the coefficient of `x⋆ x` at the identity is nonnegative. -/
