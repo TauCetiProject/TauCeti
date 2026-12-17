@@ -38,7 +38,10 @@ Write `s = |α|²`. Away from the zeros of `α` the pair has the gauge-invariant
 
 `τ = Im (conj α ∇_a α) / s = Im (α⁻¹ dα) + b`,
 
-whose first summand is the differential of a local branch of `arg α`. The modulus is governed by
+whose first summand is the differential of a local branch of `arg α`. So `b - τ` is the connection
+form of the canonical connection of `α`, for which `α / |α|` is parallel; it is flat
+(`extDeriv_sub_covariantPhaseForm`), and `|τ| ≤ |∇_a α| / |α|`
+(`norm_covariantPhaseForm_le_norm_covariantDeriv_div`). The modulus is governed by
 the real part instead: `ds = 2 Re (conj α ∇_a α)`, so `|ds| ≤ 2 |α| |∇_a α|`
 (`fderiv_norm_sq_apply_eq_re_conj_mul_covariantDeriv`,
 `norm_fderiv_norm_sq_le_mul_norm_covariantDeriv`), while `|dα| ≤ |∇_a α| + |b| |α|`
@@ -300,6 +303,38 @@ theorem covariantPhaseForm_apply_eq_div (h : α x ≠ 0) (v : E) :
   field_simp
   rw [normSq_apply]
   ring
+
+/-- **The covariant phase form is bounded by the covariant derivative**: away from the zeros of
+`α`, `‖τ‖ ≤ ‖∇_a α‖ / |α|`, since `τ(v) = Im (conj α ∇_v α) / |α|²`. The covariant phase form is
+the difference `b - (b - τ)` of the connection form and that of the canonical connection of `α`,
+which makes `α / |α|` parallel. -/
+theorem norm_covariantPhaseForm_le_norm_covariantDeriv_div (h : α x ≠ 0) :
+    ‖covariantPhaseForm b α x‖ ≤ ‖covariantDeriv b α x‖ / ‖α x‖ := by
+  have : 0 < ‖α x‖ := norm_pos_iff.2 h
+  refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have hv : v = fun _ ↦ v 0 := funext fun i ↦ by rw [Subsingleton.elim i 0]
+  rw [Fin.prod_univ_one, hv, covariantPhaseForm_apply_eq_div h, Real.norm_eq_abs, abs_div,
+    abs_of_pos (normSq_pos.2 h), normSq_eq_norm_sq]
+  calc |(conj (α x) * covariantDeriv b α x (v 0)).im| / ‖α x‖ ^ 2
+      ≤ ‖α x‖ * (‖covariantDeriv b α x‖ * ‖v 0‖) / ‖α x‖ ^ 2 := by
+        gcongr
+        refine (abs_im_le_norm _).trans ?_
+        rw [norm_mul, Complex.norm_conj]
+        gcongr
+        exact (covariantDeriv b α x).le_opNorm _
+    _ = ‖covariantDeriv b α x‖ / ‖α x‖ * ‖v 0‖ := by
+        field_simp
+
+/-- **The canonical connection of a section is flat away from its zeros**: the connection form
+`b - τ = -Im (α⁻¹ dα)` of the canonical connection of `α`, for which `α / |α|` is parallel, is
+closed at every point where `α` is `C²` and nonzero, whatever `b`. -/
+theorem extDeriv_sub_covariantPhaseForm (hα : ContDiffAt ℝ 2 α x) (h : α x ≠ 0) :
+    extDeriv (b - covariantPhaseForm b α) x = 0 := by
+  have hb : b - covariantPhaseForm b α = -phaseForm α := by
+    ext y : 1
+    simp only [Pi.sub_apply, covariantPhaseForm_apply, Pi.neg_apply]
+    abel
+  rw [hb, extDeriv_neg, extDeriv_phaseForm hα h, neg_zero]
 
 /-- The covariant phase form is invariant under gauge transformations
 `(b, α) ↦ (b - Im (u⁻¹ du), u α)` at points where `α` does not vanish. -/
