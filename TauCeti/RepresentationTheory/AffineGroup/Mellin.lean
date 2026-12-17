@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.MellinTransform
-public import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.AffineKernel
-public import TauCeti.GroupTheory.SpecificGroups.Affine.AxB
+public import TauCeti.RepresentationTheory.AxB
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
 
@@ -32,13 +30,8 @@ whose Mellin integral converges absolutely on the line `Re z = c`: no smoothness
 because the exponential is expanded in powers of `x`, not `f`. The functions may take values in a
 complex normed space.
 
-## Main definitions
-
-* `TauCeti.AxB.affineAction lam g f`: the function `x ↦ e^{λ b x} f(a x)`, for `g = (a, b)`.
-
 ## Main results
 
-* `TauCeti.AxB.affineAction_mul`, `TauCeti.AxB.affineAction_one`: the representation law.
 * `TauCeti.integrable_affineGammaKernel_smul_mellin`: the integral against the Gamma kernel
   converges absolutely.
 * `TauCeti.mellin_affineAction_eq_integral`: the Mellin transform of `R_λ(a, b) f` is the integral
@@ -68,39 +61,8 @@ open scoped Real
 
 namespace TauCeti
 
-variable {E : Type*}
-
-namespace AxB
-
-/-- The operators `(R_λ(a, b) f)(x) = e^{λ b x} f(a x)` of the `ax + b` group on functions on the
-line. -/
-def affineAction [SMul ℂ E] (lam : ℂ) (g : AxB) (f : ℝ → E) (x : ℝ) : E :=
-  cexp (lam * g.b * x) • f (g.a * x)
-
-/-- The value of `R_λ(g) f` at a point. -/
-@[simp]
-theorem affineAction_apply [SMul ℂ E] (lam : ℂ) (g : AxB) (f : ℝ → E) (x : ℝ) :
-    affineAction lam g f x = cexp (lam * g.b * x) • f (g.a * x) :=
-  (rfl)
-
-/-- **Representation law**: `R_λ(gh) = R_λ(g) R_λ(h)` on all functions. -/
-theorem affineAction_mul [MulAction ℂ E] (lam : ℂ) (g h : AxB) (f : ℝ → E) :
-    affineAction lam (g * h) f = affineAction lam g (affineAction lam h f) := by
-  funext x
-  have hx : g.a * h.a * x = h.a * (g.a * x) := by ring
-  simp only [affineAction_apply, mul_a, mul_b, smul_smul, ← Complex.exp_add, hx]
-  push_cast
-  ring_nf
-
-/-- The identity acts trivially: `R_λ(1) f = f`. -/
-@[simp]
-theorem affineAction_one [MulAction ℂ E] (lam : ℂ) (f : ℝ → E) : affineAction lam 1 f = f := by
-  funext x
-  simp
-
-end AxB
-
-variable [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} {lam w : ℂ} {a b c : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E}
+  {lam w : ℂ} {a b c : ℝ}
 
 /-- The Gamma kernel as a multiple of the kernel of multiplication by `e^{-qx}`, `q = -λb/a`. -/
 private theorem affineGammaKernel_smul (z : ℂ) (v : E) :

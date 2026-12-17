@@ -45,27 +45,33 @@ open scoped Real
 
 namespace TauCeti.AxB
 
-/-- Vilenkin–Klimyk's operator `R_λ(a,b)` on functions on the line. -/
-def affineAction (lam : ℂ) (g : AxB) (f : ℝ → ℂ) (x : ℝ) : ℂ :=
-  exp (lam * g.b * x) * f (g.a * x)
+variable {E : Type*}
 
-/-- Evaluation of the affine operator at a point. -/
+/-- The operators `(R_λ(a, b) f)(x) = e^{λ b x} f(a x)` of the `ax + b` group on functions on the
+line. -/
+def affineAction [SMul ℂ E] (lam : ℂ) (g : AxB) (f : ℝ → E) (x : ℝ) : E :=
+  cexp (lam * g.b * x) • f (g.a * x)
+
+/-- The value of `R_λ(g) f` at a point. -/
 @[simp]
-theorem affineAction_apply (lam : ℂ) (g : AxB) (f : ℝ → ℂ) (x : ℝ) :
-    affineAction lam g f x = exp (lam * g.b * x) * f (g.a * x) := (rfl)
+theorem affineAction_apply [SMul ℂ E] (lam : ℂ) (g : AxB) (f : ℝ → E) (x : ℝ) :
+    affineAction lam g f x = cexp (lam * g.b * x) • f (g.a * x) :=
+  (rfl)
 
-/-- The identity acts trivially. -/
-@[simp]
-theorem affineAction_one (lam : ℂ) (f : ℝ → ℂ) : affineAction lam 1 f = f := by
-  funext x
-  simp
-
-/-- The operators respect the affine product `(a,b)(a',b') = (aa',ab'+b)`. -/
-theorem affineAction_mul (lam : ℂ) (g h : AxB) (f : ℝ → ℂ) :
+/-- **Representation law**: `R_λ(gh) = R_λ(g) R_λ(h)` on all functions. -/
+theorem affineAction_mul [MulAction ℂ E] (lam : ℂ) (g h : AxB) (f : ℝ → E) :
     affineAction lam (g * h) f = affineAction lam g (affineAction lam h f) := by
   funext x
-  simp only [affineAction_apply, mul_b, mul_a, ofReal_add, ofReal_mul, ← mul_assoc, ← exp_add]
-  congr 2 <;> ring
+  have hx : g.a * h.a * x = h.a * (g.a * x) := by ring
+  simp only [affineAction_apply, mul_a, mul_b, smul_smul, ← Complex.exp_add, hx]
+  push_cast
+  ring_nf
+
+/-- The identity acts trivially: `R_λ(1) f = f`. -/
+@[simp]
+theorem affineAction_one [MulAction ℂ E] (lam : ℂ) (f : ℝ → E) : affineAction lam 1 f = f := by
+  funext x
+  simp
 
 variable {lam w : ℂ} {g : AxB} {c : ℝ}
 
