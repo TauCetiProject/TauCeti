@@ -81,11 +81,9 @@ theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_dual {Z : ℕ → Ω → E}
     (s : Finset ℕ) (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ eLpNorm S p μ := by
   classical
-  let n := s.sup id + 1
-  have hsn : s ⊆ Finset.range n := fun i hi ↦
-    Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hi))
+  let n := (s.sup id).succ
   refine ((hi.restrict (Finset.range n)).eLpNorm_finsetSum_le_of_subset
-    (fun i _ ↦ hZ i) (fun i _ ↦ hs i) hsn hp).trans ?_
+    (fun i _ ↦ hZ i) (fun i _ ↦ hs i) s.subset_range_sup_succ hp).trans ?_
   have href := hi.reflected_limit_law hZ
     (fun i ↦ by simpa using
       (TauCeti.symmetricLaw_iff.mp
@@ -95,9 +93,8 @@ theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_dual {Z : ℕ → Ω → E}
       (S - fun ω ↦ S ω - (2 : ℝ) • partialSum Z n ω) := by
     ext ω
     simp [smul_smul]
-  have hsum : (fun ω ↦ ∑ i ∈ Finset.range n, Z i ω) = partialSum Z n :=
-    (funext (partialSum_apply Z n)).symm
-  rw [hsum, heq, eLpNorm_const_smul]
+  simp only [← partialSum_apply Z n]
+  rw [heq, eLpNorm_const_smul]
   calc
     _ ≤ ‖(2⁻¹ : ℝ)‖ₑ *
         (eLpNorm S p μ + eLpNorm (fun ω ↦ S ω - (2 : ℝ) • partialSum Z n ω) p μ) :=
@@ -118,8 +115,7 @@ theorem eLpNorm_eq_iSup_finsetSum_of_tendstoInMeasure {Z : ℕ → Ω → E}
   apply le_antisymm
   · exact eLpNorm_le_of_tendstoInMeasure
       (.of_forall fun n ↦ by
-        simpa only [show partialSum Z n = (fun ω ↦ ∑ i ∈ Finset.range n, Z i ω)
-          from funext (partialSum_apply Z n)] using
+        simpa only [← partialSum_apply Z n] using
           (le_iSup (fun s : Finset ℕ ↦ eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ)
             (Finset.range n))) hc
       (fun n ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hZ i))
