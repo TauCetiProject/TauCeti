@@ -44,7 +44,9 @@ function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` for `u ≤ v`
 * `CoxeterSystem.basisTw_repr_bar`: the coordinates of the bar image of an arbitrary element.
 * `CoxeterSystem.sum_rPolynomial_mul_rPolynomial`: the inversion formula for R-polynomials.
 * `CoxeterSystem.sum_neg_one_pow_length_eq_zero`: nontrivial Bruhat intervals are Eulerian.
-* `CoxeterSystem.BruhatLE.ncard_middle_eq_two`: Bruhat intervals of length two are diamonds.
+* `CoxeterSystem.BruhatLE.ncard_middle_eq_two` and
+  `CoxeterSystem.BruhatLE.eq_or_eq_of_length_eq_add_one`: Bruhat intervals of length two are
+  diamonds, that is, they have two middle elements and no third one.
 * `CoxeterSystem.mu_eq_neg_one_pow`: the Möbius function of Bruhat order.
 
 ## References
@@ -233,16 +235,29 @@ theorem BruhatLE.ncard_middle_eq_two {u w : W} (h : cs.BruhatLE u w)
   have hmid : ∀ v ∈ ((cs.interval_finite u w).toFinset.erase u).erase w,
       (-1 : ℤ) ^ (cs.length v - cs.length u) = -1 := fun v hv ↦ by
     have hv' : v ∈ {v | cs.BruhatLE u v ∧ cs.BruhatLE v w ∧ cs.length v = cs.length u + 1} :=
-      hset ▸ hv
+      hset ▸ Finset.mem_coe.mpr hv
     rw [hv'.2.2, Nat.add_sub_cancel_left, pow_one]
   have hw : w ∈ (cs.interval_finite u w).toFinset.erase u := by
     simp [hne.symm, h, cs.bruhatLE_refl w]
   have hsum := cs.sum_neg_one_pow_length_sub_erase_eq_neg_one h hne
   rw [← Finset.add_sum_erase _ _ hw, Finset.sum_congr rfl hmid, hlen, Nat.add_sub_cancel_left,
-    Finset.sum_const] at hsum
+    Finset.sum_const, neg_one_sq, nsmul_eq_mul, mul_neg_one] at hsum
   rw [hset, Set.ncard_coe_finset]
-  simp at hsum
   omega
+
+/-- **A Bruhat interval of length two has no third middle element.** Suppose that
+`ℓ(w) = ℓ(u) + 2`, and that `a ≠ b` lie between `u` and `w` and have length `ℓ(u) + 1`. Then every
+`c` between `u` and `w` of length `ℓ(u) + 1` is equal to `a` or to `b`. -/
+theorem BruhatLE.eq_or_eq_of_length_eq_add_one {u w a b c : W} (hua : cs.BruhatLE u a)
+    (haw : cs.BruhatLE a w) (ha : cs.length a = cs.length u + 1) (hub : cs.BruhatLE u b)
+    (hbw : cs.BruhatLE b w) (hb : cs.length b = cs.length u + 1) (huc : cs.BruhatLE u c)
+    (hcw : cs.BruhatLE c w) (hc : cs.length c = cs.length u + 1)
+    (hw : cs.length w = cs.length u + 2) (hab : a ≠ b) : c = a ∨ c = b := by
+  have htwo := (hua.trans haw).ncard_middle_eq_two hw
+  by_contra! hcab
+  exact absurd htwo ((Set.two_lt_ncard_iff
+    (Set.finite_of_ncard_ne_zero (htwo.trans_ne two_ne_zero))).mpr ⟨a, b, c, ⟨hua, haw, ha⟩,
+      ⟨hub, hbw, hb⟩, ⟨huc, hcw, hc⟩, hab, hcab.1.symm, hcab.2.symm⟩).ne'
 
 variable [DecidableEq W] in
 /-- The Möbius function of Bruhat order with integer coefficients. -/

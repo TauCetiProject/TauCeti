@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 import TauCeti.GroupTheory.Coxeter.ChainProperty
 import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Inversion
 
@@ -136,25 +136,9 @@ private def IsOddAt (cs : CoxeterSystem M W) (σ : W → W → ℕ) (w : W) : Pr
     cs.MinimalCosetRepCovBy ∅ u v₂ → cs.MinimalCosetRepCovBy ∅ v₂ w → v₁ ≠ v₂ →
     (σ u v₁ + σ v₁ w + (σ u v₂ + σ v₂ w)) % 2 = 1
 
-/-- A Bruhat interval of length two has no third middle element. -/
-private theorem eq_or_eq_of_covBy {a b c : W} (ha : cs.MinimalCosetRepCovBy ∅ u a)
-    (ha' : cs.MinimalCosetRepCovBy ∅ a w) (hb : cs.MinimalCosetRepCovBy ∅ u b)
-    (hb' : cs.MinimalCosetRepCovBy ∅ b w) (hab : a ≠ b) (hc : cs.MinimalCosetRepCovBy ∅ u c)
-    (hc' : cs.MinimalCosetRepCovBy ∅ c w) : c = a ∨ c = b := by
-  simp only [minimalCosetRepCovBy_empty_iff] at ha ha' hb hb' hc hc'
-  have htwo := (ha.1.trans ha'.1).ncard_middle_eq_two (by omega)
-  by_contra! hcab
-  have hfin := Set.finite_of_ncard_ne_zero (htwo.trans_ne two_ne_zero)
-  exact absurd htwo ((Set.two_lt_ncard_iff hfin).mpr ⟨a, b, c, ⟨ha.1, ha'.1, ha.2.symm⟩,
-    ⟨hb.1, hb'.1, hb.2.symm⟩, ⟨hc.1, hc'.1, hc.2.symm⟩, hab, hcab.1.symm, hcab.2.symm⟩).ne'
-
 section Step
 
 variable {σ : W → W → ℕ} {i : B}
-
-private theorem covBy_of_isLeftDescent {x : W} (hx : cs.IsLeftDescent x i) :
-    cs.MinimalCosetRepCovBy ∅ (s i * x) x :=
-  minimalCosetRepCovBy_simple_mul_of_isLeftDescent (cs.isMinimalCosetRep_empty x) hx
 
 /-- The squares through the cover `s i * w < w`, given the squares with shorter tops. -/
 private theorem odd_of_simple_mul (hσ₀ : σ (s i * w) w = 0)
@@ -168,24 +152,24 @@ private theorem odd_of_simple_mul (hσ₀ : σ (s i * w) w = 0)
   have hlv := hvw.length_add_one_eq
   have hi : cs.IsLeftDescent w i := cs.isLeftDescent_iff.mpr (by omega)
   have hvi := hvw.isLeftDescent_of_ne hi hne
+  have hcov {x : W} (hx : cs.IsLeftDescent x i) : cs.MinimalCosetRepCovBy ∅ (s i * x) x :=
+    minimalCosetRepCovBy_empty_simple_mul_of_isLeftDescent hx
   rw [hσ₀, hσ]
   rcases eq_or_ne u (s i * v) with rfl | hu'
   · omega
   by_cases hui : cs.IsLeftDescent u i
   · -- the squares over `s i * u` with tops `v` and `s i * w` share the cover `s i * u < s i * v`
-    have hsu := covBy_of_isLeftDescent hui
+    have hsu := hcov hui
     have hsuv := huv.simple_mul_of_isLeftDescent hui hvi
-    have e₁ := IH v (by omega) hsu huv hsuv (covBy_of_isLeftDescent hvi) hu'
+    have e₁ := IH v (by omega) hsu huv hsuv (hcov hvi) hu'
     have e₂ := IH (s i * w) (by omega) hsu hu hsuv (hvw.simple_mul_of_isLeftDescent hvi hi) hu'
     omega
   · -- otherwise `s i * u` is a third element between `u` and `w`
     have huw := huv.bruhatLE.trans hvw.bruhatLE
     have hlsu := cs.not_isLeftDescent_iff.mp hui
-    have hsu : cs.MinimalCosetRepCovBy ∅ u (s i * u) := minimalCosetRepCovBy_empty_iff.mpr
-      ⟨(cs.bruhatStep_simple_mul i (by omega)).bruhatLE, hlsu.symm⟩
-    have hsw : cs.MinimalCosetRepCovBy ∅ (s i * u) w := minimalCosetRepCovBy_empty_iff.mpr
-      ⟨huw.simple_mul_of_isLeftDescent i hi, by omega⟩
-    rcases eq_or_eq_of_covBy hu (covBy_of_isLeftDescent hi) huv hvw hne.symm hsu hsw with h | h
+    rcases hu.bruhatLE.eq_or_eq_of_length_eq_add_one (hcov hi).bruhatLE hlsw.symm huv.bruhatLE
+      hvw.bruhatLE hlu.symm (cs.bruhatStep_simple_mul i (by omega)).bruhatLE
+      (huw.simple_mul_of_isLeftDescent i hi) hlsu (by omega) hne.symm with h | h
     · have := congrArg cs.length (mul_left_cancel h)
       omega
     · exact absurd (by rw [← h, cs.simple_mul_simple_cancel_left]) hu'
@@ -202,27 +186,29 @@ private theorem odd_of_ne (hi : cs.IsLeftDescent w i) {v₁ v₂ : W}
   have hv₂ := h₂'.isLeftDescent_of_ne hi hne₂
   have hlv₁ := h₁'.length_add_one_eq
   have hlv₂ := h₂'.length_add_one_eq
-  have hlw := (covBy_of_isLeftDescent hi).length_add_one_eq
+  have hcov {x : W} (hx : cs.IsLeftDescent x i) : cs.MinimalCosetRepCovBy ∅ (s i * x) x :=
+    minimalCosetRepCovBy_empty_simple_mul_of_isLeftDescent hx
+  have hlw := (hcov hi).length_add_one_eq
   rw [hσ₁, hσ₂]
   by_cases hui : cs.IsLeftDescent u i
   · -- the cube from `s i * u` to `w` has three faces avoiding `w`, with tops `v₁`, `v₂`, `s i * w`
     have hne_simple_mul {v : W} (hv : cs.IsLeftDescent v i) : u ≠ s i * v := by
       rintro rfl
       exact cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hv hui
-    have hsu := covBy_of_isLeftDescent hui
+    have hsu := hcov hui
     have hs₁ := h₁.simple_mul_of_isLeftDescent hui hv₁
     have hs₂ := h₂.simple_mul_of_isLeftDescent hui hv₂
-    have e₁ := IH v₁ (by omega) hsu h₁ hs₁ (covBy_of_isLeftDescent hv₁) (hne_simple_mul hv₁)
-    have e₂ := IH v₂ (by omega) hsu h₂ hs₂ (covBy_of_isLeftDescent hv₂) (hne_simple_mul hv₂)
+    have e₁ := IH v₁ (by omega) hsu h₁ hs₁ (hcov hv₁) (hne_simple_mul hv₁)
+    have e₂ := IH v₂ (by omega) hsu h₂ hs₂ (hcov hv₂) (hne_simple_mul hv₂)
     have e₃ := IH (s i * w) (by omega) hs₁ (h₁'.simple_mul_of_isLeftDescent hv₁ hi) hs₂
       (h₂'.simple_mul_of_isLeftDescent hv₂ hi) fun h ↦ hne (mul_left_cancel h)
     omega
   · -- otherwise `s i * w` is a third element between `u` and `w`
     have huw := h₁.bruhatLE.trans h₁'.bruhatLE
     have hlu := h₁.length_add_one_eq
-    have husw : cs.MinimalCosetRepCovBy ∅ u (s i * w) := minimalCosetRepCovBy_empty_iff.mpr
-      ⟨huw.bruhatLE_simple_mul hui, by omega⟩
-    rcases eq_or_eq_of_covBy h₁ h₁' h₂ h₂' hne husw (covBy_of_isLeftDescent hi) with h | h
+    rcases h₁.bruhatLE.eq_or_eq_of_length_eq_add_one h₁'.bruhatLE hlu.symm h₂.bruhatLE h₂'.bruhatLE
+      h₂.length_add_one_eq.symm (huw.bruhatLE_simple_mul hui) (hcov hi).bruhatLE (by omega)
+      (by omega) hne with h | h
     · exact absurd h.symm hne₁
     · exact absurd h.symm hne₂
 
