@@ -86,10 +86,8 @@ theorem lagrangianHalfDimensionLocus_ne_univ (hB : B.IsAlt) (hnd : B.Nondegenera
   have ht (i : Fin r) : T i = (B.baseChange K).orthogonal (T i) := by
     unfold T
     split_ifs <;> first | exact hL | exact hG _
-  have hq (i : Fin r) : finrank K ((K ⊗[k] V) ⧸ T i) = d := by
-    have := (LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq hn (ht i).le).mp (ht i)
-    have := (T i).finrank_quotient_add_finrank
-    omega
+  have hq (i : Fin r) : finrank K ((K ⊗[k] V) ⧸ T i) = d :=
+    (LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hn (ht i) hdim).2
   let P := fun i ↦ ofFinrankQuotient (T i) (hq i)
   have hT (i : Fin r) : (P i).toSubmodule = T i := toSubmodule_ofFinrankQuotient (T i) (hq i)
   have hP (i : Fin r) : (P i).toSubmodule ≤ (B.baseChange K).orthogonal (P i).toSubmodule := by
@@ -116,10 +114,8 @@ theorem lagrangianHalfDimensionLocus_eq_empty_iff (hB : B.IsAlt) (hnd : B.Nondeg
     have hn := hnd.baseChange K
     obtain ⟨_, _, L, _, hL, _, _⟩ := ha.exists_four_lagrangians hn
     have hdim := hd.trans (Module.finrank_baseChange (R := K)).symm
-    have hl := (LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq hn hL.le).mp hL
-    have hq : finrank K ((K ⊗[k] V) ⧸ L) = d := by
-      have := L.finrank_quotient_add_finrank
-      omega
+    obtain ⟨hl, hq⟩ :=
+      LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hn hL hdim
     let N := ofFinrankQuotient L hq
     have hN : N.toSubmodule = L := toSubmodule_ofFinrankQuotient L hq
     have hiso : N.toSubmodule ≤ (B.baseChange K).orthogonal N.toSubmodule := by

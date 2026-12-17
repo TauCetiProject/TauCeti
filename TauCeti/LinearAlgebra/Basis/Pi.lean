@@ -30,7 +30,7 @@ an algebra split by central idempotents, is shown to be free of a uniform rank.
 
 ## Main results
 
-* `Module.Basis.sumInlCoord` and `Module.Basis.sumInrCoord` embed the two coordinate
+* `Module.Basis.ofInlCoords` and `Module.Basis.ofInrCoords` embed the two coordinate
   blocks of a sum-indexed basis. Their images intersect only at zero.
 * `Module.Basis.piEquivFun`: the coordinates of `J`-indexed tuples in a finite basis.
 * `Module.Basis.piEquivFun_apply`: each coordinate of a tuple is a basis coordinate of an entry.
@@ -51,68 +51,58 @@ section Sum
 variable {κ : Type*} [Finite κ] (b : Basis (ι ⊕ κ) R M)
 
 /-- Insert a vector of coordinates into the left block of a sum-indexed basis. -/
-noncomputable def sumInlCoord : (ι → R) →ₗ[R] M :=
+noncomputable def ofInlCoords : (ι → R) →ₗ[R] M :=
   ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
     (LinearMap.inl R _ _)
 
 /-- Insert a vector of coordinates into the right block of a sum-indexed basis. -/
-noncomputable def sumInrCoord : (κ → R) →ₗ[R] M :=
+noncomputable def ofInrCoords : (κ → R) →ₗ[R] M :=
   ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
     (LinearMap.inr R _ _)
 
 /-- The left coordinates after insertion into the left block. -/
-@[simp] theorem repr_sumInlCoord_inl (x : ι → R) (i : ι) :
-    b.repr (b.sumInlCoord x) (.inl i) = x i := by
+@[simp] theorem repr_ofInlCoords_inl (x : ι → R) (i : ι) :
+    b.repr (b.ofInlCoords x) (.inl i) = x i := by
   rw [← Basis.equivFun_apply]
-  simp [sumInlCoord]
+  simp [ofInlCoords]
 
 /-- The right coordinates after insertion into the left block. -/
-@[simp] theorem repr_sumInlCoord_inr (x : ι → R) (i : κ) :
-    b.repr (b.sumInlCoord x) (.inr i) = 0 := by
+@[simp] theorem repr_ofInlCoords_inr (x : ι → R) (i : κ) :
+    b.repr (b.ofInlCoords x) (.inr i) = 0 := by
   rw [← Basis.equivFun_apply]
-  simp [sumInlCoord]
+  simp [ofInlCoords]
 
 /-- The left coordinates after insertion into the right block. -/
-@[simp] theorem repr_sumInrCoord_inl (x : κ → R) (i : ι) :
-    b.repr (b.sumInrCoord x) (.inl i) = 0 := by
+@[simp] theorem repr_ofInrCoords_inl (x : κ → R) (i : ι) :
+    b.repr (b.ofInrCoords x) (.inl i) = 0 := by
   rw [← Basis.equivFun_apply]
-  simp [sumInrCoord]
+  simp [ofInrCoords]
 
 /-- The right coordinates after insertion into the right block. -/
-@[simp] theorem repr_sumInrCoord_inr (x : κ → R) (i : κ) :
-    b.repr (b.sumInrCoord x) (.inr i) = x i := by
+@[simp] theorem repr_ofInrCoords_inr (x : κ → R) (i : κ) :
+    b.repr (b.ofInrCoords x) (.inr i) = x i := by
   rw [← Basis.equivFun_apply]
-  simp [sumInrCoord]
-
-/-- The left coordinate map sends a standard basis vector to its left block vector. -/
-theorem sumInlCoord_basisFun (i : ι) :
-    b.sumInlCoord (Pi.basisFun R ι i) = b (.inl i) := by
-  classical
-  apply b.repr.injective
-  ext j
-  cases j <;> simp [Pi.basisFun_apply, Pi.single_apply, Finsupp.single_apply, eq_comm]
-
-/-- The right coordinate map sends a standard basis vector to its right block vector. -/
-theorem sumInrCoord_basisFun (j : κ) :
-    b.sumInrCoord (Pi.basisFun R κ j) = b (.inr j) := by
-  classical
-  apply b.repr.injective
-  ext j
-  cases j <;> simp [Pi.basisFun_apply, Pi.single_apply, Finsupp.single_apply, eq_comm]
+  simp [ofInrCoords]
 
 /-- Inserting a single unit entry into the left block gives its basis vector. -/
-@[simp] theorem sumInlCoord_single_one [DecidableEq ι] (i : ι) :
-    b.sumInlCoord (Pi.single i 1) = b (.inl i) := by
-  simpa only [Pi.basisFun_apply] using b.sumInlCoord_basisFun i
+@[simp] theorem ofInlCoords_single_one [DecidableEq ι] (i : ι) :
+    b.ofInlCoords (Pi.single i 1) = b (.inl i) := by
+  classical
+  apply b.repr.injective
+  ext k
+  cases k <;> simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
 
 /-- Inserting a single unit entry into the right block gives its basis vector. -/
-@[simp] theorem sumInrCoord_single_one [DecidableEq κ] (j : κ) :
-    b.sumInrCoord (Pi.single j 1) = b (.inr j) := by
-  simpa only [Pi.basisFun_apply] using b.sumInrCoord_basisFun j
+@[simp] theorem ofInrCoords_single_one [DecidableEq κ] (j : κ) :
+    b.ofInrCoords (Pi.single j 1) = b (.inr j) := by
+  classical
+  apply b.repr.injective
+  ext k
+  cases k <;> simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
 
 /-- The two coordinate blocks have equal images only on the pair of zero vectors. -/
-@[simp] theorem sumInlCoord_eq_sumInrCoord_iff (x : ι → R) (y : κ → R) :
-    b.sumInlCoord x = b.sumInrCoord y ↔ x = 0 ∧ y = 0 := by
+@[simp] theorem ofInlCoords_eq_ofInrCoords_iff (x : ι → R) (y : κ → R) :
+    b.ofInlCoords x = b.ofInrCoords y ↔ x = 0 ∧ y = 0 := by
   constructor
   · intro h
     constructor

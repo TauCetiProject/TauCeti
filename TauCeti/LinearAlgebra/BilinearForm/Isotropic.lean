@@ -115,6 +115,14 @@ theorem eq_orthogonal_iff_two_mul_finrank_eq (hnd : B.Nondegenerate) {U : Submod
   rw [← h] at horth
   omega
 
+/-- A self-orthogonal subspace and its quotient both have half the ambient dimension. -/
+theorem finrank_and_finrank_quotient_of_eq_orthogonal (hnd : B.Nondegenerate)
+    {U : Submodule K V} (hU : U = B.orthogonal U) {d : ℕ} (hd : 2 * d = finrank K V) :
+    finrank K U = d ∧ finrank K (V ⧸ U) = d := by
+  have := (eq_orthogonal_iff_two_mul_finrank_eq hnd hU.le).mp hU
+  have := U.finrank_quotient_add_finrank
+  omega
+
 /-- An injective image of half the ambient dimension is self-orthogonal if the pairing
 vanishes on all pairs of images of basis vectors. -/
 theorem range_eq_orthogonal_of_basis {U ι : Type*} [AddCommGroup U] [Module K U]

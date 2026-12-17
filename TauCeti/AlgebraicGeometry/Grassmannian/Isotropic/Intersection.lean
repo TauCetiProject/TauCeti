@@ -96,7 +96,7 @@ theorem mem_isotropicIntersectionLocus_iff [IsAlgClosed K] :
   let I := schemeIsotropicIntersectionLocus p F hF ω k s
   let π := I.subschemeι ≫ pullback.snd (toSpec R M k) p
   have : IsProper π := by unfold π; infer_instance
-  change x (IsLocalRing.closedPoint K) ∈ Set.range π ↔ _
+  unfold isotropicIntersectionLocus
   rw [← π.exists_comp_eq_iff_mem_range]
   constructor
   · rintro ⟨q, hq⟩
