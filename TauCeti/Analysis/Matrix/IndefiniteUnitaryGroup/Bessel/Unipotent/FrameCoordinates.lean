@@ -37,7 +37,6 @@ private abbrev UpperPos (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
 private def frameIndex (ϱ : ℕ) (κ : Type*) :
     UpperPos (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ UpperPos ϱ ≃
       {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} where
-  -- In each triangular block, reduce the pair projections in the strict inequality.
   toFun
     | .inl ⟨(a, b), h⟩ => ⟨(⟨a, by change a < b at h; omega⟩, besselFrame b),
         by change a < b at h; simp; omega⟩
@@ -58,12 +57,8 @@ private def frameIndex (ϱ : ℕ) (κ : Type*) :
       generalize_proofs ha _ _ _ hp
       revert hp
       cases b using Fin.lastCases
-      · rw [besselFrame_last]
-        intro
-        rfl
-      · rw [besselFrame_castSucc]
-        intro
-        rfl
+      · rw [besselFrame_last]; exact fun _ ↦ rfl
+      · rw [besselFrame_castSucc]; exact fun _ ↦ rfl
     · rfl
     · rfl
   right_inv := by
