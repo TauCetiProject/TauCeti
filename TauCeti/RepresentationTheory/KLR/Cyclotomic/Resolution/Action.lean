@@ -78,10 +78,10 @@ theorem resolutionPolynomialScalar_C (z : QuiverHeckeAlgebra P n) :
 theorem resolutionPolynomialScalar_X : resolutionPolynomialScalar P Λ n X = X := by
   simp [resolutionPolynomialScalar]
 
-/-- Powers of the polynomial variable are preserved by coefficient transport. -/
+/-- Powers are preserved by coefficient transport. -/
 @[simp]
-theorem resolutionPolynomialScalar_X_pow (d : ℕ) :
-    resolutionPolynomialScalar P Λ n (X ^ d) = X ^ d := by
+theorem resolutionPolynomialScalar_pow (p : Polynomial (QuiverHeckeAlgebra P n)) (d : ℕ) :
+    resolutionPolynomialScalar P Λ n (p ^ d) = resolutionPolynomialScalar P Λ n p ^ d := by
   simp [resolutionPolynomialScalar, op_pow]
 
 /-- Products of resolution polynomials become products of scalars in reverse order. -/
@@ -122,12 +122,8 @@ theorem polynomialRightAction_resolutionPolynomialScalar
   | monomial d z =>
     rw [resolutionPolynomialScalar_monomial, polynomialRightAction_monomial,
       ← resolutionPolynomialRight_C, ← resolutionPolynomialRight_X]
-    have hpow : resolutionPolynomialRight P Λ n (X ^ d) =
-        resolutionPolynomialRight P Λ n X ^ d := by
-      induction d with
-      | zero => simp
-      | succ d ih => rw [pow_succ, resolutionPolynomialRight_mul, ih, pow_succ']
-    rw [← hpow, ← resolutionPolynomialRight_mul, X_pow_mul, C_mul_X_pow_eq_monomial]
+    rw [← resolutionPolynomialRight_pow, ← resolutionPolynomialRight_mul,
+      X_pow_mul, C_mul_X_pow_eq_monomial]
 
 /-- On the whole first-colour summand, the composite of the resolution maps is multiplication
 by its polynomial scalar in the opposite smaller cyclotomic algebra. -/
