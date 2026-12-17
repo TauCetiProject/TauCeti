@@ -76,7 +76,8 @@ homology is the tensor algebra on the reduced homology of `Sⁿ` (Bott–Samelso
   `TauCeti.zeroSphereReducedSuspensionHomeomorph_mk` and
   `TauCeti.zeroSphereReducedSuspensionHomeomorph_basepoint`.
 * `TauCeti.sphereReducedSuspensionHomeomorph`: the homeomorphism `ΣSⁿ ≃ₜ Sⁿ⁺¹` for every `n ≥ 0`,
-  with `TauCeti.sphereReducedSuspensionHomeomorph_mk` and
+  with `TauCeti.sphereReducedSuspensionHomeomorph_zero_mk` (`n = 0`),
+  `TauCeti.sphereReducedSuspensionHomeomorph_mk` (`n ≥ 1`) and
   `TauCeti.sphereReducedSuspensionHomeomorph_basepoint`.
 
 ## References
