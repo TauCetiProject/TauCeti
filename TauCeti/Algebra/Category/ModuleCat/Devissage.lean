@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
 import Mathlib.Algebra.Category.ModuleCat.Ulift
+import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 
 /-!
@@ -66,20 +67,13 @@ theorem mono_app_of_finite_of_mono_primeQuotient
     let S := ModuleCat.shortComplexOfCompEqZero f g hex.linearMap_comp_eq_zero
     have hS := ModuleCat.shortComplex_shortExact S hex hf hg
     have hF := hS.exact.map_of_mono_of_preservesKernel F hS.mono_f inferInstance
-    -- G need not preserve zero morphisms. Subtracting G(0) makes the bottom row
-    -- a complex, without affecting its composite with the middle component of η.
-    let T := ShortComplex.mk (G.map S.f) (G.map S.g - G.map 0) (by
-      simp only [Preadditive.comp_sub, ← G.map_comp, S.zero, comp_zero, sub_self])
-    let φ : S.map F ⟶ T := ShortComplex.Hom.mk (η.app S.X₁) (η.app S.X₂) (η.app S.X₃)
-      (η.naturality S.f).symm (by
-        dsimp only [T, ShortComplex.mk, ShortComplex.map_g]
-        simp only [Preadditive.comp_sub, ← η.naturality, F.map_zero, zero_comp, sub_zero])
+    -- G need not preserve zero morphisms, so its row need only be composable.
+    let φ : (S.map F).toComposableArrows ⟶ ComposableArrows.mk₂ (G.map S.f) (G.map S.g) :=
+      ComposableArrows.homMk₂ (η.app S.X₁) (η.app S.X₂) (η.app S.X₃)
+        (η.naturality S.f) (η.naturality S.g)
     have : Mono S.f := hS.mono_f
-    have : Mono (S.map F).f := F.map_mono S.f
-    have : Mono T.f := G.map_mono S.f
-    have : Mono φ.τ₁ := h₁
-    have : Mono φ.τ₃ := h₃
-    exact ShortComplex.mono_τ₂_of_exact_of_mono φ hF
+    exact Abelian.mono_of_mono_of_mono_of_mono φ hF.exact_toComposableArrows
+      (G.map_mono S.f) h₁ h₃
 
 variable [MorphismProperty.IsStableUnderFilteredColimits.{max u v, max u v}
     (MorphismProperty.monomorphisms C)]
