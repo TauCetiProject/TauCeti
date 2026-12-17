@@ -49,16 +49,11 @@ namespace M24
 
 /-- The image of `i` under the permutation of `Fin 24` whose table of images is encoded by `N`,
 five bits per point: the image of `i` is the field `Nat.readField 5 N i` of `N`, reduced modulo
-`24`. It is written with `Nat.readField` and `Nat.mod`, which the kernel evaluates on literals
-directly. -/
+`24`. A table of images `l` is encoded as `Nat.ofDigits 32 l`, so that its `k`-th entry occupies
+bits `5 k` to `5 k + 4`. It is written with `Nat.readField` and `Nat.mod`, which the kernel
+evaluates on literals directly. -/
 @[expose] def codeApply (N : ℕ) (i : Fin 24) : Fin 24 :=
   ⟨Nat.mod (Nat.readField 5 N i.val) 24, Nat.mod_lt _ (by decide)⟩
-
-/-- The encoding read by `codeApply` of a table of images: the `k`-th entry of the list occupies
-field `k` of width `5`, bits `5 k` to `5 k + 4`. -/
-@[expose] def tableCode : List ℕ → ℕ
-  | [] => 0
-  | x :: l => x + 32 * tableCode l
 
 /-- The permutation of `Fin 24` with tables of images and inverse images encoded by `N` and `M`
 (see `codeApply`), or `1` if these tables are not inverse to each other. -/
@@ -74,126 +69,126 @@ field `k` of width `5`, bits `5 k` to `5 k + 4`. -/
 element of the list of generators that `TauCeti.Sporadic.card_M24` sifts. -/
 @[expose] def aTable : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [3, 6, 16, 0, 12, 8, 1, 14, 5, 18, 17, 20,
+    (Nat.ofDigits 32 [3, 6, 16, 0, 12, 8, 1, 14, 5, 18, 17, 20,
       4, 15, 7, 13, 2, 10, 9, 23, 11, 22, 21, 19])
-    (tableCode [3, 6, 16, 0, 12, 8, 1, 14, 5, 18, 17, 20,
+    (Nat.ofDigits 32 [3, 6, 16, 0, 12, 8, 1, 14, 5, 18, 17, 20,
       4, 15, 7, 13, 2, 10, 9, 23, 11, 22, 21, 19])
 
 /-- The generator `M24.b`, given by its tables of images and inverse images. It is the second
 element of the list of generators that `TauCeti.Sporadic.card_M24` sifts. -/
 @[expose] def bTable : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [3, 20, 8, 5, 17, 0, 6, 7, 14, 4, 10, 11,
+    (Nat.ofDigits 32 [3, 20, 8, 5, 17, 0, 6, 7, 14, 4, 10, 11,
       16, 1, 2, 12, 15, 9, 23, 19, 13, 21, 18, 22])
-    (tableCode [5, 13, 14, 0, 9, 3, 6, 7, 2, 17, 10, 11,
+    (Nat.ofDigits 32 [5, 13, 14, 0, 9, 3, 6, 7, 2, 17, 10, 11,
       15, 20, 8, 16, 12, 4, 22, 19, 1, 21, 23, 18])
 
 /-- A permutation of `M24` fixing `0`, given by its tables of images and inverse images;
 by `g1_eq` it is a word in the ATLAS generators. -/
 private def g1 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 6, 12, 5, 15, 2, 13, 8, 3, 22, 4, 1,
+    (Nat.ofDigits 32 [0, 6, 12, 5, 15, 2, 13, 8, 3, 22, 4, 1,
       9, 16, 7, 20, 14, 10, 17, 18, 11, 23, 21, 19])
-    (tableCode [0, 11, 5, 8, 10, 3, 1, 14, 7, 12, 17, 20,
+    (Nat.ofDigits 32 [0, 11, 5, 8, 10, 3, 1, 14, 7, 12, 17, 20,
       2, 6, 16, 4, 13, 18, 19, 23, 15, 22, 9, 21])
 
 /-- A permutation of `M24` fixing `0`, given by its tables of images and inverse images;
 by `h1_eq` it is a word in the ATLAS generators. -/
 private def h1 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 3, 11, 15, 5, 8, 2, 19, 4, 9, 12, 6,
+    (Nat.ofDigits 32 [0, 3, 11, 15, 5, 8, 2, 19, 4, 9, 12, 6,
       23, 7, 18, 1, 16, 17, 22, 13, 20, 21, 14, 10])
-    (tableCode [0, 15, 6, 1, 8, 4, 11, 13, 5, 9, 23, 2,
+    (Nat.ofDigits 32 [0, 15, 6, 1, 8, 4, 11, 13, 5, 9, 23, 2,
       10, 19, 22, 3, 16, 17, 14, 7, 20, 21, 18, 12])
 
 /-- A permutation of `M24` fixing `0, 1`, given by its tables of images and inverse images;
 by `g2_eq` it is a word in the tables of the previous level. -/
 private def g2 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 6, 11, 20, 22, 15, 5, 9, 13, 3, 8,
+    (Nat.ofDigits 32 [0, 1, 6, 11, 20, 22, 15, 5, 9, 13, 3, 8,
       10, 17, 16, 7, 4, 21, 14, 23, 2, 19, 18, 12])
-    (tableCode [0, 1, 20, 10, 16, 7, 2, 15, 11, 8, 12, 3,
+    (Nat.ofDigits 32 [0, 1, 20, 10, 16, 7, 2, 15, 11, 8, 12, 3,
       23, 9, 18, 6, 14, 13, 22, 21, 4, 17, 5, 19])
 
 /-- A permutation of `M24` fixing `0, 1`, given by its tables of images and inverse images;
 by `h2_eq` it is a word in the tables of the previous level. -/
 private def h2 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 13, 22, 17, 6, 18, 4, 9, 3, 7, 16,
+    (Nat.ofDigits 32 [0, 1, 13, 22, 17, 6, 18, 4, 9, 3, 7, 16,
       19, 5, 21, 14, 8, 20, 11, 10, 23, 12, 2, 15])
-    (tableCode [0, 1, 22, 9, 7, 13, 5, 10, 16, 8, 19, 18,
+    (Nat.ofDigits 32 [0, 1, 22, 9, 7, 13, 5, 10, 16, 8, 19, 18,
       21, 2, 15, 23, 11, 4, 6, 12, 17, 14, 3, 20])
 
 /-- A permutation of `M24` fixing `0, 1, 2`, given by its tables of images and inverse images;
 by `g3_eq` it is a word in the tables of the previous level. -/
 private def g3 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 5, 20, 19, 22, 11, 17, 3, 4, 15,
+    (Nat.ofDigits 32 [0, 1, 2, 5, 20, 19, 22, 11, 17, 3, 4, 15,
       12, 10, 21, 6, 14, 16, 13, 23, 18, 8, 7, 9])
-    (tableCode [0, 1, 2, 9, 10, 3, 15, 22, 21, 23, 13, 7,
+    (Nat.ofDigits 32 [0, 1, 2, 9, 10, 3, 15, 22, 21, 23, 13, 7,
       12, 18, 16, 11, 17, 8, 20, 5, 4, 14, 6, 19])
 
 /-- A permutation of `M24` fixing `0, 1, 2`, given by its tables of images and inverse images;
 by `h3_eq` it is a word in the tables of the previous level. -/
 private def h3 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 21, 20, 14, 11, 13, 7, 4, 19, 16,
+    (Nat.ofDigits 32 [0, 1, 2, 21, 20, 14, 11, 13, 7, 4, 19, 16,
       23, 22, 9, 15, 3, 8, 10, 12, 5, 6, 17, 18])
-    (tableCode [0, 1, 2, 16, 9, 20, 21, 8, 17, 14, 18, 6,
+    (Nat.ofDigits 32 [0, 1, 2, 16, 9, 20, 21, 8, 17, 14, 18, 6,
       19, 7, 5, 15, 11, 22, 23, 10, 4, 3, 13, 12])
 
 /-- A permutation of `M24` fixing `0, 1, 2, 3`, given by its tables of images and inverse images;
 by `g4_eq` it is a word in the tables of the previous level. -/
 private def g4 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 3, 12, 21, 17, 11, 22, 5, 14, 18,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 12, 21, 17, 11, 22, 5, 14, 18,
       8, 9, 6, 7, 13, 20, 23, 4, 10, 16, 19, 15])
-    (tableCode [0, 1, 2, 3, 19, 9, 14, 15, 12, 13, 20, 7,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 19, 9, 14, 15, 12, 13, 20, 7,
       4, 16, 10, 23, 21, 6, 11, 22, 17, 5, 8, 18])
 
 /-- A permutation of `M24` fixing `0, 1, 2, 3`, given by its tables of images and inverse images;
 by `h4_eq` it is a word in the tables of the previous level. -/
 private def h4 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 3, 20, 23, 13, 15, 14, 12, 18, 10,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 20, 23, 13, 15, 14, 12, 18, 10,
       5, 11, 17, 22, 21, 16, 6, 9, 7, 8, 4, 19])
-    (tableCode [0, 1, 2, 3, 22, 12, 18, 20, 21, 19, 11, 13,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 22, 12, 18, 20, 21, 19, 11, 13,
       9, 6, 8, 7, 17, 14, 10, 23, 4, 16, 15, 5])
 
 /-- A permutation of `M24` fixing `0, 1, 2, 3, 4`, given by its tables of images and inverse images;
 by `g5_eq` it is a word in the tables of the previous level. -/
 private def g5 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 3, 4, 9, 21, 19, 18, 20, 23, 8,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 9, 21, 19, 18, 20, 23, 8,
       15, 12, 14, 13, 10, 7, 11, 17, 5, 22, 6, 16])
-    (tableCode [0, 1, 2, 3, 4, 20, 22, 17, 11, 5, 16, 18,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 20, 22, 17, 11, 5, 16, 18,
       13, 15, 14, 12, 23, 19, 8, 7, 9, 6, 21, 10])
 
 /-- A permutation of `M24` fixing `0, 1, 2, 3, 4`, given by its tables of images and inverse images;
 by `h5_eq` it is a word in the tables of the previous level. -/
 private def h5 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 3, 4, 6, 19, 21, 20, 18, 23, 7,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 6, 19, 21, 20, 18, 23, 7,
       14, 13, 15, 12, 10, 8, 22, 5, 17, 11, 9, 16])
-    (tableCode [0, 1, 2, 3, 4, 19, 5, 11, 17, 22, 16, 21,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 19, 5, 11, 17, 22, 16, 21,
       15, 13, 12, 14, 23, 20, 9, 6, 8, 7, 18, 10])
 
 /-- A permutation of `M24` fixing `0, 1, 2, 3, 4`, given by its tables of images and inverse images;
 by `k5_eq` it is a word in the tables of the previous level. -/
 private def k5 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 3, 4, 11, 14, 15, 12, 13, 23, 17,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 11, 14, 15, 12, 13, 23, 17,
       19, 18, 21, 20, 10, 5, 9, 8, 7, 6, 22, 16])
-    (tableCode [0, 1, 2, 3, 4, 17, 21, 20, 19, 18, 16, 5,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 17, 21, 20, 19, 18, 16, 5,
       8, 9, 6, 7, 23, 11, 13, 12, 15, 14, 22, 10])
 
 /-- A permutation of `M24` fixing `0, 1, 2, 3, 4, 5`, given by its tables of images and inverse
 images; by `g6_eq` it is a word in the tables of the previous level. -/
 private def g6 : Equiv.Perm (Fin 24) :=
   ofCode
-    (tableCode [0, 1, 2, 3, 4, 5, 19, 18, 21, 20, 16, 17,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 5, 19, 18, 21, 20, 16, 17,
       7, 6, 9, 8, 23, 22, 12, 13, 14, 15, 11, 10])
-    (tableCode [0, 1, 2, 3, 4, 5, 13, 12, 15, 14, 23, 22,
+    (Nat.ofDigits 32 [0, 1, 2, 3, 4, 5, 13, 12, 15, 14, 23, 22,
       18, 19, 20, 21, 10, 11, 7, 6, 9, 8, 17, 16])
 
 private theorem g1_eq : g1 = bTable⁻¹ * aTable := by
