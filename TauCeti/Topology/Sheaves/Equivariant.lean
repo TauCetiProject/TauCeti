@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Direct images of equivariant presheaves
@@ -70,9 +71,7 @@ def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
     rw [pushforward_map_comp_pushforwardEq_hom_app, IsIso.inv_id,
       PresheafedSpace.congr_app (E.map_id _), PresheafedSpace.id_c_app, NatTrans.id_app]
     -- morphisms of opens are unique, so the three restrictions compose to the identity
-    exact ((CategoryTheory.Functor.map_comp _ _ _).symm =≫ _).trans <|
-      (CategoryTheory.Functor.map_comp _ _ _).symm.trans <|
-        (congrArg _ (Subsingleton.elim _ _)).trans (CategoryTheory.Functor.map_id _ _)
+    exact (Functor.comp_map_comp_map_eq_self _ _ _).trans (Functor.map_eq_id _ _)
   map_comp {X Y Z} f g := by
     obtain rfl : X = SingleObj.star Γ := rfl
     obtain rfl : Y = SingleObj.star Γ := rfl
@@ -88,8 +87,7 @@ def pushforwardAction : SingleObj Γ ⥤ Y.Presheaf A where
       Opens.map_comp_obj, Category.assoc, NatTrans.naturality_assoc,
       TopCat.Presheaf.pushforward_obj_map]
     -- morphisms of opens are unique, so the remaining restrictions agree
-    exact congrArg (_ ≫ _ ≫ ·) (((CategoryTheory.Functor.map_comp _ _ _).symm.trans
-      (congrArg _ (Subsingleton.elim _ _))).trans (CategoryTheory.Functor.map_comp _ _ _))
+    exact congrArg (_ ≫ _ ≫ ·) (Functor.map_comp_map_eq_map_comp_map _ _ _ _ _)
 
 /-- The action on the direct image on sections: `g` acts on `Q(π⁻¹ V)` by the coefficient
 morphism of `g⁻¹`, followed by the restriction along `π⁻¹ V = g ⁻¹' (π⁻¹ V)`. -/

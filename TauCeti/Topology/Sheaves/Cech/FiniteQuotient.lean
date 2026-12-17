@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Sheaves.Cech.FiniteFibers
 public import TauCeti.Topology.Sheaves.Cech.Invariants
 public import TauCeti.Topology.Sheaves.Equivariant
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Čech cohomology of a quotient by a finite group
@@ -95,8 +96,7 @@ def cechCohomologyAction : SingleObj Γ ⥤ A where
       rw [NatTrans.comp_app, PresheafedSpace.id_c_app, TopCat.Presheaf.pushforwardEq_hom_app,
         TopCat.Presheaf.Pushforward.id_inv_app]
       -- morphisms of opens are unique, so the two restrictions compose to the identity
-      exact (CategoryTheory.Functor.map_comp _ _ _).symm.trans <|
-        (congrArg _ (Subsingleton.elim _ _)).trans (CategoryTheory.Functor.map_id _ _)
+      exact (Functor.map_comp_map_eq _ _ _ (𝟙 U)).trans (CategoryTheory.Functor.map_id _ _)
     rw [TopCat.Hom.cechCohomologyPullback_congr _ n _ (PresheafedSpace.id_base _), hc,
       TopCat.Hom.cechCohomologyPullback_id]
   map_comp {X Y Z} f g := by
