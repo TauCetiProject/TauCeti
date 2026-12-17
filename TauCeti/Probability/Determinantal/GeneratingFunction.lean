@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Determinantal.ExponentialMoment
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.ENat.BigOperators
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Matrix.MeasurableSpace
@@ -22,14 +21,22 @@ Let `N` be a determinantal point process with an almost everywhere positive semi
 the diagonal of `K` has finite integral. The joint probability generating function of the counts
 `N(B j)` is a Fredholm determinant: for every `z`,
 
-`𝔼 ∏ⱼ z j ^ N(B j) = det(I + K M_g)` on `L²(W)`,
+`𝔼 ∏ⱼ z j ^ N(B j) = det(I + K M_g)`,
 
-where `W = ⋃ⱼ B j`, `M_g` multiplies by `g = ∑ⱼ (z j - 1) 1_{B j}`, and the determinant keeps the
-blocks of `K` between different windows (`TauCeti.fredholmDet` of the kernel `-K(x, y) g(y)` with
-respect to `μ` restricted to `W`). With one window this is `𝔼 z ^ N(W) = det(I - (1 - z) K)` on
-`L²(W)`, and at `z = 0` the void probability: the probability that `W` holds no point is
-`det(I - K)` on `L²(W)`. Since a law on `ℕᵐ` is determined by its generating function, the kernel
-determines the joint law of the counts.
+where `W = ⋃ⱼ B j`, `g = ∑ⱼ (z j - 1) 1_{B j}`, and `det(I + K M_g)` is Fredholm's series
+(`TauCeti.fredholmDet`) of the kernel `-K(x, y) g(y)` with respect to `μ` restricted to `W`; it
+keeps the blocks of `K` between different windows. With one window this is
+`𝔼 z ^ N(W) = det(I - (1 - z) K)`, and at `z = 0` the void probability: the probability that `W`
+holds no point is Fredholm's series `det(I - K)` of `K` with respect to `μ` restricted to `W`.
+Since a law on `ℕᵐ` is determined by its generating function, the kernel determines the joint law
+of the counts.
+
+Fredholm's series is computed from the values of the kernel on the diagonals, which may be null
+sets, so these identities concern the kernel and not only its integral operator on `L²(W)`. For
+instance, the Poisson process of a nonatomic intensity `μ` has the kernel `1_{x = y}`, whose
+integral operator is zero, while its void probability `e^{-μ(W)}` is Fredholm's series of
+`1_{x = y}`. For suitable kernels, such as continuous positive semidefinite ones, the series is
+the determinant of the integral operator on `L²(W)`.
 
 The proof expands `∏ⱼ (1 + w j) ^ a j`, with `w j = z j - 1` and counts `a j`, in the factorial
 count moments `∏ⱼ (a j)^{(nⱼ)}` of the assignments `c` of `k` indices to the windows, `nⱼ` being
@@ -40,21 +47,20 @@ assignments is a sum over injective tuples of labels, and these group into `k!` 
 `(1 + M) ^ N(W)` with `M = ∑ⱼ ‖w j‖`, by Vandermonde's identity for falling factorials, which has
 finite expectation by the exponential moment bound; so the expansion may be integrated term by
 term, and the factorial count moments integrate to the integrals of the kernel determinants over
-the products of the windows. Expanding `∏ₚ g (x p)` over the assignments turns the resulting series
+the products of the windows (`TauCeti.IsDeterminantal.integral_prod_descFactorial_count`).
+Expanding `∏ₚ g (x p)` over the assignments turns the resulting series
 into the Fredholm series of `-K(x, y) g(y)`.
 
 ## Main results
 
-* `TauCeti.IsDeterminantal.integral_prod_descFactorial_count`: the factorial count moments of
-  disjoint windows, in real form.
 * `TauCeti.IsDeterminantal.integral_prod_pow_count_eq_tsum`: the joint generating function as a
   series of factorial count moments.
 * `TauCeti.IsDeterminantal.integral_prod_pow_count_eq_fredholmDet`: the joint generating function
-  is the Fredholm determinant `det(I + K M_g)` on `L²(W)`.
-* `TauCeti.IsDeterminantal.integral_pow_count_eq_fredholmDet`: `𝔼 z ^ N(W) = det(I - (1 - z) K)`
-  on `L²(W)`.
+  is Fredholm's series `det(I + K M_g)` with respect to `μ` restricted to `W`.
+* `TauCeti.IsDeterminantal.integral_pow_count_eq_fredholmDet`: `𝔼 z ^ N(W) = det(I - (1 - z) K)`,
+  as Fredholm's series with respect to `μ` restricted to `W`.
 * `TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_fredholmDet`:
-  `P(N(W) = 0) = det(I - K)` on `L²(W)`.
+  `P(N(W) = 0) = det(I - K)`, as Fredholm's series with respect to `μ` restricted to `W`.
 
 ## References
 
@@ -75,33 +81,6 @@ namespace TauCeti
 
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S} {W : Set S}
-
-/-- The exponential generating function of the sums of products over injective tuples:
-`∑ₖ (1 / k!) ∑_{e : Fin k ↪ ι} ∏ₚ h (e p) = ∏ᵢ (1 + h i)`. -/
-private theorem tsum_inv_factorial_mul_sum_embedding_prod {ι : Type*} [Fintype ι]
-    (h : ι → 𝕜) :
-    ∑' k, (k.factorial : 𝕜)⁻¹ * ∑ e : Fin k ↪ ι, ∏ p, h (e p) = ∏ i, (1 + h i) := by
-  classical
-  rw [tsum_eq_sum (s := Finset.range (Fintype.card ι + 1)) fun k hk ↦ ?_,
-    Finset.prod_one_add, Finset.sum_powerset, Finset.card_univ]
-  · refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [sum_embedding_prod_eq_factorial_mul_sum_powersetCard, ← mul_assoc,
-      inv_mul_cancel₀ (Nat.cast_ne_zero.2 k.factorial_ne_zero), one_mul]
-  · have : IsEmpty (Fin k ↪ ι) :=
-      Function.Embedding.isEmpty_of_card_lt (by simpa [Nat.lt_succ_iff] using hk)
-    simp
-
-/-- **Expansion of a product of powers in factorial count moments.** For counts `a j` and weights
-`w j`, `∏ⱼ (1 + w j) ^ a j = ∑ₖ (1 / k!) ∑_{c : Fin k → Fin m} (∏ₚ w (c p)) ∏ⱼ (a j)^{(nⱼ)}`,
-where `nⱼ` is the number of indices `p` with `c p = j`. -/
-private theorem tsum_inv_factorial_mul_sum_prod_mul_prod_descFactorial {m : ℕ} (a : Fin m → ℕ)
-    (w : Fin m → 𝕜) :
-    ∑' k, (k.factorial : 𝕜)⁻¹ * ∑ c : Fin k → Fin m,
-      (∏ p, w (c p)) * ∏ j, ((a j).descFactorial #{p | c p = j} : 𝕜) = ∏ j, (1 + w j) ^ a j := by
-  simp_rw [sum_prod_mul_prod_descFactorial_eq_sum_embedding]
-  rw [tsum_inv_factorial_mul_sum_embedding_prod (fun t : (Σ j, Fin (a j)) ↦ w t.1),
-    Fintype.prod_sigma]
-  simp
 
 namespace IsDeterminantal
 
@@ -135,14 +114,11 @@ private theorem integrableOn_det [SigmaFinite μ] (h : IsDeterminantal P N K μ)
   calc ∫⁻ x in univ.pi s, ‖((Matrix.of K).submatrix x x).det‖ₑ ∂(Measure.pi fun _ ↦ μ)
       = ∫⁻ x in univ.pi s, ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)
           ∂(Measure.pi fun _ ↦ μ) := by
-        refine lintegral_congr_ae (ae_restrict_of_ae ((h.ae_det_nonneg k).mono
-          fun x hx ↦ ?_))
-        obtain ⟨hre, him⟩ := RCLike.nonneg_iff.1 hx
-        have hD : ((Matrix.of K).submatrix x x).det =
-            ((RCLike.re ((Matrix.of K).submatrix x x).det : ℝ) : 𝕜) :=
-          RCLike.ext (by simp) (by simp [him])
-        dsimp only
-        conv_lhs => rw [hD, ← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg hre]
+        refine lintegral_congr_ae ?_
+        filter_upwards [ae_restrict_of_ae (h.ae_det_nonneg k),
+          ae_restrict_of_ae (h.ae_ofReal_re_det_eq k)] with x hx hD
+        conv_lhs => rw [← hD, ← ofReal_norm, RCLike.norm_ofReal,
+          abs_of_nonneg (RCLike.nonneg_iff.1 hx).1]
     _ ≤ ∏ i, ∫⁻ x in s i, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
         hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel s
     _ < ⊤ := ENNReal.prod_lt_top fun i _ ↦ (hfin i).lt_top
@@ -152,29 +128,6 @@ private theorem measurable_prod_descFactorial_count (h : IsDeterminantal P N K �
     Measurable fun ω ↦ ∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} :=
   Finset.measurable_prod _ fun j _ ↦ (PointMeasure.measurable_comp_toNat_count (hB j)
     fun a ↦ a.descFactorial #{p | c p = j}).comp h.measurable
-
-/-- **The factorial count moments of disjoint windows**, in real form:
-`𝔼 ∏ⱼ N(B j)^{(nⱼ)} = ∫ det [K (xᵢ, xⱼ)] dμᵏ` over `B (c 0) × ⋯ × B (c (k - 1))`, where `nⱼ` is
-the number of indices `p` with `c p = j`. No integrability is assumed: when the factorial moment
-is infinite, both sides are `0`. -/
-theorem integral_prod_descFactorial_count (h : IsDeterminantal P N K μ) {m k : ℕ}
-    {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j)) (hBc : ∀ j, IsCompact (closure (B j)))
-    (hd : Pairwise (Disjoint on B)) (c : Fin k → Fin m) :
-    ∫ ω, ((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : ℝ) ∂P =
-      ∫ x in univ.pi fun p ↦ B (c p), RCLike.re ((Matrix.of K).submatrix x x).det
-        ∂(Measure.pi fun _ ↦ μ) := by
-  have hnonneg : 0 ≤ᵐ[(Measure.pi fun _ ↦ μ).restrict (univ.pi fun p ↦ B (c p))]
-      fun x ↦ RCLike.re ((Matrix.of K).submatrix x x).det :=
-    ae_restrict_of_ae ((h.ae_det_nonneg k).mono fun x hx ↦ (RCLike.nonneg_iff.1 hx).1)
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
-      ((Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).comp
-        (h.measurable_prod_descFactorial_count hB c)).aestronglyMeasurable,
-    integral_eq_lintegral_of_nonneg_ae hnonneg (RCLike.continuous_re.measurable.comp
-      (measurable_det_submatrix h.measurable_kernel)).aestronglyMeasurable,
-    ← h.lintegral_factorialCountMoment B c hB hBc hd]
-  congr 1
-  refine lintegral_congr fun ω ↦ ?_
-  rw [ENNReal.ofReal_natCast, PointMeasure.factorialCountMoment_def, Nat.cast_prod]
 
 /-- For an almost everywhere positive semidefinite kernel, the factorial count moments of
 disjoint windows on which the diagonal has finite integral are finite. -/
@@ -222,10 +175,8 @@ private theorem enorm_inv_factorial_mul_sum_le {m : ℕ} (a : Fin m → ℕ) (w 
       _ = M ^ k := by simp
   rw [← ofReal_norm]
   refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_pow (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_natCast,
-    div_eq_mul_inv]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_inv_of_pos,
+    ENNReal.ofReal_pow, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal, div_eq_mul_inv]
   ring
 
 omit [TopologicalSpace S] [MeasurableSpace S] in
@@ -314,11 +265,19 @@ theorem integral_prod_pow_count_eq_tsum [SigmaFinite μ] (h : IsDeterminantal P 
     (Finset.measurable_sum _ fun c _ ↦ (((Measurable.of_discrete (f := (Nat.cast : ℕ → 𝕜))).comp
       (h.measurable_prod_descFactorial_count hB c)).const_mul _)).const_mul _
   have hpt (ω : Ω) : ∏ j, z j ^ ((N ω).count (B j)).toNat = ∑' k, f k ω := by
-    have := tsum_inv_factorial_mul_sum_prod_mul_prod_descFactorial
-      (fun j ↦ ((N ω).count (B j)).toNat) fun j ↦ z j - 1
-    simp only [add_sub_cancel] at this
-    rw [← this]
-    simp [hf, Nat.cast_prod]
+    rw [tsum_eq_sum (s := Finset.range (∑ j, ((N ω).count (B j)).toNat + 1)) fun k hk ↦ ?_]
+    · have := sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial
+        (fun j ↦ ((N ω).count (B j)).toNat) fun j ↦ z j - 1
+      simp only [add_sub_cancel] at this
+      rw [← this]
+      simp [hf, Nat.cast_prod]
+    · -- Beyond `∑ⱼ N(B j)`, every product of falling factorials vanishes, by Vandermonde.
+      have h0 (c : Fin k → Fin m) :
+          ∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} = 0 :=
+        Finset.sum_eq_zero_iff.1 ((sum_prod_descFactorial_eq_descFactorial_sum _ k).trans
+          (Nat.descFactorial_eq_zero_iff_lt.2 (by simpa [Nat.lt_succ_iff] using hk))) c
+          (Finset.mem_univ _)
+      simp only [hf, h0, Nat.cast_zero, mul_zero, Finset.sum_const_zero]
   have hterm (k : ℕ) : ∫ ω, f k ω ∂P = (k.factorial : 𝕜)⁻¹ * ∑ c : Fin k → Fin m,
       (∏ p, (z (c p) - 1)) * ((∫ x in univ.pi fun p ↦ B (c p),
         RCLike.re ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) : ℝ) : 𝕜) := by
@@ -339,8 +298,9 @@ theorem integral_prod_pow_count_eq_tsum [SigmaFinite μ] (h : IsDeterminantal P 
 /-- **The joint generating function of the counts of disjoint windows is a Fredholm
 determinant.** For an almost everywhere positive semidefinite kernel, pairwise disjoint bounded
 windows `B j` on which the diagonal of `K` has finite integral, and every `z : Fin m → 𝕜`,
-`𝔼 ∏ⱼ z j ^ N(B j) = det(I + K M_g)` on `L²(W)`, where `W = ⋃ⱼ B j` and `M_g` multiplies by
-`g = ∑ⱼ (z j - 1) 1_{B j}`; the determinant keeps the blocks of `K` between different windows. -/
+`𝔼 ∏ⱼ z j ^ N(B j) = det(I + K M_g)`: Fredholm's series of the kernel `-K(x, y) g(y)` with
+respect to `μ` restricted to `W = ⋃ⱼ B j`, where `g = ∑ⱼ (z j - 1) 1_{B j}`. The series keeps the
+blocks of `K` between different windows. -/
 theorem integral_prod_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDeterminantal P N K μ)
     (hK : IsAEPSDKernel K μ) {m : ℕ} {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j))
     (hBc : ∀ j, IsCompact (closure (B j))) (hd : Pairwise (Disjoint on B))
@@ -374,7 +334,8 @@ theorem integral_prod_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDetermina
 
 /-- **The generating function of a count is a Fredholm determinant.** For an almost everywhere
 positive semidefinite kernel whose diagonal has finite integral over a bounded window `W`, and
-every `z`, `𝔼 z ^ N(W) = det(I - (1 - z) K)` on `L²(W)`. -/
+every `z`, `𝔼 z ^ N(W) = det(I - (1 - z) K)`: Fredholm's series of the kernel `(1 - z) K` with
+respect to `μ` restricted to `W`. -/
 theorem integral_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDeterminantal P N K μ)
     (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W))
     (hfin : ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) (z : 𝕜) :
@@ -390,7 +351,8 @@ theorem integral_pow_count_eq_fredholmDet [SigmaFinite μ] (h : IsDeterminantal 
 
 /-- **The void probability is a Fredholm determinant.** For an almost everywhere positive
 semidefinite kernel whose diagonal has finite integral over a bounded window `W`, the probability
-that `W` holds no point is `det(I - K)` on `L²(W)`. -/
+that `W` holds no point is `det(I - K)`: Fredholm's series of `K` with respect to `μ` restricted
+to `W`. -/
 theorem measureReal_count_eq_zero_eq_fredholmDet [SigmaFinite μ] (h : IsDeterminantal P N K μ)
     (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W))
     (hfin : ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) :
@@ -399,14 +361,7 @@ theorem measureReal_count_eq_zero_eq_fredholmDet [SigmaFinite μ] (h : IsDetermi
     measurableSet_eq_fun ((PointMeasure.measurable_count hW).comp h.measurable) measurable_const
   have hzero (ω : Ω) : (0 : 𝕜) ^ ((N ω).count W).toNat =
       {ω | (N ω).count W = 0}.indicator (fun _ ↦ (1 : 𝕜)) ω := by
-    rw [zero_pow_eq]
-    by_cases h0 : (N ω).count W = 0
-    · rw [Set.indicator_of_mem (show ω ∈ {ω | (N ω).count W = 0} from h0), h0]
-      simp
-    · have h0' : ((N ω).count W).toNat ≠ 0 := by
-        rwa [Ne, ENat.toNat_eq_zero, or_iff_left ((N ω).count_lt_top hWc).ne]
-      rw [Set.indicator_of_notMem (show ω ∉ {ω | (N ω).count W = 0} from h0)]
-      simp [h0']
+    simp [Set.indicator_apply, zero_pow_eq, ENat.toNat_eq_zero, ((N ω).count_lt_top hWc).ne]
   have := h.integral_pow_count_eq_fredholmDet hK hW hWc hfin 0
   simp only [sub_zero, one_mul, hzero, integral_indicator_const _ hmeas] at this
   rw [← this, RCLike.real_smul_eq_coe_mul, mul_one]

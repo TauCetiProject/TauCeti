@@ -75,8 +75,8 @@ theorem summable_pow_mul_sqrt_mul_pow_div_factorial (k : ℕ) (a : ℝ) :
   have hfact : (n : ℝ) ^ n / n.factorial ≤ Real.exp 1 ^ n := by
     rw [Real.exp_one_pow]
     exact Real.pow_div_factorial_le_exp _ hnpos.le n
-  rw [norm_div, norm_mul, norm_pow, norm_pow, Real.norm_natCast, Real.norm_eq_abs, abs_mul,
-    abs_of_pos hrpos, Real.norm_natCast, mul_div_assoc]
+  simp only [norm_div, norm_mul, norm_pow, Real.norm_eq_abs, Nat.abs_cast, abs_of_pos hrpos,
+    mul_div_assoc]
   gcongr
   have hsq : |a| / r * r ^ 2 = r * |a| := by
     field_simp

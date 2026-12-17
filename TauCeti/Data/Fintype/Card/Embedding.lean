@@ -12,6 +12,9 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Pairwise
@@ -44,7 +47,10 @@ entry outside their range. Summing a product `∏ₚ h (e p)` over the injective
 counts each `k`-element subset `k!` times. Realizing counts `a j` by the labels `Σ j, Fin (a j)`
 turns weighted sums of products of falling factorials of the counts over the assignments of `k`
 indices to cells into sums over injective tuples of labels; with unit weights this is
-Vandermonde's identity for falling factorials, `∑_c ∏ⱼ (a j)^{(nⱼ)} = (∑ⱼ a j)^{(k)}`.
+Vandermonde's identity for falling factorials, `∑_c ∏ⱼ (a j)^{(nⱼ)} = (∑ⱼ a j)^{(k)}`. Dividing
+the sums over the injective `k`-tuples by `k!` and summing over `k` gives the exponential
+generating function `∏ᵢ (1 + h i)`, and so expands `∏ⱼ (1 + w j) ^ a j` in falling factorials of
+the counts.
 
 Finally, we bound the embeddings with prescribed values on part of the domain. An embedding
 `f : β ↪ V` with `f ∘ e = x` along an embedding `e : α ↪ β` is determined by its values off the
@@ -69,6 +75,10 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
 * `TauCeti.sum_prod_mul_prod_descFactorial_eq_sum_embedding`,
   `TauCeti.sum_prod_descFactorial_eq_descFactorial_sum`: weighted sums of products of falling
   factorials over assignments, and Vandermonde's identity for falling factorials.
+* `TauCeti.sum_range_inv_factorial_mul_sum_embedding_prod`,
+  `TauCeti.sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial`: the exponential
+  generating function of the sums over injective tuples, and the expansion of
+  `∏ⱼ (1 + w j) ^ a j` in falling factorials of the counts `a j`.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
 * `Nat.card_embedding_mem_le_prod`: the count never exceeds the product of the cell sizes.
@@ -382,6 +392,31 @@ theorem sum_prod_descFactorial_eq_descFactorial_sum {κ : Type*} [Fintype κ] [D
     mul_one] at this
   rw [this, Fintype.card_embedding_eq, Fintype.card_sigma, Fintype.card_fin]
   simp
+
+/-- **The exponential generating function of sums over injective tuples.** Dividing the sum of
+`∏ₚ h (e p)` over the injective `k`-tuples `e` of `ι` by `k!` and summing over `k ≤ card ι`
+gives `∏ᵢ (1 + h i)`. -/
+theorem sum_range_inv_factorial_mul_sum_embedding_prod {ι R : Type*} [Fintype ι] [Semifield R]
+    [CharZero R] (h : ι → R) :
+    ∑ k ∈ range (Fintype.card ι + 1), (k.factorial : R)⁻¹ * ∑ e : Fin k ↪ ι, ∏ p, h (e p) =
+      ∏ i, (1 + h i) := by
+  classical
+  rw [prod_one_add, sum_powerset, card_univ]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [sum_embedding_prod_eq_factorial_mul_sum_powersetCard, ← mul_assoc,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 k.factorial_ne_zero), one_mul]
+
+/-- **Expansion of a product of powers in falling factorials.** For counts `a j` and weights
+`w j`, `∏ⱼ (1 + w j) ^ a j = ∑ₖ (1 / k!) ∑_{c : Fin k → κ} (∏ₚ w (c p)) ∏ⱼ (a j)^{(nⱼ)}`, where
+`nⱼ` is the number of indices `p` with `c p = j` and `k` runs up to `∑ⱼ a j`. -/
+theorem sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial {κ R : Type*} [Fintype κ]
+    [DecidableEq κ] [Semifield R] [CharZero R] (a : κ → ℕ) (w : κ → R) :
+    ∑ k ∈ range (∑ j, a j + 1), (k.factorial : R)⁻¹ * ∑ c : Fin k → κ,
+      (∏ p, w (c p)) * ∏ j, ((a j).descFactorial #{p | c p = j} : R) = ∏ j, (1 + w j) ^ a j := by
+  have := sum_range_inv_factorial_mul_sum_embedding_prod fun t : (Σ j, Fin (a j)) ↦ w t.1
+  simp only [Fintype.card_sigma, Fintype.card_fin, Fintype.prod_sigma, prod_const, card_univ]
+    at this
+  simp_rw [sum_prod_mul_prod_descFactorial_eq_sum_embedding, this]
 
 end TauCeti
 

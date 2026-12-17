@@ -35,6 +35,9 @@ process.
 
 ## Main results
 
+* `TauCeti.IsDeterminantal.integral_prod_descFactorial_count`: the factorial count moments of
+  disjoint bounded windows are the integrals of the kernel determinants over the products of the
+  windows, in real form.
 * `TauCeti.IsDeterminantal.integral_descFactorial_count`: the factorial moments of the count of
   one bounded window are the integrals of the kernel determinants over its powers, in real form.
 * `TauCeti.IsDeterminantal.lintegral_one_add_pow_count_le_tsum`: the generating-function bound
@@ -61,7 +64,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Function
-open scoped ENNReal NNReal ComplexOrder
+open scoped ENNReal NNReal ComplexOrder Finset
 
 namespace TauCeti
 
@@ -70,25 +73,41 @@ namespace IsDeterminantal
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S} {W : Set S}
 
+/-- **The factorial count moments of disjoint windows**, in real form:
+`𝔼 ∏ⱼ N(B j)^{(nⱼ)} = ∫ det [K (xᵢ, xⱼ)] dμᵏ` over `B (c 0) × ⋯ × B (c (k - 1))`, where `nⱼ` is
+the number of indices `p` with `c p = j`. No integrability is assumed: when the factorial moment
+is infinite, both sides are `0`. -/
+theorem integral_prod_descFactorial_count (h : IsDeterminantal P N K μ) {m k : ℕ}
+    {B : Fin m → Set S} (hB : ∀ j, MeasurableSet (B j)) (hBc : ∀ j, IsCompact (closure (B j)))
+    (hd : Pairwise (Disjoint on B)) (c : Fin k → Fin m) :
+    ∫ ω, ((∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} : ℕ) : ℝ) ∂P =
+      ∫ x in univ.pi fun p ↦ B (c p), RCLike.re ((Matrix.of K).submatrix x x).det
+        ∂(Measure.pi fun _ ↦ μ) := by
+  have hm : Measurable fun ω ↦ ∏ j, ((N ω).count (B j)).toNat.descFactorial #{p | c p = j} :=
+    Finset.measurable_prod _ fun j _ ↦ (PointMeasure.measurable_comp_toNat_count (hB j)
+      fun a ↦ a.descFactorial #{p | c p = j}).comp h.measurable
+  have hnonneg : 0 ≤ᵐ[(Measure.pi fun _ ↦ μ).restrict (univ.pi fun p ↦ B (c p))]
+      fun x ↦ RCLike.re ((Matrix.of K).submatrix x x).det :=
+    ae_restrict_of_ae ((h.ae_det_nonneg k).mono fun x hx ↦ (RCLike.nonneg_iff.1 hx).1)
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
+      ((Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).comp hm).aestronglyMeasurable,
+    integral_eq_lintegral_of_nonneg_ae hnonneg (RCLike.continuous_re.measurable.comp
+      (measurable_det_submatrix h.measurable_kernel)).aestronglyMeasurable,
+    ← h.lintegral_factorialCountMoment B c hB hBc hd]
+  congr 1
+  refine lintegral_congr fun ω ↦ ?_
+  rw [ENNReal.ofReal_natCast, PointMeasure.factorialCountMoment_def, Nat.cast_prod]
+
 /-- **The factorial moments of the count of a bounded window**, in real form:
-`𝔼 N(W)^{(n)} = ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ` as Bochner integrals. No integrability is assumed:
-when the factorial moment is infinite, both sides are `0`. -/
+`𝔼 N(W)^{(n)} = ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ` as Bochner integrals. This is the factorial count
+moment with all indices assigned to the single window `W`. -/
 theorem integral_descFactorial_count (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
     (hWc : IsCompact (closure W)) (n : ℕ) :
     ∫ ω, (((N ω).count W).toNat.descFactorial n : ℝ) ∂P =
       ∫ x in univ.pi fun _ : Fin n ↦ W, RCLike.re ((Matrix.of K).submatrix x x).det
         ∂(Measure.pi fun _ ↦ μ) := by
-  have hnonneg : 0 ≤ᵐ[(Measure.pi fun _ ↦ μ).restrict (univ.pi fun _ : Fin n ↦ W)]
-      fun x ↦ RCLike.re ((Matrix.of K).submatrix x x).det :=
-    ae_restrict_of_ae ((h.ae_det_nonneg n).mono fun x hx ↦ (RCLike.nonneg_iff.1 hx).1)
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
-      ((PointMeasure.measurable_comp_toNat_count hW fun a ↦ (a.descFactorial n : ℝ)).comp
-        h.measurable).aestronglyMeasurable,
-    integral_eq_lintegral_of_nonneg_ae hnonneg
-      (RCLike.continuous_re.measurable.comp
-        (measurable_det_submatrix h.measurable_kernel)).aestronglyMeasurable]
-  simp_rw [ENNReal.ofReal_natCast]
-  rw [h.lintegral_descFactorial_count hW hWc]
+  simpa using h.integral_prod_descFactorial_count (B := fun _ : Fin 1 ↦ W) (fun _ ↦ hW)
+    (fun _ ↦ hWc) Subsingleton.pairwise (fun _ : Fin n ↦ 0)
 
 /-- **The probability generating function of a count.** For an almost everywhere positive
 semidefinite kernel, a bounded window `W` and `s : ℝ≥0∞`,
