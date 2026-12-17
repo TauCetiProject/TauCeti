@@ -98,24 +98,24 @@ theorem apply_eq_zero_iff (hA : B.IsQuasiCartanCompanion s A) {i j : K} (hij : i
     A i j = 0 ↔ B i j = 0 := by
   rw [← abs_eq_zero, hA.abs_offDiag i j hij, abs_eq_zero]
 
-/-- Under a positive symmetrizer, the vanishing pattern of a quasi-Cartan companion is symmetric. -/
-theorem apply_eq_zero_iff_symm (h : B.IsSkewSymmetrizer s) (hA : B.IsQuasiCartanCompanion s A)
+/-- Under positive weights `s`, the vanishing pattern of a quasi-Cartan companion is symmetric. -/
+theorem apply_eq_zero_iff_symm (hs : ∀ i, 0 < s i) (hA : B.IsQuasiCartanCompanion s A)
     {i j : K} : A i j = 0 ↔ A j i = 0 := by
-  have hsi : s i ≠ 0 := (h.pos i).ne'
-  have hsj : s j ≠ 0 := (h.pos j).ne'
+  have hsi : s i ≠ 0 := (hs i).ne'
+  have hsj : s j ≠ 0 := (hs j).ne'
   rw [← mul_right_inj' hsi, mul_zero, hA.symmetrizes i j, mul_eq_zero, or_iff_right hsj]
 
-/-- Under a positive symmetrizer, transposed entries of a quasi-Cartan companion share the same
+/-- Under positive weights `s`, transposed entries of a quasi-Cartan companion share the same
 sign. -/
-theorem sign_symm (h : B.IsSkewSymmetrizer s) (hA : B.IsQuasiCartanCompanion s A) (i j : K) :
+theorem sign_symm (hs : ∀ i, 0 < s i) (hA : B.IsQuasiCartanCompanion s A) (i j : K) :
     Int.sign (A j i) = Int.sign (A i j) := by
-  have hsi : 0 < s i := h.pos i
-  have hsj : 0 < s j := h.pos j
+  have hsi : 0 < s i := hs i
+  have hsj : 0 < s j := hs j
   have hsym := hA.symmetrizes i j
   rcases lt_trichotomy (A i j) 0 with hneg | hz | hpos
   · have hneg' : A j i < 0 := by nlinarith
     simp [Int.sign_eq_neg_one_of_neg hneg, Int.sign_eq_neg_one_of_neg hneg']
-  · have hz' : A j i = 0 := (hA.apply_eq_zero_iff_symm h).mp hz
+  · have hz' : A j i = 0 := (hA.apply_eq_zero_iff_symm hs).mp hz
     simp [hz, hz']
   · have hpos' : 0 < A j i := by nlinarith
     simp [Int.sign_eq_one_of_pos hpos, Int.sign_eq_one_of_pos hpos']
@@ -218,7 +218,8 @@ private theorem signConjugate_nonpos_offDiag (h : B.IsSkewSymmetrizer s)
     exact neg_nonpos.mpr (abs_nonneg _)
   · by_cases h2 : a = b + 1
     · subst h2
-      rw [mul_comm (ε (b + 1)) (ε b), hεmul b, hA.sign_symm h, neg_mul, Int.sign_mul_self_eq_abs]
+      rw [mul_comm (ε (b + 1)) (ε b), hεmul b, hA.sign_symm h.pos, neg_mul,
+        Int.sign_mul_self_eq_abs]
       exact neg_nonpos.mpr (abs_nonneg _)
     · have hadj : ¬h.diagram.graph.Adj (v a) (v b) := by
         rw [hv.adj_iff]; rintro (h' | h') <;> contradiction
@@ -307,7 +308,7 @@ theorem IsQuasiCartanCompanion.sign_eq_sign_mul_sign_of_posDef (h : B.IsSkewSymm
     (hA.apply_eq_zero_iff hjk.symm).not.mpr (h.apply_eq_zero_iff.not.mp hBjk)
   have hAik : A i k ≠ 0 :=
     (hA.apply_eq_zero_iff hik).not.mpr (h.apply_eq_zero_iff.not.mp hBki)
-  rw [← hA.sign_symm h j k, ← hA.sign_symm h k i] at hsign
+  rw [← hA.sign_symm h.pos j k, ← hA.sign_symm h.pos k i] at hsign
   calc Int.sign (A i j) = Int.sign (A i j) * (Int.sign (A k j) * Int.sign (A k j)) *
       (Int.sign (A i k) * Int.sign (A i k)) := by
         rw [Int.sign_mul_sign_of_ne_zero hAkj, Int.sign_mul_sign_of_ne_zero hAik, mul_one, mul_one]

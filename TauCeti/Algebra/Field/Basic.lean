@@ -13,6 +13,7 @@ import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Rational identities under inversion
@@ -161,7 +162,7 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
     z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
-  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, ← inv_pow (-1 : K), inv_neg_one, ← mul_assoc,
+  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, inv_neg_one_pow, ← mul_assoc,
     ← pow_sub₀ z hz hj]
   exact ((Commute.neg_one_left _).pow_left j).eq.symm
 

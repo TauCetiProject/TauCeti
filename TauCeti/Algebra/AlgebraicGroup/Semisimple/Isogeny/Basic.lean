@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.TrivialIdentity
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
@@ -106,7 +106,7 @@ private abbrev reducedIdentityComponentIso :
 /-- Over an algebraically closed field, the reduced group `P_red` is smooth. -/
 private instance : Algebra.Smooth k (reducedQuotient G P) :=
   (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k (reducedQuotient G P).obj)
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k (reducedQuotient G P).obj)
 
 private instance : Algebra.Smooth k
     (FiniteTypeCommHopfAlgCat.identityComponent (reducedQuotient G P)).obj :=

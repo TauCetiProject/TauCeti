@@ -98,7 +98,7 @@ theorem _root_.PresheafOfModules.isLocallyInjective_free_whiskerLeft (F : Cᵒ�
         (F := (PresheafOfModules.toPresheaf _).obj N) (e t z) 0 ∈ J U.unop := fun z _ ↦
       Presheaf.equalizerSieve_mem J ((PresheafOfModules.toPresheaf _).map f) _ _ <| by
         have := congrArg (fun s ↦ finsuppScalarLeft (R.obj U) (N'.obj U) (F.obj U) s z) ht
-        simp only [finsuppScalarLeft_lTensor_apply, map_zero, Finsupp.coe_zero,
+        simp only [finsuppScalarLeft_lTensor_apply, map_zero, FunLike.coe_zero,
           Pi.zero_apply] at this
         exact this.trans (map_zero _).symm
     refine J.superset_covering ?_ (J.finset_inf_mem hz)

@@ -14,7 +14,8 @@ import Mathlib.Data.Nat.GCD.Prime
 # Finite sets of primes: ordered prime factorizations and smallest prime factors
 
 By unique factorization, a natural number `s` has at most two ordered factorizations `s = p * q`
-into two primes, namely `(p, q)` and `(q, p)`. Also, the smallest prime factor of any `1 < n ≤ N`
+into two primes, namely `(p, q)` and `(q, p)`, and at most one with a prime `p` and `0 < q ≤ p`.
+Also, the smallest prime factor of any `1 < n ≤ N`
 is a prime in `[1, N]`. The prime factors of the least common multiple of two nonzero natural
 numbers are exactly those of its two inputs, so for any predicate at most the two filtered counts
 add up.
@@ -23,6 +24,8 @@ add up.
 
 * `Nat.card_le_two_of_forall_prime_mul_eq`: a finite set of ordered pairs of primes with a fixed
   product `s` has at most two elements.
+* `Nat.injOn_mul_of_prime_of_le`: the map `(p, q) ↦ p * q` is injective on pairs with `p` prime
+  and `0 < q ≤ p`.
 * `Nat.minFac_mem_filter_prime_Icc`: for `1 < n ≤ N`, `n.minFac` is a prime in `Finset.Icc 1 N`.
 * `Nat.primeFactors_lcm`: the prime factors of `m.lcm n` are those of `m` or `n`.
 -/
@@ -51,6 +54,21 @@ theorem card_le_two_of_forall_prime_mul_eq {T : Finset (ℕ × ℕ)} {s : ℕ}
     obtain rfl : q = p₁ :=
       mul_left_cancel₀ hp.ne_zero (hmul'.trans (hmul.symm.trans (mul_comm _ _)))
     simp
+
+/-- The product map `(p, q) ↦ p * q` is injective on the pairs of natural numbers with `p` prime
+and `0 < q ≤ p`. In particular it is injective on pairs of primes `q < p`. -/
+theorem injOn_mul_of_prime_of_le :
+    Set.InjOn (fun pq : ℕ × ℕ ↦ pq.1 * pq.2) {pq | pq.1.Prime ∧ 0 < pq.2 ∧ pq.2 ≤ pq.1} := by
+  -- the prime `p` divides `p' * q'`, so it divides `p'` or `q'`, and both are at most `p'`
+  have key {p q p' q' : ℕ} (hp : p.Prime) (hq' : 0 < q') (hqp' : q' ≤ p')
+      (h : p * q = p' * q') : p ≤ p' := by
+    rcases hp.dvd_mul.mp (⟨q, h.symm⟩ : p ∣ p' * q') with hd | hd
+    · exact Nat.le_of_dvd (hq'.trans_le hqp') hd
+    · exact (Nat.le_of_dvd hq' hd).trans hqp'
+  rintro ⟨p, q⟩ ⟨hp, hq, hqp⟩ ⟨p', q'⟩ ⟨hp', hq', hqp'⟩ h
+  dsimp only at h hp hq hqp hp' hq' hqp'
+  obtain rfl := (key hp hq' hqp' h).antisymm (key hp' hq hqp h.symm)
+  rw [Nat.eq_of_mul_eq_mul_left hp.pos h]
 
 /-- For `1 < n ≤ N`, the smallest prime factor `n.minFac` is a prime in `Finset.Icc 1 N`. -/
 theorem minFac_mem_filter_prime_Icc {n N : ℕ} (hn : 1 < n) (hnN : n ≤ N) :

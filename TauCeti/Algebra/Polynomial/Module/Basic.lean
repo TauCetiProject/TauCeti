@@ -24,6 +24,11 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`, and the identification is
   compatible with evaluation at a point `t : R` (`PolynomialModule.eval_equivPolynomial`), the
   `eval` form of Mathlib's `PolynomialModule.aeval_equivPolynomial`.
+* For a commutative ring `R`, an `R`-linear map `φ : M → M'` induces the `R[X]`-linear map
+  `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
+  `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
+  identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
+  `PolynomialModule.mapLinear_comp`).
 -/
 
 public section
@@ -68,5 +73,44 @@ theorem eval_equivPolynomial (q : PolynomialModule R R) (t : R) :
     (equivPolynomial q).eval t = eval t q := by
   rw [← Polynomial.coe_aeval_eq_eval, aeval_equivPolynomial, Algebra.linearMap_self,
     eval_map', LinearMap.id_apply]
+
+section Map
+
+variable {M M' M'' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
+  [AddCommGroup M''] [Module R M'']
+
+/-- `PolynomialModule.map` along an `R`-linear map `φ : M → M'`, as an `R[X]`-linear map
+`M[X] → M'[X]`. It applies `φ` to every coefficient, which commutes with the action of `R[X]`
+(`PolynomialModule.map_smul`). -/
+noncomputable def mapLinear (φ : M →ₗ[R] M') :
+    PolynomialModule R M →ₗ[R[X]] PolynomialModule R M' where
+  toFun := map R φ
+  map_add' := map_add (map R φ)
+  map_smul' p x := by simpa using map_smul R φ p x
+
+@[simp]
+theorem mapLinear_apply (φ : M →ₗ[R] M') (x : PolynomialModule R M) :
+    mapLinear φ x = map R φ x := by
+  simp [mapLinear]
+
+/-- Mapping along the identity is the identity. -/
+@[simp]
+theorem mapLinear_id : mapLinear (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using induction_linear with
+  | zero => rw [map_zero, map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single i m => simp
+
+/-- Mapping along a composite is the composite of the maps. -/
+theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
+    mapLinear (ψ.comp φ) = (mapLinear ψ).comp (mapLinear φ) := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using induction_linear with
+  | zero => rw [map_zero, map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single i m => simp
+
+end Map
 
 end PolynomialModule

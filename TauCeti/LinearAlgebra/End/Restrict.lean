@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Restricting a representation to an invariant submodule
@@ -56,3 +57,16 @@ theorem coe_restrictEnd_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule S
   (rfl)
 
 end AlgHom
+
+/-- A unipotent endomorphism restricts to a unipotent endomorphism
+on every invariant submodule. -/
+theorem Module.End.isNilpotent_restrict_sub_one {R M : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] {D : Submodule R M} {F : Module.End R M}
+    (hd : ∀ x ∈ D, F x ∈ D) (hu : IsNilpotent (F - 1)) :
+    IsNilpotent (F.restrict hd - 1) := by
+  have h1 : Set.MapsTo (1 : Module.End R M) D D := fun _ hx ↦ hx
+  have he : (1 : Module.End R D) = (1 : Module.End R M).restrict h1 := by
+    -- Both maps return the input subtype with the same underlying value.
+    exact LinearMap.ext fun _ ↦ Subtype.ext rfl
+  rw [he, LinearMap.restrict_sub hd h1]
+  exact Module.End.isNilpotent.restrict _ hu

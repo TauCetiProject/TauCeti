@@ -390,15 +390,13 @@ residue field of `A`. -/
 theorem isTamelyRamifiedWRT_iff_of_pow_eq_of_irreducible (hπ : Irreducible π)
     (hα : α ^ n = algebraMap A L π) (hgen : K⟮α⟯ = ⊤) :
     Algebra.IsTamelyRamifiedWRT A L ↔ IsUnit (n : A ⧸ maximalIdeal A) := by
-  have := isDiscreteValuationRing_integralClosure_of_pow_eq_of_irreducible hπ hα hgen
-  have he := ramificationIdx_eq_of_pow_eq_of_irreducible hπ hα hgen
-  rw [Algebra.isTamelyRamifiedWRT_def]
-  refine ⟨fun h ↦ ?_, fun hu P _ _ ↦ ⟨⟨fun x ↦ ?_⟩, by rwa [he P]⟩⟩
-  · simpa [he] using (h (maximalIdeal _)).2
-  -- The residue field extension is trivial, hence separable.
-  let := Ideal.Quotient.field (maximalIdeal A)
-  obtain ⟨y, rfl⟩ := surjective_algebraMap_quotient_of_pow_eq_of_irreducible hπ hα hgen P x
-  exact isSeparable_algebraMap y
+  have hn := ne_zero_of_pow_eq_of_irreducible K hπ hα
+  have h := (mem_integralClosure_iff _ _).mpr
+    (IsIntegral.of_pow (Nat.pos_of_ne_zero hn) (hα ▸ isIntegral_algebraMap))
+  -- `X ^ n - π` is Eisenstein, so this is the Eisenstein tameness criterion.
+  obtain ⟨_, hf, -, -, -⟩ :=
+    isEisensteinAt_and_aeval_eq_zero_and_adjoin_eq_top_integralClosure hπ hα hgen h
+  rw [hf.isTamelyRamifiedWRT_iff (by simp [hα]) hgen, natDegree_X_pow_sub_C]
 
 /-- **When a Kummer extension of a discrete valuation ring is unramified.** If `L` is generated
 over the fraction field `K` of a discrete valuation ring `A` by an `n`-th root of a uniformizer of

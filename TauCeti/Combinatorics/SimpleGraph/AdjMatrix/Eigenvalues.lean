@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Algebra.Order.Star.Real
@@ -34,7 +35,8 @@ is the spectral gap.
 Each eigenvalue is integral over `ℤ` (`SimpleGraph.isIntegral_adjEigenvalues`), and the product
 of their absolute values is the absolute value of the determinant of the adjacency matrix
 (`SimpleGraph.abs_det_adjMatrix`).
-The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
+The eigenvalues sum to zero, their squares sum to twice the number of edges, and their cubes sum to
+six times the number of triangles (`SimpleGraph.sum_adjEigenvalues_pow_three`). Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
 characterizing membership in the corresponding eigenspace. The Rayleigh bound at the all-ones
@@ -97,6 +99,15 @@ theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
   rw [G.adjEigenvalues_def]
   exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
 
+/-- Each adjacency eigenvalue has a real unit eigenvector. -/
+theorem exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul (i : Fin (Fintype.card V)) :
+    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := by
+  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  rw [G.adjEigenvalues_def]
+  refine ⟨(u i).ofLp, ?_, hu i⟩
+  simpa only [dotProduct, pow_two, u.norm_eq_one, one_mul] using
+    (EuclideanSpace.real_norm_sq_eq (u i)).symm
+
 /-- The adjacency eigenvalues are listed in nonincreasing order. -/
 theorem adjEigenvalues_antitone : Antitone G.adjEigenvalues :=
   (G.isHermitian_adjMatrix ℝ).eigenvalues₀_antitone
@@ -146,6 +157,13 @@ theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFins
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
   simpa using htrace
+
+/-- The sum of the cubed adjacency eigenvalues is six times the number of triangles. -/
+theorem sum_adjEigenvalues_pow_three :
+    ∑ i, G.adjEigenvalues i ^ 3 = 6 * (#(G.cliqueFinset 3) : ℝ) := by
+  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow,
+    G.trace_adjMatrix_pow_three]
+  simp
 
 /-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
 values of the adjacency eigenvalues. -/
@@ -366,12 +384,7 @@ of `G` is bounded by the largest adjacency eigenvalue of `H`. -/
 theorem abs_adjEigenvalues_le_of_le [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
     (h : G ≤ H) (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ H.largestEigenvalue := by
-  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  let x : V → ℝ := u i
-  have hxmul : G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := hu i
-  have hunit : x ⬝ᵥ x = 1 := by
-    simpa only [dotProduct, pow_two, x, u.norm_eq_one, one_mul] using
-      (EuclideanSpace.real_norm_sq_eq (u i)).symm
+  obtain ⟨x, hunit, hxmul⟩ := G.exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul i
   let y : V → ℝ := fun v ↦ |x v|
   have hnorm : y ⬝ᵥ y = x ⬝ᵥ x := by
     simp only [dotProduct, y, abs_mul_abs_self]

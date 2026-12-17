@@ -433,7 +433,7 @@ theorem signedMorseBoundary_comp_signedPairMap_eq_iff {R : Type*} [Ring R] :
     refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
     -- Both maps send `a • p` to `a` times their value at `p`.
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Finsupp.smul_single_one, map_smul,
-      map_smul, map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply, h0]
+      map_smul, map_smul, map_smul, smul_apply, smul_apply, h0]
 
 /-- **The signed count of the configurations broken at the source reduces to their number modulo
 two.** -/
