@@ -87,12 +87,10 @@ lemma tensorFreeShuffleι_comp_whiskerLeft (X : SymmetricSequence.{0}) {Y : Symm
     tensorFreeShuffleι X K S σ ≫ (X ◁ g).natTrans.app (mk m) =
       X.functor.obj (mk S.card) ◁ (freeι n K ≫ g.natTrans.app (mk n) ≫ Y.functor.map σ) ≫
         (DayFunctor.shuffleCofan X Y (mk m)).inj S := by
-  rw [tensorFreeShuffleι_def]
-  refine (Category.assoc _ _ _).trans ?_
-  refine (_ ≫= DayFunctor.shuffleCofan_inj_comp_whiskerLeft X g (mk m) S).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  refine congrArg (· ≫ _) ?_
-  rw [← whiskerLeft_comp, Category.assoc, NatTrans.naturality]
+  -- The shuffle cofan point is the Day tensor evaluated at mk m.
+  erw [tensorFreeShuffleι_def, Category.assoc, DayFunctor.shuffleCofan_inj_comp_whiskerLeft,
+    ← Category.assoc, ← whiskerLeft_comp, Category.assoc, NatTrans.naturality]
+  rfl
 
 /-- A bijection of output coordinates permutes the shuffle summands of the convolution with
 a free sequence. Its left block acts on the symmetric sequence and its right block transports
@@ -103,9 +101,9 @@ lemma tensorFreeShuffleι_comp_map (X : SymmetricSequence.{0}) (K : PointedSSet.
     tensorFreeShuffleι X K S σ ≫ (X ⊗ (free n).obj K).functor.map τ =
       X.functor.map (blockLeft (shuffle S ≫ τ)) ▷ K ≫
         tensorFreeShuffleι X K (blockImage (shuffle S ≫ τ)) (σ ≫ blockRight (shuffle S ≫ τ)) := by
-  rw [tensorFreeShuffleι_def, tensorFreeShuffleι_def]
-  refine (Category.assoc _ _ _).trans ?_
-  refine (_ ≫= DayFunctor.shuffleCofan_inj_comp_map X ((free n).obj K) S τ).trans ?_
+  -- The output index reduces from the length of mk l to l.
+  erw [tensorFreeShuffleι_def, tensorFreeShuffleι_def, Category.assoc,
+    DayFunctor.shuffleCofan_inj_comp_map]
   refine (Category.assoc _ _ _).symm.trans ?_
   refine Eq.trans ?_ (Category.assoc _ _ _)
   refine congrArg (· ≫ _) ?_
@@ -208,6 +206,8 @@ lemma freeDesc_unit_hom {n : ℕ} {K : PointedSSet.{0}}
         ((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K
           SymmetricSequence.sphere).symm f ≫ MonObj.mul := by
   rw [freeDesc_hom]
+  -- The monoidal unit of sphere modules is the regular sphere module by
+  -- definition, so its action is the multiplication of the sphere.
   exact congrArg (_ ≫ ·) (ModObj.smul_eq_mul SymmetricSequence.sphere)
 
 /-- A map from a free spectrum to the sphere which is an isomorphism on the generator

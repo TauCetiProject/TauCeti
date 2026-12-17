@@ -96,6 +96,10 @@ lemma ι_daySquareLevelIso_hom_map {m l : ℕ} (S : Finset (Fin m)) (τ : mk m �
     (fun s ↦ isIso_shuffleCofan_inj_comp_mul X l s) (Equiv.refl _)
     (μ.naturality τ) ht
 
+/-- Enumerate the subsets of an m-element set. -/
+noncomputable def finsetFinEquiv (m : ℕ) : Finset (Fin m) ≃ Fin (2 ^ m) :=
+  Fintype.equivFinOfCardEq (by simp)
+
 /-- The Day square of the sphere in degree `m` is a wedge of `2^m` copies of `Sᵐ`, in
 particular four `2`-spheres in degree two. For the indexing by subsets and the permutation
 action, use `daySquareLevelIso` and `ι_daySquareLevelIso_hom_map`. -/
@@ -103,7 +107,7 @@ noncomputable def sphereDaySquareLevelIso (m : ℕ) :
     (∐ fun _ : Fin (2 ^ m) ↦ PointedSSet.circle.smashPow (Fin m)) ≅
       (sphere ⊗ sphere).functor.obj (mk m) :=
   Sigma.reindex
-    (Fintype.equivFinOfCardEq (α := Finset (Fin m)) (n := 2 ^ m) (by simp)).symm
+    (finsetFinEquiv m).symm
     (fun _ : Finset (Fin m) ↦ PointedSSet.circle.smashPow (Fin m)) ≪≫
       daySquareLevelIso sphere m
 
@@ -114,11 +118,11 @@ lemma ι_sphereDaySquareLevelIso_hom (m : ℕ) (k : Fin (2 ^ m)) :
     Sigma.ι (fun _ : Fin (2 ^ m) ↦ PointedSSet.circle.smashPow (Fin m)) k ≫
         (sphereDaySquareLevelIso m).hom =
       Sigma.ι (fun _ : Finset (Fin m) ↦ PointedSSet.circle.smashPow (Fin m))
-        ((Fintype.equivFinOfCardEq (α := Finset (Fin m)) (n := 2 ^ m) (by simp)).symm k) ≫
+        ((finsetFinEquiv m).symm k) ≫
           (daySquareLevelIso sphere m).hom := by
   rw [sphereDaySquareLevelIso, Iso.trans_hom]
   exact Sigma.ι_reindex_hom_assoc
-    (Fintype.equivFinOfCardEq (α := Finset (Fin m)) (n := 2 ^ m) (by simp)).symm
+    (finsetFinEquiv m).symm
     (fun _ : Finset (Fin m) ↦ PointedSSet.circle.smashPow (Fin m)) k
     (daySquareLevelIso sphere m).hom
 

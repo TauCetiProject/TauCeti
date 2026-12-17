@@ -277,27 +277,26 @@ lemma complementEmbedding_injective {n m : ℕ} :
 
 /-- Enumerate the image of the embedding in the order of its target. -/
 noncomputable def complementBijection {n m : ℕ} (f : Fin n ↪ Fin m) :
-    mk n ⟶ mk (Finset.univ.map f)ᶜᶜ.card := by
-  let S := (Finset.univ.map f)ᶜ
-  have hs : Sᶜ = Finset.univ.map f := compl_compl _
-  have hmem (i : Fin n) : f i ∈ Sᶜ := by
-    rw [hs]
-    exact Finset.mem_map.2 ⟨i, Finset.mem_univ _, rfl⟩
-  let u : Fin n → ↥Sᶜ := fun i ↦ ⟨f i, hmem i⟩
-  have hu : Function.Bijective u := by
-    refine ⟨fun _ _ h ↦ f.injective (congrArg Subtype.val h), ?_⟩
-    rintro ⟨j, hj⟩
-    rw [hs] at hj
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.1 hj
-    exact ⟨i, rfl⟩
-  let e := Sᶜ.orderIsoOfFin rfl
-  exact ⟨(Equiv.ofBijective u hu).trans e.toEquiv.symm⟩
+    mk n ⟶ mk (Finset.univ.map f)ᶜᶜ.card :=
+  ⟨(Equiv.ofBijective
+    (fun i ↦ (⟨f i, by simp⟩ : ↥(Finset.univ.map f)ᶜᶜ)) (by
+      refine ⟨fun _ _ h ↦ f.injective (congrArg Subtype.val h), ?_⟩
+      rintro ⟨j, hj⟩
+      rw [compl_compl] at hj
+      obtain ⟨i, _, rfl⟩ := Finset.mem_map.1 hj
+      exact ⟨i, rfl⟩)).trans ((Finset.univ.map f)ᶜᶜ.orderIsoOfFin rfl).toEquiv.symm⟩
+
+@[simp]
+lemma complementBijection_apply {n m : ℕ} (f : Fin n ↪ Fin m) (i : Fin n) :
+    (complementBijection f).toEquiv i =
+      ((Finset.univ.map f)ᶜᶜ.orderIsoOfFin rfl).symm ⟨f i, by simp⟩ :=
+  (rfl)
 
 lemma complementEmbedding_complementBijection {n m : ℕ} (f : Fin n ↪ Fin m) :
     complementEmbedding (Finset.univ.map f)ᶜ (complementBijection f) = f := by
   refine Function.Embedding.ext fun i ↦ ?_
   rw [complementEmbedding_apply, ← Finset.coe_orderIsoOfFin_apply]
-  simp [complementBijection, Equiv.ofBijective]
+  rw [complementBijection_apply, OrderIso.apply_symm_apply]
 
 /-- An injection selects the generator coordinates of a free summand. Its complement gives the
 shuffle block occupied by the left symmetric sequence. -/

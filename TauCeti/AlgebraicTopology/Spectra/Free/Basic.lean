@@ -334,6 +334,9 @@ lemma freeEvaluationAdjunction_homEquiv_symm_eq_freeModDesc {n : ℕ} {K : Point
     ((freeEvaluationAdjunction n).homEquiv K E).symm f =
       freeModDesc SymmetricSequence.sphere E
         (((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K E.X).symm f) := by
+  -- Rewriting under the inverse equivalence changes the type of f, since the
+  -- composite right adjoint is only definitionally evaluation. Apply each equality
+  -- to the inverse at the fixed argument to keep this dependent type unchanged.
   have he := Adjunction.comp_homEquiv (SymmetricSequence.freeEvaluationAdjunction n)
     (freeModAdjunction SymmetricSequence.sphere)
   refine (congrArg (fun e ↦ (e K E).symm f) he).trans ?_
