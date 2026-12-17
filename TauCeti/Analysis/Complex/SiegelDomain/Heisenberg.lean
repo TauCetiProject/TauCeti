@@ -77,7 +77,7 @@ def of (a : E) (t : ℝ) : SiegelHeisenberg E := ⟨ofAdd t, ofAdd a⟩
   rw [← of_zero_zero, of_inj]
 
 /-- Composition of translations includes the real part of the cross term `2i ⟪a, b⟫`. -/
-theorem of_mul_of (a b : E) (t s : ℝ) :
+@[simp] theorem of_mul_of (a b : E) (t s : ℝ) :
     of a t * of b s = of (a + b) (t + s - 2 * (⟪a, b⟫_ℂ).im) := by
   refine FactorSet.Extension.ext (toAdd.injective ?_) (toAdd.injective ?_)
   · rw [HeisenbergGroup.Bilinear.bilinearExtension_toAdd_mul_left]

@@ -98,7 +98,8 @@ private theorem exists_lift (n : SiegelHeisenberg E) :
   exact ⟨g, fun w hw ↦ by rw [← hg hw, siegelCayley_conjugate e n hw]⟩
 
 /-- The projective unitary representation of Heisenberg translations associated to the
-unitary splitting `e`. Its range is the translation subgroup at `e.symm (toLp 2 (0, 1))`. -/
+unitary splitting `e`. It is injective, and each nonidentity translation fixes exactly
+the pole `e.symm (toLp 2 (0, 1))` on the closed ball. -/
 noncomputable def toProjective :
     SiegelHeisenberg E →* ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ :=
   MonoidHom.mk' (fun n ↦ ↑(exists_lift e n).choose) fun n m ↦ by
@@ -119,8 +120,7 @@ theorem mk_eq_toProjective_iff (g : indefiniteUnitaryGroup (Fin 1) q ℂ) (n : S
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) = toProjective e n ↔
       ∀ w ∈ ball 0 1, siegelCayley (e (ballMap (g : GL (Fin 1 ⊕ q) ℂ) w)) =
         n • siegelCayley (e w) := by
-  change (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) = (exists_lift e n).choose ↔ _
-  rw [← eqOn_ballMap_ball_iff]
+  rw [toProjective, MonoidHom.mk'_apply, ← eqOn_ballMap_ball_iff]
   constructor
   · intro h w hw
     rw [h hw, (exists_lift e n).choose_spec w hw]
@@ -155,7 +155,7 @@ theorem siegelCayleyOnePoint_ballMap {g : indefiniteUnitaryGroup (Fin 1) q ℂ}
     intro x hx
     rw [Function.comp_apply, Function.comp_apply, hcoe (mapsTo_ballMap_ball g.property hx),
       hcoe hx, (mk_eq_toProjective_iff e g n).mp hg x hx]
-    rfl
+    simp only [A, Homeomorph.onePointCongr_apply, OnePoint.map_some, Homeomorph.smul_apply]
   have : FiniteDimensional ℂ (E × ℂ) :=
     (e.toLinearEquiv.trans (prodContinuousLinearEquiv 2 ℂ E ℂ).toLinearEquiv).finiteDimensional
   have := FiniteDimensional.proper ℂ (E × ℂ)
