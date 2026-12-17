@@ -42,31 +42,28 @@ theorem over a finite field, completing §4.1 of `ShortGRH/AuxiliaryAlgebraAndAn
 
 ## Proof
 
-1. **Semisimple rings**: when `R` is semisimple, every finitely generated module is projective, so
-   `TauCeti.cartanMap R` is surjective (`TauCeti.cartanMap_surjective_of_isSemisimpleRing`).
-2. **Modular Artin induction into the Cartan image**: in prime characteristic `p`, every subgroup
-   `D ≤ G` with `¬ p ∣ |D|` has `k[D]` semisimple by Maschke's theorem, so `cartanMap k[D]` is
-   surjective. Since `cartanMap` commutes with induction (`Subgroup.cartanMap_comp_projIndK0`),
+1. **Modular Artin induction into the Cartan image**: over a semisimple ring `R`,
+   `TauCeti.cartanMap R` is bijective (`TauCeti.cartanMap_bijective_of_isSemisimpleRing`). In
+   prime characteristic `p`, every subgroup `D ≤ G` with `¬ p ∣ |D|` has `k[D]` semisimple by
+   Maschke's theorem, so `cartanMap k[D]` is surjective. Since `cartanMap` commutes with induction
+   (`Subgroup.cartanMap_comp_projIndK0`),
    `TauCeti.indCyclicCoprimeK0 k G p ≤ (cartanMap k[G]).range`, and
    `TauCeti.modularArtin_natCard_nsmul_mem_indCyclicCoprimeK0` places `|G| • x` in the range of
    `cartanMap k[G]`. In characteristic zero, `k[G]` is already semisimple.
-3. **Nonsingularity of `C` and `C_z`**: lifting `|G| • [S j]` along `cartanMap k[G]` gives an
+2. **Nonsingularity of `C` and `C_z`**: lifting `|G| • [S j]` along `cartanMap k[G]` gives an
    integer matrix `W` with `C * W = |G| • 1`, so `det C * det W = |G| ^ |I| ≠ 0`. Factoring
    `det C = det C_z * det C₁` gives `det C_z ≠ 0` and `det C₁ ≠ 0`.
-4. **Equivalence with multiplicative functions on `𝒞`**: if `det C_z ≠ 0`, expanding `φ(P j) = 1`
+3. **Equivalence with multiplicative functions on `𝒞`**: if `det C_z ≠ 0`, expanding `φ(P j) = 1`
    along composition factors gives `φ(S j) ≠ 0` (since `[P j : S j] ≥ 1`) and
    `(C_z)ᵀ (log φ(S i)) = 0`, forcing `φ(S i) = 1` for all `i ∈ Irr_z` and hence `φ(M) = 1` on `𝒞`.
-   Conversely, if `det C_z = 0`, clearing denominators in a nonzero rational kernel vector of
-   `C_zᵀ` gives a nonzero integer vector `v` with `∑_i C_z i j * v i = 0`, and
-   `M ↦ ∏_{i ∈ Irr_z} 2 ^ (v i * [M : S i])` is multiplicative in short exact sequences, equals `1`
-   on every finitely generated projective `k[G]`-module (as `P` expands in `K₀(proj k[G])` as a
-   combination of the `P j`, and `[P j : S i] = 0` for `j ∉ Irr_z`), yet differs from `1` at a
-   simple module `S i₀` with `v i₀ ≠ 0`.
+   Conversely, if `det C_z = 0`, `Matrix.exists_vecMul_eq_zero_iff` produces a nonzero integer
+   vector `v` with `v ᵥ* C_z = 0`, and `M ↦ ∏_{i ∈ Irr_z} 2 ^ (v i * [M : S i])` is multiplicative
+   in short exact sequences, equals `1` on every finitely generated projective `k[G]`-module (as
+   `P` expands in `K₀(proj k[G])` as a combination of the `P j`, and `[P j : S i] = 0` for
+   `j ∉ Irr_z`), yet differs from `1` at a simple module `S i₀` with `v i₀ ≠ 0`.
 
 ## Main results
 
-* `TauCeti.cartanMap_surjective_of_isSemisimpleRing`: the Cartan map of a semisimple ring is
-  surjective.
 * `TauCeti.indCyclicCoprimeK0_le_range_cartanMap`: classes induced from cyclic subgroups of order
   prime to `p` lie in the image of `cartanMap k[G]`.
 * `TauCeti.natCard_nsmul_mem_range_cartanMap`: `|G| • x` lies in the image of `cartanMap k[G]`
@@ -76,9 +73,9 @@ theorem over a finite field, completing §4.1 of `ShortGRH/AuxiliaryAlgebraAndAn
 * `TauCeti.det_cartanZBlock_ne_zero`, `TauCeti.det_cartanOneBlock_ne_zero`: both diagonal blocks
   of the Cartan matrix relative to a central element have nonzero determinant.
 * `TauCeti.det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one`: over a finite field `k` of
-  prime characteristic `ℓ` and central `z ∈ G`, `det C_z ≠ 0` holds if and only if every
-  `ℚ≥0`-valued function multiplicative in short exact sequences on `𝒞` and equal to `1` on
-  projective modules in `𝒞` is identically `1` on `𝒞`.
+  characteristic `ℓ` and central `z ∈ G`, `det C_z ≠ 0` holds if and only if every `ℚ≥0`-valued
+  function multiplicative in short exact sequences on `𝒞` and equal to `1` on projective modules
+  in `𝒞` is identically `1` on `𝒞`.
 
 ## References
 
@@ -97,46 +94,11 @@ namespace TauCeti
 
 universe u v
 
-/-! ### Surjectivity of the Cartan map over a semisimple ring -/
-
-section Semisimple
-
-variable (R : Type u) [Ring R] [IsSemisimpleRing R]
-
-/-- **The Cartan map of a semisimple ring is surjective.** Every finitely generated module over a
-semisimple ring is projective, so every generator `[M]` of `G₀(mod R)` lies in the image of
-`TauCeti.cartanMap R`. -/
-theorem cartanMap_surjective_of_isSemisimpleRing : Function.Surjective (cartanMap R) := by
-  rw [← AddMonoidHom.range_eq_top, eq_top_iff]
-  intro x hx
-  clear hx
-  induction x using ExactK0.induction_on with
-  | zero => exact zero_mem _
-  | of M =>
-    have hproj : Module.Projective R M.obj := Module.projective_of_isSemisimpleRing R M.obj
-    have hfg : Module.Finite R M.obj := (ModuleCat.isFG_iff M.obj).mp M.property
-    refine ⟨ExactK0.of (⟨M.obj, finiteProjectiveModules_iff.mpr ⟨hfg, hproj⟩⟩ :
-      (finiteProjectiveModules R).FullSubcategory), ?_⟩
-    rw [cartanMap_of]
-  | add x y hx hy => exact add_mem hx hy
-  | neg x hx => exact neg_mem hx
-
-end Semisimple
-
 /-! ### Modular Artin induction into the image of the Cartan map -/
 
 section CartanImage
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
-
-omit [Finite G] in
-/-- **Maschke's theorem for a subgroup of order prime to the characteristic.** If `D` is a subgroup
-of a finite group `G` and `|D|` is nonzero in `k`, then `k[D]` is semisimple and its Cartan map is
-surjective. -/
-private theorem cartanMap_surjective_subgroup (D : Subgroup G) (hD : (Nat.card D : k) ≠ 0) :
-    Function.Surjective (cartanMap k[↥D]) := by
-  have : NeZero (Nat.card D : k) := ⟨hD⟩
-  exact cartanMap_surjective_of_isSemisimpleRing k[↥D]
 
 /-- **Classes induced from prime-to-`p` cyclic subgroups lie in the Cartan image.** In prime
 characteristic `p`, every class induced from a cyclic subgroup of order prime to `p` lies in the
@@ -147,7 +109,8 @@ theorem indCyclicCoprimeK0_le_range_cartanMap (p : ℕ) [hp : Fact p.Prime] [Cha
   have hndvd : ¬ p ∣ Nat.card D := (hp.out.coprime_iff_not_dvd).mp hD.2
   have hne : (Nat.card D : k) ≠ 0 := by
     rwa [Ne, CharP.cast_eq_zero_iff k p]
-  obtain ⟨z, rfl⟩ := cartanMap_surjective_subgroup D hne y
+  have : NeZero (Nat.card D : k) := ⟨hne⟩
+  obtain ⟨z, rfl⟩ := (cartanMap_bijective_of_isSemisimpleRing k[↥D]).surjective y
   refine ⟨projIndK0 k D z, ?_⟩
   have hcomp := DFunLike.congr_fun (Subgroup.cartanMap_comp_projIndK0 (k := k) D) z
   simpa only [AddMonoidHom.comp_apply] using hcomp
@@ -165,10 +128,7 @@ theorem natCard_nsmul_mem_range_cartanMap
       (modularArtin_natCard_nsmul_mem_indCyclicCoprimeK0 p x)
   · have : CharZero k := CharP.charP_to_charZero k
     have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-    have hsurj : Function.Surjective (cartanMap k[G]) :=
-      cartanMap_surjective_of_isSemisimpleRing k[G]
-    obtain ⟨z, hz⟩ := hsurj (Nat.card G • x)
-    exact ⟨z, hz⟩
+    exact (cartanMap_bijective_of_isSemisimpleRing k[G]).surjective (Nat.card G • x)
 
 end CartanImage
 
@@ -269,47 +229,6 @@ end Nonsingular
 /-! ### Equivalence with multiplicative functions on `𝒞` over a finite field -/
 
 section MultiplicativeEquiv
-
-/-- A singular integer matrix has a nonzero integer vector in the kernel of its transpose. -/
-private theorem exists_ne_zero_transpose_mulVec_eq_zero_of_det_eq_zero
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℤ} (hdet : M.det = 0) :
-    ∃ v : ι → ℤ, v ≠ 0 ∧ ∀ j : ι, ∑ i : ι, M i j * v i = 0 := by
-  let MQ : Matrix ι ι ℚ := M.map (Int.castRingHom ℚ)
-  have hdetQ : MQᵀ.det = 0 := by
-    rw [Matrix.det_transpose, show MQ = (Int.castRingHom ℚ).mapMatrix M from rfl,
-      ← RingHom.map_det, hdet, map_zero]
-  obtain ⟨w, hw_ne, hw_ker⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetQ
-  let D : ℕ := ∏ i : ι, (w i).den
-  have hD_ne : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦ (w i).den_nz
-  let v : ι → ℤ := fun i ↦ (w i).num * ((D / (w i).den : ℕ) : ℤ)
-  have hv_cast (i : ι) : (v i : ℚ) = (D : ℚ) * w i := by
-    have hdvd : (w i).den ∣ D := Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
-    have hmul : ((D / (w i).den : ℕ) : ℚ) * ((w i).den : ℚ) = (D : ℚ) := by
-      exact_mod_cast Nat.div_mul_cancel hdvd
-    have hden_ne : ((w i).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (w i).den_nz
-    have hdiv : ((D / (w i).den : ℕ) : ℚ) = (D : ℚ) / ((w i).den : ℚ) :=
-      (eq_div_iff hden_ne).mpr hmul
-    have hrat : ((w i).num : ℚ) / ((w i).den : ℚ) = w i := Rat.num_div_den (w i)
-    calc (v i : ℚ)
-      _ = ((w i).num : ℚ) * ((D / (w i).den : ℕ) : ℚ) := by
-        simp only [v, Int.cast_mul, Int.cast_natCast]
-      _ = ((w i).num : ℚ) * ((D : ℚ) / ((w i).den : ℚ)) := by rw [hdiv]
-      _ = (D : ℚ) * (((w i).num : ℚ) / ((w i).den : ℚ)) := by ring
-      _ = (D : ℚ) * w i := by rw [hrat]
-  refine ⟨v, fun hv0 ↦ hw_ne (funext fun i ↦ ?_), fun j ↦ ?_⟩
-  · have h0 : (D : ℚ) * w i = 0 := by rw [← hv_cast i, hv0, Pi.zero_apply, Int.cast_zero]
-    exact (mul_eq_zero.mp h0).resolve_left (Nat.cast_ne_zero.mpr hD_ne)
-  · apply Int.cast_injective (α := ℚ)
-    push_cast
-    calc ∑ i : ι, (M i j : ℚ) * (v i : ℚ)
-      _ = ∑ i : ι, (M i j : ℚ) * ((D : ℚ) * w i) := by simp_rw [hv_cast]
-      _ = (D : ℚ) * ∑ i : ι, MQᵀ j i * w i := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp only [MQ, Matrix.transpose_apply, Matrix.map_apply, Int.coe_castRingHom]
-        ring
-      _ = (D : ℚ) * (MQᵀ *ᵥ w) j := rfl
-      _ = 0 := by rw [hw_ker, Pi.zero_apply, mul_zero]
 
 /-- If `π : P →ₗ[R] S` is surjective onto a simple finite-length module `S`, then `S` occurs with
 positive Jordan–Hölder multiplicity in `P`. -/
@@ -464,12 +383,7 @@ private theorem forall_multiplicative_eq_one_of_det_cartanZBlock_ne_zero
     rw [Matrix.det_transpose, show CzR = (Int.castRingHom ℝ).mapMatrix Cz from rfl,
       ← RingHom.map_det]
     simpa using hdet
-  have hv0 : v = 0 := by
-    have hunit : IsUnit CzRᵀ :=
-      (Matrix.isUnit_iff_isUnit_det CzRᵀ).mpr (isUnit_iff_ne_zero.mpr hdetR)
-    obtain ⟨U, hU⟩ := hunit.exists_left_inv
-    have := congrArg (fun x ↦ U *ᵥ x) hker
-    simpa [Matrix.mulVec_mulVec, hU] using this
+  have hv0 : v = 0 := Matrix.eq_zero_of_mulVec_eq_zero hdetR hker
   have hφS_eq_one (i : Iz) : φ (ModuleCat.of k[Δ] (S i.val)) = 1 := by
     have hpos : (0 : ℝ) < (φ (ModuleCat.of k[Δ] (S i.val)) : ℝ) :=
       lt_of_le_of_ne (NNRat.cast_nonneg _) (Ne.symm (by exact_mod_cast hφS_ne_zero i))
@@ -514,7 +428,7 @@ private theorem det_cartanZBlock_ne_zero_of_forall_multiplicative_eq_one
   have hnonisoZ : Pairwise fun i j : Iz ↦ IsEmpty ((S i.val : Type u) ≃ₗ[k[Δ]] S j.val) :=
     fun _ _ h ↦ hSnoniso (Subtype.coe_ne_coe.mpr h)
   by_contra hdet
-  obtain ⟨v, hv_ne, hv_ker⟩ := exists_ne_zero_transpose_mulVec_eq_zero_of_det_eq_zero hdet
+  obtain ⟨v, hv_ne, hv_ker⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hdet
   let φ : ModuleCat.{u} k[Δ] → ℚ≥0 := fun M ↦
     if h : IsNoetherian k[Δ] M ∧ IsArtinian k[Δ] M then
       letI := h.1
@@ -565,15 +479,15 @@ private theorem det_cartanZBlock_ne_zero_of_forall_multiplicative_eq_one
       by_cases hj : IsIrrZ a (S j).obj
       · calc ∑ i : Iz, v i * (bP.repr (ExactK0.of Qproj) j *
               cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j)
-          _ = bP.repr (ExactK0.of Qproj) j * ∑ i : Iz, Cz i ⟨j, hj⟩ * v i := by
-            rw [Finset.mul_sum]
+          _ = bP.repr (ExactK0.of Qproj) j * (v ᵥ* Cz) ⟨j, hj⟩ := by
+            rw [Matrix.vecMul, dotProduct, Finset.mul_sum]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             have hCz : Cz i ⟨j, hj⟩ =
                 cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j :=
               cartanZBlock_apply a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i ⟨j, hj⟩
             rw [hCz]
             ring
-          _ = 0 := by rw [hv_ker ⟨j, hj⟩, mul_zero]
+          _ = 0 := by rw [hv_ker, Pi.zero_apply, mul_zero]
       · refine Finset.sum_eq_zero fun i _ ↦ ?_
         have h0 :
             cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j = 0 := by
