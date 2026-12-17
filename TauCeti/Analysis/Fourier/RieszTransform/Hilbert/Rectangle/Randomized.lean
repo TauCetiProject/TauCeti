@@ -76,7 +76,7 @@ private theorem rectangle_fourierInv_corner_sum [DecidableEq d]
       congrArg (ContinuousLinearMap.apply ℂ X (g ξ)) hξ
   rw [funext (Real.fourierInv_congr_ae heq), Real.fourierInv_const_smul]
   congr 1
-  rw [Integrable.fourierInv_finsetSum _ (fun s _ ↦ (hi s).smul ((-1 : ℂ) ^ s.card))]
+  rw [Real.fourierInv_finsetSum _ (fun s _ ↦ (hi s).smul ((-1 : ℂ) ^ s.card))]
   simp only [Real.fourierInv_const_smul]
 
 omit [CompleteSpace X] in

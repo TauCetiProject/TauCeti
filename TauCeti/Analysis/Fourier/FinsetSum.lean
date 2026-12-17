@@ -21,7 +21,7 @@ pairing `L`, the transform of `∑ i ∈ s, g i` is `∑ i ∈ s, 𝓕 (g i)` wh
 
 * `VectorFourier.fourierIntegral_finsetSum`: the transform of a finite sum of integrable functions
   is the sum of their transforms.
-* `MeasureTheory.Integrable.fourierInv_finsetSum`: the inverse transform of a finite sum of
+* `Real.fourierInv_finsetSum`: the inverse transform of a finite sum of
   integrable functions is the sum of their inverse transforms.
 * `Finset.fourier_sum_smul_comp_sub_const`: the transform of a finite weighted sum of
   translates factors into a character sum acting on the transform of the original function.
@@ -56,7 +56,7 @@ end VectorFourier
 
 open scoped FourierTransform RealInnerProductSpace
 
-namespace MeasureTheory.Integrable
+namespace Real
 
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -69,7 +69,7 @@ theorem fourierInv_finsetSum {ι : Type*} (s : Finset ι) {g : ι → V → E}
   VectorFourier.fourierIntegral_finsetSum (L := -innerₗ V) Real.continuous_fourierChar
     continuous_inner.neg s hg
 
-end MeasureTheory.Integrable
+end Real
 
 namespace Finset
 
