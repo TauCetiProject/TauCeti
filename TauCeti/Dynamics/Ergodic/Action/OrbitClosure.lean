@@ -13,10 +13,10 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 /-!
 # Orbit closure from separate tests on generating flows
 
-The first two results apply to any generating set. The exceptional
-set can depend on the generator. If the test asks whether a closed subgroup contains a
-flow, one countable dense family suffices to conclude that almost every point passes
-all the tests. This lets a single closed orbit account for the whole group.
+An almost everywhere inclusion of subgroups identifies a single orbit.
+For a generating set, the exceptional set can depend on the generator.
+One countable dense family suffices to reduce these separate tests to
+the simultaneous inclusion.
 -/
 
 public section
@@ -41,23 +41,36 @@ theorem ae_closure_le_of_forall_ae_mem {S : Set G}
   exact (Subgroup.closure_le J).mpr
     (hs.trans (closure_minimal (fun g hg ↦ hy g hg J hJ) hclosed))
 
-/-- For an arbitrary generating set, almost everywhere membership tests
-and closed candidate orbits identify an orbit that equals the orbit closure. -/
-theorem exists_orbit_eq_closure_of_ae_mem [TopologicalSpace X] [MulAction G X]
-    [NeZero μ] {S : Set G} (hU : U = Subgroup.closure S) (x : X)
+omit [SecondCountableTopology G] in
+/-- Almost everywhere, suppose some closed candidate has closed orbit through `x`
+and has orbit through the test point inside the closure of `U • x`.
+If almost every closed candidate contains `U`, one recovers the full closure. -/
+theorem exists_orbit_eq_closure_of_ae_le [TopologicalSpace X] [MulAction G X]
+    [NeZero μ] (x : X)
     (hc : ∀ᵐ y ∂μ, ∃ J, C y J ∧ IsClosed (J : Set G) ∧ IsClosed (orbit J x) ∧
       orbit J y ⊆ _root_.closure (orbit U x))
-    (h : ∀ g ∈ S, ∀ᵐ y ∂μ, ∀ J, C y J → g ∈ J) :
+    (h : ∀ᵐ y ∂μ, ∀ J, C y J → IsClosed (J : Set G) → U ≤ J) :
     ∃ y J, C y J ∧ U ≤ J ∧ IsClosed (J : Set G) ∧ _root_.closure (orbit U x) = orbit J x := by
-  obtain ⟨y, ⟨J, hJ, hj, ho, hs⟩, hy⟩ :=
-    (hc.and (ae_closure_le_of_forall_ae_mem h)).exists
-  have hle : U ≤ J := hU.le.trans (hy J hJ hj)
+  obtain ⟨y, ⟨J, hJ, hj, ho, hs⟩, hy⟩ := (hc.and h).exists
+  have hle := hy J hJ hj
   have hsub : _root_.closure (orbit U x) ⊆ orbit J x :=
     closure_minimal (orbit_subgroup_mono hle x) ho
   have hmem : y ∈ orbit J x := hsub (hs (mem_orbit_self _))
   refine ⟨y, J, hJ, hle, hj, Subset.antisymm hsub ?_⟩
   rw [← orbit_eq_iff.mpr hmem]
   exact hs
+
+/-- For any set that generates a group containing `U`, separate membership tests
+and closed candidate orbits identify an orbit that equals the orbit closure. -/
+theorem exists_orbit_eq_closure_of_ae_mem [TopologicalSpace X] [MulAction G X]
+    [NeZero μ] {S : Set G} (hU : U ≤ Subgroup.closure S) (x : X)
+    (hc : ∀ᵐ y ∂μ, ∃ J, C y J ∧ IsClosed (J : Set G) ∧ IsClosed (orbit J x) ∧
+      orbit J y ⊆ _root_.closure (orbit U x))
+    (h : ∀ g ∈ S, ∀ᵐ y ∂μ, ∀ J, C y J → g ∈ J) :
+    ∃ y J, C y J ∧ U ≤ J ∧ IsClosed (J : Set G) ∧ _root_.closure (orbit U x) = orbit J x := by
+  refine exists_orbit_eq_closure_of_ae_le x hc ?_
+  filter_upwards [ae_closure_le_of_forall_ae_mem h] with y hy J hJ hj
+  exact hU.trans (hy J hJ hj)
 
 namespace GeneratedByFlows
 
@@ -85,9 +98,7 @@ theorem exists_orbit_eq_closure [NeZero μ] (hU : GeneratedByFlows U P) (x : X)
     (h : ∀ u : ℝ → G, Continuous u → u 0 = 1 → (∀ s t, u (s + t) = u s * u t) →
       (∀ t, u t ∈ U ∧ P (u t)) → ∀ t, ∀ᵐ y ∂μ, ∀ J, C y J → u t ∈ J) :
     ∃ y J, C y J ∧ U ≤ J ∧ IsClosed (J : Set G) ∧ _root_.closure (orbit U x) = orbit J x := by
-  apply exists_orbit_eq_closure_of_ae_mem (generatedByFlows_def.mp hU) x hc
-  rintro _ ⟨u, hu, h₀, hm, hmem, t, rfl⟩
-  exact h u hu h₀ hm hmem t
+  exact exists_orbit_eq_closure_of_ae_le x hc (hU.ae_le_of_forall_ae_mem h)
 
 end GeneratedByFlows
 
