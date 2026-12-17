@@ -119,6 +119,23 @@ variable {Q}
 def original {v w : V} (e : Q v w) : SplitHom Q (v, true) (w, false) :=
   e
 
+theorem original_injective {v w : V} : Function.Injective (original : Q v w → _) :=
+  fun _ _ h ↦ h
+
+-- Index the simp rule on the arrows since their type reduces to the variable-headed `Q v w`.
+@[simp]
+theorem original_inj {v w : V} {e e' : Q v w} :
+    @Eq (no_index _) (original e) (original e') ↔ e = e' :=
+  original_injective.eq_iff
+
+/-- Including the endpoints, two original arrows agree in the split network exactly when
+they agree in the original network. Use this explicitly before `Sigma.mk.injEq` decomposes
+the equality. -/
+theorem mk_original_inj {v w x y : V} {e : Q v w} {f : Q x y} :
+    (⟨(v, true), (w, false), original e⟩ : Σ a b, SplitHom Q a b) =
+      ⟨(x, true), (y, false), original f⟩ ↔ (⟨v, w, e⟩ : Σ a b, Q a b) = ⟨x, y, f⟩ := by
+  constructor <;> intro h <;> cases h <;> rfl
+
 /-- The split arrow of `v`, from its entrance to its exit. -/
 def split (v : V) : SplitHom Q (v, false) (v, true) :=
   ⟨PUnit.unit, rfl⟩
@@ -131,6 +148,21 @@ theorem eq_split {v : V} (e : SplitHom Q (v, false) (v, true)) : e = split v :=
 theorem exists_original {v w : V} (e : SplitHom Q (v, true) (w, false)) :
     ∃ e' : Q v w, original e' = e :=
   ⟨e, rfl⟩
+
+/-- To prove a property of a split-network arrow, it suffices to consider original arrows
+and the split arrow of each vertex. -/
+@[elab_as_elim]
+theorem induction_on {x y : V × Bool} {motive : ∀ {a b}, SplitHom Q a b → Prop}
+    (e : SplitHom Q x y) (horiginal : ∀ {v w} (f : Q v w), motive (original f))
+    (hsplit : ∀ v, motive (split v)) : motive e := by
+  rcases x with ⟨v, _ | _⟩ <;> rcases y with ⟨w, _ | _⟩
+  · exact e.elim
+  · obtain rfl : v = w := e.property
+    rw [eq_split e]
+    exact hsplit v
+  · obtain ⟨f, rfl⟩ := exists_original e
+    exact horiginal f
+  · exact e.elim
 
 /-- The walk in `Q` traced by an arrow of the split network: an original arrow traces itself and a
 split arrow traces the walk of length zero. -/
@@ -499,6 +531,38 @@ theorem IsPath.splitLiftExit {s t x : V} {p : ArrowWalk Q s t} {e : Q t x} (b : 
     (h : (p.cons e).IsPath) : (p.splitLiftExit b e).IsPath :=
   (isPath_splitProj_of_exit.1 ((splitProj_splitLiftExit b p e).symm ▸ h)).1
 
+/-- A walk between distinct vertices lifts uniquely from the exit of its source to the
+entrance of its target. -/
+theorem existsUnique_splitProj_eq_of_ne {s t : V} (p : ArrowWalk Q s t) (hst : s ≠ t) :
+    ∃! q : ArrowWalk (SplitHom Q) (s, true) (t, false), q.splitProj = p := by
+  cases p with
+  | nil => exact absurd rfl hst
+  | cons p e =>
+    exact ⟨splitLiftExit false p e, splitProj_splitLiftExit _ _ _,
+      fun _ h ↦ eq_splitLiftExit_of_splitProj_eq h⟩
+
+/-- A path from the exit of `s` to the entrance of a different vertex projects to a path.
+Visiting the entrance of `s` would force a second visit to its exit. -/
+theorem IsPath.splitProj_of_ne {s t : V} {q : ArrowWalk (SplitHom Q) (s, true) (t, false)}
+    (hq : q.IsPath) (hst : s ≠ t) : q.splitProj.IsPath := by
+  refine isPath_splitProj_of_exit.2 ⟨hq, fun h ↦ ?_⟩
+  obtain ⟨p, r, rfl⟩ :=
+    @Quiver.Path.exists_eq_comp_of_mem_vertices _ ⟨SplitHom Q⟩ _ _ q _ h
+  have hd := ((isPath_comp p r).1 hq).2.2
+  have hp := start_mem_dropLast_vertices (p := p) (fun hzero ↦ by
+    have := @Quiver.Path.eq_of_length_zero _ ⟨SplitHom Q⟩ _ _ p hzero
+    simp at this)
+  apply hd hp
+  rw [← splitLift_splitProj r]
+  suffices ∀ w : ArrowWalk Q s t, (s, true) ∈ (w.splitLift false).vertices from this _
+  intro w
+  cases w with
+  | nil => exact absurd rfl hst
+  | cons w e =>
+    rw [vertices_splitLift_false_cons]
+    exact List.mem_append_left _ (mem_vertices_splitLift_true.2
+      (@Quiver.Path.start_mem_vertices V ⟨Q⟩ _ _ w))
+
 /-- The lift from the exit of a walk `p.cons e` has `2 * p.length + 1` arrows when it ends at an
 entrance and `2 * p.length + 2` arrows when it ends at an exit. -/
 @[simp]
@@ -580,6 +644,17 @@ theorem split_mem_arrows_of_exit_false {s t v : V}
     simp [comp, Quiver.Path.vertices_cons,
       List.tail_append_of_ne_nil (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ (splitProj q))]
 
+/-- Away from the terminals, traversing a split arrow is equivalent to visiting its vertex
+in the projection. -/
+theorem split_mem_arrows_iff_mem_vertices_splitProj {s t v : V}
+    {q : ArrowWalk (SplitHom Q) (s, true) (t, false)} (hvs : v ≠ s) (hvt : v ≠ t) :
+    ⟨(v, false), (v, true), SplitHom.split v⟩ ∈ q.arrows ↔ v ∈ q.splitProj.vertices := by
+  rw [split_mem_arrows_of_exit_false]
+  refine ⟨fun h ↦ List.mem_of_mem_tail (List.dropLast_subset _ h), fun h ↦ ?_⟩
+  apply List.mem_dropLast_of_mem_of_ne_getLast (mem_tail_vertices_of_ne h hvs)
+  rw [List.getLast_tail, @Quiver.Path.vertices_getLast V ⟨Q⟩]
+  exact hvt
+
 end ArrowWalk
 
 /-! ### Assignments on the split network -/
@@ -626,13 +701,9 @@ on the split arrows. -/
 theorem assignment_originalAssignment (g : Assignment (SplitHom Q) K) :
     assignment (originalAssignment g) (fun v ↦ g (split v)) = g := by
   funext x y e
-  rcases x with ⟨v, _ | _⟩ <;> rcases y with ⟨w, _ | _⟩
-  · exact e.elim
-  · obtain rfl : v = w := e.property
-    rw [eq_split e, assignment_split]
-  · obtain ⟨e, rfl⟩ := exists_original e
-    rw [assignment_original, originalAssignment_apply]
-  · exact e.elim
+  cases e using SplitHom.induction_on
+  · rw [assignment_original, originalAssignment_apply]
+  · rw [assignment_split]
 
 /-- Two assignments on the split network are equal when they agree on the original arrows and on
 the split arrows. -/
@@ -670,6 +741,14 @@ theorem originalAssignment_add [Add K] (g g' : Assignment (SplitHom Q) K) :
     originalAssignment (g + g') = originalAssignment g + originalAssignment g' :=
   (rfl)
 
+/-- Restriction to original arrows commutes with finite sums. -/
+@[simp]
+theorem _root_.Finset.originalAssignment_sum [AddCommMonoid K] {ι : Type*} (I : Finset ι)
+    (g : ι → Assignment (SplitHom Q) K) :
+    originalAssignment (∑ i ∈ I, g i) = ∑ i ∈ I, originalAssignment (g i) := by
+  ext x y e
+  simp only [originalAssignment_apply, Finset.sum_apply]
+
 @[simp]
 theorem originalAssignment_neg [Neg K] (g : Assignment (SplitHom Q) K) :
     originalAssignment (-g) = -originalAssignment g :=
@@ -692,6 +771,15 @@ theorem assignment_le_assignment_iff [LE K] {f f' : Assignment Q K} {φ φ' : V 
     · exact hφ v
     · exact hf v w e
     · exact e.elim
+
+/-- Compare arbitrary split-network assignments by testing the two kinds of arrows. -/
+theorem le_iff_original_split [LE K] {g g' : Assignment (SplitHom Q) K} :
+    g ≤ g' ↔ (∀ v w (e : Q v w), g (original e) ≤ g' (original e)) ∧
+      ∀ v, g (split v) ≤ g' (split v) := by
+  conv_lhs =>
+    rw [← assignment_originalAssignment g, ← assignment_originalAssignment g',
+      assignment_le_assignment_iff]
+  simp only [Pi.le_def, originalAssignment_apply]
 
 /-- The split network: zero lower bounds, the capacity `cap e` on each original arrow `e` and the
 capacity `c v` on the split arrow of each vertex `v`. The body is exposed because the dependent
