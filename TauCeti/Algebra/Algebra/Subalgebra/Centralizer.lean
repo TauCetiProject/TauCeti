@@ -10,8 +10,10 @@ import Mathlib.Algebra.Central.TensorProduct
 import TauCeti.Algebra.Group.Center
 
 /-!
-# Centralizers under algebra homomorphisms and isomorphisms
+# Centralizers of subsets of an algebra
 
+* `Subalgebra.mem_centralizer_singleton_iff`: the centralizer of a singleton consists of
+  the elements commuting with its member.
 * `AlgEquiv.map_centralizer`: an algebra isomorphism `e : A ≃ₐ[R] B` carries the centralizer of a
   set `s ⊆ A` onto the centralizer of its image `e '' s`. Together with `AlgEquiv.subalgebraMap`,
   this transports centralizers, and in particular their dimensions, between isomorphic algebras such
@@ -45,6 +47,11 @@ theorem map_centralizer (e : A ≃ₐ[R] B) (s : Set A) :
 end AlgEquiv
 
 namespace Subalgebra
+
+/-- Membership in the subalgebra centralizing one element means commuting with it. -/
+theorem mem_centralizer_singleton_iff {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {x y : A} : y ∈ centralizer R {x} ↔ Commute x y := by
+  rw [← SetLike.mem_coe, coe_centralizer, Set.mem_centralizer_singleton_iff]
 
 /-- If `A` is commutative and free, the center of `A ⊗ B` is `A ⊗ Z(B)`, embedded by
 `id ⊗ (Z(B) ↪ B)`. -/
