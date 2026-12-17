@@ -253,7 +253,7 @@ def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1
 @[simp] theorem loopOfClosedCurve_unitToCircle (γ : ℝ → M)
     (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 1 = γ 0) (t : unitInterval) :
     loopOfClosedCurve γ hcont hclosed (unitToCircle t) = γ (t : ℝ) := by
-  simp only [loopOfClosedCurve, Path.toCircle_unitToCircle, Path.ofLine_apply]
+  rw [loopOfClosedCurve, Path.toCircle_unitToCircle, Path.ofLine_apply]
 
 /-- A free loop whose values on `unitToCircle` agree with `γ` is the loop of `γ`. -/
 theorem eq_loopOfClosedCurve_of_eqOn_unitToCircle {γ : ℝ → M}

@@ -14,6 +14,7 @@ import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.FiberCast
 import TauCeti.Analysis.InnerProductSpace.Cast
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Holonomy of a closed geodesic
@@ -212,7 +213,7 @@ omit [I.Boundaryless] [T2Space M] in
 theorem IsGeodesicCurve.loopPath_apply (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
     (t : unitInterval) :
     hγ.loopPath hper t = γ t := by
-  rfl
+  rw [IsGeodesicCurve.loopPath, Path.ofLine_apply]
 
 private noncomputable def holonomyFrame (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
     E ≃L[ℝ] TangentSpace I (γ (t : ℝ)) :=
@@ -231,9 +232,7 @@ private theorem holonomyFrame_apply (hγ : IsGeodesicCurve I γ) (t : unitInterv
   conv_lhs => rw [← (Module.finBasis ℝ E).sum_repr v]
   simp only [map_sum, map_smul]
   refine Finset.sum_congr rfl fun i _ => ?_
-  simp only [holonomyFrame]
-  rw [LinearEquiv.coe_toContinuousLinearEquiv', Module.Basis.equiv_apply, Equiv.refl_apply]
-  simp [OrthonormalBasis.coe_toBasis]
+  rw [holonomyFrame_basis]
 
 private theorem continuous_holonomyFrame_coeff (i : Fin (Module.finrank ℝ E)) :
     Continuous fun q : unitInterval × E => (Module.finBasis ℝ E).repr q.2 i := by
@@ -276,7 +275,7 @@ theorem IsGeodesicCurve.holonomy_det_pos_iff_orientationCharacter_eq_one (hγ : 
   let φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (loopMap t) := holonomyFrame hγ
   have hφ : Continuous fun q : unitInterval × E =>
       TotalSpace.mk' E (loopMap q.1) (φ q.1 q.2) := by
-    convert continuous_holonomyFrame hγ using 1
+    simpa [φ, loopMap] using continuous_holonomyFrame hγ
   have hφ0_basis (i : Fin (Module.finrank ℝ E)) :
       φ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i := by
     simpa [φ, loopMap] using holonomyFrame_basis hγ 0 i
@@ -305,7 +304,8 @@ theorem IsGeodesicCurve.holonomy_det_pos_iff_orientationCharacter_eq_one (hγ : 
     (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
     (Fintype.card_fin (Module.finrank ℝ E)) hloop hφ
   have hpath : (⟨loopMap, rfl, hloop.symm⟩ : Path (γ 0) (γ 0)) = hγ.loopPath hper := by
-    ext t; rfl
+    ext t
+    simp [loopMap, IsGeodesicCurve.loopPath, Path.ofLine_apply]
   have hchar' :
       TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
           (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 ↔

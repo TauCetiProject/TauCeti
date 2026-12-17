@@ -356,14 +356,9 @@ private lemma eVariationOn_exponentialVariation_eq_pathELength
       (fun _ _ _ _ hxy => hxy)
     have himg : (fun t : unitInterval => (t : ℝ)) '' (univ : Set unitInterval) =
         Icc (0 : ℝ) 1 := by
-      rw [Set.image_univ, Subtype.range_coe_subtype]
-      rfl
-    rw [himg] at h
-    rw [show (fun t : unitInterval =>
-          TauCeti.Manifold.exponentialVariation I γ V s (t : ℝ)) =
-        (fun t : ℝ => TauCeti.Manifold.exponentialVariation I γ V s t) ∘
-          (fun t : unitInterval => (t : ℝ)) from rfl]
-    exact h
+      rw [Set.image_univ]
+      simpa [unitInterval] using (Subtype.range_coe (s := unitInterval))
+    simpa only [Function.comp_def, himg] using h
   have hFsC1 : ContMDiffOn 𝓘(ℝ) I 1 (fun t : ℝ =>
       TauCeti.Manifold.exponentialVariation I γ V s t) (Icc (0 : ℝ) 1) :=
     (contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).of_le (by norm_num)
@@ -405,14 +400,10 @@ says that `γ` is no longer than every free loop in its free homotopy class: eve
 `ℓ : C(Circle, M)` joined to the loop of `γ` in `C(Circle, M)` has total variation at least
 `pathELength I γ 0 1`, where the length of `ℓ` is measured by
 `eVariationOn (fun t : unitInterval => ℓ (unitToCircle t)) univ`.  This is the form produced by a
-shortest-loop minimizer in a free homotopy class.
-
-This is the length-minimality form of the contradiction; the hypothesis `hγcont` is
-`ContinuousOn γ (Icc 0 1)`. -/
+shortest-loop minimizer in a free homotopy class. -/
 theorem false_of_freeLoop_length_min
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
-    (hγcont : ContinuousOn γ (Icc (0 : ℝ) 1))
     (hγ1 : γ 1 = γ 0)
     (hvelne : ∀ t, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
     (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
@@ -424,12 +415,14 @@ theorem false_of_freeLoop_length_min
     (hK : ∀ x (u v : TangentSpace I x), LinearIndependent ℝ ![u, v] →
       0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor x u v v) u)
     (hmin : ∀ ⦃ℓ : C(Circle, M)⦄,
-      Joined (loopOfClosedCurve γ hγcont hγ1) ℓ →
+      Joined (loopOfClosedCurve γ hγ.contMDiff_infty.continuous.continuousOn hγ1) ℓ →
       Manifold.pathELength I γ 0 1 ≤
         eVariationOn (fun t : unitInterval => ℓ (TauCeti.unitToCircle t)) univ) :
     False := by
   -- For small `s`, `F s` is a closed loop freely homotopic to `γ`, and its total variation
   -- equals its Riemannian path length; `hmin` then gives the path-length inequality.
+  have hγcont : ContinuousOn γ (Icc (0 : ℝ) 1) :=
+    hγ.contMDiff_infty.continuous.continuousOn
   refine false_of_length_le_of_parallel_normal hγ hvelne hVsmooth
     hVpar hVnormal hVne hK ?_
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1

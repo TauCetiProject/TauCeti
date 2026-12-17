@@ -63,24 +63,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M}
 
-omit [I.Boundaryless] [T2Space M] in
 /-- **A fixed normal parallel field from holonomy.** Let `γ : ℝ → M` be an all-time geodesic with
-`γ 1 = γ 0` and nonzero velocity. Let `H` be a linear isometry of `TangentSpace I (γ 0)` which
-fixes the velocity `γ'(0)`, has determinant `(-1) ^ dim`, and is the parallel transport from `0`
-to `1` (in the sense that every initial vector extends to a smooth parallel field `P` with
-`H w = hγ1 ▸ P 1`). Then there is a smooth parallel normal field `V` along `γ` with `V t ≠ 0` for
-every `t` and `hγ1 ▸ V 1 = V 0`. -/
+`γ 1 = γ 0` and nonzero velocity. Let `hγ.holonomy hγ1` fix the velocity `γ'(0)` and have
+determinant `(-1) ^ dim`. Then there is a smooth parallel normal field `V` along `γ` with `V t ≠ 0`
+for every `t` and `hγ1 ▸ V 1 = V 0`. -/
 theorem exists_parallel_normal_field_of_holonomy
     (hγ : IsGeodesicCurve I γ) (hγ1 : γ 1 = γ 0)
-    (H : TangentSpace I (γ 0) ≃ₗᵢ[ℝ] TangentSpace I (γ 0))
-    (hHvel : H (curveVelocity I γ 0) = curveVelocity I γ 0)
+    (hvel : hγ.holonomy hγ1 (curveVelocity I γ 0) = curveVelocity I γ 0)
     (hvelne : curveVelocity I γ 0 ≠ 0)
-    (hHdet : H.toLinearMap.det = (-1) ^ Module.finrank ℝ (TangentSpace I (γ 0)))
-    (hHpar : ∀ w : TangentSpace I (γ 0), ∃ P : ∀ t, TangentSpace I (γ t),
-      P 0 = w ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
-      H w = hγ1 ▸ P 1) :
+    (hdet : (hγ.holonomy hγ1).toLinearMap.det =
+      (-1) ^ Module.finrank ℝ (TangentSpace I (γ 0))) :
     ∃ V : ∀ t, TangentSpace I (γ t),
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
@@ -88,8 +80,8 @@ theorem exists_parallel_normal_field_of_holonomy
       (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
       (hγ1 ▸ V 1) = V 0 := by
   obtain ⟨v, hv0, hvorth, hHv⟩ :=
-    LinearIsometryEquiv.exists_ne_zero_inner_eq_zero_apply_eq_self hvelne hHvel hHdet
-  obtain ⟨V, hV0, hVpar, hHV⟩ := hHpar v
+    LinearIsometryEquiv.exists_ne_zero_inner_eq_zero_apply_eq_self hvelne hvel hdet
+  obtain ⟨V, hV0, hVpar, hHV⟩ := hγ.exists_parallel_holonomy_apply_eq hγ1 v
   -- `V` is the parallel extension of `v`; its norm and its inner product with the velocity are
   -- constant, and `H v = v` gives the endpoint condition.
   -- The squared norm of `V` is constant and positive, so `V` never vanishes.
@@ -114,23 +106,16 @@ theorem exists_parallel_normal_field_of_holonomy
   exact ⟨V, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩
 
-omit [I.Boundaryless] [T2Space M] in
 /-- **Fixed normal parallel field: even-dimensional orientation-preserving case.** If `γ` is a
-geodesic with `γ 1 = γ 0` and nonzero initial velocity, `H` is a parallel-transport isometry fixing
-the velocity with positive determinant, and the dimension is even, then there is a smooth
-nowhere-zero parallel normal field `V` with `hγ1 ▸ V 1 = V 0`. -/
+geodesic with `γ 1 = γ 0` and nonzero initial velocity, `hγ.holonomy hγ1` fixes the velocity and has
+positive determinant, and the dimension is even, then there is a smooth nowhere-zero parallel normal
+field `V` with `hγ1 ▸ V 1 = V 0`. -/
 theorem exists_parallel_normal_field_of_holonomy_even
     (hγ : IsGeodesicCurve I γ) (hγ1 : γ 1 = γ 0)
-    (H : TangentSpace I (γ 0) ≃ₗᵢ[ℝ] TangentSpace I (γ 0))
-    (hHvel : H (curveVelocity I γ 0) = curveVelocity I γ 0)
+    (hvel : hγ.holonomy hγ1 (curveVelocity I γ 0) = curveVelocity I γ 0)
     (hvelne : curveVelocity I γ 0 ≠ 0)
     (heven : Even (Module.finrank ℝ E))
-    (hHdet : 0 < H.toLinearMap.det)
-    (hHpar : ∀ w : TangentSpace I (γ 0), ∃ P : ∀ t, TangentSpace I (γ t),
-      P 0 = w ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
-      H w = hγ1 ▸ P 1) :
+    (hdetpos : 0 < (hγ.holonomy hγ1).toLinearMap.det) :
     ∃ V : ∀ t, TangentSpace I (γ t),
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
@@ -139,30 +124,23 @@ theorem exists_parallel_normal_field_of_holonomy_even
       (hγ1 ▸ V 1) = V 0 := by
   have heven' : Even (Module.finrank ℝ (TangentSpace I (γ 0))) := by
     rwa [TauCeti.finrank_tangentSpace]
-  refine exists_parallel_normal_field_of_holonomy hγ hγ1 H hHvel hvelne ?_ hHpar
-  have hdet : H.toLinearMap.det = 1 := by
-    rcases LinearIsometryEquiv.det_eq_one_or_neg_one H with h | h
+  refine exists_parallel_normal_field_of_holonomy hγ hγ1 hvel hvelne ?_
+  have hdet : (hγ.holonomy hγ1).toLinearMap.det = 1 := by
+    rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hγ1) with h | h
     · exact h
     · linarith
   rw [hdet, heven'.neg_one_pow]
 
-omit [I.Boundaryless] [T2Space M] in
 /-- **Fixed normal parallel field: odd-dimensional orientation-reversing case.** If `γ` is a
-geodesic with `γ 1 = γ 0` and nonzero initial velocity, `H` is a parallel-transport isometry fixing
-the velocity with negative determinant, and the dimension is odd, then there is a smooth
-nowhere-zero parallel normal field `V` with `hγ1 ▸ V 1 = V 0`. -/
+geodesic with `γ 1 = γ 0` and nonzero initial velocity, `hγ.holonomy hγ1` fixes the velocity and has
+negative determinant, and the dimension is odd, then there is a smooth nowhere-zero parallel normal
+field `V` with `hγ1 ▸ V 1 = V 0`. -/
 theorem exists_parallel_normal_field_of_holonomy_odd
     (hγ : IsGeodesicCurve I γ) (hγ1 : γ 1 = γ 0)
-    (H : TangentSpace I (γ 0) ≃ₗᵢ[ℝ] TangentSpace I (γ 0))
-    (hHvel : H (curveVelocity I γ 0) = curveVelocity I γ 0)
+    (hvel : hγ.holonomy hγ1 (curveVelocity I γ 0) = curveVelocity I γ 0)
     (hvelne : curveVelocity I γ 0 ≠ 0)
     (hodd : Odd (Module.finrank ℝ E))
-    (hHdet : H.toLinearMap.det < 0)
-    (hHpar : ∀ w : TangentSpace I (γ 0), ∃ P : ∀ t, TangentSpace I (γ t),
-      P 0 = w ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
-      H w = hγ1 ▸ P 1) :
+    (hdetneg : (hγ.holonomy hγ1).toLinearMap.det < 0) :
     ∃ V : ∀ t, TangentSpace I (γ t),
       (∀ t, V t ≠ 0) ∧
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
@@ -171,9 +149,9 @@ theorem exists_parallel_normal_field_of_holonomy_odd
       (hγ1 ▸ V 1) = V 0 := by
   have hodd' : Odd (Module.finrank ℝ (TangentSpace I (γ 0))) := by
     rwa [TauCeti.finrank_tangentSpace]
-  refine exists_parallel_normal_field_of_holonomy hγ hγ1 H hHvel hvelne ?_ hHpar
-  have hdet : H.toLinearMap.det = -1 := by
-    rcases LinearIsometryEquiv.det_eq_one_or_neg_one H with h | h
+  refine exists_parallel_normal_field_of_holonomy hγ hγ1 hvel hvelne ?_
+  have hdet : (hγ.holonomy hγ1).toLinearMap.det = -1 := by
+    rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hγ1) with h | h
     · linarith
     · exact h
   rw [hdet, hodd'.neg_one_pow]
@@ -206,10 +184,10 @@ theorem exists_parallel_normal_field_of_orientable_of_even
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
       (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
       (hper ▸ V 1) = V 0 :=
-  exists_parallel_normal_field_of_holonomy_even hγ hper (hγ.holonomy hper)
+  exists_parallel_normal_field_of_holonomy_even hγ hper
     (hγ.holonomy_curveVelocity_of_endpoint hper
       (curveVelocity_cast_eq_of_curveVelocityLift_eq hper hvel))
-    hvelne heven (hγ.holonomy_det_pos hper) (hγ.exists_parallel_holonomy_apply_eq hper)
+    hvelne heven (hγ.holonomy_det_pos hper)
 
 /-- **Fixed normal parallel field: odd-dimensional orientation-reversing case.** If `γ` is closed,
 the velocity lifts at the endpoints agree and the initial velocity is nonzero, the dimension is
@@ -228,11 +206,10 @@ theorem exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
       (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
       (hper ▸ V 1) = V 0 :=
-  exists_parallel_normal_field_of_holonomy_odd hγ hper (hγ.holonomy hper)
+  exists_parallel_normal_field_of_holonomy_odd hγ hper
     (hγ.holonomy_curveVelocity_of_endpoint hper
       (curveVelocity_cast_eq_of_curveVelocityLift_eq hper hvel))
     hvelne hodd
     ((hγ.holonomy_det_neg_iff_orientationCharacter_eq_neg_one hper).mpr hchar)
-    (hγ.exists_parallel_holonomy_apply_eq hper)
 
 end TauCeti.Manifold
