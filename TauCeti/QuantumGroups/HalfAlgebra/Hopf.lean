@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Antipode
 public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
-
-import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Primitive
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Hopf
 
 /-!
 # The braided bialgebra structure of Lusztig's half
@@ -94,8 +92,8 @@ projection in both factors. -/
 theorem halfComul_halfMk (x : FreeAlgebra R I) :
     halfComul χ hχ ψ hψ (halfMk χ hχ x) =
       mapGraded ψ (halfMkGraded χ hχ) (halfMkGraded χ hχ) (freeBraidedComul 𝒯 hgen ψ x) := by
-  rw [halfComul, GradedAlgHom.coe_ofAdjoinRangeEqTop, halfLift_halfMk]
-  rfl
+  rw [halfComul, GradedAlgHom.coe_ofAdjoinRangeEqTop, halfLift_halfMk, GradedAlgHom.coe_toAlgHom,
+    GradedAlgHom.comp_apply]
 
 /-- Each simple generator is primitive for the coproduct. -/
 @[simp]
@@ -131,63 +129,28 @@ theorem augmentRight_comp_halfComul :
     (halfComul_generator χ hχ ψ hψ)
     (fun _ _ hν hx => halfAugmentation_eq_zero_of_mem χ hχ hν hx) (by simp)
 
-local notation "C" => halfComul χ hχ ψ hψ
-local notation "Δ" =>
-  LinearMap.comp (LinearEquiv.toLinearMap (LinearEquiv.symm (ofLinearEquiv ℋ ℋ ψ)))
-    (AlgHom.toLinearMap (GradedAlgHom.toAlgHom C))
-local notation "ε" => halfAugmentation χ hχ
-
-private theorem halfCoalgebra_coassoc (x : H) :
-    TensorProduct.assoc R H H H ((Δ).rTensor H (Δ x)) = (Δ).lTensor H (Δ x) := by
-  simpa only [ofLinearEquiv_symm_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom] using
-    coassoc_toTensorProduct_of_coassoc (halfComul_coassoc χ hχ ψ hψ) x
-
-private theorem halfCoalgebra_counit_left (x : H) :
-    TensorProduct.lid R H ((ε).toLinearMap.rTensor H (Δ x)) = x := by
-  let f := augmentLeft ℋ ℋ ψ ε (fun _ _ hν hx => halfAugmentation_eq_zero_of_mem χ hχ hν hx)
-  have he (z : BraidedTensorProduct R ℋ ℋ ψ) :
-      TensorProduct.lid R H ((ε).toLinearMap.rTensor H z.toTensorProduct) = f z := by
-    induction z using BraidedTensorProduct.inductionOn with
-    | tmul a b => simp [f]
-    | add z w hz hw => simp [hz, hw]
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply, he]
-  exact DFunLike.congr_fun (augmentLeft_comp_halfComul χ hχ ψ hψ) x
-
-private theorem halfCoalgebra_counit_right (x : H) :
-    TensorProduct.rid R H ((ε).toLinearMap.lTensor H (Δ x)) = x := by
-  let f := augmentRight ℋ ℋ ψ ε (fun _ _ hν hx => halfAugmentation_eq_zero_of_mem χ hχ hν hx)
-  have he (z : BraidedTensorProduct R ℋ ℋ ψ) :
-      TensorProduct.rid R H ((ε).toLinearMap.lTensor H z.toTensorProduct) = f z := by
-    induction z using BraidedTensorProduct.inductionOn with
-    | tmul a b => simp [f]
-    | add z w hz hw => simp [hz, hw]
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply, he]
-  exact DFunLike.congr_fun (augmentRight_comp_halfComul χ hχ ψ hψ) x
+local notation "hε" => fun _ _ hν hx => halfAugmentation_eq_zero_of_mem χ hχ hν hx
 
 /-- The coalgebra underlying the braided coproduct of Lusztig's half, with counit the
 augmentation. -/
 @[instance_reducible]
-def halfCoalgebra : Coalgebra R H where
-  comul := Δ
-  counit := (ε).toLinearMap
-  coassoc := LinearMap.ext (halfCoalgebra_coassoc χ hχ ψ hψ)
-  rTensor_counit_comp_comul := LinearMap.ext fun x => (TensorProduct.lid R H).injective <| by
-    simpa using halfCoalgebra_counit_left χ hχ ψ hψ x
-  lTensor_counit_comp_comul := LinearMap.ext fun x => (TensorProduct.rid R H).injective <| by
-    simpa using halfCoalgebra_counit_right χ hχ ψ hψ x
+def halfCoalgebra : Coalgebra R H :=
+  coalgebraOfCoassoc (halfComul χ hχ ψ hψ) (halfAugmentation χ hχ) hε
+    (halfComul_coassoc χ hχ ψ hψ) (augmentLeft_comp_halfComul χ hχ ψ hψ)
+    (augmentRight_comp_halfComul χ hχ ψ hψ)
 
 /-- The underlying comultiplication is obtained by forgetting the twist on the tensor square. -/
 theorem halfCoalgebra_comul (x : H) :
     let := halfCoalgebra χ hχ ψ hψ
-    Coalgebra.comul (R := R) x = (C x).toTensorProduct :=
-  ofLinearEquiv_symm_apply ℋ ℋ ψ (C x)
+    Coalgebra.comul (R := R) x = (halfComul χ hχ ψ hψ x).toTensorProduct :=
+  coalgebraOfCoassoc_comul _ _ _ _ _ _ x
 
 /-- The counit of the coalgebra is the augmentation. -/
 @[simp]
 theorem halfCoalgebra_counit (x : H) :
     let := halfCoalgebra χ hχ ψ hψ
-    Coalgebra.counit (R := R) x = ε x := (rfl)
+    Coalgebra.counit (R := R) x = halfAugmentation χ hχ x :=
+  coalgebraOfCoassoc_counit _ _ _ _ _ _ x
 
 end Coproduct
 
@@ -202,52 +165,15 @@ local notation "χ₊" => fun i j => (χ i j : R)
 local notation "symm₊" => fun i j => congrArg ((↑) : Rˣ → R) (hχ i j)
 local notation "H" => Half χ₊ symm₊
 local notation "ℋ" => halfGradedPiece χ₊ symm₊
-local notation "θ" => halfGenerator χ₊ symm₊
 local notation "S" => halfBraidedReverse χ hχ
 local notation "ε" => halfAugmentation χ₊ symm₊
 local notation "deg" => fun i : I => Finsupp.single i (1 : ℕ)
-
-local notation "C" => halfComul χ₊ symm₊ ψ hψ
 
 include hψ in
 private theorem halfBraidedReverse_mul_of_mem {m n : I →₀ ℕ} {x y : H} (hx : x ∈ ℋ m)
     (hy : y ∈ ℋ n) : S (x * y) = ψ m n • (S y * S x) := by
   rw [halfGradedPiece_eq_wordSpan] at hx hy
   exact halfBraidedReverse_mul_of_mem_wordSpan χ hχ deg ψ hψ hx hy
-
-include hψ in
-private theorem halfBraidedReverse_mul_generator_left (i : I)
-    (z : BraidedTensorProduct R ℋ ℋ ψ) :
-    TensorProduct.lift (LinearMap.mul R H) ((S).toLinearMap.rTensor H
-      (((tmul ℋ ℋ ψ (θ i) 1 + tmul ℋ ℋ ψ 1 (θ i)) * z).toTensorProduct)) = 0 := by
-  induction z using BraidedTensorProduct.inductionOn with
-  | tmul a b =>
-    induction a using DirectSum.Decomposition.inductionOn ℋ with
-    | zero => simp
-    | add a a' ha ha' => simp [add_tmul, mul_add, ha, ha']
-    | @homogeneous μ a =>
-      have hi := halfGenerator_mem_halfGradedPiece χ₊ symm₊ i
-      rw [add_mul, tmul_mul_tmul_of_mem ℋ ℋ ψ _ (SetLike.one_mem_graded ℋ) a.property,
-        tmul_mul_tmul_of_mem ℋ ℋ ψ _ hi a.property]
-      simp [halfBraidedReverse_mul_of_mem χ hχ ψ hψ hi a.property, mul_assoc]
-  | add z w hz hw => simp [mul_add, hz, hw]
-
-include hψ in
-private theorem halfBraidedReverse_mul_generator_right (i : I)
-    (z : BraidedTensorProduct R ℋ ℋ ψ) :
-    TensorProduct.lift (LinearMap.mul R H) ((S).toLinearMap.lTensor H
-      ((z * (tmul ℋ ℋ ψ (θ i) 1 + tmul ℋ ℋ ψ 1 (θ i))).toTensorProduct)) = 0 := by
-  induction z using BraidedTensorProduct.inductionOn with
-  | tmul a b =>
-    induction b using DirectSum.Decomposition.inductionOn ℋ with
-    | zero => simp
-    | add b b' hb hb' => simp [tmul_add, add_mul, hb, hb']
-    | @homogeneous μ b =>
-      have hi := halfGenerator_mem_halfGradedPiece χ₊ symm₊ i
-      rw [mul_add, tmul_mul_tmul_of_mem ℋ ℋ ψ _ b.property hi,
-        tmul_mul_tmul_of_mem ℋ ℋ ψ _ b.property (SetLike.one_mem_graded ℋ)]
-      simp [halfBraidedReverse_mul_of_mem χ hχ ψ hψ b.property hi, mul_assoc]
-  | add z w hz hw => simp [add_mul, hz, hw]
 
 variable [Module.Projective R (Half (fun i j => (χ i j : R)) fun i j => congrArg _ (hχ i j))]
 
@@ -257,17 +183,12 @@ theorem halfBraidedReverse_rTensor_comul (x : H) :
     let := halfCoalgebra χ₊ symm₊ ψ hψ
     TensorProduct.lift (LinearMap.mul R H)
         ((S).toLinearMap.rTensor H (Coalgebra.comul (R := R) x)) = ε x • (1 : H) := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective χ₊ symm₊ x
   simp only [halfCoalgebra_comul]
-  induction x using FreeAlgebra.induction_ι_mul with
-  | one =>
-    simp only [map_one, toTensorProduct_one_eq_tmul, LinearMap.rTensor_tmul,
-      LinearEquiv.coe_toLinearMap, halfBraidedReverse_one, TensorProduct.lift.tmul, one_smul]
-    exact one_mul (1 : H)
-  | smul a x hx => simp only [map_smul, toTensorProduct_smul, hx, smul_smul, smul_eq_mul]
-  | add x y hx hy => simp only [map_add, toTensorProduct_add, hx, hy, add_smul]
-  | ι_mul i x _ =>
-    simpa using halfBraidedReverse_mul_generator_left χ hχ ψ hψ i (C (halfMk χ₊ symm₊ x))
+  exact lift_mul_rTensor_toTensorProduct_of_primitive
+    (halfGenerator_mem_halfGradedPiece χ₊ symm₊) (halfBraidedReverse_generator χ hχ)
+    (fun _ _ _ _ => halfBraidedReverse_mul_of_mem χ hχ ψ hψ)
+    (adjoin_range_halfGenerator χ₊ symm₊) (halfComul_generator χ₊ symm₊ ψ hψ)
+    (halfBraidedReverse_one χ hχ) (halfAugmentation_generator χ₊ symm₊) x
 
 /-- Multiplication after applying the braided antipode to the second coproduct factor is the
 counit followed by the unit. -/
@@ -276,27 +197,11 @@ theorem halfBraidedReverse_lTensor_comul (x : H) :
     TensorProduct.lift (LinearMap.mul R H)
         ((S).toLinearMap.lTensor H (Coalgebra.comul (R := R) x)) = ε x • (1 : H) := by
   simp only [halfCoalgebra_comul]
-  have hword (w : List I) :
-      TensorProduct.lift (LinearMap.mul R H) ((S).toLinearMap.lTensor H
-        ((C ((w.map θ).prod)).toTensorProduct)) = ε ((w.map θ).prod) • (1 : H) := by
-    rcases w.eq_nil_or_concat' with rfl | ⟨w, i, rfl⟩
-    · simp only [List.map_nil, List.prod_nil, map_one, toTensorProduct_one_eq_tmul,
-        LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, halfBraidedReverse_one,
-        TensorProduct.lift.tmul, one_smul]
-      exact one_mul (1 : H)
-    · simpa using halfBraidedReverse_mul_generator_right χ hχ ψ hψ i (C ((w.map θ).prod))
-  induction x using DirectSum.Decomposition.inductionOn ℋ with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, toTensorProduct_add, hx, hy, add_smul]
-  | @homogeneous μ x =>
-    obtain ⟨x, hx⟩ := x
-    dsimp only
-    rw [halfGradedPiece_eq_wordSpan] at hx
-    induction hx using GradedAlgebra.wordSpan_induction with
-    | word w _ => exact hword w
-    | zero => simp
-    | add x y _ _ hx hy => simp only [map_add, toTensorProduct_add, hx, hy, add_smul]
-    | smul a x _ hx => simp only [map_smul, toTensorProduct_smul, hx, smul_smul, smul_eq_mul]
+  exact lift_mul_lTensor_toTensorProduct_of_primitive
+    (halfGenerator_mem_halfGradedPiece χ₊ symm₊) (halfBraidedReverse_generator χ hχ)
+    (fun _ _ _ _ => halfBraidedReverse_mul_of_mem χ hχ ψ hψ)
+    (adjoin_range_halfGenerator χ₊ symm₊) (halfComul_generator χ₊ symm₊ ψ hψ)
+    (halfBraidedReverse_one χ hχ) (halfAugmentation_generator χ₊ symm₊) x
 
 end Antipode
 
