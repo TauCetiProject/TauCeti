@@ -546,8 +546,7 @@ finite second moment has positive variance. -/
 theorem variance_pos_of_forall_measure_preimage_singleton_eq_zero [IsFiniteMeasure μ] [NeZero μ]
     {X : Ω → ℝ} (hX : MemLp X 2 μ) (h : ∀ x, μ (X ⁻¹' {x}) = 0) : 0 < Var[X; μ] := by
   refine (variance_nonneg X μ).lt_of_ne fun hvar ↦ NeZero.ne μ ?_
-  have hae : X =ᵐ[μ] fun _ ↦ μ[X] := (evariance_eq_zero_iff hX.aemeasurable).1 <| by
-    rw [← hX.ofReal_variance_eq, ← hvar, ENNReal.ofReal_zero]
+  have hae := ae_eq_integral_of_variance_eq_zero hX hvar.symm
   refine Measure.measure_univ_eq_zero.1 <| measure_mono_null (fun ω _ ↦ em (X ω = μ[X]))
     (measure_union_null (h μ[X]) (ae_iff.1 hae))
 
