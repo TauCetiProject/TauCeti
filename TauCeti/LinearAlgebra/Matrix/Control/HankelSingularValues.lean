@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 
 /-!
 # Hankel singular values from factored Lyapunov solutions
