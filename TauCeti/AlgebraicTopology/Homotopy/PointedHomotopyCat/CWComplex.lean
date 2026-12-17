@@ -84,12 +84,9 @@ lemma isPointedCW_of_homeomorph {X Y : BasedTopologicalSpace.{u}} (hX : isPointe
   let _ : CWComplex (univ : Set Y.carrier) := RelCWComplex.toCWComplex _
   have : T2Space Y.carrier := e.symm.isEmbedding.t2Space
   refine ⟨inferInstance, inferInstance, ?_⟩
-  -- The basepoint of `X` lies in an open `0`-cell, whose image is an open cell of `Y`.
-  obtain ⟨m, hm, j, hj⟩ := CWComplex.mem_skeletonLT_iff.1 h
-  refine CWComplex.mem_skeletonLT_iff.2
-    ⟨m, hm, (e.isClosedEmbedding.relCWComplexCellEquiv hC hD m).symm j, ?_⟩
-  rw [← he, e.isClosedEmbedding.openCell_relCWComplex hC hD, Equiv.apply_symm_apply]
-  exact mem_image_of_mem e hj
+  -- The `0`-skeleton of `Y` is the image of that of `X`.
+  rw [← SetLike.mem_coe, e.isClosedEmbedding.coe_skeletonLT_relCWComplex hC hD 1, ← he]
+  exact mem_image_of_mem e h
 
 /-- A wedge sum of pointed CW complexes is a pointed CW complex. -/
 lemma isPointedCW_wedgeSum {ι : Type u} {X : ι → BasedTopologicalSpace.{u}}
