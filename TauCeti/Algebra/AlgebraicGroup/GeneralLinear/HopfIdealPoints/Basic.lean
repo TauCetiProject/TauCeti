@@ -21,6 +21,8 @@ vanishing on the Hopf ideal and is functorial in the value algebra.
 
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroup`: the matrix subgroup cut out by a Hopf ideal
   in the general-linear coordinate ring.
+* `TauCeti.GeneralLinear.map_pointsMulEquiv_quotientPointsSubgroup`: that subgroup is the image
+  under `GeneralLinear.pointsMulEquiv` of the subgroup of points cut out by the ideal.
 * `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_iff`: membership is characterized by
   vanishing on the Hopf ideal, with
   `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint` stating it through
@@ -69,6 +71,19 @@ noncomputable def hopfIdealPointsSubgroup
   (CommHopfAlgCat.quotientPointsSubgroup
       (coordinateHopfAlgebra R n) I (CommAlgCat.of R A)).map
     (pointsMulEquiv n).toMonoidHom
+
+/-- The general-linear point subgroup cut out by a Hopf ideal is the image under
+`pointsMulEquiv` of the subgroup of points of the coordinate Hopf algebra cut out by that
+ideal. -/
+theorem map_pointsMulEquiv_quotientPointsSubgroup
+    (I : HopfIdeal R (coordinateHopfAlgebra R n)) (A : Type w) [CommRing A] [Algebra R A] :
+    (CommHopfAlgCat.quotientPointsSubgroup
+        (coordinateHopfAlgebra R n) I (CommAlgCat.of R A)).map
+      (pointsMulEquiv (R := R) (A := A) n :
+        WithConv (coordinateHopfAlgebra R n →ₐ[R] A) →*
+          Matrix.GeneralLinearGroup (Fin n) A) =
+      hopfIdealPointsSubgroup n I A := by
+  rw [hopfIdealPointsSubgroup, MulEquiv.toMonoidHom_eq_coe]
 
 /-- Membership in the general-linear point subgroup cut out by a Hopf ideal is vanishing on
 that ideal. -/
