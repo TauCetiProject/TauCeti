@@ -48,8 +48,8 @@ to `d + 1` variables is `⟨h_a, f⟩` for `h_a = ∏ᵢ h_(aᵢ)`
 `h_(a_d)^⊥ f` to `d` variables (`TauCeti.SymmetricFunction.coeff_specialization_succ`). For the
 skew Schur functions, `h_k^⊥` commutes with `s_μ^⊥` and acts on `s_λ` by the adjoint Pieri rule,
 here indexed by diagrams
-(`TauCeti.SymmetricFunction.skew_of_stableHsymm_of_stableSchur_shapePartition`). On the tableau
-side, erasing the largest letter of a skew tableau gives the same recursion
+(`TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableSchur_shapePartition`). On the
+tableau side, erasing the largest letter of a skew tableau gives the same recursion
 (`TauCeti.coeff_skewSchurPoly_succ`), so the two agree by induction on the number of variables.
 
 Since the comultiplication is adjoint to the multiplication, the skew Schur functions are the
@@ -90,7 +90,7 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)` over the corners `c` of `λ`.
 * `TauCeti.SymmetricFunction.hallInner_skewSchur_of_stableHsymm_one_pow`: `⟨s_(λ/μ), h_1ⁿ⟩` is the
   number of standard tableaux of shape `λ/μ`.
-* `TauCeti.SymmetricFunction.skew_of_stableHsymm_of_stableSchur_shapePartition`: the adjoint
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableSchur_shapePartition`: the adjoint
   Pieri rule `h_k^⊥ s_λ = ∑ s_ν` over the diagrams `ν` with `λ/ν` a horizontal strip of `k` cells.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_skewSchur`: the adjoint Pieri rule
   `h_k^⊥ s_(λ/μ) = ∑ s_(ν/μ)` over the diagrams `ν` with `λ/ν` a horizontal strip of `k` cells.
@@ -370,7 +370,7 @@ theorem hallInner_skewSchur_of_stableHsymm_one_pow (inner outer : YoungDiagram) 
 /-- **The adjoint Pieri rule**: `h_k^⊥ s_λ = ∑ s_ν`, the sum over the diagrams `ν` of size
 `|λ| - k` such that `λ/ν` is a horizontal strip. These are exactly the `ν` for which `s_λ` occurs
 in `h_k s_ν` by the Pieri rule. -/
-theorem skew_of_stableHsymm_of_stableSchur_shapePartition (k : ℕ) (outer : YoungDiagram) :
+theorem skew_of_stableHsymm_apply_of_stableSchur_shapePartition (k : ℕ) (outer : YoungDiagram) :
     skew R (of _ k (stableHsymm R k)) (of _ outer.card (stableSchur R (shapePartition outer))) =
       ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer with ν.card + k = outer.card,
         of _ ν.card (stableSchur R (shapePartition ν)) := by
@@ -399,14 +399,14 @@ theorem skew_of_stableHsymm_of_stableSchur_shapePartition (k : ℕ) (outer : You
 /-- **The adjoint Pieri rule for skew Schur functions**: `h_k^⊥ s_(λ/μ) = ∑ s_(ν/μ)`, the sum over
 the diagrams `ν` of size `|λ| - k` such that `λ/ν` is a horizontal strip. Skewing by `h_k`
 commutes with skewing by `s_μ`, and acts on `s_λ` by
-`TauCeti.SymmetricFunction.skew_of_stableHsymm_of_stableSchur_shapePartition`. -/
+`TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableSchur_shapePartition`. -/
 theorem skew_of_stableHsymm_apply_skewSchur (k : ℕ) (inner outer : YoungDiagram) :
     skew R (of _ k (stableHsymm R k)) (skewSchur R inner outer) =
       ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer with ν.card + k = outer.card,
         skewSchur R inner ν := by
   simp only [skewSchur_def]
   rw [← mul_apply_eq_comp, ← (commute_skew _ _).eq, mul_apply_eq_comp,
-    skew_of_stableHsymm_of_stableSchur_shapePartition, map_sum]
+    skew_of_stableHsymm_apply_of_stableSchur_shapePartition, map_sum]
 
 /-- **The skew Schur function is the generating function of skew tableaux**: its specialization to
 `d` variables is the skew Schur polynomial, the sum of the weight monomials of the semistandard
