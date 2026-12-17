@@ -33,8 +33,8 @@ polynomials, for every `q` and `t`.
 
 * `TauCeti.Macdonald.difference_preserves`: for a symmetric polynomial `f`, `D_N^r f` is the
   image of a symmetric polynomial.
-* `TauCeti.Macdonald.difference_zero`, `TauCeti.Macdonald.difference_of_lt`: `D_N^0` is the
-  identity and `D_N^r = 0` for `r > N`.
+* `TauCeti.Macdonald.difference_zero`, `TauCeti.Macdonald.difference_eq_zero_of_lt`: `D_N^0` is
+  the identity and `D_N^r = 0` for `r > N`.
 * `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_coordinate`,
   `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_coefficient`,
   `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_shift`: the automorphism of the total
@@ -229,7 +229,7 @@ theorem difference_zero (q t : R) (f : MvPolynomial (Fin N) R) :
 
 /-- The difference operators of order larger than the number of variables vanish. -/
 @[simp]
-theorem difference_of_lt (q t : R) {r : ℕ} (hr : N < r) (f : MvPolynomial (Fin N) R) :
+theorem difference_eq_zero_of_lt (q t : R) {r : ℕ} (hr : N < r) (f : MvPolynomial (Fin N) R) :
     difference q t r f = 0 := by
   rw [difference_def, powersetCard_eq_empty.2 (by simpa using hr), sum_empty, mul_zero]
 
